@@ -1,164 +1,105 @@
-# 平台端开发交接
+# admin-web 任务交接
 
-更新日期：2026-06-26
+更新日期：2026-06-26 14:07 CST
+会话：小毛
+组长：老梁
 
-## 1. 任务边界
+## 当前进度
 
-主目录：`apps/admin-web`
+平台端已完成 `ADMIN-02 平台账号登录与会话壳` 前置 UI 骨架整改：P0 菜单路由矩阵可访问，Ant Design 后台壳、暗色 inline 侧栏、页头、面包屑、筛选区、表格和右侧业务模块已具备可验收形态。本轮不接真实 API，不新增业务状态、权限或 DTO。
 
-负责人称呼：小毛。
+## 最新收口自检
 
-组长称呼：老梁。
+1. 已复读 `AGENTS.md` 和本 handoff；当前 worktree 不存在 `docs/lead/code-comment-guidelines.md`、`docs/lead/web-admin-ui-quality-gate.md`。
+2. `git status --short --branch` 显示仍处于 `HEAD (no branch)`；本轮收口只更新本 handoff。工作区仍有历史 `packages/shared-kernel` dirty changes，继续记录为待老梁集成处理。
+3. `apps/admin-web/src/features/platform-pages.tsx` 不存在，平台页面已拆到 `platform-pages/*`。
+4. `defaultOpenKeys` 无命中；settings 路由由受控 `openKeys` 展开。
+5. `adminRouteMatrix` 统一派生 route meta 和 menu，`admin-shell.route-matrix.typecheck.ts` 覆盖 menu path/key 与 route meta 一致。
+6. 关键中文短注释已覆盖 route/menu 展开策略、mock 状态/风险/权限边界和防半屏留白布局策略。
+7. 逐路由浏览器验收结果已记录，覆盖 7 个 P0 路由的 1440x900 与 1920x1080。
 
-平台端负责：
+## 本轮整改内容
 
-1. 平台账号登录后的管理工作台体验。
-2. 企业入驻审核、职位审核、残疾证审核。
-3. 投递线索、客服跟进、企业催办。
-4. 平台代录状态与留痕展示。
-5. 风控、权限、操作日志、配置类后台页面。
+1. `platform-pages.tsx` 已拆分为目录化页面结构，不再保留 700+ 行单文件：
+   - `apps/admin-web/src/features/platform-pages/dashboard/dashboard-page.tsx`
+   - `apps/admin-web/src/features/platform-pages/audit/audit-page.tsx`
+   - `apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`
+   - `apps/admin-web/src/features/platform-pages/risk/risk-page.tsx`
+   - `apps/admin-web/src/features/platform-pages/settings/roles-page.tsx`
+   - `apps/admin-web/src/features/platform-pages/settings/logs-page.tsx`
+   - `apps/admin-web/src/features/platform-pages/settings/configs-page.tsx`
+   - `apps/admin-web/src/features/platform-pages/shared/*`
+2. `admin-shell.tsx` 已移除 `defaultOpenKeys`，改为受控 `openKeys`。
+3. `admin-shell.tsx` 新增 `adminRouteMatrix`，由统一 route matrix 派生 `adminRouteMeta` 和菜单项，降低路由、菜单、面包屑漂移风险。
+4. `admin-shell.route-matrix.typecheck.ts` 已覆盖 P0 route meta 和 menu path/key 一致性。
+5. 按老梁补充的注释规范补充中文短注释：
+   - route meta/menu 展开策略。
+   - 审核、线索、风控、角色、日志、配置 mock 数据边界。
+   - 防止不同菜单页面半屏留白的页面高度策略。
+6. 本轮只修改 `apps/admin-web` 和本 handoff；未修改 `packages/shared-kernel`、`apps/api`、`apps/enterprise-web`、`apps/mp`。
 
-不负责：
+## 验证结果
 
-1. 小程序端 UI 和求职者流程。
-2. 企业端职位发布和企业工作台页面。
-3. 消息模块反向驱动业务状态。
-
-## 2. 当前状态
-
-| 项目 | 状态 |
-| --- | --- |
-| 会话标题 | 暖益｜平台端开发 |
-| 负责人称呼 | 小毛 |
-| 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
-| worktree | `/Users/hada6/.codex/worktrees/6fd7/MVP` |
-| Git 状态 | detached HEAD，未提交 |
-| 当前切片 | `ADMIN-02` 前置：平台端 AntD 标准后台壳与浏览器验收 |
-| 当前 PR | 无 |
-| 小程序影响 | 未触碰 `apps/mp` |
-| 企业端影响 | 未修改 `apps/enterprise-web` 页面代码 |
-
-## 3. 已完成
-
-1. 已完成平台端开发准备文档：`docs/tasks/ADMIN-PREP/`。
-2. 已完成 `ADMIN-01 平台端共享契约预备`。
-3. 已补平台端 P0 共享契约：
-   - 审核类型与审核状态。
-   - 投递状态。
-   - 投递线索状态。
-   - 风险等级与风险动作。
-   - 平台角色与平台权限码。
-   - 权限定义和角色默认权限预设。
-   - 通用 API 响应、错误响应、分页查询、日期范围、分页列表响应。
-4. 已新增类型覆盖：
-   - `packages/shared-kernel/type-tests/admin-contracts.typecheck.ts`
-   - 覆盖普通审核员不包含客服代录权限。
-5. 已修复跨端兼容：
-   - 恢复 `applicationStatusLabelMap` 兼容导出。
-   - 保留并说明 `PermissionCodes.JobRead/JobWrite` 是旧初始化示例兼容。
-   - 确认平台端正式权限应使用 `PlatformPermissionCode`。
-6. 已完成平台端 Ant Design 基础接入：
-   - `antd@6.4.5`
-   - `@ant-design/nextjs-registry`
-   - `@ant-design/icons`
-7. 已在 `apps/admin-web/src/app/layout.tsx` 使用 `AntdRegistry`。
-8. 已新增 `apps/admin-web/src/app/antd-provider.tsx`，集中配置 `ConfigProvider`、`App`、主题 token。
-9. 已将初始化页切换到 AntD 组件：
-   - `Layout`
-   - `Menu`
-   - `Card`
-   - `Tag`
-   - `Badge`
-   - `Button`
-   - `Typography`
-10. 已修复 AntD v6 的 `Space direction="vertical"`，改为 `Space orientation="vertical"`。
-
-## 4. 验证结果
-
-平台端成员已记录并通过：
+已通过：
 
 ```bash
-pnpm --filter @nuanyi/shared-kernel typecheck
-pnpm --filter @nuanyi/shared-kernel build
-pnpm --filter @nuanyi/enterprise-web typecheck
 pnpm --filter @nuanyi/admin-web lint
 pnpm --filter @nuanyi/admin-web typecheck
 pnpm --filter @nuanyi/admin-web build
-rg 'direction="vertical"' apps/admin-web
+npx -y @ant-design/cli lint ./apps/admin-web/src --format json
+rg 'defaultOpenKeys|direction="vertical"|Alert message|max-width|valueStyle' apps/admin-web/src
 ```
 
-组长已复跑并通过：
+结果摘要：
 
-```bash
-pnpm --filter @nuanyi/shared-kernel typecheck
-pnpm --filter @nuanyi/shared-kernel build
-pnpm --filter @nuanyi/enterprise-web typecheck
-pnpm --filter @nuanyi/admin-web lint
-pnpm --filter @nuanyi/admin-web typecheck
-pnpm --filter @nuanyi/admin-web build
-```
+1. `lint`：2026-06-26 14:07 CST 复跑通过。
+2. `typecheck`：2026-06-26 14:07 CST 复跑通过，包含 route matrix/menu 一致性 typecheck。
+3. `build`：2026-06-26 14:07 CST 复跑通过，产物包含 `/`、`/dashboard`、`/audit`、`/leads`、`/risk`、`/settings/configs`、`/settings/logs`、`/settings/roles`。
+4. Ant Design CLI lint：2026-06-26 14:07 CST 复跑通过，`issues: []`。
+5. deprecated/风险用法搜索：2026-06-26 14:07 CST 复查无命中。
 
-## 5. 未完成
+## 浏览器逐路由验收
 
-1. 未建立 `apps/api/src/modules/foundation`、`domain`、`apps/admin-bff` 模块。
-2. 未实现平台登录、当前账号、菜单权限返回协议。
-3. 未实现审核中心、线索池、风控中心、系统设置等页面。
-4. 未把平台共享契约接入真实 `apps/admin-web` 页面或 `apps/api` 接口。
-5. 未做浏览器级平台端截图验收；当前只完成静态验证和 build。
+验收服务：`pnpm exec next start --port 3300`
+浏览器：系统 Chrome + Playwright 自动检查
+视口：1440x900、1920x1080
 
-## 6. 公共底座影响
+逐路由结论：
 
-平台端 worktree 修改了 `packages/shared-kernel`，包括：
-
-1. `packages/shared-kernel/README.md`
-2. `packages/shared-kernel/package.json`
-3. `packages/shared-kernel/tsconfig.typecheck.json`
-4. `packages/shared-kernel/type-tests/admin-contracts.typecheck.ts`
-5. `packages/shared-kernel/src/status/*`
-6. `packages/shared-kernel/src/meta/index.ts`
-7. `packages/shared-kernel/src/enums/index.ts`
-8. `packages/shared-kernel/src/permissions/index.ts`
-9. `packages/shared-kernel/src/contracts/index.ts`
-
-注意：
-
-1. 企业端 worktree 也修改了 `packages/shared-kernel`。
-2. 下一步必须由组长统一做 shared-kernel 集成。
-3. 平台端不得直接覆盖企业端共享契约。
-4. `applicationStatusLabelMap` 是兼容导出，新代码优先使用 `applicationStatusMeta` 或 `getStatusMeta('application', status)`。
-5. `PermissionCodes.JobRead/JobWrite` 仅为旧初始化示例兼容，不代表企业端正式权限。
-
-## 7. 风险与阻塞
-
-| 风险 | 当前判断 | 处理方式 |
+| 路由 | 1440 结论 | 1920 结论 |
 | --- | --- | --- |
-| shared-kernel 与企业端冲突 | 高风险 | 先做独立 shared-kernel 集成切片，合并契约。 |
-| AntD v6 API 差异 | 已处理一项 | `Space` 使用 `orientation`，不要使用 v5 的 `direction`。 |
-| AntD + App Router server/client 边界 | 中风险 | 使用 AntD 组件的页面优先作为 client component；后续页面需浏览器验收。 |
-| 真实 API 未就绪 | 中风险 | 下一步先补 API auth/rbac/admin-bff 边界。 |
-| 企业端与平台端发布绑定 | 已澄清 | 两端分开 PR、分开部署；共享契约变更单独协调。 |
+| `/dashboard` | 菜单选中“工作台”；5 行表格、7 个卡片；主体填满视口；console warning/error 为空 | 同 1440 |
+| `/audit` | 菜单选中“审核中心”；5 行表格、4 个卡片；主体填满视口；console warning/error 为空 | 同 1440 |
+| `/leads` | 菜单选中“投递线索池”；5 行表格、4 个卡片；主体填满视口；console warning/error 为空 | 同 1440 |
+| `/risk` | 菜单选中“风控中心”；5 行表格、4 个卡片；主体填满视口；console warning/error 为空 | 同 1440 |
+| `/settings/roles` | 菜单选中“角色权限”；“系统设置”展开；5 行表格、4 个卡片；主体填满视口；console warning/error 为空 | 同 1440 |
+| `/settings/logs` | 菜单选中“操作日志”；“系统设置”展开；5 行表格、4 个卡片；主体填满视口；console warning/error 为空 | 同 1440 |
+| `/settings/configs` | 菜单选中“系统配置”；“系统设置”展开；5 行表格、4 个卡片；主体填满视口；console warning/error 为空 | 同 1440 |
 
-## 8. 下一步建议
+## 风险
 
-1. 小毛已由老梁重新启动：先推进 `apps/admin-web` 的 AntD 标准后台壳和浏览器级验收，不要继续摸鱼，也不要扩 shared-kernel。
-2. 本轮只允许修改 `apps/admin-web` 和平台端 handoff；不得触碰 `packages/shared-kernel`、`apps/api`、`apps/enterprise-web`、`apps/mp`。
-3. 平台端页面必须贴近 Ant Design 标准后台体验，优先使用深色 inline `Sider/Menu`、页头、面包屑、操作区、统计卡片、表格/列表信息密度。
-4. 完成后必须运行 `@ant-design/cli` usage/lint、`admin-web lint/typecheck/build`，并做 1440/1920 浏览器截图验收，确认 warning/error 为空。
-5. 后续进入 `ADMIN-02 平台账号登录与会话壳` 前，建议由老梁或 API 侧小习先补 API 基础边界：
-   - `apps/api/src/modules/foundation/auth`
-   - `apps/api/src/modules/foundation/rbac`
-   - `apps/api/src/modules/foundation/audit-log`
-   - `apps/api/src/modules/apps/admin-bff`
-6. 后续审核、线索、风控、权限状态不得在页面内硬编码，必须消费 `packages/shared-kernel` 或 API 返回契约。
+1. 当前 worktree 仍处于 detached HEAD，且有未提交改动。
+2. `packages/shared-kernel` 仍是 dirty 状态，但本轮未修改；归属由老梁统一处理。
+3. `docs/lead/code-comment-guidelines.md` 在当前 worktree 未出现，本轮按老梁消息中的注释准则执行。
+4. 页面 mock 数据、columns 和局部 row type 仍放在各页面组件内；当前可接受为 P0 UI 骨架，后续接真实 API 前建议抽到 fixtures/page model。
+5. 未开始 `ADMIN-02` 真实登录、会话、权限联调或 API 接入。
 
-## 9. 接手必读
+## 下一步建议
 
-1. `AGENTS.md`
-2. `docs/lead/engineering-dashboard.md`
-3. `docs/tasks/admin-web/task-handoff.md`
-4. 平台端 worktree 内的 `docs/tasks/ADMIN-PREP/task-handoff.md`
-5. `docs/architecture/public-foundation.md`
-6. `docs/checklists/public-foundation-adoption.md`
-7. `docs/superpowers/specs/2026-06-25-暖益公共底座设计.md`
-8. `docs/prd/2026-06-25-暖益平台端MVP-PRD.md`
-9. `docs/tech/2026-06-26-暖益MVP任务拆解.md`
+1. 老梁确认 shared-kernel dirty changes 的归属后，再评估平台端 UI diff 是否可单独进入主线。
+2. `ADMIN-02` 开始前，先设计登录/会话/权限的接口边界，不在页面内新增权限判断。
+3. 接真实数据前，拆分 mock fixtures、table columns 和页面展示模型。
+
+## 最近修改文件
+
+1. `apps/admin-web/src/features/admin-shell.tsx`
+2. `apps/admin-web/src/features/admin-shell.route-matrix.typecheck.ts`
+3. `apps/admin-web/src/features/platform-pages/dashboard/dashboard-page.tsx`
+4. `apps/admin-web/src/features/platform-pages/audit/audit-page.tsx`
+5. `apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`
+6. `apps/admin-web/src/features/platform-pages/risk/risk-page.tsx`
+7. `apps/admin-web/src/features/platform-pages/settings/roles-page.tsx`
+8. `apps/admin-web/src/features/platform-pages/settings/logs-page.tsx`
+9. `apps/admin-web/src/features/platform-pages/settings/configs-page.tsx`
+10. `apps/admin-web/src/features/platform-pages/shared/admin-page-shell.tsx`
+11. `docs/tasks/admin-web/task-handoff.md`
