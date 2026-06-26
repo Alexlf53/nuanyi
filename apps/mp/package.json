@@ -1,0 +1,22 @@
+{
+  "name": "@nuanyi/mp",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "echo 'Configure HBuilderX or uni-app CLI in the next step to run the mini program.'",
+    "build": "echo 'Mini program build pipeline will be added after base initialization.'",
+    "lint": "echo 'Mini program lint rules will be enabled after uni-app CLI integration.'",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@nuanyi/shared-kernel": "workspace:*",
+    "vue": "^3.5.17"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.13",
+    "@vue/compiler-sfc": "^3.5.17",
+    "@vue/tsconfig": "^0.7.0",
+    "typescript": "^5.8.3",
+    "vue-tsc": "^2.2.12"
+  }
+}

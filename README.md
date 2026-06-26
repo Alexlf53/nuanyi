@@ -1,9 +1,17 @@
 # 暖益 MVP
 
-本仓库用于沉淀暖益 MVP 的产品需求、设计规范、参考资料和后续实现相关文件。
+本仓库用于沉淀暖益 MVP 的产品需求、设计规范、参考资料和正式开发工程。
+
+当前仓库已经完成首版 monorepo 初始化，后续业务开发默认在现有工程骨架上继续推进。
 
 ## 当前内容
 
+- `apps/mp`：暖益小程序端初始化工程（Vue 3 + TypeScript）。
+- `apps/enterprise-web`：暖益企业端初始化工程（Next.js + React + TypeScript）。
+- `apps/admin-web`：暖益平台端初始化工程（Next.js + React + TypeScript）。
+- `apps/api`：暖益后端 API 初始化工程（NestJS + Prisma）。
+- `prisma/`：数据库 schema 与迁移基线。
+- `docker-compose.dev.yml`：本地 PostgreSQL / Redis 启动配置。
 - `DESIGN.md`：暖益小程序 UI 设计规范。
 - `CONTRIBUTING.md`：协作、分支、提交和文件管理约定。
 - `agent.md`：项目协作过程中的 agent 说明。
@@ -42,3 +50,18 @@
 - `feature/<topic>`：功能或原型相关更新。
 - `fix/<topic>`：问题修复。
 - `chore/<topic>`：配置、流程和仓库整理。
+
+## 本地开发
+
+1. 安装依赖：`pnpm install`
+2. 启动本地依赖：`docker compose -f docker-compose.dev.yml up -d`
+3. 准备数据库：`cp .env.example .env && pnpm db:migrate --name init`
+4. 启动后端：`pnpm dev:api`
+5. 启动企业端：`pnpm dev:enterprise`
+6. 启动平台端：`pnpm dev:admin`
+
+工程校验命令：
+
+- `pnpm lint`
+- `pnpm typecheck`
+- `pnpm build`

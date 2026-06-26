@@ -67,4 +67,11 @@ packages/shared-kernel/
 
 ## 5. 当前状态
 
-当前仓库仍以文档和方案为主，`shared-kernel` 先作为公共契约的目标入口。正式工程初始化时，应在这里补齐 `package.json`、TypeScript 配置、导出入口和测试。
+当前仓库已经完成首版工程初始化，`shared-kernel` 已具备：
+
+1. `package.json`
+2. TypeScript 构建配置
+3. `src/status`、`src/enums`、`src/meta`、`src/contracts`、`src/permissions` 导出入口
+4. 示例共享状态、角色、权限与响应契约
+
+当前实现仍是初始化级别，后续新增公共状态、权限码和 DTO 时，应继续优先在这里扩展，而不是散落到前端页面和后端业务模块中。
