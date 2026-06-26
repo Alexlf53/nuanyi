@@ -1,5 +1,18 @@
 export enum UserRoleCode {
   Candidate = 'candidate',
   EnterpriseAdmin = 'enterprise_admin',
-  PlatformAdmin = 'platform_admin'
+  PlatformAdmin = 'platform_admin',
+}
+
+export enum PlatformRoleCode {
+  PlatformAdmin = 'platform_admin',
+  ServiceSupervisor = 'service_supervisor',
+  ServiceStaff = 'service_staff',
+  Auditor = 'auditor',
+}
+
+export enum DataScope {
+  All = 'all',
+  Department = 'department',
+  Self = 'self',
 }

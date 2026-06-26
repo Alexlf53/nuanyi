@@ -1,0 +1,17 @@
+export enum DeliveryLeadStatus {
+  New = 'new',
+  PendingFollow = 'pending_follow',
+  ContactedUser = 'contacted_user',
+  UserUnreachable = 'user_unreachable',
+  UserConfirmedNeed = 'user_confirmed_need',
+  UserNotLooking = 'user_not_looking',
+  WaitingCompany = 'waiting_company',
+  CompanyTimeout = 'company_timeout',
+  InviteTimeout = 'invite_timeout',
+  CompanyUrged = 'company_urged',
+  CompanyFeedbackReceived = 'company_feedback_received',
+  StatusOverridden = 'status_overridden',
+  Done = 'done',
+  NextFollowScheduled = 'next_follow_scheduled',
+  RiskFlagged = 'risk_flagged',
+}

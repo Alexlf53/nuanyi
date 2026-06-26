@@ -1,0 +1,17 @@
+export enum ApplicationStatus {
+  Submitted = 'submitted',
+  Viewed = 'viewed',
+  Processing = 'processing',
+  ContinueProcessing = 'continue_processing',
+  SuitablePendingInvite = 'suitable_pending_invite',
+  NotSuitable = 'not_suitable',
+  Cancelled = 'cancelled',
+  CompanyTimeout = 'company_timeout',
+  InviteTimeout = 'invite_timeout',
+  PlatformFollowing = 'platform_following',
+  InterviewInvited = 'interview_invited',
+  InterviewPendingUser = 'interview_pending_user',
+  InterviewAccepted = 'interview_accepted',
+  InterviewRejected = 'interview_rejected',
+  InterviewCompleted = 'interview_completed',
+}
