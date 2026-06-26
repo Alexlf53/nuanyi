@@ -1,0 +1,77 @@
+# packages/shared-kernel
+
+`shared-kernel` 是暖益三端和后端共享的稳定契约层。
+
+它的职责是让小程序、企业端、平台端和后端使用同一套业务语言，避免状态、权限、字典和接口契约在多个地方各自演化。
+
+## 1. 应该放进来什么
+
+优先放：
+
+1. 审核状态、职位状态、投递状态、面试状态、线索状态、风险等级。
+2. 状态中文文案、展示色、终态标记、可执行动作元信息。
+3. 角色、权限码、菜单权限、按钮权限、数据范围权限。
+4. 行业、企业性质、学历、经验、残疾类别等稳定字典。
+5. 跨端共享 DTO、查询参数、分页响应、错误码。
+
+## 2. 不应该放进来什么
+
+不要放：
+
+1. 依赖 NestJS、Next.js、uni-app 或数据库 ORM 的运行时代码。
+2. 后端状态迁移实现。
+3. 页面组件、样式、表格列配置。
+4. 单端临时 mock 数据。
+5. 未稳定的运营实验字段。
+
+真正的状态迁移和业务写入逻辑应该放在后端 `domain` 层。
+
+## 3. 推荐源码结构
+
+正式初始化 package 后建议使用：
+
+```text
+packages/shared-kernel/
+  src/
+    status/
+      audit.ts
+      job.ts
+      application.ts
+      interview.ts
+      lead.ts
+      risk.ts
+    enums/
+      company.ts
+      resume.ts
+      dictionary.ts
+    meta/
+      status-meta.ts
+      action-meta.ts
+    contracts/
+      pagination.ts
+      query.ts
+      api-response.ts
+    permissions/
+      roles.ts
+      permissions.ts
+      data-scopes.ts
+```
+
+## 4. 使用原则
+
+1. 前端只能消费这里的状态定义和展示元信息，不实现完整状态机。
+2. 后端 `domain` 层负责校验状态迁移是否合法。
+3. 新增公共状态时，同步补充机器值、中文文案、展示元信息和测试。
+4. 新增权限时，同步说明适用端、适用角色和业务含义。
+5. 不确定是否应该放进来时，先看 `docs/checklists/public-foundation-adoption.md`。
+
+## 5. 当前状态
+
+当前仓库已经完成首版工程初始化，`shared-kernel` 已具备：
+
+1. `package.json`
+2. TypeScript 构建配置
+3. `src/status`、`src/enums`、`src/meta`、`src/contracts`、`src/permissions` 导出入口
+4. 示例共享状态、角色、权限与响应契约
+
+当前实现仍是初始化级别，后续新增公共状态、权限码和 DTO 时，应继续优先在这里扩展，而不是散落到前端页面和后端业务模块中。
