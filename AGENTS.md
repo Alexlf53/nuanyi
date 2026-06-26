@@ -91,6 +91,15 @@ Remove-Item "C:\path\to\file.txt"
 9. `docs/tech/2026-06-25-暖益MVP技术方案.md`
 10. `docs/tech/2026-06-26-暖益MVP任务拆解.md`
 
+## 5.1 按任务类型补充上下文
+
+组长会话和各端会话不要把所有文档一次性塞进上下文，应按当前任务补齐必要材料：
+
+1. 组长总控、巡检、派工、合并策略：必读 `docs/lead/engineering-dashboard.md`、公共底座、接入 checklist、企业端/平台端/小程序端/API handoff、lead 质量门禁文档。
+2. 数据库、API、Prisma schema、NestJS 模块：必读 `docs/prd/2026-06-26-业务对象字段字典.md`、技术方案、任务拆解、`packages/shared-kernel/README.md`。
+3. 企业端或平台端页面：必读对应 PRD、`docs/prd/2026-06-26-三端页面字段清单.md`、`docs/lead/web-admin-ui-quality-gate.md`、`docs/lead/code-comment-guidelines.md`。
+4. 小程序或视觉任务：必读 `PRODUCT.md`、`DESIGN.md`，并按需使用 `.agents/skills/impeccable`。
+
 ## 6. 收尾要求
 
 涉及公共底座的改动完成前，必须检查：

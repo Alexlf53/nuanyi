@@ -22,6 +22,23 @@
 12. `docs/tasks/mp/task-handoff.md`
 13. `docs/tasks/api/task-handoff.md`
 
+## 1.1 按任务类型加载上下文
+
+为了避免长上下文压缩后丢失规则，也避免一次性读太多无关材料，老梁和各端会话按任务类型补齐上下文：
+
+| 任务类型 | 必读材料 |
+| --- | --- |
+| 老梁常驻总控、巡检、派工、集成 | `AGENTS.md`、本文档、`docs/architecture/public-foundation.md`、`docs/checklists/public-foundation-adoption.md`、四端 `task-handoff.md`、`docs/lead/development-issue-playbook.md`、`docs/lead/web-admin-ui-quality-gate.md`、`docs/lead/web-admin-reference-research.md`、`docs/lead/code-comment-guidelines.md` |
+| 数据库 / API / Prisma schema / NestJS 模块 | `docs/prd/2026-06-26-业务对象字段字典.md`、`docs/tech/2026-06-25-暖益MVP技术方案.md`、`docs/tech/2026-06-26-暖益MVP任务拆解.md`、`packages/shared-kernel/README.md` |
+| 企业端 / 平台端页面 | 对应端 PRD、`docs/prd/2026-06-26-三端页面字段清单.md`、`docs/lead/web-admin-ui-quality-gate.md`、`docs/lead/code-comment-guidelines.md` |
+| 小程序 / 视觉任务 | `PRODUCT.md`、`DESIGN.md`、`.agents/skills/impeccable` |
+
+执行原则：
+
+1. 先读总控入口，再读任务专属材料。
+2. 涉及共享状态、权限、DTO、字典、日志或流程时，必须回到公共底座和接入 checklist 判断。
+3. 企业端、平台端、小程序端、API 侧只读超出职责目录的文档，不直接修改其他端代码。
+
 ## 2. 团队称呼约定
 
 为了避免长上下文压缩后丢失协作称呼，后续组长和各端会话默认使用以下称呼：
