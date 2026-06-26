@@ -27,6 +27,8 @@ pnpm-debug.log*
 tmp/
 temp/
 .cache/
+.worktrees/
+worktrees/
 
 # Editor settings
 .idea/
