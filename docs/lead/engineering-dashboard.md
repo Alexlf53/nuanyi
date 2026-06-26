@@ -57,8 +57,8 @@
 
 | 工作流 | 称呼 | 会话标题 | 线程 ID | 主目录 | 当前状态 | 备注 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 企业端 | 小蒋 | 小蒋｜企业端开发 | `019f01da-b2bd-7592-88a0-b17e49c5acf6` | `apps/enterprise-web` | code review 整改中 | 老梁已要求小蒋先修默认管理员 mock session，再补 mock/权限边界中文短注释、移动 `JobsManagementBoard` 出 shell 目录、补 HR 直访/无 cookie 权限测试；本轮仍不得碰 shared-kernel/API/其他端。 |
-| 平台端 | 小毛 | 暖益｜平台端开发 | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` | `apps/admin-web` | code review 整改中 | 老梁已要求小毛补 P0 路由逐路由浏览器验收，统一 route meta/menu 来源或补一致性测试，补 route/mock/布局中文短注释；shared-kernel dirty 仍由老梁统一处理。 |
+| 企业端 | 小蒋 | 小蒋｜企业端开发 | `019f01da-b2bd-7592-88a0-b17e49c5acf6` | `apps/enterprise-web` | 已集成到 `codex/web-admin-integration` | 企业端 P0 AntD 多路由后台壳、mock session 边界、权限测试和 handoff 已由老梁集成；截图未纳入提交，保留在小蒋 worktree。 |
+| 平台端 | 小毛 | 暖益｜平台端开发 | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` | `apps/admin-web` | 已集成到 `codex/web-admin-integration` | 平台端 P0 route matrix、受控菜单展开、页面拆分、逐路由 handoff 已由老梁集成；shared-kernel 冲突已统一收口。 |
 | 小程序端 | 小邓 | 小邓｜小程序 | `019f0286-6058-78a2-be04-0bd68c196d1f` | `apps/mp` | 已启动 | UI 已确认采用 Figma `配色方案 3 / 通用简约版`，首轮做 `MP-01 小程序 P0 页面视觉基线与字段矩阵`；不得触碰 shared-kernel/API/企业端/平台端。 |
 | API 侧 | 小习 | 小习｜API | `019f0286-ada8-7592-aaca-054ecf4f0656` | `apps/api` | 已启动 | 首轮做 `API-01 NestJS/Prisma 基础模块与契约边界`；不得触碰三端 UI，shared-kernel 只读并记录缺口。 |
 
@@ -81,11 +81,11 @@
 
 | 范围 | 当前事实 | 验证状态 |
 | --- | --- | --- |
-| 企业端 EW-B02 | 已建立企业登录页、企业工作台壳、权限导航、HR/管理员 mock session；shell/dashboard 已改深色 inline sider 和全宽布局；`/jobs` 已新增 `JobsManagementBoard`。 | 组长复跑 `enterprise-web lint/typecheck/build`、AntD CLI lint 通过。但用户指出共性问题：不能只有壳或单个页面，必须补齐 P0 菜单路由矩阵。 |
+| 企业端 EW-B02 | 已建立企业登录页、企业工作台壳、权限导航、HR/管理员 mock session；已补 `/dashboard`、`/company`、`/jobs`、`/applications`、`/interviews`、`/settings/accounts`、`/settings/roles` P0 页面矩阵。 | 已在 `codex/web-admin-integration` 复跑 `enterprise-web lint/typecheck/test-ts/build`、AntD CLI lint 通过。 |
 | 平台端 ADMIN-01 | 已补平台端 P0 共享契约：审核、投递、线索、风控、平台角色权限、分页响应等；已恢复兼容导出避免打坏企业端基线。 | 组长已复跑 `shared-kernel typecheck/build`、`enterprise-web typecheck`、`admin-web lint/typecheck/build` 通过。 |
-| 平台端 AntD 接入 | 已接入 `antd@6.4.5`、`@ant-design/nextjs-registry`、`@ant-design/icons`，并建立 `AntdProvider`；首页已改为深色 inline sider、页头、面包屑、统计卡、审核表格、运营提醒表格。 | 组长复跑 `admin-web lint/typecheck/build`、AntD CLI lint 通过；但当前只有单页后台壳，必须补 P0 菜单路由矩阵。 |
+| 平台端 AntD 接入 | 已接入 `antd@6.4.5`、`@ant-design/nextjs-registry`、`@ant-design/icons`，并建立 `AntdProvider`；已补 `/dashboard`、`/audit`、`/leads`、`/risk`、`/settings/roles`、`/settings/logs`、`/settings/configs` P0 页面矩阵。 | 已在 `codex/web-admin-integration` 复跑 `admin-web lint/typecheck/build`、AntD CLI lint 通过。 |
 | Web UI code review | 企业端、平台端均已按 `code-review-and-quality` 完成自查；相关 `lint/typecheck/build` 与 AntD CLI lint 均通过。 | 自查发现的阻断项转为整改队列：企业端先修默认管理员 mock session，再整理 jobs 目录、补测试和注释；平台端先补逐路由浏览器验收并澄清 shared-kernel dirty 归属，再统一 route meta/menu 和补注释。 |
-| shared-kernel 集成 | 企业端和平台端分别在各自 worktree 修改了 `packages/shared-kernel`，目前尚未统一合并。 | 必须由组长单独做 shared-kernel 集成，不能让任一端直接覆盖另一端。 |
+| shared-kernel 集成 | 企业端和平台端分别在各自 worktree 修改的共享契约已由老梁统一合并到 `codex/web-admin-integration`。 | 已复跑 `shared-kernel typecheck/build` 通过，保留平台契约并补企业 session、企业权限和企业认证状态兼容入口。 |
 | 小程序视觉基线 | 用户已确认 Figma `配色方案 3 / 通用简约版` 为小程序视觉方向；职位首页节点为 `12:2`，并已有职位详情、投递校验、记录、投递详情、消息面板、我的页延展。 | 小邓启动后必须按该方案实现，不得使用方案 1 深色、方案 2 暖色或其他未确认方案。 |
 | API 基础模块 | API 侧尚未启动独立会话；首轮只做 NestJS/Prisma 骨架、schema 基线、健康检查和接口契约边界。 | 小习不得被前端临时需求牵着乱加接口，shared-kernel 本轮只读。 |
 
@@ -111,13 +111,13 @@
 | 小程序 UI 未定 | 已解除 | 用户已确认 Figma 配色方案 3。小邓可以启动 P0 页面视觉基线，但必须做截图验收。 |
 | Figma 代码照搬风险 | 高风险 | Figma MCP 返回 React + Tailwind 仅作参考；小程序必须转成 uni-app + Vue 3 + TypeScript，不引入 Tailwind。 |
 | API schema 一次性过大 | 高风险 | 小习先做核心字段基线和模块边界，待确认字段只记录，不做强规则。 |
-| 企业端和平台端同时修改 shared-kernel | 高风险 | 当前已经发生。下一步先做独立 shared-kernel 集成，不允许任一端直接覆盖另一端。 |
+| 企业端和平台端同时修改 shared-kernel | 已收口 | 已由老梁在 `10e383a feat: consolidate shared kernel contracts` 统一集成；后续仍不允许端会话自行覆盖 shared-kernel。 |
 | 两个端同时要求 API 变更 | 中风险 | API 变更优先抽成后端任务，不让任一前端会话私自扩展业务规则。 |
 | 初始化 PR 未合并 | 中风险 | 两个端会话基于 `codex/init-monorepo` 起步；合并后需 rebase 或重建工作树。 |
 | Ant Design v6 兼容细节 | 中风险 | 两端均使用 `antd@6.4.5`。`Space` 使用 `orientation`，不要用 v5 的 `direction`；使用 AntD 复合组件时注意 App Router client/server 边界。 |
-| 企业端 AntD 视觉不达标 | 高风险 | 已确认企业端“用了 AntD 组件”不等于“符合 AntD 后台范式”。企业端会话已收到返工指令，只允许在 `apps/enterprise-web` 壳和 dashboard 内整改，并必须做浏览器截图验收。 |
-| 核心业务页被空占位冒充交付 | 高风险 | `/jobs` 已发生。后续企业端和平台端核心页面必须按具体路由验收，不能用 dashboard 或通用占位模板替代。 |
-| 单页后台壳冒充多路由产品 | 高风险 | 小毛已发生，小蒋也有同类风险。两端必须建立 P0 菜单路由矩阵，逐路由做 1440/1920 浏览器验收。 |
+| 企业端 AntD 视觉不达标 | 已阶段性收口 | 已集成企业端 P0 多路由 AntD 后台骨架，后续真实业务前仍需人工视觉抽验。 |
+| 核心业务页被空占位冒充交付 | 已阶段性收口 | 企业端和平台端均已补 P0 路由矩阵；后续新页面仍必须按具体路由验收，不能用 dashboard 或通用占位模板替代。 |
+| 单页后台壳冒充多路由产品 | 已阶段性收口 | 企业端、平台端多路由骨架已集成；后续 PR 仍需浏览器抽验 1440/1920。 |
 | 首屏底部大面积空白 | 高风险 | 平台端截图已发生。后续验收不只看顶部卡片，还要看 1440/900 与 1920/1080 首屏下半部分是否有有效业务模块。 |
 | 不同菜单页面长度不一致 | 高风险 | 企业端截图已发生。两端 P0 路由必须统一页面最小高度和底部补足模块，切换菜单时主体高度策略要一致。 |
 | Shell 与页面按钮重复 | 高风险 | 企业端截图已发生。Shell 顶栏只放全局动作，页面级主按钮只放页面页头；同名主按钮只能出现一次。 |
@@ -149,9 +149,7 @@
 
 ## 9. 下一步
 
-1. 等小蒋、小毛完成 P0 菜单路由矩阵返工，并修复/避免“菜单页面长度不一致”和“Shell 与页面按钮重复”；未完成逐路由验收前，两端都不得标记收口完成。
-2. 组长做一次最终巡检，确认两端 handoff 与实际 worktree 一致，且浏览器验收覆盖所有 P0 路由。
-3. 创建或整理 shared-kernel 集成切片，合并企业端和平台端共享契约，处理命名、兼容导出和类型测试。
-4. 再决定 PR 拆分：建议 `shared-kernel/api-foundation`、`enterprise-web`、`admin-web` 分开，避免两端发版绑定。
-5. 在集成前不要让任一端继续新增 shared-kernel 状态、权限、DTO。
-6. 巡检小邓、小习首轮启动结果，确认他们只在职责目录内工作，并把实际验证结果回填各自 handoff。
+1. 推送 `codex/web-admin-integration` 并开 PR，或按需要继续拆成 shared-kernel / enterprise-web / admin-web 多 PR。
+2. 做一次人工浏览器抽验：企业端至少 `/dashboard`、`/jobs`、`/settings/accounts`；平台端至少 `/dashboard`、`/audit`、`/settings/configs`。
+3. 巡检小邓、小习首轮启动结果，确认他们只在职责目录内工作，并把实际验证结果回填各自 handoff。
+4. 后续真实登录/API 前，先设计 session、权限、菜单和审计接口边界，禁止前端继续扩散状态机。
