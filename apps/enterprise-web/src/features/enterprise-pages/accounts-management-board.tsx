@@ -1,0 +1,263 @@
+'use client';
+
+import {
+  EditOutlined,
+  FileSearchOutlined,
+  LockOutlined,
+  PlusOutlined,
+  ReloadOutlined,
+  SafetyCertificateOutlined,
+  TeamOutlined,
+  UserAddOutlined,
+  UserSwitchOutlined,
+} from '@ant-design/icons';
+import {
+  Badge,
+  Button,
+  Card,
+  Col,
+  Flex,
+  Form,
+  Input,
+  Row,
+  Select,
+  Space,
+  Statistic,
+  Table,
+  Tag,
+  Timeline,
+  Typography,
+} from 'antd';
+
+import { PageSection } from './page-section';
+
+interface AccountRow {
+  key: string;
+  name: string;
+  phone: string;
+  role: string;
+  scope: string;
+  status: string;
+  lastActiveAt: string;
+}
+
+const accountSummaries = [
+  { title: '企业账号', value: 6, suffix: '个', icon: <TeamOutlined /> },
+  { title: '管理员', value: 2, suffix: '个', icon: <SafetyCertificateOutlined /> },
+  { title: '招聘专员', value: 4, suffix: '个', icon: <UserSwitchOutlined /> },
+  { title: '停用账号', value: 1, suffix: '个', icon: <LockOutlined /> },
+];
+
+const accountRows: AccountRow[] = [
+  {
+    key: 'account-1',
+    name: '企业管理员',
+    phone: '13800000000',
+    role: '企业管理员',
+    scope: '企业全部数据',
+    status: '启用',
+    lastActiveAt: '2026-06-26 10:18',
+  },
+  {
+    key: 'account-2',
+    name: '企业 HR',
+    phone: '13900000000',
+    role: '招聘专员',
+    scope: '本人负责职位',
+    status: '启用',
+    lastActiveAt: '2026-06-26 09:42',
+  },
+  {
+    key: 'account-3',
+    name: '王主管',
+    phone: '13900000001',
+    role: '招聘主管',
+    scope: '部门职位',
+    status: '启用',
+    lastActiveAt: '2026-06-25 18:20',
+  },
+  {
+    key: 'account-4',
+    name: '陈专员',
+    phone: '13900000002',
+    role: '招聘专员',
+    scope: '本人负责职位',
+    status: '待激活',
+    lastActiveAt: '尚未登录',
+  },
+  {
+    key: 'account-5',
+    name: '历史账号',
+    phone: '13900000003',
+    role: '招聘专员',
+    scope: '本人负责职位',
+    status: '停用',
+    lastActiveAt: '2026-06-18 14:10',
+  },
+];
+
+const accountStatusColorMap: Record<string, string> = {
+  启用: 'success',
+  待激活: 'processing',
+  停用: 'default',
+};
+
+const accountColumns = [
+  {
+    title: '账号',
+    dataIndex: 'name',
+    key: 'name',
+    width: 160,
+    render: (name: string, row: AccountRow) => (
+      <Space orientation="vertical" size={2}>
+        <Typography.Text strong>{name}</Typography.Text>
+        <Typography.Text type="secondary">{row.phone}</Typography.Text>
+      </Space>
+    ),
+  },
+  { title: '角色', dataIndex: 'role', key: 'role', width: 140 },
+  { title: '数据范围', dataIndex: 'scope', key: 'scope', width: 180 },
+  {
+    title: '状态',
+    dataIndex: 'status',
+    key: 'status',
+    width: 112,
+    render: (status: string) => <Tag color={accountStatusColorMap[status]}>{status}</Tag>,
+  },
+  { title: '最近登录', dataIndex: 'lastActiveAt', key: 'lastActiveAt', width: 168 },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 220,
+    render: () => (
+      <Space size={0} wrap>
+        <Button type="link" icon={<EditOutlined />}>
+          编辑
+        </Button>
+        <Button type="link" icon={<LockOutlined />}>
+          重置密码
+        </Button>
+        <Button type="link">停用</Button>
+      </Space>
+    ),
+  },
+];
+
+export function AccountsManagementBoard() {
+  return (
+    <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
+      <PageSection
+        breadcrumb={['企业端', '账号管理']}
+        title="账号管理"
+        description="企业管理员维护招聘账号、角色分配和账号启停，HR 账号不具备此入口。"
+        primaryAction={{ label: '新增账号', icon: <UserAddOutlined /> }}
+        secondaryAction={{ label: '查看登录记录', icon: <FileSearchOutlined /> }}
+      />
+
+      <Row gutter={[16, 16]}>
+        {accountSummaries.map((item) => (
+          <Col key={item.title} xs={24} md={12} xl={6}>
+            <Card>
+              <Statistic title={item.title} value={item.value} suffix={item.suffix} prefix={item.icon} />
+            </Card>
+          </Col>
+        ))}
+      </Row>
+
+      <Row gutter={[16, 16]}>
+        <Col xs={24} xl={18}>
+          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+            <Card>
+              <Form layout="vertical">
+                <Row gutter={[16, 0]}>
+                  <Col xs={24} lg={8}>
+                    <Form.Item label="账号关键词">
+                      <Input placeholder="搜索姓名或手机号" allowClear />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={12} lg={5}>
+                    <Form.Item label="角色">
+                      <Select
+                        placeholder="全部角色"
+                        allowClear
+                        options={[
+                          { value: 'admin', label: '企业管理员' },
+                          { value: 'lead', label: '招聘主管' },
+                          { value: 'hr', label: '招聘专员' },
+                        ]}
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={12} lg={5}>
+                    <Form.Item label="账号状态">
+                      <Select
+                        placeholder="全部状态"
+                        allowClear
+                        options={[
+                          { value: 'enabled', label: '启用' },
+                          { value: 'pending', label: '待激活' },
+                          { value: 'disabled', label: '停用' },
+                        ]}
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} lg={6}>
+                    <Form.Item label=" ">
+                      <Space>
+                        <Button type="primary" icon={<FileSearchOutlined />}>
+                          查询
+                        </Button>
+                        <Button icon={<ReloadOutlined />}>重置</Button>
+                      </Space>
+                    </Form.Item>
+                  </Col>
+                </Row>
+              </Form>
+            </Card>
+
+            <Card title="账号列表">
+              <Table
+                rowKey="key"
+                columns={accountColumns}
+                dataSource={accountRows}
+                pagination={{ pageSize: 5, showSizeChanger: false }}
+                scroll={{ x: 980 }}
+              />
+            </Card>
+          </Space>
+        </Col>
+
+        <Col xs={24} xl={6}>
+          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+            <Card title="权限提醒">
+              <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+                <Flex justify="space-between">
+                  <Typography.Text>待激活账号</Typography.Text>
+                  <Badge count={1} color="blue" />
+                </Flex>
+                <Flex justify="space-between">
+                  <Typography.Text>本周密码重置</Typography.Text>
+                  <Badge count={2} color="orange" />
+                </Flex>
+                <Flex justify="space-between">
+                  <Typography.Text>停用账号</Typography.Text>
+                  <Badge count={1} />
+                </Flex>
+              </Space>
+            </Card>
+
+            <Card title="最近操作">
+              <Timeline
+                items={[
+                  { color: 'blue', icon: <PlusOutlined />, content: '新增陈专员账号，等待首次登录。' },
+                  { color: 'green', icon: <UserSwitchOutlined />, content: '企业 HR 已分配招聘专员角色。' },
+                  { color: 'orange', icon: <LockOutlined />, content: '历史账号已停用并保留操作记录。' },
+                ]}
+              />
+            </Card>
+          </Space>
+        </Col>
+      </Row>
+    </Space>
+  );
+}
