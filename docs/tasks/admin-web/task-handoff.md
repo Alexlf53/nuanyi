@@ -1,105 +1,70 @@
-# admin-web 任务交接
+# 平台端开发交接
 
-更新日期：2026-06-26 14:07 CST
-会话：小毛
-组长：老梁
+更新日期：2026-06-29
 
-## 当前进度
+维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
-平台端已完成 `ADMIN-02 平台账号登录与会话壳` 前置 UI 骨架整改：P0 菜单路由矩阵可访问，Ant Design 后台壳、暗色 inline 侧栏、页头、面包屑、筛选区、表格和右侧业务模块已具备可验收形态。本轮不接真实 API，不新增业务状态、权限或 DTO。
+## 当前摘要
 
-## 最新收口自检
+| 项目 | 状态 |
+| --- | --- |
+| 负责人 | 小毛 |
+| 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
+| 主目录 | `apps/admin-web` |
+| 当前主线 | 企业入驻审核闭环 |
+| 当前任务 | `COMPANY-ONBOARDING-ADMIN-HOTFIX-03` |
+| 任务状态 | 进行中，待小毛刷新 handoff 后进入组长巡检 |
 
-1. 已复读 `AGENTS.md` 和本 handoff；当前 worktree 不存在 `docs/lead/code-comment-guidelines.md`、`docs/lead/web-admin-ui-quality-gate.md`。
-2. `git status --short --branch` 显示仍处于 `HEAD (no branch)`；本轮收口只更新本 handoff。工作区仍有历史 `packages/shared-kernel` dirty changes，继续记录为待老梁集成处理。
-3. `apps/admin-web/src/features/platform-pages.tsx` 不存在，平台页面已拆到 `platform-pages/*`。
-4. `defaultOpenKeys` 无命中；settings 路由由受控 `openKeys` 展开。
-5. `adminRouteMatrix` 统一派生 route meta 和 menu，`admin-shell.route-matrix.typecheck.ts` 覆盖 menu path/key 与 route meta 一致。
-6. 关键中文短注释已覆盖 route/menu 展开策略、mock 状态/风险/权限边界和防半屏留白布局策略。
-7. 逐路由浏览器验收结果已记录，覆盖 7 个 P0 路由的 1440x900 与 1920x1080。
+## 当前任务
 
-## 本轮整改内容
+小毛只处理平台端，不改企业端、API、小程序或公共底座。当前验收点：
 
-1. `platform-pages.tsx` 已拆分为目录化页面结构，不再保留 700+ 行单文件：
-   - `apps/admin-web/src/features/platform-pages/dashboard/dashboard-page.tsx`
-   - `apps/admin-web/src/features/platform-pages/audit/audit-page.tsx`
-   - `apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`
-   - `apps/admin-web/src/features/platform-pages/risk/risk-page.tsx`
-   - `apps/admin-web/src/features/platform-pages/settings/roles-page.tsx`
-   - `apps/admin-web/src/features/platform-pages/settings/logs-page.tsx`
-   - `apps/admin-web/src/features/platform-pages/settings/configs-page.tsx`
-   - `apps/admin-web/src/features/platform-pages/shared/*`
-2. `admin-shell.tsx` 已移除 `defaultOpenKeys`，改为受控 `openKeys`。
-3. `admin-shell.tsx` 新增 `adminRouteMatrix`，由统一 route matrix 派生 `adminRouteMeta` 和菜单项，降低路由、菜单、面包屑漂移风险。
-4. `admin-shell.route-matrix.typecheck.ts` 已覆盖 P0 route meta 和 menu path/key 一致性。
-5. 按老梁补充的注释规范补充中文短注释：
-   - route meta/menu 展开策略。
-   - 审核、线索、风控、角色、日志、配置 mock 数据边界。
-   - 防止不同菜单页面半屏留白的页面高度策略。
-6. 本轮只修改 `apps/admin-web` 和本 handoff；未修改 `packages/shared-kernel`、`apps/api`、`apps/enterprise-web`、`apps/mp`。
+1. 企业入驻审核列表只展示唯一性下的最新当前态记录。
+2. 去掉“全部”“已驳回”“已通过”tab，仅保留当前审核队列需要的视图。
+3. 列表按 `latestUpdatedAt` 倒序。
+4. 所有业务时间展示统一 `YYYY-MM-DD HH:mm:ss`。
+5. 驳回态允许继续操作“通过”；已通过态不可重复审核。
+6. 查看浮层底部提供“通过”“驳回”按钮，避免关闭浮层再操作。
+7. 新增“日志”操作，右侧浮层展示历史提交和审核记录，并支持分页，默认 `page=1&pageSize=10`。
+8. 切换筛选/状态后必须重新拉取列表，不能只依赖旧本地状态。
 
-## 验证结果
+## 公共底座和契约
 
-已通过：
+涉及审核状态、DTO、日志、分页、按钮权限或审核流程时，先看：
 
-```bash
-pnpm --filter @nuanyi/admin-web lint
-pnpm --filter @nuanyi/admin-web typecheck
-pnpm --filter @nuanyi/admin-web build
-npx -y @ant-design/cli lint ./apps/admin-web/src --format json
-rg 'defaultOpenKeys|direction="vertical"|Alert message|max-width|valueStyle' apps/admin-web/src
-```
+1. `docs/lead/company-onboarding-review-flow.md`
+2. `packages/shared-kernel`
+3. `docs/architecture/public-foundation.md`
+4. `docs/checklists/public-foundation-adoption.md`
 
-结果摘要：
+平台端不得在页面内新增另一套审核状态机、日志结构或权限判断。
 
-1. `lint`：2026-06-26 14:07 CST 复跑通过。
-2. `typecheck`：2026-06-26 14:07 CST 复跑通过，包含 route matrix/menu 一致性 typecheck。
-3. `build`：2026-06-26 14:07 CST 复跑通过，产物包含 `/`、`/dashboard`、`/audit`、`/leads`、`/risk`、`/settings/configs`、`/settings/logs`、`/settings/roles`。
-4. Ant Design CLI lint：2026-06-26 14:07 CST 复跑通过，`issues: []`。
-5. deprecated/风险用法搜索：2026-06-26 14:07 CST 复查无命中。
+## 最近负责人交接摘要
 
-## 浏览器逐路由验收
+小毛上一次写入本文档的负责人 handoff 仍停留在 2026-06-26 的 `ADMIN-02 平台账号登录与会话壳` UI 骨架阶段，记录过 P0 路由矩阵、Ant Design 后台壳、逐路由浏览器验收和静态验证。该记录已落后于 2026-06-29 的企业入驻 API 联调主线。
 
-验收服务：`pnpm exec next start --port 3300`
-浏览器：系统 Chrome + Playwright 自动检查
-视口：1440x900、1920x1080
+历史细节不再放入默认上下文；如需追溯，查看 git 历史或旧任务目录：
 
-逐路由结论：
+1. `docs/tasks/ADMIN-PREP/`
+2. `docs/lead/development-issue-playbook.md`
 
-| 路由 | 1440 结论 | 1920 结论 |
-| --- | --- | --- |
-| `/dashboard` | 菜单选中“工作台”；5 行表格、7 个卡片；主体填满视口；console warning/error 为空 | 同 1440 |
-| `/audit` | 菜单选中“审核中心”；5 行表格、4 个卡片；主体填满视口；console warning/error 为空 | 同 1440 |
-| `/leads` | 菜单选中“投递线索池”；5 行表格、4 个卡片；主体填满视口；console warning/error 为空 | 同 1440 |
-| `/risk` | 菜单选中“风控中心”；5 行表格、4 个卡片；主体填满视口；console warning/error 为空 | 同 1440 |
-| `/settings/roles` | 菜单选中“角色权限”；“系统设置”展开；5 行表格、4 个卡片；主体填满视口；console warning/error 为空 | 同 1440 |
-| `/settings/logs` | 菜单选中“操作日志”；“系统设置”展开；5 行表格、4 个卡片；主体填满视口；console warning/error 为空 | 同 1440 |
-| `/settings/configs` | 菜单选中“系统配置”；“系统设置”展开；5 行表格、4 个卡片；主体填满视口；console warning/error 为空 | 同 1440 |
+## 当前风险
 
-## 风险
+| 风险 | 处理 |
+| --- | --- |
+| 本文件负责人 handoff 落后于 dashboard | 小毛完成当前任务前必须刷新本文档。 |
+| 日志按钮易退化成占位 | 必须接真实日志 API、分页、空态和错误态。 |
+| 时间格式分散 | 完成前搜索 ISO 直出和旧格式。 |
+| 驳回可改判通过口径刚调整 | 平台端按钮态必须与 API 状态机一致。 |
 
-1. 当前 worktree 仍处于 detached HEAD，且有未提交改动。
-2. `packages/shared-kernel` 仍是 dirty 状态，但本轮未修改；归属由老梁统一处理。
-3. `docs/lead/code-comment-guidelines.md` 在当前 worktree 未出现，本轮按老梁消息中的注释准则执行。
-4. 页面 mock 数据、columns 和局部 row type 仍放在各页面组件内；当前可接受为 P0 UI 骨架，后续接真实 API 前建议抽到 fixtures/page model。
-5. 未开始 `ADMIN-02` 真实登录、会话、权限联调或 API 接入。
+## 完成前门禁
 
-## 下一步建议
+小毛声明完成前必须写回：
 
-1. 老梁确认 shared-kernel dirty changes 的归属后，再评估平台端 UI diff 是否可单独进入主线。
-2. `ADMIN-02` 开始前，先设计登录/会话/权限的接口边界，不在页面内新增权限判断。
-3. 接真实数据前，拆分 mock fixtures、table columns 和页面展示模型。
+1. 本轮实际修改文件。
+2. 是否触碰 shared-kernel、API、其他端。
+3. 验证命令和结果。
+4. 浏览器验收路径、账号入口、依赖 API 状态。
+5. 日志分页、驳回改判通过、已通过禁止重复审核的验收结论。
 
-## 最近修改文件
-
-1. `apps/admin-web/src/features/admin-shell.tsx`
-2. `apps/admin-web/src/features/admin-shell.route-matrix.typecheck.ts`
-3. `apps/admin-web/src/features/platform-pages/dashboard/dashboard-page.tsx`
-4. `apps/admin-web/src/features/platform-pages/audit/audit-page.tsx`
-5. `apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`
-6. `apps/admin-web/src/features/platform-pages/risk/risk-page.tsx`
-7. `apps/admin-web/src/features/platform-pages/settings/roles-page.tsx`
-8. `apps/admin-web/src/features/platform-pages/settings/logs-page.tsx`
-9. `apps/admin-web/src/features/platform-pages/settings/configs-page.tsx`
-10. `apps/admin-web/src/features/platform-pages/shared/admin-page-shell.tsx`
-11. `docs/tasks/admin-web/task-handoff.md`
+测试地址给用户前，必须先确认本地服务已启动、页面不是 404/500、依赖 API 可用或已明确说明。

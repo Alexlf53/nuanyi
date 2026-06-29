@@ -1,152 +1,68 @@
 # 企业端开发交接
 
-更新日期：2026-06-26
+更新日期：2026-06-29
 
-## 1. 任务边界
+维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小蒋声明任务完成。企业端最终完成状态仍以小蒋更新本文件后的 handoff 为准。
 
-主目录：`apps/enterprise-web`
-
-负责人称呼：小蒋。
-
-组长称呼：老梁。
-
-企业端负责：
-
-1. 企业账号登录后的工作台体验。
-2. 企业认证与企业资料维护。
-3. 职位发布、编辑、提交审核、上下架。
-4. 简历处理、投递查看、面试邀约。
-5. 企业侧账号与权限展示。
-
-不负责：
-
-1. 小程序端 UI 和求职者流程。
-2. 平台端审核、线索、客服跟进页面。
-3. 后端业务规则的私自实现。
-
-## 2. 当前状态
+## 当前摘要
 
 | 项目 | 状态 |
 | --- | --- |
-| 会话标题 | 暖益｜企业端开发 |
-| 负责人称呼 | 小蒋 |
+| 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
-| worktree | `/Users/hada6/.codex/worktrees/678b/MVP` |
-| Git 状态 | detached HEAD，未提交 |
-| 当前切片 | `EW-B02 企业登录与工作台壳`，AntD 后台范式视觉返工中 |
-| 当前 PR | 无 |
-| 小程序影响 | 未触碰 `apps/mp` |
-| 平台端影响 | 未触碰 `apps/admin-web` |
+| 主目录 | `apps/enterprise-web` |
+| 当前主线 | 企业入驻审核闭环 |
+| 当前任务 | `COMPANY-ONBOARDING-EW-HOTFIX-03` |
+| 任务状态 | 进行中，待小蒋刷新 handoff 后进入组长巡检 |
 
-## 3. 已完成
+## 当前任务
 
-1. 已完成企业端开发准备文档：`docs/tasks/enterprise-web-prep/`。
-2. 已完成 `EW-B02` 首个可开发切片。
-3. 已补企业端共享契约：
-   - 企业角色码。
-   - 企业权限码。
-   - 企业数据范围。
-   - 企业 session DTO。
-   - 企业认证状态 `CompanyAuthStatus` 与展示元信息。
-4. 已实现企业端登录页、工作台壳、侧边导航、移动端横向导航、无权限面板和模块占位页。
-5. 已实现管理员与 HR 两组 mock session：
-   - 管理员手机号：`13800000000`
-   - HR 手机号：`13900000000`
-6. 已从手写样式/Tailwind 后台壳纠偏为 Ant Design 组件优先后台壳，但第一次视觉验收未通过：截图显示整体仍偏自定义白板后台，不像标准 Ant Design 管理后台。
-7. 已接入企业端 Ant Design 依赖：
-   - `antd@6.4.5`
-   - `@ant-design/nextjs-registry`
-   - `@ant-design/icons`
-8. 已在 `apps/enterprise-web/src/app/layout.tsx` 使用 `AntdRegistry`。
-9. 已处理 AntD v6 细节：
-   - `Space` 使用 `orientation`，不使用 v5 的 `direction`。
-   - 使用 AntD 复合组件的 shell、占位组件、dashboard 卡片拆为 client component。
-   - 避免 server page 直接渲染 AntD 复合组件导致运行时 undefined。
+小蒋只处理企业端，不改平台端、API、小程序或公共底座。当前验收点：
 
-## 4. 验证结果
+1. 去掉企业认证页标红字体提醒逻辑。
+2. 代码层面移除“撤回审核”按钮，并同步清理状态机/按钮判断。
+3. 驳回后企业端保留上次提交的信息，不清空表单。
+4. 企业端提交和刷新只通过 adapter 接 API，不恢复页面本地 mock 入驻数据。
+5. 企业端展示时间统一 `YYYY-MM-DD HH:mm:ss`。
+6. 提交入驻时按 `企业管理员手机号 + 统一社会信用代码 + 企业全称` 口径对齐 API。
 
-企业端成员已记录并通过：
+## 公共底座和契约
 
-```bash
-pnpm --filter @nuanyi/shared-kernel typecheck
-pnpm --filter @nuanyi/enterprise-web exec tsc -p tsconfig.tests.json
-pnpm --filter @nuanyi/enterprise-web typecheck
-pnpm --filter @nuanyi/enterprise-web lint
-pnpm --filter @nuanyi/enterprise-web build
-```
+涉及企业入驻状态、DTO、日志、字段校验或权限时，先看：
 
-组长已复跑并通过静态验证：
+1. `docs/lead/company-onboarding-review-flow.md`
+2. `packages/shared-kernel`
+3. `docs/architecture/public-foundation.md`
+4. `docs/checklists/public-foundation-adoption.md`
 
-```bash
-pnpm --filter @nuanyi/enterprise-web lint
-pnpm --filter @nuanyi/enterprise-web typecheck
-pnpm --filter @nuanyi/enterprise-web build
-```
+企业端不得在页面里新增另一套审核状态文案、终态判断或权限 if/else。
 
-浏览器验收记录：
+## 最近负责人交接摘要
 
-1. 打开 `http://localhost:3000/login`，确认 AntD 登录表单、手机号 label、密码 label、登录按钮可见。
-2. 使用手机号 `13900000000` 登录，确认进入 `http://localhost:3000/dashboard`。
-3. HR 视角隐藏账号管理和角色管理，保留职位管理、简历管理、面试邀请等入口。
-4. 成员已记录浏览器 warning/error 日志为空。
+小蒋上一次写入本文档的负责人 handoff 仍停留在 2026-06-26 的 `EW-B02 企业登录与工作台壳` 阶段，记录过企业端 AntD 后台壳、mock session、权限导航、静态验证和浏览器验收。该记录已落后于 2026-06-29 的企业入驻 API 联调主线。
 
-补充验收结论：
+历史细节不再放入默认上下文；如需追溯，查看 git 历史或旧任务目录：
 
-1. 用户截图验收确认：当前 `/dashboard` 虽使用 AntD 组件，但视觉不符合标准 Ant Design 管理后台范式。
-2. 问题不是“未安装或未引用 AntD”，而是“缺少 AntD 后台页头、面包屑、操作区、统计卡片、列表/待办信息密度等标准后台组织方式”。
-3. 组长已向企业端会话下发第二次 UI 返工指令，限制只改企业端 shell、dashboard 和 handoff，不允许扩业务、不允许修改 shared-kernel。
+1. `docs/tasks/EW-B02/task-handoff.md`
+2. `docs/tasks/enterprise-web-prep/`
 
-## 5. 未完成
+## 当前风险
 
-1. 尚未接入真实后端登录接口。
-2. 尚未实现企业注册、入驻认证、企业资料维护的真实表单和接口。
-3. 尚未实现职位、简历、面试的真实业务列表和写入。
-4. 尚未实现后端 RBAC、审计日志和状态历史。
-5. 仍保留 Next 初始化带入的 Tailwind devDependencies 和 `postcss.config.mjs`，但业务 UI 已切换为 Ant Design 组件优先。本轮暂不做依赖清理，避免扩大范围。
+| 风险 | 处理 |
+| --- | --- |
+| 本文件负责人 handoff 落后于 dashboard | 小蒋完成当前任务前必须刷新本文档。 |
+| API 仍是 dev/in-memory 联调 | 企业端只能按 adapter 边界接入，不能把内存 fixture 当生产语义。 |
+| 撤回按钮和驳回态规则容易残留 | 完成前必须搜索相关文案和状态判断。 |
+| session/RBAC 未真实接入 | 不在企业端临时补权限规则，记录后续真实 session 替换点。 |
 
-## 6. 公共底座影响
+## 完成前门禁
 
-企业端 worktree 修改了 `packages/shared-kernel`，包括：
+小蒋声明完成前必须写回：
 
-1. `packages/shared-kernel/package.json`
-2. `packages/shared-kernel/src/contracts/index.ts`
-3. `packages/shared-kernel/src/permissions/index.ts`
-4. `packages/shared-kernel/src/meta/index.ts`
-5. `packages/shared-kernel/src/status/index.ts`
-6. `packages/shared-kernel/src/__tests__/enterprise-session-contract.test.ts`
+1. 本轮实际修改文件。
+2. 是否触碰 shared-kernel、API、其他端。
+3. 验证命令和结果。
+4. 浏览器验收路径、账号入口、依赖 API 状态。
+5. 未完成事项和风险。
 
-注意：
-
-1. 平台端 worktree 也修改了 `packages/shared-kernel`。
-2. 下一步必须由组长统一做 shared-kernel 集成。
-3. 企业端不得直接覆盖平台端共享契约。
-4. 后续新增职位状态、审核状态、投递状态、权限码、DTO 时，先回组长会话登记。
-
-## 7. 风险与阻塞
-
-| 风险 | 当前判断 | 处理方式 |
-| --- | --- | --- |
-| shared-kernel 与平台端冲突 | 高风险 | 先做独立 shared-kernel 集成切片，合并契约。 |
-| AntD v6 + App Router 运行时边界 | 已发现并处理 | AntD 复合组件优先放 client component；浏览器验收不可省。 |
-| AntD 视觉验收未过 | 高风险 | 企业端会话已收到返工指令，必须按标准 AntD 后台范式重做工作台视觉，并重新截图验收。 |
-| 真实 API 未就绪 | 中风险 | 下一步先补 API auth/session 或保持 mock adapter 边界清晰。 |
-| 企业端与平台端发布绑定 | 已澄清 | 两端分开 PR、分开部署；共享契约变更单独协调。 |
-
-## 8. 下一步建议
-
-1. 先完成 AntD 后台范式视觉返工，用户截图验收通过前不要声明企业端 AntD 迁移完成。
-2. 若继续企业端账号体系，优先让 `apps/api` 提供：
-   - `/api/v1/enterprise/auth/login`
-   - `/api/v1/enterprise/auth/session`
-3. 若继续企业资料链路，进入 `EW-B06 企业注册与入驻认证前端`。
-4. 若继续招聘供给侧，进入 `EW-D01 职位列表和职位发布表单`，但必须先补职位状态/审核状态共享契约。
-
-## 9. 接手必读
-
-1. `AGENTS.md`
-2. `docs/lead/engineering-dashboard.md`
-3. `docs/tasks/enterprise-web/task-handoff.md`
-4. 企业端 worktree 内的 `docs/tasks/EW-B02/task-handoff.md`
-5. `docs/architecture/public-foundation.md`
-6. `docs/checklists/public-foundation-adoption.md`
-7. `docs/tech/2026-06-25-暖益MVP技术方案.md`
+测试地址给用户前，必须先确认本地服务已启动、页面不是 404/500、依赖 API 可用或已明确说明。
