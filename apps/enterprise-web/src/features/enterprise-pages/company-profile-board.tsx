@@ -120,38 +120,40 @@ export function CompanyProfileBoard() {
               />
             </Space>
           ) : (
-            <Row gutter={[24, 24]} align="stretch" className="enterprise-license-upload-layout">
-              <Col xs={24} xl={15}>
-                <Space className="enterprise-license-upload-step" orientation="vertical" size={16}>
-                  <CompanyAuthResultAlert mode={uiMode} review={visibleReview} />
-                  <LicenseInfoCard
-                    licenseUploaded={licenseUploaded}
-                    licenseName={editableInitialValues.licenseName}
-                    onUpload={handleLicenseUpload}
-                    onRemove={handleLicenseRemove}
-                  />
-                  <CompanyInfoCard
-                    values={displayValues}
-                    readOnly={false}
-                    logoUploaded={logoUploaded}
-                    onLogoUpload={() => setLogoUploaded(true)}
-                    onLogoRemove={() => setLogoUploaded(false)}
-                  />
-                  <ContactInfoCard values={displayValues} readOnly={false} />
-                  <div className="enterprise-sticky-actions-spacer" aria-hidden="true" />
-                  <div className="enterprise-sticky-actions">
-                    <Button size="large" type="primary" htmlType="submit" loading={submitting} icon={<AuditOutlined />}>
-                      {submitLabel}
-                    </Button>
-                  </div>
-                </Space>
-              </Col>
-              <Col xs={24} xl={9}>
-                <Space className="enterprise-upload-guide-stack" orientation="vertical" size={12}>
-                  <LicenseUploadGuide />
-                </Space>
-              </Col>
-            </Row>
+            <>
+              <Row gutter={[24, 24]} align="stretch" className="enterprise-license-upload-layout">
+                <Col xs={24} xl={15}>
+                  <Space className="enterprise-license-upload-step" orientation="vertical" size={16}>
+                    <CompanyAuthResultAlert mode={uiMode} review={visibleReview} />
+                    <LicenseInfoCard
+                      licenseUploaded={licenseUploaded}
+                      licenseName={editableInitialValues.licenseName}
+                      onUpload={handleLicenseUpload}
+                      onRemove={handleLicenseRemove}
+                    />
+                    <CompanyInfoCard
+                      values={displayValues}
+                      readOnly={false}
+                      logoUploaded={logoUploaded}
+                      onLogoUpload={() => setLogoUploaded(true)}
+                      onLogoRemove={() => setLogoUploaded(false)}
+                    />
+                    <ContactInfoCard values={displayValues} readOnly={false} />
+                  </Space>
+                </Col>
+                <Col xs={24} xl={9}>
+                  <Space className="enterprise-upload-guide-stack" orientation="vertical" size={12}>
+                    <LicenseUploadGuide />
+                  </Space>
+                </Col>
+              </Row>
+              <div className="enterprise-sticky-actions-spacer" aria-hidden="true" />
+              <div className="enterprise-sticky-actions">
+                <Button size="large" type="primary" htmlType="submit" loading={submitting} icon={<AuditOutlined />}>
+                  {submitLabel}
+                </Button>
+              </div>
+            </>
           )}
         </Form>
       ) : null}

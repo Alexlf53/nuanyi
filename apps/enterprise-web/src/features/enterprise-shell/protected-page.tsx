@@ -10,12 +10,14 @@ import { NoPermissionPanel } from './no-permission-panel';
 interface ProtectedEnterprisePageProps {
   activeHref: string;
   requiredPermission: EnterprisePermissionCode;
+  pageTitle?: string;
   children: ReactNode;
 }
 
 export async function ProtectedEnterprisePage({
   activeHref,
   requiredPermission,
+  pageTitle,
   children,
 }: ProtectedEnterprisePageProps) {
   const cookieStore = await cookies();
@@ -30,14 +32,14 @@ export async function ProtectedEnterprisePage({
 
   if (!canAccessEnterpriseRoute(session, requiredPermission)) {
     return (
-      <EnterpriseShell session={session} activeHref={activeHref}>
+      <EnterpriseShell session={session} activeHref={activeHref} pageTitle={pageTitle}>
         <NoPermissionPanel />
       </EnterpriseShell>
     );
   }
 
   return (
-    <EnterpriseShell session={session} activeHref={activeHref}>
+    <EnterpriseShell session={session} activeHref={activeHref} pageTitle={pageTitle}>
       {children}
     </EnterpriseShell>
   );

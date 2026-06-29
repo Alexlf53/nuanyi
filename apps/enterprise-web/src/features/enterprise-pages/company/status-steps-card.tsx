@@ -92,7 +92,7 @@ export function CompanyAuthResultAlert({
         type="info"
         showIcon
         title="未认证 / 待提交资料"
-        description="请先上传营业执照完成识别，再补充企业资料并在页面底部统一提交审核。当前未提交不是共享审核状态，只是前端 UI mode。"
+        description="请先上传营业执照完成识别，再补充企业资料并在页面底部统一提交审核。"
       />
     );
   }

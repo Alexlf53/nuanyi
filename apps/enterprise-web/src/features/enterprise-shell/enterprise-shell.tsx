@@ -23,7 +23,6 @@ import {
   Layout,
   Menu,
   Space,
-  Tag,
   Typography,
 } from 'antd';
 import {
@@ -42,13 +41,13 @@ const { Text } = Typography;
 interface EnterpriseShellProps {
   session: EnterpriseSession;
   activeHref: string;
+  pageTitle?: string;
   children: ReactNode;
 }
 
-export function EnterpriseShell({ session, activeHref, children }: EnterpriseShellProps) {
+export function EnterpriseShell({ session, activeHref, pageTitle, children }: EnterpriseShellProps) {
   const visibleItems = getVisibleNavigationItems(session);
   const canManageRbac = canManageEnterpriseRbac(session);
-  const companyAuthStatusMeta = getCompanyAuthStatusMeta(session.company.authStatus);
   const selectedKeys = visibleItems
     .filter((item) => activeHref === item.href || activeHref.startsWith(`${item.href}/`))
     .map((item) => item.href);
@@ -58,6 +57,9 @@ export function EnterpriseShell({ session, activeHref, children }: EnterpriseShe
     label: <Link href={item.href}>{item.label}</Link>,
   }));
   const activeItem = visibleItems.find((item) => selectedKeys.includes(item.href)) ?? visibleItems[0];
+  const breadcrumbItems = pageTitle
+    ? [{ title: activeItem?.label ?? '工作台' }, { title: pageTitle }]
+    : [{ title: activeItem?.label ?? '工作台' }];
 
   return (
     <Layout className="enterprise-shell">
@@ -114,20 +116,11 @@ export function EnterpriseShell({ session, activeHref, children }: EnterpriseShe
             <Space size={16}>
               <Button type="text" icon={<MenuFoldOutlined />} aria-label="折叠菜单" />
               <Space orientation="vertical" size={0}>
-                <Breadcrumb
-                  items={[
-                    { title: session.company.shortName },
-                    { title: activeItem?.label ?? '工作台' },
-                  ]}
-                />
-                <Text strong>{session.company.name}</Text>
+                <Breadcrumb items={breadcrumbItems} />
               </Space>
             </Space>
 
             <Space size={12}>
-              <Tag color={companyAuthStatusMeta.tone === 'success' ? 'success' : 'processing'}>
-                入驻状态：{companyAuthStatusMeta.label}
-              </Tag>
               <Dropdown
                 menu={{
                   items: [

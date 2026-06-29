@@ -8,6 +8,7 @@ export default function CompanyPage() {
     <ProtectedEnterprisePage
       activeHref="/company"
       requiredPermission={EnterprisePermissionCode.CompanyView}
+      pageTitle="提交认证"
     >
       <CompanyProfileBoard />
     </ProtectedEnterprisePage>
