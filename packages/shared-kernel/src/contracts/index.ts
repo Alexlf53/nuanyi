@@ -3,7 +3,7 @@ import {
   EnterprisePermissionCode,
   EnterpriseRoleCode,
 } from '../permissions';
-import { CompanyAuthStatus } from '../status';
+import { AuditStatus, AuditType, CompanyAuthStatus } from '../status';
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -39,6 +39,136 @@ export interface PaginatedResponse<TItem> {
   page: number;
   pageSize: number;
   total: number;
+}
+
+export const companyNatureOptions = [
+  '民营企业',
+  '国有企业',
+  '外资企业',
+  '中外合资',
+  '上市公司',
+  '事业单位',
+  '社会组织',
+  '个体工商户',
+  '其他',
+] as const;
+
+export type CompanyNature = (typeof companyNatureOptions)[number];
+
+export const companyIndustryOptions = [
+  '互联网/软件/信息技术',
+  '电子/通信/半导体',
+  '制造业',
+  '贸易/批发/零售',
+  '物流/仓储/运输',
+  '金融',
+  '房地产/建筑/物业',
+  '教育培训',
+  '医疗健康',
+  '生活服务',
+  '餐饮/酒店/旅游',
+  '文化传媒/广告',
+  '专业服务',
+  '能源/环保',
+  '政府/公共事业',
+  '农林牧渔',
+  '其他',
+] as const;
+
+export type CompanyIndustry = (typeof companyIndustryOptions)[number];
+
+export const accessibilityTagOptions = [
+  '可远程',
+  '无障碍办公',
+  '接受听障',
+  '弹性通勤',
+  '读屏软件友好',
+] as const;
+
+export type AccessibilityTag = (typeof accessibilityTagOptions)[number];
+
+export interface FileAssetDto {
+  fileId: string;
+  fileName: string;
+  fileUrl: string;
+  mimeType?: string;
+}
+
+export interface CompanyOnboardingProfileDto {
+  companyId: string;
+  auditTaskId?: string;
+  authStatus: CompanyAuthStatus;
+  companyName: string;
+  companyShortName: string;
+  unifiedSocialCreditCode: string;
+  legalPersonName: string;
+  companyNature: CompanyNature;
+  industry: CompanyIndustry;
+  registeredAddress: string;
+  accessibilityTags: AccessibilityTag[];
+  recruitmentContactName: string;
+  recruitmentContactMobile: string;
+  landlinePhone?: string;
+  wechatId?: string;
+  contactEmail?: string;
+  logoFile?: FileAssetDto;
+  businessLicenseFile?: FileAssetDto;
+  submittedAt?: string;
+  reviewedAt?: string;
+  rejectReason?: string;
+  rejectedFields?: Array<keyof CompanyOnboardingProfileDto>;
+}
+
+export type SubmitCompanyOnboardingRequestDto = Omit<
+  CompanyOnboardingProfileDto,
+  | 'companyId'
+  | 'auditTaskId'
+  | 'authStatus'
+  | 'submittedAt'
+  | 'reviewedAt'
+  | 'rejectReason'
+  | 'rejectedFields'
+>;
+
+export interface CompanyOnboardingQuery {
+  keyword?: string;
+  status?: CompanyAuthStatus;
+  startDate?: string;
+  endDate?: string;
+  page: number;
+  pageSize: number;
+}
+
+export interface CompanyOnboardingAuditTaskDto {
+  auditTaskId: string;
+  auditType: AuditType.CompanyOnboarding;
+  companyId: string;
+  companyName: string;
+  companyShortName: string;
+  unifiedSocialCreditCode: string;
+  recruitmentContactName: string;
+  recruitmentContactMobile: string;
+  landlinePhone?: string;
+  status: Extract<
+    AuditStatus,
+    AuditStatus.PlatformPending | AuditStatus.RiskReview | AuditStatus.Approved | AuditStatus.Rejected
+  >;
+  submittedAt: string;
+  reviewedAt?: string;
+  reviewerId?: string;
+  riskResult?: string;
+  rejectReason?: string;
+}
+
+export type ReviewCompanyOnboardingResult = 'approved' | 'rejected';
+
+export interface ReviewCompanyOnboardingRequestDto {
+  result: ReviewCompanyOnboardingResult;
+  rejectReason?: string;
+}
+
+export interface DirectApproveCompanyOnboardingRequestDto extends SubmitCompanyOnboardingRequestDto {
+  source: 'platform_direct_create';
 }
 
 export interface EnterpriseSessionAccount {

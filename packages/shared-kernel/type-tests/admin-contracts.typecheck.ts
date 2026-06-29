@@ -6,6 +6,8 @@ import {
   DataScope,
   DeliveryLeadStatus,
   getStatusMeta,
+  type CompanyOnboardingAuditTaskDto,
+  type DirectApproveCompanyOnboardingRequestDto,
   type PaginatedResponse,
   type PaginationQuery,
   PLATFORM_ROLE_PERMISSION_PRESETS,
@@ -13,6 +15,7 @@ import {
   PlatformRoleCode,
   PermissionCodes,
   RiskLevel,
+  type ReviewCompanyOnboardingRequestDto,
   type StatusMeta,
 } from '../src';
 
@@ -53,11 +56,42 @@ const response: PaginatedResponse<{ id: string; status: AuditStatus }> = {
 };
 
 const auditType: AuditType = AuditType.DisabilityCertificate;
+const companyOnboardingAuditType: AuditType = AuditType.CompanyOnboarding;
 const riskLevel: RiskLevel = RiskLevel.High;
 const applicationStatus: ApplicationStatus = ApplicationStatus.SuitablePendingInvite;
 const legacyApplicationLabel: string = applicationStatusLabelMap[ApplicationStatus.Submitted];
 const legacyJobReadPermission: 'job:read' = PermissionCodes.JobRead;
 const platformAuditPermission: PlatformPermissionCode = PermissionCodes.AuditRead;
+const companyOnboardingTask: CompanyOnboardingAuditTaskDto = {
+  auditTaskId: 'audit-company-1',
+  auditType: AuditType.CompanyOnboarding,
+  companyId: 'company-1',
+  companyName: '暖益科技有限公司',
+  companyShortName: '暖益科技',
+  unifiedSocialCreditCode: '91330100MA2NUANYI01',
+  recruitmentContactName: '企业 HR',
+  recruitmentContactMobile: '13800000000',
+  landlinePhone: '057112345678',
+  status: AuditStatus.PlatformPending,
+  submittedAt: '2026-06-29T10:00:00.000Z',
+};
+const reviewRequest: ReviewCompanyOnboardingRequestDto = {
+  result: 'rejected',
+  rejectReason: '营业执照照片不清晰',
+};
+const directApproveInput: DirectApproveCompanyOnboardingRequestDto = {
+  source: 'platform_direct_create',
+  companyName: '平台代录企业有限公司',
+  companyShortName: '平台代录',
+  unifiedSocialCreditCode: '91330100MA2DIRECT1',
+  legalPersonName: '代录法人',
+  companyNature: '民营企业',
+  industry: '专业服务',
+  registeredAddress: '上海市徐汇区暖益路 1 号',
+  accessibilityTags: ['可远程'],
+  recruitmentContactName: '代录联系人',
+  recruitmentContactMobile: '13900000000',
+};
 
 void auditPending;
 void leadWaiting;
@@ -68,8 +102,12 @@ void auditorPermissions;
 void auditorCannotOverride;
 void response;
 void auditType;
+void companyOnboardingAuditType;
 void riskLevel;
 void applicationStatus;
 void legacyApplicationLabel;
 void legacyJobReadPermission;
 void platformAuditPermission;
+void companyOnboardingTask;
+void reviewRequest;
+void directApproveInput;
