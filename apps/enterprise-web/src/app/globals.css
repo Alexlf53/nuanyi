@@ -108,15 +108,131 @@ a {
 
 .enterprise-login {
   min-height: 100vh;
-  padding: 40px 24px;
-  background: var(--enterprise-bg);
+  padding: 0;
+  background:
+    linear-gradient(116deg, rgba(255, 255, 255, 0.9) 0%, rgba(244, 248, 255, 0.9) 48%, rgba(232, 240, 255, 0.82) 100%),
+    var(--enterprise-bg);
 }
 
 .enterprise-login-panel {
+  display: grid;
+  grid-template-columns: minmax(760px, 1fr) 420px;
+  align-items: center;
+  gap: 96px;
   width: 100%;
-  max-width: 1120px;
-  min-height: calc(100vh - 80px);
+  max-width: 1380px;
   margin: 0 auto;
+}
+
+.enterprise-login-shell {
+  display: flex;
+  min-height: 100vh;
+  justify-content: center;
+  padding: 120px 220px 88px 300px;
+}
+
+.enterprise-login-main {
+  min-width: 0;
+}
+
+.enterprise-login-intro {
+  width: 100%;
+  max-width: 880px;
+}
+
+.enterprise-login-intro .ant-typography h1,
+.enterprise-login-intro h1.ant-typography {
+  color: #0f766e;
+  font-size: 50px;
+  font-weight: 800;
+  line-height: 1.16;
+}
+
+.enterprise-login-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.enterprise-login-tags span {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  color: #0f766e;
+  border: 1px solid rgba(16, 167, 163, 0.18);
+  border-radius: 8px;
+  background: rgba(16, 167, 163, 0.08);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.enterprise-login-visual {
+  width: min(860px, 100%);
+  margin-top: 40px;
+  margin-left: -16px;
+}
+
+.enterprise-login-illustration {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.enterprise-login-card-col {
+  display: flex;
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+.enterprise-login-card {
+  width: min(100%, 420px);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 14px 34px rgba(15, 35, 84, 0.1);
+}
+
+.enterprise-login-card .ant-card-body {
+  padding: 42px 40px;
+}
+
+.enterprise-login-card h2.ant-typography {
+  font-size: 30px;
+  line-height: 1.25;
+}
+
+.enterprise-login-card .ant-input,
+.enterprise-login-card .ant-input-affix-wrapper,
+.enterprise-login-card .ant-btn {
+  min-height: 44px;
+}
+
+.enterprise-login-card .ant-btn-primary {
+  background: #10a7a3;
+  border-color: #10a7a3;
+}
+
+.enterprise-login-card .ant-btn-primary:not(:disabled):not(.ant-btn-disabled):hover {
+  background: #0f8f8c;
+  border-color: #0f8f8c;
+}
+
+@media (max-width: 1599px) {
+  .enterprise-login-shell {
+    padding: 80px 96px 64px 96px;
+  }
+
+  .enterprise-login-panel {
+    grid-template-columns: minmax(680px, 1fr) 420px;
+    gap: 56px;
+    max-width: 1240px;
+  }
+
+  .enterprise-login-visual {
+    width: min(760px, 100%);
+  }
 }
 
 .sr-only {
@@ -132,6 +248,52 @@ a {
 }
 
 @media (max-width: 991px) {
+  .enterprise-login {
+    padding: 0;
+  }
+
+  .enterprise-login-shell {
+    min-height: 100vh;
+    padding: 28px 16px;
+  }
+
+  .enterprise-login-panel {
+    display: block;
+    width: 100%;
+    min-height: 0;
+  }
+
+  .enterprise-login-intro {
+    max-width: none;
+    margin-bottom: 24px;
+    text-align: left;
+  }
+
+  .enterprise-login-intro .ant-typography h1,
+  .enterprise-login-intro h1.ant-typography {
+    font-size: 32px;
+  }
+
+  .enterprise-login-tags {
+    gap: 8px;
+  }
+
+  .enterprise-login-visual {
+    display: none;
+  }
+
+  .enterprise-login-card-col {
+    justify-content: center;
+  }
+
+  .enterprise-login-card {
+    width: 100%;
+  }
+
+  .enterprise-login-card .ant-card-body {
+    padding: 28px 22px;
+  }
+
   .enterprise-desktop-sider {
     display: none;
   }

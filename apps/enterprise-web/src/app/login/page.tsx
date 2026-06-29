@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Alert, Button, Card, Col, Form, Input, Row, Space, Typography } from 'antd';
+import { Alert, Button, Card, Form, Input, Space, Typography } from 'antd';
 
 import {
   getMockRoleFromPhone,
@@ -24,7 +25,10 @@ export default function LoginPage() {
     try {
       await loginEnterpriseAccount(values);
       document.cookie = `nuanyi_enterprise_mock_role=${getMockRoleFromPhone(values.phone)}; path=/; SameSite=Lax`;
-      router.push('/dashboard');
+      const redirectTarget = getSafeRedirectTarget(
+        new URLSearchParams(window.location.search).get('redirect'),
+      );
+      router.push(redirectTarget);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : '登录失败，请稍后重试');
     }
@@ -32,45 +36,42 @@ export default function LoginPage() {
 
   return (
     <main className="enterprise-login">
-      <Row className="enterprise-login-panel" align="middle" gutter={[32, 32]}>
-        <Col xs={24} lg={14}>
-          <Space orientation="vertical" size={18}>
-            <Typography.Text type="success" strong>
-              暖益企业端
-            </Typography.Text>
-            <Typography.Title level={1} style={{ margin: 0 }}>
-              企业招聘工作台
-            </Typography.Title>
-            <Typography.Paragraph style={{ maxWidth: 680, fontSize: 16, lineHeight: 1.8 }}>
-              处理职位发布、简历反馈、面试邀约和企业账号权限。完成入驻流程后，可进入完整后台推进招聘流程。
-            </Typography.Paragraph>
-            <Row gutter={[12, 12]} style={{ maxWidth: 680 }}>
-              <Col xs={24} sm={12}>
-                <Card size="small">
-                  <Typography.Text strong>企业管理员</Typography.Text>
-                  <Typography.Paragraph type="secondary" style={{ margin: '6px 0 0' }}>
-                    默认手机号 13800000000，可查看账号与角色入口。
-                  </Typography.Paragraph>
-                </Card>
-              </Col>
-              <Col xs={24} sm={12}>
-                <Card size="small">
-                  <Typography.Text strong>企业 HR</Typography.Text>
-                  <Typography.Paragraph type="secondary" style={{ margin: '6px 0 0' }}>
-                    手机号 13900000000，不显示权限配置入口。
-                  </Typography.Paragraph>
-                </Card>
-              </Col>
-            </Row>
-          </Space>
-        </Col>
+      <div className="enterprise-login-shell">
+        <div className="enterprise-login-panel">
+          <section className="enterprise-login-main" aria-label="暖益企业端介绍">
+            <div className="enterprise-login-intro">
+              <Typography.Title level={1} style={{ margin: 0 }}>
+                暖益企业端
+              </Typography.Title>
+              <div className="enterprise-login-tags" aria-label="企业端能力">
+                <span>岗位发布</span>
+                <span>简历处理</span>
+                <span>面试邀约</span>
+              </div>
 
-        <Col xs={24} lg={10}>
-          <Card>
-            <Typography.Title level={3} style={{ marginTop: 0 }}>
-              登录
-            </Typography.Title>
-            <Typography.Paragraph type="secondary">请输入企业端账号信息。</Typography.Paragraph>
+              <div className="enterprise-login-visual">
+                <Image
+                  src="/auth/enterprise-login-illustration.png"
+                  alt="企业招聘工作台插画"
+                  width={1402}
+                  height={1122}
+                  className="enterprise-login-illustration"
+                  priority
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="enterprise-login-card-col" aria-label="企业端登录">
+            <Card className="enterprise-login-card">
+              <Space orientation="vertical" size={4} style={{ width: '100%' }}>
+                <Typography.Title level={2} style={{ margin: 0 }}>
+                  欢迎登录
+                </Typography.Title>
+                <Typography.Paragraph type="secondary" style={{ marginBottom: 18 }}>
+                  请输入企业端账号信息。
+                </Typography.Paragraph>
+              </Space>
 
             <Form<LoginFormValues>
               layout="vertical"
@@ -123,9 +124,18 @@ export default function LoginPage() {
               直接查看工作台：
               <Link href="/dashboard">进入企业端</Link>
             </Typography.Text>
-          </Card>
-        </Col>
-      </Row>
+            </Card>
+          </section>
+        </div>
+      </div>
     </main>
   );
+}
+
+function getSafeRedirectTarget(value: string | null) {
+  if (!value || !value.startsWith('/') || value.startsWith('//')) {
+    return '/dashboard';
+  }
+
+  return value;
 }
