@@ -13,7 +13,28 @@
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 企业入驻审核闭环 |
 | 当前任务 | `COMPANY-ONBOARDING-EW-HOTFIX-03` |
-| 任务状态 | 进行中，待小蒋刷新 handoff 后进入组长巡检 |
+| 任务状态 | 进行中；2026-06-29 20:12 老梁已集成企业认证页布局对齐改动，仍待小蒋刷新负责人 handoff |
+
+## 组长集成备注
+
+2026-06-29 20:12，老梁按用户反馈完成企业认证页布局对齐：
+
+1. 企业认证详情页内容区向平台端审核详情页对齐，居中展示并限制最大宽度。
+2. 企业只读资料从松散两列文本改为浅底字段块网格。
+3. 证照信息标题统一为“证照信息/材料信息”，文件块样式和字段卡片保持一致。
+4. 移动端字段网格降为单列，底部固定操作区保留。
+5. 本轮未触碰 API、shared-kernel、Prisma、权限、DTO 或审核状态机。
+
+验证结果：
+
+1. `pnpm --filter @nuanyi/enterprise-web lint` 通过。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck` 通过。
+3. `pnpm --filter @nuanyi/enterprise-web build` 通过。
+
+风险：
+
+1. 当前工作区仍有历史未提交改动：`next.config.ts`、`company-onboarding-api-adapter.ts`、`company-onboarding-constants.ts` 以及 `basic-info-card.tsx` 中的信用代码校验相关 hunk。
+2. 本次提交只应包含布局相关 hunk；历史改动需后续单独收口，避免和 UI 布局提交混在一起。
 
 ## 当前任务
 

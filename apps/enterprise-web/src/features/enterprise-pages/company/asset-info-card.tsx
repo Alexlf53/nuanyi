@@ -16,7 +16,7 @@ export function AssetInfoCard({
   licenseUploaded: boolean;
 }) {
   return (
-    <Card title="证照信息">
+    <Card title="证照信息/材料信息">
       <Space orientation="vertical" size={16} style={{ width: '100%' }}>
         <UploadFilePanel
           uploaded={licenseUploaded}
@@ -93,4 +93,3 @@ function UploadFilePanel({
     </div>
   );
 }
-

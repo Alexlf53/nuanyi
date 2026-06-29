@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { EyeOutlined, InboxOutlined } from '@ant-design/icons';
-import { Button, Col, Flex, Row, Space, Typography } from 'antd';
+import { Button, Flex, Space, Typography } from 'antd';
 
 export function ReadOnlyInfoGrid({
   items,
@@ -9,16 +9,21 @@ export function ReadOnlyInfoGrid({
   items: Array<{ label: string; value: ReactNode; span?: 12 | 24; labelWide?: boolean }>;
 }) {
   return (
-    <Row className="enterprise-readonly-grid" gutter={[0, 0]}>
+    <div className="enterprise-readonly-grid">
       {items.map((item) => (
-        <Col key={item.label} xs={24} lg={item.span ?? 12}>
-          <div className={item.labelWide ? 'enterprise-readonly-item enterprise-readonly-item-wide-label' : 'enterprise-readonly-item'}>
-            <div className="enterprise-readonly-label">{item.label}</div>
-            <div className="enterprise-readonly-value">{item.value}</div>
-          </div>
-        </Col>
+        <div
+          key={item.label}
+          className={[
+            'enterprise-readonly-item',
+            item.span === 24 ? 'enterprise-readonly-item-wide' : '',
+            item.labelWide ? 'enterprise-readonly-item-wide-label' : '',
+          ].filter(Boolean).join(' ')}
+        >
+          <div className="enterprise-readonly-label">{item.label}</div>
+          <div className="enterprise-readonly-value">{item.value}</div>
+        </div>
       ))}
-    </Row>
+    </div>
   );
 }
 
@@ -32,7 +37,7 @@ export function ReadOnlyUploadFile({
   fileTypeText: string;
 }) {
   if (!uploaded) {
-    return null;
+    return <Typography.Text type="secondary">未上传{fileTypeText}</Typography.Text>;
   }
 
   return (
@@ -50,4 +55,3 @@ export function ReadOnlyUploadFile({
     </Flex>
   );
 }
-

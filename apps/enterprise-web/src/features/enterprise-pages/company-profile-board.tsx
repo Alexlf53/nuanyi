@@ -62,7 +62,12 @@ export function CompanyProfileBoard() {
         : '提交审核';
 
   return (
-    <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
+    <Space
+      className="enterprise-page-stack enterprise-company-profile-page"
+      orientation="vertical"
+      size={16}
+      style={{ width: '100%' }}
+    >
       {loading ? (
         <Spin tip="正在加载企业入驻资料..." />
       ) : null}
@@ -98,6 +103,7 @@ export function CompanyProfileBoard() {
 
       {!isSubmitSuccess ? (
         <Form
+          className="enterprise-company-profile-form"
           form={form}
           layout="vertical"
           initialValues={displayValues}
@@ -105,7 +111,7 @@ export function CompanyProfileBoard() {
           onFinishFailed={handleSubmitFailed}
         >
           {isReadOnly ? (
-            <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+            <Space className="enterprise-readonly-sections" orientation="vertical" size={16}>
               <CompanyInfoCard
                 values={displayValues}
                 readOnly={isReadOnly}
