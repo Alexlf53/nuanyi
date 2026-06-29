@@ -1,7 +1,8 @@
 'use client';
 
 import { SafetyCertificateOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, DatePicker, Empty, Form, Input, message, Modal, Space, Tabs } from 'antd';
+import { Alert, Button, Card, DatePicker, Empty, Form, Input, message, Modal, Space } from 'antd';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { CompanyAuditLogDrawer } from './company-audit-log-drawer';
@@ -20,6 +21,8 @@ type RejectFormValues = {
 };
 
 export function AuditPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const {
     rows,
     selectedRowKeys,
@@ -40,11 +43,17 @@ export function AuditPage() {
     batchApproveCompanies,
     rejectCompany,
   } = useCompanyOnboardingAudit();
-  const [activeTabKey, setActiveTabKey] = useState<CompanyOnboardingTabKey>('pending');
-  const [draftSearchKeyword, setDraftSearchKeyword] = useState('');
-  const [draftSubmittedDateRange, setDraftSubmittedDateRange] = useState<[string, string] | null>(null);
-  const [submittedSearchKeyword, setSubmittedSearchKeyword] = useState('');
-  const [submittedDateRange, setSubmittedDateRange] = useState<[string, string] | null>(null);
+  const tabParam = searchParams.get('tab');
+  const keywordParam = searchParams.get('keyword') ?? '';
+  const startDateParam = searchParams.get('startDate');
+  const endDateParam = searchParams.get('endDate');
+  const activeTabKey: CompanyOnboardingTabKey = tabParam === 'all' ? 'all' : 'pending';
+  const submittedDateRange = useMemo(
+    () => (startDateParam && endDateParam ? [startDateParam, endDateParam] as [string, string] : null),
+    [endDateParam, startDateParam],
+  );
+  const [draftSearchKeyword, setDraftSearchKeyword] = useState(keywordParam);
+  const [draftSubmittedDateRange, setDraftSubmittedDateRange] = useState<[string, string] | null>(submittedDateRange);
   const [dateRangePickerKey, setDateRangePickerKey] = useState(0);
   const [listErrorMessage, setListErrorMessage] = useState<string | null>(null);
   const [rejectForm] = Form.useForm<RejectFormValues>();
@@ -55,8 +64,42 @@ export function AuditPage() {
     [activeTabKey, rows],
   );
   const visibleRows = useMemo(
-    () => searchCompanyOnboardingRows(tabFilteredRows, submittedSearchKeyword, submittedDateRange),
-    [submittedSearchKeyword, submittedDateRange, tabFilteredRows],
+    () => searchCompanyOnboardingRows(tabFilteredRows, keywordParam, submittedDateRange),
+    [keywordParam, submittedDateRange, tabFilteredRows],
+  );
+
+  const replaceListQuery = useCallback(
+    (nextQuery: {
+      tab?: CompanyOnboardingTabKey;
+      keyword?: string;
+      submittedDateRange?: [string, string] | null;
+    }) => {
+      const params = new URLSearchParams(searchParams.toString());
+      const nextTab = nextQuery.tab ?? activeTabKey;
+      const nextKeyword = nextQuery.keyword ?? keywordParam;
+      const nextDateRange = nextQuery.submittedDateRange === undefined
+        ? submittedDateRange
+        : nextQuery.submittedDateRange;
+
+      params.set('tab', nextTab);
+
+      if (nextKeyword.trim()) {
+        params.set('keyword', nextKeyword.trim());
+      } else {
+        params.delete('keyword');
+      }
+
+      if (nextDateRange) {
+        params.set('startDate', nextDateRange[0]);
+        params.set('endDate', nextDateRange[1]);
+      } else {
+        params.delete('startDate');
+        params.delete('endDate');
+      }
+
+      router.replace(`/audit/company-onboarding?${params.toString()}`, { scroll: false });
+    },
+    [activeTabKey, keywordParam, router, searchParams, submittedDateRange],
   );
 
   const getListErrorMessage = useCallback((error: unknown) => {
@@ -87,7 +130,7 @@ export function AuditPage() {
     return '审核提交失败，请稍后重试';
   }, []);
 
-  const refreshRows = useCallback(async () => {
+  const refreshRows = useCallback(async (showMessage = true) => {
     setListErrorMessage(null);
     try {
       await loadRows();
@@ -95,13 +138,15 @@ export function AuditPage() {
       const errorMessage = getListErrorMessage(error);
 
       setListErrorMessage(errorMessage);
-      messageApi.error(errorMessage);
+      if (showMessage) {
+        messageApi.error(errorMessage);
+      }
     }
   }, [getListErrorMessage, loadRows, messageApi]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void refreshRows();
+      void refreshRows(false);
     }, 0);
 
     return () => window.clearTimeout(timer);
@@ -151,18 +196,22 @@ export function AuditPage() {
   };
 
   const handleSearch = () => {
-    setSubmittedSearchKeyword(draftSearchKeyword);
-    setSubmittedDateRange(draftSubmittedDateRange);
+    replaceListQuery({ keyword: draftSearchKeyword, submittedDateRange: draftSubmittedDateRange });
     setSelectedRowKeys([]);
   };
 
   const handleResetSearch = () => {
     setDraftSearchKeyword('');
     setDraftSubmittedDateRange(null);
-    setSubmittedSearchKeyword('');
-    setSubmittedDateRange(null);
+    replaceListQuery({ keyword: '', submittedDateRange: null });
     setDateRangePickerKey((key) => key + 1);
     setSelectedRowKeys([]);
+  };
+
+  const handleTabChange = (key: string) => {
+    replaceListQuery({ tab: key as CompanyOnboardingTabKey });
+    setSelectedRowKeys([]);
+    void refreshRows();
   };
 
   return (
@@ -170,46 +219,22 @@ export function AuditPage() {
       {contextHolder}
       <Card className="admin-page-fill">
         <div className="admin-list-toolbar">
-          <Space orientation="vertical" size={12} className="admin-list-toolbar-main">
-            <Tabs
-              activeKey={activeTabKey}
-              items={companyOnboardingTabs}
-              onChange={(key) => {
-                setActiveTabKey(key as CompanyOnboardingTabKey);
-                setSelectedRowKeys([]);
-              }}
-            />
-            <div className="admin-list-filter-row">
-              <Input
-                allowClear
-                className="admin-list-search"
-                placeholder="搜索企业名称、简称、信用代码、招聘联系人、招聘联系人手机号、微信号、联系邮箱"
-                value={draftSearchKeyword}
-                onPressEnter={handleSearch}
-                onChange={(event) => {
-                  setDraftSearchKeyword(event.target.value);
-                  setSelectedRowKeys([]);
-                }}
-              />
-              <DatePicker.RangePicker
-                key={dateRangePickerKey}
-                className="admin-list-date-range"
-                placeholder={['提交开始日期', '提交结束日期']}
-                onChange={(_, dateStrings) => {
-                  const [startDate, endDate] = dateStrings;
-                  setDraftSubmittedDateRange(startDate && endDate ? [startDate, endDate] : null);
-                  setSelectedRowKeys([]);
-                }}
-              />
-              <Space.Compact>
-                <Button type="primary" onClick={handleSearch}>
-                  查询
-                </Button>
-                <Button onClick={handleResetSearch}>重置</Button>
-              </Space.Compact>
+          <div className="admin-list-toolbar-top">
+            <div className="admin-status-tabs" role="tablist" aria-label="企业入驻审核状态">
+              {companyOnboardingTabs.map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTabKey === tab.key}
+                  className={activeTabKey === tab.key ? 'admin-status-tab admin-status-tab-active' : 'admin-status-tab'}
+                  data-tab-key={tab.key}
+                  onClick={() => handleTabChange(tab.key)}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
-          </Space>
-          <Space wrap>
             <Button
               icon={<SafetyCertificateOutlined />}
               disabled={selectedApprovableCount === 0}
@@ -217,7 +242,36 @@ export function AuditPage() {
             >
               批量通过{selectedApprovableCount ? `（${selectedApprovableCount}）` : ''}
             </Button>
-          </Space>
+          </div>
+          <div className="admin-list-filter-row">
+            <Input
+              allowClear
+              className="admin-list-search"
+              placeholder="搜索企业名称、简称、信用代码、招聘联系人、招聘联系人手机号、微信号、联系邮箱"
+              value={draftSearchKeyword}
+              onPressEnter={handleSearch}
+              onChange={(event) => {
+                setDraftSearchKeyword(event.target.value);
+                setSelectedRowKeys([]);
+              }}
+            />
+            <DatePicker.RangePicker
+              key={dateRangePickerKey}
+              className="admin-list-date-range"
+              placeholder={['提交开始日期', '提交结束日期']}
+              onChange={(_, dateStrings) => {
+                const [startDate, endDate] = dateStrings;
+                setDraftSubmittedDateRange(startDate && endDate ? [startDate, endDate] : null);
+                setSelectedRowKeys([]);
+              }}
+            />
+            <Space.Compact>
+              <Button type="primary" onClick={handleSearch}>
+                查询
+              </Button>
+              <Button onClick={handleResetSearch}>重置</Button>
+            </Space.Compact>
+          </div>
         </div>
         {listErrorMessage ? (
           <Alert
@@ -226,7 +280,7 @@ export function AuditPage() {
             className="admin-list-alert"
             title="企业入驻审核任务加载失败"
             description={listErrorMessage}
-            action={<Button onClick={refreshRows}>重新拉取</Button>}
+            action={<Button onClick={() => void refreshRows()}>重新拉取</Button>}
           />
         ) : null}
         <CompanyAuditTable

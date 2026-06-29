@@ -1,6 +1,6 @@
 'use client';
 
-import { Alert, Descriptions, Drawer, Empty, List, Space, Spin, Typography } from 'antd';
+import { Alert, Drawer, Empty, Pagination, Space, Spin, Typography } from 'antd';
 import type { CompanyOnboardingAuditLogDetail } from './company-onboarding-api';
 
 const { Text } = Typography;
@@ -27,7 +27,7 @@ export function CompanyAuditLogDrawer({
       title="审核日志"
       open={open}
       rootClassName="admin-company-log-drawer"
-      width={520}
+      size={520}
       onClose={onClose}
     >
       {loading ? (
@@ -43,39 +43,48 @@ export function CompanyAuditLogDrawer({
         />
       ) : detail ? (
         <Space orientation="vertical" size={18} className="admin-detail-stack">
-          <Descriptions bordered column={1} size="middle" title="企业资料">
-            <Descriptions.Item label="企业管理员手机号">
-              {detail.profile.adminMobile}
-            </Descriptions.Item>
-            <Descriptions.Item label="统一社会信用代码">
-              {detail.profile.unifiedSocialCreditCode}
-            </Descriptions.Item>
-            <Descriptions.Item label="企业全称">
-              {detail.profile.companyName}
-            </Descriptions.Item>
-          </Descriptions>
+          <section className="admin-log-profile-card" aria-label="企业资料">
+            <Text strong className="admin-log-section-title">企业资料</Text>
+            <div className="admin-log-profile-grid">
+              <div className="admin-log-profile-item">
+                <Text type="secondary">企业管理员手机号</Text>
+                <Text strong>{detail.profile.adminMobile}</Text>
+              </div>
+              <div className="admin-log-profile-item">
+                <Text type="secondary">统一社会信用代码</Text>
+                <Text strong>{detail.profile.unifiedSocialCreditCode}</Text>
+              </div>
+              <div className="admin-log-profile-item admin-log-profile-item-wide">
+                <Text type="secondary">企业全称</Text>
+                <Text strong>{detail.profile.companyName}</Text>
+              </div>
+            </div>
+          </section>
           {detail.logs.length ? (
-            <List
-              className="admin-log-list"
-              dataSource={detail.logs}
-              itemLayout="vertical"
-              pagination={{
-                current: detail.pagination.page,
-                pageSize: detail.pagination.pageSize,
-                total: detail.pagination.total,
-                showSizeChanger: false,
-                onChange: onPageChange,
-              }}
-              renderItem={(log) => (
-                <List.Item>
-                  <Space orientation="vertical" size={4}>
-                    <Text strong>{log.operation}</Text>
-                    <Text type="secondary">{log.time}</Text>
-                    <Text>备注：{log.remark || '-'}</Text>
-                  </Space>
-                </List.Item>
-              )}
-            />
+            <section className="admin-log-list-panel" aria-label="审核日志列表">
+              <Text strong className="admin-log-section-title">审核日志</Text>
+              <ol className="admin-log-list">
+                {detail.logs.map((log) => (
+                  <li className="admin-log-item" key={`${log.operation}-${log.time}-${log.remark || '-'}`}>
+                    <div className="admin-log-item-marker" aria-hidden="true" />
+                    <Space orientation="vertical" size={4} className="admin-log-item-body">
+                      <Text strong>{log.operation}</Text>
+                      <Text type="secondary">{log.time}</Text>
+                      <Text className="admin-log-remark">备注：{log.remark || '-'}</Text>
+                    </Space>
+                  </li>
+                ))}
+              </ol>
+              <div className="admin-log-pagination">
+                <Pagination
+                  current={detail.pagination.page}
+                  pageSize={detail.pagination.pageSize}
+                  total={detail.pagination.total}
+                  showSizeChanger={false}
+                  onChange={onPageChange}
+                />
+              </div>
+            </section>
           ) : (
             <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无审核日志" />
           )}

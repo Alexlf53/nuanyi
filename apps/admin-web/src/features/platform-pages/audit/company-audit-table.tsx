@@ -106,31 +106,35 @@ export function CompanyAuditTable({
     {
       title: '操作',
       key: 'action',
-      width: 130,
+      width: 150,
       render: (_, record) => (
         <div className="admin-table-actions">
-          <Link href={`/audit/company-onboarding/${encodeURIComponent(record.key)}`}>查看</Link>
-          <Button type="link" onClick={() => onLog(record)}>
-            日志
-          </Button>
-          <Popconfirm
-            title="确认通过企业入驻审核？"
-            okText="通过"
-            cancelText="取消"
-            onConfirm={() => onApprove(record)}
-          >
-            <Button type="link" disabled={!canApproveCompany(record.status)}>
-              通过
+          <Space size={8} className="admin-table-action-row">
+            <Link href={`/audit/company-onboarding/${encodeURIComponent(record.key)}`}>查看</Link>
+            <Button type="link" onClick={() => onLog(record)}>
+              日志
             </Button>
-          </Popconfirm>
-          <Button
-            danger
-            type="link"
-            disabled={!canRejectCompany(record.status)}
-            onClick={() => onReject(record.key)}
-          >
-            驳回
-          </Button>
+          </Space>
+          <Space size={8} className="admin-table-action-row">
+            <Popconfirm
+              title="确认通过企业入驻审核？"
+              okText="通过"
+              cancelText="取消"
+              onConfirm={() => onApprove(record)}
+            >
+              <Button type="link" disabled={!canApproveCompany(record.status)}>
+                通过
+              </Button>
+            </Popconfirm>
+            <Button
+              danger
+              type="link"
+              disabled={!canRejectCompany(record.status)}
+              onClick={() => onReject(record.key)}
+            >
+              驳回
+            </Button>
+          </Space>
         </div>
       ),
     },

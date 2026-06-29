@@ -1,10 +1,5 @@
-import { AdminShell } from '../../features/admin-shell';
-import { AuditPage } from '../../features/platform-pages';
+import { redirect } from 'next/navigation';
 
 export default function AuditRoute() {
-  return (
-    <AdminShell>
-      <AuditPage />
-    </AdminShell>
-  );
+  redirect('/audit/company-onboarding');
 }

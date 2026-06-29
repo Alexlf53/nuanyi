@@ -209,8 +209,8 @@ export function CompanyDetailPage() {
   return (
     <AdminPageShell>
       {contextHolder}
-      <Space direction="vertical" size={16} className="admin-detail-page">
-        <Space className="admin-detail-page-header" align="center">
+      <div className="admin-detail-page">
+        <div className="admin-detail-page-header">
           <Link href="/audit/company-onboarding">
             <Button icon={<ArrowLeftOutlined />}>返回列表</Button>
           </Link>
@@ -219,7 +219,7 @@ export function CompanyDetailPage() {
               {getCompanyOnboardingStatusLabel(company.status)}
             </Tag>
           ) : null}
-        </Space>
+        </div>
 
         {isLoading ? (
           <Card>
@@ -236,7 +236,7 @@ export function CompanyDetailPage() {
             action={<Button onClick={loadDetail}>重新拉取</Button>}
           />
         ) : company ? (
-          <Space direction="vertical" size={18} className="admin-detail-stack">
+          <div className="admin-detail-sections">
             {companyOnboardingDetailSections.map((section) => (
               <Card key={section.title} title={section.title}>
                 <div className="admin-detail-field-grid">
@@ -256,9 +256,9 @@ export function CompanyDetailPage() {
                 </div>
               </Card>
             ))}
-          </Space>
+          </div>
         ) : null}
-      </Space>
+      </div>
 
       {company ? (
         <div className="admin-detail-sticky-actions">

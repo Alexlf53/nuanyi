@@ -5,11 +5,12 @@ import {
   BellOutlined,
   DashboardOutlined,
   LogoutOutlined,
+  MenuFoldOutlined,
   SettingOutlined,
   SafetyCertificateOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
-import { Badge, Breadcrumb, Button, Layout, Menu, Space, Tag, Typography } from 'antd';
+import { Avatar, Badge, Breadcrumb, Button, Layout, Menu, Space, Tag, Typography } from 'antd';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
@@ -39,7 +40,14 @@ export const adminRouteMatrix = [
     key: 'audit',
     title: '审核中心',
     breadcrumb: ['平台端', '审核中心'],
-    menu: { section: 'primary', label: '审核中心', icon: <AuditOutlined /> },
+    menu: null,
+  },
+  {
+    path: '/audit/company-onboarding',
+    key: 'company-onboarding-audit',
+    title: '企业入驻审核',
+    breadcrumb: ['审核中心', '企业入驻审核'],
+    menu: { section: 'audit', label: '企业入驻审核' },
   },
   {
     path: '/leads',
@@ -109,6 +117,13 @@ const primaryMenuItems = adminMenuRouteItems
     label: <Link href={route.path}>{route.label}</Link>,
   }));
 
+const auditMenuItems = adminMenuRouteItems
+  .filter((route) => route.section === 'audit')
+  .map((route) => ({
+    key: route.key,
+    label: <Link href={route.path}>{route.label}</Link>,
+  }));
+
 const settingsMenuItems = adminMenuRouteItems
   .filter((route) => route.section === 'settings')
   .map((route) => ({
@@ -119,6 +134,12 @@ const settingsMenuItems = adminMenuRouteItems
 const menuItems = [
   ...primaryMenuItems,
   {
+    key: 'audit',
+    icon: <AuditOutlined />,
+    label: '审核中心',
+    children: auditMenuItems,
+  },
+  {
     key: 'settings',
     icon: <SettingOutlined />,
     label: '系统设置',
@@ -127,41 +148,54 @@ const menuItems = [
 ];
 
 function getActiveRoute(pathname: string) {
+  if (pathname.startsWith('/audit/company-onboarding/')) {
+    return adminRouteMeta['/audit/company-onboarding'];
+  }
+
   return adminRouteMeta[pathname as keyof typeof adminRouteMeta] ?? adminRouteMeta['/'];
 }
 
 function getOpenKeys(route: AdminRouteMeta) {
   // settings 子路由必须始终展开系统设置菜单，避免路由切换后侧栏状态和页面不一致。
+  if (route.key === 'company-onboarding-audit') {
+    return ['audit'];
+  }
+
   return route.key === 'roles' || route.key === 'logs' || route.key === 'configs'
     ? ['settings']
     : [];
 }
 
-function isSettingsRoute(route: AdminRouteMeta) {
-  return route.key === 'roles' || route.key === 'logs' || route.key === 'configs';
-}
-
 export function AdminShell({ children }: PropsWithChildren) {
   const pathname = usePathname();
   const activeRoute = getActiveRoute(pathname);
-  const [manualOpenKeys, setManualOpenKeys] = useState<string[]>([]);
-  const openKeys = isSettingsRoute(activeRoute) ? getOpenKeys(activeRoute) : manualOpenKeys;
+  const [menuOpenState, setMenuOpenState] = useState(() => ({
+    routeKey: activeRoute.key,
+    keys: getOpenKeys(activeRoute),
+  }));
+  const openKeys = menuOpenState.routeKey === activeRoute.key
+    ? menuOpenState.keys
+    : getOpenKeys(activeRoute);
 
   return (
     <Layout className="admin-shell">
       <Sider width={248} theme="dark" className="admin-sider">
         <div className="admin-brand">
-          <Text strong className="admin-brand-title">
-            暖益平台端
-          </Text>
-          <Text className="admin-brand-subtitle">审核 · 线索 · 风控 · 权限</Text>
+          <Avatar size={36} className="admin-brand-avatar">
+            暖
+          </Avatar>
+          <div className="admin-brand-copy">
+            <span className="admin-brand-title">
+              暖益管理平台
+            </span>
+          </div>
         </div>
         <Menu
           theme="dark"
           mode="inline"
           selectedKeys={[activeRoute.key]}
           openKeys={openKeys}
-          onOpenChange={setManualOpenKeys}
+          onOpenChange={(keys) => setMenuOpenState({ routeKey: activeRoute.key, keys: [...keys] })}
           items={menuItems}
         />
       </Sider>
@@ -172,6 +206,7 @@ export function AdminShell({ children }: PropsWithChildren) {
             <Breadcrumb items={activeRoute.breadcrumb.map((title) => ({ title }))} />
           </Space>
           <Space size={12} wrap>
+            <Button type="text" aria-label="折叠菜单" icon={<MenuFoldOutlined />} />
             <Badge count={5} size="small">
               <Button aria-label="通知" icon={<BellOutlined />} />
             </Badge>
