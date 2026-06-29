@@ -1,0 +1,244 @@
+import {
+  accessibilityTagValues,
+  canApproveCompany,
+  canRejectCompany,
+  companyOnboardingTabs,
+  filterCompanyOnboardingRows,
+  searchCompanyOnboardingRows,
+} from './audit.model';
+import {
+  ADMIN_SESSION_ACCOUNT_HEADER,
+  companyOnboardingApiEndpoints,
+} from './company-onboarding-api';
+import { AuditStatus } from '@nuanyi/shared-kernel';
+import type { CompanyOnboardingReviewRow, CompanyOnboardingTabKey } from './audit.model';
+import type {
+  CompanyOnboardingApiAdapter,
+} from './company-onboarding-api';
+
+const requiredTabs = ['pending', 'all'] as const satisfies readonly CompanyOnboardingTabKey[];
+const tabKeys = companyOnboardingTabs.map((tab) => tab.key);
+
+requiredTabs.forEach((tabKey) => {
+  if (!tabKeys.includes(tabKey)) {
+    throw new Error(`Company onboarding tab is missing: ${tabKey}`);
+  }
+});
+
+const fixtureRows: CompanyOnboardingReviewRow[] = [
+  {
+    key: 'audit-company-1',
+    companyName: '测试企业有限公司',
+    companyShortName: '测试企业',
+    creditCode: '91310000TEST000001',
+    logoFileName: '测试企业 Logo.png',
+    logoUrl: 'https://assets.nuanyi.local/company/logo.png',
+    industry: '互联网/软件/信息技术',
+    companyNature: '民营企业',
+    registeredAddress: '上海市测试路 1 号',
+    accessibilityTags: ['可远程'],
+    recruitmentContactName: '测试招聘联系人',
+    recruitmentContactMobile: '13100008888',
+    landlinePhone: '02112345678',
+    wechatId: 'test-recruiter',
+    contactEmail: 'recruiter@test.example',
+    submittedAt: '2026-06-29 13:50:00',
+    submittedDate: '2026-06-29',
+    status: AuditStatus.PlatformPending,
+    legalPerson: '测试法人',
+    businessLicenseFileName: '测试营业执照.png',
+    businessLicenseFileUrl: 'https://assets.nuanyi.local/company/license.png',
+    thirdPartyResult: '测试第三方认证结果',
+    riskResult: '测试风控结果',
+  },
+  {
+    key: 'audit-company-2',
+    companyName: '已通过企业有限公司',
+    companyShortName: '已通过企业',
+    creditCode: '91310000TEST000002',
+    logoFileName: '已通过企业 Logo.png',
+    logoUrl: 'https://assets.nuanyi.local/company/logo-approved.png',
+    industry: '专业服务',
+    companyNature: '民营企业',
+    registeredAddress: '上海市测试路 2 号',
+    accessibilityTags: ['无障碍办公'],
+    recruitmentContactName: '通过联系人',
+    recruitmentContactMobile: '13200008888',
+    landlinePhone: '02122345678',
+    wechatId: 'approved-recruiter',
+    contactEmail: 'approved@test.example',
+    submittedAt: '2026-06-29 13:51:00',
+    submittedDate: '2026-06-29',
+    status: AuditStatus.Approved,
+    legalPerson: '通过法人',
+    businessLicenseFileName: '已通过营业执照.png',
+    businessLicenseFileUrl: 'https://assets.nuanyi.local/company/license-approved.png',
+    thirdPartyResult: '测试第三方认证结果',
+    riskResult: '测试风控结果',
+  },
+  {
+    key: 'audit-company-3',
+    companyName: '已驳回企业有限公司',
+    companyShortName: '已驳回企业',
+    creditCode: '91310000TEST000003',
+    logoFileName: '已驳回企业 Logo.png',
+    logoUrl: 'https://assets.nuanyi.local/company/logo-rejected.png',
+    industry: '生活服务',
+    companyNature: '社会组织',
+    registeredAddress: '上海市测试路 3 号',
+    accessibilityTags: ['辅助就业'],
+    recruitmentContactName: '驳回联系人',
+    recruitmentContactMobile: '13300008888',
+    landlinePhone: '02132345678',
+    wechatId: 'rejected-recruiter',
+    contactEmail: 'rejected@test.example',
+    submittedAt: '2026-06-29 13:52:00',
+    submittedDate: '2026-06-29',
+    status: AuditStatus.Rejected,
+    legalPerson: '驳回法人',
+    businessLicenseFileName: '已驳回营业执照.png',
+    businessLicenseFileUrl: 'https://assets.nuanyi.local/company/license-rejected.png',
+    thirdPartyResult: '测试第三方认证结果',
+    riskResult: '测试风控结果',
+    rejectReason: '测试驳回原因',
+  },
+];
+
+const pendingRows = filterCompanyOnboardingRows(fixtureRows, 'pending');
+if (!pendingRows.every((row) => canApproveCompany(row.status) && canRejectCompany(row.status))) {
+  throw new Error('Pending company onboarding rows must be approvable and rejectable in mock UI.');
+}
+
+if (!pendingRows.every((row) => row.status === AuditStatus.PlatformPending || row.status === AuditStatus.RiskReview)) {
+  throw new Error('Pending tab must be driven by shared AuditStatus codes, not Chinese labels.');
+}
+
+const allRows = filterCompanyOnboardingRows(fixtureRows, 'all');
+if (allRows.length !== fixtureRows.length) {
+  throw new Error('All tab must include every current company onboarding status row.');
+}
+
+const searchRows = searchCompanyOnboardingRows(fixtureRows, '测试企业');
+if (!searchRows.some((row) => row.companyShortName === '测试企业')) {
+  throw new Error('Company onboarding search must include company short name.');
+}
+
+const emailPattern = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+if (!fixtureRows.every((row) => emailPattern.test(row.contactEmail))) {
+  throw new Error('Company onboarding mock rows must use valid contactEmail values.');
+}
+
+const landlinePhonePattern = /^\d{3,4}\d{8}$/;
+if (!fixtureRows.every((row) => row.landlinePhone === '未填写' || landlinePhonePattern.test(row.landlinePhone))) {
+  throw new Error('Company onboarding landlinePhone must use area code plus 8 digits when provided.');
+}
+
+const allowedAccessibilityTags = new Set(accessibilityTagValues);
+if (
+  !fixtureRows.every((row) =>
+    row.accessibilityTags.every((tag) => allowedAccessibilityTags.has(tag)),
+  )
+) {
+  throw new Error('Company onboarding accessibility tags must come from fixed field options.');
+}
+
+const requiredApiEndpointKeys = ['list', 'detail', 'review', 'logs'] as const;
+requiredApiEndpointKeys.forEach((action) => {
+  if (!companyOnboardingApiEndpoints[action]) {
+    throw new Error(`Company onboarding API endpoint boundary is missing action: ${action}`);
+  }
+});
+
+const requiredApiActions = ['list', 'detail', 'approve', 'reject', 'logDetail'] as const;
+const adapterActionNames = requiredApiActions satisfies readonly (keyof CompanyOnboardingApiAdapter)[];
+requiredApiActions.forEach((action) => {
+  if (!adapterActionNames.includes(action)) {
+    throw new Error(`Company onboarding API adapter boundary is missing action: ${action}`);
+  }
+});
+
+if (adapterActionNames.length !== requiredApiActions.length) {
+  throw new Error('Company onboarding API adapter type guard is invalid.');
+}
+
+type ApiResponseEnvelope<T> = {
+  success: true;
+  data: T;
+};
+
+const listEnvelope = {
+  success: true,
+  data: {
+    items: fixtureRows,
+    pagination: {
+      page: 1,
+      pageSize: 10,
+      total: fixtureRows.length,
+      totalPages: 1,
+    },
+  },
+} satisfies ApiResponseEnvelope<{
+  items: CompanyOnboardingReviewRow[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    total: number;
+    totalPages?: number;
+  };
+}>;
+
+if (!listEnvelope.success || listEnvelope.data.items.length !== fixtureRows.length) {
+  throw new Error('Company onboarding adapter must read API success/data.items response envelope.');
+}
+
+const businessDateTimePattern = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
+if (!fixtureRows.every((row) => businessDateTimePattern.test(row.submittedAt))) {
+  throw new Error('Company onboarding business time must use YYYY-MM-DD HH:mm:ss.');
+}
+
+const logEnvelope = {
+  success: true,
+  data: {
+    profile: {
+      adminMobile: '13100008888',
+      unifiedSocialCreditCode: '91310000TEST000001',
+      companyName: '测试企业有限公司',
+    },
+    logs: [
+      {
+        operation: '企业提交审核',
+        time: '2026-06-29 13:50:00',
+        remark: '-',
+      },
+    ],
+    pagination: {
+      page: 1,
+      pageSize: 10,
+      total: 1,
+    },
+  },
+} satisfies ApiResponseEnvelope<{
+  profile: {
+    adminMobile: string;
+    unifiedSocialCreditCode: string;
+    companyName: string;
+  };
+  logs: Array<{
+    operation: string;
+    time: string;
+    remark: string;
+  }>;
+  pagination: {
+    page: number;
+    pageSize: number;
+    total: number;
+  };
+}>;
+
+if (!businessDateTimePattern.test(logEnvelope.data.logs[0].time)) {
+  throw new Error('Company onboarding log time must use YYYY-MM-DD HH:mm:ss.');
+}
+
+if (ADMIN_SESSION_ACCOUNT_HEADER !== 'x-admin-session-account-id') {
+  throw new Error('Company onboarding review requests must use x-admin-session-account-id.');
+}

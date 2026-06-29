@@ -1,0 +1,220 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+import { CompanyAuthStatus, type EnterpriseSession } from '@nuanyi/shared-kernel';
+import type { FormInstance, FormProps } from 'antd';
+
+import { initialCompanyOnboardingState } from './company-onboarding-adapter';
+import {
+  createCompanyOnboardingSessionContext,
+  getCurrentCompanyOnboarding,
+  submitCompanyOnboarding,
+  toCompanyOnboardingApiSubmitInput,
+} from './company-onboarding-api-adapter';
+import {
+  getEditableInitialValues,
+  getVisibleReview,
+} from './company-onboarding-helpers';
+import type {
+  CompanyOnboardingFormValues,
+  CompanyOnboardingState,
+  CompanyOnboardingUiMode,
+} from './company-onboarding-model';
+
+export function useCompanyOnboardingFlow({
+  form,
+  session,
+}: {
+  form: FormInstance<CompanyOnboardingFormValues>;
+  session: EnterpriseSession;
+}) {
+  const sessionContext = useMemo(() => createCompanyOnboardingSessionContext(session), [session]);
+  const [onboardingState, setOnboardingState] = useState<CompanyOnboardingState>(initialCompanyOnboardingState);
+  const [uiMode, setUiMode] = useState<CompanyOnboardingUiMode>('not_submitted');
+  const [licenseUploaded, setLicenseUploaded] = useState(false);
+  const [logoUploaded, setLogoUploaded] = useState(initialCompanyOnboardingState.formValues.logoUploaded);
+  const [submitting, setSubmitting] = useState(false);
+  const [refreshingReview, setRefreshingReview] = useState(false);
+  const [submitError, setSubmitError] = useState<string>();
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string>();
+
+  const visibleReview = getVisibleReview(uiMode, onboardingState.review);
+  const isReadOnly = uiMode === 'reviewing' || uiMode === 'approved';
+  const isSubmitSuccess = uiMode === 'success';
+  const editableInitialValues = getEditableInitialValues(
+    onboardingState.formValues,
+    licenseUploaded,
+    logoUploaded,
+  );
+  const displayValues = isReadOnly ? onboardingState.formValues : editableInitialValues;
+
+  const resetToNotSubmitted = useCallback(() => {
+    setOnboardingState(initialCompanyOnboardingState);
+    setUiMode('not_submitted');
+    setLicenseUploaded(false);
+    setLogoUploaded(false);
+  }, []);
+
+  const applyLoadedState = useCallback((nextState: CompanyOnboardingState) => {
+    setOnboardingState(nextState);
+    setLicenseUploaded(nextState.formValues.licenseUploaded);
+    setLogoUploaded(nextState.formValues.logoUploaded);
+    setUiMode(resolveUiModeFromStatus(nextState.review.status));
+    form.setFieldsValue(getEditableInitialValues(
+      nextState.formValues,
+      nextState.formValues.licenseUploaded,
+      nextState.formValues.logoUploaded,
+    ));
+  }, [form]);
+
+  useEffect(() => {
+    let ignore = false;
+
+    async function loadCurrentOnboarding() {
+      setLoading(true);
+      setLoadError(undefined);
+      try {
+        const nextState = await getCurrentCompanyOnboarding(sessionContext);
+        if (ignore) {
+          return;
+        }
+        if (nextState) {
+          applyLoadedState(nextState);
+          return;
+        }
+        resetToNotSubmitted();
+      } catch (error) {
+        if (ignore) {
+          return;
+        }
+        resetToNotSubmitted();
+        setLoadError(error instanceof Error ? error.message : '企业入驻资料加载失败');
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadCurrentOnboarding();
+
+    return () => {
+      ignore = true;
+    };
+  }, [applyLoadedState, resetToNotSubmitted, sessionContext]);
+
+  async function handleSubmit(values: CompanyOnboardingFormValues) {
+    setSubmitting(true);
+    setSubmitError(undefined);
+    try {
+      const submitValues = {
+        ...values,
+        licenseUploaded,
+        licenseName: licenseUploaded ? '营业执照-暖益科技有限公司.pdf' : undefined,
+        logoUploaded,
+        logoFileName: logoUploaded ? '企业logo-暖益科技.png' : undefined,
+      };
+      const nextState = await submitCompanyOnboarding(toCompanyOnboardingApiSubmitInput(submitValues, sessionContext), sessionContext);
+      setOnboardingState(nextState);
+      setUiMode('success');
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : '提交审核失败，请稍后重试');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const handleSubmitFailed: NonNullable<FormProps<CompanyOnboardingFormValues>['onFinishFailed']> = ({ errorFields }) => {
+    setSubmitError('请先补全页面标红字段，再提交企业入驻审核。');
+    const firstErrorField = errorFields[0]?.name;
+    if (firstErrorField) {
+      form.scrollToField(firstErrorField, { block: 'center' });
+    }
+  };
+
+  function handleApprovedEdit() {
+    // 审核通过后编辑会触发重新审核；P0 仅切换本地表单，真实接入必须由后端生成新审核单。
+    setUiMode('editing');
+    setLicenseUploaded(onboardingState.formValues.licenseUploaded);
+    setLogoUploaded(onboardingState.formValues.logoUploaded);
+    form.setFieldsValue(getEditableInitialValues(
+      onboardingState.formValues,
+      onboardingState.formValues.licenseUploaded,
+      onboardingState.formValues.logoUploaded,
+    ));
+  }
+
+  async function handleConfirmSubmitSuccess() {
+    setRefreshingReview(true);
+    setSubmitError(undefined);
+    try {
+      const nextState = await getCurrentCompanyOnboarding(sessionContext);
+      if (nextState) {
+        applyLoadedState(nextState);
+        return;
+      }
+      setUiMode('reviewing');
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : '审核进度刷新失败，请稍后重试');
+    } finally {
+      setRefreshingReview(false);
+    }
+  }
+
+  function handleLicenseUpload() {
+    setLicenseUploaded(true);
+    setSubmitError(undefined);
+    clearRejectedLicenseFields();
+    form.setFieldsValue(getEditableInitialValues(form.getFieldsValue(true), true, logoUploaded));
+  }
+
+  function handleLicenseRemove() {
+    setLicenseUploaded(false);
+    setSubmitError(undefined);
+    clearRejectedLicenseFields();
+    form.setFieldsValue(getEditableInitialValues(form.getFieldsValue(true), false, logoUploaded));
+  }
+
+  function clearRejectedLicenseFields() {
+    form.setFields([
+      { name: 'companyName', errors: [] },
+      { name: 'creditCode', errors: [] },
+      { name: 'address', errors: [] },
+    ]);
+  }
+
+  return {
+    displayValues,
+    editableInitialValues,
+    handleApprovedEdit,
+    handleConfirmSubmitSuccess,
+    handleLicenseRemove,
+    handleLicenseUpload,
+    handleSubmit,
+    handleSubmitFailed,
+    isReadOnly,
+    isSubmitSuccess,
+    licenseUploaded,
+    loadError,
+    loading,
+    logoUploaded,
+    refreshingReview,
+    setLogoUploaded,
+    submitError,
+    submitting,
+    uiMode,
+    visibleReview,
+  };
+}
+
+function resolveUiModeFromStatus(status: CompanyAuthStatus): CompanyOnboardingUiMode {
+  if (status === CompanyAuthStatus.Approved) {
+    return 'approved';
+  }
+
+  if (status === CompanyAuthStatus.Rejected) {
+    return 'rejected';
+  }
+
+  return 'reviewing';
+}

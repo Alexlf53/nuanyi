@@ -1,0 +1,291 @@
+import type { CompanyAuthStatus, EnterpriseSession } from '@nuanyi/shared-kernel';
+
+import type { AccessibilityTag } from './company-onboarding-constants';
+import type {
+  CompanyOnboardingFormValues,
+  CompanyOnboardingReview,
+  CompanyOnboardingState,
+} from './company-onboarding-model';
+
+export interface CompanyOnboardingFileRef {
+  fileId?: string;
+  fileName: string;
+  fileUrl?: string;
+  mimeType?: string;
+}
+
+export interface CompanyOnboardingApiProfile {
+  companyId?: string;
+  authStatus: CompanyAuthStatus;
+  adminMobile?: string;
+  companyName: string;
+  companyShortName: string;
+  unifiedSocialCreditCode: string;
+  legalPersonName: string;
+  companyNature: CompanyOnboardingFormValues['companyType'];
+  industry: CompanyOnboardingFormValues['industry'];
+  registeredAddress: string;
+  accessibilityTags: AccessibilityTag[];
+  recruitmentContactName: string;
+  recruitmentContactMobile: string;
+  landlinePhone?: string;
+  wechatId?: string;
+  contactEmail?: string;
+  logoFile?: CompanyOnboardingFileRef;
+  businessLicenseFile?: CompanyOnboardingFileRef;
+}
+
+export interface CompanyOnboardingApiAuditProfile extends Partial<CompanyOnboardingApiProfile> {
+  auditTaskId?: string;
+  authStatus: CompanyAuthStatus;
+  company?: CompanyOnboardingApiCompanyProfile;
+  submittedAt?: string;
+  reviewedAt?: string;
+  rejectReason?: string;
+  rejectedFields?: CompanyOnboardingReview['rejectedFields'];
+}
+
+type CompanyOnboardingApiCompanyProfile = Omit<CompanyOnboardingApiProfile, 'authStatus'>;
+
+interface CompanyOnboardingApiResponse<T> {
+  success: boolean;
+  data?: T;
+  error?: {
+    code?: string;
+    message?: string;
+    details?: unknown;
+  };
+}
+
+type CompanyOnboardingRequestInit = RequestInit & {
+  allowNotFound?: boolean;
+  sessionContext: CompanyOnboardingSessionContext;
+};
+
+export type CompanyOnboardingApiSubmitInput = Omit<
+  CompanyOnboardingApiAuditProfile,
+  'companyId' | 'auditTaskId' | 'authStatus' | 'submittedAt' | 'reviewedAt' | 'rejectReason' | 'rejectedFields'
+>;
+
+const companyOnboardingEndpoint = '/enterprise/company/onboarding';
+
+const apiBaseUrl = normalizeClientApiBaseUrl(
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
+);
+
+const enterpriseSessionHeaders = {
+  companyId: 'x-enterprise-session-company-id',
+  accountId: 'x-enterprise-session-account-id',
+} as const;
+
+export interface CompanyOnboardingSessionContext {
+  companyId: string;
+  accountId: string;
+  adminMobile: string;
+}
+
+export function createCompanyOnboardingSessionContext(session: EnterpriseSession): CompanyOnboardingSessionContext {
+  return {
+    companyId: session.company.id,
+    accountId: session.account.id,
+    adminMobile: session.account.phone,
+  };
+}
+
+// 企业端页面仍保留 UI 字段名；接 API 前只在 adapter 层映射到主线契约名，避免旧字段扩散到联调边界。
+export function toCompanyOnboardingApiSubmitInput(
+  values: CompanyOnboardingFormValues,
+  sessionContext: CompanyOnboardingSessionContext,
+): CompanyOnboardingApiSubmitInput {
+  return {
+    adminMobile: sessionContext.adminMobile,
+    companyName: values.companyName,
+    companyShortName: values.shortName,
+    unifiedSocialCreditCode: values.creditCode,
+    legalPersonName: values.legalPersonName,
+    companyNature: values.companyType,
+    industry: values.industry,
+    registeredAddress: values.address,
+    accessibilityTags: values.accessibilityTags,
+    recruitmentContactName: values.recruitmentContact,
+    recruitmentContactMobile: values.recruitmentContactPhone,
+    landlinePhone: values.landlinePhone || undefined,
+    wechatId: values.wechatId || undefined,
+    contactEmail: values.contactEmail || undefined,
+    logoFile: values.logoUploaded
+      ? {
+          fileId: 'mock-logo-file',
+          fileName: values.logoFileName ?? '企业logo-暖益科技.png',
+          fileUrl: '/enterprise-avatar.jpg',
+          mimeType: 'image/jpeg',
+        }
+      : undefined,
+    businessLicenseFile: values.licenseUploaded
+      ? {
+          fileId: 'mock-business-license-file',
+          fileName: values.licenseName ?? '营业执照-暖益科技有限公司.pdf',
+          fileUrl: '/company-onboarding/business-license-example.png',
+          mimeType: 'image/png',
+        }
+      : undefined,
+  };
+}
+
+export function fromCompanyOnboardingApiProfile(profile: CompanyOnboardingApiAuditProfile): CompanyOnboardingState {
+  const companyProfile = normalizeCompanyOnboardingApiProfile(profile);
+
+  return {
+    formValues: {
+      companyName: companyProfile.companyName ?? '',
+      shortName: companyProfile.companyShortName ?? '',
+      creditCode: companyProfile.unifiedSocialCreditCode ?? '',
+      companyType: companyProfile.companyNature,
+      industry: companyProfile.industry,
+      legalPersonName: companyProfile.legalPersonName ?? '',
+      address: companyProfile.registeredAddress ?? '',
+      recruitmentContact: companyProfile.recruitmentContactName ?? '',
+      recruitmentContactPhone: companyProfile.recruitmentContactMobile ?? '',
+      landlinePhone: companyProfile.landlinePhone ?? '',
+      wechatId: companyProfile.wechatId ?? '',
+      contactEmail: companyProfile.contactEmail ?? '',
+      accessibilityTags: companyProfile.accessibilityTags ?? [],
+      logoUploaded: Boolean(companyProfile.logoFile),
+      logoFileName: companyProfile.logoFile?.fileName,
+      licenseUploaded: Boolean(companyProfile.businessLicenseFile),
+      licenseName: companyProfile.businessLicenseFile?.fileName,
+    },
+    review: {
+      status: profile.authStatus,
+      submittedAt: formatCompanyOnboardingTime(profile.submittedAt),
+      reviewedAt: formatCompanyOnboardingTime(profile.reviewedAt),
+      rejectReason: profile.rejectReason,
+      rejectedFields: profile.rejectedFields,
+    },
+  };
+}
+
+function formatCompanyOnboardingTime(value: string | undefined): string | undefined {
+  if (!value) {
+    return undefined;
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return [
+    date.getFullYear(),
+    pad(date.getMonth() + 1),
+    pad(date.getDate()),
+  ].join('-') + ` ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+export async function getCurrentCompanyOnboarding(
+  sessionContext: CompanyOnboardingSessionContext,
+): Promise<CompanyOnboardingState | null> {
+  const profile = await requestCompanyOnboarding<CompanyOnboardingApiAuditProfile | null>(getCompanyOnboardingEndpoint(), {
+    allowNotFound: true,
+    cache: 'no-store',
+    sessionContext,
+  });
+  return profile ? fromCompanyOnboardingApiProfile(profile) : null;
+}
+
+export async function submitCompanyOnboarding(
+  input: CompanyOnboardingApiSubmitInput,
+  sessionContext: CompanyOnboardingSessionContext,
+): Promise<CompanyOnboardingState> {
+  const profile = await requestCompanyOnboarding<CompanyOnboardingApiAuditProfile>(companyOnboardingEndpoint, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+    sessionContext,
+  });
+  return fromCompanyOnboardingApiProfile(profile);
+}
+
+function normalizeCompanyOnboardingApiProfile(
+  profile: CompanyOnboardingApiAuditProfile,
+): Partial<CompanyOnboardingApiCompanyProfile> {
+  // API REAL-03 当前返回审核包裹，企业资料位于 data.company；历史接入曾使用扁平 DTO，这里统一兼容到页面表单模型。
+  return profile.company ?? profile;
+}
+
+function getCompanyOnboardingEndpoint(): string {
+  return `${companyOnboardingEndpoint}?_=${Date.now()}`;
+}
+
+async function requestCompanyOnboarding<T>(
+  path: string,
+  init: CompanyOnboardingRequestInit,
+): Promise<T> {
+  // 企业端只通过 adapter 访问真实入驻接口；API 地址由环境变量或同源网关提供，页面不得直接 fetch。
+  const { allowNotFound, sessionContext, ...requestInit } = init;
+  const response = await fetch(resolveApiUrl(path), {
+    ...requestInit,
+    headers: {
+      'content-type': 'application/json',
+      [enterpriseSessionHeaders.companyId]: sessionContext.companyId,
+      [enterpriseSessionHeaders.accountId]: sessionContext.accountId,
+      ...requestInit.headers,
+    },
+  });
+
+  if (allowNotFound && response.status === 404) {
+    return null as T;
+  }
+
+  if (!response.ok) {
+    throw new Error(await resolveApiErrorMessage(response));
+  }
+
+  const payload = await response.json() as CompanyOnboardingApiResponse<T>;
+
+  if (!payload.success) {
+    throw new Error(payload.error?.message ?? '企业入驻接口返回失败');
+  }
+
+  if (payload.data === undefined) {
+    throw new Error('企业入驻接口缺少 data 字段');
+  }
+
+  return payload.data;
+}
+
+function normalizeClientApiBaseUrl(value: string | undefined): string {
+  if (!value) {
+    return '';
+  }
+
+  const baseUrl = value.replace(/\/$/, '');
+  if (baseUrl.endsWith('/api/v1')) {
+    return baseUrl.slice(0, -3);
+  }
+
+  return baseUrl.endsWith('/api') ? baseUrl : `${baseUrl}/api`;
+}
+
+function resolveApiUrl(path: string): string {
+  const apiPath = path.startsWith('/') ? path : `/${path}`;
+  return apiBaseUrl ? `${apiBaseUrl}${apiPath}` : `/api${apiPath}`;
+}
+
+async function resolveApiErrorMessage(response: Response): Promise<string> {
+  try {
+    const payload = await response.json() as { message?: string; error?: { message?: string } };
+    return toReadableCompanyOnboardingApiError(
+      payload.error?.message ?? payload.message ?? `企业入驻接口请求失败：${response.status}`,
+    );
+  } catch {
+    return `企业入驻接口请求失败：${response.status}`;
+  }
+}
+
+function toReadableCompanyOnboardingApiError(message: string): string {
+  if (message.includes('recruitmentContactMobile') && message.includes('invalid')) {
+    return '招聘联系人手机号格式不正确';
+  }
+
+  return message;
+}

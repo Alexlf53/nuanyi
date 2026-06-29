@@ -36,6 +36,8 @@ const adminSession: EnterpriseSession = {
   dataScope: EnterpriseDataScope.Company,
 };
 
+export const enterpriseAdminMockSession = adminSession;
+
 const hrSession: EnterpriseSession = {
   account: {
     id: 'account-hr',

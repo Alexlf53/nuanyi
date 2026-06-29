@@ -1,102 +1,290 @@
 'use client';
 
-import { CheckCircleOutlined, ExportOutlined, FilterOutlined, SearchOutlined, UserSwitchOutlined } from '@ant-design/icons';
-import { Badge, Button, Card, Col, Form, Input, Row, Select, Space, Table, Tag, Typography } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import { SafetyCertificateOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, DatePicker, Empty, Form, Input, message, Modal, Space, Tabs } from 'antd';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
-import { FilterCard } from '../shared/filter-card';
-import { InfoPanel } from '../shared/info-panel';
-import { PageHeaderBlock } from '../shared/page-header-block';
+import { CompanyAuditLogDrawer } from './company-audit-log-drawer';
+import { CompanyAuditTable } from './company-audit-table';
+import {
+  companyOnboardingTabs,
+  filterCompanyOnboardingRows,
+  searchCompanyOnboardingRows,
+} from './audit.model';
+import type { CompanyOnboardingReviewRow, CompanyOnboardingTabKey } from './audit.model';
+import { CompanyOnboardingApiError } from './company-onboarding-api';
+import { useCompanyOnboardingAudit } from './use-company-onboarding-audit';
 
-const { Text } = Typography;
-
-type AuditRow = {
-  key: string;
-  type: string;
-  subject: string;
-  applicant: string;
-  submittedAt: string;
-  risk: string;
-  status: string;
+type RejectFormValues = {
+  reason: string;
 };
 
-// 审核状态和风险标签仅为 UI mock；真实状态、色调和流程规则必须回到公共底座维护。
-const auditRows: AuditRow[] = [
-  { key: 'a-1', type: '残疾证审核', subject: '残疾证照片与编号核验', applicant: '王明', submittedAt: '今天 09:42', risk: '低风险', status: '待审核' },
-  { key: 'a-2', type: '企业资质', subject: '营业执照与招聘授权书', applicant: '云舟科技', submittedAt: '今天 10:18', risk: '高风险', status: '人工复核' },
-  { key: 'a-3', type: '职位发布', subject: '客服主管职位描述', applicant: '上海益行服务', submittedAt: '昨天 16:30', risk: '低风险', status: '待审核' },
-  { key: 'a-4', type: '资料补件', subject: '实名信息补充材料', applicant: '李晓华', submittedAt: '昨天 15:12', risk: '中风险', status: '待处理' },
-  { key: 'a-5', type: '企业资质', subject: '对公账号与联系人确认', applicant: '惠通人力', submittedAt: '周三 11:08', risk: '中风险', status: '补件中' },
-];
-
-const auditColumns: ColumnsType<AuditRow> = [
-  {
-    title: '审核任务',
-    dataIndex: 'subject',
-    render: (subject, record) => (
-      <Space orientation="vertical" size={0}>
-        <Text strong>{subject}</Text>
-        <Text type="secondary">{record.type}</Text>
-      </Space>
-    ),
-  },
-  { title: '对象', dataIndex: 'applicant' },
-  { title: '提交时间', dataIndex: 'submittedAt' },
-  {
-    title: '风险',
-    dataIndex: 'risk',
-    render: (risk) => <Tag color={risk === '高风险' ? 'red' : risk === '中风险' ? 'gold' : 'green'}>{risk}</Tag>,
-  },
-  {
-    title: '状态',
-    dataIndex: 'status',
-    render: (status) => <Badge status="processing" text={status} />,
-  },
-  {
-    title: '操作',
-    key: 'action',
-    render: () => <Space><Button type="link">查看</Button><Button type="link">处理</Button></Space>,
-  },
-];
-
 export function AuditPage() {
+  const {
+    rows,
+    selectedRowKeys,
+    setSelectedRowKeys,
+    rejectingCompany,
+    setRejectingCompany,
+    selectedLogDetail,
+    logErrorMessage,
+    isLogDrawerOpen,
+    selectedApprovableCount,
+    isLoading,
+    isLogLoading,
+    loadRows,
+    viewCompanyLogs,
+    changeLogPage,
+    closeLogDrawer,
+    approveCompany,
+    batchApproveCompanies,
+    rejectCompany,
+  } = useCompanyOnboardingAudit();
+  const [activeTabKey, setActiveTabKey] = useState<CompanyOnboardingTabKey>('pending');
+  const [draftSearchKeyword, setDraftSearchKeyword] = useState('');
+  const [draftSubmittedDateRange, setDraftSubmittedDateRange] = useState<[string, string] | null>(null);
+  const [submittedSearchKeyword, setSubmittedSearchKeyword] = useState('');
+  const [submittedDateRange, setSubmittedDateRange] = useState<[string, string] | null>(null);
+  const [dateRangePickerKey, setDateRangePickerKey] = useState(0);
+  const [listErrorMessage, setListErrorMessage] = useState<string | null>(null);
+  const [rejectForm] = Form.useForm<RejectFormValues>();
+  const [messageApi, contextHolder] = message.useMessage();
+
+  const tabFilteredRows = useMemo(
+    () => filterCompanyOnboardingRows(rows, activeTabKey),
+    [activeTabKey, rows],
+  );
+  const visibleRows = useMemo(
+    () => searchCompanyOnboardingRows(tabFilteredRows, submittedSearchKeyword, submittedDateRange),
+    [submittedSearchKeyword, submittedDateRange, tabFilteredRows],
+  );
+
+  const getListErrorMessage = useCallback((error: unknown) => {
+    if (error instanceof CompanyOnboardingApiError) {
+      if (error.status === 404) {
+        return '企业入驻审核列表接口不可用，请确认 API 服务或 /api 反代配置';
+      }
+      return `企业入驻审核任务加载失败：${error.message}`;
+    }
+
+    return '企业入驻审核任务加载失败，请稍后重试';
+  }, []);
+
+  const getReviewErrorMessage = useCallback((error: unknown) => {
+    if (error instanceof CompanyOnboardingApiError) {
+      if (error.status === 400) {
+        return `审核提交失败：${error.message}`;
+      }
+      if (error.status === 404) {
+        return '审核任务不存在或已被删除，请重新拉取列表';
+      }
+      if (error.status === 409) {
+        return '当前审核任务状态已变化，请刷新列表后查看可用操作';
+      }
+      return error.message;
+    }
+
+    return '审核提交失败，请稍后重试';
+  }, []);
+
+  const refreshRows = useCallback(async () => {
+    setListErrorMessage(null);
+    try {
+      await loadRows();
+    } catch (error: unknown) {
+      const errorMessage = getListErrorMessage(error);
+
+      setListErrorMessage(errorMessage);
+      messageApi.error(errorMessage);
+    }
+  }, [getListErrorMessage, loadRows, messageApi]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void refreshRows();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [refreshRows]);
+
+  const handleApproveCompany = async (company: CompanyOnboardingReviewRow) => {
+    try {
+      const approvedCompany = await approveCompany(company);
+
+      messageApi.success(`${approvedCompany.companyShortName} 已通过`);
+      await refreshRows();
+    } catch (error) {
+      messageApi.error(getReviewErrorMessage(error));
+      void refreshRows();
+    }
+  };
+
+  const handleBatchApprove = async () => {
+    try {
+      const approvedCount = await batchApproveCompanies();
+
+      messageApi.success(`已批量通过 ${approvedCount} 家企业`);
+    } catch (error) {
+      messageApi.error(getReviewErrorMessage(error));
+      void loadRows();
+    }
+  };
+
+  const handleRejectCompany = () => {
+    rejectForm
+      .validateFields()
+      .then(async (values) => {
+        const rejectedCompany = await rejectCompany(values.reason);
+
+        if (rejectedCompany) {
+          messageApi.warning(`${rejectedCompany.companyShortName} 已驳回`);
+          await refreshRows();
+        }
+      })
+      .catch((error: unknown) => {
+        if (error instanceof CompanyOnboardingApiError) {
+          messageApi.error(getReviewErrorMessage(error));
+          void refreshRows();
+        }
+        // 表单校验失败由 AntD 展示字段错误；这里吞掉 Promise reject，避免浏览器 console 误报。
+      });
+  };
+
+  const handleSearch = () => {
+    setSubmittedSearchKeyword(draftSearchKeyword);
+    setSubmittedDateRange(draftSubmittedDateRange);
+    setSelectedRowKeys([]);
+  };
+
+  const handleResetSearch = () => {
+    setDraftSearchKeyword('');
+    setDraftSubmittedDateRange(null);
+    setSubmittedSearchKeyword('');
+    setSubmittedDateRange(null);
+    setDateRangePickerKey((key) => key + 1);
+    setSelectedRowKeys([]);
+  };
+
   return (
     <AdminPageShell>
-      <PageHeaderBlock
-        eyebrow="审核中心"
-        title="审核任务列表"
-        description="覆盖残疾证、企业资质、职位发布和补件材料的审核队列。当前仅为后台列表页骨架。"
-        actions={[
-          <Button key="export" icon={<ExportOutlined />}>导出队列</Button>,
-          <Button key="assign" type="primary" icon={<UserSwitchOutlined />}>批量分配</Button>,
-        ]}
-      />
-      <FilterCard>
-        <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="对象 / 任务 / 编号" /></Form.Item>
-        <Form.Item label="类型"><Select placeholder="全部类型" options={[{ value: 'all', label: '全部类型' }, { value: 'cert', label: '残疾证审核' }, { value: 'company', label: '企业资质' }]} /></Form.Item>
-        <Form.Item label="风险"><Select placeholder="全部风险" options={[{ value: 'all', label: '全部风险' }, { value: 'high', label: '高风险' }, { value: 'mid', label: '中风险' }]} /></Form.Item>
-        <Form.Item><Button icon={<FilterOutlined />}>筛选</Button></Form.Item>
-        <Form.Item><Button type="primary" icon={<SearchOutlined />}>查询</Button></Form.Item>
-      </FilterCard>
-      <Row gutter={[16, 16]} className="admin-page-fill">
-        <Col xs={24} xl={17}>
-          <Card title="审核任务" className="admin-fill-card">
-            <Table columns={auditColumns} dataSource={auditRows} pagination={false} size="middle" />
-          </Card>
-        </Col>
-        <Col xs={24} xl={7}>
-          <InfoPanel
-            title="处理规范"
-            icon={<CheckCircleOutlined />}
-            items={[
-              { key: 'r-1', title: '材料一致性', detail: '姓名、证件号和附件必须逐项核对。', tag: <Tag color="blue">必查</Tag> },
-              { key: 'r-2', title: '高风险复核', detail: '命中高风险时必须二次确认来源。', tag: <Tag color="red">复核</Tag> },
-              { key: 'r-3', title: '补件说明', detail: '驳回或补件需要写清楚可执行原因。', tag: <Tag color="gold">文案</Tag> },
-              { key: 'r-4', title: '操作留痕', detail: '审核结论、处理人和时间需要完整记录。', tag: <Tag>留痕</Tag> },
-            ]}
+      {contextHolder}
+      <Card className="admin-page-fill">
+        <div className="admin-list-toolbar">
+          <Space orientation="vertical" size={12} className="admin-list-toolbar-main">
+            <Tabs
+              activeKey={activeTabKey}
+              items={companyOnboardingTabs}
+              onChange={(key) => {
+                setActiveTabKey(key as CompanyOnboardingTabKey);
+                setSelectedRowKeys([]);
+              }}
+            />
+            <div className="admin-list-filter-row">
+              <Input
+                allowClear
+                className="admin-list-search"
+                placeholder="搜索企业名称、简称、信用代码、招聘联系人、招聘联系人手机号、微信号、联系邮箱"
+                value={draftSearchKeyword}
+                onPressEnter={handleSearch}
+                onChange={(event) => {
+                  setDraftSearchKeyword(event.target.value);
+                  setSelectedRowKeys([]);
+                }}
+              />
+              <DatePicker.RangePicker
+                key={dateRangePickerKey}
+                className="admin-list-date-range"
+                placeholder={['提交开始日期', '提交结束日期']}
+                onChange={(_, dateStrings) => {
+                  const [startDate, endDate] = dateStrings;
+                  setDraftSubmittedDateRange(startDate && endDate ? [startDate, endDate] : null);
+                  setSelectedRowKeys([]);
+                }}
+              />
+              <Space.Compact>
+                <Button type="primary" onClick={handleSearch}>
+                  查询
+                </Button>
+                <Button onClick={handleResetSearch}>重置</Button>
+              </Space.Compact>
+            </div>
+          </Space>
+          <Space wrap>
+            <Button
+              icon={<SafetyCertificateOutlined />}
+              disabled={selectedApprovableCount === 0}
+              onClick={handleBatchApprove}
+            >
+              批量通过{selectedApprovableCount ? `（${selectedApprovableCount}）` : ''}
+            </Button>
+          </Space>
+        </div>
+        {listErrorMessage ? (
+          <Alert
+            showIcon
+            type="error"
+            className="admin-list-alert"
+            title="企业入驻审核任务加载失败"
+            description={listErrorMessage}
+            action={<Button onClick={refreshRows}>重新拉取</Button>}
           />
-        </Col>
-      </Row>
+        ) : null}
+        <CompanyAuditTable
+          rows={visibleRows}
+          loading={isLoading}
+          selectedRowKeys={selectedRowKeys}
+          onSelectRows={setSelectedRowKeys}
+          onLog={(company) => {
+            void viewCompanyLogs(company.key);
+          }}
+          onApprove={handleApproveCompany}
+          onReject={(companyKey) => {
+            rejectForm.resetFields();
+            setRejectingCompany(rows.find((row) => row.key === companyKey) ?? null);
+          }}
+          emptyText={
+            listErrorMessage ? (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="审核任务加载失败，请重新拉取" />
+            ) : (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无符合条件的企业入驻审核任务" />
+            )
+          }
+        />
+      </Card>
+      <CompanyAuditLogDrawer
+        detail={selectedLogDetail}
+        errorMessage={logErrorMessage}
+        loading={isLogLoading}
+        open={isLogDrawerOpen}
+        onClose={closeLogDrawer}
+        onPageChange={changeLogPage}
+      />
+      <Modal
+        title="驳回企业入驻审核"
+        open={Boolean(rejectingCompany)}
+        okText="提交驳回"
+        cancelText="取消"
+        onCancel={() => setRejectingCompany(null)}
+        onOk={handleRejectCompany}
+      >
+        <Form form={rejectForm} layout="vertical" className="admin-reject-form">
+          <Form.Item
+            label="驳回原因"
+            name="reason"
+            rules={[
+              { required: true, message: '请填写驳回原因' },
+              { max: 100, message: '驳回原因不能超过 100 字' },
+            ]}
+          >
+            <Input.TextArea
+              rows={4}
+              maxLength={100}
+              showCount
+              placeholder="请说明企业资料需要补充或修正的原因，100 字以内"
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
     </AdminPageShell>
   );
 }

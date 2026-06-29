@@ -1,0 +1,76 @@
+import type { CompanyOnboardingFormValues } from './company-onboarding-model';
+
+// P0 阶段仅作为平台配置标签的企业端 mock；真实选项应由字典/API 下发，并和平台端保持同一交互。
+export const accessibilityOptions = [
+  { label: '可远程', value: '可远程' },
+  { label: '无障碍办公', value: '无障碍办公' },
+  { label: '接受听障', value: '接受听障' },
+  { label: '弹性通勤', value: '弹性通勤' },
+  { label: '读屏软件友好', value: '读屏软件友好' },
+] as const;
+export type AccessibilityTag = (typeof accessibilityOptions)[number]['value'];
+
+// 企业性质/行业选项临时来自字段字典和企业端 PRD；真实接入后应改为 API/字典服务下发，保持跨端同源。
+export const companyNatureOptions = [
+  { label: '民营企业', value: '民营企业' },
+  { label: '国有企业', value: '国有企业' },
+  { label: '外资企业', value: '外资企业' },
+  { label: '中外合资', value: '中外合资' },
+  { label: '上市公司', value: '上市公司' },
+  { label: '事业单位', value: '事业单位' },
+  { label: '社会组织', value: '社会组织' },
+  { label: '个体工商户', value: '个体工商户' },
+  { label: '其他', value: '其他' },
+] as const;
+export type CompanyNature = (typeof companyNatureOptions)[number]['value'];
+
+export const companyIndustryOptions = [
+  { label: '互联网/软件/信息技术', value: '互联网/软件/信息技术' },
+  { label: '电子/通信/半导体', value: '电子/通信/半导体' },
+  { label: '制造业', value: '制造业' },
+  { label: '贸易/批发/零售', value: '贸易/批发/零售' },
+  { label: '物流/仓储/运输', value: '物流/仓储/运输' },
+  { label: '金融', value: '金融' },
+  { label: '房地产/建筑/物业', value: '房地产/建筑/物业' },
+  { label: '教育培训', value: '教育培训' },
+  { label: '医疗健康', value: '医疗健康' },
+  { label: '生活服务', value: '生活服务' },
+  { label: '餐饮/酒店/旅游', value: '餐饮/酒店/旅游' },
+  { label: '文化传媒/广告', value: '文化传媒/广告' },
+  { label: '专业服务', value: '专业服务' },
+  { label: '能源/环保', value: '能源/环保' },
+  { label: '政府/公共事业', value: '政府/公共事业' },
+  { label: '农林牧渔', value: '农林牧渔' },
+  { label: '其他', value: '其他' },
+] as const;
+export type CompanyIndustry = (typeof companyIndustryOptions)[number]['value'];
+
+// 当前 OCR 仅作为 P0 前端 mock 直接填入基本信息字段；真实接入后必须替换为 OCR/API 返回值。
+export const recognizedLicenseFields = {
+  companyName: '暖益科技有限公司',
+  creditCode: '91330100MA2NUANYI01',
+  address: '浙江省杭州市西湖区暖益路 88 号',
+};
+
+// 联系座机号为可选字段；真实字段来源以 API REAL-03 后的企业入驻 DTO 为准。
+export const landlinePhonePattern = /^0\d{2,3}-?\d{8}$/;
+
+export const emptyCompanyOnboardingFormValues: CompanyOnboardingFormValues = {
+  companyName: '',
+  shortName: '',
+  creditCode: '',
+  companyType: undefined,
+  industry: undefined,
+  legalPersonName: '',
+  address: '',
+  recruitmentContact: '',
+  recruitmentContactPhone: '',
+  landlinePhone: '',
+  wechatId: '',
+  contactEmail: '',
+  accessibilityTags: [],
+  logoUploaded: false,
+  logoFileName: undefined,
+  licenseUploaded: false,
+  licenseName: undefined,
+};

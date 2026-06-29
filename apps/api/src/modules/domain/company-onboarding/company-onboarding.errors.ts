@@ -1,0 +1,17 @@
+export enum CompanyOnboardingErrorCode {
+  AuditTaskNotFound = 'COMPANY_ONBOARDING_AUDIT_TASK_NOT_FOUND',
+  InvalidReviewResult = 'COMPANY_ONBOARDING_INVALID_REVIEW_RESULT',
+  InvalidSubmission = 'COMPANY_ONBOARDING_INVALID_SUBMISSION',
+  TerminalAuditTask = 'COMPANY_ONBOARDING_TERMINAL_AUDIT_TASK',
+  RejectReasonRequired = 'COMPANY_ONBOARDING_REJECT_REASON_REQUIRED'
+}
+
+export class CompanyOnboardingDomainError extends Error {
+  constructor(
+    readonly code: CompanyOnboardingErrorCode,
+    message: string
+  ) {
+    super(message);
+    this.name = 'CompanyOnboardingDomainError';
+  }
+}

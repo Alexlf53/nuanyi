@@ -1,0 +1,273 @@
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  CompanyOnboardingAuditTask,
+  CompanyOnboardingAuditType,
+  CompanyOnboardingAuthStatus,
+  accessibilityTagOptions,
+  companyIndustryOptions,
+  companyNatureOptions,
+  ReviewCompanyOnboardingInput,
+  SubmitCompanyOnboardingInput
+} from './company-onboarding.contracts';
+import { CompanyOnboardingDomainError, CompanyOnboardingErrorCode } from './company-onboarding.errors';
+import { CompanyOnboardingRepository } from './company-onboarding.repository';
+
+@Injectable()
+export class CompanyOnboardingDomainService {
+  constructor(
+    @Inject(CompanyOnboardingRepository)
+    private readonly repository: CompanyOnboardingRepository
+  ) {}
+
+  submit(input: SubmitCompanyOnboardingInput): CompanyOnboardingAuditTask {
+    this.validateSubmission(input);
+
+    const now = new Date().toISOString();
+    const uniqueKey = this.buildUniqueKey(input.adminMobile, input.unifiedSocialCreditCode, input.companyName);
+
+    return this.repository.savePending({
+      auditType: CompanyOnboardingAuditType,
+      authStatus: 'platform_pending',
+      status: 'platform_pending',
+      rejectReason: null,
+      submittedAt: now,
+      reviewedAt: null,
+      latestUpdatedAt: now,
+      uniqueKey,
+      reviewerId: null,
+      company: {
+        companyId: input.companyId.trim(),
+        adminMobile: input.adminMobile.trim(),
+        companyName: input.companyName.trim(),
+        companyShortName: input.companyShortName.trim(),
+        unifiedSocialCreditCode: input.unifiedSocialCreditCode.trim(),
+        legalPersonName: input.legalPersonName.trim(),
+        companyNature: input.companyNature,
+        industry: input.industry,
+        registeredAddress: input.registeredAddress.trim(),
+        accessibilityTags: input.accessibilityTags ?? [],
+        recruitmentContactName: input.recruitmentContactName.trim(),
+        recruitmentContactMobile: input.recruitmentContactMobile.trim(),
+        landlinePhone: input.landlinePhone?.trim() || null,
+        wechatId: input.wechatId?.trim() || null,
+        contactEmail: input.contactEmail?.trim() || null,
+        logoFile: input.logoFile ?? null,
+        businessLicenseFile: input.businessLicenseFile
+      }
+    });
+  }
+
+  getLatestOrThrow(companyId: string): CompanyOnboardingAuditTask {
+    const task = this.getLatestByCompanyId(companyId);
+
+    if (!task) {
+      throw new CompanyOnboardingDomainError(
+        CompanyOnboardingErrorCode.AuditTaskNotFound,
+        'Company onboarding submission not found'
+      );
+    }
+
+    return task;
+  }
+
+  getLatestByCompanyId(companyId: string): CompanyOnboardingAuditTask | null {
+    return this.repository.findLatestByCompanyId(companyId);
+  }
+
+  getLatest(): CompanyOnboardingAuditTask | null {
+    return this.repository.findLatestForDemoOnly();
+  }
+
+  list(status?: string): CompanyOnboardingAuditTask[] {
+    return this.repository.listByStatus(status === 'approved' || status === 'rejected' || status === 'platform_pending' ? status : undefined);
+  }
+
+  getById(auditTaskId: string): CompanyOnboardingAuditTask {
+    const task = this.repository.findById(auditTaskId);
+
+    if (!task) {
+      throw new CompanyOnboardingDomainError(
+        CompanyOnboardingErrorCode.AuditTaskNotFound,
+        'Company onboarding audit task not found'
+      );
+    }
+
+    return task;
+  }
+
+  review(input: ReviewCompanyOnboardingInput): CompanyOnboardingAuditTask {
+    const result = input.result as string;
+
+    if (result !== 'approved' && result !== 'rejected') {
+      throw new CompanyOnboardingDomainError(
+        CompanyOnboardingErrorCode.InvalidReviewResult,
+        'review result must be approved or rejected'
+      );
+    }
+
+    const rejectReason = input.rejectReason?.trim();
+
+    if (result === 'rejected' && !rejectReason) {
+      throw new CompanyOnboardingDomainError(
+        CompanyOnboardingErrorCode.RejectReasonRequired,
+        'rejectReason is required when result is rejected'
+      );
+    }
+
+    if (result === 'rejected' && rejectReason && rejectReason.length > 100) {
+      throw new CompanyOnboardingDomainError(
+        CompanyOnboardingErrorCode.RejectReasonRequired,
+        'rejectReason must be 1-100 characters'
+      );
+    }
+
+    const task = this.getById(input.auditTaskId);
+    const latestTask = this.repository.findLatestByUniqueKey(task.uniqueKey);
+
+    if (!latestTask || latestTask.auditTaskId !== task.auditTaskId) {
+      throw new CompanyOnboardingDomainError(
+        CompanyOnboardingErrorCode.TerminalAuditTask,
+        'Company onboarding audit task is not the current latest task'
+      );
+    }
+
+    if (task.status === 'approved' || (task.status === 'rejected' && result !== 'approved')) {
+      throw new CompanyOnboardingDomainError(
+        CompanyOnboardingErrorCode.TerminalAuditTask,
+        'Company onboarding audit task is already terminal'
+      );
+    }
+
+    const nextStatus: CompanyOnboardingAuthStatus = result === 'approved' ? 'approved' : 'rejected';
+    const reviewedAt = new Date().toISOString();
+    const reviewedTask = {
+      ...task,
+      authStatus: nextStatus,
+      status: nextStatus,
+      rejectReason: result === 'rejected' ? rejectReason ?? null : null,
+      reviewedAt,
+      latestUpdatedAt: reviewedAt,
+      reviewerId: input.reviewerId ?? null
+    };
+
+    this.repository.appendAuditHistory({
+      auditTaskId: task.auditTaskId,
+      uniqueKey: task.uniqueKey,
+      operation: nextStatus === 'approved' ? '平台审核通过' : '平台审核驳回',
+      fromStatus: task.status,
+      toStatus: nextStatus,
+      operatorId: input.reviewerId ?? null,
+      reason: reviewedTask.rejectReason,
+      createdAt: reviewedAt
+    });
+    this.repository.appendOperationLog({
+      auditTaskId: task.auditTaskId,
+      action: 'review',
+      operatorId: input.reviewerId ?? null,
+      createdAt: reviewedAt
+    });
+
+    return this.repository.saveReview(reviewedTask);
+  }
+
+  countAuditHistory(auditTaskId: string): number {
+    return this.repository.countAuditHistory(auditTaskId);
+  }
+
+  countOperationLogs(auditTaskId: string): number {
+    return this.repository.countOperationLogs(auditTaskId);
+  }
+
+  getLogsByAuditTaskId(auditTaskId: string) {
+    const task = this.getById(auditTaskId);
+
+    return {
+      profile: task.company,
+      logs: this.repository.listAuditHistoryByUniqueKey(task.uniqueKey).map((entry) => ({
+        operation: entry.operation,
+        time: entry.createdAt,
+        remark: entry.reason
+      }))
+    };
+  }
+
+  private validateSubmission(input: SubmitCompanyOnboardingInput): void {
+    const requiredFields: Array<[keyof SubmitCompanyOnboardingInput, string]> = [
+      ['companyId', 'companyId is required'],
+      ['adminMobile', 'adminMobile is required'],
+      ['companyName', 'companyName is required'],
+      ['companyShortName', 'companyShortName is required'],
+      ['unifiedSocialCreditCode', 'unifiedSocialCreditCode is required'],
+      ['legalPersonName', 'legalPersonName is required'],
+      ['registeredAddress', 'registeredAddress is required'],
+      ['recruitmentContactName', 'recruitmentContactName is required'],
+      ['recruitmentContactMobile', 'recruitmentContactMobile is required']
+    ];
+
+    for (const [field, message] of requiredFields) {
+      const value = input[field];
+
+      if (typeof value !== 'string' || !value.trim()) {
+        throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, message);
+      }
+    }
+
+    if (!companyNatureOptions.includes(input.companyNature)) {
+      throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'companyNature is invalid');
+    }
+
+    if (!companyIndustryOptions.includes(input.industry)) {
+      throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'industry is invalid');
+    }
+
+    if (input.companyName.trim().length > 30) {
+      throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'companyName must be 1-30 characters');
+    }
+
+    if (input.companyShortName.trim().length > 10) {
+      throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'companyShortName must be 1-10 characters');
+    }
+
+    if (!/^[A-Za-z0-9]{18}$/.test(input.unifiedSocialCreditCode.trim())) {
+      throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'unifiedSocialCreditCode must be 18 letters or digits');
+    }
+
+    if (input.legalPersonName.trim().length > 15) {
+      throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'legalPersonName must be 1-15 characters');
+    }
+
+    if (input.registeredAddress.trim().length > 30) {
+      throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'registeredAddress must be 1-30 characters');
+    }
+
+    if (input.recruitmentContactName.trim().length > 15) {
+      throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'recruitmentContactName must be 1-15 characters');
+    }
+
+    if (!/^\d{11}$/.test(input.recruitmentContactMobile.trim())) {
+      throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'recruitmentContactMobile is invalid');
+    }
+
+    if (input.landlinePhone && !/^\d{3,4}\d{8}$/.test(input.landlinePhone.trim())) {
+      throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'landlinePhone is invalid');
+    }
+
+    if (input.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.contactEmail.trim())) {
+      throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'contactEmail is invalid');
+    }
+
+    if (!input.businessLicenseFile?.fileId?.trim() || !input.businessLicenseFile.fileName?.trim() || !input.businessLicenseFile.fileUrl?.trim()) {
+      throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'businessLicenseFile is required');
+    }
+
+    for (const tag of input.accessibilityTags ?? []) {
+      if (!accessibilityTagOptions.includes(tag)) {
+        throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'accessibilityTags contains invalid option');
+      }
+    }
+  }
+
+  private buildUniqueKey(adminMobile: string, unifiedSocialCreditCode: string, companyName: string): string {
+    return `${adminMobile.trim()}|${unifiedSocialCreditCode.trim()}|${companyName.trim()}`;
+  }
+}

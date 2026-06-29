@@ -1,0 +1,48 @@
+import { Body, Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
+import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
+import { PageResponseDto } from '../../../../common/dto/pagination.dto';
+import { AdminCompanyOnboardingApplicationService } from './company-onboarding.application-service';
+import {
+  AdminAuditTaskDetailDto,
+  AdminAuditTaskListItemDto,
+  AdminAuditTaskLogsDto,
+  AuditReviewResultDto,
+  ReviewAuditTaskRequestDto
+} from './company-onboarding.dto';
+
+@Controller('admin')
+export class AdminCompanyOnboardingController {
+  constructor(
+    @Inject(AdminCompanyOnboardingApplicationService)
+    private readonly applicationService: AdminCompanyOnboardingApplicationService
+  ) {}
+
+  @Get('audit-tasks')
+  list(
+    @Query() query: { auditType?: string; type?: string; status?: string; page?: string; pageSize?: string }
+  ): ApiResponseDto<PageResponseDto<AdminAuditTaskListItemDto>> {
+    return ok(this.applicationService.list(query));
+  }
+
+  @Get('audit-tasks/:auditTaskId')
+  get(@Param('auditTaskId') auditTaskId: string): ApiResponseDto<AdminAuditTaskDetailDto> {
+    return ok(this.applicationService.get(auditTaskId));
+  }
+
+  @Get('audit-tasks/:auditTaskId/logs')
+  getLogs(
+    @Param('auditTaskId') auditTaskId: string,
+    @Query() query: { page?: string; pageSize?: string }
+  ): ApiResponseDto<AdminAuditTaskLogsDto> {
+    return ok(this.applicationService.getLogs(auditTaskId, query));
+  }
+
+  @Post('audit-tasks/:auditTaskId/reviews')
+  review(
+    @Param('auditTaskId') auditTaskId: string,
+    @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Body() body: ReviewAuditTaskRequestDto
+  ): ApiResponseDto<AuditReviewResultDto> {
+    return ok(this.applicationService.review(auditTaskId, { accountId }, body));
+  }
+}

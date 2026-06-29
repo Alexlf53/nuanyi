@@ -1,0 +1,97 @@
+import { CompanyAuthStatus, type StatusTone } from '@nuanyi/shared-kernel';
+
+import {
+  emptyCompanyOnboardingFormValues,
+  recognizedLicenseFields,
+} from './company-onboarding-constants';
+import type {
+  CompanyOnboardingFormValues,
+  CompanyOnboardingReview,
+  CompanyOnboardingUiMode,
+} from './company-onboarding-model';
+
+export function getEditableInitialValues(
+  values: CompanyOnboardingFormValues,
+  licenseUploaded: boolean,
+  logoUploaded: boolean,
+  licenseFields = recognizedLicenseFields,
+): CompanyOnboardingFormValues {
+  const hasSubmittedValues = hasAnyCompanyOnboardingValue(values);
+
+  if (!licenseUploaded && !hasSubmittedValues) {
+    return {
+      ...emptyCompanyOnboardingFormValues,
+      logoUploaded,
+      logoFileName: logoUploaded ? values.logoFileName ?? '企业logo-暖益科技.png' : undefined,
+    };
+  }
+
+  return {
+    ...values,
+    companyName: values.companyName || licenseFields.companyName,
+    creditCode: values.creditCode || licenseFields.creditCode,
+    address: values.address || licenseFields.address,
+    licenseUploaded,
+    licenseName: licenseUploaded ? values.licenseName ?? '营业执照-暖益科技有限公司.pdf' : undefined,
+    logoUploaded,
+    logoFileName: logoUploaded ? values.logoFileName ?? '企业logo-暖益科技.png' : undefined,
+  };
+}
+
+function hasAnyCompanyOnboardingValue(values: CompanyOnboardingFormValues): boolean {
+  return [
+    values.companyName,
+    values.shortName,
+    values.creditCode,
+    values.legalPersonName,
+    values.address,
+    values.recruitmentContact,
+    values.recruitmentContactPhone,
+    values.landlinePhone,
+    values.wechatId,
+    values.contactEmail,
+    values.companyType,
+    values.industry,
+  ].some(Boolean) || (values.accessibilityTags?.length ?? 0) > 0;
+}
+
+export function getVisibleReview(
+  mode: CompanyOnboardingUiMode,
+  review: CompanyOnboardingReview,
+): CompanyOnboardingReview {
+  if (mode === 'not_submitted' || mode === 'editing') {
+    return { status: CompanyAuthStatus.Submitted };
+  }
+
+  if (mode === 'reviewing') {
+    return review.status === CompanyAuthStatus.PlatformPending ? review : { status: CompanyAuthStatus.PlatformPending };
+  }
+
+  return review;
+}
+
+export function toAntdTagColor(tone: StatusTone): string {
+  const colorMap: Record<StatusTone, string> = {
+    default: 'default',
+    info: 'processing',
+    success: 'success',
+    warning: 'warning',
+    danger: 'error',
+    muted: 'default',
+  };
+
+  return colorMap[tone];
+}
+
+export function toAntdAlertType(tone: StatusTone): 'info' | 'success' | 'warning' | 'error' {
+  const typeMap: Record<StatusTone, 'info' | 'success' | 'warning' | 'error'> = {
+    default: 'info',
+    info: 'info',
+    success: 'success',
+    warning: 'warning',
+    danger: 'error',
+    muted: 'info',
+  };
+
+  return typeMap[tone];
+}

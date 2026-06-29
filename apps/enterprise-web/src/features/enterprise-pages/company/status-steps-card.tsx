@@ -1,0 +1,182 @@
+import { EditOutlined } from '@ant-design/icons';
+import { getCompanyAuthStatusMeta } from '@nuanyi/shared-kernel';
+import { Alert, Button, Card, Flex, Result, Space, Steps, Tag } from 'antd';
+import { useState } from 'react';
+
+import {
+  toAntdAlertType,
+  toAntdTagColor,
+} from './company-onboarding-helpers';
+import type {
+  CompanyOnboardingReview,
+  CompanyOnboardingUiMode,
+} from './company-onboarding-model';
+
+export function CompanyOnboardingSteps({
+  mode,
+  review,
+  licenseUploaded,
+  showStatusTag = true,
+  onApprovedEdit,
+}: {
+  mode: CompanyOnboardingUiMode;
+  review: CompanyOnboardingReview;
+  licenseUploaded: boolean;
+  showStatusTag?: boolean;
+  onApprovedEdit: () => void;
+}) {
+  return (
+    <Card>
+      <Flex className="enterprise-steps-bar" align="center" justify="space-between" gap={16} wrap>
+        <Steps
+          size="small"
+          current={mode === 'success' || mode === 'reviewing' || mode === 'approved' ? 2 : licenseUploaded ? 1 : 0}
+          items={[
+            { title: '上传营业执照', content: 'OCR 识别基础信息' },
+            { title: '填写资料', content: '补充联系信息与 Logo' },
+            { title: '等待审核', content: '查看平台审核结果' },
+          ]}
+        />
+        {showStatusTag || mode === 'reviewing' || mode === 'approved' ? (
+          <Space align="center" wrap className="enterprise-steps-actions">
+            {showStatusTag ? <CompanyAuthStatusTag mode={mode} review={review} /> : null}
+            {mode === 'approved' ? (
+              <Button type="primary" icon={<EditOutlined />} onClick={onApprovedEdit}>
+                编辑资料
+              </Button>
+            ) : null}
+          </Space>
+        ) : null}
+      </Flex>
+    </Card>
+  );
+}
+
+function CompanyAuthStatusTag({
+  mode,
+  review,
+}: {
+  mode: CompanyOnboardingUiMode;
+  review: CompanyOnboardingReview;
+}) {
+  const tagClassName = 'enterprise-auth-status-ribbon';
+
+  if (mode === 'not_submitted' || mode === 'editing') {
+    return (
+      <Tag className={tagClassName} color="default">
+        未认证 / 待提交资料
+      </Tag>
+    );
+  }
+
+  const meta = getCompanyAuthStatusMeta(review.status);
+  const prefix = mode === 'reviewing' ? '认证中 / ' : mode === 'rejected' ? '认证未通过 / ' : '认证通过 / ';
+
+  return (
+    <Tag className={tagClassName} color={toAntdTagColor(meta.tone)}>
+      {`${prefix}${meta.label}`}
+    </Tag>
+  );
+}
+
+export function CompanyAuthResultAlert({
+  mode,
+  review,
+}: {
+  mode: CompanyOnboardingUiMode;
+  review: CompanyOnboardingReview;
+}) {
+  if (mode === 'not_submitted' || mode === 'editing') {
+    return (
+      <Alert
+        type="info"
+        showIcon
+        title="未认证 / 待提交资料"
+        description="请先上传营业执照完成识别，再补充企业资料并在页面底部统一提交审核。当前未提交不是共享审核状态，只是前端 UI mode。"
+      />
+    );
+  }
+
+  const meta = getCompanyAuthStatusMeta(review.status);
+  const readableTitle =
+    mode === 'reviewing'
+      ? `认证中 / ${meta.label}`
+      : mode === 'rejected'
+        ? `认证未通过 / ${meta.label}`
+        : `认证通过 / ${meta.label}`;
+  const description = (
+    <CompanyAuthResultDescription
+      submittedAt={review.submittedAt}
+      reviewedAt={review.reviewedAt}
+      rejectReason={review.rejectReason}
+    />
+  );
+
+  return (
+    <Alert
+      type={toAntdAlertType(meta.tone)}
+      showIcon
+      title={readableTitle}
+      description={description}
+    />
+  );
+}
+
+function CompanyAuthResultDescription({
+  submittedAt,
+  reviewedAt,
+  rejectReason,
+}: {
+  submittedAt?: string;
+  reviewedAt?: string;
+  rejectReason?: string;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const hasRejectReason = Boolean(rejectReason);
+  const shouldFold = hasRejectReason && rejectReason!.length > 100;
+  const visibleRejectReason = shouldFold && !expanded ? `${rejectReason!.slice(0, 100)}...` : rejectReason;
+
+  if (!submittedAt && !reviewedAt && !hasRejectReason) {
+    return <>资料尚未提交。</>;
+  }
+
+  return (
+    <Space className="enterprise-auth-result-description" direction="vertical" size={4}>
+      {submittedAt ? <span>提交时间：{submittedAt}</span> : null}
+      {reviewedAt ? <span>审核时间：{reviewedAt}</span> : null}
+      {hasRejectReason ? (
+        <span className="enterprise-auth-reject-reason">
+          驳回原因：{visibleRejectReason}
+          {shouldFold ? (
+            <Button type="link" size="small" onClick={() => setExpanded((value) => !value)}>
+              {expanded ? '收起' : '展开'}
+            </Button>
+          ) : null}
+        </span>
+      ) : null}
+    </Space>
+  );
+}
+
+export function SubmitSuccessResult({
+  confirming,
+  onConfirm,
+}: {
+  confirming: boolean;
+  onConfirm: () => void;
+}) {
+  return (
+    <Card>
+      <Result
+        status="success"
+        title="提交成功"
+        subTitle="企业入驻资料已提交，预计 7 个工作日内完成审核，请耐心等待。"
+        extra={[
+          <Button key="confirm" type="primary" size="large" loading={confirming} onClick={onConfirm}>
+            确定
+          </Button>,
+        ]}
+      />
+    </Card>
+  );
+}

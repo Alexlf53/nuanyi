@@ -1,0 +1,94 @@
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  AccessibilityTag,
+  CompanyOnboardingAuditTask,
+  CompanyIndustry,
+  CompanyNature,
+  SubmitCompanyOnboardingInput
+} from '../../../domain/company-onboarding/company-onboarding.contracts';
+import { CompanyOnboardingDomainService } from '../../../domain/company-onboarding/company-onboarding.domain-service';
+import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
+import {
+  EnterpriseCompanyOnboardingDto,
+  SubmitCompanyOnboardingRequestDto
+} from './company-onboarding.dto';
+import { mapCompanyOnboardingDomainError } from '../../company-onboarding-error.mapper';
+
+@Injectable()
+export class EnterpriseCompanyOnboardingApplicationService {
+  constructor(
+    @Inject(CompanyOnboardingDomainService)
+    private readonly domainService: CompanyOnboardingDomainService,
+    @Inject(EnterpriseSessionService)
+    private readonly enterpriseSessionService: EnterpriseSessionService
+  ) {}
+
+  submit(
+    sessionHeaders: { companyId?: string; accountId?: string },
+    input: SubmitCompanyOnboardingRequestDto
+  ): EnterpriseCompanyOnboardingDto {
+    try {
+      const session = this.enterpriseSessionService.resolve(sessionHeaders);
+      this.enterpriseSessionService.assertCompanyScope(session, input.companyId);
+
+      return this.toDto(this.domainService.submit(this.toDomainInput(session.companyId, session.accountId ?? '', input)));
+    } catch (error) {
+      mapCompanyOnboardingDomainError(error);
+    }
+  }
+
+  getCurrent(sessionHeaders: { companyId?: string; accountId?: string }): EnterpriseCompanyOnboardingDto {
+    try {
+      const session = this.enterpriseSessionService.resolve(sessionHeaders);
+
+      return this.toDto(this.domainService.getLatestOrThrow(session.companyId));
+    } catch (error) {
+      mapCompanyOnboardingDomainError(error);
+    }
+  }
+
+  private toDomainInput(
+    companyId: string,
+    adminMobile: string,
+    input: SubmitCompanyOnboardingRequestDto
+  ): SubmitCompanyOnboardingInput {
+    return {
+      ...input,
+      companyId,
+      adminMobile,
+      companyNature: input.companyNature as CompanyNature,
+      industry: input.industry as CompanyIndustry,
+      accessibilityTags: (input.accessibilityTags ?? []) as AccessibilityTag[]
+    };
+  }
+
+  private toDto(task: CompanyOnboardingAuditTask): EnterpriseCompanyOnboardingDto {
+    return {
+      auditTaskId: task.auditTaskId,
+      auditType: task.auditType,
+      authStatus: task.authStatus,
+      rejectReason: task.rejectReason,
+      submittedAt: task.submittedAt,
+      reviewedAt: task.reviewedAt,
+      company: {
+        companyId: task.company.companyId,
+        adminMobile: task.company.adminMobile,
+        companyName: task.company.companyName,
+        companyShortName: task.company.companyShortName,
+        unifiedSocialCreditCode: task.company.unifiedSocialCreditCode,
+        legalPersonName: task.company.legalPersonName,
+        companyNature: task.company.companyNature,
+        industry: task.company.industry,
+        registeredAddress: task.company.registeredAddress,
+        accessibilityTags: task.company.accessibilityTags,
+        recruitmentContactName: task.company.recruitmentContactName,
+        recruitmentContactMobile: task.company.recruitmentContactMobile,
+        landlinePhone: task.company.landlinePhone,
+        wechatId: task.company.wechatId,
+        contactEmail: task.company.contactEmail,
+        logoFile: task.company.logoFile,
+        businessLicenseFile: task.company.businessLicenseFile
+      }
+    };
+  }
+}
