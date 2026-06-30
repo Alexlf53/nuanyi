@@ -22,9 +22,16 @@ export interface EnterpriseJobRecord {
   jobId: string;
   title: string;
   city: string;
+  province?: string;
+  district?: string;
   salaryText: string;
+  salaryMin?: number;
+  salaryMax?: number;
   workAddress: string;
   description: string;
+  experienceRequirement?: string;
+  educationRequirement?: string;
+  accessibilityTags?: string[];
   applications: number;
   auditStatus: EnterpriseJobAuditStatus;
   publishStatus: EnterpriseJobPublishStatus;
@@ -41,7 +48,22 @@ export interface EnterpriseJobListResult {
 }
 
 export type EnterpriseJobDraftInput = Partial<
-  Pick<EnterpriseJobRecord, 'jobId' | 'title' | 'city' | 'salaryText' | 'workAddress' | 'description'>
+  Pick<
+    EnterpriseJobRecord,
+    | 'jobId'
+    | 'title'
+    | 'city'
+    | 'province'
+    | 'district'
+    | 'salaryText'
+    | 'salaryMin'
+    | 'salaryMax'
+    | 'workAddress'
+    | 'description'
+    | 'experienceRequirement'
+    | 'educationRequirement'
+    | 'accessibilityTags'
+  >
 >;
 
 export interface EnterpriseJobSessionContext {
@@ -70,6 +92,11 @@ interface EnterpriseJobApiRecord {
   salaryText?: string;
   salaryMin?: number;
   salaryMax?: number;
+  experienceRequirement?: string;
+  educationRequirement?: string;
+  accessibilityTags?: string[];
+  province?: string;
+  district?: string;
   workAddress?: string;
   address?: string;
   description?: string;
@@ -93,6 +120,11 @@ interface EnterpriseJobApiDraftInput {
   salaryMin: number;
   salaryMax: number;
   salaryText: string;
+  experienceRequirement?: string;
+  educationRequirement?: string;
+  accessibilityTags?: string[];
+  province?: string;
+  district?: string;
   workAddress: string;
   description: string;
 }
@@ -113,10 +145,17 @@ const mockJobs: EnterpriseJobRecord[] = [
   {
     jobId: 'job-1',
     title: '客服专员',
+    province: '浙江省',
     city: '杭州',
+    district: '西湖区',
     salaryText: '5-7K',
+    salaryMin: 5000,
+    salaryMax: 7000,
     workAddress: '杭州市西湖区文三路 90 号',
     description: '负责线上客户咨询、订单跟进和售后记录整理，可提供读屏软件友好的工作设备。',
+    experienceRequirement: '1-3年',
+    educationRequirement: '大专',
+    accessibilityTags: ['无障碍办公'],
     applications: 24,
     auditStatus: 'approved',
     publishStatus: 'published',
@@ -126,10 +165,17 @@ const mockJobs: EnterpriseJobRecord[] = [
   {
     jobId: 'job-2',
     title: '仓储文员',
+    province: '江苏省',
     city: '苏州',
+    district: '工业园区',
     salaryText: '4-6K',
+    salaryMin: 4000,
+    salaryMax: 6000,
     workAddress: '苏州市工业园区星湖街 328 号',
     description: '负责入库单据核对、库存台账维护和基础数据录入，岗位支持弹性通勤。',
+    experienceRequirement: '不限',
+    educationRequirement: '高中/中专',
+    accessibilityTags: ['弹性通勤'],
     applications: 11,
     auditStatus: 'rejected',
     publishStatus: 'not_published',
@@ -140,10 +186,17 @@ const mockJobs: EnterpriseJobRecord[] = [
   {
     jobId: 'job-3',
     title: '数据录入',
+    province: '上海市',
     city: '上海',
+    district: '徐汇区',
     salaryText: '6-8K',
+    salaryMin: 6000,
+    salaryMax: 8000,
     workAddress: '上海市徐汇区漕溪北路 88 号',
     description: '负责业务资料录入、表格校对和异常数据标记。',
+    experienceRequirement: '1年以内',
+    educationRequirement: '大专',
+    accessibilityTags: ['可远程'],
     applications: 18,
     auditStatus: 'platform_pending',
     publishStatus: 'not_published',
@@ -153,10 +206,17 @@ const mockJobs: EnterpriseJobRecord[] = [
   {
     jobId: 'job-4',
     title: '行政助理',
+    province: '江苏省',
     city: '南京',
+    district: '建邺区',
     salaryText: '5-8K',
+    salaryMin: 5000,
+    salaryMax: 8000,
     workAddress: '南京市建邺区江东中路 258 号',
     description: '协助会议安排、访客登记和办公用品管理。',
+    experienceRequirement: '应届生',
+    educationRequirement: '本科',
+    accessibilityTags: [],
     applications: 7,
     auditStatus: 'draft',
     publishStatus: 'not_published',
@@ -166,10 +226,17 @@ const mockJobs: EnterpriseJobRecord[] = [
   {
     jobId: 'job-5',
     title: '门店接待',
+    province: '浙江省',
     city: '宁波',
+    district: '鄞州区',
     salaryText: '4-5K',
+    salaryMin: 4000,
+    salaryMax: 5000,
     workAddress: '宁波市鄞州区中山东路 188 号',
     description: '负责门店接待、预约登记和客户资料归档。',
+    experienceRequirement: '不限',
+    educationRequirement: '不限',
+    accessibilityTags: ['接受听障'],
     applications: 15,
     auditStatus: 'approved',
     publishStatus: 'offline',
@@ -274,8 +341,15 @@ export async function saveEnterpriseJobDraft(
     title: input.title?.trim() || '未命名职位',
     city: input.city?.trim() || '待填写',
     salaryText: input.salaryText?.trim() || '面议',
+    salaryMin: input.salaryMin,
+    salaryMax: input.salaryMax,
     workAddress: input.workAddress?.trim() || '待填写工作地址',
     description: input.description?.trim() || '待补充职位详情。',
+    province: input.province,
+    district: input.district,
+    experienceRequirement: input.experienceRequirement,
+    educationRequirement: input.educationRequirement,
+    accessibilityTags: input.accessibilityTags ?? [],
     applications: 0,
     auditStatus: 'draft',
     publishStatus: 'not_published',
@@ -457,6 +531,11 @@ function toEnterpriseJobApiDraftInput(input: EnterpriseJobDraftInput): Enterpris
     salaryMin: salaryRange.salaryMin,
     salaryMax: salaryRange.salaryMax,
     salaryText,
+    experienceRequirement: input.experienceRequirement,
+    educationRequirement: input.educationRequirement,
+    accessibilityTags: input.accessibilityTags,
+    province: input.province,
+    district: input.district,
     workAddress: input.workAddress.trim(),
     description: input.description.trim(),
   };
@@ -484,10 +563,17 @@ function fromEnterpriseJobApiRecord(record: EnterpriseJobApiRecord): EnterpriseJ
   return normalizeActions({
     jobId,
     title: record.title ?? '未命名职位',
+    province: record.province,
     city: record.city ?? '待填写',
+    district: record.district,
     salaryText: record.salaryText ?? formatSalaryText(record.salaryMin, record.salaryMax),
+    salaryMin: record.salaryMin,
+    salaryMax: record.salaryMax,
     workAddress: record.workAddress ?? record.address ?? '待填写工作地址',
     description: record.description ?? '待补充职位详情。',
+    experienceRequirement: record.experienceRequirement,
+    educationRequirement: record.educationRequirement,
+    accessibilityTags: record.accessibilityTags ?? [],
     applications: record.applications ?? record.applicationCount ?? 0,
     ...fromEnterpriseJobApiStatus(status),
     updatedAt: formatEnterpriseJobTime(record.updatedAt),

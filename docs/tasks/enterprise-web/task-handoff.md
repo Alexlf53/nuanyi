@@ -12,8 +12,38 @@
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 职位发布与职位审核 |
-| 当前任务 | `EW-JOB-LIST-UI-03` |
-| 任务状态 | 已按用户截图反馈完成职位列表列结构、状态展示和文案口径小修，默认仍走 mock；验证通过，待提交 |
+| 当前任务 | `EW-JOB-LIST-UI-04` |
+| 任务状态 | 已按用户截图反馈继续调整职位列表按钮/操作列和发布职位抽屉字段；验证通过，待提交 |
+
+## 2026-06-30 `EW-JOB-LIST-UI-04` 职位操作列与发布抽屉字段补齐
+
+本轮继续按用户截图反馈收口企业端职位管理页，不改 API、平台端、小程序或 shared-kernel。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - 将“发布职位”按钮放到职位列表卡片右上角，去掉原提示文案。
+   - 列表操作按钮去掉 icon，并将操作列宽度从 220 缩到 148。
+   - 发布职位抽屉的“保存草稿 / 提交审核”移动到底部 footer，居中固定展示。
+   - 新增工作年限、学历要求、无障碍适配字段；工作年限和学历要求按字段字典口径使用枚举下拉。
+   - 工作城市改为省 / 市 / 区选择控件；当前先使用企业端本地候选项承接 UI 验收，等待真实中国城市列表接口接入。
+   - 薪资范围拆为最低薪资、最高薪资数值选择；当前用 AntD `InputNumber` 模拟轮盘式起止选择，提交给 adapter 时重新合成为 `salaryText`。
+   - “职位工作地址”改为“详细地址”。
+2. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts`
+   - 扩展 mock record/draft input 支持省市区、薪资上下限、工作年限、学历要求、无障碍适配标签，保证保存草稿、提交审核和编辑回填不只停留在 UI 标签。
+   - 页面仍只通过 adapter 保存和加载职位数据，未把 mock 数据写回页面。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+
+风险和后续：
+
+1. 工作城市真实来源应为中国城市列表接口；本轮仅用企业端本地选项完成页面交互验收。
+2. 薪资“轮盘”当前用 Web 端数值选择模拟，真实统一控件需等产品/组件口径。
+3. 新增字段已进入企业端 adapter mock input，但真实 API DTO/shared-kernel 职位契约仍未最终收口，联调前需做字段映射复核。
 
 ## 2026-06-30 `EW-JOB-LIST-UI-03` 职位列表状态与筛选口径小修
 

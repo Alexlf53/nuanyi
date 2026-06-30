@@ -1,8 +1,6 @@
 'use client';
 
 import {
-  EditOutlined,
-  EyeOutlined,
   FileSearchOutlined,
   PlusOutlined,
   ReloadOutlined,
@@ -17,6 +15,7 @@ import {
   Empty,
   Form,
   Input,
+  InputNumber,
   Popconfirm,
   Row,
   Select,
@@ -71,7 +70,20 @@ const initialQuery: EnterpriseJobListQuery = {
   pageSize: 10,
 };
 
-type JobEditorValues = Pick<EnterpriseJobRecord, 'title' | 'city' | 'salaryText' | 'workAddress' | 'description'>;
+type JobEditorValues = Pick<
+  EnterpriseJobRecord,
+  | 'title'
+  | 'province'
+  | 'city'
+  | 'district'
+  | 'salaryMin'
+  | 'salaryMax'
+  | 'workAddress'
+  | 'description'
+  | 'experienceRequirement'
+  | 'educationRequirement'
+  | 'accessibilityTags'
+>;
 type JobPublishTabKey = 'all' | 'pending_publish' | 'published' | 'offline' | 'draft';
 type JobQueryFormValues = Omit<EnterpriseJobListQuery, 'auditStatus' | 'publishStatus'> & {
   auditStatus?: EnterpriseJobAuditStatus | 'all';
@@ -84,6 +96,69 @@ const publishTabLabels: Record<JobPublishTabKey, string> = {
   offline: '已下架',
   draft: '草稿',
 };
+
+const experienceRequirementOptions = [
+  { label: '不限', value: '不限' },
+  { label: '应届生', value: '应届生' },
+  { label: '1年以内', value: '1年以内' },
+  { label: '1-3年', value: '1-3年' },
+  { label: '3-5年', value: '3-5年' },
+  { label: '5-10年', value: '5-10年' },
+  { label: '10年以上', value: '10年以上' },
+];
+
+const educationRequirementOptions = [
+  { label: '不限', value: '不限' },
+  { label: '初中及以下', value: '初中及以下' },
+  { label: '高中/中专', value: '高中/中专' },
+  { label: '大专', value: '大专' },
+  { label: '本科', value: '本科' },
+  { label: '硕士及以上', value: '硕士及以上' },
+];
+
+const accessibilityTagOptions = [
+  { label: '可远程', value: '可远程' },
+  { label: '无障碍办公', value: '无障碍办公' },
+  { label: '接受听障', value: '接受听障' },
+  { label: '弹性通勤', value: '弹性通勤' },
+];
+
+const cityOptions = [
+  { label: '浙江省 / 杭州市 / 西湖区', value: '浙江省|杭州|西湖区' },
+  { label: '江苏省 / 苏州市 / 工业园区', value: '江苏省|苏州|工业园区' },
+  { label: '上海市 / 上海市 / 徐汇区', value: '上海市|上海|徐汇区' },
+  { label: '江苏省 / 南京市 / 建邺区', value: '江苏省|南京|建邺区' },
+  { label: '浙江省 / 宁波市 / 鄞州区', value: '浙江省|宁波|鄞州区' },
+];
+
+function getCityPickerValue(job: EnterpriseJobRecord | undefined): string | undefined {
+  if (!job?.province || !job.city || !job.district) {
+    return undefined;
+  }
+
+  return `${job.province}|${job.city}|${job.district}`;
+}
+
+function splitCityPickerValue(value: string | undefined) {
+  const [province, city, district] = value?.split('|') ?? [];
+  return { province, city, district };
+}
+
+function toJobDraftInput(values: JobEditorValues, jobId: string | undefined) {
+  const { province, city, district } = splitCityPickerValue(values.city);
+  const salaryText = values.salaryMin && values.salaryMax
+    ? `${Math.round(values.salaryMin / 1000)}-${Math.round(values.salaryMax / 1000)}K`
+    : undefined;
+
+  return {
+    ...values,
+    jobId,
+    province,
+    city,
+    district,
+    salaryText,
+  };
+}
 
 function normalizeJobQuery(query: JobQueryFormValues): EnterpriseJobListQuery {
   const nextQuery: EnterpriseJobListQuery = {
@@ -237,10 +312,14 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     setEditingJob(job);
     editorForm.setFieldsValue({
       title: job.title,
-      city: job.city,
-      salaryText: job.salaryText,
+      city: getCityPickerValue(job),
+      salaryMin: job.salaryMin,
+      salaryMax: job.salaryMax,
       workAddress: job.workAddress,
       description: job.description,
+      experienceRequirement: job.experienceRequirement,
+      educationRequirement: job.educationRequirement,
+      accessibilityTags: job.accessibilityTags,
     });
     setEditorOpen(true);
   }
@@ -261,7 +340,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     try {
       const values = await editorForm.validateFields();
       setSaving(true);
-      await saveEnterpriseJobDraft({ ...values, jobId: editingJob?.jobId }, sessionContext);
+      await saveEnterpriseJobDraft(toJobDraftInput(values, editingJob?.jobId), sessionContext);
       setEditorOpen(false);
       await loadJobs(queryForm.getFieldsValue(true));
       messageApi.success('草稿已保存');
@@ -278,7 +357,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     try {
       const values = await editorForm.validateFields();
       setSaving(true);
-      const savedJob = await saveEnterpriseJobDraft({ ...values, jobId: editingJob?.jobId }, sessionContext);
+      const savedJob = await saveEnterpriseJobDraft(toJobDraftInput(values, editingJob?.jobId), sessionContext);
       // mock 页面也按真实流程处理：提交审核后重新拉列表，避免停留在旧状态。
       await submitEnterpriseJobForReview(savedJob.jobId, sessionContext);
       setEditorOpen(false);
@@ -376,16 +455,16 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     {
       title: '操作',
       key: 'actions',
-      width: 220,
+      width: 148,
       render: (_: unknown, row: EnterpriseJobRecord) => (
-        <Space size={0} wrap>
+        <Space size={4} wrap>
           {row.availableActions.includes('edit') ? (
-            <Button type="link" icon={<EditOutlined />} onClick={() => void handleAction('edit', row)}>
+            <Button type="link" onClick={() => void handleAction('edit', row)}>
               编辑
             </Button>
           ) : null}
           {row.availableActions.includes('view') ? (
-            <Button type="link" icon={<EyeOutlined />} onClick={() => void handleAction('view', row)}>
+            <Button type="link" onClick={() => void handleAction('view', row)}>
               查看
             </Button>
           ) : null}
@@ -460,9 +539,6 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                         >
                           重置
                         </Button>
-                        <Button type="primary" icon={<PlusOutlined />} disabled={!apiReady} onClick={openCreateDrawer}>
-                          发布职位
-                        </Button>
                       </Space>
                     </Form.Item>
                   </Col>
@@ -472,7 +548,11 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
 
             <Card
               title="职位列表"
-              extra={<Typography.Text type="secondary">状态与可执行动作以后端返回为准</Typography.Text>}
+              extra={(
+                <Button type="primary" icon={<PlusOutlined />} disabled={!apiReady} onClick={openCreateDrawer}>
+                  发布职位
+                </Button>
+              )}
             >
               <Tabs
                 activeKey={activePublishTab}
@@ -522,8 +602,8 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
         width={560}
         open={editorOpen}
         onClose={() => setEditorOpen(false)}
-        extra={(
-          <Space>
+        footer={(
+          <Space style={{ display: 'flex', justifyContent: 'center' }}>
             <Button onClick={handleSaveDraft} loading={saving}>保存草稿</Button>
             <Button type="primary" onClick={handleSubmitReviewFromEditor} loading={saving}>
               提交审核
@@ -552,25 +632,95 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
               <Form.Item
                 label="工作城市"
                 name="city"
-                rules={[{ required: true, message: '请输入工作城市' }]}
+                rules={[{ required: true, message: '请选择工作城市' }]}
               >
-                <Input placeholder="例如：杭州" />
+                <Select
+                  placeholder="请选择省 / 市 / 区"
+                  options={cityOptions}
+                  showSearch
+                  optionFilterProp="label"
+                />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>
               <Form.Item
-                label="薪资范围"
-                name="salaryText"
-                rules={[{ required: true, message: '请输入薪资范围' }]}
+                label="经验要求"
+                name="experienceRequirement"
+                rules={[{ required: true, message: '请选择经验要求' }]}
               >
-                <Input placeholder="例如：5-7K" />
+                <Select placeholder="请选择经验要求" options={experienceRequirementOptions} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Row gutter={16}>
+            <Col xs={24} md={12}>
+              <Form.Item
+                label="学历要求"
+                name="educationRequirement"
+                rules={[{ required: true, message: '请选择学历要求' }]}
+              >
+                <Select placeholder="请选择学历要求" options={educationRequirementOptions} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item label="无障碍适配" name="accessibilityTags">
+                <Select
+                  mode="multiple"
+                  placeholder="请选择无障碍适配"
+                  options={accessibilityTagOptions}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Row gutter={16}>
+            <Col xs={24} md={12}>
+              <Form.Item
+                label="最低薪资"
+                name="salaryMin"
+                rules={[{ required: true, message: '请选择最低薪资' }]}
+              >
+                <InputNumber
+                  min={3000}
+                  max={50000}
+                  step={1000}
+                  addonAfter="元/月"
+                  style={{ width: '100%' }}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item
+                label="最高薪资"
+                name="salaryMax"
+                dependencies={['salaryMin']}
+                rules={[
+                  { required: true, message: '请选择最高薪资' },
+                  ({ getFieldValue }) => ({
+                    validator(_, value: number | undefined) {
+                      const salaryMin = getFieldValue('salaryMin') as number | undefined;
+                      if (!value || !salaryMin || value >= salaryMin) {
+                        return Promise.resolve();
+                      }
+
+                      return Promise.reject(new Error('最高薪资不能低于最低薪资'));
+                    },
+                  }),
+                ]}
+              >
+                <InputNumber
+                  min={3000}
+                  max={50000}
+                  step={1000}
+                  addonAfter="元/月"
+                  style={{ width: '100%' }}
+                />
               </Form.Item>
             </Col>
           </Row>
           <Form.Item
-            label="职位工作地址"
+            label="详细地址"
             name="workAddress"
-            rules={[{ required: true, message: '请输入职位工作地址' }]}
+            rules={[{ required: true, message: '请输入详细地址' }]}
           >
             <Input placeholder="请输入详细地址；真实地图选点等待 API/地图能力接入" />
           </Form.Item>
