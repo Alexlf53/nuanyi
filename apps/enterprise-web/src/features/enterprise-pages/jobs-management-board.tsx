@@ -215,6 +215,15 @@ function JobAuditStatusText({ status }: { status: EnterpriseJobAuditStatus }) {
   );
 }
 
+function formatJobRegion(job: EnterpriseJobRecord): string {
+  const region = [job.province, job.city, job.district].filter(Boolean).join(' / ');
+  return region || job.city || '待填写';
+}
+
+function formatSalaryValue(value: number | undefined, fallback: string): string {
+  return value ? `${value} 元/月` : fallback;
+}
+
 export function JobsManagementBoard({ session }: { session: EnterpriseSession }) {
   const [messageApi, messageContextHolder] = message.useMessage();
   const [queryForm] = Form.useForm<JobQueryFormValues>();
@@ -727,29 +736,34 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
         open={detailOpen}
         loading={detailLoading}
         onClose={() => setDetailOpen(false)}
+        extra={detailJob ? (
+          <Space size={16} wrap>
+            <JobAuditStatusText status={detailJob.auditStatus} />
+            <Typography.Text type="secondary">
+              上下架：{publishStatusMeta[detailJob.publishStatus].label}
+            </Typography.Text>
+          </Space>
+        ) : null}
       >
         {detailJob ? (
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
             <Descriptions column={1} bordered size="small">
               <Descriptions.Item label="职位名称">{detailJob.title}</Descriptions.Item>
-              <Descriptions.Item label="薪资范围">{detailJob.salaryText}</Descriptions.Item>
-              <Descriptions.Item label="工作城市">{detailJob.city}</Descriptions.Item>
+              <Descriptions.Item label="经验要求">{detailJob.experienceRequirement ?? '不限'}</Descriptions.Item>
+              <Descriptions.Item label="学历要求">{detailJob.educationRequirement ?? '不限'}</Descriptions.Item>
+              <Descriptions.Item label="最低薪资">
+                {formatSalaryValue(detailJob.salaryMin, detailJob.salaryText)}
+              </Descriptions.Item>
+              <Descriptions.Item label="最高薪资">
+                {formatSalaryValue(detailJob.salaryMax, detailJob.salaryText)}
+              </Descriptions.Item>
+              <Descriptions.Item label="工作城市">{formatJobRegion(detailJob)}</Descriptions.Item>
               <Descriptions.Item label="详细地址">{detailJob.workAddress}</Descriptions.Item>
-              <Descriptions.Item label="审核状态">
-                <JobAuditStatusText status={detailJob.auditStatus} />
+              <Descriptions.Item label="无障碍适配">
+                {detailJob.accessibilityTags?.length ? detailJob.accessibilityTags.join('、') : '暂无'}
               </Descriptions.Item>
-              <Descriptions.Item label="上下架状态">
-                {publishStatusMeta[detailJob.publishStatus].label}
-              </Descriptions.Item>
-              <Descriptions.Item label="投递数">{detailJob.applications}</Descriptions.Item>
-              <Descriptions.Item label="更新时间">{detailJob.updatedAt}</Descriptions.Item>
-              {detailJob.rejectReason ? (
-                <Descriptions.Item label="驳回原因">{detailJob.rejectReason}</Descriptions.Item>
-              ) : null}
+              <Descriptions.Item label="职位详情">{detailJob.description}</Descriptions.Item>
             </Descriptions>
-            <Typography.Paragraph style={{ whiteSpace: 'pre-wrap' }}>
-              {detailJob.description}
-            </Typography.Paragraph>
           </Space>
         ) : (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无职位详情" />

@@ -12,8 +12,33 @@
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 职位发布与职位审核 |
-| 当前任务 | `EW-SHELL-SIDEBAR-FIX-01` |
-| 任务状态 | 已完成企业端通用 sidebar 固定与底部账号区 icon 清理；验证通过，待提交 |
+| 当前任务 | `EW-JOB-DETAIL-DRAWER-01` |
+| 任务状态 | 已完成职位详情 Drawer 状态区与字段顺序调整；验证通过，待提交 |
+
+## 2026-06-30 `EW-JOB-DETAIL-DRAWER-01` 职位详情 Drawer 字段顺序小修
+
+本轮按用户反馈修企业端职位详情 Drawer 展示，不改 API、平台端、小程序、shared-kernel、根依赖或 lockfile。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - “查看职位”Drawer 右上角新增状态区：审核状态继续使用现有“彩色圆点 + 文案”，上下架状态使用低噪音普通文本。
+   - 从详情表格中移除审核状态、上下架状态，避免状态插在字段顺序中间。
+   - 详情字段顺序对齐发布/编辑职位表单：职位名称、经验要求、学历要求、最低薪资、最高薪资、工作城市、详细地址、无障碍适配、职位详情。
+   - 工作城市按省/市/区三级路径展示；无障碍适配按当前 adapter record 的标签数组展示。
+   - 页面仍只消费 `job-management-adapter.ts` 返回的记录字段，未把 mock 数据写回页面。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `curl -I http://127.0.0.1:3002/jobs`：HTTP 200。
+
+风险和后续：
+
+1. 本轮只调整详情 Drawer 展示层；真实 API 若后续字段名变化，仍需在 adapter 层统一映射。
+2. 当前详情中投递数、更新时间、驳回原因未按用户本轮字段顺序展示；如产品仍需要这些辅助信息，应另设低噪音信息区，避免混入主字段顺序。
 
 ## 2026-06-30 `EW-SHELL-SIDEBAR-FIX-01` 企业端通用 sidebar 固定
 
