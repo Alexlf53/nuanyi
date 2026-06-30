@@ -16,23 +16,35 @@ body {
 }
 
 .admin-shell {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
 }
 
 .admin-sider {
   background: #001529 !important;
   box-shadow: 2px 0 8px rgba(15, 23, 42, 0.08);
+  height: 100vh;
+  overflow: hidden;
+  position: sticky;
+  top: 0;
 }
 
 .admin-sider .ant-layout-sider-children {
   background: #001529;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100vh;
+  min-height: 0;
 }
 
 .admin-sider .ant-menu {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.admin-shell > .ant-layout {
+  min-height: 0;
 }
 
 .admin-brand {
@@ -80,6 +92,7 @@ body {
 
 .admin-content {
   min-height: calc(100vh - 64px);
+  overflow: auto;
   padding: 24px;
   width: 100%;
 }
@@ -677,17 +690,28 @@ body {
 @media (width <= 760px) {
   .admin-shell {
     display: block;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
   }
 
   .admin-sider {
     border-bottom: 1px solid #e5eaf2;
     border-right: 0;
+    height: auto;
     min-width: 0 !important;
+    overflow: visible;
+    position: static;
     width: 100% !important;
   }
 
   .admin-sider .ant-layout-sider-children {
+    height: auto;
     min-height: auto;
+  }
+
+  .admin-sider .ant-menu {
+    overflow: visible;
   }
 
   .admin-header {
@@ -698,6 +722,8 @@ body {
   }
 
   .admin-content {
+    min-height: 0;
+    overflow: visible;
     padding: 16px;
   }
 

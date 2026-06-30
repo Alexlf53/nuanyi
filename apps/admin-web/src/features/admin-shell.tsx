@@ -5,7 +5,6 @@ import {
   BellOutlined,
   DashboardOutlined,
   LogoutOutlined,
-  MenuFoldOutlined,
   SettingOutlined,
   SafetyCertificateOutlined,
   TeamOutlined,
@@ -213,7 +212,6 @@ export function AdminShell({ children }: PropsWithChildren) {
             <Breadcrumb items={activeRoute.breadcrumb.map((title) => ({ title }))} />
           </Space>
           <Space size={12} wrap>
-            <Button type="text" aria-label="折叠菜单" icon={<MenuFoldOutlined />} />
             <Badge count={5} size="small">
               <Button aria-label="通知" icon={<BellOutlined />} />
             </Badge>

@@ -12,8 +12,52 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 职位发布审核平台开户 |
-| 当前任务 | `ADMIN-JOB-LIST-UI-02` |
-| 任务状态 | 已完成职位审核列表 UI 小刀优化，待用户页面测试与后续真实 API 浏览器联调 |
+| 当前任务 | `ADMIN-SHELL-SIDEBAR-FIX-01` |
+| 任务状态 | 已完成平台端后台骨架 sidebar 固定与无功能 icon 移除，待用户页面测试 |
+
+## ADMIN-SHELL-SIDEBAR-FIX-01 平台端 sidebar 固定小修
+
+任务：按用户反馈统一企业端/平台端后台菜单交互，页面内容滚动时左侧菜单固定占满视口高度，并移除底部/头部无功能装饰 icon。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/admin-shell.tsx`
+   - 移除 Header 右侧无实际折叠菜单逻辑的 `MenuFoldOutlined` icon 按钮，避免出现不明 icon。
+   - 保留通知、平台管理员、退出等必要账号/状态入口。
+2. `apps/admin-web/src/app/globals.css`
+   - `.admin-shell` 固定为视口高并隐藏外层滚动。
+   - `.admin-sider` 固定占满 `100vh`，菜单区域内部可滚动。
+   - `.admin-content` 作为页面内容滚动容器，避免内容滚动带动 sidebar。
+   - 移动端保留单列布局，取消固定 sidebar，避免小屏横向/高度异常。
+3. `docs/tasks/admin-web/task-handoff.md`
+   - 记录本轮改动、验证、风险和 git 状态。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+curl -I --max-time 5 http://127.0.0.1:3405/audit/job-postings
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
+4. `/audit/job-postings` HTTP 200：通过。
+
+风险：
+
+1. 本轮未做浏览器截图比对，sidebar 固定效果仍需用户在长页面中目测确认。
+2. 若后续真的要做折叠菜单，需要单独实现 collapsed 状态；本轮按“去掉不明 icon”处理。
+3. 未改职位审核业务逻辑、API、企业端、小程序、shared-kernel、根依赖、lockfile。
+
+git 状态：
+
+1. 开工前 worktree 干净，当前基线 `dfc6aec`。
+2. 本轮计划提交文件仅限 `apps/admin-web/src/features/admin-shell.tsx`、`apps/admin-web/src/app/globals.css`、`docs/tasks/admin-web/task-handoff.md`。
 
 ## ADMIN-JOB-LIST-UI-02 职位审核列表 UI 小刀优化
 
