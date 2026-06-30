@@ -45,7 +45,7 @@
 
 当前已知事实：
 
-1. 职位发布/审核任务已启动；前端先做可页面测试 mock 版，API 同步推进真实契约。
+1. 职位发布/审核任务已进入主集成：API 已补 shared-kernel `JobStatus`、职位 DTO、审核日志 DTO 和 dev/in-memory 纵向流；平台端、企业端已分别接入职位审核/职位发布 mock 页面与真实 API adapter 切换准备。
 2. 旧 API/企业端/平台端 worktree 均存在历史 dirty/untracked，只能只读参考；2026-06-30 已从主集成基线新建三个干净收尾 worktree。
 3. 主集成已补 `a932bac test(api): cover company onboarding current guard`，用领域层回归测试锁住“旧审核单 409、当前单可审核、企业 current 与平台列表一致”。
 4. 2026-06-30 已将三端收尾原子提交集成到主 worktree：`14fe46b` shared-kernel 企业入驻契约、`25130b0` 企业端 current session 透传、`d12c1f2` 平台端审核 API 路径修正。
@@ -60,6 +60,9 @@
 13. 前端不得绕过 adapter 直接请求旧 fixture 或页面内拼 API。
 14. 所有前端业务时间展示统一 `YYYY-MM-DD HH:mm:ss`；API 可返回 ISO。
 15. 小蒋、小毛允许先用 mock 数据做页面验收，但 mock 只能位于 adapter/dev fixture 层；页面组件仍只调用 adapter，且 handoff 必须写清切换真实 API 的开关和待替换点。
+16. 2026-06-30 职位流程第一批主集成已完成 cherry-pick：`17da663` API 职位基础、`2f18ed5` 契约保护、`6ab14ac` repository port、`1cec429` 平台职位审核 mock 页、`89225d8` 平台路径修正、`aa6b16d` 平台 DTO 映射、`5ef45e3` 平台日志 profile 修正、`8859e1f` 企业职位 mock 页、`3775845` 企业 API adapter、`112360a` 企业筛选布局、`5f1c907` 企业页头移除。
+17. 本批主集成验证已通过：`@nuanyi/shared-kernel typecheck/lint/build`、`@nuanyi/api test/typecheck/lint/build`、`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`。
+18. 本批仍不是职位真实联调完成：企业端/平台端默认 mock；真实 API 模式、Prisma 持久化、真实 session/RBAC、文件/地图等生产化能力后续分刀推进。
 
 ## 3.1 双轨节奏
 
@@ -76,9 +79,9 @@
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小习 | `JOB-API-CONTRACT-01` | 在 `.worktrees/codex/api-job-flow` 补 shared-kernel 职位状态/DTO/日志契约，并做 API 内存纵向流：提交职位、列表、详情、审核、日志。 |
-| 小蒋 | `EW-JOB-MOCK-PAGE-01` | 在 `.worktrees/codex/enterprise-job-flow` 基于 adapter/dev fixture 先做可页面测试的职位发布 mock 版：创建、提交、列表、详情、状态刷新、空态/错误态。 |
-| 小毛 | `ADMIN-JOB-MOCK-PAGE-01` | 在 `.worktrees/codex/admin-job-flow` 基于 adapter/dev fixture 先做可页面测试的职位审核 mock 版：审核列表、详情、通过/驳回、日志分页、刷新/409 提示。 |
+| 小习 | `JOB-API-PERSIST-PREP-01` | 已集成到主 worktree，主验证已通过；后续再开 `JOB-API-PRISMA-01`，不要在本轮继续扩大。 |
+| 小蒋 | `EW-JOB-MOCK-PAGE-UI-02` | 已集成到主 worktree，当前默认 mock，可给用户做页面验收；真实 API 分页/统计仍需后续改服务端查询。 |
+| 小毛 | `ADMIN-JOB-MOCK-PAGE-01-CR03` | 已集成到主 worktree，当前默认 mock，可给用户做页面验收；真实 API 浏览器联调待 API 服务和数据准备。 |
 | 小邓 | `MP-JOB-DISPLAY-PREP-01` | 在 `.worktrees/codex/mp-job-flow` 梳理小程序职位列表/详情字段和展示准备；只展示 `published` 口径，不接未定 API。 |
 
 ## 5. 硬门禁
@@ -145,10 +148,10 @@
 
 | 角色 | 路径 | 分支 | 当前处理 |
 | --- | --- | --- | --- |
-| 组长主集成 | `/Users/hada6/Desktop/工作/暖益/MVP` | `codex/web-admin-integration` | 企业入驻 E2E 已验收并记录，当前最新提交 `debb10d`；职位流程总控启动中。 |
-| API 职位干净 worktree | `.worktrees/codex/api-job-flow` | `codex/api-job-flow` | 基于 `dc2118d` 新建，交给小习执行 `JOB-API-CONTRACT-01`。 |
-| 企业端职位干净 worktree | `.worktrees/codex/enterprise-job-flow` | `codex/enterprise-job-flow` | 基于 `dc2118d` 新建，交给小蒋执行 `EW-JOB-MOCK-PAGE-01`。 |
-| 平台端职位干净 worktree | `.worktrees/codex/admin-job-flow` | `codex/admin-job-flow` | 基于 `dc2118d` 新建，交给小毛执行 `ADMIN-JOB-MOCK-PAGE-01`。 |
+| 组长主集成 | `/Users/hada6/Desktop/工作/暖益/MVP` | `codex/web-admin-integration` | 职位流程第一批 API/平台/企业提交已 cherry-pick，当前最新提交 `6502441`；主验证已通过，待用户页面验收。 |
+| API 职位干净 worktree | `.worktrees/codex/api-job-flow` | `codex/api-job-persist-prep` | 最新 `168a553` 已集成到主 worktree；保持只读，等待下一轮 Prisma 任务。 |
+| 企业端职位干净 worktree | `.worktrees/codex/enterprise-job-flow` | `codex/enterprise-job-flow` | 最新 `e0c6a88` 已集成到主 worktree；保持只读，等待主页面验收反馈。 |
+| 平台端职位干净 worktree | `.worktrees/codex/admin-job-flow` | `codex/admin-job-flow` | 最新 `38cfad9` 已集成到主 worktree；保持只读，等待主页面验收反馈。 |
 | 小程序职位干净 worktree | `.worktrees/codex/mp-job-flow` | `codex/mp-job-flow` | 基于 `dc2118d` 新建，交给小邓执行 `MP-JOB-DISPLAY-PREP-01`。 |
 | API 收尾干净 worktree | `.worktrees/codex/api-onboarding-closeout` | `codex/api-onboarding-closeout` | 企业入驻收尾参考，已集成有效切片；不再继续开发。 |
 | 企业端收尾干净 worktree | `.worktrees/codex/enterprise-onboarding-closeout` | `codex/enterprise-onboarding-closeout` | 企业入驻收尾参考，已集成有效切片；不再继续开发。 |
