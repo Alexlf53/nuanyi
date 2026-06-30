@@ -2,10 +2,10 @@ import { AuditType } from '@nuanyi/shared-kernel';
 import { jobAuditApiEndpoints } from './job-audit-api';
 
 const expectedJobAuditApiEndpoints = {
-  list: 'GET /api/v1/admin/audit-tasks?type=job_posting',
-  detail: 'GET /api/v1/admin/audit-tasks/:auditTaskId',
-  review: 'POST /api/v1/admin/audit-tasks/:auditTaskId/reviews',
-  logs: 'GET /api/v1/admin/audit-tasks/:auditTaskId/logs',
+  list: 'GET /api/v1/admin/job-posting-audit-tasks',
+  detail: 'GET /api/v1/admin/job-posting-audit-tasks/:auditTaskId',
+  review: 'POST /api/v1/admin/job-posting-audit-tasks/:auditTaskId/reviews',
+  logs: 'GET /api/v1/admin/job-posting-audit-tasks/:auditTaskId/logs',
 } as const satisfies typeof jobAuditApiEndpoints;
 
 Object.keys(expectedJobAuditApiEndpoints).forEach((key) => {

@@ -125,10 +125,10 @@ type JobAuditLogDetailDto = {
 };
 
 export const jobAuditApiEndpoints = {
-  list: 'GET /api/v1/admin/audit-tasks?type=job_posting',
-  detail: 'GET /api/v1/admin/audit-tasks/:auditTaskId',
-  review: 'POST /api/v1/admin/audit-tasks/:auditTaskId/reviews',
-  logs: 'GET /api/v1/admin/audit-tasks/:auditTaskId/logs',
+  list: 'GET /api/v1/admin/job-posting-audit-tasks',
+  detail: 'GET /api/v1/admin/job-posting-audit-tasks/:auditTaskId',
+  review: 'POST /api/v1/admin/job-posting-audit-tasks/:auditTaskId/reviews',
+  logs: 'GET /api/v1/admin/job-posting-audit-tasks/:auditTaskId/logs',
 } as const;
 
 export const ADMIN_SESSION_ACCOUNT_HEADER = 'x-admin-session-account-id';
@@ -602,7 +602,7 @@ export const jobAuditApi = {
     }
 
     const page = await requestJson<PageResponseDto<JobAuditTaskDto>>(
-      '/api/v1/admin/audit-tasks?type=job_posting',
+      '/api/v1/admin/job-posting-audit-tasks',
     );
 
     return page.items.map(toJobAuditRow);
@@ -614,7 +614,7 @@ export const jobAuditApi = {
     }
 
     const task = await requestJson<JobAuditTaskDetailDto>(
-      `/api/v1/admin/audit-tasks/${encodeURIComponent(auditTaskId)}`,
+      `/api/v1/admin/job-posting-audit-tasks/${encodeURIComponent(auditTaskId)}`,
     );
 
     return toJobAuditDetail(task);
@@ -626,7 +626,7 @@ export const jobAuditApi = {
     }
 
     const task = await requestJson<JobAuditTaskDto>(
-      `/api/v1/admin/audit-tasks/${encodeURIComponent(auditTaskId)}/reviews`,
+      `/api/v1/admin/job-posting-audit-tasks/${encodeURIComponent(auditTaskId)}/reviews`,
       buildReviewRequestInit('approved'),
     );
 
@@ -639,7 +639,7 @@ export const jobAuditApi = {
     }
 
     const task = await requestJson<JobAuditTaskDto>(
-      `/api/v1/admin/audit-tasks/${encodeURIComponent(auditTaskId)}/reviews`,
+      `/api/v1/admin/job-posting-audit-tasks/${encodeURIComponent(auditTaskId)}/reviews`,
       buildReviewRequestInit('rejected', rejectReason),
     );
 
@@ -654,7 +654,7 @@ export const jobAuditApi = {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 10;
     const detail = await requestJson<JobAuditLogDetailDto>(
-      `/api/v1/admin/audit-tasks/${encodeURIComponent(auditTaskId)}/logs?page=${page}&pageSize=${pageSize}`,
+      `/api/v1/admin/job-posting-audit-tasks/${encodeURIComponent(auditTaskId)}/logs?page=${page}&pageSize=${pageSize}`,
     );
 
     return toJobAuditLogDetail(auditTaskId, detail, { page, pageSize });

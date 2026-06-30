@@ -211,7 +211,7 @@ export function JobAuditPage() {
             <Space orientation="vertical" size={2}>
               <Text strong>职位发布审核</Text>
               <Text type="secondary">
-                企业新增或编辑职位后进入平台审核；当前页面只通过真实 adapter 拉取任务。
+                企业新增或编辑职位后进入平台审核；当前默认使用 adapter mock 数据，后续可切真实 API。
               </Text>
             </Space>
             <Button onClick={() => void refreshRows()}>重新拉取</Button>

@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-06-30 11:26 CST
+更新日期：2026-06-30 11:34 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,7 +13,47 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 职位发布审核平台开户 |
 | 当前任务 | `ADMIN-JOB-MOCK-PAGE-01` |
-| 任务状态 | 已完成 mock 页面验收版，待用户页面测试与后续真实 API 契约 |
+| 任务状态 | 已完成 mock 页面验收版与 CR 路径小修，待用户页面测试与后续真实 API 联调 |
+
+## ADMIN-JOB-MOCK-PAGE-01-CR01 职位审核真实 API 路径修正
+
+任务：按老梁 CR 修正职位审核 adapter 真实 API 路径，避免 `NEXT_PUBLIC_JOB_AUDIT_API_SOURCE=api` 时继续请求企业入驻通用审核路径。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts`
+   - 将真实 API 端点从 `/api/v1/admin/audit-tasks?type=job_posting` 和 `/api/v1/admin/audit-tasks/:auditTaskId/...` 改为小习当前控制器口径：
+     - `GET /api/v1/admin/job-posting-audit-tasks`
+     - `GET /api/v1/admin/job-posting-audit-tasks/:auditTaskId`
+     - `POST /api/v1/admin/job-posting-audit-tasks/:auditTaskId/reviews`
+     - `GET /api/v1/admin/job-posting-audit-tasks/:auditTaskId/logs`
+   - mock 默认模式保持不变，页面仍只通过 adapter 调用。
+2. `apps/admin-web/src/features/platform-pages/audit/job-audit.typecheck.ts`
+   - 同步收紧守卫为 `job-posting-audit-tasks` 路径。
+3. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - 页面说明文案改为“当前默认使用 adapter mock 数据，后续可切真实 API”，避免误导用户以为当前已走真实接口。
+4. `docs/tasks/admin-web/task-handoff.md`
+   - 同步真实 API 切换说明和测试前置路径。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
+
+风险：
+
+1. 本轮只修平台端真实 API 路径，不验证 API 真实返回结构。
+2. mock 页面验收仍不等于真实 API 联调通过；真实联调需设置 `NEXT_PUBLIC_JOB_AUDIT_API_SOURCE=api` 并启动 API 后验证列表、详情、通过、驳回、日志分页和 409。
+3. 未改 API、企业端、小程序、shared-kernel、根依赖、lockfile。
 
 ## ADMIN-JOB-MOCK-PAGE-01 职位发布审核 mock 页面验收版
 
@@ -29,7 +69,7 @@
 3. `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts`
    - 新增职位审核 adapter 边界：列表、详情、通过、驳回、日志分页。
    - 默认使用 adapter 内 mock 数据，覆盖待审核、风控复核、已通过、已驳回、状态已变化/409 演示。
-   - 预留真实 API 切换点：`NEXT_PUBLIC_JOB_AUDIT_API_SOURCE=api` 时走 `/api/v1/admin/audit-tasks?type=job_posting`、详情、reviews、logs。
+   - 预留真实 API 切换点：`NEXT_PUBLIC_JOB_AUDIT_API_SOURCE=api` 时走 `/api/v1/admin/job-posting-audit-tasks`、详情、reviews、logs。
    - 状态复用 shared-kernel `AuditType.JobPosting` 和 `AuditStatus`，未新增 shared-kernel 状态或 DTO。
 4. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
    - 新增职位审核页面：搜索/重置、列表、详情浮层、通过、驳回、日志浮层、日志分页。
@@ -75,7 +115,7 @@ curl --connect-timeout 5 -I http://127.0.0.1:3405/audit/job-postings
 
 1. 启动平台端：`pnpm --filter @nuanyi/admin-web dev -- -p 3405`。
 2. 打开 `http://127.0.0.1:3405/audit/job-postings`。
-3. 默认 mock 模式不依赖 API；若设置 `NEXT_PUBLIC_JOB_AUDIT_API_SOURCE=api`，则必须先启动 API 并确认 `/api/v1/admin/audit-tasks?type=job_posting` 可用。
+3. 默认 mock 模式不依赖 API；若设置 `NEXT_PUBLIC_JOB_AUDIT_API_SOURCE=api`，则必须先启动 API 并确认 `/api/v1/admin/job-posting-audit-tasks` 可用。
 
 风险和未完成事项：
 
