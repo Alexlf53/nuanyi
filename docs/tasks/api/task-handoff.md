@@ -12,8 +12,75 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 职位发布/审核/展示闭环 |
-| 当前任务 | `JOB-API-PERSIST-PREP-01` |
-| 任务状态 | 已完成职位 API 持久化 repository port 准备，待组长巡检 |
+| 当前任务 | `JOB-API-PRISMA-SCHEMA-01` |
+| 任务状态 | 已完成职位持久化 Prisma schema 与 repository skeleton 第一刀，待组长巡检 |
+
+## 本轮交接：JOB-API-PRISMA-SCHEMA-01（2026-06-30）
+
+### 目标与判断
+
+本轮是职位发布/审核 API 持久化第一刀，只做 schema 与 repository skeleton 准备，不落 migration、不切换生产 provider、不接真实 session/RBAC/file ownership，也不影响当前 in-memory 页面联调环境。
+
+### 实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `prisma/schema.prisma` | 新增 `Job`、`JobAuditTask`、`JobAuditHistory`、`JobOperationLog` 四个模型；状态字段均为 `String`，未使用 PostgreSQL enum；补企业职位列表、平台审核列表、日志分页相关索引。 |
+| `apps/api/src/modules/domain/jobs/job-posting.prisma-repository.ts` | 新增未注册的 `PrismaJobPostingRepository` skeleton，实现 `JobPostingRepositoryPort` 但所有方法显式 not wired，下一刀接事务 adapter。 |
+| `docs/tasks/api/task-handoff.md` | 更新本轮 handoff、验证、风险和下一刀建议。 |
+
+### Prisma 模型与索引
+
+1. `Job`：职位主记录/当前版本，覆盖职位组、企业、发布账号、标题、薪资、人数、经验/学历、标签、无障碍标签、详情、工作时间、福利、地址、经纬度、状态、驳回原因和关键时间。索引：`companyId + updatedAt`、`status + updatedAt`、`jobGroupId`。
+2. `JobAuditTask`：职位审核任务，覆盖 `auditType`、职位、职位组、企业、标题、状态、驳回原因、提交/审核/最近更新时间、审核人。索引：`auditType + status + latestUpdatedAt`、`jobId`、`companyId + latestUpdatedAt`。
+3. `JobAuditHistory`：状态历史，覆盖审核任务、职位、前后状态、operation、operatorId、remark、createdAt。索引：`auditTaskId + createdAt`、`jobId + createdAt`。
+4. `JobOperationLog`：操作日志，覆盖审核任务、职位、operation、operatorId、remark、createdAt。索引：`auditTaskId + createdAt`、`jobId + createdAt`。
+
+### 验证结果
+
+在 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-job-flow`、分支 `codex/api-job-prisma-schema` 执行：
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm exec prisma format --schema prisma/schema.prisma` | 通过。 |
+| `DATABASE_URL='postgresql://nuanyi:nuanyi@localhost:5432/nuanyi?schema=public' pnpm exec prisma validate --schema prisma/schema.prisma` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过，当前仍走 in-memory provider。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+
+说明：直接运行不带 `DATABASE_URL` 的 `prisma validate` 会因本地环境缺少 `DATABASE_URL` 报 P1012，本轮使用临时占位连接串只做 schema 语法/关系验证，没有连接数据库。
+
+### 触碰范围
+
+| 范围 | 是否触碰 | 说明 |
+| --- | --- | --- |
+| `prisma/schema.prisma` | 是 | 只加模型和索引，未生成 migration。 |
+| `apps/api` | 是 | 只加未注册 Prisma repository skeleton，未切换 provider。 |
+| `packages/shared-kernel` | 否 | 未改共享契约。 |
+| 根依赖/lockfile | 否 | 未改依赖和 lockfile。 |
+| 企业端/平台端/小程序 | 否 | 未改三端 UI 或 adapter。 |
+
+### 未完成风险
+
+1. 本刀不是持久化接通：当前运行仍使用 `JobPostingRepository` in-memory provider，`PrismaJobPostingRepository` 未注册。
+2. 未生成 Prisma migration，也未执行数据库迁移；主集成环境不能据此认为表已存在。
+3. schema 字段以当前 DTO/状态机为准，已上架编辑生成新版本、替换小程序展示版本、真实文件归属和地图 provider 仍需后续细化。
+4. 真实 session/RBAC 未接入，平台审核权限仍需后续接 `PlatformPermissionCode.AuditReview`。
+5. Decimal 经纬度映射到 API number 的转换要在下一刀 repository adapter 中明确处理。
+
+### 下一刀建议
+
+`JOB-API-PRISMA-01`：
+
+1. 生成并审查 migration，不直接影响当前 in-memory 联调环境。
+2. 实现 `PrismaJobPostingRepository` 的事务 adapter，覆盖 `save`、`createAuditTask`、`update`、`appendAuditHistory`。
+3. 增加 repository-level integration test，可用测试数据库或 Prisma mock，但不要让普通 API test 依赖本地 Postgres。
+4. 再由配置或测试专用 module 小步切换 provider，避免直接破坏当前页面测试链路。
+
+### Git 状态
+
+本轮开始前位于 `codex/api-job-persist-prep` 且 worktree 干净，基线为 `168a553 refactor(api): prepare job repository persistence port`；已从当前 HEAD 新建并切换 `codex/api-job-prisma-schema`。完成后待提交文件仅包含 `prisma/schema.prisma`、`apps/api/src/modules/domain/jobs/job-posting.prisma-repository.ts`、`docs/tasks/api/task-handoff.md`。
 
 ## 本轮交接：JOB-API-PERSIST-PREP-01（2026-06-30）
 

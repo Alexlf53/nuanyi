@@ -14,3 +14,105 @@ model SystemHealthcheck {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+model Job {
+  id                    String            @id @default(cuid())
+  jobGroupId            String
+  companyId             String
+  companyName           String
+  publisherAccountId    String?
+  title                 String
+  salaryMin             Int
+  salaryMax             Int
+  headcount             Int
+  experienceRequirement String
+  educationRequirement  String
+  tags                  Json?
+  accessibilityTags     Json?
+  description           String
+  workTime              String?
+  benefits              Json?
+  province              String
+  city                  String
+  district              String?
+  address               String
+  latitude              Decimal           @db.Decimal(10, 7)
+  longitude             Decimal           @db.Decimal(10, 7)
+  status                String
+  rejectReason          String?
+  submittedAt           DateTime?
+  reviewedAt            DateTime?
+  publishedAt           DateTime?
+  offlineAt             DateTime?
+  latestUpdatedAt       DateTime
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  auditTasks            JobAuditTask[]
+  histories             JobAuditHistory[]
+  operationLogs         JobOperationLog[]
+
+  @@index([companyId, updatedAt])
+  @@index([status, updatedAt])
+  @@index([jobGroupId])
+  @@map("jobs")
+}
+
+model JobAuditTask {
+  id              String            @id @default(cuid())
+  auditType       String
+  jobId           String
+  jobGroupId      String
+  companyId       String
+  companyName     String
+  title           String
+  status          String
+  rejectReason    String?
+  submittedAt     DateTime
+  reviewedAt      DateTime?
+  reviewerId      String?
+  latestUpdatedAt DateTime
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  job             Job               @relation(fields: [jobId], references: [id])
+  histories       JobAuditHistory[]
+  operationLogs   JobOperationLog[]
+
+  @@index([auditType, status, latestUpdatedAt])
+  @@index([jobId])
+  @@index([companyId, latestUpdatedAt])
+  @@map("job_audit_tasks")
+}
+
+model JobAuditHistory {
+  id          String       @id @default(cuid())
+  auditTaskId String
+  jobId       String
+  fromStatus  String?
+  toStatus    String
+  operation   String
+  operatorId  String?
+  remark      String?
+  createdAt   DateTime     @default(now())
+  auditTask   JobAuditTask @relation(fields: [auditTaskId], references: [id])
+  job         Job          @relation(fields: [jobId], references: [id])
+
+  @@index([auditTaskId, createdAt])
+  @@index([jobId, createdAt])
+  @@map("job_audit_histories")
+}
+
+model JobOperationLog {
+  id          String       @id @default(cuid())
+  auditTaskId String
+  jobId       String
+  operation   String
+  operatorId  String?
+  remark      String?
+  createdAt   DateTime     @default(now())
+  auditTask   JobAuditTask @relation(fields: [auditTaskId], references: [id])
+  job         Job          @relation(fields: [jobId], references: [id])
+
+  @@index([auditTaskId, createdAt])
+  @@index([jobId, createdAt])
+  @@map("job_operation_logs")
+}
