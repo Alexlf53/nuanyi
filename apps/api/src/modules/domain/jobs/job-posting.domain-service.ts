@@ -60,7 +60,7 @@ export class JobPostingDomainService {
   }
 
   review(input: ReviewJobPostingInput): JobPostingRecord {
-    const job = this.repository.findByAuditTaskId(input.auditTaskId);
+    const job = this.repository.findCurrentByAuditTaskId(input.auditTaskId);
 
     if (!job) {
       throw new JobPostingDomainError(JobPostingErrorCode.AuditTaskNotFound, '职位审核任务不存在');

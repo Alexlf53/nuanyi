@@ -60,6 +60,7 @@ export interface JobPostingRepositoryPort {
   createAuditTask(job: JobPostingRecord): JobPostingRecord;
   findById(jobId: string): JobPostingRecord | null;
   findByAuditTaskId(auditTaskId: string): JobPostingRecord | null;
+  findCurrentByAuditTaskId(auditTaskId: string): JobPostingRecord | null;
   listByCompany(companyId: string): JobPostingRecord[];
   listAuditTasks(status?: JobStatus): JobPostingAuditTask[];
   appendAuditHistory(entry: JobPostingAuditHistoryEntry): void;

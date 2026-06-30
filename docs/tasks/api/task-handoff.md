@@ -12,8 +12,54 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 职位发布/审核/展示闭环 |
-| 当前任务 | `JOB-API-AUDIT-IDENTITY-CURRENT-01` |
-| 任务状态 | 已修复职位审核公司名 URL 编码回显；职位审核日志按 `jobId` 聚合，平台列表保持每个 `jobId` 当前审核任务 |
+| 当前任务 | `JOB-API-AUDIT-CURRENT-GUARD-01` |
+| 任务状态 | 已补职位审核 current auditTask 门禁；旧审核单 ID 不能操作当前职位，日志仍可按旧 ID 聚合同 jobId 历史 |
+
+## 本轮交接：JOB-API-AUDIT-CURRENT-GUARD-01（2026-06-30）
+
+### 目标与根因
+
+老梁巡查指出：上一刀按 `jobId` 聚合日志后，`jobIdByAuditTaskId` 仍保留旧 `auditTaskId -> jobId` 映射。当前 `review(input.auditTaskId)` 通过旧审核单 ID 也能拿到同一个当前 `JobPostingRecord`，导致旧页面/网络重试可能用第一轮 auditTaskId 审核第二轮当前职位。
+
+本轮收口口径：
+
+1. 审核操作入口必须是“当前 auditTaskId”。
+2. 旧 auditTaskId 可以用于日志定位 jobId 并查询历史，但不能用于审核通过/驳回。
+3. 平台列表继续每个 `jobId` 只展示一条当前审核任务；日志继续按 `jobId` 聚合全量历史。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/jobs/job-posting.contracts.ts` | `JobPostingRepositoryPort` 增加 `findCurrentByAuditTaskId(auditTaskId)`，区分“日志定位旧任务”和“审核操作当前任务”。 |
+| `apps/api/src/modules/domain/jobs/job-posting.repository.ts` | in-memory repository 实现 current guard：只有传入 auditTaskId 等于 job 当前 `auditTaskId` 时才返回记录。 |
+| `apps/api/src/modules/domain/jobs/job-posting.domain-service.ts` | `review()` 改用 `findCurrentByAuditTaskId()`；旧审核单 ID 返回 `JOB_POSTING_AUDIT_TASK_NOT_FOUND`。 |
+| `apps/api/test/job-posting-flow.test.ts` | 补红灯回归：同一 jobId 第一次提交 -> 驳回 -> 第二次提交后，用第一次 auditTaskId 审核必须失败；当前 auditTaskId 审核成功；旧 auditTaskId 日志仍能聚合全量历史。 |
+| `docs/tasks/api/task-handoff.md` | 记录 current guard 修复、验证、风险和 git 状态。 |
+
+本轮未改 `packages/shared-kernel`、未改 Prisma schema/migration、未改企业端/平台端/小程序页面、未改根依赖/lockfile。
+
+### 验证结果
+
+在 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-job-flow`、分支 `codex/job-api-audit-current-guard-01` 执行：
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api test -- job-posting-flow.test.ts` | 先红后绿；红灯为“旧 auditTaskId review 未抛异常”。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+
+### 未完成风险
+
+1. 当前职位链路仍是 in-memory provider；后续 Prisma adapter 必须同时保留两类查询：`findByAuditTaskId` 用于日志定位历史，`findCurrentByAuditTaskId` 用于审核操作门禁。
+2. 正式数据库落地时需要为 current audit task 增加清晰索引/约束或 current 标记，避免历史 auditTask 误操作当前职位。
+3. 真实 session/RBAC/file ownership 仍未接入，本轮只收口 auditTask current guard。
+
+### Git 状态
+
+本轮开始时 `codex/job-api-audit-identity-current-01` worktree 干净；已从当前 HEAD 新建 `codex/job-api-audit-current-guard-01`。完成后待提交文件仅包含 `apps/api` 职位 domain/repository/test 与本 handoff。
 
 ## 本轮交接：JOB-API-AUDIT-IDENTITY-CURRENT-01（2026-06-30）
 

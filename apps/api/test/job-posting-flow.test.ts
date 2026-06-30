@@ -69,6 +69,11 @@ class SpyJobPostingRepository implements JobPostingRepositoryPort {
     return this.inner.findByAuditTaskId(auditTaskId);
   }
 
+  findCurrentByAuditTaskId(auditTaskId: string): JobPostingRecord | null {
+    this.calls.push('findCurrentByAuditTaskId');
+    return this.inner.findCurrentByAuditTaskId(auditTaskId);
+  }
+
   listByCompany(companyId: string): JobPostingRecord[] {
     this.calls.push('listByCompany');
     return this.inner.listByCompany(companyId);
@@ -403,6 +408,52 @@ function runCurrentAuditTaskAndJobLogAggregation() {
   assert.equal(logsFromOldTask.pagination.totalItems, 3);
 }
 
+function runStaleAuditTaskReviewGuard() {
+  const service = createService();
+  const draft = service.saveDraft({
+    ...baseInput,
+    title: '旧审核单不可审核职位',
+  });
+  const firstPending = service.submitForAudit(draft.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  const rejected = service.review({
+    auditTaskId: firstPending.auditTaskId ?? '',
+    result: 'rejected',
+    rejectReason: '补充岗位信息',
+    reviewerId: 'admin-job-reviewer',
+  });
+  const secondPending = service.submitForAudit(rejected.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+
+  assert.notEqual(firstPending.auditTaskId, secondPending.auditTaskId);
+  assert.throws(
+    () =>
+      service.review({
+        auditTaskId: firstPending.auditTaskId ?? '',
+        result: 'approved',
+        reviewerId: 'admin-job-reviewer',
+      }),
+    (error) => {
+      assertDomainError(error, JobPostingErrorCode.AuditTaskNotFound);
+      return true;
+    },
+  );
+
+  const approved = service.review({
+    auditTaskId: secondPending.auditTaskId ?? '',
+    result: 'approved',
+    reviewerId: 'admin-job-reviewer',
+  });
+  assert.equal(approved.status, JobStatus.Approved);
+
+  const logsFromOldTask = service.getLogs(firstPending.auditTaskId ?? '', { page: 1, pageSize: 10 });
+  assert.equal(logsFromOldTask.pagination.totalItems, 4);
+}
+
 function runRepositoryPortRegression() {
   const repository = new SpyJobPostingRepository();
   const service = new JobPostingDomainService(repository);
@@ -419,8 +470,8 @@ function runRepositoryPortRegression() {
   });
 
   assert.deepEqual(
-    repository.calls.filter((call) => ['save', 'createAuditTask', 'findByAuditTaskId', 'update'].includes(call)),
-    ['save', 'createAuditTask', 'findByAuditTaskId', 'update'],
+    repository.calls.filter((call) => ['save', 'createAuditTask', 'findCurrentByAuditTaskId', 'update'].includes(call)),
+    ['save', 'createAuditTask', 'findCurrentByAuditTaskId', 'update'],
   );
 }
 
@@ -432,6 +483,7 @@ runCompanyAuthHeaderBoundary();
 runLegacyNegotiablePayloadCompatibility();
 runEncodedCompanyNameHeaderCompatibility();
 runCurrentAuditTaskAndJobLogAggregation();
+runStaleAuditTaskReviewGuard();
 runRepositoryPortRegression();
 
 console.log('job posting flow regression passed');

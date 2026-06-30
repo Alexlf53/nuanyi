@@ -61,6 +61,12 @@ export class JobPostingRepository implements JobPostingRepositoryPort {
     return jobId ? (this.jobs.get(jobId) ?? null) : null;
   }
 
+  findCurrentByAuditTaskId(auditTaskId: string): JobPostingRecord | null {
+    const job = this.findByAuditTaskId(auditTaskId);
+
+    return job?.auditTaskId === auditTaskId ? job : null;
+  }
+
   listByCompany(companyId: string): JobPostingRecord[] {
     return Array.from(this.jobs.values())
       .filter((job) => job.companyId === companyId)
