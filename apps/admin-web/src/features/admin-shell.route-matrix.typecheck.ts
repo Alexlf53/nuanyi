@@ -4,6 +4,7 @@ const requiredAdminRoutes = [
   '/dashboard',
   '/audit',
   '/audit/company-onboarding',
+  '/audit/job-postings',
   '/leads',
   '/risk',
   '/settings/roles',
@@ -14,6 +15,7 @@ const requiredAdminRoutes = [
 const requiredAdminMenuRoutes = [
   '/dashboard',
   '/audit/company-onboarding',
+  '/audit/job-postings',
   '/leads',
   '/risk',
   '/settings/roles',

@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-06-30 10:49 CST
+更新日期：2026-06-30 11:26 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -11,9 +11,83 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 企业入驻审核闭环 |
-| 当前任务 | `ADMIN-COMPANY-ONBOARDING-E2E-01` |
-| 任务状态 | 双轨准备中：端点守卫已收紧，接口级 E2E 待 API 启动后执行 |
+| 当前主线 | 职位发布审核平台开户 |
+| 当前任务 | `ADMIN-JOB-MOCK-PAGE-01` |
+| 任务状态 | 已完成 mock 页面验收版，待用户页面测试与后续真实 API 契约 |
+
+## ADMIN-JOB-MOCK-PAGE-01 职位发布审核 mock 页面验收版
+
+任务：在平台端审核中心新增“职位发布审核”入口和可页面测试的 mock 审核页；mock 数据只能位于 adapter/dev fixture 层，页面组件不能直连 fixture。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/admin-shell.tsx`
+   - 审核中心新增二级菜单“职位发布审核”。
+   - 路由元信息、面包屑和菜单选中态接入 `/audit/job-postings`。
+2. `apps/admin-web/src/app/audit/job-postings/page.tsx`
+   - 新增职位发布审核页面路由。
+3. `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts`
+   - 新增职位审核 adapter 边界：列表、详情、通过、驳回、日志分页。
+   - 默认使用 adapter 内 mock 数据，覆盖待审核、风控复核、已通过、已驳回、状态已变化/409 演示。
+   - 预留真实 API 切换点：`NEXT_PUBLIC_JOB_AUDIT_API_SOURCE=api` 时走 `/api/v1/admin/audit-tasks?type=job_posting`、详情、reviews、logs。
+   - 状态复用 shared-kernel `AuditType.JobPosting` 和 `AuditStatus`，未新增 shared-kernel 状态或 DTO。
+4. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - 新增职位审核页面：搜索/重置、列表、详情浮层、通过、驳回、日志浮层、日志分页。
+   - 通过/驳回后刷新列表；驳回原因必填且 100 字以内。
+   - 409/状态已变化展示中文提示并刷新列表。
+5. `apps/admin-web/src/features/platform-pages/audit/job-audit-table.tsx`
+   - 列表字段：职位名称、企业、审核状态、上下架状态、提交时间、风控结果、操作。
+6. `apps/admin-web/src/features/platform-pages/audit/job-audit-log-drawer.tsx`
+   - 右侧日志浮层，默认 `page=1&pageSize=10`，支持分页、空态、错误态、loading。
+7. `apps/admin-web/src/features/platform-pages/audit/job-audit.typecheck.ts`
+   - 守卫职位审核端点模板和 `AuditType.JobPosting`，避免端点漂移。
+8. `apps/admin-web/src/features/platform-pages/index.ts`
+   - 导出 `JobAuditPage`。
+9. `apps/admin-web/src/features/admin-shell.route-matrix.typecheck.ts`
+   - 路由矩阵加入 `/audit/job-postings`。
+
+mock 边界：
+
+1. mock 数据只在 `job-audit-api.ts` 的 adapter/dev fixture 层；页面只调用 `jobAuditApi`。
+2. 本轮是页面交互验收版，不代表真实 API 联调通过。
+3. 真实 API 稳定后，需要将 `NEXT_PUBLIC_JOB_AUDIT_API_SOURCE=api` 作为联调开关，并以小习最终 DTO 替换端内镜像类型。
+4. 当前没有修改 API、企业端、小程序、shared-kernel、根依赖、lockfile。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/shared-kernel build
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+curl --connect-timeout 5 -I http://127.0.0.1:3405/audit/job-postings
+```
+
+结果摘要：
+
+1. `shared-kernel build`：通过。新 worktree 首次验证前需生成 shared-kernel dist。
+2. `admin-web typecheck`：通过。
+3. `admin-web lint`：通过。
+4. `admin-web build`：通过；产物包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
+5. 本地 dev server 固定 3405 启动后，`/audit/job-postings` 返回 HTTP 200；验证后已停止服务。
+
+页面测试地址准备条件：
+
+1. 启动平台端：`pnpm --filter @nuanyi/admin-web dev -- -p 3405`。
+2. 打开 `http://127.0.0.1:3405/audit/job-postings`。
+3. 默认 mock 模式不依赖 API；若设置 `NEXT_PUBLIC_JOB_AUDIT_API_SOURCE=api`，则必须先启动 API 并确认 `/api/v1/admin/audit-tasks?type=job_posting` 可用。
+
+风险和未完成事项：
+
+1. 职位审核真实 API/DTO/RBAC/session 尚未稳定，本轮不宣称真实联调完成。
+2. 当前 mock 状态变化只用于页面验收；真实当前态列表、历史日志、409 冲突和操作日志以 API 后续实现为准。
+3. 职位详情字段只覆盖当前 PRD 明确要求：职位内容、职位工作地址、经纬度、企业信息、风控结果、历史审核记录；工作时间、福利待遇仍是字段字典中的待确认项。
+4. 后续真实联调需补：API 启动、列表/详情/logs/reviews 端到端、状态已变化 409、操作后刷新、日志分页。
+
+git 状态：
+
+1. 开工前分支 `codex/admin-job-flow` 干净。
+2. 本轮只改 `apps/admin-web/**` 和 `docs/tasks/admin-web/task-handoff.md`。
 
 ## ADMIN-COMPANY-ONBOARDING-E2E-01 端点守卫收紧与接口级复验准备
 
