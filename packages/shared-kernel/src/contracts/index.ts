@@ -19,6 +19,10 @@ export interface ApiErrorResponse {
   };
 }
 
+export enum SharedErrorCode {
+  StaleAuditTask = 'STALE_AUDIT_TASK',
+}
+
 export type SortDirection = 'asc' | 'desc';
 
 export interface DateRangeQuery {
@@ -158,6 +162,36 @@ export interface CompanyOnboardingAuditTaskDto {
   reviewerId?: string;
   riskResult?: string;
   rejectReason?: string;
+}
+
+export type CompanyOnboardingLogOperation =
+  | '企业提交审核'
+  | '平台审核通过'
+  | '平台审核驳回';
+
+export interface CompanyOnboardingAuditLogEntryDto {
+  operation: CompanyOnboardingLogOperation;
+  time: string;
+  remark?: string | null;
+}
+
+export interface CompanyOnboardingAuditLogsDto {
+  profile: Pick<
+    CompanyOnboardingProfileDto,
+    | 'companyName'
+    | 'companyShortName'
+    | 'unifiedSocialCreditCode'
+    | 'landlinePhone'
+  > & {
+    adminMobile: string;
+  };
+  logs: CompanyOnboardingAuditLogEntryDto[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
 }
 
 export type ReviewCompanyOnboardingResult = 'approved' | 'rejected';

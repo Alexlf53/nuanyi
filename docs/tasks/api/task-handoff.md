@@ -1,8 +1,8 @@
 # API 侧开发交接
 
-更新日期：2026-06-29
+更新日期：2026-06-30
 
-维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小习声明任务完成。API 最终完成状态仍以小习更新本文件后的 handoff 为准。
+维护说明：本文由小习按 handoff 协议刷新；API 最终完成状态以本文档、git diff 与验证结果一致为准。
 
 ## 当前摘要
 
@@ -12,10 +12,77 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 企业入驻审核闭环 |
-| 当前任务 | `COMPANY-ONBOARDING-API-REAL-04` |
-| 任务状态 | 进行中，待小习刷新 handoff 后进入组长巡检 |
+| 当前任务 | `SHARED-KERNEL-COMPANY-ONBOARDING-01-REVIEW` |
+| 任务状态 | 已完成最小 shared-kernel 契约收口，待组长巡检 |
 
-## 当前任务
+## 本轮交接：SHARED-KERNEL-COMPANY-ONBOARDING-01-REVIEW（2026-06-30）
+
+### 目标与判断
+
+本轮只做企业入驻 shared-kernel/API 契约复核与最小公共底座收口，不扩 Prisma、session/RBAC、三端 UI，也不从旧脏 worktree 复制任何目录。
+
+结论：
+
+1. `packages/shared-kernel` 已具备企业入驻核心契约锚点：`AuditType.CompanyOnboarding`、`CompanyAuthStatus`、企业入驻提交/查询/审核 DTO、`landlinePhone?: string` 等，主 DTO 不需要另起一套命名。
+2. 企业入驻审核日志 operation、日志分页响应 DTO、旧审核单冲突错误码属于跨端稳定契约，适合进入 shared-kernel。
+3. `CompanyAuthStatus.Rejected` 在企业入驻流程中不是绝对终态：当前最新驳回记录允许平台改判通过；因此只调整企业入驻状态 meta，不改变通用 `auditStatusMeta` 的 rejected 语义。
+4. API 运行时代码本轮未改；后续可小步把 API 内部字符串常量逐步替换为 shared-kernel 新增契约。
+
+### 实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `packages/shared-kernel/src/contracts/index.ts` | 新增 `SharedErrorCode.StaleAuditTask`、`CompanyOnboardingLogOperation`、`CompanyOnboardingAuditLogEntryDto`、`CompanyOnboardingAuditLogsDto`。 |
+| `packages/shared-kernel/src/meta/index.ts` | 将 `companyAuthStatusMetaMap` 从通用审核 meta 拆为企业入驻专用 meta；仅企业入驻 rejected 标记为非终态并说明可对当前最新记录改判通过。 |
+| `packages/shared-kernel/type-tests/admin-contracts.typecheck.ts` | 增加企业入驻日志 DTO 与旧审核单错误码类型样例。 |
+| `packages/shared-kernel/type-tests/enterprise-contracts.typecheck.ts` | 增加企业入驻 rejected meta 类型样例。 |
+| `docs/tasks/api/task-handoff.md` | 刷新本轮 handoff、验证、风险和 git 状态。 |
+
+### 验证结果
+
+在新 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-onboarding-closeout`、分支 `codex/api-onboarding-closeout` 执行：
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/shared-kernel typecheck` | 通过，`tsc -p tsconfig.typecheck.json` exit 0。 |
+| `pnpm --filter @nuanyi/shared-kernel lint` | 通过，`eslint "src/**/*.ts"` exit 0。 |
+| `pnpm --filter @nuanyi/shared-kernel build` | 通过，`tsc -p tsconfig.json` exit 0。 |
+| `pnpm --filter @nuanyi/api test` | 通过，`company onboarding current guard regression passed`。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过，`tsc --noEmit` exit 0。 |
+| `pnpm --filter @nuanyi/api lint` | 通过，`eslint "src/**/*.{ts,tsx}"` exit 0。 |
+| `pnpm --filter @nuanyi/api build` | 通过，`tsc -p tsconfig.build.json` exit 0。 |
+
+### 触碰范围
+
+| 范围 | 是否触碰 | 说明 |
+| --- | --- | --- |
+| `apps/api` | 否 | 仅运行 API 验证，未改 API 运行时代码。 |
+| `packages/shared-kernel` | 是 | 只做企业入驻日志 DTO、旧审核单错误码、企业入驻状态 meta 的最小稳定契约。 |
+| Prisma/schema | 否 | 未改持久化。 |
+| 根依赖/lockfile | 否 | 未改依赖和 lockfile。 |
+| 三端 UI | 否 | 未改企业端、平台端、小程序页面。 |
+
+### 风险与后续最小任务
+
+1. API 运行时代码仍保留部分内部字符串/DTO：后续任务将 `CompanyOnboardingLogOperation`、`CompanyOnboardingAuditLogsDto`、`SharedErrorCode.StaleAuditTask` 接入 API mapper 和 contract 测试，避免双维护。
+2. 企业入驻仍是 in-memory/dev repository：正式生产还需要 Prisma 持久化、审核历史表、操作日志表、文件归属表与迁移。
+3. session/RBAC 仍是 dev header/session 边界：正式联调后续应接企业账号、平台账号、角色权限与数据范围。
+4. `SharedErrorCode` 当前只有旧审核单冲突码：后续不要在 API 内随意扩散字符串错误码，应由公共底座统一沉淀。
+5. 本轮没有启动长期 API 服务；只运行验证命令。
+
+### Git 状态
+
+开始时新 worktree 为干净状态，分支 `codex/api-onboarding-closeout`，基线 `a932bac test(api): cover company onboarding current guard`。
+
+本轮完成后待提交文件：
+
+1. `packages/shared-kernel/src/contracts/index.ts`
+2. `packages/shared-kernel/src/meta/index.ts`
+3. `packages/shared-kernel/type-tests/admin-contracts.typecheck.ts`
+4. `packages/shared-kernel/type-tests/enterprise-contracts.typecheck.ts`
+5. `docs/tasks/api/task-handoff.md`
+
+## 当前任务口径
 
 小习只处理 API，不改三端 UI。当前验收点：
 

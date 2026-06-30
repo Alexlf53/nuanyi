@@ -15,6 +15,8 @@ import {
   PlatformRoleCode,
   PermissionCodes,
   RiskLevel,
+  SharedErrorCode,
+  type CompanyOnboardingAuditLogsDto,
   type ReviewCompanyOnboardingRequestDto,
   type StatusMeta,
 } from '../src';
@@ -79,6 +81,27 @@ const reviewRequest: ReviewCompanyOnboardingRequestDto = {
   result: 'rejected',
   rejectReason: '营业执照照片不清晰',
 };
+const onboardingLogs: CompanyOnboardingAuditLogsDto = {
+  profile: {
+    adminMobile: '13800000000',
+    companyName: '暖益科技有限公司',
+    companyShortName: '暖益科技',
+    unifiedSocialCreditCode: '91330100MA2NUANYI01',
+    landlinePhone: '057112345678',
+  },
+  logs: [
+    { operation: '企业提交审核', time: '2026-06-29T10:00:00.000Z', remark: null },
+    { operation: '平台审核驳回', time: '2026-06-29T11:00:00.000Z', remark: '资料不清晰' },
+    { operation: '平台审核通过', time: '2026-06-29T12:00:00.000Z', remark: null },
+  ],
+  pagination: {
+    page: 1,
+    pageSize: 10,
+    totalItems: 3,
+    totalPages: 1,
+  },
+};
+const staleAuditTaskError: SharedErrorCode = SharedErrorCode.StaleAuditTask;
 const directApproveInput: DirectApproveCompanyOnboardingRequestDto = {
   source: 'platform_direct_create',
   companyName: '平台代录企业有限公司',
@@ -110,4 +133,6 @@ void legacyJobReadPermission;
 void platformAuditPermission;
 void companyOnboardingTask;
 void reviewRequest;
+void onboardingLogs;
+void staleAuditTaskError;
 void directApproveInput;

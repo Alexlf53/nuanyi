@@ -44,6 +44,7 @@ const hrCanManageRbac: boolean = hasEnterprisePermission(
   EnterprisePermissionCode.RbacManage,
 );
 const approvedMeta = getCompanyAuthStatusMeta(CompanyAuthStatus.Approved);
+const rejectedMeta = getCompanyAuthStatusMeta(CompanyAuthStatus.Rejected);
 
 const onboardingInput: SubmitCompanyOnboardingRequestDto = {
   companyName: '暖益科技有限公司',
@@ -81,4 +82,5 @@ const onboardingProfile: CompanyOnboardingProfileDto = {
 void adminIsAdmin;
 void hrCanManageRbac;
 void approvedMeta;
+void rejectedMeta;
 void onboardingProfile;

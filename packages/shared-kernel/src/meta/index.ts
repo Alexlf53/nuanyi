@@ -86,7 +86,22 @@ export const auditStatusMeta: Record<AuditStatus, StatusMeta<AuditStatus>> = {
 export const companyAuthStatusMetaMap: Record<
   CompanyAuthStatus,
   StatusMeta<CompanyAuthStatus>
-> = auditStatusMeta;
+> = {
+  [AuditStatus.Submitted]: auditStatusMeta[AuditStatus.Submitted],
+  [AuditStatus.ThirdPartyPending]: auditStatusMeta[AuditStatus.ThirdPartyPending],
+  [AuditStatus.ThirdPartyPassed]: auditStatusMeta[AuditStatus.ThirdPartyPassed],
+  [AuditStatus.ThirdPartyFailed]: auditStatusMeta[AuditStatus.ThirdPartyFailed],
+  [AuditStatus.PlatformPending]: auditStatusMeta[AuditStatus.PlatformPending],
+  [AuditStatus.Approved]: auditStatusMeta[AuditStatus.Approved],
+  [AuditStatus.Rejected]: {
+    value: AuditStatus.Rejected,
+    label: '审核驳回',
+    tone: 'danger',
+    isTerminal: false,
+    description: '企业入驻审核驳回，需要展示驳回原因；当前最新驳回记录仍允许平台改判通过。',
+  },
+  [AuditStatus.RiskReview]: auditStatusMeta[AuditStatus.RiskReview],
+};
 
 export function getCompanyAuthStatusMeta(
   status: CompanyAuthStatus,
