@@ -64,16 +64,12 @@ const apiDetailSample = {
   address: '上海市杨浦区国定路 335 号',
   salaryMin: 9000,
   salaryMax: 13000,
-  headcount: 2,
   experienceRequirement: '3-5 年',
   educationRequirement: '本科及以上',
-  jobTags: ['无障碍测试'],
   accessibilityTags: ['无障碍办公', '辅助设备'],
   workProvince: '上海市',
   workCity: '上海市',
   workDistrict: '杨浦区',
-  latitude: 31.3015,
-  longitude: 121.5082,
 } satisfies JobPostingAuditTaskDetailDto;
 
 const mappedDetail = mapJobPostingAuditDetailForDisplay(apiDetailSample);
@@ -86,13 +82,10 @@ if (
   mappedDetail.educationRequirement !== apiDetailSample.educationRequirement ||
   mappedDetail.salaryMin !== String(apiDetailSample.salaryMin) ||
   mappedDetail.salaryMax !== String(apiDetailSample.salaryMax) ||
-  mappedDetail.headcount !== String(apiDetailSample.headcount) ||
   mappedDetail.workProvince !== apiDetailSample.workProvince ||
   mappedDetail.workCity !== apiDetailSample.workCity ||
   mappedDetail.workDistrict !== apiDetailSample.workDistrict ||
-  mappedDetail.accessibilityTags.length !== apiDetailSample.accessibilityTags.length ||
-  mappedDetail.latitude !== String(apiDetailSample.latitude) ||
-  mappedDetail.longitude !== String(apiDetailSample.longitude)
+  mappedDetail.accessibilityTags.length !== apiDetailSample.accessibilityTags.length
 ) {
   throw new Error('Job audit detail API DTO must map enterprise publish fields for display.');
 }

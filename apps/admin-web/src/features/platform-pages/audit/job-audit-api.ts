@@ -34,17 +34,12 @@ export type JobAuditDetail = JobAuditRow & {
   educationRequirement: string;
   salaryMin: string;
   salaryMax: string;
-  headcount: string;
   workProvince: string;
   workCity: string;
   workDistrict: string;
-  jobTags: string[];
   accessibilityTags: string[];
   jobContent: string;
   workAddress: string;
-  latitude: string;
-  longitude: string;
-  companyInfo: string;
   rejectReason?: string;
 };
 
@@ -115,19 +110,14 @@ export type JobPostingAuditTaskDetailDto = JobPostingAuditTaskDto & {
   address?: string;
   workAddress?: string;
   work_address?: string;
-  latitude?: number | string;
-  longitude?: number | string;
   salaryMin?: number | string;
   salaryMax?: number | string;
   salary_min?: number | string;
   salary_max?: number | string;
-  headcount?: number | string;
   experienceRequirement?: string;
   experience_requirement?: string;
   educationRequirement?: string;
   education_requirement?: string;
-  jobTags?: string[];
-  job_tags?: string[];
   accessibilityTags?: string[];
   accessibility_tags?: string[];
   workProvince?: string;
@@ -144,19 +134,14 @@ export type JobPostingAuditTaskDetailDto = JobPostingAuditTaskDto & {
     workAddress?: string;
     address?: string;
     work_address?: string;
-    latitude?: number | string;
-    longitude?: number | string;
     salaryMin?: number | string;
     salaryMax?: number | string;
     salary_min?: number | string;
     salary_max?: number | string;
-    headcount?: number | string;
     experienceRequirement?: string;
     experience_requirement?: string;
     educationRequirement?: string;
     education_requirement?: string;
-    jobTags?: string[];
-    job_tags?: string[];
     accessibilityTags?: string[];
     accessibility_tags?: string[];
     workProvince?: string;
@@ -165,11 +150,6 @@ export type JobPostingAuditTaskDetailDto = JobPostingAuditTaskDto & {
     work_province?: string;
     work_city?: string;
     work_district?: string;
-  };
-  company?: {
-    companyName?: string;
-    companyShortName?: string;
-    unifiedSocialCreditCode?: string;
   };
   rejectReason?: string;
 };
@@ -225,10 +205,8 @@ const mockJobAuditTasks: MockJobAuditTask[] = [
     riskResult: '未命中高风险词',
     salaryMin: 5000,
     salaryMax: 7500,
-    headcount: 3,
     experienceRequirement: '1-3 年',
     educationRequirement: '大专及以上',
-    jobTags: ['客服支持', '远程办公'],
     accessibilityTags: ['远程协作', '弹性工时'],
     workProvince: '上海市',
     workCity: '上海市',
@@ -236,13 +214,6 @@ const mockJobAuditTasks: MockJobAuditTask[] = [
     job: {
       content: '负责平台用户咨询、企业入驻咨询和服务跟进，支持远程办公。',
       workAddress: '上海市浦东新区张江路 88 号',
-      latitude: '31.2071',
-      longitude: '121.6089',
-    },
-    company: {
-      companyName: '暖益科技有限公司',
-      companyShortName: '暖益科技',
-      unifiedSocialCreditCode: '91310000MA1K000001',
     },
     logs: [
       { operation: '企业提交审核', time: '2026-06-30T09:10:00.000Z', remark: '' },
@@ -262,10 +233,8 @@ const mockJobAuditTasks: MockJobAuditTask[] = [
     riskResult: '命中敏感词，需人工复核',
     salaryMin: 4500,
     salaryMax: 6500,
-    headcount: 5,
     experienceRequirement: '经验不限',
     educationRequirement: '高中及以上',
-    jobTags: ['数据标注', '质量复核'],
     accessibilityTags: ['无障碍工位', '辅助软件'],
     workProvince: '上海市',
     workCity: '上海市',
@@ -273,13 +242,6 @@ const mockJobAuditTasks: MockJobAuditTask[] = [
     job: {
       content: '负责图文数据标注、质量复核和标注结果整理。',
       workAddress: '上海市徐汇区漕溪北路 18 号',
-      latitude: '31.1936',
-      longitude: '121.4375',
-    },
-    company: {
-      companyName: '上海扶梦信息服务有限公司',
-      companyShortName: '扶梦信息',
-      unifiedSocialCreditCode: '91310000MA1K000002',
     },
     logs: [
       { operation: '企业提交审核', time: '2026-06-29T16:35:00.000Z', remark: '' },
@@ -300,10 +262,8 @@ const mockJobAuditTasks: MockJobAuditTask[] = [
     riskResult: '未命中异常风险',
     salaryMin: 9000,
     salaryMax: 13000,
-    headcount: 2,
     experienceRequirement: '3-5 年',
     educationRequirement: '本科及以上',
-    jobTags: ['无障碍测试', 'Web 测试'],
     accessibilityTags: ['无障碍办公', '辅助设备'],
     workProvince: '上海市',
     workCity: '上海市',
@@ -311,13 +271,6 @@ const mockJobAuditTasks: MockJobAuditTask[] = [
     job: {
       content: '负责 Web 和小程序无障碍体验测试，输出问题清单和修复建议。',
       workAddress: '上海市杨浦区国定路 335 号',
-      latitude: '31.3015',
-      longitude: '121.5082',
-    },
-    company: {
-      companyName: '上海启明软件有限公司',
-      companyShortName: '启明软件',
-      unifiedSocialCreditCode: '91310000MA1K000003',
     },
     logs: [
       { operation: '企业提交审核', time: '2026-06-28T10:00:00.000Z', remark: '' },
@@ -339,10 +292,8 @@ const mockJobAuditTasks: MockJobAuditTask[] = [
     rejectReason: '请补充工作强度、辅助设备和岗位适配说明',
     salaryMin: 4000,
     salaryMax: 5500,
-    headcount: 8,
     experienceRequirement: '经验不限',
     educationRequirement: '初中及以上',
-    jobTags: ['仓储分拣', '打包入库'],
     accessibilityTags: [],
     workProvince: '江苏省',
     workCity: '苏州市',
@@ -350,13 +301,6 @@ const mockJobAuditTasks: MockJobAuditTask[] = [
     job: {
       content: '负责仓库商品分拣、打包和入库辅助工作。',
       workAddress: '苏州市工业园区星湖街 328 号',
-      latitude: '31.3174',
-      longitude: '120.7062',
-    },
-    company: {
-      companyName: '苏州安心物流有限公司',
-      companyShortName: '安心物流',
-      unifiedSocialCreditCode: '91320594MA1K000004',
     },
     logs: [
       { operation: '企业提交审核', time: '2026-06-27T14:20:00.000Z', remark: '' },
@@ -377,10 +321,8 @@ const mockJobAuditTasks: MockJobAuditTask[] = [
     riskResult: '用于演示 409 状态已变化提示',
     salaryMin: 6000,
     salaryMax: 9000,
-    headcount: 1,
     experienceRequirement: '1-3 年',
     educationRequirement: '大专及以上',
-    jobTags: ['流程演示'],
     accessibilityTags: ['远程协作'],
     workProvince: '浙江省',
     workCity: '杭州市',
@@ -388,13 +330,6 @@ const mockJobAuditTasks: MockJobAuditTask[] = [
     job: {
       content: '用于页面验收状态已变化提示，不代表真实业务任务。',
       workAddress: '杭州市西湖区文三路 90 号',
-      latitude: '30.2767',
-      longitude: '120.1275',
-    },
-    company: {
-      companyName: '杭州同路科技有限公司',
-      companyShortName: '同路科技',
-      unifiedSocialCreditCode: '91330106MA1K000005',
     },
     logs: [
       { operation: '企业提交审核', time: '2026-06-30T08:30:00.000Z', remark: '' },
@@ -586,11 +521,6 @@ export function mapJobPostingAuditTaskForDisplay(task: JobPostingAuditTaskDto): 
 export function mapJobPostingAuditDetailForDisplay(task: JobPostingAuditTaskDetailDto): JobAuditDetail {
   const row = mapJobPostingAuditTaskForDisplay(task);
   const job = task.job;
-  const companyInfo = [
-    task.company?.companyName ?? task.companyName,
-    task.company?.companyShortName,
-    task.company?.unifiedSocialCreditCode,
-  ].filter(Boolean).join(' / ');
 
   return {
     ...row,
@@ -598,21 +528,12 @@ export function mapJobPostingAuditDetailForDisplay(task: JobPostingAuditTaskDeta
     educationRequirement: task.educationRequirement ?? task.education_requirement ?? job?.educationRequirement ?? job?.education_requirement ?? '-',
     salaryMin: formatOptionalValue(task.salaryMin ?? task.salary_min ?? job?.salaryMin ?? job?.salary_min),
     salaryMax: formatOptionalValue(task.salaryMax ?? task.salary_max ?? job?.salaryMax ?? job?.salary_max),
-    headcount: formatOptionalValue(task.headcount ?? job?.headcount),
     workProvince: task.workProvince ?? task.work_province ?? job?.workProvince ?? job?.work_province ?? '-',
     workCity: task.workCity ?? task.work_city ?? job?.workCity ?? job?.work_city ?? '-',
     workDistrict: task.workDistrict ?? task.work_district ?? job?.workDistrict ?? job?.work_district ?? '-',
-    jobTags: getStringList(task.jobTags ?? task.job_tags, job?.jobTags ?? job?.job_tags),
     accessibilityTags: getStringList(task.accessibilityTags ?? task.accessibility_tags, job?.accessibilityTags ?? job?.accessibility_tags),
     jobContent: task.description ?? task.jobDescription ?? task.job_description ?? job?.content ?? job?.description ?? job?.jobDescription ?? job?.job_description ?? '详情接口暂未返回职位内容',
     workAddress: task.address ?? task.workAddress ?? task.work_address ?? job?.workAddress ?? job?.address ?? job?.work_address ?? '详情接口暂未返回职位工作地址',
-    latitude: task.latitude === undefined
-      ? job?.latitude === undefined ? '-' : String(job.latitude)
-      : String(task.latitude),
-    longitude: task.longitude === undefined
-      ? job?.longitude === undefined ? '-' : String(job.longitude)
-      : String(task.longitude),
-    companyInfo: companyInfo || task.companyName,
     rejectReason: task.rejectReason,
   };
 }
@@ -678,7 +599,6 @@ function cloneMockTask(task: MockJobAuditTask): MockJobAuditTask {
   return {
     ...task,
     job: task.job ? { ...task.job } : undefined,
-    company: task.company ? { ...task.company } : undefined,
     logs: task.logs?.map((log) => ({ ...log })) ?? [],
   };
 }

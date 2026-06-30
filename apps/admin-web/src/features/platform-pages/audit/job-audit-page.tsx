@@ -49,8 +49,6 @@ const jobDetailSections: JobDetailSection[] = [
       { key: 'educationRequirement', label: '学历要求' },
       { key: 'salaryMin', label: '最低薪资' },
       { key: 'salaryMax', label: '最高薪资' },
-      { key: 'headcount', label: '招聘人数' },
-      { key: 'companyInfo', label: '企业资料' },
     ],
   },
   {
@@ -58,15 +56,12 @@ const jobDetailSections: JobDetailSection[] = [
     fields: [
       { key: 'workCityDisplay', label: '工作城市' },
       { key: 'workAddress', label: '详细地址' },
-      { key: 'latitude', label: '纬度' },
-      { key: 'longitude', label: '经度' },
     ],
   },
   {
     title: '职位内容',
     fields: [
       { key: 'accessibilityTags', label: '无障碍适配', type: 'tags' },
-      { key: 'jobTags', label: '岗位标签', type: 'tags' },
       { key: 'jobContent', label: '职位详情', span: 2 },
     ],
   },

@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-06-30 14:43 CST
+更新日期：2026-06-30 14:51 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,7 +13,51 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 职位发布审核平台开户 |
 | 当前任务 | `ADMIN-JOB-DETAIL-FIELDS-01` |
-| 任务状态 | 已完成职位审核详情字段对齐，待提交 |
+| 任务状态 | 已按用户反馈移除职位详情冗余字段，待验证提交 |
+
+## ADMIN-JOB-DETAIL-FIELDS-02 职位详情冗余字段移除
+
+任务：用户截图反馈职位审核详情 Drawer 中 `企业资料`、`招聘人数`、`纬度`、`经度` 和 `岗位标签` 不应展示；岗位标签与无障碍适配重复，本轮只保留 `无障碍适配`。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts`
+   - 从 `JobAuditDetail`、真实 DTO 兼容字段、mock fixture 和 display mapper 中移除 `companyInfo`、`headcount`、`latitude`、`longitude`、`jobTags`。
+   - 保留企业名称、职位名称、经验要求、学历要求、最低薪资、最高薪资、工作城市、详细地址、无障碍适配、职位详情和审核侧必要字段。
+2. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - Drawer 详情配置去掉 `企业资料`、`招聘人数`、`纬度`、`经度`、`岗位标签` 展示。
+   - 职位内容区仅保留 `无障碍适配` 和 `职位详情`。
+3. `apps/admin-web/src/features/platform-pages/audit/job-audit.typecheck.ts`
+   - 同步移除冗余字段断言，继续守卫发布职位核心字段映射。
+4. `docs/tasks/admin-web/task-handoff.md`
+   - 记录本轮用户反馈、验证、风险和 git 状态。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+curl -I --max-time 5 http://127.0.0.1:3405/audit/job-postings
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
+4. `/audit/job-postings` HTTP 200：通过。
+
+风险：
+
+1. 当前仍默认使用 adapter mock 数据；真实 API 可继续返回被移除字段，但平台端详情不再消费或展示。
+2. 若后续产品确认招聘人数、经纬度或岗位标签需要回到平台审核详情，应重新按字段契约恢复，而不是在页面临时塞字段。
+3. 未改 API、企业端、小程序、shared-kernel、根依赖、lockfile。
+
+git 状态：
+
+1. 开工前 worktree 干净，基线 `82cb1af`。
+2. 本轮计划提交文件仅限 `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts`、`apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`、`apps/admin-web/src/features/platform-pages/audit/job-audit.typecheck.ts`、`docs/tasks/admin-web/task-handoff.md`。
 
 ## ADMIN-JOB-DETAIL-FIELDS-01 职位审核详情字段对齐企业端发布表单
 
@@ -23,6 +67,7 @@
 
 1. `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts`
    - 扩展 `JobAuditDetail`，补齐企业端发布职位字段：企业名称、职位名称、经验要求、学历要求、最低薪资、最高薪资、招聘人数、工作省/市/区、详细地址、无障碍适配、岗位标签、职位详情。
+   - 后续 `ADMIN-JOB-DETAIL-FIELDS-02` 已按用户反馈移除 `招聘人数`、`岗位标签` 等冗余字段展示和消费。
    - 扩展真实 API DTO 兼容映射：同时兼容 camelCase、snake_case、顶层字段与 `job` 嵌套字段。
    - mock adapter fixture 补齐同一批发布职位字段；页面仍只通过 adapter 读取，不直接写 fixture。
 2. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
@@ -31,6 +76,7 @@
    - Drawer 仍保持右侧浮层，底部通过/驳回按钮固定居中。
 3. `apps/admin-web/src/features/platform-pages/audit/job-audit.typecheck.ts`
    - 增加职位详情 DTO 映射样例，守卫经验、学历、薪资、招聘人数、工作城市、无障碍标签等字段映射。
+   - 后续 `ADMIN-JOB-DETAIL-FIELDS-02` 已同步收窄为守卫当前保留字段。
 4. `docs/tasks/admin-web/task-handoff.md`
    - 记录本轮字段对齐、验证、风险和 git 状态。
 
