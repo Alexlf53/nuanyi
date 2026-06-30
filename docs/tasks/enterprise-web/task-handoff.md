@@ -12,8 +12,130 @@
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 职位发布与职位审核 |
-| 当前任务 | `EW-JOB-AUTH-STATUS-HEADER-01` |
-| 任务状态 | 企业端职位 API session header 修复已完成本地实现和验证，待老梁 CR/集成 |
+| 当前任务 | `EW-JOB-SALARY-MODE-ADAPTER-01` |
+| 任务状态 | 企业端职位薪资新契约 adapter 接入已完成本地实现和验证，待老梁 CR/集成 |
+
+## 2026-06-30 `EW-JOB-SALARY-MODE-ADAPTER-01` 企业端职位薪资新契约 adapter 接入
+
+本轮按 API 新薪资契约修企业端职位提交映射；只改 `apps/enterprise-web` 和本 handoff，不改 API、平台端、小程序、shared-kernel、根依赖或 lockfile。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts`
+   - 新增企业端最小薪资模式类型：`EnterpriseJobSalaryMode = 'range' | 'negotiable'`。
+   - API 提交 DTO 改为 `salaryMode` 新契约：面议提交 `salaryMode: 'negotiable'`，不再用 `salaryMin: 0/salaryMax: 0` 表达面议。
+   - 非面议提交 `salaryMode: 'range'` + `salaryMin/salaryMax`，仍复用页面校验后的薪资区间。
+   - API 返回展示优先按 `salaryMode='negotiable'` 显示“面议”，不再从 `0/0` 或 `0-100000` 推断面议。
+   - 保留 `salaryNegotiable` 作为企业端页面表单兼容字段和显式 mock fixture 字段，真实 API 提交不再发送该旧字段。
+   - `Internal server error`、`Failed to fetch`、`500` 等系统错误统一映射为短中文“系统错误”，避免 toast 泄露底层错误。
+2. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - 保存草稿/提审前的 `toJobDraftInput` 显式输出 `salaryMode`，面议时继续输出 `salaryText: 面议` 供端内展示兼容。
+   - 职位详情展示优先按 `salaryMode` 判断“面议”。
+   - 保留 `EW-JOB-DRAWER-SECTION-HIERARCHY-01` 的抽屉分组视觉层级，不回退样式。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `curl -I http://127.0.0.1:3002/jobs`：HTTP 200。
+
+旧字段遗留边界：
+
+1. `salaryNegotiable` 暂时仍保留在企业端表单状态、页面 record 和 adapter mock fixture 中，用于不扩大 UI 改动；真实 API 提交不再发送。
+2. `salaryText` 暂时仍保留为企业端列表/详情展示兼容字段；新契约展示优先看 `salaryMode`，后续 shared-kernel 职位契约稳定后再统一清理旧字段。
+
+风险和后续：
+
+1. 当前 worktree 未改 shared-kernel；`EnterpriseJobSalaryMode` 是企业端 adapter 内最小字面量类型，后续应替换为 shared-kernel/API 统一类型。
+2. API 侧旧 payload 兼容仍由小习处理；企业端本轮已切新 payload，仍需真实联调确认后端对 `salaryMin/salaryMax` 省略值的解析。
+
+## 2026-06-30 `EW-JOB-DRAWER-SECTION-HIERARCHY-01` 企业端职位发布抽屉分组视觉层级优化
+
+本轮只优化发布/编辑职位 Drawer 的分组视觉层级；不改业务字段、薪资逻辑、adapter、API、平台端、小程序、shared-kernel、根依赖或 lockfile。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - `JobEditorSection` 增加标题行结构，分组标题和表单内容拆成 header/body，便于形成视觉层级。
+2. `apps/enterprise-web/src/app/globals.css`
+   - 分组改为轻量 section 容器：白底、细边框、8px 圆角、淡灰标题行。
+   - 标题行增加 3px 品牌色短条、标题字号/字重提升，字段 label 保持普通层级。
+   - 分组之间间距大于字段之间间距，不新增红黄蓝高亮提示块或开发态说明。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `curl -I http://127.0.0.1:3002/jobs`：HTTP 200。
+
+风险和后续：
+
+1. 本轮为纯视觉层级优化，未触碰薪资面议校验、职位保存/提审、职位 adapter 或 API 请求逻辑。
+2. 当前 Drawer 仍使用 AntD `width` 属性，dev server 会提示 deprecated；本轮继续不混改 Drawer API。
+
+## 2026-06-30 `EW-JOB-FORM-GROUP-SALARY-01` 企业端职位发布抽屉分组与面议校验修复
+
+本轮继续按用户截图反馈收口职位发布/编辑 Drawer；只改 `apps/enterprise-web` 和本 handoff，不改平台端、API、小程序、shared-kernel、根依赖或 lockfile。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - 发布/编辑职位抽屉按四组展示：`职位基础信息`、`薪资信息`、`地点信息`、`详情信息`。
+   - `薪资面议` 勾选控件移到最低薪资/最高薪资输入上方。
+   - 勾选面议后清空并禁用最低薪资/最高薪资输入；保存草稿和提审都通过同一个 `validateFields()` 路径跳过薪资必填与区间校验。
+   - 未勾选面议时继续校验最低/最高薪资必填、0 到 100000 元范围、最高薪资不得低于最低薪资。
+   - `toJobDraftInput` 继续在面议时输出 `salaryText: 面议` 和 `salaryNegotiable`，adapter 不丢面议状态。
+2. `apps/enterprise-web/src/app/globals.css`
+   - 新增发布/编辑职位抽屉分组标题与分隔样式；只用低噪音文字和细分隔线，不新增高亮块。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `curl -I http://127.0.0.1:3002/jobs`：HTTP 200。
+
+风险和后续：
+
+1. 本轮仅整理职位发布/编辑 Drawer 的表单分组和面议校验；真实薪资字段最终口径仍以后续 API/shared-kernel 职位契约为准。
+2. 当前 Drawer 仍使用 AntD `width` 属性，dev server 会提示该属性 deprecated；本轮未改 Drawer 宽度 API，避免混入非本任务改动。
+
+## 2026-06-30 `EW-JOB-ERROR-TOAST-01` 企业端职位列表错误 toast 化与发布抽屉收口
+
+本轮按用户截图反馈收口职位管理页验收问题；只改 `apps/enterprise-web` 和本 handoff，不改平台端、API、小程序、shared-kernel、根依赖或 lockfile。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - 职位列表加载失败不再显示红色 `Alert` 高亮块，不再把 `Failed to fetch` 等底层错误直接展示给用户。
+   - 列表加载失败统一使用 keyed toast：`加载失败`；重复请求失败时复用同一个 message key，避免弹太多。
+   - 列表空态改为低噪音文案：正常为空显示“暂无职位数据”，加载失败后显示“请稍后重试”。
+   - 职位列表区域不再渲染任何 “API 模式 / adapter 映射 / mock 数据 / 真实接口接入” 等开发态说明。
+   - 发布/编辑职位抽屉恢复“薪资面议”勾选控件，并放回最低薪资/最高薪资附近；选中后清空并禁用最低/最高薪资输入。
+   - 未选中面议时仍按 0 到 100000 元校验薪资范围，最高薪资不得低于最低薪资。
+2. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts`
+   - 移除职位列表结果中的 `message` 字段，避免未来页面误渲染开发态联调说明。
+   - 保留 `salaryNegotiable` 与 `salaryText: 面议` 的 adapter 承接逻辑，不丢失面议状态。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `curl -I http://127.0.0.1:3002/jobs`：HTTP 200。
+
+本地联调建议：
+
+1. 企业端本地优先不要设置 `NEXT_PUBLIC_API_BASE_URL`，让浏览器请求同源 `/api/v1`，再由 `apps/enterprise-web/next.config.ts` rewrite 到 API `3001`。
+2. 如果设置 `NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:3001/api/v1` 让浏览器从 `3002` 直连 `3001`，需要 API 开 CORS；本轮不改 API。
+3. 登录/session 开发入口保留；业务 mock 仍仅显式 opt-in。
+
+风险和后续：
+
+1. 本轮只处理职位页系统加载失败和用户可见开发态提示；企业认证审核结果等业务状态说明类 `Alert` 未改。
+2. 其他企业端页面若后续出现纯接口失败红色块，应继续按 toast + 低噪音空态口径收口。
 
 ## 2026-06-30 `EW-JOB-AUTH-STATUS-HEADER-01` 企业端已入驻后职位 API 请求头修复
 

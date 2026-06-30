@@ -2,13 +2,15 @@ import type { CompanyAuthStatus, EnterpriseSession } from '@nuanyi/shared-kernel
 
 export type EnterpriseJobAuditStatus = 'draft' | 'platform_pending' | 'approved' | 'rejected';
 export type EnterpriseJobPublishStatus = 'not_published' | 'published' | 'offline';
+export type EnterpriseJobSalaryMode = 'range' | 'negotiable';
 export type EnterpriseJobAction =
   | 'view'
   | 'edit'
   | 'save_draft'
   | 'submit_for_review'
   | 'publish'
-  | 'unpublish';
+  | 'unpublish'
+  | 'delete';
 
 export interface EnterpriseJobListQuery {
   keyword?: string;
@@ -25,6 +27,8 @@ export interface EnterpriseJobRecord {
   province?: string;
   district?: string;
   salaryText: string;
+  salaryMode?: EnterpriseJobSalaryMode;
+  salaryNegotiable?: boolean;
   salaryMin?: number;
   salaryMax?: number;
   workAddress: string;
@@ -44,7 +48,6 @@ export interface EnterpriseJobListResult {
   items: EnterpriseJobRecord[];
   total: number;
   apiReady: boolean;
-  message?: string;
 }
 
 export type EnterpriseJobDraftInput = Partial<
@@ -56,6 +59,8 @@ export type EnterpriseJobDraftInput = Partial<
     | 'province'
     | 'district'
     | 'salaryText'
+    | 'salaryMode'
+    | 'salaryNegotiable'
     | 'salaryMin'
     | 'salaryMax'
     | 'workAddress'
@@ -75,6 +80,7 @@ export interface EnterpriseJobSessionContext {
 
 type EnterpriseJobApiSource = 'mock' | 'api';
 type EnterpriseJobApiStatus = 'draft' | 'pending_audit' | 'audit_rejected' | 'approved' | 'published' | 'offline';
+type EnterpriseJobApiSalaryMode = 'range' | 'negotiable';
 
 interface EnterpriseJobApiResponse<T> {
   success: boolean;
@@ -91,7 +97,9 @@ interface EnterpriseJobApiRecord {
   id?: string;
   title?: string;
   city?: string;
+  salaryMode?: EnterpriseJobApiSalaryMode;
   salaryText?: string;
+  salaryNegotiable?: boolean;
   salaryMin?: number;
   salaryMax?: number;
   experienceRequirement?: string;
@@ -119,9 +127,10 @@ interface EnterpriseJobApiDraftInput {
   jobId?: string;
   title: string;
   city: string;
-  salaryMin: number;
-  salaryMax: number;
-  salaryText: string;
+  salaryMode: EnterpriseJobApiSalaryMode;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  salaryText?: string;
   experienceRequirement?: string;
   educationRequirement?: string;
   accessibilityTags?: string[];
@@ -132,7 +141,7 @@ interface EnterpriseJobApiDraftInput {
 }
 
 const jobApiSource: EnterpriseJobApiSource =
-  process.env.NEXT_PUBLIC_ENTERPRISE_JOB_API_SOURCE === 'api' ? 'api' : 'mock';
+  process.env.NEXT_PUBLIC_ENTERPRISE_JOB_API_SOURCE === 'mock' ? 'mock' : 'api';
 
 const jobApiBaseUrl = normalizeClientApiBaseUrl(
   process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
@@ -153,6 +162,8 @@ const mockJobs: EnterpriseJobRecord[] = [
     city: '杭州',
     district: '西湖区',
     salaryText: '5-7K',
+    salaryMode: 'range',
+    salaryNegotiable: false,
     salaryMin: 5000,
     salaryMax: 7000,
     workAddress: '杭州市西湖区文三路 90 号',
@@ -173,6 +184,8 @@ const mockJobs: EnterpriseJobRecord[] = [
     city: '苏州',
     district: '工业园区',
     salaryText: '4-6K',
+    salaryMode: 'range',
+    salaryNegotiable: false,
     salaryMin: 4000,
     salaryMax: 6000,
     workAddress: '苏州市工业园区星湖街 328 号',
@@ -194,6 +207,8 @@ const mockJobs: EnterpriseJobRecord[] = [
     city: '上海',
     district: '徐汇区',
     salaryText: '6-8K',
+    salaryMode: 'range',
+    salaryNegotiable: false,
     salaryMin: 6000,
     salaryMax: 8000,
     workAddress: '上海市徐汇区漕溪北路 88 号',
@@ -214,6 +229,8 @@ const mockJobs: EnterpriseJobRecord[] = [
     city: '南京',
     district: '建邺区',
     salaryText: '5-8K',
+    salaryMode: 'range',
+    salaryNegotiable: false,
     salaryMin: 5000,
     salaryMax: 8000,
     workAddress: '南京市建邺区江东中路 258 号',
@@ -234,6 +251,8 @@ const mockJobs: EnterpriseJobRecord[] = [
     city: '宁波',
     district: '鄞州区',
     salaryText: '4-5K',
+    salaryMode: 'range',
+    salaryNegotiable: false,
     salaryMin: 4000,
     salaryMax: 5000,
     workAddress: '宁波市鄞州区中山东路 188 号',
@@ -282,7 +301,6 @@ export async function listEnterpriseJobs(
     items,
     total: items.length,
     apiReady: true,
-    message: '当前为企业端职位 mock 页面验收数据；真实接口接入后由 adapter 切换到 API。',
   };
 }
 
@@ -331,9 +349,12 @@ export async function saveEnterpriseJobDraft(
       throw new Error('职位不存在或已被删除');
     }
     const current = mockJobs[jobIndex];
+    const salaryMode = resolveEnterpriseJobSalaryMode(input);
     const nextJob = normalizeActions({
       ...current,
       ...input,
+      salaryMode,
+      salaryNegotiable: salaryMode === 'negotiable',
       // 已上架职位编辑保存草稿不改当前公开状态；提交审核时再按 P0 规则从小程序下架。
       auditStatus: current.auditStatus === 'approved' ? current.auditStatus : 'draft',
       updatedAt: now,
@@ -342,11 +363,14 @@ export async function saveEnterpriseJobDraft(
     return { ...nextJob };
   }
 
+  const salaryMode = resolveEnterpriseJobSalaryMode(input);
   const nextJob = normalizeActions({
     jobId: `job-${Date.now()}`,
     title: input.title?.trim() || '未命名职位',
     city: input.city?.trim() || '待填写',
     salaryText: input.salaryText?.trim() || '面议',
+    salaryMode,
+    salaryNegotiable: salaryMode === 'negotiable',
     salaryMin: input.salaryMin,
     salaryMax: input.salaryMax,
     workAddress: input.workAddress?.trim() || '待填写工作地址',
@@ -455,6 +479,27 @@ export async function unpublishEnterpriseJob(
   return { ...nextJob };
 }
 
+export async function deleteEnterpriseJob(
+  jobId: string,
+  sessionContext: EnterpriseJobSessionContext,
+): Promise<void> {
+  ensureEnterpriseJobSessionContext(sessionContext);
+  if (jobApiSource === 'api') {
+    throw new Error('职位删除接口尚未接入，暂不能删除真实职位');
+  }
+
+  await waitForMockLatency();
+  const jobIndex = mockJobs.findIndex((item) => item.jobId === jobId);
+  if (jobIndex < 0) {
+    throw new Error('职位不存在或已被删除');
+  }
+  if (!['draft', 'rejected'].includes(mockJobs[jobIndex].auditStatus)) {
+    throw new Error('仅草稿或审核驳回职位可以删除');
+  }
+
+  mockJobs.splice(jobIndex, 1);
+}
+
 function ensureEnterpriseJobSessionContext(sessionContext: EnterpriseJobSessionContext) {
   if (
     !sessionContext.companyId
@@ -498,7 +543,6 @@ async function listEnterpriseJobsFromApi(
     items: items.map(fromEnterpriseJobApiRecord),
     total: Array.isArray(data) ? data.length : data.total ?? items.length,
     apiReady: true,
-    message: '当前已切换为职位真实 API 模式；状态展示仍经企业端 adapter 映射。',
   };
 }
 
@@ -526,12 +570,13 @@ function toEnterpriseJobApiStatusFilter(query: EnterpriseJobListQuery): Enterpri
 }
 
 function toEnterpriseJobApiDraftInput(input: EnterpriseJobDraftInput): EnterpriseJobApiDraftInput {
-  const salaryRange = parseSalaryText(input.salaryText);
-  const salaryText = input.salaryText?.trim();
+  const salaryMode = resolveEnterpriseJobSalaryMode(input);
+  const salaryRange = salaryMode === 'range' ? parseSalaryText(input.salaryText) : undefined;
+  const salaryText = salaryMode === 'negotiable' ? '面议' : input.salaryText?.trim();
   if (!input.title?.trim() || !input.city?.trim() || !input.workAddress?.trim() || !input.description?.trim()) {
     throw new Error('请先补齐职位标题、城市、工作地址和职位详情');
   }
-  if (!salaryText) {
+  if (!salaryText && salaryMode === 'range') {
     throw new Error('请填写职位薪资范围');
   }
 
@@ -539,8 +584,9 @@ function toEnterpriseJobApiDraftInput(input: EnterpriseJobDraftInput): Enterpris
     jobId: input.jobId,
     title: input.title.trim(),
     city: input.city.trim(),
-    salaryMin: salaryRange.salaryMin,
-    salaryMax: salaryRange.salaryMax,
+    salaryMode,
+    salaryMin: salaryRange?.salaryMin,
+    salaryMax: salaryRange?.salaryMax,
     salaryText,
     experienceRequirement: input.experienceRequirement,
     educationRequirement: input.educationRequirement,
@@ -550,6 +596,14 @@ function toEnterpriseJobApiDraftInput(input: EnterpriseJobDraftInput): Enterpris
     workAddress: input.workAddress.trim(),
     description: input.description.trim(),
   };
+}
+
+function resolveEnterpriseJobSalaryMode(input: Pick<EnterpriseJobDraftInput, 'salaryMode' | 'salaryNegotiable'>): EnterpriseJobSalaryMode {
+  if (input.salaryMode) {
+    return input.salaryMode;
+  }
+
+  return input.salaryNegotiable ? 'negotiable' : 'range';
 }
 
 function parseSalaryText(value: string | undefined): { salaryMin: number; salaryMax: number } {
@@ -571,13 +625,19 @@ function fromEnterpriseJobApiRecord(record: EnterpriseJobApiRecord): EnterpriseJ
   }
 
   const status = record.status ?? record.jobStatus ?? 'draft';
+  const salaryMode = record.salaryMode ?? (record.salaryNegotiable ? 'negotiable' : 'range');
+  const salaryText = salaryMode === 'negotiable'
+    ? '面议'
+    : record.salaryText ?? formatSalaryText(record.salaryMin, record.salaryMax);
   return normalizeActions({
     jobId,
     title: record.title ?? '未命名职位',
     province: record.province,
     city: record.city ?? '待填写',
     district: record.district,
-    salaryText: record.salaryText ?? formatSalaryText(record.salaryMin, record.salaryMax),
+    salaryText,
+    salaryMode,
+    salaryNegotiable: salaryMode === 'negotiable',
     salaryMin: record.salaryMin,
     salaryMax: record.salaryMax,
     workAddress: record.workAddress ?? record.address ?? '待填写工作地址',
@@ -673,6 +733,15 @@ async function resolveEnterpriseJobApiErrorMessage(response: Response): Promise<
 }
 
 function toReadableEnterpriseJobApiError(message: string): string {
+  const normalizedMessage = message.toLowerCase();
+  if (
+    normalizedMessage.includes('internal server error')
+    || normalizedMessage.includes('failed to fetch')
+    || message.includes('500')
+  ) {
+    return '系统错误';
+  }
+
   if (message.includes('salaryMin') || message.includes('salaryMax') || message.includes('salaryText')) {
     return '职位薪资范围格式不正确';
   }
@@ -687,11 +756,12 @@ function toReadableEnterpriseJobApiError(message: string): string {
 function normalizeActions(job: EnterpriseJobRecord): EnterpriseJobRecord {
   const actions: EnterpriseJobAction[] = ['view'];
 
-  if (job.auditStatus !== 'platform_pending') {
+  if (job.auditStatus !== 'platform_pending' && job.publishStatus !== 'published') {
     actions.push('edit');
   }
   if (job.auditStatus === 'draft' || job.auditStatus === 'rejected') {
     actions.push('submit_for_review');
+    actions.push('delete');
   }
   if (job.auditStatus === 'approved' && job.publishStatus !== 'published') {
     actions.push('publish');

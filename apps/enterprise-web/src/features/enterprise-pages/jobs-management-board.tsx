@@ -6,12 +6,11 @@ import {
   ReloadOutlined,
 } from '@ant-design/icons';
 import {
-  Alert,
   Button,
   Card,
   Cascader,
+  Checkbox,
   Col,
-  Descriptions,
   Drawer,
   Empty,
   Form,
@@ -23,9 +22,11 @@ import {
   Space,
   Table,
   Tabs,
+  Tooltip,
   Typography,
   message,
 } from 'antd';
+import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import type { EnterpriseSession } from '@nuanyi/shared-kernel';
 
@@ -36,6 +37,7 @@ import {
 } from './company/company-onboarding-constants';
 import {
   createEnterpriseJobSessionContext,
+  deleteEnterpriseJob,
   getEnterpriseJob,
   listEnterpriseJobs,
   publishEnterpriseJob,
@@ -47,6 +49,7 @@ import {
   type EnterpriseJobListQuery,
   type EnterpriseJobRecord,
   type EnterpriseJobPublishStatus,
+  type EnterpriseJobSalaryMode,
 } from './jobs/job-management-adapter';
 
 const auditStatusMeta: Record<EnterpriseJobAuditStatus, { label: string; color: string }> = {
@@ -66,9 +69,10 @@ const actionLabelMap: Record<EnterpriseJobAction, string> = {
   view: '查看',
   edit: '编辑',
   save_draft: '保存草稿',
-  submit_for_review: '提交审核',
+  submit_for_review: '提审',
   publish: '上架',
   unpublish: '下架',
+  delete: '删除',
 };
 
 const initialQuery: EnterpriseJobListQuery = {
@@ -79,6 +83,7 @@ const initialQuery: EnterpriseJobListQuery = {
 type JobEditorValues = Pick<
   EnterpriseJobRecord,
   | 'title'
+  | 'salaryMode'
   | 'salaryMin'
   | 'salaryMax'
   | 'workAddress'
@@ -88,6 +93,7 @@ type JobEditorValues = Pick<
   | 'accessibilityTags'
 > & {
   regionPath?: string[];
+  salaryNegotiable?: boolean;
 };
 type JobPublishTabKey = 'all' | 'pending_publish' | 'published' | 'offline' | 'draft';
 type JobQueryFormValues = Omit<EnterpriseJobListQuery, 'auditStatus' | 'publishStatus'> & {
@@ -128,6 +134,11 @@ const accessibilityTagOptions = [
   { label: '弹性通勤', value: '弹性通勤' },
 ];
 
+const jobTitleMaxLength = 14;
+const jobDescriptionMaxLength = 1000;
+const jobAddressMaxLength = 30;
+const salaryMaxValue = 100000;
+
 function getCityPickerValue(job: EnterpriseJobRecord | undefined): string[] | undefined {
   if (!job?.province || !job.city || !job.district) {
     return undefined;
@@ -139,9 +150,12 @@ function getCityPickerValue(job: EnterpriseJobRecord | undefined): string[] | un
 function toJobDraftInput(values: JobEditorValues, jobId: string | undefined) {
   const { regionPath, ...draftValues } = values;
   const [province, city, district] = regionPath ?? [];
-  const salaryText = values.salaryMin && values.salaryMax
+  const salaryText = values.salaryNegotiable
+    ? '面议'
+    : values.salaryMin !== undefined && values.salaryMax !== undefined
     ? `${Math.round(values.salaryMin / 1000)}-${Math.round(values.salaryMax / 1000)}K`
     : undefined;
+  const salaryMode: EnterpriseJobSalaryMode = values.salaryNegotiable ? 'negotiable' : 'range';
 
   return {
     ...draftValues,
@@ -149,8 +163,25 @@ function toJobDraftInput(values: JobEditorValues, jobId: string | undefined) {
     province,
     city,
     district,
+    salaryMode,
     salaryText,
   };
+}
+
+function JobEditorSection({ children, title }: { children: ReactNode; title: string }) {
+  return (
+    <Space className="enterprise-job-editor-section" direction="vertical" size={12}>
+      <div className="enterprise-job-editor-section-header">
+        <span className="enterprise-job-editor-section-accent" aria-hidden="true" />
+        <Typography.Text strong className="enterprise-job-editor-section-title">
+          {title}
+        </Typography.Text>
+      </div>
+      <div className="enterprise-job-editor-section-body">
+        {children}
+      </div>
+    </Space>
+  );
 }
 
 function normalizeJobQuery(query: JobQueryFormValues): EnterpriseJobListQuery {
@@ -221,19 +252,47 @@ function formatJobRegion(job: EnterpriseJobRecord): string {
 }
 
 function formatSalaryValue(value: number | undefined, fallback: string): string {
-  return value ? `${value} 元/月` : fallback;
+  return value !== undefined && value !== null ? `${value} 元/月` : fallback;
+}
+
+function formatRichTextPreview(value: string | undefined): string {
+  return value?.trim() || '暂无';
+}
+
+function canRunJobAction(job: EnterpriseJobRecord, action: EnterpriseJobAction): boolean {
+  return job.availableActions.includes(action);
+}
+
+function getDisabledActionTip(job: EnterpriseJobRecord, action: EnterpriseJobAction): string | undefined {
+  if (action === 'edit' && job.publishStatus === 'published') {
+    return '需要先下架，才可编辑';
+  }
+  if (action === 'submit_for_review' && !canRunJobAction(job, action)) {
+    return '仅草稿或审核驳回职位可提审';
+  }
+  if (action === 'publish' && !canRunJobAction(job, action)) {
+    return '仅审核通过且待上架/已下架职位可上架';
+  }
+  if (action === 'unpublish' && !canRunJobAction(job, action)) {
+    return '仅已上架职位可下架';
+  }
+  if (action === 'delete' && !canRunJobAction(job, action)) {
+    return '仅草稿或审核驳回职位可删除';
+  }
+
+  return undefined;
 }
 
 export function JobsManagementBoard({ session }: { session: EnterpriseSession }) {
   const [messageApi, messageContextHolder] = message.useMessage();
   const [queryForm] = Form.useForm<JobQueryFormValues>();
   const [editorForm] = Form.useForm<JobEditorValues>();
+  const salaryNegotiable = Form.useWatch('salaryNegotiable', editorForm);
   const sessionContext = useMemo(() => createEnterpriseJobSessionContext(session), [session]);
   const [jobs, setJobs] = useState<EnterpriseJobRecord[]>([]);
   const [apiReady, setApiReady] = useState(true);
-  const [notice, setNotice] = useState<string>();
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string>();
+  const [hasLoadError, setHasLoadError] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<EnterpriseJobRecord>();
@@ -257,16 +316,16 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
 
   async function loadJobs(query: JobQueryFormValues = initialQuery) {
     setLoading(true);
-    setLoadError(undefined);
+    setHasLoadError(false);
     try {
       const result = await listEnterpriseJobs(normalizeJobQuery(query), sessionContext);
       setJobs(result.items);
       setApiReady(result.apiReady);
-      setNotice(result.message);
-    } catch (error) {
+    } catch {
       setJobs([]);
       setApiReady(false);
-      setLoadError(error instanceof Error ? error.message : '职位列表加载失败');
+      setHasLoadError(true);
+      messageApi.error({ key: 'jobs-load-error', content: '加载失败' });
     } finally {
       setLoading(false);
     }
@@ -282,16 +341,16 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
         }
         setJobs(result.items);
         setApiReady(result.apiReady);
-        setNotice(result.message);
-        setLoadError(undefined);
+        setHasLoadError(false);
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         if (ignore) {
           return;
         }
         setJobs([]);
         setApiReady(false);
-        setLoadError(error instanceof Error ? error.message : '职位列表加载失败');
+        setHasLoadError(true);
+        messageApi.error({ key: 'jobs-load-error', content: '加载失败' });
       })
       .finally(() => {
         if (!ignore) {
@@ -302,7 +361,20 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     return () => {
       ignore = true;
     };
-  }, [sessionContext]);
+  }, [messageApi, sessionContext]);
+
+  useEffect(() => {
+    if (salaryNegotiable) {
+      editorForm.setFieldsValue({
+        salaryMin: undefined,
+        salaryMax: undefined,
+      });
+      editorForm.setFields([
+        { name: 'salaryMin', errors: [] },
+        { name: 'salaryMax', errors: [] },
+      ]);
+    }
+  }, [editorForm, salaryNegotiable]);
 
   function openCreateDrawer() {
     setEditingJob(undefined);
@@ -311,6 +383,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       regionPath: [...defaultRegisteredRegion],
       workAddress: defaultRegisteredAddress,
       accessibilityTags: ['无障碍办公'],
+      salaryNegotiable: false,
     });
     setEditorOpen(true);
   }
@@ -320,8 +393,10 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     editorForm.setFieldsValue({
       title: job.title,
       regionPath: getCityPickerValue(job),
+      salaryMode: job.salaryMode,
       salaryMin: job.salaryMin,
       salaryMax: job.salaryMax,
+      salaryNegotiable: job.salaryNegotiable,
       workAddress: job.workAddress,
       description: job.description,
       experienceRequirement: job.experienceRequirement,
@@ -379,6 +454,25 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     }
   }
 
+  function insertDescriptionTemplate(template: string) {
+    const currentValue = editorForm.getFieldValue('description')?.trim();
+    editorForm.setFieldValue('description', currentValue ? `${currentValue}\n${template}` : template);
+  }
+
+  function validateSalaryValue(label: string, value: number | undefined): Promise<void> {
+    if (editorForm.getFieldValue('salaryNegotiable') === true) {
+      return Promise.resolve();
+    }
+    if (value === undefined || value === null) {
+      return Promise.reject(new Error(`请输入${label}`));
+    }
+    if (value < 0 || value > salaryMaxValue) {
+      return Promise.reject(new Error(`${label}需在 0 到 100000 元之间`));
+    }
+
+    return Promise.resolve();
+  }
+
   async function handleAction(action: EnterpriseJobAction, job?: EnterpriseJobRecord) {
     try {
       if (action === 'view' && job) {
@@ -396,10 +490,12 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
         await publishEnterpriseJob(job.jobId, sessionContext);
       } else if (action === 'unpublish' && job) {
         await unpublishEnterpriseJob(job.jobId, sessionContext);
+      } else if (action === 'delete' && job) {
+        await deleteEnterpriseJob(job.jobId, sessionContext);
       }
 
       await loadJobs(queryForm.getFieldsValue(true));
-      messageApi.success(`${actionLabelMap[action]}成功`);
+      messageApi.success(action === 'delete' ? '职位已删除' : `${actionLabelMap[action]}成功`);
     } catch (error) {
       messageApi.warning(error instanceof Error ? error.message : '职位操作暂不可用');
     }
@@ -464,35 +560,77 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       key: 'actions',
       width: 148,
       render: (_: unknown, row: EnterpriseJobRecord) => (
-        <Space size={4} wrap>
-          {row.availableActions.includes('edit') ? (
-            <Button type="link" onClick={() => void handleAction('edit', row)}>
-              编辑
-            </Button>
-          ) : null}
-          {row.availableActions.includes('view') ? (
+        <Space direction="vertical" size={2} className="enterprise-job-actions">
+          <Space size={8} wrap={false} className="enterprise-job-action-row">
             <Button type="link" onClick={() => void handleAction('view', row)}>
               查看
             </Button>
-          ) : null}
-          {row.availableActions.filter((action) => !['edit', 'view', 'save_draft'].includes(action)).map((action) => (
-            action === 'unpublish' ? (
-              <Popconfirm
-                key={action}
-                title="确认下架该职位？"
-                description="下架后小程序端将不再展示该职位。"
-                okText="确认下架"
-                cancelText="取消"
-                onConfirm={() => void handleAction(action, row)}
-              >
-                <Button type="link">{actionLabelMap[action]}</Button>
-              </Popconfirm>
-            ) : (
-              <Button key={action} type="link" onClick={() => void handleAction(action, row)}>
-                {actionLabelMap[action]}
-              </Button>
-            )
-          ))}
+            <Tooltip title={getDisabledActionTip(row, 'edit')}>
+              <span>
+                <Button
+                  type="link"
+                  disabled={!canRunJobAction(row, 'edit') || row.publishStatus === 'published'}
+                  onClick={() => void handleAction('edit', row)}
+                >
+                  编辑
+                </Button>
+              </span>
+            </Tooltip>
+          </Space>
+          <Space size={8} wrap={false} className="enterprise-job-action-row">
+            <Tooltip title={getDisabledActionTip(row, 'submit_for_review')}>
+              <span>
+                <Button
+                  type="link"
+                  disabled={!canRunJobAction(row, 'submit_for_review')}
+                  onClick={() => void handleAction('submit_for_review', row)}
+                >
+                  提审
+                </Button>
+              </span>
+            </Tooltip>
+            <Tooltip title={getDisabledActionTip(row, 'publish')}>
+              <span>
+                <Button
+                  type="link"
+                  disabled={!canRunJobAction(row, 'publish')}
+                  onClick={() => void handleAction('publish', row)}
+                >
+                  上架
+                </Button>
+              </span>
+            </Tooltip>
+          </Space>
+          <Space size={8} wrap={false} className="enterprise-job-action-row">
+            <Tooltip title={getDisabledActionTip(row, 'unpublish')}>
+              <span>
+                <Popconfirm
+                  title="确认下架该职位？"
+                  description="下架后小程序端将不再展示该职位。"
+                  okText="确认下架"
+                  cancelText="取消"
+                  disabled={!canRunJobAction(row, 'unpublish')}
+                  onConfirm={() => void handleAction('unpublish', row)}
+                >
+                  <Button type="link" disabled={!canRunJobAction(row, 'unpublish')}>下架</Button>
+                </Popconfirm>
+              </span>
+            </Tooltip>
+            <Tooltip title={getDisabledActionTip(row, 'delete')}>
+              <span>
+                <Popconfirm
+                  title="确认删除该职位？"
+                  description="删除后将从职位列表移除，仅草稿和审核驳回职位可删除。"
+                  okText="确认删除"
+                  cancelText="取消"
+                  disabled={!canRunJobAction(row, 'delete')}
+                  onConfirm={() => void handleAction('delete', row)}
+                >
+                  <Button type="link" danger disabled={!canRunJobAction(row, 'delete')}>删除</Button>
+                </Popconfirm>
+              </span>
+            </Tooltip>
+          </Space>
         </Space>
       ),
     },
@@ -566,23 +704,6 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                 items={publishTabItems}
                 onChange={(key) => setActivePublishTab(key as JobPublishTabKey)}
               />
-              {notice ? (
-                <Alert
-                  type="info"
-                  showIcon
-                  message={notice}
-                  style={{ marginBottom: 16 }}
-                />
-              ) : null}
-              {loadError ? (
-                <Alert
-                  type="error"
-                  showIcon
-                  message="职位列表加载失败"
-                  description={loadError}
-                  style={{ marginBottom: 16 }}
-                />
-              ) : null}
               <Table
                 rowKey="jobId"
                 columns={jobColumns}
@@ -592,12 +713,12 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                   emptyText: (
                     <Empty
                       image={Empty.PRESENTED_IMAGE_SIMPLE}
-                      description={apiReady ? '暂无职位数据' : '职位 API 尚未接入，暂不展示本地 mock 数据'}
+                      description={hasLoadError ? '请稍后重试' : '暂无职位数据'}
                     />
                   ),
                 }}
                 pagination={{ pageSize: initialQuery.pageSize, total: filteredJobs.length, showSizeChanger: false }}
-                scroll={{ x: 1044 }}
+                scroll={{ x: 1112 }}
               />
             </Card>
           </Space>
@@ -613,120 +734,158 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
           <Space style={{ display: 'flex', justifyContent: 'center' }}>
             <Button onClick={handleSaveDraft} loading={saving}>保存草稿</Button>
             <Button type="primary" onClick={handleSubmitReviewFromEditor} loading={saving}>
-              提交审核
+              提审
             </Button>
           </Space>
         )}
       >
-        {editingJob?.publishStatus === 'published' ? (
-          <Alert
-            type="warning"
-            showIcon
-            message="已上架职位编辑后提交审核，将按 P0 规则先从小程序下架。"
-            style={{ marginBottom: 16 }}
-          />
-        ) : null}
-        <Form form={editorForm} layout="vertical" requiredMark="optional">
-          <Form.Item
-            label="职位标题"
-            name="title"
-            rules={[{ required: true, message: '请输入职位标题' }]}
-          >
-            <Input placeholder="例如：客服专员" />
-          </Form.Item>
-          <Row gutter={16}>
-            <Col xs={24} md={12}>
-              <Form.Item
-                label="经验要求"
-                name="experienceRequirement"
-                rules={[{ required: true, message: '请选择经验要求' }]}
-              >
-                <Select placeholder="请选择经验要求" options={experienceRequirementOptions} />
-              </Form.Item>
-            </Col>
-            <Col xs={24} md={12}>
-              <Form.Item
-                label="学历要求"
-                name="educationRequirement"
-                rules={[{ required: true, message: '请选择学历要求' }]}
-              >
-                <Select placeholder="请选择学历要求" options={educationRequirementOptions} />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Row gutter={16}>
-            <Col xs={24} md={12}>
-              <Form.Item
-                label="最低薪资"
-                name="salaryMin"
-                rules={[{ required: true, message: '请选择最低薪资' }]}
-              >
-                <InputNumber
-                  min={3000}
-                  max={50000}
-                  step={1000}
-                  addonAfter="元/月"
-                  style={{ width: '100%' }}
-                />
-              </Form.Item>
-            </Col>
-            <Col xs={24} md={12}>
-              <Form.Item
-                label="最高薪资"
-                name="salaryMax"
-                dependencies={['salaryMin']}
-                rules={[
-                  { required: true, message: '请选择最高薪资' },
-                  ({ getFieldValue }) => ({
-                    validator(_, value: number | undefined) {
-                      const salaryMin = getFieldValue('salaryMin') as number | undefined;
-                      if (!value || !salaryMin || value >= salaryMin) {
-                        return Promise.resolve();
-                      }
+        <Form form={editorForm} layout="vertical" requiredMark={false}>
+          <JobEditorSection title="职位基础信息">
+            <Form.Item
+              label="职位标题"
+              name="title"
+              rules={[
+                { required: true, message: '请输入职位标题' },
+                { max: jobTitleMaxLength, message: '职位标题需在 14 个字以内' },
+              ]}
+            >
+              <Input maxLength={jobTitleMaxLength} showCount placeholder="例如：客服专员" />
+            </Form.Item>
+            <Row gutter={16}>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  label="经验要求"
+                  name="experienceRequirement"
+                  rules={[{ required: true, message: '请选择经验要求' }]}
+                >
+                  <Select placeholder="请选择经验要求" options={experienceRequirementOptions} />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  label="学历要求"
+                  name="educationRequirement"
+                  rules={[{ required: true, message: '请选择学历要求' }]}
+                >
+                  <Select placeholder="请选择学历要求" options={educationRequirementOptions} />
+                </Form.Item>
+              </Col>
+            </Row>
+          </JobEditorSection>
 
-                      return Promise.reject(new Error('最高薪资不能低于最低薪资'));
+          <JobEditorSection title="薪资信息">
+            <Form.Item name="salaryNegotiable" valuePropName="checked" style={{ marginBottom: 4 }}>
+              <Checkbox>薪资面议</Checkbox>
+            </Form.Item>
+            <Row gutter={16} align="top">
+              <Col xs={24} md={12}>
+                <Form.Item
+                  label="最低薪资"
+                  name="salaryMin"
+                  rules={[
+                    {
+                      validator: (_, value: number | undefined) => validateSalaryValue('最低薪资', value),
                     },
-                  }),
-                ]}
-              >
-                <InputNumber
-                  min={3000}
-                  max={50000}
-                  step={1000}
-                  addonAfter="元/月"
-                  style={{ width: '100%' }}
-                />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Form.Item
-            label="工作城市"
-            name="regionPath"
-            rules={[{ required: true, message: '请选择工作城市' }]}
-          >
-            <Cascader options={[...regionCascaderOptions]} placeholder="请选择省 / 市 / 区" />
-          </Form.Item>
-          <Form.Item
-            label="详细地址"
-            name="workAddress"
-            rules={[{ required: true, message: '请输入详细地址' }]}
-          >
-            <Input placeholder="请输入详细地址；真实地图选点等待 API/地图能力接入" />
-          </Form.Item>
-          <Form.Item label="无障碍适配" name="accessibilityTags">
-            <Select
-              mode="multiple"
-              placeholder="请选择无障碍适配"
-              options={accessibilityTagOptions}
-            />
-          </Form.Item>
-          <Form.Item
-            label="职位详情"
-            name="description"
-            rules={[{ required: true, message: '请输入职位详情' }]}
-          >
-            <Input.TextArea rows={5} placeholder="写明岗位职责、任职要求和无障碍支持条件" />
-          </Form.Item>
+                  ]}
+                >
+                  <InputNumber
+                    disabled={salaryNegotiable}
+                    step={1000}
+                    addonAfter="元/月"
+                    style={{ width: '100%' }}
+                  />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  label="最高薪资"
+                  name="salaryMax"
+                  dependencies={['salaryMin', 'salaryNegotiable']}
+                  rules={[
+                    ({ getFieldValue }) => ({
+                      validator(_, value: number | undefined) {
+                        const isNegotiable = getFieldValue('salaryNegotiable') === true;
+                        const salaryMin = getFieldValue('salaryMin') as number | undefined;
+                        return validateSalaryValue('最高薪资', value)
+                          .then(() => {
+                            if (isNegotiable || salaryMin === undefined || salaryMin === null || value === undefined || value === null || value >= salaryMin) {
+                              return Promise.resolve();
+                            }
+
+                            return Promise.reject(new Error('最高薪资不能低于最低薪资'));
+                          });
+                      },
+                    }),
+                  ]}
+                >
+                  <InputNumber
+                    disabled={salaryNegotiable}
+                    step={1000}
+                    addonAfter="元/月"
+                    style={{ width: '100%' }}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+          </JobEditorSection>
+
+          <JobEditorSection title="地点信息">
+            <Form.Item
+              label="工作城市"
+              name="regionPath"
+              rules={[{ required: true, message: '请选择工作城市' }]}
+            >
+              <Cascader options={[...regionCascaderOptions]} placeholder="请选择省 / 市 / 区" />
+            </Form.Item>
+            <Form.Item
+              label="详细地址"
+              name="workAddress"
+              rules={[
+                { required: true, message: '请输入详细地址' },
+                { max: jobAddressMaxLength, message: '详细地址需在 30 个字以内' },
+              ]}
+            >
+              <Input maxLength={jobAddressMaxLength} showCount placeholder="请输入详细地址；真实地图选点等待 API/地图能力接入" />
+            </Form.Item>
+          </JobEditorSection>
+
+          <JobEditorSection title="详情信息">
+            <Form.Item
+              label="无障碍适配"
+              name="accessibilityTags"
+              rules={[
+                {
+                  validator(_, value: string[] | undefined) {
+                    if ((value?.length ?? 0) > 3) {
+                      return Promise.reject(new Error('无障碍适配最多选择 3 个标签'));
+                    }
+                    if (value?.some((item) => item.length > 6)) {
+                      return Promise.reject(new Error('无障碍适配单个标签需在 6 个字以内'));
+                    }
+
+                    return Promise.resolve();
+                  },
+                },
+              ]}
+            >
+              <Select
+                mode="multiple"
+                maxCount={3}
+                placeholder="请选择无障碍适配"
+                options={accessibilityTagOptions}
+              />
+            </Form.Item>
+            <Form.Item
+              label="职位详情"
+              name="description"
+              rules={[
+                { required: true, message: '请输入职位详情' },
+                { max: jobDescriptionMaxLength, message: '职位详情需在 1000 字以内' },
+              ]}
+            >
+              <RichTextDescriptionInput onInsertTemplate={insertDescriptionTemplate} />
+            </Form.Item>
+          </JobEditorSection>
         </Form>
       </Drawer>
 
@@ -747,28 +906,88 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       >
         {detailJob ? (
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <Descriptions column={1} bordered size="small">
-              <Descriptions.Item label="职位名称">{detailJob.title}</Descriptions.Item>
-              <Descriptions.Item label="经验要求">{detailJob.experienceRequirement ?? '不限'}</Descriptions.Item>
-              <Descriptions.Item label="学历要求">{detailJob.educationRequirement ?? '不限'}</Descriptions.Item>
-              <Descriptions.Item label="最低薪资">
-                {formatSalaryValue(detailJob.salaryMin, detailJob.salaryText)}
-              </Descriptions.Item>
-              <Descriptions.Item label="最高薪资">
-                {formatSalaryValue(detailJob.salaryMax, detailJob.salaryText)}
-              </Descriptions.Item>
-              <Descriptions.Item label="工作城市">{formatJobRegion(detailJob)}</Descriptions.Item>
-              <Descriptions.Item label="详细地址">{detailJob.workAddress}</Descriptions.Item>
-              <Descriptions.Item label="无障碍适配">
-                {detailJob.accessibilityTags?.length ? detailJob.accessibilityTags.join('、') : '暂无'}
-              </Descriptions.Item>
-              <Descriptions.Item label="职位详情">{detailJob.description}</Descriptions.Item>
-            </Descriptions>
+            <div className="enterprise-job-detail-grid">
+              <JobDetailField label="职位名称" value={detailJob.title} wide />
+              <JobDetailField label="经验要求" value={detailJob.experienceRequirement ?? '不限'} />
+              <JobDetailField label="学历要求" value={detailJob.educationRequirement ?? '不限'} />
+              <JobDetailField label="最低薪资" value={detailJob.salaryMode === 'negotiable' ? '面议' : formatSalaryValue(detailJob.salaryMin, detailJob.salaryText)} />
+              <JobDetailField label="最高薪资" value={detailJob.salaryMode === 'negotiable' ? '面议' : formatSalaryValue(detailJob.salaryMax, detailJob.salaryText)} />
+              <JobDetailField label="工作城市" value={formatJobRegion(detailJob)} wide />
+              <JobDetailField label="详细地址" value={detailJob.workAddress} wide />
+              <JobDetailField
+                label="无障碍适配"
+                value={detailJob.accessibilityTags?.length ? detailJob.accessibilityTags.join('、') : '暂无'}
+                wide
+              />
+              <JobDetailField
+                label="职位详情"
+                value={formatRichTextPreview(detailJob.description)}
+                wide
+                multiline
+              />
+            </div>
           </Space>
         ) : (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无职位详情" />
         )}
       </Drawer>
     </Space>
+  );
+}
+
+function RichTextDescriptionInput({
+  value,
+  onChange,
+  onInsertTemplate,
+}: {
+  value?: string;
+  onChange?: (value: string) => void;
+  onInsertTemplate: (template: string) => void;
+}) {
+  return (
+    <Space direction="vertical" size={8} style={{ width: '100%' }}>
+      <Space size={8} wrap>
+        <Button size="small" onClick={() => onInsertTemplate('【岗位职责】')}>
+          岗位职责
+        </Button>
+        <Button size="small" onClick={() => onInsertTemplate('【任职要求】')}>
+          任职要求
+        </Button>
+        <Button size="small" onClick={() => onInsertTemplate('【无障碍支持】')}>
+          无障碍支持
+        </Button>
+      </Space>
+      <Input.TextArea
+        value={value}
+        onChange={(event) => onChange?.(event.target.value)}
+        rows={7}
+        maxLength={jobDescriptionMaxLength}
+        showCount
+        placeholder="可按岗位职责、任职要求、无障碍支持分段填写"
+      />
+    </Space>
+  );
+}
+
+function JobDetailField({
+  label,
+  value,
+  wide,
+  multiline,
+}: {
+  label: string;
+  value: string;
+  wide?: boolean;
+  multiline?: boolean;
+}) {
+  return (
+    <div className={wide ? 'enterprise-job-detail-field enterprise-job-detail-field-wide' : 'enterprise-job-detail-field'}>
+      <Typography.Text type="secondary" className="enterprise-job-detail-label">
+        {label}
+      </Typography.Text>
+      <Typography.Text className="enterprise-job-detail-value" style={{ whiteSpace: multiline ? 'pre-wrap' : undefined }}>
+        {value}
+      </Typography.Text>
+    </div>
   );
 }
