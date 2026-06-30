@@ -23,7 +23,6 @@ import {
   Space,
   Table,
   Tabs,
-  Tag,
   Typography,
   message,
 } from 'antd';
@@ -46,14 +45,14 @@ import {
 } from './jobs/job-management-adapter';
 
 const auditStatusMeta: Record<EnterpriseJobAuditStatus, { label: string; color: string }> = {
-  draft: { label: '草稿', color: 'default' },
-  platform_pending: { label: '待平台审核', color: 'processing' },
-  approved: { label: '审核通过', color: 'success' },
-  rejected: { label: '审核驳回', color: 'error' },
+  draft: { label: '草稿', color: '#8c8c8c' },
+  platform_pending: { label: '待审核', color: '#d48806' },
+  approved: { label: '审核通过', color: '#389e0d' },
+  rejected: { label: '审核驳回', color: '#cf1322' },
 };
 
 const publishStatusMeta: Record<EnterpriseJobPublishStatus, { label: string; color: string }> = {
-  not_published: { label: '未上架', color: 'default' },
+  not_published: { label: '待上架', color: 'default' },
   published: { label: '已上架', color: 'success' },
   offline: { label: '已下架', color: 'default' },
 };
@@ -76,7 +75,6 @@ type JobEditorValues = Pick<EnterpriseJobRecord, 'title' | 'city' | 'salaryText'
 type JobPublishTabKey = 'all' | 'pending_publish' | 'published' | 'offline' | 'draft';
 type JobQueryFormValues = Omit<EnterpriseJobListQuery, 'auditStatus' | 'publishStatus'> & {
   auditStatus?: EnterpriseJobAuditStatus | 'all';
-  publishStatus?: EnterpriseJobPublishStatus | 'draft' | 'all';
 };
 
 const publishTabLabels: Record<JobPublishTabKey, string> = {
@@ -98,12 +96,6 @@ function normalizeJobQuery(query: JobQueryFormValues): EnterpriseJobListQuery {
   }
   if (query.auditStatus && query.auditStatus !== 'all') {
     nextQuery.auditStatus = query.auditStatus;
-  }
-  if (query.publishStatus && query.publishStatus !== 'all' && query.publishStatus !== 'draft') {
-    nextQuery.publishStatus = query.publishStatus;
-  }
-  if (query.publishStatus === 'draft') {
-    nextQuery.auditStatus = 'draft';
   }
 
   return nextQuery;
@@ -133,6 +125,26 @@ function matchesPublishTab(job: EnterpriseJobRecord, tab: JobPublishTabKey): boo
 
 function getPublishTabCount(jobs: EnterpriseJobRecord[], tab: JobPublishTabKey): number {
   return jobs.filter((job) => matchesPublishTab(job, tab)).length;
+}
+
+function JobAuditStatusText({ status }: { status: EnterpriseJobAuditStatus }) {
+  const meta = auditStatusMeta[status];
+
+  return (
+    <Space size={8}>
+      <span
+        aria-hidden="true"
+        style={{
+          width: 8,
+          height: 8,
+          borderRadius: 999,
+          background: meta.color,
+          display: 'inline-block',
+        }}
+      />
+      <Typography.Text>{meta.label}</Typography.Text>
+    </Space>
+  );
 }
 
 export function JobsManagementBoard({ session }: { session: EnterpriseSession }) {
@@ -340,14 +352,19 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       sorter: (a: EnterpriseJobRecord, b: EnterpriseJobRecord) => a.applications - b.applications,
     },
     {
-      title: '审核 / 上架状态',
-      key: 'status',
-      width: 220,
-      render: (_: unknown, row: EnterpriseJobRecord) => (
-        <Space wrap>
-          <Tag color={auditStatusMeta[row.auditStatus].color}>{auditStatusMeta[row.auditStatus].label}</Tag>
-          <Tag color={publishStatusMeta[row.publishStatus].color}>{publishStatusMeta[row.publishStatus].label}</Tag>
-        </Space>
+      title: '审核状态',
+      dataIndex: 'auditStatus',
+      key: 'auditStatus',
+      width: 128,
+      render: (status: EnterpriseJobAuditStatus) => <JobAuditStatusText status={status} />,
+    },
+    {
+      title: '上架状态',
+      dataIndex: 'publishStatus',
+      key: 'publishStatus',
+      width: 112,
+      render: (status: EnterpriseJobPublishStatus) => (
+        <Typography.Text>{publishStatusMeta[status].label}</Typography.Text>
       ),
     },
     {
@@ -414,21 +431,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                       <Input placeholder="搜索职位名称、城市或负责人" allowClear />
                     </Form.Item>
                   </Col>
-                  <Col xs={24} sm={12} lg={5}>
-                    <Form.Item label="上架状态" name="publishStatus">
-                      <Select
-                        placeholder="全部"
-                        options={[
-                          { value: 'all', label: '全部' },
-                          { value: 'draft', label: '草稿' },
-                          { value: 'not_published', label: '未上架' },
-                          { value: 'published', label: '已上架' },
-                          { value: 'offline', label: '已下架' },
-                        ]}
-                      />
-                    </Form.Item>
-                  </Col>
-                  <Col xs={24} sm={12} lg={5}>
+                  <Col xs={24} sm={12} lg={7}>
                     <Form.Item label="审核状态" name="auditStatus">
                       <Select
                         placeholder="全部审核状态"
@@ -441,7 +444,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                       />
                     </Form.Item>
                   </Col>
-                  <Col xs={24} lg={6}>
+                  <Col xs={24} lg={9}>
                     <Form.Item label=" ">
                       <Space>
                         <Button type="primary" htmlType="submit" icon={<FileSearchOutlined />}>
@@ -596,14 +599,10 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
               <Descriptions.Item label="工作城市">{detailJob.city}</Descriptions.Item>
               <Descriptions.Item label="工作地址">{detailJob.workAddress}</Descriptions.Item>
               <Descriptions.Item label="审核状态">
-                <Tag color={auditStatusMeta[detailJob.auditStatus].color}>
-                  {auditStatusMeta[detailJob.auditStatus].label}
-                </Tag>
+                <JobAuditStatusText status={detailJob.auditStatus} />
               </Descriptions.Item>
               <Descriptions.Item label="上下架状态">
-                <Tag color={publishStatusMeta[detailJob.publishStatus].color}>
-                  {publishStatusMeta[detailJob.publishStatus].label}
-                </Tag>
+                {publishStatusMeta[detailJob.publishStatus].label}
               </Descriptions.Item>
               <Descriptions.Item label="投递数">{detailJob.applications}</Descriptions.Item>
               <Descriptions.Item label="更新时间">{detailJob.updatedAt}</Descriptions.Item>

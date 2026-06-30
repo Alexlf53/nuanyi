@@ -12,8 +12,38 @@
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 职位发布与职位审核 |
-| 当前任务 | `EW-JOB-MOCK-PAGE-UI-02` |
-| 任务状态 | 已按用户截图反馈完成职位页布局和筛选口径小修，默认仍走 mock；本地服务 `http://127.0.0.1:3002/jobs` 已确认 HTTP 200，待老梁 CR/集成 |
+| 当前任务 | `EW-JOB-LIST-UI-03` |
+| 任务状态 | 已按用户截图反馈完成职位列表列结构、状态展示和文案口径小修，默认仍走 mock；验证通过，待提交 |
+
+## 2026-06-30 `EW-JOB-LIST-UI-03` 职位列表状态与筛选口径小修
+
+本轮继续按用户截图反馈收口职位管理页列表区，不改 API、平台端、小程序或 shared-kernel。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - 将“发布职位”按钮移动到职位列表卡片右上角，替换原“状态与可执行动作以后端返回为准”提示文字。
+   - 去掉搜索区“上架状态”下拉框，只保留职位关键词和审核状态筛选。
+   - 列表列从“审核 / 上架状态”拆为 `审核状态`、`上架状态` 两列。
+   - 审核状态展示改为“彩色圆点 + 文案”：审核驳回红色、审核通过绿色、待审核黄色、草稿灰色。
+   - 上架状态改为普通文本，不再使用多彩 Tag。
+   - 展示文案由“未上架”改为“待上架”；adapter 内部 `not_published` key 未改，避免影响真实 API 映射。
+2. 文档同步：
+   - `docs/prd/2026-06-25-暖益企业端MVP-PRD.md`：`publish_status` 展示口径改为“待上架、已上架、已下架”。
+   - `docs/prd/2026-06-26-业务对象字段字典.md`：上下架状态展示口径改为“待上架、已上架、已下架”。
+   - `docs/prd/2026-06-26-三端页面字段清单.md` 未检出“未上架”残留，本轮无需修改。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+
+风险和后续：
+
+1. 本轮只改展示文案和企业端页面呈现，不改 shared-kernel/API 枚举。
+2. `not_published` 仍是企业端 adapter 内部状态 key；真实接口最终应由 shared-kernel/API 的 `JobStatus` 与展示元信息统一。
+3. 当前 Tabs 仍是 mock 页面验收口径下的前端本地过滤；真实 API 分页模式需要改为服务端查询/统计。
 
 ## 2026-06-30 `EW-JOB-MOCK-PAGE-UI-02` 职位页布局与上架状态筛选小修
 
