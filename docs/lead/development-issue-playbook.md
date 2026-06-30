@@ -15,6 +15,7 @@
 | 业务页拿占位模板冒充交付 | 只有标题卡、暂无数据、小卡片。 | 核心路由必须有筛选、统计、表格/列表、操作列。 | 验收打开具体业务路由，不用 dashboard 代替。 |
 | 单页后台壳冒充多路由 | 菜单很多，但实际只有首页或空占位。 | 建 P0 route matrix，每个核心路由有可验收骨架。 | 菜单项能打开对应路由，页面信息密度足够。 |
 | 页面高度和按钮职责混乱 | 切菜单高度跳动，Shell 和页面按钮重复。 | Shell 放全局动作，页面页头放页面动作；统一最小高度。 | 无重复主按钮，切菜单主体高度稳定。 |
+| 集成漏合配套样式/资源 | 页面结构在，但视觉退回旧版；子 worktree 有 CSS/asset，主集成没有。 | 合并 UI 任务时必须按组件、样式、adapter、静态资源、handoff 成套比对，不能只 cherry-pick TSX/业务文件。 | 主集成与子 worktree 关键样式类一致；页面刷新后视觉不回退。 |
 | 登录页像默认 demo | 只有居中小表单，缺品牌区。 | 桌面左右分栏，表单靠右，左侧放端名称/价值/轻插画。 | 桌面和窄屏都不溢出，登录逻辑不回退。 |
 | AntD v6 deprecated | 出现 `Space direction`、`Alert message` 等警告。 | `direction` 改 `orientation`，`Alert message` 改 `title`。 | AntD CLI lint 和浏览器控制台无相关警告。 |
 | App Router 运行时报 undefined | `Layout.Sider`、`Card.Meta` 构建过但浏览器崩。 | AntD 复合组件放 client component，server page 只组合数据。 | 浏览器无 overlay/hydration 错误。 |
