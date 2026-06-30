@@ -174,7 +174,7 @@ export class JobPostingDomainService {
   getLogs(auditTaskId: string, query: { page: number; pageSize: number }): JobPostingAuditLogsResult {
     const job = this.getByAuditTaskId(auditTaskId);
 
-    const allLogs = this.repository.listAuditHistory(auditTaskId).map((entry) => ({
+    const allLogs = this.repository.listAuditHistoryByJobId(job.jobId).map((entry) => ({
       operation: entry.operation,
       time: entry.time,
       remark: entry.remark ?? null,

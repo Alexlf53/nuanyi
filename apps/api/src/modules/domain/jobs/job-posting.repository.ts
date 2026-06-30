@@ -87,6 +87,13 @@ export class JobPostingRepository implements JobPostingRepositoryPort {
     );
   }
 
+  listAuditHistoryByJobId(jobId: string): JobPostingAuditHistoryEntry[] {
+    return Array.from(this.auditHistories.values())
+      .flat()
+      .filter((entry) => entry.jobId === jobId)
+      .sort((left, right) => left.time.localeCompare(right.time));
+  }
+
   private toAuditTask(job: JobPostingRecord): JobPostingAuditTask {
     return {
       auditTaskId: job.auditTaskId ?? '',

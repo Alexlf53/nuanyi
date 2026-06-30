@@ -64,6 +64,7 @@ export interface JobPostingRepositoryPort {
   listAuditTasks(status?: JobStatus): JobPostingAuditTask[];
   appendAuditHistory(entry: JobPostingAuditHistoryEntry): void;
   listAuditHistory(auditTaskId: string): JobPostingAuditHistoryEntry[];
+  listAuditHistoryByJobId(jobId: string): JobPostingAuditHistoryEntry[];
 }
 
 export const JobPostingLogOperations = {

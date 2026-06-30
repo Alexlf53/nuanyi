@@ -33,7 +33,7 @@ export class EnterpriseJobPostingApplicationService {
       return this.domainService.saveDraft({
         ...normalizedBody,
         companyId: session.companyId,
-        companyName: headers.companyName?.trim() || session.companyId,
+        companyName: this.normalizeHeaderText(headers.companyName) || session.companyId,
         accountId: session.accountId ?? '',
         companyAuthStatus: headers.companyAuthStatus === 'approved' ? 'approved' : 'platform_pending',
       });
@@ -178,5 +178,18 @@ export class EnterpriseJobPostingApplicationService {
     return value.filter((tag): tag is AccessibilityTag =>
       accessibilityTagOptions.includes(tag as AccessibilityTag),
     );
+  }
+
+  private normalizeHeaderText(value: string | undefined): string {
+    const trimmed = value?.trim();
+    if (!trimmed) {
+      return '';
+    }
+
+    try {
+      return decodeURIComponent(trimmed).trim();
+    } catch {
+      return trimmed;
+    }
   }
 }

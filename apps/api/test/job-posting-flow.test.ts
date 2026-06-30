@@ -88,6 +88,11 @@ class SpyJobPostingRepository implements JobPostingRepositoryPort {
     this.calls.push('listAuditHistory');
     return this.inner.listAuditHistory(auditTaskId);
   }
+
+  listAuditHistoryByJobId(jobId: string): JobPostingAuditHistoryEntry[] {
+    this.calls.push('listAuditHistoryByJobId');
+    return this.inner.listAuditHistoryByJobId(jobId);
+  }
 }
 
 function assertDomainError(error: unknown, code: JobPostingErrorCode) {
@@ -336,6 +341,68 @@ function runLegacyNegotiablePayloadCompatibility() {
   assert.equal(pending.salaryMode, 'negotiable');
 }
 
+function runEncodedCompanyNameHeaderCompatibility() {
+  const service = new EnterpriseJobPostingApplicationService(
+    createService(),
+    new EnterpriseSessionService(),
+  );
+  const draft = service.saveDraft(
+    {
+      companyId: baseInput.companyId,
+      accountId: baseInput.accountId,
+      companyName: encodeURIComponent(baseInput.companyName),
+      companyAuthStatus: 'approved',
+    },
+    baseInput,
+  );
+  assert.equal(draft.companyName, baseInput.companyName);
+
+  const pending = service.submit(draft.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  assert.equal(pending.companyName, baseInput.companyName);
+}
+
+function runCurrentAuditTaskAndJobLogAggregation() {
+  const service = createService();
+  const draft = service.saveDraft({
+    ...baseInput,
+    title: '重复提审职位',
+  });
+  const firstPending = service.submitForAudit(draft.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  const rejected = service.review({
+    auditTaskId: firstPending.auditTaskId ?? '',
+    result: 'rejected',
+    rejectReason: '补充岗位信息',
+    reviewerId: 'admin-job-reviewer',
+  });
+  const secondPending = service.submitForAudit(rejected.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+
+  assert.notEqual(firstPending.auditTaskId, secondPending.auditTaskId);
+  const currentTasks = service.listAuditTasks({}).items.filter((item) => item.jobId === draft.jobId);
+  assert.equal(currentTasks.length, 1);
+  assert.equal(currentTasks[0]?.auditTaskId, secondPending.auditTaskId);
+  assert.equal(currentTasks[0]?.status, JobStatus.PendingAudit);
+
+  const logsFromCurrentTask = service.getLogs(secondPending.auditTaskId ?? '', { page: 1, pageSize: 10 });
+  assert.equal(logsFromCurrentTask.logs.map((log) => log.operation).join('|'), [
+    '企业提交职位审核',
+    '平台审核驳回',
+    '企业提交职位审核',
+  ].join('|'));
+  assert.equal(logsFromCurrentTask.pagination.totalItems, 3);
+
+  const logsFromOldTask = service.getLogs(firstPending.auditTaskId ?? '', { page: 1, pageSize: 10 });
+  assert.equal(logsFromOldTask.pagination.totalItems, 3);
+}
+
 function runRepositoryPortRegression() {
   const repository = new SpyJobPostingRepository();
   const service = new JobPostingDomainService(repository);
@@ -363,6 +430,8 @@ runSalaryModeValidation();
 runCompanyAuthGuard();
 runCompanyAuthHeaderBoundary();
 runLegacyNegotiablePayloadCompatibility();
+runEncodedCompanyNameHeaderCompatibility();
+runCurrentAuditTaskAndJobLogAggregation();
 runRepositoryPortRegression();
 
 console.log('job posting flow regression passed');

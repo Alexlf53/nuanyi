@@ -12,8 +12,80 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 职位发布/审核/展示闭环 |
-| 当前任务 | `JOB-API-SALARY-MODE-LEGACY-500-01` |
-| 任务状态 | 已修复旧企业端职位 payload 导致的 500；`salaryNegotiable=true`/`salaryText=面议` 兼容为 `salaryMode=negotiable` |
+| 当前任务 | `JOB-API-AUDIT-IDENTITY-CURRENT-01` |
+| 任务状态 | 已修复职位审核公司名 URL 编码回显；职位审核日志按 `jobId` 聚合，平台列表保持每个 `jobId` 当前审核任务 |
+
+## 本轮交接：JOB-API-AUDIT-IDENTITY-CURRENT-01（2026-06-30）
+
+### 目标与根因
+
+本轮复核职位审核列表身份、当前态去重和日志聚合规则。不改企业端/平台端/小程序页面，不切 Prisma provider，不做 migration。
+
+结论：
+
+1. 企业名称显示 `%E6%...` 的根因是 API 直接把 `x-enterprise-session-company-name` header 原值写入职位记录；企业端 header 可能经过 URL 编码，API 未解码。
+2. 当前 in-memory 职位模型有稳定 `jobId`，同一个职位驳回后再次提交会更新同一个 `JobPostingRecord` 的 `auditTaskId`，因此平台审核列表实际是每个 `jobId` 一条当前记录；本轮补测试锁住这个口径。
+3. 日志原先按 `auditTaskId` 分桶查询，重复提审后查询当前 auditTaskId 只能看到当前提交日志，无法看到同 `jobId` 下上一轮提交/驳回历史。
+4. 审核操作仍以 `auditTaskId` 为入口，先定位对应 `jobId`；日志接口现在基于该 `jobId` 聚合同一职位全量审核历史。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/apps/enterprise/jobs/job-posting.application-service.ts` | 保存草稿时对 `x-enterprise-session-company-name` 做安全 URL decode，decode 失败则回退原值；避免平台审核列表/详情/日志回显 `%E6%...`。 |
+| `apps/api/src/modules/domain/jobs/job-posting.contracts.ts` | Repository port 增加 `listAuditHistoryByJobId(jobId)`，为后续 Prisma adapter 明确按职位聚合日志的边界。 |
+| `apps/api/src/modules/domain/jobs/job-posting.repository.ts` | in-memory repository 支持按 `jobId` 汇总全部 audit history，按时间升序返回。 |
+| `apps/api/src/modules/domain/jobs/job-posting.domain-service.ts` | 日志接口仍用 `auditTaskId` 定位任务，但返回同一 `jobId` 下全量日志。 |
+| `apps/api/test/job-posting-flow.test.ts` | 覆盖 URL 编码公司名解码、同 `jobId` 重复提审后平台列表只有当前任务、日志按 `jobId` 返回提交/驳回/再次提交历史。 |
+| `docs/tasks/api/task-handoff.md` | 记录本轮身份/current/log 聚合规则、验证、企业入驻类比边界和风险。 |
+
+本轮未改 `packages/shared-kernel`、未改 Prisma schema/migration、未改企业端/平台端/小程序页面、未改根依赖/lockfile。
+
+### HTTP 复核证据
+
+在本地 API `http://127.0.0.1:3001/api/v1` 用编码 header：
+
+```text
+x-enterprise-session-company-name: %E6%9A%96%E7%9B%8A%E7%A7%91%E6%8A%80%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8
+```
+
+实际结果摘要：
+
+1. 保存草稿返回 `companyName="暖益科技有限公司"`。
+2. 同一 `jobId=job-1` 第一次提交、驳回、再次提交后，`GET /api/v1/admin/job-posting-audit-tasks?type=job_posting&page=1&pageSize=20` 对该 `jobId` 仅返回 1 条当前任务，`auditTaskId=job-posting-audit-2`。
+3. `GET /api/v1/admin/job-posting-audit-tasks/:auditTaskId/logs?page=1&pageSize=10` 返回同 `jobId` 三条历史：`企业提交职位审核`、`平台审核驳回`、`企业提交职位审核`，`pagination.totalItems=3`。
+
+### 企业入驻类比边界
+
+用户提到“企业注册/入驻也一样”：API 侧后续应保持同一身份口径：
+
+1. 企业注册/入驻应以后端创建并校验的 `companyId` 为主键，企业名称、统一社会信用代码、管理员手机号是唯一性/校验维度，不是前端自造身份。
+2. 企业入驻提交审核时必须从 session/company scope 查 `companyId`，不能由前端用公司名称猜测或覆盖。
+3. 当前企业入驻链路已有 company scope/session header 的临时边界，但仍不是正式 session/RBAC/Prisma；真实联调前需由后端 session、company current onboarding 状态和 Prisma 记录共同派生。
+
+### 验证结果
+
+在 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-job-flow`、分支 `codex/job-api-audit-identity-current-01` 执行：
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api test -- job-posting-flow.test.ts` | 先红后绿；红灯先复现 URL 编码公司名，随后复现日志仅按当前 auditTaskId 返回一条。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| HTTP 保存草稿/提审/驳回/再次提审/平台列表/日志查询 | 通过，见上方 HTTP 复核证据。 |
+
+### 未完成风险
+
+1. 当前职位链路仍是 in-memory provider，按 `jobId` 聚合日志的 port 已定义；后续 Prisma adapter 必须用 `jobId`/`job_group_id` 建索引和事务写入，不能只按 auditTaskId 查当前日志。
+2. 当前平台审核列表是从 jobs map 映射当前记录，天然每个 `jobId` 一条；正式 Prisma 落地时需要显式 current audit task 口径，避免历史审核单摊平到列表。
+3. companyName header 解码只是短期兼容；长期应由 API 从后端 session/company 记录取公司名，不应信任前端 header。
+4. 企业入驻同类身份边界仍需 Prisma/session/RBAC 正式化，不能让前端用名称/手机号/信用代码自造 `companyId`。
+
+### Git 状态
+
+本轮开始时 `codex/job-api-salary-mode-legacy-500-01` worktree 干净；已从当前 HEAD 新建 `codex/job-api-audit-identity-current-01`。完成后待提交文件仅包含 `apps/api` 职位 BFF/domain/repository/test 与本 handoff。
 
 ## 本轮交接：JOB-API-SALARY-MODE-LEGACY-500-01（2026-06-30）
 
