@@ -12,8 +12,47 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 职位发布审核平台开户 |
-| 当前任务 | `ADMIN-SHELL-SIDEBAR-FIX-01` |
-| 任务状态 | 已完成平台端后台骨架 sidebar 固定与无功能 icon 移除，待用户页面测试 |
+| 当前任务 | `ADMIN-DEV-OVERLAY-HIDE-01` |
+| 任务状态 | 已完成平台端测试环境 Next dev issue 浮标隐藏，待继续职位详情字段对齐 |
+
+## ADMIN-DEV-OVERLAY-HIDE-01 平台端测试环境隐藏 Next dev issue 浮标
+
+任务：用户截图反馈左下角再次出现 `1 Issue` 浮标；该浮标来自 Next dev overlay，不属于平台端业务 UI。为避免用户测试误判，先单独收口隐藏。
+
+本轮改动：
+
+1. `apps/admin-web/src/app/globals.css`
+   - 增加 `nextjs-portal`、`nextjs-toast`、`nextjs-static-indicator-toast-wrapper` 隐藏规则。
+   - 保留 Next dev overlay 的终端错误输出和页面业务错误展示，不改变业务逻辑。
+2. `docs/tasks/admin-web/task-handoff.md`
+   - 记录本轮小修、验证、风险和 git 状态。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+curl -I --max-time 5 http://127.0.0.1:3405/audit/job-postings
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
+4. `/audit/job-postings` HTTP 200：通过。
+
+风险：
+
+1. 本轮隐藏的是开发模式浮标，不修复触发 issue 的后端/API 500 根因；业务错误仍应通过页面 Alert 或接口联调继续处理。
+2. 该规则只影响本地/测试开发 UI，不改生产业务逻辑。
+3. 未改 API、企业端、小程序、shared-kernel、根依赖、lockfile。
+
+git 状态：
+
+1. 开工前仅 `apps/admin-web/src/app/globals.css` 未提交，无其他意外改动。
+2. 本轮提交文件计划为 `apps/admin-web/src/app/globals.css`、`docs/tasks/admin-web/task-handoff.md`。
 
 ## ADMIN-SHELL-SIDEBAR-FIX-01 平台端 sidebar 固定小修
 
