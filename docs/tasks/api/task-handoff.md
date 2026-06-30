@@ -12,8 +12,64 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 职位发布/审核/展示闭环 |
-| 当前任务 | `JOB-API-CONTRACT-01` |
-| 任务状态 | 已完成职位发布审核最小 shared-kernel 契约与 API dev/in-memory 纵向切片，待组长巡检 |
+| 当前任务 | `JOB-API-CONTRACT-02` |
+| 任务状态 | 已完成职位 API 前端 adapter 契约保护层，待组长巡检 |
+
+## 本轮交接：JOB-API-CONTRACT-02（2026-06-30）
+
+### 目标与判断
+
+本轮不扩生产化范围，只复核企业端/平台端 adapter 会依赖的职位 API 响应字段，并增加契约保护，防止后续字段名或分页结构漂移。
+
+复核结论：
+
+1. 企业职位列表/详情所需 `title/status/description/address/latitude/longitude/companyName/updatedAt` 已在 `JobPostingDto` 中存在，不需要新增字段。
+2. 平台审核列表所需 `title/status/latestUpdatedAt/submittedAt` 已在 `JobPostingAuditTaskDto` 中存在，不需要新增字段。
+3. 日志分页所需 `totalItems/totalPages` 已在 `JobPostingAuditLogsDto.pagination` 中存在，不需要新增字段。
+4. 本轮没有为了页面 mock 新增平台端私有字段名；继续以 shared-kernel 为唯一契约源。
+
+### 实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `packages/shared-kernel/type-tests/enterprise-contracts.typecheck.ts` | 增加 `EnterpriseJobAdapterFields`，锁住企业职位 adapter 必需字段。 |
+| `packages/shared-kernel/type-tests/admin-contracts.typecheck.ts` | 增加 `JobPostingAuditAdapterFields` 与日志分页字段类型保护。 |
+| `apps/api/test/job-posting-flow.test.ts` | 增加运行时回归断言，确认企业职位对象、平台审核任务、日志分页实际返回字段不漂移。 |
+| `docs/tasks/api/task-handoff.md` | 更新本轮 handoff。 |
+
+### 验证结果
+
+在 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-job-flow`、分支 `codex/api-job-flow` 执行：
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/shared-kernel typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel lint` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel build` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过，包含职位 adapter 字段运行时断言。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+
+### 触碰范围
+
+| 范围 | 是否触碰 | 说明 |
+| --- | --- | --- |
+| `apps/api` | 是 | 只扩职位回归测试和 handoff，未改运行时代码。 |
+| `packages/shared-kernel` | 是 | 只扩 type-test 契约保护，未改源码契约。 |
+| Prisma/schema | 否 | 未改持久化。 |
+| 根依赖/lockfile | 否 | 未改依赖和 lockfile。 |
+| 三端 UI | 否 | 未改企业端、平台端、小程序页面。 |
+
+### 风险与未完成事项
+
+1. 未发现企业端/平台端 adapter 还缺本轮点名字段；若 CR02 后新增真实页面字段，需要走 shared-kernel 追加契约，不应在平台端私造字段。
+2. 职位 API 仍是 dev/in-memory，真实 Prisma/session/RBAC/file ownership 不在本刀范围。
+3. 当前保护覆盖字段存在性和基础分页结构，不覆盖 HTTP E2E；等主集成 API 服务启动后应补接口级 E2E。
+
+### Git 状态
+
+本轮开始时 `git status --short --branch` 为干净，基线为 `1b5bc86 feat(api): add job posting review foundation`。完成后待提交文件仅包含 `apps/api/test/job-posting-flow.test.ts`、`packages/shared-kernel/type-tests/*`、`docs/tasks/api/task-handoff.md`。
 
 ## 本轮交接：JOB-API-CONTRACT-01（2026-06-30）
 

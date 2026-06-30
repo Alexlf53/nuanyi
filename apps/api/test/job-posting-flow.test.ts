@@ -36,18 +36,35 @@ function assertDomainError(error: unknown, code: JobPostingErrorCode) {
   assert.equal((error as { code?: string }).code, code);
 }
 
+function assertEnterpriseAdapterFields(job: ReturnType<JobPostingDomainService['saveDraft']>) {
+  assert.equal(job.title, baseInput.title);
+  assert.equal(typeof job.status, 'string');
+  assert.equal(job.description, baseInput.description);
+  assert.equal(job.address, baseInput.address);
+  assert.equal(job.latitude, baseInput.latitude);
+  assert.equal(job.longitude, baseInput.longitude);
+  assert.equal(job.companyName, baseInput.companyName);
+  assert.equal(typeof job.updatedAt, 'string');
+}
+
 function runJobPostingReviewFlow() {
   const service = createService();
 
   const draft = service.saveDraft(baseInput);
   assert.equal(draft.status, JobStatus.Draft);
+  assertEnterpriseAdapterFields(draft);
 
   const pending = service.submitForAudit(draft.jobId, {
     companyId: baseInput.companyId,
     accountId: baseInput.accountId,
   });
   assert.equal(pending.status, JobStatus.PendingAudit);
-  assert.equal(service.listAuditTasks({ status: JobStatus.PendingAudit }).items.length, 1);
+  const pendingAuditTasks = service.listAuditTasks({ status: JobStatus.PendingAudit }).items;
+  assert.equal(pendingAuditTasks.length, 1);
+  assert.equal(pendingAuditTasks[0]?.title, baseInput.title);
+  assert.equal(pendingAuditTasks[0]?.status, JobStatus.PendingAudit);
+  assert.equal(typeof pendingAuditTasks[0]?.latestUpdatedAt, 'string');
+  assert.equal(typeof pendingAuditTasks[0]?.submittedAt, 'string');
 
   assert.throws(
     () => service.publish(pending.jobId, { companyId: baseInput.companyId, accountId: baseInput.accountId }),
@@ -80,6 +97,7 @@ function runJobPostingReviewFlow() {
   assert.equal(logs.pagination.page, 1);
   assert.equal(logs.pagination.pageSize, 2);
   assert.equal(logs.pagination.totalItems >= 4, true);
+  assert.equal(logs.pagination.totalPages >= 2, true);
   assert.equal(logs.logs.length, 2);
 }
 

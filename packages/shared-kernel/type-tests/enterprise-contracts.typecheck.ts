@@ -110,6 +110,27 @@ const jobPosting: JobPostingDto = {
   updatedAt: '2026-06-30T10:00:00.000Z',
   submittedAt: '2026-06-30T10:00:00.000Z',
 };
+type EnterpriseJobAdapterFields = Pick<
+  JobPostingDto,
+  | 'title'
+  | 'status'
+  | 'description'
+  | 'address'
+  | 'latitude'
+  | 'longitude'
+  | 'companyName'
+  | 'updatedAt'
+>;
+const enterpriseJobAdapterFields: EnterpriseJobAdapterFields = {
+  title: jobPosting.title,
+  status: jobPosting.status,
+  description: jobPosting.description,
+  address: jobPosting.address,
+  latitude: jobPosting.latitude,
+  longitude: jobPosting.longitude,
+  companyName: jobPosting.companyName,
+  updatedAt: jobPosting.updatedAt,
+};
 
 void adminIsAdmin;
 void hrCanManageRbac;
@@ -117,3 +138,4 @@ void approvedMeta;
 void rejectedMeta;
 void onboardingProfile;
 void jobPosting;
+void enterpriseJobAdapterFields;

@@ -118,6 +118,16 @@ const jobPostingTask: JobPostingAuditTaskDto = {
   submittedAt: '2026-06-30T10:00:00.000Z',
   latestUpdatedAt: '2026-06-30T10:00:00.000Z',
 };
+type JobPostingAuditAdapterFields = Pick<
+  JobPostingAuditTaskDto,
+  'title' | 'status' | 'latestUpdatedAt' | 'submittedAt'
+>;
+const jobPostingTaskAdapterFields: JobPostingAuditAdapterFields = {
+  title: jobPostingTask.title,
+  status: jobPostingTask.status,
+  latestUpdatedAt: jobPostingTask.latestUpdatedAt,
+  submittedAt: jobPostingTask.submittedAt,
+};
 const jobReviewRequest: ReviewJobPostingRequestDto = {
   result: 'rejected',
   rejectReason: '职位描述不完整',
@@ -140,6 +150,14 @@ const jobPostingLogs: JobPostingAuditLogsDto = {
     totalItems: 2,
     totalPages: 1,
   },
+};
+type JobPostingLogsPaginationAdapterFields = Pick<
+  JobPostingAuditLogsDto['pagination'],
+  'totalItems' | 'totalPages'
+>;
+const jobPostingLogsPaginationAdapterFields: JobPostingLogsPaginationAdapterFields = {
+  totalItems: jobPostingLogs.pagination.totalItems,
+  totalPages: jobPostingLogs.pagination.totalPages,
 };
 const directApproveInput: DirectApproveCompanyOnboardingRequestDto = {
   source: 'platform_direct_create',
@@ -175,6 +193,8 @@ void reviewRequest;
 void onboardingLogs;
 void staleAuditTaskError;
 void jobPostingTask;
+void jobPostingTaskAdapterFields;
 void jobReviewRequest;
 void jobPostingLogs;
+void jobPostingLogsPaginationAdapterFields;
 void directApproveInput;
