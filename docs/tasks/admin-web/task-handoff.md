@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-06-30 11:34 CST
+更新日期：2026-06-30 14:43 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -12,8 +12,54 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 职位发布审核平台开户 |
-| 当前任务 | `ADMIN-DEV-OVERLAY-HIDE-01` |
-| 任务状态 | 已完成平台端测试环境 Next dev issue 浮标隐藏，待继续职位详情字段对齐 |
+| 当前任务 | `ADMIN-JOB-DETAIL-FIELDS-01` |
+| 任务状态 | 已完成职位审核详情字段对齐，待提交 |
+
+## ADMIN-JOB-DETAIL-FIELDS-01 职位审核详情字段对齐企业端发布表单
+
+任务：用户反馈平台端“查看职位详情” Drawer 展示信息必须和企业端“发布职位”表单一致，并额外展示企业名称；审核状态、上架状态等审核侧字段可以保留，但不能挤掉企业端发布字段。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts`
+   - 扩展 `JobAuditDetail`，补齐企业端发布职位字段：企业名称、职位名称、经验要求、学历要求、最低薪资、最高薪资、招聘人数、工作省/市/区、详细地址、无障碍适配、岗位标签、职位详情。
+   - 扩展真实 API DTO 兼容映射：同时兼容 camelCase、snake_case、顶层字段与 `job` 嵌套字段。
+   - mock adapter fixture 补齐同一批发布职位字段；页面仍只通过 adapter 读取，不直接写 fixture。
+2. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - “查看职位详情” Drawer 从窄表格 `Descriptions` 改为与平台详情页一致的卡片分组 + 两列字段网格。
+   - 分组为：职位基础信息、地址信息、职位内容、审核信息。
+   - Drawer 仍保持右侧浮层，底部通过/驳回按钮固定居中。
+3. `apps/admin-web/src/features/platform-pages/audit/job-audit.typecheck.ts`
+   - 增加职位详情 DTO 映射样例，守卫经验、学历、薪资、招聘人数、工作城市、无障碍标签等字段映射。
+4. `docs/tasks/admin-web/task-handoff.md`
+   - 记录本轮字段对齐、验证、风险和 git 状态。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+curl -I --max-time 5 http://127.0.0.1:3405/audit/job-postings
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
+4. `/audit/job-postings` HTTP 200：通过。
+
+风险：
+
+1. 当前仍默认使用 adapter mock 数据；真实 API 模式虽已做 camelCase/snake_case/嵌套兼容，但尚未浏览器联调真实职位详情 DTO。
+2. 如果小习后续 shared-kernel/API 对职位字段命名再调整，需要同步更新 `job-audit-api.ts` 的 adapter 映射和 `job-audit.typecheck.ts` 守卫。
+3. 未改 API、企业端、小程序、shared-kernel、根依赖、lockfile。
+
+git 状态：
+
+1. 开工前 worktree 干净，基线 `3a4c2df`。
+2. 本轮计划提交文件仅限 `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts`、`apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`、`apps/admin-web/src/features/platform-pages/audit/job-audit.typecheck.ts`、`docs/tasks/admin-web/task-handoff.md`。
 
 ## ADMIN-DEV-OVERLAY-HIDE-01 平台端测试环境隐藏 Next dev issue 浮标
 

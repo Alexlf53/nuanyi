@@ -1,6 +1,6 @@
 'use client';
 
-import { Alert, Button, Card, Descriptions, Drawer, Empty, Form, Input, Modal, Space, Spin, Tabs, message } from 'antd';
+import { Alert, Button, Card, Drawer, Empty, Form, Input, Modal, Space, Spin, Tabs, Tag, Typography, message } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { JobAuditLogDrawer } from './job-audit-log-drawer';
@@ -19,6 +19,18 @@ type RejectFormValues = {
   reason: string;
 };
 
+type JobDetailField = {
+  key: keyof JobAuditDetail | 'workCityDisplay';
+  label: string;
+  span?: 2;
+  type?: 'tags' | 'optional';
+};
+
+type JobDetailSection = {
+  title: string;
+  fields: JobDetailField[];
+};
+
 const jobAuditTabs: Array<{ key: JobAuditTabKey; label: string }> = [
   { key: 'pending', label: '待审核' },
   { key: 'all', label: '全部' },
@@ -26,6 +38,50 @@ const jobAuditTabs: Array<{ key: JobAuditTabKey; label: string }> = [
   { key: 'approved', label: '已通过' },
   { key: 'rejected', label: '已驳回' },
 ];
+
+const jobDetailSections: JobDetailSection[] = [
+  {
+    title: '职位基础信息',
+    fields: [
+      { key: 'companyName', label: '企业名称' },
+      { key: 'jobTitle', label: '职位名称' },
+      { key: 'experienceRequirement', label: '经验要求' },
+      { key: 'educationRequirement', label: '学历要求' },
+      { key: 'salaryMin', label: '最低薪资' },
+      { key: 'salaryMax', label: '最高薪资' },
+      { key: 'headcount', label: '招聘人数' },
+      { key: 'companyInfo', label: '企业资料' },
+    ],
+  },
+  {
+    title: '地址信息',
+    fields: [
+      { key: 'workCityDisplay', label: '工作城市' },
+      { key: 'workAddress', label: '详细地址' },
+      { key: 'latitude', label: '纬度' },
+      { key: 'longitude', label: '经度' },
+    ],
+  },
+  {
+    title: '职位内容',
+    fields: [
+      { key: 'accessibilityTags', label: '无障碍适配', type: 'tags' },
+      { key: 'jobTags', label: '岗位标签', type: 'tags' },
+      { key: 'jobContent', label: '职位详情', span: 2 },
+    ],
+  },
+  {
+    title: '审核信息',
+    fields: [
+      { key: 'auditStatus', label: '审核状态' },
+      { key: 'listingStatus', label: '上架状态' },
+      { key: 'riskResult', label: '风控结果', span: 2 },
+      { key: 'rejectReason', label: '驳回原因', span: 2, type: 'optional' },
+    ],
+  },
+];
+
+const { Text } = Typography;
 
 function getListErrorMessage(error: unknown) {
   if (error instanceof JobAuditApiError) {
@@ -63,6 +119,50 @@ function getLogErrorMessage(error: unknown) {
   }
 
   return '职位审核日志加载失败，请稍后重试';
+}
+
+function getWorkCityDisplay(detail: JobAuditDetail) {
+  return [detail.workProvince, detail.workCity, detail.workDistrict]
+    .filter((value) => value && value !== '-')
+    .join(' / ') || '-';
+}
+
+function renderJobDetailValue(detail: JobAuditDetail, field: JobDetailField) {
+  if (field.key === 'workCityDisplay') {
+    return getWorkCityDisplay(detail);
+  }
+
+  const value = detail[field.key];
+
+  if (field.key === 'auditStatus') {
+    return jobAuditStatusLabelMap[detail.auditStatus];
+  }
+
+  if (field.key === 'listingStatus') {
+    return jobListingStatusLabelMap[detail.listingStatus];
+  }
+
+  if (field.type === 'optional' && !value) {
+    return '无';
+  }
+
+  if (field.type === 'tags') {
+    const tags = Array.isArray(value) ? value : [];
+
+    if (tags.length === 0) {
+      return '无';
+    }
+
+    return (
+      <Space size={[6, 6]} wrap>
+        {tags.map((tag) => (
+          <Tag key={tag}>{tag}</Tag>
+        ))}
+      </Space>
+    );
+  }
+
+  return value ? String(value) : '-';
 }
 
 export function JobAuditPage() {
@@ -314,20 +414,27 @@ export function JobAuditPage() {
         ) : detailErrorMessage ? (
           <Alert showIcon type="error" title="详情加载失败" description={detailErrorMessage} />
         ) : detail ? (
-          <Space orientation="vertical" size={16} className="admin-detail-stack">
-            <Descriptions bordered column={2} size="middle">
-              <Descriptions.Item label="职位名称" span={2}>{detail.jobTitle}</Descriptions.Item>
-              <Descriptions.Item label="企业" span={2}>{detail.companyInfo}</Descriptions.Item>
-              <Descriptions.Item label="审核状态">{jobAuditStatusLabelMap[detail.auditStatus]}</Descriptions.Item>
-              <Descriptions.Item label="上下架状态">{jobListingStatusLabelMap[detail.listingStatus]}</Descriptions.Item>
-              <Descriptions.Item label="职位内容" span={2}>{detail.jobContent}</Descriptions.Item>
-              <Descriptions.Item label="职位工作地址" span={2}>{detail.workAddress}</Descriptions.Item>
-              <Descriptions.Item label="纬度">{detail.latitude}</Descriptions.Item>
-              <Descriptions.Item label="经度">{detail.longitude}</Descriptions.Item>
-              <Descriptions.Item label="风控结果" span={2}>{detail.riskResult}</Descriptions.Item>
-              <Descriptions.Item label="驳回原因" span={2}>{detail.rejectReason || '无'}</Descriptions.Item>
-            </Descriptions>
-          </Space>
+          <div className="admin-detail-sections">
+            {jobDetailSections.map((section) => (
+              <Card key={section.title} title={section.title} size="small">
+                <div className="admin-detail-field-grid">
+                  {section.fields.map((field) => (
+                    <div
+                      className={field.span === 2 ? 'admin-detail-field admin-detail-field-wide' : 'admin-detail-field'}
+                      key={field.key}
+                    >
+                      <Text type="secondary" className="admin-detail-field-label">
+                        {field.label}
+                      </Text>
+                      <div className="admin-detail-field-value">
+                        {renderJobDetailValue(detail, field)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            ))}
+          </div>
         ) : null}
       </Drawer>
 
