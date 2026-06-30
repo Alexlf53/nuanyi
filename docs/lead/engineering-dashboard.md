@@ -31,7 +31,7 @@
 | 企业端 | 小蒋 | `019f01da-b2bd-7592-88a0-b17e49c5acf6` | `apps/enterprise-web` | 职位流程提速；先做可页面测试的职位发布 mock 版，但必须 adapter/dev fixture 隔离。 |
 | 平台端 | 小毛 | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` | `apps/admin-web` | 职位流程提速；先做可页面测试的职位审核 mock 版，但必须 adapter/dev fixture 隔离。 |
 | API 侧 | 小习 | `019f0286-ada8-7592-aaca-054ecf4f0656` | `apps/api` | 职位流程启动；先行定义 shared-kernel/API 契约和内存纵向流。 |
-| 小程序端 | 小邓 | `019f0286-6058-78a2-be04-0bd68c196d1f` | `apps/mp` | 职位流程启动；先做职位展示字段/页面准备，不接未发布 API。 |
+| 小程序端 | 小邓 | `019f0286-6058-78a2-be04-0bd68c196d1f` | `apps/mp` | 职位展示准备已做过切片，但当前主要卡在多 worktree/微信开发者工具预览路径不一致和 handoff 滞后；下一步先统一预览路径、刷新 handoff，再接 published 职位展示。 |
 
 ## 3. 当前闭环状态
 
@@ -63,6 +63,9 @@
 16. 2026-06-30 职位流程第一批主集成已完成 cherry-pick：`17da663` API 职位基础、`2f18ed5` 契约保护、`6ab14ac` repository port、`1cec429` 平台职位审核 mock 页、`89225d8` 平台路径修正、`aa6b16d` 平台 DTO 映射、`5ef45e3` 平台日志 profile 修正、`8859e1f` 企业职位 mock 页、`3775845` 企业 API adapter、`112360a` 企业筛选布局、`5f1c907` 企业页头移除。
 17. 本批主集成验证已通过：`@nuanyi/shared-kernel typecheck/lint/build`、`@nuanyi/api test/typecheck/lint/build`、`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`。
 18. 本批仍不是职位真实联调完成：企业端/平台端默认 mock；真实 API 模式、Prisma 持久化、真实 session/RBAC、文件/地图等生产化能力后续分刀推进。
+19. 企业端/平台端职位字段口径已按页面验收调整：企业端发布职位字段顺序为职位标题、经验/学历、最低/最高薪资、工作城市（省/市/区）、详细地址、无障碍适配、职位详情；企业端查看职位与该顺序一致，审核/上下架状态放 Drawer 右上角；平台端职位审核详情 = 企业端发布字段 + 企业名称。
+20. Web 后台壳统一规则已确认：桌面 sidebar 固定满高，内容区独立滚动，底部去除无功能 icon。
+21. 小程序当前不是业务逻辑卡死，而是上下文/环境卡住：`/Users/hada6/.codex/worktrees/6ae6/MVP` 是旧视觉预览 worktree，`.worktrees/codex/mp-job-flow` 是职位展示准备 worktree，微信开发者工具曾打开旧 `dist/build/mp-weixin` 产物导致用户看不到新改动；小邓继续前必须先刷新 `docs/tasks/mp/task-handoff.md`，说明当前采用哪个 worktree 和预览目录。
 
 ## 3.1 双轨节奏
 
@@ -82,7 +85,7 @@
 | 小习 | `JOB-API-PERSIST-PREP-01` | 已集成到主 worktree，主验证已通过；后续再开 `JOB-API-PRISMA-01`，不要在本轮继续扩大。 |
 | 小蒋 | `EW-JOB-MOCK-PAGE-UI-02` | 已集成到主 worktree，当前默认 mock，可给用户做页面验收；真实 API 分页/统计仍需后续改服务端查询。 |
 | 小毛 | `ADMIN-JOB-MOCK-PAGE-01-CR03` | 已集成到主 worktree，当前默认 mock，可给用户做页面验收；真实 API 浏览器联调待 API 服务和数据准备。 |
-| 小邓 | `MP-JOB-DISPLAY-PREP-01` | 在 `.worktrees/codex/mp-job-flow` 梳理小程序职位列表/详情字段和展示准备；只展示 `published` 口径，不接未定 API。 |
+| 小邓 | `MP-RESUME-01` | 先刷新小程序 handoff，统一微信开发者工具预览目录；再从 `.worktrees/codex/mp-job-flow` 继续 `published` 职位展示准备，不接未发布 API。 |
 
 ## 5. 硬门禁
 
@@ -141,6 +144,7 @@
 | 职位流程尚未落 Prisma | 高 | 今天先做最小 in-memory 纵向联调，handoff 必须记录 Prisma 事务、状态历史、日志和权限替换点。 |
 | 企业端/平台端旧 worktree 基线不一致 | 高 | 新职位任务必须从干净主集成状态开始；旧 worktree 只读参考，禁止整分支/整目录合并。 |
 | 前端 mock 被误当真实联调 | 高 | mock 只能在 adapter/dev fixture 层，页面必须只依赖 adapter；handoff 和页面测试说明必须标注 mock 边界。 |
+| 小程序预览路径不一致 | 高 | 小邓继续前先确认微信开发者工具打开的 `dist/build/mp-weixin` 属于哪个 worktree；给用户截图或预览路径前必须重新构建并写入 handoff。 |
 
 ## 6.1 Worktree 台账
 
@@ -159,7 +163,8 @@
 | API 小习 | `/Users/hada6/.codex/worktrees/413d/MVP` | `codex/api-company-onboarding-current-guard` | 保留，不整分支合并；后续只按 API 有效切片迁移。 |
 | 企业端小蒋 | `/Users/hada6/.codex/worktrees/678b/MVP` | `codex/enterprise-company-onboarding-current-verify` | 保留，不整分支合并；后续只按企业端有效切片迁移。 |
 | 平台端小毛 | `/Users/hada6/.codex/worktrees/6fd7/MVP` | `codex/admin-company-onboarding-current-verify` | 保留，不整分支合并；后续只按平台端有效切片迁移。 |
-| 小程序小邓 | `/Users/hada6/.codex/worktrees/6ae6/MVP` | `codex/mp-p0-visual-baseline` | 2026-06-30 老梁复核：`pnpm lint`、`typecheck`、`build`、`build:mp-weixin` 通过；但仍有 26 条 dirty/untracked 入口，handoff 顶部状态与实际分支冲突，不能直接合并/提交。要求继续按小程序有效切片收口。 |
+| 小程序小邓 | `/Users/hada6/.codex/worktrees/6ae6/MVP` | `codex/mp-p0-visual-baseline` | 旧视觉预览 worktree；曾用于微信开发者工具预览和“我的页”视觉修正，不能直接当职位展示主线。 |
+| 小程序职位 worktree | `.worktrees/codex/mp-job-flow` | `codex/mp-job-flow` | 职位展示准备切片来源，当前最新 `5118699`；继续前需让小邓刷新 handoff 并确认预览目录。 |
 | 旧初始化 | `.worktrees/codex/init-monorepo` | `codex/init-monorepo` | 归档候选；未经用户确认不删除。 |
 
 处理原则：
