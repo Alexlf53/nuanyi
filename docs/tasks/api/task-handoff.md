@@ -12,8 +12,51 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 职位发布/审核/展示闭环 |
-| 当前任务 | `JOB-API-REPUBLISH-OFFLINE-01` |
-| 任务状态 | 已修复已下架职位再次上架状态机；`approved/offline -> published` 可上架，其他状态仍拒绝 |
+| 当前任务 | `JOB-API-REBASE-JOBID-GUARD-01` |
+| 任务状态 | 已补回 jobId 编辑保存/再提审保护；保留 `c997475` in-memory dev-mode 补丁和今天新增职位能力 |
+
+## 本轮交接：JOB-API-REBASE-JOBID-GUARD-01（2026-06-30）
+
+### 目标与根因
+
+老梁 CR 发现当前 API 分支相对主集成 `codex/web-admin-integration` 丢失 `be6ed66 fix(job-flow): preserve job id on edit resubmit` 的 API 行为：企业端编辑已有职位保存草稿时没有保留 `jobId`，domain `saveDraft()` 总是新建职位，导致同一职位编辑/再次提审重新生成 jobId，并可能在平台审核列表形成同岗位多条记录。
+
+本轮只做合并前阻断修复，不扩职位新功能；保留当前 HEAD 上的 `c997475 fix(api): allow in-memory dev without database url`，同时不回滚企业职位删除、小程序公开职位、已下架可删、已下架再上架、审核 current guard 和日志聚合等今天新增能力。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/apps/enterprise/jobs/job-posting.dto.ts` | `SaveEnterpriseJobDraftRequestDto` 补回 `jobId?: string`，允许企业端编辑已有职位时传入稳定职位 ID。 |
+| `apps/api/src/modules/apps/enterprise/jobs/job-posting.application-service.ts` | `normalizeDraftBody()` 透传 `raw.jobId` 到 domain 输入，保留旧薪资面议兼容和地址归一逻辑。 |
+| `apps/api/src/modules/domain/jobs/job-posting.contracts.ts` | `SubmitJobPostingInput` 补回 `jobId?: string`，把编辑保存能力收在 API domain 输入层，不改 shared-kernel。 |
+| `apps/api/src/modules/domain/jobs/job-posting.domain-service.ts` | `saveDraft()` 在 `input.jobId` 存在时按 company scope 读取原职位并 `update()`；保留原 `jobId/jobGroupId`，更新资料并回到 `draft`，阻止 `pending_audit` / `published` 直接保存草稿。 |
+| `apps/api/test/job-posting-flow.test.ts` | 补回回归测试：带 `jobId` 保存草稿更新原职位不新增记录；审核通过职位编辑后再次提审仍使用原 `jobId`，平台列表同一 `jobId` 只有当前审核任务。 |
+| `docs/tasks/api/task-handoff.md` | 记录本轮 CR 阻断、验证、风险和 git 状态。 |
+
+本轮未改 `packages/shared-kernel`、未改 Prisma schema/migration、未改企业端/平台端/小程序页面、未改根依赖/lockfile。
+
+### 验证结果
+
+在 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-job-flow`、分支 `codex/job-api-rebase-jobid-guard-01` 执行：
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api test -- job-posting-flow.test.ts` | 先红后绿；红灯为带 `jobId` 保存草稿返回新 `job-2`，修复后通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+
+### 未完成风险
+
+1. 当前职位链路仍是 in-memory provider；后续 Prisma repository 必须保持“编辑保存复用原 `jobId/jobGroupId`、再提审只更新当前 auditTask”的口径。
+2. 本轮仍未接真实 session/RBAC/file ownership；company scope 仍来自当前 API 临时 session header 边界。
+3. `jobId` 作为企业编辑保存请求字段当前收在 API DTO/domain 输入层，shared-kernel 后续若要统一企业端编辑契约，需要补正式请求 DTO 锚点。
+
+### Git 状态
+
+本轮开始时 `codex/job-api-republish-offline-01` worktree 干净，已从当前 HEAD 新建 `codex/job-api-rebase-jobid-guard-01`。完成后待提交文件仅包含 `apps/api` 职位 enterprise/domain/test 与本 handoff。
 
 ## 本轮交接：JOB-API-REPUBLISH-OFFLINE-01（2026-06-30）
 
