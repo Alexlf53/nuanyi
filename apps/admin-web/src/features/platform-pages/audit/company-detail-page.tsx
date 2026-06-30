@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Form, Input, Modal, Popconfirm, Space, Spin, Tag, Typography, message } from 'antd';
+import { Button, Card, Empty, Form, Input, Modal, Popconfirm, Space, Spin, Tag, Typography, message } from 'antd';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -90,29 +90,29 @@ function getDetailFieldSpan(field: CompanyOnboardingDetailField) {
 function getDetailErrorMessage(error: unknown) {
   if (error instanceof CompanyOnboardingApiError) {
     if (error.status === 404) {
-      return '该审核任务已不存在，请返回列表重新拉取';
+      return '任务不存在';
     }
-    return `企业入驻审核详情加载失败：${error.message}`;
+    return '详情加载失败';
   }
 
-  return '企业入驻审核详情加载失败，请稍后重试';
+  return '详情加载失败';
 }
 
 function getReviewErrorMessage(error: unknown) {
   if (error instanceof CompanyOnboardingApiError) {
     if (error.status === 400) {
-      return `审核提交失败：${error.message}`;
+      return '操作失败';
     }
     if (error.status === 404) {
-      return '审核任务不存在或已被删除，请返回列表重新拉取';
+      return '任务不存在';
     }
     if (error.status === 409) {
-      return '当前审核任务状态已变化，请返回列表后查看可用操作';
+      return '状态已变化';
     }
-    return error.message;
+    return '操作失败';
   }
 
-  return '审核提交失败，请稍后重试';
+  return '操作失败';
 }
 
 function isReviewConflict(error: unknown) {
@@ -140,10 +140,11 @@ export function CompanyDetailPage() {
     } catch (error) {
       setCompany(null);
       setErrorMessage(getDetailErrorMessage(error));
+      messageApi.error('加载失败');
     } finally {
       setIsLoading(false);
     }
-  }, [auditTaskId]);
+  }, [auditTaskId, messageApi]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -228,13 +229,17 @@ export function CompanyDetailPage() {
             </div>
           </Card>
         ) : errorMessage ? (
-          <Alert
-            showIcon
-            type="error"
-            title="企业入驻审核详情加载失败"
-            description={errorMessage}
-            action={<Button onClick={loadDetail}>重新拉取</Button>}
-          />
+          <Card>
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              description={
+                <Space direction="vertical" size={8}>
+                  <Text type="secondary">{errorMessage}</Text>
+                  <Button onClick={loadDetail}>重新拉取</Button>
+                </Space>
+              }
+            />
+          </Card>
         ) : company ? (
           <div className="admin-detail-sections">
             {companyOnboardingDetailSections.map((section) => (

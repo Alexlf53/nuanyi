@@ -1,6 +1,6 @@
 'use client';
 
-import { Alert, Drawer, Empty, Pagination, Space, Spin, Typography } from 'antd';
+import { Drawer, Empty, Pagination, Space, Spin, Typography } from 'antd';
 import type { JobAuditLogDetail } from './job-audit-api';
 
 const { Text } = Typography;
@@ -35,7 +35,7 @@ export function JobAuditLogDrawer({
           <Spin />
         </div>
       ) : errorMessage ? (
-        <Alert showIcon type="error" title="日志加载失败" description={errorMessage} />
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="日志加载失败" />
       ) : detail ? (
         <Space orientation="vertical" size={18} className="admin-detail-stack">
           <section className="admin-log-profile-card" aria-label="职位资料">

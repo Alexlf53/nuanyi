@@ -1,7 +1,7 @@
 'use client';
 
 import { SafetyCertificateOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, DatePicker, Empty, Form, Input, message, Modal, Space } from 'antd';
+import { Button, Card, DatePicker, Empty, Form, Input, message, Modal, Space, Typography } from 'antd';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
@@ -19,6 +19,8 @@ import { useCompanyOnboardingAudit } from './use-company-onboarding-audit';
 type RejectFormValues = {
   reason: string;
 };
+
+const { Text } = Typography;
 
 export function AuditPage() {
   const router = useRouter();
@@ -105,29 +107,29 @@ export function AuditPage() {
   const getListErrorMessage = useCallback((error: unknown) => {
     if (error instanceof CompanyOnboardingApiError) {
       if (error.status === 404) {
-        return '企业入驻审核列表接口不可用，请确认 API 服务或 /api 反代配置';
+        return '审核任务加载失败';
       }
-      return `企业入驻审核任务加载失败：${error.message}`;
+      return '审核任务加载失败';
     }
 
-    return '企业入驻审核任务加载失败，请稍后重试';
+    return '审核任务加载失败';
   }, []);
 
   const getReviewErrorMessage = useCallback((error: unknown) => {
     if (error instanceof CompanyOnboardingApiError) {
       if (error.status === 400) {
-        return `审核提交失败：${error.message}`;
+        return '操作失败';
       }
       if (error.status === 404) {
-        return '审核任务不存在或已被删除，请重新拉取列表';
+        return '任务不存在';
       }
       if (error.status === 409) {
-        return '当前审核任务状态已变化，请刷新列表后查看可用操作';
+        return '状态已变化';
       }
-      return error.message;
+      return '操作失败';
     }
 
-    return '审核提交失败，请稍后重试';
+    return '操作失败';
   }, []);
 
   const refreshRows = useCallback(async (showMessage = true) => {
@@ -139,18 +141,24 @@ export function AuditPage() {
 
       setListErrorMessage(errorMessage);
       if (showMessage) {
-        messageApi.error(errorMessage);
+        messageApi.error('加载失败');
       }
     }
   }, [getListErrorMessage, loadRows, messageApi]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void refreshRows(false);
+      void refreshRows();
     }, 0);
 
     return () => window.clearTimeout(timer);
   }, [refreshRows]);
+
+  useEffect(() => {
+    if (isLogDrawerOpen && logErrorMessage) {
+      messageApi.error('加载失败');
+    }
+  }, [isLogDrawerOpen, logErrorMessage, messageApi]);
 
   const handleApproveCompany = async (company: CompanyOnboardingReviewRow) => {
     try {
@@ -273,16 +281,6 @@ export function AuditPage() {
             </Space.Compact>
           </div>
         </div>
-        {listErrorMessage ? (
-          <Alert
-            showIcon
-            type="error"
-            className="admin-list-alert"
-            title="企业入驻审核任务加载失败"
-            description={listErrorMessage}
-            action={<Button onClick={() => void refreshRows()}>重新拉取</Button>}
-          />
-        ) : null}
         <CompanyAuditTable
           rows={visibleRows}
           loading={isLoading}
@@ -298,7 +296,15 @@ export function AuditPage() {
           }}
           emptyText={
             listErrorMessage ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="审核任务加载失败，请重新拉取" />
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={
+                  <Space direction="vertical" size={8}>
+                    <Text type="secondary">审核任务加载失败</Text>
+                    <Button onClick={() => void refreshRows()}>重新拉取</Button>
+                  </Space>
+                }
+              />
             ) : (
               <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无符合条件的企业入驻审核任务" />
             )

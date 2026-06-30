@@ -12,8 +12,8 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 职位发布审核平台开户 |
-| 当前任务 | `ADMIN-LIST-RESPONSIVE-SCROLL-01` |
-| 任务状态 | 已追加平台端表格内部横向滑动修正，待集成复核 |
+| 当前任务 | `ADMIN-SYSTEM-ERROR-TOAST-01` / `ADMIN-LIST-RESPONSIVE-SCROLL-01` |
+| 任务状态 | 系统错误 toast 化与表格内部横向滑动已进入主集成复核 |
 
 ## ADMIN-LIST-RESPONSIVE-SCROLL-01 平台端列表小屏横向滑动
 

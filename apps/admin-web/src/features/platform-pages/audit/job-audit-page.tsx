@@ -81,39 +81,39 @@ const { Text } = Typography;
 function getListErrorMessage(error: unknown) {
   if (error instanceof JobAuditApiError) {
     if (error.status === 404) {
-      return '职位发布审核列表接口暂不可用，请等待 API 契约稳定后联调';
+      return '加载失败';
     }
 
-    return `职位发布审核任务加载失败：${error.message}`;
+    return '加载失败';
   }
 
-  return '职位发布审核任务加载失败，请稍后重试';
+  return '加载失败';
 }
 
 function getReviewErrorMessage(error: unknown) {
   if (error instanceof JobAuditApiError) {
     if (error.status === 400) {
-      return `审核提交失败：${error.message}`;
+      return '操作失败';
     }
     if (error.status === 404) {
-      return '审核任务不存在或已被删除，请重新拉取列表';
+      return '任务不存在';
     }
     if (error.status === 409) {
-      return '当前审核任务状态已变化，请刷新列表后查看可用操作';
+      return '状态已变化';
     }
 
-    return error.message;
+    return '操作失败';
   }
 
-  return '审核提交失败，请稍后重试';
+  return '操作失败';
 }
 
 function getLogErrorMessage(error: unknown) {
   if (error instanceof JobAuditApiError) {
-    return `职位审核日志加载失败：${error.message}`;
+    return '日志加载失败';
   }
 
-  return '职位审核日志加载失败，请稍后重试';
+  return '日志加载失败';
 }
 
 function getWorkCityDisplay(detail: JobAuditDetail) {
@@ -171,6 +171,7 @@ export function JobAuditPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [listErrorMessage, setListErrorMessage] = useState<string | null>(null);
   const [detail, setDetail] = useState<JobAuditDetail | null>(null);
+  const [selectedDetailJob, setSelectedDetailJob] = useState<JobAuditRow | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [detailErrorMessage, setDetailErrorMessage] = useState<string | null>(null);
@@ -206,7 +207,7 @@ export function JobAuditPage() {
       setRows([]);
       setListErrorMessage(errorMessage);
       if (showMessage) {
-        messageApi.error(errorMessage);
+        messageApi.error('加载失败');
       }
     } finally {
       setIsLoading(false);
@@ -215,7 +216,7 @@ export function JobAuditPage() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void refreshRows(false);
+      void refreshRows();
     }, 0);
 
     return () => window.clearTimeout(timer);
@@ -227,6 +228,7 @@ export function JobAuditPage() {
 
   const openDetail = async (job: JobAuditRow) => {
     setIsDetailOpen(true);
+    setSelectedDetailJob(job);
     setIsDetailLoading(true);
     setDetail(null);
     setDetailErrorMessage(null);
@@ -236,6 +238,7 @@ export function JobAuditPage() {
       setDetail(nextDetail);
     } catch (error) {
       setDetailErrorMessage(getListErrorMessage(error));
+      messageApi.error('加载失败');
     } finally {
       setIsDetailLoading(false);
     }
@@ -253,6 +256,7 @@ export function JobAuditPage() {
       setLogDetail(nextLogDetail);
     } catch (error) {
       setLogErrorMessage(getLogErrorMessage(error));
+      messageApi.error('加载失败');
     } finally {
       setIsLogLoading(false);
     }
@@ -271,6 +275,7 @@ export function JobAuditPage() {
       setLogDetail(nextLogDetail);
     } catch (error) {
       setLogErrorMessage(getLogErrorMessage(error));
+      messageApi.error('加载失败');
     } finally {
       setIsLogLoading(false);
     }
@@ -409,7 +414,17 @@ export function JobAuditPage() {
             <Spin />
           </div>
         ) : detailErrorMessage ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="详情加载失败" />
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description={
+              <Space direction="vertical" size={8}>
+                <Text type="secondary">{detailErrorMessage}</Text>
+                <Button onClick={() => selectedDetailJob ? void openDetail(selectedDetailJob) : setIsDetailOpen(false)}>
+                  重新拉取
+                </Button>
+              </Space>
+            }
+          />
         ) : detail ? (
           <div className="admin-detail-sections">
             {jobDetailSections.map((section) => (
