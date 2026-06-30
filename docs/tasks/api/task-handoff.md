@@ -12,8 +12,86 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 职位发布/审核/展示闭环 |
-| 当前任务 | `JOB-API-PRISMA-SCHEMA-01-CR` |
-| 任务状态 | 已完成 CR 修正：保持 schema-only、移除运行时 throw skeleton、索引显式对齐倒序查询 |
+| 当前任务 | `JOB-API-PRISMA-MIGRATION-PLAN-01` |
+| 任务状态 | 已完成职位 Prisma migration/adapter 下一刀计划，不切 provider、不生成 migration、不影响 in-memory 联调 |
+
+## 本轮交接：JOB-API-PRISMA-MIGRATION-PLAN-01（2026-06-30）
+
+### 目标与判断
+
+本轮只为 `JOB-API-PRISMA-01` 做迁移和 adapter 准备：复核当前 schema、`JobPostingRepositoryPort` 与 in-memory 状态流，沉淀 migration 审查清单、事务边界、测试策略和回滚风险。没有生成真实 migration，没有执行数据库迁移，没有切换 Prisma provider，也没有新增 runtime skeleton。
+
+### 复核结论
+
+1. `prisma/schema.prisma` 的 `Job`、`JobAuditTask`、`JobAuditHistory`、`JobOperationLog` 可以覆盖当前 `JobPostingRepositoryPort` 的最小状态流：保存草稿、提交审核、审核通过/驳回、上架、下架、企业列表、平台审核列表、审核日志分页。
+2. 当前 port 是同步内存接口，正式 Prisma adapter 可能需要保持 domain service 语义不变，同时在 repository 内部用事务完成多表写入；本刀不扩 port，下一刀如必须引入异步接口或事务上下文，应单独评估并同步改测试。
+3. schema 使用 `DateTime`/`Decimal`，当前 DTO/domain 使用 ISO string 和 number；下一刀 adapter 必须集中处理 Date/Decimal 与 DTO 的映射，不允许把 Prisma 类型泄漏到 controller。
+4. `JobAuditHistory` 与 `JobOperationLog` 当前 schema 分表；当前 in-memory 只维护 `auditHistories` 并由日志接口复用。下一刀要明确是否双写 history/log：状态判断只读状态和审核任务，操作日志只留痕，不承载业务判断。
+5. 当前 schema 没有唯一约束锁定同一职位组的展示版本；已上架编辑生成新版本、审核通过后替换小程序展示版本仍是后续设计点，不能在本刀假装已经生产化。
+
+### JOB-API-PRISMA-01 迁移审查清单
+
+1. migration 生成后先人工审查 SQL，不直接应用到共享环境；确认只新增 `jobs`、`job_audit_tasks`、`job_audit_histories`、`job_operation_logs`，不改 provider、不引入 PostgreSQL enum。
+2. 确认 desc 索引与 Prisma schema 对齐：`jobs(company_id, updated_at desc)`、`jobs(status, updated_at desc)`、`job_audit_tasks(audit_type, status, latest_updated_at desc)`、`job_audit_tasks(company_id, latest_updated_at desc)`、history/log 的 `created_at desc`。
+3. 外键回滚策略：如果迁移失败，应能整段回滚新增表；正式落地前不要写入生产数据，也不要让 in-memory provider 被 migration 状态绑死。
+4. 字段长度/枚举：职位状态、审核状态仍以 shared-kernel 为契约源，数据库字段继续用 string；如果后续要加长度限制或 check constraint，需要先确认公共底座状态不会频繁变更。
+5. 种子/历史数据：当前 dev/in-memory 数据不迁移；正式接入时若已有演示数据，需要单独 seed，不在 migration 里混入业务数据。
+
+### Repository Adapter 事务边界
+
+1. `save`：创建 `Job` 草稿，一次写入职位主表，返回 DTO 所需字段；不得创建审核任务。
+2. `createAuditTask`：同一事务内更新 `Job.status/submittedAt/latestUpdatedAt`、创建或刷新 `JobAuditTask`、写 `JobAuditHistory` 和 `JobOperationLog` 的提交记录。
+3. `update`：审核、上架、下架等状态变更必须在事务内更新 `Job`、关联当前 `JobAuditTask`、追加 history/log；操作日志不参与业务判断。
+4. 查询：企业职位列表按 `companyId + updatedAt desc`；平台审核列表按 `auditType/status/latestUpdatedAt desc`；日志分页按 auditTaskId + createdAt，接口层继续返回统一 pagination。
+5. 错误语义：not found、非法状态流、权限/session 缺口继续由 app/domain 现有错误映射负责，Prisma adapter 不直接抛 Nest HTTP 异常。
+
+### 测试策略
+
+1. 默认 `pnpm --filter @nuanyi/api test` 继续不依赖本地 Postgres，保持当前页面联调稳定。
+2. 新增 repository-level contract test 时，优先用可注入 Prisma mock 或独立 integration 命令；不要把普通 API test 变成本地数据库强依赖。
+3. `JOB-API-PRISMA-01` 至少覆盖：提交审核事务写入、审核通过/驳回事务写入、日志分页排序、Date/Decimal 映射、非法状态转换不写半截数据。
+4. provider 切换要分环境或测试 module 小步进行；默认运行仍可回退到 in-memory provider，直到 session/RBAC/Prisma 都具备联调门禁。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `docs/tasks/api/task-handoff.md` | 新增 `JOB-API-PRISMA-MIGRATION-PLAN-01` 迁移/adapter 计划，记录 schema-port 复核、迁移审查清单、事务边界、测试策略、风险和 git 状态。 |
+
+本轮未改 `prisma/schema.prisma`、未改 `apps/api` runtime、未改 `packages/shared-kernel`、未改根依赖/lockfile、未改企业端/平台端/小程序。
+
+### 验证结果
+
+在 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-job-flow`、分支 `codex/api-job-prisma-migration-plan` 执行：
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm exec prisma format --schema prisma/schema.prisma` | 通过，未产生 schema diff。 |
+| `DATABASE_URL='postgresql://nuanyi:nuanyi@localhost:5432/nuanyi?schema=public' pnpm exec prisma validate --schema prisma/schema.prisma` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+
+说明：本轮只改文档，不改测试或 runtime；未运行 `pnpm --filter @nuanyi/api test`，原因是没有触碰运行逻辑或测试。
+
+### 未完成风险
+
+1. 真实 Prisma migration 尚未生成或应用；当前表不存在，不能把 schema 计划当作持久化已完成。
+2. 真实 Prisma adapter 尚未实现；当前页面联调仍走 in-memory provider，重启丢数据。
+3. 真实 session/RBAC/file ownership 未接入；职位发布审核权限仍需后续接公共底座权限和企业 scope。
+4. 已上架编辑的新版本替换、小程序展示版本索引、职位文件归属和地图 provider 仍是后续切片。
+5. Git 历史曾提示 loose objects/gc 警告；本刀不做仓库清理。
+
+### JOB-API-PRISMA-01 入口条件
+
+1. 主集成确认接受 schema-only 提交和本迁移计划。
+2. 明确测试数据库或 Prisma mock 策略，不让默认 API test 依赖本地 Postgres。
+3. 先生成 migration 并审 SQL，再实现可运行事务 adapter；禁止重新提交全方法 throw skeleton。
+4. provider 切换必须有开关或测试专用 module，确保当前 in-memory 页面联调可回退。
+
+### Git 状态
+
+本轮开始时位于 `codex/api-job-prisma-schema`，HEAD 为 `9491217 fix(api): keep job prisma schema only` 且 worktree 干净；已从当前 HEAD 新建并切换 `codex/api-job-prisma-migration-plan`。完成后应只有 `docs/tasks/api/task-handoff.md` 文档变更待提交。
 
 ## 本轮交接：JOB-API-PRISMA-SCHEMA-01-CR（2026-06-30）
 
