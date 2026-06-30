@@ -120,6 +120,25 @@
 | 子 worktree 基线不一致 | 中 | 集成只能按文件/切片移植，禁止整目录覆盖。 |
 | 企业端存在历史未提交改动 | 中 | 本次布局提交只暂存布局相关 hunks；`next.config.ts`、API adapter、字段常量等旧改动继续留在工作区，后续单独收口。 |
 
+## 6.1 Worktree 台账
+
+2026-06-30 老梁巡检结论：
+
+| 角色 | 路径 | 分支 | 当前处理 |
+| --- | --- | --- | --- |
+| 组长主集成 | `/Users/hada6/Desktop/工作/暖益/MVP` | `codex/web-admin-integration` | 已清理为干净工作区，最新提交 `04a4699`。 |
+| API 小习 | `/Users/hada6/.codex/worktrees/413d/MVP` | `codex/api-company-onboarding-current-guard` | 保留，不整分支合并；后续只按 API 有效切片迁移。 |
+| 企业端小蒋 | `/Users/hada6/.codex/worktrees/678b/MVP` | `codex/enterprise-company-onboarding-current-verify` | 保留，不整分支合并；后续只按企业端有效切片迁移。 |
+| 平台端小毛 | `/Users/hada6/.codex/worktrees/6fd7/MVP` | `codex/admin-company-onboarding-current-verify` | 保留，不整分支合并；后续只按平台端有效切片迁移。 |
+| 小程序小邓 | `/Users/hada6/.codex/worktrees/6ae6/MVP` | `codex/mp-p0-visual-baseline` | 已从 detached HEAD 修正为命名分支；仍有大量未跟踪文件，待小程序验收前单独收口。 |
+| 旧初始化 | `.worktrees/codex/init-monorepo` | `codex/init-monorepo` | 归档候选；未经用户确认不删除。 |
+
+处理原则：
+
+1. API/企业端/平台端子 worktree 的分支基线都旧于主集成分支，直接 merge 会产生跨端删除风险。
+2. 子 worktree 只作为取证和切片来源，不允许整目录覆盖主 worktree。
+3. 如需继续派工，优先从主集成分支新建干净任务分支；旧 worktree 等用户确认后再逐个归档。
+
 ## 7. 下次职位流程准入
 
 进入职位发布/审核/展示闭环前，必须先按 `docs/lead/development-issue-playbook.md` 的“企业入驻 API 联调复盘”和“下次职位流程开工准入”执行。
