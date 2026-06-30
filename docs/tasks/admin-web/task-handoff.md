@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-06-30 14:51 CST
+更新日期：2026-06-30 14:54 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -12,8 +12,46 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 职位发布审核平台开户 |
-| 当前任务 | `ADMIN-JOB-DETAIL-FIELDS-01` |
-| 任务状态 | 已按用户反馈移除职位详情冗余字段，待验证提交 |
+| 当前任务 | `ADMIN-JOB-DETAIL-FIELDS-03` |
+| 任务状态 | 已将职位详情审核信息提前，待验证提交 |
+
+## ADMIN-JOB-DETAIL-FIELDS-03 职位详情审核信息提前
+
+任务：用户反馈职位详情内容可能很长，`审核信息` 放在底部不利于审核判断；本轮将 `审核信息` 提到 `职位基础信息` 上方。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - 调整 `jobDetailSections` 顺序：`审核信息` → `职位基础信息` → `地址信息` → `职位内容`。
+   - 不改字段契约、adapter、审核动作和 Drawer footer 交互。
+2. `docs/tasks/admin-web/task-handoff.md`
+   - 记录本轮排序小修、验证、风险和 git 状态。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+curl -I --max-time 5 http://127.0.0.1:3405/audit/job-postings
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
+4. `/audit/job-postings` HTTP 200：通过。
+
+风险：
+
+1. 本轮仅调整展示顺序，不改真实 API/adapter 字段映射。
+2. 未改 API、企业端、小程序、shared-kernel、根依赖、lockfile。
+
+git 状态：
+
+1. 开工前 worktree 干净，基线 `0d5b453`。
+2. 本轮计划提交文件仅限 `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`、`docs/tasks/admin-web/task-handoff.md`。
 
 ## ADMIN-JOB-DETAIL-FIELDS-02 职位详情冗余字段移除
 

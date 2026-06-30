@@ -41,6 +41,15 @@ const jobAuditTabs: Array<{ key: JobAuditTabKey; label: string }> = [
 
 const jobDetailSections: JobDetailSection[] = [
   {
+    title: '审核信息',
+    fields: [
+      { key: 'auditStatus', label: '审核状态' },
+      { key: 'listingStatus', label: '上架状态' },
+      { key: 'riskResult', label: '风控结果', span: 2 },
+      { key: 'rejectReason', label: '驳回原因', span: 2, type: 'optional' },
+    ],
+  },
+  {
     title: '职位基础信息',
     fields: [
       { key: 'companyName', label: '企业名称' },
@@ -63,15 +72,6 @@ const jobDetailSections: JobDetailSection[] = [
     fields: [
       { key: 'accessibilityTags', label: '无障碍适配', type: 'tags' },
       { key: 'jobContent', label: '职位详情', span: 2 },
-    ],
-  },
-  {
-    title: '审核信息',
-    fields: [
-      { key: 'auditStatus', label: '审核状态' },
-      { key: 'listingStatus', label: '上架状态' },
-      { key: 'riskResult', label: '风控结果', span: 2 },
-      { key: 'rejectReason', label: '驳回原因', span: 2, type: 'optional' },
     ],
   },
 ];
