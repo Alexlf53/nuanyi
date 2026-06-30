@@ -125,6 +125,7 @@ export function JobAuditTable({
         showSizeChanger: false,
       }}
       rowKey="auditTaskId"
+      scroll={{ x: 1040 }}
       size="middle"
       tableLayout="fixed"
     />

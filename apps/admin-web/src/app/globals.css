@@ -124,6 +124,15 @@ nextjs-static-indicator-toast-wrapper {
   width: 100%;
 }
 
+.admin-page-fill .ant-table-wrapper {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.admin-page-fill .ant-table {
+  min-width: max-content;
+}
+
 .admin-filter-card .ant-card-body {
   padding-bottom: 8px;
 }
