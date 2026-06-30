@@ -485,7 +485,11 @@ export async function deleteEnterpriseJob(
 ): Promise<void> {
   ensureEnterpriseJobSessionContext(sessionContext);
   if (jobApiSource === 'api') {
-    throw new Error('职位删除接口尚未接入，暂不能删除真实职位');
+    await requestEnterpriseJobApi<{ deleted: boolean }>(`/enterprise/jobs/${jobId}`, {
+      method: 'DELETE',
+      sessionContext,
+    });
+    return;
   }
 
   await waitForMockLatency();

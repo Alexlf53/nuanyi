@@ -12,8 +12,39 @@
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 职位发布与职位审核 |
-| 当前任务 | `EW-JOB-SALARY-MODE-ADAPTER-01` |
-| 任务状态 | 企业端职位薪资新契约 adapter 接入已完成本地实现和验证，待老梁 CR/集成 |
+| 当前任务 | `EW-JOB-SALARY-PRECISION-01` |
+| 任务状态 | 企业端职位薪资精度/上限修复已完成本地实现和验证，待老梁 CR/集成 |
+
+## 2026-06-30 `EW-JOB-DELETE-API-ADAPTER-01` 企业端职位删除 API adapter 接入
+
+本轮按老梁确认的最新 API 口径接企业端职位 DELETE adapter；只改 `apps/enterprise-web` 和本 handoff。不改 API、平台端、小程序、shared-kernel、根依赖或 lockfile。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts`
+   - `deleteEnterpriseJob(jobId, sessionContext)` 在真实 API 模式下改为调用现有 `requestEnterpriseJobApi`。
+   - 请求路径：`DELETE /api/v1/enterprise/jobs/:jobId`，adapter 内使用相对路径 `/enterprise/jobs/${jobId}`，继续走既有 API base 拼接、统一响应包裹解析和企业 session headers。
+   - 成功返回按 `{ success: true, data: { deleted: true } }` 解析；页面现有 `handleAction('delete')` 成功后继续刷新列表。
+   - 错误仍走现有 `toReadableEnterpriseJobApiError()`，不泄露底层错误。
+   - mock/dev 删除规则保持 `草稿 / 审核驳回 / 已下架` 可删除；真实 API 规则以后端为准。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+
+API/联调结论：
+
+1. 老梁确认 API 最新 worktree 已有 `DELETE /api/v1/enterprise/jobs/:jobId`，成功返回 `{ success: true, data: { deleted: true } }`。
+2. API 最新规则已补到 `draft / audit_rejected / offline` 可删除，`pending_audit / approved / published` 不可删除。
+3. 当前真实联调仍等待小习 API jobId 回归合并阻断解除，并等待主测试 API 服务切到包含 DELETE 的最新版本；阻断解除前企业端代码只完成 adapter 准备，不宣称端到端删除已通过。
+
+风险和后续：
+
+1. 如果 3001 仍运行旧主集成 API，DELETE 会继续失败；需要老梁/小习先合入 API DELETE 并重启最新 API 服务。
+2. 企业端按钮规则已允许草稿/驳回/已下架删除，但最终能否删除以后端状态机为准。
+3. 本轮未改页面直连请求，不恢复本地 mock，不绕过 adapter。
 
 当前有效字段规则补充：职位详情按纯文本长度限制 5000 字以内；历史段落中 500/1000 字口径均已过期，以 PRD、字段字典和 shared-kernel 常量为准。
 
