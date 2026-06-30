@@ -9,6 +9,13 @@ export type JobAuditStatus =
   | AuditStatus.Rejected;
 
 export type JobListingStatus = 'draft' | 'pending' | 'online' | 'offline';
+export type JobPostingApiStatus =
+  | 'draft'
+  | 'pending_audit'
+  | 'audit_rejected'
+  | 'approved'
+  | 'published'
+  | 'offline';
 
 export type JobAuditRow = {
   auditTaskId: string;
@@ -68,26 +75,32 @@ type PageResponseDto<TItem> = {
   pagination: {
     page: number;
     pageSize: number;
-    total: number;
+    total?: number;
+    totalItems?: number;
     totalPages?: number;
   };
 };
 
-type JobAuditTaskDto = {
+export type JobPostingAuditTaskDto = {
   auditTaskId: string;
   auditType: AuditType.JobPosting;
   jobId: string;
-  jobTitle: string;
+  title: string;
+  jobTitle?: string;
   companyName: string;
   auditStatus?: string;
-  status?: string;
+  status: JobPostingApiStatus | JobAuditStatus;
   listingStatus?: string;
   submittedAt: string;
   latestUpdatedAt?: string;
   riskResult?: string;
 };
 
-type JobAuditTaskDetailDto = JobAuditTaskDto & {
+export type JobPostingAuditTaskDetailDto = JobPostingAuditTaskDto & {
+  description?: string;
+  address?: string;
+  latitude?: number | string;
+  longitude?: number | string;
   job?: {
     content?: string;
     workAddress?: string;
@@ -102,11 +115,11 @@ type JobAuditTaskDetailDto = JobAuditTaskDto & {
   rejectReason?: string;
 };
 
-type MockJobAuditTask = JobAuditTaskDetailDto & {
-  logs: JobAuditLogDetailDto['logs'];
+type MockJobAuditTask = JobPostingAuditTaskDetailDto & {
+  logs: JobPostingAuditLogDetailDto['logs'];
 };
 
-type JobAuditLogDetailDto = {
+export type JobPostingAuditLogDetailDto = {
   auditTaskId?: string;
   profile?: {
     jobTitle?: string;
@@ -121,6 +134,8 @@ type JobAuditLogDetailDto = {
     page?: number;
     pageSize?: number;
     total?: number;
+    totalItems?: number;
+    totalPages?: number;
   };
 };
 
@@ -140,6 +155,7 @@ const mockJobAuditTasks: MockJobAuditTask[] = [
     auditTaskId: 'job-audit-task-1001',
     auditType: AuditType.JobPosting,
     jobId: 'job-1001',
+    title: '客服专员（可远程）',
     jobTitle: '客服专员（可远程）',
     companyName: '暖益科技有限公司',
     status: AuditStatus.PlatformPending,
@@ -166,6 +182,7 @@ const mockJobAuditTasks: MockJobAuditTask[] = [
     auditTaskId: 'job-audit-task-1002',
     auditType: AuditType.JobPosting,
     jobId: 'job-1002',
+    title: '数据标注员',
     jobTitle: '数据标注员',
     companyName: '上海扶梦信息服务有限公司',
     status: AuditStatus.RiskReview,
@@ -193,6 +210,7 @@ const mockJobAuditTasks: MockJobAuditTask[] = [
     auditTaskId: 'job-audit-task-1003',
     auditType: AuditType.JobPosting,
     jobId: 'job-1003',
+    title: '无障碍测试工程师',
     jobTitle: '无障碍测试工程师',
     companyName: '上海启明软件有限公司',
     status: AuditStatus.Approved,
@@ -220,6 +238,7 @@ const mockJobAuditTasks: MockJobAuditTask[] = [
     auditTaskId: 'job-audit-task-1004',
     auditType: AuditType.JobPosting,
     jobId: 'job-1004',
+    title: '仓储分拣员',
     jobTitle: '仓储分拣员',
     companyName: '苏州安心物流有限公司',
     status: AuditStatus.Rejected,
@@ -248,6 +267,7 @@ const mockJobAuditTasks: MockJobAuditTask[] = [
     auditTaskId: 'job-audit-task-stale',
     auditType: AuditType.JobPosting,
     jobId: 'job-stale',
+    title: '状态已变化演示职位',
     jobTitle: '状态已变化演示职位',
     companyName: '杭州同路科技有限公司',
     status: AuditStatus.PlatformPending,
@@ -373,22 +393,45 @@ function formatBusinessDateTime(value?: string) {
   return value.replace('T', ' ').replace(/\.\d{3}Z$/, '').replace(/Z$/, '');
 }
 
-function getAuditStatus(task: JobAuditTaskDto): JobAuditStatus {
+function getAuditStatus(task: JobPostingAuditTaskDto): JobAuditStatus {
   const value = task.status ?? task.auditStatus;
 
-  if (
-    value === AuditStatus.PlatformPending ||
-    value === AuditStatus.RiskReview ||
-    value === AuditStatus.Approved ||
-    value === AuditStatus.Rejected
-  ) {
-    return value;
+  if (value === AuditStatus.PlatformPending) {
+    return AuditStatus.PlatformPending;
+  }
+
+  if (value === AuditStatus.RiskReview) {
+    return AuditStatus.RiskReview;
+  }
+
+  if (value === AuditStatus.Approved) {
+    return AuditStatus.Approved;
+  }
+
+  if (value === AuditStatus.Rejected) {
+    return AuditStatus.Rejected;
+  }
+
+  if (value === 'pending_audit') {
+    return AuditStatus.PlatformPending;
+  }
+
+  if (value === 'audit_rejected') {
+    return AuditStatus.Rejected;
+  }
+
+  if (value === 'published') {
+    return AuditStatus.Approved;
   }
 
   return AuditStatus.PlatformPending;
 }
 
 function getListingStatus(value?: string): JobListingStatus {
+  if (value === 'published') {
+    return 'online';
+  }
+
   if (value === 'online' || value === 'offline' || value === 'pending' || value === 'draft') {
     return value;
   }
@@ -396,22 +439,22 @@ function getListingStatus(value?: string): JobListingStatus {
   return 'pending';
 }
 
-function toJobAuditRow(task: JobAuditTaskDto): JobAuditRow {
+export function mapJobPostingAuditTaskForDisplay(task: JobPostingAuditTaskDto): JobAuditRow {
   return {
     auditTaskId: task.auditTaskId,
     jobId: task.jobId,
-    jobTitle: task.jobTitle,
+    jobTitle: task.title ?? task.jobTitle ?? '未命名职位',
     companyName: task.companyName,
     auditStatus: getAuditStatus(task),
-    listingStatus: getListingStatus(task.listingStatus),
+    listingStatus: getListingStatus(task.listingStatus ?? task.status),
     submittedAt: formatBusinessDateTime(task.submittedAt),
     latestUpdatedAt: formatBusinessDateTime(task.latestUpdatedAt ?? task.submittedAt),
     riskResult: task.riskResult ?? '暂无风控结果',
   };
 }
 
-function toJobAuditDetail(task: JobAuditTaskDetailDto): JobAuditDetail {
-  const row = toJobAuditRow(task);
+export function mapJobPostingAuditDetailForDisplay(task: JobPostingAuditTaskDetailDto): JobAuditDetail {
+  const row = mapJobPostingAuditTaskForDisplay(task);
   const companyInfo = [
     task.company?.companyName ?? task.companyName,
     task.company?.companyShortName,
@@ -420,10 +463,14 @@ function toJobAuditDetail(task: JobAuditTaskDetailDto): JobAuditDetail {
 
   return {
     ...row,
-    jobContent: task.job?.content ?? '详情接口暂未返回职位内容',
-    workAddress: task.job?.workAddress ?? '详情接口暂未返回职位工作地址',
-    latitude: task.job?.latitude === undefined ? '-' : String(task.job.latitude),
-    longitude: task.job?.longitude === undefined ? '-' : String(task.job.longitude),
+    jobContent: task.description ?? task.job?.content ?? '详情接口暂未返回职位内容',
+    workAddress: task.address ?? task.job?.workAddress ?? '详情接口暂未返回职位工作地址',
+    latitude: task.latitude === undefined
+      ? task.job?.latitude === undefined ? '-' : String(task.job.latitude)
+      : String(task.latitude),
+    longitude: task.longitude === undefined
+      ? task.job?.longitude === undefined ? '-' : String(task.job.longitude)
+      : String(task.longitude),
     companyInfo: companyInfo || task.companyName,
     rejectReason: task.rejectReason,
   };
@@ -440,9 +487,9 @@ function buildReviewRequestInit(result: 'approved' | 'rejected', rejectReason?: 
   };
 }
 
-function toJobAuditLogDetail(
+export function mapJobPostingAuditLogForDisplay(
   auditTaskId: string,
-  detail: JobAuditLogDetailDto,
+  detail: JobPostingAuditLogDetailDto,
   query: { page: number; pageSize: number },
 ): JobAuditLogDetail {
   if (!Array.isArray(detail.logs)) {
@@ -463,7 +510,7 @@ function toJobAuditLogDetail(
     pagination: {
       page: detail.pagination?.page ?? query.page,
       pageSize: detail.pagination?.pageSize ?? query.pageSize,
-      total: detail.pagination?.total ?? detail.logs.length,
+      total: detail.pagination?.totalItems ?? detail.pagination?.total ?? detail.logs.length,
     },
   };
 }
@@ -535,14 +582,14 @@ async function mockList() {
   await waitForMockLatency();
 
   return mockJobAuditTasks
-    .map((task) => toJobAuditRow(cloneMockTask(task)))
+    .map((task) => mapJobPostingAuditTaskForDisplay(cloneMockTask(task)))
     .sort((current, next) => next.latestUpdatedAt.localeCompare(current.latestUpdatedAt));
 }
 
 async function mockDetail(auditTaskId: string) {
   await waitForMockLatency();
 
-  return toJobAuditDetail(cloneMockTask(getMockTask(auditTaskId)));
+  return mapJobPostingAuditDetailForDisplay(cloneMockTask(getMockTask(auditTaskId)));
 }
 
 async function mockReview(auditTaskId: string, result: 'approved' | 'rejected', rejectReason?: string) {
@@ -557,7 +604,7 @@ async function mockReview(auditTaskId: string, result: 'approved' | 'rejected', 
   task.latestUpdatedAt = new Date().toISOString();
   appendMockLog(task, result === 'approved' ? '平台审核通过' : '平台审核驳回', rejectReason);
 
-  return toJobAuditRow(cloneMockTask(task));
+  return mapJobPostingAuditTaskForDisplay(cloneMockTask(task));
 }
 
 async function mockLogDetail(auditTaskId: string, query: { page?: number; pageSize?: number } = {}) {
@@ -568,7 +615,7 @@ async function mockLogDetail(auditTaskId: string, query: { page?: number; pageSi
   const pageSize = query.pageSize ?? 10;
   const logs = (task.logs ?? []).slice((page - 1) * pageSize, page * pageSize);
 
-  return toJobAuditLogDetail(
+  return mapJobPostingAuditLogForDisplay(
     auditTaskId,
     {
       auditTaskId,
@@ -601,11 +648,11 @@ export const jobAuditApi = {
       return mockList();
     }
 
-    const page = await requestJson<PageResponseDto<JobAuditTaskDto>>(
+    const page = await requestJson<PageResponseDto<JobPostingAuditTaskDto>>(
       '/api/v1/admin/job-posting-audit-tasks',
     );
 
-    return page.items.map(toJobAuditRow);
+    return page.items.map(mapJobPostingAuditTaskForDisplay);
   },
 
   async detail(auditTaskId: string) {
@@ -613,11 +660,11 @@ export const jobAuditApi = {
       return mockDetail(auditTaskId);
     }
 
-    const task = await requestJson<JobAuditTaskDetailDto>(
+    const task = await requestJson<JobPostingAuditTaskDetailDto>(
       `/api/v1/admin/job-posting-audit-tasks/${encodeURIComponent(auditTaskId)}`,
     );
 
-    return toJobAuditDetail(task);
+    return mapJobPostingAuditDetailForDisplay(task);
   },
 
   async approve(auditTaskId: string) {
@@ -625,12 +672,12 @@ export const jobAuditApi = {
       return mockReview(auditTaskId, 'approved');
     }
 
-    const task = await requestJson<JobAuditTaskDto>(
+    const task = await requestJson<JobPostingAuditTaskDto>(
       `/api/v1/admin/job-posting-audit-tasks/${encodeURIComponent(auditTaskId)}/reviews`,
       buildReviewRequestInit('approved'),
     );
 
-    return toJobAuditRow(task);
+    return mapJobPostingAuditTaskForDisplay(task);
   },
 
   async reject(auditTaskId: string, rejectReason: string) {
@@ -638,12 +685,12 @@ export const jobAuditApi = {
       return mockReview(auditTaskId, 'rejected', rejectReason);
     }
 
-    const task = await requestJson<JobAuditTaskDto>(
+    const task = await requestJson<JobPostingAuditTaskDto>(
       `/api/v1/admin/job-posting-audit-tasks/${encodeURIComponent(auditTaskId)}/reviews`,
       buildReviewRequestInit('rejected', rejectReason),
     );
 
-    return toJobAuditRow(task);
+    return mapJobPostingAuditTaskForDisplay(task);
   },
 
   async logDetail(auditTaskId: string, query: { page?: number; pageSize?: number } = {}) {
@@ -653,10 +700,10 @@ export const jobAuditApi = {
 
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 10;
-    const detail = await requestJson<JobAuditLogDetailDto>(
+    const detail = await requestJson<JobPostingAuditLogDetailDto>(
       `/api/v1/admin/job-posting-audit-tasks/${encodeURIComponent(auditTaskId)}/logs?page=${page}&pageSize=${pageSize}`,
     );
 
-    return toJobAuditLogDetail(auditTaskId, detail, { page, pageSize });
+    return mapJobPostingAuditLogForDisplay(auditTaskId, detail, { page, pageSize });
   },
 };

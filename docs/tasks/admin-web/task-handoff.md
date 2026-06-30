@@ -13,7 +13,48 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 职位发布审核平台开户 |
 | 当前任务 | `ADMIN-JOB-MOCK-PAGE-01` |
-| 任务状态 | 已完成 mock 页面验收版与 CR 路径小修，待用户页面测试与后续真实 API 联调 |
+| 任务状态 | 已完成 mock 页面验收版、CR 路径小修与 CR02 DTO 映射小修，待用户页面测试与后续真实 API 浏览器联调 |
+
+## ADMIN-JOB-MOCK-PAGE-01-CR02 职位审核真实 API DTO 映射修正
+
+任务：按老梁 CR 修正职位审核 adapter 的真实 API DTO 映射，避免真实 API 模式下字段名、状态枚举和日志分页解析继续沿用 mock 页面口径。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts`
+   - 将真实列表 DTO 明确为 `title`、`status`、`latestUpdatedAt` 口径，页面展示仍由 adapter 映射成 `jobTitle`、`auditStatus`、格式化时间。
+   - 将 API 职位状态 `pending_audit`、`audit_rejected`、`approved`、`published` 映射到页面使用的 shared-kernel `AuditStatus`，页面不直接感知 API 原始 `JobStatus`。
+   - 详情 DTO 支持当前 API 返回的扁平 `JobPostingDto` 字段：`title`、`description`、`address`、`latitude`、`longitude`、`companyName`，同时保留 mock 旧嵌套字段兼容。
+   - 日志分页兼容 API 的 `pagination.totalItems/totalPages`，并保留 mock 旧 `total` 读取。
+   - mock fixture 补齐 `title` 字段，仍保留 `jobTitle` 作为页面 mock 兼容字段。
+2. `apps/admin-web/src/features/platform-pages/audit/job-audit.typecheck.ts`
+   - 在原有端点路径守卫基础上，新增最小真实 API DTO 映射样例：
+     - `title -> jobTitle`
+     - `pending_audit -> AuditStatus.PlatformPending`
+     - 扁平 `description/address/latitude/longitude -> 详情展示字段`
+     - `pagination.totalItems -> 日志分页 total`
+3. `docs/tasks/admin-web/task-handoff.md`
+   - 记录本轮 CR02 修正、验证和真实 API 仍未浏览器联调风险。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
+
+风险：
+
+1. 本轮修正真实 API DTO 映射和编译期守卫，但没有启动 API 做浏览器真实联调。
+2. mock 页面验收仍不等于真实 API 联调通过；真实联调需设置 `NEXT_PUBLIC_JOB_AUDIT_API_SOURCE=api`，启动 API 后验证列表、详情、通过、驳回、日志分页和 409。
+3. 未改 API、企业端、小程序、shared-kernel、根依赖、lockfile。
 
 ## ADMIN-JOB-MOCK-PAGE-01-CR01 职位审核真实 API 路径修正
 
