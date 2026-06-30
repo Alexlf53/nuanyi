@@ -140,7 +140,7 @@ const accessibilityTagOptions = [
 const jobTitleMaxLength = 14;
 const jobDescriptionMaxLength = JOB_DESCRIPTION_MAX_LENGTH;
 const jobAddressMaxLength = 30;
-const salaryMaxValue = 100000;
+const salaryMaxValue = 999999;
 
 function getCityPickerValue(job: EnterpriseJobRecord | undefined): string[] | undefined {
   if (!job?.province || !job.city || !job.district) {
@@ -156,7 +156,7 @@ function toJobDraftInput(values: JobEditorValues, fallbackJobId: string | undefi
   const salaryText = values.salaryNegotiable
     ? '面议'
     : values.salaryMin !== undefined && values.salaryMax !== undefined
-    ? `${Math.round(values.salaryMin / 1000)}-${Math.round(values.salaryMax / 1000)}K`
+    ? `${values.salaryMin} - ${values.salaryMax} 元/月`
     : undefined;
   const salaryMode: EnterpriseJobSalaryMode = values.salaryNegotiable ? 'negotiable' : 'range';
 
@@ -521,7 +521,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       return Promise.reject(new Error(`请输入${label}`));
     }
     if (value < 0 || value > salaryMaxValue) {
-      return Promise.reject(new Error(`${label}需在 0 到 100000 元之间`));
+      return Promise.reject(new Error(`${label}需在 0 到 999999 元之间`));
     }
 
     return Promise.resolve();

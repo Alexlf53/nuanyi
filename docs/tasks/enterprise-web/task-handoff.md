@@ -15,6 +15,41 @@
 | 当前任务 | `EW-JOB-SALARY-PRECISION-01` |
 | 任务状态 | 企业端职位薪资精度/上限修复已完成本地实现和验证，待老梁 CR/集成 |
 
+## 2026-06-30 `EW-JOB-SALARY-PRECISION-01` 企业端职位薪资精度/上限修复
+
+本轮按用户现场反馈修企业端职位薪资精度和上限；只改 `apps/enterprise-web` 和本 handoff。不改 API、平台端、小程序、shared-kernel、根依赖或 lockfile。
+
+根因：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx` 的 `toJobDraftInput()` 将元值薪资转成 `12-46K` 这类文本，`12333` 会被 `Math.round(values.salaryMin / 1000)` 磨成 `12K`。
+2. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts` 的 `toEnterpriseJobApiDraftInput()` 又通过 `parseSalaryText()` 从 K 文本反推 `salaryMin/salaryMax`，进一步固化了 K 取整口径。
+3. 前端校验最大值仍是 `100000`，与新口径 `999999` 不一致。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - `toJobDraftInput()` 不再生成 K 文本；非面议时 `salaryText` 仅作为展示兼容，格式为 `12333 - 45678 元/月`。
+   - `salaryMin/salaryMax` 原始整数元值继续直接进入 adapter input。
+   - 前端薪资最大值从 `100000` 改为 `999999`，校验文案同步为 `0 到 999999 元之间`。
+2. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts`
+   - 真实 API payload 不再从 `salaryText` 解析薪资；`range` 模式直接发送 `input.salaryMin/input.salaryMax` 原始整数元值。
+   - 删除 `parseSalaryText()` 的 K 文本解析路径，避免再出现保存后精度被取整。
+   - API 返回兜底展示从 K 文本改为 `salaryMin - salaryMax 元/月`，不自动取整。
+   - 面议逻辑不变：`salaryMode='negotiable'` 时不要求最低/最高薪资，也不把 `0/0` 当作业务含义。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `git diff --check`：通过，exit 0。
+
+风险和后续：
+
+1. API 侧最大值也需要由小习同步从 `100000` 改为 `999999`；企业端本轮只改前端校验和 payload 精度。
+2. 历史 mock fixture 的 `salaryText` 仍保留 `5-7K` 等旧展示文本，但列表/详情展示优先使用 `salaryMin/salaryMax`，不会影响新提交精度。
+3. 真实联调仍依赖 3001 API 更新到支持 `999999` 上限的版本。
+
 ## 2026-06-30 `EW-JOB-DELETE-API-ADAPTER-01` 企业端职位删除 API adapter 接入
 
 本轮按老梁确认的最新 API 口径接企业端职位 DELETE adapter；只改 `apps/enterprise-web` 和本 handoff。不改 API、平台端、小程序、shared-kernel、根依赖或 lockfile。

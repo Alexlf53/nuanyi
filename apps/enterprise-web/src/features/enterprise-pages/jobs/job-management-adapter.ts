@@ -575,12 +575,14 @@ function toEnterpriseJobApiStatusFilter(query: EnterpriseJobListQuery): Enterpri
 
 function toEnterpriseJobApiDraftInput(input: EnterpriseJobDraftInput): EnterpriseJobApiDraftInput {
   const salaryMode = resolveEnterpriseJobSalaryMode(input);
-  const salaryRange = salaryMode === 'range' ? parseSalaryText(input.salaryText) : undefined;
   const salaryText = salaryMode === 'negotiable' ? '面议' : input.salaryText?.trim();
   if (!input.title?.trim() || !input.city?.trim() || !input.workAddress?.trim() || !input.description?.trim()) {
     throw new Error('请先补齐职位标题、城市、工作地址和职位详情');
   }
-  if (!salaryText && salaryMode === 'range') {
+  if (
+    salaryMode === 'range'
+    && (typeof input.salaryMin !== 'number' || typeof input.salaryMax !== 'number')
+  ) {
     throw new Error('请填写职位薪资范围');
   }
 
@@ -589,8 +591,8 @@ function toEnterpriseJobApiDraftInput(input: EnterpriseJobDraftInput): Enterpris
     title: input.title.trim(),
     city: input.city.trim(),
     salaryMode,
-    salaryMin: salaryRange?.salaryMin,
-    salaryMax: salaryRange?.salaryMax,
+    salaryMin: salaryMode === 'range' ? input.salaryMin : undefined,
+    salaryMax: salaryMode === 'range' ? input.salaryMax : undefined,
     salaryText,
     experienceRequirement: input.experienceRequirement,
     educationRequirement: input.educationRequirement,
@@ -608,18 +610,6 @@ function resolveEnterpriseJobSalaryMode(input: Pick<EnterpriseJobDraftInput, 'sa
   }
 
   return input.salaryNegotiable ? 'negotiable' : 'range';
-}
-
-function parseSalaryText(value: string | undefined): { salaryMin: number; salaryMax: number } {
-  const match = value?.trim().match(/^(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*[kK]$/);
-  if (!match) {
-    throw new Error('真实 API 模式下薪资需填写为 5-7K 这类范围格式');
-  }
-
-  return {
-    salaryMin: Math.round(Number(match[1]) * 1000),
-    salaryMax: Math.round(Number(match[2]) * 1000),
-  };
 }
 
 function fromEnterpriseJobApiRecord(record: EnterpriseJobApiRecord): EnterpriseJobRecord {
@@ -785,7 +775,7 @@ function formatSalaryText(salaryMin: number | undefined, salaryMax: number | und
     return '面议';
   }
 
-  return `${Math.round(salaryMin / 1000)}-${Math.round(salaryMax / 1000)}K`;
+  return `${salaryMin} - ${salaryMax} 元/月`;
 }
 
 function formatEnterpriseJobTime(value: string | undefined): string {
