@@ -167,10 +167,6 @@ export type JobPostingAuditTaskDetailDto = JobPostingAuditTaskDto & {
   rejectReason?: string;
 };
 
-type MockJobAuditTask = JobPostingAuditTaskDetailDto & {
-  logs: JobPostingAuditLogDetailDto['logs'];
-};
-
 export type JobPostingAuditLogDetailDto = {
   auditTaskId?: string;
   profile?: {
@@ -201,157 +197,6 @@ export const jobAuditApiEndpoints = {
 
 export const ADMIN_SESSION_ACCOUNT_HEADER = 'x-admin-session-account-id';
 const DEMO_ADMIN_SESSION_ACCOUNT_ID = 'platform-auditor-demo';
-const JOB_AUDIT_API_SOURCE = process.env.NEXT_PUBLIC_JOB_AUDIT_API_SOURCE;
-
-const mockJobAuditTasks: MockJobAuditTask[] = [
-  {
-    auditTaskId: 'job-audit-task-1001',
-    auditType: AuditType.JobPosting,
-    jobId: 'job-1001',
-    title: '客服专员（可远程）',
-    jobTitle: '客服专员（可远程）',
-    companyName: '暖益科技有限公司',
-    status: AuditStatus.PlatformPending,
-    listingStatus: 'pending',
-    submittedAt: '2026-06-30T09:10:00.000Z',
-    latestUpdatedAt: '2026-06-30T09:20:00.000Z',
-    riskResult: '未命中高风险词',
-    salaryMin: 5000,
-    salaryMax: 7500,
-    experienceRequirement: '1-3 年',
-    educationRequirement: '大专及以上',
-    accessibilityTags: ['远程协作', '弹性工时'],
-    workProvince: '上海市',
-    workCity: '上海市',
-    workDistrict: '浦东新区',
-    job: {
-      content: '负责平台用户咨询、企业入驻咨询和服务跟进，支持远程办公。',
-      workAddress: '上海市浦东新区张江路 88 号',
-    },
-    logs: [
-      { operation: '企业提交审核', time: '2026-06-30T09:10:00.000Z', remark: '' },
-    ],
-  },
-  {
-    auditTaskId: 'job-audit-task-1002',
-    auditType: AuditType.JobPosting,
-    jobId: 'job-1002',
-    title: '数据标注员',
-    jobTitle: '数据标注员',
-    companyName: '上海扶梦信息服务有限公司',
-    status: AuditStatus.RiskReview,
-    listingStatus: 'pending',
-    submittedAt: '2026-06-29T16:35:00.000Z',
-    latestUpdatedAt: '2026-06-29T17:00:00.000Z',
-    riskResult: '命中敏感词，需人工复核',
-    salaryMin: 4500,
-    salaryMax: 6500,
-    experienceRequirement: '经验不限',
-    educationRequirement: '高中及以上',
-    accessibilityTags: ['无障碍工位', '辅助软件'],
-    workProvince: '上海市',
-    workCity: '上海市',
-    workDistrict: '徐汇区',
-    job: {
-      content: '负责图文数据标注、质量复核和标注结果整理。',
-      workAddress: '上海市徐汇区漕溪北路 18 号',
-    },
-    logs: [
-      { operation: '企业提交审核', time: '2026-06-29T16:35:00.000Z', remark: '' },
-      { operation: '风控标记复核', time: '2026-06-29T17:00:00.000Z', remark: '职位描述命中敏感词' },
-    ],
-  },
-  {
-    auditTaskId: 'job-audit-task-1003',
-    auditType: AuditType.JobPosting,
-    jobId: 'job-1003',
-    title: '无障碍测试工程师',
-    jobTitle: '无障碍测试工程师',
-    companyName: '上海启明软件有限公司',
-    status: AuditStatus.Approved,
-    listingStatus: 'online',
-    submittedAt: '2026-06-28T10:00:00.000Z',
-    latestUpdatedAt: '2026-06-28T11:20:00.000Z',
-    riskResult: '未命中异常风险',
-    salaryMin: 9000,
-    salaryMax: 13000,
-    experienceRequirement: '3-5 年',
-    educationRequirement: '本科及以上',
-    accessibilityTags: ['无障碍办公', '辅助设备'],
-    workProvince: '上海市',
-    workCity: '上海市',
-    workDistrict: '杨浦区',
-    job: {
-      content: '负责 Web 和小程序无障碍体验测试，输出问题清单和修复建议。',
-      workAddress: '上海市杨浦区国定路 335 号',
-    },
-    logs: [
-      { operation: '企业提交审核', time: '2026-06-28T10:00:00.000Z', remark: '' },
-      { operation: '平台审核通过', time: '2026-06-28T11:20:00.000Z', remark: '' },
-    ],
-  },
-  {
-    auditTaskId: 'job-audit-task-1004',
-    auditType: AuditType.JobPosting,
-    jobId: 'job-1004',
-    title: '仓储分拣员',
-    jobTitle: '仓储分拣员',
-    companyName: '苏州安心物流有限公司',
-    status: AuditStatus.Rejected,
-    listingStatus: 'offline',
-    submittedAt: '2026-06-27T14:20:00.000Z',
-    latestUpdatedAt: '2026-06-27T15:05:00.000Z',
-    riskResult: '岗位描述缺少无障碍适配说明',
-    rejectReason: '请补充工作强度、辅助设备和岗位适配说明',
-    salaryMin: 4000,
-    salaryMax: 5500,
-    experienceRequirement: '经验不限',
-    educationRequirement: '初中及以上',
-    accessibilityTags: [],
-    workProvince: '江苏省',
-    workCity: '苏州市',
-    workDistrict: '工业园区',
-    job: {
-      content: '负责仓库商品分拣、打包和入库辅助工作。',
-      workAddress: '苏州市工业园区星湖街 328 号',
-    },
-    logs: [
-      { operation: '企业提交审核', time: '2026-06-27T14:20:00.000Z', remark: '' },
-      { operation: '平台审核驳回', time: '2026-06-27T15:05:00.000Z', remark: '请补充工作强度、辅助设备和岗位适配说明' },
-    ],
-  },
-  {
-    auditTaskId: 'job-audit-task-stale',
-    auditType: AuditType.JobPosting,
-    jobId: 'job-stale',
-    title: '状态已变化演示职位',
-    jobTitle: '状态已变化演示职位',
-    companyName: '杭州同路科技有限公司',
-    status: AuditStatus.PlatformPending,
-    listingStatus: 'pending',
-    submittedAt: '2026-06-30T08:30:00.000Z',
-    latestUpdatedAt: '2026-06-30T08:50:00.000Z',
-    riskResult: '用于演示 409 状态已变化提示',
-    salaryMin: 6000,
-    salaryMax: 9000,
-    experienceRequirement: '1-3 年',
-    educationRequirement: '大专及以上',
-    accessibilityTags: ['远程协作'],
-    workProvince: '浙江省',
-    workCity: '杭州市',
-    workDistrict: '西湖区',
-    job: {
-      content: '用于页面验收状态已变化提示，不代表真实业务任务。',
-      workAddress: '杭州市西湖区文三路 90 号',
-    },
-    logs: [
-      { operation: '企业提交审核', time: '2026-06-30T08:30:00.000Z', remark: '' },
-      { operation: '状态变化演示', time: '2026-06-30T08:50:00.000Z', remark: '点击通过或驳回会返回 409' },
-    ],
-  },
-];
-
-
 export class JobAuditApiError extends Error {
   constructor(
     message: string,
@@ -633,69 +478,6 @@ export const jobListingStatusLabelMap: Record<JobListingStatus, string> = {
   offline: '已下架',
 };
 
-function shouldUseMockAdapter() {
-  return JOB_AUDIT_API_SOURCE !== 'api';
-}
-
-function cloneMockTask(task: MockJobAuditTask): MockJobAuditTask {
-  return {
-    ...task,
-    job: task.job ? { ...task.job } : undefined,
-    logs: task.logs?.map((log) => ({ ...log })) ?? [],
-  };
-}
-
-async function waitForMockLatency() {
-  await new Promise((resolve) => window.setTimeout(resolve, 120));
-}
-
-function getMockTask(auditTaskId: string) {
-  const task = mockJobAuditTasks.find((item) => item.auditTaskId === auditTaskId);
-
-  if (!task) {
-    throw new JobAuditApiError('职位审核任务不存在或已被删除', 404);
-  }
-
-  return task;
-}
-
-function assertMockTaskReviewable(task: MockJobAuditTask) {
-  if (task.auditTaskId === 'job-audit-task-stale') {
-    throw new JobAuditApiError('当前审核任务状态已变化，请刷新列表后查看可用操作', 409);
-  }
-
-  const status = getAuditStatus(task);
-  if (!canApproveJob(status) || !canRejectJob(status)) {
-    throw new JobAuditApiError('当前审核任务已不可重复审核', 409);
-  }
-}
-
-function appendMockLog(task: MockJobAuditTask, operation: string, remark = '') {
-  task.logs = [
-    ...(task.logs ?? []),
-    {
-      operation,
-      time: new Date().toISOString(),
-      remark,
-    },
-  ];
-}
-
-function filterRowsByTab(rows: JobAuditRow[], tab: JobAuditTabKey) {
-  if (tab === 'all') {
-    return rows;
-  }
-
-  const tabStatusMap: Record<Exclude<JobAuditTabKey, 'all'>, JobAuditStatus> = {
-    pending: AuditStatus.PlatformPending,
-    risk: AuditStatus.RiskReview,
-    approved: AuditStatus.Approved,
-    rejected: AuditStatus.Rejected,
-  };
-
-  return rows.filter((row) => row.auditStatus === tabStatusMap[tab]);
-}
-
 function getApiStatusParam(tab?: JobAuditTabKey) {
   if (!tab || tab === 'all') {
     return null;
@@ -711,64 +493,6 @@ function getApiStatusParam(tab?: JobAuditTabKey) {
   return apiStatusMap[tab];
 }
 
-async function mockList(query: { tab?: JobAuditTabKey } = {}) {
-  await waitForMockLatency();
-
-  const rows = mockJobAuditTasks
-    .map((task) => mapJobPostingAuditTaskForDisplay(cloneMockTask(task)))
-    .sort((current, next) => next.latestUpdatedAt.localeCompare(current.latestUpdatedAt));
-
-  return filterRowsByTab(rows, query.tab ?? 'all');
-}
-
-async function mockDetail(auditTaskId: string) {
-  await waitForMockLatency();
-
-  return mapJobPostingAuditDetailForDisplay(cloneMockTask(getMockTask(auditTaskId)));
-}
-
-async function mockReview(auditTaskId: string, result: 'approved' | 'rejected', rejectReason?: string) {
-  await waitForMockLatency();
-
-  const task = getMockTask(auditTaskId);
-  assertMockTaskReviewable(task);
-
-  task.status = result === 'approved' ? AuditStatus.Approved : AuditStatus.Rejected;
-  task.listingStatus = result === 'approved' ? 'pending' : 'offline';
-  task.rejectReason = result === 'rejected' ? rejectReason : undefined;
-  task.latestUpdatedAt = new Date().toISOString();
-  appendMockLog(task, result === 'approved' ? '平台审核通过' : '平台审核驳回', rejectReason);
-
-  return mapJobPostingAuditTaskForDisplay(cloneMockTask(task));
-}
-
-async function mockLogDetail(auditTaskId: string, query: { page?: number; pageSize?: number } = {}) {
-  await waitForMockLatency();
-
-  const task = getMockTask(auditTaskId);
-  const page = query.page ?? 1;
-  const pageSize = query.pageSize ?? 10;
-  const logs = (task.logs ?? []).slice((page - 1) * pageSize, page * pageSize);
-
-  return mapJobPostingAuditLogForDisplay(
-    auditTaskId,
-    {
-      auditTaskId,
-      profile: {
-        jobTitle: task.jobTitle,
-        companyName: task.companyName,
-      },
-      logs,
-      pagination: {
-        page,
-        pageSize,
-        total: task.logs?.length ?? 0,
-      },
-    },
-    { page, pageSize },
-  );
-}
-
 export function canApproveJob(status: JobAuditStatus) {
   return status === AuditStatus.PlatformPending || status === AuditStatus.RiskReview;
 }
@@ -779,10 +503,6 @@ export function canRejectJob(status: JobAuditStatus) {
 
 export const jobAuditApi = {
   async list(query: { tab?: JobAuditTabKey } = {}) {
-    if (shouldUseMockAdapter()) {
-      return mockList(query);
-    }
-
     const params = new URLSearchParams();
     const statusParam = getApiStatusParam(query.tab);
 
@@ -799,10 +519,6 @@ export const jobAuditApi = {
   },
 
   async detail(auditTaskId: string) {
-    if (shouldUseMockAdapter()) {
-      return mockDetail(auditTaskId);
-    }
-
     const task = await requestJson<JobPostingAuditTaskDetailDto>(
       `/api/v1/admin/job-posting-audit-tasks/${encodeURIComponent(auditTaskId)}`,
     );
@@ -811,10 +527,6 @@ export const jobAuditApi = {
   },
 
   async approve(auditTaskId: string) {
-    if (shouldUseMockAdapter()) {
-      return mockReview(auditTaskId, 'approved');
-    }
-
     const task = await requestJson<JobPostingAuditTaskDto>(
       `/api/v1/admin/job-posting-audit-tasks/${encodeURIComponent(auditTaskId)}/reviews`,
       buildReviewRequestInit('approved'),
@@ -824,10 +536,6 @@ export const jobAuditApi = {
   },
 
   async reject(auditTaskId: string, rejectReason: string) {
-    if (shouldUseMockAdapter()) {
-      return mockReview(auditTaskId, 'rejected', rejectReason);
-    }
-
     const task = await requestJson<JobPostingAuditTaskDto>(
       `/api/v1/admin/job-posting-audit-tasks/${encodeURIComponent(auditTaskId)}/reviews`,
       buildReviewRequestInit('rejected', rejectReason),
@@ -837,10 +545,6 @@ export const jobAuditApi = {
   },
 
   async logDetail(auditTaskId: string, query: { page?: number; pageSize?: number } = {}) {
-    if (shouldUseMockAdapter()) {
-      return mockLogDetail(auditTaskId, query);
-    }
-
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 10;
     const detail = await requestJson<JobPostingAuditLogDetailDto>(
