@@ -2,20 +2,21 @@ import { Inject, Injectable } from '@nestjs/common';
 import { JobStatus } from '@nuanyi/shared-kernel';
 import {
   JobPostingAuditLogsResult,
+  JOB_POSTING_REPOSITORY,
   JobPostingLogOperations,
   JobPostingRecord,
+  JobPostingRepositoryPort,
   JobPostingScope,
   ReviewJobPostingInput,
   SubmitJobPostingInput,
 } from './job-posting.contracts';
 import { JobPostingDomainError, JobPostingErrorCode } from './job-posting.errors';
-import { JobPostingRepository } from './job-posting.repository';
 
 @Injectable()
 export class JobPostingDomainService {
   constructor(
-    @Inject(JobPostingRepository)
-    private readonly repository: JobPostingRepository,
+    @Inject(JOB_POSTING_REPOSITORY)
+    private readonly repository: JobPostingRepositoryPort,
   ) {}
 
   saveDraft(input: SubmitJobPostingInput): JobPostingRecord {

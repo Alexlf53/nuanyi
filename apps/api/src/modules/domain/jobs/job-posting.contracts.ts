@@ -45,6 +45,20 @@ export interface JobPostingAuditHistoryEntry extends JobPostingAuditLogEntryDto 
   operatorId: string | null;
 }
 
+export const JOB_POSTING_REPOSITORY = Symbol('JOB_POSTING_REPOSITORY');
+
+export interface JobPostingRepositoryPort {
+  save(job: Omit<JobPostingRecord, 'jobId' | 'jobGroupId'>): JobPostingRecord;
+  update(job: JobPostingRecord): JobPostingRecord;
+  createAuditTask(job: JobPostingRecord): JobPostingRecord;
+  findById(jobId: string): JobPostingRecord | null;
+  findByAuditTaskId(auditTaskId: string): JobPostingRecord | null;
+  listByCompany(companyId: string): JobPostingRecord[];
+  listAuditTasks(status?: JobStatus): JobPostingAuditTask[];
+  appendAuditHistory(entry: JobPostingAuditHistoryEntry): void;
+  listAuditHistory(auditTaskId: string): JobPostingAuditHistoryEntry[];
+}
+
 export const JobPostingLogOperations = {
   SaveDraft: '企业保存职位草稿',
   SubmitAudit: '企业提交职位审核',

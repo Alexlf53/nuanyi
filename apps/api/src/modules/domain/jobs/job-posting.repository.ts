@@ -4,10 +4,11 @@ import {
   JobPostingAuditHistoryEntry,
   JobPostingAuditTask,
   JobPostingRecord,
+  JobPostingRepositoryPort,
 } from './job-posting.contracts';
 
 @Injectable()
-export class JobPostingRepository {
+export class JobPostingRepository implements JobPostingRepositoryPort {
   private readonly jobs = new Map<string, JobPostingRecord>();
   private readonly auditTaskIdByJobId = new Map<string, string>();
   private readonly jobIdByAuditTaskId = new Map<string, string>();

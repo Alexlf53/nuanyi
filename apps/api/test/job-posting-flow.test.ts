@@ -3,7 +3,12 @@ import { JobStatus } from '@nuanyi/shared-kernel';
 import { JobPostingDomainService } from '../src/modules/domain/jobs/job-posting.domain-service';
 import { JobPostingErrorCode } from '../src/modules/domain/jobs/job-posting.errors';
 import { JobPostingRepository } from '../src/modules/domain/jobs/job-posting.repository';
-import { SubmitJobPostingInput } from '../src/modules/domain/jobs/job-posting.contracts';
+import {
+  JobPostingAuditHistoryEntry,
+  JobPostingRecord,
+  JobPostingRepositoryPort,
+  SubmitJobPostingInput,
+} from '../src/modules/domain/jobs/job-posting.contracts';
 
 const baseInput: SubmitJobPostingInput = {
   companyId: 'company-job-flow',
@@ -29,6 +34,57 @@ const baseInput: SubmitJobPostingInput = {
 
 function createService() {
   return new JobPostingDomainService(new JobPostingRepository());
+}
+
+class SpyJobPostingRepository implements JobPostingRepositoryPort {
+  constructor(private readonly inner = new JobPostingRepository()) {}
+
+  readonly calls: string[] = [];
+
+  save(job: Omit<JobPostingRecord, 'jobId' | 'jobGroupId'>): JobPostingRecord {
+    this.calls.push('save');
+    return this.inner.save(job);
+  }
+
+  update(job: JobPostingRecord): JobPostingRecord {
+    this.calls.push('update');
+    return this.inner.update(job);
+  }
+
+  createAuditTask(job: JobPostingRecord): JobPostingRecord {
+    this.calls.push('createAuditTask');
+    return this.inner.createAuditTask(job);
+  }
+
+  findById(jobId: string): JobPostingRecord | null {
+    this.calls.push('findById');
+    return this.inner.findById(jobId);
+  }
+
+  findByAuditTaskId(auditTaskId: string): JobPostingRecord | null {
+    this.calls.push('findByAuditTaskId');
+    return this.inner.findByAuditTaskId(auditTaskId);
+  }
+
+  listByCompany(companyId: string): JobPostingRecord[] {
+    this.calls.push('listByCompany');
+    return this.inner.listByCompany(companyId);
+  }
+
+  listAuditTasks(status?: JobStatus) {
+    this.calls.push('listAuditTasks');
+    return this.inner.listAuditTasks(status);
+  }
+
+  appendAuditHistory(entry: JobPostingAuditHistoryEntry): void {
+    this.calls.push('appendAuditHistory');
+    this.inner.appendAuditHistory(entry);
+  }
+
+  listAuditHistory(auditTaskId: string): JobPostingAuditHistoryEntry[] {
+    this.calls.push('listAuditHistory');
+    return this.inner.listAuditHistory(auditTaskId);
+  }
 }
 
 function assertDomainError(error: unknown, code: JobPostingErrorCode) {
@@ -135,8 +191,30 @@ function runCompanyAuthGuard() {
   );
 }
 
+function runRepositoryPortRegression() {
+  const repository = new SpyJobPostingRepository();
+  const service = new JobPostingDomainService(repository);
+
+  const draft = service.saveDraft(baseInput);
+  const pending = service.submitForAudit(draft.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  service.review({
+    auditTaskId: pending.auditTaskId ?? '',
+    result: 'approved',
+    reviewerId: 'admin-job-reviewer',
+  });
+
+  assert.deepEqual(
+    repository.calls.filter((call) => ['save', 'createAuditTask', 'findByAuditTaskId', 'update'].includes(call)),
+    ['save', 'createAuditTask', 'findByAuditTaskId', 'update'],
+  );
+}
+
 runJobPostingReviewFlow();
 runRejectedFlow();
 runCompanyAuthGuard();
+runRepositoryPortRegression();
 
 console.log('job posting flow regression passed');

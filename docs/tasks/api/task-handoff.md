@@ -12,8 +12,78 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 职位发布/审核/展示闭环 |
-| 当前任务 | `JOB-API-CONTRACT-02` |
-| 任务状态 | 已完成职位 API 前端 adapter 契约保护层，待组长巡检 |
+| 当前任务 | `JOB-API-PERSIST-PREP-01` |
+| 任务状态 | 已完成职位 API 持久化 repository port 准备，待组长巡检 |
+
+## 本轮交接：JOB-API-PERSIST-PREP-01（2026-06-30）
+
+### 目标与判断
+
+本轮只做职位发布/审核 API 的持久化准备，不落 Prisma migration、不改数据库结构、不接真实 session/RBAC/file ownership。核心是把 domain service 从内存 repository 具体实现上解耦，形成未来 Prisma repository 可替换的最小 port。
+
+### 持久化实体边界复核
+
+后续 Prisma 落地建议拆为三类实体：
+
+1. `Job`：职位主记录/当前版本，字段至少覆盖 `jobId`、`jobGroupId`、`companyId`、`companyName`、发布账号、标题、薪资、招聘人数、经验/学历、标签、无障碍标签、详情、工作时间、福利、地址、经纬度、`status`、驳回原因、创建/更新/提交/审核/上架/下架时间。
+2. `JobAuditTask` / 状态历史：审核任务 ID、`AuditType.JobPosting`、职位 ID、职位组 ID、状态流转前后值、提交/审核时间、审核人、驳回原因、最近更新时间。当前实现仍把 auditTaskId 放在 `JobPostingRecord` 上，Prisma 落地时应拆表并以当前任务关联职位版本。
+3. `JobAuditLog` / 操作日志：日志 ID、auditTaskId、jobId、operation、operatorId、time、remark。操作日志只做留痕，不承载业务判断。
+
+### 实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/jobs/job-posting.contracts.ts` | 新增 `JOB_POSTING_REPOSITORY` token 和 `JobPostingRepositoryPort`，列出职位、审核任务、状态历史/日志所需最小 repository 方法。 |
+| `apps/api/src/modules/domain/jobs/job-posting.repository.ts` | 内存 repository 显式实现 `JobPostingRepositoryPort`，保持 dev fixture 语义不变。 |
+| `apps/api/src/modules/domain/jobs/job-posting.domain-service.ts` | domain service 改为注入 repository port，不再依赖内存 repository 具体类；状态机语义不变。 |
+| `apps/api/src/modules/domain/jobs/jobs.module.ts` | 将 `JOB_POSTING_REPOSITORY` 绑定到当前内存 repository，未来 Prisma repository 可替换该 provider。 |
+| `apps/api/test/job-posting-flow.test.ts` | 增加 spy repository port 回归，证明状态流通过 port 工作且审核流不变。 |
+| `docs/tasks/api/task-handoff.md` | 更新本轮 handoff、验证、Prisma 落地清单与风险。 |
+
+### 验证结果
+
+在 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-job-flow`、分支 `codex/api-job-persist-prep` 执行：
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api test` | 通过，包含企业入驻 current guard、职位状态流、日志分页和 repository port 回归。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+
+本轮未触碰 shared-kernel 源码，未运行 shared-kernel 验证。
+
+### 后续 JOB-API-PRISMA-01 清单
+
+建议按小步落地：
+
+1. Prisma schema：新增 `jobs`、`job_audit_tasks`、`job_audit_histories`、`job_operation_logs`，字段先用 varchar 状态，避免 PostgreSQL enum 频繁迁移。
+2. 事务：`submitForAudit` 需在一个事务内更新职位状态、创建/更新审核任务、写状态历史和操作日志；`review`、`publish`、`offline` 同理。
+3. 索引：`jobs(company_id, updated_at desc)`、`jobs(status, updated_at desc)`、`job_audit_tasks(audit_type, status, latest_updated_at desc)`、`job_audit_tasks(job_id)`、`job_audit_histories(audit_task_id, created_at)`、`job_operation_logs(audit_task_id, created_at)`。
+4. 版本边界：已上架职位编辑后应创建新职位版本并关联同一 `jobGroupId`，审核通过后替换小程序展示版本；本轮未实现。
+5. session/RBAC：企业端写操作必须绑定真实 company scope/accountId；平台审核必须校验 `PlatformPermissionCode.AuditReview`。
+6. 文件/地址：如后续职位支持附件、地图选点或企业 logo 展示，需接文件归属和地图 provider，不在 repository port 内硬塞外部服务。
+
+### 触碰范围
+
+| 范围 | 是否触碰 | 说明 |
+| --- | --- | --- |
+| `apps/api` | 是 | 只改职位 domain repository port、模块 provider、回归测试和 handoff。 |
+| `packages/shared-kernel` | 否 | 未改源码或类型测试。 |
+| Prisma/schema/migration | 否 | 未改数据库结构。 |
+| 根依赖/lockfile | 否 | 未改依赖和 lockfile。 |
+| 三端 UI | 否 | 未改企业端、平台端、小程序页面。 |
+
+### 风险与未完成事项
+
+1. 当前仍是内存 repository，重启丢数据；本轮只是替换边界准备，不代表 Prisma 持久化完成。
+2. repository port 目前覆盖当前状态机所需最小方法；Prisma 落地时如果需要分页下推、事务上下文或乐观锁，应在 `JOB-API-PRISMA-01` 小步扩展 port。
+3. 真实 session/RBAC/file ownership 仍未接入；不能把 dev header 当生产认证。
+4. 当前 API 测试没有覆盖 Nest HTTP E2E，只覆盖 domain 状态流和 contract 字段保护。
+
+### Git 状态
+
+本轮开始前 `codex/api-job-flow` 干净，基于 `fbbfdca test(api): protect job posting adapter contracts` 新建并切换分支 `codex/api-job-persist-prep`。完成后待提交文件仅在 `apps/api/**` 和 `docs/tasks/api/task-handoff.md` 范围内。
 
 ## 本轮交接：JOB-API-CONTRACT-02（2026-06-30）
 
