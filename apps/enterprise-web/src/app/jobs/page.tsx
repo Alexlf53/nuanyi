@@ -6,7 +6,7 @@ import { ProtectedEnterprisePage } from '../../features/enterprise-shell/protect
 export default function JobsPage() {
   return (
     <ProtectedEnterprisePage activeHref="/jobs" requiredPermission={EnterprisePermissionCode.JobView}>
-      <JobsManagementBoard />
+      {(session) => <JobsManagementBoard session={session} />}
     </ProtectedEnterprisePage>
   );
 }

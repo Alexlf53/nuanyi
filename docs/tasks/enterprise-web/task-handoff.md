@@ -11,9 +11,54 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业入驻审核闭环 |
-| 当前任务 | `EW-COMPANY-ONBOARDING-E2E-01` |
-| 任务状态 | `EW-INTEGRATION-GUARD-01` 已完成并提交 `6c8bdff`，主集成已 cherry-pick 为 `25130b0`；当前进入 E2E 复核准备，不改主测试环境，不给用户测试地址 |
+| 当前主线 | 职位发布与职位审核 |
+| 当前任务 | `EW-JOB-MOCK-PAGE-01` |
+| 任务状态 | 企业端职位管理 mock 页面验收切片已完成本地实现和静态验证，待提交；当前 mock 只在 adapter/dev fixture 层，不代表真实 API 联调通过 |
+
+## 2026-06-30 `EW-JOB-MOCK-PAGE-01` 企业端职位发布 mock 页面
+
+本轮目标是先交一版可页面测试的企业端职位管理 mock 版，让用户能尽早验收列表、创建/编辑、状态展示和操作反馈；不等待职位 API 完全落地，但页面不得直接硬编码业务数据。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts`
+   - 新增企业端职位 adapter/dev fixture 边界。
+   - 暂定 adapter-local 状态：`draft`、`platform_pending`、`approved`、`rejected` 与 `not_published`、`published`、`offline`。
+   - 提供 `listEnterpriseJobs`、`getEnterpriseJob`、`saveEnterpriseJobDraft`、`submitEnterpriseJobForReview`、`publishEnterpriseJob`、`unpublishEnterpriseJob`。
+   - mock 数据覆盖草稿、待平台审核、审核驳回、审核通过且已上架、审核通过且已下架。
+   - 所有操作都会读取企业 session context；真实 API 接入时在此处切换请求、header、DTO mapping。
+2. `apps/enterprise-web/src/app/jobs/page.tsx`
+   - `/jobs` 通过 `ProtectedEnterprisePage` render function 把当前企业 session 传入职位页面。
+3. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - 移除页面内硬编码职位列表，改为只通过 adapter 加载和操作。
+   - 增加职位筛选、列表状态、详情 Drawer、创建/编辑 Drawer、保存草稿、提交审核、审核通过后上架、已上架下架二次确认。
+   - 提交审核、上下架等操作后重新调用列表 adapter 刷新，避免企业入驻曾出现的 stale 状态问题。
+   - API 未就绪边界以页面 info alert 和 handoff 说明呈现，不把 mock 当真实联调结果。
+
+未触碰：
+
+1. 未改 API、平台端、小程序、shared-kernel、Prisma、根依赖、lockfile。
+2. 未新增真实职位 DTO/状态到公共底座；当前状态类型是企业端 adapter-local mock 口径，等待 shared-kernel/API 最终契约。
+3. 未恢复页面本地职位 mock；mock 数据只在 adapter/dev fixture 层。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+
+页面测试准备：
+
+1. 启动企业端本地服务后打开 `/jobs`。
+2. 当前页面依赖企业端 mock 登录 session；可验收职位列表、筛选、发布职位 Drawer、保存草稿、提交审核、查看详情、上架、下架确认。
+3. 给用户测试地址前仍需确认本地服务已启动且 `/jobs` 非 404/500。
+
+风险和后续：
+
+1. 职位真实 API/DTO 尚未接入，本轮不是端到端真实联调。
+2. adapter-local 状态与动作需要在 shared-kernel/API 职位契约落地后替换，避免长期端内状态机。
+3. mock fixture 为内存数据，刷新页面或热更新后会回到初始数据。
+4. 职位表单当前只覆盖页面验收最小字段，地图选点、无障碍配置、附件、审核任务流、投递联动等待真实 API 切片。
 
 ## 2026-06-30 小蒋负责人刷新
 
