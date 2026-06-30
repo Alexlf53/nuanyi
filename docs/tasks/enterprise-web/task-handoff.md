@@ -15,6 +15,44 @@
 | 当前任务 | `EW-JOB-SALARY-PRECISION-01` |
 | 任务状态 | 企业端职位薪资精度/上限修复已完成本地实现和验证，待老梁 CR/集成 |
 
+## 2026-06-30 `ENTERPRISE-JOB-ACTION-RULES-03` 企业端职位上下架/删除动作规则修复
+
+本轮按用户验收反馈修企业端职位操作规则；只改 `apps/enterprise-web` 和本 handoff。不改 API、平台端、小程序、shared-kernel、根依赖或 lockfile。
+
+根因：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts` 的 `normalizeActions()` 只给 `draft/rejected` 加 `delete`，所以 `审核通过 + 已下架` 职位没有删除动作。
+2. mock/dev 删除分支也只允许 `draft/rejected`，错误文案仍是旧口径“仅草稿或审核驳回职位可以删除”。
+3. 真实 API 删除接入已由后续 `EW-JOB-DELETE-API-ADAPTER-01` 和 API `DELETE /api/v1/enterprise/jobs/:jobId` 补齐；本段保留动作规则来源。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts`
+   - `normalizeActions()` 改为允许 `草稿 / 审核驳回 / 已下架` 职位出现删除动作。
+   - mock/dev 删除校验同步允许 `publishStatus === 'offline'`。
+   - 删除失败文案统一为“草稿、驳回或已下架职位可删除”。
+   - 真实 API 删除分支由后续 adapter 提交接入，不绕过 adapter、不 mock 假成功。
+2. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - 删除按钮 tooltip 和二次确认文案同步改为“草稿、驳回或已下架职位可删除”。
+   - 保留当前职位页 UI/交互：合并 tab `待上架/已下架`、经验/学历搜索、详情分组、薪资面议展示、jobId 隐藏字段、职位详情字数限制和横向滚动能力均未回退。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+
+API/联调结论：
+
+1. 真实上架仍通过 adapter 调用 `POST /api/v1/enterprise/jobs/:jobId/publish`；企业端映射中 `offline` 会归一为 `auditStatus=approved/publishStatus=offline` 并获得 `publish` action。
+2. 主集成已补 API `offline -> published` 和 `DELETE /api/v1/enterprise/jobs/:jobId`，真实删除 adapter 已接入。
+
+风险和后续：
+
+1. 已下架删除、下架再上架需依赖 3001 API 服务运行最新主集成代码。
+2. 上架失败若再次出现，优先检查 API 服务是否已重启到含 `offline -> published` 的 commit。
+3. 当前 git 状态：本轮提交范围应仅包含 `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts`、`apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx` 和本 handoff；提交后 worktree 应保持干净。
+
 ## 2026-06-30 `EW-JOB-SALARY-PRECISION-01` 企业端职位薪资精度/上限修复
 
 本轮按用户现场反馈修企业端职位薪资精度和上限；只改 `apps/enterprise-web` 和本 handoff。不改 API、平台端、小程序、shared-kernel、根依赖或 lockfile。

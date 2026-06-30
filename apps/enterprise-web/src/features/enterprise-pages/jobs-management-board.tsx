@@ -319,7 +319,7 @@ function getDisabledActionTip(job: EnterpriseJobRecord, action: EnterpriseJobAct
     return '仅已上架职位可下架';
   }
   if (action === 'delete' && !canRunJobAction(job, action)) {
-    return '仅草稿或审核驳回职位可删除';
+    return '草稿、驳回或已下架职位可删除';
   }
 
   return undefined;
@@ -690,7 +690,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
               <span>
                 <Popconfirm
                   title="确认删除该职位？"
-                  description="删除后将从职位列表移除，仅草稿和审核驳回职位可删除。"
+                  description="删除后将从职位列表移除，草稿、驳回或已下架职位可删除。"
                   okText="确认删除"
                   cancelText="取消"
                   disabled={!canRunJobAction(row, 'delete')}
