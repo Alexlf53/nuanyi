@@ -1,6 +1,10 @@
 import type { CompanyAuthStatus, EnterpriseSession } from '@nuanyi/shared-kernel';
 
-import type { AccessibilityTag } from './company-onboarding-constants';
+import {
+  defaultRegisteredRegion,
+  formatRegionPath,
+  type AccessibilityTag,
+} from './company-onboarding-constants';
 import type {
   CompanyOnboardingFormValues,
   CompanyOnboardingReview,
@@ -105,7 +109,7 @@ export function toCompanyOnboardingApiSubmitInput(
     legalPersonName: values.legalPersonName,
     companyNature: values.companyType,
     industry: values.industry,
-    registeredAddress: values.address,
+    registeredAddress: formatRegisteredAddress(values.registeredRegion, values.address),
     accessibilityTags: values.accessibilityTags,
     recruitmentContactName: values.recruitmentContact,
     recruitmentContactMobile: values.recruitmentContactPhone,
@@ -142,7 +146,8 @@ export function fromCompanyOnboardingApiProfile(profile: CompanyOnboardingApiAud
       companyType: companyProfile.companyNature,
       industry: companyProfile.industry,
       legalPersonName: companyProfile.legalPersonName ?? '',
-      address: companyProfile.registeredAddress ?? '',
+      registeredRegion: parseRegisteredRegion(companyProfile.registeredAddress),
+      address: parseDetailedAddress(companyProfile.registeredAddress),
       recruitmentContact: companyProfile.recruitmentContactName ?? '',
       recruitmentContactPhone: companyProfile.recruitmentContactMobile ?? '',
       landlinePhone: companyProfile.landlinePhone ?? '',
@@ -162,6 +167,31 @@ export function fromCompanyOnboardingApiProfile(profile: CompanyOnboardingApiAud
       rejectedFields: profile.rejectedFields,
     },
   };
+}
+
+function formatRegisteredAddress(region: string[] | undefined, detailAddress: string): string {
+  const regionText = formatRegionPath(region);
+  return `${regionText}${detailAddress}`.trim();
+}
+
+function parseRegisteredRegion(value: string | undefined): string[] {
+  if (!value) {
+    return [];
+  }
+
+  if (value.startsWith('浙江省杭州市西湖区')) {
+    return [...defaultRegisteredRegion];
+  }
+
+  return [];
+}
+
+function parseDetailedAddress(value: string | undefined): string {
+  if (!value) {
+    return '';
+  }
+
+  return value.replace(/^浙江省杭州市西湖区/, '');
 }
 
 function formatCompanyOnboardingTime(value: string | undefined): string | undefined {

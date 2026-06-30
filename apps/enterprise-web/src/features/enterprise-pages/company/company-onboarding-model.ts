@@ -13,6 +13,7 @@ export interface CompanyOnboardingFormValues {
   companyType?: CompanyNature;
   industry?: CompanyIndustry;
   legalPersonName: string;
+  registeredRegion: string[];
   address: string;
   recruitmentContact: string;
   recruitmentContactPhone: string;
@@ -31,7 +32,7 @@ export interface CompanyOnboardingReview {
   submittedAt?: string;
   reviewedAt?: string;
   rejectReason?: string;
-  rejectedFields?: Array<keyof Pick<CompanyOnboardingFormValues, 'companyName' | 'creditCode' | 'address'>>;
+  rejectedFields?: Array<keyof Pick<CompanyOnboardingFormValues, 'companyName' | 'creditCode' | 'registeredRegion' | 'address'>>;
 }
 
 export interface CompanyOnboardingState {

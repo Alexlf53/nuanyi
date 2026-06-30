@@ -179,6 +179,7 @@ export function useCompanyOnboardingFlow({
     form.setFields([
       { name: 'companyName', errors: [] },
       { name: 'creditCode', errors: [] },
+      { name: 'registeredRegion', errors: [] },
       { name: 'address', errors: [] },
     ]);
   }

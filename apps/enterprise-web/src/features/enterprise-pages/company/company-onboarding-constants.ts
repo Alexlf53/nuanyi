@@ -45,11 +45,46 @@ export const companyIndustryOptions = [
 ] as const;
 export type CompanyIndustry = (typeof companyIndustryOptions)[number]['value'];
 
+// P0 先用企业端本地城市候选支撑三级选择器；真实来源应替换为中国省市区列表接口/字典服务。
+export const regionCascaderOptions = [
+  {
+    label: '浙江省',
+    value: '浙江省',
+    children: [
+      { label: '杭州市', value: '杭州市', children: [{ label: '西湖区', value: '西湖区' }] },
+      { label: '宁波市', value: '宁波市', children: [{ label: '鄞州区', value: '鄞州区' }] },
+    ],
+  },
+  {
+    label: '江苏省',
+    value: '江苏省',
+    children: [
+      { label: '苏州市', value: '苏州市', children: [{ label: '工业园区', value: '工业园区' }] },
+      { label: '南京市', value: '南京市', children: [{ label: '建邺区', value: '建邺区' }] },
+    ],
+  },
+  {
+    label: '上海市',
+    value: '上海市',
+    children: [
+      { label: '上海市', value: '上海市', children: [{ label: '徐汇区', value: '徐汇区' }] },
+    ],
+  },
+];
+
+export const defaultRegisteredRegion = ['浙江省', '杭州市', '西湖区'];
+export const defaultRegisteredAddress = '暖益路 88 号';
+
+export function formatRegionPath(value: string[] | undefined): string {
+  return value?.filter(Boolean).join('') ?? '';
+}
+
 // 当前 OCR 仅作为 P0 前端 mock 直接填入基本信息字段；真实接入后必须替换为 OCR/API 返回值。
 export const recognizedLicenseFields = {
   companyName: '暖益科技有限公司',
   creditCode: '91330100MA2NUANYI01',
-  address: '浙江省杭州市西湖区暖益路 88 号',
+  registeredRegion: defaultRegisteredRegion,
+  address: defaultRegisteredAddress,
 };
 
 // 联系座机号为可选字段；真实字段来源以 API REAL-03 后的企业入驻 DTO 为准。
@@ -63,6 +98,7 @@ export const emptyCompanyOnboardingFormValues: CompanyOnboardingFormValues = {
   companyType: undefined,
   industry: undefined,
   legalPersonName: '',
+  registeredRegion: [],
   address: '',
   recruitmentContact: '',
   recruitmentContactPhone: '',

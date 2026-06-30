@@ -9,6 +9,7 @@ import {
   Alert,
   Button,
   Card,
+  Cascader,
   Col,
   Descriptions,
   Drawer,
@@ -28,6 +29,11 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import type { EnterpriseSession } from '@nuanyi/shared-kernel';
 
+import {
+  defaultRegisteredAddress,
+  defaultRegisteredRegion,
+  regionCascaderOptions,
+} from './company/company-onboarding-constants';
 import {
   createEnterpriseJobSessionContext,
   getEnterpriseJob,
@@ -73,9 +79,6 @@ const initialQuery: EnterpriseJobListQuery = {
 type JobEditorValues = Pick<
   EnterpriseJobRecord,
   | 'title'
-  | 'province'
-  | 'city'
-  | 'district'
   | 'salaryMin'
   | 'salaryMax'
   | 'workAddress'
@@ -83,7 +86,9 @@ type JobEditorValues = Pick<
   | 'experienceRequirement'
   | 'educationRequirement'
   | 'accessibilityTags'
->;
+> & {
+  regionPath?: string[];
+};
 type JobPublishTabKey = 'all' | 'pending_publish' | 'published' | 'offline' | 'draft';
 type JobQueryFormValues = Omit<EnterpriseJobListQuery, 'auditStatus' | 'publishStatus'> & {
   auditStatus?: EnterpriseJobAuditStatus | 'all';
@@ -123,35 +128,23 @@ const accessibilityTagOptions = [
   { label: '弹性通勤', value: '弹性通勤' },
 ];
 
-const cityOptions = [
-  { label: '浙江省 / 杭州市 / 西湖区', value: '浙江省|杭州|西湖区' },
-  { label: '江苏省 / 苏州市 / 工业园区', value: '江苏省|苏州|工业园区' },
-  { label: '上海市 / 上海市 / 徐汇区', value: '上海市|上海|徐汇区' },
-  { label: '江苏省 / 南京市 / 建邺区', value: '江苏省|南京|建邺区' },
-  { label: '浙江省 / 宁波市 / 鄞州区', value: '浙江省|宁波|鄞州区' },
-];
-
-function getCityPickerValue(job: EnterpriseJobRecord | undefined): string | undefined {
+function getCityPickerValue(job: EnterpriseJobRecord | undefined): string[] | undefined {
   if (!job?.province || !job.city || !job.district) {
     return undefined;
   }
 
-  return `${job.province}|${job.city}|${job.district}`;
-}
-
-function splitCityPickerValue(value: string | undefined) {
-  const [province, city, district] = value?.split('|') ?? [];
-  return { province, city, district };
+  return [job.province, job.city, job.district];
 }
 
 function toJobDraftInput(values: JobEditorValues, jobId: string | undefined) {
-  const { province, city, district } = splitCityPickerValue(values.city);
+  const { regionPath, ...draftValues } = values;
+  const [province, city, district] = regionPath ?? [];
   const salaryText = values.salaryMin && values.salaryMax
     ? `${Math.round(values.salaryMin / 1000)}-${Math.round(values.salaryMax / 1000)}K`
     : undefined;
 
   return {
-    ...values,
+    ...draftValues,
     jobId,
     province,
     city,
@@ -305,6 +298,11 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   function openCreateDrawer() {
     setEditingJob(undefined);
     editorForm.resetFields();
+    editorForm.setFieldsValue({
+      regionPath: [...defaultRegisteredRegion],
+      workAddress: defaultRegisteredAddress,
+      accessibilityTags: ['无障碍办公'],
+    });
     setEditorOpen(true);
   }
 
@@ -312,7 +310,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     setEditingJob(job);
     editorForm.setFieldsValue({
       title: job.title,
-      city: getCityPickerValue(job),
+      regionPath: getCityPickerValue(job),
       salaryMin: job.salaryMin,
       salaryMax: job.salaryMax,
       workAddress: job.workAddress,
@@ -630,20 +628,6 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
           <Row gutter={16}>
             <Col xs={24} md={12}>
               <Form.Item
-                label="工作城市"
-                name="city"
-                rules={[{ required: true, message: '请选择工作城市' }]}
-              >
-                <Select
-                  placeholder="请选择省 / 市 / 区"
-                  options={cityOptions}
-                  showSearch
-                  optionFilterProp="label"
-                />
-              </Form.Item>
-            </Col>
-            <Col xs={24} md={12}>
-              <Form.Item
                 label="经验要求"
                 name="experienceRequirement"
                 rules={[{ required: true, message: '请选择经验要求' }]}
@@ -651,8 +635,6 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                 <Select placeholder="请选择经验要求" options={experienceRequirementOptions} />
               </Form.Item>
             </Col>
-          </Row>
-          <Row gutter={16}>
             <Col xs={24} md={12}>
               <Form.Item
                 label="学历要求"
@@ -660,15 +642,6 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                 rules={[{ required: true, message: '请选择学历要求' }]}
               >
                 <Select placeholder="请选择学历要求" options={educationRequirementOptions} />
-              </Form.Item>
-            </Col>
-            <Col xs={24} md={12}>
-              <Form.Item label="无障碍适配" name="accessibilityTags">
-                <Select
-                  mode="multiple"
-                  placeholder="请选择无障碍适配"
-                  options={accessibilityTagOptions}
-                />
               </Form.Item>
             </Col>
           </Row>
@@ -718,11 +691,25 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
             </Col>
           </Row>
           <Form.Item
+            label="工作城市"
+            name="regionPath"
+            rules={[{ required: true, message: '请选择工作城市' }]}
+          >
+            <Cascader options={[...regionCascaderOptions]} placeholder="请选择省 / 市 / 区" />
+          </Form.Item>
+          <Form.Item
             label="详细地址"
             name="workAddress"
             rules={[{ required: true, message: '请输入详细地址' }]}
           >
             <Input placeholder="请输入详细地址；真实地图选点等待 API/地图能力接入" />
+          </Form.Item>
+          <Form.Item label="无障碍适配" name="accessibilityTags">
+            <Select
+              mode="multiple"
+              placeholder="请选择无障碍适配"
+              options={accessibilityTagOptions}
+            />
           </Form.Item>
           <Form.Item
             label="职位详情"
@@ -747,7 +734,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
               <Descriptions.Item label="职位名称">{detailJob.title}</Descriptions.Item>
               <Descriptions.Item label="薪资范围">{detailJob.salaryText}</Descriptions.Item>
               <Descriptions.Item label="工作城市">{detailJob.city}</Descriptions.Item>
-              <Descriptions.Item label="工作地址">{detailJob.workAddress}</Descriptions.Item>
+              <Descriptions.Item label="详细地址">{detailJob.workAddress}</Descriptions.Item>
               <Descriptions.Item label="审核状态">
                 <JobAuditStatusText status={detailJob.auditStatus} />
               </Descriptions.Item>

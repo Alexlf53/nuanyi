@@ -12,8 +12,40 @@
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 职位发布与职位审核 |
-| 当前任务 | `EW-JOB-LIST-UI-04` |
-| 任务状态 | 已按用户截图反馈继续调整职位列表按钮/操作列和发布职位抽屉字段；验证通过，待提交 |
+| 当前任务 | `EW-JOB-LIST-UI-05` |
+| 任务状态 | 已完成职位发布抽屉字段顺序、三级城市选择与企业地址字段联动调整；验证通过，待提交 |
+
+## 2026-06-30 `EW-JOB-LIST-UI-05` 职位发布抽屉字段顺序与企业地址联动
+
+本轮继续按用户截图反馈收口企业端职位发布抽屉，并同步企业认证地址字段口径。不改 API、平台端、小程序、shared-kernel、根依赖或 lockfile。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - 发布/编辑职位抽屉字段按 7 行重新排列：职位标题；经验要求/学历要求；最低薪资/最高薪资；工作城市；详细地址；无障碍适配；职位详情。
+   - 工作城市改为 AntD `Cascader` 三级选择器，提交时在页面边界拆为 `province/city/district` 后交给 `job-management-adapter`。
+   - 新增职位时默认使用企业认证 mock 的注册省市区、详细地址和无障碍适配标签；编辑职位时仍按职位自身数据回填。
+   - 职位详情抽屉将“工作地址”展示文案改为“详细地址”。
+2. `apps/enterprise-web/src/features/enterprise-pages/company/**`
+   - 企业认证基本信息将原“注册地址”文本字段拆为：`注册地址` 省/市/区三级选择器 + `详细地址` 文本字段。
+   - `CompanyOnboardingFormValues` 新增 `registeredRegion: string[]`；OCR/mock 初始化、驳回字段清错、只读展示和 API adapter mapping 已同步。
+   - 当前真实 API 仍只有 `registeredAddress` 字符串，企业端 adapter 临时将 `registeredRegion + address` 组合提交；读取旧字符串时仅做保守拆分。
+3. 文档同步：
+   - `docs/prd/2026-06-25-暖益企业端MVP-PRD.md`：企业注册地址改为省/市/区三级选择，职位地址展示口径改为详细地址。
+   - `docs/prd/2026-06-26-业务对象字段字典.md`：企业注册地址改为三级选择，职位地址字段展示改为详细地址。
+   - `docs/prd/2026-06-26-三端页面字段清单.md`：企业端新增/编辑职位字段改为详细地址，工作城市使用省/市/区三级选择。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+
+风险和后续：
+
+1. 城市/省市区数据当前仍是企业端本地小集合，仅用于页面验收；真实应接中国城市列表接口/字典服务。
+2. 企业认证 API 当前仍以 `registeredAddress` 字符串承接，后续 shared-kernel/API 若拆为结构化地址，需要移除 adapter 内临时组合/拆分。
+3. “新增职位默认企业注册地址/无障碍适配”当前来自企业端 mock 常量；真实应读取当前企业认证资料 current profile。
 
 ## 2026-06-30 `EW-JOB-LIST-UI-04` 职位操作列与发布抽屉字段补齐
 

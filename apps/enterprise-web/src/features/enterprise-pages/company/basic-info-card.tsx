@@ -4,13 +4,15 @@ import {
   InboxOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
-import { Button, Card, Col, Flex, Form, Input, Row, Select, Space, Tag, Typography } from 'antd';
+import { Button, Card, Cascader, Col, Flex, Form, Input, Row, Select, Space, Tag, Typography } from 'antd';
 
 import {
   accessibilityOptions,
   companyIndustryOptions,
   companyNatureOptions,
   creditCodePattern,
+  formatRegionPath,
+  regionCascaderOptions,
 } from './company-onboarding-constants';
 import type {
   CompanyOnboardingFormValues,
@@ -52,7 +54,8 @@ export function CompanyInfoCard({
             { label: '统一社会信用代码', value: values.creditCode, labelWide: true },
             { label: '行业', value: values.industry },
             { label: '企业性质', value: values.companyType },
-            { label: '注册地址', value: values.address },
+            { label: '注册地址', value: formatRegionPath(values.registeredRegion) },
+            { label: '详细地址', value: values.address },
             {
               label: '无障碍支持标签',
               value: (
@@ -138,11 +141,25 @@ export function CompanyInfoCard({
         <Col xs={24} lg={12}>
           <Form.Item
             label="注册地址"
-            name="address"
+            name="registeredRegion"
             help="由营业执照 OCR 自动填入，可重新上传营业执照更新"
             rules={[{ required: true, message: '请先上传营业执照识别注册地址' }]}
           >
-            <Input disabled={!values.licenseUploaded} placeholder="上传营业执照后自动填入，可人工修改" />
+            <Cascader
+              disabled={!values.licenseUploaded}
+              options={[...regionCascaderOptions]}
+              placeholder="请选择省 / 市 / 区"
+            />
+          </Form.Item>
+        </Col>
+        <Col xs={24} lg={12}>
+          <Form.Item
+            label="详细地址"
+            name="address"
+            help="由营业执照 OCR 自动填入，可重新上传营业执照更新"
+            rules={[{ required: true, message: '请先上传营业执照识别详细地址' }]}
+          >
+            <Input disabled={!values.licenseUploaded} maxLength={30} placeholder="上传营业执照后自动填入，可人工修改" />
           </Form.Item>
         </Col>
         <Col xs={24} lg={12}>
