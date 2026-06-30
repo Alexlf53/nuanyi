@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-06-29
+更新日期：2026-06-30 10:36 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -12,8 +12,87 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 企业入驻审核闭环 |
-| 当前任务 | `COMPANY-ONBOARDING-ADMIN-HOTFIX-03` |
-| 任务状态 | 进行中，待小毛刷新 handoff 后进入组长巡检 |
+| 当前任务 | `ADMIN-INTEGRATION-SLICE-01` |
+| 任务状态 | 已完成最小收尾，待组长巡检 |
+
+## ADMIN-INTEGRATION-SLICE-01 平台端可集成 hunk 清单生成
+
+任务：在干净 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/admin-onboarding-closeout` 上复核企业入驻审核收尾切片，不整分支 merge，不从旧 worktree 整目录复制。
+
+本轮结论：
+
+1. 新 worktree 状态：
+   - 分支：`codex/admin-onboarding-closeout`。
+   - 基线：`a932bac test(api): cover company onboarding current guard`。
+   - 开工前 `git status --short --branch` 干净。
+2. 已在新 worktree 确认存在的企业入驻收尾能力：
+   - 二级入口：`apps/admin-web/src/features/admin-shell.tsx` 中审核中心保留“企业入驻审核”，动态详情路由仍选中该菜单。
+   - 列表页：`apps/admin-web/src/features/platform-pages/audit/audit-page.tsx` 走真实 adapter 拉列表，保留 `待审核 / 全部`，操作后刷新列表。
+   - 列表操作：`apps/admin-web/src/features/platform-pages/audit/company-audit-table.tsx` 保留“查看/日志”第一行、“通过/驳回”第二行；查看进入独立详情页。
+   - 详情页：`apps/admin-web/src/features/platform-pages/audit/company-detail-page.tsx` 已是独立页面，底部固定操作条；通过/驳回成功后返回列表；409 中文提示后返回列表。
+   - 日志：`apps/admin-web/src/features/platform-pages/audit/company-audit-log-drawer.tsx` 走真实 logs adapter，带分页，默认 `page=1&pageSize=10`，保留 loading/error/empty。
+   - 字段/状态：`apps/admin-web/src/features/platform-pages/audit/audit.model.tsx` 复用 shared-kernel `AuditStatus`，详情字段包含企业 Logo、法人、联系座机号、招聘联系人手机号、微信号、邮箱、营业执照等口径。
+3. 与旧只读 worktree 对比：
+   - 新 worktree 不缺旧 worktree 的企业入驻关键收尾能力。
+   - 新 worktree 比旧 worktree多了 URL 查询态、自定义状态 tab、日志抽屉展示样式和操作列两行样式，可保留。
+   - 发现新 worktree adapter 路径偏成 `/api/admin/...`，与 `docs/lead/company-onboarding-review-flow.md` 的 `/api/v1/admin/...` 契约不一致。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/company-onboarding-api.ts`
+   - 将 list/detail/review/logs 的端点声明和运行时请求从 `/api/admin/audit-tasks...` 统一改回 `/api/v1/admin/audit-tasks...`。
+   - 保持 `{ success, data }` 响应包裹解析、`x-admin-session-account-id` header 注入、body 不写 `reviewerId`。
+2. `apps/admin-web/src/features/platform-pages/audit/audit.model.typecheck.ts`
+   - 增加端点契约守卫，要求 `companyOnboardingApiEndpoints` 保持 `/api/v1/admin/audit-tasks` 前缀，防止后续再漂移。
+3. `docs/tasks/admin-web/task-handoff.md`
+   - 更新本轮判断、改动、验证、风险和 git 状态。
+
+可集成 hunk 清单：
+
+1. 本轮必须集成：
+   - `apps/admin-web/src/features/platform-pages/audit/company-onboarding-api.ts`
+   - `apps/admin-web/src/features/platform-pages/audit/audit.model.typecheck.ts`
+   - `docs/tasks/admin-web/task-handoff.md`
+2. 已在新 worktree 中具备、无需从旧脏 worktree 整目录迁移：
+   - `apps/admin-web/src/features/platform-pages/audit/audit-page.tsx`
+   - `apps/admin-web/src/features/platform-pages/audit/company-audit-table.tsx`
+   - `apps/admin-web/src/features/platform-pages/audit/company-audit-log-drawer.tsx`
+   - `apps/admin-web/src/features/platform-pages/audit/company-detail-page.tsx`
+   - `apps/admin-web/src/features/platform-pages/audit/use-company-onboarding-audit.ts`
+   - `apps/admin-web/src/features/platform-pages/audit/audit.model.tsx`
+   - `apps/admin-web/src/app/audit/company-onboarding/[auditTaskId]/page.tsx`
+   - `apps/admin-web/src/features/admin-shell.tsx`
+3. 禁止混入：
+   - API、企业端、小程序、shared-kernel、根依赖、lockfile。
+   - 旧脏 worktree `/Users/hada6/.codex/worktrees/6fd7/MVP` 的整目录复制或整分支 merge。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/shared-kernel build
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+```
+
+结果摘要：
+
+1. `shared-kernel build`：通过。新 worktree 首次验证前需要生成 `@nuanyi/shared-kernel` 的 `dist` 类型入口，否则 admin-web typecheck 会报找不到模块。
+2. `admin-web typecheck`：通过。
+3. `admin-web lint`：通过。
+4. `admin-web build`：通过；产物包含 `/audit/company-onboarding` 和 `/audit/company-onboarding/[auditTaskId]`。Next 有 workspace root 推断 warning，非阻断。
+
+风险：
+
+1. 本轮没有启动浏览器服务，也没有给测试地址；按规则如需给地址，后续必须先启动 admin-web 并确认页面非 404/500。
+2. API E2E 未在本轮完成；仍需下一步 `ADMIN-API-E2E-01` 启动 API 并验证 `/api/v1/admin/audit-tasks?type=company_onboarding` 直接访问和 admin-web 同源代理均返回 200。
+3. 当前真实数据链路、旧 auditTask 409、历史只进日志仍需在 API 有非空数据后继续跑 `ADMIN-CURRENT-E2E-01` 和 `ADMIN-STALE-TASK-409-01`。
+4. 本轮未触碰 API/shared-kernel 源码/企业端/小程序/lockfile；`pnpm --filter @nuanyi/shared-kernel build` 只作为验证前置生成 dist，不纳入业务改动。
+
+git 状态：
+
+1. 开工前干净。
+2. 本轮修改仅限 `apps/admin-web/src/features/platform-pages/audit/company-onboarding-api.ts`、`apps/admin-web/src/features/platform-pages/audit/audit.model.typecheck.ts`、`docs/tasks/admin-web/task-handoff.md`。
 
 ## 当前任务
 

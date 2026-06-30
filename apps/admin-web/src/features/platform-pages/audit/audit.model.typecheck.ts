@@ -149,6 +149,10 @@ requiredApiEndpointKeys.forEach((action) => {
   }
 });
 
+if (!Object.values(companyOnboardingApiEndpoints).every((endpoint) => endpoint.includes('/api/v1/admin/audit-tasks'))) {
+  throw new Error('Company onboarding API endpoints must keep the /api/v1/admin/audit-tasks contract.');
+}
+
 const requiredApiActions = ['list', 'detail', 'approve', 'reject', 'logDetail'] as const;
 const adapterActionNames = requiredApiActions satisfies readonly (keyof CompanyOnboardingApiAdapter)[];
 requiredApiActions.forEach((action) => {

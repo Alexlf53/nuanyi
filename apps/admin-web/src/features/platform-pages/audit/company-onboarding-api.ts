@@ -110,10 +110,10 @@ const DEMO_ADMIN_SESSION_ACCOUNT_ID = 'platform-auditor-demo';
 // 当前 worktree 的 shared-kernel 尚未带入主线 CompanyOnboardingAuditTaskDto 导出；
 // 本地镜像字段严格按 docs/lead/company-onboarding-review-flow.md，主线合并后应替换为公共类型导入。
 export const companyOnboardingApiEndpoints = {
-  list: 'GET /api/admin/audit-tasks?type=company_onboarding',
-  detail: 'GET /api/admin/audit-tasks/:auditTaskId',
-  review: 'POST /api/admin/audit-tasks/:auditTaskId/reviews',
-  logs: 'GET /api/admin/audit-tasks/:auditTaskId/logs',
+  list: 'GET /api/v1/admin/audit-tasks?type=company_onboarding',
+  detail: 'GET /api/v1/admin/audit-tasks/:auditTaskId',
+  review: 'POST /api/v1/admin/audit-tasks/:auditTaskId/reviews',
+  logs: 'GET /api/v1/admin/audit-tasks/:auditTaskId/logs',
 } as const;
 
 export type CompanyOnboardingListQuery = {
@@ -476,7 +476,7 @@ function buildReviewRequestInit(payload: ReviewCompanyOnboardingRequestDto): Req
 export const companyOnboardingApi: CompanyOnboardingApiAdapter = {
   async list() {
     const page = await requestJson<PageResponseDto<CompanyOnboardingAuditTaskDto>>(
-      '/api/admin/audit-tasks?type=company_onboarding',
+      '/api/v1/admin/audit-tasks?type=company_onboarding',
     );
 
     return page.items.map(toCompanyOnboardingRow);
@@ -484,7 +484,7 @@ export const companyOnboardingApi: CompanyOnboardingApiAdapter = {
 
   async detail(reviewId) {
     const task = await requestJson<CompanyOnboardingAuditTaskDetailDto>(
-      `/api/admin/audit-tasks/${encodeURIComponent(reviewId)}`,
+      `/api/v1/admin/audit-tasks/${encodeURIComponent(reviewId)}`,
     );
 
     return toCompanyOnboardingDetail(task);
@@ -492,7 +492,7 @@ export const companyOnboardingApi: CompanyOnboardingApiAdapter = {
 
   async approve(payload) {
     const task = await requestJson<CompanyOnboardingAuditTaskDto>(
-      `/api/admin/audit-tasks/${encodeURIComponent(payload.reviewId)}/reviews`,
+      `/api/v1/admin/audit-tasks/${encodeURIComponent(payload.reviewId)}/reviews`,
       buildReviewRequestInit({ result: 'approved' }),
     );
 
@@ -501,7 +501,7 @@ export const companyOnboardingApi: CompanyOnboardingApiAdapter = {
 
   async reject(payload) {
     const task = await requestJson<CompanyOnboardingAuditTaskDto>(
-      `/api/admin/audit-tasks/${encodeURIComponent(payload.reviewId)}/reviews`,
+      `/api/v1/admin/audit-tasks/${encodeURIComponent(payload.reviewId)}/reviews`,
       buildReviewRequestInit({
         result: 'rejected',
         rejectReason: payload.reason,
@@ -515,7 +515,7 @@ export const companyOnboardingApi: CompanyOnboardingApiAdapter = {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 10;
     const detail = await requestJson<CompanyOnboardingAuditLogDetailDto>(
-      `/api/admin/audit-tasks/${encodeURIComponent(reviewId)}/logs?page=${page}&pageSize=${pageSize}`,
+      `/api/v1/admin/audit-tasks/${encodeURIComponent(reviewId)}/logs?page=${page}&pageSize=${pageSize}`,
     );
 
     return toCompanyOnboardingAuditLogDetail(reviewId, detail, { page, pageSize });
