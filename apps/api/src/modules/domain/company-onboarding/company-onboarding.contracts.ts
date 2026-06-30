@@ -1,3 +1,9 @@
+import {
+  type CompanyOnboardingAuditLogEntryDto,
+  type CompanyOnboardingAuditLogsDto,
+  type CompanyOnboardingLogOperation
+} from '@nuanyi/shared-kernel';
+
 export const CompanyOnboardingAuditType = 'company_onboarding';
 
 export type CompanyOnboardingAuditType = typeof CompanyOnboardingAuditType;
@@ -113,7 +119,11 @@ export interface CompanyOnboardingAuditTask {
   reviewerId: string | null;
 }
 
-export type CompanyOnboardingLogOperation = '企业提交审核' | '平台审核通过' | '平台审核驳回';
+export const CompanyOnboardingLogOperations = {
+  Submit: '企业提交审核',
+  Approve: '平台审核通过',
+  Reject: '平台审核驳回'
+} as const satisfies Record<string, CompanyOnboardingLogOperation>;
 
 export interface CompanyOnboardingAuditHistoryEntry {
   auditTaskId: string;
@@ -144,3 +154,6 @@ export interface CompanyOnboardingAuditLogsQuery {
   page?: number;
   pageSize?: number;
 }
+
+export type CompanyOnboardingAuditLogDto = CompanyOnboardingAuditLogEntryDto;
+export type CompanyOnboardingAuditLogsResult = Omit<CompanyOnboardingAuditLogsDto, 'pagination'>;

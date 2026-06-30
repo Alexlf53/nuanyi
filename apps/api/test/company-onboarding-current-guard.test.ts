@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { SharedErrorCode } from '@nuanyi/shared-kernel';
 import { CompanyOnboardingDomainService } from '../src/modules/domain/company-onboarding/company-onboarding.domain-service';
 import {
   CompanyIndustry,
@@ -53,7 +54,8 @@ function runCurrentGuardRegression() {
   assert.throws(
     () => service.review({ auditTaskId: firstTask.auditTaskId, result: 'approved', reviewerId: 'admin-stale' }),
     (error) => {
-      assertDomainError(error, CompanyOnboardingErrorCode.TerminalAuditTask);
+      assertDomainError(error, CompanyOnboardingErrorCode.StaleAuditTask);
+      assert.equal((error as { code?: string }).code, SharedErrorCode.StaleAuditTask);
       return true;
     }
   );

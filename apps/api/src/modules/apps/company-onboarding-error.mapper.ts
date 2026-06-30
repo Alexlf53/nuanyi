@@ -13,6 +13,7 @@ export function mapCompanyOnboardingDomainError(error: unknown): never {
       case CompanyOnboardingErrorCode.InvalidSubmission:
       case CompanyOnboardingErrorCode.RejectReasonRequired:
         throw new BadRequestException(error.message);
+      case CompanyOnboardingErrorCode.StaleAuditTask:
       case CompanyOnboardingErrorCode.TerminalAuditTask:
         throw new ConflictException(error.message);
     }

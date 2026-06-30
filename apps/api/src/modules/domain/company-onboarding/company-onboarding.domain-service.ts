@@ -3,6 +3,8 @@ import {
   CompanyOnboardingAuditTask,
   CompanyOnboardingAuditType,
   CompanyOnboardingAuthStatus,
+  CompanyOnboardingAuditLogsResult,
+  CompanyOnboardingLogOperations,
   accessibilityTagOptions,
   companyIndustryOptions,
   companyNatureOptions,
@@ -126,7 +128,7 @@ export class CompanyOnboardingDomainService {
 
     if (!latestTask || latestTask.auditTaskId !== task.auditTaskId) {
       throw new CompanyOnboardingDomainError(
-        CompanyOnboardingErrorCode.TerminalAuditTask,
+        CompanyOnboardingErrorCode.StaleAuditTask,
         'Company onboarding audit task is not the current latest task'
       );
     }
@@ -153,7 +155,7 @@ export class CompanyOnboardingDomainService {
     this.repository.appendAuditHistory({
       auditTaskId: task.auditTaskId,
       uniqueKey: task.uniqueKey,
-      operation: nextStatus === 'approved' ? '平台审核通过' : '平台审核驳回',
+      operation: nextStatus === 'approved' ? CompanyOnboardingLogOperations.Approve : CompanyOnboardingLogOperations.Reject,
       fromStatus: task.status,
       toStatus: nextStatus,
       operatorId: input.reviewerId ?? null,
@@ -178,11 +180,17 @@ export class CompanyOnboardingDomainService {
     return this.repository.countOperationLogs(auditTaskId);
   }
 
-  getLogsByAuditTaskId(auditTaskId: string) {
+  getLogsByAuditTaskId(auditTaskId: string): CompanyOnboardingAuditLogsResult {
     const task = this.getById(auditTaskId);
 
     return {
-      profile: task.company,
+      profile: {
+        adminMobile: task.company.adminMobile,
+        companyName: task.company.companyName,
+        companyShortName: task.company.companyShortName,
+        unifiedSocialCreditCode: task.company.unifiedSocialCreditCode,
+        landlinePhone: task.company.landlinePhone ?? undefined
+      },
       logs: this.repository.listAuditHistoryByUniqueKey(task.uniqueKey).map((entry) => ({
         operation: entry.operation,
         time: entry.createdAt,

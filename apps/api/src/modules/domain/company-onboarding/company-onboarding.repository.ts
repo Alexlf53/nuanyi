@@ -3,6 +3,7 @@ import {
   CompanyOnboardingAuditHistoryEntry,
   CompanyOnboardingAuditTask,
   CompanyOnboardingAuthStatus,
+  CompanyOnboardingLogOperations,
   CompanyOnboardingOperationLogEntry
 } from './company-onboarding.contracts';
 
@@ -33,7 +34,7 @@ export class CompanyOnboardingRepository {
     this.appendAuditHistory({
       auditTaskId,
       uniqueKey: savedTask.uniqueKey,
-      operation: '企业提交审核',
+      operation: CompanyOnboardingLogOperations.Submit,
       fromStatus: null,
       toStatus: savedTask.status,
       operatorId: savedTask.company.companyId,

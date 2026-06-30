@@ -12,8 +12,66 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 企业入驻审核闭环 |
-| 当前任务 | `SHARED-KERNEL-COMPANY-ONBOARDING-01-REVIEW` |
-| 任务状态 | 已完成最小 shared-kernel 契约收口，待组长巡检 |
+| 当前任务 | `API-RUNTIME-SHARED-KERNEL-01` |
+| 任务状态 | 已完成 API 运行时代码映射到 shared-kernel 契约，待组长巡检 |
+
+## 本轮交接：API-RUNTIME-SHARED-KERNEL-01（2026-06-30）
+
+### 目标与判断
+
+本轮承接主集成已 cherry-pick 的 shared-kernel 契约，只把 API 企业入驻运行时代码里的旧审核单错误码、日志 operation/DTO 映射到公共契约。
+
+边界：
+
+1. 不改 Prisma、真实 session/RBAC、文件归属、三端 UI。
+2. 不扩企业入驻业务能力，不改变 REST 路径、统一响应包裹和审核状态机。
+3. 旧审核单仍返回 409 冲突语义，但 domain error code 改为 shared-kernel 的 `SharedErrorCode.StaleAuditTask`。
+4. 审核日志 operation 与日志响应 DTO 复用 shared-kernel 的 `CompanyOnboardingLogOperation`、`CompanyOnboardingAuditLogEntryDto`、`CompanyOnboardingAuditLogsDto`。
+
+### 实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/company-onboarding/company-onboarding.errors.ts` | 新增 `CompanyOnboardingErrorCode.StaleAuditTask = SharedErrorCode.StaleAuditTask`。 |
+| `apps/api/src/modules/domain/company-onboarding/company-onboarding.domain-service.ts` | 旧审核单门禁改抛 `StaleAuditTask`；日志返回类型收口为 shared-kernel 日志 DTO 去掉分页后的结果；日志 profile 将内部 `null` 座机映射为共享契约可选字段。 |
+| `apps/api/src/modules/domain/company-onboarding/company-onboarding.contracts.ts` | 日志 operation 类型与日志 DTO 类型接入 shared-kernel；保留 API 内部 `CompanyOnboardingLogOperations` 常量作为运行时代码唯一引用点。 |
+| `apps/api/src/modules/domain/company-onboarding/company-onboarding.repository.ts` | 企业提交日志 operation 改用共享契约约束下的常量。 |
+| `apps/api/src/modules/apps/admin/company-onboarding/company-onboarding.dto.ts` | 平台日志 entry/profile DTO 改为引用 shared-kernel 日志 DTO 形状。 |
+| `apps/api/src/modules/apps/company-onboarding-error.mapper.ts` | `StaleAuditTask` 映射为 409 Conflict，保持前端错误语义稳定。 |
+| `apps/api/test/company-onboarding-current-guard.test.ts` | 回归测试断言旧审核单错误码等于 `SharedErrorCode.StaleAuditTask`。 |
+| `docs/tasks/api/task-handoff.md` | 追加本轮 handoff、验证、风险和 git 状态。 |
+
+### 验证结果
+
+在 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-onboarding-closeout`、分支 `codex/api-onboarding-closeout` 执行：
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api test` | 通过，`company onboarding current guard regression passed`。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过，`tsc --noEmit` exit 0。 |
+| `pnpm --filter @nuanyi/api lint` | 通过，`eslint "src/**/*.{ts,tsx}"` exit 0。 |
+| `pnpm --filter @nuanyi/api build` | 通过，`tsc -p tsconfig.build.json` exit 0。 |
+
+### 触碰范围
+
+| 范围 | 是否触碰 | 说明 |
+| --- | --- | --- |
+| `apps/api` | 是 | 仅企业入驻错误码/日志 DTO/operation 映射与回归测试。 |
+| `packages/shared-kernel` | 否 | 只消费上一刀已集成的公共契约，未继续修改。 |
+| Prisma/schema | 否 | 未改持久化。 |
+| 根依赖/lockfile | 否 | 未改依赖和 lockfile。 |
+| 三端 UI | 否 | 未改企业端、平台端、小程序页面。 |
+
+### 风险与后续最小任务
+
+1. API 仍是 in-memory/dev repository：正式生产仍需 Prisma 表、审核历史、操作日志、文件归属与事务边界。
+2. session/RBAC 仍是 dev header/session 边界：本刀未接真实账号、角色权限和数据范围。
+3. shared-kernel 目前只沉淀了 `StaleAuditTask`，其他 API 内部错误码仍待后续按公共底座逐步统一，不能一次性无验证替换。
+4. 日志 DTO 已对齐 shared-kernel，但 API 内部历史存储仍是内存结构，不能作为生产审计依据。
+
+### Git 状态
+
+本轮开始时 worktree 干净，基线为 `68dcf81 feat(shared-kernel): close company onboarding contracts`。完成后待提交文件均在 `apps/api/**` 与 `docs/tasks/api/task-handoff.md` 范围内，不涉及三端 UI、Prisma、根依赖或 lockfile。
 
 ## 本轮交接：SHARED-KERNEL-COMPANY-ONBOARDING-01-REVIEW（2026-06-30）
 

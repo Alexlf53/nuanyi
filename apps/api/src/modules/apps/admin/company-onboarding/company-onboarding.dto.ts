@@ -1,3 +1,7 @@
+import {
+  type CompanyOnboardingAuditLogEntryDto,
+  type CompanyOnboardingAuditLogsDto
+} from '@nuanyi/shared-kernel';
 import { FileAssetDto } from '../../../domain/company-onboarding/company-onboarding.contracts';
 import { PageMetaDto } from '../../../../common/dto/pagination.dto';
 
@@ -67,20 +71,10 @@ export interface AuditReviewResultDto {
   operationLogCount: number;
 }
 
-export interface AdminAuditTaskLogEntryDto {
-  operation: '企业提交审核' | '平台审核通过' | '平台审核驳回';
-  time: string;
-  remark: string | null;
-}
+export type AdminAuditTaskLogEntryDto = CompanyOnboardingAuditLogEntryDto;
 
 export interface AdminAuditTaskLogsDto {
-  profile: {
-    adminMobile: string;
-    unifiedSocialCreditCode: string;
-    companyName: string;
-    companyShortName: string;
-    landlinePhone: string | null;
-  };
+  profile: CompanyOnboardingAuditLogsDto['profile'];
   logs: AdminAuditTaskLogEntryDto[];
   pagination: PageMetaDto;
 }
