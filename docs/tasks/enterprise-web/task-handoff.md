@@ -13,7 +13,7 @@
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 职位发布与职位审核 |
 | 当前任务 | `EW-JOB-MOCK-PAGE-01` |
-| 任务状态 | 企业端职位管理 mock 页面验收切片已完成本地实现和静态验证，待提交；当前 mock 只在 adapter/dev fixture 层，不代表真实 API 联调通过 |
+| 任务状态 | 企业端职位管理 mock 页面验收切片已提交 `b9128e2 feat(enterprise-web): add job mock management flow`，待老梁 CR/集成；当前 mock 只在 adapter/dev fixture 层，不代表真实 API 联调通过 |
 
 ## 2026-06-30 `EW-JOB-MOCK-PAGE-01` 企业端职位发布 mock 页面
 
