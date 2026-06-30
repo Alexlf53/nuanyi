@@ -12,29 +12,34 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 职位发布/审核/展示闭环 |
-| 当前任务 | `JOB-API-PRISMA-SCHEMA-01` |
-| 任务状态 | 已完成职位持久化 Prisma schema 与 repository skeleton 第一刀，待组长巡检 |
+| 当前任务 | `JOB-API-PRISMA-SCHEMA-01-CR` |
+| 任务状态 | 已完成 CR 修正：保持 schema-only、移除运行时 throw skeleton、索引显式对齐倒序查询 |
 
-## 本轮交接：JOB-API-PRISMA-SCHEMA-01（2026-06-30）
+## 本轮交接：JOB-API-PRISMA-SCHEMA-01-CR（2026-06-30）
 
 ### 目标与判断
 
-本轮是职位发布/审核 API 持久化第一刀，只做 schema 与 repository skeleton 准备，不落 migration、不切换生产 provider、不接真实 session/RBAC/file ownership，也不影响当前 in-memory 页面联调环境。
+本轮是职位发布/审核 API 持久化第一刀，只做 schema 准备，不落 migration、不切换生产 provider、不接真实 session/RBAC/file ownership，也不影响当前 in-memory 页面联调环境。
+
+组长 CR 后补刀结论：
+
+1. `PrismaJobPostingRepository` throw skeleton 属于运行时代码占位，即使未注册也不进入主集成；本轮已删除，保持 schema-only。
+2. 当前 Prisma 支持复合索引字段 `sort: Desc`，已把列表/日志默认倒序查询相关索引显式标记为 Desc，和 handoff 里的 PostgreSQL 索引目标一致。
 
 ### 实际改动
 
 | 文件 | 内容 |
 | --- | --- |
-| `prisma/schema.prisma` | 新增 `Job`、`JobAuditTask`、`JobAuditHistory`、`JobOperationLog` 四个模型；状态字段均为 `String`，未使用 PostgreSQL enum；补企业职位列表、平台审核列表、日志分页相关索引。 |
-| `apps/api/src/modules/domain/jobs/job-posting.prisma-repository.ts` | 新增未注册的 `PrismaJobPostingRepository` skeleton，实现 `JobPostingRepositoryPort` 但所有方法显式 not wired，下一刀接事务 adapter。 |
-| `docs/tasks/api/task-handoff.md` | 更新本轮 handoff、验证、风险和下一刀建议。 |
+| `prisma/schema.prisma` | 新增 `Job`、`JobAuditTask`、`JobAuditHistory`、`JobOperationLog` 四个模型；状态字段均为 `String`，未使用 PostgreSQL enum；企业职位列表、平台审核列表、日志分页相关索引显式使用 `sort: Desc`。 |
+| `apps/api/src/modules/domain/jobs/job-posting.prisma-repository.ts` | CR 修正中删除该未注册 throw skeleton；下一刀真正实现事务 adapter 前，不在运行时代码保留占位实现。 |
+| `docs/tasks/api/task-handoff.md` | 更新本轮 CR 修正、验证、风险和下一刀建议。 |
 
 ### Prisma 模型与索引
 
-1. `Job`：职位主记录/当前版本，覆盖职位组、企业、发布账号、标题、薪资、人数、经验/学历、标签、无障碍标签、详情、工作时间、福利、地址、经纬度、状态、驳回原因和关键时间。索引：`companyId + updatedAt`、`status + updatedAt`、`jobGroupId`。
-2. `JobAuditTask`：职位审核任务，覆盖 `auditType`、职位、职位组、企业、标题、状态、驳回原因、提交/审核/最近更新时间、审核人。索引：`auditType + status + latestUpdatedAt`、`jobId`、`companyId + latestUpdatedAt`。
-3. `JobAuditHistory`：状态历史，覆盖审核任务、职位、前后状态、operation、operatorId、remark、createdAt。索引：`auditTaskId + createdAt`、`jobId + createdAt`。
-4. `JobOperationLog`：操作日志，覆盖审核任务、职位、operation、operatorId、remark、createdAt。索引：`auditTaskId + createdAt`、`jobId + createdAt`。
+1. `Job`：职位主记录/当前版本，覆盖职位组、企业、发布账号、标题、薪资、人数、经验/学历、标签、无障碍标签、详情、工作时间、福利、地址、经纬度、状态、驳回原因和关键时间。索引：`companyId + updatedAt desc`、`status + updatedAt desc`、`jobGroupId`。
+2. `JobAuditTask`：职位审核任务，覆盖 `auditType`、职位、职位组、企业、标题、状态、驳回原因、提交/审核/最近更新时间、审核人。索引：`auditType + status + latestUpdatedAt desc`、`jobId`、`companyId + latestUpdatedAt desc`。
+3. `JobAuditHistory`：状态历史，覆盖审核任务、职位、前后状态、operation、operatorId、remark、createdAt。索引：`auditTaskId + createdAt desc`、`jobId + createdAt desc`。
+4. `JobOperationLog`：操作日志，覆盖审核任务、职位、operation、operatorId、remark、createdAt。索引：`auditTaskId + createdAt desc`、`jobId + createdAt desc`。
 
 ### 验证结果
 
@@ -43,7 +48,7 @@
 | 命令 | 结果 |
 | --- | --- |
 | `pnpm exec prisma format --schema prisma/schema.prisma` | 通过。 |
-| `DATABASE_URL='postgresql://nuanyi:nuanyi@localhost:5432/nuanyi?schema=public' pnpm exec prisma validate --schema prisma/schema.prisma` | 通过。 |
+| `DATABASE_URL='postgresql://nuanyi:nuanyi@localhost:5432/nuanyi?schema=public' pnpm exec prisma validate --schema prisma/schema.prisma` | 通过，确认当前 Prisma 支持 `sort: Desc` 索引语法。 |
 | `pnpm --filter @nuanyi/api test` | 通过，当前仍走 in-memory provider。 |
 | `pnpm --filter @nuanyi/api typecheck` | 通过。 |
 | `pnpm --filter @nuanyi/api lint` | 通过。 |
@@ -56,14 +61,14 @@
 | 范围 | 是否触碰 | 说明 |
 | --- | --- | --- |
 | `prisma/schema.prisma` | 是 | 只加模型和索引，未生成 migration。 |
-| `apps/api` | 是 | 只加未注册 Prisma repository skeleton，未切换 provider。 |
+| `apps/api` | 是 | CR 修正删除未注册 Prisma repository throw skeleton；未切换 provider，未改当前 in-memory 运行逻辑。 |
 | `packages/shared-kernel` | 否 | 未改共享契约。 |
 | 根依赖/lockfile | 否 | 未改依赖和 lockfile。 |
 | 企业端/平台端/小程序 | 否 | 未改三端 UI 或 adapter。 |
 
 ### 未完成风险
 
-1. 本刀不是持久化接通：当前运行仍使用 `JobPostingRepository` in-memory provider，`PrismaJobPostingRepository` 未注册。
+1. 本刀不是持久化接通：当前运行仍使用 `JobPostingRepository` in-memory provider；没有任何 Prisma repository runtime skeleton 保留。
 2. 未生成 Prisma migration，也未执行数据库迁移；主集成环境不能据此认为表已存在。
 3. schema 字段以当前 DTO/状态机为准，已上架编辑生成新版本、替换小程序展示版本、真实文件归属和地图 provider 仍需后续细化。
 4. 真实 session/RBAC 未接入，平台审核权限仍需后续接 `PlatformPermissionCode.AuditReview`。
@@ -74,13 +79,13 @@
 `JOB-API-PRISMA-01`：
 
 1. 生成并审查 migration，不直接影响当前 in-memory 联调环境。
-2. 实现 `PrismaJobPostingRepository` 的事务 adapter，覆盖 `save`、`createAuditTask`、`update`、`appendAuditHistory`。
+2. 新增可运行的 Prisma repository 事务 adapter，覆盖 `save`、`createAuditTask`、`update`、`appendAuditHistory`；不要再提交全方法 throw 的 runtime skeleton。
 3. 增加 repository-level integration test，可用测试数据库或 Prisma mock，但不要让普通 API test 依赖本地 Postgres。
 4. 再由配置或测试专用 module 小步切换 provider，避免直接破坏当前页面测试链路。
 
 ### Git 状态
 
-本轮开始前位于 `codex/api-job-persist-prep` 且 worktree 干净，基线为 `168a553 refactor(api): prepare job repository persistence port`；已从当前 HEAD 新建并切换 `codex/api-job-prisma-schema`。完成后待提交文件仅包含 `prisma/schema.prisma`、`apps/api/src/modules/domain/jobs/job-posting.prisma-repository.ts`、`docs/tasks/api/task-handoff.md`。
+本轮开始前位于 `codex/api-job-persist-prep` 且 worktree 干净，基线为 `168a553 refactor(api): prepare job repository persistence port`；已从当前 HEAD 新建并切换 `codex/api-job-prisma-schema`。CR 修正完成后待提交文件仅包含 `prisma/schema.prisma`、删除 `apps/api/src/modules/domain/jobs/job-posting.prisma-repository.ts`、`docs/tasks/api/task-handoff.md`。
 
 ## 本轮交接：JOB-API-PERSIST-PREP-01（2026-06-30）
 

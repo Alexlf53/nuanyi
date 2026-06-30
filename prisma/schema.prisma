@@ -51,8 +51,8 @@ model Job {
   histories             JobAuditHistory[]
   operationLogs         JobOperationLog[]
 
-  @@index([companyId, updatedAt])
-  @@index([status, updatedAt])
+  @@index([companyId, updatedAt(sort: Desc)])
+  @@index([status, updatedAt(sort: Desc)])
   @@index([jobGroupId])
   @@map("jobs")
 }
@@ -77,9 +77,9 @@ model JobAuditTask {
   histories       JobAuditHistory[]
   operationLogs   JobOperationLog[]
 
-  @@index([auditType, status, latestUpdatedAt])
+  @@index([auditType, status, latestUpdatedAt(sort: Desc)])
   @@index([jobId])
-  @@index([companyId, latestUpdatedAt])
+  @@index([companyId, latestUpdatedAt(sort: Desc)])
   @@map("job_audit_tasks")
 }
 
@@ -96,8 +96,8 @@ model JobAuditHistory {
   auditTask   JobAuditTask @relation(fields: [auditTaskId], references: [id])
   job         Job          @relation(fields: [jobId], references: [id])
 
-  @@index([auditTaskId, createdAt])
-  @@index([jobId, createdAt])
+  @@index([auditTaskId, createdAt(sort: Desc)])
+  @@index([jobId, createdAt(sort: Desc)])
   @@map("job_audit_histories")
 }
 
@@ -112,7 +112,7 @@ model JobOperationLog {
   auditTask   JobAuditTask @relation(fields: [auditTaskId], references: [id])
   job         Job          @relation(fields: [jobId], references: [id])
 
-  @@index([auditTaskId, createdAt])
-  @@index([jobId, createdAt])
+  @@index([auditTaskId, createdAt(sort: Desc)])
+  @@index([jobId, createdAt(sort: Desc)])
   @@map("job_operation_logs")
 }
