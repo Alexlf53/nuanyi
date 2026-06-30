@@ -1,4 +1,4 @@
-import type { EnterpriseSession } from '@nuanyi/shared-kernel';
+import type { CompanyAuthStatus, EnterpriseSession } from '@nuanyi/shared-kernel';
 
 export type EnterpriseJobAuditStatus = 'draft' | 'platform_pending' | 'approved' | 'rejected';
 export type EnterpriseJobPublishStatus = 'not_published' | 'published' | 'offline';
@@ -68,6 +68,8 @@ export type EnterpriseJobDraftInput = Partial<
 
 export interface EnterpriseJobSessionContext {
   companyId: string;
+  companyName: string;
+  companyAuthStatus: CompanyAuthStatus;
   accountId: string;
 }
 
@@ -138,6 +140,8 @@ const jobApiBaseUrl = normalizeClientApiBaseUrl(
 
 const enterpriseSessionHeaders = {
   companyId: 'x-enterprise-session-company-id',
+  companyName: 'x-enterprise-session-company-name',
+  companyAuthStatus: 'x-enterprise-session-company-auth-status',
   accountId: 'x-enterprise-session-account-id',
 } as const;
 
@@ -248,6 +252,8 @@ const mockJobs: EnterpriseJobRecord[] = [
 export function createEnterpriseJobSessionContext(session: EnterpriseSession): EnterpriseJobSessionContext {
   return {
     companyId: session.company.id,
+    companyName: session.company.name,
+    companyAuthStatus: session.company.authStatus,
     accountId: session.account.id,
   };
 }
@@ -450,7 +456,12 @@ export async function unpublishEnterpriseJob(
 }
 
 function ensureEnterpriseJobSessionContext(sessionContext: EnterpriseJobSessionContext) {
-  if (!sessionContext.companyId || !sessionContext.accountId) {
+  if (
+    !sessionContext.companyId
+    || !sessionContext.companyName
+    || !sessionContext.accountId
+    || !sessionContext.companyAuthStatus
+  ) {
     throw new Error('企业登录态失效，请重新登录后再操作职位');
   }
 }
@@ -606,6 +617,8 @@ async function requestEnterpriseJobApi<T>(
     headers: {
       'content-type': 'application/json',
       [enterpriseSessionHeaders.companyId]: sessionContext.companyId,
+      [enterpriseSessionHeaders.companyName]: toEnterpriseJobSessionHeaderValue(sessionContext.companyName),
+      [enterpriseSessionHeaders.companyAuthStatus]: sessionContext.companyAuthStatus,
       [enterpriseSessionHeaders.accountId]: sessionContext.accountId,
       ...requestInit.headers,
     },
@@ -624,6 +637,10 @@ async function requestEnterpriseJobApi<T>(
   }
 
   return payload.data;
+}
+
+function toEnterpriseJobSessionHeaderValue(value: string): string {
+  return encodeURIComponent(value);
 }
 
 function normalizeClientApiBaseUrl(value: string | undefined): string {

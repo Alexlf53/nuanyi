@@ -12,8 +12,187 @@
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 职位发布与职位审核 |
-| 当前任务 | `EW-JOB-DETAIL-DRAWER-01` |
-| 任务状态 | 已完成职位详情 Drawer 状态区与字段顺序调整；验证通过，待提交 |
+| 当前任务 | `EW-JOB-AUTH-STATUS-HEADER-01` |
+| 任务状态 | 企业端职位 API session header 修复已完成本地实现和验证，待老梁 CR/集成 |
+
+## 2026-06-30 `EW-JOB-AUTH-STATUS-HEADER-01` 企业端已入驻后职位 API 请求头修复
+
+本轮按真实联调反馈修企业端职位 API 请求头断链：企业已入驻成功但发布职位仍被 API 当作待审核。只改 `apps/enterprise-web` 和本 handoff，不改平台端、API、小程序、shared-kernel、根依赖或 lockfile。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts`
+   - 扩展 `EnterpriseJobSessionContext`，新增 `companyName` 和 `companyAuthStatus`。
+   - `createEnterpriseJobSessionContext(session)` 从 `EnterpriseSession.company.name/authStatus` 透传公司名和入驻状态，不在职位页面写死 `approved`。
+   - 真实职位 API 请求补充：
+     - `x-enterprise-session-company-name`
+     - `x-enterprise-session-company-auth-status`
+   - `companyAuthStatus` 复用 shared-kernel 现有 `CompanyAuthStatus` 类型，不新增企业端重复枚举。
+   - `companyName` 作为 header 值在 adapter 内做 URL 编码，避免中文公司名触发浏览器 header 字符限制。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `curl -I http://127.0.0.1:3002/jobs`：HTTP 200。
+
+mock/API 边界：
+
+1. 保持 `EW-GLOBAL-LIST-API-CLEANUP-01` 的默认 API 模式不变；职位业务 mock 仍仅在 `NEXT_PUBLIC_ENTERPRISE_JOB_API_SOURCE=mock` 时显式启用。
+2. 本轮不恢复本地职位 mock，不修改登录/session 开发入口。
+
+风险和后续：
+
+1. 这是 MVP 真实联调短期桥接：企业端把 session 中的企业名称和入驻状态通过 header 传给职位 API。
+2. 长期方案不应只信前端 header；API 应从后端企业 session/企业资料当前态派生发布权限，并在 shared-kernel/API 契约中沉淀职位可执行动作。
+3. 当前 API 对 `x-enterprise-session-company-name` 是否要求 URL 解码需由 API 线程最终确认；企业端已避免浏览器发送中文 header 的运行时风险。
+
+## 2026-06-30 `EW-GLOBAL-LIST-API-CLEANUP-01` 企业端列表响应式/API 模式收口
+
+本轮按用户最新反馈收口企业端职位列表和企业端后台表格通用行为；只改 `apps/enterprise-web` 和本 handoff，不改平台端、API、小程序、shared-kernel、根依赖或 lockfile。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts`
+   - 职位管理默认数据源从 mock 改为真实 API：未配置 `NEXT_PUBLIC_ENTERPRISE_JOB_API_SOURCE` 时默认走 API。
+   - 保留 adapter/dev fixture 层 mock，但改为显式 opt-in：仅 `NEXT_PUBLIC_ENTERPRISE_JOB_API_SOURCE=mock` 时使用，不再作为真实验收兜底。
+   - 移除职位 API 模式下的用户可见开发提示文案；API 不可用时由页面展示中文错误和空态，不回退本地 mock 职位数据。
+2. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - 职位列表操作列保持所有动作可见，按钮固定 2 个一行：`查看/编辑`、`提审/上架`、`下架/删除`；不可执行动作置灰。
+   - 职位列表横向滚动宽度更新为 `1112`，避免小屏/窄容器压缩字段和操作列。
+   - 搜索区继续采用 AntD Form `onFinish`，输入只更新表单草稿值；按 Enter 或点击“查询”才触发 adapter 查询，重置才清空并刷新。
+3. `apps/enterprise-web/src/features/enterprise-shell/dashboard-summary-cards.tsx`
+   - 首页“待处理简历”表补充 `scroll.x`，企业端已知业务表格在窄屏下均具备横向滑动基础。
+4. `apps/enterprise-web/src/app/globals.css`
+   - 企业端内容区补充表格 wrapper/content 横向滚动兜底。
+   - 职位操作按钮行统一为两列网格，超过 2 个按钮自然换行成多行。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `curl -I http://127.0.0.1:3002/jobs`：HTTP 200。
+
+mock/API 边界：
+
+1. 职位业务 mock 未删除，但仅保留在 adapter/dev fixture 层，并且必须显式配置 `NEXT_PUBLIC_ENTERPRISE_JOB_API_SOURCE=mock` 才会启用。
+2. 默认 API 模式依赖 `NEXT_PUBLIC_API_BASE_URL` 或 `NEXT_PUBLIC_NUANYI_API_BASE_URL`；未配置时请求相对路径 `/api/v1/enterprise/jobs`，由当前部署/代理决定是否可达。
+3. 本轮不清理登录/session 开发入口，避免误伤本地登录验收。
+
+风险和后续：
+
+1. 平台端也有同类响应式诉求，但本轮硬范围仅企业端；平台端需由平台端线程另开任务处理。
+2. 职位 tab 仍是前端本地筛选和计数；真实 API 分页/统计接入后应改为服务端查询与服务端统计，避免分页总数和 tab 数量不一致。
+3. 当前职位操作可执行性仍由企业端 adapter-local action metadata 计算；真实 API 完成后应改为消费后端返回的可执行动作。
+4. `EW-JOB-API-ADAPTER-02` 中“默认 mock”的历史口径已被本轮覆盖：当前默认 API，mock 仅显式 opt-in。
+
+## 2026-06-30 `EW-JOB-ACCEPTANCE-FIX-04` 职位列表操作按钮与详情字数规则调整
+
+本轮按用户截图反馈继续收口企业端职位管理页，不改 API、平台端、小程序、shared-kernel、根依赖或 lockfile。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - 列表操作按钮改为固定展示，不再因不可操作而隐藏；不可执行动作置灰。
+   - 操作按钮分为两行：第一行 `查看 / 编辑`，第二行 `提审 / 上架 / 下架 / 删除`。
+   - 已上架职位的 `编辑` 按钮置灰，Tooltip 提示“需要先下架，才可编辑”。
+   - 提交审核按钮文案统一改为“提审”。
+   - 移除编辑已上架职位 Drawer 顶部黄色提示条；已上架职位不再可直接进入编辑。
+   - 职位详情纯文本长度限制从 500 放宽到 1000 字。
+2. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts`
+   - `normalizeActions` 不再给已上架职位返回 `edit` action；页面仍展示置灰编辑按钮。
+3. `apps/enterprise-web/src/app/globals.css`
+   - 补充两行操作按钮的紧凑排版样式。
+4. 文档同步：
+   - `docs/prd/2026-06-25-暖益企业端MVP-PRD.md`
+   - `docs/prd/2026-06-26-业务对象字段字典.md`
+   - `docs/prd/2026-06-26-三端页面字段清单.md`
+   - 职位详情均同步为按纯文本 1000 字以内。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `curl -I http://127.0.0.1:3002/jobs`：HTTP 200。
+
+风险和后续：
+
+1. 当前操作可用性仍由企业端 adapter-local action metadata 计算；真实 API 完成后应改为消费后端返回的可执行动作。
+2. 下架/删除仍保留二次确认；不可执行时按钮置灰，不触发 adapter。
+
+## 2026-06-30 `EW-JOB-ACCEPTANCE-FIX-03` 职位发布抽屉提示清理
+
+本轮按用户截图反馈清理企业端发布职位 Drawer 中的多余提示，不改 API、平台端、小程序、shared-kernel、根依赖或 lockfile。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - 将发布/编辑职位表单 `requiredMark` 改为 `false`，去掉薪资、无障碍适配等字段标题旁的 `optional` 标记。
+   - 删除职位详情输入框下方“当前为安全轻量富文本……”说明文案；保留 500 字校验和不渲染 HTML 的实现边界。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `curl -I http://127.0.0.1:3002/jobs`：HTTP 200。
+
+风险和后续：
+
+1. 本轮仅清理用户可见提示，未改变字段校验、保存、提交、删除和 adapter 行为。
+
+## 2026-06-30 `EW-JOB-ACCEPTANCE-FIX-02` 职位发布验收修复
+
+本轮按用户验收反馈收口企业端职位管理页，不改 API、平台端、小程序、shared-kernel、根依赖或 lockfile。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - 最低薪资/最高薪资移除 `InputNumber min={3000}` 硬拦，允许用户手动输入低于 3000；按产品规则校验 0 到 100000 元、最高薪资不得低于最低薪资。
+   - 新增“薪资面议”单选框；选择面议后禁用最低/最高薪资输入，不校验薪资区间，adapter 仍用 `salaryText: 面议` 和 `salaryNegotiable` 承接。
+   - 职位标题按 14 字以内校验，详细地址按 30 字以内校验，无障碍适配最多 3 个标签且单标签 6 字以内。
+   - 职位详情输入改为轻量安全富文本方案：提供“岗位职责 / 任职要求 / 无障碍支持”模板按钮和多行文本输入，按纯文本 500 字以内校验；adapter 字段仍为 `description` 字符串，不引入新依赖，不渲染 HTML。
+   - 查看职位 Drawer 从 `Descriptions` 窄表格改为字段网格，避免 label 被挤成竖排；字段顺序仍对齐发布表单。
+   - 删除用户验收页面上的蓝色 mock 提示条，不再展示“当前为企业端职位 mock 页面验收数据……”。
+   - 草稿/审核驳回职位显示删除按钮，点击后二次确认，删除后刷新职位列表；其他状态不显示删除动作。
+2. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts`
+   - 新增 `deleteEnterpriseJob` adapter 方法和 `delete` action。
+   - mock 分支仅允许 `draft/rejected` 删除；API 分支因后端删除接口未接入，返回中文错误“职位删除接口尚未接入，暂不能删除真实职位”，不假装成功。
+   - 移除 mock 列表结果中的用户可见验收提示 message。
+3. `apps/enterprise-web/src/app/globals.css`
+   - 新增职位详情字段网格样式，保证 Drawer 字段 label 和内容可读。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `curl -I http://127.0.0.1:3002/jobs`：HTTP 200。
+
+字段规则 v1 已确认并落地：
+
+1. 职位标题：14 个字以内，必填。
+2. 职位详情：富文本，按纯文本 500 字以内，必填；前端不直接渲染不可信 HTML。
+3. 详细地址：30 字以内，必填。
+4. 无障碍适配：最多 3 个标签，单个标签 6 个字以内。
+5. 薪资范围：最低薪资允许低于 3000，数值边界 0 到 100000 元；支持“面议”，选择后不需要填写最低/最高薪资，也不校验薪资区间。
+6. 审核驳回原因、备注、日志原因：沿用 100 字以内；本轮未新增相关输入。
+
+后续待确认字段：
+
+1. 福利待遇。
+2. 工作时间。
+3. 岗位标签。
+4. 招聘人数。
+
+风险和后续：
+
+1. 本轮富文本为安全轻量文本增强，不渲染 HTML；如果后续接真正富文本编辑器，需要产品确认格式范围并做 XSS 白名单/清洗策略。
+2. 删除真实 API 尚未接入，API 模式会中文报错；后续需等 API/shared-kernel 职位动作契约补齐。
+3. 删除动作和职位状态展示仍为企业端 adapter-local 口径，后续应迁移为 shared-kernel/API 返回的 action metadata。
 
 ## 2026-06-30 `EW-JOB-DETAIL-DRAWER-01` 职位详情 Drawer 字段顺序小修
 
