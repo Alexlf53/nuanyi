@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
-import type { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
+import type { EnterprisePermissionCode, EnterpriseSession } from '@nuanyi/shared-kernel';
 
 import { getEnterpriseSession } from '../enterprise-session/enterprise-session';
 import { canAccessEnterpriseRoute, resolveEnterpriseMockRole } from './enterprise-protection';
@@ -11,7 +11,7 @@ interface ProtectedEnterprisePageProps {
   activeHref: string;
   requiredPermission: EnterprisePermissionCode;
   pageTitle?: string;
-  children: ReactNode;
+  children: ReactNode | ((session: EnterpriseSession) => ReactNode);
 }
 
 export async function ProtectedEnterprisePage({
@@ -40,7 +40,7 @@ export async function ProtectedEnterprisePage({
 
   return (
     <EnterpriseShell session={session} activeHref={activeHref} pageTitle={pageTitle}>
-      {children}
+      {typeof children === 'function' ? children(session) : children}
     </EnterpriseShell>
   );
 }

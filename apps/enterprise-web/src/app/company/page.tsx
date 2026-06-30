@@ -10,7 +10,7 @@ export default function CompanyPage() {
       requiredPermission={EnterprisePermissionCode.CompanyView}
       pageTitle="提交认证"
     >
-      <CompanyProfileBoard />
+      {(session) => <CompanyProfileBoard session={session} />}
     </ProtectedEnterprisePage>
   );
 }

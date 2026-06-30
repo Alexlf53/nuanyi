@@ -1,9 +1,9 @@
 'use client';
 
 import { AuditOutlined } from '@ant-design/icons';
+import type { EnterpriseSession } from '@nuanyi/shared-kernel';
 import { Alert, Button, Col, Form, Modal, Row, Space, Spin } from 'antd';
 
-import { enterpriseAdminMockSession } from '../enterprise-session/enterprise-session';
 import { AssetInfoCard } from './company/asset-info-card';
 import { CompanyInfoCard } from './company/basic-info-card';
 import type { CompanyOnboardingFormValues } from './company/company-onboarding-model';
@@ -16,10 +16,8 @@ import {
 } from './company/status-steps-card';
 import { useCompanyOnboardingFlow } from './company/use-company-onboarding-mock-flow';
 
-export function CompanyProfileBoard() {
+export function CompanyProfileBoard({ session }: { session: EnterpriseSession }) {
   const [form] = Form.useForm<CompanyOnboardingFormValues>();
-  // 企业认证联调页默认使用管理员 mock 会话；真实 session/RBAC 接入后由后端统一下发。
-  const session = enterpriseAdminMockSession;
   const {
     displayValues,
     editableInitialValues,
