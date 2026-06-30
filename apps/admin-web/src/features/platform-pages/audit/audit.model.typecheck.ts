@@ -149,9 +149,18 @@ requiredApiEndpointKeys.forEach((action) => {
   }
 });
 
-if (!Object.values(companyOnboardingApiEndpoints).every((endpoint) => endpoint.includes('/api/v1/admin/audit-tasks'))) {
-  throw new Error('Company onboarding API endpoints must keep the /api/v1/admin/audit-tasks contract.');
-}
+const expectedCompanyOnboardingApiEndpoints = {
+  list: 'GET /api/v1/admin/audit-tasks?type=company_onboarding',
+  detail: 'GET /api/v1/admin/audit-tasks/:auditTaskId',
+  review: 'POST /api/v1/admin/audit-tasks/:auditTaskId/reviews',
+  logs: 'GET /api/v1/admin/audit-tasks/:auditTaskId/logs',
+} as const satisfies typeof companyOnboardingApiEndpoints;
+
+requiredApiEndpointKeys.forEach((action) => {
+  if (companyOnboardingApiEndpoints[action] !== expectedCompanyOnboardingApiEndpoints[action]) {
+    throw new Error(`Company onboarding API endpoint contract drifted: ${action}`);
+  }
+});
 
 const requiredApiActions = ['list', 'detail', 'approve', 'reject', 'logDetail'] as const;
 const adapterActionNames = requiredApiActions satisfies readonly (keyof CompanyOnboardingApiAdapter)[];

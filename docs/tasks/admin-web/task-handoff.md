@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-06-30 10:36 CST
+更新日期：2026-06-30 10:49 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -12,8 +12,77 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 企业入驻审核闭环 |
-| 当前任务 | `ADMIN-INTEGRATION-SLICE-01` |
-| 任务状态 | 已完成最小收尾，待组长巡检 |
+| 当前任务 | `ADMIN-COMPANY-ONBOARDING-E2E-01` |
+| 任务状态 | 双轨准备中：端点守卫已收紧，接口级 E2E 待 API 启动后执行 |
+
+## ADMIN-COMPANY-ONBOARDING-E2E-01 端点守卫收紧与接口级复验准备
+
+任务：老梁已将 `396dc4c` cherry-pick 到主集成为 `d12c1f2`；本轮不改主测试环境，不给用户测试地址，只先收紧平台端端点守卫，并准备 API 启动后的接口级复验清单。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/audit.model.typecheck.ts`
+   - 将端点守卫从 `includes('/api/v1/admin/audit-tasks')` 收紧为完整模板等值校验。
+   - 当前守卫覆盖：
+     - `GET /api/v1/admin/audit-tasks?type=company_onboarding`
+     - `GET /api/v1/admin/audit-tasks/:auditTaskId`
+     - `POST /api/v1/admin/audit-tasks/:auditTaskId/reviews`
+     - `GET /api/v1/admin/audit-tasks/:auditTaskId/logs`
+   - 目的：避免未来出现 `/api/v1/admin/audit-tasks-old`、重复拼接、缺少 `type=company_onboarding` 或错误 method/path 仍误通过。
+2. `docs/tasks/admin-web/task-handoff.md`
+   - 更新本轮双轨准备状态、接口级复验清单、验证和风险。
+
+接口级复验清单（待 API 启动后执行，不在本轮伪造结果）：
+
+1. API 可达性：
+   - 直接请求 API：`GET /api/v1/admin/audit-tasks?type=company_onboarding` 返回 `{ success, data: { items, pagination } }`。
+   - admin-web 同源代理请求同一路径返回同等结构。
+2. 列表：
+   - 列表只展示 `adminMobile + unifiedSocialCreditCode + companyName` 唯一性下的当前最新审核记录。
+   - 列表按最近更新时间倒序。
+   - 空数据时展示空态，不展示过期详情 404 或列表失败 Alert。
+3. 详情：
+   - `GET /api/v1/admin/audit-tasks/:auditTaskId` 返回完整 `company` 对象。
+   - 平台详情页展示企业 Logo、企业全称、企业简称、法人姓名、统一社会信用代码、行业、企业性质/形式、注册地址、无障碍办公标签、招聘联系人、招聘联系人手机号、联系座机号、微信号、联系邮箱、营业执照。
+4. 日志分页：
+   - `GET /api/v1/admin/audit-tasks/:auditTaskId/logs?page=1&pageSize=10` 返回 `{ success, data: { profile, logs, pagination } }`。
+   - 日志抽屉默认 `page=1&pageSize=10`，翻页继续请求真实接口。
+   - 历史提交、平台审核通过、平台审核驳回只在日志中展示，不回流到列表多行。
+5. 审核通过：
+   - 列表页通过成功后刷新列表。
+   - 详情页通过成功后返回列表并刷新。
+   - 已通过状态不可重复通过。
+6. 审核驳回：
+   - 驳回原因必填且 100 字以内。
+   - 列表页驳回成功后刷新列表。
+   - 详情页驳回成功后返回列表并刷新。
+   - 驳回态允许当前最新记录再次通过。
+7. 409 中文提示：
+   - 使用旧 `auditTaskId` 审核时，API 返回 409。
+   - 列表页展示中文提示并刷新列表。
+   - 详情页展示中文提示后返回列表，不停留在可继续操作旧状态。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/shared-kernel build
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+```
+
+结果摘要：
+
+1. `shared-kernel build`：通过。
+2. `admin-web typecheck`：通过。
+3. `admin-web lint`：通过。
+4. `admin-web build`：通过；产物包含 `/audit/company-onboarding` 和 `/audit/company-onboarding/[auditTaskId]`。Next 仍有 workspace root 推断 warning，非阻断。
+
+风险：
+
+1. 本轮只做端点守卫小修和 E2E 清单准备，不启动主测试环境，不给用户测试地址。
+2. 接口级 E2E 依赖 API 启动和至少一条企业入驻审核测试数据；没有数据时不能宣称列表当前态、日志历史或 409 已完成。
+3. 给用户测试地址前必须确认 admin-web 服务已启动、页面非 404/500、`/api/v1/admin/audit-tasks?type=company_onboarding` 或同源代理可用。
 
 ## ADMIN-INTEGRATION-SLICE-01 平台端可集成 hunk 清单生成
 
