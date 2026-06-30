@@ -28,9 +28,9 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f01da-b2bd-7592-88a0-b17e49c5acf6` | `apps/enterprise-web` | 职位线暂停；回到企业入驻收尾，先处理干净 worktree 和企业端收尾最小任务。 |
-| 平台端 | 小毛 | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` | `apps/admin-web` | 职位线暂停；回到企业入驻收尾，先处理平台端集成切片和 E2E 复验。 |
-| API 侧 | 小习 | `019f0286-ada8-7592-aaca-054ecf4f0656` | `apps/api` | 职位线暂停；回到企业入驻收尾，先处理 shared-kernel/Prisma/session 等风险拆解。 |
+| 企业端 | 小蒋 | `019f01da-b2bd-7592-88a0-b17e49c5acf6` | `apps/enterprise-web` | 职位线暂停；已分配干净 worktree，执行 `EW-INTEGRATION-GUARD-01`。 |
+| 平台端 | 小毛 | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` | `apps/admin-web` | 职位线暂停；已分配干净 worktree，执行 `ADMIN-INTEGRATION-SLICE-01`。 |
+| API 侧 | 小习 | `019f0286-ada8-7592-aaca-054ecf4f0656` | `apps/api` | 职位线暂停；已分配干净 worktree，执行 `SHARED-KERNEL-COMPANY-ONBOARDING-01-REVIEW`。 |
 | 小程序端 | 小邓 | `019f0286-6058-78a2-be04-0bd68c196d1f` | `apps/mp` | 暂停催办；小程序源码验证通过但旧 worktree 未收口，等企业入驻闭环收干净后再处理。 |
 
 ## 3. 当前闭环状态
@@ -46,21 +46,22 @@
 当前已知事实：
 
 1. 职位发布/审核任务已临时暂停，等企业入驻闭环收尾后再启动。
-2. 三端旧 worktree 均存在历史 dirty/untracked，当前不能继续叠新功能；必须先给出干净收尾环境或按文件级切片迁移。
-3. 企业入驻 API 仍是 dev/in-memory 联调形态，重启 API 会清空测试记录；尚未落 Prisma 持久化。
-4. 前端不得绕过 adapter 直接请求旧 fixture 或页面内拼 API。
-5. 企业入驻唯一性口径：`企业管理员手机号 + 统一社会信用代码 + 企业全称`。
-6. 平台列表展示当前态；历史提交、驳回、通过进入日志。
-7. 日志接口和日志抽屉必须支持分页，默认 `page=1&pageSize=10`。
-8. 所有前端业务时间展示统一 `YYYY-MM-DD HH:mm:ss`；API 可返回 ISO。
+2. 旧 API/企业端/平台端 worktree 均存在历史 dirty/untracked，只能只读参考；2026-06-30 已从主集成基线新建三个干净收尾 worktree。
+3. 主集成已补 `a932bac test(api): cover company onboarding current guard`，用领域层回归测试锁住“旧审核单 409、当前单可审核、企业 current 与平台列表一致”。
+4. 企业入驻 API 仍是 dev/in-memory 联调形态，重启 API 会清空测试记录；尚未落 Prisma 持久化。
+5. 前端不得绕过 adapter 直接请求旧 fixture 或页面内拼 API。
+6. 企业入驻唯一性口径：`企业管理员手机号 + 统一社会信用代码 + 企业全称`。
+7. 平台列表展示当前态；历史提交、驳回、通过进入日志。
+8. 日志接口和日志抽屉必须支持分页，默认 `page=1&pageSize=10`。
+9. 所有前端业务时间展示统一 `YYYY-MM-DD HH:mm:ss`；API 可返回 ISO。
 
 ## 4. 当前派工
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小习 | 企业入驻 API 收尾环境确认 | 暂停 `JOB-API-FOUNDATION-01`；先判断能否在干净 worktree 执行 `SHARED-KERNEL-COMPANY-ONBOARDING-01` / `COMPANY-ONBOARDING-API-PERSIST-01`。 |
-| 小蒋 | 企业入驻企业端收尾环境确认 | 暂停 `JOB-EW-ADAPTER-01`；先判断能否在干净 worktree 执行 `EW-INTEGRATION-GUARD-01`、真实 session、文件上传、E2E 复验。 |
-| 小毛 | 企业入驻平台端收尾环境确认 | 暂停 `JOB-ADMIN-AUDIT-01`；先判断能否在干净 worktree 执行平台端集成切片、API E2E、旧任务 409、AntD warning 收口。 |
+| 小习 | `SHARED-KERNEL-COMPANY-ONBOARDING-01-REVIEW` | 在 `.worktrees/codex/api-onboarding-closeout` 判断企业入驻审核状态、错误码、日志 operation、DTO 是否需要进入 shared-kernel；如改动则小步 commit。 |
+| 小蒋 | `EW-INTEGRATION-GUARD-01` | 在 `.worktrees/codex/enterprise-onboarding-closeout` 复核 adapter/current GET/session header/no-store/成功页确定刷新/本地 mock 清理，缺口只做企业端最小 hunk。 |
+| 小毛 | `ADMIN-INTEGRATION-SLICE-01` | 在 `.worktrees/codex/admin-onboarding-closeout` 复核列表、详情、查看浮层按钮、日志分页、409 中文提示、操作后刷新，缺口只做平台端最小 hunk。 |
 | 小邓 | 暂停 | 小程序先不处理；不参与企业入驻审核闭环。 |
 
 ## 5. 硬门禁
@@ -126,7 +127,10 @@
 
 | 角色 | 路径 | 分支 | 当前处理 |
 | --- | --- | --- | --- |
-| 组长主集成 | `/Users/hada6/Desktop/工作/暖益/MVP` | `codex/web-admin-integration` | 已清理为干净工作区，最新提交 `04a4699`。 |
+| 组长主集成 | `/Users/hada6/Desktop/工作/暖益/MVP` | `codex/web-admin-integration` | 已清理为干净工作区，最新提交 `a932bac`。 |
+| API 收尾干净 worktree | `.worktrees/codex/api-onboarding-closeout` | `codex/api-onboarding-closeout` | 基于 `a932bac` 新建，当前干净；交给小习执行 shared-kernel/API 收尾判断。 |
+| 企业端收尾干净 worktree | `.worktrees/codex/enterprise-onboarding-closeout` | `codex/enterprise-onboarding-closeout` | 基于 `a932bac` 新建，当前干净；交给小蒋执行企业端集成护栏复核。 |
+| 平台端收尾干净 worktree | `.worktrees/codex/admin-onboarding-closeout` | `codex/admin-onboarding-closeout` | 基于 `a932bac` 新建，当前干净；交给小毛执行平台端集成切片复核。 |
 | API 小习 | `/Users/hada6/.codex/worktrees/413d/MVP` | `codex/api-company-onboarding-current-guard` | 保留，不整分支合并；后续只按 API 有效切片迁移。 |
 | 企业端小蒋 | `/Users/hada6/.codex/worktrees/678b/MVP` | `codex/enterprise-company-onboarding-current-verify` | 保留，不整分支合并；后续只按企业端有效切片迁移。 |
 | 平台端小毛 | `/Users/hada6/.codex/worktrees/6fd7/MVP` | `codex/admin-company-onboarding-current-verify` | 保留，不整分支合并；后续只按平台端有效切片迁移。 |
