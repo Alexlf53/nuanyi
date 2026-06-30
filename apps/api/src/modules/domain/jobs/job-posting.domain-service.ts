@@ -169,8 +169,8 @@ export class JobPostingDomainService {
   delete(jobId: string, scope: JobPostingScope): void {
     const job = this.getOwnedJob(jobId, scope);
 
-    if (![JobStatus.Draft, JobStatus.AuditRejected, JobStatus.Offline].includes(job.status)) {
-      throw new JobPostingDomainError(JobPostingErrorCode.InvalidTransition, '仅草稿、审核驳回和已下架职位可删除');
+    if ([JobStatus.PendingAudit, JobStatus.Published].includes(job.status)) {
+      throw new JobPostingDomainError(JobPostingErrorCode.InvalidTransition, '待审核或已上架职位不可删除');
     }
 
     this.repository.delete(job.jobId);

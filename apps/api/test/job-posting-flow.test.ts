@@ -622,14 +622,27 @@ function runDeleteRules() {
     result: 'approved',
     reviewerId: 'admin-job-reviewer',
   });
-  assert.throws(
-    () => service.delete(approvedJob.jobId, { companyId: baseInput.companyId, accountId: baseInput.accountId }),
-    (error) => {
-      assertDomainError(error, JobPostingErrorCode.InvalidTransition);
-      return true;
-    },
-  );
-  const publishedJob = service.publish(approvedJob.jobId, {
+  service.delete(approvedJob.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  assert.equal(service.listByCompany(baseInput.companyId).some((job) => job.jobId === approvedJob.jobId), false);
+
+  const publishedApprovedJob = service.review({
+    auditTaskId: service.submitForAudit(
+      service.saveDraft({
+        ...baseInput,
+        title: '已上架不可删',
+      }).jobId,
+      {
+        companyId: baseInput.companyId,
+        accountId: baseInput.accountId,
+      },
+    ).auditTaskId ?? '',
+    result: 'approved',
+    reviewerId: 'admin-job-reviewer',
+  });
+  const publishedJob = service.publish(publishedApprovedJob.jobId, {
     companyId: baseInput.companyId,
     accountId: baseInput.accountId,
   });

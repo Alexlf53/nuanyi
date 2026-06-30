@@ -497,11 +497,10 @@ export async function deleteEnterpriseJob(
   if (jobIndex < 0) {
     throw new Error('职位不存在或已被删除');
   }
-  const canDeleteJob = mockJobs[jobIndex].auditStatus === 'draft'
-    || mockJobs[jobIndex].auditStatus === 'rejected'
-    || mockJobs[jobIndex].publishStatus === 'offline';
+  const canDeleteJob = mockJobs[jobIndex].auditStatus !== 'platform_pending'
+    && mockJobs[jobIndex].publishStatus !== 'published';
   if (!canDeleteJob) {
-    throw new Error('草稿、驳回或已下架职位可删除');
+    throw new Error('待审核或已上架职位不可删除');
   }
 
   mockJobs.splice(jobIndex, 1);
@@ -759,7 +758,7 @@ function normalizeActions(job: EnterpriseJobRecord): EnterpriseJobRecord {
   if (job.auditStatus === 'draft' || job.auditStatus === 'rejected') {
     actions.push('submit_for_review');
   }
-  if (job.auditStatus === 'draft' || job.auditStatus === 'rejected' || job.publishStatus === 'offline') {
+  if (job.auditStatus !== 'platform_pending' && job.publishStatus !== 'published') {
     actions.push('delete');
   }
   if (job.auditStatus === 'approved' && job.publishStatus !== 'published') {

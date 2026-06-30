@@ -1,6 +1,6 @@
 'use client';
 
-import { Alert, Button, Card, Drawer, Empty, Form, Input, Modal, Space, Spin, Tabs, Tag, Typography, message } from 'antd';
+import { Button, Card, Drawer, Empty, Form, Input, Modal, Space, Spin, Tabs, Tag, Typography, message } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { JobAuditLogDrawer } from './job-audit-log-drawer';
@@ -31,7 +31,7 @@ type JobDetailSection = {
   fields: JobDetailField[];
 };
 
-const jobAuditTabs: Array<{ key: JobAuditTabKey; label: string }> = [
+export const jobAuditTabs: Array<{ key: JobAuditTabKey; label: string }> = [
   { key: 'pending', label: '待审核' },
   { key: 'all', label: '全部' },
   { key: 'approved', label: '已通过' },
@@ -409,7 +409,7 @@ export function JobAuditPage() {
             <Spin />
           </div>
         ) : detailErrorMessage ? (
-          <Alert showIcon type="error" title="详情加载失败" description={detailErrorMessage} />
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="详情加载失败" />
         ) : detail ? (
           <div className="admin-detail-sections">
             {jobDetailSections.map((section) => (

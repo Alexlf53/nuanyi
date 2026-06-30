@@ -9,6 +9,7 @@ import {
   type JobPostingAuditTaskDto,
   type JobAuditTabKey,
 } from './job-audit-api';
+import { jobAuditTabs } from './job-audit-page';
 
 const expectedJobAuditApiEndpoints = {
   list: 'GET /api/v1/admin/job-posting-audit-tasks',
@@ -30,9 +31,22 @@ if (AuditType.JobPosting !== 'job_posting') {
 }
 
 const requiredJobAuditTabs = ['pending', 'all', 'approved', 'rejected'] as const satisfies readonly JobAuditTabKey[];
+const actualJobAuditTabKeys = jobAuditTabs.map((tab) => tab.key);
+const actualJobAuditTabLabels = jobAuditTabs.map((tab) => tab.label);
 
 if (!requiredJobAuditTabs.includes('all')) {
   throw new Error('Job audit tabs must include all.');
+}
+
+if (
+  actualJobAuditTabKeys.length !== requiredJobAuditTabs.length ||
+  !requiredJobAuditTabs.every((tabKey) => actualJobAuditTabKeys.includes(tabKey))
+) {
+  throw new Error('Job audit tabs must only include pending/all/approved/rejected.');
+}
+
+if (actualJobAuditTabKeys.includes('risk_review' as JobAuditTabKey) || actualJobAuditTabLabels.some((label) => label.includes('人工复核'))) {
+  throw new Error('Job audit page must not expose risk review tab in MVP.');
 }
 
 const apiListItemSample = {
