@@ -28,19 +28,19 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f01da-b2bd-7592-88a0-b17e49c5acf6` | `apps/enterprise-web` | 企业入驻收尾提交已集成主 worktree；下一步等主验证地址，准备企业端 E2E。 |
-| 平台端 | 小毛 | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` | `apps/admin-web` | 企业入驻收尾提交已集成主 worktree；下一步等主验证地址，准备平台端 E2E。 |
-| API 侧 | 小习 | `019f0286-ada8-7592-aaca-054ecf4f0656` | `apps/api` | shared-kernel 企业入驻契约提交已集成主 worktree；下一步接 API 运行时契约替换小刀。 |
-| 小程序端 | 小邓 | `019f0286-6058-78a2-be04-0bd68c196d1f` | `apps/mp` | 暂停催办；小程序源码验证通过但旧 worktree 未收口，等企业入驻闭环收干净后再处理。 |
+| 企业端 | 小蒋 | `019f01da-b2bd-7592-88a0-b17e49c5acf6` | `apps/enterprise-web` | 职位流程启动；在干净 worktree 做企业端职位 adapter/页面准备，不恢复页面 mock。 |
+| 平台端 | 小毛 | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` | `apps/admin-web` | 职位流程启动；在干净 worktree 做平台职位审核入口/adapter 准备。 |
+| API 侧 | 小习 | `019f0286-ada8-7592-aaca-054ecf4f0656` | `apps/api` | 职位流程启动；先行定义 shared-kernel/API 契约和内存纵向流。 |
+| 小程序端 | 小邓 | `019f0286-6058-78a2-be04-0bd68c196d1f` | `apps/mp` | 职位流程启动；先做职位展示字段/页面准备，不接未发布 API。 |
 
 ## 3. 当前闭环状态
 
-当前业务主线：企业入驻审核闭环收尾。
+当前业务主线：职位发布、审核、展示闭环启动。
 
 链路：
 
 ```text
-企业端提交入驻资料 -> 平台端审核企业入驻 -> 企业端查看审核结果 -> 收口 session/RBAC/文件/持久化/集成风险
+企业端创建/提交职位 -> 平台端审核职位 -> 企业端查看审核结果 -> 审核通过后上架 -> 小程序展示已发布职位
 ```
 
 当前已知事实：
@@ -54,10 +54,10 @@
 7. 2026-06-30 用户已在主集成服务完成页面验收：企业端提交审核、平台端查看/审核、日志、审核后企业端状态刷新均通过。
 8. 本轮联调中修复并提交两处路由问题：`7c9bda7` API 全局前缀对齐 `/api/v1`，`cece588` 企业端 adapter 默认同源路径对齐 `/api/v1`。
 9. 企业入驻 API 仍是 dev/in-memory 联调形态，重启 API 会清空测试记录；尚未落 Prisma 持久化。
-10. 前端不得绕过 adapter 直接请求旧 fixture 或页面内拼 API。
-11. 企业入驻唯一性口径：`企业管理员手机号 + 统一社会信用代码 + 企业全称`。
-12. 平台列表展示当前态；历史提交、驳回、通过进入日志。
-13. 日志接口和日志抽屉必须支持分页，默认 `page=1&pageSize=10`。
+10. 职位流程命中公共底座：`JobStatus`、`AuditType.JobPosting`、职位 DTO、审核日志、分页、权限和 session/RBAC 边界必须先定。
+11. 职位状态口径来自 PRD/技术方案：`draft / pending_audit / audit_rejected / approved / published / offline`。
+12. 职位编辑重新审核沿用技术方案推荐口径：已上架职位编辑应创建新版本，审核通过后替换；本轮若做内存 MVP，必须在 handoff 写清生产化替换点。
+13. 前端不得绕过 adapter 直接请求旧 fixture 或页面内拼 API。
 14. 所有前端业务时间展示统一 `YYYY-MM-DD HH:mm:ss`；API 可返回 ISO。
 
 ## 3.1 双轨节奏
@@ -74,10 +74,10 @@
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小习 | 企业入驻闭环已验收；准备职位流程 API 准入 | 先不扩企业入驻；职位流程开工前必须定状态机、DTO、日志、分页、session/RBAC 边界。 |
-| 小蒋 | 企业入驻闭环已验收；等待职位流程企业端任务 | 职位流程不得恢复页面 mock；先等 API 契约和 adapter 边界。 |
-| 小毛 | 企业入驻闭环已验收；等待职位流程平台端任务 | 职位审核必须从日志、当前态、权限、刷新机制开始设计，不做后补按钮。 |
-| 小邓 | 暂停 | 小程序先不处理；不参与企业入驻审核闭环。 |
+| 小习 | `JOB-API-CONTRACT-01` | 在 `.worktrees/codex/api-job-flow` 补 shared-kernel 职位状态/DTO/日志契约，并做 API 内存纵向流：提交职位、列表、详情、审核、日志。 |
+| 小蒋 | `EW-JOB-ADAPTER-01` | 在 `.worktrees/codex/enterprise-job-flow` 基于现有职位管理页做 adapter/页面接入准备；可写类型与空态，不得恢复页面真实 mock。 |
+| 小毛 | `ADMIN-JOB-AUDIT-01` | 在 `.worktrees/codex/admin-job-flow` 新增审核中心“职位发布审核”入口和 adapter 骨架；日志/分页/409/刷新从一开始纳入。 |
+| 小邓 | `MP-JOB-DISPLAY-PREP-01` | 在 `.worktrees/codex/mp-job-flow` 梳理小程序职位列表/详情字段和展示准备；只展示 `published` 口径，不接未定 API。 |
 
 ## 5. 硬门禁
 
@@ -142,10 +142,14 @@
 
 | 角色 | 路径 | 分支 | 当前处理 |
 | --- | --- | --- | --- |
-| 组长主集成 | `/Users/hada6/Desktop/工作/暖益/MVP` | `codex/web-admin-integration` | 已清理为干净工作区，最新提交 `a932bac`。 |
-| API 收尾干净 worktree | `.worktrees/codex/api-onboarding-closeout` | `codex/api-onboarding-closeout` | 基于 `a932bac` 新建，当前干净；交给小习执行 shared-kernel/API 收尾判断。 |
-| 企业端收尾干净 worktree | `.worktrees/codex/enterprise-onboarding-closeout` | `codex/enterprise-onboarding-closeout` | 基于 `a932bac` 新建，当前干净；交给小蒋执行企业端集成护栏复核。 |
-| 平台端收尾干净 worktree | `.worktrees/codex/admin-onboarding-closeout` | `codex/admin-onboarding-closeout` | 基于 `a932bac` 新建，当前干净；交给小毛执行平台端集成切片复核。 |
+| 组长主集成 | `/Users/hada6/Desktop/工作/暖益/MVP` | `codex/web-admin-integration` | 企业入驻 E2E 已验收并记录，当前最新提交 `dc2118d`；职位流程总控启动中。 |
+| API 职位干净 worktree | `.worktrees/codex/api-job-flow` | `codex/api-job-flow` | 基于 `dc2118d` 新建，交给小习执行 `JOB-API-CONTRACT-01`。 |
+| 企业端职位干净 worktree | `.worktrees/codex/enterprise-job-flow` | `codex/enterprise-job-flow` | 基于 `dc2118d` 新建，交给小蒋执行 `EW-JOB-ADAPTER-01`。 |
+| 平台端职位干净 worktree | `.worktrees/codex/admin-job-flow` | `codex/admin-job-flow` | 基于 `dc2118d` 新建，交给小毛执行 `ADMIN-JOB-AUDIT-01`。 |
+| 小程序职位干净 worktree | `.worktrees/codex/mp-job-flow` | `codex/mp-job-flow` | 基于 `dc2118d` 新建，交给小邓执行 `MP-JOB-DISPLAY-PREP-01`。 |
+| API 收尾干净 worktree | `.worktrees/codex/api-onboarding-closeout` | `codex/api-onboarding-closeout` | 企业入驻收尾参考，已集成有效切片；不再继续开发。 |
+| 企业端收尾干净 worktree | `.worktrees/codex/enterprise-onboarding-closeout` | `codex/enterprise-onboarding-closeout` | 企业入驻收尾参考，已集成有效切片；不再继续开发。 |
+| 平台端收尾干净 worktree | `.worktrees/codex/admin-onboarding-closeout` | `codex/admin-onboarding-closeout` | 企业入驻收尾参考，已集成有效切片；不再继续开发。 |
 | API 小习 | `/Users/hada6/.codex/worktrees/413d/MVP` | `codex/api-company-onboarding-current-guard` | 保留，不整分支合并；后续只按 API 有效切片迁移。 |
 | 企业端小蒋 | `/Users/hada6/.codex/worktrees/678b/MVP` | `codex/enterprise-company-onboarding-current-verify` | 保留，不整分支合并；后续只按企业端有效切片迁移。 |
 | 平台端小毛 | `/Users/hada6/.codex/worktrees/6fd7/MVP` | `codex/admin-company-onboarding-current-verify` | 保留，不整分支合并；后续只按平台端有效切片迁移。 |
