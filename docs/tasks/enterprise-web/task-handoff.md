@@ -12,8 +12,8 @@
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 企业入驻审核闭环 |
-| 当前任务 | `EW-INTEGRATION-GUARD-01` |
-| 任务状态 | 进行中；本轮在干净 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/enterprise-onboarding-closeout` 做企业入驻收尾守卫，不启动职位线 |
+| 当前任务 | `EW-COMPANY-ONBOARDING-E2E-01` |
+| 任务状态 | `EW-INTEGRATION-GUARD-01` 已完成并提交 `6c8bdff`，主集成已 cherry-pick 为 `25130b0`；当前进入 E2E 复核准备，不改主测试环境，不给用户测试地址 |
 
 ## 2026-06-30 小蒋负责人刷新
 
@@ -61,6 +61,33 @@
 1. 企业端登录模块仍是开发期 mock session，`enterprise-session.ts` 中保留 `company-1/account-admin` 作为登录身份来源；本轮只确保企业入驻页使用当前登录 session，不直接使用管理员 mock 常量。
 2. Logo/营业执照仍是企业端 mock file object，等待后续 `ENTERPRISE-FILE-UPLOAD-01` 接真实文件 API。
 3. 端到端“企业提交 - 平台审核最新 auditTask - 企业端刷新 current”仍需后续 `COMPANY-ONBOARDING-E2E-01` 联合复验。
+
+### `EW-COMPANY-ONBOARDING-E2E-01` 企业入驻闭环复核准备
+
+当前状态：
+
+1. 老梁已同步：`6c8bdff fix(enterprise-web): pass session into company onboarding` 已在主集成 worktree cherry-pick 为 `25130b0`，主集成已通过 shared-kernel/API/企业端/平台端验证。
+2. 本 worktree 仅作为企业端 E2E 准备环境；本轮不直接给用户测试地址，不修改主测试环境。
+
+复核范围：
+
+1. 企业端提交入驻资料后展示提交成功页。
+2. 提交成功页点击“确定”必须通过 adapter 重新 GET current，不允许本地直接切状态。
+3. 平台驳回后，企业端 GET current 展示驳回原因，并保留上次提交表单内容用于重新提交。
+4. 平台审核通过后，企业端 GET current 刷新为通过态。
+
+复核边界：
+
+1. 不恢复 `companyAuthMock` 或其他页面本地入驻 mock。
+2. 不绕过 `company-onboarding-api-adapter.ts` 直接在页面 fetch。
+3. 若发现必须改代码，只做企业端最小 hunk，验证通过后单独 commit。
+4. 给用户测试地址前，必须先确认企业端服务启动、`/company` 非 404/500，并明确 API 依赖状态。
+
+待执行验证：
+
+1. 静态搜索：确认无 `companyAuthMock`、旧 `contactName/contactPhone/reviewStatus`、旧 `x-company-id` 回流。
+2. 命令验证：`pnpm --filter @nuanyi/enterprise-web typecheck`、`lint`、`build`。
+3. 浏览器/API 复核：仅在老梁确认可用环境后执行，不改主测试环境。
 
 ## 组长集成备注
 
