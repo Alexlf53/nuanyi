@@ -12,8 +12,172 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 职位发布审核平台开户 |
-| 当前任务 | `ADMIN-JOB-DETAIL-FIELDS-03` |
-| 任务状态 | 已将职位详情审核信息提前，待验证提交 |
+| 当前任务 | `ADMIN-JOB-AUDIT-ERROR-UX-01` |
+| 任务状态 | 已完成职位审核页高亮错误提示降噪，待集成复核 |
+
+## ADMIN-JOB-AUDIT-ERROR-UX-01 平台端去掉职位审核页高亮错误提示
+
+任务：用户反馈职位发布审核页 API 不可用时出现黄色/警告高亮提示块，要求去掉；本轮只处理平台端职位审核页错误展示，不改 adapter、不恢复 mock。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - 移除列表上方 `Alert type="warning"` 高亮块。
+   - 移除“职位发布审核接口待联调”标题文案。
+   - API 不可用/500 时，列表区域仅通过表格空态展示低噪音文案“职位审核接口未返回可展示任务”。
+   - 保留普通“重新拉取”按钮，放在空态内，不使用高亮警告块。
+2. 未改动：
+   - 未改 `job-audit-api.ts` 真实 API adapter。
+   - 未恢复职位审核 mock。
+   - 未触碰企业端、API、小程序、shared-kernel、根依赖或 lockfile。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+curl -I --max-time 5 http://127.0.0.1:3405/audit/job-postings
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
+4. `/audit/job-postings` HTTP 200：通过。
+
+风险：
+
+1. API 不可用时页面仍会显示空态和重试按钮，但不再额外展示高亮错误块；具体接口错误详情不在页面显性展开。
+2. 详情 Drawer 的详情加载失败仍保留 `Alert type="error"`，本轮只去掉列表上方黄色/警告提示块。
+3. 本轮只处理平台端职位审核页；企业端不在范围。
+
+git 状态：本轮预期只包含 `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`、`docs/tasks/admin-web/task-handoff.md`。
+
+## ADMIN-GLOBAL-LIST-API-CLEANUP-01 平台端列表响应式/API 模式收口
+
+任务：用户反馈小屏表格字段被压缩、职位/入驻审核 mock 会干扰真实 API 验收、搜索输入时不应立即过滤。本轮只处理平台端 `apps/admin-web`，不改企业端/API/小程序/shared-kernel，企业端操作按钮两列布局由小蒋处理。
+
+本轮改动：
+
+1. 表格横向滚动：
+   - `apps/admin-web/src/features/platform-pages/audit/company-audit-table.tsx` 增加 AntD Table `scroll={{ x: 1420 }}`。
+   - `apps/admin-web/src/features/platform-pages/audit/job-audit-table.tsx` 增加 AntD Table `scroll={{ x: 980 }}`。
+   - 口径：平台端审核业务列表在窄屏不再强行压缩字段，保留横向滑动能力。
+2. 职位审核 API 模式收口：
+   - `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts` 移除运行时 `mockJobAuditTasks`、`NEXT_PUBLIC_JOB_AUDIT_API_SOURCE` 开关和 mock list/detail/review/logs 分支。
+   - 职位审核列表、详情、通过、驳回、日志分页现在默认只走真实 `/api/v1/admin/job-posting-audit-tasks` adapter。
+   - API 不可用或返回异常时，页面展示中文错误/空态，不再回退展示本地职位审核假数据。
+3. 企业入驻审核 API 模式复核：
+   - `apps/admin-web/src/features/platform-pages/audit/company-onboarding-api.ts` 已经是 `/api/v1/admin/audit-tasks?type=company_onboarding` 真实 adapter 主链路，本轮未恢复任何本地审核 mock。
+   - `apps/admin-web/src/features/platform-pages/audit/audit.model.typecheck.ts` 中的 `fixtureRows` 仅用于 typecheck/契约守卫，不参与页面运行时。
+4. 搜索触发规则：
+   - `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx` 将职位审核搜索拆为 `draftKeyword` 和 `submittedKeyword`。
+   - 输入框 `onChange` 只更新草稿；按回车或点“查询”才提交过滤；“重置”清空草稿和已提交条件并刷新。
+   - 企业入驻审核页已使用 URL 查询态和草稿搜索，输入不会直接过滤，本轮复核后无需改动。
+5. mock 清理边界：
+   - 保留登录 P0 mock 入口和 session 边界，不误删登录开发能力。
+   - 保留 typecheck/test 样例数据；这些样例不作为页面运行时数据源。
+   - `dashboard/risk/settings` 仍有后台骨架展示型 mock 文案，不属于本轮职位/入驻/审核验收主链路；后续若这些模块进入真实验收，应单独收口。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+```
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/audit/company-onboarding`、`/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
+
+风险：
+
+1. 职位审核已不再支持 mock fallback；本地测试必须启动 API，或通过 admin-web 同源 rewrite 访问 API，否则列表会显示接口错误/空态。
+2. 职位审核搜索当前仍是“提交后前端过滤已返回列表”；如果 API 后续增加关键字查询参数，需要在 adapter query 中补齐 server-side search。
+3. 本轮只处理平台端；企业端小屏表格横向滚动、搜索触发和操作按钮布局不在本 worktree 修改范围。
+4. `dashboard/risk/settings` 仍是早期平台骨架 mock，不应作为审核真实 API 验收页面使用。
+
+git 状态：本轮预期只包含 `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts`、`apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`、`apps/admin-web/src/features/platform-pages/audit/company-audit-table.tsx`、`apps/admin-web/src/features/platform-pages/audit/job-audit-table.tsx`、`docs/tasks/admin-web/task-handoff.md`。
+
+## ADMIN-JOB-API-RECEIVE-CHECK-01 平台端职位审核接收侧待命复核
+
+任务：用户反馈企业端新增职位并提交审核后，平台端没有收到审核消息；本轮只检查平台端接收侧 adapter/env/mapper，不扩大页面改造，不改企业端/API/小程序。
+
+检查结论：
+
+1. 平台端职位审核 adapter 真实 API 开关仍为 `NEXT_PUBLIC_JOB_AUDIT_API_SOURCE=api`。
+   - 未设置该变量或值不是 `api` 时，`jobAuditApi` 默认使用 adapter mock 数据；这会导致平台端看不到企业端真实提交的新职位。
+2. 平台端职位审核真实 API 路径为：
+   - `GET /api/v1/admin/job-posting-audit-tasks`
+   - `GET /api/v1/admin/job-posting-audit-tasks/:auditTaskId`
+   - `POST /api/v1/admin/job-posting-audit-tasks/:auditTaskId/reviews`
+   - `GET /api/v1/admin/job-posting-audit-tasks/:auditTaskId/logs?page=1&pageSize=10`
+3. 列表 tab 参数当前为：
+   - `待审核 -> status=pending_audit`
+   - `待人工复核 -> status=risk_review`
+   - `已通过 -> status=approved`
+   - `已驳回 -> status=audit_rejected`
+   - `全部 -> 不带 status`
+4. response mapper 当前按 `{ success, data }` 包裹读取，列表读取 `data.items`，日志分页兼容 `totalItems` 和 `total`。
+5. 本 worktree 的 `apps/api` 当前没有职位审核 controller/DTO 源码，只有企业入驻 API 与 domain module 骨架；无法在本地源码层复核小习最新职位审核 DTO。当前平台端以既有 CR02/CR03 的 typecheck 样例守卫 `title/status/latestUpdatedAt`、详情字段、日志 `profile.title`。
+6. base URL：
+   - 默认空 base 时走同源 `/api/v1/...`，由 `apps/admin-web/next.config.ts` rewrite 到 `http://127.0.0.1:3001/api/:path*`。
+   - 显式 base 当前读取 `NEXT_PUBLIC_API_BASE_URL`。企业端另兼容 `NEXT_PUBLIC_NUANYI_API_BASE_URL`，平台职位 adapter 本轮未改代码，建议后续若统一 env 名再补该兼容。
+
+职位字段规则 v1：
+
+1. 职位标题：14 个字以内。
+2. 职位详情：富文本，按纯文本长度 500 字以内；平台端展示时必须做富文本安全渲染，不直接信任 HTML。
+3. 详细地址：30 字以内。
+4. 无障碍适配：最多 3 个标签；单个标签 6 个字以内。
+5. 薪资范围：最低 0、最高 100000 元；支持“面议”，面议时不要求最低/最高薪资。
+6. 审核驳回原因、备注、日志原因：100 字以内。
+7. 福利待遇、工作时间、岗位标签、招聘人数：后续再定；平台端后续展示和驳回规则不要抢先自定义口径。
+
+平台端真实联调启动建议：
+
+```bash
+NEXT_PUBLIC_JOB_AUDIT_API_SOURCE=api pnpm --filter @nuanyi/admin-web dev -- --hostname 127.0.0.1 --port 3405
+```
+
+如需要跨端口直连 API，可同时设置：
+
+```bash
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:3001
+```
+
+更推荐不设 `NEXT_PUBLIC_API_BASE_URL`，让浏览器请求同源 `/api/v1/...` 并通过 Next rewrite 转发，避免 CORS 干扰。修改 env 后必须重启 admin-web dev server。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+curl -I --max-time 5 http://127.0.0.1:3405/audit/job-postings
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
+4. `/audit/job-postings` HTTP 200：通过。
+
+风险：
+
+1. 当前平台端默认 mock 模式，若测试环境未设置 `NEXT_PUBLIC_JOB_AUDIT_API_SOURCE=api`，平台职位审核列表不会接收企业端真实提交。
+2. 本 worktree 缺少小习最新职位审核 API 源码，无法确认 API 是否已落 `GET /api/v1/admin/job-posting-audit-tasks`；若 API 实际 DTO/参数变化，需要小习 handoff 后再做最小 adapter 修正。
+3. 企业端新增职位是否真实提交到 API 不在本轮范围；组长当前怀疑企业端仍跑 mock adapter，需要企业端/API 侧复核。
+4. 本轮未改代码，因此无需 commit；未改 API、企业端、小程序、shared-kernel、根依赖、lockfile。
+
+git 状态：
+
+1. 开工前 worktree 干净，基线 `1074ba0`。
+2. 本轮仅更新 `docs/tasks/admin-web/task-handoff.md` 记录接收侧检查结果；无代码改动。
 
 ## ADMIN-JOB-DETAIL-FIELDS-03 职位详情审核信息提前
 

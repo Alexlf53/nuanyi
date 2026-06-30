@@ -342,16 +342,6 @@ export function JobAuditPage() {
             </Space.Compact>
           </div>
         </div>
-        {listErrorMessage ? (
-          <Alert
-            showIcon
-            type="warning"
-            className="admin-list-alert"
-            title="职位发布审核接口待联调"
-            description={listErrorMessage}
-            action={<Button onClick={() => void refreshRows()}>重新拉取</Button>}
-          />
-        ) : null}
         <JobAuditTable
           rows={visibleRows}
           loading={isLoading}
@@ -364,7 +354,15 @@ export function JobAuditPage() {
           }}
           emptyText={
             listErrorMessage ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="职位审核接口未返回可展示任务" />
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={
+                  <Space direction="vertical" size={8}>
+                    <Text type="secondary">职位审核接口未返回可展示任务</Text>
+                    <Button onClick={() => void refreshRows()}>重新拉取</Button>
+                  </Space>
+                }
+              />
             ) : (
               <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无职位发布审核任务" />
             )
