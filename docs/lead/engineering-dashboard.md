@@ -1,6 +1,6 @@
 # 暖益工程组长控制台
 
-更新日期：2026-06-29
+更新日期：2026-06-30
 
 本文档只保留组长会话恢复上下文所需的当前有效信息。历史巡检流水不再放入默认上下文；需要追溯时看 git 历史或旧任务目录。
 
@@ -28,10 +28,10 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f01da-b2bd-7592-88a0-b17e49c5acf6` | `apps/enterprise-web` | 企业认证页 hotfix：去红字提醒、去撤回审核、状态机/按钮收口、时间格式。 |
-| 平台端 | 小毛 | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` | `apps/admin-web` | 企业入驻审核 hotfix：时间格式、驳回改判通过、日志抽屉分页。 |
-| API 侧 | 小习 | `019f0286-ada8-7592-aaca-054ecf4f0656` | `apps/api` | 企业入驻 API REAL-04：驳回改判通过、日志分页、状态机测试。 |
-| 小程序端 | 小邓 | `019f0286-6058-78a2-be04-0bd68c196d1f` | `apps/mp` | 已完成微信端验收准备，等待微信开发者工具/真机截图验收。 |
+| 企业端 | 小蒋 | `019f01da-b2bd-7592-88a0-b17e49c5acf6` | `apps/enterprise-web` | 2026-06-30 已派 `EW-HANDOFF-REFRESH-2026-06-30`：刷新 handoff 并确认企业端可集成切片。 |
+| 平台端 | 小毛 | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` | `apps/admin-web` | 2026-06-30 已派 `ADMIN-HANDOFF-REFRESH-2026-06-30`：刷新 handoff 并确认平台端可集成切片。 |
+| API 侧 | 小习 | `019f0286-ada8-7592-aaca-054ecf4f0656` | `apps/api` | 2026-06-30 已派 `API-HANDOFF-REFRESH-2026-06-30`：刷新 handoff 并确认 API 可集成切片。 |
+| 小程序端 | 小邓 | `019f0286-6058-78a2-be04-0bd68c196d1f` | `apps/mp` | 暂停催办；小程序源码验证通过但旧 worktree 未收口，等企业入驻闭环收干净后再处理。 |
 
 ## 3. 当前闭环状态
 
@@ -59,10 +59,10 @@
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小蒋 | `COMPANY-ONBOARDING-EW-CURRENT-VERIFY-01` | 复验提交成功页“确定”触发 current GET、session header、adminMobile、no-store/cache busting；用户已确认状态刷新 bug 修复。 |
-| 小毛 | `COMPANY-ONBOARDING-ADMIN-CURRENT-VERIFY-01` | 复验平台端只操作当前最新记录；旧任务冲突时展示中文错误并刷新；日志分页、动作后刷新保持可用。 |
-| 小习 | `COMPANY-ONBOARDING-API-CURRENT-GUARD-01` | API 只允许审核 uniqueKey 当前最新审核单；旧 auditTask 审核返回冲突；补 current index 注释和回归测试。 |
-| 小邓 | 待命 | 不参与企业入驻审核闭环；后续先做微信开发者工具验收。 |
+| 小蒋 | `EW-HANDOFF-REFRESH-2026-06-30` | 刷新企业端 handoff 到今天；确认旧 worktree 中企业端有效改动是否已被主集成吸收，列出可集成切片，不提交不推送。 |
+| 小毛 | `ADMIN-HANDOFF-REFRESH-2026-06-30` | 刷新平台端 handoff 到今天；确认旧 worktree 中平台端有效改动是否已被主集成吸收，列出可集成切片，不提交不推送。 |
+| 小习 | `API-HANDOFF-REFRESH-2026-06-30` | 刷新 API handoff 到今天；确认旧 worktree 中 API current guard 改动是否已被主集成吸收，列出可集成切片，不提交不推送。 |
+| 小邓 | 暂停 | 小程序先不处理；不参与企业入驻审核闭环。 |
 
 ## 5. 硬门禁
 
@@ -130,7 +130,7 @@
 | API 小习 | `/Users/hada6/.codex/worktrees/413d/MVP` | `codex/api-company-onboarding-current-guard` | 保留，不整分支合并；后续只按 API 有效切片迁移。 |
 | 企业端小蒋 | `/Users/hada6/.codex/worktrees/678b/MVP` | `codex/enterprise-company-onboarding-current-verify` | 保留，不整分支合并；后续只按企业端有效切片迁移。 |
 | 平台端小毛 | `/Users/hada6/.codex/worktrees/6fd7/MVP` | `codex/admin-company-onboarding-current-verify` | 保留，不整分支合并；后续只按平台端有效切片迁移。 |
-| 小程序小邓 | `/Users/hada6/.codex/worktrees/6ae6/MVP` | `codex/mp-p0-visual-baseline` | 已从 detached HEAD 修正为命名分支；仍有大量未跟踪文件，待小程序验收前单独收口。 |
+| 小程序小邓 | `/Users/hada6/.codex/worktrees/6ae6/MVP` | `codex/mp-p0-visual-baseline` | 2026-06-30 老梁复核：`pnpm lint`、`typecheck`、`build`、`build:mp-weixin` 通过；但仍有 26 条 dirty/untracked 入口，handoff 顶部状态与实际分支冲突，不能直接合并/提交。要求继续按小程序有效切片收口。 |
 | 旧初始化 | `.worktrees/codex/init-monorepo` | `codex/init-monorepo` | 归档候选；未经用户确认不删除。 |
 
 处理原则：
@@ -138,6 +138,7 @@
 1. API/企业端/平台端子 worktree 的分支基线都旧于主集成分支，直接 merge 会产生跨端删除风险。
 2. 子 worktree 只作为取证和切片来源，不允许整目录覆盖主 worktree。
 3. 如需继续派工，优先从主集成分支新建干净任务分支；旧 worktree 等用户确认后再逐个归档。
+4. 小程序 worktree 的 `apps/mp/node_modules`、`apps/mp/dist` 是 ignored 本地依赖/构建产物，不提交；如需清理必须遵守禁止批量删除规则，先由用户手动确认。
 
 ## 7. 下次职位流程准入
 
