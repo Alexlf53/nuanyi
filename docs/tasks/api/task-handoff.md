@@ -12,8 +12,69 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 职位发布/审核/展示闭环 |
-| 当前任务 | `JOB-API-AUDIT-CURRENT-GUARD-01` |
-| 任务状态 | 已补职位审核 current auditTask 门禁；旧审核单 ID 不能操作当前职位，日志仍可按旧 ID 聚合同 jobId 历史 |
+| 当前任务 | `JOB-API-MINIAPP-DELETE-01` |
+| 任务状态 | 已完成企业职位删除接口和小程序公开职位 BFF；公开职位仅返回 published，删除仅允许 draft/audit_rejected |
+
+## 本轮交接：JOB-API-MINIAPP-DELETE-01（2026-06-30）
+
+### 目标与口径
+
+本轮围绕职位流程补两个最小闭环：企业职位删除 API、小程序公开职位 API。不改企业端/平台端/小程序页面，不切 Prisma provider，不做 migration。
+
+新增/调整接口：
+
+| 端 | 方法 | 路径 | 口径 |
+| --- | --- | --- | --- |
+| 企业端 | `DELETE` | `/api/v1/enterprise/jobs/:jobId` | 仅 `draft`、`audit_rejected` 可删除；成功返回 `{ success:true, data:{ deleted:true } }`。 |
+| 小程序 | `GET` | `/api/v1/miniapp/jobs?page=1&pageSize=20&keyword=&city=&experienceRequirement=&educationRequirement=` | 只返回 `published` 职位；按 `publishedAt/latestUpdatedAt/updatedAt` 倒序；分页使用统一 `pagination`。 |
+| 小程序 | `GET` | `/api/v1/miniapp/jobs/:jobId` | 只允许查看 `published` 职位；非 published 或不存在返回 404。 |
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/jobs/job-posting.contracts.ts` | Repository port 增加 `listPublished()` 和 `delete(jobId)`。 |
+| `apps/api/src/modules/domain/jobs/job-posting.repository.ts` | in-memory 支持 published 列表和物理删除。 |
+| `apps/api/src/modules/domain/jobs/job-posting.domain-service.ts` | 增加 `delete()` 业务规则：仅草稿/审核驳回可删；增加 `listPublished()`。 |
+| `apps/api/src/modules/apps/enterprise/jobs/job-posting.application-service.ts` | 增加企业职位删除 application 方法，复用 session company scope 和 domain 错误映射。 |
+| `apps/api/src/modules/apps/enterprise/jobs/job-posting.controller.ts` | 新增 `DELETE /api/v1/enterprise/jobs/:jobId`。 |
+| `apps/api/src/modules/apps/miniapp-bff/miniapp-bff.module.ts` | 接入小程序职位 BFF controller/service 和 `JobsDomainModule`。 |
+| `apps/api/src/modules/apps/miniapp/jobs/job-posting.dto.ts` | 新增小程序公开职位 DTO/query DTO，只暴露公开展示字段。 |
+| `apps/api/src/modules/apps/miniapp/jobs/job-posting.application-service.ts` | 新增小程序职位列表/详情应用服务，过滤 published、分页、关键词/城市/学历/经验筛选，并裁剪审核字段。 |
+| `apps/api/src/modules/apps/miniapp/jobs/job-posting.controller.ts` | 新增小程序职位列表/详情 controller。 |
+| `apps/api/test/job-posting-flow.test.ts` | 覆盖删除草稿/驳回成功、待审核/审核通过/已上架不可删除、小程序列表只返回 published、详情不返回非 published、面议 `salaryMode` 不丢。 |
+| `docs/tasks/api/task-handoff.md` | 记录新增接口、验证、风险和 git 状态。 |
+
+本轮未改 `packages/shared-kernel`、未改 Prisma schema/migration、未改企业端/平台端/小程序页面、未改根依赖/lockfile。
+
+### 公开 DTO 边界
+
+小程序职位 DTO 当前包含：`jobId`、标题、企业 ID/名称、薪资模式和薪资值、经验/学历、标签、无障碍标签、描述、省市区地址、经纬度、`status=published`、`publishedAt`、`updatedAt`。
+
+明确不返回：`auditTaskId`、`auditType`、`rejectReason`、审核人、审核时间、内部 current audit task 字段。薪资面议通过 `salaryMode='negotiable'` 表达，`salaryMin/salaryMax` 可为 `null`，不使用 `0-100000` 暗示面议。
+
+### 验证结果
+
+在 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-job-flow`、分支 `codex/job-api-miniapp-delete-01` 执行：
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api test -- job-posting-flow.test.ts` | 先红后绿；红灯为小程序职位 application service 缺失。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+
+### 未完成风险
+
+1. 当前删除为 in-memory 物理删除；Prisma/生产落地建议使用软删除 `deletedAt/archivedAt`，避免丢审计历史、审核历史和操作日志。
+2. 当前物理删除会移除职位记录；若历史 auditTaskId 需要查日志，in-memory MVP 可能无法完整保留，这是本轮限制。正式落库必须保留 JobAuditHistory/OperationLog，不让删除影响审计追溯。
+3. 小程序公开职位现在复用职位 domain 的 in-memory provider；API 重启会清空职位数据，真实联调长期仍需 Prisma/session/RBAC/file ownership。
+4. 小程序公开列表当前按 `publishedAt` 优先、再 `latestUpdatedAt/updatedAt` 倒序；正式 Prisma adapter 需要对应索引。
+
+### Git 状态
+
+本轮开始时 `codex/job-api-audit-current-guard-01` worktree 干净；已从当前 HEAD 新建 `codex/job-api-miniapp-delete-01`。完成后待提交文件应仅包含 `apps/api` 职位 domain/enterprise/miniapp/test 与本 handoff。
 
 ## 本轮交接：JOB-API-AUDIT-CURRENT-GUARD-01（2026-06-30）
 

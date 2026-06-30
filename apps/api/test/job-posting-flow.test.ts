@@ -11,6 +11,7 @@ import {
 } from '../src/modules/domain/jobs/job-posting.contracts';
 import { EnterpriseJobPostingApplicationService } from '../src/modules/apps/enterprise/jobs/job-posting.application-service';
 import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
+import { MiniappJobPostingApplicationService } from '../src/modules/apps/miniapp/jobs/job-posting.application-service';
 
 const baseInput: SubmitJobPostingInput = {
   companyId: 'company-job-flow',
@@ -97,6 +98,11 @@ class SpyJobPostingRepository implements JobPostingRepositoryPort {
   listAuditHistoryByJobId(jobId: string): JobPostingAuditHistoryEntry[] {
     this.calls.push('listAuditHistoryByJobId');
     return this.inner.listAuditHistoryByJobId(jobId);
+  }
+
+  delete(jobId: string): void {
+    this.calls.push('delete');
+    this.inner.delete(jobId);
   }
 }
 
@@ -527,6 +533,177 @@ function runStaleAuditTaskReviewGuard() {
   assert.equal(logsFromOldTask.pagination.totalItems, 4);
 }
 
+function runDeleteRules() {
+  const service = createService();
+  const draft = service.saveDraft({
+    ...baseInput,
+    title: '待删除草稿',
+  });
+  service.delete(draft.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  assert.throws(
+    () => service.getById(draft.jobId),
+    (error) => {
+      assertDomainError(error, JobPostingErrorCode.JobNotFound);
+      return true;
+    },
+  );
+  assert.equal(service.listByCompany(baseInput.companyId).some((job) => job.jobId === draft.jobId), false);
+
+  const rejectedDraft = service.saveDraft({
+    ...baseInput,
+    title: '待删除驳回职位',
+  });
+  const pending = service.submitForAudit(rejectedDraft.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  const rejected = service.review({
+    auditTaskId: pending.auditTaskId ?? '',
+    result: 'rejected',
+    rejectReason: '补充岗位信息',
+    reviewerId: 'admin-job-reviewer',
+  });
+  service.delete(rejected.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  assert.throws(
+    () => service.getById(rejected.jobId),
+    (error) => {
+      assertDomainError(error, JobPostingErrorCode.JobNotFound);
+      return true;
+    },
+  );
+
+  const pendingJob = service.submitForAudit(
+    service.saveDraft({
+      ...baseInput,
+      title: '待审核不可删',
+    }).jobId,
+    {
+      companyId: baseInput.companyId,
+      accountId: baseInput.accountId,
+    },
+  );
+  assert.throws(
+    () => service.delete(pendingJob.jobId, { companyId: baseInput.companyId, accountId: baseInput.accountId }),
+    (error) => {
+      assertDomainError(error, JobPostingErrorCode.InvalidTransition);
+      return true;
+    },
+  );
+
+  const approvedJob = service.review({
+    auditTaskId: pendingJob.auditTaskId ?? '',
+    result: 'approved',
+    reviewerId: 'admin-job-reviewer',
+  });
+  assert.throws(
+    () => service.delete(approvedJob.jobId, { companyId: baseInput.companyId, accountId: baseInput.accountId }),
+    (error) => {
+      assertDomainError(error, JobPostingErrorCode.InvalidTransition);
+      return true;
+    },
+  );
+  const publishedJob = service.publish(approvedJob.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  assert.throws(
+    () => service.delete(publishedJob.jobId, { companyId: baseInput.companyId, accountId: baseInput.accountId }),
+    (error) => {
+      assertDomainError(error, JobPostingErrorCode.InvalidTransition);
+      return true;
+    },
+  );
+}
+
+function runMiniappPublicJobs() {
+  const domainService = createService();
+  const miniappService = new MiniappJobPostingApplicationService(domainService);
+  const draft = domainService.saveDraft({
+    ...baseInput,
+    title: '小程序不可见草稿',
+  });
+  const approved = domainService.review({
+    auditTaskId: domainService.submitForAudit(
+      domainService.saveDraft({
+        ...baseInput,
+        title: '小程序不可见待上架',
+      }).jobId,
+      { companyId: baseInput.companyId, accountId: baseInput.accountId },
+    ).auditTaskId ?? '',
+    result: 'approved',
+    reviewerId: 'admin-job-reviewer',
+  });
+  const publishApproved = domainService.review({
+    auditTaskId: domainService.submitForAudit(
+      domainService.saveDraft({
+        ...baseInput,
+        title: '小程序已上架职位',
+      }).jobId,
+      { companyId: baseInput.companyId, accountId: baseInput.accountId },
+    ).auditTaskId ?? '',
+    result: 'approved',
+    reviewerId: 'admin-job-reviewer',
+  });
+  const published = domainService.publish(publishApproved.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  const negotiableApproved = domainService.review({
+    auditTaskId: domainService.submitForAudit(
+      domainService.saveDraft({
+        ...baseInput,
+        title: '小程序面议职位',
+        salaryMode: 'negotiable',
+        salaryMin: null,
+        salaryMax: null,
+      }).jobId,
+      { companyId: baseInput.companyId, accountId: baseInput.accountId },
+    ).auditTaskId ?? '',
+    result: 'approved',
+    reviewerId: 'admin-job-reviewer',
+  });
+  const negotiablePublished = domainService.publish(negotiableApproved.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+
+  const list = miniappService.list({
+    page: '1',
+    pageSize: '20',
+    city: baseInput.city,
+  });
+  assert.equal(list.items.some((job) => job.jobId === draft.jobId), false);
+  assert.equal(list.items.some((job) => job.jobId === approved.jobId), false);
+  assert.equal(list.items.some((job) => job.jobId === published.jobId), true);
+  assert.equal(list.items.some((job) => job.jobId === negotiablePublished.jobId), true);
+  assert.equal(
+    list.items.find((job) => job.jobId === negotiablePublished.jobId)?.salaryMode,
+    'negotiable',
+  );
+  assert.equal(list.items.find((job) => job.jobId === negotiablePublished.jobId)?.salaryMin, null);
+  assert.equal(list.items.find((job) => job.jobId === negotiablePublished.jobId)?.salaryMax, null);
+
+  const detail = miniappService.get(published.jobId);
+  assert.equal(detail.jobId, published.jobId);
+  assert.equal('auditTaskId' in detail, false);
+  assert.equal('rejectReason' in detail, false);
+
+  assert.throws(
+    () => miniappService.get(draft.jobId),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.equal((error as { status?: number }).status, 404);
+      return true;
+    },
+  );
+}
+
 function runRepositoryPortRegression() {
   const repository = new SpyJobPostingRepository();
   const service = new JobPostingDomainService(repository);
@@ -559,6 +736,8 @@ runSaveDraftWithJobIdUpdatesCurrentJob();
 runApprovedJobEditResubmitsCurrentJob();
 runCurrentAuditTaskAndJobLogAggregation();
 runStaleAuditTaskReviewGuard();
+runDeleteRules();
+runMiniappPublicJobs();
 runRepositoryPortRegression();
 
 console.log('job posting flow regression passed');

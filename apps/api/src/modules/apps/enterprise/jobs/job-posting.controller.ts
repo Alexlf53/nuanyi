@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { EnterpriseJobPostingApplicationService } from './job-posting.application-service';
@@ -65,5 +65,16 @@ export class EnterpriseJobPostingController {
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
   ): ApiResponseDto<EnterpriseJobPostingDto> {
     return ok(this.applicationService.offline(jobId, { companyId, accountId }));
+  }
+
+  @Delete(':jobId')
+  delete(
+    @Param('jobId') jobId: string,
+    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
+    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+  ): ApiResponseDto<{ deleted: true }> {
+    this.applicationService.delete(jobId, { companyId, accountId });
+
+    return ok({ deleted: true });
   }
 }

@@ -1,0 +1,84 @@
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { JobStatus } from '@nuanyi/shared-kernel';
+import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
+import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain-service';
+import { JobPostingRecord } from '../../../domain/jobs/job-posting.contracts';
+import { MiniappJobPostingDto, MiniappJobPostingQueryDto } from './job-posting.dto';
+
+@Injectable()
+export class MiniappJobPostingApplicationService {
+  constructor(
+    @Inject(JobPostingDomainService)
+    private readonly domainService: JobPostingDomainService,
+  ) {}
+
+  list(query: MiniappJobPostingQueryDto): PageResponseDto<MiniappJobPostingDto> {
+    const page = this.toPositiveInt(query.page, 1);
+    const pageSize = this.toPositiveInt(query.pageSize, 20);
+    const items = this.domainService
+      .listPublished()
+      .filter((job) => this.matchesQuery(job, query))
+      .map((job) => this.toPublicDto(job));
+    const start = (page - 1) * pageSize;
+
+    return {
+      items: items.slice(start, start + pageSize),
+      pagination: toPageMeta(page, pageSize, items.length),
+    };
+  }
+
+  get(jobId: string): MiniappJobPostingDto {
+    const job = this.domainService.getById(jobId);
+
+    if (job.status !== JobStatus.Published) {
+      throw new NotFoundException('职位不存在');
+    }
+
+    return this.toPublicDto(job);
+  }
+
+  private matchesQuery(job: JobPostingRecord, query: MiniappJobPostingQueryDto): boolean {
+    const keyword = query.keyword?.trim();
+
+    return (
+      (!keyword || job.title.includes(keyword) || job.companyName.includes(keyword)) &&
+      (!query.city?.trim() || job.city === query.city.trim()) &&
+      (!query.experienceRequirement?.trim() ||
+        job.experienceRequirement === query.experienceRequirement.trim()) &&
+      (!query.educationRequirement?.trim() ||
+        job.educationRequirement === query.educationRequirement.trim())
+    );
+  }
+
+  private toPublicDto(job: JobPostingRecord): MiniappJobPostingDto {
+    return {
+      jobId: job.jobId,
+      title: job.title,
+      companyId: job.companyId,
+      companyName: job.companyName,
+      salaryMode: job.salaryMode,
+      salaryMin: job.salaryMin,
+      salaryMax: job.salaryMax,
+      experienceRequirement: job.experienceRequirement,
+      educationRequirement: job.educationRequirement,
+      tags: job.tags ?? [],
+      accessibilityTags: job.accessibilityTags ?? [],
+      description: job.description,
+      province: job.province,
+      city: job.city,
+      district: job.district,
+      address: job.address,
+      latitude: job.latitude,
+      longitude: job.longitude,
+      status: JobStatus.Published,
+      publishedAt: job.publishedAt,
+      updatedAt: job.updatedAt,
+    };
+  }
+
+  private toPositiveInt(value: string | undefined, fallback: number): number {
+    const parsed = Number(value ?? fallback);
+
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+  }
+}

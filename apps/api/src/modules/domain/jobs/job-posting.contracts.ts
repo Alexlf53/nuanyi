@@ -63,10 +63,12 @@ export interface JobPostingRepositoryPort {
   findByAuditTaskId(auditTaskId: string): JobPostingRecord | null;
   findCurrentByAuditTaskId(auditTaskId: string): JobPostingRecord | null;
   listByCompany(companyId: string): JobPostingRecord[];
+  listPublished(): JobPostingRecord[];
   listAuditTasks(status?: JobStatus): JobPostingAuditTask[];
   appendAuditHistory(entry: JobPostingAuditHistoryEntry): void;
   listAuditHistory(auditTaskId: string): JobPostingAuditHistoryEntry[];
   listAuditHistoryByJobId(jobId: string): JobPostingAuditHistoryEntry[];
+  delete(jobId: string): void;
 }
 
 export const JobPostingLogOperations = {

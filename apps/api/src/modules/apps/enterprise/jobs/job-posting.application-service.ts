@@ -110,6 +110,18 @@ export class EnterpriseJobPostingApplicationService {
     }
   }
 
+  delete(jobId: string, headers: { companyId?: string; accountId?: string }): void {
+    try {
+      const session = this.enterpriseSessionService.resolve(headers);
+      this.domainService.delete(jobId, {
+        companyId: session.companyId,
+        accountId: session.accountId ?? '',
+      });
+    } catch (error) {
+      mapJobPostingDomainError(error);
+    }
+  }
+
   readonly statuses = JobStatus;
 
   private normalizeDraftBody(body: SaveEnterpriseJobDraftRequestDto): SubmitJobPostingRequestDto {

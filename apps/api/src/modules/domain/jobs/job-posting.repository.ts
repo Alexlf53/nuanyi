@@ -73,6 +73,16 @@ export class JobPostingRepository implements JobPostingRepositoryPort {
       .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
   }
 
+  listPublished(): JobPostingRecord[] {
+    return Array.from(this.jobs.values())
+      .filter((job) => job.status === JobStatus.Published)
+      .sort((left, right) =>
+        (right.publishedAt ?? right.latestUpdatedAt ?? right.updatedAt).localeCompare(
+          left.publishedAt ?? left.latestUpdatedAt ?? left.updatedAt,
+        ),
+      );
+  }
+
   listAuditTasks(status?: JobStatus): JobPostingAuditTask[] {
     return Array.from(this.jobs.values())
       .filter((job) => Boolean(job.auditTaskId))
@@ -98,6 +108,16 @@ export class JobPostingRepository implements JobPostingRepositoryPort {
       .flat()
       .filter((entry) => entry.jobId === jobId)
       .sort((left, right) => left.time.localeCompare(right.time));
+  }
+
+  delete(jobId: string): void {
+    const auditTaskId = this.auditTaskIdByJobId.get(jobId);
+    this.jobs.delete(jobId);
+    this.auditTaskIdByJobId.delete(jobId);
+
+    if (auditTaskId) {
+      this.jobIdByAuditTaskId.delete(auditTaskId);
+    }
   }
 
   private toAuditTask(job: JobPostingRecord): JobPostingAuditTask {

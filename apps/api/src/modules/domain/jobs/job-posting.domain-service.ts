@@ -164,8 +164,22 @@ export class JobPostingDomainService {
     return offline;
   }
 
+  delete(jobId: string, scope: JobPostingScope): void {
+    const job = this.getOwnedJob(jobId, scope);
+
+    if (![JobStatus.Draft, JobStatus.AuditRejected].includes(job.status)) {
+      throw new JobPostingDomainError(JobPostingErrorCode.InvalidTransition, '仅草稿和审核驳回职位可删除');
+    }
+
+    this.repository.delete(job.jobId);
+  }
+
   listByCompany(companyId: string): JobPostingRecord[] {
     return this.repository.listByCompany(companyId);
+  }
+
+  listPublished(): JobPostingRecord[] {
+    return this.repository.listPublished();
   }
 
   getById(jobId: string): JobPostingRecord {
