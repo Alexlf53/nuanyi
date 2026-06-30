@@ -619,6 +619,22 @@ function runDeleteRules() {
       return true;
     },
   );
+  const offlineJob = service.offline(publishedJob.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  service.delete(offlineJob.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  assert.throws(
+    () => service.getById(offlineJob.jobId),
+    (error) => {
+      assertDomainError(error, JobPostingErrorCode.JobNotFound);
+      return true;
+    },
+  );
+  assert.equal(service.listByCompany(baseInput.companyId).some((job) => job.jobId === offlineJob.jobId), false);
 }
 
 function runMiniappPublicJobs() {

@@ -12,8 +12,52 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 职位发布/审核/展示闭环 |
-| 当前任务 | `JOB-API-MINIAPP-DELETE-01` |
-| 任务状态 | 已完成企业职位删除接口和小程序公开职位 BFF；公开职位仅返回 published，删除仅允许 draft/audit_rejected |
+| 当前任务 | `JOB-API-DELETE-OFFLINE-01` |
+| 任务状态 | 已按最新规则放开已下架职位删除；删除仍禁止 pending_audit/approved/published |
+
+## 本轮交接：JOB-API-DELETE-OFFLINE-01（2026-06-30）
+
+### 目标与口径
+
+用户最新规则变更：企业端“草稿 / 审核驳回 / 已下架”职位允许删除；“待审核 / 审核通过待上架 / 已上架”不允许删除。本轮只改 API 删除规则和回归测试，不改企业端、平台端、小程序、shared-kernel、Prisma。
+
+接口路径保持不变：
+
+| 方法 | 路径 | 口径 |
+| --- | --- | --- |
+| `DELETE` | `/api/v1/enterprise/jobs/:jobId` | `draft` / `audit_rejected` / `offline` 可删除；`pending_audit` / `approved` / `published` 返回业务错误。 |
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/jobs/job-posting.domain-service.ts` | 删除状态白名单增加 `JobStatus.Offline`，错误文案同步为“仅草稿、审核驳回和已下架职位可删除”。 |
+| `apps/api/test/job-posting-flow.test.ts` | 更新删除回归：已下架职位可删除；删除后详情返回 `JOB_POSTING_NOT_FOUND`，企业职位列表不再返回；待审核、审核通过待上架、已上架仍不可删除。 |
+| `docs/tasks/api/task-handoff.md` | 记录本轮规则变更、验证结果、风险和 git 状态。 |
+
+本轮未改 `packages/shared-kernel`、未改 Prisma schema/migration、未改企业端/平台端/小程序页面、未改根依赖/lockfile。
+
+### 验证结果
+
+在 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-job-flow`、分支 `codex/job-api-delete-offline-01` 执行：
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api test -- job-posting-flow.test.ts` | 先红后绿；红灯为已下架职位删除仍被拒绝。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+
+### 未完成风险
+
+1. 当前删除仍是 in-memory 物理删除；生产 Prisma 仍建议软删除 `deletedAt/archivedAt`，并保留审核、上下架、删除日志。
+2. 当前 in-memory 删除会移除职位记录；正式落库必须保证删除不影响 JobAuditHistory/OperationLog 的审计追溯。
+3. 企业职位删除接口已在本 API worktree 存在，但主集成未合入前，企业端真实删除仍会阻断。
+
+### Git 状态
+
+本轮开始时 `codex/job-api-miniapp-delete-01` worktree 干净；已从当前 HEAD 新建 `codex/job-api-delete-offline-01`。完成后待提交文件仅包含 `apps/api/src/modules/domain/jobs/job-posting.domain-service.ts`、`apps/api/test/job-posting-flow.test.ts` 与本 handoff。
 
 ## 本轮交接：JOB-API-MINIAPP-DELETE-01（2026-06-30）
 
