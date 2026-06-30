@@ -68,8 +68,9 @@
 21. 小程序当前不是业务逻辑卡死，而是上下文/环境卡住：`/Users/hada6/.codex/worktrees/6ae6/MVP` 是旧视觉预览 worktree，`.worktrees/codex/mp-job-flow` 是职位展示准备 worktree，微信开发者工具曾打开旧 `dist/build/mp-weixin` 产物导致用户看不到新改动；小邓继续前必须先刷新 `docs/tasks/mp/task-handoff.md`，说明当前采用哪个 worktree 和预览目录。
 22. 2026-06-30 非小程序最新主集成已完成 cherry-pick：文档 `9e2fca5`；API schema/迁移计划 `a3c9271`、`191b171`、`b05a1bf`；企业端 `308765b`、`7f08fd8`、`1fce654`、`3619cde`、`848ee08`；平台端 `0d7ea31`、`7a280f5`、`5903277`、`3051aca`、`bf25921`、`914a474`。
 23. 本轮主集成验证已通过：`@nuanyi/shared-kernel typecheck/lint/build`、`@nuanyi/api test/typecheck/lint/build`、`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`。
-24. 本轮仍不是职位真实持久化完成：API 已有 Prisma schema 和 migration/adapter 计划，但未生成 migration、未执行数据库迁移、未实现 Prisma adapter；企业端/平台端默认仍是 adapter mock 页面，可显式切 API 模式做后续联调。
+24. 本轮仍不是职位真实持久化完成：API 已有 Prisma schema 和 migration/adapter 计划，但未生成 migration、未执行数据库迁移、未实现 Prisma adapter；职位/入驻审核已进入页面 API 验收阶段，企业端/平台端不得继续默认展示业务 mock 数据，API 不可用时应展示空态或错误态。
 25. 职位字段规则 v1 已由用户拍板：职位标题 14 个字以内；职位详情为富文本且按纯文本 500 字以内；详细地址 30 字以内；无障碍适配最多 3 个且单个 6 个字以内；薪资支持面议，非面议时最低/最高薪资范围为 0-100000 元；审核驳回原因、备注、日志原因沿用 100 字以内；福利待遇、工作时间、岗位标签、招聘人数后续再定。
+26. Web 后台列表交互进入全局统一口径：小屏表格字段较多时必须横向滑动；搜索输入不即时过滤，只有回车、查询按钮、重置或 Tab 切换才刷新；企业端操作按钮常显置灰，职位列表按 2 个按钮一行排列。
 
 ## 3.1 双轨节奏
 
