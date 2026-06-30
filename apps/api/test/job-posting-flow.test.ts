@@ -18,6 +18,7 @@ const baseInput: SubmitJobPostingInput = {
   accountId: 'enterprise-account-job-flow',
   companyAuthStatus: 'approved',
   title: '客服专员',
+  salaryMode: 'range',
   salaryMin: 5000,
   salaryMax: 8000,
   headcount: 3,
@@ -121,6 +122,7 @@ function runJobPostingReviewFlow() {
   assert.equal(pendingAuditTasks.length, 1);
   assert.equal(pendingAuditTasks[0]?.title, baseInput.title);
   assert.equal(pendingAuditTasks[0]?.status, JobStatus.PendingAudit);
+  assert.equal(pendingAuditTasks[0]?.salaryMode, 'range');
   assert.equal(typeof pendingAuditTasks[0]?.latestUpdatedAt, 'string');
   assert.equal(typeof pendingAuditTasks[0]?.submittedAt, 'string');
 
@@ -179,6 +181,67 @@ function runRejectedFlow() {
 
   assert.equal(rejected.status, JobStatus.AuditRejected);
   assert.equal(rejected.rejectReason, '职位描述不完整');
+}
+
+function runSalaryModeValidation() {
+  const service = createService();
+  const range = service.saveDraft({
+    ...baseInput,
+    title: '薪资范围职位',
+    salaryMode: 'range',
+    salaryMin: 0,
+    salaryMax: 100000,
+  });
+  assert.equal(range.salaryMode, 'range');
+  assert.equal(range.salaryMin, 0);
+  assert.equal(range.salaryMax, 100000);
+
+  assert.throws(
+    () =>
+      service.saveDraft({
+        ...baseInput,
+        salaryMode: 'range',
+        salaryMin: 9000,
+        salaryMax: 8000,
+      }),
+    (error) => {
+      assertDomainError(error, JobPostingErrorCode.InvalidSubmission);
+      return true;
+    },
+  );
+  assert.throws(
+    () =>
+      service.saveDraft({
+        ...baseInput,
+        salaryMode: 'range',
+        salaryMin: 1,
+        salaryMax: 100001,
+      }),
+    (error) => {
+      assertDomainError(error, JobPostingErrorCode.InvalidSubmission);
+      return true;
+    },
+  );
+
+  const negotiable = service.saveDraft({
+    ...baseInput,
+    title: '面议职位',
+    salaryMode: 'negotiable',
+    salaryMin: null,
+    salaryMax: null,
+  });
+  assert.equal(negotiable.salaryMode, 'negotiable');
+  assert.equal(negotiable.salaryMin, null);
+  assert.equal(negotiable.salaryMax, null);
+
+  const pending = service.submitForAudit(negotiable.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  const auditTask = service.listAuditTasks({ status: JobStatus.PendingAudit }).items.find(
+    (item) => item.auditTaskId === pending.auditTaskId,
+  );
+  assert.equal(auditTask?.salaryMode, 'negotiable');
 }
 
 function runCompanyAuthGuard() {
@@ -253,6 +316,7 @@ function runRepositoryPortRegression() {
 
 runJobPostingReviewFlow();
 runRejectedFlow();
+runSalaryModeValidation();
 runCompanyAuthGuard();
 runCompanyAuthHeaderBoundary();
 runRepositoryPortRegression();

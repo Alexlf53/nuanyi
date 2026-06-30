@@ -205,10 +205,10 @@ export interface DirectApproveCompanyOnboardingRequestDto extends SubmitCompanyO
   source: 'platform_direct_create';
 }
 
-export interface SubmitJobPostingRequestDto {
+export type JobSalaryMode = 'range' | 'negotiable';
+
+export interface BaseJobPostingRequestDto {
   title: string;
-  salaryMin: number;
-  salaryMax: number;
   headcount: number;
   experienceRequirement: string;
   educationRequirement: string;
@@ -225,7 +225,26 @@ export interface SubmitJobPostingRequestDto {
   longitude: number;
 }
 
-export interface JobPostingDto extends SubmitJobPostingRequestDto {
+export interface SubmitRangeJobPostingRequestDto extends BaseJobPostingRequestDto {
+  salaryMode: 'range';
+  salaryMin: number;
+  salaryMax: number;
+}
+
+export interface SubmitNegotiableJobPostingRequestDto extends BaseJobPostingRequestDto {
+  salaryMode: 'negotiable';
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+}
+
+export type SubmitJobPostingRequestDto =
+  | SubmitRangeJobPostingRequestDto
+  | SubmitNegotiableJobPostingRequestDto;
+
+export interface JobPostingDto extends BaseJobPostingRequestDto {
+  salaryMode: JobSalaryMode;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
   jobId: string;
   jobGroupId: string;
   companyId: string;
@@ -249,6 +268,9 @@ export interface JobPostingAuditTaskDto {
   companyId: string;
   companyName: string;
   title: string;
+  salaryMode: JobSalaryMode;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
   status: Extract<JobStatus, JobStatus.PendingAudit | JobStatus.AuditRejected | JobStatus.Approved>;
   submittedAt: string;
   latestUpdatedAt: string;

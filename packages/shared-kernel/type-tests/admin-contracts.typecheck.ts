@@ -114,17 +114,19 @@ const jobPostingTask: JobPostingAuditTaskDto = {
   companyId: 'company-1',
   companyName: '暖益科技有限公司',
   title: '客服专员',
+  salaryMode: 'range',
   status: JobStatus.PendingAudit,
   submittedAt: '2026-06-30T10:00:00.000Z',
   latestUpdatedAt: '2026-06-30T10:00:00.000Z',
 };
 type JobPostingAuditAdapterFields = Pick<
   JobPostingAuditTaskDto,
-  'title' | 'status' | 'latestUpdatedAt' | 'submittedAt'
+  'title' | 'status' | 'salaryMode' | 'latestUpdatedAt' | 'submittedAt'
 >;
 const jobPostingTaskAdapterFields: JobPostingAuditAdapterFields = {
   title: jobPostingTask.title,
   status: jobPostingTask.status,
+  salaryMode: jobPostingTask.salaryMode,
   latestUpdatedAt: jobPostingTask.latestUpdatedAt,
   submittedAt: jobPostingTask.submittedAt,
 };

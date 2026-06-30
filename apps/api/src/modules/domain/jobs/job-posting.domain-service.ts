@@ -244,7 +244,11 @@ export class JobPostingDomainService {
     if (!input.title.trim()) {
       throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '职位标题必填');
     }
-    if (input.salaryMin <= 0 || input.salaryMax < input.salaryMin) {
+    const salary = this.normalizeSalary(input);
+    if (
+      salary.salaryMode === 'range' &&
+      (salary.salaryMin < 0 || salary.salaryMax < salary.salaryMin || salary.salaryMax > 100000)
+    ) {
       throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '薪资范围不合法');
     }
     if (input.headcount <= 0) {
@@ -266,12 +270,15 @@ export class JobPostingDomainService {
     | 'latestUpdatedAt'
     | 'publisherAccountId'
   > {
+    const salary = this.normalizeSalary(input);
+
     return {
       companyId: input.companyId,
       companyName: input.companyName,
       title: input.title.trim(),
-      salaryMin: input.salaryMin,
-      salaryMax: input.salaryMax,
+      salaryMode: salary.salaryMode,
+      salaryMin: salary.salaryMin,
+      salaryMax: salary.salaryMax,
       headcount: input.headcount,
       experienceRequirement: input.experienceRequirement,
       educationRequirement: input.educationRequirement,
@@ -286,6 +293,33 @@ export class JobPostingDomainService {
       address: input.address.trim(),
       latitude: input.latitude,
       longitude: input.longitude,
+    };
+  }
+
+  private normalizeSalary(input: SubmitJobPostingInput):
+    | { salaryMode: 'range'; salaryMin: number; salaryMax: number }
+    | { salaryMode: 'negotiable'; salaryMin: null; salaryMax: null } {
+    if (input.salaryMode === 'negotiable') {
+      return {
+        salaryMode: 'negotiable',
+        salaryMin: null,
+        salaryMax: null,
+      };
+    }
+
+    if (
+      typeof input.salaryMin !== 'number' ||
+      Number.isNaN(input.salaryMin) ||
+      typeof input.salaryMax !== 'number' ||
+      Number.isNaN(input.salaryMax)
+    ) {
+      throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '薪资范围不合法');
+    }
+
+    return {
+      salaryMode: 'range',
+      salaryMin: input.salaryMin,
+      salaryMax: input.salaryMax,
     };
   }
 }

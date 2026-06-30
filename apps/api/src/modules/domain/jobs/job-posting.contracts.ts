@@ -1,5 +1,6 @@
 import {
   type AccessibilityTag,
+  type BaseJobPostingRequestDto,
   type JobPostingAuditLogEntryDto,
   type JobPostingAuditLogsDto,
   type JobPostingAuditTaskDto,
@@ -12,12 +13,18 @@ import {
 
 export type CompanyAuthStatusForJobPosting = 'approved' | 'platform_pending' | 'rejected';
 
-export interface SubmitJobPostingInput extends SubmitJobPostingRequestDto {
+export type LegacyRangeJobPostingRequestDto = BaseJobPostingRequestDto & {
+  salaryMode?: undefined;
+  salaryMin: number;
+  salaryMax: number;
+};
+
+export type SubmitJobPostingInput = (SubmitJobPostingRequestDto | LegacyRangeJobPostingRequestDto) & {
   companyId: string;
   companyName: string;
   accountId: string;
   companyAuthStatus: CompanyAuthStatusForJobPosting;
-}
+};
 
 export interface JobPostingScope {
   companyId: string;

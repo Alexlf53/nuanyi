@@ -84,6 +84,7 @@ const onboardingProfile: CompanyOnboardingProfileDto = {
 
 const jobPostingInput: SubmitJobPostingRequestDto = {
   title: '客服专员',
+  salaryMode: 'range',
   salaryMin: 5000,
   salaryMax: 8000,
   headcount: 3,
@@ -98,6 +99,13 @@ const jobPostingInput: SubmitJobPostingRequestDto = {
   address: '暖益路 88 号',
   latitude: 30.123456,
   longitude: 120.123456,
+};
+const negotiableJobPostingInput: SubmitJobPostingRequestDto = {
+  ...jobPostingInput,
+  title: '面议客服专员',
+  salaryMode: 'negotiable',
+  salaryMin: null,
+  salaryMax: null,
 };
 const jobPosting: JobPostingDto = {
   ...jobPostingInput,
@@ -138,4 +146,5 @@ void approvedMeta;
 void rejectedMeta;
 void onboardingProfile;
 void jobPosting;
+void negotiableJobPostingInput;
 void enterpriseJobAdapterFields;

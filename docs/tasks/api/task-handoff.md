@@ -12,8 +12,77 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 职位发布/审核/展示闭环 |
-| 当前任务 | `JOB-API-COMPANY-AUTH-SOURCE-01` |
-| 任务状态 | 已完成职位发布企业认证状态来源复核；当前短期联调依赖企业端透传 approved header，长期应改为 API 后端派生 |
+| 当前任务 | `JOB-API-SALARY-MODE-01` |
+| 任务状态 | 已完成职位薪资模式共享契约与 API 校验；新契约显式返回 `salaryMode=range/negotiable`，不再用 `0-100000` 表示面议 |
+
+## 本轮交接：JOB-API-SALARY-MODE-01（2026-06-30）
+
+### 目标与判断
+
+本轮处理职位薪资“面议”真实契约与 API 校验。不切 Prisma provider、不新增数据库迁移、不改企业端/平台端/小程序页面。
+
+结论：
+
+1. 职位薪资模式已进入 `packages/shared-kernel` 共享契约，新增 `JobSalaryMode = 'range' | 'negotiable'`。
+2. `SubmitJobPostingRequestDto` 已改为显式薪资模式：
+   - `salaryMode='range'` 时必须提供 `salaryMin/salaryMax`。
+   - `salaryMode='negotiable'` 时 `salaryMin/salaryMax` 可为空、`null` 或忽略。
+3. `JobPostingDto`、`JobPostingAuditTaskDto` 已稳定返回 `salaryMode`；审核任务也可回传 `salaryMin/salaryMax`，便于平台详情/列表 adapter 不丢薪资模式。
+4. API domain 层已补运行时校验：`range` 校验 `0 <= salaryMin <= salaryMax <= 100000`；`negotiable` 跳过薪资范围校验并统一回写 `salaryMin=null/salaryMax=null`。
+5. 为短期联调兼容，API 内部仍接受旧 payload：如果未传 `salaryMode` 但传了数字型 `salaryMin/salaryMax`，按 `range` 规范化；新契约和回包仍以 `salaryMode` 为准。
+
+### 前端接入说明
+
+企业端/平台端/小程序 adapter 后续应优先使用：
+
+| 字段 | 说明 |
+| --- | --- |
+| `salaryMode: 'range'` | 展示区间薪资；读取 `salaryMin/salaryMax`。 |
+| `salaryMode: 'negotiable'` | 展示“面议”；不要把空值或 `0-100000` 展示成具体金额。 |
+| `salaryMin/salaryMax` | `range` 必填；`negotiable` 可为 `null` 或缺省。 |
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `packages/shared-kernel/src/contracts/index.ts` | 新增 `JobSalaryMode`、拆分职位提交 DTO 为 range/negotiable 两种形状，列表/详情/审核任务 DTO 回传 `salaryMode`。 |
+| `packages/shared-kernel/type-tests/enterprise-contracts.typecheck.ts` | 增加企业端职位提交 range 与 negotiable 契约样例。 |
+| `packages/shared-kernel/type-tests/admin-contracts.typecheck.ts` | 锁住平台审核任务 DTO 的 `salaryMode` 字段。 |
+| `apps/api/src/modules/domain/jobs/job-posting.contracts.ts` | API 内部保留旧 payload 兼容形状，但 shared-kernel 不再暴露旧契约。 |
+| `apps/api/src/modules/domain/jobs/job-posting.domain-service.ts` | 增加薪资模式规范化和 domain 校验；`negotiable` 不做范围校验。 |
+| `apps/api/src/modules/domain/jobs/job-posting.repository.ts` | 平台审核任务列表/详情映射回传薪资模式和薪资字段。 |
+| `apps/api/test/job-posting-flow.test.ts` | 覆盖 range 合法、range 倒挂/越界拒绝、negotiable 不填薪资可保存并提交、审核任务不丢 `salaryMode`。 |
+| `docs/tasks/api/task-handoff.md` | 记录本轮契约、验证、风险和前端接入说明。 |
+
+本轮未改 Prisma schema/migration、未切真实 provider、未改企业端/平台端/小程序页面、未改根依赖/lockfile。
+
+### 验证结果
+
+在 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-job-flow`、分支 `codex/job-api-salary-mode-01` 执行：
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api test -- job-posting-flow.test.ts` | 先红后绿；红灯确认为审核任务缺 `salaryMode`。 |
+| `pnpm --filter @nuanyi/shared-kernel typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel lint` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel build` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+
+`@nuanyi/shared-kernel` 当前没有独立 `test` script；本轮用 type-test/typecheck、lint、build 作为 shared-kernel 验证。
+
+### 未完成风险
+
+1. 当前职位链路仍是 in-memory provider，薪资模式尚未落 Prisma 字段；后续 `JOB-API-PRISMA-01` 需要同步 schema/adapter 映射。
+2. 企业认证状态仍依赖短期 header `x-enterprise-session-company-auth-status: approved`，生产化应由 API 从 session/company current onboarding 状态派生。
+3. 真实 session/RBAC/file ownership 仍不是本刀范围。
+4. API 当前保留旧 payload 兼容：未传 `salaryMode` 但传 `salaryMin/salaryMax` 会按 `range` 处理；前端新代码不应继续依赖旧形状。
+
+### Git 状态
+
+本轮开始时 `codex/job-api-company-auth-source-01` worktree 干净；已从当前 HEAD 新建 `codex/job-api-salary-mode-01`。完成后待提交文件仅包含 `packages/shared-kernel` 职位契约/type-test、`apps/api` 职位 domain/repository/test 与本 handoff。
 
 ## 本轮交接：JOB-API-COMPANY-AUTH-SOURCE-01（2026-06-30）
 
