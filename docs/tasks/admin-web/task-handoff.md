@@ -13,7 +13,38 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 职位发布审核平台开户 |
 | 当前任务 | `ADMIN-JOB-MOCK-PAGE-01` |
-| 任务状态 | 已完成 mock 页面验收版、CR 路径小修与 CR02 DTO 映射小修，待用户页面测试与后续真实 API 浏览器联调 |
+| 任务状态 | 已完成 mock 页面验收版、CR 路径小修、CR02 DTO 映射小修与 CR03 日志 profile 小修，待用户页面测试与后续真实 API 浏览器联调 |
+
+## ADMIN-JOB-MOCK-PAGE-01-CR03 职位审核日志 profile.title 映射修正
+
+任务：按老梁 CR03 修正职位审核日志 profile 字段映射，避免真实 API 返回 `profile.title` 时日志抽屉顶部“职位名称”显示 `-`。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts`
+   - `JobPostingAuditLogDetailDto.profile` 兼容 `title?: string`。
+   - `mapJobPostingAuditLogForDisplay` 将 `profile.title ?? profile.jobTitle` 映射为页面 `profile.jobTitle`，保留 mock 旧 `jobTitle` 兼容。
+2. `apps/admin-web/src/features/platform-pages/audit/job-audit.typecheck.ts`
+   - 日志样例改用真实 API `profile.title`，增加映射后 `mappedLogs.profile.jobTitle` 断言。
+3. `docs/tasks/admin-web/task-handoff.md`
+   - 记录本轮 CR03 小修、验证和真实 API 仍未浏览器联调风险。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. 本轮只改日志 DTO/profile 映射和 typecheck 样例，未跑 lint/build。
+
+风险：
+
+1. 本轮未启动 API 做真实日志抽屉浏览器联调。
+2. mock 页面验收仍不等于真实 API 联调通过；真实联调需设置 `NEXT_PUBLIC_JOB_AUDIT_API_SOURCE=api` 并验证日志 profile、日志分页、列表/详情/审核动作。
+3. 未改 UI、API、企业端、小程序、shared-kernel、根依赖、lockfile。
 
 ## ADMIN-JOB-MOCK-PAGE-01-CR02 职位审核真实 API DTO 映射修正
 

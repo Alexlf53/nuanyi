@@ -73,7 +73,7 @@ if (
 
 const apiLogsSample = {
   profile: {
-    jobTitle: '无障碍测试工程师',
+    title: '无障碍测试工程师',
     companyName: '上海启明软件有限公司',
   },
   logs: [
@@ -99,4 +99,8 @@ const mappedLogs = mapJobPostingAuditLogForDisplay(
 
 if (mappedLogs.pagination.total !== apiLogsSample.pagination.totalItems) {
   throw new Error('Job audit logs pagination must map API totalItems to display total.');
+}
+
+if (mappedLogs.profile.jobTitle !== apiLogsSample.profile.title) {
+  throw new Error('Job audit logs profile.title must map to display jobTitle.');
 }

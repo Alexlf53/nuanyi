@@ -122,6 +122,7 @@ type MockJobAuditTask = JobPostingAuditTaskDetailDto & {
 export type JobPostingAuditLogDetailDto = {
   auditTaskId?: string;
   profile?: {
+    title?: string;
     jobTitle?: string;
     companyName?: string;
   };
@@ -499,7 +500,7 @@ export function mapJobPostingAuditLogForDisplay(
   return {
     auditTaskId: detail.auditTaskId ?? auditTaskId,
     profile: {
-      jobTitle: detail.profile?.jobTitle ?? '-',
+      jobTitle: detail.profile?.title ?? detail.profile?.jobTitle ?? '-',
       companyName: detail.profile?.companyName ?? '-',
     },
     logs: detail.logs.map((log) => ({
