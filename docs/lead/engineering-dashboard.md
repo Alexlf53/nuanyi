@@ -28,9 +28,9 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f01da-b2bd-7592-88a0-b17e49c5acf6` | `apps/enterprise-web` | 职位线暂停；已分配干净 worktree，执行 `EW-INTEGRATION-GUARD-01`。 |
-| 平台端 | 小毛 | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` | `apps/admin-web` | 职位线暂停；已分配干净 worktree，执行 `ADMIN-INTEGRATION-SLICE-01`。 |
-| API 侧 | 小习 | `019f0286-ada8-7592-aaca-054ecf4f0656` | `apps/api` | 职位线暂停；已分配干净 worktree，执行 `SHARED-KERNEL-COMPANY-ONBOARDING-01-REVIEW`。 |
+| 企业端 | 小蒋 | `019f01da-b2bd-7592-88a0-b17e49c5acf6` | `apps/enterprise-web` | 企业入驻收尾提交已集成主 worktree；下一步等主验证地址，准备企业端 E2E。 |
+| 平台端 | 小毛 | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` | `apps/admin-web` | 企业入驻收尾提交已集成主 worktree；下一步等主验证地址，准备平台端 E2E。 |
+| API 侧 | 小习 | `019f0286-ada8-7592-aaca-054ecf4f0656` | `apps/api` | shared-kernel 企业入驻契约提交已集成主 worktree；下一步接 API 运行时契约替换小刀。 |
 | 小程序端 | 小邓 | `019f0286-6058-78a2-be04-0bd68c196d1f` | `apps/mp` | 暂停催办；小程序源码验证通过但旧 worktree 未收口，等企业入驻闭环收干净后再处理。 |
 
 ## 3. 当前闭环状态
@@ -48,20 +48,32 @@
 1. 职位发布/审核任务已临时暂停，等企业入驻闭环收尾后再启动。
 2. 旧 API/企业端/平台端 worktree 均存在历史 dirty/untracked，只能只读参考；2026-06-30 已从主集成基线新建三个干净收尾 worktree。
 3. 主集成已补 `a932bac test(api): cover company onboarding current guard`，用领域层回归测试锁住“旧审核单 409、当前单可审核、企业 current 与平台列表一致”。
-4. 企业入驻 API 仍是 dev/in-memory 联调形态，重启 API 会清空测试记录；尚未落 Prisma 持久化。
-5. 前端不得绕过 adapter 直接请求旧 fixture 或页面内拼 API。
-6. 企业入驻唯一性口径：`企业管理员手机号 + 统一社会信用代码 + 企业全称`。
-7. 平台列表展示当前态；历史提交、驳回、通过进入日志。
-8. 日志接口和日志抽屉必须支持分页，默认 `page=1&pageSize=10`。
-9. 所有前端业务时间展示统一 `YYYY-MM-DD HH:mm:ss`；API 可返回 ISO。
+4. 2026-06-30 已将三端收尾原子提交集成到主 worktree：`14fe46b` shared-kernel 企业入驻契约、`25130b0` 企业端 current session 透传、`d12c1f2` 平台端审核 API 路径修正。
+5. 主集成验证已通过：`@nuanyi/shared-kernel typecheck/lint/build`、`@nuanyi/api test/typecheck/lint/build`、`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`。
+6. 企业入驻 API 仍是 dev/in-memory 联调形态，重启 API 会清空测试记录；尚未落 Prisma 持久化。
+7. 前端不得绕过 adapter 直接请求旧 fixture 或页面内拼 API。
+8. 企业入驻唯一性口径：`企业管理员手机号 + 统一社会信用代码 + 企业全称`。
+9. 平台列表展示当前态；历史提交、驳回、通过进入日志。
+10. 日志接口和日志抽屉必须支持分页，默认 `page=1&pageSize=10`。
+11. 所有前端业务时间展示统一 `YYYY-MM-DD HH:mm:ss`；API 可返回 ISO。
+
+## 3.1 双轨节奏
+
+为平衡新功能速度和测试环境稳定，当前采用双轨并行：
+
+1. 主集成轨：老梁只在 `/Users/hada6/Desktop/工作/暖益/MVP` 维护一个可测试版本，负责接收干净原子提交、跑验证、重启服务、给用户测试地址。
+2. 功能开发轨：小蒋、小毛、小习可在各自干净 worktree 继续做下一小刀，但不得直接给用户测试地址，不得绕过主集成轨。
+3. 公共底座轨：DTO、状态、权限、日志、流程等共享契约先经 shared-kernel/API 收口，再允许前端按 adapter 并行开发。
+4. 用户只测主集成地址；子 worktree 只交 commit 和 handoff，不作为验收环境。
+5. 老梁按 1-2 小时或一个闭环节点做集成批处理，避免每个小变更都打断测试环境。
 
 ## 4. 当前派工
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小习 | `SHARED-KERNEL-COMPANY-ONBOARDING-01-REVIEW` | 在 `.worktrees/codex/api-onboarding-closeout` 判断企业入驻审核状态、错误码、日志 operation、DTO 是否需要进入 shared-kernel；如改动则小步 commit。 |
-| 小蒋 | `EW-INTEGRATION-GUARD-01` | 在 `.worktrees/codex/enterprise-onboarding-closeout` 复核 adapter/current GET/session header/no-store/成功页确定刷新/本地 mock 清理，缺口只做企业端最小 hunk。 |
-| 小毛 | `ADMIN-INTEGRATION-SLICE-01` | 在 `.worktrees/codex/admin-onboarding-closeout` 复核列表、详情、查看浮层按钮、日志分页、409 中文提示、操作后刷新，缺口只做平台端最小 hunk。 |
+| 小习 | `API-RUNTIME-SHARED-KERNEL-01` | 等主集成确认后，把 API 企业入驻运行时代码里的旧审核单错误码、日志 operation/DTO 映射到 shared-kernel 新契约；不碰 Prisma/session/RBAC。 |
+| 小蒋 | `EW-COMPANY-ONBOARDING-E2E-01` | 等主集成服务起来后，复核企业端提交、成功页确定刷新 current、驳回保留表单、通过后状态刷新；页面点击交给用户。 |
+| 小毛 | `ADMIN-COMPANY-ONBOARDING-E2E-01` | 等主集成服务起来后，复核列表、详情、日志分页、通过/驳回、409 中文提示、操作后刷新；页面点击交给用户。 |
 | 小邓 | 暂停 | 小程序先不处理；不参与企业入驻审核闭环。 |
 
 ## 5. 硬门禁
