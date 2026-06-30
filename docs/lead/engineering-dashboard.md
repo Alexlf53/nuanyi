@@ -66,6 +66,9 @@
 19. 企业端/平台端职位字段口径已按页面验收调整：企业端发布职位字段顺序为职位标题、经验/学历、最低/最高薪资、工作城市（省/市/区）、详细地址、无障碍适配、职位详情；企业端查看职位与该顺序一致，审核/上下架状态放 Drawer 右上角；平台端职位审核详情 = 企业端发布字段 + 企业名称。
 20. Web 后台壳统一规则已确认：桌面 sidebar 固定满高，内容区独立滚动，底部去除无功能 icon。
 21. 小程序当前不是业务逻辑卡死，而是上下文/环境卡住：`/Users/hada6/.codex/worktrees/6ae6/MVP` 是旧视觉预览 worktree，`.worktrees/codex/mp-job-flow` 是职位展示准备 worktree，微信开发者工具曾打开旧 `dist/build/mp-weixin` 产物导致用户看不到新改动；小邓继续前必须先刷新 `docs/tasks/mp/task-handoff.md`，说明当前采用哪个 worktree 和预览目录。
+22. 2026-06-30 非小程序最新主集成已完成 cherry-pick：文档 `9e2fca5`；API schema/迁移计划 `a3c9271`、`191b171`、`b05a1bf`；企业端 `308765b`、`7f08fd8`、`1fce654`、`3619cde`、`848ee08`；平台端 `0d7ea31`、`7a280f5`、`5903277`、`3051aca`、`bf25921`、`914a474`。
+23. 本轮主集成验证已通过：`@nuanyi/shared-kernel typecheck/lint/build`、`@nuanyi/api test/typecheck/lint/build`、`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`。
+24. 本轮仍不是职位真实持久化完成：API 已有 Prisma schema 和 migration/adapter 计划，但未生成 migration、未执行数据库迁移、未实现 Prisma adapter；企业端/平台端默认仍是 adapter mock 页面，可显式切 API 模式做后续联调。
 
 ## 3.1 双轨节奏
 
@@ -82,9 +85,9 @@
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小习 | `JOB-API-PERSIST-PREP-01` | 已集成到主 worktree，主验证已通过；后续再开 `JOB-API-PRISMA-01`，不要在本轮继续扩大。 |
-| 小蒋 | `EW-JOB-MOCK-PAGE-UI-02` | 已集成到主 worktree，当前默认 mock，可给用户做页面验收；真实 API 分页/统计仍需后续改服务端查询。 |
-| 小毛 | `ADMIN-JOB-MOCK-PAGE-01-CR03` | 已集成到主 worktree，当前默认 mock，可给用户做页面验收；真实 API 浏览器联调待 API 服务和数据准备。 |
+| 小习 | `JOB-API-PRISMA-MIGRATION-PLAN-01` | 已集成到主 worktree，主验证已通过；下一步才是 `JOB-API-PRISMA-01`，入口条件是 schema/计划被接受、测试数据库或 Prisma mock 策略明确。 |
+| 小蒋 | `EW-JOB-DETAIL-DRAWER-01` | 已集成到主 worktree，当前默认 mock，可给用户做页面验收；企业端 handoff 顶部仍有“待提交”旧文案，需小蒋下轮补正。 |
+| 小毛 | `ADMIN-JOB-DETAIL-FIELDS-03` | 已集成到主 worktree，当前默认 mock，可给用户做页面验收；平台职位详情真实 API 字段仍需后续浏览器联调。 |
 | 小邓 | `MP-RESUME-01` | 先刷新小程序 handoff，统一微信开发者工具预览目录；再从 `.worktrees/codex/mp-job-flow` 继续 `published` 职位展示准备，不接未发布 API。 |
 
 ## 5. 硬门禁
@@ -152,10 +155,10 @@
 
 | 角色 | 路径 | 分支 | 当前处理 |
 | --- | --- | --- | --- |
-| 组长主集成 | `/Users/hada6/Desktop/工作/暖益/MVP` | `codex/web-admin-integration` | 职位流程第一批 API/平台/企业提交已 cherry-pick，当前最新提交 `6502441`；主验证已通过，待用户页面验收。 |
-| API 职位干净 worktree | `.worktrees/codex/api-job-flow` | `codex/api-job-persist-prep` | 最新 `168a553` 已集成到主 worktree；保持只读，等待下一轮 Prisma 任务。 |
-| 企业端职位干净 worktree | `.worktrees/codex/enterprise-job-flow` | `codex/enterprise-job-flow` | 最新 `e0c6a88` 已集成到主 worktree；保持只读，等待主页面验收反馈。 |
-| 平台端职位干净 worktree | `.worktrees/codex/admin-job-flow` | `codex/admin-job-flow` | 最新 `38cfad9` 已集成到主 worktree；保持只读，等待主页面验收反馈。 |
+| 组长主集成 | `/Users/hada6/Desktop/工作/暖益/MVP` | `codex/web-admin-integration` | 非小程序最新提交已 cherry-pick，当前最新提交 `914a474` 后追加本 dashboard 收口；主验证已通过，待重启服务给用户测。 |
+| API 职位干净 worktree | `.worktrees/codex/api-job-flow` | `codex/api-job-prisma-migration-plan` | 最新 `f2a7b69` 已集成到主 worktree；保持只读，等待 `JOB-API-PRISMA-01`。 |
+| 企业端职位干净 worktree | `.worktrees/codex/enterprise-job-flow` | `codex/enterprise-job-flow` | 最新 `d36b17b` 已集成到主 worktree；保持只读，等待主页面验收反馈。 |
+| 平台端职位干净 worktree | `.worktrees/codex/admin-job-flow` | `codex/admin-job-flow` | 最新 `1074ba0` 已集成到主 worktree；保持只读，等待主页面验收反馈。 |
 | 小程序职位干净 worktree | `.worktrees/codex/mp-job-flow` | `codex/mp-job-flow` | 基于 `dc2118d` 新建，交给小邓执行 `MP-JOB-DISPLAY-PREP-01`。 |
 | API 收尾干净 worktree | `.worktrees/codex/api-onboarding-closeout` | `codex/api-onboarding-closeout` | 企业入驻收尾参考，已集成有效切片；不再继续开发。 |
 | 企业端收尾干净 worktree | `.worktrees/codex/enterprise-onboarding-closeout` | `codex/enterprise-onboarding-closeout` | 企业入驻收尾参考，已集成有效切片；不再继续开发。 |
