@@ -51,12 +51,14 @@
 4. 2026-06-30 已将三端收尾原子提交集成到主 worktree：`14fe46b` shared-kernel 企业入驻契约、`25130b0` 企业端 current session 透传、`d12c1f2` 平台端审核 API 路径修正。
 5. 2026-06-30 第二批双轨提交也已集成：`b28c535` API 运行时代码消费 shared-kernel 企业入驻契约、`407313e` 平台端审核 API endpoint 守卫收紧、`fff4336` 企业端 handoff 标记已集成并进入 E2E 准备。
 6. 主集成验证已通过：`@nuanyi/shared-kernel typecheck/lint/build`、`@nuanyi/api test/typecheck/lint/build`、`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`；第二批集成后已复跑 API test/typecheck/lint/build、企业端 typecheck/lint/build、平台端 typecheck/lint/build。
-7. 企业入驻 API 仍是 dev/in-memory 联调形态，重启 API 会清空测试记录；尚未落 Prisma 持久化。
-8. 前端不得绕过 adapter 直接请求旧 fixture 或页面内拼 API。
-9. 企业入驻唯一性口径：`企业管理员手机号 + 统一社会信用代码 + 企业全称`。
-10. 平台列表展示当前态；历史提交、驳回、通过进入日志。
-11. 日志接口和日志抽屉必须支持分页，默认 `page=1&pageSize=10`。
-12. 所有前端业务时间展示统一 `YYYY-MM-DD HH:mm:ss`；API 可返回 ISO。
+7. 2026-06-30 用户已在主集成服务完成页面验收：企业端提交审核、平台端查看/审核、日志、审核后企业端状态刷新均通过。
+8. 本轮联调中修复并提交两处路由问题：`7c9bda7` API 全局前缀对齐 `/api/v1`，`cece588` 企业端 adapter 默认同源路径对齐 `/api/v1`。
+9. 企业入驻 API 仍是 dev/in-memory 联调形态，重启 API 会清空测试记录；尚未落 Prisma 持久化。
+10. 前端不得绕过 adapter 直接请求旧 fixture 或页面内拼 API。
+11. 企业入驻唯一性口径：`企业管理员手机号 + 统一社会信用代码 + 企业全称`。
+12. 平台列表展示当前态；历史提交、驳回、通过进入日志。
+13. 日志接口和日志抽屉必须支持分页，默认 `page=1&pageSize=10`。
+14. 所有前端业务时间展示统一 `YYYY-MM-DD HH:mm:ss`；API 可返回 ISO。
 
 ## 3.1 双轨节奏
 
@@ -72,9 +74,9 @@
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小习 | 主集成服务验收支持 | `API-RUNTIME-SHARED-KERNEL-01` 已集成；下一步等老梁启动 API 后支持接口级 E2E，不再扩 Prisma/session/RBAC。 |
-| 小蒋 | `EW-COMPANY-ONBOARDING-E2E-01` | 等主集成服务起来后，复核企业端提交、成功页确定刷新 current、驳回保留表单、通过后状态刷新；页面点击交给用户。 |
-| 小毛 | `ADMIN-COMPANY-ONBOARDING-E2E-01` | 等主集成服务起来后，复核列表、详情、日志分页、通过/驳回、409 中文提示、操作后刷新；页面点击交给用户。 |
+| 小习 | 企业入驻闭环已验收；准备职位流程 API 准入 | 先不扩企业入驻；职位流程开工前必须定状态机、DTO、日志、分页、session/RBAC 边界。 |
+| 小蒋 | 企业入驻闭环已验收；等待职位流程企业端任务 | 职位流程不得恢复页面 mock；先等 API 契约和 adapter 边界。 |
+| 小毛 | 企业入驻闭环已验收；等待职位流程平台端任务 | 职位审核必须从日志、当前态、权限、刷新机制开始设计，不做后补按钮。 |
 | 小邓 | 暂停 | 小程序先不处理；不参与企业入驻审核闭环。 |
 
 ## 5. 硬门禁
