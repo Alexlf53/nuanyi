@@ -121,6 +121,14 @@ a {
   background: var(--enterprise-bg);
 }
 
+.enterprise-content .ant-table-wrapper {
+  max-width: 100%;
+}
+
+.enterprise-content .ant-table-content {
+  overflow-x: auto;
+}
+
 .enterprise-content-inner {
   width: 100%;
 }
@@ -336,6 +344,95 @@ a {
   width: 100%;
   height: auto;
   border-radius: 8px;
+}
+
+.enterprise-job-detail-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.enterprise-job-detail-field {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #eef2f7;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.enterprise-job-detail-field-wide {
+  grid-column: 1 / -1;
+}
+
+.enterprise-job-detail-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.enterprise-job-detail-value {
+  display: block;
+  color: #172033;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.enterprise-job-actions .ant-btn-link {
+  padding-inline: 0;
+}
+
+.enterprise-job-editor-section {
+  width: 100%;
+  padding: 12px 14px 14px;
+  border: 1px solid #eef2f7;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.enterprise-job-editor-section + .enterprise-job-editor-section {
+  margin-top: 14px;
+}
+
+.enterprise-job-editor-section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin: -12px -14px 14px;
+  padding: 7px 14px;
+  border-bottom: 1px solid #eef2f7;
+  border-radius: 8px 8px 0 0;
+  background: #f8fafc;
+}
+
+.enterprise-job-editor-section-accent {
+  display: inline-block;
+  width: 3px;
+  height: 16px;
+  border-radius: 999px;
+  background: #10a7a3;
+}
+
+.enterprise-job-editor-section-title {
+  color: #172033;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+.enterprise-job-editor-section-body {
+  width: 100%;
+}
+
+.enterprise-job-editor-section-body .ant-form-item-label > label {
+  font-weight: 400;
+}
+
+.enterprise-job-action-row {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(42px, 1fr));
+  width: 100%;
 }
 
 nextjs-portal,
