@@ -283,6 +283,10 @@ async function resolveApiErrorMessage(response: Response): Promise<string> {
 }
 
 function toReadableCompanyOnboardingApiError(message: string): string {
+  if (message.includes('unifiedSocialCreditCode')) {
+    return '统一社会信用代码需为18位英文或数字';
+  }
+
   if (message.includes('recruitmentContactMobile') && message.includes('invalid')) {
     return '招聘联系人手机号格式不正确';
   }

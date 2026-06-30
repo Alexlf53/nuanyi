@@ -54,6 +54,7 @@ export const recognizedLicenseFields = {
 
 // 联系座机号为可选字段；真实字段来源以 API REAL-03 后的企业入驻 DTO 为准。
 export const landlinePhonePattern = /^0\d{2,3}-?\d{8}$/;
+export const creditCodePattern = /^[A-Za-z0-9]{18}$/;
 
 export const emptyCompanyOnboardingFormValues: CompanyOnboardingFormValues = {
   companyName: '',

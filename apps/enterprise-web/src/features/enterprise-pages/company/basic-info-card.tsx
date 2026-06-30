@@ -10,6 +10,7 @@ import {
   accessibilityOptions,
   companyIndustryOptions,
   companyNatureOptions,
+  creditCodePattern,
 } from './company-onboarding-constants';
 import type {
   CompanyOnboardingFormValues,
@@ -96,9 +97,16 @@ export function CompanyInfoCard({
             label="统一社会信用代码"
             name="creditCode"
             help="由营业执照 OCR 自动填入，可重新上传营业执照更新"
-            rules={[{ required: true, message: '请先上传营业执照识别统一社会信用代码' }]}
+            rules={[
+              { required: true, message: '请先上传营业执照识别统一社会信用代码' },
+              { pattern: creditCodePattern, message: '统一社会信用代码需为18位英文或数字' },
+            ]}
           >
-            <Input disabled={!values.licenseUploaded} placeholder="上传营业执照后自动填入，可人工修改" />
+            <Input
+              disabled={!values.licenseUploaded}
+              maxLength={18}
+              placeholder="上传营业执照后自动填入，可人工修改"
+            />
           </Form.Item>
         </Col>
         <Col xs={24} lg={12}>
