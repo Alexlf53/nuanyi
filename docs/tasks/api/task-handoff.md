@@ -12,8 +12,50 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 职位发布/审核/展示闭环 |
-| 当前任务 | `JOB-API-DELETE-OFFLINE-01` |
-| 任务状态 | 已按最新规则放开已下架职位删除；删除仍禁止 pending_audit/approved/published |
+| 当前任务 | `JOB-API-REPUBLISH-OFFLINE-01` |
+| 任务状态 | 已修复已下架职位再次上架状态机；`approved/offline -> published` 可上架，其他状态仍拒绝 |
+
+## 本轮交接：JOB-API-REPUBLISH-OFFLINE-01（2026-06-30）
+
+### 目标与根因
+
+用户复现：职位审核通过 -> 上架 -> 下架 -> 再次上架，页面提示“仅审核通过职位可上架”。
+
+根因：`JobPostingDomainService.publish()` 只允许 `job.status === JobStatus.Approved`；`offline -> published` 被错误拦截。
+
+本轮只改 API 职位状态机，不改企业端、平台端、小程序、shared-kernel、Prisma。上一刀 `JOB-API-DELETE-OFFLINE-01` 保留未回滚。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/jobs/job-posting.domain-service.ts` | `publish()` 状态白名单从仅 `approved` 改为 `approved` / `offline`；错误文案同步为“仅审核通过和已下架职位可上架”。 |
+| `apps/api/test/job-posting-flow.test.ts` | 增加回归：审核通过 -> 上架 -> 下架 -> 再上架成功；重复上架仍失败；日志 history 保留 `offline -> published`。 |
+| `docs/tasks/api/task-handoff.md` | 记录状态机修复、验证、风险和 git 状态。 |
+
+本轮未改 `packages/shared-kernel`、未改 Prisma schema/migration、未改企业端/平台端/小程序页面、未改根依赖/lockfile。
+
+### 验证结果
+
+在 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-job-flow`、分支 `codex/job-api-republish-offline-01` 执行：
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api test -- job-posting-flow.test.ts` | 先红后绿；红灯为 `offline -> published` 被 `InvalidTransition` 拦截。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+
+### 未完成风险
+
+1. 当前职位链路仍是 in-memory provider；Prisma adapter 落地时必须保持同一状态机：`approved/offline -> published`，`published` 不允许重复上架。
+2. 上架/下架日志目前写在 in-memory audit history；生产应同时保留状态历史/操作日志，且操作日志不承载业务判断。
+3. 企业端真实验收仍依赖主集成是否合入本 API commit，并重启 API 服务。
+
+### Git 状态
+
+本轮开始时 `codex/job-api-delete-offline-01` worktree 干净；已从当前 HEAD 新建 `codex/job-api-republish-offline-01`。完成后待提交文件仅包含 `apps/api/src/modules/domain/jobs/job-posting.domain-service.ts`、`apps/api/test/job-posting-flow.test.ts` 与本 handoff。
 
 ## 本轮交接：JOB-API-DELETE-OFFLINE-01（2026-06-30）
 

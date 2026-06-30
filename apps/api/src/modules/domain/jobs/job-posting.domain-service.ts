@@ -127,8 +127,8 @@ export class JobPostingDomainService {
   publish(jobId: string, scope: JobPostingScope): JobPostingRecord {
     const job = this.getOwnedJob(jobId, scope);
 
-    if (job.status !== JobStatus.Approved) {
-      throw new JobPostingDomainError(JobPostingErrorCode.InvalidTransition, '仅审核通过职位可上架');
+    if (![JobStatus.Approved, JobStatus.Offline].includes(job.status)) {
+      throw new JobPostingDomainError(JobPostingErrorCode.InvalidTransition, '仅审核通过和已下架职位可上架');
     }
 
     const now = new Date().toISOString();

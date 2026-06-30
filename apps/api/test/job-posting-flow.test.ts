@@ -162,6 +162,13 @@ function runJobPostingReviewFlow() {
     accountId: baseInput.accountId,
   });
   assert.equal(published.status, JobStatus.Published);
+  assert.throws(
+    () => service.publish(published.jobId, { companyId: baseInput.companyId, accountId: baseInput.accountId }),
+    (error) => {
+      assertDomainError(error, JobPostingErrorCode.InvalidTransition);
+      return true;
+    },
+  );
 
   const offline = service.offline(published.jobId, {
     companyId: baseInput.companyId,
@@ -173,11 +180,25 @@ function runJobPostingReviewFlow() {
     false,
   );
 
+  const republished = service.publish(offline.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  assert.equal(republished.status, JobStatus.Published);
+
+  const histories = (service as unknown as { repository: JobPostingRepository }).repository.listAuditHistoryByJobId(
+    republished.jobId,
+  );
+  const republishHistory = histories.find(
+    (entry) => entry.fromStatus === JobStatus.Offline && entry.toStatus === JobStatus.Published,
+  );
+  assert.equal(republishHistory?.operation, '企业上架职位');
+
   const logs = service.getLogs(published.auditTaskId ?? '', { page: 1, pageSize: 2 });
   assert.equal(logs.pagination.page, 1);
   assert.equal(logs.pagination.pageSize, 2);
-  assert.equal(logs.pagination.totalItems >= 4, true);
-  assert.equal(logs.pagination.totalPages >= 2, true);
+  assert.equal(logs.pagination.totalItems >= 5, true);
+  assert.equal(logs.pagination.totalPages >= 3, true);
   assert.equal(logs.logs.length, 2);
 }
 
