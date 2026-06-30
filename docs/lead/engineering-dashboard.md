@@ -74,6 +74,8 @@
 27. 2026-06-30 职位审核状态口径复核：平台端职位审核列表不展示“待人工复核”tab；当前可见 tab 为待审核、全部、已通过、已驳回。`risk_review` 不作为职位审核 MVP 前台筛选入口，若 API 临时返回则按待审核兜底展示。
 28. 同岗位多条记录根因已定位并在主集成修复：企业端带 `jobId` 保存草稿时，API 原先总是新建 `jobId/jobGroupId`，导致修改后再提审成为新职位；现在 `jobId` 走更新原职位路径，审核历史仍按稳定 `jobId` 聚合。
 29. `offline/已下架` 不建议从公共底座删除：它表达“曾上架后主动下架，不进入小程序职位流”，不同于 `approved/not_published` 的“审核通过但待上架”。MVP 页面可弱化或不默认展示已下架 tab，但内部状态和日志应保留。
+30. 职位上下架状态机口径已补充：`approved` 可首次上架为 `published`；`published` 可下架为 `offline`；`offline` 未编辑时可再次上架为 `published`，编辑后才需重新提交审核。API 不得再用“仅 approved 可上架”拦截已下架再上架。
+31. 企业职位真实删除当前是 API 集成阻断，不是企业端 UI 阻断：小习已在 `.worktrees/codex/api-job-flow` 的 `aae0b0c feat(api): add public jobs and enterprise delete` 中实现 `DELETE /api/v1/enterprise/jobs/:jobId`，但该接口尚未合入主集成，当前 3001 仍跑主集成 API；且该 API 规则目前只允许 `draft/audit_rejected` 删除，尚未包含用户最新要求的 `offline/已下架` 可删除。解除前不得让用户继续验真实删除，不得让企业端 mock 假成功。
 
 ## 3.1 双轨节奏
 
@@ -91,7 +93,8 @@
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
 | 小习 | `JOB-API-PRISMA-MIGRATION-PLAN-01` | 已集成到主 worktree，主验证已通过；下一步才是 `JOB-API-PRISMA-01`，入口条件是 schema/计划被接受、测试数据库或 Prisma mock 策略明确。 |
-| 小蒋 | `EW-JOB-DETAIL-DRAWER-01` | 已集成到主 worktree，当前默认 mock，可给用户做页面验收；企业端 handoff 顶部仍有“待提交”旧文案，需小蒋下轮补正。 |
+| 小习 | `JOB-API-DELETE-OFFLINE-01` | 阻断项：补齐 `DELETE /api/v1/enterprise/jobs/:jobId` 对 `offline/已下架` 的删除规则，验证后再进入主集成；未完成前企业端不得宣称真实删除已接通。 |
+| 小蒋 | `EW-JOB-DELETE-RULES-01` | 企业端已收口按钮规则：草稿、审核驳回、已下架显示删除；待审核、已上架禁用。真实删除 adapter 接入等待 API DELETE 合入主集成并支持 `offline`。 |
 | 小毛 | `ADMIN-JOB-DETAIL-FIELDS-03` | 已集成到主 worktree，当前默认 mock，可给用户做页面验收；平台职位详情真实 API 字段仍需后续浏览器联调。 |
 | 小邓 | `MP-RESUME-01` | 先刷新小程序 handoff，统一微信开发者工具预览目录；再从 `.worktrees/codex/mp-job-flow` 继续 `published` 职位展示准备，不接未发布 API。 |
 
