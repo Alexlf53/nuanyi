@@ -4,7 +4,6 @@ import { AuditStatus, AuditType, auditStatusMeta } from '@nuanyi/shared-kernel';
 
 export type JobAuditStatus =
   | AuditStatus.PlatformPending
-  | AuditStatus.RiskReview
   | AuditStatus.Approved
   | AuditStatus.Rejected;
 
@@ -64,7 +63,7 @@ export type JobAuditLogDetail = {
   };
 };
 
-export type JobAuditTabKey = 'pending' | 'all' | 'approved' | 'rejected' | 'risk';
+export type JobAuditTabKey = 'pending' | 'all' | 'approved' | 'rejected';
 
 type ApiResponseEnvelope<T> = {
   success: true;
@@ -297,14 +296,10 @@ function formatBusinessDateTime(value?: string) {
 }
 
 function getAuditStatus(task: JobPostingAuditTaskDto): JobAuditStatus {
-  const value = task.status ?? task.auditStatus;
+  const value = String(task.auditStatus ?? task.status);
 
   if (value === AuditStatus.PlatformPending) {
     return AuditStatus.PlatformPending;
-  }
-
-  if (value === AuditStatus.RiskReview) {
-    return AuditStatus.RiskReview;
   }
 
   if (value === AuditStatus.Approved) {
@@ -315,7 +310,7 @@ function getAuditStatus(task: JobPostingAuditTaskDto): JobAuditStatus {
     return AuditStatus.Rejected;
   }
 
-  if (value === 'pending_audit') {
+  if (value === 'pending_audit' || value === AuditStatus.RiskReview) {
     return AuditStatus.PlatformPending;
   }
 
@@ -466,7 +461,6 @@ export function mapJobPostingAuditLogForDisplay(
 
 export const jobAuditStatusLabelMap: Record<JobAuditStatus, string> = {
   [AuditStatus.PlatformPending]: auditStatusMeta[AuditStatus.PlatformPending].label,
-  [AuditStatus.RiskReview]: auditStatusMeta[AuditStatus.RiskReview].label,
   [AuditStatus.Approved]: auditStatusMeta[AuditStatus.Approved].label,
   [AuditStatus.Rejected]: auditStatusMeta[AuditStatus.Rejected].label,
 };
@@ -485,7 +479,6 @@ function getApiStatusParam(tab?: JobAuditTabKey) {
 
   const apiStatusMap: Record<Exclude<JobAuditTabKey, 'all'>, string> = {
     pending: 'pending_audit',
-    risk: 'risk_review',
     approved: 'approved',
     rejected: 'audit_rejected',
   };
@@ -494,11 +487,11 @@ function getApiStatusParam(tab?: JobAuditTabKey) {
 }
 
 export function canApproveJob(status: JobAuditStatus) {
-  return status === AuditStatus.PlatformPending || status === AuditStatus.RiskReview;
+  return status === AuditStatus.PlatformPending;
 }
 
 export function canRejectJob(status: JobAuditStatus) {
-  return status === AuditStatus.PlatformPending || status === AuditStatus.RiskReview;
+  return status === AuditStatus.PlatformPending;
 }
 
 export const jobAuditApi = {

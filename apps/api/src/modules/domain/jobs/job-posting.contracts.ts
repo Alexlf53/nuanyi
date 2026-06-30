@@ -20,6 +20,7 @@ export type LegacyRangeJobPostingRequestDto = BaseJobPostingRequestDto & {
 };
 
 export type SubmitJobPostingInput = (SubmitJobPostingRequestDto | LegacyRangeJobPostingRequestDto) & {
+  jobId?: string;
   companyId: string;
   companyName: string;
   accountId: string;

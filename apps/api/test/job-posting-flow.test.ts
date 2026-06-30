@@ -369,6 +369,36 @@ function runEncodedCompanyNameHeaderCompatibility() {
   assert.equal(pending.companyName, baseInput.companyName);
 }
 
+function runSaveDraftWithJobIdUpdatesCurrentJob() {
+  const domainService = createService();
+  const service = new EnterpriseJobPostingApplicationService(
+    domainService,
+    new EnterpriseSessionService(),
+  );
+  const headers = {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+    companyName: baseInput.companyName,
+    companyAuthStatus: 'approved',
+  };
+  const draft = service.saveDraft(headers, baseInput);
+  const updated = service.saveDraft(headers, {
+    ...baseInput,
+    jobId: draft.jobId,
+    title: '更新后的职位',
+    city: '宁波市',
+    address: '暖益路 99 号',
+    workAddress: '暖益路 99 号',
+  });
+
+  assert.equal(updated.jobId, draft.jobId);
+  assert.equal(updated.jobGroupId, draft.jobGroupId);
+  assert.equal(updated.title, '更新后的职位');
+  assert.equal(updated.city, '宁波市');
+  assert.equal(updated.address, '暖益路 99 号');
+  assert.equal(domainService.listByCompany(baseInput.companyId).length, 1);
+}
+
 function runCurrentAuditTaskAndJobLogAggregation() {
   const service = createService();
   const draft = service.saveDraft({
@@ -482,6 +512,7 @@ runCompanyAuthGuard();
 runCompanyAuthHeaderBoundary();
 runLegacyNegotiablePayloadCompatibility();
 runEncodedCompanyNameHeaderCompatibility();
+runSaveDraftWithJobIdUpdatesCurrentJob();
 runCurrentAuditTaskAndJobLogAggregation();
 runStaleAuditTaskReviewGuard();
 runRepositoryPortRegression();

@@ -24,7 +24,6 @@ type JobAuditTableProps = {
 
 const auditStatusDotClassMap: Record<JobAuditStatus, string> = {
   platform_pending: 'admin-status-dot-pending',
-  risk_review: 'admin-status-dot-risk',
   approved: 'admin-status-dot-approved',
   rejected: 'admin-status-dot-rejected',
 };

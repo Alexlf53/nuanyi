@@ -7,6 +7,7 @@ import {
 export type EnterpriseJobPostingDto = JobPostingDto;
 
 export interface SaveEnterpriseJobDraftRequestDto {
+  jobId?: string;
   title?: string;
   salaryMode?: JobSalaryMode;
   salaryMin?: number;

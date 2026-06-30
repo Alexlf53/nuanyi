@@ -34,7 +34,6 @@ type JobDetailSection = {
 const jobAuditTabs: Array<{ key: JobAuditTabKey; label: string }> = [
   { key: 'pending', label: '待审核' },
   { key: 'all', label: '全部' },
-  { key: 'risk', label: '待人工复核' },
   { key: 'approved', label: '已通过' },
   { key: 'rejected', label: '已驳回' },
 ];

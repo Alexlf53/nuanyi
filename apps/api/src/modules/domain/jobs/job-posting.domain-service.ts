@@ -24,8 +24,31 @@ export class JobPostingDomainService {
     this.validateSubmission(input);
 
     const now = new Date().toISOString();
+    const payload = this.toJobPayload(input);
+
+    if (input.jobId) {
+      const current = this.getOwnedJob(input.jobId, input);
+
+      if (current.status === JobStatus.PendingAudit || current.status === JobStatus.Published) {
+        throw new JobPostingDomainError(JobPostingErrorCode.InvalidTransition, '当前职位状态不能保存草稿');
+      }
+
+      const updated = this.repository.update({
+        ...current,
+        ...payload,
+        status: JobStatus.Draft,
+        rejectReason: null,
+        reviewedAt: undefined,
+        updatedAt: now,
+        latestUpdatedAt: now,
+        publisherAccountId: input.accountId,
+      });
+
+      return updated;
+    }
+
     const job = this.repository.save({
-      ...this.toJobPayload(input),
+      ...payload,
       status: JobStatus.Draft,
       rejectReason: null,
       createdAt: now,

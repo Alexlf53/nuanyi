@@ -200,30 +200,22 @@ function normalizeJobQuery(query: JobQueryFormValues): EnterpriseJobListQuery {
   return nextQuery;
 }
 
-function matchesPublishTab(job: EnterpriseJobRecord, tab: JobPublishTabKey): boolean {
-  // 当前 Tab 是 mock 页面验收口径；真实 API 分页/统计需改为服务端查询。
-  if (tab === 'all') {
-    return true;
-  }
+function getQueryForPublishTab(tab: JobPublishTabKey, query: JobQueryFormValues): EnterpriseJobListQuery {
+  const nextQuery = normalizeJobQuery(query);
+  delete nextQuery.auditStatus;
+  delete nextQuery.publishStatus;
+
   if (tab === 'draft') {
-    return job.auditStatus === 'draft';
-  }
-  if (tab === 'published') {
-    return job.publishStatus === 'published';
-  }
-  if (tab === 'offline') {
-    return job.publishStatus === 'offline' || job.auditStatus === 'rejected';
+    nextQuery.auditStatus = 'draft';
+  } else if (tab === 'published') {
+    nextQuery.publishStatus = 'published';
+  } else if (tab === 'offline') {
+    nextQuery.publishStatus = 'offline';
+  } else if (tab === 'pending_publish') {
+    nextQuery.auditStatus = 'approved';
   }
 
-  return (
-    job.publishStatus === 'not_published'
-    && job.auditStatus !== 'draft'
-    && job.auditStatus !== 'rejected'
-  );
-}
-
-function getPublishTabCount(jobs: EnterpriseJobRecord[], tab: JobPublishTabKey): number {
-  return jobs.filter((job) => matchesPublishTab(job, tab)).length;
+  return nextQuery;
 }
 
 function JobAuditStatusText({ status }: { status: EnterpriseJobAuditStatus }) {
@@ -301,17 +293,14 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   const [detailLoading, setDetailLoading] = useState(false);
   const [activePublishTab, setActivePublishTab] = useState<JobPublishTabKey>('all');
 
-  const filteredJobs = useMemo(
-    () => jobs.filter((job) => matchesPublishTab(job, activePublishTab)),
-    [activePublishTab, jobs],
-  );
+  const filteredJobs = jobs;
 
   const publishTabItems = useMemo(
     () => (Object.keys(publishTabLabels) as JobPublishTabKey[]).map((key) => ({
       key,
-      label: `${publishTabLabels[key]} ${getPublishTabCount(jobs, key)}`,
+      label: publishTabLabels[key],
     })),
-    [jobs],
+    [],
   );
 
   async function loadJobs(query: JobQueryFormValues = initialQuery) {
@@ -329,6 +318,10 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     } finally {
       setLoading(false);
     }
+  }
+
+  async function refreshActiveTab(tab: JobPublishTabKey = activePublishTab) {
+    await loadJobs(getQueryForPublishTab(tab, queryForm.getFieldsValue(true)));
   }
 
   useEffect(() => {
@@ -424,7 +417,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       setSaving(true);
       await saveEnterpriseJobDraft(toJobDraftInput(values, editingJob?.jobId), sessionContext);
       setEditorOpen(false);
-      await loadJobs(queryForm.getFieldsValue(true));
+      await refreshActiveTab();
       messageApi.success('草稿已保存');
     } catch (error) {
       if (error instanceof Error) {
@@ -443,7 +436,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       // mock 页面也按真实流程处理：提交审核后重新拉列表，避免停留在旧状态。
       await submitEnterpriseJobForReview(savedJob.jobId, sessionContext);
       setEditorOpen(false);
-      await loadJobs(queryForm.getFieldsValue(true));
+      await refreshActiveTab();
       messageApi.success('已提交平台审核');
     } catch (error) {
       if (error instanceof Error) {
@@ -494,7 +487,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
         await deleteEnterpriseJob(job.jobId, sessionContext);
       }
 
-      await loadJobs(queryForm.getFieldsValue(true));
+      await refreshActiveTab();
       messageApi.success(action === 'delete' ? '职位已删除' : `${actionLabelMap[action]}成功`);
     } catch (error) {
       messageApi.warning(error instanceof Error ? error.message : '职位操作暂不可用');
@@ -647,7 +640,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                 form={queryForm}
                 layout="vertical"
                 initialValues={initialQuery}
-                onFinish={(values) => void loadJobs({ ...initialQuery, ...values })}
+                onFinish={(values) => void loadJobs(getQueryForPublishTab(activePublishTab, { ...initialQuery, ...values }))}
               >
                 <Row gutter={[16, 0]}>
                   <Col xs={24} lg={8}>
@@ -702,7 +695,11 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
               <Tabs
                 activeKey={activePublishTab}
                 items={publishTabItems}
-                onChange={(key) => setActivePublishTab(key as JobPublishTabKey)}
+                onChange={(key) => {
+                  const nextTab = key as JobPublishTabKey;
+                  setActivePublishTab(nextTab);
+                  void loadJobs(getQueryForPublishTab(nextTab, queryForm.getFieldsValue(true)));
+                }}
               />
               <Table
                 rowKey="jobId"

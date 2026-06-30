@@ -29,7 +29,7 @@ if (AuditType.JobPosting !== 'job_posting') {
   throw new Error('Job audit must use shared-kernel AuditType.JobPosting.');
 }
 
-const requiredJobAuditTabs = ['pending', 'all', 'risk', 'approved', 'rejected'] as const satisfies readonly JobAuditTabKey[];
+const requiredJobAuditTabs = ['pending', 'all', 'approved', 'rejected'] as const satisfies readonly JobAuditTabKey[];
 
 if (!requiredJobAuditTabs.includes('all')) {
   throw new Error('Job audit tabs must include all.');
