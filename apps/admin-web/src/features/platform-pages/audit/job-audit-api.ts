@@ -34,6 +34,7 @@ export type JobAuditDetail = JobAuditRow & {
   educationRequirement: string;
   salaryMin: string;
   salaryMax: string;
+  salaryNegotiable: '是' | '否';
   workProvince: string;
   workCity: string;
   workDistrict: string;
@@ -114,6 +115,12 @@ export type JobPostingAuditTaskDetailDto = JobPostingAuditTaskDto & {
   salaryMax?: number | string;
   salary_min?: number | string;
   salary_max?: number | string;
+  salaryMode?: string;
+  salary_mode?: string;
+  salaryNegotiable?: boolean;
+  salary_negotiable?: boolean;
+  isSalaryNegotiable?: boolean;
+  is_salary_negotiable?: boolean;
   experienceRequirement?: string;
   experience_requirement?: string;
   educationRequirement?: string;
@@ -138,6 +145,12 @@ export type JobPostingAuditTaskDetailDto = JobPostingAuditTaskDto & {
     salaryMax?: number | string;
     salary_min?: number | string;
     salary_max?: number | string;
+    salaryMode?: string;
+    salary_mode?: string;
+    salaryNegotiable?: boolean;
+    salary_negotiable?: boolean;
+    isSalaryNegotiable?: boolean;
+    is_salary_negotiable?: boolean;
     experienceRequirement?: string;
     experience_requirement?: string;
     educationRequirement?: string;
@@ -492,6 +505,34 @@ function formatOptionalValue(value?: number | string) {
   return String(value);
 }
 
+function safelyDecodeDisplayText(value?: string) {
+  if (!value) {
+    return '-';
+  }
+
+  try {
+    return /%[0-9a-f]{2}/i.test(value) ? decodeURIComponent(value) : value;
+  } catch {
+    return value;
+  }
+}
+
+function isSalaryNegotiable(task: JobPostingAuditTaskDetailDto) {
+  const job = task.job;
+  const salaryMode = task.salaryMode ?? task.salary_mode ?? job?.salaryMode ?? job?.salary_mode;
+  const negotiableValue =
+    task.salaryNegotiable ??
+    task.salary_negotiable ??
+    task.isSalaryNegotiable ??
+    task.is_salary_negotiable ??
+    job?.salaryNegotiable ??
+    job?.salary_negotiable ??
+    job?.isSalaryNegotiable ??
+    job?.is_salary_negotiable;
+
+  return salaryMode === 'negotiable' || salaryMode === '面议' || negotiableValue === true;
+}
+
 function getStringList(primary?: string[], fallback?: string[]) {
   if (Array.isArray(primary)) {
     return primary.filter(Boolean);
@@ -509,7 +550,7 @@ export function mapJobPostingAuditTaskForDisplay(task: JobPostingAuditTaskDto): 
     auditTaskId: task.auditTaskId,
     jobId: task.jobId,
     jobTitle: task.title ?? task.jobTitle ?? '未命名职位',
-    companyName: task.companyName,
+    companyName: safelyDecodeDisplayText(task.companyName),
     auditStatus: getAuditStatus(task),
     listingStatus: getListingStatus(task.listingStatus ?? task.status),
     submittedAt: formatBusinessDateTime(task.submittedAt),
@@ -528,6 +569,7 @@ export function mapJobPostingAuditDetailForDisplay(task: JobPostingAuditTaskDeta
     educationRequirement: task.educationRequirement ?? task.education_requirement ?? job?.educationRequirement ?? job?.education_requirement ?? '-',
     salaryMin: formatOptionalValue(task.salaryMin ?? task.salary_min ?? job?.salaryMin ?? job?.salary_min),
     salaryMax: formatOptionalValue(task.salaryMax ?? task.salary_max ?? job?.salaryMax ?? job?.salary_max),
+    salaryNegotiable: isSalaryNegotiable(task) ? '是' : '否',
     workProvince: task.workProvince ?? task.work_province ?? job?.workProvince ?? job?.work_province ?? '-',
     workCity: task.workCity ?? task.work_city ?? job?.workCity ?? job?.work_city ?? '-',
     workDistrict: task.workDistrict ?? task.work_district ?? job?.workDistrict ?? job?.work_district ?? '-',
@@ -562,7 +604,7 @@ export function mapJobPostingAuditLogForDisplay(
     auditTaskId: detail.auditTaskId ?? auditTaskId,
     profile: {
       jobTitle: detail.profile?.title ?? detail.profile?.jobTitle ?? '-',
-      companyName: detail.profile?.companyName ?? '-',
+      companyName: safelyDecodeDisplayText(detail.profile?.companyName),
     },
     logs: detail.logs.map((log) => ({
       operation: log.operation ?? '-',

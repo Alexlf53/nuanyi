@@ -40,7 +40,7 @@ const apiListItemSample = {
   auditType: AuditType.JobPosting,
   jobId: 'job-api-sample',
   title: '无障碍测试工程师',
-  companyName: '上海启明软件有限公司',
+  companyName: '%E4%B8%8A%E6%B5%B7%E5%90%AF%E6%98%8E%E8%BD%AF%E4%BB%B6%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8',
   status: 'pending_audit',
   submittedAt: '2026-06-30T01:00:00.000Z',
   latestUpdatedAt: '2026-06-30T02:00:00.000Z',
@@ -53,6 +53,10 @@ if (mappedListItem.jobTitle !== apiListItemSample.title) {
   throw new Error('Job audit API title must map to display jobTitle.');
 }
 
+if (mappedListItem.companyName !== '上海启明软件有限公司') {
+  throw new Error('Job audit companyName must safely decode URI-encoded API values.');
+}
+
 if (mappedListItem.auditStatus !== AuditStatus.PlatformPending) {
   throw new Error('Job audit API pending_audit status must map to platform pending audit.');
 }
@@ -62,6 +66,7 @@ const apiDetailSample = {
   status: 'approved',
   description: '负责 Web 和小程序无障碍体验测试，输出问题清单和修复建议。',
   address: '上海市杨浦区国定路 335 号',
+  salaryMode: 'negotiable',
   salaryMin: 9000,
   salaryMax: 13000,
   experienceRequirement: '3-5 年',
@@ -80,6 +85,7 @@ if (
   mappedDetail.workAddress !== apiDetailSample.address ||
   mappedDetail.experienceRequirement !== apiDetailSample.experienceRequirement ||
   mappedDetail.educationRequirement !== apiDetailSample.educationRequirement ||
+  mappedDetail.salaryNegotiable !== '是' ||
   mappedDetail.salaryMin !== String(apiDetailSample.salaryMin) ||
   mappedDetail.salaryMax !== String(apiDetailSample.salaryMax) ||
   mappedDetail.workProvince !== apiDetailSample.workProvince ||
@@ -93,7 +99,7 @@ if (
 const apiLogsSample = {
   profile: {
     title: '无障碍测试工程师',
-    companyName: '上海启明软件有限公司',
+    companyName: '%E4%B8%8A%E6%B5%B7%E5%90%AF%E6%98%8E%E8%BD%AF%E4%BB%B6%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8',
   },
   logs: [
     {
@@ -122,4 +128,8 @@ if (mappedLogs.pagination.total !== apiLogsSample.pagination.totalItems) {
 
 if (mappedLogs.profile.jobTitle !== apiLogsSample.profile.title) {
   throw new Error('Job audit logs profile.title must map to display jobTitle.');
+}
+
+if (mappedLogs.profile.companyName !== '上海启明软件有限公司') {
+  throw new Error('Job audit logs profile companyName must safely decode URI-encoded API values.');
 }

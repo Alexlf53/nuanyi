@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-06-30 14:54 CST
+更新日期：2026-06-30 15:27 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -12,8 +12,122 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 职位发布审核平台开户 |
-| 当前任务 | `ADMIN-JOB-AUDIT-ERROR-UX-01` |
-| 任务状态 | 已完成职位审核页高亮错误提示降噪，待集成复核 |
+| 当前任务 | `ADMIN-JOB-AUDIT-DETAIL-FIELDS-04` |
+| 任务状态 | 已完成职位审核详情展示修复，待集成复核 |
+
+## ADMIN-JOB-AUDIT-DETAIL-FIELDS-04 平台端职位审核详情展示修复
+
+任务：用户反馈职位审核详情企业名显示 URL 编码、薪资面议不明确、职位详情换行丢失；同时同职位多次提审/日志不全由 API 侧处理，平台端不做前端聚合。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts`
+   - 增加 `safelyDecodeDisplayText`，对 API 返回的 URI 编码企业名做安全 decode 兜底；decode 失败保持原文。
+   - 列表 `companyName`、详情 `companyName`、日志 profile `companyName` 都走 decode 兜底。
+   - 增加 `salaryNegotiable` 展示字段，兼容 `salaryMode/salary_mode === 'negotiable'`、`'面议'`、`salaryNegotiable/salary_negotiable/isSalaryNegotiable/is_salary_negotiable` 布尔字段，也兼容嵌套 `job` 字段。
+2. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - 职位基础信息增加“是否薪资面议”。
+   - 职位详情字段使用专用展示节点，保留原有换行。
+3. `apps/admin-web/src/app/globals.css`
+   - 新增 `.admin-job-content-text`，使用 `white-space: pre-wrap` 和 `word-break: break-word`，避免职位详情挤成一段或溢出。
+4. `apps/admin-web/src/features/platform-pages/audit/job-audit.typecheck.ts`
+   - 增加 URI 编码企业名 decode 守卫。
+   - 增加薪资面议映射守卫。
+   - 增加日志 profile 企业名 decode 守卫。
+5. 未改动：
+   - 不改 API、企业端、小程序、shared-kernel、根依赖或 lockfile。
+   - 不在前端按企业名+岗位名聚合同职位多次提审；列表 current audit、日志完整性继续以 API 返回为准。
+
+前端兜底与 API 依赖：
+
+1. 企业名称 decode 是前端展示兜底，最终仍应由 API 返回真实企业名。
+2. 薪资面议字段已兼容多种旧/新字段名；最终以小习 API/shared-kernel 契约收口为准。
+3. 同职位多次提审列表重复、日志不全是 API current audit/log 聚合问题，平台端本轮不做本地合并，避免遮蔽真实接口问题。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+curl -I --max-time 5 http://127.0.0.1:3405/audit/job-postings
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
+4. `/audit/job-postings` HTTP 200：通过。
+
+风险：
+
+1. 如果 API 继续返回编码企业名，平台端能展示解码兜底，但源头仍需 API 修复。
+2. 如果 API 最终采用不同薪资面议字段名，需要按最终 shared-kernel/API DTO 再收口。
+3. 多次提审当前态与日志完整性依赖 API，不在前端聚合。
+
+git 状态：本轮预期只包含 `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts`、`apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`、`apps/admin-web/src/features/platform-pages/audit/job-audit.typecheck.ts`、`apps/admin-web/src/app/globals.css`、`docs/tasks/admin-web/task-handoff.md`。
+
+## ADMIN-SYSTEM-ERROR-TOAST-01 平台端系统错误 toast 化
+
+任务：用户规则要求后续系统报错统一用 toast，不要高亮块；toast 文案自主定义且不泄露账号、密码、URL、token、后端原始错误。本轮只处理平台端审核相关系统/接口加载失败，不改企业端/API/小程序。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/audit-page.tsx`
+   - 移除企业入驻审核列表加载失败的红色 `Alert`。
+   - 列表加载失败 toast 固定为 `加载失败`；表格区域保留低噪音空态和普通“重新拉取”按钮。
+   - 审核提交失败 toast 收敛为 `操作失败`、`任务不存在`、`状态已变化`，不透出后端原始错误。
+2. `apps/admin-web/src/features/platform-pages/audit/company-detail-page.tsx`
+   - 移除企业入驻详情加载失败红色 `Alert`。
+   - 详情加载失败 toast 固定为 `加载失败`；详情区域显示普通空态和“重新拉取”按钮。
+   - 审核操作失败 toast 收敛为短文案，不透出后端原始错误。
+3. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - 移除职位详情 Drawer 加载失败红色 `Alert`。
+   - 列表、详情、日志加载失败统一 toast `加载失败`；详情失败保留普通空态和“重新拉取”。
+   - 职位审核操作失败 toast 收敛为短文案。
+4. `apps/admin-web/src/features/platform-pages/audit/company-audit-log-drawer.tsx`
+   - 日志加载失败不再显示红色 `Alert`，改为普通空态 `日志加载失败`。
+5. `apps/admin-web/src/features/platform-pages/audit/job-audit-log-drawer.tsx`
+   - 日志加载失败不再显示红色 `Alert`，改为普通空态 `日志加载失败`。
+6. 未改动：
+   - 未恢复 mock。
+   - 未改 API adapter 契约。
+   - 未触碰企业端、API、小程序、shared-kernel、根依赖或 lockfile。
+
+toast 文案约定：
+
+1. 系统/接口加载失败：`加载失败`。
+2. 审核操作失败：`操作失败`。
+3. 任务不存在：`任务不存在`。
+4. 旧任务/状态冲突：`状态已变化`。
+5. 不在 toast 中展示后端原始 message、URL、账号、密码、token。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+curl -I --max-time 5 http://127.0.0.1:3405/audit/company-onboarding
+curl -I --max-time 5 http://127.0.0.1:3405/audit/job-postings
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物继续包含 `/audit/company-onboarding`、`/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
+4. `/audit/company-onboarding` HTTP 200：通过。
+5. `/audit/job-postings` HTTP 200：通过。
+
+风险：
+
+1. 本轮只覆盖平台端审核相关页面和日志 Drawer；`dashboard/risk/settings` 等早期骨架 mock 页面如进入真实验收，需要单独收口。
+2. 业务成功/驳回结果提示保留原文案；本轮只处理系统错误/接口失败类。
+3. 错误详情不再显性展示给用户，后续如需排障应走日志/监控，不应把原始错误暴露到页面。
+
+git 状态：本轮预期只包含 `apps/admin-web/src/features/platform-pages/audit/audit-page.tsx`、`apps/admin-web/src/features/platform-pages/audit/company-detail-page.tsx`、`apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`、`apps/admin-web/src/features/platform-pages/audit/company-audit-log-drawer.tsx`、`apps/admin-web/src/features/platform-pages/audit/job-audit-log-drawer.tsx`、`docs/tasks/admin-web/task-handoff.md`。
 
 ## ADMIN-JOB-AUDIT-ERROR-UX-01 平台端去掉职位审核页高亮错误提示
 

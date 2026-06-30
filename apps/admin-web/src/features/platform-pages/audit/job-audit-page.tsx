@@ -56,6 +56,7 @@ const jobDetailSections: JobDetailSection[] = [
       { key: 'jobTitle', label: '职位名称' },
       { key: 'experienceRequirement', label: '经验要求' },
       { key: 'educationRequirement', label: '学历要求' },
+      { key: 'salaryNegotiable', label: '是否薪资面议' },
       { key: 'salaryMin', label: '最低薪资' },
       { key: 'salaryMax', label: '最高薪资' },
     ],
@@ -155,6 +156,10 @@ function renderJobDetailValue(detail: JobAuditDetail, field: JobDetailField) {
         ))}
       </Space>
     );
+  }
+
+  if (field.key === 'jobContent') {
+    return <div className="admin-job-content-text">{value ? String(value) : '-'}</div>;
   }
 
   return value ? String(value) : '-';
