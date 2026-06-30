@@ -5,7 +5,8 @@ import { AuditStatus, AuditType, auditStatusMeta } from '@nuanyi/shared-kernel';
 export type JobAuditStatus =
   | AuditStatus.PlatformPending
   | AuditStatus.Approved
-  | AuditStatus.Rejected;
+  | AuditStatus.Rejected
+  | 'not_audit_task';
 
 export type JobListingStatus = 'draft' | 'pending' | 'online' | 'offline';
 export type JobPostingApiStatus =
@@ -322,7 +323,7 @@ function getAuditStatus(task: JobPostingAuditTaskDto): JobAuditStatus {
     return AuditStatus.Approved;
   }
 
-  return AuditStatus.PlatformPending;
+  return 'not_audit_task';
 }
 
 function getListingStatus(value?: string): JobListingStatus {
@@ -463,6 +464,7 @@ export const jobAuditStatusLabelMap: Record<JobAuditStatus, string> = {
   [AuditStatus.PlatformPending]: auditStatusMeta[AuditStatus.PlatformPending].label,
   [AuditStatus.Approved]: auditStatusMeta[AuditStatus.Approved].label,
   [AuditStatus.Rejected]: auditStatusMeta[AuditStatus.Rejected].label,
+  not_audit_task: '非审核任务',
 };
 
 export const jobListingStatusLabelMap: Record<JobListingStatus, string> = {

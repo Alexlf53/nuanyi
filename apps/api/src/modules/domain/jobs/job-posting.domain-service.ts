@@ -189,8 +189,13 @@ export class JobPostingDomainService {
   }
 
   listAuditTasks(query: { status?: JobStatus }) {
+    const status = query.status;
+    const auditStatuses = [JobStatus.PendingAudit, JobStatus.AuditRejected, JobStatus.Approved];
+
     return {
-      items: this.repository.listAuditTasks(query.status),
+      items: this.repository
+        .listAuditTasks(status)
+        .filter((task) => auditStatuses.includes(task.status)),
     };
   }
 

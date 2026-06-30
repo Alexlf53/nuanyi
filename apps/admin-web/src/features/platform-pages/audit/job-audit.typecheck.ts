@@ -61,6 +61,15 @@ if (mappedListItem.auditStatus !== AuditStatus.PlatformPending) {
   throw new Error('Job audit API pending_audit status must map to platform pending audit.');
 }
 
+const offlineListItem = mapJobPostingAuditTaskForDisplay({
+  ...apiListItemSample,
+  status: 'offline',
+});
+
+if (offlineListItem.auditStatus === AuditStatus.PlatformPending) {
+  throw new Error('Job audit API offline status must not map to platform pending audit.');
+}
+
 const apiDetailSample = {
   ...apiListItemSample,
   status: 'approved',

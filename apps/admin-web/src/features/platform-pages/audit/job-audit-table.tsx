@@ -26,6 +26,7 @@ const auditStatusDotClassMap: Record<JobAuditStatus, string> = {
   platform_pending: 'admin-status-dot-pending',
   approved: 'admin-status-dot-approved',
   rejected: 'admin-status-dot-rejected',
+  not_audit_task: 'admin-status-dot-muted',
 };
 
 function renderAuditStatus(status: JobAuditStatus) {

@@ -297,6 +297,10 @@ nextjs-static-indicator-toast-wrapper {
   background: #cf1322;
 }
 
+.admin-status-dot-muted {
+  background: #9ca3af;
+}
+
 .admin-job-detail-drawer .ant-drawer-body {
   padding: 20px;
 }

@@ -162,6 +162,10 @@ function runJobPostingReviewFlow() {
     accountId: baseInput.accountId,
   });
   assert.equal(offline.status, JobStatus.Offline);
+  assert.equal(
+    service.listAuditTasks({}).items.some((task) => task.jobId === offline.jobId),
+    false,
+  );
 
   const logs = service.getLogs(published.auditTaskId ?? '', { page: 1, pageSize: 2 });
   assert.equal(logs.pagination.page, 1);
