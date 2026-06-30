@@ -1,9 +1,6 @@
 'use client';
 
 import {
-  AuditOutlined,
-  CloudUploadOutlined,
-  DownCircleOutlined,
   EditOutlined,
   EyeOutlined,
   FileSearchOutlined,
@@ -26,8 +23,8 @@ import {
   Row,
   Select,
   Space,
-  Statistic,
   Table,
+  Tabs,
   Tag,
   Typography,
   message,
@@ -49,12 +46,6 @@ import {
   type EnterpriseJobRecord,
   type EnterpriseJobPublishStatus,
 } from './jobs/job-management-adapter';
-
-const publishGuidelines = [
-  '职位名称、薪资和工作城市需与线下招聘材料一致。',
-  '涉及无障碍办公支持时，请在职位说明中写明可提供的具体条件。',
-  '重新提交审核前，先处理平台返回的材料补充提醒。',
-];
 
 const auditStatusMeta: Record<EnterpriseJobAuditStatus, { label: string; color: string }> = {
   draft: { label: '草稿', color: 'default' },
@@ -84,14 +75,74 @@ const initialQuery: EnterpriseJobListQuery = {
 };
 
 type JobEditorValues = Pick<EnterpriseJobRecord, 'title' | 'city' | 'salaryText' | 'workAddress' | 'description'>;
+type JobPublishTabKey = 'all' | 'pending_publish' | 'published' | 'offline' | 'draft';
+type JobQueryFormValues = Omit<EnterpriseJobListQuery, 'auditStatus' | 'publishStatus'> & {
+  auditStatus?: EnterpriseJobAuditStatus | 'all';
+  publishStatus?: EnterpriseJobPublishStatus | 'draft' | 'all';
+};
+
+const publishTabLabels: Record<JobPublishTabKey, string> = {
+  all: '全部',
+  pending_publish: '待上架',
+  published: '已上架',
+  offline: '已下架',
+  draft: '草稿',
+};
+
+function normalizeJobQuery(query: JobQueryFormValues): EnterpriseJobListQuery {
+  const nextQuery: EnterpriseJobListQuery = {
+    page: query.page ?? initialQuery.page,
+    pageSize: query.pageSize ?? initialQuery.pageSize,
+  };
+
+  if (query.keyword?.trim()) {
+    nextQuery.keyword = query.keyword.trim();
+  }
+  if (query.auditStatus && query.auditStatus !== 'all') {
+    nextQuery.auditStatus = query.auditStatus;
+  }
+  if (query.publishStatus && query.publishStatus !== 'all' && query.publishStatus !== 'draft') {
+    nextQuery.publishStatus = query.publishStatus;
+  }
+  if (query.publishStatus === 'draft') {
+    nextQuery.auditStatus = 'draft';
+  }
+
+  return nextQuery;
+}
+
+function matchesPublishTab(job: EnterpriseJobRecord, tab: JobPublishTabKey): boolean {
+  // 当前 Tab 是 mock 页面验收口径；真实 API 分页/统计需改为服务端查询。
+  if (tab === 'all') {
+    return true;
+  }
+  if (tab === 'draft') {
+    return job.auditStatus === 'draft';
+  }
+  if (tab === 'published') {
+    return job.publishStatus === 'published';
+  }
+  if (tab === 'offline') {
+    return job.publishStatus === 'offline' || job.auditStatus === 'rejected';
+  }
+
+  return (
+    job.publishStatus === 'not_published'
+    && job.auditStatus !== 'draft'
+    && job.auditStatus !== 'rejected'
+  );
+}
+
+function getPublishTabCount(jobs: EnterpriseJobRecord[], tab: JobPublishTabKey): number {
+  return jobs.filter((job) => matchesPublishTab(job, tab)).length;
+}
 
 export function JobsManagementBoard({ session }: { session: EnterpriseSession }) {
   const [messageApi, messageContextHolder] = message.useMessage();
-  const [queryForm] = Form.useForm<EnterpriseJobListQuery>();
+  const [queryForm] = Form.useForm<JobQueryFormValues>();
   const [editorForm] = Form.useForm<JobEditorValues>();
   const sessionContext = useMemo(() => createEnterpriseJobSessionContext(session), [session]);
   const [jobs, setJobs] = useState<EnterpriseJobRecord[]>([]);
-  const [total, setTotal] = useState(0);
   const [apiReady, setApiReady] = useState(true);
   const [notice, setNotice] = useState<string>();
   const [loading, setLoading] = useState(true);
@@ -102,46 +153,31 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   const [detailJob, setDetailJob] = useState<EnterpriseJobRecord>();
   const [saving, setSaving] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [activePublishTab, setActivePublishTab] = useState<JobPublishTabKey>('all');
 
-  const summaryItems = useMemo(() => ([
-    {
-      title: '在招职位',
-      value: jobs.filter((job) => job.publishStatus === 'published').length,
-      suffix: '个',
-      icon: <FileSearchOutlined />,
-    },
-    {
-      title: '待审核',
-      value: jobs.filter((job) => job.auditStatus === 'platform_pending').length,
-      suffix: '个',
-      icon: <AuditOutlined />,
-    },
-    {
-      title: '草稿',
-      value: jobs.filter((job) => job.auditStatus === 'draft').length,
-      suffix: '个',
-      icon: <EditOutlined />,
-    },
-    {
-      title: '已下架',
-      value: jobs.filter((job) => job.publishStatus === 'offline').length,
-      suffix: '个',
-      icon: <DownCircleOutlined />,
-    },
-  ]), [jobs]);
+  const filteredJobs = useMemo(
+    () => jobs.filter((job) => matchesPublishTab(job, activePublishTab)),
+    [activePublishTab, jobs],
+  );
 
-  async function loadJobs(query: EnterpriseJobListQuery = initialQuery) {
+  const publishTabItems = useMemo(
+    () => (Object.keys(publishTabLabels) as JobPublishTabKey[]).map((key) => ({
+      key,
+      label: `${publishTabLabels[key]} ${getPublishTabCount(jobs, key)}`,
+    })),
+    [jobs],
+  );
+
+  async function loadJobs(query: JobQueryFormValues = initialQuery) {
     setLoading(true);
     setLoadError(undefined);
     try {
-      const result = await listEnterpriseJobs(query, sessionContext);
+      const result = await listEnterpriseJobs(normalizeJobQuery(query), sessionContext);
       setJobs(result.items);
-      setTotal(result.total);
       setApiReady(result.apiReady);
       setNotice(result.message);
     } catch (error) {
       setJobs([]);
-      setTotal(0);
       setApiReady(false);
       setLoadError(error instanceof Error ? error.message : '职位列表加载失败');
     } finally {
@@ -158,7 +194,6 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
           return;
         }
         setJobs(result.items);
-        setTotal(result.total);
         setApiReady(result.apiReady);
         setNotice(result.message);
         setLoadError(undefined);
@@ -168,7 +203,6 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
           return;
         }
         setJobs([]);
-        setTotal(0);
         setApiReady(false);
         setLoadError(error instanceof Error ? error.message : '职位列表加载失败');
       })
@@ -373,33 +407,12 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
             <Typography.Title level={2} style={{ margin: 0 }}>
               职位管理
             </Typography.Title>
-            <Typography.Paragraph type="secondary" style={{ maxWidth: 760, margin: 0 }}>
-              维护企业招聘职位、跟进平台审核结果，并快速查看每个职位的投递情况。
-            </Typography.Paragraph>
-          </Space>
-          <Space>
-            <Button icon={<CloudUploadOutlined />} disabled={!apiReady}>
-              导入职位
-            </Button>
-            <Button type="primary" icon={<PlusOutlined />} disabled={!apiReady} onClick={openCreateDrawer}>
-              发布职位
-            </Button>
           </Space>
         </Flex>
       </Card>
 
-      <Row gutter={[16, 16]}>
-        {summaryItems.map((item) => (
-          <Col key={item.title} xs={24} md={12} xl={6}>
-            <Card>
-              <Statistic title={item.title} value={item.value} suffix={item.suffix} prefix={item.icon} />
-            </Card>
-          </Col>
-        ))}
-      </Row>
-
       <Row gutter={[16, 16]} align="stretch">
-        <Col xs={24} xl={18}>
+        <Col span={24}>
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
             <Card>
               <Form
@@ -415,11 +428,12 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={12} lg={5}>
-                    <Form.Item label="职位状态" name="publishStatus">
+                    <Form.Item label="上架状态" name="publishStatus">
                       <Select
-                        placeholder="全部状态"
-                        allowClear
+                        placeholder="全部"
                         options={[
+                          { value: 'all', label: '全部' },
+                          { value: 'draft', label: '草稿' },
                           { value: 'not_published', label: '未上架' },
                           { value: 'published', label: '已上架' },
                           { value: 'offline', label: '已下架' },
@@ -431,9 +445,8 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                     <Form.Item label="审核状态" name="auditStatus">
                       <Select
                         placeholder="全部审核状态"
-                        allowClear
                         options={[
-                          { value: 'draft', label: '草稿' },
+                          { value: 'all', label: '全部' },
                           { value: 'platform_pending', label: '待平台审核' },
                           { value: 'approved', label: '审核通过' },
                           { value: 'rejected', label: '审核驳回' },
@@ -451,10 +464,14 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                           icon={<ReloadOutlined />}
                           onClick={() => {
                             queryForm.resetFields();
+                            setActivePublishTab('all');
                             void loadJobs(initialQuery);
                           }}
                         >
                           重置
+                        </Button>
+                        <Button type="primary" icon={<PlusOutlined />} disabled={!apiReady} onClick={openCreateDrawer}>
+                          发布职位
                         </Button>
                       </Space>
                     </Form.Item>
@@ -467,6 +484,11 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
               title="职位列表"
               extra={<Typography.Text type="secondary">状态与可执行动作以后端返回为准</Typography.Text>}
             >
+              <Tabs
+                activeKey={activePublishTab}
+                items={publishTabItems}
+                onChange={(key) => setActivePublishTab(key as JobPublishTabKey)}
+              />
               {notice ? (
                 <Alert
                   type="info"
@@ -487,7 +509,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
               <Table
                 rowKey="jobId"
                 columns={jobColumns}
-                dataSource={jobs}
+                dataSource={filteredJobs}
                 loading={loading}
                 locale={{
                   emptyText: (
@@ -497,40 +519,9 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                     />
                   ),
                 }}
-                pagination={{ pageSize: initialQuery.pageSize, total, showSizeChanger: false }}
+                pagination={{ pageSize: initialQuery.pageSize, total: filteredJobs.length, showSizeChanger: false }}
                 scroll={{ x: 1044 }}
               />
-            </Card>
-          </Space>
-        </Col>
-
-        <Col xs={24} xl={6}>
-          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <Card title="审核提醒">
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description="职位审核提醒等待 API 返回"
-              />
-            </Card>
-
-            <Card title="发布规范">
-              <Space orientation="vertical" size={0} style={{ width: '100%' }}>
-                {publishGuidelines.map((item, index) => (
-                  <Flex
-                    key={item}
-                    align="flex-start"
-                    gap={12}
-                    style={{
-                      padding: index === 0 ? '0 0 12px' : '12px 0',
-                      borderBottom:
-                        index === publishGuidelines.length - 1 ? 'none' : '1px solid #f0f0f0',
-                    }}
-                  >
-                    <Typography.Text type="secondary">{index + 1}</Typography.Text>
-                    <Typography.Text>{item}</Typography.Text>
-                  </Flex>
-                ))}
-              </Space>
             </Card>
           </Space>
         </Col>

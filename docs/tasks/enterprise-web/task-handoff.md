@@ -12,8 +12,37 @@
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 职位发布与职位审核 |
-| 当前任务 | `EW-JOB-API-ADAPTER-02` |
-| 任务状态 | 在 `EW-JOB-MOCK-PAGE-01` 基础上已增加职位真实 API 模式开关和 adapter DTO/status mapping，默认仍走 mock；待老梁 CR/集成，不代表真实职位 API 联调通过 |
+| 当前任务 | `EW-JOB-MOCK-PAGE-UI-02` |
+| 任务状态 | 已按用户截图反馈完成职位页布局和筛选口径小修，默认仍走 mock；本地服务 `http://127.0.0.1:3002/jobs` 已确认 HTTP 200，待老梁 CR/集成 |
+
+## 2026-06-30 `EW-JOB-MOCK-PAGE-UI-02` 职位页布局与上架状态筛选小修
+
+本轮按用户截图反馈调整企业端职位管理页，不改 API、平台端、小程序或 shared-kernel。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - 去掉页头说明文案、页头“导入职位”按钮、四个概览卡片、右侧“审核提醒”和“发布规范”区域。
+   - 将“发布职位”按钮移动到搜索栏右侧。
+   - 列表上方增加按上架状态分类的 Tabs：`全部`、`待上架`、`已上架`、`已下架`、`草稿`。
+   - `审核通过`、`待平台审核` 归入 `待上架`；`审核驳回` 归入 `已下架`；`草稿` 作为上架状态分类单独展示。
+   - 搜索区“职位状态”改为“上架状态”，并补充显式 `全部` 选项。
+   - 审核状态下拉移除 `草稿`，补充显式 `全部` 选项。
+   - 页面仍只通过 `job-management-adapter.ts` 拉取职位数据；Tab 为 mock 页面展示筛选，不写入真实 API 状态机。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `curl -I http://127.0.0.1:3002/jobs`：HTTP 200。
+
+风险和后续：
+
+1. 当前 Tab 分类是用户验收口径下的企业端 mock 展示逻辑，真实职位状态与可执行动作仍需等 shared-kernel/API 契约收口。
+2. “审核驳回归入已下架”是页面分类展示，不代表后端状态等同已下架。
+3. Tab 当前为前端本地过滤；真实 API 分页模式下会出现统计/分页不一致风险，API 模式必须改成由 adapter 传递服务端查询条件并消费服务端统计。
+4. 当前本地服务默认 mock 数据；真实 API 切换仍按 `EW-JOB-API-ADAPTER-02` 的环境变量方式执行。
 
 ## 2026-06-30 `EW-JOB-API-ADAPTER-02` 企业端职位 adapter API 切换准备
 
