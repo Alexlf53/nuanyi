@@ -9,14 +9,12 @@ import {
 } from '@ant-design/icons';
 import {
   Alert,
-  Breadcrumb,
   Button,
   Card,
   Col,
   Descriptions,
   Drawer,
   Empty,
-  Flex,
   Form,
   Input,
   Popconfirm,
@@ -400,17 +398,6 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   return (
     <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
       {messageContextHolder}
-      <Card>
-        <Flex justify="space-between" align="flex-start" gap={24} wrap>
-          <Space orientation="vertical" size={8}>
-            <Breadcrumb items={[{ title: '企业端' }, { title: '职位管理' }]} />
-            <Typography.Title level={2} style={{ margin: 0 }}>
-              职位管理
-            </Typography.Title>
-          </Space>
-        </Flex>
-      </Card>
-
       <Row gutter={[16, 16]} align="stretch">
         <Col span={24}>
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
