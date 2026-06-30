@@ -12,8 +12,53 @@
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 职位发布与职位审核 |
-| 当前任务 | `EW-JOB-MOCK-PAGE-01` |
-| 任务状态 | 企业端职位管理 mock 页面验收切片已提交 `b9128e2 feat(enterprise-web): add job mock management flow`，待老梁 CR/集成；当前 mock 只在 adapter/dev fixture 层，不代表真实 API 联调通过 |
+| 当前任务 | `EW-JOB-API-ADAPTER-02` |
+| 任务状态 | 在 `EW-JOB-MOCK-PAGE-01` 基础上已增加职位真实 API 模式开关和 adapter DTO/status mapping，默认仍走 mock；待老梁 CR/集成，不代表真实职位 API 联调通过 |
+
+## 2026-06-30 `EW-JOB-API-ADAPTER-02` 企业端职位 adapter API 切换准备
+
+本轮目标是在现有职位 mock 页面基础上，把企业端 adapter 往“可切真实 API”推进一小刀；页面默认仍为 mock，只有显式配置环境变量才走真实 API。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts`
+   - 新增 `NEXT_PUBLIC_ENTERPRISE_JOB_API_SOURCE=api` 开关；未配置或非 `api` 时继续使用 adapter/dev fixture mock。
+   - 复用企业入驻 adapter 的 API base 口径：`NEXT_PUBLIC_API_BASE_URL` 或 `NEXT_PUBLIC_NUANYI_API_BASE_URL`，自动归一到 `/api/v1`；未配置时走同源 `/api/v1`。
+   - GET/POST 请求统一带 `x-enterprise-session-company-id`、`x-enterprise-session-account-id`。
+   - 新增真实 API 路径边界：
+     - `GET /api/v1/enterprise/jobs`
+     - `GET /api/v1/enterprise/jobs/:jobId`
+     - `POST /api/v1/enterprise/jobs/drafts`
+     - `POST /api/v1/enterprise/jobs/:jobId/submit`
+     - `POST /api/v1/enterprise/jobs/:jobId/publish`
+     - `POST /api/v1/enterprise/jobs/:jobId/offline`
+   - API `draft/pending_audit/audit_rejected/approved/published/offline` 集中映射到当前页面展示模型；后续应改为直接消费 shared-kernel `JobStatus` 和动作元信息。
+   - `salaryText` 到 `salaryMin/salaryMax` 只支持 `5-7K` 这类范围格式；无法稳妥解析时在 adapter 抛中文错误，不把不确定字段硬塞给 API。
+   - 列表/详情请求使用 `cache: 'no-store'` 和 cache busting，避免提交后状态陈旧。
+
+未触碰：
+
+1. 未改页面组件调用方式，页面仍只调用 adapter，未直接 fetch。
+2. 未改 API、平台端、小程序、shared-kernel、Prisma、根依赖、lockfile。
+3. 未移除 mock 页面验收能力；mock 仍只在 adapter/dev fixture 层。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+
+真实 API 切换方式：
+
+1. 默认：不配置 `NEXT_PUBLIC_ENTERPRISE_JOB_API_SOURCE`，`/jobs` 继续走 mock 页面验收数据。
+2. API 模式：配置 `NEXT_PUBLIC_ENTERPRISE_JOB_API_SOURCE=api`，并按环境配置 `NEXT_PUBLIC_API_BASE_URL` 或 `NEXT_PUBLIC_NUANYI_API_BASE_URL`。
+
+风险和后续：
+
+1. 职位 API DTO 尚未进入 shared-kernel，本轮 adapter 内部类型只是对小习当前接口口径的企业端映射准备。
+2. 当前企业端表单字段仍是 mock 页面最小字段，真实生产所需的招聘人数、经验/学历、福利、无障碍标签、地图经纬度、附件等字段未接入。
+3. `salaryText` 解析只支持简单 K 范围；真实 API 最终若要求结构化薪资控件，需要前端表单再拆字段。
+4. 状态和可执行动作仍在 adapter 计算，真实契约落地后应迁移为 shared-kernel/API 返回的 `JobStatus` 与 action metadata。
 
 ## 2026-06-30 `EW-JOB-MOCK-PAGE-01` 企业端职位发布 mock 页面
 

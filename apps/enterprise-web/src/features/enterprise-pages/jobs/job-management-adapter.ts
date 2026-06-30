@@ -49,6 +49,66 @@ export interface EnterpriseJobSessionContext {
   accountId: string;
 }
 
+type EnterpriseJobApiSource = 'mock' | 'api';
+type EnterpriseJobApiStatus = 'draft' | 'pending_audit' | 'audit_rejected' | 'approved' | 'published' | 'offline';
+
+interface EnterpriseJobApiResponse<T> {
+  success: boolean;
+  data?: T;
+  error?: {
+    code?: string;
+    message?: string;
+    details?: unknown;
+  };
+}
+
+interface EnterpriseJobApiRecord {
+  jobId?: string;
+  id?: string;
+  title?: string;
+  city?: string;
+  salaryText?: string;
+  salaryMin?: number;
+  salaryMax?: number;
+  workAddress?: string;
+  address?: string;
+  description?: string;
+  applications?: number;
+  applicationCount?: number;
+  status?: EnterpriseJobApiStatus;
+  jobStatus?: EnterpriseJobApiStatus;
+  updatedAt?: string;
+  rejectReason?: string;
+}
+
+interface EnterpriseJobApiListData {
+  items?: EnterpriseJobApiRecord[];
+  total?: number;
+}
+
+interface EnterpriseJobApiDraftInput {
+  jobId?: string;
+  title: string;
+  city: string;
+  salaryMin: number;
+  salaryMax: number;
+  salaryText: string;
+  workAddress: string;
+  description: string;
+}
+
+const jobApiSource: EnterpriseJobApiSource =
+  process.env.NEXT_PUBLIC_ENTERPRISE_JOB_API_SOURCE === 'api' ? 'api' : 'mock';
+
+const jobApiBaseUrl = normalizeClientApiBaseUrl(
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
+);
+
+const enterpriseSessionHeaders = {
+  companyId: 'x-enterprise-session-company-id',
+  accountId: 'x-enterprise-session-account-id',
+} as const;
+
 const mockJobs: EnterpriseJobRecord[] = [
   {
     jobId: 'job-1',
@@ -130,6 +190,10 @@ export async function listEnterpriseJobs(
   sessionContext: EnterpriseJobSessionContext,
 ): Promise<EnterpriseJobListResult> {
   ensureEnterpriseJobSessionContext(sessionContext);
+  if (jobApiSource === 'api') {
+    return listEnterpriseJobsFromApi(query, sessionContext);
+  }
+
   await waitForMockLatency();
   const keyword = query.keyword?.trim();
   const items = mockJobs.filter((job) => {
@@ -154,6 +218,15 @@ export async function getEnterpriseJob(
   sessionContext: EnterpriseJobSessionContext,
 ): Promise<EnterpriseJobRecord> {
   ensureEnterpriseJobSessionContext(sessionContext);
+  if (jobApiSource === 'api') {
+    const record = await requestEnterpriseJobApi<EnterpriseJobApiRecord>(`/enterprise/jobs/${jobId}`, {
+      method: 'GET',
+      cache: 'no-store',
+      sessionContext,
+    });
+    return fromEnterpriseJobApiRecord(record);
+  }
+
   await waitForMockLatency();
   const job = mockJobs.find((item) => item.jobId === jobId);
   if (!job) {
@@ -167,6 +240,15 @@ export async function saveEnterpriseJobDraft(
   sessionContext: EnterpriseJobSessionContext,
 ): Promise<EnterpriseJobRecord> {
   ensureEnterpriseJobSessionContext(sessionContext);
+  if (jobApiSource === 'api') {
+    const record = await requestEnterpriseJobApi<EnterpriseJobApiRecord>('/enterprise/jobs/drafts', {
+      method: 'POST',
+      body: JSON.stringify(toEnterpriseJobApiDraftInput(input)),
+      sessionContext,
+    });
+    return fromEnterpriseJobApiRecord(record);
+  }
+
   await waitForMockLatency();
   const now = formatMockTime();
 
@@ -209,6 +291,14 @@ export async function submitEnterpriseJobForReview(
   sessionContext: EnterpriseJobSessionContext,
 ): Promise<EnterpriseJobRecord> {
   ensureEnterpriseJobSessionContext(sessionContext);
+  if (jobApiSource === 'api') {
+    const record = await requestEnterpriseJobApi<EnterpriseJobApiRecord>(`/enterprise/jobs/${jobId}/submit`, {
+      method: 'POST',
+      sessionContext,
+    });
+    return fromEnterpriseJobApiRecord(record);
+  }
+
   await waitForMockLatency();
   const jobIndex = mockJobs.findIndex((item) => item.jobId === jobId);
   if (jobIndex < 0) {
@@ -231,6 +321,14 @@ export async function publishEnterpriseJob(
   sessionContext: EnterpriseJobSessionContext,
 ): Promise<EnterpriseJobRecord> {
   ensureEnterpriseJobSessionContext(sessionContext);
+  if (jobApiSource === 'api') {
+    const record = await requestEnterpriseJobApi<EnterpriseJobApiRecord>(`/enterprise/jobs/${jobId}/publish`, {
+      method: 'POST',
+      sessionContext,
+    });
+    return fromEnterpriseJobApiRecord(record);
+  }
+
   await waitForMockLatency();
   const jobIndex = mockJobs.findIndex((item) => item.jobId === jobId);
   if (jobIndex < 0) {
@@ -254,6 +352,14 @@ export async function unpublishEnterpriseJob(
   sessionContext: EnterpriseJobSessionContext,
 ): Promise<EnterpriseJobRecord> {
   ensureEnterpriseJobSessionContext(sessionContext);
+  if (jobApiSource === 'api') {
+    const record = await requestEnterpriseJobApi<EnterpriseJobApiRecord>(`/enterprise/jobs/${jobId}/offline`, {
+      method: 'POST',
+      sessionContext,
+    });
+    return fromEnterpriseJobApiRecord(record);
+  }
+
   await waitForMockLatency();
   const jobIndex = mockJobs.findIndex((item) => item.jobId === jobId);
   if (jobIndex < 0) {
@@ -273,6 +379,206 @@ function ensureEnterpriseJobSessionContext(sessionContext: EnterpriseJobSessionC
   if (!sessionContext.companyId || !sessionContext.accountId) {
     throw new Error('企业登录态失效，请重新登录后再操作职位');
   }
+}
+
+async function listEnterpriseJobsFromApi(
+  query: EnterpriseJobListQuery,
+  sessionContext: EnterpriseJobSessionContext,
+): Promise<EnterpriseJobListResult> {
+  const queryParams = new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+    _: String(Date.now()),
+  });
+
+  if (query.keyword?.trim()) {
+    queryParams.set('keyword', query.keyword.trim());
+  }
+  const apiStatus = toEnterpriseJobApiStatusFilter(query);
+  if (apiStatus) {
+    queryParams.set('status', apiStatus);
+  }
+
+  const data = await requestEnterpriseJobApi<EnterpriseJobApiListData | EnterpriseJobApiRecord[]>(
+    `/enterprise/jobs?${queryParams.toString()}`,
+    {
+      method: 'GET',
+      cache: 'no-store',
+      sessionContext,
+    },
+  );
+
+  const items = Array.isArray(data) ? data : data.items ?? [];
+  return {
+    items: items.map(fromEnterpriseJobApiRecord),
+    total: Array.isArray(data) ? data.length : data.total ?? items.length,
+    apiReady: true,
+    message: '当前已切换为职位真实 API 模式；状态展示仍经企业端 adapter 映射。',
+  };
+}
+
+function toEnterpriseJobApiStatusFilter(query: EnterpriseJobListQuery): EnterpriseJobApiStatus | undefined {
+  if (query.auditStatus) {
+    const auditStatusMap: Record<EnterpriseJobAuditStatus, EnterpriseJobApiStatus> = {
+      draft: 'draft',
+      platform_pending: 'pending_audit',
+      approved: 'approved',
+      rejected: 'audit_rejected',
+    };
+    return auditStatusMap[query.auditStatus];
+  }
+
+  if (query.publishStatus) {
+    const publishStatusMap: Record<EnterpriseJobPublishStatus, EnterpriseJobApiStatus> = {
+      not_published: 'draft',
+      published: 'published',
+      offline: 'offline',
+    };
+    return publishStatusMap[query.publishStatus];
+  }
+
+  return undefined;
+}
+
+function toEnterpriseJobApiDraftInput(input: EnterpriseJobDraftInput): EnterpriseJobApiDraftInput {
+  const salaryRange = parseSalaryText(input.salaryText);
+  const salaryText = input.salaryText?.trim();
+  if (!input.title?.trim() || !input.city?.trim() || !input.workAddress?.trim() || !input.description?.trim()) {
+    throw new Error('请先补齐职位标题、城市、工作地址和职位详情');
+  }
+  if (!salaryText) {
+    throw new Error('请填写职位薪资范围');
+  }
+
+  return {
+    jobId: input.jobId,
+    title: input.title.trim(),
+    city: input.city.trim(),
+    salaryMin: salaryRange.salaryMin,
+    salaryMax: salaryRange.salaryMax,
+    salaryText,
+    workAddress: input.workAddress.trim(),
+    description: input.description.trim(),
+  };
+}
+
+function parseSalaryText(value: string | undefined): { salaryMin: number; salaryMax: number } {
+  const match = value?.trim().match(/^(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*[kK]$/);
+  if (!match) {
+    throw new Error('真实 API 模式下薪资需填写为 5-7K 这类范围格式');
+  }
+
+  return {
+    salaryMin: Math.round(Number(match[1]) * 1000),
+    salaryMax: Math.round(Number(match[2]) * 1000),
+  };
+}
+
+function fromEnterpriseJobApiRecord(record: EnterpriseJobApiRecord): EnterpriseJobRecord {
+  const jobId = record.jobId ?? record.id;
+  if (!jobId) {
+    throw new Error('职位接口缺少 jobId');
+  }
+
+  const status = record.status ?? record.jobStatus ?? 'draft';
+  return normalizeActions({
+    jobId,
+    title: record.title ?? '未命名职位',
+    city: record.city ?? '待填写',
+    salaryText: record.salaryText ?? formatSalaryText(record.salaryMin, record.salaryMax),
+    workAddress: record.workAddress ?? record.address ?? '待填写工作地址',
+    description: record.description ?? '待补充职位详情。',
+    applications: record.applications ?? record.applicationCount ?? 0,
+    ...fromEnterpriseJobApiStatus(status),
+    updatedAt: formatEnterpriseJobTime(record.updatedAt),
+    availableActions: ['view'],
+    rejectReason: record.rejectReason,
+  });
+}
+
+function fromEnterpriseJobApiStatus(
+  status: EnterpriseJobApiStatus,
+): Pick<EnterpriseJobRecord, 'auditStatus' | 'publishStatus'> {
+  const statusMap: Record<EnterpriseJobApiStatus, Pick<EnterpriseJobRecord, 'auditStatus' | 'publishStatus'>> = {
+    draft: { auditStatus: 'draft', publishStatus: 'not_published' },
+    pending_audit: { auditStatus: 'platform_pending', publishStatus: 'not_published' },
+    audit_rejected: { auditStatus: 'rejected', publishStatus: 'not_published' },
+    approved: { auditStatus: 'approved', publishStatus: 'not_published' },
+    published: { auditStatus: 'approved', publishStatus: 'published' },
+    offline: { auditStatus: 'approved', publishStatus: 'offline' },
+  };
+  return statusMap[status];
+}
+
+async function requestEnterpriseJobApi<T>(
+  path: string,
+  init: RequestInit & { sessionContext: EnterpriseJobSessionContext },
+): Promise<T> {
+  const { sessionContext, ...requestInit } = init;
+  const response = await fetch(resolveEnterpriseJobApiUrl(path), {
+    ...requestInit,
+    headers: {
+      'content-type': 'application/json',
+      [enterpriseSessionHeaders.companyId]: sessionContext.companyId,
+      [enterpriseSessionHeaders.accountId]: sessionContext.accountId,
+      ...requestInit.headers,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(await resolveEnterpriseJobApiErrorMessage(response));
+  }
+
+  const payload = await response.json() as EnterpriseJobApiResponse<T>;
+  if (!payload.success) {
+    throw new Error(toReadableEnterpriseJobApiError(payload.error?.message ?? '职位接口返回失败'));
+  }
+  if (payload.data === undefined) {
+    throw new Error('职位接口缺少 data 字段');
+  }
+
+  return payload.data;
+}
+
+function normalizeClientApiBaseUrl(value: string | undefined): string {
+  if (!value) {
+    return '';
+  }
+
+  const baseUrl = value.replace(/\/$/, '');
+  if (baseUrl.endsWith('/api/v1')) {
+    return baseUrl;
+  }
+
+  return baseUrl.endsWith('/api') ? `${baseUrl}/v1` : `${baseUrl}/api/v1`;
+}
+
+function resolveEnterpriseJobApiUrl(path: string): string {
+  const apiPath = path.startsWith('/') ? path : `/${path}`;
+  return jobApiBaseUrl ? `${jobApiBaseUrl}${apiPath}` : `/api/v1${apiPath}`;
+}
+
+async function resolveEnterpriseJobApiErrorMessage(response: Response): Promise<string> {
+  try {
+    const payload = await response.json() as { message?: string; error?: { message?: string } };
+    return toReadableEnterpriseJobApiError(
+      payload.error?.message ?? payload.message ?? `职位接口请求失败：${response.status}`,
+    );
+  } catch {
+    return `职位接口请求失败：${response.status}`;
+  }
+}
+
+function toReadableEnterpriseJobApiError(message: string): string {
+  if (message.includes('salaryMin') || message.includes('salaryMax') || message.includes('salaryText')) {
+    return '职位薪资范围格式不正确';
+  }
+
+  if (message.includes('pending_audit')) {
+    return '职位已提交平台审核，请刷新后查看最新状态';
+  }
+
+  return message;
 }
 
 function normalizeActions(job: EnterpriseJobRecord): EnterpriseJobRecord {
@@ -295,6 +601,32 @@ function normalizeActions(job: EnterpriseJobRecord): EnterpriseJobRecord {
     ...job,
     availableActions: actions,
   };
+}
+
+function formatSalaryText(salaryMin: number | undefined, salaryMax: number | undefined): string {
+  if (typeof salaryMin !== 'number' || typeof salaryMax !== 'number') {
+    return '面议';
+  }
+
+  return `${Math.round(salaryMin / 1000)}-${Math.round(salaryMax / 1000)}K`;
+}
+
+function formatEnterpriseJobTime(value: string | undefined): string {
+  if (!value) {
+    return formatMockTime();
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return [
+    date.getFullYear(),
+    pad(date.getMonth() + 1),
+    pad(date.getDate()),
+  ].join('-') + ` ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
 function formatMockTime(): string {
