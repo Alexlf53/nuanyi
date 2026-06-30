@@ -28,8 +28,8 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f01da-b2bd-7592-88a0-b17e49c5acf6` | `apps/enterprise-web` | 职位流程启动；在干净 worktree 做企业端职位 adapter/页面准备，不恢复页面 mock。 |
-| 平台端 | 小毛 | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` | `apps/admin-web` | 职位流程启动；在干净 worktree 做平台职位审核入口/adapter 准备。 |
+| 企业端 | 小蒋 | `019f01da-b2bd-7592-88a0-b17e49c5acf6` | `apps/enterprise-web` | 职位流程提速；先做可页面测试的职位发布 mock 版，但必须 adapter/dev fixture 隔离。 |
+| 平台端 | 小毛 | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` | `apps/admin-web` | 职位流程提速；先做可页面测试的职位审核 mock 版，但必须 adapter/dev fixture 隔离。 |
 | API 侧 | 小习 | `019f0286-ada8-7592-aaca-054ecf4f0656` | `apps/api` | 职位流程启动；先行定义 shared-kernel/API 契约和内存纵向流。 |
 | 小程序端 | 小邓 | `019f0286-6058-78a2-be04-0bd68c196d1f` | `apps/mp` | 职位流程启动；先做职位展示字段/页面准备，不接未发布 API。 |
 
@@ -45,7 +45,7 @@
 
 当前已知事实：
 
-1. 职位发布/审核任务已临时暂停，等企业入驻闭环收尾后再启动。
+1. 职位发布/审核任务已启动；前端先做可页面测试 mock 版，API 同步推进真实契约。
 2. 旧 API/企业端/平台端 worktree 均存在历史 dirty/untracked，只能只读参考；2026-06-30 已从主集成基线新建三个干净收尾 worktree。
 3. 主集成已补 `a932bac test(api): cover company onboarding current guard`，用领域层回归测试锁住“旧审核单 409、当前单可审核、企业 current 与平台列表一致”。
 4. 2026-06-30 已将三端收尾原子提交集成到主 worktree：`14fe46b` shared-kernel 企业入驻契约、`25130b0` 企业端 current session 透传、`d12c1f2` 平台端审核 API 路径修正。
@@ -59,6 +59,7 @@
 12. 职位编辑重新审核沿用技术方案推荐口径：已上架职位编辑应创建新版本，审核通过后替换；本轮若做内存 MVP，必须在 handoff 写清生产化替换点。
 13. 前端不得绕过 adapter 直接请求旧 fixture 或页面内拼 API。
 14. 所有前端业务时间展示统一 `YYYY-MM-DD HH:mm:ss`；API 可返回 ISO。
+15. 小蒋、小毛允许先用 mock 数据做页面验收，但 mock 只能位于 adapter/dev fixture 层；页面组件仍只调用 adapter，且 handoff 必须写清切换真实 API 的开关和待替换点。
 
 ## 3.1 双轨节奏
 
@@ -69,14 +70,15 @@
 3. 公共底座轨：DTO、状态、权限、日志、流程等共享契约先经 shared-kernel/API 收口，再允许前端按 adapter 并行开发。
 4. 用户只测主集成地址；子 worktree 只交 commit 和 handoff，不作为验收环境。
 5. 老梁按 1-2 小时或一个闭环节点做集成批处理，避免每个小变更都打断测试环境。
+6. 页面先行轨：企业端/平台端可先交 mock 页面给用户看交互，但 mock 不得进入页面组件，不得伪装成真实联调通过。
 
 ## 4. 当前派工
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
 | 小习 | `JOB-API-CONTRACT-01` | 在 `.worktrees/codex/api-job-flow` 补 shared-kernel 职位状态/DTO/日志契约，并做 API 内存纵向流：提交职位、列表、详情、审核、日志。 |
-| 小蒋 | `EW-JOB-ADAPTER-01` | 在 `.worktrees/codex/enterprise-job-flow` 基于现有职位管理页做 adapter/页面接入准备；可写类型与空态，不得恢复页面真实 mock。 |
-| 小毛 | `ADMIN-JOB-AUDIT-01` | 在 `.worktrees/codex/admin-job-flow` 新增审核中心“职位发布审核”入口和 adapter 骨架；日志/分页/409/刷新从一开始纳入。 |
+| 小蒋 | `EW-JOB-MOCK-PAGE-01` | 在 `.worktrees/codex/enterprise-job-flow` 基于 adapter/dev fixture 先做可页面测试的职位发布 mock 版：创建、提交、列表、详情、状态刷新、空态/错误态。 |
+| 小毛 | `ADMIN-JOB-MOCK-PAGE-01` | 在 `.worktrees/codex/admin-job-flow` 基于 adapter/dev fixture 先做可页面测试的职位审核 mock 版：审核列表、详情、通过/驳回、日志分页、刷新/409 提示。 |
 | 小邓 | `MP-JOB-DISPLAY-PREP-01` | 在 `.worktrees/codex/mp-job-flow` 梳理小程序职位列表/详情字段和展示准备；只展示 `published` 口径，不接未定 API。 |
 
 ## 5. 硬门禁
@@ -135,6 +137,7 @@
 | 子 worktree 基线不一致 | 中 | 集成只能按文件/切片移植，禁止整目录覆盖。 |
 | 职位流程尚未落 Prisma | 高 | 今天先做最小 in-memory 纵向联调，handoff 必须记录 Prisma 事务、状态历史、日志和权限替换点。 |
 | 企业端/平台端旧 worktree 基线不一致 | 高 | 新职位任务必须从干净主集成状态开始；旧 worktree 只读参考，禁止整分支/整目录合并。 |
+| 前端 mock 被误当真实联调 | 高 | mock 只能在 adapter/dev fixture 层，页面必须只依赖 adapter；handoff 和页面测试说明必须标注 mock 边界。 |
 
 ## 6.1 Worktree 台账
 
@@ -142,10 +145,10 @@
 
 | 角色 | 路径 | 分支 | 当前处理 |
 | --- | --- | --- | --- |
-| 组长主集成 | `/Users/hada6/Desktop/工作/暖益/MVP` | `codex/web-admin-integration` | 企业入驻 E2E 已验收并记录，当前最新提交 `dc2118d`；职位流程总控启动中。 |
+| 组长主集成 | `/Users/hada6/Desktop/工作/暖益/MVP` | `codex/web-admin-integration` | 企业入驻 E2E 已验收并记录，当前最新提交 `debb10d`；职位流程总控启动中。 |
 | API 职位干净 worktree | `.worktrees/codex/api-job-flow` | `codex/api-job-flow` | 基于 `dc2118d` 新建，交给小习执行 `JOB-API-CONTRACT-01`。 |
-| 企业端职位干净 worktree | `.worktrees/codex/enterprise-job-flow` | `codex/enterprise-job-flow` | 基于 `dc2118d` 新建，交给小蒋执行 `EW-JOB-ADAPTER-01`。 |
-| 平台端职位干净 worktree | `.worktrees/codex/admin-job-flow` | `codex/admin-job-flow` | 基于 `dc2118d` 新建，交给小毛执行 `ADMIN-JOB-AUDIT-01`。 |
+| 企业端职位干净 worktree | `.worktrees/codex/enterprise-job-flow` | `codex/enterprise-job-flow` | 基于 `dc2118d` 新建，交给小蒋执行 `EW-JOB-MOCK-PAGE-01`。 |
+| 平台端职位干净 worktree | `.worktrees/codex/admin-job-flow` | `codex/admin-job-flow` | 基于 `dc2118d` 新建，交给小毛执行 `ADMIN-JOB-MOCK-PAGE-01`。 |
 | 小程序职位干净 worktree | `.worktrees/codex/mp-job-flow` | `codex/mp-job-flow` | 基于 `dc2118d` 新建，交给小邓执行 `MP-JOB-DISPLAY-PREP-01`。 |
 | API 收尾干净 worktree | `.worktrees/codex/api-onboarding-closeout` | `codex/api-onboarding-closeout` | 企业入驻收尾参考，已集成有效切片；不再继续开发。 |
 | 企业端收尾干净 worktree | `.worktrees/codex/enterprise-onboarding-closeout` | `codex/enterprise-onboarding-closeout` | 企业入驻收尾参考，已集成有效切片；不再继续开发。 |
