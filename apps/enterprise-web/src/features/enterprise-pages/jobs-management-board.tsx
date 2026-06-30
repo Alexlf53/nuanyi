@@ -28,6 +28,7 @@ import {
 } from 'antd';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
+import { JOB_DESCRIPTION_MAX_LENGTH } from '@nuanyi/shared-kernel';
 import type { EnterpriseSession } from '@nuanyi/shared-kernel';
 
 import {
@@ -82,6 +83,7 @@ const initialQuery: EnterpriseJobListQuery = {
 
 type JobEditorValues = Pick<
   EnterpriseJobRecord,
+  | 'jobId'
   | 'title'
   | 'salaryMode'
   | 'salaryMin'
@@ -135,7 +137,7 @@ const accessibilityTagOptions = [
 ];
 
 const jobTitleMaxLength = 14;
-const jobDescriptionMaxLength = 1000;
+const jobDescriptionMaxLength = JOB_DESCRIPTION_MAX_LENGTH;
 const jobAddressMaxLength = 30;
 const salaryMaxValue = 100000;
 
@@ -147,7 +149,7 @@ function getCityPickerValue(job: EnterpriseJobRecord | undefined): string[] | un
   return [job.province, job.city, job.district];
 }
 
-function toJobDraftInput(values: JobEditorValues, jobId: string | undefined) {
+function toJobDraftInput(values: JobEditorValues, fallbackJobId: string | undefined) {
   const { regionPath, ...draftValues } = values;
   const [province, city, district] = regionPath ?? [];
   const salaryText = values.salaryNegotiable
@@ -159,7 +161,7 @@ function toJobDraftInput(values: JobEditorValues, jobId: string | undefined) {
 
   return {
     ...draftValues,
-    jobId,
+    jobId: values.jobId ?? fallbackJobId,
     province,
     city,
     district,
@@ -373,6 +375,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     setEditingJob(undefined);
     editorForm.resetFields();
     editorForm.setFieldsValue({
+      jobId: undefined,
       regionPath: [...defaultRegisteredRegion],
       workAddress: defaultRegisteredAddress,
       accessibilityTags: ['无障碍办公'],
@@ -384,6 +387,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   function openEditDrawer(job: EnterpriseJobRecord) {
     setEditingJob(job);
     editorForm.setFieldsValue({
+      jobId: job.jobId,
       title: job.title,
       regionPath: getCityPickerValue(job),
       salaryMode: job.salaryMode,
@@ -737,6 +741,9 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
         )}
       >
         <Form form={editorForm} layout="vertical" requiredMark={false}>
+          <Form.Item name="jobId" hidden>
+            <Input />
+          </Form.Item>
           <JobEditorSection title="职位基础信息">
             <Form.Item
               label="职位标题"
@@ -877,7 +884,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
               name="description"
               rules={[
                 { required: true, message: '请输入职位详情' },
-                { max: jobDescriptionMaxLength, message: '职位详情需在 1000 字以内' },
+                { max: jobDescriptionMaxLength, message: '职位详情需在 5000 字以内' },
               ]}
             >
               <RichTextDescriptionInput onInsertTemplate={insertDescriptionTemplate} />

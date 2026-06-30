@@ -417,7 +417,7 @@ NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:4311/api/v1
 | 字段/规则 | 产品口径 v1 | 当前 API 状态 | 下一刀建议 |
 | --- | --- | --- | --- |
 | 职位标题 | 必填，14 个字以内。 | 当前仅校验非空并 trim，未限制 14 字。 | `JOB-API-JOB-VALIDATION-01` 在 API 边界补 14 字运行时校验，并同步 shared-kernel DTO/错误码说明。 |
-| 职位详情 | 富文本，按纯文本长度 500 字以内，必填；不能信任前端。 | 当前仅校验 `description.trim()` 非空；未区分富文本/纯文本，未做 500 字纯文本长度校验。 | 先在 shared-kernel 明确 `description` 是富文本还是增加 `descriptionPlainText`/服务端 strip HTML 规则，再在 API 做纯文本长度校验。 |
+| 职位详情 | 富文本，按纯文本长度 5000 字以内，必填；不能信任前端。 | 当前仅校验 `description.trim()` 非空；未区分富文本/纯文本，未做 5000 字纯文本长度校验。 | 先在 shared-kernel 明确 `description` 是富文本还是增加 `descriptionPlainText`/服务端 strip HTML 规则，再在 API 做纯文本长度校验。 |
 | 详细地址 | 必填，30 字以内。 | 当前仅校验 `address.trim()` 非空，未限制 30 字。 | API runtime 补 30 字校验；Prisma 字段长度约束待持久化刀再评估。 |
 | 无障碍适配 | 最多 3 个标签；单个标签 6 个字以内。 | 当前接受 `accessibilityTags ?? []`，未限制数量或单项长度。 | API 边界校验数组长度和单项长度，shared-kernel 如需 `AccessibilityTag` option 也要同步。 |
 | 薪资范围 | 最低 0、最高 100000，人民币元；支持“面议”。面议时最低/最高薪资可不填或走约定空值/标记字段，后续 DTO 要明确。 | 当前 `SubmitJobPostingRequestDto.salaryMin/salaryMax` 必填 number；API 校验 `salaryMin <= 0` 不合法，因此不支持 0，也不支持面议/空值。 | 先做 shared-kernel 契约决策：建议新增 `salaryMode: 'range' | 'negotiable'`，range 时校验 `0 <= min <= max <= 100000`，negotiable 时薪资字段可空或忽略；再改 API 和前端 adapter。 |

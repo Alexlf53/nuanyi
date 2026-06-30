@@ -15,6 +15,8 @@
 | 当前任务 | `EW-JOB-SALARY-MODE-ADAPTER-01` |
 | 任务状态 | 企业端职位薪资新契约 adapter 接入已完成本地实现和验证，待老梁 CR/集成 |
 
+当前有效字段规则补充：职位详情按纯文本长度限制 5000 字以内；历史段落中 500/1000 字口径均已过期，以 PRD、字段字典和 shared-kernel 常量为准。
+
 ## 2026-06-30 `EW-JOB-SALARY-MODE-ADAPTER-01` 企业端职位薪资新契约 adapter 接入
 
 本轮按 API 新薪资契约修企业端职位提交映射；只改 `apps/enterprise-web` 和本 handoff，不改 API、平台端、小程序、shared-kernel、根依赖或 lockfile。

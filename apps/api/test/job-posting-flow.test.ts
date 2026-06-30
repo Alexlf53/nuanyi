@@ -403,6 +403,45 @@ function runSaveDraftWithJobIdUpdatesCurrentJob() {
   assert.equal(domainService.listByCompany(baseInput.companyId).length, 1);
 }
 
+function runApprovedJobEditResubmitsCurrentJob() {
+  const domainService = createService();
+  const service = new EnterpriseJobPostingApplicationService(
+    domainService,
+    new EnterpriseSessionService(),
+  );
+  const headers = {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+    companyName: baseInput.companyName,
+    companyAuthStatus: 'approved',
+  };
+  const draft = service.saveDraft(headers, baseInput);
+  const pending = service.submit(draft.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  const approved = domainService.review({
+    auditTaskId: pending.auditTaskId ?? '',
+    result: 'approved',
+    reviewerId: 'admin-job-reviewer',
+  });
+  const edited = service.saveDraft(headers, {
+    ...baseInput,
+    jobId: approved.jobId,
+    title: '审核通过后编辑职位',
+  });
+  const resubmitted = service.submit(edited.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+
+  assert.equal(edited.jobId, approved.jobId);
+  assert.equal(resubmitted.jobId, approved.jobId);
+  assert.equal(domainService.listByCompany(baseInput.companyId).length, 1);
+  assert.equal(domainService.listAuditTasks({}).items.filter((item) => item.jobId === approved.jobId).length, 1);
+  assert.equal(resubmitted.status, JobStatus.PendingAudit);
+}
+
 function runCurrentAuditTaskAndJobLogAggregation() {
   const service = createService();
   const draft = service.saveDraft({
@@ -517,6 +556,7 @@ runCompanyAuthHeaderBoundary();
 runLegacyNegotiablePayloadCompatibility();
 runEncodedCompanyNameHeaderCompatibility();
 runSaveDraftWithJobIdUpdatesCurrentJob();
+runApprovedJobEditResubmitsCurrentJob();
 runCurrentAuditTaskAndJobLogAggregation();
 runStaleAuditTaskReviewGuard();
 runRepositoryPortRegression();

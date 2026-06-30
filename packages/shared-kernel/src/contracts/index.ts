@@ -207,6 +207,8 @@ export interface DirectApproveCompanyOnboardingRequestDto extends SubmitCompanyO
 
 export type JobSalaryMode = 'range' | 'negotiable';
 
+export const JOB_DESCRIPTION_MAX_LENGTH = 5000;
+
 export interface BaseJobPostingRequestDto {
   title: string;
   headcount: number;
