@@ -230,12 +230,12 @@ function runSalaryModeValidation() {
     ...baseInput,
     title: '薪资范围职位',
     salaryMode: 'range',
-    salaryMin: 0,
-    salaryMax: 100000,
+    salaryMin: 12333,
+    salaryMax: 999999,
   });
   assert.equal(range.salaryMode, 'range');
-  assert.equal(range.salaryMin, 0);
-  assert.equal(range.salaryMax, 100000);
+  assert.equal(range.salaryMin, 12333);
+  assert.equal(range.salaryMax, 999999);
 
   assert.throws(
     () =>
@@ -256,7 +256,7 @@ function runSalaryModeValidation() {
         ...baseInput,
         salaryMode: 'range',
         salaryMin: 1,
-        salaryMax: 100001,
+        salaryMax: 1000000,
       }),
     (error) => {
       assertDomainError(error, JobPostingErrorCode.InvalidSubmission);

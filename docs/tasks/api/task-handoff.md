@@ -12,8 +12,46 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 职位发布/审核/展示闭环 |
-| 当前任务 | `JOB-API-REBASE-JOBID-GUARD-01` |
-| 任务状态 | 已补回 jobId 编辑保存/再提审保护；保留 `c997475` in-memory dev-mode 补丁和今天新增职位能力 |
+| 当前任务 | `JOB-API-SALARY-LIMIT-999999-01` |
+| 任务状态 | 已将非面议薪资上限从 `100000` 调整为 `999999`；API 保存/返回原始整数元值，不取整、不转 K |
+
+## 本轮交接：JOB-API-SALARY-LIMIT-999999-01（2026-06-30）
+
+### 目标与规则
+
+用户最新规则：职位最低/最高薪资非面议时最大值从 `100000` 改为 `999999`，单位仍为人民币元。API 必须接受原始整数元值，例如 `12333`，不得取整、不得转 K；`salaryMode='negotiable'` 仍跳过薪资范围校验。
+
+本轮只改 API domain 边界、回归测试和 handoff，不改企业端、平台端、小程序、shared-kernel、Prisma。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/jobs/job-posting.domain-service.ts` | 新增 `JOB_SALARY_MAX = 999999`，非面议 `range` 校验调整为 `salaryMin >= 0`、`salaryMax >= salaryMin`、`salaryMax <= 999999`；不对薪资做取整或单位转换。 |
+| `apps/api/test/job-posting-flow.test.ts` | 更新薪资回归：`salaryMin=12333`、`salaryMax=999999` 可保存且原值返回；`salaryMax=1000000` 返回 `InvalidSubmission`；保留面议、DELETE、offline republish、jobId guard、miniapp 等现有测试。 |
+| `docs/tasks/api/task-handoff.md` | 记录字段规则变更、验证、风险和 git 状态。 |
+
+### 验证结果
+
+在 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-job-flow`、分支 `codex/job-api-rebase-jobid-guard-01` 执行：
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api test -- job-posting-flow.test.ts` | 先红后绿；红灯为 `999999` 仍被旧 `100000` 上限拒绝。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+
+### 未完成风险
+
+1. 当前职位链路仍是 in-memory provider；后续 Prisma adapter 和 DB 字段类型必须确认能容纳 `999999` 原始整数元值。
+2. 前端“不取整”问题不在本轮范围；API 已按原始整数元值保存/返回，但端侧展示仍需企业端/小程序按 `salaryMode` 和整数元值渲染。
+3. shared-kernel 当前未提供薪资最大值常量；若后续三端和 API 需要统一校验元数据，应补公共契约常量，避免再次散落。
+
+### Git 状态
+
+本轮叠加在 `JOB-API-REBASE-JOBID-GUARD-01` 之后，保留 commit `7e2d055 fix(api): restore job id edit resubmit guard` 和今天已有职位能力。完成后待提交文件仅包含 `apps/api/src/modules/domain/jobs/job-posting.domain-service.ts`、`apps/api/test/job-posting-flow.test.ts` 与本 handoff。
 
 ## 本轮交接：JOB-API-REBASE-JOBID-GUARD-01（2026-06-30）
 

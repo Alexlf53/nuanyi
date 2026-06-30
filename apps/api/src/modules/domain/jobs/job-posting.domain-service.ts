@@ -12,6 +12,8 @@ import {
 } from './job-posting.contracts';
 import { JobPostingDomainError, JobPostingErrorCode } from './job-posting.errors';
 
+const JOB_SALARY_MAX = 999999;
+
 @Injectable()
 export class JobPostingDomainService {
   constructor(
@@ -289,7 +291,7 @@ export class JobPostingDomainService {
     const salary = this.normalizeSalary(input);
     if (
       salary.salaryMode === 'range' &&
-      (salary.salaryMin < 0 || salary.salaryMax < salary.salaryMin || salary.salaryMax > 100000)
+      (salary.salaryMin < 0 || salary.salaryMax < salary.salaryMin || salary.salaryMax > JOB_SALARY_MAX)
     ) {
       throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '薪资范围不合法');
     }
