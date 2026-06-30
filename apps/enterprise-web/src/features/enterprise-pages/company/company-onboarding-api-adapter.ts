@@ -260,15 +260,15 @@ function normalizeClientApiBaseUrl(value: string | undefined): string {
 
   const baseUrl = value.replace(/\/$/, '');
   if (baseUrl.endsWith('/api/v1')) {
-    return baseUrl.slice(0, -3);
+    return baseUrl;
   }
 
-  return baseUrl.endsWith('/api') ? baseUrl : `${baseUrl}/api`;
+  return baseUrl.endsWith('/api') ? `${baseUrl}/v1` : `${baseUrl}/api/v1`;
 }
 
 function resolveApiUrl(path: string): string {
   const apiPath = path.startsWith('/') ? path : `/${path}`;
-  return apiBaseUrl ? `${apiBaseUrl}${apiPath}` : `/api${apiPath}`;
+  return apiBaseUrl ? `${apiBaseUrl}${apiPath}` : `/api/v1${apiPath}`;
 }
 
 async function resolveApiErrorMessage(response: Response): Promise<string> {
