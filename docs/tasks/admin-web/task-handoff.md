@@ -12,8 +12,58 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 职位发布审核平台开户 |
-| 当前任务 | `ADMIN-JOB-MOCK-PAGE-01` |
-| 任务状态 | 已完成 mock 页面验收版、CR 路径小修、CR02 DTO 映射小修与 CR03 日志 profile 小修，待用户页面测试与后续真实 API 浏览器联调 |
+| 当前任务 | `ADMIN-JOB-LIST-UI-02` |
+| 任务状态 | 已完成职位审核列表 UI 小刀优化，待用户页面测试与后续真实 API 浏览器联调 |
+
+## ADMIN-JOB-LIST-UI-02 职位审核列表 UI 小刀优化
+
+任务：按用户截图优化平台端职位发布审核列表展示、状态筛选和查看交互，不改 API/企业端/小程序/shared-kernel。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-table.tsx`
+   - 审核状态由 AntD 多彩 Tag 改为“彩色圆点 + 文案”的纯文本展示，保留状态文字，不只靠颜色表达。
+   - 列表隐藏 `上下架状态`、`风控结果` 两列；表头保留职位名称、企业、审核状态、提交时间、操作。
+2. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - 页面内容区去掉标题、说明和右上角“重新拉取”按钮。
+   - 新增状态 Tabs：`待审核`、`全部`、`待人工复核`、`已通过`、`已驳回`；默认选中 `待审核`。
+   - Tab 切换通过 `jobAuditApi.list({ tab })` 重新拉取 adapter 数据；查询/重置仍保留刷新能力。
+   - “查看”交互从 Modal 改为右侧 Drawer；Drawer footer 固定显示居中的“通过/驳回”按钮。
+3. `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts`
+   - 新增 `JobAuditTabKey` 和 adapter list 查询参数。
+   - mock 模式按 tab 过滤并保留模拟加载；真实 API 模式暂按 `status=pending_audit/audit_rejected/approved/risk_review` 查询参数预留切换点。
+4. `apps/admin-web/src/features/platform-pages/audit/job-audit.typecheck.ts`
+   - 增加职位审核 tab key 的本地契约守卫，确认包含 `全部`。
+5. `apps/admin-web/src/app/globals.css`
+   - 增加状态圆点、职位详情 Drawer body/footer 和居中按钮样式。
+6. `docs/tasks/admin-web/task-handoff.md`
+   - 记录本轮 UI 小修、验证、风险和 git 状态。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
+
+风险：
+
+1. 本轮未启动浏览器截图验收，页面点击测试仍需用户或后续 E2E 验证。
+2. 真实 API 的职位审核状态查询参数最终名称/取值仍待小习接口确认；当前平台端已通过 adapter 统一预留，不在页面散写请求。
+3. 详情 Drawer 内仍展示上下架状态和风控结果；本轮用户要求是列表隐藏，详情未改。
+4. 未改 API、企业端、小程序、shared-kernel、根依赖、lockfile。
+
+git 状态：
+
+1. 开工前 worktree 干净，当前基线 `38cfad9`。
+2. 本轮计划提交文件仅限 `apps/admin-web/**` 和 `docs/tasks/admin-web/task-handoff.md`。
 
 ## ADMIN-JOB-MOCK-PAGE-01-CR03 职位审核日志 profile.title 映射修正
 

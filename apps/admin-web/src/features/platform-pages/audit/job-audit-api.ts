@@ -58,6 +58,8 @@ export type JobAuditLogDetail = {
   };
 };
 
+export type JobAuditTabKey = 'pending' | 'all' | 'approved' | 'rejected' | 'risk';
+
 type ApiResponseEnvelope<T> = {
   success: true;
   data: T;
@@ -579,12 +581,44 @@ function appendMockLog(task: MockJobAuditTask, operation: string, remark = '') {
   ];
 }
 
-async function mockList() {
+function filterRowsByTab(rows: JobAuditRow[], tab: JobAuditTabKey) {
+  if (tab === 'all') {
+    return rows;
+  }
+
+  const tabStatusMap: Record<Exclude<JobAuditTabKey, 'all'>, JobAuditStatus> = {
+    pending: AuditStatus.PlatformPending,
+    risk: AuditStatus.RiskReview,
+    approved: AuditStatus.Approved,
+    rejected: AuditStatus.Rejected,
+  };
+
+  return rows.filter((row) => row.auditStatus === tabStatusMap[tab]);
+}
+
+function getApiStatusParam(tab?: JobAuditTabKey) {
+  if (!tab || tab === 'all') {
+    return null;
+  }
+
+  const apiStatusMap: Record<Exclude<JobAuditTabKey, 'all'>, string> = {
+    pending: 'pending_audit',
+    risk: 'risk_review',
+    approved: 'approved',
+    rejected: 'audit_rejected',
+  };
+
+  return apiStatusMap[tab];
+}
+
+async function mockList(query: { tab?: JobAuditTabKey } = {}) {
   await waitForMockLatency();
 
-  return mockJobAuditTasks
+  const rows = mockJobAuditTasks
     .map((task) => mapJobPostingAuditTaskForDisplay(cloneMockTask(task)))
     .sort((current, next) => next.latestUpdatedAt.localeCompare(current.latestUpdatedAt));
+
+  return filterRowsByTab(rows, query.tab ?? 'all');
 }
 
 async function mockDetail(auditTaskId: string) {
@@ -644,13 +678,21 @@ export function canRejectJob(status: JobAuditStatus) {
 }
 
 export const jobAuditApi = {
-  async list() {
+  async list(query: { tab?: JobAuditTabKey } = {}) {
     if (shouldUseMockAdapter()) {
-      return mockList();
+      return mockList(query);
     }
 
+    const params = new URLSearchParams();
+    const statusParam = getApiStatusParam(query.tab);
+
+    if (statusParam) {
+      params.set('status', statusParam);
+    }
+
+    const queryString = params.toString();
     const page = await requestJson<PageResponseDto<JobPostingAuditTaskDto>>(
-      '/api/v1/admin/job-posting-audit-tasks',
+      `/api/v1/admin/job-posting-audit-tasks${queryString ? `?${queryString}` : ''}`,
     );
 
     return page.items.map(mapJobPostingAuditTaskForDisplay);

@@ -248,6 +248,56 @@ body {
   white-space: nowrap;
 }
 
+.admin-status-text {
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin-status-dot {
+  border-radius: 999px;
+  flex: 0 0 auto;
+  height: 8px;
+  width: 8px;
+}
+
+.admin-status-dot-pending {
+  background: #d89614;
+}
+
+.admin-status-dot-risk {
+  background: #d46b08;
+}
+
+.admin-status-dot-approved {
+  background: #389e0d;
+}
+
+.admin-status-dot-rejected {
+  background: #cf1322;
+}
+
+.admin-job-detail-drawer .ant-drawer-body {
+  padding: 20px;
+}
+
+.admin-job-detail-drawer .ant-drawer-footer {
+  background: #ffffff;
+  border-top: 1px solid #e5eaf2;
+  padding: 14px 24px;
+}
+
+.admin-job-detail-drawer .admin-detail-footer {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.admin-job-detail-drawer .admin-detail-footer .ant-btn {
+  min-width: 112px;
+}
+
 .admin-detail-page {
   display: flex;
   flex-direction: column;

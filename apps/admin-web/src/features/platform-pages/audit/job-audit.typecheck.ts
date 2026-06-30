@@ -7,6 +7,7 @@ import {
   type JobPostingAuditLogDetailDto,
   type JobPostingAuditTaskDetailDto,
   type JobPostingAuditTaskDto,
+  type JobAuditTabKey,
 } from './job-audit-api';
 
 const expectedJobAuditApiEndpoints = {
@@ -26,6 +27,12 @@ Object.keys(expectedJobAuditApiEndpoints).forEach((key) => {
 
 if (AuditType.JobPosting !== 'job_posting') {
   throw new Error('Job audit must use shared-kernel AuditType.JobPosting.');
+}
+
+const requiredJobAuditTabs = ['pending', 'all', 'risk', 'approved', 'rejected'] as const satisfies readonly JobAuditTabKey[];
+
+if (!requiredJobAuditTabs.includes('all')) {
+  throw new Error('Job audit tabs must include all.');
 }
 
 const apiListItemSample = {

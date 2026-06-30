@@ -1,6 +1,6 @@
 'use client';
 
-import { Alert, Button, Card, Descriptions, Empty, Form, Input, Modal, Space, Spin, Typography, message } from 'antd';
+import { Alert, Button, Card, Descriptions, Drawer, Empty, Form, Input, Modal, Space, Spin, Tabs, message } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { JobAuditLogDrawer } from './job-audit-log-drawer';
@@ -13,13 +13,19 @@ import {
   jobAuditStatusLabelMap,
   jobListingStatusLabelMap,
 } from './job-audit-api';
-import type { JobAuditDetail, JobAuditLogDetail, JobAuditRow } from './job-audit-api';
-
-const { Text } = Typography;
+import type { JobAuditDetail, JobAuditLogDetail, JobAuditRow, JobAuditTabKey } from './job-audit-api';
 
 type RejectFormValues = {
   reason: string;
 };
+
+const jobAuditTabs: Array<{ key: JobAuditTabKey; label: string }> = [
+  { key: 'pending', label: '待审核' },
+  { key: 'all', label: '全部' },
+  { key: 'risk', label: '待人工复核' },
+  { key: 'approved', label: '已通过' },
+  { key: 'rejected', label: '已驳回' },
+];
 
 function getListErrorMessage(error: unknown) {
   if (error instanceof JobAuditApiError) {
@@ -62,6 +68,7 @@ function getLogErrorMessage(error: unknown) {
 export function JobAuditPage() {
   const [rows, setRows] = useState<JobAuditRow[]>([]);
   const [keyword, setKeyword] = useState('');
+  const [activeTabKey, setActiveTabKey] = useState<JobAuditTabKey>('pending');
   const [isLoading, setIsLoading] = useState(false);
   const [listErrorMessage, setListErrorMessage] = useState<string | null>(null);
   const [detail, setDetail] = useState<JobAuditDetail | null>(null);
@@ -83,17 +90,17 @@ export function JobAuditPage() {
       return true;
     }
 
-    return [row.jobTitle, row.companyName, row.riskResult].some((value) =>
+    return [row.jobTitle, row.companyName].some((value) =>
       value.toLowerCase().includes(normalizedKeyword),
     );
   });
 
-  const refreshRows = useCallback(async (showMessage = true) => {
+  const refreshRows = useCallback(async (showMessage = true, tab: JobAuditTabKey = activeTabKey) => {
     setIsLoading(true);
     setListErrorMessage(null);
 
     try {
-      const nextRows = await jobAuditApi.list();
+      const nextRows = await jobAuditApi.list({ tab });
       setRows(nextRows);
     } catch (error) {
       const errorMessage = getListErrorMessage(error);
@@ -105,7 +112,7 @@ export function JobAuditPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [messageApi]);
+  }, [activeTabKey, messageApi]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -114,6 +121,10 @@ export function JobAuditPage() {
 
     return () => window.clearTimeout(timer);
   }, [refreshRows]);
+
+  const handleTabChange = (key: string) => {
+    setActiveTabKey(key as JobAuditTabKey);
+  };
 
   const openDetail = async (job: JobAuditRow) => {
     setIsDetailOpen(true);
@@ -207,20 +218,16 @@ export function JobAuditPage() {
       {contextHolder}
       <Card className="admin-page-fill">
         <div className="admin-list-toolbar">
-          <div className="admin-list-toolbar-top">
-            <Space orientation="vertical" size={2}>
-              <Text strong>职位发布审核</Text>
-              <Text type="secondary">
-                企业新增或编辑职位后进入平台审核；当前默认使用 adapter mock 数据，后续可切真实 API。
-              </Text>
-            </Space>
-            <Button onClick={() => void refreshRows()}>重新拉取</Button>
-          </div>
+          <Tabs
+            activeKey={activeTabKey}
+            items={jobAuditTabs.map((tab) => ({ key: tab.key, label: tab.label }))}
+            onChange={handleTabChange}
+          />
           <div className="admin-list-filter-row">
             <Input
               allowClear
               className="admin-list-search"
-              placeholder="搜索职位名称、企业、风控结果"
+              placeholder="搜索职位名称、企业"
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
               onPressEnter={() => void refreshRows()}
@@ -270,12 +277,35 @@ export function JobAuditPage() {
         />
       </Card>
 
-      <Modal
+      <Drawer
         title="职位审核详情"
         open={isDetailOpen}
         width={760}
-        footer={null}
-        onCancel={() => setIsDetailOpen(false)}
+        rootClassName="admin-job-detail-drawer"
+        footer={
+          detail ? (
+            <Space className="admin-detail-footer">
+              <Button
+                type="primary"
+                disabled={!canApproveJob(detail.auditStatus)}
+                onClick={() => void handleApprove(detail)}
+              >
+                通过
+              </Button>
+              <Button
+                danger
+                disabled={!canRejectJob(detail.auditStatus)}
+                onClick={() => {
+                  rejectForm.resetFields();
+                  setRejectingJob(detail);
+                }}
+              >
+                驳回
+              </Button>
+            </Space>
+          ) : null
+        }
+        onClose={() => setIsDetailOpen(false)}
       >
         {isDetailLoading ? (
           <div className="admin-drawer-loading">
@@ -297,28 +327,9 @@ export function JobAuditPage() {
               <Descriptions.Item label="风控结果" span={2}>{detail.riskResult}</Descriptions.Item>
               <Descriptions.Item label="驳回原因" span={2}>{detail.rejectReason || '无'}</Descriptions.Item>
             </Descriptions>
-            <Space>
-              <Button
-                type="primary"
-                disabled={!canApproveJob(detail.auditStatus)}
-                onClick={() => void handleApprove(detail)}
-              >
-                通过
-              </Button>
-              <Button
-                danger
-                disabled={!canRejectJob(detail.auditStatus)}
-                onClick={() => {
-                  rejectForm.resetFields();
-                  setRejectingJob(detail);
-                }}
-              >
-                驳回
-              </Button>
-            </Space>
           </Space>
         ) : null}
-      </Modal>
+      </Drawer>
 
       <Modal
         title="驳回职位发布审核"
