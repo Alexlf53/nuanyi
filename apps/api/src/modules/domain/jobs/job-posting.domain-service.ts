@@ -241,7 +241,7 @@ export class JobPostingDomainService {
   }
 
   private validateSubmission(input: SubmitJobPostingInput): void {
-    if (!input.title.trim()) {
+    if (!this.hasText(input.title)) {
       throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '职位标题必填');
     }
     const salary = this.normalizeSalary(input);
@@ -254,7 +254,7 @@ export class JobPostingDomainService {
     if (input.headcount <= 0) {
       throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '招聘人数必须为正整数');
     }
-    if (!input.description.trim() || !input.address.trim()) {
+    if (!this.hasText(input.description) || !this.hasText(input.address)) {
       throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '职位详情和工作地址必填');
     }
   }
@@ -321,5 +321,9 @@ export class JobPostingDomainService {
       salaryMin: input.salaryMin,
       salaryMax: input.salaryMax,
     };
+  }
+
+  private hasText(value: unknown): value is string {
+    return typeof value === 'string' && value.trim().length > 0;
   }
 }

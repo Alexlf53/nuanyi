@@ -1,5 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { JobStatus } from '@nuanyi/shared-kernel';
+import {
+  accessibilityTagOptions,
+  JobStatus,
+  type AccessibilityTag,
+  type SubmitJobPostingRequestDto,
+} from '@nuanyi/shared-kernel';
 import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain-service';
@@ -23,8 +28,10 @@ export class EnterpriseJobPostingApplicationService {
     try {
       const session = this.enterpriseSessionService.resolve(headers);
 
+      const normalizedBody = this.normalizeDraftBody(body);
+
       return this.domainService.saveDraft({
-        ...body,
+        ...normalizedBody,
         companyId: session.companyId,
         companyName: headers.companyName?.trim() || session.companyId,
         accountId: session.accountId ?? '',
@@ -104,4 +111,72 @@ export class EnterpriseJobPostingApplicationService {
   }
 
   readonly statuses = JobStatus;
+
+  private normalizeDraftBody(body: SaveEnterpriseJobDraftRequestDto): SubmitJobPostingRequestDto {
+    const raw = body;
+    const address = raw.address ?? raw.workAddress ?? '';
+    const isLegacyNegotiable =
+      raw.salaryMode === undefined &&
+      (raw.salaryNegotiable === true || raw.salaryText?.trim() === '面议');
+    const base = {
+      title: raw.title ?? '',
+      headcount: this.numberOrDefault(raw.headcount, 1),
+      experienceRequirement: raw.experienceRequirement ?? '',
+      educationRequirement: raw.educationRequirement ?? '',
+      tags: raw.tags ?? [],
+      accessibilityTags: this.normalizeAccessibilityTags(raw.accessibilityTags),
+      description: raw.description ?? '',
+      workTime: raw.workTime,
+      benefits: raw.benefits ?? [],
+      province: raw.province ?? '',
+      city: raw.city ?? '',
+      district: raw.district,
+      address,
+      latitude: this.numberOrDefault(raw.latitude, 0),
+      longitude: this.numberOrDefault(raw.longitude, 0),
+    };
+
+    if (isLegacyNegotiable) {
+      return {
+        ...base,
+        salaryMode: 'negotiable',
+        salaryMin: null,
+        salaryMax: null,
+      };
+    }
+
+    if (raw.salaryMode === 'negotiable') {
+      return {
+        ...base,
+        salaryMode: 'negotiable',
+        salaryMin: null,
+        salaryMax: null,
+      };
+    }
+
+    return {
+      ...base,
+      salaryMode: 'range',
+      salaryMin: this.numberOrNaN(raw.salaryMin),
+      salaryMax: this.numberOrNaN(raw.salaryMax),
+    };
+  }
+
+  private numberOrDefault(value: unknown, fallback: number): number {
+    return typeof value === 'number' && !Number.isNaN(value) ? value : fallback;
+  }
+
+  private numberOrNaN(value: unknown): number {
+    return typeof value === 'number' ? value : Number.NaN;
+  }
+
+  private normalizeAccessibilityTags(value: unknown): AccessibilityTag[] {
+    if (!Array.isArray(value)) {
+      return [];
+    }
+
+    return value.filter((tag): tag is AccessibilityTag =>
+      accessibilityTagOptions.includes(tag as AccessibilityTag),
+    );
+  }
 }

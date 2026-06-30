@@ -12,8 +12,77 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 职位发布/审核/展示闭环 |
-| 当前任务 | `JOB-API-SALARY-MODE-01` |
-| 任务状态 | 已完成职位薪资模式共享契约与 API 校验；新契约显式返回 `salaryMode=range/negotiable`，不再用 `0-100000` 表示面议 |
+| 当前任务 | `JOB-API-SALARY-MODE-LEGACY-500-01` |
+| 任务状态 | 已修复旧企业端职位 payload 导致的 500；`salaryNegotiable=true`/`salaryText=面议` 兼容为 `salaryMode=negotiable` |
+
+## 本轮交接：JOB-API-SALARY-MODE-LEGACY-500-01（2026-06-30）
+
+### 目标与根因
+
+用户真实页面仍用旧职位 payload 发布职位，API 返回 500。本轮先复现并查看 API 日志，再做最小兼容修复；不切 Prisma provider、不改企业端/平台端/小程序页面。
+
+复现请求：
+
+```json
+{
+  "title": "时",
+  "city": "杭州市",
+  "salaryMin": 0,
+  "salaryMax": 0,
+  "salaryNegotiable": true,
+  "salaryText": "面议",
+  "workAddress": "暖益路 88 号",
+  "accessibilityTags": ["无障碍办公"],
+  "description": "【岗位职责】\n【任职要求】",
+  "district": "西湖区",
+  "educationRequirement": "初中及以下",
+  "experienceRequirement": "应届生",
+  "province": "浙江省"
+}
+```
+
+根因：
+
+1. 旧企业端 payload 使用 `workAddress`，API domain 只读 `address`。
+2. `address` 为 `undefined` 时，`JobPostingDomainService.validateSubmission()` 直接执行 `input.address.trim()`，抛 `TypeError: Cannot read properties of undefined (reading 'trim')`。
+3. 该错误不是 `JobPostingDomainError`，未被 `mapJobPostingDomainError()` 映射，Nest 返回 500。
+4. 同一旧 payload 还用 `salaryNegotiable=true` / `salaryText='面议'` 表示面议；若不兼容，会被新薪资模式误按 range 处理。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/apps/enterprise/jobs/job-posting.dto.ts` | 将企业端保存草稿 HTTP 入参放宽为 BFF DTO，允许旧字段 `salaryNegotiable`、`salaryText`、`workAddress`。 |
+| `apps/api/src/modules/apps/enterprise/jobs/job-posting.application-service.ts` | 增加 HTTP 入参规范化：`workAddress -> address`；旧 `salaryNegotiable=true` 或 `salaryText='面议'` 且未传 `salaryMode` 时规范化为 `salaryMode='negotiable'`、`salaryMin/salaryMax=null`；过滤无障碍标签到 shared-kernel 稳定选项。 |
+| `apps/api/src/modules/domain/jobs/job-posting.domain-service.ts` | 字符串必填校验先判断类型再 `trim()`，缺 title/description/address 返回 `JOB_POSTING_INVALID_SUBMISSION`，由 apps 层映射为 400，避免 500。 |
+| `apps/api/test/job-posting-flow.test.ts` | 增加截图旧 payload 回归：旧面议字段可保存草稿/提交审核，回包不丢 `salaryMode=negotiable`。 |
+| `docs/tasks/api/task-handoff.md` | 记录旧 payload 兼容、500 根因、验证和剩余风险。 |
+
+本轮未改 `packages/shared-kernel`、未改 Prisma schema/migration、未切真实 provider、未改企业端/平台端/小程序页面、未改根依赖/lockfile。
+
+### 验证结果
+
+在 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-job-flow`、分支 `codex/job-api-salary-mode-legacy-500-01` 执行：
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api test -- job-posting-flow.test.ts` | 先红后绿；红灯复现 `undefined.trim()`。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `curl POST /api/v1/enterprise/jobs/drafts` 使用截图旧 payload | 返回 `201`、`success=true`、`data.salaryMode='negotiable'`、`salaryMin/salaryMax=null`。 |
+| `curl POST /api/v1/enterprise/jobs/drafts` 缺 `address/workAddress` | 返回 `400 Bad Request`，不再 500。 |
+
+### 未完成风险
+
+1. 当前 HTTP 错误包仍是 Nest 默认 `{ message, error, statusCode }`，不是 API 统一 `{ success:false,error }` 包裹；本轮只保证不再 500，统一错误体建议单独小刀处理。
+2. 旧 payload 缺 `headcount/latitude/longitude` 时，API BFF 使用 MVP 兼容默认值 `headcount=1`、`latitude=0`、`longitude=0`；前端新 adapter 后续应按 shared-kernel 新契约显式提交。
+3. 职位链路仍是 in-memory provider，真实 Prisma/session/RBAC/file ownership 不在本刀范围。
+
+### Git 状态
+
+本轮开始时 `codex/job-api-salary-mode-01` worktree 干净；已从当前 HEAD 新建 `codex/job-api-salary-mode-legacy-500-01`。完成后待提交文件仅包含 `apps/api` 企业职位 BFF/domain/test 与本 handoff。
 
 ## 本轮交接：JOB-API-SALARY-MODE-01（2026-06-30）
 

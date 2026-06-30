@@ -293,6 +293,49 @@ function runCompanyAuthHeaderBoundary() {
   );
 }
 
+function runLegacyNegotiablePayloadCompatibility() {
+  const service = new EnterpriseJobPostingApplicationService(
+    createService(),
+    new EnterpriseSessionService(),
+  );
+  const draft = service.saveDraft(
+    {
+      companyId: baseInput.companyId,
+      accountId: baseInput.accountId,
+      companyName: baseInput.companyName,
+      companyAuthStatus: 'approved',
+    },
+    {
+      title: '时',
+      city: '杭州市',
+      salaryMin: 0,
+      salaryMax: 0,
+      salaryNegotiable: true,
+      salaryText: '面议',
+      workAddress: '暖益路 88 号',
+      accessibilityTags: ['无障碍办公'],
+      description: '【岗位职责】\n【任职要求】',
+      district: '西湖区',
+      educationRequirement: '初中及以下',
+      experienceRequirement: '应届生',
+      province: '浙江省',
+    },
+  );
+
+  assert.equal(draft.status, JobStatus.Draft);
+  assert.equal(draft.salaryMode, 'negotiable');
+  assert.equal(draft.salaryMin, null);
+  assert.equal(draft.salaryMax, null);
+  assert.equal(draft.address, '暖益路 88 号');
+
+  const pending = service.submit(draft.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  assert.equal(pending.status, JobStatus.PendingAudit);
+  assert.equal(pending.salaryMode, 'negotiable');
+}
+
 function runRepositoryPortRegression() {
   const repository = new SpyJobPostingRepository();
   const service = new JobPostingDomainService(repository);
@@ -319,6 +362,7 @@ runRejectedFlow();
 runSalaryModeValidation();
 runCompanyAuthGuard();
 runCompanyAuthHeaderBoundary();
+runLegacyNegotiablePayloadCompatibility();
 runRepositoryPortRegression();
 
 console.log('job posting flow regression passed');
