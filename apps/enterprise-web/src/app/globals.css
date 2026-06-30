@@ -121,16 +121,16 @@ a {
   background: var(--enterprise-bg);
 }
 
+.enterprise-content-inner {
+  width: 100%;
+}
+
 .enterprise-content .ant-table-wrapper {
   max-width: 100%;
 }
 
 .enterprise-content .ant-table-content {
   overflow-x: auto;
-}
-
-.enterprise-content-inner {
-  width: 100%;
 }
 
 /* P0 后台页统一撑满可用高度，避免菜单切换时出现半屏空白。 */

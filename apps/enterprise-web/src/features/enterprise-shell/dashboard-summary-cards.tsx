@@ -176,6 +176,7 @@ export function DashboardSummaryCards() {
                 columns={resumeColumns}
                 dataSource={resumeRows}
                 pagination={false}
+                scroll={{ x: 860 }}
               />
             </Card>
           </Space>

@@ -97,16 +97,17 @@ type JobEditorValues = Pick<
   regionPath?: string[];
   salaryNegotiable?: boolean;
 };
-type JobPublishTabKey = 'all' | 'pending_publish' | 'published' | 'offline' | 'draft';
+type JobPublishTabKey = 'all' | 'pending_or_offline' | 'published' | 'draft';
 type JobQueryFormValues = Omit<EnterpriseJobListQuery, 'auditStatus' | 'publishStatus'> & {
   auditStatus?: EnterpriseJobAuditStatus | 'all';
+  experienceRequirement?: string | 'all';
+  educationRequirement?: string | 'all';
 };
 
 const publishTabLabels: Record<JobPublishTabKey, string> = {
   all: '全部',
-  pending_publish: '待上架',
+  pending_or_offline: '待上架/已下架',
   published: '已上架',
-  offline: '已下架',
   draft: '草稿',
 };
 
@@ -202,22 +203,62 @@ function normalizeJobQuery(query: JobQueryFormValues): EnterpriseJobListQuery {
   return nextQuery;
 }
 
-function getQueryForPublishTab(tab: JobPublishTabKey, query: JobQueryFormValues): EnterpriseJobListQuery {
-  const nextQuery = normalizeJobQuery(query);
-  delete nextQuery.auditStatus;
-  delete nextQuery.publishStatus;
-
+function matchesPublishTab(job: EnterpriseJobRecord, tab: JobPublishTabKey): boolean {
+  // 当前 Tab 是 mock 页面验收口径；真实 API 分页/统计需改为服务端查询。
+  if (tab === 'all') {
+    return true;
+  }
   if (tab === 'draft') {
-    nextQuery.auditStatus = 'draft';
-  } else if (tab === 'published') {
-    nextQuery.publishStatus = 'published';
-  } else if (tab === 'offline') {
-    nextQuery.publishStatus = 'offline';
-  } else if (tab === 'pending_publish') {
-    nextQuery.auditStatus = 'approved';
+    return job.auditStatus === 'draft';
+  }
+  if (tab === 'published') {
+    return job.publishStatus === 'published';
   }
 
-  return nextQuery;
+  return (
+    (job.publishStatus === 'not_published' || job.publishStatus === 'offline')
+    && job.auditStatus !== 'draft'
+  );
+}
+
+function getPublishTabCount(jobs: EnterpriseJobRecord[], tab: JobPublishTabKey): number {
+  return jobs.filter((job) => matchesPublishTab(job, tab)).length;
+}
+
+function matchesSubmittedFilters(job: EnterpriseJobRecord, filters: JobQueryFormValues): boolean {
+  if (
+    filters.experienceRequirement
+    && filters.experienceRequirement !== 'all'
+    && job.experienceRequirement !== filters.experienceRequirement
+  ) {
+    return false;
+  }
+  if (
+    filters.educationRequirement
+    && filters.educationRequirement !== 'all'
+    && job.educationRequirement !== filters.educationRequirement
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
+function compareUpdatedAtDesc(left: EnterpriseJobRecord, right: EnterpriseJobRecord): number {
+  return right.updatedAt.localeCompare(left.updatedAt);
+}
+
+function sortJobsByActiveTab(jobs: EnterpriseJobRecord[], tab: JobPublishTabKey): EnterpriseJobRecord[] {
+  if (tab !== 'pending_or_offline') {
+    return [...jobs].sort(compareUpdatedAtDesc);
+  }
+
+  // 待上架/已下架合并展示时，先按最新上架状态分组，再按更新时间倒序。
+  return [...jobs].sort((left, right) => {
+    const leftRank = left.publishStatus === 'not_published' ? 0 : 1;
+    const rightRank = right.publishStatus === 'not_published' ? 0 : 1;
+    return leftRank === rightRank ? compareUpdatedAtDesc(left, right) : leftRank - rightRank;
+  });
 }
 
 function JobAuditStatusText({ status }: { status: EnterpriseJobAuditStatus }) {
@@ -245,12 +286,19 @@ function formatJobRegion(job: EnterpriseJobRecord): string {
   return region || job.city || '待填写';
 }
 
-function formatSalaryValue(value: number | undefined, fallback: string): string {
-  return value !== undefined && value !== null ? `${value} 元/月` : fallback;
-}
-
 function formatRichTextPreview(value: string | undefined): string {
   return value?.trim() || '暂无';
+}
+
+function formatSalaryRange(job: EnterpriseJobRecord): string {
+  if (job.salaryMode === 'negotiable' || job.salaryNegotiable) {
+    return '面议';
+  }
+  if (job.salaryMin !== undefined && job.salaryMax !== undefined) {
+    return `${job.salaryMin} - ${job.salaryMax} 元/月`;
+  }
+
+  return job.salaryText || '待填写';
 }
 
 function canRunJobAction(job: EnterpriseJobRecord, action: EnterpriseJobAction): boolean {
@@ -294,18 +342,31 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   const [saving, setSaving] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [activePublishTab, setActivePublishTab] = useState<JobPublishTabKey>('all');
+  const [submittedFilters, setSubmittedFilters] = useState<JobQueryFormValues>(initialQuery);
 
-  const filteredJobs = jobs;
+  const filteredJobs = useMemo(
+    () => sortJobsByActiveTab(
+      jobs
+        .filter((job) => matchesPublishTab(job, activePublishTab))
+        .filter((job) => matchesSubmittedFilters(job, submittedFilters)),
+      activePublishTab,
+    ),
+    [activePublishTab, jobs, submittedFilters],
+  );
 
   const publishTabItems = useMemo(
     () => (Object.keys(publishTabLabels) as JobPublishTabKey[]).map((key) => ({
       key,
-      label: publishTabLabels[key],
+      label: `${publishTabLabels[key]} ${getPublishTabCount(
+        jobs.filter((job) => matchesSubmittedFilters(job, submittedFilters)),
+        key,
+      )}`,
     })),
-    [],
+    [jobs, submittedFilters],
   );
 
   async function loadJobs(query: JobQueryFormValues = initialQuery) {
+    setSubmittedFilters(query);
     setLoading(true);
     setHasLoadError(false);
     try {
@@ -320,10 +381,6 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     } finally {
       setLoading(false);
     }
-  }
-
-  async function refreshActiveTab(tab: JobPublishTabKey = activePublishTab) {
-    await loadJobs(getQueryForPublishTab(tab, queryForm.getFieldsValue(true)));
   }
 
   useEffect(() => {
@@ -421,7 +478,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       setSaving(true);
       await saveEnterpriseJobDraft(toJobDraftInput(values, editingJob?.jobId), sessionContext);
       setEditorOpen(false);
-      await refreshActiveTab();
+      await loadJobs(queryForm.getFieldsValue(true));
       messageApi.success('草稿已保存');
     } catch (error) {
       if (error instanceof Error) {
@@ -440,7 +497,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       // mock 页面也按真实流程处理：提交审核后重新拉列表，避免停留在旧状态。
       await submitEnterpriseJobForReview(savedJob.jobId, sessionContext);
       setEditorOpen(false);
-      await refreshActiveTab();
+      await loadJobs(queryForm.getFieldsValue(true));
       messageApi.success('已提交平台审核');
     } catch (error) {
       if (error instanceof Error) {
@@ -491,7 +548,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
         await deleteEnterpriseJob(job.jobId, sessionContext);
       }
 
-      await refreshActiveTab();
+      await loadJobs(queryForm.getFieldsValue(true));
       messageApi.success(action === 'delete' ? '职位已删除' : `${actionLabelMap[action]}成功`);
     } catch (error) {
       messageApi.warning(error instanceof Error ? error.message : '职位操作暂不可用');
@@ -504,12 +561,25 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       dataIndex: 'title',
       key: 'title',
       width: 220,
-      render: (title: string, row: EnterpriseJobRecord) => (
+      render: (title: string) => (
         <Space orientation="vertical" size={2}>
           <Typography.Text strong>{title}</Typography.Text>
-          <Typography.Text type="secondary">最近更新：{row.updatedAt}</Typography.Text>
         </Space>
       ),
+    },
+    {
+      title: '经验要求',
+      dataIndex: 'experienceRequirement',
+      key: 'experienceRequirement',
+      width: 112,
+      render: (value: string | undefined) => value || '不限',
+    },
+    {
+      title: '学历要求',
+      dataIndex: 'educationRequirement',
+      key: 'educationRequirement',
+      width: 112,
+      render: (value: string | undefined) => value || '不限',
     },
     {
       title: '工作城市',
@@ -522,6 +592,9 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       dataIndex: 'salaryText',
       key: 'salaryText',
       width: 96,
+      render: (_: string, row: EnterpriseJobRecord) => (
+        <Typography.Text>{formatSalaryRange(row)}</Typography.Text>
+      ),
     },
     {
       title: '投递数',
@@ -644,20 +717,21 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                 form={queryForm}
                 layout="vertical"
                 initialValues={initialQuery}
-                onFinish={(values) => void loadJobs(getQueryForPublishTab(activePublishTab, { ...initialQuery, ...values }))}
+                onFinish={(values) => void loadJobs({ ...initialQuery, ...values })}
               >
                 <Row gutter={[16, 0]}>
-                  <Col xs={24} lg={8}>
+                  <Col xs={24} md={12} xl={6}>
                     <Form.Item label="职位关键词" name="keyword">
                       <Input placeholder="搜索职位名称、城市或负责人" allowClear />
                     </Form.Item>
                   </Col>
-                  <Col xs={24} sm={12} lg={7}>
+                  <Col xs={24} sm={12} md={8} xl={5}>
                     <Form.Item label="审核状态" name="auditStatus">
                       <Select
                         placeholder="全部审核状态"
                         options={[
                           { value: 'all', label: '全部' },
+                          { value: 'draft', label: '草稿' },
                           { value: 'platform_pending', label: '待平台审核' },
                           { value: 'approved', label: '审核通过' },
                           { value: 'rejected', label: '审核驳回' },
@@ -665,9 +739,31 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                       />
                     </Form.Item>
                   </Col>
-                  <Col xs={24} lg={9}>
+                  <Col xs={24} sm={12} md={8} xl={5}>
+                    <Form.Item label="经验要求" name="experienceRequirement">
+                      <Select
+                        placeholder="全部经验要求"
+                        options={[
+                          { value: 'all', label: '全部' },
+                          ...experienceRequirementOptions,
+                        ]}
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={12} md={8} xl={5}>
+                    <Form.Item label="学历要求" name="educationRequirement">
+                      <Select
+                        placeholder="全部学历要求"
+                        options={[
+                          { value: 'all', label: '全部' },
+                          ...educationRequirementOptions,
+                        ]}
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={12} md={8} xl={3}>
                     <Form.Item label=" ">
-                      <Space>
+                      <Space wrap>
                         <Button type="primary" htmlType="submit" icon={<FileSearchOutlined />}>
                           查询
                         </Button>
@@ -676,6 +772,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                           onClick={() => {
                             queryForm.resetFields();
                             setActivePublishTab('all');
+                            setSubmittedFilters(initialQuery);
                             void loadJobs(initialQuery);
                           }}
                         >
@@ -700,9 +797,8 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                 activeKey={activePublishTab}
                 items={publishTabItems}
                 onChange={(key) => {
-                  const nextTab = key as JobPublishTabKey;
-                  setActivePublishTab(nextTab);
-                  void loadJobs(getQueryForPublishTab(nextTab, queryForm.getFieldsValue(true)));
+                  setActivePublishTab(key as JobPublishTabKey);
+                  void loadJobs({ ...initialQuery, ...queryForm.getFieldsValue(true) });
                 }}
               />
               <Table
@@ -719,7 +815,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                   ),
                 }}
                 pagination={{ pageSize: initialQuery.pageSize, total: filteredJobs.length, showSizeChanger: false }}
-                scroll={{ x: 1112 }}
+                scroll={{ x: 1336 }}
               />
             </Card>
           </Space>
@@ -910,26 +1006,43 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       >
         {detailJob ? (
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <div className="enterprise-job-detail-grid">
-              <JobDetailField label="职位名称" value={detailJob.title} wide />
-              <JobDetailField label="经验要求" value={detailJob.experienceRequirement ?? '不限'} />
-              <JobDetailField label="学历要求" value={detailJob.educationRequirement ?? '不限'} />
-              <JobDetailField label="最低薪资" value={detailJob.salaryMode === 'negotiable' ? '面议' : formatSalaryValue(detailJob.salaryMin, detailJob.salaryText)} />
-              <JobDetailField label="最高薪资" value={detailJob.salaryMode === 'negotiable' ? '面议' : formatSalaryValue(detailJob.salaryMax, detailJob.salaryText)} />
-              <JobDetailField label="工作城市" value={formatJobRegion(detailJob)} wide />
-              <JobDetailField label="详细地址" value={detailJob.workAddress} wide />
-              <JobDetailField
-                label="无障碍适配"
-                value={detailJob.accessibilityTags?.length ? detailJob.accessibilityTags.join('、') : '暂无'}
-                wide
-              />
-              <JobDetailField
-                label="职位详情"
-                value={formatRichTextPreview(detailJob.description)}
-                wide
-                multiline
-              />
-            </div>
+            <JobEditorSection title="职位基础信息">
+              <div className="enterprise-job-detail-grid">
+                <JobDetailField label="职位名称" value={detailJob.title} wide />
+                <JobDetailField label="经验要求" value={detailJob.experienceRequirement ?? '不限'} />
+                <JobDetailField label="学历要求" value={detailJob.educationRequirement ?? '不限'} />
+              </div>
+            </JobEditorSection>
+            <JobEditorSection title="薪资信息">
+              <div className="enterprise-job-detail-grid">
+                <JobDetailField
+                  label="是否薪资面议"
+                  value={detailJob.salaryMode === 'negotiable' || detailJob.salaryNegotiable ? '是' : '否'}
+                />
+                <JobDetailField label="薪资范围" value={formatSalaryRange(detailJob)} />
+              </div>
+            </JobEditorSection>
+            <JobEditorSection title="地点信息">
+              <div className="enterprise-job-detail-grid">
+                <JobDetailField label="工作城市" value={formatJobRegion(detailJob)} wide />
+                <JobDetailField label="详细地址" value={detailJob.workAddress} wide />
+              </div>
+            </JobEditorSection>
+            <JobEditorSection title="详情信息">
+              <div className="enterprise-job-detail-grid">
+                <JobDetailField
+                  label="无障碍适配"
+                  value={detailJob.accessibilityTags?.length ? detailJob.accessibilityTags.join('、') : '暂无'}
+                  wide
+                />
+                <JobDetailField
+                  label="职位详情"
+                  value={formatRichTextPreview(detailJob.description)}
+                  wide
+                  multiline
+                />
+              </div>
+            </JobEditorSection>
           </Space>
         ) : (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无职位详情" />
