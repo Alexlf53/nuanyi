@@ -27,6 +27,32 @@ a {
 
 .enterprise-shell {
   min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.enterprise-shell > .ant-layout {
+  min-width: 0;
+  height: 100vh;
+}
+
+.enterprise-desktop-sider {
+  position: sticky !important;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.enterprise-desktop-sider .ant-layout-sider-children {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.enterprise-desktop-sider .ant-menu {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .enterprise-logo {
@@ -58,10 +84,7 @@ a {
 }
 
 .enterprise-sider-footer {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  flex: 0 0 auto;
   padding: 16px 20px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   background: #001529;
@@ -92,7 +115,9 @@ a {
 }
 
 .enterprise-content {
+  min-height: 0;
   padding: 24px;
+  overflow-y: auto;
   background: var(--enterprise-bg);
 }
 
@@ -512,6 +537,17 @@ nextjs-portal,
 
   .enterprise-desktop-sider {
     display: none;
+  }
+
+  .enterprise-shell,
+  .enterprise-shell > .ant-layout {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .enterprise-content {
+    overflow: visible;
   }
 
   .enterprise-mobile-nav {

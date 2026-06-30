@@ -12,8 +12,32 @@
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 职位发布与职位审核 |
-| 当前任务 | `EW-JOB-LIST-UI-05` |
-| 任务状态 | 已完成职位发布抽屉字段顺序、三级城市选择与企业地址字段联动调整；验证通过，待提交 |
+| 当前任务 | `EW-SHELL-SIDEBAR-FIX-01` |
+| 任务状态 | 已完成企业端通用 sidebar 固定与底部账号区 icon 清理；验证通过，待提交 |
+
+## 2026-06-30 `EW-SHELL-SIDEBAR-FIX-01` 企业端通用 sidebar 固定
+
+本轮按用户反馈修企业端后台通用骨架，不改企业认证/职位业务逻辑，不改 API、平台端、小程序、shared-kernel、根依赖或 lockfile。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-shell/enterprise-shell.tsx`
+   - 去掉左侧 sidebar 底部账号区 Avatar/icon，只保留账号姓名和权限文字。
+2. `apps/enterprise-web/src/app/globals.css`
+   - 企业端 shell 桌面端固定为 `100vh` 骨架，避免页面内容滚动时左侧菜单跟着滚动。
+   - 桌面 sidebar 设为 sticky 满视口高度，菜单区自身可滚动，底部账号信息固定在 sidebar 内部底部区域。
+   - 内容区改为独立纵向滚动；移动端恢复普通文档流，保留顶部横向导航。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+
+风险和后续：
+
+1. 本轮未做跨浏览器视觉截图，只做构建和静态验证；若用户继续反馈移动端或极窄桌面菜单行为，可单独补浏览器回归。
+2. `.enterprise-sticky-actions` 仍按桌面 sidebar 宽度预留 `left: 256px`，当前未改业务页底部冻结按钮逻辑。
 
 ## 2026-06-30 `EW-JOB-LIST-UI-05` 职位发布抽屉字段顺序与企业地址联动
 

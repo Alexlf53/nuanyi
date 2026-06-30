@@ -87,16 +87,13 @@ export function EnterpriseShell({ session, activeHref, pageTitle, children }: En
         />
 
         <div className="enterprise-sider-footer">
-          <Space align="center">
-            <Avatar size="small" icon={<UserOutlined />} />
-            <Space orientation="vertical" size={0}>
-              <Text strong className="enterprise-sider-user-name">
-                {session.account.name}
-              </Text>
-              <Text className="enterprise-sider-user-role" style={{ fontSize: 12 }}>
-                {canManageRbac ? '企业管理员权限' : '企业 HR 权限'}
-              </Text>
-            </Space>
+          <Space orientation="vertical" size={0}>
+            <Text strong className="enterprise-sider-user-name">
+              {session.account.name}
+            </Text>
+            <Text className="enterprise-sider-user-role" style={{ fontSize: 12 }}>
+              {canManageRbac ? '企业管理员权限' : '企业 HR 权限'}
+            </Text>
           </Space>
         </div>
       </Sider>
