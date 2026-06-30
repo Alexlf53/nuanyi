@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict';
+import { JobStatus } from '@nuanyi/shared-kernel';
+import { JobPostingDomainService } from '../src/modules/domain/jobs/job-posting.domain-service';
+import { JobPostingErrorCode } from '../src/modules/domain/jobs/job-posting.errors';
+import { JobPostingRepository } from '../src/modules/domain/jobs/job-posting.repository';
+import { SubmitJobPostingInput } from '../src/modules/domain/jobs/job-posting.contracts';
+
+const baseInput: SubmitJobPostingInput = {
+  companyId: 'company-job-flow',
+  companyName: '暖益科技有限公司',
+  accountId: 'enterprise-account-job-flow',
+  companyAuthStatus: 'approved',
+  title: '客服专员',
+  salaryMin: 5000,
+  salaryMax: 8000,
+  headcount: 3,
+  experienceRequirement: '不限',
+  educationRequirement: '大专',
+  tags: ['客服'],
+  accessibilityTags: ['可远程'],
+  description: '负责线上客户咨询和回访。',
+  province: '浙江省',
+  city: '杭州市',
+  district: '西湖区',
+  address: '暖益路 88 号',
+  latitude: 30.123456,
+  longitude: 120.123456,
+};
+
+function createService() {
+  return new JobPostingDomainService(new JobPostingRepository());
+}
+
+function assertDomainError(error: unknown, code: JobPostingErrorCode) {
+  assert.ok(error instanceof Error);
+  assert.equal((error as { code?: string }).code, code);
+}
+
+function runJobPostingReviewFlow() {
+  const service = createService();
+
+  const draft = service.saveDraft(baseInput);
+  assert.equal(draft.status, JobStatus.Draft);
+
+  const pending = service.submitForAudit(draft.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  assert.equal(pending.status, JobStatus.PendingAudit);
+  assert.equal(service.listAuditTasks({ status: JobStatus.PendingAudit }).items.length, 1);
+
+  assert.throws(
+    () => service.publish(pending.jobId, { companyId: baseInput.companyId, accountId: baseInput.accountId }),
+    (error) => {
+      assertDomainError(error, JobPostingErrorCode.InvalidTransition);
+      return true;
+    },
+  );
+
+  const approved = service.review({
+    auditTaskId: pending.auditTaskId ?? '',
+    result: 'approved',
+    reviewerId: 'admin-job-reviewer',
+  });
+  assert.equal(approved.status, JobStatus.Approved);
+
+  const published = service.publish(approved.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  assert.equal(published.status, JobStatus.Published);
+
+  const offline = service.offline(published.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  assert.equal(offline.status, JobStatus.Offline);
+
+  const logs = service.getLogs(published.auditTaskId ?? '', { page: 1, pageSize: 2 });
+  assert.equal(logs.pagination.page, 1);
+  assert.equal(logs.pagination.pageSize, 2);
+  assert.equal(logs.pagination.totalItems >= 4, true);
+  assert.equal(logs.logs.length, 2);
+}
+
+function runRejectedFlow() {
+  const service = createService();
+  const draft = service.saveDraft({
+    ...baseInput,
+    title: '运营助理',
+  });
+  const pending = service.submitForAudit(draft.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+
+  const rejected = service.review({
+    auditTaskId: pending.auditTaskId ?? '',
+    result: 'rejected',
+    rejectReason: '职位描述不完整',
+    reviewerId: 'admin-job-reviewer',
+  });
+
+  assert.equal(rejected.status, JobStatus.AuditRejected);
+  assert.equal(rejected.rejectReason, '职位描述不完整');
+}
+
+function runCompanyAuthGuard() {
+  const service = createService();
+
+  assert.throws(
+    () => service.saveDraft({ ...baseInput, companyAuthStatus: 'platform_pending' }),
+    (error) => {
+      assertDomainError(error, JobPostingErrorCode.CompanyNotApproved);
+      return true;
+    },
+  );
+}
+
+runJobPostingReviewFlow();
+runRejectedFlow();
+runCompanyAuthGuard();
+
+console.log('job posting flow regression passed');

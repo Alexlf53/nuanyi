@@ -11,9 +11,128 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | 企业入驻审核闭环 |
-| 当前任务 | `API-RUNTIME-SHARED-KERNEL-01` |
-| 任务状态 | 已完成 API 运行时代码映射到 shared-kernel 契约，待组长巡检 |
+| 当前主线 | 职位发布/审核/展示闭环 |
+| 当前任务 | `JOB-API-CONTRACT-01` |
+| 任务状态 | 已完成职位发布审核最小 shared-kernel 契约与 API dev/in-memory 纵向切片，待组长巡检 |
+
+## 本轮交接：JOB-API-CONTRACT-01（2026-06-30）
+
+### 目标与判断
+
+本轮走公共底座优先：先在 `packages/shared-kernel` 沉淀职位状态、职位 DTO、职位审核任务 DTO、审核日志 DTO，再在 `apps/api` 做最小 dev/in-memory 纵向切片，让企业端和平台端后续能围绕稳定 API adapter 继续接线。
+
+边界：
+
+1. 不改企业端、平台端、小程序页面。
+2. 不改 Prisma/schema、真实 session/RBAC、文件归属。
+3. 不扩企业入驻功能，只保留既有企业入驻测试。
+4. 职位流当前是内存仓储，生产前必须替换为 Prisma 事务、状态历史、操作日志和真实权限。
+
+### shared-kernel 契约
+
+新增/复用口径：
+
+1. 复用 `AuditType.JobPosting = 'job_posting'`。
+2. 新增 `JobStatus`：`draft`、`pending_audit`、`audit_rejected`、`approved`、`published`、`offline`。
+3. 新增 `jobStatusMeta`，并接入 `getStatusMeta('job', status)`。
+4. 新增 `SubmitJobPostingRequestDto`、`JobPostingDto`、`JobPostingAuditTaskDto`、`ReviewJobPostingRequestDto`。
+5. 新增 `JobPostingLogOperation`、`JobPostingAuditLogEntryDto`、`JobPostingAuditLogsDto`，日志 operation 包含企业保存草稿、提交审核、平台通过/驳回、企业上架/下架。
+
+### API 路由与能力
+
+企业端 dev header：
+
+1. `x-enterprise-session-company-id`
+2. `x-enterprise-session-account-id`
+3. `x-enterprise-session-company-name`
+4. `x-enterprise-session-company-auth-status`：本轮只用 `approved` 判断是否允许发布职位，真实来源后续接企业入驻持久态和 RBAC。
+
+企业端路由：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `POST` | `/api/v1/enterprise/jobs/drafts` | 保存职位草稿；企业未通过入驻审核返回冲突错误。 |
+| `POST` | `/api/v1/enterprise/jobs/:jobId/submit` | 草稿/审核驳回/已下架职位提交平台审核。 |
+| `GET` | `/api/v1/enterprise/jobs?page=&pageSize=&status=` | 企业职位列表。 |
+| `GET` | `/api/v1/enterprise/jobs/:jobId` | 企业职位详情。 |
+| `POST` | `/api/v1/enterprise/jobs/:jobId/publish` | 仅审核通过职位可上架。 |
+| `POST` | `/api/v1/enterprise/jobs/:jobId/offline` | 仅已上架职位可下架；二次提交需重新审核。 |
+
+平台端路由：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/api/v1/admin/job-posting-audit-tasks?type=job_posting&page=&pageSize=&status=` | 职位审核任务列表，默认按最近更新时间倒序。 |
+| `GET` | `/api/v1/admin/job-posting-audit-tasks/:auditTaskId` | 职位审核详情。 |
+| `POST` | `/api/v1/admin/job-posting-audit-tasks/:auditTaskId/reviews` | 平台审核通过/驳回；审核人来自 `x-admin-session-account-id`，body 不可信任覆盖。 |
+| `GET` | `/api/v1/admin/job-posting-audit-tasks/:auditTaskId/logs?page=1&pageSize=10` | 职位审核日志分页。 |
+
+### 状态机
+
+当前最小规则：
+
+1. 企业未通过入驻审核不得保存职位草稿/发布职位。
+2. 草稿 `draft` 可提交审核为 `pending_audit`。
+3. `pending_audit` 不可上架。
+4. 平台审核通过后进入 `approved`，审核驳回进入 `audit_rejected`，驳回原因必填且 100 字以内。
+5. 仅 `approved` 可上架为 `published`。
+6. 仅 `published` 可下架为 `offline`。
+7. `offline` 二次提交审核会回到 `pending_audit`，后续仍需平台审核。
+
+### 实际改动
+
+| 文件/目录 | 内容 |
+| --- | --- |
+| `packages/shared-kernel/src/status/job.ts` | 新增职位状态枚举。 |
+| `packages/shared-kernel/src/status/index.ts` | 导出职位状态。 |
+| `packages/shared-kernel/src/contracts/index.ts` | 新增职位发布、审核任务、审核日志 DTO。 |
+| `packages/shared-kernel/src/meta/index.ts` | 新增职位状态 meta，并接入 `job` 状态域。 |
+| `packages/shared-kernel/type-tests/*.typecheck.ts` | 增加企业端/平台端职位契约类型样例。 |
+| `apps/api/src/modules/domain/jobs/**` | 新增职位发布领域契约、错误、内存仓储、领域服务和模块导出。 |
+| `apps/api/src/modules/apps/enterprise/jobs/**` | 新增企业端职位 BFF controller/application service/DTO。 |
+| `apps/api/src/modules/apps/admin/jobs/**` | 新增平台端职位审核 BFF controller/application service/DTO。 |
+| `apps/api/src/modules/apps/job-posting-error.mapper.ts` | 新增职位领域错误到 HTTP 异常映射。 |
+| `apps/api/src/modules/apps/*-bff/*.module.ts` | 挂载职位 BFF controller/service 和 jobs domain。 |
+| `apps/api/test/job-posting-flow.test.ts` | 覆盖提交审核、审核通过、审核驳回、上架/下架、待审核不可上架、日志分页、企业未入驻不可发职位。 |
+| `apps/api/package.json` | 将职位流回归测试纳入 `pnpm --filter @nuanyi/api test`。 |
+| `docs/tasks/api/task-handoff.md` | 更新本轮 handoff。 |
+
+### 验证结果
+
+在 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-job-flow`、分支 `codex/api-job-flow` 执行：
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/shared-kernel typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel lint` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel build` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过，包含企业入驻 current guard 和职位发布审核流回归。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+
+### 触碰范围
+
+| 范围 | 是否触碰 | 说明 |
+| --- | --- | --- |
+| `apps/api` | 是 | 新增职位发布/审核 dev/in-memory 纵向切片。 |
+| `packages/shared-kernel` | 是 | 新增职位状态、DTO、日志契约和状态 meta。 |
+| Prisma/schema | 否 | 未改持久化。 |
+| 根依赖/lockfile | 否 | 未改依赖和 lockfile。 |
+| 三端 UI | 否 | 未改企业端、平台端、小程序页面。 |
+
+### 风险与未完成事项
+
+1. 当前职位仓储是 dev/in-memory：重启 API 会丢数据，不能作为生产持久化。
+2. 企业入驻通过状态来自 dev header `x-enterprise-session-company-auth-status`，生产必须接企业账号 session、公司 scope、入驻审核持久态和 RBAC。
+3. 平台审核人来自 `x-admin-session-account-id`，仍是 dev session 边界，生产必须接平台账号和权限码 `PlatformPermissionCode.AuditReview`。
+4. 文件归属、职位地址地图校验、职位编辑产生新版本并替换小程序展示版本，本轮只保留边界，未生产化实现。
+5. 操作日志/状态历史目前写在内存 audit history，后续应落 Prisma 状态历史表和操作日志表；操作日志不能承载业务判断。
+6. 平台端本轮使用独立 `/admin/job-posting-audit-tasks` 路由，后续如要统一审核中心列表，可在 contract matrix 中汇总，但不要让职位审核反向影响企业入驻审核路由。
+
+### Git 状态
+
+本轮开始时 `git status --short --branch` 为干净，分支 `codex/api-job-flow`。完成后待提交文件仅在 `apps/api/**`、`packages/shared-kernel/**`、`docs/tasks/api/task-handoff.md` 范围内。
 
 ## 本轮交接：API-RUNTIME-SHARED-KERNEL-01（2026-06-30）
 

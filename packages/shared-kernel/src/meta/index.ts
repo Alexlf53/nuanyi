@@ -3,10 +3,11 @@ import {
   AuditStatus,
   CompanyAuthStatus,
   DeliveryLeadStatus,
+  JobStatus,
   RiskLevel,
 } from '../status';
 
-export type StatusDomain = 'audit' | 'application' | 'lead' | 'risk';
+export type StatusDomain = 'audit' | 'application' | 'job' | 'lead' | 'risk';
 
 export type StatusTone =
   | 'default'
@@ -108,6 +109,51 @@ export function getCompanyAuthStatusMeta(
 ): StatusMeta<CompanyAuthStatus> {
   return companyAuthStatusMetaMap[status];
 }
+
+export const jobStatusMeta: Record<JobStatus, StatusMeta<JobStatus>> = {
+  [JobStatus.Draft]: {
+    value: JobStatus.Draft,
+    label: '草稿',
+    tone: 'muted',
+    isTerminal: false,
+    description: '企业已保存职位草稿，尚未提交平台审核。',
+  },
+  [JobStatus.PendingAudit]: {
+    value: JobStatus.PendingAudit,
+    label: '待平台审核',
+    tone: 'warning',
+    isTerminal: false,
+    description: '职位已提交平台审核，暂不能上架。',
+  },
+  [JobStatus.AuditRejected]: {
+    value: JobStatus.AuditRejected,
+    label: '审核驳回',
+    tone: 'danger',
+    isTerminal: false,
+    description: '职位审核被驳回，修改后可再次提交审核。',
+  },
+  [JobStatus.Approved]: {
+    value: JobStatus.Approved,
+    label: '审核通过',
+    tone: 'success',
+    isTerminal: false,
+    description: '职位审核通过，可以由企业上架。',
+  },
+  [JobStatus.Published]: {
+    value: JobStatus.Published,
+    label: '已上架',
+    tone: 'success',
+    isTerminal: false,
+    description: '职位已上架，可进入小程序职位流。',
+  },
+  [JobStatus.Offline]: {
+    value: JobStatus.Offline,
+    label: '已下架',
+    tone: 'muted',
+    isTerminal: false,
+    description: '职位已下架，不进入小程序职位流；再次发布需重新审核。',
+  },
+};
 
 export const applicationStatusMeta: Record<
   ApplicationStatus,
@@ -366,6 +412,7 @@ export const riskLevelMeta: Record<RiskLevel, StatusMeta<RiskLevel>> = {
 export type StatusValueByDomain = {
   audit: AuditStatus;
   application: ApplicationStatus;
+  job: JobStatus;
   lead: DeliveryLeadStatus;
   risk: RiskLevel;
 };
@@ -373,6 +420,7 @@ export type StatusValueByDomain = {
 export const statusMetaByDomain = {
   audit: auditStatusMeta,
   application: applicationStatusMeta,
+  job: jobStatusMeta,
   lead: deliveryLeadStatusMeta,
   risk: riskLevelMeta,
 } as const;

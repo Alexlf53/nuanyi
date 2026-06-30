@@ -1,0 +1,60 @@
+import {
+  type AccessibilityTag,
+  type JobPostingAuditLogEntryDto,
+  type JobPostingAuditLogsDto,
+  type JobPostingAuditTaskDto,
+  type JobPostingDto,
+  type JobPostingLogOperation,
+  type JobPostingReviewResult,
+  JobStatus,
+  type SubmitJobPostingRequestDto,
+} from '@nuanyi/shared-kernel';
+
+export type CompanyAuthStatusForJobPosting = 'approved' | 'platform_pending' | 'rejected';
+
+export interface SubmitJobPostingInput extends SubmitJobPostingRequestDto {
+  companyId: string;
+  companyName: string;
+  accountId: string;
+  companyAuthStatus: CompanyAuthStatusForJobPosting;
+}
+
+export interface JobPostingScope {
+  companyId: string;
+  accountId: string;
+}
+
+export interface ReviewJobPostingInput {
+  auditTaskId: string;
+  result: JobPostingReviewResult;
+  rejectReason?: string;
+  reviewerId: string;
+}
+
+export interface JobPostingRecord extends JobPostingDto {
+  auditTaskId?: string;
+  auditType?: 'job_posting';
+  latestUpdatedAt: string;
+}
+
+export interface JobPostingAuditHistoryEntry extends JobPostingAuditLogEntryDto {
+  auditTaskId: string;
+  jobId: string;
+  fromStatus: JobStatus | null;
+  toStatus: JobStatus;
+  operatorId: string | null;
+}
+
+export const JobPostingLogOperations = {
+  SaveDraft: '企业保存职位草稿',
+  SubmitAudit: '企业提交职位审核',
+  Approve: '平台审核通过',
+  Reject: '平台审核驳回',
+  Publish: '企业上架职位',
+  Offline: '企业下架职位',
+} as const satisfies Record<string, JobPostingLogOperation>;
+
+export type JobPostingAuditLogDto = JobPostingAuditLogEntryDto;
+export type JobPostingAuditLogsResult = JobPostingAuditLogsDto;
+export type JobPostingAuditTask = JobPostingAuditTaskDto;
+export type JobPostingAccessibilityTag = AccessibilityTag;

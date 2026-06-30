@@ -3,7 +3,7 @@ import {
   EnterprisePermissionCode,
   EnterpriseRoleCode,
 } from '../permissions';
-import { AuditStatus, AuditType, CompanyAuthStatus } from '../status';
+import { AuditStatus, AuditType, CompanyAuthStatus, JobStatus } from '../status';
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -203,6 +203,90 @@ export interface ReviewCompanyOnboardingRequestDto {
 
 export interface DirectApproveCompanyOnboardingRequestDto extends SubmitCompanyOnboardingRequestDto {
   source: 'platform_direct_create';
+}
+
+export interface SubmitJobPostingRequestDto {
+  title: string;
+  salaryMin: number;
+  salaryMax: number;
+  headcount: number;
+  experienceRequirement: string;
+  educationRequirement: string;
+  tags?: string[];
+  accessibilityTags?: AccessibilityTag[];
+  description: string;
+  workTime?: string;
+  benefits?: string[];
+  province: string;
+  city: string;
+  district?: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface JobPostingDto extends SubmitJobPostingRequestDto {
+  jobId: string;
+  jobGroupId: string;
+  companyId: string;
+  companyName: string;
+  publisherAccountId?: string;
+  status: JobStatus;
+  rejectReason?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  submittedAt?: string;
+  reviewedAt?: string;
+  publishedAt?: string;
+  offlineAt?: string;
+}
+
+export interface JobPostingAuditTaskDto {
+  auditTaskId: string;
+  auditType: AuditType.JobPosting;
+  jobId: string;
+  jobGroupId: string;
+  companyId: string;
+  companyName: string;
+  title: string;
+  status: Extract<JobStatus, JobStatus.PendingAudit | JobStatus.AuditRejected | JobStatus.Approved>;
+  submittedAt: string;
+  latestUpdatedAt: string;
+  reviewedAt?: string;
+  reviewerId?: string;
+  rejectReason?: string | null;
+}
+
+export type JobPostingReviewResult = 'approved' | 'rejected';
+
+export interface ReviewJobPostingRequestDto {
+  result: JobPostingReviewResult;
+  rejectReason?: string;
+}
+
+export type JobPostingLogOperation =
+  | '企业保存职位草稿'
+  | '企业提交职位审核'
+  | '平台审核通过'
+  | '平台审核驳回'
+  | '企业上架职位'
+  | '企业下架职位';
+
+export interface JobPostingAuditLogEntryDto {
+  operation: JobPostingLogOperation;
+  time: string;
+  remark?: string | null;
+}
+
+export interface JobPostingAuditLogsDto {
+  profile: Pick<JobPostingDto, 'jobId' | 'jobGroupId' | 'companyId' | 'companyName' | 'title'>;
+  logs: JobPostingAuditLogEntryDto[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
 }
 
 export interface EnterpriseSessionAccount {

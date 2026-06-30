@@ -9,8 +9,11 @@ import {
   getCompanyAuthStatusMeta,
   hasEnterprisePermission,
   isEnterpriseAdminSession,
+  JobStatus,
   type CompanyOnboardingProfileDto,
   type EnterpriseSession,
+  type JobPostingDto,
+  type SubmitJobPostingRequestDto,
   type SubmitCompanyOnboardingRequestDto,
 } from '../src';
 
@@ -79,8 +82,38 @@ const onboardingProfile: CompanyOnboardingProfileDto = {
   authStatus: CompanyAuthStatus.PlatformPending,
 };
 
+const jobPostingInput: SubmitJobPostingRequestDto = {
+  title: '客服专员',
+  salaryMin: 5000,
+  salaryMax: 8000,
+  headcount: 3,
+  experienceRequirement: '不限',
+  educationRequirement: '大专',
+  tags: ['客服'],
+  accessibilityTags: [accessibilityTagOptions[0]],
+  description: '负责线上客户咨询和回访。',
+  province: '浙江省',
+  city: '杭州市',
+  district: '西湖区',
+  address: '暖益路 88 号',
+  latitude: 30.123456,
+  longitude: 120.123456,
+};
+const jobPosting: JobPostingDto = {
+  ...jobPostingInput,
+  jobId: 'job-1',
+  jobGroupId: 'job-group-1',
+  companyId: 'company-1',
+  companyName: '暖益科技有限公司',
+  status: JobStatus.PendingAudit,
+  createdAt: '2026-06-30T10:00:00.000Z',
+  updatedAt: '2026-06-30T10:00:00.000Z',
+  submittedAt: '2026-06-30T10:00:00.000Z',
+};
+
 void adminIsAdmin;
 void hrCanManageRbac;
 void approvedMeta;
 void rejectedMeta;
 void onboardingProfile;
+void jobPosting;

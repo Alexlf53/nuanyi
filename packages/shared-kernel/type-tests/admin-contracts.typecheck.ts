@@ -17,8 +17,12 @@ import {
   RiskLevel,
   SharedErrorCode,
   type CompanyOnboardingAuditLogsDto,
+  type JobPostingAuditLogsDto,
+  type JobPostingAuditTaskDto,
+  type ReviewJobPostingRequestDto,
   type ReviewCompanyOnboardingRequestDto,
   type StatusMeta,
+  JobStatus,
 } from '../src';
 
 const auditPending: StatusMeta<AuditStatus> = getStatusMeta('audit', AuditStatus.PlatformPending);
@@ -102,6 +106,41 @@ const onboardingLogs: CompanyOnboardingAuditLogsDto = {
   },
 };
 const staleAuditTaskError: SharedErrorCode = SharedErrorCode.StaleAuditTask;
+const jobPostingTask: JobPostingAuditTaskDto = {
+  auditTaskId: 'audit-job-1',
+  auditType: AuditType.JobPosting,
+  jobId: 'job-1',
+  jobGroupId: 'job-group-1',
+  companyId: 'company-1',
+  companyName: '暖益科技有限公司',
+  title: '客服专员',
+  status: JobStatus.PendingAudit,
+  submittedAt: '2026-06-30T10:00:00.000Z',
+  latestUpdatedAt: '2026-06-30T10:00:00.000Z',
+};
+const jobReviewRequest: ReviewJobPostingRequestDto = {
+  result: 'rejected',
+  rejectReason: '职位描述不完整',
+};
+const jobPostingLogs: JobPostingAuditLogsDto = {
+  profile: {
+    jobId: 'job-1',
+    jobGroupId: 'job-group-1',
+    companyId: 'company-1',
+    companyName: '暖益科技有限公司',
+    title: '客服专员',
+  },
+  logs: [
+    { operation: '企业提交职位审核', time: '2026-06-30T10:00:00.000Z', remark: null },
+    { operation: '平台审核驳回', time: '2026-06-30T11:00:00.000Z', remark: '职位描述不完整' },
+  ],
+  pagination: {
+    page: 1,
+    pageSize: 10,
+    totalItems: 2,
+    totalPages: 1,
+  },
+};
 const directApproveInput: DirectApproveCompanyOnboardingRequestDto = {
   source: 'platform_direct_create',
   companyName: '平台代录企业有限公司',
@@ -135,4 +174,7 @@ void companyOnboardingTask;
 void reviewRequest;
 void onboardingLogs;
 void staleAuditTaskError;
+void jobPostingTask;
+void jobReviewRequest;
+void jobPostingLogs;
 void directApproveInput;
