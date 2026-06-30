@@ -12,8 +12,196 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 职位发布/审核/展示闭环 |
-| 当前任务 | `JOB-API-PRISMA-MIGRATION-PLAN-01` |
-| 任务状态 | 已完成职位 Prisma migration/adapter 下一刀计划，不切 provider、不生成 migration、不影响 in-memory 联调 |
+| 当前任务 | `JOB-API-COMPANY-AUTH-SOURCE-01` |
+| 任务状态 | 已完成职位发布企业认证状态来源复核；当前短期联调依赖企业端透传 approved header，长期应改为 API 后端派生 |
+
+## 本轮交接：JOB-API-COMPANY-AUTH-SOURCE-01（2026-06-30）
+
+### 目标与判断
+
+本轮复核“企业已入驻成功但无法发布职位”的 API 侧原因。不切 Prisma provider、不改企业端/平台端/小程序页面、不实现真实 session/RBAC。
+
+结论：
+
+1. 当前 API 保存职位草稿确实依赖 `x-enterprise-session-company-auth-status` 判断企业是否已通过入驻审核。
+2. `EnterpriseJobPostingApplicationService.saveDraft()` 中只有 header 值等于 `approved` 才向 domain 传 `companyAuthStatus='approved'`；缺失或其他值都会按 `platform_pending` 处理，并由 domain 返回 `JOB_POSTING_COMPANY_NOT_APPROVED`，HTTP 映射为 409。
+3. 这能解释用户反馈：企业端如果已经切到职位 API，但未透传企业认证状态 header，即使企业入驻页面显示通过，API 仍会拒绝发布职位。
+4. 短期 MVP 联调建议：企业端从当前 session/company onboarding 状态中透传 `x-enterprise-session-company-auth-status: approved`，可让页面验收继续。
+5. 长期正确方案：API 不应信任前端可伪造 header；企业认证结果应由 API 从后端 session/company scope + company current onboarding 状态派生，并接 RBAC/company scope、Prisma 持久化和文件归属。
+
+### 当前请求边界
+
+企业端保存职位草稿至少需要：
+
+| Header | 当前用途 | 缺失/错误结果 |
+| --- | --- | --- |
+| `x-enterprise-session-company-id` | 企业 company scope。 | 缺失返回 401。 |
+| `x-enterprise-session-account-id` | 企业账号 scope。 | 缺失返回 401。 |
+| `x-enterprise-session-company-name` | 当前临时回显企业名；缺失时回退 companyId。 | 不阻断。 |
+| `x-enterprise-session-company-auth-status` | 当前临时职位发布前置认证状态。 | 非 `approved` 时按 `platform_pending`，保存职位返回 409。 |
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/test/job-posting-flow.test.ts` | 增加企业认证状态边界回归：domain 层 `approved` 可保存草稿；application 层缺 `companyAuthStatus` header 会被映射为 409。 |
+| `docs/tasks/api/task-handoff.md` | 记录短期 MVP header 透传建议、长期 API 派生认证状态方案和剩余风险。 |
+
+本轮未改 API runtime、未改 shared-kernel、未改 Prisma schema/migration、未改企业端/平台端/小程序页面、未改根依赖/lockfile。
+
+### 验证结果
+
+在 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-job-flow`、分支 `codex/job-api-company-auth-source-01` 执行：
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api test` | 通过，包含职位企业认证 header 边界回归。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+
+### 未完成风险
+
+1. 当前职位发布认证状态仍可由前端 header 伪造，只适合短期 MVP 联调，不可作为生产安全边界。
+2. 企业端若只传 companyId/accountId，不传 `x-enterprise-session-company-auth-status: approved`，API 会返回 409，用户表现为“已入驻但不能发布职位”。
+3. 后续 `JOB-API-COMPANY-AUTH-SOURCE-02` 建议：API 从后端 session/company current onboarding 状态派生 `CompanyAuthStatus`，并补 HTTP E2E 覆盖 approved/pending/rejected 三态。
+4. 真实 Prisma/session/RBAC/file ownership 仍未接入；当前职位链路仍是 in-memory provider。
+
+### Git 状态
+
+本轮开始时 `codex/job-api-real-flow-check-02` worktree 干净；已从当前 HEAD 新建 `codex/job-api-company-auth-source-01`。完成后待提交文件应仅包含 `apps/api/test/job-posting-flow.test.ts` 与 `docs/tasks/api/task-handoff.md`。
+
+## 本轮交接：JOB-API-REAL-FLOW-CHECK-02（2026-06-30）
+
+### 目标与判断
+
+本轮只复核“企业端新增职位并提交审核后，平台侧是否能收到职位审核任务”。不切 Prisma provider、不改企业端/平台端/小程序页面、不扩职位功能。
+
+结论：
+
+1. API 已有职位发布/提交审核/平台审核列表闭环接口，且 HTTP 实测同一 in-memory provider 下可从企业提交流转到平台审核列表。
+2. 用户截图里的蓝条文案 `当前为企业端职位 mock 页面验收数据；真实接口接入后由 adapter 切换到 API。` 与主集成企业端代码一致，说明企业端职位页面当前仍在 mock adapter，不是 API 没收到审核任务。
+3. 当前 API HTTP 服务启动会初始化 `PrismaService`，因此启动 API 需要有效 `DATABASE_URL`。使用缺失 `DATABASE_URL` 会 P1012；使用错误账号会 P1000。用 `.env.example` 里的 `postgresql://nuanyi:nuanyi_dev_password@127.0.0.1:5432/nuanyi_mvp` 本地启动成功。
+
+### API 路由复核
+
+企业端：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `POST` | `/api/v1/enterprise/jobs/drafts` | 保存职位草稿，需要企业 session headers 和 `x-enterprise-session-company-auth-status: approved`。 |
+| `POST` | `/api/v1/enterprise/jobs/:jobId/submit` | 提交平台审核，返回 `auditTaskId` 与 `status=pending_audit`。 |
+| `GET` | `/api/v1/enterprise/jobs` | 企业职位列表。 |
+| `GET` | `/api/v1/enterprise/jobs/:jobId` | 企业职位详情。 |
+| `POST` | `/api/v1/enterprise/jobs/:jobId/publish` | 审核通过后上架。 |
+| `POST` | `/api/v1/enterprise/jobs/:jobId/offline` | 已上架职位下架。 |
+
+平台端：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/api/v1/admin/job-posting-audit-tasks?type=job_posting&page=1&pageSize=10&status=pending_audit` | 职位审核任务列表。 |
+| `GET` | `/api/v1/admin/job-posting-audit-tasks/:auditTaskId` | 职位审核详情。 |
+| `POST` | `/api/v1/admin/job-posting-audit-tasks/:auditTaskId/reviews` | 平台审核，通过/驳回；审核人来自 `x-admin-session-account-id`。 |
+| `GET` | `/api/v1/admin/job-posting-audit-tasks/:auditTaskId/logs?page=1&pageSize=10` | 审核日志分页。 |
+
+### HTTP 复核证据
+
+启动命令：
+
+```bash
+DATABASE_URL='postgresql://nuanyi:nuanyi_dev_password@127.0.0.1:5432/nuanyi_mvp' PORT=4311 pnpm --filter @nuanyi/api start:dev
+```
+
+Base URL：`http://127.0.0.1:4311/api/v1`。
+
+实际请求摘要：
+
+1. `GET /api/v1/health` 返回 200；但当前 body 仍包含旧字段 `sampleStatus`，这是历史健康检查口径风险，非本轮职位链路根因。
+2. `POST /api/v1/enterprise/jobs/drafts` 使用 headers：
+   - `x-enterprise-session-company-id: company-real-flow-check`
+   - `x-enterprise-session-account-id: enterprise-account-real-flow-check`
+   - `x-enterprise-session-company-name: 暖益联调企业`
+   - `x-enterprise-session-company-auth-status: approved`
+   返回 `success=true`，`data.jobId=job-1`，`status=draft`。
+3. `POST /api/v1/enterprise/jobs/job-1/submit` 返回 `success=true`，`data.auditTaskId=job-posting-audit-1`，`status=pending_audit`，`auditType=job_posting`。
+4. `GET /api/v1/admin/job-posting-audit-tasks?type=job_posting&page=1&pageSize=10&status=pending_audit` 返回 `success=true`，列表中匹配到同一条：
+   - `auditTaskId=job-posting-audit-1`
+   - `title=联调客服专员`
+   - `companyId=company-real-flow-check`
+   - `status=pending_audit`
+
+因此 API 侧职位审核任务列表能收到企业端提交的审核记录。
+
+### 前端联调环境变量复核
+
+主集成前端代码实际变量名如下：
+
+| 端 | 文件 | 变量 | 口径 |
+| --- | --- | --- | --- |
+| 企业端职位 | `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts` | `NEXT_PUBLIC_ENTERPRISE_JOB_API_SOURCE` | 只有值为 `api` 才走真实 API；否则默认 `mock`，并显示 mock 蓝条。 |
+| 企业端职位 | 同上 | `NEXT_PUBLIC_API_BASE_URL` 或 `NEXT_PUBLIC_NUANYI_API_BASE_URL` | API base URL。 |
+| 平台端职位审核 | `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts` | `NEXT_PUBLIC_JOB_AUDIT_API_SOURCE` | 只有值为 `api` 才走真实 API；否则默认 mock。 |
+| 平台端职位审核 | 同上 | `NEXT_PUBLIC_API_BASE_URL` | API base URL。 |
+
+推荐联调配置：
+
+```bash
+NEXT_PUBLIC_ENTERPRISE_JOB_API_SOURCE=api
+NEXT_PUBLIC_JOB_AUDIT_API_SOURCE=api
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:4311/api/v1
+```
+
+注意：API 也必须带有效 `DATABASE_URL` 启动，即使职位链路当前仍用 in-memory repository，因为 Nest 启动阶段会初始化全局 PrismaService。
+
+### 接口/DTO 后续边界
+
+老梁于 2026-06-30 补充职位字段规则 v1，本轮只记录边界和缺口，不改 Prisma/provider，不临时扩前端页面逻辑。
+
+| 字段/规则 | 产品口径 v1 | 当前 API 状态 | 下一刀建议 |
+| --- | --- | --- | --- |
+| 职位标题 | 必填，14 个字以内。 | 当前仅校验非空并 trim，未限制 14 字。 | `JOB-API-JOB-VALIDATION-01` 在 API 边界补 14 字运行时校验，并同步 shared-kernel DTO/错误码说明。 |
+| 职位详情 | 富文本，按纯文本长度 500 字以内，必填；不能信任前端。 | 当前仅校验 `description.trim()` 非空；未区分富文本/纯文本，未做 500 字纯文本长度校验。 | 先在 shared-kernel 明确 `description` 是富文本还是增加 `descriptionPlainText`/服务端 strip HTML 规则，再在 API 做纯文本长度校验。 |
+| 详细地址 | 必填，30 字以内。 | 当前仅校验 `address.trim()` 非空，未限制 30 字。 | API runtime 补 30 字校验；Prisma 字段长度约束待持久化刀再评估。 |
+| 无障碍适配 | 最多 3 个标签；单个标签 6 个字以内。 | 当前接受 `accessibilityTags ?? []`，未限制数量或单项长度。 | API 边界校验数组长度和单项长度，shared-kernel 如需 `AccessibilityTag` option 也要同步。 |
+| 薪资范围 | 最低 0、最高 100000，人民币元；支持“面议”。面议时最低/最高薪资可不填或走约定空值/标记字段，后续 DTO 要明确。 | 当前 `SubmitJobPostingRequestDto.salaryMin/salaryMax` 必填 number；API 校验 `salaryMin <= 0` 不合法，因此不支持 0，也不支持面议/空值。 | 先做 shared-kernel 契约决策：建议新增 `salaryMode: 'range' | 'negotiable'`，range 时校验 `0 <= min <= max <= 100000`，negotiable 时薪资字段可空或忽略；再改 API 和前端 adapter。 |
+| 审核驳回原因、备注、日志原因 | 100 字以内。 | 审核驳回原因已校验必填且 100 字以内；日志 remark 复用驳回原因时满足，但普通备注/日志原因尚未有独立写入口。 | 保持驳回原因现状；后续新增备注/日志原因写接口时统一套 100 字校验。 |
+| 福利待遇、工作时间、岗位标签、招聘人数 | 后续再定。 | 当前 `headcount > 0`，福利/工作时间/标签仅透传，无更多规则。 | 暂不新增强规则，等待产品口径。 |
+
+当前 API 已满足的 v1 子集：职位标题必填、职位详情必填、详细地址必填、审核驳回原因必填且 100 字以内、招聘人数正整数。未满足项均已列为下一刀风险，不能把当前 API 宣称为完整字段规则 v1。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `docs/tasks/api/task-handoff.md` | 记录职位真实 API 接通复核、HTTP 验证证据、前端 adapter 环境变量、启动前置和剩余风险。 |
+
+本轮未改 `apps/api` runtime、未改 `packages/shared-kernel`、未改 Prisma schema/migration、未改企业端/平台端/小程序页面、未改根依赖/lockfile。
+
+### 验证结果
+
+在 worktree `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-job-flow`、分支 `codex/job-api-real-flow-check-02` 执行：
+
+| 命令 | 结果 |
+| --- | --- |
+| `DATABASE_URL='postgresql://nuanyi:nuanyi_dev_password@127.0.0.1:5432/nuanyi_mvp' PORT=4311 pnpm --filter @nuanyi/api start:dev` | 通过，API 启动于 `http://127.0.0.1:4311/api/v1`；验证后已停止。 |
+| `curl` 保存草稿、提交审核、平台职位审核列表查询 | 通过，平台列表匹配同一 `auditTaskId=job-posting-audit-1`。 |
+| `pnpm --filter @nuanyi/api test` | 通过，包含职位状态流回归。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+
+### 未完成风险
+
+1. 用户现场若仍看到企业端职位 mock 蓝条，优先检查企业端是否设置 `NEXT_PUBLIC_ENTERPRISE_JOB_API_SOURCE=api` 并重启 Next dev server。
+2. 平台端职位审核页若仍看不到新任务，优先检查 `NEXT_PUBLIC_JOB_AUDIT_API_SOURCE=api` 和 `NEXT_PUBLIC_API_BASE_URL` 是否指向同一个 API 实例；in-memory 数据只存在于同一个 API 进程内。
+3. API 当前职位链路仍是 in-memory provider，API 重启会清空职位/审核任务；真实 Prisma 持久化仍未接通。
+4. API 启动依赖有效 `DATABASE_URL`，否则会因全局 PrismaService 初始化失败而无法提供 HTTP 服务。
+5. `GET /api/v1/health` 当前仍返回 `sampleStatus`，与早期“health 不暴露业务状态示例”的口径不一致；本轮未扩修，建议单独小刀处理。
+
+### Git 状态
+
+本轮开始时 `codex/api-job-prisma-migration-plan` worktree 干净；已从当前 HEAD 新建 `codex/job-api-real-flow-check-02`。完成后应只有 `docs/tasks/api/task-handoff.md` 文档变更待提交。
 
 ## 本轮交接：JOB-API-PRISMA-MIGRATION-PLAN-01（2026-06-30）
 

@@ -9,6 +9,8 @@ import {
   JobPostingRepositoryPort,
   SubmitJobPostingInput,
 } from '../src/modules/domain/jobs/job-posting.contracts';
+import { EnterpriseJobPostingApplicationService } from '../src/modules/apps/enterprise/jobs/job-posting.application-service';
+import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
 
 const baseInput: SubmitJobPostingInput = {
   companyId: 'company-job-flow',
@@ -181,11 +183,48 @@ function runRejectedFlow() {
 
 function runCompanyAuthGuard() {
   const service = createService();
+  const approved = service.saveDraft({ ...baseInput, companyAuthStatus: 'approved' });
+  assert.equal(approved.status, JobStatus.Draft);
 
   assert.throws(
     () => service.saveDraft({ ...baseInput, companyAuthStatus: 'platform_pending' }),
     (error) => {
       assertDomainError(error, JobPostingErrorCode.CompanyNotApproved);
+      return true;
+    },
+  );
+}
+
+function runCompanyAuthHeaderBoundary() {
+  const service = new EnterpriseJobPostingApplicationService(
+    createService(),
+    new EnterpriseSessionService(),
+  );
+
+  const draft = service.saveDraft(
+    {
+      companyId: baseInput.companyId,
+      accountId: baseInput.accountId,
+      companyName: baseInput.companyName,
+      companyAuthStatus: 'approved',
+    },
+    baseInput,
+  );
+  assert.equal(draft.status, JobStatus.Draft);
+
+  assert.throws(
+    () =>
+      service.saveDraft(
+        {
+          companyId: baseInput.companyId,
+          accountId: baseInput.accountId,
+          companyName: baseInput.companyName,
+        },
+        baseInput,
+      ),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.equal((error as { status?: number }).status, 409);
       return true;
     },
   );
@@ -215,6 +254,7 @@ function runRepositoryPortRegression() {
 runJobPostingReviewFlow();
 runRejectedFlow();
 runCompanyAuthGuard();
+runCompanyAuthHeaderBoundary();
 runRepositoryPortRegression();
 
 console.log('job posting flow regression passed');
