@@ -13,7 +13,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 职位发布审核平台开户 |
 | 当前任务 | `ADMIN-LIST-RESPONSIVE-SCROLL-01` |
-| 任务状态 | 已完成平台端列表小屏横向滑动，待集成复核 |
+| 任务状态 | 已追加平台端表格内部横向滑动修正，待集成复核 |
 
 ## ADMIN-LIST-RESPONSIVE-SCROLL-01 平台端列表小屏横向滑动
 
@@ -28,7 +28,12 @@
    - 规则只作用于平台端页面容器，避免为了小屏硬隐藏关键字段。
 2. `apps/admin-web/src/features/platform-pages/audit/job-audit-table.tsx`
    - 将职位发布审核列表 `scroll.x` 从 `980` 调整为 `1040`，给职位名、企业、状态、提交时间、两行操作按钮留出稳定横向空间。
-3. 未改动：
+3. 用户现场复验补刀：
+   - 截图显示横向滚动条出现在整页底部，不是表格内部；这不是单纯重启问题。
+   - 追加 `.admin-content`、`.admin-main-stack`、`.admin-page-fill`、card/col/table wrapper 的 `min-width: 0` 和 overflow 约束。
+   - `.admin-content` 改为 `overflow-x: hidden; overflow-y: auto;`，把横向滚动锁在 `.ant-table-wrapper` 内部。
+   - `.admin-page-fill .ant-table` 使用 `min-width: 720px` 作为通用兜底，具体审核表仍以 AntD `scroll.x` 保留完整列宽。
+4. 未改动：
    - 未改企业端、API、小程序、shared-kernel、根依赖或 lockfile。
    - 未回退系统错误 toast、状态“彩色圆点+文案”、真实 API adapter 等既有规则。
 
@@ -49,9 +54,10 @@ pnpm --filter @nuanyi/admin-web build
 风险：
 
 1. 本轮为平台端全局 CSS 兜底，会影响 `.admin-page-fill` 内所有 AntD Table 的横向滚动行为；这是预期内的通用列表交互。
-2. 企业端列表响应式不在本任务范围。
+2. 用户截图地址为 `127.0.0.1:3003`，而本 worktree 常用测试服务是 `127.0.0.1:3405`；如继续看 3003，需要确认该服务已重启并包含本 commit。
+3. 企业端列表响应式不在本任务范围。
 
-git 状态：本轮预期只包含 `apps/admin-web/src/app/globals.css`、`apps/admin-web/src/features/platform-pages/audit/job-audit-table.tsx`、`docs/tasks/admin-web/task-handoff.md`。
+git 状态：本轮最新追加修正包含 `apps/admin-web/src/app/globals.css`、`docs/tasks/admin-web/task-handoff.md`。
 
 ## ADMIN-JOB-AUDIT-DETAIL-FIELDS-04 平台端职位审核详情展示修复
 

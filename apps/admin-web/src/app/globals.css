@@ -98,12 +98,16 @@ nextjs-static-indicator-toast-wrapper {
 
 .admin-content {
   min-height: calc(100vh - 64px);
-  overflow: auto;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: 24px;
   width: 100%;
 }
 
 .admin-main-stack {
+  min-width: 0;
   width: 100%;
 }
 
@@ -113,24 +117,30 @@ nextjs-static-indicator-toast-wrapper {
 
 .admin-page-fill {
   flex: 1;
+  min-width: 0;
 }
 
 .admin-page-fill > .ant-col {
   display: flex;
+  min-width: 0;
 }
 
 .admin-page-fill > .ant-col > .ant-card,
 .admin-page-fill > .ant-col > .admin-fill-card {
+  min-width: 0;
   width: 100%;
 }
 
 .admin-page-fill .ant-table-wrapper {
+  display: block;
   max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
+  width: 100%;
 }
 
 .admin-page-fill .ant-table {
-  min-width: max-content;
+  min-width: 720px;
 }
 
 .admin-filter-card .ant-card-body {
