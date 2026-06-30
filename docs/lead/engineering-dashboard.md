@@ -69,6 +69,7 @@
 22. 2026-06-30 非小程序最新主集成已完成 cherry-pick：文档 `9e2fca5`；API schema/迁移计划 `a3c9271`、`191b171`、`b05a1bf`；企业端 `308765b`、`7f08fd8`、`1fce654`、`3619cde`、`848ee08`；平台端 `0d7ea31`、`7a280f5`、`5903277`、`3051aca`、`bf25921`、`914a474`。
 23. 本轮主集成验证已通过：`@nuanyi/shared-kernel typecheck/lint/build`、`@nuanyi/api test/typecheck/lint/build`、`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`。
 24. 本轮仍不是职位真实持久化完成：API 已有 Prisma schema 和 migration/adapter 计划，但未生成 migration、未执行数据库迁移、未实现 Prisma adapter；企业端/平台端默认仍是 adapter mock 页面，可显式切 API 模式做后续联调。
+25. 职位字段规则 v1 已由用户拍板：职位标题 14 个字以内；职位详情为富文本且按纯文本 500 字以内；详细地址 30 字以内；无障碍适配最多 3 个且单个 6 个字以内；薪资支持面议，非面议时最低/最高薪资范围为 0-100000 元；审核驳回原因、备注、日志原因沿用 100 字以内；福利待遇、工作时间、岗位标签、招聘人数后续再定。
 
 ## 3.1 双轨节奏
 
