@@ -107,8 +107,12 @@ a {
 }
 
 .enterprise-company-profile-page {
+  display: flex !important;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
   max-width: 1120px;
-  margin: 0 auto;
+  margin-inline: auto;
   padding-bottom: 88px;
 }
 
@@ -143,10 +147,12 @@ a {
 }
 
 .enterprise-steps-bar .ant-steps {
-  min-width: min(980px, 100%);
+  flex: 1 1 760px;
+  min-width: min(760px, 100%);
 }
 
 .enterprise-steps-actions {
+  align-self: center;
   margin-left: auto;
 }
 
@@ -163,6 +169,8 @@ a {
 
 .enterprise-license-upload-layout {
   align-items: flex-start;
+  max-width: 1120px;
+  margin-inline: auto;
 }
 
 .enterprise-license-upload-step,
@@ -268,6 +276,50 @@ a {
   height: 44px;
   font-size: 16px;
   font-weight: 700;
+}
+
+.enterprise-upload-guide-sample {
+  display: grid;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  color: #172033;
+  border: 1px solid #e5eaf2;
+  border-radius: 8px;
+  background: #f8fafc;
+  cursor: pointer;
+}
+
+.enterprise-upload-guide-sample img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.enterprise-upload-guide-sample span {
+  padding: 8px 12px;
+  color: #4b5563;
+  border-top: 1px solid #e5eaf2;
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.enterprise-upload-guide-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+nextjs-portal,
+[data-nextjs-toast],
+.nextjs-toast,
+.nextjs-toast-errors-parent,
+.dev-tools-indicator-issue-count,
+.dev-tools-indicator-issue-count-indicator {
+  display: none !important;
 }
 
 .enterprise-login {

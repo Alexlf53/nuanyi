@@ -32,7 +32,6 @@ export function CompanyProfileBoard() {
     isReadOnly,
     isSubmitSuccess,
     licenseUploaded,
-    loadError,
     loading,
     logoUploaded,
     refreshingReview,
@@ -70,14 +69,6 @@ export function CompanyProfileBoard() {
     >
       {loading ? (
         <Spin tip="正在加载企业入驻资料..." />
-      ) : null}
-      {loadError ? (
-        <Alert
-          type="warning"
-          showIcon
-          title="企业入驻资料暂未加载"
-          description="可以继续填写并提交资料；如果已提交过资料，请确认本地 API 服务和 NEXT_PUBLIC_NUANYI_API_BASE_URL 配置。"
-        />
       ) : null}
       {submitError ? (
         <Alert
@@ -130,7 +121,6 @@ export function CompanyProfileBoard() {
               <Row gutter={[24, 24]} align="stretch" className="enterprise-license-upload-layout">
                 <Col xs={24} xl={15}>
                   <Space className="enterprise-license-upload-step" orientation="vertical" size={16}>
-                    <CompanyAuthResultAlert mode={uiMode} review={visibleReview} />
                     <LicenseInfoCard
                       licenseUploaded={licenseUploaded}
                       licenseName={editableInitialValues.licenseName}

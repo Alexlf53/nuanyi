@@ -117,8 +117,8 @@ export function LicenseUploadGuide() {
             <Image
               src="/company-onboarding/business-license-example.png"
               alt="营业执照上传示例"
-              width={1554}
-              height={1082}
+              width={1460}
+              height={957}
               loading="eager"
               sizes="(max-width: 1199px) 280px, 280px"
             />
@@ -138,8 +138,8 @@ export function LicenseUploadGuide() {
         <Image
           src="/company-onboarding/business-license-example.png"
           alt="营业执照上传示例大图"
-          width={1554}
-          height={1082}
+          width={1460}
+          height={957}
           sizes="90vw"
           className="enterprise-upload-guide-preview"
         />
@@ -147,4 +147,3 @@ export function LicenseUploadGuide() {
     </>
   );
 }
-
