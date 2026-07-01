@@ -39,23 +39,27 @@ import {
   deliveryEducationOptions,
   deliveryExperienceOptions,
   deliveryStatusMeta,
+  getDeliveryActionAvailability,
   getEnterpriseDelivery,
+  getVisibleDeliveryStatuses,
+  prepareEnterpriseDeliveryAction,
   listEnterpriseDeliveries,
+  type DeliveryActionType,
   type DeliveryListQuery,
   type DeliveryRecord,
-  type DeliveryStatus,
+  type VisibleDeliveryStatus,
 } from './applications/delivery-management-adapter';
 
 type DeliveryQueryFormValues = Omit<DeliveryListQuery, 'status'> & {
-  status?: DeliveryStatus | 'all';
+  status?: VisibleDeliveryStatus | 'all';
 };
 
 const initialQuery: DeliveryQueryFormValues = {};
 
 const statusOptions = [
   { label: '全部', value: 'all' },
-  ...Object.entries(deliveryStatusMeta).map(([value, meta]) => ({
-    label: meta.label,
+  ...getVisibleDeliveryStatuses().map((value) => ({
+    label: deliveryStatusMeta[value].label,
     value,
   })),
 ];
@@ -70,7 +74,7 @@ const educationOptions = [
   ...deliveryEducationOptions.map((value) => ({ label: value, value })),
 ];
 
-function DeliveryStatusText({ status }: { status: DeliveryStatus }) {
+function DeliveryStatusText({ status }: { status: VisibleDeliveryStatus }) {
   const meta = deliveryStatusMeta[status];
   return (
     <Space size={6}>
@@ -116,6 +120,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailDelivery, setDetailDelivery] = useState<DeliveryRecord>();
+  const [pendingAction, setPendingAction] = useState<DeliveryActionType>();
 
   const summary = useMemo(() => {
     const pending = deliveries.filter((item) => item.status === ApplicationStatus.Submitted).length;
@@ -183,8 +188,14 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
     }
   }
 
-  function handleReservedAction(actionName: string) {
-    messageApi.info(`${actionName}待接入`);
+  async function handleDeliveryAction(record: DeliveryRecord, actionType: DeliveryActionType) {
+    setPendingAction(actionType);
+    try {
+      const feedback = await prepareEnterpriseDeliveryAction(record, actionType, sessionContext);
+      messageApi.info(feedback.message);
+    } finally {
+      setPendingAction(undefined);
+    }
   }
 
   async function handleSearch(values: DeliveryQueryFormValues) {
@@ -219,7 +230,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
       dataIndex: 'status',
       key: 'status',
       width: 150,
-      render: (status: DeliveryStatus) => <DeliveryStatusText status={status} />,
+      render: (status: VisibleDeliveryStatus) => <DeliveryStatusText status={status} />,
     },
     { title: '最近更新时间', dataIndex: 'updatedAt', key: 'updatedAt', width: 172 },
     {
@@ -227,20 +238,44 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
       key: 'actions',
       fixed: 'right' as const,
       width: 210,
-      render: (_: unknown, row: DeliveryRecord) => (
-        <Space className="enterprise-delivery-action-row" size={0} wrap>
-          <Button type="link" onClick={() => void openDetailDrawer(row)}>查看简历</Button>
-          <Tooltip title="真实状态流转待 API 接入">
-            <Button type="link" disabled onClick={() => handleReservedAction('标记合适')}>合适</Button>
-          </Tooltip>
-          <Tooltip title="真实状态流转待 API 接入">
-            <Button type="link" disabled onClick={() => handleReservedAction('标记不合适')}>不合适</Button>
-          </Tooltip>
-          <Tooltip title="真实面试 API 待接入">
-            <Button type="link" disabled onClick={() => handleReservedAction('邀约面试')}>邀约</Button>
-          </Tooltip>
-        </Space>
-      ),
+      render: (_: unknown, row: DeliveryRecord) => {
+        const actionAvailability = row.availableActions ?? getDeliveryActionAvailability(row.status);
+        return (
+          <Space className="enterprise-delivery-action-row" size={0} wrap>
+            <Button type="link" onClick={() => void openDetailDrawer(row)}>查看简历</Button>
+            <Tooltip title={actionAvailability.mark_suitable.reason ?? '真实状态流转待 API 接入'}>
+              <Button
+                type="link"
+                disabled={!actionAvailability.mark_suitable.enabled}
+                loading={pendingAction === 'mark_suitable'}
+                onClick={() => void handleDeliveryAction(row, 'mark_suitable')}
+              >
+                合适
+              </Button>
+            </Tooltip>
+            <Tooltip title={actionAvailability.mark_not_suitable.reason ?? '真实状态流转待 API 接入'}>
+              <Button
+                type="link"
+                disabled={!actionAvailability.mark_not_suitable.enabled}
+                loading={pendingAction === 'mark_not_suitable'}
+                onClick={() => void handleDeliveryAction(row, 'mark_not_suitable')}
+              >
+                不合适
+              </Button>
+            </Tooltip>
+            <Tooltip title={actionAvailability.invite_interview.reason ?? '真实面试 API 待接入'}>
+              <Button
+                type="link"
+                disabled={!actionAvailability.invite_interview.enabled}
+                loading={pendingAction === 'invite_interview'}
+                onClick={() => void handleDeliveryAction(row, 'invite_interview')}
+              >
+                邀约
+              </Button>
+            </Tooltip>
+          </Space>
+        );
+      },
     },
   ];
 
@@ -364,7 +399,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
         title={
           <Flex justify="space-between" align="center" gap={16} wrap>
             <Typography.Text strong>简历详情</Typography.Text>
-            {detailDelivery ? <DeliveryStatusText status={detailDelivery.status} /> : null}
+            {detailDelivery ? <DeliveryStatusText status={detailDelivery.status as VisibleDeliveryStatus} /> : null}
           </Flex>
         }
         open={detailOpen}
@@ -383,6 +418,15 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
                 <Descriptions.Item label="认证状态">{detailDelivery.certificationStatus}</Descriptions.Item>
                 <Descriptions.Item label="残疾信息">{detailDelivery.disabilityInfo}</Descriptions.Item>
                 <Descriptions.Item label="状态来源">{detailDelivery.statusSource}</Descriptions.Item>
+                <Descriptions.Item label="简历匹配状态">
+                  <DeliveryStatusText status={detailDelivery.status as VisibleDeliveryStatus} />
+                </Descriptions.Item>
+                <Descriptions.Item label="面试状态">
+                  {detailDelivery.interviewState?.label ?? '未进入面试流程'}
+                </Descriptions.Item>
+                <Descriptions.Item label="状态说明" span={2}>
+                  {detailDelivery.statusNote ?? '当前仅展示企业端可见的简历匹配状态；平台线索跟进状态不在企业端本地驱动。'}
+                </Descriptions.Item>
               </Descriptions>
             </DeliveryDetailSection>
 
@@ -435,16 +479,42 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
             </DeliveryDetailSection>
 
             <div className="enterprise-delivery-drawer-actions">
-              <Button onClick={() => setDetailOpen(false)}>关闭</Button>
-              <Tooltip title="真实状态流转待 API 接入">
-                <Button disabled>标记合适</Button>
-              </Tooltip>
-              <Tooltip title="真实状态流转待 API 接入">
-                <Button disabled>标记不合适</Button>
-              </Tooltip>
-              <Tooltip title="真实面试 API 待接入">
-                <Button type="primary" disabled>邀约面试</Button>
-              </Tooltip>
+              {(() => {
+                const actionAvailability = detailDelivery.availableActions ?? getDeliveryActionAvailability(detailDelivery.status);
+                return (
+                  <>
+                    <Button onClick={() => setDetailOpen(false)}>关闭</Button>
+                    <Tooltip title={actionAvailability.mark_suitable.reason ?? '真实状态流转待 API 接入'}>
+                      <Button
+                        disabled={!actionAvailability.mark_suitable.enabled}
+                        loading={pendingAction === 'mark_suitable'}
+                        onClick={() => void handleDeliveryAction(detailDelivery, 'mark_suitable')}
+                      >
+                        标记合适
+                      </Button>
+                    </Tooltip>
+                    <Tooltip title={actionAvailability.mark_not_suitable.reason ?? '真实状态流转待 API 接入'}>
+                      <Button
+                        disabled={!actionAvailability.mark_not_suitable.enabled}
+                        loading={pendingAction === 'mark_not_suitable'}
+                        onClick={() => void handleDeliveryAction(detailDelivery, 'mark_not_suitable')}
+                      >
+                        标记不合适
+                      </Button>
+                    </Tooltip>
+                    <Tooltip title={actionAvailability.invite_interview.reason ?? '真实面试 API 待接入'}>
+                      <Button
+                        type="primary"
+                        disabled={!actionAvailability.invite_interview.enabled}
+                        loading={pendingAction === 'invite_interview'}
+                        onClick={() => void handleDeliveryAction(detailDelivery, 'invite_interview')}
+                      >
+                        邀约面试
+                      </Button>
+                    </Tooltip>
+                  </>
+                );
+              })()}
             </div>
           </Space>
         ) : (
