@@ -93,7 +93,7 @@
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
 | 小习 | `COMPANY-ONBOARDING-AUDIT-FLAGS-01` | 已由线程 `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` 在 cwd `/Users/hada6/.codex/worktrees/8cb4/MVP` 完成并提交 `04c3703 feat(api): add company onboarding audit flag flow`；`99aa` 重复 API 线程已暂停，不再写。 |
-| 小蒋 | 待派工 | 旧小蒋 cwd `/Users/hada6/.codex/worktrees/678b/MVP` 已改只读；已创建企业端长期工位 pending `local:41fb319a-8d4a-4885-befe-88a9a1a7fc02`，基线从 `codex/enterprise-onboarding-audit-flags-01` 起，后续企业端任务在新工位内切分支。 |
+| 小蒋 | 待派工 | `小蒋｜企业端长期工位` 已就位，线程 `019f1cf0-64f2-7372-bbf9-1fa55134a429`，cwd `/Users/hada6/.codex/worktrees/dcf0/MVP`，当前 clean detached HEAD at `4537bf7`；旧小蒋 cwd `/Users/hada6/.codex/worktrees/678b/MVP` 只读。 |
 | 小毛 | `ADMIN-ONBOARDING-AUDIT-FLAGS-01` | 已派工到 `小毛｜平台端长期工位`，cwd `/Users/hada6/.codex/worktrees/d9da/MVP`；要求从 `2dc1cf9` 在同 cwd 内切 `feat/admin-onboarding-audit-flags-20260701`，落实平台端企业入驻两个开关展示。 |
 | 小邓 | `MP-LONG-STATION-PREVIEW-BASELINE-01` | 已派工到 `小邓｜小程序长期工位`，cwd `/Users/hada6/.codex/worktrees/44ee/MVP`；要求从 `f2b49bd` 在同 cwd 内切 `chore/mp-long-station-preview-baseline-20260701`，重建长期工位微信预览目录并更新 handoff。 |
 
@@ -178,7 +178,7 @@
 | 组长主集成 | `/Users/hada6/Desktop/工作/暖益/MVP` | `main` | 已推送到 `origin/main`，当前最新提交 `397af66`；用户测试地址必须从这里启动，不再从子 worktree 给地址。 |
 | API 长期工位 | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `feat/api-company-onboarding-audit-flags-01` | 线程 `小习｜API长期工位`（`019f1cdc-afe1-72b3-b0d1-0bbfebb03cac`）；已提交 `04c3703 feat(api): add company onboarding audit flag flow`，worktree clean，作为后续 API 长期 cwd。 |
 | 重复 API 暂停工位 | `/Users/hada6/.codex/worktrees/99aa/MVP` | `feat/api-onboarding-audit-flags-xixi-20260701` | 线程 `（重复API暂停）小习｜API 99aa`；已有同类未提交改动，已发暂停指令：不继续写、不提交、不回滚、不删除，后续只作取证。 |
-| 企业端长期工位 | pending worktree `local:41fb319a-8d4a-4885-befe-88a9a1a7fc02` | 从 `codex/enterprise-onboarding-audit-flags-01` 创建中 | 线程创建中；创建后作为小蒋长期 cwd，后续企业端任务都在该 cwd 内切分支。 |
+| 企业端长期工位 | `/Users/hada6/.codex/worktrees/dcf0/MVP` | detached HEAD at `4537bf7` | 线程 `小蒋｜企业端长期工位`（`019f1cf0-64f2-7372-bbf9-1fa55134a429`）；clean。下一企业端任务先在此 cwd 内从正确基线切专属分支。 |
 | 平台端长期工位 | `/Users/hada6/.codex/worktrees/d9da/MVP` | detached HEAD at `2dc1cf9` | 线程 `小毛｜平台端长期工位`；已派 `ADMIN-ONBOARDING-AUDIT-FLAGS-01`，等待其在同 cwd 内切分支执行。 |
 | 小程序长期工位 | `/Users/hada6/.codex/worktrees/44ee/MVP` | detached HEAD at `f2b49bd` | 线程 `小邓｜小程序长期工位`；已派 `MP-LONG-STATION-PREVIEW-BASELINE-01`，目标是生成本 cwd 的 `apps/mp/dist/build/mp-weixin` 并写入 handoff。 |
 | 公共底座状态/开关 worktree | `.worktrees/codex/public-foundation-education-salary-state-20260701` | `feat/public-foundation-education-salary-state-20260701` | 已提交 `ba32e23` 简历匹配/面试状态拆分、`2dc1cf9` 企业入驻审核开关；后续 API/前端开关实现以此为准。 |
