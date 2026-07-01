@@ -264,8 +264,11 @@ nextjs-static-indicator-toast-wrapper {
   max-width: 420px;
 }
 
-.admin-list-date-range {
-  width: 260px;
+.admin-time-range-filter {
+  flex: 0 0 300px;
+  max-width: 320px;
+  min-width: 260px;
+  width: 300px;
 }
 
 .admin-table-actions {
@@ -419,10 +422,6 @@ nextjs-static-indicator-toast-wrapper {
   gap: 12px;
   grid-template-columns: repeat(3, minmax(180px, 1fr));
   margin-bottom: 8px;
-}
-
-.admin-lead-date-range {
-  width: 100%;
 }
 
 .admin-lead-detail-drawer .ant-drawer-body {
@@ -841,7 +840,9 @@ nextjs-static-indicator-toast-wrapper {
   }
 
   .admin-list-search,
-  .admin-list-date-range {
+  .admin-time-range-filter {
+    flex-basis: auto;
+    max-width: none;
     width: 100%;
   }
 

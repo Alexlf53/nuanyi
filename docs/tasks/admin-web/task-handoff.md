@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-01 19:20 CST
+更新日期：2026-07-01 19:55 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,89 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台投递线索池 |
-| 当前任务 | `ADMIN-LEAD-POOL-FOLLOWUP-PREP-01` |
-| 任务状态 | 返工完成：已按老梁巡检意见对齐 API/shared-kernel 契约；等待老梁复检 |
+| 当前主线 | 平台端时间筛选组件统一 |
+| 当前任务 | `ADMIN-WEB-TIME-FILTER-STANDARD-01` |
+| 任务状态 | 已完成平台端 DatePicker/RangePicker 统一；等待老梁复检 |
+
+## ADMIN-WEB-TIME-FILTER-STANDARD-01 平台端时间筛选组件统一
+
+任务：统一 `apps/admin-web` 内同类时间筛选控件的中文占位、宽度、间距和样式，避免页面各自硬编码 DatePicker/RangePicker placeholder。只改平台端和平台端 handoff，不改企业端、API、小程序、shared-kernel、Prisma、根依赖或 lockfile。
+
+涉及页面清单：
+
+1. `/audit` 企业入驻审核：提交时间范围筛选。
+2. `/leads` 投递线索池：投递时间范围筛选。
+
+排查结论：
+
+1. `apps/admin-web` 当前 DatePicker/RangePicker 运行时使用点只有 `/audit` 和 `/leads` 两处。
+2. 其他 `placeholder` 命中为普通 Input/Select/TextArea，不属于本轮时间筛选组件范围。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-time-filter.tsx`
+   - 新增 `AdminTimeRangeFilter` 和统一配置 `timeRangePickerProps`。
+   - RangePicker 统一中文占位：`['开始时间', '结束时间']`。
+   - 单 DatePicker 统一占位常量：`请选择时间`，供后续新增单时间筛选复用。
+   - 统一样式入口：`admin-time-range-filter`。
+2. `apps/admin-web/src/features/platform-pages/audit/audit-page.tsx`
+   - 企业入驻审核提交时间范围改用 `AdminTimeRangeFilter`，移除页面内 `DatePicker.RangePicker` 和 `['提交开始日期', '提交结束日期']` 硬编码。
+3. `apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`
+   - 投递线索池投递时间范围改用 `AdminTimeRangeFilter`，移除页面内 `DatePicker.RangePicker` 直接使用。
+4. `apps/admin-web/src/app/globals.css`
+   - 新增统一时间范围筛选宽度：默认 300px，最小 260px，最大 320px；移动端宽度 100%。
+   - 移除旧的 `.admin-list-date-range`、`.admin-lead-date-range` 分散样式。
+5. `apps/admin-web/src/app/antd-provider.tsx`
+   - 配置 Ant Design `zh_CN` locale，避免 DatePicker 面板和默认文案回落英文。
+6. `apps/admin-web/src/features/platform-pages/shared/time-filter.typecheck.ts`
+   - 静态扫描平台端源码，禁止页面直接使用 `DatePicker`/`RangePicker`。
+   - 禁止出现 `Start date`、`End date`、`Select date`、`Start time`、`End time` 等英文时间占位。
+   - 守住统一 placeholder 和样式 class。
+
+统一规则：
+
+1. RangePicker 统一占位：`开始时间` / `结束时间`。
+2. 单 DatePicker 统一占位：`请选择时间`。
+3. 同类时间范围筛选统一消费 `AdminTimeRangeFilter` 或 `timeRangePickerProps`，页面不得自行写 DatePicker placeholder/width。
+4. 平台端时间范围筛选默认宽度 300px，响应式下占满容器。
+5. 企业端如需同口径统一，建议另开企业端任务同步组件/守卫；本轮未跨端改动。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 12 http://127.0.0.1:<port>/audit
+curl -I --max-time 12 http://127.0.0.1:<port>/audit/company-onboarding
+curl -I --max-time 12 http://127.0.0.1:<port>/leads
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物继续包含 `/audit/company-onboarding` 和 `/leads`。
+4. `git diff --check`：通过。
+5. `/audit` HTTP 307：符合当前路由设计，重定向到 `/audit/company-onboarding`。
+6. `/audit/company-onboarding` HTTP 200：通过。
+7. `/leads` HTTP 200：通过。
+
+服务刷新：
+
+1. 本轮改了平台端运行时代码、全局 AntD locale 和筛选样式，已启动临时 admin-web 服务探活。
+2. 临时服务地址：`http://127.0.0.1:3424`。
+3. `curl -I --max-time 12 http://127.0.0.1:3424/audit/company-onboarding` 返回 HTTP 200。
+4. `curl -I --max-time 12 http://127.0.0.1:3424/leads` 返回 HTTP 200。
+5. 完成探活后已停止本轮临时 dev server；若老梁集成到主测试环境，需要重启主测试 admin-web 服务。
+
+风险：
+
+1. 本轮只统一平台端；企业端同类时间筛选需由企业端负责人另开任务或后续公共 UI 任务处理。
+2. 守卫会禁止平台端页面直接使用 DatePicker/RangePicker；后续如新增时间筛选，需先扩展共享组件。
+
+Git 状态：本轮预期只包含 `apps/admin-web/src/app/antd-provider.tsx`、`apps/admin-web/src/app/globals.css`、`apps/admin-web/src/features/platform-pages/audit/audit-page.tsx`、`apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`、`apps/admin-web/src/features/platform-pages/shared/admin-time-filter.tsx`、`apps/admin-web/src/features/platform-pages/shared/time-filter.typecheck.ts`、`docs/tasks/admin-web/task-handoff.md`。
 
 ## ADMIN-LEAD-POOL-FOLLOWUP-PREP-01 平台端线索池跟进动作准备
 

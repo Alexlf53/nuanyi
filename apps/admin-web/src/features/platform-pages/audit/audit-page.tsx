@@ -1,10 +1,11 @@
 'use client';
 
 import { SafetyCertificateOutlined } from '@ant-design/icons';
-import { Button, Card, DatePicker, Empty, Form, Input, message, Modal, Space, Typography } from 'antd';
+import { Button, Card, Empty, Form, Input, message, Modal, Space, Typography } from 'antd';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
 import { CompanyAuditLogDrawer } from './company-audit-log-drawer';
 import { CompanyAuditTable } from './company-audit-table';
 import {
@@ -263,10 +264,8 @@ export function AuditPage() {
                 setSelectedRowKeys([]);
               }}
             />
-            <DatePicker.RangePicker
+            <AdminTimeRangeFilter
               key={dateRangePickerKey}
-              className="admin-list-date-range"
-              placeholder={['提交开始日期', '提交结束日期']}
               onChange={(_, dateStrings) => {
                 const [startDate, endDate] = dateStrings;
                 setDraftSubmittedDateRange(startDate && endDate ? [startDate, endDate] : null);

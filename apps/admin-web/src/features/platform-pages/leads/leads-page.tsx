@@ -1,10 +1,11 @@
 'use client';
 
 import { EyeOutlined, SearchOutlined } from '@ant-design/icons';
-import { Button, Card, DatePicker, Descriptions, Drawer, Empty, Form, Input, Modal, Select, Space, Table, Typography, message } from 'antd';
+import { Button, Card, Descriptions, Drawer, Empty, Form, Input, Modal, Select, Space, Table, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
 import {
   LEAD_POOL_API_SOURCE,
   LEAD_POOL_SEARCH_TRIGGER,
@@ -359,7 +360,7 @@ export function LeadsPage() {
                 <Select options={cityOptions} />
               </Form.Item>
               <Form.Item label="投递时间" name="dateRange">
-                <DatePicker.RangePicker className="admin-lead-date-range" />
+                <AdminTimeRangeFilter />
               </Form.Item>
             </div>
             <Space.Compact>
