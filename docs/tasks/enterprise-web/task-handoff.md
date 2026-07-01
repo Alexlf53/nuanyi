@@ -81,14 +81,18 @@
 
 服务刷新：
 
-1. 本轮改了职位管理页运行时代码与全局样式，已按协议确认企业端临时服务可访问。
-2. `curl -I --connect-timeout 5 http://127.0.0.1:3002/jobs`：HTTP 200。
+1. 初次完成 `ENTERPRISE-WEB-TABS-STANDARD-01` 时，已完成构建验证并执行 `curl -I --connect-timeout 5 http://127.0.0.1:3002/jobs`，结果为 HTTP 200；但当时完成汇报里没有明确写出“企业端服务已重启到当前 worktree”，这是本轮流程缺口。
+2. 用户追问“确定改了？”后，已将 `3002` enterprise-web 服务重启到当前 worktree，并再次确认 `http://127.0.0.1:3002/jobs` 返回 HTTP 200。
+3. 本轮最终服务地址：`http://127.0.0.1:3002/jobs`。
+4. 依赖 API 状态：本轮流程修正只补企业端服务重启与页面探活事实，未重新探测 `3001` API；职位管理页当前可在企业端本地服务下完成页面访问校验。
 
 风险和后续：
 
 1. `docs/lead/componentization-roadmap.md` 当前缺失；本轮已先在企业端内部沉淀 `EnterpriseCountTabs`，后续如需按组长统一路线继续抽象，需等文档补齐后再对齐。
 2. 当前企业端除职位管理页外暂无业务 Tabs，因此本轮没有更多页面可接入统一 Tabs 数量展示；这不是漏改，而是当前页面结构现状。
 3. 如后续简历、面试、设置页新增 Tabs，必须优先复用 `EnterpriseCountTabs`，并确保数量来自现有统计/adapter 映射而不是临时拼凑。
+4. 企业端后续硬规则：凡触碰运行时代码、路由、样式、adapter、构建配置、代理配置，完成前必须主动重启或明确确认已重启对应服务，并在 handoff/完成汇报中记录服务地址、HTTP 200 与依赖 API 状态。
+5. 企业端后续硬规则：仅有 `curl HTTP 200` 不等于服务已重启；必须明确写清本次是“复用旧进程”还是“已重启当前 worktree 服务”。
 
 ## 2026-07-01 `ENTERPRISE-WEB-TIME-FILTER-STANDARD-01` 企业端时间筛选统一
 
