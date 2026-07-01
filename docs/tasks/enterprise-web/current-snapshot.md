@@ -1,0 +1,60 @@
+# 企业端当前上下文快照
+
+更新日期：2026-07-01
+
+用途：小蒋/企业端会话恢复时优先读本文件。完整 `task-handoff.md` 只用于追溯历史任务流水。
+
+## 1. 当前状态
+
+| 项目 | 状态 |
+| --- | --- |
+| 负责人 | 小蒋 |
+| 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
+| 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
+| 当前主线 | 企业端组件统一、收到的简历 |
+| 待集成提交 | `ec9b9d6 fix(enterprise-web): standardize tab styles and counts` |
+| 服务门禁补充 | `24303f6 docs(enterprise-web): record service restart gate` |
+
+## 2. 硬规则
+
+1. 只在企业端长期 cwd 内切新分支，不写旧企业端 cwd。
+2. 页面只调用 adapter，不在 TSX 里直接 `fetch` API。
+3. 涉及状态、DTO、权限、日志、流程、字段字典，先走公共底座。
+4. 完成前必须更新 `docs/tasks/enterprise-web/task-handoff.md`。
+5. 改运行时代码、路由、样式、adapter、构建配置或代理配置后，完成前必须重启或明确确认 enterprise-web 服务已重启到当前 worktree，并记录地址、HTTP 200、依赖 API 状态。只写 `curl 200` 不等于已重启。
+
+## 3. 当前简历/投递口径
+
+1. 企业端“收到的简历”只展示企业可见简历匹配状态：
+   `submitted`、`viewed`、`suitable_pending_invite`、`not_suitable`、`cancelled`、`interview_invited`。
+2. 平台线索池状态 `待分配/待跟进/跟进中/已完单` 不进入企业端状态机。
+3. 邀约之后的待确认、已接受、已拒绝、已取消、已超时、待面试、已完成、面试通过、暂未通过属于面试状态，不混进 `applications.status`。
+4. 企业端动作合适/不合适/邀约当前仍是准备态，不能 mock 假成功；真实写接口和 `availableActions` 后续由 API/shared-kernel 收口。
+
+## 4. 字段字典口径
+
+1. 求职者字段中文名统一为“最高学历 / 工作年限”。
+2. 简历最高学历枚举：`初中及以下`、`中专/中技`、`高中`、`大专`、`本科`、`硕士`、`博士`。
+3. 求职者筛选不把 `不限` 混进选项，使用 `allowClear + placeholder + query 空值` 表达全部。
+4. 旧值兼容只能在 adapter 内归一化，不允许页面自己猜。
+5. 职位“学历要求/经验要求”和简历“最高学历/工作年限”不是同一枚举上下文。
+
+## 5. 组件统一口径
+
+1. 时间筛选：企业端当前暂无落地 DatePicker/RangePicker 页面，但已立统一入口和守卫；后续新增必须使用统一组件/配置。
+2. Tabs：职位管理页已接 `EnterpriseCountTabs`，选中态加粗、颜色、下划线、间距和数量徽标统一。
+3. 当前企业端除职位管理页外暂无业务 Tabs，不允许为了显示数量硬造假 Tab 或假统计。
+
+## 6. 当前风险 / 待办
+
+1. `ec9b9d6` + `24303f6` 尚待老梁 CR/集成到主 `main`。
+2. 首次 Tabs 完成时未明确重启服务，已追补 handoff；后续完成必须先带服务重启/探活证据。
+3. 企业端真实简历动作写接口仍待 API/shared-kernel 正式契约。
+
+## 7. 恢复阅读顺序
+
+1. `AGENTS.md`
+2. `docs/lead/handoff-protocol.md`
+3. `docs/tasks/enterprise-web/current-snapshot.md`
+4. `docs/lead/web-admin-ui-quality-gate.md`
+5. 如要追溯历史，再读 `docs/tasks/enterprise-web/task-handoff.md`
