@@ -92,7 +92,7 @@
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小习 | `COMPANY-ONBOARDING-AUDIT-FLAGS-01` | 使用 `小习｜API长期工位`（cwd `/Users/hada6/.codex/worktrees/99aa/MVP`）在同 cwd 内切分支执行；先确认基线包含 `ba32e23/2dc1cf9`，不再每刀新会话。 |
+| 小习 | `COMPANY-ONBOARDING-AUDIT-FLAGS-01` | 已由线程 `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` 在 cwd `/Users/hada6/.codex/worktrees/8cb4/MVP` 完成并提交 `04c3703 feat(api): add company onboarding audit flag flow`；`99aa` 重复 API 线程已暂停，不再写。 |
 | 小蒋 | `ENTERPRISE-ONBOARDING-AUDIT-FLAGS-01` | 已提交 `4537bf7 fix(enterprise-web): respect company onboarding audit flags`，worktree clean；企业薪资 UI `ff9bce1` 也已 clean。 |
 | 小毛 | `ADMIN-ONBOARDING-AUDIT-FLAGS-01` | 已派工到 `小毛｜平台端长期工位`，cwd `/Users/hada6/.codex/worktrees/d9da/MVP`；要求从 `2dc1cf9` 在同 cwd 内切 `feat/admin-onboarding-audit-flags-20260701`，落实平台端企业入驻两个开关展示。 |
 | 小邓 | `MP-LONG-STATION-PREVIEW-BASELINE-01` | 已派工到 `小邓｜小程序长期工位`，cwd `/Users/hada6/.codex/worktrees/44ee/MVP`；要求从 `f2b49bd` 在同 cwd 内切 `chore/mp-long-station-preview-baseline-20260701`，重建长期工位微信预览目录并更新 handoff。 |
@@ -176,7 +176,8 @@
 | 角色 | 路径 | 分支 | 当前处理 |
 | --- | --- | --- | --- |
 | 组长主集成 | `/Users/hada6/Desktop/工作/暖益/MVP` | `main` | 已推送到 `origin/main`，当前最新提交 `397af66`；用户测试地址必须从这里启动，不再从子 worktree 给地址。 |
-| API 长期工位 | `/Users/hada6/.codex/worktrees/99aa/MVP` | `feat/api-onboarding-audit-flags-xixi-20260701` | 线程 `小习｜API长期工位`；当前正在做 `COMPANY-ONBOARDING-AUDIT-FLAGS-01`，基线 `2dc1cf9`，不打断。 |
+| API 长期工位 | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `feat/api-company-onboarding-audit-flags-01` | 线程 `小习｜API长期工位`（`019f1cdc-afe1-72b3-b0d1-0bbfebb03cac`）；已提交 `04c3703 feat(api): add company onboarding audit flag flow`，worktree clean，作为后续 API 长期 cwd。 |
+| 重复 API 暂停工位 | `/Users/hada6/.codex/worktrees/99aa/MVP` | `feat/api-onboarding-audit-flags-xixi-20260701` | 线程 `（重复API暂停）小习｜API 99aa`；已有同类未提交改动，已发暂停指令：不继续写、不提交、不回滚、不删除，后续只作取证。 |
 | 平台端长期工位 | `/Users/hada6/.codex/worktrees/d9da/MVP` | detached HEAD at `2dc1cf9` | 线程 `小毛｜平台端长期工位`；已派 `ADMIN-ONBOARDING-AUDIT-FLAGS-01`，等待其在同 cwd 内切分支执行。 |
 | 小程序长期工位 | `/Users/hada6/.codex/worktrees/44ee/MVP` | detached HEAD at `f2b49bd` | 线程 `小邓｜小程序长期工位`；已派 `MP-LONG-STATION-PREVIEW-BASELINE-01`，目标是生成本 cwd 的 `apps/mp/dist/build/mp-weixin` 并写入 handoff。 |
 | 公共底座状态/开关 worktree | `.worktrees/codex/public-foundation-education-salary-state-20260701` | `feat/public-foundation-education-salary-state-20260701` | 已提交 `ba32e23` 简历匹配/面试状态拆分、`2dc1cf9` 企业入驻审核开关；后续 API/前端开关实现以此为准。 |
@@ -193,7 +194,7 @@
 | 企业端收尾干净 worktree | `.worktrees/codex/enterprise-onboarding-closeout` | `codex/enterprise-onboarding-closeout` | 企业入驻收尾参考，已集成有效切片；不再继续开发。 |
 | 平台端收尾干净 worktree | `.worktrees/codex/admin-onboarding-closeout` | `codex/admin-onboarding-closeout` | 企业入驻收尾参考，已集成有效切片；不再继续开发。 |
 | 旧 API 小习 | `/Users/hada6/.codex/worktrees/413d/MVP` | `codex/api-company-onboarding-current-guard` | 已改名 `（旧cwd只读）小习｜API`；只读取证，不再写。 |
-| 企业端小蒋 | `/Users/hada6/.codex/worktrees/678b/MVP` | `codex/enterprise-company-onboarding-current-verify` | 保留，不整分支合并；后续只按企业端有效切片迁移。 |
+| 旧企业端小蒋 | `/Users/hada6/.codex/worktrees/678b/MVP` | `codex/enterprise-company-onboarding-current-verify` | 已改名 `（旧cwd只读）小蒋｜企业端`；当前 dirty 且基线旧，不再作为写入工位，只读取证。 |
 | 旧平台端小毛 | `/Users/hada6/.codex/worktrees/6fd7/MVP` | `codex/admin-company-onboarding-current-verify` | 已改名 `（旧cwd只读）小毛｜平台端`；只读取证，不再写。 |
 | 旧小程序小邓 | `/Users/hada6/.codex/worktrees/6ae6/MVP` | `codex/mp-p0-visual-baseline` | 已改名 `（旧cwd只读）小邓｜小程序`；只读取证，不再写。 |
 | 小程序职位 worktree | `.worktrees/codex/mp-job-flow` | `codex/mp-job-flow` | 当前最新 `f2b49bd`；继续前需让小邓刷新 handoff 并确认微信开发者工具打开统一预览目录。 |
