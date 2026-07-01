@@ -29,9 +29,9 @@
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
 | 企业端 | 小蒋 | `019f01da-b2bd-7592-88a0-b17e49c5acf6` | `apps/enterprise-web` | 职位发布/编辑/删除/上下架已进入 `main`；后续按页面验收反馈小步修。 |
-| 平台端 | 小毛 | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` | `apps/admin-web` | 职位审核与企业入驻审核已进入 `main`；后续按页面验收反馈小步修。 |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 长期工位已完成企业入驻审核开关展示，提交 `9e4803e`；待老梁后续主集成。 |
 | API 侧 | 小习 | `019f0286-ada8-7592-aaca-054ecf4f0656` | `apps/api` | 职位发布/审核/删除/小程序公开职位 API 已进入 `main`；下一重点是 Prisma 持久化、真实 session/RBAC。 |
-| 小程序端 | 小邓 | `019f0286-6058-78a2-be04-0bd68c196d1f` | `apps/mp` | 职位展示准备已做过切片，但当前主要卡在多 worktree/微信开发者工具预览路径不一致和 handoff 滞后；下一步先统一预览路径、刷新 handoff，再接 published 职位展示。 |
+| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 长期工位预览基线已补齐，提交 `a516969`；微信开发者工具后续统一打开长期工位预览目录。 |
 
 ## 3. 当前闭环状态
 
@@ -94,8 +94,8 @@
 | --- | --- | --- |
 | 小习 | `COMPANY-ONBOARDING-AUDIT-FLAGS-01` | 已由线程 `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` 在 cwd `/Users/hada6/.codex/worktrees/8cb4/MVP` 完成并提交 `04c3703 feat(api): add company onboarding audit flag flow`；`99aa` 重复 API 线程已暂停，不再写。 |
 | 小蒋 | 待派工 | `小蒋｜企业端长期工位` 已就位，线程 `019f1cf0-64f2-7372-bbf9-1fa55134a429`，cwd `/Users/hada6/.codex/worktrees/dcf0/MVP`，当前 clean detached HEAD at `4537bf7`；旧小蒋 cwd `/Users/hada6/.codex/worktrees/678b/MVP` 只读。 |
-| 小毛 | `ADMIN-ONBOARDING-AUDIT-FLAGS-01` | 已派工到 `小毛｜平台端长期工位`，cwd `/Users/hada6/.codex/worktrees/d9da/MVP`；要求从 `2dc1cf9` 在同 cwd 内切 `feat/admin-onboarding-audit-flags-20260701`，落实平台端企业入驻两个开关展示。 |
-| 小邓 | `MP-LONG-STATION-PREVIEW-BASELINE-01` | 已派工到 `小邓｜小程序长期工位`，cwd `/Users/hada6/.codex/worktrees/44ee/MVP`；要求从 `f2b49bd` 在同 cwd 内切 `chore/mp-long-station-preview-baseline-20260701`，重建长期工位微信预览目录并更新 handoff。 |
+| 小毛 | `ADMIN-ONBOARDING-AUDIT-FLAGS-01` | 已由线程 `019f1ce4-b308-79d0-93c1-93fc57844c6b` 在 cwd `/Users/hada6/.codex/worktrees/d9da/MVP` 完成并提交 `9e4803e feat(admin-web): align onboarding audit flags`；worktree clean，待老梁后续主集成。 |
+| 小邓 | `MP-LONG-STATION-PREVIEW-BASELINE-01` | 已由线程 `019f1ce4-f224-7732-8032-6c25adce874c` 在 cwd `/Users/hada6/.codex/worktrees/44ee/MVP` 完成并提交 `a516969 chore(mp): establish long station preview baseline`；worktree clean，长期预览目录为 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。 |
 
 ## 5. 硬门禁
 
@@ -179,8 +179,8 @@
 | API 长期工位 | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `feat/api-company-onboarding-audit-flags-01` | 线程 `小习｜API长期工位`（`019f1cdc-afe1-72b3-b0d1-0bbfebb03cac`）；已提交 `04c3703 feat(api): add company onboarding audit flag flow`，worktree clean，作为后续 API 长期 cwd。 |
 | 重复 API 暂停工位 | `/Users/hada6/.codex/worktrees/99aa/MVP` | `feat/api-onboarding-audit-flags-xixi-20260701` | 线程 `（重复API暂停）小习｜API 99aa`；已有同类未提交改动，已发暂停指令：不继续写、不提交、不回滚、不删除，后续只作取证。 |
 | 企业端长期工位 | `/Users/hada6/.codex/worktrees/dcf0/MVP` | detached HEAD at `4537bf7` | 线程 `小蒋｜企业端长期工位`（`019f1cf0-64f2-7372-bbf9-1fa55134a429`）；clean。下一企业端任务先在此 cwd 内从正确基线切专属分支。 |
-| 平台端长期工位 | `/Users/hada6/.codex/worktrees/d9da/MVP` | detached HEAD at `2dc1cf9` | 线程 `小毛｜平台端长期工位`；已派 `ADMIN-ONBOARDING-AUDIT-FLAGS-01`，等待其在同 cwd 内切分支执行。 |
-| 小程序长期工位 | `/Users/hada6/.codex/worktrees/44ee/MVP` | detached HEAD at `f2b49bd` | 线程 `小邓｜小程序长期工位`；已派 `MP-LONG-STATION-PREVIEW-BASELINE-01`，目标是生成本 cwd 的 `apps/mp/dist/build/mp-weixin` 并写入 handoff。 |
+| 平台端长期工位 | `/Users/hada6/.codex/worktrees/d9da/MVP` | `feat/admin-onboarding-audit-flags-20260701` | 线程 `小毛｜平台端长期工位`（`019f1ce4-b308-79d0-93c1-93fc57844c6b`）；已提交 `9e4803e feat(admin-web): align onboarding audit flags`，worktree clean。 |
+| 小程序长期工位 | `/Users/hada6/.codex/worktrees/44ee/MVP` | `chore/mp-long-station-preview-baseline-20260701` | 线程 `小邓｜小程序长期工位`（`019f1ce4-f224-7732-8032-6c25adce874c`）；已提交 `a516969 chore(mp): establish long station preview baseline`，worktree clean，预览目录已生成。 |
 | 公共底座状态/开关 worktree | `.worktrees/codex/public-foundation-education-salary-state-20260701` | `feat/public-foundation-education-salary-state-20260701` | 已提交 `ba32e23` 简历匹配/面试状态拆分、`2dc1cf9` 企业入驻审核开关；后续 API/前端开关实现以此为准。 |
 | 企业端薪资 UI worktree | `/Users/hada6/.codex/worktrees/678b/enterprise-job-salary-range-ui-01` | `codex/enterprise-job-salary-range-ui-01` | 已提交 `ff9bce1 feat(enterprise-web): add salary range months to job form`，worktree clean；待后续集成。 |
 | 企业端入驻开关 worktree | `/Users/hada6/.codex/worktrees/678b/enterprise-onboarding-audit-flags-01` | `codex/enterprise-onboarding-audit-flags-01` | 已提交 `4537bf7 fix(enterprise-web): respect company onboarding audit flags`，worktree clean；待 API 合并后主集成批处理。 |
