@@ -1,7 +1,15 @@
-import { AdminApplicationLeadQueryDto, EnterpriseApplicationQueryDto } from '@nuanyi/shared-kernel';
+import {
+  AdminApplicationLeadQueryDto,
+  ApplicationStatus,
+  DeliveryLeadStatus,
+  EnterpriseApplicationQueryDto,
+  JobStatus,
+  MiniappApplicationPrecheckBlockReason,
+} from '@nuanyi/shared-kernel';
 import { Injectable } from '@nestjs/common';
 import { toPageMeta } from '../../../common/dto/pagination.dto';
 import {
+  ApplicationJobRecord,
   AdminLeadScope,
   ApplicationLeadRecord,
   ApplicationRecord,
@@ -55,6 +63,100 @@ export class ResumeLeadDomainService {
       completenessScore: completeness.score,
       missingRequiredFields: completeness.missingRequiredFields,
     });
+  }
+
+  precheckMiniappApplication(scope: CandidateScope, input: { jobId: string }) {
+    const userId = this.requireUserScope(scope);
+    const jobId = this.requireJobId(input.jobId);
+    const resume = this.getCurrentResume({ userId });
+    const job = this.repository.getApplicationJobById(jobId);
+    const existing = this.repository.findApplicationByUserAndJob(userId, jobId);
+    const blockReasons: MiniappApplicationPrecheckBlockReason[] = [];
+
+    if (!job) {
+      blockReasons.push('job_not_found');
+    } else if (job.status !== JobStatus.Published) {
+      blockReasons.push('job_not_published');
+    }
+
+    if (resume.missingRequiredFields.length > 0) {
+      blockReasons.push('resume_incomplete');
+    }
+
+    if (existing) {
+      blockReasons.push('duplicate_application');
+    }
+
+    return {
+      canApply: blockReasons.length === 0,
+      job,
+      resume,
+      existingApplication: existing,
+      blockReasons,
+    };
+  }
+
+  createMiniappApplication(scope: CandidateScope, input: { jobId: string }) {
+    const precheck = this.precheckMiniappApplication(scope, input);
+    const blockingReason = precheck.blockReasons[0];
+
+    if (blockingReason) {
+      throw new Error(toApplicationCreateErrorMessage(blockingReason));
+    }
+
+    const job = precheck.job as ApplicationJobRecord;
+    const resumeSnapshot = cloneResume(precheck.resume);
+    const now = new Date().toISOString();
+    const applicationId = createApplicationId(resumeSnapshot.userId, job.jobId, now);
+    const application = this.repository.saveApplication({
+      applicationId,
+      userId: resumeSnapshot.userId,
+      companyId: job.companyId,
+      companyName: job.companyName,
+      jobId: job.jobId,
+      jobGroupId: job.jobGroupId,
+      jobTitle: job.title,
+      resumeSnapshotId: `resume-snapshot-${applicationId}`,
+      resumeSnapshot,
+      status: ApplicationStatus.Submitted,
+      statusSource: 'system',
+      sourceOperator: 'system',
+      submittedAt: now,
+      updatedAt: now,
+      statusHistory: [
+        {
+          historyId: `application-history-${applicationId}`,
+          toStatus: ApplicationStatus.Submitted,
+          sourceType: 'system',
+          operatorId: 'system',
+          remark: '求职者投递职位',
+          createdAt: now,
+        },
+      ],
+    });
+    const lead = this.repository.saveLead({
+      leadId: createLeadId(application.applicationId),
+      applicationId: application.applicationId,
+      userId: application.userId,
+      candidateName: application.resumeSnapshot.basicInfo.name,
+      candidateMobileMasked: maskMobile(application.resumeSnapshot.basicInfo.mobile),
+      companyId: application.companyId,
+      companyName: application.companyName,
+      jobId: application.jobId,
+      jobTitle: application.jobTitle,
+      applicationStatus: application.status,
+      leadStatus: DeliveryLeadStatus.New,
+      priority: 'normal',
+      latestRemark: '求职者自主投递，待平台跟进',
+      createdAt: now,
+      updatedAt: now,
+      followRecords: [],
+    });
+
+    return {
+      application,
+      lead,
+    };
   }
 
   listEnterpriseApplications(scope: EnterpriseApplicationScope, query: EnterpriseApplicationQuery) {
@@ -146,6 +248,27 @@ export class ResumeLeadDomainService {
 
     return accountId;
   }
+
+  private requireJobId(jobId: string | undefined): string {
+    const normalizedJobId = jobId?.trim();
+
+    if (!normalizedJobId) {
+      throw new Error('Job id is required');
+    }
+
+    return normalizedJobId;
+  }
+}
+
+function toApplicationCreateErrorMessage(reason: MiniappApplicationPrecheckBlockReason): string {
+  const messageByReason = {
+    job_not_found: 'Job not found',
+    job_not_published: 'Job is not published',
+    resume_incomplete: 'Resume is incomplete',
+    duplicate_application: 'Duplicate application',
+  } satisfies Record<MiniappApplicationPrecheckBlockReason, string>;
+
+  return messageByReason[reason];
 }
 
 function createEmptyResume(userId: string): ResumeRecord {
@@ -168,6 +291,39 @@ function createEmptyResume(userId: string): ResumeRecord {
     missingRequiredFields: ['name', 'mobile', 'jobExpectations', 'workCity', 'disabilityInfo', 'workExperienceOrEducation'],
     updatedAt: now,
   };
+}
+
+function cloneResume(resume: ResumeRecord): ResumeRecord {
+  return {
+    ...resume,
+    basicInfo: { ...resume.basicInfo },
+    disabilityInfo: { ...resume.disabilityInfo },
+    jobExpectations: resume.jobExpectations.map((expectation) => ({
+      ...expectation,
+      cities: [...expectation.cities],
+      industries: expectation.industries ? [...expectation.industries] : undefined,
+    })),
+    experienceSummary: {
+      educationExperiences: resume.experienceSummary.educationExperiences.map((experience) => ({ ...experience })),
+      workExperiences: resume.experienceSummary.workExperiences.map((experience) => ({ ...experience })),
+      skills: [...resume.experienceSummary.skills],
+    },
+    accessibilityTags: [...resume.accessibilityTags],
+    attachments: resume.attachments.map((attachment) => ({ ...attachment })),
+    missingRequiredFields: [...resume.missingRequiredFields],
+  };
+}
+
+function createApplicationId(userId: string, jobId: string, submittedAt: string): string {
+  return `application-${safeIdPart(userId)}-${safeIdPart(jobId)}-${Date.parse(submittedAt)}`;
+}
+
+function createLeadId(applicationId: string): string {
+  return `lead-${applicationId}`;
+}
+
+function safeIdPart(value: string): string {
+  return value.trim().replace(/[^a-zA-Z0-9_-]/g, '-');
 }
 
 function calculateCompleteness(resume: ResumeRecord): { score: number; missingRequiredFields: string[] } {
@@ -276,4 +432,12 @@ function matchesDateRange(value: string | undefined, from: string | undefined, t
   }
 
   return (!from || value >= from) && (!to || value <= to);
+}
+
+function maskMobile(mobile?: string): string | undefined {
+  if (!mobile || mobile.length < 7) {
+    return mobile;
+  }
+
+  return `${mobile.slice(0, 3)}****${mobile.slice(-4)}`;
 }

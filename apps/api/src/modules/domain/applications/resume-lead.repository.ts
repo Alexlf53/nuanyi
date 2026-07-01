@@ -1,5 +1,6 @@
-import { ApplicationStatus, DeliveryLeadStatus } from '@nuanyi/shared-kernel';
+import { ApplicationStatus, DeliveryLeadStatus, JobStatus } from '@nuanyi/shared-kernel';
 import {
+  ApplicationJobRecord,
   ApplicationLeadRecord,
   ApplicationRecord,
   ResumeLeadRepositoryPort,
@@ -132,10 +133,45 @@ function createDemoLead(
 
 export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
   private readonly resumes = new Map<string, ResumeRecord>();
+  private readonly jobs = new Map<string, ApplicationJobRecord>();
   private readonly applications = new Map<string, ApplicationRecord>();
   private readonly leads = new Map<string, ApplicationLeadRecord>();
 
   constructor() {
+    const jobs: ApplicationJobRecord[] = [
+      {
+        jobId: 'job-demo-1',
+        jobGroupId: 'job-group-demo-1',
+        companyId: 'company-demo-1',
+        companyName: '暖益科技有限公司',
+        title: '客服专员',
+        status: JobStatus.Published,
+      },
+      {
+        jobId: 'job-demo-2',
+        jobGroupId: 'job-group-demo-2',
+        companyId: 'company-demo-1',
+        companyName: '暖益科技有限公司',
+        title: '行政专员',
+        status: JobStatus.Published,
+      },
+      {
+        jobId: 'job-demo-3',
+        jobGroupId: 'job-group-demo-3',
+        companyId: 'company-demo-1',
+        companyName: '暖益科技有限公司',
+        title: '运营助理',
+        status: JobStatus.Published,
+      },
+      {
+        jobId: 'job-demo-offline',
+        jobGroupId: 'job-group-demo-offline',
+        companyId: 'company-demo-1',
+        companyName: '暖益科技有限公司',
+        title: '已下架职位',
+        status: JobStatus.Offline,
+      },
+    ];
     const rows = [
       {
         resume: createDemoResume({
@@ -207,6 +243,35 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
         lead: { leadId: 'lead-demo-3', leadStatus: DeliveryLeadStatus.PendingFollow, priority: 'high' as const },
       },
     ];
+    const applyReadyResume = createDemoResume({
+      resumeId: 'resume-apply-ready',
+      userId: 'user-apply-ready',
+      name: '许新暖',
+      mobile: '13900001111',
+      highestEducation: '本科',
+      workYears: '4年',
+      expectationTitle: '客服专员',
+      city: '杭州市',
+    });
+    const completedApplyReadyResume: ResumeRecord = {
+      ...applyReadyResume,
+      experienceSummary: {
+        ...applyReadyResume.experienceSummary,
+        educationExperiences: [
+          {
+            school: '杭州职业技术学院',
+            degree: '本科',
+            major: '电子商务',
+          },
+        ],
+      },
+      completenessScore: 100,
+      missingRequiredFields: [],
+    };
+
+    for (const job of jobs) {
+      this.jobs.set(job.jobId, job);
+    }
 
     for (const row of rows) {
       const application = createDemoApplication(row.resume, row.application);
@@ -216,6 +281,7 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
       this.applications.set(application.applicationId, application);
       this.leads.set(lead.leadId, lead);
     }
+    this.resumes.set(completedApplyReadyResume.userId, completedApplyReadyResume);
   }
 
   getResumeByUserId(userId: string): ResumeRecord | null {
@@ -227,6 +293,23 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
     return resume;
   }
 
+  getApplicationJobById(jobId: string): ApplicationJobRecord | null {
+    return this.jobs.get(jobId) ?? null;
+  }
+
+  findApplicationByUserAndJob(userId: string, jobId: string): ApplicationRecord | null {
+    return (
+      [...this.applications.values()].find((application) => application.userId === userId && application.jobId === jobId) ??
+      null
+    );
+  }
+
+  saveApplication(application: ApplicationRecord): ApplicationRecord {
+    this.applications.set(application.applicationId, application);
+
+    return application;
+  }
+
   listApplications(): ApplicationRecord[] {
     return [...this.applications.values()]
       .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
@@ -234,6 +317,12 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
 
   getApplicationById(applicationId: string): ApplicationRecord | null {
     return this.applications.get(applicationId) ?? null;
+  }
+
+  saveLead(lead: ApplicationLeadRecord): ApplicationLeadRecord {
+    this.leads.set(lead.leadId, lead);
+
+    return lead;
   }
 
   listLeads(): ApplicationLeadRecord[] {

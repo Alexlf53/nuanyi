@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { AdminApplicationLeadApplicationService } from '../src/modules/apps/admin/application-leads/application-lead.application-service';
 import { EnterpriseApplicationApplicationService } from '../src/modules/apps/enterprise/applications/application.application-service';
+import { MiniappApplicationApplicationService } from '../src/modules/apps/miniapp/applications/application.application-service';
 import { MiniappResumeApplicationService } from '../src/modules/apps/miniapp/resume/resume.application-service';
 import { ResumeLeadDomainService } from '../src/modules/domain/applications/resume-lead.domain-service';
 import { ResumeLeadRepository } from '../src/modules/domain/applications/resume-lead.repository';
@@ -61,6 +62,89 @@ function runMiniappResumeContract() {
     },
   );
   assert.deepEqual(partial.completion.missingItems, ['disabilityInfo', 'workExperienceOrEducation']);
+}
+
+function runMiniappApplicationCreateContract() {
+  const domain = createDomain();
+  const applicationService = new MiniappApplicationApplicationService(domain);
+  const enterpriseService = new EnterpriseApplicationApplicationService(domain);
+  const adminService = new AdminApplicationLeadApplicationService(domain);
+
+  const incompletePrecheck = applicationService.precheck({ userId: 'user-new-query' }, { jobId: 'job-demo-1' });
+  assert.equal(incompletePrecheck.canApply, false);
+  assert.deepEqual(incompletePrecheck.blockReasons, [
+    'resume_incomplete',
+  ]);
+  assert.deepEqual(incompletePrecheck.resumeCompletion.missingItems, [
+    'name',
+    'mobile',
+    'jobExpectations',
+    'workCity',
+    'disabilityInfo',
+    'workExperienceOrEducation',
+  ]);
+
+  const missingJobPrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'missing-job' });
+  assert.equal(missingJobPrecheck.canApply, false);
+  assert.deepEqual(missingJobPrecheck.blockReasons, ['job_not_found']);
+  assert.throws(
+    () => applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'missing-job' }),
+    /Job not found/,
+  );
+
+  const offlineJobPrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-offline' });
+  assert.equal(offlineJobPrecheck.canApply, false);
+  assert.deepEqual(offlineJobPrecheck.blockReasons, ['job_not_published']);
+  assert.throws(
+    () => applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-offline' }),
+    /Job is not published/,
+  );
+
+  const precheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
+  assert.equal(precheck.canApply, true);
+  assert.equal(precheck.jobId, 'job-demo-1');
+  assert.equal(precheck.jobTitle, '客服专员');
+  assert.equal(precheck.companyId, 'company-demo-1');
+  assert.equal(precheck.companyName, '暖益科技有限公司');
+  assert.equal(precheck.resumeCompletion.score, 100);
+  assert.deepEqual(precheck.blockReasons, []);
+
+  const created = applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
+  assert.equal(created.status, 'submitted');
+  assert.equal(created.leadStatus, 'new');
+  assert.equal(created.job.jobId, 'job-demo-1');
+  assert.equal(created.job.title, '客服专员');
+  assert.equal(created.company.companyId, 'company-demo-1');
+  assert.equal(created.resumeSnapshot.resumeId, 'resume-apply-ready');
+  assert.equal(created.resumeSnapshot.completion.score, 100);
+
+  const duplicatePrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
+  assert.equal(duplicatePrecheck.canApply, false);
+  assert.deepEqual(duplicatePrecheck.blockReasons, ['duplicate_application']);
+  assert.equal(duplicatePrecheck.existingApplicationId, created.applicationId);
+  assert.throws(
+    () => applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' }),
+    /Duplicate application/,
+  );
+
+  const enterpriseList = enterpriseService.list(
+    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
+    { candidateName: '许新暖', page: 1, pageSize: 10 },
+  );
+  assert.equal(enterpriseList.pagination.totalItems, 1);
+  assert.equal(enterpriseList.items[0]?.applicationId, created.applicationId);
+  assert.equal(enterpriseList.items[0]?.resumeSummary.mobileMasked, '139****1111');
+  assert.equal(JSON.stringify(enterpriseList.items[0]).includes('13900001111'), false);
+
+  const adminList = adminService.list(
+    { accountId: 'admin-demo-1' },
+    { candidateNameOrMobile: '13900001111', status: 'new', page: 1, pageSize: 10 },
+  );
+  assert.equal(adminList.pagination.totalItems, 1);
+  assert.equal(adminList.items[0]?.leadId, created.leadId);
+  assert.equal(adminList.items[0]?.applicationStatus, 'submitted');
+  assert.equal(adminList.items[0]?.leadStatus, 'new');
+  assert.equal(JSON.stringify(adminList.items[0]).includes('13900001111'), false);
 }
 
 function runEnterpriseApplicationsContract() {
@@ -176,6 +260,7 @@ function runAdminApplicationLeadsContract() {
 }
 
 runMiniappResumeContract();
+runMiniappApplicationCreateContract();
 runEnterpriseApplicationsContract();
 runAdminApplicationLeadsContract();
 

@@ -410,6 +410,52 @@ export interface SaveMiniappResumeRequestDto {
   accessibilityTags?: string[];
 }
 
+export type MiniappApplicationPrecheckBlockReason =
+  | 'job_not_found'
+  | 'job_not_published'
+  | 'resume_incomplete'
+  | 'duplicate_application';
+
+export interface MiniappApplicationCreateRequestDto {
+  jobId: string;
+}
+
+export type MiniappApplicationPrecheckRequestDto = MiniappApplicationCreateRequestDto;
+
+export interface MiniappApplicationPrecheckResultDto {
+  canApply: boolean;
+  jobId: string;
+  jobTitle?: string;
+  companyId?: string;
+  companyName?: string;
+  resumeId: string;
+  resumeCompletion: ResumeCompletionDto;
+  blockReasons: MiniappApplicationPrecheckBlockReason[];
+  existingApplicationId?: string;
+}
+
+export interface MiniappApplicationCreateResultDto {
+  applicationId: string;
+  leadId: string;
+  status: ApplicationStatus.Submitted;
+  leadStatus: DeliveryLeadStatus.New;
+  submittedAt: string;
+  job: {
+    jobId: string;
+    jobGroupId: string;
+    title: string;
+  };
+  company: {
+    companyId: string;
+    companyName: string;
+  };
+  resumeSnapshot: {
+    resumeSnapshotId: string;
+    resumeId: string;
+    completion: ResumeCompletionDto;
+  };
+}
+
 export interface EnterpriseApplicationQueryDto {
   keyword?: string;
   candidateName?: string;

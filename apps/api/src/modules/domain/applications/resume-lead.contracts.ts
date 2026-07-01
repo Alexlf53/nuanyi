@@ -1,6 +1,7 @@
 import {
   ApplicationStatus,
   DeliveryLeadStatus,
+  JobStatus,
   ResumeAttachmentViewDto,
   ResumeBasicInfoDto,
   ResumeDisabilityInfoDto,
@@ -110,11 +111,24 @@ export interface ApplicationLeadRecord {
   }>;
 }
 
+export interface ApplicationJobRecord {
+  jobId: string;
+  jobGroupId: string;
+  companyId: string;
+  companyName: string;
+  title: string;
+  status: JobStatus;
+}
+
 export interface ResumeLeadRepositoryPort {
   getResumeByUserId(userId: string): ResumeRecord | null;
   saveResume(resume: ResumeRecord): ResumeRecord;
+  getApplicationJobById(jobId: string): ApplicationJobRecord | null;
+  findApplicationByUserAndJob(userId: string, jobId: string): ApplicationRecord | null;
+  saveApplication(application: ApplicationRecord): ApplicationRecord;
   listApplications(): ApplicationRecord[];
   getApplicationById(applicationId: string): ApplicationRecord | null;
+  saveLead(lead: ApplicationLeadRecord): ApplicationLeadRecord;
   listLeads(): ApplicationLeadRecord[];
   getLeadById(leadId: string): ApplicationLeadRecord | null;
 }

@@ -5,6 +5,9 @@ import {
   DeliveryLeadStatus,
   EnterpriseApplicationDetailDto,
   EnterpriseApplicationQueryDto,
+  MiniappApplicationCreateRequestDto,
+  MiniappApplicationCreateResultDto,
+  MiniappApplicationPrecheckResultDto,
   MiniappResumeDto,
   PageResponseDto,
   SaveMiniappResumeRequestDto,
@@ -42,6 +45,33 @@ const resumeSave: SaveMiniappResumeRequestDto = {
   basicInfo: { name: resume.basicInfo.name, mobile: resume.basicInfo.mobile },
   jobExpectations: resume.jobExpectations,
   educationExperiences: resume.experienceSummary.educationExperiences,
+};
+
+const applicationCreateRequest: MiniappApplicationCreateRequestDto = {
+  jobId: 'job-1',
+};
+
+const applicationPrecheck: MiniappApplicationPrecheckResultDto = {
+  canApply: false,
+  jobId: applicationCreateRequest.jobId,
+  resumeId: resume.resumeId,
+  resumeCompletion: resume.completion,
+  blockReasons: ['resume_incomplete'],
+};
+
+const applicationCreateResult: MiniappApplicationCreateResultDto = {
+  applicationId: 'application-1',
+  leadId: 'lead-1',
+  status: ApplicationStatus.Submitted,
+  leadStatus: DeliveryLeadStatus.New,
+  submittedAt: '2026-07-01T00:00:00.000Z',
+  job: { jobId: 'job-1', jobGroupId: 'job-group-1', title: '客服' },
+  company: { companyId: 'company-1', companyName: '暖益科技有限公司' },
+  resumeSnapshot: {
+    resumeSnapshotId: 'resume-snapshot-1',
+    resumeId: resume.resumeId,
+    completion: resume.completion,
+  },
 };
 
 const enterpriseQuery: EnterpriseApplicationQueryDto = {
@@ -116,6 +146,9 @@ const enterprisePage: PageResponseDto<EnterpriseApplicationDetailDto> = {
 };
 
 void resumeSave;
+void applicationCreateRequest;
+void applicationPrecheck;
+void applicationCreateResult;
 void enterpriseQuery;
 void leadQuery;
 void leadDetail;
