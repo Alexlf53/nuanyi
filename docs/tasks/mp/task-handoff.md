@@ -1,8 +1,8 @@
 # 小程序端开发交接
 
-更新日期：2026-06-29
+更新日期：2026-07-01
 
-维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小邓声明任务完成。小程序最终完成状态仍以小邓更新本文件后的 handoff 为准。
+维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；小程序最终完成状态仍以小邓更新本文件后的 handoff 为准。
 
 ## 当前摘要
 
@@ -11,13 +11,16 @@
 | 负责人 | 小邓 |
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
-| 当前主线 | 小程序 P0 页面视觉基线 |
-| 当前任务 | 微信开发者工具 / 真机截图验收准备 |
-| 任务状态 | 当前不参与企业入驻审核闭环，等待微信端验收 |
+| 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
+| 当前分支 | `feat/mp-resume-current-main-20260701` |
+| 当前主线 | 小程序简历主线 |
+| 当前任务 | `MP-RESUME-CURRENT-MAIN-01 基于当前 main 的小程序简历中心接入判断` |
+| 任务状态 | 阻断：当前 `main` 的 `apps/mp` 仍是初始化骨架，不能在不迁移小程序基线的前提下做最小简历接入 |
+| 预览目录 | 当前 `main` 未能生成；`apps/mp/dist/build/mp-weixin` 若存在也只是本长期工位旧 ignored 产物，不代表本分支构建结果 |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮企业入驻审核 API 接通期间，小程序保持待命。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-RESUME-CURRENT-MAIN-01` 仅允许改 `apps/mp` 和 `docs/tasks/mp/task-handoff.md`；由于当前 `main` 小程序工程不完整，本轮只更新 handoff 阻断说明，不迁移旧工程、不 cherry-pick 旧简历切片。
 
 小程序后续继续遵守：
 
@@ -29,17 +32,35 @@
 
 ## 最近负责人交接摘要
 
-小邓上一次写入本文档的负责人 handoff 仍停留在 2026-06-26 的 `MP-01 小程序 P0 页面视觉基线与字段矩阵` 启动阶段。组长 dashboard 记录的当前状态是：小程序端已完成微信端验收准备，下一步等待微信开发者工具或真机截图验收。
+2026-07-01 本轮从本地 `main` 切出 `feat/mp-resume-current-main-20260701` 后检查发现，当前 `main` 的 `apps/mp` 只跟踪以下文件：
 
-该差异需要小邓下次继续小程序任务前刷新本文档。
+```text
+apps/mp/env.d.ts
+apps/mp/package.json
+apps/mp/src/App.vue
+apps/mp/tsconfig.json
+```
+
+`apps/mp/package.json` 当前仍是初始化占位脚本：
+
+```text
+lint: echo 'Mini program lint rules will be enabled after uni-app CLI integration.'
+build: echo 'Mini program build pipeline will be added after base initialization.'
+typecheck: vue-tsc --noEmit
+```
+
+当前 `main` 没有 `apps/mp/src/adapters`、`apps/mp/src/pages`、`pages.json`、`manifest.json`、`miniapp-resume-api.ts`、`miniapp-resume-mapper.ts` 或可生成微信小程序产物的 `build:mp-weixin` 脚本。因此不能在本轮“只做最小 resume adapter/page 接入”的边界内接入 `GET/PUT /api/v1/miniapp/resume/current`。
+
+本长期工位里存在 `apps/mp/dist/build/mp-weixin` 和 `apps/mp/dist/build/h5`，但它们是上一刀 `MP-LONG-STATION-PREVIEW-BASELINE-01` 在旧小程序基线提交上生成的 ignored 本地产物；切到当前 `main` 后这些产物不属于 git 跟踪文件，也不能作为当前 `main` 可构建的证据。
 
 ## 当前风险
 
 | 风险 | 处理 |
 | --- | --- |
-| 本文件负责人 handoff 落后于 dashboard | 小邓继续任务前必须刷新本文档。 |
-| 真机/开发者工具尚未验收 | 不声明最终 UI 完成，只记录为待验收。 |
-| 公共字典可能散落页面 | 继续通过 adapter 和 shared-kernel 缺口记录处理。 |
+| 当前 `main` 小程序工程不完整 | 本轮不迁移旧整套工程，只记录阻断；需要老梁先把小程序 P0 基线以可审切片集成到 `main`。 |
+| 旧简历切片依赖旧工程 | 不 cherry-pick `e4e5182/3e687d6/9063130`；这些提交会带来大量旧页面、adapter、fixture 依赖和冲突。 |
+| 本地 `dist` 容易误导验收 | 当前 `dist` 是 ignored 旧产物；只有本分支重新跑出 `build:mp-weixin` 后才能作为微信开发者工具导入目录。 |
+| shared-kernel/API 简历契约已在 `main` | 小程序接入必须等小程序工程基线进入 `main` 后，从 adapter 消费 `MiniappResumeDto.completion`，不在页面本地发明完成度状态。 |
 
 ## 完成前门禁
 
@@ -52,3 +73,128 @@
 5. 未完成事项、API 依赖和公共字典缺口。
 
 测试地址或二维码给用户前，必须先确认小程序构建/预览服务可用，并说明需要的微信开发者工具操作。
+
+## MP-RESUME-CURRENT-MAIN-01 基于当前 main 的小程序简历中心接入判断
+
+更新日期：2026-07-01
+
+### 1. 本轮目标
+
+老梁派工要求在固定工位 `/Users/hada6/.codex/worktrees/44ee/MVP` 内，从当前本地 `main` 切分支 `feat/mp-resume-current-main-20260701`，基于当前 `main` 的小程序工程状态做最小简历中心接入/验证。
+
+硬边界：
+
+1. 不 cherry-pick 旧小程序简历提交。
+2. 不整分支合旧预览基线。
+3. 不写旧 worktree。
+4. 不改 API、企业端、平台端、shared-kernel、根依赖或 lockfile。
+5. 如果当前 `main` 没有完整小程序工程，只提交 handoff + 阻断说明。
+
+### 2. 当前 main 小程序工程状态
+
+已执行：
+
+```bash
+git status --short --branch
+git switch -c feat/mp-resume-current-main-20260701 main
+git ls-files apps/mp | sort
+find apps/mp/src -maxdepth 4 -type f | sort
+sed -n '1,220p' apps/mp/package.json
+```
+
+结论：
+
+1. 当前分支从本地 `main` 创建，`main` 当前 HEAD 为 `70fdb88 fix(admin-web): align lead pool query keys`。
+2. `apps/mp` 当前 tracked 源码只有初始化骨架：`env.d.ts`、`package.json`、`src/App.vue`、`tsconfig.json`。
+3. `apps/mp/package.json` 没有 `build:mp-weixin` 脚本；`lint` 和 `build` 均是 echo 占位。
+4. 当前没有 resume 页面、adapter、request 封装、运行态配置、页面路由或 uni-app 小程序构建配置。
+5. 当前 `App.vue` 仅验证 Vue 3、TypeScript 和 shared-kernel 示例常量引用，不是可接简历中心的页面骨架。
+
+### 3. 为什么本轮不接入简历 API
+
+API/shared-kernel 侧简历契约已经进入 `main`，可见：
+
+```text
+GET /api/v1/miniapp/resume/current
+PUT /api/v1/miniapp/resume/current
+packages/shared-kernel/src/contracts/index.ts 的 MiniappResumeDto / SaveMiniappResumeRequestDto
+apps/api/src/modules/apps/miniapp/resume/*
+```
+
+但小程序当前 `main` 缺少承载这些契约的端内结构。若本轮强行添加 `miniapp-resume-api.ts` 和页面，就等于在初始化骨架上重新搭一套小程序工程；这会违反“不要复制旧整套工程”和“不要整分支合旧预览基线”的边界，也会把页面路由、请求层、运行态、样式和 mock 边界混在一个简历任务里。
+
+因此本轮按派工第 3 条处理：当前 `main` 还没有完整小程序工程，只提交 handoff + 最小阻断说明。
+
+### 4. 旧切片取证
+
+老梁点名的旧切片均依赖旧小程序工程：
+
+```text
+e4e5182 feat(mp): add resume center mock skeleton
+3e687d6 feat(mp): prepare resume api adapter
+9063130 feat(mp): align resume completion contract
+```
+
+取证结果：
+
+1. `e4e5182` 新增/修改 `pages/resume/*`、`adapters/fixtures/*`、`mp-adapter.ts`、`mp-navigation.ts`、`pages.json`、`types/models.ts` 等 13 个文件。
+2. `3e687d6` 依赖已存在的旧 adapter/request/config/page 结构，新增 `miniapp-resume-api.ts`、`miniapp-resume-mapper.ts` 和验证脚本。
+3. `9063130` 继续修改旧 mapper、旧页面和旧投递校验页。
+
+这些切片不能直接 cherry-pick 到当前 `main`，否则会把旧工程依赖一起拖进来或触发大量 modify/delete 冲突。
+
+### 5. 验证结果
+
+本轮已执行：
+
+```bash
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. `pnpm --filter @nuanyi/mp lint`：命令退出 0，但当前脚本只是占位 echo：`Mini program lint rules will be enabled after uni-app CLI integration.`，不代表真实 lint。
+2. `pnpm --filter @nuanyi/mp typecheck`：失败，`src/App.vue(2,62): error TS2307: Cannot find module '@nuanyi/shared-kernel' or its corresponding type declarations.`；复跑后结果一致。
+3. `pnpm --filter @nuanyi/mp build`：命令退出 0，但当前脚本只是占位 echo：`Mini program build pipeline will be added after base initialization.`，不生成产物。
+4. `pnpm --filter @nuanyi/mp build:mp-weixin`：失败，当前 `@nuanyi/mp` 没有 `build:mp-weixin` 脚本。
+5. `apps/mp/dist/build/mp-weixin`：本长期工位目录下存在旧 ignored 产物，但不是当前 `main` 分支构建生成，不能作为验收目录。
+6. `git diff --check`：本 handoff 更新后执行，结果见本轮回复。
+
+### 6. 需要老梁先集成的基线清单
+
+为了后续能做真正的 `MP-RESUME-CURRENT-MAIN-01` 代码接入，需要先把小程序工程基线以可审小切片合入 `main`。建议顺序：
+
+1. 小程序工程脚本与 uni-app 构建基线：`package.json`、`manifest.json`、`pages.json`、`src` 目录结构、`build:mp-weixin`。
+2. 小程序公共 request/config/adapter 边界：集中 `uni.request`，页面不直接请求 API。
+3. 职位/记录/我的 P0 页面基线和运行态边界。
+4. 简历中心页面骨架：`pages/resume/index.vue`、`pages/resume/edit.vue`、导航入口。
+5. 在上述基线上，再按 shared-kernel/API 契约最小接入 `GET/PUT /api/v1/miniapp/resume/current`。
+
+不建议整合旧分支或直接 cherry-pick 旧简历切片；应从旧提交中按文件和语义拆小刀移植，避免跨端/旧工程冲突。
+
+### 7. 触碰范围
+
+本轮修改范围仅限：
+
+```text
+docs/tasks/mp/task-handoff.md
+```
+
+未触碰：
+
+```text
+apps/mp 源码
+packages/shared-kernel
+apps/api
+apps/enterprise-web
+apps/admin-web
+根依赖
+lockfile
+Prisma schema
+```
+
+说明：`pnpm --filter @nuanyi/mp lint` 在当前工位同步了 ignored `node_modules` 依赖目录；未改 tracked 根依赖或 lockfile。
