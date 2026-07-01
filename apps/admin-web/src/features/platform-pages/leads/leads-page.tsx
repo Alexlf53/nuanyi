@@ -1,7 +1,7 @@
 'use client';
 
 import { EyeOutlined, SearchOutlined } from '@ant-design/icons';
-import { Button, Card, DatePicker, Descriptions, Drawer, Empty, Form, Input, Select, Space, Table, Typography, message } from 'antd';
+import { Button, Card, DatePicker, Descriptions, Drawer, Empty, Form, Input, Modal, Select, Space, Table, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
@@ -10,7 +10,12 @@ import {
   LEAD_POOL_SEARCH_TRIGGER,
   LEAD_POOL_TABLE_SCROLL_X,
   deliveryStatusLabelMap,
+  followupActionUnavailableMessage,
+  interviewStatusLabelMap,
+  leadPoolActionMatrix,
   leadPoolApi,
+  leadPoolCompletionReasonLabelMap,
+  leadPoolWorkflowStatuses,
   leadSourceLabelMap,
   leadStatusDotClassMap,
   leadStatusLabelMap,
@@ -21,13 +26,13 @@ const { Text } = Typography;
 
 const leadStatusOptions: Array<{ label: string; value: LeadPoolStatus | 'all' }> = [
   { label: '全部状态', value: 'all' },
-  { label: leadStatusLabelMap.new, value: 'new' },
-  { label: leadStatusLabelMap.pending_follow, value: 'pending_follow' },
-  { label: leadStatusLabelMap.contacted, value: 'contacted' },
-  { label: leadStatusLabelMap.waiting_company, value: 'waiting_company' },
-  { label: leadStatusLabelMap.company_overdue, value: 'company_overdue' },
-  { label: leadStatusLabelMap.completed, value: 'completed' },
+  ...leadPoolWorkflowStatuses.map((status) => ({ label: leadStatusLabelMap[status], value: status })),
 ];
+
+const completionReasonOptions = Object.entries(leadPoolCompletionReasonLabelMap).map(([value, label]) => ({
+  label,
+  value,
+}));
 
 const cityOptions = [
   { label: '全部城市', value: 'all' },
@@ -45,6 +50,16 @@ type LeadPoolFilterValues = {
   leadStatus?: LeadPoolStatus | 'all';
   city?: string;
   dateRange?: [{ format: (template: string) => string }, { format: (template: string) => string }] | null;
+};
+
+type LeadPoolFollowupFormValues = {
+  note: string;
+  nextFollowAt?: string;
+};
+
+type LeadPoolCompleteFormValues = {
+  reason: keyof typeof leadPoolCompletionReasonLabelMap;
+  note?: string;
 };
 
 function renderStatus(status: LeadPoolStatus) {
@@ -106,8 +121,13 @@ export function LeadsPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
+  const [actionLead, setActionLead] = useState<LeadPoolRow | LeadPoolDetail | null>(null);
+  const [isFollowupOpen, setIsFollowupOpen] = useState(false);
+  const [isCompleteOpen, setIsCompleteOpen] = useState(false);
   const [submittedQuery, setSubmittedQuery] = useState<LeadPoolListQuery>({ leadStatus: 'all', city: 'all' });
   const [form] = Form.useForm<LeadPoolFilterValues>();
+  const [followupForm] = Form.useForm<LeadPoolFollowupFormValues>();
+  const [completeForm] = Form.useForm<LeadPoolCompleteFormValues>();
   const [messageApi, contextHolder] = message.useMessage();
 
   const loadRows = async (query: LeadPoolListQuery = submittedQuery) => {
@@ -163,9 +183,97 @@ export function LeadsPage() {
     void loadRows(nextQuery);
   };
 
-  const disabledAction = () => {
-    messageApi.info('待接接口');
+  const runUnavailableAction = async (action: () => Promise<never>) => {
+    try {
+      await action();
+    } catch (error) {
+      messageApi.info(error instanceof Error ? error.message : followupActionUnavailableMessage);
+    }
   };
+
+  const runAssignAction = (row: LeadPoolRow | LeadPoolDetail) => {
+    void runUnavailableAction(() => leadPoolApi.assign({ leadId: row.leadId, staffId: 'pending-api-staff' }));
+  };
+
+  const openFollowup = (row: LeadPoolRow | LeadPoolDetail) => {
+    setActionLead(row);
+    followupForm.resetFields();
+    setIsFollowupOpen(true);
+  };
+
+  const openComplete = (row: LeadPoolRow | LeadPoolDetail) => {
+    setActionLead(row);
+    completeForm.resetFields();
+    setIsCompleteOpen(true);
+  };
+
+  const submitFollowup = async () => {
+    const values = await followupForm.validateFields();
+
+    if (!actionLead) {
+      return;
+    }
+
+    await runUnavailableAction(() =>
+      leadPoolApi.followup({
+        leadId: actionLead.leadId,
+        note: values.note,
+        nextFollowAt: values.nextFollowAt,
+      }),
+    );
+    setIsFollowupOpen(false);
+  };
+
+  const submitComplete = async () => {
+    const values = await completeForm.validateFields();
+
+    if (!actionLead) {
+      return;
+    }
+
+    await runUnavailableAction(() =>
+      leadPoolApi.complete({
+        leadId: actionLead.leadId,
+        reason: values.reason,
+        note: values.note,
+      }),
+    );
+    setIsCompleteOpen(false);
+  };
+
+  const renderLeadActions = (row: LeadPoolRow | LeadPoolDetail) => (
+    <Space size={8} className="admin-table-action-row">
+      {leadPoolActionMatrix[row.leadStatus].map((action) => {
+        if (action === 'view') {
+          return (
+            <Button key="view" type="link" icon={<EyeOutlined />} onClick={() => void openDetail(row)}>
+              查看
+            </Button>
+          );
+        }
+        if (action === 'assign' || action === 'reassign') {
+          return (
+            <Button key={action} type="link" onClick={() => runAssignAction(row)}>
+              {action === 'assign' ? '分配' : '再次分配'}
+            </Button>
+          );
+        }
+        if (action === 'followup') {
+          return (
+            <Button key="followup" type="link" onClick={() => openFollowup(row)}>
+              {row.leadStatus === 'following' ? '继续跟进' : '跟进'}
+            </Button>
+          );
+        }
+
+        return (
+          <Button key="complete" type="link" onClick={() => openComplete(row)}>
+            完单
+          </Button>
+        );
+      })}
+    </Space>
+  );
 
   const columns: ColumnsType<LeadPoolRow> = [
     {
@@ -189,6 +297,20 @@ export function LeadsPage() {
       render: renderStatus,
     },
     {
+      title: '简历匹配状态',
+      dataIndex: 'applicationStatus',
+      width: 150,
+      render: (applicationStatus) => deliveryStatusLabelMap[applicationStatus as keyof typeof deliveryStatusLabelMap],
+    },
+    {
+      title: '当前状态持续时间',
+      dataIndex: 'statusDurationLabel',
+      width: 150,
+      render: (statusDurationLabel: string, row) => (
+        <Text type={row.isResumeSlaOverdue ? 'danger' : undefined}>{statusDurationLabel}</Text>
+      ),
+    },
+    {
       title: '来源',
       dataIndex: 'source',
       width: 110,
@@ -199,20 +321,8 @@ export function LeadsPage() {
     {
       title: '操作',
       key: 'action',
-      width: 170,
-      render: (_, row) => (
-        <Space size={8} className="admin-table-action-row">
-          <Button type="link" icon={<EyeOutlined />} onClick={() => void openDetail(row)}>
-            查看
-          </Button>
-          <Button type="link" disabled>
-            跟进
-          </Button>
-          <Button type="link" disabled>
-            代录
-          </Button>
-        </Space>
-      ),
+      width: 230,
+      render: (_, row) => renderLeadActions(row),
     },
   ];
 
@@ -283,8 +393,7 @@ export function LeadsPage() {
         onClose={() => setIsDetailOpen(false)}
         footer={
           <Space className="admin-detail-footer">
-            <Button disabled onClick={disabledAction}>客服跟进</Button>
-            <Button disabled onClick={disabledAction}>平台代录</Button>
+            {detail ? renderLeadActions(detail) : null}
           </Space>
         }
       >
@@ -315,8 +424,15 @@ export function LeadsPage() {
               <Descriptions column={2} size="small">
                 <Descriptions.Item label="职位">{detail.jobTitle}</Descriptions.Item>
                 <Descriptions.Item label="企业">{detail.companyName}</Descriptions.Item>
-                <Descriptions.Item label="投递状态">{deliveryStatusLabelMap[detail.deliveryStatus]}</Descriptions.Item>
                 <Descriptions.Item label="线索状态">{leadStatusLabelMap[detail.leadStatus]}</Descriptions.Item>
+                <Descriptions.Item label="简历匹配状态">{deliveryStatusLabelMap[detail.applicationStatus]}</Descriptions.Item>
+                <Descriptions.Item label="状态持续时间">
+                  <Text type={detail.isResumeSlaOverdue ? 'danger' : undefined}>{detail.statusDurationLabel}</Text>
+                </Descriptions.Item>
+                <Descriptions.Item label="面试状态">
+                  {detail.interviewStatus ? interviewStatusLabelMap[detail.interviewStatus] : '暂无面试记录'}
+                </Descriptions.Item>
+                <Descriptions.Item label="完单原因">{detail.completionReason ?? '-'}</Descriptions.Item>
                 <Descriptions.Item label="薪资">{detail.jobInfo.salary}</Descriptions.Item>
                 <Descriptions.Item label="工作城市">{detail.city}</Descriptions.Item>
                 <Descriptions.Item label="详细地址" span={2}>{detail.jobInfo.address}</Descriptions.Item>
@@ -336,6 +452,48 @@ export function LeadsPage() {
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请选择线索查看详情" />
         )}
       </Drawer>
+      <Modal
+        title={actionLead?.leadStatus === 'following' ? '继续跟进' : '录入跟进'}
+        open={isFollowupOpen}
+        okText="提交"
+        cancelText="取消"
+        onCancel={() => setIsFollowupOpen(false)}
+        onOk={() => void submitFollowup()}
+      >
+        <Form form={followupForm} layout="vertical">
+          <Form.Item
+            label="跟进内容"
+            name="note"
+            rules={[{ required: true, message: '请录入跟进内容' }]}
+          >
+            <Input.TextArea rows={5} placeholder="记录本次跟进内容" maxLength={500} showCount />
+          </Form.Item>
+          <Form.Item label="下次跟进时间" name="nextFollowAt">
+            <Input placeholder="待 API 接入后按统一时间控件替换" />
+          </Form.Item>
+        </Form>
+      </Modal>
+      <Modal
+        title="完单"
+        open={isCompleteOpen}
+        okText="提交"
+        cancelText="取消"
+        onCancel={() => setIsCompleteOpen(false)}
+        onOk={() => void submitComplete()}
+      >
+        <Form form={completeForm} layout="vertical">
+          <Form.Item
+            label="完单原因"
+            name="reason"
+            rules={[{ required: true, message: '请选择完单原因' }]}
+          >
+            <Select placeholder="选择完单原因" options={completionReasonOptions} />
+          </Form.Item>
+          <Form.Item label="备注" name="note">
+            <Input.TextArea rows={4} placeholder="补充说明" maxLength={300} showCount />
+          </Form.Item>
+        </Form>
+      </Modal>
       <span hidden data-api-source={LEAD_POOL_API_SOURCE} data-search-trigger={LEAD_POOL_SEARCH_TRIGGER} />
     </AdminPageShell>
   );

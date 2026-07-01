@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-01 13:45 CST
+更新日期：2026-07-01 19:20 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -12,8 +12,80 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台投递线索池 |
-| 当前任务 | `ADMIN-LEAD-POOL-QUERY-ALIGN-03` |
-| 任务状态 | 已完成线索池 API query key 对齐；默认仍为 mock，待 API 集成后切真实联调 |
+| 当前任务 | `ADMIN-LEAD-POOL-FOLLOWUP-PREP-01` |
+| 任务状态 | 返工完成：已按老梁巡检意见对齐 API/shared-kernel 契约；等待老梁复检 |
+
+## ADMIN-LEAD-POOL-FOLLOWUP-PREP-01 平台端线索池跟进动作准备
+
+返工原因：老梁巡检指出上一刀仍不能直接合并，主要问题是平台端自造了 `pending_followup`、写动作 endpoint 与 API 已实现路径不一致、mock 文案还残留旧企业处理/超时/催办语义。本轮只做平台端契约对齐，不改 API、企业端、小程序、shared-kernel、Prisma、根依赖或 lockfile。
+
+更新口径：用户已重新确认投递线索池主流程，本轮按 `待分配 -> 待跟进 -> 跟进中 -> 已完单` 四个主状态执行。`已投递/企业已查看超过 2 天` 只是简历匹配状态 SLA 展示规则，不改变线索主状态；MVP 不展示/判断“联系成功/失败”。
+
+本轮任务：把平台端 `/leads` 线索池从上一版“跟进/代录/分配动作准备态”收敛到新确认的四状态动作矩阵。仍只改 `apps/admin-web` 和平台端 handoff，不改 API、企业端、小程序、shared-kernel、Prisma、根依赖或 lockfile；API 写接口未完成前不 mock 假成功、不在平台端本地改变业务状态。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`
+   - 主线索状态收敛为平台端 view model 的四个 workflow：`pending_assignment`/`pending_follow`/`following`/`completed`，展示仍为“待分配/待跟进/跟进中/已完单”。
+   - `pending_follow` 与 shared-kernel/API 主状态保持一致；不再使用平台端自造 `pending_followup`。
+   - 继续消费 shared-kernel `ApplicationStatus`/`InterviewStatus` meta 展示“简历匹配状态/面试状态”，不把面试确认/结果塞回 `applications.status`。
+   - 新增状态持续时间字段：`statusEnteredAt`、`statusDurationHours`、`statusDurationLabel`、`isResumeSlaOverdue`；`ApplicationStatus.Submitted/Viewed` 且持续超过 48 小时才标红。
+   - 新增动作矩阵：待分配=分配/查看；待跟进=再次分配/跟进/查看；跟进中=继续跟进/完单/查看；已完单=查看。
+   - action contract 保留为 adapter 边界：`followup`、`assign`、`complete`，预留 endpoint：
+     - `POST /api/v1/admin/application-leads/:leadId/follow-records`
+     - `POST /api/v1/admin/application-leads/:leadId/assign`
+     - `POST /api/v1/admin/application-leads/:leadId/complete`
+   - 写接口未接入前，三个 action 统一 reject `LeadPoolApiError('暂未接入', 501)`，不 mock 成功、不改状态。
+   - mock 记录去掉“企业继续处理”“企业超时未反馈”“超过 3 个工作日”“标记超时”“较匹配待邀约”等旧语义；简历匹配状态仅表达已投递/企业已查看/合适/不合适/已取消/已邀约面试，SLA 只体现在持续时间红色展示。
+2. `apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`
+   - 页面继续只调用 `leadPoolApi` adapter，不直接 `fetch`。
+   - 列表增加“简历匹配状态”和“当前状态持续时间”；SLA 命中时只把持续时间标红。
+   - 操作列按四状态动作矩阵渲染；`已完单` 只保留查看。
+   - 跟进使用 Modal 录入跟进内容；跟进中再次录入仍只调用 `followup` contract，不做本地状态变更。
+   - 完单使用 Modal，完单原因必选；完单原因作为字段展示，不拼进状态枚举。
+   - 去掉上一版页面主操作里的“平台代录”入口；平台代录后续需等 API/权限/日志契约完整后另开任务。
+3. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
+   - 守住页面无直接 `fetch`、真实 API query key 不回退、证件号/私有附件 URL 不进入 view model、`continue_processing` 不作为新写入状态。
+   - 新增四状态 workflow、动作矩阵、API 已实现 endpoint、完单原因非状态、SLA 标红规则、MVP 不展示“联系成功/失败”和 mock 不回退旧文案的守卫。
+
+公共底座判断：
+
+1. 本任务命中投递线索状态、跟进动作、完单动作和平台分配流程，已按公共底座入口与 checklist 判断。
+2. 本轮已把“待跟进”主状态契约对齐为 API/shared-kernel 的 `pending_follow`，UI 只负责文案展示。
+3. 后续应由 API/domain/foundation 接管真实状态流转、权限码、状态历史和操作日志；平台端仍不在本地实现真实状态机。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 12 http://127.0.0.1:<port>/leads
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物继续包含 `/leads`。
+4. `git diff --check`：通过。
+5. `/leads` HTTP 200：通过，长期工位临时 dev server 端口 3423。
+
+服务刷新：
+
+1. 本轮改了 `/leads` 运行时代码和 Modal/列表展示，需要启动临时 admin-web 服务探活。
+2. 已启动长期工位临时 admin-web dev server：`http://127.0.0.1:3423`。
+3. `curl -I --max-time 12 http://127.0.0.1:3423/leads` 返回 HTTP 200。
+4. 完成探活后已停止本轮临时 dev server；若老梁集成到主测试环境，需要重启主测试 admin-web 服务。
+
+风险：
+
+1. 本轮仍不声明分配、跟进、完单真实写接口可用；平台端 action 当前仍只保留 contract 和未接入提示。
+2. 四状态 workflow 中 `pending_assignment`/`following`/`completed` 仍是平台端 view model 对 API/shared-kernel 既有状态的展示分层，真实流转以 API/domain/foundation 为准。
+3. 职位状态机低优先级 `JOB-EDIT-AUDIT-BYPASS-RULE-01` 不在本轮实现。
+
+Git 状态：本轮预期只包含 `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`、`apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`、`docs/tasks/admin-web/task-handoff.md`。
 
 ## ADMIN-LEAD-POOL-QUERY-ALIGN-03 平台端线索池 query 对齐
 
