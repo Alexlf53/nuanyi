@@ -4,6 +4,13 @@ export type EnterpriseJobAuditStatus = 'draft' | 'platform_pending' | 'approved'
 export type EnterpriseJobPublishStatus = 'not_published' | 'published' | 'offline';
 export type EnterpriseJobSalaryMode = 'range' | 'negotiable';
 export const enterpriseJobSalaryMaxValue = 999999;
+export const enterpriseJobSalaryMonthsOptions = Array.from({ length: 13 }, (_, index) => 12 + index);
+export const enterpriseJobDefaultSalaryMonths = 12;
+export interface EnterpriseJobSalaryRange {
+  min: number;
+  max: number;
+  months: number;
+}
 export type EnterpriseJobAction =
   | 'view'
   | 'edit'
@@ -29,6 +36,7 @@ export interface EnterpriseJobRecord {
   district?: string;
   salaryText: string;
   salaryMode?: EnterpriseJobSalaryMode;
+  salaryRange?: EnterpriseJobSalaryRange;
   salaryNegotiable?: boolean;
   salaryMin?: number;
   salaryMax?: number;
@@ -61,6 +69,7 @@ export type EnterpriseJobDraftInput = Partial<
     | 'district'
     | 'salaryText'
     | 'salaryMode'
+    | 'salaryRange'
     | 'salaryNegotiable'
     | 'salaryMin'
     | 'salaryMax'
@@ -100,6 +109,7 @@ interface EnterpriseJobApiRecord {
   city?: string;
   salaryMode?: EnterpriseJobApiSalaryMode;
   salaryText?: string;
+  salaryRange?: Partial<EnterpriseJobSalaryRange>;
   salaryNegotiable?: boolean;
   salaryMin?: number;
   salaryMax?: number;
@@ -129,6 +139,7 @@ interface EnterpriseJobApiDraftInput {
   title: string;
   city: string;
   salaryMode: EnterpriseJobApiSalaryMode;
+  salaryRange?: EnterpriseJobSalaryRange;
   salaryMin?: number | null;
   salaryMax?: number | null;
   salaryText?: string;
@@ -164,6 +175,7 @@ const mockJobs: EnterpriseJobRecord[] = [
     district: '西湖区',
     salaryText: '5-7K',
     salaryMode: 'range',
+    salaryRange: { min: 5000, max: 7000, months: enterpriseJobDefaultSalaryMonths },
     salaryNegotiable: false,
     salaryMin: 5000,
     salaryMax: 7000,
@@ -186,6 +198,7 @@ const mockJobs: EnterpriseJobRecord[] = [
     district: '工业园区',
     salaryText: '4-6K',
     salaryMode: 'range',
+    salaryRange: { min: 4000, max: 6000, months: enterpriseJobDefaultSalaryMonths },
     salaryNegotiable: false,
     salaryMin: 4000,
     salaryMax: 6000,
@@ -209,6 +222,7 @@ const mockJobs: EnterpriseJobRecord[] = [
     district: '徐汇区',
     salaryText: '6-8K',
     salaryMode: 'range',
+    salaryRange: { min: 6000, max: 8000, months: enterpriseJobDefaultSalaryMonths },
     salaryNegotiable: false,
     salaryMin: 6000,
     salaryMax: 8000,
@@ -231,6 +245,7 @@ const mockJobs: EnterpriseJobRecord[] = [
     district: '建邺区',
     salaryText: '5-8K',
     salaryMode: 'range',
+    salaryRange: { min: 5000, max: 8000, months: enterpriseJobDefaultSalaryMonths },
     salaryNegotiable: false,
     salaryMin: 5000,
     salaryMax: 8000,
@@ -253,6 +268,7 @@ const mockJobs: EnterpriseJobRecord[] = [
     district: '鄞州区',
     salaryText: '4-5K',
     salaryMode: 'range',
+    salaryRange: { min: 4000, max: 5000, months: enterpriseJobDefaultSalaryMonths },
     salaryNegotiable: false,
     salaryMin: 4000,
     salaryMax: 5000,
@@ -351,11 +367,15 @@ export async function saveEnterpriseJobDraft(
     }
     const current = mockJobs[jobIndex];
     const salaryMode = resolveEnterpriseJobSalaryMode(input);
+    const salaryRange = normalizeEnterpriseJobSalaryRange(input);
     const nextJob = normalizeActions({
       ...current,
       ...input,
       salaryMode,
+      salaryRange,
       salaryNegotiable: salaryMode === 'negotiable',
+      salaryMin: salaryRange?.min,
+      salaryMax: salaryRange?.max,
       // 已上架职位编辑保存草稿不改当前公开状态；提交审核时再按 P0 规则从小程序下架。
       auditStatus: current.auditStatus === 'approved' ? current.auditStatus : 'draft',
       updatedAt: now,
@@ -365,15 +385,17 @@ export async function saveEnterpriseJobDraft(
   }
 
   const salaryMode = resolveEnterpriseJobSalaryMode(input);
+  const salaryRange = normalizeEnterpriseJobSalaryRange(input);
   const nextJob = normalizeActions({
     jobId: `job-${Date.now()}`,
     title: input.title?.trim() || '未命名职位',
     city: input.city?.trim() || '待填写',
     salaryText: input.salaryText?.trim() || '面议',
     salaryMode,
+    salaryRange,
     salaryNegotiable: salaryMode === 'negotiable',
-    salaryMin: input.salaryMin,
-    salaryMax: input.salaryMax,
+    salaryMin: salaryRange?.min,
+    salaryMax: salaryRange?.max,
     workAddress: input.workAddress?.trim() || '待填写工作地址',
     description: input.description?.trim() || '待补充职位详情。',
     province: input.province,
@@ -577,13 +599,14 @@ function toEnterpriseJobApiStatusFilter(query: EnterpriseJobListQuery): Enterpri
 
 function toEnterpriseJobApiDraftInput(input: EnterpriseJobDraftInput): EnterpriseJobApiDraftInput {
   const salaryMode = resolveEnterpriseJobSalaryMode(input);
+  const salaryRange = normalizeEnterpriseJobSalaryRange(input);
   const salaryText = salaryMode === 'negotiable' ? '面议' : input.salaryText?.trim();
   if (!input.title?.trim() || !input.city?.trim() || !input.workAddress?.trim() || !input.description?.trim()) {
     throw new Error('请先补齐职位标题、城市、工作地址和职位详情');
   }
   if (
     salaryMode === 'range'
-    && (typeof input.salaryMin !== 'number' || typeof input.salaryMax !== 'number')
+    && !salaryRange
   ) {
     throw new Error('请填写职位薪资范围');
   }
@@ -593,8 +616,10 @@ function toEnterpriseJobApiDraftInput(input: EnterpriseJobDraftInput): Enterpris
     title: input.title.trim(),
     city: input.city.trim(),
     salaryMode,
-    salaryMin: salaryMode === 'range' ? input.salaryMin : undefined,
-    salaryMax: salaryMode === 'range' ? input.salaryMax : undefined,
+    salaryRange: salaryMode === 'range' ? salaryRange : undefined,
+    // 兼容当前 API 主线；新契约稳定后以 salaryRange 为准。
+    salaryMin: salaryMode === 'range' ? salaryRange?.min : undefined,
+    salaryMax: salaryMode === 'range' ? salaryRange?.max : undefined,
     salaryText,
     experienceRequirement: input.experienceRequirement,
     educationRequirement: input.educationRequirement,
@@ -606,12 +631,51 @@ function toEnterpriseJobApiDraftInput(input: EnterpriseJobDraftInput): Enterpris
   };
 }
 
+export function mapEnterpriseJobDraftInputForTypecheck(input: EnterpriseJobDraftInput): EnterpriseJobApiDraftInput {
+  return toEnterpriseJobApiDraftInput(input);
+}
+
 function resolveEnterpriseJobSalaryMode(input: Pick<EnterpriseJobDraftInput, 'salaryMode' | 'salaryNegotiable'>): EnterpriseJobSalaryMode {
   if (input.salaryMode) {
     return input.salaryMode;
   }
 
   return input.salaryNegotiable ? 'negotiable' : 'range';
+}
+
+function normalizeEnterpriseJobSalaryRange(input: {
+  salaryRange?: Partial<EnterpriseJobSalaryRange>;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  salaryMode?: EnterpriseJobSalaryMode;
+  salaryNegotiable?: boolean;
+}): EnterpriseJobSalaryRange | undefined {
+  const salaryMode = resolveEnterpriseJobSalaryMode(input);
+  if (salaryMode === 'negotiable') {
+    return undefined;
+  }
+
+  if (
+    typeof input.salaryRange?.min === 'number'
+    && typeof input.salaryRange.max === 'number'
+    && typeof input.salaryRange.months === 'number'
+  ) {
+    return {
+      min: input.salaryRange.min,
+      max: input.salaryRange.max,
+      months: input.salaryRange.months,
+    };
+  }
+
+  if (typeof input.salaryMin === 'number' && typeof input.salaryMax === 'number') {
+    return {
+      min: input.salaryMin,
+      max: input.salaryMax,
+      months: enterpriseJobDefaultSalaryMonths,
+    };
+  }
+
+  return undefined;
 }
 
 function fromEnterpriseJobApiRecord(record: EnterpriseJobApiRecord): EnterpriseJobRecord {
@@ -622,9 +686,15 @@ function fromEnterpriseJobApiRecord(record: EnterpriseJobApiRecord): EnterpriseJ
 
   const status = record.status ?? record.jobStatus ?? 'draft';
   const salaryMode = record.salaryMode ?? (record.salaryNegotiable ? 'negotiable' : 'range');
+  const salaryRange = normalizeEnterpriseJobSalaryRange({
+    salaryMode,
+    salaryRange: record.salaryRange,
+    salaryMin: record.salaryMin,
+    salaryMax: record.salaryMax,
+  });
   const salaryText = salaryMode === 'negotiable'
     ? '面议'
-    : record.salaryText ?? formatEnterpriseJobSalaryText(record.salaryMin, record.salaryMax);
+    : record.salaryText ?? formatEnterpriseJobSalaryText(salaryRange?.min, salaryRange?.max);
   return normalizeActions({
     jobId,
     title: record.title ?? '未命名职位',
@@ -633,9 +703,10 @@ function fromEnterpriseJobApiRecord(record: EnterpriseJobApiRecord): EnterpriseJ
     district: record.district,
     salaryText,
     salaryMode,
+    salaryRange,
     salaryNegotiable: salaryMode === 'negotiable',
-    salaryMin: record.salaryMin,
-    salaryMax: record.salaryMax,
+    salaryMin: salaryRange?.min,
+    salaryMax: salaryRange?.max,
     workAddress: record.workAddress ?? record.address ?? '待填写工作地址',
     description: record.description ?? '待补充职位详情。',
     experienceRequirement: record.experienceRequirement,

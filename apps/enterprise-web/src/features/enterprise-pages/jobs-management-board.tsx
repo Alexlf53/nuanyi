@@ -38,7 +38,9 @@ import {
 import {
   createEnterpriseJobSessionContext,
   deleteEnterpriseJob,
+  enterpriseJobDefaultSalaryMonths,
   enterpriseJobSalaryMaxValue,
+  enterpriseJobSalaryMonthsOptions,
   getEnterpriseJob,
   listEnterpriseJobs,
   publishEnterpriseJob,
@@ -88,6 +90,7 @@ type JobEditorValues = Pick<
   | 'jobId'
   | 'title'
   | 'salaryMode'
+  | 'salaryRange'
   | 'salaryMin'
   | 'salaryMax'
   | 'workAddress'
@@ -98,6 +101,11 @@ type JobEditorValues = Pick<
 > & {
   regionPath?: string[];
   salaryNegotiable?: boolean;
+  salaryRange?: {
+    min?: number;
+    max?: number;
+    months?: number;
+  };
 };
 type JobPublishTabKey = 'all' | 'pending_or_offline' | 'published' | 'draft';
 type JobQueryFormValues = Omit<EnterpriseJobListQuery, 'auditStatus' | 'publishStatus'> & {
@@ -155,10 +163,19 @@ function getCityPickerValue(job: EnterpriseJobRecord | undefined): string[] | un
 function toJobDraftInput(values: JobEditorValues, fallbackJobId: string | undefined) {
   const { regionPath, ...draftValues } = values;
   const [province, city, district] = regionPath ?? [];
+  const salaryRange = values.salaryNegotiable
+    ? undefined
+    : typeof values.salaryRange?.min === 'number' && typeof values.salaryRange?.max === 'number'
+    ? {
+        min: values.salaryRange.min,
+        max: values.salaryRange.max,
+        months: values.salaryRange.months ?? enterpriseJobDefaultSalaryMonths,
+      }
+    : undefined;
   const salaryText = values.salaryNegotiable
     ? '面议'
-    : values.salaryMin !== undefined && values.salaryMax !== undefined
-    ? `${values.salaryMin} - ${values.salaryMax} 元/月`
+    : salaryRange
+    ? `${salaryRange.min} - ${salaryRange.max} 元/月`
     : undefined;
   const salaryMode: EnterpriseJobSalaryMode = values.salaryNegotiable ? 'negotiable' : 'range';
 
@@ -169,6 +186,9 @@ function toJobDraftInput(values: JobEditorValues, fallbackJobId: string | undefi
     city,
     district,
     salaryMode,
+    salaryRange,
+    salaryMin: salaryRange?.min,
+    salaryMax: salaryRange?.max,
     salaryText,
   };
 }
@@ -422,10 +442,14 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   useEffect(() => {
     if (salaryNegotiable) {
       editorForm.setFieldsValue({
+        salaryRange: undefined,
         salaryMin: undefined,
         salaryMax: undefined,
       });
       editorForm.setFields([
+        { name: ['salaryRange', 'min'], errors: [] },
+        { name: ['salaryRange', 'max'], errors: [] },
+        { name: ['salaryRange', 'months'], errors: [] },
         { name: 'salaryMin', errors: [] },
         { name: 'salaryMax', errors: [] },
       ]);
@@ -447,6 +471,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       workAddress: defaultRegisteredAddress,
       accessibilityTags: ['无障碍办公'],
       salaryNegotiable: false,
+      salaryRange: { months: enterpriseJobDefaultSalaryMonths },
     });
     setEditorOpen(true);
   }
@@ -458,6 +483,11 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       title: job.title,
       regionPath: getCityPickerValue(job),
       salaryMode: job.salaryMode,
+      salaryRange: job.salaryRange ?? (
+        typeof job.salaryMin === 'number' && typeof job.salaryMax === 'number'
+          ? { min: job.salaryMin, max: job.salaryMax, months: enterpriseJobDefaultSalaryMonths }
+          : { months: enterpriseJobDefaultSalaryMonths }
+      ),
       salaryMin: job.salaryMin,
       salaryMax: job.salaryMax,
       salaryNegotiable: job.salaryNegotiable,
@@ -545,6 +575,18 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     }
 
     return Promise.resolve();
+  }
+
+  function validateSalaryRangeMax(value: number | undefined): Promise<void> {
+    const salaryMin = editorForm.getFieldValue(['salaryRange', 'min']) as number | undefined;
+    return validateSalaryValue('最高薪资', value)
+      .then(() => {
+        if (salaryNegotiable || salaryMin === undefined || salaryMin === null || value === undefined || value === null || value >= salaryMin) {
+          return Promise.resolve();
+        }
+
+        return Promise.reject(new Error('最高薪资不能低于最低薪资'));
+      });
   }
 
   async function handleAction(action: EnterpriseJobAction, job?: EnterpriseJobRecord) {
@@ -903,10 +945,10 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
               <Checkbox>薪资面议</Checkbox>
             </Form.Item>
             <Row gutter={16} align="top">
-              <Col xs={24} md={12}>
+              <Col xs={24} md={8}>
                 <Form.Item
-                  label="最低薪资"
-                  name="salaryMin"
+                  label="薪资范围"
+                  name={['salaryRange', 'min']}
                   rules={[
                     {
                       validator: (_, value: number | undefined) => validateSalaryValue('最低薪资', value),
@@ -916,38 +958,51 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                   <InputNumber
                     disabled={salaryNegotiable}
                     step={1000}
-                    addonAfter="元/月"
+                    addonAfter="最低"
                     style={{ width: '100%' }}
                   />
                 </Form.Item>
               </Col>
-              <Col xs={24} md={12}>
+              <Col xs={24} md={8}>
                 <Form.Item
-                  label="最高薪资"
-                  name="salaryMax"
-                  dependencies={['salaryMin', 'salaryNegotiable']}
+                  label=" "
+                  name={['salaryRange', 'max']}
+                  dependencies={[['salaryRange', 'min'], 'salaryNegotiable']}
                   rules={[
-                    ({ getFieldValue }) => ({
-                      validator(_, value: number | undefined) {
-                        const isNegotiable = getFieldValue('salaryNegotiable') === true;
-                        const salaryMin = getFieldValue('salaryMin') as number | undefined;
-                        return validateSalaryValue('最高薪资', value)
-                          .then(() => {
-                            if (isNegotiable || salaryMin === undefined || salaryMin === null || value === undefined || value === null || value >= salaryMin) {
-                              return Promise.resolve();
-                            }
-
-                            return Promise.reject(new Error('最高薪资不能低于最低薪资'));
-                          });
-                      },
-                    }),
+                    {
+                      validator: (_, value: number | undefined) => validateSalaryRangeMax(value),
+                    },
                   ]}
                 >
                   <InputNumber
                     disabled={salaryNegotiable}
                     step={1000}
-                    addonAfter="元/月"
+                    addonAfter="最高"
                     style={{ width: '100%' }}
+                  />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={8}>
+                <Form.Item
+                  label="薪水月数"
+                  name={['salaryRange', 'months']}
+                  rules={[
+                    {
+                      validator: (_, value: number | undefined) => {
+                        if (salaryNegotiable) {
+                          return Promise.resolve();
+                        }
+                        return value ? Promise.resolve() : Promise.reject(new Error('请选择薪水月数'));
+                      },
+                    },
+                  ]}
+                >
+                  <Select
+                    disabled={salaryNegotiable}
+                    options={enterpriseJobSalaryMonthsOptions.map((value) => ({
+                      label: `${value} 个月`,
+                      value,
+                    }))}
                   />
                 </Form.Item>
               </Col>

@@ -9,8 +9,11 @@ import {
 
 import {
   canDeleteEnterpriseJobRecord,
+  enterpriseJobDefaultSalaryMonths,
   enterpriseJobSalaryMaxValue,
+  enterpriseJobSalaryMonthsOptions,
   formatEnterpriseJobSalaryText,
+  mapEnterpriseJobDraftInputForTypecheck,
 } from './jobs/job-management-adapter';
 import { canManageEnterpriseJobs } from './jobs/job-management-auth';
 
@@ -24,6 +27,53 @@ if (enterpriseJobSalaryMaxValue !== 999999) {
 
 if (formatEnterpriseJobSalaryText(12333, 45678) !== '12333 - 45678 元/月') {
   throw new Error('Enterprise job salary display must preserve raw yuan values.');
+}
+
+if (enterpriseJobDefaultSalaryMonths !== 12) {
+  throw new Error('Enterprise job salary months must default to 12.');
+}
+
+if (
+  enterpriseJobSalaryMonthsOptions[0] !== 12
+  || enterpriseJobSalaryMonthsOptions[enterpriseJobSalaryMonthsOptions.length - 1] !== 24
+) {
+  throw new Error('Enterprise job salary months options must stay within 12-24.');
+}
+
+const rangeSalaryPayload = mapEnterpriseJobDraftInputForTypecheck({
+  title: '客服专员',
+  city: '杭州',
+  workAddress: '杭州市西湖区文三路 90 号',
+  description: '负责客服工作',
+  salaryMode: 'range',
+  salaryRange: { min: 12333, max: 45678, months: 13 },
+});
+
+if (
+  rangeSalaryPayload.salaryMode !== 'range'
+  || rangeSalaryPayload.salaryRange?.min !== 12333
+  || rangeSalaryPayload.salaryRange.max !== 45678
+  || rangeSalaryPayload.salaryRange.months !== 13
+) {
+  throw new Error('Enterprise job range salary payload must use salaryRange with raw yuan values and months.');
+}
+
+const negotiableSalaryPayload = mapEnterpriseJobDraftInputForTypecheck({
+  title: '客服专员',
+  city: '杭州',
+  workAddress: '杭州市西湖区文三路 90 号',
+  description: '负责客服工作',
+  salaryMode: 'negotiable',
+  salaryRange: { min: 12333, max: 45678, months: 13 },
+});
+
+if (
+  negotiableSalaryPayload.salaryMode !== 'negotiable'
+  || negotiableSalaryPayload.salaryRange !== undefined
+  || negotiableSalaryPayload.salaryMin !== undefined
+  || negotiableSalaryPayload.salaryMax !== undefined
+) {
+  throw new Error('Enterprise job negotiable salary payload must not submit salaryRange or legacy salary fields.');
 }
 
 if (!canDeleteEnterpriseJobRecord({ auditStatus: 'draft', publishStatus: 'not_published' })) {

@@ -1385,6 +1385,63 @@ mock/API 边界：
 测试地址给用户前，必须先确认本地服务已启动、页面不是 404/500、依赖 API 可用或已明确说明。
 
 
+## 2026-07-01 `ENTERPRISE-JOB-SALARY-RANGE-UI-01` 职位薪资范围 UI 契约准备
+
+任务状态：已完成企业端薪资范围 UI 与 adapter 准备，待组长集成；本轮不改状态机、不改入驻开关。
+
+改动范围：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - 发布/编辑职位抽屉保留“薪资面议”在薪资范围上方。
+   - 最低薪资、最高薪资在 UI 上合并为“薪资范围”输入区。
+   - 新增“薪水月数”下拉，选项 12-24 个月，默认 12。
+   - 勾选面议后清空并禁用薪资范围/月数字段，保存草稿与提审都不校验薪资范围。
+
+2. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts`
+   - 新增企业端 view model `salaryRange: { min, max, months }`。
+   - API payload 非面议优先提交 `salaryMode='range' + salaryRange`；当前主线 API 兼容期仍带 `salaryMin/salaryMax`，仅作为旧字段兼容。
+   - 面议提交 `salaryMode='negotiable'`，不提交 `salaryRange`，也不提交旧 `salaryMin/salaryMax`。
+   - API 回显优先归一化 `salaryRange`，旧字段仅作为 fallback。
+
+3. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.typecheck.ts`
+   - 增加薪资月数 12-24、默认 12 的守卫。
+   - 增加非面议原始整数元值 + 月数 payload 守卫。
+   - 增加面议 payload 不携带 `salaryRange/salaryMin/salaryMax` 的守卫。
+
+未触碰：
+
+- 未改 API、平台端、小程序、shared-kernel、Prisma、根依赖或 lockfile。
+- 未新增或调整投递/简历匹配/面试状态机。最新公共底座口径中“投递主状态机”已改名为“简历匹配状态”，本轮仅记录，不实现任何状态相关改动。
+- 未实现企业入驻 `enableThirdPartyVerification` / `enablePlatformAudit` 开关；该任务另有独立记录。
+
+公共底座/契约说明：
+
+- 本轮是企业端 UI/adapter 先行准备；`salaryRange` 已作为企业端提交主模型。
+- 当前 API 主线仍处于兼容期，企业端非面议仍附带旧 `salaryMin/salaryMax`，避免 API 未完全切换时无法保存；后续 API/shared-kernel 新契约稳定后应移除旧字段依赖。
+- 面议不再用 `0/0`、`0-100000`、`0-999999` 或 `salaryText` 反推业务状态。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+
+服务状态：
+
+- 本轮改了职位发布/编辑运行时代码，按 handoff 协议提交后需要重启企业端服务并确认 `/jobs` HTTP 200。
+
+风险和后续：
+
+1. `salaryRange` 是新主模型，但 API/shared-kernel 主线可能仍保留旧字段；真实联调时需确认 API 已消费 `salaryRange.months`。
+2. “薪水月数”当前只进入发布/编辑表单与 adapter payload，列表/详情仍按月薪范围展示，不单独展示月数字段。
+3. 最新简历匹配状态口径由公共底座更新，本轮没有新增端内状态常量。
+
+Git 状态：
+
+- Worktree：`/Users/hada6/.codex/worktrees/678b/enterprise-job-salary-range-ui-01`。
+- 分支：`codex/enterprise-job-salary-range-ui-01`。
+- 完成后预计提交：`feat(enterprise-web): add salary range months to job form`。
+
 ## 2026-07-01 `ENTERPRISE-ONBOARDING-AUDIT-FLAGS-01` 企业入驻审核开关展示
 
 任务状态：已完成企业端入驻/认证页面双开关展示收口，待组长集成。
