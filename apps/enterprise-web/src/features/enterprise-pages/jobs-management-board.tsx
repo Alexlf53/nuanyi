@@ -28,8 +28,8 @@ import {
 } from 'antd';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
-import { JOB_DESCRIPTION_MAX_LENGTH } from '@nuanyi/shared-kernel';
 import type { EnterpriseSession } from '@nuanyi/shared-kernel';
+import { JOB_DESCRIPTION_MAX_LENGTH } from '@nuanyi/shared-kernel';
 
 import {
   defaultRegisteredAddress,
@@ -39,6 +39,7 @@ import {
 import {
   createEnterpriseJobSessionContext,
   deleteEnterpriseJob,
+  enterpriseJobSalaryMaxValue,
   getEnterpriseJob,
   listEnterpriseJobs,
   publishEnterpriseJob,
@@ -52,6 +53,7 @@ import {
   type EnterpriseJobPublishStatus,
   type EnterpriseJobSalaryMode,
 } from './jobs/job-management-adapter';
+import { canManageEnterpriseJobs } from './jobs/job-management-auth';
 
 const auditStatusMeta: Record<EnterpriseJobAuditStatus, { label: string; color: string }> = {
   draft: { label: '草稿', color: '#8c8c8c' },
@@ -140,7 +142,7 @@ const accessibilityTagOptions = [
 const jobTitleMaxLength = 14;
 const jobDescriptionMaxLength = JOB_DESCRIPTION_MAX_LENGTH;
 const jobAddressMaxLength = 30;
-const salaryMaxValue = 999999;
+const salaryMaxValue = enterpriseJobSalaryMaxValue;
 
 function getCityPickerValue(job: EnterpriseJobRecord | undefined): string[] | undefined {
   if (!job?.province || !job.city || !job.district) {
@@ -343,6 +345,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   const [detailLoading, setDetailLoading] = useState(false);
   const [activePublishTab, setActivePublishTab] = useState<JobPublishTabKey>('all');
   const [submittedFilters, setSubmittedFilters] = useState<JobQueryFormValues>(initialQuery);
+  const canManageJobs = canManageEnterpriseJobs(session);
 
   const filteredJobs = useMemo(
     () => sortJobsByActiveTab(
@@ -429,6 +432,12 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   }, [editorForm, salaryNegotiable]);
 
   function openCreateDrawer() {
+    // 前端入口以前端 session 企业认证态兜底；最终权限仍以后端 session/API 校验为准。
+    if (!canManageJobs) {
+      messageApi.warning('请先完成企业认证');
+      return;
+    }
+
     setEditingJob(undefined);
     editorForm.resetFields();
     editorForm.setFieldsValue({
@@ -474,6 +483,11 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
 
   async function handleSaveDraft() {
     try {
+      if (!canManageJobs) {
+        messageApi.warning('请先完成企业认证');
+        return;
+      }
+
       const values = await editorForm.validateFields();
       setSaving(true);
       await saveEnterpriseJobDraft(toJobDraftInput(values, editingJob?.jobId), sessionContext);
@@ -491,6 +505,11 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
 
   async function handleSubmitReviewFromEditor() {
     try {
+      if (!canManageJobs) {
+        messageApi.warning('请先完成企业认证');
+        return;
+      }
+
       const values = await editorForm.validateFields();
       setSaving(true);
       const savedJob = await saveEnterpriseJobDraft(toJobDraftInput(values, editingJob?.jobId), sessionContext);
@@ -539,6 +558,11 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
         openCreateDrawer();
         return;
       } else if (action === 'submit_for_review' && job) {
+        if (!canManageJobs) {
+          messageApi.warning('请先完成企业认证');
+          return;
+        }
+
         await submitEnterpriseJobForReview(job.jobId, sessionContext);
       } else if (action === 'publish' && job) {
         await publishEnterpriseJob(job.jobId, sessionContext);

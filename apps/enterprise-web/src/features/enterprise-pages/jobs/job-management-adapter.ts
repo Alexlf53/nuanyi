@@ -3,6 +3,7 @@ import type { CompanyAuthStatus, EnterpriseSession } from '@nuanyi/shared-kernel
 export type EnterpriseJobAuditStatus = 'draft' | 'platform_pending' | 'approved' | 'rejected';
 export type EnterpriseJobPublishStatus = 'not_published' | 'published' | 'offline';
 export type EnterpriseJobSalaryMode = 'range' | 'negotiable';
+export const enterpriseJobSalaryMaxValue = 999999;
 export type EnterpriseJobAction =
   | 'view'
   | 'edit'
@@ -497,8 +498,7 @@ export async function deleteEnterpriseJob(
   if (jobIndex < 0) {
     throw new Error('职位不存在或已被删除');
   }
-  const canDeleteJob = mockJobs[jobIndex].auditStatus !== 'platform_pending'
-    && mockJobs[jobIndex].publishStatus !== 'published';
+  const canDeleteJob = canDeleteEnterpriseJobRecord(mockJobs[jobIndex]);
   if (!canDeleteJob) {
     throw new Error('待审核或已上架职位不可删除');
   }
@@ -624,7 +624,7 @@ function fromEnterpriseJobApiRecord(record: EnterpriseJobApiRecord): EnterpriseJ
   const salaryMode = record.salaryMode ?? (record.salaryNegotiable ? 'negotiable' : 'range');
   const salaryText = salaryMode === 'negotiable'
     ? '面议'
-    : record.salaryText ?? formatSalaryText(record.salaryMin, record.salaryMax);
+    : record.salaryText ?? formatEnterpriseJobSalaryText(record.salaryMin, record.salaryMax);
   return normalizeActions({
     jobId,
     title: record.title ?? '未命名职位',
@@ -749,6 +749,10 @@ function toReadableEnterpriseJobApiError(message: string): string {
   return message;
 }
 
+export function canDeleteEnterpriseJobRecord(job: Pick<EnterpriseJobRecord, 'auditStatus' | 'publishStatus'>): boolean {
+  return job.auditStatus === 'draft' || job.auditStatus === 'rejected' || job.publishStatus === 'offline';
+}
+
 function normalizeActions(job: EnterpriseJobRecord): EnterpriseJobRecord {
   const actions: EnterpriseJobAction[] = ['view'];
 
@@ -758,7 +762,7 @@ function normalizeActions(job: EnterpriseJobRecord): EnterpriseJobRecord {
   if (job.auditStatus === 'draft' || job.auditStatus === 'rejected') {
     actions.push('submit_for_review');
   }
-  if (job.auditStatus !== 'platform_pending' && job.publishStatus !== 'published') {
+  if (canDeleteEnterpriseJobRecord(job)) {
     actions.push('delete');
   }
   if (job.auditStatus === 'approved' && job.publishStatus !== 'published') {
@@ -774,7 +778,7 @@ function normalizeActions(job: EnterpriseJobRecord): EnterpriseJobRecord {
   };
 }
 
-function formatSalaryText(salaryMin: number | undefined, salaryMax: number | undefined): string {
+export function formatEnterpriseJobSalaryText(salaryMin: number | undefined, salaryMax: number | undefined): string {
   if (typeof salaryMin !== 'number' || typeof salaryMax !== 'number') {
     return '面议';
   }

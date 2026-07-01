@@ -11,9 +11,59 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业入驻 UI 验收收口 |
-| 当前任务 | `EW-COMPANY-ONBOARDING-UPLOAD-BUTTON-SIZE-01` |
-| 任务状态 | 企业认证营业执照上传按钮尺寸小修已完成本地实现和验证，待老梁 CR/集成 |
+| 当前主线 | 职位发布与职位审核 |
+| 当前任务 | `EW-JOB-FLOW-REGRESSION-GUARDS-01` |
+| 任务状态 | 企业端职位流防回退守卫已完成本地实现和验证，待老梁 CR/集成 |
+
+## 2026-07-01 `EW-JOB-FLOW-REGRESSION-GUARDS-01` 企业端职位流防回退守卫
+
+本轮从最新 `main@397af66` 新建短分支 `codex/enterprise-job-flow-regression-guards-01`，只改 `apps/enterprise-web` 和本 handoff。不改 API、平台端、小程序、shared-kernel、根依赖或 lockfile；不扩大用户已验收页面布局。
+
+开工前状态：
+
+1. 上一刀 `c4eab4d fix(enterprise-web): align license upload button size` 已提交在独立分支 `codex/enterprise-onboarding-upload-button-size-01`，worktree clean，handoff 已更新。
+2. 本轮主基线 `main@397af66` 已包含薪资精度、真实 DELETE adapter 和大部分职位主链路代码，但仍存在防回退缺口。
+
+实际发现：
+
+1. `main` 缺少未认证企业点击“发布职位”的前端 guard：`openCreateDrawer()` 会直接打开抽屉。
+2. `main` 的删除动作规则偏宽：`normalizeActions()` 允许“非待审核且非已上架”的职位删除，会让“审核通过 + 待上架”也出现删除动作；用户口径应为“草稿 / 审核驳回 / 已下架”可删除。
+3. 薪资原始整数元值、`999999` 上限、真实 API `DELETE /enterprise/jobs/:jobId` 已在 `main`，本轮补代码级 typecheck 守卫防止回退。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-auth.ts`
+   - 新增 `canManageEnterpriseJobs(session)`，使用 shared-kernel `CompanyAuthStatus.Approved` 判断企业是否可进入职位发布/保存/提审流程，不写散落字符串。
+2. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - `openCreateDrawer()` 未认证时 toast `请先完成企业认证` 并 return，不打开发布抽屉。
+   - `handleSaveDraft()`、`handleSubmitReviewFromEditor()`、列表行 `submit_for_review` 动作加同一兜底，避免绕过入口保存草稿或提审。
+   - 薪资最大值改为复用 adapter 导出的 `enterpriseJobSalaryMaxValue`，避免页面常量和 adapter 自检分叉。
+3. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts`
+   - 导出 `enterpriseJobSalaryMaxValue = 999999`。
+   - 导出 `canDeleteEnterpriseJobRecord()`，集中表达“草稿 / 审核驳回 / 已下架”可删除。
+   - mock 删除分支和 `normalizeActions()` 改为复用同一删除规则，避免“审核通过 + 待上架”误出现删除。
+   - 导出 `formatEnterpriseJobSalaryText()`，用于 typecheck 守卫确认薪资展示保留原始元值。
+4. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.typecheck.ts`
+   - 新增轻量运行时断言：职位详情 5000 字、薪资上限 999999、`12333 - 45678 元/月` 不转 K、不丢精度。
+   - 新增删除规则断言：草稿/驳回/已下架可删，待审核/已上架不可删。
+   - 新增认证 guard 断言：`CompanyAuthStatus.Approved` 可发布，`CompanyAuthStatus.PlatformPending` 不可发布。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+
+服务刷新：
+
+1. 本轮改了企业端职位页运行时代码，提交后需要主动重启 3002 并确认 `/jobs` HTTP 200。
+
+风险和后续：
+
+1. mock 管理员/HR session 仍默认 `CompanyAuthStatus.Approved`，所以常规 mock 登录不自然复现未认证拦截；真实效果依赖后端 session 正确回传 `company.authStatus`。
+2. 营业执照上传按钮尺寸小修已由老梁集成到本地 `main`；本轮没有把该 UI 小修混入职位防回退提交。
+3. 本轮新增的是代码级守卫和最小修复，不替代 API 侧保存/提审/删除的后端校验。
+4. 当前 git 状态：本轮提交范围应仅包含 `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`、`apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.typecheck.ts`、`apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts`、`apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-auth.ts` 和本 handoff；提交后 worktree 应保持干净。
 
 ## 2026-07-01 `EW-COMPANY-ONBOARDING-UPLOAD-BUTTON-SIZE-01` 企业认证营业执照上传按钮尺寸小修
 
@@ -36,11 +86,6 @@
 2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
 3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
 4. `curl -I http://127.0.0.1:3002/company`：HTTP 200。
-
-服务刷新：
-
-1. 本轮改了企业端页面样式和组件，提交后已主动重启企业端 3002。
-2. 测试地址：`http://127.0.0.1:3002/company`。
 
 风险和后续：
 
