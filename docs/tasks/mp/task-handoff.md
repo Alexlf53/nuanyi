@@ -15,7 +15,7 @@
 | 当前分支 | `feat/mp-resume-current-main-20260701` |
 | 当前主线 | 小程序简历主线 |
 | 当前任务 | `MP-RESUME-CURRENT-MAIN-01 基于当前 main 的小程序简历中心接入判断` |
-| 任务状态 | 阻断：当前 `main` 的 `apps/mp` 仍是初始化骨架，不能在不迁移小程序基线的前提下做最小简历接入 |
+| 任务状态 | 阻断：当前 `main` 的 `apps/mp` 仍是初始化骨架；已同步最新线索池/投递口径，但不能在不迁移小程序基线的前提下做最小简历接入 |
 | 预览目录 | 当前 `main` 未能生成；`apps/mp/dist/build/mp-weixin` 若存在也只是本长期工位旧 ignored 产物，不代表本分支构建结果 |
 
 ## 当前边界
@@ -61,6 +61,7 @@ typecheck: vue-tsc --noEmit
 | 旧简历切片依赖旧工程 | 不 cherry-pick `e4e5182/3e687d6/9063130`；这些提交会带来大量旧页面、adapter、fixture 依赖和冲突。 |
 | 本地 `dist` 容易误导验收 | 当前 `dist` 是 ignored 旧产物；只有本分支重新跑出 `build:mp-weixin` 后才能作为微信开发者工具导入目录。 |
 | shared-kernel/API 简历契约已在 `main` | 小程序接入必须等小程序工程基线进入 `main` 后，从 adapter 消费 `MiniappResumeDto.completion`，不在页面本地发明完成度状态。 |
+| 平台线索池状态误入小程序 | 待分配/待跟进/跟进中/已完单是平台客服运营后台状态；小程序后续只展示求职者自己的投递成功、简历匹配状态和面试进展。 |
 
 ## 完成前门禁
 
@@ -80,7 +81,7 @@ typecheck: vue-tsc --noEmit
 
 ### 1. 本轮目标
 
-老梁派工要求在固定工位 `/Users/hada6/.codex/worktrees/44ee/MVP` 内，从当前本地 `main` 切分支 `feat/mp-resume-current-main-20260701`，基于当前 `main` 的小程序工程状态做最小简历中心接入/验证。
+老梁派工要求在固定工位 `/Users/hada6/.codex/worktrees/44ee/MVP` 内，从当前本地 `main` 切分支 `feat/mp-resume-current-main-20260701`，基于当前 `main` 的小程序工程状态做最小简历中心接入/验证，并同步最新线索池/投递口径。
 
 硬边界：
 
@@ -104,7 +105,7 @@ sed -n '1,220p' apps/mp/package.json
 
 结论：
 
-1. 当前分支从本地 `main` 创建，`main` 当前 HEAD 为 `70fdb88 fix(admin-web): align lead pool query keys`。
+1. 当前分支从本地 `main` 创建；本轮继续前已合入本地 `main` 最新 `39a6adf docs(lead): record lead completion followups`。
 2. `apps/mp` 当前 tracked 源码只有初始化骨架：`env.d.ts`、`package.json`、`src/App.vue`、`tsconfig.json`。
 3. `apps/mp/package.json` 没有 `build:mp-weixin` 脚本；`lint` 和 `build` 均是 echo 占位。
 4. 当前没有 resume 页面、adapter、request 封装、运行态配置、页面路由或 uni-app 小程序构建配置。
@@ -124,6 +125,16 @@ apps/api/src/modules/apps/miniapp/resume/*
 但小程序当前 `main` 缺少承载这些契约的端内结构。若本轮强行添加 `miniapp-resume-api.ts` 和页面，就等于在初始化骨架上重新搭一套小程序工程；这会违反“不要复制旧整套工程”和“不要整分支合旧预览基线”的边界，也会把页面路由、请求层、运行态、样式和 mock 边界混在一个简历任务里。
 
 因此本轮按派工第 3 条处理：当前 `main` 还没有完整小程序工程，只提交 handoff + 最小阻断说明。
+
+### 3.1 最新线索池/投递口径
+
+本轮已同步最新口径，后续小程序恢复开发时必须遵守：
+
+1. 小程序只关心求职者自己的简历、投递记录、简历匹配状态和面试状态。
+2. 平台投递线索池状态是平台客服运营后台状态，不在小程序展示，不由小程序驱动。
+3. `待分配`、`待跟进`、`跟进中`、`已完单` 只用于平台线索池；即使投递后 API 生成平台线索，初始为待分配，小程序也只展示投递成功和自己的投递/面试进展。
+4. 简历完成度、必填项和投递前置以 API/shared-kernel 返回为准；小程序不本地发明完成度、投递状态或线索状态机。
+5. 投递前置只读取 API 返回的 `completion` / 缺失项；不得绕过 API，也不得用平台线索池状态反推求职者侧进度。
 
 ### 4. 旧切片取证
 
@@ -163,6 +174,7 @@ git diff --check
 4. `pnpm --filter @nuanyi/mp build:mp-weixin`：失败，当前 `@nuanyi/mp` 没有 `build:mp-weixin` 脚本。
 5. `apps/mp/dist/build/mp-weixin`：本长期工位目录下存在旧 ignored 产物，但不是当前 `main` 分支构建生成，不能作为验收目录。
 6. `git diff --check`：本 handoff 更新后执行，结果见本轮回复。
+7. 本轮为纯文档/handoff 更新，不影响运行时代码；按 handoff 协议属于允许不重启服务的情况。
 
 ### 6. 需要老梁先集成的基线清单
 
@@ -173,6 +185,7 @@ git diff --check
 3. 职位/记录/我的 P0 页面基线和运行态边界。
 4. 简历中心页面骨架：`pages/resume/index.vue`、`pages/resume/edit.vue`、导航入口。
 5. 在上述基线上，再按 shared-kernel/API 契约最小接入 `GET/PUT /api/v1/miniapp/resume/current`。
+6. 投递记录/面试进展接入时，只消费求职者侧 application/interview 状态；平台 lead 状态只进入平台端 adapter 和页面。
 
 不建议整合旧分支或直接 cherry-pick 旧简历切片；应从旧提交中按文件和语义拆小刀移植，避免跨端/旧工程冲突。
 
