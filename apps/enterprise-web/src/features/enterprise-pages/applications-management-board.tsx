@@ -41,24 +41,25 @@ import {
   deliveryStatusMeta,
   getDeliveryActionAvailability,
   getEnterpriseDelivery,
+  getVisibleDeliveryStatuses,
   prepareEnterpriseDeliveryAction,
   listEnterpriseDeliveries,
   type DeliveryActionType,
   type DeliveryListQuery,
   type DeliveryRecord,
-  type DeliveryStatus,
+  type VisibleDeliveryStatus,
 } from './applications/delivery-management-adapter';
 
 type DeliveryQueryFormValues = Omit<DeliveryListQuery, 'status'> & {
-  status?: DeliveryStatus | 'all';
+  status?: VisibleDeliveryStatus | 'all';
 };
 
 const initialQuery: DeliveryQueryFormValues = {};
 
 const statusOptions = [
   { label: '全部', value: 'all' },
-  ...Object.entries(deliveryStatusMeta).map(([value, meta]) => ({
-    label: meta.label,
+  ...getVisibleDeliveryStatuses().map((value) => ({
+    label: deliveryStatusMeta[value].label,
     value,
   })),
 ];
@@ -73,7 +74,7 @@ const educationOptions = [
   ...deliveryEducationOptions.map((value) => ({ label: value, value })),
 ];
 
-function DeliveryStatusText({ status }: { status: DeliveryStatus }) {
+function DeliveryStatusText({ status }: { status: VisibleDeliveryStatus }) {
   const meta = deliveryStatusMeta[status];
   return (
     <Space size={6}>
@@ -229,7 +230,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
       dataIndex: 'status',
       key: 'status',
       width: 150,
-      render: (status: DeliveryStatus) => <DeliveryStatusText status={status} />,
+      render: (status: VisibleDeliveryStatus) => <DeliveryStatusText status={status} />,
     },
     { title: '最近更新时间', dataIndex: 'updatedAt', key: 'updatedAt', width: 172 },
     {
@@ -398,7 +399,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
         title={
           <Flex justify="space-between" align="center" gap={16} wrap>
             <Typography.Text strong>简历详情</Typography.Text>
-            {detailDelivery ? <DeliveryStatusText status={detailDelivery.status} /> : null}
+            {detailDelivery ? <DeliveryStatusText status={detailDelivery.status as VisibleDeliveryStatus} /> : null}
           </Flex>
         }
         open={detailOpen}
@@ -418,10 +419,13 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
                 <Descriptions.Item label="残疾信息">{detailDelivery.disabilityInfo}</Descriptions.Item>
                 <Descriptions.Item label="状态来源">{detailDelivery.statusSource}</Descriptions.Item>
                 <Descriptions.Item label="简历匹配状态">
-                  <DeliveryStatusText status={detailDelivery.status} />
+                  <DeliveryStatusText status={detailDelivery.status as VisibleDeliveryStatus} />
                 </Descriptions.Item>
                 <Descriptions.Item label="面试状态">
                   {detailDelivery.interviewState?.label ?? '未进入面试流程'}
+                </Descriptions.Item>
+                <Descriptions.Item label="状态说明" span={2}>
+                  {detailDelivery.statusNote ?? '当前仅展示企业端可见的简历匹配状态；平台线索跟进状态不在企业端本地驱动。'}
                 </Descriptions.Item>
               </Descriptions>
             </DeliveryDetailSection>

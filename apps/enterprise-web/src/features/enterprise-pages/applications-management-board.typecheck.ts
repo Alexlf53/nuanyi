@@ -3,9 +3,11 @@ import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 import {
   type DeliveryActionType,
   buildEnterpriseDeliveryApiListQuery,
+  getDeliveryDisplayStatus,
   getDeliveryActionAvailability,
   getDeliveryActionRequestPath,
   getInterviewStatusLabelForDisplay,
+  getVisibleDeliveryStatuses,
   deliveryStatusMeta,
   mapEnterpriseApplicationDtoForTypecheck,
 } from './applications/delivery-management-adapter';
@@ -181,4 +183,47 @@ if (getInterviewStatusLabelForDisplay(ApplicationStatus.InterviewCompleted) !== 
 
 if (getInterviewStatusLabelForDisplay(InterviewStatus.PendingInterview) !== '待面试') {
   throw new Error('PendingInterview should keep shared-kernel interview status label.');
+}
+
+const visibleDeliveryStatuses = getVisibleDeliveryStatuses();
+const hasVisibleStatus = (status: ApplicationStatus) => visibleDeliveryStatuses.some((value) => value === status);
+
+if (!hasVisibleStatus(ApplicationStatus.Submitted)) {
+  throw new Error('Enterprise visible delivery statuses must keep submitted as a match status filter option.');
+}
+
+if (!hasVisibleStatus(ApplicationStatus.InterviewInvited)) {
+  throw new Error('Enterprise visible delivery statuses must keep interview_invited as a match status filter option.');
+}
+
+if (hasVisibleStatus(ApplicationStatus.ContinueProcessing)) {
+  throw new Error('Enterprise visible delivery statuses must not expose continue_processing as a current match status option.');
+}
+
+if (hasVisibleStatus(ApplicationStatus.CompanyTimeout)) {
+  throw new Error('Enterprise visible delivery statuses must not expose company_timeout as a current match status option.');
+}
+
+if (hasVisibleStatus(ApplicationStatus.InviteTimeout)) {
+  throw new Error('Enterprise visible delivery statuses must not expose invite_timeout as a current match status option.');
+}
+
+if (hasVisibleStatus(ApplicationStatus.PlatformFollowing)) {
+  throw new Error('Enterprise visible delivery statuses must not expose platform_following as a current match status option.');
+}
+
+if (hasVisibleStatus(ApplicationStatus.InterviewPendingUser)) {
+  throw new Error('Enterprise visible delivery statuses must not expose interview_pending_user as a current match status option.');
+}
+
+if (getDeliveryDisplayStatus(ApplicationStatus.PlatformFollowing) !== ApplicationStatus.Viewed) {
+  throw new Error('Platform-following read model should fall back to viewed for enterprise-visible match status display.');
+}
+
+if (getDeliveryDisplayStatus(ApplicationStatus.CompanyTimeout) !== ApplicationStatus.Viewed) {
+  throw new Error('Company-timeout read model should fall back to viewed for enterprise-visible match status display.');
+}
+
+if (getDeliveryDisplayStatus(ApplicationStatus.InterviewAccepted) !== ApplicationStatus.InterviewInvited) {
+  throw new Error('Legacy interview acceptance must continue to display as interview_invited in enterprise match status.');
 }

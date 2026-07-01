@@ -17,7 +17,7 @@
 
 ## 2026-07-01 `ENTERPRISE-RESUME-ACTIONS-PREP-01` 企业端简历动作接入准备
 
-任务状态：已完成企业端“收到的简历”动作准备态收口，待组长集成。
+任务状态：已完成企业端“收到的简历”动作准备态收口，并同步最新线索池/面试状态口径，待组长集成。
 
 基线：
 
@@ -49,6 +49,25 @@
    - 新增 endpoint contract 守卫：动作请求路径固定为 `/enterprise/applications/:id/actions/...`。
    - 新增面试状态文案守卫：邀约后的待确认、已接受、已完成等优先走 `InterviewStatus` 文案，而不是继续依赖旧 application 历史兼容文案。
 
+本轮补充收口：
+
+1. 企业端筛选和“当前状态”展示已只保留企业可见的简历匹配状态：
+   - `submitted`
+   - `viewed`
+   - `suitable_pending_invite`
+   - `not_suitable`
+   - `cancelled`
+   - `interview_invited`
+2. `continue_processing`、`company_timeout`、`invite_timeout`、`platform_following` 以及历史面试兼容态不再作为企业端当前状态筛选项或主状态文案出现。
+3. 若 API/read model 返回上述历史兼容状态，企业端 adapter 会将其折叠到可见简历匹配状态：
+   - `processing / continue_processing / company_timeout / invite_timeout / platform_following` 统一按 `viewed` 展示
+   - `interview_pending_user / interview_accepted / interview_rejected / interview_completed` 统一按 `interview_invited` 展示
+4. 平台客服线索池状态“待分配 / 待跟进 / 跟进中 / 已完单”未进入企业端状态机；企业端仅在详情中通过 `statusNote` 展示“平台跟进信息 / SLA 提示 / 历史兼容说明”。
+5. 详情 Drawer 现在明确拆分：
+   - `简历匹配状态`：企业端当前可见主状态
+   - `面试状态`：邀约后的待确认/已接受/已拒绝/已取消/已超时/待面试/已完成/面试通过/暂未通过
+   - `状态说明`：平台跟进或历史兼容态只作为 read model 辅助信息，不反向驱动企业端本地状态机
+
 未触碰：
 
 - 未改 API、平台端、小程序、shared-kernel、Prisma、根依赖或 lockfile。
@@ -64,9 +83,9 @@
 
 服务刷新：
 
-1. 本轮改了 `/applications` 运行时代码，已从当前 worktree 启动企业端 dev server：`pnpm exec next dev -p 3002`。
+1. 本轮继续改了 `/applications` 运行时代码；当前 3002 服务仍可用，并已重新探活。
 2. `curl -I --connect-timeout 5 http://127.0.0.1:3002/applications`：HTTP 200。
-3. 当前页面地址：`http://127.0.0.1:3002/applications`；列表/详情仍默认走企业端 adapter 的 mock 数据，动作点击只返回 prepare-only 提示，不会本地改状态。
+3. 页面仍默认走企业端 adapter 的 mock 数据；动作点击只返回 prepare-only 提示，不会本地改状态。
 
 风险：
 

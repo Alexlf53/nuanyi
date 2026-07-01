@@ -8,6 +8,13 @@ import {
 
 export type DeliveryStatus = ApplicationStatus;
 export type DeliveryActionType = 'mark_suitable' | 'mark_not_suitable' | 'invite_interview';
+export type VisibleDeliveryStatus =
+  | ApplicationStatus.Submitted
+  | ApplicationStatus.Viewed
+  | ApplicationStatus.SuitablePendingInvite
+  | ApplicationStatus.NotSuitable
+  | ApplicationStatus.Cancelled
+  | ApplicationStatus.InterviewInvited;
 
 export interface DeliveryActionState {
   enabled: boolean;
@@ -34,7 +41,7 @@ export interface DeliveryListQuery {
   keyword?: string;
   jobTitle?: string;
   candidateName?: string;
-  status?: DeliveryStatus | 'all';
+  status?: VisibleDeliveryStatus | 'all';
   resumeExperience?: string | 'all';
   resumeEducation?: string | 'all';
   page?: number;
@@ -71,6 +78,7 @@ export interface DeliveryRecord {
   attachmentResumeName?: string;
   contactVisibilityNote: string;
   latestNote: string;
+  statusNote?: string;
 }
 
 export interface DeliveryListResult {
@@ -183,23 +191,23 @@ interface DeliveryApiDetailDto extends DeliveryApiListItemDto {
   viewedAt?: string;
 }
 
-export const deliveryStatusMeta: Record<DeliveryStatus, { label: string; color: string }> = {
+export const deliveryStatusMeta: Record<VisibleDeliveryStatus, { label: string; color: string }> = {
   [ApplicationStatus.Submitted]: { label: applicationStatusMeta[ApplicationStatus.Submitted].label, color: '#d48806' },
   [ApplicationStatus.Viewed]: { label: applicationStatusMeta[ApplicationStatus.Viewed].label, color: '#1677ff' },
-  [ApplicationStatus.Processing]: { label: applicationStatusMeta[ApplicationStatus.Processing].label, color: '#13a8a8' },
-  [ApplicationStatus.ContinueProcessing]: { label: applicationStatusMeta[ApplicationStatus.ContinueProcessing].label, color: '#13a8a8' },
   [ApplicationStatus.SuitablePendingInvite]: { label: applicationStatusMeta[ApplicationStatus.SuitablePendingInvite].label, color: '#389e0d' },
   [ApplicationStatus.NotSuitable]: { label: applicationStatusMeta[ApplicationStatus.NotSuitable].label, color: '#8c8c8c' },
   [ApplicationStatus.Cancelled]: { label: applicationStatusMeta[ApplicationStatus.Cancelled].label, color: '#8c8c8c' },
-  [ApplicationStatus.CompanyTimeout]: { label: applicationStatusMeta[ApplicationStatus.CompanyTimeout].label, color: '#d48806' },
-  [ApplicationStatus.InviteTimeout]: { label: applicationStatusMeta[ApplicationStatus.InviteTimeout].label, color: '#d48806' },
-  [ApplicationStatus.PlatformFollowing]: { label: applicationStatusMeta[ApplicationStatus.PlatformFollowing].label, color: '#d48806' },
   [ApplicationStatus.InterviewInvited]: { label: applicationStatusMeta[ApplicationStatus.InterviewInvited].label, color: '#531dab' },
-  [ApplicationStatus.InterviewPendingUser]: { label: applicationStatusMeta[ApplicationStatus.InterviewPendingUser].label, color: '#d48806' },
-  [ApplicationStatus.InterviewAccepted]: { label: applicationStatusMeta[ApplicationStatus.InterviewAccepted].label, color: '#389e0d' },
-  [ApplicationStatus.InterviewRejected]: { label: applicationStatusMeta[ApplicationStatus.InterviewRejected].label, color: '#8c8c8c' },
-  [ApplicationStatus.InterviewCompleted]: { label: applicationStatusMeta[ApplicationStatus.InterviewCompleted].label, color: '#389e0d' },
 };
+
+const visibleDeliveryStatuses = [
+  ApplicationStatus.Submitted,
+  ApplicationStatus.Viewed,
+  ApplicationStatus.SuitablePendingInvite,
+  ApplicationStatus.NotSuitable,
+  ApplicationStatus.Cancelled,
+  ApplicationStatus.InterviewInvited,
+] as const satisfies readonly VisibleDeliveryStatus[];
 
 export const deliveryExperienceOptions = ['不限', '应届生', '1年以内', '1-3年', '3-5年', '5-10年', '10年以上'] as const;
 export const deliveryEducationOptions = ['不限', '初中及以下', '高中/中专', '大专', '本科', '硕士及以上'] as const;
@@ -431,6 +439,57 @@ export async function getEnterpriseDelivery(
 
 export function mapEnterpriseApplicationDtoForTypecheck(dto: DeliveryApiDetailDto): DeliveryRecord {
   return fromEnterpriseApplicationDetailDto(dto);
+}
+
+export function getVisibleDeliveryStatuses(): VisibleDeliveryStatus[] {
+  return [...visibleDeliveryStatuses];
+}
+
+export function getDeliveryDisplayStatus(status: DeliveryStatus): VisibleDeliveryStatus {
+  switch (status) {
+    case ApplicationStatus.Processing:
+    case ApplicationStatus.ContinueProcessing:
+    case ApplicationStatus.CompanyTimeout:
+    case ApplicationStatus.InviteTimeout:
+    case ApplicationStatus.PlatformFollowing:
+      return ApplicationStatus.Viewed;
+    case ApplicationStatus.InterviewPendingUser:
+    case ApplicationStatus.InterviewAccepted:
+    case ApplicationStatus.InterviewRejected:
+    case ApplicationStatus.InterviewCompleted:
+      return ApplicationStatus.InterviewInvited;
+    case ApplicationStatus.Submitted:
+    case ApplicationStatus.Viewed:
+    case ApplicationStatus.SuitablePendingInvite:
+    case ApplicationStatus.NotSuitable:
+    case ApplicationStatus.Cancelled:
+    case ApplicationStatus.InterviewInvited:
+      return status;
+    default:
+      return ApplicationStatus.Viewed;
+  }
+}
+
+export function getDeliveryStatusNote(status: DeliveryStatus): string | undefined {
+  switch (status) {
+    case ApplicationStatus.Processing:
+      return '历史兼容：企业处理中已不再作为新的简历匹配状态写入。';
+    case ApplicationStatus.ContinueProcessing:
+      return '历史兼容：继续处理中已下线，后续应直接给出合适、不合适或邀约面试结果。';
+    case ApplicationStatus.CompanyTimeout:
+      return '平台线索/SLA 提示：企业超时未反馈，不属于企业端新的简历匹配状态。';
+    case ApplicationStatus.InviteTimeout:
+      return '平台线索/SLA 提示：合适后超时未邀约，不属于企业端新的简历匹配状态。';
+    case ApplicationStatus.PlatformFollowing:
+      return '平台跟进信息：平台客服正在跟进，该信息只作为 read model 辅助展示。';
+    case ApplicationStatus.InterviewPendingUser:
+    case ApplicationStatus.InterviewAccepted:
+    case ApplicationStatus.InterviewRejected:
+    case ApplicationStatus.InterviewCompleted:
+      return '历史兼容：邀约后的确认/结果属于面试状态，企业端简历匹配状态统一展示为“已邀约面试”。';
+    default:
+      return undefined;
+  }
 }
 
 export function getDeliveryActionAvailability(
@@ -687,8 +746,9 @@ function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto): Deli
 
   const resumeSummary = dto.resumeSummary ?? {};
   const expectedCities = resumeSummary.cities ?? [];
-  const status = dto.status ?? ApplicationStatus.Submitted;
-  const interviewState = getDeliveryInterviewStateForDisplay(status, dto.interviewStatus);
+  const rawStatus = dto.status ?? ApplicationStatus.Submitted;
+  const status = getDeliveryDisplayStatus(rawStatus);
+  const interviewState = getDeliveryInterviewStateForDisplay(rawStatus, dto.interviewStatus);
   return {
     deliveryId: applicationId,
     candidateName: resumeSummary.name ?? '未命名求职者',
@@ -707,7 +767,7 @@ function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto): Deli
     status,
     interviewStatus: dto.interviewStatus,
     interviewState,
-    availableActions: getDeliveryActionAvailability(status),
+    availableActions: getDeliveryActionAvailability(rawStatus),
     statusSource: formatStatusSource(dto.statusSource),
     owner: '企业',
     submittedAt: formatDeliveryTime(dto.submittedAt),
@@ -718,6 +778,7 @@ function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto): Deli
     workSummary: resumeSummary.workYears ?? '未填写',
     contactVisibilityNote: '联系方式按 API 授权脱敏展示。',
     latestNote: '真实状态历史待详情接口返回后展示。',
+    statusNote: getDeliveryStatusNote(rawStatus),
   };
 }
 
@@ -750,6 +811,7 @@ function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): Delivery
     workSummary,
     contactVisibilityNote: '联系方式按 API 授权脱敏展示；身份证号、残疾证号不进入企业端 view model。',
     latestNote: latestHistory?.remark ?? '暂无最新备注。',
+    statusNote: getDeliveryStatusNote(dto.status ?? ApplicationStatus.Submitted),
   };
 }
 
