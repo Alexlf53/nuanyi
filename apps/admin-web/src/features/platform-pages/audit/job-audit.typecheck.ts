@@ -9,7 +9,15 @@ import {
   type JobPostingAuditTaskDto,
   type JobAuditTabKey,
 } from './job-audit-api';
-import { jobAuditTabs } from './job-audit-page';
+import {
+  JOB_AUDIT_DEFAULT_TAB,
+  JOB_AUDIT_SEARCH_TRIGGER,
+  jobAuditTabs,
+} from './job-audit-page';
+import {
+  JOB_AUDIT_STATUS_RENDER_MODE,
+  JOB_AUDIT_TABLE_SCROLL_X,
+} from './job-audit-table';
 
 const expectedJobAuditApiEndpoints = {
   list: 'GET /api/v1/admin/job-posting-audit-tasks',
@@ -38,6 +46,10 @@ if (!requiredJobAuditTabs.includes('all')) {
   throw new Error('Job audit tabs must include all.');
 }
 
+if (JOB_AUDIT_DEFAULT_TAB !== 'pending') {
+  throw new Error('Job audit default tab must stay pending.');
+}
+
 if (
   actualJobAuditTabKeys.length !== requiredJobAuditTabs.length ||
   !requiredJobAuditTabs.every((tabKey) => actualJobAuditTabKeys.includes(tabKey))
@@ -47,6 +59,18 @@ if (
 
 if (actualJobAuditTabKeys.includes('risk_review' as JobAuditTabKey) || actualJobAuditTabLabels.some((label) => label.includes('人工复核'))) {
   throw new Error('Job audit page must not expose risk review tab in MVP.');
+}
+
+if (JOB_AUDIT_SEARCH_TRIGGER !== 'submit') {
+  throw new Error('Job audit search must only filter after Enter/query submit.');
+}
+
+if (JOB_AUDIT_STATUS_RENDER_MODE !== 'dot_text') {
+  throw new Error('Job audit table status must render as dot plus text, not colorful tags.');
+}
+
+if (JOB_AUDIT_TABLE_SCROLL_X < 1000) {
+  throw new Error('Job audit table must keep horizontal scroll width for narrow screens.');
 }
 
 const apiListItemSample = {

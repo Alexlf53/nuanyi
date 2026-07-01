@@ -14,6 +14,8 @@ import {
 import type { CompanyOnboardingReviewRow, CompanyOnboardingReviewStatus } from './audit.model';
 
 const { Text } = Typography;
+export const COMPANY_AUDIT_STATUS_RENDER_MODE = 'dot_text' as const;
+export const COMPANY_AUDIT_TABLE_SCROLL_X = 1420;
 
 function getLogoFallback(companyName: string) {
   return companyName.trim().slice(0, 1) || '企';
@@ -162,6 +164,7 @@ export function CompanyAuditTable({
         showSizeChanger: false,
       }}
       rowKey="key"
+      scroll={{ x: COMPANY_AUDIT_TABLE_SCROLL_X }}
       size="middle"
       tableLayout="fixed"
     />

@@ -15,6 +15,10 @@ import type { CompanyOnboardingReviewRow, CompanyOnboardingTabKey } from './audi
 import type {
   CompanyOnboardingApiAdapter,
 } from './company-onboarding-api';
+import {
+  COMPANY_AUDIT_STATUS_RENDER_MODE,
+  COMPANY_AUDIT_TABLE_SCROLL_X,
+} from './company-audit-table';
 
 const requiredTabs = ['pending', 'all'] as const satisfies readonly CompanyOnboardingTabKey[];
 const tabKeys = companyOnboardingTabs.map((tab) => tab.key);
@@ -24,6 +28,22 @@ requiredTabs.forEach((tabKey) => {
     throw new Error(`Company onboarding tab is missing: ${tabKey}`);
   }
 });
+
+if (
+  tabKeys.length !== requiredTabs.length ||
+  tabKeys.includes('approved' as CompanyOnboardingTabKey) ||
+  tabKeys.includes('rejected' as CompanyOnboardingTabKey)
+) {
+  throw new Error('Company onboarding tabs must only expose pending/all.');
+}
+
+if (COMPANY_AUDIT_STATUS_RENDER_MODE !== 'dot_text') {
+  throw new Error('Company onboarding table status must render as dot plus text, not colorful tags.');
+}
+
+if (COMPANY_AUDIT_TABLE_SCROLL_X < 1200) {
+  throw new Error('Company onboarding table must keep horizontal scroll width for narrow screens.');
+}
 
 const fixtureRows: CompanyOnboardingReviewRow[] = [
   {

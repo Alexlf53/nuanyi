@@ -11,6 +11,8 @@ import {
 import type { JobAuditRow, JobAuditStatus } from './job-audit-api';
 
 const { Text } = Typography;
+export const JOB_AUDIT_STATUS_RENDER_MODE = 'dot_text' as const;
+export const JOB_AUDIT_TABLE_SCROLL_X = 1040;
 
 type JobAuditTableProps = {
   rows: JobAuditRow[];
@@ -125,7 +127,7 @@ export function JobAuditTable({
         showSizeChanger: false,
       }}
       rowKey="auditTaskId"
-      scroll={{ x: 1040 }}
+      scroll={{ x: JOB_AUDIT_TABLE_SCROLL_X }}
       size="middle"
       tableLayout="fixed"
     />

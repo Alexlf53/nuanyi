@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-06-30 15:27 CST
+更新日期：2026-07-01 10:15 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -11,74 +11,87 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 职位发布审核平台开户 |
-| 当前任务 | `ADMIN-JOB-AUDIT-REGRESSION-CHECK-01` |
-| 任务状态 | 已完成职位审核主页面回归自检并修复 tab 回退，待集成复核 |
+| 当前主线 | 平台审核回归守卫 |
+| 当前任务 | `ADMIN-AUDIT-REGRESSION-GUARDS-02` |
+| 任务状态 | 已补职位/企业入驻审核轻量 typecheck 守卫并修复主线回退点，待集成复核 |
 
-## ADMIN-JOB-AUDIT-REGRESSION-CHECK-01 平台端职位审核回归自检
+## ADMIN-AUDIT-REGRESSION-GUARDS-02 平台端审核回归守卫
 
-任务：职位审核闭环继续推进前，先做平台端主页面代码/构建/HTTP 探活级自检；只在发现明确 bug 时动代码。
+任务：下一轮集成前，对职位发布审核和企业入驻审核关键页面行为补轻量守卫，防止旧长分支或 merge 把已修问题带回。工作目录为短 worktree：`.worktrees/codex/admin-audit-regression-guards-02`，基线 `main@397af66`。
 
-自检结果：
+发现并处理的回退：
 
-1. 职位审核列表 tab：
-   - 发现明确回退：页面仍暴露“待人工复核”tab。
-   - 已最小修复：`apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx` 移除该 tab。
-   - `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts` 将 `JobAuditTabKey` 收窄为 `pending/all/approved/rejected`，不再对 tab 查询映射 `risk_review`。
-   - `apps/admin-web/src/features/platform-pages/audit/job-audit.typecheck.ts` 增加守卫，防止 `risk` tab 回流。
-   - 默认 tab 仍为 `pending`，保留 `全部/待审核/已通过/已驳回`。
-2. 小屏列表：
-   - `apps/admin-web/src/app/globals.css` 保留 `.admin-content` 横向隐藏、表格 wrapper 内部横向滚动、`min-width: 0` 约束。
-   - `job-audit-table.tsx` 保留 `scroll={{ x: 1040 }}`。
-   - 未发现整页横向滚动 CSS 回退。
-3. 系统错误：
-   - 职位审核页未发现列表/详情/日志系统错误高亮 `Alert` 回退。
-   - 系统加载失败仍走短 toast + 低噪音空态。
-4. 状态展示：
-   - `job-audit-table.tsx` 仍使用 `admin-status-dot + 文案`，未恢复多彩 Tag。
-5. 查看职位：
-   - 仍为右侧 Drawer。
-   - footer 通过/驳回按钮保留 `admin-detail-footer` 居中。
-   - 详情字段包含企业名称、经验、学历、薪资面议、最低/最高薪资、工作城市、详细地址、无障碍适配、职位详情。
-   - 职位详情保留 `.admin-job-content-text` 的 `white-space: pre-wrap`。
-6. 搜索：
-   - `draftKeyword` 与 `submittedKeyword` 仍分离；输入只更新草稿，回车/查询才提交过滤。
-   - 未发现 keydown/onChange 即时过滤回退。
+1. 职位审核搜索即时过滤回退：
+   - 主线 `job-audit-page.tsx` 仍用单个 `keyword` 状态，输入框 `onChange` 会立即影响 `visibleRows`。
+   - 已改为 `draftKeyword/submittedKeyword`：输入只更新草稿；按 Enter 或点击“查询”才提交过滤；“重置”清空草稿和已提交关键字后刷新。
+2. 企业入驻审核表横向滚动守卫缺失：
+   - 主线 `company-audit-table.tsx` 缺少显式 `scroll.x`，只依赖全局 CSS 兜底，容易在窄屏被合并回退。
+   - 已补 `COMPANY_AUDIT_TABLE_SCROLL_X = 1420` 并传给 AntD Table。
+
+本轮守卫：
+
+1. 职位发布审核：
+   - `JOB_AUDIT_DEFAULT_TAB = 'pending'`，typecheck 防止默认 tab 变更。
+   - `jobAuditTabs` 继续只允许 `pending/all/approved/rejected`，禁止“待人工复核”/`risk_review` tab。
+   - `JOB_AUDIT_SEARCH_TRIGGER = 'submit'`，typecheck 防止搜索回到输入即过滤口径。
+   - `JOB_AUDIT_STATUS_RENDER_MODE = 'dot_text'`，typecheck 防止列表状态回到多彩 Tag。
+   - `JOB_AUDIT_TABLE_SCROLL_X = 1040`，typecheck 防止职位表窄屏横向滚动宽度被删小。
+2. 企业入驻审核：
+   - `companyOnboardingTabs` typecheck 继续只允许 `pending/all`，禁止恢复“已通过/已驳回”独立 tab。
+   - `COMPANY_AUDIT_STATUS_RENDER_MODE = 'dot_text'`，typecheck 防止列表状态回到多彩 Tag。
+   - `COMPANY_AUDIT_TABLE_SCROLL_X = 1420`，typecheck 防止企业入驻表缺少稳定横向滚动宽度。
+   - 本轮不把企业入驻独立详情页改回右侧抽屉，继续保留此前用户要求的新开页面交互。
 
 本轮改动：
 
 1. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
-   - 移除“待人工复核”tab。
-2. `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts`
-   - 收窄 `JobAuditTabKey`，去掉 tab 层 `risk` 查询映射。
+   - 搜索拆分为草稿/提交态。
+   - 导出默认 tab 与搜索触发方式守卫常量。
+2. `apps/admin-web/src/features/platform-pages/audit/job-audit-table.tsx`
+   - 导出状态展示和横向滚动宽度守卫常量。
 3. `apps/admin-web/src/features/platform-pages/audit/job-audit.typecheck.ts`
-   - 更新 tab 守卫，禁止 `risk` tab 回流。
-4. 未改动企业端、API、小程序、shared-kernel、根依赖或 lockfile。
+   - 增加默认 tab、搜索触发、状态展示、横向滚动守卫。
+4. `apps/admin-web/src/features/platform-pages/audit/company-audit-table.tsx`
+   - 补企业入驻表显式 `scroll.x`。
+   - 导出状态展示和横向滚动宽度守卫常量。
+5. `apps/admin-web/src/features/platform-pages/audit/audit.model.typecheck.ts`
+   - 增加企业入驻 tab、状态展示、横向滚动守卫。
+6. 未改动企业端、API、小程序、shared-kernel、根依赖或 lockfile。
 
 验证结果：
 
 ```bash
+pnpm --filter @nuanyi/shared-kernel build
 pnpm --filter @nuanyi/admin-web typecheck
 pnpm --filter @nuanyi/admin-web lint
 pnpm --filter @nuanyi/admin-web build
-curl -I --max-time 5 http://127.0.0.1:3003/audit/job-postings
+curl -I --max-time 10 http://127.0.0.1:3410/audit/job-postings
+curl -I --max-time 10 http://127.0.0.1:3410/audit/company-onboarding
 ```
 
 结果摘要：
 
-1. `admin-web typecheck`：通过。
-2. `admin-web lint`：通过。
-3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
-4. `/audit/job-postings` HTTP 200：通过。
-5. `rg "待人工复核|risk'|risk_review" ...`：业务代码无回退，仅保留 typecheck 中禁止 `risk` tab 回流的守卫。
+1. 新短 worktree 首次 `admin-web typecheck` 因缺少 `@nuanyi/shared-kernel` 构建产物失败；已先跑 `pnpm --filter @nuanyi/shared-kernel build`。
+2. `admin-web typecheck`：通过。
+3. `admin-web lint`：通过。
+4. `admin-web build`：通过；产物继续包含 `/audit/job-postings`、`/audit/company-onboarding` 和企业入驻详情动态路由。Next workspace root 推断 warning 仍存在，非阻断。
+5. `/audit/job-postings` HTTP 200：通过，短 worktree dev server 端口 3410。
+6. `/audit/company-onboarding` HTTP 200：通过，短 worktree dev server 端口 3410。
+7. `rg '<Alert|待人工复核|risk_review|Tag color' ...`：审核列表运行时代码无高亮 Alert、待人工复核 tab、risk_review tab 或列表多彩 Tag 回退。
+
+服务刷新：
+
+1. 本轮改了页面运行时代码与表格行为，属于需要重启/探活的变更。
+2. 已在短 worktree 启动 admin-web dev server：`http://127.0.0.1:3410`。首次页面编译超过 5 秒探活窗口，服务日志返回 200；热编译后使用 10 秒窗口重试，两个目标页面均 HTTP 200。
+3. 若老梁集成到主测试环境，需要重启主测试 admin-web 服务，避免旧 bundle 继续展示即时过滤或缺 scroll 的版本。
 
 风险：
 
 1. 本轮不做用户页面点击验收，只做代码、构建、HTTP 探活级确认。
-2. 风险/复核状态仍可作为行状态展示，但不再作为独立列表 tab。
-3. 真实 current audit、日志完整性仍依赖 API。
+2. typecheck 守卫是轻量常量/契约守卫，不能替代浏览器交互测试；后续若引入 Playwright，可覆盖搜索输入不即时过滤和表格内部横向滚动。
+3. 企业入驻当前最新记录去重、历史日志完整性仍以 API 返回为准；平台端不做前端本地聚合。
 
-git 状态：本轮预期只包含 `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`、`apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts`、`apps/admin-web/src/features/platform-pages/audit/job-audit.typecheck.ts`、`docs/tasks/admin-web/task-handoff.md`。
+Git 状态：本轮预期只包含上述 5 个 `apps/admin-web` 文件和 `docs/tasks/admin-web/task-handoff.md`。
 
 ## ADMIN-LIST-RESPONSIVE-SCROLL-01 平台端列表小屏横向滑动
 
@@ -167,7 +180,7 @@ curl -I --max-time 5 http://127.0.0.1:3405/audit/job-postings
 1. `admin-web typecheck`：通过。
 2. `admin-web lint`：通过。
 3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
-4. `/audit/job-postings` HTTP 200：通过。
+4. `/audit/job-postings` HTTP 200：通过，短 worktree dev server 端口 3410。
 
 风险：
 
@@ -227,8 +240,8 @@ curl -I --max-time 5 http://127.0.0.1:3405/audit/job-postings
 1. `admin-web typecheck`：通过。
 2. `admin-web lint`：通过。
 3. `admin-web build`：通过；产物继续包含 `/audit/company-onboarding`、`/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
-4. `/audit/company-onboarding` HTTP 200：通过。
-5. `/audit/job-postings` HTTP 200：通过。
+4. `/audit/company-onboarding` HTTP 200：通过，短 worktree dev server 端口 3410。
+5. `/audit/job-postings` HTTP 200：通过，短 worktree dev server 端口 3410。
 
 风险：
 
@@ -268,7 +281,7 @@ curl -I --max-time 5 http://127.0.0.1:3405/audit/job-postings
 1. `admin-web typecheck`：通过。
 2. `admin-web lint`：通过。
 3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
-4. `/audit/job-postings` HTTP 200：通过。
+4. `/audit/job-postings` HTTP 200：通过，短 worktree dev server 端口 3410。
 
 风险：
 
@@ -388,7 +401,7 @@ curl -I --max-time 5 http://127.0.0.1:3405/audit/job-postings
 1. `admin-web typecheck`：通过。
 2. `admin-web lint`：通过。
 3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
-4. `/audit/job-postings` HTTP 200：通过。
+4. `/audit/job-postings` HTTP 200：通过，短 worktree dev server 端口 3410。
 
 风险：
 
@@ -428,7 +441,7 @@ curl -I --max-time 5 http://127.0.0.1:3405/audit/job-postings
 1. `admin-web typecheck`：通过。
 2. `admin-web lint`：通过。
 3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
-4. `/audit/job-postings` HTTP 200：通过。
+4. `/audit/job-postings` HTTP 200：通过，短 worktree dev server 端口 3410。
 
 风险：
 
@@ -471,7 +484,7 @@ curl -I --max-time 5 http://127.0.0.1:3405/audit/job-postings
 1. `admin-web typecheck`：通过。
 2. `admin-web lint`：通过。
 3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
-4. `/audit/job-postings` HTTP 200：通过。
+4. `/audit/job-postings` HTTP 200：通过，短 worktree dev server 端口 3410。
 
 风险：
 
@@ -519,7 +532,7 @@ curl -I --max-time 5 http://127.0.0.1:3405/audit/job-postings
 1. `admin-web typecheck`：通过。
 2. `admin-web lint`：通过。
 3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
-4. `/audit/job-postings` HTTP 200：通过。
+4. `/audit/job-postings` HTTP 200：通过，短 worktree dev server 端口 3410。
 
 风险：
 
@@ -558,7 +571,7 @@ curl -I --max-time 5 http://127.0.0.1:3405/audit/job-postings
 1. `admin-web typecheck`：通过。
 2. `admin-web lint`：通过。
 3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
-4. `/audit/job-postings` HTTP 200：通过。
+4. `/audit/job-postings` HTTP 200：通过，短 worktree dev server 端口 3410。
 
 风险：
 
@@ -602,7 +615,7 @@ curl -I --max-time 5 http://127.0.0.1:3405/audit/job-postings
 1. `admin-web typecheck`：通过。
 2. `admin-web lint`：通过。
 3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
-4. `/audit/job-postings` HTTP 200：通过。
+4. `/audit/job-postings` HTTP 200：通过，短 worktree dev server 端口 3410。
 
 风险：
 

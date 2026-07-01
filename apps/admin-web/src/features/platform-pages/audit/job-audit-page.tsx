@@ -38,6 +38,9 @@ export const jobAuditTabs: Array<{ key: JobAuditTabKey; label: string }> = [
   { key: 'rejected', label: '已驳回' },
 ];
 
+export const JOB_AUDIT_DEFAULT_TAB: JobAuditTabKey = 'pending';
+export const JOB_AUDIT_SEARCH_TRIGGER = 'submit' as const;
+
 const jobDetailSections: JobDetailSection[] = [
   {
     title: '审核信息',
@@ -166,8 +169,9 @@ function renderJobDetailValue(detail: JobAuditDetail, field: JobDetailField) {
 
 export function JobAuditPage() {
   const [rows, setRows] = useState<JobAuditRow[]>([]);
-  const [keyword, setKeyword] = useState('');
-  const [activeTabKey, setActiveTabKey] = useState<JobAuditTabKey>('pending');
+  const [draftKeyword, setDraftKeyword] = useState('');
+  const [submittedKeyword, setSubmittedKeyword] = useState('');
+  const [activeTabKey, setActiveTabKey] = useState<JobAuditTabKey>(JOB_AUDIT_DEFAULT_TAB);
   const [isLoading, setIsLoading] = useState(false);
   const [listErrorMessage, setListErrorMessage] = useState<string | null>(null);
   const [detail, setDetail] = useState<JobAuditDetail | null>(null);
@@ -184,7 +188,7 @@ export function JobAuditPage() {
   const [rejectForm] = Form.useForm<RejectFormValues>();
   const [messageApi, contextHolder] = message.useMessage();
   const visibleRows = rows.filter((row) => {
-    const normalizedKeyword = keyword.trim().toLowerCase();
+    const normalizedKeyword = submittedKeyword.trim().toLowerCase();
 
     if (!normalizedKeyword) {
       return true;
@@ -224,6 +228,17 @@ export function JobAuditPage() {
 
   const handleTabChange = (key: string) => {
     setActiveTabKey(key as JobAuditTabKey);
+  };
+
+  const handleSearch = () => {
+    setSubmittedKeyword(draftKeyword);
+    void refreshRows();
+  };
+
+  const handleResetSearch = () => {
+    setDraftKeyword('');
+    setSubmittedKeyword('');
+    void refreshRows();
   };
 
   const openDetail = async (job: JobAuditRow) => {
@@ -332,20 +347,15 @@ export function JobAuditPage() {
               allowClear
               className="admin-list-search"
               placeholder="搜索职位名称、企业"
-              value={keyword}
-              onChange={(event) => setKeyword(event.target.value)}
-              onPressEnter={() => void refreshRows()}
+              value={draftKeyword}
+              onChange={(event) => setDraftKeyword(event.target.value)}
+              onPressEnter={handleSearch}
             />
             <Space.Compact>
-              <Button type="primary" onClick={() => void refreshRows()}>
+              <Button type="primary" onClick={handleSearch}>
                 查询
               </Button>
-              <Button
-                onClick={() => {
-                  setKeyword('');
-                  void refreshRows();
-                }}
-              >
+              <Button onClick={handleResetSearch}>
                 重置
               </Button>
             </Space.Compact>
