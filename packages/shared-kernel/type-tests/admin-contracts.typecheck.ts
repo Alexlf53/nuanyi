@@ -6,6 +6,8 @@ import {
   DataScope,
   DeliveryLeadStatus,
   getStatusMeta,
+  InterviewStatus,
+  interviewStatusLabelMap,
   type CompanyOnboardingAuditTaskDto,
   type DirectApproveCompanyOnboardingRequestDto,
   type PaginatedResponse,
@@ -30,6 +32,11 @@ const leadWaiting: StatusMeta<DeliveryLeadStatus> = getStatusMeta(
   'lead',
   DeliveryLeadStatus.WaitingCompany,
 );
+const interviewPending: StatusMeta<InterviewStatus> = getStatusMeta(
+  'interview',
+  InterviewStatus.PendingConfirmation,
+);
+const rejectedInterviewLabel: string = interviewStatusLabelMap[InterviewStatus.Rejected];
 
 const platformRoles: PlatformRoleCode[] = [
   PlatformRoleCode.PlatformAdmin,
@@ -177,6 +184,8 @@ const directApproveInput: DirectApproveCompanyOnboardingRequestDto = {
 
 void auditPending;
 void leadWaiting;
+void interviewPending;
+void rejectedInterviewLabel;
 void platformRoles;
 void overridePermission;
 void selfScope;

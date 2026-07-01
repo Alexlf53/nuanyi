@@ -3,11 +3,18 @@ import {
   AuditStatus,
   CompanyAuthStatus,
   DeliveryLeadStatus,
+  InterviewStatus,
   JobStatus,
   RiskLevel,
 } from '../status';
 
-export type StatusDomain = 'audit' | 'application' | 'job' | 'lead' | 'risk';
+export type StatusDomain =
+  | 'audit'
+  | 'application'
+  | 'interview'
+  | 'job'
+  | 'lead'
+  | 'risk';
 
 export type StatusTone =
   | 'default'
@@ -178,91 +185,91 @@ export const applicationStatusMeta: Record<
     label: '企业处理中',
     tone: 'info',
     isTerminal: false,
-    description: '企业正在处理该投递。',
+    description: '历史兼容状态；新写入应直接使用“合适”“不合适”“已取消”或“已邀约面试”。',
   },
   [ApplicationStatus.ContinueProcessing]: {
     value: ApplicationStatus.ContinueProcessing,
     label: '继续处理中',
     tone: 'info',
     isTerminal: false,
-    description: '企业或平台确认该投递继续处理。',
+    description: '历史兼容状态；简历匹配状态不再保留“继续处理中”。',
   },
   [ApplicationStatus.SuitablePendingInvite]: {
     value: ApplicationStatus.SuitablePendingInvite,
-    label: '合适待邀约',
+    label: '合适',
     tone: 'warning',
     isTerminal: false,
-    description: '企业认为合适但尚未发起面试邀约。',
+    description: '企业或平台确认该简历匹配，后续可发起面试邀约。',
   },
   [ApplicationStatus.NotSuitable]: {
     value: ApplicationStatus.NotSuitable,
     label: '不合适',
     tone: 'muted',
     isTerminal: true,
-    description: '企业或平台确认该投递不合适。',
+    description: '企业或平台确认该简历不匹配。',
   },
   [ApplicationStatus.Cancelled]: {
     value: ApplicationStatus.Cancelled,
     label: '已取消',
     tone: 'muted',
     isTerminal: true,
-    description: '该投递已取消。',
+    description: '该次简历匹配已取消。',
   },
   [ApplicationStatus.CompanyTimeout]: {
     value: ApplicationStatus.CompanyTimeout,
     label: '企业超时未反馈',
     tone: 'warning',
     isTerminal: false,
-    description: '企业超过配置时效仍未反馈，需要平台催办。',
+    description: '历史兼容状态；新写入应使用平台线索/SLA 状态表达企业超时未反馈。',
   },
   [ApplicationStatus.InviteTimeout]: {
     value: ApplicationStatus.InviteTimeout,
     label: '合适超时未邀约',
     tone: 'warning',
     isTerminal: false,
-    description: '合适待邀约超过配置时效，需要平台催办。',
+    description: '历史兼容状态；新写入应使用平台线索/SLA 状态表达合适超时未邀约。',
   },
   [ApplicationStatus.PlatformFollowing]: {
     value: ApplicationStatus.PlatformFollowing,
     label: '平台客服催办中',
     tone: 'warning',
     isTerminal: false,
-    description: '平台客服正在跟进或催办企业反馈。',
+    description: '历史兼容状态；新写入应使用平台线索或待办记录表达客服催办。',
   },
   [ApplicationStatus.InterviewInvited]: {
     value: ApplicationStatus.InterviewInvited,
-    label: '邀约面试',
+    label: '已邀约面试',
     tone: 'success',
     isTerminal: false,
-    description: '企业或平台已发起面试邀约。',
+    description: '企业或平台已发起面试邀约；后续确认、接受、拒绝、取消、完成属于面试状态。',
   },
   [ApplicationStatus.InterviewPendingUser]: {
     value: ApplicationStatus.InterviewPendingUser,
     label: '待求职者确认',
     tone: 'warning',
     isTerminal: false,
-    description: '面试邀请等待求职者确认。',
+    description: '历史兼容状态；新写入应使用 interviews.status 的“待确认”。',
   },
   [ApplicationStatus.InterviewAccepted]: {
     value: ApplicationStatus.InterviewAccepted,
     label: '已接受',
     tone: 'success',
     isTerminal: false,
-    description: '求职者已接受面试邀请。',
+    description: '历史兼容状态；新写入应使用 interviews.status 的“已接受”。',
   },
   [ApplicationStatus.InterviewRejected]: {
     value: ApplicationStatus.InterviewRejected,
     label: '已拒绝',
     tone: 'muted',
     isTerminal: true,
-    description: '求职者已拒绝面试邀请。',
+    description: '历史兼容状态；新写入应使用 interviews.status 的“已拒绝”。',
   },
   [ApplicationStatus.InterviewCompleted]: {
     value: ApplicationStatus.InterviewCompleted,
     label: '已完成',
     tone: 'success',
     isTerminal: true,
-    description: '面试流程已完成。',
+    description: '历史兼容状态；面试完成应写入 interviews.status，不再作为简历匹配状态。',
   },
 };
 
@@ -273,6 +280,83 @@ export const applicationStatusLabelMap: Record<ApplicationStatus, string> =
       applicationStatusMeta[status].label,
     ]),
   ) as Record<ApplicationStatus, string>;
+
+export const interviewStatusMeta: Record<
+  InterviewStatus,
+  StatusMeta<InterviewStatus>
+> = {
+  [InterviewStatus.PendingConfirmation]: {
+    value: InterviewStatus.PendingConfirmation,
+    label: '待确认',
+    tone: 'warning',
+    isTerminal: false,
+    description: '企业已发出面试邀约，等待求职者接受或拒绝。',
+  },
+  [InterviewStatus.Accepted]: {
+    value: InterviewStatus.Accepted,
+    label: '已接受',
+    tone: 'success',
+    isTerminal: false,
+    description: '求职者已接受本轮面试邀约。',
+  },
+  [InterviewStatus.Rejected]: {
+    value: InterviewStatus.Rejected,
+    label: '已拒绝',
+    tone: 'muted',
+    isTerminal: true,
+    description: '求职者已拒绝本轮面试邀约；企业可再次发起新一轮面试邀约。',
+  },
+  [InterviewStatus.Cancelled]: {
+    value: InterviewStatus.Cancelled,
+    label: '已取消',
+    tone: 'muted',
+    isTerminal: true,
+    description: '本轮面试已取消；企业可再次发起新一轮面试邀约。',
+  },
+  [InterviewStatus.Expired]: {
+    value: InterviewStatus.Expired,
+    label: '已超时',
+    tone: 'warning',
+    isTerminal: true,
+    description: '求职者超时未确认本轮面试；企业可再次发起新一轮面试邀约。',
+  },
+  [InterviewStatus.PendingInterview]: {
+    value: InterviewStatus.PendingInterview,
+    label: '待面试',
+    tone: 'info',
+    isTerminal: false,
+    description: '求职者已接受邀约，等待面试发生。',
+  },
+  [InterviewStatus.Completed]: {
+    value: InterviewStatus.Completed,
+    label: '已完成',
+    tone: 'success',
+    isTerminal: false,
+    description: '本轮面试已完成，等待企业录入面试结果。',
+  },
+  [InterviewStatus.Passed]: {
+    value: InterviewStatus.Passed,
+    label: '面试通过',
+    tone: 'success',
+    isTerminal: true,
+    description: '本轮面试结果为通过；企业可再次发起新一轮面试邀约。',
+  },
+  [InterviewStatus.NotPassed]: {
+    value: InterviewStatus.NotPassed,
+    label: '暂未通过',
+    tone: 'muted',
+    isTerminal: true,
+    description: '本轮面试结果为暂未通过；企业可再次发起新一轮面试邀约。',
+  },
+};
+
+export const interviewStatusLabelMap: Record<InterviewStatus, string> =
+  Object.fromEntries(
+    Object.values(InterviewStatus).map((status) => [
+      status,
+      interviewStatusMeta[status].label,
+    ]),
+  ) as Record<InterviewStatus, string>;
 
 export const deliveryLeadStatusMeta: Record<
   DeliveryLeadStatus,
@@ -412,6 +496,7 @@ export const riskLevelMeta: Record<RiskLevel, StatusMeta<RiskLevel>> = {
 export type StatusValueByDomain = {
   audit: AuditStatus;
   application: ApplicationStatus;
+  interview: InterviewStatus;
   job: JobStatus;
   lead: DeliveryLeadStatus;
   risk: RiskLevel;
@@ -420,6 +505,7 @@ export type StatusValueByDomain = {
 export const statusMetaByDomain = {
   audit: auditStatusMeta,
   application: applicationStatusMeta,
+  interview: interviewStatusMeta,
   job: jobStatusMeta,
   lead: deliveryLeadStatusMeta,
   risk: riskLevelMeta,
