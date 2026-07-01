@@ -76,8 +76,8 @@ packages/shared-kernel/
 
 当前实现已经从初始化示例推进到平台端 P0 首批契约，包含：
 
-1. 审核类型、审核状态、投递状态、投递线索状态、风险等级和风险动作。
-2. 审核、投递、线索、风险状态的中文文案、展示色调、终态标记和说明。
+1. 审核类型、审核状态、简历匹配状态、面试状态、投递线索状态、风险等级和风险动作。
+2. 审核、简历匹配、面试、线索、风险状态的中文文案、展示色调、终态标记和说明。
 3. 平台角色：平台管理员、客服主管、平台客服、普通审核员。
 4. 平台权限码：工作台查看、审核查看/处理、线索查看/分配/跟进、客服代录、风控查看/维护、账号角色维护、操作日志查看。
 5. 平台角色默认权限预设，其中普通审核员不包含客服代录权限。
@@ -87,7 +87,7 @@ packages/shared-kernel/
 
 当前包保留了初始化阶段已经被企业端引用的兼容导出：
 
-1. `applicationStatusLabelMap`：兼容旧页面按投递状态直接取中文文案。新代码优先使用 `applicationStatusMeta` 或 `getStatusMeta('application', status)`，以获得文案、色调、终态和说明。
+1. `applicationStatusLabelMap`：兼容旧页面按投递状态直接取中文文案。新代码优先使用 `applicationStatusMeta` 或 `getStatusMeta('application', status)`，并按简历匹配状态理解其语义；面试状态和线索状态不得继续混入投递状态。
 2. `PermissionCodes.JobRead` / `PermissionCodes.JobWrite`：兼容旧初始化示例。平台端权限已独立放在 `PlatformPermissionCode`，后续企业端正式权限契约应新增独立的企业端权限命名空间，不应让平台权限覆盖或代替企业端权限。
 
 后续新增公共状态、权限码和 DTO 时，应继续优先在这里扩展，而不是散落到前端页面和后端业务模块中。
