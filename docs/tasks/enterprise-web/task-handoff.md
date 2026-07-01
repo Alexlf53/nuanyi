@@ -13,9 +13,85 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 简历投递与处理 |
-| 当前任务 | `ENTERPRISE-RESUME-ACTIONS-PREP-01` |
-| 任务状态 | 企业端“收到的简历”已进入动作接入准备态：动作边界、loading/error/disabled 和面试状态文案分层已完成，本地不伪造成功流转，待老梁 CR/集成 |
+| 当前主线 | 企业端筛选与投递体验收口 |
+| 当前任务 | `ENTERPRISE-WEB-TIME-FILTER-STANDARD-01` |
+| 任务状态 | 企业端时间筛选统一入口与静态守卫已接入；当前全量扫描确认尚无落地 DatePicker/RangePicker 页面，待老梁 CR/集成 |
+
+## 2026-07-01 `ENTERPRISE-WEB-TIME-FILTER-STANDARD-01` 企业端时间筛选统一
+
+任务状态：已完成企业端时间筛选统一入口、宽度样式和静态守卫收口；当前企业端页面尚无实际 DatePicker/RangePicker 运行时用例，本轮先建立统一标准并卡住后续回退，待组长集成。
+
+基线：
+
+- Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+- 分支：`fix/enterprise-web-time-filter-standard-20260701`
+- 从当前本地 `main` 切出；本轮只改 `apps/enterprise-web` 和本 handoff。
+
+公共底座判断：
+
+1. 本轮只统一企业端时间筛选 UI 入口和本端静态守卫，不新增共享状态、枚举、DTO 或权限，不涉及 shared-kernel / API 公共底座改动。
+2. 按老梁口径与平台端保持同一规则，但本轮不改平台端；如后续确需跨端抽公共时间筛选包，应另立任务。
+3. 页面侧禁止继续散落 `DatePicker/RangePicker` placeholder、宽度和样式判断，统一经企业端复用入口消费。
+
+全量排查结果：
+
+1. 使用 `rg -n "DatePicker|RangePicker|showTime|picker=|placeholder|presets|开始时间|结束时间|请选择时间|Start date|End date|Select date|Start time|End time" apps/enterprise-web/src -S` 全量扫描企业端源码，当前未发现已有页面落地 Ant Design `DatePicker` / `RangePicker`。
+2. 额外检查了企业端现有筛选页与表单页：
+   - `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.tsx`
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.tsx`
+   - `apps/enterprise-web/src/features/enterprise-pages/accounts-management-board.tsx`
+   - `apps/enterprise-web/src/features/enterprise-pages/roles-management-board.tsx`
+3. 结论：当前企业端“涉及页面清单”为空，即暂无已上线的时间选择器页面需要逐页替换；本轮目标转为先建立统一入口、宽度样式和 lint/typecheck 守卫，避免后续页面继续中英混用或硬编码。
+
+统一后的规则：
+
+1. 单个 `DatePicker` 占位文案统一为 `请选择时间`。
+2. `RangePicker` 占位文案统一为 `['开始时间', '结束时间']`。
+3. 企业端时间筛选字段统一复用 `EnterpriseDateFilter` / `EnterpriseTimeRangeFilter`，不允许页面直接写 `DatePicker/RangePicker`。
+4. 企业端时间筛选字段统一 class `enterprise-time-filter`，宽度为 `width: 100%` 且 `max-width: 280px`，落在 260-320px 统一标准区间内。
+5. 企业端源码中禁止出现 `Start date`、`End date`、`Select date`、`Start time`、`End time` 这类英文时间 placeholder。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/filters/enterprise-time-filter.tsx`
+   - 新增企业端统一时间筛选入口：`EnterpriseDateFilter`、`EnterpriseTimeRangeFilter`。
+   - 集中导出中文 placeholder、共享 class 名和宽度常量，后续页面只消费这一处配置。
+2. `apps/enterprise-web/src/features/enterprise-pages/enterprise-time-filter.typecheck.ts`
+   - 新增轻量运行时断言，锁定统一 placeholder、统一 class 名和 260-320px 范围内的字段宽度常量。
+3. `apps/enterprise-web/src/app/globals.css`
+   - 新增 `.enterprise-time-filter` 共享样式，统一 `width: 100%` 和 `max-width: 280px`。
+4. `apps/enterprise-web/scripts/verify-time-filter-standard.mjs`
+   - 新增企业端时间筛选静态扫描守卫。
+   - 阻止企业端源码出现英文时间 placeholder。
+   - 阻止除统一入口文件外的页面/组件直接使用 `DatePicker`、`RangePicker`，从而避免页面内继续硬编码 placeholder、宽度或样式。
+5. `apps/enterprise-web/package.json`
+   - `lint` 增加时间筛选静态扫描守卫，保证企业端时间筛选规则在常规门禁中自动执行。
+
+未触碰：
+
+- 未改平台端、API、小程序、shared-kernel、Prisma、根依赖或 lockfile。
+- 未为当前页面生造新的时间筛选 UI；因为企业端当前尚无现存 DatePicker/RangePicker 用例，本轮不做无意义页面插入。
+- 未跨端抽公共包；只在 handoff 中记录如后续平台端也需要同类守卫，可考虑另立跨端治理任务。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；新增时间筛选静态守卫输出 `Enterprise time filter standard guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 仅输出 worktree 下多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `git diff --check`：通过。
+
+服务刷新：
+
+1. 本轮改动包含企业端运行时代码与 lint 守卫，但当前没有实际落地时间选择器页面需要视觉复核。
+2. 当前 enterprise-web 临时服务可访问，无需额外修复。
+3. `curl -I --connect-timeout 5 http://127.0.0.1:3002/applications`：HTTP 200。
+
+风险和后续：
+
+1. 当前企业端暂无实际 `DatePicker/RangePicker` 页面，所以这刀主要是“立标准、防回退”，不是替换现存时间筛选控件；后续新页面接时间筛选时必须直接复用统一入口。
+2. lint 守卫当前只覆盖企业端，平台端若也要建立相同静态门禁，应在平台端任务内按同规则落地，不应由本轮跨端改。
+3. 若未来出现日期语义非常明确但仍需与本轮口径区分的页面，需先经组长确认再调整统一文案，不允许页面自行发明 placeholder。
 
 ## 2026-07-01 `ENTERPRISE-RESUME-ACTIONS-PREP-01` 企业端简历动作接入准备
 

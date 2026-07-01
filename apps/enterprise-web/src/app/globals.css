@@ -133,6 +133,11 @@ a {
   overflow-x: auto;
 }
 
+.enterprise-time-filter {
+  width: 100%;
+  max-width: 280px;
+}
+
 /* P0 后台页统一撑满可用高度，避免菜单切换时出现半屏空白。 */
 .enterprise-page-stack {
   width: 100%;
