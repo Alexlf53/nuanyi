@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  ApplyThirdPartyCompanyOnboardingResultInput,
+  CompanyOnboardingAuditConfig,
   CompanyOnboardingAuditTask,
   CompanyOnboardingAuditType,
   CompanyOnboardingAuthStatus,
@@ -8,6 +10,7 @@ import {
   accessibilityTagOptions,
   companyIndustryOptions,
   companyNatureOptions,
+  defaultCompanyOnboardingAuditConfig,
   ReviewCompanyOnboardingInput,
   SubmitCompanyOnboardingInput
 } from './company-onboarding.contracts';
@@ -21,19 +24,23 @@ export class CompanyOnboardingDomainService {
     private readonly repository: CompanyOnboardingRepository
   ) {}
 
-  submit(input: SubmitCompanyOnboardingInput): CompanyOnboardingAuditTask {
+  submit(
+    input: SubmitCompanyOnboardingInput,
+    config: CompanyOnboardingAuditConfig = defaultCompanyOnboardingAuditConfig
+  ): CompanyOnboardingAuditTask {
     this.validateSubmission(input);
 
     const now = new Date().toISOString();
     const uniqueKey = this.buildUniqueKey(input.adminMobile, input.unifiedSocialCreditCode, input.companyName);
+    const initialStatus = this.resolveInitialStatus(config);
 
     return this.repository.savePending({
       auditType: CompanyOnboardingAuditType,
-      authStatus: 'platform_pending',
-      status: 'platform_pending',
+      authStatus: initialStatus,
+      status: initialStatus,
       rejectReason: null,
       submittedAt: now,
-      reviewedAt: null,
+      reviewedAt: initialStatus === 'approved' ? now : null,
       latestUpdatedAt: now,
       uniqueKey,
       reviewerId: null,
@@ -81,7 +88,7 @@ export class CompanyOnboardingDomainService {
   }
 
   list(status?: string): CompanyOnboardingAuditTask[] {
-    return this.repository.listByStatus(status === 'approved' || status === 'rejected' || status === 'platform_pending' ? status : undefined);
+    return this.repository.listByStatus(this.isCompanyOnboardingAuthStatus(status) ? status : undefined);
   }
 
   getById(auditTaskId: string): CompanyOnboardingAuditTask {
@@ -133,6 +140,13 @@ export class CompanyOnboardingDomainService {
       );
     }
 
+    if (task.status === 'third_party_pending' || task.status === 'third_party_failed') {
+      throw new CompanyOnboardingDomainError(
+        CompanyOnboardingErrorCode.TerminalAuditTask,
+        'Company onboarding audit task is waiting for third-party verification'
+      );
+    }
+
     if (task.status === 'approved' || (task.status === 'rejected' && result !== 'approved')) {
       throw new CompanyOnboardingDomainError(
         CompanyOnboardingErrorCode.TerminalAuditTask,
@@ -167,6 +181,59 @@ export class CompanyOnboardingDomainService {
       action: 'review',
       operatorId: input.reviewerId ?? null,
       createdAt: reviewedAt
+    });
+
+    return this.repository.saveReview(reviewedTask);
+  }
+
+  applyThirdPartyVerificationResult(input: ApplyThirdPartyCompanyOnboardingResultInput): CompanyOnboardingAuditTask {
+    const config = input.config ?? defaultCompanyOnboardingAuditConfig;
+    const task = this.getById(input.auditTaskId);
+    const latestTask = this.repository.findLatestByUniqueKey(task.uniqueKey);
+
+    if (!latestTask || latestTask.auditTaskId !== task.auditTaskId) {
+      throw new CompanyOnboardingDomainError(
+        CompanyOnboardingErrorCode.StaleAuditTask,
+        'Company onboarding audit task is not the current latest task'
+      );
+    }
+
+    if (task.status !== 'third_party_pending') {
+      throw new CompanyOnboardingDomainError(
+        CompanyOnboardingErrorCode.TerminalAuditTask,
+        'Company onboarding audit task is not waiting for third-party verification'
+      );
+    }
+
+    const now = new Date().toISOString();
+    const thirdPartyPassed = input.result === 'passed';
+    const nextStatus: CompanyOnboardingAuthStatus = thirdPartyPassed
+      ? this.resolveStatusAfterThirdPartyPassed(config)
+      : this.resolveStatusAfterThirdPartyFailed(config);
+    const reviewedTask = {
+      ...task,
+      authStatus: nextStatus,
+      status: nextStatus,
+      rejectReason: thirdPartyPassed ? null : input.reason?.trim() || '第三方认证失败',
+      reviewedAt: nextStatus === 'approved' || nextStatus === 'rejected' ? now : task.reviewedAt,
+      latestUpdatedAt: now
+    };
+
+    this.repository.appendAuditHistory({
+      auditTaskId: task.auditTaskId,
+      uniqueKey: task.uniqueKey,
+      operation: thirdPartyPassed ? CompanyOnboardingLogOperations.ThirdPartyPassed : CompanyOnboardingLogOperations.ThirdPartyFailed,
+      fromStatus: task.status,
+      toStatus: nextStatus,
+      operatorId: null,
+      reason: input.reason?.trim() || null,
+      createdAt: now
+    });
+    this.repository.appendOperationLog({
+      auditTaskId: task.auditTaskId,
+      action: 'third_party_result',
+      operatorId: null,
+      createdAt: now
     });
 
     return this.repository.saveReview(reviewedTask);
@@ -277,5 +344,31 @@ export class CompanyOnboardingDomainService {
 
   private buildUniqueKey(adminMobile: string, unifiedSocialCreditCode: string, companyName: string): string {
     return `${adminMobile.trim()}|${unifiedSocialCreditCode.trim()}|${companyName.trim()}`;
+  }
+
+  private resolveInitialStatus(config: CompanyOnboardingAuditConfig): CompanyOnboardingAuthStatus {
+    if (config.enableThirdPartyVerification) {
+      return 'third_party_pending';
+    }
+
+    return config.enablePlatformAudit ? 'platform_pending' : 'approved';
+  }
+
+  private resolveStatusAfterThirdPartyPassed(config: CompanyOnboardingAuditConfig): CompanyOnboardingAuthStatus {
+    return config.enablePlatformAudit ? 'platform_pending' : 'approved';
+  }
+
+  private resolveStatusAfterThirdPartyFailed(config: CompanyOnboardingAuditConfig): CompanyOnboardingAuthStatus {
+    return config.enablePlatformAudit ? 'third_party_failed' : 'rejected';
+  }
+
+  private isCompanyOnboardingAuthStatus(status: string | undefined): status is CompanyOnboardingAuthStatus {
+    return (
+      status === 'third_party_pending' ||
+      status === 'third_party_failed' ||
+      status === 'platform_pending' ||
+      status === 'approved' ||
+      status === 'rejected'
+    );
   }
 }

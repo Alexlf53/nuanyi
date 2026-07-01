@@ -8,6 +8,7 @@ import {
 } from '../../../domain/company-onboarding/company-onboarding.contracts';
 import { CompanyOnboardingDomainService } from '../../../domain/company-onboarding/company-onboarding.domain-service';
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
+import { AppConfigService } from '../../../foundation/config/config.service';
 import {
   EnterpriseCompanyOnboardingDto,
   SubmitCompanyOnboardingRequestDto
@@ -20,7 +21,9 @@ export class EnterpriseCompanyOnboardingApplicationService {
     @Inject(CompanyOnboardingDomainService)
     private readonly domainService: CompanyOnboardingDomainService,
     @Inject(EnterpriseSessionService)
-    private readonly enterpriseSessionService: EnterpriseSessionService
+    private readonly enterpriseSessionService: EnterpriseSessionService,
+    @Inject(AppConfigService)
+    private readonly configService: AppConfigService
   ) {}
 
   submit(
@@ -31,7 +34,12 @@ export class EnterpriseCompanyOnboardingApplicationService {
       const session = this.enterpriseSessionService.resolve(sessionHeaders);
       this.enterpriseSessionService.assertCompanyScope(session, input.companyId);
 
-      return this.toDto(this.domainService.submit(this.toDomainInput(session.companyId, session.accountId ?? '', input)));
+      return this.toDto(
+        this.domainService.submit(this.toDomainInput(session.companyId, session.accountId ?? '', input), {
+          enableThirdPartyVerification: this.configService.enableCompanyOnboardingThirdPartyVerification,
+          enablePlatformAudit: this.configService.enableCompanyOnboardingPlatformAudit
+        })
+      );
     } catch (error) {
       mapCompanyOnboardingDomainError(error);
     }

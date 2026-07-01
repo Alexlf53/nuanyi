@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import { SharedErrorCode } from '@nuanyi/shared-kernel';
+import { EnterpriseCompanyOnboardingApplicationService } from '../src/modules/apps/enterprise/company-onboarding/company-onboarding.application-service';
 import { CompanyOnboardingDomainService } from '../src/modules/domain/company-onboarding/company-onboarding.domain-service';
 import {
+  CompanyOnboardingAuditConfig,
   CompanyIndustry,
   CompanyNature,
   SubmitCompanyOnboardingInput
 } from '../src/modules/domain/company-onboarding/company-onboarding.contracts';
 import { CompanyOnboardingErrorCode } from '../src/modules/domain/company-onboarding/company-onboarding.errors';
 import { CompanyOnboardingRepository } from '../src/modules/domain/company-onboarding/company-onboarding.repository';
+import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
+import { AppConfigService } from '../src/modules/foundation/config/config.service';
 
 const basePayload: SubmitCompanyOnboardingInput = {
   companyId: 'company-current-guard',
@@ -107,7 +111,157 @@ function runRejectedLatestCanBeApprovedRegression() {
   assert.equal(approvedTask.rejectReason, null);
 }
 
+function runAuditFlagSubmissionRegression() {
+  const cases: Array<{
+    name: string;
+    config: CompanyOnboardingAuditConfig;
+    expectedStatus: 'third_party_pending' | 'platform_pending' | 'approved';
+  }> = [
+    {
+      name: 'platform audit only',
+      config: { enableThirdPartyVerification: false, enablePlatformAudit: true },
+      expectedStatus: 'platform_pending'
+    },
+    {
+      name: 'no third-party verification and no platform audit',
+      config: { enableThirdPartyVerification: false, enablePlatformAudit: false },
+      expectedStatus: 'approved'
+    },
+    {
+      name: 'third-party verification before platform audit',
+      config: { enableThirdPartyVerification: true, enablePlatformAudit: true },
+      expectedStatus: 'third_party_pending'
+    },
+    {
+      name: 'third-party verification without platform audit',
+      config: { enableThirdPartyVerification: true, enablePlatformAudit: false },
+      expectedStatus: 'third_party_pending'
+    }
+  ];
+
+  for (const item of cases) {
+    const service = createService();
+    const index = cases.indexOf(item);
+    const task = service.submit(
+      {
+        ...basePayload,
+        companyId: `company-flags-${index}`,
+        companyName: `开关组合${index}公司`,
+        unifiedSocialCreditCode: `91310000MA1F${String(index).padStart(6, '0')}`
+      },
+      item.config
+    );
+
+    assert.equal(task.status, item.expectedStatus, item.name);
+    assert.equal(task.authStatus, item.expectedStatus, item.name);
+    assert.notEqual(task.status, 'risk_review', item.name);
+  }
+}
+
+function runThirdPartyResultRegression() {
+  const service = createService();
+  const pendingPlatformTask = service.submit(
+    {
+      ...basePayload,
+      companyId: 'company-third-party-platform-pass',
+      companyName: '三方通过待平台公司',
+      unifiedSocialCreditCode: '91310000MA1FLG1010'
+    },
+    { enableThirdPartyVerification: true, enablePlatformAudit: true }
+  );
+
+  const platformPendingTask = service.applyThirdPartyVerificationResult({
+    auditTaskId: pendingPlatformTask.auditTaskId,
+    result: 'passed',
+    reason: '第三方认证通过',
+    config: { enableThirdPartyVerification: true, enablePlatformAudit: true }
+  });
+
+  assert.equal(platformPendingTask.status, 'platform_pending');
+  assert.equal(platformPendingTask.rejectReason, null);
+
+  const directApprovedTask = service.submit(
+    {
+      ...basePayload,
+      companyId: 'company-third-party-direct-pass',
+      companyName: '三方通过直通公司',
+      unifiedSocialCreditCode: '91310000MA1FLG1020'
+    },
+    { enableThirdPartyVerification: true, enablePlatformAudit: false }
+  );
+
+  const approvedTask = service.applyThirdPartyVerificationResult({
+    auditTaskId: directApprovedTask.auditTaskId,
+    result: 'passed',
+    config: { enableThirdPartyVerification: true, enablePlatformAudit: false }
+  });
+
+  assert.equal(approvedTask.status, 'approved');
+
+  const rejectedTask = service.submit(
+    {
+      ...basePayload,
+      companyId: 'company-third-party-fail',
+      companyName: '三方失败公司',
+      unifiedSocialCreditCode: '91310000MA1FLG1030'
+    },
+    { enableThirdPartyVerification: true, enablePlatformAudit: false }
+  );
+
+  const failedTask = service.applyThirdPartyVerificationResult({
+    auditTaskId: rejectedTask.auditTaskId,
+    result: 'failed',
+    reason: '第三方认证失败',
+    config: { enableThirdPartyVerification: true, enablePlatformAudit: false }
+  });
+
+  assert.equal(failedTask.status, 'rejected');
+  assert.equal(failedTask.rejectReason, '第三方认证失败');
+}
+
+function runApplicationConfigRegression() {
+  const previousThirdParty = process.env.ENABLE_COMPANY_ONBOARDING_THIRD_PARTY_VERIFICATION;
+  const previousPlatformAudit = process.env.ENABLE_COMPANY_ONBOARDING_PLATFORM_AUDIT;
+
+  try {
+    process.env.ENABLE_COMPANY_ONBOARDING_THIRD_PARTY_VERIFICATION = 'false';
+    process.env.ENABLE_COMPANY_ONBOARDING_PLATFORM_AUDIT = 'false';
+
+    const service = new EnterpriseCompanyOnboardingApplicationService(
+      createService(),
+      new EnterpriseSessionService(),
+      new AppConfigService()
+    );
+    const result = service.submit(
+      { companyId: 'company-app-config', accountId: '13900007777' },
+      {
+        ...basePayload,
+        companyId: 'company-app-config',
+        companyName: '配置直通公司',
+        unifiedSocialCreditCode: '91310000MA1FLG1040'
+      }
+    );
+
+    assert.equal(result.authStatus, 'approved');
+  } finally {
+    if (previousThirdParty === undefined) {
+      delete process.env.ENABLE_COMPANY_ONBOARDING_THIRD_PARTY_VERIFICATION;
+    } else {
+      process.env.ENABLE_COMPANY_ONBOARDING_THIRD_PARTY_VERIFICATION = previousThirdParty;
+    }
+
+    if (previousPlatformAudit === undefined) {
+      delete process.env.ENABLE_COMPANY_ONBOARDING_PLATFORM_AUDIT;
+    } else {
+      process.env.ENABLE_COMPANY_ONBOARDING_PLATFORM_AUDIT = previousPlatformAudit;
+    }
+  }
+}
+
 runCurrentGuardRegression();
 runRejectedLatestCanBeApprovedRegression();
+runAuditFlagSubmissionRegression();
+runThirdPartyResultRegression();
+runApplicationConfigRegression();
 
 console.log('company onboarding current guard regression passed');

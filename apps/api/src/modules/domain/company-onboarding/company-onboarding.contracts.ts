@@ -8,9 +8,24 @@ export const CompanyOnboardingAuditType = 'company_onboarding';
 
 export type CompanyOnboardingAuditType = typeof CompanyOnboardingAuditType;
 
-export type CompanyOnboardingAuthStatus = 'platform_pending' | 'approved' | 'rejected';
+export type CompanyOnboardingAuthStatus =
+  | 'third_party_pending'
+  | 'third_party_failed'
+  | 'platform_pending'
+  | 'approved'
+  | 'rejected';
 
 export type CompanyOnboardingReviewResult = 'approved' | 'rejected';
+
+export interface CompanyOnboardingAuditConfig {
+  enableThirdPartyVerification: boolean;
+  enablePlatformAudit: boolean;
+}
+
+export const defaultCompanyOnboardingAuditConfig: CompanyOnboardingAuditConfig = {
+  enableThirdPartyVerification: false,
+  enablePlatformAudit: true
+};
 
 export const companyNatureOptions = [
   '民营企业',
@@ -121,6 +136,8 @@ export interface CompanyOnboardingAuditTask {
 
 export const CompanyOnboardingLogOperations = {
   Submit: '企业提交审核',
+  ThirdPartyPassed: '第三方认证通过',
+  ThirdPartyFailed: '第三方认证失败',
   Approve: '平台审核通过',
   Reject: '平台审核驳回'
 } as const satisfies Record<string, CompanyOnboardingLogOperation>;
@@ -138,7 +155,7 @@ export interface CompanyOnboardingAuditHistoryEntry {
 
 export interface CompanyOnboardingOperationLogEntry {
   auditTaskId: string;
-  action: 'submit' | 'review';
+  action: 'submit' | 'third_party_result' | 'review';
   operatorId: string | null;
   createdAt: string;
 }
@@ -148,6 +165,15 @@ export interface ReviewCompanyOnboardingInput {
   result: CompanyOnboardingReviewResult;
   rejectReason?: string;
   reviewerId?: string;
+}
+
+export type ThirdPartyCompanyOnboardingResult = 'passed' | 'failed';
+
+export interface ApplyThirdPartyCompanyOnboardingResultInput {
+  auditTaskId: string;
+  result: ThirdPartyCompanyOnboardingResult;
+  reason?: string;
+  config?: CompanyOnboardingAuditConfig;
 }
 
 export interface CompanyOnboardingAuditLogsQuery {

@@ -88,6 +88,11 @@ const companyOnboardingTask: CompanyOnboardingAuditTaskDto = {
   status: AuditStatus.PlatformPending,
   submittedAt: '2026-06-29T10:00:00.000Z',
 };
+const thirdPartyPendingCompanyOnboardingTask: CompanyOnboardingAuditTaskDto = {
+  ...companyOnboardingTask,
+  auditTaskId: 'audit-company-third-party-1',
+  status: AuditStatus.ThirdPartyPending,
+};
 const reviewRequest: ReviewCompanyOnboardingRequestDto = {
   result: 'rejected',
   rejectReason: '营业执照照片不清晰',
@@ -102,6 +107,7 @@ const onboardingLogs: CompanyOnboardingAuditLogsDto = {
   },
   logs: [
     { operation: '企业提交审核', time: '2026-06-29T10:00:00.000Z', remark: null },
+    { operation: '第三方认证通过', time: '2026-06-29T10:30:00.000Z', remark: null },
     { operation: '平台审核驳回', time: '2026-06-29T11:00:00.000Z', remark: '资料不清晰' },
     { operation: '平台审核通过', time: '2026-06-29T12:00:00.000Z', remark: null },
   ],
@@ -200,6 +206,7 @@ void legacyApplicationLabel;
 void legacyJobReadPermission;
 void platformAuditPermission;
 void companyOnboardingTask;
+void thirdPartyPendingCompanyOnboardingTask;
 void reviewRequest;
 void onboardingLogs;
 void staleAuditTaskError;

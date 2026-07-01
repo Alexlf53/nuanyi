@@ -155,7 +155,12 @@ export interface CompanyOnboardingAuditTaskDto {
   landlinePhone?: string;
   status: Extract<
     AuditStatus,
-    AuditStatus.PlatformPending | AuditStatus.RiskReview | AuditStatus.Approved | AuditStatus.Rejected
+    | AuditStatus.ThirdPartyPending
+    | AuditStatus.ThirdPartyFailed
+    | AuditStatus.PlatformPending
+    | AuditStatus.RiskReview
+    | AuditStatus.Approved
+    | AuditStatus.Rejected
   >;
   submittedAt: string;
   reviewedAt?: string;
@@ -166,6 +171,8 @@ export interface CompanyOnboardingAuditTaskDto {
 
 export type CompanyOnboardingLogOperation =
   | '企业提交审核'
+  | '第三方认证通过'
+  | '第三方认证失败'
   | '平台审核通过'
   | '平台审核驳回';
 
