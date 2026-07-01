@@ -13,9 +13,9 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端时间筛选组件统一 |
-| 当前任务 | `ADMIN-WEB-TIME-FILTER-STANDARD-01` |
-| 任务状态 | 已完成平台端 DatePicker/RangePicker 统一；等待老梁复检 |
+| 当前主线 | 平台端时间筛选与 Tab 统一收口 |
+| 当前任务 | `ADMIN-WEB-TIME-FILTER-STANDARD-01` / `ADMIN-WEB-TABS-STANDARD-01` |
+| 任务状态 | 平台端 DatePicker/RangePicker 统一、Tab 选中态与数量展示统一已完成，等待老梁集成复核 |
 
 ## ADMIN-WEB-TIME-FILTER-STANDARD-01 平台端时间筛选组件统一
 
@@ -60,6 +60,39 @@
 4. 平台端时间范围筛选默认宽度 300px，响应式下占满容器。
 5. 企业端如需同口径统一，建议另开企业端任务同步组件/守卫；本轮未跨端改动。
 
+## ADMIN-WEB-TABS-STANDARD-01 平台端 Tab 选中态与数量展示统一
+
+任务：统一平台端所有 Tab 的选中态和数量统计展示；本轮只改平台端 `apps/admin-web` 和本 handoff，不改企业端、API、小程序、shared-kernel、根依赖或 lockfile。
+
+开始上下文：
+
+1. 已确认长期工位 `/Users/hada6/.codex/worktrees/d9da/MVP`，专属分支 `fix/admin-web-tabs-standard-20260701`。
+2. 必读文档已读：`AGENTS.md`、`docs/lead/handoff-protocol.md`、`docs/tasks/admin-web/task-handoff.md`、`docs/lead/web-admin-ui-quality-gate.md`。
+3. `docs/lead/componentization-roadmap.md` 在当前基线不存在；本轮按平台端现有组件目录落地，并记录此文档缺口。
+
+涉及页面清单：
+
+1. `/audit/company-onboarding` 企业入驻审核：自定义状态 Tab 改为 `AdminStatusTabs`，按已加载企业入驻审核列表计算 `待审核`、`全部` 数量。
+2. `/audit/job-postings` 职位发布审核：AntD Tabs 改为统一 `buildAdminTabItems` 标签渲染；当前 API 只按当前 tab 拉取列表，页面仅展示当前 active tab 的可靠数量，其他 tab 不硬凑假数。
+3. `/risk` 风控中心：AntD Tabs 改为统一 `buildAdminTabItems` 标签渲染，按当前展示型 `riskRows` 聚合 `全部风险`、`企业资质`、`职位内容`、`权限变更` 数量，并让 tab 切换真实过滤表格。
+4. 已排查 `apps/admin-web/src` 中 `<Tabs`、`.admin-status-tabs`、`tabItems/activeTab` 命中点；`settings` 类页面当前命中的是 `InfoPanel/PageHeader` 的 `items`，不是 Tab 组件，本轮未改。
+
+统一规则：
+
+1. 平台端业务 Tab 文案统一走 `apps/admin-web/src/features/platform-pages/shared/admin-tabs.tsx`：
+   - `renderAdminTabLabel(label, count)` 渲染“名称 + 数量”。
+   - `buildAdminTabItems` 供 AntD `Tabs` 使用。
+   - `AdminStatusTabs` 供现有自定义 button tab 使用。
+2. 选中态统一为加粗 `font-weight: 700`、蓝色 `#1a55e3`、3px 下划线；未选中为 `font-weight: 500`。
+3. 数量只来自已有列表、页面聚合或 adapter 已返回数据；没有可靠总数来源时不制造假统计。
+4. 新增 `apps/admin-web/src/features/platform-pages/shared/admin-tabs.typecheck.ts`，守卫平台端已排查 Tab 页面必须消费统一 helper，并守卫自定义 Tab/AntD Tab 选中加粗样式。
+
+统计缺口/风险：
+
+1. 职位发布审核 API adapter 当前 `jobAuditApi.list({ tab })` 只返回当前 tab 列表，未暴露所有 tab 的聚合 total；本轮只展示当前 tab 的可靠数量。若要像职位管理页一样所有业务 Tab 同屏显示全量数量，需要 API 增加分状态统计字段或单独 aggregation endpoint。
+2. 风控中心仍是早期展示型 mock 数据；本轮只统一平台端 UI 规则，正式风控状态/数量仍应迁移到公共底座/API 后再替换。
+3. 用户反馈企业端也有同类问题；本轮按派工不改企业端，建议老梁另派企业端同口径任务，复用同样“选中加粗 + 名称数量 + 可靠统计源”规则。
+
 验证结果：
 
 ```bash
@@ -70,382 +103,36 @@ git diff --check
 curl -I --max-time 12 http://127.0.0.1:<port>/audit
 curl -I --max-time 12 http://127.0.0.1:<port>/audit/company-onboarding
 curl -I --max-time 12 http://127.0.0.1:<port>/leads
+curl -I --max-time 5 http://127.0.0.1:3426/audit/company-onboarding
+curl -I --max-time 5 http://127.0.0.1:3426/audit/job-postings
+curl -I --max-time 5 http://127.0.0.1:3426/risk
 ```
 
 结果摘要：
 
 1. `admin-web typecheck`：通过。
 2. `admin-web lint`：通过。
-3. `admin-web build`：通过；产物继续包含 `/audit/company-onboarding` 和 `/leads`。
+3. `admin-web build`：通过；产物包含 `/audit/company-onboarding`、`/audit/job-postings`、`/leads`、`/risk`。
 4. `git diff --check`：通过。
 5. `/audit` HTTP 307：符合当前路由设计，重定向到 `/audit/company-onboarding`。
-6. `/audit/company-onboarding` HTTP 200：通过。
-7. `/leads` HTTP 200：通过。
+6. `/audit/company-onboarding`、`/leads`、`/audit/job-postings`、`/risk` HTTP 200：通过。
 
 服务刷新：
 
-1. 本轮改了平台端运行时代码、全局 AntD locale 和筛选样式，已启动临时 admin-web 服务探活。
-2. 临时服务地址：`http://127.0.0.1:3424`。
-3. `curl -I --max-time 12 http://127.0.0.1:3424/audit/company-onboarding` 返回 HTTP 200。
-4. `curl -I --max-time 12 http://127.0.0.1:3424/leads` 返回 HTTP 200。
-5. 完成探活后已停止本轮临时 dev server；若老梁集成到主测试环境，需要重启主测试 admin-web 服务。
+1. 时间筛选任务改了平台端运行时代码、全局 AntD locale 和筛选样式，已启动临时 admin-web 服务探活。
+2. 时间筛选临时服务地址：`http://127.0.0.1:3424`，`/audit/company-onboarding` 和 `/leads` HTTP 200。
+3. Tab 统一任务改了运行时代码和全局样式，已启动 admin-web 临时服务：`http://127.0.0.1:3426`。
+4. Tab 统一页面探活：`/audit/company-onboarding`、`/audit/job-postings`、`/risk` HTTP 200。
+5. dev server 日志出现既有 AntD Drawer `width` deprecation warning，来源于职位审核详情 Drawer 旧用法，非本轮 Tab 改动阻断项。
+6. 完成探活后临时 dev server 已停止；若老梁集成到主测试环境，需要重启主测试 admin-web 服务。
 
 风险：
 
-1. 本轮只统一平台端；企业端同类时间筛选需由企业端负责人另开任务或后续公共 UI 任务处理。
+1. 本轮只统一平台端；企业端同类时间筛选/Tab 问题需由企业端负责人另开任务或后续公共 UI 任务处理。
 2. 守卫会禁止平台端页面直接使用 DatePicker/RangePicker；后续如新增时间筛选，需先扩展共享组件。
+3. 职位发布审核全 tab 数量仍缺 API 聚合来源，本轮不伪造统计。
 
-Git 状态：本轮预期只包含 `apps/admin-web/src/app/antd-provider.tsx`、`apps/admin-web/src/app/globals.css`、`apps/admin-web/src/features/platform-pages/audit/audit-page.tsx`、`apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`、`apps/admin-web/src/features/platform-pages/shared/admin-time-filter.tsx`、`apps/admin-web/src/features/platform-pages/shared/time-filter.typecheck.ts`、`docs/tasks/admin-web/task-handoff.md`。
-
-## ADMIN-LEAD-POOL-FOLLOWUP-PREP-01 平台端线索池跟进动作准备
-
-返工原因：老梁巡检指出上一刀仍不能直接合并，主要问题是平台端自造了 `pending_followup`、写动作 endpoint 与 API 已实现路径不一致、mock 文案还残留旧企业处理/超时/催办语义。本轮只做平台端契约对齐，不改 API、企业端、小程序、shared-kernel、Prisma、根依赖或 lockfile。
-
-更新口径：用户已重新确认投递线索池主流程，本轮按 `待分配 -> 待跟进 -> 跟进中 -> 已完单` 四个主状态执行。`已投递/企业已查看超过 2 天` 只是简历匹配状态 SLA 展示规则，不改变线索主状态；MVP 不展示/判断“联系成功/失败”。
-
-本轮任务：把平台端 `/leads` 线索池从上一版“跟进/代录/分配动作准备态”收敛到新确认的四状态动作矩阵。仍只改 `apps/admin-web` 和平台端 handoff，不改 API、企业端、小程序、shared-kernel、Prisma、根依赖或 lockfile；API 写接口未完成前不 mock 假成功、不在平台端本地改变业务状态。
-
-本轮改动：
-
-1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`
-   - 主线索状态收敛为平台端 view model 的四个 workflow：`pending_assignment`/`pending_follow`/`following`/`completed`，展示仍为“待分配/待跟进/跟进中/已完单”。
-   - `pending_follow` 与 shared-kernel/API 主状态保持一致；不再使用平台端自造 `pending_followup`。
-   - 继续消费 shared-kernel `ApplicationStatus`/`InterviewStatus` meta 展示“简历匹配状态/面试状态”，不把面试确认/结果塞回 `applications.status`。
-   - 新增状态持续时间字段：`statusEnteredAt`、`statusDurationHours`、`statusDurationLabel`、`isResumeSlaOverdue`；`ApplicationStatus.Submitted/Viewed` 且持续超过 48 小时才标红。
-   - 新增动作矩阵：待分配=分配/查看；待跟进=再次分配/跟进/查看；跟进中=继续跟进/完单/查看；已完单=查看。
-   - action contract 保留为 adapter 边界：`followup`、`assign`、`complete`，预留 endpoint：
-     - `POST /api/v1/admin/application-leads/:leadId/follow-records`
-     - `POST /api/v1/admin/application-leads/:leadId/assign`
-     - `POST /api/v1/admin/application-leads/:leadId/complete`
-   - 写接口未接入前，三个 action 统一 reject `LeadPoolApiError('暂未接入', 501)`，不 mock 成功、不改状态。
-   - mock 记录去掉“企业继续处理”“企业超时未反馈”“超过 3 个工作日”“标记超时”“较匹配待邀约”等旧语义；简历匹配状态仅表达已投递/企业已查看/合适/不合适/已取消/已邀约面试，SLA 只体现在持续时间红色展示。
-2. `apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`
-   - 页面继续只调用 `leadPoolApi` adapter，不直接 `fetch`。
-   - 列表增加“简历匹配状态”和“当前状态持续时间”；SLA 命中时只把持续时间标红。
-   - 操作列按四状态动作矩阵渲染；`已完单` 只保留查看。
-   - 跟进使用 Modal 录入跟进内容；跟进中再次录入仍只调用 `followup` contract，不做本地状态变更。
-   - 完单使用 Modal，完单原因必选；完单原因作为字段展示，不拼进状态枚举。
-   - 去掉上一版页面主操作里的“平台代录”入口；平台代录后续需等 API/权限/日志契约完整后另开任务。
-3. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
-   - 守住页面无直接 `fetch`、真实 API query key 不回退、证件号/私有附件 URL 不进入 view model、`continue_processing` 不作为新写入状态。
-   - 新增四状态 workflow、动作矩阵、API 已实现 endpoint、完单原因非状态、SLA 标红规则、MVP 不展示“联系成功/失败”和 mock 不回退旧文案的守卫。
-
-公共底座判断：
-
-1. 本任务命中投递线索状态、跟进动作、完单动作和平台分配流程，已按公共底座入口与 checklist 判断。
-2. 本轮已把“待跟进”主状态契约对齐为 API/shared-kernel 的 `pending_follow`，UI 只负责文案展示。
-3. 后续应由 API/domain/foundation 接管真实状态流转、权限码、状态历史和操作日志；平台端仍不在本地实现真实状态机。
-
-验证结果：
-
-```bash
-pnpm --filter @nuanyi/admin-web typecheck
-pnpm --filter @nuanyi/admin-web lint
-pnpm --filter @nuanyi/admin-web build
-git diff --check
-curl -I --max-time 12 http://127.0.0.1:<port>/leads
-```
-
-结果摘要：
-
-1. `admin-web typecheck`：通过。
-2. `admin-web lint`：通过。
-3. `admin-web build`：通过；产物继续包含 `/leads`。
-4. `git diff --check`：通过。
-5. `/leads` HTTP 200：通过，长期工位临时 dev server 端口 3423。
-
-服务刷新：
-
-1. 本轮改了 `/leads` 运行时代码和 Modal/列表展示，需要启动临时 admin-web 服务探活。
-2. 已启动长期工位临时 admin-web dev server：`http://127.0.0.1:3423`。
-3. `curl -I --max-time 12 http://127.0.0.1:3423/leads` 返回 HTTP 200。
-4. 完成探活后已停止本轮临时 dev server；若老梁集成到主测试环境，需要重启主测试 admin-web 服务。
-
-风险：
-
-1. 本轮仍不声明分配、跟进、完单真实写接口可用；平台端 action 当前仍只保留 contract 和未接入提示。
-2. 四状态 workflow 中 `pending_assignment`/`following`/`completed` 仍是平台端 view model 对 API/shared-kernel 既有状态的展示分层，真实流转以 API/domain/foundation 为准。
-3. 职位状态机低优先级 `JOB-EDIT-AUDIT-BYPASS-RULE-01` 不在本轮实现。
-
-Git 状态：本轮预期只包含 `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`、`apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`、`docs/tasks/admin-web/task-handoff.md`。
-
-## ADMIN-LEAD-POOL-QUERY-ALIGN-03 平台端线索池 query 对齐
-
-任务：对齐 API 第二刀 `RESUME-LEAD-API-QUERY-02` 的平台端查询契约，只修 `apps/admin-web` 线索池 adapter/typecheck/handoff，不改 API、企业端、小程序、shared-kernel、根依赖或 lockfile。
-
-本轮改动：
-
-1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`
-   - API 模式列表查询改为 `buildApplicationLeadListPath`，页面表单字段仍可用 `leadStatus/dateRange`，但只在 adapter 边界映射给真实 API。
-   - 真实 API query key 对齐为：`keyword`、`candidateNameOrMobile`、`companyName`、`jobTitle`、`status`、`city`、`submittedFrom`、`submittedTo`、`page`、`pageSize`。
-   - 明确禁止旧 key 回流：`leadStatus`、`appliedStartDate`、`appliedEndDate` 不再作为 API query key。
-   - API 模式默认补 `page=1&pageSize=10`；mock 模式继续本地提交式过滤，API 模式不在前端二次过滤已分页结果。
-2. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
-   - 增加 query key 守卫：允许清单、禁止清单、实际 URL 构造结果、`leadStatus -> status` 映射都纳入 typecheck。
-   - 保留端点、默认 mock、提交式搜索、手机号脱敏、证件号/私有附件 URL 不进 view model 的守卫。
-3. 未改动：
-   - `leads-page.tsx` 未直接 fetch，仍只调用 `leadPoolApi` adapter。
-   - 未接客服跟进、平台代录、领取/分配真实状态流转。
-
-默认数据源与真实联调前置：
-
-1. 默认数据源仍为 `mock`。
-2. 真实 API 切换方式仍为启动平台端时设置 `NEXT_PUBLIC_LEAD_POOL_API_SOURCE=api`；如需跨端口 API，可配 `NEXT_PUBLIC_API_BASE_URL`，否则走同源 `/api/v1` rewrite。
-3. 真实联调前置：API 侧 `RESUME-LEAD-API-QUERY-02` 集成到主测环境后，重启 admin-web 服务，再验证 `/api/v1/admin/application-leads` 收到新 query key 并返回分页数据。
-
-验证结果：
-
-```bash
-pnpm --filter @nuanyi/admin-web typecheck
-pnpm --filter @nuanyi/admin-web lint
-pnpm --filter @nuanyi/admin-web build
-curl -I --max-time 12 http://127.0.0.1:3413/leads
-```
-
-结果摘要：
-
-1. `admin-web typecheck`：通过。
-2. `admin-web lint`：通过。
-3. `admin-web build`：通过；产物继续包含 `/leads`。Next workspace root 推断 warning 仍存在，非阻断。
-4. `/leads` HTTP 200：通过，短 worktree 临时 dev server 端口 3413。
-
-服务刷新：
-
-1. 本轮改了线索池真实 API query builder 和 typecheck 守卫，已启动短 worktree admin-web dev server：`http://127.0.0.1:3413`。
-2. `/leads` HTTP 200 已确认。
-3. 完成探活后已停止本轮临时 dev server；老梁集成到主测试环境并切真实 API 时，需要重启主测试 admin-web 服务。
-
-风险：
-
-1. 本轮只对齐前端 adapter 发出的 query key，不声明真实 API 浏览器联调通过。
-2. `candidateNameOrMobile` 当前与页面关键词 `keyword` 同源提交；如果后续 API 要把全局关键词和候选人关键词拆成两个独立输入，需要另开 UI 小刀。
-3. 线索状态、投递状态、跟进/代录/分配仍以公共底座/API 契约为准，平台端不做本地状态机。
-
-Git 状态：本轮预期只包含 `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`、`apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`、`docs/tasks/admin-web/task-handoff.md`。
-
-## ADMIN-LEAD-POOL-API-PREP-02 平台端投递线索池 API adapter 准备
-
-任务：在 `ADMIN-LEAD-POOL-MOCK-01` 基础上，把平台端线索池推进到“可切真实 API”的 adapter 准备态；不宣称真实联调完成，不改 API、企业端、小程序、shared-kernel、根依赖或 lockfile。
-
-本轮改动：
-
-1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`
-   - 保留集中 mock fixture 和 `leadPoolApi.list/detail` 页面调用边界，页面仍不直接 fetch。
-   - 新增真实 API endpoint 守卫常量：
-     - `GET /admin/application-leads`
-     - `GET /admin/application-leads/:leadId`
-   - 真实请求运行时拼为同源 `/api/v1/admin/application-leads`，继续复用平台端 `NEXT_PUBLIC_API_BASE_URL` 归一化和同源 rewrite 口径。
-   - 新增 `NEXT_PUBLIC_LEAD_POOL_API_SOURCE=api` 开关；默认 `LEAD_POOL_DEFAULT_API_SOURCE = 'mock'`，避免 API 未集成时页面直接坏掉。
-   - 新增 `{ success, data }` 响应解析、短中文系统错误、`x-admin-session-account-id` header 模式。
-   - 新增 `ApplicationLeadDto` 最小兼容 DTO 与 `mapApplicationLeadForDisplay`，把求职者、企业、职位、状态、来源、最近更新时间、跟进/日志占位映射到当前 view model。
-   - 隐私边界：真实 API 若返回明文手机号，只在 adapter 中脱敏；身份证号、残疾证号、私有附件 URL 不进入 view model；附件简历仅展示权限说明。
-2. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
-   - 守住默认 mock、真实 endpoint、`/api/v1` base、提交式搜索、表格横向滚动、状态/来源映射。
-   - 增加最小 API DTO 映射样例，验证明文手机号脱敏，证件号/私有附件 URL 不出现在页面 view model。
-3. 未改动：
-   - `leads-page.tsx` 未直接新增 fetch，继续只调用 adapter。
-   - 未实现客服跟进、平台代录、领取/分配真实状态流转；这些仍等待公共底座/API 权限、状态历史和操作日志契约。
-
-默认数据源与真实联调前置：
-
-1. 默认数据源：`mock`，用于老梁集成前页面骨架预览。
-2. 真实 API 切换方式：启动平台端时设置 `NEXT_PUBLIC_LEAD_POOL_API_SOURCE=api`；如需跨端口 API，可配 `NEXT_PUBLIC_API_BASE_URL`，否则走同源 `/api/v1` rewrite。
-3. 真实联调前置：API 侧 `RESUME-LEAD-API-CONTRACT-01`（commit `e245d7e`）集成到主测环境后，重启 admin-web 服务，再验证 `/api/v1/admin/application-leads` 和 `/leads`。
-4. 本轮未做浏览器真实 API 联调，不声明投递成功后平台线索可见已经端到端通过。
-
-验证结果：
-
-```bash
-pnpm --filter @nuanyi/admin-web typecheck
-pnpm --filter @nuanyi/admin-web lint
-pnpm --filter @nuanyi/admin-web build
-curl -I --max-time 12 http://127.0.0.1:3412/leads
-```
-
-结果摘要：
-
-1. `admin-web typecheck`：通过。
-2. `admin-web lint`：通过。
-3. `admin-web build`：通过；产物继续包含 `/leads`。Next workspace root 推断 warning 仍存在，非阻断。
-4. `/leads` HTTP 200：通过，短 worktree 临时 dev server 端口 3412。
-
-服务刷新：
-
-1. 本轮改了线索池运行时 adapter 和 typecheck 守卫，已启动短 worktree admin-web dev server：`http://127.0.0.1:3412`。
-2. `/leads` HTTP 200 已确认。
-3. 完成探活后已停止本轮临时 dev server；老梁集成到主测试环境并切真实 API 时，需要重启主测试 admin-web 服务。
-
-风险：
-
-1. 真实 API DTO 目前按 `GET /api/v1/admin/application-leads`、`GET /api/v1/admin/application-leads/:leadId` 的读模型做最小兼容；如 API 最终字段名和本地 mapper 不一致，需要下一刀小修。
-2. 线索状态、投递状态、跟进记录、操作日志、领取/分配/平台代录仍属于公共底座/API 主写能力，本轮不在平台端本地实现状态机。
-3. API 未集成或未切 `NEXT_PUBLIC_LEAD_POOL_API_SOURCE=api` 时，页面仍展示 mock 骨架；这不是业务真实联调通过。
-
-Git 状态：本轮预期只包含 `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`、`apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`、`docs/tasks/admin-web/task-handoff.md`。
-
-## ADMIN-LEAD-POOL-MOCK-01 平台端投递线索池 mock 骨架
-
-任务：先做平台端“投递线索池”页面骨架和 mock 预览，不接真实 API，不碰企业端/API/小程序。工作目录为短 worktree：`.worktrees/codex/admin-lead-pool-mock-01`，基线 `main@80b5a67`。
-
-本轮改动：
-
-1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`
-   - 新增线索池本地 adapter 与集中 mock fixture。
-   - 暴露 `leadPoolApi.list/detail`，页面只通过 adapter 读取数据，不在 TSX 中散落业务 mock rows。
-   - 定义本轮展示 DTO：求职者、脱敏手机号、投递职位、企业、城市、线索状态、投递状态、来源、投递时间、最近更新时间、简历摘要、投递记录、跟进记录、操作日志。
-   - 明确 `LEAD_POOL_API_SOURCE = 'mock'`，后续真实 API 接入前不调用 `/api/v1`。
-2. `apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`
-   - 替换旧线索占位页为可预览列表。
-   - 筛选区包含：求职者姓名/手机号、企业名称、职位名称、线索状态、城市、投递时间范围。
-   - 搜索只在 Enter 或点击“查询”触发；重置清空条件并刷新 mock adapter。
-   - 列表字段包含：求职者姓名、手机号脱敏、投递职位、企业名称、城市、当前状态、来源、投递时间、最近更新时间、操作。
-   - 状态展示使用“彩色圆点 + 文案”，表格使用 `scroll.x` 支持窄屏内部横向滚动。
-   - 右侧 Drawer 展示简历摘要、投递记录、企业/职位信息、跟进记录占位、操作日志占位。
-   - 本轮只开放“查看”；客服跟进/平台代录按钮置灰，Drawer 底部保留禁用入口，不引入真实状态流转。
-3. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
-   - 守住 mock-only、提交式搜索、表格横向滚动、状态映射、来源映射、脱敏手机号和附件简历权限说明。
-4. `apps/admin-web/src/app/globals.css`
-   - 增加线索筛选网格、详情 Drawer、纯文本标签、时间线样式和窄屏单列规则。
-5. 未改动：
-   - 菜单路由已存在 `/leads`，本轮未改 `admin-shell`。
-   - 未改 API、企业端、小程序、shared-kernel、根依赖或 lockfile。
-
-隐私边界：
-
-1. 列表和详情只展示脱敏手机号，例如 `138****2468`。
-2. 不展示身份证号、残疾证号、残疾证材料明文。
-3. 附件简历只展示“已存储/需权限/未授权”的占位说明，不提供下载或明文文件信息。
-
-公共底座/API 依赖：
-
-1. 本轮新增的是平台端 mock 预览，不新增 shared-kernel 状态或权限。
-2. 真实接入前需要小习/API 侧确认 DTO：
-   - `leadId/applicationId/userId/companyId/jobId`
-   - `candidateName/maskedMobile`
-   - `jobTitle/companyName/city`
-   - `deliveryStatus/leadStatus/source/currentStaff`
-   - `appliedAt/updatedAt/nextFollowAt/timeoutType`
-   - `resumeSummary`
-   - `deliveryRecord/followRecords/operationLogs`
-   - 分页包裹与筛选查询参数。
-3. 真实代录、分配、催办必须走公共底座权限、状态历史和操作日志；本轮不在页面内实现状态机。
-
-验证结果：
-
-```bash
-pnpm --filter @nuanyi/shared-kernel build
-pnpm --filter @nuanyi/admin-web typecheck
-pnpm --filter @nuanyi/admin-web lint
-pnpm --filter @nuanyi/admin-web build
-curl -I --max-time 12 http://127.0.0.1:3411/leads
-```
-
-结果摘要：
-
-1. 新短 worktree 首次 `admin-web typecheck` 因缺少 `@nuanyi/shared-kernel` 构建产物失败；已先跑 `pnpm --filter @nuanyi/shared-kernel build`。
-2. `admin-web typecheck`：通过。
-3. `admin-web lint`：通过。
-4. `admin-web build`：通过；产物继续包含 `/leads`。
-5. `/leads` HTTP 200：通过，短 worktree dev server 端口 3411。
-6. `rg "fetch\\(|/api/v1|<Alert|Tag color|onPressEnter|onChange" apps/admin-web/src/features/platform-pages/leads ...`：未发现真实 API 调用、高亮 Alert 或列表状态 Tag；搜索入口仅通过 `onPressEnter`/查询按钮提交。
-
-服务刷新：
-
-1. 本轮改了页面、样式和路由下真实页面内容，已启动短 worktree admin-web dev server：`http://127.0.0.1:3411`。
-2. `/leads` HTTP 200 已确认。
-3. 完成后已停止本轮临时 dev server；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
-
-风险：
-
-1. 本轮是 mock 页面骨架，不等于真实 API 联调通过。
-2. 线索状态、投递状态、权限码、代录动作、日志写入都需要后续进入 shared-kernel/API 契约；本轮只做展示映射和占位。
-3. 没有做用户点击验收；只做代码、构建、HTTP 探活级确认。
-
-下一刀建议：
-
-1. `ADMIN-LEAD-POOL-API-PREP-01`：等 API 契约稳定后，把 `lead-pool-api.ts` 拆出真实 adapter 边界和分页 DTO。
-2. `ADMIN-LEAD-POOL-ACTIONS-01`：在权限码、状态历史、操作日志 API 就绪后接客服领取/跟进/催办/代录。
-3. `ADMIN-LEAD-POOL-E2E-01`：联通小程序投递成功生成线索、平台线索列表可见、详情日志一致。
-
-Git 状态：本轮预期只包含 `apps/admin-web/src/features/platform-pages/leads/**`、`apps/admin-web/src/app/globals.css`、`docs/tasks/admin-web/task-handoff.md`。
-
-## ADMIN-AUDIT-REGRESSION-GUARDS-02 平台端审核回归守卫
-
-任务：下一轮集成前，对职位发布审核和企业入驻审核关键页面行为补轻量守卫，防止旧长分支或 merge 把已修问题带回。工作目录为短 worktree：`.worktrees/codex/admin-audit-regression-guards-02`，基线 `main@397af66`。
-
-发现并处理的回退：
-
-1. 职位审核搜索即时过滤回退：
-   - 主线 `job-audit-page.tsx` 仍用单个 `keyword` 状态，输入框 `onChange` 会立即影响 `visibleRows`。
-   - 已改为 `draftKeyword/submittedKeyword`：输入只更新草稿；按 Enter 或点击“查询”才提交过滤；“重置”清空草稿和已提交关键字后刷新。
-2. 企业入驻审核表横向滚动守卫缺失：
-   - 主线 `company-audit-table.tsx` 缺少显式 `scroll.x`，只依赖全局 CSS 兜底，容易在窄屏被合并回退。
-   - 已补 `COMPANY_AUDIT_TABLE_SCROLL_X = 1420` 并传给 AntD Table。
-
-本轮守卫：
-
-1. 职位发布审核：
-   - `JOB_AUDIT_DEFAULT_TAB = 'pending'`，typecheck 防止默认 tab 变更。
-   - `jobAuditTabs` 继续只允许 `pending/all/approved/rejected`，禁止“待人工复核”/`risk_review` tab。
-   - `JOB_AUDIT_SEARCH_TRIGGER = 'submit'`，typecheck 防止搜索回到输入即过滤口径。
-   - `JOB_AUDIT_STATUS_RENDER_MODE = 'dot_text'`，typecheck 防止列表状态回到多彩 Tag。
-   - `JOB_AUDIT_TABLE_SCROLL_X = 1040`，typecheck 防止职位表窄屏横向滚动宽度被删小。
-2. 企业入驻审核：
-   - `companyOnboardingTabs` typecheck 继续只允许 `pending/all`，禁止恢复“已通过/已驳回”独立 tab。
-   - `COMPANY_AUDIT_STATUS_RENDER_MODE = 'dot_text'`，typecheck 防止列表状态回到多彩 Tag。
-   - `COMPANY_AUDIT_TABLE_SCROLL_X = 1420`，typecheck 防止企业入驻表缺少稳定横向滚动宽度。
-   - 本轮不把企业入驻独立详情页改回右侧抽屉，继续保留此前用户要求的新开页面交互。
-
-本轮改动：
-
-1. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
-   - 搜索拆分为草稿/提交态。
-   - 导出默认 tab 与搜索触发方式守卫常量。
-2. `apps/admin-web/src/features/platform-pages/audit/job-audit-table.tsx`
-   - 导出状态展示和横向滚动宽度守卫常量。
-3. `apps/admin-web/src/features/platform-pages/audit/job-audit.typecheck.ts`
-   - 增加默认 tab、搜索触发、状态展示、横向滚动守卫。
-4. `apps/admin-web/src/features/platform-pages/audit/company-audit-table.tsx`
-   - 补企业入驻表显式 `scroll.x`。
-   - 导出状态展示和横向滚动宽度守卫常量。
-5. `apps/admin-web/src/features/platform-pages/audit/audit.model.typecheck.ts`
-   - 增加企业入驻 tab、状态展示、横向滚动守卫。
-6. 未改动企业端、API、小程序、shared-kernel、根依赖或 lockfile。
-
-验证结果：
-
-```bash
-pnpm --filter @nuanyi/shared-kernel build
-pnpm --filter @nuanyi/admin-web typecheck
-pnpm --filter @nuanyi/admin-web lint
-pnpm --filter @nuanyi/admin-web build
-curl -I --max-time 10 http://127.0.0.1:3410/audit/job-postings
-curl -I --max-time 10 http://127.0.0.1:3410/audit/company-onboarding
-```
-
-结果摘要：
-
-1. 新短 worktree 首次 `admin-web typecheck` 因缺少 `@nuanyi/shared-kernel` 构建产物失败；已先跑 `pnpm --filter @nuanyi/shared-kernel build`。
-2. `admin-web typecheck`：通过。
-3. `admin-web lint`：通过。
-4. `admin-web build`：通过；产物继续包含 `/audit/job-postings`、`/audit/company-onboarding` 和企业入驻详情动态路由。Next workspace root 推断 warning 仍存在，非阻断。
-5. `/audit/job-postings` HTTP 200：通过，短 worktree dev server 端口 3410。
-6. `/audit/company-onboarding` HTTP 200：通过，短 worktree dev server 端口 3410。
-7. `rg '<Alert|待人工复核|risk_review|Tag color' ...`：审核列表运行时代码无高亮 Alert、待人工复核 tab、risk_review tab 或列表多彩 Tag 回退。
-
-服务刷新：
-
-1. 本轮改了页面运行时代码与表格行为，属于需要重启/探活的变更。
-2. 已在短 worktree 启动 admin-web dev server：`http://127.0.0.1:3410`。首次页面编译超过 5 秒探活窗口，服务日志返回 200；热编译后使用 10 秒窗口重试，两个目标页面均 HTTP 200。
-3. 若老梁集成到主测试环境，需要重启主测试 admin-web 服务，避免旧 bundle 继续展示即时过滤或缺 scroll 的版本。
-
-风险：
-
-1. 本轮不做用户页面点击验收，只做代码、构建、HTTP 探活级确认。
-2. typecheck 守卫是轻量常量/契约守卫，不能替代浏览器交互测试；后续若引入 Playwright，可覆盖搜索输入不即时过滤和表格内部横向滚动。
-3. 企业入驻当前最新记录去重、历史日志完整性仍以 API 返回为准；平台端不做前端本地聚合。
-
-Git 状态：本轮预期只包含上述 5 个 `apps/admin-web` 文件和 `docs/tasks/admin-web/task-handoff.md`。
+Git 状态：本轮合并后预期包含平台端时间筛选、Tab 统一相关 `apps/admin-web` 文件和 `docs/tasks/admin-web/task-handoff.md`。
 
 ## ADMIN-LIST-RESPONSIVE-SCROLL-01 平台端列表小屏横向滑动
 

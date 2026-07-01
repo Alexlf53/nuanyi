@@ -206,11 +206,52 @@ nextjs-static-indicator-toast-wrapper {
   min-height: 40px;
 }
 
+.admin-status-tabs-row {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  width: 100%;
+}
+
 .admin-status-tabs {
   align-items: flex-end;
   display: inline-flex;
   gap: 24px;
   min-height: 42px;
+}
+
+.admin-main-stack .ant-tabs {
+  color: #1f2937;
+}
+
+.admin-main-stack .ant-tabs-top > .ant-tabs-nav {
+  margin-bottom: 16px;
+}
+
+.admin-main-stack .ant-tabs .ant-tabs-tab {
+  min-height: 42px;
+  padding: 10px 0;
+}
+
+.admin-main-stack .ant-tabs .ant-tabs-tab + .ant-tabs-tab {
+  margin-left: 24px;
+}
+
+.admin-main-stack .ant-tabs .ant-tabs-tab-btn {
+  color: #1f2937;
+  font-weight: 500;
+}
+
+.admin-main-stack .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: #1a55e3;
+  font-weight: 700;
+}
+
+.admin-main-stack .ant-tabs .ant-tabs-ink-bar {
+  background: #1a55e3;
+  border-radius: 999px;
+  height: 3px;
 }
 
 .admin-status-tab {
@@ -250,6 +291,24 @@ nextjs-static-indicator-toast-wrapper {
 .admin-status-tab-active::after {
   height: 3px;
   background: #1a55e3;
+}
+
+.admin-status-tabs-action {
+  flex: 0 0 auto;
+}
+
+.admin-tab-label {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+  line-height: 22px;
+  white-space: nowrap;
+}
+
+.admin-tab-count {
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+  font-weight: inherit;
 }
 
 .admin-list-filter-row {

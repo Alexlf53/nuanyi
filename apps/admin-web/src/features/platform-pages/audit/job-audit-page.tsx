@@ -3,6 +3,7 @@
 import { Button, Card, Drawer, Empty, Form, Input, Modal, Space, Spin, Tabs, Tag, Typography, message } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { buildAdminTabItems } from '../shared/admin-tabs';
 import { JobAuditLogDrawer } from './job-audit-log-drawer';
 import { JobAuditTable } from './job-audit-table';
 import {
@@ -339,7 +340,10 @@ export function JobAuditPage() {
         <div className="admin-list-toolbar">
           <Tabs
             activeKey={activeTabKey}
-            items={jobAuditTabs.map((tab) => ({ key: tab.key, label: tab.label }))}
+            items={buildAdminTabItems(jobAuditTabs.map((tab) => ({
+              ...tab,
+              count: tab.key === activeTabKey ? rows.length : undefined,
+            })))}
             onChange={handleTabChange}
           />
           <div className="admin-list-filter-row">

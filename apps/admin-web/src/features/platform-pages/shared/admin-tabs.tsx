@@ -1,0 +1,61 @@
+import type { ReactNode } from 'react';
+import type { TabsProps } from 'antd';
+
+export type AdminTabItem<TKey extends string = string> = {
+  key: TKey;
+  label: string;
+  count?: number;
+};
+
+export function renderAdminTabLabel(label: string, count?: number) {
+  return (
+    <span className="admin-tab-label">
+      <span>{label}</span>
+      {typeof count === 'number' ? <span className="admin-tab-count">{count}</span> : null}
+    </span>
+  );
+}
+
+export function buildAdminTabItems<TKey extends string>(items: Array<AdminTabItem<TKey>>): NonNullable<TabsProps['items']> {
+  return items.map((item) => ({
+    key: item.key,
+    label: renderAdminTabLabel(item.label, item.count),
+  }));
+}
+
+type AdminStatusTabsProps<TKey extends string> = {
+  activeKey: TKey;
+  ariaLabel: string;
+  items: Array<AdminTabItem<TKey>>;
+  onChange: (key: TKey) => void;
+  action?: ReactNode;
+};
+
+export function AdminStatusTabs<TKey extends string>({
+  activeKey,
+  ariaLabel,
+  items,
+  onChange,
+  action,
+}: AdminStatusTabsProps<TKey>) {
+  return (
+    <div className="admin-status-tabs-row">
+      <div className="admin-status-tabs" role="tablist" aria-label={ariaLabel}>
+        {items.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            role="tab"
+            aria-selected={activeKey === item.key}
+            className={activeKey === item.key ? 'admin-status-tab admin-status-tab-active' : 'admin-status-tab'}
+            data-tab-key={item.key}
+            onClick={() => onChange(item.key)}
+          >
+            {renderAdminTabLabel(item.label, item.count)}
+          </button>
+        ))}
+      </div>
+      {action ? <div className="admin-status-tabs-action">{action}</div> : null}
+    </div>
+  );
+}

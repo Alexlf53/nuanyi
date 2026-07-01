@@ -5,6 +5,7 @@ import { Button, Card, Empty, Form, Input, message, Modal, Space, Typography } f
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminStatusTabs } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
 import { CompanyAuditLogDrawer } from './company-audit-log-drawer';
 import { CompanyAuditTable } from './company-audit-table';
@@ -65,6 +66,14 @@ export function AuditPage() {
   const tabFilteredRows = useMemo(
     () => filterCompanyOnboardingRows(rows, activeTabKey),
     [activeTabKey, rows],
+  );
+  const companyOnboardingTabItems = useMemo(
+    () =>
+      companyOnboardingTabs.map((tab) => ({
+        ...tab,
+        count: filterCompanyOnboardingRows(rows, tab.key).length,
+      })),
+    [rows],
   );
   const visibleRows = useMemo(
     () => searchCompanyOnboardingRows(tabFilteredRows, keywordParam, submittedDateRange),
@@ -229,28 +238,21 @@ export function AuditPage() {
       <Card className="admin-page-fill">
         <div className="admin-list-toolbar">
           <div className="admin-list-toolbar-top">
-            <div className="admin-status-tabs" role="tablist" aria-label="企业入驻审核状态">
-              {companyOnboardingTabs.map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTabKey === tab.key}
-                  className={activeTabKey === tab.key ? 'admin-status-tab admin-status-tab-active' : 'admin-status-tab'}
-                  data-tab-key={tab.key}
-                  onClick={() => handleTabChange(tab.key)}
+            <AdminStatusTabs
+              activeKey={activeTabKey}
+              ariaLabel="企业入驻审核状态"
+              items={companyOnboardingTabItems}
+              onChange={handleTabChange}
+              action={(
+                <Button
+                  icon={<SafetyCertificateOutlined />}
+                  disabled={selectedApprovableCount === 0}
+                  onClick={handleBatchApprove}
                 >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-            <Button
-              icon={<SafetyCertificateOutlined />}
-              disabled={selectedApprovableCount === 0}
-              onClick={handleBatchApprove}
-            >
-              批量通过{selectedApprovableCount ? `（${selectedApprovableCount}）` : ''}
-            </Button>
+                  批量通过{selectedApprovableCount ? `（${selectedApprovableCount}）` : ''}
+                </Button>
+              )}
+            />
           </div>
           <div className="admin-list-filter-row">
             <Input

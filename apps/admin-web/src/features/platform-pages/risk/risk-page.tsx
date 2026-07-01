@@ -3,7 +3,9 @@
 import { ExportOutlined, FilterOutlined, SafetyCertificateOutlined, SearchOutlined } from '@ant-design/icons';
 import { Badge, Button, Card, Col, Form, Input, Row, Select, Space, Table, Tabs, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
+import { useMemo, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { buildAdminTabItems } from '../shared/admin-tabs';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
 import { PageHeaderBlock } from '../shared/page-header-block';
@@ -19,6 +21,8 @@ type RiskRow = {
   owner: string;
   status: string;
 };
+
+type RiskTabKey = 'all' | 'company' | 'job' | 'permission';
 
 // 风险等级和处理状态仅为展示型 mock；正式风控结论和状态枚举必须走公共底座。
 const riskRows: RiskRow[] = [
@@ -59,7 +63,41 @@ const riskColumns: ColumnsType<RiskRow> = [
   },
 ];
 
+const riskTabs: Array<{ key: RiskTabKey; label: string }> = [
+  { key: 'all', label: '全部风险' },
+  { key: 'company', label: '企业资质' },
+  { key: 'job', label: '职位内容' },
+  { key: 'permission', label: '权限变更' },
+];
+
+function filterRiskRowsByTab(rows: RiskRow[], tabKey: RiskTabKey) {
+  if (tabKey === 'company') {
+    return rows.filter((row) => row.scene === '企业资质');
+  }
+
+  if (tabKey === 'job') {
+    return rows.filter((row) => row.scene === '职位审核' || row.scene === '职位内容');
+  }
+
+  if (tabKey === 'permission') {
+    return rows.filter((row) => row.scene === '权限调整');
+  }
+
+  return rows;
+}
+
 export function RiskPage() {
+  const [activeTabKey, setActiveTabKey] = useState<RiskTabKey>('all');
+  const visibleRows = useMemo(() => filterRiskRowsByTab(riskRows, activeTabKey), [activeTabKey]);
+  const tabItems = useMemo(
+    () =>
+      riskTabs.map((tab) => ({
+        ...tab,
+        count: filterRiskRowsByTab(riskRows, tab.key).length,
+      })),
+    [],
+  );
+
   return (
     <AdminPageShell>
       <PageHeaderBlock
@@ -72,12 +110,9 @@ export function RiskPage() {
         ]}
       />
       <Tabs
-        items={[
-          { key: 'all', label: '全部风险' },
-          { key: 'company', label: '企业资质' },
-          { key: 'job', label: '职位内容' },
-          { key: 'permission', label: '权限变更' },
-        ]}
+        activeKey={activeTabKey}
+        items={buildAdminTabItems(tabItems)}
+        onChange={(key) => setActiveTabKey(key as RiskTabKey)}
       />
       <FilterCard>
         <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="对象 / 原因 / 处理组" /></Form.Item>
@@ -88,7 +123,7 @@ export function RiskPage() {
       <Row gutter={[16, 16]} className="admin-page-fill">
         <Col xs={24} xl={17}>
           <Card title="风险事件" className="admin-fill-card">
-            <Table columns={riskColumns} dataSource={riskRows} pagination={false} size="middle" />
+            <Table columns={riskColumns} dataSource={visibleRows} pagination={false} size="middle" />
           </Card>
         </Col>
         <Col xs={24} xl={7}>
