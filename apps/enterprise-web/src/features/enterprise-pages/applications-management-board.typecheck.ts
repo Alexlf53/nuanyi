@@ -1,0 +1,93 @@
+import { ApplicationStatus } from '@nuanyi/shared-kernel';
+
+import {
+  deliveryStatusMeta,
+  mapEnterpriseApplicationDtoForTypecheck,
+} from './applications/delivery-management-adapter';
+
+const mappedDelivery = mapEnterpriseApplicationDtoForTypecheck({
+  applicationId: 'application-typecheck-1',
+  job: {
+    jobId: 'job-typecheck-1',
+    jobGroupId: 'job-group-typecheck-1',
+    title: '客服专员',
+  },
+  resumeSummary: {
+    userId: 'user-typecheck-1',
+    name: '林小暖',
+    mobileMasked: '138****5678',
+    highestEducation: '大专',
+    workYears: '1-3年',
+    jobExpectationTitle: '客服',
+    cities: ['杭州市'],
+  },
+  status: ApplicationStatus.Submitted,
+  statusSource: 'enterprise',
+  submittedAt: '2026-07-01T09:00:00.000Z',
+  updatedAt: '2026-07-01T09:30:00.000Z',
+  resumeSnapshot: {
+    resumeId: 'resume-typecheck-1',
+    userId: 'user-typecheck-1',
+    name: '林小暖',
+    mobileMasked: '138****5678',
+    basicInfo: {
+      name: '林小暖',
+      mobileMasked: '138****5678',
+      highestEducation: '大专',
+      workYears: '1-3年',
+    },
+    disabilityInfo: {
+      disabilityType: '听力残疾',
+      disabilityLevel: '四级',
+      disabilityAuthStatus: '残疾证审核通过',
+    },
+    jobExpectations: [
+      {
+        expectationId: 'expectation-typecheck-1',
+        title: '客服',
+        cities: ['杭州市'],
+        salaryExpectation: '6000 - 8000 元/月',
+      },
+    ],
+    experienceSummary: {
+      educationExperiences: [{ school: '杭州职业技术学院', degree: '大专', major: '电子商务' }],
+      workExperiences: [{ company: '暖益服务中心', title: '客服', description: '处理线上工单' }],
+      skills: ['在线客服'],
+    },
+    accessibilityTags: ['接受听障'],
+    completenessScore: 100,
+    missingRequiredFields: [],
+    updatedAt: '2026-07-01T09:00:00.000Z',
+  },
+  statusHistory: [
+    {
+      historyId: 'history-typecheck-1',
+      toStatus: ApplicationStatus.Submitted,
+      sourceType: 'system',
+      remark: '求职者投递',
+      createdAt: '2026-07-01T09:00:00.000Z',
+    },
+  ],
+});
+
+if (deliveryStatusMeta[ApplicationStatus.Submitted].label !== '已投递') {
+  throw new Error('Delivery status labels must stay aligned with shared-kernel ApplicationStatus meta.');
+}
+
+if (mappedDelivery.maskedMobile !== '138****5678') {
+  throw new Error('Enterprise delivery view model must keep mobile masked.');
+}
+
+const mappedDeliveryJson = JSON.stringify(mappedDelivery);
+
+if (mappedDeliveryJson.includes('13812345678')) {
+  throw new Error('Enterprise delivery view model must not expose raw mobile numbers.');
+}
+
+if (mappedDeliveryJson.includes('330106199001011234')) {
+  throw new Error('Enterprise delivery view model must not expose identity numbers.');
+}
+
+if (mappedDeliveryJson.includes('disabilityCertificateNumber')) {
+  throw new Error('Enterprise delivery view model must not include disability certificate numbers.');
+}

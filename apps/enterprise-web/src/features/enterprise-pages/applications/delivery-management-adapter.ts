@@ -1,10 +1,15 @@
-export type DeliveryStatus =
-  | 'pending'
-  | 'viewed'
-  | 'processing'
-  | 'matched'
-  | 'not_matched'
-  | 'interview_invited';
+import {
+  ApplicationStatus,
+  applicationStatusMeta,
+  type EnterpriseSession,
+} from '@nuanyi/shared-kernel';
+
+export type DeliveryStatus = ApplicationStatus;
+
+export interface EnterpriseDeliverySessionContext {
+  companyId: string;
+  accountId: string;
+}
 
 export interface DeliveryListQuery {
   jobTitle?: string;
@@ -48,17 +53,148 @@ export interface DeliveryListResult {
   total: number;
 }
 
+type DeliveryApiSource = 'mock' | 'api';
+type DeliveryApiStatusSource = 'enterprise' | 'platform' | 'system';
+type DeliveryApiEducationExperience = {
+  school?: string;
+  degree?: string;
+  major?: string;
+};
+type DeliveryApiWorkExperience = {
+  company?: string;
+  title?: string;
+  description?: string;
+};
+
+interface DeliveryApiResponse<T> {
+  success: boolean;
+  data?: T;
+  error?: {
+    code?: string;
+    message?: string;
+    details?: unknown;
+  };
+}
+
+interface DeliveryApiListData {
+  items?: DeliveryApiListItemDto[];
+  pagination?: {
+    totalItems?: number;
+  };
+  total?: number;
+}
+
+interface DeliveryApiListItemDto {
+  applicationId?: string;
+  job?: {
+    jobId?: string;
+    jobGroupId?: string;
+    title?: string;
+  };
+  resumeSummary?: {
+    userId?: string;
+    name?: string;
+    mobileMasked?: string;
+    highestEducation?: string;
+    workYears?: string;
+    jobExpectationTitle?: string;
+    cities?: string[];
+  };
+  status?: ApplicationStatus;
+  statusSource?: DeliveryApiStatusSource;
+  submittedAt?: string;
+  updatedAt?: string;
+}
+
+interface DeliveryApiDetailDto extends DeliveryApiListItemDto {
+  company?: {
+    companyId?: string;
+    companyName?: string;
+  };
+  resumeSnapshot?: {
+    resumeId?: string;
+    userId?: string;
+    name?: string;
+    mobileMasked?: string;
+    basicInfo?: {
+      name?: string;
+      mobileMasked?: string;
+      gender?: string;
+      birthMonth?: string;
+      highestEducation?: string;
+      workYears?: string;
+    };
+    disabilityInfo?: {
+      disabilityType?: string;
+      disabilityLevel?: string;
+      disabilityAuthStatus?: string;
+    };
+    jobExpectations?: Array<{
+      expectationId?: string;
+      title?: string;
+      cities?: string[];
+      salaryExpectation?: string;
+    }>;
+    experienceSummary?: {
+      educationExperiences?: DeliveryApiEducationExperience[];
+      workExperiences?: DeliveryApiWorkExperience[];
+      skills?: string[];
+    };
+    accessibilityTags?: string[];
+    completenessScore?: number;
+    missingRequiredFields?: string[];
+    updatedAt?: string;
+  };
+  statusHistory?: Array<{
+    historyId?: string;
+    fromStatus?: ApplicationStatus;
+    toStatus?: ApplicationStatus;
+    sourceType?: DeliveryApiStatusSource;
+    operatorId?: string;
+    remark?: string;
+    createdAt?: string;
+  }>;
+  viewedAt?: string;
+}
+
 export const deliveryStatusMeta: Record<DeliveryStatus, { label: string; color: string }> = {
-  pending: { label: '待处理', color: '#d48806' },
-  viewed: { label: '已查看', color: '#1677ff' },
-  processing: { label: '继续处理中', color: '#13a8a8' },
-  matched: { label: '合适待邀约', color: '#389e0d' },
-  not_matched: { label: '不合适', color: '#cf1322' },
-  interview_invited: { label: '已邀约面试', color: '#531dab' },
+  [ApplicationStatus.Submitted]: { label: applicationStatusMeta[ApplicationStatus.Submitted].label, color: '#d48806' },
+  [ApplicationStatus.Viewed]: { label: applicationStatusMeta[ApplicationStatus.Viewed].label, color: '#1677ff' },
+  [ApplicationStatus.Processing]: { label: applicationStatusMeta[ApplicationStatus.Processing].label, color: '#13a8a8' },
+  [ApplicationStatus.ContinueProcessing]: { label: applicationStatusMeta[ApplicationStatus.ContinueProcessing].label, color: '#13a8a8' },
+  [ApplicationStatus.SuitablePendingInvite]: { label: applicationStatusMeta[ApplicationStatus.SuitablePendingInvite].label, color: '#389e0d' },
+  [ApplicationStatus.NotSuitable]: { label: applicationStatusMeta[ApplicationStatus.NotSuitable].label, color: '#8c8c8c' },
+  [ApplicationStatus.Cancelled]: { label: applicationStatusMeta[ApplicationStatus.Cancelled].label, color: '#8c8c8c' },
+  [ApplicationStatus.CompanyTimeout]: { label: applicationStatusMeta[ApplicationStatus.CompanyTimeout].label, color: '#d48806' },
+  [ApplicationStatus.InviteTimeout]: { label: applicationStatusMeta[ApplicationStatus.InviteTimeout].label, color: '#d48806' },
+  [ApplicationStatus.PlatformFollowing]: { label: applicationStatusMeta[ApplicationStatus.PlatformFollowing].label, color: '#d48806' },
+  [ApplicationStatus.InterviewInvited]: { label: applicationStatusMeta[ApplicationStatus.InterviewInvited].label, color: '#531dab' },
+  [ApplicationStatus.InterviewPendingUser]: { label: applicationStatusMeta[ApplicationStatus.InterviewPendingUser].label, color: '#d48806' },
+  [ApplicationStatus.InterviewAccepted]: { label: applicationStatusMeta[ApplicationStatus.InterviewAccepted].label, color: '#389e0d' },
+  [ApplicationStatus.InterviewRejected]: { label: applicationStatusMeta[ApplicationStatus.InterviewRejected].label, color: '#8c8c8c' },
+  [ApplicationStatus.InterviewCompleted]: { label: applicationStatusMeta[ApplicationStatus.InterviewCompleted].label, color: '#389e0d' },
 };
 
 export const deliveryExperienceOptions = ['不限', '应届生', '1年以内', '1-3年', '3-5年', '5-10年', '10年以上'] as const;
 export const deliveryEducationOptions = ['不限', '初中及以下', '高中/中专', '大专', '本科', '硕士及以上'] as const;
+
+const deliveryApiSource: DeliveryApiSource =
+  process.env.NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE === 'api' ? 'api' : 'mock';
+
+const deliveryApiBaseUrl = normalizeClientApiBaseUrl(
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
+);
+
+const enterpriseSessionHeaders = {
+  companyId: 'x-enterprise-session-company-id',
+  accountId: 'x-enterprise-session-account-id',
+} as const;
+
+const statusSourceLabelMap: Record<DeliveryApiStatusSource, string> = {
+  enterprise: '企业',
+  platform: '平台客服',
+  system: '系统',
+};
 
 const mockDeliveryRecords: DeliveryRecord[] = [
   {
@@ -76,7 +212,7 @@ const mockDeliveryRecords: DeliveryRecord[] = [
     jobTitle: '客服专员',
     jobCity: '浙江 杭州 西湖区',
     jobSalary: '6500 - 8000 元/月',
-    status: 'pending',
+    status: ApplicationStatus.Submitted,
     statusSource: '求职者投递',
     owner: '企业 HR',
     submittedAt: '2026-07-01 09:18:22',
@@ -104,7 +240,7 @@ const mockDeliveryRecords: DeliveryRecord[] = [
     jobTitle: '仓储文员',
     jobCity: '江苏 苏州 工业园区',
     jobSalary: '7000 - 8500 元/月',
-    status: 'viewed',
+    status: ApplicationStatus.Viewed,
     statusSource: '企业',
     owner: '企业 HR',
     submittedAt: '2026-06-30 16:42:10',
@@ -132,7 +268,7 @@ const mockDeliveryRecords: DeliveryRecord[] = [
     jobTitle: '数据录入',
     jobCity: '上海 浦东新区',
     jobSalary: '5000 - 7000 元/月',
-    status: 'processing',
+    status: ApplicationStatus.ContinueProcessing,
     statusSource: '平台客服',
     owner: '企业管理员',
     submittedAt: '2026-06-30 11:21:45',
@@ -159,7 +295,7 @@ const mockDeliveryRecords: DeliveryRecord[] = [
     jobTitle: '行政助理',
     jobCity: '江苏 南京 建邺区',
     jobSalary: '6000 - 7500 元/月',
-    status: 'matched',
+    status: ApplicationStatus.SuitablePendingInvite,
     statusSource: '企业',
     owner: '企业 HR',
     submittedAt: '2026-06-29 15:03:14',
@@ -187,7 +323,7 @@ const mockDeliveryRecords: DeliveryRecord[] = [
     jobTitle: '门店接待',
     jobCity: '浙江 宁波 鄞州区',
     jobSalary: '面议',
-    status: 'not_matched',
+    status: ApplicationStatus.NotSuitable,
     statusSource: '企业',
     owner: '企业管理员',
     submittedAt: '2026-06-28 10:12:41',
@@ -201,7 +337,22 @@ const mockDeliveryRecords: DeliveryRecord[] = [
   },
 ];
 
-export async function listEnterpriseDeliveries(query: DeliveryListQuery = {}): Promise<DeliveryListResult> {
+export function createEnterpriseDeliverySessionContext(session: EnterpriseSession): EnterpriseDeliverySessionContext {
+  return {
+    companyId: session.company.id,
+    accountId: session.account.id,
+  };
+}
+
+export async function listEnterpriseDeliveries(
+  query: DeliveryListQuery = {},
+  sessionContext?: EnterpriseDeliverySessionContext,
+): Promise<DeliveryListResult> {
+  if (deliveryApiSource === 'api') {
+    ensureEnterpriseDeliverySessionContext(sessionContext);
+    return listEnterpriseDeliveriesFromApi(query, sessionContext);
+  }
+
   await waitForMockLatency();
 
   const items = mockDeliveryRecords.filter((record) => matchesDeliveryQuery(record, query));
@@ -211,7 +362,20 @@ export async function listEnterpriseDeliveries(query: DeliveryListQuery = {}): P
   };
 }
 
-export async function getEnterpriseDelivery(deliveryId: string): Promise<DeliveryRecord> {
+export async function getEnterpriseDelivery(
+  deliveryId: string,
+  sessionContext?: EnterpriseDeliverySessionContext,
+): Promise<DeliveryRecord> {
+  if (deliveryApiSource === 'api') {
+    ensureEnterpriseDeliverySessionContext(sessionContext);
+    const detail = await requestEnterpriseDeliveryApi<DeliveryApiDetailDto>(`/enterprise/applications/${deliveryId}`, {
+      method: 'GET',
+      cache: 'no-store',
+      sessionContext,
+    });
+    return fromEnterpriseApplicationDetailDto(detail);
+  }
+
   await waitForMockLatency();
 
   const record = mockDeliveryRecords.find((item) => item.deliveryId === deliveryId);
@@ -220,6 +384,144 @@ export async function getEnterpriseDelivery(deliveryId: string): Promise<Deliver
   }
 
   return record;
+}
+
+export function mapEnterpriseApplicationDtoForTypecheck(dto: DeliveryApiDetailDto): DeliveryRecord {
+  return fromEnterpriseApplicationDetailDto(dto);
+}
+
+function ensureEnterpriseDeliverySessionContext(
+  sessionContext: EnterpriseDeliverySessionContext | undefined,
+): asserts sessionContext is EnterpriseDeliverySessionContext {
+  if (!sessionContext?.companyId || !sessionContext.accountId) {
+    throw new Error('企业登录态失效，请重新登录后再查看简历');
+  }
+}
+
+async function listEnterpriseDeliveriesFromApi(
+  query: DeliveryListQuery,
+  sessionContext: EnterpriseDeliverySessionContext,
+): Promise<DeliveryListResult> {
+  const queryParams = new URLSearchParams({
+    page: '1',
+    pageSize: '50',
+    _: String(Date.now()),
+  });
+
+  const data = await requestEnterpriseDeliveryApi<DeliveryApiListData | DeliveryApiListItemDto[]>(
+    `/enterprise/applications?${queryParams.toString()}`,
+    {
+      method: 'GET',
+      cache: 'no-store',
+      sessionContext,
+    },
+  );
+
+  const items = Array.isArray(data) ? data : data.items ?? [];
+  const records = items.map(fromEnterpriseApplicationListItemDto).filter((record) => matchesDeliveryQuery(record, query));
+  return {
+    items: records,
+    total: Array.isArray(data) ? records.length : data.pagination?.totalItems ?? data.total ?? records.length,
+  };
+}
+
+async function requestEnterpriseDeliveryApi<T>(
+  path: string,
+  init: RequestInit & { sessionContext: EnterpriseDeliverySessionContext },
+): Promise<T> {
+  const { sessionContext, ...requestInit } = init;
+  const response = await fetch(resolveEnterpriseDeliveryApiUrl(path), {
+    ...requestInit,
+    headers: {
+      'content-type': 'application/json',
+      [enterpriseSessionHeaders.companyId]: sessionContext.companyId,
+      [enterpriseSessionHeaders.accountId]: sessionContext.accountId,
+      ...requestInit.headers,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(await resolveEnterpriseDeliveryApiErrorMessage(response));
+  }
+
+  const payload = await response.json() as DeliveryApiResponse<T>;
+  if (!payload.success) {
+    throw new Error(toReadableEnterpriseDeliveryApiError(payload.error?.message ?? '投递接口返回失败'));
+  }
+  if (payload.data === undefined) {
+    throw new Error('投递接口缺少 data 字段');
+  }
+
+  return payload.data;
+}
+
+function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto): DeliveryRecord {
+  const applicationId = dto.applicationId;
+  if (!applicationId) {
+    throw new Error('投递接口缺少 applicationId');
+  }
+
+  const resumeSummary = dto.resumeSummary ?? {};
+  const expectedCities = resumeSummary.cities ?? [];
+  return {
+    deliveryId: applicationId,
+    candidateName: resumeSummary.name ?? '未命名求职者',
+    maskedMobile: resumeSummary.mobileMasked ?? '联系方式未授权',
+    city: expectedCities.join(' ') || '待填写',
+    resumeEducation: resumeSummary.highestEducation ?? '未填写',
+    resumeExperience: resumeSummary.workYears ?? '未填写',
+    disabilityInfo: '详情中查看',
+    certificationStatus: '详情中查看',
+    expectedPosition: resumeSummary.jobExpectationTitle ?? '未填写',
+    expectedCity: expectedCities.join('、') || '未填写',
+    expectedSalary: '未填写',
+    jobTitle: dto.job?.title ?? '未命名职位',
+    jobCity: '详情中查看',
+    jobSalary: '详情中查看',
+    status: dto.status ?? ApplicationStatus.Submitted,
+    statusSource: formatStatusSource(dto.statusSource),
+    owner: '企业',
+    submittedAt: formatDeliveryTime(dto.submittedAt),
+    updatedAt: formatDeliveryTime(dto.updatedAt),
+    accessibilityTags: [],
+    skills: [],
+    educationSummary: resumeSummary.highestEducation ?? '未填写',
+    workSummary: resumeSummary.workYears ?? '未填写',
+    contactVisibilityNote: '联系方式按 API 授权脱敏展示。',
+    latestNote: '真实状态历史待详情接口返回后展示。',
+  };
+}
+
+function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): DeliveryRecord {
+  const record = fromEnterpriseApplicationListItemDto(dto);
+  const snapshot = dto.resumeSnapshot;
+  const basicInfo = snapshot?.basicInfo;
+  const disabilityInfo = snapshot?.disabilityInfo;
+  const expectation = snapshot?.jobExpectations?.[0];
+  const experienceSummary = snapshot?.experienceSummary;
+  const educationSummary = formatEducationSummary(experienceSummary?.educationExperiences);
+  const workSummary = formatWorkSummary(experienceSummary?.workExperiences);
+  const latestHistory = dto.statusHistory?.[dto.statusHistory.length - 1];
+
+  return {
+    ...record,
+    candidateName: snapshot?.name ?? basicInfo?.name ?? record.candidateName,
+    maskedMobile: snapshot?.mobileMasked ?? basicInfo?.mobileMasked ?? record.maskedMobile,
+    city: expectation?.cities?.join(' ') || record.city,
+    resumeEducation: basicInfo?.highestEducation ?? record.resumeEducation,
+    resumeExperience: basicInfo?.workYears ?? record.resumeExperience,
+    disabilityInfo: [disabilityInfo?.disabilityType, disabilityInfo?.disabilityLevel].filter(Boolean).join(' / ') || '未填写',
+    certificationStatus: disabilityInfo?.disabilityAuthStatus ?? '未填写',
+    expectedPosition: expectation?.title ?? record.expectedPosition,
+    expectedCity: expectation?.cities?.join('、') || record.expectedCity,
+    expectedSalary: expectation?.salaryExpectation ?? record.expectedSalary,
+    accessibilityTags: snapshot?.accessibilityTags ?? [],
+    skills: experienceSummary?.skills ?? [],
+    educationSummary,
+    workSummary,
+    contactVisibilityNote: '联系方式按 API 授权脱敏展示；身份证号、残疾证号不进入企业端 view model。',
+    latestNote: latestHistory?.remark ?? '暂无最新备注。',
+  };
 }
 
 function matchesDeliveryQuery(record: DeliveryRecord, query: DeliveryListQuery): boolean {
@@ -236,6 +538,84 @@ function matchesDeliveryQuery(record: DeliveryRecord, query: DeliveryListQuery):
     : true;
 
   return matchesJob && matchesCandidate && matchesStatus && matchesExperience && matchesEducation;
+}
+
+function formatStatusSource(source: DeliveryApiStatusSource | undefined): string {
+  return source ? statusSourceLabelMap[source] : '系统';
+}
+
+function formatEducationSummary(experiences: DeliveryApiEducationExperience[] | undefined): string {
+  if (!experiences?.length) {
+    return '未填写';
+  }
+
+  return experiences
+    .map((item) => [item.school, item.major, item.degree].filter(Boolean).join(' · '))
+    .join('；');
+}
+
+function formatWorkSummary(experiences: DeliveryApiWorkExperience[] | undefined): string {
+  if (!experiences?.length) {
+    return '未填写';
+  }
+
+  return experiences
+    .map((item) => [item.company, item.title, item.description].filter(Boolean).join(' · '))
+    .join('；');
+}
+
+function normalizeClientApiBaseUrl(value: string | undefined): string {
+  if (!value) {
+    return '';
+  }
+
+  const baseUrl = value.replace(/\/$/, '');
+  if (baseUrl.endsWith('/api/v1')) {
+    return baseUrl;
+  }
+
+  return baseUrl.endsWith('/api') ? `${baseUrl}/v1` : `${baseUrl}/api/v1`;
+}
+
+function resolveEnterpriseDeliveryApiUrl(path: string): string {
+  const apiPath = path.startsWith('/') ? path : `/${path}`;
+  return deliveryApiBaseUrl ? `${deliveryApiBaseUrl}${apiPath}` : `/api/v1${apiPath}`;
+}
+
+async function resolveEnterpriseDeliveryApiErrorMessage(response: Response): Promise<string> {
+  try {
+    const payload = await response.json() as { message?: string; error?: { message?: string } };
+    return toReadableEnterpriseDeliveryApiError(
+      payload.error?.message ?? payload.message ?? `投递接口请求失败：${response.status}`,
+    );
+  } catch {
+    return `投递接口请求失败：${response.status}`;
+  }
+}
+
+function toReadableEnterpriseDeliveryApiError(message: string): string {
+  const normalizedMessage = message.toLowerCase();
+  if (
+    normalizedMessage.includes('internal server error')
+    || normalizedMessage.includes('failed to fetch')
+    || message.includes('500')
+  ) {
+    return '系统错误';
+  }
+
+  if (message.includes('scope') || message.includes('登录态')) {
+    return '请重新登录';
+  }
+
+  if (message.includes('not found') || message.includes('404')) {
+    return '简历不存在';
+  }
+
+  return '加载失败';
+}
+
+function formatDeliveryTime(value: string | undefined): string {
+  return value?.replace('T', ' ').replace(/\.\d{3}Z$/, '') ?? '未记录';
 }
 
 function waitForMockLatency(): Promise<void> {

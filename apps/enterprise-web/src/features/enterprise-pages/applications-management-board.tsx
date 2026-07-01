@@ -1,6 +1,10 @@
 'use client';
 
 import {
+  ApplicationStatus,
+  type EnterpriseSession,
+} from '@nuanyi/shared-kernel';
+import {
   CalendarOutlined,
   CheckCircleOutlined,
   EyeOutlined,
@@ -31,6 +35,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
 import {
+  createEnterpriseDeliverySessionContext,
   deliveryEducationOptions,
   deliveryExperienceOptions,
   deliveryStatusMeta,
@@ -101,9 +106,10 @@ function DeliveryDetailSection({
   );
 }
 
-export function ApplicationsManagementBoard() {
+export function ApplicationsManagementBoard({ session }: { session: EnterpriseSession }) {
   const [messageApi, messageContextHolder] = message.useMessage();
   const [queryForm] = Form.useForm<DeliveryQueryFormValues>();
+  const sessionContext = useMemo(() => createEnterpriseDeliverySessionContext(session), [session]);
   const [deliveries, setDeliveries] = useState<DeliveryRecord[]>([]);
   const [submittedFilters, setSubmittedFilters] = useState<DeliveryQueryFormValues>(initialQuery);
   const [loading, setLoading] = useState(true);
@@ -112,9 +118,9 @@ export function ApplicationsManagementBoard() {
   const [detailDelivery, setDetailDelivery] = useState<DeliveryRecord>();
 
   const summary = useMemo(() => {
-    const pending = deliveries.filter((item) => item.status === 'pending').length;
-    const matched = deliveries.filter((item) => item.status === 'matched').length;
-    const invited = deliveries.filter((item) => item.status === 'interview_invited').length;
+    const pending = deliveries.filter((item) => item.status === ApplicationStatus.Submitted).length;
+    const matched = deliveries.filter((item) => item.status === ApplicationStatus.SuitablePendingInvite).length;
+    const invited = deliveries.filter((item) => item.status === ApplicationStatus.InterviewInvited).length;
     return {
       total: deliveries.length,
       pending,
@@ -127,7 +133,7 @@ export function ApplicationsManagementBoard() {
     setSubmittedFilters(query);
     setLoading(true);
     try {
-      const result = await listEnterpriseDeliveries(query);
+      const result = await listEnterpriseDeliveries(query, sessionContext);
       setDeliveries(result.items);
     } catch {
       setDeliveries([]);
@@ -140,7 +146,7 @@ export function ApplicationsManagementBoard() {
   useEffect(() => {
     let ignore = false;
 
-    void listEnterpriseDeliveries(initialQuery)
+    void listEnterpriseDeliveries(initialQuery, sessionContext)
       .then((result) => {
         if (ignore) {
           return;
@@ -160,17 +166,16 @@ export function ApplicationsManagementBoard() {
           setLoading(false);
         }
       });
-    // mock 首屏只需加载一次；后续真实 API 接入时再把 session/filter 纳入依赖。
     return () => {
       ignore = true;
     };
-  }, [messageApi]);
+  }, [messageApi, sessionContext]);
 
   async function openDetailDrawer(record: DeliveryRecord) {
     setDetailOpen(true);
     setDetailLoading(true);
     try {
-      setDetailDelivery(await getEnterpriseDelivery(record.deliveryId));
+      setDetailDelivery(await getEnterpriseDelivery(record.deliveryId, sessionContext));
     } catch {
       messageApi.error('加载失败');
     } finally {

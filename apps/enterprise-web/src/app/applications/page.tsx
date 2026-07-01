@@ -9,7 +9,7 @@ export default function ApplicationsPage() {
       activeHref="/applications"
       requiredPermission={EnterprisePermissionCode.ApplicationView}
     >
-      <ApplicationsManagementBoard />
+      {(session) => <ApplicationsManagementBoard session={session} />}
     </ProtectedEnterprisePage>
   );
 }

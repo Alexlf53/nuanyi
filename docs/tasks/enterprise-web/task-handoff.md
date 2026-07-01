@@ -12,8 +12,56 @@
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 简历投递与处理 |
-| 当前任务 | `ENTERPRISE-RESUME-DELIVERY-MOCK-01` |
-| 任务状态 | 企业端“收到的简历/投递”mock 骨架与用户反馈小修已完成本地实现和验证，待老梁 CR/集成 |
+| 当前任务 | `ENTERPRISE-RESUME-DELIVERY-API-PREP-02` |
+| 任务状态 | 企业端简历/投递真实 API adapter 准备已完成本地实现和验证，默认仍为 mock，待老梁集成 API 后联调 |
+
+## 2026-07-01 `ENTERPRISE-RESUME-DELIVERY-API-PREP-02` 企业端简历/投递 API adapter 准备
+
+本轮沿用短分支 `codex/enterprise-resume-delivery-mock-01`，基于已提交 `8eeae6c` 和 `8412192` 继续做企业端 adapter 准备；只改 `apps/enterprise-web` 和本 handoff。不改 API、平台端、小程序、shared-kernel、根依赖或 lockfile。
+
+公共底座判断：
+
+1. 投递状态、投递 DTO、状态历史和隐私授权属于公共底座/API 契约范围；本轮不新增 shared-kernel 状态，也不在页面实现完整状态机。
+2. 页面继续只调用 `delivery-management-adapter.ts`，真实 API 请求、响应映射、短中文错误映射和企业 session headers 都集中在 adapter。
+3. API 侧 `RESUME-LEAD-API-CONTRACT-01` 已提供契约：`GET /api/v1/enterprise/applications`、`GET /api/v1/enterprise/applications/:applicationId`；本轮只做企业端可切换准备，不声明真实联调完成。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/applications/delivery-management-adapter.ts`
+   - 新增真实 API 模式开关：`NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE=api` 时走真实接口，默认仍为 `mock`，避免 API 未合入时验收页坏掉。
+   - API 列表使用相对路径 `/enterprise/applications`，详情使用 `/enterprise/applications/:applicationId`，最终由企业端同源 `/api/v1` rewrite 或 API base 拼接。
+   - 复用企业端 session header 模式：`x-enterprise-session-company-id`、`x-enterprise-session-account-id`。
+   - 按 API commit `e245d7e` 的 `EnterpriseApplicationListItemDto`/`EnterpriseApplicationDetailDto` 做 view model 映射：投递职位、求职者简历摘要、脱敏手机号、状态、投递/更新时间、详情快照、状态历史备注。
+   - 状态类型改为消费 shared-kernel `ApplicationStatus` 和 `applicationStatusMeta`；页面仍展示“彩色圆点 + 文案”，不新增本地状态枚举。
+   - 系统错误统一收敛为短中文：`系统错误`、`请重新登录`、`简历不存在`、`加载失败`，不透出 URL、header、token 或底层 `Failed to fetch`。
+2. `apps/enterprise-web/src/app/applications/page.tsx`
+   - `ProtectedEnterprisePage` 将企业端 session 注入 `ApplicationsManagementBoard`，供 adapter 构造真实 API headers。
+3. `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.tsx`
+   - 页面改为通过 `createEnterpriseDeliverySessionContext(session)` 调用 adapter。
+   - 统计摘要同步使用 `ApplicationStatus.Submitted`、`SuitablePendingInvite`、`InterviewInvited`，避免继续使用旧本地状态 key。
+   - 保持用户最新反馈口径：筛选 label 仍为“经验 / 学历”，表示按简历经验和学历过滤；页面没有直接 `fetch`。
+4. `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.typecheck.ts`
+   - 新增轻量 typecheck 守卫：API DTO 映射后手机号仍为脱敏值；view model 不包含原始手机号、身份证号、残疾证号字段；状态文案与 shared-kernel `ApplicationStatus` meta 对齐。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `rg -n "fetch\\(|XMLHttpRequest|/enterprise/applications|/api/v1/enterprise/applications" apps/enterprise-web/src/features/enterprise-pages/applications-management-board.tsx apps/enterprise-web/src/app/applications/page.tsx apps/enterprise-web/src/features/enterprise-pages/applications/delivery-management-adapter.ts`：仅 adapter 中存在 `fetch` 和 `/enterprise/applications` 路径，页面未直接请求 API。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 仍提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+
+开关和联调前置：
+
+1. 默认数据源：`mock`。不设置 `NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE` 时继续使用 adapter 内 mock fixture。
+2. 真实 API 切换：设置 `NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE=api`，并保证企业端同源 `/api/v1` rewrite 指向 3001，或设置正确的 `NEXT_PUBLIC_API_BASE_URL`。
+3. 真实联调前置：老梁需将 API commit `e245d7e feat(api): add resume lead contract foundation` 集成到主测试 API，并重启 3001；企业端也需重启 3002 才会读取新的 env 开关。
+
+风险和后续：
+
+1. 当前 API 契约只暴露列表/详情读取；标记合适、不合适、邀约面试仍是 disabled 预留，不应在企业端假装状态流转完成。
+2. API 列表契约当前只确认分页参数；职位名称、求职者姓名、投递状态、经验、学历筛选如后续需要服务端分页准确统计，应由 API 下推查询参数。本轮在 adapter 返回的最新列表上做提交式过滤。
+3. 手机号展示依赖 API 返回 `mobileMasked`；企业端不会从 view model 暴露身份证号、残疾证号，但最终隐私可见范围仍待产品/API 规则确认。
+4. 当前 git 状态：本轮提交范围应仅包含 `apps/enterprise-web/src/app/applications/page.tsx`、`apps/enterprise-web/src/features/enterprise-pages/applications-management-board.tsx`、`apps/enterprise-web/src/features/enterprise-pages/applications-management-board.typecheck.ts`、`apps/enterprise-web/src/features/enterprise-pages/applications/delivery-management-adapter.ts` 和本 handoff；提交后 worktree 应保持干净。
 
 ## 2026-07-01 `ENTERPRISE-RESUME-DELIVERY-MOCK-01` 企业端收到的简历/投递 mock 骨架
 
