@@ -410,6 +410,75 @@ nextjs-static-indicator-toast-wrapper {
   word-break: break-word;
 }
 
+.admin-lead-filter-form {
+  width: 100%;
+}
+
+.admin-lead-filter-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(180px, 1fr));
+  margin-bottom: 8px;
+}
+
+.admin-lead-date-range {
+  width: 100%;
+}
+
+.admin-lead-detail-drawer .ant-drawer-body {
+  padding: 20px;
+}
+
+.admin-lead-detail-drawer .ant-drawer-footer {
+  background: #ffffff;
+  border-top: 1px solid #e5eaf2;
+  padding: 14px 24px;
+}
+
+.admin-lead-detail-drawer .admin-detail-footer {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.admin-lead-plain-tag {
+  background: #f3f6fb;
+  border: 1px solid #e5eaf2;
+  border-radius: 6px;
+  color: #374151;
+  display: inline-flex;
+  font-size: 12px;
+  line-height: 22px;
+  padding: 0 8px;
+}
+
+.admin-lead-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-lead-timeline-item {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 10px minmax(0, 1fr);
+}
+
+.admin-lead-timeline-marker {
+  background: #1a55e3;
+  border-radius: 999px;
+  height: 8px;
+  margin-top: 7px;
+  width: 8px;
+}
+
+.admin-lead-timeline-body {
+  min-width: 0;
+}
+
 .admin-detail-sticky-actions {
   align-items: center;
   background: rgba(255, 255, 255, 0.96);
@@ -782,6 +851,10 @@ nextjs-static-indicator-toast-wrapper {
 
   .admin-detail-field-grid,
   .admin-log-profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-lead-filter-grid {
     grid-template-columns: 1fr;
   }
 }

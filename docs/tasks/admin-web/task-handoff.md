@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-01 10:15 CST
+更新日期：2026-07-01 10:55 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -11,9 +11,95 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台审核回归守卫 |
-| 当前任务 | `ADMIN-AUDIT-REGRESSION-GUARDS-02` |
-| 任务状态 | 已补职位/企业入驻审核轻量 typecheck 守卫并修复主线回退点，待集成复核 |
+| 当前主线 | 平台投递线索池 |
+| 当前任务 | `ADMIN-LEAD-POOL-MOCK-01` |
+| 任务状态 | 已完成投递线索池 mock 页面骨架，待集成复核 |
+
+## ADMIN-LEAD-POOL-MOCK-01 平台端投递线索池 mock 骨架
+
+任务：先做平台端“投递线索池”页面骨架和 mock 预览，不接真实 API，不碰企业端/API/小程序。工作目录为短 worktree：`.worktrees/codex/admin-lead-pool-mock-01`，基线 `main@80b5a67`。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`
+   - 新增线索池本地 adapter 与集中 mock fixture。
+   - 暴露 `leadPoolApi.list/detail`，页面只通过 adapter 读取数据，不在 TSX 中散落业务 mock rows。
+   - 定义本轮展示 DTO：求职者、脱敏手机号、投递职位、企业、城市、线索状态、投递状态、来源、投递时间、最近更新时间、简历摘要、投递记录、跟进记录、操作日志。
+   - 明确 `LEAD_POOL_API_SOURCE = 'mock'`，后续真实 API 接入前不调用 `/api/v1`。
+2. `apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`
+   - 替换旧线索占位页为可预览列表。
+   - 筛选区包含：求职者姓名/手机号、企业名称、职位名称、线索状态、城市、投递时间范围。
+   - 搜索只在 Enter 或点击“查询”触发；重置清空条件并刷新 mock adapter。
+   - 列表字段包含：求职者姓名、手机号脱敏、投递职位、企业名称、城市、当前状态、来源、投递时间、最近更新时间、操作。
+   - 状态展示使用“彩色圆点 + 文案”，表格使用 `scroll.x` 支持窄屏内部横向滚动。
+   - 右侧 Drawer 展示简历摘要、投递记录、企业/职位信息、跟进记录占位、操作日志占位。
+   - 本轮只开放“查看”；客服跟进/平台代录按钮置灰，Drawer 底部保留禁用入口，不引入真实状态流转。
+3. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
+   - 守住 mock-only、提交式搜索、表格横向滚动、状态映射、来源映射、脱敏手机号和附件简历权限说明。
+4. `apps/admin-web/src/app/globals.css`
+   - 增加线索筛选网格、详情 Drawer、纯文本标签、时间线样式和窄屏单列规则。
+5. 未改动：
+   - 菜单路由已存在 `/leads`，本轮未改 `admin-shell`。
+   - 未改 API、企业端、小程序、shared-kernel、根依赖或 lockfile。
+
+隐私边界：
+
+1. 列表和详情只展示脱敏手机号，例如 `138****2468`。
+2. 不展示身份证号、残疾证号、残疾证材料明文。
+3. 附件简历只展示“已存储/需权限/未授权”的占位说明，不提供下载或明文文件信息。
+
+公共底座/API 依赖：
+
+1. 本轮新增的是平台端 mock 预览，不新增 shared-kernel 状态或权限。
+2. 真实接入前需要小习/API 侧确认 DTO：
+   - `leadId/applicationId/userId/companyId/jobId`
+   - `candidateName/maskedMobile`
+   - `jobTitle/companyName/city`
+   - `deliveryStatus/leadStatus/source/currentStaff`
+   - `appliedAt/updatedAt/nextFollowAt/timeoutType`
+   - `resumeSummary`
+   - `deliveryRecord/followRecords/operationLogs`
+   - 分页包裹与筛选查询参数。
+3. 真实代录、分配、催办必须走公共底座权限、状态历史和操作日志；本轮不在页面内实现状态机。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/shared-kernel build
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+curl -I --max-time 12 http://127.0.0.1:3411/leads
+```
+
+结果摘要：
+
+1. 新短 worktree 首次 `admin-web typecheck` 因缺少 `@nuanyi/shared-kernel` 构建产物失败；已先跑 `pnpm --filter @nuanyi/shared-kernel build`。
+2. `admin-web typecheck`：通过。
+3. `admin-web lint`：通过。
+4. `admin-web build`：通过；产物继续包含 `/leads`。
+5. `/leads` HTTP 200：通过，短 worktree dev server 端口 3411。
+6. `rg "fetch\\(|/api/v1|<Alert|Tag color|onPressEnter|onChange" apps/admin-web/src/features/platform-pages/leads ...`：未发现真实 API 调用、高亮 Alert 或列表状态 Tag；搜索入口仅通过 `onPressEnter`/查询按钮提交。
+
+服务刷新：
+
+1. 本轮改了页面、样式和路由下真实页面内容，已启动短 worktree admin-web dev server：`http://127.0.0.1:3411`。
+2. `/leads` HTTP 200 已确认。
+3. 完成后已停止本轮临时 dev server；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
+
+风险：
+
+1. 本轮是 mock 页面骨架，不等于真实 API 联调通过。
+2. 线索状态、投递状态、权限码、代录动作、日志写入都需要后续进入 shared-kernel/API 契约；本轮只做展示映射和占位。
+3. 没有做用户点击验收；只做代码、构建、HTTP 探活级确认。
+
+下一刀建议：
+
+1. `ADMIN-LEAD-POOL-API-PREP-01`：等 API 契约稳定后，把 `lead-pool-api.ts` 拆出真实 adapter 边界和分页 DTO。
+2. `ADMIN-LEAD-POOL-ACTIONS-01`：在权限码、状态历史、操作日志 API 就绪后接客服领取/跟进/催办/代录。
+3. `ADMIN-LEAD-POOL-E2E-01`：联通小程序投递成功生成线索、平台线索列表可见、详情日志一致。
+
+Git 状态：本轮预期只包含 `apps/admin-web/src/features/platform-pages/leads/**`、`apps/admin-web/src/app/globals.css`、`docs/tasks/admin-web/task-handoff.md`。
 
 ## ADMIN-AUDIT-REGRESSION-GUARDS-02 平台端审核回归守卫
 
