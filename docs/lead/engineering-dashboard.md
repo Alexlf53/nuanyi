@@ -1,6 +1,6 @@
 # 暖益工程组长控制台
 
-更新日期：2026-06-30
+更新日期：2026-07-01
 
 本文档只保留组长会话恢复上下文所需的当前有效信息。历史巡检流水不再放入默认上下文；需要追溯时看 git 历史或旧任务目录。
 
@@ -28,9 +28,9 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f01da-b2bd-7592-88a0-b17e49c5acf6` | `apps/enterprise-web` | 职位流程提速；先做可页面测试的职位发布 mock 版，但必须 adapter/dev fixture 隔离。 |
-| 平台端 | 小毛 | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` | `apps/admin-web` | 职位流程提速；先做可页面测试的职位审核 mock 版，但必须 adapter/dev fixture 隔离。 |
-| API 侧 | 小习 | `019f0286-ada8-7592-aaca-054ecf4f0656` | `apps/api` | 职位流程启动；先行定义 shared-kernel/API 契约和内存纵向流。 |
+| 企业端 | 小蒋 | `019f01da-b2bd-7592-88a0-b17e49c5acf6` | `apps/enterprise-web` | 职位发布/编辑/删除/上下架已进入 `main`；后续按页面验收反馈小步修。 |
+| 平台端 | 小毛 | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` | `apps/admin-web` | 职位审核与企业入驻审核已进入 `main`；后续按页面验收反馈小步修。 |
+| API 侧 | 小习 | `019f0286-ada8-7592-aaca-054ecf4f0656` | `apps/api` | 职位发布/审核/删除/小程序公开职位 API 已进入 `main`；下一重点是 Prisma 持久化、真实 session/RBAC。 |
 | 小程序端 | 小邓 | `019f0286-6058-78a2-be04-0bd68c196d1f` | `apps/mp` | 职位展示准备已做过切片，但当前主要卡在多 worktree/微信开发者工具预览路径不一致和 handoff 滞后；下一步先统一预览路径、刷新 handoff，再接 published 职位展示。 |
 
 ## 3. 当前闭环状态
@@ -45,7 +45,7 @@
 
 当前已知事实：
 
-1. 职位发布/审核任务已进入主集成：API 已补 shared-kernel `JobStatus`、职位 DTO、审核日志 DTO 和 dev/in-memory 纵向流；平台端、企业端已分别接入职位审核/职位发布 mock 页面与真实 API adapter 切换准备。
+1. 职位发布/审核任务已进入 `main`：API 已补 shared-kernel `JobStatus`、职位 DTO、审核日志 DTO 和 dev/in-memory 纵向流；平台端、企业端已接入真实 API adapter，业务 mock 不再作为审核/职位真实验收主路径。
 2. 旧 API/企业端/平台端 worktree 均存在历史 dirty/untracked，只能只读参考；2026-06-30 已从主集成基线新建三个干净收尾 worktree。
 3. 主集成已补 `a932bac test(api): cover company onboarding current guard`，用领域层回归测试锁住“旧审核单 409、当前单可审核、企业 current 与平台列表一致”。
 4. 2026-06-30 已将三端收尾原子提交集成到主 worktree：`14fe46b` shared-kernel 企业入驻契约、`25130b0` 企业端 current session 透传、`d12c1f2` 平台端审核 API 路径修正。
@@ -59,7 +59,7 @@
 12. 职位编辑重新审核沿用技术方案推荐口径：已上架职位编辑应创建新版本，审核通过后替换；本轮若做内存 MVP，必须在 handoff 写清生产化替换点。
 13. 前端不得绕过 adapter 直接请求旧 fixture 或页面内拼 API。
 14. 所有前端业务时间展示统一 `YYYY-MM-DD HH:mm:ss`；API 可返回 ISO。
-15. 小蒋、小毛允许先用 mock 数据做页面验收，但 mock 只能位于 adapter/dev fixture 层；页面组件仍只调用 adapter，且 handoff 必须写清切换真实 API 的开关和待替换点。
+15. 企业端/平台端职位与入驻审核验收默认走真实 API adapter；如后续为新页面先行使用 mock，mock 只能位于 adapter/dev fixture 层，页面组件仍只调用 adapter，且 handoff 必须写清切换真实 API 的开关和待替换点。
 16. 2026-06-30 职位流程第一批主集成已完成 cherry-pick：`17da663` API 职位基础、`2f18ed5` 契约保护、`6ab14ac` repository port、`1cec429` 平台职位审核 mock 页、`89225d8` 平台路径修正、`aa6b16d` 平台 DTO 映射、`5ef45e3` 平台日志 profile 修正、`8859e1f` 企业职位 mock 页、`3775845` 企业 API adapter、`112360a` 企业筛选布局、`5f1c907` 企业页头移除。
 17. 本批主集成验证已通过：`@nuanyi/shared-kernel typecheck/lint/build`、`@nuanyi/api test/typecheck/lint/build`、`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`。
 18. 本批仍不是职位真实联调完成：企业端/平台端默认 mock；真实 API 模式、Prisma 持久化、真实 session/RBAC、文件/地图等生产化能力后续分刀推进。
@@ -69,13 +69,13 @@
 22. 2026-06-30 非小程序最新主集成已完成 cherry-pick：文档 `9e2fca5`；API schema/迁移计划 `a3c9271`、`191b171`、`b05a1bf`；企业端 `308765b`、`7f08fd8`、`1fce654`、`3619cde`、`848ee08`；平台端 `0d7ea31`、`7a280f5`、`5903277`、`3051aca`、`bf25921`、`914a474`。
 23. 本轮主集成验证已通过：`@nuanyi/shared-kernel typecheck/lint/build`、`@nuanyi/api test/typecheck/lint/build`、`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`。
 24. 本轮仍不是职位真实持久化完成：API 已有 Prisma schema 和 migration/adapter 计划，但未生成 migration、未执行数据库迁移、未实现 Prisma adapter；职位/入驻审核已进入页面 API 验收阶段，企业端/平台端不得继续默认展示业务 mock 数据，API 不可用时应展示空态或错误态。
-25. 职位字段规则 v1 已由用户拍板：职位标题 14 个字以内；职位详情为富文本且按纯文本 5000 字以内；详细地址 30 字以内；无障碍适配最多 3 个且单个 6 个字以内；薪资支持面议，非面议时最低/最高薪资范围为 0-100000 元；审核驳回原因、备注、日志原因沿用 100 字以内；福利待遇、工作时间、岗位标签、招聘人数后续再定。
+25. 职位字段规则 v1 已由用户拍板：职位标题 14 个字以内；职位详情为富文本且按纯文本 5000 字以内；详细地址 30 字以内；无障碍适配最多 3 个且单个 6 个字以内；薪资支持面议，非面议时最低/最高薪资范围为 0-999999 元；审核驳回原因、备注、日志原因沿用 100 字以内；福利待遇、工作时间、岗位标签、招聘人数后续再定。
 26. Web 后台列表交互进入全局统一口径：小屏表格字段较多时必须横向滑动；搜索输入不即时过滤，只有回车、查询按钮、重置或 Tab 切换才刷新；企业端操作按钮常显置灰，职位列表按 2 个按钮一行排列。
 27. 2026-06-30 职位审核状态口径复核：平台端职位审核列表不展示“待人工复核”tab；当前可见 tab 为待审核、全部、已通过、已驳回。`risk_review` 不作为职位审核 MVP 前台筛选入口，若 API 临时返回则按待审核兜底展示。
 28. 同岗位多条记录根因已定位并在主集成修复：企业端带 `jobId` 保存草稿时，API 原先总是新建 `jobId/jobGroupId`，导致修改后再提审成为新职位；现在 `jobId` 走更新原职位路径，审核历史仍按稳定 `jobId` 聚合。
 29. `offline/已下架` 不建议从公共底座删除：它表达“曾上架后主动下架，不进入小程序职位流”，不同于 `approved/not_published` 的“审核通过但待上架”。MVP 页面可弱化或不默认展示已下架 tab，但内部状态和日志应保留。
 30. 职位上下架状态机口径已补充：`approved` 可首次上架为 `published`；`published` 可下架为 `offline`；`offline` 未编辑时可再次上架为 `published`，编辑后才需重新提交审核。API 不得再用“仅 approved 可上架”拦截已下架再上架。
-31. 企业职位真实删除当前是 API 集成阻断，不是企业端 UI 阻断：小习已在 `.worktrees/codex/api-job-flow` 的 `aae0b0c feat(api): add public jobs and enterprise delete` 中实现 `DELETE /api/v1/enterprise/jobs/:jobId`，但该接口尚未合入主集成，当前 3001 仍跑主集成 API；且该 API 规则目前只允许 `draft/audit_rejected` 删除，尚未包含用户最新要求的 `offline/已下架` 可删除。解除前不得让用户继续验真实删除，不得让企业端 mock 假成功。
+31. 企业职位真实删除已进入 `main`：`DELETE /api/v1/enterprise/jobs/:jobId` 支持 `draft / audit_rejected / offline` 删除，`pending_audit / approved / published` 不可删除；企业端 adapter 已接入真实 DELETE。若删除再次失败，优先确认 3001 是否从最新 `main` 启动。
 
 ## 3.1 双轨节奏
 
@@ -92,10 +92,9 @@
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小习 | `JOB-API-PRISMA-MIGRATION-PLAN-01` | 已集成到主 worktree，主验证已通过；下一步才是 `JOB-API-PRISMA-01`，入口条件是 schema/计划被接受、测试数据库或 Prisma mock 策略明确。 |
-| 小习 | `JOB-API-DELETE-OFFLINE-01` | 阻断项：补齐 `DELETE /api/v1/enterprise/jobs/:jobId` 对 `offline/已下架` 的删除规则，验证后再进入主集成；未完成前企业端不得宣称真实删除已接通。 |
-| 小蒋 | `EW-JOB-DELETE-RULES-01` | 企业端已收口按钮规则：草稿、审核驳回、已下架显示删除；待审核、已上架禁用。真实删除 adapter 接入等待 API DELETE 合入主集成并支持 `offline`。 |
-| 小毛 | `ADMIN-JOB-DETAIL-FIELDS-03` | 已集成到主 worktree，当前默认 mock，可给用户做页面验收；平台职位详情真实 API 字段仍需后续浏览器联调。 |
+| 小习 | `JOB-API-PRISMA-01` | 下一步：基于已接受的 schema/计划推进职位 Prisma 持久化；保持当前 in-memory 状态机、日志聚合、DELETE、salaryMode 和 `999999` 薪资上限语义。 |
+| 小蒋 | `EW-JOB-FOLLOWUP` | 等待页面验收反馈；任何修复必须从最新 `main` 新建干净分支，小步提交，不绕过 adapter。 |
+| 小毛 | `ADMIN-JOB-FOLLOWUP` | 等待页面验收反馈；平台职位审核和企业入驻审核继续默认真实 API，系统错误保持 toast 化。 |
 | 小邓 | `MP-RESUME-01` | 先刷新小程序 handoff，统一微信开发者工具预览目录；再从 `.worktrees/codex/mp-job-flow` 继续 `published` 职位展示准备，不接未发布 API。 |
 
 ## 5. 硬门禁
@@ -154,20 +153,20 @@
 | 子 worktree 基线不一致 | 中 | 集成只能按文件/切片移植，禁止整目录覆盖。 |
 | 职位流程尚未落 Prisma | 高 | 今天先做最小 in-memory 纵向联调，handoff 必须记录 Prisma 事务、状态历史、日志和权限替换点。 |
 | 企业端/平台端旧 worktree 基线不一致 | 高 | 新职位任务必须从干净主集成状态开始；旧 worktree 只读参考，禁止整分支/整目录合并。 |
-| 前端 mock 被误当真实联调 | 高 | mock 只能在 adapter/dev fixture 层，页面必须只依赖 adapter；handoff 和页面测试说明必须标注 mock 边界。 |
+| 前端 mock 被误当真实联调 | 高 | 当前职位/入驻审核验收主链路默认真实 API；后续新页面如用 mock 先行，只能在 adapter/dev fixture 层，页面必须只依赖 adapter，并在 handoff 标注 mock 边界。 |
 | 小程序预览路径不一致 | 高 | 小邓继续前先确认微信开发者工具打开的 `dist/build/mp-weixin` 属于哪个 worktree；给用户截图或预览路径前必须重新构建并写入 handoff。 |
 
 ## 6.1 Worktree 台账
 
-2026-06-30 老梁巡检结论：
+2026-07-01 老梁巡检结论：
 
 | 角色 | 路径 | 分支 | 当前处理 |
 | --- | --- | --- | --- |
-| 组长主集成 | `/Users/hada6/Desktop/工作/暖益/MVP` | `codex/web-admin-integration` | 非小程序最新提交已 cherry-pick，当前最新提交 `914a474` 后追加本 dashboard 收口；主验证已通过，待重启服务给用户测。 |
-| API 职位干净 worktree | `.worktrees/codex/api-job-flow` | `codex/api-job-prisma-migration-plan` | 最新 `f2a7b69` 已集成到主 worktree；保持只读，等待 `JOB-API-PRISMA-01`。 |
-| 企业端职位干净 worktree | `.worktrees/codex/enterprise-job-flow` | `codex/enterprise-job-flow` | 最新 `d36b17b` 已集成到主 worktree；保持只读，等待主页面验收反馈。 |
-| 平台端职位干净 worktree | `.worktrees/codex/admin-job-flow` | `codex/admin-job-flow` | 最新 `1074ba0` 已集成到主 worktree；保持只读，等待主页面验收反馈。 |
-| 小程序职位干净 worktree | `.worktrees/codex/mp-job-flow` | `codex/mp-job-flow` | 基于 `dc2118d` 新建，交给小邓执行 `MP-JOB-DISPLAY-PREP-01`。 |
+| 组长主集成 | `/Users/hada6/Desktop/工作/暖益/MVP` | `main` | 已推送到 `origin/main`，当前最新提交 `397af66`；用户测试地址必须从这里启动，不再从子 worktree 给地址。 |
+| API 职位 worktree | `.worktrees/codex/api-job-flow` | `codex/job-api-rebase-jobid-guard-01` | 有效 API 切片已进入 `main`；后续若继续做 Prisma 持久化，应从最新 `main` 新建干净分支。 |
+| 企业端职位 worktree | `.worktrees/codex/enterprise-job-flow` | `codex/enterprise-job-flow` | 已有提交多数进入 `main`；最新 `67b1f12` 企业未认证发布拦截被用户要求暂时忽略，未合入 `main`。 |
+| 平台端职位 worktree | `.worktrees/codex/admin-job-flow` | `codex/admin-job-flow` | 有效平台切片已进入 `main`；后续按页面反馈从最新 `main` 新建干净分支。 |
+| 小程序职位 worktree | `.worktrees/codex/mp-job-flow` | `codex/mp-job-flow` | 职位展示准备来源；继续前需小邓刷新 handoff 并确认微信开发者工具预览目录。 |
 | API 收尾干净 worktree | `.worktrees/codex/api-onboarding-closeout` | `codex/api-onboarding-closeout` | 企业入驻收尾参考，已集成有效切片；不再继续开发。 |
 | 企业端收尾干净 worktree | `.worktrees/codex/enterprise-onboarding-closeout` | `codex/enterprise-onboarding-closeout` | 企业入驻收尾参考，已集成有效切片；不再继续开发。 |
 | 平台端收尾干净 worktree | `.worktrees/codex/admin-onboarding-closeout` | `codex/admin-onboarding-closeout` | 企业入驻收尾参考，已集成有效切片；不再继续开发。 |
@@ -180,7 +179,7 @@
 
 处理原则：
 
-1. API/企业端/平台端子 worktree 的分支基线都旧于主集成分支，直接 merge 会产生跨端删除风险。
+1. API/企业端/平台端子 worktree 多数基线旧于 `main`，直接 merge 会产生跨端删除或回退风险。
 2. 子 worktree 只作为取证和切片来源，不允许整目录覆盖主 worktree。
 3. 如需继续派工，优先从主集成分支新建干净任务分支；旧 worktree 等用户确认后再逐个归档。
 4. 小程序 worktree 的 `apps/mp/node_modules`、`apps/mp/dist` 是 ignored 本地依赖/构建产物，不提交；如需清理必须遵守禁止批量删除规则，先由用户手动确认。

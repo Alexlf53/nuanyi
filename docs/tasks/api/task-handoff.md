@@ -1,6 +1,6 @@
 # API 侧开发交接
 
-更新日期：2026-06-30
+更新日期：2026-07-01
 
 维护说明：本文由小习按 handoff 协议刷新；API 最终完成状态以本文档、git diff 与验证结果一致为准。
 
@@ -12,8 +12,15 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 职位发布/审核/展示闭环 |
-| 当前任务 | `JOB-API-SALARY-LIMIT-999999-01` |
-| 任务状态 | 已将非面议薪资上限从 `100000` 调整为 `999999`；API 保存/返回原始整数元值，不取整、不转 K |
+| 当前任务 | 职位发布/审核/删除/小程序公开职位 API 主链路收口 |
+| 任务状态 | 有效切片已进入 `main`/`origin/main`；下一重点是 Prisma 持久化、真实 session/RBAC、文件归属校验 |
+
+## 2026-07-01 组长状态对齐
+
+1. 当前 `main` 最新提交为 `397af66 fix(admin-web): toast system audit errors`，API 职位相关有效切片已进入 `main`。
+2. 已进入 `main` 的 API 能力包括：职位发布/审核 in-memory 纵向流、当前审核单 guard、按 `jobId` 聚合日志、企业职位 DELETE、小程序公开 `published` 职位列表/详情、`offline` 可删除、`offline -> published` 再上架、编辑保留 `jobId`、非面议薪资上限 `999999`。
+3. 旧段落中的合入前风险均按历史记录看待；当前真实验收只需确认 3001 从最新 `main` 启动。
+4. 未完成的高风险项没有变化：职位仍为 in-memory provider，API 重启会清空测试数据；Prisma adapter、真实 session/RBAC、文件归属校验仍未生产化。
 
 ## 本轮交接：JOB-API-SALARY-LIMIT-999999-01（2026-06-30）
 
@@ -57,7 +64,7 @@
 
 ### 目标与根因
 
-老梁 CR 发现当前 API 分支相对主集成 `codex/web-admin-integration` 丢失 `be6ed66 fix(job-flow): preserve job id on edit resubmit` 的 API 行为：企业端编辑已有职位保存草稿时没有保留 `jobId`，domain `saveDraft()` 总是新建职位，导致同一职位编辑/再次提审重新生成 jobId，并可能在平台审核列表形成同岗位多条记录。
+老梁 CR 发现当时的 API 分支相对旧主集成缺失 `be6ed66 fix(job-flow): preserve job id on edit resubmit` 的 API 行为：企业端编辑已有职位保存草稿时没有保留 `jobId`，domain `saveDraft()` 总是新建职位，导致同一职位编辑/再次提审重新生成 jobId，并可能在平台审核列表形成同岗位多条记录。
 
 本轮只做合并前阻断修复，不扩职位新功能；保留当前 HEAD 上的 `c997475 fix(api): allow in-memory dev without database url`，同时不回滚企业职位删除、小程序公开职位、已下架可删、已下架再上架、审核 current guard 和日志聚合等今天新增能力。
 
@@ -176,7 +183,7 @@
 
 1. 当前删除仍是 in-memory 物理删除；生产 Prisma 仍建议软删除 `deletedAt/archivedAt`，并保留审核、上下架、删除日志。
 2. 当前 in-memory 删除会移除职位记录；正式落库必须保证删除不影响 JobAuditHistory/OperationLog 的审计追溯。
-3. 企业职位删除接口已在本 API worktree 存在，但主集成未合入前，企业端真实删除仍会阻断。
+3. 2026-07-01 状态对齐：企业职位删除接口已进入 `main`；若企业端真实删除仍阻断，优先检查 3001 是否从最新 `main` 启动。
 
 ### Git 状态
 
@@ -648,7 +655,7 @@ NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:4311/api/v1
 | 职位详情 | 富文本，按纯文本长度 5000 字以内，必填；不能信任前端。 | 当前仅校验 `description.trim()` 非空；未区分富文本/纯文本，未做 5000 字纯文本长度校验。 | 先在 shared-kernel 明确 `description` 是富文本还是增加 `descriptionPlainText`/服务端 strip HTML 规则，再在 API 做纯文本长度校验。 |
 | 详细地址 | 必填，30 字以内。 | 当前仅校验 `address.trim()` 非空，未限制 30 字。 | API runtime 补 30 字校验；Prisma 字段长度约束待持久化刀再评估。 |
 | 无障碍适配 | 最多 3 个标签；单个标签 6 个字以内。 | 当前接受 `accessibilityTags ?? []`，未限制数量或单项长度。 | API 边界校验数组长度和单项长度，shared-kernel 如需 `AccessibilityTag` option 也要同步。 |
-| 薪资范围 | 最低 0、最高 100000，人民币元；支持“面议”。面议时最低/最高薪资可不填或走约定空值/标记字段，后续 DTO 要明确。 | 当前 `SubmitJobPostingRequestDto.salaryMin/salaryMax` 必填 number；API 校验 `salaryMin <= 0` 不合法，因此不支持 0，也不支持面议/空值。 | 先做 shared-kernel 契约决策：建议新增 `salaryMode: 'range' | 'negotiable'`，range 时校验 `0 <= min <= max <= 100000`，negotiable 时薪资字段可空或忽略；再改 API 和前端 adapter。 |
+| 薪资范围 | 最低 0、最高 999999，人民币元；支持 `salaryMode: 'range' | 'negotiable'`。面议时最低/最高薪资可空或忽略。 | 当前 `main` 已支持 `salaryMode`，`range` 校验 `0 <= min <= max <= 999999`，`negotiable` 跳过薪资范围并回写空薪资。 | 后续只需把该常量提升到 shared-kernel/API 统一校验元数据，避免三端再次散落。 |
 | 审核驳回原因、备注、日志原因 | 100 字以内。 | 审核驳回原因已校验必填且 100 字以内；日志 remark 复用驳回原因时满足，但普通备注/日志原因尚未有独立写入口。 | 保持驳回原因现状；后续新增备注/日志原因写接口时统一套 100 字校验。 |
 | 福利待遇、工作时间、岗位标签、招聘人数 | 后续再定。 | 当前 `headcount > 0`，福利/工作时间/标签仅透传，无更多规则。 | 暂不新增强规则，等待产品口径。 |
 
