@@ -84,6 +84,7 @@ packages/shared-kernel/
 6. 通用 API 响应、错误响应、分页查询、日期范围、分页列表响应契约。
 7. 简历、小程序投递创建/前置校验、企业投递列表/详情、平台投递线索列表/详情 DTO 与查询契约。
 8. 投递线索池 MVP 主状态：`pending_assignment` 待分配、`pending_follow` 待跟进、`following` 跟进中、`completed` 已完单。旧联系、超时、催办、风控状态仅保留 legacy 兼容，不作为新写入主状态。
+9. 求职者简历字典：`resumeEducationOptions` / `ResumeEducation`、`resumeWorkYearsOptions` / `ResumeWorkYears`、`resumeFieldLabels`。简历筛选的“全部”只能通过空 query 表达；“不限”不属于求职者简历学历或工作年限枚举。
 
 
 ## 7. 简历/投递/线索隐私契约
@@ -95,6 +96,7 @@ packages/shared-kernel/
 5. 小程序投递创建成功后返回 `leadStatus: pending_assignment`；平台线索池列表/详情返回 `leadStatus`、`applicationStatus`、`statusStartedAt`、`statusDurationDays`、`assignedTo`、`followUpRecords`、`completionReason`。
 6. SLA 超时是展示规则：前端可用 `applicationStatus` + `statusDurationDays` 标红，不应写回投递状态或线索主状态。
 7. 完单原因独立存储在 `completionReason`；“已完单-已匹配成功/取消匹配”等展示拼接由后续任务处理。
+8. 企业端、平台端展示或筛选简历学历/经验时，应使用 shared-kernel 简历字典；职位“学历要求/经验要求”属于职位字段，不得直接复用为简历筛选枚举。
 
 ## 6. 兼容策略
 

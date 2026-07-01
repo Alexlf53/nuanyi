@@ -16,3 +16,5 @@ export enum DataScope {
   Department = 'department',
   Self = 'self',
 }
+
+export * from './resume';

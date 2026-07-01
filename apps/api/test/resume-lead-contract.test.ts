@@ -188,7 +188,7 @@ function runEnterpriseApplicationsContract() {
     {
       jobTitle: '客服',
       status: 'submitted',
-      resumeExperience: '3年',
+      resumeExperience: '3-5年',
       resumeEducation: '大专',
       page: 1,
       pageSize: 1,
