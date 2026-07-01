@@ -1,7 +1,11 @@
-import { ApplicationStatus } from '@nuanyi/shared-kernel';
+import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 
 import {
+  type DeliveryActionType,
   buildEnterpriseDeliveryApiListQuery,
+  getDeliveryActionAvailability,
+  getDeliveryActionRequestPath,
+  getInterviewStatusLabelForDisplay,
   deliveryStatusMeta,
   mapEnterpriseApplicationDtoForTypecheck,
 } from './applications/delivery-management-adapter';
@@ -122,4 +126,59 @@ if (mappedDeliveryJson.includes('330106199001011234')) {
 
 if (mappedDeliveryJson.includes('disabilityCertificateNumber')) {
   throw new Error('Enterprise delivery view model must not include disability certificate numbers.');
+}
+
+const suitableActions = getDeliveryActionAvailability(ApplicationStatus.Submitted);
+
+if (!suitableActions.mark_suitable.enabled) {
+  throw new Error('Submitted deliveries should allow mark_suitable in enterprise UI preparation layer.');
+}
+
+if (!suitableActions.mark_not_suitable.enabled) {
+  throw new Error('Submitted deliveries should allow mark_not_suitable in enterprise UI preparation layer.');
+}
+
+if (!suitableActions.invite_interview.enabled) {
+  throw new Error('Submitted deliveries should allow invite_interview in enterprise UI preparation layer.');
+}
+
+const continueProcessingActions = getDeliveryActionAvailability(ApplicationStatus.ContinueProcessing);
+
+if (continueProcessingActions.mark_suitable.enabled) {
+  throw new Error('Legacy continue_processing must not remain a new mark_suitable action target.');
+}
+
+if (continueProcessingActions.invite_interview.enabled) {
+  throw new Error('Legacy continue_processing must not remain a new invite_interview action target.');
+}
+
+const interviewInvitedActions = getDeliveryActionAvailability(ApplicationStatus.InterviewInvited);
+
+if (interviewInvitedActions.invite_interview.enabled) {
+  throw new Error('Interview invited deliveries must not expose invite_interview again before interview API is ready.');
+}
+
+const actionTypes: DeliveryActionType[] = ['mark_suitable', 'mark_not_suitable', 'invite_interview'];
+
+for (const actionType of actionTypes) {
+  const requestPath = getDeliveryActionRequestPath('delivery-typecheck-1', actionType);
+  if (!requestPath.startsWith('/enterprise/applications/delivery-typecheck-1/actions/')) {
+    throw new Error('Delivery action request paths must stay under enterprise application action contract.');
+  }
+}
+
+if (getInterviewStatusLabelForDisplay(ApplicationStatus.InterviewPendingUser) !== '待确认') {
+  throw new Error('InterviewPendingUser should be displayed via interview status label, not legacy application status label.');
+}
+
+if (getInterviewStatusLabelForDisplay(ApplicationStatus.InterviewAccepted) !== '已接受') {
+  throw new Error('InterviewAccepted should be displayed via interview status label.');
+}
+
+if (getInterviewStatusLabelForDisplay(ApplicationStatus.InterviewCompleted) !== '已完成') {
+  throw new Error('InterviewCompleted should be displayed via interview status label.');
+}
+
+if (getInterviewStatusLabelForDisplay(InterviewStatus.PendingInterview) !== '待面试') {
+  throw new Error('PendingInterview should keep shared-kernel interview status label.');
 }

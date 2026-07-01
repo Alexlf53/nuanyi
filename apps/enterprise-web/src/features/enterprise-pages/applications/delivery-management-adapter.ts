@@ -2,9 +2,28 @@ import {
   ApplicationStatus,
   applicationStatusMeta,
   type EnterpriseSession,
+  InterviewStatus,
+  interviewStatusLabelMap,
 } from '@nuanyi/shared-kernel';
 
 export type DeliveryStatus = ApplicationStatus;
+export type DeliveryActionType = 'mark_suitable' | 'mark_not_suitable' | 'invite_interview';
+
+export interface DeliveryActionState {
+  enabled: boolean;
+  reason?: string;
+}
+
+export interface DeliveryActionFeedback {
+  actionType: DeliveryActionType;
+  ok: false;
+  message: string;
+}
+
+export interface DeliveryRecordInterviewState {
+  label: string;
+  source: 'application' | 'interview';
+}
 
 export interface EnterpriseDeliverySessionContext {
   companyId: string;
@@ -38,6 +57,9 @@ export interface DeliveryRecord {
   jobCity: string;
   jobSalary: string;
   status: DeliveryStatus;
+  interviewStatus?: InterviewStatus;
+  interviewState?: DeliveryRecordInterviewState;
+  availableActions: Record<DeliveryActionType, DeliveryActionState>;
   statusSource: string;
   owner: string;
   submittedAt: string;
@@ -104,6 +126,7 @@ interface DeliveryApiListItemDto {
     cities?: string[];
   };
   status?: ApplicationStatus;
+  interviewStatus?: InterviewStatus;
   statusSource?: DeliveryApiStatusSource;
   submittedAt?: string;
   updatedAt?: string;
@@ -193,6 +216,18 @@ const enterpriseSessionHeaders = {
   accountId: 'x-enterprise-session-account-id',
 } as const;
 
+const deliveryActionEndpointMap: Record<DeliveryActionType, string> = {
+  mark_suitable: 'mark-suitable',
+  mark_not_suitable: 'mark-not-suitable',
+  invite_interview: 'invite-interview',
+};
+
+const deliveryActionPrepareOnlyMessageMap: Record<DeliveryActionType, string> = {
+  mark_suitable: '标记合适待 API 接入',
+  mark_not_suitable: '标记不合适待 API 接入',
+  invite_interview: '邀约面试待 API 接入',
+};
+
 const statusSourceLabelMap: Record<DeliveryApiStatusSource, string> = {
   enterprise: '企业',
   platform: '平台客服',
@@ -216,6 +251,7 @@ const mockDeliveryRecords: DeliveryRecord[] = [
     jobCity: '浙江 杭州 西湖区',
     jobSalary: '6500 - 8000 元/月',
     status: ApplicationStatus.Submitted,
+    availableActions: getDeliveryActionAvailability(ApplicationStatus.Submitted),
     statusSource: '求职者投递',
     owner: '企业 HR',
     submittedAt: '2026-07-01 09:18:22',
@@ -244,6 +280,7 @@ const mockDeliveryRecords: DeliveryRecord[] = [
     jobCity: '江苏 苏州 工业园区',
     jobSalary: '7000 - 8500 元/月',
     status: ApplicationStatus.Viewed,
+    availableActions: getDeliveryActionAvailability(ApplicationStatus.Viewed),
     statusSource: '企业',
     owner: '企业 HR',
     submittedAt: '2026-06-30 16:42:10',
@@ -272,6 +309,7 @@ const mockDeliveryRecords: DeliveryRecord[] = [
     jobCity: '上海 浦东新区',
     jobSalary: '5000 - 7000 元/月',
     status: ApplicationStatus.ContinueProcessing,
+    availableActions: getDeliveryActionAvailability(ApplicationStatus.ContinueProcessing),
     statusSource: '平台客服',
     owner: '企业管理员',
     submittedAt: '2026-06-30 11:21:45',
@@ -299,6 +337,7 @@ const mockDeliveryRecords: DeliveryRecord[] = [
     jobCity: '江苏 南京 建邺区',
     jobSalary: '6000 - 7500 元/月',
     status: ApplicationStatus.SuitablePendingInvite,
+    availableActions: getDeliveryActionAvailability(ApplicationStatus.SuitablePendingInvite),
     statusSource: '企业',
     owner: '企业 HR',
     submittedAt: '2026-06-29 15:03:14',
@@ -327,6 +366,7 @@ const mockDeliveryRecords: DeliveryRecord[] = [
     jobCity: '浙江 宁波 鄞州区',
     jobSalary: '面议',
     status: ApplicationStatus.NotSuitable,
+    availableActions: getDeliveryActionAvailability(ApplicationStatus.NotSuitable),
     statusSource: '企业',
     owner: '企业管理员',
     submittedAt: '2026-06-28 10:12:41',
@@ -391,6 +431,146 @@ export async function getEnterpriseDelivery(
 
 export function mapEnterpriseApplicationDtoForTypecheck(dto: DeliveryApiDetailDto): DeliveryRecord {
   return fromEnterpriseApplicationDetailDto(dto);
+}
+
+export function getDeliveryActionAvailability(
+  status: DeliveryStatus,
+): Record<DeliveryActionType, DeliveryActionState> {
+  const disabledByDefault = {
+    mark_suitable: { enabled: false },
+    mark_not_suitable: { enabled: false },
+    invite_interview: { enabled: false },
+  } satisfies Record<DeliveryActionType, DeliveryActionState>;
+
+  switch (status) {
+    case ApplicationStatus.Submitted:
+    case ApplicationStatus.Viewed:
+      return {
+        mark_suitable: { enabled: true },
+        mark_not_suitable: { enabled: true },
+        invite_interview: { enabled: true },
+      };
+    case ApplicationStatus.SuitablePendingInvite:
+      return {
+        mark_suitable: { enabled: false, reason: '当前已是合适状态' },
+        mark_not_suitable: { enabled: true },
+        invite_interview: { enabled: true },
+      };
+    case ApplicationStatus.NotSuitable:
+      return {
+        mark_suitable: { enabled: true },
+        mark_not_suitable: { enabled: false, reason: '当前已是不合适状态' },
+        invite_interview: { enabled: false, reason: '请先恢复为可继续处理的简历匹配状态' },
+      };
+    case ApplicationStatus.InterviewInvited:
+    case ApplicationStatus.InterviewPendingUser:
+    case ApplicationStatus.InterviewAccepted:
+    case ApplicationStatus.InterviewRejected:
+    case ApplicationStatus.InterviewCompleted:
+      return {
+        mark_suitable: { enabled: false, reason: '已进入面试阶段，请在面试流程中继续处理' },
+        mark_not_suitable: { enabled: false, reason: '已进入面试阶段，请在面试流程中继续处理' },
+        invite_interview: { enabled: false, reason: '已存在面试邀约或面试记录' },
+      };
+    case ApplicationStatus.ContinueProcessing:
+    case ApplicationStatus.Processing:
+      return {
+        mark_suitable: { enabled: false, reason: '历史兼容状态，等待 API 返回可执行动作' },
+        mark_not_suitable: { enabled: false, reason: '历史兼容状态，等待 API 返回可执行动作' },
+        invite_interview: { enabled: false, reason: '历史兼容状态，等待 API 返回可执行动作' },
+      };
+    case ApplicationStatus.Cancelled:
+      return {
+        mark_suitable: { enabled: false, reason: '当前投递已取消' },
+        mark_not_suitable: { enabled: false, reason: '当前投递已取消' },
+        invite_interview: { enabled: false, reason: '当前投递已取消' },
+      };
+    case ApplicationStatus.CompanyTimeout:
+    case ApplicationStatus.InviteTimeout:
+    case ApplicationStatus.PlatformFollowing:
+      return {
+        mark_suitable: { enabled: false, reason: '当前为历史兼容 SLA/催办状态，等待 API 返回可执行动作' },
+        mark_not_suitable: { enabled: false, reason: '当前为历史兼容 SLA/催办状态，等待 API 返回可执行动作' },
+        invite_interview: { enabled: false, reason: '当前为历史兼容 SLA/催办状态，等待 API 返回可执行动作' },
+      };
+    default:
+      return disabledByDefault;
+  }
+}
+
+export function getDeliveryActionRequestPath(deliveryId: string, actionType: DeliveryActionType): string {
+  return `/enterprise/applications/${deliveryId}/actions/${deliveryActionEndpointMap[actionType]}`;
+}
+
+export async function prepareEnterpriseDeliveryAction(
+  delivery: Pick<DeliveryRecord, 'deliveryId' | 'status'>,
+  actionType: DeliveryActionType,
+  sessionContext?: EnterpriseDeliverySessionContext,
+): Promise<DeliveryActionFeedback> {
+  const actionState = getDeliveryActionAvailability(delivery.status)[actionType];
+  if (!actionState.enabled) {
+    return {
+      actionType,
+      ok: false,
+      message: actionState.reason ?? '当前状态暂不可执行该操作',
+    };
+  }
+
+  if (deliveryApiSource === 'api') {
+    ensureEnterpriseDeliverySessionContext(sessionContext);
+    return {
+      actionType,
+      ok: false,
+      message: `${deliveryActionPrepareOnlyMessageMap[actionType]}（endpoint: ${getDeliveryActionRequestPath(delivery.deliveryId, actionType)}）`,
+    };
+  }
+
+  await waitForMockLatency();
+  return {
+    actionType,
+    ok: false,
+    message: deliveryActionPrepareOnlyMessageMap[actionType],
+  };
+}
+
+export function getInterviewStatusLabelForDisplay(status: ApplicationStatus | InterviewStatus): string {
+  switch (status) {
+    case ApplicationStatus.InterviewPendingUser:
+      return interviewStatusLabelMap[InterviewStatus.PendingConfirmation];
+    case ApplicationStatus.InterviewAccepted:
+      return interviewStatusLabelMap[InterviewStatus.Accepted];
+    case ApplicationStatus.InterviewRejected:
+      return interviewStatusLabelMap[InterviewStatus.Rejected];
+    case ApplicationStatus.InterviewCompleted:
+      return interviewStatusLabelMap[InterviewStatus.Completed];
+    default:
+      return interviewStatusLabelMap[status as InterviewStatus];
+  }
+}
+
+export function getDeliveryInterviewStateForDisplay(
+  status: DeliveryStatus,
+  interviewStatus?: InterviewStatus,
+): DeliveryRecordInterviewState | undefined {
+  if (interviewStatus) {
+    return {
+      label: getInterviewStatusLabelForDisplay(interviewStatus),
+      source: 'interview',
+    };
+  }
+
+  switch (status) {
+    case ApplicationStatus.InterviewPendingUser:
+    case ApplicationStatus.InterviewAccepted:
+    case ApplicationStatus.InterviewRejected:
+    case ApplicationStatus.InterviewCompleted:
+      return {
+        label: getInterviewStatusLabelForDisplay(status),
+        source: 'application',
+      };
+    default:
+      return undefined;
+  }
 }
 
 function ensureEnterpriseDeliverySessionContext(
@@ -507,6 +687,8 @@ function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto): Deli
 
   const resumeSummary = dto.resumeSummary ?? {};
   const expectedCities = resumeSummary.cities ?? [];
+  const status = dto.status ?? ApplicationStatus.Submitted;
+  const interviewState = getDeliveryInterviewStateForDisplay(status, dto.interviewStatus);
   return {
     deliveryId: applicationId,
     candidateName: resumeSummary.name ?? '未命名求职者',
@@ -522,7 +704,10 @@ function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto): Deli
     jobTitle: dto.job?.title ?? '未命名职位',
     jobCity: '详情中查看',
     jobSalary: '详情中查看',
-    status: dto.status ?? ApplicationStatus.Submitted,
+    status,
+    interviewStatus: dto.interviewStatus,
+    interviewState,
+    availableActions: getDeliveryActionAvailability(status),
     statusSource: formatStatusSource(dto.statusSource),
     owner: '企业',
     submittedAt: formatDeliveryTime(dto.submittedAt),

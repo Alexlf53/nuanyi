@@ -12,8 +12,67 @@
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 简历投递与处理 |
-| 当前任务 | `ENTERPRISE-RESUME-DELIVERY-QUERY-ALIGN-03` |
-| 任务状态 | 企业端简历/投递 API query 对齐已完成本地实现和验证，默认仍为 mock，待老梁 CR/集成 |
+| 当前任务 | `ENTERPRISE-RESUME-ACTIONS-PREP-01` |
+| 任务状态 | 企业端“收到的简历”已进入动作接入准备态：动作边界、loading/error/disabled 和面试状态文案分层已完成，本地不伪造成功流转，待老梁 CR/集成 |
+
+## 2026-07-01 `ENTERPRISE-RESUME-ACTIONS-PREP-01` 企业端简历动作接入准备
+
+任务状态：已完成企业端“收到的简历”动作准备态收口，待组长集成。
+
+基线：
+
+- Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+- 分支：`feat/enterprise-resume-actions-20260701`
+- 从当前本地 `main` 切出；本轮只改 `apps/enterprise-web` 和本 handoff。
+
+公共底座判断：
+
+1. 本轮涉及投递动作、简历匹配状态和面试状态展示边界，命中公共底座判断，但不新增 shared-kernel 状态、不改 API DTO、不改后端状态机。
+2. 企业端页面继续只通过 `delivery-management-adapter.ts` 读取列表、详情和动作准备态；TSX 内没有直接 `fetch`。
+3. API 当前仅提供企业投递列表/详情读取，没有真实动作接口或 `availableActions` 契约；本轮只在企业端 adapter 内集中定义 prepare-only action contract，明确后续应由 API/shared-kernel 收口。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/applications/delivery-management-adapter.ts`
+   - 为 `DeliveryRecord` 增加集中动作边界：`availableActions`、`DeliveryActionType`、`DeliveryActionState`。
+   - 新增 `getDeliveryActionAvailability()`，按当前公共状态机统一给出 `mark_suitable`、`mark_not_suitable`、`invite_interview` 的可执行性和禁用原因，不在页面散落状态判断。
+   - 明确历史兼容状态边界：`processing`、`continue_processing`、`company_timeout`、`invite_timeout`、`platform_following` 默认不再作为新动作目标；等待 API 返回真实可执行动作。
+   - 新增动作 endpoint 常量和 prepare-only helper：`getDeliveryActionRequestPath()`、`prepareEnterpriseDeliveryAction()`；在 API 未接入前只返回 loading/error/info 边界，不伪造成功改状态。
+   - 新增面试状态展示映射：`getInterviewStatusLabelForDisplay()`、`getDeliveryInterviewStateForDisplay()`，把 `InterviewPendingUser/Accepted/Rejected/Completed` 归到面试状态文案，不再继续当新的 `applications.status` 使用。
+   - mock / API 映射后的 `DeliveryRecord` 都统一带 `availableActions` 与可选 `interviewState`，页面只消费 view model。
+2. `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.tsx`
+   - 列表操作列和详情 Drawer 底部动作区统一消费 adapter 提供的 `availableActions`，不再写死 3 个永远 disabled 的按钮。
+   - 接入动作 loading 与 prepare-only feedback：点击动作会通过 adapter 返回“待 API 接入”消息或禁用原因，但不会本地假改状态。
+   - 详情 Drawer 将“简历匹配状态”与“面试状态”拆开展示；未进入面试流程时明确展示 `未进入面试流程`。
+3. `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.typecheck.ts`
+   - 新增动作 contract 守卫：`submitted` 允许 3 个准备态动作；`continue_processing` 不再作为新动作目标；`interview_invited` 不允许重复邀约。
+   - 新增 endpoint contract 守卫：动作请求路径固定为 `/enterprise/applications/:id/actions/...`。
+   - 新增面试状态文案守卫：邀约后的待确认、已接受、已完成等优先走 `InterviewStatus` 文案，而不是继续依赖旧 application 历史兼容文案。
+
+未触碰：
+
+- 未改 API、平台端、小程序、shared-kernel、Prisma、根依赖或 lockfile。
+- 未在前端页面本地伪造动作成功，不把 mock 当成真实状态流转完成。
+- 未新增 shared-kernel `availableActions` 或企业投递动作 DTO；后续应由 API/shared-kernel 提供正式契约。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 仍仅提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `git diff --check`：通过。
+
+服务刷新：
+
+1. 本轮改了 `/applications` 运行时代码，已从当前 worktree 启动企业端 dev server：`pnpm exec next dev -p 3002`。
+2. `curl -I --connect-timeout 5 http://127.0.0.1:3002/applications`：HTTP 200。
+3. 当前页面地址：`http://127.0.0.1:3002/applications`；列表/详情仍默认走企业端 adapter 的 mock 数据，动作点击只返回 prepare-only 提示，不会本地改状态。
+
+风险：
+
+1. 当前动作 contract 仍是企业端 adapter-local prepare layer，不是正式 API/shared-kernel 契约；后续 API 若返回 `availableActions` 或真实动作 endpoint，企业端应优先删除本地推导规则。
+2. `continue_processing` 等历史兼容状态当前统一禁新动作，避免前端继续扩写旧状态；这会比历史 mock 更保守，属于刻意收口。
+3. 企业端仍无法真正发起合适/不合适/邀约写操作；本轮目标仅是把 UI 从“永远 disabled 占位”推进到“可接真实动作接口”的准备态。
 
 
 ## 2026-07-01 `ENTERPRISE-RESUME-DELIVERY-QUERY-ALIGN-03` 企业端简历投递 query 对齐小刀
