@@ -138,6 +138,67 @@ a {
   max-width: 280px;
 }
 
+.enterprise-count-tabs .ant-tabs-nav {
+  margin-bottom: 16px;
+}
+
+.enterprise-count-tabs .ant-tabs-nav::before {
+  border-bottom-color: #e5eaf3;
+}
+
+.enterprise-count-tabs .ant-tabs-tab {
+  min-height: 44px;
+  padding: 10px 0 12px;
+  margin: 0 24px 0 0 !important;
+}
+
+.enterprise-count-tabs .ant-tabs-tab-btn {
+  color: #5b6475;
+  transition: color 0.2s ease;
+}
+
+.enterprise-count-tabs .ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: #172033 !important;
+  font-weight: 700;
+}
+
+.enterprise-count-tabs .ant-tabs-ink-bar {
+  height: 3px !important;
+  border-radius: 999px;
+  background: #1677ff;
+}
+
+.enterprise-count-tabs-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1;
+}
+
+.enterprise-count-tabs-text {
+  font-size: 14px;
+}
+
+.enterprise-count-tabs-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #2454a6;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.enterprise-count-tabs .ant-tabs-tab-active .enterprise-count-tabs-count {
+  background: #d9e8ff;
+  color: #123b85;
+}
+
 /* P0 后台页统一撑满可用高度，避免菜单切换时出现半屏空白。 */
 .enterprise-page-stack {
   width: 100%;

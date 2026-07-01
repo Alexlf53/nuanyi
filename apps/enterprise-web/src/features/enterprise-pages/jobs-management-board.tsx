@@ -21,7 +21,6 @@ import {
   Select,
   Space,
   Table,
-  Tabs,
   Tooltip,
   Typography,
   message,
@@ -53,6 +52,7 @@ import {
   type EnterpriseJobPublishStatus,
   type EnterpriseJobSalaryMode,
 } from './jobs/job-management-adapter';
+import { EnterpriseCountTabs } from './enterprise-count-tabs';
 import { canManageEnterpriseJobs } from './jobs/job-management-auth';
 
 const auditStatusMeta: Record<EnterpriseJobAuditStatus, { label: string; color: string }> = {
@@ -360,10 +360,11 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   const publishTabItems = useMemo(
     () => (Object.keys(publishTabLabels) as JobPublishTabKey[]).map((key) => ({
       key,
-      label: `${publishTabLabels[key]} ${getPublishTabCount(
+      label: publishTabLabels[key],
+      count: getPublishTabCount(
         jobs.filter((job) => matchesSubmittedFilters(job, submittedFilters)),
         key,
-      )}`,
+      ),
     })),
     [jobs, submittedFilters],
   );
@@ -817,7 +818,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                 </Button>
               )}
             >
-              <Tabs
+              <EnterpriseCountTabs
                 activeKey={activePublishTab}
                 items={publishTabItems}
                 onChange={(key) => {

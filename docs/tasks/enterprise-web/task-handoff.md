@@ -13,9 +13,82 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端筛选、字段字典与投递体验收口 |
-| 当前任务 | `ENTERPRISE-WEB-TIME-FILTER-STANDARD-01` / `ENTERPRISE-RESUME-FIELD-DICTIONARY-ALIGN-01` |
-| 任务状态 | 企业端时间筛选统一入口、简历字段字典对齐和静态守卫已接入，待老梁 CR/集成 |
+| 当前主线 | 企业端筛选、字段字典、Tabs 与投递体验收口 |
+| 当前任务 | `ENTERPRISE-WEB-TIME-FILTER-STANDARD-01` / `ENTERPRISE-RESUME-FIELD-DICTIONARY-ALIGN-01` / `ENTERPRISE-WEB-TABS-STANDARD-01` |
+| 任务状态 | 企业端时间筛选统一入口、简历字段字典对齐、Tabs 统一和静态守卫已接入，待老梁 CR/集成 |
+
+## 2026-07-01 `ENTERPRISE-WEB-TABS-STANDARD-01` 企业端 Tabs 统一
+
+任务状态：已完成；企业端当前仅职位管理页落地业务 Tabs，本轮已完成统一组件、统一样式和职位页接入，待组长集成。
+
+基线：
+
+- Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+- 分支：`fix/enterprise-web-tabs-standard-20260701`
+- 从最新 `origin/main` 切出；本轮只改 `apps/enterprise-web` 和本 handoff。
+
+必读和现状补充：
+
+1. 已读取 `AGENTS.md`、`docs/lead/handoff-protocol.md`、本 handoff、`docs/lead/web-admin-ui-quality-gate.md`。
+2. `docs/lead/componentization-roadmap.md` 当前仓库中不存在；本轮先按现有组件化约束落统一组件，并在 handoff 中记录缺失状态。
+3. 本轮不改平台端、API、小程序、shared-kernel；若后续平台端也需要相同 Tabs 规范，应另立任务做跨端沉淀。
+
+全量排查结果：
+
+1. 使用 `rg -n "\bTabs\b|activeKey=|items=\{.*Tab|EnterpriseCountTabs|enterprise-count-tabs" apps/enterprise-web/src -S` 全量扫描后，企业端当前真正使用 Ant Design `Tabs` 的业务页只有：
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+2. 以下企业端页面已排查，但当前没有落地业务 Tabs：
+   - `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.tsx`
+   - `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.tsx`
+   - `apps/enterprise-web/src/features/enterprise-pages/accounts-management-board.tsx`
+   - `apps/enterprise-web/src/features/enterprise-pages/roles-management-board.tsx`
+   - `apps/enterprise-web/src/features/enterprise-pages/company-profile-board.tsx`
+3. 结论：当前“涉及页面清单”里真正需要接统一 Tabs 组件的只有职位管理页；其他页面暂无 Tabs，因此也不存在可安全接入的业务 Tab 数量来源。
+
+统一规则：
+
+1. 企业端 Tabs 统一通过共享组件输出，不在页面内自己拼接“名称 + 数量”文案。
+2. 选中态统一为：文字加粗、深色、蓝色下划线、统一高度和间距。
+3. 有可靠统计来源的业务 Tab 统一显示“名称 + 数量徽标”；数量来自页面已有聚合、列表统计或 adapter 映射，不额外 mock。
+4. 没有可靠统计来源的页面不硬凑数量，本轮仅在 handoff 记录缺口，不为了样式统一强造假数。
+
+当前已完成改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/enterprise-count-tabs.tsx`
+   - 新增企业端统一 Tabs 组件 `EnterpriseCountTabs`，集中封装 Tab label、数量徽标和 class 命名。
+2. `apps/enterprise-web/src/features/enterprise-pages/enterprise-count-tabs.typecheck.ts`
+   - 新增轻量 typecheck 守卫，固定共享组件 class 名，避免样式钩子回退。
+3. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - 职位管理页改为消费 `EnterpriseCountTabs`。
+   - 现有 `publishTabItems` 改为结构化 `label + count`，数量继续来自页面已有的 `getPublishTabCount()` 和提交后过滤结果，不改业务统计口径。
+4. `apps/enterprise-web/src/app/globals.css`
+   - 新增企业端 Tabs 统一样式：选中态加粗、深色文字、蓝色下划线、统一高度、统一间距和数量徽标样式。
+
+当前统计缺口：
+
+1. 企业端其余核心页当前暂无 Tabs，因此也没有“已有 Tab 数量统计来源”可接：
+   - 简历/投递页目前是统计卡片 + 表格，不是 Tabs。
+   - 面试页目前是统计卡片 + 表格，不是 Tabs。
+   - 设置页目前是列表/Badge，不是 Tabs。
+2. 本轮不为了统一任务新增业务 Tabs 或伪造数量；如后续产品要求这些页新增 Tabs，应由对应页面任务同时给出可靠计数来源。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过；首次运行命中 `.next/types/validator.ts -> ./routes.js` 临时类型产物缺口，在同轮 `pnpm --filter @nuanyi/enterprise-web build` 成功刷新 Next 类型产物后复跑通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 仅输出 worktree 下多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `git diff --check`：通过。
+
+服务刷新：
+
+1. 本轮改了职位管理页运行时代码与全局样式，已按协议确认企业端临时服务可访问。
+2. `curl -I --connect-timeout 5 http://127.0.0.1:3002/jobs`：HTTP 200。
+
+风险和后续：
+
+1. `docs/lead/componentization-roadmap.md` 当前缺失；本轮已先在企业端内部沉淀 `EnterpriseCountTabs`，后续如需按组长统一路线继续抽象，需等文档补齐后再对齐。
+2. 当前企业端除职位管理页外暂无业务 Tabs，因此本轮没有更多页面可接入统一 Tabs 数量展示；这不是漏改，而是当前页面结构现状。
+3. 如后续简历、面试、设置页新增 Tabs，必须优先复用 `EnterpriseCountTabs`，并确保数量来自现有统计/adapter 映射而不是临时拼凑。
 
 ## 2026-07-01 `ENTERPRISE-WEB-TIME-FILTER-STANDARD-01` 企业端时间筛选统一
 
