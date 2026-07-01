@@ -4,268 +4,459 @@ import {
   CalendarOutlined,
   CheckCircleOutlined,
   EyeOutlined,
+  FileDoneOutlined,
   FileSearchOutlined,
-  MessageOutlined,
   ReloadOutlined,
   TeamOutlined,
-  UserSwitchOutlined,
 } from '@ant-design/icons';
 import {
-  Badge,
   Button,
   Card,
   Col,
+  Descriptions,
+  Drawer,
+  Empty,
   Flex,
   Form,
   Input,
   Row,
   Select,
   Space,
-  Statistic,
   Table,
-  Tag,
-  Timeline,
+  Tooltip,
   Typography,
+  message,
 } from 'antd';
+import type { ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
-import { PageSection } from './page-section';
+import {
+  deliveryEducationOptions,
+  deliveryExperienceOptions,
+  deliveryStatusMeta,
+  getEnterpriseDelivery,
+  listEnterpriseDeliveries,
+  type DeliveryListQuery,
+  type DeliveryRecord,
+  type DeliveryStatus,
+} from './applications/delivery-management-adapter';
 
-interface ApplicationRow {
-  key: string;
-  candidate: string;
-  job: string;
-  city: string;
-  source: string;
-  status: string;
-  owner: string;
-  updatedAt: string;
-}
-
-const applicationSummaries = [
-  { title: '待处理简历', value: 12, suffix: '份', icon: <TeamOutlined /> },
-  { title: '待邀面试', value: 5, suffix: '份', icon: <CalendarOutlined /> },
-  { title: '平台提醒', value: 3, suffix: '条', icon: <MessageOutlined /> },
-  { title: '今日已反馈', value: 9, suffix: '份', icon: <CheckCircleOutlined /> },
-];
-
-const applicationRows: ApplicationRow[] = [
-  {
-    key: 'app-1',
-    candidate: '李明',
-    job: '客服专员',
-    city: '杭州',
-    source: '求职者投递',
-    status: '待处理',
-    owner: '企业 HR',
-    updatedAt: '2026-06-26 10:18',
-  },
-  {
-    key: 'app-2',
-    candidate: '王珊',
-    job: '仓储文员',
-    city: '苏州',
-    source: '平台提醒',
-    status: '已查看未反馈',
-    owner: '企业 HR',
-    updatedAt: '2026-06-26 09:42',
-  },
-  {
-    key: 'app-3',
-    candidate: '赵晨',
-    job: '数据录入',
-    city: '上海',
-    source: '企业邀约',
-    status: '面试待确认',
-    owner: '企业管理员',
-    updatedAt: '2026-06-25 18:20',
-  },
-  {
-    key: 'app-4',
-    candidate: '陈雨',
-    job: '行政助理',
-    city: '南京',
-    source: '求职者投递',
-    status: '继续处理中',
-    owner: '企业 HR',
-    updatedAt: '2026-06-25 15:08',
-  },
-  {
-    key: 'app-5',
-    candidate: '刘洋',
-    job: '门店接待',
-    city: '宁波',
-    source: '平台推荐',
-    status: '已反馈',
-    owner: '企业管理员',
-    updatedAt: '2026-06-24 16:36',
-  },
-];
-
-const applicationStatusColorMap: Record<string, string> = {
-  待处理: 'processing',
-  已查看未反馈: 'warning',
-  面试待确认: 'blue',
-  继续处理中: 'default',
-  已反馈: 'success',
+type DeliveryQueryFormValues = Omit<DeliveryListQuery, 'status'> & {
+  status?: DeliveryStatus | 'all';
 };
 
-const applicationColumns = [
-  {
-    title: '求职者',
-    dataIndex: 'candidate',
-    key: 'candidate',
-    width: 150,
-    render: (candidate: string, row: ApplicationRow) => (
-      <Space orientation="vertical" size={2}>
-        <Typography.Text strong>{candidate}</Typography.Text>
-        <Typography.Text type="secondary">{row.city}</Typography.Text>
-      </Space>
-    ),
-  },
-  { title: '投递职位', dataIndex: 'job', key: 'job', width: 160 },
-  { title: '来源', dataIndex: 'source', key: 'source', width: 132 },
-  {
-    title: '当前状态',
-    dataIndex: 'status',
-    key: 'status',
-    width: 152,
-    render: (status: string) => <Tag color={applicationStatusColorMap[status]}>{status}</Tag>,
-  },
-  { title: '负责人', dataIndex: 'owner', key: 'owner', width: 132 },
-  { title: '更新时间', dataIndex: 'updatedAt', key: 'updatedAt', width: 168 },
-  {
-    title: '操作',
-    key: 'actions',
-    width: 220,
-    render: () => (
-      <Space size={0} wrap>
-        <Button type="link" icon={<EyeOutlined />}>
-          查看
-        </Button>
-        <Button type="link" icon={<CalendarOutlined />}>
-          邀请面试
-        </Button>
-        <Button type="link">反馈</Button>
-      </Space>
-    ),
-  },
+const initialQuery: DeliveryQueryFormValues = {};
+
+const statusOptions = [
+  { label: '全部', value: 'all' },
+  ...Object.entries(deliveryStatusMeta).map(([value, meta]) => ({
+    label: meta.label,
+    value,
+  })),
 ];
 
-export function ApplicationsManagementBoard() {
-  return (
-    <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
-      <PageSection
-        breadcrumb={['企业端', '简历管理']}
-        title="简历管理"
-        description="查看投递简历、处理反馈待办，并跟进平台提醒的状态历史。"
-        primaryAction={{ label: '批量反馈', icon: <MessageOutlined /> }}
-        secondaryAction={{ label: '导出列表', icon: <FileSearchOutlined /> }}
-      />
+const experienceOptions = [
+  { label: '全部', value: 'all' },
+  ...deliveryExperienceOptions.map((value) => ({ label: value, value })),
+];
 
-      <Row gutter={[16, 16]}>
-        {applicationSummaries.map((item) => (
-          <Col key={item.title} xs={24} md={12} xl={6}>
+const educationOptions = [
+  { label: '全部', value: 'all' },
+  ...deliveryEducationOptions.map((value) => ({ label: value, value })),
+];
+
+function DeliveryStatusText({ status }: { status: DeliveryStatus }) {
+  const meta = deliveryStatusMeta[status];
+  return (
+    <Space size={6}>
+      <span
+        aria-hidden="true"
+        style={{
+          display: 'inline-block',
+          width: 8,
+          height: 8,
+          borderRadius: 999,
+          background: meta.color,
+        }}
+      />
+      <Typography.Text>{meta.label}</Typography.Text>
+    </Space>
+  );
+}
+
+function DeliveryDetailSection({
+  children,
+  title,
+}: {
+  children: ReactNode;
+  title: string;
+}) {
+  return (
+    <section className="enterprise-delivery-detail-section">
+      <Typography.Text strong className="enterprise-delivery-detail-section-title">
+        {title}
+      </Typography.Text>
+      <div className="enterprise-delivery-detail-section-body">{children}</div>
+    </section>
+  );
+}
+
+export function ApplicationsManagementBoard() {
+  const [messageApi, messageContextHolder] = message.useMessage();
+  const [queryForm] = Form.useForm<DeliveryQueryFormValues>();
+  const [deliveries, setDeliveries] = useState<DeliveryRecord[]>([]);
+  const [submittedFilters, setSubmittedFilters] = useState<DeliveryQueryFormValues>(initialQuery);
+  const [loading, setLoading] = useState(true);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailDelivery, setDetailDelivery] = useState<DeliveryRecord>();
+
+  const summary = useMemo(() => {
+    const pending = deliveries.filter((item) => item.status === 'pending').length;
+    const matched = deliveries.filter((item) => item.status === 'matched').length;
+    const invited = deliveries.filter((item) => item.status === 'interview_invited').length;
+    return {
+      total: deliveries.length,
+      pending,
+      matched,
+      invited,
+    };
+  }, [deliveries]);
+
+  async function loadDeliveries(query: DeliveryQueryFormValues = initialQuery) {
+    setSubmittedFilters(query);
+    setLoading(true);
+    try {
+      const result = await listEnterpriseDeliveries(query);
+      setDeliveries(result.items);
+    } catch {
+      setDeliveries([]);
+      messageApi.error('加载失败');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    let ignore = false;
+
+    void listEnterpriseDeliveries(initialQuery)
+      .then((result) => {
+        if (ignore) {
+          return;
+        }
+        setSubmittedFilters(initialQuery);
+        setDeliveries(result.items);
+      })
+      .catch(() => {
+        if (ignore) {
+          return;
+        }
+        setDeliveries([]);
+        messageApi.error('加载失败');
+      })
+      .finally(() => {
+        if (!ignore) {
+          setLoading(false);
+        }
+      });
+    // mock 首屏只需加载一次；后续真实 API 接入时再把 session/filter 纳入依赖。
+    return () => {
+      ignore = true;
+    };
+  }, [messageApi]);
+
+  async function openDetailDrawer(record: DeliveryRecord) {
+    setDetailOpen(true);
+    setDetailLoading(true);
+    try {
+      setDetailDelivery(await getEnterpriseDelivery(record.deliveryId));
+    } catch {
+      messageApi.error('加载失败');
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+
+  function handleReservedAction(actionName: string) {
+    messageApi.info(`${actionName}待接入`);
+  }
+
+  async function handleSearch(values: DeliveryQueryFormValues) {
+    await loadDeliveries(values);
+  }
+
+  async function handleReset() {
+    queryForm.resetFields();
+    await loadDeliveries(initialQuery);
+  }
+
+  const columns = [
+    {
+      title: '求职者姓名',
+      dataIndex: 'candidateName',
+      key: 'candidateName',
+      width: 150,
+      render: (candidateName: string, row: DeliveryRecord) => (
+        <Space orientation="vertical" size={2}>
+          <Typography.Text strong>{candidateName}</Typography.Text>
+          <Typography.Text type="secondary">{row.maskedMobile}</Typography.Text>
+        </Space>
+      ),
+    },
+    { title: '投递职位', dataIndex: 'jobTitle', key: 'jobTitle', width: 160 },
+    { title: '城市', dataIndex: 'city', key: 'city', width: 180 },
+    { title: '学历', dataIndex: 'educationRequirement', key: 'educationRequirement', width: 112 },
+    { title: '经验', dataIndex: 'experienceRequirement', key: 'experienceRequirement', width: 112 },
+    { title: '投递时间', dataIndex: 'submittedAt', key: 'submittedAt', width: 172 },
+    {
+      title: '当前状态',
+      dataIndex: 'status',
+      key: 'status',
+      width: 150,
+      render: (status: DeliveryStatus) => <DeliveryStatusText status={status} />,
+    },
+    { title: '最近更新时间', dataIndex: 'updatedAt', key: 'updatedAt', width: 172 },
+    {
+      title: '操作',
+      key: 'actions',
+      fixed: 'right' as const,
+      width: 210,
+      render: (_: unknown, row: DeliveryRecord) => (
+        <Space className="enterprise-delivery-action-row" size={0} wrap>
+          <Button type="link" onClick={() => void openDetailDrawer(row)}>查看简历</Button>
+          <Tooltip title="真实状态流转待 API 接入">
+            <Button type="link" disabled onClick={() => handleReservedAction('标记合适')}>合适</Button>
+          </Tooltip>
+          <Tooltip title="真实状态流转待 API 接入">
+            <Button type="link" disabled onClick={() => handleReservedAction('标记不合适')}>不合适</Button>
+          </Tooltip>
+          <Tooltip title="真实面试 API 待接入">
+            <Button type="link" disabled onClick={() => handleReservedAction('邀约面试')}>邀约</Button>
+          </Tooltip>
+        </Space>
+      ),
+    },
+  ];
+
+  return (
+    <>
+      {messageContextHolder}
+      <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
+        <Flex justify="space-between" align="center" gap={16} wrap>
+          <Space orientation="vertical" size={4}>
+            <Typography.Title level={2} style={{ margin: 0 }}>
+              简历管理
+            </Typography.Title>
+            <Typography.Text type="secondary">
+              查看求职者投递的在线简历快照，处理状态流转将在真实 API 契约稳定后接入。
+            </Typography.Text>
+          </Space>
+        </Flex>
+
+        <Row gutter={[16, 16]}>
+          <Col xs={24} md={12} xl={6}>
             <Card>
-              <Statistic title={item.title} value={item.value} suffix={item.suffix} prefix={item.icon} />
+              <Flex align="center" justify="space-between">
+                <Space orientation="vertical" size={2}>
+                  <Typography.Text type="secondary">收到简历</Typography.Text>
+                  <Typography.Title level={3} style={{ margin: 0 }}>{summary.total}</Typography.Title>
+                </Space>
+                <TeamOutlined style={{ color: '#1677ff', fontSize: 24 }} />
+              </Flex>
             </Card>
           </Col>
-        ))}
-      </Row>
-
-      <Row gutter={[16, 16]}>
-        <Col xs={24} xl={18}>
-          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+          <Col xs={24} md={12} xl={6}>
             <Card>
-              <Form layout="vertical">
-                <Row gutter={[16, 0]}>
-                  <Col xs={24} lg={8}>
-                    <Form.Item label="简历关键词">
-                      <Input placeholder="搜索求职者、职位或城市" allowClear />
-                    </Form.Item>
-                  </Col>
-                  <Col xs={24} sm={12} lg={5}>
-                    <Form.Item label="处理状态">
-                      <Select
-                        placeholder="全部状态"
-                        allowClear
-                        options={[
-                          { value: 'pending', label: '待处理' },
-                          { value: 'viewed', label: '已查看未反馈' },
-                          { value: 'interview', label: '面试待确认' },
-                          { value: 'done', label: '已反馈' },
-                        ]}
-                      />
-                    </Form.Item>
-                  </Col>
-                  <Col xs={24} sm={12} lg={5}>
-                    <Form.Item label="负责人">
-                      <Select
-                        placeholder="全部负责人"
-                        allowClear
-                        options={[
-                          { value: 'admin', label: '企业管理员' },
-                          { value: 'hr', label: '企业 HR' },
-                        ]}
-                      />
-                    </Form.Item>
-                  </Col>
-                  <Col xs={24} lg={6}>
-                    <Form.Item label=" ">
-                      <Space>
-                        <Button type="primary" icon={<FileSearchOutlined />}>
-                          查询
-                        </Button>
-                        <Button icon={<ReloadOutlined />}>重置</Button>
-                      </Space>
-                    </Form.Item>
-                  </Col>
-                </Row>
-              </Form>
+              <Flex align="center" justify="space-between">
+                <Space orientation="vertical" size={2}>
+                  <Typography.Text type="secondary">待处理</Typography.Text>
+                  <Typography.Title level={3} style={{ margin: 0 }}>{summary.pending}</Typography.Title>
+                </Space>
+                <FileSearchOutlined style={{ color: '#d48806', fontSize: 24 }} />
+              </Flex>
             </Card>
+          </Col>
+          <Col xs={24} md={12} xl={6}>
+            <Card>
+              <Flex align="center" justify="space-between">
+                <Space orientation="vertical" size={2}>
+                  <Typography.Text type="secondary">合适待邀约</Typography.Text>
+                  <Typography.Title level={3} style={{ margin: 0 }}>{summary.matched}</Typography.Title>
+                </Space>
+                <CheckCircleOutlined style={{ color: '#389e0d', fontSize: 24 }} />
+              </Flex>
+            </Card>
+          </Col>
+          <Col xs={24} md={12} xl={6}>
+            <Card>
+              <Flex align="center" justify="space-between">
+                <Space orientation="vertical" size={2}>
+                  <Typography.Text type="secondary">已邀约面试</Typography.Text>
+                  <Typography.Title level={3} style={{ margin: 0 }}>{summary.invited}</Typography.Title>
+                </Space>
+                <CalendarOutlined style={{ color: '#531dab', fontSize: 24 }} />
+              </Flex>
+            </Card>
+          </Col>
+        </Row>
 
-            <Card title="简历列表">
-              <Table
-                rowKey="key"
-                columns={applicationColumns}
-                dataSource={applicationRows}
-                pagination={{ pageSize: 5, showSizeChanger: false }}
-                scroll={{ x: 1114 }}
-              />
-            </Card>
+        <Card>
+          <Form<DeliveryQueryFormValues>
+            form={queryForm}
+            layout="vertical"
+            initialValues={{ status: 'all', experienceRequirement: 'all', educationRequirement: 'all' }}
+            onFinish={(values) => void handleSearch(values)}
+          >
+            <Row gutter={[12, 0]} align="bottom">
+              <Col xs={24} md={12} xl={5}>
+                <Form.Item label="职位名称" name="jobTitle">
+                  <Input placeholder="输入职位名称" allowClear onPressEnter={() => queryForm.submit()} />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={12} xl={5}>
+                <Form.Item label="求职者姓名" name="candidateName">
+                  <Input placeholder="输入求职者姓名" allowClear onPressEnter={() => queryForm.submit()} />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={12} xl={4}>
+                <Form.Item label="投递状态" name="status">
+                  <Select options={statusOptions} />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={12} xl={4}>
+                <Form.Item label="经验要求" name="experienceRequirement">
+                  <Select options={experienceOptions} />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={12} xl={4}>
+                <Form.Item label="学历要求" name="educationRequirement">
+                  <Select options={educationOptions} />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={12} xl={2}>
+                <Form.Item label=" ">
+                  <Space.Compact>
+                    <Button type="primary" htmlType="submit" icon={<FileSearchOutlined />}>查询</Button>
+                    <Button icon={<ReloadOutlined />} onClick={() => void handleReset()} />
+                  </Space.Compact>
+                </Form.Item>
+              </Col>
+            </Row>
+          </Form>
+        </Card>
+
+        <Card title="收到的简历">
+          <Table
+            rowKey="deliveryId"
+            columns={columns}
+            dataSource={deliveries}
+            loading={loading}
+            locale={{
+              emptyText: (
+                <Empty
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  description={submittedFilters === initialQuery ? '暂无简历数据' : '暂无符合条件的简历'}
+                />
+              ),
+            }}
+            pagination={{ pageSize: 10, showSizeChanger: false, total: deliveries.length }}
+            scroll={{ x: 1418 }}
+          />
+        </Card>
+      </Space>
+
+      <Drawer
+        title={
+          <Flex justify="space-between" align="center" gap={16} wrap>
+            <Typography.Text strong>简历详情</Typography.Text>
+            {detailDelivery ? <DeliveryStatusText status={detailDelivery.status} /> : null}
+          </Flex>
+        }
+        open={detailOpen}
+        width={760}
+        destroyOnHidden
+        loading={detailLoading}
+        onClose={() => setDetailOpen(false)}
+      >
+        {detailDelivery ? (
+          <Space direction="vertical" size={16} style={{ width: '100%' }}>
+            <DeliveryDetailSection title="基础信息">
+              <Descriptions column={2} size="small">
+                <Descriptions.Item label="姓名">{detailDelivery.candidateName}</Descriptions.Item>
+                <Descriptions.Item label="手机号">{detailDelivery.maskedMobile}</Descriptions.Item>
+                <Descriptions.Item label="所在城市">{detailDelivery.city}</Descriptions.Item>
+                <Descriptions.Item label="认证状态">{detailDelivery.certificationStatus}</Descriptions.Item>
+                <Descriptions.Item label="残疾信息">{detailDelivery.disabilityInfo}</Descriptions.Item>
+                <Descriptions.Item label="状态来源">{detailDelivery.statusSource}</Descriptions.Item>
+              </Descriptions>
+            </DeliveryDetailSection>
+
+            <DeliveryDetailSection title="求职期望">
+              <Descriptions column={2} size="small">
+                <Descriptions.Item label="期望职位">{detailDelivery.expectedPosition}</Descriptions.Item>
+                <Descriptions.Item label="期望城市">{detailDelivery.expectedCity}</Descriptions.Item>
+                <Descriptions.Item label="期望薪资">{detailDelivery.expectedSalary}</Descriptions.Item>
+                <Descriptions.Item label="技能标签">{detailDelivery.skills.join('、')}</Descriptions.Item>
+              </Descriptions>
+            </DeliveryDetailSection>
+
+            <DeliveryDetailSection title="经历摘要">
+              <Descriptions column={1} size="small">
+                <Descriptions.Item label="教育经历">{detailDelivery.educationSummary}</Descriptions.Item>
+                <Descriptions.Item label="工作经历">{detailDelivery.workSummary}</Descriptions.Item>
+              </Descriptions>
+            </DeliveryDetailSection>
+
+            <DeliveryDetailSection title="无障碍适配">
+              <Typography.Text>{detailDelivery.accessibilityTags.join('、') || '暂无'}</Typography.Text>
+            </DeliveryDetailSection>
+
+            <DeliveryDetailSection title="附件简历">
+              <Flex align="center" justify="space-between" gap={12} wrap>
+                <Space>
+                  <FileDoneOutlined />
+                  <Typography.Text>{detailDelivery.attachmentResumeName ?? '暂无附件简历'}</Typography.Text>
+                </Space>
+                <Button disabled icon={<EyeOutlined />}>预览待接入</Button>
+              </Flex>
+            </DeliveryDetailSection>
+
+            <DeliveryDetailSection title="投递职位信息">
+              <Descriptions column={2} size="small">
+                <Descriptions.Item label="投递职位">{detailDelivery.jobTitle}</Descriptions.Item>
+                <Descriptions.Item label="职位城市">{detailDelivery.jobCity}</Descriptions.Item>
+                <Descriptions.Item label="职位薪资">{detailDelivery.jobSalary}</Descriptions.Item>
+                <Descriptions.Item label="投递时间">{detailDelivery.submittedAt}</Descriptions.Item>
+                <Descriptions.Item label="最近更新">{detailDelivery.updatedAt}</Descriptions.Item>
+                <Descriptions.Item label="负责人">{detailDelivery.owner}</Descriptions.Item>
+              </Descriptions>
+            </DeliveryDetailSection>
+
+            <DeliveryDetailSection title="联系方式与备注">
+              <Descriptions column={1} size="small">
+                <Descriptions.Item label="联系方式">{detailDelivery.contactVisibilityNote}</Descriptions.Item>
+                <Descriptions.Item label="最近备注">{detailDelivery.latestNote}</Descriptions.Item>
+              </Descriptions>
+            </DeliveryDetailSection>
+
+            <div className="enterprise-delivery-drawer-actions">
+              <Button onClick={() => setDetailOpen(false)}>关闭</Button>
+              <Tooltip title="真实状态流转待 API 接入">
+                <Button disabled>标记合适</Button>
+              </Tooltip>
+              <Tooltip title="真实状态流转待 API 接入">
+                <Button disabled>标记不合适</Button>
+              </Tooltip>
+              <Tooltip title="真实面试 API 待接入">
+                <Button type="primary" disabled>邀约面试</Button>
+              </Tooltip>
+            </div>
           </Space>
-        </Col>
-
-        <Col xs={24} xl={6}>
-          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <Card title="处理提醒">
-              <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-                <Flex justify="space-between">
-                  <Typography.Text>超 24 小时未反馈</Typography.Text>
-                  <Badge count={3} />
-                </Flex>
-                <Flex justify="space-between">
-                  <Typography.Text>待确认面试</Typography.Text>
-                  <Badge count={2} color="blue" />
-                </Flex>
-                <Flex justify="space-between">
-                  <Typography.Text>平台催办</Typography.Text>
-                  <Badge count={1} color="orange" />
-                </Flex>
-              </Space>
-            </Card>
-
-            <Card title="最近处理">
-              <Timeline
-                items={[
-                  { color: 'blue', icon: <UserSwitchOutlined />, content: '10:18 李明简历进入待处理。' },
-                  { color: 'orange', icon: <MessageOutlined />, content: '09:42 王珊简历收到平台反馈提醒。' },
-                  { color: 'green', icon: <CheckCircleOutlined />, content: '昨天 刘洋简历已完成企业反馈。' },
-                ]}
-              />
-            </Card>
-          </Space>
-        </Col>
-      </Row>
-    </Space>
+        ) : (
+          <Empty description="暂无简历详情" />
+        )}
+      </Drawer>
+    </>
   );
 }

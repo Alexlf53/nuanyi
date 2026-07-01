@@ -11,9 +11,62 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 职位发布与职位审核 |
-| 当前任务 | `EW-JOB-FLOW-REGRESSION-GUARDS-01` |
-| 任务状态 | 企业端职位流防回退守卫已完成本地实现和验证，待老梁 CR/集成 |
+| 当前主线 | 简历投递与处理 |
+| 当前任务 | `ENTERPRISE-RESUME-DELIVERY-MOCK-01` |
+| 任务状态 | 企业端“收到的简历/投递”mock 骨架已完成本地实现和验证，待老梁 CR/集成 |
+
+## 2026-07-01 `ENTERPRISE-RESUME-DELIVERY-MOCK-01` 企业端收到的简历/投递 mock 骨架
+
+本轮从最新 `main@80b5a67` 新建短分支 `codex/enterprise-resume-delivery-mock-01`，只改 `apps/enterprise-web` 和本 handoff。不改 API、平台端、小程序、shared-kernel、根依赖或 lockfile。
+
+公共底座判断：
+
+1. 投递/面试状态属于公共底座范围；本轮只做企业端 mock 页面骨架，不新增或修改 shared-kernel 状态枚举、API DTO 或真实状态机。
+2. mock 状态、mock 数据和筛选逻辑集中在企业端 adapter/fixture 文件，页面不直接散落业务 mock 数据。
+3. 后续真实接入必须由 API/shared-kernel 提供投递 DTO、状态 meta、可执行动作、状态历史和隐私授权规则。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/applications/delivery-management-adapter.ts`
+   - 新增企业端简历投递 mock adapter：`listEnterpriseDeliveries()`、`getEnterpriseDelivery()`。
+   - 集中定义 mock `DeliveryRecord`、`DeliveryStatus`、状态展示 meta、经验/学历筛选枚举和提交式筛选逻辑。
+   - mock 数据包含求职者姓名、投递职位、城市、学历、经验、投递时间、当前状态、最近更新时间、求职期望、经历摘要、无障碍适配、附件简历占位和联系方式脱敏说明。
+2. `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.tsx`
+   - `/applications` 页面改为“收到的简历”可预览骨架：统计摘要、搜索区、投递列表、详情 Drawer。
+   - 搜索区包含职位名称、求职者姓名、投递状态、经验要求、学历要求；输入/选择只更新表单，按回车或点击“查询”才过滤，重置后刷新。
+   - 表格字段包含求职者姓名、投递职位、城市、学历、经验、投递时间、当前状态、最近更新时间、操作；表格设置 `scroll.x` 支持窄屏横向滚动。
+   - 状态展示改为“彩色圆点 + 文案”，不使用多彩 Tag。
+   - Drawer 按基础信息、求职期望、经历摘要、无障碍适配、附件简历、投递职位信息、联系方式与备注分组展示。
+   - “查看简历”可用；标记合适、不合适、邀约面试仅预留 disabled，不引入真实状态流转。
+   - 系统错误使用 `messageApi.error('加载失败')` toast，不展示高亮错误块。
+3. `apps/enterprise-web/src/app/globals.css`
+   - 新增简历列表操作区两列换行样式。
+   - 新增简历详情 Drawer 分组和底部固定操作区样式。
+
+隐私边界：
+
+1. 手机号只展示脱敏占位，例如 `138****6021`。
+2. 本轮不展示身份证号、残疾证号等敏感字段明文。
+3. 联系方式真实可见范围、投递授权和附件简历是否可预览，等待产品/API 隐私口径确认。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `curl -I http://127.0.0.1:3002/applications`：HTTP 200。
+
+服务刷新：
+
+1. 本轮改了企业端页面运行时代码和样式，提交后已主动重启 3002。
+2. 页面路径：`/applications`；本地地址：`http://127.0.0.1:3002/applications`。
+
+风险和后续：
+
+1. 本轮是 mock 骨架，不代表真实联调通过；真实 API 尚未接入。
+2. 后续真实 DTO 至少需要：`deliveryId`、`jobId/jobTitle`、`candidate/userId`、`resumeSnapshotId`、`deliveryStatus`、`statusSource`、`sourceOperator`、`submittedAt`、`updatedAt`、`viewedAt`、`statusHistory`、`availableActions`、`privacy/contactVisibility`、`resumeSnapshot`。
+3. 状态流转、企业查看写入 `viewedAt`、小程序消息触发、平台代录历史、操作日志和面试邀约必须由 API/公共底座承接，本轮仅预留按钮和展示结构。
+4. 当前 git 状态：本轮提交范围应仅包含 `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.tsx`、`apps/enterprise-web/src/features/enterprise-pages/applications/delivery-management-adapter.ts`、`apps/enterprise-web/src/app/globals.css` 和本 handoff；提交后 worktree 应保持干净。
 
 ## 2026-07-01 `EW-JOB-FLOW-REGRESSION-GUARDS-01` 企业端职位流防回退守卫
 

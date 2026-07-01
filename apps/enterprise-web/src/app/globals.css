@@ -446,6 +446,50 @@ a {
   width: 100%;
 }
 
+.enterprise-delivery-action-row {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(64px, 1fr));
+  width: 100%;
+}
+
+.enterprise-delivery-action-row .ant-btn-link {
+  padding-inline: 0;
+  text-align: left;
+}
+
+.enterprise-delivery-detail-section {
+  padding: 12px 14px 14px;
+  border: 1px solid #eef2f7;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.enterprise-delivery-detail-section-title {
+  display: block;
+  margin-bottom: 12px;
+  color: #172033;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.enterprise-delivery-detail-section-body {
+  min-width: 0;
+}
+
+.enterprise-delivery-drawer-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 4px -24px -24px;
+  padding: 12px 24px;
+  border-top: 1px solid #eef2f7;
+  background: #ffffff;
+}
+
 nextjs-portal,
 [data-nextjs-toast],
 .nextjs-toast,
