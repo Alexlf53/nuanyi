@@ -92,10 +92,10 @@
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小习 | `JOB-API-PRISMA-01` | 下一步：基于已接受的 schema/计划推进职位 Prisma 持久化；保持当前 in-memory 状态机、日志聚合、DELETE、salaryMode 和 `999999` 薪资上限语义。 |
-| 小蒋 | `EW-JOB-FOLLOWUP` | 等待页面验收反馈；任何修复必须从最新 `main` 新建干净分支，小步提交，不绕过 adapter。 |
-| 小毛 | `ADMIN-JOB-FOLLOWUP` | 等待页面验收反馈；平台职位审核和企业入驻审核继续默认真实 API，系统错误保持 toast 化。 |
-| 小邓 | `MP-RESUME-01` | 先刷新小程序 handoff，统一微信开发者工具预览目录；再从 `.worktrees/codex/mp-job-flow` 继续 `published` 职位展示准备，不接未发布 API。 |
+| 小习 | `COMPANY-ONBOARDING-AUDIT-FLAGS-01` | 下一步：必须先用干净 API worktree 吃到公共底座 `ba32e23/2dc1cf9`，再实现企业入驻两个开关及四组合测试；旧小习线程只接信息，不写旧 `/Users/hada6/.codex/worktrees/413d/MVP`。 |
+| 小蒋 | `ENTERPRISE-ONBOARDING-AUDIT-FLAGS-01` | 正在专用 worktree `/Users/hada6/.codex/worktrees/678b/enterprise-onboarding-audit-flags-01` 收口；企业薪资 UI `ff9bce1` 已完成，入驻开关不要混回旧 cwd。 |
+| 小毛 | `ADMIN-ONBOARDING-AUDIT-FLAGS-01` | 平台薪资展示 `ef6e72a` 已完成；企业入驻审核开关 UI 等 API 开关语义落地后从干净平台 worktree 接，不在旧 `/Users/hada6/.codex/worktrees/6fd7/MVP` 写。 |
+| 小邓 | `MP-JOB-SALARY-RANGE-DISPLAY-01` | 已由老梁接管并提交 `f2b49bd`：薪资范围/月数展示、记录页简历匹配状态与面试状态分层、handoff 和 mp 构建验证已完成；微信开发者工具仍需打开统一预览目录人工验收。 |
 
 ## 5. 硬门禁
 
@@ -155,6 +155,7 @@
 | 企业端/平台端旧 worktree 基线不一致 | 高 | 新职位任务必须从干净主集成状态开始；旧 worktree 只读参考，禁止整分支/整目录合并。 |
 | 前端 mock 被误当真实联调 | 高 | 当前职位/入驻审核验收主链路默认真实 API；后续新页面如用 mock 先行，只能在 adapter/dev fixture 层，页面必须只依赖 adapter，并在 handoff 标注 mock 边界。 |
 | 小程序预览路径不一致 | 高 | 小邓继续前先确认微信开发者工具打开的 `dist/build/mp-weixin` 属于哪个 worktree；给用户截图或预览路径前必须重新构建并写入 handoff。 |
+| 旧线程 cwd 与目标 worktree 不一致 | 高 | 旧 API/平台/小程序线程只做信息同步，不跨目录写；需要写入时由老梁直接在目标 worktree 收口或新建目标 worktree 专用线程。 |
 
 ## 6.1 Worktree 台账
 
@@ -163,10 +164,16 @@
 | 角色 | 路径 | 分支 | 当前处理 |
 | --- | --- | --- | --- |
 | 组长主集成 | `/Users/hada6/Desktop/工作/暖益/MVP` | `main` | 已推送到 `origin/main`，当前最新提交 `397af66`；用户测试地址必须从这里启动，不再从子 worktree 给地址。 |
+| 公共底座状态/开关 worktree | `.worktrees/codex/public-foundation-education-salary-state-20260701` | `feat/public-foundation-education-salary-state-20260701` | 已提交 `ba32e23` 简历匹配/面试状态拆分、`2dc1cf9` 企业入驻审核开关；后续 API/前端开关实现以此为准。 |
+| 企业端薪资 UI worktree | `/Users/hada6/.codex/worktrees/678b/enterprise-job-salary-range-ui-01` | `codex/enterprise-job-salary-range-ui-01` | 已提交 `ff9bce1 feat(enterprise-web): add salary range months to job form`，worktree clean；待后续集成。 |
+| 企业端入驻开关 worktree | `/Users/hada6/.codex/worktrees/678b/enterprise-onboarding-audit-flags-01` | `codex/enterprise-onboarding-audit-flags-01` | 小蒋线程正在收口，已有 dirty 运行时代码和 handoff；老梁不要并发写同一 worktree。 |
+| 平台端职位薪资 worktree | `.worktrees/codex/admin-job-flow` | `codex/admin-job-flow` | 已提交 `ef6e72a fix(admin-web): align job audit salary range`，worktree clean；平台入驻开关另开干净 worktree。 |
+| 小程序薪资/记录分层 worktree | `.worktrees/codex/mp-job-flow` | `codex/mp-job-flow` | 已提交 `f2b49bd feat(mp): align salary range and record status display`，worktree clean；预览目录为 `apps/mp/dist/build/mp-weixin`。 |
+| API 开关/薪资状态候选 worktree | `.worktrees/codex/api-salary-state-guard-20260701` | `feat/api-salary-state-guard-20260701` | 当前停在 `bfa55fe`，尚未包含 `ba32e23/2dc1cf9`；继续 API 前先更新基线或新建干净 worktree。 |
 | API 职位 worktree | `.worktrees/codex/api-job-flow` | `codex/job-api-rebase-jobid-guard-01` | 有效 API 切片已进入 `main`；后续若继续做 Prisma 持久化，应从最新 `main` 新建干净分支。 |
 | 企业端职位 worktree | `.worktrees/codex/enterprise-job-flow` | `codex/enterprise-job-flow` | 已有提交多数进入 `main`；最新 `67b1f12` 企业未认证发布拦截被用户要求暂时忽略，未合入 `main`。 |
-| 平台端职位 worktree | `.worktrees/codex/admin-job-flow` | `codex/admin-job-flow` | 有效平台切片已进入 `main`；后续按页面反馈从最新 `main` 新建干净分支。 |
-| 小程序职位 worktree | `.worktrees/codex/mp-job-flow` | `codex/mp-job-flow` | 职位展示准备来源；继续前需小邓刷新 handoff 并确认微信开发者工具预览目录。 |
+| 平台端旧职位 worktree | `.worktrees/codex/admin-job-flow` | `codex/admin-job-flow` | 已有薪资展示提交 `ef6e72a`；除集成该提交外，不继续叠企业入驻开关。 |
+| 小程序旧职位 worktree | `.worktrees/codex/mp-job-flow` | `codex/mp-job-flow` | 已有薪资/记录分层提交 `f2b49bd`；后续继续小程序任务仍需先确认预览目录。 |
 | API 收尾干净 worktree | `.worktrees/codex/api-onboarding-closeout` | `codex/api-onboarding-closeout` | 企业入驻收尾参考，已集成有效切片；不再继续开发。 |
 | 企业端收尾干净 worktree | `.worktrees/codex/enterprise-onboarding-closeout` | `codex/enterprise-onboarding-closeout` | 企业入驻收尾参考，已集成有效切片；不再继续开发。 |
 | 平台端收尾干净 worktree | `.worktrees/codex/admin-onboarding-closeout` | `codex/admin-onboarding-closeout` | 企业入驻收尾参考，已集成有效切片；不再继续开发。 |
@@ -174,7 +181,7 @@
 | 企业端小蒋 | `/Users/hada6/.codex/worktrees/678b/MVP` | `codex/enterprise-company-onboarding-current-verify` | 保留，不整分支合并；后续只按企业端有效切片迁移。 |
 | 平台端小毛 | `/Users/hada6/.codex/worktrees/6fd7/MVP` | `codex/admin-company-onboarding-current-verify` | 保留，不整分支合并；后续只按平台端有效切片迁移。 |
 | 小程序小邓 | `/Users/hada6/.codex/worktrees/6ae6/MVP` | `codex/mp-p0-visual-baseline` | 旧视觉预览 worktree；曾用于微信开发者工具预览和“我的页”视觉修正，不能直接当职位展示主线。 |
-| 小程序职位 worktree | `.worktrees/codex/mp-job-flow` | `codex/mp-job-flow` | 职位展示准备切片来源，当前最新 `5118699`；继续前需让小邓刷新 handoff 并确认预览目录。 |
+| 小程序职位 worktree | `.worktrees/codex/mp-job-flow` | `codex/mp-job-flow` | 当前最新 `f2b49bd`；继续前需让小邓刷新 handoff 并确认微信开发者工具打开统一预览目录。 |
 | 旧初始化 | `.worktrees/codex/init-monorepo` | `codex/init-monorepo` | 归档候选；未经用户确认不删除。 |
 
 处理原则：
