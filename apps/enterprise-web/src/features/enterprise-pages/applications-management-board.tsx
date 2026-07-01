@@ -43,10 +43,12 @@ import {
   getEnterpriseDelivery,
   getVisibleDeliveryStatuses,
   prepareEnterpriseDeliveryAction,
+  resolveDeliveryStatusMeta,
   listEnterpriseDeliveries,
   type DeliveryActionType,
   type DeliveryListQuery,
   type DeliveryRecord,
+  type DeliveryStatus,
   type VisibleDeliveryStatus,
 } from './applications/delivery-management-adapter';
 
@@ -74,8 +76,8 @@ const educationOptions = [
   ...deliveryEducationOptions.map((value) => ({ label: value, value })),
 ];
 
-function DeliveryStatusText({ status }: { status: VisibleDeliveryStatus }) {
-  const meta = deliveryStatusMeta[status];
+function DeliveryStatusText({ status }: { status: DeliveryStatus }) {
+  const meta = resolveDeliveryStatusMeta(status);
   return (
     <Space size={6}>
       <span
@@ -230,7 +232,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
       dataIndex: 'status',
       key: 'status',
       width: 150,
-      render: (status: VisibleDeliveryStatus) => <DeliveryStatusText status={status} />,
+      render: (status: DeliveryStatus) => <DeliveryStatusText status={status} />,
     },
     { title: '最近更新时间', dataIndex: 'updatedAt', key: 'updatedAt', width: 172 },
     {
@@ -399,7 +401,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
         title={
           <Flex justify="space-between" align="center" gap={16} wrap>
             <Typography.Text strong>简历详情</Typography.Text>
-            {detailDelivery ? <DeliveryStatusText status={detailDelivery.status as VisibleDeliveryStatus} /> : null}
+            {detailDelivery ? <DeliveryStatusText status={detailDelivery.status} /> : null}
           </Flex>
         }
         open={detailOpen}
@@ -419,7 +421,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
                 <Descriptions.Item label="残疾信息">{detailDelivery.disabilityInfo}</Descriptions.Item>
                 <Descriptions.Item label="状态来源">{detailDelivery.statusSource}</Descriptions.Item>
                 <Descriptions.Item label="简历匹配状态">
-                  <DeliveryStatusText status={detailDelivery.status as VisibleDeliveryStatus} />
+                  <DeliveryStatusText status={detailDelivery.status} />
                 </Descriptions.Item>
                 <Descriptions.Item label="面试状态">
                   {detailDelivery.interviewState?.label ?? '未进入面试流程'}

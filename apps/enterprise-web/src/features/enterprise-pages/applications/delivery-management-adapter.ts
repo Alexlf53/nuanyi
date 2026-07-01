@@ -470,6 +470,10 @@ export function getDeliveryDisplayStatus(status: DeliveryStatus): VisibleDeliver
   }
 }
 
+export function resolveDeliveryStatusMeta(status: DeliveryStatus): { label: string; color: string } {
+  return deliveryStatusMeta[getDeliveryDisplayStatus(status)];
+}
+
 export function getDeliveryStatusNote(status: DeliveryStatus): string | undefined {
   switch (status) {
     case ApplicationStatus.Processing:
