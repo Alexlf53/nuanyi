@@ -1,15 +1,30 @@
 import {
-  LEAD_POOL_API_SOURCE,
+  LEAD_POOL_API_BASE_PATH,
+  LEAD_POOL_DEFAULT_API_SOURCE,
   LEAD_POOL_SEARCH_TRIGGER,
   LEAD_POOL_TABLE_SCROLL_X,
+  leadPoolApiEndpoints,
   deliveryStatusLabelMap,
   leadPoolApi,
   leadSourceLabelMap,
   leadStatusLabelMap,
+  mapApplicationLeadForDisplay,
 } from './lead-pool-api';
 
-if (LEAD_POOL_API_SOURCE !== 'mock') {
-  throw new Error('Lead pool first slice must stay mock-only until API contract is ready.');
+if (LEAD_POOL_DEFAULT_API_SOURCE !== 'mock') {
+  throw new Error('Lead pool must default to mock until API is integrated into the shared test env.');
+}
+
+if (LEAD_POOL_API_BASE_PATH !== '/api/v1') {
+  throw new Error('Lead pool API mode must keep the shared /api/v1 base path.');
+}
+
+if (leadPoolApiEndpoints.list !== 'GET /admin/application-leads') {
+  throw new Error('Lead pool list API endpoint must stay aligned to /admin/application-leads.');
+}
+
+if (leadPoolApiEndpoints.detail !== 'GET /admin/application-leads/:leadId') {
+  throw new Error('Lead pool detail API endpoint must stay aligned to /admin/application-leads/:leadId.');
 }
 
 if (LEAD_POOL_SEARCH_TRIGGER !== 'submit') {
@@ -75,4 +90,48 @@ if (!filteredRows.every((row) => row.candidateName.includes('王明'))) {
 const firstDetail = await leadPoolApi.detail(rows[0].leadId);
 if (!firstDetail.resumeSummary.attachmentResume.includes('权限')) {
   throw new Error('Lead pool detail must describe attachment resume permission boundary.');
+}
+
+const mappedApiLead = mapApplicationLeadForDisplay({
+  leadId: 'api-lead-1',
+  candidateName: '真实求职者',
+  mobile: '13812345678',
+  idCardNumber: '310101199001010000',
+  disabilityCertificateNumber: 'DISABILITY-PRIVATE',
+  privateAttachmentUrl: 'https://private.example.com/resume.pdf',
+  jobTitle: '行政文员',
+  companyName: '真实企业',
+  city: '上海市',
+  leadStatus: 'pending_follow',
+  deliveryStatus: 'delivered',
+  source: 'miniapp_delivery',
+  appliedAt: '2026-07-01T01:18:00.000Z',
+  latestUpdatedAt: '2026-07-01T02:18:00.000Z',
+  currentStaff: '待分配',
+  resumeSummary: {
+    education: '大专',
+    experience: '3 年行政经验',
+    expectedCity: '上海市',
+    expectedRole: '行政文员',
+    accessibilityNeeds: ['无障碍办公'],
+    completeness: '92%',
+  },
+  job: {
+    salary: '5000-7000 元/月',
+    address: '上海市浦东新区',
+    accessibilityTags: ['无障碍办公'],
+  },
+});
+
+if (mappedApiLead.maskedMobile !== '138****5678') {
+  throw new Error('Lead pool API mapper must mask raw mobile before it reaches the view model.');
+}
+
+const serializedMappedLead = JSON.stringify(mappedApiLead);
+if (
+  serializedMappedLead.includes('310101199001010000') ||
+  serializedMappedLead.includes('DISABILITY-PRIVATE') ||
+  serializedMappedLead.includes('private.example.com')
+) {
+  throw new Error('Lead pool API mapper must not expose private IDs or attachment URLs in the view model.');
 }

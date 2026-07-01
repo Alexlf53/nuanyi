@@ -84,6 +84,82 @@ export type LeadPoolApiAdapter = {
   detail(leadId: string): Promise<LeadPoolDetail>;
 };
 
+type ApiResponseEnvelope<T> = {
+  success: true;
+  data: T;
+};
+
+type ApiErrorBody = {
+  success?: false;
+  message?: string | string[];
+  error?: string;
+  statusCode?: number;
+};
+
+type PageResponseDto<TItem> = {
+  items: TItem[];
+  pagination?: {
+    page?: number;
+    pageSize?: number;
+    total?: number;
+    totalItems?: number;
+    totalPages?: number;
+  };
+};
+
+export type ApplicationLeadDto = {
+  leadId: string;
+  applicationId?: string;
+  userId?: string;
+  companyId?: string;
+  jobId?: string;
+  candidateName?: string;
+  candidate?: {
+    name?: string;
+    mobile?: string;
+    maskedMobile?: string;
+    education?: string;
+    experience?: string;
+    expectedCity?: string;
+    expectedRole?: string;
+    accessibilityNeeds?: string[];
+    resumeCompleteness?: number | string;
+  };
+  mobile?: string;
+  maskedMobile?: string;
+  phone?: string;
+  idCardNumber?: string;
+  disabilityCertificateNumber?: string;
+  privateAttachmentUrl?: string;
+  attachmentResumeUrl?: string;
+  jobTitle?: string;
+  job?: {
+    title?: string;
+    salary?: string;
+    address?: string;
+    accessibilityTags?: string[];
+  };
+  companyName?: string;
+  company?: {
+    name?: string;
+  };
+  city?: string;
+  leadStatus?: string;
+  deliveryStatus?: string;
+  source?: string;
+  appliedAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  latestUpdatedAt?: string;
+  currentStaff?: string;
+  assignedStaffName?: string;
+  resumeSummary?: Partial<LeadPoolDetail['resumeSummary']>;
+  deliveryRecord?: LeadPoolDetail['deliveryRecord'];
+  deliveryRecords?: LeadPoolDetail['deliveryRecord'];
+  followRecords?: LeadPoolDetail['followRecords'];
+  operationLogs?: LeadPoolDetail['operationLogs'];
+};
+
 export const leadStatusLabelMap: Record<LeadPoolStatus, string> = {
   new: '新线索',
   pending_follow: '待客服跟进',
@@ -117,9 +193,29 @@ export const leadStatusDotClassMap: Record<LeadPoolStatus, string> = {
   completed: 'admin-status-dot-approved',
 };
 
-export const LEAD_POOL_API_SOURCE = 'mock' as const;
+export const LEAD_POOL_API_SOURCE =
+  process.env.NEXT_PUBLIC_LEAD_POOL_API_SOURCE === 'api' ? 'api' : 'mock';
 export const LEAD_POOL_SEARCH_TRIGGER = 'submit' as const;
 export const LEAD_POOL_TABLE_SCROLL_X = 1240;
+export const leadPoolApiEndpoints = {
+  list: 'GET /admin/application-leads',
+  detail: 'GET /admin/application-leads/:leadId',
+} as const;
+export const LEAD_POOL_DEFAULT_API_SOURCE = 'mock' as const;
+export const LEAD_POOL_API_BASE_PATH = '/api/v1';
+export const ADMIN_SESSION_ACCOUNT_HEADER = 'x-admin-session-account-id';
+
+const DEMO_ADMIN_SESSION_ACCOUNT_ID = 'platform-auditor-demo';
+
+export class LeadPoolApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'LeadPoolApiError';
+  }
+}
 
 const mockLeadDetails: LeadPoolDetail[] = [
   {
@@ -355,7 +451,212 @@ function toRow(detail: LeadPoolDetail): LeadPoolRow {
   };
 }
 
-export const leadPoolApi: LeadPoolApiAdapter = {
+function getApiBaseUrl() {
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') ?? '';
+
+  if (baseUrl.endsWith('/api/v1')) {
+    return baseUrl.slice(0, -3);
+  }
+
+  return baseUrl;
+}
+
+function buildApiUrl(path: string) {
+  return `${getApiBaseUrl()}${LEAD_POOL_API_BASE_PATH}${path}`;
+}
+
+function getAdminSessionAccountId() {
+  return process.env.NEXT_PUBLIC_ADMIN_SESSION_ACCOUNT_ID ?? DEMO_ADMIN_SESSION_ACCOUNT_ID;
+}
+
+function appendQuery(path: string, query: LeadPoolListQuery) {
+  const params = new URLSearchParams();
+
+  if (query.keyword?.trim()) {
+    params.set('keyword', query.keyword.trim());
+  }
+  if (query.companyName?.trim()) {
+    params.set('companyName', query.companyName.trim());
+  }
+  if (query.jobTitle?.trim()) {
+    params.set('jobTitle', query.jobTitle.trim());
+  }
+  if (query.leadStatus && query.leadStatus !== 'all') {
+    params.set('leadStatus', query.leadStatus);
+  }
+  if (query.city && query.city !== 'all') {
+    params.set('city', query.city);
+  }
+  if (query.dateRange) {
+    params.set('appliedStartDate', query.dateRange[0]);
+    params.set('appliedEndDate', query.dateRange[1]);
+  }
+
+  const queryString = params.toString();
+
+  return queryString ? `${path}?${queryString}` : path;
+}
+
+async function readErrorMessage(response: Response) {
+  try {
+    const body = (await response.json()) as ApiErrorBody;
+
+    if (Array.isArray(body.message)) {
+      return body.message.join('；');
+    }
+
+    return body.message ?? body.error ?? `请求失败（${response.status}）`;
+  } catch {
+    return `请求失败（${response.status}）`;
+  }
+}
+
+function isApiResponseEnvelope<T>(value: unknown): value is ApiResponseEnvelope<T> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'success' in value &&
+    'data' in value &&
+    (value as { success?: unknown }).success === true
+  );
+}
+
+async function requestJson<T>(path: string): Promise<T> {
+  const response = await fetch(buildApiUrl(path), {
+    headers: {
+      [ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId(),
+    },
+  });
+
+  if (!response.ok) {
+    throw new LeadPoolApiError(await readErrorMessage(response), response.status);
+  }
+
+  const body = (await response.json()) as unknown;
+
+  if (!isApiResponseEnvelope<T>(body)) {
+    throw new LeadPoolApiError('接口响应格式错误', 502);
+  }
+
+  return body.data;
+}
+
+function padDatePart(value: number) {
+  return String(value).padStart(2, '0');
+}
+
+function formatBusinessDateTime(value?: string) {
+  if (!value) {
+    return '-';
+  }
+
+  const date = new Date(value);
+  if (!Number.isNaN(date.getTime())) {
+    return [
+      date.getFullYear(),
+      padDatePart(date.getMonth() + 1),
+      padDatePart(date.getDate()),
+    ].join('-') + ` ${[
+      padDatePart(date.getHours()),
+      padDatePart(date.getMinutes()),
+      padDatePart(date.getSeconds()),
+    ].join(':')}`;
+  }
+
+  const normalized = value.replace('T', ' ').replace(/\.\d{3}Z$/, '').replace(/Z$/, '');
+  const matched = normalized.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})(?::(\d{2}))?/);
+
+  return matched ? `${matched[1]} ${matched[2]}:${matched[3] ?? '00'}` : value;
+}
+
+function toNonEmptyText(value: unknown, fallback = '-') {
+  return typeof value === 'string' && value.trim() ? value.trim() : fallback;
+}
+
+function maskMobile(value?: string) {
+  const digits = value?.replace(/\D/g, '') ?? '';
+
+  if (digits.length === 11) {
+    return `${digits.slice(0, 3)}****${digits.slice(7)}`;
+  }
+
+  if (value && /^\d{3,4}\*{4}\d{4}$/.test(value)) {
+    return value;
+  }
+
+  return '未授权展示';
+}
+
+function toLeadStatus(value?: string): LeadPoolStatus {
+  if (value === 'new' || value === 'pending_follow' || value === 'contacted' || value === 'waiting_company' || value === 'company_overdue' || value === 'completed') {
+    return value;
+  }
+
+  return 'new';
+}
+
+function toDeliveryStatus(value?: string): DeliveryStatus {
+  if (value === 'delivered' || value === 'viewed' || value === 'processing' || value === 'matched' || value === 'not_matched' || value === 'interview_invited') {
+    return value;
+  }
+
+  return 'delivered';
+}
+
+function toLeadSource(value?: string): LeadPoolSource {
+  if (value === 'miniapp_delivery' || value === 'platform_record' || value === 'operation_recommend') {
+    return value;
+  }
+
+  return 'miniapp_delivery';
+}
+
+function getStringArray(value?: string[]) {
+  return Array.isArray(value) ? value.filter(Boolean) : [];
+}
+
+export function mapApplicationLeadForDisplay(lead: ApplicationLeadDto): LeadPoolDetail {
+  const candidate = lead.candidate ?? {};
+  const job = lead.job ?? {};
+  const appliedAt = formatBusinessDateTime(lead.appliedAt ?? lead.createdAt);
+  const updatedAt = formatBusinessDateTime(lead.latestUpdatedAt ?? lead.updatedAt ?? lead.appliedAt ?? lead.createdAt);
+  const resumeSummary = lead.resumeSummary ?? {};
+
+  return {
+    key: lead.leadId,
+    leadId: lead.leadId,
+    candidateName: toNonEmptyText(lead.candidateName ?? candidate.name, '未命名求职者'),
+    maskedMobile: maskMobile(lead.maskedMobile ?? candidate.maskedMobile ?? lead.mobile ?? lead.phone ?? candidate.mobile),
+    jobTitle: toNonEmptyText(lead.jobTitle ?? job.title, '未命名职位'),
+    companyName: toNonEmptyText(lead.companyName ?? lead.company?.name, '未命名企业'),
+    city: toNonEmptyText(lead.city ?? candidate.expectedCity),
+    leadStatus: toLeadStatus(lead.leadStatus),
+    deliveryStatus: toDeliveryStatus(lead.deliveryStatus),
+    source: toLeadSource(lead.source),
+    appliedAt,
+    updatedAt,
+    currentStaff: toNonEmptyText(lead.currentStaff ?? lead.assignedStaffName, '待分配'),
+    resumeSummary: {
+      education: toNonEmptyText(resumeSummary.education ?? candidate.education),
+      experience: toNonEmptyText(resumeSummary.experience ?? candidate.experience),
+      expectedCity: toNonEmptyText(resumeSummary.expectedCity ?? candidate.expectedCity ?? lead.city),
+      expectedRole: toNonEmptyText(resumeSummary.expectedRole ?? candidate.expectedRole),
+      accessibilityNeeds: getStringArray(resumeSummary.accessibilityNeeds ?? candidate.accessibilityNeeds),
+      completeness: toNonEmptyText(resumeSummary.completeness ?? candidate.resumeCompleteness),
+      attachmentResume: '附件简历需具备简历查看权限后访问',
+    },
+    deliveryRecord: lead.deliveryRecord ?? lead.deliveryRecords ?? [],
+    jobInfo: {
+      salary: toNonEmptyText(job.salary),
+      address: toNonEmptyText(job.address),
+      accessibilityTags: getStringArray(job.accessibilityTags),
+    },
+    followRecords: lead.followRecords ?? [],
+    operationLogs: lead.operationLogs ?? [],
+  };
+}
+
+const mockLeadPoolApi: LeadPoolApiAdapter = {
   async list(query = {}) {
     return mockLeadDetails
       .filter((lead) =>
@@ -379,3 +680,27 @@ export const leadPoolApi: LeadPoolApiAdapter = {
     return detail;
   },
 };
+
+const applicationLeadApi: LeadPoolApiAdapter = {
+  async list(query = {}) {
+    const data = await requestJson<PageResponseDto<ApplicationLeadDto> | ApplicationLeadDto[]>(
+      appendQuery('/admin/application-leads', query),
+    );
+    const items = Array.isArray(data) ? data : data.items;
+
+    if (!Array.isArray(items)) {
+      throw new LeadPoolApiError('接口响应格式错误', 502);
+    }
+
+    return items.map((item) => toRow(mapApplicationLeadForDisplay(item)));
+  },
+
+  async detail(leadId) {
+    const data = await requestJson<ApplicationLeadDto>(`/admin/application-leads/${encodeURIComponent(leadId)}`);
+
+    return mapApplicationLeadForDisplay(data);
+  },
+};
+
+export const leadPoolApi: LeadPoolApiAdapter =
+  LEAD_POOL_API_SOURCE === 'api' ? applicationLeadApi : mockLeadPoolApi;

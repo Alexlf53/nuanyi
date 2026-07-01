@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-01 10:55 CST
+更新日期：2026-07-01 11:20 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -12,8 +12,68 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台投递线索池 |
-| 当前任务 | `ADMIN-LEAD-POOL-MOCK-01` |
-| 任务状态 | 已完成投递线索池 mock 页面骨架，待集成复核 |
+| 当前任务 | `ADMIN-LEAD-POOL-API-PREP-02` |
+| 任务状态 | 已完成线索池真实 API adapter 准备；默认仍为 mock，待 API 集成后切真实联调 |
+
+## ADMIN-LEAD-POOL-API-PREP-02 平台端投递线索池 API adapter 准备
+
+任务：在 `ADMIN-LEAD-POOL-MOCK-01` 基础上，把平台端线索池推进到“可切真实 API”的 adapter 准备态；不宣称真实联调完成，不改 API、企业端、小程序、shared-kernel、根依赖或 lockfile。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`
+   - 保留集中 mock fixture 和 `leadPoolApi.list/detail` 页面调用边界，页面仍不直接 fetch。
+   - 新增真实 API endpoint 守卫常量：
+     - `GET /admin/application-leads`
+     - `GET /admin/application-leads/:leadId`
+   - 真实请求运行时拼为同源 `/api/v1/admin/application-leads`，继续复用平台端 `NEXT_PUBLIC_API_BASE_URL` 归一化和同源 rewrite 口径。
+   - 新增 `NEXT_PUBLIC_LEAD_POOL_API_SOURCE=api` 开关；默认 `LEAD_POOL_DEFAULT_API_SOURCE = 'mock'`，避免 API 未集成时页面直接坏掉。
+   - 新增 `{ success, data }` 响应解析、短中文系统错误、`x-admin-session-account-id` header 模式。
+   - 新增 `ApplicationLeadDto` 最小兼容 DTO 与 `mapApplicationLeadForDisplay`，把求职者、企业、职位、状态、来源、最近更新时间、跟进/日志占位映射到当前 view model。
+   - 隐私边界：真实 API 若返回明文手机号，只在 adapter 中脱敏；身份证号、残疾证号、私有附件 URL 不进入 view model；附件简历仅展示权限说明。
+2. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
+   - 守住默认 mock、真实 endpoint、`/api/v1` base、提交式搜索、表格横向滚动、状态/来源映射。
+   - 增加最小 API DTO 映射样例，验证明文手机号脱敏，证件号/私有附件 URL 不出现在页面 view model。
+3. 未改动：
+   - `leads-page.tsx` 未直接新增 fetch，继续只调用 adapter。
+   - 未实现客服跟进、平台代录、领取/分配真实状态流转；这些仍等待公共底座/API 权限、状态历史和操作日志契约。
+
+默认数据源与真实联调前置：
+
+1. 默认数据源：`mock`，用于老梁集成前页面骨架预览。
+2. 真实 API 切换方式：启动平台端时设置 `NEXT_PUBLIC_LEAD_POOL_API_SOURCE=api`；如需跨端口 API，可配 `NEXT_PUBLIC_API_BASE_URL`，否则走同源 `/api/v1` rewrite。
+3. 真实联调前置：API 侧 `RESUME-LEAD-API-CONTRACT-01`（commit `e245d7e`）集成到主测环境后，重启 admin-web 服务，再验证 `/api/v1/admin/application-leads` 和 `/leads`。
+4. 本轮未做浏览器真实 API 联调，不声明投递成功后平台线索可见已经端到端通过。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+curl -I --max-time 12 http://127.0.0.1:3412/leads
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物继续包含 `/leads`。Next workspace root 推断 warning 仍存在，非阻断。
+4. `/leads` HTTP 200：通过，短 worktree 临时 dev server 端口 3412。
+
+服务刷新：
+
+1. 本轮改了线索池运行时 adapter 和 typecheck 守卫，已启动短 worktree admin-web dev server：`http://127.0.0.1:3412`。
+2. `/leads` HTTP 200 已确认。
+3. 完成探活后已停止本轮临时 dev server；老梁集成到主测试环境并切真实 API 时，需要重启主测试 admin-web 服务。
+
+风险：
+
+1. 真实 API DTO 目前按 `GET /api/v1/admin/application-leads`、`GET /api/v1/admin/application-leads/:leadId` 的读模型做最小兼容；如 API 最终字段名和本地 mapper 不一致，需要下一刀小修。
+2. 线索状态、投递状态、跟进记录、操作日志、领取/分配/平台代录仍属于公共底座/API 主写能力，本轮不在平台端本地实现状态机。
+3. API 未集成或未切 `NEXT_PUBLIC_LEAD_POOL_API_SOURCE=api` 时，页面仍展示 mock 骨架；这不是业务真实联调通过。
+
+Git 状态：本轮预期只包含 `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`、`apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`、`docs/tasks/admin-web/task-handoff.md`。
 
 ## ADMIN-LEAD-POOL-MOCK-01 平台端投递线索池 mock 骨架
 
