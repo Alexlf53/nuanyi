@@ -11,9 +11,108 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | 职位发布/审核/展示闭环 |
-| 当前任务 | `JOB-API-PRISMA-REPOSITORY-MAPPER-01` |
-| 任务状态 | 已增加 Prisma 职位 mapper 纯函数与回归测试；未实现/注册 Prisma repository，默认仍为 in-memory |
+| 当前主线 | 简历、投递与线索池 API 契约底座 |
+| 当前任务 | `RESUME-LEAD-API-CONTRACT-01` |
+| 任务状态 | 已定义小程序简历、企业投递/简历、平台投递线索最小 in-memory API 骨架；未接 Prisma、真实登录/RBAC、完整投递状态机 |
+
+## 本轮交接：RESUME-LEAD-API-CONTRACT-01（2026-07-01）
+
+### 基线与边界
+
+`SECURITY-BASELINE-01` 已在独立分支提交，本轮没有混入安全基线、职位 Prisma 持久化或三端 UI 改动。本轮从 `main`（`80b5a67 test(admin-web): guard audit page regressions`）新建隔离 worktree/branch：
+
+- Worktree：`/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/resume-lead-api-contract-01`
+- 分支：`codex/resume-lead-api-contract-01`
+
+允许范围内只改 `apps/api` 与本文档；未改企业端、平台端、小程序页面、shared-kernel、Prisma schema、根依赖/lockfile，未切 provider，默认仍为 in-memory。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/applications/resume-lead.contracts.ts` | 定义简历、投递、线索的 API 侧最小 record/scope/repository port。 |
+| `apps/api/src/modules/domain/applications/resume-lead.repository.ts` | 新增 in-memory demo repository，提供一条简历、投递、线索数据用于三端 adapter 对接。 |
+| `apps/api/src/modules/domain/applications/resume-lead.domain-service.ts` | 新增最小 domain service：当前简历读写、企业按 company scope 查投递、平台按 admin scope 查线索。 |
+| `apps/api/src/modules/apps/miniapp/resume/*` | 新增 `GET/PUT /api/v1/miniapp/resume/current`。 |
+| `apps/api/src/modules/apps/enterprise/applications/*` | 新增 `GET /api/v1/enterprise/applications`、`GET /api/v1/enterprise/applications/:applicationId`。 |
+| `apps/api/src/modules/apps/admin/application-leads/*` | 新增 `GET /api/v1/admin/application-leads`、`GET /api/v1/admin/application-leads/:leadId`。 |
+| `apps/api/src/modules/apps/resume-lead.mapper.ts` | 统一做简历隐私裁剪、手机号脱敏、附件私有地址隐藏。 |
+| `apps/api/src/modules/apps/*-bff/*.module.ts` | 挂载上述 controller/application service。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 新增契约回归：DTO shape、脱敏、完整度缺失项、企业 scope、平台列表字段。 |
+| `apps/api/package.json` | 默认 API test 脚本加入 `resume-lead-contract.test.ts`。 |
+
+### API 接口清单
+
+小程序简历：
+
+1. `GET /api/v1/miniapp/resume/current`
+   - 临时 session header：`x-miniapp-session-user-id`
+   - 响应：`{ success, data }`
+   - `data` 包含 `basicInfo`、`disabilityInfo`、`jobExpectations`、`experienceSummary`、`accessibilityTags`、`attachments`、`completenessScore`、`missingRequiredFields`、`updatedAt`。
+   - P0 附件只回显文件元数据，不返回 OSS 私有 `storageUrl`。
+2. `PUT /api/v1/miniapp/resume/current`
+   - 保存当前在线简历最小字段并重新计算最低投递完整度缺失项。
+
+企业投递/简历：
+
+1. `GET /api/v1/enterprise/applications?page=1&pageSize=20`
+   - 临时 enterprise session headers：`x-enterprise-session-company-id`、`x-enterprise-session-account-id`
+   - 返回投递职位、求职者简历摘要、脱敏手机号、状态、状态来源、投递时间、更新时间。
+2. `GET /api/v1/enterprise/applications/:applicationId`
+   - 仅允许同 company scope 命中；跨公司返回 not found 语义。
+   - 返回在线简历快照、状态历史；手机号脱敏，身份证号/残疾证号不返回，附件简历 P0 不作为投递交付物展示。
+
+平台投递线索池：
+
+1. `GET /api/v1/admin/application-leads?page=1&pageSize=20`
+   - 临时 admin session header：`x-admin-session-account-id`
+   - 返回求职者、企业、职位、投递状态、线索状态、当前客服、下次跟进、超时类型、优先级、最近更新时间。
+2. `GET /api/v1/admin/application-leads/:leadId`
+   - 返回求职者在线简历摘要、投递职位和企业、投递状态历史、跟进记录占位。
+
+所有新增接口继续沿用统一响应包裹 `{ success, data }`。
+
+### 公共底座判断
+
+1. 投递状态、线索状态已存在于 `packages/shared-kernel`：本轮复用 `ApplicationStatus.Submitted` 与 `DeliveryLeadStatus.New`，没有新增 shared-kernel 常量。
+2. 简历 DTO、投递 DTO、线索 DTO 会被三端复用，但本轮只做 API 契约骨架；后续稳定后应进入 `packages/shared-kernel/contracts`，避免长期留在 API 内部。
+3. 当前未实现完整投递状态机，不新增状态迁移规则；状态主写入口后续仍应落在 `applications` domain service。
+4. 隐私边界本轮先落 API mapper：手机号脱敏；身份证号、残疾证号、OSS 私有地址不出响应。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 先红后绿；红灯为应用服务模块缺失，修复后通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过，已包含 `resume-lead-contract.test.ts`。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+
+### 服务状态
+
+本轮新增 API controller/application/domain 运行时代码，集成到主测环境后需要重启 API 才能暴露新接口。本任务在隔离 worktree 完成，没有重启当前 3001 主测服务，避免影响正在验收的职位/企业入驻 in-memory 环境。
+
+### 未完成风险
+
+1. 当前是 in-memory demo 数据，不是 Prisma 持久化；投递、简历快照、线索、状态历史、跟进记录还没有真实表和事务。
+2. 当前 session 仍是临时 header：`x-miniapp-session-user-id`、`x-enterprise-session-company-id/account-id`、`x-admin-session-account-id`；正式 JWT/session/RBAC/company scope/admin data scope 未完成。
+3. 简历 DTO 尚未进入 shared-kernel；后续跨端稳定后应补 `RESUME-LEAD-SHARED-KERNEL-01`。
+4. 投递创建、重复投递校验、投递前置条件、企业状态处理、平台代录、面试记录、消息/待办联动均未实现。
+5. 企业查看已投递简历时联系方式是否展示仍是 PRD 待确认项；本轮保守使用脱敏手机号。
+6. 错误映射当前只在 service 抛普通 Error，后续需要统一结构化 401/403/404/409/400 语义。
+
+### 下一刀建议
+
+1. `RESUME-LEAD-SHARED-KERNEL-01`：把稳定简历/投递/线索 DTO 迁入 shared-kernel contracts。
+2. `APPLICATION-CREATE-API-01`：实现小程序投递前置校验与创建投递事务，生成企业待处理简历和平台线索。
+3. `APPLICATION-STATUS-DOMAIN-01`：投递状态机、状态历史、企业处理、平台代录和消息事件。
+4. `RESUME-LEAD-PRISMA-01`：Prisma schema + repository adapter，覆盖简历、简历快照、投递、线索、跟进记录。
+5. `RESUME-LEAD-AUTH-RBAC-01`：正式 candidate/enterprise/admin session 与 company/data scope。
+
+### Git 状态
+
+完成后待提交文件应只包含 `apps/api` 简历/投递/线索契约骨架、API 测试、`apps/api/package.json` 和本文档。
 
 ## 本轮交接：JOB-API-PRISMA-REPOSITORY-MAPPER-01（2026-07-01）
 

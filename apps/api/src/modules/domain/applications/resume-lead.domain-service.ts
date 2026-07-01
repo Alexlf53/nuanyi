@@ -1,0 +1,197 @@
+import { Injectable } from '@nestjs/common';
+import { toPageMeta } from '../../../common/dto/pagination.dto';
+import {
+  AdminLeadScope,
+  ApplicationLeadRecord,
+  ApplicationRecord,
+  CandidateScope,
+  EnterpriseApplicationScope,
+  ResumeLeadRepositoryPort,
+  ResumeRecord,
+  SaveResumeInput,
+} from './resume-lead.contracts';
+import { ResumeLeadRepository } from './resume-lead.repository';
+
+export interface ResumeLeadPageQuery {
+  page?: number | string;
+  pageSize?: number | string;
+}
+
+@Injectable()
+export class ResumeLeadDomainService {
+  constructor(private readonly repository: ResumeLeadRepositoryPort = new ResumeLeadRepository()) {}
+
+  getCurrentResume(scope: CandidateScope): ResumeRecord {
+    const userId = this.requireUserScope(scope);
+    const existing = this.repository.getResumeByUserId(userId);
+
+    return existing ?? this.repository.saveResume(createEmptyResume(userId));
+  }
+
+  saveCurrentResume(scope: CandidateScope, input: SaveResumeInput): ResumeRecord {
+    const current = this.getCurrentResume(scope);
+    const updated: ResumeRecord = {
+      ...current,
+      basicInfo: {
+        ...current.basicInfo,
+        ...input.basicInfo,
+      },
+      disabilityInfo: {
+        ...current.disabilityInfo,
+        ...input.disabilityInfo,
+      },
+      jobExpectations: input.jobExpectations ?? current.jobExpectations,
+      experienceSummary: {
+        educationExperiences: input.educationExperiences ?? current.experienceSummary.educationExperiences,
+        workExperiences: input.workExperiences ?? current.experienceSummary.workExperiences,
+        skills: input.skills ?? current.experienceSummary.skills,
+      },
+      accessibilityTags: input.accessibilityTags ?? current.accessibilityTags,
+      updatedAt: new Date().toISOString(),
+    };
+    const completeness = calculateCompleteness(updated);
+
+    return this.repository.saveResume({
+      ...updated,
+      completenessScore: completeness.score,
+      missingRequiredFields: completeness.missingRequiredFields,
+    });
+  }
+
+  listEnterpriseApplications(scope: EnterpriseApplicationScope, query: ResumeLeadPageQuery) {
+    const companyId = this.requireEnterpriseScope(scope);
+    const page = normalizePage(query.page);
+    const pageSize = normalizePageSize(query.pageSize);
+    const all = this.repository.listApplicationsByCompany(companyId);
+
+    return {
+      items: pageItems(all, page, pageSize),
+      pagination: toPageMeta(page, pageSize, all.length),
+    };
+  }
+
+  getEnterpriseApplication(scope: EnterpriseApplicationScope, applicationId: string): ApplicationRecord {
+    const companyId = this.requireEnterpriseScope(scope);
+    const application = this.repository.getApplicationById(applicationId);
+
+    if (!application || application.companyId !== companyId) {
+      throw new Error('Application not found');
+    }
+
+    return application;
+  }
+
+  listAdminLeads(scope: AdminLeadScope, query: ResumeLeadPageQuery) {
+    this.requireAdminScope(scope);
+    const page = normalizePage(query.page);
+    const pageSize = normalizePageSize(query.pageSize);
+    const all = this.repository.listLeads();
+
+    return {
+      items: pageItems(all, page, pageSize),
+      pagination: toPageMeta(page, pageSize, all.length),
+    };
+  }
+
+  getAdminLead(scope: AdminLeadScope, leadId: string): { lead: ApplicationLeadRecord; application: ApplicationRecord } {
+    this.requireAdminScope(scope);
+    const lead = this.repository.getLeadById(leadId);
+
+    if (!lead) {
+      throw new Error('Lead not found');
+    }
+
+    const application = this.repository.getApplicationById(lead.applicationId);
+    if (!application) {
+      throw new Error('Application not found');
+    }
+
+    return { lead, application };
+  }
+
+  private requireUserScope(scope: CandidateScope): string {
+    const userId = scope.userId?.trim();
+
+    if (!userId) {
+      throw new Error('Candidate scope is required');
+    }
+
+    return userId;
+  }
+
+  private requireEnterpriseScope(scope: EnterpriseApplicationScope): string {
+    const companyId = scope.companyId?.trim();
+    const accountId = scope.accountId?.trim();
+
+    if (!companyId || !accountId) {
+      throw new Error('Enterprise scope is required');
+    }
+
+    return companyId;
+  }
+
+  private requireAdminScope(scope: AdminLeadScope): string {
+    const accountId = scope.accountId?.trim();
+
+    if (!accountId) {
+      throw new Error('Admin scope is required');
+    }
+
+    return accountId;
+  }
+}
+
+function createEmptyResume(userId: string): ResumeRecord {
+  const now = new Date().toISOString();
+
+  return {
+    resumeId: `resume-${userId}`,
+    userId,
+    basicInfo: {},
+    disabilityInfo: {},
+    jobExpectations: [],
+    experienceSummary: {
+      educationExperiences: [],
+      workExperiences: [],
+      skills: [],
+    },
+    accessibilityTags: [],
+    attachments: [],
+    completenessScore: 0,
+    missingRequiredFields: ['name', 'mobile', 'jobExpectations', 'workCity', 'disabilityInfo', 'workExperienceOrEducation'],
+    updatedAt: now,
+  };
+}
+
+function calculateCompleteness(resume: ResumeRecord): { score: number; missingRequiredFields: string[] } {
+  const missingRequiredFields = [
+    resume.basicInfo.name ? null : 'name',
+    resume.basicInfo.mobile ? null : 'mobile',
+    resume.jobExpectations.length > 0 ? null : 'jobExpectations',
+    resume.jobExpectations.some((expectation) => expectation.cities.length > 0) ? null : 'workCity',
+    resume.disabilityInfo.disabilityType && resume.disabilityInfo.disabilityAuthStatus ? null : 'disabilityInfo',
+    resume.experienceSummary.educationExperiences.length > 0 || resume.experienceSummary.workExperiences.length > 0
+      ? null
+      : 'workExperienceOrEducation',
+  ].filter((item): item is string => Boolean(item));
+
+  return {
+    missingRequiredFields,
+    score: Math.round(((6 - missingRequiredFields.length) / 6) * 100),
+  };
+}
+
+function normalizePage(value: number | string | undefined): number {
+  const page = Number(value ?? 1);
+  return Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
+}
+
+function normalizePageSize(value: number | string | undefined): number {
+  const pageSize = Number(value ?? 20);
+  return Number.isFinite(pageSize) && pageSize > 0 ? Math.min(100, Math.floor(pageSize)) : 20;
+}
+
+function pageItems<T>(items: T[], page: number, pageSize: number): T[] {
+  const start = (page - 1) * pageSize;
+  return items.slice(start, start + pageSize);
+}

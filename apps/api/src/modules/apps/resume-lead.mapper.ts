@@ -1,0 +1,149 @@
+import {
+  ApplicationLeadRecord,
+  ApplicationRecord,
+  ResumeRecord,
+} from '../domain/applications/resume-lead.contracts';
+
+export function maskMobile(mobile?: string): string | undefined {
+  if (!mobile || mobile.length < 7) {
+    return mobile;
+  }
+
+  return `${mobile.slice(0, 3)}****${mobile.slice(-4)}`;
+}
+
+export function toPublicResume(resume: ResumeRecord) {
+  return {
+    resumeId: resume.resumeId,
+    userId: resume.userId,
+    basicInfo: {
+      name: resume.basicInfo.name,
+      mobile: resume.basicInfo.mobile,
+      gender: resume.basicInfo.gender,
+      birthMonth: resume.basicInfo.birthMonth,
+      highestEducation: resume.basicInfo.highestEducation,
+      workYears: resume.basicInfo.workYears,
+    },
+    disabilityInfo: {
+      disabilityType: resume.disabilityInfo.disabilityType,
+      disabilityLevel: resume.disabilityInfo.disabilityLevel,
+      disabilityAuthStatus: resume.disabilityInfo.disabilityAuthStatus,
+    },
+    jobExpectations: resume.jobExpectations,
+    experienceSummary: resume.experienceSummary,
+    accessibilityTags: resume.accessibilityTags,
+    attachments: resume.attachments.map((attachment) => ({
+      attachmentId: attachment.attachmentId,
+      fileName: attachment.fileName,
+      fileType: attachment.fileType,
+      fileSize: attachment.fileSize,
+      uploadedAt: attachment.uploadedAt,
+    })),
+    completenessScore: resume.completenessScore,
+    missingRequiredFields: resume.missingRequiredFields,
+    updatedAt: resume.updatedAt,
+  };
+}
+
+export function toMaskedResumeSnapshot(resume: ResumeRecord) {
+  return {
+    resumeId: resume.resumeId,
+    userId: resume.userId,
+    name: resume.basicInfo.name,
+    mobileMasked: maskMobile(resume.basicInfo.mobile),
+    basicInfo: {
+      name: resume.basicInfo.name,
+      mobileMasked: maskMobile(resume.basicInfo.mobile),
+      gender: resume.basicInfo.gender,
+      birthMonth: resume.basicInfo.birthMonth,
+      highestEducation: resume.basicInfo.highestEducation,
+      workYears: resume.basicInfo.workYears,
+    },
+    disabilityInfo: {
+      disabilityType: resume.disabilityInfo.disabilityType,
+      disabilityLevel: resume.disabilityInfo.disabilityLevel,
+      disabilityAuthStatus: resume.disabilityInfo.disabilityAuthStatus,
+    },
+    jobExpectations: resume.jobExpectations,
+    experienceSummary: resume.experienceSummary,
+    accessibilityTags: resume.accessibilityTags,
+    completenessScore: resume.completenessScore,
+    missingRequiredFields: resume.missingRequiredFields,
+    updatedAt: resume.updatedAt,
+  };
+}
+
+export function toEnterpriseApplicationListItem(application: ApplicationRecord) {
+  return {
+    applicationId: application.applicationId,
+    job: {
+      jobId: application.jobId,
+      jobGroupId: application.jobGroupId,
+      title: application.jobTitle,
+    },
+    resumeSummary: {
+      userId: application.userId,
+      name: application.resumeSnapshot.basicInfo.name,
+      mobileMasked: maskMobile(application.resumeSnapshot.basicInfo.mobile),
+      highestEducation: application.resumeSnapshot.basicInfo.highestEducation,
+      workYears: application.resumeSnapshot.basicInfo.workYears,
+      jobExpectationTitle: application.resumeSnapshot.jobExpectations[0]?.title,
+      cities: application.resumeSnapshot.jobExpectations[0]?.cities ?? [],
+    },
+    status: application.status,
+    statusSource: application.statusSource,
+    submittedAt: application.submittedAt,
+    updatedAt: application.updatedAt,
+  };
+}
+
+export function toEnterpriseApplicationDetail(application: ApplicationRecord) {
+  return {
+    ...toEnterpriseApplicationListItem(application),
+    company: {
+      companyId: application.companyId,
+      companyName: application.companyName,
+    },
+    resumeSnapshot: toMaskedResumeSnapshot(application.resumeSnapshot),
+    statusHistory: application.statusHistory,
+    viewedAt: application.viewedAt,
+  };
+}
+
+export function toAdminLeadListItem(lead: ApplicationLeadRecord) {
+  return {
+    leadId: lead.leadId,
+    applicationId: lead.applicationId,
+    candidate: {
+      userId: lead.userId,
+      name: lead.candidateName,
+      mobileMasked: lead.candidateMobileMasked,
+    },
+    company: {
+      companyId: lead.companyId,
+      companyName: lead.companyName,
+    },
+    job: {
+      jobId: lead.jobId,
+      title: lead.jobTitle,
+    },
+    applicationStatus: lead.applicationStatus,
+    leadStatus: lead.leadStatus,
+    assignedStaffId: lead.assignedStaffId,
+    nextFollowAt: lead.nextFollowAt,
+    timeoutType: lead.timeoutType,
+    priority: lead.priority,
+    latestRemark: lead.latestRemark,
+    latestUpdatedAt: lead.updatedAt,
+    createdAt: lead.createdAt,
+  };
+}
+
+export function toAdminLeadDetail(lead: ApplicationLeadRecord, application: ApplicationRecord) {
+  return {
+    ...toAdminLeadListItem(lead),
+    resumeSummary: toMaskedResumeSnapshot(application.resumeSnapshot),
+    statusHistory: application.statusHistory,
+    followRecords: lead.followRecords,
+  };
+}
