@@ -2,17 +2,18 @@
 
 更新日期：2026-07-01
 
-本文档只保留组长会话恢复上下文所需的当前有效信息。历史巡检流水不再放入默认上下文；需要追溯时看 git 历史或旧任务目录。
+上下文优化说明：组长线程恢复时优先读取 `docs/lead/current-snapshot.md`。本文件保留历史状态、旧 worktree 台账和较长上下文，用于追溯，不再作为默认全文灌入上下文。
 
 ## 1. 最小阅读包
 
 组长会话先读：
 
 1. `AGENTS.md`
-2. `docs/lead/engineering-dashboard.md`
+2. `docs/lead/current-snapshot.md`
 3. `docs/lead/handoff-protocol.md`
-4. 当前闭环文档：`docs/lead/company-onboarding-review-flow.md`
-5. 四端 handoff 顶部摘要：`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/admin-web/task-handoff.md`、`docs/tasks/api/task-handoff.md`、`docs/tasks/mp/task-handoff.md`
+4. 四端 handoff 顶部摘要：`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/admin-web/task-handoff.md`、`docs/tasks/api/task-handoff.md`、`docs/tasks/mp/task-handoff.md`
+
+需要追溯旧决策、旧 worktree 或已完成流水时，再补读本文件后续段落。
 
 按任务补读：
 
