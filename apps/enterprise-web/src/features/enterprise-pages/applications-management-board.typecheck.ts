@@ -3,12 +3,17 @@ import { ApplicationStatus, applicationStatusMeta, InterviewStatus } from '@nuan
 import {
   type DeliveryActionType,
   buildEnterpriseDeliveryApiListQuery,
+  deliveryHighestEducationOptions,
+  deliveryResumeFieldLabels,
   getDeliveryDisplayStatus,
   getDeliveryActionAvailability,
   getDeliveryActionRequestPath,
   getInterviewStatusLabelForDisplay,
   getVisibleDeliveryStatuses,
+  deliveryWorkYearsOptions,
   deliveryStatusMeta,
+  normalizeDeliveryHighestEducation,
+  normalizeDeliveryWorkYears,
   resolveDeliveryStatusMeta,
   mapEnterpriseApplicationDtoForTypecheck,
 } from './applications/delivery-management-adapter';
@@ -103,6 +108,54 @@ if (apiQuery.get('resumeExperience') !== '1-3年' || apiQuery.get('experience') 
 
 if (apiQuery.get('resumeEducation') !== '大专' || apiQuery.get('education') !== '大专') {
   throw new Error('Enterprise delivery API query must keep resumeEducation and compatible education keys.');
+}
+
+if (deliveryResumeFieldLabels.resumeEducation !== '最高学历') {
+  throw new Error('Enterprise delivery resume education label must align to 最高学历.');
+}
+
+if (deliveryResumeFieldLabels.resumeExperience !== '工作年限') {
+  throw new Error('Enterprise delivery resume experience label must align to 工作年限.');
+}
+
+const requiredEducationOptions = ['初中及以下', '中专/中技', '高中', '大专', '本科', '硕士', '博士'] as const;
+
+if (deliveryHighestEducationOptions.length !== requiredEducationOptions.length) {
+  throw new Error('Enterprise delivery highest education options must keep the full field-dictionary set.');
+}
+
+for (const option of requiredEducationOptions) {
+  if (!deliveryHighestEducationOptions.includes(option)) {
+    throw new Error(`Enterprise delivery highest education options must include ${option}.`);
+  }
+}
+
+if (deliveryHighestEducationOptions.includes('高中/中专' as never) || deliveryHighestEducationOptions.includes('硕士及以上' as never)) {
+  throw new Error('Enterprise delivery highest education options must not keep legacy education labels.');
+}
+
+if (deliveryHighestEducationOptions.includes('不限' as never)) {
+  throw new Error('Enterprise delivery highest education filter options must not include 不限.');
+}
+
+if (deliveryWorkYearsOptions.includes('不限' as never)) {
+  throw new Error('Enterprise delivery work years filter options must not include 不限.');
+}
+
+if (normalizeDeliveryHighestEducation('高中/中专') !== '中专/中技') {
+  throw new Error('Legacy 高中/中专 must normalize to 中专/中技 before enterprise rendering.');
+}
+
+if (normalizeDeliveryHighestEducation('硕士及以上') !== '硕士') {
+  throw new Error('Legacy 硕士及以上 must normalize to 硕士 before enterprise rendering.');
+}
+
+if (normalizeDeliveryWorkYears('3年') !== '1-3年') {
+  throw new Error('Numeric work years must normalize to the enterprise work years bucket.');
+}
+
+if (normalizeDeliveryWorkYears('11年') !== '10年以上') {
+  throw new Error('Long work years must normalize to 10年以上 bucket.');
 }
 
 if (apiQuery.get('page') !== '2' || apiQuery.get('pageSize') !== '20') {

@@ -13,9 +13,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端筛选与投递体验收口 |
-| 当前任务 | `ENTERPRISE-WEB-TIME-FILTER-STANDARD-01` |
-| 任务状态 | 企业端时间筛选统一入口与静态守卫已接入；当前全量扫描确认尚无落地 DatePicker/RangePicker 页面，待老梁 CR/集成 |
+| 当前主线 | 企业端筛选、字段字典与投递体验收口 |
+| 当前任务 | `ENTERPRISE-WEB-TIME-FILTER-STANDARD-01` / `ENTERPRISE-RESUME-FIELD-DICTIONARY-ALIGN-01` |
+| 任务状态 | 企业端时间筛选统一入口、简历字段字典对齐和静态守卫已接入，待老梁 CR/集成 |
 
 ## 2026-07-01 `ENTERPRISE-WEB-TIME-FILTER-STANDARD-01` 企业端时间筛选统一
 
@@ -92,6 +92,99 @@
 1. 当前企业端暂无实际 `DatePicker/RangePicker` 页面，所以这刀主要是“立标准、防回退”，不是替换现存时间筛选控件；后续新页面接时间筛选时必须直接复用统一入口。
 2. lint 守卫当前只覆盖企业端，平台端若也要建立相同静态门禁，应在平台端任务内按同规则落地，不应由本轮跨端改。
 3. 若未来出现日期语义非常明确但仍需与本轮口径区分的页面，需先经组长确认再调整统一文案，不允许页面自行发明 placeholder。
+
+## 2026-07-01 `ENTERPRISE-RESUME-FIELD-DICTIONARY-ALIGN-01` 企业端简历字段字典对齐
+
+任务状态：已完成；企业端 `/applications` 的学历、工作年限、筛选命名、旧学历文案兼容和静态守卫已收口，待组长集成。
+
+基线：
+
+- Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+- 分支：`fix/enterprise-resume-field-dictionary-align-20260701`
+- 从当前本地 `main` 切出；本轮只改 `apps/enterprise-web` 和本 handoff。
+
+公共底座判断：
+
+1. 本轮命中“跨端字段语义/字典枚举”判断，但用户明确限制不改 API、平台端、小程序、shared-kernel；因此本轮只在企业端 adapter 层集中封装现有源头口径，不跨端写源头。
+2. 当前可复用源头：
+   - `docs/prd/2026-06-26-业务对象字段字典.md`
+   - `docs/prd/2026-06-26-三端页面字段清单.md`
+   - `packages/shared-kernel/src/contracts/index.ts`
+3. `docs/lead/field-dictionary-sync-protocol.md` 当前仓库内不存在；本轮先按字段字典 + shared-kernel/API contract 收口，并在后续等待小习规范文档集成。
+
+当前采用的字段/枚举规则：
+
+1. 求职者简历字段中文名采用字段字典口径：
+   - `resumeEducation` -> `最高学历`
+   - `resumeExperience` -> `工作年限`
+2. 最高学历枚举采用：
+   - `初中及以下`
+   - `中专/中技`
+   - `高中`
+   - `大专`
+   - `本科`
+   - `硕士`
+   - `博士`
+3. 工作年限筛选枚举当前采用企业端已在用的工作年限桶：
+   - `应届生`
+   - `1年以内`
+   - `1-3年`
+   - `3-5年`
+   - `5-10年`
+   - `10年以上`
+4. `最高学历 / 工作年限` 作为求职者筛选条件时不把 `不限` 当业务枚举；“全部筛选”只用 `allowClear` + placeholder + query 空值表达。
+5. 兼容旧数据时，仅允许在 adapter 内做归一化，不允许页面硬编码旧值：
+   - `高中/中专` -> `中专/中技`
+   - `硕士及以上` -> `硕士`
+   - `博士及以上` -> `博士`
+
+涉及页面 / 文件清单：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.tsx`
+2. `apps/enterprise-web/src/features/enterprise-pages/applications/delivery-management-adapter.ts`
+3. `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.typecheck.ts`
+4. `apps/enterprise-web/scripts/verify-resume-field-dictionary-align.mjs`
+5. `apps/enterprise-web/package.json`
+
+当前已完成改动：
+
+1. `applications-management-board.tsx`
+   - 列表列名与筛选 label 统一改为消费 adapter 导出的 `最高学历 / 工作年限` 中文名。
+   - 工作年限、最高学历筛选改为 `allowClear` + placeholder 表达“全部”，不再把 `all` 塞进初始表单值或选项列表。
+2. `delivery-management-adapter.ts`
+   - 集中导出 `deliveryResumeFieldLabels`、`deliveryHighestEducationOptions`、`deliveryWorkYearsOptions`。
+   - 旧学历文案和旧工作年限格式统一在 adapter 归一化；页面不再直接处理 `高中/中专`、`硕士及以上`、`3年` 等旧值。
+   - mock 数据中原本错误的求职者最高学历值已开始按新口径收口，不再出现 `不限`。
+3. `applications-management-board.typecheck.ts`
+   - 已新增守卫：字段中文名必须为 `最高学历 / 工作年限`；最高学历枚举必须完整且不能含 `高中/中专`、`硕士及以上`、`不限`；工作年限筛选枚举不能含 `不限`。
+4. `apps/enterprise-web/scripts/verify-resume-field-dictionary-align.mjs`
+   - 已新增静态扫描守卫，阻止 `/applications` 页面继续硬编码旧列名、旧筛选名、旧学历文案和 `all` 初始枚举。
+5. `apps/enterprise-web/package.json`
+   - `lint` 已接入字段字典静态守卫，后续企业端常规门禁会自动检查旧口径是否回流。
+
+未触碰：
+
+- 未改 API、平台端、小程序、shared-kernel、Prisma、根依赖或 lockfile。
+- 未去改职位页 `经验要求 / 学历要求` 那条招聘要求链路；本轮范围只收企业端简历/投递/收到的简历主线。
+- 未自行补写缺失的 `docs/lead/field-dictionary-sync-protocol.md`，仅在 handoff 记录等待状态。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；新增字段字典静态守卫输出 `Enterprise resume field dictionary alignment guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 仍仅提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `git diff --check`：通过。
+
+服务刷新：
+
+1. 本轮改了 `/applications` 页面与 adapter 运行时代码，已按协议确认 enterprise-web 临时服务可访问。
+2. `curl -I --connect-timeout 5 http://127.0.0.1:3002/applications`：HTTP 200。
+
+风险和后续：
+
+1. `docs/lead/field-dictionary-sync-protocol.md` 目前缺失；本轮采用的是字段字典 + shared-kernel/API contract 现有源头，后续需等小习补齐规范文档后再核对是否要同步 wording。
+2. 企业端本轮只收口简历主线字段，不改职位发布链路的 `经验要求 / 学历要求` 枚举；后续若组长要求全端统一学历文案，需要另立任务并同步平台端/API/shared-kernel。
+3. API query 参数 `resumeExperience/resumeEducation` 及兼容别名 `experience/education` 保持不变；本轮只统一中文展示和本地筛选枚举，不改接口契约。
 
 ## 2026-07-01 `ENTERPRISE-RESUME-ACTIONS-PREP-01` 企业端简历动作接入准备
 

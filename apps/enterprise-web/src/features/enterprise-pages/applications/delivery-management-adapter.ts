@@ -86,6 +86,11 @@ export interface DeliveryListResult {
   total: number;
 }
 
+export const deliveryResumeFieldLabels = {
+  resumeEducation: '最高学历',
+  resumeExperience: '工作年限',
+} as const;
+
 type DeliveryApiSource = 'mock' | 'api';
 type DeliveryApiStatusSource = 'enterprise' | 'platform' | 'system';
 type DeliveryApiEducationExperience = {
@@ -209,8 +214,17 @@ const visibleDeliveryStatuses = [
   ApplicationStatus.InterviewInvited,
 ] as const satisfies readonly VisibleDeliveryStatus[];
 
-export const deliveryExperienceOptions = ['不限', '应届生', '1年以内', '1-3年', '3-5年', '5-10年', '10年以上'] as const;
-export const deliveryEducationOptions = ['不限', '初中及以下', '高中/中专', '大专', '本科', '硕士及以上'] as const;
+export const deliveryWorkYearsOptions = ['应届生', '1年以内', '1-3年', '3-5年', '5-10年', '10年以上'] as const;
+export const deliveryHighestEducationOptions = ['初中及以下', '中专/中技', '高中', '大专', '本科', '硕士', '博士'] as const;
+
+const deliveryHighestEducationLegacyAliasMap = {
+  中专: '中专/中技',
+  中技: '中专/中技',
+  '高中/中专': '中专/中技',
+  研究生: '硕士',
+  '硕士及以上': '硕士',
+  '博士及以上': '博士',
+} as const satisfies Record<string, (typeof deliveryHighestEducationOptions)[number]>;
 
 const deliveryApiSource: DeliveryApiSource =
   process.env.NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE === 'api' ? 'api' : 'mock';
@@ -306,7 +320,7 @@ const mockDeliveryRecords: DeliveryRecord[] = [
     candidateName: '赵晨',
     maskedMobile: '137****9048',
     city: '上海 浦东新区',
-    resumeEducation: '高中/中专',
+    resumeEducation: '中专/中技',
     resumeExperience: '1年以内',
     disabilityInfo: '视力残疾 / 四级',
     certificationStatus: '残疾证审核通过',
@@ -363,7 +377,7 @@ const mockDeliveryRecords: DeliveryRecord[] = [
     candidateName: '刘洋',
     maskedMobile: '135****3197',
     city: '浙江 宁波 鄞州区',
-    resumeEducation: '不限',
+    resumeEducation: '大专',
     resumeExperience: '5-10年',
     disabilityInfo: '肢体残疾 / 四级',
     certificationStatus: '残疾证审核通过',
@@ -565,6 +579,52 @@ export function getDeliveryActionRequestPath(deliveryId: string, actionType: Del
   return `/enterprise/applications/${deliveryId}/actions/${deliveryActionEndpointMap[actionType]}`;
 }
 
+export function normalizeDeliveryHighestEducation(value: string | undefined): string {
+  if (!value) {
+    return '未填写';
+  }
+
+  return deliveryHighestEducationLegacyAliasMap[value as keyof typeof deliveryHighestEducationLegacyAliasMap] ?? value;
+}
+
+export function normalizeDeliveryWorkYears(value: string | undefined): string {
+  if (!value) {
+    return '未填写';
+  }
+
+  if (deliveryWorkYearsOptions.some((option) => option === value)) {
+    return value;
+  }
+
+  if (value === '应届' || value === '应届毕业生' || value === '0年') {
+    return '应届生';
+  }
+
+  const matchedYears = value.match(/^(\d+)(?:\+)?年$/);
+  if (!matchedYears) {
+    return value;
+  }
+
+  const years = Number(matchedYears[1]);
+  if (years < 1) {
+    return '应届生';
+  }
+  if (years < 2) {
+    return '1年以内';
+  }
+  if (years <= 3) {
+    return '1-3年';
+  }
+  if (years <= 5) {
+    return '3-5年';
+  }
+  if (years <= 10) {
+    return '5-10年';
+  }
+
+  return '10年以上';
+}
+
 export async function prepareEnterpriseDeliveryAction(
   delivery: Pick<DeliveryRecord, 'deliveryId' | 'status'>,
   actionType: DeliveryActionType,
@@ -758,8 +818,8 @@ function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto): Deli
     candidateName: resumeSummary.name ?? '未命名求职者',
     maskedMobile: resumeSummary.mobileMasked ?? '联系方式未授权',
     city: expectedCities.join(' ') || '待填写',
-    resumeEducation: resumeSummary.highestEducation ?? '未填写',
-    resumeExperience: resumeSummary.workYears ?? '未填写',
+    resumeEducation: normalizeDeliveryHighestEducation(resumeSummary.highestEducation),
+    resumeExperience: normalizeDeliveryWorkYears(resumeSummary.workYears),
     disabilityInfo: '详情中查看',
     certificationStatus: '详情中查看',
     expectedPosition: resumeSummary.jobExpectationTitle ?? '未填写',
@@ -778,8 +838,8 @@ function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto): Deli
     updatedAt: formatDeliveryTime(dto.updatedAt),
     accessibilityTags: [],
     skills: [],
-    educationSummary: resumeSummary.highestEducation ?? '未填写',
-    workSummary: resumeSummary.workYears ?? '未填写',
+    educationSummary: normalizeDeliveryHighestEducation(resumeSummary.highestEducation),
+    workSummary: normalizeDeliveryWorkYears(resumeSummary.workYears),
     contactVisibilityNote: '联系方式按 API 授权脱敏展示。',
     latestNote: '真实状态历史待详情接口返回后展示。',
     statusNote: getDeliveryStatusNote(rawStatus),
@@ -802,8 +862,8 @@ function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): Delivery
     candidateName: snapshot?.name ?? basicInfo?.name ?? record.candidateName,
     maskedMobile: snapshot?.mobileMasked ?? basicInfo?.mobileMasked ?? record.maskedMobile,
     city: expectation?.cities?.join(' ') || record.city,
-    resumeEducation: basicInfo?.highestEducation ?? record.resumeEducation,
-    resumeExperience: basicInfo?.workYears ?? record.resumeExperience,
+    resumeEducation: normalizeDeliveryHighestEducation(basicInfo?.highestEducation) ?? record.resumeEducation,
+    resumeExperience: normalizeDeliveryWorkYears(basicInfo?.workYears) ?? record.resumeExperience,
     disabilityInfo: [disabilityInfo?.disabilityType, disabilityInfo?.disabilityLevel].filter(Boolean).join(' / ') || '未填写',
     certificationStatus: disabilityInfo?.disabilityAuthStatus ?? '未填写',
     expectedPosition: expectation?.title ?? record.expectedPosition,

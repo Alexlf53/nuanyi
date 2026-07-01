@@ -36,9 +36,10 @@ import { useEffect, useMemo, useState } from 'react';
 
 import {
   createEnterpriseDeliverySessionContext,
-  deliveryEducationOptions,
-  deliveryExperienceOptions,
+  deliveryHighestEducationOptions,
+  deliveryResumeFieldLabels,
   deliveryStatusMeta,
+  deliveryWorkYearsOptions,
   getDeliveryActionAvailability,
   getEnterpriseDelivery,
   getVisibleDeliveryStatuses,
@@ -67,13 +68,11 @@ const statusOptions = [
 ];
 
 const experienceOptions = [
-  { label: '全部', value: 'all' },
-  ...deliveryExperienceOptions.map((value) => ({ label: value, value })),
+  ...deliveryWorkYearsOptions.map((value) => ({ label: value, value })),
 ];
 
 const educationOptions = [
-  { label: '全部', value: 'all' },
-  ...deliveryEducationOptions.map((value) => ({ label: value, value })),
+  ...deliveryHighestEducationOptions.map((value) => ({ label: value, value })),
 ];
 
 function DeliveryStatusText({ status }: { status: DeliveryStatus }) {
@@ -224,8 +223,8 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
     },
     { title: '投递职位', dataIndex: 'jobTitle', key: 'jobTitle', width: 160 },
     { title: '城市', dataIndex: 'city', key: 'city', width: 180 },
-    { title: '学历', dataIndex: 'resumeEducation', key: 'resumeEducation', width: 112 },
-    { title: '经验', dataIndex: 'resumeExperience', key: 'resumeExperience', width: 112 },
+    { title: deliveryResumeFieldLabels.resumeEducation, dataIndex: 'resumeEducation', key: 'resumeEducation', width: 112 },
+    { title: deliveryResumeFieldLabels.resumeExperience, dataIndex: 'resumeExperience', key: 'resumeExperience', width: 112 },
     { title: '投递时间', dataIndex: 'submittedAt', key: 'submittedAt', width: 172 },
     {
       title: '当前状态',
@@ -336,7 +335,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
           <Form<DeliveryQueryFormValues>
             form={queryForm}
             layout="vertical"
-            initialValues={{ status: 'all', resumeExperience: 'all', resumeEducation: 'all' }}
+            initialValues={{ status: 'all' }}
             onFinish={(values) => void handleSearch(values)}
           >
             <Row gutter={[12, 0]} align="bottom">
@@ -356,13 +355,13 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
                 </Form.Item>
               </Col>
               <Col xs={24} sm={12} xl={4}>
-                <Form.Item label="经验" name="resumeExperience">
-                  <Select options={experienceOptions} />
+                <Form.Item label={deliveryResumeFieldLabels.resumeExperience} name="resumeExperience">
+                  <Select allowClear placeholder={`全部${deliveryResumeFieldLabels.resumeExperience}`} options={experienceOptions} />
                 </Form.Item>
               </Col>
               <Col xs={24} sm={12} xl={4}>
-                <Form.Item label="学历" name="resumeEducation">
-                  <Select options={educationOptions} />
+                <Form.Item label={deliveryResumeFieldLabels.resumeEducation} name="resumeEducation">
+                  <Select allowClear placeholder={`全部${deliveryResumeFieldLabels.resumeEducation}`} options={educationOptions} />
                 </Form.Item>
               </Col>
               <Col xs={24} sm={12} xl={2}>
