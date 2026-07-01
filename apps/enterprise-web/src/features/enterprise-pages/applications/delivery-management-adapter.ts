@@ -10,8 +10,8 @@ export interface DeliveryListQuery {
   jobTitle?: string;
   candidateName?: string;
   status?: DeliveryStatus | 'all';
-  experienceRequirement?: string | 'all';
-  educationRequirement?: string | 'all';
+  resumeExperience?: string | 'all';
+  resumeEducation?: string | 'all';
 }
 
 export interface DeliveryRecord {
@@ -19,8 +19,8 @@ export interface DeliveryRecord {
   candidateName: string;
   maskedMobile: string;
   city: string;
-  educationRequirement: string;
-  experienceRequirement: string;
+  resumeEducation: string;
+  resumeExperience: string;
   disabilityInfo: string;
   certificationStatus: string;
   expectedPosition: string;
@@ -66,8 +66,8 @@ const mockDeliveryRecords: DeliveryRecord[] = [
     candidateName: '李明',
     maskedMobile: '138****6021',
     city: '浙江 杭州 西湖区',
-    educationRequirement: '大专',
-    experienceRequirement: '1-3年',
+    resumeEducation: '大专',
+    resumeExperience: '1-3年',
     disabilityInfo: '听力残疾 / 四级',
     certificationStatus: '残疾证审核通过',
     expectedPosition: '客服专员',
@@ -94,8 +94,8 @@ const mockDeliveryRecords: DeliveryRecord[] = [
     candidateName: '王珊',
     maskedMobile: '139****1186',
     city: '江苏 苏州 工业园区',
-    educationRequirement: '本科',
-    experienceRequirement: '3-5年',
+    resumeEducation: '本科',
+    resumeExperience: '3-5年',
     disabilityInfo: '肢体残疾 / 三级',
     certificationStatus: '残疾证审核通过',
     expectedPosition: '仓储文员',
@@ -122,8 +122,8 @@ const mockDeliveryRecords: DeliveryRecord[] = [
     candidateName: '赵晨',
     maskedMobile: '137****9048',
     city: '上海 浦东新区',
-    educationRequirement: '高中/中专',
-    experienceRequirement: '1年以内',
+    resumeEducation: '高中/中专',
+    resumeExperience: '1年以内',
     disabilityInfo: '视力残疾 / 四级',
     certificationStatus: '残疾证审核通过',
     expectedPosition: '数据录入',
@@ -149,8 +149,8 @@ const mockDeliveryRecords: DeliveryRecord[] = [
     candidateName: '陈雨',
     maskedMobile: '136****7720',
     city: '江苏 南京 建邺区',
-    educationRequirement: '大专',
-    experienceRequirement: '3-5年',
+    resumeEducation: '大专',
+    resumeExperience: '3-5年',
     disabilityInfo: '言语残疾 / 四级',
     certificationStatus: '残疾证审核通过',
     expectedPosition: '行政助理',
@@ -177,8 +177,8 @@ const mockDeliveryRecords: DeliveryRecord[] = [
     candidateName: '刘洋',
     maskedMobile: '135****3197',
     city: '浙江 宁波 鄞州区',
-    educationRequirement: '不限',
-    experienceRequirement: '5-10年',
+    resumeEducation: '不限',
+    resumeExperience: '5-10年',
     disabilityInfo: '肢体残疾 / 四级',
     certificationStatus: '残疾证审核通过',
     expectedPosition: '门店接待',
@@ -228,11 +228,11 @@ function matchesDeliveryQuery(record: DeliveryRecord, query: DeliveryListQuery):
   const matchesJob = jobTitle ? record.jobTitle.includes(jobTitle) : true;
   const matchesCandidate = candidateName ? record.candidateName.includes(candidateName) : true;
   const matchesStatus = query.status && query.status !== 'all' ? record.status === query.status : true;
-  const matchesExperience = query.experienceRequirement && query.experienceRequirement !== 'all'
-    ? record.experienceRequirement === query.experienceRequirement
+  const matchesExperience = query.resumeExperience && query.resumeExperience !== 'all'
+    ? record.resumeExperience === query.resumeExperience
     : true;
-  const matchesEducation = query.educationRequirement && query.educationRequirement !== 'all'
-    ? record.educationRequirement === query.educationRequirement
+  const matchesEducation = query.resumeEducation && query.resumeEducation !== 'all'
+    ? record.resumeEducation === query.resumeEducation
     : true;
 
   return matchesJob && matchesCandidate && matchesStatus && matchesExperience && matchesEducation;

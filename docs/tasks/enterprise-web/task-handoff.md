@@ -13,7 +13,7 @@
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 简历投递与处理 |
 | 当前任务 | `ENTERPRISE-RESUME-DELIVERY-MOCK-01` |
-| 任务状态 | 企业端“收到的简历/投递”mock 骨架已完成本地实现和验证，待老梁 CR/集成 |
+| 任务状态 | 企业端“收到的简历/投递”mock 骨架与用户反馈小修已完成本地实现和验证，待老梁 CR/集成 |
 
 ## 2026-07-01 `ENTERPRISE-RESUME-DELIVERY-MOCK-01` 企业端收到的简历/投递 mock 骨架
 
@@ -33,12 +33,14 @@
    - mock 数据包含求职者姓名、投递职位、城市、学历、经验、投递时间、当前状态、最近更新时间、求职期望、经历摘要、无障碍适配、附件简历占位和联系方式脱敏说明。
 2. `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.tsx`
    - `/applications` 页面改为“收到的简历”可预览骨架：统计摘要、搜索区、投递列表、详情 Drawer。
-   - 搜索区包含职位名称、求职者姓名、投递状态、经验要求、学历要求；输入/选择只更新表单，按回车或点击“查询”才过滤，重置后刷新。
+   - 搜索区包含职位名称、求职者姓名、投递状态、经验、学历；输入/选择只更新表单，按回车或点击“查询”才过滤，重置后刷新。
    - 表格字段包含求职者姓名、投递职位、城市、学历、经验、投递时间、当前状态、最近更新时间、操作；表格设置 `scroll.x` 支持窄屏横向滚动。
    - 状态展示改为“彩色圆点 + 文案”，不使用多彩 Tag。
    - Drawer 按基础信息、求职期望、经历摘要、无障碍适配、附件简历、投递职位信息、联系方式与备注分组展示。
    - “查看简历”可用；标记合适、不合适、邀约面试仅预留 disabled，不引入真实状态流转。
    - 系统错误使用 `messageApi.error('加载失败')` toast，不展示高亮错误块。
+   - 按用户反馈移除页面顶部“简历管理”标题说明块，避免和菜单/页面内容重复。
+   - 搜索筛选口径改为简历维度：`经验`、`学历`，adapter/query 字段同步改为 `resumeExperience`、`resumeEducation`，避免误解为职位要求筛选。
 3. `apps/enterprise-web/src/app/globals.css`
    - 新增简历列表操作区两列换行样式。
    - 新增简历详情 Drawer 分组和底部固定操作区样式。
@@ -54,11 +56,12 @@
 1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
 2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
 3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
-4. `curl -I http://127.0.0.1:3002/applications`：HTTP 200。
+4. 用户反馈小修后复跑 `pnpm --filter @nuanyi/enterprise-web typecheck`、`pnpm --filter @nuanyi/enterprise-web lint`、`pnpm --filter @nuanyi/enterprise-web build`：均通过，exit 0；build 仍仅有多 lockfile/workspace root 推断 warning。
+5. `curl -I http://127.0.0.1:3002/applications`：HTTP 200。
 
 服务刷新：
 
-1. 本轮改了企业端页面运行时代码和样式，提交后已主动重启 3002。
+1. 本轮改了企业端页面运行时代码和样式，提交后需要主动重启 3002。
 2. 页面路径：`/applications`；本地地址：`http://127.0.0.1:3002/applications`。
 
 风险和后续：

@@ -206,8 +206,8 @@ export function ApplicationsManagementBoard() {
     },
     { title: '投递职位', dataIndex: 'jobTitle', key: 'jobTitle', width: 160 },
     { title: '城市', dataIndex: 'city', key: 'city', width: 180 },
-    { title: '学历', dataIndex: 'educationRequirement', key: 'educationRequirement', width: 112 },
-    { title: '经验', dataIndex: 'experienceRequirement', key: 'experienceRequirement', width: 112 },
+    { title: '学历', dataIndex: 'resumeEducation', key: 'resumeEducation', width: 112 },
+    { title: '经验', dataIndex: 'resumeExperience', key: 'resumeExperience', width: 112 },
     { title: '投递时间', dataIndex: 'submittedAt', key: 'submittedAt', width: 172 },
     {
       title: '当前状态',
@@ -243,17 +243,6 @@ export function ApplicationsManagementBoard() {
     <>
       {messageContextHolder}
       <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
-        <Flex justify="space-between" align="center" gap={16} wrap>
-          <Space orientation="vertical" size={4}>
-            <Typography.Title level={2} style={{ margin: 0 }}>
-              简历管理
-            </Typography.Title>
-            <Typography.Text type="secondary">
-              查看求职者投递的在线简历快照，处理状态流转将在真实 API 契约稳定后接入。
-            </Typography.Text>
-          </Space>
-        </Flex>
-
         <Row gutter={[16, 16]}>
           <Col xs={24} md={12} xl={6}>
             <Card>
@@ -305,7 +294,7 @@ export function ApplicationsManagementBoard() {
           <Form<DeliveryQueryFormValues>
             form={queryForm}
             layout="vertical"
-            initialValues={{ status: 'all', experienceRequirement: 'all', educationRequirement: 'all' }}
+            initialValues={{ status: 'all', resumeExperience: 'all', resumeEducation: 'all' }}
             onFinish={(values) => void handleSearch(values)}
           >
             <Row gutter={[12, 0]} align="bottom">
@@ -325,12 +314,12 @@ export function ApplicationsManagementBoard() {
                 </Form.Item>
               </Col>
               <Col xs={24} sm={12} xl={4}>
-                <Form.Item label="经验要求" name="experienceRequirement">
+                <Form.Item label="经验" name="resumeExperience">
                   <Select options={experienceOptions} />
                 </Form.Item>
               </Col>
               <Col xs={24} sm={12} xl={4}>
-                <Form.Item label="学历要求" name="educationRequirement">
+                <Form.Item label="学历" name="resumeEducation">
                   <Select options={educationOptions} />
                 </Form.Item>
               </Col>
