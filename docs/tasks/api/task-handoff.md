@@ -12,8 +12,68 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 职位发布/审核/展示闭环 |
-| 当前任务 | `JOB-API-PRISMA-PERSISTENCE-PRECHECK-01` |
-| 任务状态 | 已完成 Prisma 持久化前置调查；本轮只更新 handoff，不切 provider，不影响当前 in-memory 主测环境 |
+| 当前任务 | `JOB-API-PRISMA-SCHEMA-PREP-01` |
+| 任务状态 | 已补齐职位 Prisma schema 持久化承载字段；未实现/注册 Prisma repository，默认仍为 in-memory |
+
+## 本轮交接：JOB-API-PRISMA-SCHEMA-PREP-01（2026-07-01）
+
+### 目标与边界
+
+上一轮 `JOB-API-PRISMA-PERSISTENCE-PRECHECK-01` 确认当前职位闭环有 `JobPostingRepositoryPort`，默认 provider 仍是 in-memory；`prisma/schema.prisma` 已有职位模型骨架，但缺 `salaryMode`、薪资可空、current audit 语义、软删除字段。
+
+本轮只做 schema 前置小刀，让 Prisma schema 能承载职位闭环的新契约。没有实现 `PrismaJobPostingRepository`，没有注册 adapter，没有修改 `JobsDomainModule` provider 绑定，没有改变无 `DATABASE_URL` 时 in-memory dev mode，也没有生成 migration。
+
+真实 schema 路径：
+
+- `prisma/schema.prisma`
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `prisma/schema.prisma` | `Job` 增加 `salaryMode String`；`salaryMin/salaryMax` 改为 `Int?`，支持 `salaryMode='negotiable'` 时为空。 |
+| `prisma/schema.prisma` | `Job` 增加 `currentAuditTaskId String?`，为后续 `findCurrentByAuditTaskId()` 提供 current audit 语义落点。 |
+| `prisma/schema.prisma` | `Job` 增加 `deletedAt DateTime?`、`archivedAt DateTime?`，为生产软删除/归档预留；未来企业/平台/小程序列表默认过滤 deleted。 |
+| `prisma/schema.prisma` | 保留现有 `companyId + updatedAt desc`、`status + updatedAt desc`、`jobGroupId` 索引；新增 `status + publishedAt desc`、`currentAuditTaskId`、`deletedAt` 索引。 |
+| `docs/tasks/api/task-handoff.md` | 记录 schema 字段、验证、风险和下一刀 adapter 测试要求。 |
+
+本轮未改 `apps/api/src` 运行时代码、未改 shared-kernel、未改企业端/平台端/小程序、未改根依赖/lockfile。
+
+### 为什么不切 provider
+
+1. 当前 3001 主测环境依赖 in-memory provider，且 `PrismaService` 已支持缺 `DATABASE_URL` 时跳过连接；本轮不能破坏这个 dev mode。
+2. Prisma schema 只是承载能力，业务状态机仍在 domain service；schema 不承载“哪些状态可审核/可删除/可上架”的判断。
+3. Prisma adapter 还需要事务、Date/Decimal 映射、soft delete 过滤、current audit guard、history/log 写入等行为测试；未完成前不应注册为默认 provider。
+
+### 下一刀 adapter 测试要求
+
+建议下一刀：`JOB-API-PRISMA-ADAPTER-01`。
+
+最小可验证切片：
+
+1. 实现 `PrismaJobPostingRepository`，实现 `JobPostingRepositoryPort`，但不默认注册。
+2. 增加 opt-in repository contract test，用同一组行为跑 in-memory 和 Prisma adapter；默认 `pnpm --filter @nuanyi/api test` 不依赖本地 Postgres。
+3. 测试必须覆盖：编辑保存复用 `jobId/jobGroupId`、重新提审只更新 current audit task、旧 auditTaskId 不可 review 但日志按 jobId 聚合、`salaryMode='negotiable'` 时 `salaryMin/salaryMax=null`、删除为 `deletedAt` 软删除且列表过滤、公开职位按 `publishedAt/updatedAt` 倒序。
+4. provider 开关必须显式，例如 `JOB_POSTING_REPOSITORY_PROVIDER=memory|prisma`；默认仍为 memory，缺 `DATABASE_URL` 时禁止切 Prisma。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm exec prisma format --schema prisma/schema.prisma` | 通过。 |
+| `DATABASE_URL='postgresql://user:password@localhost:5432/nuanyi?schema=public' pnpm exec prisma validate --schema prisma/schema.prisma` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+
+### 未完成风险
+
+1. 本轮没有 migration 文件；后续正式落库前仍需由老梁确认 migration 流程和数据库回滚策略。
+2. `currentAuditTaskId` 当前是普通字符串字段，尚未建立 relation；下一刀 adapter 可先用它做 current guard，是否加 relation/约束留到 migration 审查。
+3. `JobAuditTask` 仍未补薪资快照字段；平台审核列表若需要薪资可通过 join `Job` 获取，避免第一刀扩大 schema。
+4. 真实 session/RBAC、企业认证状态来源、文件归属仍是后续生产化边界，不在本轮处理。
+
+### Git 状态
+
+本轮继续在上一轮干净 worktree/branch `codex/job-api-prisma-persistence-precheck-01` 上推进；完成后待提交文件应仅包含 `prisma/schema.prisma` 与本文档。
 
 ## 本轮交接：JOB-API-PRISMA-PERSISTENCE-PRECHECK-01（2026-07-01）
 

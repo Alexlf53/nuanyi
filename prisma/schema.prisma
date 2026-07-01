@@ -22,8 +22,9 @@ model Job {
   companyName           String
   publisherAccountId    String?
   title                 String
-  salaryMin             Int
-  salaryMax             Int
+  salaryMode            String
+  salaryMin             Int?
+  salaryMax             Int?
   headcount             Int
   experienceRequirement String
   educationRequirement  String
@@ -44,7 +45,10 @@ model Job {
   reviewedAt            DateTime?
   publishedAt           DateTime?
   offlineAt             DateTime?
+  currentAuditTaskId    String?
   latestUpdatedAt       DateTime
+  deletedAt             DateTime?
+  archivedAt            DateTime?
   createdAt             DateTime          @default(now())
   updatedAt             DateTime          @updatedAt
   auditTasks            JobAuditTask[]
@@ -53,6 +57,9 @@ model Job {
 
   @@index([companyId, updatedAt(sort: Desc)])
   @@index([status, updatedAt(sort: Desc)])
+  @@index([status, publishedAt(sort: Desc)])
+  @@index([currentAuditTaskId])
+  @@index([deletedAt])
   @@index([jobGroupId])
   @@map("jobs")
 }
