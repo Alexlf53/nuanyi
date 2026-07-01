@@ -246,10 +246,12 @@
 2. `feat/api-resume-application-create-20260701`：小程序投递创建、平台线索入池、线索四态 domain/API/shared-kernel 契约。
 3. `feat/enterprise-resume-actions-20260701`：企业端收到的简历动作准备态、简历匹配状态与面试状态展示分层。
 4. `feat/mp-resume-current-main-20260701`：小程序当前 main 基线阻断交接文档，仅记录事实，不代表小程序简历功能完成。
+5. `feat/admin-lead-pool-followup-20260701`：平台端线索池四态列表、分配/跟进/完单动作准备态和 API 契约对齐。
 
-暂未合入：
+平台端说明：
 
-1. `feat/admin-lead-pool-followup-20260701`：平台端线索池返工中，需先对齐 API/shared-kernel 的 `pending_follow`、`/assign`、`/complete` 契约，并清理旧超时状态 mock 文案。
+1. 已完成返工并合入 `main`，当前使用 API/shared-kernel 契约 `pending_follow`，动作 endpoint 对齐 `/assign`、`/follow-records`、`/complete`。
+2. 平台端当前仍是动作准备态，真实分配/跟进/完单写操作需等 API 权限、日志、持久化补齐后再打开。
 
 ## 8. 文档精简策略
 
