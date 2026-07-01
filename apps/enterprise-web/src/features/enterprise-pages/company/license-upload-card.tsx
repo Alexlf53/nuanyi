@@ -68,7 +68,7 @@ function LicenseUploadField({
             </Space>
           </Flex>
         ) : (
-          <Button type="primary" size="large" icon={<UploadOutlined />} onClick={onUpload}>
+          <Button className="enterprise-upload-action-button" type="primary" icon={<UploadOutlined />} onClick={onUpload}>
             上传营业执照
           </Button>
         )}

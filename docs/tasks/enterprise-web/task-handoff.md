@@ -1,6 +1,6 @@
 # 企业端开发交接
 
-更新日期：2026-06-30
+更新日期：2026-07-01
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小蒋声明任务完成。企业端最终完成状态仍以小蒋更新本文件后的 handoff 为准。
 
@@ -11,9 +11,42 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 职位发布与职位审核 |
-| 当前任务 | `EW-JOB-SALARY-PRECISION-01` |
-| 任务状态 | 企业端职位薪资精度/上限修复已完成本地实现和验证，待老梁 CR/集成 |
+| 当前主线 | 企业入驻 UI 验收收口 |
+| 当前任务 | `EW-COMPANY-ONBOARDING-UPLOAD-BUTTON-SIZE-01` |
+| 任务状态 | 企业认证营业执照上传按钮尺寸小修已完成本地实现和验证，待老梁 CR/集成 |
+
+## 2026-07-01 `EW-COMPANY-ONBOARDING-UPLOAD-BUTTON-SIZE-01` 企业认证营业执照上传按钮尺寸小修
+
+本轮按用户现场截图反馈，只修企业端企业认证页上传按钮视觉尺寸；不改 API、平台端、小程序、shared-kernel、业务字段、OCR 流程、上传逻辑或表单校验。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/company/license-upload-card.tsx`
+   - 去掉“上传营业执照”按钮的 AntD `size="large"`，改为标准主按钮尺寸。
+   - 为营业执照上传按钮接入统一的 `enterprise-upload-action-button` class。
+2. `apps/enterprise-web/src/features/enterprise-pages/company/basic-info-card.tsx`
+   - 企业 Logo 的“上传图片”按钮接入同一 `enterprise-upload-action-button` class，确保两处按钮高度、内边距、字号、图标尺寸一致。
+3. `apps/enterprise-web/src/app/globals.css`
+   - 新增统一上传按钮样式：高度 32px、内边距 4px 15px、字号 14px、图标 14px。
+   - 仅约束按钮本体，不扩大卡片、不新增提示块、不改变上传区域布局。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 在 worktree 下提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `curl -I http://127.0.0.1:3002/company`：HTTP 200。
+
+服务刷新：
+
+1. 本轮改了企业端页面样式和组件，提交后已主动重启企业端 3002。
+2. 测试地址：`http://127.0.0.1:3002/company`。
+
+风险和后续：
+
+1. 本轮为纯 UI 尺寸小修；未接真实上传/OCR，也未改变当前 mock 上传行为。
+2. 当前按钮尺寸已与企业 Logo 上传按钮统一；如后续引入真实 AntD Upload 组件，应继续复用该 class，避免营业执照入口再次变成大上传区域。
+3. 当前 git 状态：本轮提交范围应仅包含 `apps/enterprise-web/src/features/enterprise-pages/company/license-upload-card.tsx`、`apps/enterprise-web/src/features/enterprise-pages/company/basic-info-card.tsx`、`apps/enterprise-web/src/app/globals.css` 和本 handoff；提交后 worktree 应保持干净。
 
 ## 2026-06-30 `ENTERPRISE-JOB-ACTION-RULES-03` 企业端职位上下架/删除动作规则修复
 

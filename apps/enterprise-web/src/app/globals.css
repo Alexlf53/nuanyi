@@ -211,6 +211,17 @@ a {
   width: 100%;
 }
 
+.enterprise-upload-action-button.ant-btn {
+  height: 32px;
+  padding: 4px 15px;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.enterprise-upload-action-button .anticon {
+  font-size: 14px;
+}
+
 .enterprise-readonly-sections {
   display: flex;
   flex-direction: column;

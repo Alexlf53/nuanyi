@@ -199,7 +199,7 @@ function LogoUploadControl({
           </Button>
         </Space>
       ) : (
-        <Button type="primary" icon={<UploadOutlined />} onClick={onUpload}>
+        <Button className="enterprise-upload-action-button" type="primary" icon={<UploadOutlined />} onClick={onUpload}>
           上传图片
         </Button>
       )}
