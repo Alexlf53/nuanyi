@@ -1,4 +1,12 @@
-import { ApplicationStatus, DeliveryLeadStatus } from '@nuanyi/shared-kernel';
+import {
+  ApplicationStatus,
+  DeliveryLeadStatus,
+  ResumeAttachmentViewDto,
+  ResumeBasicInfoDto,
+  ResumeDisabilityInfoDto,
+  ResumeExperienceSummaryDto,
+  ResumeJobExpectationDto,
+} from '@nuanyi/shared-kernel';
 
 export interface CandidateScope {
   userId: string | undefined;
@@ -13,60 +21,18 @@ export interface AdminLeadScope {
   accountId: string | undefined;
 }
 
-export interface ResumeBasicInfo {
-  name?: string;
-  mobile?: string;
-  gender?: string;
-  birthMonth?: string;
-  highestEducation?: string;
-  workYears?: string;
-}
-
-export interface ResumeDisabilityInfo {
-  disabilityType?: string;
-  disabilityLevel?: string;
-  disabilityAuthStatus?: string;
-  disabilityCertificateNumber?: string;
-}
-
-export interface JobExpectation {
-  expectationId: string;
-  title: string;
-  cities: string[];
-  salaryExpectation?: string;
-  industries?: string[];
-}
-
-export interface ResumeExperienceSummary {
-  educationExperiences: Array<{
-    school: string;
-    degree?: string;
-    major?: string;
-  }>;
-  workExperiences: Array<{
-    company: string;
-    title?: string;
-    description?: string;
-  }>;
-  skills: string[];
-}
-
-export interface ResumeAttachment {
-  attachmentId: string;
-  fileName: string;
-  fileType: string;
-  fileSize: number;
+export interface ResumeAttachment extends ResumeAttachmentViewDto {
+  /** Private object storage URL; never expose in three-end view DTOs. */
   storageUrl?: string;
-  uploadedAt: string;
 }
 
 export interface ResumeRecord {
   resumeId: string;
   userId: string;
-  basicInfo: ResumeBasicInfo;
-  disabilityInfo: ResumeDisabilityInfo;
-  jobExpectations: JobExpectation[];
-  experienceSummary: ResumeExperienceSummary;
+  basicInfo: ResumeBasicInfoDto;
+  disabilityInfo: ResumeDisabilityInfoDto & { disabilityCertificateNumber?: string };
+  jobExpectations: ResumeJobExpectationDto[];
+  experienceSummary: ResumeExperienceSummaryDto;
   accessibilityTags: string[];
   attachments: ResumeAttachment[];
   completenessScore: number;
@@ -75,11 +41,11 @@ export interface ResumeRecord {
 }
 
 export interface SaveResumeInput {
-  basicInfo?: ResumeBasicInfo;
-  disabilityInfo?: ResumeDisabilityInfo;
-  jobExpectations?: JobExpectation[];
-  educationExperiences?: ResumeExperienceSummary['educationExperiences'];
-  workExperiences?: ResumeExperienceSummary['workExperiences'];
+  basicInfo?: ResumeBasicInfoDto;
+  disabilityInfo?: ResumeDisabilityInfoDto;
+  jobExpectations?: ResumeJobExpectationDto[];
+  educationExperiences?: ResumeExperienceSummaryDto['educationExperiences'];
+  workExperiences?: ResumeExperienceSummaryDto['workExperiences'];
   skills?: string[];
   accessibilityTags?: string[];
 }

@@ -1,0 +1,122 @@
+import {
+  AdminApplicationLeadDetailDto,
+  AdminApplicationLeadQueryDto,
+  ApplicationStatus,
+  DeliveryLeadStatus,
+  EnterpriseApplicationDetailDto,
+  EnterpriseApplicationQueryDto,
+  MiniappResumeDto,
+  PageResponseDto,
+  SaveMiniappResumeRequestDto,
+} from '../src';
+
+const resume: MiniappResumeDto = {
+  resumeId: 'resume-1',
+  userId: 'user-1',
+  basicInfo: {
+    name: '林小暖',
+    mobile: '13812345678',
+    highestEducation: '大专',
+    workYears: '3年',
+  },
+  disabilityInfo: {
+    disabilityType: '肢体残疾',
+    disabilityLevel: '三级',
+    disabilityAuthStatus: 'approved',
+  },
+  jobExpectations: [{ expectationId: 'expectation-1', title: '客服', cities: ['杭州市'] }],
+  experienceSummary: {
+    educationExperiences: [{ school: '杭州职业技术学院', degree: '大专' }],
+    workExperiences: [],
+    skills: ['普通话'],
+  },
+  accessibilityTags: ['无障碍办公'],
+  attachments: [{ attachmentId: 'attachment-1', fileName: 'resume.pdf', fileType: 'application/pdf', fileSize: 1, uploadedAt: '2026-07-01T00:00:00.000Z' }],
+  completion: { score: 100, missingItems: [] },
+  completenessScore: 100,
+  missingRequiredFields: [],
+  updatedAt: '2026-07-01T00:00:00.000Z',
+};
+
+const resumeSave: SaveMiniappResumeRequestDto = {
+  basicInfo: { name: resume.basicInfo.name, mobile: resume.basicInfo.mobile },
+  jobExpectations: resume.jobExpectations,
+  educationExperiences: resume.experienceSummary.educationExperiences,
+};
+
+const enterpriseQuery: EnterpriseApplicationQueryDto = {
+  keyword: '林小暖',
+  candidateName: '林',
+  jobTitle: '客服',
+  status: ApplicationStatus.Submitted,
+  resumeExperience: '3年',
+  resumeEducation: '大专',
+  page: 1,
+  pageSize: 20,
+};
+
+const enterpriseDetail: EnterpriseApplicationDetailDto = {
+  applicationId: 'application-1',
+  job: { jobId: 'job-1', jobGroupId: 'job-group-1', title: '客服' },
+  resumeSummary: { userId: 'user-1', name: '林小暖', mobileMasked: '138****5678', cities: ['杭州市'] },
+  status: ApplicationStatus.Submitted,
+  statusSource: 'system',
+  submittedAt: '2026-07-01T00:00:00.000Z',
+  updatedAt: '2026-07-01T00:00:00.000Z',
+  company: { companyId: 'company-1', companyName: '暖益科技有限公司' },
+  resumeSnapshot: {
+    resumeId: 'resume-1',
+    userId: 'user-1',
+    name: '林小暖',
+    mobileMasked: '138****5678',
+    basicInfo: { name: '林小暖', mobileMasked: '138****5678' },
+    disabilityInfo: { disabilityType: '肢体残疾', disabilityAuthStatus: 'approved' },
+    jobExpectations: resume.jobExpectations,
+    experienceSummary: resume.experienceSummary,
+    accessibilityTags: resume.accessibilityTags,
+    completenessScore: 100,
+    missingRequiredFields: [],
+    updatedAt: '2026-07-01T00:00:00.000Z',
+  },
+  statusHistory: [{ historyId: 'history-1', toStatus: ApplicationStatus.Submitted, sourceType: 'system', createdAt: '2026-07-01T00:00:00.000Z' }],
+};
+
+const leadQuery: AdminApplicationLeadQueryDto = {
+  keyword: '客服',
+  candidateNameOrMobile: '138',
+  companyName: '暖益',
+  jobTitle: '客服',
+  status: DeliveryLeadStatus.New,
+  city: '杭州市',
+  submittedFrom: '2026-07-01T00:00:00.000Z',
+  submittedTo: '2026-07-02T00:00:00.000Z',
+  page: 1,
+  pageSize: 20,
+};
+
+const leadDetail: AdminApplicationLeadDetailDto = {
+  leadId: 'lead-1',
+  applicationId: enterpriseDetail.applicationId,
+  candidate: { userId: 'user-1', name: '林小暖', mobileMasked: '138****5678' },
+  company: enterpriseDetail.company,
+  job: { jobId: 'job-1', title: '客服' },
+  applicationStatus: ApplicationStatus.Submitted,
+  leadStatus: DeliveryLeadStatus.New,
+  priority: 'normal',
+  latestUpdatedAt: '2026-07-01T00:00:00.000Z',
+  createdAt: '2026-07-01T00:00:00.000Z',
+  resumeSummary: enterpriseDetail.resumeSnapshot,
+  statusHistory: enterpriseDetail.statusHistory,
+  followRecords: [],
+};
+
+const enterprisePage: PageResponseDto<EnterpriseApplicationDetailDto> = {
+  items: [enterpriseDetail],
+  pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 },
+};
+
+void resumeSave;
+void enterpriseQuery;
+void leadQuery;
+void leadDetail;
+void enterprisePage;

@@ -3,7 +3,14 @@ import {
   EnterprisePermissionCode,
   EnterpriseRoleCode,
 } from '../permissions';
-import { AuditStatus, AuditType, CompanyAuthStatus, JobStatus } from '../status';
+import {
+  ApplicationStatus,
+  AuditStatus,
+  AuditType,
+  CompanyAuthStatus,
+  DeliveryLeadStatus,
+  JobStatus,
+} from '../status';
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -318,6 +325,218 @@ export interface JobPostingAuditLogsDto {
     totalItems: number;
     totalPages: number;
   };
+}
+
+
+export interface PageMetaDto {
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+}
+
+export interface PageResponseDto<TItem> {
+  items: TItem[];
+  pagination: PageMetaDto;
+}
+
+export interface ResumeCompletionDto {
+  score: number;
+  missingItems: string[];
+}
+
+export interface ResumeBasicInfoDto {
+  name?: string;
+  mobile?: string;
+  mobileMasked?: string;
+  gender?: string;
+  birthMonth?: string;
+  highestEducation?: string;
+  workYears?: string;
+}
+
+export interface ResumeDisabilityInfoDto {
+  disabilityType?: string;
+  disabilityLevel?: string;
+  disabilityAuthStatus?: string;
+}
+
+export interface ResumeJobExpectationDto {
+  expectationId: string;
+  title: string;
+  cities: string[];
+  salaryExpectation?: string;
+  industries?: string[];
+}
+
+export interface ResumeExperienceSummaryDto {
+  educationExperiences: Array<{ school: string; degree?: string; major?: string }>;
+  workExperiences: Array<{ company: string; title?: string; description?: string }>;
+  skills: string[];
+}
+
+export interface ResumeAttachmentViewDto {
+  attachmentId: string;
+  fileName: string;
+  fileType: string;
+  fileSize: number;
+  uploadedAt: string;
+}
+
+export interface MiniappResumeDto {
+  resumeId: string;
+  userId: string;
+  basicInfo: ResumeBasicInfoDto;
+  disabilityInfo: ResumeDisabilityInfoDto;
+  jobExpectations: ResumeJobExpectationDto[];
+  experienceSummary: ResumeExperienceSummaryDto;
+  accessibilityTags: string[];
+  attachments: ResumeAttachmentViewDto[];
+  completion: ResumeCompletionDto;
+  /** @deprecated Use completion.score. Kept for existing adapters during MVP wiring. */
+  completenessScore: number;
+  /** @deprecated Use completion.missingItems. Kept for existing adapters during MVP wiring. */
+  missingRequiredFields: string[];
+  updatedAt: string;
+}
+
+export interface SaveMiniappResumeRequestDto {
+  basicInfo?: ResumeBasicInfoDto;
+  disabilityInfo?: ResumeDisabilityInfoDto;
+  jobExpectations?: ResumeJobExpectationDto[];
+  educationExperiences?: ResumeExperienceSummaryDto['educationExperiences'];
+  workExperiences?: ResumeExperienceSummaryDto['workExperiences'];
+  skills?: string[];
+  accessibilityTags?: string[];
+}
+
+export interface EnterpriseApplicationQueryDto {
+  keyword?: string;
+  candidateName?: string;
+  jobTitle?: string;
+  status?: ApplicationStatus | string;
+  experience?: string;
+  resumeExperience?: string;
+  education?: string;
+  resumeEducation?: string;
+  page?: number | string;
+  pageSize?: number | string;
+}
+
+export interface ResumeSummaryDto {
+  userId: string;
+  name?: string;
+  mobileMasked?: string;
+  highestEducation?: string;
+  workYears?: string;
+  jobExpectationTitle?: string;
+  cities: string[];
+}
+
+export interface EnterpriseApplicationListItemDto {
+  applicationId: string;
+  job: {
+    jobId: string;
+    jobGroupId: string;
+    title: string;
+  };
+  resumeSummary: ResumeSummaryDto;
+  status: ApplicationStatus;
+  statusSource: 'enterprise' | 'platform' | 'system';
+  submittedAt: string;
+  updatedAt: string;
+}
+
+export interface MaskedResumeSnapshotDto {
+  resumeId: string;
+  userId: string;
+  name?: string;
+  mobileMasked?: string;
+  basicInfo: Omit<ResumeBasicInfoDto, 'mobile'>;
+  disabilityInfo: ResumeDisabilityInfoDto;
+  jobExpectations: ResumeJobExpectationDto[];
+  experienceSummary: ResumeExperienceSummaryDto;
+  accessibilityTags: string[];
+  completenessScore: number;
+  missingRequiredFields: string[];
+  updatedAt: string;
+}
+
+export interface ApplicationStatusHistoryDto {
+  historyId: string;
+  fromStatus?: ApplicationStatus;
+  toStatus: ApplicationStatus;
+  sourceType: 'enterprise' | 'platform' | 'system';
+  operatorId?: string;
+  remark?: string;
+  createdAt: string;
+}
+
+export interface EnterpriseApplicationDetailDto extends EnterpriseApplicationListItemDto {
+  company: {
+    companyId: string;
+    companyName: string;
+  };
+  resumeSnapshot: MaskedResumeSnapshotDto;
+  statusHistory: ApplicationStatusHistoryDto[];
+  viewedAt?: string;
+}
+
+export interface AdminApplicationLeadQueryDto {
+  keyword?: string;
+  candidateNameOrMobile?: string;
+  companyName?: string;
+  jobTitle?: string;
+  status?: ApplicationStatus | DeliveryLeadStatus | string;
+  city?: string;
+  submittedFrom?: string;
+  submittedTo?: string;
+  page?: number | string;
+  pageSize?: number | string;
+}
+
+export interface AdminApplicationLeadListItemDto {
+  leadId: string;
+  applicationId: string;
+  candidate: {
+    userId: string;
+    name?: string;
+    mobileMasked?: string;
+  };
+  company: {
+    companyId: string;
+    companyName: string;
+  };
+  job: {
+    jobId: string;
+    title: string;
+  };
+  applicationStatus: ApplicationStatus;
+  leadStatus: DeliveryLeadStatus;
+  assignedStaffId?: string;
+  nextFollowAt?: string;
+  timeoutType?: string;
+  priority: 'normal' | 'high';
+  latestRemark?: string;
+  latestUpdatedAt: string;
+  createdAt: string;
+}
+
+export interface LeadFollowRecordDto {
+  followId: string;
+  contactTarget: 'candidate' | 'enterprise';
+  contactResult: string;
+  note?: string;
+  demandTags: string[];
+  nextFollowAt?: string;
+  operatorId: string;
+  createdAt: string;
+}
+
+export interface AdminApplicationLeadDetailDto extends AdminApplicationLeadListItemDto {
+  resumeSummary: MaskedResumeSnapshotDto;
+  statusHistory: ApplicationStatusHistoryDto[];
+  followRecords: LeadFollowRecordDto[];
 }
 
 export interface EnterpriseSessionAccount {

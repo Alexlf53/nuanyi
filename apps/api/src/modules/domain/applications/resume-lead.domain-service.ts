@@ -1,3 +1,4 @@
+import { AdminApplicationLeadQueryDto, EnterpriseApplicationQueryDto } from '@nuanyi/shared-kernel';
 import { Injectable } from '@nestjs/common';
 import { toPageMeta } from '../../../common/dto/pagination.dto';
 import {
@@ -12,32 +13,8 @@ import {
 } from './resume-lead.contracts';
 import { ResumeLeadRepository } from './resume-lead.repository';
 
-export interface ResumeLeadPageQuery {
-  page?: number | string;
-  pageSize?: number | string;
-}
-
-export interface EnterpriseApplicationQuery extends ResumeLeadPageQuery {
-  keyword?: string;
-  candidateName?: string;
-  jobTitle?: string;
-  status?: string;
-  experience?: string;
-  resumeExperience?: string;
-  education?: string;
-  resumeEducation?: string;
-}
-
-export interface AdminLeadQuery extends ResumeLeadPageQuery {
-  keyword?: string;
-  candidateNameOrMobile?: string;
-  companyName?: string;
-  jobTitle?: string;
-  status?: string;
-  city?: string;
-  submittedFrom?: string;
-  submittedTo?: string;
-}
+export type EnterpriseApplicationQuery = EnterpriseApplicationQueryDto;
+export type AdminLeadQuery = AdminApplicationLeadQueryDto;
 
 @Injectable()
 export class ResumeLeadDomainService {

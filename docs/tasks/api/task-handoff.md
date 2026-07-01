@@ -12,8 +12,119 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `RESUME-LEAD-API-QUERY-02` |
-| 任务状态 | 已补企业投递列表、平台线索列表最小查询/分页契约，以及小程序简历 completion 响应；未接 Prisma、真实登录/RBAC、完整投递状态机 |
+| 当前任务 | `RESUME-LEAD-SHARED-KERNEL-01` |
+| 任务状态 | 已将简历、企业投递、平台线索 DTO/query/pagination 契约收进 shared-kernel，API 改为 re-export/消费共享契约；未接 Prisma、真实登录/RBAC、完整投递状态机 |
+
+
+## 本轮交接：RESUME-LEAD-SHARED-KERNEL-01（2026-07-01）
+
+### 基线与边界
+
+老梁提供专用干净 worktree/branch：
+
+- Worktree：`/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/resume-lead-shared-kernel-01`
+- 分支：`codex/resume-lead-shared-kernel-01`
+- 基线：从 `chore/lead-resume-flow-integration-20260701` 切出，包含 `4461c9f feat(api): add resume lead contract foundation` 和 `9e80e4c feat(api): add resume lead query contracts`。
+
+本轮只做共享契约收口。允许范围内改动 `packages/shared-kernel`、`apps/api`、`docs/tasks/api/task-handoff.md`；未改企业端、平台端、小程序页面、Prisma schema、provider、session/RBAC，也未做投递创建/状态机。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `packages/shared-kernel/src/contracts/index.ts` | 新增简历、企业投递、平台线索 DTO/query/pagination 契约；复用已有 `ApplicationStatus`、`DeliveryLeadStatus`，未新增状态。 |
+| `packages/shared-kernel/type-tests/resume-lead-contracts.typecheck.ts` | 新增 type-test，锁住小程序简历、企业投递、平台线索 DTO/query 字段名和分页响应 shape。 |
+| `packages/shared-kernel/README.md` | 记录简历/投递/线索契约已进入 shared-kernel，并写清隐私边界。 |
+| `apps/api/src/modules/apps/miniapp/resume/resume.dto.ts` | 改为从 `@nuanyi/shared-kernel` re-export `MiniappResumeDto`、`SaveMiniappResumeRequestDto`。 |
+| `apps/api/src/modules/apps/enterprise/applications/application.dto.ts` | 改为从 `@nuanyi/shared-kernel` re-export `EnterpriseApplicationListItemDto`、`EnterpriseApplicationDetailDto`。 |
+| `apps/api/src/modules/apps/admin/application-leads/application-lead.dto.ts` | 改为从 `@nuanyi/shared-kernel` re-export `AdminApplicationLeadListItemDto`、`AdminApplicationLeadDetailDto`。 |
+| `apps/api/src/modules/domain/applications/resume-lead.contracts.ts` | 内部 record 复用 shared-kernel 简历基础 DTO；私有 `storageUrl` 仅保留在 API 内部 record，不进入三端 view DTO。 |
+| `apps/api/src/modules/domain/applications/resume-lead.domain-service.ts` | 企业投递/平台线索 query 类型改为消费 shared-kernel `EnterpriseApplicationQueryDto`、`AdminApplicationLeadQueryDto`。 |
+
+### 迁入 shared-kernel 的契约清单
+
+小程序简历：
+
+- `MiniappResumeDto`
+- `SaveMiniappResumeRequestDto`
+- `ResumeBasicInfoDto`
+- `ResumeDisabilityInfoDto`
+- `ResumeJobExpectationDto`
+- `ResumeExperienceSummaryDto`
+- `ResumeAttachmentViewDto`
+- `ResumeCompletionDto`
+
+企业投递：
+
+- `EnterpriseApplicationQueryDto`
+- `EnterpriseApplicationListItemDto`
+- `EnterpriseApplicationDetailDto`
+- `ResumeSummaryDto`
+- `MaskedResumeSnapshotDto`
+- `ApplicationStatusHistoryDto`
+
+平台线索：
+
+- `AdminApplicationLeadQueryDto`
+- `AdminApplicationLeadListItemDto`
+- `AdminApplicationLeadDetailDto`
+- `LeadFollowRecordDto`
+
+通用分页：
+
+- `PageMetaDto`
+- `PageResponseDto<TItem>`，字段为 `items` + `pagination.page/pageSize/totalItems/totalPages`。
+
+### API 兼容策略
+
+1. API 响应 shape 不变：仍是 `{ success, data }`，列表仍是 `data.items` + `data.pagination`。
+2. 小程序简历继续保留 `completion: { score, missingItems }`，并保留旧兼容字段 `completenessScore` / `missingRequiredFields`；shared-kernel 已标注旧字段 deprecated，前端新 adapter 应优先读 `completion`。
+3. 企业投递和平台线索列表/详情字段名不变；API 侧 DTO 文件改为 re-export shared-kernel 类型，避免两处维护。
+4. 查询参数名不变：企业端 `keyword/candidateName/jobTitle/status/experience/resumeExperience/education/resumeEducation/page/pageSize`；平台端 `keyword/candidateNameOrMobile/companyName/jobTitle/status/city/submittedFrom/submittedTo/page/pageSize`。
+
+### 隐私边界
+
+已写入 `packages/shared-kernel/README.md`：
+
+1. 小程序当前简历 DTO 可返回本人手机号；企业端和平台端 view model 只返回 `mobileMasked`，不返回明文手机号。
+2. 身份证号、残疾证号等敏感证件号不进入三端简历 view model。
+3. 附件简历 P0 只返回文件元数据；OSS 私有地址、object key、临时签名 URL 不进入 shared-kernel view DTO。
+4. `MiniappResumeDto.completion` 是新稳定字段；旧 `completenessScore/missingRequiredFields` 仅作 MVP adapter 兼容。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/shared-kernel typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel lint` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel build` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+
+### 服务状态
+
+本轮主要是共享类型契约和 API 类型引用收口，不改变运行时代码路径和响应 mapper 行为；当前隔离 worktree 未重启 3001。若老梁集成到主测环境，建议随 API 集成统一重启，但不是因为本刀单独改变运行时逻辑。
+
+### 未完成风险
+
+1. 投递创建、投递前置校验、重复投递、状态迁移、面试、消息/待办仍未实现。
+2. Prisma 持久化、repository adapter、事务和查询下推仍未实现。
+3. 正式 JWT/session/RBAC/company scope/admin data scope 未完成；当前仍是临时 header。
+4. 错误映射仍待 `RESUME-LEAD-ERROR-MAPPER-01` 统一结构化。
+5. 企业查看已投递简历时联系方式是否展示仍是产品待确认项；当前共享契约按脱敏手机号保守处理。
+
+### 下一刀建议
+
+1. `APPLICATION-CREATE-API-01`：实现小程序投递前置校验和投递创建事务，生成企业投递和平台线索。
+2. `RESUME-LEAD-ERROR-MAPPER-01`：统一 candidate/enterprise/admin scope 的 401/403/404/400/409 结构化错误。
+3. `APPLICATION-STATUS-DOMAIN-01`：投递状态机、状态历史、企业处理、平台代录。
+4. `RESUME-LEAD-PRISMA-01`：Prisma schema/repository adapter，保证查询和分页落库。
+
+### Git 状态
+
+完成后待提交文件应仅包含 `packages/shared-kernel` 契约/README/type-test、`apps/api` DTO/type import 调整与本文档。
 
 ## 本轮交接：RESUME-LEAD-API-QUERY-02（2026-07-01）
 

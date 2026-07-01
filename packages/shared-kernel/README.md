@@ -82,6 +82,15 @@ packages/shared-kernel/
 4. 平台权限码：工作台查看、审核查看/处理、线索查看/分配/跟进、客服代录、风控查看/维护、账号角色维护、操作日志查看。
 5. 平台角色默认权限预设，其中普通审核员不包含客服代录权限。
 6. 通用 API 响应、错误响应、分页查询、日期范围、分页列表响应契约。
+7. 简历、企业投递列表/详情、平台投递线索列表/详情 DTO 与查询契约。
+
+
+## 7. 简历/投递/线索隐私契约
+
+1. 小程序当前简历 DTO 可返回本人手机号；企业端和平台端 view model 只返回 `mobileMasked`，不返回明文手机号。
+2. 身份证号、残疾证号等敏感证件号不进入三端简历 view model。
+3. 附件简历 P0 只返回文件元数据；OSS 私有地址、object key、临时签名 URL 不进入 shared-kernel view DTO。
+4. `MiniappResumeDto.completion` 是新稳定字段；`completenessScore` / `missingRequiredFields` 暂保留为 MVP adapter 兼容字段，后续统一迁移到 `completion.score` / `completion.missingItems`。
 
 ## 6. 兼容策略
 
