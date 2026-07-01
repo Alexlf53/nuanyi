@@ -1,20 +1,19 @@
 'use client';
 
-export type LeadPoolStatus =
-  | 'new'
-  | 'pending_follow'
-  | 'contacted'
-  | 'waiting_company'
-  | 'company_overdue'
-  | 'completed';
+import {
+  ApplicationStatus,
+  DeliveryLeadStatus,
+  InterviewStatus,
+  applicationStatusMeta,
+  deliveryLeadStatusMeta,
+  interviewStatusMeta,
+} from '@nuanyi/shared-kernel';
 
-export type DeliveryStatus =
-  | 'delivered'
-  | 'viewed'
-  | 'processing'
-  | 'matched'
-  | 'not_matched'
-  | 'interview_invited';
+export type LeadPoolStatus = DeliveryLeadStatus;
+
+export type DeliveryStatus = ApplicationStatus;
+
+export type LeadPoolInterviewStatus = InterviewStatus;
 
 export type LeadPoolSource = 'miniapp_delivery' | 'platform_record' | 'operation_recommend';
 
@@ -27,7 +26,8 @@ export type LeadPoolRow = {
   companyName: string;
   city: string;
   leadStatus: LeadPoolStatus;
-  deliveryStatus: DeliveryStatus;
+  applicationStatus: DeliveryStatus;
+  interviewStatus?: LeadPoolInterviewStatus;
   source: LeadPoolSource;
   appliedAt: string;
   updatedAt: string;
@@ -81,9 +81,31 @@ export type LeadPoolListQuery = {
   pageSize?: number;
 };
 
+export type LeadPoolFollowupPayload = {
+  leadId: string;
+  note: string;
+  contactTarget?: 'candidate' | 'enterprise';
+  contactResult?: string;
+  nextFollowAt?: string;
+};
+
+export type LeadPoolPlatformRecordPayload = {
+  leadId: string;
+  reason: string;
+  targetStatus: ApplicationStatus | InterviewStatus | DeliveryLeadStatus;
+};
+
+export type LeadPoolAssignPayload = {
+  leadId: string;
+  staffId: string;
+};
+
 export type LeadPoolApiAdapter = {
   list(query?: LeadPoolListQuery): Promise<LeadPoolRow[]>;
   detail(leadId: string): Promise<LeadPoolDetail>;
+  followup(payload: LeadPoolFollowupPayload): Promise<never>;
+  platformRecord(payload: LeadPoolPlatformRecordPayload): Promise<never>;
+  assign(payload: LeadPoolAssignPayload): Promise<never>;
 };
 
 type ApiResponseEnvelope<T> = {
@@ -148,6 +170,8 @@ export type ApplicationLeadDto = {
   city?: string;
   leadStatus?: string;
   deliveryStatus?: string;
+  applicationStatus?: string;
+  interviewStatus?: string;
   source?: string;
   appliedAt?: string;
   createdAt?: string;
@@ -162,23 +186,17 @@ export type ApplicationLeadDto = {
   operationLogs?: LeadPoolDetail['operationLogs'];
 };
 
-export const leadStatusLabelMap: Record<LeadPoolStatus, string> = {
-  new: '新线索',
-  pending_follow: '待客服跟进',
-  contacted: '已联系求职者',
-  waiting_company: '等待企业反馈',
-  company_overdue: '企业超时未反馈',
-  completed: '跟进完成',
-};
+export const leadStatusLabelMap: Record<LeadPoolStatus, string> = Object.fromEntries(
+  Object.values(DeliveryLeadStatus).map((status) => [status, deliveryLeadStatusMeta[status].label]),
+) as Record<LeadPoolStatus, string>;
 
-export const deliveryStatusLabelMap: Record<DeliveryStatus, string> = {
-  delivered: '已投递',
-  viewed: '企业已查看',
-  processing: '企业继续处理',
-  matched: '较匹配待邀约',
-  not_matched: '暂未匹配成功',
-  interview_invited: '已收到面试邀请',
-};
+export const deliveryStatusLabelMap: Record<DeliveryStatus, string> = Object.fromEntries(
+  Object.values(ApplicationStatus).map((status) => [status, applicationStatusMeta[status].label]),
+) as Record<DeliveryStatus, string>;
+
+export const interviewStatusLabelMap: Record<LeadPoolInterviewStatus, string> = Object.fromEntries(
+  Object.values(InterviewStatus).map((status) => [status, interviewStatusMeta[status].label]),
+) as Record<LeadPoolInterviewStatus, string>;
 
 export const leadSourceLabelMap: Record<LeadPoolSource, string> = {
   miniapp_delivery: '小程序投递',
@@ -187,12 +205,21 @@ export const leadSourceLabelMap: Record<LeadPoolSource, string> = {
 };
 
 export const leadStatusDotClassMap: Record<LeadPoolStatus, string> = {
-  new: 'admin-status-dot-pending',
-  pending_follow: 'admin-status-dot-pending',
-  contacted: 'admin-status-dot-risk',
-  waiting_company: 'admin-status-dot-risk',
-  company_overdue: 'admin-status-dot-rejected',
-  completed: 'admin-status-dot-approved',
+  [DeliveryLeadStatus.New]: 'admin-status-dot-pending',
+  [DeliveryLeadStatus.PendingFollow]: 'admin-status-dot-pending',
+  [DeliveryLeadStatus.ContactedUser]: 'admin-status-dot-risk',
+  [DeliveryLeadStatus.UserUnreachable]: 'admin-status-dot-risk',
+  [DeliveryLeadStatus.UserConfirmedNeed]: 'admin-status-dot-approved',
+  [DeliveryLeadStatus.UserNotLooking]: 'admin-status-dot-rejected',
+  [DeliveryLeadStatus.WaitingCompany]: 'admin-status-dot-risk',
+  [DeliveryLeadStatus.CompanyTimeout]: 'admin-status-dot-rejected',
+  [DeliveryLeadStatus.InviteTimeout]: 'admin-status-dot-rejected',
+  [DeliveryLeadStatus.CompanyUrged]: 'admin-status-dot-risk',
+  [DeliveryLeadStatus.CompanyFeedbackReceived]: 'admin-status-dot-approved',
+  [DeliveryLeadStatus.StatusOverridden]: 'admin-status-dot-risk',
+  [DeliveryLeadStatus.Done]: 'admin-status-dot-approved',
+  [DeliveryLeadStatus.NextFollowScheduled]: 'admin-status-dot-risk',
+  [DeliveryLeadStatus.RiskFlagged]: 'admin-status-dot-rejected',
 };
 
 export const LEAD_POOL_API_SOURCE =
@@ -203,6 +230,12 @@ export const leadPoolApiEndpoints = {
   list: 'GET /admin/application-leads',
   detail: 'GET /admin/application-leads/:leadId',
 } as const;
+export const leadPoolActionEndpoints = {
+  followup: 'POST /admin/application-leads/:leadId/follow-records',
+  platformRecord: 'POST /admin/application-leads/:leadId/platform-records',
+  assign: 'POST /admin/application-leads/:leadId/assignments',
+} as const;
+export const followupActionUnavailableMessage = '暂未接入';
 export const leadPoolApiQueryKeys = [
   'keyword',
   'candidateNameOrMobile',
@@ -245,8 +278,8 @@ const mockLeadDetails: LeadPoolDetail[] = [
     jobTitle: '行政文员',
     companyName: '上海云舟科技有限公司',
     city: '上海市',
-    leadStatus: 'pending_follow',
-    deliveryStatus: 'delivered',
+    leadStatus: DeliveryLeadStatus.PendingFollow,
+    applicationStatus: ApplicationStatus.Submitted,
     source: 'miniapp_delivery',
     appliedAt: '2026-07-01 09:18:00',
     updatedAt: '2026-07-01 09:42:00',
@@ -284,8 +317,9 @@ const mockLeadDetails: LeadPoolDetail[] = [
     jobTitle: '客服专员',
     companyName: '杭州益行服务有限公司',
     city: '杭州市',
-    leadStatus: 'waiting_company',
-    deliveryStatus: 'processing',
+    leadStatus: DeliveryLeadStatus.WaitingCompany,
+    applicationStatus: ApplicationStatus.Viewed,
+    interviewStatus: InterviewStatus.PendingConfirmation,
     source: 'platform_record',
     appliedAt: '2026-06-30 15:10:00',
     updatedAt: '2026-07-01 08:55:00',
@@ -323,8 +357,8 @@ const mockLeadDetails: LeadPoolDetail[] = [
     jobTitle: '仓储助理',
     companyName: '苏州惠通人力资源有限公司',
     city: '苏州市',
-    leadStatus: 'company_overdue',
-    deliveryStatus: 'viewed',
+    leadStatus: DeliveryLeadStatus.CompanyTimeout,
+    applicationStatus: ApplicationStatus.Viewed,
     source: 'miniapp_delivery',
     appliedAt: '2026-06-27 10:35:00',
     updatedAt: '2026-07-01 09:05:00',
@@ -363,8 +397,8 @@ const mockLeadDetails: LeadPoolDetail[] = [
     jobTitle: '数据标注员',
     companyName: '南京星桥智能科技有限公司',
     city: '南京市',
-    leadStatus: 'new',
-    deliveryStatus: 'delivered',
+    leadStatus: DeliveryLeadStatus.New,
+    applicationStatus: ApplicationStatus.Submitted,
     source: 'operation_recommend',
     appliedAt: '2026-07-01 10:02:00',
     updatedAt: '2026-07-01 10:02:00',
@@ -399,8 +433,8 @@ const mockLeadDetails: LeadPoolDetail[] = [
     jobTitle: '前台接待',
     companyName: '成都安平物业服务有限公司',
     city: '成都市',
-    leadStatus: 'contacted',
-    deliveryStatus: 'matched',
+    leadStatus: DeliveryLeadStatus.ContactedUser,
+    applicationStatus: ApplicationStatus.SuitablePendingInvite,
     source: 'miniapp_delivery',
     appliedAt: '2026-06-29 14:28:00',
     updatedAt: '2026-07-01 09:30:00',
@@ -462,7 +496,8 @@ function toRow(detail: LeadPoolDetail): LeadPoolRow {
     companyName: detail.companyName,
     city: detail.city,
     leadStatus: detail.leadStatus,
-    deliveryStatus: detail.deliveryStatus,
+    applicationStatus: detail.applicationStatus,
+    interviewStatus: detail.interviewStatus,
     source: detail.source,
     appliedAt: detail.appliedAt,
     updatedAt: detail.updatedAt,
@@ -613,19 +648,47 @@ function maskMobile(value?: string) {
 }
 
 function toLeadStatus(value?: string): LeadPoolStatus {
-  if (value === 'new' || value === 'pending_follow' || value === 'contacted' || value === 'waiting_company' || value === 'company_overdue' || value === 'completed') {
-    return value;
+  if (Object.values(DeliveryLeadStatus).some((status) => status === value)) {
+    return value as LeadPoolStatus;
   }
 
-  return 'new';
+  if (value === 'contacted') {
+    return DeliveryLeadStatus.ContactedUser;
+  }
+  if (value === 'completed') {
+    return DeliveryLeadStatus.Done;
+  }
+  if (value === 'company_overdue') {
+    return DeliveryLeadStatus.CompanyTimeout;
+  }
+
+  return DeliveryLeadStatus.New;
 }
 
-function toDeliveryStatus(value?: string): DeliveryStatus {
-  if (value === 'delivered' || value === 'viewed' || value === 'processing' || value === 'matched' || value === 'not_matched' || value === 'interview_invited') {
-    return value;
+function toApplicationStatus(value?: string): DeliveryStatus {
+  if (Object.values(ApplicationStatus).some((status) => status === value)) {
+    return value as DeliveryStatus;
   }
 
-  return 'delivered';
+  if (value === 'delivered') {
+    return ApplicationStatus.Submitted;
+  }
+  if (value === 'matched') {
+    return ApplicationStatus.SuitablePendingInvite;
+  }
+  if (value === 'not_matched') {
+    return ApplicationStatus.NotSuitable;
+  }
+
+  return ApplicationStatus.Submitted;
+}
+
+function toInterviewStatus(value?: string): LeadPoolInterviewStatus | undefined {
+  if (Object.values(InterviewStatus).some((status) => status === value)) {
+    return value as LeadPoolInterviewStatus;
+  }
+
+  return undefined;
 }
 
 function toLeadSource(value?: string): LeadPoolSource {
@@ -638,6 +701,10 @@ function toLeadSource(value?: string): LeadPoolSource {
 
 function getStringArray(value?: string[]) {
   return Array.isArray(value) ? value.filter(Boolean) : [];
+}
+
+function rejectUnavailableAction(): Promise<never> {
+  return Promise.reject(new LeadPoolApiError(followupActionUnavailableMessage, 501));
 }
 
 export function mapApplicationLeadForDisplay(lead: ApplicationLeadDto): LeadPoolDetail {
@@ -656,7 +723,8 @@ export function mapApplicationLeadForDisplay(lead: ApplicationLeadDto): LeadPool
     companyName: toNonEmptyText(lead.companyName ?? lead.company?.name, '未命名企业'),
     city: toNonEmptyText(lead.city ?? candidate.expectedCity),
     leadStatus: toLeadStatus(lead.leadStatus),
-    deliveryStatus: toDeliveryStatus(lead.deliveryStatus),
+    applicationStatus: toApplicationStatus(lead.applicationStatus ?? lead.deliveryStatus),
+    interviewStatus: toInterviewStatus(lead.interviewStatus),
     source: toLeadSource(lead.source),
     appliedAt,
     updatedAt,
@@ -704,6 +772,10 @@ const mockLeadPoolApi: LeadPoolApiAdapter = {
 
     return detail;
   },
+
+  followup: rejectUnavailableAction,
+  platformRecord: rejectUnavailableAction,
+  assign: rejectUnavailableAction,
 };
 
 const applicationLeadApi: LeadPoolApiAdapter = {
@@ -725,6 +797,10 @@ const applicationLeadApi: LeadPoolApiAdapter = {
 
     return mapApplicationLeadForDisplay(data);
   },
+
+  followup: rejectUnavailableAction,
+  platformRecord: rejectUnavailableAction,
+  assign: rejectUnavailableAction,
 };
 
 export const leadPoolApi: LeadPoolApiAdapter =

@@ -4,15 +4,29 @@ import {
   LEAD_POOL_SEARCH_TRIGGER,
   LEAD_POOL_TABLE_SCROLL_X,
   buildApplicationLeadListPath,
+  deliveryStatusLabelMap,
+  followupActionUnavailableMessage,
+  leadPoolActionEndpoints,
+  leadPoolApi,
   leadPoolApiEndpoints,
   leadPoolApiQueryKeys,
   leadPoolForbiddenApiQueryKeys,
-  deliveryStatusLabelMap,
-  leadPoolApi,
   leadSourceLabelMap,
   leadStatusLabelMap,
   mapApplicationLeadForDisplay,
 } from './lead-pool-api';
+import { ApplicationStatus, DeliveryLeadStatus, InterviewStatus } from '@nuanyi/shared-kernel';
+import { readFileSync } from 'node:fs';
+
+const leadsPageSource = readFileSync(new URL('./leads-page.tsx', import.meta.url), 'utf8');
+
+if (leadsPageSource.includes('fetch(') || leadsPageSource.includes('/api/v1')) {
+  throw new Error('Lead pool page must not fetch directly; all network access stays in lead-pool-api adapter.');
+}
+
+if (leadsPageSource.includes('continue_processing')) {
+  throw new Error('Lead pool page must not treat continue_processing as a new write/status action.');
+}
 
 if (LEAD_POOL_DEFAULT_API_SOURCE !== 'mock') {
   throw new Error('Lead pool must default to mock until API is integrated into the shared test env.');
@@ -51,7 +65,7 @@ const apiListPath = buildApplicationLeadListPath('/admin/application-leads', {
   keyword: '王明',
   companyName: '暖益科技',
   jobTitle: '行政文员',
-  leadStatus: 'pending_follow',
+  leadStatus: DeliveryLeadStatus.PendingFollow,
   city: '上海市',
   dateRange: ['2026-07-01', '2026-07-02'],
   page: 2,
@@ -87,13 +101,29 @@ if (LEAD_POOL_TABLE_SCROLL_X < 1200) {
   throw new Error('Lead pool table must keep horizontal scroll width for narrow screens.');
 }
 
+if (followupActionUnavailableMessage !== '暂未接入') {
+  throw new Error('Lead pool followup actions must fail with a short Chinese unavailable message before API write endpoints exist.');
+}
+
+const expectedActionEndpoints = {
+  followup: 'POST /admin/application-leads/:leadId/follow-records',
+  platformRecord: 'POST /admin/application-leads/:leadId/platform-records',
+  assign: 'POST /admin/application-leads/:leadId/assignments',
+} as const satisfies typeof leadPoolActionEndpoints;
+
+Object.entries(expectedActionEndpoints).forEach(([action, endpoint]) => {
+  if (leadPoolActionEndpoints[action as keyof typeof leadPoolActionEndpoints] !== endpoint) {
+    throw new Error(`Lead pool action endpoint contract drifted: ${action}`);
+  }
+});
+
 const requiredLeadStatuses = [
-  'new',
-  'pending_follow',
-  'contacted',
-  'waiting_company',
-  'company_overdue',
-  'completed',
+  DeliveryLeadStatus.New,
+  DeliveryLeadStatus.PendingFollow,
+  DeliveryLeadStatus.ContactedUser,
+  DeliveryLeadStatus.WaitingCompany,
+  DeliveryLeadStatus.CompanyTimeout,
+  DeliveryLeadStatus.Done,
 ] as const;
 
 requiredLeadStatuses.forEach((status) => {
@@ -103,12 +133,11 @@ requiredLeadStatuses.forEach((status) => {
 });
 
 const requiredDeliveryStatuses = [
-  'delivered',
-  'viewed',
-  'processing',
-  'matched',
-  'not_matched',
-  'interview_invited',
+  ApplicationStatus.Submitted,
+  ApplicationStatus.Viewed,
+  ApplicationStatus.SuitablePendingInvite,
+  ApplicationStatus.NotSuitable,
+  ApplicationStatus.InterviewInvited,
 ] as const;
 
 requiredDeliveryStatuses.forEach((status) => {
@@ -155,7 +184,8 @@ const mappedApiLead = mapApplicationLeadForDisplay({
   companyName: '真实企业',
   city: '上海市',
   leadStatus: 'pending_follow',
-  deliveryStatus: 'delivered',
+  applicationStatus: 'submitted',
+  interviewStatus: 'pending_confirmation',
   source: 'miniapp_delivery',
   appliedAt: '2026-07-01T01:18:00.000Z',
   latestUpdatedAt: '2026-07-01T02:18:00.000Z',
@@ -187,3 +217,34 @@ if (
 ) {
   throw new Error('Lead pool API mapper must not expose private IDs or attachment URLs in the view model.');
 }
+
+if (mappedApiLead.applicationStatus !== ApplicationStatus.Submitted) {
+  throw new Error('Lead pool detail must keep resume matching state separate as applicationStatus.');
+}
+
+if (mappedApiLead.interviewStatus !== InterviewStatus.PendingConfirmation) {
+  throw new Error('Lead pool detail must keep interview confirmation/result separate as interviewStatus.');
+}
+
+const serializedStatusLayers = JSON.stringify({
+  leadStatus: mappedApiLead.leadStatus,
+  applicationStatus: mappedApiLead.applicationStatus,
+  interviewStatus: mappedApiLead.interviewStatus,
+});
+if (!serializedStatusLayers.includes('pending_confirmation') || !serializedStatusLayers.includes('submitted')) {
+  throw new Error('Lead pool detail view model must expose lead/application/interview status layers separately.');
+}
+
+if (JSON.stringify(mappedApiLead).includes(ApplicationStatus.ContinueProcessing)) {
+  throw new Error('Lead pool mapper must not create continue_processing as a new application status.');
+}
+
+await leadPoolApi.followup({ leadId: rows[0].leadId, note: '测试跟进' })
+  .then(() => {
+    throw new Error('Lead pool followup action must not mock a successful business state mutation.');
+  })
+  .catch((error: unknown) => {
+    if (!(error instanceof Error) || error.message !== followupActionUnavailableMessage) {
+      throw new Error('Lead pool followup action must reject with the unavailable boundary message.');
+    }
+  });

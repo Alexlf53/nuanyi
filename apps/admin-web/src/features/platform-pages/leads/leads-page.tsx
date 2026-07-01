@@ -10,23 +10,26 @@ import {
   LEAD_POOL_SEARCH_TRIGGER,
   LEAD_POOL_TABLE_SCROLL_X,
   deliveryStatusLabelMap,
+  followupActionUnavailableMessage,
+  interviewStatusLabelMap,
   leadPoolApi,
   leadSourceLabelMap,
   leadStatusDotClassMap,
   leadStatusLabelMap,
 } from './lead-pool-api';
 import type { LeadPoolDetail, LeadPoolListQuery, LeadPoolRow, LeadPoolStatus } from './lead-pool-api';
+import { DeliveryLeadStatus } from '@nuanyi/shared-kernel';
 
 const { Text } = Typography;
 
 const leadStatusOptions: Array<{ label: string; value: LeadPoolStatus | 'all' }> = [
   { label: '全部状态', value: 'all' },
-  { label: leadStatusLabelMap.new, value: 'new' },
-  { label: leadStatusLabelMap.pending_follow, value: 'pending_follow' },
-  { label: leadStatusLabelMap.contacted, value: 'contacted' },
-  { label: leadStatusLabelMap.waiting_company, value: 'waiting_company' },
-  { label: leadStatusLabelMap.company_overdue, value: 'company_overdue' },
-  { label: leadStatusLabelMap.completed, value: 'completed' },
+  { label: leadStatusLabelMap[DeliveryLeadStatus.New], value: DeliveryLeadStatus.New },
+  { label: leadStatusLabelMap[DeliveryLeadStatus.PendingFollow], value: DeliveryLeadStatus.PendingFollow },
+  { label: leadStatusLabelMap[DeliveryLeadStatus.ContactedUser], value: DeliveryLeadStatus.ContactedUser },
+  { label: leadStatusLabelMap[DeliveryLeadStatus.WaitingCompany], value: DeliveryLeadStatus.WaitingCompany },
+  { label: leadStatusLabelMap[DeliveryLeadStatus.CompanyTimeout], value: DeliveryLeadStatus.CompanyTimeout },
+  { label: leadStatusLabelMap[DeliveryLeadStatus.Done], value: DeliveryLeadStatus.Done },
 ];
 
 const cityOptions = [
@@ -163,8 +166,12 @@ export function LeadsPage() {
     void loadRows(nextQuery);
   };
 
-  const disabledAction = () => {
-    messageApi.info('待接接口');
+  const runUnavailableAction = async (action: () => Promise<never>) => {
+    try {
+      await action();
+    } catch (error) {
+      messageApi.info(error instanceof Error ? error.message : followupActionUnavailableMessage);
+    }
   };
 
   const columns: ColumnsType<LeadPoolRow> = [
@@ -205,10 +212,24 @@ export function LeadsPage() {
           <Button type="link" icon={<EyeOutlined />} onClick={() => void openDetail(row)}>
             查看
           </Button>
-          <Button type="link" disabled>
+          <Button
+            type="link"
+            onClick={() => void runUnavailableAction(() => leadPoolApi.followup({ leadId: row.leadId, note: '' }))}
+          >
             跟进
           </Button>
-          <Button type="link" disabled>
+          <Button
+            type="link"
+            onClick={() =>
+              void runUnavailableAction(() =>
+                leadPoolApi.platformRecord({
+                  leadId: row.leadId,
+                  reason: '',
+                  targetStatus: row.applicationStatus,
+                }),
+              )
+            }
+          >
             代录
           </Button>
         </Space>
@@ -283,8 +304,30 @@ export function LeadsPage() {
         onClose={() => setIsDetailOpen(false)}
         footer={
           <Space className="admin-detail-footer">
-            <Button disabled onClick={disabledAction}>客服跟进</Button>
-            <Button disabled onClick={disabledAction}>平台代录</Button>
+            <Button
+              onClick={() =>
+                detail
+                  ? void runUnavailableAction(() => leadPoolApi.followup({ leadId: detail.leadId, note: '' }))
+                  : undefined
+              }
+            >
+              客服跟进
+            </Button>
+            <Button
+              onClick={() =>
+                detail
+                  ? void runUnavailableAction(() =>
+                    leadPoolApi.platformRecord({
+                      leadId: detail.leadId,
+                      reason: '',
+                      targetStatus: detail.applicationStatus,
+                    }),
+                  )
+                  : undefined
+              }
+            >
+              平台代录
+            </Button>
           </Space>
         }
       >
@@ -315,8 +358,11 @@ export function LeadsPage() {
               <Descriptions column={2} size="small">
                 <Descriptions.Item label="职位">{detail.jobTitle}</Descriptions.Item>
                 <Descriptions.Item label="企业">{detail.companyName}</Descriptions.Item>
-                <Descriptions.Item label="投递状态">{deliveryStatusLabelMap[detail.deliveryStatus]}</Descriptions.Item>
                 <Descriptions.Item label="线索状态">{leadStatusLabelMap[detail.leadStatus]}</Descriptions.Item>
+                <Descriptions.Item label="简历匹配状态">{deliveryStatusLabelMap[detail.applicationStatus]}</Descriptions.Item>
+                <Descriptions.Item label="面试状态">
+                  {detail.interviewStatus ? interviewStatusLabelMap[detail.interviewStatus] : '暂无面试记录'}
+                </Descriptions.Item>
                 <Descriptions.Item label="薪资">{detail.jobInfo.salary}</Descriptions.Item>
                 <Descriptions.Item label="工作城市">{detail.city}</Descriptions.Item>
                 <Descriptions.Item label="详细地址" span={2}>{detail.jobInfo.address}</Descriptions.Item>
