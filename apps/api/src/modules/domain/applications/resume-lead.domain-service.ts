@@ -1,7 +1,15 @@
-import { AdminApplicationLeadQueryDto, EnterpriseApplicationQueryDto } from '@nuanyi/shared-kernel';
+import {
+  AdminApplicationLeadQueryDto,
+  ApplicationStatus,
+  DeliveryLeadStatus,
+  EnterpriseApplicationQueryDto,
+  JobStatus,
+  MiniappApplicationPrecheckBlockReason,
+} from '@nuanyi/shared-kernel';
 import { Injectable } from '@nestjs/common';
 import { toPageMeta } from '../../../common/dto/pagination.dto';
 import {
+  ApplicationJobRecord,
   AdminLeadScope,
   ApplicationLeadRecord,
   ApplicationRecord,
@@ -55,6 +63,102 @@ export class ResumeLeadDomainService {
       completenessScore: completeness.score,
       missingRequiredFields: completeness.missingRequiredFields,
     });
+  }
+
+  precheckMiniappApplication(scope: CandidateScope, input: { jobId: string }) {
+    const userId = this.requireUserScope(scope);
+    const jobId = this.requireJobId(input.jobId);
+    const resume = this.getCurrentResume({ userId });
+    const job = this.repository.getApplicationJobById(jobId);
+    const existing = this.repository.findApplicationByUserAndJob(userId, jobId);
+    const blockReasons: MiniappApplicationPrecheckBlockReason[] = [];
+
+    if (!job) {
+      blockReasons.push('job_not_found');
+    } else if (job.status !== JobStatus.Published) {
+      blockReasons.push('job_not_published');
+    }
+
+    if (resume.missingRequiredFields.length > 0) {
+      blockReasons.push('resume_incomplete');
+    }
+
+    if (existing) {
+      blockReasons.push('duplicate_application');
+    }
+
+    return {
+      canApply: blockReasons.length === 0,
+      job,
+      resume,
+      existingApplication: existing,
+      blockReasons,
+    };
+  }
+
+  createMiniappApplication(scope: CandidateScope, input: { jobId: string }) {
+    const precheck = this.precheckMiniappApplication(scope, input);
+    const blockingReason = precheck.blockReasons[0];
+
+    if (blockingReason) {
+      throw new Error(toApplicationCreateErrorMessage(blockingReason));
+    }
+
+    const job = precheck.job as ApplicationJobRecord;
+    const resumeSnapshot = cloneResume(precheck.resume);
+    const now = new Date().toISOString();
+    const applicationId = createApplicationId(resumeSnapshot.userId, job.jobId, now);
+    const application = this.repository.saveApplication({
+      applicationId,
+      userId: resumeSnapshot.userId,
+      companyId: job.companyId,
+      companyName: job.companyName,
+      jobId: job.jobId,
+      jobGroupId: job.jobGroupId,
+      jobTitle: job.title,
+      resumeSnapshotId: `resume-snapshot-${applicationId}`,
+      resumeSnapshot,
+      status: ApplicationStatus.Submitted,
+      statusSource: 'system',
+      sourceOperator: 'system',
+      submittedAt: now,
+      updatedAt: now,
+      statusHistory: [
+        {
+          historyId: `application-history-${applicationId}`,
+          toStatus: ApplicationStatus.Submitted,
+          sourceType: 'system',
+          operatorId: 'system',
+          remark: '求职者投递职位',
+          createdAt: now,
+        },
+      ],
+    });
+    const lead = this.repository.saveLead({
+      leadId: createLeadId(application.applicationId),
+      applicationId: application.applicationId,
+      source: 'candidate_apply',
+      userId: application.userId,
+      candidateName: application.resumeSnapshot.basicInfo.name,
+      candidateMobileMasked: maskMobile(application.resumeSnapshot.basicInfo.mobile),
+      companyId: application.companyId,
+      companyName: application.companyName,
+      jobId: application.jobId,
+      jobTitle: application.jobTitle,
+      applicationStatus: application.status,
+      leadStatus: DeliveryLeadStatus.PendingAssignment,
+      statusStartedAt: now,
+      priority: 'normal',
+      latestRemark: '求职者自主投递，待平台分配',
+      createdAt: now,
+      updatedAt: now,
+      followRecords: [],
+    });
+
+    return {
+      application,
+      lead,
+    };
   }
 
   listEnterpriseApplications(scope: EnterpriseApplicationScope, query: EnterpriseApplicationQuery) {
@@ -116,6 +220,108 @@ export class ResumeLeadDomainService {
     return { lead, application };
   }
 
+  assignAdminLead(
+    scope: AdminLeadScope,
+    leadId: string,
+    input: { assignedTo: string | undefined },
+  ): { lead: ApplicationLeadRecord; application: ApplicationRecord } {
+    this.requireAdminScope(scope);
+    const assignedTo = this.requireAssignedTo(input.assignedTo);
+    const { lead, application } = this.getAdminLead(scope, leadId);
+
+    if (lead.leadStatus === DeliveryLeadStatus.Completed) {
+      throw new Error('Completed lead cannot be assigned');
+    }
+
+    const now = new Date().toISOString();
+    const updated = this.repository.saveLead({
+      ...lead,
+      leadStatus: DeliveryLeadStatus.PendingFollow,
+      statusStartedAt: now,
+      assignedTo,
+      assignedStaffId: assignedTo,
+      latestRemark: '线索已分配，待客服跟进',
+      updatedAt: now,
+    });
+
+    return { lead: updated, application };
+  }
+
+  followAdminLead(
+    scope: AdminLeadScope,
+    leadId: string,
+    input: {
+      contactTarget: 'candidate' | 'enterprise';
+      note: string | undefined;
+      demandTags?: string[];
+      nextFollowAt?: string;
+    },
+  ): { lead: ApplicationLeadRecord; application: ApplicationRecord } {
+    const operatorId = this.requireAdminScope(scope);
+    const note = this.requireFollowNote(input.note);
+    const { lead, application } = this.getAdminLead(scope, leadId);
+
+    if (lead.leadStatus === DeliveryLeadStatus.PendingAssignment) {
+      throw new Error('Lead must be assigned before follow-up');
+    }
+
+    if (lead.leadStatus === DeliveryLeadStatus.Completed) {
+      throw new Error('Completed lead cannot be followed');
+    }
+
+    const now = new Date().toISOString();
+    const enteringFollowing = lead.leadStatus !== DeliveryLeadStatus.Following;
+    const updated = this.repository.saveLead({
+      ...lead,
+      leadStatus: DeliveryLeadStatus.Following,
+      statusStartedAt: enteringFollowing ? now : lead.statusStartedAt,
+      latestRemark: note,
+      nextFollowAt: input.nextFollowAt,
+      updatedAt: now,
+      followRecords: [
+        ...lead.followRecords,
+        {
+          followId: `follow-${safeIdPart(lead.leadId)}-${Date.parse(now)}`,
+          contactTarget: input.contactTarget,
+          contactResult: 'follow_recorded',
+          note,
+          demandTags: input.demandTags ?? [],
+          nextFollowAt: input.nextFollowAt,
+          operatorId,
+          createdAt: now,
+        },
+      ],
+    });
+
+    return { lead: updated, application };
+  }
+
+  completeAdminLead(
+    scope: AdminLeadScope,
+    leadId: string,
+    input: { completionReason: string | undefined },
+  ): { lead: ApplicationLeadRecord; application: ApplicationRecord } {
+    this.requireAdminScope(scope);
+    const completionReason = this.requireCompletionReason(input.completionReason);
+    const { lead, application } = this.getAdminLead(scope, leadId);
+
+    if (lead.leadStatus !== DeliveryLeadStatus.Following) {
+      throw new Error('Lead must be following before completion');
+    }
+
+    const now = new Date().toISOString();
+    const updated = this.repository.saveLead({
+      ...lead,
+      leadStatus: DeliveryLeadStatus.Completed,
+      statusStartedAt: now,
+      completionReason,
+      latestRemark: `完单原因：${completionReason}`,
+      updatedAt: now,
+    });
+
+    return { lead: updated, application };
+  }
+
   private requireUserScope(scope: CandidateScope): string {
     const userId = scope.userId?.trim();
 
@@ -146,6 +352,57 @@ export class ResumeLeadDomainService {
 
     return accountId;
   }
+
+  private requireJobId(jobId: string | undefined): string {
+    const normalizedJobId = jobId?.trim();
+
+    if (!normalizedJobId) {
+      throw new Error('Job id is required');
+    }
+
+    return normalizedJobId;
+  }
+
+  private requireAssignedTo(assignedTo: string | undefined): string {
+    const normalized = assignedTo?.trim();
+
+    if (!normalized) {
+      throw new Error('Assigned staff is required');
+    }
+
+    return normalized;
+  }
+
+  private requireFollowNote(note: string | undefined): string {
+    const normalized = note?.trim();
+
+    if (!normalized) {
+      throw new Error('Follow-up note is required');
+    }
+
+    return normalized;
+  }
+
+  private requireCompletionReason(completionReason: string | undefined): string {
+    const normalized = completionReason?.trim();
+
+    if (!normalized) {
+      throw new Error('Completion reason is required');
+    }
+
+    return normalized;
+  }
+}
+
+function toApplicationCreateErrorMessage(reason: MiniappApplicationPrecheckBlockReason): string {
+  const messageByReason = {
+    job_not_found: 'Job not found',
+    job_not_published: 'Job is not published',
+    resume_incomplete: 'Resume is incomplete',
+    duplicate_application: 'Duplicate application',
+  } satisfies Record<MiniappApplicationPrecheckBlockReason, string>;
+
+  return messageByReason[reason];
 }
 
 function createEmptyResume(userId: string): ResumeRecord {
@@ -168,6 +425,39 @@ function createEmptyResume(userId: string): ResumeRecord {
     missingRequiredFields: ['name', 'mobile', 'jobExpectations', 'workCity', 'disabilityInfo', 'workExperienceOrEducation'],
     updatedAt: now,
   };
+}
+
+function cloneResume(resume: ResumeRecord): ResumeRecord {
+  return {
+    ...resume,
+    basicInfo: { ...resume.basicInfo },
+    disabilityInfo: { ...resume.disabilityInfo },
+    jobExpectations: resume.jobExpectations.map((expectation) => ({
+      ...expectation,
+      cities: [...expectation.cities],
+      industries: expectation.industries ? [...expectation.industries] : undefined,
+    })),
+    experienceSummary: {
+      educationExperiences: resume.experienceSummary.educationExperiences.map((experience) => ({ ...experience })),
+      workExperiences: resume.experienceSummary.workExperiences.map((experience) => ({ ...experience })),
+      skills: [...resume.experienceSummary.skills],
+    },
+    accessibilityTags: [...resume.accessibilityTags],
+    attachments: resume.attachments.map((attachment) => ({ ...attachment })),
+    missingRequiredFields: [...resume.missingRequiredFields],
+  };
+}
+
+function createApplicationId(userId: string, jobId: string, submittedAt: string): string {
+  return `application-${safeIdPart(userId)}-${safeIdPart(jobId)}-${Date.parse(submittedAt)}`;
+}
+
+function createLeadId(applicationId: string): string {
+  return `lead-${applicationId}`;
+}
+
+function safeIdPart(value: string): string {
+  return value.trim().replace(/[^a-zA-Z0-9_-]/g, '-');
 }
 
 function calculateCompleteness(resume: ResumeRecord): { score: number; missingRequiredFields: string[] } {
@@ -276,4 +566,12 @@ function matchesDateRange(value: string | undefined, from: string | undefined, t
   }
 
   return (!from || value >= from) && (!to || value <= to);
+}
+
+function maskMobile(mobile?: string): string | undefined {
+  if (!mobile || mobile.length < 7) {
+    return mobile;
+  }
+
+  return `${mobile.slice(0, 3)}****${mobile.slice(-4)}`;
 }

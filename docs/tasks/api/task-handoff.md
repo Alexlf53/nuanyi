@@ -12,8 +12,232 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `RESUME-LEAD-SHARED-KERNEL-01` |
-| 任务状态 | 已将简历、企业投递、平台线索 DTO/query/pagination 契约收进 shared-kernel，API 改为 re-export/消费共享契约；未接 Prisma、真实登录/RBAC、完整投递状态机 |
+| 当前任务 | `RESUME-APPLICATION-CREATE-01` |
+| 任务状态 | 已补小程序投递创建 API 和投递线索入池最小纵向闭环，并按用户最新确认同步投递线索池 MVP 四态状态机；成功投递后企业端投递列表、平台端线索池可查；仍为 in-memory/dev repository，未接 Prisma、真实登录/RBAC、消息/待办 |
+
+## 本轮追加交接：RESUME-APPLICATION-CREATE-01 / 投递线索池状态机同步（2026-07-01）
+
+### 基线与边界
+
+本轮继续在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-resume-application-create-20260701`
+- 基线：当前分支已有 `a0ddca7 feat(api): add miniapp application creation`。
+
+本轮只改 `apps/api`、`packages/shared-kernel` 必要契约/type-test/README 和本文档；未改企业端、平台端、小程序页面，未改 Prisma schema/migration，未改根依赖/lockfile，未推送。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `packages/shared-kernel/src/status/lead.ts` | 新增投递线索池 MVP 主状态：`pending_assignment`、`pending_follow`、`following`、`completed`。 |
+| `packages/shared-kernel/src/meta/index.ts` | 补四态中文 meta；旧 `new/contacted_user/user_unreachable/user_confirmed_need/user_not_looking/waiting_company/company_timeout/invite_timeout/company_urged/company_feedback_received/status_overridden/done/next_follow_scheduled/risk_flagged` 标注为 legacy 兼容说明，不作为新写入主状态。 |
+| `packages/shared-kernel/src/contracts/index.ts` | 小程序投递创建返回 `leadStatus: pending_assignment`；平台线索列表/详情新增 `source`、`statusStartedAt`、`statusDurationDays`、`assignedTo`、`completionReason`、`followUpRecords`，并新增 assign/follow/complete 请求 DTO。 |
+| `packages/shared-kernel/type-tests/*`、`packages/shared-kernel/README.md` | 更新 type-test 与 README，锁住新四态、SLA 展示字段、完单原因独立字段和 legacy 策略。 |
+| `apps/api/src/modules/domain/applications/*` | 创建投递线索时写 `source='candidate_apply'`、`leadStatus=pending_assignment`、`statusStartedAt`；新增 domain 写入口：assign/reassign -> `pending_follow`，follow -> `following` 并追加跟进记录，complete -> `completed` 并记录 `completionReason`。 |
+| `apps/api/src/modules/apps/admin/application-leads/*` | 增加平台线索动作 API：`POST /api/v1/admin/application-leads/:leadId/assign`、`POST /api/v1/admin/application-leads/:leadId/follow-records`、`POST /api/v1/admin/application-leads/:leadId/complete`。 |
+| `apps/api/src/modules/apps/resume-lead.mapper.ts` | 列表/详情返回 `applicationStatus`、`leadStatus`、`statusStartedAt`、`statusDurationDays`、`assignedTo`、`followUpRecords`、`completionReason`；保留 `assignedStaffId`、`followRecords` 兼容旧消费者。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 增加/更新回归：投递创建生成 `pending_assignment` 线索；列表和详情包含 SLA 展示字段；assign/reassign/follow/multiple follow/complete 状态机动作符合最新口径。 |
+
+### API 和状态口径
+
+投递线索池 MVP 主状态：
+
+1. `pending_assignment`：待分配，新投递/后续企业邀约线索的初始状态。
+2. `pending_follow`：待跟进，分配或再次分配后进入。
+3. `following`：跟进中，录入第一条跟进内容后进入；后续多次跟进保持该状态。
+4. `completed`：已完单，点击完单并选择完单原因后进入，原因存 `completionReason`。
+
+字段和兼容：
+
+1. 小程序 `POST /api/v1/miniapp/applications` 成功后 `leadStatus` 从旧 `new` 改为 `pending_assignment`。
+2. 平台线索列表/详情同时返回 `applicationStatus`（简历匹配状态）和 `leadStatus`（线索池主状态）。
+3. SLA 只作为展示规则：API 返回 `statusStartedAt` 和 `statusDurationDays`，前端可按 `applicationStatus in submitted/viewed && statusDurationDays > 2` 标红；API 不新增超时状态，不写回 `applications.status`。
+4. `source` 当前写入 `candidate_apply`，契约已预留 `enterprise_invite`；本刀不实现企业邀约入口。
+5. `completionReason` 独立字段存储；`LEAD-COMPLETION-REASON-DISPLAY-01` 再做“已完单-已匹配成功/取消匹配”等展示拼接。
+6. 旧投递线索状态仍保留在 shared-kernel enum/meta 里，避免旧消费者编译/展示崩掉；API 新写入不再使用这些 legacy 状态。
+
+### 公共底座判断
+
+本轮命中公共底座 checklist：新增/修改线索状态、投递线索流程、跨端 DTO、状态展示元信息。
+
+已同步：
+
+1. 稳定状态和 DTO 进入 `packages/shared-kernel`。
+2. 状态迁移集中在 API domain service，controller 不散落状态机。
+3. SLA 超时没有写成状态；联系成功/失败没有写成 MVP 主状态。
+
+未更新公共底座架构文档，原因：本轮改变的是投递线索池状态枚举和契约细节，没有改变公共底座依赖方向或模块边界。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/shared-kernel typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel lint` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel build` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 先红后绿；红灯为创建投递仍返回旧 `new`，修复后通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+### 服务状态
+
+本轮修改 API controller/application/domain/mapper 运行时代码，集成到主测环境后需要重启 API 服务。
+
+当前在隔离 API worktree 完成验证，未重启主测 API，避免影响其他端正在验收的服务。集成后建议验证：
+
+1. `GET /api/v1/health` 返回 200。
+2. `POST /api/v1/miniapp/applications` 创建成功后返回 `leadStatus=pending_assignment`。
+3. `GET /api/v1/admin/application-leads` 返回 `statusStartedAt/statusDurationDays/source` 等新字段。
+4. 依次调用平台线索 assign/follow/complete API，确认状态为 `pending_follow -> following -> completed`。
+
+### 未完成风险
+
+1. 当前仍是 in-memory demo repository；API 重启会丢新增投递、线索动作和跟进记录，正式持久化需 `RESUME-LEAD-PRISMA-01`。
+2. 当前 action 错误仍走普通 Error/Nest 默认映射；统一结构化 4xx 仍需 `RESUME-LEAD-ERROR-MAPPER-01`。
+3. 当前 admin scope 仍是临时 `x-admin-session-account-id` header；正式 RBAC/权限码校验未接入。
+4. `source='enterprise_invite'` 仅在契约/domain record 预留，企业邀约入口未实现。
+5. 未接操作日志/待办/消息；assign/follow/complete 后续应写操作日志并按业务事件生成待办/消息。
+
+### Git 状态
+
+提交前 `git status --short --branch`：
+
+```text
+## feat/api-resume-application-create-20260701
+ M apps/api/src/modules/apps/admin/application-leads/application-lead.application-service.ts
+ M apps/api/src/modules/apps/admin/application-leads/application-lead.controller.ts
+ M apps/api/src/modules/apps/admin/application-leads/application-lead.dto.ts
+ M apps/api/src/modules/apps/miniapp/applications/application.application-service.ts
+ M apps/api/src/modules/apps/resume-lead.mapper.ts
+ M apps/api/src/modules/domain/applications/resume-lead.contracts.ts
+ M apps/api/src/modules/domain/applications/resume-lead.domain-service.ts
+ M apps/api/src/modules/domain/applications/resume-lead.repository.ts
+ M apps/api/test/resume-lead-contract.test.ts
+ M packages/shared-kernel/README.md
+ M packages/shared-kernel/src/contracts/index.ts
+ M packages/shared-kernel/src/meta/index.ts
+ M packages/shared-kernel/src/status/lead.ts
+ M packages/shared-kernel/type-tests/admin-contracts.typecheck.ts
+ M packages/shared-kernel/type-tests/resume-lead-contracts.typecheck.ts
+ M docs/tasks/api/task-handoff.md
+```
+
+完成后计划提交：`feat(api): align application lead state machine`。
+
+## 本轮交接：RESUME-APPLICATION-CREATE-01（2026-07-01）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-resume-application-create-20260701`
+- 基线：本地 `main`，已包含老梁列出的简历线索契约、企业端、平台端、状态机/入驻开关提交。
+
+本轮只改 `apps/api`、必要的 `packages/shared-kernel` 契约/type-test/README 和本文档；未改企业端、平台端、小程序页面，未改 Prisma schema/migration，未改根依赖/lockfile，未推送。
+
+只读参考候选提交：`f2f2a46 feat(api): add miniapp application creation`。本轮没有 merge/cherry-pick 旧分支，只按当前 `main` 手工迁移最小切片。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `packages/shared-kernel/src/contracts/index.ts` | 新增 `MiniappApplicationCreateRequestDto`、`MiniappApplicationPrecheckRequestDto`、`MiniappApplicationPrecheckResultDto`、`MiniappApplicationCreateResultDto` 和阻断原因枚举；状态复用 `ApplicationStatus.Submitted`、`DeliveryLeadStatus.New`。 |
+| `packages/shared-kernel/type-tests/resume-lead-contracts.typecheck.ts` | 增加小程序投递创建/前置校验 DTO type-test，锁住投递成功页/记录页所需字段。 |
+| `packages/shared-kernel/README.md` | 记录 shared-kernel 当前包含小程序投递创建/前置校验契约。 |
+| `apps/api/src/modules/apps/miniapp/applications/*` | 新增小程序投递 BFF：`POST /api/v1/miniapp/applications` 创建投递，`POST /api/v1/miniapp/applications/precheck` 查询阻断原因；候选人 scope 读取 `x-miniapp-session-user-id`，沿用 miniapp resume 当前临时 header 风格。 |
+| `apps/api/src/modules/apps/miniapp-bff/miniapp-bff.module.ts` | 注册小程序投递 controller/application service。 |
+| `apps/api/src/modules/domain/applications/resume-lead.contracts.ts` | 增加职位投递最小 record、repository 写入口：查询职位、查重投递、保存 application、保存 lead。 |
+| `apps/api/src/modules/domain/applications/resume-lead.domain-service.ts` | 新增投递前置校验和创建逻辑：职位必须 published、简历必填项完整、同一用户同一职位不可重复；成功后创建 `ApplicationRecord` 和 `ApplicationLeadRecord`，写入状态历史。 |
+| `apps/api/src/modules/domain/applications/resume-lead.repository.ts` | in-memory demo repository 增加职位池、可投递完整简历、非 published 职位、投递/线索写入能力。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 增加回归：简历不完整不可投、职位不存在不可投、非 published 不可投、成功投递后企业列表和平台线索池可查、重复投递不产生第二条记录。 |
+
+### API 和状态口径
+
+新增接口：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `POST` | `/api/v1/miniapp/applications/precheck` | body 至少包含 `jobId`；返回 `canApply`、`blockReasons`、职位/企业摘要、简历完成度、已有投递 ID。 |
+| `POST` | `/api/v1/miniapp/applications` | body 至少包含 `jobId`；成功返回 `applicationId`、`leadId`、职位/企业摘要、`status=submitted`、`leadStatus=new`、简历快照完成度。 |
+
+状态和规则：
+
+1. 投递主状态使用公共底座 `ApplicationStatus.Submitted`。
+2. 平台线索状态使用公共底座 `DeliveryLeadStatus.New`。
+3. 前置阻断原因：`job_not_found`、`job_not_published`、`resume_incomplete`、`duplicate_application`。
+4. 创建成功后同一个 domain 写入口同时生成企业端可见 application 和平台端可见 lead。
+5. 重复投递当前采取稳定错误/前置阻断策略，不幂等返回原成功响应；不会生成第二条 application/lead。
+
+### 公共底座判断
+
+本轮命中公共底座 checklist：新增投递创建流程、跨端 DTO、投递状态/线索状态写入口。
+
+已同步：
+
+1. 小程序投递创建/前置校验 DTO 进入 `packages/shared-kernel`。
+2. API domain 复用 `ApplicationStatus.Submitted`、`DeliveryLeadStatus.New`，未新增业务状态。
+3. 前置规则在 domain 层实现，controller 只做 BFF 包装，不散落状态机。
+
+未更新公共底座架构文档，原因：本轮落地的是已有“成功投递生成企业投递和平台线索”公共底座方向，没有改变模块边界。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/shared-kernel typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel lint` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel build` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 先红后绿；红灯为缺少小程序投递 application service/module，修复后通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+### 服务状态
+
+本轮新增 API controller/application/domain 运行时代码，需要集成后重启 API 服务。当前在隔离 worktree 完成，未重启主测 API，避免影响其他验收。
+
+集成到主测后建议验证：
+
+1. `GET /api/v1/health` 返回 200。
+2. `POST /api/v1/miniapp/applications/precheck` 对完整简历和 published 职位返回 `canApply=true`。
+3. `POST /api/v1/miniapp/applications` 创建成功后，企业端 `GET /api/v1/enterprise/applications` 和平台端 `GET /api/v1/admin/application-leads` 能查到同一条记录。
+
+### 未完成风险
+
+1. 当前职位、简历、投递、线索仍是 in-memory demo repository；API 重启会丢新增投递，正式落库仍需 `RESUME-LEAD-PRISMA-01`。
+2. 当前不是数据库事务；真实 Prisma adapter 必须把简历快照、投递、状态历史、线索、消息放在同一事务里。
+3. 小程序 candidate scope 仍是临时 `x-miniapp-session-user-id` header；正式 JWT/session/RBAC 未接入。
+4. 错误当前仍是普通 Error/Nest 默认映射，不是统一 `{ success:false,error }`；`RESUME-LEAD-ERROR-MAPPER-01` 需要统一 400/401/403/404/409。
+5. 本轮未生成消息/待办，只生成 application/lead/statusHistory；消息与待办应由后续业务事件任务接入。
+6. demo 职位池独立于职位 domain in-memory repository；生产必须由职位 Prisma adapter/source of truth 提供 published 职位校验，不能长期双维护。
+
+### Git 状态
+
+截至本轮 handoff 更新前，`git status --short --branch`：
+
+```text
+## feat/api-resume-application-create-20260701
+ M apps/api/src/modules/apps/miniapp-bff/miniapp-bff.module.ts
+ M apps/api/src/modules/domain/applications/resume-lead.contracts.ts
+ M apps/api/src/modules/domain/applications/resume-lead.domain-service.ts
+ M apps/api/src/modules/domain/applications/resume-lead.repository.ts
+ M apps/api/test/resume-lead-contract.test.ts
+ M packages/shared-kernel/README.md
+ M packages/shared-kernel/src/contracts/index.ts
+ M packages/shared-kernel/type-tests/resume-lead-contracts.typecheck.ts
+ M docs/tasks/api/task-handoff.md
+?? apps/api/src/modules/apps/miniapp/applications/
+```
+
+完成后计划提交：`feat(api): add miniapp application creation`。
 
 
 ## 本轮交接：RESUME-LEAD-SHARED-KERNEL-01（2026-07-01）

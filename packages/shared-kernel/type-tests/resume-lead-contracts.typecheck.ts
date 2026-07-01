@@ -5,6 +5,9 @@ import {
   DeliveryLeadStatus,
   EnterpriseApplicationDetailDto,
   EnterpriseApplicationQueryDto,
+  MiniappApplicationCreateRequestDto,
+  MiniappApplicationCreateResultDto,
+  MiniappApplicationPrecheckResultDto,
   MiniappResumeDto,
   PageResponseDto,
   SaveMiniappResumeRequestDto,
@@ -42,6 +45,33 @@ const resumeSave: SaveMiniappResumeRequestDto = {
   basicInfo: { name: resume.basicInfo.name, mobile: resume.basicInfo.mobile },
   jobExpectations: resume.jobExpectations,
   educationExperiences: resume.experienceSummary.educationExperiences,
+};
+
+const applicationCreateRequest: MiniappApplicationCreateRequestDto = {
+  jobId: 'job-1',
+};
+
+const applicationPrecheck: MiniappApplicationPrecheckResultDto = {
+  canApply: false,
+  jobId: applicationCreateRequest.jobId,
+  resumeId: resume.resumeId,
+  resumeCompletion: resume.completion,
+  blockReasons: ['resume_incomplete'],
+};
+
+const applicationCreateResult: MiniappApplicationCreateResultDto = {
+  applicationId: 'application-1',
+  leadId: 'lead-1',
+  status: ApplicationStatus.Submitted,
+  leadStatus: DeliveryLeadStatus.PendingAssignment,
+  submittedAt: '2026-07-01T00:00:00.000Z',
+  job: { jobId: 'job-1', jobGroupId: 'job-group-1', title: '客服' },
+  company: { companyId: 'company-1', companyName: '暖益科技有限公司' },
+  resumeSnapshot: {
+    resumeSnapshotId: 'resume-snapshot-1',
+    resumeId: resume.resumeId,
+    completion: resume.completion,
+  },
 };
 
 const enterpriseQuery: EnterpriseApplicationQueryDto = {
@@ -86,7 +116,7 @@ const leadQuery: AdminApplicationLeadQueryDto = {
   candidateNameOrMobile: '138',
   companyName: '暖益',
   jobTitle: '客服',
-  status: DeliveryLeadStatus.New,
+  status: DeliveryLeadStatus.PendingAssignment,
   city: '杭州市',
   submittedFrom: '2026-07-01T00:00:00.000Z',
   submittedTo: '2026-07-02T00:00:00.000Z',
@@ -97,17 +127,24 @@ const leadQuery: AdminApplicationLeadQueryDto = {
 const leadDetail: AdminApplicationLeadDetailDto = {
   leadId: 'lead-1',
   applicationId: enterpriseDetail.applicationId,
+  source: 'candidate_apply',
   candidate: { userId: 'user-1', name: '林小暖', mobileMasked: '138****5678' },
   company: enterpriseDetail.company,
   job: { jobId: 'job-1', title: '客服' },
   applicationStatus: ApplicationStatus.Submitted,
-  leadStatus: DeliveryLeadStatus.New,
+  leadStatus: DeliveryLeadStatus.PendingAssignment,
+  statusStartedAt: '2026-07-01T00:00:00.000Z',
+  statusDurationDays: 0,
+  assignedTo: 'service-staff-1',
+  assignedStaffId: 'service-staff-1',
   priority: 'normal',
+  completionReason: 'matched_success',
   latestUpdatedAt: '2026-07-01T00:00:00.000Z',
   createdAt: '2026-07-01T00:00:00.000Z',
   resumeSummary: enterpriseDetail.resumeSnapshot,
   statusHistory: enterpriseDetail.statusHistory,
   followRecords: [],
+  followUpRecords: [],
 };
 
 const enterprisePage: PageResponseDto<EnterpriseApplicationDetailDto> = {
@@ -116,6 +153,9 @@ const enterprisePage: PageResponseDto<EnterpriseApplicationDetailDto> = {
 };
 
 void resumeSave;
+void applicationCreateRequest;
+void applicationPrecheck;
+void applicationCreateResult;
 void enterpriseQuery;
 void leadQuery;
 void leadDetail;

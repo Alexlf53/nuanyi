@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { AdminApplicationLeadApplicationService } from '../src/modules/apps/admin/application-leads/application-lead.application-service';
 import { EnterpriseApplicationApplicationService } from '../src/modules/apps/enterprise/applications/application.application-service';
+import { MiniappApplicationApplicationService } from '../src/modules/apps/miniapp/applications/application.application-service';
 import { MiniappResumeApplicationService } from '../src/modules/apps/miniapp/resume/resume.application-service';
 import { ResumeLeadDomainService } from '../src/modules/domain/applications/resume-lead.domain-service';
 import { ResumeLeadRepository } from '../src/modules/domain/applications/resume-lead.repository';
@@ -61,6 +62,92 @@ function runMiniappResumeContract() {
     },
   );
   assert.deepEqual(partial.completion.missingItems, ['disabilityInfo', 'workExperienceOrEducation']);
+}
+
+function runMiniappApplicationCreateContract() {
+  const domain = createDomain();
+  const applicationService = new MiniappApplicationApplicationService(domain);
+  const enterpriseService = new EnterpriseApplicationApplicationService(domain);
+  const adminService = new AdminApplicationLeadApplicationService(domain);
+
+  const incompletePrecheck = applicationService.precheck({ userId: 'user-new-query' }, { jobId: 'job-demo-1' });
+  assert.equal(incompletePrecheck.canApply, false);
+  assert.deepEqual(incompletePrecheck.blockReasons, [
+    'resume_incomplete',
+  ]);
+  assert.deepEqual(incompletePrecheck.resumeCompletion.missingItems, [
+    'name',
+    'mobile',
+    'jobExpectations',
+    'workCity',
+    'disabilityInfo',
+    'workExperienceOrEducation',
+  ]);
+
+  const missingJobPrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'missing-job' });
+  assert.equal(missingJobPrecheck.canApply, false);
+  assert.deepEqual(missingJobPrecheck.blockReasons, ['job_not_found']);
+  assert.throws(
+    () => applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'missing-job' }),
+    /Job not found/,
+  );
+
+  const offlineJobPrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-offline' });
+  assert.equal(offlineJobPrecheck.canApply, false);
+  assert.deepEqual(offlineJobPrecheck.blockReasons, ['job_not_published']);
+  assert.throws(
+    () => applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-offline' }),
+    /Job is not published/,
+  );
+
+  const precheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
+  assert.equal(precheck.canApply, true);
+  assert.equal(precheck.jobId, 'job-demo-1');
+  assert.equal(precheck.jobTitle, '客服专员');
+  assert.equal(precheck.companyId, 'company-demo-1');
+  assert.equal(precheck.companyName, '暖益科技有限公司');
+  assert.equal(precheck.resumeCompletion.score, 100);
+  assert.deepEqual(precheck.blockReasons, []);
+
+  const created = applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
+  assert.equal(created.status, 'submitted');
+  assert.equal(created.leadStatus, 'pending_assignment');
+  assert.equal(created.job.jobId, 'job-demo-1');
+  assert.equal(created.job.title, '客服专员');
+  assert.equal(created.company.companyId, 'company-demo-1');
+  assert.equal(created.resumeSnapshot.resumeId, 'resume-apply-ready');
+  assert.equal(created.resumeSnapshot.completion.score, 100);
+
+  const duplicatePrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
+  assert.equal(duplicatePrecheck.canApply, false);
+  assert.deepEqual(duplicatePrecheck.blockReasons, ['duplicate_application']);
+  assert.equal(duplicatePrecheck.existingApplicationId, created.applicationId);
+  assert.throws(
+    () => applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' }),
+    /Duplicate application/,
+  );
+
+  const enterpriseList = enterpriseService.list(
+    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
+    { candidateName: '许新暖', page: 1, pageSize: 10 },
+  );
+  assert.equal(enterpriseList.pagination.totalItems, 1);
+  assert.equal(enterpriseList.items[0]?.applicationId, created.applicationId);
+  assert.equal(enterpriseList.items[0]?.resumeSummary.mobileMasked, '139****1111');
+  assert.equal(JSON.stringify(enterpriseList.items[0]).includes('13900001111'), false);
+
+  const adminList = adminService.list(
+    { accountId: 'admin-demo-1' },
+    { candidateNameOrMobile: '13900001111', status: 'pending_assignment', page: 1, pageSize: 10 },
+  );
+  assert.equal(adminList.pagination.totalItems, 1);
+  assert.equal(adminList.items[0]?.leadId, created.leadId);
+  assert.equal(adminList.items[0]?.applicationStatus, 'submitted');
+  assert.equal(adminList.items[0]?.leadStatus, 'pending_assignment');
+  assert.equal(adminList.items[0]?.source, 'candidate_apply');
+  assert.equal(typeof adminList.items[0]?.statusStartedAt, 'string');
+  assert.equal(adminList.items[0]?.statusDurationDays, 0);
+  assert.equal(JSON.stringify(adminList.items[0]).includes('13900001111'), false);
 }
 
 function runEnterpriseApplicationsContract() {
@@ -136,11 +223,13 @@ function runAdminApplicationLeadsContract() {
   assert.equal(list.items.length, 3);
   assert.equal(list.items[0]?.leadId, 'lead-demo-3');
   assert.equal(list.items[0]?.applicationStatus, 'viewed');
-  assert.equal(list.items[0]?.leadStatus, 'pending_follow');
+  assert.equal(list.items[0]?.leadStatus, 'following');
   assert.equal(list.items[0]?.job.title, '运营助理');
   assert.equal(list.items[0]?.company.companyName, '暖益科技有限公司');
   assert.equal(list.items[0]?.candidate.mobileMasked, '138****5678');
   assert.equal(typeof list.items[0]?.latestUpdatedAt, 'string');
+  assert.equal(typeof list.items[0]?.statusStartedAt, 'string');
+  assert.equal(typeof list.items[0]?.statusDurationDays, 'number');
 
   const pageTwo = service.list({ accountId: 'admin-demo-1' }, { page: 2, pageSize: 1 });
   assert.equal(pageTwo.pagination.totalItems, 3);
@@ -153,7 +242,7 @@ function runAdminApplicationLeadsContract() {
       candidateNameOrMobile: '13812345678',
       companyName: '暖益科技',
       jobTitle: '客服',
-      status: 'new',
+      status: 'pending_assignment',
       city: '杭州市',
       submittedFrom: '2026-07-01T00:00:00.000Z',
       submittedTo: '2026-07-01T23:59:59.999Z',
@@ -170,13 +259,59 @@ function runAdminApplicationLeadsContract() {
   assert.equal(detail.leadId, 'lead-demo-1');
   assert.equal(detail.resumeSummary.name, '林小暖');
   assert.equal(detail.followRecords.length, 0);
+  assert.equal(detail.followUpRecords.length, 0);
   assert.equal(detail.statusHistory[0]?.toStatus, 'submitted');
   assert.equal(JSON.stringify(detail).includes('13812345678'), false);
   assert.equal(JSON.stringify(detail).includes('330106199001011234'), false);
 }
 
+function runAdminLeadStateMachineContract() {
+  const domain = createDomain();
+  const service = new AdminApplicationLeadApplicationService(domain);
+  const scope = { accountId: 'admin-demo-1' };
+
+  const assigned = service.assign(scope, 'lead-demo-1', { assignedTo: 'service-staff-1' });
+  assert.equal(assigned.leadStatus, 'pending_follow');
+  assert.equal(assigned.assignedTo, 'service-staff-1');
+  assert.equal(assigned.assignedStaffId, 'service-staff-1');
+  assert.equal(assigned.statusDurationDays, 0);
+  assert.equal(typeof assigned.statusStartedAt, 'string');
+
+  const reassigned = service.assign(scope, 'lead-demo-1', { assignedTo: 'service-staff-2' });
+  assert.equal(reassigned.leadStatus, 'pending_follow');
+  assert.equal(reassigned.assignedTo, 'service-staff-2');
+  assert.equal(reassigned.followUpRecords.length, 0);
+
+  const firstFollow = service.follow(scope, 'lead-demo-1', {
+    contactTarget: 'candidate',
+    note: '已电话沟通，候选人愿意等待企业反馈',
+    demandTags: ['稳定就业'],
+    nextFollowAt: '2026-07-03T09:00:00.000Z',
+  });
+  assert.equal(firstFollow.leadStatus, 'following');
+  assert.equal(firstFollow.followUpRecords.length, 1);
+  assert.equal(firstFollow.followRecords.length, 1);
+  assert.equal(firstFollow.followUpRecords[0]?.contactResult, 'follow_recorded');
+  assert.equal(firstFollow.followUpRecords[0]?.operatorId, 'admin-demo-1');
+  assert.equal(firstFollow.latestRemark, '已电话沟通，候选人愿意等待企业反馈');
+
+  const secondFollow = service.follow(scope, 'lead-demo-1', {
+    contactTarget: 'enterprise',
+    note: '企业 HR 表示明天查看简历',
+  });
+  assert.equal(secondFollow.leadStatus, 'following');
+  assert.equal(secondFollow.followUpRecords.length, 2);
+
+  const completed = service.complete(scope, 'lead-demo-1', { completionReason: 'matched_success' });
+  assert.equal(completed.leadStatus, 'completed');
+  assert.equal(completed.completionReason, 'matched_success');
+  assert.equal(completed.followUpRecords.length, 2);
+}
+
 runMiniappResumeContract();
+runMiniappApplicationCreateContract();
 runEnterpriseApplicationsContract();
 runAdminApplicationLeadsContract();
+runAdminLeadStateMachineContract();
 
 console.log('resume lead api contract regression passed');

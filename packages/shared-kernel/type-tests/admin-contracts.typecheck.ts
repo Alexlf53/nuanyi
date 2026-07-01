@@ -30,7 +30,7 @@ import {
 const auditPending: StatusMeta<AuditStatus> = getStatusMeta('audit', AuditStatus.PlatformPending);
 const leadWaiting: StatusMeta<DeliveryLeadStatus> = getStatusMeta(
   'lead',
-  DeliveryLeadStatus.WaitingCompany,
+  DeliveryLeadStatus.PendingFollow,
 );
 const interviewPending: StatusMeta<InterviewStatus> = getStatusMeta(
   'interview',

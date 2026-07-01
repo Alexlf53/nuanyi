@@ -82,7 +82,8 @@ packages/shared-kernel/
 4. 平台权限码：工作台查看、审核查看/处理、线索查看/分配/跟进、客服代录、风控查看/维护、账号角色维护、操作日志查看。
 5. 平台角色默认权限预设，其中普通审核员不包含客服代录权限。
 6. 通用 API 响应、错误响应、分页查询、日期范围、分页列表响应契约。
-7. 简历、企业投递列表/详情、平台投递线索列表/详情 DTO 与查询契约。
+7. 简历、小程序投递创建/前置校验、企业投递列表/详情、平台投递线索列表/详情 DTO 与查询契约。
+8. 投递线索池 MVP 主状态：`pending_assignment` 待分配、`pending_follow` 待跟进、`following` 跟进中、`completed` 已完单。旧联系、超时、催办、风控状态仅保留 legacy 兼容，不作为新写入主状态。
 
 
 ## 7. 简历/投递/线索隐私契约
@@ -91,6 +92,9 @@ packages/shared-kernel/
 2. 身份证号、残疾证号等敏感证件号不进入三端简历 view model。
 3. 附件简历 P0 只返回文件元数据；OSS 私有地址、object key、临时签名 URL 不进入 shared-kernel view DTO。
 4. `MiniappResumeDto.completion` 是新稳定字段；`completenessScore` / `missingRequiredFields` 暂保留为 MVP adapter 兼容字段，后续统一迁移到 `completion.score` / `completion.missingItems`。
+5. 小程序投递创建成功后返回 `leadStatus: pending_assignment`；平台线索池列表/详情返回 `leadStatus`、`applicationStatus`、`statusStartedAt`、`statusDurationDays`、`assignedTo`、`followUpRecords`、`completionReason`。
+6. SLA 超时是展示规则：前端可用 `applicationStatus` + `statusDurationDays` 标红，不应写回投递状态或线索主状态。
+7. 完单原因独立存储在 `completionReason`；“已完单-已匹配成功/取消匹配”等展示拼接由后续任务处理。
 
 ## 6. 兼容策略
 
