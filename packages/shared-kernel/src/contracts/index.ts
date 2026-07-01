@@ -3,6 +3,7 @@ import {
   EnterprisePermissionCode,
   EnterpriseRoleCode,
 } from '../permissions';
+import { ResumeEducation, ResumeWorkYears } from '../enums';
 import {
   ApplicationStatus,
   AuditStatus,
@@ -351,8 +352,8 @@ export interface ResumeBasicInfoDto {
   mobileMasked?: string;
   gender?: string;
   birthMonth?: string;
-  highestEducation?: string;
-  workYears?: string;
+  highestEducation?: ResumeEducation;
+  workYears?: ResumeWorkYears;
 }
 
 export interface ResumeDisabilityInfoDto {
@@ -462,9 +463,9 @@ export interface EnterpriseApplicationQueryDto {
   jobTitle?: string;
   status?: ApplicationStatus | string;
   experience?: string;
-  resumeExperience?: string;
+  resumeExperience?: ResumeWorkYears | string;
   education?: string;
-  resumeEducation?: string;
+  resumeEducation?: ResumeEducation | string;
   page?: number | string;
   pageSize?: number | string;
 }
@@ -473,8 +474,8 @@ export interface ResumeSummaryDto {
   userId: string;
   name?: string;
   mobileMasked?: string;
-  highestEducation?: string;
-  workYears?: string;
+  highestEducation?: ResumeEducation;
+  workYears?: ResumeWorkYears;
   jobExpectationTitle?: string;
   cities: string[];
 }

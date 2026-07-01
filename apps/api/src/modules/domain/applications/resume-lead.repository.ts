@@ -1,4 +1,10 @@
-import { ApplicationStatus, DeliveryLeadStatus, JobStatus } from '@nuanyi/shared-kernel';
+import {
+  ApplicationStatus,
+  DeliveryLeadStatus,
+  JobStatus,
+  ResumeEducation,
+  ResumeWorkYears,
+} from '@nuanyi/shared-kernel';
 import {
   ApplicationJobRecord,
   ApplicationLeadRecord,
@@ -14,8 +20,8 @@ function createDemoResume(input: {
   userId: string;
   name: string;
   mobile: string;
-  highestEducation: string;
-  workYears: string;
+  highestEducation: ResumeEducation;
+  workYears: ResumeWorkYears;
   expectationTitle: string;
   city: string;
 }): ResumeRecord {
@@ -182,7 +188,7 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
           name: '林小暖',
           mobile: '13812345678',
           highestEducation: '大专',
-          workYears: '3年',
+          workYears: '3-5年',
           expectationTitle: '客服专员',
           city: '杭州市',
         }),
@@ -205,7 +211,7 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
           name: '周小益',
           mobile: '13922223333',
           highestEducation: '本科',
-          workYears: '5年',
+          workYears: '5-10年',
           expectationTitle: '行政专员',
           city: '宁波市',
         }),
@@ -228,7 +234,7 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
           name: '林小暖',
           mobile: '13812345678',
           highestEducation: '高中',
-          workYears: '1年',
+          workYears: '1-3年',
           expectationTitle: '运营助理',
           city: '杭州市',
         }),
@@ -251,7 +257,7 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
       name: '许新暖',
       mobile: '13900001111',
       highestEducation: '本科',
-      workYears: '4年',
+      workYears: '3-5年',
       expectationTitle: '客服专员',
       city: '杭州市',
     });

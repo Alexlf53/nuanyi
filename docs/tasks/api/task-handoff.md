@@ -12,8 +12,124 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `RESUME-APPLICATION-CREATE-01` |
-| 任务状态 | 已补小程序投递创建 API 和投递线索入池最小纵向闭环，并按用户最新确认同步投递线索池 MVP 四态状态机；成功投递后企业端投递列表、平台端线索池可查；仍为 in-memory/dev repository，未接 Prisma、真实登录/RBAC、消息/待办 |
+| 当前任务 | `FIELD-DICTIONARY-RESUME-SYNC-RULE-01` |
+| 任务状态 | 已收口求职者简历学历/工作年限字段源头，补 shared-kernel 字典导出、字段字典说明和可复用字段字典同步协议；未改企业端/平台端/小程序页面 |
+
+## 本轮交接：FIELD-DICTIONARY-RESUME-SYNC-RULE-01（2026-07-01）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`docs/field-dictionary-resume-sync-rule-20260701`
+- 基线：本地 `main` 的 `8444681 merge: fix enterprise legacy application status rendering`。
+
+本轮只改 `packages/shared-kernel`、`apps/api` 里简历 demo/type-test 相关口径、字段字典文档、组长同步协议和本文档；未改企业端、平台端、小程序页面，未改 Prisma schema/migration，未改根依赖/lockfile，未推送。
+
+### 源头结论
+
+求职者简历最高学历源头已经统一为：
+
+```text
+初中及以下
+中专/中技
+高中
+大专
+本科
+硕士
+博士
+```
+
+求职者简历工作年限源头已经统一为：
+
+```text
+应届生
+1年以内
+1-3年
+3-5年
+5-10年
+10年以上
+```
+
+同步规则：
+
+1. `packages/shared-kernel` 是三端消费源头，导出 `resumeEducationOptions`、`ResumeEducation`、`resumeWorkYearsOptions`、`ResumeWorkYears`、`resumeFieldLabels`。
+2. `ResumeBasicInfoDto.highestEducation`、`ResumeSummaryDto.highestEducation` 使用 `ResumeEducation`。
+3. `ResumeBasicInfoDto.workYears`、`ResumeSummaryDto.workYears` 使用 `ResumeWorkYears`。
+4. 企业端简历管理筛选应发送 `resumeEducation` / `resumeExperience`，值来自 shared-kernel；旧兼容 query `education` / `experience` 可继续由 adapter 同步发送，但语义仍是简历字段。
+5. “全部”只能通过空 query、清空选择或 UI placeholder 表达；“不限”不属于求职者简历学历/工作年限业务枚举，不能写入 mock、DTO、query 或页面 option。
+6. 职位“学历要求/经验要求”和简历“最高学历/工作年限”是不同上下文，不得复用职位筛选枚举。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `packages/shared-kernel/src/enums/resume.ts` | 新增求职者简历学历/工作年限枚举源头和 `resumeFieldLabels`。 |
+| `packages/shared-kernel/src/enums/index.ts` | 导出简历字典。 |
+| `packages/shared-kernel/src/contracts/index.ts` | `ResumeBasicInfoDto`、`ResumeSummaryDto` 的学历/工作年限字段使用 shared-kernel 字典类型；企业投递查询的 `resumeEducation` / `resumeExperience` 标明简历字典语义。 |
+| `packages/shared-kernel/type-tests/resume-lead-contracts.typecheck.ts` | 增加合法值、字段 label 和“简历学历/经验不包含不限”的 type-test。 |
+| `packages/shared-kernel/README.md` | 记录简历字典导出、筛选空 query 规则和职位要求字段不得复用为简历筛选枚举。 |
+| `apps/api/src/modules/domain/applications/resume-lead.repository.ts` | in-memory 简历 demo 工作年限从散值 `3年/4年/5年/1年` 归一到 shared-kernel 枚举桶。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 企业投递筛选回归从 `3年` 改为 `3-5年`。 |
+| `docs/prd/2026-06-26-业务对象字段字典.md` | 显式写清求职者最高学历、工作年限枚举值和“全部/不限”禁入简历业务枚举。 |
+| `docs/prd/2026-06-26-三端页面字段清单.md` | 补企业端简历列表筛选字段和跨端简历筛选字段说明。 |
+| `docs/lead/field-dictionary-sync-protocol.md` | 新增可复用字段字典同步协议。 |
+
+### 规范文档
+
+新增文档：
+
+- `docs/lead/field-dictionary-sync-protocol.md`
+
+该文档覆盖：
+
+1. 字段字典更新后谁负责源头。
+2. 字段字典、shared-kernel、API、前端 adapter、页面的同步顺序。
+3. 字段中文名同步规则。
+4. 枚举同步规则。
+5. 前端禁止硬编码规则。
+6. handoff 必填项。
+7. 巡检与静态守卫建议。
+
+### 公共底座判断
+
+本轮命中公共底座 checklist：修改跨端共享字典枚举、DTO 字段类型和字段中文名源头。
+
+已同步：
+
+1. 稳定枚举和字段 label 进入 `packages/shared-kernel`。
+2. 字段字典和三端字段清单补齐说明。
+3. API demo/test 归一到 shared-kernel 枚举桶。
+
+未更新公共底座架构文档，原因：本轮没有改变依赖方向或模块边界；新增的是字段字典同步协议和具体简历字段源头。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/shared-kernel typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel lint` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel build` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+### 服务状态
+
+本轮主要是 shared-kernel 类型/字典、API demo/test 口径和文档；没有新增/修改 API controller、运行时路由、环境变量或构建配置。若只集成本提交，无需单独重启 API 服务；后续若企业端按新字典改 adapter 并集成到主测，再按前端/API 运行时代码改动判断是否重启。
+
+### 未完成风险
+
+1. 企业端简历管理页面当前仍存在页面/adapter 内硬编码旧选项，需要后续 `RESUME-DICTIONARY-ADAPTER-SYNC-01` 修复；本轮按边界未改企业端。
+2. API 当前对简历保存和查询参数尚未做枚举 4xx 校验；`API-ENUM-VALIDATION-01` 可后续补结构化错误。
+3. 职位“学历要求/经验要求”仍是 string 口径，和简历字段已在文档中切分上下文；后续若职位要求也要收口，应单独定义职位要求枚举。
+
+### Git 状态
+
+提交前 `git status --short --branch` 应仅包含本轮允许文件：`packages/shared-kernel`、`apps/api` 简历 demo/test、字段字典文档、`docs/lead/field-dictionary-sync-protocol.md` 和本文档。
 
 ## 本轮追加交接：RESUME-APPLICATION-CREATE-01 / 投递线索池状态机同步（2026-07-01）
 

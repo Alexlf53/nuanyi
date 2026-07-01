@@ -10,8 +10,21 @@ import {
   MiniappApplicationPrecheckResultDto,
   MiniappResumeDto,
   PageResponseDto,
+  resumeEducationOptions,
+  resumeFieldLabels,
+  resumeWorkYearsOptions,
+  ResumeEducation,
+  ResumeFieldKey,
+  ResumeWorkYears,
   SaveMiniappResumeRequestDto,
 } from '../src';
+
+const resumeEducation: ResumeEducation = resumeEducationOptions[3];
+const resumeWorkYears: ResumeWorkYears = resumeWorkYearsOptions[3];
+const resumeEducationMustNotIncludeUnlimited: Extract<ResumeEducation, '不限'> extends never ? true : never = true;
+const resumeWorkYearsMustNotIncludeUnlimited: Extract<ResumeWorkYears, '不限'> extends never ? true : never = true;
+const resumeEducationFieldLabel: '简历最高学历' = resumeFieldLabels.resumeEducation;
+const resumeExperienceFieldKey: ResumeFieldKey = 'resumeExperience';
 
 const resume: MiniappResumeDto = {
   resumeId: 'resume-1',
@@ -19,8 +32,8 @@ const resume: MiniappResumeDto = {
   basicInfo: {
     name: '林小暖',
     mobile: '13812345678',
-    highestEducation: '大专',
-    workYears: '3年',
+    highestEducation: resumeEducation,
+    workYears: resumeWorkYears,
   },
   disabilityInfo: {
     disabilityType: '肢体残疾',
@@ -79,8 +92,8 @@ const enterpriseQuery: EnterpriseApplicationQueryDto = {
   candidateName: '林',
   jobTitle: '客服',
   status: ApplicationStatus.Submitted,
-  resumeExperience: '3年',
-  resumeEducation: '大专',
+  resumeExperience: resumeWorkYears,
+  resumeEducation,
   page: 1,
   pageSize: 20,
 };
