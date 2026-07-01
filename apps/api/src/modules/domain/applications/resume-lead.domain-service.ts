@@ -137,6 +137,7 @@ export class ResumeLeadDomainService {
     const lead = this.repository.saveLead({
       leadId: createLeadId(application.applicationId),
       applicationId: application.applicationId,
+      source: 'candidate_apply',
       userId: application.userId,
       candidateName: application.resumeSnapshot.basicInfo.name,
       candidateMobileMasked: maskMobile(application.resumeSnapshot.basicInfo.mobile),
@@ -145,9 +146,10 @@ export class ResumeLeadDomainService {
       jobId: application.jobId,
       jobTitle: application.jobTitle,
       applicationStatus: application.status,
-      leadStatus: DeliveryLeadStatus.New,
+      leadStatus: DeliveryLeadStatus.PendingAssignment,
+      statusStartedAt: now,
       priority: 'normal',
-      latestRemark: '求职者自主投递，待平台跟进',
+      latestRemark: '求职者自主投递，待平台分配',
       createdAt: now,
       updatedAt: now,
       followRecords: [],
@@ -218,6 +220,108 @@ export class ResumeLeadDomainService {
     return { lead, application };
   }
 
+  assignAdminLead(
+    scope: AdminLeadScope,
+    leadId: string,
+    input: { assignedTo: string | undefined },
+  ): { lead: ApplicationLeadRecord; application: ApplicationRecord } {
+    this.requireAdminScope(scope);
+    const assignedTo = this.requireAssignedTo(input.assignedTo);
+    const { lead, application } = this.getAdminLead(scope, leadId);
+
+    if (lead.leadStatus === DeliveryLeadStatus.Completed) {
+      throw new Error('Completed lead cannot be assigned');
+    }
+
+    const now = new Date().toISOString();
+    const updated = this.repository.saveLead({
+      ...lead,
+      leadStatus: DeliveryLeadStatus.PendingFollow,
+      statusStartedAt: now,
+      assignedTo,
+      assignedStaffId: assignedTo,
+      latestRemark: '线索已分配，待客服跟进',
+      updatedAt: now,
+    });
+
+    return { lead: updated, application };
+  }
+
+  followAdminLead(
+    scope: AdminLeadScope,
+    leadId: string,
+    input: {
+      contactTarget: 'candidate' | 'enterprise';
+      note: string | undefined;
+      demandTags?: string[];
+      nextFollowAt?: string;
+    },
+  ): { lead: ApplicationLeadRecord; application: ApplicationRecord } {
+    const operatorId = this.requireAdminScope(scope);
+    const note = this.requireFollowNote(input.note);
+    const { lead, application } = this.getAdminLead(scope, leadId);
+
+    if (lead.leadStatus === DeliveryLeadStatus.PendingAssignment) {
+      throw new Error('Lead must be assigned before follow-up');
+    }
+
+    if (lead.leadStatus === DeliveryLeadStatus.Completed) {
+      throw new Error('Completed lead cannot be followed');
+    }
+
+    const now = new Date().toISOString();
+    const enteringFollowing = lead.leadStatus !== DeliveryLeadStatus.Following;
+    const updated = this.repository.saveLead({
+      ...lead,
+      leadStatus: DeliveryLeadStatus.Following,
+      statusStartedAt: enteringFollowing ? now : lead.statusStartedAt,
+      latestRemark: note,
+      nextFollowAt: input.nextFollowAt,
+      updatedAt: now,
+      followRecords: [
+        ...lead.followRecords,
+        {
+          followId: `follow-${safeIdPart(lead.leadId)}-${Date.parse(now)}`,
+          contactTarget: input.contactTarget,
+          contactResult: 'follow_recorded',
+          note,
+          demandTags: input.demandTags ?? [],
+          nextFollowAt: input.nextFollowAt,
+          operatorId,
+          createdAt: now,
+        },
+      ],
+    });
+
+    return { lead: updated, application };
+  }
+
+  completeAdminLead(
+    scope: AdminLeadScope,
+    leadId: string,
+    input: { completionReason: string | undefined },
+  ): { lead: ApplicationLeadRecord; application: ApplicationRecord } {
+    this.requireAdminScope(scope);
+    const completionReason = this.requireCompletionReason(input.completionReason);
+    const { lead, application } = this.getAdminLead(scope, leadId);
+
+    if (lead.leadStatus !== DeliveryLeadStatus.Following) {
+      throw new Error('Lead must be following before completion');
+    }
+
+    const now = new Date().toISOString();
+    const updated = this.repository.saveLead({
+      ...lead,
+      leadStatus: DeliveryLeadStatus.Completed,
+      statusStartedAt: now,
+      completionReason,
+      latestRemark: `完单原因：${completionReason}`,
+      updatedAt: now,
+    });
+
+    return { lead: updated, application };
+  }
+
   private requireUserScope(scope: CandidateScope): string {
     const userId = scope.userId?.trim();
 
@@ -257,6 +361,36 @@ export class ResumeLeadDomainService {
     }
 
     return normalizedJobId;
+  }
+
+  private requireAssignedTo(assignedTo: string | undefined): string {
+    const normalized = assignedTo?.trim();
+
+    if (!normalized) {
+      throw new Error('Assigned staff is required');
+    }
+
+    return normalized;
+  }
+
+  private requireFollowNote(note: string | undefined): string {
+    const normalized = note?.trim();
+
+    if (!normalized) {
+      throw new Error('Follow-up note is required');
+    }
+
+    return normalized;
+  }
+
+  private requireCompletionReason(completionReason: string | undefined): string {
+    const normalized = completionReason?.trim();
+
+    if (!normalized) {
+      throw new Error('Completion reason is required');
+    }
+
+    return normalized;
   }
 }
 

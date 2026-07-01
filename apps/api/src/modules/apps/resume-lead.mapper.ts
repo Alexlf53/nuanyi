@@ -118,6 +118,7 @@ export function toAdminLeadListItem(lead: ApplicationLeadRecord) {
   return {
     leadId: lead.leadId,
     applicationId: lead.applicationId,
+    source: lead.source,
     candidate: {
       userId: lead.userId,
       name: lead.candidateName,
@@ -133,11 +134,15 @@ export function toAdminLeadListItem(lead: ApplicationLeadRecord) {
     },
     applicationStatus: lead.applicationStatus,
     leadStatus: lead.leadStatus,
+    statusStartedAt: lead.statusStartedAt,
+    statusDurationDays: calculateStatusDurationDays(lead.statusStartedAt),
+    assignedTo: lead.assignedTo ?? lead.assignedStaffId,
     assignedStaffId: lead.assignedStaffId,
     nextFollowAt: lead.nextFollowAt,
     timeoutType: lead.timeoutType,
     priority: lead.priority,
     latestRemark: lead.latestRemark,
+    completionReason: lead.completionReason,
     latestUpdatedAt: lead.updatedAt,
     createdAt: lead.createdAt,
   };
@@ -149,5 +154,16 @@ export function toAdminLeadDetail(lead: ApplicationLeadRecord, application: Appl
     resumeSummary: toMaskedResumeSnapshot(application.resumeSnapshot),
     statusHistory: application.statusHistory,
     followRecords: lead.followRecords,
+    followUpRecords: lead.followRecords,
   };
+}
+
+function calculateStatusDurationDays(statusStartedAt: string): number {
+  const startedAt = Date.parse(statusStartedAt);
+
+  if (!Number.isFinite(startedAt)) {
+    return 0;
+  }
+
+  return Math.max(0, Math.floor((Date.now() - startedAt) / 86_400_000));
 }

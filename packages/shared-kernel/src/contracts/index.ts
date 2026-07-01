@@ -438,7 +438,7 @@ export interface MiniappApplicationCreateResultDto {
   applicationId: string;
   leadId: string;
   status: ApplicationStatus.Submitted;
-  leadStatus: DeliveryLeadStatus.New;
+  leadStatus: DeliveryLeadStatus.PendingAssignment;
   submittedAt: string;
   job: {
     jobId: string;
@@ -541,9 +541,12 @@ export interface AdminApplicationLeadQueryDto {
   pageSize?: number | string;
 }
 
+export type ApplicationLeadSource = 'candidate_apply' | 'enterprise_invite';
+
 export interface AdminApplicationLeadListItemDto {
   leadId: string;
   applicationId: string;
+  source: ApplicationLeadSource;
   candidate: {
     userId: string;
     name?: string;
@@ -559,11 +562,15 @@ export interface AdminApplicationLeadListItemDto {
   };
   applicationStatus: ApplicationStatus;
   leadStatus: DeliveryLeadStatus;
+  statusStartedAt: string;
+  statusDurationDays: number;
+  assignedTo?: string;
   assignedStaffId?: string;
   nextFollowAt?: string;
   timeoutType?: string;
   priority: 'normal' | 'high';
   latestRemark?: string;
+  completionReason?: string;
   latestUpdatedAt: string;
   createdAt: string;
 }
@@ -583,6 +590,22 @@ export interface AdminApplicationLeadDetailDto extends AdminApplicationLeadListI
   resumeSummary: MaskedResumeSnapshotDto;
   statusHistory: ApplicationStatusHistoryDto[];
   followRecords: LeadFollowRecordDto[];
+  followUpRecords: LeadFollowRecordDto[];
+}
+
+export interface AssignApplicationLeadRequestDto {
+  assignedTo: string;
+}
+
+export interface FollowApplicationLeadRequestDto {
+  contactTarget: 'candidate' | 'enterprise';
+  note: string;
+  demandTags?: string[];
+  nextFollowAt?: string;
+}
+
+export interface CompleteApplicationLeadRequestDto {
+  completionReason: string;
 }
 
 export interface EnterpriseSessionAccount {

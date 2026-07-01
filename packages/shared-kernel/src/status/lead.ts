@@ -1,6 +1,9 @@
 export enum DeliveryLeadStatus {
+  PendingAssignment = 'pending_assignment',
   New = 'new',
   PendingFollow = 'pending_follow',
+  Following = 'following',
+  Completed = 'completed',
   ContactedUser = 'contacted_user',
   UserUnreachable = 'user_unreachable',
   UserConfirmedNeed = 'user_confirmed_need',

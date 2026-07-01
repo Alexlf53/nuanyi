@@ -1,6 +1,7 @@
 import {
   ApplicationStatus,
   DeliveryLeadStatus,
+  ApplicationLeadSource,
   JobStatus,
   ResumeAttachmentViewDto,
   ResumeBasicInfoDto,
@@ -83,6 +84,7 @@ export interface ApplicationRecord {
 export interface ApplicationLeadRecord {
   leadId: string;
   applicationId: string;
+  source: ApplicationLeadSource;
   userId: string;
   candidateName?: string;
   candidateMobileMasked?: string;
@@ -92,11 +94,14 @@ export interface ApplicationLeadRecord {
   jobTitle: string;
   applicationStatus: ApplicationStatus;
   leadStatus: DeliveryLeadStatus;
+  statusStartedAt: string;
+  assignedTo?: string;
   assignedStaffId?: string;
   nextFollowAt?: string;
   timeoutType?: string;
   priority: 'normal' | 'high';
   latestRemark?: string;
+  completionReason?: string;
   createdAt: string;
   updatedAt: string;
   followRecords: Array<{

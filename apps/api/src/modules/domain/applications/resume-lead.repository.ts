@@ -115,6 +115,7 @@ function createDemoLead(
   return {
     leadId: input.leadId,
     applicationId: application.applicationId,
+    source: 'candidate_apply',
     userId: application.userId,
     candidateName: application.resumeSnapshot.basicInfo.name,
     candidateMobileMasked: maskMobile(application.resumeSnapshot.basicInfo.mobile),
@@ -124,6 +125,7 @@ function createDemoLead(
     jobTitle: application.jobTitle,
     applicationStatus: application.status,
     leadStatus: input.leadStatus,
+    statusStartedAt: application.updatedAt,
     priority: input.priority ?? 'normal',
     createdAt: application.submittedAt,
     updatedAt: application.updatedAt,
@@ -194,7 +196,7 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
           submittedAt: '2026-07-01T08:30:00.000Z',
           updatedAt: '2026-07-01T09:00:00.000Z',
         },
-        lead: { leadId: 'lead-demo-1', leadStatus: DeliveryLeadStatus.New },
+        lead: { leadId: 'lead-demo-1', leadStatus: DeliveryLeadStatus.PendingAssignment },
       },
       {
         resume: createDemoResume({
@@ -217,7 +219,7 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
           submittedAt: '2026-06-30T08:30:00.000Z',
           updatedAt: '2026-07-01T10:00:00.000Z',
         },
-        lead: { leadId: 'lead-demo-2', leadStatus: DeliveryLeadStatus.WaitingCompany },
+        lead: { leadId: 'lead-demo-2', leadStatus: DeliveryLeadStatus.PendingFollow },
       },
       {
         resume: createDemoResume({
@@ -240,7 +242,7 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
           submittedAt: '2026-07-02T08:30:00.000Z',
           updatedAt: '2026-07-02T09:00:00.000Z',
         },
-        lead: { leadId: 'lead-demo-3', leadStatus: DeliveryLeadStatus.PendingFollow, priority: 'high' as const },
+        lead: { leadId: 'lead-demo-3', leadStatus: DeliveryLeadStatus.Following, priority: 'high' as const },
       },
     ];
     const applyReadyResume = createDemoResume({

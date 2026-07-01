@@ -47,7 +47,7 @@ export class MiniappApplicationApplicationService {
       applicationId: application.applicationId,
       leadId: lead.leadId,
       status: ApplicationStatus.Submitted,
-      leadStatus: DeliveryLeadStatus.New,
+      leadStatus: DeliveryLeadStatus.PendingAssignment,
       submittedAt: application.submittedAt,
       job: {
         jobId: application.jobId,

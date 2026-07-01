@@ -1,9 +1,15 @@
-import { Controller, Get, Headers, Inject, Param, Query } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { AdminLeadQuery } from '../../../domain/applications/resume-lead.domain-service';
 import { AdminApplicationLeadApplicationService } from './application-lead.application-service';
-import { AdminApplicationLeadDetailDto, AdminApplicationLeadListItemDto } from './application-lead.dto';
+import {
+  AdminApplicationLeadDetailDto,
+  AdminApplicationLeadListItemDto,
+  AssignApplicationLeadRequestDto,
+  CompleteApplicationLeadRequestDto,
+  FollowApplicationLeadRequestDto,
+} from './application-lead.dto';
 
 @Controller('admin/application-leads')
 export class AdminApplicationLeadController {
@@ -26,5 +32,32 @@ export class AdminApplicationLeadController {
     @Headers('x-admin-session-account-id') accountId: string | undefined,
   ): ApiResponseDto<AdminApplicationLeadDetailDto> {
     return ok(this.applicationService.getDetail({ accountId }, leadId));
+  }
+
+  @Post(':leadId/assign')
+  assign(
+    @Param('leadId') leadId: string,
+    @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Body() body: AssignApplicationLeadRequestDto,
+  ): ApiResponseDto<AdminApplicationLeadDetailDto> {
+    return ok(this.applicationService.assign({ accountId }, leadId, body));
+  }
+
+  @Post(':leadId/follow-records')
+  follow(
+    @Param('leadId') leadId: string,
+    @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Body() body: FollowApplicationLeadRequestDto,
+  ): ApiResponseDto<AdminApplicationLeadDetailDto> {
+    return ok(this.applicationService.follow({ accountId }, leadId, body));
+  }
+
+  @Post(':leadId/complete')
+  complete(
+    @Param('leadId') leadId: string,
+    @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Body() body: CompleteApplicationLeadRequestDto,
+  ): ApiResponseDto<AdminApplicationLeadDetailDto> {
+    return ok(this.applicationService.complete({ accountId }, leadId, body));
   }
 }

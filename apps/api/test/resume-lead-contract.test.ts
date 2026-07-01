@@ -111,7 +111,7 @@ function runMiniappApplicationCreateContract() {
 
   const created = applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
   assert.equal(created.status, 'submitted');
-  assert.equal(created.leadStatus, 'new');
+  assert.equal(created.leadStatus, 'pending_assignment');
   assert.equal(created.job.jobId, 'job-demo-1');
   assert.equal(created.job.title, '客服专员');
   assert.equal(created.company.companyId, 'company-demo-1');
@@ -138,12 +138,15 @@ function runMiniappApplicationCreateContract() {
 
   const adminList = adminService.list(
     { accountId: 'admin-demo-1' },
-    { candidateNameOrMobile: '13900001111', status: 'new', page: 1, pageSize: 10 },
+    { candidateNameOrMobile: '13900001111', status: 'pending_assignment', page: 1, pageSize: 10 },
   );
   assert.equal(adminList.pagination.totalItems, 1);
   assert.equal(adminList.items[0]?.leadId, created.leadId);
   assert.equal(adminList.items[0]?.applicationStatus, 'submitted');
-  assert.equal(adminList.items[0]?.leadStatus, 'new');
+  assert.equal(adminList.items[0]?.leadStatus, 'pending_assignment');
+  assert.equal(adminList.items[0]?.source, 'candidate_apply');
+  assert.equal(typeof adminList.items[0]?.statusStartedAt, 'string');
+  assert.equal(adminList.items[0]?.statusDurationDays, 0);
   assert.equal(JSON.stringify(adminList.items[0]).includes('13900001111'), false);
 }
 
@@ -220,11 +223,13 @@ function runAdminApplicationLeadsContract() {
   assert.equal(list.items.length, 3);
   assert.equal(list.items[0]?.leadId, 'lead-demo-3');
   assert.equal(list.items[0]?.applicationStatus, 'viewed');
-  assert.equal(list.items[0]?.leadStatus, 'pending_follow');
+  assert.equal(list.items[0]?.leadStatus, 'following');
   assert.equal(list.items[0]?.job.title, '运营助理');
   assert.equal(list.items[0]?.company.companyName, '暖益科技有限公司');
   assert.equal(list.items[0]?.candidate.mobileMasked, '138****5678');
   assert.equal(typeof list.items[0]?.latestUpdatedAt, 'string');
+  assert.equal(typeof list.items[0]?.statusStartedAt, 'string');
+  assert.equal(typeof list.items[0]?.statusDurationDays, 'number');
 
   const pageTwo = service.list({ accountId: 'admin-demo-1' }, { page: 2, pageSize: 1 });
   assert.equal(pageTwo.pagination.totalItems, 3);
@@ -237,7 +242,7 @@ function runAdminApplicationLeadsContract() {
       candidateNameOrMobile: '13812345678',
       companyName: '暖益科技',
       jobTitle: '客服',
-      status: 'new',
+      status: 'pending_assignment',
       city: '杭州市',
       submittedFrom: '2026-07-01T00:00:00.000Z',
       submittedTo: '2026-07-01T23:59:59.999Z',
@@ -254,14 +259,59 @@ function runAdminApplicationLeadsContract() {
   assert.equal(detail.leadId, 'lead-demo-1');
   assert.equal(detail.resumeSummary.name, '林小暖');
   assert.equal(detail.followRecords.length, 0);
+  assert.equal(detail.followUpRecords.length, 0);
   assert.equal(detail.statusHistory[0]?.toStatus, 'submitted');
   assert.equal(JSON.stringify(detail).includes('13812345678'), false);
   assert.equal(JSON.stringify(detail).includes('330106199001011234'), false);
+}
+
+function runAdminLeadStateMachineContract() {
+  const domain = createDomain();
+  const service = new AdminApplicationLeadApplicationService(domain);
+  const scope = { accountId: 'admin-demo-1' };
+
+  const assigned = service.assign(scope, 'lead-demo-1', { assignedTo: 'service-staff-1' });
+  assert.equal(assigned.leadStatus, 'pending_follow');
+  assert.equal(assigned.assignedTo, 'service-staff-1');
+  assert.equal(assigned.assignedStaffId, 'service-staff-1');
+  assert.equal(assigned.statusDurationDays, 0);
+  assert.equal(typeof assigned.statusStartedAt, 'string');
+
+  const reassigned = service.assign(scope, 'lead-demo-1', { assignedTo: 'service-staff-2' });
+  assert.equal(reassigned.leadStatus, 'pending_follow');
+  assert.equal(reassigned.assignedTo, 'service-staff-2');
+  assert.equal(reassigned.followUpRecords.length, 0);
+
+  const firstFollow = service.follow(scope, 'lead-demo-1', {
+    contactTarget: 'candidate',
+    note: '已电话沟通，候选人愿意等待企业反馈',
+    demandTags: ['稳定就业'],
+    nextFollowAt: '2026-07-03T09:00:00.000Z',
+  });
+  assert.equal(firstFollow.leadStatus, 'following');
+  assert.equal(firstFollow.followUpRecords.length, 1);
+  assert.equal(firstFollow.followRecords.length, 1);
+  assert.equal(firstFollow.followUpRecords[0]?.contactResult, 'follow_recorded');
+  assert.equal(firstFollow.followUpRecords[0]?.operatorId, 'admin-demo-1');
+  assert.equal(firstFollow.latestRemark, '已电话沟通，候选人愿意等待企业反馈');
+
+  const secondFollow = service.follow(scope, 'lead-demo-1', {
+    contactTarget: 'enterprise',
+    note: '企业 HR 表示明天查看简历',
+  });
+  assert.equal(secondFollow.leadStatus, 'following');
+  assert.equal(secondFollow.followUpRecords.length, 2);
+
+  const completed = service.complete(scope, 'lead-demo-1', { completionReason: 'matched_success' });
+  assert.equal(completed.leadStatus, 'completed');
+  assert.equal(completed.completionReason, 'matched_success');
+  assert.equal(completed.followUpRecords.length, 2);
 }
 
 runMiniappResumeContract();
 runMiniappApplicationCreateContract();
 runEnterpriseApplicationsContract();
 runAdminApplicationLeadsContract();
+runAdminLeadStateMachineContract();
 
 console.log('resume lead api contract regression passed');
