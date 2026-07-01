@@ -1,6 +1,7 @@
 import { Controller, Get, Headers, Inject, Param, Query } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
+import { AdminLeadQuery } from '../../../domain/applications/resume-lead.domain-service';
 import { AdminApplicationLeadApplicationService } from './application-lead.application-service';
 import { AdminApplicationLeadDetailDto, AdminApplicationLeadListItemDto } from './application-lead.dto';
 
@@ -14,7 +15,7 @@ export class AdminApplicationLeadController {
   @Get()
   list(
     @Headers('x-admin-session-account-id') accountId: string | undefined,
-    @Query() query: { page?: string; pageSize?: string },
+    @Query() query: AdminLeadQuery,
   ): ApiResponseDto<PageResponseDto<AdminApplicationLeadListItemDto>> {
     return ok(this.applicationService.list({ accountId }, query));
   }

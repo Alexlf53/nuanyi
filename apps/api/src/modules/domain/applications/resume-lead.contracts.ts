@@ -147,7 +147,7 @@ export interface ApplicationLeadRecord {
 export interface ResumeLeadRepositoryPort {
   getResumeByUserId(userId: string): ResumeRecord | null;
   saveResume(resume: ResumeRecord): ResumeRecord;
-  listApplicationsByCompany(companyId: string): ApplicationRecord[];
+  listApplications(): ApplicationRecord[];
   getApplicationById(applicationId: string): ApplicationRecord | null;
   listLeads(): ApplicationLeadRecord[];
   getLeadById(leadId: string): ApplicationLeadRecord | null;

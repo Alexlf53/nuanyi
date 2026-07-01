@@ -1,6 +1,7 @@
 import { Controller, Get, Headers, Inject, Param, Query } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
+import { EnterpriseApplicationQuery } from '../../../domain/applications/resume-lead.domain-service';
 import { EnterpriseApplicationApplicationService } from './application.application-service';
 import { EnterpriseApplicationDetailDto, EnterpriseApplicationListItemDto } from './application.dto';
 
@@ -15,7 +16,7 @@ export class EnterpriseApplicationController {
   list(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
-    @Query() query: { page?: string; pageSize?: string },
+    @Query() query: EnterpriseApplicationQuery,
   ): ApiResponseDto<PageResponseDto<EnterpriseApplicationListItemDto>> {
     return ok(this.applicationService.list({ companyId, accountId }, query));
   }

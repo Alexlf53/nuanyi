@@ -18,6 +18,7 @@ function runMiniappResumeContract() {
   assert.equal(current.basicInfo.mobile, '13812345678');
   assert.equal(current.disabilityInfo.disabilityCertificateNumber, undefined);
   assert.deepEqual(current.missingRequiredFields, ['workExperienceOrEducation']);
+  assert.deepEqual(current.completion.missingItems, ['workExperienceOrEducation']);
   assert.equal(current.attachments[0]?.storageUrl, undefined);
 
   const updated = service.saveCurrent(
@@ -43,6 +44,23 @@ function runMiniappResumeContract() {
 
   assert.equal(updated.completenessScore, 100);
   assert.deepEqual(updated.missingRequiredFields, []);
+  assert.equal(updated.completion.score, 100);
+  assert.deepEqual(updated.completion.missingItems, []);
+
+  const partial = service.saveCurrent(
+    { userId: 'user-new-query' },
+    {
+      basicInfo: { name: '许新暖', mobile: '13900001111' },
+      jobExpectations: [
+        {
+          expectationId: 'expectation-partial',
+          title: '运营',
+          cities: ['宁波市'],
+        },
+      ],
+    },
+  );
+  assert.deepEqual(partial.completion.missingItems, ['disabilityInfo', 'workExperienceOrEducation']);
 }
 
 function runEnterpriseApplicationsContract() {
@@ -52,13 +70,46 @@ function runEnterpriseApplicationsContract() {
   assert.throws(() => service.list({ companyId: '', accountId: 'enterprise-account-1' }, {}), /Enterprise scope is required/);
 
   const list = service.list({ companyId: 'company-demo-1', accountId: 'enterprise-account-1' }, { page: 1, pageSize: 10 });
-  assert.equal(list.items.length, 1);
-  assert.equal(list.pagination.totalItems, 1);
-  assert.equal(list.items[0]?.applicationId, 'application-demo-1');
-  assert.equal(list.items[0]?.job.title, '客服专员');
+  assert.equal(list.items.length, 3);
+  assert.equal(list.pagination.totalItems, 3);
+  assert.equal(list.items[0]?.applicationId, 'application-demo-3');
+  assert.equal(list.items[0]?.job.title, '运营助理');
   assert.equal(list.items[0]?.resumeSummary.mobileMasked, '138****5678');
   assert.equal(JSON.stringify(list.items[0]).includes('13812345678'), false);
   assert.equal(JSON.stringify(list.items[0]).includes('330106199001011234'), false);
+
+  const keyword = service.list(
+    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
+    { keyword: '林小暖', page: 1, pageSize: 10 },
+  );
+  assert.deepEqual(
+    keyword.items.map((item) => item.applicationId),
+    ['application-demo-3', 'application-demo-1'],
+  );
+
+  const candidateName = service.list(
+    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
+    { candidateName: '周小益', page: 1, pageSize: 10 },
+  );
+  assert.deepEqual(
+    candidateName.items.map((item) => item.applicationId),
+    ['application-demo-2'],
+  );
+
+  const filtered = service.list(
+    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
+    {
+      jobTitle: '客服',
+      status: 'submitted',
+      resumeExperience: '3年',
+      resumeEducation: '大专',
+      page: 1,
+      pageSize: 1,
+    },
+  );
+  assert.equal(filtered.pagination.totalItems, 1);
+  assert.equal(filtered.pagination.totalPages, 1);
+  assert.equal(filtered.items[0]?.applicationId, 'application-demo-1');
 
   const detail = service.getDetail(
     { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
@@ -82,14 +133,38 @@ function runAdminApplicationLeadsContract() {
   assert.throws(() => service.list({ accountId: '' }, {}), /Admin scope is required/);
 
   const list = service.list({ accountId: 'admin-demo-1' }, { page: 1, pageSize: 10 });
-  assert.equal(list.items.length, 1);
-  assert.equal(list.items[0]?.leadId, 'lead-demo-1');
-  assert.equal(list.items[0]?.applicationStatus, 'submitted');
-  assert.equal(list.items[0]?.leadStatus, 'new');
-  assert.equal(list.items[0]?.job.title, '客服专员');
+  assert.equal(list.items.length, 3);
+  assert.equal(list.items[0]?.leadId, 'lead-demo-3');
+  assert.equal(list.items[0]?.applicationStatus, 'viewed');
+  assert.equal(list.items[0]?.leadStatus, 'pending_follow');
+  assert.equal(list.items[0]?.job.title, '运营助理');
   assert.equal(list.items[0]?.company.companyName, '暖益科技有限公司');
   assert.equal(list.items[0]?.candidate.mobileMasked, '138****5678');
   assert.equal(typeof list.items[0]?.latestUpdatedAt, 'string');
+
+  const pageTwo = service.list({ accountId: 'admin-demo-1' }, { page: 2, pageSize: 1 });
+  assert.equal(pageTwo.pagination.totalItems, 3);
+  assert.equal(pageTwo.pagination.totalPages, 3);
+  assert.equal(pageTwo.items[0]?.leadId, 'lead-demo-2');
+
+  const filtered = service.list(
+    { accountId: 'admin-demo-1' },
+    {
+      candidateNameOrMobile: '13812345678',
+      companyName: '暖益科技',
+      jobTitle: '客服',
+      status: 'new',
+      city: '杭州市',
+      submittedFrom: '2026-07-01T00:00:00.000Z',
+      submittedTo: '2026-07-01T23:59:59.999Z',
+      page: 1,
+      pageSize: 10,
+    },
+  );
+  assert.deepEqual(
+    filtered.items.map((item) => item.leadId),
+    ['lead-demo-1'],
+  );
 
   const detail = service.getDetail({ accountId: 'admin-demo-1' }, 'lead-demo-1');
   assert.equal(detail.leadId, 'lead-demo-1');

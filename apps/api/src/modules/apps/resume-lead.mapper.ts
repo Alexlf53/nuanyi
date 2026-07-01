@@ -39,6 +39,10 @@ export function toPublicResume(resume: ResumeRecord) {
       fileSize: attachment.fileSize,
       uploadedAt: attachment.uploadedAt,
     })),
+    completion: {
+      score: resume.completenessScore,
+      missingItems: resume.missingRequiredFields,
+    },
     completenessScore: resume.completenessScore,
     missingRequiredFields: resume.missingRequiredFields,
     updatedAt: resume.updatedAt,

@@ -8,17 +8,26 @@ import {
 
 const now = '2026-07-01T09:00:00.000Z';
 
-function createDemoResume(): ResumeRecord {
+function createDemoResume(input: {
+  resumeId: string;
+  userId: string;
+  name: string;
+  mobile: string;
+  highestEducation: string;
+  workYears: string;
+  expectationTitle: string;
+  city: string;
+}): ResumeRecord {
   return {
-    resumeId: 'resume-demo-1',
-    userId: 'user-demo-1',
+    resumeId: input.resumeId,
+    userId: input.userId,
     basicInfo: {
-      name: '林小暖',
-      mobile: '13812345678',
+      name: input.name,
+      mobile: input.mobile,
       gender: '女',
       birthMonth: '1990-01',
-      highestEducation: '大专',
-      workYears: '3年',
+      highestEducation: input.highestEducation,
+      workYears: input.workYears,
     },
     disabilityInfo: {
       disabilityType: '肢体残疾',
@@ -29,8 +38,8 @@ function createDemoResume(): ResumeRecord {
     jobExpectations: [
       {
         expectationId: 'expectation-demo-1',
-        title: '客服专员',
-        cities: ['杭州市'],
+        title: input.expectationTitle,
+        cities: [input.city],
         salaryExpectation: '5000-8000',
         industries: ['生活服务'],
       },
@@ -44,7 +53,7 @@ function createDemoResume(): ResumeRecord {
     attachments: [
       {
         attachmentId: 'attachment-demo-1',
-        fileName: '林小暖-简历.pdf',
+        fileName: `${input.name}-简历.pdf`,
         fileType: 'application/pdf',
         fileSize: 204800,
         storageUrl: 'oss://private/resumes/demo.pdf',
@@ -57,49 +66,64 @@ function createDemoResume(): ResumeRecord {
   };
 }
 
-function createDemoApplication(resume: ResumeRecord): ApplicationRecord {
+function createDemoApplication(
+  resume: ResumeRecord,
+  input: {
+    applicationId: string;
+    companyId: string;
+    companyName: string;
+    jobId: string;
+    jobTitle: string;
+    status: ApplicationStatus;
+    submittedAt: string;
+    updatedAt: string;
+  },
+): ApplicationRecord {
   return {
-    applicationId: 'application-demo-1',
+    applicationId: input.applicationId,
     userId: resume.userId,
-    companyId: 'company-demo-1',
-    companyName: '暖益科技有限公司',
-    jobId: 'job-demo-1',
+    companyId: input.companyId,
+    companyName: input.companyName,
+    jobId: input.jobId,
     jobGroupId: 'job-group-demo-1',
-    jobTitle: '客服专员',
-    resumeSnapshotId: 'resume-snapshot-demo-1',
+    jobTitle: input.jobTitle,
+    resumeSnapshotId: `resume-snapshot-${input.applicationId}`,
     resumeSnapshot: resume,
-    status: ApplicationStatus.Submitted,
+    status: input.status,
     statusSource: 'system',
     sourceOperator: 'system',
-    submittedAt: '2026-07-01T08:30:00.000Z',
-    updatedAt: now,
+    submittedAt: input.submittedAt,
+    updatedAt: input.updatedAt,
     statusHistory: [
       {
         historyId: 'application-history-demo-1',
-        toStatus: ApplicationStatus.Submitted,
+        toStatus: input.status,
         sourceType: 'system',
         operatorId: 'system',
         remark: '求职者投递职位',
-        createdAt: '2026-07-01T08:30:00.000Z',
+        createdAt: input.submittedAt,
       },
     ],
   };
 }
 
-function createDemoLead(application: ApplicationRecord): ApplicationLeadRecord {
+function createDemoLead(
+  application: ApplicationRecord,
+  input: { leadId: string; leadStatus: DeliveryLeadStatus; priority?: 'normal' | 'high' },
+): ApplicationLeadRecord {
   return {
-    leadId: 'lead-demo-1',
+    leadId: input.leadId,
     applicationId: application.applicationId,
     userId: application.userId,
     candidateName: application.resumeSnapshot.basicInfo.name,
-    candidateMobileMasked: '138****5678',
+    candidateMobileMasked: maskMobile(application.resumeSnapshot.basicInfo.mobile),
     companyId: application.companyId,
     companyName: application.companyName,
     jobId: application.jobId,
     jobTitle: application.jobTitle,
     applicationStatus: application.status,
-    leadStatus: DeliveryLeadStatus.New,
-    priority: 'normal',
+    leadStatus: input.leadStatus,
+    priority: input.priority ?? 'normal',
     createdAt: application.submittedAt,
     updatedAt: application.updatedAt,
     followRecords: [],
@@ -112,13 +136,86 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
   private readonly leads = new Map<string, ApplicationLeadRecord>();
 
   constructor() {
-    const resume = createDemoResume();
-    const application = createDemoApplication(resume);
-    const lead = createDemoLead(application);
+    const rows = [
+      {
+        resume: createDemoResume({
+          resumeId: 'resume-demo-1',
+          userId: 'user-demo-1',
+          name: '林小暖',
+          mobile: '13812345678',
+          highestEducation: '大专',
+          workYears: '3年',
+          expectationTitle: '客服专员',
+          city: '杭州市',
+        }),
+        application: {
+          applicationId: 'application-demo-1',
+          companyId: 'company-demo-1',
+          companyName: '暖益科技有限公司',
+          jobId: 'job-demo-1',
+          jobTitle: '客服专员',
+          status: ApplicationStatus.Submitted,
+          submittedAt: '2026-07-01T08:30:00.000Z',
+          updatedAt: '2026-07-01T09:00:00.000Z',
+        },
+        lead: { leadId: 'lead-demo-1', leadStatus: DeliveryLeadStatus.New },
+      },
+      {
+        resume: createDemoResume({
+          resumeId: 'resume-demo-2',
+          userId: 'user-demo-2',
+          name: '周小益',
+          mobile: '13922223333',
+          highestEducation: '本科',
+          workYears: '5年',
+          expectationTitle: '行政专员',
+          city: '宁波市',
+        }),
+        application: {
+          applicationId: 'application-demo-2',
+          companyId: 'company-demo-1',
+          companyName: '暖益科技有限公司',
+          jobId: 'job-demo-2',
+          jobTitle: '行政专员',
+          status: ApplicationStatus.ContinueProcessing,
+          submittedAt: '2026-06-30T08:30:00.000Z',
+          updatedAt: '2026-07-01T10:00:00.000Z',
+        },
+        lead: { leadId: 'lead-demo-2', leadStatus: DeliveryLeadStatus.WaitingCompany },
+      },
+      {
+        resume: createDemoResume({
+          resumeId: 'resume-demo-3',
+          userId: 'user-demo-3',
+          name: '林小暖',
+          mobile: '13812345678',
+          highestEducation: '高中',
+          workYears: '1年',
+          expectationTitle: '运营助理',
+          city: '杭州市',
+        }),
+        application: {
+          applicationId: 'application-demo-3',
+          companyId: 'company-demo-1',
+          companyName: '暖益科技有限公司',
+          jobId: 'job-demo-3',
+          jobTitle: '运营助理',
+          status: ApplicationStatus.Viewed,
+          submittedAt: '2026-07-02T08:30:00.000Z',
+          updatedAt: '2026-07-02T09:00:00.000Z',
+        },
+        lead: { leadId: 'lead-demo-3', leadStatus: DeliveryLeadStatus.PendingFollow, priority: 'high' as const },
+      },
+    ];
 
-    this.resumes.set(resume.userId, resume);
-    this.applications.set(application.applicationId, application);
-    this.leads.set(lead.leadId, lead);
+    for (const row of rows) {
+      const application = createDemoApplication(row.resume, row.application);
+      const lead = createDemoLead(application, row.lead);
+
+      this.resumes.set(row.resume.userId, row.resume);
+      this.applications.set(application.applicationId, application);
+      this.leads.set(lead.leadId, lead);
+    }
   }
 
   getResumeByUserId(userId: string): ResumeRecord | null {
@@ -130,9 +227,8 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
     return resume;
   }
 
-  listApplicationsByCompany(companyId: string): ApplicationRecord[] {
+  listApplications(): ApplicationRecord[] {
     return [...this.applications.values()]
-      .filter((application) => application.companyId === companyId)
       .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
   }
 
@@ -147,4 +243,12 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
   getLeadById(leadId: string): ApplicationLeadRecord | null {
     return this.leads.get(leadId) ?? null;
   }
+}
+
+function maskMobile(mobile?: string): string | undefined {
+  if (!mobile || mobile.length < 7) {
+    return mobile;
+  }
+
+  return `${mobile.slice(0, 3)}****${mobile.slice(-4)}`;
 }

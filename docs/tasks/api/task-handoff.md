@@ -12,8 +12,102 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `RESUME-LEAD-API-CONTRACT-01` |
-| 任务状态 | 已定义小程序简历、企业投递/简历、平台投递线索最小 in-memory API 骨架；未接 Prisma、真实登录/RBAC、完整投递状态机 |
+| 当前任务 | `RESUME-LEAD-API-QUERY-02` |
+| 任务状态 | 已补企业投递列表、平台线索列表最小查询/分页契约，以及小程序简历 completion 响应；未接 Prisma、真实登录/RBAC、完整投递状态机 |
+
+## 本轮交接：RESUME-LEAD-API-QUERY-02（2026-07-01）
+
+### 基线与边界
+
+本轮继续使用上一刀干净 worktree/branch `codex/resume-lead-api-contract-01`，基线为 `e245d7e feat(api): add resume lead contract foundation`。
+
+本轮只改 `apps/api` 与本文档；未改企业端、平台端、小程序页面、shared-kernel、Prisma schema、根依赖/lockfile，未切 provider，未新增外部 DB/Redis 依赖。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/applications/resume-lead.repository.ts` | in-memory demo 数据从 1 条扩为 3 条，覆盖不同候选人、职位、状态、城市、更新时间，用于验证查询和分页。 |
+| `apps/api/src/modules/domain/applications/resume-lead.domain-service.ts` | 增加企业投递查询和平台线索查询过滤；默认保持最近更新时间倒序；分页结构保持 `{ items, pagination }`。 |
+| `apps/api/src/modules/apps/enterprise/applications/*` | 企业列表 query 类型补 `keyword/candidateName/jobTitle/status/experience/resumeExperience/education/resumeEducation/page/pageSize`。 |
+| `apps/api/src/modules/apps/admin/application-leads/*` | 平台线索列表 query 类型补 `keyword/candidateNameOrMobile/companyName/jobTitle/status/city/submittedFrom/submittedTo/page/pageSize`。 |
+| `apps/api/src/modules/apps/miniapp/resume/resume.dto.ts`、`apps/api/src/modules/apps/resume-lead.mapper.ts` | `GET/PUT /miniapp/resume/current` 响应新增 `completion: { score, missingItems }`；保留旧 `completenessScore/missingRequiredFields` 兼容字段。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 增加查询过滤、分页、倒序、脱敏、`completion.missingItems` 重算回归。 |
+
+### 查询契约
+
+企业端 `GET /api/v1/enterprise/applications`：
+
+| 参数 | 说明 |
+| --- | --- |
+| `keyword` | 模糊匹配候选人姓名、手机号、职位、企业、期望职位、期望城市。 |
+| `candidateName` | 模糊匹配候选人姓名。 |
+| `jobTitle` | 模糊匹配投递职位标题。 |
+| `status` | 精确匹配投递状态，当前复用 shared-kernel `ApplicationStatus`。 |
+| `experience` / `resumeExperience` | 模糊匹配简历工作年限；两个别名等价，优先使用 `resumeExperience`。 |
+| `education` / `resumeEducation` | 模糊匹配简历最高学历；两个别名等价，优先使用 `resumeEducation`。 |
+| `page`、`pageSize` | 默认 `1/20`，最大 `pageSize=100`。 |
+
+平台端 `GET /api/v1/admin/application-leads`：
+
+| 参数 | 说明 |
+| --- | --- |
+| `keyword` | 模糊匹配候选人、手机号、企业、职位、期望职位、城市。 |
+| `candidateNameOrMobile` | 模糊匹配候选人姓名、明文手机号或脱敏手机号。 |
+| `companyName` | 模糊匹配企业名称。 |
+| `jobTitle` | 模糊匹配职位标题。 |
+| `status` | 精确匹配线索状态或投递状态；当前复用 shared-kernel `DeliveryLeadStatus` / `ApplicationStatus`。 |
+| `city` | 模糊匹配求职期望城市。 |
+| `submittedFrom`、`submittedTo` | 按投递时间 ISO 字符串闭区间过滤。 |
+| `page`、`pageSize` | 默认 `1/20`，最大 `pageSize=100`。 |
+
+列表默认按最近更新时间倒序。响应仍为统一包裹 `{ success, data }`，`data.pagination` 保持 `page/pageSize/totalItems/totalPages`。
+
+### 前端 adapter 对接注意
+
+1. 小程序简历建议优先读 `data.completion.score` 和 `data.completion.missingItems`；旧字段 `completenessScore/missingRequiredFields` 本轮仍保留。
+2. 企业端和平台端列表手机号都只返回 `mobileMasked`；不要期待明文手机号。
+3. 企业端详情仍按 company scope 过滤；平台端详情仍要求 `x-admin-session-account-id`。
+4. 当前错误仍是普通 Nest/Error 路径，后续要统一结构化 401/403/404/400 映射。
+
+### 公共底座判断
+
+1. 本轮没有新增投递/线索状态，继续复用 shared-kernel 已有 `ApplicationStatus`、`DeliveryLeadStatus`。
+2. 查询 DTO 和简历 completion 字段属于跨端契约，但 shared-kernel 暂未有稳定 Resume/Application/Lead DTO；本轮按任务边界留在 API，后续 `RESUME-LEAD-SHARED-KERNEL-01` 迁入。
+3. 未实现状态迁移、面试、消息、待办，不引入新的业务状态机。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 先红后绿；红灯为缺 `completion.missingItems` 和查询过滤，修复后通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+
+### 服务状态
+
+本轮修改了 API 运行时代码和接口 query 行为。当前在隔离 worktree 完成，没有重启 3001，避免影响主测；集成到主测环境后需要由老梁统一重启 API，再验证 `/api/v1/health` 和列表接口。
+
+### 未完成风险
+
+1. 查询仍是 in-memory 过滤，不是 Prisma where/index；生产落库时需要把同一查询语义下推到 repository adapter。
+2. 当前 demo repository 仅用于前端 adapter 对接，不代表真实业务数据。
+3. 正式 session/RBAC/data scope 未完成；当前仍是临时 header。
+4. 查询 DTO 尚未进入 shared-kernel；前端接入前建议按本 handoff 固定字段名，避免自行发明别名。
+5. 投递创建、重复投递校验、状态迁移、面试、消息/待办仍不是本轮范围。
+
+### 下一刀建议
+
+1. `RESUME-LEAD-SHARED-KERNEL-01`：抽稳定 Resume/Application/Lead DTO 和 query DTO 到 shared-kernel。
+2. `APPLICATION-CREATE-API-01`：做小程序投递前置校验与投递创建事务。
+3. `RESUME-LEAD-ERROR-MAPPER-01`：统一 401/403/404/400/409 结构化错误语义。
+4. `RESUME-LEAD-PRISMA-01`：Prisma schema/repository adapter，保证查询和分页可落库。
+
+### Git 状态
+
+完成后待提交文件应仅包含 `apps/api` 查询契约/测试与本文档。
 
 ## 本轮交接：RESUME-LEAD-API-CONTRACT-01（2026-07-01）
 

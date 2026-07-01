@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
-import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
+import { AdminLeadQuery, ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import { toAdminLeadDetail, toAdminLeadListItem } from '../../resume-lead.mapper';
 import { AdminApplicationLeadDetailDto, AdminApplicationLeadListItemDto } from './application-lead.dto';
 
@@ -13,7 +13,7 @@ export class AdminApplicationLeadApplicationService {
 
   list(
     scope: { accountId: string | undefined },
-    query: { page?: string | number; pageSize?: string | number },
+    query: AdminLeadQuery,
   ): PageResponseDto<AdminApplicationLeadListItemDto> {
     const page = this.domainService.listAdminLeads(scope, query);
 

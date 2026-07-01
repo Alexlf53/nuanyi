@@ -34,6 +34,10 @@ export interface MiniappResumeDto {
     fileSize: number;
     uploadedAt: string;
   }>;
+  completion: {
+    score: number;
+    missingItems: string[];
+  };
   completenessScore: number;
   missingRequiredFields: string[];
   updatedAt: string;
