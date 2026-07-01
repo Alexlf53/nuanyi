@@ -9,7 +9,7 @@ import { AdminPageShell } from '../shared/admin-page-shell';
 import {
   canApproveCompany,
   canRejectCompany,
-  companyOnboardingDetailSections,
+  getCompanyOnboardingDetailSections,
   getCompanyOnboardingStatusColor,
   getCompanyOnboardingStatusLabel,
 } from './audit.model';
@@ -77,6 +77,17 @@ function renderDetailValue(
   }
 
   return String(value ?? '无');
+}
+
+function renderDetailStatus(company: CompanyOnboardingReviewRow) {
+  return (
+    <span className="admin-status-text">
+      <span
+        className={`admin-status-dot admin-status-dot-${getCompanyOnboardingStatusColor(company.status)}`}
+      />
+      <Text strong>{getCompanyOnboardingStatusLabel(company.status)}</Text>
+    </span>
+  );
 }
 
 function getDetailFieldSpan(field: CompanyOnboardingDetailField) {
@@ -215,11 +226,7 @@ export function CompanyDetailPage() {
           <Link href="/audit/company-onboarding">
             <Button icon={<ArrowLeftOutlined />}>返回列表</Button>
           </Link>
-          {company ? (
-            <Tag color={getCompanyOnboardingStatusColor(company.status)}>
-              {getCompanyOnboardingStatusLabel(company.status)}
-            </Tag>
-          ) : null}
+          {company ? renderDetailStatus(company) : null}
         </div>
 
         {isLoading ? (
@@ -242,7 +249,7 @@ export function CompanyDetailPage() {
           </Card>
         ) : company ? (
           <div className="admin-detail-sections">
-            {companyOnboardingDetailSections.map((section) => (
+            {getCompanyOnboardingDetailSections(company).map((section) => (
               <Card key={section.title} title={section.title}>
                 <div className="admin-detail-field-grid">
                   {section.fields.map((field) => (

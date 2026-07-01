@@ -5,6 +5,7 @@ import type {
   AccessibilityTag,
   CompanyIndustry,
   CompanyNature,
+  CompanyOnboardingAuditPolicy,
   CompanyOnboardingReviewRow,
   CompanyOnboardingTabKey,
 } from './audit.model';
@@ -12,6 +13,8 @@ import {
   accessibilityTagValues,
   companyIndustryValues,
   companyNatureValues,
+  getCompanyOnboardingAuditPolicySummary,
+  resolveCompanyOnboardingAuditPolicy,
 } from './audit.model';
 
 type AuditType = 'company_onboarding';
@@ -41,6 +44,10 @@ type CompanyOnboardingAuditTaskDto = {
   reviewedAt?: string;
   updatedAt?: string;
   reviewerId?: string;
+  auditPolicy?: Partial<CompanyOnboardingAuditPolicy>;
+  enableThirdPartyVerification?: boolean;
+  enablePlatformAudit?: boolean;
+  thirdPartyVerificationResult?: string;
   riskResult?: string;
   rejectReason?: string;
 };
@@ -336,7 +343,10 @@ function getFileUrl(file: FileAssetDto | undefined) {
   return file?.fileUrl ?? '';
 }
 
-function getAuditStatus(task: CompanyOnboardingAuditTaskDto): CompanyOnboardingAuditStatus {
+function getAuditStatus(
+  task: CompanyOnboardingAuditTaskDto,
+  policy: CompanyOnboardingAuditPolicy,
+): CompanyOnboardingAuditStatus {
   const value = task.status || task.authStatus;
 
   if (
@@ -348,11 +358,37 @@ function getAuditStatus(task: CompanyOnboardingAuditTaskDto): CompanyOnboardingA
     return value;
   }
 
+  if (!policy.enablePlatformAudit) {
+    return AuditStatus.Approved;
+  }
+
   return AuditStatus.PlatformPending;
+}
+
+function getAuditPolicy(task: CompanyOnboardingAuditTaskDto): CompanyOnboardingAuditPolicy {
+  return resolveCompanyOnboardingAuditPolicy({
+    ...task.auditPolicy,
+    enableThirdPartyVerification:
+      task.enableThirdPartyVerification ?? task.auditPolicy?.enableThirdPartyVerification,
+    enablePlatformAudit: task.enablePlatformAudit ?? task.auditPolicy?.enablePlatformAudit,
+  });
+}
+
+function getThirdPartyResult(task: CompanyOnboardingAuditTaskDto, policy: CompanyOnboardingAuditPolicy) {
+  if (!policy.enableThirdPartyVerification) {
+    return 'P0 未启用第三方认证';
+  }
+
+  return task.thirdPartyVerificationResult ?? '第三方认证结果待 API 字段补充';
+}
+
+function getRiskResult(task: CompanyOnboardingAuditTaskDto) {
+  return task.riskResult ?? 'P0 企业入驻不进入风控复核';
 }
 
 function toCompanyOnboardingRow(task: CompanyOnboardingAuditTaskDto): CompanyOnboardingReviewRow {
   const fallback = '详情中查看';
+  const auditPolicy = getAuditPolicy(task);
 
   return {
     key: task.auditTaskId,
@@ -372,18 +408,21 @@ function toCompanyOnboardingRow(task: CompanyOnboardingAuditTaskDto): CompanyOnb
     contactEmail: fallback,
     submittedAt: formatBusinessDateTime(task.submittedAt),
     submittedDate: getSubmittedDate(task.submittedAt),
-    status: getAuditStatus(task),
+    status: getAuditStatus(task, auditPolicy),
     legalPerson: fallback,
     businessLicenseFileName: fallback,
     businessLicenseFileUrl: '',
-    thirdPartyResult: '暂无第三方认证结果',
-    riskResult: task.riskResult ?? '暂无风控结果',
+    auditPolicy,
+    auditPolicySummary: getCompanyOnboardingAuditPolicySummary(auditPolicy),
+    thirdPartyResult: getThirdPartyResult(task, auditPolicy),
+    riskResult: getRiskResult(task),
     rejectReason: task.rejectReason,
   };
 }
 
 function toCompanyOnboardingDetail(task: CompanyOnboardingAuditTaskDetailDto): CompanyOnboardingReviewRow {
   const { company } = task;
+  const auditPolicy = getAuditPolicy(task);
 
   return {
     key: task.auditTaskId,
@@ -403,12 +442,14 @@ function toCompanyOnboardingDetail(task: CompanyOnboardingAuditTaskDetailDto): C
     contactEmail: company.contactEmail ?? '未填写',
     submittedAt: formatBusinessDateTime(task.submittedAt),
     submittedDate: getSubmittedDate(task.submittedAt),
-    status: getAuditStatus(task),
+    status: getAuditStatus(task, auditPolicy),
     legalPerson: company.legalPersonName,
     businessLicenseFileName: getFileName(company.businessLicenseFile, '未上传营业执照'),
     businessLicenseFileUrl: getFileUrl(company.businessLicenseFile),
-    thirdPartyResult: '企业资料已由详情接口返回，第三方认证结果待 API 字段补充',
-    riskResult: task.riskResult ?? '未命中异常风险',
+    auditPolicy,
+    auditPolicySummary: getCompanyOnboardingAuditPolicySummary(auditPolicy),
+    thirdPartyResult: getThirdPartyResult(task, auditPolicy),
+    riskResult: getRiskResult(task),
     rejectReason: task.rejectReason,
   };
 }
@@ -416,7 +457,7 @@ function toCompanyOnboardingDetail(task: CompanyOnboardingAuditTaskDetailDto): C
 function toMutationResult(task: CompanyOnboardingAuditTaskDto): CompanyOnboardingMutationResult {
   return {
     reviewId: task.auditTaskId,
-    status: getAuditStatus(task),
+    status: getAuditStatus(task, getAuditPolicy(task)),
     rejectReason: task.rejectReason,
   };
 }

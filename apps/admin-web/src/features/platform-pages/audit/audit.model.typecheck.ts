@@ -3,6 +3,8 @@ import {
   canApproveCompany,
   canRejectCompany,
   companyOnboardingTabs,
+  companyOnboardingAuditPolicy,
+  companyOnboardingDetailSections,
   filterCompanyOnboardingRows,
   searchCompanyOnboardingRows,
 } from './audit.model';
@@ -47,6 +49,11 @@ if (COMPANY_AUDIT_TABLE_SCROLL_X < 1200) {
 
 const fixtureRows: CompanyOnboardingReviewRow[] = [
   {
+    auditPolicy: {
+      enableThirdPartyVerification: false,
+      enablePlatformAudit: true,
+    },
+    auditPolicySummary: '第三方认证关闭 · 平台审核开启',
     key: 'audit-company-1',
     companyName: '测试企业有限公司',
     companyShortName: '测试企业',
@@ -72,6 +79,11 @@ const fixtureRows: CompanyOnboardingReviewRow[] = [
     riskResult: '测试风控结果',
   },
   {
+    auditPolicy: {
+      enableThirdPartyVerification: false,
+      enablePlatformAudit: true,
+    },
+    auditPolicySummary: '第三方认证关闭 · 平台审核开启',
     key: 'audit-company-2',
     companyName: '已通过企业有限公司',
     companyShortName: '已通过企业',
@@ -97,6 +109,11 @@ const fixtureRows: CompanyOnboardingReviewRow[] = [
     riskResult: '测试风控结果',
   },
   {
+    auditPolicy: {
+      enableThirdPartyVerification: false,
+      enablePlatformAudit: true,
+    },
+    auditPolicySummary: '第三方认证关闭 · 平台审核开启',
     key: 'audit-company-3',
     companyName: '已驳回企业有限公司',
     companyShortName: '已驳回企业',
@@ -122,15 +139,57 @@ const fixtureRows: CompanyOnboardingReviewRow[] = [
     riskResult: '测试风控结果',
     rejectReason: '测试驳回原因',
   },
+  {
+    auditPolicy: {
+      enableThirdPartyVerification: false,
+      enablePlatformAudit: false,
+    },
+    auditPolicySummary: '第三方认证关闭 · 平台审核关闭',
+    key: 'audit-company-direct-approved',
+    companyName: '免平台审核企业有限公司',
+    companyShortName: '免平台审核企业',
+    creditCode: '91310000TEST000004',
+    logoFileName: '免平台审核企业 Logo.png',
+    logoUrl: 'https://assets.nuanyi.local/company/logo-direct-approved.png',
+    industry: '教育培训',
+    companyNature: '民营企业',
+    registeredAddress: '上海市测试路 4 号',
+    accessibilityTags: ['岗位适配评估'],
+    recruitmentContactName: '免审联系人',
+    recruitmentContactMobile: '13400008888',
+    landlinePhone: '02142345678',
+    wechatId: 'direct-approved-recruiter',
+    contactEmail: 'direct-approved@test.example',
+    submittedAt: '2026-06-29 13:53:00',
+    submittedDate: '2026-06-29',
+    status: AuditStatus.Approved,
+    legalPerson: '免审法人',
+    businessLicenseFileName: '免审营业执照.png',
+    businessLicenseFileUrl: 'https://assets.nuanyi.local/company/license-direct-approved.png',
+    thirdPartyResult: 'P0 未启用第三方认证',
+    riskResult: 'P0 企业入驻不进入风控复核',
+  },
 ];
+
+if (companyOnboardingAuditPolicy.enableThirdPartyVerification !== false) {
+  throw new Error('Company onboarding P0 must default enableThirdPartyVerification to false.');
+}
+
+if (typeof companyOnboardingAuditPolicy.enablePlatformAudit !== 'boolean') {
+  throw new Error('Company onboarding audit policy must expose enablePlatformAudit as a boolean.');
+}
 
 const pendingRows = filterCompanyOnboardingRows(fixtureRows, 'pending');
 if (!pendingRows.every((row) => canApproveCompany(row.status) && canRejectCompany(row.status))) {
   throw new Error('Pending company onboarding rows must be approvable and rejectable in mock UI.');
 }
 
-if (!pendingRows.every((row) => row.status === AuditStatus.PlatformPending || row.status === AuditStatus.RiskReview)) {
-  throw new Error('Pending tab must be driven by shared AuditStatus codes, not Chinese labels.');
+if (!pendingRows.every((row) => row.status === AuditStatus.PlatformPending)) {
+  throw new Error('Pending tab must only include platform_pending in P0, not risk_review or direct approved rows.');
+}
+
+if (canApproveCompany(AuditStatus.RiskReview) || canRejectCompany(AuditStatus.RiskReview)) {
+  throw new Error('Company onboarding P0 must not expose risk_review as a main review action state.');
 }
 
 const allRows = filterCompanyOnboardingRows(fixtureRows, 'all');
@@ -227,6 +286,17 @@ if (!listEnvelope.success || listEnvelope.data.items.length !== fixtureRows.leng
 const businessDateTimePattern = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 if (!fixtureRows.every((row) => businessDateTimePattern.test(row.submittedAt))) {
   throw new Error('Company onboarding business time must use YYYY-MM-DD HH:mm:ss.');
+}
+
+const materialSection = companyOnboardingDetailSections.find((section) => section.title === '证照信息/材料信息');
+const materialFieldLabels = materialSection?.fields.map((field) => field.label) ?? [];
+if (materialFieldLabels.includes('第三方认证结果') || materialFieldLabels.includes('风控结果')) {
+  throw new Error('Company onboarding detail fields must be derived from audit policy, not always show third-party/risk as main flow.');
+}
+
+const directApprovedRows = fixtureRows.filter((row) => row.auditPolicy.enablePlatformAudit === false);
+if (!directApprovedRows.every((row) => row.status === AuditStatus.Approved)) {
+  throw new Error('When platform audit is disabled, submitted company onboarding rows may be directly approved.');
 }
 
 const logEnvelope = {

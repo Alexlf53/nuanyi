@@ -11,6 +11,33 @@ export type CompanyOnboardingReviewStatus =
 
 export type CompanyOnboardingTabKey = 'pending' | 'all';
 
+export type CompanyOnboardingAuditPolicy = {
+  enableThirdPartyVerification: boolean;
+  enablePlatformAudit: boolean;
+};
+
+export const companyOnboardingAuditPolicy: CompanyOnboardingAuditPolicy = {
+  enableThirdPartyVerification: process.env.NEXT_PUBLIC_ENABLE_THIRD_PARTY_VERIFICATION === 'true',
+  enablePlatformAudit: process.env.NEXT_PUBLIC_ENABLE_PLATFORM_AUDIT !== 'false',
+};
+
+export function resolveCompanyOnboardingAuditPolicy(
+  value?: Partial<CompanyOnboardingAuditPolicy> | null,
+): CompanyOnboardingAuditPolicy {
+  return {
+    enableThirdPartyVerification:
+      value?.enableThirdPartyVerification ?? companyOnboardingAuditPolicy.enableThirdPartyVerification,
+    enablePlatformAudit: value?.enablePlatformAudit ?? companyOnboardingAuditPolicy.enablePlatformAudit,
+  };
+}
+
+export function getCompanyOnboardingAuditPolicySummary(policy: CompanyOnboardingAuditPolicy) {
+  const thirdPartyLabel = policy.enableThirdPartyVerification ? '第三方认证开启' : '第三方认证关闭';
+  const platformLabel = policy.enablePlatformAudit ? '平台审核开启' : '平台审核关闭';
+
+  return `${thirdPartyLabel} · ${platformLabel}`;
+}
+
 // 行业/企业性质选项临时镜像企业端 PRD 与字段契约；真实来源后续应迁移到 API/shared-kernel 的共享 schema。
 export const companyIndustryValues = [
   '互联网/软件/信息技术',
@@ -91,6 +118,8 @@ export type CompanyOnboardingReviewRow = {
   status: CompanyOnboardingReviewStatus;
   businessLicenseFileName: string;
   businessLicenseFileUrl: string;
+  auditPolicy: CompanyOnboardingAuditPolicy;
+  auditPolicySummary: string;
   thirdPartyResult: string;
   riskResult: string;
   rejectReason?: string;
@@ -119,6 +148,7 @@ export const companyOnboardingDetailSections: Array<{
       { label: '企业性质/形式', key: 'companyNature' },
       { label: '注册地址', key: 'registeredAddress' },
       { label: '无障碍办公标签', key: 'accessibilityTags', type: 'tags' },
+      { label: '审核开关', key: 'auditPolicySummary', span: 2 },
     ],
   },
   {
@@ -135,8 +165,6 @@ export const companyOnboardingDetailSections: Array<{
     title: '证照信息/材料信息',
     fields: [
       { label: '营业执照照片/文件', key: 'businessLicenseFileName', span: 2, type: 'file' },
-      { label: '第三方认证结果', key: 'thirdPartyResult', span: 2 },
-      { label: '风控结果', key: 'riskResult', span: 2 },
       { label: '驳回原因', key: 'rejectReason', span: 2, type: 'optional' },
     ],
   },
@@ -165,15 +193,11 @@ export function getCompanyOnboardingStatusLabel(status: CompanyOnboardingReviewS
 }
 
 export function canApproveCompany(status: CompanyOnboardingReviewStatus) {
-  return (
-    status === AuditStatus.PlatformPending ||
-    status === AuditStatus.RiskReview ||
-    status === AuditStatus.Rejected
-  );
+  return status === AuditStatus.PlatformPending || status === AuditStatus.Rejected;
 }
 
 export function canRejectCompany(status: CompanyOnboardingReviewStatus) {
-  return status === AuditStatus.PlatformPending || status === AuditStatus.RiskReview;
+  return status === AuditStatus.PlatformPending;
 }
 
 export function filterCompanyOnboardingRows(
@@ -181,12 +205,34 @@ export function filterCompanyOnboardingRows(
   tabKey: CompanyOnboardingTabKey,
 ) {
   if (tabKey === 'pending') {
-    return rows.filter(
-      (row) => row.status === AuditStatus.PlatformPending || row.status === AuditStatus.RiskReview,
-    );
+    return rows.filter((row) => row.status === AuditStatus.PlatformPending);
   }
 
   return rows;
+}
+
+export function getCompanyOnboardingDetailSections(company: CompanyOnboardingReviewRow) {
+  return companyOnboardingDetailSections.map((section) => {
+    if (section.title !== '证照信息/材料信息') {
+      return section;
+    }
+
+    const fields = [...section.fields];
+    const insertAt = fields.findIndex((field) => field.key === 'rejectReason');
+    const extraFields: CompanyOnboardingDetailField[] = [];
+
+    if (company.auditPolicy.enableThirdPartyVerification) {
+      extraFields.push({ label: '第三方认证结果', key: 'thirdPartyResult', span: 2 });
+    }
+
+    if (insertAt >= 0) {
+      fields.splice(insertAt, 0, ...extraFields);
+    } else {
+      fields.push(...extraFields);
+    }
+
+    return { ...section, fields };
+  });
 }
 
 export function searchCompanyOnboardingRows(

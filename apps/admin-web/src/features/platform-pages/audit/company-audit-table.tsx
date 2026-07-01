@@ -100,6 +100,12 @@ export function CompanyAuditTable({
     { title: '招聘联系人手机号', dataIndex: 'recruitmentContactMobile', width: 140 },
     { title: '提交时间', dataIndex: 'submittedAt', width: 130 },
     {
+      title: '审核开关',
+      dataIndex: 'auditPolicySummary',
+      width: 190,
+      ellipsis: true,
+    },
+    {
       title: '当前状态',
       dataIndex: 'status',
       width: 130,
