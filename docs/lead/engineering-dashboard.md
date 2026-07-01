@@ -94,8 +94,8 @@
 | --- | --- | --- |
 | 小习 | `COMPANY-ONBOARDING-AUDIT-FLAGS-01` | 使用 `小习｜API长期工位`（cwd `/Users/hada6/.codex/worktrees/99aa/MVP`）在同 cwd 内切分支执行；先确认基线包含 `ba32e23/2dc1cf9`，不再每刀新会话。 |
 | 小蒋 | `ENTERPRISE-ONBOARDING-AUDIT-FLAGS-01` | 已提交 `4537bf7 fix(enterprise-web): respect company onboarding audit flags`，worktree clean；企业薪资 UI `ff9bce1` 也已 clean。 |
-| 小毛 | `ADMIN-ONBOARDING-AUDIT-FLAGS-01` | `小毛｜平台端长期工位` 已就位，cwd `/Users/hada6/.codex/worktrees/d9da/MVP`，当前 clean detached HEAD at `2dc1cf9`；API 开关语义落地后在此 cwd 内切分支做。 |
-| 小邓 | 待派工 | `小邓｜小程序长期工位` 已就位，cwd `/Users/hada6/.codex/worktrees/44ee/MVP`，当前 clean detached HEAD at `f2b49bd`；下一任务在此 cwd 内从 `f2b49bd` 切专属分支。 |
+| 小毛 | `ADMIN-ONBOARDING-AUDIT-FLAGS-01` | 已派工到 `小毛｜平台端长期工位`，cwd `/Users/hada6/.codex/worktrees/d9da/MVP`；要求从 `2dc1cf9` 在同 cwd 内切 `feat/admin-onboarding-audit-flags-20260701`，落实平台端企业入驻两个开关展示。 |
+| 小邓 | `MP-LONG-STATION-PREVIEW-BASELINE-01` | 已派工到 `小邓｜小程序长期工位`，cwd `/Users/hada6/.codex/worktrees/44ee/MVP`；要求从 `f2b49bd` 在同 cwd 内切 `chore/mp-long-station-preview-baseline-20260701`，重建长期工位微信预览目录并更新 handoff。 |
 
 ## 5. 硬门禁
 
@@ -177,8 +177,8 @@
 | --- | --- | --- | --- |
 | 组长主集成 | `/Users/hada6/Desktop/工作/暖益/MVP` | `main` | 已推送到 `origin/main`，当前最新提交 `397af66`；用户测试地址必须从这里启动，不再从子 worktree 给地址。 |
 | API 长期工位 | `/Users/hada6/.codex/worktrees/99aa/MVP` | `feat/api-onboarding-audit-flags-xixi-20260701` | 线程 `小习｜API长期工位`；当前正在做 `COMPANY-ONBOARDING-AUDIT-FLAGS-01`，基线 `2dc1cf9`，不打断。 |
-| 平台端长期工位 | `/Users/hada6/.codex/worktrees/d9da/MVP` | detached HEAD at `2dc1cf9` | 线程 `小毛｜平台端长期工位`；clean。下一平台任务先在此 cwd 内从正确基线切专属分支。 |
-| 小程序长期工位 | `/Users/hada6/.codex/worktrees/44ee/MVP` | detached HEAD at `f2b49bd` | 线程 `小邓｜小程序长期工位`；clean，本 cwd 下暂未生成 `apps/mp/dist/build/mp-weixin`，下一任务需先构建并写 handoff。 |
+| 平台端长期工位 | `/Users/hada6/.codex/worktrees/d9da/MVP` | detached HEAD at `2dc1cf9` | 线程 `小毛｜平台端长期工位`；已派 `ADMIN-ONBOARDING-AUDIT-FLAGS-01`，等待其在同 cwd 内切分支执行。 |
+| 小程序长期工位 | `/Users/hada6/.codex/worktrees/44ee/MVP` | detached HEAD at `f2b49bd` | 线程 `小邓｜小程序长期工位`；已派 `MP-LONG-STATION-PREVIEW-BASELINE-01`，目标是生成本 cwd 的 `apps/mp/dist/build/mp-weixin` 并写入 handoff。 |
 | 公共底座状态/开关 worktree | `.worktrees/codex/public-foundation-education-salary-state-20260701` | `feat/public-foundation-education-salary-state-20260701` | 已提交 `ba32e23` 简历匹配/面试状态拆分、`2dc1cf9` 企业入驻审核开关；后续 API/前端开关实现以此为准。 |
 | 企业端薪资 UI worktree | `/Users/hada6/.codex/worktrees/678b/enterprise-job-salary-range-ui-01` | `codex/enterprise-job-salary-range-ui-01` | 已提交 `ff9bce1 feat(enterprise-web): add salary range months to job form`，worktree clean；待后续集成。 |
 | 企业端入驻开关 worktree | `/Users/hada6/.codex/worktrees/678b/enterprise-onboarding-audit-flags-01` | `codex/enterprise-onboarding-audit-flags-01` | 已提交 `4537bf7 fix(enterprise-web): respect company onboarding audit flags`，worktree clean；待 API 合并后主集成批处理。 |
