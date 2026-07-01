@@ -4,6 +4,7 @@ import {
   LEAD_POOL_SEARCH_TRIGGER,
   LEAD_POOL_TABLE_SCROLL_X,
   leadPoolApiEndpoints,
+  buildLeadPoolApiListPathForTypecheck,
   deliveryStatusLabelMap,
   leadPoolApi,
   leadSourceLabelMap,
@@ -25,6 +26,27 @@ if (leadPoolApiEndpoints.list !== 'GET /admin/application-leads') {
 
 if (leadPoolApiEndpoints.detail !== 'GET /admin/application-leads/:leadId') {
   throw new Error('Lead pool detail API endpoint must stay aligned to /admin/application-leads/:leadId.');
+}
+
+const apiListPath = buildLeadPoolApiListPathForTypecheck({
+  keyword: '王明',
+  companyName: '暖益科技',
+  jobTitle: '客服',
+  leadStatus: 'pending_follow',
+  city: '杭州市',
+  dateRange: ['2026-07-01', '2026-07-02'],
+});
+
+if (!apiListPath.includes('status=pending_follow')) {
+  throw new Error('Lead pool API adapter must map leadStatus to the API status query parameter.');
+}
+
+if (!apiListPath.includes('submittedFrom=2026-07-01') || !apiListPath.includes('submittedTo=2026-07-02')) {
+  throw new Error('Lead pool API adapter must map dateRange to submittedFrom/submittedTo query parameters.');
+}
+
+if (apiListPath.includes('leadStatus=') || apiListPath.includes('appliedStartDate=') || apiListPath.includes('appliedEndDate=')) {
+  throw new Error('Lead pool API adapter must not send stale leadStatus/appliedStartDate/appliedEndDate query keys.');
 }
 
 if (LEAD_POOL_SEARCH_TRIGGER !== 'submit') {

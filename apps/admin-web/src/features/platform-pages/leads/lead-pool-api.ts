@@ -469,6 +469,10 @@ function getAdminSessionAccountId() {
   return process.env.NEXT_PUBLIC_ADMIN_SESSION_ACCOUNT_ID ?? DEMO_ADMIN_SESSION_ACCOUNT_ID;
 }
 
+export function buildLeadPoolApiListPathForTypecheck(query: LeadPoolListQuery) {
+  return appendQuery('/admin/application-leads', query);
+}
+
 function appendQuery(path: string, query: LeadPoolListQuery) {
   const params = new URLSearchParams();
 
@@ -482,14 +486,14 @@ function appendQuery(path: string, query: LeadPoolListQuery) {
     params.set('jobTitle', query.jobTitle.trim());
   }
   if (query.leadStatus && query.leadStatus !== 'all') {
-    params.set('leadStatus', query.leadStatus);
+    params.set('status', query.leadStatus);
   }
   if (query.city && query.city !== 'all') {
     params.set('city', query.city);
   }
   if (query.dateRange) {
-    params.set('appliedStartDate', query.dateRange[0]);
-    params.set('appliedEndDate', query.dateRange[1]);
+    params.set('submittedFrom', query.dateRange[0]);
+    params.set('submittedTo', query.dateRange[1]);
   }
 
   const queryString = params.toString();
@@ -684,7 +688,7 @@ const mockLeadPoolApi: LeadPoolApiAdapter = {
 const applicationLeadApi: LeadPoolApiAdapter = {
   async list(query = {}) {
     const data = await requestJson<PageResponseDto<ApplicationLeadDto> | ApplicationLeadDto[]>(
-      appendQuery('/admin/application-leads', query),
+      buildLeadPoolApiListPathForTypecheck(query),
     );
     const items = Array.isArray(data) ? data : data.items;
 
