@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-01 17:55 CST
+更新日期：2026-07-01 18:40 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,39 +13,43 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台投递线索池 |
 | 当前任务 | `ADMIN-LEAD-POOL-FOLLOWUP-PREP-01` |
-| 任务状态 | 已完成线索池跟进/代录/分配动作准备态；仍不在平台端本地实现真实状态机 |
+| 任务状态 | 已完成：按用户重新确认的四状态线索池流程调整平台端 model/adapter/UI/typecheck；仍不在平台端本地实现真实状态机 |
 
 ## ADMIN-LEAD-POOL-FOLLOWUP-PREP-01 平台端线索池跟进动作准备
 
-任务：把平台端 `/leads` 投递线索池推进到跟进/代录动作准备态，保留 adapter 边界和 UI 入口，但 API 未提供真实写接口前不做假成功、不改本地业务状态。本轮只改 `apps/admin-web` 和平台端 handoff，不改 API、企业端、小程序、shared-kernel、Prisma、根依赖或 lockfile。
+更新口径：用户已重新确认投递线索池主流程，本轮按 `待分配 -> 待跟进 -> 跟进中 -> 已完单` 四个主状态执行。`已投递/企业已查看超过 2 天` 只是简历匹配状态 SLA 展示规则，不改变线索主状态；MVP 不展示/判断“联系成功/失败”。
+
+本轮任务：把平台端 `/leads` 线索池从上一版“跟进/代录/分配动作准备态”收敛到新确认的四状态动作矩阵。仍只改 `apps/admin-web` 和平台端 handoff，不改 API、企业端、小程序、shared-kernel、Prisma、根依赖或 lockfile；API 写接口未完成前不 mock 假成功、不在平台端本地改变业务状态。
 
 本轮改动：
 
 1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`
-   - 线索状态、简历匹配状态、面试状态切换为消费 shared-kernel：`DeliveryLeadStatus`、`ApplicationStatus`、`InterviewStatus` 及对应 meta/label。
-   - View model 改为三层状态：`leadStatus`、`applicationStatus`、`interviewStatus`，不再把面试确认/结果塞回 `applications.status`。
-   - 保留旧 API 字段兼容：`deliveryStatus` 仍可作为旧输入映射到 `applicationStatus`，但页面展示以新三层字段为准。
-   - 新增 action contract：`followup`、`platformRecord`、`assign`，并记录预期 endpoint：
+   - 主线索状态收敛为平台端 view model 的四个 workflow：`pending_assignment`/`pending_followup`/`following`/`completed`，展示为“待分配/待跟进/跟进中/已完单”。
+   - 保留 API 旧值兼容映射：`pending_follow`、shared-kernel 旧 `DeliveryLeadStatus` 部分值只作为 adapter 输入兼容，不再作为页面主流程状态。
+   - 继续消费 shared-kernel `ApplicationStatus`/`InterviewStatus` meta 展示“简历匹配状态/面试状态”，不把面试确认/结果塞回 `applications.status`。
+   - 新增状态持续时间字段：`statusEnteredAt`、`statusDurationHours`、`statusDurationLabel`、`isResumeSlaOverdue`；`ApplicationStatus.Submitted/Viewed` 且持续超过 48 小时才标红。
+   - 新增动作矩阵：待分配=分配/查看；待跟进=再次分配/跟进/查看；跟进中=继续跟进/完单/查看；已完单=查看。
+   - action contract 保留为 adapter 边界：`followup`、`assign`、`complete`，预留 endpoint：
      - `POST /admin/application-leads/:leadId/follow-records`
-     - `POST /admin/application-leads/:leadId/platform-records`
      - `POST /admin/application-leads/:leadId/assignments`
+     - `POST /admin/application-leads/:leadId/completions`
    - 写接口未接入前，三个 action 统一 reject `LeadPoolApiError('暂未接入', 501)`，不 mock 成功、不改状态。
 2. `apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`
    - 页面继续只调用 `leadPoolApi` adapter，不直接 `fetch`。
-   - 线索详情“投递与职位信息”拆成：线索状态、简历匹配状态、面试状态。
-   - 列表和 Drawer 的“跟进/代录”入口调用 adapter action，当前展示短中文 `暂未接入`，不做本地状态变更。
+   - 列表增加“简历匹配状态”和“当前状态持续时间”；SLA 命中时只把持续时间标红。
+   - 操作列按四状态动作矩阵渲染；`已完单` 只保留查看。
+   - 跟进使用 Modal 录入跟进内容；跟进中再次录入仍只调用 `followup` contract，不做本地状态变更。
+   - 完单使用 Modal，完单原因必选；完单原因作为字段展示，不拼进状态枚举。
+   - 去掉上一版页面主操作里的“平台代录”入口；平台代录后续需等 API/权限/日志契约完整后另开任务。
 3. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
-   - 守住真实 API query key 不回退：`status/submittedFrom/submittedTo` 继续替代旧 `leadStatus/appliedStartDate/appliedEndDate`。
-   - 守住页面无直接 `fetch(`/`/api/v1`。
-   - 守住身份证号、残疾证号、私有附件 URL 不进入 view model。
-   - 守住三层状态分离，`continue_processing` 不作为新写入/页面动作状态。
-   - 守住跟进 action 不能假成功，只能返回 `暂未接入`。
+   - 守住页面无直接 `fetch`、真实 API query key 不回退、证件号/私有附件 URL 不进入 view model、`continue_processing` 不作为新写入状态。
+   - 新增四状态 workflow、动作矩阵、完单 endpoint、完单原因非状态、SLA 标红规则、MVP 不展示“联系成功/失败”的守卫。
 
 公共底座判断：
 
-1. 本任务命中投递、面试、线索状态和平台代录流程，已按公共底座入口与 checklist 执行。
-2. 已优先消费 shared-kernel 状态和 meta；未新增端内硬编码状态文案。
-3. 本轮没有新增 shared-kernel/API 契约；action endpoint 只是平台端 adapter 预留，真实写入必须由 API/domain/foundation 接权限、状态历史、操作日志后再启用。
+1. 本任务命中投递线索状态、跟进动作、完单动作和平台分配流程，已按公共底座入口与 checklist 判断。
+2. 由于用户本轮确认的四状态流程尚未进入 shared-kernel/API 稳定契约，本轮只在平台端 adapter/view model 集中兼容，禁止散落到 JSX 多处。
+3. 后续应由 API/domain/foundation 接管真实状态流转、权限码、状态历史和操作日志；稳定后再把四状态 workflow 提炼到 shared-kernel。
 
 验证结果：
 
@@ -53,6 +57,8 @@
 pnpm --filter @nuanyi/admin-web typecheck
 pnpm --filter @nuanyi/admin-web lint
 pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 12 http://127.0.0.1:<port>/leads
 ```
 
 结果摘要：
@@ -60,20 +66,21 @@ pnpm --filter @nuanyi/admin-web build
 1. `admin-web typecheck`：通过。
 2. `admin-web lint`：通过。
 3. `admin-web build`：通过；产物继续包含 `/leads`。
-4. `/leads` HTTP 200：通过，长期工位临时 dev server 端口 3421。
+4. `git diff --check`：通过。
+5. `/leads` HTTP 200：通过，长期工位临时 dev server 端口 3422。
 
 服务刷新：
 
-1. 本轮改了 `/leads` 运行时代码和 Drawer 展示，需要启动临时 admin-web 服务探活。
-2. 已启动长期工位临时 admin-web dev server：`http://127.0.0.1:3421`。
-3. `curl -I --max-time 12 http://127.0.0.1:3421/leads` 返回 HTTP 200。
-4. 完成探活后停止本轮临时 dev server；若老梁集成到主测试环境，需要重启主测试 admin-web 服务。
+1. 本轮改了 `/leads` 运行时代码和 Modal/列表展示，需要启动临时 admin-web 服务探活。
+2. 已启动长期工位临时 admin-web dev server：`http://127.0.0.1:3422`。
+3. `curl -I --max-time 12 http://127.0.0.1:3422/leads` 返回 HTTP 200。
+4. 完成探活后已停止本轮临时 dev server；若老梁集成到主测试环境，需要重启主测试 admin-web 服务。
 
 风险：
 
-1. 本轮只是 action contract 和 UI 边界准备，不声明客服跟进、平台代录、分配真实写接口已可用。
-2. 真实启用前 API 需要补权限码、状态历史、操作日志、平台代录来源/原因/沟通对象/操作人字段。
-3. 旧 API 若继续返回 `deliveryStatus`，平台端会兼容映射到 `applicationStatus`；稳定后应由 API 返回明确 `applicationStatus`、`leadStatus`、`interviewStatus`。
+1. 本轮仍不声明分配、跟进、完单真实写接口可用。
+2. 四状态 workflow 目前是平台端 adapter/view model 临时集中口径；后续 API/shared-kernel 稳定后需要迁移出端内本地类型。
+3. 职位状态机低优先级 `JOB-EDIT-AUDIT-BYPASS-RULE-01` 不在本轮实现。
 
 Git 状态：本轮预期只包含 `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`、`apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`、`apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`、`docs/tasks/admin-web/task-handoff.md`。
 

@@ -6,16 +6,20 @@ import {
   buildApplicationLeadListPath,
   deliveryStatusLabelMap,
   followupActionUnavailableMessage,
+  isResumeMatchingSlaOverdue,
   leadPoolActionEndpoints,
+  leadPoolActionMatrix,
   leadPoolApi,
   leadPoolApiEndpoints,
   leadPoolApiQueryKeys,
   leadPoolForbiddenApiQueryKeys,
+  leadPoolWorkflowStatuses,
   leadSourceLabelMap,
   leadStatusLabelMap,
+  leadStatusDotClassMap,
   mapApplicationLeadForDisplay,
 } from './lead-pool-api';
-import { ApplicationStatus, DeliveryLeadStatus, InterviewStatus } from '@nuanyi/shared-kernel';
+import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 import { readFileSync } from 'node:fs';
 
 const leadsPageSource = readFileSync(new URL('./leads-page.tsx', import.meta.url), 'utf8');
@@ -26,6 +30,10 @@ if (leadsPageSource.includes('fetch(') || leadsPageSource.includes('/api/v1')) {
 
 if (leadsPageSource.includes('continue_processing')) {
   throw new Error('Lead pool page must not treat continue_processing as a new write/status action.');
+}
+
+if (leadsPageSource.includes('联系成功') || leadsPageSource.includes('联系失败')) {
+  throw new Error('Lead pool MVP must not show contact success/failure as a primary workflow.');
 }
 
 if (LEAD_POOL_DEFAULT_API_SOURCE !== 'mock') {
@@ -65,7 +73,7 @@ const apiListPath = buildApplicationLeadListPath('/admin/application-leads', {
   keyword: '王明',
   companyName: '暖益科技',
   jobTitle: '行政文员',
-  leadStatus: DeliveryLeadStatus.PendingFollow,
+  leadStatus: 'pending_followup',
   city: '上海市',
   dateRange: ['2026-07-01', '2026-07-02'],
   page: 2,
@@ -107,7 +115,7 @@ if (followupActionUnavailableMessage !== '暂未接入') {
 
 const expectedActionEndpoints = {
   followup: 'POST /admin/application-leads/:leadId/follow-records',
-  platformRecord: 'POST /admin/application-leads/:leadId/platform-records',
+  complete: 'POST /admin/application-leads/:leadId/completions',
   assign: 'POST /admin/application-leads/:leadId/assignments',
 } as const satisfies typeof leadPoolActionEndpoints;
 
@@ -118,17 +126,34 @@ Object.entries(expectedActionEndpoints).forEach(([action, endpoint]) => {
 });
 
 const requiredLeadStatuses = [
-  DeliveryLeadStatus.New,
-  DeliveryLeadStatus.PendingFollow,
-  DeliveryLeadStatus.ContactedUser,
-  DeliveryLeadStatus.WaitingCompany,
-  DeliveryLeadStatus.CompanyTimeout,
-  DeliveryLeadStatus.Done,
+  'pending_assignment',
+  'pending_followup',
+  'following',
+  'completed',
 ] as const;
 
+if (leadPoolWorkflowStatuses.join(',') !== requiredLeadStatuses.join(',')) {
+  throw new Error('Lead pool main workflow must stay limited to pending_assignment/pending_followup/following/completed.');
+}
+
 requiredLeadStatuses.forEach((status) => {
-  if (!leadStatusLabelMap[status]) {
+  if (!leadStatusLabelMap[status] || !leadStatusDotClassMap[status]) {
     throw new Error(`Lead pool status label is missing: ${status}`);
+  }
+});
+
+const expectedActionMatrix = {
+  pending_assignment: ['assign', 'view'],
+  pending_followup: ['reassign', 'followup', 'view'],
+  following: ['followup', 'complete', 'view'],
+  completed: ['view'],
+} as const satisfies typeof leadPoolActionMatrix;
+
+Object.entries(expectedActionMatrix).forEach(([status, actions]) => {
+  const actualActions = leadPoolActionMatrix[status as keyof typeof leadPoolActionMatrix];
+
+  if (actualActions.join(',') !== actions.join(',')) {
+    throw new Error(`Lead pool action matrix drifted for status: ${status}`);
   }
 });
 
@@ -173,6 +198,14 @@ if (!firstDetail.resumeSummary.attachmentResume.includes('权限')) {
   throw new Error('Lead pool detail must describe attachment resume permission boundary.');
 }
 
+if (!rows.every((row) => requiredLeadStatuses.includes(row.leadStatus))) {
+  throw new Error('Lead pool rows must expose only the four confirmed workflow statuses.');
+}
+
+if (!rows.some((row) => row.isResumeSlaOverdue && row.applicationStatus === ApplicationStatus.Viewed)) {
+  throw new Error('Lead pool mock rows must include a resume matching SLA overdue preview.');
+}
+
 const mappedApiLead = mapApplicationLeadForDisplay({
   leadId: 'api-lead-1',
   candidateName: '真实求职者',
@@ -186,6 +219,7 @@ const mappedApiLead = mapApplicationLeadForDisplay({
   leadStatus: 'pending_follow',
   applicationStatus: 'submitted',
   interviewStatus: 'pending_confirmation',
+  statusDurationHours: 49,
   source: 'miniapp_delivery',
   appliedAt: '2026-07-01T01:18:00.000Z',
   latestUpdatedAt: '2026-07-01T02:18:00.000Z',
@@ -222,8 +256,16 @@ if (mappedApiLead.applicationStatus !== ApplicationStatus.Submitted) {
   throw new Error('Lead pool detail must keep resume matching state separate as applicationStatus.');
 }
 
+if (mappedApiLead.leadStatus !== 'pending_followup') {
+  throw new Error('Lead pool API mapper must normalize pending_follow to the confirmed pending_followup workflow status.');
+}
+
 if (mappedApiLead.interviewStatus !== InterviewStatus.PendingConfirmation) {
   throw new Error('Lead pool detail must keep interview confirmation/result separate as interviewStatus.');
+}
+
+if (!mappedApiLead.isResumeSlaOverdue || !isResumeMatchingSlaOverdue(ApplicationStatus.Submitted, 49)) {
+  throw new Error('Lead pool SLA rule must flag submitted/viewed resume matching states when duration exceeds 2 days.');
 }
 
 const serializedStatusLayers = JSON.stringify({
@@ -233,6 +275,10 @@ const serializedStatusLayers = JSON.stringify({
 });
 if (!serializedStatusLayers.includes('pending_confirmation') || !serializedStatusLayers.includes('submitted')) {
   throw new Error('Lead pool detail view model must expose lead/application/interview status layers separately.');
+}
+
+if (serializedStatusLayers.includes('completed_reason')) {
+  throw new Error('Lead pool completion reason must stay a field, not a status enum.');
 }
 
 if (JSON.stringify(mappedApiLead).includes(ApplicationStatus.ContinueProcessing)) {
@@ -246,5 +292,15 @@ await leadPoolApi.followup({ leadId: rows[0].leadId, note: '测试跟进' })
   .catch((error: unknown) => {
     if (!(error instanceof Error) || error.message !== followupActionUnavailableMessage) {
       throw new Error('Lead pool followup action must reject with the unavailable boundary message.');
+    }
+  });
+
+await leadPoolApi.complete({ leadId: rows[0].leadId, reason: 'other', note: '测试完单' })
+  .then(() => {
+    throw new Error('Lead pool complete action must not mock a successful business state mutation.');
+  })
+  .catch((error: unknown) => {
+    if (!(error instanceof Error) || error.message !== followupActionUnavailableMessage) {
+      throw new Error('Lead pool complete action must reject with the unavailable boundary message.');
     }
   });

@@ -5,11 +5,10 @@ import {
   DeliveryLeadStatus,
   InterviewStatus,
   applicationStatusMeta,
-  deliveryLeadStatusMeta,
   interviewStatusMeta,
 } from '@nuanyi/shared-kernel';
 
-export type LeadPoolStatus = DeliveryLeadStatus;
+export type LeadPoolStatus = 'pending_assignment' | 'pending_followup' | 'following' | 'completed';
 
 export type DeliveryStatus = ApplicationStatus;
 
@@ -31,7 +30,12 @@ export type LeadPoolRow = {
   source: LeadPoolSource;
   appliedAt: string;
   updatedAt: string;
+  statusEnteredAt: string;
+  statusDurationHours: number;
+  statusDurationLabel: string;
+  isResumeSlaOverdue: boolean;
   currentStaff: string;
+  completionReason?: string;
 };
 
 export type LeadPoolDetail = LeadPoolRow & {
@@ -85,14 +89,13 @@ export type LeadPoolFollowupPayload = {
   leadId: string;
   note: string;
   contactTarget?: 'candidate' | 'enterprise';
-  contactResult?: string;
   nextFollowAt?: string;
 };
 
-export type LeadPoolPlatformRecordPayload = {
+export type LeadPoolCompletePayload = {
   leadId: string;
-  reason: string;
-  targetStatus: ApplicationStatus | InterviewStatus | DeliveryLeadStatus;
+  reason: LeadPoolCompletionReason;
+  note?: string;
 };
 
 export type LeadPoolAssignPayload = {
@@ -104,7 +107,7 @@ export type LeadPoolApiAdapter = {
   list(query?: LeadPoolListQuery): Promise<LeadPoolRow[]>;
   detail(leadId: string): Promise<LeadPoolDetail>;
   followup(payload: LeadPoolFollowupPayload): Promise<never>;
-  platformRecord(payload: LeadPoolPlatformRecordPayload): Promise<never>;
+  complete(payload: LeadPoolCompletePayload): Promise<never>;
   assign(payload: LeadPoolAssignPayload): Promise<never>;
 };
 
@@ -177,8 +180,12 @@ export type ApplicationLeadDto = {
   createdAt?: string;
   updatedAt?: string;
   latestUpdatedAt?: string;
+  statusEnteredAt?: string;
+  statusDurationHours?: number;
+  statusDurationLabel?: string;
   currentStaff?: string;
   assignedStaffName?: string;
+  completionReason?: string;
   resumeSummary?: Partial<LeadPoolDetail['resumeSummary']>;
   deliveryRecord?: LeadPoolDetail['deliveryRecord'];
   deliveryRecords?: LeadPoolDetail['deliveryRecord'];
@@ -186,9 +193,19 @@ export type ApplicationLeadDto = {
   operationLogs?: LeadPoolDetail['operationLogs'];
 };
 
-export const leadStatusLabelMap: Record<LeadPoolStatus, string> = Object.fromEntries(
-  Object.values(DeliveryLeadStatus).map((status) => [status, deliveryLeadStatusMeta[status].label]),
-) as Record<LeadPoolStatus, string>;
+export const leadPoolWorkflowStatuses = [
+  'pending_assignment',
+  'pending_followup',
+  'following',
+  'completed',
+] as const satisfies readonly LeadPoolStatus[];
+
+export const leadStatusLabelMap: Record<LeadPoolStatus, string> = {
+  pending_assignment: '待分配',
+  pending_followup: '待跟进',
+  following: '跟进中',
+  completed: '已完单',
+};
 
 export const deliveryStatusLabelMap: Record<DeliveryStatus, string> = Object.fromEntries(
   Object.values(ApplicationStatus).map((status) => [status, applicationStatusMeta[status].label]),
@@ -205,34 +222,41 @@ export const leadSourceLabelMap: Record<LeadPoolSource, string> = {
 };
 
 export const leadStatusDotClassMap: Record<LeadPoolStatus, string> = {
-  [DeliveryLeadStatus.New]: 'admin-status-dot-pending',
-  [DeliveryLeadStatus.PendingFollow]: 'admin-status-dot-pending',
-  [DeliveryLeadStatus.ContactedUser]: 'admin-status-dot-risk',
-  [DeliveryLeadStatus.UserUnreachable]: 'admin-status-dot-risk',
-  [DeliveryLeadStatus.UserConfirmedNeed]: 'admin-status-dot-approved',
-  [DeliveryLeadStatus.UserNotLooking]: 'admin-status-dot-rejected',
-  [DeliveryLeadStatus.WaitingCompany]: 'admin-status-dot-risk',
-  [DeliveryLeadStatus.CompanyTimeout]: 'admin-status-dot-rejected',
-  [DeliveryLeadStatus.InviteTimeout]: 'admin-status-dot-rejected',
-  [DeliveryLeadStatus.CompanyUrged]: 'admin-status-dot-risk',
-  [DeliveryLeadStatus.CompanyFeedbackReceived]: 'admin-status-dot-approved',
-  [DeliveryLeadStatus.StatusOverridden]: 'admin-status-dot-risk',
-  [DeliveryLeadStatus.Done]: 'admin-status-dot-approved',
-  [DeliveryLeadStatus.NextFollowScheduled]: 'admin-status-dot-risk',
-  [DeliveryLeadStatus.RiskFlagged]: 'admin-status-dot-rejected',
+  pending_assignment: 'admin-status-dot-pending',
+  pending_followup: 'admin-status-dot-pending',
+  following: 'admin-status-dot-risk',
+  completed: 'admin-status-dot-approved',
+};
+
+export type LeadPoolActionKey = 'assign' | 'reassign' | 'followup' | 'complete' | 'view';
+
+export const leadPoolActionMatrix: Record<LeadPoolStatus, readonly LeadPoolActionKey[]> = {
+  pending_assignment: ['assign', 'view'],
+  pending_followup: ['reassign', 'followup', 'view'],
+  following: ['followup', 'complete', 'view'],
+  completed: ['view'],
+};
+
+export type LeadPoolCompletionReason = 'candidate_not_interested' | 'company_not_match' | 'position_closed' | 'other';
+
+export const leadPoolCompletionReasonLabelMap: Record<LeadPoolCompletionReason, string> = {
+  candidate_not_interested: '求职者暂不考虑',
+  company_not_match: '企业反馈不匹配',
+  position_closed: '职位已关闭',
+  other: '其他原因',
 };
 
 export const LEAD_POOL_API_SOURCE =
   process.env.NEXT_PUBLIC_LEAD_POOL_API_SOURCE === 'api' ? 'api' : 'mock';
 export const LEAD_POOL_SEARCH_TRIGGER = 'submit' as const;
-export const LEAD_POOL_TABLE_SCROLL_X = 1240;
+export const LEAD_POOL_TABLE_SCROLL_X = 1760;
 export const leadPoolApiEndpoints = {
   list: 'GET /admin/application-leads',
   detail: 'GET /admin/application-leads/:leadId',
 } as const;
 export const leadPoolActionEndpoints = {
   followup: 'POST /admin/application-leads/:leadId/follow-records',
-  platformRecord: 'POST /admin/application-leads/:leadId/platform-records',
+  complete: 'POST /admin/application-leads/:leadId/completions',
   assign: 'POST /admin/application-leads/:leadId/assignments',
 } as const;
 export const followupActionUnavailableMessage = '暂未接入';
@@ -278,11 +302,15 @@ const mockLeadDetails: LeadPoolDetail[] = [
     jobTitle: '行政文员',
     companyName: '上海云舟科技有限公司',
     city: '上海市',
-    leadStatus: DeliveryLeadStatus.PendingFollow,
+    leadStatus: 'pending_assignment',
     applicationStatus: ApplicationStatus.Submitted,
     source: 'miniapp_delivery',
     appliedAt: '2026-07-01 09:18:00',
     updatedAt: '2026-07-01 09:42:00',
+    statusEnteredAt: '2026-07-01 09:42:00',
+    statusDurationHours: 0.3,
+    statusDurationLabel: '18 分钟',
+    isResumeSlaOverdue: false,
     currentStaff: '待分配',
     resumeSummary: {
       education: '大专 / 行政管理',
@@ -317,12 +345,16 @@ const mockLeadDetails: LeadPoolDetail[] = [
     jobTitle: '客服专员',
     companyName: '杭州益行服务有限公司',
     city: '杭州市',
-    leadStatus: DeliveryLeadStatus.WaitingCompany,
+    leadStatus: 'pending_followup',
     applicationStatus: ApplicationStatus.Viewed,
     interviewStatus: InterviewStatus.PendingConfirmation,
     source: 'platform_record',
     appliedAt: '2026-06-30 15:10:00',
     updatedAt: '2026-07-01 08:55:00',
+    statusEnteredAt: '2026-06-30 15:10:00',
+    statusDurationHours: 42,
+    statusDurationLabel: '1 天 18 小时',
+    isResumeSlaOverdue: false,
     currentStaff: '刘青',
     resumeSummary: {
       education: '本科 / 社会工作',
@@ -357,11 +389,15 @@ const mockLeadDetails: LeadPoolDetail[] = [
     jobTitle: '仓储助理',
     companyName: '苏州惠通人力资源有限公司',
     city: '苏州市',
-    leadStatus: DeliveryLeadStatus.CompanyTimeout,
+    leadStatus: 'following',
     applicationStatus: ApplicationStatus.Viewed,
     source: 'miniapp_delivery',
     appliedAt: '2026-06-27 10:35:00',
     updatedAt: '2026-07-01 09:05:00',
+    statusEnteredAt: '2026-06-28 09:12:00',
+    statusDurationHours: 72,
+    statusDurationLabel: '3 天',
+    isResumeSlaOverdue: true,
     currentStaff: '周岚',
     resumeSummary: {
       education: '高中 / 已完成职业培训',
@@ -397,11 +433,15 @@ const mockLeadDetails: LeadPoolDetail[] = [
     jobTitle: '数据标注员',
     companyName: '南京星桥智能科技有限公司',
     city: '南京市',
-    leadStatus: DeliveryLeadStatus.New,
+    leadStatus: 'pending_assignment',
     applicationStatus: ApplicationStatus.Submitted,
     source: 'operation_recommend',
     appliedAt: '2026-07-01 10:02:00',
     updatedAt: '2026-07-01 10:02:00',
+    statusEnteredAt: '2026-07-01 10:02:00',
+    statusDurationHours: 0,
+    statusDurationLabel: '刚刚',
+    isResumeSlaOverdue: false,
     currentStaff: '待分配',
     resumeSummary: {
       education: '本科 / 计算机应用',
@@ -433,12 +473,17 @@ const mockLeadDetails: LeadPoolDetail[] = [
     jobTitle: '前台接待',
     companyName: '成都安平物业服务有限公司',
     city: '成都市',
-    leadStatus: DeliveryLeadStatus.ContactedUser,
+    leadStatus: 'completed',
     applicationStatus: ApplicationStatus.SuitablePendingInvite,
     source: 'miniapp_delivery',
     appliedAt: '2026-06-29 14:28:00',
     updatedAt: '2026-07-01 09:30:00',
+    statusEnteredAt: '2026-07-01 09:30:00',
+    statusDurationHours: 1,
+    statusDurationLabel: '1 小时',
+    isResumeSlaOverdue: false,
     currentStaff: '何敏',
+    completionReason: '候选人已进入企业邀约流程',
     resumeSummary: {
       education: '中专 / 酒店服务',
       experience: '4 年前台与访客接待经验',
@@ -501,7 +546,12 @@ function toRow(detail: LeadPoolDetail): LeadPoolRow {
     source: detail.source,
     appliedAt: detail.appliedAt,
     updatedAt: detail.updatedAt,
+    statusEnteredAt: detail.statusEnteredAt,
+    statusDurationHours: detail.statusDurationHours,
+    statusDurationLabel: detail.statusDurationLabel,
+    isResumeSlaOverdue: detail.isResumeSlaOverdue,
     currentStaff: detail.currentStaff,
+    completionReason: detail.completionReason,
   };
 }
 
@@ -540,7 +590,7 @@ export function buildApplicationLeadListPath(path: string, query: LeadPoolListQu
     params.set('jobTitle', query.jobTitle.trim());
   }
   if (query.leadStatus && query.leadStatus !== 'all') {
-    params.set('status', query.leadStatus);
+    params.set('status', toApiLeadStatus(query.leadStatus));
   }
   if (query.city && query.city !== 'all') {
     params.set('city', query.city);
@@ -555,6 +605,14 @@ export function buildApplicationLeadListPath(path: string, query: LeadPoolListQu
   const queryString = params.toString();
 
   return queryString ? `${path}?${queryString}` : path;
+}
+
+function toApiLeadStatus(status: LeadPoolStatus) {
+  if (status === 'pending_followup') {
+    return 'pending_follow';
+  }
+
+  return status;
 }
 
 async function readErrorMessage(response: Response) {
@@ -648,21 +706,28 @@ function maskMobile(value?: string) {
 }
 
 function toLeadStatus(value?: string): LeadPoolStatus {
-  if (Object.values(DeliveryLeadStatus).some((status) => status === value)) {
-    return value as LeadPoolStatus;
+  if (value === 'pending_assignment' || value === DeliveryLeadStatus.New) {
+    return 'pending_assignment';
+  }
+  if (value === 'pending_followup' || value === 'pending_follow' || value === DeliveryLeadStatus.PendingFollow) {
+    return 'pending_followup';
+  }
+  if (
+    value === 'following' ||
+    value === 'contacted' ||
+    value === DeliveryLeadStatus.ContactedUser ||
+    value === DeliveryLeadStatus.WaitingCompany ||
+    value === DeliveryLeadStatus.CompanyTimeout ||
+    value === DeliveryLeadStatus.CompanyUrged ||
+    value === DeliveryLeadStatus.NextFollowScheduled
+  ) {
+    return 'following';
+  }
+  if (value === 'completed' || value === 'done' || value === DeliveryLeadStatus.Done) {
+    return 'completed';
   }
 
-  if (value === 'contacted') {
-    return DeliveryLeadStatus.ContactedUser;
-  }
-  if (value === 'completed') {
-    return DeliveryLeadStatus.Done;
-  }
-  if (value === 'company_overdue') {
-    return DeliveryLeadStatus.CompanyTimeout;
-  }
-
-  return DeliveryLeadStatus.New;
+  return 'pending_assignment';
 }
 
 function toApplicationStatus(value?: string): DeliveryStatus {
@@ -703,6 +768,51 @@ function getStringArray(value?: string[]) {
   return Array.isArray(value) ? value.filter(Boolean) : [];
 }
 
+function parseBusinessTime(value?: string) {
+  if (!value || value === '-') {
+    return undefined;
+  }
+
+  const timestamp = new Date(value.replace(' ', 'T')).getTime();
+
+  return Number.isNaN(timestamp) ? undefined : timestamp;
+}
+
+function getStatusDurationHours(statusEnteredAt: string, fallbackUpdatedAt: string, explicitHours?: number) {
+  if (typeof explicitHours === 'number' && Number.isFinite(explicitHours)) {
+    return Math.max(0, explicitHours);
+  }
+
+  const start = parseBusinessTime(statusEnteredAt) ?? parseBusinessTime(fallbackUpdatedAt);
+  if (!start) {
+    return 0;
+  }
+
+  return Math.max(0, Math.floor((Date.now() - start) / 36_000) / 100);
+}
+
+function formatDurationLabel(hours: number) {
+  if (hours < 1) {
+    return hours <= 0 ? '刚刚' : `${Math.max(1, Math.round(hours * 60))} 分钟`;
+  }
+
+  if (hours < 24) {
+    return `${Math.floor(hours)} 小时`;
+  }
+
+  const days = Math.floor(hours / 24);
+  const restHours = Math.floor(hours % 24);
+
+  return restHours > 0 ? `${days} 天 ${restHours} 小时` : `${days} 天`;
+}
+
+export function isResumeMatchingSlaOverdue(applicationStatus: DeliveryStatus, statusDurationHours: number) {
+  return (
+    (applicationStatus === ApplicationStatus.Submitted || applicationStatus === ApplicationStatus.Viewed) &&
+    statusDurationHours > 48
+  );
+}
+
 function rejectUnavailableAction(): Promise<never> {
   return Promise.reject(new LeadPoolApiError(followupActionUnavailableMessage, 501));
 }
@@ -712,6 +822,9 @@ export function mapApplicationLeadForDisplay(lead: ApplicationLeadDto): LeadPool
   const job = lead.job ?? {};
   const appliedAt = formatBusinessDateTime(lead.appliedAt ?? lead.createdAt);
   const updatedAt = formatBusinessDateTime(lead.latestUpdatedAt ?? lead.updatedAt ?? lead.appliedAt ?? lead.createdAt);
+  const statusEnteredAt = formatBusinessDateTime(lead.statusEnteredAt ?? lead.latestUpdatedAt ?? lead.updatedAt ?? lead.appliedAt ?? lead.createdAt);
+  const applicationStatus = toApplicationStatus(lead.applicationStatus ?? lead.deliveryStatus);
+  const statusDurationHours = getStatusDurationHours(statusEnteredAt, updatedAt, lead.statusDurationHours);
   const resumeSummary = lead.resumeSummary ?? {};
 
   return {
@@ -723,12 +836,17 @@ export function mapApplicationLeadForDisplay(lead: ApplicationLeadDto): LeadPool
     companyName: toNonEmptyText(lead.companyName ?? lead.company?.name, '未命名企业'),
     city: toNonEmptyText(lead.city ?? candidate.expectedCity),
     leadStatus: toLeadStatus(lead.leadStatus),
-    applicationStatus: toApplicationStatus(lead.applicationStatus ?? lead.deliveryStatus),
+    applicationStatus,
     interviewStatus: toInterviewStatus(lead.interviewStatus),
     source: toLeadSource(lead.source),
     appliedAt,
     updatedAt,
+    statusEnteredAt,
+    statusDurationHours,
+    statusDurationLabel: toNonEmptyText(lead.statusDurationLabel, formatDurationLabel(statusDurationHours)),
+    isResumeSlaOverdue: isResumeMatchingSlaOverdue(applicationStatus, statusDurationHours),
     currentStaff: toNonEmptyText(lead.currentStaff ?? lead.assignedStaffName, '待分配'),
+    completionReason: lead.completionReason,
     resumeSummary: {
       education: toNonEmptyText(resumeSummary.education ?? candidate.education),
       experience: toNonEmptyText(resumeSummary.experience ?? candidate.experience),
@@ -774,7 +892,7 @@ const mockLeadPoolApi: LeadPoolApiAdapter = {
   },
 
   followup: rejectUnavailableAction,
-  platformRecord: rejectUnavailableAction,
+  complete: rejectUnavailableAction,
   assign: rejectUnavailableAction,
 };
 
@@ -799,7 +917,7 @@ const applicationLeadApi: LeadPoolApiAdapter = {
   },
 
   followup: rejectUnavailableAction,
-  platformRecord: rejectUnavailableAction,
+  complete: rejectUnavailableAction,
   assign: rejectUnavailableAction,
 };
 
