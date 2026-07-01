@@ -4,6 +4,11 @@ import { Alert, Button, Card, Flex, Result, Space, Steps, Tag } from 'antd';
 import { useState } from 'react';
 
 import {
+  getCompanyOnboardingStepItems,
+  getCompanyOnboardingSubmitSuccessSubtitle,
+  type CompanyOnboardingAuditFlags,
+} from './company-onboarding-audit-flags';
+import {
   toAntdAlertType,
   toAntdTagColor,
 } from './company-onboarding-helpers';
@@ -17,25 +22,25 @@ export function CompanyOnboardingSteps({
   review,
   licenseUploaded,
   showStatusTag = true,
+  auditFlags,
   onApprovedEdit,
 }: {
   mode: CompanyOnboardingUiMode;
   review: CompanyOnboardingReview;
   licenseUploaded: boolean;
   showStatusTag?: boolean;
+  auditFlags: CompanyOnboardingAuditFlags;
   onApprovedEdit: () => void;
 }) {
+  const stepItems = getCompanyOnboardingStepItems(auditFlags);
+
   return (
     <Card>
       <Flex className="enterprise-steps-bar" align="center" justify="space-between" gap={16} wrap>
         <Steps
           size="small"
-          current={mode === 'success' || mode === 'reviewing' || mode === 'approved' ? 2 : licenseUploaded ? 1 : 0}
-          items={[
-            { title: '上传营业执照', content: 'OCR 识别基础信息' },
-            { title: '填写资料', content: '补充联系信息与 Logo' },
-            { title: '等待审核', content: '查看平台审核结果' },
-          ]}
+          current={mode === 'success' || mode === 'reviewing' || mode === 'approved' ? stepItems.length - 1 : licenseUploaded ? 1 : 0}
+          items={stepItems}
         />
         {showStatusTag || mode === 'reviewing' || mode === 'approved' ? (
           <Space align="center" wrap className="enterprise-steps-actions">
@@ -159,9 +164,11 @@ function CompanyAuthResultDescription({
 }
 
 export function SubmitSuccessResult({
+  auditFlags,
   confirming,
   onConfirm,
 }: {
+  auditFlags: CompanyOnboardingAuditFlags;
   confirming: boolean;
   onConfirm: () => void;
 }) {
@@ -170,7 +177,7 @@ export function SubmitSuccessResult({
       <Result
         status="success"
         title="提交成功"
-        subTitle="企业入驻资料已提交，预计 7 个工作日内完成审核，请耐心等待。"
+        subTitle={getCompanyOnboardingSubmitSuccessSubtitle(auditFlags)}
         extra={[
           <Button key="confirm" type="primary" size="large" loading={confirming} onClick={onConfirm}>
             确定

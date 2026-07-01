@@ -1,5 +1,7 @@
 import type { CompanyAuthStatus } from '@nuanyi/shared-kernel';
 
+import type { CompanyOnboardingAuditFlags } from './company-onboarding-audit-flags';
+
 import type {
   AccessibilityTag,
   CompanyIndustry,
@@ -38,6 +40,7 @@ export interface CompanyOnboardingReview {
 export interface CompanyOnboardingState {
   formValues: CompanyOnboardingFormValues;
   review: CompanyOnboardingReview;
+  auditFlags: CompanyOnboardingAuditFlags;
 }
 
 // 未提交和提交成功页不是共享审核状态，只是企业端单页 mock 的 UI mode；真实接入后应由 API 返回是否存在入驻申请来决定。

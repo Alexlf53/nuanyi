@@ -1,6 +1,10 @@
 import { CompanyAuthStatus, type StatusTone } from '@nuanyi/shared-kernel';
 
 import {
+  getCompanyOnboardingReviewStatusForDisplay,
+  type CompanyOnboardingAuditFlags,
+} from './company-onboarding-audit-flags';
+import {
   emptyCompanyOnboardingFormValues,
   recognizedLicenseFields,
 } from './company-onboarding-constants';
@@ -60,16 +64,19 @@ function hasAnyCompanyOnboardingValue(values: CompanyOnboardingFormValues): bool
 export function getVisibleReview(
   mode: CompanyOnboardingUiMode,
   review: CompanyOnboardingReview,
+  auditFlags: CompanyOnboardingAuditFlags,
 ): CompanyOnboardingReview {
   if (mode === 'not_submitted' || mode === 'editing') {
     return { status: CompanyAuthStatus.Submitted };
   }
 
+  const displayReview = getCompanyOnboardingReviewStatusForDisplay(review, auditFlags);
+
   if (mode === 'reviewing') {
-    return review.status === CompanyAuthStatus.PlatformPending ? review : { status: CompanyAuthStatus.PlatformPending };
+    return displayReview;
   }
 
-  return review;
+  return displayReview;
 }
 
 export function toAntdTagColor(tone: StatusTone): string {

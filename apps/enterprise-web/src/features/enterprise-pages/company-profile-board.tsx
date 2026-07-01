@@ -19,6 +19,7 @@ import { useCompanyOnboardingFlow } from './company/use-company-onboarding-mock-
 export function CompanyProfileBoard({ session }: { session: EnterpriseSession }) {
   const [form] = Form.useForm<CompanyOnboardingFormValues>();
   const {
+    auditFlags,
     displayValues,
     editableInitialValues,
     handleApprovedEdit: startApprovedEdit,
@@ -82,12 +83,13 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
           review={visibleReview}
           licenseUploaded={licenseUploaded}
           showStatusTag={!isSubmitSuccess}
+          auditFlags={auditFlags}
           onApprovedEdit={handleApprovedEdit}
         />
       ) : null}
       {isReadOnly ? <CompanyAuthResultAlert mode={uiMode} review={visibleReview} /> : null}
       {isSubmitSuccess ? (
-        <SubmitSuccessResult confirming={refreshingReview} onConfirm={handleConfirmSubmitSuccess} />
+        <SubmitSuccessResult auditFlags={auditFlags} confirming={refreshingReview} onConfirm={handleConfirmSubmitSuccess} />
       ) : null}
 
       {!isSubmitSuccess ? (

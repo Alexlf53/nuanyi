@@ -1,6 +1,10 @@
 import type { CompanyAuthStatus, EnterpriseSession } from '@nuanyi/shared-kernel';
 
 import {
+  resolveCompanyOnboardingAuditFlags,
+  type CompanyOnboardingAuditFlags,
+} from './company-onboarding-audit-flags';
+import {
   defaultRegisteredRegion,
   formatRegionPath,
   type AccessibilityTag,
@@ -22,6 +26,8 @@ export interface CompanyOnboardingApiProfile {
   companyId?: string;
   authStatus: CompanyAuthStatus;
   adminMobile?: string;
+  enableThirdPartyVerification?: boolean;
+  enablePlatformAudit?: boolean;
   companyName: string;
   companyShortName: string;
   unifiedSocialCreditCode: string;
@@ -166,6 +172,14 @@ export function fromCompanyOnboardingApiProfile(profile: CompanyOnboardingApiAud
       rejectReason: profile.rejectReason,
       rejectedFields: profile.rejectedFields,
     },
+    auditFlags: resolveCompanyOnboardingAuditFlags(readCompanyOnboardingAuditFlags(profile)),
+  };
+}
+
+function readCompanyOnboardingAuditFlags(profile: CompanyOnboardingApiAuditProfile): Partial<CompanyOnboardingAuditFlags> {
+  return {
+    enableThirdPartyVerification: profile.enableThirdPartyVerification ?? profile.company?.enableThirdPartyVerification,
+    enablePlatformAudit: profile.enablePlatformAudit ?? profile.company?.enablePlatformAudit,
   };
 }
 

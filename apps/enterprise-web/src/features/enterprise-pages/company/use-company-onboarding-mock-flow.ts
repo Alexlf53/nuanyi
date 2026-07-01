@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CompanyAuthStatus, type EnterpriseSession } from '@nuanyi/shared-kernel';
 import type { FormInstance, FormProps } from 'antd';
 
+import { defaultCompanyOnboardingAuditFlags, getCompanyOnboardingReviewStatusForDisplay } from './company-onboarding-audit-flags';
 import { initialCompanyOnboardingState } from './company-onboarding-adapter';
 import {
   createCompanyOnboardingSessionContext,
@@ -38,7 +39,8 @@ export function useCompanyOnboardingFlow({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string>();
 
-  const visibleReview = getVisibleReview(uiMode, onboardingState.review);
+  const auditFlags = onboardingState.auditFlags ?? defaultCompanyOnboardingAuditFlags;
+  const visibleReview = getVisibleReview(uiMode, onboardingState.review, auditFlags);
   const isReadOnly = uiMode === 'reviewing' || uiMode === 'approved';
   const isSubmitSuccess = uiMode === 'success';
   const editableInitialValues = getEditableInitialValues(
@@ -59,7 +61,7 @@ export function useCompanyOnboardingFlow({
     setOnboardingState(nextState);
     setLicenseUploaded(nextState.formValues.licenseUploaded);
     setLogoUploaded(nextState.formValues.logoUploaded);
-    setUiMode(resolveUiModeFromStatus(nextState.review.status));
+    setUiMode(resolveUiModeFromStatus(getCompanyOnboardingReviewStatusForDisplay(nextState.review, nextState.auditFlags).status));
     form.setFieldsValue(getEditableInitialValues(
       nextState.formValues,
       nextState.formValues.licenseUploaded,
@@ -204,6 +206,7 @@ export function useCompanyOnboardingFlow({
     submitError,
     submitting,
     uiMode,
+    auditFlags,
     visibleReview,
   };
 }

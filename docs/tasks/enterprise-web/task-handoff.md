@@ -907,3 +907,66 @@ mock/API 边界：
 5. 未完成事项和风险。
 
 测试地址给用户前，必须先确认本地服务已启动、页面不是 404/500、依赖 API 可用或已明确说明。
+
+
+## 2026-07-01 `ENTERPRISE-ONBOARDING-AUDIT-FLAGS-01` 企业入驻审核开关展示
+
+任务状态：已完成企业端入驻/认证页面双开关展示收口，待组长集成。
+
+基线：
+
+- Worktree：`/Users/hada6/.codex/worktrees/678b/enterprise-onboarding-audit-flags-01`。
+- 分支：`codex/enterprise-onboarding-audit-flags-01`。
+- 基于公共底座最新提交 `2dc1cf9 docs(public-foundation): add onboarding audit flags`，已包含 `ba32e23 docs(public-foundation): split resume matching and interview states`。
+
+改动范围：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/company/company-onboarding-audit-flags.ts`
+   - 新增企业端入驻审核开关 helper：`enableThirdPartyVerification`、`enablePlatformAudit`。
+   - P0 默认 `enableThirdPartyVerification=false`、`enablePlatformAudit=true`。
+   - 支持 API 回传字段或 `NEXT_PUBLIC_ENABLE_THIRD_PARTY_VERIFICATION` / `NEXT_PUBLIC_ENABLE_PLATFORM_AUDIT` 环境变量覆盖。
+   - 集中处理展示降级：第三方认证关闭时不展示 `third_party_pending` 为必经状态；平台审核关闭时 `platform_pending` 按 `approved` 展示；P0 不把 `risk_review` 展示为必经流程。
+
+2. `apps/enterprise-web/src/features/enterprise-pages/company/status-steps-card.tsx`
+   - 企业认证步骤根据开关生成：默认只展示“上传营业执照 / 填写资料 / 等待平台审核”。
+   - 仅当第三方认证开关打开时才展示“第三方认证”步骤。
+   - 提交成功文案按开关区分，不再默认写“预计 7 个工作日内完成审核”。
+
+3. `apps/enterprise-web/src/features/enterprise-pages/company/use-company-onboarding-mock-flow.ts`、`company-onboarding-helpers.ts`、`company-onboarding-api-adapter.ts`、`company-profile-board.tsx`、`company-onboarding-model.ts`、`company-onboarding-adapter.ts`
+   - 入驻状态读取 API/环境开关后再进入页面展示态。
+   - 页面继续只通过 company onboarding adapter/hook 获取状态，不直接 fetch，也不新增页面散落状态机。
+
+4. `apps/enterprise-web/src/features/enterprise-pages/company-onboarding-flow.typecheck.ts`
+   - 增加 P0 默认关闭第三方认证、默认保留平台审核、平台审核关闭直通通过、风控复核不作为必经流程的轻量守卫。
+
+未触碰：
+
+- 未改 API、平台端、小程序、shared-kernel、Prisma、根依赖或 lockfile。
+- 未实现职位编辑免审规则；`JOB-EDIT-AUDIT-BYPASS-RULE-01` 仅记录为后续低优先级任务，当前职位主链路仍为草稿/待审核/审核驳回/审核通过/已上架/已下架。
+- 未继续写入“状态机/记录状态”相关代码；简历匹配状态新口径等待公共底座/对应流程专门任务。
+
+公共底座和契约边界：
+
+- 本轮使用公共底座文档口径，但 shared-kernel 当前未导出结构化 `CompanyOnboardingAuditFlags` 类型；企业端先在 adapter 层定义最小本地类型并记录后续迁移点。
+- 正式方案建议后续由 API/shared-kernel 明确返回审核策略 DTO，例如 `auditPolicy: { enableThirdPartyVerification, enablePlatformAudit }`，企业端再删除本地 env fallback。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+
+服务状态：
+
+- 本轮改了 `/company` 运行时代码，已停止旧 3002 dev server，并从本 worktree 启动 `pnpm --filter @nuanyi/enterprise-web exec next dev -p 3002`。
+- `curl -I --connect-timeout 5 http://127.0.0.1:3002/company`：HTTP 200。
+
+风险：
+
+1. 当前 API 若尚未返回两个开关，企业端会使用 P0 默认值：第三方认证关闭、平台审核开启。
+2. 环境变量覆盖只用于企业端本地/联调展示策略，不代表生产审核授权来源；生产仍应以后端审核策略为准。
+3. `risk_review` 仍是公共审核状态之一，但企业入驻 P0 不展示为必经流程；若 API 真实返回该状态，本轮按平台待审核/通过低噪音展示，后续需 API 避免在 P0 写入该状态。
+
+Git 状态：
+
+- 完成后预计提交：`fix(enterprise-web): respect company onboarding audit flags`。

@@ -1,5 +1,6 @@
 import { CompanyAuthStatus } from '@nuanyi/shared-kernel';
 
+import { defaultCompanyOnboardingAuditFlags } from './company-onboarding-audit-flags';
 import { emptyCompanyOnboardingFormValues } from './company-onboarding-constants';
 import type { CompanyOnboardingState } from './company-onboarding-model';
 
@@ -9,4 +10,5 @@ export const initialCompanyOnboardingState: CompanyOnboardingState = {
   review: {
     status: CompanyAuthStatus.Submitted,
   },
+  auditFlags: defaultCompanyOnboardingAuditFlags,
 };
