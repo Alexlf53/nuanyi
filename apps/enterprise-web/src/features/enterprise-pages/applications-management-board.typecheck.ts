@@ -1,4 +1,4 @@
-import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
+import { ApplicationStatus, applicationStatusMeta, InterviewStatus } from '@nuanyi/shared-kernel';
 
 import {
   type DeliveryActionType,
@@ -9,6 +9,7 @@ import {
   getInterviewStatusLabelForDisplay,
   getVisibleDeliveryStatuses,
   deliveryStatusMeta,
+  resolveDeliveryStatusMeta,
   mapEnterpriseApplicationDtoForTypecheck,
 } from './applications/delivery-management-adapter';
 
@@ -110,6 +111,10 @@ if (apiQuery.get('page') !== '2' || apiQuery.get('pageSize') !== '20') {
 
 if (deliveryStatusMeta[ApplicationStatus.Submitted].label !== '已投递') {
   throw new Error('Delivery status labels must stay aligned with shared-kernel ApplicationStatus meta.');
+}
+
+if (resolveDeliveryStatusMeta(ApplicationStatus.ContinueProcessing).label !== applicationStatusMeta[ApplicationStatus.Viewed].label) {
+  throw new Error('Legacy continue_processing must resolve to a visible delivery status meta before rendering.');
 }
 
 if (mappedDelivery.maskedMobile !== '138****5678') {
