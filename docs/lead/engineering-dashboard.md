@@ -238,6 +238,19 @@
 6. 线索列表展示简历匹配状态和当前状态持续时间；已投递/企业已查看超过 2 天时持续时间标红，不改写线索状态。
 7. MVP 不自动识别联系成功/失败；阿里云云联络中心同步作为低优任务，不能阻塞当前线索池。
 
+## 7.2 简历线索当前集成状态
+
+2026-07-01 已先行合入 `main`：
+
+1. `docs/lead-state-alignment-20260701`：PRD、字段字典、技术方案、公共底座与 shared-kernel README 的状态机口径同步。
+2. `feat/api-resume-application-create-20260701`：小程序投递创建、平台线索入池、线索四态 domain/API/shared-kernel 契约。
+3. `feat/enterprise-resume-actions-20260701`：企业端收到的简历动作准备态、简历匹配状态与面试状态展示分层。
+4. `feat/mp-resume-current-main-20260701`：小程序当前 main 基线阻断交接文档，仅记录事实，不代表小程序简历功能完成。
+
+暂未合入：
+
+1. `feat/admin-lead-pool-followup-20260701`：平台端线索池返工中，需先对齐 API/shared-kernel 的 `pending_follow`、`/assign`、`/complete` 契约，并清理旧超时状态 mock 文案。
+
 ## 8. 文档精简策略
 
 1. `engineering-dashboard.md` 只保留当前有效状态，不再记录长巡检流水。
