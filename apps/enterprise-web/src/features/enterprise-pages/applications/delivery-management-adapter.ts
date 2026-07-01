@@ -12,11 +12,14 @@ export interface EnterpriseDeliverySessionContext {
 }
 
 export interface DeliveryListQuery {
+  keyword?: string;
   jobTitle?: string;
   candidateName?: string;
   status?: DeliveryStatus | 'all';
   resumeExperience?: string | 'all';
   resumeEducation?: string | 'all';
+  page?: number;
+  pageSize?: number;
 }
 
 export interface DeliveryRecord {
@@ -402,11 +405,7 @@ async function listEnterpriseDeliveriesFromApi(
   query: DeliveryListQuery,
   sessionContext: EnterpriseDeliverySessionContext,
 ): Promise<DeliveryListResult> {
-  const queryParams = new URLSearchParams({
-    page: '1',
-    pageSize: '50',
-    _: String(Date.now()),
-  });
+  const queryParams = buildEnterpriseDeliveryApiListQuery(query);
 
   const data = await requestEnterpriseDeliveryApi<DeliveryApiListData | DeliveryApiListItemDto[]>(
     `/enterprise/applications?${queryParams.toString()}`,
@@ -418,11 +417,56 @@ async function listEnterpriseDeliveriesFromApi(
   );
 
   const items = Array.isArray(data) ? data : data.items ?? [];
-  const records = items.map(fromEnterpriseApplicationListItemDto).filter((record) => matchesDeliveryQuery(record, query));
   return {
-    items: records,
-    total: Array.isArray(data) ? records.length : data.pagination?.totalItems ?? data.total ?? records.length,
+    items: items.map(fromEnterpriseApplicationListItemDto),
+    total: Array.isArray(data) ? data.length : data.pagination?.totalItems ?? data.total ?? items.length,
   };
+}
+
+export function buildEnterpriseDeliveryApiListQuery(query: DeliveryListQuery): URLSearchParams {
+  const queryParams = new URLSearchParams({
+    page: String(query.page ?? 1),
+    pageSize: String(query.pageSize ?? 50),
+    _: String(Date.now()),
+  });
+
+  appendTrimmedQueryParam(queryParams, 'keyword', query.keyword);
+  appendTrimmedQueryParam(queryParams, 'candidateName', query.candidateName);
+  appendTrimmedQueryParam(queryParams, 'jobTitle', query.jobTitle);
+  appendSelectQueryParam(queryParams, 'status', query.status);
+
+  // API 第二刀同时兼容 experience/education 与 resumeExperience/resumeEducation；企业端优先发送简历语义字段。
+  if (appendSelectQueryParam(queryParams, 'resumeExperience', query.resumeExperience)) {
+    appendSelectQueryParam(queryParams, 'experience', query.resumeExperience);
+  }
+  if (appendSelectQueryParam(queryParams, 'resumeEducation', query.resumeEducation)) {
+    appendSelectQueryParam(queryParams, 'education', query.resumeEducation);
+  }
+
+  return queryParams;
+}
+
+function appendTrimmedQueryParam(queryParams: URLSearchParams, key: string, value: string | undefined): boolean {
+  const normalizedValue = value?.trim();
+  if (!normalizedValue) {
+    return false;
+  }
+
+  queryParams.set(key, normalizedValue);
+  return true;
+}
+
+function appendSelectQueryParam(
+  queryParams: URLSearchParams,
+  key: string,
+  value: string | 'all' | undefined,
+): boolean {
+  if (!value || value === 'all') {
+    return false;
+  }
+
+  queryParams.set(key, value);
+  return true;
 }
 
 async function requestEnterpriseDeliveryApi<T>(
@@ -525,8 +569,12 @@ function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): Delivery
 }
 
 function matchesDeliveryQuery(record: DeliveryRecord, query: DeliveryListQuery): boolean {
+  const keyword = query.keyword?.trim();
   const jobTitle = query.jobTitle?.trim();
   const candidateName = query.candidateName?.trim();
+  const matchesKeyword = keyword
+    ? [record.jobTitle, record.candidateName, record.expectedPosition].some((value) => value.includes(keyword))
+    : true;
   const matchesJob = jobTitle ? record.jobTitle.includes(jobTitle) : true;
   const matchesCandidate = candidateName ? record.candidateName.includes(candidateName) : true;
   const matchesStatus = query.status && query.status !== 'all' ? record.status === query.status : true;
@@ -537,7 +585,7 @@ function matchesDeliveryQuery(record: DeliveryRecord, query: DeliveryListQuery):
     ? record.resumeEducation === query.resumeEducation
     : true;
 
-  return matchesJob && matchesCandidate && matchesStatus && matchesExperience && matchesEducation;
+  return matchesKeyword && matchesJob && matchesCandidate && matchesStatus && matchesExperience && matchesEducation;
 }
 
 function formatStatusSource(source: DeliveryApiStatusSource | undefined): string {

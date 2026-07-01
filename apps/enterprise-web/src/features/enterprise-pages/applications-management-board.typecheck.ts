@@ -1,6 +1,7 @@
 import { ApplicationStatus } from '@nuanyi/shared-kernel';
 
 import {
+  buildEnterpriseDeliveryApiListQuery,
   deliveryStatusMeta,
   mapEnterpriseApplicationDtoForTypecheck,
 } from './applications/delivery-management-adapter';
@@ -69,6 +70,37 @@ const mappedDelivery = mapEnterpriseApplicationDtoForTypecheck({
     },
   ],
 });
+
+
+const apiQuery = buildEnterpriseDeliveryApiListQuery({
+  jobTitle: '客服',
+  candidateName: '林小暖',
+  status: ApplicationStatus.Submitted,
+  resumeExperience: '1-3年',
+  resumeEducation: '大专',
+  page: 2,
+  pageSize: 20,
+});
+
+if (apiQuery.get('jobTitle') !== '客服' || apiQuery.get('candidateName') !== '林小暖') {
+  throw new Error('Enterprise delivery API query must keep jobTitle and candidateName keys.');
+}
+
+if (apiQuery.get('status') !== ApplicationStatus.Submitted) {
+  throw new Error('Enterprise delivery API query must keep status key.');
+}
+
+if (apiQuery.get('resumeExperience') !== '1-3年' || apiQuery.get('experience') !== '1-3年') {
+  throw new Error('Enterprise delivery API query must keep resumeExperience and compatible experience keys.');
+}
+
+if (apiQuery.get('resumeEducation') !== '大专' || apiQuery.get('education') !== '大专') {
+  throw new Error('Enterprise delivery API query must keep resumeEducation and compatible education keys.');
+}
+
+if (apiQuery.get('page') !== '2' || apiQuery.get('pageSize') !== '20') {
+  throw new Error('Enterprise delivery API query must keep page and pageSize keys.');
+}
 
 if (deliveryStatusMeta[ApplicationStatus.Submitted].label !== '已投递') {
   throw new Error('Delivery status labels must stay aligned with shared-kernel ApplicationStatus meta.');

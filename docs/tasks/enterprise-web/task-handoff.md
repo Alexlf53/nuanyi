@@ -12,8 +12,54 @@
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 简历投递与处理 |
-| 当前任务 | `ENTERPRISE-RESUME-DELIVERY-API-PREP-02` |
-| 任务状态 | 企业端简历/投递真实 API adapter 准备已完成本地实现和验证，默认仍为 mock，待老梁集成 API 后联调 |
+| 当前任务 | `ENTERPRISE-RESUME-DELIVERY-QUERY-ALIGN-03` |
+| 任务状态 | 企业端简历/投递 API query 对齐已完成本地实现和验证，默认仍为 mock，待老梁 CR/集成 |
+
+
+## 2026-07-01 `ENTERPRISE-RESUME-DELIVERY-QUERY-ALIGN-03` 企业端简历投递 query 对齐小刀
+
+本轮沿用干净短分支 `codex/enterprise-resume-delivery-mock-01`，在 `122abcb` 之后只做企业端简历投递 adapter query 对齐；只改 `apps/enterprise-web` 和本 handoff。不改 API、平台端、小程序、shared-kernel、根依赖或 lockfile。
+
+公共底座判断：
+
+1. 本轮不新增投递状态、不改 shared-kernel 枚举、不改变投递/面试状态流转，只把企业端 API 模式查询参数对齐 API 第二刀 `RESUME-LEAD-API-QUERY-02`。
+2. 页面仍只调用 `delivery-management-adapter.ts`；真实 API 请求和 query 拼装集中在 adapter，页面没有直接 `fetch`。
+3. mock 数据仍集中在 adapter/fixture；默认数据源仍为 mock，不声明真实 API 联调完成。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/applications/delivery-management-adapter.ts`
+   - `DeliveryListQuery` 补 `keyword/page/pageSize`，保留页面当前 `candidateName/jobTitle/status/resumeExperience/resumeEducation` 字段流向。
+   - API 模式 query 参数改为服务端查询：`keyword`、`candidateName`、`jobTitle`、`status`、`resumeExperience`、`resumeEducation`、`page`、`pageSize`。
+   - 为兼容 API 第二刀别名，同时发送 `experience` 与 `education`，但企业端页面和 adapter 主语义仍使用 `resumeExperience/resumeEducation`。
+   - API 模式不再对已分页结果做前端二次过滤，避免 total/分页和服务端语义不一致；mock 模式继续本地提交式过滤。
+2. `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.typecheck.ts`
+   - 新增 query key 守卫：验证 `jobTitle/candidateName/status/resumeExperience/experience/resumeEducation/education/page/pageSize` 不回退。
+   - 保留隐私守卫：手机号仍脱敏，身份证号、残疾证号不进入 view model。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过，exit 0。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，exit 0。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过，exit 0；Next.js 仍提示多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `rg -n "fetch\\(|XMLHttpRequest|/enterprise/applications|/api/v1/enterprise/applications" apps/enterprise-web/src/features/enterprise-pages/applications-management-board.tsx apps/enterprise-web/src/app/applications/page.tsx apps/enterprise-web/src/features/enterprise-pages/applications/delivery-management-adapter.ts`：仅 adapter 中存在 `fetch` 和 `/enterprise/applications` 路径，页面未直接请求 API。
+
+开关和联调前置：
+
+1. 默认数据源仍为 `mock`；不设置 `NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE=api` 时不请求真实 API。
+2. 真实 API 切换仍需设置 `NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE=api` 并重启 3002。
+3. 真实联调前置：老梁需将 API 第二刀 `RESUME-LEAD-API-QUERY-02` 集成到主测试 API 并重启 3001；本轮只做企业端 query 对齐，不宣称联调完成。
+
+服务刷新：
+
+1. 本轮改了企业端 adapter 运行时代码，已启动 3002 并确认 `curl -I http://localhost:3002/applications`：HTTP 200。
+2. 沙箱内 `127.0.0.1` curl 一度无法连接越权启动的 dev server；使用同一非沙箱环境复查为 200。
+
+风险和后续：
+
+1. 当前页面 Table 仍是本地分页展示；API 模式已把 `page/pageSize` 预留到 adapter，但后续如要真实服务端分页交互，需要把 AntD Table 分页事件接到 adapter query。
+2. API 状态流转接口尚未接入；标记合适、不合适、邀约面试仍保持 disabled 预留。
+3. 当前 git 状态：本轮提交范围应仅包含 `apps/enterprise-web/src/features/enterprise-pages/applications/delivery-management-adapter.ts`、`apps/enterprise-web/src/features/enterprise-pages/applications-management-board.typecheck.ts` 和本 handoff；提交后 worktree 应保持干净。
 
 ## 2026-07-01 `ENTERPRISE-RESUME-DELIVERY-API-PREP-02` 企业端简历/投递 API adapter 准备
 
