@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-01 11:20 CST
+更新日期：2026-07-01 13:45 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -12,8 +12,62 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台投递线索池 |
-| 当前任务 | `ADMIN-LEAD-POOL-API-PREP-02` |
-| 任务状态 | 已完成线索池真实 API adapter 准备；默认仍为 mock，待 API 集成后切真实联调 |
+| 当前任务 | `ADMIN-LEAD-POOL-QUERY-ALIGN-03` |
+| 任务状态 | 已完成线索池 API query key 对齐；默认仍为 mock，待 API 集成后切真实联调 |
+
+## ADMIN-LEAD-POOL-QUERY-ALIGN-03 平台端线索池 query 对齐
+
+任务：对齐 API 第二刀 `RESUME-LEAD-API-QUERY-02` 的平台端查询契约，只修 `apps/admin-web` 线索池 adapter/typecheck/handoff，不改 API、企业端、小程序、shared-kernel、根依赖或 lockfile。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`
+   - API 模式列表查询改为 `buildApplicationLeadListPath`，页面表单字段仍可用 `leadStatus/dateRange`，但只在 adapter 边界映射给真实 API。
+   - 真实 API query key 对齐为：`keyword`、`candidateNameOrMobile`、`companyName`、`jobTitle`、`status`、`city`、`submittedFrom`、`submittedTo`、`page`、`pageSize`。
+   - 明确禁止旧 key 回流：`leadStatus`、`appliedStartDate`、`appliedEndDate` 不再作为 API query key。
+   - API 模式默认补 `page=1&pageSize=10`；mock 模式继续本地提交式过滤，API 模式不在前端二次过滤已分页结果。
+2. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
+   - 增加 query key 守卫：允许清单、禁止清单、实际 URL 构造结果、`leadStatus -> status` 映射都纳入 typecheck。
+   - 保留端点、默认 mock、提交式搜索、手机号脱敏、证件号/私有附件 URL 不进 view model 的守卫。
+3. 未改动：
+   - `leads-page.tsx` 未直接 fetch，仍只调用 `leadPoolApi` adapter。
+   - 未接客服跟进、平台代录、领取/分配真实状态流转。
+
+默认数据源与真实联调前置：
+
+1. 默认数据源仍为 `mock`。
+2. 真实 API 切换方式仍为启动平台端时设置 `NEXT_PUBLIC_LEAD_POOL_API_SOURCE=api`；如需跨端口 API，可配 `NEXT_PUBLIC_API_BASE_URL`，否则走同源 `/api/v1` rewrite。
+3. 真实联调前置：API 侧 `RESUME-LEAD-API-QUERY-02` 集成到主测环境后，重启 admin-web 服务，再验证 `/api/v1/admin/application-leads` 收到新 query key 并返回分页数据。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+curl -I --max-time 12 http://127.0.0.1:3413/leads
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物继续包含 `/leads`。Next workspace root 推断 warning 仍存在，非阻断。
+4. `/leads` HTTP 200：通过，短 worktree 临时 dev server 端口 3413。
+
+服务刷新：
+
+1. 本轮改了线索池真实 API query builder 和 typecheck 守卫，已启动短 worktree admin-web dev server：`http://127.0.0.1:3413`。
+2. `/leads` HTTP 200 已确认。
+3. 完成探活后已停止本轮临时 dev server；老梁集成到主测试环境并切真实 API 时，需要重启主测试 admin-web 服务。
+
+风险：
+
+1. 本轮只对齐前端 adapter 发出的 query key，不声明真实 API 浏览器联调通过。
+2. `candidateNameOrMobile` 当前与页面关键词 `keyword` 同源提交；如果后续 API 要把全局关键词和候选人关键词拆成两个独立输入，需要另开 UI 小刀。
+3. 线索状态、投递状态、跟进/代录/分配仍以公共底座/API 契约为准，平台端不做本地状态机。
+
+Git 状态：本轮预期只包含 `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`、`apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`、`docs/tasks/admin-web/task-handoff.md`。
 
 ## ADMIN-LEAD-POOL-API-PREP-02 平台端投递线索池 API adapter 准备
 

@@ -3,8 +3,10 @@ import {
   LEAD_POOL_DEFAULT_API_SOURCE,
   LEAD_POOL_SEARCH_TRIGGER,
   LEAD_POOL_TABLE_SCROLL_X,
+  buildApplicationLeadListPath,
   leadPoolApiEndpoints,
-  buildLeadPoolApiListPathForTypecheck,
+  leadPoolApiQueryKeys,
+  leadPoolForbiddenApiQueryKeys,
   deliveryStatusLabelMap,
   leadPoolApi,
   leadSourceLabelMap,
@@ -28,25 +30,53 @@ if (leadPoolApiEndpoints.detail !== 'GET /admin/application-leads/:leadId') {
   throw new Error('Lead pool detail API endpoint must stay aligned to /admin/application-leads/:leadId.');
 }
 
-const apiListPath = buildLeadPoolApiListPathForTypecheck({
+const expectedApiQueryKeys = [
+  'keyword',
+  'candidateNameOrMobile',
+  'companyName',
+  'jobTitle',
+  'status',
+  'city',
+  'submittedFrom',
+  'submittedTo',
+  'page',
+  'pageSize',
+] as const;
+
+if (leadPoolApiQueryKeys.join(',') !== expectedApiQueryKeys.join(',')) {
+  throw new Error('Lead pool API query keys must stay aligned with RESUME-LEAD-API-QUERY-02.');
+}
+
+const apiListPath = buildApplicationLeadListPath('/admin/application-leads', {
   keyword: '王明',
   companyName: '暖益科技',
-  jobTitle: '客服',
+  jobTitle: '行政文员',
   leadStatus: 'pending_follow',
-  city: '杭州市',
+  city: '上海市',
   dateRange: ['2026-07-01', '2026-07-02'],
+  page: 2,
+  pageSize: 20,
+});
+const apiQuery = new URLSearchParams(apiListPath.split('?')[1] ?? '');
+
+expectedApiQueryKeys.forEach((key) => {
+  if (!apiQuery.has(key)) {
+    throw new Error(`Lead pool API query is missing key: ${key}`);
+  }
 });
 
-if (!apiListPath.includes('status=pending_follow')) {
-  throw new Error('Lead pool API adapter must map leadStatus to the API status query parameter.');
+leadPoolForbiddenApiQueryKeys.forEach((key) => {
+  if (apiQuery.has(key) || apiListPath.includes(`${key}=`)) {
+    throw new Error(`Lead pool API query must not send legacy key: ${key}`);
+  }
+});
+
+if (apiQuery.get('status') !== 'pending_follow') {
+  throw new Error('Lead pool API query must map page leadStatus to API status.');
 }
 
-if (!apiListPath.includes('submittedFrom=2026-07-01') || !apiListPath.includes('submittedTo=2026-07-02')) {
+if (apiQuery.get('submittedFrom') !== '2026-07-01' || apiQuery.get('submittedTo') !== '2026-07-02') {
   throw new Error('Lead pool API adapter must map dateRange to submittedFrom/submittedTo query parameters.');
-}
-
-if (apiListPath.includes('leadStatus=') || apiListPath.includes('appliedStartDate=') || apiListPath.includes('appliedEndDate=')) {
-  throw new Error('Lead pool API adapter must not send stale leadStatus/appliedStartDate/appliedEndDate query keys.');
 }
 
 if (LEAD_POOL_SEARCH_TRIGGER !== 'submit') {

@@ -77,6 +77,8 @@ export type LeadPoolListQuery = {
   leadStatus?: LeadPoolStatus | 'all';
   city?: string;
   dateRange?: [string, string] | null;
+  page?: number;
+  pageSize?: number;
 };
 
 export type LeadPoolApiAdapter = {
@@ -201,6 +203,23 @@ export const leadPoolApiEndpoints = {
   list: 'GET /admin/application-leads',
   detail: 'GET /admin/application-leads/:leadId',
 } as const;
+export const leadPoolApiQueryKeys = [
+  'keyword',
+  'candidateNameOrMobile',
+  'companyName',
+  'jobTitle',
+  'status',
+  'city',
+  'submittedFrom',
+  'submittedTo',
+  'page',
+  'pageSize',
+] as const;
+export const leadPoolForbiddenApiQueryKeys = [
+  'leadStatus',
+  'appliedStartDate',
+  'appliedEndDate',
+] as const;
 export const LEAD_POOL_DEFAULT_API_SOURCE = 'mock' as const;
 export const LEAD_POOL_API_BASE_PATH = '/api/v1';
 export const ADMIN_SESSION_ACCOUNT_HEADER = 'x-admin-session-account-id';
@@ -469,15 +488,15 @@ function getAdminSessionAccountId() {
   return process.env.NEXT_PUBLIC_ADMIN_SESSION_ACCOUNT_ID ?? DEMO_ADMIN_SESSION_ACCOUNT_ID;
 }
 
-export function buildLeadPoolApiListPathForTypecheck(query: LeadPoolListQuery) {
-  return appendQuery('/admin/application-leads', query);
-}
-
-function appendQuery(path: string, query: LeadPoolListQuery) {
+export function buildApplicationLeadListPath(path: string, query: LeadPoolListQuery) {
   const params = new URLSearchParams();
+  const page = query.page ?? 1;
+  const pageSize = query.pageSize ?? 10;
+  const keyword = query.keyword?.trim();
 
-  if (query.keyword?.trim()) {
-    params.set('keyword', query.keyword.trim());
+  if (keyword) {
+    params.set('keyword', keyword);
+    params.set('candidateNameOrMobile', keyword);
   }
   if (query.companyName?.trim()) {
     params.set('companyName', query.companyName.trim());
@@ -495,6 +514,8 @@ function appendQuery(path: string, query: LeadPoolListQuery) {
     params.set('submittedFrom', query.dateRange[0]);
     params.set('submittedTo', query.dateRange[1]);
   }
+  params.set('page', String(page));
+  params.set('pageSize', String(pageSize));
 
   const queryString = params.toString();
 
@@ -688,7 +709,7 @@ const mockLeadPoolApi: LeadPoolApiAdapter = {
 const applicationLeadApi: LeadPoolApiAdapter = {
   async list(query = {}) {
     const data = await requestJson<PageResponseDto<ApplicationLeadDto> | ApplicationLeadDto[]>(
-      buildLeadPoolApiListPathForTypecheck(query),
+      buildApplicationLeadListPath('/admin/application-leads', query),
     );
     const items = Array.isArray(data) ? data : data.items;
 
