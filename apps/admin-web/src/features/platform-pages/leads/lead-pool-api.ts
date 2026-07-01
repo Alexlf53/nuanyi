@@ -8,7 +8,7 @@ import {
   interviewStatusMeta,
 } from '@nuanyi/shared-kernel';
 
-export type LeadPoolStatus = 'pending_assignment' | 'pending_followup' | 'following' | 'completed';
+export type LeadPoolStatus = 'pending_assignment' | 'pending_follow' | 'following' | 'completed';
 
 export type DeliveryStatus = ApplicationStatus;
 
@@ -195,14 +195,14 @@ export type ApplicationLeadDto = {
 
 export const leadPoolWorkflowStatuses = [
   'pending_assignment',
-  'pending_followup',
+  'pending_follow',
   'following',
   'completed',
 ] as const satisfies readonly LeadPoolStatus[];
 
 export const leadStatusLabelMap: Record<LeadPoolStatus, string> = {
   pending_assignment: '待分配',
-  pending_followup: '待跟进',
+  pending_follow: '待跟进',
   following: '跟进中',
   completed: '已完单',
 };
@@ -223,7 +223,7 @@ export const leadSourceLabelMap: Record<LeadPoolSource, string> = {
 
 export const leadStatusDotClassMap: Record<LeadPoolStatus, string> = {
   pending_assignment: 'admin-status-dot-pending',
-  pending_followup: 'admin-status-dot-pending',
+  pending_follow: 'admin-status-dot-pending',
   following: 'admin-status-dot-risk',
   completed: 'admin-status-dot-approved',
 };
@@ -232,7 +232,7 @@ export type LeadPoolActionKey = 'assign' | 'reassign' | 'followup' | 'complete' 
 
 export const leadPoolActionMatrix: Record<LeadPoolStatus, readonly LeadPoolActionKey[]> = {
   pending_assignment: ['assign', 'view'],
-  pending_followup: ['reassign', 'followup', 'view'],
+  pending_follow: ['reassign', 'followup', 'view'],
   following: ['followup', 'complete', 'view'],
   completed: ['view'],
 };
@@ -255,9 +255,9 @@ export const leadPoolApiEndpoints = {
   detail: 'GET /admin/application-leads/:leadId',
 } as const;
 export const leadPoolActionEndpoints = {
-  followup: 'POST /admin/application-leads/:leadId/follow-records',
-  complete: 'POST /admin/application-leads/:leadId/completions',
-  assign: 'POST /admin/application-leads/:leadId/assignments',
+  followup: 'POST /api/v1/admin/application-leads/:leadId/follow-records',
+  complete: 'POST /api/v1/admin/application-leads/:leadId/complete',
+  assign: 'POST /api/v1/admin/application-leads/:leadId/assign',
 } as const;
 export const followupActionUnavailableMessage = '暂未接入';
 export const leadPoolApiQueryKeys = [
@@ -345,7 +345,7 @@ const mockLeadDetails: LeadPoolDetail[] = [
     jobTitle: '客服专员',
     companyName: '杭州益行服务有限公司',
     city: '杭州市',
-    leadStatus: 'pending_followup',
+    leadStatus: 'pending_follow',
     applicationStatus: ApplicationStatus.Viewed,
     interviewStatus: InterviewStatus.PendingConfirmation,
     source: 'platform_record',
@@ -367,7 +367,7 @@ const mockLeadDetails: LeadPoolDetail[] = [
     },
     deliveryRecord: [
       { time: '2026-06-30 15:10:00', status: '已投递', source: '平台客服代录', remark: '电话确认后代录投递意向' },
-      { time: '2026-07-01 08:55:00', status: '企业继续处理', source: '企业', remark: '企业已查看，等待面试安排' },
+      { time: '2026-07-01 08:55:00', status: '企业已查看', source: '企业', remark: '简历匹配状态更新为企业已查看' },
     ],
     jobInfo: {
       salary: '面议',
@@ -411,7 +411,6 @@ const mockLeadDetails: LeadPoolDetail[] = [
     deliveryRecord: [
       { time: '2026-06-27 10:35:00', status: '已投递', source: '求职者', remark: '小程序投递' },
       { time: '2026-06-28 09:12:00', status: '企业已查看', source: '企业', remark: '企业查看简历后未反馈' },
-      { time: '2026-07-01 09:05:00', status: '企业超时未反馈', source: '系统', remark: '超过 3 个工作日' },
     ],
     jobInfo: {
       salary: '4,500-6,000 元/月',
@@ -419,10 +418,10 @@ const mockLeadDetails: LeadPoolDetail[] = [
       accessibilityTags: ['辅助设备', '岗位适配评估'],
     },
     followRecords: [
-      { time: '2026-07-01 09:05:00', operator: '系统', target: '企业', result: '待催办', remark: '需要客服确认反馈进度' },
+      { time: '2026-07-01 09:05:00', operator: '周岚', target: '企业', result: '已记录', remark: '企业已查看超过 2 天，列表仅标红持续时间' },
     ],
     operationLogs: [
-      { time: '2026-07-01 09:05:00', operator: '系统', action: '标记超时', remark: '企业未反馈' },
+      { time: '2026-07-01 09:05:00', operator: '系统', action: 'SLA 展示', remark: '未写入新的线索状态' },
     ],
   },
   {
@@ -474,7 +473,7 @@ const mockLeadDetails: LeadPoolDetail[] = [
     companyName: '成都安平物业服务有限公司',
     city: '成都市',
     leadStatus: 'completed',
-    applicationStatus: ApplicationStatus.SuitablePendingInvite,
+    applicationStatus: ApplicationStatus.InterviewInvited,
     source: 'miniapp_delivery',
     appliedAt: '2026-06-29 14:28:00',
     updatedAt: '2026-07-01 09:30:00',
@@ -495,7 +494,7 @@ const mockLeadDetails: LeadPoolDetail[] = [
     },
     deliveryRecord: [
       { time: '2026-06-29 14:28:00', status: '已投递', source: '求职者', remark: '小程序投递' },
-      { time: '2026-06-30 18:10:00', status: '较匹配待邀约', source: '企业', remark: '企业初筛通过' },
+      { time: '2026-06-30 18:10:00', status: '已邀约面试', source: '企业', remark: '企业已发起面试邀约' },
     ],
     jobInfo: {
       salary: '4,000-5,500 元/月',
@@ -590,7 +589,7 @@ export function buildApplicationLeadListPath(path: string, query: LeadPoolListQu
     params.set('jobTitle', query.jobTitle.trim());
   }
   if (query.leadStatus && query.leadStatus !== 'all') {
-    params.set('status', toApiLeadStatus(query.leadStatus));
+    params.set('status', query.leadStatus);
   }
   if (query.city && query.city !== 'all') {
     params.set('city', query.city);
@@ -605,14 +604,6 @@ export function buildApplicationLeadListPath(path: string, query: LeadPoolListQu
   const queryString = params.toString();
 
   return queryString ? `${path}?${queryString}` : path;
-}
-
-function toApiLeadStatus(status: LeadPoolStatus) {
-  if (status === 'pending_followup') {
-    return 'pending_follow';
-  }
-
-  return status;
 }
 
 async function readErrorMessage(response: Response) {
@@ -709,8 +700,8 @@ function toLeadStatus(value?: string): LeadPoolStatus {
   if (value === 'pending_assignment' || value === DeliveryLeadStatus.New) {
     return 'pending_assignment';
   }
-  if (value === 'pending_followup' || value === 'pending_follow' || value === DeliveryLeadStatus.PendingFollow) {
-    return 'pending_followup';
+  if (value === 'pending_follow' || value === DeliveryLeadStatus.PendingFollow) {
+    return 'pending_follow';
   }
   if (
     value === 'following' ||

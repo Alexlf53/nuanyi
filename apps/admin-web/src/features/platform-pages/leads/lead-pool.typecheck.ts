@@ -73,7 +73,7 @@ const apiListPath = buildApplicationLeadListPath('/admin/application-leads', {
   keyword: '王明',
   companyName: '暖益科技',
   jobTitle: '行政文员',
-  leadStatus: 'pending_followup',
+  leadStatus: 'pending_follow',
   city: '上海市',
   dateRange: ['2026-07-01', '2026-07-02'],
   page: 2,
@@ -114,9 +114,9 @@ if (followupActionUnavailableMessage !== '暂未接入') {
 }
 
 const expectedActionEndpoints = {
-  followup: 'POST /admin/application-leads/:leadId/follow-records',
-  complete: 'POST /admin/application-leads/:leadId/completions',
-  assign: 'POST /admin/application-leads/:leadId/assignments',
+  followup: 'POST /api/v1/admin/application-leads/:leadId/follow-records',
+  complete: 'POST /api/v1/admin/application-leads/:leadId/complete',
+  assign: 'POST /api/v1/admin/application-leads/:leadId/assign',
 } as const satisfies typeof leadPoolActionEndpoints;
 
 Object.entries(expectedActionEndpoints).forEach(([action, endpoint]) => {
@@ -127,13 +127,13 @@ Object.entries(expectedActionEndpoints).forEach(([action, endpoint]) => {
 
 const requiredLeadStatuses = [
   'pending_assignment',
-  'pending_followup',
+  'pending_follow',
   'following',
   'completed',
 ] as const;
 
 if (leadPoolWorkflowStatuses.join(',') !== requiredLeadStatuses.join(',')) {
-  throw new Error('Lead pool main workflow must stay limited to pending_assignment/pending_followup/following/completed.');
+  throw new Error('Lead pool main workflow must stay limited to pending_assignment/pending_follow/following/completed.');
 }
 
 requiredLeadStatuses.forEach((status) => {
@@ -144,7 +144,7 @@ requiredLeadStatuses.forEach((status) => {
 
 const expectedActionMatrix = {
   pending_assignment: ['assign', 'view'],
-  pending_followup: ['reassign', 'followup', 'view'],
+  pending_follow: ['reassign', 'followup', 'view'],
   following: ['followup', 'complete', 'view'],
   completed: ['view'],
 } as const satisfies typeof leadPoolActionMatrix;
@@ -162,6 +162,7 @@ const requiredDeliveryStatuses = [
   ApplicationStatus.Viewed,
   ApplicationStatus.SuitablePendingInvite,
   ApplicationStatus.NotSuitable,
+  ApplicationStatus.Cancelled,
   ApplicationStatus.InterviewInvited,
 ] as const;
 
@@ -205,6 +206,20 @@ if (!rows.every((row) => requiredLeadStatuses.includes(row.leadStatus))) {
 if (!rows.some((row) => row.isResumeSlaOverdue && row.applicationStatus === ApplicationStatus.Viewed)) {
   throw new Error('Lead pool mock rows must include a resume matching SLA overdue preview.');
 }
+
+const mockDetails = await Promise.all(rows.map((row) => leadPoolApi.detail(row.leadId)));
+const serializedMockDetails = JSON.stringify(mockDetails);
+[
+  '企业继续处理',
+  '企业超时未反馈',
+  '超过 3 个工作日',
+  '标记超时',
+  '较匹配待邀约',
+].forEach((legacyText) => {
+  if (serializedMockDetails.includes(legacyText)) {
+    throw new Error(`Lead pool mock copy must not use legacy status/SLA wording: ${legacyText}`);
+  }
+});
 
 const mappedApiLead = mapApplicationLeadForDisplay({
   leadId: 'api-lead-1',
@@ -256,8 +271,8 @@ if (mappedApiLead.applicationStatus !== ApplicationStatus.Submitted) {
   throw new Error('Lead pool detail must keep resume matching state separate as applicationStatus.');
 }
 
-if (mappedApiLead.leadStatus !== 'pending_followup') {
-  throw new Error('Lead pool API mapper must normalize pending_follow to the confirmed pending_followup workflow status.');
+if (mappedApiLead.leadStatus !== 'pending_follow') {
+  throw new Error('Lead pool API mapper must preserve pending_follow as the shared-kernel/API workflow status.');
 }
 
 if (mappedApiLead.interviewStatus !== InterviewStatus.PendingConfirmation) {
