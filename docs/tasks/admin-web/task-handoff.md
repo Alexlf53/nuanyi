@@ -12,8 +12,73 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 职位发布审核平台开户 |
-| 当前任务 | `ADMIN-SYSTEM-ERROR-TOAST-01` / `ADMIN-LIST-RESPONSIVE-SCROLL-01` |
-| 任务状态 | 系统错误 toast 化与表格内部横向滑动已进入主集成复核 |
+| 当前任务 | `ADMIN-JOB-AUDIT-REGRESSION-CHECK-01` |
+| 任务状态 | 已完成职位审核主页面回归自检并修复 tab 回退，待集成复核 |
+
+## ADMIN-JOB-AUDIT-REGRESSION-CHECK-01 平台端职位审核回归自检
+
+任务：职位审核闭环继续推进前，先做平台端主页面代码/构建/HTTP 探活级自检；只在发现明确 bug 时动代码。
+
+自检结果：
+
+1. 职位审核列表 tab：
+   - 发现明确回退：页面仍暴露“待人工复核”tab。
+   - 已最小修复：`apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx` 移除该 tab。
+   - `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts` 将 `JobAuditTabKey` 收窄为 `pending/all/approved/rejected`，不再对 tab 查询映射 `risk_review`。
+   - `apps/admin-web/src/features/platform-pages/audit/job-audit.typecheck.ts` 增加守卫，防止 `risk` tab 回流。
+   - 默认 tab 仍为 `pending`，保留 `全部/待审核/已通过/已驳回`。
+2. 小屏列表：
+   - `apps/admin-web/src/app/globals.css` 保留 `.admin-content` 横向隐藏、表格 wrapper 内部横向滚动、`min-width: 0` 约束。
+   - `job-audit-table.tsx` 保留 `scroll={{ x: 1040 }}`。
+   - 未发现整页横向滚动 CSS 回退。
+3. 系统错误：
+   - 职位审核页未发现列表/详情/日志系统错误高亮 `Alert` 回退。
+   - 系统加载失败仍走短 toast + 低噪音空态。
+4. 状态展示：
+   - `job-audit-table.tsx` 仍使用 `admin-status-dot + 文案`，未恢复多彩 Tag。
+5. 查看职位：
+   - 仍为右侧 Drawer。
+   - footer 通过/驳回按钮保留 `admin-detail-footer` 居中。
+   - 详情字段包含企业名称、经验、学历、薪资面议、最低/最高薪资、工作城市、详细地址、无障碍适配、职位详情。
+   - 职位详情保留 `.admin-job-content-text` 的 `white-space: pre-wrap`。
+6. 搜索：
+   - `draftKeyword` 与 `submittedKeyword` 仍分离；输入只更新草稿，回车/查询才提交过滤。
+   - 未发现 keydown/onChange 即时过滤回退。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - 移除“待人工复核”tab。
+2. `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts`
+   - 收窄 `JobAuditTabKey`，去掉 tab 层 `risk` 查询映射。
+3. `apps/admin-web/src/features/platform-pages/audit/job-audit.typecheck.ts`
+   - 更新 tab 守卫，禁止 `risk` tab 回流。
+4. 未改动企业端、API、小程序、shared-kernel、根依赖或 lockfile。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+curl -I --max-time 5 http://127.0.0.1:3003/audit/job-postings
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物继续包含 `/audit/job-postings`。Next workspace root 推断 warning 仍存在，非阻断。
+4. `/audit/job-postings` HTTP 200：通过。
+5. `rg "待人工复核|risk'|risk_review" ...`：业务代码无回退，仅保留 typecheck 中禁止 `risk` tab 回流的守卫。
+
+风险：
+
+1. 本轮不做用户页面点击验收，只做代码、构建、HTTP 探活级确认。
+2. 风险/复核状态仍可作为行状态展示，但不再作为独立列表 tab。
+3. 真实 current audit、日志完整性仍依赖 API。
+
+git 状态：本轮预期只包含 `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`、`apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts`、`apps/admin-web/src/features/platform-pages/audit/job-audit.typecheck.ts`、`docs/tasks/admin-web/task-handoff.md`。
 
 ## ADMIN-LIST-RESPONSIVE-SCROLL-01 平台端列表小屏横向滑动
 
