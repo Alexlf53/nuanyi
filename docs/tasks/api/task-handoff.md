@@ -12,8 +12,69 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 职位发布/审核/展示闭环 |
-| 当前任务 | `JOB-API-PRISMA-SCHEMA-PREP-01` |
-| 任务状态 | 已补齐职位 Prisma schema 持久化承载字段；未实现/注册 Prisma repository，默认仍为 in-memory |
+| 当前任务 | `JOB-API-PRISMA-REPOSITORY-MAPPER-01` |
+| 任务状态 | 已增加 Prisma 职位 mapper 纯函数与回归测试；未实现/注册 Prisma repository，默认仍为 in-memory |
+
+## 本轮交接：JOB-API-PRISMA-REPOSITORY-MAPPER-01（2026-07-01）
+
+### 目标与边界
+
+上一轮 `a83e497 feat(api): prepare job prisma schema` 已补齐 schema 承载能力。本轮继续在 `codex/job-api-prisma-persistence-precheck-01` worktree 上推进，但仍不切默认 provider、不改 `JobsDomainModule` 绑定、不接真实 DB、不重启当前 3001 in-memory 主测服务。
+
+本轮新增运行时代码仅为纯 mapper helper，不注入 Nest、不引用 `PrismaService`、不注册 provider，目的是先锁住 Prisma row 与 domain model 的映射边界。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/jobs/job-posting.prisma-mapper.ts` | 新增纯 mapper：`createJobPrismaData()`、`mapPrismaJobRowToJobPostingRecord()`、`isVisiblePrismaJobRow()`。 |
+| `apps/api/test/job-posting-flow.test.ts` | 增加 mapper 回归：`salaryMode='negotiable'` 时 `salaryMin/salaryMax=null` 不还原成特殊数值；`currentAuditTaskId` 映射为 domain `auditTaskId`；Date/Decimal 转换；`deletedAt/archivedAt` 不可见。 |
+| `docs/tasks/api/task-handoff.md` | 记录 mapper 边界、验证、风险、下一刀 adapter 建议。 |
+
+本轮未改 `prisma/schema.prisma`、未改 shared-kernel、未改企业端/平台端/小程序、未改 `JobsDomainModule` provider 绑定、未改根依赖/lockfile。
+
+### Mapper 口径
+
+1. `salaryMode='negotiable'` 时写入/读出都保持 `salaryMin=null`、`salaryMax=null`，不使用 `0/0`、`0-100000` 或 `0-999999` 表示面议。
+2. `currentAuditTaskId` 是 Prisma 层 current audit guard 的承载字段，映射到 domain `JobPostingRecord.auditTaskId`；后续 `findCurrentByAuditTaskId()` 必须基于它判断当前审核单。
+3. `deletedAt` / `archivedAt` 只作为可见性过滤语义，mapper 提供 `isVisiblePrismaJobRow()`；真正列表查询仍应在 adapter SQL/Prisma where 中过滤，不能只靠应用层事后过滤。
+4. DateTime 与 Decimal/number 的转换收在 mapper；domain service 不感知 Prisma 类型。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api test -- job-posting-flow.test.ts` | 先红后绿；红灯为 mapper 文件缺失，修复后通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+
+### 服务状态
+
+本轮新增 mapper helper 和测试，但未注册 provider、未改 controller/application/domain service 调用路径，当前 3001 主测 API 仍应使用旧 in-memory 服务；按 handoff 协议属于“不影响当前验收服务的未接入运行时代码/测试切片”，本轮不重启 3001。
+
+### 下一刀建议
+
+建议下一刀：`JOB-API-PRISMA-ADAPTER-01`。
+
+入口条件：
+
+1. 基于本 mapper 实现 `PrismaJobPostingRepository`，实现 `JobPostingRepositoryPort`。
+2. 不默认注册；先增加 opt-in repository contract test，可通过显式环境变量或单独脚本连接测试库。
+3. 最小事务覆盖：`save/update/createAuditTask/review/delete`，其中 `createAuditTask` 必须同时写 `Job.currentAuditTaskId` 和 `JobAuditTask`，`delete` 应写 `deletedAt` 而非物理删除。
+4. 查询必须默认过滤 `deletedAt/archivedAt`，但历史日志按 jobId 仍可聚合。
+
+### 未完成风险
+
+1. Mapper 当前使用本地 row/input shape，尚未绑定真实 `@prisma/client` 生成类型；下一刀实现 adapter 时再接真实 Prisma Client，避免本轮把默认测试绑到 DB。
+2. `isVisiblePrismaJobRow()` 只是语义 helper；生产查询必须在 Prisma where 中加 `deletedAt: null`、`archivedAt: null`。
+3. `JobOperationLog` 仍未接入 domain 写入；当前职位日志仍以 audit history 为主，生产操作日志是后续任务。
+4. 真实 session/RBAC、企业认证状态来源、文件归属仍不在本轮范围。
+
+### Git 状态
+
+本轮开始时 `codex/job-api-prisma-persistence-precheck-01` 干净，基线为 `a83e497`；完成后待提交文件应仅包含 `apps/api/src/modules/domain/jobs/job-posting.prisma-mapper.ts`、`apps/api/test/job-posting-flow.test.ts` 与本文档。
 
 ## 本轮交接：JOB-API-PRISMA-SCHEMA-PREP-01（2026-07-01）
 

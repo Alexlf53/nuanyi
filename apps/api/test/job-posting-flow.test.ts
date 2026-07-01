@@ -12,6 +12,11 @@ import {
 import { EnterpriseJobPostingApplicationService } from '../src/modules/apps/enterprise/jobs/job-posting.application-service';
 import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
 import { MiniappJobPostingApplicationService } from '../src/modules/apps/miniapp/jobs/job-posting.application-service';
+import {
+  createJobPrismaData,
+  isVisiblePrismaJobRow,
+  mapPrismaJobRowToJobPostingRecord,
+} from '../src/modules/domain/jobs/job-posting.prisma-mapper';
 
 const baseInput: SubmitJobPostingInput = {
   companyId: 'company-job-flow',
@@ -775,6 +780,62 @@ function runRepositoryPortRegression() {
   );
 }
 
+function runPrismaMapperRegression() {
+  const now = new Date('2026-07-01T10:00:00.000Z');
+  const negotiableRecord: JobPostingRecord = {
+    ...baseInput,
+    jobId: 'job-prisma-negotiable',
+    jobGroupId: 'job-group-prisma-negotiable',
+    salaryMode: 'negotiable',
+    salaryMin: null,
+    salaryMax: null,
+    publisherAccountId: baseInput.accountId,
+    status: JobStatus.Published,
+    rejectReason: null,
+    auditTaskId: 'job-posting-audit-current',
+    createdAt: now.toISOString(),
+    updatedAt: now.toISOString(),
+    latestUpdatedAt: now.toISOString(),
+    submittedAt: now.toISOString(),
+    publishedAt: now.toISOString(),
+  };
+  const createData = createJobPrismaData(negotiableRecord);
+
+  assert.equal(createData.salaryMode, 'negotiable');
+  assert.equal(createData.salaryMin, null);
+  assert.equal(createData.salaryMax, null);
+  assert.equal(createData.currentAuditTaskId, 'job-posting-audit-current');
+  assert.equal(createData.createdAt.getTime(), now.getTime());
+  assert.equal(createData.updatedAt.getTime(), now.getTime());
+
+  const mapped = mapPrismaJobRowToJobPostingRecord({
+    ...createData,
+    id: negotiableRecord.jobId,
+    latitude: { toString: () => '30.1234560' },
+    longitude: { toString: () => '120.1234560' },
+    createdAt: now,
+    updatedAt: now,
+    submittedAt: now,
+    reviewedAt: null,
+    publishedAt: now,
+    offlineAt: null,
+    deletedAt: null,
+    archivedAt: null,
+  });
+
+  assert.equal(mapped.jobId, negotiableRecord.jobId);
+  assert.equal(mapped.auditTaskId, 'job-posting-audit-current');
+  assert.equal(mapped.salaryMode, 'negotiable');
+  assert.equal(mapped.salaryMin, null);
+  assert.equal(mapped.salaryMax, null);
+  assert.equal(mapped.latitude, 30.123456);
+  assert.equal(mapped.longitude, 120.123456);
+  assert.equal(mapped.publishedAt, now.toISOString());
+  assert.equal(isVisiblePrismaJobRow({ deletedAt: null, archivedAt: null }), true);
+  assert.equal(isVisiblePrismaJobRow({ deletedAt: now, archivedAt: null }), false);
+  assert.equal(isVisiblePrismaJobRow({ deletedAt: null, archivedAt: now }), false);
+}
+
 runJobPostingReviewFlow();
 runRejectedFlow();
 runSalaryModeValidation();
@@ -789,5 +850,6 @@ runStaleAuditTaskReviewGuard();
 runDeleteRules();
 runMiniappPublicJobs();
 runRepositoryPortRegression();
+runPrismaMapperRegression();
 
 console.log('job posting flow regression passed');
