@@ -31,7 +31,7 @@
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
 | 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 面试 read API-first、详情 Drawer、动作壳和字段缺口 polish 已进入 `main`；下一重点接真实面试动作 API。 |
 | 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 投递线索池、审核共享壳、残疾人认证页壳、线索动作反馈 polish 已进入 `main`；下一重点做线索池端内 E2E polish。 |
-| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 简历/投递/线索/面试 API 主线已进入 `main`；下一重点是面试/线索 Prisma schema 与持久化边界。 |
+| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 简历/投递/线索/面试 API 主线与面试/投递/线索 Prisma schema 已进入 `main`；下一重点补 Job/job audit migration history drift。 |
 | 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 小程序简历、投递、记录、面试 read、详情 polish 和求职者面试接受/拒绝动作已进入 `main`；下一重点做投递到面试动作端内 E2E polish。 |
 
 ## 3. 当前闭环状态
@@ -84,7 +84,8 @@
     - `9ede973` 平台端残疾人认证审核页壳材料/待 API 接入提示 polish。
     - `882ab45` 平台端投递线索池动作提交态、详情刷新和跟进记录即时展示 polish。
     - `db40648` 小程序求职者接受/拒绝面试 action API 接入。
-33. 最新批次主集成验证已通过：API contract/test/typecheck/lint/build，小程序 interview guards/lint/typecheck/build/build:mp-weixin，企业端 typecheck/lint/build，平台端 typecheck/lint/build，`git diff --check` 和冲突标记扫描。本次平台/小程序集成后复跑：`@nuanyi/admin-web typecheck/lint/build`、小程序 interview actions/read/message/application guards、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`。
+    - `1f90e48` API 面试/投递/线索 Prisma schema 与新增表 migration。
+33. 最新批次主集成验证已通过：API contract/test/typecheck/lint/build，小程序 interview guards/lint/typecheck/build/build:mp-weixin，企业端 typecheck/lint/build，平台端 typecheck/lint/build，`git diff --check` 和冲突标记扫描。本次平台/小程序集成后复跑：`@nuanyi/admin-web typecheck/lint/build`、小程序 interview actions/read/message/application guards、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`。本次 API schema 集成后复跑：`@nuanyi/api resume-lead-contract/test/typecheck/lint/build`、`prisma validate`、`git diff --check`。
 
 ## 3.1 双轨节奏
 
@@ -101,7 +102,7 @@
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小习 | `API-INTERVIEW-PRISMA-SCHEMA-01` | 只做 applications/interviews/status history/application leads/follow-up/resume snapshot 的最小 Prisma schema/migration 准备；不混真实 adapter、RBAC/session、audit-log。 |
+| 小习 | `API-JOB-PRISMA-MIGRATION-DRIFT-01` | 补齐 `schema.prisma` 中 Job/job audit 相关模型对应的历史 migration，目标是空库从 migrations 重放不再因缺 `jobs` 表失败；不混 interview read adapter、写事务、RBAC/session、audit-log。 |
 | 小蒋 | `ENTERPRISE-INTERVIEW-ACTIONS-API-INTEGRATION-01` | 把 `/interviews` Drawer 动作接真实企业面试 action API；动作走 adapter，结构化错误提示，成功后刷新列表/详情。 |
 | 小毛 | `ADMIN-LEAD-POOL-E2E-POLISH-01` | 基于最新 `main` 做 `/leads` 真实列表/详情/分配/跟进/完单端内联调 polish，补齐空态、错误态、加载态和操作后刷新一致性；不新增状态、不改 API/shared-kernel。 |
 | 小邓 | `MP-APPLICATION-INTERVIEW-E2E-POLISH-01` | 收口投递记录/详情/面试动作求职者侧闭环，检查投递成功、记录刷新、面试待确认、接受/拒绝后刷新和失败 fallback；不接消息已读、不展示平台线索池状态。 |
@@ -158,6 +159,7 @@
 | `LEAD-COMPLETION-REASON-DISPLAY-01` | 低 | 投递线索池状态仍只保留 `已完单`；完单原因单独存储。后续展示层按原因拼接为“已完单-已匹配成功”“已完单-取消匹配”等，不把每个完单原因拆成独立状态。 |
 | `ALIYUN-CONTACT-CENTER-RESULT-SYNC-01` | 低 | 接入阿里云云联络中心后，再根据通话/外呼结果识别“已联系、未接通、拒接”等联系结果。MVP 阶段联系结果由平台运营/客服人工跟进记录表达，不进入线索状态机。 |
 | `DISABILITY-CERTIFICATION-REAL-AUDIT-01` | 高 | 简历 P0 完成后启动。先做 API/shared-kernel 残疾人认证审核契约、材料访问、状态历史、操作日志和权限；再接平台端真实列表/详情/日志/审核动作。 |
+| `API-JOB-PRISMA-MIGRATION-DRIFT-01` | 高 | 当前 migration history 只有 `SystemHealthcheck` 初始化和 interview/application 新增表 migration，但 `schema.prisma` 已含 `Job` / job audit 模型；需补齐历史迁移，避免空库全量重放缺 `jobs` 表。 |
 
 ## 6. 当前风险
 
