@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 11:02 CST
+更新日期：2026-07-02 11:35 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,65 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端审核中心页面壳组件化 |
-| 当前任务 | `ADMIN-AUDIT-SHELL-COMPONENTIZE-01` |
-| 任务状态 | 残疾人认证审核页已回接详情展示、日志 Drawer、状态 Badge 共享能力，等待老梁集成复核 |
+| 当前主线 | 平台端残疾人认证审核 API/shared-kernel 缺口规格 |
+| 当前任务 | `ADMIN-DISABILITY-CERT-AUDIT-API-GAP-SPEC-01` |
+| 任务状态 | 已梳理真实 API/shared-kernel 缺口与平台端 adapter 边界，等待老梁/API 公共底座收口 |
+
+## ADMIN-DISABILITY-CERT-AUDIT-API-GAP-SPEC-01 残疾人认证审核 API 缺口规格
+
+任务：基于已复用的残疾人认证审核页壳，梳理真实 API/shared-kernel 缺口和平台端 adapter 边界。本轮只改平台端文档/spec 和本 handoff，不改运行时代码，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`docs/admin-disability-cert-api-gap-spec-20260702`。
+3. 基线：上一刀 `ADMIN-AUDIT-SHELL-COMPONENTIZE-01` 提交 `3a1bccf` 已由老梁以 `8f861f2` 合入本地 `main`；本轮从本地 `main` 新切文档分支，未 merge 旧任务分支。
+4. 公共底座判断：本轮只产出缺口规格，不新增/修改审核状态、DTO、权限码、日志、流程、字段字典或真实接口假实现。
+
+本轮改动：
+
+1. 新增 `docs/tasks/admin-web/disability-certification-audit-api-gap-spec.md`。
+   - 记录当前平台端残疾人认证审核页壳状态：`/audit/disability-certifications`、mock adapter source、共享组件复用情况、动作禁用边界。
+   - 对照企业入驻审核通用接口和职位审核专用接口，建议优先评估 `GET /api/v1/admin/audit-tasks?type=disability_certificate` 这一类通用审核任务路径；如 API 侧选择专用路径，也要求保持 list/detail/logs/review 四类能力一致。
+   - 梳理 shared-kernel、API、RBAC、操作日志、材料字段缺口。
+   - 明确平台端 adapter 只负责 DTO 到 view model 映射、脱敏字段、错误收敛和共享组件消费，不发明状态机、权限码或 fake success。
+   - 列出后续 API/shared-kernel 契约任务、平台端真实 API 接入任务和 E2E 联调任务建议。
+2. 更新本 handoff 顶部摘要和本节记录。
+
+缺口清单摘要：
+
+1. shared-kernel：需确认 `AuditType.DisabilityCertificate` 是否作为唯一审核类型值，确认是否复用通用 `AuditStatus`，补齐列表/详情/日志/审核动作 DTO、状态 meta、残疾类别/等级/材料字典和脱敏规则。
+2. API：需提供列表、详情、日志、审核动作接口；材料访问需返回受控访问字段；错误语义需覆盖 401/403/404/409/422/5xx。
+3. RBAC：需明确菜单可见、列表/详情读取、日志读取、审核动作权限码。
+4. 日志：需稳定 `operation/time/operatorName/remark/pagination`，页面不得从日志反推状态。
+5. 材料字段：需明确残疾人证、身份证明等材料的文件 id、文件名、类型和访问凭证，避免私有附件 URL 长期进入 view model。
+
+未触碰项：
+
+1. 未改 `apps/admin-web` 运行时代码。
+2. 未改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+3. 未新增审核状态、DTO、权限码、真实接口、mock 写成功或页面行为。
+
+验证结果：
+
+```bash
+git diff --check
+```
+
+结果摘要：`git diff --check` 通过。
+
+服务状态：
+
+1. 本轮只改 Markdown 文档/spec，没有改运行时代码、路由、样式、环境变量或代理配置。
+2. 未启动或重启 admin-web 服务；无需页面探活。
+
+风险/依赖：
+
+1. 本轮是规格和缺口收口，不代表残疾人认证真实审核 API 已可用。
+2. `/audit/disability-certifications` 仍是页面壳 mock，真实状态、DTO、权限、日志、材料访问和审核动作需 API/shared-kernel 后续落地。
+3. 下一刀平台端接真实 API 前，必须先由老梁/API 确认通用审核任务路径还是残疾人认证专用路径。
+
+Git 状态：提交后应保持 `docs/admin-disability-cert-api-gap-spec-20260702` 分支 clean。
 
 ## ADMIN-AUDIT-SHELL-COMPONENTIZE-01 平台端审核中心页面壳组件化
 
