@@ -1,6 +1,6 @@
 # 暖益工程组长控制台
 
-更新日期：2026-07-01
+更新日期：2026-07-02
 
 上下文优化说明：组长线程恢复时优先读取 `docs/lead/current-snapshot.md`。本文件保留历史状态、旧 worktree 台账和较长上下文，用于追溯，不再作为默认全文灌入上下文。
 
@@ -93,10 +93,10 @@
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小习 | `COMPANY-ONBOARDING-AUDIT-FLAGS-01` | 已由线程 `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` 在 cwd `/Users/hada6/.codex/worktrees/8cb4/MVP` 完成并提交 `04c3703 feat(api): add company onboarding audit flag flow`；`99aa` 重复 API 线程已暂停，不再写。 |
-| 小蒋 | 待派工 | `小蒋｜企业端长期工位` 已就位，线程 `019f1cf0-64f2-7372-bbf9-1fa55134a429`，cwd `/Users/hada6/.codex/worktrees/dcf0/MVP`，当前 clean detached HEAD at `4537bf7`；旧小蒋 cwd `/Users/hada6/.codex/worktrees/678b/MVP` 只读。 |
-| 小毛 | `ADMIN-ONBOARDING-AUDIT-FLAGS-01` | 已由线程 `019f1ce4-b308-79d0-93c1-93fc57844c6b` 在 cwd `/Users/hada6/.codex/worktrees/d9da/MVP` 完成并提交 `9e4803e feat(admin-web): align onboarding audit flags`；worktree clean，待老梁后续主集成。 |
-| 小邓 | `MP-LONG-STATION-PREVIEW-BASELINE-01` | 已由线程 `019f1ce4-f224-7732-8032-6c25adce874c` 在 cwd `/Users/hada6/.codex/worktrees/44ee/MVP` 完成并提交 `a516969 chore(mp): establish long station preview baseline`；worktree clean，长期预览目录为 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。 |
+| 小习 | `API-INTERVIEW-PERSISTENCE-PLAN-01` | 基于已进 `main` 的面试读/动作接口，梳理 Prisma/RBAC/session 落点并实现最小 repository port 切片；禁止把 in-memory 语义直接当生产。 |
+| 小蒋 | `ENTERPRISE-INTERVIEW-READ-API-INTEGRATION-01` | 基于已进 `main` 的 `/enterprise/interviews` 读接口，把 `/interviews` 详情 Drawer 从集中 mock read model 切到 adapter/API mapper；动作继续 prepare-only。 |
+| 小毛 | `ADMIN-AUDIT-SHELL-COMPONENTIZE-01` | 继续抽审核中心复用壳，让残疾人认证审核优先复用企业入驻/职位审核的详情、日志、状态 Badge 组件；不新增审核状态或 DTO。 |
+| 小邓 | `MP-INTERVIEW-READ-API-INTEGRATION-01` | 基于已进 `main` 的 `/miniapp/interviews` 读接口，在消息/记录页 adapter 展示面试进展；不展示平台线索池状态，不接真实消息 API。 |
 
 ## 5. 硬门禁
 
