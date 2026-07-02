@@ -27,6 +27,8 @@ import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 import { readFileSync } from 'node:fs';
 
 const leadsPageSource = readFileSync(new URL('./leads-page.tsx', import.meta.url), 'utf8');
+const leadPoolActionDialogsSource = readFileSync(new URL('./lead-pool-action-dialogs.tsx', import.meta.url), 'utf8');
+const leadPoolDetailPanelSource = readFileSync(new URL('./lead-pool-detail-panel.tsx', import.meta.url), 'utf8');
 const leadPoolFacadeSource = readFileSync(new URL('./lead-pool-api.ts', import.meta.url), 'utf8');
 const leadPoolContractSource = readFileSync(new URL('./lead-pool-contract.ts', import.meta.url), 'utf8');
 const leadPoolPolicySource = readFileSync(new URL('./lead-pool-policy.ts', import.meta.url), 'utf8');
@@ -78,6 +80,16 @@ const leadPoolMockSource = readFileSync(new URL('./lead-pool-mock.ts', import.me
     fileName: 'lead-pool-mock.ts',
     source: leadPoolMockSource,
     requiredTokens: ['mockLeadDetails', 'mockLeadPoolApi', 'includesKeyword', 'inDateRange', 'rejectUnavailableAction'],
+  },
+  {
+    fileName: 'lead-pool-action-dialogs.tsx',
+    source: leadPoolActionDialogsSource,
+    requiredTokens: ['LeadPoolActionDialogs', 'LeadPoolAssignFormValues', 'LeadPoolFollowupFormValues', 'LeadPoolCompleteFormValues'],
+  },
+  {
+    fileName: 'lead-pool-detail-panel.tsx',
+    source: leadPoolDetailPanelSource,
+    requiredTokens: ['LeadPoolDetailPanel', 'renderTimeline', '求职者与简历摘要', '投递与职位信息'],
   },
 ].forEach(({ fileName, source, requiredTokens }) => {
   requiredTokens.forEach((token) => {
@@ -239,6 +251,51 @@ expectedMockStatusTokens.forEach((statusToken) => {
 if (leadsPageSource.includes('fetch(') || leadsPageSource.includes('/api/v1')) {
   throw new Error('Lead pool page must not fetch directly; all network access stays in lead-pool-api adapter.');
 }
+
+[
+  'requestJson',
+  'buildApiUrl',
+  'buildLeadPoolActionPath',
+  'AssignApplicationLeadRequestBody',
+  'FollowApplicationLeadRequestBody',
+  'CompleteApplicationLeadRequestBody',
+  'const mockLeadDetails',
+  'mockLeadPoolApi',
+  'leadStatus: ',
+  'leadPoolWorkflowStatuses =',
+  'leadPoolActionEndpoints',
+].forEach((forbiddenToken) => {
+  if (leadsPageSource.includes(forbiddenToken)) {
+    throw new Error(`Lead pool page must stay composition-only and not absorb adapter/state-machine code: ${forbiddenToken}`);
+  }
+});
+
+if (!leadsPageSource.includes('LeadPoolActionDialogs') || !leadsPageSource.includes('LeadPoolDetailPanel')) {
+  throw new Error('Lead pool page must compose split dialogs and detail panel components.');
+}
+
+[
+  'leadPoolApi.assign',
+  'leadPoolApi.followup',
+  'leadPoolApi.complete',
+].forEach((requiredToken) => {
+  if (!leadsPageSource.includes(requiredToken)) {
+    throw new Error(`Lead pool page must keep action orchestration through leadPoolApi facade: ${requiredToken}`);
+  }
+});
+
+[
+  'leadPoolApi',
+  'requestJson',
+  'buildLeadPoolActionPath',
+  'fetch(',
+  'const mockLeadDetails',
+  'mockLeadPoolApi',
+].forEach((forbiddenToken) => {
+  if (leadPoolActionDialogsSource.includes(forbiddenToken) || leadPoolDetailPanelSource.includes(forbiddenToken)) {
+    throw new Error(`Lead pool split display components must not absorb adapter code: ${forbiddenToken}`);
+  }
+});
 
 if (leadsPageSource.includes('eslint-disable-next-line react-hooks/exhaustive-deps')) {
   throw new Error('Lead pool page must not suppress react-hooks/exhaustive-deps after query loading cleanup.');
@@ -571,8 +628,8 @@ if (leadsPageSource.includes('runUnavailableAction') || leadsPageSource.includes
 });
 
 if (
-  !leadsPageSource.includes('confirmLoading={isActionSubmitting}') ||
-  !leadsPageSource.includes('if (!isActionSubmitting)')
+  !leadPoolActionDialogsSource.includes('confirmLoading={isSubmitting}') ||
+  !leadPoolActionDialogsSource.includes('if (!isSubmitting)')
 ) {
   throw new Error('Lead pool action modals must show loading and prevent closing while submitting.');
 }
@@ -610,17 +667,17 @@ if (!leadsPageSource.includes('getSafeLeadPoolReadErrorMessage(error)')) {
   throw new Error('Lead pool list/detail read errors must use safe Chinese messages.');
 }
 
-if (!leadsPageSource.includes('cancelButtonProps={{ disabled: isActionSubmitting }}')) {
+if (!leadPoolActionDialogsSource.includes('cancelButtonProps={{ disabled: isSubmitting }}')) {
   throw new Error('Lead pool action modals must disable cancel buttons while submitting.');
 }
 
 ['请输入分配对象', '请录入跟进内容', '请选择完单原因'].forEach((copy) => {
-  if (!leadsPageSource.includes(copy)) {
+  if (!leadPoolActionDialogsSource.includes(copy)) {
     throw new Error(`Lead pool action validation copy is missing: ${copy}`);
   }
 });
 
-if (!leadsPageSource.includes('备注不随本次完单提交')) {
+if (!leadPoolActionDialogsSource.includes('备注不随本次完单提交')) {
   throw new Error('Lead pool completion note must clearly state that API does not save it yet.');
 }
 
