@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 11:58 CST
+更新日期：2026-07-02 12:55 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,80 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端残疾人认证审核真实接入准备 |
-| 当前任务 | `ADMIN-DISABILITY-CERT-REAL-AUDIT-PREP-01` |
-| 任务状态 | 已补齐残疾人认证审核页壳 pending contract policy、安全错误提示和守卫，等待老梁集成复核 |
+| 当前主线 | 平台端审核壳组件化准备 |
+| 当前任务 | `ADMIN-AUDIT-SHELL-COMPONENTIZATION-PREP-01` |
+| 任务状态 | 已沉淀审核壳复用边界、prep 文档和静态守卫，等待老梁集成复核 |
+
+## ADMIN-AUDIT-SHELL-COMPONENTIZATION-PREP-01 审核壳组件化准备
+
+任务：基于企业入驻审核页和残疾人认证审核页壳，沉淀共享审核壳复用边界和候选组件/配置，先做组件化准备与守卫。本轮不接真实残疾人认证 API，不新增/修改审核状态、权限码、DTO、日志契约或材料访问契约。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`refactor/admin-audit-shell-componentization-prep-20260702`。
+3. 基线：本地 `main` 最新 `e23c7ec docs(lead): record mp merge and frontend dispatch`，已包含平台端上一刀 `79f3b50` 的合入提交 `0c0aa62`。
+4. 公共底座判断：本轮只做平台端 UI 壳复用边界、文档和静态守卫，不新增共享状态、权限、DTO、日志、材料或流程；真实残疾人认证契约仍等待 API/shared-kernel 收口。
+
+本轮改动：
+
+1. `docs/tasks/admin-web/audit-shell-componentization-prep.md`
+   - 明确企业入驻审核与残疾人认证审核页壳的可复用边界：状态展示、详情字段、日志 Drawer、时间筛选、Tabs、错误态/空态。
+   - 明确不可复用或暂缓复用边界：审核类型、审核状态/DTO、RBAC、审核动作区、材料访问、日志契约。
+   - 拆出后续建议任务：列表布局壳、详情 Drawer 壳、pending contract guard、API/shared-kernel 契约、真实 API 接入。
+2. `apps/admin-web/src/features/platform-pages/shared/audit-shell-componentization-boundary.ts`
+   - 新增平台端审核壳组件化候选边界常量，记录可复用 shared entry 和页面侧本地边界。
+   - 仅提供 UI/配置/守卫元信息，不参与运行时业务状态或接口调用。
+3. `apps/admin-web/src/features/platform-pages/shared/audit-shell-componentization-boundary.typecheck.ts`
+   - 守卫企业入驻审核继续消费 shared tab/status/log 入口。
+   - 守卫残疾人认证继续消费 `ReviewDetailSections`、`ReviewDetailText`、`ReviewLogDrawer`、`AdminStatusBadge`。
+   - 守卫残疾人认证仍是 `mock_shell` / pending contract，不出现真实 endpoint、权限码、材料 URL 或 fake success。
+
+涉及页面：
+
+1. `/audit/company-onboarding`：仅受 source guard 覆盖，运行行为不变。
+2. `/audit/disability-certifications`：仅受 source guard 覆盖，继续 pending contract/mock shell，运行行为不变。
+
+未触碰项：
+
+1. 未改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增/修改审核状态、权限码、DTO、日志契约、材料访问契约或真实 endpoint。
+3. 未启用残疾人认证通过/驳回动作，未假造真实审核数据。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3439/audit/company-onboarding
+curl -I --max-time 5 http://127.0.0.1:3439/audit/disability-certifications
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/audit/company-onboarding` 与 `/audit/disability-certifications`。
+4. `git diff --check`：通过。
+5. `/audit/company-onboarding` HTTP 200：通过。
+6. `/audit/disability-certifications` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮新增平台端 source guard 和边界常量，属于运行时代码目录变更；已启动临时 admin-web 服务并探活相关页面。
+2. 服务地址：`http://127.0.0.1:3439`。
+3. 探活结果：`/audit/company-onboarding` HTTP 200；`/audit/disability-certifications` HTTP 200。
+4. 完成探活后临时 dev server 已停止；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
+
+风险/依赖：
+
+1. 本轮只是组件化准备，不声明审核壳抽象完成。
+2. 企业入驻有真实动作和批量操作，残疾人认证仍是 pending shell，后续抽操作区需等真实契约，避免抽出假 action。
+3. 真实残疾人认证仍依赖 API/shared-kernel 收口状态、DTO、RBAC、日志、材料访问和审核动作契约。
+
+Git 状态：提交后应保持 `refactor/admin-audit-shell-componentization-prep-20260702` 分支 clean。
 
 ## ADMIN-DISABILITY-CERT-REAL-AUDIT-PREP-01 残疾人认证真实审核接入准备
 
