@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusBadge from '@/components/StatusBadge.vue';
 import type { MessageItem } from '@/types/models';
 
 defineProps<{
@@ -32,10 +33,12 @@ const tabs = ['全部', '投递进度', '面试通知', '系统通知'];
             <view class="message-panel__title-row">
               <text v-if="item.unread" class="message-panel__dot" aria-label="未读消息" />
               <text class="message-panel__item-title">{{ item.title }}</text>
+              <StatusBadge v-if="item.interviewStatusView" :text="item.interviewStatusView.label" :tone="item.interviewStatusView.tone" />
             </view>
             <text class="message-panel__time">{{ item.createdAt }}</text>
           </view>
           <text class="message-panel__summary">{{ item.summary }}</text>
+          <text v-if="item.interviewStatusView" class="message-panel__status-copy">{{ item.interviewStatusView.description }}</text>
           <text class="message-panel__related">{{ item.type }} · {{ item.relatedObjectText }}</text>
         </view>
       </view>
@@ -127,6 +130,7 @@ const tabs = ['全部', '投递进度', '面试通知', '系统通知'];
   display: flex;
   min-width: 0;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10rpx;
 }
 
@@ -155,6 +159,12 @@ const tabs = ['全部', '投递进度', '面试通知', '系统通知'];
 
 .message-panel__summary {
   color: var(--ny-color-text-secondary);
+  font-size: 28rpx;
+  line-height: 42rpx;
+}
+
+.message-panel__status-copy {
+  color: var(--ny-color-text-primary);
   font-size: 28rpx;
   line-height: 42rpx;
 }

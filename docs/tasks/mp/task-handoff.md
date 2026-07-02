@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `fix/mp-interview-status-display-20260702` |
-| 当前主线 | 小程序求职者侧面试进展展示口径收口 |
-| 当前任务 | `MP-INTERVIEW-STATUS-DISPLAY-01 面试状态展示` |
-| 任务状态 | 已接入：记录页和投递详情页统一通过 adapter 层面试九态 view model 展示状态 badge、说明、时间/方式/地点/联系人；待确认状态的接受/拒绝按钮仅可见且禁用，提示动作待 API 接入；不展示平台线索池状态和 no_show/爽约口径，未触碰 API/企业端/平台端/shared-kernel |
+| 当前分支 | `fix/mp-interview-message-align-20260702` |
+| 当前主线 | 小程序消息页/消息浮层面试通知口径收口 |
+| 当前任务 | `MP-INTERVIEW-MESSAGE-ALIGN-01 面试消息展示` |
+| 任务状态 | 已接入：消息页和消息浮层的面试通知通过 adapter 层 `interviewStatusView` 展示九态 badge 与说明，fixture 消息消费既有面试状态 helper；不接真实消息 API，不展示平台线索池状态和 no_show/爽约口径，未触碰 API/企业端/平台端/shared-kernel |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-INTERVIEW-STATUS-DISPLAY-01` 只做小程序求职者侧面试状态展示、空态和禁用动作提示，不接真实面试动作 API，不新增或修改面试状态、DTO、流程、权限或字段字典，不展示平台线索池状态。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-INTERVIEW-MESSAGE-ALIGN-01` 只做小程序消息页/消息浮层里的面试通知展示收口，不接真实消息 API，不新增或修改消息 DTO、面试状态、投递状态、流程、权限或字段字典，不展示平台线索池状态。
 
 小程序后续继续遵守：
 
@@ -894,3 +894,133 @@ Prisma schema
 2. 面试接受/拒绝真实动作 API 尚未接入；当前按钮按派工要求可见但禁用，不会改变状态。
 3. 当前面试记录仍来自 P0 fixture/adapter view model；真实面试记录列表和详情字段后续应由 API 返回后在 adapter 层映射。
 4. `@nuanyi/mp` 暂未直接依赖 `@nuanyi/shared-kernel`；本轮以 adapter 薄兼容方式对齐九态，后续若允许改依赖再替换为 shared-kernel import。
+
+## MP-INTERVIEW-MESSAGE-ALIGN-01 面试消息展示
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+本轮基于上一刀 `MP-INTERVIEW-STATUS-DISPLAY-01` 的 clean HEAD `f5fc30b fix(mp): align interview status display`，从 `fix/mp-interview-status-display-20260702` 切出 `fix/mp-interview-message-align-20260702`，收口小程序消息页/消息浮层里的“面试通知”展示口径：
+
+1. 面试通知消息不再依赖旧的“面试待确认”硬编码。
+2. 消息页和消息浮层统一展示面试九态 badge 和说明文案。
+3. 展示口径复用上一刀 `miniapp-interview-status.ts` adapter helper，不在页面自造状态机。
+4. 不接真实消息 API，不做假已读或假状态变更。
+5. 不新增主 tab，消息仍是右下角浮层和普通消息页入口。
+
+边界：
+
+1. 不改 API、企业端、平台端、shared-kernel、Prisma、根依赖或 lockfile。
+2. 不新增或修改消息 DTO、面试状态、投递状态、流程、权限或字段字典。
+3. 页面不直接调用 `uni.request`；消息 fixture/mock 仍集中在 adapter 层。
+
+### 2. 实际改动
+
+本轮新增/修改：
+
+```text
+apps/mp/scripts/verify-miniapp-interview-message-source.ts
+apps/mp/src/adapters/fixtures/messages.fixture.ts
+apps/mp/src/components/MessagePanel.vue
+apps/mp/src/pages/messages/index.vue
+apps/mp/src/types/models.ts
+docs/tasks/mp/task-handoff.md
+```
+
+功能说明：
+
+1. `types/models.ts`：给 `MessageItem` 增加可选 `interviewStatus` 与 `interviewStatusView`，只用于面试通知消息展示。
+2. `messages.fixture.ts`：面试通知 fixture 使用 `getInterviewStatusView('pending_confirmation')` 派生 badge 和说明，摘要改为中性提示“请在投递详情查看安排”。
+3. `pages/messages/index.vue`：面试通知消息标题行展示 `StatusBadge`，摘要下展示九态说明；非面试消息不受影响。
+4. `components/MessagePanel.vue`：消息浮层与消息页一致展示状态 badge 和说明；标题行允许换行，避免大字模式挤压。
+5. `verify-miniapp-interview-message-source.ts`：新增静态 guard，锁住消息页/浮层不直接请求、不展示平台线索池状态、不出现 `no_show/爽约/已爽约` 或旧“面试待确认”文案。
+
+### 3. 状态映射规则
+
+本轮不新增状态映射，只消费上一刀 adapter helper：
+
+```text
+pending_confirmation -> 待确认 / warning / 企业已发出面试邀约，等待你确认是否参加。
+accepted -> 已接受 / success
+rejected -> 已拒绝 / muted
+cancelled -> 已取消 / muted
+expired -> 已超时 / warning
+pending_interview -> 待面试 / info
+completed -> 已完成 / success
+passed -> 面试通过 / success
+not_passed -> 暂未通过 / muted
+```
+
+说明：当前 `@nuanyi/mp` 仍未声明 `@nuanyi/shared-kernel` 依赖，本轮继续沿用 `apps/mp/src/adapters/miniapp-interview-status.ts` 的薄兼容封装，没有新增 workspace 依赖或改 lockfile。
+
+### 4. 公共底座和业务边界
+
+本轮涉及面试状态展示，但只在消息展示 view model 上复用既有九态 meta，不新增、不修改公共状态、消息 DTO 或流程。
+
+已检查并遵守：
+
+1. 小程序消息只展示求职者可理解的面试进展，不展示平台客服线索池状态。
+2. 消息页、消息浮层和消息 fixture 未展示 `待分配`、`待跟进`、`跟进中`、`已完单`。
+3. 消息页、消息浮层和消息 fixture 未展示 `no_show`、`爽约`、`已爽约`。
+4. 消息不会反向驱动业务状态；点击仍走既有 `mockTarget` 到投递详情或提示。
+5. 未接真实消息 API，未做假已读或假状态变更。
+
+### 5. 验证
+
+本轮已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-message-source.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+test -d apps/mp/dist/build/mp-weixin
+stat -f '%Sm %N' apps/mp/dist/build/mp-weixin/app.js apps/mp/dist/build/mp-weixin/app.json apps/mp/dist/build/mp-weixin/pages/messages/index.js
+```
+
+结果：
+
+1. 面试消息源码 guard：通过。
+2. `pnpm --filter @nuanyi/mp lint`：通过。
+3. `pnpm --filter @nuanyi/mp typecheck`：通过。
+4. `pnpm --filter @nuanyi/mp build`：通过；仍有 uni 统计 2.0 和 Sass legacy JS API 非阻断提示。
+5. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；仍有 uni 统计 2.0 和 Sass legacy JS API 非阻断提示。
+6. `git diff --check`：通过。
+7. `apps/mp/dist/build/mp-weixin` 已由本分支本次构建生成；关键产物 `app.js`、`app.json`、`pages/messages/index.js` 时间为 `Jul  2 10:39:03 2026`。
+
+预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+### 6. 触碰范围
+
+本轮修改范围：
+
+```text
+apps/mp/**
+docs/tasks/mp/task-handoff.md
+```
+
+未触碰：
+
+```text
+apps/api
+apps/enterprise-web
+apps/admin-web
+packages/shared-kernel
+pnpm-lock.yaml
+pnpm-workspace.yaml
+Prisma schema
+```
+
+### 7. 剩余风险和后续任务
+
+1. 本轮未做微信开发者工具人工点击验收；已生成可导入预览目录，后续验收应打开本工位的 `apps/mp/dist/build/mp-weixin`。
+2. 真实消息 API 尚未接入；当前面试通知仍来自 adapter fixture，后续接入时应继续在 adapter 层映射 `interviewStatusView`。
+3. 当前“全部已读”仍是既有 mock toast，不会改变真实已读状态。
+4. `@nuanyi/mp` 暂未直接依赖 `@nuanyi/shared-kernel`；本轮继续复用 adapter 薄兼容九态，后续若允许改依赖再替换为 shared-kernel import。

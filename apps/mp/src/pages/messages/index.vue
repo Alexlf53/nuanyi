@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { getMessages } from '@/adapters/mp-adapter';
 import { runMockNavigation, showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
@@ -52,10 +53,12 @@ function handleRuntimeAction() {
           <view class="messages-page__title-row">
             <text v-if="item.unread" class="messages-page__dot" />
             <text class="messages-page__title">{{ item.title }}</text>
+            <StatusBadge v-if="item.interviewStatusView" :text="item.interviewStatusView.label" :tone="item.interviewStatusView.tone" />
           </view>
           <text class="messages-page__time">{{ item.createdAt }}</text>
         </view>
         <text class="messages-page__summary">{{ item.summary }}</text>
+        <text v-if="item.interviewStatusView" class="messages-page__status-copy">{{ item.interviewStatusView.description }}</text>
         <text class="messages-page__related">{{ item.type }} · {{ item.relatedObjectText }}</text>
       </view>
     </view>
@@ -118,6 +121,7 @@ function handleRuntimeAction() {
 .messages-page__title-row {
   flex: 1;
   min-width: 0;
+  flex-wrap: wrap;
   justify-content: flex-start;
 }
 
@@ -138,6 +142,7 @@ function handleRuntimeAction() {
 }
 
 .messages-page__summary,
+.messages-page__status-copy,
 .messages-page__related,
 .messages-page__time {
   color: var(--ny-color-text-secondary);
@@ -148,6 +153,10 @@ function handleRuntimeAction() {
 .messages-page__time,
 .messages-page__related {
   color: var(--ny-color-text-muted);
+}
+
+.messages-page__status-copy {
+  color: var(--ny-color-text-primary);
 }
 
 .messages-page__read {
