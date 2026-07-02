@@ -153,7 +153,7 @@ export interface ProfileOverview {
 }
 
 export type MockNavigationTarget =
-  | { type: 'applicationDetail'; applicationId: string }
+  | { type: 'applicationDetail'; applicationId: string; focus?: 'interview' }
   | { type: 'jobDetail'; jobId: string }
   | { type: 'resume' }
   | { type: 'records'; tab?: '我看过' | '投递' | '面试' }

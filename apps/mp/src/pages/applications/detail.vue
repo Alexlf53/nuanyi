@@ -1,21 +1,51 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import RuntimeState from '@/components/RuntimeState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { getApplicationDetail, loadApplicationDetail } from '@/adapters/mp-adapter';
+import { getApplicationDetail, loadApplicationDetailWithState } from '@/adapters/mp-adapter';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
+import type { RuntimeStateCopy } from '@/types/models';
 
 const application = ref(getApplicationDetail());
 const { largeTextEnabled } = useLargeText();
+const applicationId = ref<string>();
+const focusInterview = ref(false);
+const loadingDetail = ref(false);
+const detailNotice = ref('');
+const detailError = ref('');
+
+const loadingCopy: RuntimeStateCopy = {
+  state: 'loading',
+  title: '正在同步面试进展',
+  description: '正在读取这次投递关联的面试安排，请稍候。'
+};
+
+const fallbackCopy: RuntimeStateCopy = {
+  state: 'error',
+  title: '面试详情暂时没有同步成功',
+  description: '已先展示本地投递详情和可用进展。你可以稍后重试刷新。',
+  actionText: '重试'
+};
 
 onLoad((query) => {
-  const applicationId = typeof query?.id === 'string' ? query.id : undefined;
-  application.value = getApplicationDetail(applicationId);
-  void loadApplicationDetail(applicationId).then((detail) => {
-    application.value = detail;
-  });
+  applicationId.value = typeof query?.id === 'string' ? query.id : undefined;
+  focusInterview.value = query?.focus === 'interview';
+  application.value = getApplicationDetail(applicationId.value);
+  void refreshApplicationDetail();
 });
+
+async function refreshApplicationDetail() {
+  loadingDetail.value = true;
+  detailError.value = '';
+  detailNotice.value = '';
+  const result = await loadApplicationDetailWithState(applicationId.value);
+  application.value = result.data;
+  loadingDetail.value = false;
+  detailNotice.value = result.source === 'api' ? '' : result.notice ?? '';
+  detailError.value = result.source === 'fallback' ? result.notice ?? fallbackCopy.description : '';
+}
 </script>
 
 <template>
@@ -44,11 +74,18 @@ onLoad((query) => {
       </view>
     </view>
 
-    <view v-if="application.interview" class="application-detail__section ny-card">
+    <RuntimeState v-if="loadingDetail" :copy="loadingCopy" compact />
+    <RuntimeState v-else-if="detailError" :copy="fallbackCopy" compact @action="refreshApplicationDetail" />
+    <view v-else-if="detailNotice" class="application-detail__notice ny-card">
+      <text>{{ detailNotice }}</text>
+    </view>
+
+    <view v-if="application.interview" class="application-detail__section ny-card" :class="{ 'application-detail__section--focused': focusInterview }">
       <view class="application-detail__section-head">
         <text class="ny-section-title">面试进展</text>
         <StatusBadge :text="application.interview.statusView.label" :tone="application.interview.statusView.tone" />
       </view>
+      <text v-if="focusInterview" class="application-detail__focus-copy">已从面试通知进入，下面是这次邀约的当前安排。</text>
       <text class="application-detail__body">{{ application.interview.statusView.description }}</text>
       <view class="application-detail__facts">
         <text>轮次：第 {{ application.interview.roundIndex }} 轮</text>
@@ -68,7 +105,8 @@ onLoad((query) => {
 
     <view v-else class="application-detail__section ny-card">
       <text class="ny-section-title">面试进展</text>
-      <text class="application-detail__body">暂未收到面试安排。企业有新反馈后，会在记录和消息中提醒你。</text>
+      <text class="application-detail__body">暂未收到面试安排。企业有新反馈后，会在记录和消息中提醒你；当前页面不会展示平台线索处理状态。</text>
+      <button class="ny-plain-button application-detail__retry" @tap="refreshApplicationDetail">刷新面试进展</button>
     </view>
 
     <view class="application-detail__section ny-card">
@@ -89,11 +127,22 @@ onLoad((query) => {
 }
 
 .application-detail__summary,
-.application-detail__section {
+.application-detail__section,
+.application-detail__notice {
   display: flex;
   flex-direction: column;
   gap: 20rpx;
   padding: 32rpx;
+}
+
+.application-detail__notice {
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
+.application-detail__section--focused {
+  border: 2rpx solid var(--ny-color-primary);
 }
 
 .application-detail__headline,
@@ -135,6 +184,13 @@ onLoad((query) => {
   color: var(--ny-color-text-muted);
 }
 
+.application-detail__focus-copy {
+  color: var(--ny-color-primary);
+  font-size: var(--ny-font-assist-size);
+  font-weight: 800;
+  line-height: var(--ny-font-assist-line);
+}
+
 .application-detail__timeline {
   display: flex;
   gap: 18rpx;
@@ -171,6 +227,11 @@ onLoad((query) => {
 
 .application-detail__disabled-action {
   opacity: 0.62;
+}
+
+.application-detail__retry {
+  align-self: flex-start;
+  padding: 0 24rpx;
 }
 
 .application-detail__actions .ny-primary-button,

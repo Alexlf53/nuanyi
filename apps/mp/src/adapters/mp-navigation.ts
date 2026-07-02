@@ -3,7 +3,9 @@ import type { MockNavigationTarget } from '@/types/models';
 export function runMockNavigation(target: MockNavigationTarget) {
   switch (target.type) {
     case 'applicationDetail':
-      uni.navigateTo({ url: `/pages/applications/detail?id=${target.applicationId}` });
+      uni.navigateTo({
+        url: `/pages/applications/detail?id=${target.applicationId}${target.focus === 'interview' ? '&focus=interview' : ''}`
+      });
       return;
     case 'jobDetail':
       uni.navigateTo({ url: `/pages/jobs/detail?id=${target.jobId}` });

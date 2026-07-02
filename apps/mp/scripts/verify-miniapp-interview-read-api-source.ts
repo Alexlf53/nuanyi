@@ -28,8 +28,15 @@ assert.match(interviewMapperSource, /statusHistory/, 'interview mapper must pres
 assert.match(recordStoreSource, /mergeInterviewRecordsFromApi/, 'record store must merge API interview read data into record scenes');
 assert.match(adapterSource, /loadRecordData/, 'mp adapter must expose async record loader');
 assert.match(adapterSource, /loadMessages/, 'mp adapter must expose async message loader');
+assert.match(adapterSource, /loadApplicationDetailWithState/, 'mp adapter must expose detail loader with user-facing source state');
 assert.match(adapterSource, /fetchMiniappInterviews/, 'mp adapter must consume interview read list API');
 assert.match(messagesSource, /createInterviewMessageFromApi/, 'message adapter must be able to derive interview messages from read data');
+assert.match(messagesSource, /focus:\s*['"]interview['"]/, 'interview messages must navigate to focused interview detail');
+assert.match(recordsPageSource, /focus\s*===\s*['"]interview['"]/, 'interview records must navigate to focused interview detail');
+assert.match(detailPageSource, /focusInterview/, 'application detail must support focused interview entry from messages');
+assert.match(detailPageSource, /正在同步面试进展|面试详情暂时没有同步成功/, 'application detail must show interview loading and fallback copy');
+assert.match(recordsPageSource, /暂未收到面试安排|正在同步面试进展/, 'records page must show interview empty/loading copy');
+assert.match(messagesPageSource, /正在同步面试通知|真实消息 API 尚未接入/, 'messages page must show message loading/API boundary copy');
 assert.doesNotMatch(`${recordsPageSource}\n${detailPageSource}\n${messagesPageSource}\n${messagePanelSource}`, /uni\.request/, 'pages/components must not call uni.request directly');
 assert.doesNotMatch(`${interviewApiSource}\n${interviewMapperSource}\n${adapterSource}\n${recordStoreSource}\n${messagesSource}`, /leadStatus|pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'miniapp interview read path must not expose platform lead pool states');
 assert.doesNotMatch(`${interviewMapperSource}\n${messagesSource}\n${recordsPageSource}\n${detailPageSource}\n${messagesPageSource}\n${messagePanelSource}`, /no_show|爽约|已爽约/, 'miniapp interview read display must not expose no-show wording');

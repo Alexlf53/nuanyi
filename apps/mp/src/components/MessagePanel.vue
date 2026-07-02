@@ -28,7 +28,7 @@ const tabs = ['全部', '投递进度', '面试通知', '系统通知'];
         <text v-for="tab in tabs" :key="tab" class="message-panel__tab" :class="{ 'is-active': tab === '全部' }">{{ tab }}</text>
       </scroll-view>
       <view class="message-panel__list">
-        <view v-for="item in messages" :key="item.id" class="message-panel__item" role="button" :aria-label="`${item.title}，查看相关进度`" @tap="emit('openMessage', item)">
+        <view v-for="item in messages" :key="item.id" class="message-panel__item" role="button" :aria-label="`${item.title}，${item.interviewStatusView ? '查看面试安排' : '查看相关进度'}`" @tap="emit('openMessage', item)">
           <view class="message-panel__item-head">
             <view class="message-panel__title-row">
               <text v-if="item.unread" class="message-panel__dot" aria-label="未读消息" />
@@ -39,7 +39,7 @@ const tabs = ['全部', '投递进度', '面试通知', '系统通知'];
           </view>
           <text class="message-panel__summary">{{ item.summary }}</text>
           <text v-if="item.interviewStatusView" class="message-panel__status-copy">{{ item.interviewStatusView.description }}</text>
-          <text class="message-panel__related">{{ item.type }} · {{ item.relatedObjectText }}</text>
+          <text class="message-panel__related">{{ item.type }} · {{ item.relatedObjectText }}{{ item.interviewStatusView ? ' · 点开查看面试安排' : '' }}</text>
         </view>
       </view>
       <button class="message-panel__read ny-plain-button" @tap="emit('markAllRead')">全部已读</button>

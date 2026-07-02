@@ -6,7 +6,7 @@ import MessageFab from '@/components/MessageFab.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { getRecordData, loadRecordData } from '@/adapters/mp-adapter';
+import { getRecordData, loadRecordDataWithState } from '@/adapters/mp-adapter';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
@@ -15,6 +15,8 @@ const activeTab = ref<'全部' | '我看过' | '投递' | '面试'>('投递');
 const tabs = ['全部', '我看过', '投递', '面试'] as const;
 const recordData = ref(getRecordData());
 const contactOpen = ref(false);
+const recordNotice = ref('');
+const recordLoading = ref(false);
 const { largeTextEnabled } = useLargeText();
 const activeScene = computed(() => {
   if (activeTab.value === '全部') {
@@ -40,11 +42,11 @@ const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoad
 
 onShow(async () => {
   recordData.value = getRecordData();
-  recordData.value = await loadRecordData();
+  await refreshRecordData();
 });
 
-function openDetail(applicationId: string) {
-  uni.navigateTo({ url: `/pages/applications/detail?id=${applicationId}` });
+function openDetail(applicationId: string, focus?: 'interview') {
+  uni.navigateTo({ url: `/pages/applications/detail?id=${applicationId}${focus === 'interview' ? '&focus=interview' : ''}` });
 }
 
 function openJob(jobId: string) {
@@ -54,9 +56,15 @@ function openJob(jobId: string) {
 function handleRuntimeAction() {
   showLoading();
   showMockToast('正在重新加载面试进展');
-  void loadRecordData().then((data) => {
-    recordData.value = data;
-  });
+  void refreshRecordData();
+}
+
+async function refreshRecordData() {
+  recordLoading.value = true;
+  const result = await loadRecordDataWithState();
+  recordData.value = result.data;
+  recordNotice.value = result.notice ?? '';
+  recordLoading.value = false;
 }
 </script>
 
@@ -71,6 +79,14 @@ function handleRuntimeAction() {
     </view>
 
     <RuntimeMockPanel class="records-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="记录列表" @change="setRuntimeState" />
+
+    <view v-if="recordLoading" class="records-page__notice ny-card">
+      <text>正在同步面试进展，请稍候。</text>
+    </view>
+    <view v-else-if="recordNotice" class="records-page__notice ny-card">
+      <text>{{ recordNotice }}</text>
+      <button class="ny-plain-button records-page__notice-action" @tap="refreshRecordData">重试刷新</button>
+    </view>
 
     <RuntimeState v-if="runtimeCopy" class="records-page__state" :copy="runtimeCopy" @action="handleRuntimeAction" />
 
@@ -126,7 +142,11 @@ function handleRuntimeAction() {
 
     <view v-else class="records-page__group">
       <text class="records-page__date-title">面试进展</text>
-      <view v-for="item in recordData.interviewScene.items" :key="item.id" class="records-page__card ny-card" @tap="openDetail(item.id)">
+      <view v-if="recordData.interviewScene.items.length === 0" class="records-page__empty ny-card">
+        <text class="records-page__empty-title">暂未收到面试安排</text>
+        <text class="records-page__meta">企业发起邀约后，这里会展示状态、时间、方式和地点；不会展示平台线索处理状态。</text>
+      </view>
+      <view v-for="item in recordData.interviewScene.items" :key="item.id" class="records-page__card ny-card" @tap="openDetail(item.id, 'interview')">
         <view class="records-page__card-main">
           <text class="records-page__job">{{ item.job.title }}</text>
           <StatusBadge v-if="item.interview" :text="item.interview.statusView.label" :tone="item.interview.statusView.tone" />
@@ -134,6 +154,7 @@ function handleRuntimeAction() {
         <text class="records-page__meta">{{ item.job.companyName }} · {{ item.interview?.method }} · {{ item.interview?.addressOrLink }}</text>
         <text v-if="item.interview" class="records-page__meta">{{ item.interview.statusView.description }}</text>
         <text class="records-page__time">面试时间：{{ item.interview?.time }}</text>
+        <text class="records-page__link">查看投递详情和面试安排</text>
       </view>
     </view>
 
@@ -189,6 +210,23 @@ function handleRuntimeAction() {
   margin-top: 24rpx;
 }
 
+.records-page__notice,
+.records-page__empty {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  margin-top: 20rpx;
+  padding: 24rpx;
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
+.records-page__notice-action {
+  align-self: flex-start;
+  padding: 0 24rpx;
+}
+
 .records-page__group {
   display: flex;
   flex-direction: column;
@@ -200,6 +238,18 @@ function handleRuntimeAction() {
   color: var(--ny-color-text-muted);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
+}
+
+.records-page__empty-title,
+.records-page__link {
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-secondary-size);
+  font-weight: 800;
+  line-height: var(--ny-font-secondary-line);
+}
+
+.records-page__link {
+  color: var(--ny-color-primary);
 }
 
 .records-page__card {

@@ -4,13 +4,15 @@ import { onShow } from '@dcloudio/uni-app';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { getMessages, loadMessages } from '@/adapters/mp-adapter';
+import { getMessages, loadMessagesWithState } from '@/adapters/mp-adapter';
 import { runMockNavigation, showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
 import type { MessageItem } from '@/types/models';
 
 const messageData = ref(getMessages());
+const messageNotice = ref('');
+const messageLoading = ref(false);
 const tabs = ['全部', '投递进度', '面试通知', '系统通知'] as const;
 const activeTab = ref<(typeof tabs)[number]>('全部');
 const { largeTextEnabled } = useLargeText();
@@ -27,7 +29,7 @@ const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoad
 
 onShow(async () => {
   messageData.value = getMessages();
-  messageData.value = await loadMessages();
+  await refreshMessages();
 });
 
 function selectTab(tab: (typeof tabs)[number]) {
@@ -40,9 +42,15 @@ function selectTab(tab: (typeof tabs)[number]) {
 function handleRuntimeAction() {
   showLoading();
   showMockToast('正在重新加载面试通知');
-  void loadMessages().then((data) => {
-    messageData.value = data;
-  });
+  void refreshMessages();
+}
+
+async function refreshMessages() {
+  messageLoading.value = true;
+  const result = await loadMessagesWithState();
+  messageData.value = result.data;
+  messageNotice.value = result.notice ?? '';
+  messageLoading.value = false;
 }
 </script>
 
@@ -53,6 +61,14 @@ function handleRuntimeAction() {
     </scroll-view>
 
     <RuntimeMockPanel class="messages-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="消息列表" @change="setRuntimeState" />
+
+    <view v-if="messageLoading" class="messages-page__notice ny-card">
+      <text>正在同步面试通知，请稍候。</text>
+    </view>
+    <view v-else-if="messageNotice" class="messages-page__notice ny-card">
+      <text>{{ messageNotice }}</text>
+      <button class="ny-plain-button messages-page__notice-action" @tap="refreshMessages">重试刷新</button>
+    </view>
 
     <RuntimeState v-if="runtimeCopy" :copy="runtimeCopy" @action="handleRuntimeAction" />
 
@@ -68,7 +84,7 @@ function handleRuntimeAction() {
         </view>
         <text class="messages-page__summary">{{ item.summary }}</text>
         <text v-if="item.interviewStatusView" class="messages-page__status-copy">{{ item.interviewStatusView.description }}</text>
-        <text class="messages-page__related">{{ item.type }} · {{ item.relatedObjectText }}</text>
+        <text class="messages-page__related">{{ item.type }} · {{ item.relatedObjectText }}{{ item.interviewStatusView ? ' · 点开查看面试安排' : '' }}</text>
       </view>
     </view>
     <button class="messages-page__read ny-plain-button" @tap="showMockToast('全部已读待消息 API 接入')">全部已读</button>
@@ -101,6 +117,22 @@ function handleRuntimeAction() {
 
 .messages-page__runtime-panel {
   margin-bottom: 20rpx;
+}
+
+.messages-page__notice {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  margin-bottom: 20rpx;
+  padding: 24rpx;
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
+.messages-page__notice-action {
+  align-self: flex-start;
+  padding: 0 24rpx;
 }
 
 .messages-page__list {

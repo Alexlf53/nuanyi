@@ -43,6 +43,13 @@ export interface RecordCenterViewModel {
 }
 
 export type MessageCenterViewModel = ListScene<MessageItem>;
+export type DataSourceState = 'api' | 'fixture' | 'fallback';
+
+export interface LoadableViewModel<T> {
+  data: T;
+  source: DataSourceState;
+  notice?: string;
+}
 
 const emptyJobItems: JobSummary[] = [];
 
@@ -144,25 +151,44 @@ export function getRecordData(): RecordCenterViewModel {
   return getApplicationRecordData();
 }
 
-export async function loadRecordData(): Promise<RecordCenterViewModel> {
+export async function loadRecordDataWithState(): Promise<LoadableViewModel<RecordCenterViewModel>> {
   if (!isJobApiEnabled()) {
-    return getRecordData();
+    return {
+      data: getRecordData(),
+      source: 'fixture',
+      notice: '当前展示本地预览数据，真实面试进展会在登录态接通后同步。'
+    };
   }
 
   try {
-    return mergeInterviewRecordsFromApi(await fetchMiniappInterviews());
+    return {
+      data: mergeInterviewRecordsFromApi(await fetchMiniappInterviews()),
+      source: 'api'
+    };
   } catch {
-    return getRecordData();
+    return {
+      data: getRecordData(),
+      source: 'fallback',
+      notice: '面试进展暂时没有同步成功，已先展示本地记录。稍后可重试刷新。'
+    };
   }
+}
+
+export async function loadRecordData(): Promise<RecordCenterViewModel> {
+  return (await loadRecordDataWithState()).data;
 }
 
 export function getApplicationDetail(applicationId?: string) {
   return getApplicationRecordDetail(applicationId);
 }
 
-export async function loadApplicationDetail(applicationId?: string) {
+export async function loadApplicationDetailWithState(applicationId?: string): Promise<LoadableViewModel<ApplicationRecord>> {
   if (!isJobApiEnabled()) {
-    return getApplicationDetail(applicationId);
+    return {
+      data: getApplicationDetail(applicationId),
+      source: 'fixture',
+      notice: '当前展示本地预览数据，真实面试详情会在登录态接通后同步。'
+    };
   }
 
   try {
@@ -175,10 +201,21 @@ export async function loadApplicationDetail(applicationId?: string) {
       mergeInterviewRecordsFromApi(interviewRecords);
     }
 
-    return getApplicationDetail(applicationId);
+    return {
+      data: getApplicationDetail(applicationId),
+      source: 'api'
+    };
   } catch {
-    return getApplicationDetail(applicationId);
+    return {
+      data: getApplicationDetail(applicationId),
+      source: 'fallback',
+      notice: '面试详情暂时没有同步成功，已先展示本地投递详情。稍后可重试刷新。'
+    };
   }
+}
+
+export async function loadApplicationDetail(applicationId?: string) {
+  return (await loadApplicationDetailWithState(applicationId)).data;
 }
 
 export function getMessages(): MessageCenterViewModel {
@@ -188,24 +225,40 @@ export function getMessages(): MessageCenterViewModel {
   };
 }
 
-export async function loadMessages(): Promise<MessageCenterViewModel> {
+export async function loadMessagesWithState(): Promise<LoadableViewModel<MessageCenterViewModel>> {
   if (!isJobApiEnabled()) {
-    return getMessages();
+    return {
+      data: getMessages(),
+      source: 'fixture',
+      notice: '当前展示本地预览消息，真实消息 API 尚未接入。'
+    };
   }
 
   try {
     const interviewMessages = (await fetchMiniappInterviews()).map(createInterviewMessageFromApi);
 
     return {
-      items: [
-        ...interviewMessages,
-        ...messages.filter((item) => item.type !== '面试通知' && !interviewMessages.some((message) => message.id === item.id))
-      ],
-      runtimeCopy: messageRuntimeCopy
+      data: {
+        items: [
+          ...interviewMessages,
+          ...messages.filter((item) => item.type !== '面试通知' && !interviewMessages.some((message) => message.id === item.id))
+        ],
+        runtimeCopy: messageRuntimeCopy
+      },
+      source: 'api',
+      notice: interviewMessages.length === 0 ? '暂未同步到新的面试通知，系统消息和投递消息仍可查看。' : undefined
     };
   } catch {
-    return getMessages();
+    return {
+      data: getMessages(),
+      source: 'fallback',
+      notice: '面试通知暂时没有同步成功，已先展示本地消息。稍后可重试刷新。'
+    };
   }
+}
+
+export async function loadMessages(): Promise<MessageCenterViewModel> {
+  return (await loadMessagesWithState()).data;
 }
 
 export function getProfileOverview() {

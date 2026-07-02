@@ -13,7 +13,7 @@ export const messages: MessageItem[] = [
     createdAt: '10:15',
     unread: true,
     relatedObjectText: '无障碍产品经理',
-    mockTarget: { type: 'applicationDetail', applicationId: 'app-1' }
+    mockTarget: { type: 'applicationDetail', applicationId: 'app-1', focus: 'interview' }
   },
   {
     id: 'msg-2',
@@ -67,6 +67,6 @@ export function createInterviewMessageFromApi(interview: MiniappInterviewViewMod
     createdAt: interview.updatedAt,
     unread: false,
     relatedObjectText: interview.job.title,
-    mockTarget: { type: 'applicationDetail', applicationId: interview.applicationId }
+    mockTarget: { type: 'applicationDetail', applicationId: interview.applicationId, focus: 'interview' }
   };
 }
