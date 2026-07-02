@@ -12,6 +12,10 @@ test("Nuanyi hero includes required video, brand, copy, and CTA", () => {
   assert.match(source, /服务残障就业与包容招聘/);
   assert.match(source, /企业端、平台端、微信小程序，一起服务残障就业/);
   assert.match(source, /真实可达\./);
+  assert.match(source, /登录/);
+  assert.match(source, /小程序/);
+  assert.match(source, /http:\/\/127\.0\.0\.1:3002/);
+  assert.match(source, /http:\/\/127\.0\.0\.1:3003/);
   assert.match(source, /联系暖益客服/);
   assert.match(source, /企业包容招聘工作台/);
   assert.match(source, /招聘这件事/);

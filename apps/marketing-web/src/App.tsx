@@ -16,6 +16,12 @@ const navTargets: Record<string, string> = {
   案例: "#cases",
 };
 
+const loginLinks = [
+  { label: "小程序", href: "#miniapp", external: false },
+  { label: "企业端", href: "http://127.0.0.1:3002", external: true },
+  { label: "平台端", href: "http://127.0.0.1:3003", external: true },
+];
+
 const businessCards = [
   {
     id: "enterprise",
@@ -152,6 +158,7 @@ function HamburgerButton({ open, onClick }: { open: boolean; onClick: () => void
 
 function Navbar() {
   const [open, setOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
 
   return (
     <header className="relative z-20">
@@ -168,13 +175,38 @@ function Navbar() {
               {item}
             </a>
           ))}
-          <a
-            className="group flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-white/80 transition-colors duration-300 hover:text-white"
-            href="#contact"
-          >
-            联系我们
-            <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-          </a>
+          <div className="relative">
+            <button
+              aria-expanded={loginOpen}
+              className="group flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-white/80 transition-colors duration-300 hover:text-white"
+              type="button"
+              onClick={() => setLoginOpen((current) => !current)}
+            >
+              登录
+              <ArrowRight
+                className={`h-4 w-4 transition-transform duration-300 ${loginOpen ? "rotate-90" : "group-hover:translate-x-1"}`}
+              />
+            </button>
+            <div
+              className={`absolute right-0 top-12 w-40 rounded-2xl border border-white/10 bg-black/85 p-2 shadow-xl shadow-black/30 backdrop-blur-xl transition-all duration-200 ${
+                loginOpen ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"
+              }`}
+            >
+              {loginLinks.map((link) => (
+                <a
+                  className="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-white/75 transition-colors duration-200 hover:bg-white/10 hover:text-white"
+                  href={link.href}
+                  key={link.label}
+                  rel={link.external ? "noreferrer" : undefined}
+                  target={link.external ? "_blank" : undefined}
+                  onClick={() => setLoginOpen(false)}
+                >
+                  {link.label}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </a>
+              ))}
+            </div>
+          </div>
         </nav>
 
         <HamburgerButton open={open} onClick={() => setOpen((current) => !current)} />
@@ -186,17 +218,32 @@ function Navbar() {
         }`}
       >
         <nav className="grid gap-1">
-          {[...navItems, "联系我们"].map((item) => (
+          {navItems.map((item) => (
             <a
               className="flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-medium text-white/80 transition-colors duration-300 hover:bg-white/10 hover:text-white"
-              href={item === "联系我们" ? "#contact" : navTargets[item]}
+              href={navTargets[item]}
               key={item}
               onClick={() => setOpen(false)}
             >
               {item}
-              {item === "联系我们" ? <ArrowRight className="h-4 w-4" /> : null}
             </a>
           ))}
+          <div className="mt-3 border-t border-white/10 pt-3">
+            <p className="px-4 pb-2 text-xs font-semibold text-white/45">登录</p>
+            {loginLinks.map((link) => (
+              <a
+                className="flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-medium text-white/80 transition-colors duration-300 hover:bg-white/10 hover:text-white"
+                href={link.href}
+                key={link.label}
+                rel={link.external ? "noreferrer" : undefined}
+                target={link.external ? "_blank" : undefined}
+                onClick={() => setOpen(false)}
+              >
+                {link.label}
+                <ArrowRight className="h-4 w-4" />
+              </a>
+            ))}
+          </div>
         </nav>
       </div>
     </header>

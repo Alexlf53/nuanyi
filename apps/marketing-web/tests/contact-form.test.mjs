@@ -30,5 +30,7 @@ test("navigation includes required Nuanyi sections", () => {
   assert.match(source, /企业端/);
   assert.match(source, /平台端/);
   assert.match(source, /小程序/);
-  assert.match(source, /联系我们/);
+  assert.match(source, /登录/);
+  assert.match(source, /http:\/\/127\.0\.0\.1:3002/);
+  assert.match(source, /http:\/\/127\.0\.0\.1:3003/);
 });
