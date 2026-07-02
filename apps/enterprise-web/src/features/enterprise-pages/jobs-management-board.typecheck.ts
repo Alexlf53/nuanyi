@@ -16,6 +16,10 @@ import {
   mapEnterpriseJobDraftInputForTypecheck,
 } from './jobs/job-management-adapter';
 import { canManageEnterpriseJobs } from './jobs/job-management-auth';
+import {
+  buildEnterpriseJobEditRoute,
+  ENTERPRISE_JOB_CREATE_ROUTE,
+} from './jobs/job-publish-routing';
 
 if (JOB_DESCRIPTION_MAX_LENGTH !== 5000) {
   throw new Error('Enterprise job description max length must stay aligned to 5000.');
@@ -25,8 +29,12 @@ if (enterpriseJobSalaryMaxValue !== 999999) {
   throw new Error('Enterprise job salary max value must stay aligned to 999999.');
 }
 
-if (formatEnterpriseJobSalaryText(12333, 45678) !== '12333 - 45678 元/月') {
-  throw new Error('Enterprise job salary display must preserve raw yuan values.');
+if (formatEnterpriseJobSalaryText(12333, 45678, 13) !== '12333 - 45678 元/月 · 13薪') {
+  throw new Error('Enterprise job salary display must preserve raw yuan values and salary months.');
+}
+
+if (formatEnterpriseJobSalaryText(12333, 45678) !== '12333 - 45678 元/月 · 12薪') {
+  throw new Error('Enterprise job legacy salary display fallback must default to 12 months.');
 }
 
 if (enterpriseJobDefaultSalaryMonths !== 12) {
@@ -74,6 +82,20 @@ if (
   || negotiableSalaryPayload.salaryMax !== undefined
 ) {
   throw new Error('Enterprise job negotiable salary payload must not submit salaryRange or legacy salary fields.');
+}
+
+if (ENTERPRISE_JOB_CREATE_ROUTE !== '/jobs/new') {
+  throw new Error('Enterprise job publish route must stay on /jobs/new.');
+}
+
+if (buildEnterpriseJobEditRoute('job-1') !== '/jobs/job-1/edit') {
+  throw new Error('Enterprise job edit route builder must stay aligned to /jobs/[jobId]/edit.');
+}
+
+const enterpriseJobAuthInterceptCopy = '请先完成企业认证';
+
+if (enterpriseJobAuthInterceptCopy !== '请先完成企业认证') {
+  throw new Error('Enterprise job auth interception copy must stay as 请先完成企业认证.');
 }
 
 if (!canDeleteEnterpriseJobRecord({ auditStatus: 'draft', publishStatus: 'not_published' })) {

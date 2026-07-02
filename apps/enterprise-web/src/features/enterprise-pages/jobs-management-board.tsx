@@ -3,6 +3,7 @@
 import {
   PlusOutlined,
 } from '@ant-design/icons';
+import { useRouter } from 'next/navigation';
 import {
   Button,
   Card,
@@ -19,17 +20,11 @@ import { useEffect, useMemo, useState } from 'react';
 import type { EnterpriseSession } from '@nuanyi/shared-kernel';
 
 import {
-  defaultRegisteredAddress,
-  defaultRegisteredRegion,
-} from './company/company-onboarding-constants';
-import {
   createEnterpriseJobSessionContext,
   deleteEnterpriseJob,
-  enterpriseJobDefaultSalaryMonths,
   getEnterpriseJob,
   listEnterpriseJobs,
   publishEnterpriseJob,
-  saveEnterpriseJobDraft,
   submitEnterpriseJobForReview,
   unpublishEnterpriseJob,
   type EnterpriseJobAction,
@@ -38,43 +33,38 @@ import {
 import { EnterpriseCountTabs } from './enterprise-count-tabs';
 import { canManageEnterpriseJobs } from './jobs/job-management-auth';
 import {
+  buildEnterpriseJobEditRoute,
+  ENTERPRISE_JOB_CREATE_ROUTE,
+} from './jobs/job-publish-routing';
+import {
   actionLabelMap,
   buildPublishTabItems,
   createJobColumns,
-  getCityPickerValue,
   getVisibleJobs,
   initialQuery,
   JobAuditStatusText,
-  type JobEditorValues,
   type JobPublishTabKey,
   type JobQueryFormValues,
   normalizeJobQuery,
   publishStatusMeta,
   renderJobFilterForm,
   renderJobsTableEmpty,
-  salaryMaxValue,
-  toJobDraftInput,
 } from './jobs-management-board.config';
 import {
   JobDetailDrawerContent,
-  JobEditorFormContent,
 } from './jobs-management-board.dialogs';
 
 export function JobsManagementBoard({ session }: { session: EnterpriseSession }) {
+  const router = useRouter();
   const [messageApi, messageContextHolder] = message.useMessage();
   const [queryForm] = Form.useForm<JobQueryFormValues>();
-  const [editorForm] = Form.useForm<JobEditorValues>();
-  const salaryNegotiable = Form.useWatch('salaryNegotiable', editorForm);
   const sessionContext = useMemo(() => createEnterpriseJobSessionContext(session), [session]);
   const [jobs, setJobs] = useState<EnterpriseJobRecord[]>([]);
   const [apiReady, setApiReady] = useState(true);
   const [loading, setLoading] = useState(true);
   const [hasLoadError, setHasLoadError] = useState(false);
-  const [editorOpen, setEditorOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
-  const [editingJob, setEditingJob] = useState<EnterpriseJobRecord>();
   const [detailJob, setDetailJob] = useState<EnterpriseJobRecord>();
-  const [saving, setSaving] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [activePublishTab, setActivePublishTab] = useState<JobPublishTabKey>('all');
   const [submittedFilters, setSubmittedFilters] = useState<JobQueryFormValues>(initialQuery);
@@ -140,65 +130,18 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     };
   }, [messageApi, sessionContext]);
 
-  useEffect(() => {
-    if (salaryNegotiable) {
-      editorForm.setFieldsValue({
-        salaryRange: undefined,
-        salaryMin: undefined,
-        salaryMax: undefined,
-      });
-      editorForm.setFields([
-        { name: ['salaryRange', 'min'], errors: [] },
-        { name: ['salaryRange', 'max'], errors: [] },
-        { name: ['salaryRange', 'months'], errors: [] },
-        { name: 'salaryMin', errors: [] },
-        { name: 'salaryMax', errors: [] },
-      ]);
-    }
-  }, [editorForm, salaryNegotiable]);
-
-  function openCreateDrawer() {
+  function openPublishPage() {
     // 前端入口以前端 session 企业认证态兜底；最终权限仍以后端 session/API 校验为准。
     if (!canManageJobs) {
       messageApi.warning('请先完成企业认证');
       return;
     }
 
-    setEditingJob(undefined);
-    editorForm.resetFields();
-    editorForm.setFieldsValue({
-      jobId: undefined,
-      regionPath: [...defaultRegisteredRegion],
-      workAddress: defaultRegisteredAddress,
-      accessibilityTags: ['无障碍办公'],
-      salaryNegotiable: false,
-      salaryRange: { months: enterpriseJobDefaultSalaryMonths },
-    });
-    setEditorOpen(true);
+    router.push(ENTERPRISE_JOB_CREATE_ROUTE);
   }
 
-  function openEditDrawer(job: EnterpriseJobRecord) {
-    setEditingJob(job);
-    editorForm.setFieldsValue({
-      jobId: job.jobId,
-      title: job.title,
-      regionPath: getCityPickerValue(job),
-      salaryMode: job.salaryMode,
-      salaryRange: job.salaryRange ?? (
-        typeof job.salaryMin === 'number' && typeof job.salaryMax === 'number'
-          ? { min: job.salaryMin, max: job.salaryMax, months: enterpriseJobDefaultSalaryMonths }
-          : { months: enterpriseJobDefaultSalaryMonths }
-      ),
-      salaryMin: job.salaryMin,
-      salaryMax: job.salaryMax,
-      salaryNegotiable: job.salaryNegotiable,
-      workAddress: job.workAddress,
-      description: job.description,
-      experienceRequirement: job.experienceRequirement,
-      educationRequirement: job.educationRequirement,
-      accessibilityTags: job.accessibilityTags,
-    });
-    setEditorOpen(true);
+  function openEditPage(job: EnterpriseJobRecord) {
+    router.push(buildEnterpriseJobEditRoute(job.jobId));
   }
 
   async function openDetailDrawer(job: EnterpriseJobRecord) {
@@ -213,93 +156,16 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     }
   }
 
-  async function handleSaveDraft() {
-    try {
-      if (!canManageJobs) {
-        messageApi.warning('请先完成企业认证');
-        return;
-      }
-
-      const values = await editorForm.validateFields();
-      setSaving(true);
-      await saveEnterpriseJobDraft(toJobDraftInput(values, editingJob?.jobId), sessionContext);
-      setEditorOpen(false);
-      await loadJobs(queryForm.getFieldsValue(true));
-      messageApi.success('草稿已保存');
-    } catch (error) {
-      if (error instanceof Error) {
-        messageApi.warning(error.message);
-      }
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleSubmitReviewFromEditor() {
-    try {
-      if (!canManageJobs) {
-        messageApi.warning('请先完成企业认证');
-        return;
-      }
-
-      const values = await editorForm.validateFields();
-      setSaving(true);
-      const savedJob = await saveEnterpriseJobDraft(toJobDraftInput(values, editingJob?.jobId), sessionContext);
-      // mock 页面也按真实流程处理：提交审核后重新拉列表，避免停留在旧状态。
-      await submitEnterpriseJobForReview(savedJob.jobId, sessionContext);
-      setEditorOpen(false);
-      await loadJobs(queryForm.getFieldsValue(true));
-      messageApi.success('已提交平台审核');
-    } catch (error) {
-      if (error instanceof Error) {
-        messageApi.warning(error.message);
-      }
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  function insertDescriptionTemplate(template: string) {
-    const currentValue = editorForm.getFieldValue('description')?.trim();
-    editorForm.setFieldValue('description', currentValue ? `${currentValue}\n${template}` : template);
-  }
-
-  function validateSalaryValue(label: string, value: number | undefined): Promise<void> {
-    if (editorForm.getFieldValue('salaryNegotiable') === true) {
-      return Promise.resolve();
-    }
-    if (value === undefined || value === null) {
-      return Promise.reject(new Error(`请输入${label}`));
-    }
-    if (value < 0 || value > salaryMaxValue) {
-      return Promise.reject(new Error(`${label}需在 0 到 999999 元之间`));
-    }
-
-    return Promise.resolve();
-  }
-
-  function validateSalaryRangeMax(value: number | undefined): Promise<void> {
-    const salaryMin = editorForm.getFieldValue(['salaryRange', 'min']) as number | undefined;
-    return validateSalaryValue('最高薪资', value)
-      .then(() => {
-        if (salaryNegotiable || salaryMin === undefined || salaryMin === null || value === undefined || value === null || value >= salaryMin) {
-          return Promise.resolve();
-        }
-
-        return Promise.reject(new Error('最高薪资不能低于最低薪资'));
-      });
-  }
-
   async function handleAction(action: EnterpriseJobAction, job?: EnterpriseJobRecord) {
     try {
       if (action === 'view' && job) {
         await openDetailDrawer(job);
         return;
       } else if (action === 'edit' && job) {
-        openEditDrawer(job);
+        openEditPage(job);
         return;
       } else if (action === 'save_draft') {
-        openCreateDrawer();
+        openPublishPage();
         return;
       } else if (action === 'submit_for_review' && job) {
         if (!canManageJobs) {
@@ -347,7 +213,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
             <Card
               title="职位列表"
               extra={(
-                <Button type="primary" icon={<PlusOutlined />} disabled={!apiReady} onClick={openCreateDrawer}>
+                <Button type="primary" icon={<PlusOutlined />} disabled={!apiReady} onClick={openPublishPage}>
                   发布职位
                 </Button>
               )}
@@ -375,31 +241,6 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
           </Space>
         </Col>
       </Row>
-
-      <Drawer
-        title={editingJob ? '编辑职位' : '发布职位'}
-        width={560}
-        open={editorOpen}
-        onClose={() => setEditorOpen(false)}
-        footer={(
-          <Space style={{ display: 'flex', justifyContent: 'center' }}>
-            <Button onClick={handleSaveDraft} loading={saving}>
-              保存草稿
-            </Button>
-            <Button type="primary" onClick={handleSubmitReviewFromEditor} loading={saving}>
-              提审
-            </Button>
-          </Space>
-        )}
-      >
-        <JobEditorFormContent
-          editorForm={editorForm}
-          salaryNegotiable={salaryNegotiable}
-          onInsertTemplate={insertDescriptionTemplate}
-          validateSalaryValue={validateSalaryValue}
-          validateSalaryRangeMax={validateSalaryRangeMax}
-        />
-      </Drawer>
 
       <Drawer
         title="职位详情"

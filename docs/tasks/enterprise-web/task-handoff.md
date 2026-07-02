@@ -13,9 +13,132 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 jobs/applications 结构拆分健康闸口 |
-| 当前任务 | `ENTERPRISE-JOBS-ADAPTER-SPLIT-01` / `ENTERPRISE-APPLICATIONS-BOARD-CONFIG-SPLIT-01` / `ENTERPRISE-JOBS-APPLICATIONS-GUARD-01` |
-| 任务状态 | 已拆 jobs adapter api/actions/mapper facade、applications board 展示配置与结构 guard，页面行为和状态/薪资口径未回退 |
+| 当前主线 | 企业端职位发布页发布流转与职位列表体验收口 |
+| 当前任务 | `ENTERPRISE-JOB-PUBLISH-PAGE-AUTH-ADDRESS-UX-01` |
+| 任务状态 | 已补企业认证拦截、发布/编辑独立页面、地址选择双弹窗、薪资范围月数展示与 tab 数量样式统一，待组长合入 |
+
+## 2026-07-02 `ENTERPRISE-JOB-PUBLISH-PAGE-AUTH-ADDRESS-UX-01` 企业端职位发布页认证/地址/Tab 样式收口
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `fix/enterprise-job-publish-page-auth-address-ux-20260702` 上完成职位发布入口认证拦截、发布/编辑独立页面切换、地址选择弹窗流转、薪资范围月数口径和 jobs tab 数量样式收口，未改 API/shared-kernel/平台端/小程序。
+
+基线：
+
+1. Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+2. 分支：`fix/enterprise-job-publish-page-auth-address-ux-20260702`
+3. 本轮在企业端独立分支内完成；未在 `main` 直接开发，未跨目录写入。
+
+公共底座判断：
+
+1. 本轮涉及企业认证状态、职位发布表单和 jobs 列表展示，但没有新增职位状态机、认证状态枚举、权限码、DTO 或共享字段语义。
+2. 企业认证拦截直接复用现有 session/auth 边界：
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-auth.ts`
+   - `apps/enterprise-web/src/features/enterprise-session/enterprise-session.ts`
+3. 不改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+4. 页面继续不直接 `fetch`、不直接拼 endpoint；职位保存草稿/提审/详情读取仍走现有 jobs adapter。
+
+当前已完成改动：
+
+1. 发布入口认证拦截：
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs/job-publish-page.tsx`
+   - 点击“发布职位”前继续使用 `canManageEnterpriseJobs(session)` 判断企业认证是否通过。
+   - 认证未通过时统一提示文案：`请先完成企业认证`。
+   - 独立发布页本身也补了 Result 阻断态，避免直接访问新路由绕过前置提示。
+2. 发布职位从 Drawer 切到独立页面：
+   - 新增 `apps/enterprise-web/src/features/enterprise-pages/jobs/job-publish-routing.ts`
+   - 新增 `apps/enterprise-web/src/features/enterprise-pages/jobs/job-publish-page.tsx`
+   - 新增路由：
+     - `apps/enterprise-web/src/app/jobs/new/page.tsx`
+     - `apps/enterprise-web/src/app/jobs/[jobId]/edit/page.tsx`
+   - `/jobs` 列表页保留筛选、Tab、列表和详情 Drawer；“发布职位”改为跳转 `/jobs/new`，“编辑”改为跳转 `/jobs/[jobId]/edit`。
+3. 工作地址选择交互：
+   - 新增 page-local 地址边界 `apps/enterprise-web/src/features/enterprise-pages/jobs/job-publish-address-book.ts`
+   - 新增地址选择/新增地址弹窗 `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.addresses.tsx`
+   - 主表单 `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.dialogs.tsx` 不再让用户直接录入工作地址，改为地址摘要卡 + `选择地址` 按钮。
+   - 支持“选择已有地址” -> “使用该地址” -> “新增地址”二级弹窗 -> “保存并使用”。
+   - 当前地址簿仍是企业端 page-local mock/helper，用于 MVP 收口；未伪装为真实地址簿 API。
+4. 薪资范围/月数口径：
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs/job-mapper.ts`
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.config.tsx`
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.dialogs.tsx`
+   - 非面议模式统一以 `salaryRange: { min, max, months }` 为主；面议时不提交 `salaryRange`/months。
+   - 展示 helper 已改为携带月数，例如 `5000 - 7000 元/月 · 12薪`。
+   - 旧 `salaryMin/salaryMax` 仅保留读取兼容 fallback，默认兼容 `12薪`。
+   - 表单里已去掉“薪水月数”标题，月数控件保留在薪资范围内部。
+5. jobs tab 数量样式统一：
+   - `apps/enterprise-web/src/app/globals.css`
+   - `apps/enterprise-web/src/features/enterprise-pages/enterprise-count-tabs.tsx`
+   - 计数样式已去掉蓝色底色，改为与平台端一致的文字计数；保留选中加粗和统一下划线样式。
+6. 轻量守卫/类型校验：
+   - 新增 `apps/enterprise-web/scripts/verify-job-publish-page-auth-address-ux.mjs`
+   - 更新 `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.typecheck.ts`
+   - 接入 `apps/enterprise-web/package.json` 的 `lint`
+   - 守住：
+     - 认证拦截文案必须是 `请先完成企业认证`
+     - `/jobs` 不再保留旧发布 Drawer token
+     - `/jobs/new` 与 `/jobs/[jobId]/edit` 路由存在
+     - 地址选择/新增地址弹窗存在
+     - tab count 无底色
+     - `salaryRange.months` 与面议提交规则不回退
+
+验收四问：
+
+1. 职位发布入口的认证拦截是否已补上，认证未通过文案是否为 `请先完成企业认证`：
+   - 是，已补上；列表页和独立发布页都使用该文案。
+2. 发布职位是否已经改成独立页面方案，涉及路由是什么：
+   - 是；新建路由 `/jobs/new`，编辑路由 `/jobs/[jobId]/edit`。
+3. 地址选择弹窗和新增地址二级弹窗是否都已落地：
+   - 是；已落地 `选择已有地址` 和 `新增地址` 二级弹窗流转。
+4. tab 统计样式是否已和平台端统一，是否去掉底色：
+   - 是；企业端 jobs tab 数量已改为纯文字计数，无底色。
+
+未触碰：
+
+1. 未改 jobs API endpoint、request body 协议或 adapter action 语义。
+2. 未改职位状态机业务口径、审核豁免逻辑、权限矩阵。
+3. 未改平台端、小程序、API、shared-kernel、Prisma、根依赖或 lockfile。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含：
+   - `Enterprise time filter standard guard passed.`
+   - `Enterprise resume field dictionary alignment guard passed.`
+   - `Enterprise application action boundary guard passed.`
+   - `Enterprise interview status alignment guard passed.`
+   - `Enterprise resume/interview acceptance guard passed.`
+   - `Enterprise applications/interviews e2e UX polish guard passed.`
+   - `Enterprise resume adapter CR fix guard passed.`
+   - `Enterprise jobs board cleanup guard passed.`
+   - `Enterprise jobs/applications structure guard passed.`
+   - `Enterprise job publish page auth/address UX guard passed.`
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/jobs`、`/jobs/new`、`/jobs/[jobId]/edit` 路由正常生成。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/jobs` 运行时代码、样式和新增路由，按协议已从当前 worktree 启动临时 enterprise-web 服务，而不是复用主测 `3002`。
+2. 当前 worktree 临时服务：
+   - 命令：`pnpm --filter @nuanyi/enterprise-web exec next dev -p 3102`
+   - 地址：`http://127.0.0.1:3102`
+   - 监听 PID：`80475`
+   - 来源 cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+3. 探活结果：
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/jobs/new`：HTTP 200
+   - `http://127.0.0.1:3102/jobs/job-1/edit`：HTTP 200
+4. 依赖状态：
+   - 本轮以企业端页面流转和路由可用性为主；职位详情/保存/提审仍按当前 jobs adapter source 选择走 mock/API 模式。
+5. 交付前需停止该临时服务，避免与主测 `3002` 混淆；最终回复需带停服复查结果。
+6. 交付前已停止该临时服务，避免与主测 `3002` 混淆：
+   - 停止方式：终止当前 worktree `next dev -p 3102` 进程
+   - 复查：`lsof -n -P -iTCP:3102 -sTCP:LISTEN` 无监听结果
+
+风险和后续：
+
+1. 当前地址选择能力仍是企业端 page-local mock/address helper，后续若产品需要真实企业地址簿，应单开 API/shared-kernel/企业端联动任务，不要在 TSX 散落地址 DTO。
+2. `salaryRange.months` 已在企业端提交和展示收口，但真实 API 主线如仍兼容旧字段，联调时需确认后端已消费 months 字段；本轮未改 API。
+3. 本轮仅去掉了 jobs tab 计数底色；后续若继续做企业端统一表格操作行规范，应在当前任务 commit clean 后再开下一独立分支处理。
 
 ## 2026-07-02 `ENTERPRISE-JOBS-ADAPTER-SPLIT-01` / `ENTERPRISE-APPLICATIONS-BOARD-CONFIG-SPLIT-01` / `ENTERPRISE-JOBS-APPLICATIONS-GUARD-01` 企业端 jobs/applications 结构拆分收口
 

@@ -112,7 +112,9 @@ export function normalizeEnterpriseJobSalaryRange(input: {
 export function toEnterpriseJobApiDraftInput(input: EnterpriseJobDraftInput): EnterpriseJobApiDraftInput {
   const salaryMode = resolveEnterpriseJobSalaryMode(input);
   const salaryRange = normalizeEnterpriseJobSalaryRange(input);
-  const salaryText = salaryMode === 'negotiable' ? '面议' : input.salaryText?.trim();
+  const salaryText = salaryMode === 'negotiable'
+    ? '面议'
+    : formatEnterpriseJobSalaryText(salaryRange?.min, salaryRange?.max, salaryRange?.months, input.salaryText?.trim());
   if (!input.title?.trim() || !input.city?.trim() || !input.workAddress?.trim() || !input.description?.trim()) {
     throw new Error('请先补齐职位标题、城市、工作地址和职位详情');
   }
@@ -126,8 +128,6 @@ export function toEnterpriseJobApiDraftInput(input: EnterpriseJobDraftInput): En
     city: input.city.trim(),
     salaryMode,
     salaryRange: salaryMode === 'range' ? salaryRange : undefined,
-    salaryMin: salaryMode === 'range' ? salaryRange?.min : undefined,
-    salaryMax: salaryMode === 'range' ? salaryRange?.max : undefined,
     salaryText,
     experienceRequirement: input.experienceRequirement,
     educationRequirement: input.educationRequirement,
@@ -155,7 +155,7 @@ export function fromEnterpriseJobApiRecord(record: EnterpriseJobApiRecord): Ente
   });
   const salaryText = salaryMode === 'negotiable'
     ? '面议'
-    : record.salaryText ?? formatEnterpriseJobSalaryText(salaryRange?.min, salaryRange?.max);
+    : formatEnterpriseJobSalaryText(salaryRange?.min, salaryRange?.max, salaryRange?.months, record.salaryText);
 
   return normalizeEnterpriseJobActions({
     jobId,
@@ -213,12 +213,17 @@ export function normalizeEnterpriseJobActions(job: EnterpriseJobRecord): Enterpr
   };
 }
 
-export function formatEnterpriseJobSalaryText(salaryMin: number | undefined, salaryMax: number | undefined): string {
+export function formatEnterpriseJobSalaryText(
+  salaryMin: number | undefined,
+  salaryMax: number | undefined,
+  salaryMonths = enterpriseJobDefaultSalaryMonths,
+  fallbackText?: string,
+): string {
   if (typeof salaryMin !== 'number' || typeof salaryMax !== 'number') {
-    return '面议';
+    return fallbackText ?? '面议';
   }
 
-  return `${salaryMin} - ${salaryMax} 元/月`;
+  return `${salaryMin} - ${salaryMax} 元/月 · ${salaryMonths}薪`;
 }
 
 export function formatEnterpriseJobTime(value: string | undefined): string {

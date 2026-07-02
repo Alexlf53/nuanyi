@@ -20,6 +20,7 @@ import { JOB_DESCRIPTION_MAX_LENGTH } from '@nuanyi/shared-kernel';
 import {
   enterpriseJobDefaultSalaryMonths,
   enterpriseJobSalaryMaxValue,
+  formatEnterpriseJobSalaryText,
   type EnterpriseJobAction,
   type EnterpriseJobAuditStatus,
   type EnterpriseJobListQuery,
@@ -148,7 +149,7 @@ export function toJobDraftInput(values: JobEditorValues, fallbackJobId: string |
   const salaryText = values.salaryNegotiable
     ? '面议'
     : salaryRange
-      ? `${salaryRange.min} - ${salaryRange.max} 元/月`
+      ? formatEnterpriseJobSalaryText(salaryRange.min, salaryRange.max, salaryRange.months)
       : undefined;
   const salaryMode: EnterpriseJobSalaryMode = values.salaryNegotiable ? 'negotiable' : 'range';
 
@@ -160,8 +161,6 @@ export function toJobDraftInput(values: JobEditorValues, fallbackJobId: string |
     district,
     salaryMode,
     salaryRange,
-    salaryMin: salaryRange?.min,
-    salaryMax: salaryRange?.max,
     salaryText,
   };
 }
@@ -298,8 +297,11 @@ export function formatSalaryRange(job: EnterpriseJobRecord): string {
   if (job.salaryMode === 'negotiable' || job.salaryNegotiable) {
     return '面议';
   }
+  if (job.salaryRange) {
+    return formatEnterpriseJobSalaryText(job.salaryRange.min, job.salaryRange.max, job.salaryRange.months);
+  }
   if (job.salaryMin !== undefined && job.salaryMax !== undefined) {
-    return `${job.salaryMin} - ${job.salaryMax} 元/月`;
+    return formatEnterpriseJobSalaryText(job.salaryMin, job.salaryMax, enterpriseJobDefaultSalaryMonths, job.salaryText);
   }
 
   return job.salaryText || '待填写';
