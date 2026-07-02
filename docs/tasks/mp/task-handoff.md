@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `refactor/mp-profile-accessibility-health-20260702` |
-| 当前主线 | 小程序 Profile 拆分与可访问性/空态 guard 健康闸口 |
-| 当前任务 | `MP-HEALTH-GATE-HANDOFF-01 健康闸口收口` |
-| 任务状态 | 已完成：从最新 `origin/main` `cddfa6b` rebase 后收口；已完成 Profile 展示拆分续刀、新增可访问性/空态 source guard，并跑完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 当前分支 | `fix/mp-resume-edit-bottom-action-ux-20260702` |
+| 当前主线 | 小程序在线简历编辑页底部操作区与字段排版 UX 收口 |
+| 当前任务 | `MP-RESUME-EDIT-BOTTOM-ACTION-UX-01` |
+| 任务状态 | 已完成：从最新 `origin/main` `5f0a819` 新建分支；已修正在线简历页底部保存操作区、内容底部避让、字段 label/value 排版和 helper 文案；新增 resume edit UX source guard；完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,89 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-RESUME-EDIT-BOTTOM-ACTION-UX-01 在线简历编辑底部操作区 UX 收口
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+用户验收指出小程序在线简历编辑页底部按钮样式、层级、尺寸、位置、吸底方式和内容遮挡存在明显问题，同时字段内容和布局呈现不稳定。本轮在固定工位 `/Users/hada6/.codex/worktrees/44ee/MVP`，从最新 `origin/main` `5f0a819` 新建分支 `fix/mp-resume-edit-bottom-action-ux-20260702`，只修 `apps/mp` 和本 handoff。
+
+边界：
+
+1. 不改 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
+2. 不新增状态机，不接残疾人认证真实流程。
+3. 页面不得直接 `uni.request` 或拼 `/api/v1`。
+4. 不展示平台线索池状态，不出现 `no_show/爽约/已爽约`。
+5. 不批量删除文件。
+
+### 2. 实际改动
+
+1. `apps/mp/src/pages/resume/index.vue`
+   - 将“保存基础信息”从基础信息卡片内部提升为页面级固定底部操作区。
+   - 底部操作区使用白底、顶部分割线、`env(safe-area-inset-bottom)`，主按钮为“保存基础信息”，次按钮为“重新加载”，主次层级明确。
+   - 页面内容区新增 `--resume-action-bar-space` 底部预留，普通模式 `236rpx`，大字模式 `312rpx`，避免最后一组字段、说明和校验文案被固定操作区遮挡。
+   - 基础信息输入区保留常驻 label，增加姓名/手机号 helper 文案；输入框高度提升到 `96rpx`。
+   - 最高学历、工作年限、残疾情况、求职期望、经历与附件改为稳定 label/value 行，长文案可换行，大字模式下自动转纵向排列。
+   - 页面文案保持求职者视角：保存后同步姓名和手机号，投递前置仍以接口返回为准。
+2. `apps/mp/scripts/verify-miniapp-resume-edit-ux-source.ts`
+   - 新增 source guard，锁住固定 safe-area action bar、内容底部预留、主次按钮层级、字段 helper 文案、label/value 行、大字模式底部预留。
+   - 继续禁止简历页直连 API、展示平台线索池状态或 no_show 口径。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-adapter-facade-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-record-refresh.ts
+node apps/mp/scripts/verify-miniapp-application-record-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-actions-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-message-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-read-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-edit-ux-source.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：通过。`build` / `build:mp-weixin` 仍有 Sass legacy JS API deprecation warning，未阻断。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-02 17:11:52 CST
+```
+
+截图：
+
+```text
+未生成截图文件。本 worktree 未安装 Playwright/可用浏览器截图依赖；H5 dev server 可启动在 http://localhost:5173/，但在线简历页依赖真实简历 API/登录态，当前只能通过微信开发者工具导入 mp-weixin 预览目录验收页面路径 pages/resume/index。
+```
+
+### 4. 风险和后续
+
+1. 本轮只改在线简历页展示和 source guard，不改 API 契约或保存字段含义。
+2. 当前在线简历页仍只保存姓名和手机号，其他字段继续由现有简历 API 汇总展示，未新增编辑能力。
+3. 需要老梁合入 `main` 后，刷新微信开发者工具导入目录以使用本轮新构建产物。
 
 ## MP-HEALTH-GATE-HANDOFF-01 健康闸口收口
 
