@@ -1,9 +1,7 @@
 'use client';
 
-import { Drawer, Empty, Pagination, Space, Spin, Typography } from 'antd';
+import { ReviewLogDrawer } from '../shared/review-log-drawer';
 import type { JobAuditLogDetail } from './job-audit-api';
-
-const { Text } = Typography;
 
 type JobAuditLogDrawerProps = {
   detail: JobAuditLogDetail | null;
@@ -23,66 +21,34 @@ export function JobAuditLogDrawer({
   onPageChange,
 }: JobAuditLogDrawerProps) {
   return (
-    <Drawer
+    <ReviewLogDrawer
       title="职位审核日志"
       open={open}
-      rootClassName="admin-company-log-drawer"
-      size={520}
       onClose={onClose}
-    >
-      {loading ? (
-        <div className="admin-drawer-loading">
-          <Spin />
-        </div>
-      ) : errorMessage ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="日志加载失败" />
-      ) : detail ? (
-        <Space orientation="vertical" size={18} className="admin-detail-stack">
-          <section className="admin-log-profile-card" aria-label="职位资料">
-            <Text strong className="admin-log-section-title">职位资料</Text>
-            <div className="admin-log-profile-grid">
-              <div className="admin-log-profile-item admin-log-profile-item-wide">
-                <Text type="secondary">职位名称</Text>
-                <Text strong>{detail.profile.jobTitle}</Text>
-              </div>
-              <div className="admin-log-profile-item admin-log-profile-item-wide">
-                <Text type="secondary">企业</Text>
-                <Text strong>{detail.profile.companyName}</Text>
-              </div>
-            </div>
-          </section>
-          {detail.logs.length ? (
-            <section className="admin-log-list-panel" aria-label="职位审核日志列表">
-              <Text strong className="admin-log-section-title">审核日志</Text>
-              <ol className="admin-log-list">
-                {detail.logs.map((log) => (
-                  <li className="admin-log-item" key={`${log.operation}-${log.time}-${log.remark}`}>
-                    <div className="admin-log-item-marker" aria-hidden="true" />
-                    <Space orientation="vertical" size={4} className="admin-log-item-body">
-                      <Text strong>{log.operation}</Text>
-                      <Text type="secondary">{log.time}</Text>
-                      <Text className="admin-log-remark">备注：{log.remark || '-'}</Text>
-                    </Space>
-                  </li>
-                ))}
-              </ol>
-              <div className="admin-log-pagination">
-                <Pagination
-                  current={detail.pagination.page}
-                  pageSize={detail.pagination.pageSize}
-                  total={detail.pagination.total}
-                  showSizeChanger={false}
-                  onChange={onPageChange}
-                />
-              </div>
-            </section>
-          ) : (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无职位审核日志" />
-          )}
-        </Space>
-      ) : (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请选择职位查看审核日志" />
-      )}
-    </Drawer>
+      loading={loading}
+      errorMessage={errorMessage}
+      profileTitle="职位资料"
+      logAriaLabel="职位审核日志列表"
+      emptyDetailDescription="请选择职位查看审核日志"
+      emptyLogsDescription="暂无职位审核日志"
+      onPageChange={onPageChange}
+      detail={
+        detail
+          ? {
+              profileFields: [
+                { key: 'jobTitle', label: '职位名称', value: detail.profile.jobTitle, wide: true },
+                { key: 'companyName', label: '企业', value: detail.profile.companyName, wide: true },
+              ],
+              logs: detail.logs.map((log) => ({
+                key: `${log.operation}-${log.time}-${log.remark}`,
+                operation: log.operation,
+                time: log.time,
+                remark: log.remark,
+              })),
+              pagination: detail.pagination,
+            }
+          : null
+      }
+    />
   );
 }

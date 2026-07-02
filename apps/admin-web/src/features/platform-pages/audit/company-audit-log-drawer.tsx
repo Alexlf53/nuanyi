@@ -1,9 +1,7 @@
 'use client';
 
-import { Drawer, Empty, Pagination, Space, Spin, Typography } from 'antd';
+import { ReviewLogDrawer } from '../shared/review-log-drawer';
 import type { CompanyOnboardingAuditLogDetail } from './company-onboarding-api';
-
-const { Text } = Typography;
 
 type CompanyAuditLogDrawerProps = {
   detail: CompanyOnboardingAuditLogDetail | null;
@@ -23,70 +21,34 @@ export function CompanyAuditLogDrawer({
   onPageChange,
 }: CompanyAuditLogDrawerProps) {
   return (
-    <Drawer
+    <ReviewLogDrawer
       title="审核日志"
       open={open}
-      rootClassName="admin-company-log-drawer"
-      size={520}
       onClose={onClose}
-    >
-      {loading ? (
-        <div className="admin-drawer-loading">
-          <Spin />
-        </div>
-      ) : errorMessage ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="日志加载失败" />
-      ) : detail ? (
-        <Space orientation="vertical" size={18} className="admin-detail-stack">
-          <section className="admin-log-profile-card" aria-label="企业资料">
-            <Text strong className="admin-log-section-title">企业资料</Text>
-            <div className="admin-log-profile-grid">
-              <div className="admin-log-profile-item">
-                <Text type="secondary">企业管理员手机号</Text>
-                <Text strong>{detail.profile.adminMobile}</Text>
-              </div>
-              <div className="admin-log-profile-item">
-                <Text type="secondary">统一社会信用代码</Text>
-                <Text strong>{detail.profile.unifiedSocialCreditCode}</Text>
-              </div>
-              <div className="admin-log-profile-item admin-log-profile-item-wide">
-                <Text type="secondary">企业全称</Text>
-                <Text strong>{detail.profile.companyName}</Text>
-              </div>
-            </div>
-          </section>
-          {detail.logs.length ? (
-            <section className="admin-log-list-panel" aria-label="审核日志列表">
-              <Text strong className="admin-log-section-title">审核日志</Text>
-              <ol className="admin-log-list">
-                {detail.logs.map((log) => (
-                  <li className="admin-log-item" key={`${log.operation}-${log.time}-${log.remark || '-'}`}>
-                    <div className="admin-log-item-marker" aria-hidden="true" />
-                    <Space orientation="vertical" size={4} className="admin-log-item-body">
-                      <Text strong>{log.operation}</Text>
-                      <Text type="secondary">{log.time}</Text>
-                      <Text className="admin-log-remark">备注：{log.remark || '-'}</Text>
-                    </Space>
-                  </li>
-                ))}
-              </ol>
-              <div className="admin-log-pagination">
-                <Pagination
-                  current={detail.pagination.page}
-                  pageSize={detail.pagination.pageSize}
-                  total={detail.pagination.total}
-                  showSizeChanger={false}
-                  onChange={onPageChange}
-                />
-              </div>
-            </section>
-          ) : (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无审核日志" />
-          )}
-        </Space>
-      ) : (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请选择企业查看审核日志" />
-      )}
-    </Drawer>
+      loading={loading}
+      errorMessage={errorMessage}
+      profileTitle="企业资料"
+      emptyDetailDescription="请选择企业查看审核日志"
+      emptyLogsDescription="暂无审核日志"
+      onPageChange={onPageChange}
+      detail={
+        detail
+          ? {
+              profileFields: [
+                { key: 'adminMobile', label: '企业管理员手机号', value: detail.profile.adminMobile },
+                { key: 'unifiedSocialCreditCode', label: '统一社会信用代码', value: detail.profile.unifiedSocialCreditCode },
+                { key: 'companyName', label: '企业全称', value: detail.profile.companyName, wide: true },
+              ],
+              logs: detail.logs.map((log) => ({
+                key: `${log.operation}-${log.time}-${log.remark || '-'}`,
+                operation: log.operation,
+                time: log.time,
+                remark: log.remark,
+              })),
+              pagination: detail.pagination,
+            }
+          : null
+      }
+    />
   );
 }

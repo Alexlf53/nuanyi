@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-01 19:55 CST
+更新日期：2026-07-02 21:10 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,91 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端残疾人认证审核页壳 |
-| 当前任务 | `ADMIN-DISABILITY-CERT-AUDIT-SHELL-01` |
-| 任务状态 | 残疾人认证审核最小页面壳与详情组件复用验证已完成，等待老梁集成复核 |
+| 当前主线 | 平台端审核日志 Drawer 组件化 |
+| 当前任务 | `ADMIN-REVIEW-LOG-DRAWER-COMPONENTIZE-01` |
+| 任务状态 | 审核日志 Drawer 共享展示组件已抽出并回接企业入驻审核、职位审核，等待老梁集成复核 |
+
+## ADMIN-REVIEW-LOG-DRAWER-COMPONENTIZE-01 平台端审核日志 Drawer 组件化
+
+任务：抽出平台端通用“审核日志 Drawer / 日志列表”展示组件，回接企业入驻审核日志和职位审核日志，为后续残疾人认证审核日志复用做准备。本轮只改平台端 `apps/admin-web` 和本 handoff，不改 API、企业端、小程序、shared-kernel、Prisma、根依赖或 lockfile。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`refactor/admin-review-log-drawer-20260702`。
+3. 基线：上一刀 `ADMIN-DISABILITY-CERT-AUDIT-SHELL-01` 提交 `b9a76ac`，开工前 worktree clean。
+4. 公共底座判断：本轮只抽平台端展示组件，不新增/修改操作日志 DTO、状态历史、权限、审核流程或字段字典。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/review-log-drawer.tsx`
+   - 新增 `ReviewLogDrawer` 共享展示组件。
+   - 统一 Drawer 标题、loading、错误空态、未选择空态、资料 profile 区、日志 ol/li marker、操作名、时间、备注、分页和空日志文案。
+   - 组件只消费页面 wrapper 传入的 `profileFields`、`logs`、`pagination` 和文案配置，不包含 API 请求、状态机、权限或日志契约映射。
+   - 保留 `data-review-log-component={REVIEW_LOG_DRAWER_COMPONENT}` 稳定 marker，方便守卫和后续 UI 排查。
+2. `apps/admin-web/src/features/platform-pages/audit/company-audit-log-drawer.tsx`
+   - 企业入驻审核日志 Drawer 改为消费 `ReviewLogDrawer`。
+   - wrapper 只负责把企业管理员手机号、统一社会信用代码、企业全称和 logs/pagination 映射给共享组件。
+   - 保留原文案：`审核日志`、`企业资料`、`请选择企业查看审核日志`、`暂无审核日志`、`日志加载失败`。
+3. `apps/admin-web/src/features/platform-pages/audit/job-audit-log-drawer.tsx`
+   - 职位审核日志 Drawer 改为消费 `ReviewLogDrawer`。
+   - wrapper 只负责把职位名称、企业和 logs/pagination 映射给共享组件。
+   - 保留原文案：`职位审核日志`、`职位资料`、`请选择职位查看审核日志`、`暂无职位审核日志`、`日志加载失败`。
+4. `apps/admin-web/src/features/platform-pages/shared/review-log-drawer.typecheck.ts`
+   - 守卫企业入驻审核日志、职位审核日志必须消费共享 `ReviewLogDrawer`。
+   - 守卫两个业务 wrapper 不得直接 `fetch` 或写 `/api/v1` endpoint。
+   - 守卫业务 wrapper 不得继续手写 `admin-log-profile-grid`、`admin-log-list`、`admin-log-pagination`。
+   - 守卫共享组件保留分页、loading、error、empty、日志列表和稳定 marker。
+
+回接页面：
+
+1. `/audit/company-onboarding/[auditTaskId]`：企业入驻审核详情页使用的企业审核日志 Drawer。
+2. `/audit/job-postings`：职位发布审核页使用的职位审核日志 Drawer。
+3. `/audit/disability-certifications`：本轮不新增假日志 Drawer；后续接残疾人认证日志时可复用 `ReviewLogDrawer`，页面 wrapper 只需传认证 profile 字段和真实 logs/pagination。
+
+未触碰项：
+
+1. 未改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+2. 未改真实日志 DTO、日志分页契约、审核状态、权限码、审核流程。
+3. 未改企业入驻审核、职位审核的 adapter/hook 请求路径和业务行为。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3432/audit/company-onboarding/audit-company-1
+curl -I --max-time 5 http://127.0.0.1:3432/audit/job-postings
+curl -I --max-time 5 http://127.0.0.1:3432/audit/disability-certifications
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/audit/company-onboarding/[auditTaskId]`、`/audit/job-postings`、`/audit/disability-certifications`。
+4. `git diff --check`：通过。
+5. `/audit/company-onboarding/audit-company-1` HTTP 200：通过。
+6. `/audit/job-postings` HTTP 200：通过。
+7. `/audit/disability-certifications` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码，已启动临时 admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3432`。
+3. 探活结果：`/audit/company-onboarding/audit-company-1` HTTP 200，`/audit/job-postings` HTTP 200，`/audit/disability-certifications` HTTP 200。
+4. 完成探活后临时 dev server 已停止；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
+5. dev server 日志仍有既有 AntD Drawer `width` deprecation warning；本轮新增 `ReviewLogDrawer` 使用 `size`，warning 不是本轮共享日志 Drawer 引入。
+
+风险/依赖：
+
+1. 本轮只是展示组件化，不代表日志契约或权限模型已完成公共底座收口。
+2. 残疾人认证审核日志尚无真实 API/DTO，本轮只预留复用路径，不造假日志。
+3. 共享组件默认沿用既有 `.admin-company-log-drawer` 和 `.admin-log-*` 样式，保持视觉不变；后续如要改名为更通用 class，应单独做样式迁移。
+
+Git 状态：提交后应保持 `refactor/admin-review-log-drawer-20260702` 分支 clean。
 
 ## ADMIN-DISABILITY-CERT-AUDIT-SHELL-01 平台端残疾人认证审核页壳
 
