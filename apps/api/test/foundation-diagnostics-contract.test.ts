@@ -7,6 +7,11 @@ import {
   DIAGNOSTIC_REGISTRY,
 } from '../src/modules/foundation/diagnostics';
 import { HealthController } from '../src/modules/foundation/health/health.controller';
+import {
+  createResumeLeadPersistenceDiagnosticProvider,
+  createRootDiagnosticProviders,
+  RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
+} from '../src/app.diagnostics';
 
 function readWorkspaceFile(relativePath: string): string {
   const candidates = [
@@ -79,6 +84,86 @@ async function runRegistryContract() {
   ]);
 }
 
+async function runResumeLeadPersistenceDiagnosticContract() {
+  const memoryProvider = createResumeLeadPersistenceDiagnosticProvider({
+    mode: 'memory',
+    databaseUrlConfigured: false,
+    readProvider: 'memory',
+    writeProvider: 'memory',
+    readFallbackReason: 'persistence mode forces memory',
+    writeFallbackReason: 'persistence mode forces memory',
+  });
+  assert.deepEqual(await memoryProvider.collect(), {
+    key: RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
+    status: 'degraded',
+    details: {
+      mode: 'memory',
+      databaseUrlConfigured: false,
+      readProvider: 'memory',
+      writeProvider: 'memory',
+      readFallbackReason: 'persistence mode forces memory',
+      writeFallbackReason: 'persistence mode forces memory',
+    },
+  });
+
+  const autoProvider = createResumeLeadPersistenceDiagnosticProvider({
+    mode: 'auto',
+    databaseUrlConfigured: true,
+    readProvider: 'prisma',
+    writeProvider: 'prisma',
+  });
+  assert.deepEqual(await autoProvider.collect(), {
+    key: RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
+    status: 'ok',
+    details: {
+      mode: 'auto',
+      databaseUrlConfigured: true,
+      readProvider: 'prisma',
+      writeProvider: 'prisma',
+    },
+  });
+
+  const prismaProvider = createResumeLeadPersistenceDiagnosticProvider({
+    mode: 'prisma',
+    databaseUrlConfigured: true,
+    readProvider: 'prisma',
+    writeProvider: 'prisma',
+  });
+  assert.deepEqual(await prismaProvider.collect(), {
+    key: RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
+    status: 'ok',
+    details: {
+      mode: 'prisma',
+      databaseUrlConfigured: true,
+      readProvider: 'prisma',
+      writeProvider: 'prisma',
+    },
+  });
+
+  const registry = createDiagnosticRegistry(createRootDiagnosticProviders({
+    resumeLeadPersistence: {
+      mode: 'auto',
+      databaseUrlConfigured: true,
+      readProvider: 'memory',
+      writeProvider: 'prisma',
+      readFallbackReason: 'read Prisma delegates are incomplete',
+    },
+  }));
+  assert.deepEqual(await registry.collect(), [
+    {
+      key: RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
+      status: 'degraded',
+      details: {
+        mode: 'auto',
+        databaseUrlConfigured: true,
+        readProvider: 'memory',
+        writeProvider: 'prisma',
+        readFallbackReason: 'read Prisma delegates are incomplete',
+      },
+    },
+  ]);
+}
+
 function runFoundationDependencyContract() {
   const diagnosticsDirectory = readWorkspaceDirectory('apps/api/src/modules/foundation/diagnostics');
   const diagnosticsSources = listFiles(diagnosticsDirectory).map((filePath) => readFileSync(filePath, 'utf8'));
@@ -92,6 +177,22 @@ function runFoundationDependencyContract() {
     readWorkspaceFile('apps/api/src/modules/foundation/health/health.controller.ts').includes('modules/domain'),
     false,
   );
+  assert.equal(
+    readWorkspaceFile('apps/api/src/app.diagnostics.ts').includes('./modules/domain/applications'),
+    true,
+  );
+  assert.equal(
+    readWorkspaceFile('apps/api/src/app.module.ts').includes('DiagnosticsModule'),
+    true,
+  );
+  assert.equal(
+    readWorkspaceFile('apps/api/src/app.module.ts').includes('ROOT_DIAGNOSTIC_PROVIDERS'),
+    true,
+  );
+  assert.equal(
+    readWorkspaceFile('apps/api/src/app.module.ts').includes('ROOT_DIAGNOSTIC_REGISTRY'),
+    true,
+  );
 }
 
 function runHealthCompatibilityContract() {
@@ -104,6 +205,7 @@ function runHealthCompatibilityContract() {
 
 async function main() {
   await runRegistryContract();
+  await runResumeLeadPersistenceDiagnosticContract();
   runFoundationDependencyContract();
   runHealthCompatibilityContract();
   console.log('foundation diagnostics contract passed');

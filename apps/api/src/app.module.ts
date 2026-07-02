@@ -10,12 +10,15 @@ import { JobsDomainModule } from './modules/domain/jobs/jobs.module';
 import { LeadsDomainModule } from './modules/domain/leads/leads.module';
 import { ConfigModule } from './modules/foundation/config/config.module';
 import { DatabaseModule } from './modules/foundation/database/database.module';
+import { DiagnosticsModule } from './modules/foundation/diagnostics';
 import { HealthModule } from './modules/foundation/health/health.module';
+import { ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY } from './app.diagnostics';
 
 @Module({
   imports: [
     ConfigModule,
     DatabaseModule,
+    DiagnosticsModule,
     HealthModule,
     JobsDomainModule,
     ApplicationsDomainModule,
@@ -25,6 +28,7 @@ import { HealthModule } from './modules/foundation/health/health.module';
     MiniappBffModule,
     EnterpriseBffModule,
     AdminBffModule
-  ]
+  ],
+  providers: [ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY]
 })
 export class AppModule {}

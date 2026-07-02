@@ -14,8 +14,86 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `API-FOUNDATION-DIAGNOSTIC-REGISTRY-PREP-01` |
-| 任务状态 | 已交付 foundation diagnostics registry 准备层，验证通过 |
+| 当前任务 | `API-FOUNDATION-DIAGNOSTIC-REGISTRY-WIRING-01` |
+| 任务状态 | 已交付 root/app diagnostics registry wiring，验证通过 |
+
+## 本轮交接：API-FOUNDATION-DIAGNOSTIC-REGISTRY-WIRING-01（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-foundation-diagnostic-registry-wiring-20260702`
+- 基线：本地 `main` 的 `4939dde feat(api): add foundation diagnostic registry`
+
+本轮只做 diagnostics registry wiring：通过 root/app composition 层把 resume lead persistence diagnostic 适配为 foundation `DiagnosticProvider` 并注册进 `DIAGNOSTIC_REGISTRY`；未让 `foundation/health` import domain，未改变 `/api/v1/health` 响应 shape，未改 resume lead persistence mode 行为，未改 Prisma schema/migration，未改 shared-kernel，未改企业端/平台端/小程序，未接平台线索写事务，未新增业务状态/权限/DTO，未推送。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/app.diagnostics.ts` | 新增 root/app composition 层 diagnostic 适配：`createResumeLeadPersistenceDiagnosticProvider`、`createRootDiagnosticProviders`、`ROOT_DIAGNOSTIC_PROVIDERS`、`ROOT_DIAGNOSTIC_REGISTRY`；该文件可 import domain diagnostic token，避免 foundation 反向依赖 domain。 |
+| `apps/api/src/app.module.ts` | 接入 `DiagnosticsModule`，并在 root module providers 中注册 `ROOT_DIAGNOSTIC_PROVIDERS` 与 `ROOT_DIAGNOSTIC_REGISTRY`，让 registry 收集 root 聚合后的 provider。 |
+| `apps/api/test/foundation-diagnostics-contract.test.ts` | 扩展 contract/source test：覆盖 resume lead persistence diagnostic provider 的 `memory/auto/prisma` key/status/details、registry 收集 root provider、health 旧字段兼容、foundation diagnostics/health 不 import domain、composition 层承担 domain wiring。 |
+| `docs/tasks/api/task-handoff.md` | 记录本轮 wiring、验证、风险和服务状态。 |
+
+### Diagnostic Shape
+
+Resume lead persistence diagnostic item：
+
+- `key`: `resumeLead.persistence`
+- `status`: 当 read/write provider 均为 `prisma` 时为 `ok`；任一侧为 `memory` 时为 `degraded`
+- `details`: `mode`、`databaseUrlConfigured`、`readProvider`、`writeProvider`，以及可选 `readFallbackReason` / `writeFallbackReason`
+
+当前 `/api/v1/health` 未扩展 diagnostics 字段，旧字段仍保持：
+
+- `ok`
+- `service`
+- `sampleStatus`
+
+### 依赖方向
+
+本轮新增的 domain 聚合发生在 `apps/api/src/app.diagnostics.ts` root/app composition 层。`apps/api/src/modules/foundation/diagnostics/*` 与 `apps/api/src/modules/foundation/health/health.controller.ts` 均不 import `modules/domain`，contract test 已锁住该方向。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+本轮未触碰 shared-kernel，未跑 shared-kernel typecheck/lint/build；未触碰 Prisma schema/migration，未跑 `prisma validate`。
+
+### 服务状态
+
+本轮改了 API runtime module/provider 接线：集成到主测后需要重启 API 3001。
+
+建议重启后验证：
+
+1. `GET /api/v1/health` 返回 200，且仍包含旧字段 `ok/service/sampleStatus`。
+2. 如后续暴露 diagnostics endpoint 或 health additive 字段，再验证 `resumeLead.persistence` 的 `key/status/details` 与当前 contract 一致。
+
+### 风险 / 未完成事项
+
+1. Registry 已能在 root/app 层收集 resume lead persistence diagnostic，但本轮没有把 diagnostics 输出到 `/api/v1/health` 或新 endpoint；可观测展示仍需下一刀。
+2. `status=degraded` 仅表达 persistence provider fallback/混用，不改变启动成功与否；`prisma` 模式禁止 fallback 的行为仍由既有 persistence mode guard 负责。
+3. 当前注册方式在 root module 中覆盖 `DIAGNOSTIC_PROVIDERS` 与 `DIAGNOSTIC_REGISTRY`，适合 MVP 单聚合点；后续若多个业务域都注册 diagnostic，应抽统一 multi-provider composition 工具或 diagnostic contributor registry。
+
+### 下一刀建议
+
+1. `API-HEALTH-RESPONSE-COMPAT-DIAGNOSTICS-01`：以 additive 字段把 diagnostics 暴露到 health 或专门 diagnostic endpoint，保留旧字段并补 HTTP smoke。
+2. `API-DIAGNOSTIC-CONTRIBUTOR-COMPOSITION-01`：当第二个 domain diagnostic 接入时，抽 root composition helper，避免 AppModule providers 继续膨胀。
+3. `API-LEAD-PRISMA-WRITE-ACTIONS-01`：继续平台线索写事务主线，和 health diagnostics 展示分开推进。
+
+### Git 状态
+
+提交前 `git status --short --branch` 应仅包含本轮允许文件：`app.diagnostics.ts`、`app.module.ts`、foundation diagnostics contract test 和本文档；完成 commit 后需保持 `feat/api-foundation-diagnostic-registry-wiring-20260702` worktree clean。
 
 ## 本轮交接：API-FOUNDATION-DIAGNOSTIC-REGISTRY-PREP-01（2026-07-02）
 
