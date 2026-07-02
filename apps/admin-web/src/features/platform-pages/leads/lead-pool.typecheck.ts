@@ -240,6 +240,14 @@ if (leadsPageSource.includes('fetch(') || leadsPageSource.includes('/api/v1')) {
   throw new Error('Lead pool page must not fetch directly; all network access stays in lead-pool-api adapter.');
 }
 
+if (leadsPageSource.includes('eslint-disable-next-line react-hooks/exhaustive-deps')) {
+  throw new Error('Lead pool page must not suppress react-hooks/exhaustive-deps after query loading cleanup.');
+}
+
+if (!leadsPageSource.includes('function buildLeadPoolColumns') || !leadsPageSource.includes('initialLeadPoolQuery')) {
+  throw new Error('Lead pool page cleanup must keep table columns and initial query boundaries explicit.');
+}
+
 if (leadsPageSource.includes('continue_processing')) {
   throw new Error('Lead pool page must not treat continue_processing as a new write/status action.');
 }

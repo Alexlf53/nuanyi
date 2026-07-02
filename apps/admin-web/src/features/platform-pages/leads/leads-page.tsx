@@ -3,7 +3,8 @@
 import { EyeOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Card, Descriptions, Drawer, Empty, Form, Input, Modal, Select, Space, Table, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
@@ -45,6 +46,8 @@ const cityOptions = [
   { label: '南京市', value: '南京市' },
   { label: '成都市', value: '成都市' },
 ];
+
+const initialLeadPoolQuery: LeadPoolListQuery = { leadStatus: 'all', city: 'all' };
 
 type LeadPoolFilterValues = {
   keyword?: string;
@@ -121,6 +124,59 @@ function renderTimeline(
   );
 }
 
+function buildLeadPoolColumns(renderLeadActions: (row: LeadPoolRow) => ReactNode): ColumnsType<LeadPoolRow> {
+  return [
+    {
+      title: '求职者',
+      dataIndex: 'candidateName',
+      width: 150,
+      render: (candidateName: string, row) => (
+        <Space orientation="vertical" size={0}>
+          <Text strong>{candidateName}</Text>
+          <Text type="secondary">{row.maskedMobile}</Text>
+        </Space>
+      ),
+    },
+    { title: '投递职位', dataIndex: 'jobTitle', width: 180, ellipsis: true },
+    { title: '企业名称', dataIndex: 'companyName', width: 220, ellipsis: true },
+    { title: '城市', dataIndex: 'city', width: 100 },
+    {
+      title: '当前状态',
+      dataIndex: 'leadStatus',
+      width: 150,
+      render: renderStatus,
+    },
+    {
+      title: '简历匹配状态',
+      dataIndex: 'applicationStatus',
+      width: 150,
+      render: (applicationStatus) => deliveryStatusLabelMap[applicationStatus as keyof typeof deliveryStatusLabelMap],
+    },
+    {
+      title: '当前状态持续时间',
+      dataIndex: 'statusDurationLabel',
+      width: 150,
+      render: (statusDurationLabel: string, row) => (
+        <Text type={row.isResumeSlaOverdue ? 'danger' : undefined}>{statusDurationLabel}</Text>
+      ),
+    },
+    {
+      title: '来源',
+      dataIndex: 'source',
+      width: 110,
+      render: (source) => leadSourceLabelMap[source as keyof typeof leadSourceLabelMap],
+    },
+    { title: '投递时间', dataIndex: 'appliedAt', width: 160 },
+    { title: '最近更新时间', dataIndex: 'updatedAt', width: 160 },
+    {
+      title: '操作',
+      key: 'action',
+      width: 230,
+      render: (_, row) => renderLeadActions(row),
+    },
+  ];
+}
+
 export function LeadsPage() {
   const [rows, setRows] = useState<LeadPoolRow[]>([]);
   const [detail, setDetail] = useState<LeadPoolDetail | null>(null);
@@ -132,14 +188,14 @@ export function LeadsPage() {
   const [isAssignOpen, setIsAssignOpen] = useState(false);
   const [isFollowupOpen, setIsFollowupOpen] = useState(false);
   const [isCompleteOpen, setIsCompleteOpen] = useState(false);
-  const [submittedQuery, setSubmittedQuery] = useState<LeadPoolListQuery>({ leadStatus: 'all', city: 'all' });
+  const [submittedQuery, setSubmittedQuery] = useState<LeadPoolListQuery>(initialLeadPoolQuery);
   const [form] = Form.useForm<LeadPoolFilterValues>();
   const [assignForm] = Form.useForm<LeadPoolAssignFormValues>();
   const [followupForm] = Form.useForm<LeadPoolFollowupFormValues>();
   const [completeForm] = Form.useForm<LeadPoolCompleteFormValues>();
   const [messageApi, contextHolder] = message.useMessage();
 
-  const loadRows = async (query: LeadPoolListQuery = submittedQuery) => {
+  const loadRows = useCallback(async (query: LeadPoolListQuery) => {
     setIsLoading(true);
     try {
       const nextRows = await leadPoolApi.list(query);
@@ -150,17 +206,15 @@ export function LeadsPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [messageApi]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void loadRows();
+      void loadRows(initialLeadPoolQuery);
     }, 0);
 
     return () => window.clearTimeout(timer);
-    // 首屏只拉一次 mock adapter；筛选提交由查询/重置按钮显式触发。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [loadRows]);
 
   const openDetail = async (row: LeadPoolRow) => {
     setIsDetailOpen(true);
@@ -208,7 +262,7 @@ export function LeadsPage() {
   };
 
   const handleReset = () => {
-    const nextQuery: LeadPoolListQuery = { leadStatus: 'all', city: 'all' };
+    const nextQuery: LeadPoolListQuery = initialLeadPoolQuery;
 
     form.resetFields();
     form.setFieldsValue({ leadStatus: 'all', city: 'all', dateRange: null });
@@ -364,56 +418,7 @@ export function LeadsPage() {
     </Space>
   );
 
-  const columns: ColumnsType<LeadPoolRow> = [
-    {
-      title: '求职者',
-      dataIndex: 'candidateName',
-      width: 150,
-      render: (candidateName: string, row) => (
-        <Space orientation="vertical" size={0}>
-          <Text strong>{candidateName}</Text>
-          <Text type="secondary">{row.maskedMobile}</Text>
-        </Space>
-      ),
-    },
-    { title: '投递职位', dataIndex: 'jobTitle', width: 180, ellipsis: true },
-    { title: '企业名称', dataIndex: 'companyName', width: 220, ellipsis: true },
-    { title: '城市', dataIndex: 'city', width: 100 },
-    {
-      title: '当前状态',
-      dataIndex: 'leadStatus',
-      width: 150,
-      render: renderStatus,
-    },
-    {
-      title: '简历匹配状态',
-      dataIndex: 'applicationStatus',
-      width: 150,
-      render: (applicationStatus) => deliveryStatusLabelMap[applicationStatus as keyof typeof deliveryStatusLabelMap],
-    },
-    {
-      title: '当前状态持续时间',
-      dataIndex: 'statusDurationLabel',
-      width: 150,
-      render: (statusDurationLabel: string, row) => (
-        <Text type={row.isResumeSlaOverdue ? 'danger' : undefined}>{statusDurationLabel}</Text>
-      ),
-    },
-    {
-      title: '来源',
-      dataIndex: 'source',
-      width: 110,
-      render: (source) => leadSourceLabelMap[source as keyof typeof leadSourceLabelMap],
-    },
-    { title: '投递时间', dataIndex: 'appliedAt', width: 160 },
-    { title: '最近更新时间', dataIndex: 'updatedAt', width: 160 },
-    {
-      title: '操作',
-      key: 'action',
-      width: 230,
-      render: (_, row) => renderLeadActions(row),
-    },
-  ];
+  const columns = buildLeadPoolColumns(renderLeadActions);
 
   return (
     <AdminPageShell>

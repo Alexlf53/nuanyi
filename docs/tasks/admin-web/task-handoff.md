@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 15:08 CST
+更新日期：2026-07-02 15:22 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -14,8 +14,73 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端投递线索池 adapter 拆分 |
-| 当前任务 | `ADMIN-LEAD-POOL-ACTION-ADAPTER-SPLIT-01` |
-| 任务状态 | 已抽出线索池 action API 层，验证通过，待老梁集成复核 |
+| 当前任务 | `ADMIN-LEADS-PAGE-CLEANUP-01` |
+| 任务状态 | 已完成线索池页面无行为变化 cleanup，验证通过，待老梁集成复核 |
+
+## ADMIN-LEADS-PAGE-CLEANUP-01 线索池页面清理
+
+任务：继续平台端健康闸口代码优化任务包，巡查 `leads-page.tsx` 大组件和 `react-hooks/exhaustive-deps` 禁用点，优先做无行为变化 cleanup。本轮只改平台端 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`refactor/admin-lead-pool-adapter-split-mock-20260702`，继续健康闸口任务包分刀提交。
+3. 前序小步：
+   - `b2db6be refactor(admin-web): split lead pool mock fixtures`
+   - `c406923 refactor(admin-web): split lead pool action adapter`
+4. 公共底座判断：本轮不新增/修改线索状态、DTO、权限码、日志契约、流程或真实 API；只做页面结构与 hook 依赖清理。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`
+   - 新增 `initialLeadPoolQuery`，首屏加载和重置共用同一初始查询对象。
+   - `loadRows` 改为 `useCallback`，首屏 `useEffect` 可正常声明依赖，移除 `react-hooks/exhaustive-deps` 禁用注释。
+   - 抽出 `buildLeadPoolColumns(renderLeadActions)`，表格列配置移出组件主体；页面交互、按钮、状态、刷新策略不变。
+2. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
+   - 补 source guard：禁止重新引入 `react-hooks/exhaustive-deps` 禁用注释；确认列配置和初始查询边界保持显式。
+
+涉及页面：
+
+1. `/leads`：页面行为不变；影响范围为列表首屏加载、筛选重置、表格列渲染的结构清理。
+
+未触碰项：
+
+1. 未改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增线索主状态；主状态仍为 `pending_assignment/pending_follow/following/completed`。
+3. 完单原因仍是独立字段，不拼成主状态。
+4. 未改 action payload、刷新策略、按钮矩阵、Toast 文案或 modal 校验。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3447/leads
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/leads`。
+4. `git diff --check`：通过。
+5. `/leads` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码目录下页面和 source guard，已启动临时 admin-web 服务并探活 `/leads`。
+2. 服务地址：`http://127.0.0.1:3447`。
+3. 探活结果：`/leads` HTTP 200。
+4. 完成探活后临时 dev server 已停止；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
+
+风险/依赖：
+
+1. 本轮是无行为变化页面 cleanup；若后续继续瘦身，可再拆动作弹窗配置或详情 Drawer 渲染，但应单独分刀避免混入业务变更。
+2. 健康闸口任务包已完成三刀：mock split、action adapter split、page cleanup。
+
+Git 状态：提交后应保持 `refactor/admin-lead-pool-adapter-split-mock-20260702` 分支 clean。
 
 ## ADMIN-LEAD-POOL-ACTION-ADAPTER-SPLIT-01 线索池 action adapter 拆分
 
