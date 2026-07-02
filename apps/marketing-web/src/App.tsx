@@ -202,7 +202,6 @@ function Navbar() {
                   onClick={() => setLoginOpen(false)}
                 >
                   {link.label}
-                  <ArrowRight className="h-3.5 w-3.5" />
                 </a>
               ))}
             </div>
@@ -240,7 +239,6 @@ function Navbar() {
                 onClick={() => setOpen(false)}
               >
                 {link.label}
-                <ArrowRight className="h-4 w-4" />
               </a>
             ))}
           </div>
