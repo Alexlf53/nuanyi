@@ -111,6 +111,7 @@
 40. 本次平台端线索池 action renderer/detail drawer 拆分集成后复跑：`@nuanyi/admin-web typecheck/lint/build`、`git diff --check HEAD~3..HEAD`，主测平台端已从主仓重启，`http://127.0.0.1:3003/leads` HTTP 200。合入提交：`42bbe0d`、`4ee8ead`、`194cd68`。
 41. 本次企业端 jobs adapter/applications board 结构拆分集成后复跑：`@nuanyi/enterprise-web typecheck/lint/build`、`git diff --check HEAD~1..HEAD`，主测企业端已从主仓重启，`http://127.0.0.1:3002/jobs`、`/applications`、`/dashboard` HTTP 200。合入提交：`5e6a197`。
 42. 本次企业端完整路径面包屑集成后复跑：`@nuanyi/enterprise-web typecheck/lint/build`、`git diff --check`。合入提交：`7327eab` 企业端职位管理二级菜单/地址选择 polish、`24319b6` 企业端可点击面包屑与去页面标题、`a45fec7` 完整路径面包屑纠偏；主集成 merge commit 为 `805878b`。主测企业端已从主仓重启到 `http://127.0.0.1:3002`，`/jobs`、`/jobs/new`、`/jobs/job-1/edit`、`/applications`、`/dashboard` HTTP 200；当前 PID `31315`，cwd 为主仓 `apps/enterprise-web`。
+43. 本次小程序简历卡片化编辑入口集成没有整支合并 `codex/mp-job-flow`，因为该分支相对当前 `main` 存在旧基线漂移和跨端删除风险；老梁只将小邓最新小程序简历 UI 提交意图安全移植到当前主线，保留现有 `loadCurrentResume()` / `resume-adapter` / `/api/v1/miniapp/resume/current` 边界。复跑：`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、小程序 resume/request source guards、`git diff --check`。微信预览目录已刷新：`apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-02 18:55:16 CST`。
 
 ## 3.1 双轨节奏
 
