@@ -14,8 +14,86 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `API-PERSISTENCE-MODE-GUARD-01` |
-| 任务状态 | 已交付 resume lead persistence mode provider guard：`auto/memory/prisma` 接入 read/write provider，`prisma` 模式禁止静默 fallback |
+| 当前任务 | `API-APPLICATION-LEAD-STATUS-SYNC-01` |
+| 任务状态 | 已交付企业 application 状态写事务同步 `application_leads.applicationStatus`，验证通过 |
+
+## 本轮交接：API-APPLICATION-LEAD-STATUS-SYNC-01（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-application-lead-status-sync-20260702`
+- 基线：本地 `main` 的 `f3a56b6 refactor(mp): split first adapter facades`，已包含 API persistence mode guard 合入点 `ec342a4 feat(api): guard resume lead persistence mode`
+
+本轮只修企业 application 状态写路径与平台线索池 denormalized 展示状态同步；未改 Prisma schema/migration，未改 shared-kernel，未改企业端/平台端/小程序，未接平台线索 assign/follow/complete 写事务，未新增状态枚举，未推送。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/applications/resume-lead.prisma-write-repository.ts` | `updateApplicationStatus` 和 `inviteEnterpriseApplicationInterview` 的 Prisma transaction 在更新 `applications` 与 `application_status_histories` 后，追加 `applicationLead.updateMany({ where: { applicationId }, data: { applicationStatus, updatedAt } })`，同步平台线索池读取的 denormalized `applicationStatus`。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 扩展 Prisma write UOW contract，覆盖 `mark_suitable`、`mark_not_suitable`、`invite_interview` 三类企业状态写入都包含 lead status sync，并断言不会修改 `leadStatus`、`completionReason`、`followRecords` 等线索主状态/完单/跟进字段。 |
+| `docs/tasks/api/task-handoff.md` | 记录本轮状态同步策略、验证、风险和服务状态。 |
+
+### 事务与兼容策略
+
+企业状态写事务顺序：
+
+1. `application.update`
+2. `applicationStatusHistory.create`
+3. `applicationLead.updateMany`
+4. `invite_interview` 额外继续 `interview.create`
+5. `invite_interview` 额外继续 `interviewStatusHistory.create`
+
+`applicationLead.updateMany` 只写：
+
+- `applicationStatus: application.status`
+- `updatedAt: application.updatedAt`
+
+历史数据若缺少对应 lead，`updateMany` 返回 0 条更新并继续完成企业 action，不阻断 application 状态迁移和面试邀约；这是为了避免老数据/迁移前数据没有 lead 时让企业端动作失败。该策略只保证“有 lead 时同步”，不会自动补建历史缺失 lead。
+
+本轮未改 in-memory fallback；现有 domain fallback 的 `syncLeadApplicationStatus()` 仍负责内存路径同步。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+本轮未触碰 shared-kernel，未跑 shared-kernel typecheck/lint/build；未触碰 Prisma schema/migration，未跑 `prisma validate`。
+
+### 服务状态
+
+本轮改 API runtime 写仓储路径：集成到主测后需要重启 API 3001。
+
+建议重启后验证：
+
+1. `GET /api/v1/health` 返回 200。
+2. 执行一个企业 application action，例如 mark suitable / mark not suitable / invite interview。
+3. 平台线索池 read endpoint 读取同一 application 对应 lead，确认 `applicationStatus` 已更新，且 `leadStatus` 仍保持线索池四态，不被企业 action 改写。
+
+### 风险 / 未完成事项
+
+1. 缺失 lead 的历史 application 不会在本轮自动补 lead；`updateMany` no-op 只避免企业动作被老数据阻断。后续如要补齐历史数据，应单独做 backfill/repair 任务。
+2. 本轮只同步企业 application 状态动作；平台线索 assign/follow/complete 的 Prisma 写事务仍未接，按原计划后续单刀推进。
+3. 未连接真实 Postgres 做端到端写入 smoke；本轮用 fake delegate contract 锁住 transaction payload 和顺序。
+
+### 下一刀建议
+
+1. `API-LEAD-PRISMA-WRITE-ACTIONS-01`：接平台线索 assign/follow/complete 写事务与 follow record 原子写入。
+2. `API-FOUNDATION-DIAGNOSTIC-REGISTRY-01`：把 persistence diagnostic 纳入 health/diagnostic 统一展示。
+3. `API-APPLICATION-LEAD-BACKFILL-PLAN-01`：如主测/存量数据存在 application 无 lead，规划只读审计与非破坏性补数据方案。
+
+### Git 状态
+
+提交前 `git status --short --branch` 应仅包含本轮允许文件：Prisma write repository、API contract test 和本文档；完成 commit 后需保持 `feat/api-application-lead-status-sync-20260702` worktree clean。
 
 ## 本轮交接：API-PERSISTENCE-MODE-GUARD-01（2026-07-02）
 

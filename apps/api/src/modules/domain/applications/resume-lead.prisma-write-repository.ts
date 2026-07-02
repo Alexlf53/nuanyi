@@ -16,6 +16,7 @@ export interface ResumeLeadPrismaWriteTransaction {
   };
   applicationLead: {
     create(args: Record<string, unknown>): Promise<unknown>;
+    updateMany(args: Record<string, unknown>): Promise<unknown>;
   };
   interview: {
     create(args: Record<string, unknown>): Promise<unknown>;
@@ -83,6 +84,10 @@ export class ResumeLeadPrismaWriteRepository implements ResumeLeadPrismaWriteRep
       await tx.applicationStatusHistory.create({
         data: toLatestApplicationStatusHistoryCreateData(input.application),
       });
+      await tx.applicationLead.updateMany({
+        where: { applicationId: input.application.applicationId },
+        data: toApplicationLeadStatusUpdateData(input.application),
+      });
     });
 
     return input.application;
@@ -99,6 +104,10 @@ export class ResumeLeadPrismaWriteRepository implements ResumeLeadPrismaWriteRep
       });
       await tx.applicationStatusHistory.create({
         data: toLatestApplicationStatusHistoryCreateData(input.application),
+      });
+      await tx.applicationLead.updateMany({
+        where: { applicationId: input.application.applicationId },
+        data: toApplicationLeadStatusUpdateData(input.application),
       });
       await tx.interview.create({
         data: toInterviewCreateData(input.interview),
@@ -177,6 +186,13 @@ function toApplicationStatusUpdateData(application: ApplicationRecord): Record<s
     statusSource: application.statusSource,
     sourceOperator: application.sourceOperator ?? null,
     viewedAt: application.viewedAt ?? null,
+    updatedAt: application.updatedAt,
+  };
+}
+
+function toApplicationLeadStatusUpdateData(application: ApplicationRecord): Record<string, unknown> {
+  return {
+    applicationStatus: application.status,
     updatedAt: application.updatedAt,
   };
 }
@@ -262,7 +278,7 @@ function isResumeLeadPrismaWriteClient(value: unknown): value is ResumeLeadPrism
     typeof candidate.$transaction === 'function' &&
     hasCreateAndUpdateDelegate(candidate.application) &&
     hasCreateDelegate(candidate.applicationStatusHistory) &&
-    hasCreateDelegate(candidate.applicationLead) &&
+    hasCreateAndUpdateManyDelegate(candidate.applicationLead) &&
     hasCreateDelegate(candidate.interview) &&
     hasCreateDelegate(candidate.interviewStatusHistory)
   );
@@ -283,4 +299,13 @@ function hasCreateAndUpdateDelegate(
   update(args: Record<string, unknown>): Promise<unknown>;
 } {
   return hasCreateDelegate(value) && typeof (value as { update?: unknown }).update === 'function';
+}
+
+function hasCreateAndUpdateManyDelegate(
+  value: unknown,
+): value is {
+  create(args: Record<string, unknown>): Promise<unknown>;
+  updateMany(args: Record<string, unknown>): Promise<unknown>;
+} {
+  return hasCreateDelegate(value) && typeof (value as { updateMany?: unknown }).updateMany === 'function';
 }

@@ -1131,6 +1131,7 @@ function runPersistenceModeGuardContract() {
     applicationLead: {
       ...readClient.applicationLead,
       create: async () => undefined,
+      updateMany: async () => undefined,
     },
     interview: {
       ...readClient.interview,
@@ -1581,6 +1582,11 @@ async function runApplicationPrismaWriteUowContract() {
     'application-demo-1',
     { remark: '候选人与岗位匹配' },
   );
+  const notSuitableApplication = await createDomain().markEnterpriseApplicationNotSuitable(
+    enterpriseScope,
+    'application-demo-3',
+    { reason: '岗位经验不匹配' },
+  );
   const inviteDomain = createDomain();
   await inviteDomain.markEnterpriseApplicationSuitable(enterpriseScope, 'application-demo-1', {
     remark: '进入邀约前置状态',
@@ -1608,6 +1614,9 @@ async function runApplicationPrismaWriteUowContract() {
     applicationLead: {
       create: async (args: Record<string, unknown>) => {
         operations.push({ delegate: 'applicationLead.create', args });
+      },
+      updateMany: async (args: Record<string, unknown>) => {
+        operations.push({ delegate: 'applicationLead.updateMany', args });
       },
     },
     interview: {
@@ -1656,12 +1665,28 @@ async function runApplicationPrismaWriteUowContract() {
   assert.deepEqual(transactionCalls, ['begin', 'commit']);
   assert.deepEqual(
     operations.map((operation) => operation.delegate),
-    ['application.update', 'applicationStatusHistory.create'],
+    ['application.update', 'applicationStatusHistory.create', 'applicationLead.updateMany'],
   );
   assert.deepEqual((operations[0]?.args.where as Record<string, unknown>).id, suitableApplication.applicationId);
   assert.deepEqual((operations[0]?.args.data as Record<string, unknown>).status, ApplicationStatus.SuitablePendingInvite);
   assert.deepEqual((operations[1]?.args.data as Record<string, unknown>).fromStatus, ApplicationStatus.Submitted);
   assert.deepEqual((operations[1]?.args.data as Record<string, unknown>).toStatus, ApplicationStatus.SuitablePendingInvite);
+  assertLeadStatusSyncOperation(operations[2], suitableApplication);
+
+  operations.length = 0;
+  transactionCalls.length = 0;
+  const notSuitableUpdate = await repository.updateApplicationStatus({ application: notSuitableApplication });
+  assert.equal(notSuitableUpdate.status, ApplicationStatus.NotSuitable);
+  assert.deepEqual(transactionCalls, ['begin', 'commit']);
+  assert.deepEqual(
+    operations.map((operation) => operation.delegate),
+    ['application.update', 'applicationStatusHistory.create', 'applicationLead.updateMany'],
+  );
+  assert.deepEqual((operations[0]?.args.where as Record<string, unknown>).id, notSuitableApplication.applicationId);
+  assert.deepEqual((operations[0]?.args.data as Record<string, unknown>).status, ApplicationStatus.NotSuitable);
+  assert.deepEqual((operations[1]?.args.data as Record<string, unknown>).fromStatus, ApplicationStatus.Viewed);
+  assert.deepEqual((operations[1]?.args.data as Record<string, unknown>).toStatus, ApplicationStatus.NotSuitable);
+  assertLeadStatusSyncOperation(operations[2], notSuitableApplication);
 
   operations.length = 0;
   transactionCalls.length = 0;
@@ -1674,20 +1699,22 @@ async function runApplicationPrismaWriteUowContract() {
     [
       'application.update',
       'applicationStatusHistory.create',
+      'applicationLead.updateMany',
       'interview.create',
       'interviewStatusHistory.create',
     ],
   );
   assert.deepEqual((operations[0]?.args.data as Record<string, unknown>).status, ApplicationStatus.InterviewInvited);
-  assert.deepEqual((operations[2]?.args.data as Record<string, unknown>).id, invited.interview.interviewId);
-  assert.deepEqual((operations[2]?.args.data as Record<string, unknown>).applicationId, invited.application.applicationId);
-  assert.deepEqual((operations[2]?.args.data as Record<string, unknown>).status, InterviewStatus.PendingConfirmation);
+  assertLeadStatusSyncOperation(operations[2], invited.application);
+  assert.deepEqual((operations[3]?.args.data as Record<string, unknown>).id, invited.interview.interviewId);
+  assert.deepEqual((operations[3]?.args.data as Record<string, unknown>).applicationId, invited.application.applicationId);
+  assert.deepEqual((operations[3]?.args.data as Record<string, unknown>).status, InterviewStatus.PendingConfirmation);
   assert.deepEqual(
-    (operations[3]?.args.data as Record<string, unknown>).interviewId,
+    (operations[4]?.args.data as Record<string, unknown>).interviewId,
     invited.interview.interviewId,
   );
   assert.deepEqual(
-    (operations[3]?.args.data as Record<string, unknown>).toStatus,
+    (operations[4]?.args.data as Record<string, unknown>).toStatus,
     InterviewStatus.PendingConfirmation,
   );
   assert.equal(createResumeLeadWriteRepositoryProvider(prisma) instanceof ResumeLeadPrismaWriteRepository, true);
@@ -1695,6 +1722,21 @@ async function runApplicationPrismaWriteUowContract() {
   assert.equal(createResumeLeadWriteRepositoryProviderFromUnknown({}), null);
   assert.equal(createResumeLeadWriteRepositoryProvider(undefined), null);
   assert.equal(typeof RESUME_LEAD_PRISMA_WRITE_REPOSITORY, 'symbol');
+}
+
+function assertLeadStatusSyncOperation(
+  operation: { delegate: string; args: Record<string, unknown> } | undefined,
+  application: ApplicationRecord,
+) {
+  assert.equal(operation?.delegate, 'applicationLead.updateMany');
+  assert.deepEqual(operation?.args.where, { applicationId: application.applicationId });
+  assert.deepEqual(operation?.args.data, {
+    applicationStatus: application.status,
+    updatedAt: application.updatedAt,
+  });
+  assert.equal(Object.hasOwn(operation?.args.data as Record<string, unknown>, 'leadStatus'), false);
+  assert.equal(Object.hasOwn(operation?.args.data as Record<string, unknown>, 'completionReason'), false);
+  assert.equal(Object.hasOwn(operation?.args.data as Record<string, unknown>, 'followRecords'), false);
 }
 
 async function runApplicationPrismaWriteWiringContract() {
