@@ -7,6 +7,13 @@ import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import {
+  ReviewDetailLinkStack,
+  ReviewDetailSections,
+  ReviewDetailTags,
+  renderReviewDetailEmpty,
+  type ReviewDetailSection,
+} from '../shared/review-detail-display';
+import {
   canApproveCompany,
   canRejectCompany,
   getCompanyOnboardingDetailSections,
@@ -16,13 +23,13 @@ import {
 import type { CompanyOnboardingDetailField, CompanyOnboardingReviewRow } from './audit.model';
 import { CompanyOnboardingApiError, companyOnboardingApi } from './company-onboarding-api';
 
-const { Link: TextLink, Text } = Typography;
+const { Text } = Typography;
 
 type RejectFormValues = {
   reason: string;
 };
 
-function renderDetailValue(
+function renderCompanyDetailValue(
   company: CompanyOnboardingReviewRow,
   field: CompanyOnboardingDetailField,
 ) {
@@ -33,38 +40,26 @@ function renderDetailValue(
   }
 
   if (field.type === 'tags' && Array.isArray(value)) {
-    return (
-      <Space size={[6, 6]} wrap>
-        {value.map((tag) => (
-          <Tag key={tag}>{tag}</Tag>
-        ))}
-      </Space>
-    );
+    return <ReviewDetailTags tags={value} />;
   }
 
   if (field.type === 'logo') {
     return (
-      <Space orientation="vertical" size={2}>
-        <Text strong>{String(value)}</Text>
-        {company.logoUrl ? (
-          <TextLink href={company.logoUrl} target="_blank">
-            查看企业 Logo 文件
-          </TextLink>
-        ) : null}
-      </Space>
+      <ReviewDetailLinkStack
+        title={String(value)}
+        href={company.logoUrl}
+        linkText="查看企业 Logo 文件"
+      />
     );
   }
 
   if (field.type === 'file') {
     return (
-      <Space orientation="vertical" size={2}>
-        <Text strong>{String(value)}</Text>
-        {company.businessLicenseFileUrl ? (
-          <TextLink href={company.businessLicenseFileUrl} target="_blank">
-            查看营业执照文件
-          </TextLink>
-        ) : null}
-      </Space>
+      <ReviewDetailLinkStack
+        title={String(value)}
+        href={company.businessLicenseFileUrl}
+        linkText="查看营业执照文件"
+      />
     );
   }
 
@@ -76,7 +71,7 @@ function renderDetailValue(
     );
   }
 
-  return String(value ?? '无');
+  return renderReviewDetailEmpty(value, '无');
 }
 
 function renderDetailStatus(company: CompanyOnboardingReviewRow) {
@@ -96,6 +91,18 @@ function getDetailFieldSpan(field: CompanyOnboardingDetailField) {
   }
 
   return field.span ?? 1;
+}
+
+function buildCompanyReviewDetailSections(company: CompanyOnboardingReviewRow): ReviewDetailSection[] {
+  return getCompanyOnboardingDetailSections(company).map((section) => ({
+    title: section.title,
+    fields: section.fields.map((field) => ({
+      key: String(field.key),
+      label: field.label,
+      span: getDetailFieldSpan(field) === 2 ? 2 : 1,
+      value: renderCompanyDetailValue(company, field),
+    })),
+  }));
 }
 
 function getDetailErrorMessage(error: unknown) {
@@ -248,27 +255,7 @@ export function CompanyDetailPage() {
             />
           </Card>
         ) : company ? (
-          <div className="admin-detail-sections">
-            {getCompanyOnboardingDetailSections(company).map((section) => (
-              <Card key={section.title} title={section.title}>
-                <div className="admin-detail-field-grid">
-                  {section.fields.map((field) => (
-                    <div
-                      className={getDetailFieldSpan(field) === 2 ? 'admin-detail-field admin-detail-field-wide' : 'admin-detail-field'}
-                      key={field.key}
-                    >
-                      <Text type="secondary" className="admin-detail-field-label">
-                        {field.label}
-                      </Text>
-                      <div className="admin-detail-field-value">
-                        {renderDetailValue(company, field)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            ))}
-          </div>
+          <ReviewDetailSections sections={buildCompanyReviewDetailSections(company)} />
         ) : null}
       </div>
 

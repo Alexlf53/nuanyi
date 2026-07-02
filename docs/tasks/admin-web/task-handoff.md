@@ -13,9 +13,92 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端投递线索池 |
-| 当前任务 | `ADMIN-LEAD-ACTIONS-ERROR-UX-01` |
-| 任务状态 | 线索动作错误 UX、按钮 loading 和完单备注边界已补强，等待老梁集成复核 |
+| 当前主线 | 平台端审核/认证详情组件化 |
+| 当前任务 | `ADMIN-REVIEW-DETAIL-COMPONENTIZE-01` |
+| 任务状态 | 审核详情展示组件化第一刀已完成，等待老梁集成复核 |
+
+## ADMIN-REVIEW-DETAIL-COMPONENTIZE-01 平台端审核/认证详情展示组件化
+
+任务：平台端先做一刀审核/认证详情展示组件化，抽出可服务企业入驻审核、职位审核和后续残疾人认证审核的详情展示组件。本轮只改平台端 `apps/admin-web` 和本 handoff，不改企业端、API、小程序、shared-kernel、Prisma、根依赖或 lockfile。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`refactor/admin-review-detail-components-20260702`。
+3. 公共底座判断：本轮只抽平台端展示组件和页面内字段配置映射，不新增/修改审核状态、权限、DTO、日志、流程或字段字典。
+
+涉及页面：
+
+1. `/audit/company-onboarding/[auditTaskId]` 企业入驻审核详情页。
+2. `/audit/job-postings` 职位发布审核页中的详情 Drawer。
+3. 残疾人认证审核页面当前未落地，本轮不造新页面；后续可通过同一详情区块组件传入认证材料字段配置接入。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/review-detail-display.tsx`
+   - 新增 `ReviewDetailSections`：统一渲染详情区块标题、字段格、宽字段、label/value 结构。
+   - 新增 `ReviewDetailTags`：统一标签数组展示，空值显示 `无`。
+   - 新增 `ReviewDetailLinkStack`：统一材料/文件名 + 查看链接展示。
+   - 新增 `ReviewDetailText`：统一长文本换行展示。
+   - 新增 `renderReviewDetailEmpty`：统一空值展示。
+   - 组件只处理展示层，不包含审核状态机、按钮权限、接口调用或业务动作。
+2. `apps/admin-web/src/features/platform-pages/audit/company-detail-page.tsx`
+   - 企业入驻详情页改为构建字段配置后交给 `ReviewDetailSections` 渲染。
+   - 企业 Logo、营业执照文件、无障碍标签改用共享展示 helper。
+   - 保持原有字段顺序、状态展示、通过/驳回动作、toast、loading、错误态和 API 调用不变。
+3. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - 职位审核详情 Drawer 改为构建字段配置后交给 `ReviewDetailSections` 渲染。
+   - 无障碍适配标签和职位详情长文本改用共享展示 helper。
+   - 保持原有字段顺序、Drawer footer、通过/驳回动作、日志 Drawer、toast、loading、错误态和 API 调用不变。
+4. `apps/admin-web/src/app/globals.css`
+   - 将职位详情专用长文本样式 `.admin-job-content-text` 收口为共享 `.admin-detail-text-prewrap`。
+   - 原有详情字段 grid/card 视觉规则保持不变。
+5. `apps/admin-web/src/features/platform-pages/shared/review-detail-display.typecheck.ts`
+   - 增加轻量静态守卫：企业入驻详情页和职位审核详情 Drawer 必须消费 `ReviewDetailSections`，不得继续手写详情字段 grid。
+   - 守卫共享组件保留稳定 data marker 和长文本换行能力。
+
+复用规则：
+
+1. 页面侧负责业务字段配置、字段标题、字段取值和必要的状态/文件映射。
+2. 共享组件只负责统一展示壳、字段格、空值、标签、文件链接和长文本换行。
+3. 不把审核动作、按钮权限、状态机、接口路径或 DTO 映射写进共享组件。
+4. 后续残疾人认证审核接入时，建议页面侧生成“基础信息 / 认证材料 / 审核备注”等 section，再传给 `ReviewDetailSections`。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3429/audit/company-onboarding/audit-company-1
+curl -I --max-time 5 http://127.0.0.1:3429/audit/job-postings
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/audit/company-onboarding/[auditTaskId]` 和 `/audit/job-postings`。
+4. `git diff --check`：通过。
+5. `/audit/company-onboarding/audit-company-1` HTTP 200：通过。
+6. `/audit/job-postings` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和样式，已启动临时 admin-web 服务：`http://127.0.0.1:3429`。
+2. 页面探活：`/audit/company-onboarding/audit-company-1` HTTP 200，`/audit/job-postings` HTTP 200。
+3. 完成探活后临时 dev server 已停止；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
+4. dev server 日志出现既有 AntD Drawer `width` deprecation warning，来源于职位审核详情 Drawer 当前 `width={760}`，非本轮组件化阻断项。
+
+风险/依赖：
+
+1. 本轮是平台端审核详情组件化第一刀，不代表全项目组件化完成。
+2. 残疾人认证审核页面/API 尚未落地，本轮只保留后续接入方式，不新增页面。
+3. 如果后续需要统一审核状态 meta、动作权限、日志 DTO 或字段字典，必须另走 API/shared-kernel/公共底座任务；本轮没有修改这些边界。
+4. 职位审核 Drawer 仍有 AntD `width` deprecation warning；后续可在单独 UI 清理任务改为 `size` 或样式宽度策略。
+
+Git 状态：提交后应保持 `refactor/admin-review-detail-components-20260702` 分支 clean。
 
 ## ADMIN-LEAD-ACTIONS-ERROR-UX-01 平台端线索动作错误 UX 补强
 

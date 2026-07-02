@@ -466,7 +466,7 @@ nextjs-static-indicator-toast-wrapper {
   overflow-wrap: anywhere;
 }
 
-.admin-job-content-text {
+.admin-detail-text-prewrap {
   font-weight: 500;
   white-space: pre-wrap;
   word-break: break-word;

@@ -1,9 +1,16 @@
 'use client';
 
-import { Button, Card, Drawer, Empty, Form, Input, Modal, Space, Spin, Tabs, Tag, Typography, message } from 'antd';
+import { Button, Card, Drawer, Empty, Form, Input, Modal, Space, Spin, Tabs, Typography, message } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { buildAdminTabItems } from '../shared/admin-tabs';
+import {
+  ReviewDetailSections,
+  ReviewDetailTags,
+  ReviewDetailText,
+  renderReviewDetailEmpty,
+  type ReviewDetailSection,
+} from '../shared/review-detail-display';
 import { JobAuditLogDrawer } from './job-audit-log-drawer';
 import { JobAuditTable } from './job-audit-table';
 import {
@@ -148,24 +155,26 @@ function renderJobDetailValue(detail: JobAuditDetail, field: JobDetailField) {
   if (field.type === 'tags') {
     const tags = Array.isArray(value) ? value : [];
 
-    if (tags.length === 0) {
-      return '无';
-    }
-
-    return (
-      <Space size={[6, 6]} wrap>
-        {tags.map((tag) => (
-          <Tag key={tag}>{tag}</Tag>
-        ))}
-      </Space>
-    );
+    return <ReviewDetailTags tags={tags} />;
   }
 
   if (field.key === 'jobContent') {
-    return <div className="admin-job-content-text">{value ? String(value) : '-'}</div>;
+    return <ReviewDetailText preserveLineBreaks>{value ? String(value) : '-'}</ReviewDetailText>;
   }
 
-  return value ? String(value) : '-';
+  return renderReviewDetailEmpty(value);
+}
+
+function buildJobReviewDetailSections(detail: JobAuditDetail): ReviewDetailSection[] {
+  return jobDetailSections.map((section) => ({
+    title: section.title,
+    fields: section.fields.map((field) => ({
+      key: String(field.key),
+      label: field.label,
+      span: field.span === 2 ? 2 : 1,
+      value: renderJobDetailValue(detail, field),
+    })),
+  }));
 }
 
 export function JobAuditPage() {
@@ -440,27 +449,7 @@ export function JobAuditPage() {
             }
           />
         ) : detail ? (
-          <div className="admin-detail-sections">
-            {jobDetailSections.map((section) => (
-              <Card key={section.title} title={section.title} size="small">
-                <div className="admin-detail-field-grid">
-                  {section.fields.map((field) => (
-                    <div
-                      className={field.span === 2 ? 'admin-detail-field admin-detail-field-wide' : 'admin-detail-field'}
-                      key={field.key}
-                    >
-                      <Text type="secondary" className="admin-detail-field-label">
-                        {field.label}
-                      </Text>
-                      <div className="admin-detail-field-value">
-                        {renderJobDetailValue(detail, field)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            ))}
-          </div>
+          <ReviewDetailSections sections={buildJobReviewDetailSections(detail)} cardSize="small" />
         ) : null}
       </Drawer>
 
