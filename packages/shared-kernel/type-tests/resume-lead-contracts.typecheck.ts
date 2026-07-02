@@ -3,8 +3,14 @@ import {
   AdminApplicationLeadQueryDto,
   ApplicationStatus,
   DeliveryLeadStatus,
+  EnterpriseApplicationActionResultDto,
   EnterpriseApplicationDetailDto,
   EnterpriseApplicationQueryDto,
+  getEnterpriseApplicationAvailableActions,
+  InviteEnterpriseApplicationInterviewRequestDto,
+  MarkEnterpriseApplicationNotSuitableRequestDto,
+  MarkEnterpriseApplicationSuitableRequestDto,
+  InterviewStatus,
   MiniappApplicationCreateRequestDto,
   MiniappApplicationCreateResultDto,
   MiniappApplicationPrecheckResultDto,
@@ -104,6 +110,11 @@ const enterpriseDetail: EnterpriseApplicationDetailDto = {
   resumeSummary: { userId: 'user-1', name: '林小暖', mobileMasked: '138****5678', cities: ['杭州市'] },
   status: ApplicationStatus.Submitted,
   statusSource: 'system',
+  availableActions: [
+    { action: 'mark_suitable', enabled: true },
+    { action: 'mark_not_suitable', enabled: true },
+    { action: 'invite_interview', enabled: false, disabledReason: '仅合适待邀约状态可邀约面试' },
+  ],
   submittedAt: '2026-07-01T00:00:00.000Z',
   updatedAt: '2026-07-01T00:00:00.000Z',
   company: { companyId: 'company-1', companyName: '暖益科技有限公司' },
@@ -123,6 +134,39 @@ const enterpriseDetail: EnterpriseApplicationDetailDto = {
   },
   statusHistory: [{ historyId: 'history-1', toStatus: ApplicationStatus.Submitted, sourceType: 'system', createdAt: '2026-07-01T00:00:00.000Z' }],
 };
+
+const markSuitableRequest: MarkEnterpriseApplicationSuitableRequestDto = {
+  remark: '候选人与岗位匹配',
+};
+
+const markNotSuitableRequest: MarkEnterpriseApplicationNotSuitableRequestDto = {
+  reason: '岗位经验不匹配',
+};
+
+const inviteInterviewRequest: InviteEnterpriseApplicationInterviewRequestDto = {
+  interviewTime: '2026-07-04T10:00:00.000Z',
+  interviewMethod: 'online',
+  remark: '先约线上沟通',
+};
+
+const enterpriseActionResult: EnterpriseApplicationActionResultDto = {
+  ...enterpriseDetail,
+  status: ApplicationStatus.InterviewInvited,
+  interview: {
+    interviewId: 'interview-1',
+    applicationId: enterpriseDetail.applicationId,
+    status: InterviewStatus.PendingConfirmation,
+    interviewTime: inviteInterviewRequest.interviewTime,
+    interviewMethod: inviteInterviewRequest.interviewMethod,
+    remark: inviteInterviewRequest.remark,
+    createdAt: '2026-07-01T00:00:00.000Z',
+    updatedAt: '2026-07-01T00:00:00.000Z',
+  },
+};
+
+const enterpriseActionAvailability = getEnterpriseApplicationAvailableActions(ApplicationStatus.Submitted);
+const firstEnterpriseAction: 'mark_suitable' | 'mark_not_suitable' | 'invite_interview' =
+  enterpriseActionAvailability[0].action;
 
 const leadQuery: AdminApplicationLeadQueryDto = {
   keyword: '客服',
@@ -170,6 +214,11 @@ void applicationCreateRequest;
 void applicationPrecheck;
 void applicationCreateResult;
 void enterpriseQuery;
+void markSuitableRequest;
+void markNotSuitableRequest;
+void inviteInterviewRequest;
+void enterpriseActionResult;
+void firstEnterpriseAction;
 void leadQuery;
 void leadDetail;
 void enterprisePage;

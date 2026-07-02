@@ -7,6 +7,7 @@ import {
 } from '@nuanyi/shared-kernel';
 import {
   ApplicationJobRecord,
+  ApplicationInterviewRecord,
   ApplicationLeadRecord,
   ApplicationRecord,
   ResumeLeadRepositoryPort,
@@ -143,6 +144,7 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
   private readonly resumes = new Map<string, ResumeRecord>();
   private readonly jobs = new Map<string, ApplicationJobRecord>();
   private readonly applications = new Map<string, ApplicationRecord>();
+  private readonly interviews = new Map<string, ApplicationInterviewRecord>();
   private readonly leads = new Map<string, ApplicationLeadRecord>();
 
   constructor() {
@@ -325,6 +327,12 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
 
   getApplicationById(applicationId: string): ApplicationRecord | null {
     return this.applications.get(applicationId) ?? null;
+  }
+
+  saveInterview(interview: ApplicationInterviewRecord): ApplicationInterviewRecord {
+    this.interviews.set(interview.interviewId, interview);
+
+    return interview;
   }
 
   saveLead(lead: ApplicationLeadRecord): ApplicationLeadRecord {

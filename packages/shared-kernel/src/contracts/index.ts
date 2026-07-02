@@ -10,6 +10,7 @@ import {
   AuditType,
   CompanyAuthStatus,
   DeliveryLeadStatus,
+  InterviewStatus,
   JobStatus,
 } from '../status';
 
@@ -470,6 +471,101 @@ export interface EnterpriseApplicationQueryDto {
   pageSize?: number | string;
 }
 
+export const enterpriseApplicationActionCodes = [
+  'mark_suitable',
+  'mark_not_suitable',
+  'invite_interview',
+] as const;
+
+export type EnterpriseApplicationActionCode = (typeof enterpriseApplicationActionCodes)[number];
+
+export interface EnterpriseApplicationAvailableActionDto {
+  action: EnterpriseApplicationActionCode;
+  enabled: boolean;
+  disabledReason?: string;
+}
+
+export function isEnterpriseApplicationActionAvailable(
+  status: ApplicationStatus,
+  action: EnterpriseApplicationActionCode,
+): boolean {
+  const activeStatuses = new Set<ApplicationStatus>([
+    ApplicationStatus.Submitted,
+    ApplicationStatus.Viewed,
+    ApplicationStatus.ContinueProcessing,
+    ApplicationStatus.SuitablePendingInvite,
+  ]);
+
+  if (!activeStatuses.has(status)) {
+    return false;
+  }
+
+  if (status === ApplicationStatus.SuitablePendingInvite) {
+    return action !== 'mark_suitable';
+  }
+
+  return action !== 'invite_interview';
+}
+
+export function getEnterpriseApplicationActionDisabledReason(
+  status: ApplicationStatus,
+  action: EnterpriseApplicationActionCode,
+): string {
+  if (status === ApplicationStatus.SuitablePendingInvite && action === 'mark_suitable') {
+    return '简历已标记为合适待邀约';
+  }
+
+  if (status === ApplicationStatus.NotSuitable) {
+    return '简历已标记为不合适';
+  }
+
+  if (status === ApplicationStatus.Cancelled) {
+    return '简历已取消';
+  }
+
+  if (status === ApplicationStatus.InterviewInvited) {
+    return '已邀约面试';
+  }
+
+  if (action === 'invite_interview') {
+    return '需先标记为合适待邀约';
+  }
+
+  return '当前状态不可执行该动作';
+}
+
+export function getEnterpriseApplicationAvailableActions(
+  status: ApplicationStatus,
+): EnterpriseApplicationAvailableActionDto[] {
+  return enterpriseApplicationActionCodes.map((action) => {
+    const enabled = isEnterpriseApplicationActionAvailable(status, action);
+
+    return {
+      action,
+      enabled,
+      disabledReason: enabled ? undefined : getEnterpriseApplicationActionDisabledReason(status, action),
+    };
+  });
+}
+
+export interface MarkEnterpriseApplicationSuitableRequestDto {
+  remark?: string;
+}
+
+export interface MarkEnterpriseApplicationNotSuitableRequestDto {
+  reason?: string;
+  remark?: string;
+}
+
+export interface InviteEnterpriseApplicationInterviewRequestDto {
+  interviewTime?: string;
+  interviewMethod?: string;
+  interviewAddress?: string;
+  contactName?: string;
+  contactMobile?: string;
+  remark?: string;
+}
+
 export interface ResumeSummaryDto {
   userId: string;
   name?: string;
@@ -490,6 +586,7 @@ export interface EnterpriseApplicationListItemDto {
   resumeSummary: ResumeSummaryDto;
   status: ApplicationStatus;
   statusSource: 'enterprise' | 'platform' | 'system';
+  availableActions: EnterpriseApplicationAvailableActionDto[];
   submittedAt: string;
   updatedAt: string;
 }
@@ -527,6 +624,24 @@ export interface EnterpriseApplicationDetailDto extends EnterpriseApplicationLis
   resumeSnapshot: MaskedResumeSnapshotDto;
   statusHistory: ApplicationStatusHistoryDto[];
   viewedAt?: string;
+}
+
+export interface EnterpriseApplicationInterviewDto {
+  interviewId: string;
+  applicationId: string;
+  status: InterviewStatus.PendingConfirmation;
+  interviewTime?: string;
+  interviewMethod?: string;
+  interviewAddress?: string;
+  contactName?: string;
+  contactMobile?: string;
+  remark?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EnterpriseApplicationActionResultDto extends EnterpriseApplicationDetailDto {
+  interview?: EnterpriseApplicationInterviewDto;
 }
 
 export interface AdminApplicationLeadQueryDto {

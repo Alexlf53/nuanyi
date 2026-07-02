@@ -5,6 +5,7 @@ import { MiniappApplicationApplicationService } from '../src/modules/apps/miniap
 import { MiniappResumeApplicationService } from '../src/modules/apps/miniapp/resume/resume.application-service';
 import { ResumeLeadDomainService } from '../src/modules/domain/applications/resume-lead.domain-service';
 import { ResumeLeadRepository } from '../src/modules/domain/applications/resume-lead.repository';
+import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 
 function createDomain() {
   return new ResumeLeadDomainService(new ResumeLeadRepository());
@@ -162,6 +163,14 @@ function runEnterpriseApplicationsContract() {
   assert.equal(list.items[0]?.applicationId, 'application-demo-3');
   assert.equal(list.items[0]?.job.title, '运营助理');
   assert.equal(list.items[0]?.resumeSummary.mobileMasked, '138****5678');
+  assert.deepEqual(
+    list.items[0]?.availableActions.map((action) => [action.action, action.enabled]),
+    [
+      ['mark_suitable', true],
+      ['mark_not_suitable', true],
+      ['invite_interview', false],
+    ],
+  );
   assert.equal(JSON.stringify(list.items[0]).includes('13812345678'), false);
   assert.equal(JSON.stringify(list.items[0]).includes('330106199001011234'), false);
 
@@ -206,11 +215,59 @@ function runEnterpriseApplicationsContract() {
   assert.equal(detail.resumeSnapshot.basicInfo.mobile, undefined);
   assert.equal(detail.resumeSnapshot.disabilityInfo.disabilityCertificateNumber, undefined);
   assert.equal(detail.statusHistory.length >= 1, true);
+  assert.equal(detail.availableActions.find((action) => action.action === 'mark_suitable')?.enabled, true);
 
   assert.throws(
     () => service.getDetail({ companyId: 'company-other', accountId: 'enterprise-account-2' }, 'application-demo-1'),
     /Application not found/,
   );
+}
+
+function runEnterpriseApplicationActionsContract() {
+  const domain = createDomain();
+  const service = new EnterpriseApplicationApplicationService(domain);
+  const scope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
+
+  const suitable = service.markSuitable(scope, 'application-demo-1', { remark: '候选人与岗位匹配' });
+  assert.equal(suitable.status, ApplicationStatus.SuitablePendingInvite);
+  assert.equal(suitable.statusSource, 'enterprise');
+  assert.equal(suitable.statusHistory.at(-1)?.fromStatus, ApplicationStatus.Submitted);
+  assert.equal(suitable.statusHistory.at(-1)?.toStatus, ApplicationStatus.SuitablePendingInvite);
+  assert.equal(suitable.statusHistory.at(-1)?.operatorId, 'enterprise-account-1');
+  assert.equal(suitable.availableActions.find((action) => action.action === 'invite_interview')?.enabled, true);
+  assert.equal(
+    service.getDetail(scope, 'application-demo-1').status,
+    ApplicationStatus.SuitablePendingInvite,
+  );
+
+  const notSuitable = service.markNotSuitable(scope, 'application-demo-3', { reason: '岗位经验不匹配' });
+  assert.equal(notSuitable.status, ApplicationStatus.NotSuitable);
+  assert.equal(notSuitable.statusHistory.at(-1)?.fromStatus, ApplicationStatus.Viewed);
+  assert.equal(notSuitable.statusHistory.at(-1)?.toStatus, ApplicationStatus.NotSuitable);
+  assert.equal(
+    notSuitable.availableActions.every((action) => action.enabled === false && typeof action.disabledReason === 'string'),
+    true,
+  );
+
+  const legacySuitable = service.markSuitable(scope, 'application-demo-2', { remark: '旧状态迁移到合适待邀约' });
+  assert.equal(legacySuitable.status, ApplicationStatus.SuitablePendingInvite);
+  assert.notEqual(legacySuitable.status, ApplicationStatus.ContinueProcessing);
+
+  const invited = service.inviteInterview(scope, 'application-demo-2', {
+    interviewTime: '2026-07-04T10:00:00.000Z',
+    interviewMethod: 'online',
+    remark: '先约线上沟通',
+  });
+  assert.equal(invited.status, ApplicationStatus.InterviewInvited);
+  assert.equal(invited.statusHistory.at(-1)?.toStatus, ApplicationStatus.InterviewInvited);
+  assert.equal(invited.interview?.applicationId, 'application-demo-2');
+  assert.equal(invited.interview?.status, InterviewStatus.PendingConfirmation);
+
+  assert.throws(
+    () => service.markSuitable(scope, 'application-demo-2', {}),
+    /Application action is not available/,
+  );
+  assert.notEqual(invited.status, ApplicationStatus.ContinueProcessing);
 }
 
 function runAdminApplicationLeadsContract() {
@@ -311,6 +368,7 @@ function runAdminLeadStateMachineContract() {
 runMiniappResumeContract();
 runMiniappApplicationCreateContract();
 runEnterpriseApplicationsContract();
+runEnterpriseApplicationActionsContract();
 runAdminApplicationLeadsContract();
 runAdminLeadStateMachineContract();
 

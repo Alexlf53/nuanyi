@@ -1,4 +1,8 @@
 import {
+  getEnterpriseApplicationAvailableActions,
+} from '@nuanyi/shared-kernel';
+import {
+  ApplicationInterviewRecord,
   ApplicationLeadRecord,
   ApplicationRecord,
   ResumeRecord,
@@ -96,6 +100,7 @@ export function toEnterpriseApplicationListItem(application: ApplicationRecord) 
     },
     status: application.status,
     statusSource: application.statusSource,
+    availableActions: getEnterpriseApplicationAvailableActions(application.status),
     submittedAt: application.submittedAt,
     updatedAt: application.updatedAt,
   };
@@ -111,6 +116,16 @@ export function toEnterpriseApplicationDetail(application: ApplicationRecord) {
     resumeSnapshot: toMaskedResumeSnapshot(application.resumeSnapshot),
     statusHistory: application.statusHistory,
     viewedAt: application.viewedAt,
+  };
+}
+
+export function toEnterpriseApplicationActionResult(
+  application: ApplicationRecord,
+  interview?: ApplicationInterviewRecord,
+) {
+  return {
+    ...toEnterpriseApplicationDetail(application),
+    interview,
   };
 }
 

@@ -1,9 +1,15 @@
 import {
   AdminApplicationLeadQueryDto,
   ApplicationStatus,
+  EnterpriseApplicationActionCode,
   DeliveryLeadStatus,
+  InviteEnterpriseApplicationInterviewRequestDto,
+  InterviewStatus,
   EnterpriseApplicationQueryDto,
+  isEnterpriseApplicationActionAvailable,
   JobStatus,
+  MarkEnterpriseApplicationNotSuitableRequestDto,
+  MarkEnterpriseApplicationSuitableRequestDto,
   MiniappApplicationPrecheckBlockReason,
 } from '@nuanyi/shared-kernel';
 import { Injectable } from '@nestjs/common';
@@ -11,6 +17,7 @@ import { toPageMeta } from '../../../common/dto/pagination.dto';
 import {
   ApplicationJobRecord,
   AdminLeadScope,
+  ApplicationInterviewRecord,
   ApplicationLeadRecord,
   ApplicationRecord,
   CandidateScope,
@@ -187,6 +194,67 @@ export class ResumeLeadDomainService {
     return application;
   }
 
+  markEnterpriseApplicationSuitable(
+    scope: EnterpriseApplicationScope,
+    applicationId: string,
+    input: MarkEnterpriseApplicationSuitableRequestDto,
+  ): ApplicationRecord {
+    const operatorId = this.requireEnterpriseOperator(scope);
+    const application = this.getEnterpriseApplication(scope, applicationId);
+
+    this.assertEnterpriseApplicationActionAvailable(application, 'mark_suitable');
+
+    return this.transitionEnterpriseApplication(application, ApplicationStatus.SuitablePendingInvite, operatorId, {
+      remark: input.remark ?? '企业标记候选人合适，待邀约面试',
+    });
+  }
+
+  markEnterpriseApplicationNotSuitable(
+    scope: EnterpriseApplicationScope,
+    applicationId: string,
+    input: MarkEnterpriseApplicationNotSuitableRequestDto,
+  ): ApplicationRecord {
+    const operatorId = this.requireEnterpriseOperator(scope);
+    const application = this.getEnterpriseApplication(scope, applicationId);
+
+    this.assertEnterpriseApplicationActionAvailable(application, 'mark_not_suitable');
+
+    return this.transitionEnterpriseApplication(application, ApplicationStatus.NotSuitable, operatorId, {
+      remark: input.reason ?? input.remark ?? '企业标记候选人不合适',
+    });
+  }
+
+  inviteEnterpriseApplicationInterview(
+    scope: EnterpriseApplicationScope,
+    applicationId: string,
+    input: InviteEnterpriseApplicationInterviewRequestDto,
+  ): { application: ApplicationRecord; interview: ApplicationInterviewRecord } {
+    const operatorId = this.requireEnterpriseOperator(scope);
+    const application = this.getEnterpriseApplication(scope, applicationId);
+
+    this.assertEnterpriseApplicationActionAvailable(application, 'invite_interview');
+
+    const updated = this.transitionEnterpriseApplication(application, ApplicationStatus.InterviewInvited, operatorId, {
+      remark: input.remark ?? '企业发起面试邀约',
+    });
+    const now = updated.updatedAt;
+    const interview = this.repository.saveInterview({
+      interviewId: createInterviewId(updated.applicationId, now),
+      applicationId: updated.applicationId,
+      status: InterviewStatus.PendingConfirmation,
+      interviewTime: input.interviewTime,
+      interviewMethod: input.interviewMethod,
+      interviewAddress: input.interviewAddress,
+      contactName: input.contactName,
+      contactMobile: input.contactMobile,
+      remark: input.remark,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    return { application: updated, interview };
+  }
+
   listAdminLeads(scope: AdminLeadScope, query: AdminLeadQuery) {
     this.requireAdminScope(scope);
     const page = normalizePage(query.page);
@@ -343,6 +411,12 @@ export class ResumeLeadDomainService {
     return companyId;
   }
 
+  private requireEnterpriseOperator(scope: EnterpriseApplicationScope): string {
+    this.requireEnterpriseScope(scope);
+
+    return scope.accountId?.trim() as string;
+  }
+
   private requireAdminScope(scope: AdminLeadScope): string {
     const accountId = scope.accountId?.trim();
 
@@ -391,6 +465,61 @@ export class ResumeLeadDomainService {
     }
 
     return normalized;
+  }
+
+  private assertEnterpriseApplicationActionAvailable(
+    application: ApplicationRecord,
+    action: EnterpriseApplicationActionCode,
+  ): void {
+    if (!isEnterpriseApplicationActionAvailable(application.status, action)) {
+      throw new Error('Application action is not available');
+    }
+  }
+
+  private transitionEnterpriseApplication(
+    application: ApplicationRecord,
+    status: ApplicationStatus.SuitablePendingInvite | ApplicationStatus.NotSuitable | ApplicationStatus.InterviewInvited,
+    operatorId: string,
+    input: { remark: string },
+  ): ApplicationRecord {
+    const now = new Date().toISOString();
+    const updated = this.repository.saveApplication({
+      ...application,
+      status,
+      statusSource: 'enterprise',
+      sourceOperator: operatorId,
+      updatedAt: now,
+      statusHistory: [
+        ...application.statusHistory,
+        {
+          historyId: `application-history-${safeIdPart(application.applicationId)}-${Date.parse(now)}`,
+          fromStatus: application.status,
+          toStatus: status,
+          sourceType: 'enterprise',
+          operatorId,
+          remark: input.remark,
+          createdAt: now,
+        },
+      ],
+    });
+
+    this.syncLeadApplicationStatus(updated);
+
+    return updated;
+  }
+
+  private syncLeadApplicationStatus(application: ApplicationRecord): void {
+    const lead = this.repository.listLeads().find((item) => item.applicationId === application.applicationId);
+
+    if (!lead) {
+      return;
+    }
+
+    this.repository.saveLead({
+      ...lead,
+      applicationStatus: application.status,
+      updatedAt: application.updatedAt,
+    });
   }
 }
 
@@ -454,6 +583,10 @@ function createApplicationId(userId: string, jobId: string, submittedAt: string)
 
 function createLeadId(applicationId: string): string {
   return `lead-${applicationId}`;
+}
+
+function createInterviewId(applicationId: string, createdAt: string): string {
+  return `interview-${safeIdPart(applicationId)}-${Date.parse(createdAt)}`;
 }
 
 function safeIdPart(value: string): string {

@@ -1,6 +1,6 @@
 # API 侧开发交接
 
-更新日期：2026-07-01
+更新日期：2026-07-02
 
 维护说明：本文由小习按 handoff 协议刷新；API 最终完成状态以本文档、git diff 与验证结果一致为准。
 
@@ -14,8 +14,122 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `FIELD-DICTIONARY-RESUME-SYNC-RULE-01` |
-| 任务状态 | 已收口求职者简历学历/工作年限字段源头，补 shared-kernel 字典导出、字段字典说明和可复用字段字典同步协议；未改企业端/平台端/小程序页面 |
+| 当前任务 | `ENTERPRISE-APPLICATION-ACTIONS-API-01` |
+| 任务状态 | 已补企业端收到的简历动作 API/shared-kernel 契约、availableActions read model、in-memory domain 写入口和最小面试邀约记录；未改前端、未接 Prisma |
+
+## 本轮交接：ENTERPRISE-APPLICATION-ACTIONS-API-01（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-enterprise-application-actions-20260702`
+- 基线：本地 `main` 的 `f109e72 docs: track componentization roadmap`。
+
+本轮只改 `apps/api`、`packages/shared-kernel` 契约/type-test 和本文档；未改企业端、平台端、小程序页面，未改 Prisma schema/migration，未改根依赖/lockfile，未推送。
+
+### API 路径与契约
+
+新增企业端“收到的简历”动作 API：
+
+1. `POST /api/v1/enterprise/applications/:applicationId/actions/mark-suitable`
+2. `POST /api/v1/enterprise/applications/:applicationId/actions/mark-not-suitable`
+3. `POST /api/v1/enterprise/applications/:applicationId/actions/invite-interview`
+
+请求仍沿用企业端临时 scope header：
+
+- `x-enterprise-session-company-id`
+- `x-enterprise-session-account-id`
+
+shared-kernel 新增/补齐：
+
+1. `EnterpriseApplicationActionCode`：`mark_suitable`、`mark_not_suitable`、`invite_interview`。
+2. `EnterpriseApplicationAvailableActionDto` 和 `getEnterpriseApplicationAvailableActions(status)`。
+3. `MarkEnterpriseApplicationSuitableRequestDto`、`MarkEnterpriseApplicationNotSuitableRequestDto`、`InviteEnterpriseApplicationInterviewRequestDto`。
+4. `EnterpriseApplicationActionResultDto` 和最小 `EnterpriseApplicationInterviewDto`。
+5. `EnterpriseApplicationListItemDto` / `EnterpriseApplicationDetailDto` 增加 `availableActions`。
+
+返回策略：
+
+1. `GET /api/v1/enterprise/applications` 和 `GET /api/v1/enterprise/applications/:applicationId` 返回正式 `availableActions`，企业端不需要本地猜按钮。
+2. 三个动作 endpoint 返回动作后的 detail shape；`invite-interview` 额外返回 `interview`。
+3. 不存在的 application 映射为 Nest `404`；当前状态不可执行动作映射为 Nest `400`。
+
+### 状态迁移
+
+简历匹配状态新写入只使用公共底座状态：
+
+1. `mark_suitable`：`submitted` / `viewed` / legacy `continue_processing` -> `suitable_pending_invite`，写 `statusHistory`，`statusSource='enterprise'`，`sourceOperator=accountId`。
+2. `mark_not_suitable`：`submitted` / `viewed` / legacy `continue_processing` / `suitable_pending_invite` -> `not_suitable`，写 `statusHistory`。
+3. `invite_interview`：仅 `suitable_pending_invite` -> `interview_invited`，写 `statusHistory`，创建最小面试记录 `status=pending_confirmation`。
+4. `not_suitable`、`cancelled`、`interview_invited` 禁用所有企业动作。
+
+兼容说明：
+
+1. `continue_processing` 不再作为新写入目标，仅作为历史读值允许迁移到新状态。
+2. 面试详细确认、接受、拒绝、完成等流转不在本刀实现，留给 `INTERVIEW-DOMAIN-FLOW-01`。
+3. 企业动作会同步 in-memory lead 的 `applicationStatus`，避免平台线索池继续看到旧简历匹配状态。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `packages/shared-kernel/src/contracts/index.ts` | 新增企业动作 code、availableActions helper、动作请求 DTO、动作结果 DTO 和最小面试 DTO。 |
+| `packages/shared-kernel/type-tests/resume-lead-contracts.typecheck.ts` | 增加企业动作契约、availableActions helper、邀约面试结果 type-test。 |
+| `apps/api/src/modules/domain/applications/resume-lead.contracts.ts` | 增加 in-memory `ApplicationInterviewRecord` 和 repository port `saveInterview`。 |
+| `apps/api/src/modules/domain/applications/resume-lead.repository.ts` | 增加 in-memory interviews map。 |
+| `apps/api/src/modules/domain/applications/resume-lead.domain-service.ts` | 新增三条企业动作 domain 写入口，集中处理状态迁移、历史记录、最小面试创建和 lead applicationStatus 同步。 |
+| `apps/api/src/modules/apps/resume-lead.mapper.ts` | 企业列表/详情返回 `availableActions`；动作结果可返回 `interview`。 |
+| `apps/api/src/modules/apps/enterprise/applications/*` | 新增三个动作 POST controller/application service，并把业务错误映射为 4xx。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 增加动作契约回归：availableActions、合适/不合适/邀约迁移、最小面试状态、不可执行动作、legacy `continue_processing` 不再新写入。 |
+
+### 公共底座判断
+
+本轮命中公共底座 checklist：修改简历匹配状态动作、跨端 DTO、状态动作展示元信息。
+
+已同步：
+
+1. 稳定动作 code、DTO 和可用性 helper 进入 `packages/shared-kernel`。
+2. 状态迁移集中在 API domain service，controller 不散落状态机。
+3. `InterviewStatus.PendingConfirmation` 复用现有公共底座面试状态。
+
+未更新公共底座架构文档，原因：本轮没有改变公共底座模块边界，只是在既有 shared-kernel/contracts 下补企业动作契约。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/shared-kernel typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel lint` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel build` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 先红后绿；红灯为企业列表缺 `availableActions`，修复后通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+### 服务状态
+
+本轮修改 API controller/application/domain/mapper 运行时代码，集成到主测环境后需要重启 API 3001。
+
+当前在隔离 API worktree 完成验证，未重启主测 API，避免影响其他端正在验收的服务。集成后建议验证：
+
+1. `GET /api/v1/health` 返回 200。
+2. `GET /api/v1/enterprise/applications` 返回 `availableActions`。
+3. 依次调用 `mark-suitable`、`invite-interview`，确认状态为 `suitable_pending_invite -> interview_invited`，且邀约返回 `interview.status=pending_confirmation`。
+
+### 未完成风险
+
+1. 当前仍是 in-memory demo repository；API 重启会丢动作写入和最小面试记录，正式持久化需后续 Prisma 任务。
+2. 当前只做企业动作最小 4xx 映射，尚未接统一错误码和全局异常 shape；如需前端精确文案，后续补 `RESUME-LEAD-ERROR-MAPPER-01`。
+3. 当前企业 scope 仍是临时 header，未接真实 RBAC/按钮权限码。
+4. 面试邀约只创建 `pending_confirmation` 最小记录；完整面试状态机、通知、时间地点校验留给 `INTERVIEW-DOMAIN-FLOW-01`。
+
+### Git 状态
+
+提交前 `git status --short --branch` 应仅包含本轮允许文件：`apps/api` 企业应用/简历线索 domain 与测试、`packages/shared-kernel` 契约/type-test、本文档。
 
 ## 本轮交接：FIELD-DICTIONARY-RESUME-SYNC-RULE-01（2026-07-01）
 

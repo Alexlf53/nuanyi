@@ -3,6 +3,7 @@ import {
   DeliveryLeadStatus,
   ApplicationLeadSource,
   JobStatus,
+  InterviewStatus,
   ResumeAttachmentViewDto,
   ResumeBasicInfoDto,
   ResumeDisabilityInfoDto,
@@ -81,6 +82,20 @@ export interface ApplicationRecord {
   statusHistory: ApplicationStatusHistoryRecord[];
 }
 
+export interface ApplicationInterviewRecord {
+  interviewId: string;
+  applicationId: string;
+  status: InterviewStatus.PendingConfirmation;
+  interviewTime?: string;
+  interviewMethod?: string;
+  interviewAddress?: string;
+  contactName?: string;
+  contactMobile?: string;
+  remark?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ApplicationLeadRecord {
   leadId: string;
   applicationId: string;
@@ -133,6 +148,7 @@ export interface ResumeLeadRepositoryPort {
   saveApplication(application: ApplicationRecord): ApplicationRecord;
   listApplications(): ApplicationRecord[];
   getApplicationById(applicationId: string): ApplicationRecord | null;
+  saveInterview(interview: ApplicationInterviewRecord): ApplicationInterviewRecord;
   saveLead(lead: ApplicationLeadRecord): ApplicationLeadRecord;
   listLeads(): ApplicationLeadRecord[];
   getLeadById(leadId: string): ApplicationLeadRecord | null;

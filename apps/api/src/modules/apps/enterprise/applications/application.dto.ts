@@ -1,1 +1,8 @@
-export type { EnterpriseApplicationDetailDto, EnterpriseApplicationListItemDto } from '@nuanyi/shared-kernel';
+export type {
+  EnterpriseApplicationActionResultDto,
+  EnterpriseApplicationDetailDto,
+  EnterpriseApplicationListItemDto,
+  InviteEnterpriseApplicationInterviewRequestDto,
+  MarkEnterpriseApplicationNotSuitableRequestDto,
+  MarkEnterpriseApplicationSuitableRequestDto,
+} from '@nuanyi/shared-kernel';
