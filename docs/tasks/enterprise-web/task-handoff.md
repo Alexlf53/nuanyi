@@ -13,9 +13,91 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端简历 / 面试验收守卫 |
-| 当前任务 | `ENTERPRISE-RESUME-INTERVIEW-ACCEPTANCE-GUARD-01` |
-| 任务状态 | 已补回归清单与总 guard，锁住平台线索池状态隔离、九态口径、字段字典和再次邀约最小兼容边界 |
+| 当前主线 | 企业端简历 / 面试端内验收体验 polish |
+| 当前任务 | `ENTERPRISE-APPLICATIONS-INTERVIEWS-E2E-UX-POLISH-01` |
+| 任务状态 | 已补 `/applications` 与 `/interviews` 读写反馈、失败重试、按钮防重复和 E2E UX guard，锁住安全中文提示与 adapter 边界 |
+
+## 2026-07-02 `ENTERPRISE-APPLICATIONS-INTERVIEWS-E2E-UX-POLISH-01` 企业端简历 / 面试端内验收体验 polish
+
+任务状态：已完成；已对企业端“收到的简历 / 面试邀请”页补 loading、empty、error、action feedback、防重复点击和中文安全提示收口。
+
+基线：
+
+1. Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+2. 分支：`fix/enterprise-applications-interviews-e2e-ux-polish-20260702`
+3. 本地 `main` 已同步到老梁主线最新：`a370e93 docs(lead): record api read wiring merge`
+4. 企业端上一刀 `d1192b9` 已以 `fdaa365` 合入本地 `main`
+
+公共底座判断：
+
+1. 本轮只做企业端 `/applications` 与 `/interviews` 的端内验收体验 polish，不改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+2. 不新增 DTO、状态机或真实业务流程；页面继续通过 adapter / action helper 读取和写动作。
+3. 继续锁住既有口径：
+   - 企业端不展示平台线索池状态
+   - 企业端不出现 `no_show / 爽约 / 已爽约`
+   - 再次邀约不抢跑正式表单字段
+
+当前已完成改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.tsx`
+   - 简历列表读取失败改为短中文安全提示：优先使用 adapter 已归一化中文错误，否则降级为“简历列表暂不可用，请稍后重试”。
+   - 列表 empty/error 态统一为 `Empty` + “重新加载”按钮；筛选无结果仍保留“暂无符合条件的简历”。
+   - 详情 Drawer 读取失败改为独立 `detailErrorMessage` + “重试加载”，不再只弹“加载失败”。
+   - 动作 loading 从全局 `pendingAction` 改为按 `deliveryId + actionType` 粒度，避免不同简历行共用同一个 loading 状态。
+   - 动作提交中同一条简历的其他按钮同步禁用，避免重复点击；prepare-only / 开关未开继续走 info，真实失败走 warning，不假成功。
+2. `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.tsx`
+   - 面试列表读取失败统一为短中文安全提示，表格空态补 `Empty` + “重新加载”。
+   - 面试详情读取失败补独立错误态和“重试加载”，不会泄露原始英文错误、URL、header 或 token。
+   - 动作执行时继续沿用 adapter 刷新策略，但页面侧补全防重复点击：提交中禁用当前详情 / 行的所有动作按钮。
+   - 非真实成功场景统一提示：等待确认、prepare-only、开关未开等走 info；真实失败走 warning。
+3. `apps/enterprise-web/scripts/verify-applications-interviews-e2e-ux-polish.mjs`
+   - 新增 E2E UX guard，锁住：
+     - 页面不得直接 `fetch`
+     - 页面不得硬编码真实 endpoint
+     - 页面不得暴露英文内部错误、`Authorization`、`x-enterprise-session-*`、`/api/v1/enterprise/*`
+     - 页面必须保留列表 / 详情错误态、重试 affordance 和动作 loading 防重复状态
+     - 页面不得出现平台线索池状态、`no_show / 爽约 / 已爽约`
+     - 再次邀约页面层不得抢跑 request payload 字段
+4. `apps/enterprise-web/package.json`
+   - `lint` 新增 `verify-applications-interviews-e2e-ux-polish.mjs`，把本轮验收口径加入默认门禁。
+
+未触碰：
+
+1. 未改 API/shared-kernel/平台端/小程序/Prisma/根依赖或 lockfile。
+2. 未新增真实动作接口、DTO 或状态机。
+3. 未变更学历/经验集中来源、再次邀约最小兼容边界或平台线索池状态隔离规则。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；输出：
+   - `Enterprise time filter standard guard passed.`
+   - `Enterprise resume field dictionary alignment guard passed.`
+   - `Enterprise application action boundary guard passed.`
+   - `Enterprise interview status alignment guard passed.`
+   - `Enterprise resume/interview acceptance guard passed.`
+   - `Enterprise applications/interviews e2e UX polish guard passed.`
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/applications` 与 `/interviews` 路由正常生成。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/applications` 与 `/interviews` 运行时代码，已主动将 enterprise-web 服务重启到当前 worktree：
+   - `pnpm --filter @nuanyi/enterprise-web exec next dev -p 3002`
+2. 当前服务地址：
+   - `http://127.0.0.1:3002/applications`
+   - `http://127.0.0.1:3002/interviews`
+3. 探活结果：
+   - `curl -I --connect-timeout 5 http://127.0.0.1:3002/applications`：HTTP 200
+   - `curl -I --connect-timeout 5 http://127.0.0.1:3002/interviews`：HTTP 200
+4. API 依赖状态：
+   - 页面继续依赖现有 enterprise 应用读 API / 面试读写 adapter；若后端暂时不可用，页面会降级为短中文安全提示，不泄露内部错误细节。
+
+风险和后续：
+
+1. 本轮只做前端体验收口，不改变 adapter 的 API 读写契约；若后端后续新增更细粒度错误码，页面会继续通过 adapter 安全归一化后展示。
+2. `/applications` 当前详情失败重试仍以当前 `deliveryId` 重读；若后续详情支持分页上下文联动，可再补更细致的回跳体验，但不影响本轮验收。
+3. `/interviews` 动作成功后仍以“刷新列表 + 刷新当前详情”为主策略；若后续出现更复杂的动作串联，再由 adapter 层统一扩展。
 
 ## 2026-07-02 `ENTERPRISE-RESUME-INTERVIEW-ACCEPTANCE-GUARD-01` 企业端简历 / 面试验收守卫
 

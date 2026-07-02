@@ -74,6 +74,44 @@ const educationOptions = [
   ...deliveryHighestEducationOptions.map((value) => ({ label: value, value })),
 ];
 
+function getReadableBoardError(error: unknown, fallback: string) {
+  if (!(error instanceof Error)) {
+    return fallback;
+  }
+
+  const messageText = error.message.trim();
+  if (
+    !messageText
+    || messageText === '加载失败'
+    || messageText === '系统错误'
+    || !/[\u4e00-\u9fff]/.test(messageText)
+  ) {
+    return fallback;
+  }
+
+  return messageText;
+}
+
+function buildDeliveryActionKey(deliveryId: string, actionType: DeliveryActionType) {
+  return `${deliveryId}:${actionType}`;
+}
+
+function isDeliveryActionBusy(runningActionKey: string | undefined, deliveryId: string, actionType?: DeliveryActionType) {
+  if (!runningActionKey) {
+    return false;
+  }
+
+  return actionType
+    ? runningActionKey === buildDeliveryActionKey(deliveryId, actionType)
+    : runningActionKey.startsWith(`${deliveryId}:`);
+}
+
+function shouldShowDeliveryActionInfo(messageText: string) {
+  return messageText.includes('待 API')
+    || messageText.includes('需开启')
+    || messageText.includes('当前状态暂不可执行该操作');
+}
+
 function DeliveryStatusText({ status }: { status: DeliveryStatus }) {
   const meta = resolveDeliveryStatusMeta(status);
   return (
@@ -120,7 +158,10 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailDelivery, setDetailDelivery] = useState<DeliveryRecord>();
-  const [pendingAction, setPendingAction] = useState<DeliveryActionType>();
+  const [listErrorMessage, setListErrorMessage] = useState<string>();
+  const [detailErrorMessage, setDetailErrorMessage] = useState<string>();
+  const [activeDeliveryId, setActiveDeliveryId] = useState<string>();
+  const [runningActionKey, setRunningActionKey] = useState<string>();
 
   const summary = useMemo(() => {
     const pending = deliveries.filter((item) => item.status === ApplicationStatus.Submitted).length;
@@ -137,12 +178,15 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
   async function loadDeliveries(query: DeliveryQueryFormValues = initialQuery) {
     setSubmittedFilters(query);
     setLoading(true);
+    setListErrorMessage(undefined);
     try {
       const result = await listEnterpriseDeliveries(query, sessionContext);
       setDeliveries(result.items);
-    } catch {
+    } catch (error) {
+      const readableError = getReadableBoardError(error, '简历列表暂不可用，请稍后重试');
       setDeliveries([]);
-      messageApi.error('加载失败');
+      setListErrorMessage(readableError);
+      messageApi.error(readableError);
     } finally {
       setLoading(false);
     }
@@ -157,14 +201,17 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
           return;
         }
         setSubmittedFilters(initialQuery);
+        setListErrorMessage(undefined);
         setDeliveries(result.items);
       })
-      .catch(() => {
+      .catch((error) => {
         if (ignore) {
           return;
         }
+        const readableError = getReadableBoardError(error, '简历列表暂不可用，请稍后重试');
         setDeliveries([]);
-        messageApi.error('加载失败');
+        setListErrorMessage(readableError);
+        messageApi.error(readableError);
       })
       .finally(() => {
         if (!ignore) {
@@ -176,36 +223,54 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
     };
   }, [messageApi, sessionContext]);
 
-  async function openDetailDrawer(record: DeliveryRecord) {
+  async function openDetailDrawerById(deliveryId: string) {
+    setActiveDeliveryId(deliveryId);
     setDetailOpen(true);
     setDetailLoading(true);
+    setDetailDelivery(undefined);
+    setDetailErrorMessage(undefined);
     try {
-      setDetailDelivery(await getEnterpriseDelivery(record.deliveryId, sessionContext));
-    } catch {
-      messageApi.error('加载失败');
+      setDetailDelivery(await getEnterpriseDelivery(deliveryId, sessionContext));
+    } catch (error) {
+      const readableError = getReadableBoardError(error, '简历详情暂不可用，请稍后重试');
+      setDetailDelivery(undefined);
+      setDetailErrorMessage(readableError);
+      messageApi.error(readableError);
     } finally {
       setDetailLoading(false);
     }
   }
 
+  async function openDetailDrawer(record: DeliveryRecord) {
+    await openDetailDrawerById(record.deliveryId);
+  }
+
   async function handleDeliveryAction(record: DeliveryRecord, actionType: DeliveryActionType) {
-    setPendingAction(actionType);
+    if (runningActionKey) {
+      return;
+    }
+
+    const actionKey = buildDeliveryActionKey(record.deliveryId, actionType);
+    setRunningActionKey(actionKey);
     try {
       const feedback = await prepareEnterpriseDeliveryAction(record, actionType, sessionContext);
       if (feedback.ok) {
         messageApi.success(feedback.message);
-      } else {
+      } else if (shouldShowDeliveryActionInfo(feedback.message)) {
         messageApi.info(feedback.message);
+      } else {
+        messageApi.warning(feedback.message);
       }
 
       if (feedback.actionExecuted) {
         await loadDeliveries(submittedFilters);
-        if (detailOpen) {
+        if (detailOpen && activeDeliveryId === record.deliveryId) {
+          setDetailErrorMessage(undefined);
           setDetailDelivery(feedback.detail ?? await getEnterpriseDelivery(record.deliveryId, sessionContext));
         }
       }
     } finally {
-      setPendingAction(undefined);
+      setRunningActionKey(undefined);
     }
   }
 
@@ -257,8 +322,8 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
             <Tooltip title={actionAvailability.mark_suitable.reason ?? '真实状态流转待 API 接入'}>
               <Button
                 type="link"
-                disabled={!actionAvailability.mark_suitable.enabled}
-                loading={pendingAction === 'mark_suitable'}
+                disabled={!actionAvailability.mark_suitable.enabled || isDeliveryActionBusy(runningActionKey, row.deliveryId)}
+                loading={isDeliveryActionBusy(runningActionKey, row.deliveryId, 'mark_suitable')}
                 onClick={() => void handleDeliveryAction(row, 'mark_suitable')}
               >
                 合适
@@ -267,8 +332,8 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
             <Tooltip title={actionAvailability.mark_not_suitable.reason ?? '真实状态流转待 API 接入'}>
               <Button
                 type="link"
-                disabled={!actionAvailability.mark_not_suitable.enabled}
-                loading={pendingAction === 'mark_not_suitable'}
+                disabled={!actionAvailability.mark_not_suitable.enabled || isDeliveryActionBusy(runningActionKey, row.deliveryId)}
+                loading={isDeliveryActionBusy(runningActionKey, row.deliveryId, 'mark_not_suitable')}
                 onClick={() => void handleDeliveryAction(row, 'mark_not_suitable')}
               >
                 不合适
@@ -277,8 +342,8 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
             <Tooltip title={actionAvailability.invite_interview.reason ?? '真实面试 API 待接入'}>
               <Button
                 type="link"
-                disabled={!actionAvailability.invite_interview.enabled}
-                loading={pendingAction === 'invite_interview'}
+                disabled={!actionAvailability.invite_interview.enabled || isDeliveryActionBusy(runningActionKey, row.deliveryId)}
+                loading={isDeliveryActionBusy(runningActionKey, row.deliveryId, 'invite_interview')}
                 onClick={() => void handleDeliveryAction(row, 'invite_interview')}
               >
                 邀约
@@ -396,8 +461,14 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
               emptyText: (
                 <Empty
                   image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  description={submittedFilters === initialQuery ? '暂无简历数据' : '暂无符合条件的简历'}
-                />
+                  description={listErrorMessage ?? (submittedFilters === initialQuery ? '暂无简历数据' : '暂无符合条件的简历')}
+                >
+                  {listErrorMessage ? (
+                    <Button icon={<ReloadOutlined />} onClick={() => void loadDeliveries(submittedFilters)}>
+                      重新加载
+                    </Button>
+                  ) : null}
+                </Empty>
               ),
             }}
             pagination={{ pageSize: 10, showSizeChanger: false, total: deliveries.length }}
@@ -419,7 +490,18 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
         loading={detailLoading}
         onClose={() => setDetailOpen(false)}
       >
-        {detailDelivery ? (
+        {detailLoading ? null : detailErrorMessage ? (
+          <Empty
+            description={detailErrorMessage}
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+          >
+            {activeDeliveryId ? (
+              <Button icon={<ReloadOutlined />} onClick={() => void openDetailDrawerById(activeDeliveryId)}>
+                重试加载
+              </Button>
+            ) : null}
+          </Empty>
+        ) : detailDelivery ? (
           <Space direction="vertical" size={16} style={{ width: '100%' }}>
             <DeliveryDetailSection title="基础信息">
               <Descriptions column={2} size="small">
@@ -497,8 +579,8 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
                     <Button onClick={() => setDetailOpen(false)}>关闭</Button>
                     <Tooltip title={actionAvailability.mark_suitable.reason ?? '真实状态流转待 API 接入'}>
                       <Button
-                        disabled={!actionAvailability.mark_suitable.enabled}
-                        loading={pendingAction === 'mark_suitable'}
+                        disabled={!actionAvailability.mark_suitable.enabled || isDeliveryActionBusy(runningActionKey, detailDelivery.deliveryId)}
+                        loading={isDeliveryActionBusy(runningActionKey, detailDelivery.deliveryId, 'mark_suitable')}
                         onClick={() => void handleDeliveryAction(detailDelivery, 'mark_suitable')}
                       >
                         标记合适
@@ -506,8 +588,8 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
                     </Tooltip>
                     <Tooltip title={actionAvailability.mark_not_suitable.reason ?? '真实状态流转待 API 接入'}>
                       <Button
-                        disabled={!actionAvailability.mark_not_suitable.enabled}
-                        loading={pendingAction === 'mark_not_suitable'}
+                        disabled={!actionAvailability.mark_not_suitable.enabled || isDeliveryActionBusy(runningActionKey, detailDelivery.deliveryId)}
+                        loading={isDeliveryActionBusy(runningActionKey, detailDelivery.deliveryId, 'mark_not_suitable')}
                         onClick={() => void handleDeliveryAction(detailDelivery, 'mark_not_suitable')}
                       >
                         标记不合适
@@ -516,8 +598,8 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
                     <Tooltip title={actionAvailability.invite_interview.reason ?? '真实面试 API 待接入'}>
                       <Button
                         type="primary"
-                        disabled={!actionAvailability.invite_interview.enabled}
-                        loading={pendingAction === 'invite_interview'}
+                        disabled={!actionAvailability.invite_interview.enabled || isDeliveryActionBusy(runningActionKey, detailDelivery.deliveryId)}
+                        loading={isDeliveryActionBusy(runningActionKey, detailDelivery.deliveryId, 'invite_interview')}
                         onClick={() => void handleDeliveryAction(detailDelivery, 'invite_interview')}
                       >
                         邀约面试
@@ -529,7 +611,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
             </div>
           </Space>
         ) : (
-          <Empty description="暂无简历详情" />
+          <Empty description="暂无简历详情" image={Empty.PRESENTED_IMAGE_SIMPLE} />
         )}
       </Drawer>
     </>

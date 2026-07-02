@@ -74,6 +74,31 @@ const initialQuery: InterviewListQuery = {
   method: 'all',
 };
 
+function getReadableBoardError(error: unknown, fallback: string) {
+  if (!(error instanceof Error)) {
+    return fallback;
+  }
+
+  const messageText = error.message.trim();
+  if (
+    !messageText
+    || messageText === '加载失败'
+    || messageText === '系统错误'
+    || !/[\u4e00-\u9fff]/.test(messageText)
+  ) {
+    return fallback;
+  }
+
+  return messageText;
+}
+
+function shouldShowInterviewActionInfo(messageText: string) {
+  return messageText.includes('待 API')
+    || messageText.includes('需开启')
+    || messageText.includes('当前状态暂不可执行该操作')
+    || messageText.includes('等待求职者确认');
+}
+
 function InterviewDetailSection({
   children,
   title,
@@ -102,6 +127,9 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailInterview, setDetailInterview] = useState<InterviewDetail>();
+  const [listErrorMessage, setListErrorMessage] = useState<string>();
+  const [detailErrorMessage, setDetailErrorMessage] = useState<string>();
+  const [activeInterviewId, setActiveInterviewId] = useState<string>();
   const [runningActionKey, setRunningActionKey] = useState<string>();
   const actionExecutionReadiness = useMemo(() => getInterviewActionExecutionReadiness(), []);
 
@@ -168,11 +196,14 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
 
   async function loadInterviews(query: InterviewListQuery = initialQuery) {
     setLoading(true);
+    setListErrorMessage(undefined);
     try {
       setInterviewRows(await listInterviewRecords(query, sessionContext));
-    } catch {
+    } catch (error) {
+      const readableError = getReadableBoardError(error, '面试列表暂不可用，请稍后重试');
       setInterviewRows([]);
-      messageApi.error('加载失败');
+      setListErrorMessage(readableError);
+      messageApi.error(readableError);
     } finally {
       setLoading(false);
     }
@@ -186,14 +217,17 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
         if (ignore) {
           return;
         }
+        setListErrorMessage(undefined);
         setInterviewRows(result);
       })
-      .catch(() => {
+      .catch((error) => {
         if (ignore) {
           return;
         }
+        const readableError = getReadableBoardError(error, '面试列表暂不可用，请稍后重试');
         setInterviewRows([]);
-        messageApi.error('加载失败');
+        setListErrorMessage(readableError);
+        messageApi.error(readableError);
       })
       .finally(() => {
         if (!ignore) {
@@ -207,12 +241,18 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   }, [messageApi, sessionContext]);
 
   async function openDetailDrawer(interviewId: string) {
+    setActiveInterviewId(interviewId);
     setDetailOpen(true);
     setDetailLoading(true);
+    setDetailInterview(undefined);
+    setDetailErrorMessage(undefined);
     try {
       setDetailInterview(await getInterviewDetail(interviewId, sessionContext));
-    } catch {
-      messageApi.error('面试详情暂不可用');
+    } catch (error) {
+      const readableError = getReadableBoardError(error, '面试详情暂不可用，请稍后重试');
+      setDetailInterview(undefined);
+      setDetailErrorMessage(readableError);
+      messageApi.error(readableError);
     } finally {
       setDetailLoading(false);
     }
@@ -227,7 +267,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
 
     await loadInterviews(currentQuery);
 
-    const interviewId = nextInterviewId ?? detailInterview?.interviewId;
+    const interviewId = nextInterviewId ?? activeInterviewId ?? detailInterview?.interviewId;
     if (!detailOpen || !interviewId) {
       return;
     }
@@ -235,14 +275,23 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
     setDetailLoading(true);
     try {
       setDetailInterview(await getInterviewDetail(interviewId, sessionContext));
-    } catch {
-      messageApi.error('面试详情暂不可用');
+      setActiveInterviewId(interviewId);
+      setDetailErrorMessage(undefined);
+    } catch (error) {
+      const readableError = getReadableBoardError(error, '面试详情暂不可用，请稍后重试');
+      setDetailInterview(undefined);
+      setDetailErrorMessage(readableError);
+      messageApi.error(readableError);
     } finally {
       setDetailLoading(false);
     }
   }
 
   async function handleInterviewAction(interviewId: string, action: InterviewActionDescriptor) {
+    if (runningActionKey) {
+      return;
+    }
+
     if (!isExecutableInterviewActionKey(action.key)) {
       messageApi.info(action.disabledReason);
       return;
@@ -265,7 +314,11 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
     try {
       const feedback = await executeEnterpriseInterviewAction(interview, action.key, sessionContext);
       if (!feedback.ok) {
-        messageApi[feedback.actionExecuted ? 'success' : 'info'](feedback.message);
+        if (shouldShowInterviewActionInfo(feedback.message)) {
+          messageApi.info(feedback.message);
+        } else {
+          messageApi.warning(feedback.message);
+        }
         return;
       }
 
@@ -359,6 +412,24 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
                   columns={interviewColumns}
                   dataSource={interviewRows}
                   loading={loading}
+                  locale={{
+                    emptyText: (
+                      <Empty
+                        image={Empty.PRESENTED_IMAGE_SIMPLE}
+                        description={listErrorMessage ?? '暂无面试记录'}
+                      >
+                        {listErrorMessage ? (
+                          <Button icon={<ReloadOutlined />} onClick={() => void loadInterviews({
+                            keyword: queryForm.getFieldValue('keyword')?.trim(),
+                            status: queryForm.getFieldValue('status') ?? 'all',
+                            method: queryForm.getFieldValue('method') ?? 'all',
+                          })}>
+                            重新加载
+                          </Button>
+                        ) : null}
+                      </Empty>
+                    ),
+                  }}
                   pagination={{ pageSize: 5, showSizeChanger: false }}
                   scroll={{ x: 1160 }}
                 />
@@ -411,11 +482,24 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
         destroyOnHidden
         onClose={() => {
           setDetailOpen(false);
+          setActiveInterviewId(undefined);
           setDetailInterview(undefined);
+          setDetailErrorMessage(undefined);
         }}
       >
         {detailLoading ? (
           <Typography.Text type="secondary">面试详情加载中...</Typography.Text>
+        ) : detailErrorMessage ? (
+          <Empty description={detailErrorMessage} image={Empty.PRESENTED_IMAGE_SIMPLE}>
+            <Button
+              icon={<ReloadOutlined />}
+              onClick={() => void (activeInterviewId
+                ? openDetailDrawer(activeInterviewId)
+                : refreshInterviewsAndDetail())}
+            >
+              重试加载
+            </Button>
+          </Empty>
         ) : detailInterview ? (
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
             <InterviewDetailSection title="基础信息">
@@ -498,7 +582,7 @@ function renderInterviewActionButtons(
     <Tooltip key={action.key} title={action.disabledReason}>
       <Button
         type={action.type ?? 'default'}
-        disabled={action.disabled}
+        disabled={action.disabled || Boolean(input.runningActionKey)}
         loading={input.runningActionKey === `${input.interviewId}:${action.key}`}
         onClick={() => void input.onExecute(input.interviewId, action)}
       >
