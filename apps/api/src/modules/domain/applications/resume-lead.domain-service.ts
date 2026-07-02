@@ -1,6 +1,8 @@
 import {
   AdminApplicationLeadQueryDto,
   ApplicationStatus,
+  canReinviteFromInterviewStatus,
+  canTransitionInterviewStatus,
   EnterpriseApplicationActionCode,
   DeliveryLeadStatus,
   InviteEnterpriseApplicationInterviewRequestDto,
@@ -11,6 +13,7 @@ import {
   MarkEnterpriseApplicationNotSuitableRequestDto,
   MarkEnterpriseApplicationSuitableRequestDto,
   MiniappApplicationPrecheckBlockReason,
+  TransitionInterviewRequestDto,
 } from '@nuanyi/shared-kernel';
 import { Injectable } from '@nestjs/common';
 import { toPageMeta } from '../../../common/dto/pagination.dto';
@@ -238,8 +241,9 @@ export class ResumeLeadDomainService {
       remark: input.remark ?? '企业发起面试邀约',
     });
     const now = updated.updatedAt;
+    const interviewSequence = this.repository.listInterviewsByApplicationId(updated.applicationId).length + 1;
     const interview = this.repository.saveInterview({
-      interviewId: createInterviewId(updated.applicationId, now),
+      interviewId: createInterviewId(updated.applicationId, now, interviewSequence),
       applicationId: updated.applicationId,
       status: InterviewStatus.PendingConfirmation,
       interviewTime: input.interviewTime,
@@ -248,11 +252,85 @@ export class ResumeLeadDomainService {
       contactName: input.contactName,
       contactMobile: input.contactMobile,
       remark: input.remark,
+      statusHistory: [
+        {
+          historyId: createInterviewHistoryId(updated.applicationId, InterviewStatus.PendingConfirmation, now, 1),
+          toStatus: InterviewStatus.PendingConfirmation,
+          sourceType: 'enterprise',
+          operatorId,
+          remark: input.remark ?? '企业发起面试邀约',
+          createdAt: now,
+        },
+      ],
       createdAt: now,
       updatedAt: now,
     });
 
     return { application: updated, interview };
+  }
+
+  transitionInterview(
+    scope: EnterpriseApplicationScope,
+    interviewId: string,
+    input: TransitionInterviewRequestDto,
+  ): ApplicationInterviewRecord {
+    const operatorId = this.requireEnterpriseOperator(scope);
+    const interview = this.getEnterpriseInterview(scope, interviewId);
+
+    if (!canTransitionInterviewStatus(interview.status, input.status)) {
+      throw new Error('Interview transition is not available');
+    }
+
+    return this.saveInterviewTransition(interview, input.status, {
+      sourceType: 'enterprise',
+      operatorId,
+      remark: input.remark,
+    });
+  }
+
+  reinviteEnterpriseApplicationInterview(
+    scope: EnterpriseApplicationScope,
+    interviewId: string,
+    input: InviteEnterpriseApplicationInterviewRequestDto,
+  ): { previousInterview: ApplicationInterviewRecord; interview: ApplicationInterviewRecord } {
+    const operatorId = this.requireEnterpriseOperator(scope);
+    const previousInterview = this.getEnterpriseInterview(scope, interviewId);
+
+    if (!canReinviteFromInterviewStatus(previousInterview.status)) {
+      throw new Error('Interview reinvite is not available');
+    }
+
+    const application = this.getEnterpriseApplication(scope, previousInterview.applicationId);
+    const now = new Date().toISOString();
+    const interviewSequence = this.repository.listInterviewsByApplicationId(application.applicationId).length + 1;
+    const interview = this.repository.saveInterview({
+      interviewId: createInterviewId(application.applicationId, now, interviewSequence),
+      applicationId: application.applicationId,
+      status: InterviewStatus.PendingConfirmation,
+      interviewTime: input.interviewTime,
+      interviewMethod: input.interviewMethod,
+      interviewAddress: input.interviewAddress,
+      contactName: input.contactName,
+      contactMobile: input.contactMobile,
+      remark: input.remark,
+      statusHistory: [
+        {
+          historyId: createInterviewHistoryId(application.applicationId, InterviewStatus.PendingConfirmation, now, 1),
+          toStatus: InterviewStatus.PendingConfirmation,
+          sourceType: 'enterprise',
+          operatorId,
+          remark: input.remark ?? '企业再次发起面试邀约',
+          createdAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    return {
+      previousInterview,
+      interview,
+    };
   }
 
   listAdminLeads(scope: AdminLeadScope, query: AdminLeadQuery) {
@@ -521,6 +599,55 @@ export class ResumeLeadDomainService {
       updatedAt: application.updatedAt,
     });
   }
+
+  private getEnterpriseInterview(
+    scope: EnterpriseApplicationScope,
+    interviewId: string,
+  ): ApplicationInterviewRecord {
+    const companyId = this.requireEnterpriseScope(scope);
+    const interview = this.repository.getInterviewById(interviewId);
+
+    if (!interview) {
+      throw new Error('Interview not found');
+    }
+
+    const application = this.repository.getApplicationById(interview.applicationId);
+    if (!application || application.companyId !== companyId) {
+      throw new Error('Interview not found');
+    }
+
+    return interview;
+  }
+
+  private saveInterviewTransition(
+    interview: ApplicationInterviewRecord,
+    status: InterviewStatus,
+    input: {
+      sourceType: 'candidate' | 'enterprise' | 'platform' | 'system';
+      operatorId?: string;
+      remark?: string;
+    },
+  ): ApplicationInterviewRecord {
+    const now = new Date().toISOString();
+
+    return this.repository.saveInterview({
+      ...interview,
+      status,
+      updatedAt: now,
+      statusHistory: [
+        ...interview.statusHistory,
+        {
+          historyId: createInterviewHistoryId(interview.applicationId, status, now, interview.statusHistory.length + 1),
+          fromStatus: interview.status,
+          toStatus: status,
+          sourceType: input.sourceType,
+          operatorId: input.operatorId,
+          remark: input.remark,
+          createdAt: now,
+        },
+      ],
+    });
+  }
 }
 
 function toApplicationCreateErrorMessage(reason: MiniappApplicationPrecheckBlockReason): string {
@@ -585,8 +712,17 @@ function createLeadId(applicationId: string): string {
   return `lead-${applicationId}`;
 }
 
-function createInterviewId(applicationId: string, createdAt: string): string {
-  return `interview-${safeIdPart(applicationId)}-${Date.parse(createdAt)}`;
+function createInterviewId(applicationId: string, createdAt: string, sequence: number): string {
+  return `interview-${safeIdPart(applicationId)}-${Date.parse(createdAt)}-${sequence}`;
+}
+
+function createInterviewHistoryId(
+  applicationId: string,
+  status: InterviewStatus,
+  createdAt: string,
+  sequence: number,
+): string {
+  return `interview-history-${safeIdPart(applicationId)}-${status}-${Date.parse(createdAt)}-${sequence}`;
 }
 
 function safeIdPart(value: string): string {

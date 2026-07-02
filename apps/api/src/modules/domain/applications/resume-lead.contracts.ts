@@ -63,6 +63,16 @@ export interface ApplicationStatusHistoryRecord {
   createdAt: string;
 }
 
+export interface InterviewStatusHistoryRecord {
+  historyId: string;
+  fromStatus?: InterviewStatus;
+  toStatus: InterviewStatus;
+  sourceType: 'candidate' | 'enterprise' | 'platform' | 'system';
+  operatorId?: string;
+  remark?: string;
+  createdAt: string;
+}
+
 export interface ApplicationRecord {
   applicationId: string;
   userId: string;
@@ -85,13 +95,14 @@ export interface ApplicationRecord {
 export interface ApplicationInterviewRecord {
   interviewId: string;
   applicationId: string;
-  status: InterviewStatus.PendingConfirmation;
+  status: InterviewStatus;
   interviewTime?: string;
   interviewMethod?: string;
   interviewAddress?: string;
   contactName?: string;
   contactMobile?: string;
   remark?: string;
+  statusHistory: InterviewStatusHistoryRecord[];
   createdAt: string;
   updatedAt: string;
 }
@@ -149,6 +160,8 @@ export interface ResumeLeadRepositoryPort {
   listApplications(): ApplicationRecord[];
   getApplicationById(applicationId: string): ApplicationRecord | null;
   saveInterview(interview: ApplicationInterviewRecord): ApplicationInterviewRecord;
+  getInterviewById(interviewId: string): ApplicationInterviewRecord | null;
+  listInterviewsByApplicationId(applicationId: string): ApplicationInterviewRecord[];
   saveLead(lead: ApplicationLeadRecord): ApplicationLeadRecord;
   listLeads(): ApplicationLeadRecord[];
   getLeadById(leadId: string): ApplicationLeadRecord | null;

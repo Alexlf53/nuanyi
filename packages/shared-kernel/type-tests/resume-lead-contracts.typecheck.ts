@@ -7,10 +7,16 @@ import {
   EnterpriseApplicationDetailDto,
   EnterpriseApplicationQueryDto,
   getEnterpriseApplicationAvailableActions,
+  canReinviteFromInterviewStatus,
+  canTransitionInterviewStatus,
+  getInterviewTransitionTargets,
   InviteEnterpriseApplicationInterviewRequestDto,
+  InterviewTransitionTarget,
   MarkEnterpriseApplicationNotSuitableRequestDto,
   MarkEnterpriseApplicationSuitableRequestDto,
   InterviewStatus,
+  ReinviteEnterpriseApplicationInterviewResultDto,
+  TransitionInterviewRequestDto,
   MiniappApplicationCreateRequestDto,
   MiniappApplicationCreateResultDto,
   MiniappApplicationPrecheckResultDto,
@@ -159,8 +165,48 @@ const enterpriseActionResult: EnterpriseApplicationActionResultDto = {
     interviewTime: inviteInterviewRequest.interviewTime,
     interviewMethod: inviteInterviewRequest.interviewMethod,
     remark: inviteInterviewRequest.remark,
+    statusHistory: [
+      {
+        historyId: 'interview-history-1',
+        toStatus: InterviewStatus.PendingConfirmation,
+        sourceType: 'enterprise',
+        operatorId: 'enterprise-account-1',
+        createdAt: '2026-07-01T00:00:00.000Z',
+      },
+    ],
     createdAt: '2026-07-01T00:00:00.000Z',
     updatedAt: '2026-07-01T00:00:00.000Z',
+  },
+};
+
+const interviewAcceptedTarget: InterviewTransitionTarget<InterviewStatus.PendingConfirmation> =
+  InterviewStatus.Accepted;
+const interviewStatusMustNotIncludeNoShow: Extract<InterviewStatus, 'no_show'> extends never ? true : never = true;
+const transitionInterviewRequest: TransitionInterviewRequestDto = {
+  status: InterviewStatus.Accepted,
+  remark: '求职者接受邀约',
+};
+const interviewTransitionTargets = getInterviewTransitionTargets(InterviewStatus.Completed);
+const interviewCanPass: boolean = canTransitionInterviewStatus(InterviewStatus.Completed, InterviewStatus.Passed);
+const interviewCanReinvite: boolean = canReinviteFromInterviewStatus(InterviewStatus.NotPassed);
+const reinviteInterviewResult: ReinviteEnterpriseApplicationInterviewResultDto = {
+  previousInterview: {
+    ...enterpriseActionResult.interview,
+    interviewId: 'interview-1',
+    applicationId: enterpriseDetail.applicationId,
+    status: InterviewStatus.NotPassed,
+    statusHistory: enterpriseActionResult.interview?.statusHistory ?? [],
+    createdAt: '2026-07-01T00:00:00.000Z',
+    updatedAt: '2026-07-01T00:00:00.000Z',
+  },
+  interview: {
+    ...enterpriseActionResult.interview,
+    interviewId: 'interview-2',
+    applicationId: enterpriseDetail.applicationId,
+    status: InterviewStatus.PendingConfirmation,
+    statusHistory: enterpriseActionResult.interview?.statusHistory ?? [],
+    createdAt: '2026-07-02T00:00:00.000Z',
+    updatedAt: '2026-07-02T00:00:00.000Z',
   },
 };
 
@@ -219,6 +265,13 @@ void markNotSuitableRequest;
 void inviteInterviewRequest;
 void enterpriseActionResult;
 void firstEnterpriseAction;
+void interviewAcceptedTarget;
+void interviewStatusMustNotIncludeNoShow;
+void transitionInterviewRequest;
+void interviewTransitionTargets;
+void interviewCanPass;
+void interviewCanReinvite;
+void reinviteInterviewResult;
 void leadQuery;
 void leadDetail;
 void enterprisePage;

@@ -566,6 +566,71 @@ export interface InviteEnterpriseApplicationInterviewRequestDto {
   remark?: string;
 }
 
+export const interviewTransitionTargets = {
+  [InterviewStatus.PendingConfirmation]: [
+    InterviewStatus.Accepted,
+    InterviewStatus.Rejected,
+    InterviewStatus.Expired,
+    InterviewStatus.Cancelled,
+  ],
+  [InterviewStatus.Accepted]: [
+    InterviewStatus.PendingInterview,
+    InterviewStatus.Cancelled,
+  ],
+  [InterviewStatus.PendingInterview]: [
+    InterviewStatus.Completed,
+    InterviewStatus.Cancelled,
+  ],
+  [InterviewStatus.Completed]: [
+    InterviewStatus.Passed,
+    InterviewStatus.NotPassed,
+  ],
+  [InterviewStatus.Rejected]: [],
+  [InterviewStatus.Expired]: [],
+  [InterviewStatus.Cancelled]: [],
+  [InterviewStatus.Passed]: [],
+  [InterviewStatus.NotPassed]: [],
+} as const satisfies Record<InterviewStatus, readonly InterviewStatus[]>;
+
+export type InterviewTransitionTarget<TStatus extends InterviewStatus> =
+  (typeof interviewTransitionTargets)[TStatus][number];
+
+export function getInterviewTransitionTargets(status: InterviewStatus): InterviewStatus[] {
+  return [...interviewTransitionTargets[status]];
+}
+
+export function canTransitionInterviewStatus(
+  fromStatus: InterviewStatus,
+  toStatus: InterviewStatus,
+): boolean {
+  return getInterviewTransitionTargets(fromStatus).includes(toStatus);
+}
+
+export function canReinviteFromInterviewStatus(status: InterviewStatus): boolean {
+  return [
+    InterviewStatus.Rejected,
+    InterviewStatus.Expired,
+    InterviewStatus.Cancelled,
+    InterviewStatus.Passed,
+    InterviewStatus.NotPassed,
+  ].includes(status);
+}
+
+export interface InterviewStatusHistoryDto {
+  historyId: string;
+  fromStatus?: InterviewStatus;
+  toStatus: InterviewStatus;
+  sourceType: 'candidate' | 'enterprise' | 'platform' | 'system';
+  operatorId?: string;
+  remark?: string;
+  createdAt: string;
+}
+
+export interface TransitionInterviewRequestDto {
+  status: InterviewStatus;
+  remark?: string;
+}
+
 export interface ResumeSummaryDto {
   userId: string;
   name?: string;
@@ -629,15 +694,21 @@ export interface EnterpriseApplicationDetailDto extends EnterpriseApplicationLis
 export interface EnterpriseApplicationInterviewDto {
   interviewId: string;
   applicationId: string;
-  status: InterviewStatus.PendingConfirmation;
+  status: InterviewStatus;
   interviewTime?: string;
   interviewMethod?: string;
   interviewAddress?: string;
   contactName?: string;
   contactMobile?: string;
   remark?: string;
+  statusHistory: InterviewStatusHistoryDto[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ReinviteEnterpriseApplicationInterviewResultDto {
+  previousInterview: EnterpriseApplicationInterviewDto;
+  interview: EnterpriseApplicationInterviewDto;
 }
 
 export interface EnterpriseApplicationActionResultDto extends EnterpriseApplicationDetailDto {

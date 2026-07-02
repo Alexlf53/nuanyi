@@ -14,8 +14,122 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `ENTERPRISE-APPLICATION-ACTIONS-API-01` |
-| 任务状态 | 已补企业端收到的简历动作 API/shared-kernel 契约、availableActions read model、in-memory domain 写入口和最小面试邀约记录；未改前端、未接 Prisma |
+| 当前任务 | `INTERVIEW-DOMAIN-FLOW-01` |
+| 任务状态 | 已补面试状态机第一刀 shared-kernel policy 和 API in-memory domain transition/reinvite foundation；未新增 HTTP endpoint，未改前端、未接 Prisma |
+
+## 本轮交接：INTERVIEW-DOMAIN-FLOW-01 第一刀（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-interview-domain-flow-20260702`
+- 基线：本地 `main` 已包含 `7ca4ec4 feat(api): add enterprise application actions`。
+
+本轮只改 `packages/shared-kernel`、`apps/api` 面试/简历线索 domain 与测试、本文档；未改企业端、平台端、小程序页面，未改 Prisma schema/migration，未改根依赖/lockfile，未推送。
+
+### 状态机与 Transition Policy
+
+面试状态独立于简历匹配状态，继续使用公共底座 `InterviewStatus` 九态：
+
+```text
+pending_confirmation
+accepted
+rejected
+cancelled
+expired
+pending_interview
+completed
+passed
+not_passed
+```
+
+本轮没有新增 `no_show`，也没有把爽约做成状态。
+
+shared-kernel 新增面试 transition helper：
+
+1. `getInterviewTransitionTargets(status)`
+2. `canTransitionInterviewStatus(fromStatus, toStatus)`
+3. `canReinviteFromInterviewStatus(status)`
+
+当前 policy：
+
+1. `pending_confirmation -> accepted | rejected | expired | cancelled`
+2. `accepted -> pending_interview | cancelled`
+3. `pending_interview -> completed | cancelled`
+4. `completed -> passed | not_passed`
+5. `rejected | expired | cancelled | passed | not_passed` 允许再次发起新一轮面试邀约，新记录回到 `pending_confirmation`
+
+### API Domain Foundation
+
+本轮没有新增 HTTP endpoint；下一刀再暴露企业端/小程序/平台端需要的面试动作 API。
+
+API domain 已补：
+
+1. `ApplicationInterviewRecord.status` 从只允许 `pending_confirmation` 扩为完整 `InterviewStatus`。
+2. `ApplicationInterviewRecord.statusHistory` 记录面试状态历史。
+3. in-memory repository 新增 `getInterviewById`、`listInterviewsByApplicationId`。
+4. `inviteEnterpriseApplicationInterview` 创建面试时写入初始 `pending_confirmation` 历史。
+5. `transitionInterview(scope, interviewId, { status, remark })` 按 shared-kernel policy 校验并写入状态历史。
+6. `reinviteEnterpriseApplicationInterview(scope, interviewId, input)` 只允许从 `rejected/expired/cancelled/passed/not_passed` 发起新面试记录。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `packages/shared-kernel/src/contracts/index.ts` | 新增面试 transition policy/helper、`InterviewStatusHistoryDto`、`TransitionInterviewRequestDto`、`ReinviteEnterpriseApplicationInterviewResultDto`；面试 DTO 状态扩为完整 `InterviewStatus`。 |
+| `packages/shared-kernel/type-tests/resume-lead-contracts.typecheck.ts` | 增加面试 transition helper、再次邀约结果、`no_show` 禁入 type-test。 |
+| `packages/shared-kernel/README.md` | 记录面试状态机第一刀共享 policy helper。 |
+| `apps/api/src/modules/domain/applications/resume-lead.contracts.ts` | 增加 `InterviewStatusHistoryRecord`，扩展面试记录状态和 repository port。 |
+| `apps/api/src/modules/domain/applications/resume-lead.repository.ts` | 增加 in-memory 面试查询能力。 |
+| `apps/api/src/modules/domain/applications/resume-lead.domain-service.ts` | 增加面试 transition/reinvite domain 写入口、状态历史写入和再次邀约 ID 防撞。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 增加面试状态机回归，覆盖合法/非法迁移和再次邀约路径。 |
+
+### 公共底座判断
+
+本轮命中公共底座 checklist：修改面试状态迁移、跨端 DTO、状态历史和共享 policy。
+
+已同步：
+
+1. 稳定状态仍复用 `packages/shared-kernel/src/status/interview.ts`。
+2. 展示 meta 已存在且无 `no_show`，本轮未新增爽约状态。
+3. transition policy 和 DTO 进入 `packages/shared-kernel`。
+4. 真实写入集中在 API domain service，controller 未散落状态机。
+
+未更新公共底座架构文档，原因：本轮没有改变依赖方向或模块边界，只是在既有 shared-kernel/contracts 和 API domain 下补面试状态机第一刀。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/shared-kernel typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel lint` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel build` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 先红后绿；红灯为面试记录缺 `statusHistory`/transition/reinvite 能力，修复后通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+### 服务状态
+
+本轮修改 API domain runtime 和 shared-kernel DTO/policy，但没有新增 HTTP endpoint。集成到主测环境后建议重启 API 3001，避免运行中的 in-memory service 仍使用旧 domain 代码。
+
+当前在隔离 API worktree 完成验证，未重启主测 API，避免影响其他端正在验收的服务。下一刀若新增面试 action endpoint，再同步验证 `/api/v1/health` 和目标接口。
+
+### 未完成风险 / 下一刀建议
+
+1. 当前仍是 in-memory repository；API 重启会丢面试记录和状态历史，正式持久化需后续 Prisma 任务。
+2. 本轮 transition source 暂按企业侧 operator 写入；求职者接受/拒绝、系统超时、平台代录应在下一刀按入口拆 `sourceType`。
+3. 本轮没有新增 HTTP endpoint；下一刀建议补最小 API：接受/拒绝/取消/超时/进入待面试/完成/录入通过或暂未通过/再次邀约。
+4. 当前未做消息、通知、待办、定时器；`accepted -> pending_interview` 的触发仅体现在 domain policy。
+5. 统一错误码和结构化 4xx 仍需后续错误 mapper 收口。
+
+### Git 状态
+
+提交前 `git status --short --branch` 应仅包含本轮允许文件：`packages/shared-kernel` 契约/type-test/README、`apps/api` domain/repository/test、本文档。
 
 ## 本轮交接：ENTERPRISE-APPLICATION-ACTIONS-API-01（2026-07-02）
 

@@ -270,6 +270,136 @@ function runEnterpriseApplicationActionsContract() {
   assert.notEqual(invited.status, ApplicationStatus.ContinueProcessing);
 }
 
+function runInterviewStateMachineContract() {
+  const domain = createDomain();
+  const scope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
+
+  domain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '进入邀约前置状态' });
+  const { interview } = domain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {
+    interviewTime: '2026-07-04T10:00:00.000Z',
+    interviewMethod: 'online',
+  });
+
+  assert.equal(interview.status, InterviewStatus.PendingConfirmation);
+  assert.equal(interview.statusHistory.at(-1)?.toStatus, InterviewStatus.PendingConfirmation);
+
+  const accepted = domain.transitionInterview(scope, interview.interviewId, {
+    status: InterviewStatus.Accepted,
+    remark: '求职者接受邀约',
+  });
+  assert.equal(accepted.status, InterviewStatus.Accepted);
+  assert.equal(accepted.statusHistory.at(-1)?.fromStatus, InterviewStatus.PendingConfirmation);
+  assert.equal(accepted.statusHistory.at(-1)?.toStatus, InterviewStatus.Accepted);
+
+  const pendingInterview = domain.transitionInterview(scope, interview.interviewId, {
+    status: InterviewStatus.PendingInterview,
+    remark: '到达面试日',
+  });
+  assert.equal(pendingInterview.status, InterviewStatus.PendingInterview);
+
+  const completed = domain.transitionInterview(scope, interview.interviewId, {
+    status: InterviewStatus.Completed,
+    remark: '面试已完成',
+  });
+  assert.equal(completed.status, InterviewStatus.Completed);
+
+  const passed = domain.transitionInterview(scope, interview.interviewId, {
+    status: InterviewStatus.Passed,
+    remark: '面试通过',
+  });
+  assert.equal(passed.status, InterviewStatus.Passed);
+
+  const reinvited = domain.reinviteEnterpriseApplicationInterview(scope, interview.interviewId, {
+    interviewTime: '2026-07-08T10:00:00.000Z',
+    interviewMethod: 'offline',
+    interviewAddress: '杭州市西湖区暖益路 1 号',
+    remark: '发起第二轮面试',
+  });
+  assert.equal(reinvited.previousInterview.status, InterviewStatus.Passed);
+  assert.equal(reinvited.interview.status, InterviewStatus.PendingConfirmation);
+  assert.notEqual(reinvited.interview.interviewId, interview.interviewId);
+
+  const createPendingInterview = () => {
+    const nextDomain = createDomain();
+    nextDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备面试流转路径' });
+
+    const result = nextDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
+
+    return { nextDomain, pendingInterview: result.interview };
+  };
+
+  for (const status of [
+    InterviewStatus.Rejected,
+    InterviewStatus.Expired,
+    InterviewStatus.Cancelled,
+    InterviewStatus.NotPassed,
+  ]) {
+    const { nextDomain, pendingInterview: nextInterview } = createPendingInterview();
+
+    if (status === InterviewStatus.NotPassed) {
+      nextDomain.transitionInterview(scope, nextInterview.interviewId, { status: InterviewStatus.Accepted });
+      nextDomain.transitionInterview(scope, nextInterview.interviewId, { status: InterviewStatus.PendingInterview });
+      nextDomain.transitionInterview(scope, nextInterview.interviewId, { status: InterviewStatus.Completed });
+    }
+
+    const terminal = nextDomain.transitionInterview(scope, nextInterview.interviewId, { status });
+    const nextRound = nextDomain.reinviteEnterpriseApplicationInterview(scope, terminal.interviewId, {});
+
+    assert.equal(nextRound.previousInterview.status, status);
+    assert.equal(nextRound.interview.status, InterviewStatus.PendingConfirmation);
+  }
+
+  const rejectedPathDomain = createDomain();
+  rejectedPathDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备拒绝路径' });
+  const { interview: rejectedInterview } = rejectedPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
+  const rejected = rejectedPathDomain.transitionInterview(scope, rejectedInterview.interviewId, {
+    status: InterviewStatus.Rejected,
+  });
+  assert.equal(rejected.status, InterviewStatus.Rejected);
+
+  const expiredPathDomain = createDomain();
+  expiredPathDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备超时路径' });
+  const { interview: expiredInterview } = expiredPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
+  const expired = expiredPathDomain.transitionInterview(scope, expiredInterview.interviewId, {
+    status: InterviewStatus.Expired,
+  });
+  assert.equal(expired.status, InterviewStatus.Expired);
+
+  const cancelledPathDomain = createDomain();
+  cancelledPathDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备取消路径' });
+  const { interview: cancelledInterview } = cancelledPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
+  const cancelled = cancelledPathDomain.transitionInterview(scope, cancelledInterview.interviewId, {
+    status: InterviewStatus.Cancelled,
+  });
+  assert.equal(cancelled.status, InterviewStatus.Cancelled);
+
+  const notPassedPathDomain = createDomain();
+  notPassedPathDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备暂未通过路径' });
+  const { interview: notPassedInterview } = notPassedPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
+  notPassedPathDomain.transitionInterview(scope, notPassedInterview.interviewId, {
+    status: InterviewStatus.Accepted,
+  });
+  notPassedPathDomain.transitionInterview(scope, notPassedInterview.interviewId, {
+    status: InterviewStatus.PendingInterview,
+  });
+  notPassedPathDomain.transitionInterview(scope, notPassedInterview.interviewId, {
+    status: InterviewStatus.Completed,
+  });
+  const notPassed = notPassedPathDomain.transitionInterview(scope, notPassedInterview.interviewId, {
+    status: InterviewStatus.NotPassed,
+  });
+  assert.equal(notPassed.status, InterviewStatus.NotPassed);
+
+  assert.throws(
+    () => domain.transitionInterview(scope, reinvited.interview.interviewId, { status: InterviewStatus.Completed }),
+    /Interview transition is not available/,
+  );
+  assert.throws(
+    () => domain.reinviteEnterpriseApplicationInterview(scope, reinvited.interview.interviewId, {}),
+    /Interview reinvite is not available/,
+  );
+}
+
 function runAdminApplicationLeadsContract() {
   const domain = createDomain();
   const service = new AdminApplicationLeadApplicationService(domain);
@@ -369,6 +499,7 @@ runMiniappResumeContract();
 runMiniappApplicationCreateContract();
 runEnterpriseApplicationsContract();
 runEnterpriseApplicationActionsContract();
+runInterviewStateMachineContract();
 runAdminApplicationLeadsContract();
 runAdminLeadStateMachineContract();
 

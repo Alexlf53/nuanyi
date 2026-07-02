@@ -335,6 +335,16 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
     return interview;
   }
 
+  getInterviewById(interviewId: string): ApplicationInterviewRecord | null {
+    return this.interviews.get(interviewId) ?? null;
+  }
+
+  listInterviewsByApplicationId(applicationId: string): ApplicationInterviewRecord[] {
+    return [...this.interviews.values()]
+      .filter((interview) => interview.applicationId === applicationId)
+      .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+  }
+
   saveLead(lead: ApplicationLeadRecord): ApplicationLeadRecord {
     this.leads.set(lead.leadId, lead);
 
