@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { AdminApplicationLeadApplicationService } from '../src/modules/apps/admin/application-leads/application-lead.application-service';
 import { EnterpriseApplicationApplicationService } from '../src/modules/apps/enterprise/applications/application.application-service';
 import { EnterpriseInterviewApplicationService } from '../src/modules/apps/enterprise/interviews/interview.application-service';
@@ -55,167 +53,18 @@ import {
   ResumeLeadPrismaWriteRepositoryPort,
   ResumeLeadPrismaWriteRepository,
 } from '../src/modules/domain/applications/resume-lead.prisma-write-repository';
-import { ResumeLeadRepository } from '../src/modules/domain/applications/resume-lead.repository';
 import { ApplicationStatus, DeliveryLeadStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 
-function createDomain() {
-  return new ResumeLeadDomainService(new ResumeLeadRepository());
-}
-
-function readWorkspaceFile(relativePath: string): string {
-  const candidates = [
-    resolve(process.cwd(), relativePath),
-    resolve(process.cwd(), '..', '..', relativePath),
-  ];
-  const filePath = candidates.find((candidate) => existsSync(candidate));
-
-  if (!filePath) {
-    throw new Error(`Workspace file not found: ${relativePath}`);
-  }
-
-  return readFileSync(filePath, 'utf8');
-}
-
-function readWorkspaceDirectory(relativePath: string): string[] {
-  const candidates = [
-    resolve(process.cwd(), relativePath),
-    resolve(process.cwd(), '..', '..', relativePath),
-  ];
-  const directoryPath = candidates.find((candidate) => existsSync(candidate));
-
-  if (!directoryPath) {
-    throw new Error(`Workspace directory not found: ${relativePath}`);
-  }
-
-  return readdirSync(directoryPath).sort();
-}
-
-function getPrismaModelBlock(schema: string, modelName: string): string {
-  const match = new RegExp(`model ${modelName} \\{([\\s\\S]*?)\\n\\}`).exec(schema);
-
-  if (!match) {
-    throw new Error(`Missing Prisma model ${modelName}`);
-  }
-
-  return match[1] as string;
-}
-
-function assertModelContains(schema: string, modelName: string, snippets: string[]) {
-  const block = getPrismaModelBlock(schema, modelName);
-
-  for (const snippet of snippets) {
-    assert.equal(
-      block.includes(snippet),
-      true,
-      `Expected Prisma model ${modelName} to include: ${snippet}`,
-    );
-  }
-}
-
-class PrismaReadyReadBoundaryRepository extends ResumeLeadRepository {
-  listInterviews(): ApplicationInterviewRecord[] {
-    throw new Error('Domain interview read path must use scoped repository queries');
-  }
-}
-
-class RecordingReadRepository implements ResumeLeadPrismaReadRepositoryPort {
-  readonly calls: string[] = [];
-
-  constructor(
-    private readonly fixtures: {
-      application: ApplicationRecord;
-      interviewModel: InterviewReadModel;
-      leadModel: { lead: ApplicationLeadRecord; application: ApplicationRecord };
-    },
-  ) {}
-
-  async listEnterpriseApplicationReadModels(companyId: string): Promise<ApplicationRecord[]> {
-    this.calls.push(`listEnterpriseApplicationReadModels:${companyId}`);
-
-    return [this.fixtures.application];
-  }
-
-  async getEnterpriseApplicationReadModel(companyId: string, applicationId: string): Promise<ApplicationRecord | null> {
-    this.calls.push(`getEnterpriseApplicationReadModel:${companyId}:${applicationId}`);
-
-    return applicationId === 'missing-application' ? null : this.fixtures.application;
-  }
-
-  async listEnterpriseInterviewReadModels(companyId: string): Promise<InterviewReadModel[]> {
-    this.calls.push(`listEnterpriseInterviewReadModels:${companyId}`);
-
-    return [this.fixtures.interviewModel];
-  }
-
-  async getEnterpriseInterviewReadModel(companyId: string, interviewId: string): Promise<InterviewReadModel | null> {
-    this.calls.push(`getEnterpriseInterviewReadModel:${companyId}:${interviewId}`);
-
-    return interviewId === 'missing-interview' ? null : this.fixtures.interviewModel;
-  }
-
-  async listCandidateInterviewReadModels(userId: string): Promise<InterviewReadModel[]> {
-    this.calls.push(`listCandidateInterviewReadModels:${userId}`);
-
-    return [this.fixtures.interviewModel];
-  }
-
-  async getCandidateInterviewReadModel(userId: string, interviewId: string): Promise<InterviewReadModel | null> {
-    this.calls.push(`getCandidateInterviewReadModel:${userId}:${interviewId}`);
-
-    return interviewId === 'missing-interview' ? null : this.fixtures.interviewModel;
-  }
-
-  async listAdminLeadReadModels(): Promise<Array<{ lead: ApplicationLeadRecord; application: ApplicationRecord }>> {
-    this.calls.push('listAdminLeadReadModels');
-
-    return [this.fixtures.leadModel];
-  }
-
-  async getAdminLeadReadModel(leadId: string): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord } | null> {
-    this.calls.push(`getAdminLeadReadModel:${leadId}`);
-
-    return leadId === 'missing-lead' ? null : this.fixtures.leadModel;
-  }
-}
-
-class RecordingWriteRepository implements ResumeLeadPrismaWriteRepositoryPort {
-  readonly calls: Array<{
-    action: 'createApplicationWithLead' | 'updateApplicationStatus' | 'inviteEnterpriseApplicationInterview';
-    application: ApplicationRecord;
-    lead?: ApplicationLeadRecord;
-    interview?: ApplicationInterviewRecord;
-  }> = [];
-
-  async createApplicationWithLead(input: {
-    application: ApplicationRecord;
-    lead: ApplicationLeadRecord;
-  }): Promise<{ application: ApplicationRecord; lead: ApplicationLeadRecord }> {
-    this.calls.push({ action: 'createApplicationWithLead', ...input });
-
-    return input;
-  }
-
-  async updateApplicationStatus(input: { application: ApplicationRecord }): Promise<ApplicationRecord> {
-    this.calls.push({ action: 'updateApplicationStatus', application: input.application });
-
-    return input.application;
-  }
-
-  async inviteEnterpriseApplicationInterview(input: {
-    application: ApplicationRecord;
-    interview: ApplicationInterviewRecord;
-  }): Promise<{ application: ApplicationRecord; interview: ApplicationInterviewRecord }> {
-    this.calls.push({
-      action: 'inviteEnterpriseApplicationInterview',
-      application: input.application,
-      interview: input.interview,
-    });
-
-    return input;
-  }
-}
-
+import {
+  assertModelContains,
+  createDomain,
+  PrismaReadyReadBoundaryRepository,
+  readWorkspaceDirectory,
+  readWorkspaceFile,
+  RecordingReadRepository,
+  RecordingWriteRepository,
+} from './support/resume-lead-test-support';
 async function runInterviewStateMachineContract() {
   const domain = createDomain();
   const scope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
