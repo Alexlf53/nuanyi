@@ -120,9 +120,9 @@
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
 | 小习 | `API-APPLICATION-PRISMA-WRITE-UOW-01` | 只做投递创建、面试动作、线索动作的 Prisma 写事务和 status history/follow record 原子写入；不混 RBAC/session、foundation audit-log、残疾人认证契约或 shared-kernel DTO/状态机变更。 |
-| 小蒋 | 待派 | 等 API/shared-kernel 收口再次邀约正式表单契约或残疾人认证共享契约；未收口前不自造字段。 |
-| 小毛 | 待派 | 等 API/shared-kernel 定残疾人认证状态、DTO、权限、日志和材料访问契约；未收口前不接真实接口。 |
-| 小邓 | 待派 | 等 API/shared-kernel 定残疾人认证当前详情 DTO、材料上传/访问和审核结果；未收口前不上传材料、不展示审核进度。 |
+| 小蒋 | `ENTERPRISE-APPLICATIONS-INTERVIEWS-E2E-UX-POLISH-01` | 只做收到的简历/面试页加载态、空态、失败态、动作反馈、防重复和安全中文错误提示 polish；不新增 API/DTO/状态机。 |
+| 小毛 | `ADMIN-LEAD-POOL-AUDIT-ACCEPTANCE-GUARD-01` | 补投递线索池和审核壳验收守卫/回归清单；不接真实残疾人认证 API，不新增状态/权限/DTO。 |
+| 小邓 | `MP-APPLICATION-INTERVIEW-ACCEPTANCE-UX-POLISH-01` | 只做投递记录/详情/面试动作的加载态、空态、失败态、动作防重复和 source guard；不接残疾人认证真实流程。 |
 
 简历 P0 收口后的下一条业务主线：`DISABILITY-CERTIFICATION-REAL-AUDIT-01`。顺序为 API/shared-kernel 先定残疾人认证状态、DTO、权限、日志、材料访问契约，再由平台端把当前残疾人认证审核页壳接真实 API；企业端/小程序不抢先改。
 

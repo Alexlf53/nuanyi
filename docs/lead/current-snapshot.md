@@ -52,7 +52,7 @@
    - `pnpm --filter @nuanyi/mp build`
    - `pnpm --filter @nuanyi/mp build:mp-weixin`
    - `git diff --check`
-6. 当前 `main` ahead `origin/main` 58 个本地提交，推送状态以 `git status --short --branch` 为准。
+6. 当前 `main` ahead `origin/main` 59 个本地提交，推送状态以 `git status --short --branch` 为准。
 
 ## 3. 长期工位
 
@@ -89,9 +89,9 @@
 1. 本地 `main` 已完成 API 面试/投递/线索 Prisma schema migration、Job/job audit migration history、Prisma read adapter、企业端面试动作 API、企业端再次邀约表单契约缺口规格和简历/面试验收守卫、平台端线索动作反馈/E2E polish、平台端残疾人认证真实审核准备和审核壳组件化边界、小程序面试接受/拒绝动作、投递/面试端内 E2E polish、残疾人认证入口缺口规格和入口 UX polish，尚未推送远端；push 前如用户要验收，应重启主测 API、企业端、平台端并确认 HTTP 200/health；小程序需用主仓 `apps/mp/dist/build/mp-weixin` 重新导入/刷新微信开发者工具。
 2. 下一轮派工：
    - API：推进 `API-APPLICATION-PRISMA-WRITE-UOW-01`，只做投递创建、面试动作、线索动作的 Prisma 写事务和 status history/follow record 原子写入；不混 RBAC/session、foundation audit-log、残疾人认证契约或 shared-kernel DTO/状态机变更。
-   - 企业端：当前无新的前端可安全抢跑项；等待 API/shared-kernel 收口再次邀约正式表单契约或残疾人认证共享契约。
-   - 平台端：当前无新的真实接入项；等待 API/shared-kernel 定残疾人认证状态、DTO、权限、日志和材料访问契约后，再接真实接口或抽审核壳组件。
-   - 小程序：当前无新的真实接入项；等待 API/shared-kernel 定残疾人认证当前详情 DTO、材料上传/访问和审核结果后，再接真实流程。
+   - 企业端：推进 `ENTERPRISE-APPLICATIONS-INTERVIEWS-E2E-UX-POLISH-01`，只做收到的简历/面试页加载态、空态、失败态、动作反馈、防重复和安全中文错误提示 polish，不新增 API/DTO/状态机。
+   - 平台端：推进 `ADMIN-LEAD-POOL-AUDIT-ACCEPTANCE-GUARD-01`，补投递线索池和审核壳验收守卫/回归清单，不接真实残疾人认证 API，不新增状态/权限/DTO。
+   - 小程序：推进 `MP-APPLICATION-INTERVIEW-ACCEPTANCE-UX-POLISH-01`，只做投递记录/详情/面试动作的加载态、空态、失败态、动作防重复和 source guard，不接残疾人认证真实流程。
 3. 简历 P0 完成后，下一条业务主线切到“残疾人认证真实接入”：先由 API/shared-kernel 定残疾人认证状态、DTO、权限、日志、材料访问契约，再让平台端把当前页面壳接真实 API；不要继续只在页面壳 mock 上打磨。
 4. 所有同学下一任务必须在固定 cwd 内从最新 `main` 同步后切新分支；完成前更新各自 handoff、跑最小验证、必要时重启服务。
 5. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
