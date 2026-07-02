@@ -13,9 +13,105 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端大页面低风险配置抽离 |
-| 当前任务 | `ENTERPRISE-LARGE-PAGE-COMPONENT-CLEANUP-01` |
-| 任务状态 | 已抽出 interviews 大页面的 summary/filter/columns/timeline 配置，页面行为不变 |
+| 当前主线 | 企业端 jobs 大页面低风险结构拆分 |
+| 当前任务 | `ENTERPRISE-JOBS-BOARD-CONFIG-SPLIT-01` / `ENTERPRISE-JOBS-BOARD-DIALOGS-SPLIT-01` / `ENTERPRISE-JOBS-BOARD-GUARD-01` |
+| 任务状态 | 已抽出 jobs 页面配置、Drawer 视图壳和 lint guard，页面行为与薪资口径不变 |
+
+## 2026-07-02 `ENTERPRISE-JOBS-BOARD-CONFIG-SPLIT-01` / `ENTERPRISE-JOBS-BOARD-DIALOGS-SPLIT-01` / `ENTERPRISE-JOBS-BOARD-GUARD-01` 企业端 jobs 大页面结构拆分
+
+任务状态：已完成；已按 jobs 任务包拆出筛选/Tab/列配置、编辑与详情 Drawer 视图壳，并补 jobs 专属 guard，未混入新业务。
+
+基线：
+
+1. Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+2. 分支：`refactor/enterprise-jobs-board-cleanup-20260702`
+3. 本轮从最新本地 `main` `e842bd4` 切出干净企业端分支；未沿用上一刀 `refactor/enterprise-large-page-component-cleanup-20260702` 继续叠。
+
+公共底座判断：
+
+1. 本轮只做企业端低风险结构拆分，不改职位状态机业务口径、不改薪资字段口径、不接新 API。
+2. 不改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+3. 页面仍不直接 `fetch`、不直接拼接口 URL；职位读写与 salary payload 继续走 `jobs/job-management-adapter.ts`。
+4. 继续守住：不引入 `ContinueProcessing/继续处理中` 当前态，不引入 `no_show/爽约/已爽约`。
+
+当前已完成改动：
+
+1. 新增 jobs 页面配置文件：
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.config.tsx`
+   - 收拢：
+     - `initialQuery`、`JobEditorValues`、`JobQueryFormValues`、`JobPublishTabKey`
+     - 审核状态 / 上架状态 meta、操作文案 map
+     - 经验 / 学历 / 无障碍标签选项
+     - query normalize、Tab 过滤/排序、列表筛选 helper
+     - `createJobColumns`
+     - `renderJobFilterForm`
+     - `renderJobsTableEmpty`
+     - 详情格式化 helper 与 `toJobDraftInput`
+2. 新增 jobs Drawer 视图文件：
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.dialogs.tsx`
+   - 收拢：
+     - `JobEditorFormContent`
+     - `JobDetailDrawerContent`
+     - `RichTextDescriptionInput`
+     - `JobDetailField`
+   - 页面保留 Drawer 开关、保存/提审 handler、校验函数，不改 action payload。
+3. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - 页面收口为数据加载、提交/刷新、Drawer 状态和权限判断。
+   - 主文件行数从 `1190` 行降到 `426` 行。
+   - 不再内联 jobs 状态 meta、筛选 options、表格列、Drawer 详情块和富文本模板按钮。
+4. 新增 jobs cleanup guard：
+   - `apps/enterprise-web/scripts/verify-jobs-board-cleanup.mjs`
+   - 接入 `apps/enterprise-web/package.json` 的 `lint`
+   - 守住：
+     - `jobs-management-board.tsx` 不重新吸收状态 meta、薪资月数字典、API/request token
+     - 主页面不直接出现 `/enterprise/jobs`、`requestEnterpriseJobApi`、`fetch(`
+     - 视图壳留在 `jobs-management-board.dialogs.tsx`
+5. 未改 `jobs/job-management-adapter.ts` 的动作语义、salary payload、面议逻辑、审核流转或字段字典。
+
+未触碰：
+
+1. 未改职位状态机、薪资面议/薪资范围/月数字段规则。
+2. 未改职位发布/编辑/上下架/删除 request body 和提审流程。
+3. 未把 jobs API client 或 action request 迁入页面。
+4. 未改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含：
+   - `Enterprise time filter standard guard passed.`
+   - `Enterprise resume field dictionary alignment guard passed.`
+   - `Enterprise application action boundary guard passed.`
+   - `Enterprise interview status alignment guard passed.`
+   - `Enterprise resume/interview acceptance guard passed.`
+   - `Enterprise applications/interviews e2e UX polish guard passed.`
+   - `Enterprise resume adapter CR fix guard passed.`
+   - `Enterprise jobs board cleanup guard passed.`
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/jobs`、`/dashboard`、`/applications`、`/interviews` 路由正常生成。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/jobs` 运行时代码与页面结构，按协议需重启/确认当前 worktree 临时服务。
+2. 已从当前 worktree 启动临时 enterprise-web 服务：
+   - 命令：`pnpm --filter @nuanyi/enterprise-web exec next dev -p 3102`
+   - 地址：`http://127.0.0.1:3102`
+   - 会话 PID：`72638`
+3. 探活结果：
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/dashboard`：HTTP 200
+4. 依赖状态：
+   - 本轮主要验证页面结构拆分与本地路由可用性；jobs 页面数据仍按当前企业端 adapter 配置走 mock/API source 选择。
+5. 交付前已停止该临时服务，避免与主测 3002 混淆：
+   - 停止命令：`kill 38759`
+   - 复查：`lsof -n -P -iTCP:3102 -sTCP:LISTEN` 无监听结果
+
+风险和后续：
+
+1. `jobs-management-board.config.tsx` 目前同时承载 view contract、筛选与列配置；若后续继续清理，可再小刀拆成 `jobs-management-board.filters.tsx` / `jobs-management-board.columns.tsx`，但本轮先控制范围。
+2. `jobs/job-management-adapter.ts` 仍是 jobs 页的读写 facade；当前 guard 只阻止页面重新吸收 API/request/salary dictionary 逻辑，不处理 adapter 内部进一步拆分。
+3. 当前 jobs 的经验/学历选项仍沿用既有职位页口径；如后续老梁要求 jobs 字段字典进一步对齐，需要单开任务，不与本轮结构拆分混做。
+4. 若后续继续抽 jobs summary cards 或更细的 action panel，可沿用本轮 page-local module 模式，不要再塞回主页面。
 
 ## 2026-07-02 `ENTERPRISE-LARGE-PAGE-COMPONENT-CLEANUP-01` 企业端大页面低风险组件/配置抽离
 
