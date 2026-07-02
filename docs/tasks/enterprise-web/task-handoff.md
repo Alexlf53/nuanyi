@@ -13,9 +13,102 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端面试动作 API 接入 |
-| 当前任务 | `ENTERPRISE-INTERVIEW-ACTIONS-API-INTEGRATION-01` |
-| 任务状态 | `/interviews` 已切真实动作 API；按钮可见性继续走 shared-kernel 九态 + adapter helper，成功后刷新列表和详情 |
+| 当前主线 | 企业端再次邀约表单契约缺口规格 |
+| 当前任务 | `ENTERPRISE-INTERVIEW-REINVITE-FORM-GAP-SPEC-01` |
+| 任务状态 | 已补规格、轻量提示和守卫；再次邀约仍走真实 API 最小兼容，不前端假造表单契约 |
+
+## 2026-07-02 `ENTERPRISE-INTERVIEW-REINVITE-FORM-GAP-SPEC-01` 企业端再次邀约表单契约缺口规格
+
+任务状态：已完成；已输出再次邀约契约缺口规格，页面只增加低噪音提示，仍保持真实动作 API 最小兼容。
+
+基线：
+
+1. Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+2. 分支：`docs/enterprise-interview-reinvite-form-gap-20260702`
+3. 本地 `main` 已包含 interview action API 接入基线：`2ad33b5`
+
+公共底座判断：
+
+1. 本轮命中再次邀约 request DTO、字段语义和错误码边界，但用户明确要求不改 API/shared-kernel；因此本轮只做规格、低噪音提示和守卫，不下沉跨端契约变更。
+2. 企业端继续遵守：
+   - 页面不直接 `fetch`
+   - 页面不直接拼 `/enterprise/interviews/:id/actions/...`
+   - 页面不散落再次邀约 request 字段
+3. shared-kernel / API 若后续确认正式表单契约，应由独立任务推进。
+
+当前已完成改动：
+
+1. 新增规格文档：
+   - `docs/tasks/enterprise-web/interview-reinvite-form-gap-spec.md`
+   - 明确记录：
+     - 当前按钮可见性
+     - adapter action 行为
+     - `reinvite` 空 body 最小兼容
+     - 成功后刷新新 `interviewId`
+     - 需要 API/shared-kernel 后续确认的 DTO 字段、校验规则、默认值、错误码和交互
+2. `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-management-adapter.ts`
+   - 新增 `InterviewReinviteFormGapPolicy`
+   - 新增 `getInterviewReinviteFormGapPolicy()`
+   - 当前明确标记：
+     - `mode: 'minimal_api_compatible'`
+     - 页面提示文案
+     - 规格文档路径
+3. `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.tsx`
+   - 在可再次邀约状态的 Drawer“备注与跟进”区域增加低噪音提示：
+     - 当前再次邀约走最小 API 兼容
+     - 若需重新填写面试安排，等待后续契约收口
+   - 未禁用已接入动作
+   - 未新增前端再次邀约表单
+4. `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.typecheck.ts`
+   - 增加守卫：
+     - 再次邀约 gap policy 必须明确为 `minimal_api_compatible`
+     - policy 必须指向规格文档
+     - `reinvite` request body 仍必须保持空对象最小兼容
+5. `apps/enterprise-web/scripts/verify-interview-status-align.mjs`
+   - 增加静态守卫：
+     - 页面必须通过 `getInterviewReinviteFormGapPolicy()` 读提示
+     - 页面不得散落 `addressOrLink / contactPhone / contactName / scheduledAt / contactMethod`
+     - adapter 必须集中导出 reinvite form gap policy
+
+未触碰：
+
+1. 未改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增或修改真实面试动作 endpoint。
+3. 未把再次邀约表单当成已完成功能落进 TSX。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；输出：
+   - `Enterprise time filter standard guard passed.`
+   - `Enterprise resume field dictionary alignment guard passed.`
+   - `Enterprise application action boundary guard passed.`
+   - `Enterprise interview status alignment guard passed.`
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/interviews` 路由正常生成。
+4. `git diff --check`：通过。
+
+服务刷新：
+
+1. 本轮新增了 `/interviews` 运行时低噪音提示，不属于纯文档/纯守卫；已主动停止旧的 3002 enterprise-web 进程，并从当前 worktree 重新启动企业端服务，不复用旧进程。
+2. 当前 3002 进程：
+   - PID：`71772`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 当前服务地址：`http://127.0.0.1:3002/interviews`
+4. `curl -I --connect-timeout 5 http://127.0.0.1:3002/interviews`：HTTP 200。
+5. 当前启动口径：
+   - `NEXT_PUBLIC_ENTERPRISE_INTERVIEW_API_SOURCE=api`
+   - `NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED=true`
+   - `NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE=api`
+   - `NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED=true`
+6. 依赖 API 状态：
+   - 再次邀约仍走真实 interview action API
+   - 企业端没有自造再次邀约表单 request body
+
+风险和后续：
+
+1. 当前规格已经明确：企业端不得自行决定最终使用 `addressOrLink/contactPhone/contactName` 还是 `interviewAddress/contactMobile` 等命名，必须等待 shared-kernel/API 对外契约统一。
+2. 当前页面提示只说明“最小 API 兼容”，未提供重填表单；后续若产品确认必须重填安排，应按 spec 新开 API/shared-kernel/企业端协同任务。
+3. 当前 shared-kernel 的 `InterviewActionRequestDto` 只暴露 `remark/scheduledAt/contactMethod`，而 domain 已有更完整的邀约字段来源；这是后续优先补齐的跨端契约缺口。
 
 ## 2026-07-02 `ENTERPRISE-INTERVIEW-ACTIONS-API-INTEGRATION-01` 企业端面试动作 API 接入
 

@@ -19,6 +19,7 @@ import {
   getInterviewActionExecutionReadiness,
   getInterviewActionRequestPath,
   getInterviewDetail,
+  getInterviewReinviteFormGapPolicy,
   getInterviewReadSource,
   getInterviewStatusPresentation,
   interviewStatusOptions,
@@ -50,6 +51,7 @@ for (const status of allStatuses) {
 
 const mappedApiDetail = mapEnterpriseInterviewDtoForTypecheck(createInterviewDetailDto());
 const fieldGapPolicy = getInterviewApiFieldGapPolicy();
+const reinviteFormGapPolicy = getInterviewReinviteFormGapPolicy();
 if (mappedApiDetail.status !== InterviewStatus.PendingConfirmation) {
   throw new Error('Interview API detail mapper must preserve shared-kernel status.');
 }
@@ -70,6 +72,15 @@ if (fieldGapPolicy.ownerLabelFallback !== '企业招聘负责人') {
 }
 if (fieldGapPolicy.methodFilterSource !== 'adapter_post_filter') {
   throw new Error('Interview method filter gap must stay adapter-owned until API query support lands.');
+}
+if (reinviteFormGapPolicy.mode !== 'minimal_api_compatible') {
+  throw new Error('Interview reinvite form gap policy must remain explicit about minimal API compatibility before contract lands.');
+}
+if (!reinviteFormGapPolicy.summary.includes('最小 API 兼容')) {
+  throw new Error('Interview reinvite form gap policy must explain the current minimal API compatible boundary.');
+}
+if (reinviteFormGapPolicy.specPath !== 'docs/tasks/enterprise-web/interview-reinvite-form-gap-spec.md') {
+  throw new Error('Interview reinvite form gap policy must point to the tracked spec document.');
 }
 
 const sessionContext = createEnterpriseInterviewSessionContext(createSession());
@@ -162,6 +173,9 @@ if (reinviteRequest.path !== '/enterprise/interviews/interview-typecheck-1/actio
 }
 if (reinviteRequest.method !== 'POST') {
   throw new Error('Interview action request builder must keep POST method.');
+}
+if (Object.keys(reinviteRequest.body).length !== 0) {
+  throw new Error('Interview reinvite request must remain empty-body minimal compatibility until contract lands.');
 }
 
 const actionExecutionReadiness = getInterviewActionExecutionReadiness();

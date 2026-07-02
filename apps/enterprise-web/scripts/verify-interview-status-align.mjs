@@ -49,6 +49,10 @@ if (!boardFileContent.includes('executeEnterpriseInterviewAction')) {
   violations.push('src/features/enterprise-pages/interviews-management-board.tsx: interview actions must execute through adapter helper.');
 }
 
+if (!boardFileContent.includes('getInterviewReinviteFormGapPolicy')) {
+  violations.push('src/features/enterprise-pages/interviews-management-board.tsx: reinvite form gap hint must come from adapter policy.');
+}
+
 if (boardFileContent.includes('/enterprise/interviews/')) {
   violations.push('src/features/enterprise-pages/interviews-management-board.tsx: page must not hardcode enterprise interview action URLs.');
 }
@@ -67,6 +71,16 @@ if (!boardFileContent.includes('interviewStatusOptions')) {
   violations.push('src/features/enterprise-pages/interviews-management-board.tsx: page must consume adapter interviewStatusOptions.');
 }
 
+if (boardFileContent.includes('buildInterviewActionRequest(')) {
+  violations.push('src/features/enterprise-pages/interviews-management-board.tsx: page must not build interview action requests directly.');
+}
+
+for (const token of ['scheduledAt:', 'contactMethod:', 'contactName:', 'contactPhone:', 'addressOrLink:']) {
+  if (boardFileContent.includes(token)) {
+    violations.push(`src/features/enterprise-pages/interviews-management-board.tsx: reinvite request field payload token "${token}" must not be authored in page TSX before contract lands.`);
+  }
+}
+
 if (!adapterFileContent.includes('Object.values(InterviewStatus)')) {
   violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: status options must derive from InterviewStatus.');
 }
@@ -77,6 +91,10 @@ if (!adapterFileContent.includes('export async function getInterviewDetail')) {
 
 if (!adapterFileContent.includes('export function getInterviewApiFieldGapPolicy')) {
   violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: adapter must expose centralized API field gap policy.');
+}
+
+if (!adapterFileContent.includes('export function getInterviewReinviteFormGapPolicy')) {
+  violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: adapter must expose reinvite form gap policy.');
 }
 
 if (!adapterFileContent.includes('NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED')) {

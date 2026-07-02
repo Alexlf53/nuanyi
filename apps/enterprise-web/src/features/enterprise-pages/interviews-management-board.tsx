@@ -44,6 +44,7 @@ import {
   getInterviewActionExecutionReadiness,
   getInterviewDetail,
   getInterviewMethodLabel,
+  getInterviewReinviteFormGapPolicy,
   getInterviewReadSource,
   getInterviewStatusPresentation,
   getInterviewSummaryMetrics,
@@ -95,6 +96,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   const [queryForm] = Form.useForm<InterviewListQuery>();
   const sessionContext = useMemo(() => createEnterpriseInterviewSessionContext(session), [session]);
   const fieldGapPolicy = useMemo(() => getInterviewApiFieldGapPolicy(), []);
+  const reinviteFormGapPolicy = useMemo(() => getInterviewReinviteFormGapPolicy(), []);
   const [interviewRows, setInterviewRows] = useState<InterviewRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [detailOpen, setDetailOpen] = useState(false);
@@ -451,6 +453,13 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
                 <Descriptions.Item label="面试备注">{detailInterview.remark}</Descriptions.Item>
                 <Descriptions.Item label="最近动态">{detailInterview.latestNote}</Descriptions.Item>
               </Descriptions>
+              {detailInterview.status === InterviewStatus.Rejected
+                || detailInterview.status === InterviewStatus.Cancelled
+                || detailInterview.status === InterviewStatus.Expired
+                || detailInterview.status === InterviewStatus.Passed
+                || detailInterview.status === InterviewStatus.NotPassed ? (
+                  <Typography.Text type="secondary">{reinviteFormGapPolicy.summary}</Typography.Text>
+                ) : null}
             </InterviewDetailSection>
 
             <InterviewDetailSection title="状态历史">

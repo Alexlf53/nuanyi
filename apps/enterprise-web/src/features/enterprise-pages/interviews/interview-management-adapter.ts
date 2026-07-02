@@ -65,6 +65,12 @@ export interface InterviewActionFeedback {
   interviewStatus?: InterviewStatus;
 }
 
+export interface InterviewReinviteFormGapPolicy {
+  mode: 'minimal_api_compatible';
+  summary: string;
+  specPath: string;
+}
+
 export interface InterviewStatusPresentation {
   label: string;
   description: string;
@@ -213,6 +219,12 @@ const interviewApiFieldGapPolicy: InterviewApiFieldGapPolicy = {
   contactLabelFallback: '待补充',
   contactPhoneFallback: '待补充',
   methodFilterSource: 'adapter_post_filter',
+};
+
+const interviewReinviteFormGapPolicy: InterviewReinviteFormGapPolicy = {
+  mode: 'minimal_api_compatible',
+  summary: '再次邀约当前走最小 API 兼容；若需重新填写面试安排，等待后续契约收口。',
+  specPath: 'docs/tasks/enterprise-web/interview-reinvite-form-gap-spec.md',
 };
 
 const mockInterviewDetails: InterviewDetail[] = [
@@ -592,6 +604,10 @@ export function getInterviewReadSource(): 'api' | 'mock' {
 
 export function getInterviewApiFieldGapPolicy(): InterviewApiFieldGapPolicy {
   return interviewApiFieldGapPolicy;
+}
+
+export function getInterviewReinviteFormGapPolicy(): InterviewReinviteFormGapPolicy {
+  return interviewReinviteFormGapPolicy;
 }
 
 export function getInterviewStatusPresentation(status: InterviewStatus): InterviewStatusPresentation {
