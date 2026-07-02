@@ -14,8 +14,103 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | API 健康闸口代码优化任务包 |
-| 任务状态 | 已完成 domain service 两步拆分与 resume lead contract 测试拆分，验证通过 |
+| 当前任务 | API 健康闸口测试/guard 收口任务包 |
+| 任务状态 | 已完成 test support 抽取、diagnostics contract 加固、resume lead facade guard，验证通过 |
+
+## 本轮交接：API 健康闸口测试/guard 收口任务包（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`refactor/api-health-gate-test-support-20260702`
+- 基线：本地 `main` 的 `82b3181 docs(mp): record health gate cleanup verification`
+
+本轮只做测试组织和 source/contract guard：未改生产代码，未改业务状态机口径，未新增状态/权限/DTO，未接平台线索写事务，未改前端，未改 Prisma schema/migration，未让 foundation import domain，未推送。
+
+### 任务 1：API-RESUME-LEAD-TEST-SUPPORT-SPLIT-01
+
+提交：`5c25e76 refactor(api): extract resume lead test support`
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/test/support/resume-lead-test-support.ts` | 新增 resume lead contract test support，集中 `createDomain`、workspace file/directory reader、Prisma model 断言、`PrismaReadyReadBoundaryRepository`、`RecordingReadRepository`、`RecordingWriteRepository`。 |
+| `apps/api/test/resume-lead-*-contract.test.ts` | 五个拆分后的 resume lead contract 文件改为 import 共享 support，保留各自单文件 runner 与原断言语义。 |
+
+验收覆盖：
+
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-miniapp-application-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-enterprise-application-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-interview-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-admin-leads-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-prisma-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts`
+
+### 任务 2：API-FOUNDATION-DIAGNOSTICS-REGISTRY-HARDEN-01
+
+提交：`9152197 test(api): harden diagnostics registry contracts`
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/test/foundation-diagnostics-contract.test.ts` | 新增 `assertDiagnosticItemShape`，明确锁住 `key/status/details` shape；加强 registry 多 provider 收集、root composition 聚合 `resumeLead.persistence`、health collect 失败旧字段兼容与 degraded item 断言。 |
+
+边界仍保持：`foundation/diagnostics` 与 `foundation/health` 不 import domain，domain diagnostic 聚合只在 root/app composition 层。
+
+### 任务 3：API-RESUME-DOMAIN-FACADE-GUARD-01
+
+提交：`f3dbe3d test(api): guard resume lead facade structure`
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/test/resume-lead-domain-structure-guard.test.ts` | 新增 source guard：断言 `resume-lead.domain-service.ts` 行数小于 700，application/interview split service 文件存在，关键 application/interview public methods 仍委托新 service，关键 implementation 不回流 facade。 |
+| `apps/api/package.json` | 将 `resume-lead-domain-structure-guard.test.ts` 纳入 `pnpm --filter @nuanyi/api test`。 |
+
+当前行数：
+
+- `apps/api/src/modules/domain/applications/resume-lead.domain-service.ts`：555 行。
+- `apps/api/test/support/resume-lead-test-support.ts`：170 行。
+- `apps/api/test/resume-lead-domain-structure-guard.test.ts`：79 行。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-domain-structure-guard.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-miniapp-application-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-enterprise-application-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-interview-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-admin-leads-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-prisma-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过，已包含新增 facade guard。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+本轮未触碰 shared-kernel，未跑 shared-kernel typecheck/lint/build；未触碰 Prisma schema/migration，未跑 `prisma validate`。
+
+### 服务状态
+
+本轮为纯测试文件、test support 和 package test 脚本变更，不影响 API runtime。主测 API 3001 无需因本轮重启；若老梁集成后想复核，可沿用已启动服务检查 `GET http://127.0.0.1:3001/api/v1/health`。
+
+### 风险 / 未完成事项
+
+1. facade guard 是 source-level 宽松检查，避免 1000+ 行回流和 application/interview implementation 回流；它不替代行为 contract，行为仍由 resume lead contract runner 覆盖。
+2. `resume-lead-prisma-contract.test.ts` 仍较大，后续可再做 Prisma read/write/schema 二级拆分；本轮只抽共享 support，避免混入更多重排。
+3. API `lint` 当前只扫 `src/**/*.{ts,tsx}`，测试文件主要由 `tsx` runner 和 `typecheck` 覆盖；如后续要 lint test，可另起配置任务。
+
+### Git 状态
+
+本轮完成后分支应包含三个小步提交：
+
+1. `5c25e76 refactor(api): extract resume lead test support`
+2. `9152197 test(api): harden diagnostics registry contracts`
+3. `f3dbe3d test(api): guard resume lead facade structure`
+
+完成 handoff 提交后，`git status --short --branch` 应为 `refactor/api-health-gate-test-support-20260702` clean。
 
 ## 本轮交接：API 健康闸口代码优化任务包（2026-07-02）
 
