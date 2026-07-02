@@ -1,6 +1,13 @@
 import type { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 import type {
+  AdminApplicationLeadQueryDto,
+  ApplicationLeadSource,
+  DeliveryLeadStatus,
+  EnterpriseApplicationQueryDto,
+} from '@nuanyi/shared-kernel';
+import type {
   ApplicationRecord,
+  ApplicationLeadRecord,
   ApplicationStatusHistoryRecord,
   InterviewReadFilter,
   InterviewReadModel,
@@ -65,7 +72,47 @@ export interface PrismaInterviewReadRowLike {
   application: PrismaApplicationReadRowLike;
 }
 
+export interface PrismaApplicationLeadFollowRecordRowLike {
+  id: string;
+  contactTarget: 'candidate' | 'enterprise';
+  contactResult: string;
+  note: string | null;
+  demandTags: string[];
+  nextFollowAt: PrismaDateLike | null;
+  operatorId: string;
+  createdAt: PrismaDateLike;
+}
+
+export interface PrismaApplicationLeadReadRowLike {
+  id: string;
+  applicationId: string;
+  source: string;
+  userId: string;
+  candidateName: string | null;
+  candidateMobileMasked: string | null;
+  companyId: string;
+  companyName: string;
+  jobId: string;
+  jobTitle: string;
+  applicationStatus: string;
+  leadStatus: string;
+  statusStartedAt: PrismaDateLike;
+  assignedTo: string | null;
+  assignedStaffId: string | null;
+  nextFollowAt: PrismaDateLike | null;
+  timeoutType: string | null;
+  priority: 'normal' | 'high';
+  latestRemark: string | null;
+  completionReason: string | null;
+  createdAt: PrismaDateLike;
+  updatedAt: PrismaDateLike;
+  followRecords: PrismaApplicationLeadFollowRecordRowLike[];
+  application: PrismaApplicationReadRowLike;
+}
+
 export type PrismaInterviewReadWhereInput = Record<string, unknown>;
+export type PrismaApplicationReadWhereInput = Record<string, unknown>;
+export type PrismaApplicationLeadReadWhereInput = Record<string, unknown>;
 
 export const interviewReadPrismaInclude = {
   application: {
@@ -77,6 +124,23 @@ export const interviewReadPrismaInclude = {
 };
 
 export const interviewReadPrismaOrderBy = { updatedAt: 'desc' } as const;
+
+export const applicationLeadReadPrismaInclude = {
+  application: {
+    include: {
+      statusHistory: true,
+    },
+  },
+  followRecords: true,
+};
+
+export const applicationLeadReadPrismaOrderBy = { updatedAt: 'desc' } as const;
+
+export const applicationReadPrismaInclude = {
+  statusHistory: true,
+};
+
+export const applicationReadPrismaOrderBy = { updatedAt: 'desc' } as const;
 
 export function buildEnterpriseInterviewReadWhere(
   companyId: string,
@@ -118,6 +182,206 @@ export function mapPrismaInterviewReadRowToReadModel(row: PrismaInterviewReadRow
       statusHistory: row.statusHistory.map(mapInterviewStatusHistoryRow),
       createdAt: toIsoString(row.createdAt),
       updatedAt: toIsoString(row.updatedAt),
+    },
+    application: mapApplicationReadRow(row.application),
+  };
+}
+
+export function buildEnterpriseApplicationReadWhere(
+  companyId: string,
+  filter: EnterpriseApplicationQueryDto,
+): PrismaApplicationReadWhereInput {
+  const where: PrismaApplicationReadWhereInput = {
+    companyId,
+  };
+  const keyword = filter.keyword?.trim();
+  const candidateName = filter.candidateName?.trim();
+  const jobTitle = filter.jobTitle?.trim();
+  const status = filter.status?.trim();
+  const experience = (filter.resumeExperience ?? filter.experience)?.trim();
+  const education = (filter.resumeEducation ?? filter.education)?.trim();
+  const and: PrismaApplicationReadWhereInput[] = [];
+
+  if (keyword) {
+    and.push({
+      OR: [
+        { id: { contains: keyword, mode: 'insensitive' } },
+        { jobTitle: { contains: keyword, mode: 'insensitive' } },
+        { companyName: { contains: keyword, mode: 'insensitive' } },
+        { resumeSnapshot: { path: ['basicInfo', 'name'], string_contains: keyword } },
+        { resumeSnapshot: { path: ['basicInfo', 'mobile'], string_contains: keyword } },
+      ],
+    });
+  }
+
+  if (candidateName) {
+    and.push({
+      resumeSnapshot: { path: ['basicInfo', 'name'], string_contains: candidateName },
+    });
+  }
+
+  if (jobTitle) {
+    and.push({ jobTitle: { contains: jobTitle, mode: 'insensitive' } });
+  }
+
+  if (status) {
+    and.push({ status });
+  }
+
+  if (experience) {
+    and.push({
+      resumeSnapshot: { path: ['basicInfo', 'workYears'], equals: experience },
+    });
+  }
+
+  if (education) {
+    and.push({
+      resumeSnapshot: { path: ['basicInfo', 'highestEducation'], equals: education },
+    });
+  }
+
+  if (and.length > 0) {
+    where.AND = and;
+  }
+
+  return where;
+}
+
+export function buildEnterpriseApplicationReadDetailWhere(
+  companyId: string,
+  applicationId: string,
+): PrismaApplicationReadWhereInput {
+  return {
+    id: applicationId,
+    companyId,
+  };
+}
+
+export function mapPrismaApplicationReadRowToRecord(row: PrismaApplicationReadRowLike): ApplicationRecord {
+  return mapApplicationReadRow(row);
+}
+
+export function buildAdminApplicationLeadReadWhere(
+  filter: AdminApplicationLeadQueryDto,
+): PrismaApplicationLeadReadWhereInput {
+  const and: PrismaApplicationLeadReadWhereInput[] = [];
+  const keyword = filter.keyword?.trim();
+  const candidateNameOrMobile = filter.candidateNameOrMobile?.trim();
+  const companyName = filter.companyName?.trim();
+  const jobTitle = filter.jobTitle?.trim();
+  const city = filter.city?.trim();
+
+  if (keyword) {
+    and.push({
+      OR: [
+        { candidateName: { contains: keyword, mode: 'insensitive' } },
+        { candidateMobileMasked: { contains: keyword, mode: 'insensitive' } },
+        { companyName: { contains: keyword, mode: 'insensitive' } },
+        { jobTitle: { contains: keyword, mode: 'insensitive' } },
+        {
+          application: {
+            OR: [
+              { resumeSnapshot: { path: ['basicInfo', 'name'], string_contains: keyword } },
+              { resumeSnapshot: { path: ['basicInfo', 'mobile'], string_contains: keyword } },
+            ],
+          },
+        },
+      ],
+    });
+  }
+
+  if (candidateNameOrMobile) {
+    and.push({
+      OR: [
+        { candidateName: { contains: candidateNameOrMobile, mode: 'insensitive' } },
+        { candidateMobileMasked: { contains: candidateNameOrMobile, mode: 'insensitive' } },
+        {
+          application: {
+            resumeSnapshot: { path: ['basicInfo', 'mobile'], string_contains: candidateNameOrMobile },
+          },
+        },
+      ],
+    });
+  }
+
+  if (companyName) {
+    and.push({ companyName: { contains: companyName, mode: 'insensitive' } });
+  }
+
+  if (jobTitle) {
+    and.push({ jobTitle: { contains: jobTitle, mode: 'insensitive' } });
+  }
+
+  if (filter.status) {
+    and.push({
+      OR: [
+        { leadStatus: filter.status },
+        { applicationStatus: filter.status },
+      ],
+    });
+  }
+
+  if (city) {
+    and.push({
+      application: {
+        resumeSnapshot: { path: ['jobExpectations'], array_contains: [{ cities: [city] }] },
+      },
+    });
+  }
+
+  if (filter.submittedFrom) {
+    and.push({ createdAt: { gte: filter.submittedFrom } });
+  }
+
+  if (filter.submittedTo) {
+    and.push({ createdAt: { lte: filter.submittedTo } });
+  }
+
+  return and.length > 0 ? { AND: and } : {};
+}
+
+export function buildAdminApplicationLeadReadDetailWhere(leadId: string): PrismaApplicationLeadReadWhereInput {
+  return { id: leadId };
+}
+
+export function mapPrismaApplicationLeadReadRowToReadModel(row: PrismaApplicationLeadReadRowLike): {
+  lead: ApplicationLeadRecord;
+  application: ApplicationRecord;
+} {
+  return {
+    lead: {
+      leadId: row.id,
+      applicationId: row.applicationId,
+      source: row.source as ApplicationLeadSource,
+      userId: row.userId,
+      candidateName: row.candidateName ?? undefined,
+      candidateMobileMasked: row.candidateMobileMasked ?? undefined,
+      companyId: row.companyId,
+      companyName: row.companyName,
+      jobId: row.jobId,
+      jobTitle: row.jobTitle,
+      applicationStatus: row.applicationStatus as ApplicationStatus,
+      leadStatus: row.leadStatus as DeliveryLeadStatus,
+      statusStartedAt: toIsoString(row.statusStartedAt),
+      assignedTo: row.assignedTo ?? undefined,
+      assignedStaffId: row.assignedStaffId ?? undefined,
+      nextFollowAt: toIsoStringOrUndefined(row.nextFollowAt),
+      timeoutType: row.timeoutType ?? undefined,
+      priority: row.priority,
+      latestRemark: row.latestRemark ?? undefined,
+      completionReason: row.completionReason ?? undefined,
+      createdAt: toIsoString(row.createdAt),
+      updatedAt: toIsoString(row.updatedAt),
+      followRecords: row.followRecords.map((followRecord) => ({
+        followId: followRecord.id,
+        contactTarget: followRecord.contactTarget,
+        contactResult: followRecord.contactResult,
+        note: followRecord.note ?? undefined,
+        demandTags: followRecord.demandTags,
+        nextFollowAt: toIsoStringOrUndefined(followRecord.nextFollowAt),
+        operatorId: followRecord.operatorId,
+        createdAt: toIsoString(followRecord.createdAt),
+      })),
     },
     application: mapApplicationReadRow(row.application),
   };

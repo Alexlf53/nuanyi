@@ -12,16 +12,31 @@ import { MiniappResumeApplicationService } from '../src/modules/apps/miniapp/res
 import { ApplicationInterviewRecord } from '../src/modules/domain/applications/resume-lead.contracts';
 import { ResumeLeadDomainService } from '../src/modules/domain/applications/resume-lead.domain-service';
 import {
+  applicationLeadReadPrismaInclude,
+  applicationLeadReadPrismaOrderBy,
+  applicationReadPrismaInclude,
+  applicationReadPrismaOrderBy,
+  buildAdminApplicationLeadReadDetailWhere,
+  buildAdminApplicationLeadReadWhere,
+  buildEnterpriseApplicationReadDetailWhere,
+  buildEnterpriseApplicationReadWhere,
   buildCandidateInterviewReadDetailWhere,
   buildCandidateInterviewReadWhere,
   buildEnterpriseInterviewReadDetailWhere,
   buildEnterpriseInterviewReadWhere,
   interviewReadPrismaInclude,
   interviewReadPrismaOrderBy,
+  mapPrismaApplicationLeadReadRowToReadModel,
   mapPrismaInterviewReadRowToReadModel,
 } from '../src/modules/domain/applications/resume-lead.prisma-mapper';
+import {
+  createResumeLeadReadRepositoryProvider,
+  createResumeLeadReadRepositoryProviderFromUnknown,
+  RESUME_LEAD_PRISMA_READ_REPOSITORY,
+  ResumeLeadPrismaReadRepository,
+} from '../src/modules/domain/applications/resume-lead.prisma-read-repository';
 import { ResumeLeadRepository } from '../src/modules/domain/applications/resume-lead.repository';
-import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
+import { ApplicationStatus, DeliveryLeadStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 
 function createDomain() {
@@ -843,6 +858,351 @@ function runInterviewPrismaMapperContract() {
   });
 }
 
+async function runInterviewPrismaReadAdapterContract() {
+  const now = new Date('2026-07-02T10:00:00.000Z');
+  const resumeSnapshot = {
+    resumeId: 'resume-prisma-1',
+    userId: 'user-prisma-1',
+    basicInfo: {
+      name: '秦小暖',
+      mobile: '13700001111',
+      gender: '女',
+      birthMonth: '1992-03',
+      highestEducation: '本科',
+      workYears: '3-5年',
+    },
+    disabilityInfo: {
+      disabilityType: '听力残疾',
+      disabilityLevel: '三级',
+      disabilityAuthStatus: 'approved',
+    },
+    jobExpectations: [
+      {
+        expectationId: 'expectation-prisma-1',
+        title: '客服专员',
+        cities: ['杭州市'],
+      },
+    ],
+    experienceSummary: {
+      educationExperiences: [],
+      workExperiences: [],
+      skills: ['电话沟通'],
+    },
+    accessibilityTags: ['无障碍办公'],
+    attachments: [],
+    completenessScore: 100,
+    missingRequiredFields: [],
+    updatedAt: now.toISOString(),
+  };
+  const applicationRow = {
+    id: 'application-prisma-1',
+    userId: 'user-prisma-1',
+    companyId: 'company-prisma-1',
+    companyName: '暖益科技有限公司',
+    jobId: 'job-prisma-1',
+    jobGroupId: 'job-group-prisma-1',
+    jobTitle: '客服专员',
+    resumeSnapshotId: 'resume-snapshot-prisma-1',
+    resumeSnapshot,
+    status: ApplicationStatus.InterviewInvited,
+    statusSource: 'enterprise' as const,
+    sourceOperator: 'enterprise-account-1',
+    submittedAt: now,
+    viewedAt: null,
+    updatedAt: now,
+    statusHistory: [
+      {
+        id: 'application-history-prisma-1',
+        fromStatus: ApplicationStatus.SuitablePendingInvite,
+        toStatus: ApplicationStatus.InterviewInvited,
+        sourceType: 'enterprise' as const,
+        operatorId: 'enterprise-account-1',
+        remark: '企业发起面试邀约',
+        createdAt: now,
+      },
+    ],
+  };
+  const interviewRow = {
+    id: 'interview-prisma-1',
+    applicationId: 'application-prisma-1',
+    status: InterviewStatus.PendingConfirmation,
+    interviewTime: now,
+    interviewMethod: 'online',
+    interviewAddress: 'https://meeting.example.com/nuanyi',
+    contactName: '王 HR',
+    contactMobile: '13800001111',
+    remark: '线上初面',
+    createdAt: now,
+    updatedAt: now,
+    statusHistory: [
+      {
+        id: 'interview-history-prisma-1',
+        fromStatus: null,
+        toStatus: InterviewStatus.PendingConfirmation,
+        sourceType: 'enterprise' as const,
+        operatorId: 'enterprise-account-1',
+        remark: '企业发起面试邀约',
+        createdAt: now,
+      },
+    ],
+    application: applicationRow,
+  };
+  const leadRow = {
+    id: 'lead-prisma-1',
+    applicationId: 'application-prisma-1',
+    source: 'candidate_apply' as const,
+    userId: 'user-prisma-1',
+    candidateName: '秦小暖',
+    candidateMobileMasked: '137****1111',
+    companyId: 'company-prisma-1',
+    companyName: '暖益科技有限公司',
+    jobId: 'job-prisma-1',
+    jobTitle: '客服专员',
+    applicationStatus: ApplicationStatus.InterviewInvited,
+    leadStatus: DeliveryLeadStatus.PendingAssignment,
+    statusStartedAt: now,
+    assignedTo: null,
+    assignedStaffId: null,
+    nextFollowAt: null,
+    timeoutType: null,
+    priority: 'normal' as const,
+    latestRemark: '待平台分配',
+    completionReason: null,
+    createdAt: now,
+    updatedAt: now,
+    followRecords: [
+      {
+        id: 'follow-prisma-1',
+        contactTarget: 'candidate' as const,
+        contactResult: 'follow_recorded',
+        note: '已沟通',
+        demandTags: ['稳定就业'],
+        nextFollowAt: null,
+        operatorId: 'admin-prisma-1',
+        createdAt: now,
+      },
+    ],
+    application: applicationRow,
+  };
+  const calls: Array<{ delegate: string; method: string; args: Record<string, unknown> }> = [];
+  const prisma = {
+    application: {
+      findMany: async (args: Record<string, unknown>) => {
+        calls.push({ delegate: 'application', method: 'findMany', args });
+        return [applicationRow];
+      },
+      findFirst: async (args: Record<string, unknown>) => {
+        calls.push({ delegate: 'application', method: 'findFirst', args });
+        return args.where && (args.where as { id?: string }).id === 'missing-application' ? null : applicationRow;
+      },
+    },
+    interview: {
+      findMany: async (args: Record<string, unknown>) => {
+        calls.push({ delegate: 'interview', method: 'findMany', args });
+        return [interviewRow];
+      },
+      findFirst: async (args: Record<string, unknown>) => {
+        calls.push({ delegate: 'interview', method: 'findFirst', args });
+        return args.where && (args.where as { id?: string }).id === 'missing-interview' ? null : interviewRow;
+      },
+    },
+    applicationLead: {
+      findMany: async (args: Record<string, unknown>) => {
+        calls.push({ delegate: 'applicationLead', method: 'findMany', args });
+        return [leadRow];
+      },
+      findFirst: async (args: Record<string, unknown>) => {
+        calls.push({ delegate: 'applicationLead', method: 'findFirst', args });
+        return args.where && (args.where as { id?: string }).id === 'missing-lead' ? null : leadRow;
+      },
+    },
+  };
+  const repository = new ResumeLeadPrismaReadRepository(prisma);
+
+  const applicationList = await repository.listEnterpriseApplicationReadModels('company-prisma-1', {
+    keyword: '秦小暖',
+    status: ApplicationStatus.InterviewInvited,
+    resumeExperience: '3-5年',
+    resumeEducation: '本科',
+  });
+  assert.equal(applicationList[0]?.applicationId, 'application-prisma-1');
+  assert.deepEqual(calls[0], {
+    delegate: 'application',
+    method: 'findMany',
+    args: {
+      where: buildEnterpriseApplicationReadWhere('company-prisma-1', {
+        keyword: '秦小暖',
+        status: ApplicationStatus.InterviewInvited,
+        resumeExperience: '3-5年',
+        resumeEducation: '本科',
+      }),
+      include: applicationReadPrismaInclude,
+      orderBy: applicationReadPrismaOrderBy,
+    },
+  });
+
+  const applicationDetail = await repository.getEnterpriseApplicationReadModel('company-prisma-1', 'missing-application');
+  assert.equal(applicationDetail, null);
+  assert.deepEqual(calls[1], {
+    delegate: 'application',
+    method: 'findFirst',
+    args: {
+      where: buildEnterpriseApplicationReadDetailWhere('company-prisma-1', 'missing-application'),
+      include: applicationReadPrismaInclude,
+    },
+  });
+
+  const enterpriseList = await repository.listEnterpriseInterviewReadModels('company-prisma-1', {
+    status: InterviewStatus.PendingConfirmation,
+    keyword: '秦小暖',
+  });
+  assert.equal(enterpriseList[0]?.interview.interviewId, 'interview-prisma-1');
+  assert.deepEqual(calls[2], {
+    delegate: 'interview',
+    method: 'findMany',
+    args: {
+      where: buildEnterpriseInterviewReadWhere('company-prisma-1', {
+        status: InterviewStatus.PendingConfirmation,
+        keyword: '秦小暖',
+      }),
+      include: interviewReadPrismaInclude,
+      orderBy: interviewReadPrismaOrderBy,
+    },
+  });
+
+  const enterpriseDetail = await repository.getEnterpriseInterviewReadModel('company-prisma-1', 'interview-prisma-1');
+  assert.equal(enterpriseDetail?.application.companyId, 'company-prisma-1');
+  assert.deepEqual(calls[3], {
+    delegate: 'interview',
+    method: 'findFirst',
+    args: {
+      where: buildEnterpriseInterviewReadDetailWhere('company-prisma-1', 'interview-prisma-1'),
+      include: interviewReadPrismaInclude,
+    },
+  });
+
+  const candidateList = await repository.listCandidateInterviewReadModels('user-prisma-1', {});
+  assert.equal(candidateList[0]?.application.userId, 'user-prisma-1');
+  assert.deepEqual(calls[4], {
+    delegate: 'interview',
+    method: 'findMany',
+    args: {
+      where: buildCandidateInterviewReadWhere('user-prisma-1', {}),
+      include: interviewReadPrismaInclude,
+      orderBy: interviewReadPrismaOrderBy,
+    },
+  });
+
+  const candidateDetail = await repository.getCandidateInterviewReadModel('user-prisma-1', 'missing-interview');
+  assert.equal(candidateDetail, null);
+  assert.deepEqual(calls[5], {
+    delegate: 'interview',
+    method: 'findFirst',
+    args: {
+      where: buildCandidateInterviewReadDetailWhere('user-prisma-1', 'missing-interview'),
+      include: interviewReadPrismaInclude,
+    },
+  });
+
+  const leadList = await repository.listAdminLeadReadModels({
+    status: DeliveryLeadStatus.PendingAssignment,
+    candidateNameOrMobile: '秦小暖',
+  });
+  assert.equal(leadList[0]?.lead.leadId, 'lead-prisma-1');
+  assert.equal(leadList[0]?.application.applicationId, 'application-prisma-1');
+  assert.deepEqual(calls[6], {
+    delegate: 'applicationLead',
+    method: 'findMany',
+    args: {
+      where: buildAdminApplicationLeadReadWhere({
+        status: DeliveryLeadStatus.PendingAssignment,
+        candidateNameOrMobile: '秦小暖',
+      }),
+      include: applicationLeadReadPrismaInclude,
+      orderBy: applicationLeadReadPrismaOrderBy,
+    },
+  });
+
+  const leadDetail = await repository.getAdminLeadReadModel('missing-lead');
+  assert.equal(leadDetail, null);
+  assert.deepEqual(calls[7], {
+    delegate: 'applicationLead',
+    method: 'findFirst',
+    args: {
+      where: buildAdminApplicationLeadReadDetailWhere('missing-lead'),
+      include: applicationLeadReadPrismaInclude,
+    },
+  });
+
+  assert.deepEqual(mapPrismaApplicationLeadReadRowToReadModel(leadRow), {
+    lead: {
+      leadId: 'lead-prisma-1',
+      applicationId: 'application-prisma-1',
+      source: 'candidate_apply',
+      userId: 'user-prisma-1',
+      candidateName: '秦小暖',
+      candidateMobileMasked: '137****1111',
+      companyId: 'company-prisma-1',
+      companyName: '暖益科技有限公司',
+      jobId: 'job-prisma-1',
+      jobTitle: '客服专员',
+      applicationStatus: ApplicationStatus.InterviewInvited,
+      leadStatus: DeliveryLeadStatus.PendingAssignment,
+      statusStartedAt: now.toISOString(),
+      assignedTo: undefined,
+      assignedStaffId: undefined,
+      nextFollowAt: undefined,
+      timeoutType: undefined,
+      priority: 'normal',
+      latestRemark: '待平台分配',
+      completionReason: undefined,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+      followRecords: [
+        {
+          followId: 'follow-prisma-1',
+          contactTarget: 'candidate',
+          contactResult: 'follow_recorded',
+          note: '已沟通',
+          demandTags: ['稳定就业'],
+          nextFollowAt: undefined,
+          operatorId: 'admin-prisma-1',
+          createdAt: now.toISOString(),
+        },
+      ],
+    },
+    application: mapPrismaInterviewReadRowToReadModel(interviewRow).application,
+  });
+
+  assert.deepEqual(applicationLeadReadPrismaInclude, {
+    application: {
+      include: {
+        statusHistory: true,
+      },
+    },
+    followRecords: true,
+  });
+  assert.deepEqual(applicationLeadReadPrismaOrderBy, { updatedAt: 'desc' });
+  assert.deepEqual(applicationReadPrismaInclude, { statusHistory: true });
+  assert.deepEqual(applicationReadPrismaOrderBy, { updatedAt: 'desc' });
+  assert.deepEqual(buildAdminApplicationLeadReadDetailWhere('lead-prisma-1'), { id: 'lead-prisma-1' });
+  assert.deepEqual(buildEnterpriseApplicationReadDetailWhere('company-prisma-1', 'application-prisma-1'), {
+    id: 'application-prisma-1',
+    companyId: 'company-prisma-1',
+  });
+  assert.deepEqual(buildAdminApplicationLeadReadWhere({ companyName: '暖益', submittedFrom: now.toISOString() }), {
+    AND: [
+      { companyName: { contains: '暖益', mode: 'insensitive' } },
+      { createdAt: { gte: now.toISOString() } },
+    ],
+  });
+  assert.equal(createResumeLeadReadRepositoryProvider(prisma) instanceof ResumeLeadPrismaReadRepository, true);
+  assert.equal(createResumeLeadReadRepositoryProviderFromUnknown(prisma) instanceof ResumeLeadPrismaReadRepository, true);
+  assert.equal(createResumeLeadReadRepositoryProviderFromUnknown({}), null);
+  assert.equal(createResumeLeadReadRepositoryProvider(undefined), null);
+  assert.equal(typeof RESUME_LEAD_PRISMA_READ_REPOSITORY, 'symbol');
+}
+
 function runInterviewPrismaSchemaContract() {
   const schema = readWorkspaceFile('prisma/schema.prisma');
 
@@ -1076,18 +1436,23 @@ function runAdminLeadStateMachineContract() {
   assert.equal(completed.followUpRecords.length, 2);
 }
 
-runMiniappResumeContract();
-runMiniappApplicationCreateContract();
-runEnterpriseApplicationsContract();
-runEnterpriseApplicationActionsContract();
-runInterviewStateMachineContract();
-runInterviewActionsHttpContract();
-runInterviewReadHttpContract();
-runInterviewPersistenceBoundaryContract();
-runInterviewPrismaMapperContract();
-runInterviewPrismaSchemaContract();
-runPrismaMigrationHistoryContract();
-runAdminApplicationLeadsContract();
-runAdminLeadStateMachineContract();
+async function main() {
+  runMiniappResumeContract();
+  runMiniappApplicationCreateContract();
+  runEnterpriseApplicationsContract();
+  runEnterpriseApplicationActionsContract();
+  runInterviewStateMachineContract();
+  runInterviewActionsHttpContract();
+  runInterviewReadHttpContract();
+  runInterviewPersistenceBoundaryContract();
+  runInterviewPrismaMapperContract();
+  await runInterviewPrismaReadAdapterContract();
+  runInterviewPrismaSchemaContract();
+  runPrismaMigrationHistoryContract();
+  runAdminApplicationLeadsContract();
+  runAdminLeadStateMachineContract();
 
-console.log('resume lead api contract regression passed');
+  console.log('resume lead api contract regression passed');
+}
+
+void main();
