@@ -18,18 +18,21 @@ const navTargets: Record<string, string> = {
 
 const businessCards = [
   {
+    id: "enterprise",
     eyebrow: "企业服务",
     title: "企业包容招聘工作台",
     body: "企业把岗位发出来，暖益帮忙补齐岗位要求、工作环境和沟通记录。候选人来了，招聘团队能直接看进度。",
     points: ["岗位发布", "投递看板", "面试记录"],
   },
   {
+    id: "platform",
     eyebrow: "平台服务",
     title: "平台审核与客服协同",
     body: "平台侧负责审核、催办和代录。谁处理过、卡在哪里、下一步找谁，都能查到。",
     points: ["职位审核", "客服跟进", "操作留痕"],
   },
   {
+    id: "miniapp",
     eyebrow: "求职服务",
     title: "求职者小程序体验",
     body: "求职者在小程序里看岗位、投简历、等通知。岗位要求说清楚，反馈也别消失。",
@@ -61,27 +64,10 @@ const workflowSteps = [
 ];
 
 const caseCards = [
-  {
-    title: "线上招聘会与直播带岗",
-    source: "岗位聚合",
-    image: "https://images.pexels.com/photos/4064233/pexels-photo-4064233.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    body: "把一批企业岗位集中上线，再配直播讲岗和客服答疑。求职者不用到处翻信息，报名和投递都在一个入口里完成。",
-    result: "适合招聘会、园区专场",
-  },
-  {
-    title: "辅助性就业项目承接",
-    source: "岗位适配",
-    image: "https://images.pexels.com/photos/8127981/pexels-photo-8127981.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    body: "把工作拆成更清楚的任务，记录需要什么支持、企业反馈怎么样。下次再找类似岗位，就不用从头来一遍。",
-    result: "适合辅助性就业、灵活就业",
-  },
-  {
-    title: "校企共建技能通道",
-    source: "人才培养",
-    image: "https://images.pexels.com/photos/8127631/pexels-photo-8127631.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    body: "学校和企业一起定岗位标准，实习、面试和录用反馈都留下来。求职者会什么，企业需要什么，慢慢对得上。",
-    result: "适合校企合作、定向推荐",
-  },
+  "https://kcdn.yishengdaojia.cn/20220902_service-jy-1.png",
+  "https://kcdn.yishengdaojia.cn/20220902_service-jy-2.png",
+  "https://kcdn.yishengdaojia.cn/20220902_service-jy-3.png",
+  "https://kcdn.yishengdaojia.cn/20220902_service-jy-4.png",
 ];
 
 type ShinyTextProps = {
@@ -216,11 +202,8 @@ export default function App() {
           <Navbar />
 
           <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-5 pb-8 pt-4 sm:px-6 md:pb-10 lg:px-8">
-            <div className="grid gap-5 pt-4 lg:grid-cols-2 lg:items-start">
+            <div className="pt-4">
               <p className="max-w-xl text-sm leading-6 text-white/80 md:text-base md:leading-7">
-                暖益把企业、服务机构和残障求职者接到一起。岗位发出来，有人审核；简历投出去，也有回音。
-              </p>
-              <p className="max-w-sm text-sm leading-6 text-white/80 md:text-base md:leading-7 lg:ml-auto lg:text-right">
                 企业端、平台端、微信小程序，一起服务残障就业。
               </p>
             </div>
@@ -252,11 +235,15 @@ export default function App() {
             <div>
               <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-white/60">业务服务</p>
               <h2 className="text-4xl font-medium leading-none tracking-tighter text-white md:text-6xl">
-                招聘这件事，不能只停在发岗位。
+                招聘这件事
+                <br />
+                不能只停在发岗位
               </h2>
             </div>
             <p className="max-w-2xl text-sm leading-7 text-white/70 md:text-base">
-              企业要招人，平台要审核，求职者要等反馈。暖益把这些动作放在同一条线上，少一点来回问，多一点确定的下一步。
+              企业要招人，平台要审核，求职者要等反馈
+              <br />
+              暖益把这些动作放在同一条线上，少一点来回问，多一点确定的下一步
             </p>
           </div>
 
@@ -264,9 +251,7 @@ export default function App() {
             {businessCards.map((card) => (
               <article
                 className="rounded-[2rem] border border-white/10 bg-white/[0.06] p-6 backdrop-blur-md transition-colors duration-300 hover:bg-white/[0.1]"
-                id={
-                  card.eyebrow === "Enterprise" ? "enterprise" : card.eyebrow === "Platform" ? "platform" : "miniapp"
-                }
+                id={card.id}
                 key={card.title}
               >
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#64CEFB]">{card.eyebrow}</p>
@@ -308,38 +293,31 @@ export default function App() {
 
       <section className="bg-zinc-950 px-5 py-20 sm:px-6 lg:px-8" id="cases">
         <div className="mx-auto max-w-7xl">
-          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
             <div>
               <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-white/60">场景案例</p>
               <h2 className="max-w-3xl text-4xl font-medium leading-none tracking-tighter text-white md:text-6xl">
-                三个场景，老板一看就懂。
+                灵活就业
               </h2>
+              <p className="mt-8 max-w-xl text-sm leading-7 text-white/70 md:text-base">
+                把电话外呼、微信运营、资料整理拆成可在家完成的小任务。平台负责派单、进度和反馈，企业不用一条条追。
+              </p>
+              <p className="mt-5 max-w-xl text-sm leading-7 text-white/60 md:text-base">
+                适合行动不便、需要弹性时间的求职者。收入、记录和下一次匹配，都留在暖益里。
+              </p>
             </div>
-            <a
-              className="group inline-flex w-fit items-center gap-3 rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition-transform duration-300 hover:scale-105"
-              href="#contact"
-            >
-              讨论落地场景
-              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-            </a>
-          </div>
 
-          <div className="mt-12 grid gap-4 lg:grid-cols-3">
-            {caseCards.map((caseItem) => (
-              <article className="overflow-hidden rounded-[2rem] border border-white/10 bg-black" key={caseItem.title}>
-                <div className="h-52 overflow-hidden">
-                  <img alt={caseItem.title} className="h-full w-full object-cover opacity-90" src={caseItem.image} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              {caseCards.map((image, index) => (
+                <div className="overflow-hidden rounded-2xl border border-white/10 bg-black" key={image}>
+                  <img
+                    alt={`灵活就业工作场景 ${index + 1}`}
+                    className="h-44 w-full object-cover opacity-95 md:h-52"
+                    src={image}
+                  />
                 </div>
-                <div className="p-6">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/45">{caseItem.source}</p>
-                  <h3 className="mt-8 text-2xl font-semibold leading-tight text-white">{caseItem.title}</h3>
-                  <p className="mt-5 text-sm leading-7 text-white/65">{caseItem.body}</p>
-                  <p className="mt-6 rounded-full bg-white/10 px-4 py-3 text-sm font-semibold text-white/80">
-                    {caseItem.result}
-                  </p>
-                </div>
-              </article>
-            ))}
+              ))}
+            </div>
           </div>
 
           <div className="mt-6 rounded-[2rem] border border-white/10 bg-white/[0.06] p-6" id="contact">

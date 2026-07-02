@@ -1,6 +1,6 @@
 # Marketing Web Demo 交接
 
-更新日期：2026-06-30
+更新日期：2026-07-02
 
 ## 1. 任务边界
 
@@ -30,7 +30,7 @@
 | worktree | `/Users/hada6/.codex/worktrees/d75e/MVP` |
 | Git 分支 | `feat/marketing-web-demo` |
 | 当前 app | `apps/marketing-web` |
-| 当前目标 | 暖益内容的全屏视频 Hero demo |
+| 当前目标 | 暖益官网老板演示版 |
 
 ## 3. 实现摘要
 
@@ -42,6 +42,7 @@
    - 双栏说明文字、居中主标题、Framer Motion `ShinyText` 渐变扫光。
    - CTA 使用 `lucide-react` ArrowRight，支持 hover 位移。
 4. 页面文案聚焦杭州暖益科技有限公司、残障就业、包容招聘、企业端/平台端/小程序三端协同。
+5. 案例区已替换为“灵活就业”场景，展示电话外呼、微信运营、资料整理等可拆分任务。
 
 ## 4. 验证要求
 
@@ -55,11 +56,11 @@
 已完成结果：
 
 1. `pnpm install` 成功。
-2. `pnpm --filter @nuanyi/marketing-web test` 通过。
-3. `pnpm --filter @nuanyi/marketing-web lint` 已通过。
-4. `pnpm --filter @nuanyi/marketing-web typecheck` 通过。
-5. `pnpm --filter @nuanyi/marketing-web build` 通过。
-6. `curl -I http://localhost:3008` 返回 `HTTP/1.1 200 OK`。
+2. 2026-07-02 `pnpm --filter @nuanyi/marketing-web test` 通过。
+3. 2026-07-02 `pnpm --filter @nuanyi/marketing-web lint` 通过。
+4. 2026-07-02 `pnpm --filter @nuanyi/marketing-web typecheck` 通过。
+5. 2026-07-02 `pnpm --filter @nuanyi/marketing-web build` 通过。
+6. 2026-07-02 `curl -I http://127.0.0.1:3008/` 返回 `HTTP/1.1 200 OK`。
 7. 当前测试地址：`http://127.0.0.1:3008/`。
 
 ## 5. 外部资料与素材
@@ -74,10 +75,12 @@
    - `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260328_105406_16f4600d-7a92-4292-b96e-b19156c7830a.mp4`
    用途：暖益官网 hero 全屏背景；未下载进仓库。
 3. 外链图片：
-   - `https://images.pexels.com/photos/4064233/pexels-photo-4064233.jpeg?auto=compress&cs=tinysrgb&w=1200`
-   - `https://images.pexels.com/photos/8127981/pexels-photo-8127981.jpeg?auto=compress&cs=tinysrgb&w=1200`
-   - `https://images.pexels.com/photos/8127631/pexels-photo-8127631.jpeg?auto=compress&cs=tinysrgb&w=1200`
-   用途：业务案例图文卡片演示；未下载进仓库。
+   - 来源页面：`https://www.55yisheng.com/product/disabled/service#lhjy`
+   - `https://kcdn.yishengdaojia.cn/20220902_service-jy-1.png`
+   - `https://kcdn.yishengdaojia.cn/20220902_service-jy-2.png`
+   - `https://kcdn.yishengdaojia.cn/20220902_service-jy-3.png`
+   - `https://kcdn.yishengdaojia.cn/20220902_service-jy-4.png`
+   用途：灵活就业案例区图片演示；未下载进仓库。
 4. 公开信息引用策略：
    - 页面文案采用“公开材料持续强调残疾人就业服务、按比例就业与数字化服务能力建设”的概括性表达，不在当前 demo 页面直接写未经逐条核验的统计数字。
    - 若后续要落具体数据，建议优先补充中国残联、国务院新闻办或政府公开统计页面的可复核链接后再上页面。
