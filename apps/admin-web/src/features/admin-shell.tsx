@@ -68,12 +68,28 @@ export const adminRouteMatrix = [
     menu: { section: 'audit', label: '残疾证审核' },
   },
   {
+    path: '/leads/company-onboarding',
+    key: 'company-onboarding-leads',
+    title: '企业入驻线索',
+    breadcrumb: [{ title: '线索管理', path: '/leads/company-onboarding' }, { title: '企业入驻线索' }],
+    breadcrumbRule: 'section-page',
+    menu: { section: 'leads', label: '企业入驻线索' },
+  },
+  {
+    path: '/leads/disability-registration',
+    key: 'disability-registration-leads',
+    title: '残障注册线索',
+    breadcrumb: [{ title: '线索管理', path: '/leads/company-onboarding' }, { title: '残障注册线索' }],
+    breadcrumbRule: 'section-page',
+    menu: { section: 'leads', label: '残障注册线索' },
+  },
+  {
     path: '/leads',
     key: 'leads',
-    title: '投递线索池',
-    breadcrumb: [{ title: '投递线索池' }],
-    breadcrumbRule: 'single-level',
-    menu: { section: 'primary', label: '投递线索池', icon: <TeamOutlined /> },
+    title: '简历匹配线索',
+    breadcrumb: [{ title: '线索管理', path: '/leads/company-onboarding' }, { title: '简历匹配线索' }],
+    breadcrumbRule: 'section-page',
+    menu: { section: 'leads', label: '简历匹配线索' },
   },
   {
     path: '/risk',
@@ -159,6 +175,13 @@ const auditMenuItems = adminMenuRouteItems
     label: <Link href={route.path}>{route.label}</Link>,
   }));
 
+const leadMenuItems = adminMenuRouteItems
+  .filter((route) => route.section === 'leads')
+  .map((route) => ({
+    key: route.key,
+    label: <Link href={route.path}>{route.label}</Link>,
+  }));
+
 const settingsMenuItems = adminMenuRouteItems
   .filter((route) => route.section === 'settings')
   .map((route) => ({
@@ -168,6 +191,12 @@ const settingsMenuItems = adminMenuRouteItems
 
 const menuItems = [
   ...primaryMenuItems,
+  {
+    key: 'lead-management',
+    icon: <TeamOutlined />,
+    label: '线索管理',
+    children: leadMenuItems,
+  },
   {
     key: 'audit',
     icon: <AuditOutlined />,
@@ -206,6 +235,14 @@ function getOpenKeys(route: AdminRouteMeta) {
     route.key === 'disability-certification-audit'
   ) {
     return ['audit'];
+  }
+
+  if (
+    route.key === 'company-onboarding-leads' ||
+    route.key === 'disability-registration-leads' ||
+    route.key === 'leads'
+  ) {
+    return ['lead-management'];
   }
 
   return route.key === 'roles' || route.key === 'logs' || route.key === 'configs'

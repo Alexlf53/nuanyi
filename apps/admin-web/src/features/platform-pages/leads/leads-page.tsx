@@ -254,7 +254,7 @@ export function LeadsPage() {
             layout="vertical"
           >
             <div className="admin-lead-filter-grid">
-              <Form.Item label="求职者姓名/手机号" name="keyword">
+              <Form.Item className="admin-lead-filter-item" label="求职者姓名/手机号" name="keyword">
                 <Input
                   allowClear
                   prefix={<SearchOutlined />}
@@ -262,28 +262,30 @@ export function LeadsPage() {
                   onPressEnter={handleSearch}
                 />
               </Form.Item>
-              <Form.Item label="企业名称" name="companyName">
+              <Form.Item className="admin-lead-filter-item" label="企业名称" name="companyName">
                 <Input allowClear placeholder="输入企业名称" onPressEnter={handleSearch} />
               </Form.Item>
-              <Form.Item label="职位名称" name="jobTitle">
+              <Form.Item className="admin-lead-filter-item" label="职位名称" name="jobTitle">
                 <Input allowClear placeholder="输入职位名称" onPressEnter={handleSearch} />
               </Form.Item>
-              <Form.Item label="线索状态" name="leadStatus">
+              <Form.Item className="admin-lead-filter-item" label="线索状态" name="leadStatus">
                 <Select options={leadStatusOptions} />
               </Form.Item>
-              <Form.Item label="城市" name="city">
+              <Form.Item className="admin-lead-filter-item" label="城市" name="city">
                 <Select options={cityOptions} />
               </Form.Item>
-              <Form.Item label="投递时间" name="dateRange">
+              <Form.Item className="admin-lead-filter-item" label="投递时间" name="dateRange">
                 <AdminTimeRangeFilter />
               </Form.Item>
             </div>
-            <Space.Compact>
-              <Button type="primary" onClick={handleSearch}>
-                查询
-              </Button>
-              <Button onClick={handleReset}>重置</Button>
-            </Space.Compact>
+            <div className="admin-lead-filter-actions">
+              <Space.Compact>
+                <Button type="primary" onClick={handleSearch}>
+                  查询
+                </Button>
+                <Button onClick={handleReset}>重置</Button>
+              </Space.Compact>
+            </div>
           </Form>
         </div>
         <Table
@@ -291,7 +293,7 @@ export function LeadsPage() {
           dataSource={rows}
           loading={isLoading}
           locale={{
-            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无投递线索" />,
+            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无简历匹配线索" />,
           }}
           pagination={{ pageSize: 10, showSizeChanger: false }}
           rowKey="leadId"

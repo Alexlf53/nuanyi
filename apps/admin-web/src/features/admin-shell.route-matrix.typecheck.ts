@@ -8,6 +8,8 @@ const requiredAdminRoutes = [
   '/audit/job-postings',
   '/audit/disability-certifications',
   '/leads',
+  '/leads/company-onboarding',
+  '/leads/disability-registration',
   '/risk',
   '/settings/roles',
   '/settings/logs',
@@ -19,6 +21,8 @@ const requiredAdminMenuRoutes = [
   '/audit/company-onboarding',
   '/audit/job-postings',
   '/audit/disability-certifications',
+  '/leads/company-onboarding',
+  '/leads/disability-registration',
   '/leads',
   '/risk',
   '/settings/roles',
@@ -86,6 +90,9 @@ const expectedBreadcrumbChains = {
   '/audit/company-onboarding': ['审核中心', '企业入驻审核'],
   '/audit/job-postings': ['审核中心', '职位发布审核'],
   '/audit/disability-certifications': ['审核中心', '残疾证审核'],
+  '/leads': ['线索管理', '简历匹配线索'],
+  '/leads/company-onboarding': ['线索管理', '企业入驻线索'],
+  '/leads/disability-registration': ['线索管理', '残障注册线索'],
   '/settings/roles': ['系统设置', '角色权限'],
   '/settings/logs': ['系统设置', '操作日志'],
   '/settings/configs': ['系统设置', '系统配置'],
@@ -108,7 +115,7 @@ Object.entries(expectedBreadcrumbChains).forEach(([route, expectedChain]) => {
   }
 });
 
-const explicitSingleLevelRoutes = ['/dashboard', '/leads', '/risk'] as const;
+const explicitSingleLevelRoutes = ['/dashboard', '/risk'] as const;
 
 explicitSingleLevelRoutes.forEach((route) => {
   const meta = adminRouteMeta[route];
@@ -137,4 +144,16 @@ if (adminRouteMeta['/audit/disability-certifications'].title !== '残疾证审�
 
 if (adminRouteMeta['/audit/job-postings'].title !== '职位发布审核') {
   throw new Error('Job audit breadcrumb/menu copy must use 职位发布审核.');
+}
+
+if (adminRouteMeta['/leads'].title !== '简历匹配线索') {
+  throw new Error('Resume matching leads route title must use 简历匹配线索.');
+}
+
+const leadMenuLabels = adminMenuRouteItems
+  .filter((item) => item.section === 'leads')
+  .map((item) => item.label);
+
+if (leadMenuLabels.join('/') !== '企业入驻线索/残障注册线索/简历匹配线索') {
+  throw new Error(`Lead management menu labels drifted: ${leadMenuLabels.join(' / ')}`);
 }

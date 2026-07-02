@@ -515,9 +515,22 @@ nextjs-static-indicator-toast-wrapper {
 
 .admin-lead-filter-grid {
   display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(3, minmax(180px, 1fr));
-  margin-bottom: 8px;
+  gap: 16px 24px;
+  grid-template-columns: repeat(3, minmax(220px, 360px));
+  justify-content: start;
+  margin-bottom: 16px;
+}
+
+.admin-lead-filter-item {
+  margin-bottom: 0;
+  max-width: 360px;
+  width: 100%;
+}
+
+.admin-lead-filter-actions {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
 }
 
 .admin-lead-detail-drawer .ant-drawer-body {
@@ -949,6 +962,18 @@ nextjs-static-indicator-toast-wrapper {
   .admin-detail-field-grid,
   .admin-log-profile-grid {
     grid-template-columns: 1fr;
+  }
+
+  .admin-lead-filter-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-lead-filter-item {
+    max-width: none;
+  }
+
+  .admin-lead-filter-actions {
+    justify-content: flex-start;
   }
 
   .admin-lead-filter-grid {

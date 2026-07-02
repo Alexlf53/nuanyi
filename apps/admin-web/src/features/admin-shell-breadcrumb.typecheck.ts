@@ -75,6 +75,9 @@ const requiredFullBreadcrumbChains = {
   '/audit/job-postings': ['审核中心', '职位发布审核'],
   '/audit/disability-certifications': ['审核中心', '残疾证审核'],
   '/audit/company-onboarding': ['审核中心', '企业入驻审核'],
+  '/leads/company-onboarding': ['线索管理', '企业入驻线索'],
+  '/leads/disability-registration': ['线索管理', '残障注册线索'],
+  '/leads': ['线索管理', '简历匹配线索'],
   '/settings/roles': ['系统设置', '角色权限'],
   '/settings/logs': ['系统设置', '操作日志'],
   '/settings/configs': ['系统设置', '系统配置'],
@@ -93,7 +96,7 @@ Object.entries(requiredFullBreadcrumbChains).forEach(([route, expectedChain]) =>
   }
 });
 
-const explicitSingleLevelRoutes = ['/dashboard', '/leads', '/risk'] as const;
+const explicitSingleLevelRoutes = ['/dashboard', '/risk'] as const;
 
 explicitSingleLevelRoutes.forEach((route) => {
   const meta = adminRouteMeta[route];
@@ -107,6 +110,8 @@ const routesWithClickableParent = [
   '/audit/company-onboarding',
   '/audit/job-postings',
   '/audit/disability-certifications',
+  '/leads/disability-registration',
+  '/leads',
   '/settings/logs',
   '/settings/configs',
 ] as const;

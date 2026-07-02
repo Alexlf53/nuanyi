@@ -22,7 +22,7 @@ type RoleRow = {
 const roleRows: RoleRow[] = [
   { key: 'p-1', role: '平台管理员', users: 3, scope: '全局管理', permissions: ['审核', '风控', '配置'], updatedAt: '今天 10:12' },
   { key: 'p-2', role: '审核主管', users: 6, scope: '审核中心', permissions: ['审核', '分配'], updatedAt: '昨天 18:20' },
-  { key: 'p-3', role: '运营客服', users: 18, scope: '线索池', permissions: ['线索', '催办'], updatedAt: '周三 16:45' },
+  { key: 'p-3', role: '运营客服', users: 18, scope: '线索管理', permissions: ['线索', '催办'], updatedAt: '周三 16:45' },
   { key: 'p-4', role: '风控专员', users: 5, scope: '风控中心', permissions: ['复核', '导出'], updatedAt: '周二 11:08' },
   { key: 'p-5', role: '只读观察员', users: 4, scope: '报表查看', permissions: ['查看'], updatedAt: '周一 09:00' },
 ];

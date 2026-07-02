@@ -24,22 +24,22 @@ export const leadStatusBadgeMetaMap: Record<LeadPoolStatus, AdminStatusBadgeMeta
   pending_assignment: {
     label: '待分配',
     tone: 'info',
-    description: 'MVP 投递线索池主状态：新线索等待平台分配客服。',
+    description: 'MVP 简历匹配线索主状态：新线索等待平台分配客服。',
   },
   pending_follow: {
     label: '待跟进',
     tone: 'warning',
-    description: 'MVP 投递线索池主状态：线索已分配，等待客服跟进。',
+    description: 'MVP 简历匹配线索主状态：线索已分配，等待客服跟进。',
   },
   following: {
     label: '跟进中',
     tone: 'info',
-    description: 'MVP 投递线索池主状态：客服已录入跟进内容，可继续追加跟进。',
+    description: 'MVP 简历匹配线索主状态：客服已录入跟进内容，可继续追加跟进。',
   },
   completed: {
     label: '已完单',
     tone: 'success',
-    description: 'MVP 投递线索池主状态：线索已完单，完单原因单独存储。',
+    description: 'MVP 简历匹配线索主状态：线索已完单，完单原因单独存储。',
   },
 };
 

@@ -27,6 +27,7 @@ import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 import { readFileSync } from 'node:fs';
 
 const leadsPageSource = readFileSync(new URL('./leads-page.tsx', import.meta.url), 'utf8');
+const adminGlobalStyleSource = readFileSync(new URL('../../../../app/globals.css', import.meta.url), 'utf8');
 const leadPoolActionDialogsSource = readFileSync(new URL('./lead-pool-action-dialogs.tsx', import.meta.url), 'utf8');
 const leadPoolActionRendererSource = readFileSync(new URL('./lead-pool-action-renderer.tsx', import.meta.url), 'utf8');
 const leadPoolDetailDrawerSource = readFileSync(new URL('./lead-pool-detail-drawer.tsx', import.meta.url), 'utf8');
@@ -801,4 +802,28 @@ if (getSafeLeadPoolReadErrorMessage(new LeadPoolApiError('raw internal stack url
 
 if (getSafeLeadPoolReadErrorMessage(new LeadPoolApiError('unauthorized raw detail', 401)) !== '请重新登录') {
   throw new Error('Lead pool read 401 errors should ask the operator to log in again.');
+}
+
+[
+  'className="admin-lead-filter-item"',
+  'className="admin-lead-filter-actions"',
+  '暂无简历匹配线索',
+].forEach((requiredToken) => {
+  if (!leadsPageSource.includes(requiredToken)) {
+    throw new Error(`Resume matching lead page UI guard is missing: ${requiredToken}`);
+  }
+});
+
+[
+  'grid-template-columns: repeat(3, minmax(220px, 360px))',
+  'justify-content: flex-end',
+  '.admin-lead-filter-actions',
+].forEach((requiredToken) => {
+  if (!adminGlobalStyleSource.includes(requiredToken)) {
+    throw new Error(`Resume matching lead filter layout guard is missing: ${requiredToken}`);
+  }
+});
+
+if (adminGlobalStyleSource.includes('grid-template-columns: repeat(3, minmax(180px, 1fr))')) {
+  throw new Error('Resume matching lead filters must not stretch to oversized equal-width columns.');
 }

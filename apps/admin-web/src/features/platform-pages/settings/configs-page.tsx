@@ -21,7 +21,7 @@ type ConfigRow = {
 // 配置项和启用状态仅为 UI mock；正式系统配置契约后续应由公共底座/API 承接。
 const configRows: ConfigRow[] = [
   { key: 'c-1', name: '审核 SLA', module: '审核中心', value: '24 小时内处理', owner: '审核主管', status: '启用' },
-  { key: 'c-2', name: '线索催办阈值', module: '投递线索池', value: '48 小时未反馈', owner: '运营主管', status: '启用' },
+  { key: 'c-2', name: '线索催办阈值', module: '简历匹配线索', value: '48 小时未反馈', owner: '运营主管', status: '启用' },
   { key: 'c-3', name: '高风险复核', module: '风控中心', value: '人工二次确认', owner: '风控主管', status: '启用' },
   { key: 'c-4', name: '导出水印', module: '系统安全', value: '操作者 + 时间', owner: '平台管理员', status: '启用' },
   { key: 'c-5', name: '通知模板巡检', module: '消息通知', value: '每周检查', owner: '运营主管', status: '待检查' },

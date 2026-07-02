@@ -23,7 +23,7 @@ type LogRow = {
 const logRows: LogRow[] = [
   { key: 'g-1', actor: '平台管理员', action: '调整角色权限', module: '角色权限', target: '审核主管', result: '成功', time: '今天 10:12' },
   { key: 'g-2', actor: '审核主管', action: '分配审核任务', module: '审核中心', target: '残疾证审核 A-1024', result: '成功', time: '今天 09:48' },
-  { key: 'g-3', actor: '运营客服', action: '线索催办', module: '线索池', target: '线索 L-2048', result: '成功', time: '昨天 17:20' },
+  { key: 'g-3', actor: '运营客服', action: '线索催办', module: '线索管理', target: '线索 L-2048', result: '成功', time: '昨天 17:20' },
   { key: 'g-4', actor: '风控专员', action: '风险复核', module: '风控中心', target: '云舟科技', result: '待确认', time: '昨天 15:42' },
   { key: 'g-5', actor: '平台管理员', action: '更新通知模板', module: '系统配置', target: '审核通过通知', result: '成功', time: '周三 11:18' },
 ];
@@ -63,7 +63,7 @@ export function LogsPage() {
       </Space>
       <FilterCard>
         <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="操作者 / 对象 / 模块" /></Form.Item>
-        <Form.Item label="模块"><Select placeholder="全部模块" options={[{ value: 'all', label: '全部模块' }, { value: 'audit', label: '审核中心' }, { value: 'lead', label: '线索池' }, { value: 'risk', label: '风控中心' }]} /></Form.Item>
+        <Form.Item label="模块"><Select placeholder="全部模块" options={[{ value: 'all', label: '全部模块' }, { value: 'audit', label: '审核中心' }, { value: 'lead', label: '线索管理' }, { value: 'risk', label: '风控中心' }]} /></Form.Item>
         <Form.Item label="结果"><Select placeholder="全部结果" options={[{ value: 'all', label: '全部结果' }, { value: 'success', label: '成功' }, { value: 'pending', label: '待确认' }]} /></Form.Item>
         <Form.Item><Button type="primary" icon={<SearchOutlined />}>查询</Button></Form.Item>
       </FilterCard>
