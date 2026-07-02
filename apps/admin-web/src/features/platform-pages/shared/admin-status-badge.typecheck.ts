@@ -21,6 +21,10 @@ const leadsPageSource = readFileSync(
   new URL('../leads/leads-page.tsx', import.meta.url),
   'utf8',
 );
+const disabilityCertificationAuditPageSource = readFileSync(
+  new URL('../audit/disability-certification-audit-page.tsx', import.meta.url),
+  'utf8',
+);
 const sharedStatusBadgeSource = readFileSync(
   new URL('./admin-status-badge.tsx', import.meta.url),
   'utf8',
@@ -32,6 +36,7 @@ const sharedStatusBadgeSource = readFileSync(
   ['job audit table', jobAuditTableSource],
   ['job audit detail drawer', jobAuditPageSource],
   ['lead pool page', leadsPageSource],
+  ['disability certification audit page', disabilityCertificationAuditPageSource],
 ].forEach(([name, source]) => {
   if (!source.includes('AdminStatusBadge')) {
     throw new Error(`${name} must consume AdminStatusBadge for business status display.`);
@@ -43,6 +48,7 @@ const sharedStatusBadgeSource = readFileSync(
   ['company onboarding detail page', companyDetailPageSource],
   ['job audit table', jobAuditTableSource],
   ['lead pool page', leadsPageSource],
+  ['disability certification audit page', disabilityCertificationAuditPageSource],
 ].forEach(([name, source]) => {
   if (source.includes('admin-status-dot ')) {
     throw new Error(`${name} must not hand-roll status dot markup after AdminStatusBadge adoption.`);

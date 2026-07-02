@@ -9,6 +9,10 @@ const jobLogDrawerSource = readFileSync(
   new URL('../audit/job-audit-log-drawer.tsx', import.meta.url),
   'utf8',
 );
+const disabilityCertificationAuditPageSource = readFileSync(
+  new URL('../audit/disability-certification-audit-page.tsx', import.meta.url),
+  'utf8',
+);
 const sharedReviewLogSource = readFileSync(
   new URL('./review-log-drawer.tsx', import.meta.url),
   'utf8',
@@ -17,6 +21,7 @@ const sharedReviewLogSource = readFileSync(
 [
   ['company onboarding audit log drawer', companyLogDrawerSource],
   ['job audit log drawer', jobLogDrawerSource],
+  ['disability certification audit page', disabilityCertificationAuditPageSource],
 ].forEach(([name, source]) => {
   if (!source.includes('ReviewLogDrawer')) {
     throw new Error(`${name} must consume the shared review log drawer component.`);

@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 10:41 CST
+更新日期：2026-07-02 11:02 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,97 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端业务状态 Badge 组件化 |
-| 当前任务 | `ADMIN-STATUS-BADGE-COMPONENTIZE-01` |
-| 任务状态 | 统一状态展示入口已抽出并回接企业入驻审核、职位审核、投递线索池主状态，等待老梁集成复核 |
+| 当前主线 | 平台端审核中心页面壳组件化 |
+| 当前任务 | `ADMIN-AUDIT-SHELL-COMPONENTIZE-01` |
+| 任务状态 | 残疾人认证审核页已回接详情展示、日志 Drawer、状态 Badge 共享能力，等待老梁集成复核 |
+
+## ADMIN-AUDIT-SHELL-COMPONENTIZE-01 平台端审核中心页面壳组件化
+
+任务：平台端审核中心继续组件化收口，让残疾人认证审核页复用企业入驻/职位审核已抽出的详情、日志、状态 Badge 能力。本轮只改平台端 `apps/admin-web` 和本 handoff，不改 API、企业端、小程序、shared-kernel、Prisma、根依赖或 lockfile。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`refactor/admin-audit-shell-componentize-20260702`。
+3. 基线：本地 `main` 已包含上一刀 `ADMIN-STATUS-BADGE-COMPONENTIZE-01` 提交 `a018870`；因 `main` 被主集成 worktree 占用，本工位通过 `git switch -c refactor/admin-audit-shell-componentize-20260702 main` 从本地 `main` 指针切分支。
+4. 公共底座判断：本轮只做平台端页面壳展示复用，不新增/修改审核状态、DTO、权限、真实日志契约或审核流程。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-api.ts`
+   - 将残疾人认证审核 mock 状态展示从 `disabilityCertificationStatusDotClassMap` 收口为 `disabilityCertificationStatusMetaMap`。
+   - 状态 meta 仅服务页面壳 mock，明确 description 为“待真实 API 接入/不代表真实状态机”。
+2. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-page.tsx`
+   - 状态列和详情 Drawer extra 改为消费 `AdminStatusBadge`，不再手写 `admin-status-dot`。
+   - 详情 Drawer 继续复用 `ReviewDetailSections`、`ReviewDetailText`、`ReviewDetailLinkStack`。
+   - 列表操作新增“日志”入口，打开共享 `ReviewLogDrawer`。
+   - 日志 Drawer 仅展示认证人 profile 和空日志文案 `暂无审核日志，待 API 接入`，不造假日志、不接真实写动作、不伪造分页数据以外的业务记录。
+3. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit.typecheck.ts`
+   - 守卫页面必须复用 `AdminStatusBadge`、`ReviewDetailSections`、`ReviewDetailText`、`ReviewDetailLinkStack`、`ReviewLogDrawer`。
+   - 守卫页面不得直接 fetch、不得手写状态圆点、不得手写日志列表 markup、不得手写详情字段布局。
+   - 守卫审核动作继续禁用并标记待 API 接入，不允许 fake success。
+4. `apps/admin-web/src/features/platform-pages/shared/admin-status-badge.typecheck.ts`
+   - 将残疾人认证审核页纳入 `AdminStatusBadge` 复用守卫。
+5. `apps/admin-web/src/features/platform-pages/shared/review-detail-display.typecheck.ts`
+   - 将残疾人认证审核页纳入 `ReviewDetailSections` 详情布局复用守卫。
+6. `apps/admin-web/src/features/platform-pages/shared/review-log-drawer.typecheck.ts`
+   - 将残疾人认证审核页纳入 `ReviewLogDrawer` 日志 Drawer 复用守卫。
+
+涉及页面：
+
+1. `/audit/disability-certifications`：残疾人认证审核页壳。
+2. 回归探活页面：`/audit/company-onboarding/audit-company-1`、`/audit/job-postings`。
+
+统一规则：
+
+1. 审核类状态展示统一走 `AdminStatusBadge`，页面只消费 adapter/meta，不手写颜色 class。
+2. 审核/认证详情字段统一走 `ReviewDetailSections` 系列组件，页面只传字段配置。
+3. 审核日志 Drawer 统一走 `ReviewLogDrawer`；API 未接入时只展示空态和资料区，不造假日志。
+4. 残疾人认证真实状态、DTO、权限、日志接口仍需 API/shared-kernel 公共底座后续收口。
+
+未触碰项：
+
+1. 未改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增审核状态、权限码、DTO、真实日志契约或审核流程。
+3. 未改变企业入驻审核、职位审核、线索池现有业务行为。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3434/audit/disability-certifications
+curl -I --max-time 5 http://127.0.0.1:3434/audit/company-onboarding/audit-company-1
+curl -I --max-time 5 http://127.0.0.1:3434/audit/job-postings
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/audit/disability-certifications`、`/audit/company-onboarding/[auditTaskId]`、`/audit/job-postings`。
+4. `git diff --check`：通过。
+5. `/audit/disability-certifications` HTTP 200：通过。
+6. `/audit/company-onboarding/audit-company-1` HTTP 200：通过。
+7. `/audit/job-postings` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码，已启动临时 admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3434`。
+3. 探活结果：`/audit/disability-certifications` HTTP 200，`/audit/company-onboarding/audit-company-1` HTTP 200，`/audit/job-postings` HTTP 200。
+4. 完成探活后临时 dev server 已停止；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
+5. dev server 日志仍有既有 AntD Drawer `width` deprecation warning；本轮使用的 `ReviewLogDrawer` 和残疾人认证详情 Drawer 均走 `size`，warning 不是本轮新增组件化引入。
+
+风险/依赖：
+
+1. 残疾人认证审核仍是页面壳 mock，不是真实审核功能；真实状态、DTO、权限、审核日志接口需要 API/shared-kernel 后续明确。
+2. 日志 Drawer 本轮只复用展示壳和空态，不包含真实日志列表。
+3. dev server 可能继续出现既有 AntD Drawer `width` deprecation warning，非本轮状态/日志/详情复用引入。
+
+Git 状态：提交后应保持 `refactor/admin-audit-shell-componentize-20260702` 分支 clean。
 
 ## ADMIN-STATUS-BADGE-COMPONENTIZE-01 平台端业务状态 Badge 组件化
 

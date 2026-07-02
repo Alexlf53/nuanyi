@@ -1,5 +1,7 @@
 'use client';
 
+import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
+
 export type DisabilityCertificationAuditStatus = 'pending_review' | 'approved' | 'rejected';
 export type DisabilityCertificationAuditTabKey = 'pending' | 'all';
 
@@ -51,10 +53,22 @@ export const disabilityCertificationStatusLabelMap: Record<DisabilityCertificati
   rejected: '已驳回',
 };
 
-export const disabilityCertificationStatusDotClassMap: Record<DisabilityCertificationAuditStatus, string> = {
-  pending_review: 'admin-status-dot-pending',
-  approved: 'admin-status-dot-approved',
-  rejected: 'admin-status-dot-rejected',
+export const disabilityCertificationStatusMetaMap: Record<DisabilityCertificationAuditStatus, AdminStatusBadgeMeta> = {
+  pending_review: {
+    label: disabilityCertificationStatusLabelMap.pending_review,
+    tone: 'warning',
+    description: '页面壳 mock 状态：待真实残疾人认证审核 API 接入。',
+  },
+  approved: {
+    label: disabilityCertificationStatusLabelMap.approved,
+    tone: 'success',
+    description: '页面壳 mock 状态：不代表真实审核状态机。',
+  },
+  rejected: {
+    label: disabilityCertificationStatusLabelMap.rejected,
+    tone: 'danger',
+    description: '页面壳 mock 状态：真实驳回原因需等待 API 返回。',
+  },
 };
 
 const disabilityCertificationAuditDetails: DisabilityCertificationAuditDetail[] = [

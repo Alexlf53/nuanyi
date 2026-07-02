@@ -9,6 +9,10 @@ const jobAuditPageSource = readFileSync(
   new URL('../audit/job-audit-page.tsx', import.meta.url),
   'utf8',
 );
+const disabilityCertificationAuditPageSource = readFileSync(
+  new URL('../audit/disability-certification-audit-page.tsx', import.meta.url),
+  'utf8',
+);
 const sharedReviewDetailSource = readFileSync(
   new URL('./review-detail-display.tsx', import.meta.url),
   'utf8',
@@ -17,6 +21,7 @@ const sharedReviewDetailSource = readFileSync(
 [
   ['company onboarding detail page', companyDetailPageSource],
   ['job audit detail drawer', jobAuditPageSource],
+  ['disability certification audit page', disabilityCertificationAuditPageSource],
 ].forEach(([name, source]) => {
   if (!source.includes('ReviewDetailSections')) {
     throw new Error(`${name} must consume the shared review detail display component.`);

@@ -4,7 +4,7 @@ import {
   disabilityCertificationAuditApi,
   disabilityCertificationAuditTabs,
   disabilityCertificationStatusLabelMap,
-  disabilityCertificationStatusDotClassMap,
+  disabilityCertificationStatusMetaMap,
 } from './disability-certification-audit-api';
 import { adminRouteMeta, adminMenuRouteItems } from '../../admin-shell';
 
@@ -23,6 +23,33 @@ if (pageSource.includes('fetch(') || pageSource.includes('/api/v1')) {
 
 if (!pageSource.includes('ReviewDetailSections') || !pageSource.includes('ReviewDetailText') || !pageSource.includes('ReviewDetailLinkStack')) {
   throw new Error('Disability certification detail must reuse shared review detail display components.');
+}
+
+if (!pageSource.includes('ReviewLogDrawer')) {
+  throw new Error('Disability certification audit logs must reuse shared ReviewLogDrawer, even while API is pending.');
+}
+
+if (!pageSource.includes('AdminStatusBadge')) {
+  throw new Error('Disability certification audit status must reuse shared AdminStatusBadge.');
+}
+
+if (pageSource.includes('admin-status-dot ') || pageSource.includes('disabilityCertificationStatusDotClassMap')) {
+  throw new Error('Disability certification audit page must not hand-roll status dot markup.');
+}
+
+[
+  'admin-log-profile-grid',
+  'admin-log-list',
+  'admin-log-pagination',
+  '<ol',
+].forEach((forbiddenToken) => {
+  if (pageSource.includes(forbiddenToken)) {
+    throw new Error(`Disability certification audit page must not hand-roll log drawer markup: ${forbiddenToken}.`);
+  }
+});
+
+if (pageSource.includes('admin-detail-field-grid') || pageSource.includes('admin-detail-field-value')) {
+  throw new Error('Disability certification audit page must not hand-roll review detail layout.');
 }
 
 if (!pageSource.includes('待 API 接入') || !pageSource.includes('disabled title="待 API 接入"')) {
@@ -59,7 +86,7 @@ if (tabKeys.join(',') !== 'pending,all') {
 }
 
 (['pending_review', 'approved', 'rejected'] as const).forEach((status) => {
-  if (!disabilityCertificationStatusLabelMap[status] || !disabilityCertificationStatusDotClassMap[status]) {
+  if (!disabilityCertificationStatusLabelMap[status] || !disabilityCertificationStatusMetaMap[status]) {
     throw new Error(`Disability certification status display is missing: ${status}`);
   }
 });

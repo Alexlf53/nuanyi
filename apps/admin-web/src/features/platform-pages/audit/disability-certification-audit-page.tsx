@@ -4,6 +4,7 @@ import { EyeOutlined } from '@ant-design/icons';
 import { Button, Card, Drawer, Empty, Form, Input, Select, Space, Table, Tabs, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
+import { AdminStatusBadge } from '../shared/admin-status-badge';
 import { buildAdminTabItems } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
 import {
@@ -12,13 +13,13 @@ import {
   ReviewDetailText,
   type ReviewDetailSection,
 } from '../shared/review-detail-display';
+import { ReviewLogDrawer } from '../shared/review-log-drawer';
 import {
   DISABILITY_CERTIFICATION_AUDIT_SOURCE,
   DISABILITY_CERTIFICATION_AUDIT_TABLE_SCROLL_X,
   disabilityCertificationAuditApi,
   disabilityCertificationAuditTabs,
-  disabilityCertificationStatusDotClassMap,
-  disabilityCertificationStatusLabelMap,
+  disabilityCertificationStatusMetaMap,
   type DisabilityCertificationAuditDetail,
   type DisabilityCertificationAuditListQuery,
   type DisabilityCertificationAuditRow,
@@ -35,12 +36,23 @@ type DisabilityCertificationFilterValues = {
 };
 
 function renderAuditStatus(status: DisabilityCertificationAuditStatus) {
-  return (
-    <span className="admin-status-text">
-      <span className={`admin-status-dot ${disabilityCertificationStatusDotClassMap[status]}`} aria-hidden="true" />
-      <span>{disabilityCertificationStatusLabelMap[status]}</span>
-    </span>
-  );
+  return <AdminStatusBadge {...disabilityCertificationStatusMetaMap[status]} />;
+}
+
+function buildDisabilityCertificationLogDetail(detail: DisabilityCertificationAuditDetail) {
+  return {
+    profileFields: [
+      { key: 'applicantName', label: '姓名', value: detail.applicantName },
+      { key: 'maskedMobile', label: '手机号', value: detail.maskedMobile },
+      { key: 'maskedCertificateNumber', label: '证件号', value: detail.maskedCertificateNumber, wide: true },
+    ],
+    logs: [],
+    pagination: {
+      page: 1,
+      pageSize: 10,
+      total: 0,
+    },
+  };
 }
 
 function toListQuery(values: DisabilityCertificationFilterValues): DisabilityCertificationAuditListQuery {
@@ -122,6 +134,8 @@ export function DisabilityCertificationAuditPage() {
   const [detail, setDetail] = useState<DisabilityCertificationAuditDetail | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
+  const [logDetail, setLogDetail] = useState<DisabilityCertificationAuditDetail | null>(null);
+  const [isLogOpen, setIsLogOpen] = useState(false);
   const [submittedQuery, setSubmittedQuery] = useState<DisabilityCertificationAuditListQuery>({ status: 'pending' });
   const [form] = Form.useForm<DisabilityCertificationFilterValues>();
   const [messageApi, contextHolder] = message.useMessage();
@@ -192,6 +206,18 @@ export function DisabilityCertificationAuditPage() {
     }
   };
 
+  const openLog = async (row: DisabilityCertificationAuditRow) => {
+    setIsLogOpen(true);
+    setLogDetail(null);
+
+    try {
+      const nextDetail = await disabilityCertificationAuditApi.detail(row.key);
+      setLogDetail(nextDetail);
+    } catch {
+      messageApi.error('日志加载失败');
+    }
+  };
+
   const columns: ColumnsType<DisabilityCertificationAuditRow> = [
     {
       title: '认证人',
@@ -223,6 +249,9 @@ export function DisabilityCertificationAuditPage() {
         <Space size={8} className="admin-table-action-row">
           <Button type="link" icon={<EyeOutlined />} onClick={() => void openDetail(row)}>
             查看
+          </Button>
+          <Button type="link" onClick={() => void openLog(row)}>
+            日志
           </Button>
           <Button type="link" disabled title="待 API 接入">
             通过
@@ -326,6 +355,18 @@ export function DisabilityCertificationAuditPage() {
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请选择认证记录查看详情" />
         )}
       </Drawer>
+
+      <ReviewLogDrawer
+        title="残疾人认证审核日志"
+        open={isLogOpen}
+        onClose={() => setIsLogOpen(false)}
+        profileTitle="认证人资料"
+        logAriaLabel="残疾人认证审核日志列表"
+        emptyDetailDescription="请选择认证记录查看审核日志"
+        emptyLogsDescription="暂无审核日志，待 API 接入"
+        onPageChange={() => undefined}
+        detail={logDetail ? buildDisabilityCertificationLogDetail(logDetail) : null}
+      />
 
       <span hidden data-audit-source={DISABILITY_CERTIFICATION_AUDIT_SOURCE} />
     </>
