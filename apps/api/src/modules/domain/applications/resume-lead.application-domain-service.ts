@@ -183,29 +183,14 @@ export class ResumeLeadApplicationDomainService {
     });
     const now = updated.updatedAt;
     const interviewSequence = this.repository.listInterviewsByApplicationId(updated.applicationId).length + 1;
-    const interview: ApplicationInterviewRecord = {
-      interviewId: createInterviewId(updated.applicationId, now, interviewSequence),
+    const interview = buildPendingConfirmationInterview({
       applicationId: updated.applicationId,
-      status: InterviewStatus.PendingConfirmation,
-      interviewTime: input.interviewTime,
-      interviewMethod: input.interviewMethod,
-      interviewAddress: input.interviewAddress,
-      contactName: input.contactName,
-      contactMobile: input.contactMobile,
-      remark: input.remark,
-      statusHistory: [
-        {
-          historyId: createInterviewHistoryId(updated.applicationId, InterviewStatus.PendingConfirmation, now, 1),
-          toStatus: InterviewStatus.PendingConfirmation,
-          sourceType: 'enterprise',
-          operatorId,
-          remark: input.remark ?? '企业发起面试邀约',
-          createdAt: now,
-        },
-      ],
-      createdAt: now,
-      updatedAt: now,
-    };
+      defaultRemark: '企业发起面试邀约',
+      input,
+      now,
+      operatorId,
+      sequence: interviewSequence,
+    });
 
     if (this.writeRepository) {
       return this.writeRepository.inviteEnterpriseApplicationInterview({ application: updated, interview });
@@ -462,6 +447,39 @@ function createInterviewHistoryId(
   sequence: number,
 ): string {
   return `interview-history-${safeIdPart(applicationId)}-${status}-${Date.parse(createdAt)}-${sequence}`;
+}
+
+function buildPendingConfirmationInterview(params: {
+  applicationId: string;
+  defaultRemark: string;
+  input: InviteEnterpriseApplicationInterviewRequestDto;
+  now: string;
+  operatorId: string;
+  sequence: number;
+}): ApplicationInterviewRecord {
+  return {
+    interviewId: createInterviewId(params.applicationId, params.now, params.sequence),
+    applicationId: params.applicationId,
+    status: InterviewStatus.PendingConfirmation,
+    interviewTime: params.input.interviewTime,
+    interviewMethod: params.input.interviewMethod,
+    interviewAddress: params.input.interviewAddress,
+    contactName: params.input.contactName,
+    contactMobile: params.input.contactMobile,
+    remark: params.input.remark,
+    statusHistory: [
+      {
+        historyId: createInterviewHistoryId(params.applicationId, InterviewStatus.PendingConfirmation, params.now, 1),
+        toStatus: InterviewStatus.PendingConfirmation,
+        sourceType: 'enterprise',
+        operatorId: params.operatorId,
+        remark: params.input.remark ?? params.defaultRemark,
+        createdAt: params.now,
+      },
+    ],
+    createdAt: params.now,
+    updatedAt: params.now,
+  };
 }
 
 function safeIdPart(value: string): string {
