@@ -87,8 +87,9 @@
    - 企业端：推进 `ENTERPRISE-INTERVIEW-ACTIONS-API-INTEGRATION-01`，把 `/interviews` Drawer 动作接真实企业面试 action API，动作仍走 adapter，失败结构化提示并刷新列表/详情。
    - 平台端：推进 `ADMIN-LEAD-POOL-ACTION-FEEDBACK-POLISH-01`，收口投递线索池真实动作后的提交态、错误态、刷新和跟进记录展示，不改 API/shared-kernel。
    - 小程序：推进 `MP-INTERVIEW-ACTIONS-API-INTEGRATION-01`，接求职者接受/拒绝面试 action API，保持消息未读不伪造、状态刷新走面试 read adapter。
-3. 所有同学下一任务必须在固定 cwd 内从最新 `main` 同步后切新分支；完成前更新各自 handoff、跑最小验证、必要时重启服务。
-4. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
+3. 简历 P0 完成后，下一条业务主线切到“残疾人认证真实接入”：先由 API/shared-kernel 定残疾人认证状态、DTO、权限、日志、材料访问契约，再让平台端把当前页面壳接真实 API；不要继续只在页面壳 mock 上打磨。
+4. 所有同学下一任务必须在固定 cwd 内从最新 `main` 同步后切新分支；完成前更新各自 handoff、跑最小验证、必要时重启服务。
+5. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
 
 ## 7. 恢复阅读顺序
 

@@ -104,6 +104,8 @@
 | 小毛 | `ADMIN-LEAD-POOL-ACTION-FEEDBACK-POLISH-01` | 收口线索池真实 assign/follow/complete 动作后的提交态、错误态、刷新和跟进记录展示；不改 API/shared-kernel。 |
 | 小邓 | `MP-INTERVIEW-ACTIONS-API-INTEGRATION-01` | 接小程序接受/拒绝面试 action API；状态刷新走 read adapter，不伪造消息已读或平台线索状态。 |
 
+简历 P0 收口后的下一条业务主线：`DISABILITY-CERTIFICATION-REAL-AUDIT-01`。顺序为 API/shared-kernel 先定残疾人认证状态、DTO、权限、日志、材料访问契约，再由平台端把当前残疾人认证审核页壳接真实 API；企业端/小程序不抢先改。
+
 ## 5. 硬门禁
 
 ### 5.1 公共底座
@@ -153,6 +155,7 @@
 | --- | --- | --- |
 | `LEAD-COMPLETION-REASON-DISPLAY-01` | 低 | 投递线索池状态仍只保留 `已完单`；完单原因单独存储。后续展示层按原因拼接为“已完单-已匹配成功”“已完单-取消匹配”等，不把每个完单原因拆成独立状态。 |
 | `ALIYUN-CONTACT-CENTER-RESULT-SYNC-01` | 低 | 接入阿里云云联络中心后，再根据通话/外呼结果识别“已联系、未接通、拒接”等联系结果。MVP 阶段联系结果由平台运营/客服人工跟进记录表达，不进入线索状态机。 |
+| `DISABILITY-CERTIFICATION-REAL-AUDIT-01` | 高 | 简历 P0 完成后启动。先做 API/shared-kernel 残疾人认证审核契约、材料访问、状态历史、操作日志和权限；再接平台端真实列表/详情/日志/审核动作。 |
 
 ## 6. 当前风险
 
