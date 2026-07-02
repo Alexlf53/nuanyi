@@ -1,5 +1,6 @@
 export { AuditPage } from './audit/audit-page';
 export { DashboardPage } from './dashboard/dashboard-page';
+export { DisabilityCertificationAuditPage } from './audit/disability-certification-audit-page';
 export { JobAuditPage } from './audit/job-audit-page';
 export { LeadsPage } from './leads/leads-page';
 export { RiskPage } from './risk/risk-page';

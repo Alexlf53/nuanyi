@@ -13,9 +13,100 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端审核/认证详情组件化 |
-| 当前任务 | `ADMIN-REVIEW-DETAIL-COMPONENTIZE-01` |
-| 任务状态 | 审核详情展示组件化第一刀已完成，等待老梁集成复核 |
+| 当前主线 | 平台端残疾人认证审核页壳 |
+| 当前任务 | `ADMIN-DISABILITY-CERT-AUDIT-SHELL-01` |
+| 任务状态 | 残疾人认证审核最小页面壳与详情组件复用验证已完成，等待老梁集成复核 |
+
+## ADMIN-DISABILITY-CERT-AUDIT-SHELL-01 平台端残疾人认证审核页壳
+
+任务：基于上一刀 `ADMIN-REVIEW-DETAIL-COMPONENTIZE-01` 的审核详情展示组件，新增平台端“残疾人认证审核”最小页面壳和复用验证。本轮只改平台端 `apps/admin-web` 和本 handoff，不改 API、企业端、小程序、shared-kernel、Prisma、根依赖或 lockfile。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`feat/admin-disability-cert-audit-shell-20260702`。
+3. 公共底座判断：本轮不新增/修改残疾人认证状态机、审核状态、权限码、DTO、日志、流程或字段字典；只做页面壳和 adapter mock 预览。
+
+新页面路径：
+
+1. `/audit/disability-certifications`：残疾人认证审核页。
+2. 审核中心侧栏新增“残疾人认证审核”菜单项，与企业入驻审核、职位发布审核并列。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/admin-shell.tsx`
+   - 在平台端路由矩阵新增 `/audit/disability-certifications`。
+   - 侧栏审核中心分组新增“残疾人认证审核”入口。
+   - 审核中心菜单展开规则覆盖新页面。
+2. `apps/admin-web/src/app/audit/disability-certifications/page.tsx`
+   - 新增 Next route，使用现有 `AdminShell` 包裹页面。
+3. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-api.ts`
+   - 新增集中式页面壳 mock adapter：`disabilityCertificationAuditApi.list/detail`。
+   - 明确 `DISABILITY_CERTIFICATION_AUDIT_SOURCE = 'mock_shell'`。
+   - mock 字段只放在 adapter/fixture：姓名、手机号脱敏、证件号脱敏、残疾类别、残疾等级、证件有效期、证明材料、提交时间、审核备注等。
+4. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-page.tsx`
+   - 新增页面壳，使用现有 `buildAdminTabItems`、`AdminTimeRangeFilter`、AntD Table/Drawer。
+   - 详情 Drawer 复用 `ReviewDetailSections`、`ReviewDetailText`、`ReviewDetailLinkStack`。
+   - 审核动作按钮显示为禁用并标注 `待 API 接入`，不做假成功、不写业务状态。
+   - 页面只调用 adapter，不直接 fetch。
+5. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit.typecheck.ts`
+   - 守卫页面不得直接 fetch。
+   - 守卫详情必须复用上一刀详情展示组件。
+   - 守卫 mock 只能集中在 adapter/fixture。
+   - 守卫动作保持禁用，不能出现假成功 approve/reject。
+6. `apps/admin-web/src/features/admin-shell.route-matrix.typecheck.ts`、`apps/admin-web/src/features/platform-pages/index.ts`
+   - 同步路由矩阵和导出。
+
+复用组件：
+
+1. `ReviewDetailSections`：详情区块与字段 grid。
+2. `ReviewDetailText`：审核备注、材料说明长文本。
+3. `ReviewDetailLinkStack`：证明材料和身份材料文件入口。
+4. `buildAdminTabItems`：业务 Tab 与数量展示。
+5. `AdminTimeRangeFilter`：提交时间范围筛选。
+
+Mock/API 边界：
+
+1. 当前 API 未就绪，本轮只是页面壳复用验证。
+2. 所有 mock 数据集中在 `disability-certification-audit-api.ts`。
+3. 页面不发起真实审核写动作；通过/驳回按钮禁用并提示待 API 接入。
+4. 后续若接真实 API，需要由 API/shared-kernel 先明确认证审核 DTO、状态 meta、权限码、日志和审核动作契约。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3430/audit/disability-certifications
+curl -I --max-time 5 http://127.0.0.1:3430/audit/job-postings
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/audit/disability-certifications`。
+4. `git diff --check`：通过。
+5. `/audit/disability-certifications` HTTP 200：通过。
+6. `/audit/job-postings` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮新增平台端运行时页面和路由，已启动临时 admin-web 服务：`http://127.0.0.1:3430`。
+2. 页面探活：`/audit/disability-certifications` HTTP 200，`/audit/job-postings` HTTP 200。
+3. 完成探活后临时 dev server 已停止；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
+4. dev server 日志仍有既有 AntD Drawer `width` deprecation warning，来源于旧职位审核详情 Drawer，非本轮新页面阻断项。
+
+风险/依赖：
+
+1. 本轮不是真实残疾人认证审核功能，只是平台端页面壳和组件复用验证。
+2. 认证状态、审核状态、权限码、DTO、日志、字段字典、真实接口均未修改，后续必须由 API/shared-kernel/公共底座任务收口。
+3. 当前 mock 材料链接为本地预览占位，不能代表真实私有附件访问策略。
+4. 企业端当前未完成，本轮未触碰企业端。
+
+Git 状态：提交后应保持 `feat/admin-disability-cert-audit-shell-20260702` 分支 clean。
 
 ## ADMIN-REVIEW-DETAIL-COMPONENTIZE-01 平台端审核/认证详情展示组件化
 

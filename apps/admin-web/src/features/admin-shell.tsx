@@ -56,6 +56,13 @@ export const adminRouteMatrix = [
     menu: { section: 'audit', label: '职位发布审核' },
   },
   {
+    path: '/audit/disability-certifications',
+    key: 'disability-certification-audit',
+    title: '残疾人认证审核',
+    breadcrumb: ['审核中心', '残疾人认证审核'],
+    menu: { section: 'audit', label: '残疾人认证审核' },
+  },
+  {
     path: '/leads',
     key: 'leads',
     title: '投递线索池',
@@ -163,7 +170,11 @@ function getActiveRoute(pathname: string) {
 
 function getOpenKeys(route: AdminRouteMeta) {
   // settings 子路由必须始终展开系统设置菜单，避免路由切换后侧栏状态和页面不一致。
-  if (route.key === 'company-onboarding-audit' || route.key === 'job-posting-audit') {
+  if (
+    route.key === 'company-onboarding-audit' ||
+    route.key === 'job-posting-audit' ||
+    route.key === 'disability-certification-audit'
+  ) {
     return ['audit'];
   }
 
