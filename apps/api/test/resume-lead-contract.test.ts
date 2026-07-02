@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { AdminApplicationLeadApplicationService } from '../src/modules/apps/admin/application-leads/application-lead.application-service';
 import { EnterpriseApplicationApplicationService } from '../src/modules/apps/enterprise/applications/application.application-service';
@@ -40,6 +40,20 @@ function readWorkspaceFile(relativePath: string): string {
   }
 
   return readFileSync(filePath, 'utf8');
+}
+
+function readWorkspaceDirectory(relativePath: string): string[] {
+  const candidates = [
+    resolve(process.cwd(), relativePath),
+    resolve(process.cwd(), '..', '..', relativePath),
+  ];
+  const directoryPath = candidates.find((candidate) => existsSync(candidate));
+
+  if (!directoryPath) {
+    throw new Error(`Workspace directory not found: ${relativePath}`);
+  }
+
+  return readdirSync(directoryPath).sort();
 }
 
 function getPrismaModelBlock(schema: string, modelName: string): string {
@@ -915,6 +929,58 @@ function runInterviewPrismaSchemaContract() {
   ]);
 }
 
+function runPrismaMigrationHistoryContract() {
+  const migrations = readWorkspaceDirectory('prisma/migrations').filter((item) => item !== 'migration_lock.toml');
+  const jobMigration = migrations.find((item) => item.includes('job_posting_schema'));
+  const interviewMigration = migrations.find((item) => item.includes('interview_application_schema'));
+
+  assert.equal(typeof jobMigration, 'string', 'Expected a job_posting_schema migration before application migrations');
+  assert.equal(typeof interviewMigration, 'string', 'Expected an interview_application_schema migration');
+  assert.equal(
+    (jobMigration as string) < (interviewMigration as string),
+    true,
+    'Job schema migration must sort before interview/application migration',
+  );
+
+  const jobMigrationSql = readWorkspaceFile(`prisma/migrations/${jobMigration}/migration.sql`);
+  const interviewMigrationSql = readWorkspaceFile(`prisma/migrations/${interviewMigration}/migration.sql`);
+
+  for (const tableName of ['jobs', 'job_audit_tasks', 'job_audit_histories', 'job_operation_logs']) {
+    assert.equal(
+      jobMigrationSql.includes(`CREATE TABLE "${tableName}"`),
+      true,
+      `Expected job migration to create ${tableName}`,
+    );
+  }
+  assert.equal(
+    interviewMigrationSql.includes('REFERENCES "jobs"("id")'),
+    true,
+    'Interview/application migration should still reference the jobs table created by the prior migration',
+  );
+
+  const createdTables = new Set<string>();
+
+  for (const migration of migrations) {
+    const sql = readWorkspaceFile(`prisma/migrations/${migration}/migration.sql`);
+    const statements = sql.split(';').map((statement) => statement.trim()).filter(Boolean);
+
+    for (const statement of statements) {
+      for (const referencedTable of [...statement.matchAll(/REFERENCES "([^"]+)"/g)].map((match) => match[1] as string)) {
+        assert.equal(
+          createdTables.has(referencedTable),
+          true,
+          `Migration ${migration} references ${referencedTable} before it is created`,
+        );
+      }
+
+      const createdTable = /CREATE TABLE "([^"]+)"/.exec(statement)?.[1];
+      if (createdTable) {
+        createdTables.add(createdTable);
+      }
+    }
+  }
+}
+
 function runAdminApplicationLeadsContract() {
   const domain = createDomain();
   const service = new AdminApplicationLeadApplicationService(domain);
@@ -1020,6 +1086,7 @@ runInterviewReadHttpContract();
 runInterviewPersistenceBoundaryContract();
 runInterviewPrismaMapperContract();
 runInterviewPrismaSchemaContract();
+runPrismaMigrationHistoryContract();
 runAdminApplicationLeadsContract();
 runAdminLeadStateMachineContract();
 

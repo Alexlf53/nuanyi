@@ -14,8 +14,140 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `API-INTERVIEW-PRISMA-SCHEMA-01` |
-| 任务状态 | 已补面试/投递/线索 Prisma schema 第一刀与非破坏性新增表 migration；未接真实 repository adapter/RBAC/session/audit-log |
+| 当前任务 | `API-JOB-PRISMA-MIGRATION-DRIFT-01` |
+| 任务状态 | 已补 Job/job audit Prisma migration history drift；空库 migration 顺序已有合同测试覆盖，未改 schema/DTO/状态机 |
+
+## 本轮交接：API-JOB-PRISMA-MIGRATION-DRIFT-01（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`fix/api-job-prisma-migration-drift-20260702`
+- 基线：本地 `main` 的 `180a4a6 docs(lead): record api schema merge and next dispatch`
+
+前置说明：上一刀 `ceeb81a` 已由老梁以 `1f90e48` 合入本地 `main`；本轮从最新本地 `main` 新切分支，未整分支 merge 旧任务分支，未在 `main` 上写入。
+
+本轮只改 Prisma migration history、API contract test 和本文档；未改企业端、平台端、小程序页面，未改 shared-kernel DTO/状态机，未接 interview read adapter，未做写事务/RBAC/session/audit-log，未改根依赖/lockfile，未推送。
+
+### Drift 背景与处理
+
+问题：`schema.prisma` 已包含 `Job`、`JobAuditTask`、`JobAuditHistory`、`JobOperationLog`，但 `prisma/migrations` 历史此前只有：
+
+1. `20260626024117_init`：仅创建 `SystemHealthcheck`。
+2. `20260702000000_interview_application_schema`：创建 applications/interviews/application_leads，并外键引用 `jobs`。
+
+因此空库按 migration 目录顺序重放时，`20260702000000_interview_application_schema` 会引用尚未创建的 `jobs` 表。
+
+本轮新增：
+
+- `prisma/migrations/20260701000000_job_posting_schema/migration.sql`
+
+命名时间戳 `20260701000000` 保证它排序在 `20260702000000_interview_application_schema` 之前，不删除、不重命名既有 migration 文件。
+
+### 新增 Migration 内容
+
+新增 migration 与当前 `schema.prisma` 的 Job 相关模型对齐：
+
+| 表 | 内容 |
+| --- | --- |
+| `jobs` | Job 主表，包含薪资、职位要求、地址、状态、审核任务引用、软删除/归档和更新时间字段。 |
+| `job_audit_tasks` | 职位审核任务快照表，包含审核类型、职位/企业冗余字段、状态、驳回原因、审核人和时间字段。 |
+| `job_audit_histories` | 职位审核状态历史，关联 `job_audit_tasks` 和 `jobs`。 |
+| `job_operation_logs` | 职位操作日志，关联 `job_audit_tasks` 和 `jobs`。 |
+
+新增索引覆盖当前 schema 中的 `@@index`：
+
+1. `jobs`: company/status/published/currentAuditTask/deleted/jobGroup 相关索引。
+2. `job_audit_tasks`: auditType+status+latestUpdatedAt、jobId、companyId+latestUpdatedAt。
+3. `job_audit_histories`: auditTaskId+createdAt、jobId+createdAt。
+4. `job_operation_logs`: auditTaskId+createdAt、jobId+createdAt。
+
+新增外键：
+
+1. `job_audit_tasks.jobId -> jobs.id`
+2. `job_audit_histories.auditTaskId -> job_audit_tasks.id`
+3. `job_audit_histories.jobId -> jobs.id`
+4. `job_operation_logs.auditTaskId -> job_audit_tasks.id`
+5. `job_operation_logs.jobId -> jobs.id`
+
+### Contract / 顺序守卫
+
+更新 `apps/api/test/resume-lead-contract.test.ts` 的 `runPrismaMigrationHistoryContract`：
+
+1. 校验存在 `job_posting_schema` migration。
+2. 校验存在 `interview_application_schema` migration。
+3. 校验 `job_posting_schema` 目录名排序早于 `interview_application_schema`。
+4. 校验 job migration 至少包含：
+   - `CREATE TABLE "jobs"`
+   - `CREATE TABLE "job_audit_tasks"`
+   - `CREATE TABLE "job_audit_histories"`
+   - `CREATE TABLE "job_operation_logs"`
+5. 校验 interview/application migration 仍可引用 `"jobs"("id")`。
+6. 增加轻量 SQL 顺序扫描：按 migration 文件顺序逐 statement 扫描，任何 `REFERENCES "xxx"` 出现时，`xxx` 必须已经在前序 statement/migration 中 `CREATE TABLE`。
+
+红灯记录：新增测试后先失败，错误为 `Expected a job_posting_schema migration before application migrations`；补 `20260701000000_job_posting_schema` 后通过。
+
+### 公共底座判断
+
+本轮命中公共底座 checklist：职位、投递/面试/线索持久化迁移顺序会影响主链路可落库。
+
+检查结论：
+
+1. 不新增、不修改业务状态、DTO 或状态机。
+2. 不改变 controller/application/domain runtime 行为。
+3. 不把 Prisma 类型泄漏到 controller/DTO。
+4. 本轮不更新 shared-kernel README，原因是共享契约未变。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `prisma/migrations/20260701000000_job_posting_schema/migration.sql` | 新增 Job/job audit 表、索引、外键 migration，排序早于 interview/application migration。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 增加 migration history/order contract，锁住 Job 表在 application/interview migration 引用前已创建。 |
+| `docs/tasks/api/task-handoff.md` | 记录 drift 处理、验证、风险和 git 状态。 |
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 先红后绿；红灯为缺 `job_posting_schema` migration，补 migration 后通过。 |
+| `DATABASE_URL=postgresql://nuanyi:nuanyi@localhost:5432/nuanyi pnpm exec prisma validate --schema prisma/schema.prisma` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+本机未执行真实 `prisma migrate dev/deploy` 空库重放，原因：当前环境未检测到可用 `psql` / `pg_isready`，无法确认本地 Postgres 服务。替代验证为 Prisma schema validate + migration SQL 顺序 contract，已覆盖本轮核心风险：application/interview migration 外键引用 `jobs` 时前序 migration 已创建 `jobs`。
+
+shared-kernel 未触碰，未跑 shared-kernel typecheck/lint/build。
+
+### 服务状态
+
+本轮只改 Prisma migration 和测试，未改 API runtime provider/controller/domain 执行路径，未重启主测 API 3001。
+
+集成到主测后本轮本身不强制重启；若老梁执行 migration 或后续接真实 Prisma adapter，需要重启 API 3001，并验证：
+
+1. `GET /api/v1/health` 返回 200。
+2. 至少一个职位或面试 read endpoint 返回预期 2xx 或结构化 4xx。
+
+### 风险 / 未完成事项
+
+1. 未真实连 Postgres 执行空库 migration 重放；需在主集成或 CI 有 Postgres 时补一次 `prisma migrate deploy`/等效验证。
+2. 新增 job migration 与当前 `schema.prisma` 对齐，但没有补旧数据库中已手工存在表的 baseline 标记策略；如果目标库已经有这些表且 Prisma migration history 未记录，本次 migration 可能需要 DBA/老梁采用 baseline 或 resolved 策略，避免重复建表。
+3. 本刀未接 interview read adapter、未做写事务、未接 RBAC/session/audit-log。
+
+### 下一刀建议
+
+1. 在有 Postgres 的主集成/CI 环境跑空库 migration replay：`prisma migrate deploy --schema prisma/schema.prisma`。
+2. 推进 `API-INTERVIEW-PRISMA-READ-ADAPTER-01`，基于 mapper + schema 实现四个 scoped interview read repository port。
+3. 后续单独处理 Prisma write UOW、RBAC/session、foundation audit-log。
+
+### Git 状态
+
+提交前 `git status --short --branch` 仅包含本轮允许文件：Prisma migration、API contract test 和本文档；完成 commit 后需保持 `fix/api-job-prisma-migration-drift-20260702` worktree clean。
 
 ## 本轮交接：API-INTERVIEW-PRISMA-SCHEMA-01（2026-07-02）
 
