@@ -45,6 +45,12 @@ if (!boardFileContent.includes('getInterviewActionDescriptors')) {
   violations.push('src/features/enterprise-pages/interviews-management-board.tsx: action rules must come from adapter helper.');
 }
 
+for (const token of ['待补充', '企业招聘负责人']) {
+  if (boardFileContent.includes(token)) {
+    violations.push(`src/features/enterprise-pages/interviews-management-board.tsx: fallback field label "${token}" must not be hardcoded in page TSX.`);
+  }
+}
+
 if (!boardFileContent.includes('messageApi.info(action.disabledReason)')) {
   violations.push('src/features/enterprise-pages/interviews-management-board.tsx: interview actions must remain prepare-only and must not fake success.');
 }
@@ -59,6 +65,10 @@ if (!adapterFileContent.includes('Object.values(InterviewStatus)')) {
 
 if (!adapterFileContent.includes('export async function getInterviewDetail')) {
   violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: adapter must provide interview detail access for drawer.');
+}
+
+if (!adapterFileContent.includes('export function getInterviewApiFieldGapPolicy')) {
+  violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: adapter must expose centralized API field gap policy.');
 }
 
 if (violations.length > 0) {

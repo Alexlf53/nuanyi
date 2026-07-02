@@ -38,6 +38,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import {
   createEnterpriseInterviewSessionContext,
+  getInterviewApiFieldGapPolicy,
   getInterviewActionDescriptors,
   getInterviewDetail,
   getInterviewMethodLabel,
@@ -89,6 +90,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   const [messageApi, messageContextHolder] = message.useMessage();
   const [queryForm] = Form.useForm<InterviewListQuery>();
   const sessionContext = useMemo(() => createEnterpriseInterviewSessionContext(session), [session]);
+  const fieldGapPolicy = useMemo(() => getInterviewApiFieldGapPolicy(), []);
   const [interviewRows, setInterviewRows] = useState<InterviewRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [detailOpen, setDetailOpen] = useState(false);
@@ -357,6 +359,9 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
                 </Descriptions.Item>
                 <Descriptions.Item label="状态说明">{detailInterview.statusDescription}</Descriptions.Item>
               </Descriptions>
+              <Typography.Text type="secondary">
+                API 未独立提供面试轮次、负责人、独立面试官名时，当前会显示低噪音兜底文案，例如“{fieldGapPolicy.roundLabelFallback}”或“{fieldGapPolicy.ownerLabelFallback}”。
+              </Typography.Text>
             </InterviewDetailSection>
 
             <InterviewDetailSection title="面试安排">

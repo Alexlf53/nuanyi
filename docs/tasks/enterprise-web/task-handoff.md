@@ -13,9 +13,111 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端面试读 API 接入 |
-| 当前任务 | `ENTERPRISE-INTERVIEW-READ-API-INTEGRATION-01` |
-| 任务状态 | `/interviews` 列表与详情已切到 adapter API-first 读取，写动作仍保持 prepare-only，待后续面试写 API 主线接入 |
+| 当前主线 | 企业端面试 API 字段缺口收口 |
+| 当前任务 | `ENTERPRISE-INTERVIEW-API-FIELD-GAP-POLISH-01` |
+| 任务状态 | 面试 read API 缺口兜底策略已集中到 adapter，页面继续 API-first 读取，写动作仍保持 prepare-only |
+
+## 2026-07-02 `ENTERPRISE-INTERVIEW-API-FIELD-GAP-POLISH-01` 企业端面试 API 字段缺口收口
+
+任务状态：已完成企业端 `/interviews` 面试 read API 字段缺口的集中兜底和低噪音展示收口；本轮不改 API/shared-kernel，不接真实面试写动作。
+
+基线：
+
+1. Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+2. 分支：`fix/enterprise-interview-api-field-gap-polish-20260702`
+3. 本地 `main` 已包含老梁合入的上一刀：`cb71427 feat(enterprise-web): integrate interview read api`
+
+公共底座判断：
+
+1. 本轮命中面试读 DTO 展示口径、字段缺口说明和 query 边界，但没有新增或修改 shared-kernel 状态、DTO、权限或流程。
+2. 因用户明确要求不改 API/shared-kernel，本轮只在企业端 adapter 层集中定义字段缺口策略，不把缺口处理散落到 TSX。
+3. 面试状态展示仍继续消费 shared-kernel `InterviewStatus` / `interviewStatusMeta` / `interviewStatusLabelMap`。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-management-adapter.ts`
+   - 新增 `InterviewApiFieldGapPolicy` 和 `getInterviewApiFieldGapPolicy()`，把当前 API 未独立提供的字段缺口统一集中到 adapter：
+     - `roundLabelFallback`
+     - `ownerLabelFallback`
+     - `interviewerLabelFallback`
+     - `interviewerPhoneFallback`
+     - `companyLabelFallback`
+     - `locationLabelFallback`
+     - `contactLabelFallback`
+     - `contactPhoneFallback`
+     - `methodFilterSource: 'adapter_post_filter'`
+   - 列表 mapper 和详情 mapper 不再散落写死低噪音兜底文案，而是统一走 `interviewApiFieldGapPolicy`。
+   - 方式筛选缺口继续只在 adapter 层处理：
+     - API query 仍只发 `keyword`、`status`
+     - `method` 仍在 adapter 拿到 API 列表结果后本地二次过滤
+   - 页面不需要知道“API 没有 method query”这件事，只消费最终 view model。
+2. `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.tsx`
+   - 页面通过 `getInterviewApiFieldGapPolicy()` 读取集中缺口策略。
+   - 在详情 Drawer 的“基础信息”区增加一行低噪音提示，明确：
+     - API 当前未独立提供面试轮次、负责人、独立面试官名时，会展示兜底文案
+     - 兜底示例来自 adapter，而不是页面自造
+   - 页面本身没有直接硬编码 `待补充`、`企业招聘负责人` 等缺口文案。
+3. `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.typecheck.ts`
+   - 补字段缺口守卫：
+     - `roundLabelFallback` 必须维持 `待补充`
+     - `ownerLabelFallback` 必须维持 `企业招聘负责人`
+     - `methodFilterSource` 必须维持 `adapter_post_filter`
+   - 继续确保 query builder 不发明 `method` API query。
+4. `apps/enterprise-web/scripts/verify-interview-status-align.mjs`
+   - 新增静态检查：
+     - 页面 TSX 不得直接硬编码 `待补充`、`企业招聘负责人`
+     - adapter 必须导出 `getInterviewApiFieldGapPolicy()`
+   - 继续卡住页面不直接 `fetch`、动作规则来自 adapter、动作仍 prepare-only。
+
+字段缺口与当前处理策略：
+
+1. API 当前未独立提供：
+   - 面试轮次
+   - 负责人
+   - 独立面试官名
+2. 当前统一低噪音兜底：
+   - 面试轮次：`待补充`
+   - 负责人：`企业招聘负责人`
+   - 其他缺口联系人/地点字段：`待补充` 或 `企业信息待补充`
+3. 这些兜底只存在 adapter policy，不在 TSX 散落常量。
+4. 当前方式筛选仍不是 API query：
+   - 只在 adapter 做本地二次过滤
+   - 页面和 handoff 已明确这是读 API 字段缺口，不是假装 API 已支持
+
+未触碰：
+
+- 未改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+- 未接真实面试写动作。
+- 未在 TSX 直接拼 API URL、直接 `fetch`、或新增假成功动作。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；输出：
+   - `Enterprise time filter standard guard passed.`
+   - `Enterprise resume field dictionary alignment guard passed.`
+   - `Enterprise application action boundary guard passed.`
+   - `Enterprise interview status alignment guard passed.`
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务刷新：
+
+1. 本轮改了 `/interviews` 运行时代码和 adapter；已主动重启当前 worktree 的 3002 enterprise-web 服务，不复用旧进程。
+2. 当前 3002 进程：
+   - PID：`14137`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 本轮最终服务地址：`http://127.0.0.1:3002/interviews`
+4. `curl -I --connect-timeout 5 http://127.0.0.1:3002/interviews`：HTTP 200。
+3. 依赖 API 状态：
+   - 继续依赖企业端面试 read API
+   - 写动作仍未接真实 API
+
+风险和后续：
+
+1. 当前字段缺口只是企业端 adapter 层的展示兜底，不代表 API 契约已补齐；后续若要完全移除这些兜底，仍需 API/shared-kernel 补正式字段。
+2. `method` 筛选当前仍是 adapter post-filter；数据量增大后，若 API 长期不补 query 字段，企业端筛选性能与分页一致性会受限。
+3. 页面已经避免把兜底字段伪装成真实接口字段，但当前仍依赖低噪音文案；若后续用户要更强提示，应再单独评估 UI 方案，不在本刀扩大范围。
 
 ## 2026-07-02 `ENTERPRISE-INTERVIEW-READ-API-INTEGRATION-01` 企业端面试读 API 接入
 

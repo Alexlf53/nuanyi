@@ -92,6 +92,18 @@ export interface InterviewDetail {
   history: InterviewTimelineItem[];
 }
 
+export interface InterviewApiFieldGapPolicy {
+  roundLabelFallback: string;
+  ownerLabelFallback: string;
+  interviewerLabelFallback: string;
+  interviewerPhoneFallback: string;
+  companyLabelFallback: string;
+  locationLabelFallback: string;
+  contactLabelFallback: string;
+  contactPhoneFallback: string;
+  methodFilterSource: 'adapter_post_filter';
+}
+
 interface InterviewApiResponse<T> {
   success: boolean;
   data?: T;
@@ -134,6 +146,18 @@ const enterpriseSessionHeaders = {
   companyId: 'x-enterprise-session-company-id',
   accountId: 'x-enterprise-session-account-id',
 } as const;
+
+const interviewApiFieldGapPolicy: InterviewApiFieldGapPolicy = {
+  roundLabelFallback: '待补充',
+  ownerLabelFallback: '企业招聘负责人',
+  interviewerLabelFallback: '待补充',
+  interviewerPhoneFallback: '待补充',
+  companyLabelFallback: '企业信息待补充',
+  locationLabelFallback: '待补充',
+  contactLabelFallback: '待补充',
+  contactPhoneFallback: '待补充',
+  methodFilterSource: 'adapter_post_filter',
+};
 
 const mockInterviewDetails: InterviewDetail[] = [
   {
@@ -510,6 +534,10 @@ export function getInterviewReadSource(): 'api' | 'mock' {
   return interviewApiSource;
 }
 
+export function getInterviewApiFieldGapPolicy(): InterviewApiFieldGapPolicy {
+  return interviewApiFieldGapPolicy;
+}
+
 export function getInterviewStatusPresentation(status: InterviewStatus): InterviewStatusPresentation {
   const meta = interviewStatusMeta[status];
   return {
@@ -716,8 +744,8 @@ function fromEnterpriseInterviewListItemDto(dto: EnterpriseInterviewListItemDto)
     method: normalizeInterviewMethod(dto.contactMethod ?? detail?.method),
     scheduledAt: formatInterviewDateTime(dto.scheduledAt ?? detail?.scheduledAt),
     status: dto.status,
-    owner: detail?.owner ?? '企业招聘负责人',
-    round: detail?.round ?? '待补充',
+    owner: detail?.owner ?? interviewApiFieldGapPolicy.ownerLabelFallback,
+    round: detail?.round ?? interviewApiFieldGapPolicy.roundLabelFallback,
   };
 }
 
@@ -734,17 +762,23 @@ function fromEnterpriseInterviewDetailDto(dto: EnterpriseInterviewDetailDto): In
     interviewId,
     candidateName: dto.candidate?.name ?? detail?.candidateName ?? '未命名求职者',
     jobTitle: dto.job?.title ?? detail?.jobTitle ?? '未命名职位',
-    companyName: dto.company?.companyName ?? detail?.companyName ?? '企业信息待补充',
-    owner: detail?.owner ?? '企业招聘负责人',
-    interviewerName: dto.contactName ?? detail?.interviewerName ?? detail?.contactName ?? '待补充',
-    interviewerMobile: dto.contactPhone ?? detail?.interviewerMobile ?? detail?.contactPhone ?? '待补充',
+    companyName: dto.company?.companyName ?? detail?.companyName ?? interviewApiFieldGapPolicy.companyLabelFallback,
+    owner: detail?.owner ?? interviewApiFieldGapPolicy.ownerLabelFallback,
+    interviewerName: dto.contactName
+      ?? detail?.interviewerName
+      ?? detail?.contactName
+      ?? interviewApiFieldGapPolicy.interviewerLabelFallback,
+    interviewerMobile: dto.contactPhone
+      ?? detail?.interviewerMobile
+      ?? detail?.contactPhone
+      ?? interviewApiFieldGapPolicy.interviewerPhoneFallback,
     method: normalizeInterviewMethod(dto.contactMethod ?? detail?.method),
     scheduledAt: formatInterviewDateTime(dto.scheduledAt ?? detail?.scheduledAt),
     status: dto.status,
-    round: detail?.round ?? '待补充',
-    locationLabel: dto.addressOrLink ?? detail?.locationLabel ?? '待补充',
-    contactName: dto.contactName ?? detail?.contactName ?? '待补充',
-    contactPhone: dto.contactPhone ?? detail?.contactPhone ?? '待补充',
+    round: detail?.round ?? interviewApiFieldGapPolicy.roundLabelFallback,
+    locationLabel: dto.addressOrLink ?? detail?.locationLabel ?? interviewApiFieldGapPolicy.locationLabelFallback,
+    contactName: dto.contactName ?? detail?.contactName ?? interviewApiFieldGapPolicy.contactLabelFallback,
+    contactPhone: dto.contactPhone ?? detail?.contactPhone ?? interviewApiFieldGapPolicy.contactPhoneFallback,
     remark: dto.remark ?? detail?.remark ?? '暂无备注',
     statusDescription: interviewStatusMeta[dto.status].description,
     latestNote: latestHistory?.remark ?? detail?.latestNote ?? '暂无最近动态',

@@ -12,6 +12,7 @@ import {
 import {
   buildEnterpriseInterviewApiListQuery,
   createEnterpriseInterviewSessionContext,
+  getInterviewApiFieldGapPolicy,
   getInterviewActionDescriptors,
   getInterviewDetail,
   getInterviewReadSource,
@@ -43,6 +44,7 @@ for (const status of allStatuses) {
 }
 
 const mappedApiDetail = mapEnterpriseInterviewDtoForTypecheck(createInterviewDetailDto());
+const fieldGapPolicy = getInterviewApiFieldGapPolicy();
 if (mappedApiDetail.status !== InterviewStatus.PendingConfirmation) {
   throw new Error('Interview API detail mapper must preserve shared-kernel status.');
 }
@@ -54,6 +56,15 @@ if (mappedApiDetail.method !== 'video') {
 }
 if (!mappedApiDetail.history.length) {
   throw new Error('Interview API detail mapper must expose status history.');
+}
+if (fieldGapPolicy.roundLabelFallback !== '待补充') {
+  throw new Error('Interview round fallback label must stay low-noise and centralized in adapter.');
+}
+if (fieldGapPolicy.ownerLabelFallback !== '企业招聘负责人') {
+  throw new Error('Interview owner fallback label must stay centralized in adapter.');
+}
+if (fieldGapPolicy.methodFilterSource !== 'adapter_post_filter') {
+  throw new Error('Interview method filter gap must stay adapter-owned until API query support lands.');
 }
 
 const sessionContext = createEnterpriseInterviewSessionContext(createSession());
