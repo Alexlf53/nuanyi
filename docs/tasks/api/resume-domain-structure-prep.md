@@ -1,7 +1,7 @@
 # API Resume Domain Structure Prep
 
-任务编号：`API-RESUME-DOMAIN-STRUCTURE-PREP-01`  
-日期：2026-07-02  
+任务编号：`API-RESUME-DOMAIN-STRUCTURE-PREP-01`
+日期：2026-07-02
 负责人：小习
 
 ## 1. 背景
