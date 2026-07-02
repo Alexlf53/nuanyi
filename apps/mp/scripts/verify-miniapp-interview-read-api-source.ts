@@ -11,7 +11,10 @@ function readSource(path: string) {
 
 const interviewApiSource = readSource('src/adapters/miniapp-interview-api.ts');
 const interviewMapperSource = readSource('src/adapters/miniapp-interview-mapper.ts');
-const adapterSource = readSource('src/adapters/mp-adapter.ts');
+const adapterSource = [
+  readSource('src/adapters/mp-adapter.ts'),
+  readSource('src/adapters/application-adapter.ts')
+].join('\n');
 const recordStoreSource = readSource('src/adapters/miniapp-application-record-store.ts');
 const messagesSource = readSource('src/adapters/fixtures/messages.fixture.ts');
 const recordsPageSource = readSource('src/pages/records/index.vue');

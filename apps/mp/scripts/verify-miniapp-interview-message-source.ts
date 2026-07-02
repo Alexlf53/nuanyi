@@ -13,7 +13,10 @@ const messagesPageSource = readSource('src/pages/messages/index.vue');
 const messagePanelSource = readSource('src/components/MessagePanel.vue');
 const fixtureSource = readSource('src/adapters/fixtures/messages.fixture.ts');
 const modelSource = readSource('src/types/models.ts');
-const adapterSource = readSource('src/adapters/mp-adapter.ts');
+const adapterSource = [
+  readSource('src/adapters/mp-adapter.ts'),
+  readSource('src/adapters/message-adapter.ts')
+].join('\n');
 
 assert.match(modelSource, /interviewStatus\?:\s*InterviewStatus/, 'message model must carry shared-kernel-compatible interview status');
 assert.match(modelSource, /interviewStatusView\?:\s*InterviewStatusView/, 'message model must carry adapter-mapped interview status view');

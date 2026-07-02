@@ -10,7 +10,7 @@ function readSource(path: string) {
 }
 
 const configSource = readSource('src/adapters/mp-config.ts');
-const adapterSource = readSource('src/adapters/mp-adapter.ts');
+const adapterSource = readSource('src/adapters/job-adapter.ts');
 const fixtureIndexSource = readSource('src/adapters/mp-fixture.ts');
 const pagesSource = [
   readSource('src/pages/jobs/index.vue'),
@@ -31,8 +31,8 @@ assert.equal(
 );
 
 assert.doesNotMatch(fixtureIndexSource, /jobs\.fixture/, 'mp-fixture must not export local job fixture data');
-assert.doesNotMatch(adapterSource, /\bjobs\b/, 'mp-adapter must not import or read local job fixture jobs');
-assert.doesNotMatch(adapterSource, /publishedJobs/, 'mp-adapter must not keep a local publishedJobs fallback');
+assert.doesNotMatch(adapterSource, /\bjobs\b/, 'job adapter must not import or read local job fixture jobs');
+assert.doesNotMatch(adapterSource, /publishedJobs/, 'job adapter must not keep a local publishedJobs fallback');
 assert.doesNotMatch(adapterSource, /catch\s*\{[^}]*getJobHomeData\s*\(/s, 'job list API failure must not fallback to local job data');
 assert.doesNotMatch(adapterSource, /catch\s*\{[^}]*getJobDetail\s*\(/s, 'job detail API failure must not fallback to local job data');
 assert.doesNotMatch(pagesSource, /uni\.request/, 'job pages must keep requests behind the adapter layer');

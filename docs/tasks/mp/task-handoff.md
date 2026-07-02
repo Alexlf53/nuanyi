@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `docs/mp-adapter-split-spec-20260702` |
-| 当前主线 | 小程序 adapter/profile 拆分规格收口 |
-| 当前任务 | `MP-ADAPTER-SPLIT-SPEC-01 adapter/profile 拆分规格` |
-| 任务状态 | 已完成：新增 `docs/tasks/mp/mp-adapter-split-spec.md`，明确 job/application/interview/message/profile/disability-certification adapter 职责边界、页面禁止项、残疾人认证接入落点和迁移顺序；轻量增强残疾人认证 source guard，锁住 `mp-adapter.ts` 不继续引入残疾人认证真实 API 逻辑；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 当前分支 | `refactor/mp-adapter-facade-first-split-20260702` |
+| 当前主线 | 小程序 adapter facade 第一刀拆分 |
+| 当前任务 | `MP-ADAPTER-FACADE-FIRST-SPLIT-01 adapter facade 第一刀拆分` |
+| 任务状态 | 已完成：新增 `job-adapter`、`application-adapter`、`message-adapter`、`profile-adapter` 四个业务 facade，`mp-adapter.ts` 继续作为兼容出口 re-export/保留面试动作和简历入口；页面导入不变，视觉和运行时文案不变；新增 facade source guard，并同步既有 job/interview message/read guard 到新 adapter 源；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-ADAPTER-SPLIT-SPEC-01` 只做小程序 adapter/profile 拆分规格和轻量 source guard；不做大规模拆分，不改页面视觉，不改业务状态，不接残疾人认证真实 API，不新增/删除状态枚举。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-ADAPTER-FACADE-FIRST-SPLIT-01` 只做小程序 adapter facade 第一刀拆分；不改页面视觉，不改业务状态，不接残疾人认证真实 API，不新增/删除状态枚举。
 
 小程序后续继续遵守：
 
@@ -33,6 +33,103 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-ADAPTER-FACADE-FIRST-SPLIT-01 adapter facade 第一刀拆分
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+老梁派工要求在固定工位 `/Users/hada6/.codex/worktrees/44ee/MVP` 内，从最新本地 `main` 切分支 `refactor/mp-adapter-facade-first-split-20260702`，兑现 `MP-ADAPTER-SPLIT-SPEC-01` 的第一步：先做低风险 adapter facade 拆分，不迁页面、不改视觉、不接残疾人认证真实 API。
+
+边界：
+
+1. 不改 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
+2. 不新增/删除状态枚举，不改业务状态，不展示平台线索池状态。
+3. 不出现 `no_show/爽约/已爽约`。
+4. 不大拆 `profile/index.vue`，本轮只拆 adapter facade。
+5. 残疾人认证仍保持 pending 边界，不新增真实 API、不上传材料、不展示审核进度。
+6. 页面导入路径暂不迁移，继续通过 `mp-adapter.ts` 兼容出口，避免一次性大改页面。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/job-adapter.ts`
+   - 承接职位首页/详情数据、职位 API fallback 和职位发布过滤。
+2. `apps/mp/src/adapters/application-adapter.ts`
+   - 承接投递 precheck/create、投递检查数据、记录中心数据、投递详情和面试 read 合并。
+3. `apps/mp/src/adapters/message-adapter.ts`
+   - 承接消息列表、面试通知 read 数据合并和消息 fallback。
+4. `apps/mp/src/adapters/profile-adapter.ts`
+   - 承接“我的”页 overview view model。
+5. `apps/mp/src/adapters/mp-adapter.ts`
+   - 改为兼容 facade：re-export job/application/message/profile facade，保留面试接受/拒绝动作和简历读写入口。
+   - 页面导入不变，避免本刀扩散到页面视觉和交互。
+6. Source guard
+   - 新增 `apps/mp/scripts/verify-miniapp-adapter-facade-source.ts`，校验 facade 文件存在、`mp-adapter.ts` re-export、页面不直连 API、facade 不展示平台线索池状态和 no_show 文案。
+   - 更新 `verify-miniapp-job-api-source.ts`、`verify-miniapp-interview-message-source.ts`、`verify-miniapp-interview-read-api-source.ts`，让 guard 同步检查新业务 adapter 源。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-adapter-facade-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-message-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-read-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-mapper.ts
+node apps/mp/scripts/verify-miniapp-application-record-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-actions-source.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. `verify-miniapp-adapter-facade-source` 通过。
+2. `verify-miniapp-request-boundary` 通过。
+3. `verify-miniapp-disability-cert-entry-source` 通过。
+4. `verify-miniapp-job-api-source` 通过。
+5. `verify-miniapp-interview-message-source` 通过。
+6. `verify-miniapp-interview-read-api-source` 通过。
+7. `verify-miniapp-application-api-source` 通过。
+8. `verify-miniapp-application-api-mapper` 通过。
+9. `verify-miniapp-application-record-source` 通过。
+10. `verify-miniapp-interview-actions-source` 通过。
+11. `pnpm --filter @nuanyi/mp lint` 通过。
+12. `pnpm --filter @nuanyi/mp typecheck` 通过。
+13. `pnpm --filter @nuanyi/mp build` 通过；uni-app/Sass 输出 legacy JS API deprecation warning，未阻断。
+14. `pnpm --filter @nuanyi/mp build:mp-weixin` 通过；uni-app/Sass 输出 legacy JS API deprecation warning，未阻断。
+15. `git diff --check` 通过。
+
+### 4. 服务和预览目录
+
+本轮改了运行时代码并重新生成微信小程序预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+目录生成时间：
+
+```text
+2026-07-02 14:00:30 CST
+```
+
+本轮未启动长期 dev server；微信开发者工具需要刷新或重新导入上述目录，才能使用本分支产物验收。
+
+### 5. 风险和后续
+
+1. 本轮页面仍从 `mp-adapter.ts` 导入，后续可逐页迁到业务 adapter，降低一次性冲突风险。
+2. `interview-adapter.ts`、`resume-adapter.ts` 和未来 `disability-certification-adapter.ts` 尚未拆出；面试动作和简历读写暂留 `mp-adapter.ts` 兼容出口。
+3. 残疾人认证仍只保持 pending 入口，不接真实 API；真实接入需等待 API/shared-kernel 契约。
+4. 后续拆 `profile/index.vue` 子组件前，应先把页面导入从 `mp-adapter.ts` 迁到 `profile-adapter.ts`，再做 UI 组件拆分。
 
 ## MP-ADAPTER-SPLIT-SPEC-01 adapter/profile 拆分规格
 
