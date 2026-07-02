@@ -28,8 +28,15 @@ export class EnterpriseApplicationApplicationService {
   list(
     scope: { companyId: string | undefined; accountId: string | undefined },
     query: EnterpriseApplicationQuery,
-  ): PageResponseDto<EnterpriseApplicationListItemDto> {
-    const page = this.domainService.listEnterpriseApplications(scope, query);
+  ): Promise<PageResponseDto<EnterpriseApplicationListItemDto>> {
+    return this.listRead(scope, query);
+  }
+
+  async listRead(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    query: EnterpriseApplicationQuery,
+  ): Promise<PageResponseDto<EnterpriseApplicationListItemDto>> {
+    const page = await this.domainService.listEnterpriseApplicationsRead(scope, query);
 
     return {
       items: page.items.map(toEnterpriseApplicationListItem),
@@ -40,8 +47,19 @@ export class EnterpriseApplicationApplicationService {
   getDetail(
     scope: { companyId: string | undefined; accountId: string | undefined },
     applicationId: string,
-  ): EnterpriseApplicationDetailDto {
-    return toEnterpriseApplicationDetail(this.domainService.getEnterpriseApplication(scope, applicationId));
+  ): Promise<EnterpriseApplicationDetailDto> {
+    return this.getDetailRead(scope, applicationId);
+  }
+
+  async getDetailRead(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    applicationId: string,
+  ): Promise<EnterpriseApplicationDetailDto> {
+    try {
+      return toEnterpriseApplicationDetail(await this.domainService.getEnterpriseApplicationRead(scope, applicationId));
+    } catch (error) {
+      mapEnterpriseApplicationActionError(error);
+    }
   }
 
   markSuitable(

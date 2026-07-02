@@ -20,21 +20,21 @@ export class EnterpriseApplicationController {
   ) {}
 
   @Get()
-  list(
+  async list(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
     @Query() query: EnterpriseApplicationQuery,
-  ): ApiResponseDto<PageResponseDto<EnterpriseApplicationListItemDto>> {
-    return ok(this.applicationService.list({ companyId, accountId }, query));
+  ): Promise<ApiResponseDto<PageResponseDto<EnterpriseApplicationListItemDto>>> {
+    return ok(await this.applicationService.list({ companyId, accountId }, query));
   }
 
   @Get(':applicationId')
-  get(
+  async get(
     @Param('applicationId') applicationId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
-  ): ApiResponseDto<EnterpriseApplicationDetailDto> {
-    return ok(this.applicationService.getDetail({ companyId, accountId }, applicationId));
+  ): Promise<ApiResponseDto<EnterpriseApplicationDetailDto>> {
+    return ok(await this.applicationService.getDetail({ companyId, accountId }, applicationId));
   }
 
   @Post(':applicationId/actions/mark-suitable')

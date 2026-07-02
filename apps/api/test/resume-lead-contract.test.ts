@@ -9,7 +9,12 @@ import { MiniappApplicationApplicationService } from '../src/modules/apps/miniap
 import { MiniappInterviewApplicationService } from '../src/modules/apps/miniapp/interviews/interview.application-service';
 import { MiniappInterviewController } from '../src/modules/apps/miniapp/interviews/interview.controller';
 import { MiniappResumeApplicationService } from '../src/modules/apps/miniapp/resume/resume.application-service';
-import { ApplicationInterviewRecord } from '../src/modules/domain/applications/resume-lead.contracts';
+import {
+  ApplicationInterviewRecord,
+  ApplicationLeadRecord,
+  ApplicationRecord,
+  InterviewReadModel,
+} from '../src/modules/domain/applications/resume-lead.contracts';
 import { ResumeLeadDomainService } from '../src/modules/domain/applications/resume-lead.domain-service';
 import {
   applicationLeadReadPrismaInclude,
@@ -33,6 +38,7 @@ import {
   createResumeLeadReadRepositoryProvider,
   createResumeLeadReadRepositoryProviderFromUnknown,
   RESUME_LEAD_PRISMA_READ_REPOSITORY,
+  ResumeLeadPrismaReadRepositoryPort,
   ResumeLeadPrismaReadRepository,
 } from '../src/modules/domain/applications/resume-lead.prisma-read-repository';
 import { ResumeLeadRepository } from '../src/modules/domain/applications/resume-lead.repository';
@@ -99,6 +105,66 @@ class PrismaReadyReadBoundaryRepository extends ResumeLeadRepository {
   }
 }
 
+class RecordingReadRepository implements ResumeLeadPrismaReadRepositoryPort {
+  readonly calls: string[] = [];
+
+  constructor(
+    private readonly fixtures: {
+      application: ApplicationRecord;
+      interviewModel: InterviewReadModel;
+      leadModel: { lead: ApplicationLeadRecord; application: ApplicationRecord };
+    },
+  ) {}
+
+  async listEnterpriseApplicationReadModels(companyId: string): Promise<ApplicationRecord[]> {
+    this.calls.push(`listEnterpriseApplicationReadModels:${companyId}`);
+
+    return [this.fixtures.application];
+  }
+
+  async getEnterpriseApplicationReadModel(companyId: string, applicationId: string): Promise<ApplicationRecord | null> {
+    this.calls.push(`getEnterpriseApplicationReadModel:${companyId}:${applicationId}`);
+
+    return applicationId === 'missing-application' ? null : this.fixtures.application;
+  }
+
+  async listEnterpriseInterviewReadModels(companyId: string): Promise<InterviewReadModel[]> {
+    this.calls.push(`listEnterpriseInterviewReadModels:${companyId}`);
+
+    return [this.fixtures.interviewModel];
+  }
+
+  async getEnterpriseInterviewReadModel(companyId: string, interviewId: string): Promise<InterviewReadModel | null> {
+    this.calls.push(`getEnterpriseInterviewReadModel:${companyId}:${interviewId}`);
+
+    return interviewId === 'missing-interview' ? null : this.fixtures.interviewModel;
+  }
+
+  async listCandidateInterviewReadModels(userId: string): Promise<InterviewReadModel[]> {
+    this.calls.push(`listCandidateInterviewReadModels:${userId}`);
+
+    return [this.fixtures.interviewModel];
+  }
+
+  async getCandidateInterviewReadModel(userId: string, interviewId: string): Promise<InterviewReadModel | null> {
+    this.calls.push(`getCandidateInterviewReadModel:${userId}:${interviewId}`);
+
+    return interviewId === 'missing-interview' ? null : this.fixtures.interviewModel;
+  }
+
+  async listAdminLeadReadModels(): Promise<Array<{ lead: ApplicationLeadRecord; application: ApplicationRecord }>> {
+    this.calls.push('listAdminLeadReadModels');
+
+    return [this.fixtures.leadModel];
+  }
+
+  async getAdminLeadReadModel(leadId: string): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord } | null> {
+    this.calls.push(`getAdminLeadReadModel:${leadId}`);
+
+    return leadId === 'missing-lead' ? null : this.fixtures.leadModel;
+  }
+}
+
 function runMiniappResumeContract() {
   const service = new MiniappResumeApplicationService(createDomain());
 
@@ -153,7 +219,7 @@ function runMiniappResumeContract() {
   assert.deepEqual(partial.completion.missingItems, ['disabilityInfo', 'workExperienceOrEducation']);
 }
 
-function runMiniappApplicationCreateContract() {
+async function runMiniappApplicationCreateContract() {
   const domain = createDomain();
   const applicationService = new MiniappApplicationApplicationService(domain);
   const enterpriseService = new EnterpriseApplicationApplicationService(domain);
@@ -216,7 +282,7 @@ function runMiniappApplicationCreateContract() {
     /Duplicate application/,
   );
 
-  const enterpriseList = enterpriseService.list(
+  const enterpriseList = await enterpriseService.list(
     { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
     { candidateName: '许新暖', page: 1, pageSize: 10 },
   );
@@ -225,7 +291,7 @@ function runMiniappApplicationCreateContract() {
   assert.equal(enterpriseList.items[0]?.resumeSummary.mobileMasked, '139****1111');
   assert.equal(JSON.stringify(enterpriseList.items[0]).includes('13900001111'), false);
 
-  const adminList = adminService.list(
+  const adminList = await adminService.list(
     { accountId: 'admin-demo-1' },
     { candidateNameOrMobile: '13900001111', status: 'pending_assignment', page: 1, pageSize: 10 },
   );
@@ -239,13 +305,16 @@ function runMiniappApplicationCreateContract() {
   assert.equal(JSON.stringify(adminList.items[0]).includes('13900001111'), false);
 }
 
-function runEnterpriseApplicationsContract() {
+async function runEnterpriseApplicationsContract() {
   const domain = createDomain();
   const service = new EnterpriseApplicationApplicationService(domain);
 
-  assert.throws(() => service.list({ companyId: '', accountId: 'enterprise-account-1' }, {}), /Enterprise scope is required/);
+  await assert.rejects(
+    () => service.list({ companyId: '', accountId: 'enterprise-account-1' }, {}),
+    /Enterprise scope is required/,
+  );
 
-  const list = service.list({ companyId: 'company-demo-1', accountId: 'enterprise-account-1' }, { page: 1, pageSize: 10 });
+  const list = await service.list({ companyId: 'company-demo-1', accountId: 'enterprise-account-1' }, { page: 1, pageSize: 10 });
   assert.equal(list.items.length, 3);
   assert.equal(list.pagination.totalItems, 3);
   assert.equal(list.items[0]?.applicationId, 'application-demo-3');
@@ -262,7 +331,7 @@ function runEnterpriseApplicationsContract() {
   assert.equal(JSON.stringify(list.items[0]).includes('13812345678'), false);
   assert.equal(JSON.stringify(list.items[0]).includes('330106199001011234'), false);
 
-  const keyword = service.list(
+  const keyword = await service.list(
     { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
     { keyword: '林小暖', page: 1, pageSize: 10 },
   );
@@ -271,7 +340,7 @@ function runEnterpriseApplicationsContract() {
     ['application-demo-3', 'application-demo-1'],
   );
 
-  const candidateName = service.list(
+  const candidateName = await service.list(
     { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
     { candidateName: '周小益', page: 1, pageSize: 10 },
   );
@@ -280,7 +349,7 @@ function runEnterpriseApplicationsContract() {
     ['application-demo-2'],
   );
 
-  const filtered = service.list(
+  const filtered = await service.list(
     { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
     {
       jobTitle: '客服',
@@ -295,7 +364,7 @@ function runEnterpriseApplicationsContract() {
   assert.equal(filtered.pagination.totalPages, 1);
   assert.equal(filtered.items[0]?.applicationId, 'application-demo-1');
 
-  const detail = service.getDetail(
+  const detail = await service.getDetail(
     { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
     'application-demo-1',
   );
@@ -305,13 +374,13 @@ function runEnterpriseApplicationsContract() {
   assert.equal(detail.statusHistory.length >= 1, true);
   assert.equal(detail.availableActions.find((action) => action.action === 'mark_suitable')?.enabled, true);
 
-  assert.throws(
+  await assert.rejects(
     () => service.getDetail({ companyId: 'company-other', accountId: 'enterprise-account-2' }, 'application-demo-1'),
     /Application not found/,
   );
 }
 
-function runEnterpriseApplicationActionsContract() {
+async function runEnterpriseApplicationActionsContract() {
   const domain = createDomain();
   const service = new EnterpriseApplicationApplicationService(domain);
   const scope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
@@ -324,7 +393,7 @@ function runEnterpriseApplicationActionsContract() {
   assert.equal(suitable.statusHistory.at(-1)?.operatorId, 'enterprise-account-1');
   assert.equal(suitable.availableActions.find((action) => action.action === 'invite_interview')?.enabled, true);
   assert.equal(
-    service.getDetail(scope, 'application-demo-1').status,
+    (await service.getDetail(scope, 'application-demo-1')).status,
     ApplicationStatus.SuitablePendingInvite,
   );
 
@@ -597,7 +666,7 @@ function runInterviewActionsHttpContract() {
   assert.equal(notPassed.data.interview.status, InterviewStatus.NotPassed);
 }
 
-function runInterviewReadHttpContract() {
+async function runInterviewReadHttpContract() {
   const domain = createDomain();
   const enterpriseApplicationService = new EnterpriseApplicationApplicationService(domain);
   const enterpriseInterviewService = new EnterpriseInterviewApplicationService(domain);
@@ -617,7 +686,7 @@ function runInterviewReadHttpContract() {
   });
   const interviewId = invited.interview?.interviewId as string;
 
-  const enterpriseList = enterpriseController.list(
+  const enterpriseList = await enterpriseController.list(
     'company-demo-1',
     'enterprise-account-1',
     { status: InterviewStatus.PendingConfirmation, keyword: '林小暖', page: 1, pageSize: 10 },
@@ -632,7 +701,7 @@ function runInterviewReadHttpContract() {
   assert.equal(enterpriseList.data.items[0]?.candidate.mobileMasked, '138****5678');
   assert.equal(JSON.stringify(enterpriseList.data.items[0]).includes('13812345678'), false);
 
-  const enterpriseDetail = enterpriseController.get(
+  const enterpriseDetail = await enterpriseController.get(
     interviewId,
     'company-demo-1',
     'enterprise-account-1',
@@ -648,7 +717,7 @@ function runInterviewReadHttpContract() {
   assert.equal(enterpriseDetail.data.resumeSnapshot?.basicInfo.mobileMasked, '138****5678');
   assert.equal(JSON.stringify(enterpriseDetail.data).includes('330106199001011234'), false);
 
-  const miniappList = miniappController.list(
+  const miniappList = await miniappController.list(
     'user-demo-1',
     { page: 1, pageSize: 10 },
   );
@@ -657,26 +726,151 @@ function runInterviewReadHttpContract() {
   assert.equal(miniappList.data.items[0]?.company.companyName, '暖益科技有限公司');
   assert.equal(miniappList.data.items[0]?.job.title, '客服专员');
 
-  const miniappDetail = miniappController.get(interviewId, 'user-demo-1');
+  const miniappDetail = await miniappController.get(interviewId, 'user-demo-1');
   assert.equal(miniappDetail.data.interviewId, interviewId);
   assert.equal(miniappDetail.data.applicationId, 'application-demo-1');
   assert.equal(miniappDetail.data.status, InterviewStatus.PendingConfirmation);
   assert.equal(miniappDetail.data.company.companyName, '暖益科技有限公司');
 
-  assert.throws(
+  await assert.rejects(
     () => enterpriseController.list('company-demo-1', 'enterprise-account-1', { status: 'no_show' }),
     BadRequestException,
   );
-  assert.throws(
+  await assert.rejects(
     () => miniappController.list('user-demo-1', { status: 'no_show' }),
     BadRequestException,
   );
-  assert.throws(
+  await assert.rejects(
     () => enterpriseController.get(interviewId, 'company-other', 'enterprise-account-2'),
     NotFoundException,
   );
-  assert.throws(
+  await assert.rejects(
     () => miniappController.get(interviewId, 'user-other'),
+    NotFoundException,
+  );
+}
+
+async function runPrismaReadWiringContract() {
+  const fallbackDomain = createDomain();
+  const fallbackEnterpriseApplicationService = new EnterpriseApplicationApplicationService(fallbackDomain);
+  const fallbackAdminService = new AdminApplicationLeadApplicationService(fallbackDomain);
+  const fallbackEnterpriseInterviewService = new EnterpriseInterviewApplicationService(fallbackDomain);
+  const fallbackMiniappInterviewService = new MiniappInterviewApplicationService(fallbackDomain);
+
+  const fallbackApplications = await fallbackEnterpriseApplicationService.list(
+    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
+    { page: 1, pageSize: 10 },
+  );
+  assert.equal(fallbackApplications.items[0]?.applicationId, 'application-demo-3');
+
+  const fallbackApplicationDetail = await fallbackEnterpriseApplicationService.getDetail(
+    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
+    'application-demo-1',
+  );
+  assert.equal(fallbackApplicationDetail.applicationId, 'application-demo-1');
+
+  const fallbackLeads = await fallbackAdminService.list({ accountId: 'admin-demo-1' }, { page: 1, pageSize: 10 });
+  assert.equal(fallbackLeads.items[0]?.leadId, 'lead-demo-3');
+
+  const fallbackLeadDetail = await fallbackAdminService.getDetail({ accountId: 'admin-demo-1' }, 'lead-demo-1');
+  assert.equal(fallbackLeadDetail.leadId, 'lead-demo-1');
+
+  const fallbackEnterpriseInterviews = await fallbackEnterpriseInterviewService.list(
+    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
+    { page: 1, pageSize: 10 },
+  );
+  assert.equal(fallbackEnterpriseInterviews.pagination.totalItems, 0);
+
+  const fallbackMiniappInterviews = await fallbackMiniappInterviewService.list(
+    { userId: 'user-demo-1' },
+    { page: 1, pageSize: 10 },
+  );
+  assert.equal(fallbackMiniappInterviews.pagination.totalItems, 0);
+
+  const domain = createDomain();
+  const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
+  domain.markEnterpriseApplicationSuitable(enterpriseScope, 'application-demo-1', { remark: '准备 Prisma read wiring' });
+  const { application, interview } = domain.inviteEnterpriseApplicationInterview(enterpriseScope, 'application-demo-1', {
+    interviewTime: '2026-07-04T10:00:00.000Z',
+    interviewMethod: 'online',
+  });
+  const lead = domain.getAdminLead({ accountId: 'admin-demo-1' }, 'lead-demo-1').lead;
+  const readRepository = new RecordingReadRepository({
+    application,
+    interviewModel: { interview, application },
+    leadModel: { lead, application },
+  });
+  const readDomain = new ResumeLeadDomainService(new ResumeLeadRepository(), readRepository);
+  const enterpriseApplicationService = new EnterpriseApplicationApplicationService(readDomain);
+  const adminService = new AdminApplicationLeadApplicationService(readDomain);
+  const enterpriseInterviewController = new EnterpriseInterviewController(
+    new EnterpriseInterviewApplicationService(readDomain),
+  );
+  const miniappInterviewController = new MiniappInterviewController(new MiniappInterviewApplicationService(readDomain));
+
+  const applicationList = await enterpriseApplicationService.list(
+    enterpriseScope,
+    { status: ApplicationStatus.InterviewInvited, page: 1, pageSize: 10 },
+  );
+  assert.equal(applicationList.items[0]?.applicationId, application.applicationId);
+  assert.deepEqual(readRepository.calls.at(-1), 'listEnterpriseApplicationReadModels:company-demo-1');
+
+  const applicationDetail = await enterpriseApplicationService.getDetail(enterpriseScope, application.applicationId);
+  assert.equal(applicationDetail.applicationId, application.applicationId);
+  assert.deepEqual(
+    readRepository.calls.at(-1),
+    `getEnterpriseApplicationReadModel:company-demo-1:${application.applicationId}`,
+  );
+
+  const enterpriseInterviews = await enterpriseInterviewController.list(
+    'company-demo-1',
+    'enterprise-account-1',
+    { page: 1, pageSize: 10 },
+  );
+  assert.equal(enterpriseInterviews.data.items[0]?.interviewId, interview.interviewId);
+  assert.deepEqual(readRepository.calls.at(-1), 'listEnterpriseInterviewReadModels:company-demo-1');
+
+  const enterpriseInterviewDetail = await enterpriseInterviewController.get(
+    interview.interviewId,
+    'company-demo-1',
+    'enterprise-account-1',
+  );
+  assert.equal(enterpriseInterviewDetail.data.interviewId, interview.interviewId);
+  assert.deepEqual(
+    readRepository.calls.at(-1),
+    `getEnterpriseInterviewReadModel:company-demo-1:${interview.interviewId}`,
+  );
+
+  const miniappInterviews = await miniappInterviewController.list('user-demo-1', { page: 1, pageSize: 10 });
+  assert.equal(miniappInterviews.data.items[0]?.interviewId, interview.interviewId);
+  assert.deepEqual(readRepository.calls.at(-1), 'listCandidateInterviewReadModels:user-demo-1');
+
+  const miniappInterviewDetail = await miniappInterviewController.get(interview.interviewId, 'user-demo-1');
+  assert.equal(miniappInterviewDetail.data.interviewId, interview.interviewId);
+  assert.deepEqual(readRepository.calls.at(-1), `getCandidateInterviewReadModel:user-demo-1:${interview.interviewId}`);
+
+  const leadList = await adminService.list({ accountId: 'admin-demo-1' }, { page: 1, pageSize: 10 });
+  assert.equal(leadList.items[0]?.leadId, lead.leadId);
+  assert.deepEqual(readRepository.calls.at(-1), 'listAdminLeadReadModels');
+
+  const leadDetail = await adminService.getDetail({ accountId: 'admin-demo-1' }, lead.leadId);
+  assert.equal(leadDetail.leadId, lead.leadId);
+  assert.deepEqual(readRepository.calls.at(-1), `getAdminLeadReadModel:${lead.leadId}`);
+
+  await assert.rejects(
+    () => enterpriseApplicationService.getDetail(enterpriseScope, 'missing-application'),
+    NotFoundException,
+  );
+  await assert.rejects(
+    () => enterpriseInterviewController.get('missing-interview', 'company-demo-1', 'enterprise-account-1'),
+    NotFoundException,
+  );
+  await assert.rejects(
+    () => miniappInterviewController.get('missing-interview', 'user-demo-1'),
+    NotFoundException,
+  );
+  await assert.rejects(
+    () => adminService.getDetail({ accountId: 'admin-demo-1' }, 'missing-lead'),
     NotFoundException,
   );
 }
@@ -1341,13 +1535,13 @@ function runPrismaMigrationHistoryContract() {
   }
 }
 
-function runAdminApplicationLeadsContract() {
+async function runAdminApplicationLeadsContract() {
   const domain = createDomain();
   const service = new AdminApplicationLeadApplicationService(domain);
 
-  assert.throws(() => service.list({ accountId: '' }, {}), /Admin scope is required/);
+  await assert.rejects(() => service.list({ accountId: '' }, {}), /Admin scope is required/);
 
-  const list = service.list({ accountId: 'admin-demo-1' }, { page: 1, pageSize: 10 });
+  const list = await service.list({ accountId: 'admin-demo-1' }, { page: 1, pageSize: 10 });
   assert.equal(list.items.length, 3);
   assert.equal(list.items[0]?.leadId, 'lead-demo-3');
   assert.equal(list.items[0]?.applicationStatus, 'viewed');
@@ -1359,12 +1553,12 @@ function runAdminApplicationLeadsContract() {
   assert.equal(typeof list.items[0]?.statusStartedAt, 'string');
   assert.equal(typeof list.items[0]?.statusDurationDays, 'number');
 
-  const pageTwo = service.list({ accountId: 'admin-demo-1' }, { page: 2, pageSize: 1 });
+  const pageTwo = await service.list({ accountId: 'admin-demo-1' }, { page: 2, pageSize: 1 });
   assert.equal(pageTwo.pagination.totalItems, 3);
   assert.equal(pageTwo.pagination.totalPages, 3);
   assert.equal(pageTwo.items[0]?.leadId, 'lead-demo-2');
 
-  const filtered = service.list(
+  const filtered = await service.list(
     { accountId: 'admin-demo-1' },
     {
       candidateNameOrMobile: '13812345678',
@@ -1383,7 +1577,7 @@ function runAdminApplicationLeadsContract() {
     ['lead-demo-1'],
   );
 
-  const detail = service.getDetail({ accountId: 'admin-demo-1' }, 'lead-demo-1');
+  const detail = await service.getDetail({ accountId: 'admin-demo-1' }, 'lead-demo-1');
   assert.equal(detail.leadId, 'lead-demo-1');
   assert.equal(detail.resumeSummary.name, '林小暖');
   assert.equal(detail.followRecords.length, 0);
@@ -1438,18 +1632,19 @@ function runAdminLeadStateMachineContract() {
 
 async function main() {
   runMiniappResumeContract();
-  runMiniappApplicationCreateContract();
-  runEnterpriseApplicationsContract();
-  runEnterpriseApplicationActionsContract();
+  await runMiniappApplicationCreateContract();
+  await runEnterpriseApplicationsContract();
+  await runEnterpriseApplicationActionsContract();
   runInterviewStateMachineContract();
   runInterviewActionsHttpContract();
-  runInterviewReadHttpContract();
+  await runInterviewReadHttpContract();
+  await runPrismaReadWiringContract();
   runInterviewPersistenceBoundaryContract();
   runInterviewPrismaMapperContract();
   await runInterviewPrismaReadAdapterContract();
   runInterviewPrismaSchemaContract();
   runPrismaMigrationHistoryContract();
-  runAdminApplicationLeadsContract();
+  await runAdminApplicationLeadsContract();
   runAdminLeadStateMachineContract();
 
   console.log('resume lead api contract regression passed');

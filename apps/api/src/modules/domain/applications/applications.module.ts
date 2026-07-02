@@ -4,18 +4,26 @@ import { ResumeLeadDomainService } from './resume-lead.domain-service';
 import {
   createResumeLeadReadRepositoryProviderFromUnknown,
   RESUME_LEAD_PRISMA_READ_REPOSITORY,
+  ResumeLeadPrismaReadRepositoryPort,
 } from './resume-lead.prisma-read-repository';
 import { ResumeLeadRepository } from './resume-lead.repository';
 
 @Module({
   providers: [
     ResumeLeadRepository,
-    ResumeLeadDomainService,
     {
       provide: RESUME_LEAD_PRISMA_READ_REPOSITORY,
       inject: [PrismaService],
       useFactory: (prisma: PrismaService) =>
         createResumeLeadReadRepositoryProviderFromUnknown(process.env.DATABASE_URL ? prisma : undefined),
+    },
+    {
+      provide: ResumeLeadDomainService,
+      inject: [ResumeLeadRepository, RESUME_LEAD_PRISMA_READ_REPOSITORY],
+      useFactory: (
+        repository: ResumeLeadRepository,
+        readRepository: ResumeLeadPrismaReadRepositoryPort | null,
+      ) => new ResumeLeadDomainService(repository, readRepository),
     },
   ],
   exports: [ResumeLeadDomainService, RESUME_LEAD_PRISMA_READ_REPOSITORY],

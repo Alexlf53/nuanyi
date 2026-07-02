@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { AdminLeadQuery, ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import { toAdminLeadDetail, toAdminLeadListItem } from '../../resume-lead.mapper';
@@ -20,19 +20,38 @@ export class AdminApplicationLeadApplicationService {
   list(
     scope: { accountId: string | undefined },
     query: AdminLeadQuery,
-  ): PageResponseDto<AdminApplicationLeadListItemDto> {
-    const page = this.domainService.listAdminLeads(scope, query);
-
-    return {
-      items: page.items.map(toAdminLeadListItem),
-      pagination: page.pagination,
-    };
+  ): Promise<PageResponseDto<AdminApplicationLeadListItemDto>> {
+    return this.listRead(scope, query);
   }
 
-  getDetail(scope: { accountId: string | undefined }, leadId: string): AdminApplicationLeadDetailDto {
-    const { lead, application } = this.domainService.getAdminLead(scope, leadId);
+  async listRead(
+    scope: { accountId: string | undefined },
+    query: AdminLeadQuery,
+  ): Promise<PageResponseDto<AdminApplicationLeadListItemDto>> {
+    try {
+      const page = await this.domainService.listAdminLeadsRead(scope, query);
 
-    return toAdminLeadDetail(lead, application);
+      return {
+        items: page.items.map(toAdminLeadListItem),
+        pagination: page.pagination,
+      };
+    } catch (error) {
+      mapAdminLeadReadError(error);
+    }
+  }
+
+  getDetail(scope: { accountId: string | undefined }, leadId: string): Promise<AdminApplicationLeadDetailDto> {
+    return this.getDetailRead(scope, leadId);
+  }
+
+  async getDetailRead(scope: { accountId: string | undefined }, leadId: string): Promise<AdminApplicationLeadDetailDto> {
+    try {
+      const { lead, application } = await this.domainService.getAdminLeadRead(scope, leadId);
+
+      return toAdminLeadDetail(lead, application);
+    } catch (error) {
+      mapAdminLeadReadError(error);
+    }
   }
 
   assign(
@@ -64,4 +83,14 @@ export class AdminApplicationLeadApplicationService {
 
     return toAdminLeadDetail(lead, application);
   }
+}
+
+function mapAdminLeadReadError(error: unknown): never {
+  const message = error instanceof Error ? error.message : 'Application lead read failed';
+
+  if (message === 'Lead not found' || message === 'Application not found') {
+    throw new NotFoundException(message);
+  }
+
+  throw new BadRequestException(message);
 }

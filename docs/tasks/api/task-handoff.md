@@ -14,8 +14,105 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `API-INTERVIEW-PRISMA-READ-ADAPTER-01` |
-| 任务状态 | 已补投递/面试/线索 Prisma read adapter 与 provider 边界；HTTP 读接口仍走现有 in-memory sync domain，下一刀切 async 接线 |
+| 当前任务 | `API-INTERVIEW-PRISMA-READ-WIRING-01` |
+| 任务状态 | 已把企业投递、企业面试、小程序面试、平台线索池 read-only HTTP/BFF path 接入 Prisma read provider；provider 为 `null` 时保留 in-memory fallback |
+
+## 本轮交接：API-INTERVIEW-PRISMA-READ-WIRING-01（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-interview-prisma-read-wiring-20260702`
+- 基线：本地 `main` 的 `695c7ab docs(lead): record api read adapter merge`
+
+前置说明：上一刀 `d1e1604` 已由老梁以 `d5fbb03` 合入本地 `main`；本轮从最新本地 `main` 新切分支，未整分支 merge 旧任务分支，未在 `main` 上写入。
+
+本轮只改 API read-only domain/BFF/controller 接线、API contract test 和本文档；未改企业端、平台端、小程序页面，未改 shared-kernel DTO/状态机，未改 Prisma schema/migration，未做写事务/UOW，未接 RBAC/session/foundation audit-log，未做残疾人认证契约，未推送。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/applications/resume-lead.domain-service.ts` | 新增 read-only async 方法：企业投递 list/detail、企业面试 list/detail、小程序面试 list/detail、平台线索池 list/detail；优先使用 `ResumeLeadPrismaReadRepositoryPort`，为空时回退现有 in-memory 同步读逻辑。写方法不动。 |
+| `apps/api/src/modules/domain/applications/applications.module.ts` | `ResumeLeadDomainService` 改为 factory provider，注入 `ResumeLeadRepository` 与 `RESUME_LEAD_PRISMA_READ_REPOSITORY`；provider 为 `null` 时 domain 自动 fallback。 |
+| `apps/api/src/modules/apps/enterprise/applications/*` | 企业投递 GET list/detail 改 async，调用 read-only domain path；mark suitable / mark not suitable / invite interview 写动作保持原同步路径。 |
+| `apps/api/src/modules/apps/enterprise/interviews/*` | 企业面试 GET list/detail 改 async，调用 read-only domain path；cancel/complete/pass/not_pass/reinvite 写动作保持原同步路径。 |
+| `apps/api/src/modules/apps/miniapp/interviews/*` | 小程序面试 GET list/detail 改 async，调用 read-only domain path；accept/reject 写动作保持原同步路径。 |
+| `apps/api/src/modules/apps/admin/application-leads/*` | 平台线索池 GET list/detail 改 async，调用 read-only domain path；assign/follow/complete 写动作保持原同步路径；补 read 错误映射为结构化 4xx。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 增加 Prisma read wiring contract：覆盖有 adapter 时走 adapter、provider null 时走 in-memory、scope guard 不丢、空态/NotFound 错误不漂；同步更新读接口测试为 async。 |
+| `docs/tasks/api/task-handoff.md` | 记录本轮接线、验证、风险、服务状态和 git 状态。 |
+
+### 已接入的 Read Endpoint
+
+本轮 read-only HTTP/BFF path 已接入 `RESUME_LEAD_PRISMA_READ_REPOSITORY`：
+
+1. `GET /api/v1/enterprise/applications`
+2. `GET /api/v1/enterprise/applications/:applicationId`
+3. `GET /api/v1/enterprise/interviews`
+4. `GET /api/v1/enterprise/interviews/:interviewId`
+5. `GET /api/v1/miniapp/interviews`
+6. `GET /api/v1/miniapp/interviews/:interviewId`
+7. `GET /api/v1/admin/application-leads`
+8. `GET /api/v1/admin/application-leads/:leadId`
+
+Fallback 边界：
+
+1. Fallback 只在 `ResumeLeadDomainService` / app service provider 边界发生。
+2. Controller 和前端不感知 Prisma adapter 或 in-memory fallback。
+3. 写动作仍使用原 `ResumeLeadRepositoryPort` 同步 in-memory/dev 写路径，未混入 Prisma 写事务。
+
+Scope / 错误语义：
+
+1. 企业投递/企业面试 read path 仍先校验 enterprise scope，并把 `companyId` 传入 read repository。
+2. 小程序面试 read path 仍先校验 candidate scope，并把 `userId` 传入 read repository。
+3. 平台线索池 read path 仍先校验 admin scope。
+4. Detail 空态保持结构化 404：`Application not found` / `Interview not found` / `Lead not found`。
+5. 非法面试状态 query 仍返回结构化 400，不返回 500。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+本轮未触碰 Prisma schema/migration，未跑 `prisma validate`；未触碰 shared-kernel，未跑 shared-kernel typecheck/lint/build。
+
+### 服务状态
+
+本轮改 API runtime controller/application/domain wiring，但未启动或重启主测 API 3001。
+
+集成到主测后需要重启 API 3001，并验证：
+
+1. `GET /api/v1/health` 返回 200。
+2. 至少一个 read endpoint 返回预期 2xx 或结构化 4xx，建议优先验证：
+   - `GET /api/v1/enterprise/interviews`
+   - `GET /api/v1/miniapp/interviews`
+   - `GET /api/v1/admin/application-leads`
+
+### 风险 / 未完成事项
+
+1. 未连真实 Postgres 跑 read endpoint smoke；本轮通过 fake read repository contract 证明 wiring 会走 adapter，真实库查询仍需主集成环境验证。
+2. `RESUME_LEAD_PRISMA_READ_REPOSITORY` 仍依赖运行时 delegates 检查；如果主集成未执行 `prisma generate` 或 Prisma Client 不含新模型，provider 会返回 `null` 并走 in-memory fallback。
+3. 平台线索池 city/JSON 条件实际效果仍需有库验证。
+4. 写路径仍未 Prisma 化；投递创建、面试动作、线索动作的真实持久化需后续 UOW/transaction 切片。
+5. RBAC/session/foundation audit-log 仍未接入。
+
+### 下一刀建议
+
+1. 在主集成环境执行 `prisma generate`，重启 API 3001，跑 read endpoint smoke，确认 provider 不再 fallback。
+2. 推进 `API-APPLICATION-PRISMA-WRITE-UOW-01`：只做投递/面试/线索写事务和 status history/follow record 原子写入。
+3. 再拆 `API-RBAC-SESSION-READ-SCOPE-01` 与 `API-FOUNDATION-AUDIT-LOG-WIRING-01`。
+
+### Git 状态
+
+提交前 `git status --short --branch` 仅包含本轮允许文件：API read-only domain/BFF/controller、API contract test 和本文档；完成 commit 后需保持 `feat/api-interview-prisma-read-wiring-20260702` worktree clean。
 
 ## 本轮交接：API-INTERVIEW-PRISMA-READ-ADAPTER-01（2026-07-02）
 

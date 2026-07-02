@@ -18,19 +18,19 @@ export class MiniappInterviewController {
   ) {}
 
   @Get()
-  list(
+  async list(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
     @Query() query: MiniappInterviewQueryDto,
-  ): ApiResponseDto<PageResponseDto<MiniappInterviewListItemDto>> {
-    return ok(this.interviewService.list({ userId }, query));
+  ): Promise<ApiResponseDto<PageResponseDto<MiniappInterviewListItemDto>>> {
+    return ok(await this.interviewService.list({ userId }, query));
   }
 
   @Get(':interviewId')
-  get(
+  async get(
     @Param('interviewId') interviewId: string,
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
-  ): ApiResponseDto<MiniappInterviewDetailDto> {
-    return ok(this.interviewService.getDetail({ userId }, interviewId));
+  ): Promise<ApiResponseDto<MiniappInterviewDetailDto>> {
+    return ok(await this.interviewService.getDetail({ userId }, interviewId));
   }
 
   @Post(':interviewId/actions/accept')

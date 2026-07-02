@@ -19,19 +19,19 @@ export class AdminApplicationLeadController {
   ) {}
 
   @Get()
-  list(
+  async list(
     @Headers('x-admin-session-account-id') accountId: string | undefined,
     @Query() query: AdminLeadQuery,
-  ): ApiResponseDto<PageResponseDto<AdminApplicationLeadListItemDto>> {
-    return ok(this.applicationService.list({ accountId }, query));
+  ): Promise<ApiResponseDto<PageResponseDto<AdminApplicationLeadListItemDto>>> {
+    return ok(await this.applicationService.list({ accountId }, query));
   }
 
   @Get(':leadId')
-  get(
+  async get(
     @Param('leadId') leadId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
-  ): ApiResponseDto<AdminApplicationLeadDetailDto> {
-    return ok(this.applicationService.getDetail({ accountId }, leadId));
+  ): Promise<ApiResponseDto<AdminApplicationLeadDetailDto>> {
+    return ok(await this.applicationService.getDetail({ accountId }, leadId));
   }
 
   @Post(':leadId/assign')

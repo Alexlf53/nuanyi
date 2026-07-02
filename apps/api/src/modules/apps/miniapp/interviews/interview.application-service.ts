@@ -25,9 +25,16 @@ export class MiniappInterviewApplicationService {
   list(
     scope: { userId: string | undefined },
     query: MiniappInterviewQueryDto,
-  ): PageResponseDto<MiniappInterviewListItemDto> {
+  ): Promise<PageResponseDto<MiniappInterviewListItemDto>> {
+    return this.listRead(scope, query);
+  }
+
+  async listRead(
+    scope: { userId: string | undefined },
+    query: MiniappInterviewQueryDto,
+  ): Promise<PageResponseDto<MiniappInterviewListItemDto>> {
     try {
-      const page = this.domainService.listCandidateInterviews(scope, query);
+      const page = await this.domainService.listCandidateInterviewsRead(scope, query);
 
       return {
         items: page.items.map(toMiniappInterviewListItem),
@@ -41,9 +48,16 @@ export class MiniappInterviewApplicationService {
   getDetail(
     scope: { userId: string | undefined },
     interviewId: string,
-  ): MiniappInterviewDetailDto {
+  ): Promise<MiniappInterviewDetailDto> {
+    return this.getDetailRead(scope, interviewId);
+  }
+
+  async getDetailRead(
+    scope: { userId: string | undefined },
+    interviewId: string,
+  ): Promise<MiniappInterviewDetailDto> {
     try {
-      return toMiniappInterviewDetail(this.domainService.getCandidateInterviewDetail(scope, interviewId));
+      return toMiniappInterviewDetail(await this.domainService.getCandidateInterviewDetailRead(scope, interviewId));
     } catch (error) {
       mapInterviewReadError(error);
     }

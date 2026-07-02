@@ -19,21 +19,21 @@ export class EnterpriseInterviewController {
   ) {}
 
   @Get()
-  list(
+  async list(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
     @Query() query: EnterpriseInterviewQueryDto,
-  ): ApiResponseDto<PageResponseDto<EnterpriseInterviewListItemDto>> {
-    return ok(this.interviewService.list({ companyId, accountId }, query));
+  ): Promise<ApiResponseDto<PageResponseDto<EnterpriseInterviewListItemDto>>> {
+    return ok(await this.interviewService.list({ companyId, accountId }, query));
   }
 
   @Get(':interviewId')
-  get(
+  async get(
     @Param('interviewId') interviewId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
-  ): ApiResponseDto<EnterpriseInterviewDetailDto> {
-    return ok(this.interviewService.getDetail({ companyId, accountId }, interviewId));
+  ): Promise<ApiResponseDto<EnterpriseInterviewDetailDto>> {
+    return ok(await this.interviewService.getDetail({ companyId, accountId }, interviewId));
   }
 
   @Post(':interviewId/actions/cancel')

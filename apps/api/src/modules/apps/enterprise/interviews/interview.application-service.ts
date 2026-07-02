@@ -27,9 +27,16 @@ export class EnterpriseInterviewApplicationService {
   list(
     scope: { companyId: string | undefined; accountId: string | undefined },
     query: EnterpriseInterviewQueryDto,
-  ): PageResponseDto<EnterpriseInterviewListItemDto> {
+  ): Promise<PageResponseDto<EnterpriseInterviewListItemDto>> {
+    return this.listRead(scope, query);
+  }
+
+  async listRead(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    query: EnterpriseInterviewQueryDto,
+  ): Promise<PageResponseDto<EnterpriseInterviewListItemDto>> {
     try {
-      const page = this.domainService.listEnterpriseInterviews(scope, query);
+      const page = await this.domainService.listEnterpriseInterviewsRead(scope, query);
 
       return {
         items: page.items.map(toEnterpriseInterviewListItem),
@@ -43,9 +50,16 @@ export class EnterpriseInterviewApplicationService {
   getDetail(
     scope: { companyId: string | undefined; accountId: string | undefined },
     interviewId: string,
-  ): EnterpriseInterviewDetailDto {
+  ): Promise<EnterpriseInterviewDetailDto> {
+    return this.getDetailRead(scope, interviewId);
+  }
+
+  async getDetailRead(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    interviewId: string,
+  ): Promise<EnterpriseInterviewDetailDto> {
     try {
-      return toEnterpriseInterviewDetail(this.domainService.getEnterpriseInterviewDetail(scope, interviewId));
+      return toEnterpriseInterviewDetail(await this.domainService.getEnterpriseInterviewDetailRead(scope, interviewId));
     } catch (error) {
       mapInterviewReadError(error);
     }

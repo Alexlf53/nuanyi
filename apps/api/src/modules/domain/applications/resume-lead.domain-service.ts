@@ -33,6 +33,7 @@ import {
   InterviewReadFilter,
 } from './resume-lead.contracts';
 import { ResumeLeadRepository } from './resume-lead.repository';
+import { ResumeLeadPrismaReadRepositoryPort } from './resume-lead.prisma-read-repository';
 
 export type EnterpriseApplicationQuery = EnterpriseApplicationQueryDto;
 export type AdminLeadQuery = AdminApplicationLeadQueryDto;
@@ -41,7 +42,10 @@ export type MiniappInterviewQuery = MiniappInterviewQueryDto;
 
 @Injectable()
 export class ResumeLeadDomainService {
-  constructor(private readonly repository: ResumeLeadRepositoryPort = new ResumeLeadRepository()) {}
+  constructor(
+    private readonly repository: ResumeLeadRepositoryPort = new ResumeLeadRepository(),
+    private readonly readRepository: ResumeLeadPrismaReadRepositoryPort | null = null,
+  ) {}
 
   getCurrentResume(scope: CandidateScope): ResumeRecord {
     const userId = this.requireUserScope(scope);
@@ -191,6 +195,23 @@ export class ResumeLeadDomainService {
     };
   }
 
+  async listEnterpriseApplicationsRead(scope: EnterpriseApplicationScope, query: EnterpriseApplicationQuery) {
+    const companyId = this.requireEnterpriseScope(scope);
+
+    if (this.readRepository) {
+      const page = normalizePage(query.page);
+      const pageSize = normalizePageSize(query.pageSize);
+      const items = await this.readRepository.listEnterpriseApplicationReadModels(companyId, query);
+
+      return {
+        items: pageItems(items, page, pageSize),
+        pagination: toPageMeta(page, pageSize, items.length),
+      };
+    }
+
+    return this.listEnterpriseApplications(scope, query);
+  }
+
   getEnterpriseApplication(scope: EnterpriseApplicationScope, applicationId: string): ApplicationRecord {
     const companyId = this.requireEnterpriseScope(scope);
     const application = this.repository.getApplicationById(applicationId);
@@ -200,6 +221,22 @@ export class ResumeLeadDomainService {
     }
 
     return application;
+  }
+
+  async getEnterpriseApplicationRead(scope: EnterpriseApplicationScope, applicationId: string): Promise<ApplicationRecord> {
+    const companyId = this.requireEnterpriseScope(scope);
+
+    if (this.readRepository) {
+      const application = await this.readRepository.getEnterpriseApplicationReadModel(companyId, applicationId);
+
+      if (!application) {
+        throw new Error('Application not found');
+      }
+
+      return application;
+    }
+
+    return this.getEnterpriseApplication(scope, applicationId);
   }
 
   markEnterpriseApplicationSuitable(
@@ -369,6 +406,23 @@ export class ResumeLeadDomainService {
     };
   }
 
+  async listEnterpriseInterviewsRead(scope: EnterpriseApplicationScope, query: EnterpriseInterviewQuery) {
+    const companyId = this.requireEnterpriseScope(scope);
+    const page = normalizePage(query.page);
+    const pageSize = normalizePageSize(query.pageSize);
+
+    if (this.readRepository) {
+      const all = await this.readRepository.listEnterpriseInterviewReadModels(companyId, toInterviewReadFilter(query));
+
+      return {
+        items: pageItems(all, page, pageSize),
+        pagination: toPageMeta(page, pageSize, all.length),
+      };
+    }
+
+    return this.listEnterpriseInterviews(scope, query);
+  }
+
   getEnterpriseInterviewDetail(
     scope: EnterpriseApplicationScope,
     interviewId: string,
@@ -383,6 +437,25 @@ export class ResumeLeadDomainService {
     return model;
   }
 
+  async getEnterpriseInterviewDetailRead(
+    scope: EnterpriseApplicationScope,
+    interviewId: string,
+  ): Promise<{ interview: ApplicationInterviewRecord; application: ApplicationRecord }> {
+    const companyId = this.requireEnterpriseScope(scope);
+
+    if (this.readRepository) {
+      const model = await this.readRepository.getEnterpriseInterviewReadModel(companyId, interviewId);
+
+      if (!model) {
+        throw new Error('Interview not found');
+      }
+
+      return model;
+    }
+
+    return this.getEnterpriseInterviewDetail(scope, interviewId);
+  }
+
   listCandidateInterviews(scope: CandidateScope, query: MiniappInterviewQuery) {
     const userId = this.requireUserScope(scope);
     const page = normalizePage(query.page);
@@ -393,6 +466,23 @@ export class ResumeLeadDomainService {
       items: pageItems(all, page, pageSize),
       pagination: toPageMeta(page, pageSize, all.length),
     };
+  }
+
+  async listCandidateInterviewsRead(scope: CandidateScope, query: MiniappInterviewQuery) {
+    const userId = this.requireUserScope(scope);
+    const page = normalizePage(query.page);
+    const pageSize = normalizePageSize(query.pageSize);
+
+    if (this.readRepository) {
+      const all = await this.readRepository.listCandidateInterviewReadModels(userId, toInterviewReadFilter(query));
+
+      return {
+        items: pageItems(all, page, pageSize),
+        pagination: toPageMeta(page, pageSize, all.length),
+      };
+    }
+
+    return this.listCandidateInterviews(scope, query);
   }
 
   getCandidateInterviewDetail(
@@ -407,6 +497,25 @@ export class ResumeLeadDomainService {
     }
 
     return model;
+  }
+
+  async getCandidateInterviewDetailRead(
+    scope: CandidateScope,
+    interviewId: string,
+  ): Promise<{ interview: ApplicationInterviewRecord; application: ApplicationRecord }> {
+    const userId = this.requireUserScope(scope);
+
+    if (this.readRepository) {
+      const model = await this.readRepository.getCandidateInterviewReadModel(userId, interviewId);
+
+      if (!model) {
+        throw new Error('Interview not found');
+      }
+
+      return model;
+    }
+
+    return this.getCandidateInterviewDetail(scope, interviewId);
   }
 
   listAdminLeads(scope: AdminLeadScope, query: AdminLeadQuery) {
@@ -426,6 +535,23 @@ export class ResumeLeadDomainService {
     };
   }
 
+  async listAdminLeadsRead(scope: AdminLeadScope, query: AdminLeadQuery) {
+    this.requireAdminScope(scope);
+
+    if (this.readRepository) {
+      const page = normalizePage(query.page);
+      const pageSize = normalizePageSize(query.pageSize);
+      const all = await this.readRepository.listAdminLeadReadModels(query);
+
+      return {
+        items: pageItems(all.map(({ lead }) => lead), page, pageSize),
+        pagination: toPageMeta(page, pageSize, all.length),
+      };
+    }
+
+    return this.listAdminLeads(scope, query);
+  }
+
   getAdminLead(scope: AdminLeadScope, leadId: string): { lead: ApplicationLeadRecord; application: ApplicationRecord } {
     this.requireAdminScope(scope);
     const lead = this.repository.getLeadById(leadId);
@@ -440,6 +566,25 @@ export class ResumeLeadDomainService {
     }
 
     return { lead, application };
+  }
+
+  async getAdminLeadRead(
+    scope: AdminLeadScope,
+    leadId: string,
+  ): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord }> {
+    this.requireAdminScope(scope);
+
+    if (this.readRepository) {
+      const model = await this.readRepository.getAdminLeadReadModel(leadId);
+
+      if (!model) {
+        throw new Error('Lead not found');
+      }
+
+      return model;
+    }
+
+    return this.getAdminLead(scope, leadId);
   }
 
   assignAdminLead(
