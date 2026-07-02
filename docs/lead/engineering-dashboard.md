@@ -30,9 +30,9 @@
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
 | 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 面试 read API-first、详情 Drawer、动作壳和字段缺口 polish 已进入 `main`；下一重点接真实面试动作 API。 |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 投递线索池、审核共享壳、残疾人认证页壳 polish 已进入 `main`；下一重点收口线索池真实动作反馈。 |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 投递线索池、审核共享壳、残疾人认证页壳、线索动作反馈 polish 已进入 `main`；下一重点做线索池端内 E2E polish。 |
 | API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 简历/投递/线索/面试 API 主线已进入 `main`；下一重点是面试/线索 Prisma schema 与持久化边界。 |
-| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 小程序简历、投递、记录、面试 read 和详情 polish 已进入 `main`；下一重点接求职者面试接受/拒绝动作。 |
+| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 小程序简历、投递、记录、面试 read、详情 polish 和求职者面试接受/拒绝动作已进入 `main`；下一重点做投递到面试动作端内 E2E polish。 |
 
 ## 3. 当前闭环状态
 
@@ -82,7 +82,9 @@
     - `6c1f7d8` 小程序面试详情/消息跳转/加载失败空态 polish。
     - `db16478` 企业端面试 read API 字段缺口集中兜底。
     - `9ede973` 平台端残疾人认证审核页壳材料/待 API 接入提示 polish。
-33. 最新批次主集成验证已通过：API contract/test/typecheck/lint/build，小程序 interview guards/lint/typecheck/build/build:mp-weixin，企业端 typecheck/lint/build，平台端 typecheck/lint/build，`git diff --check` 和冲突标记扫描。
+    - `882ab45` 平台端投递线索池动作提交态、详情刷新和跟进记录即时展示 polish。
+    - `db40648` 小程序求职者接受/拒绝面试 action API 接入。
+33. 最新批次主集成验证已通过：API contract/test/typecheck/lint/build，小程序 interview guards/lint/typecheck/build/build:mp-weixin，企业端 typecheck/lint/build，平台端 typecheck/lint/build，`git diff --check` 和冲突标记扫描。本次平台/小程序集成后复跑：`@nuanyi/admin-web typecheck/lint/build`、小程序 interview actions/read/message/application guards、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`。
 
 ## 3.1 双轨节奏
 
@@ -101,8 +103,8 @@
 | --- | --- | --- |
 | 小习 | `API-INTERVIEW-PRISMA-SCHEMA-01` | 只做 applications/interviews/status history/application leads/follow-up/resume snapshot 的最小 Prisma schema/migration 准备；不混真实 adapter、RBAC/session、audit-log。 |
 | 小蒋 | `ENTERPRISE-INTERVIEW-ACTIONS-API-INTEGRATION-01` | 把 `/interviews` Drawer 动作接真实企业面试 action API；动作走 adapter，结构化错误提示，成功后刷新列表/详情。 |
-| 小毛 | `ADMIN-LEAD-POOL-ACTION-FEEDBACK-POLISH-01` | 收口线索池真实 assign/follow/complete 动作后的提交态、错误态、刷新和跟进记录展示；不改 API/shared-kernel。 |
-| 小邓 | `MP-INTERVIEW-ACTIONS-API-INTEGRATION-01` | 接小程序接受/拒绝面试 action API；状态刷新走 read adapter，不伪造消息已读或平台线索状态。 |
+| 小毛 | `ADMIN-LEAD-POOL-E2E-POLISH-01` | 基于最新 `main` 做 `/leads` 真实列表/详情/分配/跟进/完单端内联调 polish，补齐空态、错误态、加载态和操作后刷新一致性；不新增状态、不改 API/shared-kernel。 |
+| 小邓 | `MP-APPLICATION-INTERVIEW-E2E-POLISH-01` | 收口投递记录/详情/面试动作求职者侧闭环，检查投递成功、记录刷新、面试待确认、接受/拒绝后刷新和失败 fallback；不接消息已读、不展示平台线索池状态。 |
 
 简历 P0 收口后的下一条业务主线：`DISABILITY-CERTIFICATION-REAL-AUDIT-01`。顺序为 API/shared-kernel 先定残疾人认证状态、DTO、权限、日志、材料访问契约，再由平台端把当前残疾人认证审核页壳接真实 API；企业端/小程序不抢先改。
 
