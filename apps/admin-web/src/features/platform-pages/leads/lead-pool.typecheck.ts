@@ -33,6 +33,7 @@ const leadPoolPolicySource = readFileSync(new URL('./lead-pool-policy.ts', impor
 const leadPoolMetaSource = readFileSync(new URL('./lead-pool-meta.ts', import.meta.url), 'utf8');
 const leadPoolMapperSource = readFileSync(new URL('./lead-pool-mapper.ts', import.meta.url), 'utf8');
 const leadPoolApiClientSource = readFileSync(new URL('./lead-pool-api-client.ts', import.meta.url), 'utf8');
+const leadPoolActionApiSource = readFileSync(new URL('./lead-pool-action-api.ts', import.meta.url), 'utf8');
 const leadPoolMockSource = readFileSync(new URL('./lead-pool-mock.ts', import.meta.url), 'utf8');
 
 [
@@ -62,6 +63,18 @@ const leadPoolMockSource = readFileSync(new URL('./lead-pool-mock.ts', import.me
     requiredTokens: ['requestJson', 'buildApiUrl', 'getAdminSessionAccountId', 'isApiResponseEnvelope', 'buildApplicationLeadListPath'],
   },
   {
+    fileName: 'lead-pool-action-api.ts',
+    source: leadPoolActionApiSource,
+    requiredTokens: [
+      'applicationLeadActionsApi',
+      'buildLeadPoolActionPath',
+      'AssignApplicationLeadRequestBody',
+      'FollowApplicationLeadRequestBody',
+      'CompleteApplicationLeadRequestBody',
+      'assertApplicationLeadDetail',
+    ],
+  },
+  {
     fileName: 'lead-pool-mock.ts',
     source: leadPoolMockSource,
     requiredTokens: ['mockLeadDetails', 'mockLeadPoolApi', 'includesKeyword', 'inDateRange', 'rejectUnavailableAction'],
@@ -79,6 +92,7 @@ const leadPoolMockSource = readFileSync(new URL('./lead-pool-mock.ts', import.me
   'mockLeadPoolApi',
   'requestJson',
   'buildLeadPoolActionPath',
+  'applicationLeadActionsApi',
 ].forEach((implementationToken) => {
   if (
     leadPoolContractSource.includes(implementationToken) ||
@@ -94,6 +108,7 @@ const leadPoolMockSource = readFileSync(new URL('./lead-pool-mock.ts', import.me
   'mockLeadPoolApi',
   'requestJson',
   'buildLeadPoolActionPath',
+  'applicationLeadActionsApi',
   'leadPoolActionEndpoints',
 ].forEach((forbiddenToken) => {
   if (leadPoolMapperSource.includes(forbiddenToken)) {
@@ -107,6 +122,7 @@ const leadPoolMockSource = readFileSync(new URL('./lead-pool-mock.ts', import.me
   'mapApplicationLeadForDisplay',
   'toRow',
   'buildLeadPoolActionPath',
+  'applicationLeadActionsApi',
   'leadPoolActionEndpoints',
 ].forEach((forbiddenToken) => {
   if (leadPoolApiClientSource.includes(forbiddenToken)) {
@@ -117,6 +133,7 @@ const leadPoolMockSource = readFileSync(new URL('./lead-pool-mock.ts', import.me
 [
   'requestJson',
   'buildLeadPoolActionPath',
+  'applicationLeadActionsApi',
   'leadPoolActionEndpoints',
   'mapApplicationLeadForDisplay',
 ].forEach((forbiddenToken) => {
@@ -131,6 +148,7 @@ const leadPoolMockSource = readFileSync(new URL('./lead-pool-mock.ts', import.me
   "from './lead-pool-meta'",
   "from './lead-pool-mapper'",
   "from './lead-pool-api-client'",
+  "from './lead-pool-action-api'",
   "from './lead-pool-mock'",
 ].forEach((requiredFacadeExport) => {
   if (!leadPoolFacadeSource.includes(requiredFacadeExport)) {
@@ -155,6 +173,12 @@ const leadPoolMockSource = readFileSync(new URL('./lead-pool-mock.ts', import.me
   'function isApiResponseEnvelope',
   'export async function requestJson',
   'export function buildApplicationLeadListPath',
+  'type AssignApplicationLeadRequestBody',
+  'type FollowApplicationLeadRequestBody',
+  'type CompleteApplicationLeadRequestBody',
+  'function buildPostRequestInit',
+  'const applicationLeadActionsApi',
+  'function assertApplicationLeadDetail',
   'const mockLeadDetails',
   'function includesKeyword',
   'function inDateRange',
@@ -171,6 +195,8 @@ const leadPoolMockSource = readFileSync(new URL('./lead-pool-mock.ts', import.me
   'toRow',
   'requestJson',
   'buildApplicationLeadListPath',
+  'applicationLeadActionsApi',
+  'buildLeadPoolActionPath',
   'mockLeadPoolApi',
 ].forEach((compatExport) => {
   if (!leadPoolFacadeSource.includes(compatExport)) {
@@ -181,6 +207,21 @@ const leadPoolMockSource = readFileSync(new URL('./lead-pool-mock.ts', import.me
 if (!leadPoolApiClientSource.includes('fetch(buildApiUrl(path)')) {
   throw new Error('Lead pool API client must own the fetch boundary.');
 }
+
+if (!leadPoolActionApiSource.includes('requestJson<ApplicationLeadDto>')) {
+  throw new Error('Lead pool action API module must own action request calls.');
+}
+
+[
+  'buildApplicationLeadListPath',
+  'fetch(buildApiUrl(path)',
+  'const mockLeadDetails',
+  'mockLeadPoolApi',
+].forEach((forbiddenToken) => {
+  if (leadPoolActionApiSource.includes(forbiddenToken)) {
+    throw new Error(`Lead pool action API split must not absorb list/client/mock code: ${forbiddenToken}`);
+  }
+});
 
 const expectedMockStatusTokens = [
   "leadStatus: 'pending_assignment'",

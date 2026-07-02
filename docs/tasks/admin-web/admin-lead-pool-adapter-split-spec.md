@@ -2,9 +2,9 @@
 
 日期：2026-07-02
 
-任务编号：`ADMIN-LEAD-POOL-CR-FIX-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-CONTRACT-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-MAPPER-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-CLIENT-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-MOCK-01`
+任务编号：`ADMIN-LEAD-POOL-CR-FIX-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-CONTRACT-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-MAPPER-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-CLIENT-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-MOCK-01` / `ADMIN-LEAD-POOL-ACTION-ADAPTER-SPLIT-01`
 
-状态：`contract/policy/meta`、mapper、client 与 mock 已拆分，后续 actions/facade cleanup 待分刀
+状态：`contract/policy/meta`、mapper、client、mock 与 actions 已拆分，后续 facade cleanup 待分刀
 
 ## 背景
 
@@ -62,6 +62,7 @@
 4. `ADMIN-LEAD-POOL-ADAPTER-SPLIT-ACTIONS-01`
    - 抽 `lead-pool-actions.ts`。
    - 保持 action response 必须映射有效 detail；API 模式刷新后以后端 detail 为准。
+   - 已完成：`ADMIN-LEAD-POOL-ACTION-ADAPTER-SPLIT-01` 已抽 `lead-pool-action-api.ts`，承接 assign/followup/complete path、request body、POST init、action response detail 校验与真实 action adapter。
 5. `ADMIN-LEAD-POOL-ADAPTER-SPLIT-MOCK-01`
    - 抽 `lead-pool-mock.ts`。
    - mock fixture 和 mock action 边界必须集中，不散落页面。

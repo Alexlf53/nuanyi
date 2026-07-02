@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 14:45 CST
+更新日期：2026-07-02 15:08 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -14,8 +14,80 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端投递线索池 adapter 拆分 |
-| 当前任务 | `ADMIN-LEAD-POOL-ADAPTER-SPLIT-MOCK-01` |
-| 任务状态 | 已抽出线索池 mock/fixture 层，验证通过，待老梁集成复核 |
+| 当前任务 | `ADMIN-LEAD-POOL-ACTION-ADAPTER-SPLIT-01` |
+| 任务状态 | 已抽出线索池 action API 层，验证通过，待老梁集成复核 |
+
+## ADMIN-LEAD-POOL-ACTION-ADAPTER-SPLIT-01 线索池 action adapter 拆分
+
+任务：继续平台端健康闸口代码优化任务包，从 `lead-pool-api.ts` 抽出 assign/followup/complete 的 action path、request body、POST init、真实 action adapter 与 action response detail 校验，保持 `/leads` 页面行为不变。本轮只改平台端 `apps/admin-web` 与平台端 handoff/spec，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`refactor/admin-lead-pool-adapter-split-mock-20260702`，继续健康闸口任务包分刀提交。
+3. 基线：上一小步 `ADMIN-LEAD-POOL-MOCK-SPLIT-01` 已提交 `b2db6be`。
+4. 公共底座判断：本轮不新增/修改线索状态、DTO、权限码、日志契约、流程或真实 API；只移动平台端 adapter 内部 action 请求实现。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-action-api.ts`
+   - 新增真实 action API 模块，承接 `buildLeadPoolActionPath`、assign/followup/complete request body、POST request init、`applicationLeadActionsApi`。
+   - action response 先经过 `assertApplicationLeadDetail`，再复用 mapper 输出 view model；不拼接完单原因到主状态。
+   - API 路径继续保持：`/admin/application-leads/:leadId/assign`、`/follow-records`、`/complete`，最终由 client 统一加 `/api/v1`。
+2. `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`
+   - 继续作为 facade/兼容导出，保留 list/detail 和 source 选择。
+   - 通过 `...applicationLeadActionsApi` 组合真实 action adapter；页面 import 不迁移。
+   - 行数从本轮开始前 174 行降到 109 行。
+3. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
+   - 补 source guard：确认 action 模块包含 action path、request body、action adapter 和 response detail 校验。
+   - 禁止 mapper/client/mock/facade 吸收 action 请求实现。
+4. `apps/admin-web/src/features/platform-pages/shared/admin-acceptance-guard.typecheck.ts`
+   - 跨页面验收守卫同步读取 action 模块，禁用状态口径覆盖拆分后文件。
+5. `docs/tasks/admin-web/admin-lead-pool-adapter-split-spec.md`
+   - 标记 actions 阶段已完成，后续仅剩 facade cleanup 与页面 cleanup 分刀。
+
+涉及页面：
+
+1. `/leads`：页面行为不变，仍通过 `lead-pool-api.ts` facade 消费 adapter。
+
+未触碰项：
+
+1. 未改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增线索主状态；主状态仍为 `pending_assignment/pending_follow/following/completed`。
+3. 完单原因仍是独立字段，不拼成主状态。
+4. 未改页面交互、按钮文案、刷新策略或 action 语义。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3446/leads
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/leads`。
+4. `git diff --check`：通过。
+5. `/leads` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码目录下 adapter facade、action API 和 source guard，已启动临时 admin-web 服务并探活 `/leads`。
+2. 服务地址：`http://127.0.0.1:3446`。
+3. 探活结果：`/leads` HTTP 200。
+4. 完成探活后临时 dev server 已停止；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
+
+风险/依赖：
+
+1. 本轮是行为不变的 action adapter 迁移；剩余未拆范围为 facade cleanup。
+2. API 模式 action 成功后刷新仍以后端 detail 为准，不用 action response 掩盖后端未持久化。
+
+Git 状态：提交后应保持 `refactor/admin-lead-pool-adapter-split-mock-20260702` 分支 clean。
 
 ## ADMIN-LEAD-POOL-ADAPTER-SPLIT-MOCK-01 线索池 mock/fixture 拆分
 

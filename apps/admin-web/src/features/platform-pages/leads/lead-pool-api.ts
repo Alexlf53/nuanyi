@@ -5,6 +5,7 @@ import {
   type PageResponseDto,
   requestJson,
 } from './lead-pool-api-client';
+import { applicationLeadActionsApi } from './lead-pool-action-api';
 import type {
   ApplicationLeadDto,
   LeadPoolApiAdapter,
@@ -17,7 +18,6 @@ import { mockLeadPoolApi } from './lead-pool-mock';
 import {
   LEAD_POOL_API_SOURCE,
   LeadPoolApiError,
-  leadPoolActionEndpoints,
 } from './lead-pool-policy';
 
 export type {
@@ -52,6 +52,10 @@ export {
 } from './lead-pool-api-client';
 export type { PageResponseDto } from './lead-pool-api-client';
 export {
+  applicationLeadActionsApi,
+  buildLeadPoolActionPath,
+} from './lead-pool-action-api';
+export {
   isResumeMatchingSlaOverdue,
   mapApplicationLeadForDisplay,
   toRow,
@@ -75,42 +79,6 @@ export {
   leadPoolForbiddenApiQueryKeys,
 } from './lead-pool-policy';
 
-type AssignApplicationLeadRequestBody = {
-  assignedTo: string;
-};
-
-type FollowApplicationLeadRequestBody = {
-  contactTarget: 'candidate' | 'enterprise';
-  note: string;
-  demandTags?: string[];
-  nextFollowAt?: string;
-};
-
-type CompleteApplicationLeadRequestBody = {
-  completionReason: string;
-};
-
-export function buildLeadPoolActionPath(action: keyof typeof leadPoolActionEndpoints, leadId: string) {
-  const encodedLeadId = encodeURIComponent(leadId);
-
-  if (action === 'followup') {
-    return `/admin/application-leads/${encodedLeadId}/follow-records`;
-  }
-
-  if (action === 'complete') {
-    return `/admin/application-leads/${encodedLeadId}/complete`;
-  }
-
-  return `/admin/application-leads/${encodedLeadId}/assign`;
-}
-
-function buildPostRequestInit(body: unknown): RequestInit {
-  return {
-    method: 'POST',
-    body: JSON.stringify(body),
-  };
-}
-
 const applicationLeadApi: LeadPoolApiAdapter = {
   async list(query = {}) {
     const data = await requestJson<PageResponseDto<ApplicationLeadDto> | ApplicationLeadDto[]>(
@@ -131,43 +99,7 @@ const applicationLeadApi: LeadPoolApiAdapter = {
     return mapApplicationLeadForDisplay(data);
   },
 
-  async followup(payload) {
-    const body: FollowApplicationLeadRequestBody = {
-      contactTarget: payload.contactTarget ?? 'candidate',
-      note: payload.note,
-      nextFollowAt: payload.nextFollowAt,
-    };
-    const data = await requestJson<ApplicationLeadDto>(
-      buildLeadPoolActionPath('followup', payload.leadId),
-      buildPostRequestInit(body),
-    );
-
-    return mapApplicationLeadForDisplay(data);
-  },
-
-  async complete(payload) {
-    const body: CompleteApplicationLeadRequestBody = {
-      completionReason: payload.reason,
-    };
-    const data = await requestJson<ApplicationLeadDto>(
-      buildLeadPoolActionPath('complete', payload.leadId),
-      buildPostRequestInit(body),
-    );
-
-    return mapApplicationLeadForDisplay(data);
-  },
-
-  async assign(payload) {
-    const body: AssignApplicationLeadRequestBody = {
-      assignedTo: payload.assignedTo,
-    };
-    const data = await requestJson<ApplicationLeadDto>(
-      buildLeadPoolActionPath('assign', payload.leadId),
-      buildPostRequestInit(body),
-    );
-
-    return mapApplicationLeadForDisplay(data);
-  },
+  ...applicationLeadActionsApi,
 };
 
 export const leadPoolApi: LeadPoolApiAdapter =
