@@ -353,7 +353,7 @@ export default function App() {
               <div>
                 <h3 className="text-2xl font-semibold text-white">把岗位和反馈都留住。</h3>
                 <p className="mt-3 text-sm leading-7 text-white/65">
-                  企业发过什么岗位，求职者投到哪一步，客服跟进过什么，都不该散在聊天记录里。暖益把它们收回来，后面才好继续服务。
+                  岗位、投递、跟进，都留在暖益。下一次匹配，不用从头问起。
                 </p>
               </div>
               <a
