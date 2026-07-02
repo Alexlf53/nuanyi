@@ -106,10 +106,10 @@ if (!globalCss.includes('.admin-review-detail-drawer .ant-drawer-footer') || !gl
 
 [
   '.admin-filter-form',
-  '.admin-filter-section',
+  '.admin-filter-section-card',
   '.admin-list-filter-row',
   '.admin-filter-actions',
-  'border: 1px solid #e5eaf2',
+  '.admin-filter-section-card > .ant-card-body',
   'flex-wrap: wrap',
   'clamp(220px, 34vw, 560px)',
   'clamp(220px, 30vw, 420px)',
@@ -141,8 +141,12 @@ if (!globalCss.includes('.admin-review-detail-drawer .ant-drawer-footer') || !gl
   'src/features/platform-pages/leads/leads-page.tsx',
 ].forEach((file) => {
   const source = tabUsageSource[file];
-  if (!source.includes('admin-filter-section')) {
-    throw new Error(`${file} must wrap filters in the shared filter section.`);
+  if (!source.includes('admin-filter-section-card')) {
+    throw new Error(`${file} must render filters in the shared filter card.`);
+  }
+
+  if (source.indexOf('admin-filter-section-card') > source.indexOf('admin-page-fill')) {
+    throw new Error(`${file} must render the filter card above the list card.`);
   }
 
   const filterIndex = source.indexOf('admin-list-filter-row') >= 0

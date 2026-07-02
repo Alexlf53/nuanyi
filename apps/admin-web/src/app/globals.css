@@ -147,11 +147,12 @@ nextjs-static-indicator-toast-wrapper {
   padding-bottom: 8px;
 }
 
-.admin-filter-section {
-  background: #f8fafc;
-  border: 1px solid #e5eaf2;
-  border-radius: 8px;
-  padding: 16px 18px;
+.admin-filter-section-card {
+  flex: 0 0 auto;
+}
+
+.admin-filter-section-card > .ant-card-body {
+  padding: 18px;
 }
 
 .admin-filter-form {

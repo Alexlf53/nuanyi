@@ -809,7 +809,7 @@ if (getSafeLeadPoolReadErrorMessage(new LeadPoolApiError('unauthorized raw detai
 [
   'className="admin-lead-filter-item"',
   'className="admin-lead-filter-actions"',
-  'className="admin-filter-section"',
+  'className="admin-filter-section-card"',
   '暂无简历匹配线索',
   "useState<LeadPoolStatus | 'all'>('all')",
   "useMemo<AdminTabCountMap<LeadPoolStatus | 'all'>>",
@@ -837,7 +837,7 @@ if (getSafeLeadPoolReadErrorMessage(new LeadPoolApiError('unauthorized raw detai
 [
   'display: flex',
   'flex-wrap: wrap',
-  '.admin-filter-section',
+  '.admin-filter-section-card',
   'clamp(180px, 19vw, 300px)',
   'clamp(220px, 34vw, 560px)',
   'justify-content: flex-end',
