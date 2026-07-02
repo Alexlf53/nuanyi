@@ -188,13 +188,13 @@ function Navbar() {
               />
             </button>
             <div
-              className={`absolute right-0 top-12 w-40 rounded-2xl border border-white/10 bg-black/85 p-2 shadow-xl shadow-black/30 backdrop-blur-xl transition-all duration-200 ${
+              className={`absolute right-0 top-12 min-w-max rounded-2xl border border-white/10 bg-black/85 p-2 shadow-xl shadow-black/30 backdrop-blur-xl transition-all duration-200 ${
                 loginOpen ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"
               }`}
             >
               {loginLinks.map((link) => (
                 <a
-                  className="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-white/75 transition-colors duration-200 hover:bg-white/10 hover:text-white"
+                  className="block rounded-xl px-3 py-2 text-sm font-medium text-white/75 transition-colors duration-200 hover:bg-white/10 hover:text-white"
                   href={link.href}
                   key={link.label}
                   rel={link.external ? "noreferrer" : undefined}
