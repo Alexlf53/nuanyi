@@ -14,8 +14,107 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `API-HEALTH-RESPONSE-COMPAT-DIAGNOSTICS-01` |
-| 任务状态 | 已交付 `/api/v1/health` additive diagnostics 输出，验证通过 |
+| 当前任务 | API 健康闸口代码优化任务包 |
+| 任务状态 | 已完成 domain service 两步拆分与 resume lead contract 测试拆分，验证通过 |
+
+## 本轮交接：API 健康闸口代码优化任务包（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-health-compat-diagnostics-20260702`
+- 基线：接续 `218cb08 feat(api): expose diagnostics in health`
+
+本轮只做低风险结构优化与测试组织拆分：未改业务状态机口径，未新增 `continue_processing` 当前态，未新增 `no_show/爽约`，投递线索池主状态仍只允许 `pending_assignment/pending_follow/following/completed`。未改 shared-kernel、Prisma schema/migration、根依赖/lockfile、企业端、平台端、小程序页面，未接新业务写事务，未推送。
+
+### 任务 1：API-RESUME-DOMAIN-SERVICE-SPLIT-APPLICATION-01
+
+提交：`52dd232 refactor(api): split application resume lead service`
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/applications/resume-lead.application-domain-service.ts` | 新增投递/企业简历匹配动作 domain service，承载 miniapp precheck/create、企业 application list/read、mark suitable/not suitable/invite interview 编排。 |
+| `apps/api/src/modules/domain/applications/resume-lead.domain-service.ts` | 保持 controller 依赖的公开方法兼容，将 application 相关方法委托给新 service，减少 facade 职责。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 沿用既有 contract 覆盖，证明 public API 行为未变。 |
+
+行数变化：`resume-lead.domain-service.ts` 从约 1161 行降至 792 行；新增 `resume-lead.application-domain-service.ts` 529 行。
+
+### 任务 2：API-RESUME-DOMAIN-SERVICE-SPLIT-INTERVIEW-01
+
+提交：`ddc6898 refactor(api): split interview resume lead service`
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/applications/resume-lead.interview-domain-service.ts` | 新增面试读写/状态流转/reinvite domain service，集中面试九态和再次邀约编排。 |
+| `apps/api/src/modules/domain/applications/resume-lead.domain-service.ts` | 继续保持 facade public methods 兼容，将 interview 相关方法委托给新 service。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 沿用既有面试状态机与 HTTP action/read contract 覆盖，锁住无爽约、终态/半终态可再次邀约回 `pending_confirmation`。 |
+
+行数变化：`resume-lead.domain-service.ts` 从 792 行降至 555 行；新增 `resume-lead.interview-domain-service.ts` 386 行。
+
+### 任务 3：API-RESUME-LEAD-CONTRACT-TEST-SPLIT-01
+
+提交：本提交 `refactor(api): split resume lead contract tests`
+
+本轮只拆测试组织，不改业务行为。原聚合文件保留为兼容入口，继续供现有 `pnpm --filter @nuanyi/api test` 和派工命令执行。
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/test/resume-lead-contract.test.ts` | 从 2088+ 行大文件变为 17 行聚合 runner，依次执行各领域 contract。 |
+| `apps/api/test/resume-lead-miniapp-application-contract.test.ts` | 小程序简历与投递创建 contract。 |
+| `apps/api/test/resume-lead-enterprise-application-contract.test.ts` | 企业收到的简历列表/详情和企业 application action contract。 |
+| `apps/api/test/resume-lead-interview-contract.test.ts` | 面试状态机、动作 HTTP、读接口、persistence boundary contract。 |
+| `apps/api/test/resume-lead-prisma-contract.test.ts` | Prisma mapper/read adapter/read wiring/write UOW/write wiring/schema/migration/persistence mode contract。 |
+| `apps/api/test/resume-lead-admin-leads-contract.test.ts` | 平台投递线索池列表/详情与线索四态动作 contract。 |
+
+拆分后行数：
+
+- `resume-lead-contract.test.ts`：17 行。
+- `resume-lead-miniapp-application-contract.test.ts`：368 行。
+- `resume-lead-enterprise-application-contract.test.ts`：350 行。
+- `resume-lead-interview-contract.test.ts`：576 行。
+- `resume-lead-prisma-contract.test.ts`：1379 行。
+- `resume-lead-admin-leads-contract.test.ts`：323 行。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 通过，输出 `resume lead api contract regression passed`。 |
+| `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts` | 通过，输出 `foundation diagnostics contract passed`。 |
+| `pnpm --filter @nuanyi/api test` | 通过，覆盖 company onboarding、job posting、foundation diagnostics、resume lead 聚合 contract。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过，`tsc --noEmit` exit 0。 |
+| `pnpm --filter @nuanyi/api lint` | 通过，`eslint "src/**/*.{ts,tsx}"` exit 0。 |
+| `pnpm --filter @nuanyi/api build` | 通过，`tsc -p tsconfig.build.json` exit 0。 |
+| `git diff --check` | 通过。 |
+
+本轮未触碰 shared-kernel，未跑 shared-kernel typecheck/lint/build；未触碰 Prisma schema/migration，未跑 `prisma validate`。
+
+### 服务状态
+
+任务 1/2 改了 API domain runtime 文件；任务 3 为纯测试组织拆分。集成到主测后建议重启 API 3001，并验证：
+
+1. `GET http://127.0.0.1:3001/api/v1/health` 返回 HTTP 200，旧字段和 diagnostics additive 字段保持。
+2. 至少执行一次 resume lead 聚合 contract 或命中一个企业 application / interview read/action endpoint，确认 facade 委托路径正常。
+
+本轮在隔离 worktree 内未重启主测 3001。
+
+### 风险 / 未完成事项
+
+1. `ResumeLeadDomainService` 已从约 1161 行降至 555 行，但仍保留 repository seed、平台线索动作、部分共享 helper 与 facade 委托；后续可继续按 `resume-domain-structure-prep.md` 拆 `LeadCommandService/LeadReadService` 和 shared helper。
+2. 测试拆分为领域文件后，部分测试 helper/import 仍由原大文件机械复制，后续可做 `API-RESUME-LEAD-TEST-SUPPORT-CLEANUP-01` 抽公共 test support，避免 helper 多处复制；本刀不再混入额外重构。
+3. Prisma contract 分组仍有 1300+ 行，原因是 mapper/read/write/schema/migration/persistence mode 均集中在 Prisma 主题下；后续可再按 read/write/schema 二级拆分。
+
+### Git 状态
+
+本轮完成后应包含三个小步提交：
+
+1. `52dd232 refactor(api): split application resume lead service`
+2. `ddc6898 refactor(api): split interview resume lead service`
+3. 本提交 `refactor(api): split resume lead contract tests`
+
+完成第三刀 commit 后，`git status --short --branch` 应为 `feat/api-health-compat-diagnostics-20260702` clean。
 
 ## 本轮交接：API-HEALTH-RESPONSE-COMPAT-DIAGNOSTICS-01（2026-07-02）
 
