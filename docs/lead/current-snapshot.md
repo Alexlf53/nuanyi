@@ -17,7 +17,7 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前最新本地合并并已推送：`63b6890 docs(mp): record profile accessibility health gate`。
+3. 当前最新本地合并并已推送：`194cd68 test(admin-web): guard lead page split boundaries`。
 4. 本地 `main` 已合入 2026-07-02 简历/投递/线索/面试主线切片：
    - API：面试状态机 foundation、面试动作接口、面试读接口。
    - API：面试读接口已补 scoped repository read model 边界和 Prisma read row-like mapper/query shape，后续真实 Prisma schema/adapter 不再默认依赖 domain 全量扫描。
@@ -29,6 +29,7 @@
    - 企业端：`/applications` 与 `/interviews` 已补加载态、空态、失败态、详情重试、动作反馈、防重复和安全中文错误提示守卫。
    - 平台端：投递线索池动作、审核详情/日志/状态 Badge 组件化、残疾人认证审核页壳复用详情/日志/状态组件，残疾人认证真实 API/shared-kernel 缺口 spec、页面壳 polish、线索池动作反馈和 E2E 状态 polish 已入库。
    - 平台端：已补投递线索池和审核壳 MVP 验收守卫/回归清单，锁住线索四态、SLA 标红和残疾人认证 pending shell 边界。
+   - 平台端健康闸口：已继续拆分投递线索池 action renderer、detail drawer，并增强 `lead-pool.typecheck.ts` 锁住页面组合新组件、新组件不吸收 API/mock/request/status 定义。
    - 小程序：小程序基线、当前简历 API、投递 precheck/create、投递记录刷新、面试状态/消息展示、面试 read API 接入记录/详情/消息展示，并补齐面试详情/消息跳转/空态加载态、求职者接受/拒绝面试动作、投递/面试端内 E2E polish、动作后刷新说明和残疾人认证入口缺口规格/占位守卫。
    - API 健康闸口：已补 source guard 通用 helper、foundation/domain 依赖边界 guard，并将企业邀约面试 pending confirmation interview 构造逻辑命名提取。
    - 小程序健康闸口：已继续拆分 Profile 展示组件，并补可访问性、空态、残疾人认证 pending、页面不直连 API、线索池状态隔离等 source guard。
@@ -67,12 +68,13 @@
    - `pnpm --filter @nuanyi/admin-web typecheck`
    - `pnpm --filter @nuanyi/admin-web lint`
    - `pnpm --filter @nuanyi/admin-web build`
+   - 平台端主测 `http://127.0.0.1:3003/leads` HTTP 200
    - `pnpm --filter @nuanyi/mp lint`
    - `pnpm --filter @nuanyi/mp typecheck`
    - `pnpm --filter @nuanyi/mp build`
    - `pnpm --filter @nuanyi/mp build:mp-weixin`
    - `git diff --check`
-6. 当前 `main` 已 push 到 `origin/main`；API 3001 已从主仓重启，`GET /api/v1/health` 返回 200。小程序主仓微信预览目录已重建：`apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-02 15:56:57 CST`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。
+6. 当前 `main` 已 push 到 `origin/main`；API 3001 已从主仓重启，`GET /api/v1/health` 返回 200；平台端 3003 已从主仓重启，`/leads` 返回 200。小程序主仓微信预览目录已重建：`apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-02 15:56:57 CST`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。
 
 ## 3. 长期工位
 
@@ -80,7 +82,7 @@
 | --- | --- | --- | --- |
 | 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `e979ff5`、`2a7868c`、`f2f3c28` 已以 `8bb872f`、`cd3ddb3`、`381516d` 进入并推送 `main`；可继续在固定 cwd 内从最新 `main` 切新分支。 |
 | 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `d827d20` 已以 `515db0d` 进入本地 `main`；worktree clean，可继续在固定 cwd 内切新分支。 |
-| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `d798c19` 已以 `3d1cf3e` 进入本地 `main`；worktree clean，可继续在固定 cwd 内切新分支。 |
+| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `926b281`、`1f14bbd`、`37bf342` 已以 `42bbe0d`、`4ee8ead`、`194cd68` 进入并推送 `main`；可继续在固定 cwd 内从最新 `main` 切新分支。 |
 | 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `5e1f05d`、`a04d774`、`9770c7c` 已以 `30a366a`、`15b9982`、`63b6890` 进入并推送 `main`；可继续在固定 cwd 内从最新 `main` 切新分支。 |
 
 旧错 cwd 线程只读，不跨目录写，不整分支合并。
@@ -106,7 +108,7 @@
 
 ## 6. 当前待回收 / 下一步
 
-1. 本地 `main` 已完成 API/小程序健康闸口最新批次集成并推送远端；API 3001 已重启且 health 200，小程序微信预览目录已在主仓重建。用户验收小程序时应导入/刷新主仓 `apps/mp/dist/build/mp-weixin`，不要使用子 worktree 旧产物。
+1. 本地 `main` 已完成 API/小程序/平台端健康闸口最新批次集成并推送远端；API 3001 已重启且 health 200，平台端 3003 已重启且 `/leads` 200，小程序微信预览目录已在主仓重建。用户验收小程序时应导入/刷新主仓 `apps/mp/dist/build/mp-weixin`，不要使用子 worktree 旧产物。
 2. 下一轮派工：
    - API：先推进健康闸口续刀 `API-RESUME-LEAD-PRISMA-CONTRACT-SPLIT-02`、`API-RESUME-LEAD-SOURCE-GUARD-COVERAGE-01`、`API-HEALTH-GATE-HANDOFF-02`，只拆测试/guard/support，不改 runtime；完成后再回到 `API-APPLICATION-STATUS-PRISMA-WRITE-01`。
    - 企业端：推进 `ENTERPRISE-INTERVIEW-REINVITE-CONTRACT-PREP-01`，只梳理再次邀约表单所需字段、默认值、校验、错误提示和 adapter 边界，补 UI guard/文档；不自造正式 DTO，不直连 API，不把最小兼容动作伪装成完整表单。

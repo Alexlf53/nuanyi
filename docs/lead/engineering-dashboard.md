@@ -30,7 +30,7 @@
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
 | 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 面试 read API-first、详情 Drawer、字段缺口 polish 和面试动作 API 已进入 `main`；下一重点梳理再次邀约表单/API 输入缺口。 |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 投递线索池、审核共享壳、残疾人认证页壳、线索动作反馈/E2E polish 已进入 `main`；下一重点准备残疾人认证真实审核接入边界。 |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 投递线索池 action renderer/detail drawer 拆分和 source guard 最新批次已进入 `main`；下一重点可继续线索池页面瘦身或准备残疾人认证真实审核接入边界。 |
 | API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 简历/投递/线索/面试 API 主线、Prisma schema/migration history、read adapter 和 read-only HTTP wiring 已进入 `main`；下一重点切 Prisma 写事务 UOW。 |
 | 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 小程序简历、投递、记录、面试 read、详情 polish、求职者面试接受/拒绝动作和投递/面试 E2E polish 已进入 `main`；下一重点梳理残疾人认证入口/API 缺口。 |
 
@@ -108,6 +108,7 @@
 37. 本次企业/平台/小程序最新集成后复跑：`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`、`@nuanyi/mp typecheck/lint/build/build:mp-weixin`、小程序残疾人认证入口/request boundary source guards、`git diff --check`。
 38. 本次 API read wiring 集成后复跑：`@nuanyi/api resume-lead-contract/test/typecheck/lint/build`、`git diff --check`。写路径仍未 Prisma 化，下一刀单独切 UOW。
 39. 本次 API/企业/平台/小程序最新集成后复跑：`@nuanyi/api resume-lead-contract/test/typecheck/lint/build`、`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`、小程序 interview/application/disability/request guards、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、`git diff --check`。小程序构建仍有 Sass legacy JS API deprecation warning，未阻断。
+40. 本次平台端线索池 action renderer/detail drawer 拆分集成后复跑：`@nuanyi/admin-web typecheck/lint/build`、`git diff --check HEAD~3..HEAD`，主测平台端已从主仓重启，`http://127.0.0.1:3003/leads` HTTP 200。合入提交：`42bbe0d`、`4ee8ead`、`194cd68`。
 
 ## 3.1 双轨节奏
 
