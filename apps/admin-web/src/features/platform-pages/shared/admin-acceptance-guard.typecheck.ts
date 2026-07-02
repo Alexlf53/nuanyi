@@ -1,0 +1,176 @@
+import { ApplicationStatus } from '@nuanyi/shared-kernel';
+import { readFileSync } from 'node:fs';
+import {
+  isResumeMatchingSlaOverdue,
+  leadPoolActionMatrix,
+  leadPoolWorkflowStatuses,
+  leadStatusBadgeMetaMap,
+  leadStatusLabelMap,
+} from '../leads/lead-pool-api';
+import {
+  DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT,
+  DISABILITY_CERTIFICATION_AUDIT_SOURCE,
+} from '../audit/disability-certification-audit-api';
+import {
+  adminAuditShellCandidatePages,
+  adminAuditShellComponentizationBoundaries,
+} from './audit-shell-componentization-boundary';
+
+const leadsPageSource = readFileSync(new URL('../leads/leads-page.tsx', import.meta.url), 'utf8');
+const leadPoolAdapterSource = readFileSync(new URL('../leads/lead-pool-api.ts', import.meta.url), 'utf8');
+const companyAuditPageSource = readFileSync(new URL('../audit/audit-page.tsx', import.meta.url), 'utf8');
+const disabilityCertificationAuditPageSource = readFileSync(
+  new URL('../audit/disability-certification-audit-page.tsx', import.meta.url),
+  'utf8',
+);
+const disabilityCertificationAuditAdapterSource = readFileSync(
+  new URL('../audit/disability-certification-audit-api.ts', import.meta.url),
+  'utf8',
+);
+
+const expectedLeadStatuses = ['pending_assignment', 'pending_follow', 'following', 'completed'] as const;
+
+if (leadPoolWorkflowStatuses.join(',') !== expectedLeadStatuses.join(',')) {
+  throw new Error('Acceptance guard: lead pool workflow status set drifted.');
+}
+
+expectedLeadStatuses.forEach((status) => {
+  if (!leadStatusLabelMap[status] || !leadStatusBadgeMetaMap[status]) {
+    throw new Error(`Acceptance guard: lead status meta is missing: ${status}`);
+  }
+});
+
+const expectedLeadActionMatrix = {
+  pending_assignment: ['assign', 'view'],
+  pending_follow: ['reassign', 'followup', 'view'],
+  following: ['followup', 'complete', 'view'],
+  completed: ['view'],
+} as const;
+
+Object.entries(expectedLeadActionMatrix).forEach(([status, actions]) => {
+  const actualActions = leadPoolActionMatrix[status as keyof typeof leadPoolActionMatrix];
+
+  if (actualActions.join(',') !== actions.join(',')) {
+    throw new Error(`Acceptance guard: lead action matrix drifted for ${status}.`);
+  }
+});
+
+[
+  'continue_processing',
+  'ContinueProcessing',
+  '联系成功',
+  '联系失败',
+  'no_show',
+  '爽约',
+  'completed_reason',
+].forEach((forbiddenToken) => {
+  if (leadsPageSource.includes(forbiddenToken) || leadPoolAdapterSource.includes(forbiddenToken)) {
+    throw new Error(`Acceptance guard: lead pool MVP state boundary regressed: ${forbiddenToken}`);
+  }
+});
+
+[
+  'completionReason',
+  '备注不随本次完单提交',
+  'getSafeLeadPoolActionErrorMessage',
+  'getSafeLeadPoolReadErrorMessage',
+  'reconcileLeadActionDetail',
+].forEach((requiredToken) => {
+  if (!leadsPageSource.includes(requiredToken) && !leadPoolAdapterSource.includes(requiredToken)) {
+    throw new Error(`Acceptance guard: lead pool acceptance token is missing: ${requiredToken}`);
+  }
+});
+
+if (!isResumeMatchingSlaOverdue(ApplicationStatus.Submitted, 49)) {
+  throw new Error('Acceptance guard: submitted resume SLA must be red after more than 2 days.');
+}
+
+if (!isResumeMatchingSlaOverdue(ApplicationStatus.Viewed, 49)) {
+  throw new Error('Acceptance guard: viewed resume SLA must be red after more than 2 days.');
+}
+
+if (isResumeMatchingSlaOverdue(ApplicationStatus.InterviewInvited, 72)) {
+  throw new Error('Acceptance guard: interview invited must not trigger resume matching SLA red rule.');
+}
+
+if (DISABILITY_CERTIFICATION_AUDIT_SOURCE !== 'mock_shell') {
+  throw new Error('Acceptance guard: disability certification audit must remain mock_shell until real API contract lands.');
+}
+
+[
+  'pending_shared_kernel_contract',
+  'pending_api_contract',
+  'pending_rbac_contract',
+  'pending_file_contract',
+  'pending_log_contract',
+].forEach((requiredToken) => {
+  if (!JSON.stringify(DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT).includes(requiredToken)) {
+    throw new Error(`Acceptance guard: disability certification pending token is missing: ${requiredToken}`);
+  }
+});
+
+[
+  '/api/v1',
+  'GET /',
+  'POST /',
+  'permissionCode',
+  'PermissionCode',
+  'canApprove',
+  'canReject',
+  'materialFileUrl',
+  'identityProofFileUrl',
+  'messageApi.success',
+  'approve(',
+  'reject(',
+].forEach((forbiddenToken) => {
+  if (
+    disabilityCertificationAuditPageSource.includes(forbiddenToken) ||
+    disabilityCertificationAuditAdapterSource.includes(forbiddenToken)
+  ) {
+    throw new Error(`Acceptance guard: disability certification pending shell regressed: ${forbiddenToken}`);
+  }
+});
+
+[
+  '当前为页面壳复用验证',
+  '不代表真实审核数据',
+  '待 API 接入',
+].forEach((requiredCopy) => {
+  if (!disabilityCertificationAuditPageSource.includes(requiredCopy)) {
+    throw new Error(`Acceptance guard: disability certification pending copy is missing: ${requiredCopy}`);
+  }
+});
+
+[
+  'AdminStatusTabs',
+  'CompanyAuditTable',
+  'CompanyAuditLogDrawer',
+].forEach((requiredToken) => {
+  if (!companyAuditPageSource.includes(requiredToken)) {
+    throw new Error(`Acceptance guard: company onboarding audit shell token is missing: ${requiredToken}`);
+  }
+});
+
+[
+  '/audit/company-onboarding',
+  '/audit/disability-certifications',
+].forEach((route) => {
+  if (!adminAuditShellCandidatePages.some((page) => page.route === route)) {
+    throw new Error(`Acceptance guard: audit shell candidate route is missing: ${route}`);
+  }
+});
+
+const expectedAuditShellBoundaryModes = [
+  ['logs', true],
+  ['status_display', true],
+  ['audit_type', false],
+  ['actions', false],
+] as const;
+
+expectedAuditShellBoundaryModes.forEach(([key, expectedReusable]) => {
+  const boundary = adminAuditShellComponentizationBoundaries.find((item) => item.key === key);
+
+  if (!boundary || boundary.reusable !== expectedReusable) {
+    throw new Error(`Acceptance guard: audit shell boundary drifted: ${key}`);
+  }
+});

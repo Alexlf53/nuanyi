@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 12:55 CST
+更新日期：2026-07-02 13:19 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,77 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端审核壳组件化准备 |
-| 当前任务 | `ADMIN-AUDIT-SHELL-COMPONENTIZATION-PREP-01` |
-| 任务状态 | 已沉淀审核壳复用边界、prep 文档和静态守卫，等待老梁集成复核 |
+| 当前主线 | 平台端线索池与审核壳验收守卫 |
+| 当前任务 | `ADMIN-LEAD-POOL-AUDIT-ACCEPTANCE-GUARD-01` |
+| 任务状态 | 已补齐 `/leads` 与审核壳 MVP 口径验收守卫和回归清单，等待老梁集成复核 |
+
+## ADMIN-LEAD-POOL-AUDIT-ACCEPTANCE-GUARD-01 线索池与审核壳验收守卫
+
+任务：补平台端投递线索池 `/leads` 与审核壳 `/audit/company-onboarding`、`/audit/disability-certifications` 的验收守卫/回归清单，锁住当前 MVP 口径，防止后续页面各写各的。本轮不接真实残疾人认证 API，不改页面行为。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`test/admin-lead-pool-audit-acceptance-guard-20260702`。
+3. 基线：本地 `main` 最新 `a370e93 docs(lead): record api read wiring merge`，已包含平台端上一刀 `d0eef89` 的合入提交 `942baf8`。
+4. 公共底座判断：本轮只做平台端 source/type guard 与回归清单，不新增/修改线索状态、审核状态、权限码、DTO、日志契约、材料访问契约或流程；不动 shared-kernel/API。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-acceptance-guard.typecheck.ts`
+   - 新增跨页面 acceptance guard，集中锁定 `/leads`、企业入驻审核、残疾人认证审核页壳和审核壳组件化边界。
+   - 守卫线索主状态只能是 `pending_assignment/pending_follow/following/completed`，动作矩阵不漂移。
+   - 守卫不出现 `continue_processing`、联系成功/失败、`no_show/爽约`、`completed_reason`，完单原因继续作为字段。
+   - 守卫 SLA 规则仅对 `submitted/viewed` 超过 2 天标红，不把 SLA 写回状态。
+   - 守卫残疾人认证审核仍是 `mock_shell` / pending contract，不出现真实 endpoint、权限码、材料 URL 或 fake success。
+   - 守卫企业入驻审核继续消费 shared tab/status/log 入口，审核壳复用边界继续区分 UI 可复用与业务契约不可复用。
+2. `docs/tasks/admin-web/lead-pool-audit-acceptance-checklist.md`
+   - 新增 `/leads`、企业入驻审核、残疾人认证审核页壳的回归验收清单。
+   - 写清线索池 MVP 状态、动作、SLA、错误提示和刷新闭环口径。
+   - 写清残疾人认证 pending shell 不得接真实 API、不得 fake success、不得展示材料 URL。
+   - 写清审核壳组件化可复用与不可复用边界。
+
+涉及页面：
+
+1. `/leads`：投递线索池验收口径和 source guard。
+2. `/audit/company-onboarding`：企业入驻审核壳复用口径和 source guard。
+3. `/audit/disability-certifications`：残疾人认证 pending contract/mock shell 验收口径和 source guard。
+
+未触碰项：
+
+1. 未改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增/修改线索状态、审核状态、权限码、DTO、日志契约或材料访问契约。
+3. 未接真实残疾人认证 API，未启用通过/驳回动作，未假造真实审核数据。
+4. 未改页面运行时代码、路由、样式、adapter 或业务行为。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/leads`、`/audit/company-onboarding`、`/audit/disability-certifications`。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只新增 source/type guard 与回归清单文档；未改页面运行时代码、路由、样式、adapter 或业务行为。
+2. 无需启动临时 admin-web 服务探活；后续若合入后要验收页面，可复用清单中的 `/leads`、`/audit/company-onboarding`、`/audit/disability-certifications` 探活路径。
+
+风险/依赖：
+
+1. 本轮只锁当前 MVP 口径，不声明线索池或审核壳业务能力新增。
+2. 残疾人认证真实接入仍依赖 API/shared-kernel 收口状态、DTO、RBAC、日志、材料访问和审核动作契约。
+3. 后续若业务口径变化，需要同步更新 guard 与回归清单，避免 guard 固化过期规则。
+
+Git 状态：提交后应保持 `test/admin-lead-pool-audit-acceptance-guard-20260702` 分支 clean。
 
 ## ADMIN-AUDIT-SHELL-COMPONENTIZATION-PREP-01 审核壳组件化准备
 
