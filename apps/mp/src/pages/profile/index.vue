@@ -62,6 +62,20 @@ function handleSettingTap(item: (typeof settings)[number]) {
           <text class="profile-page__large-link">查看</text>
         </view>
 
+        <view class="profile-page__cert-entry ny-card" role="button" :aria-label="`${profile.disabilityCertificationEntry.title}，${profile.disabilityCertificationEntry.pendingCopy}`" @tap="runMockNavigation(profile.disabilityCertificationEntry.target)">
+          <view class="profile-page__cert-head">
+            <view class="profile-page__cert-copy">
+              <text class="profile-page__cert-title">{{ profile.disabilityCertificationEntry.title }}</text>
+              <text class="profile-page__cert-desc">{{ profile.disabilityCertificationEntry.description }}</text>
+            </view>
+            <StatusBadge :text="profile.disabilityAuthStatus" tone="warning" />
+          </view>
+          <view class="profile-page__cert-foot">
+            <text class="profile-page__cert-pending">{{ profile.disabilityCertificationEntry.pendingCopy }}</text>
+            <text class="profile-page__cert-action">{{ profile.disabilityCertificationEntry.actionText }}</text>
+          </view>
+        </view>
+
         <view class="profile-page__large-list ny-card">
           <view v-for="item in commonActions" :key="item.id" class="profile-page__large-row" @tap="runMockNavigation(item.target)">
             <text class="profile-page__large-row-title">{{ item.label }}</text>
@@ -106,6 +120,20 @@ function handleSettingTap(item: (typeof settings)[number]) {
           <view class="profile-page__progress-fill" :style="{ width: `${profile.resumeCompleteness}%` }" />
         </view>
         <text class="profile-page__hint">继续补齐教育或工作经历后，可提高投递通过率。</text>
+      </view>
+
+      <view class="profile-page__cert-entry ny-card" role="button" :aria-label="`${profile.disabilityCertificationEntry.title}，${profile.disabilityCertificationEntry.pendingCopy}`" @tap="runMockNavigation(profile.disabilityCertificationEntry.target)">
+        <view class="profile-page__cert-head">
+          <view class="profile-page__cert-copy">
+            <text class="profile-page__cert-title">{{ profile.disabilityCertificationEntry.title }}</text>
+            <text class="profile-page__cert-desc">{{ profile.disabilityCertificationEntry.description }}</text>
+          </view>
+          <StatusBadge :text="profile.disabilityAuthStatus" tone="warning" />
+        </view>
+        <view class="profile-page__cert-foot">
+          <text class="profile-page__cert-pending">{{ profile.disabilityCertificationEntry.pendingCopy }}</text>
+          <text class="profile-page__cert-action">{{ profile.disabilityCertificationEntry.actionText }}</text>
+        </view>
       </view>
 
       <view class="profile-page__section ny-card">
@@ -177,6 +205,7 @@ function handleSettingTap(item: (typeof settings)[number]) {
 .profile-page__account,
 .profile-page__resume,
 .profile-page__section,
+.profile-page__cert-entry,
 .profile-page__large-account,
 .profile-page__large-shortcut,
 .profile-page__large-list {
@@ -212,12 +241,66 @@ function handleSettingTap(item: (typeof settings)[number]) {
 
 .profile-page__account-copy,
 .profile-page__resume,
-.profile-page__section {
+.profile-page__section,
+.profile-page__cert-entry,
+.profile-page__cert-copy {
   display: flex;
   min-width: 0;
   flex: 1;
   flex-direction: column;
   gap: 18rpx;
+}
+
+.profile-page__cert-entry {
+  flex: none;
+  gap: 22rpx;
+}
+
+.profile-page__cert-head,
+.profile-page__cert-foot {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18rpx;
+}
+
+.profile-page__cert-head {
+  flex-wrap: wrap;
+}
+
+.profile-page__cert-foot {
+  align-items: center;
+  border-top: 1rpx solid var(--ny-color-border);
+  padding-top: 18rpx;
+}
+
+.profile-page__cert-title {
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-section-size);
+  font-weight: 800;
+  line-height: var(--ny-font-section-line);
+}
+
+.profile-page__cert-desc,
+.profile-page__cert-pending {
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
+.profile-page__cert-pending {
+  flex: 1;
+  color: var(--ny-color-warning);
+  font-weight: 700;
+}
+
+.profile-page__cert-action {
+  flex-shrink: 0;
+  color: var(--ny-color-primary);
+  font-size: var(--ny-font-assist-size);
+  font-weight: 800;
+  line-height: var(--ny-font-assist-line);
 }
 
 .profile-page__name {
@@ -380,6 +463,7 @@ function handleSettingTap(item: (typeof settings)[number]) {
 
 .ny-large-text.profile-page .profile-page__large-account,
 .ny-large-text.profile-page .profile-page__large-shortcut,
+.ny-large-text.profile-page .profile-page__cert-entry,
 .ny-large-text.profile-page .profile-page__large-list {
   width: 100%;
   align-self: stretch;
@@ -397,6 +481,23 @@ function handleSettingTap(item: (typeof settings)[number]) {
   color: var(--ny-color-text-muted);
   font-size: 28rpx;
   line-height: 40rpx;
+}
+
+.ny-large-text.profile-page .profile-page__cert-title {
+  font-size: 34rpx;
+  line-height: 52rpx;
+}
+
+.ny-large-text.profile-page .profile-page__cert-desc,
+.ny-large-text.profile-page .profile-page__cert-pending,
+.ny-large-text.profile-page .profile-page__cert-action {
+  font-size: 30rpx;
+  line-height: 46rpx;
+}
+
+.ny-large-text.profile-page .profile-page__cert-foot {
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .profile-page__hint,

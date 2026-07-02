@@ -6,6 +6,13 @@ export const profileOverview: ProfileOverview = {
   avatarText: '明',
   realNameAuthStatus: '未实名',
   disabilityAuthStatus: '残疾人认证待接入',
+  disabilityCertificationEntry: {
+    title: '残疾人认证',
+    description: '用于后续投递前置校验和平台材料核验；当前只展示入口说明，不上传材料。',
+    pendingCopy: '材料与审核状态待平台接口支持',
+    actionText: '查看接入说明',
+    target: { type: 'toast', title: '残疾人认证待平台接口支持，暂不能上传材料' }
+  },
   resumeCompleteness: 72,
   largeTextEnabled: false
 };

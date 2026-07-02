@@ -148,6 +148,13 @@ export interface ProfileOverview {
   avatarText: string;
   realNameAuthStatus: string;
   disabilityAuthStatus: string;
+  disabilityCertificationEntry: {
+    title: string;
+    description: string;
+    pendingCopy: string;
+    actionText: string;
+    target: MockNavigationTarget;
+  };
   resumeCompleteness: number;
   largeTextEnabled: boolean;
 }

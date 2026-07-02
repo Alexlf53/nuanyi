@@ -29,8 +29,13 @@ const displaySources = [
 const adapterSources = [resumeMapperSource, resumeApiSource].join('\n');
 
 assert.match(profileFixtureSource, /残疾人认证待接入/, 'profile must keep disability certification as API-pending entry copy');
+assert.match(profileFixtureSource, /用于后续投递前置校验和平台材料核验/, 'profile entry must explain candidate-side certification value');
+assert.match(profileFixtureSource, /暂不能上传材料/, 'profile entry action must clearly avoid upload behavior before API contract');
 assert.match(jobFlowFixtureSource, /材料与审核状态待平台接口支持/, 'application precheck fixture must not imply real certification status');
 assert.match(messageFixtureSource, /暂不展示审核进度/, 'message fixture must explain that certification progress is not connected yet');
+assert.match(profilePageSource, /profile\.disabilityCertificationEntry\.description/, 'profile page must render disability certification entry explanation');
+assert.match(profilePageSource, /profile\.disabilityCertificationEntry\.pendingCopy/, 'profile page must render API-pending certification copy');
+assert.match(profilePageSource, /aria-label="`\$\{profile\.disabilityCertificationEntry\.title\}，\$\{profile\.disabilityCertificationEntry\.pendingCopy\}`"/, 'profile entry must expose readable status text for assistive tech');
 assert.match(profilePageSource, /profile\.disabilityAuthStatus[\s\S]*tone="warning"/, 'profile certification placeholder must not use success tone');
 assert.match(resumeMapperSource, /认证状态待同步/, 'resume mapper must keep unknown certification status as pending sync copy');
 assert.doesNotMatch(displaySources, /uni\.request/, 'disability certification entry surfaces must not call uni.request directly');
