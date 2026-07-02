@@ -106,10 +106,13 @@ if (!globalCss.includes('.admin-review-detail-drawer .ant-drawer-footer') || !gl
 
 [
   '.admin-filter-form',
+  '.admin-filter-section',
   '.admin-list-filter-row',
   '.admin-filter-actions',
+  'border: 1px solid #e5eaf2',
   'flex-wrap: wrap',
-  'max-width: 260px',
+  'clamp(220px, 34vw, 560px)',
+  'clamp(220px, 30vw, 420px)',
   'justify-content: flex-end',
 ].forEach((token) => {
   if (!globalCss.includes(token)) {
@@ -128,6 +131,27 @@ if (!globalCss.includes('.admin-review-detail-drawer .ant-drawer-footer') || !gl
 ].forEach((file) => {
   if (!tabUsageSource[file].includes('admin-filter-actions')) {
     throw new Error(`${file} filter actions must use shared responsive action class.`);
+  }
+});
+
+[
+  'src/features/platform-pages/audit/audit-page.tsx',
+  'src/features/platform-pages/audit/job-audit-page.tsx',
+  'src/features/platform-pages/audit/disability-certification-audit-page.tsx',
+  'src/features/platform-pages/leads/leads-page.tsx',
+].forEach((file) => {
+  const source = tabUsageSource[file];
+  if (!source.includes('admin-filter-section')) {
+    throw new Error(`${file} must wrap filters in the shared filter section.`);
+  }
+
+  const filterIndex = source.indexOf('admin-list-filter-row') >= 0
+    ? source.indexOf('admin-list-filter-row')
+    : source.indexOf('admin-lead-filter-grid');
+  const tabIndex = source.indexOf('<Tabs') >= 0 ? source.indexOf('<Tabs') : source.indexOf('<AdminStatusTabs');
+
+  if (filterIndex < 0 || tabIndex < 0 || filterIndex > tabIndex) {
+    throw new Error(`${file} must render the filter/search area above status tabs.`);
   }
 });
 

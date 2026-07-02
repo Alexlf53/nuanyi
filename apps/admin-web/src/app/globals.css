@@ -147,6 +147,13 @@ nextjs-static-indicator-toast-wrapper {
   padding-bottom: 8px;
 }
 
+.admin-filter-section {
+  background: #f8fafc;
+  border: 1px solid #e5eaf2;
+  border-radius: 8px;
+  padding: 16px 18px;
+}
+
 .admin-filter-form {
   align-items: flex-end;
   display: flex;
@@ -156,10 +163,10 @@ nextjs-static-indicator-toast-wrapper {
 }
 
 .admin-filter-form .ant-form-item {
-  flex: 1 1 180px;
+  flex: 1 1 clamp(180px, 22vw, 320px);
   margin-bottom: 0;
   margin-inline-end: 0;
-  max-width: 260px;
+  max-width: 360px;
   min-width: 180px;
 }
 
@@ -353,22 +360,22 @@ nextjs-static-indicator-toast-wrapper {
 }
 
 .admin-list-search {
-  flex: 1 1 220px;
-  max-width: 420px;
+  flex: 1 1 clamp(220px, 34vw, 560px);
+  max-width: 640px;
   min-width: 180px;
 }
 
 .admin-time-range-filter {
-  flex: 1 1 240px;
-  max-width: 320px;
+  flex: 1 1 clamp(220px, 26vw, 380px);
+  max-width: 420px;
   min-width: 220px;
   width: 100%;
 }
 
 .admin-list-filter-row .ant-form-item {
-  flex: 1 1 220px;
+  flex: 1 1 clamp(220px, 30vw, 420px);
   margin-bottom: 0;
-  max-width: 320px;
+  max-width: 480px;
   min-width: 180px;
 }
 
@@ -560,9 +567,9 @@ nextjs-static-indicator-toast-wrapper {
 }
 
 .admin-lead-filter-item {
-  flex: 1 1 180px;
+  flex: 1 1 clamp(180px, 19vw, 300px);
   margin-bottom: 0;
-  max-width: 260px;
+  max-width: 340px;
   min-width: 180px;
   width: 100%;
 }

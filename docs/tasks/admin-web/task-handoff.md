@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 19:05 CST
+更新日期：2026-07-02 19:37 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端全局 UI 规范收口 |
 | 当前任务 | `ADMIN-RESPONSIVE-FILTER-TAB-COUNTS-01` |
-| 任务状态 | 已完成平台端筛选区自适应规则与 `/leads` 状态 tab 数字统计，验证通过，admin-web 3003 已重启并保持运行 |
+| 任务状态 | 已完成平台端筛选区自适应规则、搜索区置于 tab 上方、搜索区/列表明显分区与 `/leads` 状态 tab 数字统计，验证通过，admin-web 3003 已重启并保持运行 |
 
 ## ADMIN-RESPONSIVE-FILTER-TAB-COUNTS-01
 
@@ -36,19 +36,21 @@
    - 计数当前按已加载 `rows` 统计：`全部 = rows.length`，其余按 `row.leadStatus` 聚合；不新增接口请求、不发明真实 count 契约。
 2. 平台端筛选区统一响应式规则：
    - `admin-filter-form`、`admin-list-filter-row`、`admin-lead-filter-grid` 统一使用 flex wrap，不再使用等宽 `1fr` 网格拉伸控件。
-   - 普通筛选项设置 `min-width` 与 `max-width`，宽屏不再超宽，中小屏自然换行。
+   - 普通筛选项改为 `clamp(...)` + flex basis 按浏览器/容器比例自适应，宽屏可合理拉伸，中小屏自然换行。
    - 查询/重置/筛选按钮使用统一 `admin-filter-actions`，和筛选项处于同一行布局体系；宽屏右对齐，窄屏换行后左对齐。
+   - 有状态 tab 的列表页统一为“搜索/筛选区在上，状态 tab 在下”，避免先切 tab 再找筛选项的视觉顺序不一致。
+   - 四个重点页筛选区统一包裹 `admin-filter-section`，使用浅底、边框和内边距与下方 tab/列表形成明确分区。
 3. 覆盖页面：
    - `/leads`：状态 tab 带数量；筛选条件同排自适应；“线索状态”不再作为查询项。
-   - `/audit/job-postings`：职位发布审核筛选行接入统一 action class。
-   - `/audit/disability-certifications`：残疾证审核筛选行接入统一 action class。
-   - `/audit/company-onboarding`：企业入驻审核筛选行接入统一 action class。
+   - `/audit/job-postings`：职位发布审核筛选行接入统一 action class，搜索区移到 tab 上方。
+   - `/audit/disability-certifications`：残疾证审核筛选行接入统一 action class，搜索区移到 tab 上方。
+   - `/audit/company-onboarding`：企业入驻审核筛选行接入统一 action class，搜索区移到 tab 上方。
    - `/settings/roles`、`/settings/logs`、`/settings/configs`：`FilterCard` 按统一筛选区布局和 action class 展示。
    - `/risk`：`FilterCard` 的“筛选/查询”合并为同一 action 区。
    - `/leads/company-onboarding`、`/leads/disability-registration`：当前为 pending contract 空态页，无筛选区可收敛；本轮保持空态不造假筛选。
 4. Guard：
-   - `lead-pool.typecheck.ts` 锁住 `/leads` 使用 `withAdminTabCounts`、五个状态 tab、默认 `全部`、禁止“线索状态”查询项、禁止等宽 1fr 筛选网格。
-   - `admin-tabs.typecheck.ts` 锁住通用筛选区 CSS、主要筛选页必须使用 `admin-filter-actions`、`/leads` 必须通过 shared tab count helper 展示计数。
+   - `lead-pool.typecheck.ts` 锁住 `/leads` 使用 `withAdminTabCounts`、五个状态 tab、默认 `全部`、禁止“线索状态”查询项、筛选区独立分区、禁止等宽 1fr 筛选网格。
+   - `admin-tabs.typecheck.ts` 锁住通用筛选区 CSS、主要筛选页必须使用 `admin-filter-actions`、四个重点页面必须先渲染搜索/筛选区再渲染 tab、筛选区必须用 `admin-filter-section` 明确分区、`/leads` 必须通过 shared tab count helper 展示计数。
 
 验证结果：
 
@@ -82,7 +84,7 @@ node fetch HEAD http://127.0.0.1:3003/audit/company-onboarding
 
 1. 本轮改了平台端运行时页面和全局样式，已重启当前 worktree admin-web 服务。
 2. 服务地址：`http://127.0.0.1:3003`。
-3. 服务 PID：`94716`。
+3. 服务 PID：`20137`。
 4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP`。
 5. 服务保持运行，不能停止。
 

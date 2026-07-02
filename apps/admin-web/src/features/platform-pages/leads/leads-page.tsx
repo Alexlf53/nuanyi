@@ -273,43 +273,45 @@ export function LeadsPage() {
       {contextHolder}
       <Card className="admin-page-fill">
         <div className="admin-list-toolbar">
-          <Form
-            className="admin-lead-filter-form"
-            form={form}
-            initialValues={{ city: 'all' }}
-            layout="vertical"
-          >
-            <div className="admin-lead-filter-grid">
-              <Form.Item className="admin-lead-filter-item" label="求职者姓名/手机号" name="keyword">
-                <Input
-                  allowClear
-                  prefix={<SearchOutlined />}
-                  placeholder="姓名或脱敏手机号"
-                  onPressEnter={handleSearch}
-                />
-              </Form.Item>
-              <Form.Item className="admin-lead-filter-item" label="企业名称" name="companyName">
-                <Input allowClear placeholder="输入企业名称" onPressEnter={handleSearch} />
-              </Form.Item>
-              <Form.Item className="admin-lead-filter-item" label="职位名称" name="jobTitle">
-                <Input allowClear placeholder="输入职位名称" onPressEnter={handleSearch} />
-              </Form.Item>
-              <Form.Item className="admin-lead-filter-item" label="城市" name="city">
-                <Select options={cityOptions} />
-              </Form.Item>
-              <Form.Item className="admin-lead-filter-item" label="投递时间" name="dateRange">
-                <AdminTimeRangeFilter />
-              </Form.Item>
-              <div className="admin-lead-filter-actions">
-                <Space.Compact>
-                  <Button type="primary" onClick={handleSearch}>
-                    查询
-                  </Button>
-                  <Button onClick={handleReset}>重置</Button>
-                </Space.Compact>
+          <div className="admin-filter-section">
+            <Form
+              className="admin-lead-filter-form"
+              form={form}
+              initialValues={{ city: 'all' }}
+              layout="vertical"
+            >
+              <div className="admin-lead-filter-grid">
+                <Form.Item className="admin-lead-filter-item" label="求职者姓名/手机号" name="keyword">
+                  <Input
+                    allowClear
+                    prefix={<SearchOutlined />}
+                    placeholder="姓名或脱敏手机号"
+                    onPressEnter={handleSearch}
+                  />
+                </Form.Item>
+                <Form.Item className="admin-lead-filter-item" label="企业名称" name="companyName">
+                  <Input allowClear placeholder="输入企业名称" onPressEnter={handleSearch} />
+                </Form.Item>
+                <Form.Item className="admin-lead-filter-item" label="职位名称" name="jobTitle">
+                  <Input allowClear placeholder="输入职位名称" onPressEnter={handleSearch} />
+                </Form.Item>
+                <Form.Item className="admin-lead-filter-item" label="城市" name="city">
+                  <Select options={cityOptions} />
+                </Form.Item>
+                <Form.Item className="admin-lead-filter-item" label="投递时间" name="dateRange">
+                  <AdminTimeRangeFilter />
+                </Form.Item>
+                <div className="admin-lead-filter-actions">
+                  <Space.Compact>
+                    <Button type="primary" onClick={handleSearch}>
+                      查询
+                    </Button>
+                    <Button onClick={handleReset}>重置</Button>
+                  </Space.Compact>
+                </div>
               </div>
-            </div>
-          </Form>
+            </Form>
+          </div>
         </div>
         <Tabs
           activeKey={activeStatusTab}

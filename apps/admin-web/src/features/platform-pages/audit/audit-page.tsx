@@ -237,6 +237,35 @@ export function AuditPage() {
       {contextHolder}
       <Card className="admin-page-fill">
         <div className="admin-list-toolbar">
+          <div className="admin-filter-section">
+            <div className="admin-list-filter-row">
+              <Input
+                allowClear
+                className="admin-list-search"
+                placeholder="搜索企业名称、简称、信用代码、招聘联系人、招聘联系人手机号、微信号、联系邮箱"
+                value={draftSearchKeyword}
+                onPressEnter={handleSearch}
+                onChange={(event) => {
+                  setDraftSearchKeyword(event.target.value);
+                  setSelectedRowKeys([]);
+                }}
+              />
+              <AdminTimeRangeFilter
+                key={dateRangePickerKey}
+                onChange={(_, dateStrings) => {
+                  const [startDate, endDate] = dateStrings;
+                  setDraftSubmittedDateRange(startDate && endDate ? [startDate, endDate] : null);
+                  setSelectedRowKeys([]);
+                }}
+              />
+              <Space.Compact className="admin-filter-actions">
+                <Button type="primary" onClick={handleSearch}>
+                  查询
+                </Button>
+                <Button onClick={handleResetSearch}>重置</Button>
+              </Space.Compact>
+            </div>
+          </div>
           <div className="admin-list-toolbar-top">
             <AdminStatusTabs
               activeKey={activeTabKey}
@@ -253,33 +282,6 @@ export function AuditPage() {
                 </Button>
               )}
             />
-          </div>
-          <div className="admin-list-filter-row">
-            <Input
-              allowClear
-              className="admin-list-search"
-              placeholder="搜索企业名称、简称、信用代码、招聘联系人、招聘联系人手机号、微信号、联系邮箱"
-              value={draftSearchKeyword}
-              onPressEnter={handleSearch}
-              onChange={(event) => {
-                setDraftSearchKeyword(event.target.value);
-                setSelectedRowKeys([]);
-              }}
-            />
-            <AdminTimeRangeFilter
-              key={dateRangePickerKey}
-              onChange={(_, dateStrings) => {
-                const [startDate, endDate] = dateStrings;
-                setDraftSubmittedDateRange(startDate && endDate ? [startDate, endDate] : null);
-                setSelectedRowKeys([]);
-              }}
-            />
-            <Space.Compact className="admin-filter-actions">
-              <Button type="primary" onClick={handleSearch}>
-                查询
-              </Button>
-              <Button onClick={handleResetSearch}>重置</Button>
-            </Space.Compact>
           </div>
         </div>
         <CompanyAuditTable

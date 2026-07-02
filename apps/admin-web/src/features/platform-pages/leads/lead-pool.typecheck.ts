@@ -809,6 +809,7 @@ if (getSafeLeadPoolReadErrorMessage(new LeadPoolApiError('unauthorized raw detai
 [
   'className="admin-lead-filter-item"',
   'className="admin-lead-filter-actions"',
+  'className="admin-filter-section"',
   '暂无简历匹配线索',
   "useState<LeadPoolStatus | 'all'>('all')",
   "useMemo<AdminTabCountMap<LeadPoolStatus | 'all'>>",
@@ -836,7 +837,9 @@ if (getSafeLeadPoolReadErrorMessage(new LeadPoolApiError('unauthorized raw detai
 [
   'display: flex',
   'flex-wrap: wrap',
-  'max-width: 260px',
+  '.admin-filter-section',
+  'clamp(180px, 19vw, 300px)',
+  'clamp(220px, 34vw, 560px)',
   'justify-content: flex-end',
   '.admin-filter-form',
   '.admin-filter-actions',
@@ -856,6 +859,10 @@ if (
 
 if (leadsPageSource.includes('buildAdminTabItems(leadStatusTabItems)')) {
   throw new Error('Resume matching lead status tabs must show counts through withAdminTabCounts.');
+}
+
+if (leadsPageSource.indexOf('admin-lead-filter-grid') > leadsPageSource.indexOf('<Tabs')) {
+  throw new Error('Resume matching lead filters must render above status tabs.');
 }
 
 if (
