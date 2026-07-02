@@ -317,14 +317,11 @@ export default function App() {
             <div>
               <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-white/60">场景案例</p>
               <h2 className="max-w-3xl text-4xl font-medium leading-none tracking-tighter text-white md:text-6xl">
-                灵活就业
+                残障用工
                 <br />
-                可以拆得更细
+                匹配更加精准
               </h2>
             </div>
-            <p className="max-w-2xl text-sm leading-7 text-white/70 md:text-base">
-              不一定非要一个完整岗位。外呼、接待、录入、整理，都可以拆成小任务，再交给合适的人。
-            </p>
           </div>
 
           <div className="mt-12 grid gap-4 lg:grid-cols-2">
