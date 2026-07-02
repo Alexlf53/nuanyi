@@ -1,6 +1,6 @@
 # 企业端开发交接
 
-更新日期：2026-07-01
+更新日期：2026-07-02
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小蒋声明任务完成。企业端最终完成状态仍以小蒋更新本文件后的 handoff 为准。
 
@@ -13,9 +13,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端收到的简历真实动作联调 |
-| 当前任务 | `ENTERPRISE-APPLICATION-ACTIONS-INTEGRATION-01` |
-| 任务状态 | 企业端真实动作 API 联调已接入，待老梁 CR/确认主测 API 服务基线 |
+| 当前主线 | 企业端收到的简历动作联调、面试状态展示 |
+| 当前任务 | `ENTERPRISE-APPLICATION-ACTIONS-INTEGRATION-01` / `ENTERPRISE-INTERVIEW-STATUS-ALIGN-01` |
+| 任务状态 | 企业端真实动作 API 联调、面试页九态展示与静态守卫均已接入；面试详情 Drawer 任务仍在后续分支处理中 |
 
 ## 2026-07-02 `ENTERPRISE-APPLICATION-ACTIONS-INTEGRATION-01` 企业端真实动作联调
 
@@ -93,30 +93,138 @@
 验证：
 
 1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
-2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；输出：
-   - `Enterprise time filter standard guard passed.`
-   - `Enterprise resume field dictionary alignment guard passed.`
-   - `Enterprise application action boundary guard passed.`
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；输出包含 `Enterprise application action boundary guard passed.`。
 3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 仅输出多 lockfile/workspace root 推断 warning，不影响构建结果。
 4. `git diff --check`：通过。
 
 服务刷新：
 
 1. 本轮改了 `/applications` 页面、adapter 和 lint 守卫，已主动停止旧的 `3002` enterprise-web 进程，并从当前分支重新启动企业端服务。
-2. 当前服务地址：`http://127.0.0.1:3002/applications`
+2. 当前服务地址：`http://127.0.0.1:3002/applications`。
 3. 当前启动参数：
    - `NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE=api`
    - `NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED=true`
 4. `curl -I --connect-timeout 5 http://127.0.0.1:3002/applications`：HTTP 200。
 5. API 依赖状态：
-   - 企业端代码已按 `7ca4ec4` 契约接入
-   - 若主测 API 服务尚未重启到包含 `7ca4ec4` 的版本，真实动作点击仍会受 API 服务基线阻断
+   - 企业端代码已按 `7ca4ec4` 契约接入。
+   - 若主测 API 服务尚未重启到包含 `7ca4ec4` 的版本，真实动作点击仍会受 API 服务基线阻断。
 
 风险和后续：
 
 1. 老梁仍需确认或重启主测 API 到包含 `7ca4ec4 feat(api): add enterprise application actions` 的版本，否则企业端虽然已开启真实动作模式，但真实写接口可能返回旧服务错误。
 2. `invite-interview` 当前只消费最小面试返回 `pending_confirmation`；完整面试时间/地点/通知流仍等待后续面试主线任务。
 3. 当前 `mark-suitable` / `mark-not-suitable` 请求 body 先走空对象最小兼容；若后续产品需要 remark/reason 强校验，再由 API/shared-kernel/前端同步补表单和 DTO。
+
+## 2026-07-02 `ENTERPRISE-INTERVIEW-STATUS-ALIGN-01` 企业端面试状态展示收口
+
+任务状态：已完成企业端“面试邀请/面试管理”页面的九态展示口径收口；本轮只统一状态展示、筛选项、禁用动作占位和静态守卫，不接真实面试动作写接口。
+
+基线：
+
+- Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+- 分支：`fix/enterprise-interview-status-align-20260702`
+- 从本地 `main` 切出；本轮只改 `apps/enterprise-web` 和本 handoff。
+
+公共底座判断：
+
+1. 本轮命中“面试状态展示文案、颜色、可执行动作占位”公共底座边界，但用户明确要求不改 shared-kernel、API、DTO、权限或流程；因此企业端只消费现有 shared-kernel 的 `InterviewStatus`、`interviewStatusMeta`、`interviewStatusLabelMap`。
+2. 未新增或修改 shared-kernel 面试状态机，也未把面试接受/拒绝/完成等状态写回 `applications.status`。
+3. 若后续发现真实面试动作 API 或 shared-kernel 契约存在缺口，应由老梁/API 侧继续处理；本轮只在企业端展示层留接入边界。
+
+状态口径：
+
+1. 企业端面试状态只使用以下九态：
+   - `待确认`
+   - `已接受`
+   - `已拒绝`
+   - `已取消`
+   - `已超时`
+   - `待面试`
+   - `已完成`
+   - `面试通过`
+   - `暂未通过`
+2. 已清除旧口径：
+   - `企业待确认`
+   - `待改期`
+   - `已确认`
+   - `已爽约`
+   - `no_show`
+3. 企业端“简历匹配状态”和“面试状态”继续分开展示；本轮只改 `/interviews` 面试页，不回写收到的简历主状态机。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-management-adapter.ts`
+   - 新增企业端面试管理轻量 adapter，集中承接 mock 数据、筛选 query、状态展示映射和动作禁用规则。
+   - mock 行数据的 `status` 已统一改为 `InterviewStatus`，不再使用页面内 `string` 状态文案。
+   - `interviewStatusOptions` 直接由 `Object.values(InterviewStatus)` + `interviewStatusLabelMap` 生成，确保筛选项只来自公共底座九态。
+   - `getInterviewStatusPresentation()` 统一从 `interviewStatusMeta` 导出 label、description、tone，并映射为页面使用的 `Tag/Badge` 展示。
+   - `getInterviewActionDescriptors()` 收口本轮禁用动作边界：
+     - `pending_confirmation`：展示“等待确认 / 取消邀约”，均禁用；提示“等待求职者确认 / 待 API 接入”
+     - `accepted`：展示“转待面试”，禁用；提示“待 API 接入”
+     - `pending_interview`：展示“标记已完成”，禁用；提示“待 API 接入”
+     - `completed`：展示“面试通过 / 暂未通过”，禁用；提示“待 API 接入”
+     - `rejected / cancelled / expired / passed / not_passed`：展示“再次邀约”，禁用；提示“待 API 接入”
+   - 不返回假成功，不创建假状态历史或假面试记录。
+2. `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.tsx`
+   - 页面改为只消费 adapter 的 `InterviewStatus` 行数据、状态选项、状态展示 helper 和动作描述。
+   - 列表状态 `Tag`、今日日程 `Badge`、最近动态文案统一按九态展示，不再散落页面颜色表和旧字符串状态。
+   - 面试筛选项只保留“全部状态 + 九态枚举”，不再出现 `企业待确认 / 待改期 / 已确认` 等旧项。
+   - 动作按钮按状态展示并统一置灰，仅提示“待 API 接入”或等待确认说明，不做真实写动作。
+3. `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.typecheck.ts`
+   - 新增轻量 typecheck 守卫：
+     - 面试状态选项必须完整覆盖 shared-kernel `InterviewStatus`
+     - 展示 label 必须来自 `interviewStatusLabelMap`
+     - mock 数据必须覆盖九态，避免有状态永远没渲染过
+     - `completed` 必须暴露“面试通过 / 暂未通过”占位动作
+     - `rejected / cancelled / expired / passed / not_passed` 必须暴露“再次邀约”占位动作
+4. `apps/enterprise-web/scripts/verify-interview-status-align.mjs`
+   - 新增静态守卫，阻止页面和 adapter 回流以下旧状态文案：
+     - `企业待确认`
+     - `待改期`
+     - `已确认`
+     - `已爽约`
+     - `no_show`
+   - 同时守住：
+     - 页面不得直接 `fetch`
+     - 页面必须消费 adapter 的 `interviewStatusOptions`
+     - adapter 必须从 `InterviewStatus` 生成状态选项
+5. `apps/enterprise-web/package.json`
+   - `lint` 增加 `verify-interview-status-align.mjs`。
+
+未触碰：
+
+- 未改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+- 未接真实面试动作 API，也未发明新的后端状态、DTO 或按钮权限。
+- 未把“面试接受/拒绝/完成”等状态混进企业端收到的简历 `applications.status`。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；输出：
+   - `Enterprise time filter standard guard passed.`
+   - `Enterprise resume field dictionary alignment guard passed.`
+   - `Enterprise interview status alignment guard passed.`
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 仅输出多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `git diff --check`：通过。
+
+服务刷新：
+
+1. 本轮改了 `/interviews` 运行时代码和 lint 守卫，已主动停止旧的 `3002` enterprise-web 进程，并从当前分支重新启动企业端服务。
+2. 当前服务地址：`http://127.0.0.1:3002/interviews`
+3. 当前启动参数：
+   - `PORT=3002`
+   - `NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE=api`
+   - `NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED=true`
+4. `curl -I --connect-timeout 5 http://127.0.0.1:3002/interviews`：HTTP 200。
+5. 依赖 API 状态：
+   - 本轮面试页仍使用企业端集中 mock 数据，不依赖真实面试写接口
+   - 已接入的简历动作相关 env 不影响本轮面试状态展示
+
+风险和后续：
+
+1. 本轮只完成面试状态展示与占位动作边界，`INTERVIEW-ACTIONS-API-01` 完成后仍需把“取消邀约 / 转待面试 / 标记完成 / 面试通过 / 暂未通过 / 再次邀约”切到真实写接口。
+2. 当前面试页仍是企业端 mock 数据 read model；后续若 API 提供真实面试列表/详情，应优先把当前 adapter 切到 API mapper，而不是让 TSX 自己接接口。
+3. 本轮按 shared-kernel 九态收口后，任何新增面试状态口径都应先改 shared-kernel/API，再改企业端展示，不允许页面内再自造状态文案或颜色。
 
 ## 2026-07-01 `ENTERPRISE-WEB-TABS-STANDARD-01` 企业端 Tabs 统一
 

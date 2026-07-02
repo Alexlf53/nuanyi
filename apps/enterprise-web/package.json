@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint . && node ./scripts/verify-time-filter-standard.mjs && node ./scripts/verify-resume-field-dictionary-align.mjs && node ./scripts/verify-application-actions-boundary.mjs",
+    "lint": "eslint . && node ./scripts/verify-time-filter-standard.mjs && node ./scripts/verify-resume-field-dictionary-align.mjs && node ./scripts/verify-application-actions-boundary.mjs && node ./scripts/verify-interview-status-align.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
