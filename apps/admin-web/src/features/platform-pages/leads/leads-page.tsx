@@ -1,9 +1,10 @@
 'use client';
 
 import { SearchOutlined } from '@ant-design/icons';
-import { Button, Card, Empty, Form, Input, Select, Space, Table, message } from 'antd';
-import { useCallback, useEffect, useState } from 'react';
+import { Button, Card, Empty, Form, Input, Select, Space, Table, Tabs, message } from 'antd';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { buildAdminTabItems, withAdminTabCounts, type AdminTabCountMap } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
 import {
   LEAD_POOL_API_SOURCE,
@@ -13,7 +14,7 @@ import {
   getSafeLeadPoolReadErrorMessage,
   leadPoolApi,
 } from './lead-pool-api';
-import type { LeadPoolDetail, LeadPoolListQuery, LeadPoolRow } from './lead-pool-api';
+import type { LeadPoolDetail, LeadPoolListQuery, LeadPoolRow, LeadPoolStatus } from './lead-pool-api';
 import {
   LeadPoolActionDialogs,
   type LeadPoolAssignFormValues,
@@ -26,7 +27,7 @@ import {
   buildLeadPoolColumns,
   cityOptions,
   initialLeadPoolQuery,
-  leadStatusOptions,
+  leadStatusTabItems,
   toListQuery,
   type LeadPoolFilterValues,
 } from './lead-pool-page-config';
@@ -46,9 +47,19 @@ export function LeadsPage() {
   const [isAssignOpen, setIsAssignOpen] = useState(false);
   const [isFollowupOpen, setIsFollowupOpen] = useState(false);
   const [isCompleteOpen, setIsCompleteOpen] = useState(false);
+  const [activeStatusTab, setActiveStatusTab] = useState<LeadPoolStatus | 'all'>('all');
   const [submittedQuery, setSubmittedQuery] = useState<LeadPoolListQuery>(initialLeadPoolQuery);
   const [form] = Form.useForm<LeadPoolFilterValues>();
   const [messageApi, contextHolder] = message.useMessage();
+  const tabCounts = useMemo<AdminTabCountMap<LeadPoolStatus | 'all'>>(() => {
+    const counts: AdminTabCountMap<LeadPoolStatus | 'all'> = { all: rows.length };
+
+    rows.forEach((row) => {
+      counts[row.leadStatus] = (counts[row.leadStatus] ?? 0) + 1;
+    });
+
+    return counts;
+  }, [rows]);
 
   const loadRows = useCallback(async (query: LeadPoolListQuery) => {
     setIsLoading(true);
@@ -70,6 +81,11 @@ export function LeadsPage() {
 
     return () => window.clearTimeout(timer);
   }, [loadRows]);
+
+  const buildCurrentListQuery = useCallback(
+    (leadStatus: LeadPoolStatus | 'all') => toListQuery(form.getFieldsValue(), leadStatus),
+    [form],
+  );
 
   const openDetail = async (row: LeadPoolRow) => {
     setIsDetailOpen(true);
@@ -111,7 +127,7 @@ export function LeadsPage() {
   };
 
   const handleSearch = () => {
-    const nextQuery = toListQuery(form.getFieldsValue());
+    const nextQuery = buildCurrentListQuery(activeStatusTab);
     setSubmittedQuery(nextQuery);
     void loadRows(nextQuery);
   };
@@ -120,7 +136,17 @@ export function LeadsPage() {
     const nextQuery: LeadPoolListQuery = initialLeadPoolQuery;
 
     form.resetFields();
-    form.setFieldsValue({ leadStatus: 'all', city: 'all', dateRange: null });
+    form.setFieldsValue({ city: 'all', dateRange: null });
+    setActiveStatusTab('all');
+    setSubmittedQuery(nextQuery);
+    void loadRows(nextQuery);
+  };
+
+  const handleStatusTabChange = (key: string) => {
+    const nextStatus = key as LeadPoolStatus | 'all';
+    const nextQuery = buildCurrentListQuery(nextStatus);
+
+    setActiveStatusTab(nextStatus);
     setSubmittedQuery(nextQuery);
     void loadRows(nextQuery);
   };
@@ -245,53 +271,57 @@ export function LeadsPage() {
   return (
     <AdminPageShell>
       {contextHolder}
-      <Card className="admin-page-fill">
-        <div className="admin-list-toolbar">
-          <Form
-            className="admin-lead-filter-form"
-            form={form}
-            initialValues={{ leadStatus: 'all', city: 'all' }}
-            layout="vertical"
-          >
-            <div className="admin-lead-filter-grid">
-              <Form.Item label="求职者姓名/手机号" name="keyword">
-                <Input
-                  allowClear
-                  prefix={<SearchOutlined />}
-                  placeholder="姓名或脱敏手机号"
-                  onPressEnter={handleSearch}
-                />
-              </Form.Item>
-              <Form.Item label="企业名称" name="companyName">
-                <Input allowClear placeholder="输入企业名称" onPressEnter={handleSearch} />
-              </Form.Item>
-              <Form.Item label="职位名称" name="jobTitle">
-                <Input allowClear placeholder="输入职位名称" onPressEnter={handleSearch} />
-              </Form.Item>
-              <Form.Item label="线索状态" name="leadStatus">
-                <Select options={leadStatusOptions} />
-              </Form.Item>
-              <Form.Item label="城市" name="city">
-                <Select options={cityOptions} />
-              </Form.Item>
-              <Form.Item label="投递时间" name="dateRange">
-                <AdminTimeRangeFilter />
-              </Form.Item>
+      <Card className="admin-filter-section-card">
+        <Form
+          className="admin-lead-filter-form"
+          form={form}
+          initialValues={{ city: 'all' }}
+          layout="vertical"
+        >
+          <div className="admin-lead-filter-grid">
+            <Form.Item className="admin-lead-filter-item" label="求职者姓名/手机号" name="keyword">
+              <Input
+                allowClear
+                prefix={<SearchOutlined />}
+                placeholder="姓名或脱敏手机号"
+                onPressEnter={handleSearch}
+              />
+            </Form.Item>
+            <Form.Item className="admin-lead-filter-item" label="企业名称" name="companyName">
+              <Input allowClear placeholder="输入企业名称" onPressEnter={handleSearch} />
+            </Form.Item>
+            <Form.Item className="admin-lead-filter-item" label="职位名称" name="jobTitle">
+              <Input allowClear placeholder="输入职位名称" onPressEnter={handleSearch} />
+            </Form.Item>
+            <Form.Item className="admin-lead-filter-item" label="城市" name="city">
+              <Select options={cityOptions} />
+            </Form.Item>
+            <Form.Item className="admin-lead-filter-item" label="投递时间" name="dateRange">
+              <AdminTimeRangeFilter />
+            </Form.Item>
+            <div className="admin-lead-filter-actions">
+              <Space.Compact>
+                <Button type="primary" onClick={handleSearch}>
+                  查询
+                </Button>
+                <Button onClick={handleReset}>重置</Button>
+              </Space.Compact>
             </div>
-            <Space.Compact>
-              <Button type="primary" onClick={handleSearch}>
-                查询
-              </Button>
-              <Button onClick={handleReset}>重置</Button>
-            </Space.Compact>
-          </Form>
-        </div>
+          </div>
+        </Form>
+      </Card>
+      <Card className="admin-page-fill">
+        <Tabs
+          activeKey={activeStatusTab}
+          items={buildAdminTabItems(withAdminTabCounts(leadStatusTabItems, tabCounts))}
+          onChange={handleStatusTabChange}
+        />
         <Table
           columns={columns}
           dataSource={rows}
           loading={isLoading}
           locale={{
-            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无投递线索" />,
+            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无简历匹配线索" />,
           }}
           pagination={{ pageSize: 10, showSizeChanger: false }}
           rowKey="leadId"

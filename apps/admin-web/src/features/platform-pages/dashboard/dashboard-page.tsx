@@ -5,7 +5,6 @@ import { Badge, Button, Card, Col, Row, Space, Statistic, Table, Tag, Typography
 import type { ColumnsType } from 'antd/es/table';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { InfoPanel } from '../shared/info-panel';
-import { PageHeaderBlock } from '../shared/page-header-block';
 
 const { Text } = Typography;
 
@@ -61,15 +60,10 @@ const dashboardColumns: ColumnsType<DashboardTask> = [
 export function DashboardPage() {
   return (
     <AdminPageShell>
-      <PageHeaderBlock
-        eyebrow="平台运营总览"
-        title="平台工作台"
-        description="聚合审核、线索、风控和配置巡检事项。当前为 ADMIN-02 前置 UI 骨架，所有数据均为 mock 展示。"
-        actions={[
-          <Button key="refresh" icon={<ReloadOutlined />}>刷新</Button>,
-          <Button key="audit" type="primary" icon={<FileSearchOutlined />}>进入待办</Button>,
-        ]}
-      />
+      <Space size={8} wrap>
+        <Button icon={<ReloadOutlined />}>刷新</Button>
+        <Button type="primary" icon={<FileSearchOutlined />}>进入待办</Button>
+      </Space>
       <Row gutter={[16, 16]}>
         <Col xs={24} md={12} xl={6}><Card><Statistic title="待审核任务" value={28} suffix="项" /></Card></Col>
         <Col xs={24} md={12} xl={6}><Card><Statistic title="待跟进线索" value={64} suffix="条" /></Card></Col>

@@ -318,6 +318,34 @@ export function DisabilityCertificationAuditPage() {
   return (
     <>
       {contextHolder}
+      <Card className="admin-filter-section-card">
+        <Form
+          form={form}
+          layout="vertical"
+        >
+          <div className="admin-list-filter-row">
+            <Form.Item label="姓名/手机号/证件号" name="keyword">
+              <Input
+                allowClear
+                className="admin-list-search"
+                placeholder="输入姓名或脱敏信息"
+                onPressEnter={handleSearch}
+              />
+            </Form.Item>
+            <Form.Item label="提交时间" name="dateRange">
+              <AdminTimeRangeFilter />
+            </Form.Item>
+            <Space.Compact className="admin-filter-actions">
+              <Button type="primary" onClick={handleSearch}>
+                查询
+              </Button>
+              <Button onClick={handleReset}>
+                重置
+              </Button>
+            </Space.Compact>
+          </div>
+        </Form>
+      </Card>
       <Card className="admin-page-fill">
         <div className="admin-list-toolbar">
           <Tabs
@@ -325,32 +353,6 @@ export function DisabilityCertificationAuditPage() {
             items={buildAdminTabItems(withAdminTabCounts(disabilityCertificationAuditTabs, tabCounts))}
             onChange={handleTabChange}
           />
-          <Form
-            form={form}
-            layout="vertical"
-          >
-            <div className="admin-list-filter-row">
-              <Form.Item label="姓名/手机号/证件号" name="keyword">
-                <Input
-                  allowClear
-                  className="admin-list-search"
-                  placeholder="输入姓名或脱敏信息"
-                  onPressEnter={handleSearch}
-                />
-              </Form.Item>
-              <Form.Item label="提交时间" name="dateRange">
-                <AdminTimeRangeFilter />
-              </Form.Item>
-              <Space.Compact>
-                <Button type="primary" onClick={handleSearch}>
-                  查询
-                </Button>
-                <Button onClick={handleReset}>
-                  重置
-                </Button>
-              </Space.Compact>
-            </div>
-          </Form>
         </div>
         <Table
           columns={columns}

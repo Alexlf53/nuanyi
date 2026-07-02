@@ -363,6 +363,26 @@ export function JobAuditPage() {
   return (
     <AdminPageShell>
       {contextHolder}
+      <Card className="admin-filter-section-card">
+        <div className="admin-list-filter-row">
+          <Input
+            allowClear
+            className="admin-list-search"
+            placeholder="搜索职位名称、企业"
+            value={draftKeyword}
+            onChange={(event) => setDraftKeyword(event.target.value)}
+            onPressEnter={handleSearch}
+          />
+          <Space.Compact className="admin-filter-actions">
+            <Button type="primary" onClick={handleSearch}>
+              查询
+            </Button>
+            <Button onClick={handleResetSearch}>
+              重置
+            </Button>
+          </Space.Compact>
+        </div>
+      </Card>
       <Card className="admin-page-fill">
         <div className="admin-list-toolbar">
           <Tabs
@@ -370,24 +390,6 @@ export function JobAuditPage() {
             items={buildAdminTabItems(withAdminTabCounts(jobAuditTabs, tabCounts))}
             onChange={handleTabChange}
           />
-          <div className="admin-list-filter-row">
-            <Input
-              allowClear
-              className="admin-list-search"
-              placeholder="搜索职位名称、企业"
-              value={draftKeyword}
-              onChange={(event) => setDraftKeyword(event.target.value)}
-              onPressEnter={handleSearch}
-            />
-            <Space.Compact>
-              <Button type="primary" onClick={handleSearch}>
-                查询
-              </Button>
-              <Button onClick={handleResetSearch}>
-                重置
-              </Button>
-            </Space.Compact>
-          </div>
         </div>
         <JobAuditTable
           rows={visibleRows}

@@ -27,6 +27,7 @@ import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 import { readFileSync } from 'node:fs';
 
 const leadsPageSource = readFileSync(new URL('./leads-page.tsx', import.meta.url), 'utf8');
+const adminGlobalStyleSource = readFileSync(new URL('../../../../app/globals.css', import.meta.url), 'utf8');
 const leadPoolActionDialogsSource = readFileSync(new URL('./lead-pool-action-dialogs.tsx', import.meta.url), 'utf8');
 const leadPoolActionRendererSource = readFileSync(new URL('./lead-pool-action-renderer.tsx', import.meta.url), 'utf8');
 const leadPoolDetailDrawerSource = readFileSync(new URL('./lead-pool-detail-drawer.tsx', import.meta.url), 'utf8');
@@ -129,6 +130,7 @@ const leadPoolMockSource = readFileSync(new URL('./lead-pool-mock.ts', import.me
     source: leadPoolPageConfigSource,
     requiredTokens: [
       'leadStatusOptions',
+      'leadStatusTabItems',
       'cityOptions',
       'initialLeadPoolQuery',
       'LeadPoolFilterValues',
@@ -393,6 +395,7 @@ if (leadsPageSource.includes('eslint-disable-next-line react-hooks/exhaustive-de
 
 [
   'leadStatusOptions',
+  'leadStatusTabItems',
   'cityOptions',
   'initialLeadPoolQuery',
   'toListQuery',
@@ -801,4 +804,71 @@ if (getSafeLeadPoolReadErrorMessage(new LeadPoolApiError('raw internal stack url
 
 if (getSafeLeadPoolReadErrorMessage(new LeadPoolApiError('unauthorized raw detail', 401)) !== '请重新登录') {
   throw new Error('Lead pool read 401 errors should ask the operator to log in again.');
+}
+
+[
+  'className="admin-lead-filter-item"',
+  'className="admin-lead-filter-actions"',
+  'className="admin-filter-section-card"',
+  '暂无简历匹配线索',
+  "useState<LeadPoolStatus | 'all'>('all')",
+  "useMemo<AdminTabCountMap<LeadPoolStatus | 'all'>>",
+  'withAdminTabCounts(leadStatusTabItems, tabCounts)',
+  'handleStatusTabChange',
+].forEach((requiredToken) => {
+  if (!leadsPageSource.includes(requiredToken)) {
+    throw new Error(`Resume matching lead page UI guard is missing: ${requiredToken}`);
+  }
+});
+
+[
+  "{ label: '全部', value: 'all' }",
+  'leadStatusTabItems',
+  'pending_assignment',
+  'pending_follow',
+  'following',
+  'completed',
+].forEach((requiredToken) => {
+  if (!leadPoolPageConfigSource.includes(requiredToken) && !leadPoolMetaSource.includes(requiredToken)) {
+    throw new Error(`Resume matching lead tab count guard is missing: ${requiredToken}`);
+  }
+});
+
+[
+  'display: flex',
+  'flex-wrap: wrap',
+  '.admin-filter-section-card',
+  'clamp(180px, 19vw, 300px)',
+  'clamp(220px, 34vw, 560px)',
+  'justify-content: flex-end',
+  '.admin-filter-form',
+  '.admin-filter-actions',
+  '.admin-lead-filter-actions',
+].forEach((requiredToken) => {
+  if (!adminGlobalStyleSource.includes(requiredToken)) {
+    throw new Error(`Resume matching lead filter layout guard is missing: ${requiredToken}`);
+  }
+});
+
+if (
+  adminGlobalStyleSource.includes('grid-template-columns: repeat(3, minmax(180px, 1fr))') ||
+  adminGlobalStyleSource.includes('grid-template-columns: repeat(4, minmax(180px, 1fr))')
+) {
+  throw new Error('Resume matching lead filters must not stretch to oversized equal-width columns.');
+}
+
+if (leadsPageSource.includes('buildAdminTabItems(leadStatusTabItems)')) {
+  throw new Error('Resume matching lead status tabs must show counts through withAdminTabCounts.');
+}
+
+if (leadsPageSource.indexOf('admin-lead-filter-grid') > leadsPageSource.indexOf('<Tabs')) {
+  throw new Error('Resume matching lead filters must render above status tabs.');
+}
+
+if (
+  leadsPageSource.includes('label="线索状态"') ||
+  leadsPageSource.includes('name="leadStatus"') ||
+  leadsPageSource.includes("form.setFieldsValue({ leadStatus: 'all'")
+) {
+  throw new Error('Resume matching lead status must be controlled by table tabs, not filter fields.');
 }

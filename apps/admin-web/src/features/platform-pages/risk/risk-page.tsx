@@ -8,7 +8,6 @@ import { AdminPageShell } from '../shared/admin-page-shell';
 import { buildAdminTabItems } from '../shared/admin-tabs';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
-import { PageHeaderBlock } from '../shared/page-header-block';
 
 const { Text } = Typography;
 
@@ -100,15 +99,10 @@ export function RiskPage() {
 
   return (
     <AdminPageShell>
-      <PageHeaderBlock
-        eyebrow="风控中心"
-        title="风险事件列表"
-        description="集中查看企业、职位、线索和权限相关风险。此处只展示平台端风控后台的 UI 结构。"
-        actions={[
-          <Button key="export" icon={<ExportOutlined />}>导出事件</Button>,
-          <Button key="rule" type="primary" icon={<SafetyCertificateOutlined />}>规则配置</Button>,
-        ]}
-      />
+      <Space size={8} wrap>
+        <Button icon={<ExportOutlined />}>导出事件</Button>
+        <Button type="primary" icon={<SafetyCertificateOutlined />}>规则配置</Button>
+      </Space>
       <Tabs
         activeKey={activeTabKey}
         items={buildAdminTabItems(tabItems)}
@@ -117,8 +111,12 @@ export function RiskPage() {
       <FilterCard>
         <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="对象 / 原因 / 处理组" /></Form.Item>
         <Form.Item label="风险等级"><Select placeholder="全部等级" options={[{ value: 'all', label: '全部等级' }, { value: 'high', label: '高风险' }, { value: 'mid', label: '中风险' }]} /></Form.Item>
-        <Form.Item><Button icon={<FilterOutlined />}>筛选</Button></Form.Item>
-        <Form.Item><Button type="primary" icon={<SearchOutlined />}>查询</Button></Form.Item>
+        <Form.Item className="admin-filter-actions">
+          <Space.Compact>
+            <Button icon={<FilterOutlined />}>筛选</Button>
+            <Button type="primary" icon={<SearchOutlined />}>查询</Button>
+          </Space.Compact>
+        </Form.Item>
       </FilterCard>
       <Row gutter={[16, 16]} className="admin-page-fill">
         <Col xs={24} xl={17}>

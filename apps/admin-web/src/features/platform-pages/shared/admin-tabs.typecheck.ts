@@ -36,7 +36,11 @@ const tabUsageFiles = [
   'src/features/platform-pages/audit/job-audit-page.tsx',
   'src/features/platform-pages/audit/disability-certification-audit-page.tsx',
   'src/features/platform-pages/audit/job-audit-table.tsx',
+  'src/features/platform-pages/leads/leads-page.tsx',
   'src/features/platform-pages/risk/risk-page.tsx',
+  'src/features/platform-pages/settings/roles-page.tsx',
+  'src/features/platform-pages/settings/logs-page.tsx',
+  'src/features/platform-pages/settings/configs-page.tsx',
 ] as const;
 
 const tabUsageSource = Object.fromEntries(
@@ -57,6 +61,10 @@ if (!tabUsageSource['src/features/platform-pages/audit/job-audit-page.tsx'].incl
 
 if (!tabUsageSource['src/features/platform-pages/audit/disability-certification-audit-page.tsx'].includes('withAdminTabCounts(disabilityCertificationAuditTabs, tabCounts)')) {
   throw new Error('Disability certification audit tabs must show counts for every tab through shared helper.');
+}
+
+if (!tabUsageSource['src/features/platform-pages/leads/leads-page.tsx'].includes('withAdminTabCounts(leadStatusTabItems, tabCounts)')) {
+  throw new Error('Resume matching lead tabs must show counts through shared helper.');
 }
 
 [
@@ -94,4 +102,63 @@ if (!globalCss.includes('.admin-table-actions .ant-space-item') || !globalCss.in
 
 if (!globalCss.includes('.admin-review-detail-drawer .ant-drawer-footer') || !globalCss.includes('position: sticky')) {
   throw new Error('Audit detail drawer footers must stay fixed at the bottom.');
+}
+
+[
+  '.admin-filter-form',
+  '.admin-filter-section-card',
+  '.admin-list-filter-row',
+  '.admin-filter-actions',
+  '.admin-filter-section-card > .ant-card-body',
+  'flex-wrap: wrap',
+  'clamp(220px, 34vw, 560px)',
+  'clamp(220px, 30vw, 420px)',
+  'justify-content: flex-end',
+].forEach((token) => {
+  if (!globalCss.includes(token)) {
+    throw new Error(`Admin filter responsive layout guard is missing ${token}.`);
+  }
+});
+
+[
+  'src/features/platform-pages/risk/risk-page.tsx',
+  'src/features/platform-pages/settings/roles-page.tsx',
+  'src/features/platform-pages/settings/logs-page.tsx',
+  'src/features/platform-pages/settings/configs-page.tsx',
+  'src/features/platform-pages/audit/audit-page.tsx',
+  'src/features/platform-pages/audit/job-audit-page.tsx',
+  'src/features/platform-pages/audit/disability-certification-audit-page.tsx',
+].forEach((file) => {
+  if (!tabUsageSource[file].includes('admin-filter-actions')) {
+    throw new Error(`${file} filter actions must use shared responsive action class.`);
+  }
+});
+
+[
+  'src/features/platform-pages/audit/audit-page.tsx',
+  'src/features/platform-pages/audit/job-audit-page.tsx',
+  'src/features/platform-pages/audit/disability-certification-audit-page.tsx',
+  'src/features/platform-pages/leads/leads-page.tsx',
+].forEach((file) => {
+  const source = tabUsageSource[file];
+  if (!source.includes('admin-filter-section-card')) {
+    throw new Error(`${file} must render filters in the shared filter card.`);
+  }
+
+  if (source.indexOf('admin-filter-section-card') > source.indexOf('admin-page-fill')) {
+    throw new Error(`${file} must render the filter card above the list card.`);
+  }
+
+  const filterIndex = source.indexOf('admin-list-filter-row') >= 0
+    ? source.indexOf('admin-list-filter-row')
+    : source.indexOf('admin-lead-filter-grid');
+  const tabIndex = source.indexOf('<Tabs') >= 0 ? source.indexOf('<Tabs') : source.indexOf('<AdminStatusTabs');
+
+  if (filterIndex < 0 || tabIndex < 0 || filterIndex > tabIndex) {
+    throw new Error(`${file} must render the filter/search area above status tabs.`);
+  }
+});
+
+if (globalCss.includes('grid-template-columns: repeat(3, minmax(180px, 1fr))')) {
+  throw new Error('Admin filter forms must not use equal 1fr columns that stretch controls too wide.');
 }

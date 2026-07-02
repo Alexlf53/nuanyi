@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 17:12 CST
+更新日期：2026-07-02 19:48 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,317 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端审核页 tab/actions UX 收口 |
-| 当前任务 | `ADMIN-DISABILITY-CERT-AUDIT-TABS-ACTIONS-UX-01` |
-| 任务状态 | 已完成残疾证审核页 tabs/filter/actions/footer 与职位审核 tab count 同步，验证通过，待组长合入主线 |
+| 当前主线 | 平台端全局 UI 规范收口 |
+| 当前任务 | `ADMIN-RESPONSIVE-FILTER-TAB-COUNTS-01` |
+| 任务状态 | 已完成平台端筛选区自适应规则、搜索区置于 tab 上方、搜索区/列表明显分区与 `/leads` 状态 tab 数字统计，验证通过，admin-web 3003 已重启并保持运行 |
+
+## ADMIN-RESPONSIVE-FILTER-TAB-COUNTS-01
+
+任务：按用户反馈继续收口平台端筛选区响应式布局，并给 `/leads` 简历匹配线索状态 tab 补齐数字统计。只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+公共底座判断：
+
+1. 本轮只改平台端 UI 布局、tab 展示计数和静态 guard。
+2. 未新增线索主状态，仍只展示 `pending_assignment`、`pending_follow`、`following`、`completed` 四个 MVP 主状态；完单原因仍是独立字段。
+3. 未新增 API DTO/count 字段；当前 tab 计数基于页面 adapter 已加载列表数据计算，后续真实 API 若提供全量 count，可在 `leads-page.tsx` 的 `tabCounts` 边界替换为后端统计。
+
+本轮改动：
+
+1. `/leads` 状态 tab 数字统计：
+   - tab 清单：`全部`、`待分配`、`待跟进`、`跟进中`、`已完单`。
+   - 默认 tab：`全部`。
+   - tab label 复用 `withAdminTabCounts` / `buildAdminTabItems` 统一样式。
+   - 计数当前按已加载 `rows` 统计：`全部 = rows.length`，其余按 `row.leadStatus` 聚合；不新增接口请求、不发明真实 count 契约。
+2. 平台端筛选区统一响应式规则：
+   - `admin-filter-form`、`admin-list-filter-row`、`admin-lead-filter-grid` 统一使用 flex wrap，不再使用等宽 `1fr` 网格拉伸控件。
+   - 普通筛选项改为 `clamp(...)` + flex basis 按浏览器/容器比例自适应，宽屏可合理拉伸，中小屏自然换行。
+   - 查询/重置/筛选按钮使用统一 `admin-filter-actions`，和筛选项处于同一行布局体系；宽屏右对齐，窄屏换行后左对齐。
+   - 有状态 tab 的列表页统一为“搜索/筛选区在上，状态 tab 在下”，避免先切 tab 再找筛选项的视觉顺序不一致。
+   - 四个重点页筛选区统一使用独立 `admin-filter-section-card`，列表区域继续使用独立 `admin-page-fill` Card，中间露出页面灰底间隔，按截图口径形成搜索区和列表区两块。
+3. 覆盖页面：
+   - `/leads`：状态 tab 带数量；筛选条件同排自适应；“线索状态”不再作为查询项。
+   - `/audit/job-postings`：职位发布审核筛选行接入统一 action class，搜索区移到 tab 上方。
+   - `/audit/disability-certifications`：残疾证审核筛选行接入统一 action class，搜索区移到 tab 上方。
+   - `/audit/company-onboarding`：企业入驻审核筛选行接入统一 action class，搜索区移到 tab 上方。
+   - `/settings/roles`、`/settings/logs`、`/settings/configs`：`FilterCard` 按统一筛选区布局和 action class 展示。
+   - `/risk`：`FilterCard` 的“筛选/查询”合并为同一 action 区。
+   - `/leads/company-onboarding`、`/leads/disability-registration`：当前为 pending contract 空态页，无筛选区可收敛；本轮保持空态不造假筛选。
+4. Guard：
+   - `lead-pool.typecheck.ts` 锁住 `/leads` 使用 `withAdminTabCounts`、五个状态 tab、默认 `全部`、禁止“线索状态”查询项、筛选区独立分区、禁止等宽 1fr 筛选网格。
+   - `admin-tabs.typecheck.ts` 锁住通用筛选区 CSS、主要筛选页必须使用 `admin-filter-actions`、四个重点页面必须先渲染搜索/筛选区再渲染 tab、筛选区必须用独立 `admin-filter-section-card` 且位于列表 Card 上方、`/leads` 必须通过 shared tab count helper 展示计数。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+node fetch HEAD http://127.0.0.1:3003/leads
+node fetch HEAD http://127.0.0.1:3003/leads/company-onboarding
+node fetch HEAD http://127.0.0.1:3003/leads/disability-registration
+node fetch HEAD http://127.0.0.1:3003/audit/job-postings
+node fetch HEAD http://127.0.0.1:3003/audit/disability-certifications
+node fetch HEAD http://127.0.0.1:3003/audit/company-onboarding
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+5. `/leads` HTTP 200：通过。
+6. `/leads/company-onboarding` HTTP 200：通过。
+7. `/leads/disability-registration` HTTP 200：通过。
+8. `/audit/job-postings` HTTP 200：通过。
+9. `/audit/disability-certifications` HTTP 200：通过。
+10. `/audit/company-onboarding` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时页面和全局样式，已重启当前 worktree admin-web 服务。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`29298`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+5. 服务保持运行，不能停止。
+
+风险/依赖：
+
+1. `/leads` tab 数字当前按当前已加载列表数据计算；如果真实 API 后续提供状态全量统计字段，需要把 `tabCounts` 替换为 API count，避免分页/筛选场景与全量统计口径不同。
+2. `/leads/company-onboarding`、`/leads/disability-registration` 仍为 pending contract 空态页，真实筛选和列表需等 API/shared-kernel 契约。
+
+Git 状态：本轮改动待提交；提交后保持分支 clean，等待老梁合入主线。
+
+## ADMIN-LEAD-MENU-FILTER-UX-01
+
+任务：按用户反馈调整平台端线索相关导航和 `/leads` 筛选区。只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+公共底座判断：
+
+1. 本轮只改平台端菜单、路由壳、页面文案和筛选布局。
+2. 未新增线索状态、权限码、DTO、日志契约或真实接口。
+3. “企业入驻线索”“残障注册线索”为导航占位页，明确待 API 契约接入，不展示 mock 业务数据、不伪造动作。
+
+本轮改动：
+
+1. 线索命名：
+   - 原 `/leads` “投递线索池”改名为“简历匹配线索”。
+   - 空态、设置页 mock 模块、线索状态 meta 描述同步替换为“简历匹配线索/线索管理”。
+2. 菜单结构：
+   - 新增一级菜单“线索管理”。
+   - 下设二级菜单：`企业入驻线索`、`残障注册线索`、`简历匹配线索`。
+   - `/leads` 继续承接现有简历匹配线索列表、详情 Drawer、分配/跟进/完单动作。
+   - 新增 `/leads/company-onboarding`、`/leads/disability-registration` 占位页，显示待接入，不接新 API。
+3. 面包屑：
+   - `/leads`：`线索管理 / 简历匹配线索`。
+   - `/leads/company-onboarding`：`线索管理 / 企业入驻线索`。
+   - `/leads/disability-registration`：`线索管理 / 残障注册线索`。
+   - 一级“线索管理”目前点击到默认子页 `/leads/company-onboarding`。
+4. `/leads` 状态与筛选区：
+   - “线索状态”从查询条件移除，改为列表上方状态 tab。
+   - tab 默认 `全部`，其余 tab 复用线索主状态文案：`待分配`、`待跟进`、`跟进中`、`已完单`。
+   - tab 切换后按当前筛选条件重新查询，不改 adapter/API 契约。
+   - 搜索条件和查询/重置按钮同一行展示，使用 flex wrap 适配小屏。
+   - 每个筛选项最大宽度 `260px`，窄屏自动换成单列；按钮在同一行末尾，窄屏换行后左对齐。
+5. Guard：
+   - `admin-shell.route-matrix.typecheck.ts` / `admin-shell-breadcrumb.typecheck.ts` 锁住线索管理完整菜单和 breadcrumb。
+   - `lead-pool.typecheck.ts` 锁住状态 tab、禁止“线索状态”查询项、同排筛选按钮、空态文案和 CSS 宽度规则，防止回退。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3003/leads
+curl -I --max-time 5 http://127.0.0.1:3003/leads/company-onboarding
+curl -I --max-time 5 http://127.0.0.1:3003/leads/disability-registration
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/leads`、`/leads/company-onboarding`、`/leads/disability-registration`。
+4. `git diff --check`：通过。
+5. `/leads` HTTP 200：通过。
+6. `/leads/company-onboarding` HTTP 200：通过。
+7. `/leads/disability-registration` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时页面、路由和样式，已重启当前 worktree admin-web 服务。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`71049`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+5. 服务保持运行，未停止。
+
+风险/依赖：
+
+1. 企业入驻线索、残障注册线索目前只是导航占位页；真实列表/筛选/动作需等 API/shared-kernel 契约后续接入。
+2. `/leads` 只做命名、状态入口和筛选布局调整，未改线索状态机、action payload、刷新策略或 API adapter。
+
+Git 状态：本轮改动待提交；提交后保持分支 clean，等待老梁合入主线。
+
+## ADMIN-BREADCRUMB-CLICKABLE-TITLE-CLEANUP-01
+
+任务：统一平台端全局面包屑点击规则，清理页面内重复大标题。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+公共底座判断：
+
+1. 本轮是平台端全局 UI 规范，不涉及业务状态机、权限码、DTO、日志契约或真实接口。
+2. 面包屑文案继续以 `adminRouteMatrix` / `adminRouteMeta` 为唯一来源，和左侧菜单保持一致。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/admin-shell.tsx`
+   - 将 breadcrumb 从字符串数组升级为结构化 `{ title, path? }`。
+   - 父级/可导航项使用 `Link`，末级当前页面不点击并标记 `aria-current="page"`。
+   - 去掉 header 内独立页面标题，只保留面包屑，避免“标题 + 面包屑末级”重复。
+2. 页面内重复标题清理：
+   - `/dashboard`、`/risk`、`/settings/roles`、`/settings/logs`、`/settings/configs` 移除 `PageHeaderBlock` 页内大标题。
+   - 原顶部操作按钮保留为普通操作区，未删除刷新、导出、新建、规则配置等入口。
+   - `/audit/company-onboarding`、`/audit/job-postings`、`/audit/disability-certifications`、`/leads` 原本无页内重复大标题，本轮通过 shell 统一去掉 header title。
+3. 守卫：
+   - `admin-shell.route-matrix.typecheck.ts` 增加结构化 breadcrumb、当前项不可点击、父级可导航、route title/menu/breadcrumb 文案一致检查。
+   - 新增 `admin-shell-breadcrumb.typecheck.ts`，源码守住主要页面不再渲染 `PageHeaderBlock` / H1/H2 页面标题，shell 必须使用可点击 breadcrumb 和 `aria-current`。
+   - 同步残疾证审核旧 guard，适配结构化 breadcrumb。
+
+覆盖页面：
+
+1. `/dashboard`
+2. `/audit/job-postings`
+3. `/audit/disability-certifications`
+4. `/audit/company-onboarding`
+5. `/leads`
+6. `/risk`
+7. `/settings/roles`
+8. `/settings/logs`
+9. `/settings/configs`
+
+统一规则：
+
+1. 页面主标题只保留在全局面包屑中；页面内容区不再重复渲染同名大标题。
+2. 面包屑父级可导航时必须是 Link；当前末级不点击并带 `aria-current="page"`。
+3. 面包屑文案、菜单文案、route title 统一来自平台端路由矩阵；业务页不得另维护一套旧标题。
+4. 弹窗、抽屉、表格分组、卡片分组标题不属于本轮删除对象，继续保留。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3003/dashboard
+curl -I --max-time 5 http://127.0.0.1:3003/audit/job-postings
+curl -I --max-time 5 http://127.0.0.1:3003/audit/disability-certifications
+curl -I --max-time 5 http://127.0.0.1:3003/audit/company-onboarding
+curl -I --max-time 5 http://127.0.0.1:3003/leads
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/dashboard`、`/audit/*`、`/leads`、`/risk`、`/settings/*`。
+4. `git diff --check`：通过。
+5. `/dashboard` HTTP 200：通过。
+6. `/audit/job-postings` HTTP 200：通过。
+7. `/audit/disability-certifications` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/leads` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时页面和 shell，已重启当前 worktree admin-web 服务。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`64056`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+5. 探活页面：`/dashboard`、`/audit/job-postings`、`/audit/disability-certifications`、`/audit/company-onboarding`、`/leads` 均 HTTP 200。
+6. 服务保持运行，未停止。
+
+风险/依赖：
+
+1. `PageHeaderBlock` 组件文件暂保留，避免非必要删文件；守卫已禁止主要平台页面继续用它恢复重复页面标题。
+2. `/settings/*` 暂无独立 `/settings` 总览页，父级“系统设置”点击落到现有设置入口 `/settings/roles`；后续如补设置总览，可只更新路由矩阵 path。
+
+Git 状态：本轮改动待提交；提交后保持分支 clean，等待老梁合入主线。
+
+### 2026-07-02 18:15 CST 纠偏补充：完整路径面包屑
+
+纠偏背景：用户确认上一轮“父级 / 当前页”规则不完整。平台端需按完整导航链路展示面包屑：有侧栏分组的页面使用“一级菜单 / 二级菜单”，动态详情/操作页再追加“页面名称”；无二级分组的一级菜单页必须显式声明单级规则，不随意造中间层。
+
+本次追加改动：
+
+1. `adminRouteMatrix` 增加 `breadcrumbRule`：
+   - `section-page`：有一级菜单/二级菜单的完整链路，例如审核中心、系统设置。
+   - `section-root`：分组根路由，例如 `/audit`。
+   - `single-level`：无二级导航的一级入口，例如工作台、投递线索池、风控中心。
+2. 企业入驻审核详情动态路由 `/audit/company-onboarding/[auditTaskId]` 生成三段链路：
+   - `审核中心 / 企业入驻审核 / 审核详情`
+   - 前两级可点击，末级 `aria-current="page"`。
+3. `admin-shell.route-matrix.typecheck.ts` 与 `admin-shell-breadcrumb.typecheck.ts` 增强 guard：
+   - 校验 `/audit/job-postings`、`/audit/disability-certifications`、`/audit/company-onboarding`、`/settings/roles`、`/settings/logs`、`/settings/configs` 的完整链路。
+   - 防止有二级归属的页面退化成单段或丢掉中间层。
+   - 校验 `/dashboard`、`/leads`、`/risk` 必须显式声明单级规则。
+
+重点页面最终 breadcrumb：
+
+1. `/dashboard`：`工作台`（单级入口，无二级导航）。
+2. `/audit/job-postings`：`审核中心 / 职位发布审核`。
+3. `/audit/disability-certifications`：`审核中心 / 残疾证审核`。
+4. `/audit/company-onboarding`：`审核中心 / 企业入驻审核`。
+5. `/audit/company-onboarding/[auditTaskId]`：`审核中心 / 企业入驻审核 / 审核详情`。
+6. `/leads`：`投递线索池`（单级入口，无二级导航）。
+7. `/settings/roles`：`系统设置 / 角色权限`。
+8. `/settings/logs`：`系统设置 / 操作日志`。
+9. `/settings/configs`：`系统设置 / 系统配置`。
+
+追加验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3003/dashboard
+curl -I --max-time 5 http://127.0.0.1:3003/audit/job-postings
+curl -I --max-time 5 http://127.0.0.1:3003/audit/disability-certifications
+curl -I --max-time 5 http://127.0.0.1:3003/audit/company-onboarding
+curl -I --max-time 5 http://127.0.0.1:3003/leads
+curl -I --max-time 5 http://127.0.0.1:3003/settings/roles
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+5. `/dashboard` HTTP 200：通过。
+6. `/audit/job-postings` HTTP 200：通过。
+7. `/audit/disability-certifications` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/leads` HTTP 200：通过。
+10. `/settings/roles` HTTP 200：通过。
+
+服务状态：
+
+1. 已重启当前 worktree admin-web 服务。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`6197`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+5. 服务保持运行，未停止。
+
+风险/依赖：
+
+1. `/settings/*` 暂无独立 `/settings` 总览页，一级“系统设置”点击落到现有默认子页 `/settings/roles`；后续如补设置总览，只需改 route matrix 的父级 path。
+2. `/dashboard`、`/leads`、`/risk` 当前是一级入口，guard 已要求显式声明 `single-level`，避免被误判为漏掉二级。
+
+Git 状态：追加修正待提交；提交后保持分支 clean，等待老梁合入主线。
 
 ## ADMIN-DISABILITY-CERT-AUDIT-TABS-ACTIONS-UX-01
 

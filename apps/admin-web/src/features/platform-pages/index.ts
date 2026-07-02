@@ -3,6 +3,7 @@ export { DashboardPage } from './dashboard/dashboard-page';
 export { DisabilityCertificationAuditPage } from './audit/disability-certification-audit-page';
 export { JobAuditPage } from './audit/job-audit-page';
 export { LeadsPage } from './leads/leads-page';
+export { LeadPlaceholderPage } from './leads/lead-placeholder-page';
 export { RiskPage } from './risk/risk-page';
 export { ConfigsPage } from './settings/configs-page';
 export { LogsPage } from './settings/logs-page';
