@@ -262,7 +262,6 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
       {messageContextHolder}
       <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
         <PageSection
-          breadcrumb={['企业端', '面试邀请']}
           title="面试邀请"
           description={`按统一面试状态口径管理邀约、确认、待面试、完成和结果展示；当前读取来源为${getInterviewReadSource() === 'api' ? '面试读 API' : 'adapter mock 兜底'}，写动作${actionExecutionReadiness.canExecute ? '已接入真实 API' : `需开启 ${actionExecutionReadiness.envKey} 后接入真实 API`}。`}
           primaryAction={{ label: '新建邀约', icon: <PlusOutlined /> }}

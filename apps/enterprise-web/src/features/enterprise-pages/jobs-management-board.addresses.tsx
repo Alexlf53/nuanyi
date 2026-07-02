@@ -5,6 +5,7 @@ import {
   Form,
   Input,
   Modal,
+  Radio,
   Row,
   Space,
   Typography,
@@ -64,9 +65,9 @@ export function JobAddressSelectorModal(input: {
                   </Space>
                 </Col>
                 <Col xs={24} md={6}>
-                  <Button block type={isSelected ? 'primary' : 'default'} onClick={() => input.onUseAddress(address)}>
-                    使用该地址
-                  </Button>
+                  <Radio checked={isSelected} onChange={() => input.onUseAddress(address)}>
+                    使用
+                  </Radio>
                 </Col>
               </Row>
             </Card>

@@ -1,12 +1,11 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Breadcrumb, Button, Card, Flex, Space, Typography } from 'antd';
+import { Button, Card, Flex, Space, Typography } from 'antd';
 
 interface PageSectionProps {
   title: string;
   description: string;
-  breadcrumb: string[];
   primaryAction?: {
     label: string;
     icon?: ReactNode;
@@ -20,7 +19,6 @@ interface PageSectionProps {
 export function PageSection({
   title,
   description,
-  breadcrumb,
   primaryAction,
   secondaryAction,
 }: PageSectionProps) {
@@ -28,10 +26,7 @@ export function PageSection({
     <Card>
       <Flex justify="space-between" align="flex-start" gap={24} wrap>
         <Space orientation="vertical" size={8}>
-          <Breadcrumb items={breadcrumb.map((item) => ({ title: item }))} />
-          <Typography.Title level={2} style={{ margin: 0 }}>
-            {title}
-          </Typography.Title>
+          <h1 className="sr-only">{title}</h1>
           <Typography.Paragraph type="secondary" style={{ maxWidth: 760, margin: 0 }}>
             {description}
           </Typography.Paragraph>

@@ -23,7 +23,7 @@ import {
   createEnterpriseJobAddressOption,
   createMockEnterpriseJobAddresses,
   buildEnterpriseJobAddressFromRecord,
-  getEnterpriseJobAddressRegionText,
+  getEnterpriseJobAddressDetailText,
   getEnterpriseJobAddressSummary,
   mergeEnterpriseJobAddressOptions,
   type EnterpriseJobAddressCreateValues,
@@ -292,9 +292,7 @@ export function EnterpriseJobPublishPage(input: {
         <Card>
           <Flex justify="space-between" align="center" gap={16} wrap>
             <Space direction="vertical" size={2}>
-              <Typography.Title level={4} style={{ margin: 0 }}>
-                {input.mode === 'edit' ? '编辑职位' : '发布职位'}
-              </Typography.Title>
+              <h1 className="sr-only">{input.mode === 'edit' ? '编辑职位' : '发布职位'}</h1>
               <Typography.Text type="secondary">
                 大表单已切换到独立页面流程，避免列表页弹窗套弹窗。
               </Typography.Text>
@@ -319,7 +317,7 @@ export function EnterpriseJobPublishPage(input: {
                 onInsertTemplate={insertDescriptionTemplate}
                 onOpenAddressSelector={() => setAddressSelectorOpen(true)}
                 salaryNegotiable={salaryNegotiable}
-                selectedAddressRegionText={selectedAddress ? getEnterpriseJobAddressRegionText(selectedAddress) : undefined}
+                selectedAddressRegionText={getEnterpriseJobAddressDetailText(selectedAddress)}
                 selectedAddressSummary={getEnterpriseJobAddressSummary(selectedAddress)}
                 validateSalaryValue={validateSalaryValue}
                 validateSalaryRangeMax={validateSalaryRangeMax}

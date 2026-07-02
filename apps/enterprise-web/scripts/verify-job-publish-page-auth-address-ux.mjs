@@ -85,7 +85,8 @@ for (const requiredToken of [
 for (const requiredToken of [
   'export function JobAddressSelectorModal',
   'export function JobAddressCreateModal',
-  '使用该地址',
+  '<Radio',
+  '使用',
   '新增地址',
   '保存并使用',
 ]) {

@@ -32,7 +32,11 @@ import {
   getCompanyAuthStatusMeta,
 } from '@nuanyi/shared-kernel';
 
-import { getVisibleNavigationItems } from '../navigation/enterprise-navigation';
+import {
+  buildEnterpriseBreadcrumbItems,
+  getActiveNavigationLeafItem,
+  getVisibleNavigationItems,
+} from '../navigation/enterprise-navigation';
 import { canManageEnterpriseRbac } from '../enterprise-session/enterprise-session';
 
 const { Header, Sider, Content } = Layout;
@@ -48,18 +52,37 @@ interface EnterpriseShellProps {
 export function EnterpriseShell({ session, activeHref, pageTitle, children }: EnterpriseShellProps) {
   const visibleItems = getVisibleNavigationItems(session);
   const canManageRbac = canManageEnterpriseRbac(session);
-  const selectedKeys = visibleItems
-    .filter((item) => activeHref === item.href || activeHref.startsWith(`${item.href}/`))
-    .map((item) => item.href);
-  const menuItems = visibleItems.map((item) => ({
-    key: item.href,
-    icon: enterpriseMenuIconMap[item.href] ?? <DashboardOutlined />,
-    label: <Link href={item.href}>{item.label}</Link>,
+  const activeItem = getActiveNavigationLeafItem(session, activeHref);
+  const selectedKeys = activeItem?.href ? [activeItem.href] : [];
+  const openKeys = activeItem?.parentKey ? [activeItem.parentKey] : [];
+  const menuItems = visibleItems.map((item) => {
+    if (item.children?.length) {
+      return {
+        key: item.key ?? item.label,
+        icon: enterpriseMenuIconMap[item.children[0]?.href ?? ''] ?? <DashboardOutlined />,
+        label: item.label,
+        children: item.children.map((child) => ({
+          key: child.href ?? child.label,
+          label: child.href ? <Link href={child.href}>{child.label}</Link> : child.label,
+        })),
+      };
+    }
+
+    return {
+      key: item.href ?? item.label,
+      icon: enterpriseMenuIconMap[item.href ?? ''] ?? <DashboardOutlined />,
+      label: item.href ? <Link href={item.href}>{item.label}</Link> : item.label,
+    };
+  });
+  const breadcrumbItems = buildEnterpriseBreadcrumbItems(activeItem, pageTitle).map((item) => ({
+    key: item.key,
+    title: item.current
+      ? <span aria-current="page">{item.label}</span>
+      : item.href
+        ? <Link href={item.href}>{item.label}</Link>
+        : item.label,
   }));
-  const activeItem = visibleItems.find((item) => selectedKeys.includes(item.href)) ?? visibleItems[0];
-  const breadcrumbItems = pageTitle
-    ? [{ title: activeItem?.label ?? '工作台' }, { title: pageTitle }]
-    : [{ title: activeItem?.label ?? '工作台' }];
+  const accessiblePageTitle = pageTitle ?? activeItem?.label ?? '工作台';
 
   return (
     <Layout className="enterprise-shell">
@@ -82,6 +105,7 @@ export function EnterpriseShell({ session, activeHref, pageTitle, children }: En
           theme="dark"
           mode="inline"
           selectedKeys={selectedKeys}
+          defaultOpenKeys={openKeys}
           items={menuItems}
           style={{ paddingBlock: 8 }}
         />
@@ -113,7 +137,10 @@ export function EnterpriseShell({ session, activeHref, pageTitle, children }: En
             <Space size={16}>
               <Button type="text" icon={<MenuFoldOutlined />} aria-label="折叠菜单" />
               <Space orientation="vertical" size={0}>
-                <Breadcrumb items={breadcrumbItems} />
+                <nav aria-label="页面导航">
+                  <Breadcrumb items={breadcrumbItems} />
+                </nav>
+                <h1 className="sr-only">{accessiblePageTitle}</h1>
               </Space>
             </Space>
 

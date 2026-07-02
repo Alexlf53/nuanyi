@@ -532,12 +532,13 @@ a {
 .enterprise-job-address-card {
   border-color: #e5eaf2;
   border-radius: 10px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
 .enterprise-job-address-card-active {
   border-color: #1677ff;
-  box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.12);
+  background: #f0f7ff;
+  box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.22);
 }
 
 .enterprise-job-action-row {

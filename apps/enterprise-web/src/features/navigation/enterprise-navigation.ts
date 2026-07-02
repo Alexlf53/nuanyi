@@ -6,8 +6,26 @@ import {
 
 export interface EnterpriseNavigationItem {
   label: string;
+  href?: string;
+  requiredPermission?: EnterprisePermissionCode;
+  key?: string;
+  children?: EnterpriseNavigationItem[];
+}
+
+export interface EnterpriseVisibleNavigationLeafItem {
+  key: string;
   href: string;
-  requiredPermission: EnterprisePermissionCode;
+  label: string;
+  parentKey?: string;
+  parentLabel?: string;
+  parentHref?: string;
+}
+
+export interface EnterpriseBreadcrumbItem {
+  key: string;
+  label: string;
+  href?: string;
+  current?: boolean;
 }
 
 export const enterpriseNavigationItems: EnterpriseNavigationItem[] = [
@@ -23,13 +41,19 @@ export const enterpriseNavigationItems: EnterpriseNavigationItem[] = [
   },
   {
     label: '职位管理',
-    href: '/jobs',
-    requiredPermission: EnterprisePermissionCode.JobView,
-  },
-  {
-    label: '简历管理',
-    href: '/applications',
-    requiredPermission: EnterprisePermissionCode.ApplicationView,
+    key: '/job-management',
+    children: [
+      {
+        label: '职位列表',
+        href: '/jobs',
+        requiredPermission: EnterprisePermissionCode.JobView,
+      },
+      {
+        label: '职位简历',
+        href: '/applications',
+        requiredPermission: EnterprisePermissionCode.ApplicationView,
+      },
+    ],
   },
   {
     label: '面试邀请',
@@ -51,7 +75,108 @@ export const enterpriseNavigationItems: EnterpriseNavigationItem[] = [
 export function getVisibleNavigationItems(
   session: Pick<EnterpriseSession, 'permissions'>,
 ): EnterpriseNavigationItem[] {
-  return enterpriseNavigationItems.filter((item) =>
-    hasEnterprisePermission(session, item.requiredPermission),
-  );
+  return enterpriseNavigationItems.flatMap((item) => {
+    if (item.children?.length) {
+      const visibleChildren = item.children.filter((child) =>
+        child.requiredPermission ? hasEnterprisePermission(session, child.requiredPermission) : true,
+      );
+
+      return visibleChildren.length > 0
+        ? [{ ...item, children: visibleChildren }]
+        : [];
+    }
+
+    return item.requiredPermission && hasEnterprisePermission(session, item.requiredPermission)
+      ? [item]
+      : [];
+  });
+}
+
+export function getVisibleNavigationLeafItems(
+  session: Pick<EnterpriseSession, 'permissions'>,
+): EnterpriseVisibleNavigationLeafItem[] {
+  const visibleItems = getVisibleNavigationItems(session);
+  const leaves: EnterpriseVisibleNavigationLeafItem[] = [];
+
+  for (const item of visibleItems) {
+    if (item.children?.length) {
+      const parentHref = item.children[0]?.href;
+      for (const child of item.children) {
+        if (!child.href) {
+          continue;
+        }
+        leaves.push({
+          key: child.href,
+          href: child.href,
+          label: child.label,
+          parentKey: item.key ?? parentHref,
+          parentLabel: item.label,
+          parentHref,
+        });
+      }
+      continue;
+    }
+
+    if (!item.href) {
+      continue;
+    }
+
+    leaves.push({
+      key: item.href,
+      href: item.href,
+      label: item.label,
+    });
+  }
+
+  return leaves;
+}
+
+export function getActiveNavigationLeafItem(
+  session: Pick<EnterpriseSession, 'permissions'>,
+  activeHref: string,
+): EnterpriseVisibleNavigationLeafItem | undefined {
+  const leaves = getVisibleNavigationLeafItems(session);
+  return leaves.find((item) => activeHref === item.href || activeHref.startsWith(`${item.href}/`)) ?? leaves[0];
+}
+
+export function buildEnterpriseBreadcrumbItems(
+  activeItem: EnterpriseVisibleNavigationLeafItem | undefined,
+  pageTitle?: string,
+): EnterpriseBreadcrumbItem[] {
+  if (!activeItem) {
+    return [{ key: 'fallback', label: pageTitle ?? '工作台', current: true }];
+  }
+
+  const parentBreadcrumb = activeItem.parentLabel
+    ? {
+        key: activeItem.parentKey ?? activeItem.parentLabel,
+        label: activeItem.parentLabel,
+        href: activeItem.parentHref ?? activeItem.href,
+      }
+    : undefined;
+  const currentPageMatchesLeaf = pageTitle === undefined || pageTitle === activeItem.label;
+
+  if (parentBreadcrumb) {
+    if (currentPageMatchesLeaf) {
+      return [
+        parentBreadcrumb,
+        { key: activeItem.key, label: activeItem.label, current: true },
+      ];
+    }
+
+    return [
+      parentBreadcrumb,
+      { key: activeItem.key, label: activeItem.label, href: activeItem.href },
+      { key: 'current', label: pageTitle, current: true },
+    ];
+  }
+
+  if (currentPageMatchesLeaf) {
+    return [{ key: activeItem.key, label: activeItem.label, current: true }];
+  }
+
+  return [
+    { key: activeItem.key, label: activeItem.label, href: activeItem.href },
+    { key: 'current', label: pageTitle, current: true },
+  ];
 }

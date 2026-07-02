@@ -113,5 +113,9 @@ export function getEnterpriseJobAddressSummary(address: EnterpriseJobAddressOpti
     return '请先选择工作地址';
   }
 
-  return `${getEnterpriseJobAddressRegionText(address)} · ${address.address}`;
+  return getEnterpriseJobAddressRegionText(address);
+}
+
+export function getEnterpriseJobAddressDetailText(address: EnterpriseJobAddressOption | undefined): string | undefined {
+  return address?.address;
 }

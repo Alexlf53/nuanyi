@@ -147,7 +147,6 @@ export function AccountsManagementBoard() {
   return (
     <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
       <PageSection
-        breadcrumb={['企业端', '账号管理']}
         title="账号管理"
         description="企业管理员维护招聘账号、角色分配和账号启停，HR 账号不具备此入口。"
         primaryAction={{ label: '新增账号', icon: <UserAddOutlined /> }}
