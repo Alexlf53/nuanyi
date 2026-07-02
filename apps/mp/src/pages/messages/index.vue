@@ -1,0 +1,176 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
+import RuntimeState from '@/components/RuntimeState.vue';
+import { getMessages } from '@/adapters/mp-adapter';
+import { runMockNavigation, showMockToast } from '@/adapters/mp-navigation';
+import { useLargeText } from '@/composables/useLargeText';
+import { useRuntimeMock } from '@/composables/useRuntimeMock';
+import type { MessageItem } from '@/types/models';
+
+const messageData = getMessages();
+const tabs = ['全部', '投递进度', '面试通知', '系统通知'] as const;
+const activeTab = ref<(typeof tabs)[number]>('全部');
+const { largeTextEnabled } = useLargeText();
+const visibleMessages = computed<MessageItem[]>(() => {
+  if (activeTab.value === '全部') {
+    return messageData.items;
+  }
+
+  return messageData.items.filter((item) => item.type === activeTab.value);
+});
+const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoading } = useRuntimeMock(messageData.runtimeCopy, {
+  getEmpty: () => visibleMessages.value.length === 0
+});
+
+function selectTab(tab: (typeof tabs)[number]) {
+  activeTab.value = tab;
+  if (tab !== '全部') {
+    showMockToast(`${tab}分类筛选当前为端内 mock`);
+  }
+}
+
+function handleRuntimeAction() {
+  showLoading();
+  showMockToast('消息重试待 API 接入，当前展示端内加载态');
+}
+</script>
+
+<template>
+  <view class="ny-page messages-page" :class="{ 'ny-large-text': largeTextEnabled }">
+    <scroll-view class="messages-page__tabs" scroll-x>
+      <text v-for="tab in tabs" :key="tab" class="messages-page__tab" :class="{ 'is-active': tab === activeTab }" @tap="selectTab(tab)">{{ tab }}</text>
+    </scroll-view>
+
+    <RuntimeMockPanel class="messages-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="消息列表" @change="setRuntimeState" />
+
+    <RuntimeState v-if="runtimeCopy" :copy="runtimeCopy" @action="handleRuntimeAction" />
+
+    <view v-else class="messages-page__list">
+      <view v-for="item in visibleMessages" :key="item.id" class="messages-page__item ny-card" role="button" :aria-label="`${item.title}，查看相关对象`" @tap="runMockNavigation(item.mockTarget)">
+        <view class="messages-page__head">
+          <view class="messages-page__title-row">
+            <text v-if="item.unread" class="messages-page__dot" />
+            <text class="messages-page__title">{{ item.title }}</text>
+          </view>
+          <text class="messages-page__time">{{ item.createdAt }}</text>
+        </view>
+        <text class="messages-page__summary">{{ item.summary }}</text>
+        <text class="messages-page__related">{{ item.type }} · {{ item.relatedObjectText }}</text>
+      </view>
+    </view>
+    <button class="messages-page__read ny-plain-button" @tap="showMockToast('全部已读待消息 API 接入')">全部已读</button>
+  </view>
+</template>
+
+<style scoped lang="scss">
+.messages-page {
+  padding: 20rpx var(--ny-page-padding-x) 0;
+}
+
+.messages-page__tabs {
+  margin-bottom: 20rpx;
+  white-space: nowrap;
+}
+
+.messages-page__tab {
+  display: inline-flex;
+  margin-right: 40rpx;
+  color: var(--ny-color-text-muted);
+  font-size: var(--ny-font-secondary-size);
+  font-weight: 700;
+  line-height: 56rpx;
+}
+
+.messages-page__tab.is-active {
+  color: var(--ny-color-title);
+  font-weight: 900;
+}
+
+.messages-page__runtime-panel {
+  margin-bottom: 20rpx;
+}
+
+.messages-page__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ny-space-3);
+}
+
+.messages-page__item {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+  padding: 28rpx;
+}
+
+.messages-page__head,
+.messages-page__title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+}
+
+.messages-page__head {
+  flex-direction: column;
+}
+
+.messages-page__title-row {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+}
+
+.messages-page__dot {
+  width: 14rpx;
+  height: 14rpx;
+  flex-shrink: 0;
+  border-radius: var(--ny-radius-pill);
+  background: var(--ny-color-error);
+}
+
+.messages-page__title {
+  min-width: 0;
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-body-size);
+  font-weight: 900;
+  line-height: var(--ny-font-body-line);
+}
+
+.messages-page__summary,
+.messages-page__related,
+.messages-page__time {
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
+.messages-page__time,
+.messages-page__related {
+  color: var(--ny-color-text-muted);
+}
+
+.messages-page__read {
+  margin-top: 24rpx;
+}
+
+.ny-large-text.messages-page .messages-page__tabs {
+  margin-bottom: 32rpx;
+}
+
+.ny-large-text.messages-page .messages-page__tab {
+  margin-right: 56rpx;
+  line-height: 92rpx;
+}
+
+.ny-large-text.messages-page .messages-page__item {
+  gap: 28rpx;
+  padding: 44rpx 36rpx;
+}
+
+.ny-large-text.messages-page .messages-page__title-row,
+.ny-large-text.messages-page .messages-page__head {
+  align-items: flex-start;
+  flex-direction: column;
+}
+</style>

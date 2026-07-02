@@ -1,0 +1,227 @@
+import type { JobSummary } from '../types/models';
+
+export interface MiniappApiResponse<T> {
+  success?: boolean;
+  data?: T;
+  traceId?: string;
+}
+
+export interface MiniappPageResponse<T> {
+  items?: T[];
+  list?: T[];
+  pagination?: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+}
+
+export interface MiniappJobSalaryDto {
+  type?: string | null;
+  text?: string | null;
+  min?: number | null;
+  max?: number | null;
+  unit?: string | null;
+}
+
+export interface MiniappJobCompanyDto {
+  id?: string | null;
+  name?: string | null;
+  scaleText?: string | null;
+  industryText?: string | null;
+  certified?: boolean | null;
+}
+
+export interface MiniappJobDto {
+  id?: string;
+  jobId?: string;
+  publicationState?: string;
+  status?: string;
+  title?: string;
+  salary?: MiniappJobSalaryDto | string | null;
+  salaryText?: string | null;
+  salaryMode?: string | null;
+  salaryType?: string | null;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  minSalary?: number | null;
+  maxSalary?: number | null;
+  salaryUnit?: string | null;
+  company?: MiniappJobCompanyDto | null;
+  companyId?: string | null;
+  companyName?: string | null;
+  companyScale?: string | null;
+  companyScaleText?: string | null;
+  companyIndustry?: string | null;
+  industryText?: string | null;
+  companyCertified?: boolean | null;
+  province?: string | null;
+  city?: string | null;
+  district?: string | null;
+  workDistrict?: string | null;
+  address?: string | null;
+  workAddress?: string | null;
+  distanceText?: string | null;
+  experienceRequirement?: string | null;
+  educationRequirement?: string | null;
+  tags?: string[] | null;
+  accessibilityTags?: string[] | null;
+  welfareTags?: string[] | null;
+  benefits?: string[] | null;
+  description?: string | null;
+  detail?: string | null;
+  headcount?: number | null;
+  workTime?: string | null;
+  publishedAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export type MiniappJobListResponse =
+  | MiniappApiResponse<MiniappPageResponse<MiniappJobDto>>
+  | MiniappPageResponse<MiniappJobDto>
+  | {
+      data?: MiniappJobDto[];
+      items?: MiniappJobDto[];
+      list?: MiniappJobDto[];
+    };
+
+export type MiniappJobDetailResponse =
+  | MiniappApiResponse<MiniappJobDto>
+  | {
+      data?: MiniappJobDto;
+    }
+  | MiniappJobDto;
+
+interface MiniappJobListResult {
+  items?: MiniappJobDto[];
+  list?: MiniappJobDto[];
+}
+
+function unwrapJobDetailResponse(response: MiniappJobDetailResponse | MiniappJobDto): MiniappJobDto | undefined {
+  if ('success' in response && response.success === false) {
+    return undefined;
+  }
+
+  if ('data' in response && response.data && !Array.isArray(response.data)) {
+    return response.data;
+  }
+
+  return response as MiniappJobDto;
+}
+
+function firstText(...values: Array<string | null | undefined>) {
+  return values.find((value) => typeof value === 'string' && value.trim().length > 0)?.trim();
+}
+
+function normalizeTexts(values?: string[] | null) {
+  return Array.isArray(values) ? values.filter((item): item is string => typeof item === 'string' && item.trim().length > 0) : [];
+}
+
+function formatSalary(job: MiniappJobDto) {
+  if (job.salaryText) {
+    return job.salaryText;
+  }
+
+  if (typeof job.salary === 'string' && job.salary.trim()) {
+    return job.salary.trim();
+  }
+
+  const salary = typeof job.salary === 'object' && job.salary ? job.salary : undefined;
+  if (salary?.text) {
+    return salary.text;
+  }
+
+  const salaryType = firstText(job.salaryMode, salary?.type, job.salaryType)?.toLowerCase();
+  if (salaryType === 'negotiable' || salaryType === '面议') {
+    return '面议';
+  }
+
+  const min = salary?.min ?? job.salaryMin ?? job.minSalary;
+  const max = salary?.max ?? job.salaryMax ?? job.maxSalary;
+  const unit = firstText(salary?.unit, job.salaryUnit) ?? 'K';
+
+  if (typeof min === 'number' && typeof max === 'number') {
+    return `${min}-${max}${unit}`;
+  }
+
+  if (typeof min === 'number') {
+    return `${min}${unit}起`;
+  }
+
+  if (typeof max === 'number') {
+    return `${max}${unit}以内`;
+  }
+
+  return '面议';
+}
+
+function isPublished(dto: MiniappJobDto) {
+  const state = firstText(dto.publicationState, dto.status);
+  return !state || state.toLowerCase() === 'published' || state === '已发布';
+}
+
+function extractItems(response: MiniappJobListResponse) {
+  if ('success' in response && response.success === false) {
+    return [];
+  }
+
+  const payload = ('data' in response && response.data ? response.data : response) as MiniappJobDto[] | MiniappJobListResult;
+
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+
+  if (Array.isArray(payload.items)) {
+    return payload.items;
+  }
+
+  if (Array.isArray(payload.list)) {
+    return payload.list;
+  }
+
+  return [];
+}
+
+export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
+  const accessibilityTags = normalizeTexts(dto.accessibilityTags);
+  const welfareTags = normalizeTexts(dto.welfareTags ?? dto.benefits);
+  const company = dto.company;
+  const district = firstText(dto.workDistrict, dto.district, dto.city) ?? '地区待同步';
+  const address = firstText(dto.workAddress, dto.address, dto.district, dto.city, dto.province) ?? district;
+
+  return {
+    id: firstText(dto.id, dto.jobId) ?? 'job-id-pending',
+    publicationState: firstText(dto.publicationState, dto.status) ?? 'published',
+    title: firstText(dto.title) ?? '职位名称待同步',
+    salaryRange: formatSalary(dto),
+    companyName: firstText(dto.companyName, company?.name) ?? '企业名称待同步',
+    companyId: firstText(dto.companyId, company?.id) ?? 'company-id-pending',
+    companyScale: firstText(dto.companyScale, dto.companyScaleText, company?.scaleText) ?? '规模待同步',
+    companyIndustry: firstText(dto.companyIndustry, dto.industryText, company?.industryText) ?? '行业待同步',
+    companyCertified: dto.companyCertified ?? company?.certified ?? false,
+    tags: normalizeTexts(dto.tags).concat(accessibilityTags, welfareTags).slice(0, 3),
+    accessibilityTags,
+    workDistrict: district,
+    workAddress: address,
+    distanceText: firstText(dto.distanceText) ?? '',
+    experienceRequirement: firstText(dto.experienceRequirement) ?? '经验不限',
+    educationRequirement: firstText(dto.educationRequirement) ?? '学历不限',
+    detail: firstText(dto.detail, dto.description) ?? '职位详情待 API 同步',
+    headcount: dto.headcount ?? 1,
+    workTime: firstText(dto.workTime) ?? '工作时间待同步',
+    benefits: welfareTags,
+    statusText: '已上架，可投递',
+    publishedAt: firstText(dto.publishedAt, dto.updatedAt) ?? ''
+  };
+}
+
+export function mapMiniappJobListResponse(response: MiniappJobListResponse) {
+  return extractItems(response).filter(isPublished).map(mapMiniappJob);
+}
+
+export function mapMiniappJobDetailResponse(response: MiniappJobDetailResponse | MiniappJobDto) {
+  const dto = unwrapJobDetailResponse(response);
+
+  return dto && isPublished(dto) ? mapMiniappJob(dto) : undefined;
+}

@@ -1,0 +1,88 @@
+<script setup lang="ts">
+import type { RuntimeStateCopy } from '@/types/models';
+
+defineProps<{
+  copy: RuntimeStateCopy;
+  compact?: boolean;
+}>();
+
+const emit = defineEmits<{
+  action: [];
+}>();
+</script>
+
+<template>
+  <view class="runtime-state ny-card" :class="[`runtime-state--${copy.state}`, { 'runtime-state--compact': compact }]">
+    <view class="runtime-state__mark" aria-hidden="true">
+      <text v-if="copy.state === 'loading'">...</text>
+      <text v-else-if="copy.state === 'empty'">0</text>
+      <text v-else>!</text>
+    </view>
+    <view class="runtime-state__body">
+      <text class="runtime-state__title">{{ copy.title }}</text>
+      <text class="runtime-state__description">{{ copy.description }}</text>
+    </view>
+    <button v-if="copy.actionText" class="runtime-state__action ny-plain-button" @tap="emit('action')">{{ copy.actionText }}</button>
+  </view>
+</template>
+
+<style scoped lang="scss">
+.runtime-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ny-space-2);
+  padding: var(--ny-space-4);
+}
+
+.runtime-state--compact {
+  padding: 28rpx;
+}
+
+.runtime-state__mark {
+  display: flex;
+  width: 64rpx;
+  height: 64rpx;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ny-radius-pill);
+  background: var(--ny-color-primary-light);
+  color: var(--ny-color-primary);
+  font-size: 28rpx;
+  font-weight: 900;
+  line-height: 40rpx;
+}
+
+.runtime-state--error .runtime-state__mark {
+  background: var(--ny-color-error-bg);
+  color: var(--ny-color-error);
+}
+
+.runtime-state__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.runtime-state__title {
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-body-size);
+  font-weight: 900;
+  line-height: var(--ny-font-body-line);
+}
+
+.runtime-state__description {
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
+.runtime-state__action {
+  min-width: 176rpx;
+  padding: 0 24rpx;
+}
+
+.runtime-state__action {
+  max-width: 100%;
+}
+</style>

@@ -1,0 +1,91 @@
+page {
+  min-height: 100%;
+  background: var(--ny-color-page-bg);
+  color: var(--ny-color-text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  font-size: var(--ny-font-body-size);
+}
+
+view,
+text,
+scroll-view,
+button {
+  box-sizing: border-box;
+}
+
+button {
+  padding: 0;
+  line-height: normal;
+  background: transparent;
+}
+
+button::after {
+  border: 0;
+}
+
+.ny-app-shell {
+  min-height: 100vh;
+  background: var(--ny-color-page-bg);
+}
+
+.ny-page {
+  min-height: 100vh;
+  padding-bottom: calc(var(--ny-page-padding-bottom) + env(safe-area-inset-bottom));
+  background: var(--ny-color-page-bg);
+}
+
+.ny-section-title {
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-section-size);
+  font-weight: 800;
+  line-height: var(--ny-font-section-line);
+}
+
+.ny-card {
+  border: 1rpx solid rgba(229, 231, 235, 0.86);
+  border-radius: var(--ny-radius-card);
+  background: var(--ny-color-card-bg);
+}
+
+.ny-primary-button {
+  display: flex;
+  min-height: 88rpx;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-color-primary);
+  color: var(--ny-color-on-primary);
+  font-size: var(--ny-font-body-size);
+  font-weight: 700;
+}
+
+.ny-plain-button {
+  display: flex;
+  min-height: 80rpx;
+  align-items: center;
+  justify-content: center;
+  border: 1rpx solid var(--ny-color-border);
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-color-card-bg);
+  color: var(--ny-color-primary);
+  font-size: var(--ny-font-assist-size);
+  font-weight: 700;
+}
+
+.ny-large-text .ny-primary-button {
+  min-height: 104rpx;
+  padding: 0 32rpx;
+  line-height: 56rpx;
+  text-align: center;
+}
+
+.ny-large-text .ny-plain-button {
+  min-height: 96rpx;
+  padding: 0 32rpx;
+  line-height: 48rpx;
+  text-align: center;
+}
+
+.ny-large-text .ny-card {
+  border-radius: 20rpx;
+}

@@ -1,0 +1,130 @@
+export type ApplicationStatusTone = 'info' | 'warning' | 'success' | 'error' | 'muted';
+export type ListRuntimeState = 'ready' | 'loading' | 'empty' | 'error';
+
+export interface RuntimeStateCopy {
+  state: Exclude<ListRuntimeState, 'ready'>;
+  title: string;
+  description: string;
+  actionText?: string;
+}
+
+export interface ListRuntimeCopy {
+  loading: RuntimeStateCopy;
+  empty: RuntimeStateCopy;
+  error: RuntimeStateCopy;
+}
+
+export interface ListScene<T> {
+  items: T[];
+  runtimeCopy: ListRuntimeCopy;
+}
+
+export interface JobExpectation {
+  id: string;
+  title: string;
+  workCity: string;
+  salaryRange: string;
+  industry: string;
+  isCurrent: boolean;
+}
+
+export interface JobSummary {
+  id: string;
+  // API 防御性展示字段，不在小程序端定义状态机；正式状态必须由 shared-kernel/API 提供。
+  publicationState: string;
+  title: string;
+  salaryRange: string;
+  companyName: string;
+  companyId: string;
+  companyScale: string;
+  companyIndustry: string;
+  companyCertified: boolean;
+  tags: string[];
+  accessibilityTags: string[];
+  workDistrict: string;
+  workAddress: string;
+  distanceText: string;
+  experienceRequirement: string;
+  educationRequirement: string;
+  detail: string;
+  headcount: number;
+  workTime: string;
+  benefits: string[];
+  statusText: string;
+  publishedAt: string;
+}
+
+export interface ApplicationCheckItem {
+  id: string;
+  title: string;
+  statusText: string;
+  actionText: string;
+  complete: boolean;
+  mockAction: MockNavigationTarget;
+}
+
+export interface ApplicationRecord {
+  id: string;
+  job: Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'workDistrict'>;
+  statusText: string;
+  statusTone: ApplicationStatusTone;
+  submittedAt: string;
+  updatedAt: string;
+  timeline: Array<{
+    id: string;
+    time: string;
+    statusText: string;
+    sourceText: string;
+    remark: string;
+  }>;
+  interview?: {
+    roundIndex: number;
+    time: string;
+    method: string;
+    addressOrLink: string;
+    contactName: string;
+    contactPhone: string;
+    remark: string;
+    statusText: string;
+  };
+}
+
+export interface BrowseRecord {
+  id: string;
+  job: Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'workDistrict'>;
+  browsedAt: string;
+}
+
+export interface MessageItem {
+  id: string;
+  type: '投递进度' | '面试通知' | '系统通知';
+  title: string;
+  summary: string;
+  createdAt: string;
+  unread: boolean;
+  relatedObjectText: string;
+  mockTarget: MockNavigationTarget;
+}
+
+export interface ProfileOverview {
+  id: string;
+  name: string;
+  avatarText: string;
+  realNameAuthStatus: string;
+  disabilityAuthStatus: string;
+  resumeCompleteness: number;
+  largeTextEnabled: boolean;
+}
+
+export type MockNavigationTarget =
+  | { type: 'applicationDetail'; applicationId: string }
+  | { type: 'jobDetail'; jobId: string }
+  | { type: 'records'; tab?: '我看过' | '投递' | '面试' }
+  | { type: 'messages' }
+  | { type: 'toast'; title: string };
+
+export interface ProfileAction {
+  id: string;
+  label: string;
+  target: MockNavigationTarget;
+}

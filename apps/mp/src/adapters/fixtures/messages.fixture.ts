@@ -1,0 +1,53 @@
+import type { ListRuntimeCopy, MessageItem } from '@/types/models';
+
+export const messages: MessageItem[] = [
+  {
+    id: 'msg-1',
+    type: '面试通知',
+    title: '你收到益达科技的面试邀请',
+    summary: '第一轮线上面试待确认，时间为 06-28 14:30。',
+    createdAt: '10:15',
+    unread: true,
+    relatedObjectText: '无障碍产品经理',
+    mockTarget: { type: 'applicationDetail', applicationId: 'app-1' }
+  },
+  {
+    id: 'msg-2',
+    type: '投递进度',
+    title: '暖云服务正在继续处理你的投递',
+    summary: '企业已更新进度，可在投递详情查看完整时间线。',
+    createdAt: '昨天',
+    unread: false,
+    relatedObjectText: '客服质检专员',
+    mockTarget: { type: 'applicationDetail', applicationId: 'app-2' }
+  },
+  {
+    id: 'msg-3',
+    type: '系统通知',
+    title: '残疾证认证正在平台审核',
+    summary: '平台审核通过后即可投递需要认证的职位。',
+    createdAt: '周三',
+    unread: false,
+    relatedObjectText: '认证资料',
+    mockTarget: { type: 'toast', title: '认证结果页待 API 接入' }
+  }
+];
+
+export const messageRuntimeCopy: ListRuntimeCopy = {
+  loading: {
+    state: 'loading',
+    title: '正在加载消息',
+    description: '这是端内加载态 mock，真实消息加载待 API 接入。'
+  },
+  empty: {
+    state: 'empty',
+    title: '暂无消息',
+    description: '当前分类没有消息，小程序内消息和微信订阅消息后续分别接入。'
+  },
+  error: {
+    state: 'error',
+    title: '消息暂时加载失败',
+    description: '这是端内错误态边界，真实错误码和重试策略待消息 API 接入。',
+    actionText: '重试'
+  }
+};

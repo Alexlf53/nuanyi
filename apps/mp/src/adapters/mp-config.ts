@@ -1,0 +1,13 @@
+export type MpJobDataSource = 'mock' | 'api';
+
+function normalizeJobDataSource(value?: string): MpJobDataSource {
+  return value === 'mock' ? 'mock' : 'api';
+}
+
+export const MP_JOB_DATA_SOURCE: MpJobDataSource = normalizeJobDataSource(import.meta.env.VITE_MP_JOB_DATA_SOURCE);
+export const MP_API_BASE_URL = import.meta.env.VITE_MP_API_BASE_URL ?? '';
+export const MP_API_TIMEOUT_MS = 8000;
+
+export function isJobApiEnabled() {
+  return MP_JOB_DATA_SOURCE === 'api';
+}

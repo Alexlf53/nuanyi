@@ -1,0 +1,20 @@
+{
+  "name": "暖益",
+  "appid": "__UNI__NUANYI_MP",
+  "description": "暖益残疾人求职小程序 MVP",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "mp-weixin": {
+    "appid": "",
+    "setting": {
+      "urlCheck": false
+    },
+    "usingComponents": true
+  },
+  "h5": {
+    "router": {
+      "mode": "hash"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+import type { MockNavigationTarget } from '@/types/models';
+
+export function runMockNavigation(target: MockNavigationTarget) {
+  switch (target.type) {
+    case 'applicationDetail':
+      uni.navigateTo({ url: `/pages/applications/detail?id=${target.applicationId}` });
+      return;
+    case 'jobDetail':
+      uni.navigateTo({ url: `/pages/jobs/detail?id=${target.jobId}` });
+      return;
+    case 'records':
+      uni.switchTab({ url: '/pages/records/index' });
+      return;
+    case 'messages':
+      uni.navigateTo({ url: '/pages/messages/index' });
+      return;
+    case 'toast':
+      uni.showToast({ title: target.title, icon: 'none' });
+      return;
+  }
+}
+
+export function showMockToast(title: string) {
+  uni.showToast({ title, icon: 'none' });
+}

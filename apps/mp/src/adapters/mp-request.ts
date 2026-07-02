@@ -1,0 +1,53 @@
+import { MP_API_BASE_URL, MP_API_TIMEOUT_MS } from './mp-config';
+import { MP_REQUEST_DEFAULT_ERROR_TITLE, resolveMpRequestErrorTitle } from './mp-request-error';
+
+interface MpRequestOptions {
+  path: string;
+  method?: 'GET';
+  data?: Record<string, string | number | undefined>;
+  timeoutMs?: number;
+  errorTitle?: string;
+}
+
+function normalizeBaseURL(baseURL: string) {
+  return baseURL.replace(/\/$/, '');
+}
+
+function buildRequestURL(path: string) {
+  if (/^https?:\/\//i.test(path)) {
+    return path;
+  }
+
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return `${normalizeBaseURL(MP_API_BASE_URL)}${normalizedPath}`;
+}
+
+function showRequestError(title = MP_REQUEST_DEFAULT_ERROR_TITLE) {
+  uni.showToast({ title, icon: 'none' });
+}
+
+export function mpRequest<T>(options: MpRequestOptions): Promise<T> {
+  const errorTitle = resolveMpRequestErrorTitle(options.errorTitle);
+
+  return new Promise((resolve, reject) => {
+    uni.request({
+      url: buildRequestURL(options.path),
+      method: options.method ?? 'GET',
+      data: options.data,
+      timeout: options.timeoutMs ?? MP_API_TIMEOUT_MS,
+      success: (response) => {
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          resolve(response.data as T);
+          return;
+        }
+
+        showRequestError(errorTitle);
+        reject(new Error(errorTitle));
+      },
+      fail: () => {
+        showRequestError(errorTitle);
+        reject(new Error(errorTitle));
+      }
+    });
+  });
+}

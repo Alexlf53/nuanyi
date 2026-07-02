@@ -1,0 +1,77 @@
+:root,
+page {
+  --ny-color-primary: #10A7A3;
+  --ny-color-primary-pressed: #078783;
+  --ny-color-primary-light: #E7F6F5;
+  --ny-color-page-bg: #F4F5F5;
+  --ny-color-card-bg: #FFFFFF;
+  --ny-color-filter-bg: #F2F3F5;
+  --ny-color-border: #E5E7EB;
+  --ny-color-border-strong: #D9DEE3;
+  --ny-color-title: #111111;
+  --ny-color-text-primary: #111111;
+  --ny-color-text-secondary: #4F555B;
+  --ny-color-text-muted: #7A8087;
+  --ny-color-text-disabled: #909399;
+  --ny-color-on-primary: #FFFFFF;
+  --ny-color-success: #107C41;
+  --ny-color-success-bg: #EAF7EF;
+  --ny-color-warning: #8A4B00;
+  --ny-color-warning-bg: #FFF4E5;
+  --ny-color-error: #D83B01;
+  --ny-color-error-bg: #FFF0EA;
+  --ny-space-1: 8rpx;
+  --ny-space-2: 16rpx;
+  --ny-space-3: 20rpx;
+  --ny-space-4: 32rpx;
+  --ny-space-5: 40rpx;
+  --ny-space-6: 48rpx;
+  --ny-page-padding-x: 16rpx;
+  --ny-page-padding-bottom: 180rpx;
+  --ny-font-title-size: 40rpx;
+  --ny-font-title-line: 56rpx;
+  --ny-font-section-size: 36rpx;
+  --ny-font-section-line: 52rpx;
+  --ny-font-job-title-size: 40rpx;
+  --ny-font-job-title-line: 58rpx;
+  --ny-font-job-salary-size: 38rpx;
+  --ny-font-job-salary-line: 58rpx;
+  --ny-font-body-size: 32rpx;
+  --ny-font-body-line: 48rpx;
+  --ny-font-secondary-size: 30rpx;
+  --ny-font-secondary-line: 46rpx;
+  --ny-font-assist-size: 28rpx;
+  --ny-font-assist-line: 44rpx;
+  --ny-font-tag-size: 25rpx;
+  --ny-font-tag-line: 36rpx;
+  --ny-radius-control: 8rpx;
+  --ny-radius-card: 16rpx;
+  --ny-radius-panel: 24rpx;
+  --ny-radius-pill: 999rpx;
+}
+
+.ny-large-text {
+  --ny-space-2: 24rpx;
+  --ny-space-3: 24rpx;
+  --ny-space-4: 40rpx;
+  --ny-space-5: 48rpx;
+  --ny-space-6: 56rpx;
+  --ny-page-padding-x: 20rpx;
+  --ny-page-padding-bottom: 220rpx;
+  --ny-font-title-size: 48rpx;
+  --ny-font-title-line: 64rpx;
+  --ny-font-section-size: 44rpx;
+  --ny-font-section-line: 60rpx;
+  --ny-font-job-title-size: 48rpx;
+  --ny-font-job-title-line: 68rpx;
+  --ny-font-job-salary-size: 52rpx;
+  --ny-font-job-salary-line: 68rpx;
+  --ny-font-body-size: 40rpx;
+  --ny-font-body-line: 56rpx;
+  --ny-font-secondary-size: 36rpx;
+  --ny-font-secondary-line: 52rpx;
+  --ny-font-assist-size: 34rpx;
+  --ny-font-assist-line: 48rpx;
+  --ny-font-tag-size: 32rpx;
+  --ny-font-tag-line: 44rpx;
+}

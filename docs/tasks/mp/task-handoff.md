@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `feat/mp-resume-current-main-20260701` |
-| 当前主线 | 小程序简历主线 |
-| 当前任务 | `MP-RESUME-CURRENT-MAIN-01 基于当前 main 的小程序简历中心接入判断` |
-| 任务状态 | 阻断：当前 `main` 的 `apps/mp` 仍是初始化骨架；已同步最新线索池/投递口径，但不能在不迁移小程序基线的前提下做最小简历接入 |
-| 预览目录 | 当前 `main` 未能生成；`apps/mp/dist/build/mp-weixin` 若存在也只是本长期工位旧 ignored 产物，不代表本分支构建结果 |
+| 当前分支 | `feat/mp-baseline-restore-20260702` |
+| 当前主线 | 小程序 P0 基线恢复 |
+| 当前任务 | `MP-BASELINE-RESTORE-01 小程序工程基线恢复` |
+| 任务状态 | 已恢复：`apps/mp` 已从初始化骨架恢复为可构建 uni-app 小程序基线；后续可在 adapter 层接 `MP-RESUME-CURRENT-API-01` |
+| 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-RESUME-CURRENT-MAIN-01` 仅允许改 `apps/mp` 和 `docs/tasks/mp/task-handoff.md`；由于当前 `main` 小程序工程不完整，本轮只更新 handoff 阻断说明，不迁移旧工程、不 cherry-pick 旧简历切片。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-BASELINE-RESTORE-01` 只恢复小程序工程基线和构建链，不接 `GET/PUT /api/v1/miniapp/resume/current`，不做完整简历中心，不 cherry-pick 旧简历切片。
 
 小程序后续继续遵守：
 
@@ -64,6 +64,7 @@ typecheck: vue-tsc --noEmit
 | 本地 `dist` 容易误导验收 | 当前 `dist` 是 ignored 旧产物；只有本分支重新跑出 `build:mp-weixin` 后才能作为微信开发者工具导入目录。 |
 | shared-kernel/API 简历契约已在 `main` | 小程序接入必须等小程序工程基线进入 `main` 后，从 adapter 消费 `MiniappResumeDto.completion`，不在页面本地发明完成度状态。 |
 | 平台线索池状态误入小程序 | 待分配/待跟进/跟进中/已完单是平台客服运营后台状态；小程序后续只展示求职者自己的投递成功、简历匹配状态和面试进展。 |
+| 根 lockfile / workspace 构建审批变更 | 本轮恢复 uni-app 依赖后必须更新根 `pnpm-lock.yaml`；`pnpm-workspace.yaml` 新增三项 build script 审批 false，避免 pnpm 11 阻断非必要 install scripts。 |
 
 ## 完成前门禁
 
@@ -213,3 +214,138 @@ Prisma schema
 ```
 
 说明：`pnpm --filter @nuanyi/mp lint` 在当前工位同步了 ignored `node_modules` 依赖目录；未改 tracked 根依赖或 lockfile。
+
+## MP-BASELINE-RESTORE-01 小程序工程基线恢复
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+本轮解除 `MP-RESUME-CURRENT-MAIN-01` 的小程序 P0 阻断：把 `apps/mp` 从当前 `main` 的初始化骨架恢复为可构建 uni-app 小程序工程，为后续 `MP-RESUME-CURRENT-API-01` 在 adapter 层接入简历 API 做准备。
+
+硬边界：
+
+1. 不整分支 merge 旧小程序分支。
+2. 不整目录覆盖旧 worktree。
+3. 不接 `GET/PUT /api/v1/miniapp/resume/current`。
+4. 不做完整简历中心。
+5. 不改 API、企业端、平台端、shared-kernel 或 Prisma。
+
+### 2. 迁移来源和切片
+
+本轮只参考旧提交 `f028816 refactor(mp): retire local job mock data`，按文件语义恢复工程基线。选择该提交的原因：
+
+1. 已包含 uni-app 构建脚本、`manifest.json`、`pages.json`、`main.ts`、基础样式和静态 tabBar 图标。
+2. 已包含 `职位 / 记录 / 我的` 三个主 tab，消息是 `pages/messages/index` 普通页面，通过悬浮入口进入，不是 tab。
+3. 已包含 `mp-config.ts`、`mp-request.ts`、`mp-adapter.ts` 等 request/config/adapter 边界；页面不直接散落 `uni.request`。
+4. 尚未包含 `miniapp-resume-api.ts`、`miniapp-resume-mapper.ts`、`pages/resume/*` 或 `VITE_MP_RESUME_*`，不会提前接简历 API。
+
+实际迁移的小切片：
+
+```text
+apps/mp/package.json
+apps/mp/.eslintrc.cjs
+apps/mp/index.html
+apps/mp/tsconfig.json
+apps/mp/vite.config.ts
+apps/mp/src/App.vue
+apps/mp/src/main.ts
+apps/mp/src/manifest.json
+apps/mp/src/pages.json
+apps/mp/src/adapters/**
+apps/mp/src/components/**
+apps/mp/src/composables/**
+apps/mp/src/pages/jobs/**
+apps/mp/src/pages/records/**
+apps/mp/src/pages/profile/**
+apps/mp/src/pages/applications/**
+apps/mp/src/pages/messages/**
+apps/mp/src/static/tabbar/**
+apps/mp/src/styles/**
+apps/mp/src/types/**
+apps/mp/scripts/verify-miniapp-*.ts
+```
+
+未迁移：
+
+```text
+apps/mp/src/pages/resume/**
+apps/mp/src/adapters/miniapp-resume-api.ts
+apps/mp/src/adapters/miniapp-resume-mapper.ts
+apps/mp/pnpm-lock.yaml
+apps/mp/pnpm-workspace.yaml
+```
+
+### 3. 边界检查
+
+本轮已确认：
+
+1. `rg "miniapp-resume|resume/current|VITE_MP_RESUME" apps/mp/src apps/mp/scripts apps/mp/dist/build/mp-weixin` 无结果。
+2. `rg "待分配|待跟进|跟进中|已完单|leadStatus|DeliveryLead|线索" apps/mp/src apps/mp/scripts apps/mp/dist/build/mp-weixin` 无结果。
+3. `uni.request` 只出现在 `apps/mp/src/adapters/mp-request.ts`。
+4. `apps/mp/src/pages.json` 和构建产物 `app.json` 的 tabBar 只有 `职位`、`记录`、`我的`；`messages` 是普通页面，不是 tab。
+5. 当前 mock/fixture 集中在 `apps/mp/src/adapters/fixtures` 和 `mp-fixture.ts`，没有散落到页面外作为正式状态机。
+
+### 4. 根依赖和 workspace 说明
+
+本轮恢复 uni-app 工程后，`apps/mp/package.json` 新增 `@dcloudio/*`、`vite`、`sass`、`eslint` 等构建依赖，因此必须更新根 `pnpm-lock.yaml`，否则 CI/其他 worktree 无法复现小程序构建。
+
+`pnpm --filter @nuanyi/mp lint` 首次运行时，pnpm 11 自动在 `pnpm-workspace.yaml` 写入 `@parcel/watcher`、`core-js`、`core-js-pure` 的 build-script 审批占位并阻断命令。本轮将三项显式设为 `false`，保留既有 `@prisma/client`、`@prisma/engines`、`esbuild`、`prisma`、`sharp` 为 `true`，用于避免非必要 install scripts 交互阻断。
+
+### 5. 验证
+
+本轮已执行：
+
+```bash
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+test -d apps/mp/dist/build/mp-weixin
+rg -n "miniapp-resume|resume/current|VITE_MP_RESUME|待分配|待跟进|跟进中|已完单|leadStatus|DeliveryLead|线索" apps/mp/src apps/mp/scripts apps/mp/dist/build/mp-weixin
+rg -n "uni\\.request|pages/messages|tabBar|\"text\": \"职位\"|\"text\": \"记录\"|\"text\": \"我的\"|build:mp-weixin" apps/mp/src apps/mp/package.json apps/mp/dist/build/mp-weixin/app.json
+```
+
+结果：
+
+1. `pnpm --filter @nuanyi/mp lint`：通过。
+2. `pnpm --filter @nuanyi/mp typecheck`：通过。
+3. `pnpm --filter @nuanyi/mp build`：通过；仍有 uni 统计 2.0 和 Sass legacy JS API 非阻断提示。
+4. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；仍有 uni 统计 2.0 和 Sass legacy JS API 非阻断提示。
+5. `apps/mp/dist/build/mp-weixin` 已由本分支本次构建生成，包含 `app.json`、`project.config.json`、`adapters/*`、`components/*` 等微信预览产物。
+6. 边界扫描确认没有简历 API、平台线索池状态词进入小程序源码或产物。
+
+预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+### 6. 触碰范围
+
+本轮修改：
+
+```text
+apps/mp/**
+pnpm-lock.yaml
+pnpm-workspace.yaml
+docs/tasks/mp/task-handoff.md
+```
+
+未触碰：
+
+```text
+apps/api
+apps/enterprise-web
+apps/admin-web
+packages/shared-kernel
+Prisma schema
+```
+
+### 7. 剩余任务和风险
+
+1. 后续 `MP-RESUME-CURRENT-API-01` 再接 `GET/PUT /api/v1/miniapp/resume/current`，落点应在 adapter/mapper 层，不直接在页面请求。
+2. 简历完成度、缺失项、投递前置必须继续消费 API/shared-kernel 返回，不在小程序本地发明状态机。
+3. 当前职位 API adapter 已恢复，但真实 API 联调和微信开发者工具人工点击验收不属于本刀。
+4. 记录页仍是 P0 mock；后续投递/面试记录接入时只展示求职者侧进展，不展示平台线索池状态。
+5. 本轮改了构建配置和页面资源；完成 commit 后如需要给用户测试，应导入本轮预览目录到微信开发者工具重新编译。
