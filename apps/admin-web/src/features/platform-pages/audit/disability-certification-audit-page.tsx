@@ -1,11 +1,11 @@
 'use client';
 
-import { EyeOutlined } from '@ant-design/icons';
-import { Button, Card, Drawer, Empty, Form, Input, Select, Space, Table, Tabs, Typography, message } from 'antd';
+import { Button, Card, Drawer, Empty, Form, Input, Space, Table, Tabs, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
-import { buildAdminTabItems } from '../shared/admin-tabs';
+import { AdminTableActionRow } from '../shared/admin-table-action-row';
+import { buildAdminTabItems, withAdminTabCounts, type AdminTabCountMap } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
 import {
   ReviewDetailSections,
@@ -28,14 +28,11 @@ import {
   type DisabilityCertificationAuditTabKey,
 } from './disability-certification-audit-api';
 
-const { Paragraph, Text } = Typography;
-const API_PENDING_COPY = '待 API 接入' as const;
-const SHELL_NOTICE_COPY = '当前为页面壳复用验证，列表、详情、日志和材料均为待 API 接入占位，不代表真实审核数据。' as const;
+const { Text } = Typography;
 const MATERIAL_PENDING_COPY = '材料待 API 接入后展示，不提供 mock 文件链接。' as const;
 
 type DisabilityCertificationFilterValues = {
   keyword?: string;
-  status?: DisabilityCertificationAuditTabKey;
   dateRange?: [{ format: (template: string) => string }, { format: (template: string) => string }] | null;
 };
 
@@ -66,7 +63,6 @@ function toListQuery(values: DisabilityCertificationFilterValues): DisabilityCer
 
   return {
     keyword: values.keyword,
-    status: values.status ?? 'pending',
     dateRange,
   };
 }
@@ -130,10 +126,12 @@ function buildDisabilityCertificationDetailSections(detail: DisabilityCertificat
 export function DisabilityCertificationAuditPage() {
   const [rows, setRows] = useState<DisabilityCertificationAuditRow[]>([]);
   const [activeTabKey, setActiveTabKey] = useState<DisabilityCertificationAuditTabKey>('pending');
+  const [tabCounts, setTabCounts] = useState<AdminTabCountMap<DisabilityCertificationAuditTabKey>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [detail, setDetail] = useState<DisabilityCertificationAuditDetail | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
+  const [reviewingCertificationId, setReviewingCertificationId] = useState<string | null>(null);
   const [logDetail, setLogDetail] = useState<DisabilityCertificationAuditDetail | null>(null);
   const [isLogOpen, setIsLogOpen] = useState(false);
   const [submittedQuery, setSubmittedQuery] = useState<DisabilityCertificationAuditListQuery>({ status: 'pending' });
@@ -153,9 +151,21 @@ export function DisabilityCertificationAuditPage() {
     }
   };
 
+  const refreshTabCounts = async () => {
+    const allRows = await disabilityCertificationAuditApi.list({ status: 'all' });
+
+    setTabCounts({
+      all: allRows.length,
+      pending: allRows.filter((row) => row.status === 'pending_review').length,
+      approved: allRows.filter((row) => row.status === 'approved').length,
+      rejected: allRows.filter((row) => row.status === 'rejected').length,
+    });
+  };
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void loadRows();
+      void refreshTabCounts();
     }, 0);
 
     return () => window.clearTimeout(timer);
@@ -168,7 +178,6 @@ export function DisabilityCertificationAuditPage() {
     const nextQuery = { ...submittedQuery, status: nextTab };
 
     setActiveTabKey(nextTab);
-    form.setFieldValue('status', nextTab);
     setSubmittedQuery(nextQuery);
     void loadRows(nextQuery);
   };
@@ -176,7 +185,7 @@ export function DisabilityCertificationAuditPage() {
   const handleSearch = () => {
     const nextQuery = toListQuery(form.getFieldsValue());
 
-    setActiveTabKey(nextQuery.status ?? 'pending');
+    nextQuery.status = activeTabKey;
     setSubmittedQuery(nextQuery);
     void loadRows(nextQuery);
   };
@@ -185,10 +194,42 @@ export function DisabilityCertificationAuditPage() {
     const nextQuery: DisabilityCertificationAuditListQuery = { status: 'pending' };
 
     form.resetFields();
-    form.setFieldsValue({ status: 'pending', dateRange: null });
+    form.setFieldsValue({ dateRange: null });
     setActiveTabKey('pending');
     setSubmittedQuery(nextQuery);
     void loadRows(nextQuery);
+  };
+
+  const refreshAfterReview = async (updatedDetail: DisabilityCertificationAuditDetail) => {
+    if (detail?.key === updatedDetail.key) {
+      setDetail(updatedDetail);
+    }
+
+    await loadRows(submittedQuery);
+    await refreshTabCounts();
+  };
+
+  const runReviewAction = async (
+    row: DisabilityCertificationAuditRow | DisabilityCertificationAuditDetail,
+    action: 'approve' | 'reject',
+  ) => {
+    if (row.status !== 'pending_review' || reviewingCertificationId) {
+      return;
+    }
+
+    setReviewingCertificationId(row.key);
+    try {
+      const updatedDetail = action === 'approve'
+        ? await disabilityCertificationAuditApi.approve(row.key)
+        : await disabilityCertificationAuditApi.reject(row.key);
+
+      messageApi.success(action === 'approve' ? '已通过' : '已驳回');
+      await refreshAfterReview(updatedDetail);
+    } catch (error) {
+      messageApi.error(getSafeDisabilityCertificationAuditErrorMessage(error, '审核操作失败，请稍后重试'));
+    } finally {
+      setReviewingCertificationId(null);
+    }
   };
 
   const openDetail = async (row: DisabilityCertificationAuditRow) => {
@@ -246,20 +287,30 @@ export function DisabilityCertificationAuditPage() {
       key: 'action',
       width: 220,
       render: (_, row) => (
-        <Space size={8} className="admin-table-action-row">
-          <Button type="link" icon={<EyeOutlined />} onClick={() => void openDetail(row)}>
+        <AdminTableActionRow>
+          <Button type="link" onClick={() => void openDetail(row)}>
             查看
           </Button>
           <Button type="link" onClick={() => void openLog(row)}>
             日志
           </Button>
-          <Button type="link" disabled title={API_PENDING_COPY}>
+          <Button
+            type="link"
+            disabled={row.status !== 'pending_review' || reviewingCertificationId === row.key}
+            loading={reviewingCertificationId === row.key}
+            onClick={() => void runReviewAction(row, 'approve')}
+          >
             通过
           </Button>
-          <Button danger type="link" disabled title={API_PENDING_COPY}>
+          <Button
+            danger
+            type="link"
+            disabled={row.status !== 'pending_review' || reviewingCertificationId === row.key}
+            onClick={() => void runReviewAction(row, 'reject')}
+          >
             驳回
           </Button>
-        </Space>
+        </AdminTableActionRow>
       ),
     },
   ];
@@ -271,15 +322,11 @@ export function DisabilityCertificationAuditPage() {
         <div className="admin-list-toolbar">
           <Tabs
             activeKey={activeTabKey}
-            items={buildAdminTabItems(disabilityCertificationAuditTabs.map((tab) => ({
-              ...tab,
-              count: tab.key === activeTabKey ? rows.length : undefined,
-            })))}
+            items={buildAdminTabItems(withAdminTabCounts(disabilityCertificationAuditTabs, tabCounts))}
             onChange={handleTabChange}
           />
           <Form
             form={form}
-            initialValues={{ status: 'pending' }}
             layout="vertical"
           >
             <div className="admin-list-filter-row">
@@ -289,12 +336,6 @@ export function DisabilityCertificationAuditPage() {
                   className="admin-list-search"
                   placeholder="输入姓名或脱敏信息"
                   onPressEnter={handleSearch}
-                />
-              </Form.Item>
-              <Form.Item label="审核状态" name="status">
-                <Select
-                  style={{ width: 180 }}
-                  options={disabilityCertificationAuditTabs.map((tab) => ({ label: tab.label, value: tab.key }))}
                 />
               </Form.Item>
               <Form.Item label="提交时间" name="dateRange">
@@ -310,16 +351,13 @@ export function DisabilityCertificationAuditPage() {
               </Space.Compact>
             </div>
           </Form>
-          <Paragraph type="secondary" data-api-pending-copy="disability-certification-audit-shell">
-            {SHELL_NOTICE_COPY} 审核动作{API_PENDING_COPY}，不会写入业务状态；真实审核类型、材料访问、日志分页和 RBAC 等待公共底座/API 契约收口。
-          </Paragraph>
         </div>
         <Table
           columns={columns}
           dataSource={rows}
           loading={isLoading}
           locale={{
-            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无残疾人认证审核记录" />,
+            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无残疾证审核记录" />,
           }}
           pagination={{ pageSize: 10, showSizeChanger: false }}
           rowKey="key"
@@ -330,16 +368,25 @@ export function DisabilityCertificationAuditPage() {
       </Card>
 
       <Drawer
-        title="残疾人认证审核详情"
+        title="残疾证审核详情"
         open={isDetailOpen}
         size="large"
         rootClassName="admin-review-detail-drawer"
         footer={
           <Space className="admin-detail-footer">
-            <Button disabled title={API_PENDING_COPY}>
+            <Button
+              type="primary"
+              disabled={!detail || detail.status !== 'pending_review' || reviewingCertificationId === detail.key}
+              loading={!!detail && reviewingCertificationId === detail.key}
+              onClick={() => detail ? void runReviewAction(detail, 'approve') : undefined}
+            >
               通过
             </Button>
-            <Button danger disabled title={API_PENDING_COPY}>
+            <Button
+              danger
+              disabled={!detail || detail.status !== 'pending_review' || reviewingCertificationId === detail.key}
+              onClick={() => detail ? void runReviewAction(detail, 'reject') : undefined}
+            >
               驳回
             </Button>
           </Space>
@@ -357,13 +404,13 @@ export function DisabilityCertificationAuditPage() {
       </Drawer>
 
       <ReviewLogDrawer
-        title="残疾人认证审核日志"
+        title="残疾证审核日志"
         open={isLogOpen}
         onClose={() => setIsLogOpen(false)}
         profileTitle="认证人资料"
-        logAriaLabel="残疾人认证审核日志列表"
+        logAriaLabel="残疾证审核日志列表"
         emptyDetailDescription="请选择认证记录查看审核日志"
-        emptyLogsDescription={`暂无审核日志，${API_PENDING_COPY}`}
+        emptyLogsDescription="暂无审核日志，待 API 接入"
         onPageChange={() => undefined}
         detail={logDetail ? buildDisabilityCertificationLogDetail(logDetail) : null}
       />

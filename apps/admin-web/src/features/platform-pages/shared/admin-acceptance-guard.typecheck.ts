@@ -207,9 +207,6 @@ if (DISABILITY_CERTIFICATION_AUDIT_SOURCE !== 'mock_shell') {
   'canReject',
   'materialFileUrl',
   'identityProofFileUrl',
-  'messageApi.success',
-  'approve(',
-  'reject(',
 ].forEach((forbiddenToken) => {
   if (
     disabilityCertificationAuditPageSource.includes(forbiddenToken) ||
@@ -220,12 +217,20 @@ if (DISABILITY_CERTIFICATION_AUDIT_SOURCE !== 'mock_shell') {
 });
 
 [
-  '当前为页面壳复用验证',
-  '不代表真实审核数据',
   '待 API 接入',
 ].forEach((requiredCopy) => {
   if (!disabilityCertificationAuditPageSource.includes(requiredCopy)) {
     throw new Error(`Acceptance guard: disability certification pending copy is missing: ${requiredCopy}`);
+  }
+});
+
+[
+  'disabilityCertificationAuditApi.approve',
+  'disabilityCertificationAuditApi.reject',
+  'runReviewAction',
+].forEach((requiredToken) => {
+  if (!disabilityCertificationAuditPageSource.includes(requiredToken)) {
+    throw new Error(`Acceptance guard: disability certification review action token is missing: ${requiredToken}`);
   }
 });
 

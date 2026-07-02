@@ -3,7 +3,7 @@
 import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
 
 export type DisabilityCertificationAuditStatus = 'pending_review' | 'approved' | 'rejected';
-export type DisabilityCertificationAuditTabKey = 'pending' | 'all';
+export type DisabilityCertificationAuditTabKey = 'pending' | 'all' | 'approved' | 'rejected';
 
 export type DisabilityCertificationAuditRow = {
   key: string;
@@ -38,6 +38,8 @@ export type DisabilityCertificationAuditListQuery = {
 export type DisabilityCertificationAuditAdapter = {
   list(query?: DisabilityCertificationAuditListQuery): Promise<DisabilityCertificationAuditRow[]>;
   detail(certificationId: string): Promise<DisabilityCertificationAuditDetail>;
+  approve(certificationId: string): Promise<DisabilityCertificationAuditDetail>;
+  reject(certificationId: string): Promise<DisabilityCertificationAuditDetail>;
 };
 
 export const DISABILITY_CERTIFICATION_AUDIT_SOURCE = 'mock_shell' as const;
@@ -56,6 +58,8 @@ export const DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT = {
 export const disabilityCertificationAuditTabs: Array<{ key: DisabilityCertificationAuditTabKey; label: string }> = [
   { key: 'pending', label: '待审核' },
   { key: 'all', label: '全部' },
+  { key: 'approved', label: '已通过' },
+  { key: 'rejected', label: '已驳回' },
 ];
 
 export const disabilityCertificationStatusLabelMap: Record<DisabilityCertificationAuditStatus, string> = {
@@ -68,7 +72,7 @@ export const disabilityCertificationStatusMetaMap: Record<DisabilityCertificatio
   pending_review: {
     label: disabilityCertificationStatusLabelMap.pending_review,
     tone: 'warning',
-    description: '页面壳 mock 状态：待真实残疾人认证审核 API 接入。',
+    description: '页面壳 mock 状态：待真实残疾证审核 API 接入。',
   },
   approved: {
     label: disabilityCertificationStatusLabelMap.approved,
@@ -84,7 +88,7 @@ export const disabilityCertificationStatusMetaMap: Record<DisabilityCertificatio
 
 export function getSafeDisabilityCertificationAuditErrorMessage(
   _error: unknown,
-  fallback = '残疾人认证审核加载失败，请稍后重试',
+  fallback = '残疾证审核加载失败，请稍后重试',
 ) {
   return fallback;
 }
@@ -200,6 +204,28 @@ function toRow(detail: DisabilityCertificationAuditDetail): DisabilityCertificat
   };
 }
 
+function getStatusByTab(tab?: DisabilityCertificationAuditTabKey): DisabilityCertificationAuditStatus | null {
+  if (tab === 'pending') {
+    return 'pending_review';
+  }
+
+  if (tab === 'approved' || tab === 'rejected') {
+    return tab;
+  }
+
+  return null;
+}
+
+function findMutableDetail(certificationId: string) {
+  const detail = disabilityCertificationAuditDetails.find((item) => item.key === certificationId);
+
+  if (!detail) {
+    throw new Error('认证记录不存在');
+  }
+
+  return detail;
+}
+
 export const disabilityCertificationAuditApi: DisabilityCertificationAuditAdapter = {
   async list(query = {}) {
     return disabilityCertificationAuditDetails
@@ -208,19 +234,37 @@ export const disabilityCertificationAuditApi: DisabilityCertificationAuditAdapte
           [detail.applicantName, detail.maskedMobile, detail.maskedCertificateNumber],
           query.keyword,
         ) &&
-        (query.status !== 'pending' || detail.status === 'pending_review') &&
+        (getStatusByTab(query.status) === null || detail.status === getStatusByTab(query.status)) &&
         inDateRange(detail.submittedAt, query.dateRange),
       )
       .map(toRow);
   },
 
   async detail(certificationId) {
-    const detail = disabilityCertificationAuditDetails.find((item) => item.key === certificationId);
+    return findMutableDetail(certificationId);
+  },
 
-    if (!detail) {
-      throw new Error('认证记录不存在');
+  async approve(certificationId) {
+    const detail = findMutableDetail(certificationId);
+
+    if (detail.status !== 'pending_review') {
+      return detail;
     }
 
+    detail.status = 'approved';
+    detail.reviewRemark = '页面壳 mock 审核通过；真实接口接入后由 API 写入审核结果。';
+    return detail;
+  },
+
+  async reject(certificationId) {
+    const detail = findMutableDetail(certificationId);
+
+    if (detail.status !== 'pending_review') {
+      return detail;
+    }
+
+    detail.status = 'rejected';
+    detail.reviewRemark = '页面壳 mock 审核驳回；真实接口接入后由 API 写入驳回原因。';
     return detail;
   },
 };

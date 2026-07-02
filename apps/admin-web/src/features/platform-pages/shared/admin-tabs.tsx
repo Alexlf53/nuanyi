@@ -7,6 +7,18 @@ export type AdminTabItem<TKey extends string = string> = {
   count?: number;
 };
 
+export type AdminTabCountMap<TKey extends string> = Partial<Record<TKey, number>>;
+
+export function withAdminTabCounts<TKey extends string>(
+  items: Array<Omit<AdminTabItem<TKey>, 'count'>>,
+  counts: AdminTabCountMap<TKey>,
+): Array<AdminTabItem<TKey>> {
+  return items.map((item) => ({
+    ...item,
+    count: counts[item.key] ?? 0,
+  }));
+}
+
 export function renderAdminTabLabel(label: string, count?: number) {
   return (
     <span className="admin-tab-label">

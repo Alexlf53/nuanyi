@@ -58,9 +58,9 @@ export const adminRouteMatrix = [
   {
     path: '/audit/disability-certifications',
     key: 'disability-certification-audit',
-    title: '残疾人认证审核',
-    breadcrumb: ['审核中心', '残疾人认证审核'],
-    menu: { section: 'audit', label: '残疾人认证审核' },
+    title: '残疾证审核',
+    breadcrumb: ['审核中心', '残疾证审核'],
+    menu: { section: 'audit', label: '残疾证审核' },
   },
   {
     path: '/leads',

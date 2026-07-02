@@ -58,16 +58,27 @@ if (pageSource.includes('admin-detail-field-grid') || pageSource.includes('admin
   throw new Error('Disability certification audit page must not hand-roll review detail layout.');
 }
 
-if (!pageSource.includes('待 API 接入') || !pageSource.includes('data-api-pending-copy')) {
-  throw new Error('Disability certification audit actions must stay disabled until API is integrated.');
+if (pageSource.includes('data-api-pending-copy')) {
+  throw new Error('Disability certification audit page must not keep the old pending API explanation row.');
 }
 
 if (!pageSource.includes('getSafeDisabilityCertificationAuditErrorMessage(error')) {
   throw new Error('Disability certification audit read failures must use safe Chinese error copy.');
 }
 
-if (pageSource.includes('messageApi.success') || pageSource.includes('approve(') || pageSource.includes('reject(')) {
-  throw new Error('Disability certification shell must not fake successful review actions.');
+[
+  'disabilityCertificationAuditApi.approve',
+  'disabilityCertificationAuditApi.reject',
+  'runReviewAction',
+  'reviewingCertificationId',
+].forEach((requiredToken) => {
+  if (!pageSource.includes(requiredToken)) {
+    throw new Error(`Disability certification pending shell must execute review actions through adapter: ${requiredToken}.`);
+  }
+});
+
+if (!adapterSource.includes('async approve') || !adapterSource.includes('async reject')) {
+  throw new Error('Disability certification mock adapter must own review action behavior until API contract lands.');
 }
 
 [
@@ -98,11 +109,8 @@ if (pageSource.includes('disability-cert-') || pageSource.includes('王明残疾
 });
 
 [
-  '当前为页面壳复用验证',
-  '不代表真实审核数据',
   '材料待 API 接入后展示',
   '不提供 mock 文件链接',
-  '真实审核类型、材料访问、日志分页和 RBAC 等待公共底座/API 契约收口',
 ].forEach((requiredCopy) => {
   if (!pageSource.includes(requiredCopy)) {
     throw new Error(`Disability certification shell must keep API pending copy: ${requiredCopy}.`);
@@ -156,8 +164,40 @@ if (!adminMenuRouteItems.some((item) => item.path === '/audit/disability-certifi
 }
 
 const tabKeys = disabilityCertificationAuditTabs.map((tab) => tab.key);
-if (tabKeys.join(',') !== 'pending,all') {
-  throw new Error('Disability certification audit shell must only expose pending/all tabs.');
+if (tabKeys.join(',') !== 'pending,all,approved,rejected') {
+  throw new Error('Disability certification audit shell must expose pending/all/approved/rejected tabs.');
+}
+
+const tabLabels = disabilityCertificationAuditTabs.map((tab) => tab.label);
+(['待审核', '已通过', '已驳回'] as const).forEach((requiredLabel) => {
+  if (!tabLabels.includes(requiredLabel)) {
+    throw new Error(`Disability certification audit tab label is missing: ${requiredLabel}.`);
+  }
+});
+
+if (!pageSource.includes('withAdminTabCounts(disabilityCertificationAuditTabs, tabCounts)')) {
+  throw new Error('Disability certification tabs must render count for every tab through shared helper.');
+}
+
+if (pageSource.includes('Form.Item label="审核状态"') || pageSource.includes('name="status"')) {
+  throw new Error('Disability certification audit filter must not duplicate status because tabs own status filtering.');
+}
+
+if (pageSource.includes('残疾人认证审核')) {
+  throw new Error('Disability certification page copy must use 残疾证审核 instead of 残疾人认证审核.');
+}
+
+if (!adminMenuRouteItems.some((item) => item.path === '/audit/disability-certifications' && item.label === '残疾证审核')) {
+  throw new Error('Audit menu must label disability certification route as 残疾证审核.');
+}
+
+const disabilityRouteMeta = adminRouteMeta['/audit/disability-certifications'];
+if (disabilityRouteMeta.title !== '残疾证审核' || !disabilityRouteMeta.breadcrumb.some((item) => item === '残疾证审核')) {
+  throw new Error('Disability certification route title/breadcrumb must use 残疾证审核.');
+}
+
+if (!pageSource.includes('admin-detail-footer')) {
+  throw new Error('Disability certification detail drawer must keep fixed centered footer action container.');
 }
 
 (['pending_review', 'approved', 'rejected'] as const).forEach((status) => {
@@ -171,15 +211,30 @@ if (!rows.length || !rows.every((row) => row.status === 'pending_review')) {
   throw new Error('Disability certification pending tab must filter pending review fixture rows.');
 }
 
+const approvedRows = await disabilityCertificationAuditApi.list({ status: 'approved' });
+if (!approvedRows.length || !approvedRows.every((row) => row.status === 'approved')) {
+  throw new Error('Disability certification approved tab must filter approved fixture rows.');
+}
+
+const rejectedRows = await disabilityCertificationAuditApi.list({ status: 'rejected' });
+if (!rejectedRows.length || !rejectedRows.every((row) => row.status === 'rejected')) {
+  throw new Error('Disability certification rejected tab must filter rejected fixture rows.');
+}
+
 const firstDetail = await disabilityCertificationAuditApi.detail(rows[0].key);
 const serializedDetail = JSON.stringify(firstDetail);
 if (serializedDetail.includes('身份证号') || !firstDetail.maskedCertificateNumber.includes('*')) {
   throw new Error('Disability certification shell must only expose masked certificate fields.');
 }
 
+const approvedDetail = await disabilityCertificationAuditApi.approve(firstDetail.key);
+if (approvedDetail.status !== 'approved') {
+  throw new Error('Disability certification pending review row must be approvable through the adapter.');
+}
+
 if (
   getSafeDisabilityCertificationAuditErrorMessage(new Error('raw internal url token')) !==
-  '残疾人认证审核加载失败，请稍后重试'
+  '残疾证审核加载失败，请稍后重试'
 ) {
   throw new Error('Disability certification audit errors must not expose raw error messages.');
 }

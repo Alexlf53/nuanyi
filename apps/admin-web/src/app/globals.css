@@ -306,9 +306,18 @@ nextjs-static-indicator-toast-wrapper {
 }
 
 .admin-tab-count {
-  color: inherit;
+  align-items: center;
+  background: #f2f4f7;
+  border: 1px solid #d9dee8;
+  border-radius: 999px;
+  color: #475467;
+  display: inline-flex;
   font-variant-numeric: tabular-nums;
-  font-weight: inherit;
+  font-weight: 600;
+  height: 20px;
+  justify-content: center;
+  min-width: 24px;
+  padding: 0 7px;
 }
 
 .admin-list-filter-row {
@@ -333,19 +342,47 @@ nextjs-static-indicator-toast-wrapper {
 .admin-table-actions {
   align-items: flex-start;
   display: inline-flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 96px;
+  max-width: 112px;
+  min-width: 112px;
+}
+
+.admin-table-actions .ant-space {
+  column-gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  width: 112px;
+}
+
+.admin-table-actions .ant-space-item {
+  flex: 0 0 52px;
+  min-width: 52px;
 }
 
 .admin-table-actions .ant-btn-link {
   height: auto;
+  justify-content: flex-start;
   padding: 0;
+  width: 52px;
 }
 
 .admin-table-action-row {
-  flex-wrap: nowrap;
-  white-space: nowrap;
+  white-space: normal;
+}
+
+.admin-review-detail-drawer .ant-drawer-footer,
+.admin-job-detail-drawer .ant-drawer-footer {
+  background: #fff;
+  bottom: 0;
+  position: sticky;
+  z-index: 1;
+}
+
+.admin-review-detail-drawer .admin-detail-footer,
+.admin-job-detail-drawer .admin-detail-footer {
+  display: flex;
+  justify-content: center;
+  width: 100%;
 }
 
 .admin-status-text {
