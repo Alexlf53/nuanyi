@@ -1,49 +1,36 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
-import StatusBadge from '@/components/StatusBadge.vue';
-import { createResumeEditForm, mapResumeEditFormToSaveRequest } from '@/adapters/miniapp-resume-api';
-import { loadCurrentResume, saveCurrentResume } from '@/adapters/resume-adapter';
+import { loadCurrentResume } from '@/adapters/resume-adapter';
 import { useLargeText } from '@/composables/useLargeText';
 import type { ResumeCenterViewModel } from '@/types/models';
 
 const resume = ref<ResumeCenterViewModel | undefined>();
 const loading = ref(true);
-const saving = ref(false);
-const form = reactive(createResumeEditForm());
 const { largeTextEnabled } = useLargeText();
 
-const missingItems = computed(() => resume.value?.completion.missingItems ?? []);
-const hasMissingItems = computed(() => missingItems.value.length > 0);
-const completionScore = computed(() => resume.value?.completion.score ?? 0);
-
-function syncForm() {
-  Object.assign(form, createResumeEditForm(resume.value));
-}
+const profileName = computed(() => resume.value?.basicInfo.name ?? '用户');
+const profileMeta = computed(() =>
+  [resume.value?.basicInfo.workYears, resume.value?.basicInfo.ageText, resume.value?.basicInfo.highestEducation]
+    .filter((item) => item && !item.includes('待补充'))
+    .join(' | ')
+);
+const skillList = computed(() => resume.value?.skills.length ? resume.value.skills : resume.value?.summary.skills ?? []);
+const contactItems = computed(() => [
+  { id: 'phone', icon: '▣', text: resume.value?.basicInfo.mobileMasked ?? '手机号待补充' },
+  { id: 'wechat', icon: '☁', text: resume.value?.basicInfo.wechatMasked ?? '微信待补充' }
+]);
 
 async function loadResume() {
   loading.value = true;
   resume.value = await loadCurrentResume();
-  syncForm();
   loading.value = false;
 }
 
 onLoad(loadResume);
 
-async function saveResume() {
-  if (saving.value) {
-    return;
-  }
-
-  saving.value = true;
-  const nextResume = await saveCurrentResume(mapResumeEditFormToSaveRequest(form));
-  saving.value = false;
-
-  if (nextResume) {
-    resume.value = nextResume;
-    syncForm();
-    uni.showToast({ title: '简历已保存', icon: 'none' });
-  }
+function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
+  uni.navigateTo({ url: `/pages/resume/edit?section=${section}&action=${action}` });
 }
 </script>
 
@@ -61,119 +48,86 @@ async function saveResume() {
     </view>
 
     <template v-else>
-      <view class="resume-page__content">
-        <view class="resume-page__summary ny-card">
-          <view class="resume-page__summary-head">
-            <view class="resume-page__identity">
-              <text class="resume-page__name">{{ resume.basicInfo.name }}</text>
-              <text class="resume-page__mobile">{{ resume.basicInfo.mobileMasked }}</text>
-            </view>
-            <StatusBadge :text="resume.disabilityInfo.disabilityAuthStatus" tone="warning" />
-          </view>
-
-          <view class="resume-page__completion-row">
-            <text class="resume-page__completion-label">简历完整度</text>
-            <text class="resume-page__completion-score">{{ completionScore }}%</text>
-          </view>
-          <view class="resume-page__progress" aria-label="简历完整度进度">
-            <view class="resume-page__progress-fill" :style="{ width: `${completionScore}%` }" />
-          </view>
-
-          <view class="resume-page__missing">
-            <text v-if="hasMissingItems" class="resume-page__missing-title">待补充</text>
-            <text v-else class="resume-page__missing-title">必填项已补齐</text>
-            <view v-if="hasMissingItems" class="resume-page__missing-list">
-              <text v-for="item in missingItems" :key="item" class="resume-page__missing-item">{{ item }}</text>
-            </view>
-            <text v-else class="resume-page__hint">当前必填项已满足投递前置要求，保存后会同步最新基础信息。</text>
-          </view>
+      <view class="resume-page__profile ny-card">
+        <view class="resume-page__avatar" aria-label="求职者头像">
+          <text>{{ profileName.slice(0, 1) || '用' }}</text>
         </view>
-
-        <view class="resume-page__section ny-card">
-          <view class="resume-page__section-head">
-            <text class="ny-section-title">基础信息</text>
-            <text class="resume-page__section-hint">姓名和手机号为投递前置必填项。</text>
+        <view class="resume-page__profile-main">
+          <view class="resume-page__profile-head">
+            <view class="resume-page__profile-copy">
+              <text class="resume-page__profile-name">{{ profileName }}</text>
+              <text class="resume-page__profile-meta">{{ profileMeta || '经验、年龄、学历待补充' }}</text>
+            </view>
+            <button class="resume-page__profile-edit" aria-label="编辑个人信息" @tap="openResumeEditor('basic')">编辑</button>
           </view>
-          <view class="resume-page__fields">
-            <label class="resume-page__field">
-              <text class="resume-page__label">姓名</text>
-              <input v-model="form.name" class="resume-page__input" type="text" placeholder="请输入姓名" />
-              <text class="resume-page__field-hint">请填写与实名认证一致的姓名。</text>
-            </label>
-            <label class="resume-page__field">
-              <text class="resume-page__label">手机号</text>
-              <input v-model="form.mobile" class="resume-page__input" type="number" placeholder="请输入手机号" />
-              <text class="resume-page__field-hint">企业无法直接看到完整号码，联系信息由平台规则保护。</text>
-            </label>
-          </view>
-          <view class="resume-page__fact-list">
-            <view class="resume-page__fact-row">
-              <text class="resume-page__fact-label">最高学历</text>
-              <text class="resume-page__fact-value">{{ resume.basicInfo.highestEducation }}</text>
+          <view class="resume-page__contacts" aria-label="联系方式">
+            <view v-for="item in contactItems" :key="item.id" class="resume-page__contact-item">
+              <text class="resume-page__contact-icon">{{ item.icon }}</text>
+              <text class="resume-page__contact-text">{{ item.text }}</text>
             </view>
-            <view class="resume-page__fact-row">
-              <text class="resume-page__fact-label">工作年限</text>
-              <text class="resume-page__fact-value">{{ resume.basicInfo.workYears }}</text>
-            </view>
-            <view class="resume-page__fact-row">
-              <text class="resume-page__fact-label">残疾情况</text>
-              <text class="resume-page__fact-value">{{ resume.disabilityInfo.disabilityType }} · {{ resume.disabilityInfo.disabilityLevel }}</text>
-            </view>
-          </view>
-        </view>
-
-        <view class="resume-page__section ny-card">
-          <view class="resume-page__section-head">
-            <text class="ny-section-title">求职期望</text>
-            <text class="resume-page__section-hint">投递时以 API 返回的当前简历信息为准。</text>
-          </view>
-          <template v-if="resume.expectation">
-            <view class="resume-page__fact-list">
-              <view class="resume-page__fact-row">
-                <text class="resume-page__fact-label">期望职位</text>
-                <text class="resume-page__fact-value">{{ resume.expectation.title }}</text>
-              </view>
-              <view class="resume-page__fact-row">
-                <text class="resume-page__fact-label">工作城市</text>
-                <text class="resume-page__fact-value">{{ resume.expectation.cities.join('、') || '城市待补充' }}</text>
-              </view>
-              <view class="resume-page__fact-row">
-                <text class="resume-page__fact-label">期望薪资</text>
-                <text class="resume-page__fact-value">{{ resume.expectation.salaryExpectation }}</text>
-              </view>
-            </view>
-          </template>
-          <text v-else class="resume-page__body">求职期望待补充</text>
-        </view>
-
-        <view class="resume-page__section ny-card">
-          <view class="resume-page__section-head">
-            <text class="ny-section-title">经历与附件</text>
-            <text class="resume-page__section-hint">教育、工作经历和附件信息暂由简历 API 汇总展示。</text>
-          </view>
-          <view class="resume-page__fact-list">
-            <view class="resume-page__fact-row">
-              <text class="resume-page__fact-label">教育经历</text>
-              <text class="resume-page__fact-value">{{ resume.summary.educationCount }} 条</text>
-            </view>
-            <view class="resume-page__fact-row">
-              <text class="resume-page__fact-label">工作经历</text>
-              <text class="resume-page__fact-value">{{ resume.summary.workCount }} 条</text>
-            </view>
-            <view class="resume-page__fact-row">
-              <text class="resume-page__fact-label">附件简历</text>
-              <text class="resume-page__fact-value">{{ resume.summary.attachmentCount }} 份</text>
-            </view>
-          </view>
-          <view v-if="resume.summary.skills.length" class="resume-page__tags">
-            <text v-for="skill in resume.summary.skills" :key="skill" class="resume-page__tag">{{ skill }}</text>
           </view>
         </view>
       </view>
 
-      <view class="resume-page__action-bar" aria-label="简历编辑操作">
-        <button class="ny-plain-button resume-page__secondary-action" :disabled="saving" @tap="loadResume">重新加载</button>
-        <button class="ny-primary-button resume-page__primary-action" :disabled="saving" @tap="saveResume">{{ saving ? '保存中' : '保存基础信息' }}</button>
+      <view class="resume-page__section ny-card" @tap="openResumeEditor('advantage')">
+        <view class="resume-page__section-head">
+          <text class="ny-section-title">个人优势</text>
+          <button class="resume-page__text-button" aria-label="编辑个人优势" @tap.stop="openResumeEditor('advantage')">编辑</button>
+        </view>
+        <text class="resume-page__body">{{ resume.personalAdvantage || '个人优势待补充，点击编辑完善。' }}</text>
+      </view>
+
+      <view class="resume-page__section ny-card">
+        <view class="resume-page__section-head">
+          <text class="ny-section-title">工作经历</text>
+          <button class="resume-page__add-button" aria-label="新增工作经历" @tap="openResumeEditor('work', 'add')">
+            <text class="resume-page__add-icon">+</text>
+          </button>
+        </view>
+        <view v-for="item in resume.workExperiences" :key="item.id" class="resume-page__experience-row" @tap="openResumeEditor('work')">
+          <view class="resume-page__experience-copy">
+            <text class="resume-page__experience-title">{{ item.organization }}</text>
+            <text class="resume-page__meta">{{ item.title }} · {{ item.period }}</text>
+            <text class="resume-page__body">{{ item.summary }}</text>
+          </view>
+          <text class="resume-page__chevron">›</text>
+        </view>
+        <view v-if="!resume.workExperiences.length" class="resume-page__empty-line">
+          <text>工作经历待补充，可点击右上角新增。</text>
+        </view>
+      </view>
+
+      <view class="resume-page__section ny-card">
+        <view class="resume-page__section-head">
+          <text class="ny-section-title">教育经历</text>
+          <button class="resume-page__add-button" aria-label="新增教育经历" @tap="openResumeEditor('education', 'add')">
+            <text class="resume-page__add-icon">+</text>
+          </button>
+        </view>
+        <template v-if="resume.educationExperiences.length">
+          <view v-for="item in resume.educationExperiences" :key="item.id" class="resume-page__experience-row" @tap="openResumeEditor('education')">
+            <view class="resume-page__experience-copy">
+              <text class="resume-page__experience-title">{{ item.organization }}</text>
+              <text class="resume-page__meta">{{ item.period }} · {{ item.title }}</text>
+              <text class="resume-page__body">{{ item.summary }}</text>
+            </view>
+            <text class="resume-page__chevron">›</text>
+          </view>
+        </template>
+        <view v-else class="resume-page__empty-line">
+          <text>教育经历待补充，可点击右上角新增。</text>
+        </view>
+      </view>
+
+      <view class="resume-page__section ny-card" @tap="openResumeEditor('skills')">
+        <view class="resume-page__section-head">
+          <text class="ny-section-title">技能</text>
+          <button class="resume-page__text-button" aria-label="编辑技能" @tap.stop="openResumeEditor('skills')">编辑</button>
+        </view>
+        <view v-if="skillList.length" class="resume-page__tags">
+          <text v-for="skill in skillList" :key="skill" class="resume-page__tag">{{ skill }}</text>
+        </view>
+        <text v-else class="resume-page__body">技能待补充，点击编辑完善。</text>
       </view>
     </template>
   </view>
@@ -181,258 +135,230 @@ async function saveResume() {
 
 <style scoped lang="scss">
 .resume-page {
-  --resume-action-bar-space: 152rpx;
-
   display: flex;
   flex-direction: column;
   gap: var(--ny-space-3);
-  padding: 20rpx var(--ny-page-padding-x) calc(var(--resume-action-bar-space) + env(safe-area-inset-bottom));
+  padding: 20rpx var(--ny-page-padding-x) calc(var(--ny-page-padding-bottom) + env(safe-area-inset-bottom));
 }
 
-.resume-page__content {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ny-space-3);
-}
-
-.resume-page__summary,
+.resume-page__profile,
 .resume-page__section,
 .resume-page__empty {
   display: flex;
   flex-direction: column;
-  gap: 24rpx;
-  padding: 32rpx;
+  gap: 28rpx;
+  padding: 36rpx 32rpx;
 }
 
-.resume-page__empty {
-  margin-top: 20rpx;
+.resume-page__profile {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 28rpx;
 }
 
-.resume-page__empty-title,
-.resume-page__name {
-  color: var(--ny-color-title);
-  font-size: var(--ny-font-title-size);
+.resume-page__avatar {
+  display: flex;
+  width: 112rpx;
+  height: 112rpx;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: var(--ny-radius-pill);
+  background: var(--ny-color-primary-light);
+  color: var(--ny-color-primary);
+  font-size: 40rpx;
   font-weight: 900;
-  line-height: var(--ny-font-title-line);
+  line-height: 48rpx;
 }
 
-.resume-page__empty-desc,
-.resume-page__mobile,
-.resume-page__body,
-.resume-page__missing-item,
-.resume-page__hint,
-.resume-page__section-hint,
-.resume-page__field-hint {
+.resume-page__profile-main,
+.resume-page__profile-copy,
+.resume-page__experience-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.resume-page__profile-main {
+  gap: 20rpx;
+}
+
+.resume-page__profile-head,
+.resume-page__section-head,
+.resume-page__experience-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.resume-page__profile-copy {
+  gap: 8rpx;
+}
+
+.resume-page__profile-name,
+.resume-page__empty-title {
+  color: var(--ny-color-title);
+  font-size: 42rpx;
+  font-weight: 900;
+  line-height: 56rpx;
+}
+
+.resume-page__profile-meta,
+.resume-page__empty-desc {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-secondary-size);
   line-height: var(--ny-font-secondary-line);
 }
 
-.resume-page__summary-head,
-.resume-page__completion-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20rpx;
-}
-
-.resume-page__identity {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: 6rpx;
-}
-
-.resume-page__completion-label,
-.resume-page__completion-score,
-.resume-page__missing-title,
-.resume-page__label,
-.resume-page__fact-label {
-  color: var(--ny-color-title);
-  font-size: var(--ny-font-body-size);
-  font-weight: 800;
-  line-height: var(--ny-font-body-line);
-}
-
-.resume-page__completion-score {
-  color: var(--ny-color-primary);
-}
-
-.resume-page__progress {
-  overflow: hidden;
-  height: 18rpx;
-  border-radius: var(--ny-radius-pill);
-  background: var(--ny-color-filter-bg);
-}
-
-.resume-page__progress-fill {
-  height: 100%;
-  border-radius: var(--ny-radius-pill);
-  background: var(--ny-color-primary);
-}
-
-.resume-page__missing,
-.resume-page__fields,
-.resume-page__fact-list,
-.resume-page__section-head {
-  display: flex;
-  flex-direction: column;
-  gap: 14rpx;
-}
-
-.resume-page__missing-list,
-.resume-page__tags {
+.resume-page__contacts {
   display: flex;
   flex-wrap: wrap;
-  gap: 12rpx;
+  gap: 20rpx 36rpx;
 }
 
-.resume-page__missing-item,
-.resume-page__tag {
-  border-radius: var(--ny-radius-control);
-  background: var(--ny-color-filter-bg);
-  padding: 8rpx 18rpx;
-}
-
-.resume-page__field {
+.resume-page__contact-item {
   display: flex;
-  flex-direction: column;
+  min-width: 0;
+  align-items: center;
   gap: 10rpx;
 }
 
-.resume-page__input {
-  min-height: 96rpx;
-  border: 1rpx solid var(--ny-color-border);
-  border-radius: var(--ny-radius-control);
-  background: var(--ny-color-card-bg);
-  color: var(--ny-color-text-primary);
-  font-size: var(--ny-font-body-size);
-  line-height: var(--ny-font-body-line);
-  padding: 0 24rpx;
+.resume-page__contact-icon {
+  color: var(--ny-color-text-light);
+  font-size: 28rpx;
+  line-height: 32rpx;
 }
 
-.resume-page__fact-row {
+.resume-page__contact-text {
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-secondary-size);
+  line-height: var(--ny-font-secondary-line);
+}
+
+.resume-page__profile-edit::after,
+.resume-page__add-button::after {
+  border: 0;
+}
+
+.resume-page__meta,
+.resume-page__empty-line {
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
+.resume-page__body {
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-secondary-size);
+  line-height: var(--ny-font-secondary-line);
+}
+
+.resume-page__experience-title {
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-secondary-size);
+  font-weight: 800;
+  line-height: var(--ny-font-secondary-line);
+}
+
+.resume-page__profile-edit,
+.resume-page__text-button {
+  flex-shrink: 0;
+  margin: -18rpx -18rpx -18rpx auto;
+  padding: 0 18rpx;
+  border: 0;
+  background: transparent;
+  color: var(--ny-color-primary);
+  font-size: var(--ny-font-assist-size);
+  font-weight: 800;
+  line-height: 88rpx;
+}
+
+.resume-page__tags {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 24rpx;
-  border-top: 1rpx solid var(--ny-color-border);
-  padding-top: 18rpx;
+  flex-wrap: wrap;
+  gap: 14rpx;
 }
 
-.resume-page__fact-row:first-child {
+.resume-page__tag {
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-color-filter-bg);
+  color: #5f666d;
+  font-size: var(--ny-font-tag-size);
+  line-height: var(--ny-font-tag-line);
+  padding: 8rpx 18rpx;
+}
+
+.resume-page__experience-row {
+  border-top: 1rpx solid var(--ny-color-border);
+  padding-top: 24rpx;
+}
+
+.resume-page__experience-row:first-of-type {
   border-top: 0;
   padding-top: 0;
 }
 
-.resume-page__fact-label {
-  width: 168rpx;
-  flex: 0 0 168rpx;
+.resume-page__chevron {
+  flex-shrink: 0;
+  color: var(--ny-color-text-light);
+  font-size: 44rpx;
+  line-height: 52rpx;
 }
 
-.resume-page__fact-value {
-  min-width: 0;
-  flex: 1;
-  color: var(--ny-color-text-secondary);
-  font-size: var(--ny-font-secondary-size);
-  line-height: var(--ny-font-secondary-line);
-  text-align: right;
-  word-break: break-all;
-}
-
-.resume-page__tag {
-  color: var(--ny-color-text-secondary);
-  font-size: var(--ny-font-tag-size);
-  line-height: var(--ny-font-tag-line);
-}
-
-.resume-page__action-bar {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 40;
+.resume-page__add-button {
   display: flex;
-  flex-direction: row;
+  width: 88rpx;
+  height: 88rpx;
   align-items: center;
-  gap: 20rpx;
-  min-height: 88rpx;
-  padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
-  border-top: 1rpx solid var(--ny-color-border-strong);
-  background: #ffffff;
-  box-shadow: 0 -4rpx 8rpx rgba(17, 24, 32, 0.04);
-  isolation: isolate;
+  justify-content: center;
+  flex-shrink: 0;
+  margin: -18rpx -18rpx -18rpx auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
-.resume-page__secondary-action,
-.resume-page__primary-action {
-  min-width: 0;
-  min-height: 88rpx;
-  margin: 0;
-  border-radius: var(--ny-radius-control);
-  font-size: var(--ny-font-secondary-size);
-  font-weight: 800;
-  line-height: 88rpx;
-  text-align: center;
-}
-
-.resume-page__secondary-action {
-  flex: 0 0 240rpx;
-}
-
-.resume-page__primary-action {
-  flex: 1;
-}
-
-.resume-page__primary-action[disabled],
-.resume-page__secondary-action[disabled] {
-  opacity: 0.62;
+.resume-page__add-icon {
+  display: flex;
+  width: 52rpx;
+  height: 52rpx;
+  align-items: center;
+  justify-content: center;
+  border: 3rpx solid var(--ny-color-text-muted);
+  border-radius: var(--ny-radius-pill);
+  color: var(--ny-color-text-muted);
+  font-size: 36rpx;
+  font-weight: 700;
+  line-height: 52rpx;
 }
 
 .ny-large-text.resume-page {
-  --resume-action-bar-space: 172rpx;
-
-  gap: 28rpx;
-  padding: 24rpx 24rpx calc(var(--resume-action-bar-space) + env(safe-area-inset-bottom));
+  gap: 32rpx;
+  padding: 24rpx 32rpx calc(var(--ny-page-padding-bottom) + env(safe-area-inset-bottom));
 }
 
-.ny-large-text.resume-page .resume-page__summary,
+.ny-large-text.resume-page .resume-page__profile,
 .ny-large-text.resume-page .resume-page__section,
 .ny-large-text.resume-page .resume-page__empty {
-  gap: 32rpx;
+  gap: 28rpx;
   padding: 40rpx 32rpx;
 }
 
-.ny-large-text.resume-page .resume-page__summary-head,
-.ny-large-text.resume-page .resume-page__completion-row,
-.ny-large-text.resume-page .resume-page__fact-row {
+.ny-large-text.resume-page .resume-page__profile {
   flex-direction: column;
 }
 
-.ny-large-text.resume-page .resume-page__fact-label {
-  width: auto;
-  flex: none;
+.ny-large-text.resume-page .resume-page__avatar {
+  width: 124rpx;
+  height: 124rpx;
+  font-size: 44rpx;
+  line-height: 52rpx;
 }
 
-.ny-large-text.resume-page .resume-page__fact-value {
-  text-align: left;
-}
-
-.ny-large-text.resume-page .resume-page__secondary-action {
-  flex-basis: 248rpx;
-}
-
-.ny-large-text.resume-page .resume-page__action-bar {
-  flex-direction: row;
-  gap: 20rpx;
-  padding: 22rpx 32rpx calc(22rpx + env(safe-area-inset-bottom));
-}
-
-.ny-large-text.resume-page .resume-page__secondary-action,
-.ny-large-text.resume-page .resume-page__primary-action {
-  min-height: 96rpx;
-  font-size: var(--ny-font-body-size);
-  line-height: 96rpx;
+.ny-large-text.resume-page .resume-page__profile-name {
+  font-size: var(--ny-font-section-size);
+  line-height: var(--ny-font-section-line);
 }
 </style>

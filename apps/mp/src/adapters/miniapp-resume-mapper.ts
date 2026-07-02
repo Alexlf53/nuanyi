@@ -15,6 +15,7 @@ export interface ResumeBasicInfoDto {
   name?: string;
   mobile?: string;
   mobileMasked?: string;
+  wechat?: string;
   gender?: string;
   birthMonth?: string;
   highestEducation?: string;
@@ -92,6 +93,28 @@ function normalizeScore(score?: number) {
   return Math.max(0, Math.min(100, Math.round(score)));
 }
 
+function maskWechat(value?: string) {
+  const text = firstText(value);
+  if (!text) {
+    return '微信待补充';
+  }
+
+  if (text.length <= 5) {
+    return text;
+  }
+
+  return `${text.slice(0, 3)}***${text.slice(-2)}`;
+}
+
+function formatBirthMonthToAge(birthMonth?: string) {
+  const year = Number.parseInt(birthMonth?.slice(0, 4) ?? '', 10);
+  if (!Number.isFinite(year)) {
+    return '年龄待补充';
+  }
+
+  return `${Math.max(new Date().getFullYear() - year, 0)}岁`;
+}
+
 function unwrapResumeResponse(response: MiniappResumeResponse): MiniappResumeDto | undefined {
   if ('success' in response && response.success === false) {
     return undefined;
@@ -116,8 +139,10 @@ export function mapMiniappResumeResponse(response: MiniappResumeResponse): Resum
     missingItems: dto.missingRequiredFields ?? []
   };
   const expectation = dto.jobExpectations?.[0];
-  const educationCount = dto.experienceSummary?.educationExperiences?.length ?? 0;
-  const workCount = dto.experienceSummary?.workExperiences?.length ?? 0;
+  const educationExperiences = dto.experienceSummary?.educationExperiences ?? [];
+  const workExperiences = dto.experienceSummary?.workExperiences ?? [];
+  const educationCount = educationExperiences.length;
+  const workCount = workExperiences.length;
   const skills = normalizeTexts(dto.experienceSummary?.skills);
 
   return {
@@ -127,9 +152,29 @@ export function mapMiniappResumeResponse(response: MiniappResumeResponse): Resum
       name: firstText(basicInfo.name) ?? '姓名待补充',
       mobile: firstText(basicInfo.mobile),
       mobileMasked: firstText(basicInfo.mobileMasked, basicInfo.mobile) ?? '手机号待补充',
+      wechatMasked: maskWechat(basicInfo.wechat),
+      genderText: firstText(basicInfo.gender) ?? '性别待补充',
+      ageText: formatBirthMonthToAge(basicInfo.birthMonth),
       highestEducation: firstText(basicInfo.highestEducation) ?? '学历待补充',
-      workYears: firstText(basicInfo.workYears) ?? '工作年限待补充'
+      workYears: firstText(basicInfo.workYears) ?? '工作年限待补充',
+      city: firstText(expectation?.cities?.[0]) ?? '城市待补充'
     },
+    personalAdvantage: firstText(workExperiences[0]?.description) ?? '个人优势待补充，点击编辑完善。',
+    workExperiences: workExperiences.map((item, index) => ({
+      id: `work-${index + 1}`,
+      title: firstText(item.title) ?? '工作经历',
+      organization: firstText(item.company) ?? '公司待补充',
+      period: '时间待补充',
+      summary: firstText(item.description) ?? '工作内容待补充'
+    })),
+    educationExperiences: educationExperiences.map((item, index) => ({
+      id: `education-${index + 1}`,
+      title: firstText(item.degree, item.major) ?? '教育经历',
+      organization: firstText(item.school) ?? '学校待补充',
+      period: '时间待补充',
+      summary: firstText(item.major) ?? '专业待补充'
+    })),
+    skills,
     disabilityInfo: {
       disabilityType: firstText(dto.disabilityInfo?.disabilityType) ?? '残疾类别待补充',
       disabilityLevel: firstText(dto.disabilityInfo?.disabilityLevel) ?? '等级待补充',

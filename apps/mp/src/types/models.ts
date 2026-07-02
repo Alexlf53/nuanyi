@@ -81,6 +81,14 @@ export interface ApplicationCheckItem {
   mockAction: MockNavigationTarget;
 }
 
+export interface ResumeExperienceSummary {
+  id: string;
+  title: string;
+  organization: string;
+  period: string;
+  summary: string;
+}
+
 export interface ApplicationRecord {
   id: string;
   job: Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'workDistrict'>;
@@ -180,9 +188,17 @@ export interface ResumeCenterViewModel {
     name: string;
     mobile?: string;
     mobileMasked: string;
+    wechatMasked: string;
+    genderText: string;
+    ageText: string;
     highestEducation: string;
     workYears: string;
+    city: string;
   };
+  personalAdvantage: string;
+  workExperiences: ResumeExperienceSummary[];
+  educationExperiences: ResumeExperienceSummary[];
+  skills: string[];
   disabilityInfo: {
     disabilityType: string;
     disabilityLevel: string;
