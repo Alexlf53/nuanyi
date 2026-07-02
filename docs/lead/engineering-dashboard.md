@@ -31,7 +31,7 @@
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
 | 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 面试 read API-first、详情 Drawer、字段缺口 polish 和面试动作 API 已进入 `main`；下一重点梳理再次邀约表单/API 输入缺口。 |
 | 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 投递线索池、审核共享壳、残疾人认证页壳、线索动作反馈/E2E polish 已进入 `main`；下一重点准备残疾人认证真实审核接入边界。 |
-| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 简历/投递/线索/面试 API 主线、Prisma schema/migration history 和 Prisma read adapter 已进入 `main`；下一重点切 read-only HTTP path async wiring。 |
+| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 简历/投递/线索/面试 API 主线、Prisma schema/migration history、read adapter 和 read-only HTTP wiring 已进入 `main`；下一重点切 Prisma 写事务 UOW。 |
 | 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 小程序简历、投递、记录、面试 read、详情 polish、求职者面试接受/拒绝动作和投递/面试 E2E polish 已进入 `main`；下一重点梳理残疾人认证入口/API 缺口。 |
 
 ## 3. 当前闭环状态
@@ -96,11 +96,13 @@
     - `fdaa365` 企业端简历/面试验收守卫与回归清单。
     - `942baf8` 平台端审核壳组件化边界准备。
     - `95b3dc5` 小程序残疾人认证入口 UX polish。
+    - `343b82b` API 投递/面试/线索 read-only HTTP/BFF path 接入 Prisma read provider。
 33. 最新批次主集成验证已通过：API contract/test/typecheck/lint/build，小程序 interview guards/lint/typecheck/build/build:mp-weixin，企业端 typecheck/lint/build，平台端 typecheck/lint/build，`git diff --check` 和冲突标记扫描。本次平台/小程序集成后复跑：`@nuanyi/admin-web typecheck/lint/build`、小程序 interview actions/read/message/application guards、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`。本次 API schema 集成后复跑：`@nuanyi/api resume-lead-contract/test/typecheck/lint/build`、`prisma validate`、`git diff --check`。本次企业/平台集成后复跑：`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`、`git diff --check`。本次小程序 E2E polish 集成后复跑：四个小程序 source guard、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、`git diff --check`。本次 API Job migration drift 集成后复跑：`@nuanyi/api resume-lead-contract/test/typecheck/lint/build`、`prisma validate`、`git diff --check`。
 34. 本次企业/平台最新集成后复跑：`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`、`git diff --check`。企业 lint 同时覆盖时间筛选、简历字段字典、投递动作边界和面试状态守卫。
 35. 本次小程序残疾人认证入口缺口规格集成后复跑：`verify-miniapp-disability-cert-entry-source`、`verify-miniapp-request-boundary`、`verify-miniapp-resume-api-source`、`verify-miniapp-resume-api-mapper`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、`git diff --check`。源提交文档前三行尾空格已在主集成提交中顺手修正。
 36. 本次 API Prisma read adapter 集成后复跑：`@nuanyi/api resume-lead-contract/test/typecheck/lint/build`、`git diff --check`。本刀只落 read adapter/provider 边界，HTTP read path 尚未切到 Prisma。
 37. 本次企业/平台/小程序最新集成后复跑：`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`、`@nuanyi/mp typecheck/lint/build/build:mp-weixin`、小程序残疾人认证入口/request boundary source guards、`git diff --check`。
+38. 本次 API read wiring 集成后复跑：`@nuanyi/api resume-lead-contract/test/typecheck/lint/build`、`git diff --check`。写路径仍未 Prisma 化，下一刀单独切 UOW。
 
 ## 3.1 双轨节奏
 
@@ -117,7 +119,7 @@
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小习 | `API-INTERVIEW-PRISMA-READ-WIRING-01` | 把企业投递、企业面试、小程序面试、平台线索池 read-only path async 化并接入 `RESUME_LEAD_PRISMA_READ_REPOSITORY`；provider 为 `null` 时保留 dev in-memory fallback，不混写事务、RBAC/session、foundation audit-log 或 DTO/状态机变更。 |
+| 小习 | `API-APPLICATION-PRISMA-WRITE-UOW-01` | 只做投递创建、面试动作、线索动作的 Prisma 写事务和 status history/follow record 原子写入；不混 RBAC/session、foundation audit-log、残疾人认证契约或 shared-kernel DTO/状态机变更。 |
 | 小蒋 | 待派 | 等 API/shared-kernel 收口再次邀约正式表单契约或残疾人认证共享契约；未收口前不自造字段。 |
 | 小毛 | 待派 | 等 API/shared-kernel 定残疾人认证状态、DTO、权限、日志和材料访问契约；未收口前不接真实接口。 |
 | 小邓 | 待派 | 等 API/shared-kernel 定残疾人认证当前详情 DTO、材料上传/访问和审核结果；未收口前不上传材料、不展示审核进度。 |
