@@ -13,6 +13,7 @@ const checkSource = readSource('src/pages/applications/check.vue');
 const recordsSource = readSource('src/pages/records/index.vue');
 const recordCardSource = readSource('src/components/records/RecordCard.vue');
 const detailSource = readSource('src/pages/applications/detail.vue');
+const applicationInterviewSectionSource = readSource('src/components/applications/ApplicationInterviewSection.vue');
 const storeSource = readSource('src/adapters/miniapp-application-record-store.ts');
 const mapperSource = readSource('src/adapters/miniapp-application-record-mapper.ts');
 const fixtureSource = readSource('src/adapters/fixtures/records.fixture.ts');
@@ -33,15 +34,15 @@ assert.match(interviewStatusSource, /pending_confirmation[\s\S]*accepted[\s\S]*r
 assert.match(recordsSource, /<RecordCard/, 'records page must render record cards through presentation component');
 assert.match(recordCardSource, /item\.interview\.statusView\.description/, 'records application list must show adapter-mapped interview progress summary');
 assert.match(recordCardSource, /interview\.statusView\.label/, 'records interview tab must render adapter-mapped interview status label');
-assert.match(detailSource, /interview\.statusView\.label/, 'application detail must render adapter-mapped interview status label');
-assert.match(detailSource, /application\.interview\.status === ['"]pending_confirmation['"]/, 'application detail actions must be gated by pending confirmation only');
+assert.match(applicationInterviewSectionSource, /interview\.statusView\.label/, 'application detail must render adapter-mapped interview status label');
+assert.match(applicationInterviewSectionSource, /application\.interview\.status === ['"]pending_confirmation['"]/, 'application detail actions must be gated by pending confirmation only');
 assert.match(detailSource, /submitInterviewAction/, 'application detail must submit interview actions through page handler');
 assert.match(fixtureSource, /pending_confirmation/, 'fixtures must cover pending confirmation interview status');
 assert.match(fixtureSource, /pending_interview/, 'fixtures must cover pending interview status');
 assert.match(fixtureSource, /passed|not_passed/, 'fixtures must cover terminal interview result status');
-assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${detailSource}`, /uni\.request/, 'application pages must not call uni.request directly');
+assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${detailSource}\n${applicationInterviewSectionSource}`, /uni\.request/, 'application pages must not call uni.request directly');
 assert.doesNotMatch(`${recordsSource}\n${recordCardSource}`, /面试待确认/, 'records page must not hardcode interview pending-confirmation copy');
-assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${detailSource}\n${storeSource}\n${mapperSource}\n${fixtureSource}\n${interviewStatusSource}`, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'application records must not expose platform lead pool states');
-assert.doesNotMatch(`${recordsSource}\n${recordCardSource}\n${detailSource}\n${fixtureSource}\n${interviewStatusSource}`, /no_show|爽约|已爽约/, 'miniapp interview display must not expose no-show wording');
+assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${detailSource}\n${applicationInterviewSectionSource}\n${storeSource}\n${mapperSource}\n${fixtureSource}\n${interviewStatusSource}`, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'application records must not expose platform lead pool states');
+assert.doesNotMatch(`${recordsSource}\n${recordCardSource}\n${detailSource}\n${applicationInterviewSectionSource}\n${fixtureSource}\n${interviewStatusSource}`, /no_show|爽约|已爽约/, 'miniapp interview display must not expose no-show wording');
 
 console.info('miniapp application record source verification passed');

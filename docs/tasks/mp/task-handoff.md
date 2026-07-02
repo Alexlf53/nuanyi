@@ -16,8 +16,8 @@
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
 | 当前分支 | `refactor/mp-page-presentation-split-20260702` |
 | 当前主线 | 小程序健康闸口展示组件拆分任务包 |
-| 当前任务 | `MP-JOBS-PAGE-COMPONENT-SPLIT-01 职位页组件拆分` |
-| 任务状态 | 进行中：已完成 `MP-RECORDS-PAGE-COMPONENT-SPLIT-01` commit `1185973`，记录页从 386 行降到 180 行；本刀已完成职位页顶部筛选区和职位列表展示组件拆分，`jobs/index.vue` 从 369 行降到 80 行；不改 job adapter、不改薪资文案口径、不改页面行为；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 当前任务 | `MP-APPLICATION-DETAIL-PRESENTATION-SPLIT-01 投递详情展示拆分` |
+| 任务状态 | 进行中：已完成 `MP-RECORDS-PAGE-COMPONENT-SPLIT-01` commit `1185973`、`MP-JOBS-PAGE-COMPONENT-SPLIT-01` commit `5053af8`；本刀已完成投递详情摘要、时间线、面试进展/动作、简历快照展示组件拆分，`applications/detail.vue` 从 345 行降到 130 行；动作仍由页面 handler 调用 `interview-adapter`，不改状态机；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -81,6 +81,8 @@ git diff --check
 
 结果：通过。
 
+Commit：`5053af8 refactor(mp): split jobs page presentation components`。
+
 Commit：`1185973 refactor(mp): split records page presentation components`。
 
 ### 4. 风险和后续
@@ -135,6 +137,62 @@ git diff --check
 1. `JobCard.vue` 未改，薪资范围展示仍由原组件渲染。
 2. 本刀未跑 `build:mp-weixin`，整包收口前统一跑完整验证并重建预览目录。
 3. 后续继续拆 `applications/detail.vue`。
+
+## MP-APPLICATION-DETAIL-PRESENTATION-SPLIT-01 投递详情展示拆分
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+拆 `apps/mp/src/pages/applications/detail.vue` 的投递详情展示块和面试动作展示块。动作仍通过 adapter；不改状态机。
+
+边界：
+
+1. 不改 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
+2. 不改面试状态机，不新增/删除状态枚举。
+3. 页面不得直连 `uni.request` 或拼 action API。
+4. 不假造消息已读，不展示平台线索池状态，不出现 `no_show/爽约/已爽约`。
+
+### 2. 实际改动
+
+1. `apps/mp/src/components/applications/ApplicationSummaryCard.vue`
+   - 承接投递摘要、职位、企业、薪资和投递状态展示。
+2. `apps/mp/src/components/applications/ApplicationTimeline.vue`
+   - 承接进度时间线展示。
+3. `apps/mp/src/components/applications/ApplicationInterviewSection.vue`
+   - 承接面试状态、时间/方式/地点/联系人、接受/拒绝按钮、提交中说明、空面试进展。
+   - 按钮只 emit `accept/reject/refresh`，真实动作仍由页面 handler 调用 `interview-adapter`。
+   - `pending_confirmation` 才展示接受/拒绝按钮。
+4. `apps/mp/src/components/applications/ApplicationResumeSnapshot.vue`
+   - 承接简历快照展示和查看入口事件。
+5. `apps/mp/src/pages/applications/detail.vue`
+   - 保留路由读取、详情刷新、fallback、提交动作和 adapter 调用。
+   - 行数从 345 行降到 130 行。
+6. `apps/mp/scripts/verify-miniapp-interview-actions-source.ts`
+   - guard 同步组件化边界：详情页必须渲染面试组件，面试组件必须守住 `pending_confirmation`、提交中文案、刷新说明；页面仍不得拼 action API。
+7. `apps/mp/scripts/verify-miniapp-application-record-source.ts`
+   - guard 同步组件化边界：投递详情的面试状态展示检查迁到 `ApplicationInterviewSection`。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-actions-source.ts
+node apps/mp/scripts/verify-miniapp-application-record-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-read-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-adapter-facade-source.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+git diff --check
+```
+
+结果：通过。
+
+### 4. 风险和后续
+
+1. 本刀只做展示拆分，未改 `acceptInterviewInvitation/rejectInterviewInvitation` adapter 调用。
+2. 本刀未跑 `build:mp-weixin`，整包收口前统一跑完整验证并重建预览目录。
 
 ## MP-ADAPTER-COMPAT-FACADE-CLEANUP-01 兼容 facade 收口
 

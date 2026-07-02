@@ -15,6 +15,7 @@ const adapterSource = readSource('src/adapters/mp-adapter.ts');
 const interviewAdapterSource = readSource('src/adapters/interview-adapter.ts');
 const detailPageSource = readSource('src/pages/applications/detail.vue');
 const detailViewSource = readSource('src/pages/applications/application-detail-view.ts');
+const interviewSectionSource = readSource('src/components/applications/ApplicationInterviewSection.vue');
 const messagesPageSource = readSource('src/pages/messages/index.vue');
 const messagePanelSource = readSource('src/components/MessagePanel.vue');
 
@@ -27,17 +28,18 @@ assert.match(adapterSource, /acceptInterviewInvitation/, 'mp adapter must expose
 assert.match(adapterSource, /rejectInterviewInvitation/, 'mp adapter must expose candidate reject action');
 assert.match(interviewAdapterSource, /fetchMiniappInterviewDetail/, 'interview adapter must refresh interview read data after action');
 assert.match(interviewAdapterSource, /mergeInterviewRecordsFromApi\(\[detailInterview\]\)/, 'interview adapter must merge refreshed interview detail after action');
-assert.match(detailPageSource, /application\.interview\.status === ['"]pending_confirmation['"]/, 'detail page must only show actions for pending confirmation');
+assert.match(detailPageSource, /<ApplicationInterviewSection/, 'detail page must render interview actions through presentation component');
+assert.match(interviewSectionSource, /application\.interview\.status === ['"]pending_confirmation['"]/, 'detail interview component must only show actions for pending confirmation');
 assert.match(detailPageSource, /actionSubmitting/, 'detail page must prevent duplicate action submission');
-assert.match(detailPageSource, /提交后会同步最新面试进展/, 'detail page must explain action refresh behavior');
-assert.match(detailPageSource, /getInterviewActionSyncText\(actionSubmitting\)/, 'detail page must render explicit action submitting copy through view helper');
+assert.match(interviewSectionSource, /提交后会同步最新面试进展/, 'detail interview component must explain action refresh behavior');
+assert.match(interviewSectionSource, /getInterviewActionSyncText\(actionSubmitting\)/, 'detail interview component must render explicit action submitting copy through view helper');
 assert.match(detailViewSource, /正在提交接受反馈[\s\S]*正在提交拒绝反馈/, 'detail view helper must keep explicit action submitting copy');
-assert.match(detailPageSource, /自动刷新面试进展和记录页展示/, 'detail page must explain post-action refresh scope');
+assert.match(interviewSectionSource, /自动刷新面试进展和记录页展示/, 'detail interview component must explain post-action refresh scope');
 assert.match(detailPageSource, /await refreshApplicationDetail\([^)]*已同步最新面试进展/, 'detail page must refresh read data and keep a safe success notice after action');
 assert.match(detailPageSource, /actionSubmitting\.value = '';\s+return;/, 'detail page must keep duplicate-submit guard active until action refresh completes');
-assert.doesNotMatch(detailPageSource, /actions\/accept|actions\/reject|uni\.request/, 'detail page must not call or compose action API directly');
-assert.doesNotMatch(`${detailPageSource}\n${messagesPageSource}\n${messagePanelSource}`, /已读成功|markRead|readMessage/, 'interview actions must not fake message read state');
-assert.doesNotMatch(`${interviewApiSource}\n${interviewMapperSource}\n${adapterSource}\n${interviewAdapterSource}\n${detailPageSource}\n${detailViewSource}`, /leadStatus|pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'interview actions must not expose platform lead pool states');
-assert.doesNotMatch(`${interviewApiSource}\n${interviewMapperSource}\n${adapterSource}\n${interviewAdapterSource}\n${detailPageSource}\n${detailViewSource}`, /no_show|爽约|已爽约/, 'interview actions must not expose no-show wording');
+assert.doesNotMatch(`${detailPageSource}\n${interviewSectionSource}`, /actions\/accept|actions\/reject|uni\.request/, 'detail page must not call or compose action API directly');
+assert.doesNotMatch(`${detailPageSource}\n${interviewSectionSource}\n${messagesPageSource}\n${messagePanelSource}`, /已读成功|markRead|readMessage/, 'interview actions must not fake message read state');
+assert.doesNotMatch(`${interviewApiSource}\n${interviewMapperSource}\n${adapterSource}\n${interviewAdapterSource}\n${detailPageSource}\n${detailViewSource}\n${interviewSectionSource}`, /leadStatus|pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'interview actions must not expose platform lead pool states');
+assert.doesNotMatch(`${interviewApiSource}\n${interviewMapperSource}\n${adapterSource}\n${interviewAdapterSource}\n${detailPageSource}\n${detailViewSource}\n${interviewSectionSource}`, /no_show|爽约|已爽约/, 'interview actions must not expose no-show wording');
 
 console.info('miniapp interview actions source verification passed');
