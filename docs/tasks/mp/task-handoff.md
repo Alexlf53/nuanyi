@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `refactor/mp-adapter-compat-facade-cleanup-20260702` |
-| 当前主线 | 小程序健康闸口代码优化任务包 |
-| 当前任务 | `MP-RECORDS-JOBS-PAGE-LIGHT-CLEANUP-01 记录/职位/详情页轻清理` |
-| 任务状态 | 已完成：健康闸口任务包共 3 个小步提交：`9ddf2a2` 收口 `mp-adapter.ts` 兼容 facade 和 guard；`5fdfa7f` 拆分我的页展示块，`profile/index.vue` 从 732 行降到 381 行；`e637de2` 抽记录/职位/投递详情 page-local helper；不改 adapter 边界、页面视觉、文案和业务状态；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 当前分支 | `refactor/mp-page-presentation-split-20260702` |
+| 当前主线 | 小程序健康闸口展示组件拆分任务包 |
+| 当前任务 | `MP-RECORDS-PAGE-COMPONENT-SPLIT-01 记录页组件拆分` |
+| 任务状态 | 进行中：从最新本地 `main` 新建小程序分支；已完成记录页展示组件拆分，`records/index.vue` 从 386 行降到 180 行；新增 `components/records` 下 tab、日期筛选、通知、记录卡片组件；不改 adapter 边界、页面行为、业务状态、视觉和文案；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮健康闸口任务包只做小程序端低风险代码结构优化；不改页面视觉，不改文案，不改业务状态，不接残疾人认证真实 API，不新增/删除状态枚举。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮健康闸口任务包只做小程序端展示组件拆分和低风险代码结构优化；不改页面视觉，不改文案，不改业务状态，不接残疾人认证真实 API，不新增/删除状态枚举。
 
 小程序后续继续遵守：
 
@@ -33,6 +33,59 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-RECORDS-PAGE-COMPONENT-SPLIT-01 记录页组件拆分
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+老梁派工要求在固定工位 `/Users/hada6/.codex/worktrees/44ee/MVP` 内，从最新本地 `main` 切分支 `refactor/mp-page-presentation-split-20260702`，继续拆 `apps/mp/src/pages/records/index.vue`。本刀只做展示组件化，不改记录 adapter、不改页面行为、不改业务状态机。
+
+边界：
+
+1. 不改 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
+2. 页面不得直连 `uni.request` 或拼 `/api/v1`。
+3. 小程序不得展示平台线索池状态，不得引入 `no_show/爽约/已爽约`。
+4. 不接残疾人认证真实 API，不伪造 endpoint、权限码、材料 URL 或审核动作。
+
+### 2. 实际改动
+
+1. `apps/mp/src/components/records/RecordTabs.vue`
+   - 承接记录页 tab 展示和大字模式 tab 样式。
+2. `apps/mp/src/components/records/RecordDateFilter.vue`
+   - 承接“日期范围：近 30 天 / 更改”筛选摘要展示。
+3. `apps/mp/src/components/records/RecordNotice.vue`
+   - 承接记录页加载中和 fallback 通知文案，保留“不会伪造接受或拒绝结果”说明。
+4. `apps/mp/src/components/records/RecordCard.vue`
+   - 承接投递记录、浏览记录、面试记录三类卡片展示。
+   - 面试状态仍消费 adapter 映射后的 `interview.statusView`，不在组件内自造状态。
+5. `apps/mp/src/pages/records/index.vue`
+   - 保留数据刷新、runtime mock、导航和 adapter 调用。
+   - 行数从 386 行降到 180 行。
+6. `apps/mp/scripts/verify-miniapp-application-record-source.ts`
+   - guard 同步组件化边界：记录页必须渲染 `RecordCard`，记录卡片必须展示 adapter-mapped 面试状态 label/description；继续禁止平台线索池状态和爽约口径。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node apps/mp/scripts/verify-miniapp-application-record-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-read-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-adapter-facade-source.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+git diff --check
+```
+
+结果：通过。
+
+### 4. 风险和后续
+
+1. 本刀未改记录数据来源、刷新策略或导航目标。
+2. 本刀未跑 `build:mp-weixin`，整包收口前统一跑完整验证并重建预览目录。
+3. 后续继续拆 `jobs/index.vue` 和 `applications/detail.vue`。
 
 ## MP-ADAPTER-COMPAT-FACADE-CLEANUP-01 兼容 facade 收口
 
