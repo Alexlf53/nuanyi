@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `fix/mp-application-interview-acceptance-ux-polish-20260702` |
-| 当前主线 | 小程序投递/面试接受拒绝验收体验 polish |
-| 当前任务 | `MP-APPLICATION-INTERVIEW-ACCEPTANCE-UX-POLISH-01 投递面试接受拒绝验收体验 polish` |
-| 任务状态 | 已完成：投递详情页接受/拒绝面试提交中增加明确文字说明，按钮继续禁用防重复，提示提交后会自动刷新面试进展和记录页展示；记录页加载/失败态补充刷新范围与安全 fallback 文案，失败时不伪造接受或拒绝结果；source guard 增强动作后刷新、平台线索池状态隔离、no_show 隔离、残疾人认证 pending 边界验证；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 当前分支 | `docs/mp-adapter-split-spec-20260702` |
+| 当前主线 | 小程序 adapter/profile 拆分规格收口 |
+| 当前任务 | `MP-ADAPTER-SPLIT-SPEC-01 adapter/profile 拆分规格` |
+| 任务状态 | 已完成：新增 `docs/tasks/mp/mp-adapter-split-spec.md`，明确 job/application/interview/message/profile/disability-certification adapter 职责边界、页面禁止项、残疾人认证接入落点和迁移顺序；轻量增强残疾人认证 source guard，锁住 `mp-adapter.ts` 不继续引入残疾人认证真实 API 逻辑；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-APPLICATION-INTERVIEW-ACCEPTANCE-UX-POLISH-01` 只做小程序投递记录、投递详情、面试进展、接受/拒绝动作的端内验收体验 polish；不新增真实状态/DTO，不改动作 API，不展示平台线索池状态，不触碰残疾人认证真实接入。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-ADAPTER-SPLIT-SPEC-01` 只做小程序 adapter/profile 拆分规格和轻量 source guard；不做大规模拆分，不改页面视觉，不改业务状态，不接残疾人认证真实 API，不新增/删除状态枚举。
 
 小程序后续继续遵守：
 
@@ -33,6 +33,69 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-ADAPTER-SPLIT-SPEC-01 adapter/profile 拆分规格
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+老梁派工要求在固定工位 `/Users/hada6/.codex/worktrees/44ee/MVP` 内，从最新本地 `main` 切分支 `docs/mp-adapter-split-spec-20260702`，只做小程序端 adapter/profile 可维护性债的规格收口。
+
+边界：
+
+1. 不改 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
+2. 不新增/删除状态枚举，不改业务状态，不展示平台线索池状态。
+3. 不做大规模组件拆分，不改页面视觉。
+4. 不接残疾人认证真实 API，不上传材料，不展示审核进度或真实认证成功。
+5. 页面仍不得直接 `uni.request` 或拼真实 endpoint。
+
+### 2. 实际改动
+
+1. `docs/tasks/mp/mp-adapter-split-spec.md`
+   - 记录 `mp-adapter.ts` 后续拆分为 `job-adapter`、`application-adapter`、`interview-adapter`、`message-adapter`、`profile-adapter`、未来 `disability-certification-adapter` 的职责边界。
+   - 明确 API 调用、DTO mapper、fixture/fallback、轻量缓存允许留在 adapter 层；`uni.request`、endpoint、状态机、错误码翻译、平台线索池状态和残疾人认证真实材料/审核逻辑禁止进入页面。
+   - 明确残疾人认证真实接入必须等待 API/shared-kernel 契约，后续落在 `disability-certification-adapter.ts`，`profile/index.vue` 只消费 view model。
+   - 明确迁移顺序：先规格和 guard，后抽 adapter facade，再逐步拆 `profile/index.vue` 子组件。
+2. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 将 `mp-adapter.ts` 纳入残疾人认证边界检查。
+   - 增加 guard，禁止 `mp-adapter.ts` 继续长出残疾人认证真实 API 逻辑、材料 URL 字段或上传/保存函数。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+git diff --check
+```
+
+结果：
+
+1. `verify-miniapp-disability-cert-entry-source` 通过。
+2. `verify-miniapp-request-boundary` 通过。
+3. `pnpm --filter @nuanyi/mp lint` 通过。
+4. `pnpm --filter @nuanyi/mp typecheck` 通过。
+5. `git diff --check` 通过。
+
+### 4. 服务和预览目录
+
+本轮只改规格文档和 source guard，不改运行时代码、页面、样式、路由或构建配置；无需重启服务，也无需重新生成微信小程序预览目录。
+
+当前沿用主线最近可用预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+### 5. 风险和后续
+
+1. 本轮只立规格，不实际拆分 `mp-adapter.ts` 或 `profile/index.vue`；维护性收益需要后续 adapter facade 和组件拆分任务兑现。
+2. 残疾人认证真实接入仍等待 API/shared-kernel 明确状态枚举、DTO、材料访问、审核结果、驳回原因、重新提交规则、隐私脱敏和错误码。
+3. 后续拆分必须保持页面不直连请求、不展示平台线索池状态、不引入 `no_show/爽约/已爽约`，并继续通过 source guard。
 
 2026-07-01 本轮从本地 `main` 切出 `feat/mp-resume-current-main-20260701` 后检查发现，当前 `main` 的 `apps/mp` 只跟踪以下文件：
 

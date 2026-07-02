@@ -17,6 +17,7 @@ const jobFlowFixtureSource = readSource('src/adapters/fixtures/job-flow.fixture.
 const messageFixtureSource = readSource('src/adapters/fixtures/messages.fixture.ts');
 const resumeMapperSource = readSource('src/adapters/miniapp-resume-mapper.ts');
 const resumeApiSource = readSource('src/adapters/miniapp-resume-api.ts');
+const mpAdapterSource = readSource('src/adapters/mp-adapter.ts');
 
 const displaySources = [
   profilePageSource,
@@ -26,7 +27,7 @@ const displaySources = [
   jobFlowFixtureSource,
   messageFixtureSource
 ].join('\n');
-const adapterSources = [resumeMapperSource, resumeApiSource].join('\n');
+const adapterSources = [resumeMapperSource, resumeApiSource, mpAdapterSource].join('\n');
 
 assert.match(profileFixtureSource, /残疾人认证待接入/, 'profile must keep disability certification as API-pending entry copy');
 assert.match(profileFixtureSource, /用于后续投递前置校验和平台材料核验/, 'profile entry must explain candidate-side certification value');
@@ -41,6 +42,7 @@ assert.match(resumeMapperSource, /认证状态待同步/, 'resume mapper must ke
 assert.doesNotMatch(displaySources, /uni\.request/, 'disability certification entry surfaces must not call uni.request directly');
 assert.doesNotMatch(displaySources, /审核通过|审核驳回|待平台审核通过|正在平台审核|残疾证待审核/, 'miniapp must not expose invented disability certification review states before API contract');
 assert.doesNotMatch(displaySources, /上传成功|材料上传成功|提交成功|认证成功|已认证/, 'miniapp must not fake disability certification success before API contract');
+assert.doesNotMatch(mpAdapterSource, /fetchMiniappDisability|saveMiniappDisability|uploadMiniappDisability|disabilityCertificationApi|certificateFileUrl|materialFileUrl/, 'mp-adapter facade must not grow real disability certification API logic');
 assert.doesNotMatch(`${displaySources}\n${adapterSources}`, /\/api\/v1\/miniapp\/[^'"]*(disability|certification|certificate|auth)/i, 'miniapp must not compose disability certification API paths before contract');
 assert.doesNotMatch(`${displaySources}\n${adapterSources}`, /https?:\/\/|oss-|materialFileUrl|certificateFileUrl|identityProofFileUrl/, 'miniapp must not hardcode certification material URLs');
 assert.doesNotMatch(displaySources, /处理人|分配状态|审核工单|internalReview|reviewAssignee/, 'miniapp must not expose platform internal review workflow fields');
