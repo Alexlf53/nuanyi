@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 17:18 CST
+更新日期：2026-07-02 16:01 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -14,8 +14,71 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端投递线索池 adapter 拆分 |
-| 当前任务 | `ADMIN-LEAD-PAGE-DRAWER-SHELL-SPLIT-01` |
-| 任务状态 | 已拆出线索池详情 Drawer shell，验证通过，继续健康闸口下一刀 |
+| 当前任务 | `ADMIN-LEAD-PAGE-GUARD-03` |
+| 任务状态 | 已增强线索池 action renderer/detail drawer source guard，验证通过，待组长合入主线 |
+
+## ADMIN-LEAD-PAGE-GUARD-03 线索池页面拆分守卫增强
+
+任务：平台端继续健康闸口任务包，增强 `lead-pool.typecheck.ts`，覆盖新拆出的 action renderer 与 detail drawer。要求页面必须组合新组件，新组件不得吸收 API client、mock fixture、action 请求体或状态机定义；页面不得重新内联 action button row 和 Drawer 详情壳。本轮只改平台端 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`refactor/admin-lead-action-drawer-split-20260702`。
+3. 前序小步：`53a907f refactor(admin-web): split lead action renderer`、`42d9a3c refactor(admin-web): split lead detail drawer`。
+4. 公共底座判断：本轮不新增/修改线索状态、DTO、权限码、日志契约、流程或真实 API；只增强 source/type guard。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
+   - 纳入 `lead-pool-action-renderer.tsx` 与 `lead-pool-detail-drawer.tsx`。
+   - 要求 `leads-page.tsx` 组合 `LeadPoolActionDialogs`、`LeadPoolActionRenderer`、`LeadPoolDetailDrawer`。
+   - 禁止 `leads-page.tsx` 重新内联 `LeadPoolDetailPanel`、`leadPoolActionMatrix`、`admin-table-action-row`、Drawer rootClassName 和详情 loading/empty 文案。
+   - 要求 action renderer 保留 `disabled={isSubmitting}`，锁住提交中禁用按钮。
+   - 禁止 action renderer/detail drawer/dialog/detail panel/page config 吸收 `leadPoolApi`、`requestJson`、`buildLeadPoolActionPath`、`applicationLeadActionsApi`、mock fixture、action request body 和状态机定义。
+
+涉及页面：
+
+1. `/leads`：仅增强 source/type guard；页面行为不变。
+
+未触碰项：
+
+1. 未改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增线索主状态；主状态仍为 `pending_assignment/pending_follow/following/completed`。
+3. 完单原因仍是独立字段，不拼成主状态。
+4. 未改 action payload、刷新策略、按钮矩阵、Toast 文案或 modal 校验。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3454/leads
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/leads`。
+4. `git diff --check`：通过。
+5. `/leads` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码目录下 source guard，并且同分支已拆出 action renderer/detail drawer；已启动临时 admin-web 服务探活 `/leads`。
+2. 服务地址：`http://127.0.0.1:3454`。
+3. 探活结果：`/leads` HTTP 200。
+4. 完成探活后临时 dev server 已停止；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
+
+风险/依赖：
+
+1. 本轮是无行为变化的 source guard 增强。
+2. 当前分支包含三枚小步提交，老梁合入主线后需以主线验证为准。
+
+Git 状态：提交后保持分支 clean，等待老梁合入主线。
 
 ## ADMIN-LEAD-PAGE-DRAWER-SHELL-SPLIT-01 线索池详情 Drawer 壳拆分
 

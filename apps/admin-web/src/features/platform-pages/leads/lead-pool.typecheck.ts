@@ -28,6 +28,8 @@ import { readFileSync } from 'node:fs';
 
 const leadsPageSource = readFileSync(new URL('./leads-page.tsx', import.meta.url), 'utf8');
 const leadPoolActionDialogsSource = readFileSync(new URL('./lead-pool-action-dialogs.tsx', import.meta.url), 'utf8');
+const leadPoolActionRendererSource = readFileSync(new URL('./lead-pool-action-renderer.tsx', import.meta.url), 'utf8');
+const leadPoolDetailDrawerSource = readFileSync(new URL('./lead-pool-detail-drawer.tsx', import.meta.url), 'utf8');
 const leadPoolDetailPanelSource = readFileSync(new URL('./lead-pool-detail-panel.tsx', import.meta.url), 'utf8');
 const leadPoolPageConfigSource = readFileSync(new URL('./lead-pool-page-config.tsx', import.meta.url), 'utf8');
 const leadPoolFacadeSource = readFileSync(new URL('./lead-pool-api.ts', import.meta.url), 'utf8');
@@ -86,6 +88,36 @@ const leadPoolMockSource = readFileSync(new URL('./lead-pool-mock.ts', import.me
     fileName: 'lead-pool-action-dialogs.tsx',
     source: leadPoolActionDialogsSource,
     requiredTokens: ['LeadPoolActionDialogs', 'LeadPoolAssignFormValues', 'LeadPoolFollowupFormValues', 'LeadPoolCompleteFormValues'],
+  },
+  {
+    fileName: 'lead-pool-action-renderer.tsx',
+    source: leadPoolActionRendererSource,
+    requiredTokens: [
+      'LeadPoolActionRenderer',
+      'leadPoolActionMatrix',
+      'onView',
+      'onAssign',
+      'onFollowup',
+      'onComplete',
+      '查看',
+      '分配',
+      '再次分配',
+      '跟进',
+      '继续跟进',
+      '完单',
+    ],
+  },
+  {
+    fileName: 'lead-pool-detail-drawer.tsx',
+    source: leadPoolDetailDrawerSource,
+    requiredTokens: [
+      'LeadPoolDetailDrawer',
+      'LeadPoolDetailPanel',
+      '正在加载线索详情',
+      '请选择线索查看详情',
+      'admin-detail-footer',
+      'admin-lead-detail-drawer',
+    ],
   },
   {
     fileName: 'lead-pool-detail-panel.tsx',
@@ -283,8 +315,31 @@ if (leadsPageSource.includes('fetch(') || leadsPageSource.includes('/api/v1')) {
   }
 });
 
-if (!leadsPageSource.includes('LeadPoolActionDialogs') || !leadsPageSource.includes('LeadPoolDetailPanel')) {
-  throw new Error('Lead pool page must compose split dialogs and detail panel components.');
+[
+  'LeadPoolActionDialogs',
+  'LeadPoolActionRenderer',
+  'LeadPoolDetailDrawer',
+].forEach((requiredToken) => {
+  if (!leadsPageSource.includes(requiredToken)) {
+    throw new Error(`Lead pool page must compose split page-local components: ${requiredToken}`);
+  }
+});
+
+[
+  'LeadPoolDetailPanel',
+  'leadPoolActionMatrix',
+  'admin-table-action-row',
+  'rootClassName="admin-lead-detail-drawer"',
+  '正在加载线索详情',
+  '请选择线索查看详情',
+].forEach((forbiddenToken) => {
+  if (leadsPageSource.includes(forbiddenToken)) {
+    throw new Error(`Lead pool page must not inline action row or detail drawer shell after split: ${forbiddenToken}`);
+  }
+});
+
+if (!leadPoolActionRendererSource.includes('disabled={isSubmitting}')) {
+  throw new Error('Lead pool action renderer buttons must be disabled while an action is submitting.');
 }
 
 [
@@ -301,12 +356,19 @@ if (!leadsPageSource.includes('LeadPoolActionDialogs') || !leadsPageSource.inclu
   'leadPoolApi',
   'requestJson',
   'buildLeadPoolActionPath',
+  'applicationLeadActionsApi',
   'fetch(',
   'const mockLeadDetails',
   'mockLeadPoolApi',
+  'AssignApplicationLeadRequestBody',
+  'FollowApplicationLeadRequestBody',
+  'CompleteApplicationLeadRequestBody',
+  'leadPoolWorkflowStatuses =',
 ].forEach((forbiddenToken) => {
   if (
     leadPoolActionDialogsSource.includes(forbiddenToken) ||
+    leadPoolActionRendererSource.includes(forbiddenToken) ||
+    leadPoolDetailDrawerSource.includes(forbiddenToken) ||
     leadPoolDetailPanelSource.includes(forbiddenToken) ||
     leadPoolPageConfigSource.includes(forbiddenToken)
   ) {
@@ -698,10 +760,6 @@ if (
     throw new Error(`Lead pool API mode must not silently override refreshed detail with action response: ${forbiddenToken}`);
   }
 });
-
-if (!leadsPageSource.includes('disabled={isActionSubmitting}')) {
-  throw new Error('Lead pool inline action buttons must be disabled while an action is submitting.');
-}
 
 if (!leadsPageSource.includes('getSafeLeadPoolReadErrorMessage(error)')) {
   throw new Error('Lead pool list/detail read errors must use safe Chinese messages.');
