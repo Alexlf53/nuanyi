@@ -17,13 +17,13 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前最新本地合并：`1f90e48 feat(api): add interview application prisma schema`。
+3. 当前最新本地合并：`84447f7 fix(admin-web): polish lead pool e2e states`。
 4. 本地 `main` 已合入 2026-07-02 简历/投递/线索/面试主线切片：
    - API：面试状态机 foundation、面试动作接口、面试读接口。
    - API：面试读接口已补 scoped repository read model 边界和 Prisma read row-like mapper/query shape，后续真实 Prisma schema/adapter 不再默认依赖 domain 全量扫描。
    - API：已补 applications/interviews/application leads/follow records/status history 的 Prisma schema 与非破坏性新增表 migration；尚未接真实 Prisma adapter。
-   - 企业端：收到的简历真实动作 API、面试九态展示、面试详情 Drawer 与动作壳，`/interviews` 列表与详情已切到面试 read API-first adapter，并补齐字段缺口 adapter 兜底策略。
-   - 平台端：投递线索池动作、审核详情/日志/状态 Badge 组件化、残疾人认证审核页壳复用详情/日志/状态组件，残疾人认证真实 API/shared-kernel 缺口 spec、页面壳 polish、线索池动作反馈 polish 已入库。
+   - 企业端：收到的简历真实动作 API、面试九态展示、面试详情 Drawer 与动作壳，`/interviews` 列表与详情已切到面试 read API-first adapter，已补字段缺口 adapter 兜底策略，并接入企业端面试写动作 API。
+   - 平台端：投递线索池动作、审核详情/日志/状态 Badge 组件化、残疾人认证审核页壳复用详情/日志/状态组件，残疾人认证真实 API/shared-kernel 缺口 spec、页面壳 polish、线索池动作反馈和 E2E 状态 polish 已入库。
    - 小程序：小程序基线、当前简历 API、投递 precheck/create、投递记录刷新、面试状态/消息展示、面试 read API 接入记录/详情/消息展示，并补齐面试详情/消息跳转/空态加载态 polish 和求职者接受/拒绝面试动作。
 5. 合入后验证已通过：
    - `pnpm --filter @nuanyi/shared-kernel typecheck`
@@ -50,15 +50,15 @@
    - `pnpm --filter @nuanyi/mp build`
    - `pnpm --filter @nuanyi/mp build:mp-weixin`
    - `git diff --check`
-6. 当前 `main` ahead `origin/main` 37 个本地提交，推送状态以 `git status --short --branch` 为准。
+6. 当前 `main` ahead `origin/main` 40 个本地提交，推送状态以 `git status --short --branch` 为准。
 
 ## 3. 长期工位
 
 | 角色 | 线程 ID | cwd | 当前有效状态 |
 | --- | --- | --- | --- |
 | 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `ceeb81a` 已以 `1f90e48` 进入本地 `main`；worktree clean，可继续在固定 cwd 内切新分支。 |
-| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `58df34b` 已以 `db16478` 进入本地 `main`；worktree clean，可继续在固定 cwd 内切新分支。 |
-| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `7d62b93` 已以 `882ab45` 进入本地 `main`；worktree clean，可继续在固定 cwd 内切新分支。 |
+| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `7b4d580` 已以 `2ad33b5` 进入本地 `main`；worktree clean，可继续在固定 cwd 内切新分支。 |
+| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `cc7b6c2` 已以 `84447f7` 进入本地 `main`；worktree clean，可继续在固定 cwd 内切新分支。 |
 | 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `920a258` 已以 `db40648` 进入本地 `main`；worktree clean，可继续在固定 cwd 内切新分支。 |
 
 旧错 cwd 线程只读，不跨目录写，不整分支合并。
@@ -84,11 +84,11 @@
 
 ## 6. 当前待回收 / 下一步
 
-1. 本地 `main` 已完成 API 面试/投递/线索 Prisma schema migration、平台端线索动作反馈 polish 与小程序面试接受/拒绝动作集成，尚未推送远端；push 前如用户要验收，应重启主测 API、企业端、平台端并确认 HTTP 200/health；小程序需用主仓 `apps/mp/dist/build/mp-weixin` 重新导入/刷新微信开发者工具。
+1. 本地 `main` 已完成 API 面试/投递/线索 Prisma schema migration、企业端面试动作 API、平台端线索动作反馈/E2E polish 与小程序面试接受/拒绝动作集成，尚未推送远端；push 前如用户要验收，应重启主测 API、企业端、平台端并确认 HTTP 200/health；小程序需用主仓 `apps/mp/dist/build/mp-weixin` 重新导入/刷新微信开发者工具。
 2. 下一轮派工：
    - API：优先推进 `API-JOB-PRISMA-MIGRATION-DRIFT-01`，补齐 `schema.prisma` 中 `Job` / job audit 相关模型对应的历史 migration，目标是空库从 migrations 重放不再因缺 `jobs` 表失败；不混 interview read adapter、写事务、RBAC/session/audit-log。
-   - 企业端：推进 `ENTERPRISE-INTERVIEW-ACTIONS-API-INTEGRATION-01`，把 `/interviews` Drawer 动作接真实企业面试 action API，动作仍走 adapter，失败结构化提示并刷新列表/详情。
-   - 平台端：推进 `ADMIN-LEAD-POOL-E2E-POLISH-01`，基于最新 `main` 对 `/leads` 真实列表/详情/分配/跟进/完单做端内联调 polish，补齐空态、错误态、加载态和操作后刷新一致性；不新增状态、不改 API/shared-kernel。
+   - 企业端：推进 `ENTERPRISE-INTERVIEW-REINVITE-FORM-GAP-SPEC-01`，梳理再次邀约是否需要时间/方式/联系人等输入字段，产出 adapter/form 缺口规格和页面最小提示；不新增 API 字段、不改 shared-kernel，不假造必填契约。
+   - 平台端：推进 `ADMIN-DISABILITY-CERT-REAL-AUDIT-PREP-01`，基于当前残疾人认证审核页壳和缺口 spec，补齐平台端真实接入前的 adapter 边界、空错态和守卫准备；不抢先发明真实 API 路径/状态/权限，等待 API/shared-kernel 契约。
    - 小程序：推进 `MP-APPLICATION-INTERVIEW-E2E-POLISH-01`，收口投递记录/详情/面试动作的求职者侧闭环，检查投递成功、记录刷新、面试待确认、接受/拒绝后刷新和失败 fallback；不接消息已读、不展示平台线索池状态。
 3. 简历 P0 完成后，下一条业务主线切到“残疾人认证真实接入”：先由 API/shared-kernel 定残疾人认证状态、DTO、权限、日志、材料访问契约，再让平台端把当前页面壳接真实 API；不要继续只在页面壳 mock 上打磨。
 4. 所有同学下一任务必须在固定 cwd 内从最新 `main` 同步后切新分支；完成前更新各自 handoff、跑最小验证、必要时重启服务。
