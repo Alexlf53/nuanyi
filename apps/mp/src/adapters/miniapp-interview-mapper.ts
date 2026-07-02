@@ -58,6 +58,10 @@ export interface MiniappInterviewDto {
 
 export type MiniappInterviewListResponse = ApiResponseDto<PageResponseDto<MiniappInterviewDto>> | PageResponseDto<MiniappInterviewDto>;
 export type MiniappInterviewDetailResponse = ApiResponseDto<MiniappInterviewDto> | MiniappInterviewDto;
+export interface MiniappInterviewActionRequestDto {
+  remark?: string;
+}
+export type MiniappInterviewActionResponse = ApiResponseDto<{ interview: MiniappInterviewDto }> | { interview: MiniappInterviewDto };
 
 export interface MiniappInterviewViewModel {
   interviewId: string;
@@ -163,6 +167,10 @@ export function mapMiniappInterviewListResponse(response: MiniappInterviewListRe
 
 export function mapMiniappInterviewDetailResponse(response: MiniappInterviewDetailResponse): MiniappInterviewViewModel {
   return mapMiniappInterview(unwrapResponse(response));
+}
+
+export function mapMiniappInterviewActionResponse(response: MiniappInterviewActionResponse): MiniappInterviewViewModel {
+  return mapMiniappInterview(unwrapResponse(response).interview);
 }
 
 export function createApplicationRecordFromInterview(interview: MiniappInterviewViewModel): ApplicationRecord {

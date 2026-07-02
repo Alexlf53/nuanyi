@@ -3,7 +3,12 @@ import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import RuntimeState from '@/components/RuntimeState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { getApplicationDetail, loadApplicationDetailWithState } from '@/adapters/mp-adapter';
+import {
+  acceptInterviewInvitation,
+  getApplicationDetail,
+  loadApplicationDetailWithState,
+  rejectInterviewInvitation
+} from '@/adapters/mp-adapter';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import type { RuntimeStateCopy } from '@/types/models';
@@ -15,6 +20,7 @@ const focusInterview = ref(false);
 const loadingDetail = ref(false);
 const detailNotice = ref('');
 const detailError = ref('');
+const actionSubmitting = ref<'accept' | 'reject' | ''>('');
 
 const loadingCopy: RuntimeStateCopy = {
   state: 'loading',
@@ -45,6 +51,31 @@ async function refreshApplicationDetail() {
   loadingDetail.value = false;
   detailNotice.value = result.source === 'api' ? '' : result.notice ?? '';
   detailError.value = result.source === 'fallback' ? result.notice ?? fallbackCopy.description : '';
+}
+
+async function submitInterviewAction(action: 'accept' | 'reject') {
+  if (actionSubmitting.value || application.value.interview?.status !== 'pending_confirmation') {
+    return;
+  }
+
+  actionSubmitting.value = action;
+  detailNotice.value = '';
+  detailError.value = '';
+  const result = action === 'accept'
+    ? await acceptInterviewInvitation(applicationId.value, application.value.interview.interviewId)
+    : await rejectInterviewInvitation(applicationId.value, application.value.interview.interviewId);
+
+  application.value = result.data;
+  actionSubmitting.value = '';
+  detailNotice.value = result.source === 'api' ? '' : result.notice ?? '';
+
+  if (result.source === 'api') {
+    showMockToast(result.message);
+    await refreshApplicationDetail();
+    return;
+  }
+
+  showMockToast(result.message);
 }
 </script>
 
@@ -95,12 +126,25 @@ async function refreshApplicationDetail() {
         <text>联系人：{{ application.interview.contactName }} {{ application.interview.contactPhone }}</text>
         <text>备注：{{ application.interview.remark }}</text>
       </view>
-      <view v-if="application.interview.statusView.canRespond" class="application-detail__actions">
-        <button class="ny-primary-button application-detail__disabled-action" disabled @tap="showMockToast('面试确认动作待 API 接入')">接受面试</button>
-        <button class="ny-plain-button application-detail__disabled-action" disabled @tap="showMockToast('面试确认动作待 API 接入')">拒绝面试</button>
+      <view v-if="application.interview.status === 'pending_confirmation'" class="application-detail__actions">
+        <button
+          class="ny-primary-button"
+          :disabled="Boolean(actionSubmitting)"
+          @tap="submitInterviewAction('accept')"
+        >
+          {{ actionSubmitting === 'accept' ? '正在接受...' : '接受面试' }}
+        </button>
+        <button
+          class="ny-plain-button application-detail__reject-action"
+          :disabled="Boolean(actionSubmitting)"
+          @tap="submitInterviewAction('reject')"
+        >
+          {{ actionSubmitting === 'reject' ? '正在拒绝...' : '拒绝面试' }}
+        </button>
       </view>
-      <text v-if="application.interview.statusView.canRespond" class="application-detail__body">接受/拒绝动作待 API 接入，本页暂不模拟确认成功。</text>
+      <text v-if="application.interview.status === 'pending_confirmation'" class="application-detail__body">提交后会同步最新面试进展；请不要重复点击。</text>
       <text v-else-if="application.interview.statusView.isTerminal" class="application-detail__body">企业可能再次发起邀约，请留意后续记录和消息。</text>
+      <text v-else class="application-detail__body">当前状态不需要你确认操作，请按面试安排准备或留意后续通知。</text>
     </view>
 
     <view v-else class="application-detail__section ny-card">
@@ -225,13 +269,18 @@ async function refreshApplicationDetail() {
   align-items: stretch;
 }
 
-.application-detail__disabled-action {
-  opacity: 0.62;
-}
-
 .application-detail__retry {
   align-self: flex-start;
   padding: 0 24rpx;
+}
+
+.application-detail__reject-action {
+  color: var(--ny-color-error);
+}
+
+.application-detail__actions .ny-primary-button[disabled],
+.application-detail__actions .ny-plain-button[disabled] {
+  opacity: 0.62;
 }
 
 .application-detail__actions .ny-primary-button,

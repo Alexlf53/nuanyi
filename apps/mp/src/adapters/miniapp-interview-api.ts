@@ -1,6 +1,8 @@
 import {
+  mapMiniappInterviewActionResponse,
   mapMiniappInterviewDetailResponse,
   mapMiniappInterviewListResponse,
+  type MiniappInterviewActionResponse,
   type MiniappInterviewDetailResponse,
   type MiniappInterviewListResponse
 } from './miniapp-interview-mapper';
@@ -16,9 +18,12 @@ export interface MiniappInterviewListQuery {
 export {
   createApplicationRecordFromInterview,
   mapMiniappInterview,
+  mapMiniappInterviewActionResponse,
   mapMiniappInterviewDetailResponse,
   mapMiniappInterviewListResponse,
   mergeApplicationRecordWithInterview,
+  type MiniappInterviewActionRequestDto,
+  type MiniappInterviewActionResponse,
   type MiniappInterviewDetailResponse,
   type MiniappInterviewDto,
   type MiniappInterviewListResponse,
@@ -26,6 +31,10 @@ export {
 } from './miniapp-interview-mapper';
 
 const MINIAPP_INTERVIEWS_PATH = '/api/v1/miniapp/interviews';
+const MINIAPP_INTERVIEW_ACTION_PATHS = {
+  accept: (interviewId: string) => `/api/v1/miniapp/interviews/${encodeURIComponent(interviewId)}/actions/accept`,
+  reject: (interviewId: string) => `/api/v1/miniapp/interviews/${encodeURIComponent(interviewId)}/actions/reject`
+};
 
 export async function fetchMiniappInterviews(query: MiniappInterviewListQuery = {}) {
   const response = await mpRequest<MiniappInterviewListResponse>({
@@ -49,4 +58,23 @@ export async function fetchMiniappInterviewDetail(interviewId: string) {
   });
 
   return mapMiniappInterviewDetailResponse(response);
+}
+
+async function submitMiniappInterviewAction(interviewId: string, action: 'accept' | 'reject') {
+  const response = await mpRequest<MiniappInterviewActionResponse>({
+    path: MINIAPP_INTERVIEW_ACTION_PATHS[action](interviewId),
+    method: 'POST',
+    data: {},
+    errorTitle: action === 'accept' ? '接受面试失败' : '拒绝面试失败'
+  });
+
+  return mapMiniappInterviewActionResponse(response);
+}
+
+export async function acceptMiniappInterview(interviewId: string) {
+  return submitMiniappInterviewAction(interviewId, 'accept');
+}
+
+export async function rejectMiniappInterview(interviewId: string) {
+  return submitMiniappInterviewAction(interviewId, 'reject');
 }

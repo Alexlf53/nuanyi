@@ -28,7 +28,8 @@ assert.match(modelSource, /status:\s*InterviewStatus/, 'application interview mo
 assert.match(interviewStatusSource, /pending_confirmation[\s\S]*accepted[\s\S]*rejected[\s\S]*cancelled[\s\S]*expired[\s\S]*pending_interview[\s\S]*completed[\s\S]*passed[\s\S]*not_passed/, 'interview status helper must cover the shared-kernel nine-state display set');
 assert.match(recordsSource, /interview\.statusView\.label/, 'records interview tab must render adapter-mapped interview status label');
 assert.match(detailSource, /interview\.statusView\.label/, 'application detail must render adapter-mapped interview status label');
-assert.match(detailSource, /canRespond/, 'application detail actions must be gated by pending confirmation only');
+assert.match(detailSource, /application\.interview\.status === ['"]pending_confirmation['"]/, 'application detail actions must be gated by pending confirmation only');
+assert.match(detailSource, /submitInterviewAction/, 'application detail must submit interview actions through page handler');
 assert.match(fixtureSource, /pending_confirmation/, 'fixtures must cover pending confirmation interview status');
 assert.match(fixtureSource, /pending_interview/, 'fixtures must cover pending interview status');
 assert.match(fixtureSource, /passed|not_passed/, 'fixtures must cover terminal interview result status');

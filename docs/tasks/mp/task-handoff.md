@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `fix/mp-interview-detail-polish-20260702` |
-| 当前主线 | 小程序面试详情、消息跳转、空态与加载态优化 |
-| 当前任务 | `MP-INTERVIEW-DETAIL-POLISH-01 面试详情体验收口` |
-| 任务状态 | 已接入：消息通知和记录页面试卡可跳到投递详情并聚焦面试进展；记录页、投递详情页、消息页补充 API 同步中、失败 fallback、本地预览和空面试文案；仍不接真实消息 API，不做假已读/假状态变更，不展示平台线索池状态和 no_show/爽约口径，未触碰 API/企业端/平台端/shared-kernel |
+| 当前分支 | `feat/mp-interview-actions-api-20260702` |
+| 当前主线 | 小程序面试接受/拒绝动作 API 接入 |
+| 当前任务 | `MP-INTERVIEW-ACTIONS-API-INTEGRATION-01 面试动作 API 接入` |
+| 任务状态 | 已接入：投递详情页仅在 `pending_confirmation` 展示接受/拒绝按钮，动作走 adapter 调用 `POST /api/v1/miniapp/interviews/:interviewId/actions/accept|reject`；提交中禁用防重复，成功后刷新面试详情 read 数据并合并记录展示；仍不接真实消息已读，不新增消息 DTO，不展示平台线索池状态和 no_show/爽约口径，未触碰 API/企业端/平台端/shared-kernel |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-INTERVIEW-DETAIL-POLISH-01` 只做小程序面试详情、消息跳转、空态与加载态体验收口；不接真实消息 API，不新增或修改消息 DTO、面试状态、投递状态、流程、权限或字段字典，不展示平台线索池状态。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-INTERVIEW-ACTIONS-API-INTEGRATION-01` 只做小程序求职者侧接受/拒绝面试动作 API 接入；不接真实消息已读，不新增或修改消息 DTO、面试状态、投递状态、流程、权限或字段字典，不展示平台线索池状态。
 
 小程序后续继续遵守：
 
@@ -1284,4 +1284,134 @@ Prisma schema
 
 1. 真实消息 API 仍未接入；当前消息页/浮层只展示面试 read 数据派生通知或 fixture，不会改变已读状态。
 2. 小程序真实会话/header 注入不在本轮范围内；API 同步失败时页面会显示 fallback 文案并保留本地可用展示。
+3. 本轮未做微信开发者工具人工点击验收；已生成可导入预览目录，后续验收应刷新或重新导入本工位 `apps/mp/dist/build/mp-weixin`。
+
+## MP-INTERVIEW-ACTIONS-API-INTEGRATION-01 面试动作 API 接入
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+本轮从本地 `main` 最新提交 `d3b846a docs(lead): record latest integration and dispatch` 切出 `feat/mp-interview-actions-api-20260702`，基于已进入 `main` 的小程序面试动作接口，最小接入求职者侧接受/拒绝面试。
+
+接口范围：
+
+```text
+POST /api/v1/miniapp/interviews/:interviewId/actions/accept
+POST /api/v1/miniapp/interviews/:interviewId/actions/reject
+```
+
+硬边界：
+
+1. 不改 API、企业端、平台端、shared-kernel、Prisma、根依赖或 lockfile。
+2. 不接真实消息已读，不新增消息 DTO，不做假已读或假消息状态变更。
+3. 页面不直接拼接口、不直接调用 `uni.request`，动作和 read 刷新都走 adapter/mapper。
+4. 只在 `pending_confirmation` 展示接受/拒绝按钮；其它状态展示文字说明，不给假按钮。
+5. 不展示平台线索池状态，不引入 `no_show`、`爽约`、`已爽约`。
+
+### 2. 实际改动
+
+本轮新增/修改：
+
+```text
+apps/mp/scripts/verify-miniapp-application-record-source.ts
+apps/mp/scripts/verify-miniapp-interview-actions-source.ts
+apps/mp/src/adapters/miniapp-interview-api.ts
+apps/mp/src/adapters/miniapp-interview-mapper.ts
+apps/mp/src/adapters/mp-adapter.ts
+apps/mp/src/pages/applications/detail.vue
+docs/tasks/mp/task-handoff.md
+```
+
+功能说明：
+
+1. `miniapp-interview-api.ts`：新增 `acceptMiniappInterview`、`rejectMiniappInterview`，集中调用两个 action API；路径显式声明在 adapter 层，页面不拼接接口。
+2. `miniapp-interview-mapper.ts`：新增 `MiniappInterviewActionResponse` 和 `mapMiniappInterviewActionResponse`，动作响应继续映射为既有 `MiniappInterviewViewModel`。
+3. `mp-adapter.ts`：新增 `acceptInterviewInvitation`、`rejectInterviewInvitation`；真实 API 模式下先提交动作，再 `fetchMiniappInterviewDetail` 刷新 read 数据，并通过 `mergeInterviewRecordsFromApi` 合并记录/详情展示。
+4. `applications/detail.vue`：仅 `application.interview.status === 'pending_confirmation'` 展示接受/拒绝按钮；提交中禁用按钮并显示“正在接受/正在拒绝”，防止重复点击。
+5. 动作失败或预览模式下只展示用户友好中文提示，不透出后端内部 Error 字符串。
+6. 非待确认状态不展示动作按钮，只展示“当前状态不需要你确认操作”的说明。
+7. 新增 `verify-miniapp-interview-actions-source.ts`，并更新记录页 guard，锁住动作 API 只能在 adapter 层、页面不直连、不做消息已读、不带平台线索池状态和 no-show 文案。
+
+### 3. 刷新策略和公共底座边界
+
+刷新策略：
+
+1. 接受/拒绝提交成功后，adapter 使用返回的 `interviewId` 再调用 `GET /api/v1/miniapp/interviews/:interviewId`。
+2. 详情 read 数据进入 `mergeInterviewRecordsFromApi`，因此投递详情立即刷新，记录页下次进入也使用同一份合并后的数据。
+3. API 失败时不本地伪造 `accepted/rejected` 状态；页面保持原展示并提示稍后重试。
+4. 本地预览或未启用 API 时不伪造成功，只提示真实动作需要登录态和 API 接通。
+
+公共底座判断：
+
+1. 本轮只消费既有 API/shared-kernel 面试动作契约，不新增或修改面试状态机、DTO、流程、权限或字段字典。
+2. 面试状态展示仍复用 `getInterviewStatusView` 的九态 view model。
+3. 小程序不展示平台线索池状态 `待分配`、`待跟进`、`跟进中`、`已完单`。
+4. 小程序不展示 `no_show`、`爽约`、`已爽约`。
+5. 消息不会反向驱动业务状态；本轮没有任何真实或模拟已读状态变更。
+
+### 4. 验证
+
+本轮已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-actions-source.ts
+node apps/mp/scripts/verify-miniapp-application-record-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-read-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-message-source.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+test -d apps/mp/dist/build/mp-weixin
+stat -f '%Sm %N' -t '%Y-%m-%d %H:%M:%S' apps/mp/dist/build/mp-weixin apps/mp/dist/build/mp-weixin/app.js apps/mp/dist/build/mp-weixin/pages/applications/detail.js
+```
+
+结果：
+
+1. 面试动作源码 guard：通过。
+2. 投递记录源码 guard：通过。
+3. 面试 read API 源码 guard：通过。
+4. 面试消息源码 guard：通过。
+5. `pnpm --filter @nuanyi/mp lint`：通过。
+6. `pnpm --filter @nuanyi/mp typecheck`：通过。
+7. `pnpm --filter @nuanyi/mp build`：通过；仍有 uni 统计 2.0 和 Sass legacy JS API 非阻断提示。
+8. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；仍有 uni 统计 2.0 和 Sass legacy JS API 非阻断提示。
+9. `git diff --check`：通过。
+10. `apps/mp/dist/build/mp-weixin` 已由本分支本次构建生成；目录、`app.js`、`pages/applications/detail.js` 时间为 `2026-07-02 11:39:46`。
+
+预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+本轮改了详情页运行时动作和 adapter，请在微信开发者工具里刷新/重新编译该预览目录；若仍指向旧 worktree，需要重新导入以上目录。
+
+### 5. 触碰范围
+
+本轮修改范围：
+
+```text
+apps/mp/**
+docs/tasks/mp/task-handoff.md
+```
+
+未触碰：
+
+```text
+apps/api
+apps/enterprise-web
+apps/admin-web
+packages/shared-kernel
+pnpm-lock.yaml
+pnpm-workspace.yaml
+Prisma schema
+```
+
+### 6. 剩余风险和后续任务
+
+1. 小程序真实会话/header 注入不在本轮范围内；如果 API 因登录态缺失返回失败，页面会显示中文 fallback，不会伪造状态成功。
+2. 真实消息 API/消息已读仍未接入；接受/拒绝面试不会改变消息已读状态。
 3. 本轮未做微信开发者工具人工点击验收；已生成可导入预览目录，后续验收应刷新或重新导入本工位 `apps/mp/dist/build/mp-weixin`。
