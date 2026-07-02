@@ -13,9 +13,99 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端简历 adapter mock 拆分 |
-| 当前任务 | `ENTERPRISE-RESUME-ADAPTER-SPLIT-MOCK-01` |
-| 任务状态 | 已抽出 delivery/interview mock 数据与 mock helper，adapter 继续保持 facade，页面行为不变 |
+| 当前主线 | 企业端简历 adapter mapper 拆分 |
+| 当前任务 | `ENTERPRISE-RESUME-ADAPTER-SPLIT-MAPPER-01` |
+| 任务状态 | 已抽出 delivery/interview mapper 层，adapter 继续保持 facade，页面行为不变 |
+
+## 2026-07-02 `ENTERPRISE-RESUME-ADAPTER-SPLIT-MAPPER-01` 企业端简历 adapter mapper 拆分
+
+任务状态：已完成；已把企业端简历/面试 adapter 的 DTO 映射与归一化 helper 独立成 mapper 文件，保持 `/applications`、`/interviews`、`/dashboard` 页面行为不变。
+
+基线：
+
+1. Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+2. 分支：`refactor/enterprise-resume-adapter-split-mapper-20260702`
+3. 本轮从最新本地 `main`（已含 `62f2685 refactor(enterprise-web): split resume adapter mocks`）切分支。
+
+公共底座判断：
+
+1. 本轮只做企业端低风险结构拆分，不改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+2. 不新增状态枚举，不改现有状态机；继续守住：
+   - mock 当前态不得出现 `ContinueProcessing/继续处理中`
+   - 企业端不得展示平台线索池状态
+   - 企业端不得出现 `no_show/爽约/已爽约`
+3. adapter 继续作为 facade，页面 import 不改到 mapper/mock/api-client/actions。
+
+当前已完成改动：
+
+1. 新增企业端简历 mapper 文件：
+   - `apps/enterprise-web/src/features/enterprise-pages/applications/delivery-mapper.ts`
+   - 收拢：
+     - `DeliveryApiListItemDto` / `DeliveryApiDetailDto` 等 mapper-local DTO
+     - `mapEnterpriseApplicationDtoForTypecheck`
+     - `fromEnterpriseApplicationListItemDto`
+     - `fromEnterpriseApplicationDetailDto`
+     - `fromEnterpriseApplicationActionResultDto`
+     - 教育/工作年限 legacy normalize、状态来源/时间/摘要格式化 helper
+   - legacy `continue_processing` 兼容仍只留在 mapper/policy/guard 边界。
+2. 新增企业端面试 mapper 文件：
+   - `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-mapper.ts`
+   - 收拢：
+     - `mapEnterpriseInterviewDtoForTypecheck`
+     - `fromEnterpriseInterviewListItemDto`
+     - `fromEnterpriseInterviewDetailDto`
+     - `matchesInterviewQuery`
+     - 面试方式、历史、时间格式化 helper
+   - 面试写动作 request/body 和 action execute 仍保留在 adapter，不混入 mapper。
+3. `apps/enterprise-web/src/features/enterprise-pages/applications/delivery-management-adapter.ts`
+   - 改为从 `delivery-mapper.ts` 导入 DTO 映射与 normalize helper。
+   - 原文件继续保留 facade、query builder、API client、request/action、错误归一化等非 mapper 逻辑。
+4. `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-management-adapter.ts`
+   - 改为从 `interview-mapper.ts` 导入读模型映射与本地 query filter。
+   - 原文件继续保留 facade、API 读写、动作 request/body、action execute、错误归一化等非 mapper 逻辑。
+5. 守卫同步覆盖新 mapper 文件：
+   - `apps/enterprise-web/scripts/verify-resume-adapter-cr-fix.mjs`
+   - 防止拆出 mapper 后继续把 legacy mock 当前态或 mapper 责任混回 facade/mock。
+
+未触碰：
+
+1. 未抽 api-client/actions，本轮只迁 mapper/helper。
+2. 未改 `/applications`、`/interviews`、`/dashboard` 页面交互、路由或动作语义。
+3. 未改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；输出：
+   - `Enterprise time filter standard guard passed.`
+   - `Enterprise resume field dictionary alignment guard passed.`
+   - `Enterprise application action boundary guard passed.`
+   - `Enterprise interview status alignment guard passed.`
+   - `Enterprise resume/interview acceptance guard passed.`
+   - `Enterprise applications/interviews e2e UX polish guard passed.`
+   - `Enterprise resume adapter CR fix guard passed.`
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/dashboard`、`/applications`、`/interviews` 路由正常生成。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 adapter 运行时代码，已从当前 worktree 启动临时 enterprise-web 服务：
+   - `pnpm --filter @nuanyi/enterprise-web exec next dev -p 3102`
+2. 当前 worktree 临时服务地址与探活结果：
+   - `http://127.0.0.1:3102/dashboard`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+3. 临时服务监听进程：
+   - PID `93114`
+   - 进程：`next-server (v16.2.9)`
+4. 本轮按要求在探活后已停止临时服务：
+   - `kill 93114`
+
+风险和后续：
+
+1. `delivery-management-adapter.ts` 与 `interview-management-adapter.ts` 仍保留 API client、actions 与错误归一化，后续仍需按拆分规格继续小刀迁移。
+2. `interview-mapper.ts` 当前只承接 read model 映射和本地 query filter，未触碰 write action DTO/builders，避免职责越界。
+3. 本轮若 lint/build 暴露 facade re-export 或 guard 漏项，需要继续补齐后才能声明完成。
 
 ## 2026-07-02 `ENTERPRISE-RESUME-ADAPTER-SPLIT-MOCK-01` 企业端简历 adapter mock 拆分
 

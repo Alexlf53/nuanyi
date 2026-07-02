@@ -7,6 +7,10 @@ const deliveryAdapter = fs.readFileSync(
   path.join(workspaceRoot, 'src/features/enterprise-pages/applications/delivery-management-adapter.ts'),
   'utf8',
 );
+const deliveryMapper = fs.readFileSync(
+  path.join(workspaceRoot, 'src/features/enterprise-pages/applications/delivery-mapper.ts'),
+  'utf8',
+);
 const deliveryMock = fs.readFileSync(
   path.join(workspaceRoot, 'src/features/enterprise-pages/applications/delivery-mock.ts'),
   'utf8',
@@ -28,12 +32,17 @@ const splitSpec = fs.readFileSync(
 
 const violations = [];
 
-if (deliveryAdapter.includes('status: ApplicationStatus.ContinueProcessing') || deliveryMock.includes('status: ApplicationStatus.ContinueProcessing')) {
+if (
+  deliveryAdapter.includes('status: ApplicationStatus.ContinueProcessing')
+  || deliveryMapper.includes('status: ApplicationStatus.ContinueProcessing')
+  || deliveryMock.includes('status: ApplicationStatus.ContinueProcessing')
+) {
   violations.push('mockDeliveryRecords must not keep ApplicationStatus.ContinueProcessing as a current mock row status.');
 }
 
 if (
   deliveryAdapter.includes('availableActions: getDeliveryActionAvailability(ApplicationStatus.ContinueProcessing)')
+  || deliveryMapper.includes('availableActions: getDeliveryActionAvailability(ApplicationStatus.ContinueProcessing)')
   || deliveryMock.includes('availableActions: getDeliveryActionAvailability(ApplicationStatus.ContinueProcessing)')
 ) {
   violations.push('mockDeliveryRecords must not compute current-row availableActions from legacy continue_processing.');
@@ -41,9 +50,22 @@ if (
 
 if (
   deliveryAdapter.includes("latestNote: '平台客服催办后，企业继续评估岗位匹配度。'")
+  || deliveryMapper.includes("latestNote: '平台客服催办后，企业继续评估岗位匹配度。'")
   || deliveryMock.includes("latestNote: '平台客服催办后，企业继续评估岗位匹配度。'")
 ) {
   violations.push('mockDeliveryRecords must not keep continue_processing-era current mock copy.');
+}
+
+if (!deliveryAdapter.includes("from './delivery-mapper'")) {
+  violations.push('delivery adapter facade must import DTO mapping from delivery-mapper.ts after mapper split.');
+}
+
+if (!deliveryMapper.includes('export function fromEnterpriseApplicationListItemDto')) {
+  violations.push('delivery-mapper.ts must own list-item DTO to view model mapping.');
+}
+
+if (!deliveryMapper.includes('export function fromEnterpriseApplicationDetailDto')) {
+  violations.push('delivery-mapper.ts must own detail DTO to view model mapping.');
 }
 
 if (dashboardSummaryCards.includes('继续处理中')) {
