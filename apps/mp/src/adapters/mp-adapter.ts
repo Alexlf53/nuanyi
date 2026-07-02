@@ -1,3 +1,5 @@
+// Compatibility facade kept for old callers during the adapter split.
+// New pages, components, and composables should use the business adapter directly.
 export {
   createApplication,
   getApplicationCheckData,

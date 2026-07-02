@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `refactor/mp-application-page-imports-business-adapters-20260702` |
-| 当前主线 | 小程序投递链路页面导入迁移到业务 adapter |
-| 当前任务 | `MP-APPLICATION-PAGES-IMPORTS-TO-BUSINESS-ADAPTERS-01 投递链路页面导入迁移` |
-| 任务状态 | 已完成：投递检查页改从 `application-adapter.ts` 导入，记录页改从 `application-adapter.ts` 导入，投递详情页改从 `application-adapter.ts` 和 `interview-adapter.ts` 导入；`mp-adapter.ts` 兼容出口保留但页面/组件/composables 已无直接导入；视觉、文案和业务行为不变；更新 facade source guard 守住投递链路页面不再反向依赖兼容出口；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 当前分支 | `refactor/mp-adapter-compat-facade-cleanup-20260702` |
+| 当前主线 | 小程序健康闸口代码优化任务包 |
+| 当前任务 | `MP-ADAPTER-COMPAT-FACADE-CLEANUP-01 兼容 facade 收口` |
+| 任务状态 | 进行中：`mp-adapter.ts` 保持短期兼容 re-export 出口并补边界注释；`verify-miniapp-adapter-facade-source.ts` 扩展到页面/组件/composables 全量禁止回退导入 `@/adapters/mp-adapter`，并限制兼容出口不得包含请求、真实 API path、残疾人认证真实逻辑、平台线索池状态或 `no_show/爽约/已爽约`；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-APPLICATION-PAGES-IMPORTS-TO-BUSINESS-ADAPTERS-01` 只做投递链路页面 import 迁移；不改页面视觉，不改文案，不改业务状态，不接残疾人认证真实 API，不新增/删除状态枚举。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮健康闸口任务包只做小程序端低风险代码结构优化；不改页面视觉，不改文案，不改业务状态，不接残疾人认证真实 API，不新增/删除状态枚举。
 
 小程序后续继续遵守：
 
@@ -33,6 +33,56 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-ADAPTER-COMPAT-FACADE-CLEANUP-01 兼容 facade 收口
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+老梁派工要求在固定工位 `/Users/hada6/.codex/worktrees/44ee/MVP` 内，从最新本地 `main` 切分支 `refactor/mp-adapter-compat-facade-cleanup-20260702`，在页面、组件、composables 已无 `@/adapters/mp-adapter` 直接依赖后，明确 `apps/mp/src/adapters/mp-adapter.ts` 只作为短期兼容 facade/re-export 层。
+
+公共底座判断：
+
+1. 本轮只改小程序 adapter 出口注释和 source guard，不新增/修改状态、DTO、权限、流程、字典或共享契约。
+2. 不需要改 shared-kernel/API/公共底座文档。
+3. 继续通过 source guard 守住页面不直连 API、不展示平台线索池状态、不出现 `no_show/爽约/已爽约`。
+
+边界：
+
+1. 不改 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
+2. 不删除 `mp-adapter.ts` 兼容出口，不改页面 import。
+3. 不改页面视觉、不改文案、不改业务状态。
+4. 不接残疾人认证真实 API，不伪造 endpoint、权限码、材料 URL 或审核动作。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/mp-adapter.ts`
+   - 补充兼容 facade 注释，明确新页面、组件和 composables 应直接导入业务 adapter。
+   - 文件保持 37 行，只保留从 `application-adapter`、`interview-adapter`、`job-adapter`、`message-adapter`、`profile-adapter`、`resume-adapter` 的 re-export。
+2. `apps/mp/scripts/verify-miniapp-adapter-facade-source.ts`
+   - 新增递归扫描 `src/pages`、`src/components`、`src/composables` 的 source guard。
+   - 页面、组件、composables 全量禁止导入 `@/adapters/mp-adapter`。
+   - `mp-adapter.ts` 禁止出现 `import`、函数/变量实现、`uni.request`、`mpRequest`、`/api/v1`、残疾人认证真实逻辑、平台线索池状态和 `no_show/爽约/已爽约`。
+
+### 3. 验证计划
+
+本刀提交前至少执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-adapter-facade-source.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+git diff --check
+```
+
+整包收口前继续执行所有 miniapp source guard、`build`、`build:mp-weixin` 并更新预览目录生成时间。
+
+### 4. 风险和后续
+
+1. `mp-adapter.ts` 仍保留兼容出口，供历史代码或外部未迁调用过渡；本刀不删除。
+2. 若后续仍发现非页面层导入兼容出口，需要单独评估是否迁到业务 adapter。
+3. Profile 页面 700+ 行拆分留给 `MP-PROFILE-PAGE-COMPONENT-SPLIT-01`。
 
 ## MP-APPLICATION-PAGES-IMPORTS-TO-BUSINESS-ADAPTERS-01 投递链路页面导入迁移
 

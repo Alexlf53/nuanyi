@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -7,6 +7,28 @@ const projectRoot = fileURLToPath(new URL('..', import.meta.url));
 
 function readSource(path: string) {
   return readFileSync(join(projectRoot, path), 'utf8');
+}
+
+function collectSourceFiles(dir: string): string[] {
+  const absoluteDir = join(projectRoot, dir);
+
+  if (!existsSync(absoluteDir)) {
+    return [];
+  }
+
+  return readdirSync(absoluteDir, { withFileTypes: true }).flatMap((entry) => {
+    const entryPath = `${dir}/${entry.name}`;
+
+    if (entry.isDirectory()) {
+      return collectSourceFiles(entryPath);
+    }
+
+    if (/\.(vue|ts)$/.test(entry.name)) {
+      return [entryPath];
+    }
+
+    return [];
+  });
 }
 
 const adapterPaths = [
@@ -48,6 +70,10 @@ const migratedPagesSource = [
   readSource('src/pages/profile/index.vue'),
   readSource('src/pages/resume/index.vue')
 ].join('\n');
+const pageComponentComposableSource = collectSourceFiles('src/pages')
+  .concat(collectSourceFiles('src/components'), collectSourceFiles('src/composables'))
+  .map((path) => readSource(path))
+  .join('\n');
 
 assert.match(mpAdapterSource, /from ['"]\.\/job-adapter['"]/, 'mp-adapter must re-export job facade');
 assert.match(mpAdapterSource, /from ['"]\.\/application-adapter['"]/, 'mp-adapter must re-export application facade');
@@ -70,6 +96,17 @@ assert.match(migratedPagesSource, /@\/adapters\/message-adapter/, 'messages page
 assert.match(migratedPagesSource, /@\/adapters\/profile-adapter/, 'profile page must import profile facade directly');
 assert.match(migratedPagesSource, /@\/adapters\/resume-adapter/, 'resume page must import resume facade directly');
 assert.doesNotMatch(migratedPagesSource, /@\/adapters\/mp-adapter/, 'migrated low-risk pages must not import mp-adapter compatibility facade');
+assert.doesNotMatch(
+  pageComponentComposableSource,
+  /@\/adapters\/mp-adapter/,
+  'pages, components, and composables must not import mp-adapter compatibility facade'
+);
+assert.doesNotMatch(mpAdapterSource, /\bimport\s|\bfunction\s|\bconst\s|\blet\s|=>/, 'mp-adapter must stay a thin re-export facade');
+assert.doesNotMatch(
+  mpAdapterSource,
+  /uni\.request|mpRequest|\/api\/v1|disability|certification|pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单|no_show|爽约|已爽约/,
+  'mp-adapter must not contain requests, real API paths, certification logic, lead pool states, or no-show wording'
+);
 assert.doesNotMatch(pagesSource, /uni\.request|\/api\/v1\/miniapp/, 'pages must not request or compose miniapp API directly');
 assert.doesNotMatch(
   `${mpAdapterSource}\n${jobAdapterSource}\n${applicationAdapterSource}\n${interviewAdapterSource}\n${messageAdapterSource}\n${profileAdapterSource}\n${resumeAdapterSource}`,
