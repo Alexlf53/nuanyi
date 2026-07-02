@@ -16,8 +16,8 @@
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
 | 当前分支 | `refactor/mp-page-presentation-split-20260702` |
 | 当前主线 | 小程序健康闸口展示组件拆分任务包 |
-| 当前任务 | `MP-RECORDS-PAGE-COMPONENT-SPLIT-01 记录页组件拆分` |
-| 任务状态 | 进行中：从最新本地 `main` 新建小程序分支；已完成记录页展示组件拆分，`records/index.vue` 从 386 行降到 180 行；新增 `components/records` 下 tab、日期筛选、通知、记录卡片组件；不改 adapter 边界、页面行为、业务状态、视觉和文案；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 当前任务 | `MP-JOBS-PAGE-COMPONENT-SPLIT-01 职位页组件拆分` |
+| 任务状态 | 进行中：已完成 `MP-RECORDS-PAGE-COMPONENT-SPLIT-01` commit `1185973`，记录页从 386 行降到 180 行；本刀已完成职位页顶部筛选区和职位列表展示组件拆分，`jobs/index.vue` 从 369 行降到 80 行；不改 job adapter、不改薪资文案口径、不改页面行为；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -81,11 +81,60 @@ git diff --check
 
 结果：通过。
 
+Commit：`1185973 refactor(mp): split records page presentation components`。
+
 ### 4. 风险和后续
 
 1. 本刀未改记录数据来源、刷新策略或导航目标。
 2. 本刀未跑 `build:mp-weixin`，整包收口前统一跑完整验证并重建预览目录。
 3. 后续继续拆 `jobs/index.vue` 和 `applications/detail.vue`。
+
+## MP-JOBS-PAGE-COMPONENT-SPLIT-01 职位页组件拆分
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+拆 `apps/mp/src/pages/jobs/index.vue` 的筛选区、职位列表展示和加载/空状态组合。只做展示组件化，不改职位 API adapter，不改薪资文案口径。
+
+边界：
+
+1. 不改 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
+2. 不改职位数据 adapter，不改薪资范围/面议展示。
+3. 页面不得直连 `uni.request` 或拼 `/api/v1`。
+4. 不接残疾人认证真实 API。
+
+### 2. 实际改动
+
+1. `apps/mp/src/components/jobs/JobHomeFilters.vue`
+   - 承接求职期望横滑、添加/搜索入口、快捷筛选、城市和筛选 chip。
+   - 继续使用 `pages/jobs/job-view.ts` 的 aria、toast 和筛选数量 helper。
+2. `apps/mp/src/components/jobs/JobListSection.vue`
+   - 承接职位列表和 `RuntimeState` 展示，继续复用原 `JobCard`。
+3. `apps/mp/src/pages/jobs/index.vue`
+   - 保留 `job-adapter` 数据加载、runtime mock 状态和跳转逻辑。
+   - 行数从 369 行降到 80 行。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-adapter-facade-source.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+git diff --check
+```
+
+结果：通过。
+
+### 4. 风险和后续
+
+1. `JobCard.vue` 未改，薪资范围展示仍由原组件渲染。
+2. 本刀未跑 `build:mp-weixin`，整包收口前统一跑完整验证并重建预览目录。
+3. 后续继续拆 `applications/detail.vue`。
 
 ## MP-ADAPTER-COMPAT-FACADE-CLEANUP-01 兼容 facade 收口
 
