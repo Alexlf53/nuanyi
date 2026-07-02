@@ -11,6 +11,11 @@ import { acceptInterviewInvitation, rejectInterviewInvitation } from '@/adapters
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import type { RuntimeStateCopy } from '@/types/models';
+import {
+  getInterviewActionButtonText,
+  getInterviewActionSyncText,
+  type InterviewAction
+} from './application-detail-view';
 
 const application = ref(getApplicationDetail());
 const { largeTextEnabled } = useLargeText();
@@ -19,7 +24,7 @@ const focusInterview = ref(false);
 const loadingDetail = ref(false);
 const detailNotice = ref('');
 const detailError = ref('');
-const actionSubmitting = ref<'accept' | 'reject' | ''>('');
+const actionSubmitting = ref<InterviewAction | ''>('');
 
 const loadingCopy: RuntimeStateCopy = {
   state: 'loading',
@@ -52,7 +57,7 @@ async function refreshApplicationDetail(apiNotice = '') {
   detailError.value = result.source === 'fallback' ? result.notice ?? fallbackCopy.description : '';
 }
 
-async function submitInterviewAction(action: 'accept' | 'reject') {
+async function submitInterviewAction(action: InterviewAction) {
   if (actionSubmitting.value || application.value.interview?.status !== 'pending_confirmation') {
     return;
   }
@@ -132,18 +137,18 @@ async function submitInterviewAction(action: 'accept' | 'reject') {
           :disabled="Boolean(actionSubmitting)"
           @tap="submitInterviewAction('accept')"
         >
-          {{ actionSubmitting === 'accept' ? '正在接受...' : '接受面试' }}
+          {{ getInterviewActionButtonText('accept', actionSubmitting) }}
         </button>
         <button
           class="ny-plain-button application-detail__reject-action"
           :disabled="Boolean(actionSubmitting)"
           @tap="submitInterviewAction('reject')"
         >
-          {{ actionSubmitting === 'reject' ? '正在拒绝...' : '拒绝面试' }}
+          {{ getInterviewActionButtonText('reject', actionSubmitting) }}
         </button>
       </view>
       <view v-if="actionSubmitting" class="application-detail__action-sync">
-        <text>{{ actionSubmitting === 'accept' ? '正在提交接受反馈' : '正在提交拒绝反馈' }}</text>
+        <text>{{ getInterviewActionSyncText(actionSubmitting) }}</text>
         <text>提交完成后会自动刷新面试进展和记录页展示，请不要重复点击。</text>
       </view>
       <text v-if="application.interview.status === 'pending_confirmation'" class="application-detail__body">提交后会同步最新面试进展；请不要重复点击。</text>

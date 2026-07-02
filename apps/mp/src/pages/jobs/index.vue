@@ -10,6 +10,12 @@ import { getJobHomeData, loadJobHomeData } from '@/adapters/job-adapter';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
+import {
+  getExpectationAriaLabel,
+  getQuickFilterToast,
+  getSelectedFilterCountText,
+  quickFilters
+} from './job-view';
 
 const homeData = ref(getJobHomeData());
 const contactOpen = ref(false);
@@ -51,7 +57,7 @@ function handleRuntimeAction() {
             :key="item.id"
             class="jobs-page__expectation"
             :class="{ 'is-active': item.isCurrent }"
-            :aria-label="`${item.title}，${index + 1}/${homeData.expectations.length}${item.isCurrent ? '，已选中' : ''}`"
+            :aria-label="getExpectationAriaLabel(item, index, homeData.expectations.length)"
           >
             {{ item.title }}
           </text>
@@ -75,18 +81,18 @@ function handleRuntimeAction() {
       <view class="jobs-page__filters">
         <view class="jobs-page__quick">
           <text
-            v-for="filter in ['全部', '附近', '最新']"
+            v-for="filter in quickFilters"
             :key="filter"
             class="jobs-page__quick-item"
             :class="{ 'is-active': filter === homeData.selectedQuickFilter }"
-            @tap="filter === homeData.selectedQuickFilter ? undefined : showMockToast(`${filter}排序待 API 参数接入`)"
+            @tap="filter === homeData.selectedQuickFilter ? undefined : showMockToast(getQuickFilterToast(filter))"
           >
             {{ filter }}
           </text>
         </view>
         <view class="jobs-page__filter-actions">
           <button class="jobs-page__filter-chip" @tap="showMockToast('城市切换页待接入')">{{ homeData.currentCity }}</button>
-          <button class="jobs-page__filter-chip" @tap="showMockToast('筛选面板待接入')">筛选{{ homeData.selectedFilterCount ? ` ${homeData.selectedFilterCount}` : '' }}</button>
+          <button class="jobs-page__filter-chip" @tap="showMockToast('筛选面板待接入')">筛选{{ getSelectedFilterCountText(homeData.selectedFilterCount) }}</button>
         </view>
       </view>
     </view>

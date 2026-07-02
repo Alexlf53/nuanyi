@@ -18,6 +18,7 @@ const adapterSource = [
 const recordStoreSource = readSource('src/adapters/miniapp-application-record-store.ts');
 const messagesSource = readSource('src/adapters/fixtures/messages.fixture.ts');
 const recordsPageSource = readSource('src/pages/records/index.vue');
+const recordViewSource = readSource('src/pages/records/record-view.ts');
 const detailPageSource = readSource('src/pages/applications/detail.vue');
 const messagesPageSource = readSource('src/pages/messages/index.vue');
 const messagePanelSource = readSource('src/components/MessagePanel.vue');
@@ -35,13 +36,14 @@ assert.match(adapterSource, /loadApplicationDetailWithState/, 'mp adapter must e
 assert.match(adapterSource, /fetchMiniappInterviews/, 'mp adapter must consume interview read list API');
 assert.match(messagesSource, /createInterviewMessageFromApi/, 'message adapter must be able to derive interview messages from read data');
 assert.match(messagesSource, /focus:\s*['"]interview['"]/, 'interview messages must navigate to focused interview detail');
-assert.match(recordsPageSource, /focus\s*===\s*['"]interview['"]/, 'interview records must navigate to focused interview detail');
+assert.match(recordsPageSource, /openDetail\(item\.id,\s*['"]interview['"]\)/, 'interview records must navigate to focused interview detail');
+assert.match(recordViewSource, /focus\s*===\s*['"]interview['"]/, 'record view helper must compose focused interview detail url');
 assert.match(detailPageSource, /focusInterview/, 'application detail must support focused interview entry from messages');
 assert.match(detailPageSource, /正在同步面试进展|面试详情暂时没有同步成功/, 'application detail must show interview loading and fallback copy');
 assert.match(recordsPageSource, /暂未收到面试安排|正在同步面试进展/, 'records page must show interview empty/loading copy');
 assert.match(messagesPageSource, /正在同步面试通知|真实消息 API 尚未接入/, 'messages page must show message loading/API boundary copy');
-assert.doesNotMatch(`${recordsPageSource}\n${detailPageSource}\n${messagesPageSource}\n${messagePanelSource}`, /uni\.request/, 'pages/components must not call uni.request directly');
+assert.doesNotMatch(`${recordsPageSource}\n${recordViewSource}\n${detailPageSource}\n${messagesPageSource}\n${messagePanelSource}`, /uni\.request/, 'pages/components must not call uni.request directly');
 assert.doesNotMatch(`${interviewApiSource}\n${interviewMapperSource}\n${adapterSource}\n${recordStoreSource}\n${messagesSource}`, /leadStatus|pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'miniapp interview read path must not expose platform lead pool states');
-assert.doesNotMatch(`${interviewMapperSource}\n${messagesSource}\n${recordsPageSource}\n${detailPageSource}\n${messagesPageSource}\n${messagePanelSource}`, /no_show|爽约|已爽约/, 'miniapp interview read display must not expose no-show wording');
+assert.doesNotMatch(`${interviewMapperSource}\n${messagesSource}\n${recordsPageSource}\n${recordViewSource}\n${detailPageSource}\n${messagesPageSource}\n${messagePanelSource}`, /no_show|爽约|已爽约/, 'miniapp interview read display must not expose no-show wording');
 
 console.info('miniapp interview read api source verification passed');

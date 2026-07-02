@@ -16,8 +16,8 @@
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
 | 当前分支 | `refactor/mp-adapter-compat-facade-cleanup-20260702` |
 | 当前主线 | 小程序健康闸口代码优化任务包 |
-| 当前任务 | `MP-PROFILE-PAGE-COMPONENT-SPLIT-01 我的页组件拆分` |
-| 任务状态 | 进行中：已完成 `MP-ADAPTER-COMPAT-FACADE-CLEANUP-01` commit `9ddf2a2`；本刀将 `profile/index.vue` 的残疾人认证入口、常用功能网格、大字模式开关、设置列表拆到 `components/profile`，大字模式常用功能值拆到 `pages/profile/profile-view.ts`；页面行数从 732 行降到 381 行；视觉、文案、导航和残疾人认证 pending 边界不变；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 当前任务 | `MP-RECORDS-JOBS-PAGE-LIGHT-CLEANUP-01 记录/职位/详情页轻清理` |
+| 任务状态 | 进行中：已完成 `MP-ADAPTER-COMPAT-FACADE-CLEANUP-01` commit `9ddf2a2`、`MP-PROFILE-PAGE-COMPONENT-SPLIT-01` commit `5fdfa7f`；本刀仅从记录页、职位页、投递详情页抽 page-local 展示 helper，不改 adapter 边界、页面视觉、文案和业务状态；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -134,11 +134,73 @@ git diff --check
 
 结果：通过。
 
+Commit：`5fdfa7f refactor(mp): split profile page presentation blocks`。
+
 ### 4. 风险和后续
 
 1. 本刀未做截图回归；靠 Vue typecheck、lint 和 source guard 确认结构边界，整包收口前会跑完整构建并重建预览目录。
 2. Profile 仍保留账户卡、简历完整度、大字模式快捷卡等局部模板，后续可继续拆，但本刀不扩大范围。
 3. 残疾人认证仍只保持 pending 入口，不接真实 API。
+
+## MP-RECORDS-JOBS-PAGE-LIGHT-CLEANUP-01 记录/职位/详情页轻清理
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+巡查 `records/index.vue`、`jobs/index.vue`、`applications/detail.vue`，只做低风险配置/展示 helper 抽取，保持 adapter 边界，不改业务状态机。
+
+边界：
+
+1. 不改 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
+2. 不改页面视觉、不改文案、不改业务状态。
+3. 页面不得直连 `uni.request` 或拼 `/api/v1`。
+4. 不展示平台线索池状态，不引入 `no_show/爽约/已爽约`。
+
+### 2. 实际改动
+
+1. `apps/mp/src/pages/records/record-view.ts`
+   - 抽出 `recordTabs`、`RecordTab`、`getApplicationDetailUrl`。
+   - `records/index.vue` 继续通过 `application-adapter` 读记录，通过 `uni.navigateTo` 跳小程序页面，不拼 API。
+2. `apps/mp/src/pages/jobs/job-view.ts`
+   - 抽出 `quickFilters`、求职期望 aria 文案、排序 toast 文案、筛选数量展示 helper。
+   - `jobs/index.vue` 继续通过 `job-adapter` 读职位数据。
+3. `apps/mp/src/pages/applications/application-detail-view.ts`
+   - 抽出面试接受/拒绝按钮文案和提交中文案 helper。
+   - `applications/detail.vue` 继续通过 `application-adapter` 和 `interview-adapter` 读详情/提交动作，不直连接口。
+4. `apps/mp/scripts/verify-miniapp-interview-actions-source.ts`
+   - guard 同步 helper 边界：详情页必须调用提交中文案 helper，helper 必须保留“正在提交接受反馈/正在提交拒绝反馈”。
+
+页面行数变化：
+
+```text
+records/index.vue: 385 -> 386，新增 record-view.ts 7 行
+jobs/index.vue: 363 -> 369，新增 job-view.ts 15 行
+applications/detail.vue: 340 -> 345，新增 application-detail-view.ts 13 行
+profile/index.vue: 732 -> 381（上一刀完成）
+```
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-actions-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-adapter-facade-source.ts
+node apps/mp/scripts/verify-miniapp-application-record-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+git diff --check
+```
+
+结果：通过。
+
+### 4. 风险和后续
+
+1. 本刀只抽 page-local helper，未拆记录卡片/职位筛选条/面试进展区组件，避免一次性扩大 diff。
+2. 整包收口前仍需执行所有 miniapp source guard、`build`、`build:mp-weixin` 并记录预览目录生成时间。
 
 ## MP-APPLICATION-PAGES-IMPORTS-TO-BUSINESS-ADAPTERS-01 投递链路页面导入迁移
 

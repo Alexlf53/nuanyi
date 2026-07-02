@@ -10,9 +10,10 @@ import { getRecordData, loadRecordDataWithState } from '@/adapters/application-a
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
+import { getApplicationDetailUrl, recordTabs, type RecordTab } from './record-view';
 
-const activeTab = ref<'全部' | '我看过' | '投递' | '面试'>('投递');
-const tabs = ['全部', '我看过', '投递', '面试'] as const;
+const activeTab = ref<RecordTab>('投递');
+const tabs = recordTabs;
 const recordData = ref(getRecordData());
 const contactOpen = ref(false);
 const recordNotice = ref('');
@@ -46,7 +47,7 @@ onShow(async () => {
 });
 
 function openDetail(applicationId: string, focus?: 'interview') {
-  uni.navigateTo({ url: `/pages/applications/detail?id=${applicationId}${focus === 'interview' ? '&focus=interview' : ''}` });
+  uni.navigateTo({ url: getApplicationDetailUrl(applicationId, focus) });
 }
 
 function openJob(jobId: string) {
