@@ -17,7 +17,7 @@
 | 当前分支 | `refactor/mp-page-presentation-split-20260702` |
 | 当前主线 | 小程序健康闸口展示组件拆分任务包 |
 | 当前任务 | `MP-APPLICATION-DETAIL-PRESENTATION-SPLIT-01 投递详情展示拆分` |
-| 任务状态 | 进行中：已完成 `MP-RECORDS-PAGE-COMPONENT-SPLIT-01` commit `1185973`、`MP-JOBS-PAGE-COMPONENT-SPLIT-01` commit `5053af8`；本刀已完成投递详情摘要、时间线、面试进展/动作、简历快照展示组件拆分，`applications/detail.vue` 从 345 行降到 130 行；动作仍由页面 handler 调用 `interview-adapter`，不改状态机；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 任务状态 | 已完成：健康闸口展示组件拆分任务包共 3 个小步提交：`1185973` 拆记录页展示组件，`records/index.vue` 从 386 行降到 180 行；`5053af8` 拆职位页展示组件，`jobs/index.vue` 从 369 行降到 80 行；`d5024c2` 拆投递详情展示组件，`applications/detail.vue` 从 345 行降到 130 行；动作仍由页面 handler 调用 adapter，不改状态机；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -80,6 +80,46 @@ git diff --check
 ```
 
 结果：通过。
+
+Commit：`d5024c2 refactor(mp): split application detail presentation`。
+
+整包收口验证已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-adapter-facade-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-record-refresh.ts
+node apps/mp/scripts/verify-miniapp-application-record-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-actions-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-message-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-read-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-api-source.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：通过。`build` / `build:mp-weixin` 仍有 Sass legacy JS API deprecation warning，未阻断。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-02 15:33:26 CST
+```
 
 Commit：`5053af8 refactor(mp): split jobs page presentation components`。
 
@@ -192,7 +232,8 @@ git diff --check
 ### 4. 风险和后续
 
 1. 本刀只做展示拆分，未改 `acceptInterviewInvitation/rejectInterviewInvitation` adapter 调用。
-2. 本刀未跑 `build:mp-weixin`，整包收口前统一跑完整验证并重建预览目录。
+2. 本轮改了小程序运行时代码并已重新生成微信预览目录；微信开发者工具需要刷新或重新导入上述目录。
+3. 本轮未做截图回归；由 source guard、lint/typecheck/build 和 mp-weixin 构建兜底。
 
 ## MP-ADAPTER-COMPAT-FACADE-CLEANUP-01 兼容 facade 收口
 
