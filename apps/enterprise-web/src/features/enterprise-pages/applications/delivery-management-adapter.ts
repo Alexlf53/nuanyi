@@ -1,7 +1,10 @@
 import {
   ApplicationStatus,
   applicationStatusMeta,
+  type EnterpriseApplicationActionResultDto,
+  type EnterpriseApplicationAvailableActionDto,
   type EnterpriseSession,
+  type InviteEnterpriseApplicationInterviewRequestDto,
   InterviewStatus,
   interviewStatusLabelMap,
 } from '@nuanyi/shared-kernel';
@@ -23,8 +26,10 @@ export interface DeliveryActionState {
 
 export interface DeliveryActionFeedback {
   actionType: DeliveryActionType;
-  ok: false;
+  ok: boolean;
   message: string;
+  actionExecuted: boolean;
+  detail?: DeliveryRecord;
 }
 
 export interface DeliveryRecordInterviewState {
@@ -141,6 +146,7 @@ interface DeliveryApiListItemDto {
   status?: ApplicationStatus;
   interviewStatus?: InterviewStatus;
   statusSource?: DeliveryApiStatusSource;
+  availableActions?: EnterpriseApplicationAvailableActionDto[];
   submittedAt?: string;
   updatedAt?: string;
 }
@@ -249,6 +255,22 @@ const deliveryActionPrepareOnlyMessageMap: Record<DeliveryActionType, string> = 
   mark_not_suitable: '标记不合适待 API 接入',
   invite_interview: '邀约面试待 API 接入',
 };
+
+const deliveryActionRuntimeUnavailableMessageMap: Record<DeliveryActionType, string> = {
+  mark_suitable: '标记合适暂未接入，请稍后再试',
+  mark_not_suitable: '标记暂不合适暂未接入，请稍后再试',
+  invite_interview: '邀约面试暂未接入，请稍后再试',
+};
+
+const deliveryActionSuccessMessageMap: Record<DeliveryActionType, string> = {
+  mark_suitable: '已标记为合适',
+  mark_not_suitable: '已标记为暂不合适',
+  invite_interview: '已发起面试邀约',
+};
+
+const deliveryActionEnabledEnvKey = 'NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED';
+const deliveryActionApiEnabled =
+  process.env.NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED === 'true';
 
 const statusSourceLabelMap: Record<DeliveryApiStatusSource, string> = {
   enterprise: '企业',
@@ -579,6 +601,35 @@ export function getDeliveryActionRequestPath(deliveryId: string, actionType: Del
   return `/enterprise/applications/${deliveryId}/actions/${deliveryActionEndpointMap[actionType]}`;
 }
 
+export function buildDeliveryActionRequest(
+  deliveryId: string,
+  actionType: DeliveryActionType,
+): {
+  path: string;
+  method: 'POST';
+  body: MarkEnterpriseDeliveryActionRequest;
+} {
+  return {
+    path: getDeliveryActionRequestPath(deliveryId, actionType),
+    method: 'POST',
+    body: buildDeliveryActionRequestBody(actionType),
+  };
+}
+
+export function getDeliveryActionExecutionReadiness(): {
+  apiMode: boolean;
+  actionApiEnabled: boolean;
+  canExecute: boolean;
+  envKey: string;
+} {
+  return {
+    apiMode: deliveryApiSource === 'api',
+    actionApiEnabled: deliveryActionApiEnabled,
+    canExecute: deliveryApiSource === 'api' && deliveryActionApiEnabled,
+    envKey: deliveryActionEnabledEnvKey,
+  };
+}
+
 export function normalizeDeliveryHighestEducation(value: string | undefined): string {
   if (!value) {
     return '未填写';
@@ -626,34 +677,63 @@ export function normalizeDeliveryWorkYears(value: string | undefined): string {
 }
 
 export async function prepareEnterpriseDeliveryAction(
-  delivery: Pick<DeliveryRecord, 'deliveryId' | 'status'>,
+  delivery: Pick<DeliveryRecord, 'deliveryId' | 'status' | 'availableActions'>,
   actionType: DeliveryActionType,
   sessionContext?: EnterpriseDeliverySessionContext,
 ): Promise<DeliveryActionFeedback> {
-  const actionState = getDeliveryActionAvailability(delivery.status)[actionType];
+  const actionState = delivery.availableActions?.[actionType] ?? getDeliveryActionAvailability(delivery.status)[actionType];
   if (!actionState.enabled) {
     return {
       actionType,
       ok: false,
       message: actionState.reason ?? '当前状态暂不可执行该操作',
+      actionExecuted: false,
     };
   }
 
-  if (deliveryApiSource === 'api') {
-    ensureEnterpriseDeliverySessionContext(sessionContext);
+  if (deliveryApiSource !== 'api') {
+    await waitForMockLatency();
     return {
       actionType,
       ok: false,
-      message: `${deliveryActionPrepareOnlyMessageMap[actionType]}（endpoint: ${getDeliveryActionRequestPath(delivery.deliveryId, actionType)}）`,
+      actionExecuted: false,
+      message: deliveryActionPrepareOnlyMessageMap[actionType],
     };
   }
 
-  await waitForMockLatency();
-  return {
-    actionType,
-    ok: false,
-    message: deliveryActionPrepareOnlyMessageMap[actionType],
-  };
+  if (!deliveryActionApiEnabled) {
+    return {
+      actionType,
+      ok: false,
+      actionExecuted: false,
+      message: `${deliveryActionRuntimeUnavailableMessageMap[actionType]}（需开启 ${deliveryActionEnabledEnvKey}）`,
+    };
+  }
+
+  try {
+    ensureEnterpriseDeliverySessionContext(sessionContext);
+    const request = buildDeliveryActionRequest(delivery.deliveryId, actionType);
+    const result = await requestEnterpriseDeliveryApi<EnterpriseApplicationActionResultDto>(request.path, {
+      method: request.method,
+      body: JSON.stringify(request.body),
+      cache: 'no-store',
+      sessionContext,
+    });
+    return {
+      actionType,
+      ok: true,
+      actionExecuted: true,
+      message: deliveryActionSuccessMessageMap[actionType],
+      detail: fromEnterpriseApplicationActionResultDto(result),
+    };
+  } catch (error) {
+    return {
+      actionType,
+      ok: false,
+      actionExecuted: false,
+      message: error instanceof Error ? toReadableEnterpriseDeliveryApiError(error.message) : '操作失败',
+    };
+  }
 }
 
 export function getInterviewStatusLabelForDisplay(status: ApplicationStatus | InterviewStatus): string {
@@ -831,7 +911,7 @@ function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto): Deli
     status,
     interviewStatus: dto.interviewStatus,
     interviewState,
-    availableActions: getDeliveryActionAvailability(rawStatus),
+    availableActions: resolveDeliveryAvailableActions(rawStatus, dto.availableActions),
     statusSource: formatStatusSource(dto.statusSource),
     owner: '企业',
     submittedAt: formatDeliveryTime(dto.submittedAt),
@@ -877,6 +957,83 @@ function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): Delivery
     latestNote: latestHistory?.remark ?? '暂无最新备注。',
     statusNote: getDeliveryStatusNote(dto.status ?? ApplicationStatus.Submitted),
   };
+}
+
+function fromEnterpriseApplicationActionResultDto(dto: EnterpriseApplicationActionResultDto): DeliveryRecord {
+  const detail = fromEnterpriseApplicationDetailDto(dto);
+  if (!dto.interview) {
+    return detail;
+  }
+
+  return {
+    ...detail,
+    interviewStatus: dto.interview.status,
+    interviewState: getDeliveryInterviewStateForDisplay(detail.status, dto.interview.status),
+  };
+}
+
+function resolveDeliveryAvailableActions(
+  status: DeliveryStatus,
+  availableActions: EnterpriseApplicationAvailableActionDto[] | undefined,
+): Record<DeliveryActionType, DeliveryActionState> {
+  if (!availableActions?.length) {
+    return getDeliveryActionAvailability(status);
+  }
+
+  const fallback = getDeliveryActionAvailability(status);
+  const normalized = createDisabledDeliveryActions(fallback);
+
+  for (const action of availableActions) {
+    const actionType = normalizeDeliveryActionType(action.action);
+    if (!actionType) {
+      continue;
+    }
+
+    normalized[actionType] = action.enabled
+      ? { enabled: true }
+      : { enabled: false, reason: action.disabledReason ?? fallback[actionType].reason };
+  }
+
+  return normalized;
+}
+
+function normalizeDeliveryActionType(value: string | undefined): DeliveryActionType | undefined {
+  switch (value) {
+    case 'mark_suitable':
+    case 'mark_not_suitable':
+    case 'invite_interview':
+      return value;
+    default:
+      return undefined;
+  }
+}
+
+function createDisabledDeliveryActions(
+  fallback: Record<DeliveryActionType, DeliveryActionState>,
+): Record<DeliveryActionType, DeliveryActionState> {
+  return {
+    mark_suitable: { enabled: false, reason: fallback.mark_suitable.reason ?? '当前状态暂不可执行该操作' },
+    mark_not_suitable: { enabled: false, reason: fallback.mark_not_suitable.reason ?? '当前状态暂不可执行该操作' },
+    invite_interview: { enabled: false, reason: fallback.invite_interview.reason ?? '当前状态暂不可执行该操作' },
+  };
+}
+
+type MarkEnterpriseDeliveryActionRequest =
+  | { remark?: string }
+  | { reason?: string; remark?: string }
+  | InviteEnterpriseApplicationInterviewRequestDto;
+
+function buildDeliveryActionRequestBody(actionType: DeliveryActionType): MarkEnterpriseDeliveryActionRequest {
+  switch (actionType) {
+    case 'mark_suitable':
+      return {};
+    case 'mark_not_suitable':
+      return {};
+    case 'invite_interview':
+      return {};
+    default:
+      return {};
+  }
 }
 
 function matchesDeliveryQuery(record: DeliveryRecord, query: DeliveryListQuery): boolean {

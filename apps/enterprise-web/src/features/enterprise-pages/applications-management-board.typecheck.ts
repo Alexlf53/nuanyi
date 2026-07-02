@@ -3,10 +3,12 @@ import { ApplicationStatus, applicationStatusMeta, InterviewStatus } from '@nuan
 import {
   type DeliveryActionType,
   buildEnterpriseDeliveryApiListQuery,
+  buildDeliveryActionRequest,
   deliveryHighestEducationOptions,
   deliveryResumeFieldLabels,
   getDeliveryDisplayStatus,
   getDeliveryActionAvailability,
+  getDeliveryActionExecutionReadiness,
   getDeliveryActionRequestPath,
   getInterviewStatusLabelForDisplay,
   getVisibleDeliveryStatuses,
@@ -38,6 +40,11 @@ const mappedDelivery = mapEnterpriseApplicationDtoForTypecheck({
   statusSource: 'enterprise',
   submittedAt: '2026-07-01T09:00:00.000Z',
   updatedAt: '2026-07-01T09:30:00.000Z',
+  availableActions: [
+    { action: 'mark_suitable', enabled: false, disabledReason: 'API 显式禁用' },
+    { action: 'mark_not_suitable', enabled: true },
+    { action: 'invite_interview', enabled: false, disabledReason: 'API 显式禁用邀约' },
+  ],
   resumeSnapshot: {
     resumeId: 'resume-typecheck-1',
     userId: 'user-typecheck-1',
@@ -174,6 +181,14 @@ if (mappedDelivery.maskedMobile !== '138****5678') {
   throw new Error('Enterprise delivery view model must keep mobile masked.');
 }
 
+if (mappedDelivery.availableActions.mark_suitable.enabled) {
+  throw new Error('API availableActions must override local fallback when explicitly disabling mark_suitable.');
+}
+
+if (!mappedDelivery.availableActions.mark_not_suitable.enabled) {
+  throw new Error('API availableActions must override local fallback when explicitly enabling mark_not_suitable.');
+}
+
 const mappedDeliveryJson = JSON.stringify(mappedDelivery);
 
 if (mappedDeliveryJson.includes('13812345678')) {
@@ -225,6 +240,27 @@ for (const actionType of actionTypes) {
   if (!requestPath.startsWith('/enterprise/applications/delivery-typecheck-1/actions/')) {
     throw new Error('Delivery action request paths must stay under enterprise application action contract.');
   }
+
+  const requestConfig = buildDeliveryActionRequest('delivery-typecheck-1', actionType);
+  if (requestConfig.path !== requestPath) {
+    throw new Error('Delivery action request builder must reuse the shared enterprise action request path.');
+  }
+  if (requestConfig.method !== 'POST') {
+    throw new Error('Delivery action request builder must keep POST method.');
+  }
+}
+
+const actionExecutionReadiness = getDeliveryActionExecutionReadiness();
+
+if (actionExecutionReadiness.envKey !== 'NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED') {
+  throw new Error('Enterprise delivery action execution gate must use the documented env key.');
+}
+
+if (
+  actionExecutionReadiness.canExecute
+  && (!actionExecutionReadiness.apiMode || !actionExecutionReadiness.actionApiEnabled)
+) {
+  throw new Error('Enterprise delivery action execution canExecute must require both API mode and action API gate.');
 }
 
 if (getInterviewStatusLabelForDisplay(ApplicationStatus.InterviewPendingUser) !== '待确认') {

@@ -13,9 +13,110 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端筛选、字段字典、Tabs 与投递体验收口 |
-| 当前任务 | `ENTERPRISE-WEB-TIME-FILTER-STANDARD-01` / `ENTERPRISE-RESUME-FIELD-DICTIONARY-ALIGN-01` / `ENTERPRISE-WEB-TABS-STANDARD-01` |
-| 任务状态 | 企业端时间筛选统一入口、简历字段字典对齐、Tabs 统一和静态守卫已接入，待老梁 CR/集成 |
+| 当前主线 | 企业端收到的简历真实动作联调 |
+| 当前任务 | `ENTERPRISE-APPLICATION-ACTIONS-INTEGRATION-01` |
+| 任务状态 | 企业端真实动作 API 联调已接入，待老梁 CR/确认主测 API 服务基线 |
+
+## 2026-07-02 `ENTERPRISE-APPLICATION-ACTIONS-INTEGRATION-01` 企业端真实动作联调
+
+任务状态：已完成企业端“收到的简历”动作从 prepare-only 到真实 API 动作联调的接入；当前页面在 API 模式下会真正调用动作 endpoint，并在成功后刷新列表和详情。
+
+基线：
+
+- Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+- 分支：`feat/enterprise-application-actions-integration-20260702`
+- 从本地 `main` 引用切出；本地 `main` 已包含 API 提交 `7ca4ec4 feat(api): add enterprise application actions`
+
+公共底座判断：
+
+1. 本轮命中投递动作、简历匹配状态、面试状态、可执行动作元信息的公共底座边界，但用户明确要求不改 API/shared-kernel；因此本轮只在企业端消费已合入主 `main` 的动作契约。
+2. 企业端页面仍只通过 `delivery-management-adapter.ts` 发列表、详情和动作请求；TSX 内没有直接 `fetch` 或拼 action URL。
+3. `availableActions` 优先消费 API 返回；无 API 字段时仍回退本地 `getDeliveryActionAvailability()`，保证 mock 预览和旧 read model 兼容。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/applications/delivery-management-adapter.ts`
+   - 接入 shared-kernel 的正式动作契约：
+     - `EnterpriseApplicationAvailableActionDto`
+     - `EnterpriseApplicationActionResultDto`
+     - `InviteEnterpriseApplicationInterviewRequestDto`
+   - 列表/详情 DTO 现在读取 API 返回的 `availableActions`，并映射为页面消费的 `DeliveryActionState`。
+   - 新增 `buildDeliveryActionRequest()` 与 `getDeliveryActionExecutionReadiness()`，统一动作路径、method 和动作开关判定。
+   - `prepareEnterpriseDeliveryAction()` 在以下条件下发真实动作请求：
+     - `NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE=api`
+     - `NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED=true`
+   - 真实调用路径：
+     - `POST /api/v1/enterprise/applications/:applicationId/actions/mark-suitable`
+     - `POST /api/v1/enterprise/applications/:applicationId/actions/mark-not-suitable`
+     - `POST /api/v1/enterprise/applications/:applicationId/actions/invite-interview`
+   - 动作成功后消费返回的 `EnterpriseApplicationActionResultDto`，不在前端本地伪造状态。
+   - `invite-interview` 若返回最小 `interview.status=pending_confirmation`，企业端详情会映射为 `面试状态：待确认`。
+   - 错误提示继续统一走短中文，不透出 URL、header、token 或原始底层错误。
+2. `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.tsx`
+   - 页面动作区和详情 Drawer 动作区改为只消费 adapter 提供的 `availableActions`。
+   - 动作执行成功后刷新列表；若详情 Drawer 打开，则优先使用动作返回 detail 更新详情，否则回读详情接口。
+   - 成功 toast 与失败/提示 toast 分离：成功返回 `messageApi.success`，不可执行/未接入/失败仍用短中文提示。
+3. `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.typecheck.ts`
+   - 补 API `availableActions` 优先级守卫：API 显式禁用/启用必须覆盖本地 fallback。
+   - 补动作执行开关守卫：`canExecute` 必须同时依赖 API 模式和 `NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED`。
+   - 补动作请求 builder 守卫：路径固定在 `/enterprise/applications/:id/actions/...` 下，method 维持 `POST`。
+4. `apps/enterprise-web/scripts/verify-application-actions-boundary.mjs`
+   - 新增静态边界守卫，阻止页面直接 `fetch`、直接硬编码 `/enterprise/applications/...` URL、页面内重新调用 `getDeliveryActionAvailability()`。
+5. `apps/enterprise-web/package.json`
+   - `lint` 增加 `verify-application-actions-boundary.mjs`。
+
+真实动作调用开关：
+
+1. 列表/详情读取 API 模式：
+   - `NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE=api`
+2. 动作写接口开关：
+   - `NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED=true`
+3. 当前本地联调重启命令：
+   - `NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE=api NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED=true PORT=3002 pnpm --filter @nuanyi/enterprise-web dev`
+
+动作接入边界：
+
+1. API 返回 `availableActions` 时，企业端按钮禁用态和原因完全以 API 为准。
+2. API 不返回 `availableActions` 时，企业端才使用本地 fallback，主要服务 mock 预览和旧 read model。
+3. 点击动作成功后：
+   - 刷新列表
+   - 更新或重拉详情
+   - 不本地假改 `applications.status`
+4. `invite-interview` 返回 `interview.status=pending_confirmation` 时，详情中的面试状态展示为 `待确认`。
+
+未触碰：
+
+- 未改 API、平台端、小程序、shared-kernel、Prisma、根依赖或 lockfile。
+- 未在 TSX 内直接写 `fetch`、动作 URL 或 header。
+- 未本地伪造成功状态、状态历史或面试记录。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；输出：
+   - `Enterprise time filter standard guard passed.`
+   - `Enterprise resume field dictionary alignment guard passed.`
+   - `Enterprise application action boundary guard passed.`
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 仅输出多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `git diff --check`：通过。
+
+服务刷新：
+
+1. 本轮改了 `/applications` 页面、adapter 和 lint 守卫，已主动停止旧的 `3002` enterprise-web 进程，并从当前分支重新启动企业端服务。
+2. 当前服务地址：`http://127.0.0.1:3002/applications`
+3. 当前启动参数：
+   - `NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE=api`
+   - `NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED=true`
+4. `curl -I --connect-timeout 5 http://127.0.0.1:3002/applications`：HTTP 200。
+5. API 依赖状态：
+   - 企业端代码已按 `7ca4ec4` 契约接入
+   - 若主测 API 服务尚未重启到包含 `7ca4ec4` 的版本，真实动作点击仍会受 API 服务基线阻断
+
+风险和后续：
+
+1. 老梁仍需确认或重启主测 API 到包含 `7ca4ec4 feat(api): add enterprise application actions` 的版本，否则企业端虽然已开启真实动作模式，但真实写接口可能返回旧服务错误。
+2. `invite-interview` 当前只消费最小面试返回 `pending_confirmation`；完整面试时间/地点/通知流仍等待后续面试主线任务。
+3. 当前 `mark-suitable` / `mark-not-suitable` 请求 body 先走空对象最小兼容；若后续产品需要 remark/reason 强校验，再由 API/shared-kernel/前端同步补表单和 DTO。
 
 ## 2026-07-01 `ENTERPRISE-WEB-TABS-STANDARD-01` 企业端 Tabs 统一
 

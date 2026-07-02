@@ -40,7 +40,6 @@ import {
   deliveryResumeFieldLabels,
   deliveryStatusMeta,
   deliveryWorkYearsOptions,
-  getDeliveryActionAvailability,
   getEnterpriseDelivery,
   getVisibleDeliveryStatuses,
   prepareEnterpriseDeliveryAction,
@@ -193,7 +192,18 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
     setPendingAction(actionType);
     try {
       const feedback = await prepareEnterpriseDeliveryAction(record, actionType, sessionContext);
-      messageApi.info(feedback.message);
+      if (feedback.ok) {
+        messageApi.success(feedback.message);
+      } else {
+        messageApi.info(feedback.message);
+      }
+
+      if (feedback.actionExecuted) {
+        await loadDeliveries(submittedFilters);
+        if (detailOpen) {
+          setDetailDelivery(feedback.detail ?? await getEnterpriseDelivery(record.deliveryId, sessionContext));
+        }
+      }
     } finally {
       setPendingAction(undefined);
     }
@@ -240,7 +250,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
       fixed: 'right' as const,
       width: 210,
       render: (_: unknown, row: DeliveryRecord) => {
-        const actionAvailability = row.availableActions ?? getDeliveryActionAvailability(row.status);
+        const actionAvailability = row.availableActions;
         return (
           <Space className="enterprise-delivery-action-row" size={0} wrap>
             <Button type="link" onClick={() => void openDetailDrawer(row)}>查看简历</Button>
@@ -481,7 +491,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
 
             <div className="enterprise-delivery-drawer-actions">
               {(() => {
-                const actionAvailability = detailDelivery.availableActions ?? getDeliveryActionAvailability(detailDelivery.status);
+                const actionAvailability = detailDelivery.availableActions;
                 return (
                   <>
                     <Button onClick={() => setDetailOpen(false)}>关闭</Button>
