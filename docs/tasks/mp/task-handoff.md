@@ -16,8 +16,8 @@
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
 | 当前分支 | `refactor/mp-profile-accessibility-health-20260702` |
 | 当前主线 | 小程序 Profile 拆分与可访问性/空态 guard 健康闸口 |
-| 当前任务 | `MP-ACCESSIBILITY-AND-EMPTY-STATE-GUARD-01 可访问性与空态 guard` |
-| 任务状态 | 进行中：已提交 `MP-PROFILE-PAGE-PRESENTATION-SPLIT-02`；新增小程序可访问性/空态 source guard，覆盖 `src/pages` 与 `src/components` 新拆分组件，守住大字模式、中文加载/空态/错误态说明、页面不直连 API、平台线索池状态隔离、no_show 口径隔离和残疾人认证 pending 边界；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 当前任务 | `MP-HEALTH-GATE-HANDOFF-01 健康闸口收口` |
+| 任务状态 | 已完成：从最新 `origin/main` `cddfa6b` rebase 后收口；已完成 Profile 展示拆分续刀、新增可访问性/空态 source guard，并跑完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,81 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-HEALTH-GATE-HANDOFF-01 健康闸口收口
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+老梁派工要求在固定工位 `/Users/hada6/.codex/worktrees/44ee/MVP` 内，从最新 `origin/main` / 本地 `main` 新建小程序专属分支，一次接 `MP-PROFILE-PAGE-PRESENTATION-SPLIT-02`、`MP-ACCESSIBILITY-AND-EMPTY-STATE-GUARD-01`、`MP-HEALTH-GATE-HANDOFF-01` 三个健康闸口小任务。
+
+边界：
+
+1. 不改 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
+2. 不新增状态机，不接残疾人认证真实 API。
+3. 页面和组件不得直接 `uni.request` 或拼 `/api/v1`。
+4. 不展示平台线索池状态，不出现 `no_show/爽约/已爽约`。
+5. 不批量删除文件。
+
+### 2. 实际改动
+
+1. `MP-PROFILE-PAGE-PRESENTATION-SPLIT-02`
+   - 拆出 `ProfileAccountCard.vue`、`ProfileResumeCard.vue`、`ProfileLargeModeView.vue`。
+   - `apps/mp/src/pages/profile/index.vue` 从 381 行降到 105 行，页面继续负责 adapter、导航、状态、toast 和弹窗，展示组件只 render + emit。
+2. `MP-ACCESSIBILITY-AND-EMPTY-STATE-GUARD-01`
+   - 新增 `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`。
+   - guard 覆盖新增拆分组件，以及大字模式、中文加载/空态/错误态说明、页面不直连 API、平台线索池状态隔离、no_show 口径隔离、残疾人认证 pending 边界。
+3. `MP-HEALTH-GATE-HANDOFF-01`
+   - 本分支已 rebase 到最新 `origin/main` `cddfa6b`。
+   - 已重建微信小程序预览目录。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-adapter-facade-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-record-refresh.ts
+node apps/mp/scripts/verify-miniapp-application-record-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-actions-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-message-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-read-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-api-source.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：通过。`build` / `build:mp-weixin` 仍有 Sass legacy JS API deprecation warning，未阻断。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-02 15:50:39 CST
+```
+
+### 4. 风险和后续
+
+1. 本轮未改页面视觉、文案口径、业务状态机或真实 API 接入。
+2. 残疾人认证仍保持 pending 入口说明，不伪造审核/上传/成功状态。
+3. 需要老梁合入 `main` 后，刷新微信开发者工具导入目录以使用本轮新构建产物。
 
 ## MP-ACCESSIBILITY-AND-EMPTY-STATE-GUARD-01 可访问性与空态 guard
 
