@@ -17,7 +17,7 @@
 | 当前分支 | `refactor/mp-adapter-compat-facade-cleanup-20260702` |
 | 当前主线 | 小程序健康闸口代码优化任务包 |
 | 当前任务 | `MP-RECORDS-JOBS-PAGE-LIGHT-CLEANUP-01 记录/职位/详情页轻清理` |
-| 任务状态 | 进行中：已完成 `MP-ADAPTER-COMPAT-FACADE-CLEANUP-01` commit `9ddf2a2`、`MP-PROFILE-PAGE-COMPONENT-SPLIT-01` commit `5fdfa7f`；本刀仅从记录页、职位页、投递详情页抽 page-local 展示 helper，不改 adapter 边界、页面视觉、文案和业务状态；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 任务状态 | 已完成：健康闸口任务包共 3 个小步提交：`9ddf2a2` 收口 `mp-adapter.ts` 兼容 facade 和 guard；`5fdfa7f` 拆分我的页展示块，`profile/index.vue` 从 732 行降到 381 行；`e637de2` 抽记录/职位/投递详情 page-local helper；不改 adapter 边界、页面视觉、文案和业务状态；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -197,10 +197,51 @@ git diff --check
 
 结果：通过。
 
+Commit：`e637de2 refactor(mp): extract light page view helpers`。
+
+整包收口验证已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-adapter-facade-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-record-refresh.ts
+node apps/mp/scripts/verify-miniapp-application-record-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-actions-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-message-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-read-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-api-source.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：通过。`build` / `build:mp-weixin` 仍有 Sass legacy JS API deprecation warning，未阻断。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-02 15:07:24 CST
+```
+
 ### 4. 风险和后续
 
 1. 本刀只抽 page-local helper，未拆记录卡片/职位筛选条/面试进展区组件，避免一次性扩大 diff。
-2. 整包收口前仍需执行所有 miniapp source guard、`build`、`build:mp-weixin` 并记录预览目录生成时间。
+2. 本轮改了小程序运行时代码并已重新生成微信预览目录；微信开发者工具需要刷新或重新导入上述目录。
+3. 后续若继续拆记录卡片或职位筛选条，建议单独任务并配套 guard。
 
 ## MP-APPLICATION-PAGES-IMPORTS-TO-BUSINESS-ADAPTERS-01 投递链路页面导入迁移
 
