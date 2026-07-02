@@ -15,7 +15,7 @@
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
 | 当前任务 | 职位薪资月数契约与 Prisma 持久化 |
-| 任务状态 | 已完成 shared-kernel/API/Prisma 薪资月数契约、迁移、测试拆分，验证通过 |
+| 任务状态 | 已完成 shared-kernel/API/Prisma 薪资月数契约、迁移、测试拆分；CR 退回问题已修复并验证通过 |
 
 ## 本轮交接：职位薪资月数契约 + Prisma contract 拆分（2026-07-02）
 
@@ -32,6 +32,12 @@
 ### P1：API-JOB-SALARY-MONTHS-CONTRACT-01
 
 提交：`8ae7126 feat(api): add job salary months contract`
+
+CR 退回修复：`fix(api): reject negotiable salary legacy fields`
+
+- 问题：企业 app service 在显式 `salaryMode='negotiable'` 分支静默清空旧 `salaryMin/salaryMax`，导致 domain 无法识别非法 payload。
+- 修复：显式 negotiable 分支保留 `salaryMin/salaryMax/salaryMonths` 原值传入 domain，由 domain 统一返回结构化 400；仅 `salaryMode` 未显式传入的 legacy `salaryNegotiable === true` / `salaryText === '面议'` 路径继续兼容为面议。
+- 测试：`apps/api/test/job-posting-flow.test.ts` 增加 enterprise app service 边界断言，覆盖 `salaryMode='negotiable' + salaryMin/salaryMax` 和 `salaryMonths` 非空均返回 400。
 
 新薪资契约：
 

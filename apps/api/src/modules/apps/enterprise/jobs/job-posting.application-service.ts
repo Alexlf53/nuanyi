@@ -170,8 +170,8 @@ export class EnterpriseJobPostingApplicationService {
         ...base,
         salaryMode: 'negotiable',
         salaryRange: raw.salaryRange ?? null,
-        salaryMin: null,
-        salaryMax: null,
+        salaryMin: raw.salaryMin ?? null,
+        salaryMax: raw.salaryMax ?? null,
         salaryMonths: raw.salaryMonths ?? null,
       };
     }

@@ -519,6 +519,39 @@ function runEnterpriseSalaryRangePayloadBoundary() {
       return true;
     },
   );
+
+  assert.throws(
+    () =>
+      service.saveDraft(headers, {
+        ...baseInput,
+        salaryMode: 'negotiable',
+        salaryRange: null,
+        salaryMin: 5000,
+        salaryMax: 8000,
+      }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.equal((error as { status?: number }).status, 400);
+      return true;
+    },
+  );
+
+  assert.throws(
+    () =>
+      service.saveDraft(headers, {
+        ...baseInput,
+        salaryMode: 'negotiable',
+        salaryRange: null,
+        salaryMin: null,
+        salaryMax: null,
+        salaryMonths: 13,
+      }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.equal((error as { status?: number }).status, 400);
+      return true;
+    },
+  );
 }
 
 function runEncodedCompanyNameHeaderCompatibility() {
