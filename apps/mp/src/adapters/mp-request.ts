@@ -5,7 +5,7 @@ type MpRequestPayload = string | ArrayBuffer | object;
 
 interface MpRequestOptions {
   path: string;
-  method?: 'GET' | 'PUT';
+  method?: 'GET' | 'POST' | 'PUT';
   data?: MpRequestPayload;
   timeoutMs?: number;
   errorTitle?: string;

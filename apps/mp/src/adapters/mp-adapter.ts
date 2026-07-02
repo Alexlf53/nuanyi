@@ -12,6 +12,7 @@ import {
   recordRuntimeCopy
 } from './mp-fixture';
 import { isJobApiEnabled } from './mp-config';
+import { createMiniappApplication, precheckMiniappApplication } from './miniapp-application-api';
 import { fetchMiniappJobDetail, fetchMiniappJobs, type MiniappJobListQuery } from './miniapp-job-api';
 import {
   fetchMiniappCurrentResume,
@@ -175,4 +176,12 @@ export async function loadCurrentResume() {
 
 export async function saveCurrentResume(data: SaveMiniappResumeRequestDto) {
   return saveMiniappCurrentResume(data);
+}
+
+export async function precheckApplication(jobId: string) {
+  return precheckMiniappApplication({ jobId });
+}
+
+export async function createApplication(jobId: string) {
+  return createMiniappApplication({ jobId });
 }

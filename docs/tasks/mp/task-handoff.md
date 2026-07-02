@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `feat/mp-resume-current-api-20260702` |
-| 当前主线 | 小程序简历当前 API 最小接入 |
-| 当前任务 | `MP-RESUME-CURRENT-API-01 当前简历 API 接入` |
-| 任务状态 | 已接入：在已恢复小程序基线上通过 adapter/mapper 调用 `GET/PUT /api/v1/miniapp/resume/current`，页面不直接请求，未触碰 API/企业端/平台端/shared-kernel |
+| 当前分支 | `feat/mp-application-create-api-20260702` |
+| 当前主线 | 小程序投递前置校验和投递创建 API 最小接入 |
+| 当前任务 | `MP-APPLICATION-CREATE-API-01 投递 precheck/create 接入` |
+| 任务状态 | 已接入：在投递校验页通过 adapter/mapper 调用 `POST /api/v1/miniapp/applications/precheck` 和 `POST /api/v1/miniapp/applications`，不展示平台线索池状态，未触碰 API/企业端/平台端/shared-kernel/root lockfile |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-RESUME-CURRENT-API-01` 只在已恢复的小程序基线上做当前简历 API 最小接入，不做完整简历中心，不接投递前置页，不 cherry-pick 旧简历切片。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-APPLICATION-CREATE-API-01` 只在已恢复的小程序基线上做投递前置校验和投递创建 API 最小接入，不做完整投递中心，不展示平台线索池状态，不 cherry-pick 旧切片。
 
 小程序后续继续遵守：
 
@@ -496,3 +496,140 @@ Prisma schema
 3. 当前简历页只做最小读写，不包含完整经历、附件上传、求职期望编辑和投递前置联动。
 4. 真实 API 需要小程序登录态或请求头 `x-miniapp-session-user-id` 等环境配合；本轮只接 adapter 路径和构建验证，没有启动 API 联调。
 5. 记录页仍是 P0 mock；后续投递/面试进展接入时继续只展示求职者侧进展，不展示平台客服线索池状态。
+
+## MP-APPLICATION-CREATE-API-01 投递 precheck/create 接入
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+本轮基于上一刀 `MP-RESUME-CURRENT-API-01` 的 clean HEAD `9ecb053 feat(mp): connect current resume api`，从 `feat/mp-resume-current-api-20260702` 切出 `feat/mp-application-create-api-20260702`，在小程序端最小接入职位投递前置校验和投递创建 API：
+
+```text
+POST /api/v1/miniapp/applications/precheck
+POST /api/v1/miniapp/applications
+```
+
+边界：
+
+1. 不 cherry-pick 旧切片，不从旧 worktree 拿整目录。
+2. 不改 API、企业端、平台端、shared-kernel、Prisma、根依赖或 lockfile。
+3. 页面不直接散落 `uni.request`，请求集中在 `apps/mp/src/adapters/mp-request.ts` 和投递 adapter。
+4. 投递前置以 API 返回的 `canApply`、`blockReasons`、`resumeCompletion`、`existingApplicationId` 为准，小程序不本地发明阻断状态机。
+5. 投递成功页只展示投递成功、职位/企业摘要、简历快照完成度；不展示、不驱动平台线索池状态。
+
+### 2. 实际改动
+
+本轮新增/修改：
+
+```text
+apps/mp/src/adapters/miniapp-application-api.ts
+apps/mp/src/adapters/miniapp-application-mapper.ts
+apps/mp/src/adapters/mp-adapter.ts
+apps/mp/src/adapters/mp-request.ts
+apps/mp/src/pages/applications/check.vue
+apps/mp/src/types/models.ts
+apps/mp/scripts/verify-miniapp-application-api-mapper.ts
+apps/mp/scripts/verify-miniapp-application-api-source.ts
+docs/tasks/mp/task-handoff.md
+```
+
+功能说明：
+
+1. 新增 `miniapp-application-api.ts`：封装 `POST /api/v1/miniapp/applications/precheck` 和 `POST /api/v1/miniapp/applications`。
+2. 新增 `miniapp-application-mapper.ts`：将 API precheck/create 结果映射为小程序投递校验/投递成功 view model。
+3. `mp-request.ts` 支持 `POST`，继续保持 `uni.request` 集中在 request 层。
+4. `pages/applications/check.vue` 从旧的字段矩阵占位页改为真实 API 流程：进入页面先 precheck，可投递时执行 create；简历不完整时引导到上一刀新增的 `pages/resume/index`；重复投递时进入已有投递详情。
+5. 阻断原因短中文映射为：职位不存在、职位已下架、简历不完整、已投递。
+
+### 3. 公共底座和业务边界
+
+本轮没有新增或修改共享状态、权限、日志、字典或跨端 DTO 契约，只消费既有 API/shared-kernel 投递契约。
+
+已检查并遵守：
+
+1. `canApply`、`blockReasons`、`resumeCompletion`、`existingApplicationId` 由 API 返回并经 adapter 映射。
+2. 小程序不展示 API create 结果中的 `leadStatus` / `leadId`；view model 故意不暴露平台线索字段。
+3. 页面未出现 `pending_assignment`、`pending_follow`、`following`、`completed` 及其中文平台线索池状态。
+4. 投递成功只展示求职者侧结果：投递成功、职位/企业摘要、简历快照完成度。
+
+### 4. shared-kernel 类型消费说明
+
+与上一刀一致，本轮没有给 `@nuanyi/mp` 增加 `@nuanyi/shared-kernel` 依赖，也没有改根 lockfile。原因是老梁本刀明确边界为不改根依赖或 lockfile；当前 `@nuanyi/mp` package 仍未声明 shared-kernel 依赖。
+
+因此本轮在 `miniapp-application-mapper.ts` 内定义了与 shared-kernel 当前字段对齐的兼容类型，并用验证脚本锁定：
+
+1. mapper 必须消费 `resumeCompletion`。
+2. mapper 必须保留 `existingApplicationId` 供重复投递跳转。
+3. create view model 不暴露 `leadStatus` / `leadId`。
+4. 页面不得直接调用 `uni.request`。
+
+### 5. 验证
+
+本轮已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+test -d apps/mp/dist/build/mp-weixin
+stat -f '%Sm %N' -t '%Y-%m-%d %H:%M:%S' apps/mp/dist/build/mp-weixin apps/mp/dist/build/mp-weixin/app.json apps/mp/dist/build/mp-weixin/pages/applications/check.js
+rg -n "uni\\.request" apps/mp/src
+rg -n "pending_assignment|pending_follow|following|completed|待分配|待跟进|跟进中|已完单" apps/mp/src
+```
+
+结果：
+
+1. 新增投递 mapper/source 验证：通过。
+2. 既有简历、职位、request 边界验证：通过。
+3. `pnpm --filter @nuanyi/mp lint`：通过。
+4. `pnpm --filter @nuanyi/mp typecheck`：通过。
+5. `pnpm --filter @nuanyi/mp build`：通过；仍有 uni 统计 2.0 和 Sass legacy JS API 非阻断提示。
+6. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；仍有 uni 统计 2.0 和 Sass legacy JS API 非阻断提示。
+7. `git diff --check`：通过。
+8. `apps/mp/dist/build/mp-weixin` 已由本分支本次构建生成；关键产物时间为 `2026-07-02 10:05:00`，包含 `adapters/miniapp-application-api.js`、`adapters/miniapp-application-mapper.js`、`pages/applications/check.js`。
+9. `uni.request` 只出现在 `apps/mp/src/adapters/mp-request.ts`。
+10. 平台线索池状态词未出现在 `apps/mp/src`。
+
+预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+### 6. 触碰范围
+
+本轮修改范围：
+
+```text
+apps/mp/**
+docs/tasks/mp/task-handoff.md
+```
+
+未触碰：
+
+```text
+apps/api
+apps/enterprise-web
+apps/admin-web
+packages/shared-kernel
+pnpm-lock.yaml
+pnpm-workspace.yaml
+Prisma schema
+```
+
+### 7. 剩余风险和后续任务
+
+1. 本轮未做微信开发者工具人工点击验收；已生成可导入预览目录，后续验收应打开本工位的 `apps/mp/dist/build/mp-weixin`。
+2. 真实 API 需要小程序登录态或请求头 `x-miniapp-session-user-id` 等环境配合；本轮只接 adapter 路径和构建验证，没有启动 API 联调。
+3. 当前投递成功后仍依赖记录页 P0 mock；后续投递/面试进展接入时继续只展示求职者侧进展，不展示平台客服线索池状态。
+4. `@nuanyi/mp` 暂未直接依赖 `@nuanyi/shared-kernel`，adapter 内保留兼容类型；后续若允许改依赖，可替换为 shared-kernel type-only import。

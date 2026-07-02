@@ -1,24 +1,63 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { getApplicationCheckData, loadApplicationCheckData } from '@/adapters/mp-adapter';
-import { runMockNavigation } from '@/adapters/mp-navigation';
+import { createApplication, getApplicationCheckData, loadApplicationCheckData, precheckApplication } from '@/adapters/mp-adapter';
 import { useLargeText } from '@/composables/useLargeText';
+import type { ApplicationCreateViewModel, ApplicationPrecheckViewModel } from '@/types/models';
 
 const data = ref(getApplicationCheckData());
+const precheck = ref<ApplicationPrecheckViewModel | undefined>();
+const created = ref<ApplicationCreateViewModel | undefined>();
+const loading = ref(true);
+const submitting = ref(false);
+const jobId = ref('');
 const { largeTextEnabled } = useLargeText();
+const missingItems = computed(() => precheck.value?.resumeCompletion.missingItems ?? data.value.resumeMissingFields);
+const blockMessages = computed(() => precheck.value?.blockMessages ?? []);
+const resumeIncomplete = computed(() => precheck.value?.blockReasons.includes('resume_incomplete') ?? false);
+const canApply = computed(() => Boolean(precheck.value?.canApply));
+const visibleBlockMessages = computed(() => {
+  if (loading.value || canApply.value) {
+    return [];
+  }
 
-onLoad(async (query) => {
-  data.value = await loadApplicationCheckData(query?.jobId);
+  return blockMessages.value.length ? blockMessages.value : ['投递校验暂不可用'];
 });
 
-function openApplicationDetail() {
-  uni.navigateTo({ url: `/pages/applications/detail?id=${data.value.fallbackApplicationId}` });
+onLoad(async (query) => {
+  jobId.value = typeof query?.jobId === 'string' ? query.jobId : '';
+  loading.value = true;
+  data.value = await loadApplicationCheckData(jobId.value);
+  precheck.value = jobId.value ? await precheckApplication(jobId.value) : undefined;
+  loading.value = false;
+});
+
+async function submitApplication() {
+  if (!jobId.value || submitting.value || !canApply.value) {
+    return;
+  }
+
+  submitting.value = true;
+  created.value = await createApplication(jobId.value);
+  submitting.value = false;
+
+  if (created.value) {
+    uni.showToast({ title: '投递成功', icon: 'none' });
+  }
 }
 
 function openRecords() {
   uni.switchTab({ url: '/pages/records/index' });
+}
+
+function openResume() {
+  uni.navigateTo({ url: '/pages/resume/index' });
+}
+
+function openExistingApplication() {
+  const applicationId = precheck.value?.existingApplicationId ?? data.value.fallbackApplicationId;
+  uni.navigateTo({ url: `/pages/applications/detail?id=${applicationId}` });
 }
 </script>
 
@@ -26,30 +65,57 @@ function openRecords() {
   <view class="ny-page application-check" :class="{ 'ny-large-text': largeTextEnabled }">
     <view class="application-check__summary ny-card">
       <text class="application-check__eyebrow">投递前置校验</text>
-      <text class="application-check__title">完成以下资料后可继续投递</text>
+      <text v-if="created" class="application-check__title">投递成功</text>
+      <text v-else-if="loading" class="application-check__title">正在校验投递条件</text>
+      <text v-else-if="canApply" class="application-check__title">资料已满足投递要求</text>
+      <text v-else class="application-check__title">暂时不能投递</text>
       <text class="application-check__desc">{{ data.job.title }} · {{ data.job.companyName }} · {{ data.job.salaryRange }}</text>
     </view>
 
-    <view class="application-check__list ny-card">
-      <view v-for="item in data.items" :key="item.id" class="application-check__item" role="button" :aria-label="`${item.title}，${item.statusText}，${item.actionText}`" @tap="runMockNavigation(item.mockAction)">
-        <view class="application-check__item-copy">
-          <text class="application-check__item-title">{{ item.title }}</text>
-          <text class="application-check__item-status">{{ item.statusText }}</text>
-        </view>
-        <StatusBadge :text="item.complete ? '已完成' : item.actionText" :tone="item.complete ? 'success' : 'warning'" />
+    <view v-if="created" class="application-check__list ny-card">
+      <text class="ny-section-title">投递结果</text>
+      <view class="application-check__result">
+        <text class="application-check__result-title">{{ created.statusText }}</text>
+        <text class="application-check__desc">{{ created.jobTitle }} · {{ created.companyName }}</text>
+        <text class="application-check__desc">简历快照完整度 {{ created.resumeSnapshotCompletion.score }}%</text>
       </view>
     </view>
 
-    <view class="application-check__list ny-card">
-      <text class="ny-section-title">简历缺失字段</text>
-      <view v-for="field in data.resumeMissingFields" :key="field" class="application-check__missing">
-        <text>需补齐：{{ field }}</text>
+    <template v-else>
+      <view class="application-check__list ny-card">
+        <text class="ny-section-title">校验结果</text>
+        <view v-if="loading" class="application-check__missing">
+          <text>正在读取 API 返回的投递前置结果</text>
+        </view>
+        <view v-else-if="canApply" class="application-check__item">
+          <view class="application-check__item-copy">
+            <text class="application-check__item-title">当前可投递</text>
+            <text class="application-check__item-status">简历完整度 {{ precheck?.resumeCompletion.score ?? 0 }}%</text>
+          </view>
+          <StatusBadge text="可投递" tone="success" />
+        </view>
+        <view v-else class="application-check__missing-list">
+          <text v-for="reason in visibleBlockMessages" :key="reason" class="application-check__missing">原因：{{ reason }}</text>
+        </view>
       </view>
-      <text class="application-check__hint">后端投递校验未接入前，此处仅展示字段矩阵结构；正式规则应由 API 返回。</text>
-    </view>
+
+      <view class="application-check__list ny-card">
+        <text class="ny-section-title">简历完整度</text>
+        <view class="application-check__progress">
+          <view class="application-check__progress-fill" :style="{ width: `${precheck?.resumeCompletion.score ?? 0}%` }" />
+        </view>
+        <text class="application-check__hint">完整度和缺失项以 API 返回为准。</text>
+        <view v-if="missingItems.length" class="application-check__missing-list">
+          <text v-for="field in missingItems" :key="field" class="application-check__missing">需补齐：{{ field }}</text>
+        </view>
+      </view>
+    </template>
 
     <view class="application-check__actions">
-      <button class="ny-primary-button" @tap="openApplicationDetail">补齐资料并继续投递</button>
+      <button v-if="created" class="ny-primary-button" @tap="openRecords">查看投递记录</button>
+      <button v-else-if="resumeIncomplete" class="ny-primary-button" @tap="openResume">去完善简历</button>
+      <button v-else-if="precheck?.existingApplicationId" class="ny-primary-button" @tap="openExistingApplication">查看已投递记录</button>
+      <button v-else class="ny-primary-button" :disabled="loading || submitting || !canApply" @tap="submitApplication">{{ submitting ? '投递中' : '确认投递' }}</button>
       <button class="ny-plain-button" @tap="openRecords">查看投递记录</button>
     </view>
   </view>
@@ -88,10 +154,24 @@ function openRecords() {
 .application-check__desc,
 .application-check__hint,
 .application-check__item-status,
-.application-check__missing {
+.application-check__missing,
+.application-check__result-title {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
+}
+
+.application-check__result-title {
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-body-size);
+  font-weight: 800;
+}
+
+.application-check__result,
+.application-check__missing-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
 }
 
 .application-check__item {
@@ -134,6 +214,19 @@ function openRecords() {
   padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
   border-top: 1rpx solid var(--ny-color-border);
   background: var(--ny-color-card-bg);
+}
+
+.application-check__progress {
+  overflow: hidden;
+  height: 18rpx;
+  border-radius: var(--ny-radius-pill);
+  background: var(--ny-color-filter-bg);
+}
+
+.application-check__progress-fill {
+  height: 100%;
+  border-radius: var(--ny-radius-pill);
+  background: var(--ny-color-primary);
 }
 
 .ny-large-text.application-check {

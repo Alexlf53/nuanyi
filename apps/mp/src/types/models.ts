@@ -169,3 +169,33 @@ export interface ResumeEditForm {
   name: string;
   mobile: string;
 }
+
+export interface ApplicationPrecheckViewModel {
+  canApply: boolean;
+  jobId: string;
+  jobTitle: string;
+  companyName: string;
+  resumeId: string;
+  resumeCompletion: {
+    score: number;
+    missingItems: string[];
+  };
+  blockReasons: string[];
+  blockMessages: string[];
+  existingApplicationId?: string;
+}
+
+export interface ApplicationCreateViewModel {
+  applicationId: string;
+  statusText: string;
+  submittedAt: string;
+  jobId: string;
+  jobTitle: string;
+  companyId: string;
+  companyName: string;
+  resumeSnapshotId: string;
+  resumeSnapshotCompletion: {
+    score: number;
+    missingItems: string[];
+  };
+}
