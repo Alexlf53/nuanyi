@@ -17,7 +17,7 @@
 | 当前分支 | `fix/mp-resume-edit-bottom-action-ux-20260702` |
 | 当前主线 | 小程序在线简历编辑页底部操作区与字段排版 UX 收口 |
 | 当前任务 | `MP-RESUME-EDIT-BOTTOM-ACTION-UX-01` |
-| 任务状态 | 已完成：从最新 `origin/main` `5f0a819` 新建分支；已修正在线简历页底部保存操作区、内容底部避让、字段 label/value 排版和 helper 文案；新增 resume edit UX source guard；完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 任务状态 | 已完成并按用户截图反馈二次修正：从最新 `origin/main` `5f0a819` 新建分支；在线简历页底部操作区已收为不透明白底单行吸底栏，按钮同高同字级、主次宽度层级明确，内容底部避让已重算；字段 label/value 排版和 helper 文案保持稳定；resume edit UX source guard 已新增并覆盖白底遮挡、单行按钮、大字模式不堆叠；完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -54,13 +54,15 @@
 
 1. `apps/mp/src/pages/resume/index.vue`
    - 将“保存基础信息”从基础信息卡片内部提升为页面级固定底部操作区。
-   - 底部操作区使用白底、顶部分割线、`env(safe-area-inset-bottom)`，主按钮为“保存基础信息”，次按钮为“重新加载”，主次层级明确。
-   - 页面内容区新增 `--resume-action-bar-space` 底部预留，普通模式 `236rpx`，大字模式 `312rpx`，避免最后一组字段、说明和校验文案被固定操作区遮挡。
+   - 按用户截图反馈二次修正底部操作区：移除底部说明文案，改为纯操作栏；操作栏使用不透明 `#ffffff` 背景、顶部分割线、轻阴影、`z-index: 40` 和 `env(safe-area-inset-bottom)`，避免滚动内容文字透出。
+   - 底部按钮改为单行布局，普通模式和大字模式都不再堆叠；次按钮固定 `240rpx` / 大字模式 `248rpx`，主按钮占满剩余宽度，按钮同高同字级，普通模式 `88rpx`，大字模式 `96rpx`。
+   - 页面内容区新增 `--resume-action-bar-space` 底部预留，普通模式 `152rpx`，大字模式 `172rpx`，避免最后一组字段、说明和校验文案被固定操作区遮挡。
    - 基础信息输入区保留常驻 label，增加姓名/手机号 helper 文案；输入框高度提升到 `96rpx`。
    - 最高学历、工作年限、残疾情况、求职期望、经历与附件改为稳定 label/value 行，长文案可换行，大字模式下自动转纵向排列。
    - 页面文案保持求职者视角：保存后同步姓名和手机号，投递前置仍以接口返回为准。
 2. `apps/mp/scripts/verify-miniapp-resume-edit-ux-source.ts`
    - 新增 source guard，锁住固定 safe-area action bar、内容底部预留、主次按钮层级、字段 helper 文案、label/value 行、大字模式底部预留。
+   - 二次增强 guard，锁住操作栏不透明白底、单行按钮、大字模式不堆成两行、按钮字号和高度一致。
    - 继续禁止简历页直连 API、展示平台线索池状态或 no_show 口径。
 
 ### 3. 验证结果
@@ -102,7 +104,7 @@ git diff --check
 生成时间：
 
 ```text
-2026-07-02 17:11:52 CST
+2026-07-02 17:18:04 CST
 ```
 
 截图：

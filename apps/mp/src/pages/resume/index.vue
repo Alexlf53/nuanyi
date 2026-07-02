@@ -171,15 +171,9 @@ async function saveResume() {
         </view>
       </view>
 
-      <view class="resume-page__action-bar">
-        <view class="resume-page__action-copy">
-          <text class="resume-page__action-title">保存在线简历</text>
-          <text class="resume-page__action-desc">保存后同步姓名和手机号，投递前置仍以接口返回为准。</text>
-        </view>
-        <view class="resume-page__actions">
-          <button class="ny-plain-button resume-page__secondary-action" :disabled="saving" @tap="loadResume">重新加载</button>
-          <button class="ny-primary-button resume-page__primary-action" :disabled="saving" @tap="saveResume">{{ saving ? '保存中' : '保存基础信息' }}</button>
-        </view>
+      <view class="resume-page__action-bar" aria-label="简历编辑操作">
+        <button class="ny-plain-button resume-page__secondary-action" :disabled="saving" @tap="loadResume">重新加载</button>
+        <button class="ny-primary-button resume-page__primary-action" :disabled="saving" @tap="saveResume">{{ saving ? '保存中' : '保存基础信息' }}</button>
       </view>
     </template>
   </view>
@@ -187,7 +181,7 @@ async function saveResume() {
 
 <style scoped lang="scss">
 .resume-page {
-  --resume-action-bar-space: 236rpx;
+  --resume-action-bar-space: 152rpx;
 
   display: flex;
   flex-direction: column;
@@ -228,8 +222,7 @@ async function saveResume() {
 .resume-page__missing-item,
 .resume-page__hint,
 .resume-page__section-hint,
-.resume-page__field-hint,
-.resume-page__action-desc {
+.resume-page__field-hint {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-secondary-size);
   line-height: var(--ny-font-secondary-line);
@@ -255,8 +248,7 @@ async function saveResume() {
 .resume-page__completion-score,
 .resume-page__missing-title,
 .resume-page__label,
-.resume-page__fact-label,
-.resume-page__action-title {
+.resume-page__fact-label {
   color: var(--ny-color-title);
   font-size: var(--ny-font-body-size);
   font-weight: 800;
@@ -283,8 +275,7 @@ async function saveResume() {
 .resume-page__missing,
 .resume-page__fields,
 .resume-page__fact-list,
-.resume-page__section-head,
-.resume-page__action-copy {
+.resume-page__section-head {
   display: flex;
   flex-direction: column;
   gap: 14rpx;
@@ -361,27 +352,33 @@ async function saveResume() {
   right: 0;
   bottom: 0;
   left: 0;
-  z-index: 20;
+  z-index: 40;
   display: flex;
-  flex-direction: column;
-  gap: 18rpx;
-  padding: 18rpx 32rpx calc(18rpx + env(safe-area-inset-bottom));
+  flex-direction: row;
+  align-items: center;
+  gap: 20rpx;
+  min-height: 88rpx;
+  padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
   border-top: 1rpx solid var(--ny-color-border-strong);
-  background: var(--ny-color-card-bg);
-}
-
-.resume-page__actions {
-  display: flex;
-  gap: 16rpx;
+  background: #ffffff;
+  box-shadow: 0 -4rpx 8rpx rgba(17, 24, 32, 0.04);
+  isolation: isolate;
 }
 
 .resume-page__secondary-action,
 .resume-page__primary-action {
   min-width: 0;
+  min-height: 88rpx;
+  margin: 0;
+  border-radius: var(--ny-radius-control);
+  font-size: var(--ny-font-secondary-size);
+  font-weight: 800;
+  line-height: 88rpx;
+  text-align: center;
 }
 
 .resume-page__secondary-action {
-  flex: 0 0 208rpx;
+  flex: 0 0 240rpx;
 }
 
 .resume-page__primary-action {
@@ -394,7 +391,7 @@ async function saveResume() {
 }
 
 .ny-large-text.resume-page {
-  --resume-action-bar-space: 312rpx;
+  --resume-action-bar-space: 172rpx;
 
   gap: 28rpx;
   padding: 24rpx 24rpx calc(var(--resume-action-bar-space) + env(safe-area-inset-bottom));
@@ -409,8 +406,7 @@ async function saveResume() {
 
 .ny-large-text.resume-page .resume-page__summary-head,
 .ny-large-text.resume-page .resume-page__completion-row,
-.ny-large-text.resume-page .resume-page__fact-row,
-.ny-large-text.resume-page .resume-page__actions {
+.ny-large-text.resume-page .resume-page__fact-row {
   flex-direction: column;
 }
 
@@ -424,11 +420,19 @@ async function saveResume() {
 }
 
 .ny-large-text.resume-page .resume-page__secondary-action {
-  flex-basis: auto;
+  flex-basis: 248rpx;
 }
 
 .ny-large-text.resume-page .resume-page__action-bar {
+  flex-direction: row;
   gap: 20rpx;
-  padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
+  padding: 22rpx 32rpx calc(22rpx + env(safe-area-inset-bottom));
+}
+
+.ny-large-text.resume-page .resume-page__secondary-action,
+.ny-large-text.resume-page .resume-page__primary-action {
+  min-height: 96rpx;
+  font-size: var(--ny-font-body-size);
+  line-height: 96rpx;
 }
 </style>
