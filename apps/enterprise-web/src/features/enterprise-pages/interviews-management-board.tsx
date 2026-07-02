@@ -3,13 +3,8 @@
 import { InterviewStatus, type EnterpriseSession } from '@nuanyi/shared-kernel';
 import {
   CalendarOutlined,
-  CheckCircleOutlined,
-  ClockCircleOutlined,
-  FileSearchOutlined,
   PlusOutlined,
   ReloadOutlined,
-  TeamOutlined,
-  VideoCameraOutlined,
 } from '@ant-design/icons';
 import {
   Badge,
@@ -21,26 +16,20 @@ import {
   Empty,
   Flex,
   Form,
-  Input,
   Row,
-  Select,
   Space,
-  Statistic,
   Table,
   Tag,
   Timeline,
-  Tooltip,
   Typography,
   message,
 } from 'antd';
-import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
 import {
   createEnterpriseInterviewSessionContext,
   executeEnterpriseInterviewAction,
   getInterviewApiFieldGapPolicy,
-  getInterviewActionDescriptors,
   getInterviewActionExecutionReadiness,
   getInterviewDetail,
   getInterviewMethodLabel,
@@ -49,30 +38,25 @@ import {
   getInterviewStatusPresentation,
   getInterviewSummaryMetrics,
   getTodayInterviewAgenda,
-  interviewMethodOptions,
   interviewRecentTimelineItems,
-  interviewStatusOptions,
   isExecutableInterviewActionKey,
   listInterviewRecords,
   type InterviewActionDescriptor,
   type InterviewDetail,
   type InterviewListQuery,
   type InterviewRecord,
-  type InterviewTimelineItem,
 } from './interviews/interview-management-adapter';
+import {
+  buildInterviewTimelineItems,
+  createInterviewColumns,
+  InterviewDetailSection,
+  interviewInitialQuery,
+  renderInterviewActionButtons,
+  renderInterviewFilterForm,
+  renderInterviewSummaryCards,
+  renderInterviewTableEmpty,
+} from './interviews/interviews-management-board.config';
 import { PageSection } from './page-section';
-
-const summaryIconMap = {
-  today: <CalendarOutlined />,
-  pending_confirmation: <ClockCircleOutlined />,
-  pending_interview: <TeamOutlined />,
-  reinvitable: <CheckCircleOutlined />,
-} as const;
-
-const initialQuery: InterviewListQuery = {
-  status: 'all',
-  method: 'all',
-};
 
 function getReadableBoardError(error: unknown, fallback: string) {
   if (!(error instanceof Error)) {
@@ -99,23 +83,6 @@ function shouldShowInterviewActionInfo(messageText: string) {
     || messageText.includes('等待求职者确认');
 }
 
-function InterviewDetailSection({
-  children,
-  title,
-}: {
-  children: ReactNode;
-  title: string;
-}) {
-  return (
-    <section className="enterprise-delivery-detail-section">
-      <Typography.Text strong className="enterprise-delivery-detail-section-title">
-        {title}
-      </Typography.Text>
-      <div className="enterprise-delivery-detail-section-body">{children}</div>
-    </section>
-  );
-}
-
 export function InterviewsManagementBoard({ session }: { session: EnterpriseSession }) {
   const [messageApi, messageContextHolder] = message.useMessage();
   const [queryForm] = Form.useForm<InterviewListQuery>();
@@ -136,65 +103,13 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   const interviewSummaries = useMemo(() => getInterviewSummaryMetrics(interviewRows), [interviewRows]);
   const todayAgenda = useMemo(() => getTodayInterviewAgenda(interviewRows), [interviewRows]);
 
-  const interviewColumns = [
-    {
-      title: '求职者',
-      dataIndex: 'candidateName',
-      key: 'candidateName',
-      width: 144,
-      render: (candidateName: string, row: InterviewRecord) => (
-        <Space orientation="vertical" size={2}>
-          <Typography.Text strong>{candidateName}</Typography.Text>
-          <Typography.Text type="secondary">{row.round}</Typography.Text>
-        </Space>
-      ),
-    },
-    { title: '面试职位', dataIndex: 'jobTitle', key: 'jobTitle', width: 156 },
-    {
-      title: '方式',
-      dataIndex: 'method',
-      key: 'method',
-      width: 132,
-      render: (method: InterviewRecord['method']) => (
-        <Tag icon={method === 'video' ? <VideoCameraOutlined /> : undefined}>
-          {getInterviewMethodLabel(method)}
-        </Tag>
-      ),
-    },
-    { title: '面试时间', dataIndex: 'scheduledAt', key: 'scheduledAt', width: 168 },
-    {
-      title: '状态',
-      dataIndex: 'status',
-      key: 'status',
-      width: 150,
-      render: (status: InterviewStatus) => {
-        const presentation = getInterviewStatusPresentation(status);
-        return <Tag color={presentation.tagColor}>{presentation.label}</Tag>;
-      },
-    },
-    { title: '负责人', dataIndex: 'owner', key: 'owner', width: 132 },
-    {
-      title: '操作',
-      key: 'actions',
-      width: 260,
-      render: (_: unknown, row: InterviewRecord) => (
-        <Space size={0} wrap>
-          <Button type="link" icon={<FileSearchOutlined />} onClick={() => openDetailDrawer(row.interviewId)}>
-            查看
-          </Button>
-          {renderInterviewActionButtons({
-            status: row.status,
-            interviewId: row.interviewId,
-            messageApi,
-            runningActionKey,
-            onExecute: handleInterviewAction,
-          })}
-        </Space>
-      ),
-    },
-  ];
+  const interviewColumns = createInterviewColumns({
+    runningActionKey,
+    onExecute: handleInterviewAction,
+    onOpenDetail: (interviewId) => void openDetailDrawer(interviewId),
+  });
 
-  async function loadInterviews(query: InterviewListQuery = initialQuery) {
+  async function loadInterviews(query: InterviewListQuery = interviewInitialQuery) {
     setLoading(true);
     setListErrorMessage(undefined);
     try {
@@ -212,7 +127,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   useEffect(() => {
     let ignore = false;
 
-    void listInterviewRecords(initialQuery, sessionContext)
+    void listInterviewRecords(interviewInitialQuery, sessionContext)
       .then((result) => {
         if (ignore) {
           return;
@@ -339,7 +254,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
 
   async function handleReset() {
     queryForm.resetFields();
-    await loadInterviews(initialQuery);
+    await loadInterviews(interviewInitialQuery);
   }
 
   return (
@@ -354,57 +269,16 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
           secondaryAction={{ label: '查看日程', icon: <CalendarOutlined /> }}
         />
 
-        <Row gutter={[16, 16]}>
-          {interviewSummaries.map((item) => (
-            <Col key={item.key} xs={24} md={12} xl={6}>
-              <Card>
-                <Statistic title={item.title} value={item.value} suffix={item.suffix} prefix={summaryIconMap[item.key]} />
-              </Card>
-            </Col>
-          ))}
-        </Row>
+        {renderInterviewSummaryCards(interviewSummaries)}
 
         <Row gutter={[16, 16]}>
           <Col xs={24} xl={18}>
             <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-              <Card>
-                <Form<InterviewListQuery>
-                  form={queryForm}
-                  layout="vertical"
-                  initialValues={initialQuery}
-                  onFinish={handleSearch}
-                >
-                  <Row gutter={[16, 0]} align="bottom">
-                    <Col xs={24} lg={8}>
-                      <Form.Item label="面试关键词" name="keyword">
-                        <Input placeholder="搜索求职者、职位或负责人" allowClear onPressEnter={() => queryForm.submit()} />
-                      </Form.Item>
-                    </Col>
-                    <Col xs={24} sm={12} lg={5}>
-                      <Form.Item label="面试状态" name="status">
-                        <Select placeholder="全部状态" allowClear options={interviewStatusOptions} />
-                      </Form.Item>
-                    </Col>
-                    <Col xs={24} sm={12} lg={5}>
-                      <Form.Item label="面试方式" name="method">
-                        <Select placeholder="全部方式" allowClear options={interviewMethodOptions} />
-                      </Form.Item>
-                    </Col>
-                    <Col xs={24} lg={6}>
-                      <Form.Item label=" ">
-                        <Space>
-                          <Button type="primary" icon={<FileSearchOutlined />} htmlType="submit">
-                            查询
-                          </Button>
-                          <Button icon={<ReloadOutlined />} onClick={handleReset}>
-                            重置
-                          </Button>
-                        </Space>
-                      </Form.Item>
-                    </Col>
-                  </Row>
-                </Form>
-              </Card>
+              {renderInterviewFilterForm({
+                queryForm,
+                onSearch: (values) => void handleSearch(values),
+                onReset: () => void handleReset(),
+              })}
 
               <Card title="面试列表">
                 <Table
@@ -413,22 +287,14 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
                   dataSource={interviewRows}
                   loading={loading}
                   locale={{
-                    emptyText: (
-                      <Empty
-                        image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description={listErrorMessage ?? '暂无面试记录'}
-                      >
-                        {listErrorMessage ? (
-                          <Button icon={<ReloadOutlined />} onClick={() => void loadInterviews({
-                            keyword: queryForm.getFieldValue('keyword')?.trim(),
-                            status: queryForm.getFieldValue('status') ?? 'all',
-                            method: queryForm.getFieldValue('method') ?? 'all',
-                          })}>
-                            重新加载
-                          </Button>
-                        ) : null}
-                      </Empty>
-                    ),
+                    emptyText: renderInterviewTableEmpty({
+                      listErrorMessage,
+                      onReload: () => void loadInterviews({
+                        keyword: queryForm.getFieldValue('keyword')?.trim(),
+                        status: queryForm.getFieldValue('status') ?? 'all',
+                        method: queryForm.getFieldValue('method') ?? 'all',
+                      }),
+                    }),
                   }}
                   pagination={{ pageSize: 5, showSizeChanger: false }}
                   scroll={{ x: 1160 }}
@@ -459,7 +325,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
               </Card>
 
               <Card title="最近动态">
-                <Timeline items={buildTimelineItems(interviewRecentTimelineItems)} />
+                <Timeline items={buildInterviewTimelineItems(interviewRecentTimelineItems)} />
               </Card>
             </Space>
           </Col>
@@ -547,7 +413,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
             </InterviewDetailSection>
 
             <InterviewDetailSection title="状态历史">
-              <Timeline items={buildTimelineItems(detailInterview.history)} />
+              <Timeline items={buildInterviewTimelineItems(detailInterview.history)} />
             </InterviewDetailSection>
 
             <div className="enterprise-delivery-drawer-actions">
@@ -555,7 +421,6 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
               {renderInterviewActionButtons({
                 status: detailInterview.status,
                 interviewId: detailInterview.interviewId,
-                messageApi,
                 runningActionKey,
                 onExecute: handleInterviewAction,
               })}
@@ -567,42 +432,4 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
       </Drawer>
     </>
   );
-}
-
-function renderInterviewActionButtons(
-  input: {
-    status: InterviewStatus;
-    interviewId: string;
-    messageApi: ReturnType<typeof message.useMessage>[0];
-    runningActionKey?: string;
-    onExecute: (interviewId: string, action: InterviewActionDescriptor) => Promise<void>;
-  },
-) {
-  return getInterviewActionDescriptors(input.status).map((action) => (
-    <Tooltip key={action.key} title={action.disabledReason}>
-      <Button
-        type={action.type ?? 'default'}
-        disabled={action.disabled || Boolean(input.runningActionKey)}
-        loading={input.runningActionKey === `${input.interviewId}:${action.key}`}
-        onClick={() => void input.onExecute(input.interviewId, action)}
-      >
-        {action.label}
-      </Button>
-    </Tooltip>
-  ));
-}
-
-function buildTimelineItems(history: InterviewTimelineItem[]) {
-  return history.map((item) => {
-    const presentation = getInterviewStatusPresentation(item.status);
-    return {
-      color: presentation.tagColor,
-      icon: item.status === InterviewStatus.PendingConfirmation
-        ? <ClockCircleOutlined />
-        : item.status === InterviewStatus.PendingInterview
-          ? <CalendarOutlined />
-          : <CheckCircleOutlined />,
-      content: item.occurredAt ? `${item.occurredAt} · ${item.content}` : item.content,
-    };
-  });
 }

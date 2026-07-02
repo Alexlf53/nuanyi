@@ -6,6 +6,10 @@ const boardFilePath = path.join(
   workspaceRoot,
   'src/features/enterprise-pages/interviews-management-board.tsx',
 );
+const boardConfigFilePath = path.join(
+  workspaceRoot,
+  'src/features/enterprise-pages/interviews/interviews-management-board.config.tsx',
+);
 const adapterFilePath = path.join(
   workspaceRoot,
   'src/features/enterprise-pages/interviews/interview-management-adapter.ts',
@@ -32,6 +36,7 @@ const mapperFilePath = path.join(
 );
 
 const boardFileContent = fs.readFileSync(boardFilePath, 'utf8');
+const boardConfigFileContent = fs.readFileSync(boardConfigFilePath, 'utf8');
 const adapterFileContent = fs.readFileSync(adapterFilePath, 'utf8');
 const apiClientFileContent = fs.readFileSync(apiClientFilePath, 'utf8');
 const actionsFileContent = fs.readFileSync(actionsFilePath, 'utf8');
@@ -72,7 +77,7 @@ if (!boardFileContent.includes('getInterviewDetail')) {
   violations.push('src/features/enterprise-pages/interviews-management-board.tsx: interview detail drawer must read detail via adapter.');
 }
 
-if (!boardFileContent.includes('getInterviewActionDescriptors')) {
+if (!boardFileContent.includes('getInterviewActionDescriptors') && !boardConfigFileContent.includes('getInterviewActionDescriptors')) {
   violations.push('src/features/enterprise-pages/interviews-management-board.tsx: action rules must come from adapter helper.');
 }
 
@@ -98,7 +103,7 @@ if (!boardFileContent.includes('isExecutableInterviewActionKey')) {
   violations.push('src/features/enterprise-pages/interviews-management-board.tsx: page must gate non-executable action keys through adapter helper.');
 }
 
-if (!boardFileContent.includes('interviewStatusOptions')) {
+if (!boardFileContent.includes('interviewStatusOptions') && !boardConfigFileContent.includes('interviewStatusOptions')) {
   violations.push('src/features/enterprise-pages/interviews-management-board.tsx: page must consume adapter interviewStatusOptions.');
 }
 

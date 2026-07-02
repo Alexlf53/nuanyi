@@ -13,9 +13,79 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 interview adapter api/actions 拆分 |
-| 当前任务 | `ENTERPRISE-INTERVIEW-ADAPTER-SPLIT-API-MAPPER-ACTIONS-01` |
-| 任务状态 | 已抽出 interview api client 与 actions，adapter 继续保持 facade，页面行为不变 |
+| 当前主线 | 企业端大页面低风险配置抽离 |
+| 当前任务 | `ENTERPRISE-LARGE-PAGE-COMPONENT-CLEANUP-01` |
+| 任务状态 | 已抽出 interviews 大页面的 summary/filter/columns/timeline 配置，页面行为不变 |
+
+## 2026-07-02 `ENTERPRISE-LARGE-PAGE-COMPONENT-CLEANUP-01` 企业端大页面低风险组件/配置抽离
+
+任务状态：已完成；已对企业端大页面优先做 `interviews-management-board.tsx` 的低风险配置抽离，不混入新业务功能。
+
+基线：
+
+1. Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+2. 分支：`refactor/enterprise-large-page-component-cleanup-20260702`
+3. 本轮基于上一刀 `d5873ac refactor(enterprise-web): split interview adapter api and actions` 继续做 stacked branch；老梁集成顺序需先纳入 mapper 拆分，再 delivery api/actions，再 interview api/actions，最后纳入本刀页面清理。
+
+公共底座判断：
+
+1. 本轮只做企业端低风险组件/配置抽离，不改状态机、DTO、API/shared-kernel/平台端/小程序。
+2. 不改简历匹配/面试状态机口径；不引入 `ContinueProcessing/继续处理中` 当前态，不引入 `no_show/爽约/已爽约`。
+3. 页面继续不直接 fetch，不直接拼 endpoint；adapter/helper 边界保持不变。
+
+当前已完成改动：
+
+1. 新增 interviews 页面配置文件：
+   - `apps/enterprise-web/src/features/enterprise-pages/interviews/interviews-management-board.config.tsx`
+   - 收拢：
+     - `interviewInitialQuery`
+     - `InterviewDetailSection`
+     - summary cards 渲染
+     - 筛选区表单渲染
+     - 列配置 `createInterviewColumns`
+     - 列表空态/重载 affordance
+     - action buttons 渲染
+     - timeline items 构造
+2. `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.tsx`
+   - 页面保留数据读取、error/loading、Drawer 状态和 action handler。
+   - 纯展示配置/视图块改为消费 `interviews-management-board.config.tsx`。
+   - 文件行数从本刀起点的 `608` 行降到 `435` 行。
+3. 守卫同步适配配置抽离：
+   - `apps/enterprise-web/scripts/verify-interview-status-align.mjs`
+   - `apps/enterprise-web/scripts/verify-applications-interviews-e2e-ux-polish.mjs`
+   - 现在允许 `getInterviewActionDescriptors`、`interviewStatusOptions`、`重新加载` 等 localized affordance 落在新 config 文件，同时继续锁住页面不直连 API、错误提示中文安全、状态口径不回退。
+
+未触碰：
+
+1. 未继续抽 `applications-management-board.tsx` 或 `jobs-management-board.tsx`，避免在同一刀扩大范围。
+2. 未改页面业务流程、按钮语义、列表/详情字段、动作调用边界。
+3. 未改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；输出：
+   - `Enterprise time filter standard guard passed.`
+   - `Enterprise resume field dictionary alignment guard passed.`
+   - `Enterprise application action boundary guard passed.`
+   - `Enterprise interview status alignment guard passed.`
+   - `Enterprise resume/interview acceptance guard passed.`
+   - `Enterprise applications/interviews e2e UX polish guard passed.`
+   - `Enterprise resume adapter CR fix guard passed.`
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/interviews`、`/applications`、`/dashboard`、`/jobs` 路由正常生成。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只做页面内展示配置抽离，没有改路由、样式资源、adapter 契约或运行时流程。
+2. 验证以 typecheck/lint/build/guard 为主，本刀未单独重启企业端服务。
+3. 若老梁需要基于本刀单独验收 `/interviews` 页面，再按主测或当前 worktree 服务流程重启即可。
+
+风险和后续：
+
+1. `jobs-management-board.tsx`、`applications-management-board.tsx` 仍然偏大，可在后续单刀继续做同类低风险配置/视图区块抽离。
+2. 本刀为了保持范围干净，只处理了 `interviews-management-board.tsx`，没有继续抽 `applications` 页面 summary/filter/columns。
+3. 若后续 guard 继续加强，应把 config 文件也纳入更多页面结构约束，避免再次把展示块塞回大页面文件。
 
 ## 2026-07-02 `ENTERPRISE-INTERVIEW-ADAPTER-SPLIT-API-MAPPER-ACTIONS-01` 企业端 interview adapter api/actions 拆分
 

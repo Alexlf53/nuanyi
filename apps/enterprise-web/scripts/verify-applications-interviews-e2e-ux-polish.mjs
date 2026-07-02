@@ -6,6 +6,7 @@ const workspaceRoot = process.cwd();
 const files = [
   'src/features/enterprise-pages/applications-management-board.tsx',
   'src/features/enterprise-pages/interviews-management-board.tsx',
+  'src/features/enterprise-pages/interviews/interviews-management-board.config.tsx',
   'src/features/enterprise-pages/applications/delivery-management-adapter.ts',
   'src/features/enterprise-pages/interviews/interview-management-adapter.ts',
 ];
@@ -21,6 +22,7 @@ const violations = [];
 
 const applicationsBoard = fileContents.get('src/features/enterprise-pages/applications-management-board.tsx') ?? '';
 const interviewsBoard = fileContents.get('src/features/enterprise-pages/interviews-management-board.tsx') ?? '';
+const interviewsBoardConfig = fileContents.get('src/features/enterprise-pages/interviews/interviews-management-board.config.tsx') ?? '';
 
 for (const [relativePath, content] of fileContents) {
   for (const token of ['pending_assignment', 'pending_follow', 'following', '待分配', '待跟进', '跟进中', '已完单']) {
@@ -98,7 +100,10 @@ if (!interviewsBoard.includes('runningActionKey')) {
   violations.push('interviews page must keep action loading state to prevent duplicate clicks.');
 }
 
-if (!interviewsBoard.includes('重新加载') || !interviewsBoard.includes('重试加载')) {
+if (
+  !(interviewsBoard.includes('重新加载') || interviewsBoardConfig.includes('重新加载'))
+  || !interviewsBoard.includes('重试加载')
+) {
   violations.push('interviews page must expose localized retry affordances for list/detail failures.');
 }
 
