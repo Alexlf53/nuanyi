@@ -13,6 +13,11 @@ import {
 } from './mp-fixture';
 import { isJobApiEnabled } from './mp-config';
 import { fetchMiniappJobDetail, fetchMiniappJobs, type MiniappJobListQuery } from './miniapp-job-api';
+import {
+  fetchMiniappCurrentResume,
+  saveMiniappCurrentResume,
+  type SaveMiniappResumeRequestDto
+} from './miniapp-resume-api';
 import type { ApplicationRecord, BrowseRecord, JobSummary, ListScene, MessageItem } from '@/types/models';
 
 export interface JobHomeViewModel {
@@ -162,4 +167,12 @@ export function getProfileOverview() {
     commonActions: profileCommonActions,
     settings: profileSettings
   };
+}
+
+export async function loadCurrentResume() {
+  return fetchMiniappCurrentResume();
+}
+
+export async function saveCurrentResume(data: SaveMiniappResumeRequestDto) {
+  return saveMiniappCurrentResume(data);
 }

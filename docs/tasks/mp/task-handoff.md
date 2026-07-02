@@ -1,6 +1,6 @@
 # 小程序端开发交接
 
-更新日期：2026-07-01
+更新日期：2026-07-02
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；小程序最终完成状态仍以小邓更新本文件后的 handoff 为准。
 
@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `feat/mp-baseline-restore-20260702` |
-| 当前主线 | 小程序 P0 基线恢复 |
-| 当前任务 | `MP-BASELINE-RESTORE-01 小程序工程基线恢复` |
-| 任务状态 | 已恢复：`apps/mp` 已从初始化骨架恢复为可构建 uni-app 小程序基线；后续可在 adapter 层接 `MP-RESUME-CURRENT-API-01` |
+| 当前分支 | `feat/mp-resume-current-api-20260702` |
+| 当前主线 | 小程序简历当前 API 最小接入 |
+| 当前任务 | `MP-RESUME-CURRENT-API-01 当前简历 API 接入` |
+| 任务状态 | 已接入：在已恢复小程序基线上通过 adapter/mapper 调用 `GET/PUT /api/v1/miniapp/resume/current`，页面不直接请求，未触碰 API/企业端/平台端/shared-kernel |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-BASELINE-RESTORE-01` 只恢复小程序工程基线和构建链，不接 `GET/PUT /api/v1/miniapp/resume/current`，不做完整简历中心，不 cherry-pick 旧简历切片。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-RESUME-CURRENT-API-01` 只在已恢复的小程序基线上做当前简历 API 最小接入，不做完整简历中心，不接投递前置页，不 cherry-pick 旧简历切片。
 
 小程序后续继续遵守：
 
@@ -349,3 +349,150 @@ Prisma schema
 3. 当前职位 API adapter 已恢复，但真实 API 联调和微信开发者工具人工点击验收不属于本刀。
 4. 记录页仍是 P0 mock；后续投递/面试记录接入时只展示求职者侧进展，不展示平台线索池状态。
 5. 本轮改了构建配置和页面资源；完成 commit 后如需要给用户测试，应导入本轮预览目录到微信开发者工具重新编译。
+
+## MP-RESUME-CURRENT-API-01 当前简历 API 接入
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+本轮基于上一刀 `MP-BASELINE-RESTORE-01` 的 clean HEAD `5e96688 feat(mp): restore miniapp baseline`，从 `feat/mp-baseline-restore-20260702` 切出 `feat/mp-resume-current-api-20260702`，在已恢复的小程序工程基线上最小接入当前简历 API：
+
+```text
+GET /api/v1/miniapp/resume/current
+PUT /api/v1/miniapp/resume/current
+```
+
+边界：
+
+1. 不 cherry-pick 旧小程序简历切片，不整目录覆盖旧 worktree。
+2. 不改 API、企业端、平台端、shared-kernel、Prisma、根依赖或 lockfile。
+3. 页面不直接散落 `uni.request`，请求集中在 `apps/mp/src/adapters/mp-request.ts` 和简历 adapter。
+4. 简历完成度、缺失项只消费 API/shared-kernel 返回的 `completion`，小程序不本地发明状态机。
+5. 平台线索池状态 `pending_assignment`、`pending_follow`、`following`、`completed` 及其中文展示不进入小程序页面。
+
+### 2. 实际改动
+
+本轮新增/修改：
+
+```text
+apps/mp/src/adapters/miniapp-resume-api.ts
+apps/mp/src/adapters/miniapp-resume-mapper.ts
+apps/mp/src/adapters/mp-adapter.ts
+apps/mp/src/adapters/mp-navigation.ts
+apps/mp/src/adapters/mp-request.ts
+apps/mp/src/adapters/fixtures/profile.fixture.ts
+apps/mp/src/pages/resume/index.vue
+apps/mp/src/pages.json
+apps/mp/src/types/models.ts
+apps/mp/scripts/verify-miniapp-resume-api-mapper.ts
+apps/mp/scripts/verify-miniapp-resume-api-source.ts
+docs/tasks/mp/task-handoff.md
+```
+
+功能说明：
+
+1. 新增 `miniapp-resume-api.ts`：封装 `GET/PUT /api/v1/miniapp/resume/current`。
+2. 新增 `miniapp-resume-mapper.ts`：将 API 的 `MiniappResumeDto` 兼容映射为小程序 `ResumeCenterViewModel`，优先使用 `completion.score` / `completion.missingItems`，仅兼容旧字段 `completenessScore` / `missingRequiredFields`。
+3. `mp-request.ts` 支持 `PUT` 和 JSON 对象 payload，仍是页面请求的唯一 `uni.request` 集中点。
+4. `pages/resume/index.vue` 新增最小在线简历页：展示完成度、缺失项、基础信息、求职期望、经历数量和附件数量；支持保存姓名、手机号两个最小字段。
+5. `profile.fixture.ts` 将“在线简历”入口从 toast 改为 `pages/resume/index`，主 tab 仍保持 `职位 / 记录 / 我的`。
+
+### 3. shared-kernel 类型消费说明
+
+API/shared-kernel 当前契约已存在：
+
+```text
+MiniappResumeDto
+SaveMiniappResumeRequestDto
+ResumeCompletionDto
+```
+
+本轮没有在 `apps/mp/package.json` 增加 `@nuanyi/shared-kernel` 依赖，也没有改根 lockfile。原因是老梁本刀明确边界为不改根依赖或 lockfile；当前 `@nuanyi/mp` 的 package 依赖中没有 shared-kernel，直接 type import 会要求补依赖并触碰 lockfile。
+
+因此本轮在 `miniapp-resume-mapper.ts` 内定义了与 shared-kernel 当前字段对齐的兼容类型，并用验证脚本锁定：
+
+1. mapper 必须读取 `completion.score` / `completion.missingItems`。
+2. 保存 payload 只发送 `SaveMiniappResumeRequestDto` 对齐的 `basicInfo` 最小字段。
+3. 页面不得直接调用 `uni.request`。
+
+后续如允许调整依赖，可把 adapter 内兼容类型替换为 `@nuanyi/shared-kernel` 的 type-only import。
+
+### 4. 公共底座和业务边界
+
+本轮没有新增或修改共享状态、权限、日志、字典或跨端 DTO 契约，只消费既有 API/shared-kernel 简历契约。
+
+已检查并遵守：
+
+1. 简历完成度和缺失项来自 API 返回的 `completion`。
+2. 小程序不展示、不驱动平台线索池状态。
+3. 投递前置页未在本轮修改；后续接入时也必须读取 API 返回的 completion/缺失项，不绕过 API。
+4. mock/fixture 未散落到简历页面；简历页面只通过 adapter 加载和保存。
+
+### 5. 验证
+
+本轮已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+test -d apps/mp/dist/build/mp-weixin
+stat -f '%Sm %N' -t '%Y-%m-%d %H:%M:%S' apps/mp/dist/build/mp-weixin apps/mp/dist/build/mp-weixin/app.json apps/mp/dist/build/mp-weixin/pages/resume/index.js
+rg -n "uni\\.request" apps/mp/src apps/mp/scripts
+rg -n "pending_assignment|pending_follow|following|completed|待分配|待跟进|跟进中|已完单" apps/mp/src apps/mp/scripts
+```
+
+结果：
+
+1. 新增简历 mapper/source 验证：通过。
+2. 既有职位 mapper/source 验证：通过。
+3. `pnpm --filter @nuanyi/mp lint`：通过。
+4. `pnpm --filter @nuanyi/mp typecheck`：通过。
+5. `pnpm --filter @nuanyi/mp build`：通过；仍有 uni 统计 2.0 和 Sass legacy JS API 非阻断提示。
+6. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；仍有 uni 统计 2.0 和 Sass legacy JS API 非阻断提示。
+7. `git diff --check`：通过。
+8. `apps/mp/dist/build/mp-weixin` 已由本分支本次构建生成；关键产物时间为 `2026-07-02 09:54:08`，包含 `pages/resume/index.js`。
+9. `uni.request` 只出现在 `apps/mp/src/adapters/mp-request.ts`；验证脚本里的正则只用于防回归。
+10. 平台线索池状态词未出现在小程序源码页面/adapter，验证脚本里的禁止正则除外。
+
+预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+### 6. 触碰范围
+
+本轮修改范围：
+
+```text
+apps/mp/**
+docs/tasks/mp/task-handoff.md
+```
+
+未触碰：
+
+```text
+apps/api
+apps/enterprise-web
+apps/admin-web
+packages/shared-kernel
+pnpm-lock.yaml
+pnpm-workspace.yaml
+Prisma schema
+```
+
+### 7. 剩余风险和后续任务
+
+1. 本轮未做微信开发者工具人工点击验收；已生成可导入预览目录，后续验收应打开本工位的 `apps/mp/dist/build/mp-weixin`。
+2. `@nuanyi/mp` 暂未直接依赖 `@nuanyi/shared-kernel`，adapter 内保留兼容类型；后续若允许改依赖，可替换为 shared-kernel type-only import。
+3. 当前简历页只做最小读写，不包含完整经历、附件上传、求职期望编辑和投递前置联动。
+4. 真实 API 需要小程序登录态或请求头 `x-miniapp-session-user-id` 等环境配合；本轮只接 adapter 路径和构建验证，没有启动 API 联调。
+5. 记录页仍是 P0 mock；后续投递/面试进展接入时继续只展示求职者侧进展，不展示平台客服线索池状态。

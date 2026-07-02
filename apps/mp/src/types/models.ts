@@ -119,6 +119,7 @@ export interface ProfileOverview {
 export type MockNavigationTarget =
   | { type: 'applicationDetail'; applicationId: string }
   | { type: 'jobDetail'; jobId: string }
+  | { type: 'resume' }
   | { type: 'records'; tab?: '我看过' | '投递' | '面试' }
   | { type: 'messages' }
   | { type: 'toast'; title: string };
@@ -127,4 +128,44 @@ export interface ProfileAction {
   id: string;
   label: string;
   target: MockNavigationTarget;
+}
+
+export interface ResumeCenterViewModel {
+  resumeId: string;
+  userId: string;
+  basicInfo: {
+    name: string;
+    mobile?: string;
+    mobileMasked: string;
+    highestEducation: string;
+    workYears: string;
+  };
+  disabilityInfo: {
+    disabilityType: string;
+    disabilityLevel: string;
+    disabilityAuthStatus: string;
+  };
+  expectation?: {
+    title: string;
+    cities: string[];
+    salaryExpectation: string;
+    industries: string[];
+  };
+  summary: {
+    educationCount: number;
+    workCount: number;
+    skills: string[];
+    attachmentCount: number;
+  };
+  accessibilityTags: string[];
+  completion: {
+    score: number;
+    missingItems: string[];
+  };
+  updatedAt: string;
+}
+
+export interface ResumeEditForm {
+  name: string;
+  mobile: string;
 }

@@ -1,10 +1,12 @@
 import { MP_API_BASE_URL, MP_API_TIMEOUT_MS } from './mp-config';
 import { MP_REQUEST_DEFAULT_ERROR_TITLE, resolveMpRequestErrorTitle } from './mp-request-error';
 
+type MpRequestPayload = string | ArrayBuffer | object;
+
 interface MpRequestOptions {
   path: string;
-  method?: 'GET';
-  data?: Record<string, string | number | undefined>;
+  method?: 'GET' | 'PUT';
+  data?: MpRequestPayload;
   timeoutMs?: number;
   errorTitle?: string;
 }

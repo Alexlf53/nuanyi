@@ -55,6 +55,15 @@
       }
     },
     {
+      "path": "pages/resume/index",
+      "style": {
+        "navigationBarTitleText": "在线简历",
+        "navigationBarBackgroundColor": "#FFFFFF",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F4F5F5"
+      }
+    },
+    {
       "path": "pages/messages/index",
       "style": {
         "navigationBarTitleText": "消息",

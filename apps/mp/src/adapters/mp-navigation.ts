@@ -8,6 +8,9 @@ export function runMockNavigation(target: MockNavigationTarget) {
     case 'jobDetail':
       uni.navigateTo({ url: `/pages/jobs/detail?id=${target.jobId}` });
       return;
+    case 'resume':
+      uni.navigateTo({ url: '/pages/resume/index' });
+      return;
     case 'records':
       uni.switchTab({ url: '/pages/records/index' });
       return;

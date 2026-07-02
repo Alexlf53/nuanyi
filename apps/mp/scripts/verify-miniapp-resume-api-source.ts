@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const projectRoot = fileURLToPath(new URL('..', import.meta.url));
+
+function readSource(path: string) {
+  return readFileSync(join(projectRoot, path), 'utf8');
+}
+
+const resumeApiSource = readSource('src/adapters/miniapp-resume-api.ts');
+const resumeMapperSource = readSource('src/adapters/miniapp-resume-mapper.ts');
+const resumePageSource = readSource('src/pages/resume/index.vue');
+const profilePageSource = readSource('src/pages/profile/index.vue');
+const pagesSource = readSource('src/pages.json');
+
+assert.match(resumeApiSource, /\/api\/v1\/miniapp\/resume\/current/, 'resume adapter must call current miniapp resume API');
+assert.match(resumeApiSource, /method:\s*['"]PUT['"]/, 'resume adapter must support saving through PUT');
+assert.match(resumeMapperSource, /completion\.score/, 'resume mapper must consume completion.score');
+assert.match(resumeMapperSource, /completion\.missingItems/, 'resume mapper must consume completion.missingItems');
+assert.match(pagesSource, /pages\/resume\/index/, 'resume page must be registered in pages.json');
+assert.doesNotMatch(resumePageSource, /uni\.request/, 'resume page must not call uni.request directly');
+assert.doesNotMatch(profilePageSource, /uni\.request/, 'profile page must not call uni.request directly');
+assert.doesNotMatch(resumePageSource, /pending_assignment|pending_follow|following|completed|待分配|待跟进|跟进中|已完单/, 'resume page must not display platform lead pool states');
+assert.doesNotMatch(resumeApiSource, /leadStatus/, 'resume adapter must not couple current resume to platform lead pool status');
+
+console.info('miniapp resume api source verification passed');
