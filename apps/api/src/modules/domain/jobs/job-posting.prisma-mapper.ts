@@ -1,4 +1,10 @@
-import { AuditType, JobStatus, type AccessibilityTag, type JobSalaryMode } from '@nuanyi/shared-kernel';
+import {
+  AuditType,
+  JOB_SALARY_MONTHS_DEFAULT,
+  JobStatus,
+  type AccessibilityTag,
+  type JobSalaryMode,
+} from '@nuanyi/shared-kernel';
 import { JobPostingRecord } from './job-posting.contracts';
 
 type DecimalLike = { toString(): string };
@@ -13,6 +19,7 @@ export interface PrismaJobRowLike {
   salaryMode: string;
   salaryMin: number | null;
   salaryMax: number | null;
+  salaryMonths: number | null;
   headcount: number;
   experienceRequirement: string;
   educationRequirement: string;
@@ -53,6 +60,9 @@ export function createJobPrismaData(job: Omit<JobPostingRecord, 'jobId'> & { job
     salaryMode: job.salaryMode,
     salaryMin: job.salaryMode === 'negotiable' ? null : job.salaryMin ?? null,
     salaryMax: job.salaryMode === 'negotiable' ? null : job.salaryMax ?? null,
+    salaryMonths: job.salaryMode === 'negotiable'
+      ? null
+      : job.salaryMonths ?? job.salaryRange?.months ?? JOB_SALARY_MONTHS_DEFAULT,
     headcount: job.headcount,
     experienceRequirement: job.experienceRequirement,
     educationRequirement: job.educationRequirement,
@@ -84,6 +94,9 @@ export function createJobPrismaData(job: Omit<JobPostingRecord, 'jobId'> & { job
 
 export function mapPrismaJobRowToJobPostingRecord(row: PrismaJobRowLike): JobPostingRecord {
   const salaryMode = normalizeSalaryMode(row.salaryMode);
+  const salaryMin = salaryMode === 'negotiable' ? null : row.salaryMin;
+  const salaryMax = salaryMode === 'negotiable' ? null : row.salaryMax;
+  const salaryMonths = salaryMode === 'negotiable' ? null : row.salaryMonths ?? JOB_SALARY_MONTHS_DEFAULT;
 
   return {
     jobId: row.id,
@@ -93,8 +106,10 @@ export function mapPrismaJobRowToJobPostingRecord(row: PrismaJobRowLike): JobPos
     publisherAccountId: row.publisherAccountId ?? undefined,
     title: row.title,
     salaryMode,
-    salaryMin: salaryMode === 'negotiable' ? null : row.salaryMin,
-    salaryMax: salaryMode === 'negotiable' ? null : row.salaryMax,
+    salaryRange: salaryMode === 'negotiable' ? null : buildSalaryRange(salaryMin, salaryMax, salaryMonths),
+    salaryMin,
+    salaryMax,
+    salaryMonths,
     headcount: row.headcount,
     experienceRequirement: row.experienceRequirement,
     educationRequirement: row.educationRequirement,
@@ -121,6 +136,16 @@ export function mapPrismaJobRowToJobPostingRecord(row: PrismaJobRowLike): JobPos
     offlineAt: row.offlineAt?.toISOString(),
     latestUpdatedAt: row.latestUpdatedAt.toISOString(),
   };
+}
+
+function buildSalaryRange(
+  salaryMin: number | null,
+  salaryMax: number | null,
+  salaryMonths: number | null,
+) {
+  return typeof salaryMin === 'number' && typeof salaryMax === 'number' && typeof salaryMonths === 'number'
+    ? { min: salaryMin, max: salaryMax, months: salaryMonths }
+    : null;
 }
 
 export function isVisiblePrismaJobRow(row: Pick<PrismaJobRowLike, 'deletedAt' | 'archivedAt'>): boolean {

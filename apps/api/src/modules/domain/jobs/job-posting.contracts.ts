@@ -1,6 +1,7 @@
 import {
   type AccessibilityTag,
   type BaseJobPostingRequestDto,
+  type JobSalaryRangeDto,
   type JobPostingAuditLogEntryDto,
   type JobPostingAuditLogsDto,
   type JobPostingAuditTaskDto,
@@ -17,9 +18,15 @@ export type LegacyRangeJobPostingRequestDto = BaseJobPostingRequestDto & {
   salaryMode?: undefined;
   salaryMin: number;
   salaryMax: number;
+  salaryMonths?: number | null;
+  salaryRange?: JobSalaryRangeDto | null;
 };
 
 export type SubmitJobPostingInput = (SubmitJobPostingRequestDto | LegacyRangeJobPostingRequestDto) & {
+  salaryRange?: JobSalaryRangeDto | null;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  salaryMonths?: number | null;
   jobId?: string;
   companyId: string;
   companyName: string;

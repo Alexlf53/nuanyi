@@ -85,8 +85,11 @@ const onboardingProfile: CompanyOnboardingProfileDto = {
 const jobPostingInput: SubmitJobPostingRequestDto = {
   title: '客服专员',
   salaryMode: 'range',
-  salaryMin: 5000,
-  salaryMax: 8000,
+  salaryRange: {
+    min: 5000,
+    max: 8000,
+    months: 13,
+  },
   headcount: 3,
   experienceRequirement: '不限',
   educationRequirement: '大专',
@@ -104,11 +107,15 @@ const negotiableJobPostingInput: SubmitJobPostingRequestDto = {
   ...jobPostingInput,
   title: '面议客服专员',
   salaryMode: 'negotiable',
+  salaryRange: null,
   salaryMin: null,
   salaryMax: null,
 };
 const jobPosting: JobPostingDto = {
   ...jobPostingInput,
+  salaryMin: 5000,
+  salaryMax: 8000,
+  salaryMonths: 13,
   jobId: 'job-1',
   jobGroupId: 'job-group-1',
   companyId: 'company-1',

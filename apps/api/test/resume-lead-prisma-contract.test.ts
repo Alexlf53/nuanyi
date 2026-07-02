@@ -1095,6 +1095,13 @@ function runInterviewPrismaSchemaContract() {
     '@@index([userId, submittedAt(sort: Desc)])',
     '@@map("applications")',
   ]);
+  assertModelContains(schema, 'Job', [
+    'salaryMode',
+    'salaryMin',
+    'salaryMax',
+    'salaryMonths',
+    '@@map("jobs")',
+  ]);
   assertModelContains(schema, 'ApplicationStatusHistory', [
     'applicationId',
     'fromStatus',
@@ -1162,17 +1169,25 @@ function runInterviewPrismaSchemaContract() {
 function runPrismaMigrationHistoryContract() {
   const migrations = readWorkspaceDirectory('prisma/migrations').filter((item) => item !== 'migration_lock.toml');
   const jobMigration = migrations.find((item) => item.includes('job_posting_schema'));
+  const salaryMonthsMigration = migrations.find((item) => item.includes('job_salary_months'));
   const interviewMigration = migrations.find((item) => item.includes('interview_application_schema'));
 
   assert.equal(typeof jobMigration, 'string', 'Expected a job_posting_schema migration before application migrations');
+  assert.equal(typeof salaryMonthsMigration, 'string', 'Expected a job_salary_months migration after job schema migration');
   assert.equal(typeof interviewMigration, 'string', 'Expected an interview_application_schema migration');
   assert.equal(
     (jobMigration as string) < (interviewMigration as string),
     true,
     'Job schema migration must sort before interview/application migration',
   );
+  assert.equal(
+    (interviewMigration as string) < (salaryMonthsMigration as string),
+    true,
+    'Salary months migration should sort after existing application migrations',
+  );
 
   const jobMigrationSql = readWorkspaceFile(`prisma/migrations/${jobMigration}/migration.sql`);
+  const salaryMonthsMigrationSql = readWorkspaceFile(`prisma/migrations/${salaryMonthsMigration}/migration.sql`);
   const interviewMigrationSql = readWorkspaceFile(`prisma/migrations/${interviewMigration}/migration.sql`);
 
   for (const tableName of ['jobs', 'job_audit_tasks', 'job_audit_histories', 'job_operation_logs']) {
@@ -1186,6 +1201,11 @@ function runPrismaMigrationHistoryContract() {
     interviewMigrationSql.includes('REFERENCES "jobs"("id")'),
     true,
     'Interview/application migration should still reference the jobs table created by the prior migration',
+  );
+  assert.equal(
+    salaryMonthsMigrationSql.includes('ADD COLUMN "salaryMonths" INTEGER'),
+    true,
+    'Salary months migration should add the non-destructive jobs.salaryMonths column',
   );
 
   const createdTables = new Set<string>();

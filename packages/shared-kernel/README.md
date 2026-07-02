@@ -86,6 +86,7 @@ packages/shared-kernel/
 8. 投递线索池 MVP 主状态：`pending_assignment` 待分配、`pending_follow` 待跟进、`following` 跟进中、`completed` 已完单。旧联系、超时、催办、风控状态仅保留 legacy 兼容，不作为新写入主状态。
 9. 求职者简历字典：`resumeEducationOptions` / `ResumeEducation`、`resumeWorkYearsOptions` / `ResumeWorkYears`、`resumeFieldLabels`。简历筛选的“全部”只能通过空 query 表达；“不限”不属于求职者简历学历或工作年限枚举。
 10. 面试状态机第一刀契约：`getInterviewTransitionTargets`、`canTransitionInterviewStatus`、`canReinviteFromInterviewStatus` 只表达共享 policy；真实写入仍由 API domain 层负责。
+11. 职位薪资共享契约：非面议职位优先使用 `salaryRange: { min, max, months }`，`months` 允许 12-24，旧 `salaryMin` / `salaryMax` 仅作读兼容；面议职位 `salaryMode='negotiable'` 时不得携带薪资范围或月数。
 
 
 ## 7. 简历/投递/线索隐私契约

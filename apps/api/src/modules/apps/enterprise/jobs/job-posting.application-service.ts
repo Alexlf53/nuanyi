@@ -3,11 +3,11 @@ import {
   accessibilityTagOptions,
   JobStatus,
   type AccessibilityTag,
-  type SubmitJobPostingRequestDto,
 } from '@nuanyi/shared-kernel';
 import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain-service';
+import { SubmitJobPostingInput } from '../../../domain/jobs/job-posting.contracts';
 import { JobPostingDomainError, JobPostingErrorCode } from '../../../domain/jobs/job-posting.errors';
 import { mapJobPostingDomainError } from '../../job-posting-error.mapper';
 import { EnterpriseJobPostingDto, SaveEnterpriseJobDraftRequestDto } from './job-posting.dto';
@@ -30,13 +30,15 @@ export class EnterpriseJobPostingApplicationService {
 
       const normalizedBody = this.normalizeDraftBody(body);
 
-      return this.domainService.saveDraft({
+      const input = {
         ...normalizedBody,
         companyId: session.companyId,
         companyName: this.normalizeHeaderText(headers.companyName) || session.companyId,
         accountId: session.accountId ?? '',
         companyAuthStatus: headers.companyAuthStatus === 'approved' ? 'approved' : 'platform_pending',
-      });
+      } as SubmitJobPostingInput;
+
+      return this.domainService.saveDraft(input);
     } catch (error) {
       mapJobPostingDomainError(error);
     }
@@ -124,7 +126,10 @@ export class EnterpriseJobPostingApplicationService {
 
   readonly statuses = JobStatus;
 
-  private normalizeDraftBody(body: SaveEnterpriseJobDraftRequestDto): SubmitJobPostingRequestDto {
+  private normalizeDraftBody(body: SaveEnterpriseJobDraftRequestDto): Omit<
+    SubmitJobPostingInput,
+    'companyId' | 'companyName' | 'accountId' | 'companyAuthStatus'
+  > {
     const raw = body;
     const address = raw.address ?? raw.workAddress ?? '';
     const isLegacyNegotiable =
@@ -153,8 +158,10 @@ export class EnterpriseJobPostingApplicationService {
       return {
         ...base,
         salaryMode: 'negotiable',
+        salaryRange: null,
         salaryMin: null,
         salaryMax: null,
+        salaryMonths: null,
       };
     }
 
@@ -162,8 +169,25 @@ export class EnterpriseJobPostingApplicationService {
       return {
         ...base,
         salaryMode: 'negotiable',
+        salaryRange: raw.salaryRange ?? null,
         salaryMin: null,
         salaryMax: null,
+        salaryMonths: raw.salaryMonths ?? null,
+      };
+    }
+
+    if (raw.salaryRange) {
+      return {
+        ...base,
+        salaryMode: 'range',
+        salaryRange: {
+          min: this.numberOrNaN(raw.salaryRange.min),
+          max: this.numberOrNaN(raw.salaryRange.max),
+          months: this.numberOrNaN(raw.salaryRange.months),
+        },
+        salaryMin: this.numberOrNaN(raw.salaryRange.min),
+        salaryMax: this.numberOrNaN(raw.salaryRange.max),
+        salaryMonths: this.numberOrNaN(raw.salaryRange.months),
       };
     }
 
@@ -172,6 +196,7 @@ export class EnterpriseJobPostingApplicationService {
       salaryMode: 'range',
       salaryMin: this.numberOrNaN(raw.salaryMin),
       salaryMax: this.numberOrNaN(raw.salaryMax),
+      salaryMonths: raw.salaryMonths ?? undefined,
     };
   }
 

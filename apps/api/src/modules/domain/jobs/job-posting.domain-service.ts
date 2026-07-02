@@ -1,5 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { JobStatus } from '@nuanyi/shared-kernel';
+import {
+  JOB_SALARY_MONTHS_DEFAULT,
+  JOB_SALARY_MONTHS_MAX,
+  JOB_SALARY_MONTHS_MIN,
+  JobStatus,
+} from '@nuanyi/shared-kernel';
 import {
   JobPostingAuditLogsResult,
   JOB_POSTING_REPOSITORY,
@@ -13,6 +18,21 @@ import {
 import { JobPostingDomainError, JobPostingErrorCode } from './job-posting.errors';
 
 const JOB_SALARY_MAX = 999999;
+type NormalizedSalary =
+  | {
+      salaryMode: 'range';
+      salaryRange: { min: number; max: number; months: number };
+      salaryMin: number;
+      salaryMax: number;
+      salaryMonths: number;
+    }
+  | {
+      salaryMode: 'negotiable';
+      salaryRange: null;
+      salaryMin: null;
+      salaryMax: null;
+      salaryMonths: null;
+    };
 
 @Injectable()
 export class JobPostingDomainService {
@@ -321,8 +341,10 @@ export class JobPostingDomainService {
       companyName: input.companyName,
       title: input.title.trim(),
       salaryMode: salary.salaryMode,
+      salaryRange: salary.salaryRange,
       salaryMin: salary.salaryMin,
       salaryMax: salary.salaryMax,
+      salaryMonths: salary.salaryMonths,
       headcount: input.headcount,
       experienceRequirement: input.experienceRequirement,
       educationRequirement: input.educationRequirement,
@@ -340,30 +362,52 @@ export class JobPostingDomainService {
     };
   }
 
-  private normalizeSalary(input: SubmitJobPostingInput):
-    | { salaryMode: 'range'; salaryMin: number; salaryMax: number }
-    | { salaryMode: 'negotiable'; salaryMin: null; salaryMax: null } {
+  private normalizeSalary(input: SubmitJobPostingInput): NormalizedSalary {
     if (input.salaryMode === 'negotiable') {
+      if (input.salaryRange != null || input.salaryMin != null || input.salaryMax != null || input.salaryMonths != null) {
+        throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '面议职位不能填写薪资范围');
+      }
+
       return {
         salaryMode: 'negotiable',
+        salaryRange: null,
         salaryMin: null,
         salaryMax: null,
+        salaryMonths: null,
       };
     }
 
+    const range = input.salaryRange;
+    const salaryMin = range == null ? input.salaryMin : range.min;
+    const salaryMax = range == null ? input.salaryMax : range.max;
+    const salaryMonths = range == null ? input.salaryMonths ?? JOB_SALARY_MONTHS_DEFAULT : range.months;
+
     if (
-      typeof input.salaryMin !== 'number' ||
-      Number.isNaN(input.salaryMin) ||
-      typeof input.salaryMax !== 'number' ||
-      Number.isNaN(input.salaryMax)
+      typeof salaryMin !== 'number' ||
+      Number.isNaN(salaryMin) ||
+      typeof salaryMax !== 'number' ||
+      Number.isNaN(salaryMax) ||
+      typeof salaryMonths !== 'number' ||
+      Number.isNaN(salaryMonths) ||
+      !Number.isInteger(salaryMonths)
     ) {
       throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '薪资范围不合法');
     }
 
+    if (salaryMonths < JOB_SALARY_MONTHS_MIN || salaryMonths > JOB_SALARY_MONTHS_MAX) {
+      throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '薪资月数不合法');
+    }
+
     return {
       salaryMode: 'range',
-      salaryMin: input.salaryMin,
-      salaryMax: input.salaryMax,
+      salaryRange: {
+        min: salaryMin,
+        max: salaryMax,
+        months: salaryMonths,
+      },
+      salaryMin,
+      salaryMax,
+      salaryMonths,
     };
   }
 

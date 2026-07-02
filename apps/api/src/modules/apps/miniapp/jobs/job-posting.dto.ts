@@ -1,4 +1,4 @@
-import { type JobSalaryMode, type JobStatus } from '@nuanyi/shared-kernel';
+import { type JobSalaryMode, type JobSalaryRangeDto, type JobStatus } from '@nuanyi/shared-kernel';
 
 export interface MiniappJobPostingDto {
   jobId: string;
@@ -6,8 +6,10 @@ export interface MiniappJobPostingDto {
   companyId: string;
   companyName: string;
   salaryMode: JobSalaryMode;
+  salaryRange?: JobSalaryRangeDto | null;
   salaryMin?: number | null;
   salaryMax?: number | null;
+  salaryMonths?: number | null;
   experienceRequirement: string;
   educationRequirement: string;
   tags: string[];
