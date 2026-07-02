@@ -62,7 +62,7 @@ export function RolesPage() {
       <FilterCard>
         <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="角色 / 成员 / 权限" /></Form.Item>
         <Form.Item label="范围"><Select placeholder="全部范围" options={[{ value: 'all', label: '全部范围' }, { value: 'audit', label: '审核中心' }, { value: 'risk', label: '风控中心' }]} /></Form.Item>
-        <Form.Item><Button type="primary" icon={<SearchOutlined />}>查询</Button></Form.Item>
+        <Form.Item className="admin-filter-actions"><Button type="primary" icon={<SearchOutlined />}>查询</Button></Form.Item>
       </FilterCard>
       <Row gutter={[16, 16]} className="admin-page-fill">
         <Col xs={24} xl={17}>

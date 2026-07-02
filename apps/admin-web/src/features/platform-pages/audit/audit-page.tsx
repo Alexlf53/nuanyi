@@ -274,7 +274,7 @@ export function AuditPage() {
                 setSelectedRowKeys([]);
               }}
             />
-            <Space.Compact>
+            <Space.Compact className="admin-filter-actions">
               <Button type="primary" onClick={handleSearch}>
                 查询
               </Button>

@@ -811,7 +811,8 @@ if (getSafeLeadPoolReadErrorMessage(new LeadPoolApiError('unauthorized raw detai
   'className="admin-lead-filter-actions"',
   '暂无简历匹配线索',
   "useState<LeadPoolStatus | 'all'>('all')",
-  'buildAdminTabItems(leadStatusTabItems)',
+  "useMemo<AdminTabCountMap<LeadPoolStatus | 'all'>>",
+  'withAdminTabCounts(leadStatusTabItems, tabCounts)',
   'handleStatusTabChange',
 ].forEach((requiredToken) => {
   if (!leadsPageSource.includes(requiredToken)) {
@@ -820,10 +821,25 @@ if (getSafeLeadPoolReadErrorMessage(new LeadPoolApiError('unauthorized raw detai
 });
 
 [
+  "{ label: '全部', value: 'all' }",
+  'leadStatusTabItems',
+  'pending_assignment',
+  'pending_follow',
+  'following',
+  'completed',
+].forEach((requiredToken) => {
+  if (!leadPoolPageConfigSource.includes(requiredToken) && !leadPoolMetaSource.includes(requiredToken)) {
+    throw new Error(`Resume matching lead tab count guard is missing: ${requiredToken}`);
+  }
+});
+
+[
   'display: flex',
   'flex-wrap: wrap',
   'max-width: 260px',
   'justify-content: flex-end',
+  '.admin-filter-form',
+  '.admin-filter-actions',
   '.admin-lead-filter-actions',
 ].forEach((requiredToken) => {
   if (!adminGlobalStyleSource.includes(requiredToken)) {
@@ -831,8 +847,15 @@ if (getSafeLeadPoolReadErrorMessage(new LeadPoolApiError('unauthorized raw detai
   }
 });
 
-if (adminGlobalStyleSource.includes('grid-template-columns: repeat(3, minmax(180px, 1fr))')) {
+if (
+  adminGlobalStyleSource.includes('grid-template-columns: repeat(3, minmax(180px, 1fr))') ||
+  adminGlobalStyleSource.includes('grid-template-columns: repeat(4, minmax(180px, 1fr))')
+) {
   throw new Error('Resume matching lead filters must not stretch to oversized equal-width columns.');
+}
+
+if (leadsPageSource.includes('buildAdminTabItems(leadStatusTabItems)')) {
+  throw new Error('Resume matching lead status tabs must show counts through withAdminTabCounts.');
 }
 
 if (

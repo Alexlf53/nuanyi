@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 18:36 CST
+更新日期：2026-07-02 19:05 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -14,8 +14,84 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端全局 UI 规范收口 |
-| 当前任务 | `ADMIN-LEAD-MENU-FILTER-UX-01` |
-| 任务状态 | 已完成线索管理菜单重组、简历匹配线索改名、状态 tab 和同排筛选区，验证通过，admin-web 3003 已重启并保持运行 |
+| 当前任务 | `ADMIN-RESPONSIVE-FILTER-TAB-COUNTS-01` |
+| 任务状态 | 已完成平台端筛选区自适应规则与 `/leads` 状态 tab 数字统计，验证通过，admin-web 3003 已重启并保持运行 |
+
+## ADMIN-RESPONSIVE-FILTER-TAB-COUNTS-01
+
+任务：按用户反馈继续收口平台端筛选区响应式布局，并给 `/leads` 简历匹配线索状态 tab 补齐数字统计。只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+公共底座判断：
+
+1. 本轮只改平台端 UI 布局、tab 展示计数和静态 guard。
+2. 未新增线索主状态，仍只展示 `pending_assignment`、`pending_follow`、`following`、`completed` 四个 MVP 主状态；完单原因仍是独立字段。
+3. 未新增 API DTO/count 字段；当前 tab 计数基于页面 adapter 已加载列表数据计算，后续真实 API 若提供全量 count，可在 `leads-page.tsx` 的 `tabCounts` 边界替换为后端统计。
+
+本轮改动：
+
+1. `/leads` 状态 tab 数字统计：
+   - tab 清单：`全部`、`待分配`、`待跟进`、`跟进中`、`已完单`。
+   - 默认 tab：`全部`。
+   - tab label 复用 `withAdminTabCounts` / `buildAdminTabItems` 统一样式。
+   - 计数当前按已加载 `rows` 统计：`全部 = rows.length`，其余按 `row.leadStatus` 聚合；不新增接口请求、不发明真实 count 契约。
+2. 平台端筛选区统一响应式规则：
+   - `admin-filter-form`、`admin-list-filter-row`、`admin-lead-filter-grid` 统一使用 flex wrap，不再使用等宽 `1fr` 网格拉伸控件。
+   - 普通筛选项设置 `min-width` 与 `max-width`，宽屏不再超宽，中小屏自然换行。
+   - 查询/重置/筛选按钮使用统一 `admin-filter-actions`，和筛选项处于同一行布局体系；宽屏右对齐，窄屏换行后左对齐。
+3. 覆盖页面：
+   - `/leads`：状态 tab 带数量；筛选条件同排自适应；“线索状态”不再作为查询项。
+   - `/audit/job-postings`：职位发布审核筛选行接入统一 action class。
+   - `/audit/disability-certifications`：残疾证审核筛选行接入统一 action class。
+   - `/audit/company-onboarding`：企业入驻审核筛选行接入统一 action class。
+   - `/settings/roles`、`/settings/logs`、`/settings/configs`：`FilterCard` 按统一筛选区布局和 action class 展示。
+   - `/risk`：`FilterCard` 的“筛选/查询”合并为同一 action 区。
+   - `/leads/company-onboarding`、`/leads/disability-registration`：当前为 pending contract 空态页，无筛选区可收敛；本轮保持空态不造假筛选。
+4. Guard：
+   - `lead-pool.typecheck.ts` 锁住 `/leads` 使用 `withAdminTabCounts`、五个状态 tab、默认 `全部`、禁止“线索状态”查询项、禁止等宽 1fr 筛选网格。
+   - `admin-tabs.typecheck.ts` 锁住通用筛选区 CSS、主要筛选页必须使用 `admin-filter-actions`、`/leads` 必须通过 shared tab count helper 展示计数。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+node fetch HEAD http://127.0.0.1:3003/leads
+node fetch HEAD http://127.0.0.1:3003/leads/company-onboarding
+node fetch HEAD http://127.0.0.1:3003/leads/disability-registration
+node fetch HEAD http://127.0.0.1:3003/audit/job-postings
+node fetch HEAD http://127.0.0.1:3003/audit/disability-certifications
+node fetch HEAD http://127.0.0.1:3003/audit/company-onboarding
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+5. `/leads` HTTP 200：通过。
+6. `/leads/company-onboarding` HTTP 200：通过。
+7. `/leads/disability-registration` HTTP 200：通过。
+8. `/audit/job-postings` HTTP 200：通过。
+9. `/audit/disability-certifications` HTTP 200：通过。
+10. `/audit/company-onboarding` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时页面和全局样式，已重启当前 worktree admin-web 服务。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`94716`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+5. 服务保持运行，不能停止。
+
+风险/依赖：
+
+1. `/leads` tab 数字当前按当前已加载列表数据计算；如果真实 API 后续提供状态全量统计字段，需要把 `tabCounts` 替换为 API count，避免分页/筛选场景与全量统计口径不同。
+2. `/leads/company-onboarding`、`/leads/disability-registration` 仍为 pending contract 空态页，真实筛选和列表需等 API/shared-kernel 契约。
+
+Git 状态：本轮改动待提交；提交后保持分支 clean，等待老梁合入主线。
 
 ## ADMIN-LEAD-MENU-FILTER-UX-01
 

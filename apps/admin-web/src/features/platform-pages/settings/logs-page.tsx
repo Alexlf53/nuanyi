@@ -65,7 +65,7 @@ export function LogsPage() {
         <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="操作者 / 对象 / 模块" /></Form.Item>
         <Form.Item label="模块"><Select placeholder="全部模块" options={[{ value: 'all', label: '全部模块' }, { value: 'audit', label: '审核中心' }, { value: 'lead', label: '线索管理' }, { value: 'risk', label: '风控中心' }]} /></Form.Item>
         <Form.Item label="结果"><Select placeholder="全部结果" options={[{ value: 'all', label: '全部结果' }, { value: 'success', label: '成功' }, { value: 'pending', label: '待确认' }]} /></Form.Item>
-        <Form.Item><Button type="primary" icon={<SearchOutlined />}>查询</Button></Form.Item>
+        <Form.Item className="admin-filter-actions"><Button type="primary" icon={<SearchOutlined />}>查询</Button></Form.Item>
       </FilterCard>
       <Row gutter={[16, 16]} className="admin-page-fill">
         <Col xs={24} xl={17}>

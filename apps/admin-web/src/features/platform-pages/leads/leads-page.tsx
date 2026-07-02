@@ -2,9 +2,9 @@
 
 import { SearchOutlined } from '@ant-design/icons';
 import { Button, Card, Empty, Form, Input, Select, Space, Table, Tabs, message } from 'antd';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
-import { buildAdminTabItems } from '../shared/admin-tabs';
+import { buildAdminTabItems, withAdminTabCounts, type AdminTabCountMap } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
 import {
   LEAD_POOL_API_SOURCE,
@@ -51,6 +51,15 @@ export function LeadsPage() {
   const [submittedQuery, setSubmittedQuery] = useState<LeadPoolListQuery>(initialLeadPoolQuery);
   const [form] = Form.useForm<LeadPoolFilterValues>();
   const [messageApi, contextHolder] = message.useMessage();
+  const tabCounts = useMemo<AdminTabCountMap<LeadPoolStatus | 'all'>>(() => {
+    const counts: AdminTabCountMap<LeadPoolStatus | 'all'> = { all: rows.length };
+
+    rows.forEach((row) => {
+      counts[row.leadStatus] = (counts[row.leadStatus] ?? 0) + 1;
+    });
+
+    return counts;
+  }, [rows]);
 
   const loadRows = useCallback(async (query: LeadPoolListQuery) => {
     setIsLoading(true);
@@ -304,7 +313,7 @@ export function LeadsPage() {
         </div>
         <Tabs
           activeKey={activeStatusTab}
-          items={buildAdminTabItems(leadStatusTabItems)}
+          items={buildAdminTabItems(withAdminTabCounts(leadStatusTabItems, tabCounts))}
           onChange={handleStatusTabChange}
         />
         <Table

@@ -111,8 +111,12 @@ export function RiskPage() {
       <FilterCard>
         <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="对象 / 原因 / 处理组" /></Form.Item>
         <Form.Item label="风险等级"><Select placeholder="全部等级" options={[{ value: 'all', label: '全部等级' }, { value: 'high', label: '高风险' }, { value: 'mid', label: '中风险' }]} /></Form.Item>
-        <Form.Item><Button icon={<FilterOutlined />}>筛选</Button></Form.Item>
-        <Form.Item><Button type="primary" icon={<SearchOutlined />}>查询</Button></Form.Item>
+        <Form.Item className="admin-filter-actions">
+          <Space.Compact>
+            <Button icon={<FilterOutlined />}>筛选</Button>
+            <Button type="primary" icon={<SearchOutlined />}>查询</Button>
+          </Space.Compact>
+        </Form.Item>
       </FilterCard>
       <Row gutter={[16, 16]} className="admin-page-fill">
         <Col xs={24} xl={17}>

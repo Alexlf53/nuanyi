@@ -379,7 +379,7 @@ export function JobAuditPage() {
               onChange={(event) => setDraftKeyword(event.target.value)}
               onPressEnter={handleSearch}
             />
-            <Space.Compact>
+            <Space.Compact className="admin-filter-actions">
               <Button type="primary" onClick={handleSearch}>
                 查询
               </Button>

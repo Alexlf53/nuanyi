@@ -341,7 +341,7 @@ export function DisabilityCertificationAuditPage() {
               <Form.Item label="提交时间" name="dateRange">
                 <AdminTimeRangeFilter />
               </Form.Item>
-              <Space.Compact>
+              <Space.Compact className="admin-filter-actions">
                 <Button type="primary" onClick={handleSearch}>
                   查询
                 </Button>
