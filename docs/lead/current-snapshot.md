@@ -17,7 +17,7 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前最新本地合并并已推送：`194cd68 test(admin-web): guard lead page split boundaries`。
+3. 当前最新本地合并并已推送：`5e6a197 refactor(enterprise-web): split jobs adapter and applications board`。
 4. 本地 `main` 已合入 2026-07-02 简历/投递/线索/面试主线切片：
    - API：面试状态机 foundation、面试动作接口、面试读接口。
    - API：面试读接口已补 scoped repository read model 边界和 Prisma read row-like mapper/query shape，后续真实 Prisma schema/adapter 不再默认依赖 domain 全量扫描。
@@ -27,6 +27,7 @@
    - API：已补小程序投递创建 Prisma write UOW 最小切片，`Application`、`ApplicationStatusHistory`、`ApplicationLead` 在同一 `$transaction` 写入；企业投递动作、面试动作、平台线索动作写事务仍待后续切片。
    - 企业端：收到的简历真实动作 API、面试九态展示、面试详情 Drawer 与动作壳，`/interviews` 列表与详情已切到面试 read API-first adapter，已补字段缺口 adapter 兜底策略，并接入企业端面试写动作 API。
    - 企业端：`/applications` 与 `/interviews` 已补加载态、空态、失败态、详情重试、动作反馈、防重复和安全中文错误提示守卫。
+   - 企业端健康闸口：已拆 jobs adapter 的 contract/api-client/actions/mapper/facade，抽出 applications board 展示配置，并补 jobs/applications 结构 guard。
    - 平台端：投递线索池动作、审核详情/日志/状态 Badge 组件化、残疾人认证审核页壳复用详情/日志/状态组件，残疾人认证真实 API/shared-kernel 缺口 spec、页面壳 polish、线索池动作反馈和 E2E 状态 polish 已入库。
    - 平台端：已补投递线索池和审核壳 MVP 验收守卫/回归清单，锁住线索四态、SLA 标红和残疾人认证 pending shell 边界。
    - 平台端健康闸口：已继续拆分投递线索池 action renderer、detail drawer，并增强 `lead-pool.typecheck.ts` 锁住页面组合新组件、新组件不吸收 API/mock/request/status 定义。
@@ -74,14 +75,14 @@
    - `pnpm --filter @nuanyi/mp build`
    - `pnpm --filter @nuanyi/mp build:mp-weixin`
    - `git diff --check`
-6. 当前 `main` 已 push 到 `origin/main`；API 3001 已从主仓重启，`GET /api/v1/health` 返回 200；平台端 3003 已从主仓重启，`/leads` 返回 200。小程序主仓微信预览目录已重建：`apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-02 15:56:57 CST`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。
+6. 当前 `main` 已 push 到 `origin/main`；API 3001 已从主仓重启，`GET /api/v1/health` 返回 200；企业端 3002 已从主仓重启，`/jobs`、`/applications`、`/dashboard` 返回 200；平台端 3003 已从主仓重启，`/leads` 返回 200。小程序主仓微信预览目录已重建：`apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-02 15:56:57 CST`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。
 
 ## 3. 长期工位
 
 | 角色 | 线程 ID | cwd | 当前有效状态 |
 | --- | --- | --- | --- |
 | 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `e979ff5`、`2a7868c`、`f2f3c28` 已以 `8bb872f`、`cd3ddb3`、`381516d` 进入并推送 `main`；可继续在固定 cwd 内从最新 `main` 切新分支。 |
-| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `d827d20` 已以 `515db0d` 进入本地 `main`；worktree clean，可继续在固定 cwd 内切新分支。 |
+| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `6fddc5e` 已以 `5e6a197` 进入并推送 `main`；可继续在固定 cwd 内从最新 `main` 切新分支。 |
 | 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `926b281`、`1f14bbd`、`37bf342` 已以 `42bbe0d`、`4ee8ead`、`194cd68` 进入并推送 `main`；可继续在固定 cwd 内从最新 `main` 切新分支。 |
 | 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `5e1f05d`、`a04d774`、`9770c7c` 已以 `30a366a`、`15b9982`、`63b6890` 进入并推送 `main`；可继续在固定 cwd 内从最新 `main` 切新分支。 |
 
@@ -108,10 +109,10 @@
 
 ## 6. 当前待回收 / 下一步
 
-1. 本地 `main` 已完成 API/小程序/平台端健康闸口最新批次集成并推送远端；API 3001 已重启且 health 200，平台端 3003 已重启且 `/leads` 200，小程序微信预览目录已在主仓重建。用户验收小程序时应导入/刷新主仓 `apps/mp/dist/build/mp-weixin`，不要使用子 worktree 旧产物。
+1. 本地 `main` 已完成 API/小程序/平台端/企业端健康闸口最新批次集成并推送远端；API 3001 已重启且 health 200，企业端 3002 已重启且 `/jobs`、`/applications`、`/dashboard` 200，平台端 3003 已重启且 `/leads` 200，小程序微信预览目录已在主仓重建。用户验收小程序时应导入/刷新主仓 `apps/mp/dist/build/mp-weixin`，不要使用子 worktree 旧产物。
 2. 下一轮派工：
    - API：先推进健康闸口续刀 `API-RESUME-LEAD-PRISMA-CONTRACT-SPLIT-02`、`API-RESUME-LEAD-SOURCE-GUARD-COVERAGE-01`、`API-HEALTH-GATE-HANDOFF-02`，只拆测试/guard/support，不改 runtime；完成后再回到 `API-APPLICATION-STATUS-PRISMA-WRITE-01`。
-   - 企业端：推进 `ENTERPRISE-INTERVIEW-REINVITE-CONTRACT-PREP-01`，只梳理再次邀约表单所需字段、默认值、校验、错误提示和 adapter 边界，补 UI guard/文档；不自造正式 DTO，不直连 API，不把最小兼容动作伪装成完整表单。
+   - 企业端：推进 `ENTERPRISE-JOBS-MOCK-SOURCE-SPLIT-01`、`ENTERPRISE-APPLICATIONS-DETAIL-CONFIG-SPLIT-02`、`ENTERPRISE-HEALTH-GATE-HANDOFF-02`，继续低风险结构拆分；不改职位/薪资/简历匹配/面试状态机，不接新 API，不碰 API/shared-kernel/平台/小程序。
    - 平台端：推进 `ADMIN-LEAD-ACTION-REAL-API-PREP-01`，只做线索分配/跟进/完单真实 API 接入准备、adapter 边界、错误态和守卫；不新增线索主状态，不做残疾人认证真实 API。
    - 小程序：推进 `MP-MESSAGE-PAGE-PRESENTATION-SPLIT-01`、`MP-JOB-DETAIL-PAGE-PRESENTATION-SPLIT-02`、`MP-HEALTH-GATE-HANDOFF-02`，只做展示拆分和 source guard，不改视觉口径、不直连 API、不展示平台线索池状态、不接残疾人认证真实流程。
 3. 简历 P0 完成后，下一条业务主线切到“残疾人认证真实接入”：先由 API/shared-kernel 定残疾人认证状态、DTO、权限、日志、材料访问契约，再让平台端把当前页面壳接真实 API；不要继续只在页面壳 mock 上打磨。

@@ -29,7 +29,7 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 面试 read API-first、详情 Drawer、字段缺口 polish 和面试动作 API 已进入 `main`；下一重点梳理再次邀约表单/API 输入缺口。 |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | jobs adapter 与 applications board 结构拆分最新批次已进入 `main`；下一重点继续企业端健康闸口低风险瘦身。 |
 | 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 投递线索池 action renderer/detail drawer 拆分和 source guard 最新批次已进入 `main`；下一重点可继续线索池页面瘦身或准备残疾人认证真实审核接入边界。 |
 | API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 简历/投递/线索/面试 API 主线、Prisma schema/migration history、read adapter 和 read-only HTTP wiring 已进入 `main`；下一重点切 Prisma 写事务 UOW。 |
 | 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 小程序简历、投递、记录、面试 read、详情 polish、求职者面试接受/拒绝动作和投递/面试 E2E polish 已进入 `main`；下一重点梳理残疾人认证入口/API 缺口。 |
@@ -109,6 +109,7 @@
 38. 本次 API read wiring 集成后复跑：`@nuanyi/api resume-lead-contract/test/typecheck/lint/build`、`git diff --check`。写路径仍未 Prisma 化，下一刀单独切 UOW。
 39. 本次 API/企业/平台/小程序最新集成后复跑：`@nuanyi/api resume-lead-contract/test/typecheck/lint/build`、`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`、小程序 interview/application/disability/request guards、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、`git diff --check`。小程序构建仍有 Sass legacy JS API deprecation warning，未阻断。
 40. 本次平台端线索池 action renderer/detail drawer 拆分集成后复跑：`@nuanyi/admin-web typecheck/lint/build`、`git diff --check HEAD~3..HEAD`，主测平台端已从主仓重启，`http://127.0.0.1:3003/leads` HTTP 200。合入提交：`42bbe0d`、`4ee8ead`、`194cd68`。
+41. 本次企业端 jobs adapter/applications board 结构拆分集成后复跑：`@nuanyi/enterprise-web typecheck/lint/build`、`git diff --check HEAD~1..HEAD`，主测企业端已从主仓重启，`http://127.0.0.1:3002/jobs`、`/applications`、`/dashboard` HTTP 200。合入提交：`5e6a197`。
 
 ## 3.1 双轨节奏
 
@@ -126,7 +127,7 @@
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
 | 小习 | `API-RESUME-LEAD-PRISMA-CONTRACT-SPLIT-02`、`API-RESUME-LEAD-SOURCE-GUARD-COVERAGE-01`、`API-HEALTH-GATE-HANDOFF-02` | 继续健康闸口优化：拆 `resume-lead-prisma-contract.test.ts` 二级测试/fixture/support，补 source guard 覆盖，不改 runtime、不改 Prisma schema/migration、不碰 shared-kernel 状态/DTO。完成后再回到企业投递动作 Prisma 写事务。 |
-| 小蒋 | `ENTERPRISE-INTERVIEW-REINVITE-CONTRACT-PREP-01` | 梳理再次邀约表单字段、默认值、校验、错误提示和 adapter 边界，补 UI guard/文档；不自造正式 DTO，不直连 API，不把最小兼容动作伪装成完整表单。 |
+| 小蒋 | `ENTERPRISE-JOBS-MOCK-SOURCE-SPLIT-01`、`ENTERPRISE-APPLICATIONS-DETAIL-CONFIG-SPLIT-02`、`ENTERPRISE-HEALTH-GATE-HANDOFF-02` | 继续企业端健康闸口：拆 jobs adapter 剩余 mock/source strategy 或 applications detail 子配置，补 guard/handoff；不改职位/薪资/简历匹配/面试状态机，不接新 API，不碰 API/shared-kernel/平台/小程序。 |
 | 小毛 | `ADMIN-LEAD-ACTION-REAL-API-PREP-01` | 做线索分配/跟进/完单真实 API 接入准备、adapter 边界、错误态和守卫；不新增线索主状态，不接残疾人认证真实 API。 |
 | 小邓 | `MP-MESSAGE-PAGE-PRESENTATION-SPLIT-01`、`MP-JOB-DETAIL-PAGE-PRESENTATION-SPLIT-02`、`MP-HEALTH-GATE-HANDOFF-02` | 继续小程序健康闸口：拆消息页/职位详情页展示组件，补 source guard，页面保留 adapter/导航/状态；不改视觉口径、不直连 API、不展示平台线索池状态、不接残疾人认证真实流程。 |
 
