@@ -11,13 +11,18 @@ import {
 
 import {
   buildEnterpriseInterviewApiListQuery,
+  buildInterviewActionRequest,
   createEnterpriseInterviewSessionContext,
+  executeEnterpriseInterviewAction,
   getInterviewApiFieldGapPolicy,
   getInterviewActionDescriptors,
+  getInterviewActionExecutionReadiness,
+  getInterviewActionRequestPath,
   getInterviewDetail,
   getInterviewReadSource,
   getInterviewStatusPresentation,
   interviewStatusOptions,
+  isExecutableInterviewActionKey,
   isReinvitableInterviewStatus,
   mapEnterpriseInterviewDtoForTypecheck,
 } from './interviews/interview-management-adapter';
@@ -97,8 +102,8 @@ if (getInterviewReadSource() !== 'api' && getInterviewReadSource() !== 'mock') {
 }
 
 const pendingConfirmationActions = getInterviewActionDescriptors(InterviewStatus.PendingConfirmation);
-if (!pendingConfirmationActions.some((item) => item.key === 'cancel_invitation' && item.disabledReason === '待 API 接入')) {
-  throw new Error('Pending confirmation interviews must expose cancel invitation prepare-only action.');
+if (!pendingConfirmationActions.some((item) => item.key === 'cancel_invitation' && item.disabled === false)) {
+  throw new Error('Pending confirmation interviews must expose cancel invitation action for adapter execution.');
 }
 if (!pendingConfirmationActions.some((item) => item.key === 'wait_confirmation' && item.disabledReason === '等待求职者确认')) {
   throw new Error('Pending confirmation interviews must expose wait confirmation placeholder message.');
@@ -133,9 +138,53 @@ for (const reinvitableStatus of [
     throw new Error(`${reinvitableStatus} should be reinvitable.`);
   }
 
-  if (!getInterviewActionDescriptors(reinvitableStatus).some((item) => item.key === 'reinvite')) {
+if (!getInterviewActionDescriptors(reinvitableStatus).some((item) => item.key === 'reinvite')) {
     throw new Error(`${reinvitableStatus} must expose reinvite placeholder action.`);
   }
+}
+
+if (!isExecutableInterviewActionKey('cancel_invitation')) {
+  throw new Error('Cancel invitation must be recognized as executable interview action.');
+}
+
+if (isExecutableInterviewActionKey('wait_confirmation')) {
+  throw new Error('wait_confirmation must stay as non-executable placeholder action.');
+}
+
+const markPassedPath = getInterviewActionRequestPath('interview-typecheck-1', 'mark_passed');
+if (markPassedPath !== '/enterprise/interviews/interview-typecheck-1/actions/mark-passed') {
+  throw new Error('Interview action request path must stay under enterprise interview action contract.');
+}
+
+const reinviteRequest = buildInterviewActionRequest('interview-typecheck-1', 'reinvite');
+if (reinviteRequest.path !== '/enterprise/interviews/interview-typecheck-1/actions/reinvite') {
+  throw new Error('Interview reinvite request builder must reuse the shared interview action path.');
+}
+if (reinviteRequest.method !== 'POST') {
+  throw new Error('Interview action request builder must keep POST method.');
+}
+
+const actionExecutionReadiness = getInterviewActionExecutionReadiness();
+if (actionExecutionReadiness.envKey !== 'NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED') {
+  throw new Error('Enterprise interview action execution gate must use the documented env key.');
+}
+if (
+  actionExecutionReadiness.canExecute
+  && (!actionExecutionReadiness.apiMode || !actionExecutionReadiness.actionApiEnabled)
+) {
+  throw new Error('Enterprise interview action execution canExecute must require both API mode and action API gate.');
+}
+
+const actionPromise = executeEnterpriseInterviewAction(
+  {
+    interviewId: 'interview-typecheck-1',
+    status: InterviewStatus.Completed,
+  },
+  'mark_passed',
+);
+
+if (!(actionPromise instanceof Promise)) {
+  throw new Error('Interview action executor must stay async for API integration.');
 }
 
 function createInterviewDetailDto(): EnterpriseInterviewDetailDto {

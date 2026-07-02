@@ -38,8 +38,10 @@ import { useEffect, useMemo, useState } from 'react';
 
 import {
   createEnterpriseInterviewSessionContext,
+  executeEnterpriseInterviewAction,
   getInterviewApiFieldGapPolicy,
   getInterviewActionDescriptors,
+  getInterviewActionExecutionReadiness,
   getInterviewDetail,
   getInterviewMethodLabel,
   getInterviewReadSource,
@@ -49,7 +51,9 @@ import {
   interviewMethodOptions,
   interviewRecentTimelineItems,
   interviewStatusOptions,
+  isExecutableInterviewActionKey,
   listInterviewRecords,
+  type InterviewActionDescriptor,
   type InterviewDetail,
   type InterviewListQuery,
   type InterviewRecord,
@@ -96,6 +100,8 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailInterview, setDetailInterview] = useState<InterviewDetail>();
+  const [runningActionKey, setRunningActionKey] = useState<string>();
+  const actionExecutionReadiness = useMemo(() => getInterviewActionExecutionReadiness(), []);
 
   const interviewSummaries = useMemo(() => getInterviewSummaryMetrics(interviewRows), [interviewRows]);
   const todayAgenda = useMemo(() => getTodayInterviewAgenda(interviewRows), [interviewRows]);
@@ -146,7 +152,13 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
           <Button type="link" icon={<FileSearchOutlined />} onClick={() => openDetailDrawer(row.interviewId)}>
             查看
           </Button>
-          {renderInterviewActionButtons(row.status, messageApi)}
+          {renderInterviewActionButtons({
+            status: row.status,
+            interviewId: row.interviewId,
+            messageApi,
+            runningActionKey,
+            onExecute: handleInterviewAction,
+          })}
         </Space>
       ),
     },
@@ -204,6 +216,64 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
     }
   }
 
+  async function refreshInterviewsAndDetail(nextInterviewId?: string) {
+    const currentQuery: InterviewListQuery = {
+      keyword: queryForm.getFieldValue('keyword')?.trim(),
+      status: queryForm.getFieldValue('status') ?? 'all',
+      method: queryForm.getFieldValue('method') ?? 'all',
+    };
+
+    await loadInterviews(currentQuery);
+
+    const interviewId = nextInterviewId ?? detailInterview?.interviewId;
+    if (!detailOpen || !interviewId) {
+      return;
+    }
+
+    setDetailLoading(true);
+    try {
+      setDetailInterview(await getInterviewDetail(interviewId, sessionContext));
+    } catch {
+      messageApi.error('面试详情暂不可用');
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+
+  async function handleInterviewAction(interviewId: string, action: InterviewActionDescriptor) {
+    if (!isExecutableInterviewActionKey(action.key)) {
+      messageApi.info(action.disabledReason);
+      return;
+    }
+
+    const interview =
+      interviewRows.find((item) => item.interviewId === interviewId)
+      ?? (detailInterview && detailInterview.interviewId === interviewId
+        ? { interviewId: detailInterview.interviewId, status: detailInterview.status }
+        : undefined);
+
+    if (!interview) {
+      messageApi.error('面试记录暂不可用');
+      return;
+    }
+
+    const actionStateKey = `${interviewId}:${action.key}`;
+    setRunningActionKey(actionStateKey);
+
+    try {
+      const feedback = await executeEnterpriseInterviewAction(interview, action.key, sessionContext);
+      if (!feedback.ok) {
+        messageApi[feedback.actionExecuted ? 'success' : 'info'](feedback.message);
+        return;
+      }
+
+      messageApi.success(feedback.message);
+      await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId);
+    } finally {
+      setRunningActionKey(undefined);
+    }
+  }
+
   async function handleSearch(values: InterviewListQuery) {
     await loadInterviews({
       keyword: values.keyword?.trim(),
@@ -224,7 +294,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
         <PageSection
           breadcrumb={['企业端', '面试邀请']}
           title="面试邀请"
-          description={`按统一面试状态口径管理邀约、确认、待面试、完成和结果展示；当前读取来源为${getInterviewReadSource() === 'api' ? '面试读 API' : 'adapter mock 兜底'}，写动作仍未接入真实 API。`}
+          description={`按统一面试状态口径管理邀约、确认、待面试、完成和结果展示；当前读取来源为${getInterviewReadSource() === 'api' ? '面试读 API' : 'adapter mock 兜底'}，写动作${actionExecutionReadiness.canExecute ? '已接入真实 API' : `需开启 ${actionExecutionReadiness.envKey} 后接入真实 API`}。`}
           primaryAction={{ label: '新建邀约', icon: <PlusOutlined /> }}
           secondaryAction={{ label: '查看日程', icon: <CalendarOutlined /> }}
         />
@@ -389,7 +459,13 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
 
             <div className="enterprise-delivery-drawer-actions">
               <Button onClick={() => setDetailOpen(false)}>关闭</Button>
-              {renderInterviewActionButtons(detailInterview.status, messageApi)}
+              {renderInterviewActionButtons({
+                status: detailInterview.status,
+                interviewId: detailInterview.interviewId,
+                messageApi,
+                runningActionKey,
+                onExecute: handleInterviewAction,
+              })}
             </div>
           </Space>
         ) : (
@@ -401,17 +477,21 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
 }
 
 function renderInterviewActionButtons(
-  status: InterviewStatus,
-  messageApi: ReturnType<typeof message.useMessage>[0],
+  input: {
+    status: InterviewStatus;
+    interviewId: string;
+    messageApi: ReturnType<typeof message.useMessage>[0];
+    runningActionKey?: string;
+    onExecute: (interviewId: string, action: InterviewActionDescriptor) => Promise<void>;
+  },
 ) {
-  return getInterviewActionDescriptors(status).map((action) => (
+  return getInterviewActionDescriptors(input.status).map((action) => (
     <Tooltip key={action.key} title={action.disabledReason}>
       <Button
         type={action.type ?? 'default'}
         disabled={action.disabled}
-        onClick={() => {
-          messageApi.info(action.disabledReason);
-        }}
+        loading={input.runningActionKey === `${input.interviewId}:${action.key}`}
+        onClick={() => void input.onExecute(input.interviewId, action)}
       >
         {action.label}
       </Button>

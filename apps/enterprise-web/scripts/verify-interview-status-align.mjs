@@ -45,14 +45,22 @@ if (!boardFileContent.includes('getInterviewActionDescriptors')) {
   violations.push('src/features/enterprise-pages/interviews-management-board.tsx: action rules must come from adapter helper.');
 }
 
+if (!boardFileContent.includes('executeEnterpriseInterviewAction')) {
+  violations.push('src/features/enterprise-pages/interviews-management-board.tsx: interview actions must execute through adapter helper.');
+}
+
+if (boardFileContent.includes('/enterprise/interviews/')) {
+  violations.push('src/features/enterprise-pages/interviews-management-board.tsx: page must not hardcode enterprise interview action URLs.');
+}
+
 for (const token of ['待补充', '企业招聘负责人']) {
   if (boardFileContent.includes(token)) {
     violations.push(`src/features/enterprise-pages/interviews-management-board.tsx: fallback field label "${token}" must not be hardcoded in page TSX.`);
   }
 }
 
-if (!boardFileContent.includes('messageApi.info(action.disabledReason)')) {
-  violations.push('src/features/enterprise-pages/interviews-management-board.tsx: interview actions must remain prepare-only and must not fake success.');
+if (!boardFileContent.includes('isExecutableInterviewActionKey')) {
+  violations.push('src/features/enterprise-pages/interviews-management-board.tsx: page must gate non-executable action keys through adapter helper.');
 }
 
 if (!boardFileContent.includes('interviewStatusOptions')) {
@@ -69,6 +77,18 @@ if (!adapterFileContent.includes('export async function getInterviewDetail')) {
 
 if (!adapterFileContent.includes('export function getInterviewApiFieldGapPolicy')) {
   violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: adapter must expose centralized API field gap policy.');
+}
+
+if (!adapterFileContent.includes('NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED')) {
+  violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: adapter must keep the documented interview action env gate.');
+}
+
+if (!adapterFileContent.includes('export async function executeEnterpriseInterviewAction')) {
+  violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: adapter must own interview action execution.');
+}
+
+if (!adapterFileContent.includes('export function getInterviewActionRequestPath')) {
+  violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: adapter must own interview action request paths.');
 }
 
 if (violations.length > 0) {

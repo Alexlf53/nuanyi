@@ -13,9 +13,134 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端面试 API 字段缺口收口 |
-| 当前任务 | `ENTERPRISE-INTERVIEW-API-FIELD-GAP-POLISH-01` |
-| 任务状态 | 面试 read API 缺口兜底策略已集中到 adapter，页面继续 API-first 读取，写动作仍保持 prepare-only |
+| 当前主线 | 企业端面试动作 API 接入 |
+| 当前任务 | `ENTERPRISE-INTERVIEW-ACTIONS-API-INTEGRATION-01` |
+| 任务状态 | `/interviews` 已切真实动作 API；按钮可见性继续走 shared-kernel 九态 + adapter helper，成功后刷新列表和详情 |
+
+## 2026-07-02 `ENTERPRISE-INTERVIEW-ACTIONS-API-INTEGRATION-01` 企业端面试动作 API 接入
+
+任务状态：已完成；`/interviews` 已接入真实动作 API，动作成功后刷新列表和当前详情，`reinvite` 可切到新待确认面试。
+
+基线：
+
+1. Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+2. 分支：`feat/enterprise-interview-actions-api-20260702`
+3. 本地 `main` 已包含老梁合入的上一刀：`db16478 fix(enterprise-web): polish interview api field gaps`
+
+公共底座判断：
+
+1. 本轮命中企业端面试动作、九态展示、动作可见性和刷新 read model 边界，但用户明确要求不改 API/shared-kernel；因此只消费现有 shared-kernel `InterviewStatus` 和已进 `main` 的 interview action API 契约。
+2. 页面仍不得直接 `fetch`、不得直接拼 `/enterprise/interviews/:id/actions/...` URL；所有请求和错误文案继续集中在 `interview-management-adapter.ts`。
+3. 平台线索池状态、`no_show/爽约/已爽约` 没有进入企业端状态机。
+
+当前已完成改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-management-adapter.ts`
+   - 新增动作 key / 执行反馈模型：
+     - `InterviewActionKey`
+     - `ExecutableInterviewActionKey`
+     - `InterviewActionFeedback`
+   - 新增 interview 动作路径与执行边界：
+     - `getInterviewActionRequestPath()`
+     - `buildInterviewActionRequest()`
+     - `getInterviewActionExecutionReadiness()`
+     - `executeEnterpriseInterviewAction()`
+   - 已接入的真实 API 路径：
+     - `POST /api/v1/enterprise/interviews/:interviewId/actions/cancel`
+     - `POST /api/v1/enterprise/interviews/:interviewId/actions/mark-pending-interview`
+     - `POST /api/v1/enterprise/interviews/:interviewId/actions/complete`
+     - `POST /api/v1/enterprise/interviews/:interviewId/actions/mark-passed`
+     - `POST /api/v1/enterprise/interviews/:interviewId/actions/mark-not-passed`
+     - `POST /api/v1/enterprise/interviews/:interviewId/actions/reinvite`
+   - 新增 env 开关：
+     - `NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED`
+   - 运行策略：
+     - `NEXT_PUBLIC_ENTERPRISE_INTERVIEW_API_SOURCE=api` 且 `NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED=true` 时走真实 API
+     - 否则保持 mock/read-only 预览或短中文提示，不假成功
+   - `reinvite` 成功后优先读取 API 返回的新 `interviewId`，供页面刷新到新待确认面试。
+   - 失败统一映射短中文提示，不透出原始 Error、URL、token、header。
+2. `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.tsx`
+   - 列表和 Drawer 动作按钮已接入 adapter 执行 helper，不再只弹 prepare-only 提示。
+   - 增加按钮级 loading 和防重复提交：
+     - 同一时刻只追踪一个 `interviewId:actionKey`
+   - 动作成功后刷新：
+     - 列表重新读取
+     - 当前详情重新读取
+     - `reinvite` 若返回新 `interviewId`，详情切到新面试记录
+   - 页面描述文案会根据 `getInterviewActionExecutionReadiness()` 展示“已接入真实 API”或“需开启 env 开关”。
+3. `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.typecheck.ts`
+   - 补 interview 动作边界守卫：
+     - `cancel_invitation` 为可执行动作
+     - `wait_confirmation` 仍是非执行占位动作
+     - interview action path 固定在 `/enterprise/interviews/:id/actions/...`
+     - `NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED` 是唯一动作开关键
+     - `canExecute` 必须同时依赖 API 模式和 action env
+     - `executeEnterpriseInterviewAction()` 必须保持 async
+4. `apps/enterprise-web/scripts/verify-interview-status-align.mjs`
+   - 静态守卫已同步到真实动作接入后口径：
+     - 页面必须通过 `executeEnterpriseInterviewAction` 调动作
+     - 页面不得硬编码 `/enterprise/interviews/...`
+     - 页面继续从 adapter 消费 `getInterviewActionDescriptors`
+     - adapter 必须保留 `NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED`
+
+未触碰：
+
+1. 未改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增面试状态、未改 shared-kernel 九态定义。
+3. 未在 TSX 内引入面试写接口 URL、header 或直接 `fetch`。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；输出：
+   - `Enterprise time filter standard guard passed.`
+   - `Enterprise resume field dictionary alignment guard passed.`
+   - `Enterprise application action boundary guard passed.`
+   - `Enterprise interview status alignment guard passed.`
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/interviews` 路由正常生成。
+4. `git diff --check`：通过。
+
+服务刷新：
+
+1. 本轮改了 `/interviews` 页面、adapter 和静态守卫；已主动停止旧的 3002 enterprise-web 进程，并从当前 worktree 重新启动企业端服务，不复用旧进程。
+2. 当前 3002 进程：
+   - PID：`93258`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 当前服务地址：`http://127.0.0.1:3002/interviews`
+4. `curl -I --connect-timeout 5 http://127.0.0.1:3002/interviews`：HTTP 200。
+5. 当前启动口径：
+   - `NEXT_PUBLIC_ENTERPRISE_INTERVIEW_API_SOURCE=api`
+   - `NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED=true`
+   - 兼容保留：
+     - `NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE=api`
+     - `NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED=true`
+6. 依赖 API 状态：
+   - 企业端已按 interview action API 正式路径接入真实写动作
+   - 若联调 API 环境未重启到包含 interview action API 的版本，页面会返回短中文失败提示，不会本地假成功
+
+刷新策略：
+
+1. 点击 `取消邀约 / 转待面试 / 标记已完成 / 面试通过 / 暂未通过 / 再次邀约` 时：
+   - 按钮进入 loading
+   - 同一按钮请求期间防重复提交
+2. 成功后：
+   - 刷新面试列表
+   - 刷新当前 Drawer 详情
+   - `reinvite` 若返回新 `interviewId`，Drawer 会切到新待确认面试
+3. 失败后：
+   - 只展示短中文错误提示
+   - 不泄露 URL、header、token、原始错误栈
+   - 不本地伪造状态或历史
+
+风险和后续：
+
+1. `reinvite` 当前请求 body 仍走空对象最小兼容；如果后续业务要求企业在再次邀约时必须补时间/方式/联系人，应由 API/shared-kernel/企业端表单一起补，不在本刀擅自发明输入契约。
+2. 面试 read API 现有字段缺口策略仍保留在 adapter：
+   - 轮次
+   - 负责人
+   - 独立面试官名
+   这些字段仍可能显示低噪音兜底，不代表 API 已补齐。
+3. 当前页面动作可见性仍以 shared-kernel 九态 + `getInterviewActionDescriptors()` 为准；若后续 API 增加 `availableActions`，企业端应继续优先消费 API 返回，而不是把状态判断散回 TSX。
 
 ## 2026-07-02 `ENTERPRISE-INTERVIEW-API-FIELD-GAP-POLISH-01` 企业端面试 API 字段缺口收口
 

@@ -1,5 +1,7 @@
 import {
   InterviewStatus,
+  type InterviewActionRequestDto,
+  type InterviewActionResultDto,
   interviewStatusLabelMap,
   interviewStatusMeta,
   type EnterpriseInterviewDetailDto,
@@ -7,6 +9,7 @@ import {
   type EnterpriseSession,
   type InterviewStatusHistoryDto,
   type PageResponseDto,
+  type ReinviteEnterpriseApplicationInterviewResultDto,
   type StatusTone,
 } from '@nuanyi/shared-kernel';
 
@@ -34,19 +37,32 @@ export interface InterviewRecord {
   round: string;
 }
 
+export type InterviewActionKey =
+  | 'wait_confirmation'
+  | 'cancel_invitation'
+  | 'mark_pending_interview'
+  | 'mark_completed'
+  | 'mark_passed'
+  | 'mark_not_passed'
+  | 'reinvite';
+
+export type ExecutableInterviewActionKey = Exclude<InterviewActionKey, 'wait_confirmation'>;
+
 export interface InterviewActionDescriptor {
-  key:
-    | 'wait_confirmation'
-    | 'cancel_invitation'
-    | 'mark_pending_interview'
-    | 'mark_completed'
-    | 'mark_passed'
-    | 'mark_not_passed'
-    | 'reinvite';
+  key: InterviewActionKey;
   label: string;
   disabled: boolean;
   disabledReason: string;
   type?: 'default' | 'primary';
+}
+
+export interface InterviewActionFeedback {
+  actionKey: ExecutableInterviewActionKey;
+  ok: boolean;
+  message: string;
+  actionExecuted: boolean;
+  nextInterviewId?: string;
+  interviewStatus?: InterviewStatus;
 }
 
 export interface InterviewStatusPresentation {
@@ -142,10 +158,50 @@ const interviewApiBaseUrl = normalizeClientApiBaseUrl(
   process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
 );
 
+const interviewActionEnabledEnvKey = 'NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED';
+const interviewActionApiEnabled =
+  process.env.NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED === 'true';
+
 const enterpriseSessionHeaders = {
   companyId: 'x-enterprise-session-company-id',
   accountId: 'x-enterprise-session-account-id',
 } as const;
+
+const interviewActionEndpointMap: Record<ExecutableInterviewActionKey, string> = {
+  cancel_invitation: 'cancel',
+  mark_pending_interview: 'mark-pending-interview',
+  mark_completed: 'complete',
+  mark_passed: 'mark-passed',
+  mark_not_passed: 'mark-not-passed',
+  reinvite: 'reinvite',
+};
+
+const interviewActionPrepareOnlyMessageMap: Record<ExecutableInterviewActionKey, string> = {
+  cancel_invitation: '取消邀约待 API 开关启用',
+  mark_pending_interview: '转待面试待 API 开关启用',
+  mark_completed: '标记已完成待 API 开关启用',
+  mark_passed: '面试通过待 API 开关启用',
+  mark_not_passed: '暂未通过待 API 开关启用',
+  reinvite: '再次邀约待 API 开关启用',
+};
+
+const interviewActionRuntimeUnavailableMessageMap: Record<ExecutableInterviewActionKey, string> = {
+  cancel_invitation: '取消邀约暂未接入，请稍后再试',
+  mark_pending_interview: '转待面试暂未接入，请稍后再试',
+  mark_completed: '标记已完成暂未接入，请稍后再试',
+  mark_passed: '面试通过暂未接入，请稍后再试',
+  mark_not_passed: '暂未通过暂未接入，请稍后再试',
+  reinvite: '再次邀约暂未接入，请稍后再试',
+};
+
+const interviewActionSuccessMessageMap: Record<ExecutableInterviewActionKey, string> = {
+  cancel_invitation: '已取消邀约',
+  mark_pending_interview: '已转为待面试',
+  mark_completed: '已标记为已完成',
+  mark_passed: '已记录为面试通过',
+  mark_not_passed: '已记录为暂未通过',
+  reinvite: '已再次发起面试邀约',
+};
 
 const interviewApiFieldGapPolicy: InterviewApiFieldGapPolicy = {
   roundLabelFallback: '待补充',
@@ -566,8 +622,8 @@ export function getInterviewActionDescriptors(status: InterviewStatus): Intervie
         {
           key: 'cancel_invitation',
           label: '取消邀约',
-          disabled: true,
-          disabledReason: '待 API 接入',
+          disabled: false,
+          disabledReason: '',
         },
       ];
     case InterviewStatus.Accepted:
@@ -575,8 +631,8 @@ export function getInterviewActionDescriptors(status: InterviewStatus): Intervie
         {
           key: 'mark_pending_interview',
           label: '转待面试',
-          disabled: true,
-          disabledReason: '待 API 接入',
+          disabled: false,
+          disabledReason: '',
           type: 'primary',
         },
       ];
@@ -585,8 +641,8 @@ export function getInterviewActionDescriptors(status: InterviewStatus): Intervie
         {
           key: 'mark_completed',
           label: '标记已完成',
-          disabled: true,
-          disabledReason: '待 API 接入',
+          disabled: false,
+          disabledReason: '',
           type: 'primary',
         },
       ];
@@ -595,15 +651,15 @@ export function getInterviewActionDescriptors(status: InterviewStatus): Intervie
         {
           key: 'mark_passed',
           label: '面试通过',
-          disabled: true,
-          disabledReason: '待 API 接入',
+          disabled: false,
+          disabledReason: '',
           type: 'primary',
         },
         {
           key: 'mark_not_passed',
           label: '暂未通过',
-          disabled: true,
-          disabledReason: '待 API 接入',
+          disabled: false,
+          disabledReason: '',
         },
       ];
     default:
@@ -612,8 +668,8 @@ export function getInterviewActionDescriptors(status: InterviewStatus): Intervie
           {
             key: 'reinvite',
             label: '再次邀约',
-            disabled: true,
-            disabledReason: '待 API 接入',
+            disabled: false,
+            disabledReason: '',
             type: 'primary',
           },
         ];
@@ -658,6 +714,126 @@ export function getTodayInterviewAgenda(records: InterviewRecord[]): InterviewRe
 
 export function isReinvitableInterviewStatus(status: InterviewStatus): boolean {
   return reinvitableInterviewStatuses.has(status);
+}
+
+export function isExecutableInterviewActionKey(actionKey: InterviewActionKey): actionKey is ExecutableInterviewActionKey {
+  return actionKey !== 'wait_confirmation';
+}
+
+export function getInterviewActionRequestPath(
+  interviewId: string,
+  actionKey: ExecutableInterviewActionKey,
+): string {
+  return `/enterprise/interviews/${interviewId}/actions/${interviewActionEndpointMap[actionKey]}`;
+}
+
+export function buildInterviewActionRequest(
+  interviewId: string,
+  actionKey: ExecutableInterviewActionKey,
+): {
+  path: string;
+  method: 'POST';
+  body: InterviewActionRequestDto;
+} {
+  return {
+    path: getInterviewActionRequestPath(interviewId, actionKey),
+    method: 'POST',
+    body: buildInterviewActionRequestBody(actionKey),
+  };
+}
+
+export function getInterviewActionExecutionReadiness(): {
+  apiMode: boolean;
+  actionApiEnabled: boolean;
+  canExecute: boolean;
+  envKey: string;
+} {
+  return {
+    apiMode: interviewApiSource === 'api',
+    actionApiEnabled: interviewActionApiEnabled,
+    canExecute: interviewApiSource === 'api' && interviewActionApiEnabled,
+    envKey: interviewActionEnabledEnvKey,
+  };
+}
+
+export async function executeEnterpriseInterviewAction(
+  interview: Pick<InterviewRecord, 'interviewId' | 'status'>,
+  actionKey: ExecutableInterviewActionKey,
+  sessionContext?: EnterpriseInterviewSessionContext,
+): Promise<InterviewActionFeedback> {
+  const actionDescriptor = getInterviewActionDescriptors(interview.status).find((item) => item.key === actionKey);
+  if (!actionDescriptor) {
+    return {
+      actionKey,
+      ok: false,
+      actionExecuted: false,
+      message: '当前状态暂不可执行该操作',
+    };
+  }
+
+  if (actionDescriptor.disabled) {
+    return {
+      actionKey,
+      ok: false,
+      actionExecuted: false,
+      message: actionDescriptor.disabledReason || '当前状态暂不可执行该操作',
+    };
+  }
+
+  if (interviewApiSource !== 'api') {
+    await waitForMockLatency();
+    return {
+      actionKey,
+      ok: false,
+      actionExecuted: false,
+      message: interviewActionPrepareOnlyMessageMap[actionKey],
+    };
+  }
+
+  if (!interviewActionApiEnabled) {
+    return {
+      actionKey,
+      ok: false,
+      actionExecuted: false,
+      message: `${interviewActionRuntimeUnavailableMessageMap[actionKey]}（需开启 ${interviewActionEnabledEnvKey}）`,
+    };
+  }
+
+  try {
+    ensureEnterpriseInterviewSessionContext(sessionContext);
+    const request = buildInterviewActionRequest(interview.interviewId, actionKey);
+    const result = actionKey === 'reinvite'
+      ? await requestEnterpriseInterviewApi<ReinviteEnterpriseApplicationInterviewResultDto>(request.path, {
+        method: request.method,
+        body: JSON.stringify(request.body),
+        cache: 'no-store',
+        sessionContext,
+      })
+      : await requestEnterpriseInterviewApi<InterviewActionResultDto>(request.path, {
+        method: request.method,
+        body: JSON.stringify(request.body),
+        cache: 'no-store',
+        sessionContext,
+      });
+
+    const nextInterview = resolveInterviewActionResult(result);
+
+    return {
+      actionKey,
+      ok: true,
+      actionExecuted: true,
+      message: interviewActionSuccessMessageMap[actionKey],
+      nextInterviewId: nextInterview.interviewId,
+      interviewStatus: nextInterview.status,
+    };
+  } catch (error) {
+    return {
+      actionKey,
+      ok: false,
+      actionExecuted: false,
+      message: error instanceof Error ? toReadableEnterpriseInterviewActionError(error.message) : '操作失败',
+    };
+  }
 }
 
 function ensureEnterpriseInterviewSessionContext(
@@ -812,6 +988,26 @@ function matchesInterviewQuery(record: InterviewRecord, query: InterviewListQuer
   return matchesKeyword && matchesStatus && matchesMethod;
 }
 
+function resolveInterviewActionResult(
+  result: InterviewActionResultDto | ReinviteEnterpriseApplicationInterviewResultDto,
+) {
+  return 'previousInterview' in result ? result.interview : result.interview;
+}
+
+function buildInterviewActionRequestBody(actionKey: ExecutableInterviewActionKey): InterviewActionRequestDto {
+  switch (actionKey) {
+    case 'cancel_invitation':
+    case 'mark_pending_interview':
+    case 'mark_completed':
+    case 'mark_passed':
+    case 'mark_not_passed':
+    case 'reinvite':
+      return {};
+    default:
+      return {};
+  }
+}
+
 function toInterviewRecord(detail: InterviewDetail): InterviewRecord {
   return {
     interviewId: detail.interviewId,
@@ -946,6 +1142,35 @@ function toReadableEnterpriseInterviewApiError(message: string): string {
   }
 
   return '加载失败';
+}
+
+function toReadableEnterpriseInterviewActionError(message: string): string {
+  const normalizedMessage = message.toLowerCase();
+  if (
+    normalizedMessage.includes('internal server error')
+    || normalizedMessage.includes('failed to fetch')
+    || message.includes('500')
+  ) {
+    return '系统错误';
+  }
+
+  if (message.includes('scope') || message.includes('登录态')) {
+    return '请重新登录';
+  }
+
+  if (message.includes('not found') || message.includes('404')) {
+    return '面试不存在';
+  }
+
+  if (message.includes('transition is not available') || message.includes('reinvite is not available')) {
+    return '当前状态暂不可执行该操作';
+  }
+
+  if (message.includes('Invalid interview status')) {
+    return '面试状态异常，请刷新后重试';
+  }
+
+  return '操作失败';
 }
 
 function formatInterviewDateTime(value: string | undefined): string {
