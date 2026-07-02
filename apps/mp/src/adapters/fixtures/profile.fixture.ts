@@ -5,7 +5,7 @@ export const profileOverview: ProfileOverview = {
   name: '李明',
   avatarText: '明',
   realNameAuthStatus: '未实名',
-  disabilityAuthStatus: '残疾证待审核',
+  disabilityAuthStatus: '残疾人认证待接入',
   resumeCompleteness: 72,
   largeTextEnabled: false
 };

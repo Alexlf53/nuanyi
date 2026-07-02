@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const projectRoot = fileURLToPath(new URL('..', import.meta.url));
+
+function readSource(path: string) {
+  return readFileSync(join(projectRoot, path), 'utf8');
+}
+
+const profilePageSource = readSource('src/pages/profile/index.vue');
+const resumePageSource = readSource('src/pages/resume/index.vue');
+const applicationCheckSource = readSource('src/pages/applications/check.vue');
+const profileFixtureSource = readSource('src/adapters/fixtures/profile.fixture.ts');
+const jobFlowFixtureSource = readSource('src/adapters/fixtures/job-flow.fixture.ts');
+const messageFixtureSource = readSource('src/adapters/fixtures/messages.fixture.ts');
+const resumeMapperSource = readSource('src/adapters/miniapp-resume-mapper.ts');
+const resumeApiSource = readSource('src/adapters/miniapp-resume-api.ts');
+
+const displaySources = [
+  profilePageSource,
+  resumePageSource,
+  applicationCheckSource,
+  profileFixtureSource,
+  jobFlowFixtureSource,
+  messageFixtureSource
+].join('\n');
+const adapterSources = [resumeMapperSource, resumeApiSource].join('\n');
+
+assert.match(profileFixtureSource, /残疾人认证待接入/, 'profile must keep disability certification as API-pending entry copy');
+assert.match(jobFlowFixtureSource, /材料与审核状态待平台接口支持/, 'application precheck fixture must not imply real certification status');
+assert.match(messageFixtureSource, /暂不展示审核进度/, 'message fixture must explain that certification progress is not connected yet');
+assert.match(profilePageSource, /profile\.disabilityAuthStatus[\s\S]*tone="warning"/, 'profile certification placeholder must not use success tone');
+assert.match(resumeMapperSource, /认证状态待同步/, 'resume mapper must keep unknown certification status as pending sync copy');
+assert.doesNotMatch(displaySources, /uni\.request/, 'disability certification entry surfaces must not call uni.request directly');
+assert.doesNotMatch(displaySources, /审核通过|审核驳回|待平台审核通过|正在平台审核|残疾证待审核/, 'miniapp must not expose invented disability certification review states before API contract');
+assert.doesNotMatch(displaySources, /上传成功|材料上传成功|提交成功|认证成功|已认证/, 'miniapp must not fake disability certification success before API contract');
+assert.doesNotMatch(`${displaySources}\n${adapterSources}`, /\/api\/v1\/miniapp\/[^'"]*(disability|certification|certificate|auth)/i, 'miniapp must not compose disability certification API paths before contract');
+assert.doesNotMatch(`${displaySources}\n${adapterSources}`, /https?:\/\/|oss-|materialFileUrl|certificateFileUrl|identityProofFileUrl/, 'miniapp must not hardcode certification material URLs');
+assert.doesNotMatch(displaySources, /处理人|分配状态|审核工单|internalReview|reviewAssignee/, 'miniapp must not expose platform internal review workflow fields');
+
+console.info('miniapp disability certification entry source verification passed');

@@ -35,7 +35,7 @@ function handleSettingTap(item: (typeof settings)[number]) {
             <view class="profile-page__avatar profile-page__avatar--large" :aria-label="`${profile.name}头像`">{{ profile.avatarText }}</view>
             <view class="profile-page__account-copy profile-page__account-copy--large">
               <text class="profile-page__name">{{ profile.name }}</text>
-              <StatusBadge :text="profile.disabilityAuthStatus" tone="success" />
+              <StatusBadge :text="profile.disabilityAuthStatus" tone="warning" />
             </view>
           </view>
           <view class="profile-page__large-progress-row">

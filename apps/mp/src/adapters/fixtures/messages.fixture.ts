@@ -28,12 +28,12 @@ export const messages: MessageItem[] = [
   {
     id: 'msg-3',
     type: '系统通知',
-    title: '残疾证认证正在平台审核',
-    summary: '平台审核通过后即可投递需要认证的职位。',
+    title: '残疾人认证待接入',
+    summary: '材料与审核状态待平台接口支持，暂不展示审核进度。',
     createdAt: '周三',
     unread: false,
     relatedObjectText: '认证资料',
-    mockTarget: { type: 'toast', title: '认证结果页待 API 接入' }
+    mockTarget: { type: 'toast', title: '残疾人认证页待平台接口支持' }
   }
 ];
 

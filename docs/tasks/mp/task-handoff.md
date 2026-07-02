@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `fix/mp-application-interview-e2e-polish-20260702` |
-| 当前主线 | 小程序投递记录、投递详情、面试动作端内闭环 polish |
-| 当前任务 | `MP-APPLICATION-INTERVIEW-E2E-POLISH-01 投递和面试动作 E2E polish` |
-| 任务状态 | 已完成：记录页投递列表补充 adapter 映射的面试状态摘要，和面试 tab/投递详情保持同一求职者侧口径；投递详情接受/拒绝成功后保持提交禁用直到 read 刷新完成，并展示安全中文同步提示；source guard 增强动作刷新、记录合并和禁止平台线索池/no_show/页面直连 API 检查；仍不接真实消息已读，不新增消息 DTO，不展示平台线索池状态和 no_show/爽约口径，未触碰 API/企业端/平台端/shared-kernel |
+| 当前分支 | `docs/mp-disability-cert-entry-gap-20260702` |
+| 当前主线 | 小程序残疾人认证入口缺口规格 |
+| 当前任务 | `MP-DISABILITY-CERT-ENTRY-GAP-SPEC-01 残疾人认证入口缺口规格` |
+| 任务状态 | 已完成：新增小程序残疾人认证入口缺口规格，明确推荐 MVP 入口为“我的”页账号/认证区，简历页和投递前置只做辅助提示；等待 API/shared-kernel 确认状态枚举、当前认证详情 DTO、材料上传/访问、审核结果、驳回原因、重新提交、隐私脱敏和错误码；现有 fixture 文案收口为“待接入/待接口支持”，不假造审核进度、上传成功或认证成功；新增 source guard 防止页面直连接口、写死材料 URL、展示平台审核内部状态 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-APPLICATION-INTERVIEW-E2E-POLISH-01` 只做小程序求职者侧投递记录、投递详情、面试进展、接受/拒绝动作后的刷新展示闭环 polish；不接真实消息已读，不新增或修改消息 DTO、面试状态、投递状态、流程、权限或字段字典，不展示平台线索池状态。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-DISABILITY-CERT-ENTRY-GAP-SPEC-01` 只做小程序求职者侧残疾人认证入口缺口规格、轻量占位文案和 source guard；不新增真实认证状态、DTO、权限、材料上传、审核流程、日志或字段字典，不展示平台审核内部状态。
 
 小程序后续继续遵守：
 
@@ -65,6 +65,90 @@ typecheck: vue-tsc --noEmit
 | shared-kernel/API 简历契约已在 `main` | 小程序接入必须等小程序工程基线进入 `main` 后，从 adapter 消费 `MiniappResumeDto.completion`，不在页面本地发明完成度状态。 |
 | 平台线索池状态误入小程序 | 待分配/待跟进/跟进中/已完单是平台客服运营后台状态；小程序后续只展示求职者自己的投递成功、简历匹配状态和面试进展。 |
 | 根 lockfile / workspace 构建审批变更 | 本轮恢复 uni-app 依赖后必须更新根 `pnpm-lock.yaml`；`pnpm-workspace.yaml` 新增三项 build script 审批 false，避免 pnpm 11 阻断非必要 install scripts。 |
+
+## MP-DISABILITY-CERT-ENTRY-GAP-SPEC-01 残疾人认证入口缺口规格
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+老梁派工要求在固定工位 `/Users/hada6/.codex/worktrees/44ee/MVP` 内，从最新本地 `main` 切分支 `docs/mp-disability-cert-entry-gap-20260702`，梳理小程序求职者侧残疾人认证入口、状态展示、材料提示和真实 API 依赖，产出缺口规格。
+
+边界：
+
+1. 只改小程序侧文档/spec、必要轻量入口占位/guard 和本 handoff。
+2. 不改 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
+3. 不新增真实残疾人认证状态、DTO、权限、日志、材料上传或审核流程。
+4. 不假造审核进度、材料上传成功、认证成功或平台审核内部状态。
+
+### 2. 实际改动
+
+1. 新增 `docs/tasks/mp/disability-certification-entry-gap-spec.md`
+   - 记录当前小程序触点：我的页、简历页、投递前置、消息 fixture。
+   - 推荐 MVP 首选入口为“我的”页账号/认证区；简历页只做只读辅助展示；投递前置只消费 API 返回阻断项。
+   - 明确等待 API/shared-kernel 收口：认证状态枚举、当前认证详情 DTO、材料上传/访问字段、审核结果、驳回原因、重新提交规则、隐私脱敏和错误码。
+2. `apps/mp/src/adapters/fixtures/profile.fixture.ts`
+   - 将残疾认证 mock 文案从审核状态降级为 `残疾人认证待接入`。
+3. `apps/mp/src/adapters/fixtures/job-flow.fixture.ts`
+   - 投递前置 fixture 将残疾认证项改成 `材料与审核状态待平台接口支持`，动作只提示说明。
+4. `apps/mp/src/adapters/fixtures/messages.fixture.ts`
+   - 系统消息改为“残疾人认证待接入”，说明暂不展示审核进度。
+5. `apps/mp/src/pages/profile/index.vue`
+   - 大字模式残疾认证 badge 从 success tone 改为 warning tone，避免暗示认证已成功。
+6. 新增 `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 只扫小程序 source/fixture/adapter，不扫脚本自身或文档。
+   - 守住：不直接 `uni.request`；不展示“审核通过/审核驳回/正在平台审核”等抢跑状态；不出现上传成功、认证成功；不拼认证 API；不写死材料 URL；不展示平台审核内部处理字段。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-api-mapper.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. `verify-miniapp-disability-cert-entry-source` 通过。
+2. `verify-miniapp-request-boundary` 通过。
+3. `verify-miniapp-resume-api-source` 通过。
+4. `verify-miniapp-resume-api-mapper` 通过。
+5. `pnpm --filter @nuanyi/mp lint` 通过。
+6. `pnpm --filter @nuanyi/mp typecheck` 通过。
+7. `pnpm --filter @nuanyi/mp build` 通过；uni-app/Sass 输出 legacy JS API deprecation warning，未阻断。
+8. `pnpm --filter @nuanyi/mp build:mp-weixin` 通过；uni-app/Sass 输出 legacy JS API deprecation warning，未阻断。
+9. `git diff --check` 通过。
+
+### 4. 预览目录
+
+本轮改了 `apps/mp` 运行时代码和 fixture，需要重新生成微信小程序预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+目录生成时间：
+
+```text
+2026-07-02 12:03:15 CST
+```
+
+微信开发者工具需要刷新或重新导入该目录，才能看到“待接入/待接口支持”的残疾认证占位文案。
+
+### 5. 风险和后续
+
+1. 本轮不代表残疾人认证真实 API 已可用。
+2. 当前小程序只展示 API pending 占位；真实状态、DTO、材料、审核结果、驳回原因、重新提交规则、隐私脱敏和错误码仍需 API/shared-kernel 后续任务定义。
+3. 后续真实接入前，必须先完成 `FOUNDATION-DISABILITY-CERT-CONTRACT-01` 或等价公共底座契约任务。
+4. 本轮未触碰 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
 
 ## MP-APPLICATION-INTERVIEW-E2E-POLISH-01 投递和面试动作 E2E polish
 
