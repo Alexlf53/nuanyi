@@ -16,9 +16,14 @@ import type { LeadPoolListQuery, LeadPoolRow, LeadPoolStatus } from './lead-pool
 const { Text } = Typography;
 
 export const leadStatusOptions: Array<{ label: string; value: LeadPoolStatus | 'all' }> = [
-  { label: '全部状态', value: 'all' },
+  { label: '全部', value: 'all' },
   ...leadPoolWorkflowStatuses.map((status) => ({ label: leadStatusLabelMap[status], value: status })),
 ];
+
+export const leadStatusTabItems = leadStatusOptions.map((option) => ({
+  key: option.value,
+  label: option.label,
+}));
 
 export const cityOptions = [
   { label: '全部城市', value: 'all' },
@@ -35,7 +40,6 @@ export type LeadPoolFilterValues = {
   keyword?: string;
   companyName?: string;
   jobTitle?: string;
-  leadStatus?: LeadPoolStatus | 'all';
   city?: string;
   dateRange?: [{ format: (template: string) => string }, { format: (template: string) => string }] | null;
 };
@@ -44,7 +48,10 @@ function renderStatus(status: LeadPoolStatus) {
   return <AdminStatusBadge {...leadStatusBadgeMetaMap[status]} />;
 }
 
-export function toListQuery(values: LeadPoolFilterValues): LeadPoolListQuery {
+export function toListQuery(
+  values: LeadPoolFilterValues,
+  leadStatus: LeadPoolStatus | 'all' = 'all',
+): LeadPoolListQuery {
   const dateRange = values.dateRange
     ? [values.dateRange[0].format('YYYY-MM-DD'), values.dateRange[1].format('YYYY-MM-DD')] as [string, string]
     : null;
@@ -53,7 +60,7 @@ export function toListQuery(values: LeadPoolFilterValues): LeadPoolListQuery {
     keyword: values.keyword,
     companyName: values.companyName,
     jobTitle: values.jobTitle,
-    leadStatus: values.leadStatus,
+    leadStatus,
     city: values.city,
     dateRange,
   };

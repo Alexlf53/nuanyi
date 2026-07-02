@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 18:27 CST
+更新日期：2026-07-02 18:36 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端全局 UI 规范收口 |
 | 当前任务 | `ADMIN-LEAD-MENU-FILTER-UX-01` |
-| 任务状态 | 已完成线索管理菜单重组、简历匹配线索改名、筛选区宽度/按钮右对齐，验证通过，admin-web 3003 已重启并保持运行 |
+| 任务状态 | 已完成线索管理菜单重组、简历匹配线索改名、状态 tab 和同排筛选区，验证通过，admin-web 3003 已重启并保持运行 |
 
 ## ADMIN-LEAD-MENU-FILTER-UX-01
 
@@ -42,14 +42,15 @@
    - `/leads/company-onboarding`：`线索管理 / 企业入驻线索`。
    - `/leads/disability-registration`：`线索管理 / 残障注册线索`。
    - 一级“线索管理”目前点击到默认子页 `/leads/company-onboarding`。
-4. `/leads` 筛选区：
-   - 搜索控件从三等分拉满改为固定宽度列：`repeat(3, minmax(220px, 360px))`。
-   - 每个筛选项最大宽度 `360px`，避免输入框在宽屏超宽。
-   - 查询/重置按钮脱离筛选 grid，单独一行右对齐。
-   - 移动端筛选项回到单列，按钮左对齐，避免窄屏挤压。
+4. `/leads` 状态与筛选区：
+   - “线索状态”从查询条件移除，改为列表上方状态 tab。
+   - tab 默认 `全部`，其余 tab 复用线索主状态文案：`待分配`、`待跟进`、`跟进中`、`已完单`。
+   - tab 切换后按当前筛选条件重新查询，不改 adapter/API 契约。
+   - 搜索条件和查询/重置按钮同一行展示，使用 flex wrap 适配小屏。
+   - 每个筛选项最大宽度 `260px`，窄屏自动换成单列；按钮在同一行末尾，窄屏换行后左对齐。
 5. Guard：
    - `admin-shell.route-matrix.typecheck.ts` / `admin-shell-breadcrumb.typecheck.ts` 锁住线索管理完整菜单和 breadcrumb。
-   - `lead-pool.typecheck.ts` 锁住筛选项 class、按钮动作区、空态文案和 CSS 宽度规则，防止回退到超宽三等分。
+   - `lead-pool.typecheck.ts` 锁住状态 tab、禁止“线索状态”查询项、同排筛选按钮、空态文案和 CSS 宽度规则，防止回退。
 
 验证结果：
 
@@ -61,7 +62,6 @@ git diff --check
 curl -I --max-time 5 http://127.0.0.1:3003/leads
 curl -I --max-time 5 http://127.0.0.1:3003/leads/company-onboarding
 curl -I --max-time 5 http://127.0.0.1:3003/leads/disability-registration
-curl -I --max-time 5 http://127.0.0.1:3003/dashboard
 ```
 
 结果摘要：
@@ -73,20 +73,19 @@ curl -I --max-time 5 http://127.0.0.1:3003/dashboard
 5. `/leads` HTTP 200：通过。
 6. `/leads/company-onboarding` HTTP 200：通过。
 7. `/leads/disability-registration` HTTP 200：通过。
-8. `/dashboard` HTTP 200：通过。
 
 服务状态：
 
 1. 本轮改了平台端运行时页面、路由和样式，已重启当前 worktree admin-web 服务。
 2. 服务地址：`http://127.0.0.1:3003`。
-3. 服务 PID：`41240`。
+3. 服务 PID：`71049`。
 4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP`。
 5. 服务保持运行，未停止。
 
 风险/依赖：
 
 1. 企业入驻线索、残障注册线索目前只是导航占位页；真实列表/筛选/动作需等 API/shared-kernel 契约后续接入。
-2. `/leads` 只做命名和筛选布局调整，未改线索状态机、action payload、刷新策略或 API adapter。
+2. `/leads` 只做命名、状态入口和筛选布局调整，未改线索状态机、action payload、刷新策略或 API adapter。
 
 Git 状态：本轮改动待提交；提交后保持分支 clean，等待老梁合入主线。
 

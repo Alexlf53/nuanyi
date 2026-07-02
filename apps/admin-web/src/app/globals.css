@@ -514,22 +514,26 @@ nextjs-static-indicator-toast-wrapper {
 }
 
 .admin-lead-filter-grid {
-  display: grid;
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: wrap;
   gap: 16px 24px;
-  grid-template-columns: repeat(3, minmax(220px, 360px));
-  justify-content: start;
-  margin-bottom: 16px;
 }
 
 .admin-lead-filter-item {
+  flex: 1 1 180px;
   margin-bottom: 0;
-  max-width: 360px;
+  max-width: 260px;
+  min-width: 180px;
   width: 100%;
 }
 
 .admin-lead-filter-actions {
   display: flex;
+  flex: 999 0 132px;
   justify-content: flex-end;
+  margin-bottom: 0;
+  min-width: 132px;
   width: 100%;
 }
 
@@ -965,18 +969,16 @@ nextjs-static-indicator-toast-wrapper {
   }
 
   .admin-lead-filter-grid {
-    grid-template-columns: 1fr;
+    display: flex;
   }
 
   .admin-lead-filter-item {
+    flex-basis: 100%;
     max-width: none;
   }
 
   .admin-lead-filter-actions {
+    flex-basis: 100%;
     justify-content: flex-start;
-  }
-
-  .admin-lead-filter-grid {
-    grid-template-columns: 1fr;
   }
 }

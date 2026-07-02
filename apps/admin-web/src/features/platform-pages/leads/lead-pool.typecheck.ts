@@ -130,6 +130,7 @@ const leadPoolMockSource = readFileSync(new URL('./lead-pool-mock.ts', import.me
     source: leadPoolPageConfigSource,
     requiredTokens: [
       'leadStatusOptions',
+      'leadStatusTabItems',
       'cityOptions',
       'initialLeadPoolQuery',
       'LeadPoolFilterValues',
@@ -394,6 +395,7 @@ if (leadsPageSource.includes('eslint-disable-next-line react-hooks/exhaustive-de
 
 [
   'leadStatusOptions',
+  'leadStatusTabItems',
   'cityOptions',
   'initialLeadPoolQuery',
   'toListQuery',
@@ -808,6 +810,9 @@ if (getSafeLeadPoolReadErrorMessage(new LeadPoolApiError('unauthorized raw detai
   'className="admin-lead-filter-item"',
   'className="admin-lead-filter-actions"',
   '暂无简历匹配线索',
+  "useState<LeadPoolStatus | 'all'>('all')",
+  'buildAdminTabItems(leadStatusTabItems)',
+  'handleStatusTabChange',
 ].forEach((requiredToken) => {
   if (!leadsPageSource.includes(requiredToken)) {
     throw new Error(`Resume matching lead page UI guard is missing: ${requiredToken}`);
@@ -815,7 +820,9 @@ if (getSafeLeadPoolReadErrorMessage(new LeadPoolApiError('unauthorized raw detai
 });
 
 [
-  'grid-template-columns: repeat(3, minmax(220px, 360px))',
+  'display: flex',
+  'flex-wrap: wrap',
+  'max-width: 260px',
   'justify-content: flex-end',
   '.admin-lead-filter-actions',
 ].forEach((requiredToken) => {
@@ -826,4 +833,12 @@ if (getSafeLeadPoolReadErrorMessage(new LeadPoolApiError('unauthorized raw detai
 
 if (adminGlobalStyleSource.includes('grid-template-columns: repeat(3, minmax(180px, 1fr))')) {
   throw new Error('Resume matching lead filters must not stretch to oversized equal-width columns.');
+}
+
+if (
+  leadsPageSource.includes('label="线索状态"') ||
+  leadsPageSource.includes('name="leadStatus"') ||
+  leadsPageSource.includes("form.setFieldsValue({ leadStatus: 'all'")
+) {
+  throw new Error('Resume matching lead status must be controlled by table tabs, not filter fields.');
 }
