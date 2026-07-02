@@ -72,6 +72,21 @@ function renderStatus(status: LeadPoolStatus) {
   return <AdminStatusBadge {...leadStatusBadgeMetaMap[status]} />;
 }
 
+function reconcileLeadActionDetail(actionDetail: LeadPoolDetail, refreshedDetail: LeadPoolDetail): LeadPoolDetail {
+  return {
+    ...refreshedDetail,
+    leadStatus: actionDetail.leadStatus,
+    currentStaff: actionDetail.currentStaff,
+    completionReason: actionDetail.completionReason ?? refreshedDetail.completionReason,
+    followRecords: actionDetail.followRecords.length > refreshedDetail.followRecords.length
+      ? actionDetail.followRecords
+      : refreshedDetail.followRecords,
+    operationLogs: actionDetail.operationLogs.length > refreshedDetail.operationLogs.length
+      ? actionDetail.operationLogs
+      : refreshedDetail.operationLogs,
+  };
+}
+
 function toListQuery(values: LeadPoolFilterValues): LeadPoolListQuery {
   const dateRange = values.dateRange
     ? [values.dateRange[0].format('YYYY-MM-DD'), values.dateRange[1].format('YYYY-MM-DD')] as [string, string]
@@ -172,16 +187,27 @@ export function LeadsPage() {
     }
   };
 
-  const refreshDetail = async (leadId: string) => {
+  const refreshDetail = async (leadId: string, actionDetail?: LeadPoolDetail) => {
     if (!isDetailOpen) {
-      return;
+      return actionDetail ?? null;
     }
 
     try {
       const nextDetail = await leadPoolApi.detail(leadId);
-      setDetail(nextDetail);
+      const reconciledDetail = actionDetail
+        ? reconcileLeadActionDetail(actionDetail, nextDetail)
+        : nextDetail;
+
+      setDetail(reconciledDetail);
+      return reconciledDetail;
     } catch {
       messageApi.error('加载失败');
+      if (actionDetail) {
+        setDetail(actionDetail);
+        return actionDetail;
+      }
+
+      return null;
     }
   };
 
@@ -200,9 +226,13 @@ export function LeadsPage() {
     void loadRows(nextQuery);
   };
 
-  const refreshAfterAction = async (leadId: string) => {
+  const refreshAfterAction = async (updatedLead: LeadPoolDetail) => {
+    if (isDetailOpen) {
+      setDetail(updatedLead);
+    }
+
     await loadRows(submittedQuery);
-    await refreshDetail(leadId);
+    await refreshDetail(updatedLead.leadId, updatedLead);
   };
 
   const runLeadAction = async (
@@ -217,7 +247,7 @@ export function LeadsPage() {
     try {
       const updatedLead = await action();
       messageApi.success(successMessage);
-      await refreshAfterAction(updatedLead.leadId);
+      await refreshAfterAction(updatedLead);
       return updatedLead;
     } catch (error) {
       messageApi.error(getSafeLeadPoolActionErrorMessage(error));
@@ -322,21 +352,21 @@ export function LeadsPage() {
         }
         if (action === 'assign' || action === 'reassign') {
           return (
-            <Button key={action} type="link" onClick={() => openAssign(row)}>
+            <Button key={action} type="link" disabled={isActionSubmitting} onClick={() => openAssign(row)}>
               {action === 'assign' ? '分配' : '再次分配'}
             </Button>
           );
         }
         if (action === 'followup') {
           return (
-            <Button key="followup" type="link" onClick={() => openFollowup(row)}>
+            <Button key="followup" type="link" disabled={isActionSubmitting} onClick={() => openFollowup(row)}>
               {row.leadStatus === 'following' ? '继续跟进' : '跟进'}
             </Button>
           );
         }
 
         return (
-          <Button key="complete" type="link" onClick={() => openComplete(row)}>
+          <Button key="complete" type="link" disabled={isActionSubmitting} onClick={() => openComplete(row)}>
             完单
           </Button>
         );

@@ -355,6 +355,22 @@ if (
   throw new Error('Lead pool action modals must show loading and prevent closing while submitting.');
 }
 
+[
+  'reconcileLeadActionDetail',
+  'setDetail(updatedLead)',
+  'refreshAfterAction(updatedLead)',
+  'await loadRows(submittedQuery)',
+  'await refreshDetail(updatedLead.leadId, updatedLead)',
+].forEach((requiredToken) => {
+  if (!leadsPageSource.includes(requiredToken)) {
+    throw new Error(`Lead pool action success must refresh list/detail and preserve returned detail: ${requiredToken}`);
+  }
+});
+
+if (!leadsPageSource.includes('disabled={isActionSubmitting}')) {
+  throw new Error('Lead pool inline action buttons must be disabled while an action is submitting.');
+}
+
 ['请输入分配对象', '请录入跟进内容', '请选择完单原因'].forEach((copy) => {
   if (!leadsPageSource.includes(copy)) {
     throw new Error(`Lead pool action validation copy is missing: ${copy}`);
