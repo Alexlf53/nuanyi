@@ -357,14 +357,27 @@ if (
 }
 
 [
-  'reconcileLeadActionDetail',
+  'shouldKeepActionDetailAfterRefresh',
+  "return LEAD_POOL_API_SOURCE !== 'api'",
   'setDetail(updatedLead)',
   'refreshAfterAction(updatedLead)',
   'await loadRows(submittedQuery)',
   'await refreshDetail(updatedLead.leadId, updatedLead)',
 ].forEach((requiredToken) => {
   if (!leadsPageSource.includes(requiredToken)) {
-    throw new Error(`Lead pool action success must refresh list/detail and preserve returned detail: ${requiredToken}`);
+    throw new Error(`Lead pool action success must refresh list/detail without hiding API inconsistency: ${requiredToken}`);
+  }
+});
+
+[
+  'leadStatus: actionDetail.leadStatus',
+  'currentStaff: actionDetail.currentStaff',
+  'completionReason: actionDetail.completionReason ?? refreshedDetail.completionReason',
+  'actionDetail.followRecords.length > refreshedDetail.followRecords.length',
+  'actionDetail.operationLogs.length > refreshedDetail.operationLogs.length',
+].forEach((forbiddenToken) => {
+  if (leadsPageSource.includes(forbiddenToken)) {
+    throw new Error(`Lead pool API mode must not silently override refreshed detail with action response: ${forbiddenToken}`);
   }
 });
 

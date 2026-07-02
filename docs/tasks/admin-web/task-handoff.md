@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 13:19 CST
+更新日期：2026-07-02 13:50 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,80 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端线索池与审核壳验收守卫 |
-| 当前任务 | `ADMIN-LEAD-POOL-AUDIT-ACCEPTANCE-GUARD-01` |
-| 任务状态 | 已补齐 `/leads` 与审核壳 MVP 口径验收守卫和回归清单，等待老梁集成复核 |
+| 当前主线 | 平台端投递线索池 CR 修复 |
+| 当前任务 | `ADMIN-LEAD-POOL-CR-FIX-01` |
+| 任务状态 | 已修正线索 action 后刷新一致性策略并补 adapter 拆分规格，等待老梁集成复核 |
+
+## ADMIN-LEAD-POOL-CR-FIX-01 线索池 CR 修复
+
+任务：收口平台端线索池 CR 两点问题：API 模式下 action 后刷新不得静默用 action response 覆盖后端 detail；补 `lead-pool-api.ts` 后续可执行拆分规格。本轮只改平台端，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`fix/admin-lead-pool-cr-fix-20260702`。
+3. 基线：本地 `main` 已包含上一刀 `ADMIN-LEAD-ACTION-REAL-API-PREP-01` 提交 `d6807c6`。
+4. 公共底座判断：本轮不新增/修改线索主状态、权限码、DTO、日志契约、材料访问契约或流程；只修平台端页面一致性策略和文档规格。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`
+   - 移除 `reconcileLeadActionDetail()` 对刷新后 detail 的静默覆盖策略。
+   - 新增 `shouldKeepActionDetailAfterRefresh()`：仅 `LEAD_POOL_API_SOURCE !== 'api'` 的 mock/prepare-only 场景允许刷新后保留 action response。
+   - API 模式下，action 成功后可以短暂展示 action response；一旦详情刷新成功，页面以后端 detail 为准。
+   - 详情刷新失败时仍保留 action response 并展示安全中文失败提示，不伪装为后端已持久化一致。
+2. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
+   - 守卫 `shouldKeepActionDetailAfterRefresh` 必须存在并限定为非 API source。
+   - 守卫旧的 `leadStatus/currentStaff/completionReason/followRecords/operationLogs` 静默覆盖片段不得回归。
+3. `apps/admin-web/src/features/platform-pages/shared/admin-acceptance-guard.typecheck.ts`
+   - 同步跨页面验收守卫，防止后续再把 action response 静默覆盖到刷新后的 API detail 上。
+4. `docs/tasks/admin-web/admin-lead-pool-adapter-split-spec.md`
+   - 新增轻量拆分规格，拆出后续 `contract/policy/meta/mapper/api-client/actions/mock/facade` 文件职责、禁止项、迁移顺序和验收标准。
+   - 明确本刀只写规格，不做大规模 adapter 拆分。
+
+涉及页面：
+
+1. `/leads`：投递线索池 action 后详情刷新一致性策略。
+
+未触碰项：
+
+1. 未改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增线索主状态；主状态仍为 `pending_assignment/pending_follow/following/completed`。
+3. 完单原因仍是独立字段，不拆主状态。
+4. 未做大规模 adapter 拆分。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3441/leads
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/leads`。
+4. `git diff --check`：通过。
+5. `/leads` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了 `/leads` 运行时代码和 source guard，已启动临时 admin-web 服务并探活 `/leads`。
+2. 服务地址：`http://127.0.0.1:3441`。
+3. 探活结果：`/leads` HTTP 200。
+4. 完成探活后临时 dev server 已停止；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
+
+风险/依赖：
+
+1. API 模式下刷新成功后以后端 detail 为准；若后端写事务未持久化或详情刷新落后，页面会暴露不一致，而不是用 action response 掩盖。
+2. 详情刷新失败时仍会保留 action response 作为短暂展示，但同时提示“详情刷新失败，请稍后重试”。
+3. adapter 仍是 1000+ 行；本轮只补拆分规格，后续需按规格分刀迁移。
+
+Git 状态：提交后应保持 `fix/admin-lead-pool-cr-fix-20260702` 分支 clean。
 
 ## ADMIN-LEAD-POOL-AUDIT-ACCEPTANCE-GUARD-01 线索池与审核壳验收守卫
 

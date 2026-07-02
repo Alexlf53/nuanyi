@@ -74,10 +74,21 @@ Object.entries(expectedLeadActionMatrix).forEach(([status, actions]) => {
   '备注不随本次完单提交',
   'getSafeLeadPoolActionErrorMessage',
   'getSafeLeadPoolReadErrorMessage',
-  'reconcileLeadActionDetail',
+  'shouldKeepActionDetailAfterRefresh',
 ].forEach((requiredToken) => {
   if (!leadsPageSource.includes(requiredToken) && !leadPoolAdapterSource.includes(requiredToken)) {
     throw new Error(`Acceptance guard: lead pool acceptance token is missing: ${requiredToken}`);
+  }
+});
+
+[
+  'leadStatus: actionDetail.leadStatus',
+  'currentStaff: actionDetail.currentStaff',
+  'actionDetail.followRecords.length > refreshedDetail.followRecords.length',
+  'actionDetail.operationLogs.length > refreshedDetail.operationLogs.length',
+].forEach((forbiddenToken) => {
+  if (leadsPageSource.includes(forbiddenToken)) {
+    throw new Error(`Acceptance guard: API refresh detail must not be silently overridden: ${forbiddenToken}`);
   }
 });
 

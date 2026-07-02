@@ -73,19 +73,8 @@ function renderStatus(status: LeadPoolStatus) {
   return <AdminStatusBadge {...leadStatusBadgeMetaMap[status]} />;
 }
 
-function reconcileLeadActionDetail(actionDetail: LeadPoolDetail, refreshedDetail: LeadPoolDetail): LeadPoolDetail {
-  return {
-    ...refreshedDetail,
-    leadStatus: actionDetail.leadStatus,
-    currentStaff: actionDetail.currentStaff,
-    completionReason: actionDetail.completionReason ?? refreshedDetail.completionReason,
-    followRecords: actionDetail.followRecords.length > refreshedDetail.followRecords.length
-      ? actionDetail.followRecords
-      : refreshedDetail.followRecords,
-    operationLogs: actionDetail.operationLogs.length > refreshedDetail.operationLogs.length
-      ? actionDetail.operationLogs
-      : refreshedDetail.operationLogs,
-  };
+function shouldKeepActionDetailAfterRefresh() {
+  return LEAD_POOL_API_SOURCE !== 'api';
 }
 
 function toListQuery(values: LeadPoolFilterValues): LeadPoolListQuery {
@@ -195,8 +184,8 @@ export function LeadsPage() {
 
     try {
       const nextDetail = await leadPoolApi.detail(leadId);
-      const reconciledDetail = actionDetail
-        ? reconcileLeadActionDetail(actionDetail, nextDetail)
+      const reconciledDetail = actionDetail && shouldKeepActionDetailAfterRefresh()
+        ? actionDetail
         : nextDetail;
 
       setDetail(reconciledDetail);
