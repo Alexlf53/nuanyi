@@ -13,9 +13,50 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端面包屑可点击统一与页面重复标题清理 |
-| 当前任务 | `ENTERPRISE-BREADCRUMB-CLICKABLE-TITLE-CLEANUP-01` |
-| 任务状态 | 已在当前分支补齐可点击面包屑、移除重复页面标题并完成服务探活，待组长合入 |
+| 当前主线 | 企业端职位简历页统计卡去除后，准备进入筛选区与状态提示统一 |
+| 当前任务 | `ENTERPRISE-BREADCRUMB-CLICKABLE-TITLE-CLEANUP-01` 后置收口 |
+| 任务状态 | 已移除 `/applications` 顶部统计卡，待前置单独 commit 后切新任务分支 |
+
+## 2026-07-02 `ENTERPRISE-BREADCRUMB-CLICKABLE-TITLE-CLEANUP-01` 后置收口：移除职位简历页顶部统计卡
+
+任务状态：已完成，待本轮单独 commit；按用户最新反馈，已去掉企业端 `/applications` 页顶部“收到简历 / 待处理 / 合适待邀约 / 已邀约面试”这排统计卡，仅保留筛选区和“收到的简历”表格主体，未改 API/shared-kernel/平台端/小程序。
+
+改动范围：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.tsx`
+   - 移除顶部 `renderApplicationsSummaryCards(summary)` 渲染。
+   - 同步清理不再使用的 `buildApplicationsSummary` / `renderApplicationsSummaryCards` 引入和 `summary` 计算，避免留下死代码。
+2. 未触碰 `applications-management-board.config.tsx` 的其它筛选、详情 Drawer、表格、动作逻辑。
+
+当前页面结果：
+
+1. `/applications` 顶部框选统计区已去掉。
+2. 页面仍保留：
+   - breadcrumb
+   - 筛选区
+   - “收到的简历”表格
+   - 简历详情 Drawer
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+3. `git diff --check`：通过。
+4. 页面探活：
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+
+服务状态：
+
+1. 当前继续复用当前 worktree 临时企业端服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`91480`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+2. 本次只做运行时页面小改，服务无需额外重启；现有 3102 进程已能返回最新 `/applications` 页面 HTTP 200。
+
+风险和后续：
+
+1. 统计卡移除只发生在页面层，未删除 config 中旧 helper；后续若确定该区域不再恢复，可在独立结构清理任务中继续处理 config 里未引用的 summary helper。
+2. 本轮先做前置收口 commit，下一任务再单独处理“筛选区响应式 + jobs 发布按钮位置 + applications 状态/动作颜色统一”，不混到同一提交。
 
 ## 2026-07-02 `ENTERPRISE-BREADCRUMB-CLICKABLE-TITLE-CLEANUP-01` 企业端可点击面包屑与重复标题清理
 
