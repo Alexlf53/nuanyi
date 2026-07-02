@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 12:42 CST
+更新日期：2026-07-02 13:12 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,78 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端投递线索池动作反馈 polish |
-| 当前任务 | `ADMIN-LEAD-POOL-ACTION-FEEDBACK-POLISH-01` |
-| 任务状态 | 已补强线索分配/跟进/完单动作提交反馈、详情即时刷新和守卫，等待老梁集成复核 |
+| 当前主线 | 平台端投递线索池 E2E polish |
+| 当前任务 | `ADMIN-LEAD-POOL-E2E-POLISH-01` |
+| 任务状态 | 已补齐线索池读错误安全提示、弹窗提交中禁用和守卫，等待老梁集成复核 |
+
+## ADMIN-LEAD-POOL-E2E-POLISH-01 投递线索池端内 E2E polish
+
+任务：基于已合入主仓的 `882ab45 fix(admin-web): polish lead action feedback`，继续收口 `/leads` 投递线索池端内 E2E 体验。本轮只改平台端 `apps/admin-web` 与本 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`fix/admin-lead-pool-e2e-polish-20260702`。
+3. 基线：上一刀 `ADMIN-LEAD-POOL-ACTION-FEEDBACK-POLISH-01` 提交 `7d62b93` 已由老梁以 `882ab45` 合入本地 `main`；本轮从本地 `main` 新切分支，未 merge 旧任务分支。
+4. 公共底座判断：本轮只做平台端页面体验、错误提示和守卫，不新增/修改线索状态、DTO、权限码、日志、流程或真实接口契约。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`
+   - 新增 `getSafeLeadPoolReadErrorMessage`，列表/详情读失败统一转运营可懂的短中文。
+   - 401 返回 `请重新登录`；非 401 默认返回 `线索加载失败，请稍后重试` 或调用侧传入的安全中文兜底。
+   - 不透出 URL、header、token、后端原始错误或英文内部信息。
+2. `apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`
+   - 列表加载、详情打开、动作成功后的详情刷新失败均改走 `getSafeLeadPoolReadErrorMessage`。
+   - 分配、跟进、完单弹窗在 `isActionSubmitting` 时继续 `confirmLoading`，同时禁用取消按钮，避免提交中误关弹窗。
+   - 保持上一刀刷新策略：动作成功后先写入 action endpoint 返回详情，再刷新列表和详情，通过 `reconcileLeadActionDetail` 保留较新的跟进记录/操作日志。
+3. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
+   - 守卫读错误必须走安全中文 helper。
+   - 守卫 action 弹窗提交中取消按钮必须 disabled。
+   - 继续守卫页面不得直接 fetch、不得出现 `continue_processing`、不得展示联系成功/失败状态、不得把完单原因拼成主状态、动作成功后必须刷新列表和详情。
+
+涉及页面：
+
+1. `/leads`：投递线索池列表、详情 Drawer、分配/跟进/完单弹窗。
+
+未触碰项：
+
+1. 未改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增线索状态、联系成功/失败状态、`continue_processing` 展示或完单原因主状态拼接。
+3. 未改变线索 action endpoint 契约；页面仍只通过 `lead-pool-api` adapter。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3437/leads
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/leads`。
+4. `git diff --check`：通过。
+5. `/leads` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码，已启动临时 admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3437`。
+3. 探活结果：`/leads` HTTP 200。
+4. 完成探活后临时 dev server 已停止；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
+
+风险/依赖：
+
+1. 本轮不改 API；若 API action 返回和详情读都缺少最新跟进记录/操作日志，前端无法凭空补真实记录，只能展示 API 返回或详情刷新里的最新数据。
+2. API 未启动或接口 5xx 时，页面会显示安全中文提示；真实联调仍依赖 API 服务和 action endpoint 可用。
+3. 完单备注继续不提交，完单原因保持字段展示，不拼成主状态。
+
+Git 状态：提交后应保持 `fix/admin-lead-pool-e2e-polish-20260702` 分支 clean。
 
 ## ADMIN-LEAD-POOL-ACTION-FEEDBACK-POLISH-01 投递线索池动作反馈 polish
 

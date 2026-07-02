@@ -13,6 +13,7 @@ import {
   LEAD_POOL_TABLE_SCROLL_X,
   deliveryStatusLabelMap,
   getSafeLeadPoolActionErrorMessage,
+  getSafeLeadPoolReadErrorMessage,
   interviewStatusLabelMap,
   leadPoolActionMatrix,
   leadPoolApi,
@@ -154,9 +155,9 @@ export function LeadsPage() {
     try {
       const nextRows = await leadPoolApi.list(query);
       setRows(nextRows);
-    } catch {
+    } catch (error) {
       setRows([]);
-      messageApi.error('加载失败');
+      messageApi.error(getSafeLeadPoolReadErrorMessage(error));
     } finally {
       setIsLoading(false);
     }
@@ -180,8 +181,8 @@ export function LeadsPage() {
     try {
       const nextDetail = await leadPoolApi.detail(row.leadId);
       setDetail(nextDetail);
-    } catch {
-      messageApi.error('加载失败');
+    } catch (error) {
+      messageApi.error(getSafeLeadPoolReadErrorMessage(error));
     } finally {
       setIsDetailLoading(false);
     }
@@ -200,8 +201,8 @@ export function LeadsPage() {
 
       setDetail(reconciledDetail);
       return reconciledDetail;
-    } catch {
-      messageApi.error('加载失败');
+    } catch (error) {
+      messageApi.error(getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试'));
       if (actionDetail) {
         setDetail(actionDetail);
         return actionDetail;
@@ -557,6 +558,7 @@ export function LeadsPage() {
         okText="提交"
         cancelText="取消"
         confirmLoading={isActionSubmitting}
+        cancelButtonProps={{ disabled: isActionSubmitting }}
         onCancel={() => {
           if (!isActionSubmitting) {
             setIsAssignOpen(false);
@@ -580,6 +582,7 @@ export function LeadsPage() {
         okText="提交"
         cancelText="取消"
         confirmLoading={isActionSubmitting}
+        cancelButtonProps={{ disabled: isActionSubmitting }}
         onCancel={() => {
           if (!isActionSubmitting) {
             setIsFollowupOpen(false);
@@ -618,6 +621,7 @@ export function LeadsPage() {
         okText="提交"
         cancelText="取消"
         confirmLoading={isActionSubmitting}
+        cancelButtonProps={{ disabled: isActionSubmitting }}
         onCancel={() => {
           if (!isActionSubmitting) {
             setIsCompleteOpen(false);

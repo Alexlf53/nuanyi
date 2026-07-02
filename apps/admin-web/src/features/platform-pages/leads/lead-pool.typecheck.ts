@@ -19,6 +19,7 @@ import {
   leadStatusLabelMap,
   mapApplicationLeadForDisplay,
   getSafeLeadPoolActionErrorMessage,
+  getSafeLeadPoolReadErrorMessage,
   LeadPoolApiError,
 } from './lead-pool-api';
 import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
@@ -371,6 +372,14 @@ if (!leadsPageSource.includes('disabled={isActionSubmitting}')) {
   throw new Error('Lead pool inline action buttons must be disabled while an action is submitting.');
 }
 
+if (!leadsPageSource.includes('getSafeLeadPoolReadErrorMessage(error)')) {
+  throw new Error('Lead pool list/detail read errors must use safe Chinese messages.');
+}
+
+if (!leadsPageSource.includes('cancelButtonProps={{ disabled: isActionSubmitting }}')) {
+  throw new Error('Lead pool action modals must disable cancel buttons while submitting.');
+}
+
 ['请输入分配对象', '请录入跟进内容', '请选择完单原因'].forEach((copy) => {
   if (!leadsPageSource.includes(copy)) {
     throw new Error(`Lead pool action validation copy is missing: ${copy}`);
@@ -395,4 +404,12 @@ if (getSafeLeadPoolActionErrorMessage(new LeadPoolApiError('server raw url token
 
 if (getSafeLeadPoolActionErrorMessage(new LeadPoolApiError('unauthorized raw detail', 401)) !== '请重新登录') {
   throw new Error('Lead pool action 401 errors should ask the operator to log in again.');
+}
+
+if (getSafeLeadPoolReadErrorMessage(new LeadPoolApiError('raw internal stack url token', 500)) !== '线索加载失败，请稍后重试') {
+  throw new Error('Lead pool read errors must not expose raw backend details.');
+}
+
+if (getSafeLeadPoolReadErrorMessage(new LeadPoolApiError('unauthorized raw detail', 401)) !== '请重新登录') {
+  throw new Error('Lead pool read 401 errors should ask the operator to log in again.');
 }

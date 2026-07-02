@@ -347,6 +347,14 @@ export function getSafeLeadPoolActionErrorMessage(error: unknown) {
   return '操作失败，请稍后重试';
 }
 
+export function getSafeLeadPoolReadErrorMessage(error: unknown, fallback = '线索加载失败，请稍后重试') {
+  if (error instanceof LeadPoolApiError && error.status === 401) {
+    return '请重新登录';
+  }
+
+  return fallback;
+}
+
 const mockLeadDetails: LeadPoolDetail[] = [
   {
     key: 'lead-1001',
