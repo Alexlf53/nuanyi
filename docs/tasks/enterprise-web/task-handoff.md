@@ -13,9 +13,160 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端面试详情 Drawer 与动作壳 |
-| 当前任务 | `ENTERPRISE-INTERVIEW-DETAIL-ACTION-SHELL-01` |
-| 任务状态 | 企业端面试详情 Drawer、详情动作壳与静态守卫已接入，待老梁按依赖顺序集成并在后续接真实面试读写 API |
+| 当前主线 | 企业端面试读 API 接入 |
+| 当前任务 | `ENTERPRISE-INTERVIEW-READ-API-INTEGRATION-01` |
+| 任务状态 | `/interviews` 列表与详情已切到 adapter API-first 读取，写动作仍保持 prepare-only，待后续面试写 API 主线接入 |
+
+## 2026-07-02 `ENTERPRISE-INTERVIEW-READ-API-INTEGRATION-01` 企业端面试读 API 接入
+
+任务状态：已完成企业端 `/interviews` 列表和详情 Drawer 从集中 mock read model 切到企业端面试读 API adapter；当前默认优先读取真实 API，写动作继续保持 prepare-only/禁用提示，不接真实写接口、不假成功。
+
+基线：
+
+1. Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+2. 分支：`feat/enterprise-interview-read-api-integration-20260702`
+3. 本地 `main` 已包含老梁合入的前置提交：
+   - `36a8219 fix(enterprise-web): align interview status display`
+   - `0b3e116 feat(enterprise-web): add interview detail action shell`
+
+公共底座判断：
+
+1. 本轮命中面试状态展示、面试读 DTO、企业登录态 session header 边界，但用户明确要求不改 API/shared-kernel；因此本轮只消费已进 `main` 的企业端面试读 API 契约。
+2. 状态展示继续统一消费 shared-kernel：
+   - `InterviewStatus`
+   - `interviewStatusMeta`
+   - `interviewStatusLabelMap`
+3. TSX 内仍没有直接 `fetch` 或拼面试接口 URL；列表、详情和读取来源开关都集中在 `interview-management-adapter.ts`。
+4. 写动作仍只来自 `getInterviewActionDescriptors()` 的 prepare-only 壳，未接真实 `POST /enterprise/interviews/...`。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-management-adapter.ts`
+   - 新增 `createEnterpriseInterviewSessionContext(session)`，从企业端会话集中生成 `x-enterprise-session-company-id` / `x-enterprise-session-account-id` 读取上下文。
+   - 将 `listInterviewRecords()`、`getInterviewDetail()` 改为异步 adapter API：
+     - 默认走 `GET /api/v1/enterprise/interviews`
+     - 默认走 `GET /api/v1/enterprise/interviews/:interviewId`
+   - 新增 API request helper、base URL 归一化、错误消息收口和 query builder，保持企业端读接口边界与收到的简历 adapter 风格一致。
+   - 新增 `NEXT_PUBLIC_ENTERPRISE_INTERVIEW_API_SOURCE` 开关：
+     - 默认非 `mock` 时走真实 API
+     - 仅当显式设置 `NEXT_PUBLIC_ENTERPRISE_INTERVIEW_API_SOURCE=mock` 时走本地 mock fallback
+   - 列表 DTO mapper 读取 API 返回的：
+     - `candidate.name`
+     - `job.title`
+     - `status`
+     - `scheduledAt`
+     - `contactMethod`
+   - 详情 DTO mapper 读取 API 返回的：
+     - `company.companyName`
+     - `contactName`
+     - `contactPhone`
+     - `addressOrLink`
+     - `remark`
+     - `statusHistory`
+   - 详情中的状态历史时间线优先使用 API `statusHistory`；无数据时才回退本地 mock history。
+   - 仍保留集中 mock detail，仅作为 adapter fallback / dev mock source，不再让页面直接感知 mock read model。
+2. `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.tsx`
+   - 页面入口改为接收 `session`，通过 adapter session context 读取面试列表和详情。
+   - 列表改为异步加载，增加 loading/error 边界：
+     - 首屏加载失败显示短中文 `加载失败`
+     - 查询/重置继续走 adapter
+   - 详情 Drawer 改为异步打开，增加 `面试详情加载中...` 文案和错误提示 `面试详情暂不可用`。
+   - 页面描述文案会显示当前读取来源：
+     - `面试读 API`
+     - `adapter mock 兜底`
+   - 写动作按钮仍只展示 prepare-only 壳，不会在页面层假改状态。
+3. `apps/enterprise-web/src/app/interviews/page.tsx`
+   - `/interviews` 页和 `/applications` 对齐，改为通过 `ProtectedEnterprisePage` 把企业端 session 透传给 `InterviewsManagementBoard`。
+4. `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.typecheck.ts`
+   - 增加 API 读接入守卫：
+     - 状态筛选项必须继续来自 shared-kernel `InterviewStatus`
+     - API detail mapper 必须保留 shared-kernel 状态与联系人字段
+     - `online` 必须被展示层规范化为 `video`
+     - 面试详情读取必须保持 async adapter 边界
+     - query builder 不得发明当前 API 不支持的 `method` 查询参数
+     - session context 必须从企业会话生成
+5. `apps/enterprise-web/scripts/verify-interview-status-align.mjs`
+   - 守卫更新为识别 `export async function getInterviewDetail`，继续卡住：
+     - 页面不直接 `fetch`
+     - 页面动作规则来自 adapter
+     - 页面动作仍是 `messageApi.info(action.disabledReason)` 的 prepare-only 口径
+
+读取来源与开关：
+
+1. 默认读取来源：真实企业端面试读 API
+2. mock fallback 开关：
+   - `NEXT_PUBLIC_ENTERPRISE_INTERVIEW_API_SOURCE=mock`
+3. 当前本地 3002 启动参数：
+   - `PORT=3002`
+   - `NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE=api`
+   - `NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED=true`
+4. 本轮未新增面试写动作 env；写动作仍禁用提示，等待后续 `INTERVIEW-ACTIONS-API-01` 主线。
+
+API 路径与 adapter 边界：
+
+1. 列表：`GET /api/v1/enterprise/interviews`
+2. 详情：`GET /api/v1/enterprise/interviews/:interviewId`
+3. 页面不直接发请求，不拼 URL，不处理 session header。
+4. mock fallback 只留在 adapter 层，不再让 TSX 直接读取 `mockInterviewDetails`。
+
+当前字段缺口与处理：
+
+1. API DTO 当前能稳定提供：
+   - 候选人
+   - 职位
+   - 企业
+   - 面试状态
+   - 时间
+   - 方式
+   - 联系人
+   - 地址/链接
+   - 备注
+   - 状态历史
+2. API DTO 当前未独立提供完整的：
+   - 面试轮次
+   - 页面定义下的负责人
+   - 独立面试官展示名
+3. 本轮这些缺口继续在 adapter 里用现有 mock detail 作展示兜底，并在页面上保持低噪音文案：
+   - `待补充`
+   - `企业招聘负责人`
+4. 未跨端补 DTO；等待后续 API/shared-kernel 如需扩字段时由小习/老梁主线处理。
+
+未触碰：
+
+- 未改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+- 未接真实面试写接口。
+- 未把面试写动作 endpoint 写进 TSX。
+- 未伪造本地成功状态、状态历史或面试记录。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；输出：
+   - `Enterprise time filter standard guard passed.`
+   - `Enterprise resume field dictionary alignment guard passed.`
+   - `Enterprise application action boundary guard passed.`
+   - `Enterprise interview status alignment guard passed.`
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功。
+4. `git diff --check`：通过。
+
+服务刷新：
+
+1. 本轮改了 `/interviews` 运行时代码和 adapter；已主动重启当前 worktree 的 enterprise-web 服务，不复用旧进程。
+2. 当前 3002 进程：
+   - PID：`67968`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 当前服务地址：`http://127.0.0.1:3002/interviews`
+4. `curl -I --connect-timeout 5 http://127.0.0.1:3002/interviews`：HTTP 200。
+5. 依赖 API 状态：
+   - 当前读接口已按 `main` 中的企业端面试读 API 路径联调
+   - 写动作仍未接真实 API，本轮仍是 prepare-only
+
+风险和后续：
+
+1. 当前 API 读 DTO 对页面需要的“轮次/负责人/独立面试官名”仍有信息缺口，本轮通过 adapter fallback 兜底；若后续要完全去掉 mock fallback，需先由 API/shared-kernel 明确补字段。
+2. 当前列表 query 仍只把 `keyword` 和 `status` 发给 API；`method` 筛选由 adapter 在拿到列表结果后本地二次过滤，因为当前读 API 查询 DTO 还未声明该字段。
+3. 当前 `/interviews` 已切到 API-first 读取；若联调环境 API 未就绪，可通过 `NEXT_PUBLIC_ENTERPRISE_INTERVIEW_API_SOURCE=mock` 回退到 adapter mock，但该开关只用于企业端开发/验收兜底。
+4. 下一刀若接真实面试写动作，应继续沿用当前 adapter session/request 边界，不在 TSX 新增 fetch。
 
 ## 2026-07-02 `ENTERPRISE-INTERVIEW-DETAIL-ACTION-SHELL-01` 企业端面试详情 Drawer 与动作壳
 

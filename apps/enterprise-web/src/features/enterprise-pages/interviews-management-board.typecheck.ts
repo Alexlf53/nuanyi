@@ -1,12 +1,24 @@
-import { InterviewStatus, interviewStatusLabelMap } from '@nuanyi/shared-kernel';
+import {
+  CompanyAuthStatus,
+  EnterpriseDataScope,
+  EnterpriseRoleCode,
+  InterviewStatus,
+  enterpriseHrPermissions,
+  interviewStatusLabelMap,
+  type EnterpriseInterviewDetailDto,
+  type EnterpriseSession,
+} from '@nuanyi/shared-kernel';
 
 import {
+  buildEnterpriseInterviewApiListQuery,
+  createEnterpriseInterviewSessionContext,
   getInterviewActionDescriptors,
   getInterviewDetail,
+  getInterviewReadSource,
   getInterviewStatusPresentation,
   interviewStatusOptions,
   isReinvitableInterviewStatus,
-  listInterviewRecords,
+  mapEnterpriseInterviewDtoForTypecheck,
 } from './interviews/interview-management-adapter';
 
 const allStatuses = Object.values(InterviewStatus);
@@ -30,23 +42,47 @@ for (const status of allStatuses) {
   }
 }
 
-const interviewList = listInterviewRecords();
-const listedStatuses = new Set(interviewList.map((item) => item.status));
-
-for (const status of allStatuses) {
-  if (!listedStatuses.has(status)) {
-    throw new Error(`Interview mock data must include status ${status} for display coverage.`);
-  }
+const mappedApiDetail = mapEnterpriseInterviewDtoForTypecheck(createInterviewDetailDto());
+if (mappedApiDetail.status !== InterviewStatus.PendingConfirmation) {
+  throw new Error('Interview API detail mapper must preserve shared-kernel status.');
+}
+if (mappedApiDetail.contactName !== '张婷') {
+  throw new Error('Interview API detail mapper must preserve contact name.');
+}
+if (mappedApiDetail.method !== 'video') {
+  throw new Error('Interview API detail mapper must normalize online method to video.');
+}
+if (!mappedApiDetail.history.length) {
+  throw new Error('Interview API detail mapper must expose status history.');
 }
 
-for (const item of interviewList) {
-  const detail = getInterviewDetail(item.interviewId);
-  if (detail.status !== item.status) {
-    throw new Error(`Interview detail status must match list row for ${item.interviewId}.`);
-  }
-  if (!detail.history.length) {
-    throw new Error(`Interview detail must include status history for ${item.interviewId}.`);
-  }
+const sessionContext = createEnterpriseInterviewSessionContext(createSession());
+if (sessionContext.companyId !== 'company-1' || sessionContext.accountId !== 'account-hr') {
+  throw new Error('Interview session context must derive from enterprise session.');
+}
+
+const queryParams = buildEnterpriseInterviewApiListQuery({
+  keyword: '李明',
+  status: InterviewStatus.PendingConfirmation,
+  method: 'onsite',
+});
+if (queryParams.get('keyword') !== '李明') {
+  throw new Error('Interview query builder must preserve keyword.');
+}
+if (queryParams.get('status') !== InterviewStatus.PendingConfirmation) {
+  throw new Error('Interview query builder must preserve shared-kernel status.');
+}
+if (queryParams.get('method') !== null) {
+  throw new Error('Interview query builder must not invent unsupported method query params.');
+}
+
+const detailPromise = getInterviewDetail('interview-20260702-001');
+if (!(detailPromise instanceof Promise)) {
+  throw new Error('Interview detail accessor must stay async for API integration.');
+}
+
+if (getInterviewReadSource() !== 'api' && getInterviewReadSource() !== 'mock') {
+  throw new Error('Interview read source must stay within api/mock boundary.');
 }
 
 const pendingConfirmationActions = getInterviewActionDescriptors(InterviewStatus.PendingConfirmation);
@@ -89,4 +125,66 @@ for (const reinvitableStatus of [
   if (!getInterviewActionDescriptors(reinvitableStatus).some((item) => item.key === 'reinvite')) {
     throw new Error(`${reinvitableStatus} must expose reinvite placeholder action.`);
   }
+}
+
+function createInterviewDetailDto(): EnterpriseInterviewDetailDto {
+  return {
+    interviewId: 'interview-api-001',
+    applicationId: 'application-api-001',
+    status: InterviewStatus.PendingConfirmation,
+    interviewTime: '2026-07-02T09:30:00.000Z',
+    interviewMethod: 'online',
+    interviewAddress: '腾讯会议',
+    contactName: '张婷',
+    contactMobile: '138****2201',
+    remark: '请提前 10 分钟进入会议。',
+    statusHistory: [
+      {
+        historyId: 'history-1',
+        toStatus: InterviewStatus.PendingConfirmation,
+        sourceType: 'enterprise',
+        remark: '企业已发出面试邀约。',
+        createdAt: '2026-07-01T18:20:00.000Z',
+      },
+    ],
+    createdAt: '2026-07-01T18:20:00.000Z',
+    updatedAt: '2026-07-01T18:20:00.000Z',
+    scheduledAt: '2026-07-02T09:30:00.000Z',
+    contactMethod: 'online',
+    addressOrLink: '腾讯会议',
+    contactPhone: '138****2201',
+    job: {
+      jobId: 'job-1',
+      jobGroupId: 'job-group-1',
+      title: '客服专员',
+    },
+    company: {
+      companyId: 'company-1',
+      companyName: '暖益科技有限公司',
+    },
+    candidate: {
+      userId: 'user-1',
+      name: '李明',
+      mobileMasked: '138****2201',
+    },
+  };
+}
+
+function createSession(): EnterpriseSession {
+  return {
+    account: {
+      id: 'account-hr',
+      name: '企业 HR',
+      phone: '13900000000',
+    },
+    company: {
+      id: 'company-1',
+      name: '暖益科技有限公司',
+      shortName: '暖益科技',
+      authStatus: CompanyAuthStatus.Approved,
+    },
+    roles: [EnterpriseRoleCode.Hr],
+    permissions: [...enterpriseHrPermissions],
+    dataScope: EnterpriseDataScope.Self,
+  };
 }

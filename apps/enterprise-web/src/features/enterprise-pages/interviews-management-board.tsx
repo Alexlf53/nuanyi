@@ -1,6 +1,6 @@
 'use client';
 
-import { InterviewStatus } from '@nuanyi/shared-kernel';
+import { InterviewStatus, type EnterpriseSession } from '@nuanyi/shared-kernel';
 import {
   CalendarOutlined,
   CheckCircleOutlined,
@@ -34,12 +34,14 @@ import {
   message,
 } from 'antd';
 import type { ReactNode } from 'react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import {
+  createEnterpriseInterviewSessionContext,
   getInterviewActionDescriptors,
   getInterviewDetail,
   getInterviewMethodLabel,
+  getInterviewReadSource,
   getInterviewStatusPresentation,
   getInterviewSummaryMetrics,
   getTodayInterviewAgenda,
@@ -83,14 +85,16 @@ function InterviewDetailSection({
   );
 }
 
-export function InterviewsManagementBoard() {
+export function InterviewsManagementBoard({ session }: { session: EnterpriseSession }) {
   const [messageApi, messageContextHolder] = message.useMessage();
   const [queryForm] = Form.useForm<InterviewListQuery>();
-  const [submittedQuery, setSubmittedQuery] = useState<InterviewListQuery>(initialQuery);
+  const sessionContext = useMemo(() => createEnterpriseInterviewSessionContext(session), [session]);
+  const [interviewRows, setInterviewRows] = useState<InterviewRecord[]>([]);
+  const [loading, setLoading] = useState(true);
   const [detailOpen, setDetailOpen] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [detailInterview, setDetailInterview] = useState<InterviewDetail>();
 
-  const interviewRows = useMemo(() => listInterviewRecords(submittedQuery), [submittedQuery]);
   const interviewSummaries = useMemo(() => getInterviewSummaryMetrics(interviewRows), [interviewRows]);
   const todayAgenda = useMemo(() => getTodayInterviewAgenda(interviewRows), [interviewRows]);
 
@@ -146,26 +150,69 @@ export function InterviewsManagementBoard() {
     },
   ];
 
-  function openDetailDrawer(interviewId: string) {
+  async function loadInterviews(query: InterviewListQuery = initialQuery) {
+    setLoading(true);
     try {
-      setDetailInterview(getInterviewDetail(interviewId));
-      setDetailOpen(true);
+      setInterviewRows(await listInterviewRecords(query, sessionContext));
     } catch {
-      messageApi.error('面试详情暂不可用');
+      setInterviewRows([]);
+      messageApi.error('加载失败');
+    } finally {
+      setLoading(false);
     }
   }
 
-  function handleSearch(values: InterviewListQuery) {
-    setSubmittedQuery({
+  useEffect(() => {
+    let ignore = false;
+
+    void listInterviewRecords(initialQuery, sessionContext)
+      .then((result) => {
+        if (ignore) {
+          return;
+        }
+        setInterviewRows(result);
+      })
+      .catch(() => {
+        if (ignore) {
+          return;
+        }
+        setInterviewRows([]);
+        messageApi.error('加载失败');
+      })
+      .finally(() => {
+        if (!ignore) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [messageApi, sessionContext]);
+
+  async function openDetailDrawer(interviewId: string) {
+    setDetailOpen(true);
+    setDetailLoading(true);
+    try {
+      setDetailInterview(await getInterviewDetail(interviewId, sessionContext));
+    } catch {
+      messageApi.error('面试详情暂不可用');
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+
+  async function handleSearch(values: InterviewListQuery) {
+    await loadInterviews({
       keyword: values.keyword?.trim(),
       status: values.status ?? 'all',
       method: values.method ?? 'all',
     });
   }
 
-  function handleReset() {
+  async function handleReset() {
     queryForm.resetFields();
-    setSubmittedQuery(initialQuery);
+    await loadInterviews(initialQuery);
   }
 
   return (
@@ -175,7 +222,7 @@ export function InterviewsManagementBoard() {
         <PageSection
           breadcrumb={['企业端', '面试邀请']}
           title="面试邀请"
-          description="按统一面试状态口径管理邀约、确认、待面试、完成和结果展示；本轮已补详情 Drawer 与动作壳，仍不接真实写接口。"
+          description={`按统一面试状态口径管理邀约、确认、待面试、完成和结果展示；当前读取来源为${getInterviewReadSource() === 'api' ? '面试读 API' : 'adapter mock 兜底'}，写动作仍未接入真实 API。`}
           primaryAction={{ label: '新建邀约', icon: <PlusOutlined /> }}
           secondaryAction={{ label: '查看日程', icon: <CalendarOutlined /> }}
         />
@@ -237,6 +284,7 @@ export function InterviewsManagementBoard() {
                   rowKey="interviewId"
                   columns={interviewColumns}
                   dataSource={interviewRows}
+                  loading={loading}
                   pagination={{ pageSize: 5, showSizeChanger: false }}
                   scroll={{ x: 1160 }}
                 />
@@ -287,9 +335,14 @@ export function InterviewsManagementBoard() {
         open={detailOpen}
         width={760}
         destroyOnHidden
-        onClose={() => setDetailOpen(false)}
+        onClose={() => {
+          setDetailOpen(false);
+          setDetailInterview(undefined);
+        }}
       >
-        {detailInterview ? (
+        {detailLoading ? (
+          <Typography.Text type="secondary">面试详情加载中...</Typography.Text>
+        ) : detailInterview ? (
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
             <InterviewDetailSection title="基础信息">
               <Descriptions column={2} size="small">

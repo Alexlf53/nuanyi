@@ -57,7 +57,7 @@ if (!adapterFileContent.includes('Object.values(InterviewStatus)')) {
   violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: status options must derive from InterviewStatus.');
 }
 
-if (!adapterFileContent.includes('export function getInterviewDetail')) {
+if (!adapterFileContent.includes('export async function getInterviewDetail')) {
   violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: adapter must provide interview detail access for drawer.');
 }
 

@@ -2,10 +2,20 @@ import {
   InterviewStatus,
   interviewStatusLabelMap,
   interviewStatusMeta,
+  type EnterpriseInterviewDetailDto,
+  type EnterpriseInterviewListItemDto,
+  type EnterpriseSession,
+  type InterviewStatusHistoryDto,
+  type PageResponseDto,
   type StatusTone,
 } from '@nuanyi/shared-kernel';
 
 export type InterviewMethod = 'video' | 'onsite' | 'phone';
+
+export interface EnterpriseInterviewSessionContext {
+  companyId: string;
+  accountId: string;
+}
 
 export interface InterviewListQuery {
   keyword?: string;
@@ -82,6 +92,16 @@ export interface InterviewDetail {
   history: InterviewTimelineItem[];
 }
 
+interface InterviewApiResponse<T> {
+  success: boolean;
+  data?: T;
+  error?: {
+    code?: string;
+    message?: string;
+    details?: unknown;
+  };
+}
+
 const interviewStatuses = Object.values(InterviewStatus) as InterviewStatus[];
 
 export const interviewStatusOptions = interviewStatuses.map((status) => ({
@@ -102,6 +122,18 @@ const reinvitableInterviewStatuses = new Set<InterviewStatus>([
   InterviewStatus.Passed,
   InterviewStatus.NotPassed,
 ]);
+
+const interviewApiSource =
+  process.env.NEXT_PUBLIC_ENTERPRISE_INTERVIEW_API_SOURCE === 'mock' ? 'mock' : 'api';
+
+const interviewApiBaseUrl = normalizeClientApiBaseUrl(
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
+);
+
+const enterpriseSessionHeaders = {
+  companyId: 'x-enterprise-session-company-id',
+  accountId: 'x-enterprise-session-account-id',
+} as const;
 
 const mockInterviewDetails: InterviewDetail[] = [
   {
@@ -418,29 +450,64 @@ export const interviewRecentTimelineItems: InterviewTimelineItem[] = [
   },
 ];
 
-export function listInterviewRecords(query: InterviewListQuery = {}): InterviewRecord[] {
-  const keyword = query.keyword?.trim();
+export function createEnterpriseInterviewSessionContext(
+  session: EnterpriseSession,
+): EnterpriseInterviewSessionContext {
+  return {
+    companyId: session.company.id,
+    accountId: session.account.id,
+  };
+}
+
+export async function listInterviewRecords(
+  query: InterviewListQuery = {},
+  sessionContext?: EnterpriseInterviewSessionContext,
+): Promise<InterviewRecord[]> {
+  if (interviewApiSource === 'api') {
+    ensureEnterpriseInterviewSessionContext(sessionContext);
+    return listInterviewRecordsFromApi(query, sessionContext);
+  }
+
+  await waitForMockLatency();
 
   return mockInterviewDetails
     .map(toInterviewRecord)
-    .filter((record) => {
-      const matchesKeyword = keyword
-        ? [record.candidateName, record.jobTitle, record.owner].some((value) => value.includes(keyword))
-        : true;
-      const matchesStatus = query.status && query.status !== 'all' ? record.status === query.status : true;
-      const matchesMethod = query.method && query.method !== 'all' ? record.method === query.method : true;
-
-      return matchesKeyword && matchesStatus && matchesMethod;
-    });
+    .filter((record) => matchesInterviewQuery(record, query));
 }
 
-export function getInterviewDetail(interviewId: string): InterviewDetail {
+export async function getInterviewDetail(
+  interviewId: string,
+  sessionContext?: EnterpriseInterviewSessionContext,
+): Promise<InterviewDetail> {
+  if (interviewApiSource === 'api') {
+    ensureEnterpriseInterviewSessionContext(sessionContext);
+    const detail = await requestEnterpriseInterviewApi<EnterpriseInterviewDetailDto>(
+      `/enterprise/interviews/${interviewId}`,
+      {
+        method: 'GET',
+        cache: 'no-store',
+        sessionContext,
+      },
+    );
+    return fromEnterpriseInterviewDetailDto(detail);
+  }
+
+  await waitForMockLatency();
+
   const detail = mockInterviewDetails.find((item) => item.interviewId === interviewId);
   if (!detail) {
     throw new Error('面试详情不存在');
   }
 
   return detail;
+}
+
+export function mapEnterpriseInterviewDtoForTypecheck(dto: EnterpriseInterviewDetailDto): InterviewDetail {
+  return fromEnterpriseInterviewDetailDto(dto);
+}
+
+export function getInterviewReadSource(): 'api' | 'mock' {
+  return interviewApiSource;
 }
 
 export function getInterviewStatusPresentation(status: InterviewStatus): InterviewStatusPresentation {
@@ -565,6 +632,152 @@ export function isReinvitableInterviewStatus(status: InterviewStatus): boolean {
   return reinvitableInterviewStatuses.has(status);
 }
 
+function ensureEnterpriseInterviewSessionContext(
+  sessionContext: EnterpriseInterviewSessionContext | undefined,
+): asserts sessionContext is EnterpriseInterviewSessionContext {
+  if (!sessionContext?.companyId || !sessionContext.accountId) {
+    throw new Error('企业登录态失效，请重新登录后再查看面试');
+  }
+}
+
+async function listInterviewRecordsFromApi(
+  query: InterviewListQuery,
+  sessionContext: EnterpriseInterviewSessionContext,
+): Promise<InterviewRecord[]> {
+  const queryParams = buildEnterpriseInterviewApiListQuery(query);
+  const data = await requestEnterpriseInterviewApi<PageResponseDto<EnterpriseInterviewListItemDto>>(
+    `/enterprise/interviews?${queryParams.toString()}`,
+    {
+      method: 'GET',
+      cache: 'no-store',
+      sessionContext,
+    },
+  );
+
+  return data.items
+    .map(fromEnterpriseInterviewListItemDto)
+    .filter((record) => matchesInterviewQuery(record, query));
+}
+
+export function buildEnterpriseInterviewApiListQuery(query: InterviewListQuery): URLSearchParams {
+  const queryParams = new URLSearchParams({
+    page: '1',
+    pageSize: '50',
+    _: String(Date.now()),
+  });
+
+  appendTrimmedQueryParam(queryParams, 'keyword', query.keyword);
+  appendSelectQueryParam(queryParams, 'status', query.status);
+
+  return queryParams;
+}
+
+async function requestEnterpriseInterviewApi<T>(
+  path: string,
+  init: RequestInit & { sessionContext: EnterpriseInterviewSessionContext },
+): Promise<T> {
+  const { sessionContext, ...requestInit } = init;
+  const response = await fetch(resolveEnterpriseInterviewApiUrl(path), {
+    ...requestInit,
+    headers: {
+      'content-type': 'application/json',
+      [enterpriseSessionHeaders.companyId]: sessionContext.companyId,
+      [enterpriseSessionHeaders.accountId]: sessionContext.accountId,
+      ...requestInit.headers,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(await resolveEnterpriseInterviewApiErrorMessage(response));
+  }
+
+  const payload = await response.json() as InterviewApiResponse<T>;
+  if (!payload.success) {
+    throw new Error(toReadableEnterpriseInterviewApiError(payload.error?.message ?? '面试接口返回失败'));
+  }
+  if (payload.data === undefined) {
+    throw new Error('面试接口缺少 data 字段');
+  }
+
+  return payload.data;
+}
+
+function fromEnterpriseInterviewListItemDto(dto: EnterpriseInterviewListItemDto): InterviewRecord {
+  const interviewId = dto.interviewId;
+  if (!interviewId) {
+    throw new Error('面试接口缺少 interviewId');
+  }
+
+  const detail = getMockInterviewDetail(interviewId);
+  return {
+    interviewId,
+    candidateName: dto.candidate?.name ?? detail?.candidateName ?? '未命名求职者',
+    jobTitle: dto.job?.title ?? detail?.jobTitle ?? '未命名职位',
+    method: normalizeInterviewMethod(dto.contactMethod ?? detail?.method),
+    scheduledAt: formatInterviewDateTime(dto.scheduledAt ?? detail?.scheduledAt),
+    status: dto.status,
+    owner: detail?.owner ?? '企业招聘负责人',
+    round: detail?.round ?? '待补充',
+  };
+}
+
+function fromEnterpriseInterviewDetailDto(dto: EnterpriseInterviewDetailDto): InterviewDetail {
+  const interviewId = dto.interviewId;
+  if (!interviewId) {
+    throw new Error('面试详情接口缺少 interviewId');
+  }
+
+  const detail = getMockInterviewDetail(interviewId);
+  const latestHistory = dto.statusHistory.at(-1);
+
+  return {
+    interviewId,
+    candidateName: dto.candidate?.name ?? detail?.candidateName ?? '未命名求职者',
+    jobTitle: dto.job?.title ?? detail?.jobTitle ?? '未命名职位',
+    companyName: dto.company?.companyName ?? detail?.companyName ?? '企业信息待补充',
+    owner: detail?.owner ?? '企业招聘负责人',
+    interviewerName: dto.contactName ?? detail?.interviewerName ?? detail?.contactName ?? '待补充',
+    interviewerMobile: dto.contactPhone ?? detail?.interviewerMobile ?? detail?.contactPhone ?? '待补充',
+    method: normalizeInterviewMethod(dto.contactMethod ?? detail?.method),
+    scheduledAt: formatInterviewDateTime(dto.scheduledAt ?? detail?.scheduledAt),
+    status: dto.status,
+    round: detail?.round ?? '待补充',
+    locationLabel: dto.addressOrLink ?? detail?.locationLabel ?? '待补充',
+    contactName: dto.contactName ?? detail?.contactName ?? '待补充',
+    contactPhone: dto.contactPhone ?? detail?.contactPhone ?? '待补充',
+    remark: dto.remark ?? detail?.remark ?? '暂无备注',
+    statusDescription: interviewStatusMeta[dto.status].description,
+    latestNote: latestHistory?.remark ?? detail?.latestNote ?? '暂无最近动态',
+    history: dto.statusHistory?.length
+      ? dto.statusHistory.map(fromInterviewStatusHistoryDto)
+      : (detail?.history ?? []),
+  };
+}
+
+function fromInterviewStatusHistoryDto(history: InterviewStatusHistoryDto): InterviewTimelineItem {
+  return {
+    key: history.historyId,
+    status: history.toStatus,
+    occurredAt: formatInterviewDateTime(history.createdAt),
+    content: history.remark?.trim() || buildInterviewHistoryContent(history.toStatus),
+  };
+}
+
+function buildInterviewHistoryContent(status: InterviewStatus): string {
+  return `面试状态更新为${interviewStatusLabelMap[status]}。`;
+}
+
+function matchesInterviewQuery(record: InterviewRecord, query: InterviewListQuery): boolean {
+  const keyword = query.keyword?.trim();
+  const matchesKeyword = keyword
+    ? [record.candidateName, record.jobTitle, record.owner].some((value) => value.includes(keyword))
+    : true;
+  const matchesStatus = query.status && query.status !== 'all' ? record.status === query.status : true;
+  const matchesMethod = query.method && query.method !== 'all' ? record.method === query.method : true;
+
+  return matchesKeyword && matchesStatus && matchesMethod;
+}
+
 function toInterviewRecord(detail: InterviewDetail): InterviewRecord {
   return {
     interviewId: detail.interviewId,
@@ -576,6 +789,47 @@ function toInterviewRecord(detail: InterviewDetail): InterviewRecord {
     owner: detail.owner,
     round: detail.round,
   };
+}
+
+function getMockInterviewDetail(interviewId: string): InterviewDetail | undefined {
+  return mockInterviewDetails.find((item) => item.interviewId === interviewId);
+}
+
+function normalizeInterviewMethod(value: string | InterviewMethod | undefined): InterviewMethod {
+  switch (value) {
+    case 'online':
+    case 'video':
+      return 'video';
+    case 'onsite':
+      return 'onsite';
+    case 'phone':
+      return 'phone';
+    default:
+      return 'video';
+  }
+}
+
+function appendTrimmedQueryParam(queryParams: URLSearchParams, key: string, value: string | undefined): boolean {
+  const normalizedValue = value?.trim();
+  if (!normalizedValue) {
+    return false;
+  }
+
+  queryParams.set(key, normalizedValue);
+  return true;
+}
+
+function appendSelectQueryParam(
+  queryParams: URLSearchParams,
+  key: string,
+  value: string | 'all' | undefined,
+): boolean {
+  if (!value || value === 'all') {
+    return false;
+  }
+
+  queryParams.set(key, value);
+  return true;
 }
 
 function toAntdTagColor(tone: StatusTone): string {
@@ -610,6 +864,64 @@ function isInterviewScheduledToday(scheduledAt: string): boolean {
   return scheduledAt.startsWith(getCurrentLocalDate());
 }
 
+function normalizeClientApiBaseUrl(value: string | undefined): string {
+  if (!value) {
+    return '';
+  }
+
+  const baseUrl = value.replace(/\/$/, '');
+  if (baseUrl.endsWith('/api/v1')) {
+    return baseUrl;
+  }
+
+  return baseUrl.endsWith('/api') ? `${baseUrl}/v1` : `${baseUrl}/api/v1`;
+}
+
+function resolveEnterpriseInterviewApiUrl(path: string): string {
+  const apiPath = path.startsWith('/') ? path : `/${path}`;
+  return interviewApiBaseUrl ? `${interviewApiBaseUrl}${apiPath}` : `/api/v1${apiPath}`;
+}
+
+async function resolveEnterpriseInterviewApiErrorMessage(response: Response): Promise<string> {
+  try {
+    const payload = await response.json() as { message?: string; error?: { message?: string } };
+    return toReadableEnterpriseInterviewApiError(
+      payload.error?.message ?? payload.message ?? `面试接口请求失败：${response.status}`,
+    );
+  } catch {
+    return `面试接口请求失败：${response.status}`;
+  }
+}
+
+function toReadableEnterpriseInterviewApiError(message: string): string {
+  const normalizedMessage = message.toLowerCase();
+  if (
+    normalizedMessage.includes('internal server error')
+    || normalizedMessage.includes('failed to fetch')
+    || message.includes('500')
+  ) {
+    return '系统错误';
+  }
+
+  if (message.includes('scope') || message.includes('登录态')) {
+    return '请重新登录';
+  }
+
+  if (message.includes('not found') || message.includes('404')) {
+    return '面试不存在';
+  }
+
+  return '加载失败';
+}
+
+function formatInterviewDateTime(value: string | undefined): string {
+  if (!value) {
+    return '待安排';
+  }
+
+  return value.replace('T', ' ').replace(/\.\d{3}Z$/, '');
+}
+
 function formatMockInterviewDate(dayOffset: number, time: string): string {
   const date = new Date();
   date.setDate(date.getDate() + dayOffset);
@@ -625,4 +937,10 @@ function formatDate(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+function waitForMockLatency(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, 120);
+  });
 }

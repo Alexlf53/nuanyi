@@ -9,7 +9,7 @@ export default function InterviewsPage() {
       activeHref="/interviews"
       requiredPermission={EnterprisePermissionCode.InterviewView}
     >
-      <InterviewsManagementBoard />
+      {(session) => <InterviewsManagementBoard session={session} />}
     </ProtectedEnterprisePage>
   );
 }
