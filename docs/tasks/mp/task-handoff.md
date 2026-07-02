@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `refactor/mp-page-presentation-split-20260702` |
-| 当前主线 | 小程序健康闸口展示组件拆分任务包 |
-| 当前任务 | `MP-APPLICATION-DETAIL-PRESENTATION-SPLIT-01 投递详情展示拆分` |
-| 任务状态 | 已完成：健康闸口展示组件拆分任务包共 3 个小步提交：`1185973` 拆记录页展示组件，`records/index.vue` 从 386 行降到 180 行；`5053af8` 拆职位页展示组件，`jobs/index.vue` 从 369 行降到 80 行；`d5024c2` 拆投递详情展示组件，`applications/detail.vue` 从 345 行降到 130 行；动作仍由页面 handler 调用 adapter，不改状态机；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 当前分支 | `refactor/mp-profile-accessibility-health-20260702` |
+| 当前主线 | 小程序 Profile 拆分与可访问性/空态 guard 健康闸口 |
+| 当前任务 | `MP-PROFILE-PAGE-PRESENTATION-SPLIT-02 Profile 展示拆分续刀` |
+| 任务状态 | 进行中：从 `origin/main` `654d48b` 新建小程序分支；已完成 Profile 普通账户卡、简历卡、大字模式视图拆分，`profile/index.vue` 从 381 行降到 105 行；页面继续保留 adapter、导航、状态和弹窗；组件只做展示和 emit；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,55 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-PROFILE-PAGE-PRESENTATION-SPLIT-02 Profile 展示拆分续刀
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+老梁派工要求在固定工位 `/Users/hada6/.codex/worktrees/44ee/MVP` 内，从最新 `origin/main` / 本地 `main` 切分支 `refactor/mp-profile-accessibility-health-20260702`，继续巡查 `apps/mp/src/pages/profile` 和我的页相关大组件，做展示组件拆分。页面保留 adapter/导航/状态，组件只做展示和 emit。
+
+边界：
+
+1. 不改 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
+2. 不新增状态机，不接残疾人认证真实 API。
+3. 页面不得直连 `uni.request` 或拼 `/api/v1`。
+4. 不展示平台线索池状态，不出现 `no_show/爽约/已爽约`。
+5. 不批量删除文件。
+
+### 2. 实际改动
+
+1. `apps/mp/src/components/profile/ProfileAccountCard.vue`
+   - 承接普通模式头像、姓名、实名/残疾人认证 pending badge 展示。
+2. `apps/mp/src/components/profile/ProfileResumeCard.vue`
+   - 承接普通模式简历完整度、进度条和说明文案。
+3. `apps/mp/src/components/profile/ProfileLargeModeView.vue`
+   - 承接大字模式账户卡、投递记录/面试通知快捷入口、残疾人认证入口、常用功能列表和大字模式开关。
+   - 只 emit `actionTap`、`certificationTap`、`largeTextTap`、`toggleLargeText`，导航和开关仍由页面处理。
+4. `apps/mp/src/pages/profile/index.vue`
+   - 保留 `profile-adapter`、`runMockNavigation`、`useLargeText`、toast、弹层状态。
+   - 行数从 381 行降到 105 行。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-adapter-facade-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+```
+
+结果：通过。
+
+### 4. 风险和后续
+
+1. 本刀只做展示拆分，未改主 tab、消息入口、残疾人认证入口文案或导航逻辑。
+2. 本刀未跑 `build:mp-weixin`，整包收口前统一跑完整验证并重建预览目录。
+3. 下一刀补可访问性/空态 source guard，覆盖新增拆分组件。
 
 ## MP-RECORDS-PAGE-COMPONENT-SPLIT-01 记录页组件拆分
 
