@@ -124,10 +124,10 @@
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小习 | `API-APPLICATION-STATUS-PRISMA-WRITE-01` | 只做企业 mark suitable/not suitable 和 invite interview 的 application update/status history/interview/interview status history Prisma transaction；不混平台线索动作、RBAC/session、foundation audit-log、残疾人认证契约或 shared-kernel 状态/DTO 变更。 |
+| 小习 | `API-RESUME-LEAD-PRISMA-CONTRACT-SPLIT-02`、`API-RESUME-LEAD-SOURCE-GUARD-COVERAGE-01`、`API-HEALTH-GATE-HANDOFF-02` | 继续健康闸口优化：拆 `resume-lead-prisma-contract.test.ts` 二级测试/fixture/support，补 source guard 覆盖，不改 runtime、不改 Prisma schema/migration、不碰 shared-kernel 状态/DTO。完成后再回到企业投递动作 Prisma 写事务。 |
 | 小蒋 | `ENTERPRISE-INTERVIEW-REINVITE-CONTRACT-PREP-01` | 梳理再次邀约表单字段、默认值、校验、错误提示和 adapter 边界，补 UI guard/文档；不自造正式 DTO，不直连 API，不把最小兼容动作伪装成完整表单。 |
 | 小毛 | `ADMIN-LEAD-ACTION-REAL-API-PREP-01` | 做线索分配/跟进/完单真实 API 接入准备、adapter 边界、错误态和守卫；不新增线索主状态，不接残疾人认证真实 API。 |
-| 小邓 | `MP-APPLICATION-CREATE-REAL-WRITE-SMOKE-PREP-01` | 做投递 precheck/create 真实写路径的端内 smoke 准备、错误提示、重复投递/无简历/职位不可投保护和 source guard；不展示平台线索池状态，不接残疾人认证真实流程。 |
+| 小邓 | `MP-MESSAGE-PAGE-PRESENTATION-SPLIT-01`、`MP-JOB-DETAIL-PAGE-PRESENTATION-SPLIT-02`、`MP-HEALTH-GATE-HANDOFF-02` | 继续小程序健康闸口：拆消息页/职位详情页展示组件，补 source guard，页面保留 adapter/导航/状态；不改视觉口径、不直连 API、不展示平台线索池状态、不接残疾人认证真实流程。 |
 
 简历 P0 收口后的下一条业务主线：`DISABILITY-CERTIFICATION-REAL-AUDIT-01`。顺序为 API/shared-kernel 先定残疾人认证状态、DTO、权限、日志、材料访问契约，再由平台端把当前残疾人认证审核页壳接真实 API；企业端/小程序不抢先改。
 
