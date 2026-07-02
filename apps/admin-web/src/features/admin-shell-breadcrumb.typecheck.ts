@@ -71,6 +71,38 @@ adminMenuRouteItems.forEach((menuItem) => {
   }
 });
 
+const requiredFullBreadcrumbChains = {
+  '/audit/job-postings': ['审核中心', '职位发布审核'],
+  '/audit/disability-certifications': ['审核中心', '残疾证审核'],
+  '/audit/company-onboarding': ['审核中心', '企业入驻审核'],
+  '/settings/roles': ['系统设置', '角色权限'],
+  '/settings/logs': ['系统设置', '操作日志'],
+  '/settings/configs': ['系统设置', '系统配置'],
+} as const;
+
+Object.entries(requiredFullBreadcrumbChains).forEach(([route, expectedChain]) => {
+  const meta = adminRouteMeta[route as keyof typeof requiredFullBreadcrumbChains];
+  const actualChain = meta.breadcrumb.map((item) => item.title);
+
+  if (meta.breadcrumbRule !== 'section-page') {
+    throw new Error(`Admin breadcrumb must declare full section/page rule for ${route}.`);
+  }
+
+  if (actualChain.join('/') !== expectedChain.join('/')) {
+    throw new Error(`Admin breadcrumb must keep full navigation path for ${route}: ${actualChain.join(' / ')}`);
+  }
+});
+
+const explicitSingleLevelRoutes = ['/dashboard', '/leads', '/risk'] as const;
+
+explicitSingleLevelRoutes.forEach((route) => {
+  const meta = adminRouteMeta[route];
+
+  if (meta.breadcrumbRule !== 'single-level' || meta.breadcrumb.length !== 1) {
+    throw new Error(`Admin route without secondary navigation must explicitly declare single-level breadcrumb: ${route}`);
+  }
+});
+
 const routesWithClickableParent = [
   '/audit/company-onboarding',
   '/audit/job-postings',

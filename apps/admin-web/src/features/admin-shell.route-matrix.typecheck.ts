@@ -43,6 +43,10 @@ requiredAdminRoutes.forEach((route) => {
     throw new Error(`Admin route meta is incomplete: ${route}`);
   }
 
+  if (!meta.breadcrumbRule) {
+    throw new Error(`Admin route meta must declare breadcrumb rule: ${route}`);
+  }
+
   meta.breadcrumb.forEach((item: AdminBreadcrumbItem) => {
     if (!item.title.trim()) {
       throw new Error(`Admin breadcrumb title is empty: ${route}`);
@@ -75,6 +79,42 @@ clickableParentBreadcrumbRoutes.forEach((route) => {
 
   if (!parentBreadcrumb?.path || parentBreadcrumb.path === route) {
     throw new Error(`Admin breadcrumb parent must be navigable for ${route}`);
+  }
+});
+
+const expectedBreadcrumbChains = {
+  '/audit/company-onboarding': ['审核中心', '企业入驻审核'],
+  '/audit/job-postings': ['审核中心', '职位发布审核'],
+  '/audit/disability-certifications': ['审核中心', '残疾证审核'],
+  '/settings/roles': ['系统设置', '角色权限'],
+  '/settings/logs': ['系统设置', '操作日志'],
+  '/settings/configs': ['系统设置', '系统配置'],
+} as const;
+
+Object.entries(expectedBreadcrumbChains).forEach(([route, expectedChain]) => {
+  const meta = adminRouteMeta[route as keyof typeof expectedBreadcrumbChains];
+  const actualChain = meta.breadcrumb.map((item) => item.title);
+
+  if (meta.breadcrumbRule !== 'section-page') {
+    throw new Error(`Admin route must declare section-page breadcrumb rule: ${route}`);
+  }
+
+  if (actualChain.join('/') !== expectedChain.join('/')) {
+    throw new Error(`Admin route breadcrumb chain is incomplete for ${route}: ${actualChain.join(' / ')}`);
+  }
+
+  if (actualChain.length < 2) {
+    throw new Error(`Admin route must not collapse section/page breadcrumb into one segment: ${route}`);
+  }
+});
+
+const explicitSingleLevelRoutes = ['/dashboard', '/leads', '/risk'] as const;
+
+explicitSingleLevelRoutes.forEach((route) => {
+  const meta = adminRouteMeta[route];
+
+  if (meta.breadcrumbRule !== 'single-level' || meta.breadcrumb.length !== 1) {
+    throw new Error(`Admin single-level route must explicitly keep one breadcrumb segment: ${route}`);
   }
 });
 

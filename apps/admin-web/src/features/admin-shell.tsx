@@ -24,6 +24,7 @@ export const adminRouteMatrix = [
     key: 'dashboard',
     title: '平台工作台',
     breadcrumb: [{ title: '工作台' }],
+    breadcrumbRule: 'single-level',
     menu: null,
   },
   {
@@ -31,6 +32,7 @@ export const adminRouteMatrix = [
     key: 'dashboard',
     title: '平台工作台',
     breadcrumb: [{ title: '工作台' }],
+    breadcrumbRule: 'single-level',
     menu: { section: 'primary', label: '工作台', icon: <DashboardOutlined /> },
   },
   {
@@ -38,6 +40,7 @@ export const adminRouteMatrix = [
     key: 'audit',
     title: '审核中心',
     breadcrumb: [{ title: '审核中心' }],
+    breadcrumbRule: 'section-root',
     menu: null,
   },
   {
@@ -45,6 +48,7 @@ export const adminRouteMatrix = [
     key: 'company-onboarding-audit',
     title: '企业入驻审核',
     breadcrumb: [{ title: '审核中心', path: '/audit' }, { title: '企业入驻审核' }],
+    breadcrumbRule: 'section-page',
     menu: { section: 'audit', label: '企业入驻审核' },
   },
   {
@@ -52,6 +56,7 @@ export const adminRouteMatrix = [
     key: 'job-posting-audit',
     title: '职位发布审核',
     breadcrumb: [{ title: '审核中心', path: '/audit' }, { title: '职位发布审核' }],
+    breadcrumbRule: 'section-page',
     menu: { section: 'audit', label: '职位发布审核' },
   },
   {
@@ -59,6 +64,7 @@ export const adminRouteMatrix = [
     key: 'disability-certification-audit',
     title: '残疾证审核',
     breadcrumb: [{ title: '审核中心', path: '/audit' }, { title: '残疾证审核' }],
+    breadcrumbRule: 'section-page',
     menu: { section: 'audit', label: '残疾证审核' },
   },
   {
@@ -66,6 +72,7 @@ export const adminRouteMatrix = [
     key: 'leads',
     title: '投递线索池',
     breadcrumb: [{ title: '投递线索池' }],
+    breadcrumbRule: 'single-level',
     menu: { section: 'primary', label: '投递线索池', icon: <TeamOutlined /> },
   },
   {
@@ -73,6 +80,7 @@ export const adminRouteMatrix = [
     key: 'risk',
     title: '风控中心',
     breadcrumb: [{ title: '风控中心' }],
+    breadcrumbRule: 'single-level',
     menu: { section: 'primary', label: '风控中心', icon: <SafetyCertificateOutlined /> },
   },
   {
@@ -80,6 +88,7 @@ export const adminRouteMatrix = [
     key: 'roles',
     title: '角色权限',
     breadcrumb: [{ title: '系统设置', path: '/settings/roles' }, { title: '角色权限' }],
+    breadcrumbRule: 'section-page',
     menu: { section: 'settings', label: '角色权限' },
   },
   {
@@ -87,6 +96,7 @@ export const adminRouteMatrix = [
     key: 'logs',
     title: '操作日志',
     breadcrumb: [{ title: '系统设置', path: '/settings/roles' }, { title: '操作日志' }],
+    breadcrumbRule: 'section-page',
     menu: { section: 'settings', label: '操作日志' },
   },
   {
@@ -94,6 +104,7 @@ export const adminRouteMatrix = [
     key: 'configs',
     title: '系统配置',
     breadcrumb: [{ title: '系统设置', path: '/settings/roles' }, { title: '系统配置' }],
+    breadcrumbRule: 'section-page',
     menu: { section: 'settings', label: '系统配置' },
   },
 ] as const;
@@ -106,14 +117,15 @@ export type AdminBreadcrumbItem = {
   path?: AdminRoutePath;
 };
 
-export type AdminRouteMeta = Pick<AdminRoute, 'key' | 'title'> & {
+export type AdminRouteMeta = Pick<AdminRoute, 'key' | 'breadcrumbRule'> & {
+  title: string;
   breadcrumb: readonly AdminBreadcrumbItem[];
 };
 
 export const adminRouteMeta = adminRouteMatrix.reduce(
-  (meta, { path, key, title, breadcrumb }) => ({
+  (meta, { path, key, title, breadcrumb, breadcrumbRule }) => ({
     ...meta,
-    [path]: { key, title, breadcrumb },
+    [path]: { key, title, breadcrumb, breadcrumbRule },
   }),
   {} as Record<AdminRoutePath, AdminRouteMeta>,
 );
@@ -172,7 +184,15 @@ const menuItems = [
 
 function getActiveRoute(pathname: string) {
   if (pathname.startsWith('/audit/company-onboarding/')) {
-    return adminRouteMeta['/audit/company-onboarding'];
+    return {
+      ...adminRouteMeta['/audit/company-onboarding'],
+      title: '企业入驻审核详情',
+      breadcrumb: [
+        { title: '审核中心', path: '/audit' },
+        { title: '企业入驻审核', path: '/audit/company-onboarding' },
+        { title: '审核详情' },
+      ],
+    } satisfies AdminRouteMeta;
   }
 
   return adminRouteMeta[pathname as keyof typeof adminRouteMeta] ?? adminRouteMeta['/'];

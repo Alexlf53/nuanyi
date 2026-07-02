@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 17:58 CST
+更新日期：2026-07-02 18:15 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端全局 UI 规范收口 |
 | 当前任务 | `ADMIN-BREADCRUMB-CLICKABLE-TITLE-CLEANUP-01` |
-| 任务状态 | 已完成 clickable breadcrumb 与重复页面标题清理，验证通过，admin-web 3003 已重启并保持运行 |
+| 任务状态 | 已追加完整路径面包屑纠偏，验证通过，admin-web 3003 已重启并保持运行 |
 
 ## ADMIN-BREADCRUMB-CLICKABLE-TITLE-CLEANUP-01
 
@@ -101,6 +101,79 @@ curl -I --max-time 5 http://127.0.0.1:3003/leads
 2. `/settings/*` 暂无独立 `/settings` 总览页，父级“系统设置”点击落到现有设置入口 `/settings/roles`；后续如补设置总览，可只更新路由矩阵 path。
 
 Git 状态：本轮改动待提交；提交后保持分支 clean，等待老梁合入主线。
+
+### 2026-07-02 18:15 CST 纠偏补充：完整路径面包屑
+
+纠偏背景：用户确认上一轮“父级 / 当前页”规则不完整。平台端需按完整导航链路展示面包屑：有侧栏分组的页面使用“一级菜单 / 二级菜单”，动态详情/操作页再追加“页面名称”；无二级分组的一级菜单页必须显式声明单级规则，不随意造中间层。
+
+本次追加改动：
+
+1. `adminRouteMatrix` 增加 `breadcrumbRule`：
+   - `section-page`：有一级菜单/二级菜单的完整链路，例如审核中心、系统设置。
+   - `section-root`：分组根路由，例如 `/audit`。
+   - `single-level`：无二级导航的一级入口，例如工作台、投递线索池、风控中心。
+2. 企业入驻审核详情动态路由 `/audit/company-onboarding/[auditTaskId]` 生成三段链路：
+   - `审核中心 / 企业入驻审核 / 审核详情`
+   - 前两级可点击，末级 `aria-current="page"`。
+3. `admin-shell.route-matrix.typecheck.ts` 与 `admin-shell-breadcrumb.typecheck.ts` 增强 guard：
+   - 校验 `/audit/job-postings`、`/audit/disability-certifications`、`/audit/company-onboarding`、`/settings/roles`、`/settings/logs`、`/settings/configs` 的完整链路。
+   - 防止有二级归属的页面退化成单段或丢掉中间层。
+   - 校验 `/dashboard`、`/leads`、`/risk` 必须显式声明单级规则。
+
+重点页面最终 breadcrumb：
+
+1. `/dashboard`：`工作台`（单级入口，无二级导航）。
+2. `/audit/job-postings`：`审核中心 / 职位发布审核`。
+3. `/audit/disability-certifications`：`审核中心 / 残疾证审核`。
+4. `/audit/company-onboarding`：`审核中心 / 企业入驻审核`。
+5. `/audit/company-onboarding/[auditTaskId]`：`审核中心 / 企业入驻审核 / 审核详情`。
+6. `/leads`：`投递线索池`（单级入口，无二级导航）。
+7. `/settings/roles`：`系统设置 / 角色权限`。
+8. `/settings/logs`：`系统设置 / 操作日志`。
+9. `/settings/configs`：`系统设置 / 系统配置`。
+
+追加验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3003/dashboard
+curl -I --max-time 5 http://127.0.0.1:3003/audit/job-postings
+curl -I --max-time 5 http://127.0.0.1:3003/audit/disability-certifications
+curl -I --max-time 5 http://127.0.0.1:3003/audit/company-onboarding
+curl -I --max-time 5 http://127.0.0.1:3003/leads
+curl -I --max-time 5 http://127.0.0.1:3003/settings/roles
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+5. `/dashboard` HTTP 200：通过。
+6. `/audit/job-postings` HTTP 200：通过。
+7. `/audit/disability-certifications` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/leads` HTTP 200：通过。
+10. `/settings/roles` HTTP 200：通过。
+
+服务状态：
+
+1. 已重启当前 worktree admin-web 服务。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`6197`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+5. 服务保持运行，未停止。
+
+风险/依赖：
+
+1. `/settings/*` 暂无独立 `/settings` 总览页，一级“系统设置”点击落到现有默认子页 `/settings/roles`；后续如补设置总览，只需改 route matrix 的父级 path。
+2. `/dashboard`、`/leads`、`/risk` 当前是一级入口，guard 已要求显式声明 `single-level`，避免被误判为漏掉二级。
+
+Git 状态：追加修正待提交；提交后保持分支 clean，等待老梁合入主线。
 
 ## ADMIN-DISABILITY-CERT-AUDIT-TABS-ACTIONS-UX-01
 
