@@ -21,6 +21,14 @@
 
 任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `fix/enterprise-clickable-breadcrumb-title-cleanup-20260702` 上完成可点击面包屑统一、页面内重复标题移除和企业端 breadcrumb/title 静态 guard，未改 API/shared-kernel/平台端/小程序。
 
+追加纠偏说明：
+
+1. 老梁在 `24319b6 fix(enterprise-web): standardize clickable breadcrumbs` 后追加要求：面包屑不能只显示“父级 / 当前页”，必须补成完整导航链路。
+2. 本轮已在同一任务分支继续修正为：
+   - 发布职位：`职位管理 / 职位列表 / 发布职位`
+   - 编辑职位：`职位管理 / 职位列表 / 编辑职位`
+3. 同类规则适用于有二级菜单的页面：统一展示 `一级菜单 / 二级菜单 / 当前页面名称`；无二级菜单的页面保持 `一级菜单 / 页面名称`。
+
 前置收口说明：
 
 1. 老梁要求先确认此前菜单二级化、地址摘要、地址单选“使用”和选中高亮的改动是否已提交。
@@ -48,6 +56,7 @@
    - 新增 `getVisibleNavigationLeafItems`、`getActiveNavigationLeafItem`、`buildEnterpriseBreadcrumbItems`。
    - 面包屑文案统一消费企业端导航配置，保持与左侧菜单一致。
    - 刚改的二级菜单 `职位管理 / 职位列表 / 职位简历` 已纳入统一 breadcrumb 来源。
+   - 追加纠偏后，带 `pageTitle` 的二级菜单页面不再只显示“父级 / 动作页”，而是统一补全成“一级菜单 / 二级菜单 / 页面名称”。
 2. 企业端 Shell 面包屑可点击：
    - `apps/enterprise-web/src/features/enterprise-shell/enterprise-shell.tsx`
    - Header 面包屑改为统一从 navigation helper 构建。
@@ -60,6 +69,9 @@
 4. 发布/编辑职位页去重复标题：
    - `apps/enterprise-web/src/features/enterprise-pages/jobs/job-publish-page.tsx`
    - 移除表单区顶部可见 `发布职位 / 编辑职位` 标题，只保留 breadcrumb 和 `sr-only h1`。
+   - 对应 breadcrumb 现在分别为：
+     - 发布职位：`职位管理 / 职位列表 / 发布职位`
+     - 编辑职位：`职位管理 / 职位列表 / 编辑职位`
 5. 职位列表页去重复标题：
    - `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
    - 去掉顶部主列表卡 `title="职位列表"`，改为仅保留卡内内容和 `sr-only h1`。
@@ -105,11 +117,18 @@
 1. 前级 breadcrumb 必须可点击并导航到对应页面。
 2. 当前页末级 breadcrumb 不可点击，使用 `aria-current="page"`。
 3. 面包屑文案统一来自企业端导航配置，不在页面单独硬编码点击逻辑。
-4. 有二级菜单的页面按父级/当前页两级展示，例如：
+4. 有二级菜单的页面统一按完整链路展示“一级菜单 / 二级菜单 / 当前页面名称”，例如：
    - `职位管理 / 职位列表`
    - `职位管理 / 职位简历`
    - `职位管理 / 发布职位`
    - `职位管理 / 编辑职位`
+5. 追加纠偏后，上述动作页示例统一补全为：
+   - `职位管理 / 职位列表 / 发布职位`
+   - `职位管理 / 职位列表 / 编辑职位`
+6. 点击规则：
+   - 一级菜单如果本身没有独立落地页，则点击到默认子页；当前 `职位管理` 点击回 `/jobs`
+   - 二级菜单必须点击回对应列表页；当前 `职位列表` 点击回 `/jobs`，`职位简历` 点击回 `/applications`
+   - 末级当前页只做当前位置表达，不可点击
 
 未触碰：
 
@@ -134,6 +153,11 @@
    - `Enterprise clickable breadcrumb/title cleanup guard passed.`
 3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/dashboard`、`/jobs`、`/jobs/new`、`/jobs/[jobId]/edit`、`/applications`、`/interviews`、`/company`、`/settings/accounts`、`/settings/roles` 路由正常生成。
 4. `git diff --check`：通过。
+5. 追加纠偏后补充验证：
+   - `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+   - `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含 `Enterprise clickable breadcrumb/title cleanup guard passed.`。
+   - `pnpm --filter @nuanyi/enterprise-web build`：通过。
+   - `git diff --check`：通过。
 
 服务状态：
 
@@ -149,13 +173,18 @@
    - `http://127.0.0.1:3102/jobs/job-1/edit`：HTTP 200
    - `http://127.0.0.1:3102/applications`：HTTP 200
    - `http://127.0.0.1:3102/dashboard`：HTTP 200
-4. 当前临时服务保持运行，供组长继续验收本轮 breadcrumb/title 收口；本轮回复不会再提前停服。
+4. 追加纠偏后复查：
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/jobs/new`：HTTP 200
+   - `http://127.0.0.1:3102/jobs/job-1/edit`：HTTP 200
+5. 当前临时服务保持运行，供组长继续验收本轮 breadcrumb/title 收口；本轮回复不会再提前停服。
 
 风险和后续：
 
 1. 本轮只统一了企业端当前导航矩阵覆盖到的页面；后续若新增企业端路由，需同步纳入 `enterprise-navigation.ts`，否则 breadcrumb 会回退到 fallback。
 2. `PageSection` 现已不再接受 `breadcrumb` prop，后续新增页面不得把页面级 breadcrumb 再写回内容区；如需例外必须单开规范任务。
 3. 当前二级 breadcrumb 对发布/编辑职位使用 `pageTitle` 补末级文案，后续如果产品要求更细粒度动态标题，应继续沿用 Shell helper，不要各页硬编码。
+4. 当前完整链路规则依赖导航配置定义“默认子页”；若后续某一级菜单新增真正落地首页，需要同步更新 navigation helper 的 parent href 规则。
 
 ## 2026-07-02 `ENTERPRISE-JOB-PUBLISH-PAGE-AUTH-ADDRESS-UX-01` 企业端职位发布页认证/地址/Tab 样式收口
 

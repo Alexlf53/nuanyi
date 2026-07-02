@@ -14,6 +14,8 @@ const files = {
   interviewsBoard: 'src/features/enterprise-pages/interviews-management-board.tsx',
   rolesBoard: 'src/features/enterprise-pages/roles-management-board.tsx',
   companyPage: 'src/app/company/page.tsx',
+  jobsNewPage: 'src/app/jobs/new/page.tsx',
+  jobsEditPage: 'src/app/jobs/[jobId]/edit/page.tsx',
 };
 
 const source = Object.fromEntries(
@@ -31,6 +33,8 @@ for (const requiredToken of [
   '职位管理',
   '职位列表',
   '职位简历',
+  'currentPageMatchesLeaf',
+  "{ key: activeItem.key, label: activeItem.label, href: activeItem.href }",
 ]) {
   if (!source.navigation.includes(requiredToken)) {
     violations.push(`enterprise-navigation.ts must include "${requiredToken}".`);
@@ -95,6 +99,44 @@ if (!source.jobsBoard.includes('<h1 className="sr-only">职位列表</h1>')) {
 
 if (!source.companyPage.includes('pageTitle="企业认证"')) {
   violations.push('company/page.tsx must align the breadcrumb title to "企业认证".');
+}
+
+for (const requiredToken of [
+  'activeHref="/jobs"',
+  'pageTitle="发布职位"',
+]) {
+  if (!source.jobsNewPage.includes(requiredToken)) {
+    violations.push(`/jobs/new breadcrumb contract must include "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  '职位管理',
+  '职位列表',
+  '发布职位',
+]) {
+  if (!source.navigation.includes(requiredToken) && !source.jobsNewPage.includes(requiredToken)) {
+    violations.push(`/jobs/new breadcrumb labels must include "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  'activeHref="/jobs"',
+  'pageTitle="编辑职位"',
+]) {
+  if (!source.jobsEditPage.includes(requiredToken)) {
+    violations.push(`/jobs/[jobId]/edit breadcrumb contract must include "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  '职位管理',
+  '职位列表',
+  '编辑职位',
+]) {
+  if (!source.navigation.includes(requiredToken) && !source.jobsEditPage.includes(requiredToken)) {
+    violations.push(`/jobs/[jobId]/edit breadcrumb labels must include "${requiredToken}".`);
+  }
 }
 
 if (violations.length > 0) {

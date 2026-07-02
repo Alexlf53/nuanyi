@@ -147,34 +147,36 @@ export function buildEnterpriseBreadcrumbItems(
     return [{ key: 'fallback', label: pageTitle ?? '工作台', current: true }];
   }
 
-  if (pageTitle) {
-    if (activeItem.parentLabel) {
+  const parentBreadcrumb = activeItem.parentLabel
+    ? {
+        key: activeItem.parentKey ?? activeItem.parentLabel,
+        label: activeItem.parentLabel,
+        href: activeItem.parentHref ?? activeItem.href,
+      }
+    : undefined;
+  const currentPageMatchesLeaf = pageTitle === undefined || pageTitle === activeItem.label;
+
+  if (parentBreadcrumb) {
+    if (currentPageMatchesLeaf) {
       return [
-        {
-          key: activeItem.parentKey ?? activeItem.parentLabel,
-          label: activeItem.parentLabel,
-          href: activeItem.parentHref ?? activeItem.href,
-        },
-        { key: 'current', label: pageTitle, current: true },
+        parentBreadcrumb,
+        { key: activeItem.key, label: activeItem.label, current: true },
       ];
     }
 
     return [
+      parentBreadcrumb,
       { key: activeItem.key, label: activeItem.label, href: activeItem.href },
       { key: 'current', label: pageTitle, current: true },
     ];
   }
 
-  if (activeItem.parentLabel) {
-    return [
-      {
-        key: activeItem.parentKey ?? activeItem.parentLabel,
-        label: activeItem.parentLabel,
-        href: activeItem.parentHref ?? activeItem.href,
-      },
-      { key: activeItem.key, label: activeItem.label, current: true },
-    ];
+  if (currentPageMatchesLeaf) {
+    return [{ key: activeItem.key, label: activeItem.label, current: true }];
   }
 
-  return [{ key: activeItem.key, label: activeItem.label, current: true }];
+  return [
+    { key: activeItem.key, label: activeItem.label, href: activeItem.href },
+    { key: 'current', label: pageTitle, current: true },
+  ];
 }
