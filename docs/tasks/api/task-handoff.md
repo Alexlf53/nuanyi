@@ -14,8 +14,82 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `API-APPLICATION-LEAD-STATUS-SYNC-01` |
-| 任务状态 | 已交付企业 application 状态写事务同步 `application_leads.applicationStatus`，验证通过 |
+| 当前任务 | `API-FOUNDATION-DIAGNOSTIC-REGISTRY-PREP-01` |
+| 任务状态 | 已交付 foundation diagnostics registry 准备层，验证通过 |
+
+## 本轮交接：API-FOUNDATION-DIAGNOSTIC-REGISTRY-PREP-01（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-foundation-diagnostic-registry-prep-20260702`
+- 基线：本地 `main` 的 `a24f08d fix(api): sync application lead status writes`
+
+本轮只在 API foundation 层新增 diagnostics registry 契约/provider 准备层和对应测试；未改 `/api/v1/health` 响应 shape，未让 `foundation/health` import domain，未改 resume lead persistence 行为，未改 Prisma schema/migration，未改 shared-kernel，未改企业端/平台端/小程序，未新增业务状态/权限/DTO，未接新业务接口，未推送。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/foundation/diagnostics/diagnostics.registry.ts` | 新增 `DiagnosticItem`、`DiagnosticProvider`、`DiagnosticRegistry`、`DIAGNOSTIC_REGISTRY`、`DIAGNOSTIC_PROVIDERS` 和 `createDiagnosticRegistry`，支持同步/异步 provider 聚合收集。 |
+| `apps/api/src/modules/foundation/diagnostics/diagnostics.module.ts` | 新增 `DiagnosticsModule`，提供空 provider 列表和 registry provider，作为后续 root/app 聚合业务 diagnostic 的 foundation 落点。 |
+| `apps/api/src/modules/foundation/diagnostics/index.ts` | 导出 diagnostics registry 契约、token 和 module。 |
+| `apps/api/test/foundation-diagnostics-contract.test.ts` | 新增 contract/source test：覆盖多个 diagnostic provider 聚合、foundation diagnostics 源码不 import `modules/domain`/`../domain`、现有 `HealthController.getHealth()` 返回保持兼容。 |
+| `apps/api/package.json` | 将新增 diagnostics contract 纳入 `pnpm --filter @nuanyi/api test`。 |
+| `docs/tasks/api/task-handoff.md` | 记录本轮 registry 准备层、验证、风险和服务状态。 |
+
+### Diagnostics Registry 契约
+
+当前 foundation 契约：
+
+1. `DiagnosticItem`：`key`、`status: ok | degraded | failed`、可选 `details`。
+2. `DiagnosticProvider`：`collect(): DiagnosticItem | Promise<DiagnosticItem>`。
+3. `DiagnosticRegistry`：`collect(): Promise<DiagnosticItem[]>`。
+4. `DIAGNOSTIC_PROVIDERS` 默认是空数组，后续业务模块可在 app/root 聚合层注册 provider，避免 `foundation/health` 直接依赖 `domain`。
+
+本轮没有把 registry 接入 health 输出，因此 `/api/v1/health` 的既有字段仍是：
+
+- `ok`
+- `service`
+- `sampleStatus`
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+本轮未触碰 shared-kernel，未跑 shared-kernel typecheck/lint/build；未触碰 Prisma schema/migration，未跑 `prisma validate`。
+
+### 服务状态
+
+本轮新增 API foundation runtime module 文件，但未改 `AppModule` import、health controller 输出、路由、环境变量或 provider runtime 接线；隔离工位未重启主测 API 3001。
+
+集成到主测后通常不需要为本刀单独重启；若后续把 `DiagnosticsModule` 接入 `AppModule` 或 `/api/v1/health` 输出，则需要重启 API 3001，并验证 `GET /api/v1/health` 仍返回 200 且旧字段兼容。
+
+### 风险 / 未完成事项
+
+1. Registry 目前是准备层，默认 provider 列表为空；`RESUME_LEAD_PERSISTENCE_DIAGNOSTIC` 尚未注册进 registry，health 也尚未展示 diagnostics。
+2. Nest 多模块追加 provider 的机制本轮未做复杂封装；下一刀建议在 app/root 聚合层注册业务 diagnostic provider，继续避免 foundation 反向 import domain。
+3. `HealthController` 仍保留历史 `sampleStatus` 字段；本轮只锁住兼容，不扩修 health 语义。
+
+### 下一刀建议
+
+1. `API-FOUNDATION-DIAGNOSTIC-REGISTRY-WIRING-01`：在 root/app 聚合层接入 `DiagnosticsModule`，注册 resume lead persistence diagnostic provider，再决定 health 是否展示 diagnostics。
+2. `API-HEALTH-RESPONSE-COMPAT-DIAGNOSTICS-01`：若要扩展 `/api/v1/health`，采用 additive 字段，保留旧字段并补 HTTP smoke。
+3. `API-LEAD-PRISMA-WRITE-ACTIONS-01`：继续平台线索写事务主线，但不要和 diagnostics wiring 混在一刀。
+
+### Git 状态
+
+提交前 `git status --short --branch` 应仅包含本轮允许文件：foundation diagnostics 模块、API diagnostics contract test、`apps/api/package.json` test script 和本文档；完成 commit 后需保持 `feat/api-foundation-diagnostic-registry-prep-20260702` worktree clean。
 
 ## 本轮交接：API-APPLICATION-LEAD-STATUS-SYNC-01（2026-07-02）
 
