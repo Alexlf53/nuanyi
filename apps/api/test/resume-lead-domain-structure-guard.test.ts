@@ -1,24 +1,11 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
-function readWorkspaceFile(relativePath: string): string {
-  const candidates = [
-    resolve(process.cwd(), relativePath),
-    resolve(process.cwd(), '..', '..', relativePath),
-  ];
-  const filePath = candidates.find((candidate) => existsSync(candidate));
-
-  if (!filePath) {
-    throw new Error(`Workspace file not found: ${relativePath}`);
-  }
-
-  return readFileSync(filePath, 'utf8');
-}
-
-function countLines(source: string): number {
-  return source.split('\n').length;
-}
+import { readFileSync } from 'node:fs';
+import {
+  countLines,
+  listTypeScriptFiles,
+  readWorkspaceDirectory,
+  readWorkspaceFile,
+} from './support/source-test-support';
 
 function assertFacadeDelegates(source: string, methodName: string, delegateName: string) {
   assert.equal(
@@ -75,5 +62,16 @@ function runResumeLeadDomainStructureGuard() {
   );
 }
 
+function runFoundationBoundaryGuard() {
+  const foundationDirectory = readWorkspaceDirectory('apps/api/src/modules/foundation');
+  const foundationSources = listTypeScriptFiles(foundationDirectory).map((filePath) => readFileSync(filePath, 'utf8'));
+
+  for (const source of foundationSources) {
+    assert.equal(source.includes('modules/domain'), false);
+    assert.equal(source.includes('../domain'), false);
+  }
+}
+
 runResumeLeadDomainStructureGuard();
+runFoundationBoundaryGuard();
 console.log('resume lead domain structure guard passed');

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
 import {
   createDiagnosticRegistry,
   DiagnosticItem,
@@ -12,44 +11,11 @@ import {
   createRootDiagnosticProviders,
   RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
 } from '../src/app.diagnostics';
-
-function readWorkspaceFile(relativePath: string): string {
-  const candidates = [
-    resolve(process.cwd(), relativePath),
-    resolve(process.cwd(), '..', '..', relativePath),
-  ];
-  const filePath = candidates.find((candidate) => existsSync(candidate));
-
-  if (!filePath) {
-    throw new Error(`Workspace file not found: ${relativePath}`);
-  }
-
-  return readFileSync(filePath, 'utf8');
-}
-
-function readWorkspaceDirectory(relativePath: string): string {
-  const candidates = [
-    resolve(process.cwd(), relativePath),
-    resolve(process.cwd(), '..', '..', relativePath),
-  ];
-  const directoryPath = candidates.find((candidate) => existsSync(candidate));
-
-  if (!directoryPath) {
-    throw new Error(`Workspace directory not found: ${relativePath}`);
-  }
-
-  return directoryPath;
-}
-
-function listFiles(directoryPath: string): string[] {
-  return readdirSync(directoryPath)
-    .flatMap((entry) => {
-      const entryPath = join(directoryPath, entry);
-
-      return statSync(entryPath).isDirectory() ? listFiles(entryPath) : [entryPath];
-    })
-    .filter((filePath) => filePath.endsWith('.ts'));
-}
+import {
+  listTypeScriptFiles,
+  readWorkspaceDirectory,
+  readWorkspaceFile,
+} from './support/source-test-support';
 
 function assertDiagnosticItemShape(item: DiagnosticItem, expected: DiagnosticItem) {
   assert.deepEqual(Object.keys(item).sort(), Object.keys(expected).sort());
@@ -200,45 +166,25 @@ async function runResumeLeadPersistenceDiagnosticContract() {
 
 function runFoundationDependencyContract() {
   const diagnosticsDirectory = readWorkspaceDirectory('apps/api/src/modules/foundation/diagnostics');
-  const diagnosticsSources = listFiles(diagnosticsDirectory).map((filePath) => readFileSync(filePath, 'utf8'));
+  const diagnosticsSources = listTypeScriptFiles(diagnosticsDirectory).map((filePath) => readFileSync(filePath, 'utf8'));
+  const healthControllerSource = readWorkspaceFile('apps/api/src/modules/foundation/health/health.controller.ts');
+  const appDiagnosticsSource = readWorkspaceFile('apps/api/src/app.diagnostics.ts');
+  const appModuleSource = readWorkspaceFile('apps/api/src/app.module.ts');
 
   for (const source of diagnosticsSources) {
     assert.equal(source.includes('modules/domain'), false);
     assert.equal(source.includes('../domain'), false);
   }
 
-  assert.equal(
-    readWorkspaceFile('apps/api/src/modules/foundation/health/health.controller.ts').includes('modules/domain'),
-    false,
-  );
-  assert.equal(
-    readWorkspaceFile('apps/api/src/modules/foundation/health/health.controller.ts').includes('DIAGNOSTIC_REGISTRY'),
-    true,
-  );
-  assert.equal(
-    readWorkspaceFile('apps/api/src/app.diagnostics.ts').includes('./modules/domain/applications'),
-    true,
-  );
-  assert.equal(
-    readWorkspaceFile('apps/api/src/app.module.ts').includes('DiagnosticsModule'),
-    true,
-  );
-  assert.equal(
-    readWorkspaceFile('apps/api/src/app.module.ts').includes('ROOT_DIAGNOSTIC_PROVIDERS'),
-    true,
-  );
-  assert.equal(
-    readWorkspaceFile('apps/api/src/app.module.ts').includes('ROOT_DIAGNOSTIC_REGISTRY'),
-    true,
-  );
-  assert.equal(
-    readWorkspaceFile('apps/api/src/app.module.ts').includes('controllers: [HealthController]'),
-    true,
-  );
-  assert.equal(
-    readWorkspaceFile('apps/api/src/app.module.ts').includes('HealthModule'),
-    false,
-  );
+  assert.equal(healthControllerSource.includes('modules/domain'), false);
+  assert.equal(healthControllerSource.includes('../domain'), false);
+  assert.equal(healthControllerSource.includes('DIAGNOSTIC_REGISTRY'), true);
+  assert.equal(appDiagnosticsSource.includes('./modules/domain/applications'), true);
+  assert.equal(appModuleSource.includes('DiagnosticsModule'), true);
+  assert.equal(appModuleSource.includes('ROOT_DIAGNOSTIC_PROVIDERS'), true);
+  assert.equal(appModuleSource.includes('ROOT_DIAGNOSTIC_REGISTRY'), true);
+  assert.equal(appModuleSource.includes('controllers: [HealthController]'), true);
+  assert.equal(appModuleSource.includes('HealthModule'), false);
 }
 
 async function runHealthCompatibilityContract() {
