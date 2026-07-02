@@ -82,6 +82,9 @@ if (!reinviteFormGapPolicy.summary.includes('最小 API 兼容')) {
 if (reinviteFormGapPolicy.specPath !== 'docs/tasks/enterprise-web/interview-reinvite-form-gap-spec.md') {
   throw new Error('Interview reinvite form gap policy must point to the tracked spec document.');
 }
+if (JSON.stringify(reinviteFormGapPolicy).includes('contactName') || JSON.stringify(reinviteFormGapPolicy).includes('contactPhone')) {
+  throw new Error('Interview reinvite form gap policy must not pretend the formal reinvite request fields are already settled.');
+}
 
 const sessionContext = createEnterpriseInterviewSessionContext(createSession());
 if (sessionContext.companyId !== 'company-1' || sessionContext.accountId !== 'account-hr') {

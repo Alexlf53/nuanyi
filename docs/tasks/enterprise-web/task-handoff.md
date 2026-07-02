@@ -13,9 +13,84 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端再次邀约表单契约缺口规格 |
-| 当前任务 | `ENTERPRISE-INTERVIEW-REINVITE-FORM-GAP-SPEC-01` |
-| 任务状态 | 已补规格、轻量提示和守卫；再次邀约仍走真实 API 最小兼容，不前端假造表单契约 |
+| 当前主线 | 企业端简历 / 面试验收守卫 |
+| 当前任务 | `ENTERPRISE-RESUME-INTERVIEW-ACCEPTANCE-GUARD-01` |
+| 任务状态 | 已补回归清单与总 guard，锁住平台线索池状态隔离、九态口径、字段字典和再次邀约最小兼容边界 |
+
+## 2026-07-02 `ENTERPRISE-RESUME-INTERVIEW-ACCEPTANCE-GUARD-01` 企业端简历 / 面试验收守卫
+
+任务状态：已完成；已补企业端简历 / 面试回归清单、总 acceptance guard 和 typecheck 补强，锁住当前确认口径。
+
+基线：
+
+1. Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+2. 分支：`test/enterprise-resume-interview-acceptance-guard-20260702`
+3. 本地 `main` 已同步到老梁主线最新：`e23c7ec docs(lead): record mp merge and frontend dispatch`
+4. 企业端上一刀 `3996537` 已以 `1dd6a2c` 合入本地 `main`
+
+公共底座判断：
+
+1. 本轮只做企业端文档、guard、typecheck 和 handoff，不改 API/shared-kernel/平台端/小程序。
+2. 目标是锁住当前已确认口径，避免后续回归，不新增业务功能或状态机。
+3. 页面继续必须通过 adapter / action helper，不允许重新散落真实 endpoint、平台线索池状态或再次邀约表单字段。
+
+当前已完成改动：
+
+1. 新增回归清单：
+   - `docs/tasks/enterprise-web/resume-interview-acceptance-checklist.md`
+   - 记录企业端简历 / 面试页必须守住的验收口径：
+     - 企业端不得展示 / 驱动平台投递线索池状态
+     - 企业端不得出现 `no_show / 爽约 / 已爽约`
+     - 学历 / 工作年限字段和筛选必须继续来自集中字典
+     - `不限` 不属于求职者学历 / 工作年限枚举
+     - 再次邀约不得在前端自造正式表单字段
+     - 页面不得直接 `fetch` 或散落真实 endpoint
+2. 新增 source guard：
+   - `apps/enterprise-web/scripts/verify-resume-interview-acceptance-guard.mjs`
+   - 集中扫描企业端简历 / 面试页、adapter、typecheck：
+     - 卡住平台线索池 token：`pending_assignment / pending_follow / following / 待分配 / 待跟进 / 跟进中 / 已完单`
+     - 卡住 `no_show / 爽约 / 已爽约`
+     - 卡住页面直接 `fetch`
+     - 卡住页面硬编码真实 application / interview endpoint
+     - 卡住面试页自己构造再次邀约 request payload
+3. `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.typecheck.ts`
+   - 新增断言：企业端可见简历匹配状态集合不得泄漏平台线索池 token。
+4. `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.typecheck.ts`
+   - 新增断言：再次邀约 gap policy 不得伪装成已确定的正式请求字段集合。
+5. `apps/enterprise-web/package.json`
+   - `lint` 新增 `verify-resume-interview-acceptance-guard.mjs`，让回归门禁默认随企业端 lint 一起执行。
+
+未触碰：
+
+1. 未改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增真实业务功能。
+3. 未改页面运行时逻辑、路由、样式、adapter 请求行为。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；输出：
+   - `Enterprise time filter standard guard passed.`
+   - `Enterprise resume field dictionary alignment guard passed.`
+   - `Enterprise application action boundary guard passed.`
+   - `Enterprise interview status alignment guard passed.`
+   - `Enterprise resume/interview acceptance guard passed.`
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/applications` 与 `/interviews` 路由正常生成。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改文档、source guard、typecheck 和 `lint` 串联，没有改页面运行时逻辑、adapter 请求逻辑、路由、样式或构建配置。
+2. 按 handoff 协议，本轮属于“无需重启”的豁免场景：
+   - 不是运行时代码变更
+   - 当前验收只针对守卫和回归门禁
+3. 因此未主动重启 enterprise-web 服务；沿用上一轮 3002 服务事实，不把本轮结果表述为新的服务刷新证据。
+
+风险和后续：
+
+1. 当前 acceptance guard 主要覆盖企业端简历 / 面试主线，不覆盖职位页“学历要求 / 经验要求 = 不限”的合法用法。
+2. 若后续企业端新增新的简历 / 面试页面或 adapter 文件，需要把它们纳入 `verify-resume-interview-acceptance-guard.mjs` 扫描范围。
+3. 再次邀约正式表单契约仍等待 `docs/tasks/enterprise-web/interview-reinvite-form-gap-spec.md` 后续落地；本轮只锁住“前端不得抢跑”。
 
 ## 2026-07-02 `ENTERPRISE-INTERVIEW-REINVITE-FORM-GAP-SPEC-01` 企业端再次邀约表单契约缺口规格
 

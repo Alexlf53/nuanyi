@@ -282,6 +282,23 @@ if (getInterviewStatusLabelForDisplay(InterviewStatus.PendingInterview) !== '待
 const visibleDeliveryStatuses = getVisibleDeliveryStatuses();
 const hasVisibleStatus = (status: ApplicationStatus) => visibleDeliveryStatuses.some((value) => value === status);
 
+const forbiddenEnterpriseLeadPoolStatusTokens = [
+  'pending_assignment',
+  'pending_follow',
+  'following',
+  'completed',
+  '待分配',
+  '待跟进',
+  '跟进中',
+  '已完单',
+] as const;
+
+for (const token of forbiddenEnterpriseLeadPoolStatusTokens) {
+  if (JSON.stringify(visibleDeliveryStatuses).includes(token)) {
+    throw new Error(`Enterprise visible delivery statuses must not leak platform lead pool token ${token}.`);
+  }
+}
+
 if (!hasVisibleStatus(ApplicationStatus.Submitted)) {
   throw new Error('Enterprise visible delivery statuses must keep submitted as a match status filter option.');
 }
