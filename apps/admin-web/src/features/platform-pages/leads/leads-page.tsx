@@ -1,6 +1,6 @@
 'use client';
 
-import { EyeOutlined, SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@ant-design/icons';
 import { Button, Card, Drawer, Empty, Form, Input, Select, Space, Table, message } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
@@ -11,7 +11,6 @@ import {
   LEAD_POOL_TABLE_SCROLL_X,
   getSafeLeadPoolActionErrorMessage,
   getSafeLeadPoolReadErrorMessage,
-  leadPoolActionMatrix,
   leadPoolApi,
 } from './lead-pool-api';
 import type { LeadPoolDetail, LeadPoolListQuery, LeadPoolRow } from './lead-pool-api';
@@ -21,6 +20,7 @@ import {
   type LeadPoolCompleteFormValues,
   type LeadPoolFollowupFormValues,
 } from './lead-pool-action-dialogs';
+import { LeadPoolActionRenderer } from './lead-pool-action-renderer';
 import { LeadPoolDetailPanel } from './lead-pool-detail-panel';
 import {
   buildLeadPoolColumns,
@@ -230,37 +230,14 @@ export function LeadsPage() {
   };
 
   const renderLeadActions = (row: LeadPoolRow | LeadPoolDetail) => (
-    <Space size={8} className="admin-table-action-row">
-      {leadPoolActionMatrix[row.leadStatus].map((action) => {
-        if (action === 'view') {
-          return (
-            <Button key="view" type="link" icon={<EyeOutlined />} onClick={() => void openDetail(row)}>
-              查看
-            </Button>
-          );
-        }
-        if (action === 'assign' || action === 'reassign') {
-          return (
-            <Button key={action} type="link" disabled={isActionSubmitting} onClick={() => openAssign(row)}>
-              {action === 'assign' ? '分配' : '再次分配'}
-            </Button>
-          );
-        }
-        if (action === 'followup') {
-          return (
-            <Button key="followup" type="link" disabled={isActionSubmitting} onClick={() => openFollowup(row)}>
-              {row.leadStatus === 'following' ? '继续跟进' : '跟进'}
-            </Button>
-          );
-        }
-
-        return (
-          <Button key="complete" type="link" disabled={isActionSubmitting} onClick={() => openComplete(row)}>
-            完单
-          </Button>
-        );
-      })}
-    </Space>
+    <LeadPoolActionRenderer
+      row={row}
+      isSubmitting={isActionSubmitting}
+      onView={(nextRow) => void openDetail(nextRow)}
+      onAssign={openAssign}
+      onFollowup={openFollowup}
+      onComplete={openComplete}
+    />
   );
 
   const columns = buildLeadPoolColumns(renderLeadActions);

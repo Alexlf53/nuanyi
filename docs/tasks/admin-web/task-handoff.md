@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 16:38 CST
+更新日期：2026-07-02 17:05 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -14,8 +14,73 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端投递线索池 adapter 拆分 |
-| 当前任务 | `ADMIN-LEAD-PAGE-FILTERS-CONFIG-SPLIT-01` / `ADMIN-LEAD-PAGE-SOURCE-GUARD-02` / `ADMIN-HEALTH-GATE-HANDOFF-01` |
-| 任务状态 | 已抽出线索池页面筛选/列配置并增强 source guard，验证通过，待老梁集成复核 |
+| 当前任务 | `ADMIN-LEAD-PAGE-ACTION-RENDERER-SPLIT-01` |
+| 任务状态 | 已拆出线索池 action button renderer，验证通过，继续健康闸口下一刀 |
+
+## ADMIN-LEAD-PAGE-ACTION-RENDERER-SPLIT-01 线索池操作按钮渲染拆分
+
+任务：平台端继续健康闸口任务包，从最新 `origin/main@b2196f5` 新切分支，抽 `leads-page.tsx` 里的 action button row。保持按钮矩阵、文案和 open handler 行为不变。本轮只改平台端 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`refactor/admin-lead-action-drawer-split-20260702`。
+3. 基线：`origin/main@b2196f5`，已包含上一轮平台端 lead page config/guard 拆分提交。
+4. 公共底座判断：本轮不新增/修改线索状态、DTO、权限码、日志契约、流程或真实 API；只移动页面展示组件。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-action-renderer.tsx`
+   - 新增 `LeadPoolActionRenderer`，承接 `leadPoolActionMatrix` button row 渲染。
+   - 文案保持：查看、分配、再次分配、跟进、继续跟进、完单。
+   - 组件只负责展示按钮并 emit；不调用 API、不管理状态。
+2. `apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`
+   - 页面保留 `openAssign/openFollowup/openComplete/openDetail` handler 与 `isActionSubmitting` 状态。
+   - `renderLeadActions` 改为组合 `LeadPoolActionRenderer`。
+   - 行数从本轮起点 363 行降到 340 行。
+
+涉及页面：
+
+1. `/leads`：操作按钮 row 展示拆分；行为不变。
+
+未触碰项：
+
+1. 未改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增线索主状态；主状态仍为 `pending_assignment/pending_follow/following/completed`。
+3. 完单原因仍是独立字段，不拼成主状态。
+4. 未改 action payload、刷新策略、按钮矩阵、Toast 文案或 modal 校验。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3452/leads
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/leads`。
+4. `git diff --check`：通过。
+5. `/leads` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码目录下页面和 action renderer，已启动临时 admin-web 服务并探活 `/leads`。
+2. 服务地址：`http://127.0.0.1:3452`。
+3. 探活结果：`/leads` HTTP 200。
+4. 完成探活后临时 dev server 已停止；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
+
+风险/依赖：
+
+1. 本轮是无行为变化展示层拆分；下一刀继续拆详情 Drawer shell。
+2. action renderer 依赖 `leadPoolActionMatrix` 文案口径，后续若状态矩阵变更仍需先走公共底座。
+
+Git 状态：提交后继续下一刀，最终整包收口保持分支 clean。
 
 ## ADMIN-LEAD-PAGE-FILTERS-CONFIG-SPLIT-01 / ADMIN-LEAD-PAGE-SOURCE-GUARD-02 / ADMIN-HEALTH-GATE-HANDOFF-01
 
