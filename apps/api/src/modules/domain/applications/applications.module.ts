@@ -2,12 +2,17 @@ import { Module } from '@nestjs/common';
 import { PrismaService } from '../../foundation/database/prisma.service';
 import { ResumeLeadDomainService } from './resume-lead.domain-service';
 import {
-  createResumeLeadReadRepositoryProviderFromUnknown,
+  createResumeLeadPersistenceDiagnostic,
+  createResumeLeadReadRepositoryProviderForMode,
+  createResumeLeadWriteRepositoryProviderForMode,
+  RESUME_LEAD_PERSISTENCE_DIAGNOSTIC,
+  ResumeLeadPersistenceDiagnostic,
+} from './resume-lead.persistence';
+import {
   RESUME_LEAD_PRISMA_READ_REPOSITORY,
   ResumeLeadPrismaReadRepositoryPort,
 } from './resume-lead.prisma-read-repository';
 import {
-  createResumeLeadWriteRepositoryProviderFromUnknown,
   RESUME_LEAD_PRISMA_WRITE_REPOSITORY,
   ResumeLeadPrismaWriteRepositoryPort,
 } from './resume-lead.prisma-write-repository';
@@ -19,14 +24,21 @@ import { ResumeLeadRepository } from './resume-lead.repository';
     {
       provide: RESUME_LEAD_PRISMA_READ_REPOSITORY,
       inject: [PrismaService],
-      useFactory: (prisma: PrismaService) =>
-        createResumeLeadReadRepositoryProviderFromUnknown(process.env.DATABASE_URL ? prisma : undefined),
+      useFactory: (prisma: PrismaService) => createResumeLeadReadRepositoryProviderForMode(prisma),
     },
     {
       provide: RESUME_LEAD_PRISMA_WRITE_REPOSITORY,
       inject: [PrismaService],
-      useFactory: (prisma: PrismaService) =>
-        createResumeLeadWriteRepositoryProviderFromUnknown(process.env.DATABASE_URL ? prisma : undefined),
+      useFactory: (prisma: PrismaService) => createResumeLeadWriteRepositoryProviderForMode(prisma),
+    },
+    {
+      provide: RESUME_LEAD_PERSISTENCE_DIAGNOSTIC,
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService): ResumeLeadPersistenceDiagnostic =>
+        createResumeLeadPersistenceDiagnostic({
+          readPrisma: prisma,
+          writePrisma: prisma,
+        }),
     },
     {
       provide: ResumeLeadDomainService,
@@ -38,6 +50,11 @@ import { ResumeLeadRepository } from './resume-lead.repository';
       ) => new ResumeLeadDomainService(repository, readRepository, writeRepository),
     },
   ],
-  exports: [ResumeLeadDomainService, RESUME_LEAD_PRISMA_READ_REPOSITORY, RESUME_LEAD_PRISMA_WRITE_REPOSITORY],
+  exports: [
+    ResumeLeadDomainService,
+    RESUME_LEAD_PRISMA_READ_REPOSITORY,
+    RESUME_LEAD_PRISMA_WRITE_REPOSITORY,
+    RESUME_LEAD_PERSISTENCE_DIAGNOSTIC,
+  ],
 })
 export class ApplicationsDomainModule {}

@@ -17,6 +17,11 @@ import {
 } from '../src/modules/domain/applications/resume-lead.contracts';
 import { ResumeLeadDomainService } from '../src/modules/domain/applications/resume-lead.domain-service';
 import {
+  createResumeLeadPersistenceDiagnostic,
+  createResumeLeadReadRepositoryProviderForMode,
+  createResumeLeadWriteRepositoryProviderForMode,
+} from '../src/modules/domain/applications/resume-lead.persistence';
+import {
   applicationLeadReadPrismaInclude,
   applicationLeadReadPrismaOrderBy,
   applicationReadPrismaInclude,
@@ -1098,6 +1103,108 @@ function runInterviewPrismaMapperContract() {
   });
 }
 
+function runPersistenceModeGuardContract() {
+  const readClient = {
+    application: {
+      findMany: async () => [],
+      findFirst: async () => null,
+    },
+    interview: {
+      findMany: async () => [],
+      findFirst: async () => null,
+    },
+    applicationLead: {
+      findMany: async () => [],
+      findFirst: async () => null,
+    },
+  };
+  const writeClient = {
+    ...readClient,
+    application: {
+      ...readClient.application,
+      create: async () => undefined,
+      update: async () => undefined,
+    },
+    applicationStatusHistory: {
+      create: async () => undefined,
+    },
+    applicationLead: {
+      ...readClient.applicationLead,
+      create: async () => undefined,
+    },
+    interview: {
+      ...readClient.interview,
+      create: async () => undefined,
+    },
+    interviewStatusHistory: {
+      create: async () => undefined,
+    },
+    $transaction: async <T>(callback: (tx: unknown) => Promise<T>) => callback(writeClient),
+  };
+
+  assert.equal(createResumeLeadReadRepositoryProviderForMode(readClient, { DATABASE_URL: 'postgres://demo' }) instanceof ResumeLeadPrismaReadRepository, true);
+  assert.equal(createResumeLeadWriteRepositoryProviderForMode(writeClient, { DATABASE_URL: 'postgres://demo' }) instanceof ResumeLeadPrismaWriteRepository, true);
+  assert.equal(createResumeLeadReadRepositoryProviderForMode(readClient, {}), null);
+  assert.equal(createResumeLeadReadRepositoryProviderForMode(readClient, { NUNYI_API_PERSISTENCE_MODE: 'memory' }), null);
+  assert.equal(createResumeLeadWriteRepositoryProviderForMode(writeClient, { NUNYI_API_PERSISTENCE_MODE: 'memory' }), null);
+  assert.equal(createResumeLeadReadRepositoryProviderForMode(undefined, {}), null);
+  assert.equal(createResumeLeadWriteRepositoryProviderForMode(undefined, {}), null);
+
+  assert.throws(
+    () => createResumeLeadReadRepositoryProviderForMode(readClient, { NUNYI_API_PERSISTENCE_MODE: 'prisma' }),
+    /DATABASE_URL is required/,
+  );
+  assert.throws(
+    () => createResumeLeadReadRepositoryProviderForMode({ application: readClient.application }, {
+      DATABASE_URL: 'postgres://demo',
+      NUNYI_API_PERSISTENCE_MODE: 'prisma',
+    }),
+    /read Prisma delegates are incomplete/,
+  );
+  assert.throws(
+    () => createResumeLeadWriteRepositoryProviderForMode({ application: writeClient.application }, {
+      DATABASE_URL: 'postgres://demo',
+      NUNYI_API_PERSISTENCE_MODE: 'prisma',
+    }),
+    /write Prisma delegates are incomplete/,
+  );
+
+  assert.deepEqual(createResumeLeadPersistenceDiagnostic({
+    env: {},
+    readPrisma: readClient,
+    writePrisma: writeClient,
+  }), {
+    mode: 'auto',
+    databaseUrlConfigured: false,
+    readProvider: 'memory',
+    writeProvider: 'memory',
+    readFallbackReason: 'DATABASE_URL is not configured',
+    writeFallbackReason: 'DATABASE_URL is not configured',
+  });
+  assert.deepEqual(createResumeLeadPersistenceDiagnostic({
+    env: { NUNYI_API_PERSISTENCE_MODE: 'memory', DATABASE_URL: 'postgres://demo' },
+    readPrisma: readClient,
+    writePrisma: writeClient,
+  }), {
+    mode: 'memory',
+    databaseUrlConfigured: true,
+    readProvider: 'memory',
+    writeProvider: 'memory',
+    readFallbackReason: 'persistence mode forces memory',
+    writeFallbackReason: 'persistence mode forces memory',
+  });
+  assert.deepEqual(createResumeLeadPersistenceDiagnostic({
+    env: { NUNYI_API_PERSISTENCE_MODE: 'prisma', DATABASE_URL: 'postgres://demo' },
+    readPrisma: readClient,
+    writePrisma: writeClient,
+  }), {
+    mode: 'prisma',
+    databaseUrlConfigured: true,
+    readProvider: 'prisma',
+    writeProvider: 'prisma',
+  });
+}
+
 async function runInterviewPrismaReadAdapterContract() {
   const now = new Date('2026-07-02T10:00:00.000Z');
   const resumeSnapshot = {
@@ -1926,6 +2033,7 @@ async function main() {
   await runPrismaReadWiringContract();
   await runInterviewPersistenceBoundaryContract();
   runInterviewPrismaMapperContract();
+  runPersistenceModeGuardContract();
   await runInterviewPrismaReadAdapterContract();
   await runApplicationPrismaWriteUowContract();
   await runApplicationPrismaWriteWiringContract();

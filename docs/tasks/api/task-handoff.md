@@ -14,8 +14,84 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `API-RESUME-DOMAIN-STRUCTURE-PREP-01` |
-| 任务状态 | 已交付结构拆分规格与最小安全准备：分页 port helper、persistence mode helper、contract test；未做大拆和新业务写事务 |
+| 当前任务 | `API-PERSISTENCE-MODE-GUARD-01` |
+| 任务状态 | 已交付 resume lead persistence mode provider guard：`auto/memory/prisma` 接入 read/write provider，`prisma` 模式禁止静默 fallback |
+
+## 本轮交接：API-PERSISTENCE-MODE-GUARD-01（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-persistence-mode-guard-20260702`
+- 基线：本地 `main` 的 `55f249e docs(api): fix structure prep whitespace`
+
+本轮只接入 resume lead read/write provider 的显式 persistence mode 和 domain diagnostic provider；未删除 in-memory fallback，未改默认 dev 行为，未改 Prisma schema/migration，未改 shared-kernel，未改企业端/平台端/小程序，未接新业务写路径，未推送。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/applications/resume-lead.persistence.ts` | 新增 persistence mode 决策/diagnostic helper：`createResumeLeadReadRepositoryProviderForMode`、`createResumeLeadWriteRepositoryProviderForMode`、`createResumeLeadPersistenceDiagnostic`、`RESUME_LEAD_PERSISTENCE_DIAGNOSTIC`。 |
+| `apps/api/src/modules/domain/applications/applications.module.ts` | read/write provider 改用 mode-aware factory；导出 persistence diagnostic token。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 增加 `auto/memory/prisma`、非法 mode、无 `DATABASE_URL`、delegate 缺失、dev fallback、`prisma` 模式不静默 fallback 的 contract 覆盖。 |
+| `docs/tasks/api/task-handoff.md` | 记录本轮 provider guard、验证、风险、服务状态和 git 状态。 |
+
+### Persistence Mode 行为
+
+环境变量：`NUNYI_API_PERSISTENCE_MODE=auto|memory|prisma`
+
+| 模式 | 行为 |
+| --- | --- |
+| 未设置 / `auto` | 默认开发模式；`DATABASE_URL` 配置且 delegates 完整时使用 Prisma，否则 fallback in-memory。 |
+| `memory` | 强制 read/write provider 返回 `null`，使用 in-memory dev path；diagnostic 标记 `persistence mode forces memory`。 |
+| `prisma` | 禁止静默 fallback；缺 `DATABASE_URL`、read delegate 不完整或 write delegate 不完整时 provider factory 抛结构化 Error，阻止误以为写库成功。 |
+
+Diagnostic：
+
+1. `createResumeLeadPersistenceDiagnostic` 返回 mode、`databaseUrlConfigured`、read/write provider 类型和 fallback reason。
+2. `ApplicationsDomainModule` 导出 `RESUME_LEAD_PERSISTENCE_DIAGNOSTIC` token。
+3. 本轮未让 `HealthModule` 直接 import domain，避免违反公共底座 `foundation` 不依赖 `domain` 的方向；后续若要 `/health` 展示该信息，应先做 foundation diagnostic registry 或由 app/root module 聚合。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+本轮未触碰 shared-kernel，未跑 shared-kernel typecheck/lint/build；未触碰 Prisma schema/migration，未跑 `prisma validate`。
+
+### 服务状态
+
+本轮改 API runtime provider 边界：集成到主测后需要重启 API 3001。
+
+建议重启后验证：
+
+1. 默认未设置 `NUNYI_API_PERSISTENCE_MODE` 且无 `DATABASE_URL` 时，`GET /api/v1/health` 仍返回 200，dev fallback 不坏。
+2. `NUNYI_API_PERSISTENCE_MODE=memory` 时 API 可启动，read/write provider 走 in-memory。
+3. `NUNYI_API_PERSISTENCE_MODE=prisma` 且缺 `DATABASE_URL` 或 Prisma Client delegates 缺失时，API 启动/health 集成应显式失败，不静默 fallback。
+
+### 风险 / 未完成事项
+
+1. Diagnostic token 已在 domain module 暴露，但 `/health` 还未展示；直接让 `foundation/health` import domain 会违反依赖方向，后续应做统一 diagnostic registry 或 root/app 聚合。
+2. `prisma` 模式下 provider factory 抛 Error，会阻止模块正常启动；这符合禁止静默 fallback 的目标，但主测启用该模式前必须保证 `DATABASE_URL` 和 Prisma Client delegates 完整。
+3. 未连真实 Postgres 跑 `prisma` 模式启动 smoke；本轮用 fake delegates contract 锁住行为。
+
+### 下一刀建议
+
+1. `API-FOUNDATION-DIAGNOSTIC-REGISTRY-01`：建立 foundation diagnostic registry，让 domain 模块注册 diagnostic，health 统一展示且不反向依赖 domain。
+2. `API-READ-PAGINATION-PRISMA-APPLICATIONS-01`：先迁企业 application list 的 `skip/take/count`。
+3. `API-INTERVIEW-ACTIONS-PRISMA-WRITE-01` 或 `API-LEAD-PRISMA-WRITE-ACTIONS-01`：继续写事务主线，但不要和结构拆分混在一刀。
+
+### Git 状态
+
+提交前 `git status --short --branch` 仅包含本轮允许文件：resume lead persistence helper、ApplicationsDomainModule provider 接线、API contract test 和本文档；完成 commit 后需保持 `feat/api-persistence-mode-guard-20260702` worktree clean。
 
 ## 本轮交接：API-RESUME-DOMAIN-STRUCTURE-PREP-01（2026-07-02）
 
