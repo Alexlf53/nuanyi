@@ -2,9 +2,9 @@
 
 日期：2026-07-02
 
-任务编号：`ADMIN-LEAD-POOL-CR-FIX-01`
+任务编号：`ADMIN-LEAD-POOL-CR-FIX-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-CONTRACT-01`
 
-状态：Split spec only
+状态：第一步 `contract/policy/meta` 已拆分，后续 mapper/client/actions/mock/facade cleanup 待分刀
 
 ## 背景
 
@@ -50,6 +50,7 @@
 1. `ADMIN-LEAD-POOL-ADAPTER-SPLIT-CONTRACT-01`
    - 抽 `lead-pool-contract.ts`、`lead-pool-policy.ts`、`lead-pool-meta.ts`。
    - 不改页面行为；只移动类型和纯常量。
+   - 已完成：`lead-pool-api.ts` 保持 facade/兼容导出，页面 import 不迁移；source/type guard 已补新文件边界。
 2. `ADMIN-LEAD-POOL-ADAPTER-SPLIT-MAPPER-01`
    - 抽 `lead-pool-mapper.ts`。
    - 保持现有 typecheck 对脱敏、状态分层、SLA 规则的覆盖。

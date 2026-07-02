@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 13:50 CST
+更新日期：2026-07-02 14:03 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,85 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端投递线索池 CR 修复 |
-| 当前任务 | `ADMIN-LEAD-POOL-CR-FIX-01` |
-| 任务状态 | 已修正线索 action 后刷新一致性策略并补 adapter 拆分规格，等待老梁集成复核 |
+| 当前主线 | 平台端投递线索池 adapter 拆分 |
+| 当前任务 | `ADMIN-LEAD-POOL-ADAPTER-SPLIT-CONTRACT-01` |
+| 任务状态 | 已抽出线索池 contract/policy/meta 第一刀，验证通过，待老梁集成复核 |
+
+## ADMIN-LEAD-POOL-ADAPTER-SPLIT-CONTRACT-01 线索池 adapter 第一阶段拆分
+
+任务：兑现 `admin-lead-pool-adapter-split-spec.md` 第一阶段，只从 `lead-pool-api.ts` 抽出纯 contract/policy/meta，保持 `/leads` 页面行为不变。本轮只改平台端 `apps/admin-web` 与平台端 handoff/spec，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`refactor/admin-lead-pool-adapter-split-contract-20260702`。
+3. 基线：本地 `main` 已包含老梁合入 `d38cbeb fix(admin-web): align lead action refresh consistency`，本刀从本地 `main` 新切分支。
+4. 公共底座判断：本轮不新增/修改线索状态、DTO、权限码、日志契约、流程或真实 API；只移动平台端 adapter 内部类型和纯常量边界。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-contract.ts`
+   - 新增线索池 view model、query、action payload、adapter interface、`ApplicationLeadDto` 等稳定类型边界。
+2. `apps/admin-web/src/features/platform-pages/leads/lead-pool-policy.ts`
+   - 新增 API/mock source、搜索触发、表格横向滚动、API path/query key、action endpoint、安全错误提示和 real API 刷新策略常量。
+   - `LEAD_POOL_ACTION_REAL_API_POLICY.refreshDetailSourceOfTruth` 继续锁定为刷新后以后端 detail 为准。
+3. `apps/admin-web/src/features/platform-pages/leads/lead-pool-meta.ts`
+   - 新增线索主状态、动作矩阵、来源、完单原因、简历匹配/面试状态 label meta。
+   - 简历匹配/面试状态 label 继续消费 `@nuanyi/shared-kernel` meta。
+4. `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`
+   - 保持 facade/兼容导出，页面现有 import 不需要大改。
+   - 保留 mock fixture、API client、mapper、actions 和 `leadPoolApi` facade；本刀未抽 mapper/client/actions/mock。
+5. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
+   - 补 source guard：确认 `contract/policy/meta` 三个文件各自承接正确职责，禁止吸收 mapper/client/mock/action 实现。
+   - 继续守卫 action refresh 规则、状态分层、SLA 规则、安全错误提示和 API endpoint/query key。
+6. `apps/admin-web/src/features/platform-pages/shared/admin-acceptance-guard.typecheck.ts`
+   - 跨页面验收守卫同步读取拆分后的 contract/policy/meta 文件，避免状态禁用词或 adapter 边界在新文件里漏检。
+7. `docs/tasks/admin-web/admin-lead-pool-adapter-split-spec.md`
+   - 标记第一阶段 `ADMIN-LEAD-POOL-ADAPTER-SPLIT-CONTRACT-01` 已完成，后续 mapper/client/actions/mock/facade cleanup 仍按规格分刀。
+
+涉及页面：
+
+1. `/leads`：页面行为不变，仍通过 `lead-pool-api.ts` facade 消费 adapter。
+
+未触碰项：
+
+1. 未改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增线索主状态；主状态仍为 `pending_assignment/pending_follow/following/completed`。
+3. 完单原因仍是独立字段，不拼成主状态。
+4. 未抽 mapper/client/actions/mock，未改页面交互或 action 行为。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3442/leads
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/leads`。
+4. `git diff --check`：通过。
+5. `/leads` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码目录下 adapter facade 和 source guard，已启动临时 admin-web 服务并探活 `/leads`。
+2. 服务地址：`http://127.0.0.1:3442`。
+3. 探活结果：`/leads` HTTP 200。
+4. 完成探活后临时 dev server 已停止；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
+
+风险/依赖：
+
+1. 本轮是低风险纯移动拆分，仍需组长集成时关注 facade 兼容导出是否与后续 mapper/client 拆分刀顺序一致。
+2. `lead-pool-api.ts` 仍保留 mock/client/mapper/actions，文件会在后续分刀继续变薄。
+3. API 模式 action 成功后刷新仍以后端 detail 为准，不用 action response 掩盖后端未持久化。
+
+Git 状态：提交后应保持 `refactor/admin-lead-pool-adapter-split-contract-20260702` 分支 clean。
 
 ## ADMIN-LEAD-POOL-CR-FIX-01 线索池 CR 修复
 

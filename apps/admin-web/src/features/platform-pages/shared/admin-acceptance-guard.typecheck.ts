@@ -18,6 +18,9 @@ import {
 
 const leadsPageSource = readFileSync(new URL('../leads/leads-page.tsx', import.meta.url), 'utf8');
 const leadPoolAdapterSource = readFileSync(new URL('../leads/lead-pool-api.ts', import.meta.url), 'utf8');
+const leadPoolContractSource = readFileSync(new URL('../leads/lead-pool-contract.ts', import.meta.url), 'utf8');
+const leadPoolPolicySource = readFileSync(new URL('../leads/lead-pool-policy.ts', import.meta.url), 'utf8');
+const leadPoolMetaSource = readFileSync(new URL('../leads/lead-pool-meta.ts', import.meta.url), 'utf8');
 const companyAuditPageSource = readFileSync(new URL('../audit/audit-page.tsx', import.meta.url), 'utf8');
 const disabilityCertificationAuditPageSource = readFileSync(
   new URL('../audit/disability-certification-audit-page.tsx', import.meta.url),
@@ -64,8 +67,24 @@ Object.entries(expectedLeadActionMatrix).forEach(([status, actions]) => {
   '爽约',
   'completed_reason',
 ].forEach((forbiddenToken) => {
-  if (leadsPageSource.includes(forbiddenToken) || leadPoolAdapterSource.includes(forbiddenToken)) {
+  if (
+    leadsPageSource.includes(forbiddenToken) ||
+    leadPoolAdapterSource.includes(forbiddenToken) ||
+    leadPoolContractSource.includes(forbiddenToken) ||
+    leadPoolPolicySource.includes(forbiddenToken) ||
+    leadPoolMetaSource.includes(forbiddenToken)
+  ) {
     throw new Error(`Acceptance guard: lead pool MVP state boundary regressed: ${forbiddenToken}`);
+  }
+});
+
+[
+  ['lead-pool-contract.ts', leadPoolContractSource, 'LeadPoolApiAdapter'],
+  ['lead-pool-policy.ts', leadPoolPolicySource, 'LEAD_POOL_ACTION_REAL_API_POLICY'],
+  ['lead-pool-meta.ts', leadPoolMetaSource, 'leadPoolActionMatrix'],
+].forEach(([fileName, source, requiredToken]) => {
+  if (!source.includes(requiredToken)) {
+    throw new Error(`Acceptance guard: lead pool adapter split boundary is missing ${requiredToken} in ${fileName}.`);
   }
 });
 

@@ -3,6 +3,7 @@ import {
   LEAD_POOL_DEFAULT_API_SOURCE,
   LEAD_POOL_SEARCH_TRIGGER,
   LEAD_POOL_TABLE_SCROLL_X,
+  LEAD_POOL_ACTION_REAL_API_POLICY,
   buildApplicationLeadListPath,
   buildLeadPoolActionPath,
   deliveryStatusLabelMap,
@@ -26,6 +27,53 @@ import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 import { readFileSync } from 'node:fs';
 
 const leadsPageSource = readFileSync(new URL('./leads-page.tsx', import.meta.url), 'utf8');
+const leadPoolFacadeSource = readFileSync(new URL('./lead-pool-api.ts', import.meta.url), 'utf8');
+const leadPoolContractSource = readFileSync(new URL('./lead-pool-contract.ts', import.meta.url), 'utf8');
+const leadPoolPolicySource = readFileSync(new URL('./lead-pool-policy.ts', import.meta.url), 'utf8');
+const leadPoolMetaSource = readFileSync(new URL('./lead-pool-meta.ts', import.meta.url), 'utf8');
+
+[
+  {
+    fileName: 'lead-pool-contract.ts',
+    source: leadPoolContractSource,
+    requiredTokens: ['LeadPoolApiAdapter', 'LeadPoolDetail', 'ApplicationLeadDto'],
+  },
+  {
+    fileName: 'lead-pool-policy.ts',
+    source: leadPoolPolicySource,
+    requiredTokens: ['LEAD_POOL_ACTION_REAL_API_POLICY', 'getSafeLeadPoolActionErrorMessage', 'leadPoolActionEndpoints'],
+  },
+  {
+    fileName: 'lead-pool-meta.ts',
+    source: leadPoolMetaSource,
+    requiredTokens: ['leadPoolWorkflowStatuses', 'leadPoolActionMatrix', 'leadStatusBadgeMetaMap'],
+  },
+].forEach(({ fileName, source, requiredTokens }) => {
+  requiredTokens.forEach((token) => {
+    if (!source.includes(token)) {
+      throw new Error(`Lead pool adapter split guard: ${fileName} is missing ${token}.`);
+    }
+  });
+});
+
+[
+  'const mockLeadDetails',
+  'requestJson',
+  'mapApplicationLeadForDisplay',
+  'buildLeadPoolActionPath',
+].forEach((implementationToken) => {
+  if (
+    leadPoolContractSource.includes(implementationToken) ||
+    leadPoolPolicySource.includes(implementationToken) ||
+    leadPoolMetaSource.includes(implementationToken)
+  ) {
+    throw new Error(`Lead pool contract/policy/meta split must not absorb mapper/client/mock code: ${implementationToken}`);
+  }
+});
+
+if (!leadPoolFacadeSource.includes("from './lead-pool-contract'") || !leadPoolFacadeSource.includes("from './lead-pool-policy'") || !leadPoolFacadeSource.includes("from './lead-pool-meta'")) {
+  throw new Error('Lead pool facade must keep compatibility exports from contract/policy/meta split files.');
+}
 
 if (leadsPageSource.includes('fetch(') || leadsPageSource.includes('/api/v1')) {
   throw new Error('Lead pool page must not fetch directly; all network access stays in lead-pool-api adapter.');
@@ -41,6 +89,10 @@ if (leadsPageSource.includes('联系成功') || leadsPageSource.includes('联系
 
 if (LEAD_POOL_DEFAULT_API_SOURCE !== 'api') {
   throw new Error('Lead pool must default to API after lead action endpoints are integrated.');
+}
+
+if (LEAD_POOL_ACTION_REAL_API_POLICY.refreshDetailSourceOfTruth !== 'backend_detail_after_refresh') {
+  throw new Error('Lead pool API action policy must keep refreshed backend detail as the source of truth.');
 }
 
 if (LEAD_POOL_API_BASE_PATH !== '/api/v1') {

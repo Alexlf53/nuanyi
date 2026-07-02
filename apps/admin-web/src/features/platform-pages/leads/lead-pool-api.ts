@@ -4,118 +4,70 @@ import {
   ApplicationStatus,
   DeliveryLeadStatus,
   InterviewStatus,
-  applicationStatusMeta,
-  interviewStatusMeta,
 } from '@nuanyi/shared-kernel';
-import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
+import type {
+  ApplicationLeadDto,
+  DeliveryStatus,
+  LeadPoolApiAdapter,
+  LeadPoolDetail,
+  LeadPoolInterviewStatus,
+  LeadPoolListQuery,
+  LeadPoolRow,
+  LeadPoolSource,
+  LeadPoolStatus,
+} from './lead-pool-contract';
+import {
+  ADMIN_SESSION_ACCOUNT_HEADER,
+  LEAD_POOL_API_BASE_PATH,
+  LEAD_POOL_API_SOURCE,
+  LeadPoolApiError,
+  followupActionUnavailableMessage,
+  leadPoolActionEndpoints,
+} from './lead-pool-policy';
 
-export type LeadPoolStatus = 'pending_assignment' | 'pending_follow' | 'following' | 'completed';
-
-export type DeliveryStatus = ApplicationStatus;
-
-export type LeadPoolInterviewStatus = InterviewStatus;
-
-export type LeadPoolSource =
-  | 'candidate_apply'
-  | 'enterprise_invite'
-  | 'miniapp_delivery'
-  | 'platform_record'
-  | 'operation_recommend';
-
-export type LeadPoolRow = {
-  key: string;
-  leadId: string;
-  candidateName: string;
-  maskedMobile: string;
-  jobTitle: string;
-  companyName: string;
-  city: string;
-  leadStatus: LeadPoolStatus;
-  applicationStatus: DeliveryStatus;
-  interviewStatus?: LeadPoolInterviewStatus;
-  source: LeadPoolSource;
-  appliedAt: string;
-  updatedAt: string;
-  statusEnteredAt: string;
-  statusDurationHours: number;
-  statusDurationLabel: string;
-  isResumeSlaOverdue: boolean;
-  currentStaff: string;
-  completionReason?: string;
-};
-
-export type LeadPoolDetail = LeadPoolRow & {
-  resumeSummary: {
-    education: string;
-    experience: string;
-    expectedCity: string;
-    expectedRole: string;
-    accessibilityNeeds: string[];
-    completeness: string;
-    attachmentResume: string;
-  };
-  deliveryRecord: Array<{
-    time: string;
-    status: string;
-    source: string;
-    remark: string;
-  }>;
-  jobInfo: {
-    salary: string;
-    address: string;
-    accessibilityTags: string[];
-  };
-  followRecords: Array<{
-    time: string;
-    operator: string;
-    target: string;
-    result: string;
-    remark: string;
-  }>;
-  operationLogs: Array<{
-    time: string;
-    operator: string;
-    action: string;
-    remark: string;
-  }>;
-};
-
-export type LeadPoolListQuery = {
-  keyword?: string;
-  companyName?: string;
-  jobTitle?: string;
-  leadStatus?: LeadPoolStatus | 'all';
-  city?: string;
-  dateRange?: [string, string] | null;
-  page?: number;
-  pageSize?: number;
-};
-
-export type LeadPoolFollowupPayload = {
-  leadId: string;
-  note: string;
-  contactTarget?: 'candidate' | 'enterprise';
-  nextFollowAt?: string;
-};
-
-export type LeadPoolCompletePayload = {
-  leadId: string;
-  reason: LeadPoolCompletionReason;
-  note?: string;
-};
-
-export type LeadPoolAssignPayload = {
-  leadId: string;
-  assignedTo: string;
-};
-
-export type LeadPoolApiAdapter = {
-  list(query?: LeadPoolListQuery): Promise<LeadPoolRow[]>;
-  detail(leadId: string): Promise<LeadPoolDetail>;
-  followup(payload: LeadPoolFollowupPayload): Promise<LeadPoolDetail>;
-  complete(payload: LeadPoolCompletePayload): Promise<LeadPoolDetail>;
-  assign(payload: LeadPoolAssignPayload): Promise<LeadPoolDetail>;
-};
+export type {
+  ApplicationLeadDto,
+  DeliveryStatus,
+  LeadPoolApiAdapter,
+  LeadPoolAssignPayload,
+  LeadPoolCompletePayload,
+  LeadPoolCompletionReason,
+  LeadPoolDetail,
+  LeadPoolFollowupPayload,
+  LeadPoolInterviewStatus,
+  LeadPoolListQuery,
+  LeadPoolRow,
+  LeadPoolSource,
+  LeadPoolStatus,
+} from './lead-pool-contract';
+export {
+  leadPoolActionMatrix,
+  leadPoolCompletionReasonLabelMap,
+  leadPoolWorkflowStatuses,
+  leadSourceLabelMap,
+  leadStatusBadgeMetaMap,
+  leadStatusLabelMap,
+  deliveryStatusLabelMap,
+  interviewStatusLabelMap,
+} from './lead-pool-meta';
+export type { LeadPoolActionKey } from './lead-pool-meta';
+export {
+  ADMIN_SESSION_ACCOUNT_HEADER,
+  LEAD_POOL_ACTION_REAL_API_POLICY,
+  LEAD_POOL_API_BASE_PATH,
+  LEAD_POOL_API_SOURCE,
+  LEAD_POOL_DEFAULT_API_SOURCE,
+  LEAD_POOL_SEARCH_TRIGGER,
+  LEAD_POOL_TABLE_SCROLL_X,
+  LeadPoolApiError,
+  followupActionUnavailableMessage,
+  getSafeLeadPoolActionErrorMessage,
+  getSafeLeadPoolReadErrorMessage,
+  leadPoolActionEndpoints,
+  leadPoolApiEndpoints,
+  leadPoolApiQueryKeys,
+  leadPoolForbiddenApiQueryKeys,
+} from './lead-pool-policy';
 
 type ApiResponseEnvelope<T> = {
   success: true;
@@ -155,205 +107,7 @@ type CompleteApplicationLeadRequestBody = {
   completionReason: string;
 };
 
-export type ApplicationLeadDto = {
-  leadId: string;
-  applicationId?: string;
-  userId?: string;
-  companyId?: string;
-  jobId?: string;
-  candidateName?: string;
-  candidate?: {
-    name?: string;
-    mobile?: string;
-    maskedMobile?: string;
-    mobileMasked?: string;
-    education?: string;
-    experience?: string;
-    expectedCity?: string;
-    expectedRole?: string;
-    accessibilityNeeds?: string[];
-    resumeCompleteness?: number | string;
-  };
-  mobile?: string;
-  maskedMobile?: string;
-  mobileMasked?: string;
-  phone?: string;
-  idCardNumber?: string;
-  disabilityCertificateNumber?: string;
-  privateAttachmentUrl?: string;
-  attachmentResumeUrl?: string;
-  jobTitle?: string;
-  job?: {
-    title?: string;
-    salary?: string;
-    address?: string;
-    accessibilityTags?: string[];
-  };
-  companyName?: string;
-  company?: {
-    name?: string;
-    companyName?: string;
-  };
-  city?: string;
-  leadStatus?: string;
-  deliveryStatus?: string;
-  applicationStatus?: string;
-  interviewStatus?: string;
-  source?: string;
-  appliedAt?: string;
-  createdAt?: string;
-  updatedAt?: string;
-  latestUpdatedAt?: string;
-  statusEnteredAt?: string;
-  statusStartedAt?: string;
-  statusDurationHours?: number;
-  statusDurationDays?: number;
-  statusDurationLabel?: string;
-  currentStaff?: string;
-  assignedTo?: string;
-  assignedStaffName?: string;
-  completionReason?: string;
-  resumeSummary?: Partial<LeadPoolDetail['resumeSummary']>;
-  deliveryRecord?: LeadPoolDetail['deliveryRecord'];
-  deliveryRecords?: LeadPoolDetail['deliveryRecord'];
-  followRecords?: LeadPoolDetail['followRecords'];
-  followUpRecords?: LeadPoolDetail['followRecords'];
-  operationLogs?: LeadPoolDetail['operationLogs'];
-};
-
-export const leadPoolWorkflowStatuses = [
-  'pending_assignment',
-  'pending_follow',
-  'following',
-  'completed',
-] as const satisfies readonly LeadPoolStatus[];
-
-export const leadStatusBadgeMetaMap: Record<LeadPoolStatus, AdminStatusBadgeMeta> = {
-  pending_assignment: {
-    label: '待分配',
-    tone: 'info',
-    description: 'MVP 投递线索池主状态：新线索等待平台分配客服。',
-  },
-  pending_follow: {
-    label: '待跟进',
-    tone: 'warning',
-    description: 'MVP 投递线索池主状态：线索已分配，等待客服跟进。',
-  },
-  following: {
-    label: '跟进中',
-    tone: 'info',
-    description: 'MVP 投递线索池主状态：客服已录入跟进内容，可继续追加跟进。',
-  },
-  completed: {
-    label: '已完单',
-    tone: 'success',
-    description: 'MVP 投递线索池主状态：线索已完单，完单原因单独存储。',
-  },
-};
-
-export const leadStatusLabelMap: Record<LeadPoolStatus, string> = {
-  pending_assignment: String(leadStatusBadgeMetaMap.pending_assignment.label),
-  pending_follow: String(leadStatusBadgeMetaMap.pending_follow.label),
-  following: String(leadStatusBadgeMetaMap.following.label),
-  completed: String(leadStatusBadgeMetaMap.completed.label),
-};
-
-export const deliveryStatusLabelMap: Record<DeliveryStatus, string> = Object.fromEntries(
-  Object.values(ApplicationStatus).map((status) => [status, applicationStatusMeta[status].label]),
-) as Record<DeliveryStatus, string>;
-
-export const interviewStatusLabelMap: Record<LeadPoolInterviewStatus, string> = Object.fromEntries(
-  Object.values(InterviewStatus).map((status) => [status, interviewStatusMeta[status].label]),
-) as Record<LeadPoolInterviewStatus, string>;
-
-export const leadSourceLabelMap: Record<LeadPoolSource, string> = {
-  candidate_apply: '求职者投递',
-  enterprise_invite: '企业邀约',
-  miniapp_delivery: '小程序投递',
-  platform_record: '平台代录',
-  operation_recommend: '运营推荐',
-};
-
-export type LeadPoolActionKey = 'assign' | 'reassign' | 'followup' | 'complete' | 'view';
-
-export const leadPoolActionMatrix: Record<LeadPoolStatus, readonly LeadPoolActionKey[]> = {
-  pending_assignment: ['assign', 'view'],
-  pending_follow: ['reassign', 'followup', 'view'],
-  following: ['followup', 'complete', 'view'],
-  completed: ['view'],
-};
-
-export type LeadPoolCompletionReason = 'candidate_not_interested' | 'company_not_match' | 'position_closed' | 'other';
-
-export const leadPoolCompletionReasonLabelMap: Record<LeadPoolCompletionReason, string> = {
-  candidate_not_interested: '求职者暂不考虑',
-  company_not_match: '企业反馈不匹配',
-  position_closed: '职位已关闭',
-  other: '其他原因',
-};
-
-export const LEAD_POOL_API_SOURCE =
-  process.env.NEXT_PUBLIC_LEAD_POOL_API_SOURCE === 'mock' ? 'mock' : 'api';
-export const LEAD_POOL_SEARCH_TRIGGER = 'submit' as const;
-export const LEAD_POOL_TABLE_SCROLL_X = 1760;
-export const leadPoolApiEndpoints = {
-  list: 'GET /admin/application-leads',
-  detail: 'GET /admin/application-leads/:leadId',
-} as const;
-export const leadPoolActionEndpoints = {
-  followup: 'POST /api/v1/admin/application-leads/:leadId/follow-records',
-  complete: 'POST /api/v1/admin/application-leads/:leadId/complete',
-  assign: 'POST /api/v1/admin/application-leads/:leadId/assign',
-} as const;
-export const followupActionUnavailableMessage = '暂未接入';
-export const leadPoolApiQueryKeys = [
-  'keyword',
-  'candidateNameOrMobile',
-  'companyName',
-  'jobTitle',
-  'status',
-  'city',
-  'submittedFrom',
-  'submittedTo',
-  'page',
-  'pageSize',
-] as const;
-export const leadPoolForbiddenApiQueryKeys = [
-  'leadStatus',
-  'appliedStartDate',
-  'appliedEndDate',
-] as const;
-export const LEAD_POOL_DEFAULT_API_SOURCE = 'api' as const;
-export const LEAD_POOL_API_BASE_PATH = '/api/v1';
-export const ADMIN_SESSION_ACCOUNT_HEADER = 'x-admin-session-account-id';
-
 const DEMO_ADMIN_SESSION_ACCOUNT_ID = 'platform-auditor-demo';
-
-export class LeadPoolApiError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-    this.name = 'LeadPoolApiError';
-  }
-}
-
-export function getSafeLeadPoolActionErrorMessage(error: unknown) {
-  if (error instanceof LeadPoolApiError && error.status === 401) {
-    return '请重新登录';
-  }
-
-  return '操作失败，请稍后重试';
-}
-
-export function getSafeLeadPoolReadErrorMessage(error: unknown, fallback = '线索加载失败，请稍后重试') {
-  if (error instanceof LeadPoolApiError && error.status === 401) {
-    return '请重新登录';
-  }
-
-  return fallback;
-}
 
 const mockLeadDetails: LeadPoolDetail[] = [
   {
