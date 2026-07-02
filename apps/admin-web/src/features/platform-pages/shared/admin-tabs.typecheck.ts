@@ -88,8 +88,8 @@ if (!globalCss.includes('.admin-main-stack .ant-tabs .ant-tabs-tab.ant-tabs-tab-
   throw new Error('Ant Design admin tabs must keep selected state bold through shared CSS.');
 }
 
-if (!globalCss.includes('.admin-table-action-row .ant-btn-link') || !globalCss.includes('calc(50% - 4px)')) {
-  throw new Error('Admin table action row must keep two actions per row.');
+if (!globalCss.includes('.admin-table-actions .ant-space-item') || !globalCss.includes('flex: 0 0 52px')) {
+  throw new Error('Admin table action row must constrain AntD Space items to keep two actions per row.');
 }
 
 if (!globalCss.includes('.admin-review-detail-drawer .ant-drawer-footer') || !globalCss.includes('position: sticky')) {

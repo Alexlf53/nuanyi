@@ -346,21 +346,28 @@ nextjs-static-indicator-toast-wrapper {
   min-width: 112px;
 }
 
-.admin-table-actions .ant-btn-link {
-  height: auto;
-  padding: 0;
-}
-
-.admin-table-action-row {
+.admin-table-actions .ant-space {
+  column-gap: 8px;
   display: flex;
   flex-wrap: wrap;
   row-gap: 4px;
-  white-space: normal;
+  width: 112px;
 }
 
-.admin-table-action-row .ant-btn-link {
-  flex: 0 0 calc(50% - 4px);
+.admin-table-actions .ant-space-item {
+  flex: 0 0 52px;
+  min-width: 52px;
+}
+
+.admin-table-actions .ant-btn-link {
+  height: auto;
   justify-content: flex-start;
+  padding: 0;
+  width: 52px;
+}
+
+.admin-table-action-row {
+  white-space: normal;
 }
 
 .admin-review-detail-drawer .ant-drawer-footer,
