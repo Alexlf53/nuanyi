@@ -23,7 +23,7 @@ import {
   createEnterpriseJobAddressOption,
   createMockEnterpriseJobAddresses,
   buildEnterpriseJobAddressFromRecord,
-  getEnterpriseJobAddressRegionText,
+  getEnterpriseJobAddressDetailText,
   getEnterpriseJobAddressSummary,
   mergeEnterpriseJobAddressOptions,
   type EnterpriseJobAddressCreateValues,
@@ -319,7 +319,7 @@ export function EnterpriseJobPublishPage(input: {
                 onInsertTemplate={insertDescriptionTemplate}
                 onOpenAddressSelector={() => setAddressSelectorOpen(true)}
                 salaryNegotiable={salaryNegotiable}
-                selectedAddressRegionText={selectedAddress ? getEnterpriseJobAddressRegionText(selectedAddress) : undefined}
+                selectedAddressRegionText={getEnterpriseJobAddressDetailText(selectedAddress)}
                 selectedAddressSummary={getEnterpriseJobAddressSummary(selectedAddress)}
                 validateSalaryValue={validateSalaryValue}
                 validateSalaryRangeMax={validateSalaryRangeMax}

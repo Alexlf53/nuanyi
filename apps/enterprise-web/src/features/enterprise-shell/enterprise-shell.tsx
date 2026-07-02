@@ -45,21 +45,64 @@ interface EnterpriseShellProps {
   children: ReactNode;
 }
 
+interface EnterpriseVisibleLeafItem {
+  href?: string;
+  label: string;
+  parentKey?: string;
+  parentLabel?: string;
+}
+
 export function EnterpriseShell({ session, activeHref, pageTitle, children }: EnterpriseShellProps) {
   const visibleItems = getVisibleNavigationItems(session);
   const canManageRbac = canManageEnterpriseRbac(session);
-  const selectedKeys = visibleItems
-    .filter((item) => activeHref === item.href || activeHref.startsWith(`${item.href}/`))
-    .map((item) => item.href);
-  const menuItems = visibleItems.map((item) => ({
-    key: item.href,
-    icon: enterpriseMenuIconMap[item.href] ?? <DashboardOutlined />,
-    label: <Link href={item.href}>{item.label}</Link>,
-  }));
-  const activeItem = visibleItems.find((item) => selectedKeys.includes(item.href)) ?? visibleItems[0];
+  const flatVisibleItems: EnterpriseVisibleLeafItem[] = [];
+
+  for (const item of visibleItems) {
+    if (item.children?.length) {
+      for (const child of item.children) {
+        flatVisibleItems.push({
+          href: child.href,
+          label: child.label,
+          parentKey: item.key ?? item.href ?? child.href,
+          parentLabel: item.label,
+        });
+      }
+      continue;
+    }
+
+    flatVisibleItems.push({
+      href: item.href,
+      label: item.label,
+    });
+  }
+  const activeItem = flatVisibleItems.find((item) => item.href && (activeHref === item.href || activeHref.startsWith(`${item.href}/`)))
+    ?? flatVisibleItems[0];
+  const selectedKeys = activeItem?.href ? [activeItem.href] : [];
+  const openKeys = activeItem?.parentKey ? [activeItem.parentKey] : [];
+  const menuItems = visibleItems.map((item) => {
+    if (item.children?.length) {
+      return {
+        key: item.key ?? item.label,
+        icon: enterpriseMenuIconMap[item.children[0]?.href ?? ''] ?? <DashboardOutlined />,
+        label: item.label,
+        children: item.children.map((child) => ({
+          key: child.href ?? child.label,
+          label: child.href ? <Link href={child.href}>{child.label}</Link> : child.label,
+        })),
+      };
+    }
+
+    return {
+      key: item.href ?? item.label,
+      icon: enterpriseMenuIconMap[item.href ?? ''] ?? <DashboardOutlined />,
+      label: item.href ? <Link href={item.href}>{item.label}</Link> : item.label,
+    };
+  });
   const breadcrumbItems = pageTitle
-    ? [{ title: activeItem?.label ?? '工作台' }, { title: pageTitle }]
-    : [{ title: activeItem?.label ?? '工作台' }];
+    ? [{ title: activeItem?.parentLabel ?? activeItem?.label ?? '工作台' }, { title: pageTitle }]
+    : activeItem?.parentLabel
+      ? [{ title: activeItem.parentLabel }, { title: activeItem.label }]
+      : [{ title: activeItem?.label ?? '工作台' }];
 
   return (
     <Layout className="enterprise-shell">
@@ -82,6 +125,7 @@ export function EnterpriseShell({ session, activeHref, pageTitle, children }: En
           theme="dark"
           mode="inline"
           selectedKeys={selectedKeys}
+          defaultOpenKeys={openKeys}
           items={menuItems}
           style={{ paddingBlock: 8 }}
         />

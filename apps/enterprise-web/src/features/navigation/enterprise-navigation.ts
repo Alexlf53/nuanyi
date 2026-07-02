@@ -6,8 +6,10 @@ import {
 
 export interface EnterpriseNavigationItem {
   label: string;
-  href: string;
-  requiredPermission: EnterprisePermissionCode;
+  href?: string;
+  requiredPermission?: EnterprisePermissionCode;
+  key?: string;
+  children?: EnterpriseNavigationItem[];
 }
 
 export const enterpriseNavigationItems: EnterpriseNavigationItem[] = [
@@ -23,13 +25,19 @@ export const enterpriseNavigationItems: EnterpriseNavigationItem[] = [
   },
   {
     label: '职位管理',
-    href: '/jobs',
-    requiredPermission: EnterprisePermissionCode.JobView,
-  },
-  {
-    label: '简历管理',
-    href: '/applications',
-    requiredPermission: EnterprisePermissionCode.ApplicationView,
+    key: '/job-management',
+    children: [
+      {
+        label: '职位列表',
+        href: '/jobs',
+        requiredPermission: EnterprisePermissionCode.JobView,
+      },
+      {
+        label: '职位简历',
+        href: '/applications',
+        requiredPermission: EnterprisePermissionCode.ApplicationView,
+      },
+    ],
   },
   {
     label: '面试邀请',
@@ -51,7 +59,19 @@ export const enterpriseNavigationItems: EnterpriseNavigationItem[] = [
 export function getVisibleNavigationItems(
   session: Pick<EnterpriseSession, 'permissions'>,
 ): EnterpriseNavigationItem[] {
-  return enterpriseNavigationItems.filter((item) =>
-    hasEnterprisePermission(session, item.requiredPermission),
-  );
+  return enterpriseNavigationItems.flatMap((item) => {
+    if (item.children?.length) {
+      const visibleChildren = item.children.filter((child) =>
+        child.requiredPermission ? hasEnterprisePermission(session, child.requiredPermission) : true,
+      );
+
+      return visibleChildren.length > 0
+        ? [{ ...item, children: visibleChildren }]
+        : [];
+    }
+
+    return item.requiredPermission && hasEnterprisePermission(session, item.requiredPermission)
+      ? [item]
+      : [];
+  });
 }

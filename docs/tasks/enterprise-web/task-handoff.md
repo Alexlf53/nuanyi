@@ -85,6 +85,18 @@
    - `apps/enterprise-web/src/app/globals.css`
    - 发布/编辑页表单容器改为和企业认证页一致的居中定宽布局，恢复左右留白，不再整页横向铺满。
    - 底部 `保存草稿` / `提交审核` 改为冻结 sticky action bar，长表单滚动时操作区保持可见。
+8. 用户继续验收回修：
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.addresses.tsx`
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs/job-publish-address-book.ts`
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs/job-publish-page.tsx`
+   - `apps/enterprise-web/src/app/globals.css`
+   - `apps/enterprise-web/src/features/navigation/enterprise-navigation.ts`
+   - `apps/enterprise-web/src/features/enterprise-shell/enterprise-shell.tsx`
+   - `apps/enterprise-web/scripts/verify-job-publish-page-auth-address-ux.mjs`
+   - 地址弹窗右侧动作由按钮 `使用该地址` 改为单选 `使用`。
+   - 选中地址卡高亮增强：描边更重、外圈高亮更明显，并补浅蓝底色。
+   - 工作地址摘要去掉重复信息：标题只显示省 / 市 / 区，副标题只显示详细地址。
+   - 左侧导航改为二级菜单结构：一级 `职位管理`，子菜单 `职位列表`、`职位简历`。
 
 验收四问：
 
@@ -119,6 +131,10 @@
    - `Enterprise job publish page auth/address UX guard passed.`
 3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/jobs`、`/jobs/new`、`/jobs/[jobId]/edit` 路由正常生成。
 4. `git diff --check`：通过。
+5. 用户继续验收回修后追加验证：
+   - `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+   - `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含 `Enterprise job publish page auth/address UX guard passed.`。
+   - `git diff --check`：通过。
 
 服务状态：
 
@@ -148,6 +164,7 @@
      - `http://127.0.0.1:3102/jobs/job-1/edit`：HTTP 200
    - 发布页居中定宽回修后复查：`http://127.0.0.1:3102/jobs/new`：HTTP 200
    - 发布页底部冻结按钮回修后复查：`http://127.0.0.1:3102/jobs/new`：HTTP 200
+   - 地址单选/高亮/摘要与导航二级菜单回修后复查：`http://127.0.0.1:3102/jobs/new`：HTTP 200
 
 风险和后续：
 
@@ -155,6 +172,7 @@
 2. `salaryRange.months` 已在企业端提交和展示收口，但真实 API 主线如仍兼容旧字段，联调时需确认后端已消费 months 字段；本轮未改 API。
 3. 本轮仅去掉了 jobs tab 计数底色；后续若继续做企业端统一表格操作行规范，应在当前任务 commit clean 后再开下一独立分支处理。
 4. 当前 3102 临时服务保持运行，供继续验收 `/jobs/new`；如本轮最终交付后需要停服，应在后续 handoff/回复中补停服事实，避免和主测 `3002` 混淆。
+5. 当前二级菜单只对 `职位管理` 生效；后续如要把设置类页面也收为层级导航，需要单开全局信息架构任务，不和本轮 UI 验收混做。
 
 ## 2026-07-02 `ENTERPRISE-JOBS-ADAPTER-SPLIT-01` / `ENTERPRISE-APPLICATIONS-BOARD-CONFIG-SPLIT-01` / `ENTERPRISE-JOBS-APPLICATIONS-GUARD-01` 企业端 jobs/applications 结构拆分收口
 
