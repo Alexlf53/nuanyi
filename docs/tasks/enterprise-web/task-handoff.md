@@ -13,9 +13,88 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端简历 / 面试端内验收体验 polish |
-| 当前任务 | `ENTERPRISE-APPLICATIONS-INTERVIEWS-E2E-UX-POLISH-01` |
-| 任务状态 | 已补 `/applications` 与 `/interviews` 读写反馈、失败重试、按钮防重复和 E2E UX guard，锁住安全中文提示与 adapter 边界 |
+| 当前主线 | 企业端简历 adapter CR 修正 |
+| 当前任务 | `ENTERPRISE-RESUME-ADAPTER-CR-FIX-01` |
+| 任务状态 | 已移除 mock 当前态中的 `ContinueProcessing`，补 resume/interview adapter 拆分规格和 CR guard，继续把 legacy `continue_processing` 限定在 mapper/guard |
+
+## 2026-07-02 `ENTERPRISE-RESUME-ADAPTER-CR-FIX-01` 企业端简历 adapter CR 修正
+
+任务状态：已完成；已修正企业端投递 mock 当前态冲突，并补 adapter 拆分规格和 source guard。
+
+基线：
+
+1. Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+2. 分支：`fix/enterprise-resume-adapter-cr-fix-20260702`
+3. 本轮从本地 `main` 切分支；当前主线基线为 `a2420b6`
+
+公共底座判断：
+
+1. 本轮命中已确认简历匹配状态机口径，但用户明确要求不改 API/shared-kernel；因此只修企业端 mock 和 guard，不动枚举源头。
+2. `continue_processing` 只允许继续作为历史兼容状态保留在 mapper / guard 中，不允许再出现在当前 mock row、当前筛选主状态或当前展示主口径。
+3. 本轮新增的 adapter 拆分规格只写企业端任务边界，不做大规模重构。
+
+当前已完成改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/applications/delivery-management-adapter.ts`
+   - `mockDeliveryRecords` 中原 `delivery-20260630-003` 不再使用 `ApplicationStatus.ContinueProcessing`。
+   - 当前 mock row 已改为企业端可见当前状态 `ApplicationStatus.NotSuitable`。
+   - `availableActions` 与 `statusSource` 同步切回当前企业端语义，避免“平台客服/继续处理中”回流到当前展示面。
+   - legacy `ContinueProcessing` 兼容逻辑仍保留在 mapper / policy / typecheck 中，未删除 shared-kernel 枚举。
+2. 新增拆分规格文档：
+   - `docs/tasks/enterprise-web/enterprise-resume-adapter-split-spec.md`
+   - 明确后续 `delivery-management-adapter.ts` 和 `interview-management-adapter.ts` 的拆分目标：
+     - contract
+     - mock
+     - api-client
+     - mapper
+     - actions
+     - policy
+     - facade
+   - 记录各文件职责、禁止项和迁移顺序，本轮不直接拆分。
+3. 新增 source guard：
+   - `apps/enterprise-web/scripts/verify-resume-adapter-cr-fix.mjs`
+   - 集中锁住：
+     - `mockDeliveryRecords` 不得再包含 `ApplicationStatus.ContinueProcessing` 当前态
+     - 当前 mock row 不得再通过 legacy continue_processing 计算 availableActions
+     - delivery typecheck 必须继续保留 legacy mapper/visible status 兼容断言
+     - adapter split spec 必须包含 contract/mock/api-client/mapper/actions/policy/facade 边界与迁移顺序
+4. `apps/enterprise-web/package.json`
+   - `lint` 新增 `verify-resume-adapter-cr-fix.mjs`，把本轮 CR 修正门禁接入默认验证链路。
+
+未触碰：
+
+1. 未改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增或删除任何状态枚举。
+3. 未对 `delivery-management-adapter.ts` / `interview-management-adapter.ts` 做大规模拆分，只新增后续规格。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；输出：
+   - `Enterprise time filter standard guard passed.`
+   - `Enterprise resume field dictionary alignment guard passed.`
+   - `Enterprise application action boundary guard passed.`
+   - `Enterprise interview status alignment guard passed.`
+   - `Enterprise resume/interview acceptance guard passed.`
+   - `Enterprise applications/interviews e2e UX polish guard passed.`
+   - `Enterprise resume adapter CR fix guard passed.`
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/applications`、`/interviews` 等路由正常生成。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 adapter mock 数据，属于运行时代码文件变更，但没有改页面组件、路由、样式、API 请求行为或构建配置。
+2. 本轮交付目标是 CR 收口、guard 和规格文档，不要求用户立刻验收新的页面交互。
+3. 因此本轮按“无需重启”处理：
+   - 当前没有新增页面行为或服务地址变化
+   - 验证以 typecheck/lint/build/guard 为主
+4. 若老梁后续要基于此分支直接做页面验收，再按主测流程统一重启企业端服务。
+
+风险和后续：
+
+1. `delivery-management-adapter.ts` 与 `interview-management-adapter.ts` 仍然超千行，本轮只先建立拆分边界，尚未实施模块化迁移。
+2. `continue_processing` 仍保留在 shared-kernel 和企业端兼容逻辑中；后续若 API/read model 仍回传该状态，企业端会继续通过 mapper/guard 降级，不作为当前主状态展示。
+3. 真正的 adapter 拆分建议后续单开任务，避免和主线业务联调混改。
 
 ## 2026-07-02 `ENTERPRISE-APPLICATIONS-INTERVIEWS-E2E-UX-POLISH-01` 企业端简历 / 面试端内验收体验 polish
 
