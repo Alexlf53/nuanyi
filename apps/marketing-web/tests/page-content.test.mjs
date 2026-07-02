@@ -4,12 +4,12 @@ import { readFileSync } from "node:fs";
 
 const pagePath = new URL("../src/App.tsx", import.meta.url);
 
-test("marketing home page includes brand copy and primary entry paths", () => {
+test("DesignPro hero includes required video, brand, copy, and CTA", () => {
   const source = readFileSync(pagePath, "utf8");
 
-  assert.match(source, /杭州暖益科技有限公司/);
-  assert.match(source, /包容招聘/);
-  assert.match(source, /http:\/\/localhost:3000\/login/);
-  assert.match(source, /http:\/\/localhost:3001\/login/);
-  assert.match(source, /微信扫码|小程序即将开放/);
+  assert.match(source, /DesignPro/);
+  assert.match(source, /hf_20260328_105406_16f4600d-7a92-4292-b96e-b19156c7830a\.mp4/);
+  assert.match(source, /Seats for Next Program Opening Soon/);
+  assert.match(source, /Product Leader\./);
+  assert.match(source, /Apply for Next Enrollment/);
 });

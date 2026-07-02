@@ -4,27 +4,32 @@ import { readFileSync } from "node:fs";
 
 const appPath = new URL("../src/App.tsx", import.meta.url);
 
-test("contact form keeps required Chinese validation messages in the single App file", () => {
+test("ShinyText uses framer-motion and required gradient colors", () => {
   const source = readFileSync(appPath, "utf8");
 
-  assert.match(source, /请填写联系姓名/);
-  assert.match(source, /请填写正确的手机号码/);
-  assert.match(source, /请填写企业全称/);
-  assert.match(source, /请填写联系人/);
-  assert.match(source, /请填写职位/);
-  assert.match(source, /请填写正确的联系人电话号码/);
+  assert.match(source, /from "framer-motion"/);
+  assert.match(source, /#64CEFB/);
+  assert.match(source, /#ffffff/);
+  assert.match(source, /duration:\s*3/);
 });
 
-test("contact form uses mainland mobile phone validation", () => {
+test("hero video has autoplay, loop, muted, and playsInline attributes", () => {
   const source = readFileSync(appPath, "utf8");
 
-  assert.match(source, /\^1\[3-9\]\\d\{9\}\$/);
+  assert.match(source, /autoPlay/);
+  assert.match(source, /loop/);
+  assert.match(source, /muted/);
+  assert.match(source, /playsInline/);
 });
 
-test("contact form keeps both intent choices and demo success state", () => {
+test("navigation includes all required DesignPro links", () => {
   const source = readFileSync(appPath, "utf8");
 
-  assert.match(source, /我要找工作/);
-  assert.match(source, /我要招员工/);
-  assert.match(source, /已收到你的联系信息/);
+  assert.match(source, /Home/);
+  assert.match(source, /About Us/);
+  assert.match(source, /Courses/);
+  assert.match(source, /Instructors/);
+  assert.match(source, /Testimonials/);
+  assert.match(source, /Blog/);
+  assert.match(source, /Contact us/);
 });
