@@ -30,18 +30,18 @@
 | worktree | `/Users/hada6/.codex/worktrees/d75e/MVP` |
 | Git 分支 | `feat/marketing-web-demo` |
 | 当前 app | `apps/marketing-web` |
-| 当前目标 | DesignPro 全屏视频 Hero demo |
+| 当前目标 | 暖益内容的全屏视频 Hero demo |
 
 ## 3. 实现摘要
 
 1. `apps/marketing-web` 为独立 React + Vite + TypeScript + Tailwind CSS 单页 demo，端口 `3008`。
 2. 页面主体实现集中在 `apps/marketing-web/src/App.tsx`。
-3. 当前版本为 DesignPro 全屏视频 Hero：
+3. 当前版本沿用全屏视频 Hero 视觉范式，内容改为暖益业务：
    - CloudFront MP4 背景，`autoPlay loop muted playsInline`。
    - 顶部 max-w-7xl 导航、Logo、桌面 pill nav、移动 hamburger menu。
    - 双栏说明文字、居中主标题、Framer Motion `ShinyText` 渐变扫光。
    - CTA 使用 `lucide-react` ArrowRight，支持 hover 位移。
-4. 本版本按用户要求切为 DesignPro product design education platform 视觉，不承载暖益业务入口和联系表单。
+4. 页面文案聚焦杭州暖益科技有限公司、残障就业、包容招聘、企业端/平台端/小程序三端协同。
 
 ## 4. 验证要求
 
@@ -72,7 +72,7 @@
    用途：提炼官网上的业务闭环说明、三端协同表达与入口命名。
 2. 外链视频：
    - `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260328_105406_16f4600d-7a92-4292-b96e-b19156c7830a.mp4`
-   用途：DesignPro hero 全屏背景；未下载进仓库。
+   用途：暖益官网 hero 全屏背景；未下载进仓库。
 3. 公开信息引用策略：
    - 页面文案采用“公开材料持续强调残疾人就业服务、按比例就业与数字化服务能力建设”的概括性表达，不在当前 demo 页面直接写未经逐条核验的统计数字。
    - 若后续要落具体数据，建议优先补充中国残联、国务院新闻办或政府公开统计页面的可复核链接后再上页面。
@@ -83,4 +83,4 @@
 
 1. 当前视频使用用户指定外链，只作 demo 展示；若后续要生产化，需要确认授权、稳定性与备案策略。
 2. 字体使用 Inter 系统/浏览器 fallback，未额外下载字体文件。
-3. 本版本是 DesignPro 视觉 demo，与暖益三端业务应用解耦。
+3. 本版本仅做暖益官网视觉 demo，与暖益三端业务应用解耦。

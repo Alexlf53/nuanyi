@@ -4,12 +4,12 @@ import { readFileSync } from "node:fs";
 
 const pagePath = new URL("../src/App.tsx", import.meta.url);
 
-test("DesignPro hero includes required video, brand, copy, and CTA", () => {
+test("Nuanyi hero includes required video, brand, copy, and CTA", () => {
   const source = readFileSync(pagePath, "utf8");
 
-  assert.match(source, /DesignPro/);
+  assert.match(source, /暖益科技/);
   assert.match(source, /hf_20260328_105406_16f4600d-7a92-4292-b96e-b19156c7830a\.mp4/);
-  assert.match(source, /Seats for Next Program Opening Soon/);
-  assert.match(source, /Product Leader\./);
-  assert.match(source, /Apply for Next Enrollment/);
+  assert.match(source, /服务残障就业与包容招聘/);
+  assert.match(source, /真实可达\./);
+  assert.match(source, /联系暖益客服/);
 });

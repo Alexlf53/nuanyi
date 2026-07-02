@@ -22,14 +22,13 @@ test("hero video has autoplay, loop, muted, and playsInline attributes", () => {
   assert.match(source, /playsInline/);
 });
 
-test("navigation includes all required DesignPro links", () => {
+test("navigation includes required Nuanyi sections", () => {
   const source = readFileSync(appPath, "utf8");
 
-  assert.match(source, /Home/);
-  assert.match(source, /About Us/);
-  assert.match(source, /Courses/);
-  assert.match(source, /Instructors/);
-  assert.match(source, /Testimonials/);
-  assert.match(source, /Blog/);
-  assert.match(source, /Contact us/);
+  assert.match(source, /首页/);
+  assert.match(source, /业务/);
+  assert.match(source, /企业端/);
+  assert.match(source, /平台端/);
+  assert.match(source, /小程序/);
+  assert.match(source, /联系我们/);
 });
