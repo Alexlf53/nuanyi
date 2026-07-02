@@ -5,9 +5,11 @@ const workspaceRoot = process.cwd();
 const files = [
   'src/features/enterprise-pages/applications-management-board.tsx',
   'src/features/enterprise-pages/applications/delivery-management-adapter.ts',
+  'src/features/enterprise-pages/applications/delivery-mock.ts',
   'src/features/enterprise-pages/applications/delivery-policy.ts',
   'src/features/enterprise-pages/interviews-management-board.tsx',
   'src/features/enterprise-pages/interviews/interview-management-adapter.ts',
+  'src/features/enterprise-pages/interviews/interview-mock.ts',
   'src/features/enterprise-pages/interviews/interview-policy.ts',
 ];
 

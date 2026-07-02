@@ -13,9 +13,100 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端简历 adapter contract/policy 拆分 |
-| 当前任务 | `ENTERPRISE-RESUME-ADAPTER-SPLIT-CONTRACT-01` |
-| 任务状态 | 已抽出 delivery/interview 纯 contract/policy，adapter 保持 facade 导出不改页面行为，并补 dashboard `继续处理中` 漏网 CR guard |
+| 当前主线 | 企业端简历 adapter mock 拆分 |
+| 当前任务 | `ENTERPRISE-RESUME-ADAPTER-SPLIT-MOCK-01` |
+| 任务状态 | 已抽出 delivery/interview mock 数据与 mock helper，adapter 继续保持 facade，页面行为不变 |
+
+## 2026-07-02 `ENTERPRISE-RESUME-ADAPTER-SPLIT-MOCK-01` 企业端简历 adapter mock 拆分
+
+任务状态：已完成；已把企业端简历/面试 adapter 的 mock 数据层独立成文件，并保持 `/applications`、`/interviews`、`/dashboard` 页面行为不变。
+
+基线：
+
+1. Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+2. 分支：`refactor/enterprise-resume-adapter-split-mock-20260702`
+3. 本轮在老梁确认 clean 后继续，当前起始基线为本地 `main` 上的 `a24f08d fix(api): sync application lead status writes`。
+
+公共底座判断：
+
+1. 本轮只做企业端低风险结构拆分，不改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+2. 不新增状态枚举，不改现有状态机；仍守住：
+   - mock 当前态不得出现 `ContinueProcessing/继续处理中`
+   - 企业端不得展示平台线索池状态
+   - 企业端不得出现 `no_show/爽约/已爽约`
+3. adapter 继续作为 facade，页面 import 基本不动。
+
+当前已完成改动：
+
+1. 新增企业端简历 mock 文件：
+   - `apps/enterprise-web/src/features/enterprise-pages/applications/delivery-mock.ts`
+   - 收拢：
+     - `mockDeliveryRecords`
+     - `listMockDeliveries`
+     - `getMockDeliveryRecord`
+     - `waitForMockLatency`
+     - mock 列表筛选 helper
+   - 当前 mock row 继续不含 `ApplicationStatus.ContinueProcessing`。
+2. 新增企业端面试 mock 文件：
+   - `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-mock.ts`
+   - 收拢：
+     - `mockInterviewDetails`
+     - `interviewRecentTimelineItems`
+     - `listMockInterviewRecords`
+     - `getMockInterviewDetail`
+     - `findMockInterviewDetail`
+     - `toInterviewRecord`
+     - `waitForMockLatency`
+     - mock 日期 helper
+   - 面试 mock 继续只使用共享九态，不引入 `no_show/爽约/已爽约`。
+3. `apps/enterprise-web/src/features/enterprise-pages/applications/delivery-management-adapter.ts`
+   - 改为从 `delivery-mock.ts` 读取 mock 列表、详情和 mock latency。
+   - 原文件继续保留 facade、API DTO、mapper、request/action、legacy normalize 等非 mock 逻辑。
+4. `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-management-adapter.ts`
+   - 改为从 `interview-mock.ts` 读取 mock detail/list/timeline 和 mock latency。
+   - `interviewRecentTimelineItems` 继续由 adapter 对外导出，但底层来源已迁到 mock 文件。
+   - 原文件继续保留 facade、API 读写、mapper、fallback、action execute 等非 mock 逻辑。
+5. 守卫同步覆盖新 mock 文件：
+   - `apps/enterprise-web/scripts/verify-resume-adapter-cr-fix.mjs`
+   - `apps/enterprise-web/scripts/verify-resume-interview-acceptance-guard.mjs`
+   - `apps/enterprise-web/scripts/verify-interview-status-align.mjs`
+   - 现在会直接扫描 `delivery-mock.ts` / `interview-mock.ts`，防止拆分后绕过既有门禁。
+
+未触碰：
+
+1. 未抽 api-client/mapper/actions，本轮只迁 mock/fixture 和必要 mock helper。
+2. 未改 `/applications`、`/interviews`、`/dashboard` 页面交互、路由或动作语义。
+3. 未改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；输出：
+   - `Enterprise time filter standard guard passed.`
+   - `Enterprise resume field dictionary alignment guard passed.`
+   - `Enterprise application action boundary guard passed.`
+   - `Enterprise interview status alignment guard passed.`
+   - `Enterprise resume/interview acceptance guard passed.`
+   - `Enterprise applications/interviews e2e UX polish guard passed.`
+   - `Enterprise resume adapter CR fix guard passed.`
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/dashboard`、`/applications`、`/interviews` 路由正常生成。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 adapter 运行时代码和 mock 模块边界，已确认当前 3002 enterprise-web 服务运行在本 worktree：
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+2. 当前服务地址与探活结果：
+   - `http://127.0.0.1:3002/dashboard`：HTTP 200
+   - `http://127.0.0.1:3002/applications`：HTTP 200
+   - `http://127.0.0.1:3002/interviews`：HTTP 200
+3. 本轮无需额外改 API 服务；页面继续依赖既有企业端 adapter 读写边界。
+
+风险和后续：
+
+1. 本轮虽然已抽出 mock 层，但 `delivery-management-adapter.ts` 与 `interview-management-adapter.ts` 仍保留 API client、mapper、actions 等逻辑，后续还需要按拆分规格继续小刀迁移。
+2. `interviewRecentTimelineItems` 当前仍由页面从 adapter 导入，只是底层来源改到 mock 文件；后续若页面愿意直接依赖 facade re-export 以外的统一 mock/provider，需要单开任务评估。
+3. 继续处理中 / `continue_processing` 的兼容边界仍只允许留在 policy/mapper/guard，不得回流到 mock 当前态或 dashboard 当前展示。
 
 ## 2026-07-02 `ENTERPRISE-RESUME-ADAPTER-SPLIT-CONTRACT-01` 企业端简历 adapter contract/policy 拆分
 

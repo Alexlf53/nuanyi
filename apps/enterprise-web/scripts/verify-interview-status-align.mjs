@@ -10,6 +10,10 @@ const adapterFilePath = path.join(
   workspaceRoot,
   'src/features/enterprise-pages/interviews/interview-management-adapter.ts',
 );
+const mockFilePath = path.join(
+  workspaceRoot,
+  'src/features/enterprise-pages/interviews/interview-mock.ts',
+);
 const policyFilePath = path.join(
   workspaceRoot,
   'src/features/enterprise-pages/interviews/interview-policy.ts',
@@ -17,6 +21,7 @@ const policyFilePath = path.join(
 
 const boardFileContent = fs.readFileSync(boardFilePath, 'utf8');
 const adapterFileContent = fs.readFileSync(adapterFilePath, 'utf8');
+const mockFileContent = fs.readFileSync(mockFilePath, 'utf8');
 const policyFileContent = fs.readFileSync(policyFilePath, 'utf8');
 
 const forbiddenStatusTokens = [
@@ -38,6 +43,9 @@ for (const token of forbiddenStatusTokens) {
   }
   if (policyFileContent.includes(token)) {
     violations.push(`src/features/enterprise-pages/interviews/interview-policy.ts: forbidden legacy interview status token "${token}"`);
+  }
+  if (mockFileContent.includes(token)) {
+    violations.push(`src/features/enterprise-pages/interviews/interview-mock.ts: forbidden legacy interview status token "${token}"`);
   }
 }
 
