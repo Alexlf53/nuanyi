@@ -10,6 +10,8 @@ import {
   canReinviteFromInterviewStatus,
   canTransitionInterviewStatus,
   getInterviewTransitionTargets,
+  InterviewActionRequestDto,
+  InterviewActionResultDto,
   InviteEnterpriseApplicationInterviewRequestDto,
   InterviewTransitionTarget,
   MarkEnterpriseApplicationNotSuitableRequestDto,
@@ -186,6 +188,14 @@ const transitionInterviewRequest: TransitionInterviewRequestDto = {
   status: InterviewStatus.Accepted,
   remark: '求职者接受邀约',
 };
+const interviewActionRequest: InterviewActionRequestDto = {
+  scheduledAt: '2026-07-08T10:00:00.000Z',
+  contactMethod: 'online',
+  remark: '安排复试',
+};
+const interviewActionResult: InterviewActionResultDto = {
+  interview: enterpriseActionResult.interview as NonNullable<EnterpriseApplicationActionResultDto['interview']>,
+};
 const interviewTransitionTargets = getInterviewTransitionTargets(InterviewStatus.Completed);
 const interviewCanPass: boolean = canTransitionInterviewStatus(InterviewStatus.Completed, InterviewStatus.Passed);
 const interviewCanReinvite: boolean = canReinviteFromInterviewStatus(InterviewStatus.NotPassed);
@@ -268,6 +278,8 @@ void firstEnterpriseAction;
 void interviewAcceptedTarget;
 void interviewStatusMustNotIncludeNoShow;
 void transitionInterviewRequest;
+void interviewActionRequest;
+void interviewActionResult;
 void interviewTransitionTargets;
 void interviewCanPass;
 void interviewCanReinvite;

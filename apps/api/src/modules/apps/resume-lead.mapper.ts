@@ -129,6 +129,22 @@ export function toEnterpriseApplicationActionResult(
   };
 }
 
+export function toInterviewActionResult(interview: ApplicationInterviewRecord) {
+  return {
+    interview,
+  };
+}
+
+export function toReinviteInterviewResult(
+  previousInterview: ApplicationInterviewRecord,
+  interview: ApplicationInterviewRecord,
+) {
+  return {
+    previousInterview,
+    interview,
+  };
+}
+
 export function toAdminLeadListItem(lead: ApplicationLeadRecord) {
   return {
     leadId: lead.leadId,

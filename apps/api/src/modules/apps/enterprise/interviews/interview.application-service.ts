@@ -1,0 +1,107 @@
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { InterviewStatus } from '@nuanyi/shared-kernel';
+import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
+import { toInterviewActionResult, toReinviteInterviewResult } from '../../resume-lead.mapper';
+import {
+  InterviewActionRequestDto,
+  InterviewActionResultDto,
+  ReinviteEnterpriseApplicationInterviewResultDto,
+} from './interview.dto';
+
+@Injectable()
+export class EnterpriseInterviewApplicationService {
+  constructor(
+    @Inject(ResumeLeadDomainService)
+    private readonly domainService: ResumeLeadDomainService,
+  ) {}
+
+  cancel(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    interviewId: string,
+    body: InterviewActionRequestDto | undefined,
+  ): InterviewActionResultDto {
+    return this.transition(scope, interviewId, InterviewStatus.Cancelled, body);
+  }
+
+  markPendingInterview(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    interviewId: string,
+    body: InterviewActionRequestDto | undefined,
+  ): InterviewActionResultDto {
+    return this.transition(scope, interviewId, InterviewStatus.PendingInterview, body);
+  }
+
+  complete(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    interviewId: string,
+    body: InterviewActionRequestDto | undefined,
+  ): InterviewActionResultDto {
+    return this.transition(scope, interviewId, InterviewStatus.Completed, body);
+  }
+
+  markPassed(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    interviewId: string,
+    body: InterviewActionRequestDto | undefined,
+  ): InterviewActionResultDto {
+    return this.transition(scope, interviewId, InterviewStatus.Passed, body);
+  }
+
+  markNotPassed(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    interviewId: string,
+    body: InterviewActionRequestDto | undefined,
+  ): InterviewActionResultDto {
+    return this.transition(scope, interviewId, InterviewStatus.NotPassed, body);
+  }
+
+  reinvite(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    interviewId: string,
+    body: InterviewActionRequestDto | undefined,
+  ): ReinviteEnterpriseApplicationInterviewResultDto {
+    try {
+      const { previousInterview, interview } = this.domainService.reinviteEnterpriseApplicationInterview(
+        scope,
+        interviewId,
+        {
+          interviewTime: body?.scheduledAt,
+          interviewMethod: body?.contactMethod,
+          remark: body?.remark,
+        },
+      );
+
+      return toReinviteInterviewResult(previousInterview, interview);
+    } catch (error) {
+      mapInterviewActionError(error);
+    }
+  }
+
+  private transition(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    interviewId: string,
+    status: InterviewStatus,
+    body: InterviewActionRequestDto | undefined,
+  ): InterviewActionResultDto {
+    try {
+      return toInterviewActionResult(
+        this.domainService.transitionInterview(scope, interviewId, {
+          status,
+          remark: body?.remark,
+        }),
+      );
+    } catch (error) {
+      mapInterviewActionError(error);
+    }
+  }
+}
+
+function mapInterviewActionError(error: unknown): never {
+  const message = error instanceof Error ? error.message : 'Interview action failed';
+
+  if (message === 'Interview not found') {
+    throw new NotFoundException(message);
+  }
+
+  throw new BadRequestException(message);
+}

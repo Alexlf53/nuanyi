@@ -4,6 +4,8 @@ import { EnterpriseCompanyOnboardingApplicationService } from '../enterprise/com
 import { EnterpriseCompanyOnboardingController } from '../enterprise/company-onboarding/company-onboarding.controller';
 import { EnterpriseApplicationApplicationService } from '../enterprise/applications/application.application-service';
 import { EnterpriseApplicationController } from '../enterprise/applications/application.controller';
+import { EnterpriseInterviewApplicationService } from '../enterprise/interviews/interview.application-service';
+import { EnterpriseInterviewController } from '../enterprise/interviews/interview.controller';
 import { EnterpriseJobPostingApplicationService } from '../enterprise/jobs/job-posting.application-service';
 import { EnterpriseJobPostingController } from '../enterprise/jobs/job-posting.controller';
 import { CompanyOnboardingDomainModule } from '../../domain/company-onboarding/company-onboarding.module';
@@ -13,11 +15,17 @@ import { AuthModule } from '../../foundation/auth/auth.module';
 
 @Module({
   imports: [AuthModule, CompanyOnboardingDomainModule, JobsDomainModule, ApplicationsDomainModule],
-  controllers: [EnterpriseCompanyOnboardingController, EnterpriseJobPostingController, EnterpriseApplicationController],
+  controllers: [
+    EnterpriseCompanyOnboardingController,
+    EnterpriseJobPostingController,
+    EnterpriseApplicationController,
+    EnterpriseInterviewController,
+  ],
   providers: [
     EnterpriseCompanyOnboardingApplicationService,
     EnterpriseJobPostingApplicationService,
     EnterpriseApplicationApplicationService,
+    EnterpriseInterviewApplicationService,
   ],
 })
 export class EnterpriseBffModule {}

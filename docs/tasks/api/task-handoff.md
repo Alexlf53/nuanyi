@@ -14,8 +14,152 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `INTERVIEW-DOMAIN-FLOW-01` |
-| 任务状态 | 已补面试状态机第一刀 shared-kernel policy 和 API in-memory domain transition/reinvite foundation；未新增 HTTP endpoint，未改前端、未接 Prisma |
+| 当前任务 | `INTERVIEW-ACTIONS-API-01` |
+| 任务状态 | 已在面试状态机 foundation 上补企业端/小程序端最小 HTTP 动作入口；状态迁移仍集中在 API domain service，未改前端、未接 Prisma |
+
+## 本轮交接：INTERVIEW-ACTIONS-API-01（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-interview-actions-20260702`
+- 基线：`2dcdd87 feat(api): add interview state machine foundation`
+
+本轮只改 `apps/api` 面试动作 BFF/domain/mapper/test、`packages/shared-kernel` 面试动作 DTO/type-test 和本文档；未改企业端、平台端、小程序页面，未改 Prisma schema/migration，未改根依赖/lockfile，未推送。
+
+### API 路径与 Scope
+
+企业端新增面试动作 API：
+
+1. `POST /api/v1/enterprise/interviews/:interviewId/actions/cancel`
+2. `POST /api/v1/enterprise/interviews/:interviewId/actions/mark-pending-interview`
+3. `POST /api/v1/enterprise/interviews/:interviewId/actions/complete`
+4. `POST /api/v1/enterprise/interviews/:interviewId/actions/mark-passed`
+5. `POST /api/v1/enterprise/interviews/:interviewId/actions/mark-not-passed`
+6. `POST /api/v1/enterprise/interviews/:interviewId/actions/reinvite`
+
+企业端 scope 继续沿用临时 header：
+
+- `x-enterprise-session-company-id`
+- `x-enterprise-session-account-id`
+
+小程序端新增面试动作 API：
+
+1. `POST /api/v1/miniapp/interviews/:interviewId/actions/accept`
+2. `POST /api/v1/miniapp/interviews/:interviewId/actions/reject`
+
+小程序端 scope 继续沿用临时 header：
+
+- `x-miniapp-session-user-id`
+
+本刀没有新增平台/系统超时 HTTP 入口；`pending_confirmation -> expired` 仍由 domain transition policy 承载，后续可接系统任务或平台操作入口。
+
+### 契约与返回
+
+shared-kernel 新增最小动作 DTO：
+
+1. `InterviewActionRequestDto`：`remark?: string`、`scheduledAt?: string`、`contactMethod?: string`。
+2. `InterviewActionResultDto`：返回最新 `interview`。
+
+企业再次邀约继续复用 `ReinviteEnterpriseApplicationInterviewResultDto`，返回 `previousInterview` 和新建的 `interview`。
+
+controller 返回统一 `ok(...)` 包装；application service 负责 scope 与错误映射：
+
+1. 找不到面试、跨企业操作、跨小程序用户操作统一映射为 Nest `NotFoundException`。
+2. 非法状态迁移、非法再次邀约、缺失 scope 等业务错误映射为 Nest `BadRequestException`。
+3. 状态机仍由 `ResumeLeadDomainService` 调用 shared-kernel policy 判断，controller 不散落状态迁移规则。
+
+### 状态迁移
+
+面试状态仍沿用公共底座九态：
+
+```text
+pending_confirmation
+accepted
+rejected
+cancelled
+expired
+pending_interview
+completed
+passed
+not_passed
+```
+
+本轮没有新增 `no_show`/已爽约。
+
+HTTP 动作对应迁移：
+
+1. 小程序 `accept`：`pending_confirmation -> accepted`，历史 `sourceType='candidate'`。
+2. 小程序 `reject`：`pending_confirmation -> rejected`，历史 `sourceType='candidate'`。
+3. 企业 `cancel`：按 policy 支持 `pending_confirmation | accepted | pending_interview -> cancelled`。
+4. 企业 `mark-pending-interview`：`accepted -> pending_interview`。
+5. 企业 `complete`：`pending_interview -> completed`。
+6. 企业 `mark-passed`：`completed -> passed`。
+7. 企业 `mark-not-passed`：`completed -> not_passed`。
+8. 企业 `reinvite`：仅允许 `rejected | expired | cancelled | passed | not_passed` 发起新面试记录，新记录回 `pending_confirmation`。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `packages/shared-kernel/src/contracts/index.ts` | 新增 `InterviewActionRequestDto`、`InterviewActionResultDto`。 |
+| `packages/shared-kernel/type-tests/resume-lead-contracts.typecheck.ts` | 增加面试动作请求/结果 DTO type-test。 |
+| `apps/api/src/modules/domain/applications/resume-lead.domain-service.ts` | 增加小程序候选人 scope 的 `transitionCandidateInterview`，校验 interview 背后的 application 归属。 |
+| `apps/api/src/modules/apps/resume-lead.mapper.ts` | 增加面试动作结果和再次邀约结果 mapper。 |
+| `apps/api/src/modules/apps/enterprise/interviews/*` | 新增企业端面试动作 controller/application-service/dto。 |
+| `apps/api/src/modules/apps/miniapp/interviews/*` | 新增小程序端面试接受/拒绝 controller/application-service/dto。 |
+| `apps/api/src/modules/apps/enterprise-bff/enterprise-bff.module.ts` | 注册企业面试动作 controller/provider。 |
+| `apps/api/src/modules/apps/miniapp-bff/miniapp-bff.module.ts` | 注册小程序面试动作 controller/provider。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 增加 HTTP contract 回归，覆盖 accept/reject/cancel/complete/pass/not_pass/reinvite、非法迁移和跨 scope 拒绝。 |
+
+### 公共底座判断
+
+本轮命中公共底座 checklist：面试状态、跨端 DTO、状态历史、流程入口。
+
+已同步：
+
+1. 稳定状态和 transition policy 继续复用 `packages/shared-kernel`。
+2. 面试动作请求/响应 DTO 进入 `packages/shared-kernel`。
+3. 真实写入集中在 API domain service，controller/application service 只做入参、scope、错误映射。
+
+未更新公共底座架构文档，原因：本轮没有改变模块边界，只是在已有 shared-kernel contracts 与 API BFF/domain 下补 HTTP 入口。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/shared-kernel typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel lint` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel build` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 通过，覆盖 accept/reject/cancel/complete/pass/not_pass/reinvite、非法迁移和跨 scope 拒绝。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+### 服务状态
+
+本轮修改 API controller/application/domain/mapper 运行时代码。当前在隔离 API worktree 收口，未重启主测 API 3001，避免影响其他端验收。
+
+集成到主测后需要重启 API 3001，并验证：
+
+1. `GET /api/v1/health` 返回 200。
+2. 至少一个目标 endpoint 返回预期 2xx 或结构化 4xx，例如 `POST /api/v1/miniapp/interviews/:interviewId/actions/accept` 或 `POST /api/v1/enterprise/interviews/:interviewId/actions/cancel`。
+
+### 未完成风险 / 下一刀建议
+
+1. 当前仍是 in-memory repository；API 重启会丢面试记录和状态历史，正式持久化需后续 Prisma 任务。
+2. 当前 scope 仍是临时 header，未接真实登录态/RBAC/按钮权限。
+3. 本刀没有实现平台/系统超时 endpoint、定时器、消息、通知、待办。
+4. 当前错误映射为 Nest 4xx 类型，尚未接全局统一错误码；若前端需要稳定错误 code，建议后续补 `INTERVIEW-ERROR-MAPPER-01`。
+5. 企业端/小程序端页面尚未接入这些 endpoint，需后续端侧联调。
+
+### Git 状态
+
+提交前 `git status --short --branch` 应仅包含本轮允许文件：`apps/api` 面试 BFF/domain/mapper/test、`packages/shared-kernel` 契约/type-test、本文档。
 
 ## 本轮交接：INTERVIEW-DOMAIN-FLOW-01 第一刀（2026-07-02）
 

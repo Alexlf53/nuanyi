@@ -631,6 +631,12 @@ export interface TransitionInterviewRequestDto {
   remark?: string;
 }
 
+export interface InterviewActionRequestDto {
+  remark?: string;
+  scheduledAt?: string;
+  contactMethod?: string;
+}
+
 export interface ResumeSummaryDto {
   userId: string;
   name?: string;
@@ -708,6 +714,10 @@ export interface EnterpriseApplicationInterviewDto {
 
 export interface ReinviteEnterpriseApplicationInterviewResultDto {
   previousInterview: EnterpriseApplicationInterviewDto;
+  interview: EnterpriseApplicationInterviewDto;
+}
+
+export interface InterviewActionResultDto {
   interview: EnterpriseApplicationInterviewDto;
 }
 

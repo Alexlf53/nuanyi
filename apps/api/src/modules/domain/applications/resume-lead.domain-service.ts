@@ -288,6 +288,25 @@ export class ResumeLeadDomainService {
     });
   }
 
+  transitionCandidateInterview(
+    scope: CandidateScope,
+    interviewId: string,
+    input: TransitionInterviewRequestDto,
+  ): ApplicationInterviewRecord {
+    const userId = this.requireUserScope(scope);
+    const interview = this.getCandidateInterview(userId, interviewId);
+
+    if (!canTransitionInterviewStatus(interview.status, input.status)) {
+      throw new Error('Interview transition is not available');
+    }
+
+    return this.saveInterviewTransition(interview, input.status, {
+      sourceType: 'candidate',
+      operatorId: userId,
+      remark: input.remark,
+    });
+  }
+
   reinviteEnterpriseApplicationInterview(
     scope: EnterpriseApplicationScope,
     interviewId: string,
@@ -613,6 +632,21 @@ export class ResumeLeadDomainService {
 
     const application = this.repository.getApplicationById(interview.applicationId);
     if (!application || application.companyId !== companyId) {
+      throw new Error('Interview not found');
+    }
+
+    return interview;
+  }
+
+  private getCandidateInterview(userId: string, interviewId: string): ApplicationInterviewRecord {
+    const interview = this.repository.getInterviewById(interviewId);
+
+    if (!interview) {
+      throw new Error('Interview not found');
+    }
+
+    const application = this.repository.getApplicationById(interview.applicationId);
+    if (!application || application.userId !== userId) {
       throw new Error('Interview not found');
     }
 

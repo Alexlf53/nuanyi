@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
 import { AdminApplicationLeadApplicationService } from '../src/modules/apps/admin/application-leads/application-lead.application-service';
 import { EnterpriseApplicationApplicationService } from '../src/modules/apps/enterprise/applications/application.application-service';
+import { EnterpriseInterviewApplicationService } from '../src/modules/apps/enterprise/interviews/interview.application-service';
+import { EnterpriseInterviewController } from '../src/modules/apps/enterprise/interviews/interview.controller';
 import { MiniappApplicationApplicationService } from '../src/modules/apps/miniapp/applications/application.application-service';
+import { MiniappInterviewApplicationService } from '../src/modules/apps/miniapp/interviews/interview.application-service';
+import { MiniappInterviewController } from '../src/modules/apps/miniapp/interviews/interview.controller';
 import { MiniappResumeApplicationService } from '../src/modules/apps/miniapp/resume/resume.application-service';
 import { ResumeLeadDomainService } from '../src/modules/domain/applications/resume-lead.domain-service';
 import { ResumeLeadRepository } from '../src/modules/domain/applications/resume-lead.repository';
 import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 
 function createDomain() {
   return new ResumeLeadDomainService(new ResumeLeadRepository());
@@ -400,6 +405,115 @@ function runInterviewStateMachineContract() {
   );
 }
 
+function runInterviewActionsHttpContract() {
+  const domain = createDomain();
+  const enterpriseApplicationService = new EnterpriseApplicationApplicationService(domain);
+  const enterpriseInterviewService = new EnterpriseInterviewApplicationService(domain);
+  const enterpriseController = new EnterpriseInterviewController(enterpriseInterviewService);
+  const miniappInterviewService = new MiniappInterviewApplicationService(domain);
+  const miniappController = new MiniappInterviewController(miniappInterviewService);
+  const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
+
+  enterpriseApplicationService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备 HTTP 面试动作' });
+  const invited = enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
+    interviewTime: '2026-07-04T10:00:00.000Z',
+    interviewMethod: 'online',
+  });
+  const interviewId = invited.interview?.interviewId as string;
+
+  const accepted = miniappController.accept(
+    interviewId,
+    'user-demo-1',
+    { remark: '求职者接受' },
+  );
+  assert.equal(accepted.success, true);
+  assert.equal(accepted.data.interview.status, InterviewStatus.Accepted);
+  assert.equal(accepted.data.interview.statusHistory.at(-1)?.sourceType, 'candidate');
+
+  const pending = enterpriseController.markPendingInterview(
+    interviewId,
+    'company-demo-1',
+    'enterprise-account-1',
+    { remark: '进入待面试' },
+  );
+  assert.equal(pending.data.interview.status, InterviewStatus.PendingInterview);
+
+  const completed = enterpriseController.complete(
+    interviewId,
+    'company-demo-1',
+    'enterprise-account-1',
+    { remark: '面试结束' },
+  );
+  assert.equal(completed.data.interview.status, InterviewStatus.Completed);
+
+  const passed = enterpriseController.markPassed(
+    interviewId,
+    'company-demo-1',
+    'enterprise-account-1',
+    { remark: '通过' },
+  );
+  assert.equal(passed.data.interview.status, InterviewStatus.Passed);
+
+  const reinvited = enterpriseController.reinvite(
+    interviewId,
+    'company-demo-1',
+    'enterprise-account-1',
+    {
+      scheduledAt: '2026-07-08T10:00:00.000Z',
+      contactMethod: 'offline',
+      remark: '二面',
+    },
+  );
+  assert.equal(reinvited.data.previousInterview.status, InterviewStatus.Passed);
+  assert.equal(reinvited.data.interview.status, InterviewStatus.PendingConfirmation);
+
+  assert.throws(
+    () => enterpriseController.complete(reinvited.data.interview.interviewId, 'company-demo-1', 'enterprise-account-1', {}),
+    BadRequestException,
+  );
+  assert.throws(
+    () => enterpriseController.cancel(reinvited.data.interview.interviewId, 'company-other', 'enterprise-account-2', {}),
+    NotFoundException,
+  );
+  assert.throws(
+    () => miniappController.reject(reinvited.data.interview.interviewId, 'user-other', {}),
+    NotFoundException,
+  );
+  assert.throws(
+    () => enterpriseController.reinvite(reinvited.data.interview.interviewId, 'company-demo-1', 'enterprise-account-1', {}),
+    BadRequestException,
+  );
+
+  const rejectDomain = createDomain();
+  const rejectEnterpriseService = new EnterpriseApplicationApplicationService(rejectDomain);
+  const rejectMiniappController = new MiniappInterviewController(new MiniappInterviewApplicationService(rejectDomain));
+  rejectEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备拒绝入口' });
+  const rejectInvite = rejectEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
+  const rejected = rejectMiniappController.reject(
+    rejectInvite.interview?.interviewId as string,
+    'user-demo-1',
+    { remark: '求职者拒绝' },
+  );
+  assert.equal(rejected.data.interview.status, InterviewStatus.Rejected);
+
+  const notPassedDomain = createDomain();
+  const notPassedEnterpriseService = new EnterpriseApplicationApplicationService(notPassedDomain);
+  const notPassedController = new EnterpriseInterviewController(new EnterpriseInterviewApplicationService(notPassedDomain));
+  notPassedEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备暂未通过入口' });
+  const notPassedInvite = notPassedEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
+  const notPassedInterviewId = notPassedInvite.interview?.interviewId as string;
+  notPassedDomain.transitionInterview(enterpriseScope, notPassedInterviewId, { status: InterviewStatus.Accepted });
+  notPassedDomain.transitionInterview(enterpriseScope, notPassedInterviewId, { status: InterviewStatus.PendingInterview });
+  notPassedDomain.transitionInterview(enterpriseScope, notPassedInterviewId, { status: InterviewStatus.Completed });
+  const notPassed = notPassedController.markNotPassed(
+    notPassedInterviewId,
+    'company-demo-1',
+    'enterprise-account-1',
+    { remark: '暂未通过' },
+  );
+  assert.equal(notPassed.data.interview.status, InterviewStatus.NotPassed);
+}
+
 function runAdminApplicationLeadsContract() {
   const domain = createDomain();
   const service = new AdminApplicationLeadApplicationService(domain);
@@ -500,6 +614,7 @@ runMiniappApplicationCreateContract();
 runEnterpriseApplicationsContract();
 runEnterpriseApplicationActionsContract();
 runInterviewStateMachineContract();
+runInterviewActionsHttpContract();
 runAdminApplicationLeadsContract();
 runAdminLeadStateMachineContract();
 
