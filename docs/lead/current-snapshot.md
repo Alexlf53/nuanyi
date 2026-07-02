@@ -78,7 +78,7 @@
    - `pnpm --filter @nuanyi/mp build`
    - `pnpm --filter @nuanyi/mp build:mp-weixin`
    - `git diff --check`
-6. 当前 `main` 尚未 push 到 `origin/main`；合并后已通过 shared-kernel/API/企业端/平台端/小程序的 typecheck/lint/build 关键验证，`DATABASE_URL=postgresql://nuanyi:nuanyi@localhost:5432/nuanyi pnpm exec prisma validate --schema prisma/schema.prisma` 通过。小程序主仓微信预览目录已重建：`apps/mp/dist/build/mp-weixin`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。主测服务需从主仓重启到本次合并后的 `main`。
+6. 当前 `main` 尚未 push 到 `origin/main`；合并后已通过 shared-kernel/API/企业端/平台端/小程序的 typecheck/lint/build 关键验证，`DATABASE_URL=postgresql://nuanyi:nuanyi@localhost:5432/nuanyi pnpm exec prisma validate --schema prisma/schema.prisma` 通过。API 3001 已从主仓 `apps/api` 重启，`/api/v1/health` HTTP 200；企业端 3002 已从主仓 `apps/enterprise-web` 重启，`/jobs`、`/jobs/new`、`/jobs/job-1/edit`、`/applications`、`/dashboard` HTTP 200；平台端 3003 已从主仓 `apps/admin-web` 重启，`/audit/job-postings`、`/audit/disability-certifications`、`/leads` HTTP 200。小程序主仓微信预览目录已重建：`apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-02 17:35:59 CST`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。
 
 ## 3. 长期工位
 
