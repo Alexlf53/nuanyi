@@ -143,6 +143,10 @@ async function submitInterviewAction(action: 'accept' | 'reject') {
           {{ actionSubmitting === 'reject' ? '正在拒绝...' : '拒绝面试' }}
         </button>
       </view>
+      <view v-if="actionSubmitting" class="application-detail__action-sync">
+        <text>{{ actionSubmitting === 'accept' ? '正在提交接受反馈' : '正在提交拒绝反馈' }}</text>
+        <text>提交完成后会自动刷新面试进展和记录页展示，请不要重复点击。</text>
+      </view>
       <text v-if="application.interview.status === 'pending_confirmation'" class="application-detail__body">提交后会同步最新面试进展；请不要重复点击。</text>
       <text v-else-if="application.interview.statusView.isTerminal" class="application-detail__body">企业可能再次发起邀约，请留意后续记录和消息。</text>
       <text v-else class="application-detail__body">当前状态不需要你确认操作，请按面试安排准备或留意后续通知。</text>
@@ -184,6 +188,18 @@ async function submitInterviewAction(action: 'accept' | 'reject') {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
+}
+
+.application-detail__action-sync {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-color-info-bg);
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+  padding: 18rpx 20rpx;
 }
 
 .application-detail__section--focused {

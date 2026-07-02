@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `fix/mp-disability-cert-entry-ux-polish-20260702` |
-| 当前主线 | 小程序残疾人认证入口 UX polish |
-| 当前任务 | `MP-DISABILITY-CERT-ENTRY-UX-POLISH-01 残疾人认证入口 UX polish` |
-| 任务状态 | 已完成：在“我的”页普通模式和大字模式新增残疾人认证入口说明卡，展示入口价值、`残疾人认证待接入` 状态和 `材料与审核状态待平台接口支持` 文案；点击仅提示“待平台接口支持，暂不能上传材料”，不上传材料、不接真实 API、不展示审核进度；入口文案集中在 profile fixture/view model，页面不直接请求；source guard 增强入口说明、无障碍 aria 文案、待接入提示和禁止假成功/材料 URL/平台内部状态检查 |
+| 当前分支 | `fix/mp-application-interview-acceptance-ux-polish-20260702` |
+| 当前主线 | 小程序投递/面试接受拒绝验收体验 polish |
+| 当前任务 | `MP-APPLICATION-INTERVIEW-ACCEPTANCE-UX-POLISH-01 投递面试接受拒绝验收体验 polish` |
+| 任务状态 | 已完成：投递详情页接受/拒绝面试提交中增加明确文字说明，按钮继续禁用防重复，提示提交后会自动刷新面试进展和记录页展示；记录页加载/失败态补充刷新范围与安全 fallback 文案，失败时不伪造接受或拒绝结果；source guard 增强动作后刷新、平台线索池状态隔离、no_show 隔离、残疾人认证 pending 边界验证；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-DISABILITY-CERT-ENTRY-UX-POLISH-01` 只做小程序求职者侧残疾人认证入口 UX、说明文案、大字模式展示和 source guard；不新增真实认证状态、DTO、权限、材料上传、审核流程、日志或字段字典，不展示平台审核内部状态。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-APPLICATION-INTERVIEW-ACCEPTANCE-UX-POLISH-01` 只做小程序投递记录、投递详情、面试进展、接受/拒绝动作的端内验收体验 polish；不新增真实状态/DTO，不改动作 API，不展示平台线索池状态，不触碰残疾人认证真实接入。
 
 小程序后续继续遵守：
 
@@ -65,6 +65,88 @@ typecheck: vue-tsc --noEmit
 | shared-kernel/API 简历契约已在 `main` | 小程序接入必须等小程序工程基线进入 `main` 后，从 adapter 消费 `MiniappResumeDto.completion`，不在页面本地发明完成度状态。 |
 | 平台线索池状态误入小程序 | 待分配/待跟进/跟进中/已完单是平台客服运营后台状态；小程序后续只展示求职者自己的投递成功、简历匹配状态和面试进展。 |
 | 根 lockfile / workspace 构建审批变更 | 本轮恢复 uni-app 依赖后必须更新根 `pnpm-lock.yaml`；`pnpm-workspace.yaml` 新增三项 build script 审批 false，避免 pnpm 11 阻断非必要 install scripts。 |
+
+## MP-APPLICATION-INTERVIEW-ACCEPTANCE-UX-POLISH-01 投递面试接受拒绝验收体验 polish
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+老梁派工要求在固定工位 `/Users/hada6/.codex/worktrees/44ee/MVP` 内，从最新本地 `main` 切分支 `fix/mp-application-interview-acceptance-ux-polish-20260702`，只做小程序投递记录、投递详情、面试进展、接受/拒绝动作的端内验收体验 polish。
+
+边界：
+
+1. 不改 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
+2. 不展示平台线索池状态：待分配、待跟进、跟进中、已完单。
+3. 不出现 `no_show/爽约/已爽约`。
+4. 不假造消息已读、面试接受/拒绝成功或认证成功。
+5. 不上传残疾人认证材料、不展示审核进度、不新增真实认证 DTO。
+6. 页面不得直接 `uni.request` 或拼真实 endpoint，必须走 adapter。
+
+### 2. 实际改动
+
+1. `apps/mp/src/pages/applications/detail.vue`
+   - 在 `pending_confirmation` 接受/拒绝提交中增加文字说明：正在提交接受/拒绝反馈。
+   - 说明提交完成后会自动刷新面试进展和记录页展示，并继续禁用按钮防重复。
+   - 仍只在 adapter action 返回 API 成功后刷新详情；失败只展示安全中文 fallback，不伪造状态。
+2. `apps/mp/src/pages/records/index.vue`
+   - 记录页同步加载态补充说明：同步完成后会更新投递记录和面试 tab，不展示平台线索处理状态。
+   - 记录页失败态补充说明：先保留本地可用记录，不会伪造接受或拒绝结果。
+3. `apps/mp/scripts/verify-miniapp-interview-actions-source.ts`
+   - 增强 guard：校验动作提交中文案、动作后刷新范围、按钮防重复保持到刷新完成、不直连 action API、不假造消息已读、不出现平台线索池状态和 no_show 口径。
+4. `apps/mp/scripts/verify-miniapp-application-record-source.ts`
+   - 增强 guard：校验记录页 onShow 刷新、加载态刷新范围说明、安全 fallback 文案、投递/面试状态展示仍由 adapter 映射。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-actions-source.ts
+node apps/mp/scripts/verify-miniapp-application-record-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. `verify-miniapp-interview-actions-source` 通过。
+2. `verify-miniapp-application-record-source` 通过。
+3. `verify-miniapp-disability-cert-entry-source` 通过。
+4. `verify-miniapp-request-boundary` 通过。
+5. `pnpm --filter @nuanyi/mp lint` 通过。
+6. `pnpm --filter @nuanyi/mp typecheck` 通过。
+7. `pnpm --filter @nuanyi/mp build` 通过；uni-app/Sass 输出 legacy JS API deprecation warning，未阻断。
+8. `pnpm --filter @nuanyi/mp build:mp-weixin` 通过；uni-app/Sass 输出 legacy JS API deprecation warning，未阻断。
+9. `git diff --check` 通过。
+
+### 4. 预览目录
+
+本轮已重新生成微信小程序预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+目录生成时间：
+
+```text
+2026-07-02 13:18:09 CST
+```
+
+微信开发者工具需要刷新或重新导入该目录，才能看到投递详情页动作提交说明和记录页刷新/失败态文案。
+
+### 5. 风险和后续
+
+1. 本轮只做端内验收 UX polish，不改真实面试 action/read API。
+2. 接受/拒绝动作仍依赖现有 adapter 调用和真实登录态；API 不可用时只展示安全中文 fallback。
+3. 本轮未做残疾人认证真实接入，仍保持 pending 边界。
+4. 本轮未触碰 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
 
 ## MP-DISABILITY-CERT-ENTRY-UX-POLISH-01 残疾人认证入口 UX polish
 

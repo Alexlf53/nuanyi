@@ -20,6 +20,8 @@ const modelSource = readSource('src/types/models.ts');
 
 assert.match(checkSource, /openCreatedApplicationDetail/, 'application success page must offer detail navigation');
 assert.match(recordsSource, /onShow/, 'records page must refresh from adapter when shown');
+assert.match(recordsSource, /同步完成后会更新投递记录和面试 tab/, 'records page must explain refresh scope while loading');
+assert.match(recordsSource, /不会伪造接受或拒绝结果/, 'records page must explain safe fallback on refresh failure');
 assert.match(detailSource, /onLoad/, 'application detail page must load by route id');
 assert.match(mapperSource, /resumeSnapshotCompletion/, 'record mapper must keep resume snapshot completion');
 assert.match(storeSource, /createdApplicationRecords\.unshift/, 'record store must add created applications before fixture records');
