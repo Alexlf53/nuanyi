@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const projectRoot = fileURLToPath(new URL('..', import.meta.url));
+
+function readSource(path: string) {
+  return readFileSync(join(projectRoot, path), 'utf8');
+}
+
+function collectSourceFiles(dir: string): string[] {
+  const absoluteDir = join(projectRoot, dir);
+
+  if (!existsSync(absoluteDir)) {
+    return [];
+  }
+
+  return readdirSync(absoluteDir, { withFileTypes: true }).flatMap((entry) => {
+    const entryPath = `${dir}/${entry.name}`;
+
+    if (entry.isDirectory()) {
+      return collectSourceFiles(entryPath);
+    }
+
+    return /\.(vue|ts)$/.test(entry.name) ? [entryPath] : [];
+  });
+}
+
+const pageComponentSource = collectSourceFiles('src/pages')
+  .concat(collectSourceFiles('src/components'))
+  .map((path) => readSource(path))
+  .join('\n');
+
+const runtimeStateSource = readSource('src/components/RuntimeState.vue');
+const runtimeMockPanelSource = readSource('src/components/RuntimeMockPanel.vue');
+const profilePageSource = readSource('src/pages/profile/index.vue');
+const profileLargeModeSource = readSource('src/components/profile/ProfileLargeModeView.vue');
+const profileCertificationEntrySource = readSource('src/components/profile/ProfileCertificationEntry.vue');
+const recordsPageSource = readSource('src/pages/records/index.vue');
+const recordNoticeSource = readSource('src/components/records/RecordNotice.vue');
+const recordCardSource = readSource('src/components/records/RecordCard.vue');
+const jobDetailSource = readSource('src/pages/jobs/detail.vue');
+const resumePageSource = readSource('src/pages/resume/index.vue');
+const messagesPageSource = readSource('src/pages/messages/index.vue');
+const messageAdapterSource = readSource('src/adapters/message-adapter.ts');
+const applicationDetailSource = readSource('src/pages/applications/detail.vue');
+const applicationInterviewSectionSource = readSource('src/components/applications/ApplicationInterviewSection.vue');
+const jobHomeFiltersSource = readSource('src/components/jobs/JobHomeFilters.vue');
+const jobListSectionSource = readSource('src/components/jobs/JobListSection.vue');
+
+assert.match(runtimeStateSource, /copy\.title[\s\S]*copy\.description/, 'runtime state must render title and description text');
+assert.match(runtimeStateSource, /copy\.state === ['"]empty['"]/, 'runtime state must expose empty state branch');
+assert.match(runtimeStateSource, /runtime-state--error/, 'runtime state must expose error state styling branch');
+assert.match(runtimeMockPanelSource, /空态[\s\S]*错误/, 'runtime mock panel must keep Chinese empty/error state labels');
+
+assert.match(profilePageSource, /useLargeText/, 'profile page must keep large text mode state');
+assert.match(profileLargeModeSource, /大字模式/, 'profile large mode component must render large text setting copy');
+assert.match(profileLargeModeSource, /投递记录[\s\S]*面试通知/, 'profile large mode must keep seeker shortcuts');
+assert.match(profileLargeModeSource, /ProfileCertificationEntry/, 'profile large mode must keep certification entry visible');
+assert.match(profileCertificationEntrySource, /aria-label/, 'profile certification entry must keep readable aria label');
+assert.match(profileCertificationEntrySource, /entry\.description[\s\S]*entry\.pendingCopy/, 'profile certification entry must render explanation and pending copy');
+
+assert.match(recordsPageSource, /暂未收到面试安排/, 'records page must keep interview empty state title');
+assert.match(recordsPageSource, /不会展示平台线索处理状态/, 'records page must explain seeker-side status boundary');
+assert.match(recordNoticeSource, /lines/, 'record notice component must render caller-provided explanatory lines');
+assert.match(recordCardSource, /statusView\.description/, 'record cards must render status text beyond badge color');
+
+assert.match(jobDetailSource, /职位信息暂不可用[\s\S]*当前网络无法访问职位 API/, 'job detail must keep Chinese unavailable state explanation');
+assert.match(resumePageSource, /简历暂不可用[\s\S]*当前网络或登录态无法读取简历/, 'resume page must keep Chinese unavailable state explanation');
+assert.match(messagesPageSource, /正在同步面试通知/, 'messages page must keep Chinese loading copy');
+assert.match(messageAdapterSource, /真实消息 API 尚未接入[\s\S]*面试通知暂时没有同步成功/, 'message adapter must keep API boundary and fallback copy');
+assert.match(applicationDetailSource, /面试详情暂时没有同步成功/, 'application detail must keep error fallback copy');
+assert.match(applicationInterviewSectionSource, /暂未收到面试安排[\s\S]*不会展示平台线索处理状态/, 'application interview section must keep empty state and lead-pool boundary copy');
+assert.match(jobHomeFiltersSource, /aria-label="新增求职期望"[\s\S]*aria-label="搜索职位"/, 'job filters must keep icon button accessible labels');
+assert.match(jobListSectionSource, /RuntimeState/, 'job list section must render runtime state component');
+
+assert.doesNotMatch(pageComponentSource, /uni\.request|\/api\/v1/, 'pages and components must not request or compose real API paths directly');
+assert.doesNotMatch(pageComponentSource, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'miniapp UI must not expose platform lead pool states');
+assert.doesNotMatch(pageComponentSource, /no_show|爽约|已爽约/, 'miniapp UI must not expose no-show wording');
+assert.doesNotMatch(
+  pageComponentSource,
+  /审核通过|审核驳回|上传成功|认证成功|残疾人已认证|残疾证已认证/,
+  'miniapp UI must not fake disability certification review or success states',
+);
+
+console.info('miniapp accessibility and empty-state source verification passed');

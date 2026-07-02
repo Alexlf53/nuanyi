@@ -16,8 +16,8 @@
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
 | 当前分支 | `refactor/mp-profile-accessibility-health-20260702` |
 | 当前主线 | 小程序 Profile 拆分与可访问性/空态 guard 健康闸口 |
-| 当前任务 | `MP-PROFILE-PAGE-PRESENTATION-SPLIT-02 Profile 展示拆分续刀` |
-| 任务状态 | 进行中：从 `origin/main` `654d48b` 新建小程序分支；已完成 Profile 普通账户卡、简历卡、大字模式视图拆分，`profile/index.vue` 从 381 行降到 105 行；页面继续保留 adapter、导航、状态和弹窗；组件只做展示和 emit；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 当前任务 | `MP-ACCESSIBILITY-AND-EMPTY-STATE-GUARD-01 可访问性与空态 guard` |
+| 任务状态 | 进行中：已提交 `MP-PROFILE-PAGE-PRESENTATION-SPLIT-02`；新增小程序可访问性/空态 source guard，覆盖 `src/pages` 与 `src/components` 新拆分组件，守住大字模式、中文加载/空态/错误态说明、页面不直连 API、平台线索池状态隔离、no_show 口径隔离和残疾人认证 pending 边界；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,54 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-ACCESSIBILITY-AND-EMPTY-STATE-GUARD-01 可访问性与空态 guard
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+老梁派工要求在 `MP-PROFILE-PAGE-PRESENTATION-SPLIT-02` 后补或增强小程序 source guard，锁住大字模式、文字说明、空态/错误态中文说明、页面不直连 API 的边界，并覆盖新增拆分组件。
+
+边界：
+
+1. 不改 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
+2. 不做大范围视觉改造，不改业务状态机。
+3. 页面和组件不得直接 `uni.request` 或拼 `/api/v1`。
+4. 不展示平台线索池状态，不出现 `no_show/爽约/已爽约`。
+5. 不伪造残疾人认证 endpoint、权限、材料 URL、审核动作或成功状态。
+
+### 2. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+   - 新增 source guard，递归扫描 `apps/mp/src/pages` 和 `apps/mp/src/components`。
+   - 校验 `RuntimeState` 同时渲染标题/说明，并保留 empty/error 可见分支。
+   - 校验 `RuntimeMockPanel`、记录页、职位详情、简历页、消息页、投递详情和面试展示组件保留中文加载/空态/失败说明。
+   - 校验 Profile 大字模式、求职者快捷入口和残疾人认证 pending 说明仍存在。
+   - 校验页面/组件不直连 API、不展示平台线索池状态、不出现爽约口径、不伪造残疾人认证审核/成功状态。
+   - 消息真实 API 边界由 `message-adapter.ts` 检查，保持页面只展示加载和 adapter notice。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-adapter-facade-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+git diff --check
+```
+
+结果：通过。
+
+### 4. 风险和后续
+
+1. 本刀只新增 source guard，不改页面视觉、交互或 adapter 行为。
+2. 本刀暂未重建 `build:mp-weixin`，整包收口 `MP-HEALTH-GATE-HANDOFF-01` 前统一跑完整验证并重建预览目录。
+3. guard 对残疾人认证成功/审核态做小程序侧禁用检查，但允许普通企业认证文案继续存在，避免误伤职位卡片展示。
 
 ## MP-PROFILE-PAGE-PRESENTATION-SPLIT-02 Profile 展示拆分续刀
 
