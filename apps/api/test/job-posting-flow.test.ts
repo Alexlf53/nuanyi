@@ -27,6 +27,11 @@ const baseInput: SubmitJobPostingInput = {
   salaryMode: 'range',
   salaryMin: 5000,
   salaryMax: 8000,
+  salaryRange: {
+    min: 5000,
+    max: 8000,
+    months: 13,
+  },
   headcount: 3,
   experienceRequirement: '不限',
   educationRequirement: '大专',
@@ -144,6 +149,8 @@ function runJobPostingReviewFlow() {
   assert.equal(pendingAuditTasks[0]?.title, baseInput.title);
   assert.equal(pendingAuditTasks[0]?.status, JobStatus.PendingAudit);
   assert.equal(pendingAuditTasks[0]?.salaryMode, 'range');
+  assert.deepEqual(pendingAuditTasks[0]?.salaryRange, { min: 5000, max: 8000, months: 13 });
+  assert.equal(pendingAuditTasks[0]?.salaryMonths, 13);
   assert.equal(typeof pendingAuditTasks[0]?.latestUpdatedAt, 'string');
   assert.equal(typeof pendingAuditTasks[0]?.submittedAt, 'string');
 
@@ -237,16 +244,45 @@ function runSalaryModeValidation() {
     salaryMode: 'range',
     salaryMin: 12333,
     salaryMax: 999999,
+    salaryRange: { min: 12333, max: 999999, months: 13 },
   });
   assert.equal(range.salaryMode, 'range');
   assert.equal(range.salaryMin, 12333);
   assert.equal(range.salaryMax, 999999);
+  assert.equal(range.salaryMonths, 13);
+  assert.deepEqual(range.salaryRange, { min: 12333, max: 999999, months: 13 });
+
+  const legacyRange = service.saveDraft({
+    ...baseInput,
+    title: '旧薪资范围兼容职位',
+    salaryMode: 'range',
+    salaryRange: undefined,
+    salaryMin: 6000,
+    salaryMax: 9000,
+  });
+  assert.equal(legacyRange.salaryMonths, 12);
+  assert.deepEqual(legacyRange.salaryRange, { min: 6000, max: 9000, months: 12 });
+
+  const lowerBoundary = service.saveDraft({
+    ...baseInput,
+    title: '12 薪职位',
+    salaryRange: { min: 6000, max: 9000, months: 12 },
+  });
+  assert.equal(lowerBoundary.salaryMonths, 12);
+
+  const upperBoundary = service.saveDraft({
+    ...baseInput,
+    title: '24 薪职位',
+    salaryRange: { min: 6000, max: 9000, months: 24 },
+  });
+  assert.equal(upperBoundary.salaryMonths, 24);
 
   assert.throws(
     () =>
       service.saveDraft({
         ...baseInput,
         salaryMode: 'range',
+        salaryRange: { min: 9000, max: 8000, months: 13 },
         salaryMin: 9000,
         salaryMax: 8000,
       }),
@@ -260,8 +296,33 @@ function runSalaryModeValidation() {
       service.saveDraft({
         ...baseInput,
         salaryMode: 'range',
+        salaryRange: { min: 1, max: 1000000, months: 13 },
         salaryMin: 1,
         salaryMax: 1000000,
+      }),
+    (error) => {
+      assertDomainError(error, JobPostingErrorCode.InvalidSubmission);
+      return true;
+    },
+  );
+  assert.throws(
+    () =>
+      service.saveDraft({
+        ...baseInput,
+        salaryMode: 'range',
+        salaryRange: { min: 5000, max: 8000, months: 11 },
+      }),
+    (error) => {
+      assertDomainError(error, JobPostingErrorCode.InvalidSubmission);
+      return true;
+    },
+  );
+  assert.throws(
+    () =>
+      service.saveDraft({
+        ...baseInput,
+        salaryMode: 'range',
+        salaryRange: { min: 5000, max: 8000, months: 25 },
       }),
     (error) => {
       assertDomainError(error, JobPostingErrorCode.InvalidSubmission);
@@ -273,12 +334,31 @@ function runSalaryModeValidation() {
     ...baseInput,
     title: '面议职位',
     salaryMode: 'negotiable',
+    salaryRange: null,
     salaryMin: null,
     salaryMax: null,
   });
   assert.equal(negotiable.salaryMode, 'negotiable');
   assert.equal(negotiable.salaryMin, null);
   assert.equal(negotiable.salaryMax, null);
+  assert.equal(negotiable.salaryMonths, null);
+  assert.equal(negotiable.salaryRange, null);
+
+  assert.throws(
+    () =>
+      service.saveDraft({
+        ...baseInput,
+        title: '面议但携带薪资范围职位',
+        salaryMode: 'negotiable',
+        salaryRange: { min: 5000, max: 8000, months: 13 },
+        salaryMin: null,
+        salaryMax: null,
+      }),
+    (error) => {
+      assertDomainError(error, JobPostingErrorCode.InvalidSubmission);
+      return true;
+    },
+  );
 
   const pending = service.submitForAudit(negotiable.jobId, {
     companyId: baseInput.companyId,
@@ -372,6 +452,8 @@ function runLegacyNegotiablePayloadCompatibility() {
   assert.equal(draft.salaryMode, 'negotiable');
   assert.equal(draft.salaryMin, null);
   assert.equal(draft.salaryMax, null);
+  assert.equal(draft.salaryMonths, null);
+  assert.equal(draft.salaryRange, null);
   assert.equal(draft.address, '暖益路 88 号');
 
   const pending = service.submit(draft.jobId, {
@@ -380,6 +462,96 @@ function runLegacyNegotiablePayloadCompatibility() {
   });
   assert.equal(pending.status, JobStatus.PendingAudit);
   assert.equal(pending.salaryMode, 'negotiable');
+  assert.equal(pending.salaryMonths, null);
+  assert.equal(pending.salaryRange, null);
+}
+
+function runEnterpriseSalaryRangePayloadBoundary() {
+  const service = new EnterpriseJobPostingApplicationService(
+    createService(),
+    new EnterpriseSessionService(),
+  );
+  const headers = {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+    companyName: baseInput.companyName,
+    companyAuthStatus: 'approved',
+  };
+
+  const draft = service.saveDraft(headers, {
+    ...baseInput,
+    salaryMin: undefined,
+    salaryMax: undefined,
+    salaryRange: { min: 7000, max: 11000, months: 14 },
+  });
+  assert.equal(draft.salaryMin, 7000);
+  assert.equal(draft.salaryMax, 11000);
+  assert.equal(draft.salaryMonths, 14);
+  assert.deepEqual(draft.salaryRange, { min: 7000, max: 11000, months: 14 });
+
+  assert.throws(
+    () =>
+      service.saveDraft(headers, {
+        ...baseInput,
+        salaryMin: undefined,
+        salaryMax: undefined,
+        salaryRange: { min: 7000, max: 11000, months: 10 },
+      }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.equal((error as { status?: number }).status, 400);
+      return true;
+    },
+  );
+
+  assert.throws(
+    () =>
+      service.saveDraft(headers, {
+        ...baseInput,
+        salaryMode: 'negotiable',
+        salaryRange: { min: 7000, max: 11000, months: 14 },
+        salaryMin: null,
+        salaryMax: null,
+      }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.equal((error as { status?: number }).status, 400);
+      return true;
+    },
+  );
+
+  assert.throws(
+    () =>
+      service.saveDraft(headers, {
+        ...baseInput,
+        salaryMode: 'negotiable',
+        salaryRange: null,
+        salaryMin: 5000,
+        salaryMax: 8000,
+      }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.equal((error as { status?: number }).status, 400);
+      return true;
+    },
+  );
+
+  assert.throws(
+    () =>
+      service.saveDraft(headers, {
+        ...baseInput,
+        salaryMode: 'negotiable',
+        salaryRange: null,
+        salaryMin: null,
+        salaryMax: null,
+        salaryMonths: 13,
+      }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.equal((error as { status?: number }).status, 400);
+      return true;
+    },
+  );
 }
 
 function runEncodedCompanyNameHeaderCompatibility() {
@@ -715,6 +887,7 @@ function runMiniappPublicJobs() {
         ...baseInput,
         title: '小程序面议职位',
         salaryMode: 'negotiable',
+        salaryRange: null,
         salaryMin: null,
         salaryMax: null,
       }).jobId,
@@ -743,9 +916,12 @@ function runMiniappPublicJobs() {
   );
   assert.equal(list.items.find((job) => job.jobId === negotiablePublished.jobId)?.salaryMin, null);
   assert.equal(list.items.find((job) => job.jobId === negotiablePublished.jobId)?.salaryMax, null);
+  assert.equal(list.items.find((job) => job.jobId === negotiablePublished.jobId)?.salaryMonths, null);
+  assert.equal(list.items.find((job) => job.jobId === negotiablePublished.jobId)?.salaryRange, null);
 
   const detail = miniappService.get(published.jobId);
   assert.equal(detail.jobId, published.jobId);
+  assert.deepEqual(detail.salaryRange, { min: 5000, max: 8000, months: 13 });
   assert.equal('auditTaskId' in detail, false);
   assert.equal('rejectReason' in detail, false);
 
@@ -787,8 +963,10 @@ function runPrismaMapperRegression() {
     jobId: 'job-prisma-negotiable',
     jobGroupId: 'job-group-prisma-negotiable',
     salaryMode: 'negotiable',
+    salaryRange: null,
     salaryMin: null,
     salaryMax: null,
+    salaryMonths: null,
     publisherAccountId: baseInput.accountId,
     status: JobStatus.Published,
     rejectReason: null,
@@ -804,6 +982,7 @@ function runPrismaMapperRegression() {
   assert.equal(createData.salaryMode, 'negotiable');
   assert.equal(createData.salaryMin, null);
   assert.equal(createData.salaryMax, null);
+  assert.equal(createData.salaryMonths, null);
   assert.equal(createData.currentAuditTaskId, 'job-posting-audit-current');
   assert.equal(createData.createdAt.getTime(), now.getTime());
   assert.equal(createData.updatedAt.getTime(), now.getTime());
@@ -828,6 +1007,8 @@ function runPrismaMapperRegression() {
   assert.equal(mapped.salaryMode, 'negotiable');
   assert.equal(mapped.salaryMin, null);
   assert.equal(mapped.salaryMax, null);
+  assert.equal(mapped.salaryMonths, null);
+  assert.equal(mapped.salaryRange, null);
   assert.equal(mapped.latitude, 30.123456);
   assert.equal(mapped.longitude, 120.123456);
   assert.equal(mapped.publishedAt, now.toISOString());
@@ -836,12 +1017,71 @@ function runPrismaMapperRegression() {
   assert.equal(isVisiblePrismaJobRow({ deletedAt: null, archivedAt: now }), false);
 }
 
+function runPrismaSalaryMonthsMapperRegression() {
+  const now = new Date('2026-07-01T10:00:00.000Z');
+  const rangeRecord: JobPostingRecord = {
+    ...baseInput,
+    jobId: 'job-prisma-range',
+    jobGroupId: 'job-group-prisma-range',
+    publisherAccountId: baseInput.accountId,
+    status: JobStatus.Published,
+    rejectReason: null,
+    auditTaskId: 'job-posting-audit-current',
+    createdAt: now.toISOString(),
+    updatedAt: now.toISOString(),
+    latestUpdatedAt: now.toISOString(),
+    submittedAt: now.toISOString(),
+    publishedAt: now.toISOString(),
+  };
+  const createData = createJobPrismaData(rangeRecord);
+  assert.equal(createData.salaryMode, 'range');
+  assert.equal(createData.salaryMin, 5000);
+  assert.equal(createData.salaryMax, 8000);
+  assert.equal(createData.salaryMonths, 13);
+
+  const mapped = mapPrismaJobRowToJobPostingRecord({
+    ...createData,
+    id: rangeRecord.jobId,
+    latitude: { toString: () => '30.1234560' },
+    longitude: { toString: () => '120.1234560' },
+    createdAt: now,
+    updatedAt: now,
+    submittedAt: now,
+    reviewedAt: null,
+    publishedAt: now,
+    offlineAt: null,
+    deletedAt: null,
+    archivedAt: null,
+  });
+  assert.equal(mapped.salaryMonths, 13);
+  assert.deepEqual(mapped.salaryRange, { min: 5000, max: 8000, months: 13 });
+
+  const legacyMapped = mapPrismaJobRowToJobPostingRecord({
+    ...createData,
+    id: 'job-prisma-legacy-range',
+    salaryMonths: null,
+    latitude: 30.123456,
+    longitude: 120.123456,
+    createdAt: now,
+    updatedAt: now,
+    submittedAt: now,
+    reviewedAt: null,
+    publishedAt: now,
+    offlineAt: null,
+    deletedAt: null,
+    archivedAt: null,
+  });
+  assert.equal(legacyMapped.salaryMonths, 12);
+  assert.deepEqual(legacyMapped.salaryRange, { min: 5000, max: 8000, months: 12 });
+}
+
 runJobPostingReviewFlow();
 runRejectedFlow();
 runSalaryModeValidation();
 runCompanyAuthGuard();
 runCompanyAuthHeaderBoundary();
 runLegacyNegotiablePayloadCompatibility();
+runEnterpriseSalaryRangePayloadBoundary();
 runEncodedCompanyNameHeaderCompatibility();
 runSaveDraftWithJobIdUpdatesCurrentJob();
 runApprovedJobEditResubmitsCurrentJob();
@@ -851,5 +1091,6 @@ runDeleteRules();
 runMiniappPublicJobs();
 runRepositoryPortRegression();
 runPrismaMapperRegression();
+runPrismaSalaryMonthsMapperRegression();
 
 console.log('job posting flow regression passed');

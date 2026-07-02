@@ -223,6 +223,16 @@ export interface DirectApproveCompanyOnboardingRequestDto extends SubmitCompanyO
 
 export type JobSalaryMode = 'range' | 'negotiable';
 
+export interface JobSalaryRangeDto {
+  min: number;
+  max: number;
+  months: number;
+}
+
+export const JOB_SALARY_MONTHS_MIN = 12;
+export const JOB_SALARY_MONTHS_MAX = 24;
+export const JOB_SALARY_MONTHS_DEFAULT = 12;
+
 export const JOB_DESCRIPTION_MAX_LENGTH = 5000;
 
 export interface BaseJobPostingRequestDto {
@@ -245,14 +255,18 @@ export interface BaseJobPostingRequestDto {
 
 export interface SubmitRangeJobPostingRequestDto extends BaseJobPostingRequestDto {
   salaryMode: 'range';
-  salaryMin: number;
-  salaryMax: number;
+  salaryRange: JobSalaryRangeDto;
+  salaryMin?: number;
+  salaryMax?: number;
+  salaryMonths?: number;
 }
 
 export interface SubmitNegotiableJobPostingRequestDto extends BaseJobPostingRequestDto {
   salaryMode: 'negotiable';
+  salaryRange?: null;
   salaryMin?: number | null;
   salaryMax?: number | null;
+  salaryMonths?: number | null;
 }
 
 export type SubmitJobPostingRequestDto =
@@ -261,8 +275,10 @@ export type SubmitJobPostingRequestDto =
 
 export interface JobPostingDto extends BaseJobPostingRequestDto {
   salaryMode: JobSalaryMode;
+  salaryRange?: JobSalaryRangeDto | null;
   salaryMin?: number | null;
   salaryMax?: number | null;
+  salaryMonths?: number | null;
   jobId: string;
   jobGroupId: string;
   companyId: string;
@@ -287,8 +303,10 @@ export interface JobPostingAuditTaskDto {
   companyName: string;
   title: string;
   salaryMode: JobSalaryMode;
+  salaryRange?: JobSalaryRangeDto | null;
   salaryMin?: number | null;
   salaryMax?: number | null;
+  salaryMonths?: number | null;
   status: Extract<JobStatus, JobStatus.PendingAudit | JobStatus.AuditRejected | JobStatus.Approved>;
   submittedAt: string;
   latestUpdatedAt: string;

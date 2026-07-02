@@ -25,6 +25,7 @@ model Job {
   salaryMode            String
   salaryMin             Int?
   salaryMax             Int?
+  salaryMonths          Int?
   headcount             Int
   experienceRequirement String
   educationRequirement  String

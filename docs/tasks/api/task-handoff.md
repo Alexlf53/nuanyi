@@ -14,8 +14,102 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | API 健康闸口结构守卫与可读性收口 |
-| 任务状态 | 已完成 source guard 增强、resume lead service 可读性小重构，验证通过 |
+| 当前任务 | 职位薪资月数契约与 Prisma 持久化 |
+| 任务状态 | 已完成 shared-kernel/API/Prisma 薪资月数契约、迁移、测试拆分；CR 退回问题已修复并验证通过 |
+
+## 本轮交接：职位薪资月数契约 + Prisma contract 拆分（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-job-salary-months-contract-20260702`
+- 基线：`origin/main=5f0a819`
+
+本轮命中共享 DTO、Prisma 和职位流程，已按公共底座检查走 `packages/shared-kernel` → API domain/apps → Prisma schema/migration → 文档/交接。未改企业端/平台端/小程序页面，未改业务状态机、权限、日志或平台线索写事务，未批量删除文件，未推送。
+
+### P1：API-JOB-SALARY-MONTHS-CONTRACT-01
+
+提交：`8ae7126 feat(api): add job salary months contract`
+
+CR 退回修复：`fix(api): reject negotiable salary legacy fields`
+
+- 问题：企业 app service 在显式 `salaryMode='negotiable'` 分支静默清空旧 `salaryMin/salaryMax`，导致 domain 无法识别非法 payload。
+- 修复：显式 negotiable 分支保留 `salaryMin/salaryMax/salaryMonths` 原值传入 domain，由 domain 统一返回结构化 400；仅 `salaryMode` 未显式传入的 legacy `salaryNegotiable === true` / `salaryText === '面议'` 路径继续兼容为面议。
+- 测试：`apps/api/test/job-posting-flow.test.ts` 增加 enterprise app service 边界断言，覆盖 `salaryMode='negotiable' + salaryMin/salaryMax` 和 `salaryMonths` 非空均返回 400。
+
+新薪资契约：
+
+- 非面议职位优先使用 `salaryRange: { min, max, months }`，`min/max` 单位仍为人民币元整数，`months` 允许 12-24。
+- 旧 `salaryMin` / `salaryMax` 保留读兼容；旧写入缺 `salaryRange.months` 时 API 归一为默认 12 薪。
+- `salaryMode='negotiable'` 时 `salaryRange` / `salaryMin` / `salaryMax` / `salaryMonths` 不允许携带有效值，异常 payload 返回结构化 400，不返回 500。
+- `JobPostingDto` / `JobPostingAuditTaskDto` / 小程序职位 DTO 均可返回 `salaryRange`、`salaryMin`、`salaryMax`、`salaryMonths`，平台审核可稳定展示月数。
+
+Prisma / migration：
+
+- `prisma/schema.prisma`：`Job` 新增 `salaryMonths Int?`。
+- `prisma/migrations/20260702010000_job_salary_months/migration.sql`：非破坏性 `ALTER TABLE "jobs" ADD COLUMN "salaryMonths" INTEGER;`。
+- `apps/api/src/modules/domain/jobs/job-posting.prisma-mapper.ts`：range 写入 `salaryMonths`，negotiable 写 `null`；旧行 `salaryMonths=null` 时读出默认 12 并组装 `salaryRange`。
+
+关键文件：
+
+| 文件 | 内容 |
+| --- | --- |
+| `packages/shared-kernel/src/contracts/index.ts` | 新增 `JobSalaryRangeDto` 和 `JOB_SALARY_MONTHS_MIN/MAX/DEFAULT`，扩展职位提交/返回/审核 DTO。 |
+| `apps/api/src/modules/domain/jobs/job-posting.domain-service.ts` | 统一薪资归一和校验：range 校验 min/max/months，negotiable 禁止携带范围。 |
+| `apps/api/src/modules/apps/enterprise/jobs/*` | 企业写入 adapter 接收 `salaryRange`，保留旧字段兼容，并把异常 payload 交由 domain 映射成 400。 |
+| `apps/api/src/modules/apps/miniapp/jobs/*` | 小程序职位列表/详情透出 `salaryRange` / `salaryMonths`。 |
+| `apps/api/src/modules/domain/jobs/job-posting.repository.ts` | in-memory audit task projection 透出薪资月数，平台审核读模型不丢字段。 |
+| `apps/api/test/job-posting-flow.test.ts` | 覆盖 range months、默认 12、12/24 边界、非法 months、面议携带范围 400、旧数据读兼容、Prisma mapper。 |
+| `apps/api/test/resume-lead-prisma-contract.test.ts` | 补 `jobs.salaryMonths` schema/migration history guard。 |
+| `docs/prd/2026-06-26-业务对象字段字典.md`、`docs/prd/2026-06-26-三端页面字段清单.md`、`docs/tech/2026-06-25-暖益MVP技术方案.md`、`packages/shared-kernel/README.md` | 同步薪资月数字段口径。 |
+
+### P2：API-RESUME-LEAD-PRISMA-CONTRACT-SPLIT-03
+
+提交：`5e585d1 refactor(api): split resume lead prisma contract runners`
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/test/resume-lead-prisma-contract.test.ts` | 保留旧聚合入口，顺序调用 read/write/schema runner。 |
+| `apps/api/test/resume-lead-prisma-read-contract.test.ts` | 拆出 read wiring、mapper/persistence、read adapter contract。 |
+| `apps/api/test/resume-lead-prisma-write-contract.test.ts` | 拆出 application create/status/invite interview 写事务和 fallback wiring contract。 |
+| `apps/api/test/resume-lead-prisma-schema-contract.test.ts` | 拆出 schema 与 migration history contract，包含本轮 `salaryMonths` guard。 |
+
+拆分后行数：聚合 15 行、read 807 行、write 289 行、schema 175 行。P2 只改测试文件，不改 runtime/schema/shared-kernel。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/shared-kernel typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel lint` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel build` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-prisma-read-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-prisma-write-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-prisma-schema-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-prisma-contract.test.ts` | 通过。 |
+| `DATABASE_URL=postgresql://nuanyi:nuanyi@localhost:5432/nuanyi pnpm exec prisma validate --schema prisma/schema.prisma` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+### 服务状态
+
+本轮改了 API runtime、shared-kernel 契约和 Prisma schema/migration。隔离 worktree 未重启主测 API 3001；老梁合入 main 后需要重启 API 3001，并验证 `GET http://127.0.0.1:3001/api/v1/health` + 至少一个企业职位保存/小程序职位读取目标接口。
+
+### 风险 / 未完成事项
+
+1. migration 为新增 nullable 列，非破坏性；真实数据库如已有历史 range 职位，读模型会按默认 12 薪兼容，未做批量 backfill。
+2. 旧写入 `salaryMin/salaryMax` 暂继续兼容并默认 12，后续企业端 adapter 应统一提交 `salaryRange.months`。
+3. `resume-lead-prisma-read-contract.test.ts` 仍较长，但已从旧聚合拆出 read/write/schema 三类 runner，失败定位更清晰；进一步 read 内二级拆分可另起健康闸口任务。
+
+### Git 状态
+
+完成 handoff 提交后，本轮分支应包含三个提交，`git status --short --branch` 应为 `feat/api-job-salary-months-contract-20260702...origin/main [ahead 3]` 且无未提交文件。
 
 ## 本轮交接：API 健康闸口结构守卫与可读性收口（2026-07-02）
 

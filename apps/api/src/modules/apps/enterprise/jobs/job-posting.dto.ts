@@ -1,6 +1,7 @@
 import {
   type AccessibilityTag,
   type JobPostingDto,
+  type JobSalaryRangeDto,
   type JobSalaryMode,
 } from '@nuanyi/shared-kernel';
 
@@ -10,8 +11,10 @@ export interface SaveEnterpriseJobDraftRequestDto {
   jobId?: string;
   title?: string;
   salaryMode?: JobSalaryMode;
+  salaryRange?: JobSalaryRangeDto | null;
   salaryMin?: number;
   salaryMax?: number;
+  salaryMonths?: number | null;
   salaryNegotiable?: boolean;
   salaryText?: string;
   headcount?: number;
