@@ -14,8 +14,83 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | API 健康闸口测试/guard 收口任务包 |
-| 任务状态 | 已完成 test support 抽取、diagnostics contract 加固、resume lead facade guard，验证通过 |
+| 当前任务 | API 健康闸口结构守卫与可读性收口 |
+| 任务状态 | 已完成 source guard 增强、resume lead service 可读性小重构，验证通过 |
+
+## 本轮交接：API 健康闸口结构守卫与可读性收口（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`refactor/api-health-gate-structure-20260702`
+- 基线：从远端 `origin/main` 开分支；开工时确认 `origin/main=654d48b`，收尾前 rebase 到最新 `origin/main=cddfa6b`
+
+本轮只做 API 测试/source guard 与 resume lead service 内部可读性重构：未改企业端/平台端/小程序，未新增业务功能，未改业务状态机、共享 DTO、权限、日志或流程口径，未改 Prisma schema/migration，未批量删除文件，未推送。
+
+公共底座判断：本轮没有新增/修改共享状态、跨端 DTO、权限、流程或日志语义；仅增强已有 source guard 和重命名内部构造逻辑，因此不触碰 shared-kernel。
+
+### 任务 1：API-DOMAIN-FACADE-STRUCTURE-GUARD-02
+
+提交：`e979ff5 test(api): strengthen domain boundary source guards`
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/test/support/source-test-support.ts` | 新增通用 source-test helper，集中 workspace 文件/目录解析、递归列 TS 文件、行数统计，减少 diagnostics/structure guard 重复 setup。 |
+| `apps/api/test/foundation-diagnostics-contract.test.ts` | 改为复用 source-test helper；继续锁住 `foundation/diagnostics` 与 `foundation/health` 不 import domain，root/app composition 承载 domain diagnostic 聚合。 |
+| `apps/api/test/resume-lead-domain-structure-guard.test.ts` | 改为复用 source-test helper，并新增 `foundation` 全目录边界检查，防止 foundation 反向依赖 domain。 |
+
+### 任务 2：API-RESUME-LEAD-SERVICE-READABILITY-01
+
+提交：`2a7868c refactor(api): name interview invite record builder`
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/applications/resume-lead.application-domain-service.ts` | 将企业邀约面试时构造 `pending_confirmation` interview record 的内联对象提取为 `buildPendingConfirmationInterview`，保留原字段、ID、状态历史和 remark 语义。 |
+
+当前行数：
+
+- `apps/api/src/modules/domain/applications/resume-lead.domain-service.ts`：555 行。
+- `apps/api/src/modules/domain/applications/resume-lead.application-domain-service.ts`：547 行。
+- `apps/api/test/support/source-test-support.ts`：40 行。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-domain-structure-guard.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-enterprise-application-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-prisma-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+本轮未触碰 shared-kernel，未跑 shared-kernel typecheck/lint/build；未触碰 Prisma schema/migration，未跑 `prisma validate`。
+
+### 服务状态
+
+本轮包含一个 API domain runtime 内部 helper 提取，但不改变接口、状态机、DTO 或持久化语义。隔离 worktree 未重启主测 API 3001；老梁合入 main 后建议按常规重启 API 3001 并检查 `GET http://127.0.0.1:3001/api/v1/health`，再跑一次 resume lead contract 或命中企业邀约面试路径做烟测。
+
+### 风险 / 未完成事项
+
+1. `buildPendingConfirmationInterview` 只在 application domain service 内部复用，未跨文件抽共享 builder，避免扩大改动面；后续若 interview reinvite 也要统一 builder，可另起小刀。
+2. source guard 是宽松结构守卫，不替代行为 contract；行为仍由 resume lead contract、enterprise application contract 和 Prisma contract 覆盖。
+3. `resume-lead-prisma-contract.test.ts` 仍是测试侧最大文件，后续可继续做 Prisma read/write/schema 二级拆分。
+
+### Git 状态
+
+本轮完成后分支应包含：
+
+1. `e979ff5 test(api): strengthen domain boundary source guards`
+2. `2a7868c refactor(api): name interview invite record builder`
+3. 本 handoff 提交
+
+完成 commit 后，`git status --short --branch` 应为 `refactor/api-health-gate-structure-20260702...origin/main [ahead 3]` 且无未提交文件。
 
 ## 本轮交接：API 健康闸口测试/guard 收口任务包（2026-07-02）
 
