@@ -24,9 +24,12 @@ assert.match(interviewMapperSource, /mapMiniappInterviewActionResponse/, 'interv
 assert.match(adapterSource, /acceptInterviewInvitation/, 'mp adapter must expose candidate accept action');
 assert.match(adapterSource, /rejectInterviewInvitation/, 'mp adapter must expose candidate reject action');
 assert.match(adapterSource, /fetchMiniappInterviewDetail/, 'mp adapter must refresh interview read data after action');
+assert.match(adapterSource, /mergeInterviewRecordsFromApi\(\[detailInterview\]\)/, 'mp adapter must merge refreshed interview detail after action');
 assert.match(detailPageSource, /application\.interview\.status === ['"]pending_confirmation['"]/, 'detail page must only show actions for pending confirmation');
 assert.match(detailPageSource, /actionSubmitting/, 'detail page must prevent duplicate action submission');
 assert.match(detailPageSource, /提交后会同步最新面试进展/, 'detail page must explain action refresh behavior');
+assert.match(detailPageSource, /await refreshApplicationDetail\([^)]*已同步最新面试进展/, 'detail page must refresh read data and keep a safe success notice after action');
+assert.match(detailPageSource, /actionSubmitting\.value = '';\s+return;/, 'detail page must keep duplicate-submit guard active until action refresh completes');
 assert.doesNotMatch(detailPageSource, /actions\/accept|actions\/reject|uni\.request/, 'detail page must not call or compose action API directly');
 assert.doesNotMatch(`${detailPageSource}\n${messagesPageSource}\n${messagePanelSource}`, /已读成功|markRead|readMessage/, 'interview actions must not fake message read state');
 assert.doesNotMatch(`${interviewApiSource}\n${interviewMapperSource}\n${adapterSource}\n${detailPageSource}`, /leadStatus|pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'interview actions must not expose platform lead pool states');

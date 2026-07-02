@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `feat/mp-interview-actions-api-20260702` |
-| 当前主线 | 小程序面试接受/拒绝动作 API 接入 |
-| 当前任务 | `MP-INTERVIEW-ACTIONS-API-INTEGRATION-01 面试动作 API 接入` |
-| 任务状态 | 已接入：投递详情页仅在 `pending_confirmation` 展示接受/拒绝按钮，动作走 adapter 调用 `POST /api/v1/miniapp/interviews/:interviewId/actions/accept|reject`；提交中禁用防重复，成功后刷新面试详情 read 数据并合并记录展示；仍不接真实消息已读，不新增消息 DTO，不展示平台线索池状态和 no_show/爽约口径，未触碰 API/企业端/平台端/shared-kernel |
+| 当前分支 | `fix/mp-application-interview-e2e-polish-20260702` |
+| 当前主线 | 小程序投递记录、投递详情、面试动作端内闭环 polish |
+| 当前任务 | `MP-APPLICATION-INTERVIEW-E2E-POLISH-01 投递和面试动作 E2E polish` |
+| 任务状态 | 已完成：记录页投递列表补充 adapter 映射的面试状态摘要，和面试 tab/投递详情保持同一求职者侧口径；投递详情接受/拒绝成功后保持提交禁用直到 read 刷新完成，并展示安全中文同步提示；source guard 增强动作刷新、记录合并和禁止平台线索池/no_show/页面直连 API 检查；仍不接真实消息已读，不新增消息 DTO，不展示平台线索池状态和 no_show/爽约口径，未触碰 API/企业端/平台端/shared-kernel |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-INTERVIEW-ACTIONS-API-INTEGRATION-01` 只做小程序求职者侧接受/拒绝面试动作 API 接入；不接真实消息已读，不新增或修改消息 DTO、面试状态、投递状态、流程、权限或字段字典，不展示平台线索池状态。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-APPLICATION-INTERVIEW-E2E-POLISH-01` 只做小程序求职者侧投递记录、投递详情、面试进展、接受/拒绝动作后的刷新展示闭环 polish；不接真实消息已读，不新增或修改消息 DTO、面试状态、投递状态、流程、权限或字段字典，不展示平台线索池状态。
 
 小程序后续继续遵守：
 
@@ -65,6 +65,82 @@ typecheck: vue-tsc --noEmit
 | shared-kernel/API 简历契约已在 `main` | 小程序接入必须等小程序工程基线进入 `main` 后，从 adapter 消费 `MiniappResumeDto.completion`，不在页面本地发明完成度状态。 |
 | 平台线索池状态误入小程序 | 待分配/待跟进/跟进中/已完单是平台客服运营后台状态；小程序后续只展示求职者自己的投递成功、简历匹配状态和面试进展。 |
 | 根 lockfile / workspace 构建审批变更 | 本轮恢复 uni-app 依赖后必须更新根 `pnpm-lock.yaml`；`pnpm-workspace.yaml` 新增三项 build script 审批 false，避免 pnpm 11 阻断非必要 install scripts。 |
+
+## MP-APPLICATION-INTERVIEW-E2E-POLISH-01 投递和面试动作 E2E polish
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+老梁派工要求在固定工位 `/Users/hada6/.codex/worktrees/44ee/MVP` 内，从最新本地 `main` 切分支 `fix/mp-application-interview-e2e-polish-20260702`，基于已合入主仓的 `db40648 feat(mp): connect interview response actions`，收口小程序求职者侧“投递记录 -> 投递详情 -> 面试进展 -> 接受/拒绝动作 -> 刷新展示”的端内闭环。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
+3. 不接真实消息已读，不新增消息 DTO，不做假已读。
+4. 不展示平台线索池状态 `待分配/待跟进/跟进中/已完单`，不引入 `no_show/爽约/已爽约`。
+
+### 2. 实际改动
+
+1. `apps/mp/src/pages/records/index.vue`
+   - 在“全部”和“投递”列表中，如投递记录已合并面试数据，则展示 `item.interview.statusView.label/description`。
+   - 记录页继续通过 `onShow -> loadRecordDataWithState()` 从 adapter 刷新，不直接请求 API，不展示平台线索池状态。
+2. `apps/mp/src/pages/applications/detail.vue`
+   - 接受/拒绝面试成功后，保留 `actionSubmitting` 禁用状态直到 `refreshApplicationDetail()` 完成，避免刷新期间重复点击。
+   - API 成功后展示“已同步最新面试进展”的中文提示；API 不可用或失败时仍只展示安全 fallback，不伪造 accepted/rejected 成功状态。
+3. `apps/mp/scripts/verify-miniapp-interview-actions-source.ts`
+   - 增强 guard：校验动作后通过 `fetchMiniappInterviewDetail` 和 `mergeInterviewRecordsFromApi([detailInterview])` 刷新并合并 read 数据；页面不拼 action API、不直接 `uni.request`；不假造消息已读；不出现平台线索池状态和 no_show 口径。
+4. `apps/mp/scripts/verify-miniapp-application-record-source.ts`
+   - 增强 guard：校验 API 面试记录优先合并到记录中心，投递列表展示 adapter 映射的面试进展摘要，继续禁止平台线索池状态和 no_show 口径。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-actions-source.ts
+node apps/mp/scripts/verify-miniapp-application-record-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-read-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-message-source.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 四个 source guard 均通过。
+2. `pnpm --filter @nuanyi/mp lint` 通过。
+3. `pnpm --filter @nuanyi/mp typecheck` 通过。
+4. `pnpm --filter @nuanyi/mp build` 通过；uni-app/Sass 输出 legacy JS API deprecation warning，未阻断。
+5. `pnpm --filter @nuanyi/mp build:mp-weixin` 通过；uni-app/Sass 输出 legacy JS API deprecation warning，未阻断。
+6. `git diff --check` 通过。
+
+### 4. 预览目录
+
+本轮已重新生成微信小程序预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+目录生成时间：
+
+```text
+2026-07-02 11:50:55 CST
+```
+
+微信开发者工具需要刷新或重新导入该目录，才能看到本轮记录页和投递详情页 polish 后的产物。
+
+### 5. 风险和后续
+
+1. 本轮只做端内 polish 和 source guard，不接真实消息 API，不做消息已读。
+2. 接受/拒绝动作依赖现有 `POST /api/v1/miniapp/interviews/:interviewId/actions/accept|reject` 和 read 接口；若真实登录态/API 不可用，小程序只展示安全中文 fallback。
+3. 平台线索池状态继续只属于平台端；小程序记录页、详情页、消息相关路径不展示、不驱动。
+4. 本轮未触碰 shared-kernel/API/企业端/平台端/Prisma/根依赖/lockfile。
 
 ## 完成前门禁
 

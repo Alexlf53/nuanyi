@@ -23,9 +23,11 @@ assert.match(recordsSource, /onShow/, 'records page must refresh from adapter wh
 assert.match(detailSource, /onLoad/, 'application detail page must load by route id');
 assert.match(mapperSource, /resumeSnapshotCompletion/, 'record mapper must keep resume snapshot completion');
 assert.match(storeSource, /createdApplicationRecords\.unshift/, 'record store must add created applications before fixture records');
+assert.match(storeSource, /\.\.\.apiInterviewRecords[\s\S]*\.\.\.createdApplicationRecords/, 'record store must merge refreshed API interview records before local created records');
 assert.match(mapperSource, /statusText:\s*['"]已投递['"]/, 'created record must use seeker-side submitted status');
 assert.match(modelSource, /status:\s*InterviewStatus/, 'application interview model must carry shared-kernel-compatible interview status');
 assert.match(interviewStatusSource, /pending_confirmation[\s\S]*accepted[\s\S]*rejected[\s\S]*cancelled[\s\S]*expired[\s\S]*pending_interview[\s\S]*completed[\s\S]*passed[\s\S]*not_passed/, 'interview status helper must cover the shared-kernel nine-state display set');
+assert.match(recordsSource, /item\.interview\.statusView\.description/, 'records application list must show adapter-mapped interview progress summary');
 assert.match(recordsSource, /interview\.statusView\.label/, 'records interview tab must render adapter-mapped interview status label');
 assert.match(detailSource, /interview\.statusView\.label/, 'application detail must render adapter-mapped interview status label');
 assert.match(detailSource, /application\.interview\.status === ['"]pending_confirmation['"]/, 'application detail actions must be gated by pending confirmation only');

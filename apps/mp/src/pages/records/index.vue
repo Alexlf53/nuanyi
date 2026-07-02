@@ -102,6 +102,10 @@ async function refreshRecordData() {
           <StatusBadge :text="item.statusText" :tone="item.statusTone" />
           <text class="records-page__time">投递：{{ item.submittedAt }}</text>
         </view>
+        <view v-if="item.interview" class="records-page__interview-line">
+          <StatusBadge :text="item.interview.statusView.label" :tone="item.interview.statusView.tone" />
+          <text>{{ item.interview.statusView.description }}</text>
+        </view>
       </view>
       <view v-for="item in recordData.browseScene.items" :key="`all-browse-${item.id}`" class="records-page__card ny-card" @tap="openJob(item.job.id)">
         <view class="records-page__card-main">
@@ -136,6 +140,10 @@ async function refreshRecordData() {
         <view class="records-page__status-line">
           <StatusBadge :text="item.statusText" :tone="item.statusTone" />
           <text class="records-page__time">投递：{{ item.submittedAt }}</text>
+        </view>
+        <view v-if="item.interview" class="records-page__interview-line">
+          <StatusBadge :text="item.interview.statusView.label" :tone="item.interview.statusView.tone" />
+          <text>{{ item.interview.statusView.description }}</text>
         </view>
       </view>
     </view>
@@ -192,6 +200,15 @@ async function refreshRecordData() {
   align-items: center;
   justify-content: space-between;
   padding: 20rpx 24rpx;
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
+.records-page__interview-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 14rpx;
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);

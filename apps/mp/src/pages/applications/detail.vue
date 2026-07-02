@@ -42,14 +42,14 @@ onLoad((query) => {
   void refreshApplicationDetail();
 });
 
-async function refreshApplicationDetail() {
+async function refreshApplicationDetail(apiNotice = '') {
   loadingDetail.value = true;
   detailError.value = '';
   detailNotice.value = '';
   const result = await loadApplicationDetailWithState(applicationId.value);
   application.value = result.data;
   loadingDetail.value = false;
-  detailNotice.value = result.source === 'api' ? '' : result.notice ?? '';
+  detailNotice.value = result.source === 'api' ? apiNotice : result.notice ?? '';
   detailError.value = result.source === 'fallback' ? result.notice ?? fallbackCopy.description : '';
 }
 
@@ -66,15 +66,16 @@ async function submitInterviewAction(action: 'accept' | 'reject') {
     : await rejectInterviewInvitation(applicationId.value, application.value.interview.interviewId);
 
   application.value = result.data;
-  actionSubmitting.value = '';
-  detailNotice.value = result.source === 'api' ? '' : result.notice ?? '';
+  detailNotice.value = result.source === 'api' ? '已提交面试反馈，正在同步最新面试进展。' : result.notice ?? '';
 
   if (result.source === 'api') {
     showMockToast(result.message);
-    await refreshApplicationDetail();
+    await refreshApplicationDetail(`${result.message}，已同步最新面试进展。`);
+    actionSubmitting.value = '';
     return;
   }
 
+  actionSubmitting.value = '';
   showMockToast(result.message);
 }
 </script>
