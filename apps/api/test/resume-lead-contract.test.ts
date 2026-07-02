@@ -41,6 +41,13 @@ import {
   ResumeLeadPrismaReadRepositoryPort,
   ResumeLeadPrismaReadRepository,
 } from '../src/modules/domain/applications/resume-lead.prisma-read-repository';
+import {
+  createResumeLeadWriteRepositoryProvider,
+  createResumeLeadWriteRepositoryProviderFromUnknown,
+  RESUME_LEAD_PRISMA_WRITE_REPOSITORY,
+  ResumeLeadPrismaWriteRepositoryPort,
+  ResumeLeadPrismaWriteRepository,
+} from '../src/modules/domain/applications/resume-lead.prisma-write-repository';
 import { ResumeLeadRepository } from '../src/modules/domain/applications/resume-lead.repository';
 import { ApplicationStatus, DeliveryLeadStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
@@ -165,6 +172,19 @@ class RecordingReadRepository implements ResumeLeadPrismaReadRepositoryPort {
   }
 }
 
+class RecordingWriteRepository implements ResumeLeadPrismaWriteRepositoryPort {
+  readonly calls: Array<{ application: ApplicationRecord; lead: ApplicationLeadRecord }> = [];
+
+  async createApplicationWithLead(input: {
+    application: ApplicationRecord;
+    lead: ApplicationLeadRecord;
+  }): Promise<{ application: ApplicationRecord; lead: ApplicationLeadRecord }> {
+    this.calls.push(input);
+
+    return input;
+  }
+}
+
 function runMiniappResumeContract() {
   const service = new MiniappResumeApplicationService(createDomain());
 
@@ -242,7 +262,7 @@ async function runMiniappApplicationCreateContract() {
   const missingJobPrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'missing-job' });
   assert.equal(missingJobPrecheck.canApply, false);
   assert.deepEqual(missingJobPrecheck.blockReasons, ['job_not_found']);
-  assert.throws(
+  await assert.rejects(
     () => applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'missing-job' }),
     /Job not found/,
   );
@@ -250,7 +270,7 @@ async function runMiniappApplicationCreateContract() {
   const offlineJobPrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-offline' });
   assert.equal(offlineJobPrecheck.canApply, false);
   assert.deepEqual(offlineJobPrecheck.blockReasons, ['job_not_published']);
-  assert.throws(
+  await assert.rejects(
     () => applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-offline' }),
     /Job is not published/,
   );
@@ -264,7 +284,7 @@ async function runMiniappApplicationCreateContract() {
   assert.equal(precheck.resumeCompletion.score, 100);
   assert.deepEqual(precheck.blockReasons, []);
 
-  const created = applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
+  const created = await applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
   assert.equal(created.status, 'submitted');
   assert.equal(created.leadStatus, 'pending_assignment');
   assert.equal(created.job.jobId, 'job-demo-1');
@@ -277,7 +297,7 @@ async function runMiniappApplicationCreateContract() {
   assert.equal(duplicatePrecheck.canApply, false);
   assert.deepEqual(duplicatePrecheck.blockReasons, ['duplicate_application']);
   assert.equal(duplicatePrecheck.existingApplicationId, created.applicationId);
-  assert.throws(
+  await assert.rejects(
     () => applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' }),
     /Duplicate application/,
   );
@@ -1397,6 +1417,98 @@ async function runInterviewPrismaReadAdapterContract() {
   assert.equal(typeof RESUME_LEAD_PRISMA_READ_REPOSITORY, 'symbol');
 }
 
+async function runApplicationPrismaWriteUowContract() {
+  const domain = createDomain();
+  const { application, lead } = await domain.createMiniappApplication(
+    { userId: 'user-apply-ready' },
+    { jobId: 'job-demo-1' },
+  );
+  const operations: Array<{ delegate: string; args: Record<string, unknown> }> = [];
+  const transactionBoundClient = {
+    application: {
+      create: async (args: Record<string, unknown>) => {
+        operations.push({ delegate: 'application.create', args });
+      },
+    },
+    applicationStatusHistory: {
+      create: async (args: Record<string, unknown>) => {
+        operations.push({ delegate: 'applicationStatusHistory.create', args });
+      },
+    },
+    applicationLead: {
+      create: async (args: Record<string, unknown>) => {
+        operations.push({ delegate: 'applicationLead.create', args });
+      },
+    },
+  };
+  const transactionCalls: string[] = [];
+  const prisma = {
+    ...transactionBoundClient,
+    $transaction: async <T>(callback: (tx: typeof transactionBoundClient) => Promise<T>) => {
+      transactionCalls.push('begin');
+      const result = await callback(transactionBoundClient);
+      transactionCalls.push('commit');
+
+      return result;
+    },
+  };
+  const repository = new ResumeLeadPrismaWriteRepository(prisma);
+  const result = await repository.createApplicationWithLead({ application, lead });
+
+  assert.equal(result.application.applicationId, application.applicationId);
+  assert.equal(result.lead.leadId, lead.leadId);
+  assert.deepEqual(transactionCalls, ['begin', 'commit']);
+  assert.deepEqual(
+    operations.map((operation) => operation.delegate),
+    ['application.create', 'applicationStatusHistory.create', 'applicationLead.create'],
+  );
+  assert.deepEqual((operations[0]?.args.data as Record<string, unknown>).id, application.applicationId);
+  assert.deepEqual((operations[0]?.args.data as Record<string, unknown>).resumeSnapshot, application.resumeSnapshot);
+  assert.deepEqual((operations[1]?.args.data as Record<string, unknown>).applicationId, application.applicationId);
+  assert.deepEqual((operations[1]?.args.data as Record<string, unknown>).toStatus, ApplicationStatus.Submitted);
+  assert.deepEqual((operations[2]?.args.data as Record<string, unknown>).id, lead.leadId);
+  assert.deepEqual((operations[2]?.args.data as Record<string, unknown>).leadStatus, DeliveryLeadStatus.PendingAssignment);
+  assert.equal(createResumeLeadWriteRepositoryProvider(prisma) instanceof ResumeLeadPrismaWriteRepository, true);
+  assert.equal(createResumeLeadWriteRepositoryProviderFromUnknown(prisma) instanceof ResumeLeadPrismaWriteRepository, true);
+  assert.equal(createResumeLeadWriteRepositoryProviderFromUnknown({}), null);
+  assert.equal(createResumeLeadWriteRepositoryProvider(undefined), null);
+  assert.equal(typeof RESUME_LEAD_PRISMA_WRITE_REPOSITORY, 'symbol');
+}
+
+async function runApplicationPrismaWriteWiringContract() {
+  const fallbackDomain = createDomain();
+  const fallbackCreated = await fallbackDomain.createMiniappApplication(
+    { userId: 'user-apply-ready' },
+    { jobId: 'job-demo-1' },
+  );
+  assert.equal(
+    fallbackDomain.getEnterpriseApplication(
+      { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
+      fallbackCreated.application.applicationId,
+    ).applicationId,
+    fallbackCreated.application.applicationId,
+  );
+  assert.equal(fallbackDomain.getAdminLead({ accountId: 'admin-demo-1' }, fallbackCreated.lead.leadId).lead.leadId, fallbackCreated.lead.leadId);
+
+  const writeRepository = new RecordingWriteRepository();
+  const writeDomain = new ResumeLeadDomainService(new ResumeLeadRepository(), null, writeRepository);
+  const created = await writeDomain.createMiniappApplication(
+    { userId: 'user-apply-ready' },
+    { jobId: 'job-demo-1' },
+  );
+
+  assert.equal(writeRepository.calls.length, 1);
+  assert.equal(writeRepository.calls[0]?.application.applicationId, created.application.applicationId);
+  assert.equal(writeRepository.calls[0]?.lead.leadId, created.lead.leadId);
+  assert.throws(
+    () => writeDomain.getEnterpriseApplication(
+      { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
+      created.application.applicationId,
+    ),
+    /Application not found/,
+  );
+}
+
 function runInterviewPrismaSchemaContract() {
   const schema = readWorkspaceFile('prisma/schema.prisma');
 
@@ -1642,6 +1754,8 @@ async function main() {
   runInterviewPersistenceBoundaryContract();
   runInterviewPrismaMapperContract();
   await runInterviewPrismaReadAdapterContract();
+  await runApplicationPrismaWriteUowContract();
+  await runApplicationPrismaWriteWiringContract();
   runInterviewPrismaSchemaContract();
   runPrismaMigrationHistoryContract();
   await runAdminApplicationLeadsContract();

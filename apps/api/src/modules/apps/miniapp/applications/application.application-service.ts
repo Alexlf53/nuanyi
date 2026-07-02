@@ -40,8 +40,15 @@ export class MiniappApplicationApplicationService {
   create(
     scope: { userId: string | undefined },
     body: MiniappApplicationCreateRequestDto,
-  ): MiniappApplicationCreateResultDto {
-    const { application, lead } = this.domainService.createMiniappApplication(scope, body);
+  ): Promise<MiniappApplicationCreateResultDto> {
+    return this.createWrite(scope, body);
+  }
+
+  async createWrite(
+    scope: { userId: string | undefined },
+    body: MiniappApplicationCreateRequestDto,
+  ): Promise<MiniappApplicationCreateResultDto> {
+    const { application, lead } = await this.domainService.createMiniappApplication(scope, body);
 
     return {
       applicationId: application.applicationId,

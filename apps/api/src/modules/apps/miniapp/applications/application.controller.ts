@@ -24,10 +24,10 @@ export class MiniappApplicationController {
   }
 
   @Post()
-  create(
+  async create(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
     @Body() body: MiniappApplicationCreateRequestDto,
-  ): ApiResponseDto<MiniappApplicationCreateResultDto> {
-    return ok(this.applicationService.create({ userId }, body));
+  ): Promise<ApiResponseDto<MiniappApplicationCreateResultDto>> {
+    return ok(await this.applicationService.create({ userId }, body));
   }
 }

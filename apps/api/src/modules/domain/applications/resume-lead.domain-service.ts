@@ -34,6 +34,7 @@ import {
 } from './resume-lead.contracts';
 import { ResumeLeadRepository } from './resume-lead.repository';
 import { ResumeLeadPrismaReadRepositoryPort } from './resume-lead.prisma-read-repository';
+import { ResumeLeadPrismaWriteRepositoryPort } from './resume-lead.prisma-write-repository';
 
 export type EnterpriseApplicationQuery = EnterpriseApplicationQueryDto;
 export type AdminLeadQuery = AdminApplicationLeadQueryDto;
@@ -45,6 +46,7 @@ export class ResumeLeadDomainService {
   constructor(
     private readonly repository: ResumeLeadRepositoryPort = new ResumeLeadRepository(),
     private readonly readRepository: ResumeLeadPrismaReadRepositoryPort | null = null,
+    private readonly writeRepository: ResumeLeadPrismaWriteRepositoryPort | null = null,
   ) {}
 
   getCurrentResume(scope: CandidateScope): ResumeRecord {
@@ -116,6 +118,19 @@ export class ResumeLeadDomainService {
   }
 
   createMiniappApplication(scope: CandidateScope, input: { jobId: string }) {
+    const { application, lead } = this.prepareMiniappApplication(scope, input);
+
+    if (this.writeRepository) {
+      return this.writeRepository.createApplicationWithLead({ application, lead });
+    }
+
+    return {
+      application: this.repository.saveApplication(application),
+      lead: this.repository.saveLead(lead),
+    };
+  }
+
+  private prepareMiniappApplication(scope: CandidateScope, input: { jobId: string }) {
     const precheck = this.precheckMiniappApplication(scope, input);
     const blockingReason = precheck.blockReasons[0];
 
@@ -127,7 +142,7 @@ export class ResumeLeadDomainService {
     const resumeSnapshot = cloneResume(precheck.resume);
     const now = new Date().toISOString();
     const applicationId = createApplicationId(resumeSnapshot.userId, job.jobId, now);
-    const application = this.repository.saveApplication({
+    const application: ApplicationRecord = {
       applicationId,
       userId: resumeSnapshot.userId,
       companyId: job.companyId,
@@ -152,8 +167,8 @@ export class ResumeLeadDomainService {
           createdAt: now,
         },
       ],
-    });
-    const lead = this.repository.saveLead({
+    };
+    const lead: ApplicationLeadRecord = {
       leadId: createLeadId(application.applicationId),
       applicationId: application.applicationId,
       source: 'candidate_apply',
@@ -172,7 +187,7 @@ export class ResumeLeadDomainService {
       createdAt: now,
       updatedAt: now,
       followRecords: [],
-    });
+    };
 
     return {
       application,
