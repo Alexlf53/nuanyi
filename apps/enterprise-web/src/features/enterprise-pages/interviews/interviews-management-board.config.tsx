@@ -15,6 +15,14 @@ import {
   type InterviewRecord,
   type InterviewTimelineItem,
 } from './interview-management-adapter';
+import {
+  ENTERPRISE_FILTER_ACTIONS_CLASS_NAME,
+  ENTERPRISE_FILTER_FORM_CLASS_NAME,
+  ENTERPRISE_FILTER_GRID_CLASS_NAME,
+  ENTERPRISE_FILTER_ITEM_CLASS_NAME,
+  ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME,
+  joinEnterpriseFilterClassNames,
+} from '../filters/enterprise-filter-layout';
 
 const summaryIconMap = {
   today: <CalendarOutlined />,
@@ -69,28 +77,29 @@ export function renderInterviewFilterForm(input: {
   return (
     <Card>
       <Form<InterviewListQuery>
+        className={ENTERPRISE_FILTER_FORM_CLASS_NAME}
         form={input.queryForm}
         layout="vertical"
         initialValues={interviewInitialQuery}
         onFinish={input.onSearch}
       >
-        <Row gutter={[16, 0]} align="bottom">
-          <Col xs={24} lg={8}>
+        <div className={ENTERPRISE_FILTER_GRID_CLASS_NAME}>
+          <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
             <Form.Item label="面试关键词" name="keyword">
               <Input placeholder="搜索求职者、职位或负责人" allowClear onPressEnter={() => input.queryForm.submit()} />
             </Form.Item>
-          </Col>
-          <Col xs={24} sm={12} lg={5}>
+          </div>
+          <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
             <Form.Item label="面试状态" name="status">
               <Select placeholder="全部状态" allowClear options={interviewStatusOptions} />
             </Form.Item>
-          </Col>
-          <Col xs={24} sm={12} lg={5}>
+          </div>
+          <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
             <Form.Item label="面试方式" name="method">
               <Select placeholder="全部方式" allowClear options={interviewMethodOptions} />
             </Form.Item>
-          </Col>
-          <Col xs={24} lg={6}>
+          </div>
+          <div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>
             <Form.Item label=" ">
               <Space>
                 <Button type="primary" icon={<FileSearchOutlined />} htmlType="submit">
@@ -101,8 +110,8 @@ export function renderInterviewFilterForm(input: {
                 </Button>
               </Space>
             </Form.Item>
-          </Col>
-        </Row>
+          </div>
+        </div>
       </Form>
     </Card>
   );

@@ -25,13 +25,11 @@ import {
   type DeliveryRecord,
 } from './applications/delivery-management-adapter';
 import {
-  buildApplicationsSummary,
   buildDeliveryActionKey,
   createApplicationsColumns,
   getReadableBoardError,
   initialDeliveryQuery,
   renderApplicationsFilterForm,
-  renderApplicationsSummaryCards,
   renderApplicationsTableEmpty,
   renderDeliveryDetailContent,
   shouldShowDeliveryActionInfo,
@@ -53,8 +51,6 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
   const [detailErrorMessage, setDetailErrorMessage] = useState<string>();
   const [activeDeliveryId, setActiveDeliveryId] = useState<string>();
   const [runningActionKey, setRunningActionKey] = useState<string>();
-
-  const summary = useMemo(() => buildApplicationsSummary(deliveries), [deliveries]);
 
   async function loadDeliveries(query: DeliveryQueryFormValues = initialDeliveryQuery) {
     setSubmittedFilters(query);
@@ -175,8 +171,6 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
     <>
       {messageContextHolder}
       <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
-        {renderApplicationsSummaryCards(summary)}
-
         {renderApplicationsFilterForm({
           queryForm,
           resumeFieldLabels: deliveryResumeFieldLabels,

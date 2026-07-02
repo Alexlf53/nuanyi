@@ -13,9 +13,170 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端面包屑可点击统一与页面重复标题清理 |
-| 当前任务 | `ENTERPRISE-BREADCRUMB-CLICKABLE-TITLE-CLEANUP-01` |
-| 任务状态 | 已在当前分支补齐可点击面包屑、移除重复页面标题并完成服务探活，待组长合入 |
+| 当前主线 | 企业端筛选区响应式、职位发布入口位置和简历状态提示统一已完成，待老梁合入 |
+| 当前任务 | `ENTERPRISE-RESPONSIVE-FILTER-JOB-ACTIONS-STATUS-01` |
+| 任务状态 | 已完成；前置 `/applications` 顶部统计卡移除 commit 已带入当前分支并追加本轮响应式/状态提示收口 |
+
+## 2026-07-02 `ENTERPRISE-RESPONSIVE-FILTER-JOB-ACTIONS-STATUS-01` 企业端筛选区响应式与简历状态提示统一
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `fix/enterprise-responsive-filter-job-status-20260702` 上完成筛选区响应式布局统一、`/jobs` 发布按钮位置下移、`/applications` 状态圆点与操作按钮颜色收口，未改 API/shared-kernel/平台端/小程序。
+
+前置 commit 说明：
+
+1. 老梁要求先补齐 `/applications` 顶部统计卡移除的单独提交。
+2. 原前置提交已在上一分支形成：`cd3b56e fix(enterprise-web): remove application summary cards`。
+3. 当前任务分支已基于本地最新 `main` 新建，并 cherry-pick 承接为：`6a210f5 fix(enterprise-web): remove application summary cards`。
+4. 本轮在此前置 commit 基础上继续完成响应式筛选和状态提示统一，没有把两刀混成一个提交。
+
+基线：
+
+1. Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+2. 分支：`fix/enterprise-responsive-filter-job-status-20260702`
+3. 本轮从本地最新 `main` 切出独立企业端分支；未在 `main` 直接开发，未跨目录写入。
+
+公共底座判断：
+
+1. 本轮只做企业端 UI 布局、展示色和按钮样式收口，不改简历匹配状态机、面试状态机、职位状态机、权限规则、DTO 或接口契约。
+2. 简历状态展示继续消费 shared-kernel `ApplicationStatus` 与企业端集中 policy，不在页面散落新状态机。
+3. 未改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+
+当前已完成改动：
+
+1. 新增企业端统一筛选布局 helper：
+   - `apps/enterprise-web/src/features/enterprise-pages/filters/enterprise-filter-layout.ts`
+   - 提供统一 class 常量和 className 组合 helper，约束筛选表单、筛选网格、宽字段、操作区、tab 操作栏使用同一套布局语义。
+2. 全企业端主要筛选区接入统一响应式规则：
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.config.tsx`
+   - `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.config.tsx`
+   - `apps/enterprise-web/src/features/enterprise-pages/interviews/interviews-management-board.config.tsx`
+   - `apps/enterprise-web/src/features/enterprise-pages/accounts-management-board.tsx`
+   - `apps/enterprise-web/src/features/enterprise-pages/roles-management-board.tsx`
+   - 宽屏不再让搜索框无限拉伸；查询/重置按钮与筛选项处于同一布局体系，宽屏右对齐，中小屏自然换行。
+3. 新增统一响应式样式：
+   - `apps/enterprise-web/src/app/globals.css`
+   - 补充 `.enterprise-filter-form`、`.enterprise-filter-grid`、`.enterprise-filter-item`、`.enterprise-filter-item-wide`、`.enterprise-filter-actions`、`.enterprise-tab-action-bar`、`.enterprise-tab-action-primary`。
+   - 筛选区在桌面端为 12 列网格，缩窄后降级到 2 列和 1 列；tab + 主按钮支持换行。
+4. `/jobs` 发布职位按钮下移到 tab 同行：
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.tsx`
+   - 不再放在 `Card extra` 右上角，改为和 tab 同一 action row 展示，小屏时可自然换行。
+5. `/applications` 状态圆点颜色统一收口：
+   - `apps/enterprise-web/src/features/enterprise-pages/applications/delivery-policy.ts`
+   - 当前规则：
+     - 已投递/默认未处理类：灰色
+     - 企业已查看：蓝色
+     - 合适待邀约：绿色
+     - 不合适：红色
+     - 历史兼容的已邀约面试展示态：灰色
+   - 页面继续保留状态文字，不只靠颜色表达。
+6. `/applications` 操作按钮颜色收口：
+   - `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.config.tsx`
+   - 列表内“不合适”改为 `danger` 红色 link button。
+   - Drawer 内“标记不合适”改为红色危险按钮。
+   - “合适”“邀约面试”维持普通操作色，不引入 icon。
+7. 新增静态 guard 并接入 lint：
+   - `apps/enterprise-web/scripts/verify-responsive-filter-job-status.mjs`
+   - `apps/enterprise-web/package.json`
+   - 守住：
+     - 主要筛选页必须复用统一 filter class
+     - `/jobs` 发布按钮必须使用统一 tab action row，不可回到 `Card extra`
+     - `/applications` 状态色必须满足灰/蓝/绿/红映射
+     - “不合适”动作必须为红色 danger
+     - 页面不得回退到超宽 `1fr` 平铺布局
+
+覆盖页面：
+
+1. `/jobs`
+2. `/applications`
+3. `/interviews`
+4. `/settings/accounts`
+5. `/settings/roles`
+
+未触碰：
+
+1. 未改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增或删除简历匹配/面试/职位状态枚举。
+3. 未引入平台线索池状态、`ContinueProcessing/继续处理中` 或 `no_show/爽约/已爽约` 回流。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含：
+   - `Enterprise time filter standard guard passed.`
+   - `Enterprise resume field dictionary alignment guard passed.`
+   - `Enterprise application action boundary guard passed.`
+   - `Enterprise interview status alignment guard passed.`
+   - `Enterprise resume/interview acceptance guard passed.`
+   - `Enterprise applications/interviews e2e UX polish guard passed.`
+   - `Enterprise resume adapter CR fix guard passed.`
+   - `Enterprise jobs board cleanup guard passed.`
+   - `Enterprise jobs/applications structure guard passed.`
+   - `Enterprise job publish page auth/address UX guard passed.`
+   - `Enterprise clickable breadcrumb/title cleanup guard passed.`
+   - `Enterprise responsive filter/job status guard passed.`
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/jobs`、`/applications`、`/interviews`、`/settings/accounts`、`/settings/roles` 路由正常生成。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了运行时代码和样式，已按协议重启当前 worktree 临时企业端服务，而不是沿用旧进程。
+2. 当前 worktree 临时服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`36059`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 探活结果：
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+   - `http://127.0.0.1:3102/settings/roles`：HTTP 200
+4. 当前临时服务保持运行，供老梁继续验收本轮 UI 收口。
+
+风险和后续：
+
+1. 本轮统一的是当前已纳入排查范围的主要筛选区；后续若新增带筛选的企业端页面，应继续接入 `enterprise-filter-layout.ts`，不要复制局部 `Row/Col` 布局。
+2. `/applications` 详情和 config 中旧 summary helper 仍保留以兼容前置 commit 历史，后续若确认不再恢复顶部统计卡，可在独立结构清理任务中再删除未使用 helper。
+3. 当前状态色规则属于企业端展示层收口；如果后续 shared-kernel 增补官方展示色 meta，再统一迁回公共底座。
+
+## 2026-07-02 `ENTERPRISE-BREADCRUMB-CLICKABLE-TITLE-CLEANUP-01` 后置收口：移除职位简历页顶部统计卡
+
+任务状态：已完成，待本轮单独 commit；按用户最新反馈，已去掉企业端 `/applications` 页顶部“收到简历 / 待处理 / 合适待邀约 / 已邀约面试”这排统计卡，仅保留筛选区和“收到的简历”表格主体，未改 API/shared-kernel/平台端/小程序。
+
+改动范围：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.tsx`
+   - 移除顶部 `renderApplicationsSummaryCards(summary)` 渲染。
+   - 同步清理不再使用的 `buildApplicationsSummary` / `renderApplicationsSummaryCards` 引入和 `summary` 计算，避免留下死代码。
+2. 未触碰 `applications-management-board.config.tsx` 的其它筛选、详情 Drawer、表格、动作逻辑。
+
+当前页面结果：
+
+1. `/applications` 顶部框选统计区已去掉。
+2. 页面仍保留：
+   - breadcrumb
+   - 筛选区
+   - “收到的简历”表格
+   - 简历详情 Drawer
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+3. `git diff --check`：通过。
+4. 页面探活：
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+
+服务状态：
+
+1. 当前继续复用当前 worktree 临时企业端服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`91480`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+2. 本次只做运行时页面小改，服务无需额外重启；现有 3102 进程已能返回最新 `/applications` 页面 HTTP 200。
+
+风险和后续：
+
+1. 统计卡移除只发生在页面层，未删除 config 中旧 helper；后续若确定该区域不再恢复，可在独立结构清理任务中继续处理 config 里未引用的 summary helper。
+2. 本轮先做前置收口 commit，下一任务再单独处理“筛选区响应式 + jobs 发布按钮位置 + applications 状态/动作颜色统一”，不混到同一提交。
 
 ## 2026-07-02 `ENTERPRISE-BREADCRUMB-CLICKABLE-TITLE-CLEANUP-01` 企业端可点击面包屑与重复标题清理
 
