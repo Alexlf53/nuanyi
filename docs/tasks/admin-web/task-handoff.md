@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 16:01 CST
+更新日期：2026-07-02 17:12 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,84 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端投递线索池 adapter 拆分 |
-| 当前任务 | `ADMIN-LEAD-PAGE-GUARD-03` |
-| 任务状态 | 已增强线索池 action renderer/detail drawer source guard，验证通过，待组长合入主线 |
+| 当前主线 | 平台端审核页 tab/actions UX 收口 |
+| 当前任务 | `ADMIN-DISABILITY-CERT-AUDIT-TABS-ACTIONS-UX-01` |
+| 任务状态 | 已完成残疾证审核页 tabs/filter/actions/footer 与职位审核 tab count 同步，验证通过，待组长合入主线 |
+
+## ADMIN-DISABILITY-CERT-AUDIT-TABS-ACTIONS-UX-01
+
+任务：平台端残疾证审核页与职位发布审核页 UX 收口。按用户验收反馈统一 tab 数量统计、残疾证审核页面信息架构、待审核通过/驳回动作、详情 Drawer 底部按钮和平台端表格操作按钮样式。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+公共底座判断：
+
+1. 本轮不新增审核状态、权限码、DTO、日志契约或真实 API。
+2. 残疾证审核状态仍使用端内 pending mock shell 的三态 `pending_review/approved/rejected`，对应展示继续走 `AdminStatusBadge`；真实 API/shared-kernel 契约仍 pending。
+3. 待审核通过/驳回动作只在 `disability-certification-audit-api.ts` mock adapter 边界内执行，用于页面壳验收；未接真实 endpoint，未新增权限码。
+
+本轮改动：
+
+1. Tab 数量统计与选中态：
+   - `shared/admin-tabs.tsx` 新增 `withAdminTabCounts()`，保证每个 tab 都有数字。
+   - `globals.css` 统一 `.admin-tab-count` 胶囊样式，保留 AntD tab 选中态 `font-weight: 700`、蓝色和下划线。
+   - `/audit/job-postings` 通过 `jobAuditApi.list({ tab: 'all' })` 聚合 `pending/all/approved/rejected` 数量。
+   - `/audit/disability-certifications` 通过 mock adapter 全量列表聚合 `pending/all/approved/rejected` 数量。
+2. 残疾证审核页信息架构：
+   - 菜单、route title、breadcrumb 改为“残疾证审核”。
+   - 页面内不再出现“残疾人认证审核”标题/详情标题/日志标题。
+   - tab 清单为：`待审核`、`全部`、`已通过`、`已驳回`。
+   - 去掉“审核状态”查询条件；状态筛选由 tab 承接。
+   - 去掉页面说明文字行；材料字段和日志空态仍保留“待 API 接入”边界提示。
+3. 待审核动作修复：
+   - 根因：旧页面壳为了 pending contract 把通过/驳回按钮硬禁用，adapter 也只有 list/detail，导致待审核数据在列表和详情 Drawer 都无法执行动作。
+   - 修复：在 `disability-certification-audit-api.ts` mock adapter 内新增 `approve()` / `reject()`，页面统一通过 `disabilityCertificationAuditApi.approve/reject` 调用，不在 TSX 内伪造状态。
+   - 待审核行和详情 Drawer 中通过/驳回可用；非待审核置灰；提交中使用 `reviewingCertificationId` loading/disabled 防重复。
+4. Drawer footer：
+   - `.admin-review-detail-drawer .ant-drawer-footer` / `.admin-job-detail-drawer .ant-drawer-footer` 使用 sticky bottom。
+   - `.admin-detail-footer` 宽度 100%、居中排列，按钮 loading/disabled 不改变布局。
+5. 表格操作按钮：
+   - 新增 `shared/admin-table-action-row.tsx`。
+   - 职位审核表格和残疾证审核表格均使用 `AdminTableActionRow`。
+   - 表格操作按钮不带 icon；CSS 控制两个一行，超过两个自然换行。
+
+涉及页面/组件：
+
+1. `/audit/job-postings`：tab 数量统计、表格操作行、Drawer footer sticky 样式。
+2. `/audit/disability-certifications`：菜单/标题/筛选/tab/action/Drawer footer/表格操作行。
+3. `shared/admin-tabs.tsx`、`shared/admin-table-action-row.tsx`、`globals.css`。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3456/audit/job-postings
+curl -I --max-time 5 http://127.0.0.1:3456/audit/disability-certifications
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/audit/job-postings` 和 `/audit/disability-certifications`。
+4. `git diff --check`：通过。
+5. `/audit/job-postings` HTTP 200：通过。
+6. `/audit/disability-certifications` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端页面/组件/CSS，已启动本 worktree 临时 admin-web 服务探活。
+2. 服务地址：`http://127.0.0.1:3456`。
+3. 探活页面：`/audit/job-postings`、`/audit/disability-certifications`。
+4. 探活完成后临时 dev server 已停止；老梁合入主测后需要重启主测 admin-web 服务。
+
+风险/依赖：
+
+1. 残疾证审核真实 API/shared-kernel 契约仍 pending；本轮动作是 mock adapter 内可执行，用于页面壳验收，不代表真实接口已接入。
+2. 企业端表格操作按钮同步不在本轮范围，由老梁另派企业端处理。
+
+Git 状态：提交后保持分支 clean，等待老梁合入主线。
 
 ## ADMIN-LEAD-PAGE-GUARD-03 线索池页面拆分守卫增强
 
