@@ -2,9 +2,9 @@
 
 日期：2026-07-02
 
-任务编号：`ADMIN-LEAD-POOL-CR-FIX-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-CONTRACT-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-MAPPER-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-CLIENT-01`
+任务编号：`ADMIN-LEAD-POOL-CR-FIX-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-CONTRACT-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-MAPPER-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-CLIENT-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-MOCK-01`
 
-状态：`contract/policy/meta`、mapper 与 client 已拆分，后续 actions/mock/facade cleanup 待分刀
+状态：`contract/policy/meta`、mapper、client 与 mock 已拆分，后续 actions/facade cleanup 待分刀
 
 ## 背景
 
@@ -65,6 +65,7 @@
 5. `ADMIN-LEAD-POOL-ADAPTER-SPLIT-MOCK-01`
    - 抽 `lead-pool-mock.ts`。
    - mock fixture 和 mock action 边界必须集中，不散落页面。
+   - 已完成：mock fixture、mock list/detail filter/helper、mock unavailable action 已迁入 mock 文件；`lead-pool-api.ts` 保持 facade/兼容导出。
 6. `ADMIN-LEAD-POOL-ADAPTER-FACADE-CLEANUP-01`
    - 收薄 `lead-pool-api.ts` facade。
    - 更新 import 和 guard，确保页面只依赖 facade 或明确的 contract/meta。

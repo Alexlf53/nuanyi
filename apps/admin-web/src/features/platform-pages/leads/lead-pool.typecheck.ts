@@ -33,6 +33,7 @@ const leadPoolPolicySource = readFileSync(new URL('./lead-pool-policy.ts', impor
 const leadPoolMetaSource = readFileSync(new URL('./lead-pool-meta.ts', import.meta.url), 'utf8');
 const leadPoolMapperSource = readFileSync(new URL('./lead-pool-mapper.ts', import.meta.url), 'utf8');
 const leadPoolApiClientSource = readFileSync(new URL('./lead-pool-api-client.ts', import.meta.url), 'utf8');
+const leadPoolMockSource = readFileSync(new URL('./lead-pool-mock.ts', import.meta.url), 'utf8');
 
 [
   {
@@ -60,6 +61,11 @@ const leadPoolApiClientSource = readFileSync(new URL('./lead-pool-api-client.ts'
     source: leadPoolApiClientSource,
     requiredTokens: ['requestJson', 'buildApiUrl', 'getAdminSessionAccountId', 'isApiResponseEnvelope', 'buildApplicationLeadListPath'],
   },
+  {
+    fileName: 'lead-pool-mock.ts',
+    source: leadPoolMockSource,
+    requiredTokens: ['mockLeadDetails', 'mockLeadPoolApi', 'includesKeyword', 'inDateRange', 'rejectUnavailableAction'],
+  },
 ].forEach(({ fileName, source, requiredTokens }) => {
   requiredTokens.forEach((token) => {
     if (!source.includes(token)) {
@@ -70,6 +76,7 @@ const leadPoolApiClientSource = readFileSync(new URL('./lead-pool-api-client.ts'
 
 [
   'const mockLeadDetails',
+  'mockLeadPoolApi',
   'requestJson',
   'buildLeadPoolActionPath',
 ].forEach((implementationToken) => {
@@ -84,6 +91,7 @@ const leadPoolApiClientSource = readFileSync(new URL('./lead-pool-api-client.ts'
 
 [
   'const mockLeadDetails',
+  'mockLeadPoolApi',
   'requestJson',
   'buildLeadPoolActionPath',
   'leadPoolActionEndpoints',
@@ -95,6 +103,7 @@ const leadPoolApiClientSource = readFileSync(new URL('./lead-pool-api-client.ts'
 
 [
   'const mockLeadDetails',
+  'mockLeadPoolApi',
   'mapApplicationLeadForDisplay',
   'toRow',
   'buildLeadPoolActionPath',
@@ -106,11 +115,23 @@ const leadPoolApiClientSource = readFileSync(new URL('./lead-pool-api-client.ts'
 });
 
 [
+  'requestJson',
+  'buildLeadPoolActionPath',
+  'leadPoolActionEndpoints',
+  'mapApplicationLeadForDisplay',
+].forEach((forbiddenToken) => {
+  if (leadPoolMockSource.includes(forbiddenToken)) {
+    throw new Error(`Lead pool mock split must not absorb client/mapper/action code: ${forbiddenToken}`);
+  }
+});
+
+[
   "from './lead-pool-contract'",
   "from './lead-pool-policy'",
   "from './lead-pool-meta'",
   "from './lead-pool-mapper'",
   "from './lead-pool-api-client'",
+  "from './lead-pool-mock'",
 ].forEach((requiredFacadeExport) => {
   if (!leadPoolFacadeSource.includes(requiredFacadeExport)) {
     throw new Error(`Lead pool facade must keep compatibility exports: ${requiredFacadeExport}`);
@@ -134,6 +155,11 @@ const leadPoolApiClientSource = readFileSync(new URL('./lead-pool-api-client.ts'
   'function isApiResponseEnvelope',
   'export async function requestJson',
   'export function buildApplicationLeadListPath',
+  'const mockLeadDetails',
+  'function includesKeyword',
+  'function inDateRange',
+  'function rejectUnavailableAction',
+  'const mockLeadPoolApi',
 ].forEach((movedMapperToken) => {
   if (leadPoolFacadeSource.includes(movedMapperToken)) {
     throw new Error(`Lead pool facade must not keep moved helper after adapter split: ${movedMapperToken}`);
@@ -145,6 +171,7 @@ const leadPoolApiClientSource = readFileSync(new URL('./lead-pool-api-client.ts'
   'toRow',
   'requestJson',
   'buildApplicationLeadListPath',
+  'mockLeadPoolApi',
 ].forEach((compatExport) => {
   if (!leadPoolFacadeSource.includes(compatExport)) {
     throw new Error(`Lead pool facade must continue re-exporting existing import: ${compatExport}`);
@@ -154,6 +181,19 @@ const leadPoolApiClientSource = readFileSync(new URL('./lead-pool-api-client.ts'
 if (!leadPoolApiClientSource.includes('fetch(buildApiUrl(path)')) {
   throw new Error('Lead pool API client must own the fetch boundary.');
 }
+
+const expectedMockStatusTokens = [
+  "leadStatus: 'pending_assignment'",
+  "leadStatus: 'pending_follow'",
+  "leadStatus: 'following'",
+  "leadStatus: 'completed'",
+] as const;
+
+expectedMockStatusTokens.forEach((statusToken) => {
+  if (!leadPoolMockSource.includes(statusToken)) {
+    throw new Error(`Lead pool mock fixture is missing status preview: ${statusToken}`);
+  }
+});
 
 if (leadsPageSource.includes('fetch(') || leadsPageSource.includes('/api/v1')) {
   throw new Error('Lead pool page must not fetch directly; all network access stays in lead-pool-api adapter.');

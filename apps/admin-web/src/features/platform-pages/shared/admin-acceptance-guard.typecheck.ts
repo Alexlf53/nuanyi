@@ -23,6 +23,7 @@ const leadPoolPolicySource = readFileSync(new URL('../leads/lead-pool-policy.ts'
 const leadPoolMetaSource = readFileSync(new URL('../leads/lead-pool-meta.ts', import.meta.url), 'utf8');
 const leadPoolMapperSource = readFileSync(new URL('../leads/lead-pool-mapper.ts', import.meta.url), 'utf8');
 const leadPoolApiClientSource = readFileSync(new URL('../leads/lead-pool-api-client.ts', import.meta.url), 'utf8');
+const leadPoolMockSource = readFileSync(new URL('../leads/lead-pool-mock.ts', import.meta.url), 'utf8');
 const companyAuditPageSource = readFileSync(new URL('../audit/audit-page.tsx', import.meta.url), 'utf8');
 const disabilityCertificationAuditPageSource = readFileSync(
   new URL('../audit/disability-certification-audit-page.tsx', import.meta.url),
@@ -76,7 +77,8 @@ Object.entries(expectedLeadActionMatrix).forEach(([status, actions]) => {
     leadPoolPolicySource.includes(forbiddenToken) ||
     leadPoolMetaSource.includes(forbiddenToken) ||
     leadPoolMapperSource.includes(forbiddenToken) ||
-    leadPoolApiClientSource.includes(forbiddenToken)
+    leadPoolApiClientSource.includes(forbiddenToken) ||
+    leadPoolMockSource.includes(forbiddenToken)
   ) {
     throw new Error(`Acceptance guard: lead pool MVP state boundary regressed: ${forbiddenToken}`);
   }
@@ -88,6 +90,7 @@ Object.entries(expectedLeadActionMatrix).forEach(([status, actions]) => {
   ['lead-pool-meta.ts', leadPoolMetaSource, 'leadPoolActionMatrix'],
   ['lead-pool-mapper.ts', leadPoolMapperSource, 'mapApplicationLeadForDisplay'],
   ['lead-pool-api-client.ts', leadPoolApiClientSource, 'requestJson'],
+  ['lead-pool-mock.ts', leadPoolMockSource, 'mockLeadPoolApi'],
 ].forEach(([fileName, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`Acceptance guard: lead pool adapter split boundary is missing ${requiredToken} in ${fileName}.`);
@@ -98,6 +101,7 @@ Object.entries(expectedLeadActionMatrix).forEach(([status, actions]) => {
   'requestJson',
   'buildLeadPoolActionPath',
   'const mockLeadDetails',
+  'mockLeadPoolApi',
 ].forEach((forbiddenToken) => {
   if (leadPoolMapperSource.includes(forbiddenToken)) {
     throw new Error(`Acceptance guard: lead pool mapper absorbed non-mapper code: ${forbiddenToken}`);
@@ -106,11 +110,22 @@ Object.entries(expectedLeadActionMatrix).forEach(([status, actions]) => {
 
 [
   'const mockLeadDetails',
+  'mockLeadPoolApi',
   'mapApplicationLeadForDisplay',
   'buildLeadPoolActionPath',
 ].forEach((forbiddenToken) => {
   if (leadPoolApiClientSource.includes(forbiddenToken)) {
     throw new Error(`Acceptance guard: lead pool API client absorbed non-client code: ${forbiddenToken}`);
+  }
+});
+
+[
+  'requestJson',
+  'buildLeadPoolActionPath',
+  'mapApplicationLeadForDisplay',
+].forEach((forbiddenToken) => {
+  if (leadPoolMockSource.includes(forbiddenToken)) {
+    throw new Error(`Acceptance guard: lead pool mock absorbed non-mock code: ${forbiddenToken}`);
   }
 });
 
