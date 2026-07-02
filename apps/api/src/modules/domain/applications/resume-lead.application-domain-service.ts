@@ -1,0 +1,529 @@
+import {
+  ApplicationStatus,
+  DeliveryLeadStatus,
+  EnterpriseApplicationActionCode,
+  EnterpriseApplicationQueryDto,
+  InviteEnterpriseApplicationInterviewRequestDto,
+  InterviewStatus,
+  isEnterpriseApplicationActionAvailable,
+  JobStatus,
+  MarkEnterpriseApplicationNotSuitableRequestDto,
+  MarkEnterpriseApplicationSuitableRequestDto,
+  MiniappApplicationPrecheckBlockReason,
+} from '@nuanyi/shared-kernel';
+import { toPageMeta } from '../../../common/dto/pagination.dto';
+import {
+  ApplicationInterviewRecord,
+  ApplicationJobRecord,
+  ApplicationLeadRecord,
+  ApplicationRecord,
+  CandidateScope,
+  EnterpriseApplicationScope,
+  ResumeLeadRepositoryPort,
+  ResumeRecord,
+} from './resume-lead.contracts';
+import { ResumeLeadPrismaReadRepositoryPort } from './resume-lead.prisma-read-repository';
+import { ResumeLeadPrismaWriteRepositoryPort } from './resume-lead.prisma-write-repository';
+
+export type EnterpriseApplicationQuery = EnterpriseApplicationQueryDto;
+
+export class ResumeLeadApplicationDomainService {
+  constructor(
+    private readonly repository: ResumeLeadRepositoryPort,
+    private readonly readRepository: ResumeLeadPrismaReadRepositoryPort | null,
+    private readonly writeRepository: ResumeLeadPrismaWriteRepositoryPort | null,
+    private readonly getCurrentResume: (scope: CandidateScope) => ResumeRecord,
+  ) {}
+
+  precheckMiniappApplication(scope: CandidateScope, input: { jobId: string }) {
+    const userId = this.requireUserScope(scope);
+    const jobId = this.requireJobId(input.jobId);
+    const resume = this.getCurrentResume({ userId });
+    const job = this.repository.getApplicationJobById(jobId);
+    const existing = this.repository.findApplicationByUserAndJob(userId, jobId);
+    const blockReasons: MiniappApplicationPrecheckBlockReason[] = [];
+
+    if (!job) {
+      blockReasons.push('job_not_found');
+    } else if (job.status !== JobStatus.Published) {
+      blockReasons.push('job_not_published');
+    }
+
+    if (resume.missingRequiredFields.length > 0) {
+      blockReasons.push('resume_incomplete');
+    }
+
+    if (existing) {
+      blockReasons.push('duplicate_application');
+    }
+
+    return {
+      canApply: blockReasons.length === 0,
+      job,
+      resume,
+      existingApplication: existing,
+      blockReasons,
+    };
+  }
+
+  createMiniappApplication(scope: CandidateScope, input: { jobId: string }) {
+    const { application, lead } = this.prepareMiniappApplication(scope, input);
+
+    if (this.writeRepository) {
+      return this.writeRepository.createApplicationWithLead({ application, lead });
+    }
+
+    return {
+      application: this.repository.saveApplication(application),
+      lead: this.repository.saveLead(lead),
+    };
+  }
+
+  listEnterpriseApplications(scope: EnterpriseApplicationScope, query: EnterpriseApplicationQuery) {
+    const companyId = this.requireEnterpriseScope(scope);
+    const page = normalizePage(query.page);
+    const pageSize = normalizePageSize(query.pageSize);
+    const all = this.repository
+      .listApplications()
+      .filter((application) => application.companyId === companyId)
+      .filter((application) => matchesEnterpriseApplicationQuery(application, query));
+
+    return {
+      items: pageItems(all, page, pageSize),
+      pagination: toPageMeta(page, pageSize, all.length),
+    };
+  }
+
+  async listEnterpriseApplicationsRead(scope: EnterpriseApplicationScope, query: EnterpriseApplicationQuery) {
+    const companyId = this.requireEnterpriseScope(scope);
+
+    if (this.readRepository) {
+      const page = normalizePage(query.page);
+      const pageSize = normalizePageSize(query.pageSize);
+      const items = await this.readRepository.listEnterpriseApplicationReadModels(companyId, query);
+
+      return {
+        items: pageItems(items, page, pageSize),
+        pagination: toPageMeta(page, pageSize, items.length),
+      };
+    }
+
+    return this.listEnterpriseApplications(scope, query);
+  }
+
+  getEnterpriseApplication(scope: EnterpriseApplicationScope, applicationId: string): ApplicationRecord {
+    const companyId = this.requireEnterpriseScope(scope);
+    const application = this.repository.getApplicationById(applicationId);
+
+    if (!application || application.companyId !== companyId) {
+      throw new Error('Application not found');
+    }
+
+    return application;
+  }
+
+  async getEnterpriseApplicationRead(scope: EnterpriseApplicationScope, applicationId: string): Promise<ApplicationRecord> {
+    const companyId = this.requireEnterpriseScope(scope);
+
+    if (this.readRepository) {
+      const application = await this.readRepository.getEnterpriseApplicationReadModel(companyId, applicationId);
+
+      if (!application) {
+        throw new Error('Application not found');
+      }
+
+      return application;
+    }
+
+    return this.getEnterpriseApplication(scope, applicationId);
+  }
+
+  async markEnterpriseApplicationSuitable(
+    scope: EnterpriseApplicationScope,
+    applicationId: string,
+    input: MarkEnterpriseApplicationSuitableRequestDto,
+  ): Promise<ApplicationRecord> {
+    const operatorId = this.requireEnterpriseOperator(scope);
+    const application = await this.getEnterpriseApplicationForWrite(scope, applicationId);
+
+    this.assertEnterpriseApplicationActionAvailable(application, 'mark_suitable');
+
+    return this.transitionEnterpriseApplication(application, ApplicationStatus.SuitablePendingInvite, operatorId, {
+      remark: input.remark ?? '企业标记候选人合适，待邀约面试',
+    });
+  }
+
+  async markEnterpriseApplicationNotSuitable(
+    scope: EnterpriseApplicationScope,
+    applicationId: string,
+    input: MarkEnterpriseApplicationNotSuitableRequestDto,
+  ): Promise<ApplicationRecord> {
+    const operatorId = this.requireEnterpriseOperator(scope);
+    const application = await this.getEnterpriseApplicationForWrite(scope, applicationId);
+
+    this.assertEnterpriseApplicationActionAvailable(application, 'mark_not_suitable');
+
+    return this.transitionEnterpriseApplication(application, ApplicationStatus.NotSuitable, operatorId, {
+      remark: input.reason ?? input.remark ?? '企业标记候选人不合适',
+    });
+  }
+
+  async inviteEnterpriseApplicationInterview(
+    scope: EnterpriseApplicationScope,
+    applicationId: string,
+    input: InviteEnterpriseApplicationInterviewRequestDto,
+  ): Promise<{ application: ApplicationRecord; interview: ApplicationInterviewRecord }> {
+    const operatorId = this.requireEnterpriseOperator(scope);
+    const application = await this.getEnterpriseApplicationForWrite(scope, applicationId);
+
+    this.assertEnterpriseApplicationActionAvailable(application, 'invite_interview');
+
+    const updated = this.buildEnterpriseApplicationTransition(application, ApplicationStatus.InterviewInvited, operatorId, {
+      remark: input.remark ?? '企业发起面试邀约',
+    });
+    const now = updated.updatedAt;
+    const interviewSequence = this.repository.listInterviewsByApplicationId(updated.applicationId).length + 1;
+    const interview: ApplicationInterviewRecord = {
+      interviewId: createInterviewId(updated.applicationId, now, interviewSequence),
+      applicationId: updated.applicationId,
+      status: InterviewStatus.PendingConfirmation,
+      interviewTime: input.interviewTime,
+      interviewMethod: input.interviewMethod,
+      interviewAddress: input.interviewAddress,
+      contactName: input.contactName,
+      contactMobile: input.contactMobile,
+      remark: input.remark,
+      statusHistory: [
+        {
+          historyId: createInterviewHistoryId(updated.applicationId, InterviewStatus.PendingConfirmation, now, 1),
+          toStatus: InterviewStatus.PendingConfirmation,
+          sourceType: 'enterprise',
+          operatorId,
+          remark: input.remark ?? '企业发起面试邀约',
+          createdAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    if (this.writeRepository) {
+      return this.writeRepository.inviteEnterpriseApplicationInterview({ application: updated, interview });
+    }
+
+    const savedApplication = this.repository.saveApplication(updated);
+    this.syncLeadApplicationStatus(savedApplication);
+    const savedInterview = this.repository.saveInterview(interview);
+
+    return { application: savedApplication, interview: savedInterview };
+  }
+
+  private prepareMiniappApplication(scope: CandidateScope, input: { jobId: string }) {
+    const precheck = this.precheckMiniappApplication(scope, input);
+    const blockingReason = precheck.blockReasons[0];
+
+    if (blockingReason) {
+      throw new Error(toApplicationCreateErrorMessage(blockingReason));
+    }
+
+    const job = precheck.job as ApplicationJobRecord;
+    const resumeSnapshot = cloneResume(precheck.resume);
+    const now = new Date().toISOString();
+    const applicationId = createApplicationId(resumeSnapshot.userId, job.jobId, now);
+    const application: ApplicationRecord = {
+      applicationId,
+      userId: resumeSnapshot.userId,
+      companyId: job.companyId,
+      companyName: job.companyName,
+      jobId: job.jobId,
+      jobGroupId: job.jobGroupId,
+      jobTitle: job.title,
+      resumeSnapshotId: `resume-snapshot-${applicationId}`,
+      resumeSnapshot,
+      status: ApplicationStatus.Submitted,
+      statusSource: 'system',
+      sourceOperator: 'system',
+      submittedAt: now,
+      updatedAt: now,
+      statusHistory: [
+        {
+          historyId: `application-history-${applicationId}`,
+          toStatus: ApplicationStatus.Submitted,
+          sourceType: 'system',
+          operatorId: 'system',
+          remark: '求职者投递职位',
+          createdAt: now,
+        },
+      ],
+    };
+    const lead: ApplicationLeadRecord = {
+      leadId: createLeadId(application.applicationId),
+      applicationId: application.applicationId,
+      source: 'candidate_apply',
+      userId: application.userId,
+      candidateName: application.resumeSnapshot.basicInfo.name,
+      candidateMobileMasked: maskMobile(application.resumeSnapshot.basicInfo.mobile),
+      companyId: application.companyId,
+      companyName: application.companyName,
+      jobId: application.jobId,
+      jobTitle: application.jobTitle,
+      applicationStatus: application.status,
+      leadStatus: DeliveryLeadStatus.PendingAssignment,
+      statusStartedAt: now,
+      priority: 'normal',
+      latestRemark: '求职者自主投递，待平台分配',
+      createdAt: now,
+      updatedAt: now,
+      followRecords: [],
+    };
+
+    return {
+      application,
+      lead,
+    };
+  }
+
+  private requireUserScope(scope: CandidateScope): string {
+    const userId = scope.userId?.trim();
+
+    if (!userId) {
+      throw new Error('Candidate scope is required');
+    }
+
+    return userId;
+  }
+
+  private requireEnterpriseScope(scope: EnterpriseApplicationScope): string {
+    const companyId = scope.companyId?.trim();
+    const accountId = scope.accountId?.trim();
+
+    if (!companyId || !accountId) {
+      throw new Error('Enterprise scope is required');
+    }
+
+    return companyId;
+  }
+
+  private requireEnterpriseOperator(scope: EnterpriseApplicationScope): string {
+    this.requireEnterpriseScope(scope);
+
+    return scope.accountId?.trim() as string;
+  }
+
+  private requireJobId(jobId: string | undefined): string {
+    const normalizedJobId = jobId?.trim();
+
+    if (!normalizedJobId) {
+      throw new Error('Job id is required');
+    }
+
+    return normalizedJobId;
+  }
+
+  private assertEnterpriseApplicationActionAvailable(
+    application: ApplicationRecord,
+    action: EnterpriseApplicationActionCode,
+  ): void {
+    if (!isEnterpriseApplicationActionAvailable(application.status, action)) {
+      throw new Error('Application action is not available');
+    }
+  }
+
+  private async getEnterpriseApplicationForWrite(
+    scope: EnterpriseApplicationScope,
+    applicationId: string,
+  ): Promise<ApplicationRecord> {
+    const companyId = this.requireEnterpriseScope(scope);
+
+    if (this.readRepository) {
+      const application = await this.readRepository.getEnterpriseApplicationReadModel(companyId, applicationId);
+
+      if (!application) {
+        throw new Error('Application not found');
+      }
+
+      return application;
+    }
+
+    return this.getEnterpriseApplication(scope, applicationId);
+  }
+
+  private async transitionEnterpriseApplication(
+    application: ApplicationRecord,
+    status: ApplicationStatus.SuitablePendingInvite | ApplicationStatus.NotSuitable | ApplicationStatus.InterviewInvited,
+    operatorId: string,
+    input: { remark: string },
+  ): Promise<ApplicationRecord> {
+    const updated = this.buildEnterpriseApplicationTransition(application, status, operatorId, input);
+
+    if (this.writeRepository) {
+      return this.writeRepository.updateApplicationStatus({ application: updated });
+    }
+
+    const saved = this.repository.saveApplication(updated);
+
+    this.syncLeadApplicationStatus(saved);
+
+    return saved;
+  }
+
+  private buildEnterpriseApplicationTransition(
+    application: ApplicationRecord,
+    status: ApplicationStatus.SuitablePendingInvite | ApplicationStatus.NotSuitable | ApplicationStatus.InterviewInvited,
+    operatorId: string,
+    input: { remark: string },
+  ): ApplicationRecord {
+    const now = new Date().toISOString();
+
+    return {
+      ...application,
+      status,
+      statusSource: 'enterprise',
+      sourceOperator: operatorId,
+      updatedAt: now,
+      statusHistory: [
+        ...application.statusHistory,
+        {
+          historyId: `application-history-${safeIdPart(application.applicationId)}-${Date.parse(now)}`,
+          fromStatus: application.status,
+          toStatus: status,
+          sourceType: 'enterprise',
+          operatorId,
+          remark: input.remark,
+          createdAt: now,
+        },
+      ],
+    };
+  }
+
+  private syncLeadApplicationStatus(application: ApplicationRecord): void {
+    const lead = this.repository.listLeads().find((item) => item.applicationId === application.applicationId);
+
+    if (!lead) {
+      return;
+    }
+
+    this.repository.saveLead({
+      ...lead,
+      applicationStatus: application.status,
+      updatedAt: application.updatedAt,
+    });
+  }
+}
+
+function toApplicationCreateErrorMessage(reason: MiniappApplicationPrecheckBlockReason): string {
+  const messageByReason = {
+    job_not_found: 'Job not found',
+    job_not_published: 'Job is not published',
+    resume_incomplete: 'Resume is incomplete',
+    duplicate_application: 'Duplicate application',
+  } satisfies Record<MiniappApplicationPrecheckBlockReason, string>;
+
+  return messageByReason[reason];
+}
+
+function cloneResume(resume: ResumeRecord): ResumeRecord {
+  return {
+    ...resume,
+    basicInfo: { ...resume.basicInfo },
+    disabilityInfo: { ...resume.disabilityInfo },
+    jobExpectations: resume.jobExpectations.map((expectation) => ({
+      ...expectation,
+      cities: [...expectation.cities],
+      industries: expectation.industries ? [...expectation.industries] : undefined,
+    })),
+    experienceSummary: {
+      educationExperiences: resume.experienceSummary.educationExperiences.map((experience) => ({ ...experience })),
+      workExperiences: resume.experienceSummary.workExperiences.map((experience) => ({ ...experience })),
+      skills: [...resume.experienceSummary.skills],
+    },
+    accessibilityTags: [...resume.accessibilityTags],
+    attachments: resume.attachments.map((attachment) => ({ ...attachment })),
+    missingRequiredFields: [...resume.missingRequiredFields],
+  };
+}
+
+function createApplicationId(userId: string, jobId: string, submittedAt: string): string {
+  return `application-${safeIdPart(userId)}-${safeIdPart(jobId)}-${Date.parse(submittedAt)}`;
+}
+
+function createLeadId(applicationId: string): string {
+  return `lead-${applicationId}`;
+}
+
+function createInterviewId(applicationId: string, createdAt: string, sequence: number): string {
+  return `interview-${safeIdPart(applicationId)}-${Date.parse(createdAt)}-${sequence}`;
+}
+
+function createInterviewHistoryId(
+  applicationId: string,
+  status: InterviewStatus,
+  createdAt: string,
+  sequence: number,
+): string {
+  return `interview-history-${safeIdPart(applicationId)}-${status}-${Date.parse(createdAt)}-${sequence}`;
+}
+
+function safeIdPart(value: string): string {
+  return value.trim().replace(/[^a-zA-Z0-9_-]/g, '-');
+}
+
+function normalizePage(value: number | string | undefined): number {
+  const page = Number(value ?? 1);
+  return Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
+}
+
+function normalizePageSize(value: number | string | undefined): number {
+  const pageSize = Number(value ?? 20);
+  return Number.isFinite(pageSize) && pageSize > 0 ? Math.min(100, Math.floor(pageSize)) : 20;
+}
+
+function pageItems<T>(items: T[], page: number, pageSize: number): T[] {
+  const start = (page - 1) * pageSize;
+  return items.slice(start, start + pageSize);
+}
+
+function matchesEnterpriseApplicationQuery(application: ApplicationRecord, query: EnterpriseApplicationQuery): boolean {
+  const resume = application.resumeSnapshot;
+  const keyword = normalizeKeyword(query.keyword);
+  const candidateName = normalizeKeyword(query.candidateName);
+  const jobTitle = normalizeKeyword(query.jobTitle);
+  const status = normalizeKeyword(query.status);
+  const experience = normalizeKeyword(query.resumeExperience ?? query.experience);
+  const education = normalizeKeyword(query.resumeEducation ?? query.education);
+
+  return (
+    matchesAny(keyword, [
+      resume.basicInfo.name,
+      resume.basicInfo.mobile,
+      application.jobTitle,
+      application.companyName,
+      ...resume.jobExpectations.flatMap((expectation) => [expectation.title, ...expectation.cities]),
+    ]) &&
+    matchesAny(candidateName, [resume.basicInfo.name]) &&
+    matchesAny(jobTitle, [application.jobTitle]) &&
+    matchesExact(status, application.status) &&
+    matchesAny(experience, [resume.basicInfo.workYears]) &&
+    matchesAny(education, [resume.basicInfo.highestEducation])
+  );
+}
+
+function normalizeKeyword(value: string | undefined): string {
+  return value?.trim().toLowerCase() ?? '';
+}
+
+function matchesAny(keyword: string, values: Array<string | undefined>): boolean {
+  return !keyword || values.some((value) => value?.toLowerCase().includes(keyword));
+}
+
+function matchesExact(keyword: string, value: string | undefined): boolean {
+  return !keyword || value === keyword;
+}
+
+function maskMobile(mobile?: string): string | undefined {
+  if (!mobile || mobile.length < 7) {
+    return mobile;
+  }
+
+  return `${mobile.slice(0, 3)}****${mobile.slice(-4)}`;
+}
