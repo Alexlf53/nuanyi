@@ -76,10 +76,10 @@ export const adminAuditShellCandidatePages = [
   },
   {
     route: '/audit/disability-certifications',
-    page: '残疾人认证审核',
+    page: '残疾证审核',
     dataPolicy: 'mock_shell_pending_contract',
-    actionPolicy: 'disabled_until_api_contract',
+    actionPolicy: 'mock_adapter_review_actions_until_api_contract',
     reusableEntries: ['ReviewDetailSections', 'ReviewDetailText', 'ReviewLogDrawer', 'AdminStatusBadge'],
-    localBoundaries: ['认证人字段配置', '材料待 API 接入提示', 'pending contract 标记', '禁用审核动作'],
+    localBoundaries: ['认证人字段配置', '材料待 API 接入提示', 'pending contract 标记', 'mock adapter 审核动作'],
   },
 ] as const;

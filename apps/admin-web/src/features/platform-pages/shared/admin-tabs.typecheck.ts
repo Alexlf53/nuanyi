@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildAdminTabItems, renderAdminTabLabel, type AdminTabItem } from './admin-tabs';
+import { buildAdminTabItems, renderAdminTabLabel, withAdminTabCounts, type AdminTabItem } from './admin-tabs';
 
 const sampleTabs: AdminTabItem[] = [
   { key: 'pending', label: '待审核', count: 2 },
@@ -8,9 +8,20 @@ const sampleTabs: AdminTabItem[] = [
 ] as const;
 
 const renderedItems = buildAdminTabItems(sampleTabs);
+const countedTabs = withAdminTabCounts(
+  [
+    { key: 'pending', label: '待审核' },
+    { key: 'approved', label: '已通过' },
+  ],
+  { pending: 2, approved: 0 },
+);
 
 if (renderedItems.length !== sampleTabs.length) {
   throw new Error('Admin tabs must map every configured tab item.');
+}
+
+if (!countedTabs.every((tab) => typeof tab.count === 'number')) {
+  throw new Error('Admin tabs count helper must attach numeric counts to every tab.');
 }
 
 const renderedLabel = renderAdminTabLabel('全部', 0);
@@ -23,6 +34,8 @@ const projectRoot = process.cwd();
 const tabUsageFiles = [
   'src/features/platform-pages/audit/audit-page.tsx',
   'src/features/platform-pages/audit/job-audit-page.tsx',
+  'src/features/platform-pages/audit/disability-certification-audit-page.tsx',
+  'src/features/platform-pages/audit/job-audit-table.tsx',
   'src/features/platform-pages/risk/risk-page.tsx',
 ] as const;
 
@@ -38,6 +51,29 @@ if (!tabUsageSource['src/features/platform-pages/audit/job-audit-page.tsx'].incl
   throw new Error('Job audit tabs must use buildAdminTabItems.');
 }
 
+if (!tabUsageSource['src/features/platform-pages/audit/job-audit-page.tsx'].includes('withAdminTabCounts(jobAuditTabs, tabCounts)')) {
+  throw new Error('Job audit tabs must show counts for every tab through shared helper.');
+}
+
+if (!tabUsageSource['src/features/platform-pages/audit/disability-certification-audit-page.tsx'].includes('withAdminTabCounts(disabilityCertificationAuditTabs, tabCounts)')) {
+  throw new Error('Disability certification audit tabs must show counts for every tab through shared helper.');
+}
+
+[
+  'src/features/platform-pages/audit/job-audit-table.tsx',
+  'src/features/platform-pages/audit/disability-certification-audit-page.tsx',
+].forEach((file) => {
+  const source = tabUsageSource[file];
+
+  if (!source.includes('AdminTableActionRow')) {
+    throw new Error(`${file} must use shared AdminTableActionRow for table actions.`);
+  }
+
+  if (source.includes(' icon={')) {
+    throw new Error(`${file} table action buttons must not use icons.`);
+  }
+});
+
 if (!tabUsageSource['src/features/platform-pages/risk/risk-page.tsx'].includes('buildAdminTabItems')) {
   throw new Error('Risk tabs must use buildAdminTabItems.');
 }
@@ -50,4 +86,12 @@ if (!globalCss.includes('.admin-status-tab-active') || !globalCss.includes('font
 
 if (!globalCss.includes('.admin-main-stack .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn')) {
   throw new Error('Ant Design admin tabs must keep selected state bold through shared CSS.');
+}
+
+if (!globalCss.includes('.admin-table-action-row .ant-btn-link') || !globalCss.includes('calc(50% - 4px)')) {
+  throw new Error('Admin table action row must keep two actions per row.');
+}
+
+if (!globalCss.includes('.admin-review-detail-drawer .ant-drawer-footer') || !globalCss.includes('position: sticky')) {
+  throw new Error('Audit detail drawer footers must stay fixed at the bottom.');
 }

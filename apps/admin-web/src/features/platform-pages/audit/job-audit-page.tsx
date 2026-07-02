@@ -1,6 +1,7 @@
 'use client';
 
 import { Button, Card, Drawer, Empty, Form, Input, Modal, Space, Spin, Tabs, Typography, message } from 'antd';
+import { AuditStatus } from '@nuanyi/shared-kernel';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
@@ -235,9 +236,9 @@ export function JobAuditPage() {
       const allRows = await jobAuditApi.list({ tab: 'all' });
       setTabCounts({
         all: allRows.length,
-        pending: allRows.filter((row) => row.auditStatus === 'platform_pending').length,
-        approved: allRows.filter((row) => row.auditStatus === 'approved').length,
-        rejected: allRows.filter((row) => row.auditStatus === 'rejected').length,
+        pending: allRows.filter((row) => row.auditStatus === AuditStatus.PlatformPending).length,
+        approved: allRows.filter((row) => row.auditStatus === AuditStatus.Approved).length,
+        rejected: allRows.filter((row) => row.auditStatus === AuditStatus.Rejected).length,
       });
     } catch {
       setTabCounts({});

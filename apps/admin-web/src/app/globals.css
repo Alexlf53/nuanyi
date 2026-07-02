@@ -363,6 +363,21 @@ nextjs-static-indicator-toast-wrapper {
   justify-content: flex-start;
 }
 
+.admin-review-detail-drawer .ant-drawer-footer,
+.admin-job-detail-drawer .ant-drawer-footer {
+  background: #fff;
+  bottom: 0;
+  position: sticky;
+  z-index: 1;
+}
+
+.admin-review-detail-drawer .admin-detail-footer,
+.admin-job-detail-drawer .admin-detail-footer {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
 .admin-status-text {
   align-items: center;
   display: inline-flex;

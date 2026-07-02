@@ -88,9 +88,6 @@ if (!companyAuditLogDrawerSource.includes('ReviewLogDrawer')) {
 });
 
 [
-  'messageApi.success',
-  'approve(',
-  'reject(',
   '/api/v1',
   'permissionCode',
   'PermissionCode',
@@ -102,6 +99,16 @@ if (!companyAuditLogDrawerSource.includes('ReviewLogDrawer')) {
     disabilityCertificationAuditAdapterSource.includes(forbiddenToken)
   ) {
     throw new Error(`Disability certification audit shell must not regress pending contract boundary: ${forbiddenToken}`);
+  }
+});
+
+[
+  'disabilityCertificationAuditApi.approve',
+  'disabilityCertificationAuditApi.reject',
+  'runReviewAction',
+].forEach((requiredToken) => {
+  if (!disabilityCertificationAuditPageSource.includes(requiredToken)) {
+    throw new Error(`Disability certification audit shell must keep mock adapter review action: ${requiredToken}`);
   }
 });
 
