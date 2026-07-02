@@ -7,6 +7,62 @@ const VIDEO_URL =
 
 const navItems = ["首页", "业务", "企业端", "平台端", "小程序", "案例"];
 
+const navTargets: Record<string, string> = {
+  首页: "#home",
+  业务: "#services",
+  企业端: "#enterprise",
+  平台端: "#platform",
+  小程序: "#miniapp",
+  案例: "#cases",
+};
+
+const businessCards = [
+  {
+    eyebrow: "Enterprise",
+    title: "企业包容招聘工作台",
+    body: "把企业入驻、岗位发布、材料补充、投递处理和面试反馈集中到一个流程里，减少招聘团队在表格、聊天和线下确认之间来回切换。",
+  },
+  {
+    eyebrow: "Platform",
+    title: "平台审核与客服协同",
+    body: "围绕职位审核、企业资质、客服催办、平台代录和风险留痕建立后台队列，让每一次操作都有来源、状态和下一步责任人。",
+  },
+  {
+    eyebrow: "Mini Program",
+    title: "求职者小程序体验",
+    body: "面向残障求职者提供岗位浏览、简历维护、投递进度和面试通知，重点降低重复填报、信息不对称和进度不可见带来的摩擦。",
+  },
+];
+
+const workflowSteps = [
+  "企业发布岗位",
+  "平台审核上架",
+  "求职者小程序投递",
+  "客服跟进与代录",
+  "面试反馈沉淀",
+];
+
+const caseCards = [
+  {
+    title: "线上招聘会与直播带岗",
+    source: "招聘活动样板",
+    image: "https://images.pexels.com/photos/4064233/pexels-photo-4064233.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    body: "把岗位集中上架，配合政策宣讲、直播讲岗、客服答疑和简历辅导，让残障求职者不用在多个渠道反复找信息。暖益可以把这种模式产品化：企业端发布岗位，平台端统一审核，小程序端做报名、投递和进度提醒。",
+  },
+  {
+    title: "辅助性就业项目承接",
+    source: "服务机构样板",
+    image: "https://images.pexels.com/photos/8127981/pexels-photo-8127981.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    body: "把适合残障劳动者的岗位拆成可培训、可评估、可交付的任务包，再由平台记录服务过程和企业反馈。暖益可把岗位要求、工作支持、无障碍说明和跟进记录做成标准模板，方便不同企业复用。",
+  },
+  {
+    title: "校企共建技能通道",
+    source: "人才培养样板",
+    image: "https://images.pexels.com/photos/8127631/pexels-photo-8127631.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    body: "特殊教育院校、职业培训机构和用人单位共同定义技能标准，再把实习、面试、录用反馈沉淀为人才画像。暖益可承接这条链路，让平台知道求职者会什么，也让企业知道岗位该怎么适配。",
+  },
+];
+
 type ShinyTextProps = {
   children: string;
 };
@@ -79,7 +135,7 @@ function Navbar() {
           {navItems.map((item) => (
             <a
               className="rounded-full px-4 py-2 text-sm font-medium text-white/80 transition-colors duration-300 hover:text-white"
-              href="#home"
+              href={navTargets[item]}
               key={item}
             >
               {item}
@@ -106,7 +162,7 @@ function Navbar() {
           {[...navItems, "联系我们"].map((item) => (
             <a
               className="flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-medium text-white/80 transition-colors duration-300 hover:bg-white/10 hover:text-white"
-              href="#home"
+              href={item === "联系我们" ? "#contact" : navTargets[item]}
               key={item}
               onClick={() => setOpen(false)}
             >
@@ -122,50 +178,148 @@ function Navbar() {
 
 export default function App() {
   return (
-    <main className="h-screen overflow-hidden bg-black font-sans text-white" id="home">
-      <video
-        autoPlay
-        className="absolute inset-0 h-full w-full object-cover"
-        loop
-        muted
-        playsInline
-        src={VIDEO_URL}
-      />
-      <div className="absolute inset-0 bg-black/35" />
-      <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/10 to-black/55" />
+    <main className="min-h-screen bg-black font-sans text-white">
+      <section className="relative h-screen overflow-hidden" id="home">
+        <video
+          autoPlay
+          className="absolute inset-0 h-full w-full object-cover"
+          loop
+          muted
+          playsInline
+          src={VIDEO_URL}
+        />
+        <div className="absolute inset-0 bg-black/35" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/10 to-black/55" />
 
-      <div className="relative z-10 flex h-full flex-col">
-        <Navbar />
+        <div className="relative z-10 flex h-full flex-col">
+          <Navbar />
 
-        <section className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-5 pb-8 pt-4 sm:px-6 md:pb-10 lg:px-8">
-          <div className="grid gap-5 pt-4 lg:grid-cols-2 lg:items-start">
-            <p className="max-w-xl text-sm leading-6 text-white/80 md:text-base md:leading-7">
-              杭州暖益科技有限公司连接企业、平台与残障求职者，把岗位发布、审核流转、投递跟进和客服协同放进同一条可追踪的招聘闭环。
-            </p>
-            <p className="max-w-sm text-sm leading-6 text-white/80 md:text-base md:leading-7 lg:ml-auto lg:text-right">
-              企业端 / 平台端 / 微信小程序 三端协同上线准备中
+          <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-5 pb-8 pt-4 sm:px-6 md:pb-10 lg:px-8">
+            <div className="grid gap-5 pt-4 lg:grid-cols-2 lg:items-start">
+              <p className="max-w-xl text-sm leading-6 text-white/80 md:text-base md:leading-7">
+                杭州暖益科技有限公司连接企业、平台与残障求职者，把岗位发布、审核流转、投递跟进和客服协同放进同一条可追踪的招聘闭环。
+              </p>
+              <p className="max-w-sm text-sm leading-6 text-white/80 md:text-base md:leading-7 lg:ml-auto lg:text-right">
+                企业端 / 平台端 / 微信小程序 三端协同上线准备中
+              </p>
+            </div>
+
+            <div className="flex flex-1 flex-col items-center justify-center text-center">
+              <p className="mb-5 text-xs font-medium uppercase tracking-[0.22em] text-white/80 md:text-sm">
+                服务残障就业与包容招聘
+              </p>
+              <h1 className="text-5xl font-medium leading-[0.85] tracking-tighter sm:text-6xl md:text-8xl xl:text-9xl">
+                <span className="block text-white">让招聘</span>
+                <ShinyText>真实可达.</ShinyText>
+              </h1>
+
+              <a
+                className="group mt-9 inline-flex items-center gap-3 rounded-full bg-black px-6 py-3 text-sm font-semibold text-white shadow-2xl shadow-black/30 transition-all duration-300 hover:bg-gray-900 md:px-8 md:py-4 md:text-base"
+                href="#contact"
+              >
+                联系暖益客服
+                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 md:h-5 md:w-5" />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="border-t border-white/10 bg-black px-5 py-20 sm:px-6 lg:px-8" id="services">
+        <div className="mx-auto max-w-7xl">
+          <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+            <div>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-white/60">Nuanyi services</p>
+              <h2 className="text-4xl font-medium leading-none tracking-tighter text-white md:text-6xl">
+                把残障就业服务拆成清晰的协作链路。
+              </h2>
+            </div>
+            <p className="max-w-2xl text-sm leading-7 text-white/70 md:text-base">
+              暖益不只做一个岗位展示页，而是把企业招聘、平台治理和求职者体验连接起来：前端看起来简单，背后需要审核、留痕、催办、代录、状态流转和风险控制共同工作。
             </p>
           </div>
 
-          <div className="flex flex-1 flex-col items-center justify-center text-center">
-            <p className="mb-5 text-xs font-medium uppercase tracking-[0.22em] text-white/80 md:text-sm">
-              服务残障就业与包容招聘
-            </p>
-            <h1 className="text-5xl font-medium leading-[0.85] tracking-tighter sm:text-6xl md:text-8xl xl:text-9xl">
-              <span className="block text-white">让招聘</span>
-              <ShinyText>真实可达.</ShinyText>
-            </h1>
+          <div className="mt-12 grid gap-4 md:grid-cols-3">
+            {businessCards.map((card) => (
+              <article
+                className="rounded-[2rem] border border-white/10 bg-white/[0.06] p-6 backdrop-blur-md transition-colors duration-300 hover:bg-white/[0.1]"
+                id={
+                  card.eyebrow === "Enterprise" ? "enterprise" : card.eyebrow === "Platform" ? "platform" : "miniapp"
+                }
+                key={card.title}
+              >
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#64CEFB]">{card.eyebrow}</p>
+                <h3 className="mt-8 text-2xl font-semibold leading-tight text-white">{card.title}</h3>
+                <p className="mt-5 text-sm leading-7 text-white/65">{card.body}</p>
+              </article>
+            ))}
+          </div>
 
+          <div className="mt-6 rounded-[2rem] border border-white/10 bg-white text-black">
+            <div className="grid gap-0 overflow-hidden rounded-[2rem] md:grid-cols-5">
+              {workflowSteps.map((step, index) => (
+                <div className="border-black/10 p-5 md:border-r md:last:border-r-0" key={step}>
+                  <span className="text-xs font-bold text-black/40">0{index + 1}</span>
+                  <p className="mt-3 text-lg font-semibold leading-tight">{step}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-zinc-950 px-5 py-20 sm:px-6 lg:px-8" id="cases">
+        <div className="mx-auto max-w-7xl">
+          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-white/60">Reference cases</p>
+              <h2 className="max-w-3xl text-4xl font-medium leading-none tracking-tighter text-white md:text-6xl">
+                公开案例给暖益的三个产品启发。
+              </h2>
+            </div>
             <a
-              className="group mt-9 inline-flex items-center gap-3 rounded-full bg-black px-6 py-3 text-sm font-semibold text-white shadow-2xl shadow-black/30 transition-all duration-300 hover:bg-gray-900 md:px-8 md:py-4 md:text-base"
+              className="group inline-flex w-fit items-center gap-3 rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition-transform duration-300 hover:scale-105"
               href="#contact"
             >
-              联系暖益客服
-              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 md:h-5 md:w-5" />
+              讨论落地场景
+              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
             </a>
           </div>
-        </section>
-      </div>
+
+          <div className="mt-12 grid gap-4 lg:grid-cols-3">
+            {caseCards.map((caseItem) => (
+              <article className="overflow-hidden rounded-[2rem] border border-white/10 bg-black" key={caseItem.title}>
+                <div className="h-52 overflow-hidden">
+                  <img alt={caseItem.title} className="h-full w-full object-cover opacity-90" src={caseItem.image} />
+                </div>
+                <div className="p-6">
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/45">{caseItem.source}</p>
+                  <h3 className="mt-8 text-2xl font-semibold leading-tight text-white">{caseItem.title}</h3>
+                  <p className="mt-5 text-sm leading-7 text-white/65">{caseItem.body}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="mt-6 rounded-[2rem] border border-white/10 bg-white/[0.06] p-6" id="contact">
+            <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
+              <div>
+                <h3 className="text-2xl font-semibold text-white">需要把这些场景接成可演示流程？</h3>
+                <p className="mt-3 text-sm leading-7 text-white/65">
+                  下一步可以补企业端登录、平台端审核队列和小程序投递入口的联动演示，让官网不止好看，也能带用户进入真实 MVP 流程。
+                </p>
+              </div>
+              <a
+                className="group inline-flex items-center justify-center gap-3 rounded-full bg-black px-6 py-3 text-sm font-semibold text-white transition-colors duration-300 hover:bg-gray-900 md:px-8 md:py-4"
+                href="mailto:hello@nuanyi.example"
+              >
+                联系暖益客服
+                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   );
 }

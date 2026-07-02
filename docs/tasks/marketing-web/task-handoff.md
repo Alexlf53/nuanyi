@@ -73,10 +73,15 @@
 2. 外链视频：
    - `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260328_105406_16f4600d-7a92-4292-b96e-b19156c7830a.mp4`
    用途：暖益官网 hero 全屏背景；未下载进仓库。
-3. 公开信息引用策略：
+3. 外链图片：
+   - `https://images.pexels.com/photos/4064233/pexels-photo-4064233.jpeg?auto=compress&cs=tinysrgb&w=1200`
+   - `https://images.pexels.com/photos/8127981/pexels-photo-8127981.jpeg?auto=compress&cs=tinysrgb&w=1200`
+   - `https://images.pexels.com/photos/8127631/pexels-photo-8127631.jpeg?auto=compress&cs=tinysrgb&w=1200`
+   用途：业务案例图文卡片演示；未下载进仓库。
+4. 公开信息引用策略：
    - 页面文案采用“公开材料持续强调残疾人就业服务、按比例就业与数字化服务能力建设”的概括性表达，不在当前 demo 页面直接写未经逐条核验的统计数字。
    - 若后续要落具体数据，建议优先补充中国残联、国务院新闻办或政府公开统计页面的可复核链接后再上页面。
-4. 若外链视频不可访问：
+5. 若外链视频不可访问：
    - 已内置 CSS 玻璃球 fallback，不会黑屏或出现空白 hero。
 
 ## 6. 风险与备注
