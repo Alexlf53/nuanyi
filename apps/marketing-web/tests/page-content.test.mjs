@@ -16,4 +16,8 @@ test("Nuanyi hero includes required video, brand, copy, and CTA", () => {
   assert.match(source, /线上招聘会与直播带岗/);
   assert.match(source, /辅助性就业项目承接/);
   assert.match(source, /校企共建技能通道/);
+  assert.match(source, /用人企业/);
+  assert.match(source, /就业服务机构/);
+  assert.match(source, /残障求职者/);
+  assert.match(source, /让每一次招聘服务都留下清晰进度/);
 });
