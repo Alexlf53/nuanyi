@@ -14,8 +14,120 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `API-INTERVIEW-PERSISTENCE-PLAN-01` |
-| 任务状态 | 已补面试读接口生产化前的 repository port/read model 边界；未改 DTO/状态机，未落 Prisma migration，未改前端 |
+| 当前任务 | `API-INTERVIEW-PRISMA-ADAPTER-01` |
+| 任务状态 | 已补面试 read Prisma row-like mapper 与查询形状；schema 缺 applications/interviews/history/lead 表，未落 migration，未改 DTO/状态机 |
+
+## 本轮交接：API-INTERVIEW-PRISMA-ADAPTER-01（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-interview-prisma-adapter-20260702`
+- 基线：本地 `main` 的 `2c8a5f9 docs(lead): record merge sweep and next dispatch`
+
+前置说明：上一刀 `ab4d3c7` 已由老梁以 `0a5320b` 合入本地 `main`；本轮从最新本地 `main` 新切分支，未整分支 merge 旧任务分支，未在 `main` 上写入。
+
+本轮只改 `apps/api` 面试 read Prisma mapper/contract test 和本文档；未改企业端、平台端、小程序页面，未改 shared-kernel DTO/状态机，未改 Prisma schema/migration，未改根依赖/lockfile，未推送。
+
+### Prisma Schema 审计
+
+当前 `prisma/schema.prisma` 只有以下业务模型：
+
+1. `SystemHealthcheck`
+2. `Job`
+3. `JobAuditTask`
+4. `JobAuditHistory`
+5. `JobOperationLog`
+
+未发现面试 read/write 持久化所需模型或字段：
+
+1. `Application` / `applications`：缺 `userId`、`companyId`、`jobId`、`status`、`resumeSnapshot`、`submittedAt/viewedAt/updatedAt` 等。
+2. `ApplicationStatusHistory` / `application_status_histories`：缺投递/简历匹配状态历史表。
+3. `Interview` / `interviews`：缺 `applicationId`、`status`、`interviewTime`、`interviewMethod`、`interviewAddress`、联系人和备注等。
+4. `InterviewStatusHistory` / `interview_status_histories`：缺面试状态历史表。
+5. `ApplicationLead` / `application_leads` 与跟进记录：缺平台线索池和 follow-up 持久化结构。
+6. Resume snapshot 来源：当前 read model 需要稳定 JSON 或快照表承载 `ResumeRecord`，schema 尚未定义。
+
+结论：本轮不硬造 migration，不把缺表状态伪装成生产持久化；先落 mapper/query-shape，给下一刀 migration + adapter 做稳定边界。
+
+### 本轮最小切片
+
+新增 `apps/api/src/modules/domain/applications/resume-lead.prisma-mapper.ts`：
+
+1. 定义未来 Prisma adapter 可复用的 row-like 类型：
+   - `PrismaInterviewReadRowLike`
+   - `PrismaApplicationReadRowLike`
+   - `PrismaInterviewStatusHistoryRowLike`
+   - `PrismaApplicationStatusHistoryRowLike`
+2. 定义 read 查询形状：
+   - `interviewReadPrismaInclude`
+   - `interviewReadPrismaOrderBy`
+   - `buildEnterpriseInterviewReadWhere(companyId, filter)`
+   - `buildEnterpriseInterviewReadDetailWhere(companyId, interviewId)`
+   - `buildCandidateInterviewReadWhere(userId, filter)`
+   - `buildCandidateInterviewReadDetailWhere(userId, interviewId)`
+3. 定义 `mapPrismaInterviewReadRowToReadModel(row)`，将 Prisma row-like 数据映射为上一刀 repository port 使用的 `InterviewReadModel`。
+4. query shape 保持上一刀 read 语义：
+   - 企业端按 `application.companyId` scope。
+   - 小程序按 `application.userId` scope。
+   - `status` 过滤使用既有 `InterviewStatus`。
+   - `keyword` 在 scope 内匹配 interview/application/job/company/candidate/resumeSnapshot 字段。
+   - 默认排序为 `updatedAt desc`。
+
+### 公共底座判断
+
+本轮命中公共底座 checklist：面试 read 持久化边界、状态历史、跨端 read model 查询语义。
+
+检查结论：
+
+1. 不新增、不修改面试状态；继续使用 shared-kernel `InterviewStatus` 九态。
+2. 不新增、不修改跨端 DTO；上一刀 shared-kernel 面试 read DTO 继续有效。
+3. 不改变 controller/application/domain 状态机；本轮仅补 Prisma adapter 前的 mapper 和 query shape。
+4. 不更新 shared-kernel README，原因是共享契约未变。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/applications/resume-lead.prisma-mapper.ts` | 新增面试 read Prisma row-like 类型、include/orderBy/where builder、row-to-read-model mapper。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 增加 `runInterviewPrismaMapperContract`，覆盖 row 映射、Date -> ISO、状态历史映射、企业/候选人 scope where、status/keyword 查询形状和详情 where。 |
+| `docs/tasks/api/task-handoff.md` | 记录本轮 schema 审计、切片、验证、风险和下一刀建议。 |
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 先红后绿；红灯为缺 `resume-lead.prisma-mapper`，补 mapper 后通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+shared-kernel 未触碰，未跑 shared-kernel typecheck/lint/build。
+
+### 服务状态
+
+本轮新增 mapper 和测试，未注册新 provider、未改 controller/application service/domain runtime 路径、未改 API 路由或 DTO。当前在隔离 API worktree 收口，未重启主测 API 3001。
+
+集成到主测后本轮本身不强制重启；但如果下一刀接入真实 Prisma adapter 或改 Nest provider/路由，需要重启 API 3001，并验证：
+
+1. `GET /api/v1/health` 返回 200。
+2. 至少一个面试 read endpoint 返回预期 2xx 或结构化 4xx，例如 `GET /api/v1/enterprise/interviews` 或 `GET /api/v1/miniapp/interviews`。
+
+### 未完成风险 / 下一刀建议
+
+1. Schema 缺口是当前最大阻断：必须先设计并落 `applications`、`application_status_histories`、`interviews`、`interview_status_histories`、`application_leads`、follow-up 和 resume snapshot 字段。
+2. 下一刀建议 `API-INTERVIEW-PRISMA-SCHEMA-01`：只做 schema/migration 设计与最小迁移，明确索引：`interviews.applicationId/status/updatedAt`、`applications.companyId/userId/status/updatedAt`、history 的 `createdAt desc`。
+3. 再下一刀建议 `API-INTERVIEW-PRISMA-READ-ADAPTER-01`：用本轮 mapper 接 `PrismaService`，实现四个 scoped read repository port。
+4. 写事务仍不要混入 read adapter：邀约/再次邀约/状态迁移需要单独 unit-of-work，避免 application、interview、history、lead 不一致。
+5. RBAC/session 和 audit-log 仍待后续 foundation 任务；当前 scope 仍是临时 header。
+
+### Git 状态
+
+提交前 `git status --short --branch` 仅包含本轮允许文件：`apps/api` mapper/test 和本文档；完成 commit 后需保持 `feat/api-interview-prisma-adapter-20260702` worktree clean。
 
 ## 本轮交接：API-INTERVIEW-PERSISTENCE-PLAN-01（2026-07-02）
 

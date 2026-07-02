@@ -9,6 +9,15 @@ import { MiniappInterviewController } from '../src/modules/apps/miniapp/intervie
 import { MiniappResumeApplicationService } from '../src/modules/apps/miniapp/resume/resume.application-service';
 import { ApplicationInterviewRecord } from '../src/modules/domain/applications/resume-lead.contracts';
 import { ResumeLeadDomainService } from '../src/modules/domain/applications/resume-lead.domain-service';
+import {
+  buildCandidateInterviewReadDetailWhere,
+  buildCandidateInterviewReadWhere,
+  buildEnterpriseInterviewReadDetailWhere,
+  buildEnterpriseInterviewReadWhere,
+  interviewReadPrismaInclude,
+  interviewReadPrismaOrderBy,
+  mapPrismaInterviewReadRowToReadModel,
+} from '../src/modules/domain/applications/resume-lead.prisma-mapper';
 import { ResumeLeadRepository } from '../src/modules/domain/applications/resume-lead.repository';
 import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
@@ -628,6 +637,160 @@ function runInterviewPersistenceBoundaryContract() {
   assert.equal(miniappPage.items[0]?.application.userId, 'user-demo-1');
 }
 
+function runInterviewPrismaMapperContract() {
+  const now = new Date('2026-07-02T10:00:00.000Z');
+  const resumeSnapshot = {
+    resumeId: 'resume-prisma-1',
+    userId: 'user-prisma-1',
+    basicInfo: {
+      name: '秦小暖',
+      mobile: '13700001111',
+      gender: '女',
+      birthMonth: '1992-03',
+      highestEducation: '本科',
+      workYears: '3-5年',
+    },
+    disabilityInfo: {
+      disabilityType: '听力残疾',
+      disabilityLevel: '三级',
+      disabilityAuthStatus: 'approved',
+    },
+    jobExpectations: [
+      {
+        expectationId: 'expectation-prisma-1',
+        title: '客服专员',
+        cities: ['杭州市'],
+      },
+    ],
+    experienceSummary: {
+      educationExperiences: [],
+      workExperiences: [],
+      skills: ['电话沟通'],
+    },
+    accessibilityTags: ['无障碍办公'],
+    attachments: [],
+    completenessScore: 100,
+    missingRequiredFields: [],
+    updatedAt: now.toISOString(),
+  };
+  const mapped = mapPrismaInterviewReadRowToReadModel({
+    id: 'interview-prisma-1',
+    applicationId: 'application-prisma-1',
+    status: InterviewStatus.PendingConfirmation,
+    interviewTime: now,
+    interviewMethod: 'online',
+    interviewAddress: 'https://meeting.example.com/nuanyi',
+    contactName: '王 HR',
+    contactMobile: '13800001111',
+    remark: '线上初面',
+    createdAt: now,
+    updatedAt: now,
+    statusHistory: [
+      {
+        id: 'interview-history-prisma-1',
+        fromStatus: null,
+        toStatus: InterviewStatus.PendingConfirmation,
+        sourceType: 'enterprise',
+        operatorId: 'enterprise-account-1',
+        remark: '企业发起面试邀约',
+        createdAt: now,
+      },
+    ],
+    application: {
+      id: 'application-prisma-1',
+      userId: 'user-prisma-1',
+      companyId: 'company-prisma-1',
+      companyName: '暖益科技有限公司',
+      jobId: 'job-prisma-1',
+      jobGroupId: 'job-group-prisma-1',
+      jobTitle: '客服专员',
+      resumeSnapshotId: 'resume-snapshot-prisma-1',
+      resumeSnapshot,
+      status: ApplicationStatus.InterviewInvited,
+      statusSource: 'enterprise',
+      sourceOperator: 'enterprise-account-1',
+      submittedAt: now,
+      viewedAt: null,
+      updatedAt: now,
+      statusHistory: [
+        {
+          id: 'application-history-prisma-1',
+          fromStatus: ApplicationStatus.SuitablePendingInvite,
+          toStatus: ApplicationStatus.InterviewInvited,
+          sourceType: 'enterprise',
+          operatorId: 'enterprise-account-1',
+          remark: '企业发起面试邀约',
+          createdAt: now,
+        },
+      ],
+    },
+  });
+
+  assert.equal(mapped.interview.interviewId, 'interview-prisma-1');
+  assert.equal(mapped.interview.interviewTime, now.toISOString());
+  assert.equal(mapped.interview.statusHistory[0]?.historyId, 'interview-history-prisma-1');
+  assert.equal(mapped.application.applicationId, 'application-prisma-1');
+  assert.equal(mapped.application.resumeSnapshot.basicInfo.name, '秦小暖');
+  assert.equal(mapped.application.statusHistory[0]?.toStatus, ApplicationStatus.InterviewInvited);
+
+  assert.deepEqual(interviewReadPrismaInclude, {
+    application: {
+      include: {
+        statusHistory: true,
+      },
+    },
+    statusHistory: true,
+  });
+  assert.deepEqual(interviewReadPrismaOrderBy, { updatedAt: 'desc' });
+  assert.deepEqual(buildEnterpriseInterviewReadWhere('company-prisma-1', {}), {
+    application: {
+      companyId: 'company-prisma-1',
+    },
+  });
+  assert.deepEqual(buildEnterpriseInterviewReadDetailWhere('company-prisma-1', 'interview-prisma-1'), {
+    id: 'interview-prisma-1',
+    application: {
+      companyId: 'company-prisma-1',
+    },
+  });
+  assert.deepEqual(buildEnterpriseInterviewReadWhere('company-prisma-1', { status: InterviewStatus.Accepted }), {
+    application: {
+      companyId: 'company-prisma-1',
+    },
+    status: InterviewStatus.Accepted,
+  });
+  assert.deepEqual(buildCandidateInterviewReadDetailWhere('user-prisma-1', 'interview-prisma-1'), {
+    id: 'interview-prisma-1',
+    application: {
+      userId: 'user-prisma-1',
+    },
+  });
+  assert.deepEqual(buildCandidateInterviewReadWhere('user-prisma-1', { keyword: '秦小暖' }), {
+    application: {
+      userId: 'user-prisma-1',
+    },
+    OR: [
+      { id: { contains: '秦小暖', mode: 'insensitive' } },
+      { interviewMethod: { contains: '秦小暖', mode: 'insensitive' } },
+      { interviewAddress: { contains: '秦小暖', mode: 'insensitive' } },
+      { contactName: { contains: '秦小暖', mode: 'insensitive' } },
+      { contactMobile: { contains: '秦小暖', mode: 'insensitive' } },
+      { remark: { contains: '秦小暖', mode: 'insensitive' } },
+      {
+        application: {
+          OR: [
+            { id: { contains: '秦小暖', mode: 'insensitive' } },
+            { jobTitle: { contains: '秦小暖', mode: 'insensitive' } },
+            { companyName: { contains: '秦小暖', mode: 'insensitive' } },
+            { resumeSnapshot: { path: ['basicInfo', 'name'], string_contains: '秦小暖' } },
+            { resumeSnapshot: { path: ['basicInfo', 'mobile'], string_contains: '秦小暖' } },
+          ],
+        },
+      },
+    ],
+  });
+}
+
 function runAdminApplicationLeadsContract() {
   const domain = createDomain();
   const service = new AdminApplicationLeadApplicationService(domain);
@@ -731,6 +894,7 @@ runInterviewStateMachineContract();
 runInterviewActionsHttpContract();
 runInterviewReadHttpContract();
 runInterviewPersistenceBoundaryContract();
+runInterviewPrismaMapperContract();
 runAdminApplicationLeadsContract();
 runAdminLeadStateMachineContract();
 
