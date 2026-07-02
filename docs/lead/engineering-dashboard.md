@@ -93,10 +93,10 @@
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小习 | `API-INTERVIEW-PRISMA-ADAPTER-01` | 基于已进 `main` 的 scoped interview read repository port，先核 Prisma schema/mapper/transaction 边界；优先做最小 read adapter 或迁移方案，不把写事务和 migration 风险混成一刀。 |
-| 小蒋 | `ENTERPRISE-INTERVIEW-READ-API-INTEGRATION-01` | 当前任务仍在进行中且 worktree 有未提交运行时代码；完成前不派新活，待 handoff + commit + clean 后再回收集成。 |
-| 小毛 | `ADMIN-DISABILITY-CERT-AUDIT-API-GAP-SPEC-01` | 基于已复用的残疾人认证审核页壳，梳理真实状态/DTO/权限/日志 API 缺口和 adapter 边界；不发明状态，不改 API/shared-kernel。 |
-| 小邓 | `MP-INTERVIEW-DETAIL-POLISH-01` | 基于已接入的面试 read API，优化小程序面试详情/消息跳转/空态与加载态；不接真实消息 API，不展示平台线索池状态。 |
+| 小习 | `API-INTERVIEW-PRISMA-ADAPTER-01` | 当前任务仍在进行中且 worktree 有未提交改动；完成前不派新活，待 handoff + commit + clean 后再回收集成。 |
+| 小蒋 | `ENTERPRISE-INTERVIEW-API-FIELD-GAP-POLISH-01` | 基于已接入的面试 read API，优化轮次/负责人/面试官/方式筛选等字段缺口的 adapter 兜底、页面提示和文档记录；不改 API/shared-kernel。 |
+| 小毛 | `ADMIN-DISABILITY-CERT-AUDIT-SHELL-POLISH-01` | 基于残疾人认证 API 缺口 spec，优化页面壳空态、待 API 接入提示、材料字段占位和守卫；不新增状态/DTO/权限。 |
+| 小邓 | `MP-INTERVIEW-DETAIL-POLISH-01` | 当前任务仍在进行中且 worktree 有未提交改动；完成前不派新活，待 handoff + commit + clean 后再回收集成。 |
 
 ## 5. 硬门禁
 
