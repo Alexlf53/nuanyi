@@ -1,10 +1,7 @@
 import {
   AdminApplicationLeadQueryDto,
-  canReinviteFromInterviewStatus,
-  canTransitionInterviewStatus,
   DeliveryLeadStatus,
   InviteEnterpriseApplicationInterviewRequestDto,
-  InterviewStatus,
   EnterpriseApplicationQueryDto,
   MarkEnterpriseApplicationNotSuitableRequestDto,
   MarkEnterpriseApplicationSuitableRequestDto,
@@ -24,9 +21,9 @@ import {
   ResumeLeadRepositoryPort,
   ResumeRecord,
   SaveResumeInput,
-  InterviewReadFilter,
 } from './resume-lead.contracts';
 import { ResumeLeadApplicationDomainService } from './resume-lead.application-domain-service';
+import { ResumeLeadInterviewDomainService } from './resume-lead.interview-domain-service';
 import { ResumeLeadRepository } from './resume-lead.repository';
 import { ResumeLeadPrismaReadRepositoryPort } from './resume-lead.prisma-read-repository';
 import { ResumeLeadPrismaWriteRepositoryPort } from './resume-lead.prisma-write-repository';
@@ -39,6 +36,7 @@ export type MiniappInterviewQuery = MiniappInterviewQueryDto;
 @Injectable()
 export class ResumeLeadDomainService {
   private readonly applicationService: ResumeLeadApplicationDomainService;
+  private readonly interviewService: ResumeLeadInterviewDomainService;
 
   constructor(
     private readonly repository: ResumeLeadRepositoryPort = new ResumeLeadRepository(),
@@ -51,6 +49,7 @@ export class ResumeLeadDomainService {
       writeRepository,
       (scope) => this.getCurrentResume(scope),
     );
+    this.interviewService = new ResumeLeadInterviewDomainService(repository, readRepository, this.applicationService);
   }
 
   getCurrentResume(scope: CandidateScope): ResumeRecord {
@@ -143,18 +142,7 @@ export class ResumeLeadDomainService {
     interviewId: string,
     input: TransitionInterviewRequestDto,
   ): ApplicationInterviewRecord {
-    const operatorId = this.requireEnterpriseOperator(scope);
-    const interview = this.getEnterpriseInterview(scope, interviewId);
-
-    if (!canTransitionInterviewStatus(interview.status, input.status)) {
-      throw new Error('Interview transition is not available');
-    }
-
-    return this.saveInterviewTransition(interview, input.status, {
-      sourceType: 'enterprise',
-      operatorId,
-      remark: input.remark,
-    });
+    return this.interviewService.transitionInterview(scope, interviewId, input);
   }
 
   transitionCandidateInterview(
@@ -162,18 +150,7 @@ export class ResumeLeadDomainService {
     interviewId: string,
     input: TransitionInterviewRequestDto,
   ): ApplicationInterviewRecord {
-    const userId = this.requireUserScope(scope);
-    const interview = this.getCandidateInterview(userId, interviewId);
-
-    if (!canTransitionInterviewStatus(interview.status, input.status)) {
-      throw new Error('Interview transition is not available');
-    }
-
-    return this.saveInterviewTransition(interview, input.status, {
-      sourceType: 'candidate',
-      operatorId: userId,
-      remark: input.remark,
-    });
+    return this.interviewService.transitionCandidateInterview(scope, interviewId, input);
   }
 
   reinviteEnterpriseApplicationInterview(
@@ -181,168 +158,51 @@ export class ResumeLeadDomainService {
     interviewId: string,
     input: InviteEnterpriseApplicationInterviewRequestDto,
   ): { previousInterview: ApplicationInterviewRecord; interview: ApplicationInterviewRecord } {
-    const operatorId = this.requireEnterpriseOperator(scope);
-    const previousInterview = this.getEnterpriseInterview(scope, interviewId);
-
-    if (!canReinviteFromInterviewStatus(previousInterview.status)) {
-      throw new Error('Interview reinvite is not available');
-    }
-
-    const application = this.getEnterpriseApplication(scope, previousInterview.applicationId);
-    const now = new Date().toISOString();
-    const interviewSequence = this.repository.listInterviewsByApplicationId(application.applicationId).length + 1;
-    const interview = this.repository.saveInterview({
-      interviewId: createInterviewId(application.applicationId, now, interviewSequence),
-      applicationId: application.applicationId,
-      status: InterviewStatus.PendingConfirmation,
-      interviewTime: input.interviewTime,
-      interviewMethod: input.interviewMethod,
-      interviewAddress: input.interviewAddress,
-      contactName: input.contactName,
-      contactMobile: input.contactMobile,
-      remark: input.remark,
-      statusHistory: [
-        {
-          historyId: createInterviewHistoryId(application.applicationId, InterviewStatus.PendingConfirmation, now, 1),
-          toStatus: InterviewStatus.PendingConfirmation,
-          sourceType: 'enterprise',
-          operatorId,
-          remark: input.remark ?? '企业再次发起面试邀约',
-          createdAt: now,
-        },
-      ],
-      createdAt: now,
-      updatedAt: now,
-    });
-
-    return {
-      previousInterview,
-      interview,
-    };
+    return this.interviewService.reinviteEnterpriseApplicationInterview(scope, interviewId, input);
   }
 
   listEnterpriseInterviews(scope: EnterpriseApplicationScope, query: EnterpriseInterviewQuery) {
-    const companyId = this.requireEnterpriseScope(scope);
-    const page = normalizePage(query.page);
-    const pageSize = normalizePageSize(query.pageSize);
-    const all = this.repository.listEnterpriseInterviewReadModels(companyId, toInterviewReadFilter(query));
-
-    return {
-      items: pageItems(all, page, pageSize),
-      pagination: toPageMeta(page, pageSize, all.length),
-    };
+    return this.interviewService.listEnterpriseInterviews(scope, query);
   }
 
   async listEnterpriseInterviewsRead(scope: EnterpriseApplicationScope, query: EnterpriseInterviewQuery) {
-    const companyId = this.requireEnterpriseScope(scope);
-    const page = normalizePage(query.page);
-    const pageSize = normalizePageSize(query.pageSize);
-
-    if (this.readRepository) {
-      const all = await this.readRepository.listEnterpriseInterviewReadModels(companyId, toInterviewReadFilter(query));
-
-      return {
-        items: pageItems(all, page, pageSize),
-        pagination: toPageMeta(page, pageSize, all.length),
-      };
-    }
-
-    return this.listEnterpriseInterviews(scope, query);
+    return this.interviewService.listEnterpriseInterviewsRead(scope, query);
   }
 
   getEnterpriseInterviewDetail(
     scope: EnterpriseApplicationScope,
     interviewId: string,
   ): { interview: ApplicationInterviewRecord; application: ApplicationRecord } {
-    const companyId = this.requireEnterpriseScope(scope);
-    const model = this.repository.getEnterpriseInterviewReadModel(companyId, interviewId);
-
-    if (!model) {
-      throw new Error('Interview not found');
-    }
-
-    return model;
+    return this.interviewService.getEnterpriseInterviewDetail(scope, interviewId);
   }
 
   async getEnterpriseInterviewDetailRead(
     scope: EnterpriseApplicationScope,
     interviewId: string,
   ): Promise<{ interview: ApplicationInterviewRecord; application: ApplicationRecord }> {
-    const companyId = this.requireEnterpriseScope(scope);
-
-    if (this.readRepository) {
-      const model = await this.readRepository.getEnterpriseInterviewReadModel(companyId, interviewId);
-
-      if (!model) {
-        throw new Error('Interview not found');
-      }
-
-      return model;
-    }
-
-    return this.getEnterpriseInterviewDetail(scope, interviewId);
+    return this.interviewService.getEnterpriseInterviewDetailRead(scope, interviewId);
   }
 
   listCandidateInterviews(scope: CandidateScope, query: MiniappInterviewQuery) {
-    const userId = this.requireUserScope(scope);
-    const page = normalizePage(query.page);
-    const pageSize = normalizePageSize(query.pageSize);
-    const all = this.repository.listCandidateInterviewReadModels(userId, toInterviewReadFilter(query));
-
-    return {
-      items: pageItems(all, page, pageSize),
-      pagination: toPageMeta(page, pageSize, all.length),
-    };
+    return this.interviewService.listCandidateInterviews(scope, query);
   }
 
   async listCandidateInterviewsRead(scope: CandidateScope, query: MiniappInterviewQuery) {
-    const userId = this.requireUserScope(scope);
-    const page = normalizePage(query.page);
-    const pageSize = normalizePageSize(query.pageSize);
-
-    if (this.readRepository) {
-      const all = await this.readRepository.listCandidateInterviewReadModels(userId, toInterviewReadFilter(query));
-
-      return {
-        items: pageItems(all, page, pageSize),
-        pagination: toPageMeta(page, pageSize, all.length),
-      };
-    }
-
-    return this.listCandidateInterviews(scope, query);
+    return this.interviewService.listCandidateInterviewsRead(scope, query);
   }
 
   getCandidateInterviewDetail(
     scope: CandidateScope,
     interviewId: string,
   ): { interview: ApplicationInterviewRecord; application: ApplicationRecord } {
-    const userId = this.requireUserScope(scope);
-    const model = this.repository.getCandidateInterviewReadModel(userId, interviewId);
-
-    if (!model) {
-      throw new Error('Interview not found');
-    }
-
-    return model;
+    return this.interviewService.getCandidateInterviewDetail(scope, interviewId);
   }
 
   async getCandidateInterviewDetailRead(
     scope: CandidateScope,
     interviewId: string,
   ): Promise<{ interview: ApplicationInterviewRecord; application: ApplicationRecord }> {
-    const userId = this.requireUserScope(scope);
-
-    if (this.readRepository) {
-      const model = await this.readRepository.getCandidateInterviewReadModel(userId, interviewId);
-
-      if (!model) {
-        throw new Error('Interview not found');
-      }
-
-      return model;
-    }
-
-    return this.getCandidateInterviewDetail(scope, interviewId);
+    return this.interviewService.getCandidateInterviewDetailRead(scope, interviewId);
   }
 
   listAdminLeads(scope: AdminLeadScope, query: AdminLeadQuery) {
@@ -583,69 +443,6 @@ export class ResumeLeadDomainService {
     return normalized;
   }
 
-  private getEnterpriseInterview(
-    scope: EnterpriseApplicationScope,
-    interviewId: string,
-  ): ApplicationInterviewRecord {
-    const companyId = this.requireEnterpriseScope(scope);
-    const interview = this.repository.getInterviewById(interviewId);
-
-    if (!interview) {
-      throw new Error('Interview not found');
-    }
-
-    const application = this.repository.getApplicationById(interview.applicationId);
-    if (!application || application.companyId !== companyId) {
-      throw new Error('Interview not found');
-    }
-
-    return interview;
-  }
-
-  private getCandidateInterview(userId: string, interviewId: string): ApplicationInterviewRecord {
-    const interview = this.repository.getInterviewById(interviewId);
-
-    if (!interview) {
-      throw new Error('Interview not found');
-    }
-
-    const application = this.repository.getApplicationById(interview.applicationId);
-    if (!application || application.userId !== userId) {
-      throw new Error('Interview not found');
-    }
-
-    return interview;
-  }
-
-  private saveInterviewTransition(
-    interview: ApplicationInterviewRecord,
-    status: InterviewStatus,
-    input: {
-      sourceType: 'candidate' | 'enterprise' | 'platform' | 'system';
-      operatorId?: string;
-      remark?: string;
-    },
-  ): ApplicationInterviewRecord {
-    const now = new Date().toISOString();
-
-    return this.repository.saveInterview({
-      ...interview,
-      status,
-      updatedAt: now,
-      statusHistory: [
-        ...interview.statusHistory,
-        {
-          historyId: createInterviewHistoryId(interview.applicationId, status, now, interview.statusHistory.length + 1),
-          fromStatus: interview.status,
-          toStatus: status,
-          sourceType: input.sourceType,
-          operatorId: input.operatorId,
-          remark: input.remark,
-          createdAt: now,
-        },
-      ],
-    });
-  }
 }
 
 function createEmptyResume(userId: string): ResumeRecord {
@@ -668,19 +465,6 @@ function createEmptyResume(userId: string): ResumeRecord {
     missingRequiredFields: ['name', 'mobile', 'jobExpectations', 'workCity', 'disabilityInfo', 'workExperienceOrEducation'],
     updatedAt: now,
   };
-}
-
-function createInterviewId(applicationId: string, createdAt: string, sequence: number): string {
-  return `interview-${safeIdPart(applicationId)}-${Date.parse(createdAt)}-${sequence}`;
-}
-
-function createInterviewHistoryId(
-  applicationId: string,
-  status: InterviewStatus,
-  createdAt: string,
-  sequence: number,
-): string {
-  return `interview-history-${safeIdPart(applicationId)}-${status}-${Date.parse(createdAt)}-${sequence}`;
 }
 
 function safeIdPart(value: string): string {
@@ -748,27 +532,6 @@ function matchesAdminLeadQuery(
     matchesAny(city, resume?.jobExpectations.flatMap((expectation) => expectation.cities) ?? []) &&
     matchesDateRange(application?.submittedAt, query.submittedFrom, query.submittedTo)
   );
-}
-
-function parseInterviewStatusQuery(status: string | undefined): InterviewStatus | undefined {
-  const normalized = normalizeKeyword(status);
-
-  if (!normalized) {
-    return undefined;
-  }
-
-  if (Object.values(InterviewStatus).includes(normalized as InterviewStatus)) {
-    return normalized as InterviewStatus;
-  }
-
-  throw new Error('Invalid interview status');
-}
-
-function toInterviewReadFilter(query: EnterpriseInterviewQuery | MiniappInterviewQuery): InterviewReadFilter {
-  return {
-    status: parseInterviewStatusQuery(query.status),
-    keyword: normalizeKeyword(query.keyword),
-  };
 }
 
 function normalizeKeyword(value: string | undefined): string {
