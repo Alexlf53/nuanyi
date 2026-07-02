@@ -41,6 +41,9 @@ const pagesSource = [
 const migratedPagesSource = [
   readSource('src/pages/jobs/index.vue'),
   readSource('src/pages/jobs/detail.vue'),
+  readSource('src/pages/applications/check.vue'),
+  readSource('src/pages/applications/detail.vue'),
+  readSource('src/pages/records/index.vue'),
   readSource('src/pages/messages/index.vue'),
   readSource('src/pages/profile/index.vue'),
   readSource('src/pages/resume/index.vue')
@@ -61,6 +64,8 @@ assert.match(messageAdapterSource, /createInterviewMessageFromApi[\s\S]*loadMess
 assert.match(profileAdapterSource, /getProfileOverview/, 'profile adapter must own profile overview facade');
 assert.match(resumeAdapterSource, /fetchMiniappCurrentResume[\s\S]*saveMiniappCurrentResume/, 'resume adapter must own current resume facade');
 assert.match(migratedPagesSource, /@\/adapters\/job-adapter/, 'job pages must import job facade directly');
+assert.match(migratedPagesSource, /@\/adapters\/application-adapter/, 'application pages must import application facade directly');
+assert.match(migratedPagesSource, /@\/adapters\/interview-adapter/, 'application detail must import interview action facade directly');
 assert.match(migratedPagesSource, /@\/adapters\/message-adapter/, 'messages page must import message facade directly');
 assert.match(migratedPagesSource, /@\/adapters\/profile-adapter/, 'profile page must import profile facade directly');
 assert.match(migratedPagesSource, /@\/adapters\/resume-adapter/, 'resume page must import resume facade directly');

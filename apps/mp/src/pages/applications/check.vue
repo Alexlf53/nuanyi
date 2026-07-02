@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { createApplication, getApplicationCheckData, loadApplicationCheckData, precheckApplication } from '@/adapters/mp-adapter';
+import { createApplication, getApplicationCheckData, loadApplicationCheckData, precheckApplication } from '@/adapters/application-adapter';
 import { useLargeText } from '@/composables/useLargeText';
 import type { ApplicationCreateViewModel, ApplicationPrecheckViewModel } from '@/types/models';
 

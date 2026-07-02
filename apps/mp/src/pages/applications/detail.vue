@@ -4,11 +4,10 @@ import { onLoad } from '@dcloudio/uni-app';
 import RuntimeState from '@/components/RuntimeState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import {
-  acceptInterviewInvitation,
   getApplicationDetail,
-  loadApplicationDetailWithState,
-  rejectInterviewInvitation
-} from '@/adapters/mp-adapter';
+  loadApplicationDetailWithState
+} from '@/adapters/application-adapter';
+import { acceptInterviewInvitation, rejectInterviewInvitation } from '@/adapters/interview-adapter';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import type { RuntimeStateCopy } from '@/types/models';

@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `refactor/mp-page-imports-business-adapters-20260702` |
-| 当前主线 | 小程序页面导入迁移到业务 adapter |
-| 当前任务 | `MP-PAGE-IMPORTS-TO-BUSINESS-ADAPTERS-01 页面导入迁移` |
-| 任务状态 | 已完成：职位首页/详情改从 `job-adapter.ts` 导入，消息页改从 `message-adapter.ts` 导入，我的页改从 `profile-adapter.ts` 导入，简历页改从 `resume-adapter.ts` 导入；投递/记录/详情等复杂页面仍保留 `mp-adapter.ts` 兼容导入，视觉、文案和业务行为不变；更新 facade source guard 守住已迁页面不再依赖兼容出口；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 当前分支 | `refactor/mp-application-page-imports-business-adapters-20260702` |
+| 当前主线 | 小程序投递链路页面导入迁移到业务 adapter |
+| 当前任务 | `MP-APPLICATION-PAGES-IMPORTS-TO-BUSINESS-ADAPTERS-01 投递链路页面导入迁移` |
+| 任务状态 | 已完成：投递检查页改从 `application-adapter.ts` 导入，记录页改从 `application-adapter.ts` 导入，投递详情页改从 `application-adapter.ts` 和 `interview-adapter.ts` 导入；`mp-adapter.ts` 兼容出口保留但页面/组件/composables 已无直接导入；视觉、文案和业务行为不变；更新 facade source guard 守住投递链路页面不再反向依赖兼容出口；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-PAGE-IMPORTS-TO-BUSINESS-ADAPTERS-01` 只做低风险页面 import 迁移；不改页面视觉，不改文案，不改业务状态，不接残疾人认证真实 API，不新增/删除状态枚举。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-APPLICATION-PAGES-IMPORTS-TO-BUSINESS-ADAPTERS-01` 只做投递链路页面 import 迁移；不改页面视觉，不改文案，不改业务状态，不接残疾人认证真实 API，不新增/删除状态枚举。
 
 小程序后续继续遵守：
 
@@ -33,6 +33,117 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-APPLICATION-PAGES-IMPORTS-TO-BUSINESS-ADAPTERS-01 投递链路页面导入迁移
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+老梁派工要求在固定工位 `/Users/hada6/.codex/worktrees/44ee/MVP` 内，从最新本地 `main` 切分支 `refactor/mp-application-page-imports-business-adapters-20260702`，把剩余投递/记录/详情/检查等小程序投递链路页面从 `@/adapters/mp-adapter` 兼容出口迁到对应业务 adapter/facade。
+
+公共底座判断：
+
+1. 本轮只改小程序页面 import 依赖方向，不新增/修改状态、DTO、权限、流程、字典或共享契约。
+2. 不需要改 shared-kernel/API/公共底座文档。
+3. 继续通过 source guard 守住页面不直连 API、不展示平台线索池状态、不出现 `no_show/爽约/已爽约`。
+
+边界：
+
+1. 不改 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
+2. 不删除 `mp-adapter.ts` 兼容出口。
+3. 不改页面视觉、不改文案、不改业务状态。
+4. 不接残疾人认证真实 API，不伪造 endpoint、权限码、材料 URL 或审核动作。
+
+### 2. 实际改动
+
+开工时剩余 `@/adapters/mp-adapter` 直接依赖：
+
+```text
+apps/mp/src/pages/records/index.vue
+apps/mp/src/pages/applications/check.vue
+apps/mp/src/pages/applications/detail.vue
+```
+
+本轮迁移：
+
+1. `apps/mp/src/pages/applications/check.vue`
+   - `createApplication`、`getApplicationCheckData`、`loadApplicationCheckData`、`precheckApplication` 改从 `@/adapters/application-adapter` 导入。
+2. `apps/mp/src/pages/records/index.vue`
+   - `getRecordData`、`loadRecordDataWithState` 改从 `@/adapters/application-adapter` 导入。
+3. `apps/mp/src/pages/applications/detail.vue`
+   - `getApplicationDetail`、`loadApplicationDetailWithState` 改从 `@/adapters/application-adapter` 导入。
+   - `acceptInterviewInvitation`、`rejectInterviewInvitation` 改从 `@/adapters/interview-adapter` 导入。
+4. `apps/mp/scripts/verify-miniapp-adapter-facade-source.ts`
+   - 将投递检查页、记录页、投递详情页纳入已迁页面检查。
+   - 增加投递链路页面必须直接依赖 `application-adapter` / `interview-adapter` 的断言。
+   - 已迁页面继续禁止反向导入 `@/adapters/mp-adapter`。
+
+迁移后复查：
+
+```bash
+rg "@/adapters/mp-adapter" apps/mp/src/pages apps/mp/src/components apps/mp/src/composables
+```
+
+结果为空，页面、组件和 composables 已无 `mp-adapter` 直接依赖。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-adapter-facade-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-record-refresh.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-actions-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-message-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-read-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-api-source.ts
+node apps/mp/scripts/verify-miniapp-application-record-source.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 所有 miniapp source guard 通过。
+2. `pnpm --filter @nuanyi/mp lint` 通过。
+3. `pnpm --filter @nuanyi/mp typecheck` 通过。
+4. `pnpm --filter @nuanyi/mp build` 通过；uni-app/Sass 输出 legacy JS API deprecation warning，未阻断。
+5. `pnpm --filter @nuanyi/mp build:mp-weixin` 通过；uni-app/Sass 输出 legacy JS API deprecation warning，未阻断。
+6. `git diff --check` 通过。
+
+### 4. 服务和预览目录
+
+本轮改了页面 import 并重新生成微信小程序预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+目录生成时间：
+
+```text
+2026-07-02 14:40:45 CST
+```
+
+本轮未启动长期 dev server；微信开发者工具需要刷新或重新导入上述目录，才能使用本分支产物验收。
+
+### 5. 风险和后续
+
+1. `mp-adapter.ts` 兼容出口仍保留，供历史导入和后续过渡使用；本轮不删除。
+2. 页面、组件、composables 已无 `@/adapters/mp-adapter` 直接导入；后续可评估是否进一步收缩兼容出口，但需要单独任务和 guard。
+3. 本轮只改 import，不改页面运行逻辑。
+4. 残疾人认证仍只保持 pending 入口，不接真实 API。
 
 ## MP-PAGE-IMPORTS-TO-BUSINESS-ADAPTERS-01 页面导入迁移
 
