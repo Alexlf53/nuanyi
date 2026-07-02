@@ -322,6 +322,14 @@ export class LeadPoolApiError extends Error {
   }
 }
 
+export function getSafeLeadPoolActionErrorMessage(error: unknown) {
+  if (error instanceof LeadPoolApiError && error.status === 401) {
+    return '请重新登录';
+  }
+
+  return '操作失败，请稍后重试';
+}
+
 const mockLeadDetails: LeadPoolDetail[] = [
   {
     key: 'lead-1001',

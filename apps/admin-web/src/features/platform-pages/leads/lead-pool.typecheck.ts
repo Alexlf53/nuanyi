@@ -18,6 +18,8 @@ import {
   leadStatusLabelMap,
   leadStatusDotClassMap,
   mapApplicationLeadForDisplay,
+  getSafeLeadPoolActionErrorMessage,
+  LeadPoolApiError,
 } from './lead-pool-api';
 import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 import { readFileSync } from 'node:fs';
@@ -338,4 +340,43 @@ if (JSON.stringify(mappedApiLead).includes(ApplicationStatus.ContinueProcessing)
 
 if (leadsPageSource.includes('runUnavailableAction') || leadsPageSource.includes('暂未接入')) {
   throw new Error('Lead pool page must call API action endpoints instead of the unavailable placeholder.');
+}
+
+['分配成功', '跟进已记录', '已完单'].forEach((copy) => {
+  if (!leadsPageSource.includes(copy)) {
+    throw new Error(`Lead pool action UX copy is missing: ${copy}`);
+  }
+});
+
+if (
+  !leadsPageSource.includes('confirmLoading={isActionSubmitting}') ||
+  !leadsPageSource.includes('if (!isActionSubmitting)')
+) {
+  throw new Error('Lead pool action modals must show loading and prevent closing while submitting.');
+}
+
+['请输入分配对象', '请录入跟进内容', '请选择完单原因'].forEach((copy) => {
+  if (!leadsPageSource.includes(copy)) {
+    throw new Error(`Lead pool action validation copy is missing: ${copy}`);
+  }
+});
+
+if (!leadsPageSource.includes('备注不随本次完单提交')) {
+  throw new Error('Lead pool completion note must clearly state that API does not save it yet.');
+}
+
+if (leadsPageSource.includes('note: values.note')) {
+  throw new Error('Lead pool completion action must not send note until API accepts it.');
+}
+
+if (leadsPageSource.includes('messageApi.error(error') || leadsPageSource.includes('messageApi.error(String(')) {
+  throw new Error('Lead pool action error toast must not expose raw error details.');
+}
+
+if (getSafeLeadPoolActionErrorMessage(new LeadPoolApiError('server raw url token', 500)) !== '操作失败，请稍后重试') {
+  throw new Error('Lead pool action errors must use a safe generic message.');
+}
+
+if (getSafeLeadPoolActionErrorMessage(new LeadPoolApiError('unauthorized raw detail', 401)) !== '请重新登录') {
+  throw new Error('Lead pool action 401 errors should ask the operator to log in again.');
 }

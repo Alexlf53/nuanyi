@@ -11,6 +11,7 @@ import {
   LEAD_POOL_SEARCH_TRIGGER,
   LEAD_POOL_TABLE_SCROLL_X,
   deliveryStatusLabelMap,
+  getSafeLeadPoolActionErrorMessage,
   interviewStatusLabelMap,
   leadPoolActionMatrix,
   leadPoolApi,
@@ -64,7 +65,6 @@ type LeadPoolAssignFormValues = {
 
 type LeadPoolCompleteFormValues = {
   reason: keyof typeof leadPoolCompletionReasonLabelMap;
-  note?: string;
 };
 
 function renderStatus(status: LeadPoolStatus) {
@@ -223,8 +223,8 @@ export function LeadsPage() {
       messageApi.success(successMessage);
       await refreshAfterAction(updatedLead.leadId);
       return updatedLead;
-    } catch {
-      messageApi.error('操作失败');
+    } catch (error) {
+      messageApi.error(getSafeLeadPoolActionErrorMessage(error));
       return null;
     } finally {
       setIsActionSubmitting(false);
@@ -259,7 +259,7 @@ export function LeadsPage() {
 
     const updatedLead = await runLeadAction(
       () => leadPoolApi.assign({ leadId: actionLead.leadId, assignedTo: values.assignedTo }),
-      '已分配',
+      '分配成功',
     );
 
     if (updatedLead) {
@@ -283,7 +283,7 @@ export function LeadsPage() {
         note: values.note,
         nextFollowAt: values.nextFollowAt,
       }),
-      '已记录跟进',
+      '跟进已记录',
     );
 
     if (updatedLead) {
@@ -304,7 +304,6 @@ export function LeadsPage() {
       leadPoolApi.complete({
         leadId: actionLead.leadId,
         reason: values.reason,
-        note: values.note,
       }),
       '已完单',
     );
@@ -532,7 +531,11 @@ export function LeadsPage() {
         okText="提交"
         cancelText="取消"
         confirmLoading={isActionSubmitting}
-        onCancel={() => setIsAssignOpen(false)}
+        onCancel={() => {
+          if (!isActionSubmitting) {
+            setIsAssignOpen(false);
+          }
+        }}
         onOk={() => void submitAssign()}
       >
         <Form form={assignForm} layout="vertical">
@@ -551,7 +554,11 @@ export function LeadsPage() {
         okText="提交"
         cancelText="取消"
         confirmLoading={isActionSubmitting}
-        onCancel={() => setIsFollowupOpen(false)}
+        onCancel={() => {
+          if (!isActionSubmitting) {
+            setIsFollowupOpen(false);
+          }
+        }}
         onOk={() => void submitFollowup()}
       >
         <Form form={followupForm} layout="vertical">
@@ -585,7 +592,11 @@ export function LeadsPage() {
         okText="提交"
         cancelText="取消"
         confirmLoading={isActionSubmitting}
-        onCancel={() => setIsCompleteOpen(false)}
+        onCancel={() => {
+          if (!isActionSubmitting) {
+            setIsCompleteOpen(false);
+          }
+        }}
         onOk={() => void submitComplete()}
       >
         <Form form={completeForm} layout="vertical">
@@ -596,8 +607,15 @@ export function LeadsPage() {
           >
             <Select placeholder="选择完单原因" options={completionReasonOptions} />
           </Form.Item>
-          <Form.Item label="备注" name="note">
-            <Input.TextArea rows={4} placeholder="当前 API 只保存完单原因，备注暂不提交" maxLength={300} showCount disabled />
+          <Form.Item
+            label="备注"
+            extra="当前 API 只保存完单原因，备注不随本次完单提交。"
+          >
+            <Input.TextArea
+              rows={4}
+              placeholder="不随本次完单提交"
+              disabled
+            />
           </Form.Item>
         </Form>
       </Modal>

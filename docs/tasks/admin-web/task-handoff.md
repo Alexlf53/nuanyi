@@ -14,8 +14,87 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端投递线索池 |
-| 当前任务 | `ADMIN-LEAD-ACTIONS-INTEGRATION-01` |
-| 任务状态 | 线索池分配、跟进、完单动作已接平台端 adapter，等待老梁集成复核 |
+| 当前任务 | `ADMIN-LEAD-ACTIONS-ERROR-UX-01` |
+| 任务状态 | 线索动作错误 UX、按钮 loading 和完单备注边界已补强，等待老梁集成复核 |
+
+## ADMIN-LEAD-ACTIONS-ERROR-UX-01 平台端线索动作错误 UX 补强
+
+任务：在 `ADMIN-LEAD-ACTIONS-INTEGRATION-01` 提交 `b5411c4` 的基础上，补强平台端线索分配、跟进、完单动作的错误 UX、按钮状态和字段边界。不改 API、企业端、小程序、shared-kernel，不改变线索状态机，不新增状态。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`fix/admin-lead-actions-error-ux-20260702`。
+3. 基线：从 `feat/admin-lead-actions-integration-20260702` / `b5411c4` 切出，避免从 `main` 回退上一刀未集成的线索动作 API 接入。
+
+涉及页面：
+
+1. `/leads` 投递线索池列表。
+2. `/leads` 线索详情 Drawer、分配 Modal、录入跟进 Modal、完单 Modal。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`
+   - 新增 `getSafeLeadPoolActionErrorMessage(error)`。
+   - 仅允许 401 显示 `请重新登录`；其他动作失败统一显示 `操作失败，请稍后重试`。
+   - 不向页面透出 URL、header、token 或后端原始错误。
+2. `apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`
+   - 分配、跟进、完单成功提示统一为 `分配成功`、`跟进已记录`、`已完单`。
+   - 三个动作 Modal 继续使用 `confirmLoading={isActionSubmitting}`，提交中确认按钮 loading。
+   - 提交中禁止关闭对应 Modal，避免运营重复提交或误以为请求已取消。
+   - 完单备注移除表单字段绑定，不再进入 `leadPoolApi.complete` payload。
+   - 完单备注输入保持禁用，并明确提示 `当前 API 只保存完单原因，备注不随本次完单提交。`
+   - 必填校验继续使用短中文：`请输入分配对象`、`请录入跟进内容`、`请选择完单原因`。
+3. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
+   - 增加动作成功文案、必填校验文案、Modal loading/提交中关闭保护、完单备注不提交、安全错误文案守卫。
+   - 继续守卫页面无直接 fetch、SLA 只展示标红、不写回状态。
+
+UX 规则：
+
+1. 成功：短中文 toast，不补充后端响应详情。
+2. 失败：默认 `操作失败，请稍后重试`；401 为 `请重新登录`。
+3. 表单：分配对象、跟进内容、完单原因必填；完单备注当前 API 不保存，必须禁用且写明不随本次提交。
+4. 请求中：对应 Modal 确认按钮 loading，并禁止关闭 Modal。
+5. SLA：`submitted/viewed && statusDurationHours > 48` 仍只用于持续时间红色展示，不改变线索状态。
+
+API 调用清单：
+
+1. 分配/再次分配：`POST /api/v1/admin/application-leads/:leadId/assign`，body `{ assignedTo }`。
+2. 跟进：`POST /api/v1/admin/application-leads/:leadId/follow-records`，body `{ contactTarget, note, nextFollowAt? }`。
+3. 完单：`POST /api/v1/admin/application-leads/:leadId/complete`，body `{ completionReason }`；本轮确认不发送备注。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3428/leads
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/leads`。
+4. `git diff --check`：通过。
+5. `/leads` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码，已启动临时 admin-web 服务：`http://127.0.0.1:3428`。
+2. `/leads` 探活 HTTP 200；日志显示 `HEAD /leads 200`。
+3. 完成探活后临时 dev server 已停止；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
+4. API 依赖：页面默认 API 模式；探活只验证页面可达，真实动作联调仍需要可用 in-memory/dev API 进程。
+
+风险/依赖：
+
+1. 当前 API 完单接口只接收 `completionReason`；备注字段必须等 API 契约扩展后再启用。
+2. API/RBAC/Prisma 持久化仍由后续任务补齐；本轮只处理平台端 UX，不改变状态迁移。
+3. 本分支基于 `b5411c4`，老梁集成时需先纳入 `ADMIN-LEAD-ACTIONS-INTEGRATION-01`。
+
+Git 状态：提交后应保持 `fix/admin-lead-actions-error-ux-20260702` 分支 clean。
 
 ## ADMIN-LEAD-ACTIONS-INTEGRATION-01 平台端线索动作 API 集成
 
