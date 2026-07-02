@@ -2,9 +2,9 @@
 
 日期：2026-07-02
 
-任务编号：`ADMIN-LEAD-POOL-CR-FIX-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-CONTRACT-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-MAPPER-01`
+任务编号：`ADMIN-LEAD-POOL-CR-FIX-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-CONTRACT-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-MAPPER-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-CLIENT-01`
 
-状态：`contract/policy/meta` 与 mapper 已拆分，后续 client/actions/mock/facade cleanup 待分刀
+状态：`contract/policy/meta`、mapper 与 client 已拆分，后续 actions/mock/facade cleanup 待分刀
 
 ## 背景
 
@@ -58,6 +58,7 @@
 3. `ADMIN-LEAD-POOL-ADAPTER-SPLIT-CLIENT-01`
    - 抽 `lead-pool-api-client.ts`。
    - 保持 API path/query/action endpoint guard。
+   - 已完成：`requestJson`、API base URL/session header、响应 envelope/error 解析和 list query builder 已迁入 client；`lead-pool-api.ts` 保持 facade/兼容导出。
 4. `ADMIN-LEAD-POOL-ADAPTER-SPLIT-ACTIONS-01`
    - 抽 `lead-pool-actions.ts`。
    - 保持 action response 必须映射有效 detail；API 模式刷新后以后端 detail 为准。

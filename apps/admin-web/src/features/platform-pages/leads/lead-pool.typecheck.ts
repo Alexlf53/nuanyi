@@ -32,6 +32,7 @@ const leadPoolContractSource = readFileSync(new URL('./lead-pool-contract.ts', i
 const leadPoolPolicySource = readFileSync(new URL('./lead-pool-policy.ts', import.meta.url), 'utf8');
 const leadPoolMetaSource = readFileSync(new URL('./lead-pool-meta.ts', import.meta.url), 'utf8');
 const leadPoolMapperSource = readFileSync(new URL('./lead-pool-mapper.ts', import.meta.url), 'utf8');
+const leadPoolApiClientSource = readFileSync(new URL('./lead-pool-api-client.ts', import.meta.url), 'utf8');
 
 [
   {
@@ -53,6 +54,11 @@ const leadPoolMapperSource = readFileSync(new URL('./lead-pool-mapper.ts', impor
     fileName: 'lead-pool-mapper.ts',
     source: leadPoolMapperSource,
     requiredTokens: ['mapApplicationLeadForDisplay', 'toRow', 'maskMobile', 'isResumeMatchingSlaOverdue', 'toLeadStatus'],
+  },
+  {
+    fileName: 'lead-pool-api-client.ts',
+    source: leadPoolApiClientSource,
+    requiredTokens: ['requestJson', 'buildApiUrl', 'getAdminSessionAccountId', 'isApiResponseEnvelope', 'buildApplicationLeadListPath'],
   },
 ].forEach(({ fileName, source, requiredTokens }) => {
   requiredTokens.forEach((token) => {
@@ -88,10 +94,23 @@ const leadPoolMapperSource = readFileSync(new URL('./lead-pool-mapper.ts', impor
 });
 
 [
+  'const mockLeadDetails',
+  'mapApplicationLeadForDisplay',
+  'toRow',
+  'buildLeadPoolActionPath',
+  'leadPoolActionEndpoints',
+].forEach((forbiddenToken) => {
+  if (leadPoolApiClientSource.includes(forbiddenToken)) {
+    throw new Error(`Lead pool API client split must not absorb mock/mapper/action code: ${forbiddenToken}`);
+  }
+});
+
+[
   "from './lead-pool-contract'",
   "from './lead-pool-policy'",
   "from './lead-pool-meta'",
   "from './lead-pool-mapper'",
+  "from './lead-pool-api-client'",
 ].forEach((requiredFacadeExport) => {
   if (!leadPoolFacadeSource.includes(requiredFacadeExport)) {
     throw new Error(`Lead pool facade must keep compatibility exports: ${requiredFacadeExport}`);
@@ -108,14 +127,32 @@ const leadPoolMapperSource = readFileSync(new URL('./lead-pool-mapper.ts', impor
   'function getStatusDurationHours',
   'export function mapApplicationLeadForDisplay',
   'export function isResumeMatchingSlaOverdue',
+  'function getApiBaseUrl',
+  'function buildApiUrl',
+  'function getAdminSessionAccountId',
+  'async function readErrorMessage',
+  'function isApiResponseEnvelope',
+  'export async function requestJson',
+  'export function buildApplicationLeadListPath',
 ].forEach((movedMapperToken) => {
   if (leadPoolFacadeSource.includes(movedMapperToken)) {
-    throw new Error(`Lead pool facade must not keep mapper helper after mapper split: ${movedMapperToken}`);
+    throw new Error(`Lead pool facade must not keep moved helper after adapter split: ${movedMapperToken}`);
   }
 });
 
-if (!leadPoolFacadeSource.includes('mapApplicationLeadForDisplay') || !leadPoolFacadeSource.includes('toRow')) {
-  throw new Error('Lead pool facade must continue re-exporting mapper functions for existing imports.');
+[
+  'mapApplicationLeadForDisplay',
+  'toRow',
+  'requestJson',
+  'buildApplicationLeadListPath',
+].forEach((compatExport) => {
+  if (!leadPoolFacadeSource.includes(compatExport)) {
+    throw new Error(`Lead pool facade must continue re-exporting existing import: ${compatExport}`);
+  }
+});
+
+if (!leadPoolApiClientSource.includes('fetch(buildApiUrl(path)')) {
+  throw new Error('Lead pool API client must own the fetch boundary.');
 }
 
 if (leadsPageSource.includes('fetch(') || leadsPageSource.includes('/api/v1')) {
