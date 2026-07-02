@@ -1,0 +1,232 @@
+import { getInterviewStatusView } from './miniapp-interview-status';
+import type { ApplicationRecord, InterviewStatus, InterviewStatusView } from '@/types/models';
+
+interface ApiResponseDto<T> {
+  success: boolean;
+  data: T;
+}
+
+interface PageResponseDto<T> {
+  items: T[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+}
+
+interface MiniappInterviewJobDto {
+  jobId: string;
+  title: string;
+}
+
+interface MiniappInterviewCompanyDto {
+  companyId: string;
+  companyName: string;
+}
+
+interface MiniappInterviewStatusHistoryDto {
+  historyId: string;
+  fromStatus?: InterviewStatus;
+  toStatus: InterviewStatus;
+  sourceType: 'candidate' | 'enterprise' | 'platform' | 'system';
+  remark?: string;
+  createdAt: string;
+}
+
+export interface MiniappInterviewDto {
+  interviewId: string;
+  applicationId: string;
+  status: InterviewStatus;
+  interviewTime?: string;
+  interviewMethod?: string;
+  interviewAddress?: string;
+  contactName?: string;
+  contactMobile?: string;
+  remark?: string;
+  statusHistory: MiniappInterviewStatusHistoryDto[];
+  createdAt: string;
+  updatedAt: string;
+  scheduledAt?: string;
+  contactMethod?: string;
+  addressOrLink?: string;
+  contactPhone?: string;
+  job: MiniappInterviewJobDto;
+  company: MiniappInterviewCompanyDto;
+}
+
+export type MiniappInterviewListResponse = ApiResponseDto<PageResponseDto<MiniappInterviewDto>> | PageResponseDto<MiniappInterviewDto>;
+export type MiniappInterviewDetailResponse = ApiResponseDto<MiniappInterviewDto> | MiniappInterviewDto;
+
+export interface MiniappInterviewViewModel {
+  interviewId: string;
+  applicationId: string;
+  status: InterviewStatus;
+  statusView: InterviewStatusView;
+  job: {
+    id: string;
+    title: string;
+    salaryRange: string;
+    companyName: string;
+    workDistrict: string;
+  };
+  time: string;
+  method: string;
+  addressOrLink: string;
+  contactName: string;
+  contactPhone: string;
+  remark: string;
+  createdAt: string;
+  updatedAt: string;
+  statusHistory: Array<{
+    id: string;
+    fromStatus?: InterviewStatus;
+    toStatus: InterviewStatus;
+    statusView: InterviewStatusView;
+    sourceText: string;
+    remark?: string;
+    createdAt: string;
+  }>;
+}
+
+function unwrapResponse<T>(response: ApiResponseDto<T> | T): T {
+  return typeof response === 'object' && response !== null && 'data' in response ? response.data : response;
+}
+
+function formatDisplayTime(value?: string) {
+  if (!value) {
+    return '时间待企业同步';
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  const pad = (input: number) => String(input).padStart(2, '0');
+
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function sourceText(sourceType: MiniappInterviewStatusHistoryDto['sourceType']) {
+  const sourceMap: Record<MiniappInterviewStatusHistoryDto['sourceType'], string> = {
+    candidate: '求职者',
+    enterprise: '企业反馈',
+    platform: '进度同步',
+    system: '系统记录'
+  };
+
+  return sourceMap[sourceType];
+}
+
+export function mapMiniappInterview(input: MiniappInterviewDto): MiniappInterviewViewModel {
+  const statusView = getInterviewStatusView(input.status);
+
+  return {
+    interviewId: input.interviewId,
+    applicationId: input.applicationId,
+    status: input.status,
+    statusView,
+    job: {
+      id: input.job.jobId,
+      title: input.job.title,
+      salaryRange: '薪资见投递记录',
+      companyName: input.company.companyName,
+      workDistrict: '地点见面试安排'
+    },
+    time: formatDisplayTime(input.scheduledAt ?? input.interviewTime),
+    method: input.contactMethod ?? input.interviewMethod ?? '方式待企业同步',
+    addressOrLink: input.addressOrLink ?? input.interviewAddress ?? '地点/链接待企业同步',
+    contactName: input.contactName ?? '联系人待同步',
+    contactPhone: input.contactPhone ?? input.contactMobile ?? '电话待同步',
+    remark: input.remark ?? statusView.description,
+    createdAt: input.createdAt,
+    updatedAt: input.updatedAt,
+    statusHistory: input.statusHistory.map((item) => ({
+      id: item.historyId,
+      fromStatus: item.fromStatus,
+      toStatus: item.toStatus,
+      statusView: getInterviewStatusView(item.toStatus),
+      sourceText: sourceText(item.sourceType),
+      remark: item.remark,
+      createdAt: formatDisplayTime(item.createdAt)
+    }))
+  };
+}
+
+export function mapMiniappInterviewListResponse(response: MiniappInterviewListResponse): MiniappInterviewViewModel[] {
+  const page = unwrapResponse(response);
+
+  return page.items.map(mapMiniappInterview);
+}
+
+export function mapMiniappInterviewDetailResponse(response: MiniappInterviewDetailResponse): MiniappInterviewViewModel {
+  return mapMiniappInterview(unwrapResponse(response));
+}
+
+export function createApplicationRecordFromInterview(interview: MiniappInterviewViewModel): ApplicationRecord {
+  return {
+    id: interview.applicationId,
+    job: interview.job,
+    statusText: interview.statusView.label,
+    statusTone: interview.statusView.tone,
+    submittedAt: interview.createdAt,
+    updatedAt: interview.updatedAt,
+    timeline: [
+      {
+        id: `${interview.interviewId}-status`,
+        time: interview.time,
+        statusText: interview.statusView.label,
+        sourceText: '企业反馈',
+        remark: interview.statusView.description
+      }
+    ],
+    interview: {
+      interviewId: interview.interviewId,
+      roundIndex: 1,
+      status: interview.status,
+      statusView: interview.statusView,
+      time: interview.time,
+      method: interview.method,
+      addressOrLink: interview.addressOrLink,
+      contactName: interview.contactName,
+      contactPhone: interview.contactPhone,
+      remark: interview.remark,
+      updatedAt: interview.updatedAt,
+      statusHistory: interview.statusHistory
+    }
+  };
+}
+
+export function mergeApplicationRecordWithInterview(record: ApplicationRecord, interview: MiniappInterviewViewModel): ApplicationRecord {
+  return {
+    ...record,
+    statusText: interview.statusView.label,
+    statusTone: interview.statusView.tone,
+    updatedAt: interview.updatedAt,
+    timeline: interview.statusHistory.length > 0
+      ? interview.statusHistory.map((item) => ({
+        id: item.id,
+        time: item.createdAt,
+        statusText: item.statusView.label,
+        sourceText: item.sourceText,
+        remark: item.remark ?? item.statusView.description
+      }))
+      : record.timeline,
+    interview: {
+      interviewId: interview.interviewId,
+      roundIndex: record.interview?.roundIndex ?? 1,
+      status: interview.status,
+      statusView: interview.statusView,
+      time: interview.time,
+      method: interview.method,
+      addressOrLink: interview.addressOrLink,
+      contactName: interview.contactName,
+      contactPhone: interview.contactPhone,
+      remark: interview.remark,
+      updatedAt: interview.updatedAt,
+      statusHistory: interview.statusHistory
+    }
+  };
+}

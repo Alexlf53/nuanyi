@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { getApplicationDetail } from '@/adapters/mp-adapter';
+import { getApplicationDetail, loadApplicationDetail } from '@/adapters/mp-adapter';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 
@@ -10,7 +10,11 @@ const application = ref(getApplicationDetail());
 const { largeTextEnabled } = useLargeText();
 
 onLoad((query) => {
-  application.value = getApplicationDetail(typeof query?.id === 'string' ? query.id : undefined);
+  const applicationId = typeof query?.id === 'string' ? query.id : undefined;
+  application.value = getApplicationDetail(applicationId);
+  void loadApplicationDetail(applicationId).then((detail) => {
+    application.value = detail;
+  });
 });
 </script>
 

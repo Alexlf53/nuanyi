@@ -1,5 +1,6 @@
 import type { ListRuntimeCopy, MessageItem } from '@/types/models';
 import { getInterviewStatusView } from '@/adapters/miniapp-interview-status';
+import type { MiniappInterviewViewModel } from '@/adapters/miniapp-interview-mapper';
 
 export const messages: MessageItem[] = [
   {
@@ -54,3 +55,18 @@ export const messageRuntimeCopy: ListRuntimeCopy = {
     actionText: '重试'
   }
 };
+
+export function createInterviewMessageFromApi(interview: MiniappInterviewViewModel): MessageItem {
+  return {
+    id: `interview-${interview.interviewId}`,
+    type: '面试通知',
+    title: `${interview.job.companyName}更新了面试进展`,
+    summary: `${interview.job.title}：${interview.statusView.label}，请在投递详情查看安排。`,
+    interviewStatus: interview.status,
+    interviewStatusView: interview.statusView,
+    createdAt: interview.updatedAt,
+    unread: false,
+    relatedObjectText: interview.job.title,
+    mockTarget: { type: 'applicationDetail', applicationId: interview.applicationId }
+  };
+}

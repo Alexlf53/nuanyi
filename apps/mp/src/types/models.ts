@@ -100,6 +100,7 @@ export interface ApplicationRecord {
     remark: string;
   }>;
   interview?: {
+    interviewId?: string;
     roundIndex: number;
     status: InterviewStatus;
     statusView: InterviewStatusView;
@@ -109,6 +110,16 @@ export interface ApplicationRecord {
     contactName: string;
     contactPhone: string;
     remark: string;
+    updatedAt?: string;
+    statusHistory?: Array<{
+      id: string;
+      fromStatus?: InterviewStatus;
+      toStatus: InterviewStatus;
+      statusView: InterviewStatusView;
+      sourceText: string;
+      remark?: string;
+      createdAt: string;
+    }>;
   };
 }
 

@@ -1,10 +1,16 @@
 import { createApplicationRecordFromCreated } from './miniapp-application-record-mapper';
 import { applicationRecords, browseRecords, recordRuntimeCopy } from './mp-fixture';
+import {
+  createApplicationRecordFromInterview,
+  mergeApplicationRecordWithInterview,
+  type MiniappInterviewViewModel
+} from './miniapp-interview-mapper';
 import type { ApplicationCreateViewModel, ApplicationRecord, JobSummary } from '@/types/models';
 
 type ApplicationRecordJob = Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'workDistrict'>;
 
 const createdApplicationRecords: ApplicationRecord[] = [];
+const apiInterviewRecords: ApplicationRecord[] = [];
 
 export function rememberCreatedApplicationRecord(created: ApplicationCreateViewModel, job?: ApplicationRecordJob) {
   const nextRecord = createApplicationRecordFromCreated(created, job);
@@ -21,8 +27,12 @@ export function rememberCreatedApplicationRecord(created: ApplicationCreateViewM
 
 export function getApplicationRecordData() {
   const applicationItems = [
+    ...apiInterviewRecords,
     ...createdApplicationRecords,
-    ...applicationRecords.filter((item) => !createdApplicationRecords.some((created) => created.id === item.id))
+    ...applicationRecords.filter((item) => (
+      !createdApplicationRecords.some((created) => created.id === item.id)
+      && !apiInterviewRecords.some((apiRecord) => apiRecord.id === item.id)
+    ))
   ];
 
   return {
@@ -47,6 +57,21 @@ export function getApplicationRecordDetail(applicationId?: string) {
   return data.applicationScene.items.find((item) => item.id === applicationId) ?? data.applicationScene.items[0];
 }
 
+export function mergeInterviewRecordsFromApi(interviews: MiniappInterviewViewModel[]) {
+  const currentData = getApplicationRecordData();
+  const nextRecords = interviews.map((interview) => {
+    const existingRecord = currentData.applicationScene.items.find((item) => item.id === interview.applicationId);
+
+    return existingRecord
+      ? mergeApplicationRecordWithInterview(existingRecord, interview)
+      : createApplicationRecordFromInterview(interview);
+  });
+
+  apiInterviewRecords.splice(0, apiInterviewRecords.length, ...nextRecords);
+  return getApplicationRecordData();
+}
+
 export function resetCreatedApplicationRecordsForTest() {
   createdApplicationRecords.splice(0, createdApplicationRecords.length);
+  apiInterviewRecords.splice(0, apiInterviewRecords.length);
 }

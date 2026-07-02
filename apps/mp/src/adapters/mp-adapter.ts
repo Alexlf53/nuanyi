@@ -14,9 +14,12 @@ import { createMiniappApplication, precheckMiniappApplication } from './miniapp-
 import {
   getApplicationRecordData,
   getApplicationRecordDetail,
+  mergeInterviewRecordsFromApi,
   rememberCreatedApplicationRecord
 } from './miniapp-application-record-store';
+import { createInterviewMessageFromApi } from './mp-fixture';
 import { fetchMiniappJobDetail, fetchMiniappJobs, type MiniappJobListQuery } from './miniapp-job-api';
+import { fetchMiniappInterviewDetail, fetchMiniappInterviews } from './miniapp-interview-api';
 import {
   fetchMiniappCurrentResume,
   saveMiniappCurrentResume,
@@ -141,8 +144,41 @@ export function getRecordData(): RecordCenterViewModel {
   return getApplicationRecordData();
 }
 
+export async function loadRecordData(): Promise<RecordCenterViewModel> {
+  if (!isJobApiEnabled()) {
+    return getRecordData();
+  }
+
+  try {
+    return mergeInterviewRecordsFromApi(await fetchMiniappInterviews());
+  } catch {
+    return getRecordData();
+  }
+}
+
 export function getApplicationDetail(applicationId?: string) {
   return getApplicationRecordDetail(applicationId);
+}
+
+export async function loadApplicationDetail(applicationId?: string) {
+  if (!isJobApiEnabled()) {
+    return getApplicationDetail(applicationId);
+  }
+
+  try {
+    const interviewRecords = await fetchMiniappInterviews();
+    const matchedInterview = interviewRecords.find((item) => item.applicationId === applicationId || item.interviewId === applicationId);
+
+    if (matchedInterview) {
+      mergeInterviewRecordsFromApi([await fetchMiniappInterviewDetail(matchedInterview.interviewId)]);
+    } else {
+      mergeInterviewRecordsFromApi(interviewRecords);
+    }
+
+    return getApplicationDetail(applicationId);
+  } catch {
+    return getApplicationDetail(applicationId);
+  }
 }
 
 export function getMessages(): MessageCenterViewModel {
@@ -150,6 +186,26 @@ export function getMessages(): MessageCenterViewModel {
     items: messages,
     runtimeCopy: messageRuntimeCopy
   };
+}
+
+export async function loadMessages(): Promise<MessageCenterViewModel> {
+  if (!isJobApiEnabled()) {
+    return getMessages();
+  }
+
+  try {
+    const interviewMessages = (await fetchMiniappInterviews()).map(createInterviewMessageFromApi);
+
+    return {
+      items: [
+        ...interviewMessages,
+        ...messages.filter((item) => item.type !== '面试通知' && !interviewMessages.some((message) => message.id === item.id))
+      ],
+      runtimeCopy: messageRuntimeCopy
+    };
+  } catch {
+    return getMessages();
+  }
 }
 
 export function getProfileOverview() {

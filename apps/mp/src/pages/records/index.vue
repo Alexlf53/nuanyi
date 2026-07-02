@@ -6,7 +6,7 @@ import MessageFab from '@/components/MessageFab.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { getRecordData } from '@/adapters/mp-adapter';
+import { getRecordData, loadRecordData } from '@/adapters/mp-adapter';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
@@ -38,8 +38,9 @@ const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoad
   getEmpty: () => activeScene.value.items.length === 0
 });
 
-onShow(() => {
+onShow(async () => {
   recordData.value = getRecordData();
+  recordData.value = await loadRecordData();
 });
 
 function openDetail(applicationId: string) {
@@ -52,7 +53,10 @@ function openJob(jobId: string) {
 
 function handleRuntimeAction() {
   showLoading();
-  showMockToast('记录重试待 API 接入，当前展示端内加载态');
+  showMockToast('正在重新加载面试进展');
+  void loadRecordData().then((data) => {
+    recordData.value = data;
+  });
 }
 </script>
 

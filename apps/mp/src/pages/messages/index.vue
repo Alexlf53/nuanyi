@@ -1,27 +1,33 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { onShow } from '@dcloudio/uni-app';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { getMessages } from '@/adapters/mp-adapter';
+import { getMessages, loadMessages } from '@/adapters/mp-adapter';
 import { runMockNavigation, showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
 import type { MessageItem } from '@/types/models';
 
-const messageData = getMessages();
+const messageData = ref(getMessages());
 const tabs = ['全部', '投递进度', '面试通知', '系统通知'] as const;
 const activeTab = ref<(typeof tabs)[number]>('全部');
 const { largeTextEnabled } = useLargeText();
 const visibleMessages = computed<MessageItem[]>(() => {
   if (activeTab.value === '全部') {
-    return messageData.items;
+    return messageData.value.items;
   }
 
-  return messageData.items.filter((item) => item.type === activeTab.value);
+  return messageData.value.items.filter((item) => item.type === activeTab.value);
 });
-const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoading } = useRuntimeMock(messageData.runtimeCopy, {
+const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoading } = useRuntimeMock(messageData.value.runtimeCopy, {
   getEmpty: () => visibleMessages.value.length === 0
+});
+
+onShow(async () => {
+  messageData.value = getMessages();
+  messageData.value = await loadMessages();
 });
 
 function selectTab(tab: (typeof tabs)[number]) {
@@ -33,7 +39,10 @@ function selectTab(tab: (typeof tabs)[number]) {
 
 function handleRuntimeAction() {
   showLoading();
-  showMockToast('消息重试待 API 接入，当前展示端内加载态');
+  showMockToast('正在重新加载面试通知');
+  void loadMessages().then((data) => {
+    messageData.value = data;
+  });
 }
 </script>
 
