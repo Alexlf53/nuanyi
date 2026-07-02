@@ -17,12 +17,13 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前最新本地合并：`0b3e116 feat(enterprise-web): add interview detail action shell`。
+3. 当前最新本地合并：`42c59b9 feat(mp): integrate interview read api`。
 4. 本地 `main` 已合入 2026-07-02 简历/投递/线索/面试主线切片：
    - API：面试状态机 foundation、面试动作接口、面试读接口。
+   - API：面试读接口已补 scoped repository read model 边界，后续 Prisma adapter 不再默认依赖 domain 全量扫描。
    - 企业端：收到的简历真实动作 API、面试九态展示、面试详情 Drawer 与动作壳。
-   - 平台端：投递线索池动作、审核详情/日志/状态 Badge 组件化、残疾人认证审核页壳。
-   - 小程序：小程序基线、当前简历 API、投递 precheck/create、投递记录刷新、面试状态/消息展示。
+   - 平台端：投递线索池动作、审核详情/日志/状态 Badge 组件化、残疾人认证审核页壳复用详情/日志/状态组件。
+   - 小程序：小程序基线、当前简历 API、投递 precheck/create、投递记录刷新、面试状态/消息展示、面试 read API 接入记录/详情/消息展示。
 5. 合入后验证已通过：
    - `pnpm --filter @nuanyi/shared-kernel typecheck`
    - `pnpm --filter @nuanyi/shared-kernel lint`
@@ -31,6 +32,7 @@
    - `pnpm --filter @nuanyi/api typecheck`
    - `pnpm --filter @nuanyi/api lint`
    - `pnpm --filter @nuanyi/api build`
+   - `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts`
    - `pnpm --filter @nuanyi/enterprise-web typecheck`
    - `pnpm --filter @nuanyi/enterprise-web lint`
    - `pnpm --filter @nuanyi/enterprise-web build`
@@ -42,16 +44,16 @@
    - `pnpm --filter @nuanyi/mp build`
    - `pnpm --filter @nuanyi/mp build:mp-weixin`
    - `git diff --check`
-6. 当前 `main` ahead `origin/main` 19 个本地提交，推送状态以 `git status --short --branch` 为准。
+6. 当前 `main` ahead `origin/main` 23 个本地提交，推送状态以 `git status --short --branch` 为准。
 
 ## 3. 长期工位
 
 | 角色 | 线程 ID | cwd | 当前有效状态 |
 | --- | --- | --- | --- |
-| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `feat/api-interview-read-20260702` 的等价补丁已进本地 `main`；worktree clean，可继续在固定 cwd 内切新分支。 |
-| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `feat/enterprise-interview-detail-action-shell-20260702` 有效提交已以 `0b3e116` 进入本地 `main`；原分支不能整分支 merge，只保留为取证/继续切新分支前基线同步。 |
-| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `refactor/admin-status-badge-20260702` 的等价补丁已进本地 `main`；worktree clean，可继续在固定 cwd 内切新分支。 |
-| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `fix/mp-interview-message-align-20260702` 的等价补丁已进本地 `main`；小程序预览目录为 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，继续任务前仍需重新构建并写 handoff。 |
+| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `ab4d3c7` 已以 `0a5320b` 进入本地 `main`；worktree clean，可继续在固定 cwd 内切新分支。 |
+| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | 当前 `feat/enterprise-interview-read-api-integration-20260702` 仍在进行中且有未提交运行时代码；不要派新任务，等待其 handoff + commit + clean。 |
+| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `3a1bccf` 已以 `8f861f2` 进入本地 `main`；worktree clean，可继续在固定 cwd 内切新分支。 |
+| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `159fe89` 已以 `42c59b9` 进入本地 `main`；小程序预览目录为 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，继续任务前仍需重新构建并写 handoff。 |
 
 旧错 cwd 线程只读，不跨目录写，不整分支合并。
 
@@ -76,12 +78,12 @@
 
 ## 6. 当前待回收 / 下一步
 
-1. 本地 `main` 已完成本轮集成，尚未推送远端；push 前如用户要验收，应重启主测 API、企业端、平台端并确认 HTTP 200/health。
+1. 本地 `main` 已完成 API/平台端/小程序本轮集成，尚未推送远端；push 前如用户要验收，应重启主测 API、企业端、平台端并确认 HTTP 200/health。
 2. 下一轮派工：
-   - API：补面试读接口与动作接口的 Prisma/RBAC/session 落点评估，先从 domain/repository port 切入，禁止直接把 in-memory 语义当生产。
-   - 企业端：把 `/interviews` 详情 Drawer 从 mock read model 切到 API 面试读接口 adapter，继续保持 TSX 不直连接口，动作仍 prepare-only。
-   - 平台端：继续抽审核中心可复用壳，优先让残疾人认证审核复用企业入驻/职位审核详情、日志、状态 Badge 组件。
-   - 小程序：把面试列表/详情读接口接入消息/记录页 adapter，仍不展示平台线索池状态，不接真实消息 API。
+   - API：推进 `API-INTERVIEW-PRISMA-ADAPTER-01`，先核 Prisma schema/mapper/transaction 边界，可先做 read adapter，不把 migration 风险和写事务混成一刀。
+   - 企业端：继续收口当前 `ENTERPRISE-INTERVIEW-READ-API-INTEGRATION-01`，完成前不派新活。
+   - 平台端：推进 `ADMIN-DISABILITY-CERT-AUDIT-API-GAP-SPEC-01`，梳理残疾人认证真实状态/DTO/权限/日志 API 缺口，只做 spec/handoff 或最小 adapter 边界，不发明状态。
+   - 小程序：推进 `MP-INTERVIEW-DETAIL-POLISH-01`，基于已接 read API 优化面试详情/消息跳转与空态，不接真实消息 API，不展示平台线索池状态。
 3. 所有同学下一任务必须在固定 cwd 内从最新 `main` 同步后切新分支；完成前更新各自 handoff、跑最小验证、必要时重启服务。
 4. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
 
