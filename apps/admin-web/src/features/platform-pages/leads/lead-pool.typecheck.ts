@@ -31,6 +31,7 @@ const leadPoolFacadeSource = readFileSync(new URL('./lead-pool-api.ts', import.m
 const leadPoolContractSource = readFileSync(new URL('./lead-pool-contract.ts', import.meta.url), 'utf8');
 const leadPoolPolicySource = readFileSync(new URL('./lead-pool-policy.ts', import.meta.url), 'utf8');
 const leadPoolMetaSource = readFileSync(new URL('./lead-pool-meta.ts', import.meta.url), 'utf8');
+const leadPoolMapperSource = readFileSync(new URL('./lead-pool-mapper.ts', import.meta.url), 'utf8');
 
 [
   {
@@ -48,6 +49,11 @@ const leadPoolMetaSource = readFileSync(new URL('./lead-pool-meta.ts', import.me
     source: leadPoolMetaSource,
     requiredTokens: ['leadPoolWorkflowStatuses', 'leadPoolActionMatrix', 'leadStatusBadgeMetaMap'],
   },
+  {
+    fileName: 'lead-pool-mapper.ts',
+    source: leadPoolMapperSource,
+    requiredTokens: ['mapApplicationLeadForDisplay', 'toRow', 'maskMobile', 'isResumeMatchingSlaOverdue', 'toLeadStatus'],
+  },
 ].forEach(({ fileName, source, requiredTokens }) => {
   requiredTokens.forEach((token) => {
     if (!source.includes(token)) {
@@ -59,7 +65,6 @@ const leadPoolMetaSource = readFileSync(new URL('./lead-pool-meta.ts', import.me
 [
   'const mockLeadDetails',
   'requestJson',
-  'mapApplicationLeadForDisplay',
   'buildLeadPoolActionPath',
 ].forEach((implementationToken) => {
   if (
@@ -71,8 +76,46 @@ const leadPoolMetaSource = readFileSync(new URL('./lead-pool-meta.ts', import.me
   }
 });
 
-if (!leadPoolFacadeSource.includes("from './lead-pool-contract'") || !leadPoolFacadeSource.includes("from './lead-pool-policy'") || !leadPoolFacadeSource.includes("from './lead-pool-meta'")) {
-  throw new Error('Lead pool facade must keep compatibility exports from contract/policy/meta split files.');
+[
+  'const mockLeadDetails',
+  'requestJson',
+  'buildLeadPoolActionPath',
+  'leadPoolActionEndpoints',
+].forEach((forbiddenToken) => {
+  if (leadPoolMapperSource.includes(forbiddenToken)) {
+    throw new Error(`Lead pool mapper split must not absorb client/action/mock code: ${forbiddenToken}`);
+  }
+});
+
+[
+  "from './lead-pool-contract'",
+  "from './lead-pool-policy'",
+  "from './lead-pool-meta'",
+  "from './lead-pool-mapper'",
+].forEach((requiredFacadeExport) => {
+  if (!leadPoolFacadeSource.includes(requiredFacadeExport)) {
+    throw new Error(`Lead pool facade must keep compatibility exports: ${requiredFacadeExport}`);
+  }
+});
+
+[
+  'function padDatePart',
+  'function maskMobile',
+  'function toLeadStatus',
+  'function toApplicationStatus',
+  'function toInterviewStatus',
+  'function toLeadSource',
+  'function getStatusDurationHours',
+  'export function mapApplicationLeadForDisplay',
+  'export function isResumeMatchingSlaOverdue',
+].forEach((movedMapperToken) => {
+  if (leadPoolFacadeSource.includes(movedMapperToken)) {
+    throw new Error(`Lead pool facade must not keep mapper helper after mapper split: ${movedMapperToken}`);
+  }
+});
+
+if (!leadPoolFacadeSource.includes('mapApplicationLeadForDisplay') || !leadPoolFacadeSource.includes('toRow')) {
+  throw new Error('Lead pool facade must continue re-exporting mapper functions for existing imports.');
 }
 
 if (leadsPageSource.includes('fetch(') || leadsPageSource.includes('/api/v1')) {

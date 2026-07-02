@@ -2,20 +2,18 @@
 
 import {
   ApplicationStatus,
-  DeliveryLeadStatus,
   InterviewStatus,
 } from '@nuanyi/shared-kernel';
 import type {
   ApplicationLeadDto,
-  DeliveryStatus,
   LeadPoolApiAdapter,
   LeadPoolDetail,
-  LeadPoolInterviewStatus,
   LeadPoolListQuery,
-  LeadPoolRow,
-  LeadPoolSource,
-  LeadPoolStatus,
 } from './lead-pool-contract';
+import {
+  mapApplicationLeadForDisplay,
+  toRow,
+} from './lead-pool-mapper';
 import {
   ADMIN_SESSION_ACCOUNT_HEADER,
   LEAD_POOL_API_BASE_PATH,
@@ -51,6 +49,11 @@ export {
   interviewStatusLabelMap,
 } from './lead-pool-meta';
 export type { LeadPoolActionKey } from './lead-pool-meta';
+export {
+  isResumeMatchingSlaOverdue,
+  mapApplicationLeadForDisplay,
+  toRow,
+} from './lead-pool-mapper';
 export {
   ADMIN_SESSION_ACCOUNT_HEADER,
   LEAD_POOL_ACTION_REAL_API_POLICY,
@@ -346,30 +349,6 @@ function inDateRange(value: string, dateRange?: [string, string] | null) {
   return date >= dateRange[0] && date <= dateRange[1];
 }
 
-function toRow(detail: LeadPoolDetail): LeadPoolRow {
-  return {
-    key: detail.key,
-    leadId: detail.leadId,
-    candidateName: detail.candidateName,
-    maskedMobile: detail.maskedMobile,
-    jobTitle: detail.jobTitle,
-    companyName: detail.companyName,
-    city: detail.city,
-    leadStatus: detail.leadStatus,
-    applicationStatus: detail.applicationStatus,
-    interviewStatus: detail.interviewStatus,
-    source: detail.source,
-    appliedAt: detail.appliedAt,
-    updatedAt: detail.updatedAt,
-    statusEnteredAt: detail.statusEnteredAt,
-    statusDurationHours: detail.statusDurationHours,
-    statusDurationLabel: detail.statusDurationLabel,
-    isResumeSlaOverdue: detail.isResumeSlaOverdue,
-    currentStaff: detail.currentStaff,
-    completionReason: detail.completionReason,
-  };
-}
-
 function getApiBaseUrl() {
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') ?? '';
 
@@ -490,230 +469,8 @@ function buildPostRequestInit(body: unknown): RequestInit {
   };
 }
 
-function padDatePart(value: number) {
-  return String(value).padStart(2, '0');
-}
-
-function formatBusinessDateTime(value?: string) {
-  if (!value) {
-    return '-';
-  }
-
-  const date = new Date(value);
-  if (!Number.isNaN(date.getTime())) {
-    return [
-      date.getFullYear(),
-      padDatePart(date.getMonth() + 1),
-      padDatePart(date.getDate()),
-    ].join('-') + ` ${[
-      padDatePart(date.getHours()),
-      padDatePart(date.getMinutes()),
-      padDatePart(date.getSeconds()),
-    ].join(':')}`;
-  }
-
-  const normalized = value.replace('T', ' ').replace(/\.\d{3}Z$/, '').replace(/Z$/, '');
-  const matched = normalized.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})(?::(\d{2}))?/);
-
-  return matched ? `${matched[1]} ${matched[2]}:${matched[3] ?? '00'}` : value;
-}
-
-function toNonEmptyText(value: unknown, fallback = '-') {
-  return typeof value === 'string' && value.trim() ? value.trim() : fallback;
-}
-
-function maskMobile(value?: string) {
-  const digits = value?.replace(/\D/g, '') ?? '';
-
-  if (digits.length === 11) {
-    return `${digits.slice(0, 3)}****${digits.slice(7)}`;
-  }
-
-  if (value && /^\d{3,4}\*{4}\d{4}$/.test(value)) {
-    return value;
-  }
-
-  return '未授权展示';
-}
-
-function toLeadStatus(value?: string): LeadPoolStatus {
-  if (value === 'pending_assignment' || value === DeliveryLeadStatus.New) {
-    return 'pending_assignment';
-  }
-  if (value === 'pending_follow' || value === DeliveryLeadStatus.PendingFollow) {
-    return 'pending_follow';
-  }
-  if (
-    value === 'following' ||
-    value === 'contacted' ||
-    value === DeliveryLeadStatus.ContactedUser ||
-    value === DeliveryLeadStatus.WaitingCompany ||
-    value === DeliveryLeadStatus.CompanyTimeout ||
-    value === DeliveryLeadStatus.CompanyUrged ||
-    value === DeliveryLeadStatus.NextFollowScheduled
-  ) {
-    return 'following';
-  }
-  if (value === 'completed' || value === 'done' || value === DeliveryLeadStatus.Done) {
-    return 'completed';
-  }
-
-  return 'pending_assignment';
-}
-
-function toApplicationStatus(value?: string): DeliveryStatus {
-  if (Object.values(ApplicationStatus).some((status) => status === value)) {
-    return value as DeliveryStatus;
-  }
-
-  if (value === 'delivered') {
-    return ApplicationStatus.Submitted;
-  }
-  if (value === 'matched') {
-    return ApplicationStatus.SuitablePendingInvite;
-  }
-  if (value === 'not_matched') {
-    return ApplicationStatus.NotSuitable;
-  }
-
-  return ApplicationStatus.Submitted;
-}
-
-function toInterviewStatus(value?: string): LeadPoolInterviewStatus | undefined {
-  if (Object.values(InterviewStatus).some((status) => status === value)) {
-    return value as LeadPoolInterviewStatus;
-  }
-
-  return undefined;
-}
-
-function toLeadSource(value?: string): LeadPoolSource {
-  if (
-    value === 'candidate_apply' ||
-    value === 'enterprise_invite' ||
-    value === 'miniapp_delivery' ||
-    value === 'platform_record' ||
-    value === 'operation_recommend'
-  ) {
-    return value;
-  }
-
-  return 'candidate_apply';
-}
-
-function getStringArray(value?: string[]) {
-  return Array.isArray(value) ? value.filter(Boolean) : [];
-}
-
-function parseBusinessTime(value?: string) {
-  if (!value || value === '-') {
-    return undefined;
-  }
-
-  const timestamp = new Date(value.replace(' ', 'T')).getTime();
-
-  return Number.isNaN(timestamp) ? undefined : timestamp;
-}
-
-function getStatusDurationHours(statusEnteredAt: string, fallbackUpdatedAt: string, explicitHours?: number) {
-  if (typeof explicitHours === 'number' && Number.isFinite(explicitHours)) {
-    return Math.max(0, explicitHours);
-  }
-
-  const start = parseBusinessTime(statusEnteredAt) ?? parseBusinessTime(fallbackUpdatedAt);
-  if (!start) {
-    return 0;
-  }
-
-  return Math.max(0, Math.floor((Date.now() - start) / 36_000) / 100);
-}
-
-function formatDurationLabel(hours: number) {
-  if (hours < 1) {
-    return hours <= 0 ? '刚刚' : `${Math.max(1, Math.round(hours * 60))} 分钟`;
-  }
-
-  if (hours < 24) {
-    return `${Math.floor(hours)} 小时`;
-  }
-
-  const days = Math.floor(hours / 24);
-  const restHours = Math.floor(hours % 24);
-
-  return restHours > 0 ? `${days} 天 ${restHours} 小时` : `${days} 天`;
-}
-
-export function isResumeMatchingSlaOverdue(applicationStatus: DeliveryStatus, statusDurationHours: number) {
-  return (
-    (applicationStatus === ApplicationStatus.Submitted || applicationStatus === ApplicationStatus.Viewed) &&
-    statusDurationHours > 48
-  );
-}
-
 function rejectUnavailableAction(): Promise<never> {
   return Promise.reject(new LeadPoolApiError(followupActionUnavailableMessage, 501));
-}
-
-export function mapApplicationLeadForDisplay(lead: ApplicationLeadDto): LeadPoolDetail {
-  const candidate = lead.candidate ?? {};
-  const job = lead.job ?? {};
-  const appliedAt = formatBusinessDateTime(lead.appliedAt ?? lead.createdAt);
-  const updatedAt = formatBusinessDateTime(lead.latestUpdatedAt ?? lead.updatedAt ?? lead.appliedAt ?? lead.createdAt);
-  const statusEnteredAt = formatBusinessDateTime(lead.statusEnteredAt ?? lead.statusStartedAt ?? lead.latestUpdatedAt ?? lead.updatedAt ?? lead.appliedAt ?? lead.createdAt);
-  const applicationStatus = toApplicationStatus(lead.applicationStatus ?? lead.deliveryStatus);
-  const statusDurationHours = getStatusDurationHours(
-    statusEnteredAt,
-    updatedAt,
-    typeof lead.statusDurationDays === 'number' ? lead.statusDurationDays * 24 : lead.statusDurationHours,
-  );
-  const resumeSummary = lead.resumeSummary ?? {};
-
-  return {
-    key: lead.leadId,
-    leadId: lead.leadId,
-    candidateName: toNonEmptyText(lead.candidateName ?? candidate.name, '未命名求职者'),
-    maskedMobile: maskMobile(
-      lead.mobileMasked ??
-      lead.maskedMobile ??
-      candidate.mobileMasked ??
-      candidate.maskedMobile ??
-      lead.mobile ??
-      lead.phone ??
-      candidate.mobile,
-    ),
-    jobTitle: toNonEmptyText(lead.jobTitle ?? job.title, '未命名职位'),
-    companyName: toNonEmptyText(lead.companyName ?? lead.company?.companyName ?? lead.company?.name, '未命名企业'),
-    city: toNonEmptyText(lead.city ?? candidate.expectedCity),
-    leadStatus: toLeadStatus(lead.leadStatus),
-    applicationStatus,
-    interviewStatus: toInterviewStatus(lead.interviewStatus),
-    source: toLeadSource(lead.source),
-    appliedAt,
-    updatedAt,
-    statusEnteredAt,
-    statusDurationHours,
-    statusDurationLabel: toNonEmptyText(lead.statusDurationLabel, formatDurationLabel(statusDurationHours)),
-    isResumeSlaOverdue: isResumeMatchingSlaOverdue(applicationStatus, statusDurationHours),
-    currentStaff: toNonEmptyText(lead.currentStaff ?? lead.assignedTo ?? lead.assignedStaffName, '待分配'),
-    completionReason: lead.completionReason,
-    resumeSummary: {
-      education: toNonEmptyText(resumeSummary.education ?? candidate.education),
-      experience: toNonEmptyText(resumeSummary.experience ?? candidate.experience),
-      expectedCity: toNonEmptyText(resumeSummary.expectedCity ?? candidate.expectedCity ?? lead.city),
-      expectedRole: toNonEmptyText(resumeSummary.expectedRole ?? candidate.expectedRole),
-      accessibilityNeeds: getStringArray(resumeSummary.accessibilityNeeds ?? candidate.accessibilityNeeds),
-      completeness: toNonEmptyText(resumeSummary.completeness ?? candidate.resumeCompleteness),
-      attachmentResume: '附件简历需具备简历查看权限后访问',
-    },
-    deliveryRecord: lead.deliveryRecord ?? lead.deliveryRecords ?? [],
-    jobInfo: {
-      salary: toNonEmptyText(job.salary),
-      address: toNonEmptyText(job.address),
-      accessibilityTags: getStringArray(job.accessibilityTags),
-    },
-    followRecords: lead.followUpRecords ?? lead.followRecords ?? [],
-    operationLogs: lead.operationLogs ?? [],
-  };
 }
 
 const mockLeadPoolApi: LeadPoolApiAdapter = {

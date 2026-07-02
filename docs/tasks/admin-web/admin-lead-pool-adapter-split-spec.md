@@ -2,9 +2,9 @@
 
 日期：2026-07-02
 
-任务编号：`ADMIN-LEAD-POOL-CR-FIX-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-CONTRACT-01`
+任务编号：`ADMIN-LEAD-POOL-CR-FIX-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-CONTRACT-01` / `ADMIN-LEAD-POOL-ADAPTER-SPLIT-MAPPER-01`
 
-状态：第一步 `contract/policy/meta` 已拆分，后续 mapper/client/actions/mock/facade cleanup 待分刀
+状态：`contract/policy/meta` 与 mapper 已拆分，后续 client/actions/mock/facade cleanup 待分刀
 
 ## 背景
 
@@ -54,6 +54,7 @@
 2. `ADMIN-LEAD-POOL-ADAPTER-SPLIT-MAPPER-01`
    - 抽 `lead-pool-mapper.ts`。
    - 保持现有 typecheck 对脱敏、状态分层、SLA 规则的覆盖。
+   - 已完成：`ApplicationLeadDto -> LeadPoolDetail/LeadPoolRow`、脱敏、状态/来源归一化、业务时间、SLA 展示计算已迁入 mapper；`lead-pool-api.ts` 保持 facade/兼容导出。
 3. `ADMIN-LEAD-POOL-ADAPTER-SPLIT-CLIENT-01`
    - 抽 `lead-pool-api-client.ts`。
    - 保持 API path/query/action endpoint guard。
