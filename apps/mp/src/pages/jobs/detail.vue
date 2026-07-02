@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { getJobDetail, loadJobDetail } from '@/adapters/mp-adapter';
+import { getJobDetail, loadJobDetail } from '@/adapters/job-adapter';
 import { useLargeText } from '@/composables/useLargeText';
 import type { JobSummary } from '@/types/models';
 

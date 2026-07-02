@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import ContactQrModal from '@/components/ContactQrModal.vue';
 import MessageFab from '@/components/MessageFab.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { getProfileOverview } from '@/adapters/mp-adapter';
+import { getProfileOverview } from '@/adapters/profile-adapter';
 import { runMockNavigation } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 

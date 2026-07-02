@@ -4,7 +4,7 @@ import { onShow } from '@dcloudio/uni-app';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { getMessages, loadMessagesWithState } from '@/adapters/mp-adapter';
+import { getMessages, loadMessagesWithState } from '@/adapters/message-adapter';
 import { runMockNavigation, showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';

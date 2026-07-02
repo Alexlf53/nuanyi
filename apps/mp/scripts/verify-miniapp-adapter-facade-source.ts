@@ -35,7 +35,15 @@ const pagesSource = [
   readSource('src/pages/applications/check.vue'),
   readSource('src/pages/applications/detail.vue'),
   readSource('src/pages/messages/index.vue'),
-  readSource('src/pages/profile/index.vue')
+  readSource('src/pages/profile/index.vue'),
+  readSource('src/pages/resume/index.vue')
+].join('\n');
+const migratedPagesSource = [
+  readSource('src/pages/jobs/index.vue'),
+  readSource('src/pages/jobs/detail.vue'),
+  readSource('src/pages/messages/index.vue'),
+  readSource('src/pages/profile/index.vue'),
+  readSource('src/pages/resume/index.vue')
 ].join('\n');
 
 assert.match(mpAdapterSource, /from ['"]\.\/job-adapter['"]/, 'mp-adapter must re-export job facade');
@@ -52,6 +60,11 @@ assert.match(interviewAdapterSource, /mergeInterviewRecordsFromApi\(\[detailInte
 assert.match(messageAdapterSource, /createInterviewMessageFromApi[\s\S]*loadMessagesWithState/, 'message adapter must own message facade');
 assert.match(profileAdapterSource, /getProfileOverview/, 'profile adapter must own profile overview facade');
 assert.match(resumeAdapterSource, /fetchMiniappCurrentResume[\s\S]*saveMiniappCurrentResume/, 'resume adapter must own current resume facade');
+assert.match(migratedPagesSource, /@\/adapters\/job-adapter/, 'job pages must import job facade directly');
+assert.match(migratedPagesSource, /@\/adapters\/message-adapter/, 'messages page must import message facade directly');
+assert.match(migratedPagesSource, /@\/adapters\/profile-adapter/, 'profile page must import profile facade directly');
+assert.match(migratedPagesSource, /@\/adapters\/resume-adapter/, 'resume page must import resume facade directly');
+assert.doesNotMatch(migratedPagesSource, /@\/adapters\/mp-adapter/, 'migrated low-risk pages must not import mp-adapter compatibility facade');
 assert.doesNotMatch(pagesSource, /uni\.request|\/api\/v1\/miniapp/, 'pages must not request or compose miniapp API directly');
 assert.doesNotMatch(
   `${mpAdapterSource}\n${jobAdapterSource}\n${applicationAdapterSource}\n${interviewAdapterSource}\n${messageAdapterSource}\n${profileAdapterSource}\n${resumeAdapterSource}`,

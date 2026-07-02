@@ -3,7 +3,7 @@ import { computed, reactive, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { createResumeEditForm, mapResumeEditFormToSaveRequest } from '@/adapters/miniapp-resume-api';
-import { loadCurrentResume, saveCurrentResume } from '@/adapters/mp-adapter';
+import { loadCurrentResume, saveCurrentResume } from '@/adapters/resume-adapter';
 import { useLargeText } from '@/composables/useLargeText';
 import type { ResumeCenterViewModel } from '@/types/models';
 

@@ -6,7 +6,7 @@ import JobCard from '@/components/JobCard.vue';
 import MessageFab from '@/components/MessageFab.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
-import { getJobHomeData, loadJobHomeData } from '@/adapters/mp-adapter';
+import { getJobHomeData, loadJobHomeData } from '@/adapters/job-adapter';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
