@@ -11,7 +11,7 @@ import { LeadsDomainModule } from './modules/domain/leads/leads.module';
 import { ConfigModule } from './modules/foundation/config/config.module';
 import { DatabaseModule } from './modules/foundation/database/database.module';
 import { DiagnosticsModule } from './modules/foundation/diagnostics';
-import { HealthModule } from './modules/foundation/health/health.module';
+import { HealthController } from './modules/foundation/health/health.controller';
 import { ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY } from './app.diagnostics';
 
 @Module({
@@ -19,7 +19,6 @@ import { ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY } from './app.diagn
     ConfigModule,
     DatabaseModule,
     DiagnosticsModule,
-    HealthModule,
     JobsDomainModule,
     ApplicationsDomainModule,
     InterviewsDomainModule,
@@ -29,6 +28,7 @@ import { ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY } from './app.diagn
     EnterpriseBffModule,
     AdminBffModule
   ],
+  controllers: [HealthController],
   providers: [ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY]
 })
 export class AppModule {}

@@ -178,6 +178,10 @@ function runFoundationDependencyContract() {
     false,
   );
   assert.equal(
+    readWorkspaceFile('apps/api/src/modules/foundation/health/health.controller.ts').includes('DIAGNOSTIC_REGISTRY'),
+    true,
+  );
+  assert.equal(
     readWorkspaceFile('apps/api/src/app.diagnostics.ts').includes('./modules/domain/applications'),
     true,
   );
@@ -193,13 +197,68 @@ function runFoundationDependencyContract() {
     readWorkspaceFile('apps/api/src/app.module.ts').includes('ROOT_DIAGNOSTIC_REGISTRY'),
     true,
   );
+  assert.equal(
+    readWorkspaceFile('apps/api/src/app.module.ts').includes('controllers: [HealthController]'),
+    true,
+  );
+  assert.equal(
+    readWorkspaceFile('apps/api/src/app.module.ts').includes('HealthModule'),
+    false,
+  );
 }
 
-function runHealthCompatibilityContract() {
-  assert.deepEqual(new HealthController().getHealth(), {
+async function runHealthCompatibilityContract() {
+  const controller = new HealthController({
+    collect: async () => [
+      {
+        key: RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
+        status: 'degraded',
+        details: {
+          mode: 'auto',
+          databaseUrlConfigured: false,
+          readProvider: 'memory',
+          writeProvider: 'memory',
+        },
+      },
+    ],
+  });
+
+  assert.deepEqual(await controller.getHealth(), {
     ok: true,
     service: 'nuanyi-api',
     sampleStatus: 'submitted',
+    diagnostics: [
+      {
+        key: RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
+        status: 'degraded',
+        details: {
+          mode: 'auto',
+          databaseUrlConfigured: false,
+          readProvider: 'memory',
+          writeProvider: 'memory',
+        },
+      },
+    ],
+  });
+
+  const failedController = new HealthController({
+    collect: async () => {
+      throw new Error('diagnostics unavailable');
+    },
+  });
+  assert.deepEqual(await failedController.getHealth(), {
+    ok: true,
+    service: 'nuanyi-api',
+    sampleStatus: 'submitted',
+    diagnostics: [
+      {
+        key: 'foundation.diagnostics',
+        status: 'degraded',
+        details: {
+          reason: 'diagnostics collect failed',
+        },
+      },
+    ],
   });
 }
 
@@ -207,7 +266,7 @@ async function main() {
   await runRegistryContract();
   await runResumeLeadPersistenceDiagnosticContract();
   runFoundationDependencyContract();
-  runHealthCompatibilityContract();
+  await runHealthCompatibilityContract();
   console.log('foundation diagnostics contract passed');
 }
 

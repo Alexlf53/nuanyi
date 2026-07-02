@@ -14,8 +14,116 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `API-FOUNDATION-DIAGNOSTIC-REGISTRY-WIRING-01` |
-| 任务状态 | 已交付 root/app diagnostics registry wiring，验证通过 |
+| 当前任务 | `API-HEALTH-RESPONSE-COMPAT-DIAGNOSTICS-01` |
+| 任务状态 | 已交付 `/api/v1/health` additive diagnostics 输出，验证通过 |
+
+## 本轮交接：API-HEALTH-RESPONSE-COMPAT-DIAGNOSTICS-01（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-health-compat-diagnostics-20260702`
+- 基线：本地 `main` 的 `4636b96 feat(api): wire diagnostic registry providers`
+
+本轮只做 `/api/v1/health` 兼容可观测输出：保留旧字段 `ok/service/sampleStatus`，新增 additive `diagnostics` 字段；未让 `foundation/health` import domain，未改变 resume lead persistence mode 行为，未改 Prisma schema/migration，未改 shared-kernel，未改企业端/平台端/小程序，未接平台线索 assign/follow/complete 写事务，未新增业务状态/权限/DTO，未推送。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/foundation/health/health.controller.ts` | `HealthController` 注入 foundation `DIAGNOSTIC_REGISTRY`，`getHealth()` 改为 async，并在旧字段外 additive 返回 `diagnostics: DiagnosticItem[]`；registry collect 失败时返回 `foundation.diagnostics` degraded item，避免 health 500。 |
+| `apps/api/src/modules/foundation/health/health.module.ts` | 保留 foundation health module 的自洽导入，增加 `DiagnosticsModule`。当前主 `AppModule` 由 root composition 直接挂载 `HealthController`，以使用 root 聚合后的 registry。 |
+| `apps/api/src/app.module.ts` | 将 `HealthController` 挂到 root module controllers，确保 `/api/v1/health` 使用 root `ROOT_DIAGNOSTIC_REGISTRY`，可以收集 `resumeLead.persistence`。不再在 root imports 中导入 `HealthModule`，避免拿到 foundation diagnostics 的空默认 registry。 |
+| `apps/api/test/foundation-diagnostics-contract.test.ts` | 扩展 health contract/source test：旧字段兼容、diagnostics 包含 `resumeLead.persistence`、collect 失败不 500、`foundation/health` 不 import domain、root composition 挂载 health controller。 |
+| `docs/tasks/api/task-handoff.md` | 记录本轮 health additive 输出、验证、风险和服务状态。 |
+
+### Health Response Shape
+
+旧字段保持：
+
+- `ok: true`
+- `service: "nuanyi-api"`
+- `sampleStatus: "submitted"`
+
+新增字段：
+
+- `diagnostics: DiagnosticItem[]`
+
+`DiagnosticItem` 使用既有 foundation 契约：
+
+- `key`
+- `status: "ok" | "degraded" | "failed"`
+- `details?`
+
+示例：
+
+```json
+{"ok":true,"service":"nuanyi-api","sampleStatus":"submitted","diagnostics":[{"key":"resumeLead.persistence","status":"degraded","details":{"mode":"auto","databaseUrlConfigured":false,"readProvider":"memory","writeProvider":"memory"}}]}
+```
+
+如果 registry collect 抛错，health 仍返回 200 风格 body，并将 `diagnostics` 降级为：
+
+```json
+[{"key":"foundation.diagnostics","status":"degraded","details":{"reason":"diagnostics collect failed"}}]
+```
+
+### 依赖方向
+
+`HealthController` 只 import foundation diagnostics token/contract；`foundation/health/*` 不 import `modules/domain`。`resumeLead.persistence` 的 domain 适配仍在 `apps/api/src/app.diagnostics.ts` root/app composition 层。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+附加本地 controller 级输出检查：
+
+```bash
+pnpm --filter @nuanyi/api exec tsx -e "import { HealthController } from './src/modules/foundation/health/health.controller'; void (async () => { const body = await new HealthController({ collect: async () => [{ key: 'resumeLead.persistence', status: 'degraded', details: { mode: 'auto', databaseUrlConfigured: false, readProvider: 'memory', writeProvider: 'memory' } }] }).getHealth(); console.log(JSON.stringify(body)); })();"
+```
+
+输出：
+
+```json
+{"ok":true,"service":"nuanyi-api","sampleStatus":"submitted","diagnostics":[{"key":"resumeLead.persistence","status":"degraded","details":{"mode":"auto","databaseUrlConfigured":false,"readProvider":"memory","writeProvider":"memory"}}]}
+```
+
+本轮未触碰 shared-kernel，未跑 shared-kernel typecheck/lint/build；未触碰 Prisma schema/migration，未跑 `prisma validate`。
+
+### 服务状态
+
+本轮改了 API health controller 与 root module route/controller 接线：集成到主测后需要重启 API 3001。
+
+建议重启后验证：
+
+1. `GET http://127.0.0.1:3001/api/v1/health` 返回 HTTP 200。
+2. body 保留 `ok/service/sampleStatus`。
+3. body 新增 `diagnostics`，且包含 `key="resumeLead.persistence"` 的 item。
+
+### 风险 / 未完成事项
+
+1. `diagnostics` 当前只暴露 registry 收集结果，不改变 `ok` 字段；即使 persistence fallback 为 `degraded`，health 的 `ok` 仍保持旧兼容语义。
+2. collect 失败时本轮选择 degraded item 而不是让 health 500；这保证健康端点兼容可用，但真实 diagnostic 异常需要后续日志/监控补充。
+3. `HealthModule` 仍保留为 foundation 自洽模块，但主 `AppModule` 直接挂载 `HealthController` 以使用 root registry；后续若统一 module composition，可再做 `API-HEALTH-MODULE-COMPOSITION-CLEANUP-01`。
+
+### 下一刀建议
+
+1. `API-HEALTH-DIAGNOSTICS-HTTP-SMOKE-01`：在可控端口启动隔离 API，补 HTTP 层 smoke 或 e2e helper，验证实际 `/api/v1/health` body。
+2. `API-DIAGNOSTIC-CONTRIBUTOR-COMPOSITION-01`：当第二个业务 diagnostic 接入时，抽 root composition helper，减少 AppModule providers 增长。
+3. `API-LEAD-PRISMA-WRITE-ACTIONS-01`：继续平台线索写事务主线，和 health diagnostics 输出分开推进。
+
+### Git 状态
+
+提交前 `git status --short --branch` 应仅包含本轮允许文件：`app.module.ts`、foundation health controller/module、foundation diagnostics contract test 和本文档；完成 commit 后需保持 `feat/api-health-compat-diagnostics-20260702` worktree clean。
 
 ## 本轮交接：API-FOUNDATION-DIAGNOSTIC-REGISTRY-WIRING-01（2026-07-02）
 
