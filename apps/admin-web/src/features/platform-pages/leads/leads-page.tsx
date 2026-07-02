@@ -1,7 +1,7 @@
 'use client';
 
 import { EyeOutlined, SearchOutlined } from '@ant-design/icons';
-import { Button, Card, Descriptions, Drawer, Empty, Form, Input, Select, Space, Table, Typography, message } from 'antd';
+import { Button, Card, Drawer, Empty, Form, Input, Select, Space, Table, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useState } from 'react';
@@ -15,7 +15,6 @@ import {
   deliveryStatusLabelMap,
   getSafeLeadPoolActionErrorMessage,
   getSafeLeadPoolReadErrorMessage,
-  interviewStatusLabelMap,
   leadPoolActionMatrix,
   leadPoolApi,
   leadPoolWorkflowStatuses,
@@ -30,6 +29,7 @@ import {
   type LeadPoolCompleteFormValues,
   type LeadPoolFollowupFormValues,
 } from './lead-pool-action-dialogs';
+import { LeadPoolDetailPanel } from './lead-pool-detail-panel';
 
 const { Text } = Typography;
 
@@ -79,35 +79,6 @@ function toListQuery(values: LeadPoolFilterValues): LeadPoolListQuery {
     city: values.city,
     dateRange,
   };
-}
-
-function renderTimeline(
-  items: Array<{ time: string; status?: string; source?: string; operator?: string; target?: string; result?: string; action?: string; remark: string }>,
-  emptyText: string,
-) {
-  if (!items.length) {
-    return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} />;
-  }
-
-  return (
-    <ol className="admin-lead-timeline">
-      {items.map((item) => (
-        <li className="admin-lead-timeline-item" key={`${item.time}-${item.status ?? item.action ?? item.result ?? item.remark}`}>
-          <span className="admin-lead-timeline-marker" aria-hidden="true" />
-          <Space orientation="vertical" size={3} className="admin-lead-timeline-body">
-            <Text strong>{item.status ?? item.action ?? item.result ?? '-'}</Text>
-            <Text type="secondary">
-              {item.time}
-              {item.source ? ` · ${item.source}` : ''}
-              {item.operator ? ` · ${item.operator}` : ''}
-              {item.target ? ` · ${item.target}` : ''}
-            </Text>
-            <Text>{item.remark}</Text>
-          </Space>
-        </li>
-      ))}
-    </ol>
-  );
 }
 
 function buildLeadPoolColumns(renderLeadActions: (row: LeadPoolRow) => ReactNode): ColumnsType<LeadPoolRow> {
@@ -467,54 +438,7 @@ export function LeadsPage() {
         {isDetailLoading ? (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="正在加载线索详情" />
         ) : detail ? (
-          <Space orientation="vertical" size={16} className="admin-detail-stack">
-            <Card size="small" title="求职者与简历摘要">
-              <Descriptions column={2} size="small">
-                <Descriptions.Item label="求职者">{detail.candidateName}</Descriptions.Item>
-                <Descriptions.Item label="手机号">{detail.maskedMobile}</Descriptions.Item>
-                <Descriptions.Item label="期望城市">{detail.resumeSummary.expectedCity}</Descriptions.Item>
-                <Descriptions.Item label="期望岗位">{detail.resumeSummary.expectedRole}</Descriptions.Item>
-                <Descriptions.Item label="学历/专业">{detail.resumeSummary.education}</Descriptions.Item>
-                <Descriptions.Item label="简历完整度">{detail.resumeSummary.completeness}</Descriptions.Item>
-                <Descriptions.Item label="经验摘要" span={2}>{detail.resumeSummary.experience}</Descriptions.Item>
-                <Descriptions.Item label="无障碍需求" span={2}>
-                  <Space size={[6, 6]} wrap>
-                    {detail.resumeSummary.accessibilityNeeds.map((tag) => (
-                      <span className="admin-lead-plain-tag" key={tag}>{tag}</span>
-                    ))}
-                  </Space>
-                </Descriptions.Item>
-                <Descriptions.Item label="附件简历" span={2}>{detail.resumeSummary.attachmentResume}</Descriptions.Item>
-              </Descriptions>
-            </Card>
-            <Card size="small" title="投递与职位信息">
-              <Descriptions column={2} size="small">
-                <Descriptions.Item label="职位">{detail.jobTitle}</Descriptions.Item>
-                <Descriptions.Item label="企业">{detail.companyName}</Descriptions.Item>
-                <Descriptions.Item label="线索状态">{leadStatusLabelMap[detail.leadStatus]}</Descriptions.Item>
-                <Descriptions.Item label="简历匹配状态">{deliveryStatusLabelMap[detail.applicationStatus]}</Descriptions.Item>
-                <Descriptions.Item label="状态持续时间">
-                  <Text type={detail.isResumeSlaOverdue ? 'danger' : undefined}>{detail.statusDurationLabel}</Text>
-                </Descriptions.Item>
-                <Descriptions.Item label="面试状态">
-                  {detail.interviewStatus ? interviewStatusLabelMap[detail.interviewStatus] : '暂无面试记录'}
-                </Descriptions.Item>
-                <Descriptions.Item label="完单原因">{detail.completionReason ?? '-'}</Descriptions.Item>
-                <Descriptions.Item label="薪资">{detail.jobInfo.salary}</Descriptions.Item>
-                <Descriptions.Item label="工作城市">{detail.city}</Descriptions.Item>
-                <Descriptions.Item label="详细地址" span={2}>{detail.jobInfo.address}</Descriptions.Item>
-              </Descriptions>
-            </Card>
-            <Card size="small" title="投递记录">
-              {renderTimeline(detail.deliveryRecord, '暂无投递记录')}
-            </Card>
-            <Card size="small" title="跟进记录占位">
-              {renderTimeline(detail.followRecords, '等待真实 API 返回跟进记录')}
-            </Card>
-            <Card size="small" title="操作日志占位">
-              {renderTimeline(detail.operationLogs, '等待真实 API 返回操作日志')}
-            </Card>
-          </Space>
+          <LeadPoolDetailPanel detail={detail} />
         ) : (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请选择线索查看详情" />
         )}

@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 15:45 CST
+更新日期：2026-07-02 15:58 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -14,8 +14,71 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端投递线索池 adapter 拆分 |
-| 当前任务 | `ADMIN-LEAD-POOL-DIALOGS-SPLIT-01` |
-| 任务状态 | 已拆出线索池分配/跟进/完单弹窗展示层，验证通过，继续健康闸口下一刀 |
+| 当前任务 | `ADMIN-LEAD-POOL-DETAIL-PANEL-SPLIT-01` |
+| 任务状态 | 已拆出线索池详情展示 panel，验证通过，继续健康闸口下一刀 |
+
+## ADMIN-LEAD-POOL-DETAIL-PANEL-SPLIT-01 线索池详情展示拆分
+
+任务：平台端继续健康闸口任务包，把 `/leads` 线索详情 Drawer 内的简历摘要、职位信息、投递记录、跟进记录、操作日志展示抽成独立展示组件。保持字段、文案、状态口径不变。本轮只改平台端 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`refactor/admin-lead-pool-page-split-20260702`。
+3. 前序小步：`ba95fe0 refactor(admin-web): split lead action dialogs`。
+4. 公共底座判断：本轮不新增/修改线索状态、DTO、权限码、日志契约、流程或真实 API；只移动页面展示组件。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-detail-panel.tsx`
+   - 新增 `LeadPoolDetailPanel`，承接求职者与简历摘要、投递与职位信息、投递记录、跟进记录、操作日志展示。
+   - 时间线 helper 移入 detail panel；字段名称和空态文案保持原样。
+2. `apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`
+   - Drawer 保留 loading/empty/footer/action 组合；详情展示改为 `<LeadPoolDetailPanel detail={detail} />`。
+   - 行数从本包开始前 649 行，经 dialogs split 后 538 行，本刀后降到 461 行。
+
+涉及页面：
+
+1. `/leads`：详情 Drawer 展示层拆分；展示字段不变。
+
+未触碰项：
+
+1. 未改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增线索主状态；主状态仍为 `pending_assignment/pending_follow/following/completed`。
+3. 完单原因仍是独立字段，不拼成主状态。
+4. 未改 action payload、刷新策略、按钮矩阵、Toast 文案或 modal 校验。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3449/leads
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/leads`。
+4. `git diff --check`：通过。
+5. `/leads` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码目录下页面和详情展示组件，已启动临时 admin-web 服务并探活 `/leads`。
+2. 服务地址：`http://127.0.0.1:3449`。
+3. 探活结果：`/leads` HTTP 200。
+4. 完成探活后临时 dev server 已停止；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
+
+风险/依赖：
+
+1. 本轮是无行为变化展示层拆分；下一刀补强 page source guard。
+2. 详情组件只负责展示，不承载 API 请求、状态机或 action payload。
+
+Git 状态：提交后继续下一刀，最终整包收口保持分支 clean。
 
 ## ADMIN-LEAD-POOL-DIALOGS-SPLIT-01 线索池动作弹窗拆分
 
