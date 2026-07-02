@@ -80,6 +80,11 @@
      - 地址选择/新增地址弹窗存在
      - tab count 无底色
      - `salaryRange.months` 与面议提交规则不回退
+7. 用户验收回修：
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs/job-publish-page.tsx`
+   - `apps/enterprise-web/src/app/globals.css`
+   - 发布/编辑页表单容器改为和企业认证页一致的居中定宽布局，恢复左右留白，不再整页横向铺满。
+   - 底部 `保存草稿` / `提交审核` 改为冻结 sticky action bar，长表单滚动时操作区保持可见。
 
 验收四问：
 
@@ -133,12 +138,23 @@
 6. 交付前已停止该临时服务，避免与主测 `3002` 混淆：
    - 停止方式：终止当前 worktree `next dev -p 3102` 进程
    - 复查：`lsof -n -P -iTCP:3102 -sTCP:LISTEN` 无监听结果
+7. 用户追问后已重新从当前 worktree 启动临时企业端服务做回修验收：
+   - 命令：`pnpm --filter @nuanyi/enterprise-web exec next dev -p 3102`
+   - 地址：`http://127.0.0.1:3102`
+   - 当前监听 PID：`91480`
+   - 二次探活结果：
+     - `http://127.0.0.1:3102/jobs`：HTTP 200
+     - `http://127.0.0.1:3102/jobs/new`：HTTP 200
+     - `http://127.0.0.1:3102/jobs/job-1/edit`：HTTP 200
+   - 发布页居中定宽回修后复查：`http://127.0.0.1:3102/jobs/new`：HTTP 200
+   - 发布页底部冻结按钮回修后复查：`http://127.0.0.1:3102/jobs/new`：HTTP 200
 
 风险和后续：
 
 1. 当前地址选择能力仍是企业端 page-local mock/address helper，后续若产品需要真实企业地址簿，应单开 API/shared-kernel/企业端联动任务，不要在 TSX 散落地址 DTO。
 2. `salaryRange.months` 已在企业端提交和展示收口，但真实 API 主线如仍兼容旧字段，联调时需确认后端已消费 months 字段；本轮未改 API。
 3. 本轮仅去掉了 jobs tab 计数底色；后续若继续做企业端统一表格操作行规范，应在当前任务 commit clean 后再开下一独立分支处理。
+4. 当前 3102 临时服务保持运行，供继续验收 `/jobs/new`；如本轮最终交付后需要停服，应在后续 handoff/回复中补停服事实，避免和主测 `3002` 混淆。
 
 ## 2026-07-02 `ENTERPRISE-JOBS-ADAPTER-SPLIT-01` / `ENTERPRISE-APPLICATIONS-BOARD-CONFIG-SPLIT-01` / `ENTERPRISE-JOBS-APPLICATIONS-GUARD-01` 企业端 jobs/applications 结构拆分收口
 

@@ -212,9 +212,24 @@ a {
 }
 
 .enterprise-company-profile-page > .ant-space-item,
+.enterprise-job-publish-page > .ant-space-item,
 .enterprise-company-profile-form,
 .enterprise-readonly-sections {
   width: 100%;
+}
+
+.enterprise-job-publish-page {
+  display: flex !important;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-bottom: 88px;
+}
+
+.enterprise-job-publish-page .ant-card-body {
+  padding: 18px 20px;
 }
 
 .enterprise-company-profile-page .ant-card {
@@ -804,7 +819,16 @@ nextjs-portal,
     padding-bottom: 92px;
   }
 
+  .enterprise-job-publish-page {
+    max-width: none;
+    padding-bottom: 92px;
+  }
+
   .enterprise-company-profile-page .ant-card-body {
+    padding: 16px;
+  }
+
+  .enterprise-job-publish-page .ant-card-body {
     padding: 16px;
   }
 

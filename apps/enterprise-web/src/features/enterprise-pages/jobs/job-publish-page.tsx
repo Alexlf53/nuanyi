@@ -15,8 +15,6 @@ import {
   type EnterpriseJobRecord,
 } from './job-management-adapter';
 import {
-} from './job-publish-routing';
-import {
   JobAddressCreateModal,
   JobAddressSelectorModal,
 } from '../jobs-management-board.addresses';
@@ -290,7 +288,7 @@ export function EnterpriseJobPublishPage(input: {
   return (
     <>
       {messageContextHolder}
-      <Space className="enterprise-page-stack" direction="vertical" size={16} style={{ width: '100%' }}>
+      <Space className="enterprise-page-stack enterprise-job-publish-page" direction="vertical" size={16} style={{ width: '100%' }}>
         <Card>
           <Flex justify="space-between" align="center" gap={16} wrap>
             <Space direction="vertical" size={2}>
@@ -326,7 +324,14 @@ export function EnterpriseJobPublishPage(input: {
                 validateSalaryValue={validateSalaryValue}
                 validateSalaryRangeMax={validateSalaryRangeMax}
               />
+            </Space>
+          )}
+        </Card>
 
+        {!loading && !loadErrorMessage ? (
+          <>
+            <div className="enterprise-sticky-actions-spacer" aria-hidden="true" />
+            <div className="enterprise-sticky-actions">
               <Flex justify="center" gap={12} wrap>
                 <Button onClick={handleSaveDraft} loading={saving}>
                   保存草稿
@@ -335,9 +340,9 @@ export function EnterpriseJobPublishPage(input: {
                   提交审核
                 </Button>
               </Flex>
-            </Space>
-          )}
-        </Card>
+            </div>
+          </>
+        ) : null}
       </Space>
 
       <JobAddressSelectorModal
