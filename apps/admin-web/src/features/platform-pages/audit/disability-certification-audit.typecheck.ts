@@ -192,7 +192,7 @@ if (!adminMenuRouteItems.some((item) => item.path === '/audit/disability-certifi
 }
 
 const disabilityRouteMeta = adminRouteMeta['/audit/disability-certifications'];
-if (disabilityRouteMeta.title !== '残疾证审核' || !disabilityRouteMeta.breadcrumb.some((item) => item === '残疾证审核')) {
+if (disabilityRouteMeta.title !== '残疾证审核' || !disabilityRouteMeta.breadcrumb.some((item) => item.title === '残疾证审核')) {
   throw new Error('Disability certification route title/breadcrumb must use 残疾证审核.');
 }
 

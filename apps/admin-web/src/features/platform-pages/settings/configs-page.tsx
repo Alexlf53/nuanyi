@@ -6,7 +6,6 @@ import type { ColumnsType } from 'antd/es/table';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
-import { PageHeaderBlock } from '../shared/page-header-block';
 
 const { Text } = Typography;
 
@@ -56,15 +55,10 @@ const configColumns: ColumnsType<ConfigRow> = [
 export function ConfigsPage() {
   return (
     <AdminPageShell>
-      <PageHeaderBlock
-        eyebrow="系统设置"
-        title="系统配置"
-        description="管理审核、线索、风控和安全相关配置项。本轮只建立后台配置列表页骨架。"
-        actions={[
-          <Button key="export" icon={<ExportOutlined />}>导出配置</Button>,
-          <Button key="new" type="primary" icon={<SettingOutlined />}>新增配置</Button>,
-        ]}
-      />
+      <Space size={8} wrap>
+        <Button icon={<ExportOutlined />}>导出配置</Button>
+        <Button type="primary" icon={<SettingOutlined />}>新增配置</Button>
+      </Space>
       <FilterCard>
         <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="配置项 / 模块 / 负责人" /></Form.Item>
         <Form.Item label="模块"><Select placeholder="全部模块" options={[{ value: 'all', label: '全部模块' }, { value: 'audit', label: '审核中心' }, { value: 'risk', label: '风控中心' }, { value: 'security', label: '系统安全' }]} /></Form.Item>

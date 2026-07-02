@@ -8,7 +8,6 @@ import { AdminPageShell } from '../shared/admin-page-shell';
 import { buildAdminTabItems } from '../shared/admin-tabs';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
-import { PageHeaderBlock } from '../shared/page-header-block';
 
 const { Text } = Typography;
 
@@ -100,15 +99,10 @@ export function RiskPage() {
 
   return (
     <AdminPageShell>
-      <PageHeaderBlock
-        eyebrow="风控中心"
-        title="风险事件列表"
-        description="集中查看企业、职位、线索和权限相关风险。此处只展示平台端风控后台的 UI 结构。"
-        actions={[
-          <Button key="export" icon={<ExportOutlined />}>导出事件</Button>,
-          <Button key="rule" type="primary" icon={<SafetyCertificateOutlined />}>规则配置</Button>,
-        ]}
-      />
+      <Space size={8} wrap>
+        <Button icon={<ExportOutlined />}>导出事件</Button>
+        <Button type="primary" icon={<SafetyCertificateOutlined />}>规则配置</Button>
+      </Space>
       <Tabs
         activeKey={activeTabKey}
         items={buildAdminTabItems(tabItems)}

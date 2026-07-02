@@ -6,7 +6,6 @@ import type { ColumnsType } from 'antd/es/table';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
-import { PageHeaderBlock } from '../shared/page-header-block';
 
 const { Text } = Typography;
 
@@ -56,15 +55,10 @@ const roleColumns: ColumnsType<RoleRow> = [
 export function RolesPage() {
   return (
     <AdminPageShell>
-      <PageHeaderBlock
-        eyebrow="系统设置"
-        title="角色权限"
-        description="展示平台角色、成员规模和权限摘要。本页仅为 UI 骨架，不新增真实权限码或权限模型。"
-        actions={[
-          <Button key="export" icon={<ExportOutlined />}>导出配置</Button>,
-          <Button key="new" type="primary" icon={<PlusOutlined />}>新建角色</Button>,
-        ]}
-      />
+      <Space size={8} wrap>
+        <Button icon={<ExportOutlined />}>导出配置</Button>
+        <Button type="primary" icon={<PlusOutlined />}>新建角色</Button>
+      </Space>
       <FilterCard>
         <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="角色 / 成员 / 权限" /></Form.Item>
         <Form.Item label="范围"><Select placeholder="全部范围" options={[{ value: 'all', label: '全部范围' }, { value: 'audit', label: '审核中心' }, { value: 'risk', label: '风控中心' }]} /></Form.Item>

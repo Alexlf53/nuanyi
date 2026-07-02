@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 17:12 CST
+更新日期：2026-07-02 17:58 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,94 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端审核页 tab/actions UX 收口 |
-| 当前任务 | `ADMIN-DISABILITY-CERT-AUDIT-TABS-ACTIONS-UX-01` |
-| 任务状态 | 已完成残疾证审核页 tabs/filter/actions/footer 与职位审核 tab count 同步，验证通过，待组长合入主线 |
+| 当前主线 | 平台端全局 UI 规范收口 |
+| 当前任务 | `ADMIN-BREADCRUMB-CLICKABLE-TITLE-CLEANUP-01` |
+| 任务状态 | 已完成 clickable breadcrumb 与重复页面标题清理，验证通过，admin-web 3003 已重启并保持运行 |
+
+## ADMIN-BREADCRUMB-CLICKABLE-TITLE-CLEANUP-01
+
+任务：统一平台端全局面包屑点击规则，清理页面内重复大标题。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+公共底座判断：
+
+1. 本轮是平台端全局 UI 规范，不涉及业务状态机、权限码、DTO、日志契约或真实接口。
+2. 面包屑文案继续以 `adminRouteMatrix` / `adminRouteMeta` 为唯一来源，和左侧菜单保持一致。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/admin-shell.tsx`
+   - 将 breadcrumb 从字符串数组升级为结构化 `{ title, path? }`。
+   - 父级/可导航项使用 `Link`，末级当前页面不点击并标记 `aria-current="page"`。
+   - 去掉 header 内独立页面标题，只保留面包屑，避免“标题 + 面包屑末级”重复。
+2. 页面内重复标题清理：
+   - `/dashboard`、`/risk`、`/settings/roles`、`/settings/logs`、`/settings/configs` 移除 `PageHeaderBlock` 页内大标题。
+   - 原顶部操作按钮保留为普通操作区，未删除刷新、导出、新建、规则配置等入口。
+   - `/audit/company-onboarding`、`/audit/job-postings`、`/audit/disability-certifications`、`/leads` 原本无页内重复大标题，本轮通过 shell 统一去掉 header title。
+3. 守卫：
+   - `admin-shell.route-matrix.typecheck.ts` 增加结构化 breadcrumb、当前项不可点击、父级可导航、route title/menu/breadcrumb 文案一致检查。
+   - 新增 `admin-shell-breadcrumb.typecheck.ts`，源码守住主要页面不再渲染 `PageHeaderBlock` / H1/H2 页面标题，shell 必须使用可点击 breadcrumb 和 `aria-current`。
+   - 同步残疾证审核旧 guard，适配结构化 breadcrumb。
+
+覆盖页面：
+
+1. `/dashboard`
+2. `/audit/job-postings`
+3. `/audit/disability-certifications`
+4. `/audit/company-onboarding`
+5. `/leads`
+6. `/risk`
+7. `/settings/roles`
+8. `/settings/logs`
+9. `/settings/configs`
+
+统一规则：
+
+1. 页面主标题只保留在全局面包屑中；页面内容区不再重复渲染同名大标题。
+2. 面包屑父级可导航时必须是 Link；当前末级不点击并带 `aria-current="page"`。
+3. 面包屑文案、菜单文案、route title 统一来自平台端路由矩阵；业务页不得另维护一套旧标题。
+4. 弹窗、抽屉、表格分组、卡片分组标题不属于本轮删除对象，继续保留。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3003/dashboard
+curl -I --max-time 5 http://127.0.0.1:3003/audit/job-postings
+curl -I --max-time 5 http://127.0.0.1:3003/audit/disability-certifications
+curl -I --max-time 5 http://127.0.0.1:3003/audit/company-onboarding
+curl -I --max-time 5 http://127.0.0.1:3003/leads
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/dashboard`、`/audit/*`、`/leads`、`/risk`、`/settings/*`。
+4. `git diff --check`：通过。
+5. `/dashboard` HTTP 200：通过。
+6. `/audit/job-postings` HTTP 200：通过。
+7. `/audit/disability-certifications` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/leads` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时页面和 shell，已重启当前 worktree admin-web 服务。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`64056`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+5. 探活页面：`/dashboard`、`/audit/job-postings`、`/audit/disability-certifications`、`/audit/company-onboarding`、`/leads` 均 HTTP 200。
+6. 服务保持运行，未停止。
+
+风险/依赖：
+
+1. `PageHeaderBlock` 组件文件暂保留，避免非必要删文件；守卫已禁止主要平台页面继续用它恢复重复页面标题。
+2. `/settings/*` 暂无独立 `/settings` 总览页，父级“系统设置”点击落到现有设置入口 `/settings/roles`；后续如补设置总览，可只更新路由矩阵 path。
+
+Git 状态：本轮改动待提交；提交后保持分支 clean，等待老梁合入主线。
 
 ## ADMIN-DISABILITY-CERT-AUDIT-TABS-ACTIONS-UX-01
 

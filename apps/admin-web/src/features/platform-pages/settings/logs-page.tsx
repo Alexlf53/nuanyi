@@ -6,7 +6,6 @@ import type { ColumnsType } from 'antd/es/table';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
-import { PageHeaderBlock } from '../shared/page-header-block';
 
 const { Text } = Typography;
 
@@ -58,15 +57,10 @@ const logColumns: ColumnsType<LogRow> = [
 export function LogsPage() {
   return (
     <AdminPageShell>
-      <PageHeaderBlock
-        eyebrow="系统设置"
-        title="操作日志"
-        description="记录平台关键操作的操作者、模块、对象和结果。当前为可验收列表页骨架。"
-        actions={[
-          <Button key="export" icon={<ExportOutlined />}>导出日志</Button>,
-          <Button key="reload" type="primary" icon={<ReloadOutlined />}>刷新</Button>,
-        ]}
-      />
+      <Space size={8} wrap>
+        <Button icon={<ExportOutlined />}>导出日志</Button>
+        <Button type="primary" icon={<ReloadOutlined />}>刷新</Button>
+      </Space>
       <FilterCard>
         <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="操作者 / 对象 / 模块" /></Form.Item>
         <Form.Item label="模块"><Select placeholder="全部模块" options={[{ value: 'all', label: '全部模块' }, { value: 'audit', label: '审核中心' }, { value: 'lead', label: '线索池' }, { value: 'risk', label: '风控中心' }]} /></Form.Item>

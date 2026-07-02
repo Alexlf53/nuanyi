@@ -9,14 +9,13 @@ import {
   SafetyCertificateOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
-import { Avatar, Badge, Breadcrumb, Button, Layout, Menu, Space, Tag, Typography } from 'antd';
+import { Avatar, Badge, Breadcrumb, Button, Layout, Menu, Space, Tag } from 'antd';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import type { PropsWithChildren } from 'react';
 
 const { Content, Header, Sider } = Layout;
-const { Text } = Typography;
 
 // 平台端 P0 路由矩阵是菜单、页头标题和面包屑的统一来源，避免多处手写后发生漂移。
 export const adminRouteMatrix = [
@@ -24,77 +23,77 @@ export const adminRouteMatrix = [
     path: '/',
     key: 'dashboard',
     title: '平台工作台',
-    breadcrumb: ['平台端', '工作台'],
+    breadcrumb: [{ title: '工作台' }],
     menu: null,
   },
   {
     path: '/dashboard',
     key: 'dashboard',
     title: '平台工作台',
-    breadcrumb: ['平台端', '工作台'],
+    breadcrumb: [{ title: '工作台' }],
     menu: { section: 'primary', label: '工作台', icon: <DashboardOutlined /> },
   },
   {
     path: '/audit',
     key: 'audit',
     title: '审核中心',
-    breadcrumb: ['平台端', '审核中心'],
+    breadcrumb: [{ title: '审核中心' }],
     menu: null,
   },
   {
     path: '/audit/company-onboarding',
     key: 'company-onboarding-audit',
     title: '企业入驻审核',
-    breadcrumb: ['审核中心', '企业入驻审核'],
+    breadcrumb: [{ title: '审核中心', path: '/audit' }, { title: '企业入驻审核' }],
     menu: { section: 'audit', label: '企业入驻审核' },
   },
   {
     path: '/audit/job-postings',
     key: 'job-posting-audit',
     title: '职位发布审核',
-    breadcrumb: ['审核中心', '职位发布审核'],
+    breadcrumb: [{ title: '审核中心', path: '/audit' }, { title: '职位发布审核' }],
     menu: { section: 'audit', label: '职位发布审核' },
   },
   {
     path: '/audit/disability-certifications',
     key: 'disability-certification-audit',
     title: '残疾证审核',
-    breadcrumb: ['审核中心', '残疾证审核'],
+    breadcrumb: [{ title: '审核中心', path: '/audit' }, { title: '残疾证审核' }],
     menu: { section: 'audit', label: '残疾证审核' },
   },
   {
     path: '/leads',
     key: 'leads',
     title: '投递线索池',
-    breadcrumb: ['平台端', '投递线索池'],
+    breadcrumb: [{ title: '投递线索池' }],
     menu: { section: 'primary', label: '投递线索池', icon: <TeamOutlined /> },
   },
   {
     path: '/risk',
     key: 'risk',
     title: '风控中心',
-    breadcrumb: ['平台端', '风控中心'],
+    breadcrumb: [{ title: '风控中心' }],
     menu: { section: 'primary', label: '风控中心', icon: <SafetyCertificateOutlined /> },
   },
   {
     path: '/settings/roles',
     key: 'roles',
     title: '角色权限',
-    breadcrumb: ['平台端', '系统设置', '角色权限'],
+    breadcrumb: [{ title: '系统设置', path: '/settings/roles' }, { title: '角色权限' }],
     menu: { section: 'settings', label: '角色权限' },
   },
   {
     path: '/settings/logs',
     key: 'logs',
     title: '操作日志',
-    breadcrumb: ['平台端', '系统设置', '操作日志'],
+    breadcrumb: [{ title: '系统设置', path: '/settings/roles' }, { title: '操作日志' }],
     menu: { section: 'settings', label: '操作日志' },
   },
   {
     path: '/settings/configs',
     key: 'configs',
     title: '系统配置',
-    breadcrumb: ['平台端', '系统设置', '系统配置'],
+    breadcrumb: [{ title: '系统设置', path: '/settings/roles' }, { title: '系统配置' }],
     menu: { section: 'settings', label: '系统配置' },
   },
 ] as const;
@@ -102,11 +101,22 @@ export const adminRouteMatrix = [
 type AdminRoute = (typeof adminRouteMatrix)[number];
 type AdminRoutePath = AdminRoute['path'];
 
-export type AdminRouteMeta = Pick<AdminRoute, 'key' | 'title' | 'breadcrumb'>;
+export type AdminBreadcrumbItem = {
+  title: string;
+  path?: AdminRoutePath;
+};
 
-export const adminRouteMeta = Object.fromEntries(
-  adminRouteMatrix.map(({ path, key, title, breadcrumb }) => [path, { key, title, breadcrumb }]),
-) as Record<AdminRoutePath, AdminRouteMeta>;
+export type AdminRouteMeta = Pick<AdminRoute, 'key' | 'title'> & {
+  breadcrumb: readonly AdminBreadcrumbItem[];
+};
+
+export const adminRouteMeta = adminRouteMatrix.reduce(
+  (meta, { path, key, title, breadcrumb }) => ({
+    ...meta,
+    [path]: { key, title, breadcrumb },
+  }),
+  {} as Record<AdminRoutePath, AdminRouteMeta>,
+);
 
 export const adminMenuRouteItems = adminRouteMatrix.flatMap((route) =>
   route.menu
@@ -183,6 +193,17 @@ function getOpenKeys(route: AdminRouteMeta) {
     : [];
 }
 
+function buildBreadcrumbItems(route: AdminRouteMeta) {
+  return route.breadcrumb.map((item, index) => {
+    const isCurrent = index === route.breadcrumb.length - 1;
+    const title = item.path && !isCurrent
+      ? <Link href={item.path}>{item.title}</Link>
+      : <span aria-current={isCurrent ? 'page' : undefined}>{item.title}</span>;
+
+    return { title };
+  });
+}
+
 export function AdminShell({ children }: PropsWithChildren) {
   const pathname = usePathname();
   const activeRoute = getActiveRoute(pathname);
@@ -218,10 +239,7 @@ export function AdminShell({ children }: PropsWithChildren) {
       </Sider>
       <Layout>
         <Header className="admin-header">
-          <Space size={16} wrap>
-            <Text strong>{activeRoute.title}</Text>
-            <Breadcrumb items={activeRoute.breadcrumb.map((title) => ({ title }))} />
-          </Space>
+          <Breadcrumb aria-label="平台端面包屑" items={buildBreadcrumbItems(activeRoute)} />
           <Space size={12} wrap>
             <Badge count={5} size="small">
               <Button aria-label="通知" icon={<BellOutlined />} />

@@ -1,0 +1,88 @@
+import { adminMenuRouteItems, adminRouteMeta } from './admin-shell';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const adminSrcRoot = join(process.cwd(), 'src');
+const adminShellSource = readFileSync(join(adminSrcRoot, 'features/admin-shell.tsx'), 'utf8');
+
+const primaryPageFiles = [
+  'features/platform-pages/dashboard/dashboard-page.tsx',
+  'features/platform-pages/audit/audit-page.tsx',
+  'features/platform-pages/audit/job-audit-page.tsx',
+  'features/platform-pages/audit/disability-certification-audit-page.tsx',
+  'features/platform-pages/leads/leads-page.tsx',
+  'features/platform-pages/risk/risk-page.tsx',
+  'features/platform-pages/settings/roles-page.tsx',
+  'features/platform-pages/settings/logs-page.tsx',
+  'features/platform-pages/settings/configs-page.tsx',
+] as const;
+
+const forbiddenPageTitleTokens = [
+  '<PageHeaderBlock',
+  '<Title level={1}',
+  '<Title level={2}',
+  'title="平台工作台"',
+  'title="投递线索池"',
+  'title="企业入驻审核"',
+  'title="职位发布审核"',
+  'title="残疾证审核"',
+  'title="风控中心"',
+  'title="角色权限"',
+  'title="操作日志"',
+  'title="系统配置"',
+] as const;
+
+if (adminShellSource.includes('<Text strong>{activeRoute.title}</Text>')) {
+  throw new Error('Admin shell must not render a duplicate page title before breadcrumbs.');
+}
+
+if (!adminShellSource.includes('<Breadcrumb aria-label="平台端面包屑"')) {
+  throw new Error('Admin shell breadcrumb must provide a stable accessible label.');
+}
+
+if (!adminShellSource.includes('<Link href={item.path}>{item.title}</Link>')) {
+  throw new Error('Admin breadcrumb parent items must use navigable Link entries.');
+}
+
+if (!adminShellSource.includes("aria-current={isCurrent ? 'page' : undefined}")) {
+  throw new Error('Admin breadcrumb current item must expose aria-current page semantics.');
+}
+
+primaryPageFiles.forEach((pageFile) => {
+  const source = readFileSync(join(adminSrcRoot, pageFile), 'utf8');
+
+  forbiddenPageTitleTokens.forEach((token) => {
+    if (source.includes(token)) {
+      throw new Error(`Admin primary page must not render duplicate page title token "${token}": ${pageFile}`);
+    }
+  });
+});
+
+adminMenuRouteItems.forEach((menuItem) => {
+  const meta = adminRouteMeta[menuItem.path];
+  const currentBreadcrumb = meta.breadcrumb[meta.breadcrumb.length - 1];
+
+  if (currentBreadcrumb.title !== meta.title && menuItem.path !== '/dashboard') {
+    throw new Error(`Admin breadcrumb copy must come from route meta for ${menuItem.path}`);
+  }
+
+  if (menuItem.path !== '/dashboard' && menuItem.label !== meta.title) {
+    throw new Error(`Admin menu copy must stay aligned with route title for ${menuItem.path}`);
+  }
+});
+
+const routesWithClickableParent = [
+  '/audit/company-onboarding',
+  '/audit/job-postings',
+  '/audit/disability-certifications',
+  '/settings/logs',
+  '/settings/configs',
+] as const;
+
+routesWithClickableParent.forEach((route) => {
+  const parent = adminRouteMeta[route].breadcrumb[0];
+
+  if (!parent.path) {
+    throw new Error(`Admin breadcrumb parent must be clickable for ${route}`);
+  }
+});
