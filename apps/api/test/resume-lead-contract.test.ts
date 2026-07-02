@@ -37,6 +37,8 @@ import {
 import {
   createResumeLeadReadRepositoryProvider,
   createResumeLeadReadRepositoryProviderFromUnknown,
+  createResumeLeadReadPaginationPlan,
+  resolveResumeLeadPersistenceMode,
   RESUME_LEAD_PRISMA_READ_REPOSITORY,
   ResumeLeadPrismaReadRepositoryPort,
   ResumeLeadPrismaReadRepository,
@@ -1423,6 +1425,18 @@ async function runInterviewPrismaReadAdapterContract() {
   assert.deepEqual(applicationLeadReadPrismaOrderBy, { updatedAt: 'desc' });
   assert.deepEqual(applicationReadPrismaInclude, { statusHistory: true });
   assert.deepEqual(applicationReadPrismaOrderBy, { updatedAt: 'desc' });
+  assert.deepEqual(createResumeLeadReadPaginationPlan({ page: 3, pageSize: 20 }), {
+    skip: 40,
+    take: 20,
+    page: 3,
+    pageSize: 20,
+  });
+  assert.deepEqual(createResumeLeadReadPaginationPlan({ page: '0', pageSize: '200' }), {
+    skip: 0,
+    take: 100,
+    page: 1,
+    pageSize: 100,
+  });
   assert.deepEqual(buildAdminApplicationLeadReadDetailWhere('lead-prisma-1'), { id: 'lead-prisma-1' });
   assert.deepEqual(buildEnterpriseApplicationReadDetailWhere('company-prisma-1', 'application-prisma-1'), {
     id: 'application-prisma-1',
@@ -1438,6 +1452,13 @@ async function runInterviewPrismaReadAdapterContract() {
   assert.equal(createResumeLeadReadRepositoryProviderFromUnknown(prisma) instanceof ResumeLeadPrismaReadRepository, true);
   assert.equal(createResumeLeadReadRepositoryProviderFromUnknown({}), null);
   assert.equal(createResumeLeadReadRepositoryProvider(undefined), null);
+  assert.equal(resolveResumeLeadPersistenceMode({}), 'auto');
+  assert.equal(resolveResumeLeadPersistenceMode({ NUNYI_API_PERSISTENCE_MODE: 'prisma' }), 'prisma');
+  assert.equal(resolveResumeLeadPersistenceMode({ NUNYI_API_PERSISTENCE_MODE: 'memory' }), 'memory');
+  assert.throws(
+    () => resolveResumeLeadPersistenceMode({ NUNYI_API_PERSISTENCE_MODE: 'postgres' }),
+    /Invalid resume lead persistence mode/,
+  );
   assert.equal(typeof RESUME_LEAD_PRISMA_READ_REPOSITORY, 'symbol');
 }
 

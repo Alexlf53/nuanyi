@@ -14,8 +14,89 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `API-APPLICATION-STATUS-PRISMA-WRITE-01` |
-| 任务状态 | 已交付企业侧 application 状态写事务：mark suitable / mark not suitable / invite interview 接入 Prisma write repository，保留 in-memory fallback |
+| 当前任务 | `API-RESUME-DOMAIN-STRUCTURE-PREP-01` |
+| 任务状态 | 已交付结构拆分规格与最小安全准备：分页 port helper、persistence mode helper、contract test；未做大拆和新业务写事务 |
+
+## 本轮交接：API-RESUME-DOMAIN-STRUCTURE-PREP-01（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-resume-domain-structure-prep-20260702`
+- 基线：本地 `main` 的 `75aead6 feat(api): add application status prisma writes`
+
+本轮只做结构优化准备和最小安全改动；未大拆 `ResumeLeadDomainService`，未接新的业务写事务，未改 shared-kernel 状态/DTO，未改企业端/平台端/小程序，未改 Prisma schema/migration，未做残疾人认证契约，未推送。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `docs/tasks/api/resume-domain-structure-prep.md` | 新增结构拆分规格文档，定义 `ResumeProfileDomainService`、`ApplicationCommandService` / `ApplicationReadService`、`InterviewCommandService` / `InterviewReadService`、`LeadCommandService` / `LeadReadService`、transition/history/id/pagination helper 的目标边界、迁移顺序、测试保护点和禁止混入项。 |
+| `apps/api/src/modules/domain/applications/resume-lead.prisma-read-repository.ts` | 新增只读 helper：`createResumeLeadReadPaginationPlan` 规范化未来 Prisma list `skip/take` 规格；新增 `resolveResumeLeadPersistenceMode` 解析 `NUNYI_API_PERSISTENCE_MODE=auto|memory|prisma`，为后续 health/startup guard 做入口。不改变现有 provider runtime fallback。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 增加分页 plan 和 persistence mode helper 的 contract 覆盖，锁住 page/pageSize 规范化、非法 mode 结构化失败入口和现有 provider fallback 行为。 |
+| `docs/tasks/api/task-handoff.md` | 记录本轮结构准备、验证、风险、服务状态和 git 状态。 |
+
+### 结构拆分规格结论
+
+后续拆分顺序建议：
+
+1. 先抽无运行时副作用的 helper：pagination、id factory、history factory。
+2. 再抽 read service：application/interview/lead read service；每个 endpoint 单独迁移。
+3. 再抽 command service：application/interview/lead command service；每次只迁移一个写入口并保留 status history/follow record 测试。
+4. 最后让 `ResumeLeadDomainService` 退化为 facade 或被 app service 直接替换。
+
+禁止在结构拆分分支混入新业务写路径、状态/DTO/schema/RBAC/session/audit-log/残疾人认证/前端改动。
+
+### 分页与 persistence mode 准备
+
+本轮选择 A 方案：只抽分页契约准备，不改变 runtime 查询行为。
+
+已锁定：
+
+1. `createResumeLeadReadPaginationPlan({ page, pageSize })` 输出 `skip/take/page/pageSize`。
+2. `page < 1` 回退 1，`pageSize > 100` 上限 100。
+3. 后续真实下推时，Prisma adapter 应使用 `skip/take/count`，in-memory fallback 保持 `pageItems`。
+
+Persistence mode：
+
+1. 当前 provider 仍保持 `DATABASE_URL` / delegate guard 为空时返回 `null`，dev in-memory 不坏。
+2. 新增 `resolveResumeLeadPersistenceMode` 只做解析，不接 runtime。
+3. 后续 `API-PERSISTENCE-MODE-GUARD-01` 应在 `prisma` 模式下禁止 provider 静默 null，并在 startup/health 显示失败。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+本轮未改 API runtime 查询行为，未跑完整 `pnpm --filter @nuanyi/api test`；已额外跑 API build。未触碰 shared-kernel，未跑 shared-kernel typecheck/lint/build。
+
+### 服务状态
+
+本轮新增文档、测试和只读 helper；未改变 controller 路由、provider runtime、domain runtime 查询/写入行为，未启动或重启主测 API 3001。集成后通常不需要为本刀单独重启；若后续把 persistence mode helper 接入 provider/health，则需要重启 API 3001 并验证 `/api/v1/health`。
+
+### 风险 / 未完成事项
+
+1. `ResumeLeadDomainService` 仍是 1100+ 行，本轮只给拆分路线和测试护栏，没有实际大拆。
+2. Prisma read list 仍未下推 `skip/take/count`，真实大数据性能风险仍存在；已新增分页 plan helper，下一刀可逐 endpoint 迁移。
+3. Persistence mode 仍未接 runtime provider/health，生产/验收静默 fallback 风险仍存在；后续 `API-PERSISTENCE-MODE-GUARD-01` 必须接入。
+4. 未连真实 Postgres 验证分页性能；本轮无 schema/migration。
+
+### 下一刀建议
+
+1. `API-PERSISTENCE-MODE-GUARD-01`：接入 `NUNYI_API_PERSISTENCE_MODE` 到 provider/health，`prisma` 模式禁止静默 fallback。
+2. `API-READ-PAGINATION-PRISMA-APPLICATIONS-01`：先迁企业 application list，把 Prisma `skip/take/count` 下推并保持 fallback。
+3. `API-RESUME-DOMAIN-HELPERS-EXTRACT-01`：先抽 pagination/id/history helper，要求纯搬迁、无业务行为变化。
+
+### Git 状态
+
+提交前 `git status --short --branch` 仅包含本轮允许文件：API Prisma read repository helper、API contract test、结构规格文档和本文档；完成 commit 后需保持 `feat/api-resume-domain-structure-prep-20260702` worktree clean。
 
 ## 本轮交接：API-APPLICATION-STATUS-PRISMA-WRITE-01（2026-07-02）
 

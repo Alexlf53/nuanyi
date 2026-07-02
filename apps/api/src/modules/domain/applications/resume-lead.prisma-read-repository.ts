@@ -33,6 +33,20 @@ import {
 
 export const RESUME_LEAD_PRISMA_READ_REPOSITORY = Symbol('RESUME_LEAD_PRISMA_READ_REPOSITORY');
 
+export type ResumeLeadPersistenceMode = 'auto' | 'memory' | 'prisma';
+
+export interface ResumeLeadReadPaginationInput {
+  page?: number | string;
+  pageSize?: number | string;
+}
+
+export interface ResumeLeadReadPaginationPlan {
+  skip: number;
+  take: number;
+  page: number;
+  pageSize: number;
+}
+
 export interface ResumeLeadPrismaReadClient {
   application: {
     findMany(args: Record<string, unknown>): Promise<PrismaApplicationReadRowLike[]>;
@@ -155,10 +169,46 @@ export function createResumeLeadReadRepositoryProvider(
   return prisma ? new ResumeLeadPrismaReadRepository(prisma) : null;
 }
 
+export function createResumeLeadReadPaginationPlan(
+  input: ResumeLeadReadPaginationInput,
+): ResumeLeadReadPaginationPlan {
+  const page = normalizePositiveInteger(input.page, 1);
+  const pageSize = Math.min(100, normalizePositiveInteger(input.pageSize, 20));
+
+  return {
+    skip: (page - 1) * pageSize,
+    take: pageSize,
+    page,
+    pageSize,
+  };
+}
+
+export function resolveResumeLeadPersistenceMode(
+  env: Record<string, string | undefined> = process.env,
+): ResumeLeadPersistenceMode {
+  const rawMode = env.NUNYI_API_PERSISTENCE_MODE?.trim().toLowerCase();
+
+  if (!rawMode) {
+    return 'auto';
+  }
+
+  if (rawMode === 'auto' || rawMode === 'memory' || rawMode === 'prisma') {
+    return rawMode;
+  }
+
+  throw new Error(`Invalid resume lead persistence mode: ${rawMode}`);
+}
+
 export function createResumeLeadReadRepositoryProviderFromUnknown(
   prisma: unknown,
 ): ResumeLeadPrismaReadRepositoryPort | null {
   return isResumeLeadPrismaReadClient(prisma) ? createResumeLeadReadRepositoryProvider(prisma) : null;
+}
+
+function normalizePositiveInteger(value: number | string | undefined, fallback: number): number {
+  const numericValue = Number(value ?? fallback);
+
+  return Number.isFinite(numericValue) && numericValue > 0 ? Math.floor(numericValue) : fallback;
 }
 
 function isResumeLeadPrismaReadClient(value: unknown): value is ResumeLeadPrismaReadClient {
