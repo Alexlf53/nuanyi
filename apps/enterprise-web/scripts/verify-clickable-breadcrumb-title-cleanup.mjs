@@ -1,0 +1,108 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const workspaceRoot = process.cwd();
+
+const files = {
+  navigation: 'src/features/navigation/enterprise-navigation.ts',
+  shell: 'src/features/enterprise-shell/enterprise-shell.tsx',
+  pageSection: 'src/features/enterprise-pages/page-section.tsx',
+  accountsBoard: 'src/features/enterprise-pages/accounts-management-board.tsx',
+  dashboardBoard: 'src/features/enterprise-pages/dashboard-workbench-board.tsx',
+  jobsBoard: 'src/features/enterprise-pages/jobs-management-board.tsx',
+  publishPage: 'src/features/enterprise-pages/jobs/job-publish-page.tsx',
+  interviewsBoard: 'src/features/enterprise-pages/interviews-management-board.tsx',
+  rolesBoard: 'src/features/enterprise-pages/roles-management-board.tsx',
+  companyPage: 'src/app/company/page.tsx',
+};
+
+const source = Object.fromEntries(
+  Object.entries(files).map(([key, relativePath]) => [
+    key,
+    fs.readFileSync(path.join(workspaceRoot, relativePath), 'utf8'),
+  ]),
+);
+
+const violations = [];
+
+for (const requiredToken of [
+  'export function getActiveNavigationLeafItem',
+  'export function buildEnterpriseBreadcrumbItems',
+  '职位管理',
+  '职位列表',
+  '职位简历',
+]) {
+  if (!source.navigation.includes(requiredToken)) {
+    violations.push(`enterprise-navigation.ts must include "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  '<Link href={item.href}>{item.label}</Link>',
+  'aria-current="page"',
+  '<h1 className="sr-only">{accessiblePageTitle}</h1>',
+]) {
+  if (!source.shell.includes(requiredToken)) {
+    violations.push(`enterprise-shell.tsx must include "${requiredToken}".`);
+  }
+}
+
+for (const forbiddenToken of [
+  'Typography.Title level={2}',
+  '<Breadcrumb',
+  'breadcrumb:',
+]) {
+  if (source.pageSection.includes(forbiddenToken)) {
+    violations.push(`page-section.tsx must not keep "${forbiddenToken}" after breadcrumb/title cleanup.`);
+  }
+}
+
+if (!source.pageSection.includes('<h1 className="sr-only">{title}</h1>')) {
+  violations.push('page-section.tsx must keep an sr-only h1 for accessibility.');
+}
+
+if (source.dashboardBoard.includes('breadcrumb={')) {
+  violations.push('dashboard-workbench-board.tsx must not pass breadcrumb props after shell breadcrumb standardization.');
+}
+
+if (source.interviewsBoard.includes('breadcrumb={')) {
+  violations.push('interviews-management-board.tsx must not pass breadcrumb props after shell breadcrumb standardization.');
+}
+
+if (source.accountsBoard.includes('breadcrumb={')) {
+  violations.push('accounts-management-board.tsx must not pass breadcrumb props after shell breadcrumb standardization.');
+}
+
+if (source.rolesBoard.includes('breadcrumb={')) {
+  violations.push('roles-management-board.tsx must not pass breadcrumb props after shell breadcrumb standardization.');
+}
+
+if (source.publishPage.includes('Typography.Title level={4}')) {
+  violations.push('job-publish-page.tsx must remove the repeated visible page title.');
+}
+
+if (!source.publishPage.includes('<h1 className="sr-only">{input.mode === \'edit\' ? \'编辑职位\' : \'发布职位\'}</h1>')) {
+  violations.push('job-publish-page.tsx must preserve an sr-only h1.');
+}
+
+if (source.jobsBoard.includes('title="职位列表"')) {
+  violations.push('jobs-management-board.tsx must remove the repeated visible page title from the list card.');
+}
+
+if (!source.jobsBoard.includes('<h1 className="sr-only">职位列表</h1>')) {
+  violations.push('jobs-management-board.tsx must preserve an sr-only page heading.');
+}
+
+if (!source.companyPage.includes('pageTitle="企业认证"')) {
+  violations.push('company/page.tsx must align the breadcrumb title to "企业认证".');
+}
+
+if (violations.length > 0) {
+  console.error('Enterprise clickable breadcrumb/title cleanup guard violations found:');
+  for (const violation of violations) {
+    console.error(`- ${violation}`);
+  }
+  process.exit(1);
+}
+
+console.log('Enterprise clickable breadcrumb/title cleanup guard passed.');

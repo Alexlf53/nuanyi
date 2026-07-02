@@ -148,7 +148,6 @@ export function RolesManagementBoard() {
   return (
     <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
       <PageSection
-        breadcrumb={['企业端', '角色管理']}
         title="角色管理"
         description="维护企业端角色、菜单入口和数据范围配置，确保招聘协作按职责分工。"
         primaryAction={{ label: '新增角色', icon: <PlusOutlined /> }}

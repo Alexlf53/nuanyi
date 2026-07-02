@@ -211,13 +211,13 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
             })}
 
             <Card
-              title="职位列表"
               extra={(
                 <Button type="primary" icon={<PlusOutlined />} disabled={!apiReady} onClick={openPublishPage}>
                   发布职位
                 </Button>
               )}
             >
+              <h1 className="sr-only">职位列表</h1>
               <EnterpriseCountTabs
                 activeKey={activePublishTab}
                 items={publishTabItems}
