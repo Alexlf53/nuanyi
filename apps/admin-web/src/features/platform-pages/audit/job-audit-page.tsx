@@ -4,7 +4,7 @@ import { Button, Card, Drawer, Empty, Form, Input, Modal, Space, Spin, Tabs, Typ
 import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
-import { buildAdminTabItems } from '../shared/admin-tabs';
+import { buildAdminTabItems, withAdminTabCounts, type AdminTabCountMap } from '../shared/admin-tabs';
 import {
   ReviewDetailSections,
   ReviewDetailTags,
@@ -180,6 +180,7 @@ function buildJobReviewDetailSections(detail: JobAuditDetail): ReviewDetailSecti
 
 export function JobAuditPage() {
   const [rows, setRows] = useState<JobAuditRow[]>([]);
+  const [tabCounts, setTabCounts] = useState<AdminTabCountMap<JobAuditTabKey>>({});
   const [draftKeyword, setDraftKeyword] = useState('');
   const [submittedKeyword, setSubmittedKeyword] = useState('');
   const [activeTabKey, setActiveTabKey] = useState<JobAuditTabKey>(JOB_AUDIT_DEFAULT_TAB);
@@ -229,13 +230,28 @@ export function JobAuditPage() {
     }
   }, [activeTabKey, messageApi]);
 
+  const refreshTabCounts = useCallback(async () => {
+    try {
+      const allRows = await jobAuditApi.list({ tab: 'all' });
+      setTabCounts({
+        all: allRows.length,
+        pending: allRows.filter((row) => row.auditStatus === 'platform_pending').length,
+        approved: allRows.filter((row) => row.auditStatus === 'approved').length,
+        rejected: allRows.filter((row) => row.auditStatus === 'rejected').length,
+      });
+    } catch {
+      setTabCounts({});
+    }
+  }, []);
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void refreshRows();
+      void refreshTabCounts();
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, [refreshRows]);
+  }, [refreshRows, refreshTabCounts]);
 
   const handleTabChange = (key: string) => {
     setActiveTabKey(key as JobAuditTabKey);
@@ -350,10 +366,7 @@ export function JobAuditPage() {
         <div className="admin-list-toolbar">
           <Tabs
             activeKey={activeTabKey}
-            items={buildAdminTabItems(jobAuditTabs.map((tab) => ({
-              ...tab,
-              count: tab.key === activeTabKey ? rows.length : undefined,
-            })))}
+            items={buildAdminTabItems(withAdminTabCounts(jobAuditTabs, tabCounts))}
             onChange={handleTabChange}
           />
           <div className="admin-list-filter-row">

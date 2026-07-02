@@ -306,9 +306,18 @@ nextjs-static-indicator-toast-wrapper {
 }
 
 .admin-tab-count {
-  color: inherit;
+  align-items: center;
+  background: #f2f4f7;
+  border: 1px solid #d9dee8;
+  border-radius: 999px;
+  color: #475467;
+  display: inline-flex;
   font-variant-numeric: tabular-nums;
-  font-weight: inherit;
+  font-weight: 600;
+  height: 20px;
+  justify-content: center;
+  min-width: 24px;
+  padding: 0 7px;
 }
 
 .admin-list-filter-row {
@@ -333,9 +342,8 @@ nextjs-static-indicator-toast-wrapper {
 .admin-table-actions {
   align-items: flex-start;
   display: inline-flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 96px;
+  max-width: 112px;
+  min-width: 112px;
 }
 
 .admin-table-actions .ant-btn-link {
@@ -344,8 +352,15 @@ nextjs-static-indicator-toast-wrapper {
 }
 
 .admin-table-action-row {
-  flex-wrap: nowrap;
-  white-space: nowrap;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  white-space: normal;
+}
+
+.admin-table-action-row .ant-btn-link {
+  flex: 0 0 calc(50% - 4px);
+  justify-content: flex-start;
 }
 
 .admin-status-text {
