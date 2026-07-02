@@ -17,7 +17,7 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前最新本地合并并已推送：`5e6a197 refactor(enterprise-web): split jobs adapter and applications board`。
+3. 当前最新本地合并：`8380903 merge: mp resume edit action bar ux`；本地 `main` 当前领先 `origin/main`，尚未推送。
 4. 本地 `main` 已合入 2026-07-02 简历/投递/线索/面试主线切片：
    - API：面试状态机 foundation、面试动作接口、面试读接口。
    - API：面试读接口已补 scoped repository read model 边界和 Prisma read row-like mapper/query shape，后续真实 Prisma schema/adapter 不再默认依赖 domain 全量扫描。
@@ -28,12 +28,15 @@
    - 企业端：收到的简历真实动作 API、面试九态展示、面试详情 Drawer 与动作壳，`/interviews` 列表与详情已切到面试 read API-first adapter，已补字段缺口 adapter 兜底策略，并接入企业端面试写动作 API。
    - 企业端：`/applications` 与 `/interviews` 已补加载态、空态、失败态、详情重试、动作反馈、防重复和安全中文错误提示守卫。
    - 企业端健康闸口：已拆 jobs adapter 的 contract/api-client/actions/mapper/facade，抽出 applications board 展示配置，并补 jobs/applications 结构 guard。
+   - 企业端职位发布体验：`/jobs` 发布入口已按企业认证状态拦截；新建/编辑职位已迁到 `/jobs/new`、`/jobs/[jobId]/edit` 独立页面；工作地址改为地址选择弹窗 + 新增地址二级弹窗；发布页已按居中定宽和底部冻结操作栏收口。
    - 平台端：投递线索池动作、审核详情/日志/状态 Badge 组件化、残疾人认证审核页壳复用详情/日志/状态组件，残疾人认证真实 API/shared-kernel 缺口 spec、页面壳 polish、线索池动作反馈和 E2E 状态 polish 已入库。
    - 平台端：已补投递线索池和审核壳 MVP 验收守卫/回归清单，锁住线索四态、SLA 标红和残疾人认证 pending shell 边界。
    - 平台端健康闸口：已继续拆分投递线索池 action renderer、detail drawer，并增强 `lead-pool.typecheck.ts` 锁住页面组合新组件、新组件不吸收 API/mock/request/status 定义。
+   - 平台端残疾证审核体验：职位审核页和残疾证审核页 tab 已补数量统计；残疾证审核页标题/菜单/筛选项按验收口径收口；待审核通过/驳回可用性已修；抽屉底部按钮居中冻结；表格操作按钮已走平台统一两列 action row。
    - 小程序：小程序基线、当前简历 API、投递 precheck/create、投递记录刷新、面试状态/消息展示、面试 read API 接入记录/详情/消息展示，并补齐面试详情/消息跳转/空态加载态、求职者接受/拒绝面试动作、投递/面试端内 E2E polish、动作后刷新说明和残疾人认证入口缺口规格/占位守卫。
    - API 健康闸口：已补 source guard 通用 helper、foundation/domain 依赖边界 guard，并将企业邀约面试 pending confirmation interview 构造逻辑命名提取。
    - 小程序健康闸口：已继续拆分 Profile 展示组件，并补可访问性、空态、残疾人认证 pending、页面不直连 API、线索池状态隔离等 source guard。
+   - 小程序简历页体验：主仓当前简历页 `pages/resume/index` 已修复底部吸底操作区、内容安全间距、字段排版和 source guard；用户旧微信开发者工具实际打开的 `.worktrees/codex/mp-job-flow` 中 `pages/resume/edit.vue` 另有单文件修复提交 `0a183e9`，未整枝合入主仓，避免把旧基线大分支混入 `main`。
 5. 合入后验证已通过：
    - `pnpm --filter @nuanyi/shared-kernel typecheck`
    - `pnpm --filter @nuanyi/shared-kernel lint`
@@ -75,7 +78,7 @@
    - `pnpm --filter @nuanyi/mp build`
    - `pnpm --filter @nuanyi/mp build:mp-weixin`
    - `git diff --check`
-6. 当前 `main` 已 push 到 `origin/main`；API 3001 已从主仓重启，`GET /api/v1/health` 返回 200；企业端 3002 已从主仓重启，`/jobs`、`/applications`、`/dashboard` 返回 200；平台端 3003 已从主仓重启，`/leads` 返回 200。小程序主仓微信预览目录已重建：`apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-02 15:56:57 CST`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。
+6. 当前 `main` 尚未 push 到 `origin/main`；合并后已通过 shared-kernel/API/企业端/平台端/小程序的 typecheck/lint/build 关键验证，`DATABASE_URL=postgresql://nuanyi:nuanyi@localhost:5432/nuanyi pnpm exec prisma validate --schema prisma/schema.prisma` 通过。小程序主仓微信预览目录已重建：`apps/mp/dist/build/mp-weixin`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。主测服务需从主仓重启到本次合并后的 `main`。
 
 ## 3. 长期工位
 
