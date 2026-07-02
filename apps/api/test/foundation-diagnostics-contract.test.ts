@@ -51,6 +51,13 @@ function listFiles(directoryPath: string): string[] {
     .filter((filePath) => filePath.endsWith('.ts'));
 }
 
+function assertDiagnosticItemShape(item: DiagnosticItem, expected: DiagnosticItem) {
+  assert.deepEqual(Object.keys(item).sort(), Object.keys(expected).sort());
+  assert.equal(typeof item.key, 'string');
+  assert.equal(['ok', 'degraded', 'failed'].includes(item.status), true);
+  assert.deepEqual(item, expected);
+}
+
 async function runRegistryContract() {
   const registry = createDiagnosticRegistry([
     {
@@ -70,7 +77,8 @@ async function runRegistryContract() {
   ]);
 
   assert.equal(typeof DIAGNOSTIC_REGISTRY, 'symbol');
-  assert.deepEqual(await registry.collect(), [
+  const items = await registry.collect();
+  assert.deepEqual(items, [
     {
       key: 'api.persistence',
       status: 'ok',
@@ -82,6 +90,16 @@ async function runRegistryContract() {
       details: { lagSeconds: 12 },
     },
   ]);
+  assertDiagnosticItemShape(items[0] as DiagnosticItem, {
+    key: 'api.persistence',
+    status: 'ok',
+    details: { mode: 'memory' },
+  });
+  assertDiagnosticItemShape(items[1] as DiagnosticItem, {
+    key: 'api.queue',
+    status: 'degraded',
+    details: { lagSeconds: 12 },
+  });
 }
 
 async function runResumeLeadPersistenceDiagnosticContract() {
@@ -93,7 +111,8 @@ async function runResumeLeadPersistenceDiagnosticContract() {
     readFallbackReason: 'persistence mode forces memory',
     writeFallbackReason: 'persistence mode forces memory',
   });
-  assert.deepEqual(await memoryProvider.collect(), {
+  const memoryItem = await memoryProvider.collect();
+  assertDiagnosticItemShape(memoryItem, {
     key: RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
     status: 'degraded',
     details: {
@@ -112,7 +131,7 @@ async function runResumeLeadPersistenceDiagnosticContract() {
     readProvider: 'prisma',
     writeProvider: 'prisma',
   });
-  assert.deepEqual(await autoProvider.collect(), {
+  assertDiagnosticItemShape(await autoProvider.collect(), {
     key: RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
     status: 'ok',
     details: {
@@ -129,7 +148,7 @@ async function runResumeLeadPersistenceDiagnosticContract() {
     readProvider: 'prisma',
     writeProvider: 'prisma',
   });
-  assert.deepEqual(await prismaProvider.collect(), {
+  assertDiagnosticItemShape(await prismaProvider.collect(), {
     key: RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
     status: 'ok',
     details: {
@@ -140,7 +159,7 @@ async function runResumeLeadPersistenceDiagnosticContract() {
     },
   });
 
-  const registry = createDiagnosticRegistry(createRootDiagnosticProviders({
+  const rootProviders = createRootDiagnosticProviders({
     resumeLeadPersistence: {
       mode: 'auto',
       databaseUrlConfigured: true,
@@ -148,8 +167,12 @@ async function runResumeLeadPersistenceDiagnosticContract() {
       writeProvider: 'prisma',
       readFallbackReason: 'read Prisma delegates are incomplete',
     },
-  }));
-  assert.deepEqual(await registry.collect(), [
+  });
+  assert.equal(rootProviders.length, 1);
+
+  const registry = createDiagnosticRegistry(rootProviders);
+  const rootItems = await registry.collect();
+  assert.deepEqual(rootItems, [
     {
       key: RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
       status: 'degraded',
@@ -162,6 +185,17 @@ async function runResumeLeadPersistenceDiagnosticContract() {
       },
     },
   ]);
+  assertDiagnosticItemShape(rootItems[0] as DiagnosticItem, {
+    key: RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
+    status: 'degraded',
+    details: {
+      mode: 'auto',
+      databaseUrlConfigured: true,
+      readProvider: 'memory',
+      writeProvider: 'prisma',
+      readFallbackReason: 'read Prisma delegates are incomplete',
+    },
+  });
 }
 
 function runFoundationDependencyContract() {
@@ -223,7 +257,8 @@ async function runHealthCompatibilityContract() {
     ],
   });
 
-  assert.deepEqual(await controller.getHealth(), {
+  const health = await controller.getHealth();
+  assert.deepEqual(health, {
     ok: true,
     service: 'nuanyi-api',
     sampleStatus: 'submitted',
@@ -240,13 +275,27 @@ async function runHealthCompatibilityContract() {
       },
     ],
   });
+  assertDiagnosticItemShape(health.diagnostics[0] as DiagnosticItem, {
+    key: RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
+    status: 'degraded',
+    details: {
+      mode: 'auto',
+      databaseUrlConfigured: false,
+      readProvider: 'memory',
+      writeProvider: 'memory',
+    },
+  });
 
   const failedController = new HealthController({
     collect: async () => {
       throw new Error('diagnostics unavailable');
     },
   });
-  assert.deepEqual(await failedController.getHealth(), {
+  const failedHealth = await failedController.getHealth();
+  assert.equal(failedHealth.ok, true);
+  assert.equal(failedHealth.service, 'nuanyi-api');
+  assert.equal(failedHealth.sampleStatus, 'submitted');
+  assert.deepEqual(failedHealth, {
     ok: true,
     service: 'nuanyi-api',
     sampleStatus: 'submitted',
@@ -259,6 +308,13 @@ async function runHealthCompatibilityContract() {
         },
       },
     ],
+  });
+  assertDiagnosticItemShape(failedHealth.diagnostics[0] as DiagnosticItem, {
+    key: 'foundation.diagnostics',
+    status: 'degraded',
+    details: {
+      reason: 'diagnostics collect failed',
+    },
   });
 }
 
