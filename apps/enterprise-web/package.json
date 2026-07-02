@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint . && node ./scripts/verify-time-filter-standard.mjs && node ./scripts/verify-resume-field-dictionary-align.mjs && node ./scripts/verify-application-actions-boundary.mjs && node ./scripts/verify-interview-status-align.mjs && node ./scripts/verify-resume-interview-acceptance-guard.mjs && node ./scripts/verify-applications-interviews-e2e-ux-polish.mjs && node ./scripts/verify-resume-adapter-cr-fix.mjs && node ./scripts/verify-jobs-board-cleanup.mjs",
+    "lint": "eslint . && node ./scripts/verify-time-filter-standard.mjs && node ./scripts/verify-resume-field-dictionary-align.mjs && node ./scripts/verify-application-actions-boundary.mjs && node ./scripts/verify-interview-status-align.mjs && node ./scripts/verify-resume-interview-acceptance-guard.mjs && node ./scripts/verify-applications-interviews-e2e-ux-polish.mjs && node ./scripts/verify-resume-adapter-cr-fix.mjs && node ./scripts/verify-jobs-board-cleanup.mjs && node ./scripts/verify-jobs-applications-structure.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

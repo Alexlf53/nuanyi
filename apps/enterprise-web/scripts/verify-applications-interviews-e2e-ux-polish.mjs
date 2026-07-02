@@ -5,6 +5,7 @@ const workspaceRoot = process.cwd();
 
 const files = [
   'src/features/enterprise-pages/applications-management-board.tsx',
+  'src/features/enterprise-pages/applications-management-board.config.tsx',
   'src/features/enterprise-pages/interviews-management-board.tsx',
   'src/features/enterprise-pages/interviews/interviews-management-board.config.tsx',
   'src/features/enterprise-pages/applications/delivery-management-adapter.ts',
@@ -21,6 +22,7 @@ const fileContents = new Map(
 const violations = [];
 
 const applicationsBoard = fileContents.get('src/features/enterprise-pages/applications-management-board.tsx') ?? '';
+const applicationsBoardConfig = fileContents.get('src/features/enterprise-pages/applications-management-board.config.tsx') ?? '';
 const interviewsBoard = fileContents.get('src/features/enterprise-pages/interviews-management-board.tsx') ?? '';
 const interviewsBoardConfig = fileContents.get('src/features/enterprise-pages/interviews/interviews-management-board.config.tsx') ?? '';
 
@@ -84,7 +86,10 @@ if (!applicationsBoard.includes('runningActionKey')) {
   violations.push('applications page must keep row-scoped action loading state to prevent duplicate clicks.');
 }
 
-if (!applicationsBoard.includes('重新加载') || !applicationsBoard.includes('重试加载')) {
+if (
+  !(applicationsBoard.includes('重新加载') || applicationsBoardConfig.includes('重新加载'))
+  || !(applicationsBoard.includes('重试加载') || applicationsBoardConfig.includes('重试加载'))
+) {
   violations.push('applications page must expose localized retry affordances for list/detail failures.');
 }
 

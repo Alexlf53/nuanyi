@@ -13,9 +13,118 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 jobs 大页面低风险结构拆分 |
-| 当前任务 | `ENTERPRISE-JOBS-BOARD-CONFIG-SPLIT-01` / `ENTERPRISE-JOBS-BOARD-DIALOGS-SPLIT-01` / `ENTERPRISE-JOBS-BOARD-GUARD-01` |
-| 任务状态 | 已抽出 jobs 页面配置、Drawer 视图壳和 lint guard，页面行为与薪资口径不变 |
+| 当前主线 | 企业端 jobs/applications 结构拆分健康闸口 |
+| 当前任务 | `ENTERPRISE-JOBS-ADAPTER-SPLIT-01` / `ENTERPRISE-APPLICATIONS-BOARD-CONFIG-SPLIT-01` / `ENTERPRISE-JOBS-APPLICATIONS-GUARD-01` |
+| 任务状态 | 已拆 jobs adapter api/actions/mapper facade、applications board 展示配置与结构 guard，页面行为和状态/薪资口径未回退 |
+
+## 2026-07-02 `ENTERPRISE-JOBS-ADAPTER-SPLIT-01` / `ENTERPRISE-APPLICATIONS-BOARD-CONFIG-SPLIT-01` / `ENTERPRISE-JOBS-APPLICATIONS-GUARD-01` 企业端 jobs/applications 结构拆分收口
+
+任务状态：已完成；已在企业端固定工位从 `cddfa6b refactor(enterprise-web): split jobs board configs` 基线继续，把 jobs adapter 读写职责拆到 page-local modules，把 applications board 的纯展示配置抽出，并补充 jobs/applications 结构 guard，未混入新业务。
+
+基线：
+
+1. Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+2. 分支：`refactor/enterprise-jobs-applications-guard-20260702`
+3. 本轮从最新本地 `main` / `origin/main` `cddfa6b` 切出干净企业端分支；未在 `main` 直接开发，未叠加旧任务分支。
+
+公共底座判断：
+
+1. 本轮只做企业端低风险结构拆分，不改职位状态机业务口径、不改薪资面议/薪资范围/月数字段口径、不改简历匹配/面试状态机、不接新 API。
+2. 不改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+3. 页面继续不直接 `fetch`、不直接拼 endpoint；jobs/applications 读写仍通过 adapter facade 和 page-local helper。
+4. 继续守住：
+   - `ContinueProcessing/继续处理中` 只能作为 legacy 兼容，不回流为当前展示态。
+   - 不展示平台线索池状态 `pending_assignment/pending_follow/following/completed` 或中文 `待分配/待跟进/跟进中/已完单`。
+   - 不引入 `no_show/爽约/已爽约`。
+
+当前已完成改动：
+
+1. 拆出 jobs adapter page-local 模块：
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs/job-contract.ts`
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs/job-api-client.ts`
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs/job-actions.ts`
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs/job-mapper.ts`
+   - `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts`
+2. jobs adapter 职责收口：
+   - `job-api-client.ts` 承接 read source、baseUrl/header、列表/详情读取和错误文案归一化。
+   - `job-actions.ts` 承接保存草稿、提审、上下架、删除等 action request 构造与执行。
+   - `job-mapper.ts` 承接 DTO 到 view model/draft 的 mapper、salary range 归一化、action normalize。
+   - `job-management-adapter.ts` 保留 facade/source 选择、mock source 与页面兼容导出。
+3. `job-management-adapter.ts` 行数变化：
+   - 基线 `cddfa6b`：`892` 行
+   - 本轮收口后：`407` 行
+4. 抽出 applications board 纯展示配置：
+   - `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.config.tsx`
+   - 收拢：
+     - summary cards
+     - 筛选区表单
+     - columns
+     - 空态/错误重试 affordance
+     - 详情 Drawer 展示块
+     - 中文安全错误 helper / action loading key helper
+5. `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.tsx`
+   - 页面保留数据加载、Drawer 状态、action handler、error/loading state。
+   - 主文件行数从 `619` 行降到 `232` 行。
+   - 页面继续显式消费 `deliveryResumeFieldLabels`，字段字典口径未回退。
+6. 新增/补强 jobs/applications 结构 guard：
+   - `apps/enterprise-web/scripts/verify-jobs-applications-structure.mjs`
+   - 接入 `apps/enterprise-web/package.json` 的 `lint`
+   - 守住：
+     - jobs page 不重新吸收 API request、mapper、salary dictionary
+     - jobs adapter 必须消费 `job-api-client.ts` / `job-actions.ts` / `job-mapper.ts`
+     - applications page 必须消费 `applications-management-board.config.tsx`
+     - applications page 不重新内联状态机、平台线索池状态、`继续处理中`、`爽约/no_show`
+7. 补齐旧守卫以接受 config split 后的新边界：
+   - `apps/enterprise-web/scripts/verify-applications-interviews-e2e-ux-polish.mjs`
+   - 允许 `/applications` 页的“重新加载 / 重试加载”中文 affordance 落在 `applications-management-board.config.tsx`，同时继续要求 page 保留 list/detail error state 和 action loading state。
+
+未触碰：
+
+1. 未改 jobs/applications/interviews 页面业务行为、动作语义或后端契约。
+2. 未改职位薪资 payload、面议逻辑、薪水月数规则、审核/上下架/删除流程。
+3. 未改简历匹配状态、面试九态、字段字典来源或 adapter action 边界。
+4. 未改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含：
+   - `Enterprise time filter standard guard passed.`
+   - `Enterprise resume field dictionary alignment guard passed.`
+   - `Enterprise application action boundary guard passed.`
+   - `Enterprise interview status alignment guard passed.`
+   - `Enterprise resume/interview acceptance guard passed.`
+   - `Enterprise applications/interviews e2e UX polish guard passed.`
+   - `Enterprise resume adapter CR fix guard passed.`
+   - `Enterprise jobs board cleanup guard passed.`
+   - `Enterprise jobs/applications structure guard passed.`
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/jobs`、`/applications`、`/dashboard`、`/interviews` 路由正常生成。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/jobs` 与 `/applications` 运行时代码，按协议已从当前 worktree 主动启动临时 enterprise-web 服务，而不是复用主测 3002。
+2. 当前 worktree 临时服务：
+   - 命令：`pnpm --filter @nuanyi/enterprise-web exec next dev -p 3102`
+   - 地址：`http://127.0.0.1:3102`
+   - 监听 PID：`32466`
+   - 来源 cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+3. 探活结果：
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/dashboard`：HTTP 200
+4. 依赖状态：
+   - 本轮以结构拆分和路由可用性验收为主；jobs/applications 数据仍按当前企业端 adapter source 选择走 mock/API 模式。
+5. 交付前已停止该临时服务，避免与主测 `3002` 混淆：
+   - 停止方式：终止当前 worktree `next dev -p 3102` 进程
+   - 复查：`lsof -n -P -iTCP:3102 -sTCP:LISTEN` 无监听结果
+
+风险和后续：
+
+1. `job-management-adapter.ts` 仍保留 mock source、source dispatch 和 facade 导出；后续若继续拆 mock/source strategy，应单开更小切片，不要在本刀继续扩范围。
+2. `applications-management-board.config.tsx` 当前同时承载 summary/filter/columns/detail 几类展示配置；后续若还需继续降文件复杂度，可再拆 `columns` / `detail` 子模块，但本轮先控制范围。
+3. 本轮为了兼容既有字段字典 guard，`applications-management-board.tsx` 继续显式消费 `deliveryResumeFieldLabels` 并把它传给 config helper；这是有意保留的 page-to-config contract，不是回退为页面散落硬编码。
+4. 如老梁后续继续收口 jobs/applications 大页面，可沿用本轮 page-local module + structure guard 模式，不要再把 API/client/request/status meta 逻辑塞回页面主文件。
 
 ## 2026-07-02 `ENTERPRISE-JOBS-BOARD-CONFIG-SPLIT-01` / `ENTERPRISE-JOBS-BOARD-DIALOGS-SPLIT-01` / `ENTERPRISE-JOBS-BOARD-GUARD-01` 企业端 jobs 大页面结构拆分
 
