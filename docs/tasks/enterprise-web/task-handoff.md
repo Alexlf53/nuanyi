@@ -13,9 +13,85 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 delivery adapter api/actions 拆分 |
-| 当前任务 | `ENTERPRISE-DELIVERY-ADAPTER-SPLIT-API-MAPPER-ACTIONS-01` |
-| 任务状态 | 已抽出 delivery api client 与 actions，adapter 继续保持 facade，页面行为不变 |
+| 当前主线 | 企业端 interview adapter api/actions 拆分 |
+| 当前任务 | `ENTERPRISE-INTERVIEW-ADAPTER-SPLIT-API-MAPPER-ACTIONS-01` |
+| 任务状态 | 已抽出 interview api client 与 actions，adapter 继续保持 facade，页面行为不变 |
+
+## 2026-07-02 `ENTERPRISE-INTERVIEW-ADAPTER-SPLIT-API-MAPPER-ACTIONS-01` 企业端 interview adapter api/actions 拆分
+
+任务状态：已完成；已把企业端面试 adapter 的 API client、action execution 与 mock fallback 责任拆出，adapter 收口为 facade/source 选择。
+
+基线：
+
+1. Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+2. 分支：`refactor/enterprise-interview-adapter-split-api-mapper-actions-20260702`
+3. 本轮基于上一刀 `af373f0 refactor(enterprise-web): split delivery adapter api and actions` 继续做 stacked branch；老梁集成顺序需先纳入 mapper 拆分，再纳入 delivery api/actions，再纳入本刀 interview api/actions。
+
+公共底座判断：
+
+1. 本轮只做企业端低风险结构拆分，不改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+2. 不改面试九态、简历匹配状态、再次邀约最小兼容口径，不引入 `no_show/爽约/已爽约`。
+3. `findMockInterviewDetail` 继续只留在 `interview-mapper.ts` 内做 API 字段缺口 fallback，不散落在 api-client/actions/facade。
+
+当前已完成改动：
+
+1. 新增企业端 interview API client 文件：
+   - `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-api-client.ts`
+   - 收拢：
+     - `getInterviewReadSource`
+     - `ensureEnterpriseInterviewSessionContext`
+     - `buildEnterpriseInterviewApiListQuery`
+     - `requestEnterpriseInterviewApi`
+     - `listInterviewRecordsFromApi`
+     - `getInterviewDetailFromApi`
+     - baseUrl、header、read error 归一化
+2. 新增企业端 interview actions 文件：
+   - `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-actions.ts`
+   - 收拢：
+     - `getInterviewActionRequestPath`
+     - `buildInterviewActionRequest`
+     - `getInterviewActionExecutionReadiness`
+     - `executeEnterpriseInterviewAction`
+     - action env gate、request body、success/error 提示
+3. `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-management-adapter.ts`
+   - 收口为 facade：保留 `createEnterpriseInterviewSessionContext`、source 分发与 mock/api 分流。
+   - 通过 re-export 对外暴露 contract/policy/mapper/api-client/actions 所需入口，页面 import 不变。
+   - 文件行数从上一刀的 `480` 行降到本刀的 `101` 行。
+4. 守卫同步适配新模块边界：
+   - `apps/enterprise-web/scripts/verify-interview-status-align.mjs`
+   - 现在显式接受 `interview-actions.ts` 承接 action env gate/request path/execution，接受 `interview-api-client.ts` 承接 read source 和 API client，继续要求 mock detail fallback 只留在 `interview-mapper.ts`。
+
+未触碰：
+
+1. 未改 `/interviews` 页面交互、详情 Drawer、动作结果语义或 reinvite 最小兼容边界。
+2. 未改 `/applications`、`/dashboard` 页面交互。
+3. 未改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；输出：
+   - `Enterprise time filter standard guard passed.`
+   - `Enterprise resume field dictionary alignment guard passed.`
+   - `Enterprise application action boundary guard passed.`
+   - `Enterprise interview status alignment guard passed.`
+   - `Enterprise resume/interview acceptance guard passed.`
+   - `Enterprise applications/interviews e2e UX polish guard passed.`
+   - `Enterprise resume adapter CR fix guard passed.`
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/interviews`、`/applications`、`/dashboard` 路由正常生成。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只做 interview adapter 结构拆分，未新增页面行为或路由变更。
+2. 当前交付以 typecheck/lint/build/guard 为主；未单独重启企业端服务。
+3. 若老梁需要基于本刀单独验收 `/interviews` 页面，再按主测或当前 worktree 服务流程重启即可。
+
+风险和后续：
+
+1. `interview-api-client.ts` / `interview-actions.ts` 已独立，但 interview facade 仍承担 source 分发；后续若继续抽 mock/source strategy，应单开更小切片。
+2. 大页面仍有列配置、筛选配置和 summary 区块可以做低风险抽离；这属于下一刀页面清理任务。
+3. 本刀未改变状态机、字段字典、面试 gap policy 或 again invite 契约边界，后续 guard 仍需继续锁住这些规则。
 
 ## 2026-07-02 `ENTERPRISE-DELIVERY-ADAPTER-SPLIT-API-MAPPER-ACTIONS-01` 企业端 delivery adapter api/actions 拆分
 

@@ -1,34 +1,28 @@
 import {
-  type InterviewActionRequestDto,
-  type InterviewActionResultDto,
-  type EnterpriseInterviewDetailDto,
-  type EnterpriseInterviewListItemDto,
   type EnterpriseSession,
-  type PageResponseDto,
-  type ReinviteEnterpriseApplicationInterviewResultDto,
 } from '@nuanyi/shared-kernel';
 import {
   getMockInterviewDetail,
   listMockInterviewRecords,
-  waitForMockLatency,
 } from './interview-mock';
 
 import type {
   EnterpriseInterviewSessionContext,
-  ExecutableInterviewActionKey,
-  InterviewActionFeedback,
   InterviewDetail,
   InterviewListQuery,
   InterviewRecord,
 } from './interview-contract';
 import {
-  getInterviewActionDescriptors,
-} from './interview-policy';
-import {
-  fromEnterpriseInterviewDetailDto,
-  fromEnterpriseInterviewListItemDto,
   matchesInterviewQuery,
 } from './interview-mapper';
+import {
+  ensureEnterpriseInterviewSessionContext,
+  getInterviewDetailFromApi,
+  getInterviewReadSource,
+  listInterviewRecordsFromApi,
+} from './interview-api-client';
+import {
+} from './interview-actions';
 
 export type {
   EnterpriseInterviewSessionContext,
@@ -61,68 +55,17 @@ export {
 } from './interview-policy';
 export { interviewRecentTimelineItems } from './interview-mock';
 export { mapEnterpriseInterviewDtoForTypecheck } from './interview-mapper';
-
-interface InterviewApiResponse<T> {
-  success: boolean;
-  data?: T;
-  error?: {
-    code?: string;
-    message?: string;
-    details?: unknown;
-  };
-}
-
-const interviewApiSource =
-  process.env.NEXT_PUBLIC_ENTERPRISE_INTERVIEW_API_SOURCE === 'mock' ? 'mock' : 'api';
-
-const interviewApiBaseUrl = normalizeClientApiBaseUrl(
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
-);
-
-const interviewActionEnabledEnvKey = 'NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED';
-const interviewActionApiEnabled =
-  process.env.NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED === 'true';
-
-const enterpriseSessionHeaders = {
-  companyId: 'x-enterprise-session-company-id',
-  accountId: 'x-enterprise-session-account-id',
-} as const;
-
-const interviewActionEndpointMap: Record<ExecutableInterviewActionKey, string> = {
-  cancel_invitation: 'cancel',
-  mark_pending_interview: 'mark-pending-interview',
-  mark_completed: 'complete',
-  mark_passed: 'mark-passed',
-  mark_not_passed: 'mark-not-passed',
-  reinvite: 'reinvite',
-};
-
-const interviewActionPrepareOnlyMessageMap: Record<ExecutableInterviewActionKey, string> = {
-  cancel_invitation: '取消邀约待 API 开关启用',
-  mark_pending_interview: '转待面试待 API 开关启用',
-  mark_completed: '标记已完成待 API 开关启用',
-  mark_passed: '面试通过待 API 开关启用',
-  mark_not_passed: '暂未通过待 API 开关启用',
-  reinvite: '再次邀约待 API 开关启用',
-};
-
-const interviewActionRuntimeUnavailableMessageMap: Record<ExecutableInterviewActionKey, string> = {
-  cancel_invitation: '取消邀约暂未接入，请稍后再试',
-  mark_pending_interview: '转待面试暂未接入，请稍后再试',
-  mark_completed: '标记已完成暂未接入，请稍后再试',
-  mark_passed: '面试通过暂未接入，请稍后再试',
-  mark_not_passed: '暂未通过暂未接入，请稍后再试',
-  reinvite: '再次邀约暂未接入，请稍后再试',
-};
-
-const interviewActionSuccessMessageMap: Record<ExecutableInterviewActionKey, string> = {
-  cancel_invitation: '已取消邀约',
-  mark_pending_interview: '已转为待面试',
-  mark_completed: '已标记为已完成',
-  mark_passed: '已记录为面试通过',
-  mark_not_passed: '已记录为暂未通过',
-  reinvite: '已再次发起面试邀约',
-};
+export {
+  buildEnterpriseInterviewApiListQuery,
+  getInterviewReadSource,
+} from './interview-api-client';
+export {
+  buildInterviewActionRequest,
+  executeEnterpriseInterviewAction,
+  getInterviewActionExecutionReadiness,
+  getInterviewActionRequestPath,
+  interviewActionEnabledEnvKey,
+} from './interview-actions';
 
 export function createEnterpriseInterviewSessionContext(
   session: EnterpriseSession,
@@ -137,7 +80,7 @@ export async function listInterviewRecords(
   query: InterviewListQuery = {},
   sessionContext?: EnterpriseInterviewSessionContext,
 ): Promise<InterviewRecord[]> {
-  if (interviewApiSource === 'api') {
+  if (getInterviewReadSource() === 'api') {
     ensureEnterpriseInterviewSessionContext(sessionContext);
     return listInterviewRecordsFromApi(query, sessionContext);
   }
@@ -149,330 +92,10 @@ export async function getInterviewDetail(
   interviewId: string,
   sessionContext?: EnterpriseInterviewSessionContext,
 ): Promise<InterviewDetail> {
-  if (interviewApiSource === 'api') {
+  if (getInterviewReadSource() === 'api') {
     ensureEnterpriseInterviewSessionContext(sessionContext);
-    const detail = await requestEnterpriseInterviewApi<EnterpriseInterviewDetailDto>(
-      `/enterprise/interviews/${interviewId}`,
-      {
-        method: 'GET',
-        cache: 'no-store',
-        sessionContext,
-      },
-    );
-    return fromEnterpriseInterviewDetailDto(detail);
+    return getInterviewDetailFromApi(interviewId, sessionContext);
   }
 
   return getMockInterviewDetail(interviewId);
-}
-
-export function getInterviewReadSource(): 'api' | 'mock' {
-  return interviewApiSource;
-}
-
-export function getInterviewActionRequestPath(
-  interviewId: string,
-  actionKey: ExecutableInterviewActionKey,
-): string {
-  return `/enterprise/interviews/${interviewId}/actions/${interviewActionEndpointMap[actionKey]}`;
-}
-
-export function buildInterviewActionRequest(
-  interviewId: string,
-  actionKey: ExecutableInterviewActionKey,
-): {
-  path: string;
-  method: 'POST';
-  body: InterviewActionRequestDto;
-} {
-  return {
-    path: getInterviewActionRequestPath(interviewId, actionKey),
-    method: 'POST',
-    body: buildInterviewActionRequestBody(actionKey),
-  };
-}
-
-export function getInterviewActionExecutionReadiness(): {
-  apiMode: boolean;
-  actionApiEnabled: boolean;
-  canExecute: boolean;
-  envKey: string;
-} {
-  return {
-    apiMode: interviewApiSource === 'api',
-    actionApiEnabled: interviewActionApiEnabled,
-    canExecute: interviewApiSource === 'api' && interviewActionApiEnabled,
-    envKey: interviewActionEnabledEnvKey,
-  };
-}
-
-export async function executeEnterpriseInterviewAction(
-  interview: Pick<InterviewRecord, 'interviewId' | 'status'>,
-  actionKey: ExecutableInterviewActionKey,
-  sessionContext?: EnterpriseInterviewSessionContext,
-): Promise<InterviewActionFeedback> {
-  const actionDescriptor = getInterviewActionDescriptors(interview.status).find((item) => item.key === actionKey);
-  if (!actionDescriptor) {
-    return {
-      actionKey,
-      ok: false,
-      actionExecuted: false,
-      message: '当前状态暂不可执行该操作',
-    };
-  }
-
-  if (actionDescriptor.disabled) {
-    return {
-      actionKey,
-      ok: false,
-      actionExecuted: false,
-      message: actionDescriptor.disabledReason || '当前状态暂不可执行该操作',
-    };
-  }
-
-  if (interviewApiSource !== 'api') {
-    await waitForMockLatency();
-    return {
-      actionKey,
-      ok: false,
-      actionExecuted: false,
-      message: interviewActionPrepareOnlyMessageMap[actionKey],
-    };
-  }
-
-  if (!interviewActionApiEnabled) {
-    return {
-      actionKey,
-      ok: false,
-      actionExecuted: false,
-      message: `${interviewActionRuntimeUnavailableMessageMap[actionKey]}（需开启 ${interviewActionEnabledEnvKey}）`,
-    };
-  }
-
-  try {
-    ensureEnterpriseInterviewSessionContext(sessionContext);
-    const request = buildInterviewActionRequest(interview.interviewId, actionKey);
-    const result = actionKey === 'reinvite'
-      ? await requestEnterpriseInterviewApi<ReinviteEnterpriseApplicationInterviewResultDto>(request.path, {
-        method: request.method,
-        body: JSON.stringify(request.body),
-        cache: 'no-store',
-        sessionContext,
-      })
-      : await requestEnterpriseInterviewApi<InterviewActionResultDto>(request.path, {
-        method: request.method,
-        body: JSON.stringify(request.body),
-        cache: 'no-store',
-        sessionContext,
-      });
-
-    const nextInterview = resolveInterviewActionResult(result);
-
-    return {
-      actionKey,
-      ok: true,
-      actionExecuted: true,
-      message: interviewActionSuccessMessageMap[actionKey],
-      nextInterviewId: nextInterview.interviewId,
-      interviewStatus: nextInterview.status,
-    };
-  } catch (error) {
-    return {
-      actionKey,
-      ok: false,
-      actionExecuted: false,
-      message: error instanceof Error ? toReadableEnterpriseInterviewActionError(error.message) : '操作失败',
-    };
-  }
-}
-
-function ensureEnterpriseInterviewSessionContext(
-  sessionContext: EnterpriseInterviewSessionContext | undefined,
-): asserts sessionContext is EnterpriseInterviewSessionContext {
-  if (!sessionContext?.companyId || !sessionContext.accountId) {
-    throw new Error('企业登录态失效，请重新登录后再查看面试');
-  }
-}
-
-async function listInterviewRecordsFromApi(
-  query: InterviewListQuery,
-  sessionContext: EnterpriseInterviewSessionContext,
-): Promise<InterviewRecord[]> {
-  const queryParams = buildEnterpriseInterviewApiListQuery(query);
-  const data = await requestEnterpriseInterviewApi<PageResponseDto<EnterpriseInterviewListItemDto>>(
-    `/enterprise/interviews?${queryParams.toString()}`,
-    {
-      method: 'GET',
-      cache: 'no-store',
-      sessionContext,
-    },
-  );
-
-  return data.items
-    .map(fromEnterpriseInterviewListItemDto)
-    .filter((record) => matchesInterviewQuery(record, query));
-}
-
-export function buildEnterpriseInterviewApiListQuery(query: InterviewListQuery): URLSearchParams {
-  const queryParams = new URLSearchParams({
-    page: '1',
-    pageSize: '50',
-    _: String(Date.now()),
-  });
-
-  appendTrimmedQueryParam(queryParams, 'keyword', query.keyword);
-  appendSelectQueryParam(queryParams, 'status', query.status);
-
-  return queryParams;
-}
-
-async function requestEnterpriseInterviewApi<T>(
-  path: string,
-  init: RequestInit & { sessionContext: EnterpriseInterviewSessionContext },
-): Promise<T> {
-  const { sessionContext, ...requestInit } = init;
-  const response = await fetch(resolveEnterpriseInterviewApiUrl(path), {
-    ...requestInit,
-    headers: {
-      'content-type': 'application/json',
-      [enterpriseSessionHeaders.companyId]: sessionContext.companyId,
-      [enterpriseSessionHeaders.accountId]: sessionContext.accountId,
-      ...requestInit.headers,
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error(await resolveEnterpriseInterviewApiErrorMessage(response));
-  }
-
-  const payload = await response.json() as InterviewApiResponse<T>;
-  if (!payload.success) {
-    throw new Error(toReadableEnterpriseInterviewApiError(payload.error?.message ?? '面试接口返回失败'));
-  }
-  if (payload.data === undefined) {
-    throw new Error('面试接口缺少 data 字段');
-  }
-
-  return payload.data;
-}
-
-function resolveInterviewActionResult(
-  result: InterviewActionResultDto | ReinviteEnterpriseApplicationInterviewResultDto,
-) {
-  return 'previousInterview' in result ? result.interview : result.interview;
-}
-
-function buildInterviewActionRequestBody(actionKey: ExecutableInterviewActionKey): InterviewActionRequestDto {
-  switch (actionKey) {
-    case 'cancel_invitation':
-    case 'mark_pending_interview':
-    case 'mark_completed':
-    case 'mark_passed':
-    case 'mark_not_passed':
-    case 'reinvite':
-      return {};
-    default:
-      return {};
-  }
-}
-
-function appendTrimmedQueryParam(queryParams: URLSearchParams, key: string, value: string | undefined): boolean {
-  const normalizedValue = value?.trim();
-  if (!normalizedValue) {
-    return false;
-  }
-
-  queryParams.set(key, normalizedValue);
-  return true;
-}
-
-function appendSelectQueryParam(
-  queryParams: URLSearchParams,
-  key: string,
-  value: string | 'all' | undefined,
-): boolean {
-  if (!value || value === 'all') {
-    return false;
-  }
-
-  queryParams.set(key, value);
-  return true;
-}
-
-function normalizeClientApiBaseUrl(value: string | undefined): string {
-  if (!value) {
-    return '';
-  }
-
-  const baseUrl = value.replace(/\/$/, '');
-  if (baseUrl.endsWith('/api/v1')) {
-    return baseUrl;
-  }
-
-  return baseUrl.endsWith('/api') ? `${baseUrl}/v1` : `${baseUrl}/api/v1`;
-}
-
-function resolveEnterpriseInterviewApiUrl(path: string): string {
-  const apiPath = path.startsWith('/') ? path : `/${path}`;
-  return interviewApiBaseUrl ? `${interviewApiBaseUrl}${apiPath}` : `/api/v1${apiPath}`;
-}
-
-async function resolveEnterpriseInterviewApiErrorMessage(response: Response): Promise<string> {
-  try {
-    const payload = await response.json() as { message?: string; error?: { message?: string } };
-    return toReadableEnterpriseInterviewApiError(
-      payload.error?.message ?? payload.message ?? `面试接口请求失败：${response.status}`,
-    );
-  } catch {
-    return `面试接口请求失败：${response.status}`;
-  }
-}
-
-function toReadableEnterpriseInterviewApiError(message: string): string {
-  const normalizedMessage = message.toLowerCase();
-  if (
-    normalizedMessage.includes('internal server error')
-    || normalizedMessage.includes('failed to fetch')
-    || message.includes('500')
-  ) {
-    return '系统错误';
-  }
-
-  if (message.includes('scope') || message.includes('登录态')) {
-    return '请重新登录';
-  }
-
-  if (message.includes('not found') || message.includes('404')) {
-    return '面试不存在';
-  }
-
-  return '加载失败';
-}
-
-function toReadableEnterpriseInterviewActionError(message: string): string {
-  const normalizedMessage = message.toLowerCase();
-  if (
-    normalizedMessage.includes('internal server error')
-    || normalizedMessage.includes('failed to fetch')
-    || message.includes('500')
-  ) {
-    return '系统错误';
-  }
-
-  if (message.includes('scope') || message.includes('登录态')) {
-    return '请重新登录';
-  }
-
-  if (message.includes('not found') || message.includes('404')) {
-    return '面试不存在';
-  }
-
-  if (message.includes('transition is not available') || message.includes('reinvite is not available')) {
-    return '当前状态暂不可执行该操作';
-  }
-
-  if (message.includes('Invalid interview status')) {
-    return '面试状态异常，请刷新后重试';
-  }
-
-  return '操作失败';
 }

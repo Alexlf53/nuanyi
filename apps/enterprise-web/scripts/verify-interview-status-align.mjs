@@ -10,6 +10,14 @@ const adapterFilePath = path.join(
   workspaceRoot,
   'src/features/enterprise-pages/interviews/interview-management-adapter.ts',
 );
+const apiClientFilePath = path.join(
+  workspaceRoot,
+  'src/features/enterprise-pages/interviews/interview-api-client.ts',
+);
+const actionsFilePath = path.join(
+  workspaceRoot,
+  'src/features/enterprise-pages/interviews/interview-actions.ts',
+);
 const mockFilePath = path.join(
   workspaceRoot,
   'src/features/enterprise-pages/interviews/interview-mock.ts',
@@ -18,11 +26,18 @@ const policyFilePath = path.join(
   workspaceRoot,
   'src/features/enterprise-pages/interviews/interview-policy.ts',
 );
+const mapperFilePath = path.join(
+  workspaceRoot,
+  'src/features/enterprise-pages/interviews/interview-mapper.ts',
+);
 
 const boardFileContent = fs.readFileSync(boardFilePath, 'utf8');
 const adapterFileContent = fs.readFileSync(adapterFilePath, 'utf8');
+const apiClientFileContent = fs.readFileSync(apiClientFilePath, 'utf8');
+const actionsFileContent = fs.readFileSync(actionsFilePath, 'utf8');
 const mockFileContent = fs.readFileSync(mockFilePath, 'utf8');
 const policyFileContent = fs.readFileSync(policyFilePath, 'utf8');
+const mapperFileContent = fs.readFileSync(mapperFilePath, 'utf8');
 
 const forbiddenStatusTokens = [
   '企业待确认',
@@ -122,16 +137,36 @@ if (
   violations.push('src/features/enterprise-pages/interviews/interview adapter/policy must expose reinvite form gap policy.');
 }
 
-if (!adapterFileContent.includes('NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED')) {
-  violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: adapter must keep the documented interview action env gate.');
+if (
+  !adapterFileContent.includes("from './interview-actions'")
+  || !actionsFileContent.includes('NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED')
+) {
+  violations.push('src/features/enterprise-pages/interviews/interview adapter/actions must keep the documented interview action env gate.');
 }
 
-if (!adapterFileContent.includes('export async function executeEnterpriseInterviewAction')) {
-  violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: adapter must own interview action execution.');
+if (
+  !adapterFileContent.includes("from './interview-actions'")
+  || !actionsFileContent.includes('export async function executeEnterpriseInterviewAction')
+) {
+  violations.push('src/features/enterprise-pages/interviews/interview adapter/actions must own interview action execution.');
 }
 
-if (!adapterFileContent.includes('export function getInterviewActionRequestPath')) {
-  violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: adapter must own interview action request paths.');
+if (
+  !adapterFileContent.includes("from './interview-actions'")
+  || !actionsFileContent.includes('export function getInterviewActionRequestPath')
+) {
+  violations.push('src/features/enterprise-pages/interviews/interview adapter/actions must own interview action request paths.');
+}
+
+if (
+  !adapterFileContent.includes("from './interview-api-client'")
+  || !apiClientFileContent.includes('export function getInterviewReadSource')
+) {
+  violations.push('src/features/enterprise-pages/interviews/interview adapter/api-client must own read source and API client boundary.');
+}
+
+if (!mapperFileContent.includes("findMockInterviewDetail(interviewId)")) {
+  violations.push('src/features/enterprise-pages/interviews/interview-mapper.ts: mock detail fallback must stay inside mapper for API field gaps.');
 }
 
 if (violations.length > 0) {
