@@ -3,6 +3,7 @@
 import { Button, Card, Drawer, Empty, Form, Input, Modal, Space, Spin, Tabs, Typography, message } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminStatusBadge } from '../shared/admin-status-badge';
 import { buildAdminTabItems } from '../shared/admin-tabs';
 import {
   ReviewDetailSections,
@@ -18,7 +19,7 @@ import {
   canApproveJob,
   canRejectJob,
   jobAuditApi,
-  jobAuditStatusLabelMap,
+  jobAuditStatusMetaMap,
   jobListingStatusLabelMap,
 } from './job-audit-api';
 import type { JobAuditDetail, JobAuditLogDetail, JobAuditRow, JobAuditTabKey } from './job-audit-api';
@@ -141,7 +142,7 @@ function renderJobDetailValue(detail: JobAuditDetail, field: JobDetailField) {
   const value = detail[field.key];
 
   if (field.key === 'auditStatus') {
-    return jobAuditStatusLabelMap[detail.auditStatus];
+    return <AdminStatusBadge {...jobAuditStatusMetaMap[detail.auditStatus]} />;
   }
 
   if (field.key === 'listingStatus') {

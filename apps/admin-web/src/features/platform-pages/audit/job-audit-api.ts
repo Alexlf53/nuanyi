@@ -1,6 +1,7 @@
 'use client';
 
 import { AuditStatus, AuditType, auditStatusMeta } from '@nuanyi/shared-kernel';
+import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
 
 export type JobAuditStatus =
   | AuditStatus.PlatformPending
@@ -465,6 +466,17 @@ export const jobAuditStatusLabelMap: Record<JobAuditStatus, string> = {
   [AuditStatus.Approved]: auditStatusMeta[AuditStatus.Approved].label,
   [AuditStatus.Rejected]: auditStatusMeta[AuditStatus.Rejected].label,
   not_audit_task: '非审核任务',
+};
+
+export const jobAuditStatusMetaMap: Record<JobAuditStatus, AdminStatusBadgeMeta> = {
+  [AuditStatus.PlatformPending]: auditStatusMeta[AuditStatus.PlatformPending],
+  [AuditStatus.Approved]: auditStatusMeta[AuditStatus.Approved],
+  [AuditStatus.Rejected]: auditStatusMeta[AuditStatus.Rejected],
+  not_audit_task: {
+    label: '非审核任务',
+    tone: 'muted',
+    description: '该职位当前不是平台审核任务。',
+  },
 };
 
 export const jobListingStatusLabelMap: Record<JobListingStatus, string> = {

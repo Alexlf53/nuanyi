@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 21:10 CST
+更新日期：2026-07-02 10:41 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,99 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端审核日志 Drawer 组件化 |
-| 当前任务 | `ADMIN-REVIEW-LOG-DRAWER-COMPONENTIZE-01` |
-| 任务状态 | 审核日志 Drawer 共享展示组件已抽出并回接企业入驻审核、职位审核，等待老梁集成复核 |
+| 当前主线 | 平台端业务状态 Badge 组件化 |
+| 当前任务 | `ADMIN-STATUS-BADGE-COMPONENTIZE-01` |
+| 任务状态 | 统一状态展示入口已抽出并回接企业入驻审核、职位审核、投递线索池主状态，等待老梁集成复核 |
+
+## ADMIN-STATUS-BADGE-COMPONENTIZE-01 平台端业务状态 Badge 组件化
+
+任务：抽出平台端统一业务状态 Badge/Tag 展示入口，优先回接审核中心和线索池中已稳定的状态展示。本轮只改平台端 `apps/admin-web` 和本 handoff，不改 API、企业端、小程序、shared-kernel、Prisma、根依赖或 lockfile。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`refactor/admin-status-badge-20260702`。
+3. 基线：上一刀 `ADMIN-REVIEW-LOG-DRAWER-COMPONENTIZE-01` 提交 `de7710f`，开工前 worktree clean。
+4. 公共底座判断：本轮涉及状态展示文案/颜色，只消费 shared-kernel meta 或平台端 adapter 已集中映射好的 meta；不新增/修改状态枚举、DTO、权限、流程。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-status-badge.tsx`
+   - 新增 `AdminStatusBadge` 共享展示组件。
+   - 统一 `label/tone/description` 入参，默认使用后台列表要求的“圆点 + 文案”形态。
+   - 支持 `variant="tag"` 供详情字段中仍需弱 Tag 展示的状态使用。
+   - `tone` 映射只在组件内转成平台端视觉 class / AntD Tag color，组件不包含业务状态机。
+   - 保留 `data-admin-status-badge={ADMIN_STATUS_BADGE_COMPONENT}` 稳定 marker。
+2. 企业入驻审核状态回接：
+   - `apps/admin-web/src/features/platform-pages/audit/audit.model.tsx` 新增 `getCompanyOnboardingStatusMeta`，继续优先消费 shared-kernel `auditStatusMeta`，保留原“平台审核通过/平台审核驳回”中文口径。
+   - `company-audit-table.tsx`、`company-detail-page.tsx`、`company-detail-drawer.tsx` 改为消费 `AdminStatusBadge`。
+3. 职位审核状态回接：
+   - `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts` 新增 `jobAuditStatusMetaMap`，审核状态来自 shared-kernel `auditStatusMeta`；`not_audit_task` 作为平台端 adapter 兼容态集中映射为 muted。
+   - `job-audit-table.tsx`、`job-audit-page.tsx` 改为消费 `AdminStatusBadge`。
+4. 投递线索池主状态回接：
+   - `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts` 新增 `leadStatusBadgeMetaMap`，页面改为消费集中 adapter meta。
+   - `leads-page.tsx` 当前状态列改为消费 `AdminStatusBadge`。
+   - `lead-pool.typecheck.ts` 同步守卫主状态 meta 覆盖。
+5. `apps/admin-web/src/features/platform-pages/shared/admin-status-badge.typecheck.ts`
+   - 守卫已回接页面必须消费 `AdminStatusBadge`。
+   - 守卫企业/职位/线索已回接页面不得重新手写状态圆点和本地颜色 props。
+   - 守卫线索池页面不得出现 `no_show/爽约` 禁用状态口径。
+
+状态来源：
+
+1. 企业入驻审核：shared-kernel `auditStatusMeta` + 平台端既有文案补前缀规则。
+2. 职位审核：shared-kernel `auditStatusMeta`；`not_audit_task` 是平台端 adapter 兼容态，集中在 `jobAuditStatusMetaMap`。
+3. 投递线索池主状态：当前 shared-kernel 源码已有 `pending_assignment/following/completed` meta，但 admin-web typecheck 依赖的 shared-kernel dist 尚未同步这些枚举成员；本轮不改 shared-kernel，因此先在 `lead-pool-api.ts` adapter 集中维护 `leadStatusBadgeMetaMap`，页面不散落颜色/文案。
+
+未接范围：
+
+1. `/audit/disability-certifications` 残疾人认证审核页壳仍使用页面壳 mock 状态；真实残疾人认证状态/DTO/API 尚未公共底座收口，本轮不强接，避免发明状态契约。
+2. 简历匹配状态、面试状态当前仍作为普通文本展示，未改业务口径；后续可在 shared-kernel dist/meta 同步后逐步接入 `AdminStatusBadge`。
+3. 风控、设置类页面的风险/配置/日志 tag 多为说明性标签，不属于本轮稳定业务状态回接。
+
+未触碰项：
+
+1. 未改 API、shared-kernel 源码或 dist、企业端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增状态枚举、DTO、权限、流程或真实状态机。
+3. 未改变企业入驻审核、职位审核、线索池的接口调用和业务动作。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3433/audit/company-onboarding/audit-company-1
+curl -I --max-time 5 http://127.0.0.1:3433/audit/job-postings
+curl -I --max-time 5 http://127.0.0.1:3433/leads
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/audit/company-onboarding/[auditTaskId]`、`/audit/job-postings`、`/leads`。
+4. `git diff --check`：通过。
+5. `/audit/company-onboarding/audit-company-1` HTTP 200：通过。
+6. `/audit/job-postings` HTTP 200：通过。
+7. `/leads` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码，已启动临时 admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3433`。
+3. 探活结果：`/audit/company-onboarding/audit-company-1` HTTP 200，`/audit/job-postings` HTTP 200，`/leads` HTTP 200。
+4. 完成探活后临时 dev server 已停止；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
+5. dev server 日志仍有既有 AntD Drawer `width` deprecation warning；本轮未改 Drawer 宽度口径，非 `AdminStatusBadge` 引入。
+
+风险/依赖：
+
+1. shared-kernel 源码与 dist 对线索池新主状态 meta 存在同步缺口；本轮不改 shared-kernel，线索池状态 meta 暂在 adapter 集中兜底。
+2. 残疾人认证状态仍待 API/shared-kernel 公共底座明确，页面壳暂不接共享 Badge。
+3. `AdminStatusBadge` 默认复用既有 `.admin-status-dot-*` CSS；后续跨端 UI 包化时可再决定是否上升为跨端组件。
+
+Git 状态：提交后应保持 `refactor/admin-status-badge-20260702` 分支 clean。
 
 ## ADMIN-REVIEW-LOG-DRAWER-COMPONENTIZE-01 平台端审核日志 Drawer 组件化
 

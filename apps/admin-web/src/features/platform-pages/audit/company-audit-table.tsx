@@ -5,11 +5,11 @@ import Link from 'next/link';
 import type { Key } from 'react';
 import type { ReactNode } from 'react';
 import type { ColumnsType } from 'antd/es/table';
+import { AdminStatusBadge } from '../shared/admin-status-badge';
 import {
   canApproveCompany,
   canRejectCompany,
-  getCompanyOnboardingStatusColor,
-  getCompanyOnboardingStatusLabel,
+  getCompanyOnboardingStatusMeta,
 } from './audit.model';
 import type { CompanyOnboardingReviewRow, CompanyOnboardingReviewStatus } from './audit.model';
 
@@ -43,12 +43,7 @@ export function CompanyAuditTable({
   emptyText,
 }: CompanyAuditTableProps) {
   const renderStatus = (status: CompanyOnboardingReviewStatus) => (
-    <span className="admin-status-text">
-      <span
-        className={`admin-status-dot admin-status-dot-${getCompanyOnboardingStatusColor(status)}`}
-      />
-      <Text strong>{getCompanyOnboardingStatusLabel(status)}</Text>
-    </span>
+    <AdminStatusBadge {...getCompanyOnboardingStatusMeta(status)} strong />
   );
 
   const columns: ColumnsType<CompanyOnboardingReviewRow> = [

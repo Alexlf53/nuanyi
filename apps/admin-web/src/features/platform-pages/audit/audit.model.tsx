@@ -1,6 +1,7 @@
 'use client';
 
 import { AuditStatus, auditStatusMeta } from '@nuanyi/shared-kernel';
+import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
 
 // 企业入驻审核运行时数据只允许来自真实 API；这里仅保留页面展示字段、筛选规则和共享状态 code 映射。
 export type CompanyOnboardingReviewStatus =
@@ -175,21 +176,20 @@ export const companyOnboardingTabs: Array<{ key: CompanyOnboardingTabKey; label:
   { key: 'all', label: '全部' },
 ];
 
-export const companyOnboardingStatusColorMap: Record<CompanyOnboardingReviewStatus, string> = {
-  [AuditStatus.PlatformPending]: 'blue',
-  [AuditStatus.RiskReview]: 'gold',
-  [AuditStatus.Approved]: 'green',
-  [AuditStatus.Rejected]: 'red',
-};
-
-export function getCompanyOnboardingStatusColor(status: CompanyOnboardingReviewStatus) {
-  return companyOnboardingStatusColorMap[status] ?? 'default';
-}
-
 export function getCompanyOnboardingStatusLabel(status: CompanyOnboardingReviewStatus) {
   const label = auditStatusMeta[status]?.label ?? '平台待审核';
 
   return label === '审核通过' || label === '审核驳回' ? `平台${label}` : label;
+}
+
+export function getCompanyOnboardingStatusMeta(status: CompanyOnboardingReviewStatus): AdminStatusBadgeMeta {
+  const meta = auditStatusMeta[status];
+
+  return {
+    label: getCompanyOnboardingStatusLabel(status),
+    tone: meta?.tone ?? 'default',
+    description: meta?.description,
+  };
 }
 
 export function canApproveCompany(status: CompanyOnboardingReviewStatus) {

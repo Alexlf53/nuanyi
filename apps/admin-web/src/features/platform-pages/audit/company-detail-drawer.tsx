@@ -1,12 +1,12 @@
 'use client';
 
 import { Button, Descriptions, Drawer, Space, Spin, Tag, Typography } from 'antd';
+import { AdminStatusBadge } from '../shared/admin-status-badge';
 import {
   canApproveCompany,
   canRejectCompany,
   companyOnboardingDetailSections,
-  getCompanyOnboardingStatusColor,
-  getCompanyOnboardingStatusLabel,
+  getCompanyOnboardingStatusMeta,
 } from './audit.model';
 import type { CompanyOnboardingDetailField, CompanyOnboardingReviewRow } from './audit.model';
 
@@ -63,11 +63,7 @@ function renderDetailValue(
   }
 
   if (field.type === 'status') {
-    return (
-      <Tag color={getCompanyOnboardingStatusColor(company.status)}>
-        {getCompanyOnboardingStatusLabel(company.status)}
-      </Tag>
-    );
+    return <AdminStatusBadge {...getCompanyOnboardingStatusMeta(company.status)} variant="tag" />;
   }
 
   return String(value ?? '无');
@@ -108,9 +104,7 @@ export function CompanyDetailDrawer({
       }
       extra={
         company ? (
-          <Tag color={getCompanyOnboardingStatusColor(company.status)}>
-            {getCompanyOnboardingStatusLabel(company.status)}
-          </Tag>
+          <AdminStatusBadge {...getCompanyOnboardingStatusMeta(company.status)} variant="tag" />
         ) : null
       }
       onClose={onClose}

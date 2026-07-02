@@ -5,6 +5,7 @@ import { Button, Card, Descriptions, Drawer, Empty, Form, Input, Modal, Select, 
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminStatusBadge } from '../shared/admin-status-badge';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
 import {
   LEAD_POOL_API_SOURCE,
@@ -18,7 +19,7 @@ import {
   leadPoolCompletionReasonLabelMap,
   leadPoolWorkflowStatuses,
   leadSourceLabelMap,
-  leadStatusDotClassMap,
+  leadStatusBadgeMetaMap,
   leadStatusLabelMap,
 } from './lead-pool-api';
 import type { LeadPoolDetail, LeadPoolListQuery, LeadPoolRow, LeadPoolStatus } from './lead-pool-api';
@@ -68,12 +69,7 @@ type LeadPoolCompleteFormValues = {
 };
 
 function renderStatus(status: LeadPoolStatus) {
-  return (
-    <span className="admin-status-text">
-      <span className={`admin-status-dot ${leadStatusDotClassMap[status]}`} aria-hidden="true" />
-      <span>{leadStatusLabelMap[status]}</span>
-    </span>
-  );
+  return <AdminStatusBadge {...leadStatusBadgeMetaMap[status]} />;
 }
 
 function toListQuery(values: LeadPoolFilterValues): LeadPoolListQuery {

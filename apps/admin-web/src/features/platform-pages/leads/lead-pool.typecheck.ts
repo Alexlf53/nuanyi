@@ -15,8 +15,8 @@ import {
   leadPoolForbiddenApiQueryKeys,
   leadPoolWorkflowStatuses,
   leadSourceLabelMap,
+  leadStatusBadgeMetaMap,
   leadStatusLabelMap,
-  leadStatusDotClassMap,
   mapApplicationLeadForDisplay,
   getSafeLeadPoolActionErrorMessage,
   LeadPoolApiError,
@@ -147,7 +147,7 @@ if (leadPoolWorkflowStatuses.join(',') !== requiredLeadStatuses.join(',')) {
 }
 
 requiredLeadStatuses.forEach((status) => {
-  if (!leadStatusLabelMap[status] || !leadStatusDotClassMap[status]) {
+  if (!leadStatusLabelMap[status] || !leadStatusBadgeMetaMap[status]) {
     throw new Error(`Lead pool status label is missing: ${status}`);
   }
 });

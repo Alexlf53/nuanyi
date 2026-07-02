@@ -3,10 +3,11 @@
 import { Button, Empty, Popconfirm, Space, Table, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { ReactNode } from 'react';
+import { AdminStatusBadge } from '../shared/admin-status-badge';
 import {
   canApproveJob,
   canRejectJob,
-  jobAuditStatusLabelMap,
+  jobAuditStatusMetaMap,
 } from './job-audit-api';
 import type { JobAuditRow, JobAuditStatus } from './job-audit-api';
 
@@ -24,20 +25,8 @@ type JobAuditTableProps = {
   emptyText?: ReactNode;
 };
 
-const auditStatusDotClassMap: Record<JobAuditStatus, string> = {
-  platform_pending: 'admin-status-dot-pending',
-  approved: 'admin-status-dot-approved',
-  rejected: 'admin-status-dot-rejected',
-  not_audit_task: 'admin-status-dot-muted',
-};
-
 function renderAuditStatus(status: JobAuditStatus) {
-  return (
-    <span className="admin-status-text">
-      <span className={`admin-status-dot ${auditStatusDotClassMap[status]}`} aria-hidden="true" />
-      <span>{jobAuditStatusLabelMap[status]}</span>
-    </span>
-  );
+  return <AdminStatusBadge {...jobAuditStatusMetaMap[status]} />;
 }
 
 export function JobAuditTable({

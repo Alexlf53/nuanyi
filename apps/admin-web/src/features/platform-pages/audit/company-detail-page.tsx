@@ -1,11 +1,12 @@
 'use client';
 
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { Button, Card, Empty, Form, Input, Modal, Popconfirm, Space, Spin, Tag, Typography, message } from 'antd';
+import { Button, Card, Empty, Form, Input, Modal, Popconfirm, Space, Spin, Typography, message } from 'antd';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminStatusBadge } from '../shared/admin-status-badge';
 import {
   ReviewDetailLinkStack,
   ReviewDetailSections,
@@ -17,8 +18,7 @@ import {
   canApproveCompany,
   canRejectCompany,
   getCompanyOnboardingDetailSections,
-  getCompanyOnboardingStatusColor,
-  getCompanyOnboardingStatusLabel,
+  getCompanyOnboardingStatusMeta,
 } from './audit.model';
 import type { CompanyOnboardingDetailField, CompanyOnboardingReviewRow } from './audit.model';
 import { CompanyOnboardingApiError, companyOnboardingApi } from './company-onboarding-api';
@@ -64,25 +64,14 @@ function renderCompanyDetailValue(
   }
 
   if (field.type === 'status') {
-    return (
-      <Tag color={getCompanyOnboardingStatusColor(company.status)}>
-        {getCompanyOnboardingStatusLabel(company.status)}
-      </Tag>
-    );
+    return <AdminStatusBadge {...getCompanyOnboardingStatusMeta(company.status)} variant="tag" />;
   }
 
   return renderReviewDetailEmpty(value, '无');
 }
 
 function renderDetailStatus(company: CompanyOnboardingReviewRow) {
-  return (
-    <span className="admin-status-text">
-      <span
-        className={`admin-status-dot admin-status-dot-${getCompanyOnboardingStatusColor(company.status)}`}
-      />
-      <Text strong>{getCompanyOnboardingStatusLabel(company.status)}</Text>
-    </span>
-  );
+  return <AdminStatusBadge {...getCompanyOnboardingStatusMeta(company.status)} strong />;
 }
 
 function getDetailFieldSpan(field: CompanyOnboardingDetailField) {

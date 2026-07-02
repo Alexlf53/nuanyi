@@ -7,6 +7,7 @@ import {
   applicationStatusMeta,
   interviewStatusMeta,
 } from '@nuanyi/shared-kernel';
+import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
 
 export type LeadPoolStatus = 'pending_assignment' | 'pending_follow' | 'following' | 'completed';
 
@@ -227,11 +228,34 @@ export const leadPoolWorkflowStatuses = [
   'completed',
 ] as const satisfies readonly LeadPoolStatus[];
 
+export const leadStatusBadgeMetaMap: Record<LeadPoolStatus, AdminStatusBadgeMeta> = {
+  pending_assignment: {
+    label: '待分配',
+    tone: 'info',
+    description: 'MVP 投递线索池主状态：新线索等待平台分配客服。',
+  },
+  pending_follow: {
+    label: '待跟进',
+    tone: 'warning',
+    description: 'MVP 投递线索池主状态：线索已分配，等待客服跟进。',
+  },
+  following: {
+    label: '跟进中',
+    tone: 'info',
+    description: 'MVP 投递线索池主状态：客服已录入跟进内容，可继续追加跟进。',
+  },
+  completed: {
+    label: '已完单',
+    tone: 'success',
+    description: 'MVP 投递线索池主状态：线索已完单，完单原因单独存储。',
+  },
+};
+
 export const leadStatusLabelMap: Record<LeadPoolStatus, string> = {
-  pending_assignment: '待分配',
-  pending_follow: '待跟进',
-  following: '跟进中',
-  completed: '已完单',
+  pending_assignment: String(leadStatusBadgeMetaMap.pending_assignment.label),
+  pending_follow: String(leadStatusBadgeMetaMap.pending_follow.label),
+  following: String(leadStatusBadgeMetaMap.following.label),
+  completed: String(leadStatusBadgeMetaMap.completed.label),
 };
 
 export const deliveryStatusLabelMap: Record<DeliveryStatus, string> = Object.fromEntries(
@@ -248,13 +272,6 @@ export const leadSourceLabelMap: Record<LeadPoolSource, string> = {
   miniapp_delivery: '小程序投递',
   platform_record: '平台代录',
   operation_recommend: '运营推荐',
-};
-
-export const leadStatusDotClassMap: Record<LeadPoolStatus, string> = {
-  pending_assignment: 'admin-status-dot-pending',
-  pending_follow: 'admin-status-dot-pending',
-  following: 'admin-status-dot-risk',
-  completed: 'admin-status-dot-approved',
 };
 
 export type LeadPoolActionKey = 'assign' | 'reassign' | 'followup' | 'complete' | 'view';
