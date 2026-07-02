@@ -54,6 +54,8 @@ model Job {
   auditTasks            JobAuditTask[]
   histories             JobAuditHistory[]
   operationLogs         JobOperationLog[]
+  applications          Application[]
+  leads                 ApplicationLead[]
 
   @@index([companyId, updatedAt(sort: Desc)])
   @@index([status, updatedAt(sort: Desc)])
@@ -122,4 +124,142 @@ model JobOperationLog {
   @@index([auditTaskId, createdAt(sort: Desc)])
   @@index([jobId, createdAt(sort: Desc)])
   @@map("job_operation_logs")
+}
+
+model Application {
+  id               String                     @id @default(cuid())
+  userId           String
+  companyId        String
+  companyName      String
+  jobId            String
+  jobGroupId       String
+  jobTitle         String
+  resumeSnapshotId String
+  resumeSnapshot   Json
+  status           String
+  statusSource     String
+  sourceOperator   String?
+  submittedAt      DateTime
+  viewedAt         DateTime?
+  updatedAt        DateTime                   @updatedAt
+  createdAt        DateTime                   @default(now())
+  job              Job                        @relation(fields: [jobId], references: [id])
+  statusHistory    ApplicationStatusHistory[]
+  interviews       Interview[]
+  lead             ApplicationLead?
+
+  @@unique([userId, jobGroupId])
+  @@index([companyId, status, updatedAt(sort: Desc)])
+  @@index([companyId, updatedAt(sort: Desc)])
+  @@index([userId, submittedAt(sort: Desc)])
+  @@index([jobId])
+  @@map("applications")
+}
+
+model ApplicationStatusHistory {
+  id            String      @id @default(cuid())
+  applicationId String
+  fromStatus    String?
+  toStatus      String
+  sourceType    String
+  operatorId    String?
+  remark        String?
+  createdAt     DateTime    @default(now())
+  application   Application @relation(fields: [applicationId], references: [id])
+
+  @@index([applicationId, createdAt(sort: Desc)])
+  @@index([toStatus, createdAt(sort: Desc)])
+  @@map("application_status_histories")
+}
+
+model Interview {
+  id               String                   @id @default(cuid())
+  applicationId    String
+  roundIndex       Int
+  status           String
+  interviewTime    DateTime?
+  interviewMethod  String?
+  interviewAddress String?
+  contactName      String?
+  contactMobile    String?
+  remark           String?
+  createdBy        String?
+  updatedBy        String?
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+  application      Application              @relation(fields: [applicationId], references: [id])
+  statusHistory    InterviewStatusHistory[]
+
+  @@unique([applicationId, roundIndex])
+  @@index([applicationId, updatedAt(sort: Desc)])
+  @@index([status, updatedAt(sort: Desc)])
+  @@map("interviews")
+}
+
+model InterviewStatusHistory {
+  id          String    @id @default(cuid())
+  interviewId String
+  fromStatus  String?
+  toStatus    String
+  sourceType  String
+  operatorId  String?
+  remark      String?
+  createdAt   DateTime  @default(now())
+  interview   Interview @relation(fields: [interviewId], references: [id])
+
+  @@index([interviewId, createdAt(sort: Desc)])
+  @@index([toStatus, createdAt(sort: Desc)])
+  @@map("interview_status_histories")
+}
+
+model ApplicationLead {
+  id                    String                        @id @default(cuid())
+  applicationId         String
+  source                String
+  userId                String
+  candidateName         String?
+  candidateMobileMasked String?
+  companyId             String
+  companyName           String
+  jobId                 String
+  jobTitle              String
+  applicationStatus     String
+  leadStatus            String
+  statusStartedAt       DateTime
+  assignedTo            String?
+  assignedStaffId       String?
+  nextFollowAt          DateTime?
+  timeoutType           String?
+  priority              String
+  latestRemark          String?
+  completionReason      String?
+  createdAt             DateTime                      @default(now())
+  updatedAt             DateTime                      @updatedAt
+  application           Application                   @relation(fields: [applicationId], references: [id])
+  job                   Job                           @relation(fields: [jobId], references: [id])
+  followRecords         ApplicationLeadFollowRecord[]
+
+  @@unique([applicationId])
+  @@index([leadStatus, statusStartedAt(sort: Desc)])
+  @@index([companyId, leadStatus, updatedAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([jobId])
+  @@map("application_leads")
+}
+
+model ApplicationLeadFollowRecord {
+  id            String          @id @default(cuid())
+  leadId        String
+  contactTarget String
+  contactResult String
+  note          String?
+  demandTags    Json
+  nextFollowAt  DateTime?
+  operatorId    String
+  createdAt     DateTime        @default(now())
+  lead          ApplicationLead @relation(fields: [leadId], references: [id])
+
+  @@index([leadId, createdAt(sort: Desc)])
+  @@index([operatorId, createdAt(sort: Desc)])
+  @@map("application_lead_follow_records")
 }

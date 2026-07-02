@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { AdminApplicationLeadApplicationService } from '../src/modules/apps/admin/application-leads/application-lead.application-service';
 import { EnterpriseApplicationApplicationService } from '../src/modules/apps/enterprise/applications/application.application-service';
 import { EnterpriseInterviewApplicationService } from '../src/modules/apps/enterprise/interviews/interview.application-service';
@@ -24,6 +26,42 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 
 function createDomain() {
   return new ResumeLeadDomainService(new ResumeLeadRepository());
+}
+
+function readWorkspaceFile(relativePath: string): string {
+  const candidates = [
+    resolve(process.cwd(), relativePath),
+    resolve(process.cwd(), '..', '..', relativePath),
+  ];
+  const filePath = candidates.find((candidate) => existsSync(candidate));
+
+  if (!filePath) {
+    throw new Error(`Workspace file not found: ${relativePath}`);
+  }
+
+  return readFileSync(filePath, 'utf8');
+}
+
+function getPrismaModelBlock(schema: string, modelName: string): string {
+  const match = new RegExp(`model ${modelName} \\{([\\s\\S]*?)\\n\\}`).exec(schema);
+
+  if (!match) {
+    throw new Error(`Missing Prisma model ${modelName}`);
+  }
+
+  return match[1] as string;
+}
+
+function assertModelContains(schema: string, modelName: string, snippets: string[]) {
+  const block = getPrismaModelBlock(schema, modelName);
+
+  for (const snippet of snippets) {
+    assert.equal(
+      block.includes(snippet),
+      true,
+      `Expected Prisma model ${modelName} to include: ${snippet}`,
+    );
+  }
 }
 
 class PrismaReadyReadBoundaryRepository extends ResumeLeadRepository {
@@ -791,6 +829,92 @@ function runInterviewPrismaMapperContract() {
   });
 }
 
+function runInterviewPrismaSchemaContract() {
+  const schema = readWorkspaceFile('prisma/schema.prisma');
+
+  assertModelContains(schema, 'Application', [
+    'userId',
+    'companyId',
+    'jobId',
+    'jobGroupId',
+    'resumeSnapshot',
+    'status',
+    'statusSource',
+    'sourceOperator',
+    'submittedAt',
+    'viewedAt',
+    'statusHistory',
+    'interviews',
+    'lead',
+    '@@unique([userId, jobGroupId])',
+    '@@index([companyId, status, updatedAt(sort: Desc)])',
+    '@@index([userId, submittedAt(sort: Desc)])',
+    '@@map("applications")',
+  ]);
+  assertModelContains(schema, 'ApplicationStatusHistory', [
+    'applicationId',
+    'fromStatus',
+    'toStatus',
+    'sourceType',
+    'operatorId',
+    'remark',
+    '@@index([applicationId, createdAt(sort: Desc)])',
+    '@@map("application_status_histories")',
+  ]);
+  assertModelContains(schema, 'Interview', [
+    'applicationId',
+    'roundIndex',
+    'status',
+    'interviewTime',
+    'interviewMethod',
+    'interviewAddress',
+    'contactName',
+    'contactMobile',
+    'createdBy',
+    'statusHistory',
+    '@@unique([applicationId, roundIndex])',
+    '@@index([applicationId, updatedAt(sort: Desc)])',
+    '@@index([status, updatedAt(sort: Desc)])',
+    '@@map("interviews")',
+  ]);
+  assertModelContains(schema, 'InterviewStatusHistory', [
+    'interviewId',
+    'fromStatus',
+    'toStatus',
+    'sourceType',
+    'operatorId',
+    'remark',
+    '@@index([interviewId, createdAt(sort: Desc)])',
+    '@@map("interview_status_histories")',
+  ]);
+  assertModelContains(schema, 'ApplicationLead', [
+    'applicationId',
+    'source',
+    'userId',
+    'companyId',
+    'jobId',
+    'applicationStatus',
+    'leadStatus',
+    'statusStartedAt',
+    'assignedStaffId',
+    'completionReason',
+    'followRecords',
+    '@@unique([applicationId])',
+    '@@index([leadStatus, statusStartedAt(sort: Desc)])',
+    '@@map("application_leads")',
+  ]);
+  assertModelContains(schema, 'ApplicationLeadFollowRecord', [
+    'leadId',
+    'contactTarget',
+    'contactResult',
+    'demandTags',
+    'nextFollowAt',
+    'operatorId',
+    '@@index([leadId, createdAt(sort: Desc)])',
+    '@@map("application_lead_follow_records")',
+  ]);
+}
+
 function runAdminApplicationLeadsContract() {
   const domain = createDomain();
   const service = new AdminApplicationLeadApplicationService(domain);
@@ -895,6 +1019,7 @@ runInterviewActionsHttpContract();
 runInterviewReadHttpContract();
 runInterviewPersistenceBoundaryContract();
 runInterviewPrismaMapperContract();
+runInterviewPrismaSchemaContract();
 runAdminApplicationLeadsContract();
 runAdminLeadStateMachineContract();
 

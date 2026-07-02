@@ -14,8 +14,140 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `API-INTERVIEW-PRISMA-ADAPTER-01` |
-| 任务状态 | 已补面试 read Prisma row-like mapper 与查询形状；schema 缺 applications/interviews/history/lead 表，未落 migration，未改 DTO/状态机 |
+| 当前任务 | `API-INTERVIEW-PRISMA-SCHEMA-01` |
+| 任务状态 | 已补面试/投递/线索 Prisma schema 第一刀与非破坏性新增表 migration；未接真实 repository adapter/RBAC/session/audit-log |
+
+## 本轮交接：API-INTERVIEW-PRISMA-SCHEMA-01（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-interview-prisma-schema-20260702`
+- 基线：本地 `main` 的 `d3b846a docs(lead): record latest integration and dispatch`
+
+前置说明：上一刀 `d7397dd` 已由老梁以 `b0a0b7c` 合入本地 `main`；本轮从最新本地 `main` 新切分支，未整分支 merge 旧任务分支，未在 `main` 上写入。
+
+本轮只改 Prisma schema/migration、API contract test 和本文档；未改企业端、平台端、小程序页面，未改 shared-kernel DTO/状态机，未接真实 Prisma repository adapter，未切 Nest provider，未改 controller 路由，未改根依赖/lockfile，未推送。
+
+### Schema 清单
+
+本轮在 `prisma/schema.prisma` 新增 6 个模型，表名通过 `@@map` 固定：
+
+| Prisma Model | DB 表 | 说明 |
+| --- | --- | --- |
+| `Application` | `applications` | 求职者投递/企业邀约主记录；含 `userId`、`companyId/companyName`、`jobId/jobGroupId/jobTitle`、`resumeSnapshotId`、`resumeSnapshot Json`、`status`、`statusSource`、`sourceOperator`、`submittedAt`、`viewedAt`、`createdAt/updatedAt`。 |
+| `ApplicationStatusHistory` | `application_status_histories` | 投递/简历匹配状态历史；含 `fromStatus`、`toStatus`、`sourceType`、`operatorId`、`remark`、`createdAt`。 |
+| `Interview` | `interviews` | 面试记录；含 `applicationId`、`roundIndex`、`status`、`interviewTime`、`interviewMethod`、`interviewAddress`、`contactName/contactMobile`、`remark`、`createdBy/updatedBy`、`createdAt/updatedAt`。 |
+| `InterviewStatusHistory` | `interview_status_histories` | 面试状态历史；含 `fromStatus`、`toStatus`、`sourceType`、`operatorId`、`remark`、`createdAt`。 |
+| `ApplicationLead` | `application_leads` | 平台投递线索池主记录；含 `source`、求职者/企业/职位冗余展示字段、`applicationStatus`、`leadStatus`、`statusStartedAt`、`assignedTo/assignedStaffId`、`nextFollowAt`、`priority`、`latestRemark`、`completionReason`。 |
+| `ApplicationLeadFollowRecord` | `application_lead_follow_records` | 线索跟进记录；含 `contactTarget`、`contactResult`、`note`、`demandTags Json`、`nextFollowAt`、`operatorId`、`createdAt`。 |
+
+关系：
+
+1. `Application.jobId -> Job.id`，并在 `Job` 增加 `applications` relation。
+2. `ApplicationStatusHistory.applicationId -> Application.id`。
+3. `Interview.applicationId -> Application.id`。
+4. `InterviewStatusHistory.interviewId -> Interview.id`。
+5. `ApplicationLead.applicationId -> Application.id`，一条 application 唯一对应一条 lead。
+6. `ApplicationLead.jobId -> Job.id`，并在 `Job` 增加 `leads` relation。
+7. `ApplicationLeadFollowRecord.leadId -> ApplicationLead.id`。
+
+### 索引与约束
+
+新增索引用于支撑上一刀 scoped read repository port 和平台线索池列表：
+
+| 表 | 索引/约束 |
+| --- | --- |
+| `applications` | `@@unique([userId, jobGroupId])` 防同一逻辑岗位重复投递；`@@index([companyId, status, updatedAt desc])`；`@@index([companyId, updatedAt desc])`；`@@index([userId, submittedAt desc])`；`@@index([jobId])`。 |
+| `application_status_histories` | `@@index([applicationId, createdAt desc])`；`@@index([toStatus, createdAt desc])`。 |
+| `interviews` | `@@unique([applicationId, roundIndex])` 支持多轮面试；`@@index([applicationId, updatedAt desc])`；`@@index([status, updatedAt desc])`。 |
+| `interview_status_histories` | `@@index([interviewId, createdAt desc])`；`@@index([toStatus, createdAt desc])`。 |
+| `application_leads` | `@@unique([applicationId])`；`@@index([leadStatus, statusStartedAt desc])`；`@@index([companyId, leadStatus, updatedAt desc])`；`@@index([userId, createdAt desc])`；`@@index([jobId])`。 |
+| `application_lead_follow_records` | `@@index([leadId, createdAt desc])`；`@@index([operatorId, createdAt desc])`。 |
+
+### Migration
+
+新增 migration：
+
+- `prisma/migrations/20260702000000_interview_application_schema/migration.sql`
+
+该 migration 只做非破坏性新增：
+
+1. `CREATE TABLE` 新增 6 张业务表。
+2. `CREATE INDEX` / `CREATE UNIQUE INDEX` 新增索引和唯一约束。
+3. `ALTER TABLE ... ADD CONSTRAINT` 新增到 `jobs`、`applications`、`interviews`、`application_leads` 的外键。
+
+未做：
+
+1. 不删除任何表/字段。
+2. 不重命名任何表/字段。
+3. 不修改已有 `jobs` / job audit 表字段。
+4. 不生成或修改 Prisma Client。
+
+### 公共底座判断
+
+本轮命中公共底座 checklist：投递、面试、线索、状态历史、跨端 read model 持久化边界。
+
+检查结论：
+
+1. 不新增、不修改业务状态；继续使用 shared-kernel 既有 `ApplicationStatus`、`InterviewStatus`、`DeliveryLeadStatus` 和 `ApplicationLeadSource` 机器值。
+2. 不新增、不修改跨端 DTO；上一刀 API/shared-kernel read/action DTO 继续有效。
+3. 不把 Prisma 类型泄漏到 controller/DTO；`resumeSnapshot Json` 用于稳定承载当前 `ResumeRecord` 快照，后续 adapter 仍通过 mapper 转为 domain read model。
+4. 本轮不更新 shared-kernel README，原因是共享契约未变。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `prisma/schema.prisma` | 新增 `Application`、`ApplicationStatusHistory`、`Interview`、`InterviewStatusHistory`、`ApplicationLead`、`ApplicationLeadFollowRecord` 模型及关系/索引。 |
+| `prisma/migrations/20260702000000_interview_application_schema/migration.sql` | 新增非破坏性建表/索引/外键 migration。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 增加 `runInterviewPrismaSchemaContract`，从 `prisma/schema.prisma` 校验核心模型、字段、索引和 table mapping；先红灯为缺 `Application` 模型，补 schema 后通过。 |
+| `docs/tasks/api/task-handoff.md` | 记录本轮 schema、索引、migration 风险、验证和下一刀建议。 |
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 先红后绿；红灯为缺 `Application` Prisma model，补 schema 后通过。 |
+| `DATABASE_URL=postgresql://nuanyi:nuanyi@localhost:5432/nuanyi pnpm exec prisma format --schema prisma/schema.prisma` | 通过并格式化 schema。 |
+| `DATABASE_URL=postgresql://nuanyi:nuanyi@localhost:5432/nuanyi pnpm exec prisma validate --schema prisma/schema.prisma` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+shared-kernel 未触碰，未跑 shared-kernel typecheck/lint/build。
+
+### 服务状态
+
+本轮只改 Prisma schema/migration 和测试，未改 API runtime provider/controller/domain 执行路径，未重启主测 API 3001。
+
+集成到主测后本轮本身不强制重启；如果老梁要执行 migration 或下一刀接入真实 Prisma adapter，需要重启 API 3001，并验证：
+
+1. `GET /api/v1/health` 返回 200。
+2. 至少一个面试 read endpoint 返回预期 2xx 或结构化 4xx，例如 `GET /api/v1/enterprise/interviews` 或 `GET /api/v1/miniapp/interviews`。
+
+### Migration 风险 / 未完成事项
+
+1. 既有 migration history 风险：当前仓库历史 migration 只创建 `SystemHealthcheck`，但 `schema.prisma` 已包含 `Job` / job audit 模型；本轮新增 migration 外键引用 `jobs` 表，默认目标主库已经具备 jobs 相关表。若从空库按当前 migrations 全量重放，仍需先补齐既有 Job/job audit migration drift，这不是本刀范围。
+2. 本刀未接真实 Prisma repository adapter；in-memory repository 仍是运行时主路径。
+3. 本刀未实现写事务/unit-of-work；投递创建、邀约、状态迁移、线索创建仍需后续用事务包裹。
+4. 本刀未接 RBAC/session；scope 仍由现有临时 header 流程承担。
+5. 本刀未接 foundation audit-log；状态历史表不是完整操作审计。
+
+### 下一刀建议
+
+1. `API-JOB-PRISMA-MIGRATION-DRIFT-01`：核对并补齐当前 `schema.prisma` 中 Job/job audit 模型与 migration history 的漂移，避免空库重放失败。
+2. `API-INTERVIEW-PRISMA-READ-ADAPTER-01`：基于上一刀 mapper 和本刀 schema，实现四个 scoped interview read repository port。
+3. `API-APPLICATION-PRISMA-WRITE-UOW-01`：投递创建、企业邀约/再次邀约、状态历史、线索创建统一进入 Prisma transaction。
+4. `API-AUTH-RBAC-SESSION-FOUNDATION-01` 和 audit-log 后续补，避免和 read/write adapter 混成一刀。
+
+### Git 状态
+
+提交前 `git status --short --branch` 仅包含本轮允许文件：Prisma schema/migration、API contract test 和本文档；完成 commit 后需保持 `feat/api-interview-prisma-schema-20260702` worktree clean。
 
 ## 本轮交接：API-INTERVIEW-PRISMA-ADAPTER-01（2026-07-02）
 
