@@ -22,9 +22,9 @@ export type DisabilityCertificationAuditDetail = DisabilityCertificationAuditRow
   applicantId: string;
   certificateIssuedAt: string;
   materialFileName: string;
-  materialFileUrl: string;
+  materialAccessStatus: 'pending_api';
   identityProofFileName: string;
-  identityProofFileUrl: string;
+  identityProofAccessStatus: 'pending_api';
   submittedChannel: string;
   certificationNote: string;
 };
@@ -82,15 +82,15 @@ const disabilityCertificationAuditDetails: DisabilityCertificationAuditDetail[] 
     disabilityLevel: '三级',
     certificateIssuedAt: '2024-03-12',
     certificateValidUntil: '2034-03-11',
-    materialFileName: '王明残疾人证.pdf',
-    materialFileUrl: 'https://assets.nuanyi.local/disability-certifications/wangming.pdf',
-    identityProofFileName: '身份证明-已脱敏.png',
-    identityProofFileUrl: 'https://assets.nuanyi.local/disability-certifications/wangming-id.png',
+    materialFileName: '残疾人证材料待 API 返回',
+    materialAccessStatus: 'pending_api',
+    identityProofFileName: '身份材料待 API 返回',
+    identityProofAccessStatus: 'pending_api',
     submittedAt: '2026-07-01 09:16:00',
     submittedChannel: '小程序自助提交',
     status: 'pending_review',
     reviewRemark: 'API 未就绪，页面壳复用验证；等待审核接口接入后启用动作。',
-    certificationNote: '证明材料清晰，证件号仅展示脱敏字段。',
+    certificationNote: '当前不展示真实材料链接；材料文件、访问凭证和脱敏规则待 API 接入。',
   },
   {
     key: 'disability-cert-1002',
@@ -102,15 +102,15 @@ const disabilityCertificationAuditDetails: DisabilityCertificationAuditDetail[] 
     disabilityLevel: '四级',
     certificateIssuedAt: '2023-11-08',
     certificateValidUntil: '2033-11-07',
-    materialFileName: '李娜残疾人证.pdf',
-    materialFileUrl: 'https://assets.nuanyi.local/disability-certifications/lina.pdf',
-    identityProofFileName: '身份证明-已脱敏.png',
-    identityProofFileUrl: 'https://assets.nuanyi.local/disability-certifications/lina-id.png',
+    materialFileName: '残疾人证材料待 API 返回',
+    materialAccessStatus: 'pending_api',
+    identityProofFileName: '身份材料待 API 返回',
+    identityProofAccessStatus: 'pending_api',
     submittedAt: '2026-06-30 17:40:00',
     submittedChannel: '平台客服代录',
     status: 'approved',
     reviewRemark: '页面壳展示已通过样例，不代表真实审核状态机。',
-    certificationNote: '后续接入 API 后以审核记录为准。',
+    certificationNote: '当前不展示真实材料链接；后续接入 API 后以审核记录和材料访问字段为准。',
   },
   {
     key: 'disability-cert-1003',
@@ -122,15 +122,15 @@ const disabilityCertificationAuditDetails: DisabilityCertificationAuditDetail[] 
     disabilityLevel: '二级',
     certificateIssuedAt: '2021-05-20',
     certificateValidUntil: '2031-05-19',
-    materialFileName: '周岚残疾人证.pdf',
-    materialFileUrl: 'https://assets.nuanyi.local/disability-certifications/zhoulan.pdf',
-    identityProofFileName: '身份证明-已脱敏.png',
-    identityProofFileUrl: 'https://assets.nuanyi.local/disability-certifications/zhoulan-id.png',
+    materialFileName: '残疾人证材料待 API 返回',
+    materialAccessStatus: 'pending_api',
+    identityProofFileName: '身份材料待 API 返回',
+    identityProofAccessStatus: 'pending_api',
     submittedAt: '2026-06-29 11:22:00',
     submittedChannel: '小程序自助提交',
     status: 'rejected',
     reviewRemark: '材料过期样例；真实驳回原因需等待 API 返回。',
-    certificationNote: '本 mock 仅用于页面结构验收。',
+    certificationNote: '本 mock 仅用于页面结构验收；材料链接待真实文件服务和 API 契约接入。',
   },
 ];
 

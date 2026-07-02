@@ -8,7 +8,6 @@ import { AdminStatusBadge } from '../shared/admin-status-badge';
 import { buildAdminTabItems } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
 import {
-  ReviewDetailLinkStack,
   ReviewDetailSections,
   ReviewDetailText,
   type ReviewDetailSection,
@@ -28,6 +27,9 @@ import {
 } from './disability-certification-audit-api';
 
 const { Paragraph, Text } = Typography;
+const API_PENDING_COPY = '待 API 接入' as const;
+const SHELL_NOTICE_COPY = '当前为页面壳复用验证，列表、详情、日志和材料均为待 API 接入占位，不代表真实审核数据。' as const;
+const MATERIAL_PENDING_COPY = '材料待 API 接入后展示，不提供 mock 文件链接。' as const;
 
 type DisabilityCertificationFilterValues = {
   keyword?: string;
@@ -94,11 +96,9 @@ function buildDisabilityCertificationDetailSections(detail: DisabilityCertificat
           label: '残疾人证明材料',
           span: 2,
           value: (
-            <ReviewDetailLinkStack
-              title={detail.materialFileName}
-              href={detail.materialFileUrl}
-              linkText="查看证明材料"
-            />
+            <ReviewDetailText preserveLineBreaks>
+              {`${detail.materialFileName}\n${MATERIAL_PENDING_COPY}`}
+            </ReviewDetailText>
           ),
         },
         {
@@ -106,11 +106,9 @@ function buildDisabilityCertificationDetailSections(detail: DisabilityCertificat
           label: '身份材料',
           span: 2,
           value: (
-            <ReviewDetailLinkStack
-              title={detail.identityProofFileName}
-              href={detail.identityProofFileUrl}
-              linkText="查看身份材料"
-            />
+            <ReviewDetailText preserveLineBreaks>
+              {`${detail.identityProofFileName}\n${MATERIAL_PENDING_COPY}`}
+            </ReviewDetailText>
           ),
         },
       ],
@@ -253,10 +251,10 @@ export function DisabilityCertificationAuditPage() {
           <Button type="link" onClick={() => void openLog(row)}>
             日志
           </Button>
-          <Button type="link" disabled title="待 API 接入">
+          <Button type="link" disabled title={API_PENDING_COPY}>
             通过
           </Button>
-          <Button danger type="link" disabled title="待 API 接入">
+          <Button danger type="link" disabled title={API_PENDING_COPY}>
             驳回
           </Button>
         </Space>
@@ -310,8 +308,8 @@ export function DisabilityCertificationAuditPage() {
               </Space.Compact>
             </div>
           </Form>
-          <Paragraph type="secondary">
-            API 未就绪，当前为页面壳复用验证；审核动作待 API 接入，不会写入业务状态。
+          <Paragraph type="secondary" data-api-pending-copy="disability-certification-audit-shell">
+            {SHELL_NOTICE_COPY} 审核动作{API_PENDING_COPY}，不会写入业务状态。
           </Paragraph>
         </div>
         <Table
@@ -336,10 +334,10 @@ export function DisabilityCertificationAuditPage() {
         rootClassName="admin-review-detail-drawer"
         footer={
           <Space className="admin-detail-footer">
-            <Button disabled title="待 API 接入">
+            <Button disabled title={API_PENDING_COPY}>
               通过
             </Button>
-            <Button danger disabled title="待 API 接入">
+            <Button danger disabled title={API_PENDING_COPY}>
               驳回
             </Button>
           </Space>
@@ -363,7 +361,7 @@ export function DisabilityCertificationAuditPage() {
         profileTitle="认证人资料"
         logAriaLabel="残疾人认证审核日志列表"
         emptyDetailDescription="请选择认证记录查看审核日志"
-        emptyLogsDescription="暂无审核日志，待 API 接入"
+        emptyLogsDescription={`暂无审核日志，${API_PENDING_COPY}`}
         onPageChange={() => undefined}
         detail={logDetail ? buildDisabilityCertificationLogDetail(logDetail) : null}
       />

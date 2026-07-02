@@ -21,7 +21,7 @@ if (pageSource.includes('fetch(') || pageSource.includes('/api/v1')) {
   throw new Error('Disability certification audit page must not fetch directly; API boundary belongs in adapter.');
 }
 
-if (!pageSource.includes('ReviewDetailSections') || !pageSource.includes('ReviewDetailText') || !pageSource.includes('ReviewDetailLinkStack')) {
+if (!pageSource.includes('ReviewDetailSections') || !pageSource.includes('ReviewDetailText')) {
   throw new Error('Disability certification detail must reuse shared review detail display components.');
 }
 
@@ -52,7 +52,7 @@ if (pageSource.includes('admin-detail-field-grid') || pageSource.includes('admin
   throw new Error('Disability certification audit page must not hand-roll review detail layout.');
 }
 
-if (!pageSource.includes('待 API 接入') || !pageSource.includes('disabled title="待 API 接入"')) {
+if (!pageSource.includes('待 API 接入') || !pageSource.includes('data-api-pending-copy')) {
   throw new Error('Disability certification audit actions must stay disabled until API is integrated.');
 }
 
@@ -60,9 +60,43 @@ if (pageSource.includes('messageApi.success') || pageSource.includes('approve(')
   throw new Error('Disability certification shell must not fake successful review actions.');
 }
 
+[
+  'permissionCode',
+  'PermissionCode',
+  'canApprove',
+  'canReject',
+].forEach((forbiddenToken) => {
+  if (pageSource.includes(forbiddenToken) || adapterSource.includes(forbiddenToken)) {
+    throw new Error(`Disability certification shell must not invent review permissions: ${forbiddenToken}.`);
+  }
+});
+
 if (pageSource.includes('disability-cert-') || pageSource.includes('王明残疾人证')) {
   throw new Error('Disability certification mock data must stay in adapter/fixture, not in page TSX.');
 }
+
+[
+  'assets.nuanyi.local',
+  'materialFileUrl',
+  'identityProofFileUrl',
+  '查看证明材料',
+  '查看身份材料',
+].forEach((forbiddenToken) => {
+  if (pageSource.includes(forbiddenToken) || adapterSource.includes(forbiddenToken)) {
+    throw new Error(`Disability certification shell must not expose mock material links: ${forbiddenToken}.`);
+  }
+});
+
+[
+  '当前为页面壳复用验证',
+  '不代表真实审核数据',
+  '材料待 API 接入后展示',
+  '不提供 mock 文件链接',
+].forEach((requiredCopy) => {
+  if (!pageSource.includes(requiredCopy)) {
+    throw new Error(`Disability certification shell must keep API pending copy: ${requiredCopy}.`);
+  }
+});
 
 if (DISABILITY_CERTIFICATION_AUDIT_SOURCE !== 'mock_shell') {
   throw new Error('Disability certification audit source must be clearly marked as mock shell until API is ready.');
