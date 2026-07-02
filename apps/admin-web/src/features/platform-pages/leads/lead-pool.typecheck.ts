@@ -29,6 +29,7 @@ import { readFileSync } from 'node:fs';
 const leadsPageSource = readFileSync(new URL('./leads-page.tsx', import.meta.url), 'utf8');
 const leadPoolActionDialogsSource = readFileSync(new URL('./lead-pool-action-dialogs.tsx', import.meta.url), 'utf8');
 const leadPoolDetailPanelSource = readFileSync(new URL('./lead-pool-detail-panel.tsx', import.meta.url), 'utf8');
+const leadPoolPageConfigSource = readFileSync(new URL('./lead-pool-page-config.tsx', import.meta.url), 'utf8');
 const leadPoolFacadeSource = readFileSync(new URL('./lead-pool-api.ts', import.meta.url), 'utf8');
 const leadPoolContractSource = readFileSync(new URL('./lead-pool-contract.ts', import.meta.url), 'utf8');
 const leadPoolPolicySource = readFileSync(new URL('./lead-pool-policy.ts', import.meta.url), 'utf8');
@@ -90,6 +91,18 @@ const leadPoolMockSource = readFileSync(new URL('./lead-pool-mock.ts', import.me
     fileName: 'lead-pool-detail-panel.tsx',
     source: leadPoolDetailPanelSource,
     requiredTokens: ['LeadPoolDetailPanel', 'renderTimeline', '求职者与简历摘要', '投递与职位信息'],
+  },
+  {
+    fileName: 'lead-pool-page-config.tsx',
+    source: leadPoolPageConfigSource,
+    requiredTokens: [
+      'leadStatusOptions',
+      'cityOptions',
+      'initialLeadPoolQuery',
+      'LeadPoolFilterValues',
+      'toListQuery',
+      'buildLeadPoolColumns',
+    ],
   },
 ].forEach(({ fileName, source, requiredTokens }) => {
   requiredTokens.forEach((token) => {
@@ -292,7 +305,11 @@ if (!leadsPageSource.includes('LeadPoolActionDialogs') || !leadsPageSource.inclu
   'const mockLeadDetails',
   'mockLeadPoolApi',
 ].forEach((forbiddenToken) => {
-  if (leadPoolActionDialogsSource.includes(forbiddenToken) || leadPoolDetailPanelSource.includes(forbiddenToken)) {
+  if (
+    leadPoolActionDialogsSource.includes(forbiddenToken) ||
+    leadPoolDetailPanelSource.includes(forbiddenToken) ||
+    leadPoolPageConfigSource.includes(forbiddenToken)
+  ) {
     throw new Error(`Lead pool split display components must not absorb adapter code: ${forbiddenToken}`);
   }
 });
@@ -301,8 +318,31 @@ if (leadsPageSource.includes('eslint-disable-next-line react-hooks/exhaustive-de
   throw new Error('Lead pool page must not suppress react-hooks/exhaustive-deps after query loading cleanup.');
 }
 
-if (!leadsPageSource.includes('function buildLeadPoolColumns') || !leadsPageSource.includes('initialLeadPoolQuery')) {
-  throw new Error('Lead pool page cleanup must keep table columns and initial query boundaries explicit.');
+[
+  'const leadStatusOptions',
+  'const cityOptions',
+  'function buildLeadPoolColumns',
+  'function toListQuery',
+].forEach((forbiddenToken) => {
+  if (leadsPageSource.includes(forbiddenToken)) {
+    throw new Error(`Lead pool page must keep filter/table config in lead-pool-page-config.tsx: ${forbiddenToken}`);
+  }
+});
+
+[
+  'leadStatusOptions',
+  'cityOptions',
+  'initialLeadPoolQuery',
+  'toListQuery',
+  'buildLeadPoolColumns',
+].forEach((requiredToken) => {
+  if (!leadPoolPageConfigSource.includes(requiredToken)) {
+    throw new Error(`Lead pool page config is missing required token: ${requiredToken}`);
+  }
+});
+
+if (!leadsPageSource.includes('AdminTimeRangeFilter')) {
+  throw new Error('Lead pool page must keep shared Chinese time range filter component.');
 }
 
 if (leadsPageSource.includes('continue_processing')) {

@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 16:08 CST
+更新日期：2026-07-02 16:38 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -14,8 +14,77 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端投递线索池 adapter 拆分 |
-| 当前任务 | `ADMIN-LEAD-POOL-PAGE-GUARD-01` |
-| 任务状态 | 已增强线索池页面 source guard，验证通过，待老梁集成复核 |
+| 当前任务 | `ADMIN-LEAD-PAGE-FILTERS-CONFIG-SPLIT-01` / `ADMIN-LEAD-PAGE-SOURCE-GUARD-02` / `ADMIN-HEALTH-GATE-HANDOFF-01` |
+| 任务状态 | 已抽出线索池页面筛选/列配置并增强 source guard，验证通过，待老梁集成复核 |
+
+## ADMIN-LEAD-PAGE-FILTERS-CONFIG-SPLIT-01 / ADMIN-LEAD-PAGE-SOURCE-GUARD-02 / ADMIN-HEALTH-GATE-HANDOFF-01
+
+任务：平台端继续健康闸口任务包，从最新 `origin/main@654d48b` 新切分支，继续瘦身 `/leads` 页面并增强 source guard。保持页面行为、字段、状态、权限口径不变。本轮只改平台端 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`refactor/admin-lead-filters-guard-20260702`。
+3. 基线：`origin/main@654d48b`，已包含上一轮平台端 lead page 拆分提交。
+4. 公共底座判断：本轮不新增/修改线索状态、DTO、权限码、日志契约、流程或真实 API；只移动页面配置和增强 source guard。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-page-config.tsx`
+   - 新增 page-local 配置模块，承接 `leadStatusOptions`、`cityOptions`、`initialLeadPoolQuery`、`LeadPoolFilterValues`、`toListQuery`、`buildLeadPoolColumns`。
+   - 列配置继续使用 `AdminStatusBadge`、公共状态/来源/meta；时间范围仍由页面消费共享 `AdminTimeRangeFilter`。
+2. `apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`
+   - 移除筛选选项、query mapper、列配置本地实现；页面保留数据流、交互 handler、Drawer/弹窗组合和 `leadPoolApi` action 编排。
+   - 行数从本轮起点 462 行降到 363 行。
+3. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
+   - 纳入 `lead-pool-page-config.tsx`，要求筛选/表格配置集中在 page config。
+   - 禁止 `leads-page.tsx` 重新内联 `leadStatusOptions`、`cityOptions`、`toListQuery`、`buildLeadPoolColumns`。
+   - 继续禁止页面吸收 API client、mock fixture、action request body、状态机硬编码。
+   - 确认 `/leads` 页面仍使用共享 `AdminTimeRangeFilter`。
+
+涉及页面：
+
+1. `/leads`：筛选配置、列表列配置抽出；交互和展示行为不变。
+
+未触碰项：
+
+1. 未改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增线索主状态；主状态仍为 `pending_assignment/pending_follow/following/completed`。
+3. 完单原因仍是独立字段，不拼成主状态。
+4. 未改 action payload、刷新策略、按钮矩阵、Toast 文案或 modal 校验。
+5. 未改 tab 组件和时间筛选组件；现有 `admin-tabs.typecheck.ts`、`time-filter.typecheck.ts` 随 `admin-web typecheck` 一起验证。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3451/leads
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过，覆盖 lead-pool guard、time filter guard、admin tabs guard。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/leads`。
+4. `git diff --check`：通过。
+5. `/leads` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码目录下页面配置和 source guard，已启动临时 admin-web 服务并探活 `/leads`。
+2. 服务地址：`http://127.0.0.1:3451`。
+3. 探活结果：`/leads` HTTP 200。
+4. 完成探活后临时 dev server 已停止；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
+
+风险/依赖：
+
+1. 本轮是无行为变化配置拆分和守卫增强；后续若继续瘦身，可拆筛选表单展示组件或 action row，但应单独分刀。
+2. guard 使用 source token 约束边界，后续重命名核心 helper 时需同步调整 token。
+
+Git 状态：提交后应保持 `refactor/admin-lead-filters-guard-20260702` 分支 clean。
 
 ## ADMIN-LEAD-POOL-PAGE-GUARD-01 线索池页面边界守卫
 
