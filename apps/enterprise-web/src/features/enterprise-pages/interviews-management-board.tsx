@@ -16,6 +16,9 @@ import {
   Button,
   Card,
   Col,
+  Descriptions,
+  Drawer,
+  Empty,
   Flex,
   Form,
   Input,
@@ -30,10 +33,12 @@ import {
   Typography,
   message,
 } from 'antd';
+import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 
 import {
   getInterviewActionDescriptors,
+  getInterviewDetail,
   getInterviewMethodLabel,
   getInterviewStatusPresentation,
   getInterviewSummaryMetrics,
@@ -42,8 +47,10 @@ import {
   interviewRecentTimelineItems,
   interviewStatusOptions,
   listInterviewRecords,
+  type InterviewDetail,
   type InterviewListQuery,
   type InterviewRecord,
+  type InterviewTimelineItem,
 } from './interviews/interview-management-adapter';
 import { PageSection } from './page-section';
 
@@ -59,10 +66,29 @@ const initialQuery: InterviewListQuery = {
   method: 'all',
 };
 
+function InterviewDetailSection({
+  children,
+  title,
+}: {
+  children: ReactNode;
+  title: string;
+}) {
+  return (
+    <section className="enterprise-delivery-detail-section">
+      <Typography.Text strong className="enterprise-delivery-detail-section-title">
+        {title}
+      </Typography.Text>
+      <div className="enterprise-delivery-detail-section-body">{children}</div>
+    </section>
+  );
+}
+
 export function InterviewsManagementBoard() {
   const [messageApi, messageContextHolder] = message.useMessage();
   const [queryForm] = Form.useForm<InterviewListQuery>();
   const [submittedQuery, setSubmittedQuery] = useState<InterviewListQuery>(initialQuery);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [detailInterview, setDetailInterview] = useState<InterviewDetail>();
 
   const interviewRows = useMemo(() => listInterviewRecords(submittedQuery), [submittedQuery]);
   const interviewSummaries = useMemo(() => getInterviewSummaryMetrics(interviewRows), [interviewRows]);
@@ -75,7 +101,7 @@ export function InterviewsManagementBoard() {
       key: 'candidateName',
       width: 144,
       render: (candidateName: string, row: InterviewRecord) => (
-        <Space direction="vertical" size={2}>
+        <Space orientation="vertical" size={2}>
           <Typography.Text strong>{candidateName}</Typography.Text>
           <Typography.Text type="secondary">{row.round}</Typography.Text>
         </Space>
@@ -111,26 +137,23 @@ export function InterviewsManagementBoard() {
       width: 260,
       render: (_: unknown, row: InterviewRecord) => (
         <Space size={0} wrap>
-          <Button type="link" icon={<FileSearchOutlined />}>
+          <Button type="link" icon={<FileSearchOutlined />} onClick={() => openDetailDrawer(row.interviewId)}>
             查看
           </Button>
-          {getInterviewActionDescriptors(row.status).map((action) => (
-            <Tooltip key={action.key} title={action.disabledReason}>
-              <Button
-                type={action.type ?? 'default'}
-                disabled={action.disabled}
-                onClick={() => {
-                  messageApi.info(action.disabledReason);
-                }}
-              >
-                {action.label}
-              </Button>
-            </Tooltip>
-          ))}
+          {renderInterviewActionButtons(row.status, messageApi)}
         </Space>
       ),
     },
   ];
+
+  function openDetailDrawer(interviewId: string) {
+    try {
+      setDetailInterview(getInterviewDetail(interviewId));
+      setDetailOpen(true);
+    } catch {
+      messageApi.error('面试详情暂不可用');
+    }
+  }
 
   function handleSearch(values: InterviewListQuery) {
     setSubmittedQuery({
@@ -152,7 +175,7 @@ export function InterviewsManagementBoard() {
         <PageSection
           breadcrumb={['企业端', '面试邀请']}
           title="面试邀请"
-          description="按统一面试状态口径管理邀约、确认、待面试、完成和结果展示；本轮仅收口展示与禁用边界，不接真实写接口。"
+          description="按统一面试状态口径管理邀约、确认、待面试、完成和结果展示；本轮已补详情 Drawer 与动作壳，仍不接真实写接口。"
           primaryAction={{ label: '新建邀约', icon: <PlusOutlined /> }}
           secondaryAction={{ label: '查看日程', icon: <CalendarOutlined /> }}
         />
@@ -185,20 +208,12 @@ export function InterviewsManagementBoard() {
                     </Col>
                     <Col xs={24} sm={12} lg={5}>
                       <Form.Item label="面试状态" name="status">
-                        <Select
-                          placeholder="全部状态"
-                          allowClear
-                          options={interviewStatusOptions}
-                        />
+                        <Select placeholder="全部状态" allowClear options={interviewStatusOptions} />
                       </Form.Item>
                     </Col>
                     <Col xs={24} sm={12} lg={5}>
                       <Form.Item label="面试方式" name="method">
-                        <Select
-                          placeholder="全部方式"
-                          allowClear
-                          options={interviewMethodOptions}
-                        />
+                        <Select placeholder="全部方式" allowClear options={interviewMethodOptions} />
                       </Form.Item>
                     </Col>
                     <Col xs={24} lg={6}>
@@ -251,25 +266,112 @@ export function InterviewsManagementBoard() {
               </Card>
 
               <Card title="最近动态">
-                <Timeline
-                  items={interviewRecentTimelineItems.map((item) => {
-                    const presentation = getInterviewStatusPresentation(item.status);
-                    return {
-                      color: presentation.tagColor,
-                      icon: item.status === InterviewStatus.PendingConfirmation
-                        ? <ClockCircleOutlined />
-                        : item.status === InterviewStatus.PendingInterview
-                          ? <CalendarOutlined />
-                          : <CheckCircleOutlined />,
-                      content: item.content,
-                    };
-                  })}
-                />
+                <Timeline items={buildTimelineItems(interviewRecentTimelineItems)} />
               </Card>
             </Space>
           </Col>
         </Row>
       </Space>
+
+      <Drawer
+        title={
+          <Flex justify="space-between" align="center" gap={16} wrap>
+            <Typography.Text strong>面试详情</Typography.Text>
+            {detailInterview ? (
+              <Tag color={getInterviewStatusPresentation(detailInterview.status).tagColor}>
+                {getInterviewStatusPresentation(detailInterview.status).label}
+              </Tag>
+            ) : null}
+          </Flex>
+        }
+        open={detailOpen}
+        width={760}
+        destroyOnHidden
+        onClose={() => setDetailOpen(false)}
+      >
+        {detailInterview ? (
+          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+            <InterviewDetailSection title="基础信息">
+              <Descriptions column={2} size="small">
+                <Descriptions.Item label="求职者">{detailInterview.candidateName}</Descriptions.Item>
+                <Descriptions.Item label="面试轮次">{detailInterview.round}</Descriptions.Item>
+                <Descriptions.Item label="面试职位">{detailInterview.jobTitle}</Descriptions.Item>
+                <Descriptions.Item label="所属企业">{detailInterview.companyName}</Descriptions.Item>
+                <Descriptions.Item label="负责人">{detailInterview.owner}</Descriptions.Item>
+                <Descriptions.Item label="面试官">{detailInterview.interviewerName}</Descriptions.Item>
+                <Descriptions.Item label="面试状态">
+                  {getInterviewStatusPresentation(detailInterview.status).label}
+                </Descriptions.Item>
+                <Descriptions.Item label="状态说明">{detailInterview.statusDescription}</Descriptions.Item>
+              </Descriptions>
+            </InterviewDetailSection>
+
+            <InterviewDetailSection title="面试安排">
+              <Descriptions column={2} size="small">
+                <Descriptions.Item label="面试时间">{detailInterview.scheduledAt}</Descriptions.Item>
+                <Descriptions.Item label="面试方式">{getInterviewMethodLabel(detailInterview.method)}</Descriptions.Item>
+                <Descriptions.Item label="地点/链接" span={2}>
+                  {detailInterview.locationLabel}
+                </Descriptions.Item>
+                <Descriptions.Item label="联系人">{detailInterview.contactName}</Descriptions.Item>
+                <Descriptions.Item label="联系电话">{detailInterview.contactPhone}</Descriptions.Item>
+              </Descriptions>
+            </InterviewDetailSection>
+
+            <InterviewDetailSection title="备注与跟进">
+              <Descriptions column={1} size="small">
+                <Descriptions.Item label="面试备注">{detailInterview.remark}</Descriptions.Item>
+                <Descriptions.Item label="最近动态">{detailInterview.latestNote}</Descriptions.Item>
+              </Descriptions>
+            </InterviewDetailSection>
+
+            <InterviewDetailSection title="状态历史">
+              <Timeline items={buildTimelineItems(detailInterview.history)} />
+            </InterviewDetailSection>
+
+            <div className="enterprise-delivery-drawer-actions">
+              <Button onClick={() => setDetailOpen(false)}>关闭</Button>
+              {renderInterviewActionButtons(detailInterview.status, messageApi)}
+            </div>
+          </Space>
+        ) : (
+          <Empty description="暂无面试详情" />
+        )}
+      </Drawer>
     </>
   );
+}
+
+function renderInterviewActionButtons(
+  status: InterviewStatus,
+  messageApi: ReturnType<typeof message.useMessage>[0],
+) {
+  return getInterviewActionDescriptors(status).map((action) => (
+    <Tooltip key={action.key} title={action.disabledReason}>
+      <Button
+        type={action.type ?? 'default'}
+        disabled={action.disabled}
+        onClick={() => {
+          messageApi.info(action.disabledReason);
+        }}
+      >
+        {action.label}
+      </Button>
+    </Tooltip>
+  ));
+}
+
+function buildTimelineItems(history: InterviewTimelineItem[]) {
+  return history.map((item) => {
+    const presentation = getInterviewStatusPresentation(item.status);
+    return {
+      color: presentation.tagColor,
+      icon: item.status === InterviewStatus.PendingConfirmation
+        ? <ClockCircleOutlined />
+        : item.status === InterviewStatus.PendingInterview
+          ? <CalendarOutlined />
+          : <CheckCircleOutlined />,
+      content: item.occurredAt ? `${item.occurredAt} · ${item.content}` : item.content,
+    };
+  });
 }

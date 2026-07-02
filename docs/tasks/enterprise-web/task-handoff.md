@@ -13,9 +13,132 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端收到的简历动作联调、面试状态展示 |
-| 当前任务 | `ENTERPRISE-APPLICATION-ACTIONS-INTEGRATION-01` / `ENTERPRISE-INTERVIEW-STATUS-ALIGN-01` |
-| 任务状态 | 企业端真实动作 API 联调、面试页九态展示与静态守卫均已接入；面试详情 Drawer 任务仍在后续分支处理中 |
+| 当前主线 | 企业端面试详情 Drawer 与动作壳 |
+| 当前任务 | `ENTERPRISE-INTERVIEW-DETAIL-ACTION-SHELL-01` |
+| 任务状态 | 企业端面试详情 Drawer、详情动作壳与静态守卫已接入，待老梁按依赖顺序集成并在后续接真实面试读写 API |
+
+## 2026-07-02 `ENTERPRISE-INTERVIEW-DETAIL-ACTION-SHELL-01` 企业端面试详情 Drawer 与动作壳
+
+任务状态：已完成企业端 `/interviews` 面试详情 Drawer 和动作 UI 壳；本轮继续保持 prepare-only，不接真实面试读写 API、不假成功。
+
+基线与集成顺序：
+
+1. Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+2. 分支：`feat/enterprise-interview-detail-action-shell-20260702`
+3. 本刀明确依赖上一刀未进 `main` 的前置提交：
+   - `5f00ef8 fix(enterprise-web): align interview status display`
+4. 已按组长决策在当前任务分支执行 `git cherry-pick 5f00ef8`，成功带入前置九态展示收口。
+5. 老梁后续集成顺序必须是：
+   - 先纳入 `5f00ef8 fix(enterprise-web): align interview status display`
+   - 再纳入本刀 `ENTERPRISE-INTERVIEW-DETAIL-ACTION-SHELL-01`
+
+公共底座判断：
+
+1. 本轮只做企业端页面/adapter 展示壳，不新增/修改 shared-kernel 状态、DTO、权限或流程。
+2. 状态展示继续消费 shared-kernel `InterviewStatus` / `interviewStatusMeta` / `interviewStatusLabelMap`，没有在 TSX 内自造状态机。
+3. 详情动作仍只走 adapter/helper 的禁用规则，不接真实写接口，也不在 TSX 写 API endpoint。
+
+实际改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-management-adapter.ts`
+   - 将面试 mock 数据从“列表行”扩展为集中 `InterviewDetail` read model，补齐详情 Drawer 所需字段：
+     - 求职者
+     - 面试职位
+     - 所属企业 / 负责人 / 面试官
+     - 面试状态 / 状态说明
+     - 面试时间 / 方式
+     - 地点或会议链接
+     - 联系人 / 联系电话
+     - 面试备注 / 最近动态
+     - 状态历史时间线
+   - 新增 `getInterviewDetail(interviewId)`，页面点击“查看”时只通过 adapter 读取详情。
+   - 详情和列表共享同一份 `InterviewStatus` 状态数据，确保 Drawer 与列表状态一致。
+   - 动作规则继续集中在 `getInterviewActionDescriptors()`，Drawer 与列表共用：
+     - `pending_confirmation`：等待确认、取消邀约
+     - `accepted`：转待面试
+     - `pending_interview`：标记已完成
+     - `completed`：面试通过、暂未通过
+     - `rejected / cancelled / expired / passed / not_passed`：再次邀约
+   - 所有动作都仅返回禁用态和短中文提示，不假成功。
+2. `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.tsx`
+   - 点击列表“查看”会打开右侧 `Drawer`，展示统一的面试详情壳。
+   - Drawer 结构复用企业端现有详情展示样式思路，拆为：
+     - 基础信息
+     - 面试安排
+     - 备注与跟进
+     - 状态历史
+   - Drawer 标题右侧展示当前面试状态，正文中继续展示状态说明，不把状态信息混进普通字段。
+   - Drawer 底部动作区按 adapter 规则展示动作按钮，全部保持禁用/短提示“待 API 接入”或“等待求职者确认”。
+   - 页面内没有直接 `fetch`，没有直接拼写面试动作 URL，也没有本地伪造成功状态。
+3. `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.typecheck.ts`
+   - 扩展守卫，新增检查：
+     - 列表行状态和详情 Drawer 状态必须一致
+     - 每条详情必须带状态历史
+     - `pending_confirmation / accepted / pending_interview / completed / reinvitable` 的详情动作壳都必须存在
+4. `apps/enterprise-web/scripts/verify-interview-status-align.mjs`
+   - 扩展静态守卫，新增检查：
+     - 页面必须通过 `getInterviewDetail` 读取详情
+     - 页面动作规则必须来自 `getInterviewActionDescriptors`
+     - 页面动作仍必须保持 prepare-only `messageApi.info(action.disabledReason)`，不允许假成功
+
+详情 Drawer 覆盖范围：
+
+1. 展示字段：
+   - 求职者
+   - 面试轮次
+   - 面试职位
+   - 所属企业
+   - 负责人
+   - 面试官
+   - 面试状态
+   - 状态说明
+   - 面试时间
+   - 面试方式
+   - 地点/链接
+   - 联系人
+   - 联系电话
+   - 面试备注
+   - 最近动态
+   - 状态历史
+2. 动作壳：
+   - 仅展示 UI 壳与禁用提示
+   - 不接真实 `POST /enterprise/interviews/...`
+   - 不假成功、不更新本地状态
+
+未触碰：
+
+- 未改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+- 未接真实面试读接口 `INTERVIEW-READ-API-01`，当前详情仍是企业端集中 mock read model。
+- 未接真实面试写接口，也未把 endpoint 写进 TSX。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；输出：
+   - `Enterprise time filter standard guard passed.`
+   - `Enterprise resume field dictionary alignment guard passed.`
+   - `Enterprise interview status alignment guard passed.`
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 仅输出多 lockfile/workspace root 推断 warning，不影响构建结果。
+4. `git diff --check`：通过。
+
+服务刷新：
+
+1. 本轮继续改了 `/interviews` 运行时代码；当前 `3002` enterprise-web 服务已从当前 worktree 分支重新启动。
+2. 当前服务地址：`http://127.0.0.1:3002/interviews`
+3. 当前启动参数：
+   - `PORT=3002`
+   - `NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE=api`
+   - `NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED=true`
+4. `curl -I --connect-timeout 5 http://127.0.0.1:3002/interviews`：HTTP 200。
+5. 依赖 API 状态：
+   - 本轮详情 Drawer 仍使用企业端集中 mock 数据，不依赖真实面试读写接口
+   - 已接入的简历动作 env 不影响本轮面试详情壳展示
+
+风险和后续：
+
+1. 本轮只完成面试详情 Drawer 与动作 UI 壳；真实详情读取仍等待 `INTERVIEW-READ-API-01`，真实写动作仍等待后续面试动作 API 主线。
+2. 当前详情字段、状态历史和最近动态都是企业端 mock read model，后续应优先在 adapter 层切换到 API mapper，而不是让 TSX 直接接接口。
+3. 老梁集成本刀时必须先纳入前置九态展示收口 `5f00ef8`，否则当前 Drawer 壳会失去依赖基线。
 
 ## 2026-07-02 `ENTERPRISE-APPLICATION-ACTIONS-INTEGRATION-01` 企业端真实动作联调
 

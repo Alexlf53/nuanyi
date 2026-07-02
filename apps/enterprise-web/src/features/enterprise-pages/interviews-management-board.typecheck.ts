@@ -2,6 +2,7 @@ import { InterviewStatus, interviewStatusLabelMap } from '@nuanyi/shared-kernel'
 
 import {
   getInterviewActionDescriptors,
+  getInterviewDetail,
   getInterviewStatusPresentation,
   interviewStatusOptions,
   isReinvitableInterviewStatus,
@@ -29,7 +30,8 @@ for (const status of allStatuses) {
   }
 }
 
-const listedStatuses = new Set(listInterviewRecords().map((item) => item.status));
+const interviewList = listInterviewRecords();
+const listedStatuses = new Set(interviewList.map((item) => item.status));
 
 for (const status of allStatuses) {
   if (!listedStatuses.has(status)) {
@@ -37,9 +39,32 @@ for (const status of allStatuses) {
   }
 }
 
+for (const item of interviewList) {
+  const detail = getInterviewDetail(item.interviewId);
+  if (detail.status !== item.status) {
+    throw new Error(`Interview detail status must match list row for ${item.interviewId}.`);
+  }
+  if (!detail.history.length) {
+    throw new Error(`Interview detail must include status history for ${item.interviewId}.`);
+  }
+}
+
 const pendingConfirmationActions = getInterviewActionDescriptors(InterviewStatus.PendingConfirmation);
 if (!pendingConfirmationActions.some((item) => item.key === 'cancel_invitation' && item.disabledReason === '待 API 接入')) {
   throw new Error('Pending confirmation interviews must expose cancel invitation prepare-only action.');
+}
+if (!pendingConfirmationActions.some((item) => item.key === 'wait_confirmation' && item.disabledReason === '等待求职者确认')) {
+  throw new Error('Pending confirmation interviews must expose wait confirmation placeholder message.');
+}
+
+const acceptedActions = getInterviewActionDescriptors(InterviewStatus.Accepted);
+if (!acceptedActions.some((item) => item.key === 'mark_pending_interview')) {
+  throw new Error('Accepted interviews must expose pending interview placeholder action.');
+}
+
+const pendingInterviewActions = getInterviewActionDescriptors(InterviewStatus.PendingInterview);
+if (!pendingInterviewActions.some((item) => item.key === 'mark_completed')) {
+  throw new Error('Pending interview records must expose mark completed placeholder action.');
 }
 
 const completedActions = getInterviewActionDescriptors(InterviewStatus.Completed);

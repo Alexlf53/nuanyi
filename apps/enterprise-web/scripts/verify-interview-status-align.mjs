@@ -37,12 +37,28 @@ if (/\bfetch\s*\(/.test(boardFileContent)) {
   violations.push('src/features/enterprise-pages/interviews-management-board.tsx: page must not fetch directly.');
 }
 
+if (!boardFileContent.includes('getInterviewDetail')) {
+  violations.push('src/features/enterprise-pages/interviews-management-board.tsx: interview detail drawer must read detail via adapter.');
+}
+
+if (!boardFileContent.includes('getInterviewActionDescriptors')) {
+  violations.push('src/features/enterprise-pages/interviews-management-board.tsx: action rules must come from adapter helper.');
+}
+
+if (!boardFileContent.includes('messageApi.info(action.disabledReason)')) {
+  violations.push('src/features/enterprise-pages/interviews-management-board.tsx: interview actions must remain prepare-only and must not fake success.');
+}
+
 if (!boardFileContent.includes('interviewStatusOptions')) {
   violations.push('src/features/enterprise-pages/interviews-management-board.tsx: page must consume adapter interviewStatusOptions.');
 }
 
 if (!adapterFileContent.includes('Object.values(InterviewStatus)')) {
   violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: status options must derive from InterviewStatus.');
+}
+
+if (!adapterFileContent.includes('export function getInterviewDetail')) {
+  violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: adapter must provide interview detail access for drawer.');
 }
 
 if (violations.length > 0) {
