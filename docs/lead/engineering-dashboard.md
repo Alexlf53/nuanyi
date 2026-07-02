@@ -110,6 +110,7 @@
 39. 本次 API/企业/平台/小程序最新集成后复跑：`@nuanyi/api resume-lead-contract/test/typecheck/lint/build`、`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`、小程序 interview/application/disability/request guards、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、`git diff --check`。小程序构建仍有 Sass legacy JS API deprecation warning，未阻断。
 40. 本次平台端线索池 action renderer/detail drawer 拆分集成后复跑：`@nuanyi/admin-web typecheck/lint/build`、`git diff --check HEAD~3..HEAD`，主测平台端已从主仓重启，`http://127.0.0.1:3003/leads` HTTP 200。合入提交：`42bbe0d`、`4ee8ead`、`194cd68`。
 41. 本次企业端 jobs adapter/applications board 结构拆分集成后复跑：`@nuanyi/enterprise-web typecheck/lint/build`、`git diff --check HEAD~1..HEAD`，主测企业端已从主仓重启，`http://127.0.0.1:3002/jobs`、`/applications`、`/dashboard` HTTP 200。合入提交：`5e6a197`。
+42. 本次企业端完整路径面包屑集成后复跑：`@nuanyi/enterprise-web typecheck/lint/build`、`git diff --check`。合入提交：`7327eab` 企业端职位管理二级菜单/地址选择 polish、`24319b6` 企业端可点击面包屑与去页面标题、`a45fec7` 完整路径面包屑纠偏；主集成 merge commit 为 `805878b`。主测企业端已从主仓重启到 `http://127.0.0.1:3002`，`/jobs`、`/jobs/new`、`/jobs/job-1/edit`、`/applications`、`/dashboard` HTTP 200；当前 PID `31315`，cwd 为主仓 `apps/enterprise-web`。
 
 ## 3.1 双轨节奏
 
