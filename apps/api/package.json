@@ -6,7 +6,7 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "start:dev": "tsx watch src/main.ts",
-    "test": "tsx test/company-onboarding-current-guard.test.ts && tsx test/job-posting-flow.test.ts && tsx test/foundation-diagnostics-contract.test.ts && tsx test/resume-lead-contract.test.ts",
+    "test": "tsx test/company-onboarding-current-guard.test.ts && tsx test/job-posting-flow.test.ts && tsx test/foundation-diagnostics-contract.test.ts && tsx test/resume-lead-domain-structure-guard.test.ts && tsx test/resume-lead-contract.test.ts",
     "lint": "eslint \"src/**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
     "prisma:generate": "prisma generate --schema ../../prisma/schema.prisma"
