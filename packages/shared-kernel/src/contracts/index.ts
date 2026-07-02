@@ -637,6 +637,16 @@ export interface InterviewActionRequestDto {
   contactMethod?: string;
 }
 
+export interface InterviewReadQueryDto {
+  status?: InterviewStatus | string;
+  keyword?: string;
+  page?: number | string;
+  pageSize?: number | string;
+}
+
+export type EnterpriseInterviewQueryDto = InterviewReadQueryDto;
+export type MiniappInterviewQueryDto = InterviewReadQueryDto;
+
 export interface ResumeSummaryDto {
   userId: string;
   name?: string;
@@ -711,6 +721,44 @@ export interface EnterpriseApplicationInterviewDto {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface InterviewJobSummaryDto {
+  jobId: string;
+  jobGroupId: string;
+  title: string;
+}
+
+export interface InterviewCompanySummaryDto {
+  companyId: string;
+  companyName: string;
+}
+
+export interface InterviewCandidateSummaryDto {
+  userId: string;
+  name?: string;
+  mobileMasked?: string;
+}
+
+export interface InterviewReadBaseDto extends EnterpriseApplicationInterviewDto {
+  scheduledAt?: string;
+  contactMethod?: string;
+  addressOrLink?: string;
+  contactPhone?: string;
+  job: InterviewJobSummaryDto;
+  company: InterviewCompanySummaryDto;
+}
+
+export interface EnterpriseInterviewListItemDto extends InterviewReadBaseDto {
+  candidate: InterviewCandidateSummaryDto;
+}
+
+export interface EnterpriseInterviewDetailDto extends EnterpriseInterviewListItemDto {
+  resumeSnapshot?: MaskedResumeSnapshotDto;
+}
+
+export type MiniappInterviewListItemDto = InterviewReadBaseDto;
+
+export type MiniappInterviewDetailDto = MiniappInterviewListItemDto;
 
 export interface ReinviteEnterpriseApplicationInterviewResultDto {
   previousInterview: EnterpriseApplicationInterviewDto;

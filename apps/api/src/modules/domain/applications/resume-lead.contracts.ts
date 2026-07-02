@@ -161,6 +161,7 @@ export interface ResumeLeadRepositoryPort {
   getApplicationById(applicationId: string): ApplicationRecord | null;
   saveInterview(interview: ApplicationInterviewRecord): ApplicationInterviewRecord;
   getInterviewById(interviewId: string): ApplicationInterviewRecord | null;
+  listInterviews(): ApplicationInterviewRecord[];
   listInterviewsByApplicationId(applicationId: string): ApplicationInterviewRecord[];
   saveLead(lead: ApplicationLeadRecord): ApplicationLeadRecord;
   listLeads(): ApplicationLeadRecord[];

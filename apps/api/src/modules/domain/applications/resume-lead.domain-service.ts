@@ -14,6 +14,8 @@ import {
   MarkEnterpriseApplicationSuitableRequestDto,
   MiniappApplicationPrecheckBlockReason,
   TransitionInterviewRequestDto,
+  EnterpriseInterviewQueryDto,
+  MiniappInterviewQueryDto,
 } from '@nuanyi/shared-kernel';
 import { Injectable } from '@nestjs/common';
 import { toPageMeta } from '../../../common/dto/pagination.dto';
@@ -33,6 +35,8 @@ import { ResumeLeadRepository } from './resume-lead.repository';
 
 export type EnterpriseApplicationQuery = EnterpriseApplicationQueryDto;
 export type AdminLeadQuery = AdminApplicationLeadQueryDto;
+export type EnterpriseInterviewQuery = EnterpriseInterviewQueryDto;
+export type MiniappInterviewQuery = MiniappInterviewQueryDto;
 
 @Injectable()
 export class ResumeLeadDomainService {
@@ -350,6 +354,71 @@ export class ResumeLeadDomainService {
       previousInterview,
       interview,
     };
+  }
+
+  listEnterpriseInterviews(scope: EnterpriseApplicationScope, query: EnterpriseInterviewQuery) {
+    const companyId = this.requireEnterpriseScope(scope);
+    const page = normalizePage(query.page);
+    const pageSize = normalizePageSize(query.pageSize);
+    const status = parseInterviewStatusQuery(query.status);
+    const all = this.repository
+      .listInterviews()
+      .map((interview) => toInterviewWithApplication(interview, this.repository.getApplicationById(interview.applicationId)))
+      .filter((item): item is { interview: ApplicationInterviewRecord; application: ApplicationRecord } => Boolean(item))
+      .filter(({ application }) => application.companyId === companyId)
+      .filter((item) => matchesInterviewQuery(item, { ...query, status }));
+
+    return {
+      items: pageItems(all, page, pageSize),
+      pagination: toPageMeta(page, pageSize, all.length),
+    };
+  }
+
+  getEnterpriseInterviewDetail(
+    scope: EnterpriseApplicationScope,
+    interviewId: string,
+  ): { interview: ApplicationInterviewRecord; application: ApplicationRecord } {
+    const interview = this.getEnterpriseInterview(scope, interviewId);
+    const application = this.repository.getApplicationById(interview.applicationId);
+
+    if (!application) {
+      throw new Error('Application not found');
+    }
+
+    return { interview, application };
+  }
+
+  listCandidateInterviews(scope: CandidateScope, query: MiniappInterviewQuery) {
+    const userId = this.requireUserScope(scope);
+    const page = normalizePage(query.page);
+    const pageSize = normalizePageSize(query.pageSize);
+    const status = parseInterviewStatusQuery(query.status);
+    const all = this.repository
+      .listInterviews()
+      .map((interview) => toInterviewWithApplication(interview, this.repository.getApplicationById(interview.applicationId)))
+      .filter((item): item is { interview: ApplicationInterviewRecord; application: ApplicationRecord } => Boolean(item))
+      .filter(({ application }) => application.userId === userId)
+      .filter((item) => matchesInterviewQuery(item, { ...query, status }));
+
+    return {
+      items: pageItems(all, page, pageSize),
+      pagination: toPageMeta(page, pageSize, all.length),
+    };
+  }
+
+  getCandidateInterviewDetail(
+    scope: CandidateScope,
+    interviewId: string,
+  ): { interview: ApplicationInterviewRecord; application: ApplicationRecord } {
+    const userId = this.requireUserScope(scope);
+    const interview = this.getCandidateInterview(userId, interviewId);
+    const application = this.repository.getApplicationById(interview.applicationId);
+
+    if (!application) {
+      throw new Error('Application not found');
+    }
+
+    return { interview, application };
   }
 
   listAdminLeads(scope: AdminLeadScope, query: AdminLeadQuery) {
@@ -848,6 +917,53 @@ function matchesAdminLeadQuery(
     (matchesExact(status, lead.leadStatus) || matchesExact(status, lead.applicationStatus)) &&
     matchesAny(city, resume?.jobExpectations.flatMap((expectation) => expectation.cities) ?? []) &&
     matchesDateRange(application?.submittedAt, query.submittedFrom, query.submittedTo)
+  );
+}
+
+function toInterviewWithApplication(
+  interview: ApplicationInterviewRecord,
+  application: ApplicationRecord | null,
+): { interview: ApplicationInterviewRecord; application: ApplicationRecord } | null {
+  return application ? { interview, application } : null;
+}
+
+function parseInterviewStatusQuery(status: string | undefined): InterviewStatus | undefined {
+  const normalized = normalizeKeyword(status);
+
+  if (!normalized) {
+    return undefined;
+  }
+
+  if (Object.values(InterviewStatus).includes(normalized as InterviewStatus)) {
+    return normalized as InterviewStatus;
+  }
+
+  throw new Error('Invalid interview status');
+}
+
+function matchesInterviewQuery(
+  item: { interview: ApplicationInterviewRecord; application: ApplicationRecord },
+  query: EnterpriseInterviewQuery | MiniappInterviewQuery,
+): boolean {
+  const keyword = normalizeKeyword(query.keyword);
+  const status = query.status as InterviewStatus | undefined;
+  const resume = item.application.resumeSnapshot;
+
+  return (
+    (!status || item.interview.status === status) &&
+    matchesAny(keyword, [
+      item.interview.interviewId,
+      item.application.applicationId,
+      item.application.jobTitle,
+      item.application.companyName,
+      resume.basicInfo.name,
+      resume.basicInfo.mobile,
+      item.interview.interviewMethod,
+      item.interview.interviewAddress,
+      item.interview.contactName,
+      item.interview.contactMobile,
+      item.interview.remark,
+    ])
   );
 }
 

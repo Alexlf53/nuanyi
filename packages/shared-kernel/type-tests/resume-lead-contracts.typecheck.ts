@@ -6,6 +6,9 @@ import {
   EnterpriseApplicationActionResultDto,
   EnterpriseApplicationDetailDto,
   EnterpriseApplicationQueryDto,
+  EnterpriseInterviewDetailDto,
+  EnterpriseInterviewListItemDto,
+  EnterpriseInterviewQueryDto,
   getEnterpriseApplicationAvailableActions,
   canReinviteFromInterviewStatus,
   canTransitionInterviewStatus,
@@ -22,6 +25,9 @@ import {
   MiniappApplicationCreateRequestDto,
   MiniappApplicationCreateResultDto,
   MiniappApplicationPrecheckResultDto,
+  MiniappInterviewDetailDto,
+  MiniappInterviewListItemDto,
+  MiniappInterviewQueryDto,
   MiniappResumeDto,
   PageResponseDto,
   resumeEducationOptions,
@@ -196,6 +202,36 @@ const interviewActionRequest: InterviewActionRequestDto = {
 const interviewActionResult: InterviewActionResultDto = {
   interview: enterpriseActionResult.interview as NonNullable<EnterpriseApplicationActionResultDto['interview']>,
 };
+const enterpriseInterviewQuery: EnterpriseInterviewQueryDto = {
+  status: InterviewStatus.PendingConfirmation,
+  keyword: '林小暖',
+  page: 1,
+  pageSize: 20,
+};
+const miniappInterviewQuery: MiniappInterviewQueryDto = {
+  status: InterviewStatus.Accepted,
+  keyword: '客服',
+  page: 1,
+  pageSize: 20,
+};
+const enterpriseInterviewDetail: EnterpriseInterviewDetailDto = {
+  ...(enterpriseActionResult.interview as NonNullable<EnterpriseApplicationActionResultDto['interview']>),
+  scheduledAt: inviteInterviewRequest.interviewTime,
+  contactMethod: inviteInterviewRequest.interviewMethod,
+  addressOrLink: 'https://meeting.example.com/nuanyi',
+  contactPhone: '13800001111',
+  job: enterpriseDetail.job,
+  company: enterpriseDetail.company,
+  candidate: { userId: 'user-1', name: '林小暖', mobileMasked: '138****5678' },
+  resumeSnapshot: enterpriseDetail.resumeSnapshot,
+};
+const miniappInterviewDetail: MiniappInterviewDetailDto = {
+  ...(enterpriseActionResult.interview as NonNullable<EnterpriseApplicationActionResultDto['interview']>),
+  scheduledAt: inviteInterviewRequest.interviewTime,
+  contactMethod: inviteInterviewRequest.interviewMethod,
+  job: enterpriseDetail.job,
+  company: enterpriseDetail.company,
+};
 const interviewTransitionTargets = getInterviewTransitionTargets(InterviewStatus.Completed);
 const interviewCanPass: boolean = canTransitionInterviewStatus(InterviewStatus.Completed, InterviewStatus.Passed);
 const interviewCanReinvite: boolean = canReinviteFromInterviewStatus(InterviewStatus.NotPassed);
@@ -264,6 +300,14 @@ const enterprisePage: PageResponseDto<EnterpriseApplicationDetailDto> = {
   items: [enterpriseDetail],
   pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 },
 };
+const enterpriseInterviewPage: PageResponseDto<EnterpriseInterviewListItemDto> = {
+  items: [enterpriseInterviewDetail],
+  pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 },
+};
+const miniappInterviewPage: PageResponseDto<MiniappInterviewListItemDto> = {
+  items: [miniappInterviewDetail],
+  pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 },
+};
 
 void resumeSave;
 void applicationCreateRequest;
@@ -280,6 +324,10 @@ void interviewStatusMustNotIncludeNoShow;
 void transitionInterviewRequest;
 void interviewActionRequest;
 void interviewActionResult;
+void enterpriseInterviewQuery;
+void miniappInterviewQuery;
+void enterpriseInterviewDetail;
+void miniappInterviewDetail;
 void interviewTransitionTargets;
 void interviewCanPass;
 void interviewCanReinvite;
@@ -287,3 +335,5 @@ void reinviteInterviewResult;
 void leadQuery;
 void leadDetail;
 void enterprisePage;
+void enterpriseInterviewPage;
+void miniappInterviewPage;

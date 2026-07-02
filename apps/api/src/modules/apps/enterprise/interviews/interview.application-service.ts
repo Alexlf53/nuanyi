@@ -1,8 +1,17 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InterviewStatus } from '@nuanyi/shared-kernel';
+import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
-import { toInterviewActionResult, toReinviteInterviewResult } from '../../resume-lead.mapper';
 import {
+  toEnterpriseInterviewDetail,
+  toEnterpriseInterviewListItem,
+  toInterviewActionResult,
+  toReinviteInterviewResult,
+} from '../../resume-lead.mapper';
+import {
+  EnterpriseInterviewDetailDto,
+  EnterpriseInterviewListItemDto,
+  EnterpriseInterviewQueryDto,
   InterviewActionRequestDto,
   InterviewActionResultDto,
   ReinviteEnterpriseApplicationInterviewResultDto,
@@ -14,6 +23,33 @@ export class EnterpriseInterviewApplicationService {
     @Inject(ResumeLeadDomainService)
     private readonly domainService: ResumeLeadDomainService,
   ) {}
+
+  list(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    query: EnterpriseInterviewQueryDto,
+  ): PageResponseDto<EnterpriseInterviewListItemDto> {
+    try {
+      const page = this.domainService.listEnterpriseInterviews(scope, query);
+
+      return {
+        items: page.items.map(toEnterpriseInterviewListItem),
+        pagination: page.pagination,
+      };
+    } catch (error) {
+      mapInterviewReadError(error);
+    }
+  }
+
+  getDetail(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    interviewId: string,
+  ): EnterpriseInterviewDetailDto {
+    try {
+      return toEnterpriseInterviewDetail(this.domainService.getEnterpriseInterviewDetail(scope, interviewId));
+    } catch (error) {
+      mapInterviewReadError(error);
+    }
+  }
 
   cancel(
     scope: { companyId: string | undefined; accountId: string | undefined },
@@ -100,6 +136,16 @@ function mapInterviewActionError(error: unknown): never {
   const message = error instanceof Error ? error.message : 'Interview action failed';
 
   if (message === 'Interview not found') {
+    throw new NotFoundException(message);
+  }
+
+  throw new BadRequestException(message);
+}
+
+function mapInterviewReadError(error: unknown): never {
+  const message = error instanceof Error ? error.message : 'Interview read failed';
+
+  if (message === 'Interview not found' || message === 'Application not found') {
     throw new NotFoundException(message);
   }
 

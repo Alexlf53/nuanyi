@@ -14,8 +14,159 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `INTERVIEW-ACTIONS-API-01` |
-| 任务状态 | 已在面试状态机 foundation 上补企业端/小程序端最小 HTTP 动作入口；状态迁移仍集中在 API domain service，未改前端、未接 Prisma |
+| 当前任务 | `INTERVIEW-READ-API-01` |
+| 任务状态 | 已补企业端/小程序端最小面试读接口和 shared-kernel read DTO；只消费既有面试九态，不改状态机，未改前端、未接 Prisma |
+
+## 本轮交接：INTERVIEW-READ-API-01（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-interview-read-20260702`
+- 基线：`393ba16 feat(api): expose interview action endpoints`
+
+本轮只改 `apps/api` 面试 read BFF/domain/repository/mapper/test、`packages/shared-kernel` 面试 read DTO/type-test 和本文档；未改企业端、平台端、小程序页面，未改 Prisma schema/migration，未改根依赖/lockfile，未推送。
+
+### API 路径与 Scope
+
+企业端新增面试读接口：
+
+1. `GET /api/v1/enterprise/interviews`
+   - Query：`status?`、`keyword?`、`page?`、`pageSize?`
+2. `GET /api/v1/enterprise/interviews/:interviewId`
+
+企业端 scope 继续沿用临时 header：
+
+- `x-enterprise-session-company-id`
+- `x-enterprise-session-account-id`
+
+小程序端新增面试读接口：
+
+1. `GET /api/v1/miniapp/interviews`
+   - Query：`status?`、`keyword?`、`page?`、`pageSize?`
+2. `GET /api/v1/miniapp/interviews/:interviewId`
+
+小程序端 scope 继续沿用临时 header：
+
+- `x-miniapp-session-user-id`
+
+scope 过滤规则：
+
+1. 企业端列表/详情只能读取本企业 application 关联的 interview。
+2. 小程序列表/详情只能读取当前求职者 application 关联的 interview。
+3. 跨 scope 或不存在统一映射为 Nest `NotFoundException`。
+
+### DTO 与返回
+
+shared-kernel 新增面试 read 契约：
+
+1. `InterviewReadQueryDto`
+2. `EnterpriseInterviewQueryDto`
+3. `MiniappInterviewQueryDto`
+4. `InterviewReadBaseDto`
+5. `EnterpriseInterviewListItemDto`
+6. `EnterpriseInterviewDetailDto`
+7. `MiniappInterviewListItemDto`
+8. `MiniappInterviewDetailDto`
+
+字段包含：
+
+1. 面试基础：`interviewId`、`applicationId`、`status`、`statusHistory`、`interviewTime`、`interviewMethod`、`interviewAddress`、`contactName`、`contactMobile`、`remark`、`createdAt`、`updatedAt`。
+2. 兼容/前端易读别名：`scheduledAt`、`contactMethod`、`addressOrLink`、`contactPhone`。
+3. 关联信息：`job`、`company`。
+4. 企业端额外返回 `candidate`；企业详情额外返回脱敏 `resumeSnapshot`。
+
+分页 shape 沿用现有 `PageResponseDto<T>`：`{ items, pagination: { page, pageSize, totalItems, totalPages } }`。
+
+### 状态与校验
+
+本轮不新增面试状态，不修改 transition policy，只消费公共底座既有九态：
+
+```text
+pending_confirmation
+accepted
+rejected
+cancelled
+expired
+pending_interview
+completed
+passed
+not_passed
+```
+
+`status` query 在 API domain 层校验，只允许上述 `InterviewStatus`；非法值例如 `no_show` 映射为 Nest `BadRequestException`，不返回 500。
+
+keyword 只做 in-memory 最小过滤，当前匹配：
+
+1. `interviewId`
+2. `applicationId`
+3. 职位名
+4. 企业名
+5. 候选人姓名/手机号
+6. 面试方式、地址、联系人、联系电话、备注
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `packages/shared-kernel/src/contracts/index.ts` | 新增面试 read query/list/detail DTO。 |
+| `packages/shared-kernel/type-tests/resume-lead-contracts.typecheck.ts` | 增加企业端/小程序端面试 read DTO 与分页 type-test。 |
+| `apps/api/src/modules/domain/applications/resume-lead.contracts.ts` | repository port 增加 `listInterviews()`。 |
+| `apps/api/src/modules/domain/applications/resume-lead.repository.ts` | in-memory repository 增加跨 application 面试列表。 |
+| `apps/api/src/modules/domain/applications/resume-lead.domain-service.ts` | 增加企业端/小程序端面试列表/详情 read domain，集中做 scope、分页、keyword 和 status 校验。 |
+| `apps/api/src/modules/apps/resume-lead.mapper.ts` | 增加企业端/小程序端面试 read mapper，企业端保持候选人和简历脱敏。 |
+| `apps/api/src/modules/apps/enterprise/interviews/*` | 增加企业端面试列表/详情 GET controller/application-service/dto。 |
+| `apps/api/src/modules/apps/miniapp/interviews/*` | 增加小程序端面试列表/详情 GET controller/application-service/dto。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 增加 read contract 回归，覆盖企业/小程序列表详情、status 非法 4xx、跨 scope 404 和脱敏。 |
+
+### 公共底座判断
+
+本轮命中公共底座 checklist：跨端面试 DTO、查询参数、接口响应结构。
+
+已同步：
+
+1. 面试 read DTO 和 query DTO 进入 `packages/shared-kernel`。
+2. API domain 继续复用既有 `InterviewStatus` 九态和 repository/domain 边界。
+3. controller/application service 只做入参、scope、错误映射，不新增状态机。
+
+未更新公共底座架构文档，原因：本轮没有改变依赖方向或模块边界，只是在既有 shared-kernel contracts 与 API BFF/domain 下补 read model。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/shared-kernel typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel lint` | 通过；曾因空接口 DTO 触发 lint，已改为 type alias 后通过。 |
+| `pnpm --filter @nuanyi/shared-kernel build` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 先红后绿；红灯为 `enterpriseController.list is not a function`，补 read endpoint 后通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+### 服务状态
+
+本轮修改 API controller/application/domain/repository/mapper 运行时代码。当前在隔离 API worktree 收口，未重启主测 API 3001，避免影响其他端验收。
+
+集成到主测后需要重启 API 3001，并验证：
+
+1. `GET /api/v1/health` 返回 200。
+2. 至少一个 read endpoint 返回预期 2xx 或结构化 4xx，例如 `GET /api/v1/enterprise/interviews` 或 `GET /api/v1/miniapp/interviews`。
+
+### 未完成风险 / 下一刀建议
+
+1. 当前仍是 in-memory repository；API 重启会丢面试记录和状态历史，正式持久化需后续 Prisma 任务。
+2. 当前 scope 仍是临时 header，未接真实登录态/RBAC/按钮权限。
+3. keyword 过滤是 MVP 内存过滤，未接数据库索引或复杂搜索。
+4. 平台端/系统超时 read 或 admin 面试管理入口未在本刀实现。
+5. 企业端/小程序端页面尚未接入这些 read endpoint，需后续端侧联调。
+
+### Git 状态
+
+提交前 `git status --short --branch` 应仅包含本轮允许文件：`apps/api` 面试 BFF/domain/repository/mapper/test、`packages/shared-kernel` 契约/type-test、本文档。
 
 ## 本轮交接：INTERVIEW-ACTIONS-API-01（2026-07-02）
 

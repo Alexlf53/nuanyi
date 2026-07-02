@@ -514,6 +514,90 @@ function runInterviewActionsHttpContract() {
   assert.equal(notPassed.data.interview.status, InterviewStatus.NotPassed);
 }
 
+function runInterviewReadHttpContract() {
+  const domain = createDomain();
+  const enterpriseApplicationService = new EnterpriseApplicationApplicationService(domain);
+  const enterpriseInterviewService = new EnterpriseInterviewApplicationService(domain);
+  const enterpriseController = new EnterpriseInterviewController(enterpriseInterviewService);
+  const miniappInterviewService = new MiniappInterviewApplicationService(domain);
+  const miniappController = new MiniappInterviewController(miniappInterviewService);
+  const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
+
+  enterpriseApplicationService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备面试读接口' });
+  const invited = enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
+    interviewTime: '2026-07-04T10:00:00.000Z',
+    interviewMethod: 'online',
+    interviewAddress: 'https://meeting.example.com/nuanyi',
+    contactName: '王 HR',
+    contactMobile: '13800001111',
+    remark: '线上初面',
+  });
+  const interviewId = invited.interview?.interviewId as string;
+
+  const enterpriseList = enterpriseController.list(
+    'company-demo-1',
+    'enterprise-account-1',
+    { status: InterviewStatus.PendingConfirmation, keyword: '林小暖', page: 1, pageSize: 10 },
+  );
+  assert.equal(enterpriseList.success, true);
+  assert.equal(enterpriseList.data.pagination.totalItems, 1);
+  assert.equal(enterpriseList.data.items[0]?.interviewId, interviewId);
+  assert.equal(enterpriseList.data.items[0]?.status, InterviewStatus.PendingConfirmation);
+  assert.equal(enterpriseList.data.items[0]?.job.title, '客服专员');
+  assert.equal(enterpriseList.data.items[0]?.company.companyName, '暖益科技有限公司');
+  assert.equal(enterpriseList.data.items[0]?.candidate.name, '林小暖');
+  assert.equal(enterpriseList.data.items[0]?.candidate.mobileMasked, '138****5678');
+  assert.equal(JSON.stringify(enterpriseList.data.items[0]).includes('13812345678'), false);
+
+  const enterpriseDetail = enterpriseController.get(
+    interviewId,
+    'company-demo-1',
+    'enterprise-account-1',
+  );
+  assert.equal(enterpriseDetail.data.interviewId, interviewId);
+  assert.equal(enterpriseDetail.data.applicationId, 'application-demo-1');
+  assert.equal(enterpriseDetail.data.statusHistory.at(-1)?.toStatus, InterviewStatus.PendingConfirmation);
+  assert.equal(enterpriseDetail.data.interviewTime, '2026-07-04T10:00:00.000Z');
+  assert.equal(enterpriseDetail.data.interviewMethod, 'online');
+  assert.equal(enterpriseDetail.data.interviewAddress, 'https://meeting.example.com/nuanyi');
+  assert.equal(enterpriseDetail.data.contactName, '王 HR');
+  assert.equal(enterpriseDetail.data.contactMobile, '13800001111');
+  assert.equal(enterpriseDetail.data.resumeSnapshot?.basicInfo.mobileMasked, '138****5678');
+  assert.equal(JSON.stringify(enterpriseDetail.data).includes('330106199001011234'), false);
+
+  const miniappList = miniappController.list(
+    'user-demo-1',
+    { page: 1, pageSize: 10 },
+  );
+  assert.equal(miniappList.data.pagination.totalItems, 1);
+  assert.equal(miniappList.data.items[0]?.interviewId, interviewId);
+  assert.equal(miniappList.data.items[0]?.company.companyName, '暖益科技有限公司');
+  assert.equal(miniappList.data.items[0]?.job.title, '客服专员');
+
+  const miniappDetail = miniappController.get(interviewId, 'user-demo-1');
+  assert.equal(miniappDetail.data.interviewId, interviewId);
+  assert.equal(miniappDetail.data.applicationId, 'application-demo-1');
+  assert.equal(miniappDetail.data.status, InterviewStatus.PendingConfirmation);
+  assert.equal(miniappDetail.data.company.companyName, '暖益科技有限公司');
+
+  assert.throws(
+    () => enterpriseController.list('company-demo-1', 'enterprise-account-1', { status: 'no_show' }),
+    BadRequestException,
+  );
+  assert.throws(
+    () => miniappController.list('user-demo-1', { status: 'no_show' }),
+    BadRequestException,
+  );
+  assert.throws(
+    () => enterpriseController.get(interviewId, 'company-other', 'enterprise-account-2'),
+    NotFoundException,
+  );
+  assert.throws(
+    () => miniappController.get(interviewId, 'user-other'),
+    NotFoundException,
+  );
+}
+
 function runAdminApplicationLeadsContract() {
   const domain = createDomain();
   const service = new AdminApplicationLeadApplicationService(domain);
@@ -615,6 +699,7 @@ runEnterpriseApplicationsContract();
 runEnterpriseApplicationActionsContract();
 runInterviewStateMachineContract();
 runInterviewActionsHttpContract();
+runInterviewReadHttpContract();
 runAdminApplicationLeadsContract();
 runAdminLeadStateMachineContract();
 

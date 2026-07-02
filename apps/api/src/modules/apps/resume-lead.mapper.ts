@@ -145,6 +145,44 @@ export function toReinviteInterviewResult(
   };
 }
 
+export function toEnterpriseInterviewListItem(input: {
+  interview: ApplicationInterviewRecord;
+  application: ApplicationRecord;
+}) {
+  return {
+    ...toInterviewReadBase(input.interview, input.application),
+    candidate: {
+      userId: input.application.userId,
+      name: input.application.resumeSnapshot.basicInfo.name,
+      mobileMasked: maskMobile(input.application.resumeSnapshot.basicInfo.mobile),
+    },
+  };
+}
+
+export function toEnterpriseInterviewDetail(input: {
+  interview: ApplicationInterviewRecord;
+  application: ApplicationRecord;
+}) {
+  return {
+    ...toEnterpriseInterviewListItem(input),
+    resumeSnapshot: toMaskedResumeSnapshot(input.application.resumeSnapshot),
+  };
+}
+
+export function toMiniappInterviewListItem(input: {
+  interview: ApplicationInterviewRecord;
+  application: ApplicationRecord;
+}) {
+  return toInterviewReadBase(input.interview, input.application);
+}
+
+export function toMiniappInterviewDetail(input: {
+  interview: ApplicationInterviewRecord;
+  application: ApplicationRecord;
+}) {
+  return toMiniappInterviewListItem(input);
+}
+
 export function toAdminLeadListItem(lead: ApplicationLeadRecord) {
   return {
     leadId: lead.leadId,
@@ -186,6 +224,36 @@ export function toAdminLeadDetail(lead: ApplicationLeadRecord, application: Appl
     statusHistory: application.statusHistory,
     followRecords: lead.followRecords,
     followUpRecords: lead.followRecords,
+  };
+}
+
+function toInterviewReadBase(interview: ApplicationInterviewRecord, application: ApplicationRecord) {
+  return {
+    interviewId: interview.interviewId,
+    applicationId: interview.applicationId,
+    status: interview.status,
+    interviewTime: interview.interviewTime,
+    interviewMethod: interview.interviewMethod,
+    interviewAddress: interview.interviewAddress,
+    contactName: interview.contactName,
+    contactMobile: interview.contactMobile,
+    remark: interview.remark,
+    statusHistory: interview.statusHistory,
+    createdAt: interview.createdAt,
+    updatedAt: interview.updatedAt,
+    scheduledAt: interview.interviewTime,
+    contactMethod: interview.interviewMethod,
+    addressOrLink: interview.interviewAddress,
+    contactPhone: interview.contactMobile,
+    job: {
+      jobId: application.jobId,
+      jobGroupId: application.jobGroupId,
+      title: application.jobTitle,
+    },
+    company: {
+      companyId: application.companyId,
+      companyName: application.companyName,
+    },
   };
 }
 
