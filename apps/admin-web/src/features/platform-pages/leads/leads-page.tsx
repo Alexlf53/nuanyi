@@ -1,7 +1,7 @@
 'use client';
 
 import { EyeOutlined, SearchOutlined } from '@ant-design/icons';
-import { Button, Card, Descriptions, Drawer, Empty, Form, Input, Modal, Select, Space, Table, Typography, message } from 'antd';
+import { Button, Card, Descriptions, Drawer, Empty, Form, Input, Select, Space, Table, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useState } from 'react';
@@ -18,13 +18,18 @@ import {
   interviewStatusLabelMap,
   leadPoolActionMatrix,
   leadPoolApi,
-  leadPoolCompletionReasonLabelMap,
   leadPoolWorkflowStatuses,
   leadSourceLabelMap,
   leadStatusBadgeMetaMap,
   leadStatusLabelMap,
 } from './lead-pool-api';
 import type { LeadPoolDetail, LeadPoolListQuery, LeadPoolRow, LeadPoolStatus } from './lead-pool-api';
+import {
+  LeadPoolActionDialogs,
+  type LeadPoolAssignFormValues,
+  type LeadPoolCompleteFormValues,
+  type LeadPoolFollowupFormValues,
+} from './lead-pool-action-dialogs';
 
 const { Text } = Typography;
 
@@ -32,11 +37,6 @@ const leadStatusOptions: Array<{ label: string; value: LeadPoolStatus | 'all' }>
   { label: '全部状态', value: 'all' },
   ...leadPoolWorkflowStatuses.map((status) => ({ label: leadStatusLabelMap[status], value: status })),
 ];
-
-const completionReasonOptions = Object.entries(leadPoolCompletionReasonLabelMap).map(([value, label]) => ({
-  label,
-  value,
-}));
 
 const cityOptions = [
   { label: '全部城市', value: 'all' },
@@ -56,20 +56,6 @@ type LeadPoolFilterValues = {
   leadStatus?: LeadPoolStatus | 'all';
   city?: string;
   dateRange?: [{ format: (template: string) => string }, { format: (template: string) => string }] | null;
-};
-
-type LeadPoolFollowupFormValues = {
-  note: string;
-  contactTarget: 'candidate' | 'enterprise';
-  nextFollowAt?: string;
-};
-
-type LeadPoolAssignFormValues = {
-  assignedTo: string;
-};
-
-type LeadPoolCompleteFormValues = {
-  reason: keyof typeof leadPoolCompletionReasonLabelMap;
 };
 
 function renderStatus(status: LeadPoolStatus) {
@@ -190,9 +176,6 @@ export function LeadsPage() {
   const [isCompleteOpen, setIsCompleteOpen] = useState(false);
   const [submittedQuery, setSubmittedQuery] = useState<LeadPoolListQuery>(initialLeadPoolQuery);
   const [form] = Form.useForm<LeadPoolFilterValues>();
-  const [assignForm] = Form.useForm<LeadPoolAssignFormValues>();
-  const [followupForm] = Form.useForm<LeadPoolFollowupFormValues>();
-  const [completeForm] = Form.useForm<LeadPoolCompleteFormValues>();
   const [messageApi, contextHolder] = message.useMessage();
 
   const loadRows = useCallback(async (query: LeadPoolListQuery) => {
@@ -303,26 +286,20 @@ export function LeadsPage() {
 
   const openAssign = (row: LeadPoolRow | LeadPoolDetail) => {
     setActionLead(row);
-    assignForm.setFieldsValue({ assignedTo: row.currentStaff === '待分配' ? 'platform-auditor-demo' : row.currentStaff });
     setIsAssignOpen(true);
   };
 
   const openFollowup = (row: LeadPoolRow | LeadPoolDetail) => {
     setActionLead(row);
-    followupForm.resetFields();
-    followupForm.setFieldValue('contactTarget', 'candidate');
     setIsFollowupOpen(true);
   };
 
   const openComplete = (row: LeadPoolRow | LeadPoolDetail) => {
     setActionLead(row);
-    completeForm.resetFields();
     setIsCompleteOpen(true);
   };
 
-  const submitAssign = async () => {
-    const values = await assignForm.validateFields();
-
+  const submitAssign = async (values: LeadPoolAssignFormValues) => {
     if (!actionLead) {
       return;
     }
@@ -338,9 +315,7 @@ export function LeadsPage() {
     }
   };
 
-  const submitFollowup = async () => {
-    const values = await followupForm.validateFields();
-
+  const submitFollowup = async (values: LeadPoolFollowupFormValues) => {
     if (!actionLead) {
       return;
     }
@@ -362,9 +337,7 @@ export function LeadsPage() {
     }
   };
 
-  const submitComplete = async () => {
-    const values = await completeForm.validateFields();
-
+  const submitComplete = async (values: LeadPoolCompleteFormValues) => {
     if (!actionLead) {
       return;
     }
@@ -546,103 +519,19 @@ export function LeadsPage() {
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请选择线索查看详情" />
         )}
       </Drawer>
-      <Modal
-        title={actionLead?.leadStatus === 'pending_assignment' ? '分配线索' : '再次分配'}
-        open={isAssignOpen}
-        okText="提交"
-        cancelText="取消"
-        confirmLoading={isActionSubmitting}
-        cancelButtonProps={{ disabled: isActionSubmitting }}
-        onCancel={() => {
-          if (!isActionSubmitting) {
-            setIsAssignOpen(false);
-          }
-        }}
-        onOk={() => void submitAssign()}
-      >
-        <Form form={assignForm} layout="vertical">
-          <Form.Item
-            label="分配给"
-            name="assignedTo"
-            rules={[{ required: true, message: '请输入分配对象' }]}
-          >
-            <Input placeholder="输入客服或运营人员标识" maxLength={60} />
-          </Form.Item>
-        </Form>
-      </Modal>
-      <Modal
-        title={actionLead?.leadStatus === 'following' ? '继续跟进' : '录入跟进'}
-        open={isFollowupOpen}
-        okText="提交"
-        cancelText="取消"
-        confirmLoading={isActionSubmitting}
-        cancelButtonProps={{ disabled: isActionSubmitting }}
-        onCancel={() => {
-          if (!isActionSubmitting) {
-            setIsFollowupOpen(false);
-          }
-        }}
-        onOk={() => void submitFollowup()}
-      >
-        <Form form={followupForm} layout="vertical">
-          <Form.Item
-            label="跟进对象"
-            name="contactTarget"
-            rules={[{ required: true, message: '请选择跟进对象' }]}
-          >
-            <Select
-              options={[
-                { label: '求职者', value: 'candidate' },
-                { label: '企业', value: 'enterprise' },
-              ]}
-            />
-          </Form.Item>
-          <Form.Item
-            label="跟进内容"
-            name="note"
-            rules={[{ required: true, message: '请录入跟进内容' }]}
-          >
-            <Input.TextArea rows={5} placeholder="记录本次跟进内容" maxLength={500} showCount />
-          </Form.Item>
-          <Form.Item label="下次跟进时间" name="nextFollowAt">
-            <Input placeholder="如 2026-07-03 10:00" />
-          </Form.Item>
-        </Form>
-      </Modal>
-      <Modal
-        title="完单"
-        open={isCompleteOpen}
-        okText="提交"
-        cancelText="取消"
-        confirmLoading={isActionSubmitting}
-        cancelButtonProps={{ disabled: isActionSubmitting }}
-        onCancel={() => {
-          if (!isActionSubmitting) {
-            setIsCompleteOpen(false);
-          }
-        }}
-        onOk={() => void submitComplete()}
-      >
-        <Form form={completeForm} layout="vertical">
-          <Form.Item
-            label="完单原因"
-            name="reason"
-            rules={[{ required: true, message: '请选择完单原因' }]}
-          >
-            <Select placeholder="选择完单原因" options={completionReasonOptions} />
-          </Form.Item>
-          <Form.Item
-            label="备注"
-            extra="当前 API 只保存完单原因，备注不随本次完单提交。"
-          >
-            <Input.TextArea
-              rows={4}
-              placeholder="不随本次完单提交"
-              disabled
-            />
-          </Form.Item>
-        </Form>
-      </Modal>
+      <LeadPoolActionDialogs
+        actionLead={actionLead}
+        isAssignOpen={isAssignOpen}
+        isFollowupOpen={isFollowupOpen}
+        isCompleteOpen={isCompleteOpen}
+        isSubmitting={isActionSubmitting}
+        onAssignCancel={() => setIsAssignOpen(false)}
+        onFollowupCancel={() => setIsFollowupOpen(false)}
+        onCompleteCancel={() => setIsCompleteOpen(false)}
+        onAssignSubmit={(values) => void submitAssign(values)}
+        onFollowupSubmit={(values) => void submitFollowup(values)}
+        onCompleteSubmit={(values) => void submitComplete(values)}
+      />
       <span hidden data-api-source={LEAD_POOL_API_SOURCE} data-search-trigger={LEAD_POOL_SEARCH_TRIGGER} />
     </AdminPageShell>
   );
