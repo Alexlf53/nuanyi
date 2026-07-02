@@ -64,10 +64,30 @@ const workflowSteps = [
 ];
 
 const caseCards = [
-  "https://kcdn.yishengdaojia.cn/20220902_service-jy-1.png",
-  "https://kcdn.yishengdaojia.cn/20220902_service-jy-2.png",
-  "https://kcdn.yishengdaojia.cn/20220902_service-jy-3.png",
-  "https://kcdn.yishengdaojia.cn/20220902_service-jy-4.png",
+  {
+    title: "居家客服外呼",
+    tag: "电话沟通",
+    image: "https://kcdn.yishengdaojia.cn/20220902_service-jy-1.png",
+    body: "企业把回访名单导入暖益，客服按话术外呼，结果当天回填。适合行动不便、能稳定接听和记录的求职者。",
+  },
+  {
+    title: "在线接待与跟进",
+    tag: "微信运营",
+    image: "https://kcdn.yishengdaojia.cn/20220902_service-jy-2.png",
+    body: "把微信咨询、客户提醒和简单答疑拆成班次。平台看得到响应时间，企业也能看到每一条跟进。",
+  },
+  {
+    title: "后台信息录入",
+    tag: "资料处理",
+    image: "https://kcdn.yishengdaojia.cn/20220902_service-jy-3.png",
+    body: "照片、表单、订单信息由专人录入和核对。任务清楚，节奏可控，适合做事细、打字熟练的人。",
+  },
+  {
+    title: "纸质材料整理",
+    tag: "线下协作",
+    image: "https://kcdn.yishengdaojia.cn/20220902_service-jy-4.png",
+    body: "档案编号、表格核对、票据整理这些活，可以交给服务站集中承接。暖益记录交付进度，方便结算。",
+  },
 ];
 
 type ShinyTextProps = {
@@ -293,31 +313,39 @@ export default function App() {
 
       <section className="bg-zinc-950 px-5 py-20 sm:px-6 lg:px-8" id="cases">
         <div className="mx-auto max-w-7xl">
-          <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+          <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
             <div>
               <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-white/60">场景案例</p>
               <h2 className="max-w-3xl text-4xl font-medium leading-none tracking-tighter text-white md:text-6xl">
                 灵活就业
+                <br />
+                可以拆得更细
               </h2>
-              <p className="mt-8 max-w-xl text-sm leading-7 text-white/70 md:text-base">
-                把电话外呼、微信运营、资料整理拆成可在家完成的小任务。平台负责派单、进度和反馈，企业不用一条条追。
-              </p>
-              <p className="mt-5 max-w-xl text-sm leading-7 text-white/60 md:text-base">
-                适合行动不便、需要弹性时间的求职者。收入、记录和下一次匹配，都留在暖益里。
-              </p>
             </div>
+            <p className="max-w-2xl text-sm leading-7 text-white/70 md:text-base">
+              不一定非要一个完整岗位。外呼、接待、录入、整理，都可以拆成小任务，再交给合适的人。
+            </p>
+          </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              {caseCards.map((image, index) => (
-                <div className="overflow-hidden rounded-2xl border border-white/10 bg-black" key={image}>
+          <div className="mt-12 grid gap-4 lg:grid-cols-2">
+            {caseCards.map((caseItem) => (
+              <article className="grid overflow-hidden rounded-2xl border border-white/10 bg-black md:grid-cols-[0.95fr_1fr]" key={caseItem.title}>
+                <div className="h-56 overflow-hidden md:h-full">
                   <img
-                    alt={`灵活就业工作场景 ${index + 1}`}
-                    className="h-44 w-full object-cover opacity-95 md:h-52"
-                    src={image}
+                    alt={caseItem.title}
+                    className="h-full w-full object-cover opacity-95"
+                    src={caseItem.image}
                   />
                 </div>
-              ))}
-            </div>
+                <div className="flex min-h-64 flex-col p-6">
+                  <p className="w-fit rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white/65">
+                    {caseItem.tag}
+                  </p>
+                  <h3 className="mt-8 text-2xl font-semibold leading-tight text-white">{caseItem.title}</h3>
+                  <p className="mt-5 text-sm leading-7 text-white/65">{caseItem.body}</p>
+                </div>
+              </article>
+            ))}
           </div>
 
           <div className="mt-6 rounded-[2rem] border border-white/10 bg-white/[0.06] p-6" id="contact">
