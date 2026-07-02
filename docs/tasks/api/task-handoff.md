@@ -14,8 +14,101 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `INTERVIEW-READ-API-01` |
-| 任务状态 | 已补企业端/小程序端最小面试读接口和 shared-kernel read DTO；只消费既有面试九态，不改状态机，未改前端、未接 Prisma |
+| 当前任务 | `API-INTERVIEW-PERSISTENCE-PLAN-01` |
+| 任务状态 | 已补面试读接口生产化前的 repository port/read model 边界；未改 DTO/状态机，未落 Prisma migration，未改前端 |
+
+## 本轮交接：API-INTERVIEW-PERSISTENCE-PLAN-01（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-interview-persistence-plan-20260702`
+- 基线：本地 `main` 的 `8b1a674 docs(lead): refresh integration status and dispatch`
+
+说明：本地 `main` 不包含上一刀原始 commit hash `5939fb1`，但已包含面试动作/读接口等价代码；本轮从 `main` 引用切分支，未在 `main` 上写入。
+
+本轮只改 `apps/api` 面试/简历线索 domain repository port、in-memory adapter、domain read path、contract test 和本文档；未改企业端、平台端、小程序页面，未改 shared-kernel DTO，未改 Prisma schema/migration，未改根依赖/lockfile，未推送。
+
+### 生产化缺口梳理
+
+当前面试 API 在 Prisma/RBAC/session 落地前的主要缺口：
+
+1. Repository：此前面试读接口由 domain 调 `listInterviews()` 后逐条 `getApplicationById()` 拼装 application，容易把 in-memory 全量扫描语义误当生产查询语义。
+2. 查询边界：企业端/小程序端的 company/user scope、status、keyword 过滤应在 repository/adapter 层形成明确 read model，方便 Prisma adapter 映射为 `where/include/orderBy/count`。
+3. 写事务：邀约面试会同时更新 application 状态、写状态历史、创建 interview；投递创建会创建 application 与 lead。当前 port 还没有显式 transaction/unit-of-work，后续 Prisma adapter 必须补事务边界。
+4. RBAC/session：BFF 仍使用临时 header scope；尚未接真实 session、账号主体、企业成员关系或权限码校验。
+5. 审计日志：状态历史已写入业务记录，但尚未接 foundation audit-log / 操作日志表。
+
+### 本轮最小切片
+
+本轮优先补齐“面试 read model 的 repository 边界”，不做 Prisma migration：
+
+1. 新增 `InterviewReadFilter`：`status?: InterviewStatus`、`keyword?: string`。
+2. 新增 `InterviewReadModel`：`{ interview, application }`。
+3. `ResumeLeadRepositoryPort` 新增 scoped read 方法：
+   - `getEnterpriseInterviewReadModel(companyId, interviewId)`
+   - `listEnterpriseInterviewReadModels(companyId, filter)`
+   - `getCandidateInterviewReadModel(userId, interviewId)`
+   - `listCandidateInterviewReadModels(userId, filter)`
+4. API domain 的 `listEnterpriseInterviews` / `getEnterpriseInterviewDetail` / `listCandidateInterviews` / `getCandidateInterviewDetail` 改为调用 scoped repository read port。
+5. status query 校验仍在 domain 层执行，只允许既有 `InterviewStatus` 九态。
+6. in-memory repository 实现 scoped read model，用于保持现有测试和 dev 行为；后续 Prisma adapter 可直接实现这些 port。
+
+### 公共底座判断
+
+本轮命中公共底座 checklist：面试流程、状态历史、跨端 read model 生产化边界。
+
+检查结论：
+
+1. 不新增、不修改面试状态；继续使用 shared-kernel `InterviewStatus` 九态。
+2. 不新增、不修改 API DTO；上一刀的 read/action DTO 继续有效。
+3. 不在 controller/application service 添加状态机；状态校验和 scope 仍在 domain/repository 边界。
+4. 本轮不更新 shared-kernel README，原因是共享契约未变；变更只在 API repository port 和 domain read path。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/applications/resume-lead.contracts.ts` | 新增 `InterviewReadFilter`、`InterviewReadModel` 和四个 scoped interview read repository port。 |
+| `apps/api/src/modules/domain/applications/resume-lead.repository.ts` | in-memory adapter 实现企业端/小程序端 scoped interview read model 查询。 |
+| `apps/api/src/modules/domain/applications/resume-lead.domain-service.ts` | 面试列表/详情 read path 改为调用 scoped repository port，移除 domain 层全量 interview 扫描拼装。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 增加持久化边界回归：fake repository 禁用 `listInterviews()`，确保面试 read path 使用 scoped repository query。 |
+| `docs/tasks/api/task-handoff.md` | 记录本轮切片、缺口、验证和下一刀建议。 |
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/shared-kernel typecheck` | 通过；本轮未触碰 shared-kernel。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 先红后绿；红灯为 fake repository 阻断 `listInterviews()`，切到 scoped read port 后通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过；曾有未使用类型导入，已清理。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+### 服务状态
+
+本轮修改 API domain/repository 运行时代码。当前在隔离 API worktree 收口，未重启主测 API 3001，避免影响其他端验收。
+
+集成到主测后需要重启 API 3001，并验证：
+
+1. `GET /api/v1/health` 返回 200。
+2. 至少一个面试 read endpoint 返回预期 2xx 或结构化 4xx，例如 `GET /api/v1/enterprise/interviews` 或 `GET /api/v1/miniapp/interviews`。
+
+### 未完成风险 / 下一刀建议
+
+1. 下一刀建议 `API-INTERVIEW-PRISMA-ADAPTER-01`：在不改变 DTO 的前提下实现 interview read/write Prisma adapter，并补 repository mapper/type-test。
+2. Prisma migration 风险：当前 schema 是否已有完整 `applications`、`interviews`、`interview_status_history`、`application_status_history`、`application_leads` 字段需单独核对；本轮未改 schema，避免把迁移风险混入 port 边界切片。
+3. 写事务仍待补：邀约/再次邀约/状态迁移需要显式 transaction port 或 unit-of-work，避免 application、interview、history、lead 状态不一致。
+4. RBAC/session 待补：临时 header 后续应替换为 foundation auth/session + enterprise membership + `enterprise.interview.view/update/create` 权限校验。
+5. 审计日志待补：状态历史不是完整操作审计，后续要接 foundation audit-log。
+
+### Git 状态
+
+提交前 `git status --short --branch` 应仅包含本轮允许文件：`apps/api` domain repository/domain service/test 和本文档。
 
 ## 本轮交接：INTERVIEW-READ-API-01（2026-07-02）
 

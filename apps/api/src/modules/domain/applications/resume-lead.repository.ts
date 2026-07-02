@@ -10,6 +10,8 @@ import {
   ApplicationInterviewRecord,
   ApplicationLeadRecord,
   ApplicationRecord,
+  InterviewReadFilter,
+  InterviewReadModel,
   ResumeLeadRepositoryPort,
   ResumeRecord,
 } from './resume-lead.contracts';
@@ -339,6 +341,28 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
     return this.interviews.get(interviewId) ?? null;
   }
 
+  getEnterpriseInterviewReadModel(companyId: string, interviewId: string): InterviewReadModel | null {
+    const model = this.getInterviewReadModel(interviewId);
+
+    return model?.application.companyId === companyId ? model : null;
+  }
+
+  listEnterpriseInterviewReadModels(companyId: string, filter: InterviewReadFilter): InterviewReadModel[] {
+    return this.listInterviewReadModels(filter)
+      .filter(({ application }) => application.companyId === companyId);
+  }
+
+  getCandidateInterviewReadModel(userId: string, interviewId: string): InterviewReadModel | null {
+    const model = this.getInterviewReadModel(interviewId);
+
+    return model?.application.userId === userId ? model : null;
+  }
+
+  listCandidateInterviewReadModels(userId: string, filter: InterviewReadFilter): InterviewReadModel[] {
+    return this.listInterviewReadModels(filter)
+      .filter(({ application }) => application.userId === userId);
+  }
+
   listInterviews(): ApplicationInterviewRecord[] {
     return [...this.interviews.values()]
       .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
@@ -363,6 +387,51 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
   getLeadById(leadId: string): ApplicationLeadRecord | null {
     return this.leads.get(leadId) ?? null;
   }
+
+  private getInterviewReadModel(interviewId: string): InterviewReadModel | null {
+    const interview = this.interviews.get(interviewId);
+
+    if (!interview) {
+      return null;
+    }
+
+    const application = this.applications.get(interview.applicationId);
+
+    return application ? { interview, application } : null;
+  }
+
+  private listInterviewReadModels(filter: InterviewReadFilter): InterviewReadModel[] {
+    return [...this.interviews.values()]
+      .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
+      .map((interview) => this.getInterviewReadModel(interview.interviewId))
+      .filter((model): model is InterviewReadModel => Boolean(model))
+      .filter((model) => matchesInterviewReadFilter(model, filter));
+  }
+}
+
+function matchesInterviewReadFilter(model: InterviewReadModel, filter: InterviewReadFilter): boolean {
+  return (
+    (!filter.status || model.interview.status === filter.status) &&
+    matchesKeyword(filter.keyword, [
+      model.interview.interviewId,
+      model.application.applicationId,
+      model.application.jobTitle,
+      model.application.companyName,
+      model.application.resumeSnapshot.basicInfo.name,
+      model.application.resumeSnapshot.basicInfo.mobile,
+      model.interview.interviewMethod,
+      model.interview.interviewAddress,
+      model.interview.contactName,
+      model.interview.contactMobile,
+      model.interview.remark,
+    ])
+  );
+}
+
+function matchesKeyword(keyword: string | undefined, values: Array<string | undefined>): boolean {
+  const normalized = keyword?.trim().toLowerCase();
+
+  return !normalized || values.some((value) => value?.toLowerCase().includes(normalized));
 }
 
 function maskMobile(mobile?: string): string | undefined {

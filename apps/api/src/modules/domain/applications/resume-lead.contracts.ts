@@ -151,6 +151,16 @@ export interface ApplicationJobRecord {
   status: JobStatus;
 }
 
+export interface InterviewReadFilter {
+  status?: InterviewStatus;
+  keyword?: string;
+}
+
+export interface InterviewReadModel {
+  interview: ApplicationInterviewRecord;
+  application: ApplicationRecord;
+}
+
 export interface ResumeLeadRepositoryPort {
   getResumeByUserId(userId: string): ResumeRecord | null;
   saveResume(resume: ResumeRecord): ResumeRecord;
@@ -161,6 +171,10 @@ export interface ResumeLeadRepositoryPort {
   getApplicationById(applicationId: string): ApplicationRecord | null;
   saveInterview(interview: ApplicationInterviewRecord): ApplicationInterviewRecord;
   getInterviewById(interviewId: string): ApplicationInterviewRecord | null;
+  getEnterpriseInterviewReadModel(companyId: string, interviewId: string): InterviewReadModel | null;
+  listEnterpriseInterviewReadModels(companyId: string, filter: InterviewReadFilter): InterviewReadModel[];
+  getCandidateInterviewReadModel(userId: string, interviewId: string): InterviewReadModel | null;
+  listCandidateInterviewReadModels(userId: string, filter: InterviewReadFilter): InterviewReadModel[];
   listInterviews(): ApplicationInterviewRecord[];
   listInterviewsByApplicationId(applicationId: string): ApplicationInterviewRecord[];
   saveLead(lead: ApplicationLeadRecord): ApplicationLeadRecord;

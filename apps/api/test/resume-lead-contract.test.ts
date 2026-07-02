@@ -7,6 +7,7 @@ import { MiniappApplicationApplicationService } from '../src/modules/apps/miniap
 import { MiniappInterviewApplicationService } from '../src/modules/apps/miniapp/interviews/interview.application-service';
 import { MiniappInterviewController } from '../src/modules/apps/miniapp/interviews/interview.controller';
 import { MiniappResumeApplicationService } from '../src/modules/apps/miniapp/resume/resume.application-service';
+import { ApplicationInterviewRecord } from '../src/modules/domain/applications/resume-lead.contracts';
 import { ResumeLeadDomainService } from '../src/modules/domain/applications/resume-lead.domain-service';
 import { ResumeLeadRepository } from '../src/modules/domain/applications/resume-lead.repository';
 import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
@@ -14,6 +15,12 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 
 function createDomain() {
   return new ResumeLeadDomainService(new ResumeLeadRepository());
+}
+
+class PrismaReadyReadBoundaryRepository extends ResumeLeadRepository {
+  listInterviews(): ApplicationInterviewRecord[] {
+    throw new Error('Domain interview read path must use scoped repository queries');
+  }
 }
 
 function runMiniappResumeContract() {
@@ -598,6 +605,29 @@ function runInterviewReadHttpContract() {
   );
 }
 
+function runInterviewPersistenceBoundaryContract() {
+  const repository = new PrismaReadyReadBoundaryRepository();
+  const domain = new ResumeLeadDomainService(repository);
+  const enterpriseApplicationService = new EnterpriseApplicationApplicationService(domain);
+  const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
+
+  enterpriseApplicationService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备持久化边界测试' });
+  const invited = enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
+    interviewTime: '2026-07-04T10:00:00.000Z',
+    interviewMethod: 'online',
+  });
+
+  const enterprisePage = domain.listEnterpriseInterviews(enterpriseScope, {
+    status: InterviewStatus.PendingConfirmation,
+    page: 1,
+    pageSize: 10,
+  });
+  assert.equal(enterprisePage.items[0]?.interview.interviewId, invited.interview?.interviewId);
+
+  const miniappPage = domain.listCandidateInterviews({ userId: 'user-demo-1' }, { page: 1, pageSize: 10 });
+  assert.equal(miniappPage.items[0]?.application.userId, 'user-demo-1');
+}
+
 function runAdminApplicationLeadsContract() {
   const domain = createDomain();
   const service = new AdminApplicationLeadApplicationService(domain);
@@ -700,6 +730,7 @@ runEnterpriseApplicationActionsContract();
 runInterviewStateMachineContract();
 runInterviewActionsHttpContract();
 runInterviewReadHttpContract();
+runInterviewPersistenceBoundaryContract();
 runAdminApplicationLeadsContract();
 runAdminLeadStateMachineContract();
 

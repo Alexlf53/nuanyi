@@ -30,6 +30,7 @@ import {
   ResumeLeadRepositoryPort,
   ResumeRecord,
   SaveResumeInput,
+  InterviewReadFilter,
 } from './resume-lead.contracts';
 import { ResumeLeadRepository } from './resume-lead.repository';
 
@@ -360,13 +361,7 @@ export class ResumeLeadDomainService {
     const companyId = this.requireEnterpriseScope(scope);
     const page = normalizePage(query.page);
     const pageSize = normalizePageSize(query.pageSize);
-    const status = parseInterviewStatusQuery(query.status);
-    const all = this.repository
-      .listInterviews()
-      .map((interview) => toInterviewWithApplication(interview, this.repository.getApplicationById(interview.applicationId)))
-      .filter((item): item is { interview: ApplicationInterviewRecord; application: ApplicationRecord } => Boolean(item))
-      .filter(({ application }) => application.companyId === companyId)
-      .filter((item) => matchesInterviewQuery(item, { ...query, status }));
+    const all = this.repository.listEnterpriseInterviewReadModels(companyId, toInterviewReadFilter(query));
 
     return {
       items: pageItems(all, page, pageSize),
@@ -378,27 +373,21 @@ export class ResumeLeadDomainService {
     scope: EnterpriseApplicationScope,
     interviewId: string,
   ): { interview: ApplicationInterviewRecord; application: ApplicationRecord } {
-    const interview = this.getEnterpriseInterview(scope, interviewId);
-    const application = this.repository.getApplicationById(interview.applicationId);
+    const companyId = this.requireEnterpriseScope(scope);
+    const model = this.repository.getEnterpriseInterviewReadModel(companyId, interviewId);
 
-    if (!application) {
-      throw new Error('Application not found');
+    if (!model) {
+      throw new Error('Interview not found');
     }
 
-    return { interview, application };
+    return model;
   }
 
   listCandidateInterviews(scope: CandidateScope, query: MiniappInterviewQuery) {
     const userId = this.requireUserScope(scope);
     const page = normalizePage(query.page);
     const pageSize = normalizePageSize(query.pageSize);
-    const status = parseInterviewStatusQuery(query.status);
-    const all = this.repository
-      .listInterviews()
-      .map((interview) => toInterviewWithApplication(interview, this.repository.getApplicationById(interview.applicationId)))
-      .filter((item): item is { interview: ApplicationInterviewRecord; application: ApplicationRecord } => Boolean(item))
-      .filter(({ application }) => application.userId === userId)
-      .filter((item) => matchesInterviewQuery(item, { ...query, status }));
+    const all = this.repository.listCandidateInterviewReadModels(userId, toInterviewReadFilter(query));
 
     return {
       items: pageItems(all, page, pageSize),
@@ -411,14 +400,13 @@ export class ResumeLeadDomainService {
     interviewId: string,
   ): { interview: ApplicationInterviewRecord; application: ApplicationRecord } {
     const userId = this.requireUserScope(scope);
-    const interview = this.getCandidateInterview(userId, interviewId);
-    const application = this.repository.getApplicationById(interview.applicationId);
+    const model = this.repository.getCandidateInterviewReadModel(userId, interviewId);
 
-    if (!application) {
-      throw new Error('Application not found');
+    if (!model) {
+      throw new Error('Interview not found');
     }
 
-    return { interview, application };
+    return model;
   }
 
   listAdminLeads(scope: AdminLeadScope, query: AdminLeadQuery) {
@@ -920,13 +908,6 @@ function matchesAdminLeadQuery(
   );
 }
 
-function toInterviewWithApplication(
-  interview: ApplicationInterviewRecord,
-  application: ApplicationRecord | null,
-): { interview: ApplicationInterviewRecord; application: ApplicationRecord } | null {
-  return application ? { interview, application } : null;
-}
-
 function parseInterviewStatusQuery(status: string | undefined): InterviewStatus | undefined {
   const normalized = normalizeKeyword(status);
 
@@ -941,30 +922,11 @@ function parseInterviewStatusQuery(status: string | undefined): InterviewStatus 
   throw new Error('Invalid interview status');
 }
 
-function matchesInterviewQuery(
-  item: { interview: ApplicationInterviewRecord; application: ApplicationRecord },
-  query: EnterpriseInterviewQuery | MiniappInterviewQuery,
-): boolean {
-  const keyword = normalizeKeyword(query.keyword);
-  const status = query.status as InterviewStatus | undefined;
-  const resume = item.application.resumeSnapshot;
-
-  return (
-    (!status || item.interview.status === status) &&
-    matchesAny(keyword, [
-      item.interview.interviewId,
-      item.application.applicationId,
-      item.application.jobTitle,
-      item.application.companyName,
-      resume.basicInfo.name,
-      resume.basicInfo.mobile,
-      item.interview.interviewMethod,
-      item.interview.interviewAddress,
-      item.interview.contactName,
-      item.interview.contactMobile,
-      item.interview.remark,
-    ])
-  );
+function toInterviewReadFilter(query: EnterpriseInterviewQuery | MiniappInterviewQuery): InterviewReadFilter {
+  return {
+    status: parseInterviewStatusQuery(query.status),
+    keyword: normalizeKeyword(query.keyword),
+  };
 }
 
 function normalizeKeyword(value: string | undefined): string {
