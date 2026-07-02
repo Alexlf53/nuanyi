@@ -29,10 +29,10 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f01da-b2bd-7592-88a0-b17e49c5acf6` | `apps/enterprise-web` | 职位发布/编辑/删除/上下架已进入 `main`；后续按页面验收反馈小步修。 |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 长期工位已完成企业入驻审核开关展示，提交 `9e4803e`；待老梁后续主集成。 |
-| API 侧 | 小习 | `019f0286-ada8-7592-aaca-054ecf4f0656` | `apps/api` | 职位发布/审核/删除/小程序公开职位 API 已进入 `main`；下一重点是 Prisma 持久化、真实 session/RBAC。 |
-| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 长期工位预览基线已补齐，提交 `a516969`；微信开发者工具后续统一打开长期工位预览目录。 |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 面试 read API-first、详情 Drawer、动作壳和字段缺口 polish 已进入 `main`；下一重点接真实面试动作 API。 |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 投递线索池、审核共享壳、残疾人认证页壳 polish 已进入 `main`；下一重点收口线索池真实动作反馈。 |
+| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 简历/投递/线索/面试 API 主线已进入 `main`；下一重点是面试/线索 Prisma schema 与持久化边界。 |
+| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 小程序简历、投递、记录、面试 read 和详情 polish 已进入 `main`；下一重点接求职者面试接受/拒绝动作。 |
 
 ## 3. 当前闭环状态
 
@@ -77,6 +77,12 @@
 29. `offline/已下架` 不建议从公共底座删除：它表达“曾上架后主动下架，不进入小程序职位流”，不同于 `approved/not_published` 的“审核通过但待上架”。MVP 页面可弱化或不默认展示已下架 tab，但内部状态和日志应保留。
 30. 职位上下架状态机口径已补充：`approved` 可首次上架为 `published`；`published` 可下架为 `offline`；`offline` 未编辑时可再次上架为 `published`，编辑后才需重新提交审核。API 不得再用“仅 approved 可上架”拦截已下架再上架。
 31. 企业职位真实删除已进入 `main`：`DELETE /api/v1/enterprise/jobs/:jobId` 支持 `draft / audit_rejected / offline` 删除，`pending_audit / approved / published` 不可删除；企业端 adapter 已接入真实 DELETE。若删除再次失败，优先确认 3001 是否从最新 `main` 启动。
+32. 2026-07-02 面试/投递线索主线最新批次已进入 `main`：
+    - `b0a0b7c` API 面试 read Prisma row-like mapper/query shape。
+    - `6c1f7d8` 小程序面试详情/消息跳转/加载失败空态 polish。
+    - `db16478` 企业端面试 read API 字段缺口集中兜底。
+    - `9ede973` 平台端残疾人认证审核页壳材料/待 API 接入提示 polish。
+33. 最新批次主集成验证已通过：API contract/test/typecheck/lint/build，小程序 interview guards/lint/typecheck/build/build:mp-weixin，企业端 typecheck/lint/build，平台端 typecheck/lint/build，`git diff --check` 和冲突标记扫描。
 
 ## 3.1 双轨节奏
 
@@ -93,10 +99,10 @@
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小习 | `API-INTERVIEW-PRISMA-ADAPTER-01` | 当前任务仍在进行中且 worktree 有未提交改动；完成前不派新活，待 handoff + commit + clean 后再回收集成。 |
-| 小蒋 | `ENTERPRISE-INTERVIEW-API-FIELD-GAP-POLISH-01` | 基于已接入的面试 read API，优化轮次/负责人/面试官/方式筛选等字段缺口的 adapter 兜底、页面提示和文档记录；不改 API/shared-kernel。 |
-| 小毛 | `ADMIN-DISABILITY-CERT-AUDIT-SHELL-POLISH-01` | 基于残疾人认证 API 缺口 spec，优化页面壳空态、待 API 接入提示、材料字段占位和守卫；不新增状态/DTO/权限。 |
-| 小邓 | `MP-INTERVIEW-DETAIL-POLISH-01` | 当前任务仍在进行中且 worktree 有未提交改动；完成前不派新活，待 handoff + commit + clean 后再回收集成。 |
+| 小习 | `API-INTERVIEW-PRISMA-SCHEMA-01` | 只做 applications/interviews/status history/application leads/follow-up/resume snapshot 的最小 Prisma schema/migration 准备；不混真实 adapter、RBAC/session、audit-log。 |
+| 小蒋 | `ENTERPRISE-INTERVIEW-ACTIONS-API-INTEGRATION-01` | 把 `/interviews` Drawer 动作接真实企业面试 action API；动作走 adapter，结构化错误提示，成功后刷新列表/详情。 |
+| 小毛 | `ADMIN-LEAD-POOL-ACTION-FEEDBACK-POLISH-01` | 收口线索池真实 assign/follow/complete 动作后的提交态、错误态、刷新和跟进记录展示；不改 API/shared-kernel。 |
+| 小邓 | `MP-INTERVIEW-ACTIONS-API-INTEGRATION-01` | 接小程序接受/拒绝面试 action API；状态刷新走 read adapter，不伪造消息已读或平台线索状态。 |
 
 ## 5. 硬门禁
 
