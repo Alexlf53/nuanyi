@@ -89,7 +89,10 @@
     - `84447f7` 平台端投递线索池 E2E 状态 polish。
     - `688b586` 小程序投递记录/投递详情/面试动作端内 E2E polish。
     - `54c807d` API 补齐 Job/job audit Prisma migration history，并增加 migration 顺序合同测试。
+    - `1dd6a2c` 企业端再次邀约表单契约缺口规格与最小提示。
+    - `0c0aa62` 平台端残疾人认证审核真实接入准备壳。
 33. 最新批次主集成验证已通过：API contract/test/typecheck/lint/build，小程序 interview guards/lint/typecheck/build/build:mp-weixin，企业端 typecheck/lint/build，平台端 typecheck/lint/build，`git diff --check` 和冲突标记扫描。本次平台/小程序集成后复跑：`@nuanyi/admin-web typecheck/lint/build`、小程序 interview actions/read/message/application guards、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`。本次 API schema 集成后复跑：`@nuanyi/api resume-lead-contract/test/typecheck/lint/build`、`prisma validate`、`git diff --check`。本次企业/平台集成后复跑：`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`、`git diff --check`。本次小程序 E2E polish 集成后复跑：四个小程序 source guard、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、`git diff --check`。本次 API Job migration drift 集成后复跑：`@nuanyi/api resume-lead-contract/test/typecheck/lint/build`、`prisma validate`、`git diff --check`。
+34. 本次企业/平台最新集成后复跑：`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`、`git diff --check`。企业 lint 同时覆盖时间筛选、简历字段字典、投递动作边界和面试状态守卫。
 
 ## 3.1 双轨节奏
 
@@ -107,8 +110,8 @@
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
 | 小习 | `API-INTERVIEW-PRISMA-READ-ADAPTER-01` | 基于已落地的 Prisma schema、migration history 和 row-like mapper，实现面试/投递/线索 read repository 的真实 Prisma adapter；只做读路径，不混写事务、RBAC/session、foundation audit-log 或 DTO/状态机变更。 |
-| 小蒋 | `ENTERPRISE-INTERVIEW-REINVITE-FORM-GAP-SPEC-01` | 梳理再次邀约是否需要时间/方式/联系人等输入字段，产出 adapter/form 缺口规格和页面最小提示；不新增 API 字段、不改 shared-kernel，不假造必填契约。 |
-| 小毛 | `ADMIN-DISABILITY-CERT-REAL-AUDIT-PREP-01` | 基于当前残疾人认证审核页壳和缺口 spec，补齐平台端真实接入前的 adapter 边界、空错态和守卫准备；不抢先发明真实 API 路径/状态/权限，等待 API/shared-kernel 契约。 |
+| 小蒋 | 待派 | 再次邀约正式表单契约需等 API/shared-kernel 收口；未收口前不自造字段。 |
+| 小毛 | 待派 | 残疾人认证真实审核准备已入库；等待 API/shared-kernel 定状态、DTO、权限、日志和材料访问契约后再接真实接口。 |
 | 小邓 | `MP-DISABILITY-CERT-ENTRY-GAP-SPEC-01` | 梳理求职者残疾人认证入口、状态展示、材料提示和真实 API 依赖，产出小程序侧接入缺口规格；不新增真实状态/DTO，不上传材料，不假造审核进度。 |
 
 简历 P0 收口后的下一条业务主线：`DISABILITY-CERTIFICATION-REAL-AUDIT-01`。顺序为 API/shared-kernel 先定残疾人认证状态、DTO、权限、日志、材料访问契约，再由平台端把当前残疾人认证审核页壳接真实 API；企业端/小程序不抢先改。
