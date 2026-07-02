@@ -1,0 +1,85 @@
+import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
+
+export type DeliveryStatus = ApplicationStatus;
+
+export type DeliveryActionType = 'mark_suitable' | 'mark_not_suitable' | 'invite_interview';
+
+export interface DeliveryActionState {
+  enabled: boolean;
+  reason?: string;
+}
+
+export interface DeliveryRecordInterviewState {
+  label: string;
+  source: 'application' | 'interview';
+}
+
+export interface EnterpriseDeliverySessionContext {
+  companyId: string;
+  accountId: string;
+}
+
+export interface DeliveryListQuery {
+  keyword?: string;
+  jobTitle?: string;
+  candidateName?: string;
+  status?: VisibleDeliveryStatus | 'all';
+  resumeExperience?: string | 'all';
+  resumeEducation?: string | 'all';
+  page?: number;
+  pageSize?: number;
+}
+
+export interface DeliveryRecord {
+  deliveryId: string;
+  candidateName: string;
+  maskedMobile: string;
+  city: string;
+  resumeEducation: string;
+  resumeExperience: string;
+  disabilityInfo: string;
+  certificationStatus: string;
+  expectedPosition: string;
+  expectedCity: string;
+  expectedSalary: string;
+  jobTitle: string;
+  jobCity: string;
+  jobSalary: string;
+  status: DeliveryStatus;
+  interviewStatus?: InterviewStatus;
+  interviewState?: DeliveryRecordInterviewState;
+  availableActions: Record<DeliveryActionType, DeliveryActionState>;
+  statusSource: string;
+  owner: string;
+  submittedAt: string;
+  updatedAt: string;
+  accessibilityTags: string[];
+  skills: string[];
+  educationSummary: string;
+  workSummary: string;
+  attachmentResumeName?: string;
+  contactVisibilityNote: string;
+  latestNote: string;
+  statusNote?: string;
+}
+
+export interface DeliveryListResult {
+  items: DeliveryRecord[];
+  total: number;
+}
+
+export interface DeliveryActionFeedback {
+  actionType: DeliveryActionType;
+  ok: boolean;
+  message: string;
+  actionExecuted: boolean;
+  detail?: DeliveryRecord;
+}
+
+export type VisibleDeliveryStatus =
+  | ApplicationStatus.Submitted
+  | ApplicationStatus.Viewed
+  | ApplicationStatus.SuitablePendingInvite
+  | ApplicationStatus.NotSuitable
+  | ApplicationStatus.Cancelled
+  | ApplicationStatus.InterviewInvited;

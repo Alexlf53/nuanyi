@@ -5,8 +5,10 @@ const workspaceRoot = process.cwd();
 const files = [
   'src/features/enterprise-pages/applications-management-board.tsx',
   'src/features/enterprise-pages/applications/delivery-management-adapter.ts',
+  'src/features/enterprise-pages/applications/delivery-policy.ts',
   'src/features/enterprise-pages/interviews-management-board.tsx',
   'src/features/enterprise-pages/interviews/interview-management-adapter.ts',
+  'src/features/enterprise-pages/interviews/interview-policy.ts',
 ];
 
 const fileContents = new Map(
@@ -47,9 +49,10 @@ for (const token of forbiddenInterviewLegacyTokens) {
 }
 
 const applicationsBoard = fileContents.get('src/features/enterprise-pages/applications-management-board.tsx') ?? '';
-const deliveryAdapter = fileContents.get('src/features/enterprise-pages/applications/delivery-management-adapter.ts') ?? '';
+const deliveryPolicy = fileContents.get('src/features/enterprise-pages/applications/delivery-policy.ts') ?? '';
 const interviewsBoard = fileContents.get('src/features/enterprise-pages/interviews-management-board.tsx') ?? '';
 const interviewsAdapter = fileContents.get('src/features/enterprise-pages/interviews/interview-management-adapter.ts') ?? '';
+const interviewsPolicy = fileContents.get('src/features/enterprise-pages/interviews/interview-policy.ts') ?? '';
 
 if (applicationsBoard.includes('fetch(') || interviewsBoard.includes('fetch(')) {
   violations.push('enterprise resume/interview pages must not fetch directly.');
@@ -67,11 +70,11 @@ if (!applicationsBoard.includes('deliveryResumeFieldLabels')) {
   violations.push('applications page must continue consuming centralized resume field labels.');
 }
 
-if (/deliveryWorkYearsOptions\s*=\s*\[[^\]]*不限/s.test(deliveryAdapter)) {
+if (/deliveryWorkYearsOptions\s*=\s*\[[^\]]*不限/s.test(deliveryPolicy)) {
   violations.push('delivery adapter must not include 不限 in work years options.');
 }
 
-if (/deliveryHighestEducationOptions\s*=\s*\[[^\]]*不限/s.test(deliveryAdapter)) {
+if (/deliveryHighestEducationOptions\s*=\s*\[[^\]]*不限/s.test(deliveryPolicy)) {
   violations.push('delivery adapter must not include 不限 in highest education options.');
 }
 
@@ -89,8 +92,11 @@ for (const token of ['scheduledAt:', 'contactMethod:', 'contactName:', 'contactP
   }
 }
 
-if (!interviewsAdapter.includes('export function getInterviewReinviteFormGapPolicy')) {
-  violations.push('interview adapter must expose reinvite form gap policy.');
+if (
+  !interviewsAdapter.includes('getInterviewReinviteFormGapPolicy')
+  || !interviewsPolicy.includes('export function getInterviewReinviteFormGapPolicy')
+) {
+  violations.push('interview adapter/policy must expose reinvite form gap policy.');
 }
 
 if (violations.length > 0) {

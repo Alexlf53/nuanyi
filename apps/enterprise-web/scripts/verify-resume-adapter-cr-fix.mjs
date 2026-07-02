@@ -12,6 +12,10 @@ const deliveryTypecheck = fs.readFileSync(
   path.join(workspaceRoot, 'src/features/enterprise-pages/applications-management-board.typecheck.ts'),
   'utf8',
 );
+const dashboardSummaryCards = fs.readFileSync(
+  path.join(workspaceRoot, 'src/features/enterprise-shell/dashboard-summary-cards.tsx'),
+  'utf8',
+);
 
 const splitSpec = fs.readFileSync(
   path.join(workspaceRoot, '../../docs/tasks/enterprise-web/enterprise-resume-adapter-split-spec.md'),
@@ -30,6 +34,10 @@ if (deliveryAdapter.includes('availableActions: getDeliveryActionAvailability(Ap
 
 if (deliveryAdapter.includes("latestNote: '平台客服催办后，企业继续评估岗位匹配度。'")) {
   violations.push('mockDeliveryRecords must not keep continue_processing-era current mock copy.');
+}
+
+if (dashboardSummaryCards.includes('继续处理中')) {
+  violations.push('dashboard summary cards must not expose legacy current status copy "继续处理中".');
 }
 
 if (!deliveryTypecheck.includes('Legacy continue_processing must not remain a new mark_suitable action target.')) {

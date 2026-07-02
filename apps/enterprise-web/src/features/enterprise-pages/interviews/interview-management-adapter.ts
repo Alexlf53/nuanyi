@@ -10,121 +10,52 @@ import {
   type InterviewStatusHistoryDto,
   type PageResponseDto,
   type ReinviteEnterpriseApplicationInterviewResultDto,
-  type StatusTone,
 } from '@nuanyi/shared-kernel';
 
-export type InterviewMethod = 'video' | 'onsite' | 'phone';
+import type {
+  EnterpriseInterviewSessionContext,
+  ExecutableInterviewActionKey,
+  InterviewActionFeedback,
+  InterviewDetail,
+  InterviewListQuery,
+  InterviewMethod,
+  InterviewRecord,
+  InterviewTimelineItem,
+} from './interview-contract';
+import {
+  getInterviewActionDescriptors,
+  getInterviewApiFieldGapPolicy,
+} from './interview-policy';
 
-export interface EnterpriseInterviewSessionContext {
-  companyId: string;
-  accountId: string;
-}
-
-export interface InterviewListQuery {
-  keyword?: string;
-  status?: InterviewStatus | 'all';
-  method?: InterviewMethod | 'all';
-}
-
-export interface InterviewRecord {
-  interviewId: string;
-  candidateName: string;
-  jobTitle: string;
-  method: InterviewMethod;
-  scheduledAt: string;
-  status: InterviewStatus;
-  owner: string;
-  round: string;
-}
-
-export type InterviewActionKey =
-  | 'wait_confirmation'
-  | 'cancel_invitation'
-  | 'mark_pending_interview'
-  | 'mark_completed'
-  | 'mark_passed'
-  | 'mark_not_passed'
-  | 'reinvite';
-
-export type ExecutableInterviewActionKey = Exclude<InterviewActionKey, 'wait_confirmation'>;
-
-export interface InterviewActionDescriptor {
-  key: InterviewActionKey;
-  label: string;
-  disabled: boolean;
-  disabledReason: string;
-  type?: 'default' | 'primary';
-}
-
-export interface InterviewActionFeedback {
-  actionKey: ExecutableInterviewActionKey;
-  ok: boolean;
-  message: string;
-  actionExecuted: boolean;
-  nextInterviewId?: string;
-  interviewStatus?: InterviewStatus;
-}
-
-export interface InterviewReinviteFormGapPolicy {
-  mode: 'minimal_api_compatible';
-  summary: string;
-  specPath: string;
-}
-
-export interface InterviewStatusPresentation {
-  label: string;
-  description: string;
-  tone: StatusTone;
-  tagColor: string;
-  badgeStatus: 'success' | 'processing' | 'default' | 'error' | 'warning';
-}
-
-export interface InterviewSummaryMetric {
-  key: 'today' | 'pending_confirmation' | 'pending_interview' | 'reinvitable';
-  title: string;
-  value: number;
-  suffix: string;
-}
-
-export interface InterviewTimelineItem {
-  key: string;
-  status: InterviewStatus;
-  content: string;
-  occurredAt?: string;
-}
-
-export interface InterviewDetail {
-  interviewId: string;
-  candidateName: string;
-  jobTitle: string;
-  companyName: string;
-  owner: string;
-  interviewerName: string;
-  interviewerMobile: string;
-  method: InterviewMethod;
-  scheduledAt: string;
-  status: InterviewStatus;
-  round: string;
-  locationLabel: string;
-  contactName: string;
-  contactPhone: string;
-  remark: string;
-  statusDescription: string;
-  latestNote: string;
-  history: InterviewTimelineItem[];
-}
-
-export interface InterviewApiFieldGapPolicy {
-  roundLabelFallback: string;
-  ownerLabelFallback: string;
-  interviewerLabelFallback: string;
-  interviewerPhoneFallback: string;
-  companyLabelFallback: string;
-  locationLabelFallback: string;
-  contactLabelFallback: string;
-  contactPhoneFallback: string;
-  methodFilterSource: 'adapter_post_filter';
-}
+export type {
+  EnterpriseInterviewSessionContext,
+  ExecutableInterviewActionKey,
+  InterviewActionDescriptor,
+  InterviewActionFeedback,
+  InterviewActionKey,
+  InterviewApiFieldGapPolicy,
+  InterviewDetail,
+  InterviewListQuery,
+  InterviewMethod,
+  InterviewRecord,
+  InterviewReinviteFormGapPolicy,
+  InterviewStatusPresentation,
+  InterviewSummaryMetric,
+  InterviewTimelineItem,
+} from './interview-contract';
+export {
+  interviewStatusOptions,
+  interviewMethodOptions,
+  getInterviewApiFieldGapPolicy,
+  getInterviewReinviteFormGapPolicy,
+  getInterviewStatusPresentation,
+  getInterviewMethodLabel,
+  getInterviewActionDescriptors,
+  getInterviewSummaryMetrics,
+  getTodayInterviewAgenda,
+  isReinvitableInterviewStatus,
+  isExecutableInterviewActionKey,
+} from './interview-policy';
 
 interface InterviewApiResponse<T> {
   success: boolean;
@@ -135,27 +66,6 @@ interface InterviewApiResponse<T> {
     details?: unknown;
   };
 }
-
-const interviewStatuses = Object.values(InterviewStatus) as InterviewStatus[];
-
-export const interviewStatusOptions = interviewStatuses.map((status) => ({
-  value: status,
-  label: interviewStatusLabelMap[status],
-}));
-
-export const interviewMethodOptions: Array<{ value: InterviewMethod; label: string }> = [
-  { value: 'video', label: '线上视频' },
-  { value: 'onsite', label: '到店面试' },
-  { value: 'phone', label: '电话沟通' },
-];
-
-const reinvitableInterviewStatuses = new Set<InterviewStatus>([
-  InterviewStatus.Rejected,
-  InterviewStatus.Cancelled,
-  InterviewStatus.Expired,
-  InterviewStatus.Passed,
-  InterviewStatus.NotPassed,
-]);
 
 const interviewApiSource =
   process.env.NEXT_PUBLIC_ENTERPRISE_INTERVIEW_API_SOURCE === 'mock' ? 'mock' : 'api';
@@ -207,24 +117,6 @@ const interviewActionSuccessMessageMap: Record<ExecutableInterviewActionKey, str
   mark_passed: '已记录为面试通过',
   mark_not_passed: '已记录为暂未通过',
   reinvite: '已再次发起面试邀约',
-};
-
-const interviewApiFieldGapPolicy: InterviewApiFieldGapPolicy = {
-  roundLabelFallback: '待补充',
-  ownerLabelFallback: '企业招聘负责人',
-  interviewerLabelFallback: '待补充',
-  interviewerPhoneFallback: '待补充',
-  companyLabelFallback: '企业信息待补充',
-  locationLabelFallback: '待补充',
-  contactLabelFallback: '待补充',
-  contactPhoneFallback: '待补充',
-  methodFilterSource: 'adapter_post_filter',
-};
-
-const interviewReinviteFormGapPolicy: InterviewReinviteFormGapPolicy = {
-  mode: 'minimal_api_compatible',
-  summary: '再次邀约当前走最小 API 兼容；若需重新填写面试安排，等待后续契约收口。',
-  specPath: 'docs/tasks/enterprise-web/interview-reinvite-form-gap-spec.md',
 };
 
 const mockInterviewDetails: InterviewDetail[] = [
@@ -602,140 +494,6 @@ export function getInterviewReadSource(): 'api' | 'mock' {
   return interviewApiSource;
 }
 
-export function getInterviewApiFieldGapPolicy(): InterviewApiFieldGapPolicy {
-  return interviewApiFieldGapPolicy;
-}
-
-export function getInterviewReinviteFormGapPolicy(): InterviewReinviteFormGapPolicy {
-  return interviewReinviteFormGapPolicy;
-}
-
-export function getInterviewStatusPresentation(status: InterviewStatus): InterviewStatusPresentation {
-  const meta = interviewStatusMeta[status];
-  return {
-    label: meta.label,
-    description: meta.description,
-    tone: meta.tone,
-    tagColor: toAntdTagColor(meta.tone),
-    badgeStatus: toAntdBadgeStatus(meta.tone),
-  };
-}
-
-export function getInterviewMethodLabel(method: InterviewMethod): string {
-  return interviewMethodOptions.find((item) => item.value === method)?.label ?? '未知方式';
-}
-
-export function getInterviewActionDescriptors(status: InterviewStatus): InterviewActionDescriptor[] {
-  switch (status) {
-    case InterviewStatus.PendingConfirmation:
-      return [
-        {
-          key: 'wait_confirmation',
-          label: '等待确认',
-          disabled: true,
-          disabledReason: '等待求职者确认',
-        },
-        {
-          key: 'cancel_invitation',
-          label: '取消邀约',
-          disabled: false,
-          disabledReason: '',
-        },
-      ];
-    case InterviewStatus.Accepted:
-      return [
-        {
-          key: 'mark_pending_interview',
-          label: '转待面试',
-          disabled: false,
-          disabledReason: '',
-          type: 'primary',
-        },
-      ];
-    case InterviewStatus.PendingInterview:
-      return [
-        {
-          key: 'mark_completed',
-          label: '标记已完成',
-          disabled: false,
-          disabledReason: '',
-          type: 'primary',
-        },
-      ];
-    case InterviewStatus.Completed:
-      return [
-        {
-          key: 'mark_passed',
-          label: '面试通过',
-          disabled: false,
-          disabledReason: '',
-          type: 'primary',
-        },
-        {
-          key: 'mark_not_passed',
-          label: '暂未通过',
-          disabled: false,
-          disabledReason: '',
-        },
-      ];
-    default:
-      if (isReinvitableInterviewStatus(status)) {
-        return [
-          {
-            key: 'reinvite',
-            label: '再次邀约',
-            disabled: false,
-            disabledReason: '',
-            type: 'primary',
-          },
-        ];
-      }
-
-      return [];
-  }
-}
-
-export function getInterviewSummaryMetrics(records: InterviewRecord[]): InterviewSummaryMetric[] {
-  return [
-    {
-      key: 'today',
-      title: '今日面试',
-      value: records.filter((record) => isInterviewScheduledToday(record.scheduledAt)).length,
-      suffix: '场',
-    },
-    {
-      key: 'pending_confirmation',
-      title: '待确认',
-      value: records.filter((record) => record.status === InterviewStatus.PendingConfirmation).length,
-      suffix: '场',
-    },
-    {
-      key: 'pending_interview',
-      title: '待面试',
-      value: records.filter((record) => record.status === InterviewStatus.PendingInterview).length,
-      suffix: '场',
-    },
-    {
-      key: 'reinvitable',
-      title: '可再次邀约',
-      value: records.filter((record) => isReinvitableInterviewStatus(record.status)).length,
-      suffix: '场',
-    },
-  ];
-}
-
-export function getTodayInterviewAgenda(records: InterviewRecord[]): InterviewRecord[] {
-  return records.filter((record) => isInterviewScheduledToday(record.scheduledAt)).slice(0, 3);
-}
-
-export function isReinvitableInterviewStatus(status: InterviewStatus): boolean {
-  return reinvitableInterviewStatuses.has(status);
-}
-
-export function isExecutableInterviewActionKey(actionKey: InterviewActionKey): actionKey is ExecutableInterviewActionKey {
-  return actionKey !== 'wait_confirmation';
-}
-
 export function getInterviewActionRequestPath(
   interviewId: string,
   actionKey: ExecutableInterviewActionKey,
@@ -929,6 +687,7 @@ function fromEnterpriseInterviewListItemDto(dto: EnterpriseInterviewListItemDto)
   }
 
   const detail = getMockInterviewDetail(interviewId);
+  const fieldGapPolicy = getInterviewApiFieldGapPolicy();
   return {
     interviewId,
     candidateName: dto.candidate?.name ?? detail?.candidateName ?? '未命名求职者',
@@ -936,8 +695,8 @@ function fromEnterpriseInterviewListItemDto(dto: EnterpriseInterviewListItemDto)
     method: normalizeInterviewMethod(dto.contactMethod ?? detail?.method),
     scheduledAt: formatInterviewDateTime(dto.scheduledAt ?? detail?.scheduledAt),
     status: dto.status,
-    owner: detail?.owner ?? interviewApiFieldGapPolicy.ownerLabelFallback,
-    round: detail?.round ?? interviewApiFieldGapPolicy.roundLabelFallback,
+    owner: detail?.owner ?? fieldGapPolicy.ownerLabelFallback,
+    round: detail?.round ?? fieldGapPolicy.roundLabelFallback,
   };
 }
 
@@ -949,28 +708,29 @@ function fromEnterpriseInterviewDetailDto(dto: EnterpriseInterviewDetailDto): In
 
   const detail = getMockInterviewDetail(interviewId);
   const latestHistory = dto.statusHistory.at(-1);
+  const fieldGapPolicy = getInterviewApiFieldGapPolicy();
 
   return {
     interviewId,
     candidateName: dto.candidate?.name ?? detail?.candidateName ?? '未命名求职者',
     jobTitle: dto.job?.title ?? detail?.jobTitle ?? '未命名职位',
-    companyName: dto.company?.companyName ?? detail?.companyName ?? interviewApiFieldGapPolicy.companyLabelFallback,
-    owner: detail?.owner ?? interviewApiFieldGapPolicy.ownerLabelFallback,
+    companyName: dto.company?.companyName ?? detail?.companyName ?? fieldGapPolicy.companyLabelFallback,
+    owner: detail?.owner ?? fieldGapPolicy.ownerLabelFallback,
     interviewerName: dto.contactName
       ?? detail?.interviewerName
       ?? detail?.contactName
-      ?? interviewApiFieldGapPolicy.interviewerLabelFallback,
+      ?? fieldGapPolicy.interviewerLabelFallback,
     interviewerMobile: dto.contactPhone
       ?? detail?.interviewerMobile
       ?? detail?.contactPhone
-      ?? interviewApiFieldGapPolicy.interviewerPhoneFallback,
+      ?? fieldGapPolicy.interviewerPhoneFallback,
     method: normalizeInterviewMethod(dto.contactMethod ?? detail?.method),
     scheduledAt: formatInterviewDateTime(dto.scheduledAt ?? detail?.scheduledAt),
     status: dto.status,
-    round: detail?.round ?? interviewApiFieldGapPolicy.roundLabelFallback,
-    locationLabel: dto.addressOrLink ?? detail?.locationLabel ?? interviewApiFieldGapPolicy.locationLabelFallback,
-    contactName: dto.contactName ?? detail?.contactName ?? interviewApiFieldGapPolicy.contactLabelFallback,
-    contactPhone: dto.contactPhone ?? detail?.contactPhone ?? interviewApiFieldGapPolicy.contactPhoneFallback,
+    round: detail?.round ?? fieldGapPolicy.roundLabelFallback,
+    locationLabel: dto.addressOrLink ?? detail?.locationLabel ?? fieldGapPolicy.locationLabelFallback,
+    contactName: dto.contactName ?? detail?.contactName ?? fieldGapPolicy.contactLabelFallback,
+    contactPhone: dto.contactPhone ?? detail?.contactPhone ?? fieldGapPolicy.contactPhoneFallback,
     remark: dto.remark ?? detail?.remark ?? '暂无备注',
     statusDescription: interviewStatusMeta[dto.status].description,
     latestNote: latestHistory?.remark ?? detail?.latestNote ?? '暂无最近动态',
@@ -1078,38 +838,6 @@ function appendSelectQueryParam(
   return true;
 }
 
-function toAntdTagColor(tone: StatusTone): string {
-  const colorMap: Record<StatusTone, string> = {
-    default: 'default',
-    info: 'processing',
-    success: 'success',
-    warning: 'warning',
-    danger: 'error',
-    muted: 'default',
-  };
-
-  return colorMap[tone];
-}
-
-function toAntdBadgeStatus(
-  tone: StatusTone,
-): 'success' | 'processing' | 'default' | 'error' | 'warning' {
-  const statusMap: Record<StatusTone, 'success' | 'processing' | 'default' | 'error' | 'warning'> = {
-    default: 'default',
-    info: 'processing',
-    success: 'success',
-    warning: 'warning',
-    danger: 'error',
-    muted: 'default',
-  };
-
-  return statusMap[tone];
-}
-
-function isInterviewScheduledToday(scheduledAt: string): boolean {
-  return scheduledAt.startsWith(getCurrentLocalDate());
-}
-
 function normalizeClientApiBaseUrl(value: string | undefined): string {
   if (!value) {
     return '';
@@ -1201,10 +929,6 @@ function formatMockInterviewDate(dayOffset: number, time: string): string {
   const date = new Date();
   date.setDate(date.getDate() + dayOffset);
   return `${formatDate(date)} ${time}`;
-}
-
-function getCurrentLocalDate(): string {
-  return formatDate(new Date());
 }
 
 function formatDate(date: Date): string {

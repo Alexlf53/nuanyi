@@ -6,13 +6,13 @@ const boardFilePath = path.join(
   workspaceRoot,
   'src/features/enterprise-pages/applications-management-board.tsx',
 );
-const adapterFilePath = path.join(
+const deliveryPolicyFilePath = path.join(
   workspaceRoot,
-  'src/features/enterprise-pages/applications/delivery-management-adapter.ts',
+  'src/features/enterprise-pages/applications/delivery-policy.ts',
 );
 
 const boardFileContent = fs.readFileSync(boardFilePath, 'utf8');
-const adapterFileContent = fs.readFileSync(adapterFilePath, 'utf8');
+const deliveryPolicyFileContent = fs.readFileSync(deliveryPolicyFilePath, 'utf8');
 
 const violations = [];
 
@@ -36,12 +36,12 @@ if (!boardFileContent.includes('deliveryResumeFieldLabels')) {
   violations.push('src/features/enterprise-pages/applications-management-board.tsx: must consume deliveryResumeFieldLabels from adapter.');
 }
 
-if (/deliveryWorkYearsOptions\s*=\s*\[[^\]]*不限/s.test(adapterFileContent)) {
-  violations.push('src/features/enterprise-pages/applications/delivery-management-adapter.ts: deliveryWorkYearsOptions must not include 不限.');
+if (/deliveryWorkYearsOptions\s*=\s*\[[^\]]*不限/s.test(deliveryPolicyFileContent)) {
+  violations.push('src/features/enterprise-pages/applications/delivery-policy.ts: deliveryWorkYearsOptions must not include 不限.');
 }
 
-if (/deliveryHighestEducationOptions\s*=\s*\[[^\]]*不限/s.test(adapterFileContent)) {
-  violations.push('src/features/enterprise-pages/applications/delivery-management-adapter.ts: deliveryHighestEducationOptions must not include 不限.');
+if (/deliveryHighestEducationOptions\s*=\s*\[[^\]]*不限/s.test(deliveryPolicyFileContent)) {
+  violations.push('src/features/enterprise-pages/applications/delivery-policy.ts: deliveryHighestEducationOptions must not include 不限.');
 }
 
 if (violations.length > 0) {

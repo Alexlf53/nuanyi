@@ -10,9 +10,14 @@ const adapterFilePath = path.join(
   workspaceRoot,
   'src/features/enterprise-pages/interviews/interview-management-adapter.ts',
 );
+const policyFilePath = path.join(
+  workspaceRoot,
+  'src/features/enterprise-pages/interviews/interview-policy.ts',
+);
 
 const boardFileContent = fs.readFileSync(boardFilePath, 'utf8');
 const adapterFileContent = fs.readFileSync(adapterFilePath, 'utf8');
+const policyFileContent = fs.readFileSync(policyFilePath, 'utf8');
 
 const forbiddenStatusTokens = [
   '企业待确认',
@@ -30,6 +35,9 @@ for (const token of forbiddenStatusTokens) {
   }
   if (adapterFileContent.includes(token)) {
     violations.push(`src/features/enterprise-pages/interviews/interview-management-adapter.ts: forbidden legacy interview status token "${token}"`);
+  }
+  if (policyFileContent.includes(token)) {
+    violations.push(`src/features/enterprise-pages/interviews/interview-policy.ts: forbidden legacy interview status token "${token}"`);
   }
 }
 
@@ -81,20 +89,29 @@ for (const token of ['scheduledAt:', 'contactMethod:', 'contactName:', 'contactP
   }
 }
 
-if (!adapterFileContent.includes('Object.values(InterviewStatus)')) {
-  violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: status options must derive from InterviewStatus.');
+if (
+  !adapterFileContent.includes('interviewStatusOptions')
+  || !policyFileContent.includes('Object.values(InterviewStatus)')
+) {
+  violations.push('src/features/enterprise-pages/interviews/interview adapter/policy must derive status options from InterviewStatus.');
 }
 
 if (!adapterFileContent.includes('export async function getInterviewDetail')) {
   violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: adapter must provide interview detail access for drawer.');
 }
 
-if (!adapterFileContent.includes('export function getInterviewApiFieldGapPolicy')) {
-  violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: adapter must expose centralized API field gap policy.');
+if (
+  !adapterFileContent.includes('getInterviewApiFieldGapPolicy')
+  || !policyFileContent.includes('export function getInterviewApiFieldGapPolicy')
+) {
+  violations.push('src/features/enterprise-pages/interviews/interview adapter/policy must expose centralized API field gap policy.');
 }
 
-if (!adapterFileContent.includes('export function getInterviewReinviteFormGapPolicy')) {
-  violations.push('src/features/enterprise-pages/interviews/interview-management-adapter.ts: adapter must expose reinvite form gap policy.');
+if (
+  !adapterFileContent.includes('getInterviewReinviteFormGapPolicy')
+  || !policyFileContent.includes('export function getInterviewReinviteFormGapPolicy')
+) {
+  violations.push('src/features/enterprise-pages/interviews/interview adapter/policy must expose reinvite form gap policy.');
 }
 
 if (!adapterFileContent.includes('NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED')) {

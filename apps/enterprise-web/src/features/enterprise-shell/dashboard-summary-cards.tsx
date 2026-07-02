@@ -105,7 +105,7 @@ const resumeRows = [
     key: '4',
     candidate: '陈雨',
     job: '行政助理',
-    status: '继续处理中',
+    status: '已查看未反馈',
     source: '企业处理',
     updatedAt: '周二',
   },

@@ -1,0 +1,114 @@
+import { InterviewStatus, type StatusTone } from '@nuanyi/shared-kernel';
+
+export type InterviewMethod = 'video' | 'onsite' | 'phone';
+
+export interface EnterpriseInterviewSessionContext {
+  companyId: string;
+  accountId: string;
+}
+
+export interface InterviewListQuery {
+  keyword?: string;
+  status?: InterviewStatus | 'all';
+  method?: InterviewMethod | 'all';
+}
+
+export interface InterviewRecord {
+  interviewId: string;
+  candidateName: string;
+  jobTitle: string;
+  method: InterviewMethod;
+  scheduledAt: string;
+  status: InterviewStatus;
+  owner: string;
+  round: string;
+}
+
+export type InterviewActionKey =
+  | 'wait_confirmation'
+  | 'cancel_invitation'
+  | 'mark_pending_interview'
+  | 'mark_completed'
+  | 'mark_passed'
+  | 'mark_not_passed'
+  | 'reinvite';
+
+export type ExecutableInterviewActionKey = Exclude<InterviewActionKey, 'wait_confirmation'>;
+
+export interface InterviewActionDescriptor {
+  key: InterviewActionKey;
+  label: string;
+  disabled: boolean;
+  disabledReason: string;
+  type?: 'default' | 'primary';
+}
+
+export interface InterviewActionFeedback {
+  actionKey: ExecutableInterviewActionKey;
+  ok: boolean;
+  message: string;
+  actionExecuted: boolean;
+  nextInterviewId?: string;
+  interviewStatus?: InterviewStatus;
+}
+
+export interface InterviewReinviteFormGapPolicy {
+  mode: 'minimal_api_compatible';
+  summary: string;
+  specPath: string;
+}
+
+export interface InterviewStatusPresentation {
+  label: string;
+  description: string;
+  tone: StatusTone;
+  tagColor: string;
+  badgeStatus: 'success' | 'processing' | 'default' | 'error' | 'warning';
+}
+
+export interface InterviewSummaryMetric {
+  key: 'today' | 'pending_confirmation' | 'pending_interview' | 'reinvitable';
+  title: string;
+  value: number;
+  suffix: string;
+}
+
+export interface InterviewTimelineItem {
+  key: string;
+  status: InterviewStatus;
+  content: string;
+  occurredAt?: string;
+}
+
+export interface InterviewDetail {
+  interviewId: string;
+  candidateName: string;
+  jobTitle: string;
+  companyName: string;
+  owner: string;
+  interviewerName: string;
+  interviewerMobile: string;
+  method: InterviewMethod;
+  scheduledAt: string;
+  status: InterviewStatus;
+  round: string;
+  locationLabel: string;
+  contactName: string;
+  contactPhone: string;
+  remark: string;
+  statusDescription: string;
+  latestNote: string;
+  history: InterviewTimelineItem[];
+}
+
+export interface InterviewApiFieldGapPolicy {
+  roundLabelFallback: string;
+  ownerLabelFallback: string;
+  interviewerLabelFallback: string;
+  interviewerPhoneFallback: string;
+  companyLabelFallback: string;
+  locationLabelFallback: string;
+  contactLabelFallback: string;
+  contactPhoneFallback: string;
+  methodFilterSource: 'adapter_post_filter';
+}
