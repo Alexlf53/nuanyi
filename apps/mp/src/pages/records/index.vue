@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { onShow } from '@dcloudio/uni-app';
 import ContactQrModal from '@/components/ContactQrModal.vue';
 import MessageFab from '@/components/MessageFab.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
@@ -12,29 +13,33 @@ import { useRuntimeMock } from '@/composables/useRuntimeMock';
 
 const activeTab = ref<'全部' | '我看过' | '投递' | '面试'>('投递');
 const tabs = ['全部', '我看过', '投递', '面试'] as const;
-const recordData = getRecordData();
+const recordData = ref(getRecordData());
 const contactOpen = ref(false);
 const { largeTextEnabled } = useLargeText();
 const activeScene = computed(() => {
   if (activeTab.value === '全部') {
     return {
-      items: [...recordData.applicationScene.items, ...recordData.interviewScene.items, ...recordData.browseScene.items],
-      runtimeCopy: recordData.applicationScene.runtimeCopy
+      items: [...recordData.value.applicationScene.items, ...recordData.value.interviewScene.items, ...recordData.value.browseScene.items],
+      runtimeCopy: recordData.value.applicationScene.runtimeCopy
     };
   }
 
   if (activeTab.value === '我看过') {
-    return recordData.browseScene;
+    return recordData.value.browseScene;
   }
 
   if (activeTab.value === '面试') {
-    return recordData.interviewScene;
+    return recordData.value.interviewScene;
   }
 
-  return recordData.applicationScene;
+  return recordData.value.applicationScene;
 });
-const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoading } = useRuntimeMock(recordData.applicationScene.runtimeCopy, {
+const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoading } = useRuntimeMock(recordData.value.applicationScene.runtimeCopy, {
   getEmpty: () => activeScene.value.items.length === 0
+});
+
+onShow(() => {
+  recordData.value = getRecordData();
 });
 
 function openDetail(applicationId: string) {

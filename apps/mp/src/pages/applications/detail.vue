@@ -1,13 +1,17 @@
 <script setup lang="ts">
+import { ref } from 'vue';
+import { onLoad } from '@dcloudio/uni-app';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { getApplicationDetail } from '@/adapters/mp-adapter';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 
-const pages = getCurrentPages();
-const current = pages[pages.length - 1] as unknown as { options?: { id?: string } };
-const application = getApplicationDetail(current?.options?.id);
+const application = ref(getApplicationDetail());
 const { largeTextEnabled } = useLargeText();
+
+onLoad((query) => {
+  application.value = getApplicationDetail(typeof query?.id === 'string' ? query.id : undefined);
+});
 </script>
 
 <template>
@@ -52,9 +56,15 @@ const { largeTextEnabled } = useLargeText();
       </view>
     </view>
 
+    <view v-else class="application-detail__section ny-card">
+      <text class="ny-section-title">面试进展</text>
+      <text class="application-detail__body">暂未收到面试安排。企业有新反馈后，会在记录和消息中提醒你。</text>
+    </view>
+
     <view class="application-detail__section ny-card">
       <text class="ny-section-title">简历快照</text>
-      <text class="application-detail__body">投递时在线简历快照已生成，后续将由 API 返回快照入口。</text>
+      <text v-if="application.resumeSnapshotCompletion" class="application-detail__body">投递时简历快照完整度 {{ application.resumeSnapshotCompletion.score }}%。</text>
+      <text v-else class="application-detail__body">投递时在线简历快照已生成，后续将由 API 返回快照入口。</text>
       <button class="ny-plain-button" @tap="showMockToast('简历快照待 API 接入')">查看简历快照</button>
     </view>
   </view>

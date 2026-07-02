@@ -1,7 +1,6 @@
 import {
   applicationCheckItems,
   applicationRecords,
-  browseRecords,
   expectations,
   jobHomeRuntimeCopy,
   messageRuntimeCopy,
@@ -9,10 +8,14 @@ import {
   profileCommonActions,
   profileOverview,
   profileSettings,
-  recordRuntimeCopy
 } from './mp-fixture';
 import { isJobApiEnabled } from './mp-config';
 import { createMiniappApplication, precheckMiniappApplication } from './miniapp-application-api';
+import {
+  getApplicationRecordData,
+  getApplicationRecordDetail,
+  rememberCreatedApplicationRecord
+} from './miniapp-application-record-store';
 import { fetchMiniappJobDetail, fetchMiniappJobs, type MiniappJobListQuery } from './miniapp-job-api';
 import {
   fetchMiniappCurrentResume,
@@ -135,24 +138,11 @@ export async function loadApplicationCheckData(jobId?: string) {
 }
 
 export function getRecordData(): RecordCenterViewModel {
-  return {
-    browseScene: {
-      items: browseRecords,
-      runtimeCopy: recordRuntimeCopy
-    },
-    applicationScene: {
-      items: applicationRecords,
-      runtimeCopy: recordRuntimeCopy
-    },
-    interviewScene: {
-      items: applicationRecords.filter((item) => item.interview),
-      runtimeCopy: recordRuntimeCopy
-    }
-  };
+  return getApplicationRecordData();
 }
 
 export function getApplicationDetail(applicationId?: string) {
-  return applicationRecords.find((item) => item.id === applicationId) ?? applicationRecords[0];
+  return getApplicationRecordDetail(applicationId);
 }
 
 export function getMessages(): MessageCenterViewModel {
@@ -183,5 +173,12 @@ export async function precheckApplication(jobId: string) {
 }
 
 export async function createApplication(jobId: string) {
-  return createMiniappApplication({ jobId });
+  const created = await createMiniappApplication({ jobId });
+
+  if (created) {
+    const job = await loadJobDetail(jobId);
+    rememberCreatedApplicationRecord(created, job);
+  }
+
+  return created;
 }

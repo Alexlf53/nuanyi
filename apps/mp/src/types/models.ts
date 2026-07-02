@@ -70,6 +70,10 @@ export interface ApplicationRecord {
   statusTone: ApplicationStatusTone;
   submittedAt: string;
   updatedAt: string;
+  resumeSnapshotCompletion?: {
+    score: number;
+    missingItems: string[];
+  };
   timeline: Array<{
     id: string;
     time: string;

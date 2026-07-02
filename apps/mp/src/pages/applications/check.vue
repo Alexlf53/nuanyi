@@ -51,6 +51,16 @@ function openRecords() {
   uni.switchTab({ url: '/pages/records/index' });
 }
 
+function openCreatedApplicationDetail() {
+  const applicationId = created.value?.applicationId;
+  if (!applicationId) {
+    openRecords();
+    return;
+  }
+
+  uni.navigateTo({ url: `/pages/applications/detail?id=${applicationId}` });
+}
+
 function openResume() {
   uni.navigateTo({ url: '/pages/resume/index' });
 }
@@ -112,7 +122,7 @@ function openExistingApplication() {
     </template>
 
     <view class="application-check__actions">
-      <button v-if="created" class="ny-primary-button" @tap="openRecords">查看投递记录</button>
+      <button v-if="created" class="ny-primary-button" @tap="openCreatedApplicationDetail">查看投递详情</button>
       <button v-else-if="resumeIncomplete" class="ny-primary-button" @tap="openResume">去完善简历</button>
       <button v-else-if="precheck?.existingApplicationId" class="ny-primary-button" @tap="openExistingApplication">查看已投递记录</button>
       <button v-else class="ny-primary-button" :disabled="loading || submitting || !canApply" @tap="submitApplication">{{ submitting ? '投递中' : '确认投递' }}</button>

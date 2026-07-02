@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `feat/mp-application-create-api-20260702` |
-| 当前主线 | 小程序投递前置校验和投递创建 API 最小接入 |
-| 当前任务 | `MP-APPLICATION-CREATE-API-01 投递 precheck/create 接入` |
-| 任务状态 | 已接入：在投递校验页通过 adapter/mapper 调用 `POST /api/v1/miniapp/applications/precheck` 和 `POST /api/v1/miniapp/applications`，不展示平台线索池状态，未触碰 API/企业端/平台端/shared-kernel/root lockfile |
+| 当前分支 | `feat/mp-application-record-refresh-20260702` |
+| 当前主线 | 小程序投递成功后的记录页/详情页最小闭环 |
+| 当前任务 | `MP-APPLICATION-RECORD-REFRESH-01 投递记录刷新` |
+| 任务状态 | 已接入：投递成功后在 adapter 内生成求职者侧投递记录，记录页 `onShow` 刷新，详情页按投递 id 展示记录、简历快照完整度和面试空态；不展示平台线索池状态，未触碰 API/企业端/平台端/shared-kernel |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-APPLICATION-CREATE-API-01` 只在已恢复的小程序基线上做投递前置校验和投递创建 API 最小接入，不做完整投递中心，不展示平台线索池状态，不 cherry-pick 旧切片。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-APPLICATION-RECORD-REFRESH-01` 只补小程序端投递成功后的记录页/详情页最小闭环，不新增或修改投递状态、简历匹配状态、面试状态、DTO 或流程，不展示平台线索池状态。
 
 小程序后续继续遵守：
 
@@ -633,3 +633,132 @@ Prisma schema
 2. 真实 API 需要小程序登录态或请求头 `x-miniapp-session-user-id` 等环境配合；本轮只接 adapter 路径和构建验证，没有启动 API 联调。
 3. 当前投递成功后仍依赖记录页 P0 mock；后续投递/面试进展接入时继续只展示求职者侧进展，不展示平台客服线索池状态。
 4. `@nuanyi/mp` 暂未直接依赖 `@nuanyi/shared-kernel`，adapter 内保留兼容类型；后续若允许改依赖，可替换为 shared-kernel type-only import。
+
+## MP-APPLICATION-RECORD-REFRESH-01 投递记录刷新
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+本轮基于上一刀 `MP-APPLICATION-CREATE-API-01` 的 clean HEAD `89d5044 feat(mp): connect application create api`，从 `feat/mp-application-create-api-20260702` 切出 `feat/mp-application-record-refresh-20260702`，补齐小程序投递成功后的记录页/详情页最小闭环：
+
+1. 用户投递成功后可查看投递详情。
+2. 回到记录页时能看到本次投递记录。
+3. 详情页展示求职者侧信息：职位、企业、投递时间、投递进度、简历快照完整度、面试进展空态。
+4. 不展示、不驱动平台线索池状态。
+
+边界：
+
+1. 不改 API、企业端、平台端、shared-kernel、Prisma、根依赖或 lockfile。
+2. 不新增或修改投递状态、简历匹配状态、面试状态、DTO 或公共流程。
+3. 不在页面直接请求 API；请求仍集中在 adapter/request/mapper。
+4. 如 API 暂缺小程序投递记录列表/详情字段，本轮只在 adapter 内保留最小端内记录闭环，并在风险中记录缺口。
+
+### 2. 实际改动
+
+本轮新增/修改：
+
+```text
+apps/mp/src/adapters/miniapp-application-record-mapper.ts
+apps/mp/src/adapters/miniapp-application-record-store.ts
+apps/mp/src/adapters/mp-adapter.ts
+apps/mp/src/pages/applications/check.vue
+apps/mp/src/pages/applications/detail.vue
+apps/mp/src/pages/records/index.vue
+apps/mp/src/types/models.ts
+apps/mp/scripts/verify-miniapp-application-record-refresh.ts
+apps/mp/scripts/verify-miniapp-application-record-source.ts
+docs/tasks/mp/task-handoff.md
+```
+
+功能说明：
+
+1. 新增 `miniapp-application-record-mapper.ts`：把 `ApplicationCreateViewModel` 转成求职者侧 `ApplicationRecord`，状态文案为 `已投递`，简历快照完整度来自 create 结果。
+2. 新增 `miniapp-application-record-store.ts`：在小程序 adapter 内维护本会话新投递记录，并与既有 P0 fixture 合并；新记录排在投递列表顶部，不进入面试列表。
+3. `mp-adapter.ts`：投递创建成功后调用记录 store；`getRecordData()` / `getApplicationDetail()` 改为从记录 store 读取。
+4. `pages/applications/check.vue`：投递成功后的主按钮改为“查看投递详情”，仍保留查看投递记录入口。
+5. `pages/records/index.vue`：使用 `onShow` 每次进入记录页重新读取 adapter 数据，支持从投递成功返回后刷新。
+6. `pages/applications/detail.vue`：按路由 id 加载详情；新增无面试安排时的温和空态；简历快照展示投递时完整度。
+
+### 3. 公共底座和业务边界
+
+本轮只消费上一刀的投递创建结果和现有端内记录 view model，没有新增或修改公共状态/DTO。
+
+已检查并遵守：
+
+1. 新增记录文案只用于小程序端展示本次投递成功结果，不作为公共投递状态机。
+2. 没有在页面或 adapter 展示 `待分配`、`待跟进`、`跟进中`、`已完单`，也没有展示 `pending_assignment`、`pending_follow`、`following`、`completed`。
+3. create 返回中的平台线索字段仍不进入小程序记录 view model。
+4. 面试缺口用空态说明，不写假面试状态机。
+
+### 4. 验证
+
+本轮已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-record-refresh.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-record-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+test -d apps/mp/dist/build/mp-weixin
+stat -f '%Sm %N' -t '%Y-%m-%d %H:%M:%S' apps/mp/dist/build/mp-weixin apps/mp/dist/build/mp-weixin/pages/records/index.js apps/mp/dist/build/mp-weixin/pages/applications/detail.js apps/mp/dist/build/mp-weixin/adapters/miniapp-application-record-store.js
+rg -n "uni\\.request" apps/mp/src
+rg -n "pending_assignment|pending_follow|following|completed|待分配|待跟进|跟进中|已完单" apps/mp/src apps/mp/scripts
+```
+
+结果：
+
+1. 新增投递记录刷新/源码边界验证：通过。
+2. 既有投递、简历、职位、request 边界验证：通过。
+3. `pnpm --filter @nuanyi/mp lint`：通过。
+4. `pnpm --filter @nuanyi/mp typecheck`：通过。
+5. `pnpm --filter @nuanyi/mp build`：通过；仍有 uni 统计 2.0 和 Sass legacy JS API 非阻断提示。
+6. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；仍有 uni 统计 2.0 和 Sass legacy JS API 非阻断提示。
+7. `git diff --check`：通过。
+8. `apps/mp/dist/build/mp-weixin` 已由本分支本次构建生成；关键产物时间为 `2026-07-02 10:18:15`，包含 `adapters/miniapp-application-record-store.js`、`pages/records/index.js`、`pages/applications/detail.js`。
+9. `uni.request` 只出现在 `apps/mp/src/adapters/mp-request.ts`。
+10. 平台线索池状态词只出现在验证脚本的禁止正则和上一刀 API mapper 测试入参中，未出现在 `apps/mp/src` 页面/adapter 展示代码。
+
+预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+### 5. 触碰范围
+
+本轮修改范围：
+
+```text
+apps/mp/**
+docs/tasks/mp/task-handoff.md
+```
+
+未触碰：
+
+```text
+apps/api
+apps/enterprise-web
+apps/admin-web
+packages/shared-kernel
+pnpm-lock.yaml
+pnpm-workspace.yaml
+Prisma schema
+```
+
+### 6. 剩余风险和后续任务
+
+1. 本轮未做微信开发者工具人工点击验收；已生成可导入预览目录，后续验收应打开本工位的 `apps/mp/dist/build/mp-weixin`。
+2. 当前新投递记录刷新是小程序 adapter 内的本会话最小闭环；真实持久记录列表/详情仍需要后续小程序记录 API 或现有 API 字段补齐。
+3. 记录页既有历史记录仍来自 P0 fixture；本轮只保证新投递成功后能在本会话记录页和详情页看到。
+4. 面试详情 API 暂未接入；无面试时显示温和空态，不写假状态机。
