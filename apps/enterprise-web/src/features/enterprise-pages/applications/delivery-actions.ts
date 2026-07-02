@@ -1,0 +1,160 @@
+import type {
+  EnterpriseApplicationActionResultDto,
+  InviteEnterpriseApplicationInterviewRequestDto,
+} from '@nuanyi/shared-kernel';
+
+import type {
+  DeliveryActionFeedback,
+  DeliveryActionType,
+  DeliveryRecord,
+  EnterpriseDeliverySessionContext,
+} from './delivery-contract';
+import { waitForMockLatency } from './delivery-mock';
+import { fromEnterpriseApplicationActionResultDto } from './delivery-mapper';
+import { getDeliveryActionAvailability } from './delivery-policy';
+import {
+  ensureEnterpriseDeliverySessionContext,
+  getDeliveryApiSource,
+  requestEnterpriseDeliveryApi,
+  toReadableEnterpriseDeliveryApiError,
+} from './delivery-api-client';
+
+type MarkEnterpriseDeliveryActionRequest =
+  | { remark?: string }
+  | { reason?: string; remark?: string }
+  | InviteEnterpriseApplicationInterviewRequestDto;
+
+const deliveryActionEndpointMap: Record<DeliveryActionType, string> = {
+  mark_suitable: 'mark-suitable',
+  mark_not_suitable: 'mark-not-suitable',
+  invite_interview: 'invite-interview',
+};
+
+const deliveryActionPrepareOnlyMessageMap: Record<DeliveryActionType, string> = {
+  mark_suitable: '标记合适待 API 接入',
+  mark_not_suitable: '标记不合适待 API 接入',
+  invite_interview: '邀约面试待 API 接入',
+};
+
+const deliveryActionRuntimeUnavailableMessageMap: Record<DeliveryActionType, string> = {
+  mark_suitable: '标记合适暂未接入，请稍后再试',
+  mark_not_suitable: '标记暂不合适暂未接入，请稍后再试',
+  invite_interview: '邀约面试暂未接入，请稍后再试',
+};
+
+const deliveryActionSuccessMessageMap: Record<DeliveryActionType, string> = {
+  mark_suitable: '已标记为合适',
+  mark_not_suitable: '已标记为暂不合适',
+  invite_interview: '已发起面试邀约',
+};
+
+export const deliveryActionEnabledEnvKey = 'NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED';
+
+export function getDeliveryActionRequestPath(deliveryId: string, actionType: DeliveryActionType): string {
+  return `/enterprise/applications/${deliveryId}/actions/${deliveryActionEndpointMap[actionType]}`;
+}
+
+export function buildDeliveryActionRequest(
+  deliveryId: string,
+  actionType: DeliveryActionType,
+): {
+  path: string;
+  method: 'POST';
+  body: MarkEnterpriseDeliveryActionRequest;
+} {
+  return {
+    path: getDeliveryActionRequestPath(deliveryId, actionType),
+    method: 'POST',
+    body: buildDeliveryActionRequestBody(actionType),
+  };
+}
+
+export function getDeliveryActionExecutionReadiness(): {
+  apiMode: boolean;
+  actionApiEnabled: boolean;
+  canExecute: boolean;
+  envKey: string;
+} {
+  const apiMode = getDeliveryApiSource() === 'api';
+  const actionApiEnabled = process.env.NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED === 'true';
+
+  return {
+    apiMode,
+    actionApiEnabled,
+    canExecute: apiMode && actionApiEnabled,
+    envKey: deliveryActionEnabledEnvKey,
+  };
+}
+
+export async function prepareEnterpriseDeliveryAction(
+  delivery: Pick<DeliveryRecord, 'deliveryId' | 'status' | 'availableActions'>,
+  actionType: DeliveryActionType,
+  sessionContext?: EnterpriseDeliverySessionContext,
+): Promise<DeliveryActionFeedback> {
+  const actionState = delivery.availableActions?.[actionType] ?? getDeliveryActionAvailability(delivery.status)[actionType];
+  if (!actionState.enabled) {
+    return {
+      actionType,
+      ok: false,
+      message: actionState.reason ?? '当前状态暂不可执行该操作',
+      actionExecuted: false,
+    };
+  }
+
+  if (getDeliveryApiSource() !== 'api') {
+    await waitForMockLatency();
+    return {
+      actionType,
+      ok: false,
+      actionExecuted: false,
+      message: deliveryActionPrepareOnlyMessageMap[actionType],
+    };
+  }
+
+  if (process.env.NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED !== 'true') {
+    return {
+      actionType,
+      ok: false,
+      actionExecuted: false,
+      message: `${deliveryActionRuntimeUnavailableMessageMap[actionType]}（需开启 ${deliveryActionEnabledEnvKey}）`,
+    };
+  }
+
+  try {
+    ensureEnterpriseDeliverySessionContext(sessionContext);
+    const request = buildDeliveryActionRequest(delivery.deliveryId, actionType);
+    const result = await requestEnterpriseDeliveryApi<EnterpriseApplicationActionResultDto>(request.path, {
+      method: request.method,
+      body: JSON.stringify(request.body),
+      cache: 'no-store',
+      sessionContext,
+    });
+    return {
+      actionType,
+      ok: true,
+      actionExecuted: true,
+      message: deliveryActionSuccessMessageMap[actionType],
+      detail: fromEnterpriseApplicationActionResultDto(result),
+    };
+  } catch (error) {
+    return {
+      actionType,
+      ok: false,
+      actionExecuted: false,
+      message: error instanceof Error ? toReadableEnterpriseDeliveryApiError(error.message) : '操作失败',
+    };
+  }
+}
+
+function buildDeliveryActionRequestBody(actionType: DeliveryActionType): MarkEnterpriseDeliveryActionRequest {
+  switch (actionType) {
+    case 'mark_suitable':
+      return {};
+    case 'mark_not_suitable':
+      return {};
+    case 'invite_interview':
+      return {};
+    default:
+      return {};
+  }
+}

@@ -13,9 +13,85 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端简历 adapter mapper 拆分 |
-| 当前任务 | `ENTERPRISE-RESUME-ADAPTER-SPLIT-MAPPER-01` |
-| 任务状态 | 已抽出 delivery/interview mapper 层，adapter 继续保持 facade，页面行为不变 |
+| 当前主线 | 企业端 delivery adapter api/actions 拆分 |
+| 当前任务 | `ENTERPRISE-DELIVERY-ADAPTER-SPLIT-API-MAPPER-ACTIONS-01` |
+| 任务状态 | 已抽出 delivery api client 与 actions，adapter 继续保持 facade，页面行为不变 |
+
+## 2026-07-02 `ENTERPRISE-DELIVERY-ADAPTER-SPLIT-API-MAPPER-ACTIONS-01` 企业端 delivery adapter api/actions 拆分
+
+任务状态：已完成；已把企业端投递 adapter 的 API client/baseUrl/error、action request/execute 从 `delivery-management-adapter.ts` 抽离，adapter 收口为 facade/source 选择。
+
+基线：
+
+1. Worktree：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+2. 分支：`refactor/enterprise-delivery-adapter-split-api-mapper-actions-20260702`
+3. 本轮基于上一刀 `d479e87 refactor(enterprise-web): split resume adapter mappers` 继续做 stacked branch；老梁集成顺序需先纳入 mapper 拆分，再纳入本刀 api/actions 拆分。
+
+公共底座判断：
+
+1. 本轮只做企业端低风险结构拆分，不改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+2. 不改简历匹配/面试状态机口径；`ContinueProcessing/继续处理中` 仍只允许作为 legacy 兼容边界，不回流为当前展示态。
+3. 页面继续只通过 adapter facade，不直接 fetch，不散落真实 endpoint。
+
+当前已完成改动：
+
+1. 新增企业端 delivery API client 文件：
+   - `apps/enterprise-web/src/features/enterprise-pages/applications/delivery-api-client.ts`
+   - 收拢：
+     - `getDeliveryApiSource`
+     - `ensureEnterpriseDeliverySessionContext`
+     - `buildEnterpriseDeliveryApiListQuery`
+     - `requestEnterpriseDeliveryApi`
+     - `listEnterpriseDeliveriesFromApi`
+     - `getEnterpriseDeliveryFromApi`
+     - baseUrl、header、错误文案归一化
+2. 新增企业端 delivery actions 文件：
+   - `apps/enterprise-web/src/features/enterprise-pages/applications/delivery-actions.ts`
+   - 收拢：
+     - `getDeliveryActionRequestPath`
+     - `buildDeliveryActionRequest`
+     - `getDeliveryActionExecutionReadiness`
+     - `prepareEnterpriseDeliveryAction`
+     - action env gate、request body、成功/失败提示
+3. `apps/enterprise-web/src/features/enterprise-pages/applications/delivery-management-adapter.ts`
+   - 收口为 facade：保留 `createEnterpriseDeliverySessionContext`、source 选择与 mock/api 分发。
+   - 通过 re-export 对外暴露 contract/policy/mapper/api-client/actions 所需入口，页面 import 不变。
+   - 文件行数从上一刀的 `427` 行降到本刀的 `106` 行。
+4. 守卫同步适配新模块边界：
+   - `apps/enterprise-web/scripts/verify-application-actions-boundary.mjs`
+   - 现在显式接受 `delivery-actions.ts` 承接 action env gate 与 request builder，接受 `delivery-mapper.ts` 承接 `availableActions` DTO 映射。
+
+未触碰：
+
+1. 未改 `/applications` 页面交互、列表/详情行为、字段字典枚举或状态展示。
+2. 未拆 interview api/actions，本刀仅处理 delivery。
+3. 未改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；输出：
+   - `Enterprise time filter standard guard passed.`
+   - `Enterprise resume field dictionary alignment guard passed.`
+   - `Enterprise application action boundary guard passed.`
+   - `Enterprise interview status alignment guard passed.`
+   - `Enterprise resume/interview acceptance guard passed.`
+   - `Enterprise applications/interviews e2e UX polish guard passed.`
+   - `Enterprise resume adapter CR fix guard passed.`
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/applications`、`/dashboard`、`/interviews` 路由正常生成。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只做 delivery adapter 结构拆分，未新增页面行为或路由变更。
+2. 当前交付以 typecheck/lint/build/guard 为主；临时服务探活沿用上一刀 `ENTERPRISE-RESUME-ADAPTER-SPLIT-MAPPER-01` 的本 worktree运行时验证结果，本刀未单独重启服务。
+3. 若老梁需要基于本刀单独验收 `/applications` 页面，再按主测或当前 worktree服务流程重启即可。
+
+风险和后续：
+
+1. `delivery-api-client.ts` / `delivery-actions.ts` 已独立，但 delivery facade 仍承担 source 分发；后续若继续抽 mock/source strategy，应单开更小切片。
+2. interview adapter 仍保留 api/actions 在大文件内；下一刀应对称拆出 `interview-api-client.ts` 与 `interview-actions.ts`。
+3. 本刀未改变字段字典、状态机和动作反馈语义，后续若 guard 扩到更细颗粒度，可继续检查 facade 不重新吸收 api/actions 职责。
 
 ## 2026-07-02 `ENTERPRISE-RESUME-ADAPTER-SPLIT-MAPPER-01` 企业端简历 adapter mapper 拆分
 
