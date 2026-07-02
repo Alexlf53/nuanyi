@@ -66,10 +66,18 @@ export class EnterpriseApplicationApplicationService {
     scope: { companyId: string | undefined; accountId: string | undefined },
     applicationId: string,
     body: MarkEnterpriseApplicationSuitableRequestDto | undefined,
-  ): EnterpriseApplicationActionResultDto {
+  ): Promise<EnterpriseApplicationActionResultDto> {
+    return this.markSuitableWrite(scope, applicationId, body);
+  }
+
+  async markSuitableWrite(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    applicationId: string,
+    body: MarkEnterpriseApplicationSuitableRequestDto | undefined,
+  ): Promise<EnterpriseApplicationActionResultDto> {
     try {
       return toEnterpriseApplicationActionResult(
-        this.domainService.markEnterpriseApplicationSuitable(scope, applicationId, body ?? {}),
+        await this.domainService.markEnterpriseApplicationSuitable(scope, applicationId, body ?? {}),
       );
     } catch (error) {
       mapEnterpriseApplicationActionError(error);
@@ -80,10 +88,18 @@ export class EnterpriseApplicationApplicationService {
     scope: { companyId: string | undefined; accountId: string | undefined },
     applicationId: string,
     body: MarkEnterpriseApplicationNotSuitableRequestDto | undefined,
-  ): EnterpriseApplicationActionResultDto {
+  ): Promise<EnterpriseApplicationActionResultDto> {
+    return this.markNotSuitableWrite(scope, applicationId, body);
+  }
+
+  async markNotSuitableWrite(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    applicationId: string,
+    body: MarkEnterpriseApplicationNotSuitableRequestDto | undefined,
+  ): Promise<EnterpriseApplicationActionResultDto> {
     try {
       return toEnterpriseApplicationActionResult(
-        this.domainService.markEnterpriseApplicationNotSuitable(scope, applicationId, body ?? {}),
+        await this.domainService.markEnterpriseApplicationNotSuitable(scope, applicationId, body ?? {}),
       );
     } catch (error) {
       mapEnterpriseApplicationActionError(error);
@@ -94,9 +110,17 @@ export class EnterpriseApplicationApplicationService {
     scope: { companyId: string | undefined; accountId: string | undefined },
     applicationId: string,
     body: InviteEnterpriseApplicationInterviewRequestDto | undefined,
-  ): EnterpriseApplicationActionResultDto {
+  ): Promise<EnterpriseApplicationActionResultDto> {
+    return this.inviteInterviewWrite(scope, applicationId, body);
+  }
+
+  async inviteInterviewWrite(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    applicationId: string,
+    body: InviteEnterpriseApplicationInterviewRequestDto | undefined,
+  ): Promise<EnterpriseApplicationActionResultDto> {
     try {
-      const { application, interview } = this.domainService.inviteEnterpriseApplicationInterview(
+      const { application, interview } = await this.domainService.inviteEnterpriseApplicationInterview(
         scope,
         applicationId,
         body ?? {},

@@ -38,32 +38,32 @@ export class EnterpriseApplicationController {
   }
 
   @Post(':applicationId/actions/mark-suitable')
-  markSuitable(
+  async markSuitable(
     @Param('applicationId') applicationId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
     @Body() body: MarkEnterpriseApplicationSuitableRequestDto,
-  ): ApiResponseDto<EnterpriseApplicationActionResultDto> {
-    return ok(this.applicationService.markSuitable({ companyId, accountId }, applicationId, body));
+  ): Promise<ApiResponseDto<EnterpriseApplicationActionResultDto>> {
+    return ok(await this.applicationService.markSuitable({ companyId, accountId }, applicationId, body));
   }
 
   @Post(':applicationId/actions/mark-not-suitable')
-  markNotSuitable(
+  async markNotSuitable(
     @Param('applicationId') applicationId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
     @Body() body: MarkEnterpriseApplicationNotSuitableRequestDto,
-  ): ApiResponseDto<EnterpriseApplicationActionResultDto> {
-    return ok(this.applicationService.markNotSuitable({ companyId, accountId }, applicationId, body));
+  ): Promise<ApiResponseDto<EnterpriseApplicationActionResultDto>> {
+    return ok(await this.applicationService.markNotSuitable({ companyId, accountId }, applicationId, body));
   }
 
   @Post(':applicationId/actions/invite-interview')
-  inviteInterview(
+  async inviteInterview(
     @Param('applicationId') applicationId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
     @Body() body: InviteEnterpriseApplicationInterviewRequestDto,
-  ): ApiResponseDto<EnterpriseApplicationActionResultDto> {
-    return ok(this.applicationService.inviteInterview({ companyId, accountId }, applicationId, body));
+  ): Promise<ApiResponseDto<EnterpriseApplicationActionResultDto>> {
+    return ok(await this.applicationService.inviteInterview({ companyId, accountId }, applicationId, body));
   }
 }

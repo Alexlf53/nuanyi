@@ -14,8 +14,111 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | `API-APPLICATION-PRISMA-WRITE-UOW-01` |
-| 任务状态 | 已交付最小写事务切片：小程序投递创建 + ApplicationStatusHistory + ApplicationLead 入池同一 Prisma transaction；面试动作/线索动作 Prisma 写入拆下一刀 |
+| 当前任务 | `API-APPLICATION-STATUS-PRISMA-WRITE-01` |
+| 任务状态 | 已交付企业侧 application 状态写事务：mark suitable / mark not suitable / invite interview 接入 Prisma write repository，保留 in-memory fallback |
+
+## 本轮交接：API-APPLICATION-STATUS-PRISMA-WRITE-01（2026-07-02）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-application-status-prisma-write-20260702`
+- 实际基线：当前 API worktree 已提交的 `1de7790 feat(api): add application prisma write uow`
+
+基线说明：派工口径说明上一刀已进入最新本地 `main`；但本 worktree 只读确认时，公共 git 引用中的 `main` 仍停在 `a2420b6 docs(lead): record integration and dispatch next tasks`，未包含 `1de7790/343b82b` 对应切片。为不丢失本刀依赖的 write UOW 基础，本轮从当前已包含上一刀代码的 API 基线继续切新分支，未写 `main`，未跨目录写，未整分支 merge。
+
+本轮只改企业侧 application 动作写事务、API contract test 和本文档；未改企业端/平台端/小程序页面，未改 shared-kernel DTO/状态机，未改 Prisma schema/migration，未接 RBAC/session/foundation audit-log，未做残疾人认证契约，未推送。
+
+### 本轮实际改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/applications/resume-lead.prisma-write-repository.ts` | 扩展 Prisma write repository port：新增 `updateApplicationStatus` 与 `inviteEnterpriseApplicationInterview`；在 `$transaction` 内写 application update、application status history；邀约时再写 interview create、interview status history create；provider delegate guard 增加 `application.update`、`interview.create`、`interviewStatusHistory.create`。 |
+| `apps/api/src/modules/domain/applications/resume-lead.domain-service.ts` | 企业 `mark_suitable` / `mark_not_suitable` / `invite_interview` 改为 async 写路径；状态迁移仍集中在 domain helper；有 read repository 时先按 company scope 读取当前 application，有 write repository 时走 Prisma UOW，无 provider 时保留原 in-memory fallback。 |
+| `apps/api/src/modules/apps/enterprise/applications/application.application-service.ts` | 企业 application 三个动作改 async/await，错误映射保持结构化 4xx。 |
+| `apps/api/src/modules/apps/enterprise/applications/application.controller.ts` | `POST /enterprise/applications/:applicationId/actions/mark-suitable`、`mark-not-suitable`、`invite-interview` 改 async，避免 Promise 被包进响应。 |
+| `apps/api/test/resume-lead-contract.test.ts` | 扩展 write UOW contract：锁住 transaction 顺序、payload、provider guard、read+write provider 组合、provider null fallback、scope/error 不漂；同步更新相关企业动作/面试准备测试为 async。 |
+| `docs/tasks/api/task-handoff.md` | 记录本轮写事务、验证、风险、服务状态和 git 状态。 |
+
+### 已交付写路径
+
+企业侧 application 动作已接入 Prisma write repository：
+
+1. `POST /api/v1/enterprise/applications/:applicationId/actions/mark-suitable`
+2. `POST /api/v1/enterprise/applications/:applicationId/actions/mark-not-suitable`
+3. `POST /api/v1/enterprise/applications/:applicationId/actions/invite-interview`
+
+事务顺序由 contract 锁定：
+
+1. `mark_suitable` / `mark_not_suitable`
+   - `application.update`
+   - `applicationStatusHistory.create`
+2. `invite_interview`
+   - `application.update`
+   - `applicationStatusHistory.create`
+   - `interview.create`
+   - `interviewStatusHistory.create`
+
+Fallback / provider 边界：
+
+1. 有 `RESUME_LEAD_PRISMA_READ_REPOSITORY` 时，动作前置按 company scope 读取当前 application，避免生产写路径依赖 dev in-memory 当前态。
+2. 有 `RESUME_LEAD_PRISMA_WRITE_REPOSITORY` 时，企业状态动作走 Prisma transaction。
+3. provider 为 `null` 时保留现有 in-memory dev 写入。
+4. Controller/前端不感知 Prisma adapter 或 fallback。
+
+### 本轮未切范围
+
+按派工边界，本轮未做：
+
+1. 平台线索 assign/follow/complete 写事务与 follow record 原子写入。
+2. 企业/小程序面试动作 accept/reject/cancel/pending_interview/complete/pass/not_pass/reinvite 的 Prisma 写事务。
+3. RBAC/session/foundation audit-log。
+4. Prisma schema/migration。
+5. shared-kernel DTO/状态机。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+本轮未触碰 Prisma schema/migration，原则上不需要 `prisma validate`；未触碰 shared-kernel，未跑 shared-kernel typecheck/lint/build。
+
+### 服务状态
+
+本轮改 API runtime domain/app service/controller 写路径，但未启动或重启主测 API 3001。
+
+集成到主测后需要重启 API 3001，并验证：
+
+1. `GET /api/v1/health` 返回 200。
+2. 至少一个企业 action endpoint 返回预期 2xx 或结构化 4xx，建议优先验证：
+   - `POST /api/v1/enterprise/applications/:applicationId/actions/mark-suitable`
+   - `POST /api/v1/enterprise/applications/:applicationId/actions/invite-interview`
+
+### 风险 / 未完成事项
+
+1. 未连真实 Postgres 跑写入 smoke；本轮通过 fake Prisma transaction contract 锁住顺序和 payload。
+2. Prisma write path 本轮不更新 `application_leads.applicationStatus` denormalized 字段；平台线索写同步/原子更新留给 `API-LEAD-PRISMA-WRITE-ACTIONS-01` 或后续 application-lead sync 切片。
+3. `invite_interview` 的 `roundIndex` 暂按当前 interviewId 末尾序号解析，适配现有 in-memory id 生成；真实历史多轮邀约/并发 roundIndex 仍需后续写事务以数据库计数或唯一约束冲突重试收口。
+4. 如果主集成未执行 `prisma generate` 或 Prisma Client 不含新模型 delegates，write provider 会返回 `null` 并走 in-memory fallback。
+5. 当前 git `main` 引用与派工口径存在差异，组长合入前需确认主集成 `main` 已包含上一刀 write UOW 等价提交。
+
+### 下一刀建议
+
+1. `API-INTERVIEW-ACTIONS-PRISMA-WRITE-01`：面试 accept/reject/cancel/pending_interview/complete/pass/not_pass/reinvite 写入 interview update/history transaction。
+2. `API-LEAD-PRISMA-WRITE-ACTIONS-01`：平台线索 assign/follow/complete + follow record transaction，并处理 application lead denormalized status 同步。
+3. 主集成环境执行 `prisma generate`，重启 API 3001，跑企业 application action 写入 smoke。
+
+### Git 状态
+
+提交前 `git status --short --branch` 仅包含本轮允许文件：企业 application action API/domain/write repository、API contract test 和本文档；完成 commit 后需保持 `feat/api-application-status-prisma-write-20260702` worktree clean。
 
 ## 本轮交接：API-APPLICATION-PRISMA-WRITE-UOW-01（2026-07-02）
 

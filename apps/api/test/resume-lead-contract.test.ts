@@ -173,13 +173,37 @@ class RecordingReadRepository implements ResumeLeadPrismaReadRepositoryPort {
 }
 
 class RecordingWriteRepository implements ResumeLeadPrismaWriteRepositoryPort {
-  readonly calls: Array<{ application: ApplicationRecord; lead: ApplicationLeadRecord }> = [];
+  readonly calls: Array<{
+    action: 'createApplicationWithLead' | 'updateApplicationStatus' | 'inviteEnterpriseApplicationInterview';
+    application: ApplicationRecord;
+    lead?: ApplicationLeadRecord;
+    interview?: ApplicationInterviewRecord;
+  }> = [];
 
   async createApplicationWithLead(input: {
     application: ApplicationRecord;
     lead: ApplicationLeadRecord;
   }): Promise<{ application: ApplicationRecord; lead: ApplicationLeadRecord }> {
-    this.calls.push(input);
+    this.calls.push({ action: 'createApplicationWithLead', ...input });
+
+    return input;
+  }
+
+  async updateApplicationStatus(input: { application: ApplicationRecord }): Promise<ApplicationRecord> {
+    this.calls.push({ action: 'updateApplicationStatus', application: input.application });
+
+    return input.application;
+  }
+
+  async inviteEnterpriseApplicationInterview(input: {
+    application: ApplicationRecord;
+    interview: ApplicationInterviewRecord;
+  }): Promise<{ application: ApplicationRecord; interview: ApplicationInterviewRecord }> {
+    this.calls.push({
+      action: 'inviteEnterpriseApplicationInterview',
+      application: input.application,
+      interview: input.interview,
+    });
 
     return input;
   }
@@ -405,7 +429,7 @@ async function runEnterpriseApplicationActionsContract() {
   const service = new EnterpriseApplicationApplicationService(domain);
   const scope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
-  const suitable = service.markSuitable(scope, 'application-demo-1', { remark: '候选人与岗位匹配' });
+  const suitable = await service.markSuitable(scope, 'application-demo-1', { remark: '候选人与岗位匹配' });
   assert.equal(suitable.status, ApplicationStatus.SuitablePendingInvite);
   assert.equal(suitable.statusSource, 'enterprise');
   assert.equal(suitable.statusHistory.at(-1)?.fromStatus, ApplicationStatus.Submitted);
@@ -417,7 +441,7 @@ async function runEnterpriseApplicationActionsContract() {
     ApplicationStatus.SuitablePendingInvite,
   );
 
-  const notSuitable = service.markNotSuitable(scope, 'application-demo-3', { reason: '岗位经验不匹配' });
+  const notSuitable = await service.markNotSuitable(scope, 'application-demo-3', { reason: '岗位经验不匹配' });
   assert.equal(notSuitable.status, ApplicationStatus.NotSuitable);
   assert.equal(notSuitable.statusHistory.at(-1)?.fromStatus, ApplicationStatus.Viewed);
   assert.equal(notSuitable.statusHistory.at(-1)?.toStatus, ApplicationStatus.NotSuitable);
@@ -426,11 +450,11 @@ async function runEnterpriseApplicationActionsContract() {
     true,
   );
 
-  const legacySuitable = service.markSuitable(scope, 'application-demo-2', { remark: '旧状态迁移到合适待邀约' });
+  const legacySuitable = await service.markSuitable(scope, 'application-demo-2', { remark: '旧状态迁移到合适待邀约' });
   assert.equal(legacySuitable.status, ApplicationStatus.SuitablePendingInvite);
   assert.notEqual(legacySuitable.status, ApplicationStatus.ContinueProcessing);
 
-  const invited = service.inviteInterview(scope, 'application-demo-2', {
+  const invited = await service.inviteInterview(scope, 'application-demo-2', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
     remark: '先约线上沟通',
@@ -440,19 +464,19 @@ async function runEnterpriseApplicationActionsContract() {
   assert.equal(invited.interview?.applicationId, 'application-demo-2');
   assert.equal(invited.interview?.status, InterviewStatus.PendingConfirmation);
 
-  assert.throws(
+  await assert.rejects(
     () => service.markSuitable(scope, 'application-demo-2', {}),
     /Application action is not available/,
   );
   assert.notEqual(invited.status, ApplicationStatus.ContinueProcessing);
 }
 
-function runInterviewStateMachineContract() {
+async function runInterviewStateMachineContract() {
   const domain = createDomain();
   const scope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
-  domain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '进入邀约前置状态' });
-  const { interview } = domain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {
+  await domain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '进入邀约前置状态' });
+  const { interview } = await domain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
   });
@@ -496,11 +520,11 @@ function runInterviewStateMachineContract() {
   assert.equal(reinvited.interview.status, InterviewStatus.PendingConfirmation);
   assert.notEqual(reinvited.interview.interviewId, interview.interviewId);
 
-  const createPendingInterview = () => {
+  const createPendingInterview = async () => {
     const nextDomain = createDomain();
-    nextDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备面试流转路径' });
+    await nextDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备面试流转路径' });
 
-    const result = nextDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
+    const result = await nextDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
 
     return { nextDomain, pendingInterview: result.interview };
   };
@@ -511,7 +535,7 @@ function runInterviewStateMachineContract() {
     InterviewStatus.Cancelled,
     InterviewStatus.NotPassed,
   ]) {
-    const { nextDomain, pendingInterview: nextInterview } = createPendingInterview();
+    const { nextDomain, pendingInterview: nextInterview } = await createPendingInterview();
 
     if (status === InterviewStatus.NotPassed) {
       nextDomain.transitionInterview(scope, nextInterview.interviewId, { status: InterviewStatus.Accepted });
@@ -527,32 +551,32 @@ function runInterviewStateMachineContract() {
   }
 
   const rejectedPathDomain = createDomain();
-  rejectedPathDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备拒绝路径' });
-  const { interview: rejectedInterview } = rejectedPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
+  await rejectedPathDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备拒绝路径' });
+  const { interview: rejectedInterview } = await rejectedPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
   const rejected = rejectedPathDomain.transitionInterview(scope, rejectedInterview.interviewId, {
     status: InterviewStatus.Rejected,
   });
   assert.equal(rejected.status, InterviewStatus.Rejected);
 
   const expiredPathDomain = createDomain();
-  expiredPathDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备超时路径' });
-  const { interview: expiredInterview } = expiredPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
+  await expiredPathDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备超时路径' });
+  const { interview: expiredInterview } = await expiredPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
   const expired = expiredPathDomain.transitionInterview(scope, expiredInterview.interviewId, {
     status: InterviewStatus.Expired,
   });
   assert.equal(expired.status, InterviewStatus.Expired);
 
   const cancelledPathDomain = createDomain();
-  cancelledPathDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备取消路径' });
-  const { interview: cancelledInterview } = cancelledPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
+  await cancelledPathDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备取消路径' });
+  const { interview: cancelledInterview } = await cancelledPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
   const cancelled = cancelledPathDomain.transitionInterview(scope, cancelledInterview.interviewId, {
     status: InterviewStatus.Cancelled,
   });
   assert.equal(cancelled.status, InterviewStatus.Cancelled);
 
   const notPassedPathDomain = createDomain();
-  notPassedPathDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备暂未通过路径' });
-  const { interview: notPassedInterview } = notPassedPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
+  await notPassedPathDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备暂未通过路径' });
+  const { interview: notPassedInterview } = await notPassedPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
   notPassedPathDomain.transitionInterview(scope, notPassedInterview.interviewId, {
     status: InterviewStatus.Accepted,
   });
@@ -577,7 +601,7 @@ function runInterviewStateMachineContract() {
   );
 }
 
-function runInterviewActionsHttpContract() {
+async function runInterviewActionsHttpContract() {
   const domain = createDomain();
   const enterpriseApplicationService = new EnterpriseApplicationApplicationService(domain);
   const enterpriseInterviewService = new EnterpriseInterviewApplicationService(domain);
@@ -586,8 +610,8 @@ function runInterviewActionsHttpContract() {
   const miniappController = new MiniappInterviewController(miniappInterviewService);
   const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
-  enterpriseApplicationService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备 HTTP 面试动作' });
-  const invited = enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
+  await enterpriseApplicationService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备 HTTP 面试动作' });
+  const invited = await enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
   });
@@ -659,8 +683,8 @@ function runInterviewActionsHttpContract() {
   const rejectDomain = createDomain();
   const rejectEnterpriseService = new EnterpriseApplicationApplicationService(rejectDomain);
   const rejectMiniappController = new MiniappInterviewController(new MiniappInterviewApplicationService(rejectDomain));
-  rejectEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备拒绝入口' });
-  const rejectInvite = rejectEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
+  await rejectEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备拒绝入口' });
+  const rejectInvite = await rejectEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
   const rejected = rejectMiniappController.reject(
     rejectInvite.interview?.interviewId as string,
     'user-demo-1',
@@ -671,8 +695,8 @@ function runInterviewActionsHttpContract() {
   const notPassedDomain = createDomain();
   const notPassedEnterpriseService = new EnterpriseApplicationApplicationService(notPassedDomain);
   const notPassedController = new EnterpriseInterviewController(new EnterpriseInterviewApplicationService(notPassedDomain));
-  notPassedEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备暂未通过入口' });
-  const notPassedInvite = notPassedEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
+  await notPassedEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备暂未通过入口' });
+  const notPassedInvite = await notPassedEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
   const notPassedInterviewId = notPassedInvite.interview?.interviewId as string;
   notPassedDomain.transitionInterview(enterpriseScope, notPassedInterviewId, { status: InterviewStatus.Accepted });
   notPassedDomain.transitionInterview(enterpriseScope, notPassedInterviewId, { status: InterviewStatus.PendingInterview });
@@ -695,8 +719,8 @@ async function runInterviewReadHttpContract() {
   const miniappController = new MiniappInterviewController(miniappInterviewService);
   const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
-  enterpriseApplicationService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备面试读接口' });
-  const invited = enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
+  await enterpriseApplicationService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备面试读接口' });
+  const invited = await enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
     interviewAddress: 'https://meeting.example.com/nuanyi',
@@ -809,8 +833,8 @@ async function runPrismaReadWiringContract() {
 
   const domain = createDomain();
   const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
-  domain.markEnterpriseApplicationSuitable(enterpriseScope, 'application-demo-1', { remark: '准备 Prisma read wiring' });
-  const { application, interview } = domain.inviteEnterpriseApplicationInterview(enterpriseScope, 'application-demo-1', {
+  await domain.markEnterpriseApplicationSuitable(enterpriseScope, 'application-demo-1', { remark: '准备 Prisma read wiring' });
+  const { application, interview } = await domain.inviteEnterpriseApplicationInterview(enterpriseScope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
   });
@@ -895,14 +919,14 @@ async function runPrismaReadWiringContract() {
   );
 }
 
-function runInterviewPersistenceBoundaryContract() {
+async function runInterviewPersistenceBoundaryContract() {
   const repository = new PrismaReadyReadBoundaryRepository();
   const domain = new ResumeLeadDomainService(repository);
   const enterpriseApplicationService = new EnterpriseApplicationApplicationService(domain);
   const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
-  enterpriseApplicationService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备持久化边界测试' });
-  const invited = enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
+  await enterpriseApplicationService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备持久化边界测试' });
+  const invited = await enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
   });
@@ -1423,11 +1447,29 @@ async function runApplicationPrismaWriteUowContract() {
     { userId: 'user-apply-ready' },
     { jobId: 'job-demo-1' },
   );
+  const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
+  const suitableApplication = await createDomain().markEnterpriseApplicationSuitable(
+    enterpriseScope,
+    'application-demo-1',
+    { remark: '候选人与岗位匹配' },
+  );
+  const inviteDomain = createDomain();
+  await inviteDomain.markEnterpriseApplicationSuitable(enterpriseScope, 'application-demo-1', {
+    remark: '进入邀约前置状态',
+  });
+  const invited = await inviteDomain.inviteEnterpriseApplicationInterview(enterpriseScope, 'application-demo-1', {
+    interviewTime: '2026-07-04T10:00:00.000Z',
+    interviewMethod: 'online',
+    remark: '线上初面',
+  });
   const operations: Array<{ delegate: string; args: Record<string, unknown> }> = [];
   const transactionBoundClient = {
     application: {
       create: async (args: Record<string, unknown>) => {
         operations.push({ delegate: 'application.create', args });
+      },
+      update: async (args: Record<string, unknown>) => {
+        operations.push({ delegate: 'application.update', args });
       },
     },
     applicationStatusHistory: {
@@ -1438,6 +1480,16 @@ async function runApplicationPrismaWriteUowContract() {
     applicationLead: {
       create: async (args: Record<string, unknown>) => {
         operations.push({ delegate: 'applicationLead.create', args });
+      },
+    },
+    interview: {
+      create: async (args: Record<string, unknown>) => {
+        operations.push({ delegate: 'interview.create', args });
+      },
+    },
+    interviewStatusHistory: {
+      create: async (args: Record<string, unknown>) => {
+        operations.push({ delegate: 'interviewStatusHistory.create', args });
       },
     },
   };
@@ -1468,6 +1520,48 @@ async function runApplicationPrismaWriteUowContract() {
   assert.deepEqual((operations[1]?.args.data as Record<string, unknown>).toStatus, ApplicationStatus.Submitted);
   assert.deepEqual((operations[2]?.args.data as Record<string, unknown>).id, lead.leadId);
   assert.deepEqual((operations[2]?.args.data as Record<string, unknown>).leadStatus, DeliveryLeadStatus.PendingAssignment);
+
+  operations.length = 0;
+  transactionCalls.length = 0;
+  const updatedApplication = await repository.updateApplicationStatus({ application: suitableApplication });
+  assert.equal(updatedApplication.status, ApplicationStatus.SuitablePendingInvite);
+  assert.deepEqual(transactionCalls, ['begin', 'commit']);
+  assert.deepEqual(
+    operations.map((operation) => operation.delegate),
+    ['application.update', 'applicationStatusHistory.create'],
+  );
+  assert.deepEqual((operations[0]?.args.where as Record<string, unknown>).id, suitableApplication.applicationId);
+  assert.deepEqual((operations[0]?.args.data as Record<string, unknown>).status, ApplicationStatus.SuitablePendingInvite);
+  assert.deepEqual((operations[1]?.args.data as Record<string, unknown>).fromStatus, ApplicationStatus.Submitted);
+  assert.deepEqual((operations[1]?.args.data as Record<string, unknown>).toStatus, ApplicationStatus.SuitablePendingInvite);
+
+  operations.length = 0;
+  transactionCalls.length = 0;
+  const inviteResult = await repository.inviteEnterpriseApplicationInterview(invited);
+  assert.equal(inviteResult.application.status, ApplicationStatus.InterviewInvited);
+  assert.equal(inviteResult.interview.status, InterviewStatus.PendingConfirmation);
+  assert.deepEqual(transactionCalls, ['begin', 'commit']);
+  assert.deepEqual(
+    operations.map((operation) => operation.delegate),
+    [
+      'application.update',
+      'applicationStatusHistory.create',
+      'interview.create',
+      'interviewStatusHistory.create',
+    ],
+  );
+  assert.deepEqual((operations[0]?.args.data as Record<string, unknown>).status, ApplicationStatus.InterviewInvited);
+  assert.deepEqual((operations[2]?.args.data as Record<string, unknown>).id, invited.interview.interviewId);
+  assert.deepEqual((operations[2]?.args.data as Record<string, unknown>).applicationId, invited.application.applicationId);
+  assert.deepEqual((operations[2]?.args.data as Record<string, unknown>).status, InterviewStatus.PendingConfirmation);
+  assert.deepEqual(
+    (operations[3]?.args.data as Record<string, unknown>).interviewId,
+    invited.interview.interviewId,
+  );
+  assert.deepEqual(
+    (operations[3]?.args.data as Record<string, unknown>).toStatus,
+    InterviewStatus.PendingConfirmation,
+  );
   assert.equal(createResumeLeadWriteRepositoryProvider(prisma) instanceof ResumeLeadPrismaWriteRepository, true);
   assert.equal(createResumeLeadWriteRepositoryProviderFromUnknown(prisma) instanceof ResumeLeadPrismaWriteRepository, true);
   assert.equal(createResumeLeadWriteRepositoryProviderFromUnknown({}), null);
@@ -1498,6 +1592,7 @@ async function runApplicationPrismaWriteWiringContract() {
   );
 
   assert.equal(writeRepository.calls.length, 1);
+  assert.equal(writeRepository.calls[0]?.action, 'createApplicationWithLead');
   assert.equal(writeRepository.calls[0]?.application.applicationId, created.application.applicationId);
   assert.equal(writeRepository.calls[0]?.lead.leadId, created.lead.leadId);
   assert.throws(
@@ -1507,6 +1602,63 @@ async function runApplicationPrismaWriteWiringContract() {
     ),
     /Application not found/,
   );
+
+  const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
+  const suitableWriteRepository = new RecordingWriteRepository();
+  const suitableDomain = new ResumeLeadDomainService(new ResumeLeadRepository(), null, suitableWriteRepository);
+  const suitable = await suitableDomain.markEnterpriseApplicationSuitable(
+    enterpriseScope,
+    'application-demo-1',
+    { remark: '候选人与岗位匹配' },
+  );
+  assert.equal(suitableWriteRepository.calls.at(-1)?.action, 'updateApplicationStatus');
+  assert.equal(suitableWriteRepository.calls.at(-1)?.application.applicationId, 'application-demo-1');
+  assert.equal(suitableWriteRepository.calls.at(-1)?.application.status, ApplicationStatus.SuitablePendingInvite);
+  assert.equal(suitable.statusHistory.at(-1)?.toStatus, ApplicationStatus.SuitablePendingInvite);
+  assert.equal(
+    suitableDomain.getEnterpriseApplication(enterpriseScope, 'application-demo-1').status,
+    ApplicationStatus.Submitted,
+  );
+
+  const notSuitableWriteRepository = new RecordingWriteRepository();
+  const notSuitableDomain = new ResumeLeadDomainService(new ResumeLeadRepository(), null, notSuitableWriteRepository);
+  const notSuitable = await notSuitableDomain.markEnterpriseApplicationNotSuitable(
+    enterpriseScope,
+    'application-demo-3',
+    { reason: '岗位经验不匹配' },
+  );
+  assert.equal(notSuitableWriteRepository.calls.at(-1)?.action, 'updateApplicationStatus');
+  assert.equal(notSuitableWriteRepository.calls.at(-1)?.application.status, ApplicationStatus.NotSuitable);
+  assert.equal(notSuitable.statusHistory.at(-1)?.fromStatus, ApplicationStatus.Viewed);
+
+  const inviteReadRepository = new RecordingReadRepository({
+    application: suitable,
+    interviewModel: {
+      interview: {
+        interviewId: 'interview-unused',
+        applicationId: suitable.applicationId,
+        status: InterviewStatus.PendingConfirmation,
+        statusHistory: [],
+        createdAt: suitable.updatedAt,
+        updatedAt: suitable.updatedAt,
+      },
+      application: suitable,
+    },
+    leadModel: { lead: createDomain().getAdminLead({ accountId: 'admin-demo-1' }, 'lead-demo-1').lead, application: suitable },
+  });
+  const inviteWriteRepository = new RecordingWriteRepository();
+  const inviteWriteDomain = new ResumeLeadDomainService(new ResumeLeadRepository(), inviteReadRepository, inviteWriteRepository);
+  const invited = await inviteWriteDomain.inviteEnterpriseApplicationInterview(
+    enterpriseScope,
+    suitable.applicationId,
+    { interviewTime: '2026-07-04T10:00:00.000Z', interviewMethod: 'online' },
+  );
+  assert.equal(inviteReadRepository.calls.at(-1), `getEnterpriseApplicationReadModel:company-demo-1:${suitable.applicationId}`);
+  assert.equal(inviteWriteRepository.calls.at(-1)?.action, 'inviteEnterpriseApplicationInterview');
+  assert.equal(inviteWriteRepository.calls.at(-1)?.application.status, ApplicationStatus.InterviewInvited);
+  assert.equal(inviteWriteRepository.calls.at(-1)?.interview?.status, InterviewStatus.PendingConfirmation);
+  assert.equal(invited.interview.applicationId, suitable.applicationId);
+  assert.equal(inviteWriteDomain.listEnterpriseInterviews(enterpriseScope, {}).pagination.totalItems, 0);
 }
 
 function runInterviewPrismaSchemaContract() {
@@ -1747,11 +1899,11 @@ async function main() {
   await runMiniappApplicationCreateContract();
   await runEnterpriseApplicationsContract();
   await runEnterpriseApplicationActionsContract();
-  runInterviewStateMachineContract();
-  runInterviewActionsHttpContract();
+  await runInterviewStateMachineContract();
+  await runInterviewActionsHttpContract();
   await runInterviewReadHttpContract();
   await runPrismaReadWiringContract();
-  runInterviewPersistenceBoundaryContract();
+  await runInterviewPersistenceBoundaryContract();
   runInterviewPrismaMapperContract();
   await runInterviewPrismaReadAdapterContract();
   await runApplicationPrismaWriteUowContract();
