@@ -40,6 +40,14 @@ import {
   type DeliveryStatus,
   type VisibleDeliveryStatus,
 } from './applications/delivery-management-adapter';
+import {
+  ENTERPRISE_FILTER_ACTIONS_CLASS_NAME,
+  ENTERPRISE_FILTER_FORM_CLASS_NAME,
+  ENTERPRISE_FILTER_GRID_CLASS_NAME,
+  ENTERPRISE_FILTER_ITEM_CLASS_NAME,
+  ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME,
+  joinEnterpriseFilterClassNames,
+} from './filters/enterprise-filter-layout';
 
 export type DeliveryQueryFormValues = Omit<DeliveryListQuery, 'status'> & {
   status?: VisibleDeliveryStatus | 'all';
@@ -213,46 +221,47 @@ export function renderApplicationsFilterForm(input: {
   return (
     <Card>
       <Form<DeliveryQueryFormValues>
+        className={ENTERPRISE_FILTER_FORM_CLASS_NAME}
         form={input.queryForm}
         layout="vertical"
         initialValues={{ status: 'all' }}
         onFinish={input.onSearch}
       >
-        <Row gutter={[12, 0]} align="bottom">
-          <Col xs={24} md={12} xl={5}>
+        <div className={ENTERPRISE_FILTER_GRID_CLASS_NAME}>
+          <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
             <Form.Item label="职位名称" name="jobTitle">
               <Input placeholder="输入职位名称" allowClear onPressEnter={() => input.queryForm.submit()} />
             </Form.Item>
-          </Col>
-          <Col xs={24} md={12} xl={5}>
+          </div>
+          <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
             <Form.Item label="求职者姓名" name="candidateName">
               <Input placeholder="输入求职者姓名" allowClear onPressEnter={() => input.queryForm.submit()} />
             </Form.Item>
-          </Col>
-          <Col xs={24} sm={12} xl={4}>
+          </div>
+          <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
             <Form.Item label="投递状态" name="status">
               <Select options={deliveryStatusOptions} />
             </Form.Item>
-          </Col>
-          <Col xs={24} sm={12} xl={4}>
+          </div>
+          <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
             <Form.Item label={input.resumeFieldLabels.resumeExperience} name="resumeExperience">
               <Select allowClear placeholder={`全部${input.resumeFieldLabels.resumeExperience}`} options={deliveryExperienceOptions} />
             </Form.Item>
-          </Col>
-          <Col xs={24} sm={12} xl={4}>
+          </div>
+          <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
             <Form.Item label={input.resumeFieldLabels.resumeEducation} name="resumeEducation">
               <Select allowClear placeholder={`全部${input.resumeFieldLabels.resumeEducation}`} options={deliveryEducationOptions} />
             </Form.Item>
-          </Col>
-          <Col xs={24} sm={12} xl={2}>
+          </div>
+          <div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>
             <Form.Item label=" ">
               <Space.Compact>
                 <Button type="primary" htmlType="submit" icon={<FileSearchOutlined />}>查询</Button>
                 <Button icon={<ReloadOutlined />} onClick={input.onReset} />
               </Space.Compact>
             </Form.Item>
-          </Col>
-        </Row>
+          </div>
+        </div>
       </Form>
     </Card>
   );
@@ -313,6 +322,7 @@ export function createApplicationsColumns(input: {
             <Tooltip title={actionAvailability.mark_not_suitable.reason ?? '真实状态流转待 API 接入'}>
               <Button
                 type="link"
+                danger
                 disabled={!actionAvailability.mark_not_suitable.enabled || isDeliveryActionBusy(input.runningActionKey, row.deliveryId)}
                 loading={isDeliveryActionBusy(input.runningActionKey, row.deliveryId, 'mark_not_suitable')}
                 onClick={() => void input.onAction(row, 'mark_not_suitable')}
@@ -475,6 +485,7 @@ export function renderDeliveryDetailContent(input: {
         </Tooltip>
         <Tooltip title={actionAvailability.mark_not_suitable.reason ?? '真实状态流转待 API 接入'}>
           <Button
+            danger
             disabled={!actionAvailability.mark_not_suitable.enabled || isDeliveryActionBusy(input.runningActionKey, detailDelivery.deliveryId)}
             loading={isDeliveryActionBusy(input.runningActionKey, detailDelivery.deliveryId, 'mark_not_suitable')}
             onClick={() => void input.onAction(detailDelivery, 'mark_not_suitable')}

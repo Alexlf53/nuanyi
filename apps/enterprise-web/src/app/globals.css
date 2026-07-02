@@ -195,6 +195,77 @@ a {
   color: inherit;
 }
 
+.enterprise-filter-form {
+  width: 100%;
+}
+
+.enterprise-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0 16px;
+  align-items: end;
+}
+
+.enterprise-filter-item {
+  min-width: 0;
+  grid-column: span 3;
+}
+
+.enterprise-filter-item-wide {
+  grid-column: span 4;
+}
+
+.enterprise-filter-form .ant-form-item {
+  margin-bottom: 16px;
+}
+
+.enterprise-filter-form .ant-form-item-control,
+.enterprise-filter-form .ant-form-item-control-input,
+.enterprise-filter-form .ant-form-item-control-input-content,
+.enterprise-filter-form .ant-input,
+.enterprise-filter-form .ant-input-affix-wrapper,
+.enterprise-filter-form .ant-select {
+  width: 100%;
+  max-width: 100%;
+}
+
+.enterprise-filter-actions {
+  min-width: 0;
+  grid-column: span 2;
+}
+
+.enterprise-filter-actions .ant-form-item-control-input-content {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.enterprise-filter-actions .ant-space,
+.enterprise-filter-actions .ant-space-compact {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.enterprise-tab-action-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.enterprise-tab-action-bar .enterprise-count-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.enterprise-tab-action-bar .enterprise-count-tabs .ant-tabs-nav {
+  margin-bottom: 0;
+}
+
+.enterprise-tab-action-primary {
+  flex: 0 0 auto;
+}
+
 /* P0 后台页统一撑满可用高度，避免菜单切换时出现半屏空白。 */
 .enterprise-page-stack {
   width: 100%;
@@ -558,6 +629,11 @@ a {
   text-align: left;
 }
 
+.enterprise-delivery-action-row .ant-btn-dangerous:not(:disabled),
+.enterprise-delivery-drawer-actions .ant-btn-dangerous:not(:disabled) {
+  color: #cf1322;
+}
+
 .enterprise-delivery-detail-section {
   padding: 12px 14px 14px;
   border: 1px solid #eef2f7;
@@ -815,6 +891,31 @@ nextjs-portal,
     min-height: calc(100vh - 112px);
   }
 
+  .enterprise-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .enterprise-filter-item,
+  .enterprise-filter-item-wide,
+  .enterprise-filter-actions {
+    grid-column: span 1;
+  }
+
+  .enterprise-filter-actions .ant-form-item-control-input-content,
+  .enterprise-filter-actions .ant-space,
+  .enterprise-filter-actions .ant-space-compact {
+    justify-content: flex-start;
+  }
+
+  .enterprise-tab-action-bar {
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+
+  .enterprise-tab-action-primary {
+    width: 100%;
+  }
+
   .enterprise-company-profile-page {
     max-width: none;
     padding-bottom: 92px;
@@ -862,5 +963,17 @@ nextjs-portal,
 
   .enterprise-sticky-actions .ant-btn {
     width: min(100%, 360px);
+  }
+}
+
+@media (max-width: 900px) {
+  .enterprise-filter-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .enterprise-filter-item,
+  .enterprise-filter-item-wide,
+  .enterprise-filter-actions {
+    grid-column: span 1;
   }
 }

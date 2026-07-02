@@ -2,12 +2,10 @@ import { FileSearchOutlined, ReloadOutlined } from '@ant-design/icons';
 import {
   Button,
   Card,
-  Col,
   Empty,
   Form,
   Input,
   Popconfirm,
-  Row,
   Select,
   Space,
   Tooltip,
@@ -28,6 +26,14 @@ import {
   type EnterpriseJobRecord,
   type EnterpriseJobSalaryMode,
 } from './jobs/job-management-adapter';
+import {
+  ENTERPRISE_FILTER_ACTIONS_CLASS_NAME,
+  ENTERPRISE_FILTER_FORM_CLASS_NAME,
+  ENTERPRISE_FILTER_GRID_CLASS_NAME,
+  ENTERPRISE_FILTER_ITEM_CLASS_NAME,
+  ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME,
+  joinEnterpriseFilterClassNames,
+} from './filters/enterprise-filter-layout';
 
 export const auditStatusMeta: Record<EnterpriseJobAuditStatus, { label: string; color: string }> = {
   draft: { label: '草稿', color: '#8c8c8c' },
@@ -339,18 +345,19 @@ export function renderJobFilterForm(input: {
   return (
     <Card>
       <Form<JobQueryFormValues>
+        className={ENTERPRISE_FILTER_FORM_CLASS_NAME}
         form={input.queryForm}
         layout="vertical"
         initialValues={initialQuery}
         onFinish={input.onSearch}
       >
-        <Row gutter={[16, 0]}>
-          <Col xs={24} md={12} xl={6}>
+        <div className={ENTERPRISE_FILTER_GRID_CLASS_NAME}>
+          <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
             <Form.Item label="职位关键词" name="keyword">
               <Input placeholder="搜索职位名称、城市或负责人" allowClear />
             </Form.Item>
-          </Col>
-          <Col xs={24} sm={12} md={8} xl={5}>
+          </div>
+          <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
             <Form.Item label="审核状态" name="auditStatus">
               <Select
                 placeholder="全部审核状态"
@@ -363,8 +370,8 @@ export function renderJobFilterForm(input: {
                 ]}
               />
             </Form.Item>
-          </Col>
-          <Col xs={24} sm={12} md={8} xl={5}>
+          </div>
+          <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
             <Form.Item label="经验要求" name="experienceRequirement">
               <Select
                 placeholder="全部经验要求"
@@ -374,8 +381,8 @@ export function renderJobFilterForm(input: {
                 ]}
               />
             </Form.Item>
-          </Col>
-          <Col xs={24} sm={12} md={8} xl={5}>
+          </div>
+          <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
             <Form.Item label="学历要求" name="educationRequirement">
               <Select
                 placeholder="全部学历要求"
@@ -385,8 +392,8 @@ export function renderJobFilterForm(input: {
                 ]}
               />
             </Form.Item>
-          </Col>
-          <Col xs={24} sm={12} md={8} xl={3}>
+          </div>
+          <div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>
             <Form.Item label=" ">
               <Space wrap>
                 <Button type="primary" htmlType="submit" icon={<FileSearchOutlined />}>
@@ -397,8 +404,8 @@ export function renderJobFilterForm(input: {
                 </Button>
               </Space>
             </Form.Item>
-          </Col>
-        </Row>
+          </div>
+        </div>
       </Form>
     </Card>
   );

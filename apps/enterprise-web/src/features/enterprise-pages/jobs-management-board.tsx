@@ -53,6 +53,10 @@ import {
 import {
   JobDetailDrawerContent,
 } from './jobs-management-board.dialogs';
+import {
+  ENTERPRISE_TAB_ACTION_BAR_CLASS_NAME,
+  ENTERPRISE_TAB_ACTION_PRIMARY_CLASS_NAME,
+} from './filters/enterprise-filter-layout';
 
 export function JobsManagementBoard({ session }: { session: EnterpriseSession }) {
   const router = useRouter();
@@ -210,22 +214,27 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
               },
             })}
 
-            <Card
-              extra={(
-                <Button type="primary" icon={<PlusOutlined />} disabled={!apiReady} onClick={openPublishPage}>
+            <Card>
+              <h1 className="sr-only">职位列表</h1>
+              <div className={ENTERPRISE_TAB_ACTION_BAR_CLASS_NAME}>
+                <EnterpriseCountTabs
+                  activeKey={activePublishTab}
+                  items={publishTabItems}
+                  onChange={(key) => {
+                    setActivePublishTab(key as JobPublishTabKey);
+                    void loadJobs({ ...initialQuery, ...queryForm.getFieldsValue(true) });
+                  }}
+                />
+                <Button
+                  className={ENTERPRISE_TAB_ACTION_PRIMARY_CLASS_NAME}
+                  type="primary"
+                  icon={<PlusOutlined />}
+                  disabled={!apiReady}
+                  onClick={openPublishPage}
+                >
                   发布职位
                 </Button>
-              )}
-            >
-              <h1 className="sr-only">职位列表</h1>
-              <EnterpriseCountTabs
-                activeKey={activePublishTab}
-                items={publishTabItems}
-                onChange={(key) => {
-                  setActivePublishTab(key as JobPublishTabKey);
-                  void loadJobs({ ...initialQuery, ...queryForm.getFieldsValue(true) });
-                }}
-              />
+              </div>
               <Table
                 rowKey="jobId"
                 columns={jobColumns}
