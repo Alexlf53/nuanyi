@@ -1,6 +1,5 @@
 import {
   Button,
-  Cascader,
   Checkbox,
   Col,
   Empty,
@@ -15,9 +14,6 @@ import {
 } from 'antd';
 import type { ReactNode } from 'react';
 
-import {
-  regionCascaderOptions,
-} from './company/company-onboarding-constants';
 import type { EnterpriseJobRecord } from './jobs/job-management-adapter';
 import {
   accessibilityTagOptions,
@@ -26,7 +22,6 @@ import {
   formatJobRegion,
   formatRichTextPreview,
   formatSalaryRange,
-  jobAddressMaxLength,
   jobDescriptionMaxLength,
   jobTitleMaxLength,
 } from './jobs-management-board.config';
@@ -50,8 +45,12 @@ function JobEditorSection({ children, title }: { children: ReactNode; title: str
 }
 
 export function JobEditorFormContent(input: {
+  addressValidationMessage?: string;
   editorForm: FormInstance<JobEditorValues>;
+  onOpenAddressSelector?: () => void;
   salaryNegotiable: boolean | undefined;
+  selectedAddressRegionText?: string;
+  selectedAddressSummary: string;
   onInsertTemplate: (template: string) => void;
   validateSalaryValue: (label: string, value: number | undefined) => Promise<void>;
   validateSalaryRangeMax: (value: number | undefined) => Promise<void>;
@@ -112,7 +111,7 @@ export function JobEditorFormContent(input: {
               <InputNumber
                 disabled={input.salaryNegotiable}
                 step={1000}
-                addonAfter="最低"
+                placeholder="最低薪资"
                 style={{ width: '100%' }}
               />
             </Form.Item>
@@ -131,14 +130,14 @@ export function JobEditorFormContent(input: {
               <InputNumber
                 disabled={input.salaryNegotiable}
                 step={1000}
-                addonAfter="最高"
+                placeholder="最高薪资"
                 style={{ width: '100%' }}
               />
             </Form.Item>
           </Col>
           <Col xs={24} md={8}>
             <Form.Item
-              label="薪水月数"
+              label=" "
               name={['salaryRange', 'months']}
               rules={[
                 {
@@ -154,9 +153,10 @@ export function JobEditorFormContent(input: {
               <Select
                 disabled={input.salaryNegotiable}
                 options={enterpriseJobSalaryMonthsOptions.map((value) => ({
-                  label: `${value} 个月`,
+                  label: `${value}薪`,
                   value,
                 }))}
+                placeholder="选择薪数"
               />
             </Form.Item>
           </Col>
@@ -165,21 +165,19 @@ export function JobEditorFormContent(input: {
 
       <JobEditorSection title="地点信息">
         <Form.Item
-          label="工作城市"
-          name="regionPath"
-          rules={[{ required: true, message: '请选择工作城市' }]}
+          label="工作地址"
+          validateStatus={input.addressValidationMessage ? 'error' : undefined}
+          help={input.addressValidationMessage}
         >
-          <Cascader options={[...regionCascaderOptions]} placeholder="请选择省 / 市 / 区" />
-        </Form.Item>
-        <Form.Item
-          label="详细地址"
-          name="workAddress"
-          rules={[
-            { required: true, message: '请输入详细地址' },
-            { max: jobAddressMaxLength, message: '详细地址需在 30 个字以内' },
-          ]}
-        >
-          <Input maxLength={jobAddressMaxLength} showCount placeholder="请输入详细地址；真实地图选点等待 API/地图能力接入" />
+          <div className="enterprise-job-address-summary-card">
+            <Space direction="vertical" size={4} style={{ width: '100%' }}>
+              <Typography.Text strong>{input.selectedAddressSummary}</Typography.Text>
+              <Typography.Text type="secondary">
+                {input.selectedAddressRegionText ?? '支持选择已有地址或新增地址'}
+              </Typography.Text>
+            </Space>
+            <Button onClick={input.onOpenAddressSelector}>选择地址</Button>
+          </div>
         </Form.Item>
       </JobEditorSection>
 

@@ -1,0 +1,368 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Button, Card, Empty, Flex, Form, Result, Space, Typography, message } from 'antd';
+import { useEffect, useMemo, useState } from 'react';
+import type { EnterpriseSession } from '@nuanyi/shared-kernel';
+
+import {
+  createEnterpriseJobSessionContext,
+  enterpriseJobDefaultSalaryMonths,
+  getEnterpriseJob,
+  saveEnterpriseJobDraft,
+  submitEnterpriseJobForReview,
+  type EnterpriseJobRecord,
+} from './job-management-adapter';
+import {
+  JobAddressCreateModal,
+  JobAddressSelectorModal,
+} from '../jobs-management-board.addresses';
+import {
+  createDefaultEnterpriseJobAddress,
+  createEnterpriseJobAddressOption,
+  createMockEnterpriseJobAddresses,
+  buildEnterpriseJobAddressFromRecord,
+  getEnterpriseJobAddressRegionText,
+  getEnterpriseJobAddressSummary,
+  mergeEnterpriseJobAddressOptions,
+  type EnterpriseJobAddressCreateValues,
+  type EnterpriseJobAddressOption,
+} from './job-publish-address-book';
+import { canManageEnterpriseJobs } from './job-management-auth';
+import {
+  JobEditorFormContent,
+} from '../jobs-management-board.dialogs';
+import {
+  defaultRegisteredRegion,
+} from '../company/company-onboarding-constants';
+import {
+  salaryMaxValue,
+  toJobDraftInput,
+  type JobEditorValues,
+} from '../jobs-management-board.config';
+
+export function EnterpriseJobPublishPage(input: {
+  mode: 'create' | 'edit';
+  jobId?: string;
+  session: EnterpriseSession;
+}) {
+  const router = useRouter();
+  const [messageApi, messageContextHolder] = message.useMessage();
+  const [editorForm] = Form.useForm<JobEditorValues>();
+  const [addressCreateForm] = Form.useForm<EnterpriseJobAddressCreateValues>();
+  const salaryNegotiable = Form.useWatch('salaryNegotiable', editorForm);
+  const sessionContext = useMemo(
+    () => createEnterpriseJobSessionContext(input.session),
+    [input.session],
+  );
+  const canManageJobs = canManageEnterpriseJobs(input.session);
+  const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(input.mode === 'edit');
+  const [loadErrorMessage, setLoadErrorMessage] = useState<string>();
+  const [editingJob, setEditingJob] = useState<EnterpriseJobRecord>();
+  const [addressSelectorOpen, setAddressSelectorOpen] = useState(false);
+  const [addressCreateOpen, setAddressCreateOpen] = useState(false);
+  const [addressValidationMessage, setAddressValidationMessage] = useState<string>();
+  const [addressOptions, setAddressOptions] = useState<EnterpriseJobAddressOption[]>(
+    mergeEnterpriseJobAddressOptions(createMockEnterpriseJobAddresses()),
+  );
+  const [selectedAddress, setSelectedAddress] = useState<EnterpriseJobAddressOption | undefined>(
+    createDefaultEnterpriseJobAddress(),
+  );
+
+  useEffect(() => {
+    if (salaryNegotiable) {
+      editorForm.setFieldsValue({
+        salaryRange: undefined,
+        salaryMin: undefined,
+        salaryMax: undefined,
+      });
+      editorForm.setFields([
+        { name: ['salaryRange', 'min'], errors: [] },
+        { name: ['salaryRange', 'max'], errors: [] },
+        { name: ['salaryRange', 'months'], errors: [] },
+        { name: 'salaryMin', errors: [] },
+        { name: 'salaryMax', errors: [] },
+      ]);
+    }
+  }, [editorForm, salaryNegotiable]);
+
+  useEffect(() => {
+    if (input.mode !== 'edit' || !input.jobId) {
+      editorForm.setFieldsValue({
+        jobId: undefined,
+        regionPath: [...defaultRegisteredRegion],
+        workAddress: createDefaultEnterpriseJobAddress().address,
+        accessibilityTags: ['无障碍办公'],
+        salaryNegotiable: false,
+        salaryRange: { months: enterpriseJobDefaultSalaryMonths },
+      });
+      return;
+    }
+
+    let ignore = false;
+
+    void getEnterpriseJob(input.jobId, sessionContext)
+      .then((job) => {
+        if (ignore) {
+          return;
+        }
+
+        const currentAddress = buildEnterpriseJobAddressFromRecord(job);
+        setEditingJob(job);
+        setSelectedAddress(currentAddress);
+        setAddressOptions((currentOptions) => mergeEnterpriseJobAddressOptions([currentAddress, ...currentOptions]));
+        editorForm.setFieldsValue({
+          jobId: job.jobId,
+          title: job.title,
+          regionPath: [job.province, job.city, job.district].filter(Boolean) as string[],
+          salaryMode: job.salaryMode,
+          salaryRange: job.salaryRange ?? (
+            typeof job.salaryMin === 'number' && typeof job.salaryMax === 'number'
+              ? { min: job.salaryMin, max: job.salaryMax, months: enterpriseJobDefaultSalaryMonths }
+              : { months: enterpriseJobDefaultSalaryMonths }
+          ),
+          salaryMin: job.salaryMin,
+          salaryMax: job.salaryMax,
+          salaryNegotiable: job.salaryNegotiable,
+          workAddress: job.workAddress,
+          description: job.description,
+          experienceRequirement: job.experienceRequirement,
+          educationRequirement: job.educationRequirement,
+          accessibilityTags: job.accessibilityTags,
+        });
+        setLoadErrorMessage(undefined);
+      })
+      .catch((error) => {
+        if (ignore) {
+          return;
+        }
+        setLoadErrorMessage(error instanceof Error ? error.message : '职位详情暂不可用');
+      })
+      .finally(() => {
+        if (!ignore) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [editorForm, input.jobId, input.mode, sessionContext]);
+
+  function applyAddress(address: EnterpriseJobAddressOption) {
+    setSelectedAddress(address);
+    setAddressValidationMessage(undefined);
+    editorForm.setFieldsValue({
+      regionPath: [address.province, address.city, address.district],
+      workAddress: address.address,
+    });
+  }
+
+  function insertDescriptionTemplate(template: string) {
+    const currentValue = editorForm.getFieldValue('description')?.trim();
+    editorForm.setFieldValue('description', currentValue ? `${currentValue}\n${template}` : template);
+  }
+
+  function validateSalaryValue(label: string, value: number | undefined): Promise<void> {
+    if (editorForm.getFieldValue('salaryNegotiable') === true) {
+      return Promise.resolve();
+    }
+    if (value === undefined || value === null) {
+      return Promise.reject(new Error(`请输入${label}`));
+    }
+    if (value < 0 || value > salaryMaxValue) {
+      return Promise.reject(new Error(`${label}需在 0 到 999999 元之间`));
+    }
+
+    return Promise.resolve();
+  }
+
+  function validateSalaryRangeMax(value: number | undefined): Promise<void> {
+    const salaryMin = editorForm.getFieldValue(['salaryRange', 'min']) as number | undefined;
+    return validateSalaryValue('最高薪资', value)
+      .then(() => {
+        if (salaryNegotiable || salaryMin === undefined || salaryMin === null || value === undefined || value === null || value >= salaryMin) {
+          return Promise.resolve();
+        }
+
+        return Promise.reject(new Error('最高薪资不能低于最低薪资'));
+      });
+  }
+
+  function buildDraftValues(values: JobEditorValues): JobEditorValues {
+    if (!selectedAddress) {
+      setAddressValidationMessage('请选择工作地址');
+      throw new Error('请选择工作地址');
+    }
+
+    return {
+      ...values,
+      regionPath: [selectedAddress.province, selectedAddress.city, selectedAddress.district],
+      workAddress: selectedAddress.address,
+    };
+  }
+
+  async function handleSaveDraft() {
+    try {
+      if (!canManageJobs) {
+        messageApi.warning('请先完成企业认证');
+        return;
+      }
+
+      const values = await editorForm.validateFields();
+      const draftValues = buildDraftValues(values);
+      setSaving(true);
+      await saveEnterpriseJobDraft(toJobDraftInput(draftValues, editingJob?.jobId), sessionContext);
+      messageApi.success('草稿已保存');
+      router.push('/jobs');
+    } catch (error) {
+      if (error instanceof Error) {
+        messageApi.warning(error.message);
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleSubmitReview() {
+    try {
+      if (!canManageJobs) {
+        messageApi.warning('请先完成企业认证');
+        return;
+      }
+
+      const values = await editorForm.validateFields();
+      const draftValues = buildDraftValues(values);
+      setSaving(true);
+      const savedJob = await saveEnterpriseJobDraft(toJobDraftInput(draftValues, editingJob?.jobId), sessionContext);
+      await submitEnterpriseJobForReview(savedJob.jobId, sessionContext);
+      messageApi.success('已提交平台审核');
+      router.push('/jobs');
+    } catch (error) {
+      if (error instanceof Error) {
+        messageApi.warning(error.message);
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleCreateAddress() {
+    try {
+      const values = await addressCreateForm.validateFields();
+      const nextAddress = createEnterpriseJobAddressOption(values);
+      setAddressOptions((currentOptions) => mergeEnterpriseJobAddressOptions([nextAddress, ...currentOptions]));
+      applyAddress(nextAddress);
+      setAddressCreateOpen(false);
+      setAddressSelectorOpen(false);
+      addressCreateForm.resetFields();
+    } catch {
+      // 表单校验由 Ant Design 自行展示。
+    }
+  }
+
+  if (!canManageJobs) {
+    return (
+      <>
+        {messageContextHolder}
+        <Card>
+          <Result
+            status="warning"
+            title="请先完成企业认证"
+            extra={(
+              <Space>
+                <Button onClick={() => router.push('/jobs')}>返回职位列表</Button>
+                <Button type="primary">
+                  <Link href="/company">去企业认证</Link>
+                </Button>
+              </Space>
+            )}
+          />
+        </Card>
+      </>
+    );
+  }
+
+  return (
+    <>
+      {messageContextHolder}
+      <Space className="enterprise-page-stack enterprise-job-publish-page" direction="vertical" size={16} style={{ width: '100%' }}>
+        <Card>
+          <Flex justify="space-between" align="center" gap={16} wrap>
+            <Space direction="vertical" size={2}>
+              <Typography.Title level={4} style={{ margin: 0 }}>
+                {input.mode === 'edit' ? '编辑职位' : '发布职位'}
+              </Typography.Title>
+              <Typography.Text type="secondary">
+                大表单已切换到独立页面流程，避免列表页弹窗套弹窗。
+              </Typography.Text>
+            </Space>
+            <Button onClick={() => router.push('/jobs')}>返回职位列表</Button>
+          </Flex>
+        </Card>
+
+        <Card>
+          {loading ? null : loadErrorMessage ? (
+            <Empty
+              description={loadErrorMessage}
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+            >
+              <Button onClick={() => router.push('/jobs')}>返回职位列表</Button>
+            </Empty>
+          ) : (
+            <Space direction="vertical" size={24} style={{ width: '100%' }}>
+              <JobEditorFormContent
+                addressValidationMessage={addressValidationMessage}
+                editorForm={editorForm}
+                onInsertTemplate={insertDescriptionTemplate}
+                onOpenAddressSelector={() => setAddressSelectorOpen(true)}
+                salaryNegotiable={salaryNegotiable}
+                selectedAddressRegionText={selectedAddress ? getEnterpriseJobAddressRegionText(selectedAddress) : undefined}
+                selectedAddressSummary={getEnterpriseJobAddressSummary(selectedAddress)}
+                validateSalaryValue={validateSalaryValue}
+                validateSalaryRangeMax={validateSalaryRangeMax}
+              />
+            </Space>
+          )}
+        </Card>
+
+        {!loading && !loadErrorMessage ? (
+          <>
+            <div className="enterprise-sticky-actions-spacer" aria-hidden="true" />
+            <div className="enterprise-sticky-actions">
+              <Flex justify="center" gap={12} wrap>
+                <Button onClick={handleSaveDraft} loading={saving}>
+                  保存草稿
+                </Button>
+                <Button type="primary" onClick={handleSubmitReview} loading={saving}>
+                  提交审核
+                </Button>
+              </Flex>
+            </div>
+          </>
+        ) : null}
+      </Space>
+
+      <JobAddressSelectorModal
+        open={addressSelectorOpen}
+        addresses={addressOptions}
+        selectedAddress={selectedAddress}
+        onCancel={() => setAddressSelectorOpen(false)}
+        onCreateAddress={() => setAddressCreateOpen(true)}
+        onUseAddress={(address) => {
+          applyAddress(address);
+          setAddressSelectorOpen(false);
+        }}
+      />
+
+      <JobAddressCreateModal
+        form={addressCreateForm}
+        open={addressCreateOpen}
+        onCancel={() => setAddressCreateOpen(false)}
+        onSubmit={() => void handleCreateAddress()}
+      />
+    </>
+  );
+}
