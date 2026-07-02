@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 17:05 CST
+更新日期：2026-07-02 17:18 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -14,8 +14,71 @@
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端投递线索池 adapter 拆分 |
-| 当前任务 | `ADMIN-LEAD-PAGE-ACTION-RENDERER-SPLIT-01` |
-| 任务状态 | 已拆出线索池 action button renderer，验证通过，继续健康闸口下一刀 |
+| 当前任务 | `ADMIN-LEAD-PAGE-DRAWER-SHELL-SPLIT-01` |
+| 任务状态 | 已拆出线索池详情 Drawer shell，验证通过，继续健康闸口下一刀 |
+
+## ADMIN-LEAD-PAGE-DRAWER-SHELL-SPLIT-01 线索池详情 Drawer 壳拆分
+
+任务：平台端继续健康闸口任务包，抽 `leads-page.tsx` 里的详情 Drawer 壳、loading/empty/footer 操作组合。已有 `LeadPoolDetailPanel` 继续承接详情展示；页面只保留 detail state 和 action handler。本轮只改平台端 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`refactor/admin-lead-action-drawer-split-20260702`。
+3. 前序小步：`53a907f refactor(admin-web): split lead action renderer`。
+4. 公共底座判断：本轮不新增/修改线索状态、DTO、权限码、日志契约、流程或真实 API；只移动页面展示组件。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-detail-drawer.tsx`
+   - 新增 `LeadPoolDetailDrawer`，承接 Drawer title/open/size/rootClassName、loading empty、未选择 empty 和 footer action 容器。
+   - 继续组合 `LeadPoolDetailPanel` 展示详情内容。
+2. `apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`
+   - 页面改为组合 `LeadPoolDetailDrawer`，只传 detail state、loading、footerActions 和 onClose。
+   - 行数从第 1 刀后 340 行降到 327 行。
+
+涉及页面：
+
+1. `/leads`：详情 Drawer shell 拆分；loading/empty 文案、footer 按钮和详情展示不变。
+
+未触碰项：
+
+1. 未改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增线索主状态；主状态仍为 `pending_assignment/pending_follow/following/completed`。
+3. 完单原因仍是独立字段，不拼成主状态。
+4. 未改 action payload、刷新策略、按钮矩阵、Toast 文案或 modal 校验。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3453/leads
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/leads`。
+4. `git diff --check`：通过。
+5. `/leads` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码目录下页面和 detail drawer，已启动临时 admin-web 服务并探活 `/leads`。
+2. 服务地址：`http://127.0.0.1:3453`。
+3. 探活结果：`/leads` HTTP 200。
+4. 完成探活后临时 dev server 已停止；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
+
+风险/依赖：
+
+1. 本轮是无行为变化展示层拆分；下一刀补强 source guard。
+2. detail drawer 只负责 Drawer 壳，不承载 API 请求、状态机或 action payload。
+
+Git 状态：提交后继续下一刀，最终整包收口保持分支 clean。
 
 ## ADMIN-LEAD-PAGE-ACTION-RENDERER-SPLIT-01 线索池操作按钮渲染拆分
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { SearchOutlined } from '@ant-design/icons';
-import { Button, Card, Drawer, Empty, Form, Input, Select, Space, Table, message } from 'antd';
+import { Button, Card, Empty, Form, Input, Select, Space, Table, message } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
@@ -21,7 +21,7 @@ import {
   type LeadPoolFollowupFormValues,
 } from './lead-pool-action-dialogs';
 import { LeadPoolActionRenderer } from './lead-pool-action-renderer';
-import { LeadPoolDetailPanel } from './lead-pool-detail-panel';
+import { LeadPoolDetailDrawer } from './lead-pool-detail-drawer';
 import {
   buildLeadPoolColumns,
   cityOptions,
@@ -301,26 +301,13 @@ export function LeadsPage() {
         />
       </Card>
 
-      <Drawer
-        title="线索详情"
-        open={isDetailOpen}
-        size="large"
-        rootClassName="admin-lead-detail-drawer"
+      <LeadPoolDetailDrawer
+        detail={detail}
+        isOpen={isDetailOpen}
+        isLoading={isDetailLoading}
+        footerActions={detail ? renderLeadActions(detail) : null}
         onClose={() => setIsDetailOpen(false)}
-        footer={
-          <Space className="admin-detail-footer">
-            {detail ? renderLeadActions(detail) : null}
-          </Space>
-        }
-      >
-        {isDetailLoading ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="正在加载线索详情" />
-        ) : detail ? (
-          <LeadPoolDetailPanel detail={detail} />
-        ) : (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请选择线索查看详情" />
-        )}
-      </Drawer>
+      />
       <LeadPoolActionDialogs
         actionLead={actionLead}
         isAssignOpen={isAssignOpen}
