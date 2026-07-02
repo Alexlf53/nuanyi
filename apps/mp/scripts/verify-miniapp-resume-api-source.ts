@@ -10,6 +10,7 @@ function readSource(path: string) {
 }
 
 const resumeApiSource = readSource('src/adapters/miniapp-resume-api.ts');
+const resumeAdapterSource = readSource('src/adapters/resume-adapter.ts');
 const resumeMapperSource = readSource('src/adapters/miniapp-resume-mapper.ts');
 const resumePageSource = readSource('src/pages/resume/index.vue');
 const profilePageSource = readSource('src/pages/profile/index.vue');
@@ -17,6 +18,7 @@ const pagesSource = readSource('src/pages.json');
 
 assert.match(resumeApiSource, /\/api\/v1\/miniapp\/resume\/current/, 'resume adapter must call current miniapp resume API');
 assert.match(resumeApiSource, /method:\s*['"]PUT['"]/, 'resume adapter must support saving through PUT');
+assert.match(resumeAdapterSource, /fetchMiniappCurrentResume[\s\S]*saveMiniappCurrentResume/, 'resume facade must expose current resume read/write through adapter');
 assert.match(resumeMapperSource, /completion\.score/, 'resume mapper must consume completion.score');
 assert.match(resumeMapperSource, /completion\.missingItems/, 'resume mapper must consume completion.missingItems');
 assert.match(pagesSource, /pages\/resume\/index/, 'resume page must be registered in pages.json');
