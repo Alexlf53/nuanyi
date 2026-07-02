@@ -16,8 +16,8 @@
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
 | 当前分支 | `refactor/mp-adapter-compat-facade-cleanup-20260702` |
 | 当前主线 | 小程序健康闸口代码优化任务包 |
-| 当前任务 | `MP-ADAPTER-COMPAT-FACADE-CLEANUP-01 兼容 facade 收口` |
-| 任务状态 | 进行中：`mp-adapter.ts` 保持短期兼容 re-export 出口并补边界注释；`verify-miniapp-adapter-facade-source.ts` 扩展到页面/组件/composables 全量禁止回退导入 `@/adapters/mp-adapter`，并限制兼容出口不得包含请求、真实 API path、残疾人认证真实逻辑、平台线索池状态或 `no_show/爽约/已爽约`；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 当前任务 | `MP-PROFILE-PAGE-COMPONENT-SPLIT-01 我的页组件拆分` |
+| 任务状态 | 进行中：已完成 `MP-ADAPTER-COMPAT-FACADE-CLEANUP-01` commit `9ddf2a2`；本刀将 `profile/index.vue` 的残疾人认证入口、常用功能网格、大字模式开关、设置列表拆到 `components/profile`，大字模式常用功能值拆到 `pages/profile/profile-view.ts`；页面行数从 732 行降到 381 行；视觉、文案、导航和残疾人认证 pending 边界不变；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -67,7 +67,7 @@
 
 ### 3. 验证计划
 
-本刀提交前至少执行：
+本刀提交前已执行：
 
 ```bash
 node --experimental-strip-types apps/mp/scripts/verify-miniapp-adapter-facade-source.ts
@@ -76,6 +76,8 @@ pnpm --filter @nuanyi/mp typecheck
 git diff --check
 ```
 
+结果：通过。Commit：`9ddf2a2 refactor(mp): tighten adapter compatibility facade`。
+
 整包收口前继续执行所有 miniapp source guard、`build`、`build:mp-weixin` 并更新预览目录生成时间。
 
 ### 4. 风险和后续
@@ -83,6 +85,60 @@ git diff --check
 1. `mp-adapter.ts` 仍保留兼容出口，供历史代码或外部未迁调用过渡；本刀不删除。
 2. 若后续仍发现非页面层导入兼容出口，需要单独评估是否迁到业务 adapter。
 3. Profile 页面 700+ 行拆分留给 `MP-PROFILE-PAGE-COMPONENT-SPLIT-01`。
+
+## MP-PROFILE-PAGE-COMPONENT-SPLIT-01 我的页组件拆分
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+在不改变页面展示、交互、文案和业务边界的前提下，拆分 `apps/mp/src/pages/profile/index.vue` 这个 700+ 行页面，优先抽取残疾人认证入口、常用功能、设置和大字模式开关等纯展示块。
+
+边界：
+
+1. 不接残疾人认证真实 API，不新增认证 DTO、endpoint、权限码、材料 URL 或审核动作。
+2. 不改 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
+3. 不改页面视觉、不改文案、不改业务状态。
+4. 页面继续只消费 `profile-adapter` 输出和 `mp-navigation`，不直连请求。
+
+### 2. 实际改动
+
+1. `apps/mp/src/components/profile/ProfileCertificationEntry.vue`
+   - 承接“残疾人认证待接入”入口展示，继续渲染说明、pending 文案、warning badge 和辅助阅读 `aria-label`。
+2. `apps/mp/src/components/profile/ProfileActionGrid.vue`
+   - 承接普通模式“常用功能”四宫格和原有图标 CSS。
+3. `apps/mp/src/components/profile/ProfileLargeTextSwitch.vue`
+   - 承接普通/大字模式共用的大字模式开关。
+4. `apps/mp/src/components/profile/ProfileSettingsList.vue`
+   - 承接普通模式设置列表，事件继续回传页面处理。
+5. `apps/mp/src/pages/profile/profile-view.ts`
+   - 把大字模式常用功能右侧展示值从模板三元表达式抽为 page-local helper。
+6. `apps/mp/src/pages/profile/index.vue`
+   - 保留数据获取、导航、toast 和弹层状态；模板改为组合上述组件。
+   - 行数从 732 行降到 381 行。
+7. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - guard 同步组件化边界：页面必须渲染认证入口组件，认证组件必须渲染 description、pendingCopy、warning tone 和辅助阅读文案。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-adapter-facade-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+git diff --check
+```
+
+结果：通过。
+
+### 4. 风险和后续
+
+1. 本刀未做截图回归；靠 Vue typecheck、lint 和 source guard 确认结构边界，整包收口前会跑完整构建并重建预览目录。
+2. Profile 仍保留账户卡、简历完整度、大字模式快捷卡等局部模板，后续可继续拆，但本刀不扩大范围。
+3. 残疾人认证仍只保持 pending 入口，不接真实 API。
 
 ## MP-APPLICATION-PAGES-IMPORTS-TO-BUSINESS-ADAPTERS-01 投递链路页面导入迁移
 

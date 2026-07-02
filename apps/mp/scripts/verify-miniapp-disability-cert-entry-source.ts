@@ -10,6 +10,7 @@ function readSource(path: string) {
 }
 
 const profilePageSource = readSource('src/pages/profile/index.vue');
+const profileCertificationEntrySource = readSource('src/components/profile/ProfileCertificationEntry.vue');
 const resumePageSource = readSource('src/pages/resume/index.vue');
 const applicationCheckSource = readSource('src/pages/applications/check.vue');
 const profileFixtureSource = readSource('src/adapters/fixtures/profile.fixture.ts');
@@ -21,6 +22,7 @@ const mpAdapterSource = readSource('src/adapters/mp-adapter.ts');
 
 const displaySources = [
   profilePageSource,
+  profileCertificationEntrySource,
   resumePageSource,
   applicationCheckSource,
   profileFixtureSource,
@@ -34,10 +36,13 @@ assert.match(profileFixtureSource, /用于后续投递前置校验和平台材�
 assert.match(profileFixtureSource, /暂不能上传材料/, 'profile entry action must clearly avoid upload behavior before API contract');
 assert.match(jobFlowFixtureSource, /材料与审核状态待平台接口支持/, 'application precheck fixture must not imply real certification status');
 assert.match(messageFixtureSource, /暂不展示审核进度/, 'message fixture must explain that certification progress is not connected yet');
-assert.match(profilePageSource, /profile\.disabilityCertificationEntry\.description/, 'profile page must render disability certification entry explanation');
-assert.match(profilePageSource, /profile\.disabilityCertificationEntry\.pendingCopy/, 'profile page must render API-pending certification copy');
-assert.match(profilePageSource, /aria-label="`\$\{profile\.disabilityCertificationEntry\.title\}，\$\{profile\.disabilityCertificationEntry\.pendingCopy\}`"/, 'profile entry must expose readable status text for assistive tech');
-assert.match(profilePageSource, /profile\.disabilityAuthStatus[\s\S]*tone="warning"/, 'profile certification placeholder must not use success tone');
+assert.match(profilePageSource, /<ProfileCertificationEntry/, 'profile page must render disability certification entry component');
+assert.match(profilePageSource, /:entry="profile\.disabilityCertificationEntry"/, 'profile page must pass certification entry view model');
+assert.match(profilePageSource, /:status-text="profile\.disabilityAuthStatus"/, 'profile page must pass certification pending status text');
+assert.match(profileCertificationEntrySource, /entry\.description/, 'profile certification component must render certification explanation');
+assert.match(profileCertificationEntrySource, /entry\.pendingCopy/, 'profile certification component must render API-pending certification copy');
+assert.match(profileCertificationEntrySource, /aria-label="`\$\{entry\.title\}，\$\{entry\.pendingCopy\}`"/, 'profile entry must expose readable status text for assistive tech');
+assert.match(profileCertificationEntrySource, /tone="warning"/, 'profile certification placeholder must not use success tone');
 assert.match(resumeMapperSource, /认证状态待同步/, 'resume mapper must keep unknown certification status as pending sync copy');
 assert.doesNotMatch(displaySources, /uni\.request/, 'disability certification entry surfaces must not call uni.request directly');
 assert.doesNotMatch(displaySources, /审核通过|审核驳回|待平台审核通过|正在平台审核|残疾证待审核/, 'miniapp must not expose invented disability certification review states before API contract');
