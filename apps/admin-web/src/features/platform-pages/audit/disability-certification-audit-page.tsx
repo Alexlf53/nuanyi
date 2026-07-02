@@ -14,11 +14,13 @@ import {
 } from '../shared/review-detail-display';
 import { ReviewLogDrawer } from '../shared/review-log-drawer';
 import {
+  DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT,
   DISABILITY_CERTIFICATION_AUDIT_SOURCE,
   DISABILITY_CERTIFICATION_AUDIT_TABLE_SCROLL_X,
   disabilityCertificationAuditApi,
   disabilityCertificationAuditTabs,
   disabilityCertificationStatusMetaMap,
+  getSafeDisabilityCertificationAuditErrorMessage,
   type DisabilityCertificationAuditDetail,
   type DisabilityCertificationAuditListQuery,
   type DisabilityCertificationAuditRow,
@@ -143,9 +145,9 @@ export function DisabilityCertificationAuditPage() {
     try {
       const nextRows = await disabilityCertificationAuditApi.list(query);
       setRows(nextRows);
-    } catch {
+    } catch (error) {
       setRows([]);
-      messageApi.error('加载失败');
+      messageApi.error(getSafeDisabilityCertificationAuditErrorMessage(error));
     } finally {
       setIsLoading(false);
     }
@@ -197,8 +199,8 @@ export function DisabilityCertificationAuditPage() {
     try {
       const nextDetail = await disabilityCertificationAuditApi.detail(row.key);
       setDetail(nextDetail);
-    } catch {
-      messageApi.error('加载失败');
+    } catch (error) {
+      messageApi.error(getSafeDisabilityCertificationAuditErrorMessage(error, '认证详情加载失败，请稍后重试'));
     } finally {
       setIsDetailLoading(false);
     }
@@ -211,8 +213,8 @@ export function DisabilityCertificationAuditPage() {
     try {
       const nextDetail = await disabilityCertificationAuditApi.detail(row.key);
       setLogDetail(nextDetail);
-    } catch {
-      messageApi.error('日志加载失败');
+    } catch (error) {
+      messageApi.error(getSafeDisabilityCertificationAuditErrorMessage(error, '审核日志加载失败，请稍后重试'));
     }
   };
 
@@ -309,7 +311,7 @@ export function DisabilityCertificationAuditPage() {
             </div>
           </Form>
           <Paragraph type="secondary" data-api-pending-copy="disability-certification-audit-shell">
-            {SHELL_NOTICE_COPY} 审核动作{API_PENDING_COPY}，不会写入业务状态。
+            {SHELL_NOTICE_COPY} 审核动作{API_PENDING_COPY}，不会写入业务状态；真实审核类型、材料访问、日志分页和 RBAC 等待公共底座/API 契约收口。
           </Paragraph>
         </div>
         <Table
@@ -366,7 +368,17 @@ export function DisabilityCertificationAuditPage() {
         detail={logDetail ? buildDisabilityCertificationLogDetail(logDetail) : null}
       />
 
-      <span hidden data-audit-source={DISABILITY_CERTIFICATION_AUDIT_SOURCE} />
+      <span
+        hidden
+        data-audit-source={DISABILITY_CERTIFICATION_AUDIT_SOURCE}
+        data-audit-contract={DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT.auditType}
+        data-list-contract={DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT.listEndpoint}
+        data-detail-contract={DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT.detailEndpoint}
+        data-logs-contract={DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT.logsEndpoint}
+        data-review-contract={DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT.reviewEndpoint}
+        data-material-contract={DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT.materialAccess}
+        data-rbac-contract={DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT.rbac}
+      />
     </>
   );
 }

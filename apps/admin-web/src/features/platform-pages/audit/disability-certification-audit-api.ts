@@ -42,6 +42,17 @@ export type DisabilityCertificationAuditAdapter = {
 
 export const DISABILITY_CERTIFICATION_AUDIT_SOURCE = 'mock_shell' as const;
 export const DISABILITY_CERTIFICATION_AUDIT_TABLE_SCROLL_X = 1180;
+export const DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT = {
+  source: DISABILITY_CERTIFICATION_AUDIT_SOURCE,
+  auditType: 'pending_shared_kernel_contract',
+  listEndpoint: 'pending_api_contract',
+  detailEndpoint: 'pending_api_contract',
+  logsEndpoint: 'pending_api_contract',
+  reviewEndpoint: 'pending_api_contract',
+  rbac: 'pending_rbac_contract',
+  materialAccess: 'pending_file_contract',
+  logPagination: 'pending_log_contract',
+} as const;
 export const disabilityCertificationAuditTabs: Array<{ key: DisabilityCertificationAuditTabKey; label: string }> = [
   { key: 'pending', label: '待审核' },
   { key: 'all', label: '全部' },
@@ -70,6 +81,13 @@ export const disabilityCertificationStatusMetaMap: Record<DisabilityCertificatio
     description: '页面壳 mock 状态：真实驳回原因需等待 API 返回。',
   },
 };
+
+export function getSafeDisabilityCertificationAuditErrorMessage(
+  _error: unknown,
+  fallback = '残疾人认证审核加载失败，请稍后重试',
+) {
+  return fallback;
+}
 
 const disabilityCertificationAuditDetails: DisabilityCertificationAuditDetail[] = [
   {

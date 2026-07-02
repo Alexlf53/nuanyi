@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 13:12 CST
+更新日期：2026-07-02 11:58 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,79 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端投递线索池 E2E polish |
-| 当前任务 | `ADMIN-LEAD-POOL-E2E-POLISH-01` |
-| 任务状态 | 已补齐线索池读错误安全提示、弹窗提交中禁用和守卫，等待老梁集成复核 |
+| 当前主线 | 平台端残疾人认证审核真实接入准备 |
+| 当前任务 | `ADMIN-DISABILITY-CERT-REAL-AUDIT-PREP-01` |
+| 任务状态 | 已补齐残疾人认证审核页壳 pending contract policy、安全错误提示和守卫，等待老梁集成复核 |
+
+## ADMIN-DISABILITY-CERT-REAL-AUDIT-PREP-01 残疾人认证真实审核接入准备
+
+任务：基于现有 `/audit/disability-certifications` 页面壳和 `disability-certification-audit-api-gap-spec.md`，补齐真实接入前的平台端 adapter 边界、空态、错误态、安全提示和守卫。本轮只改平台端 `apps/admin-web` 与本 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`fix/admin-disability-cert-real-audit-prep-20260702`。
+3. 基线：从最新本地 `main` 切出；不 merge 旧任务分支。
+4. 公共底座判断：本轮只做平台端页面壳、adapter pending policy 和静态守卫，不新增/修改审核状态、DTO、权限码、日志、流程、字段字典或真实接口假实现。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-api.ts`
+   - 新增 `DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT`，显式标记真实契约仍待收口：审核类型、列表/详情/日志/审核动作 endpoint、材料访问、RBAC、日志分页均为 pending token。
+   - 保持 `DISABILITY_CERTIFICATION_AUDIT_SOURCE = 'mock_shell'`；未写入真实 API 路径、权限码或审核动作方法。
+   - 新增 `getSafeDisabilityCertificationAuditErrorMessage`，残疾人认证审核读失败统一转短中文兜底，不透出 URL/header/token/原始错误。
+2. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-page.tsx`
+   - 列表、详情、日志加载失败改走安全错误 helper。
+   - 页面待接入说明补充真实审核类型、材料访问、日志分页和 RBAC 均等待公共底座/API 契约收口。
+   - 保持审核通过/驳回禁用，继续明确“页面壳复用验证/不代表真实审核数据/待 API 接入”；不 fake success。
+3. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit.typecheck.ts`
+   - 守卫 adapter 不得出现 `/api/v1`、HTTP method 字符串、残疾人认证真实 endpoint 或 `type=disability_certificate` 这类未落地契约。
+   - 守卫 pending contract 必须包含 shared-kernel/API/RBAC/file/log pending token。
+   - 守卫页面读错误必须走安全中文 helper。
+   - 继续守卫页面不得直接 fetch、不得自造权限判断、不得展示 mock 文件链接、不得 fake success、详情/日志/状态必须复用共享组件。
+
+涉及页面：
+
+1. `/audit/disability-certifications`：残疾人认证审核列表、详情 Drawer、审核日志 Drawer 空态。
+
+未触碰项：
+
+1. 未改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+2. 未新增审核状态、DTO、权限码、真实 endpoint、通过/驳回 action 或日志契约。
+3. 未启用审核动作；材料仍只展示待 API 接入占位，不展示 mock 文件链接或私有材料 URL。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3438/audit/disability-certifications
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/audit/disability-certifications`。
+4. `git diff --check`：通过。
+5. `/audit/disability-certifications` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码，已启动临时 admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3438`。
+3. 探活结果：`/audit/disability-certifications` HTTP 200。
+4. 完成探活后临时 dev server 已停止；老梁集成到主测试环境后需要重启主测试 admin-web 服务。
+
+风险/依赖：
+
+1. 真实残疾人认证审核仍依赖 API/shared-kernel 收口状态、DTO、RBAC、日志、材料访问和审核动作契约。
+2. 当前页面仍为 mock shell；列表/详情/日志/材料不代表真实审核数据。
+3. 后续真实接入时需替换 adapter 实现，并由 API 保证材料访问不泄露私有 URL、日志分页和错误语义稳定。
+
+Git 状态：提交后应保持 `fix/admin-disability-cert-real-audit-prep-20260702` 分支 clean。
 
 ## ADMIN-LEAD-POOL-E2E-POLISH-01 投递线索池端内 E2E polish
 
