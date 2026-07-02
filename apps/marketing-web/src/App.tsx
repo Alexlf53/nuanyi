@@ -20,35 +20,35 @@ const businessCards = [
   {
     eyebrow: "企业服务",
     title: "企业包容招聘工作台",
-    body: "面向有残障人才招聘需求的企业，提供岗位梳理、无障碍信息补充、投递处理、面试安排和录用跟进。企业不需要重新搭一套流程，只需在暖益工作台完成从发布到录用的关键动作。",
-    points: ["岗位发布与上下架", "候选人投递看板", "面试与录用记录"],
+    body: "企业把岗位发出来，暖益帮忙补齐岗位要求、工作环境和沟通记录。候选人来了，招聘团队能直接看进度。",
+    points: ["岗位发布", "投递看板", "面试记录"],
   },
   {
     eyebrow: "平台服务",
     title: "平台审核与客服协同",
-    body: "为运营团队提供审核队列、客服跟进、平台代录、状态流转和操作留痕。每个岗位、每次投递、每条沟通记录都有清晰状态，方便平台持续提升服务质量。",
-    points: ["资质与职位审核", "客服催办与代录", "风险记录与追踪"],
+    body: "平台侧负责审核、催办和代录。谁处理过、卡在哪里、下一步找谁，都能查到。",
+    points: ["职位审核", "客服跟进", "操作留痕"],
   },
   {
     eyebrow: "求职服务",
     title: "求职者小程序体验",
-    body: "面向残障求职者提供更轻量的移动端求职体验，包含岗位浏览、简历维护、投递进度、面试通知和客服协助，让求职者更容易看到适合自己的真实机会。",
-    points: ["岗位与无障碍信息", "简历与投递进度", "通知与客服协助"],
+    body: "求职者在小程序里看岗位、投简历、等通知。岗位要求说清楚，反馈也别消失。",
+    points: ["岗位浏览", "简历维护", "进度提醒"],
   },
 ];
 
 const audienceCards = [
   {
     title: "用人企业",
-    body: "希望建立稳定残障人才招聘渠道，同时需要平台协助处理岗位适配、候选人沟通和合规留痕。",
+    body: "有招聘需求，但缺少稳定渠道和后续跟进工具。",
   },
   {
     title: "就业服务机构",
-    body: "需要把线下服务搬到线上，统一管理企业资源、求职者档案、客服记录和服务进展。",
+    body: "手里有企业和求职者，需要把服务过程管起来。",
   },
   {
     title: "残障求职者",
-    body: "希望用更低门槛的方式找到岗位，了解工作环境、岗位要求、面试安排和投递反馈。",
+    body: "想知道岗位适不适合自己，也想知道投递后有没有回音。",
   },
 ];
 
@@ -65,22 +65,22 @@ const caseCards = [
     title: "线上招聘会与直播带岗",
     source: "岗位聚合",
     image: "https://images.pexels.com/photos/4064233/pexels-photo-4064233.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    body: "某地就业服务中心将企业岗位集中上线，并安排直播讲岗、政策解读和客服答疑。暖益将这种模式做成常态化服务：企业发布岗位，平台审核确认，小程序同步展示报名和投递进度。",
-    result: "适合招聘会、园区专场、政企联合活动",
+    body: "把一批企业岗位集中上线，再配直播讲岗和客服答疑。求职者不用到处翻信息，报名和投递都在一个入口里完成。",
+    result: "适合招聘会、园区专场",
   },
   {
     title: "辅助性就业项目承接",
     source: "岗位适配",
     image: "https://images.pexels.com/photos/8127981/pexels-photo-8127981.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    body: "服务机构把适合残障劳动者的岗位拆成可培训、可评估、可交付的任务包，并持续记录工作支持与企业反馈。暖益将岗位要求、辅助支持和跟进记录结构化，方便更多企业复用。",
-    result: "适合辅助性就业、灵活就业、长期岗位维护",
+    body: "把工作拆成更清楚的任务，记录需要什么支持、企业反馈怎么样。下次再找类似岗位，就不用从头来一遍。",
+    result: "适合辅助性就业、灵活就业",
   },
   {
     title: "校企共建技能通道",
     source: "人才培养",
     image: "https://images.pexels.com/photos/8127631/pexels-photo-8127631.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    body: "特殊教育院校、职业培训机构和企业共同定义技能要求，把实习、面试和录用反馈沉淀为人才画像。暖益承接这条链路，让求职者能力更清楚，也让企业岗位更容易匹配。",
-    result: "适合校企合作、技能培训、定向推荐",
+    body: "学校和企业一起定岗位标准，实习、面试和录用反馈都留下来。求职者会什么，企业需要什么，慢慢对得上。",
+    result: "适合校企合作、定向推荐",
   },
 ];
 
@@ -218,10 +218,10 @@ export default function App() {
           <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-5 pb-8 pt-4 sm:px-6 md:pb-10 lg:px-8">
             <div className="grid gap-5 pt-4 lg:grid-cols-2 lg:items-start">
               <p className="max-w-xl text-sm leading-6 text-white/80 md:text-base md:leading-7">
-                杭州暖益科技有限公司连接企业、平台与残障求职者，把岗位发布、审核流转、投递跟进和客服协同放进同一条可追踪的招聘闭环。
+                暖益把企业、服务机构和残障求职者接到一起。岗位发出来，有人审核；简历投出去，也有回音。
               </p>
               <p className="max-w-sm text-sm leading-6 text-white/80 md:text-base md:leading-7 lg:ml-auto lg:text-right">
-                企业端、平台端、微信小程序协同服务残障就业全流程
+                企业端、平台端、微信小程序，一起服务残障就业。
               </p>
             </div>
 
@@ -250,13 +250,13 @@ export default function App() {
         <div className="mx-auto max-w-7xl">
           <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
             <div>
-              <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-white/60">Inclusive hiring</p>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-white/60">业务服务</p>
               <h2 className="text-4xl font-medium leading-none tracking-tighter text-white md:text-6xl">
-                从企业招聘到求职跟进，一套系统串起三类角色。
+                招聘这件事，不能只停在发岗位。
               </h2>
             </div>
             <p className="max-w-2xl text-sm leading-7 text-white/70 md:text-base">
-              暖益面向残障就业服务中的真实协作难题，把岗位、候选人、审核、客服、进度和反馈都放到统一工作流里。企业知道招什么人，平台知道服务推进到哪一步，求职者知道自己的机会是否真实可达。
+              企业要招人，平台要审核，求职者要等反馈。暖益把这些动作放在同一条线上，少一点来回问，多一点确定的下一步。
             </p>
           </div>
 
@@ -310,9 +310,9 @@ export default function App() {
         <div className="mx-auto max-w-7xl">
           <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-white/60">Reference cases</p>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-white/60">场景案例</p>
               <h2 className="max-w-3xl text-4xl font-medium leading-none tracking-tighter text-white md:text-6xl">
-                三类典型场景，展示暖益可以怎样落地。
+                三个场景，老板一看就懂。
               </h2>
             </div>
             <a
@@ -345,9 +345,9 @@ export default function App() {
           <div className="mt-6 rounded-[2rem] border border-white/10 bg-white/[0.06] p-6" id="contact">
             <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
               <div>
-                <h3 className="text-2xl font-semibold text-white">让每一次招聘服务都留下清晰进度。</h3>
+                <h3 className="text-2xl font-semibold text-white">把岗位和反馈都留住。</h3>
                 <p className="mt-3 text-sm leading-7 text-white/65">
-                  无论是企业集中招聘、就业服务机构项目承接，还是残障求职者日常投递，暖益都可以把岗位、材料、沟通和结果沉淀下来，让后续服务有依据、可追踪、能复盘。
+                  企业发过什么岗位，求职者投到哪一步，客服跟进过什么，都不该散在聊天记录里。暖益把它们收回来，后面才好继续服务。
                 </p>
               </div>
               <a
