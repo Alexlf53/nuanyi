@@ -14,7 +14,12 @@ export type DeliveryStatus = ApplicationStatus;
 
 export type LeadPoolInterviewStatus = InterviewStatus;
 
-export type LeadPoolSource = 'miniapp_delivery' | 'platform_record' | 'operation_recommend';
+export type LeadPoolSource =
+  | 'candidate_apply'
+  | 'enterprise_invite'
+  | 'miniapp_delivery'
+  | 'platform_record'
+  | 'operation_recommend';
 
 export type LeadPoolRow = {
   key: string;
@@ -100,15 +105,15 @@ export type LeadPoolCompletePayload = {
 
 export type LeadPoolAssignPayload = {
   leadId: string;
-  staffId: string;
+  assignedTo: string;
 };
 
 export type LeadPoolApiAdapter = {
   list(query?: LeadPoolListQuery): Promise<LeadPoolRow[]>;
   detail(leadId: string): Promise<LeadPoolDetail>;
-  followup(payload: LeadPoolFollowupPayload): Promise<never>;
-  complete(payload: LeadPoolCompletePayload): Promise<never>;
-  assign(payload: LeadPoolAssignPayload): Promise<never>;
+  followup(payload: LeadPoolFollowupPayload): Promise<LeadPoolDetail>;
+  complete(payload: LeadPoolCompletePayload): Promise<LeadPoolDetail>;
+  assign(payload: LeadPoolAssignPayload): Promise<LeadPoolDetail>;
 };
 
 type ApiResponseEnvelope<T> = {
@@ -134,6 +139,21 @@ type PageResponseDto<TItem> = {
   };
 };
 
+type AssignApplicationLeadRequestBody = {
+  assignedTo: string;
+};
+
+type FollowApplicationLeadRequestBody = {
+  contactTarget: 'candidate' | 'enterprise';
+  note: string;
+  demandTags?: string[];
+  nextFollowAt?: string;
+};
+
+type CompleteApplicationLeadRequestBody = {
+  completionReason: string;
+};
+
 export type ApplicationLeadDto = {
   leadId: string;
   applicationId?: string;
@@ -145,6 +165,7 @@ export type ApplicationLeadDto = {
     name?: string;
     mobile?: string;
     maskedMobile?: string;
+    mobileMasked?: string;
     education?: string;
     experience?: string;
     expectedCity?: string;
@@ -154,6 +175,7 @@ export type ApplicationLeadDto = {
   };
   mobile?: string;
   maskedMobile?: string;
+  mobileMasked?: string;
   phone?: string;
   idCardNumber?: string;
   disabilityCertificateNumber?: string;
@@ -169,6 +191,7 @@ export type ApplicationLeadDto = {
   companyName?: string;
   company?: {
     name?: string;
+    companyName?: string;
   };
   city?: string;
   leadStatus?: string;
@@ -181,15 +204,19 @@ export type ApplicationLeadDto = {
   updatedAt?: string;
   latestUpdatedAt?: string;
   statusEnteredAt?: string;
+  statusStartedAt?: string;
   statusDurationHours?: number;
+  statusDurationDays?: number;
   statusDurationLabel?: string;
   currentStaff?: string;
+  assignedTo?: string;
   assignedStaffName?: string;
   completionReason?: string;
   resumeSummary?: Partial<LeadPoolDetail['resumeSummary']>;
   deliveryRecord?: LeadPoolDetail['deliveryRecord'];
   deliveryRecords?: LeadPoolDetail['deliveryRecord'];
   followRecords?: LeadPoolDetail['followRecords'];
+  followUpRecords?: LeadPoolDetail['followRecords'];
   operationLogs?: LeadPoolDetail['operationLogs'];
 };
 
@@ -216,6 +243,8 @@ export const interviewStatusLabelMap: Record<LeadPoolInterviewStatus, string> = 
 ) as Record<LeadPoolInterviewStatus, string>;
 
 export const leadSourceLabelMap: Record<LeadPoolSource, string> = {
+  candidate_apply: '求职者投递',
+  enterprise_invite: '企业邀约',
   miniapp_delivery: '小程序投递',
   platform_record: '平台代录',
   operation_recommend: '运营推荐',
@@ -247,7 +276,7 @@ export const leadPoolCompletionReasonLabelMap: Record<LeadPoolCompletionReason, 
 };
 
 export const LEAD_POOL_API_SOURCE =
-  process.env.NEXT_PUBLIC_LEAD_POOL_API_SOURCE === 'api' ? 'api' : 'mock';
+  process.env.NEXT_PUBLIC_LEAD_POOL_API_SOURCE === 'mock' ? 'mock' : 'api';
 export const LEAD_POOL_SEARCH_TRIGGER = 'submit' as const;
 export const LEAD_POOL_TABLE_SCROLL_X = 1760;
 export const leadPoolApiEndpoints = {
@@ -277,7 +306,7 @@ export const leadPoolForbiddenApiQueryKeys = [
   'appliedStartDate',
   'appliedEndDate',
 ] as const;
-export const LEAD_POOL_DEFAULT_API_SOURCE = 'mock' as const;
+export const LEAD_POOL_DEFAULT_API_SOURCE = 'api' as const;
 export const LEAD_POOL_API_BASE_PATH = '/api/v1';
 export const ADMIN_SESSION_ACCOUNT_HEADER = 'x-admin-session-account-id';
 
@@ -630,10 +659,13 @@ function isApiResponseEnvelope<T>(value: unknown): value is ApiResponseEnvelope<
   );
 }
 
-async function requestJson<T>(path: string): Promise<T> {
+async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(buildApiUrl(path), {
+    ...init,
     headers: {
+      ...(init?.body ? { 'content-type': 'application/json' } : {}),
       [ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId(),
+      ...init?.headers,
     },
   });
 
@@ -648,6 +680,27 @@ async function requestJson<T>(path: string): Promise<T> {
   }
 
   return body.data;
+}
+
+export function buildLeadPoolActionPath(action: keyof typeof leadPoolActionEndpoints, leadId: string) {
+  const encodedLeadId = encodeURIComponent(leadId);
+
+  if (action === 'followup') {
+    return `/admin/application-leads/${encodedLeadId}/follow-records`;
+  }
+
+  if (action === 'complete') {
+    return `/admin/application-leads/${encodedLeadId}/complete`;
+  }
+
+  return `/admin/application-leads/${encodedLeadId}/assign`;
+}
+
+function buildPostRequestInit(body: unknown): RequestInit {
+  return {
+    method: 'POST',
+    body: JSON.stringify(body),
+  };
 }
 
 function padDatePart(value: number) {
@@ -748,11 +801,17 @@ function toInterviewStatus(value?: string): LeadPoolInterviewStatus | undefined 
 }
 
 function toLeadSource(value?: string): LeadPoolSource {
-  if (value === 'miniapp_delivery' || value === 'platform_record' || value === 'operation_recommend') {
+  if (
+    value === 'candidate_apply' ||
+    value === 'enterprise_invite' ||
+    value === 'miniapp_delivery' ||
+    value === 'platform_record' ||
+    value === 'operation_recommend'
+  ) {
     return value;
   }
 
-  return 'miniapp_delivery';
+  return 'candidate_apply';
 }
 
 function getStringArray(value?: string[]) {
@@ -813,18 +872,30 @@ export function mapApplicationLeadForDisplay(lead: ApplicationLeadDto): LeadPool
   const job = lead.job ?? {};
   const appliedAt = formatBusinessDateTime(lead.appliedAt ?? lead.createdAt);
   const updatedAt = formatBusinessDateTime(lead.latestUpdatedAt ?? lead.updatedAt ?? lead.appliedAt ?? lead.createdAt);
-  const statusEnteredAt = formatBusinessDateTime(lead.statusEnteredAt ?? lead.latestUpdatedAt ?? lead.updatedAt ?? lead.appliedAt ?? lead.createdAt);
+  const statusEnteredAt = formatBusinessDateTime(lead.statusEnteredAt ?? lead.statusStartedAt ?? lead.latestUpdatedAt ?? lead.updatedAt ?? lead.appliedAt ?? lead.createdAt);
   const applicationStatus = toApplicationStatus(lead.applicationStatus ?? lead.deliveryStatus);
-  const statusDurationHours = getStatusDurationHours(statusEnteredAt, updatedAt, lead.statusDurationHours);
+  const statusDurationHours = getStatusDurationHours(
+    statusEnteredAt,
+    updatedAt,
+    typeof lead.statusDurationDays === 'number' ? lead.statusDurationDays * 24 : lead.statusDurationHours,
+  );
   const resumeSummary = lead.resumeSummary ?? {};
 
   return {
     key: lead.leadId,
     leadId: lead.leadId,
     candidateName: toNonEmptyText(lead.candidateName ?? candidate.name, '未命名求职者'),
-    maskedMobile: maskMobile(lead.maskedMobile ?? candidate.maskedMobile ?? lead.mobile ?? lead.phone ?? candidate.mobile),
+    maskedMobile: maskMobile(
+      lead.mobileMasked ??
+      lead.maskedMobile ??
+      candidate.mobileMasked ??
+      candidate.maskedMobile ??
+      lead.mobile ??
+      lead.phone ??
+      candidate.mobile,
+    ),
     jobTitle: toNonEmptyText(lead.jobTitle ?? job.title, '未命名职位'),
-    companyName: toNonEmptyText(lead.companyName ?? lead.company?.name, '未命名企业'),
+    companyName: toNonEmptyText(lead.companyName ?? lead.company?.companyName ?? lead.company?.name, '未命名企业'),
     city: toNonEmptyText(lead.city ?? candidate.expectedCity),
     leadStatus: toLeadStatus(lead.leadStatus),
     applicationStatus,
@@ -836,7 +907,7 @@ export function mapApplicationLeadForDisplay(lead: ApplicationLeadDto): LeadPool
     statusDurationHours,
     statusDurationLabel: toNonEmptyText(lead.statusDurationLabel, formatDurationLabel(statusDurationHours)),
     isResumeSlaOverdue: isResumeMatchingSlaOverdue(applicationStatus, statusDurationHours),
-    currentStaff: toNonEmptyText(lead.currentStaff ?? lead.assignedStaffName, '待分配'),
+    currentStaff: toNonEmptyText(lead.currentStaff ?? lead.assignedTo ?? lead.assignedStaffName, '待分配'),
     completionReason: lead.completionReason,
     resumeSummary: {
       education: toNonEmptyText(resumeSummary.education ?? candidate.education),
@@ -853,7 +924,7 @@ export function mapApplicationLeadForDisplay(lead: ApplicationLeadDto): LeadPool
       address: toNonEmptyText(job.address),
       accessibilityTags: getStringArray(job.accessibilityTags),
     },
-    followRecords: lead.followRecords ?? [],
+    followRecords: lead.followUpRecords ?? lead.followRecords ?? [],
     operationLogs: lead.operationLogs ?? [],
   };
 }
@@ -907,9 +978,43 @@ const applicationLeadApi: LeadPoolApiAdapter = {
     return mapApplicationLeadForDisplay(data);
   },
 
-  followup: rejectUnavailableAction,
-  complete: rejectUnavailableAction,
-  assign: rejectUnavailableAction,
+  async followup(payload) {
+    const body: FollowApplicationLeadRequestBody = {
+      contactTarget: payload.contactTarget ?? 'candidate',
+      note: payload.note,
+      nextFollowAt: payload.nextFollowAt,
+    };
+    const data = await requestJson<ApplicationLeadDto>(
+      buildLeadPoolActionPath('followup', payload.leadId),
+      buildPostRequestInit(body),
+    );
+
+    return mapApplicationLeadForDisplay(data);
+  },
+
+  async complete(payload) {
+    const body: CompleteApplicationLeadRequestBody = {
+      completionReason: payload.reason,
+    };
+    const data = await requestJson<ApplicationLeadDto>(
+      buildLeadPoolActionPath('complete', payload.leadId),
+      buildPostRequestInit(body),
+    );
+
+    return mapApplicationLeadForDisplay(data);
+  },
+
+  async assign(payload) {
+    const body: AssignApplicationLeadRequestBody = {
+      assignedTo: payload.assignedTo,
+    };
+    const data = await requestJson<ApplicationLeadDto>(
+      buildLeadPoolActionPath('assign', payload.leadId),
+      buildPostRequestInit(body),
+    );
+
+    return mapApplicationLeadForDisplay(data);
+  },
 };
 
 export const leadPoolApi: LeadPoolApiAdapter =

@@ -11,7 +11,6 @@ import {
   LEAD_POOL_SEARCH_TRIGGER,
   LEAD_POOL_TABLE_SCROLL_X,
   deliveryStatusLabelMap,
-  followupActionUnavailableMessage,
   interviewStatusLabelMap,
   leadPoolActionMatrix,
   leadPoolApi,
@@ -55,7 +54,12 @@ type LeadPoolFilterValues = {
 
 type LeadPoolFollowupFormValues = {
   note: string;
+  contactTarget: 'candidate' | 'enterprise';
   nextFollowAt?: string;
+};
+
+type LeadPoolAssignFormValues = {
+  assignedTo: string;
 };
 
 type LeadPoolCompleteFormValues = {
@@ -122,11 +126,14 @@ export function LeadsPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
+  const [isActionSubmitting, setIsActionSubmitting] = useState(false);
   const [actionLead, setActionLead] = useState<LeadPoolRow | LeadPoolDetail | null>(null);
+  const [isAssignOpen, setIsAssignOpen] = useState(false);
   const [isFollowupOpen, setIsFollowupOpen] = useState(false);
   const [isCompleteOpen, setIsCompleteOpen] = useState(false);
   const [submittedQuery, setSubmittedQuery] = useState<LeadPoolListQuery>({ leadStatus: 'all', city: 'all' });
   const [form] = Form.useForm<LeadPoolFilterValues>();
+  const [assignForm] = Form.useForm<LeadPoolAssignFormValues>();
   const [followupForm] = Form.useForm<LeadPoolFollowupFormValues>();
   const [completeForm] = Form.useForm<LeadPoolCompleteFormValues>();
   const [messageApi, contextHolder] = message.useMessage();
@@ -169,6 +176,19 @@ export function LeadsPage() {
     }
   };
 
+  const refreshDetail = async (leadId: string) => {
+    if (!isDetailOpen) {
+      return;
+    }
+
+    try {
+      const nextDetail = await leadPoolApi.detail(leadId);
+      setDetail(nextDetail);
+    } catch {
+      messageApi.error('加载失败');
+    }
+  };
+
   const handleSearch = () => {
     const nextQuery = toListQuery(form.getFieldsValue());
     setSubmittedQuery(nextQuery);
@@ -184,21 +204,43 @@ export function LeadsPage() {
     void loadRows(nextQuery);
   };
 
-  const runUnavailableAction = async (action: () => Promise<never>) => {
+  const refreshAfterAction = async (leadId: string) => {
+    await loadRows(submittedQuery);
+    await refreshDetail(leadId);
+  };
+
+  const runLeadAction = async (
+    action: () => Promise<LeadPoolDetail>,
+    successMessage: string,
+  ) => {
+    if (isActionSubmitting) {
+      return null;
+    }
+
+    setIsActionSubmitting(true);
     try {
-      await action();
-    } catch (error) {
-      messageApi.info(error instanceof Error ? error.message : followupActionUnavailableMessage);
+      const updatedLead = await action();
+      messageApi.success(successMessage);
+      await refreshAfterAction(updatedLead.leadId);
+      return updatedLead;
+    } catch {
+      messageApi.error('操作失败');
+      return null;
+    } finally {
+      setIsActionSubmitting(false);
     }
   };
 
-  const runAssignAction = (row: LeadPoolRow | LeadPoolDetail) => {
-    void runUnavailableAction(() => leadPoolApi.assign({ leadId: row.leadId, staffId: 'pending-api-staff' }));
+  const openAssign = (row: LeadPoolRow | LeadPoolDetail) => {
+    setActionLead(row);
+    assignForm.setFieldsValue({ assignedTo: row.currentStaff === '待分配' ? 'platform-auditor-demo' : row.currentStaff });
+    setIsAssignOpen(true);
   };
 
   const openFollowup = (row: LeadPoolRow | LeadPoolDetail) => {
     setActionLead(row);
     followupForm.resetFields();
+    followupForm.setFieldValue('contactTarget', 'candidate');
     setIsFollowupOpen(true);
   };
 
@@ -208,6 +250,24 @@ export function LeadsPage() {
     setIsCompleteOpen(true);
   };
 
+  const submitAssign = async () => {
+    const values = await assignForm.validateFields();
+
+    if (!actionLead) {
+      return;
+    }
+
+    const updatedLead = await runLeadAction(
+      () => leadPoolApi.assign({ leadId: actionLead.leadId, assignedTo: values.assignedTo }),
+      '已分配',
+    );
+
+    if (updatedLead) {
+      setIsAssignOpen(false);
+      setActionLead(null);
+    }
+  };
+
   const submitFollowup = async () => {
     const values = await followupForm.validateFields();
 
@@ -215,14 +275,21 @@ export function LeadsPage() {
       return;
     }
 
-    await runUnavailableAction(() =>
+    const updatedLead = await runLeadAction(
+      () =>
       leadPoolApi.followup({
         leadId: actionLead.leadId,
+        contactTarget: values.contactTarget,
         note: values.note,
         nextFollowAt: values.nextFollowAt,
       }),
+      '已记录跟进',
     );
-    setIsFollowupOpen(false);
+
+    if (updatedLead) {
+      setIsFollowupOpen(false);
+      setActionLead(null);
+    }
   };
 
   const submitComplete = async () => {
@@ -232,14 +299,20 @@ export function LeadsPage() {
       return;
     }
 
-    await runUnavailableAction(() =>
+    const updatedLead = await runLeadAction(
+      () =>
       leadPoolApi.complete({
         leadId: actionLead.leadId,
         reason: values.reason,
         note: values.note,
       }),
+      '已完单',
     );
-    setIsCompleteOpen(false);
+
+    if (updatedLead) {
+      setIsCompleteOpen(false);
+      setActionLead(null);
+    }
   };
 
   const renderLeadActions = (row: LeadPoolRow | LeadPoolDetail) => (
@@ -254,7 +327,7 @@ export function LeadsPage() {
         }
         if (action === 'assign' || action === 'reassign') {
           return (
-            <Button key={action} type="link" onClick={() => runAssignAction(row)}>
+            <Button key={action} type="link" onClick={() => openAssign(row)}>
               {action === 'assign' ? '分配' : '再次分配'}
             </Button>
           );
@@ -454,14 +527,46 @@ export function LeadsPage() {
         )}
       </Drawer>
       <Modal
+        title={actionLead?.leadStatus === 'pending_assignment' ? '分配线索' : '再次分配'}
+        open={isAssignOpen}
+        okText="提交"
+        cancelText="取消"
+        confirmLoading={isActionSubmitting}
+        onCancel={() => setIsAssignOpen(false)}
+        onOk={() => void submitAssign()}
+      >
+        <Form form={assignForm} layout="vertical">
+          <Form.Item
+            label="分配给"
+            name="assignedTo"
+            rules={[{ required: true, message: '请输入分配对象' }]}
+          >
+            <Input placeholder="输入客服或运营人员标识" maxLength={60} />
+          </Form.Item>
+        </Form>
+      </Modal>
+      <Modal
         title={actionLead?.leadStatus === 'following' ? '继续跟进' : '录入跟进'}
         open={isFollowupOpen}
         okText="提交"
         cancelText="取消"
+        confirmLoading={isActionSubmitting}
         onCancel={() => setIsFollowupOpen(false)}
         onOk={() => void submitFollowup()}
       >
         <Form form={followupForm} layout="vertical">
+          <Form.Item
+            label="跟进对象"
+            name="contactTarget"
+            rules={[{ required: true, message: '请选择跟进对象' }]}
+          >
+            <Select
+              options={[
+                { label: '求职者', value: 'candidate' },
+                { label: '企业', value: 'enterprise' },
+              ]}
+            />
+          </Form.Item>
           <Form.Item
             label="跟进内容"
             name="note"
@@ -470,7 +575,7 @@ export function LeadsPage() {
             <Input.TextArea rows={5} placeholder="记录本次跟进内容" maxLength={500} showCount />
           </Form.Item>
           <Form.Item label="下次跟进时间" name="nextFollowAt">
-            <Input placeholder="待 API 接入后按统一时间控件替换" />
+            <Input placeholder="如 2026-07-03 10:00" />
           </Form.Item>
         </Form>
       </Modal>
@@ -479,6 +584,7 @@ export function LeadsPage() {
         open={isCompleteOpen}
         okText="提交"
         cancelText="取消"
+        confirmLoading={isActionSubmitting}
         onCancel={() => setIsCompleteOpen(false)}
         onOk={() => void submitComplete()}
       >
@@ -491,7 +597,7 @@ export function LeadsPage() {
             <Select placeholder="选择完单原因" options={completionReasonOptions} />
           </Form.Item>
           <Form.Item label="备注" name="note">
-            <Input.TextArea rows={4} placeholder="补充说明" maxLength={300} showCount />
+            <Input.TextArea rows={4} placeholder="当前 API 只保存完单原因，备注暂不提交" maxLength={300} showCount disabled />
           </Form.Item>
         </Form>
       </Modal>

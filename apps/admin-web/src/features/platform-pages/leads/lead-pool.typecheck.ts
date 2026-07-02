@@ -4,8 +4,8 @@ import {
   LEAD_POOL_SEARCH_TRIGGER,
   LEAD_POOL_TABLE_SCROLL_X,
   buildApplicationLeadListPath,
+  buildLeadPoolActionPath,
   deliveryStatusLabelMap,
-  followupActionUnavailableMessage,
   isResumeMatchingSlaOverdue,
   leadPoolActionEndpoints,
   leadPoolActionMatrix,
@@ -36,8 +36,8 @@ if (leadsPageSource.includes('联系成功') || leadsPageSource.includes('联系
   throw new Error('Lead pool MVP must not show contact success/failure as a primary workflow.');
 }
 
-if (LEAD_POOL_DEFAULT_API_SOURCE !== 'mock') {
-  throw new Error('Lead pool must default to mock until API is integrated into the shared test env.');
+if (LEAD_POOL_DEFAULT_API_SOURCE !== 'api') {
+  throw new Error('Lead pool must default to API after lead action endpoints are integrated.');
 }
 
 if (LEAD_POOL_API_BASE_PATH !== '/api/v1') {
@@ -109,10 +109,6 @@ if (LEAD_POOL_TABLE_SCROLL_X < 1200) {
   throw new Error('Lead pool table must keep horizontal scroll width for narrow screens.');
 }
 
-if (followupActionUnavailableMessage !== '暂未接入') {
-  throw new Error('Lead pool followup actions must fail with a short Chinese unavailable message before API write endpoints exist.');
-}
-
 const expectedActionEndpoints = {
   followup: 'POST /api/v1/admin/application-leads/:leadId/follow-records',
   complete: 'POST /api/v1/admin/application-leads/:leadId/complete',
@@ -124,6 +120,18 @@ Object.entries(expectedActionEndpoints).forEach(([action, endpoint]) => {
     throw new Error(`Lead pool action endpoint contract drifted: ${action}`);
   }
 });
+
+if (buildLeadPoolActionPath('followup', 'lead/action-1') !== '/admin/application-leads/lead%2Faction-1/follow-records') {
+  throw new Error('Lead pool followup action path must point to the current API endpoint.');
+}
+
+if (buildLeadPoolActionPath('complete', 'lead/action-1') !== '/admin/application-leads/lead%2Faction-1/complete') {
+  throw new Error('Lead pool complete action path must point to the current API endpoint.');
+}
+
+if (buildLeadPoolActionPath('assign', 'lead/action-1') !== '/admin/application-leads/lead%2Faction-1/assign') {
+  throw new Error('Lead pool assign action path must point to the current API endpoint.');
+}
 
 const requiredLeadStatuses = [
   'pending_assignment',
@@ -172,7 +180,7 @@ requiredDeliveryStatuses.forEach((status) => {
   }
 });
 
-const requiredSources = ['miniapp_delivery', 'platform_record', 'operation_recommend'] as const;
+const requiredSources = ['candidate_apply', 'enterprise_invite', 'miniapp_delivery', 'platform_record', 'operation_recommend'] as const;
 requiredSources.forEach((source) => {
   if (!leadSourceLabelMap[source]) {
     throw new Error(`Lead pool source label is missing: ${source}`);
@@ -224,21 +232,24 @@ const serializedMockDetails = JSON.stringify(mockDetails);
 const mappedApiLead = mapApplicationLeadForDisplay({
   leadId: 'api-lead-1',
   candidateName: '真实求职者',
-  mobile: '13812345678',
+  mobileMasked: '138****5678',
   idCardNumber: '310101199001010000',
   disabilityCertificateNumber: 'DISABILITY-PRIVATE',
   privateAttachmentUrl: 'https://private.example.com/resume.pdf',
   jobTitle: '行政文员',
-  companyName: '真实企业',
+  company: {
+    companyName: '真实企业',
+  },
   city: '上海市',
   leadStatus: 'pending_follow',
   applicationStatus: 'submitted',
   interviewStatus: 'pending_confirmation',
-  statusDurationHours: 49,
-  source: 'miniapp_delivery',
+  statusDurationDays: 3,
+  statusStartedAt: '2026-06-29T02:18:00.000Z',
+  source: 'candidate_apply',
   appliedAt: '2026-07-01T01:18:00.000Z',
   latestUpdatedAt: '2026-07-01T02:18:00.000Z',
-  currentStaff: '待分配',
+  assignedTo: '刘青',
   resumeSummary: {
     education: '大专',
     experience: '3 年行政经验',
@@ -252,10 +263,35 @@ const mappedApiLead = mapApplicationLeadForDisplay({
     address: '上海市浦东新区',
     accessibilityTags: ['无障碍办公'],
   },
+  followUpRecords: [
+    {
+      time: '2026-07-02 10:00:00',
+      operator: '刘青',
+      target: '求职者',
+      result: '已跟进',
+      remark: '已确认求职意向',
+    },
+  ],
 });
 
 if (mappedApiLead.maskedMobile !== '138****5678') {
   throw new Error('Lead pool API mapper must mask raw mobile before it reaches the view model.');
+}
+
+if (mappedApiLead.companyName !== '真实企业' || mappedApiLead.currentStaff !== '刘青') {
+  throw new Error('Lead pool API mapper must consume current shared-kernel companyName/assignedTo fields.');
+}
+
+if (mappedApiLead.source !== 'candidate_apply') {
+  throw new Error('Lead pool API mapper must preserve current API lead source values.');
+}
+
+if (mappedApiLead.statusDurationHours !== 72 || mappedApiLead.statusEnteredAt !== '2026-06-29 02:18:00') {
+  throw new Error('Lead pool API mapper must map statusStartedAt/statusDurationDays to SLA display fields.');
+}
+
+if (mappedApiLead.followRecords.length !== 1) {
+  throw new Error('Lead pool API mapper must consume followUpRecords returned by the current API.');
 }
 
 const serializedMappedLead = JSON.stringify(mappedApiLead);
@@ -300,22 +336,6 @@ if (JSON.stringify(mappedApiLead).includes(ApplicationStatus.ContinueProcessing)
   throw new Error('Lead pool mapper must not create continue_processing as a new application status.');
 }
 
-await leadPoolApi.followup({ leadId: rows[0].leadId, note: '测试跟进' })
-  .then(() => {
-    throw new Error('Lead pool followup action must not mock a successful business state mutation.');
-  })
-  .catch((error: unknown) => {
-    if (!(error instanceof Error) || error.message !== followupActionUnavailableMessage) {
-      throw new Error('Lead pool followup action must reject with the unavailable boundary message.');
-    }
-  });
-
-await leadPoolApi.complete({ leadId: rows[0].leadId, reason: 'other', note: '测试完单' })
-  .then(() => {
-    throw new Error('Lead pool complete action must not mock a successful business state mutation.');
-  })
-  .catch((error: unknown) => {
-    if (!(error instanceof Error) || error.message !== followupActionUnavailableMessage) {
-      throw new Error('Lead pool complete action must reject with the unavailable boundary message.');
-    }
-  });
+if (leadsPageSource.includes('runUnavailableAction') || leadsPageSource.includes('暂未接入')) {
+  throw new Error('Lead pool page must call API action endpoints instead of the unavailable placeholder.');
+}

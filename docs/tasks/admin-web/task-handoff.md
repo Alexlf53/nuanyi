@@ -13,9 +13,92 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端时间筛选与 Tab 统一收口 |
-| 当前任务 | `ADMIN-WEB-TIME-FILTER-STANDARD-01` / `ADMIN-WEB-TABS-STANDARD-01` |
-| 任务状态 | 平台端 DatePicker/RangePicker 统一、Tab 选中态与数量展示统一已完成，等待老梁集成复核 |
+| 当前主线 | 平台端投递线索池 |
+| 当前任务 | `ADMIN-LEAD-ACTIONS-INTEGRATION-01` |
+| 任务状态 | 线索池分配、跟进、完单动作已接平台端 adapter，等待老梁集成复核 |
+
+## ADMIN-LEAD-ACTIONS-INTEGRATION-01 平台端线索动作 API 集成
+
+任务：平台端投递线索池从“动作准备态/暂未接入”推进到调用当前 API 已有线索动作接口：分配、跟进、完单。只改 `apps/admin-web` 和本 handoff；未改 API、企业端、小程序、shared-kernel、Prisma、根依赖或 lockfile。
+
+开始上下文：
+
+1. 长期工位：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+2. 分支：`feat/admin-lead-actions-integration-20260702`，从本地 `main` 引用创建；因本地 `main` 已被 `/Users/hada6/Desktop/工作/暖益/MVP` worktree 占用，未直接 switch 到 `main`。
+3. 必读：`AGENTS.md`、`docs/lead/handoff-protocol.md`、`docs/tasks/admin-web/current-snapshot.md`、`docs/architecture/public-foundation.md`、`docs/checklists/public-foundation-adoption.md`、`packages/shared-kernel/README.md`。
+4. 公共底座判断：本轮不新增线索状态，只消费 shared-kernel/API 已确认的 `pending_assignment`、`pending_follow`、`following`、`completed` 和动作接口；状态迁移仍由 API domain 决定，平台端不实现本地状态机。
+
+涉及页面：
+
+1. `/leads` 投递线索池列表。
+2. `/leads` 线索详情 Drawer、录入跟进 Modal、完单 Modal。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`
+   - 默认 `LEAD_POOL_API_SOURCE` 改为 API；仅显式设置 `NEXT_PUBLIC_LEAD_POOL_API_SOURCE=mock` 时走本地 mock 预览。
+   - `LeadPoolApiAdapter` 写动作从 `Promise<never>` 改为返回 `Promise<LeadPoolDetail>`，动作成功后使用 API 返回的最新线索详情。
+   - 新增 `buildLeadPoolActionPath`，统一生成 action path。
+   - `requestJson` 支持 `POST` body，继续统一带 `x-admin-session-account-id` 临时 header，页面不直接 fetch。
+   - 接入：
+     - `POST /api/v1/admin/application-leads/:leadId/assign`
+     - `POST /api/v1/admin/application-leads/:leadId/follow-records`
+     - `POST /api/v1/admin/application-leads/:leadId/complete`
+   - 兼容 API/shared-kernel 当前字段：`mobileMasked`、`statusStartedAt`、`statusDurationDays`、`assignedTo`、`company.companyName`、`followUpRecords`。
+   - 兼容 API 当前线索来源：`candidate_apply`、`enterprise_invite`，并保留旧展示源值兼容。
+   - mock 模式仍不伪造成功，写动作保持短失败，避免本地假改业务状态。
+2. `apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`
+   - 分配、跟进、完单按钮改为真实调用 adapter action。
+   - 动作成功后刷新当前查询列表，并在详情 Drawer 打开时重新拉取详情；不在前端本地改状态。
+   - 分配/再次分配改为弹窗输入 `assignedTo`，默认值沿用当前 demo session 口径，避免无确认直接写入。
+   - 跟进 Modal 增加“跟进对象”选择，提交 `contactTarget` + `note` + `nextFollowAt`。
+   - 完单 Modal 必填完单原因；当前 API 只接 `completionReason`，备注字段禁用并写明暂不提交。
+   - 操作失败统一 toast `操作失败`，不透出 URL/header/token/后端原始错误。
+3. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
+   - 守卫默认 API 模式、三类 action endpoint/path、页面无直接 fetch/无“暂未接入”占位。
+   - 守卫 API mapper 不暴露身份证号、残疾证号、私有附件 URL。
+   - 守卫 SLA 规则仍是 `applicationStatus in submitted/viewed && duration > 2 days` 展示标红，不写回状态。
+
+API 调用清单：
+
+1. 列表：`GET /api/v1/admin/application-leads`。
+2. 详情：`GET /api/v1/admin/application-leads/:leadId`。
+3. 分配/再次分配：`POST /api/v1/admin/application-leads/:leadId/assign`，body `{ assignedTo }`。
+4. 跟进：`POST /api/v1/admin/application-leads/:leadId/follow-records`，body `{ contactTarget, note, nextFollowAt? }`。
+5. 完单：`POST /api/v1/admin/application-leads/:leadId/complete`，body `{ completionReason }`。
+
+风险/依赖：
+
+1. 当前 API 仍是 in-memory/dev API；API 重启会丢新增投递、线索动作和跟进记录，Prisma 持久化/RBAC/操作日志由 API 后续任务补。
+2. 平台端默认 API 模式后，本地若未启动 API 或 Next rewrite/API base 未指向可用服务，`/leads` 会显示空态并 toast `加载失败`；这不是前端 mock fallback。
+3. 分配弹窗当前默认 `platform-auditor-demo`，与现有 `x-admin-session-account-id` demo session 保持一致；正式人员选择/RBAC/人员列表需要后续任务。
+4. shared-kernel 源码里已有 action request DTO，但当前平台端未改 shared-kernel；adapter 内按同名字段声明本地 request body 类型，后续 shared-kernel 导出稳定 DTO 后可替换。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I --max-time 5 http://127.0.0.1:3427/leads
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过；产物包含 `/leads`。
+4. `git diff --check`：通过。
+5. `/leads` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和 adapter，已启动临时 admin-web 服务：`http://127.0.0.1:3427`。
+2. `/leads` 探活 HTTP 200，dev server 日志无页面级 500；本轮完成前已重启该临时服务确认最新代码生效。
+3. API 依赖：默认 API 模式会请求同源 `/api/v1/admin/application-leads...` 或 `NEXT_PUBLIC_API_BASE_URL` 指向的 API；当前探活只验证页面可达，真实动作联调需要可用 in-memory/dev API 进程。
+
+Git 状态：提交前变更仅包含 `apps/admin-web/src/features/platform-pages/leads/lead-pool-api.ts`、`apps/admin-web/src/features/platform-pages/leads/leads-page.tsx`、`apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`、`docs/tasks/admin-web/task-handoff.md`；commit hash 与 clean 状态在本轮最终回复回传老梁。
 
 ## ADMIN-WEB-TIME-FILTER-STANDARD-01 平台端时间筛选组件统一
 
