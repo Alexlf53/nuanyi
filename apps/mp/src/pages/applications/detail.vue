@@ -41,7 +41,11 @@ onLoad((query) => {
     </view>
 
     <view v-if="application.interview" class="application-detail__section ny-card">
-      <text class="ny-section-title">面试记录</text>
+      <view class="application-detail__section-head">
+        <text class="ny-section-title">面试进展</text>
+        <StatusBadge :text="application.interview.statusView.label" :tone="application.interview.statusView.tone" />
+      </view>
+      <text class="application-detail__body">{{ application.interview.statusView.description }}</text>
       <view class="application-detail__facts">
         <text>轮次：第 {{ application.interview.roundIndex }} 轮</text>
         <text>时间：{{ application.interview.time }}</text>
@@ -50,10 +54,12 @@ onLoad((query) => {
         <text>联系人：{{ application.interview.contactName }} {{ application.interview.contactPhone }}</text>
         <text>备注：{{ application.interview.remark }}</text>
       </view>
-      <view class="application-detail__actions">
-        <button class="ny-primary-button" @tap="showMockToast('接受面试待 API 接入')">接受面试</button>
-        <button class="ny-plain-button" @tap="showMockToast('拒绝面试待 API 接入')">拒绝面试</button>
+      <view v-if="application.interview.statusView.canRespond" class="application-detail__actions">
+        <button class="ny-primary-button application-detail__disabled-action" disabled @tap="showMockToast('面试确认动作待 API 接入')">接受面试</button>
+        <button class="ny-plain-button application-detail__disabled-action" disabled @tap="showMockToast('面试确认动作待 API 接入')">拒绝面试</button>
       </view>
+      <text v-if="application.interview.statusView.canRespond" class="application-detail__body">接受/拒绝动作待 API 接入，本页暂不模拟确认成功。</text>
+      <text v-else-if="application.interview.statusView.isTerminal" class="application-detail__body">企业可能再次发起邀约，请留意后续记录和消息。</text>
     </view>
 
     <view v-else class="application-detail__section ny-card">
@@ -88,6 +94,7 @@ onLoad((query) => {
 
 .application-detail__headline,
 .application-detail__status,
+.application-detail__section-head,
 .application-detail__actions {
   display: flex;
   align-items: center;
@@ -158,6 +165,10 @@ onLoad((query) => {
   align-items: stretch;
 }
 
+.application-detail__disabled-action {
+  opacity: 0.62;
+}
+
 .application-detail__actions .ny-primary-button,
 .application-detail__actions .ny-plain-button {
   flex: 1;
@@ -171,6 +182,7 @@ onLoad((query) => {
 
 .ny-large-text.application-detail .application-detail__headline,
 .ny-large-text.application-detail .application-detail__status,
+.ny-large-text.application-detail .application-detail__section-head,
 .ny-large-text.application-detail .application-detail__actions {
   align-items: flex-start;
   flex-direction: column;

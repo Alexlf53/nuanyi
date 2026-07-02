@@ -121,13 +121,14 @@ function handleRuntimeAction() {
     </view>
 
     <view v-else class="records-page__group">
-      <text class="records-page__date-title">待确认</text>
+      <text class="records-page__date-title">面试进展</text>
       <view v-for="item in recordData.interviewScene.items" :key="item.id" class="records-page__card ny-card" @tap="openDetail(item.id)">
         <view class="records-page__card-main">
           <text class="records-page__job">{{ item.job.title }}</text>
-          <StatusBadge text="面试待确认" tone="warning" />
+          <StatusBadge v-if="item.interview" :text="item.interview.statusView.label" :tone="item.interview.statusView.tone" />
         </view>
         <text class="records-page__meta">{{ item.job.companyName }} · {{ item.interview?.method }} · {{ item.interview?.addressOrLink }}</text>
+        <text v-if="item.interview" class="records-page__meta">{{ item.interview.statusView.description }}</text>
         <text class="records-page__time">面试时间：{{ item.interview?.time }}</text>
       </view>
     </view>

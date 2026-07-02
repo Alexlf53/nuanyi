@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `feat/mp-application-record-refresh-20260702` |
-| 当前主线 | 小程序投递成功后的记录页/详情页最小闭环 |
-| 当前任务 | `MP-APPLICATION-RECORD-REFRESH-01 投递记录刷新` |
-| 任务状态 | 已接入：投递成功后在 adapter 内生成求职者侧投递记录，记录页 `onShow` 刷新，详情页按投递 id 展示记录、简历快照完整度和面试空态；不展示平台线索池状态，未触碰 API/企业端/平台端/shared-kernel |
+| 当前分支 | `fix/mp-interview-status-display-20260702` |
+| 当前主线 | 小程序求职者侧面试进展展示口径收口 |
+| 当前任务 | `MP-INTERVIEW-STATUS-DISPLAY-01 面试状态展示` |
+| 任务状态 | 已接入：记录页和投递详情页统一通过 adapter 层面试九态 view model 展示状态 badge、说明、时间/方式/地点/联系人；待确认状态的接受/拒绝按钮仅可见且禁用，提示动作待 API 接入；不展示平台线索池状态和 no_show/爽约口径，未触碰 API/企业端/平台端/shared-kernel |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-APPLICATION-RECORD-REFRESH-01` 只补小程序端投递成功后的记录页/详情页最小闭环，不新增或修改投递状态、简历匹配状态、面试状态、DTO 或流程，不展示平台线索池状态。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮 `MP-INTERVIEW-STATUS-DISPLAY-01` 只做小程序求职者侧面试状态展示、空态和禁用动作提示，不接真实面试动作 API，不新增或修改面试状态、DTO、流程、权限或字段字典，不展示平台线索池状态。
 
 小程序后续继续遵守：
 
@@ -762,3 +762,135 @@ Prisma schema
 2. 当前新投递记录刷新是小程序 adapter 内的本会话最小闭环；真实持久记录列表/详情仍需要后续小程序记录 API 或现有 API 字段补齐。
 3. 记录页既有历史记录仍来自 P0 fixture；本轮只保证新投递成功后能在本会话记录页和详情页看到。
 4. 面试详情 API 暂未接入；无面试时显示温和空态，不写假状态机。
+
+## MP-INTERVIEW-STATUS-DISPLAY-01 面试状态展示
+
+更新日期：2026-07-02
+
+### 1. 本轮目标
+
+本轮基于上一刀 `MP-APPLICATION-RECORD-REFRESH-01` 的 clean HEAD `ec8450c feat(mp): refresh application records after create`，从 `feat/mp-application-record-refresh-20260702` 切出 `fix/mp-interview-status-display-20260702`，收口小程序求职者侧面试进展展示：
+
+1. 记录页“面试”tab 不再写死待确认文案，统一从面试状态映射展示。
+2. 投递详情页“面试进展”展示状态 badge、说明、轮次、时间、方式、地点/链接、联系人和备注。
+3. 待确认状态下接受/拒绝按钮可见但禁用，并提示动作待 API 接入；不模拟成功。
+4. 无面试时仍保留温和空态。
+5. 不接真实面试动作 API，不展示平台线索池状态。
+
+边界：
+
+1. 不改 API、企业端、平台端、shared-kernel、Prisma、根依赖或 lockfile。
+2. 不新增或修改面试状态、投递状态、简历匹配状态、DTO、流程或权限。
+3. 页面不直接调用 `uni.request`；请求和展示映射仍集中在 adapter/model 层。
+
+### 2. 实际改动
+
+本轮新增/修改：
+
+```text
+apps/mp/src/adapters/miniapp-interview-status.ts
+apps/mp/src/adapters/fixtures/records.fixture.ts
+apps/mp/src/pages/records/index.vue
+apps/mp/src/pages/applications/detail.vue
+apps/mp/src/types/models.ts
+apps/mp/scripts/verify-miniapp-application-record-source.ts
+docs/tasks/mp/task-handoff.md
+```
+
+功能说明：
+
+1. 新增 `miniapp-interview-status.ts`：在 adapter 层薄封装 shared-kernel 当前 `InterviewStatus` 九态值和展示 meta，输出 `label/tone/description/canRespond/isTerminal`。
+2. `types/models.ts`：给 `ApplicationRecord.interview` 增加 `status: InterviewStatus` 和 `statusView`，页面只消费 view model。
+3. `records.fixture.ts`：fixture 覆盖 `pending_confirmation`、`pending_interview`、`passed` 三种状态，方便记录页验证不是写死待确认。
+4. `records/index.vue`：面试 tab 标题改为“面试进展”，状态 badge 和说明来自 `item.interview.statusView`。
+5. `applications/detail.vue`：面试区展示状态 badge 和说明；仅 `canRespond` 时显示禁用的接受/拒绝按钮；终态提示“企业可能再次发起邀约”。
+6. `verify-miniapp-application-record-source.ts`：补充静态 guard，锁住页面不直接请求、记录页不写死“面试待确认”、不出现平台线索池状态、不出现 `no_show/爽约/已爽约`，并检查九态 helper 覆盖。
+
+### 3. 状态映射规则
+
+小程序当前展示九态与 shared-kernel 当前契约保持一致：
+
+```text
+pending_confirmation -> 待确认 / warning / 可见禁用接受拒绝
+accepted -> 已接受 / success
+rejected -> 已拒绝 / muted / 企业可能再次发起邀约
+cancelled -> 已取消 / muted / 企业可能再次发起邀约
+expired -> 已超时 / warning / 企业可能再次发起邀约
+pending_interview -> 待面试 / info
+completed -> 已完成 / success
+passed -> 面试通过 / success / 企业可能再次发起邀约
+not_passed -> 暂未通过 / muted / 企业可能再次发起邀约
+```
+
+说明：当前 `@nuanyi/mp` 仍未声明 `@nuanyi/shared-kernel` 依赖，本轮按“不改根依赖或 lockfile”边界，没有新增 workspace 依赖；adapter helper 中的九态值和 meta 是对 `packages/shared-kernel/src/status/interview.ts`、`packages/shared-kernel/src/meta/index.ts` 的薄兼容封装，并由静态 guard 锁住覆盖范围。后续如果允许调整依赖，可替换为直接消费 shared-kernel export。
+
+### 4. 公共底座和业务边界
+
+本轮涉及面试状态展示，但只消费既有 shared-kernel 面试九态口径，不新增、不修改状态机或流程。
+
+已检查并遵守：
+
+1. 小程序只展示求职者可理解的面试进展，不展示平台客服线索池状态。
+2. 页面和 adapter 未展示 `待分配`、`待跟进`、`跟进中`、`已完单`。
+3. 页面和 adapter 未展示 `no_show`、`爽约`、`已爽约`。
+4. 接受/拒绝动作未接真实 API，本轮只做禁用提示，不伪造成功。
+5. 记录页和详情页没有直接调用 `uni.request`。
+
+### 5. 验证
+
+本轮已执行：
+
+```bash
+node apps/mp/scripts/verify-miniapp-application-record-source.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+test -d apps/mp/dist/build/mp-weixin
+stat -f '%Sm %N' apps/mp/dist/build/mp-weixin/app.js apps/mp/dist/build/mp-weixin/app.json
+```
+
+结果：
+
+1. 面试状态展示源码 guard：通过。
+2. `pnpm --filter @nuanyi/mp lint`：通过。
+3. `pnpm --filter @nuanyi/mp typecheck`：通过。
+4. `pnpm --filter @nuanyi/mp build`：通过；仍有 uni 统计 2.0 和 Sass legacy JS API 非阻断提示。
+5. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；仍有 uni 统计 2.0 和 Sass legacy JS API 非阻断提示。
+6. `git diff --check`：通过。
+7. `apps/mp/dist/build/mp-weixin` 已由本分支本次构建生成；关键产物 `app.js`、`app.json`、`adapters/miniapp-interview-status.js` 时间为 `Jul  2 10:30:49 2026`。
+
+预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+### 6. 触碰范围
+
+本轮修改范围：
+
+```text
+apps/mp/**
+docs/tasks/mp/task-handoff.md
+```
+
+未触碰：
+
+```text
+apps/api
+apps/enterprise-web
+apps/admin-web
+packages/shared-kernel
+pnpm-lock.yaml
+pnpm-workspace.yaml
+Prisma schema
+```
+
+### 7. 剩余风险和后续任务
+
+1. 本轮未做微信开发者工具人工点击验收；已生成可导入预览目录，后续验收应打开本工位的 `apps/mp/dist/build/mp-weixin`。
+2. 面试接受/拒绝真实动作 API 尚未接入；当前按钮按派工要求可见但禁用，不会改变状态。
+3. 当前面试记录仍来自 P0 fixture/adapter view model；真实面试记录列表和详情字段后续应由 API 返回后在 adapter 层映射。
+4. `@nuanyi/mp` 暂未直接依赖 `@nuanyi/shared-kernel`；本轮以 adapter 薄兼容方式对齐九态，后续若允许改依赖再替换为 shared-kernel import。

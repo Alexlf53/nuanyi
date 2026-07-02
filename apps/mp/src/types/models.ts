@@ -1,5 +1,23 @@
 export type ApplicationStatusTone = 'info' | 'warning' | 'success' | 'error' | 'muted';
 export type ListRuntimeState = 'ready' | 'loading' | 'empty' | 'error';
+export type InterviewStatus =
+  | 'pending_confirmation'
+  | 'accepted'
+  | 'rejected'
+  | 'cancelled'
+  | 'expired'
+  | 'pending_interview'
+  | 'completed'
+  | 'passed'
+  | 'not_passed';
+
+export interface InterviewStatusView {
+  label: string;
+  tone: ApplicationStatusTone;
+  description: string;
+  canRespond: boolean;
+  isTerminal: boolean;
+}
 
 export interface RuntimeStateCopy {
   state: Exclude<ListRuntimeState, 'ready'>;
@@ -83,13 +101,14 @@ export interface ApplicationRecord {
   }>;
   interview?: {
     roundIndex: number;
+    status: InterviewStatus;
+    statusView: InterviewStatusView;
     time: string;
     method: string;
     addressOrLink: string;
     contactName: string;
     contactPhone: string;
     remark: string;
-    statusText: string;
   };
 }
 

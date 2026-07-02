@@ -5,7 +5,7 @@ export const messages: MessageItem[] = [
     id: 'msg-1',
     type: '面试通知',
     title: '你收到益达科技的面试邀请',
-    summary: '第一轮线上面试待确认，时间为 06-28 14:30。',
+    summary: '第一轮线上面试等待确认，时间为 06-28 14:30。',
     createdAt: '10:15',
     unread: true,
     relatedObjectText: '无障碍产品经理',

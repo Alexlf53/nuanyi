@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const projectRoot = fileURLToPath(new URL('..', import.meta.url));
 
-function readSource(path: string) {
+function readSource(path) {
   return readFileSync(join(projectRoot, path), 'utf8');
 }
 
@@ -14,6 +14,9 @@ const recordsSource = readSource('src/pages/records/index.vue');
 const detailSource = readSource('src/pages/applications/detail.vue');
 const storeSource = readSource('src/adapters/miniapp-application-record-store.ts');
 const mapperSource = readSource('src/adapters/miniapp-application-record-mapper.ts');
+const fixtureSource = readSource('src/adapters/fixtures/records.fixture.ts');
+const interviewStatusSource = readSource('src/adapters/miniapp-interview-status.ts');
+const modelSource = readSource('src/types/models.ts');
 
 assert.match(checkSource, /openCreatedApplicationDetail/, 'application success page must offer detail navigation');
 assert.match(recordsSource, /onShow/, 'records page must refresh from adapter when shown');
@@ -21,7 +24,17 @@ assert.match(detailSource, /onLoad/, 'application detail page must load by route
 assert.match(mapperSource, /resumeSnapshotCompletion/, 'record mapper must keep resume snapshot completion');
 assert.match(storeSource, /createdApplicationRecords\.unshift/, 'record store must add created applications before fixture records');
 assert.match(mapperSource, /statusText:\s*['"]已投递['"]/, 'created record must use seeker-side submitted status');
+assert.match(modelSource, /status:\s*InterviewStatus/, 'application interview model must carry shared-kernel-compatible interview status');
+assert.match(interviewStatusSource, /pending_confirmation[\s\S]*accepted[\s\S]*rejected[\s\S]*cancelled[\s\S]*expired[\s\S]*pending_interview[\s\S]*completed[\s\S]*passed[\s\S]*not_passed/, 'interview status helper must cover the shared-kernel nine-state display set');
+assert.match(recordsSource, /interview\.statusView\.label/, 'records interview tab must render adapter-mapped interview status label');
+assert.match(detailSource, /interview\.statusView\.label/, 'application detail must render adapter-mapped interview status label');
+assert.match(detailSource, /canRespond/, 'application detail actions must be gated by pending confirmation only');
+assert.match(fixtureSource, /pending_confirmation/, 'fixtures must cover pending confirmation interview status');
+assert.match(fixtureSource, /pending_interview/, 'fixtures must cover pending interview status');
+assert.match(fixtureSource, /passed|not_passed/, 'fixtures must cover terminal interview result status');
 assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${detailSource}`, /uni\.request/, 'application pages must not call uni.request directly');
-assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${detailSource}\n${storeSource}\n${mapperSource}`, /pending_assignment|pending_follow|following|completed|待分配|待跟进|跟进中|已完单/, 'application records must not expose platform lead pool states');
+assert.doesNotMatch(recordsSource, /面试待确认/, 'records page must not hardcode interview pending-confirmation copy');
+assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${detailSource}\n${storeSource}\n${mapperSource}\n${fixtureSource}\n${interviewStatusSource}`, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'application records must not expose platform lead pool states');
+assert.doesNotMatch(`${recordsSource}\n${detailSource}\n${fixtureSource}\n${interviewStatusSource}`, /no_show|爽约|已爽约/, 'miniapp interview display must not expose no-show wording');
 
 console.info('miniapp application record source verification passed');
