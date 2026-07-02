@@ -17,11 +17,12 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前最新本地合并：`688b586 fix(mp): polish application interview e2e flow`。
+3. 当前最新本地合并：`54c807d fix(api): add job prisma migration history`。
 4. 本地 `main` 已合入 2026-07-02 简历/投递/线索/面试主线切片：
    - API：面试状态机 foundation、面试动作接口、面试读接口。
    - API：面试读接口已补 scoped repository read model 边界和 Prisma read row-like mapper/query shape，后续真实 Prisma schema/adapter 不再默认依赖 domain 全量扫描。
    - API：已补 applications/interviews/application leads/follow records/status history 的 Prisma schema 与非破坏性新增表 migration；尚未接真实 Prisma adapter。
+   - API：已补 Job/job audit Prisma migration history，并用 migration 顺序合同测试守住空库重放时 `jobs` 先于投递/面试表外键引用创建。
    - 企业端：收到的简历真实动作 API、面试九态展示、面试详情 Drawer 与动作壳，`/interviews` 列表与详情已切到面试 read API-first adapter，已补字段缺口 adapter 兜底策略，并接入企业端面试写动作 API。
    - 平台端：投递线索池动作、审核详情/日志/状态 Badge 组件化、残疾人认证审核页壳复用详情/日志/状态组件，残疾人认证真实 API/shared-kernel 缺口 spec、页面壳 polish、线索池动作反馈和 E2E 状态 polish 已入库。
    - 小程序：小程序基线、当前简历 API、投递 precheck/create、投递记录刷新、面试状态/消息展示、面试 read API 接入记录/详情/消息展示，并补齐面试详情/消息跳转/空态加载态、求职者接受/拒绝面试动作和投递/面试端内 E2E polish。
@@ -50,13 +51,13 @@
    - `pnpm --filter @nuanyi/mp build`
    - `pnpm --filter @nuanyi/mp build:mp-weixin`
    - `git diff --check`
-6. 当前 `main` ahead `origin/main` 42 个本地提交，推送状态以 `git status --short --branch` 为准。
+6. 当前 `main` ahead `origin/main` 45 个本地提交，推送状态以 `git status --short --branch` 为准。
 
 ## 3. 长期工位
 
 | 角色 | 线程 ID | cwd | 当前有效状态 |
 | --- | --- | --- | --- |
-| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `ceeb81a` 已以 `1f90e48` 进入本地 `main`；worktree clean，可继续在固定 cwd 内切新分支。 |
+| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `dc7344a` 已以 `54c807d` 进入本地 `main`；worktree clean，可继续在固定 cwd 内切新分支。 |
 | 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `7b4d580` 已以 `2ad33b5` 进入本地 `main`；worktree clean，可继续在固定 cwd 内切新分支。 |
 | 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `cc7b6c2` 已以 `84447f7` 进入本地 `main`；worktree clean，可继续在固定 cwd 内切新分支。 |
 | 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `afaf354` 已以 `688b586` 进入本地 `main`；worktree clean，可继续在固定 cwd 内切新分支。 |
@@ -84,16 +85,16 @@
 
 ## 6. 当前待回收 / 下一步
 
-1. 本地 `main` 已完成 API 面试/投递/线索 Prisma schema migration、企业端面试动作 API、平台端线索动作反馈/E2E polish、小程序面试接受/拒绝动作和投递/面试端内 E2E polish，尚未推送远端；push 前如用户要验收，应重启主测 API、企业端、平台端并确认 HTTP 200/health；小程序需用主仓 `apps/mp/dist/build/mp-weixin` 重新导入/刷新微信开发者工具。
+1. 本地 `main` 已完成 API 面试/投递/线索 Prisma schema migration、Job/job audit migration history、企业端面试动作 API、平台端线索动作反馈/E2E polish、小程序面试接受/拒绝动作和投递/面试端内 E2E polish，尚未推送远端；push 前如用户要验收，应重启主测 API、企业端、平台端并确认 HTTP 200/health；小程序需用主仓 `apps/mp/dist/build/mp-weixin` 重新导入/刷新微信开发者工具。
 2. 下一轮派工：
-   - API：优先推进 `API-JOB-PRISMA-MIGRATION-DRIFT-01`，补齐 `schema.prisma` 中 `Job` / job audit 相关模型对应的历史 migration，目标是空库从 migrations 重放不再因缺 `jobs` 表失败；不混 interview read adapter、写事务、RBAC/session/audit-log。
+   - API：推进 `API-INTERVIEW-PRISMA-READ-ADAPTER-01`，基于已落地的 Prisma schema、migration history 和 row-like mapper，实现面试/投递/线索 read repository 的真实 Prisma adapter；只做读路径，不混写事务、RBAC/session、foundation audit-log 或 DTO/状态机变更。
    - 企业端：推进 `ENTERPRISE-INTERVIEW-REINVITE-FORM-GAP-SPEC-01`，梳理再次邀约是否需要时间/方式/联系人等输入字段，产出 adapter/form 缺口规格和页面最小提示；不新增 API 字段、不改 shared-kernel，不假造必填契约。
    - 平台端：推进 `ADMIN-DISABILITY-CERT-REAL-AUDIT-PREP-01`，基于当前残疾人认证审核页壳和缺口 spec，补齐平台端真实接入前的 adapter 边界、空错态和守卫准备；不抢先发明真实 API 路径/状态/权限，等待 API/shared-kernel 契约。
    - 小程序：推进 `MP-DISABILITY-CERT-ENTRY-GAP-SPEC-01`，梳理求职者残疾人认证入口、状态展示、材料提示和真实 API 依赖，产出小程序侧接入缺口规格；不新增真实状态/DTO，不上传材料，不假造审核进度。
 3. 简历 P0 完成后，下一条业务主线切到“残疾人认证真实接入”：先由 API/shared-kernel 定残疾人认证状态、DTO、权限、日志、材料访问契约，再让平台端把当前页面壳接真实 API；不要继续只在页面壳 mock 上打磨。
 4. 所有同学下一任务必须在固定 cwd 内从最新 `main` 同步后切新分支；完成前更新各自 handoff、跑最小验证、必要时重启服务。
 5. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
-6. API migration 风险：当前 `prisma/migrations` 历史仍只有 `SystemHealthcheck` 初始化和本次 interview/application schema migration；后者引用 `jobs` 表。目标库如已有 jobs 表可继续验证 schema，但空库全量重放仍需要下一刀补 Job/job audit migration drift。
+6. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
 
 ## 7. 恢复阅读顺序
 

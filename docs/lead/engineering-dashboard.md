@@ -88,7 +88,8 @@
     - `2ad33b5` 企业端面试动作 API 接入。
     - `84447f7` 平台端投递线索池 E2E 状态 polish。
     - `688b586` 小程序投递记录/投递详情/面试动作端内 E2E polish。
-33. 最新批次主集成验证已通过：API contract/test/typecheck/lint/build，小程序 interview guards/lint/typecheck/build/build:mp-weixin，企业端 typecheck/lint/build，平台端 typecheck/lint/build，`git diff --check` 和冲突标记扫描。本次平台/小程序集成后复跑：`@nuanyi/admin-web typecheck/lint/build`、小程序 interview actions/read/message/application guards、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`。本次 API schema 集成后复跑：`@nuanyi/api resume-lead-contract/test/typecheck/lint/build`、`prisma validate`、`git diff --check`。本次企业/平台集成后复跑：`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`、`git diff --check`。本次小程序 E2E polish 集成后复跑：四个小程序 source guard、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、`git diff --check`。
+    - `54c807d` API 补齐 Job/job audit Prisma migration history，并增加 migration 顺序合同测试。
+33. 最新批次主集成验证已通过：API contract/test/typecheck/lint/build，小程序 interview guards/lint/typecheck/build/build:mp-weixin，企业端 typecheck/lint/build，平台端 typecheck/lint/build，`git diff --check` 和冲突标记扫描。本次平台/小程序集成后复跑：`@nuanyi/admin-web typecheck/lint/build`、小程序 interview actions/read/message/application guards、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`。本次 API schema 集成后复跑：`@nuanyi/api resume-lead-contract/test/typecheck/lint/build`、`prisma validate`、`git diff --check`。本次企业/平台集成后复跑：`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`、`git diff --check`。本次小程序 E2E polish 集成后复跑：四个小程序 source guard、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、`git diff --check`。本次 API Job migration drift 集成后复跑：`@nuanyi/api resume-lead-contract/test/typecheck/lint/build`、`prisma validate`、`git diff --check`。
 
 ## 3.1 双轨节奏
 
@@ -105,7 +106,7 @@
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小习 | `API-JOB-PRISMA-MIGRATION-DRIFT-01` | 补齐 `schema.prisma` 中 Job/job audit 相关模型对应的历史 migration，目标是空库从 migrations 重放不再因缺 `jobs` 表失败；不混 interview read adapter、写事务、RBAC/session、audit-log。 |
+| 小习 | `API-INTERVIEW-PRISMA-READ-ADAPTER-01` | 基于已落地的 Prisma schema、migration history 和 row-like mapper，实现面试/投递/线索 read repository 的真实 Prisma adapter；只做读路径，不混写事务、RBAC/session、foundation audit-log 或 DTO/状态机变更。 |
 | 小蒋 | `ENTERPRISE-INTERVIEW-REINVITE-FORM-GAP-SPEC-01` | 梳理再次邀约是否需要时间/方式/联系人等输入字段，产出 adapter/form 缺口规格和页面最小提示；不新增 API 字段、不改 shared-kernel，不假造必填契约。 |
 | 小毛 | `ADMIN-DISABILITY-CERT-REAL-AUDIT-PREP-01` | 基于当前残疾人认证审核页壳和缺口 spec，补齐平台端真实接入前的 adapter 边界、空错态和守卫准备；不抢先发明真实 API 路径/状态/权限，等待 API/shared-kernel 契约。 |
 | 小邓 | `MP-DISABILITY-CERT-ENTRY-GAP-SPEC-01` | 梳理求职者残疾人认证入口、状态展示、材料提示和真实 API 依赖，产出小程序侧接入缺口规格；不新增真实状态/DTO，不上传材料，不假造审核进度。 |
@@ -162,7 +163,7 @@
 | `LEAD-COMPLETION-REASON-DISPLAY-01` | 低 | 投递线索池状态仍只保留 `已完单`；完单原因单独存储。后续展示层按原因拼接为“已完单-已匹配成功”“已完单-取消匹配”等，不把每个完单原因拆成独立状态。 |
 | `ALIYUN-CONTACT-CENTER-RESULT-SYNC-01` | 低 | 接入阿里云云联络中心后，再根据通话/外呼结果识别“已联系、未接通、拒接”等联系结果。MVP 阶段联系结果由平台运营/客服人工跟进记录表达，不进入线索状态机。 |
 | `DISABILITY-CERTIFICATION-REAL-AUDIT-01` | 高 | 简历 P0 完成后启动。先做 API/shared-kernel 残疾人认证审核契约、材料访问、状态历史、操作日志和权限；再接平台端真实列表/详情/日志/审核动作。 |
-| `API-JOB-PRISMA-MIGRATION-DRIFT-01` | 高 | 当前 migration history 只有 `SystemHealthcheck` 初始化和 interview/application 新增表 migration，但 `schema.prisma` 已含 `Job` / job audit 模型；需补齐历史迁移，避免空库全量重放缺 `jobs` 表。 |
+| `API-POSTGRES-MIGRATION-REPLAY-VERIFY-01` | 中 | 已补 Job/job audit migration history 和顺序合同测试；有真实 Postgres/CI 后再执行完整空库 `prisma migrate deploy` 重放，并按目标库现状记录 baseline/resolved 策略。 |
 
 ## 6. 当前风险
 
