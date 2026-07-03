@@ -174,6 +174,8 @@ async function runResumeLeadPersistenceDiagnosticContract() {
       status: 'degraded',
       details: {
         provider: 'unconfigured',
+        lookupConfigured: false,
+        lookupProvider: 'unconfigured',
         safeUrlProviderConfigured: false,
         safeUrlProvider: 'unconfigured',
         controlledRouteConfigured: false,
@@ -211,6 +213,8 @@ async function runResumeLeadPersistenceDiagnosticContract() {
     status: 'degraded',
     details: {
       provider: 'unconfigured',
+      lookupConfigured: false,
+      lookupProvider: 'unconfigured',
       safeUrlProviderConfigured: false,
       safeUrlProvider: 'unconfigured',
       controlledRouteConfigured: false,
@@ -273,6 +277,8 @@ async function runMaterialAccessDiagnosticContract() {
     status: 'degraded',
     details: {
       provider: 'dev',
+      lookupConfigured: false,
+      lookupProvider: 'unconfigured',
       safeUrlProviderConfigured: false,
       safeUrlProvider: 'unconfigured',
       controlledRouteConfigured: false,
@@ -290,6 +296,8 @@ async function runMaterialAccessDiagnosticContract() {
     status: 'degraded',
     details: {
       provider: 'unconfigured',
+      lookupConfigured: false,
+      lookupProvider: 'unconfigured',
       safeUrlProviderConfigured: false,
       safeUrlProvider: 'unconfigured',
       controlledRouteConfigured: false,
@@ -300,7 +308,7 @@ async function runMaterialAccessDiagnosticContract() {
   });
 
   const diagnosticText = JSON.stringify(await unconfiguredProvider.collect());
-  for (const forbidden of ['objectKey', 'bucket', 'signedUrl', 'secret', 'internalPath', 'storageRef']) {
+  for (const forbidden of ['objectKey', 'bucket', 'signedUrl', 'secret', 'internalPath', 'storageRef', 'materialId']) {
     assert.equal(diagnosticText.includes(forbidden), false, `material access diagnostics must not include ${forbidden}`);
   }
 }
@@ -431,6 +439,8 @@ async function runMaterialAccessHealthSmokeContract() {
     status: 'degraded',
     details: {
       provider: 'unconfigured',
+      lookupConfigured: false,
+      lookupProvider: 'unconfigured',
       safeUrlProviderConfigured: false,
       safeUrlProvider: 'unconfigured',
       controlledRouteConfigured: false,
@@ -441,7 +451,7 @@ async function runMaterialAccessHealthSmokeContract() {
   });
 
   const healthText = JSON.stringify(health);
-  for (const forbidden of ['objectKey', 'bucket', 'signedUrl', 'secret', 'internalPath', 'storageRef']) {
+  for (const forbidden of ['objectKey', 'bucket', 'signedUrl', 'secret', 'internalPath', 'storageRef', 'materialId']) {
     assert.equal(healthText.includes(forbidden), false, `health diagnostics must not include ${forbidden}`);
   }
 }
