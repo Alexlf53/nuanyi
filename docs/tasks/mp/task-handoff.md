@@ -1,6 +1,6 @@
 # 小程序端开发交接
 
-更新日期：2026-07-02
+更新日期：2026-07-03
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；小程序最终完成状态仍以小邓更新本文件后的 handoff 为准。
 
@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `fix/mp-resume-edit-bottom-action-ux-20260702` |
-| 当前主线 | 小程序在线简历编辑页底部操作区与字段排版 UX 收口 |
-| 当前任务 | `MP-RESUME-EDIT-BOTTOM-ACTION-UX-01` |
-| 任务状态 | 已完成并按用户截图反馈二次修正：从最新 `origin/main` `5f0a819` 新建分支；在线简历页底部操作区已收为不透明白底单行吸底栏，按钮同高同字级、主次宽度层级明确，内容底部避让已重算；字段 label/value 排版和 helper 文案保持稳定；resume edit UX source guard 已新增并覆盖白底遮挡、单行按钮、大字模式不堆叠；完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 当前分支 | `chore/mp-resume-mvp-freeze-gate-20260703` |
+| 当前主线 | 小程序简历 MVP 收尾冻结闸口 |
+| 当前任务 | `MP-RESUME-MVP-FREEZE-GATE-01` |
+| 任务状态 | 已完成：已从最新 `origin/main` `98bbcbc` 新建冻结闸口分支；巡检主仓 `apps/mp` 当前在线简历、投递、记录、面试动作/展示边界，确认主仓已是卡片化简历 MVP 形态：顶部资料卡为 `编辑` 文本入口，无重复个人信息卡、无底部按钮遮挡/重叠、无首页 inline 表单；投递/记录/面试动作仍走 adapter/facade，页面不直连 API；小程序不展示平台线索池四态，不出现 `no_show/爽约/已爽约`；已补冻结 source guard 和 handoff；完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,129 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-RESUME-MVP-FREEZE-GATE-01 小程序简历 MVP 收尾冻结闸口
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+在固定长期工位 `/Users/hada6/.codex/worktrees/44ee/MVP` 从最新 `origin/main` `98bbcbc` 新建分支 `chore/mp-resume-mvp-freeze-gate-20260703`，对小程序“在线简历 / 投递 / 记录 / 面试动作和展示”做 MVP 收尾冻结：
+
+1. 巡检主仓当前 `apps/mp/src/pages/resume`、resume adapter/mapper/source guards。
+2. 巡检投递记录、投递详情、面试通知/动作相关 adapter/page/source guard。
+3. 只允许安全、最小主仓差异补齐；旧 `.worktrees/codex/mp-job-flow` 只作为验收参考，不整枝合入。
+4. 更新 handoff 并重建 `apps/mp/dist/build/mp-weixin`。
+
+边界：
+
+1. 不改 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
+2. 不新增状态机，不接残疾人认证真实 API。
+3. 页面不得直接 `uni.request` 或拼 `/api/v1`。
+4. 不展示平台线索池状态：`待分配/待跟进/跟进中/已完单`。
+5. 不出现 `no_show/爽约/已爽约`。
+6. 禁止批量删除文件/目录。
+
+### 2. 巡检结果和实际改动
+
+巡检结论：
+
+1. `apps/mp/src/pages/resume/index.vue`
+   - 当前主仓已是卡片化在线简历 MVP 形态：顶部个人资料卡右侧为 `编辑` 文本按钮。
+   - 无重复 `个人信息` 摘要卡；无首页 inline 输入框；无底部保存草稿栏；无按钮遮挡/重叠风险。
+   - 首页仅展示 `个人优势`、`工作经历`、`教育经历`、`技能` 卡片和对应编辑/新增入口。
+2. `apps/mp/src/pages/resume/edit.vue`
+   - 当前为 section 驱动的编辑/新增占位页，覆盖 `basic / advantage / work / education / skills`。
+   - 工作经历新增页保留 MVP 字段列表：公司名称、所在行业、在职时间、职位名称、工作内容等。
+3. 投递/记录/面试
+   - 投递详情页面试动作只在 `pending_confirmation` 展示接受/拒绝按钮，提交中禁用重复点击。
+   - 成功后通过 adapter 刷新面试 read 数据并更新记录/详情展示。
+   - 记录页只展示求职者侧投递/面试进展，不展示平台线索池状态。
+4. 消息/面试
+   - 消息页/浮层不接真实消息已读，不伪造已读状态。
+   - 面试状态展示沿用九态，不展示 `no_show/爽约/已爽约`。
+
+实际改动：
+
+1. `apps/mp/scripts/verify-miniapp-resume-edit-ux-source.ts`
+   - 将旧“底部 action bar 表单页”守卫更新为当前 MVP 卡片化简历页守卫。
+   - 锁住：顶部 `编辑` 文本按钮、无重复个人信息卡、无底部保存栏、无首页输入控件、只保留个人优势/工作/教育/技能卡片、工作/教育新增入口、`+` 居中、页面不直连 API、不展示平台线索池状态和 no-show 口径。
+2. `apps/mp/scripts/verify-miniapp-resume-mvp-freeze-source.ts`
+   - 新增冻结闸口 source guard，串联扫描简历、投递校验、投递详情、记录页、消息页、面试展示组件和相关 adapter。
+   - 锁住页面/组件不直连 API、不拼 `/api/v1`、不展示平台线索池四态、不出现 no-show 口径、面试动作仅 `pending_confirmation` 可见、提交中禁用并刷新数据。
+3. `docs/tasks/mp/task-handoff.md`
+   - 顶部摘要更新为本轮冻结闸口状态。
+
+未触碰：
+
+```text
+apps/api
+apps/enterprise-web
+apps/admin-web
+packages/shared-kernel
+prisma
+根依赖
+lockfile
+```
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+```
+
+结果：全部 miniapp source guard 通过，包含本轮新增/更新的：
+
+```text
+apps/mp/scripts/verify-miniapp-resume-edit-ux-source.ts
+apps/mp/scripts/verify-miniapp-resume-mvp-freeze-source.ts
+```
+
+继续执行并通过：
+
+```bash
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：通过。`build` / `build:mp-weixin` 仍有 uni 统计 2.0 和 Sass legacy JS API deprecation warning，未阻断。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 09:42:56 CST
+```
+
+### 4. 风险和后续
+
+P0 阻断：
+
+```text
+暂无。
+```
+
+非阻断债务：
+
+1. `resume/edit.vue` 仍是 section 驱动的编辑/新增占位页，完整字段级保存 API 接入待后续契约任务。
+2. 简历个人优势、工作经历、教育经历、技能的复杂编辑仍需后续接真实保存 DTO 和字段校验。
+3. `miniapp-interview-status.ts` 在小程序 adapter 层镜像 shared-kernel 面试九态，当前因 mp 包未直接依赖 shared-kernel；后续可在依赖边界稳定后改为直接消费共享 meta。
 
 ## MP-RESUME-EDIT-BOTTOM-ACTION-UX-01 在线简历编辑底部操作区 UX 收口
 
