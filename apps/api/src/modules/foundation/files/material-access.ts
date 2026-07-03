@@ -24,6 +24,8 @@ export const MATERIAL_ACCESS_ROUTE_PROVIDER_DIAGNOSTIC: MaterialAccessRouteProvi
 
 export interface MaterialAccessDiagnostic {
   provider: MaterialAccessProvider;
+  lookupConfigured: boolean;
+  lookupProvider: 'configured' | 'unconfigured';
   safeUrlProviderConfigured: boolean;
   safeUrlProvider: 'unconfigured';
   controlledRouteConfigured: boolean;
@@ -34,12 +36,16 @@ export interface MaterialAccessDiagnostic {
 
 export function createMaterialAccessDiagnostic(input: {
   provider?: MaterialAccessProvider;
+  lookupConfigured?: boolean;
 } = {}): MaterialAccessDiagnostic {
   const provider = input.provider ?? 'unconfigured';
+  const lookupConfigured = input.lookupConfigured ?? false;
 
   if (provider === 'dev') {
     return {
       provider,
+      lookupConfigured,
+      lookupProvider: lookupConfigured ? 'configured' : 'unconfigured',
       safeUrlProviderConfigured: false,
       safeUrlProvider: 'unconfigured',
       controlledRouteConfigured: false,
@@ -51,6 +57,8 @@ export function createMaterialAccessDiagnostic(input: {
 
   return {
     provider,
+    lookupConfigured,
+    lookupProvider: lookupConfigured ? 'configured' : 'unconfigured',
     safeUrlProviderConfigured: false,
     safeUrlProvider: 'unconfigured',
     controlledRouteConfigured: false,
