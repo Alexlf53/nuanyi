@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端组件化小分支：Tab 数量统计与表格操作行 |
 | 当前任务 | ADMIN-TAB-COUNT-COMPONENT-01 / ADMIN-TABLE-ACTION-ROW-COMPONENT-01 / ADMIN-TAB-ACTION-GUARD-HANDOFF-01 |
-| 任务状态 | 已完成代码、guard、handoff、验证和 3003 重启探活，待提交 |
+| 任务状态 | 已提交 `a4810aa`，worktree clean，等待老梁合入 main |
 
 ## ADMIN-TAB-COUNT-COMPONENT-01 / ADMIN-TABLE-ACTION-ROW-COMPONENT-01 / ADMIN-TAB-ACTION-GUARD-HANDOFF-01
 
@@ -83,7 +83,7 @@ git diff --check
 2. 设置页/风控页/Dashboard 的操作按钮可作为下一轮轻量收敛；当前仍受 `AdminTableActionRow` 和全局无 icon guard 保护。
 3. 下一步建议：`ADMIN-SETTINGS-RISK-ACTION-BUTTON-ADOPTION-01` 或继续抽 `SafeMaterialPreview`，等待 API 文件访问契约后再启用真实材料预览。
 
-Git 状态：本轮改动待提交；提交后保持分支 clean，等待合入主线。
+Git 状态：分支 clean，已提交，不 push，等待合入主线。
 
 ## ADMIN-AUDIT-DRAWER-COMPONENT-01 / ADMIN-AUDIT-DRAWER-GUARD-01 / ADMIN-AUDIT-DRAWER-HANDOFF-01
 
