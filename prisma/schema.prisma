@@ -264,3 +264,83 @@ model ApplicationLeadFollowRecord {
   @@index([operatorId, createdAt(sort: Desc)])
   @@map("application_lead_follow_records")
 }
+
+model DisabilityCertificationApplication {
+  id                      String                                 @id @default(cuid())
+  auditTaskId             String                                 @unique
+  auditType               String
+  userId                  String
+  applicantName           String?
+  applicantMobile         String?
+  applicantMobileMasked   String?
+  applicantRealName       String?
+  disabilityType          String
+  disabilityLevel         String?
+  certificateNumber       String
+  certificateNumberMasked String
+  certificateValidFrom    DateTime?
+  certificateValidTo      DateTime?
+  status                  String
+  rejectReason            String?
+  submittedAt             DateTime
+  reviewedAt              DateTime?
+  latestUpdatedAt         DateTime
+  reviewerId              String?
+  riskResult              String?
+  createdAt               DateTime                               @default(now())
+  updatedAt               DateTime                               @updatedAt
+  materials               DisabilityCertificationMaterial[]
+  statusHistory           DisabilityCertificationStatusHistory[]
+  operationLogs           DisabilityCertificationOperationLog[]
+
+  @@index([auditType, status, latestUpdatedAt(sort: Desc)])
+  @@index([userId, latestUpdatedAt(sort: Desc)])
+  @@index([reviewerId, reviewedAt(sort: Desc)])
+  @@map("disability_certification_applications")
+}
+
+model DisabilityCertificationMaterial {
+  id              String                             @id @default(cuid())
+  applicationId   String
+  fileName        String
+  fileUrl         String
+  mimeType        String?
+  fileSize        Int?
+  storageProvider String?
+  storageRef      String?
+  uploadedAt      DateTime
+  createdAt       DateTime                           @default(now())
+  application     DisabilityCertificationApplication @relation(fields: [applicationId], references: [id])
+
+  @@index([applicationId, uploadedAt(sort: Desc)])
+  @@map("disability_certification_materials")
+}
+
+model DisabilityCertificationStatusHistory {
+  id            String                             @id @default(cuid())
+  applicationId String
+  fromStatus    String?
+  toStatus      String
+  operatorId    String?
+  remark        String?
+  createdAt     DateTime                           @default(now())
+  application   DisabilityCertificationApplication @relation(fields: [applicationId], references: [id])
+
+  @@index([applicationId, createdAt(sort: Desc)])
+  @@index([toStatus, createdAt(sort: Desc)])
+  @@map("disability_certification_status_histories")
+}
+
+model DisabilityCertificationOperationLog {
+  id            String                             @id @default(cuid())
+  applicationId String
+  operation     String
+  operatorId    String?
+  remark        String?
+  createdAt     DateTime                           @default(now())
+  application   DisabilityCertificationApplication @relation(fields: [applicationId], references: [id])
+
+  @@index([applicationId, createdAt(sort: Desc)])
+  @@index([operatorId, createdAt(sort: Desc)])
+  @@map("disability_certification_operation_logs")
+}
