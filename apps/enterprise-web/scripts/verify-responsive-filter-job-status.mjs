@@ -53,7 +53,7 @@ for (const requiredToken of [
   'grid-template-columns: repeat(2, minmax(0, 1fr));',
   'grid-template-columns: 1fr;',
   '.enterprise-filter-item-wide {\n  min-width: 0;\n  grid-column: span 1;\n}',
-  '.enterprise-filter-actions {\n  min-width: 0;\n  grid-column: span 1;\n  align-self: end;\n}',
+  '.enterprise-filter-actions {\n  min-width: 0;\n  grid-column: -2 / -1;\n  align-self: end;\n}',
   '.enterprise-filter-actions .ant-form-item-control-input-content {\n  display: flex;\n  justify-content: flex-end;\n}',
   '.enterprise-filter-actions .ant-space,\n.enterprise-filter-actions .ant-space-compact {\n  flex-wrap: wrap;\n  justify-content: flex-end;\n}',
 ]) {
