@@ -8,9 +8,12 @@ import {
 import { HealthController } from '../src/modules/foundation/health/health.controller';
 import {
   createResumeLeadPersistenceDiagnosticProvider,
+  createSessionSourceDiagnosticProvider,
   createRootDiagnosticProviders,
   RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
+  SESSION_SOURCE_DIAGNOSTIC_KEY,
 } from '../src/app.diagnostics';
+import { createSessionSourceDiagnostic } from '../src/modules/foundation/auth/session-adapter';
 import {
   listTypeScriptFiles,
   readWorkspaceDirectory,
@@ -133,8 +136,9 @@ async function runResumeLeadPersistenceDiagnosticContract() {
       writeProvider: 'prisma',
       readFallbackReason: 'read Prisma delegates are incomplete',
     },
+    sessionSource: createSessionSourceDiagnostic({ mode: 'auto' }),
   });
-  assert.equal(rootProviders.length, 1);
+  assert.equal(rootProviders.length, 2);
 
   const registry = createDiagnosticRegistry(rootProviders);
   const rootItems = await registry.collect();
@@ -150,6 +154,18 @@ async function runResumeLeadPersistenceDiagnosticContract() {
         readFallbackReason: 'read Prisma delegates are incomplete',
       },
     },
+    {
+      key: SESSION_SOURCE_DIAGNOSTIC_KEY,
+      status: 'degraded',
+      details: {
+        mode: 'auto',
+        adapter: 'header',
+        source: 'header',
+        fallbackEnabled: true,
+        realSessionEnabled: false,
+        reason: 'auto mode uses header fallback until real session source is configured',
+      },
+    },
   ]);
   assertDiagnosticItemShape(rootItems[0] as DiagnosticItem, {
     key: RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
@@ -160,6 +176,63 @@ async function runResumeLeadPersistenceDiagnosticContract() {
       readProvider: 'memory',
       writeProvider: 'prisma',
       readFallbackReason: 'read Prisma delegates are incomplete',
+    },
+  });
+  assertDiagnosticItemShape(rootItems[1] as DiagnosticItem, {
+    key: SESSION_SOURCE_DIAGNOSTIC_KEY,
+    status: 'degraded',
+    details: {
+      mode: 'auto',
+      adapter: 'header',
+      source: 'header',
+      fallbackEnabled: true,
+      realSessionEnabled: false,
+      reason: 'auto mode uses header fallback until real session source is configured',
+    },
+  });
+}
+
+async function runSessionSourceDiagnosticContract() {
+  const autoProvider = createSessionSourceDiagnosticProvider(createSessionSourceDiagnostic({ mode: 'auto' }));
+  const autoItem = await autoProvider.collect();
+  assertDiagnosticItemShape(autoItem, {
+    key: SESSION_SOURCE_DIAGNOSTIC_KEY,
+    status: 'degraded',
+    details: {
+      mode: 'auto',
+      adapter: 'header',
+      source: 'header',
+      fallbackEnabled: true,
+      realSessionEnabled: false,
+      reason: 'auto mode uses header fallback until real session source is configured',
+    },
+  });
+
+  const headerProvider = createSessionSourceDiagnosticProvider(createSessionSourceDiagnostic({ mode: 'header' }));
+  assertDiagnosticItemShape(await headerProvider.collect(), {
+    key: SESSION_SOURCE_DIAGNOSTIC_KEY,
+    status: 'degraded',
+    details: {
+      mode: 'header',
+      adapter: 'header',
+      source: 'header',
+      fallbackEnabled: true,
+      realSessionEnabled: false,
+      reason: 'header mode explicitly enables dev/test session fallback',
+    },
+  });
+
+  const realProvider = createSessionSourceDiagnosticProvider(createSessionSourceDiagnostic({ mode: 'real' }));
+  assertDiagnosticItemShape(await realProvider.collect(), {
+    key: SESSION_SOURCE_DIAGNOSTIC_KEY,
+    status: 'failed',
+    details: {
+      mode: 'real',
+      adapter: 'header',
+      source: 'unconfigured',
+      fallbackEnabled: false,
+      realSessionEnabled: false,
+      reason: 'real session source is not configured yet',
     },
   });
 }
@@ -180,6 +253,7 @@ function runFoundationDependencyContract() {
   assert.equal(healthControllerSource.includes('../domain'), false);
   assert.equal(healthControllerSource.includes('DIAGNOSTIC_REGISTRY'), true);
   assert.equal(appDiagnosticsSource.includes('./modules/domain/applications'), true);
+  assert.equal(appDiagnosticsSource.includes('./modules/foundation/auth/session-adapter'), true);
   assert.equal(appModuleSource.includes('DiagnosticsModule'), true);
   assert.equal(appModuleSource.includes('ROOT_DIAGNOSTIC_PROVIDERS'), true);
   assert.equal(appModuleSource.includes('ROOT_DIAGNOSTIC_REGISTRY'), true);
@@ -267,6 +341,7 @@ async function runHealthCompatibilityContract() {
 async function main() {
   await runRegistryContract();
   await runResumeLeadPersistenceDiagnosticContract();
+  await runSessionSourceDiagnosticContract();
   runFoundationDependencyContract();
   await runHealthCompatibilityContract();
   console.log('foundation diagnostics contract passed');

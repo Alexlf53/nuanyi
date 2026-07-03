@@ -10,6 +10,7 @@ import { InterviewsDomainModule } from './modules/domain/interviews/interviews.m
 import { JobsDomainModule } from './modules/domain/jobs/jobs.module';
 import { LeadsDomainModule } from './modules/domain/leads/leads.module';
 import { ConfigModule } from './modules/foundation/config/config.module';
+import { AuthModule } from './modules/foundation/auth/auth.module';
 import { DatabaseModule } from './modules/foundation/database/database.module';
 import { DiagnosticsModule } from './modules/foundation/diagnostics';
 import { HealthController } from './modules/foundation/health/health.controller';
@@ -18,6 +19,7 @@ import { ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY } from './app.diagn
 @Module({
   imports: [
     ConfigModule,
+    AuthModule,
     DatabaseModule,
     DiagnosticsModule,
     JobsDomainModule,

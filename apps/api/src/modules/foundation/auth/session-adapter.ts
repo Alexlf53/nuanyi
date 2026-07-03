@@ -9,6 +9,20 @@ import {
 import { RequestActor, RequestContext, createRequestContext } from './request-context';
 
 export const SESSION_ADAPTER = Symbol('SESSION_ADAPTER');
+export const SESSION_SOURCE_DIAGNOSTIC = Symbol('SESSION_SOURCE_DIAGNOSTIC');
+export const SESSION_SOURCE_MODE_ENV = 'NUNYI_API_SESSION_SOURCE_MODE';
+
+export type SessionSourceMode = 'auto' | 'header' | 'real';
+export type SessionSourceName = 'header' | 'unconfigured';
+
+export interface SessionSourceDiagnostic {
+  mode: SessionSourceMode;
+  adapter: 'header';
+  source: SessionSourceName;
+  fallbackEnabled: boolean;
+  realSessionEnabled: boolean;
+  reason: string;
+}
 
 export interface AdminSessionRecord {
   accountId: string;
@@ -37,6 +51,50 @@ export interface SessionAdapterPort {
   resolveAdmin(headers: { accountId?: string }): AdminSessionRecord | null;
   resolveEnterprise(headers: { companyId?: string; accountId?: string }): EnterpriseSessionRecord | null;
   resolveMiniapp(headers: { userId?: string }): MiniappSessionRecord | null;
+}
+
+export function resolveSessionSourceMode(rawValue: string | undefined = process.env[SESSION_SOURCE_MODE_ENV]): SessionSourceMode {
+  const value = rawValue?.trim();
+
+  if (!value) {
+    return 'auto';
+  }
+
+  if (value === 'auto' || value === 'header' || value === 'real') {
+    return value;
+  }
+
+  throw new Error(`Unsupported ${SESSION_SOURCE_MODE_ENV}: ${value}`);
+}
+
+export function createSessionSourceDiagnostic(input: { mode?: SessionSourceMode } = {}): SessionSourceDiagnostic {
+  const mode = input.mode ?? resolveSessionSourceMode();
+
+  if (mode === 'real') {
+    return {
+      mode,
+      adapter: 'header',
+      source: 'unconfigured',
+      fallbackEnabled: false,
+      realSessionEnabled: false,
+      reason: 'real session source is not configured yet',
+    };
+  }
+
+  return {
+    mode,
+    adapter: 'header',
+    source: 'header',
+    fallbackEnabled: true,
+    realSessionEnabled: false,
+    reason: mode === 'header'
+      ? 'header mode explicitly enables dev/test session fallback'
+      : 'auto mode uses header fallback until real session source is configured',
+  };
+}
+
+export function createSessionAdapterForMode(mode: SessionSourceMode = resolveSessionSourceMode()): SessionAdapterPort {
+  return mode === 'real' ? new UnconfiguredSessionAdapter() : new HeaderSessionAdapter();
 }
 
 @Injectable()
@@ -126,5 +184,19 @@ export class HeaderSessionAdapter implements SessionAdapterPort {
         source: 'miniapp',
       }),
     };
+  }
+}
+
+export class UnconfiguredSessionAdapter implements SessionAdapterPort {
+  resolveAdmin(): AdminSessionRecord | null {
+    return null;
+  }
+
+  resolveEnterprise(): EnterpriseSessionRecord | null {
+    return null;
+  }
+
+  resolveMiniapp(): MiniappSessionRecord | null {
+    return null;
   }
 }

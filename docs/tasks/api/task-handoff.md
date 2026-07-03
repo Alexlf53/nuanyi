@@ -14,8 +14,123 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
-| 当前任务 | API-REAL-SESSION-ADAPTER-01 / API-RBAC-PERMISSION-MAPPING-GUARD-01 / API-REAL-SESSION-HANDOFF-01 |
-| 任务状态 | 已完成 foundation auth 真实 session adapter seam、三端 dev/test header fallback 收口和权限码来源 guard；等待老梁合入后重启 API 3001 |
+| 当前任务 | API-SESSION-SOURCE-MODE-01 / API-SESSION-DIAGNOSTICS-GUARD-01 / API-SESSION-MODE-HANDOFF-01 |
+| 任务状态 | 已完成显式 session source mode、health-safe diagnostics 和 session/RBAC guard；等待老梁合入后重启 API 3001 |
+
+## 本轮交接：Session Source Mode、Diagnostics Guard 与下一步真实来源拆分（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`fix/api-session-source-mode-20260703`
+- 基线：本地 `main=619f1c6`，已包含 `02ac6c8 feat(api): add real session adapter seam` 的主线集成
+
+公共底座判断：本轮涉及登录/session/RBAC 可诊断边界，属于公共底座后台基础层。未新增权限码、DTO、状态机或流程；未接真实 JWT/cookie/第三方登录；未引入密钥；未改三端页面；未改 Prisma schema/migration；未批量删除文件，未推送。
+
+### 本轮改动
+
+Session source mode：
+
+- 更新 `apps/api/src/modules/foundation/auth/session-adapter.ts`
+  - 新增显式环境变量：`NUNYI_API_SESSION_SOURCE_MODE=auto|header|real`。
+  - `auto`：默认模式，保持当前验收行为，使用 header fallback，但 diagnostics 标记为 degraded 并说明仍是 fallback。
+  - `header`：显式 dev/test header fallback，仍使用当前三端 header：
+    - admin：`x-admin-session-account-id`
+    - enterprise：`x-enterprise-session-company-id` + `x-enterprise-session-account-id`
+    - miniapp：`x-miniapp-session-user-id`
+  - `real`：真实 session source 尚未接入时不静默 fallback 到 header，当前返回无 session；调用方仍走现有结构化 401。
+  - 非法值如 `jwt` 会在 provider factory 解析时报错，避免生产误配被当作可用登录。
+- 更新 `apps/api/src/modules/foundation/auth/auth.module.ts`
+  - `SESSION_ADAPTER` 通过 `createSessionAdapterForMode(resolveSessionSourceMode())` 生成。
+  - 新增并导出 `SESSION_SOURCE_DIAGNOSTIC`，供 root diagnostics 聚合。
+  - controller request/response shape 未变，业务 app service 不感知 mode。
+
+Diagnostics：
+
+- 更新 `apps/api/src/app.diagnostics.ts`
+  - 新增 `auth.sessionSource` diagnostic provider。
+  - 输出字段只包含：`mode`、`adapter`、`source`、`fallbackEnabled`、`realSessionEnabled`、`reason`。
+  - 不输出 token、session secret、权限配置或内部角色表。
+- 更新 `apps/api/src/app.module.ts`
+  - root composition import `AuthModule`，让 `SESSION_SOURCE_DIAGNOSTIC` 进入 root diagnostics registry。
+  - health 仍只依赖 foundation diagnostics registry；`foundation/health` 不 import domain，也不直接 import auth。
+
+Guard 与测试：
+
+- 更新 `apps/api/test/rbac-session-seam-contract.test.ts`
+  - 覆盖 `auto/header/real` mode 解析。
+  - 覆盖 `auto/header` 使用 header fallback、`real` 未配置时不 fallback。
+  - 覆盖 diagnostics 不泄露 `token/sessionSecret/permissionConfig/internalRoleMap`。
+  - 保留 apps 层不得散写 raw 权限字符串 guard。
+- 更新 `apps/api/test/foundation-diagnostics-contract.test.ts`
+  - 覆盖 `auth.sessionSource` 在 `auto/header` 下 degraded，在 `real` 未配置下 failed。
+  - 覆盖 root diagnostics 同时收集 `resumeLead.persistence` 和 `auth.sessionSource`。
+  - 保留 health 旧字段兼容和 foundation dependency guard。
+
+### 已影响路径
+
+自动受影响但请求/响应 shape 不变：
+
+- 平台 admin：残疾证审核、企业入驻/职位审核等使用 `AdminSessionService` 的路径。
+- 企业端：职位、入驻等使用 `EnterpriseSessionService` 的路径。
+- 小程序：残疾证 current/submissions 等使用 `MiniappSessionService` 的路径。
+
+当前默认未配置 env 时为 `auto`，仍可用现有 header fallback；显式 `real` 用于后续真实 source 验收前的安全失败模式。
+
+### 下一步拆分
+
+1. `API-REAL-SESSION-SOURCE-01`
+   - 文件范围：`apps/api/src/modules/foundation/auth/*`、必要 root diagnostics/handoff。
+   - 输入：`SESSION_ADAPTER`、`SESSION_SOURCE_DIAGNOSTIC`、当前 mode config。
+   - 输出：接入真实 session source（内部 session store/JWT/cookie adapter 任选其一由后续公共底座判断），`real` 模式可解析 admin/enterprise/miniapp actor；`auto` 可按配置选择真实 source 或 header fallback。
+   - 验证：RBAC contract、foundation diagnostics contract、残疾证 admin/miniapp contract、企业职位/入驻 contract、API test/typecheck/lint/build、`git diff --check`。
+2. `API-RBAC-PERMISSION-MAPPING-02`
+   - 文件范围：`packages/shared-kernel/src/permissions/*` 如需补契约、`apps/api/src/modules/foundation/auth/*`、相关 app service 权限断言。
+   - 输出：平台/企业权限来源不再 hardcode 到 adapter fallback；真实 session source 提供角色/权限映射，不允许 apps 层 raw 权限字符串。
+   - 验证：RBAC source guard、权限 contract、如触碰 shared-kernel 跑 shared-kernel typecheck/lint/build。
+3. `API-SESSION-HEALTH-SMOKE-01`
+   - 文件范围：API smoke doc/script、foundation diagnostics contract。
+   - 输出：本地 3001 smoke 能确认 `auth.sessionSource` 在 `auto/header/real` 下的 health-safe 输出；不泄露 session/token。
+   - 验证：foundation diagnostics contract、health smoke、API test/typecheck/lint/build。
+
+### 本轮验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-miniapp-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-audit-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本轮未触碰 shared-kernel，故不跑 shared-kernel 三件套。
+
+### 风险与服务状态
+
+P0 阻断：未发现。默认 `auto` 不改变当前验收 header fallback；显式 `real` 由于真实 source 尚未接入，会返回结构化 401，不会误用 header fallback。
+
+已知风险：
+
+- 真实 JWT/cookie/session store 未接，`real` 模式当前用于安全失败与诊断，不可作为生产登录上线。
+- `auto/header` 仍是 dev/test header fallback；合入后 health diagnostics 会明确标记 degraded。
+- 当前权限映射仍使用 shared-kernel preset，真实 RBAC 配置来源拆后续。
+
+服务状态：
+
+- 本轮改 API runtime auth provider 与 health diagnostics。老梁合入 main 后建议重启 API 3001，并验证：
+  - `GET http://127.0.0.1:3001/api/v1/health` 返回旧字段 `ok/service/sampleStatus`，并 additive 包含 `diagnostics[].key='auth.sessionSource'`。
+  - 默认未设置 `NUNYI_API_SESSION_SOURCE_MODE` 时，现有三端 header fallback 仍可用。
+  - 如显式设置 `NUNYI_API_SESSION_SOURCE_MODE=real`，缺真实 source 时业务路径返回结构化 401，health 中 `auth.sessionSource.status='failed'`。
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `fix/api-session-source-mode-20260703` 且无未提交文件。
 
 ## 本轮交接：真实 Session Adapter Seam 与权限映射 Guard（2026-07-03）
 
