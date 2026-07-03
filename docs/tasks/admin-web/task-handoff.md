@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 11:55 CST
+更新日期：2026-07-03 11:58 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,69 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 残疾证真实 API 最终验收与全局 UI 冻结 |
-| 当前任务 | ADMIN-DISABILITY-AUDIT-ACCEPTANCE-FINAL-01 / ADMIN-AUDIT-DRAWER-ACTION-FREEZE-02 / ADMIN-GLOBAL-BREADCRUMB-SEARCH-POLISH-04 |
-| 任务状态 | 已提交 `617f958 fix(admin-web): finalize disability audit acceptance`，worktree clean，等待老梁合入 main |
+| 当前主线 | 残疾证审核生产化 readiness 与平台 UI 债务登记 |
+| 当前任务 | ADMIN-DISABILITY-AUDIT-PRODUCTION-READINESS-01 / ADMIN-AUDIT-PAGES-FINAL-SERVICE-SMOKE-01 / ADMIN-UI-QUALITY-DEBT-REGISTER-01 |
+| 任务状态 | 已完成代码与 handoff，验证通过并重启 3003，待提交 |
+
+## ADMIN-DISABILITY-AUDIT-PRODUCTION-READINESS-01 / ADMIN-AUDIT-PAGES-FINAL-SERVICE-SMOKE-01 / ADMIN-UI-QUALITY-DEBT-REGISTER-01
+
+任务：残疾证审核页生产化前 CR、审核页最终服务 smoke、平台端剩余 UI/组件化债务登记。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+本轮改动：
+
+1. 残疾证审核生产化小修：
+   - `disability-certification-audit-api.ts` 的状态 badge 描述从历史 mock shell 文案改为真实审核任务文案，避免真实 API 页面继续显示“页面壳 mock 状态”。
+   - 残疾证审核 `approve/reject` 写动作不再使用 dev fallback；真实 API 失败时页面展示中文安全错误，不伪造审核成功。
+   - 读接口仍保留开发环境显式 fallback，生产环境不启用 fallback。
+2. 安全/边界 guard：
+   - `disability-certification-audit.typecheck.ts` 补强写动作守卫：通过/驳回必须调用真实 review API，禁止 fallback 到 mock success。
+   - 补强材料边界守卫：mapper 只允许暴露文件名等元数据，禁止把 `fileUrl`、object key、signed URL、secret 等材料访问数据进入页面 view model。
+   - 继续守住页面不直接 `fetch`、不硬编码审核状态机、按钮可用性由集中 policy 计算、错误提示不透出后端原始错误。
+3. 平台端 UI/组件化债务登记：
+   - P1：三审核详情/审核抽屉继续组件化，沉淀统一 `AuditReviewDrawer` / footer action policy，减少职位/企业/残疾证各自维护 loading/disabled 的风险。
+   - P1：统一 SearchCard / FilterCard API，收敛 `admin-list-filter-row`、线索筛选 grid、设置页 FilterCard 的配置入口。
+   - P1：统一 TabCount 统计来源约定，明确 API `statusCounts` 优先、adapter 本地计算只作无 count 契约时的临时策略。
+   - P1：残疾证材料安全预览/下载入口等待 API 文件访问契约，必须使用短期授权/审计留痕，不允许直出 URL/object key。
+   - P2：字段字典同步机制，残疾类别/等级、审核状态、薪资等跨端字段后续应从 shared-kernel/API export surface 统一消费，减少端内镜像类型。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和 guard，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`28820`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. 探活方式：Node 内置 `fetch` 读取 HTTP 状态。
+7. `/audit/disability-certifications` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/audit/job-postings` HTTP 200：通过。
+10. `/audit/company-onboarding/audit-company-1` HTTP 200：通过。
+11. `/leads` HTTP 200：通过。
+12. `/settings/configs` HTTP 200：通过。
+
+风险/说明：
+
+1. 残疾证材料访问仍没有生产化预览/下载入口；必须等待 API 文件访问契约、权限校验和操作留痕后再启用。
+2. shared-kernel 顶层导出暂未暴露残疾证审核 DTO 类型；平台端仍以本地镜像类型消费同名字段，后续应替换为 type import。
+3. 当前服务 smoke 覆盖页面级 HTTP 200；详情页/日志/状态历史入口的接口级真实数据一致性仍依赖 API 3001 运行和真实任务数据。
+
+Git 状态：本轮改动待提交；提交后保持分支 clean，等待合入主线。
 
 ## ADMIN-DISABILITY-AUDIT-ACCEPTANCE-FINAL-01 / ADMIN-AUDIT-DRAWER-ACTION-FREEZE-02 / ADMIN-GLOBAL-BREADCRUMB-SEARCH-POLISH-04
 

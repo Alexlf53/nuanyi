@@ -143,6 +143,23 @@ if (!adapterSource.includes('canReviewDisabilityCertificationAudit(detail)')) {
 }
 
 [
+  'async approve(certificationId) {',
+  'async reject(certificationId) {',
+].forEach((actionSignature) => {
+  const actionStart = adapterSource.indexOf(actionSignature);
+  const actionEnd = actionStart >= 0 ? adapterSource.indexOf('\n  },', actionStart) : -1;
+  const actionSource = actionStart >= 0 && actionEnd >= 0 ? adapterSource.slice(actionStart, actionEnd) : '';
+
+  if (!actionSource.includes('requestJson<DisabilityCertificationAuditActionResultDto>')) {
+    throw new Error(`Disability certification write action must call the real API: ${actionSignature}`);
+  }
+
+  if (actionSource.includes('withDevFallback') || actionSource.includes('devFallbackDisabilityCertificationAuditApi')) {
+    throw new Error(`Disability certification write action must not fallback to mock success: ${actionSignature}`);
+  }
+});
+
+[
   'getDisabilityCertificationReviewActionState(row, reviewingCertificationId)',
   'getDisabilityCertificationReviewActionState(detail, reviewingCertificationId)',
 ].forEach((requiredToken) => {
@@ -329,6 +346,19 @@ if (mappedDetail.materialFileName !== 'disability-certificate.png' || mappedDeta
   throw new Error('Disability certification detail mapper must expose material metadata without exposing URL.');
 }
 
+const serializedMappedDetail = JSON.stringify(mappedDetail);
+[
+  'https://assets.example.com',
+  'fileUrl',
+  'objectKey',
+  'signedUrl',
+  'secret',
+].forEach((forbiddenToken) => {
+  if (serializedMappedDetail.includes(forbiddenToken)) {
+    throw new Error(`Disability certification detail mapper must not expose material access data: ${forbiddenToken}`);
+  }
+});
+
 const mappedLogs = mapLogDetailForDisplay(
   apiDetail.auditTaskId,
   {
@@ -383,13 +413,9 @@ if (serializedDetail.includes('身份证号') || !firstDetail.maskedCertificateN
   throw new Error('Disability certification shell must only expose masked certificate fields.');
 }
 
-const approvedDetail = await disabilityCertificationAuditApi.approve(firstDetail.key);
-if (approvedDetail.status !== 'approved') {
-  throw new Error('Disability certification pending review row must be approvable through the adapter.');
-}
-
-if (canReviewDisabilityCertificationAudit(approvedDetail)) {
-  throw new Error('Disability certification approved task must not stay reviewable after adapter action.');
+const approvedPolicyDetail = { ...firstDetail, status: 'approved' as const };
+if (canReviewDisabilityCertificationAudit(approvedPolicyDetail)) {
+  throw new Error('Disability certification approved task must not stay reviewable after real API action refresh.');
 }
 
 const rejectedRows = (await disabilityCertificationAuditApi.list({ status: 'rejected' })).rows;
