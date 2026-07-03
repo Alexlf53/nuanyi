@@ -41,6 +41,18 @@ const leadPoolMapperSource = readFileSync(new URL('./lead-pool-mapper.ts', impor
 const leadPoolApiClientSource = readFileSync(new URL('./lead-pool-api-client.ts', import.meta.url), 'utf8');
 const leadPoolActionApiSource = readFileSync(new URL('./lead-pool-action-api.ts', import.meta.url), 'utf8');
 const leadPoolMockSource = readFileSync(new URL('./lead-pool-mock.ts', import.meta.url), 'utf8');
+const leadPoolRuntimeSources = {
+  'leads-page.tsx': leadsPageSource,
+  'lead-pool-contract.ts': leadPoolContractSource,
+  'lead-pool-policy.ts': leadPoolPolicySource,
+  'lead-pool-meta.ts': leadPoolMetaSource,
+  'lead-pool-mapper.ts': leadPoolMapperSource,
+  'lead-pool-action-api.ts': leadPoolActionApiSource,
+  'lead-pool-action-renderer.tsx': leadPoolActionRendererSource,
+  'lead-pool-page-config.tsx': leadPoolPageConfigSource,
+  'lead-pool-detail-panel.tsx': leadPoolDetailPanelSource,
+  'lead-pool-mock.ts': leadPoolMockSource,
+};
 
 [
   {
@@ -525,10 +537,30 @@ const requiredLeadStatuses = [
   'following',
   'completed',
 ] as const;
+const forbiddenLeadStatusTokens = [
+  'continue_processing',
+  'no_show',
+  '爽约',
+  "'new'",
+  '"new"',
+  '新线索',
+] as const;
 
 if (leadPoolWorkflowStatuses.join(',') !== requiredLeadStatuses.join(',')) {
   throw new Error('Lead pool main workflow must stay limited to pending_assignment/pending_follow/following/completed.');
 }
+
+if (!leadPoolContractSource.includes("export type LeadPoolStatus = 'pending_assignment' | 'pending_follow' | 'following' | 'completed';")) {
+  throw new Error('Lead pool status contract must stay frozen to the four MVP workflow statuses.');
+}
+
+Object.entries(leadPoolRuntimeSources).forEach(([fileName, source]) => {
+  forbiddenLeadStatusTokens.forEach((token) => {
+    if (source.includes(token)) {
+      throw new Error(`Lead pool MVP freeze forbids legacy/new status token in ${fileName}: ${token}`);
+    }
+  });
+});
 
 requiredLeadStatuses.forEach((status) => {
   if (!leadStatusLabelMap[status] || !leadStatusBadgeMetaMap[status]) {
@@ -599,6 +631,10 @@ if (!rows.every((row) => requiredLeadStatuses.includes(row.leadStatus))) {
 
 if (!rows.some((row) => row.isResumeSlaOverdue && row.applicationStatus === ApplicationStatus.Viewed)) {
   throw new Error('Lead pool mock rows must include a resume matching SLA overdue preview.');
+}
+
+if (!rows.some((row) => row.isResumeSlaOverdue && row.leadStatus === 'following')) {
+  throw new Error('Lead pool SLA overdue preview must not create a separate lead status.');
 }
 
 const mockDetails = await Promise.all(rows.map((row) => leadPoolApi.detail(row.leadId)));
@@ -705,6 +741,10 @@ if (!mappedApiLead.isResumeSlaOverdue || !isResumeMatchingSlaOverdue(Application
   throw new Error('Lead pool SLA rule must flag submitted/viewed resume matching states when duration exceeds 2 days.');
 }
 
+if (isResumeMatchingSlaOverdue(ApplicationStatus.InterviewInvited, 72)) {
+  throw new Error('Lead pool SLA display rule must only apply to submitted/viewed resume matching states.');
+}
+
 const serializedStatusLayers = JSON.stringify({
   leadStatus: mappedApiLead.leadStatus,
   applicationStatus: mappedApiLead.applicationStatus,
@@ -720,6 +760,15 @@ if (serializedStatusLayers.includes('completed_reason')) {
 
 if (JSON.stringify(mappedApiLead).includes(ApplicationStatus.ContinueProcessing)) {
   throw new Error('Lead pool mapper must not create continue_processing as a new application status.');
+}
+
+const mappedNewLeadStatus = mapApplicationLeadForDisplay({
+  leadId: 'api-lead-new',
+  leadStatus: 'new',
+  applicationStatus: 'submitted',
+}).leadStatus;
+if (mappedNewLeadStatus !== 'pending_assignment') {
+  throw new Error('Lead pool mapper must normalize legacy API new status to pending_assignment, not expose new as a main status.');
 }
 
 if (leadsPageSource.includes('runUnavailableAction') || leadsPageSource.includes('暂未接入')) {
