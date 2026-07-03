@@ -73,6 +73,7 @@ export function createMaterialAccessDiagnosticProvider(
       details: {
         provider: diagnostic.provider,
         safeUrlProviderConfigured: diagnostic.safeUrlProviderConfigured,
+        safeUrlProvider: diagnostic.safeUrlProvider,
         controlledRouteConfigured: diagnostic.controlledRouteConfigured,
         authorizationBoundary: diagnostic.authorizationBoundary,
         returnsPrivateStorageFields: diagnostic.returnsPrivateStorageFields,

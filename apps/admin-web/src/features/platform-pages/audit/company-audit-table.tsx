@@ -1,7 +1,6 @@
 'use client';
 
 import { Avatar, Empty, Popconfirm, Space, Table, Typography } from 'antd';
-import Link from 'next/link';
 import type { Key } from 'react';
 import type { ReactNode } from 'react';
 import type { ColumnsType } from 'antd/es/table';
@@ -113,7 +112,9 @@ export function CompanyAuditTable({
       width: 150,
       render: (_, record) => (
         <AdminTableActionRow>
-          <Link href={`/audit/company-onboarding/${encodeURIComponent(record.key)}`}>查看</Link>
+          <AdminTableActionButton href={`/audit/company-onboarding/${encodeURIComponent(record.key)}`}>
+            查看
+          </AdminTableActionButton>
           <AdminTableActionButton onClick={() => onLog(record)}>
             日志
           </AdminTableActionButton>
