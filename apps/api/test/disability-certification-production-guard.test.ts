@@ -20,6 +20,16 @@ function runSourceBoundaryGuard() {
   const materialAccessSource = readWorkspaceFile(
     'apps/api/src/modules/foundation/files/material-access.ts',
   );
+  const materialAccessControllerSource = readWorkspaceFile(
+    'apps/api/src/modules/foundation/files/material-access.controller.ts',
+  );
+  const materialAccessServiceSource = readWorkspaceFile(
+    'apps/api/src/modules/foundation/files/material-access.service.ts',
+  );
+  const materialAccessModuleSource = readWorkspaceFile(
+    'apps/api/src/modules/foundation/files/material-access.module.ts',
+  );
+  const appModuleSource = readWorkspaceFile('apps/api/src/app.module.ts');
   const miniappServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/miniapp/disability-certification/disability-certification.application-service.ts',
   );
@@ -70,6 +80,56 @@ function runSourceBoundaryGuard() {
     true,
     'Foundation files should own public material URL safety validation',
   );
+  assert.equal(
+    materialAccessSource.includes('MaterialAccessRouteRequest'),
+    true,
+    'Foundation files should expose a controlled material access route contract',
+  );
+  assert.equal(
+    materialAccessSource.includes("provider: 'unconfigured'"),
+    true,
+    'Controlled material access route must default to an unconfigured provider seam',
+  );
+  assert.equal(
+    materialAccessModuleSource.includes('MaterialAccessController'),
+    true,
+    'Material access module should register the controlled route controller',
+  );
+  assert.equal(
+    appModuleSource.includes('MaterialAccessModule'),
+    true,
+    'Root API module should wire the controlled material access route seam',
+  );
+  assert.equal(
+    materialAccessControllerSource.includes("@Controller('materials')"),
+    true,
+    'Controlled material access route should live under /api/v1/materials',
+  );
+  assert.equal(
+    materialAccessControllerSource.includes('AdminSessionService'),
+    true,
+    'Admin material access boundary must use the foundation admin session seam',
+  );
+  assert.equal(
+    materialAccessControllerSource.includes('MiniappSessionService'),
+    true,
+    'Miniapp material access boundary must use the foundation miniapp session seam',
+  );
+  assert.equal(
+    materialAccessControllerSource.includes('MaterialAccessService'),
+    true,
+    'Material access controller should delegate to the foundation service seam',
+  );
+  assert.equal(
+    materialAccessServiceSource.includes('createAuthHttpException') && materialAccessServiceSource.includes('403'),
+    true,
+    'Material access service must return a structured 403 while authorization/provider is unconfigured',
+  );
+  assert.equal(
+    materialAccessServiceSource.includes('MATERIAL_ACCESS_PROVIDER_UNCONFIGURED'),
+    true,
+    'Unconfigured material access must be observable through a stable error code',
+  );
   for (const source of [sharedKernelContractsSource, prismaRepositorySource]) {
     for (const forbidden of ['objectKey', 'bucket', 'signedUrl', 'internalPath']) {
       assert.equal(
@@ -91,10 +151,24 @@ function runSourceBoundaryGuard() {
   for (const [name, source] of [
     ['admin controller', adminControllerSource],
     ['miniapp controller', miniappControllerSource],
+    ['material access controller', materialAccessControllerSource],
   ] as const) {
     assert.equal(source.includes('Prisma'), false, `${name} must not import Prisma directly`);
     assert.equal(source.includes('DisabilityCertificationDomainService'), false, `${name} must go through application service`);
     assert.equal(source.includes('DisabilityCertificationRepository'), false, `${name} must not depend on repository`);
+  }
+
+  for (const [name, source] of [
+    ['material access controller', materialAccessControllerSource],
+    ['material access service', materialAccessServiceSource],
+  ] as const) {
+    for (const forbidden of ['objectKey', 'bucket', 'signedUrl', 'internalPath', 'storageRef']) {
+      assert.equal(
+        source.includes(forbidden),
+        false,
+        `${name} must not expose private material field ${forbidden}`,
+      );
+    }
   }
 
   for (const [name, source] of [
