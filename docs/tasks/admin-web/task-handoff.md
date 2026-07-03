@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端组件化小分支：设置/风控/Dashboard 操作按钮收敛 |
 | 当前任务 | ADMIN-SETTINGS-RISK-ACTION-BUTTON-ADOPTION-01 / ADMIN-ACTION-BUTTON-GUARD-02 / ADMIN-ACTION-BUTTON-HANDOFF-01 |
-| 任务状态 | 已完成代码、guard、handoff、验证和 3003 重启探活，待提交 |
+| 任务状态 | 已提交 `7f3d496`，worktree clean，等待老梁合入 main |
 
 ## ADMIN-SETTINGS-RISK-ACTION-BUTTON-ADOPTION-01 / ADMIN-ACTION-BUTTON-GUARD-02 / ADMIN-ACTION-BUTTON-HANDOFF-01
 
@@ -82,7 +82,7 @@ git diff --check
 2. 已接页面：`/dashboard`、`/risk`、`/settings/roles`、`/settings/logs`、`/settings/configs`。
 3. 下一步建议：继续抽 `SafeMaterialPreview`，或复查非列表入口的卡片/详情页导航按钮是否需要单独建立导航按钮规范。
 
-Git 状态：本轮改动待提交。
+Git 状态：分支 clean，已提交 `7f3d496`，不 push，等待合入主线。
 
 ## ADMIN-TAB-COUNT-COMPONENT-01 / ADMIN-TABLE-ACTION-ROW-COMPONENT-01 / ADMIN-TAB-ACTION-GUARD-HANDOFF-01
 
