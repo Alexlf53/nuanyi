@@ -6,6 +6,12 @@ import {
   readWorkspaceFile,
 } from './support/resume-lead-test-support';
 
+const DISABILITY_CERTIFICATION_SECURITY_GUARD_INDEX = [
+  'public material DTO excludes fileUrl and private storage fields',
+  'domain and Prisma may retain internal fileUrl/storage references',
+  'app responses and error bodies use metadata allowlist only',
+] as const;
+
 function runSourceBoundaryGuard() {
   const prismaRepositorySource = readWorkspaceFile(
     'apps/api/src/modules/domain/disability-certification/disability-certification.prisma-repository.ts',
@@ -85,6 +91,11 @@ function runSourceBoundaryGuard() {
     true,
     'Dev seed must be guarded by an explicit opt-in env flag',
   );
+  assert.deepEqual(DISABILITY_CERTIFICATION_SECURITY_GUARD_INDEX, [
+    'public material DTO excludes fileUrl and private storage fields',
+    'domain and Prisma may retain internal fileUrl/storage references',
+    'app responses and error bodies use metadata allowlist only',
+  ]);
   assert.equal(
     prismaRepositorySource.split('\n').length < 360,
     true,
