@@ -63,7 +63,7 @@ export async function fetchMiniappDisabilityCertification(
         actionText: '重试'
       },
       actionDisabled: true,
-      submitUnavailableText: '待上传材料'
+      submitUnavailableText: '暂不可提交'
     };
   }
 }
@@ -87,6 +87,6 @@ export function createDisabilityCertificationSubmitUnavailableResult(): Disabili
   return {
     available: false,
     reason: 'material_upload_pending',
-    message: '材料上传能力接入后可提交'
+    message: '未上传材料，材料上传能力接入后可提交'
   };
 }
