@@ -13,9 +13,68 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端简历 MVP 冻结后进入验收修复；当前聚焦统一筛选区 3 列等宽响应式布局，不扩新功能 |
-| 当前任务 | `ENTERPRISE-RESUME-FILTER-LAYOUT-ACCEPTANCE-01` |
-| 任务状态 | 已完成；已收口共享筛选区等宽响应式布局、验收 guard 和服务探活，等待老梁合入 |
+| 当前主线 | 企业端简历/职位验收收口；当前聚焦简历操作状态、职位列表数据态和搜索区响应式 guard，不扩新功能 |
+| 当前任务 | `ENTERPRISE-RESUME-APPLICATION-DETAIL-ACCEPTANCE-02` / `ENTERPRISE-JOBS-LIST-DATA-STATE-SMOKE-02` / `ENTERPRISE-SEARCH-FORM-RESPONSIVE-GUARD-02` |
+| 任务状态 | 已完成；已收口简历/职位验收 guard、职位 read fallback 边界和服务探活，等待老梁合入 |
+
+## 2026-07-03 `ENTERPRISE-RESUME-APPLICATION-DETAIL-ACCEPTANCE-02` / `ENTERPRISE-JOBS-LIST-DATA-STATE-SMOKE-02` / `ENTERPRISE-SEARCH-FORM-RESPONSIVE-GUARD-02`
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `fix/enterprise-resume-jobs-acceptance-20260703` 上完成简历操作状态、职位列表数据态和搜索区响应式验收守卫收口，只改 `apps/enterprise-web` 与本文档，未改 API/shared-kernel/平台端/小程序。
+
+本轮改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter.ts`
+   - 将 `shouldFallbackToMockJobs()` 显式导出给企业端 typecheck/guard 使用。
+   - 新增 `isLocalDevelopmentJobFallbackEnabled()`，职位 read fallback 仅允许在非生产环境且没有显式配置 `NEXT_PUBLIC_API_BASE_URL` / `NEXT_PUBLIC_NUANYI_API_BASE_URL` 时启用。
+   - 移除 `系统错误` 和 `职位接口请求失败：5xx` 的 broad fallback，避免真实接口错误被 mock 吞掉；本地相对 `/api/v1/enterprise/jobs` 或网络不可达仍可用于 worktree smoke fallback。
+2. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.typecheck.ts`
+   - 增加职位 fallback 边界断言：保留本地相对 API URL fallback，禁止 `系统错误` 和 5xx 进入 mock fallback。
+3. `apps/enterprise-web/scripts/verify-resume-jobs-acceptance.mjs`
+   - 新增企业端简历/职位验收 guard，并接入 `pnpm --filter @nuanyi/enterprise-web lint`。
+   - 守住：
+     - `/applications` 简历状态色：已投递/默认灰、企业已查看蓝、合适绿、不合适红。
+     - `/applications` 操作列 `fixed: 'right'`、不合适 danger、按钮无 icon、提交中 freeze。
+     - `/applications` / `/interviews` 不回流平台线索池四态、`no_show/爽约/已爽约`。
+     - `/jobs` 操作列 fixed、中文 empty/error、动作 freeze、发布按钮与 tab action row 对齐。
+     - `/jobs` fallback 只作为本地开发 API 不可达兜底，不吞真实系统错误/5xx。
+     - 企业端筛选区继续保持桌面 3 列、中屏 2 列、小屏 1 列并复用统一 filter tokens。
+4. `apps/enterprise-web/package.json`
+   - 将 `verify-resume-jobs-acceptance.mjs` 接入企业端 lint 串联 guard。
+
+覆盖页面：
+
+1. `/applications`
+2. `/interviews`
+3. `/jobs`
+4. `/jobs/new`（服务探活覆盖发布页入口）
+
+验证：
+
+1. `cd apps/enterprise-web && node ./scripts/verify-resume-jobs-acceptance.mjs`：通过，输出 `Enterprise resume/jobs acceptance guard passed.`。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含新增 `Enterprise resume/jobs acceptance guard passed.`，现有企业端 guard 全部通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/applications`、`/interviews`、`/jobs`、`/jobs/new` 等路由正常生成。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了运行时 adapter fallback 和 lint guard，已按协议重启当前 worktree enterprise-web 临时服务。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`22257`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 探活结果：
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/jobs/new`：HTTP 200
+4. 当前 3102 服务保持运行，供老梁继续验收。
+
+风险和后续：
+
+1. 职位 read fallback 当前只服务本地开发和 worktree smoke；如果真实 API 返回业务错误或 5xx，页面应展示中文错误态，不再静默 mock。
+2. 本轮只强化验收 guard 和 fallback 边界，不改简历/面试/职位状态机、不改 action payload、不新增 API。
+3. 后续新增企业端表格/筛选页面时，需要继续接入统一 `enterprise-filter-layout.ts` 与表格操作列 fixed/freeze 规则。
 
 ## 2026-07-03 `ENTERPRISE-RESUME-FILTER-LAYOUT-ACCEPTANCE-01` 企业端筛选区验收修复
 

@@ -217,6 +217,26 @@ export async function getEnterpriseJob(
   return getMockEnterpriseJob(jobId);
 }
 
+export function shouldFallbackToMockJobs(error: unknown): boolean {
+  if (!isLocalDevelopmentJobFallbackEnabled()) {
+    return false;
+  }
+
+  const rawMessage = error instanceof Error ? error.message : '';
+  const message = rawMessage.toLowerCase();
+  return (
+    message.includes('failed to fetch')
+    || message.includes('fetch failed')
+    || message.includes('econnrefused')
+    || message.includes('enotfound')
+    || message.includes('networkerror')
+    || message.includes('socket')
+    || message.includes('invalid url')
+    || message.includes('failed to parse url')
+    || message.includes('/api/v1/enterprise/jobs')
+  );
+}
+
 export async function saveEnterpriseJobDraft(
   input: EnterpriseJobDraftInput,
   sessionContext: EnterpriseJobSessionContext,
@@ -426,20 +446,8 @@ async function getMockEnterpriseJob(jobId: string): Promise<EnterpriseJobRecord>
   return { ...job };
 }
 
-function shouldFallbackToMockJobs(error: unknown): boolean {
-  const rawMessage = error instanceof Error ? error.message : '';
-  const message = rawMessage.toLowerCase();
-  return (
-    message.includes('failed to fetch')
-    || message.includes('fetch failed')
-    || message.includes('econnrefused')
-    || message.includes('enotfound')
-    || message.includes('networkerror')
-    || message.includes('socket')
-    || message.includes('invalid url')
-    || message.includes('failed to parse url')
-    || message.includes('/api/v1/enterprise/jobs')
-    || message.includes('系统错误')
-    || /职位接口请求失败：5\d\d/.test(rawMessage)
-  );
+function isLocalDevelopmentJobFallbackEnabled(): boolean {
+  return process.env.NODE_ENV !== 'production'
+    && !process.env.NEXT_PUBLIC_API_BASE_URL
+    && !process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL;
 }
