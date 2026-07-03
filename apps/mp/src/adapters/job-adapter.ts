@@ -17,17 +17,12 @@ export interface JobHomeViewModel {
 
 const emptyJobItems: JobSummary[] = [];
 
-// P0 防御性过滤，不代表正式职位状态机；真实可展示规则等待 shared-kernel/API 契约替换。
-function filterPublishedJobs(jobItems: JobSummary[]) {
-  return jobItems.filter((job) => job.publicationState === 'published');
-}
-
 function createJobHomeData(jobItems: JobSummary[]): JobHomeViewModel {
   return {
     expectations,
     activeExpectation: expectations.find((item) => item.isCurrent) ?? expectations[0],
     jobListScene: {
-      items: filterPublishedJobs(jobItems),
+      items: jobItems,
       runtimeCopy: jobHomeRuntimeCopy
     },
     selectedQuickFilter: '全部',

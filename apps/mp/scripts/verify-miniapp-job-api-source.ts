@@ -23,6 +23,11 @@ assert.match(
   /value\s*===\s*['"]mock['"]\s*\?\s*['"]mock['"]\s*:\s*['"]api['"]/,
   'job data source must default to api unless explicit mock is requested'
 );
+assert.match(
+  configSource,
+  /VITE_MP_API_BASE_URL\s*\?\?\s*['"]http:\/\/127\.0\.0\.1:3001['"]/,
+  'miniapp preview must default to the local API base URL instead of a relative request path'
+);
 
 assert.equal(
   existsSync(join(projectRoot, 'src/adapters/fixtures/jobs.fixture.ts')),
@@ -33,6 +38,8 @@ assert.equal(
 assert.doesNotMatch(fixtureIndexSource, /jobs\.fixture/, 'mp-fixture must not export local job fixture data');
 assert.doesNotMatch(adapterSource, /\bjobs\b/, 'job adapter must not import or read local job fixture jobs');
 assert.doesNotMatch(adapterSource, /publishedJobs/, 'job adapter must not keep a local publishedJobs fallback');
+assert.doesNotMatch(adapterSource, /filterPublishedJobs|publicationState\s*===\s*['"]published['"]/, 'job adapter must not re-filter API-mapped jobs with a page-local publication state rule');
+assert.match(adapterSource, /items:\s*jobItems/, 'job adapter must trust miniapp job mapper output as the displayable job list');
 assert.doesNotMatch(adapterSource, /catch\s*\{[^}]*getJobHomeData\s*\(/s, 'job list API failure must not fallback to local job data');
 assert.doesNotMatch(adapterSource, /catch\s*\{[^}]*getJobDetail\s*\(/s, 'job detail API failure must not fallback to local job data');
 assert.doesNotMatch(pagesSource, /uni\.request/, 'job pages must keep requests behind the adapter layer');
