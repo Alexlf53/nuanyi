@@ -23,7 +23,7 @@ onLoad(async () => {
 async function handleSubmit() {
   const result = await submitDisabilityCertification();
 
-  uni.showToast({ title: result.message, icon: 'none' });
+  uni.showToast({ title: 'message' in result ? result.message : '认证状态已返回', icon: 'none' });
 }
 </script>
 
@@ -42,7 +42,7 @@ async function handleSubmit() {
       <text class="disability-cert-page__source">状态来源：{{ view.status.sourceText }}</text>
     </view>
 
-    <RuntimeState v-if="loading" :copy="{ state: 'loading', title: '正在读取认证信息', description: '认证提交能力待平台接口接入，当前会展示准备说明。' }" />
+    <RuntimeState v-if="loading" :copy="{ state: 'loading', title: '正在读取认证信息', description: '正在同步平台返回的认证状态和材料摘要。' }" />
 
     <view class="disability-cert-page__section ny-card">
       <text class="ny-section-title">认证进度</text>

@@ -2,11 +2,13 @@ import { MP_API_BASE_URL, MP_API_TIMEOUT_MS } from './mp-config';
 import { MP_REQUEST_DEFAULT_ERROR_TITLE, resolveMpRequestErrorTitle } from './mp-request-error';
 
 type MpRequestPayload = string | ArrayBuffer | object;
+type MpRequestHeaders = Record<string, string>;
 
 interface MpRequestOptions {
   path: string;
   method?: 'GET' | 'POST' | 'PUT';
   data?: MpRequestPayload;
+  header?: MpRequestHeaders;
   timeoutMs?: number;
   errorTitle?: string;
 }
@@ -36,6 +38,7 @@ export function mpRequest<T>(options: MpRequestOptions): Promise<T> {
       url: buildRequestURL(options.path),
       method: options.method ?? 'GET',
       data: options.data,
+      header: options.header,
       timeout: options.timeoutMs ?? MP_API_TIMEOUT_MS,
       success: (response) => {
         if (response.statusCode >= 200 && response.statusCode < 300) {

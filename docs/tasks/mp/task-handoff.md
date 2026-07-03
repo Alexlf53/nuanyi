@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `test/mp-disability-certification-ready-ux-guard-20260703` |
-| 当前主线 | 小程序残疾人认证 API-ready 验收 guard |
-| 当前任务 | `MP-DISABILITY-CERTIFICATION-READY-UX-GUARD-03` |
-| 任务状态 | 已完成：从本地最新 `main` `aec168a` 新建验收 guard 分支；未接真实 API、未拼 `/api/v1/miniapp/disability-certification`、未上传材料、未改 shared-kernel；本轮增强残疾人认证 source guard，锁住页面只消费 `loadDisabilityCertificationView` / `submitDisabilityCertification`，不得直接 import API seam 或 mapper；锁住未提交/待审核/已通过/已驳回四类展示容器，同时禁止 `not_submitted` 成为 API 状态枚举；锁住提交动作当前只显示/触发“待平台接口接入”安全提示；优化待接入/loading 文案，说明当前能力等待平台接口接入而非系统故障；完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 当前分支 | `feat/mp-disability-certification-real-api-wiring-20260703` |
+| 当前主线 | 小程序残疾人认证真实 API 最小接入 |
+| 当前任务 | `MP-DISABILITY-CERTIFICATION-REAL-API-WIRING-01` |
+| 任务状态 | 已完成：从本地最新 `main` `f7e9bcd` 新建真实 API 接入分支；只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；`miniapp-disability-certification-api.ts` 接入 `GET /api/v1/miniapp/disability-certification/current`，并准备 `POST /api/v1/miniapp/disability-certification/submissions` client；临时 scope header `x-miniapp-session-user-id` 由 adapter client 传入；mapper 消费 `not_submitted/platform_pending/approved/rejected` 和 API `statusMeta`，页面仍只消费 `loadDisabilityCertificationView` / `submitDisabilityCertification`；因小程序尚无真实材料上传控件，页面提交按钮仍提示“请等待材料上传能力接入”，不会提交本地占位材料或伪造成功；完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序残疾人认证 API-ready 页面验收 guard 和待接入文案收口；不连接不存在的 endpoint，不上传材料，不伪造审核状态，不新增/删除共享状态枚举。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序残疾人认证真实 current API 接入和 submissions client 准备；页面不直连 API，不上传材料，不伪造审核状态，不新增/删除共享状态枚举。
 
 小程序后续继续遵守：
 
@@ -33,6 +33,105 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-DISABILITY-CERTIFICATION-REAL-API-WIRING-01 残疾人认证真实 API 最小接入
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+API 小习的 `API-DISABILITY-CERTIFICATION-MINIAPP-CONTRACT-01` 已合入本地 `main`，主集成提交 `f7e9bcd merge: api miniapp disability certification contract`。本轮从该本地 main 新建分支 `feat/mp-disability-certification-real-api-wiring-20260703`，基于已存在 API-ready seam 最小接小程序残疾人认证真实 API。
+
+API 契约：
+
+1. `GET /api/v1/miniapp/disability-certification/current`
+2. `POST /api/v1/miniapp/disability-certification/submissions`
+3. 临时 scope header：`x-miniapp-session-user-id`
+4. current status：`not_submitted | platform_pending | approved | rejected`
+5. material 展示字段只使用 `materialId/fileName/fileUrl/mimeType/fileSize/uploadedAt`，不展示 object key、签名或密钥。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖。
+3. 页面仍不得直接 `uni.request` 或拼 `/api/v1`。
+4. 不展示平台线索池状态，不出现 `no_show/爽约/已爽约`。
+5. 小程序当前没有真实材料上传控件，不提交本地占位材料，不伪造提交成功/认证成功。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/mp-request.ts`
+   - 给 `mpRequest` 增加 `header` 透传能力，供 adapter client 注入临时 miniapp session scope。
+2. `apps/mp/src/adapters/mp-config.ts`、`apps/mp/src/env.d.ts`
+   - 新增 `VITE_MP_SESSION_USER_ID`，默认 `user-without-certification`，用于本地 smoke 读取 `not_submitted`。
+3. `apps/mp/src/adapters/miniapp-disability-certification-api.ts`
+   - `fetchMiniappDisabilityCertification` 接入 `GET /api/v1/miniapp/disability-certification/current`。
+   - `submitMiniappDisabilityCertification` 准备 `POST /api/v1/miniapp/disability-certification/submissions` client。
+   - 统一传 `x-miniapp-session-user-id`。
+   - read 失败时返回安全中文 error view，不直接吐内部 Error 字符串。
+   - 由于页面缺材料上传能力，新增 `createDisabilityCertificationSubmitUnavailableResult`，无表单数据时只提示“请等待材料上传能力接入”。
+4. `apps/mp/src/adapters/miniapp-disability-certification-mapper.ts`
+   - mapper 改为消费当前 API 契约：`not_submitted/platform_pending/approved/rejected` 和 `statusMeta`。
+   - 保留四类展示容器：未提交、待审核、已通过、已驳回。
+   - 材料摘要只展示文件名、类型/大小、上传时间等安全字段；不展示 object key/签名/密钥。
+5. `apps/mp/src/adapters/disability-certification-adapter.ts`
+   - 页面 facade 保持 `loadDisabilityCertificationView` / `submitDisabilityCertification`。
+   - `submitDisabilityCertification()` 无 payload 时不调用真实 POST，避免用本地占位材料写入。
+6. `apps/mp/src/pages/certification/disability.vue`
+   - loading 文案改为真实 current API 同步口径。
+   - 页面仍只消费 adapter facade，不 import API client/mapper。
+7. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - guard 从“contract pending”更新为真实 API 接入口径。
+   - 允许正式 endpoint 只出现在 adapter client。
+   - 继续禁止页面直连 API、禁止敏感材料字段、禁止假成功文案、禁止平台内部审核流字段。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+`build` / `build:mp-weixin` 仍有 uni 统计 2.0 和 Sass legacy JS API deprecation warning，未阻断。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 10:44:22 CST
+```
+
+### 4. 风险和后续
+
+P0 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. 提交按钮目前不真实可用：缺小程序材料上传控件和表单编辑入口，本轮只准备 POST client，不提交本地占位材料。
+2. 临时 session scope 仍依赖 `VITE_MP_SESSION_USER_ID` / 默认 demo 用户；正式登录态接入后应由统一 session 注入，不应长期依赖 env。
+3. 未做真机 API smoke；API 主仓已由老梁验证 `current` 返回 `not_submitted`，本轮小程序侧完成 adapter/mapper/build 验证。
 
 ## MP-DISABILITY-CERTIFICATION-READY-UX-GUARD-03 残疾人认证 API-ready 验收 guard
 
