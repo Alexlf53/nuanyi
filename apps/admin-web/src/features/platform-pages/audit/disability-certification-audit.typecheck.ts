@@ -266,9 +266,44 @@ if (pageSource.includes('disability-cert-') || pageSource.includes('王明残疾
   }
 });
 
-if (!displaySource.includes('页面不直出材料 URL')) {
-  throw new Error('Disability certification material display must keep safe material URL boundary copy.');
-}
+const disabilityCertificationUiCopySources = [
+  ['mapper', adapterMapperSource],
+  ['display', displaySource],
+  ['fixture', adapterFixtureSource],
+  ['safe-material-preview', safeMaterialPreviewSource],
+] as const;
+const extractStringLiterals = (source: string) =>
+  Array.from(source.matchAll(/(['"`])((?:\\.|(?!\1)[\s\S])*?)\1/g)).map((match) => match[2]);
+
+[
+  'API',
+  'DTO',
+  'mock',
+  'fallback',
+  'env',
+  'objectKey',
+  'signedUrl',
+  'URL',
+  '接口',
+].forEach((forbiddenToken) => {
+  disabilityCertificationUiCopySources.forEach(([label, source]) => {
+    extractStringLiterals(source).forEach((copy) => {
+      if (copy.includes(forbiddenToken)) {
+        throw new Error(`Disability certification ${label} UI copy must not expose engineering wording: ${forbiddenToken}.`);
+      }
+    });
+  });
+});
+
+[
+  '材料信息待同步',
+  '身份材料待同步',
+  '材料摘要已同步，安全预览待接入',
+].forEach((requiredCopy) => {
+  if (![adapterMapperSource, adapterFixtureSource, displaySource, safeMaterialPreviewSource].some((source) => source.includes(requiredCopy))) {
+    throw new Error(`Disability certification UI copy must keep product wording: ${requiredCopy}`);
+  }
+});
 
 [
   'AdminSafeMaterialPreview',
@@ -286,8 +321,8 @@ if (!displaySource.includes('页面不直出材料 URL')) {
   'export function AdminSafeMaterialPreview',
   'data-safe-material-preview="metadata-only"',
   '安全预览待接入',
-  'API-MATERIAL-ACCESS-ROUTE',
-  'API-OSS-SAFE-URL-PROVIDER',
+  '类型、大小、上传时间待同步',
+  '材料摘要已同步，安全预览待接入。',
 ].forEach((requiredToken) => {
   if (!safeMaterialPreviewSource.includes(requiredToken)) {
     throw new Error(`Safe material preview component must keep disabled metadata-only contract: ${requiredToken}`);

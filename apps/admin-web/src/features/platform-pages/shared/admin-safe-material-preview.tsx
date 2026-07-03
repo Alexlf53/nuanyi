@@ -17,7 +17,7 @@ type AdminSafeMaterialPreviewProps = {
 };
 
 export const ADMIN_SAFE_MATERIAL_PREVIEW_ACCESS_COPY =
-  '等待 API-MATERIAL-ACCESS-ROUTE / API-OSS-SAFE-URL-PROVIDER 后启用安全预览。' as const;
+  '材料摘要已同步，安全预览待接入。' as const;
 
 export function AdminSafeMaterialPreview({ material }: AdminSafeMaterialPreviewProps) {
   const detailItems = [
@@ -41,7 +41,7 @@ export function AdminSafeMaterialPreview({ material }: AdminSafeMaterialPreviewP
       {detailItems.length ? (
         <Text type="secondary">{detailItems.join(' / ')}</Text>
       ) : (
-        <Text type="secondary">类型、大小、上传时间待 API 返回</Text>
+        <Text type="secondary">类型、大小、上传时间待同步</Text>
       )}
       <Text type="secondary">{ADMIN_SAFE_MATERIAL_PREVIEW_ACCESS_COPY}</Text>
       <Button disabled size="small">
