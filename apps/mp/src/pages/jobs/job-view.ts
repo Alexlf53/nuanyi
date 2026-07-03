@@ -7,7 +7,7 @@ export function getExpectationAriaLabel(item: JobExpectation, index: number, tot
 }
 
 export function getQuickFilterToast(filter: string) {
-  return `${filter}排序待 API 参数接入`;
+  return `${filter}排序能力正在接入`;
 }
 
 export function getSelectedFilterCountText(count: number) {

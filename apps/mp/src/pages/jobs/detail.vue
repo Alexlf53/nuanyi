@@ -35,12 +35,12 @@ function goJobs() {
   <view class="ny-page job-detail" :class="{ 'ny-large-text': largeTextEnabled }">
     <view v-if="loading" class="job-detail__empty ny-card">
       <text class="job-detail__empty-title">正在加载职位</text>
-      <text class="job-detail__empty-desc">正在请求职位 API，请稍候。</text>
+      <text class="job-detail__empty-desc">正在加载职位信息，请稍候。</text>
     </view>
 
     <view v-else-if="!job" class="job-detail__empty ny-card">
       <text class="job-detail__empty-title">职位信息暂不可用</text>
-      <text class="job-detail__empty-desc">该职位可能未发布、已下线，或当前网络无法访问职位 API。</text>
+      <text class="job-detail__empty-desc">该职位可能未发布、已下线，或当前网络暂时不可用。</text>
       <button class="ny-primary-button" @tap="goJobs">返回职位首页</button>
     </view>
 
