@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 11:30 CST
+更新日期：2026-07-03 11:42 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,65 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端面包屑/审核页 guard 冻结 |
-| 当前任务 | `ADMIN-GLOBAL-BREADCRUMB-TITLE-FREEZE-02` / `ADMIN-AUDIT-PAGES-GUARD-HARDENING-02` / `ADMIN-HANDOFF-QUEUE-02` |
-| 任务状态 | 已完成面包屑与审核页 guard hardening、验证通过，待 3003 重启探活和提交 |
+| 当前主线 | 残疾证审核筛选补漏 |
+| 当前任务 | 残疾证审核残疾类别/残疾等级下拉筛选补齐 |
+| 任务状态 | 已补两个下拉筛选、adapter 查询边界和 guard，验证通过并重启 3003，待提交 |
+
+## 残疾证审核残疾类别/残疾等级下拉筛选补齐
+
+任务：按用户截图反馈，补齐 `/audit/disability-certifications` 搜索区中缺失的 `残疾类别`、`残疾等级` 下拉筛选。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+本轮改动：
+
+1. `disability-certification-audit-page.tsx`：
+   - 搜索区新增 `残疾类别` 下拉，placeholder 为 `全部类别`。
+   - 搜索区新增 `残疾等级` 下拉，placeholder 为 `全部等级`。
+   - 查询提交时把 `disabilityCategory`、`disabilityLevel` 带入 adapter 查询；重置时随表单一起清空。
+2. `disability-certification-audit-api.ts`：
+   - `DisabilityCertificationAuditListQuery` 增加 `disabilityCategory`、`disabilityLevel`。
+   - 下拉选项从当前 adapter 数据中的 `disabilityCategory` / `disabilityLevel` 生成，不在页面硬编码枚举，不新增 shared-kernel 状态/字典。
+   - list 查询在 adapter 层按类别/等级过滤，页面不直接筛表格数据。
+3. `disability-certification-audit.typecheck.ts`：
+   - 守住页面必须存在 `残疾类别`、`残疾等级` 下拉。
+   - 守住 adapter 必须拥有类别/等级查询字段和过滤逻辑。
+   - 验证 mock adapter 中 `肢体残疾`、`三级` 查询能返回对应行。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`71743`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. 探活方式：本机无 `curl`，使用 Node 内置 `fetch` 读取 HTTP 状态。
+7. `/audit/disability-certifications` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/audit/job-postings` HTTP 200：通过。
+10. `/leads` HTTP 200：通过。
+
+风险/说明：
+
+1. 本轮只补筛选 UI 和 adapter 边界，不新增审核状态、权限、DTO、日志契约或真实 API endpoint。
+2. 下拉选项当前来自页面壳 adapter 数据；真实 API 生产化后如有字段字典，应替换为 shared-kernel/API 字典来源。
+3. 当前类别/等级筛选在 adapter 层执行，后续真实 API wiring 时应映射到后端查询参数。
+
+Git 状态：本轮改动待提交；提交后保持分支 clean，等待合入主线。
 
 ## ADMIN-GLOBAL-BREADCRUMB-TITLE-FREEZE-02 / ADMIN-AUDIT-PAGES-GUARD-HARDENING-02 / ADMIN-HANDOFF-QUEUE-02
 

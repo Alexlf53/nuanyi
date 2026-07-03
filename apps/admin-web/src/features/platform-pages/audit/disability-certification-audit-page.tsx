@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Card, Drawer, Empty, Form, Input, Space, Table, Tabs, Typography, message } from 'antd';
+import { Button, Card, Drawer, Empty, Form, Input, Select, Space, Table, Tabs, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
 import { AdminTableActionRow } from '../shared/admin-table-action-row';
@@ -21,6 +21,8 @@ import {
   buildDisabilityCertificationAuditTabCounts,
   disabilityCertificationAuditApi,
   disabilityCertificationAuditTabs,
+  disabilityCertificationCategoryFilterOptions,
+  disabilityCertificationLevelFilterOptions,
   getSafeDisabilityCertificationAuditErrorMessage,
   getDisabilityCertificationReviewActionState,
   type DisabilityCertificationAuditDetail,
@@ -34,6 +36,8 @@ const { Text } = Typography;
 
 type DisabilityCertificationFilterValues = {
   keyword?: string;
+  disabilityCategory?: string;
+  disabilityLevel?: string;
   dateRange?: [{ format: (template: string) => string }, { format: (template: string) => string }] | null;
 };
 
@@ -44,6 +48,8 @@ function toListQuery(values: DisabilityCertificationFilterValues): DisabilityCer
 
   return {
     keyword: values.keyword,
+    disabilityCategory: values.disabilityCategory,
+    disabilityLevel: values.disabilityLevel,
     dateRange,
   };
 }
@@ -255,6 +261,20 @@ export function DisabilityCertificationAuditPage() {
                 className="admin-list-search"
                 placeholder="输入姓名或脱敏信息"
                 onPressEnter={handleSearch}
+              />
+            </Form.Item>
+            <Form.Item label="残疾类别" name="disabilityCategory">
+              <Select
+                allowClear
+                placeholder="全部类别"
+                options={disabilityCertificationCategoryFilterOptions}
+              />
+            </Form.Item>
+            <Form.Item label="残疾等级" name="disabilityLevel">
+              <Select
+                allowClear
+                placeholder="全部等级"
+                options={disabilityCertificationLevelFilterOptions}
               />
             </Form.Item>
             <Form.Item label="提交时间" name="dateRange">
