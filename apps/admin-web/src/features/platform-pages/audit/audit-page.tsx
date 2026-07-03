@@ -49,6 +49,7 @@ function buildCompanyOnboardingKeyword(draft: CompanyOnboardingFilterDraft) {
 export function AuditPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [modalApi, modalContextHolder] = Modal.useModal();
   const {
     rows,
     selectedRowKeys,
@@ -207,6 +208,17 @@ export function AuditPage() {
     }
   };
 
+  const openApproveConfirm = (company: CompanyOnboardingReviewRow) => {
+    modalApi.confirm({
+      title: '确认通过企业入驻审核？',
+      content: `通过后，企业「${company.companyShortName}」将进入后续入驻流程。`,
+      okText: '通过',
+      cancelText: '取消',
+      centered: true,
+      onOk: () => handleApproveCompany(company),
+    });
+  };
+
   const handleBatchApprove = async () => {
     try {
       const approvedCount = await batchApproveCompanies();
@@ -260,6 +272,7 @@ export function AuditPage() {
   return (
     <AdminPageShell>
       {contextHolder}
+      {modalContextHolder}
       <SearchCard rowClassName="admin-list-filter-row admin-company-onboarding-filter-row">
         <Form.Item label="企业名称/简称" className="admin-company-onboarding-filter-item">
           <Input
@@ -358,7 +371,7 @@ export function AuditPage() {
           onLog={(company) => {
             void viewCompanyLogs(company.key);
           }}
-          onApprove={handleApproveCompany}
+          onApprove={openApproveConfirm}
           onReject={(companyKey) => {
             rejectForm.resetFields();
             setRejectingCompany(rows.find((row) => row.key === companyKey) ?? null);

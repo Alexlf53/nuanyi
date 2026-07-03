@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { Button, Card, Empty, Form, Input, Modal, Popconfirm, Space, Spin, Typography, message } from 'antd';
+import { Button, Card, Empty, Form, Input, Modal, Space, Spin, Typography, message } from 'antd';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -130,6 +130,7 @@ export function CompanyDetailPage() {
   const params = useParams<{ auditTaskId: string }>();
   const router = useRouter();
   const auditTaskId = decodeURIComponent(params.auditTaskId);
+  const [modalApi, modalContextHolder] = Modal.useModal();
   const [company, setCompany] = useState<CompanyOnboardingReviewRow | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -183,6 +184,24 @@ export function CompanyDetailPage() {
     }
   };
 
+  const openApproveConfirm = () => {
+    if (!company) {
+      return;
+    }
+
+    modalApi.confirm({
+      title: '确认通过企业入驻审核？',
+      content: `通过后，企业「${company.companyShortName}」将进入后续入驻流程。`,
+      okText: '通过',
+      cancelText: '取消',
+      centered: true,
+      okButtonProps: {
+        loading: isSubmitting,
+      },
+      onOk: handleApprove,
+    });
+  };
+
   const handleReject = () => {
     rejectForm
       .validateFields()
@@ -217,6 +236,7 @@ export function CompanyDetailPage() {
   return (
     <AdminPageShell>
       {contextHolder}
+      {modalContextHolder}
       <div className="admin-detail-page">
         <div className="admin-detail-page-header">
           <Link href="/audit/company-onboarding">
@@ -251,20 +271,14 @@ export function CompanyDetailPage() {
       {company ? (
         <div className="admin-detail-sticky-actions">
           <Space size={12}>
-            <Popconfirm
-              title="确认通过企业入驻审核？"
-              okText="通过"
-              cancelText="取消"
-              onConfirm={handleApprove}
+            <Button
+              type="primary"
+              loading={isSubmitting}
+              disabled={!canApproveCompany(company.status)}
+              onClick={openApproveConfirm}
             >
-              <Button
-                type="primary"
-                loading={isSubmitting}
-                disabled={!canApproveCompany(company.status)}
-              >
-                通过
-              </Button>
-            </Popconfirm>
+              通过
+            </Button>
             <Button
               danger
               disabled={!canRejectCompany(company.status)}

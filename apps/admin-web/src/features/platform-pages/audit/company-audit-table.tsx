@@ -1,6 +1,6 @@
 'use client';
 
-import { Avatar, Empty, Popconfirm, Space, Table, Typography } from 'antd';
+import { Avatar, Empty, Space, Table, Typography } from 'antd';
 import type { Key } from 'react';
 import type { ReactNode } from 'react';
 import type { ColumnsType } from 'antd/es/table';
@@ -118,16 +118,12 @@ export function CompanyAuditTable({
           <AdminTableActionButton onClick={() => onLog(record)}>
             日志
           </AdminTableActionButton>
-          <Popconfirm
-            title="确认通过企业入驻审核？"
-            okText="通过"
-            cancelText="取消"
-            onConfirm={() => onApprove(record)}
+          <AdminTableActionButton
+            disabled={!canApproveCompany(record.status)}
+            onClick={() => onApprove(record)}
           >
-            <AdminTableActionButton disabled={!canApproveCompany(record.status)}>
-              通过
-            </AdminTableActionButton>
-          </Popconfirm>
+            通过
+          </AdminTableActionButton>
           <AdminTableActionButton
             danger
             disabled={!canRejectCompany(record.status)}

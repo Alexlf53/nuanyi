@@ -9,6 +9,10 @@ const companyAuditPageSource = readFileSync(
   new URL('../audit/audit-page.tsx', import.meta.url),
   'utf8',
 );
+const companyDetailPageSource = readFileSync(
+  new URL('../audit/company-detail-page.tsx', import.meta.url),
+  'utf8',
+);
 const companyDetailDrawerSource = readFileSync(
   new URL('../audit/company-detail-drawer.tsx', import.meta.url),
   'utf8',
@@ -151,6 +155,25 @@ if (!jobAuditPageSource.includes('Modal.useModal()') || !jobAuditPageSource.incl
 
 if (jobAuditTableSource.includes('<Popconfirm') || jobAuditTableSource.includes('confirm={{') || jobAuditPageSource.includes('confirm: {')) {
   throw new Error('Job audit approve action must not use anchored Popconfirm after left-bottom drift regression.');
+}
+
+[
+  ['company audit page', companyAuditPageSource],
+  ['company detail page', companyDetailPageSource],
+].forEach(([label, source]) => {
+  if (!source.includes('Modal.useModal()') || !source.includes('openApproveConfirm') || !source.includes('centered: true')) {
+    throw new Error(`${label} approve action must use centered Modal confirmation.`);
+  }
+});
+
+if (
+  companyAuditTableSource.includes('<Popconfirm') ||
+  companyAuditTableSource.includes('confirm={{') ||
+  companyAuditPageSource.includes('confirm: {') ||
+  companyDetailPageSource.includes('<Popconfirm') ||
+  companyDetailPageSource.includes('confirm: {')
+) {
+  throw new Error('Company onboarding approve action must not use anchored Popconfirm after left-bottom drift regression.');
 }
 
 [
