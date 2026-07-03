@@ -15,6 +15,9 @@ function countMatches(source: string, pattern: RegExp) {
 
 const profilePageSource = readSource('src/pages/profile/index.vue');
 const profileCertificationEntrySource = readSource('src/components/profile/ProfileCertificationEntry.vue');
+const certificationStatusHeroSource = readSource('src/components/certification/CertificationStatusHero.vue');
+const certificationProgressPanelSource = readSource('src/components/certification/CertificationProgressPanel.vue');
+const certificationCapabilityGapsSource = readSource('src/components/certification/CertificationCapabilityGaps.vue');
 const safeMaterialPreviewSource = readSource('src/components/certification/SafeMaterialPreview.vue');
 const disabilityCertificationPageSource = readSource('src/pages/certification/disability.vue');
 const resumePageSource = readSource('src/pages/resume/index.vue');
@@ -41,6 +44,9 @@ const displaySources = [
   resumePageSource,
   applicationCheckSource,
   disabilityCertificationPageSource,
+  certificationStatusHeroSource,
+  certificationProgressPanelSource,
+  certificationCapabilityGapsSource,
   safeMaterialPreviewSource,
   profileFixtureSource,
   jobFlowFixtureSource,
@@ -72,6 +78,9 @@ const miniappSourceWithoutCertificationApi = [
 ].join('\n');
 const candidateVisibleCertificationSources = [
   disabilityCertificationPageSource,
+  certificationStatusHeroSource,
+  certificationProgressPanelSource,
+  certificationCapabilityGapsSource,
   safeMaterialPreviewSource,
   profilePageSource,
   profileCertificationEntrySource,
@@ -132,8 +141,14 @@ assert.match(disabilityCertificationFixtureSource, /证件号[\s\S]*残疾类别
 assert.match(disabilityCertificationPageSource, /getDisabilityCertificationPendingView[\s\S]*loadDisabilityCertificationView[\s\S]*submitDisabilityCertification/, 'pending page must consume adapter view model and adapter seams');
 assert.doesNotMatch(disabilityCertificationPageSource, /miniapp-disability-certification-api|fetchMiniappDisabilityCertification|submitMiniappDisabilityCertification/, 'certification page must not import or call miniapp certification API seam directly');
 assert.doesNotMatch(disabilityCertificationPageSource, /miniapp-disability-certification-mapper|mapMiniappDisabilityCertificationResponse/, 'certification page must not import mapper directly');
+assert.match(disabilityCertificationPageSource, /CertificationStatusHero[\s\S]*:view="view"/, 'certification page must compose status hero from adapter view model');
+assert.match(disabilityCertificationPageSource, /CertificationProgressPanel[\s\S]*:panels="view\.statePanels"[\s\S]*@primary="handleStatePrimary"[\s\S]*@secondary="handleStateSecondary"/, 'certification page must compose progress section from adapter state panels');
+assert.match(disabilityCertificationPageSource, /CertificationCapabilityGaps[\s\S]*:gaps="view\.contractGaps"[\s\S]*:privacy-hint="view\.privacyHint"/, 'certification page must compose capability gaps from adapter view model');
+assert.match(certificationStatusHeroSource, /DisabilityCertificationPendingViewModel[\s\S]*view\.status\.label[\s\S]*view\.status\.tone[\s\S]*状态来源：\{\{ view\.status\.sourceText \}\}/, 'status hero must render only adapter view model status copy');
+assert.match(certificationProgressPanelSource, /DisabilityCertificationPendingViewModel\['statePanels'\][\s\S]*state\.title[\s\S]*state\.label[\s\S]*state\.description[\s\S]*emit\('primary', state\.id\)[\s\S]*emit\('secondary', state\.id\)/, 'progress panel must render adapter state panels and emit actions only');
+assert.match(certificationCapabilityGapsSource, /gaps: string\[\][\s\S]*privacyHint: string[\s\S]*v-for="gap in gaps"[\s\S]*\{\{ privacyHint \}\}/, 'capability gaps must render adapter-provided user-facing gaps and privacy hint');
 assert.match(disabilityCertificationMapperSource, /sourceText: ['"]平台返回['"]/, 'mapper must mark real status display as platform sourced');
-assert.match(disabilityCertificationPageSource, /认证进度[\s\S]*statePanels/, 'pending page must render certification state containers from adapter');
+assert.match(certificationProgressPanelSource, /认证进度[\s\S]*panels/, 'pending page must render certification state containers through the progress panel');
 assert.match(disabilityCertificationFixtureSource, /title: ['"]未提交['"][\s\S]*title: ['"]待审核['"][\s\S]*title: ['"]已通过['"][\s\S]*title: ['"]已驳回['"]/, 'fixture must keep the four acceptance state containers');
 assert.match(disabilityCertificationMapperSource, /id: ['"]not_submitted['"][\s\S]*id: ['"]pending_review['"][\s\S]*id: ['"]approved['"][\s\S]*id: ['"]rejected['"]/, 'mapper must keep the four acceptance state containers');
 assert.match(disabilityCertificationMapperSource, /primaryActionText[\s\S]*secondaryActionText/, 'mapper must provide primary and secondary action copy for certification states');
@@ -147,7 +162,7 @@ assert.match(disabilityCertificationFixtureSource, /不会提交空材料、不�
 assert.match(disabilityCertificationMapperSource, /createSafeDisabilityCertificationMaterialViews[\s\S]*待上传材料[\s\S]*不会用本地占位材料发起提交/, 'mapper must use safe upload seam and explain material-upload pending instead of faking submission');
 assert.match(disabilityCertificationMapperSource, /待上传材料准备完成前[\s\S]*不会提交空材料/, 'mapper must explain that submit is blocked until upload materials exist');
 assert.match(disabilityCertificationPageSource, /正在同步平台返回的认证状态和材料摘要/, 'certification page loading copy must explain real current API syncing');
-assert.match(disabilityCertificationPageSource, /后续能力[\s\S]*contractGaps/, 'certification page must present pending capabilities in user-facing language');
+assert.match(certificationCapabilityGapsSource, /后续能力[\s\S]*gaps/, 'certification page must present pending capabilities through the capability gaps component');
 assert.match(disabilityCertificationMapperSource, /contractGaps: \[['"]材料上传入口['"], ['"]账号登录同步['"], ['"]重新提交交互['"], ['"]异常提示优化['"]\]/, 'certification gaps must stay user-facing and production-readable');
 assert.match(disabilityCertificationPageSource, /handleSubmit[\s\S]*submitDisabilityCertification/, 'pending page action must call adapter submit seam only');
 assert.match(disabilityCertificationPageSource, /view\.actionDisabled[\s\S]*view\.submitUnavailableText/, 'submit action must currently render safe unavailable copy from adapter view model');
