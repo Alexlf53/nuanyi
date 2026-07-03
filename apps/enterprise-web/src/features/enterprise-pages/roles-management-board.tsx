@@ -3,7 +3,6 @@
 import {
   AuditOutlined,
   CheckCircleOutlined,
-  EditOutlined,
   FileSearchOutlined,
   LockOutlined,
   PlusOutlined,
@@ -28,6 +27,7 @@ import {
   Tag,
   Timeline,
   Typography,
+  type TableProps,
 } from 'antd';
 
 import { PageSection } from './page-section';
@@ -111,7 +111,7 @@ const roleStatusColorMap: Record<string, string> = {
   草稿: 'processing',
 };
 
-const roleColumns = [
+const roleColumns: TableProps<RoleRow>['columns'] = [
   {
     title: '角色',
     dataIndex: 'name',
@@ -137,16 +137,17 @@ const roleColumns = [
   {
     title: '操作',
     key: 'actions',
-    width: 220,
+    fixed: 'right',
+    width: 148,
     render: () => (
-      <Space size={0} wrap>
-        <Button type="link" icon={<EditOutlined />}>
-          编辑
-        </Button>
-        <Button type="link" icon={<SafetyCertificateOutlined />}>
-          分配权限
-        </Button>
-        <Button type="link">停用</Button>
+      <Space direction="vertical" size={2} className="enterprise-settings-action-stack">
+        <Space size={0} wrap={false} className="enterprise-settings-action-row">
+          <Button type="link">编辑</Button>
+          <Button type="link">分配权限</Button>
+        </Space>
+        <Space size={0} wrap={false} className="enterprise-settings-action-row">
+          <Button type="link" danger>停用</Button>
+        </Space>
       </Space>
     ),
   },

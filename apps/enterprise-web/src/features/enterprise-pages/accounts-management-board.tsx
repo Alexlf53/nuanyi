@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  EditOutlined,
   FileSearchOutlined,
   LockOutlined,
   PlusOutlined,
@@ -27,6 +26,7 @@ import {
   Tag,
   Timeline,
   Typography,
+  type TableProps,
 } from 'antd';
 
 import { PageSection } from './page-section';
@@ -110,7 +110,7 @@ const accountStatusColorMap: Record<string, string> = {
   停用: 'default',
 };
 
-const accountColumns = [
+const accountColumns: TableProps<AccountRow>['columns'] = [
   {
     title: '账号',
     dataIndex: 'name',
@@ -136,16 +136,17 @@ const accountColumns = [
   {
     title: '操作',
     key: 'actions',
-    width: 220,
+    fixed: 'right',
+    width: 148,
     render: () => (
-      <Space size={0} wrap>
-        <Button type="link" icon={<EditOutlined />}>
-          编辑
-        </Button>
-        <Button type="link" icon={<LockOutlined />}>
-          重置密码
-        </Button>
-        <Button type="link">停用</Button>
+      <Space direction="vertical" size={2} className="enterprise-settings-action-stack">
+        <Space size={0} wrap={false} className="enterprise-settings-action-row">
+          <Button type="link">编辑</Button>
+          <Button type="link">重置密码</Button>
+        </Space>
+        <Space size={0} wrap={false} className="enterprise-settings-action-row">
+          <Button type="link" danger>停用</Button>
+        </Space>
       </Space>
     ),
   },

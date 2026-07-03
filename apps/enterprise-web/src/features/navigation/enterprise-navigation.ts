@@ -61,14 +61,20 @@ export const enterpriseNavigationItems: EnterpriseNavigationItem[] = [
     requiredPermission: EnterprisePermissionCode.InterviewView,
   },
   {
-    label: '账号管理',
-    href: '/settings/accounts',
-    requiredPermission: EnterprisePermissionCode.RbacManage,
-  },
-  {
-    label: '角色管理',
-    href: '/settings/roles',
-    requiredPermission: EnterprisePermissionCode.RbacManage,
+    label: '账号与管理',
+    key: '/settings-management',
+    children: [
+      {
+        label: '账号列表',
+        href: '/settings/accounts',
+        requiredPermission: EnterprisePermissionCode.RbacManage,
+      },
+      {
+        label: '角色列表',
+        href: '/settings/roles',
+        requiredPermission: EnterprisePermissionCode.RbacManage,
+      },
+    ],
   },
 ];
 
