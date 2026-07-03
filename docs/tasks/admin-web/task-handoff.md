@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端组件化小分支：统一搜索区 SearchCard |
 | 当前任务 | ADMIN-SEARCH-CARD-COMPONENT-01 / ADMIN-SEARCH-CARD-ADOPTION-GUARD-01 / ADMIN-SEARCH-CARD-HANDOFF-01 |
-| 任务状态 | 已完成代码、guard、handoff、验证和 3003 重启探活，待提交 |
+| 任务状态 | 已提交，commit `f641be7`，等待老梁合入 |
 
 ## ADMIN-SEARCH-CARD-COMPONENT-01 / ADMIN-SEARCH-CARD-ADOPTION-GUARD-01 / ADMIN-SEARCH-CARD-HANDOFF-01
 
@@ -76,7 +76,7 @@ git diff --check
 2. 设置页/风控页仍是渐进兼容接入，已通过 `FilterCard -> SearchCard` 避免继续散写 Card/Form；显式迁移留到下一小刀。
 3. 下一步组件化队列仍为 `ADMIN-AUDIT-DRAWER-COMPONENT-01`、`ADMIN-TAB-COUNT-ACTION-ROW-COMPONENT-01`。
 
-Git 状态：本轮改动待提交；提交后保持分支 clean，等待合入主线。
+Git 状态：分支 clean，已提交，不 push，等待合入主线。
 
 ## ADMIN-FINAL-HEALTH-GATE-01 / ADMIN-SERVICE-SMOKE-FINAL-02 / ADMIN-COMPONENTIZATION-NEXT-SPLIT-01
 
