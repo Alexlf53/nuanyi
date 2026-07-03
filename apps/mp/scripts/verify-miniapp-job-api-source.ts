@@ -23,6 +23,11 @@ assert.match(
   /value\s*===\s*['"]mock['"]\s*\?\s*['"]mock['"]\s*:\s*['"]api['"]/,
   'job data source must default to api unless explicit mock is requested'
 );
+assert.match(
+  configSource,
+  /VITE_MP_API_BASE_URL\s*\?\?\s*['"]http:\/\/127\.0\.0\.1:3001['"]/,
+  'miniapp preview must default to the local API base URL instead of a relative request path'
+);
 
 assert.equal(
   existsSync(join(projectRoot, 'src/adapters/fixtures/jobs.fixture.ts')),
