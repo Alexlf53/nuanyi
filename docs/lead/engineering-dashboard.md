@@ -29,10 +29,10 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 已派 `ENTERPRISE-RESUME-MVP-FREEZE-GATE-01`：冻结收到的简历/面试/字段字典/状态展示，不扩新功能。 |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 已派 `ADMIN-RESUME-MVP-FREEZE-GATE-01`：冻结简历匹配线索池四态、SLA 展示、tab/count/筛选分区。 |
-| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 已派 `API-RESUME-MVP-FREEZE-GATE-01`：冻结简历/投递/面试/线索 API 边界，区分 P0 阻断与生产化债。 |
-| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 已派 `MP-RESUME-MVP-FREEZE-GATE-01`：冻结在线简历、投递记录、面试动作/展示和主仓预览目录。 |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | `ENTERPRISE-RESUME-MVP-FREEZE-GATE-01` 已完成并合入本地 `main`；等待下一轮派工。 |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | `ADMIN-RESUME-MVP-FREEZE-GATE-01` 已完成并合入本地 `main`；等待下一轮派工。 |
+| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | `API-RESUME-MVP-FREEZE-GATE-01` 已完成并合入本地 `main`；下一主线先做残疾人认证真实接入公共契约。 |
+| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | `MP-RESUME-MVP-FREEZE-GATE-01` 已完成并合入本地 `main`；等待下一轮派工。 |
 
 ## 3. 当前闭环状态
 
@@ -188,6 +188,19 @@
 | `ALIYUN-CONTACT-CENTER-RESULT-SYNC-01` | 低 | 接入阿里云云联络中心后，再根据通话/外呼结果识别“已联系、未接通、拒接”等联系结果。MVP 阶段联系结果由平台运营/客服人工跟进记录表达，不进入线索状态机。 |
 | `DISABILITY-CERTIFICATION-REAL-AUDIT-01` | 高 | 简历 P0 完成后启动。先做 API/shared-kernel 残疾人认证审核契约、材料访问、状态历史、操作日志和权限；再接平台端真实列表/详情/日志/审核动作。 |
 | `API-POSTGRES-MIGRATION-REPLAY-VERIFY-01` | 中 | 已补 Job/job audit migration history 和顺序合同测试；有真实 Postgres/CI 后再执行完整空库 `prisma migrate deploy` 重放，并按目标库现状记录 baseline/resolved 策略。 |
+
+## 5.5 当前收口记录
+
+2026-07-03 简历 MVP 冻结闸口已完成四端集成：
+
+1. API：`620f82f test(api): freeze resume mvp boundaries`，主集成 `7c11715 merge: api resume mvp freeze gate`。
+2. 企业端：`ec7ba80 test(enterprise-web): freeze resume mvp boundaries`，主集成 `ecd657b merge: enterprise resume mvp freeze gate`。
+3. 平台端：`6fc79f4 test(admin-web): freeze lead pool mvp boundaries`，主集成 `e20ebee merge: admin resume mvp freeze gate`。
+4. 小程序：`91e1872 test(mp): freeze resume mvp boundaries`，主集成 `06f6643 merge: mp resume mvp freeze gate`。
+
+集成后验证已通过：API test/typecheck/lint/build 与新增 freeze guard，企业端 typecheck/lint/build，平台端 typecheck/lint/build，小程序 source guards/lint/typecheck/build/build:mp-weixin，`git diff --check`。
+
+当前判断：简历 MVP P0 阻断为 0，可切换到 `DISABILITY-CERTIFICATION-REAL-AUDIT-01`。本地 `main` 领先 `origin/main`，下一步需要完成组长文档提交、必要服务刷新和 push。
 
 ## 6. 当前风险
 
