@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import StatusBadge from '@/components/StatusBadge.vue';
+import { computed } from 'vue';
+import RecordStatusSection from '@/components/records/RecordStatusSection.vue';
 import type { ApplicationRecord } from '@/types/models';
 import {
   getInterviewActionButtonText,
@@ -7,7 +8,7 @@ import {
   type InterviewAction
 } from '@/pages/applications/application-detail-view';
 
-defineProps<{
+const props = defineProps<{
   actionSubmitting: InterviewAction | '';
   application: ApplicationRecord;
   focused: boolean;
@@ -18,19 +19,39 @@ defineEmits<{
   refresh: [];
   reject: [];
 }>();
+
+const interviewActionHint = computed(() => {
+  const interview = props.application.interview;
+
+  if (!interview) {
+    return '';
+  }
+
+  if (interview.status === 'pending_confirmation') {
+    return '提交后会同步最新面试进展；请不要重复点击。';
+  }
+
+  if (interview.statusView.isTerminal) {
+    return '企业可能再次发起邀约，请留意后续记录和消息。';
+  }
+
+  return '当前状态不需要你确认操作，请按面试安排准备或留意后续通知。';
+});
 </script>
 
 <template>
   <view v-if="application.interview" class="application-interview-section ny-card" :class="{ 'application-interview-section--focused': focused }">
-    <view class="application-interview-section__head">
-      <text class="ny-section-title">面试进展</text>
-      <StatusBadge :text="application.interview.statusView.label" :tone="application.interview.statusView.tone" />
-    </view>
     <text v-if="focused" class="application-interview-section__focus-copy">已从面试通知进入，下面是这次邀约的当前安排。</text>
-    <text class="application-interview-section__body">{{ application.interview.statusView.description }}</text>
+    <RecordStatusSection
+      title="面试进展"
+      :action-hint="interviewActionHint"
+      :description="application.interview.statusView.description"
+      :status-text="application.interview.statusView.label"
+      :time-label="`面试时间：${application.interview.time}`"
+      :tone="application.interview.statusView.tone"
+    />
     <view class="application-interview-section__facts">
       <text>轮次：第 {{ application.interview.roundIndex }} 轮</text>
-      <text>时间：{{ application.interview.time }}</text>
       <text>方式：{{ application.interview.method }}</text>
       <text>地点/链接：{{ application.interview.addressOrLink }}</text>
       <text>联系人：{{ application.interview.contactName }} {{ application.interview.contactPhone }}</text>
@@ -56,9 +77,6 @@ defineEmits<{
       <text>{{ getInterviewActionSyncText(actionSubmitting) }}</text>
       <text>提交完成后会自动刷新面试进展和记录页展示，请不要重复点击。</text>
     </view>
-    <text v-if="application.interview.status === 'pending_confirmation'" class="application-interview-section__body">提交后会同步最新面试进展；请不要重复点击。</text>
-    <text v-else-if="application.interview.statusView.isTerminal" class="application-interview-section__body">企业可能再次发起邀约，请留意后续记录和消息。</text>
-    <text v-else class="application-interview-section__body">当前状态不需要你确认操作，请按面试安排准备或留意后续通知。</text>
   </view>
 
   <view v-else class="application-interview-section ny-card">
@@ -80,7 +98,6 @@ defineEmits<{
   border: 2rpx solid var(--ny-color-primary);
 }
 
-.application-interview-section__head,
 .application-interview-section__actions {
   display: flex;
   align-items: center;
@@ -150,7 +167,6 @@ defineEmits<{
   padding: 48rpx 36rpx;
 }
 
-:global(.ny-large-text.application-detail) .application-interview-section__head,
 :global(.ny-large-text.application-detail) .application-interview-section__actions {
   align-items: flex-start;
   flex-direction: column;

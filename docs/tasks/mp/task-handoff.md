@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `feat/mp-upload-adapter-seam-20260703` |
-| 当前主线 | 残疾证材料上传 seam / 安全材料 view guard / 预览 smoke |
-| 当前任务 | `MP-UPLOAD-ADAPTER-SEAM-01` + `MP-SAFE-MATERIAL-VIEW-GUARD-01` + `MP-UPLOAD-HANDOFF-01` |
-| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；新增残疾证材料上传 seam/type guard，当前不发真实上传请求，不提交空材料，不伪造上传/提交/认证成功；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `refactor/mp-record-status-section-20260703` |
+| 当前主线 | 记录状态展示 section / 记录状态 guard / 预览 smoke |
+| 当前任务 | `MP-RECORD-STATUS-SECTION-01` + `MP-RECORD-STATUS-GUARD-01` + `MP-RECORD-HANDOFF-01` |
+| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；新增记录状态展示 section，已接记录卡片和投递详情面试块；增强记录 source guard，继续禁止平台线索池状态、客服跟进口径、`no_show/爽约/已爽约`、工程词和页面直连 API；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,95 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-RECORD-STATUS-SECTION-01 / MP-RECORD-STATUS-GUARD-01 / MP-RECORD-HANDOFF-01
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `refactor/mp-record-status-section-20260703`，收口投递/面试记录里的状态展示 section，统一状态标题、说明、时间和操作提示布局。保持求职者侧只看简历匹配状态/面试状态，不展示平台线索池状态，不改投递/面试状态机。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖。
+3. 不新增状态枚举，不改投递/面试状态机。
+4. 页面不得直接请求 API 或拼 `/api/v1`。
+5. 不展示平台线索池主状态、客服跟进状态，不出现 `no_show/爽约/已爽约`。
+
+### 2. 实际改动
+
+1. `apps/mp/src/components/records/RecordStatusSection.vue`
+   - 新增统一记录状态展示 section。
+   - 仅接收 `title/statusText/tone/description/timeLabel/actionHint/compact` props，不做状态判断、不读 adapter、不请求接口。
+   - 内部统一 `StatusBadge`、状态说明、时间和操作提示的排版；普通/大字模式都保留文字说明，不只靠颜色表达。
+2. `apps/mp/src/components/records/RecordCard.vue`
+   - 投递卡片的投递状态、面试摘要状态改为通过 `RecordStatusSection` 展示。
+   - 面试 tab 的状态、时间和“查看投递详情和面试安排”提示改为通过同一 section 展示。
+   - 保持原跳转、卡片点击、状态来源和 adapter 映射结果不变。
+3. `apps/mp/src/components/applications/ApplicationInterviewSection.vue`
+   - 投递详情内“面试进展”状态展示改为通过 `RecordStatusSection` 展示。
+   - 将 pending/terminal/普通状态的操作提示收口到 `interviewActionHint` computed，文案不变，接受/拒绝按钮仍只在 `pending_confirmation` 展示。
+   - 保留面试轮次、方式、地点/链接、联系人、备注和提交中防重复提示。
+4. `apps/mp/scripts/verify-miniapp-application-record-source.ts`
+   - 增强 guard：锁新 `RecordStatusSection` 必须渲染 badge、说明、时间、操作提示，并使用共享 tone 类型。
+   - 锁 `RecordCard` 和 `ApplicationInterviewSection` 必须通过统一 section 展示投递/面试状态。
+   - 继续禁止页面/展示组件直连 API、拼 actions endpoint、出现工程词、平台线索池主状态、客服跟进状态和 `no_show/爽约/已爽约`。
+
+已接页面/组件：
+
+1. `components/records/RecordCard.vue`：记录列表投递卡片、面试卡片。
+2. `components/applications/ApplicationInterviewSection.vue`：投递详情页面试进展块。
+
+未接页面/组件：
+
+1. `components/applications/ApplicationSummaryCard.vue`：投递详情顶部摘要仍是职位/薪资/投递状态组合，不在本刀迁移，避免改变详情页首屏结构。
+2. `components/applications/ApplicationTimeline.vue`：时间线是历史节点列表，不是当前状态 section；后续如要统一状态节点样式可另起小刀。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 13:39:47 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P1：下一步建议 `MP-SAFE-MATERIAL-PREVIEW-01`，在真实上传契约明确后补材料预览组件，只展示文件名、类型、大小、上传时间，不展示内部存储字段。
+2. P2：`ApplicationTimeline` 可后续抽状态时间线节点组件，但需保持历史节点文案和来源不变。
 
 ## MP-UPLOAD-ADAPTER-SEAM-01 / MP-SAFE-MATERIAL-VIEW-GUARD-01 / MP-UPLOAD-HANDOFF-01
 

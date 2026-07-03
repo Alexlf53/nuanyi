@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import StatusBadge from '@/components/StatusBadge.vue';
+import RecordStatusSection from './RecordStatusSection.vue';
 import type { ApplicationRecord, BrowseRecord } from '@/types/models';
 
 defineProps<{
@@ -36,20 +37,32 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
     <template v-else-if="isApplicationRecord(item)">
       <template v-if="mode === 'interview'">
         <text class="record-card__meta">{{ item.job.companyName }} · {{ item.interview?.method }} · {{ item.interview?.addressOrLink }}</text>
-        <text v-if="item.interview" class="record-card__meta">{{ item.interview.statusView.description }}</text>
-        <text class="record-card__time">面试时间：{{ item.interview?.time }}</text>
-        <text class="record-card__link">查看投递详情和面试安排</text>
+        <RecordStatusSection
+          v-if="item.interview"
+          action-hint="查看投递详情和面试安排"
+          compact
+          :description="item.interview.statusView.description"
+          :status-text="item.interview.statusView.label"
+          :time-label="`面试时间：${item.interview.time}`"
+          :tone="item.interview.statusView.tone"
+        />
       </template>
       <template v-else>
         <text class="record-card__meta">{{ item.job.companyName }} · {{ item.job.workDistrict }}</text>
-        <view class="record-card__status-line">
-          <StatusBadge :text="item.statusText" :tone="item.statusTone" />
-          <text class="record-card__time">投递：{{ item.submittedAt }}</text>
-        </view>
-        <view v-if="item.interview" class="record-card__interview-line">
-          <StatusBadge :text="item.interview.statusView.label" :tone="item.interview.statusView.tone" />
-          <text>{{ item.interview.statusView.description }}</text>
-        </view>
+        <RecordStatusSection
+          compact
+          description="投递状态来自求职者侧记录，面试进展会在企业反馈后同步。"
+          :status-text="item.statusText"
+          :time-label="`投递：${item.submittedAt}`"
+          :tone="item.statusTone"
+        />
+        <RecordStatusSection
+          v-if="item.interview"
+          compact
+          :description="item.interview.statusView.description"
+          :status-text="item.interview.statusView.label"
+          :tone="item.interview.statusView.tone"
+        />
       </template>
     </template>
   </view>
@@ -63,8 +76,7 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
   padding: 28rpx;
 }
 
-.record-card__main,
-.record-card__status-line {
+.record-card__main {
   display: flex;
   align-items: flex-start;
   gap: 20rpx;
@@ -72,11 +84,6 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
 
 .record-card__main {
   justify-content: space-between;
-}
-
-.record-card__status-line {
-  flex-wrap: wrap;
-  justify-content: flex-start;
 }
 
 .record-card__job {
@@ -96,31 +103,10 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
   line-height: var(--ny-font-body-line);
 }
 
-.record-card__meta,
-.record-card__time {
+.record-card__meta {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
-}
-
-.record-card__time {
-  color: var(--ny-color-text-muted);
-}
-
-.record-card__interview-line {
-  display: flex;
-  align-items: flex-start;
-  gap: 14rpx;
-  color: var(--ny-color-text-secondary);
-  font-size: var(--ny-font-assist-size);
-  line-height: var(--ny-font-assist-line);
-}
-
-.record-card__link {
-  color: var(--ny-color-primary);
-  font-size: var(--ny-font-secondary-size);
-  font-weight: 800;
-  line-height: var(--ny-font-secondary-line);
 }
 
 :global(.ny-large-text.records-page) .record-card {
@@ -151,8 +137,4 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
   text-align: right;
 }
 
-:global(.ny-large-text.records-page) .record-card__status-line {
-  flex-direction: row;
-  gap: 20rpx;
-}
 </style>
