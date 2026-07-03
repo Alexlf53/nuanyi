@@ -13,9 +13,70 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端最终健康闸口、服务 smoke 与下一轮小分支拆分计划；不扩新功能 |
-| 当前任务 | `ENTERPRISE-FINAL-HEALTH-GATE-01` / `ENTERPRISE-SERVICE-SMOKE-FINAL-04` / `ENTERPRISE-NEXT-SPLIT-PLAN-01` |
-| 任务状态 | 已完成；已补最终健康闸口 guard、记录下一轮拆分计划与 3102 服务探活，等待老梁合入 |
+| 当前主线 | 企业端 SearchCard/FilterBar 组件化小分支；不改查询逻辑 |
+| 当前任务 | `ENTERPRISE-SEARCH-CARD-COMPONENT-01` / `ENTERPRISE-SEARCH-CARD-ADOPTION-GUARD-01` / `ENTERPRISE-SEARCH-CARD-HANDOFF-01` |
+| 任务状态 | 已完成；已抽统一 EnterpriseSearchCard，迁移职位/简历/面试/账号/角色筛选区并补 adoption guard，等待老梁合入 |
+
+## 2026-07-03 `ENTERPRISE-SEARCH-CARD-COMPONENT-01` / `ENTERPRISE-SEARCH-CARD-ADOPTION-GUARD-01` / `ENTERPRISE-SEARCH-CARD-HANDOFF-01`
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `refactor/enterprise-search-card-component-20260703` 上完成统一 SearchCard/FilterBar 小分支，只改 `apps/enterprise-web` 与本文档，未改 API/shared-kernel/平台端/小程序。
+
+本轮改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/filters/enterprise-search-card.tsx`
+   - 新增 `EnterpriseSearchCard<Values>`。
+   - 统一承载 `Card`、`Form layout="vertical"`、`enterprise-filter-form` 和 `enterprise-filter-grid`。
+   - 保留页面自行传入 `Form.Item`、查询按钮、重置按钮和 `onFinish`；不改任何查询字段、提交时机、onReset 逻辑或请求参数。
+2. 已迁移页面：
+   - `/jobs`：`renderJobFilterForm()` 改用 `EnterpriseSearchCard<JobQueryFormValues>`。
+   - `/applications`：`renderApplicationsFilterForm()` 改用 `EnterpriseSearchCard<DeliveryQueryFormValues>`。
+   - `/interviews`：`renderInterviewFilterForm()` 改用 `EnterpriseSearchCard<InterviewListQuery>`。
+   - `/settings/accounts`：账号筛选区改用 `EnterpriseSearchCard`。
+   - `/settings/roles`：角色筛选区改用 `EnterpriseSearchCard`。
+3. 未迁移页面：
+   - `/company`：当前是企业认证资料表单，不是搜索/筛选区；本轮不强行套 SearchCard，避免把业务录入表单误归类为筛选卡。
+   - `/dashboard`：当前无搜索/筛选区。
+4. guard 更新：
+   - 新增 `apps/enterprise-web/scripts/verify-search-card-adoption.mjs` 并接入 `pnpm --filter @nuanyi/enterprise-web lint`。
+   - 同步更新 `verify-responsive-filter-job-status.mjs`、`verify-disability-certification-readiness.mjs`、`verify-resume-jobs-acceptance.mjs`、`verify-final-health-gate.mjs`、`verify-final-ux-debt-register.mjs` 的筛选区判断口径：页面必须使用 `EnterpriseSearchCard`，不得继续自行持有 form/grid shell token。
+
+组件边界：
+
+1. `EnterpriseSearchCard` 只负责筛选区外壳和响应式布局，不接管字段定义。
+2. `ENTERPRISE_FILTER_ACTIONS_CLASS_NAME` 仍由页面放在操作按钮槽位，保证按钮右侧布局和现有按钮文案/图标不变。
+3. 三条件一行、自适应 3/2/1 列和按钮右侧对齐继续由 `globals.css` 中既有 `.enterprise-filter-*` 规则控制。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含新增 `Enterprise SearchCard adoption guard passed.`，现有企业端 guard 全部通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，企业端 P0 路由正常生成。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了运行时筛选区组件和 guard，已按要求重启当前 worktree enterprise-web 临时服务。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`3915`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 探活结果：
+   - `http://127.0.0.1:3102/dashboard`：HTTP 200
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/company`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+   - `http://127.0.0.1:3102/settings/roles`：HTTP 200
+4. 当前 3102 服务保持运行，供老梁继续验收。
+
+风险和下一步：
+
+1. 本轮是结构组件化，不改查询逻辑、不改 API、不改业务状态。
+2. 下一步建议继续独立小分支：
+   - `ENTERPRISE-APPLICATION-ACTION-ROW-01`：抽简历匹配/投递列表 `ApplicationActionRow`，统一合适/不合适/邀约/查看状态颜色、禁用 reason 和提交中冻结。
+   - `ENTERPRISE-ADDRESS-SALARY-COMPONENT-01`：抽发布职位 `AddressPicker` + `SalaryRange`，不改变现有页面交互、认证拦截和 payload。
+3. 公司页后续若新增搜索/筛选区，必须直接使用 `EnterpriseSearchCard`；当前企业认证资料表单不迁移。
 
 ## 2026-07-03 `ENTERPRISE-FINAL-HEALTH-GATE-01` / `ENTERPRISE-SERVICE-SMOKE-FINAL-04` / `ENTERPRISE-NEXT-SPLIT-PLAN-01`
 

@@ -9,6 +9,7 @@ const files = {
   handoff: path.relative(workspaceRoot, path.join(repoRoot, 'docs/tasks/enterprise-web/task-handoff.md')),
   globals: 'src/app/globals.css',
   filterLayout: 'src/features/enterprise-pages/filters/enterprise-filter-layout.ts',
+  searchCard: 'src/features/enterprise-pages/filters/enterprise-search-card.tsx',
   jobsConfig: 'src/features/enterprise-pages/jobs-management-board.config.tsx',
   applicationsConfig: 'src/features/enterprise-pages/applications-management-board.config.tsx',
   jobsAdapter: 'src/features/enterprise-pages/jobs/job-management-adapter.ts',
@@ -91,8 +92,21 @@ for (const [name, content] of [
   ['accounts-management-board.tsx', source.accountsBoard],
   ['roles-management-board.tsx', source.rolesBoard],
 ]) {
-  if (!content.includes('ENTERPRISE_FILTER_GRID_CLASS_NAME') && !content.includes('enterprise-filter-grid')) {
-    violations.push(`${name} must keep using the shared enterprise filter layout.`);
+  if (!content.includes('EnterpriseSearchCard')) {
+    violations.push(`${name} must keep using EnterpriseSearchCard for the shared enterprise filter layout.`);
+  }
+  if (content.includes('ENTERPRISE_FILTER_FORM_CLASS_NAME') || content.includes('ENTERPRISE_FILTER_GRID_CLASS_NAME')) {
+    violations.push(`${name} must not re-own filter form/grid shell tokens after SearchCard adoption.`);
+  }
+}
+
+for (const requiredToken of [
+  'ENTERPRISE_FILTER_FORM_CLASS_NAME',
+  'ENTERPRISE_FILTER_GRID_CLASS_NAME',
+  '<Form<Values>',
+]) {
+  if (!source.searchCard.includes(requiredToken)) {
+    violations.push(`enterprise-search-card.tsx must own shared search shell token "${requiredToken}".`);
   }
 }
 

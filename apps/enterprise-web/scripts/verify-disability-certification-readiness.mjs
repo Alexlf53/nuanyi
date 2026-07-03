@@ -13,6 +13,7 @@ const files = {
   accountsBoard: 'src/features/enterprise-pages/accounts-management-board.tsx',
   rolesBoard: 'src/features/enterprise-pages/roles-management-board.tsx',
   companyBoard: 'src/features/enterprise-pages/company-profile-board.tsx',
+  searchCard: 'src/features/enterprise-pages/filters/enterprise-search-card.tsx',
   deliveryContract: 'src/features/enterprise-pages/applications/delivery-contract.ts',
   deliveryMapper: 'src/features/enterprise-pages/applications/delivery-mapper.ts',
   deliveryMock: 'src/features/enterprise-pages/applications/delivery-mock.ts',
@@ -147,9 +148,11 @@ for (const [name, content] of [
   ['accounts-management-board.tsx', source.accountsBoard],
   ['roles-management-board.tsx', source.rolesBoard],
 ]) {
+  if (!content.includes('EnterpriseSearchCard')) {
+    violations.push(`${name} must keep EnterpriseSearchCard adoption for responsive filters.`);
+  }
+
   for (const requiredToken of [
-    'ENTERPRISE_FILTER_FORM_CLASS_NAME',
-    'ENTERPRISE_FILTER_GRID_CLASS_NAME',
     'ENTERPRISE_FILTER_ITEM_CLASS_NAME',
     'ENTERPRISE_FILTER_ACTIONS_CLASS_NAME',
   ]) {
@@ -160,6 +163,15 @@ for (const [name, content] of [
 
   if (content.includes('gridTemplateColumns') || content.includes('style={{ width: 320') || content.includes('style={{ width: 360')) {
     violations.push(`${name} must not reintroduce page-local fixed filter widths.`);
+  }
+}
+
+for (const requiredToken of [
+  'ENTERPRISE_FILTER_FORM_CLASS_NAME',
+  'ENTERPRISE_FILTER_GRID_CLASS_NAME',
+]) {
+  if (!source.searchCard.includes(requiredToken)) {
+    violations.push(`enterprise-search-card.tsx must keep shared filter shell token "${requiredToken}".`);
   }
 }
 

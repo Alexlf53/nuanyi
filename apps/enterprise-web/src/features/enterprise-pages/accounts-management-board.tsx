@@ -32,12 +32,11 @@ import {
 import { PageSection } from './page-section';
 import {
   ENTERPRISE_FILTER_ACTIONS_CLASS_NAME,
-  ENTERPRISE_FILTER_FORM_CLASS_NAME,
-  ENTERPRISE_FILTER_GRID_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME,
   joinEnterpriseFilterClassNames,
 } from './filters/enterprise-filter-layout';
+import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 
 interface AccountRow {
   key: string;
@@ -175,9 +174,7 @@ export function AccountsManagementBoard() {
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={18}>
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <Card>
-              <Form layout="vertical" className={ENTERPRISE_FILTER_FORM_CLASS_NAME}>
-                <div className={ENTERPRISE_FILTER_GRID_CLASS_NAME}>
+            <EnterpriseSearchCard>
                   <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
                     <Form.Item label="账号关键词">
                       <Input placeholder="搜索姓名或手机号" allowClear />
@@ -219,9 +216,7 @@ export function AccountsManagementBoard() {
                       </Space>
                     </Form.Item>
                   </div>
-                </div>
-              </Form>
-            </Card>
+            </EnterpriseSearchCard>
 
             <Card title="账号列表">
               <Table
