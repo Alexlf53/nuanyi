@@ -1,6 +1,6 @@
 # 暖益工程组长控制台
 
-更新日期：2026-07-02
+更新日期：2026-07-03
 
 上下文优化说明：组长线程恢复时优先读取 `docs/lead/current-snapshot.md`。本文件保留历史状态、旧 worktree 台账和较长上下文，用于追溯，不再作为默认全文灌入上下文。
 
@@ -29,10 +29,10 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | jobs adapter 与 applications board 结构拆分最新批次已进入 `main`；下一重点继续企业端健康闸口低风险瘦身。 |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 投递线索池 action renderer/detail drawer 拆分和 source guard 最新批次已进入 `main`；下一重点可继续线索池页面瘦身或准备残疾人认证真实审核接入边界。 |
-| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 简历/投递/线索/面试 API 主线、Prisma schema/migration history、read adapter 和 read-only HTTP wiring 已进入 `main`；下一重点切 Prisma 写事务 UOW。 |
-| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 小程序简历、投递、记录、面试 read、详情 polish、求职者面试接受/拒绝动作和投递/面试 E2E polish 已进入 `main`；下一重点梳理残疾人认证入口/API 缺口。 |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 已派 `ENTERPRISE-RESUME-MVP-FREEZE-GATE-01`：冻结收到的简历/面试/字段字典/状态展示，不扩新功能。 |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 已派 `ADMIN-RESUME-MVP-FREEZE-GATE-01`：冻结简历匹配线索池四态、SLA 展示、tab/count/筛选分区。 |
+| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 已派 `API-RESUME-MVP-FREEZE-GATE-01`：冻结简历/投递/面试/线索 API 边界，区分 P0 阻断与生产化债。 |
+| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 已派 `MP-RESUME-MVP-FREEZE-GATE-01`：冻结在线简历、投递记录、面试动作/展示和主仓预览目录。 |
 
 ## 3. 当前闭环状态
 
@@ -130,10 +130,10 @@
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小习 | `API-RESUME-LEAD-PRISMA-CONTRACT-SPLIT-02`、`API-RESUME-LEAD-SOURCE-GUARD-COVERAGE-01`、`API-HEALTH-GATE-HANDOFF-02` | 继续健康闸口优化：拆 `resume-lead-prisma-contract.test.ts` 二级测试/fixture/support，补 source guard 覆盖，不改 runtime、不改 Prisma schema/migration、不碰 shared-kernel 状态/DTO。完成后再回到企业投递动作 Prisma 写事务。 |
-| 小蒋 | `ENTERPRISE-JOBS-MOCK-SOURCE-SPLIT-01`、`ENTERPRISE-APPLICATIONS-DETAIL-CONFIG-SPLIT-02`、`ENTERPRISE-HEALTH-GATE-HANDOFF-02` | 继续企业端健康闸口：拆 jobs adapter 剩余 mock/source strategy 或 applications detail 子配置，补 guard/handoff；不改职位/薪资/简历匹配/面试状态机，不接新 API，不碰 API/shared-kernel/平台/小程序。 |
-| 小毛 | `ADMIN-LEAD-ACTION-REAL-API-PREP-01` | 做线索分配/跟进/完单真实 API 接入准备、adapter 边界、错误态和守卫；不新增线索主状态，不接残疾人认证真实 API。 |
-| 小邓 | `MP-MESSAGE-PAGE-PRESENTATION-SPLIT-01`、`MP-JOB-DETAIL-PAGE-PRESENTATION-SPLIT-02`、`MP-HEALTH-GATE-HANDOFF-02` | 继续小程序健康闸口：拆消息页/职位详情页展示组件，补 source guard，页面保留 adapter/导航/状态；不改视觉口径、不直连 API、不展示平台线索池状态、不接残疾人认证真实流程。 |
+| 小习 | `API-RESUME-MVP-FREEZE-GATE-01` | 巡检 shared-kernel/API 中简历匹配、面试、线索池四态、学历/工作年限字典；补最小 guard/test；确认 P0 阻断为 0，生产化债只记录不扩功能。 |
+| 小蒋 | `ENTERPRISE-RESUME-MVP-FREEZE-GATE-01` | 巡检 `/applications`、`/interviews`、字段字典、状态色和动作色；确认企业端不展示平台线索池状态，不混用简历匹配/面试状态。 |
+| 小毛 | `ADMIN-RESUME-MVP-FREEZE-GATE-01` | 巡检 `/leads` 四态、SLA 标红、tab count、搜索区/列表区分区；不新增线索状态，不接残疾人认证真实 API。 |
+| 小邓 | `MP-RESUME-MVP-FREEZE-GATE-01` | 巡检主仓在线简历、投递记录、投递详情、面试动作/展示；禁止平台线索池状态和爽约口径；重建主仓 `mp-weixin` 预览目录。 |
 
 简历 P0 收口后的下一条业务主线：`DISABILITY-CERTIFICATION-REAL-AUDIT-01`。顺序为 API/shared-kernel 先定残疾人认证状态、DTO、权限、日志、材料访问契约，再由平台端把当前残疾人认证审核页壳接真实 API；企业端/小程序不抢先改。
 
