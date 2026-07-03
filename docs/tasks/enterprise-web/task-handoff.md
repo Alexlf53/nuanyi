@@ -13,9 +13,77 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端面试详情 Drawer section/timeline 组件化小分支；不改面试状态机、不改 payload |
-| 当前任务 | `ENTERPRISE-INTERVIEW-DETAIL-SECTIONS-01` / `ENTERPRISE-INTERVIEW-TIMELINE-PANEL-01` / `ENTERPRISE-INTERVIEW-DETAIL-GUARD-HANDOFF-01` |
-| 任务状态 | 已完成；已抽面试详情字段 sections 与 timeline 展示壳，补 guard，等待老梁合入 |
+| 当前主线 | 企业端面试页 agenda/detail state 展示壳组件化小分支；不改面试状态机、不改 payload |
+| 当前任务 | `ENTERPRISE-INTERVIEW-AGENDA-PANEL-01` / `ENTERPRISE-INTERVIEW-DETAIL-STATE-SHELL-01` / `ENTERPRISE-INTERVIEW-AGENDA-GUARD-HANDOFF-01` |
+| 任务状态 | 已完成；已抽今日日程和详情 Drawer 加载/空/错误态展示壳，补 guard，等待老梁合入 |
+
+## 2026-07-03 `ENTERPRISE-INTERVIEW-AGENDA-PANEL-01` / `ENTERPRISE-INTERVIEW-DETAIL-STATE-SHELL-01` / `ENTERPRISE-INTERVIEW-AGENDA-GUARD-HANDOFF-01`
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `refactor/enterprise-interview-agenda-state-shell-20260703` 上完成面试页 agenda/detail state 展示壳组件化小分支，只改 `apps/enterprise-web` 与本文档，未改 API/shared-kernel/平台端/小程序。
+
+本轮改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-agenda-panel.tsx`
+   - 新增 `InterviewAgendaPanel`，集中 `/interviews` 右侧“今日日程”展示。
+   - 继续复用 `InterviewStatusPanel` 与现有 `getTodayInterviewAgenda()` 数据，不新增/删除面试状态。
+   - 空态文案为“今日暂无面试安排”，不展示 `no_show/爽约/已爽约`。
+2. `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-detail-state-shell.tsx`
+   - 新增 `InterviewDetailStateShell`，集中详情 Drawer 加载态、错误态、空态和重试入口。
+   - 页面继续负责数据加载、active id、retry handler 和动作执行；组件只接收 `loading/errorMessage/emptyMessage/onRetry/children`。
+   - 用户可见文案保持产品化中文：“面试详情加载中...”“重试加载”“暂无面试详情”，不出现 `API/接口/DTO/fallback/mock/字段缺口` 等工程词。
+3. `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.tsx`
+   - 右侧日程卡改为组合 `InterviewAgendaPanel records={todayAgenda}`。
+   - 详情 Drawer body 改为通过 `InterviewDetailStateShell` 包裹 `InterviewDetailSections` 和 `renderInterviewActionButtons()`。
+   - 页面仍保留查询、列表加载、详情加载、动作 handler、错误消息归一化和 adapter 调用边界。
+4. guard 更新：
+   - 新增 `apps/enterprise-web/scripts/verify-interview-agenda-state-shell.mjs` 并接入 `pnpm --filter @nuanyi/enterprise-web lint`。
+   - 更新 `verify-interview-components.mjs`、`verify-interview-detail-sections.mjs`，要求面试页面继续组合 `InterviewAgendaPanel`、`InterviewDetailStateShell`、`InterviewDetailSections`、`InterviewTimelinePanel`。
+   - 更新 `verify-applications-interviews-e2e-ux-polish.mjs`，让旧 e2e UX guard 识别详情重试文案已迁移到 `InterviewDetailStateShell`。
+   - 守住：
+     - `/interviews` 页面不再内联日程和详情 state 文案。
+     - 禁止恢复 `no_show/爽约/已爽约`。
+     - 禁止平台线索池状态、简历匹配状态混进面试状态。
+     - 禁止用户可见面试详情/日程文案出现 `API/接口/DTO/fallback/mock/字段缺口`。
+     - 动作 API 未启用时继续 `actionExecuted: false`，不得伪成功。
+     - 页面/展示壳不直接 `fetch`。
+
+已接页面：
+
+1. `/interviews` 右侧“今日日程”。
+2. `/interviews` 面试详情 Drawer 加载态、错误态、空态和重试入口。
+
+未接页面：
+
+1. `/applications`、`/jobs`、`/company`、`/settings/accounts` 本轮仅服务探活，不改运行时代码。
+2. 面试动作写接口、再次邀约完整表单和跨端公共组件不在本轮范围；继续等待独立 API/shared-kernel 契约或后续小分支。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含新增 `Enterprise interview agenda/state shell guard passed.`，现有企业端 guard 全部通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/interviews` 运行时组件，按协议已重启当前 worktree enterprise-web 临时服务。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`57445`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 探活结果：
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/company`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+4. 当前 3102 服务保持运行，供老梁继续验收。
+
+风险和下一步：
+
+1. 本轮是展示壳组件化，不改面试状态机、不改 action payload、不改 API、不改简历匹配状态机。
+2. `InterviewAgendaPanel` 与 `InterviewDetailStateShell` 仍为企业端 page-local 组件，不抽跨端公共组件，降低状态口径误复用风险。
+3. 后续可选独立小分支：面试详情 Drawer 更细粒度字段展示布局 polish，或真实面试动作接口联调；不得和展示壳组件化混在同一分支。
 
 ## 2026-07-03 `ENTERPRISE-INTERVIEW-DETAIL-SECTIONS-01` / `ENTERPRISE-INTERVIEW-TIMELINE-PANEL-01` / `ENTERPRISE-INTERVIEW-DETAIL-GUARD-HANDOFF-01`
 
