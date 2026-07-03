@@ -14,6 +14,7 @@ import {
   shouldSeedDisabilityCertificationPrismaDevRecords,
 } from '../src/modules/domain/disability-certification/disability-certification.prisma-repository';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
+import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
 
 function validSubmission(overrides = {}) {
   return {
@@ -72,7 +73,7 @@ async function runRuntimePrismaSmokeContract() {
     DATABASE_URL: 'postgresql://nuanyi:nuanyi@localhost:5432/nuanyi',
   });
   const domain = new DisabilityCertificationDomainService(provider.repository);
-  const miniapp = new MiniappDisabilityCertificationApplicationService(domain);
+  const miniapp = new MiniappDisabilityCertificationApplicationService(domain, new MiniappSessionService());
   const admin = new AdminDisabilityCertificationApplicationService(domain, new AdminSessionService());
 
   const emptyCurrent = await miniapp.getCurrent({ userId: 'user-runtime-1' });
@@ -134,7 +135,7 @@ async function runDevSeedSmokeContract() {
   await seedDisabilityCertificationPrismaDevRecords(provider.repository);
 
   const domain = new DisabilityCertificationDomainService(provider.repository);
-  const miniapp = new MiniappDisabilityCertificationApplicationService(domain);
+  const miniapp = new MiniappDisabilityCertificationApplicationService(domain, new MiniappSessionService());
   const admin = new AdminDisabilityCertificationApplicationService(domain, new AdminSessionService());
 
   const pendingCurrent = await miniapp.getCurrent({ userId: 'user-disability-dev-pending' });

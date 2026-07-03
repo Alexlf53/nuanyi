@@ -5,10 +5,12 @@ import { MiniappDisabilityCertificationApplicationService } from '../src/modules
 import { MiniappDisabilityCertificationController } from '../src/modules/apps/miniapp/disability-certification/disability-certification.controller';
 import { DisabilityCertificationDomainService } from '../src/modules/domain/disability-certification/disability-certification.domain-service';
 import { DisabilityCertificationRepository } from '../src/modules/domain/disability-certification/disability-certification.repository';
+import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
 
 function createService() {
   return new MiniappDisabilityCertificationApplicationService(
     new DisabilityCertificationDomainService(new DisabilityCertificationRepository()),
+    new MiniappSessionService(),
   );
 }
 
@@ -17,7 +19,7 @@ function createServiceWithDomain() {
 
   return {
     domain,
-    service: new MiniappDisabilityCertificationApplicationService(domain),
+    service: new MiniappDisabilityCertificationApplicationService(domain, new MiniappSessionService()),
   };
 }
 

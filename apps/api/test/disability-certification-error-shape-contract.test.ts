@@ -5,6 +5,7 @@ import { MiniappDisabilityCertificationApplicationService } from '../src/modules
 import { DisabilityCertificationErrorCode } from '../src/modules/domain/disability-certification/disability-certification.errors';
 import { DisabilityCertificationDomainService } from '../src/modules/domain/disability-certification/disability-certification.domain-service';
 import { DisabilityCertificationRepository } from '../src/modules/domain/disability-certification/disability-certification.repository';
+import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
 
 function createHarness() {
@@ -12,7 +13,7 @@ function createHarness() {
 
   return {
     admin: new AdminDisabilityCertificationApplicationService(domain, new AdminSessionService()),
-    miniapp: new MiniappDisabilityCertificationApplicationService(domain),
+    miniapp: new MiniappDisabilityCertificationApplicationService(domain, new MiniappSessionService()),
   };
 }
 

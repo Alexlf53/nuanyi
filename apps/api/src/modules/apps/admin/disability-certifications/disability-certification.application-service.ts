@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
 import { toPageMeta } from '../../../../common/dto/pagination.dto';
 import { mapDisabilityCertificationDomainError } from '../../disability-certification-error.mapper';
 import { DisabilityCertificationAuditTask } from '../../../domain/disability-certification/disability-certification.contracts';
@@ -63,6 +64,7 @@ export class AdminDisabilityCertificationApplicationService {
   ): Promise<AdminDisabilityCertificationAuditActionResultDto> {
     try {
       const session = this.adminSessionService.resolve(headers);
+      this.adminSessionService.assertPermission(session, PlatformPermissionCode.AuditReview);
       this.adminSessionService.assertReviewerScope(session, body.reviewerId);
 
       const auditTask = await this.domainService.review({

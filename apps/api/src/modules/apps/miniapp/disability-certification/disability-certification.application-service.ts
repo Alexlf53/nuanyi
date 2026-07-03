@@ -3,6 +3,7 @@ import { AuditStatus, miniappDisabilityCertificationStatusMetaMap } from '@nuany
 import { mapDisabilityCertificationDomainError } from '../../disability-certification-error.mapper';
 import { DisabilityCertificationAuditTask } from '../../../domain/disability-certification/disability-certification.contracts';
 import { DisabilityCertificationDomainService } from '../../../domain/disability-certification/disability-certification.domain-service';
+import { MiniappSessionService } from '../../../foundation/auth/miniapp-session.service';
 import {
   MiniappDisabilityCertificationCurrentResponseDto,
   MiniappDisabilityCertificationSubmissionResponseDto,
@@ -14,11 +15,14 @@ export class MiniappDisabilityCertificationApplicationService {
   constructor(
     @Inject(DisabilityCertificationDomainService)
     private readonly domainService: DisabilityCertificationDomainService,
+    @Inject(MiniappSessionService)
+    private readonly miniappSessionService: MiniappSessionService,
   ) {}
 
   async getCurrent(scope: { userId: string | undefined }): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
     try {
-      const task = await this.domainService.getCurrentByUserId(scope.userId);
+      const session = this.miniappSessionService.resolve(scope);
+      const task = await this.domainService.getCurrentByUserId(session.userId);
 
       return task ? await this.toCurrent(task) : createNotSubmittedCurrent();
     } catch (error) {
@@ -31,11 +35,13 @@ export class MiniappDisabilityCertificationApplicationService {
     body: SubmitMiniappDisabilityCertificationDto,
   ): Promise<MiniappDisabilityCertificationSubmissionResponseDto> {
     try {
+      const session = this.miniappSessionService.resolve(scope);
+
       return {
         certification: await this.toCurrent(
           await this.domainService.submit({
             ...body,
-            userId: scope.userId ?? '',
+            userId: session.userId,
           }),
         ),
       };
