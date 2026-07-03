@@ -61,7 +61,7 @@
 1. 本轮改了运行时 adapter fallback 和 lint guard，已按协议重启当前 worktree enterprise-web 临时服务。
 2. 当前服务：
    - 地址：`http://127.0.0.1:3102`
-   - PID：`22257`
+   - PID：`26323`
    - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
 3. 探活结果：
    - `http://127.0.0.1:3102/applications`：HTTP 200
