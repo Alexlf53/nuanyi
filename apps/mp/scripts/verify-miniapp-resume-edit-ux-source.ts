@@ -23,9 +23,9 @@ assert.match(resumePageSource, /openResumeEditor\('work', 'add'\)/, 'work experi
 assert.match(resumePageSource, /openResumeEditor\('education', 'add'\)/, 'education experience card must expose add action');
 assert.match(resumePageSource, /resume-page__add-icon[\s\S]*align-items:\s*center[\s\S]*justify-content:\s*center/, 'add icon must stay visually centered');
 assert.match(resumeEditSource, /type ResumeEditSection = 'basic' \| 'advantage' \| 'work' \| 'education' \| 'skills'/, 'resume edit page must keep section-driven MVP edit routes');
-assert.match(resumeEditSource, /resume-edit-page__actions[\s\S]*position:\s*fixed[\s\S]*bottom:\s*0[\s\S]*env\(safe-area-inset-bottom\)/, 'resume edit bottom action bar must stay fixed and safe-area aware');
+assert.match(resumeEditSource, /BottomActionBar[\s\S]*aria-label="简历编辑操作"[\s\S]*primary-text="保存"/, 'resume edit page must use the shared BottomActionBar for fixed save actions');
 assert.match(resumeEditSource, /padding:[^;]*calc\(144rpx \+ env\(safe-area-inset-bottom\)\)/, 'resume edit content must reserve enough bottom padding for the fixed action bar');
-assert.match(resumeEditSource, /resume-edit-page__save[\s\S]*width:\s*100%[\s\S]*line-height:\s*88rpx/, 'resume edit save action must stay in a stable full-width one-row layout');
+assert.doesNotMatch(resumeEditSource, /resume-edit-page__actions|resume-edit-page__save|position:\s*fixed[\s\S]*bottom:\s*0/, 'resume edit page must not keep page-local bottom action bar styles');
 assert.match(resumeEditSource, /公司名称[\s\S]*所在行业[\s\S]*在职时间[\s\S]*职位名称[\s\S]*工作内容/, 'work experience editor must keep the MVP add/edit field list');
 assert.match(resumeEditSource, /手机号只有在你主动与企业交换时[\s\S]*微信号只有在你主动与企业交换时/, 'personal info editor must keep privacy helper copy');
 assert.match(resumeEditSource, /编辑能力正在接入[\s\S]*保存能力正在接入/, 'resume edit pending toasts must use user-facing wording');

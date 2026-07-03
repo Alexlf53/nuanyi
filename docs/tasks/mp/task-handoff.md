@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `fix/mp-final-health-gate-20260703` |
-| 当前主线 | 最终健康闸口 / 最终预览 smoke / 下一轮小分支计划 |
-| 当前任务 | `MP-FINAL-HEALTH-GATE-01` + `MP-PREVIEW-SMOKE-FINAL-04` + `MP-NEXT-SPLIT-PLAN-01` |
-| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；已严格 CR 职位/记录/我的/简历编辑/认证页面和相关 adapter/fixture 文案，小修用户可见工程词回流；已增强 accessibility/empty-state guard，把页面、组件和运行时 fixture/adapter 文案一并纳入检查；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `refactor/mp-bottom-action-bar-component-20260703` |
+| 当前主线 | 底部操作栏组件化 / 吸底安全区 guard / 预览 smoke |
+| 当前任务 | `MP-BOTTOM-ACTION-BAR-COMPONENT-01` + `MP-BOTTOM-ACTION-BAR-GUARD-01` + `MP-BOTTOM-ACTION-BAR-HANDOFF-01` |
+| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；新增统一 `BottomActionBar` 组件，已接简历编辑、职位详情、投递确认三个明确固定吸底场景；认证页当前操作为页面内 inline 按钮，未硬改为吸底，已记录后续；新增 bottom action bar source guard，全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,102 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-BOTTOM-ACTION-BAR-COMPONENT-01 / MP-BOTTOM-ACTION-BAR-GUARD-01 / MP-BOTTOM-ACTION-BAR-HANDOFF-01
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `refactor/mp-bottom-action-bar-component-20260703`，抽小程序统一 `BottomActionBar`，优先接入已有固定吸底按钮场景，统一 safe-area、主次按钮和内容底部 padding，不改变业务动作。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖。
+3. 不新增状态枚举，不接材料上传，不改投递/面试/认证状态机。
+4. 页面不得直接请求 API 或拼 `/api/v1`。
+
+### 2. 实际改动
+
+1. `apps/mp/src/components/BottomActionBar.vue`
+   - 新增统一底部操作栏组件。
+   - 支持 `fixed` 默认吸底、`layout="single" | "stacked" | "row"`、主/次按钮、禁用态、大字模式按钮高度。
+   - 组件内部统一 `position: fixed`、`bottom: 0`、`z-index: 40`、`env(safe-area-inset-bottom)` 和按钮最小触控高度。
+2. `apps/mp/src/pages/resume/edit.vue`
+   - 将原页面内 `resume-edit-page__actions` 固定保存栏迁到 `BottomActionBar`。
+   - 保留 `section !== 'basic'` 才展示保存按钮；保留 `handleSave` 占位保存逻辑。
+   - 保留内容底部 `calc(144rpx + env(safe-area-inset-bottom))` padding，避免固定按钮遮挡字段。
+3. `apps/mp/src/pages/jobs/detail.vue`
+   - 将原页面内 `job-detail__footer` “立即投递”迁到 `BottomActionBar`。
+   - 保留 `goCheck` 投递前置跳转逻辑和现有页面底部 padding。
+4. `apps/mp/src/pages/applications/check.vue`
+   - 将投递确认页原双按钮固定栏迁到 `BottomActionBar layout="stacked"`。
+   - 将主按钮文字/禁用状态抽为 `primaryActionText`、`primaryActionDisabled`，保留原有 created/resumeIncomplete/existingApplication/canApply 分支行为。
+   - 将普通模式底部 padding 调整为 `calc(252rpx + env(safe-area-inset-bottom))`，大字模式调整为 `calc(280rpx + env(safe-area-inset-bottom))`，匹配双按钮吸底高度。
+5. `apps/mp/scripts/verify-miniapp-bottom-action-bar-source.ts`
+   - 新增底部操作栏 source guard：锁组件 fixed/safe-area/stacked/layout/按钮高度/大字模式高度。
+   - 锁已迁页面必须使用 `BottomActionBar`，不得保留 page-local fixed bottom action class 或 fixed positioning。
+   - 锁投递确认页双按钮底部 padding，避免遮挡内容。
+   - 明确认证页当前仍为 inline 操作按钮，未在本刀迁移。
+6. `apps/mp/scripts/verify-miniapp-resume-edit-ux-source.ts`、`apps/mp/scripts/verify-miniapp-resume-mvp-freeze-source.ts`
+   - 更新简历编辑 guard，从检查页面内 fixed 样式改为检查共享 `BottomActionBar` 接入和内容底部 padding。
+
+已接页面：
+
+1. `pages/resume/edit.vue`：简历编辑保存。
+2. `pages/jobs/detail.vue`：职位详情立即投递。
+3. `pages/applications/check.vue`：投递确认主操作 + 查看投递记录。
+
+未接页面：
+
+1. `pages/certification/disability.vue`：当前底部动作是页面内容流里的 inline 按钮，不是固定吸底；本刀不改变认证页交互，后续如要做固定提交栏，建议等真实上传入口明确后单独处理。
+2. `components/applications/ApplicationInterviewSection.vue`：面试接受/拒绝按钮位于详情卡片内，不是页面级吸底按钮；本刀不迁移。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 13:10:01 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P1：下一轮建议按计划做 `MP-EMPTY-STATE-RUNTIME-STATE-01`，收口职位/记录/我的/认证/消息 loading、empty、error 的中文状态组件和文案来源。
+2. P1：残疾证真实上传能力仍未接入；`MP-UPLOAD-ADAPTER-SEAM-01` 仍需保持未接入时不伪成功、不提交空材料。
+3. P2：认证页是否改为固定底部提交栏，需要等真实上传/重提动线明确后再做，避免当前 inline 说明页被硬改成交互变化。
 
 ## MP-FINAL-HEALTH-GATE-01 / MP-PREVIEW-SMOKE-FINAL-04 / MP-NEXT-SPLIT-PLAN-01
 

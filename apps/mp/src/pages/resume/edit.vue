@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import BottomActionBar from '@/components/BottomActionBar.vue';
 import { loadCurrentResume } from '@/adapters/resume-adapter';
 import type { ResumeCenterViewModel } from '@/types/models';
 
@@ -142,9 +143,7 @@ function handleSave() {
       </view>
     </template>
 
-    <view v-if="section !== 'basic'" class="resume-edit-page__actions" aria-label="简历编辑操作">
-      <button class="ny-primary-button resume-edit-page__save" @tap="handleSave">保存</button>
-    </view>
+    <BottomActionBar v-if="section !== 'basic'" aria-label="简历编辑操作" primary-text="保存" @primary="handleSave" />
   </view>
 </template>
 
@@ -255,20 +254,4 @@ function handleSave() {
   padding: 24rpx;
 }
 
-.resume-edit-page__actions {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 40;
-  padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
-  border-top: 1rpx solid var(--ny-color-border-strong);
-  background: #ffffff;
-}
-
-.resume-edit-page__save {
-  width: 100%;
-  min-height: 88rpx;
-  line-height: 88rpx;
-}
 </style>

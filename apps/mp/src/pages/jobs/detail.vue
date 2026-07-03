@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import BottomActionBar from '@/components/BottomActionBar.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { getJobDetail, loadJobDetail } from '@/adapters/job-adapter';
 import { useLargeText } from '@/composables/useLargeText';
@@ -97,9 +98,7 @@ function goJobs() {
         <button class="job-detail__map ny-plain-button">查看地图</button>
       </view>
 
-      <view class="job-detail__footer">
-        <button class="ny-primary-button" @tap="goCheck">立即投递</button>
-      </view>
+      <BottomActionBar aria-label="职位详情操作" primary-text="立即投递" @primary="goCheck" />
     </template>
   </view>
 </template>
@@ -230,16 +229,6 @@ function goJobs() {
   margin-top: 4rpx;
 }
 
-.job-detail__footer {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
-  border-top: 1rpx solid var(--ny-color-border);
-  background: var(--ny-color-card-bg);
-}
-
 .ny-large-text.job-detail {
   gap: 32rpx;
   padding: 24rpx 32rpx 248rpx;
@@ -288,7 +277,4 @@ function goJobs() {
   flex-direction: column;
 }
 
-.ny-large-text.job-detail .job-detail__footer {
-  padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
-}
 </style>

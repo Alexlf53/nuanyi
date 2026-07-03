@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import BottomActionBar from '@/components/BottomActionBar.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { createApplication, getApplicationCheckData, loadApplicationCheckData, precheckApplication } from '@/adapters/application-adapter';
 import { useLargeText } from '@/composables/useLargeText';
@@ -24,6 +25,22 @@ const visibleBlockMessages = computed(() => {
 
   return blockMessages.value.length ? blockMessages.value : ['投递校验暂不可用'];
 });
+const primaryActionText = computed(() => {
+  if (created.value) {
+    return '查看投递详情';
+  }
+
+  if (resumeIncomplete.value) {
+    return '去完善简历';
+  }
+
+  if (precheck.value?.existingApplicationId) {
+    return '查看已投递记录';
+  }
+
+  return submitting.value ? '投递中' : '确认投递';
+});
+const primaryActionDisabled = computed(() => !created.value && !resumeIncomplete.value && !precheck.value?.existingApplicationId && (loading.value || submitting.value || !canApply.value));
 
 onLoad(async (query) => {
   jobId.value = typeof query?.jobId === 'string' ? query.jobId : '';
@@ -68,6 +85,25 @@ function openResume() {
 function openExistingApplication() {
   const applicationId = precheck.value?.existingApplicationId ?? data.value.fallbackApplicationId;
   uni.navigateTo({ url: `/pages/applications/detail?id=${applicationId}` });
+}
+
+function handlePrimaryAction() {
+  if (created.value) {
+    openCreatedApplicationDetail();
+    return;
+  }
+
+  if (resumeIncomplete.value) {
+    openResume();
+    return;
+  }
+
+  if (precheck.value?.existingApplicationId) {
+    openExistingApplication();
+    return;
+  }
+
+  void submitApplication();
 }
 </script>
 
@@ -121,13 +157,15 @@ function openExistingApplication() {
       </view>
     </template>
 
-    <view class="application-check__actions">
-      <button v-if="created" class="ny-primary-button" @tap="openCreatedApplicationDetail">查看投递详情</button>
-      <button v-else-if="resumeIncomplete" class="ny-primary-button" @tap="openResume">去完善简历</button>
-      <button v-else-if="precheck?.existingApplicationId" class="ny-primary-button" @tap="openExistingApplication">查看已投递记录</button>
-      <button v-else class="ny-primary-button" :disabled="loading || submitting || !canApply" @tap="submitApplication">{{ submitting ? '投递中' : '确认投递' }}</button>
-      <button class="ny-plain-button" @tap="openRecords">查看投递记录</button>
-    </view>
+    <BottomActionBar
+      aria-label="投递确认操作"
+      layout="stacked"
+      :primary-disabled="primaryActionDisabled"
+      :primary-text="primaryActionText"
+      secondary-text="查看投递记录"
+      @primary="handlePrimaryAction"
+      @secondary="openRecords"
+    />
   </view>
 </template>
 
@@ -136,7 +174,7 @@ function openExistingApplication() {
   display: flex;
   flex-direction: column;
   gap: var(--ny-space-3);
-  padding: 20rpx var(--ny-page-padding-x) 220rpx;
+  padding: 20rpx var(--ny-page-padding-x) calc(252rpx + env(safe-area-inset-bottom));
 }
 
 .application-check__summary,
@@ -213,19 +251,6 @@ function openExistingApplication() {
   line-height: var(--ny-font-body-line);
 }
 
-.application-check__actions {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16rpx;
-  padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
-  border-top: 1rpx solid var(--ny-color-border);
-  background: var(--ny-color-card-bg);
-}
-
 .application-check__progress {
   overflow: hidden;
   height: 18rpx;
@@ -241,7 +266,7 @@ function openExistingApplication() {
 
 .ny-large-text.application-check {
   gap: 32rpx;
-  padding: 24rpx 32rpx 240rpx;
+  padding: 24rpx 32rpx calc(280rpx + env(safe-area-inset-bottom));
 }
 
 .ny-large-text.application-check .application-check__summary,
@@ -273,9 +298,4 @@ function openExistingApplication() {
   line-height: 60rpx;
 }
 
-.ny-large-text.application-check .application-check__actions {
-  gap: 16rpx;
-  padding-top: 16rpx;
-  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
-}
 </style>
