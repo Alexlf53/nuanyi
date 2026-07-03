@@ -51,7 +51,7 @@ assert.doesNotMatch(resumePageSource, /保存草稿|保存基础信息|resume-pa
 assert.match(resumePageSource, /resume-page__profile-edit[\s\S]*>编辑<\/button>/, 'resume overview must keep top text edit button');
 assert.match(resumePageSource, /个人优势[\s\S]*工作经历[\s\S]*教育经历[\s\S]*技能/, 'resume overview must keep approved MVP sections');
 assert.match(resumeEditSource, /section === 'basic'[\s\S]*section === 'advantage'[\s\S]*section === 'work'[\s\S]*section === 'education'[\s\S]*skillsRows/, 'resume edit must stay section-driven');
-assert.match(resumeEditSource, /resume-edit-page__actions[\s\S]*position:\s*fixed[\s\S]*bottom:\s*0[\s\S]*env\(safe-area-inset-bottom\)/, 'resume edit bottom action bar must remain fixed and safe-area aware');
+assert.match(resumeEditSource, /BottomActionBar[\s\S]*aria-label="简历编辑操作"[\s\S]*primary-text="保存"/, 'resume edit bottom action bar must use the shared fixed action component');
 assert.match(resumeEditSource, /padding:[^;]*calc\(144rpx \+ env\(safe-area-inset-bottom\)\)/, 'resume edit content must reserve bottom padding so fixed actions do not cover fields');
 assert.match(applicationDetailSource, /actionSubmitting[\s\S]*await refreshApplicationDetail/, 'interview actions must prevent duplicate submit and refresh read data');
 assert.match(applicationInterviewSectionSource, /application\.interview\.status === ['"]pending_confirmation['"]/, 'interview action buttons must only render for pending confirmation');
