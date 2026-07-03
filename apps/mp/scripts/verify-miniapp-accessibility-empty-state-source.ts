@@ -39,6 +39,7 @@ const profileLargeModeSource = readSource('src/components/profile/ProfileLargeMo
 const profileAccountCardSource = readSource('src/components/profile/ProfileAccountCard.vue');
 const profileCertificationEntrySource = readSource('src/components/profile/ProfileCertificationEntry.vue');
 const profileAdapterSource = readSource('src/adapters/profile-adapter.ts');
+const disabilityCertificationPageSource = readSource('src/pages/certification/disability.vue');
 const recordsPageSource = readSource('src/pages/records/index.vue');
 const recordNoticeSource = readSource('src/components/records/RecordNotice.vue');
 const recordCardSource = readSource('src/components/records/RecordCard.vue');
@@ -83,6 +84,7 @@ assert.match(applicationDetailSource, /面试详情暂时没有同步成功/, 'a
 assert.match(applicationInterviewSectionSource, /暂未收到面试安排[\s\S]*不会展示平台线索处理状态/, 'application interview section must keep empty state and lead-pool boundary copy');
 assert.match(applicationDetailSource, /正在同步面试进展[\s\S]*正在读取这次投递关联的面试安排/, 'application detail must keep readable interview loading copy');
 assert.match(applicationInterviewSectionSource, /当前状态不需要你确认操作/, 'non-pending interview states must keep readable explanatory copy');
+assert.match(disabilityCertificationPageSource, /ny-large-text[\s\S]*待上传材料[\s\S]*后续能力/, 'certification page must keep large-text class and user-facing pending sections');
 assert.match(jobHomeFiltersSource, /aria-label="新增求职期望"[\s\S]*aria-label="搜索职位"/, 'job filters must keep icon button accessible labels');
 assert.match(jobListSectionSource, /RuntimeState/, 'job list section must render runtime state component');
 

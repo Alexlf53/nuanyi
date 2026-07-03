@@ -42,8 +42,8 @@ function handleStatePrimary(stateId: string) {
 function handleStateSecondary(stateId: string) {
   const titleMap: Record<string, string> = {
     not_submitted: '请查看下方资料清单',
-    pending_review: '材料摘要来自平台接口',
-    approved: '材料摘要来自平台接口',
+    pending_review: '材料摘要来自平台返回',
+    approved: '材料摘要来自平台返回',
     rejected: '驳回说明以平台返回为准'
   };
 
@@ -112,7 +112,7 @@ function handleStateSecondary(stateId: string) {
     </view>
 
     <view class="disability-cert-page__section ny-card">
-      <text class="ny-section-title">等待接口契约</text>
+      <text class="ny-section-title">后续能力</text>
       <view class="disability-cert-page__chips">
         <text v-for="gap in view.contractGaps" :key="gap" class="disability-cert-page__chip">{{ gap }}</text>
       </view>
