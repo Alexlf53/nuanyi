@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 00:18 CST
+更新日期：2026-07-03 10:14 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,83 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端简历/线索 MVP 冻结闸口 |
-| 当前任务 | `ADMIN-RESUME-MVP-FREEZE-GATE-01` |
-| 任务状态 | 已完成线索池状态/SLA/UI 冻结巡检，补强冻结 guard，验证通过，admin-web 3003 已重启并保持运行 |
+| 当前主线 | 残疾证审核真实接入准备 |
+| 当前任务 | `ADMIN-DISABILITY-AUDIT-SHELL-READY-01` |
+| 任务状态 | 已完成平台端残疾证审核壳复用和 adapter/policy 边界准备；未接真实 API；验证通过，待服务重启探活 |
+
+## ADMIN-DISABILITY-AUDIT-SHELL-READY-01
+
+任务：为残疾证审核真实接入做平台端准备。基于现有残疾证审核页面壳，继续收口审核详情、日志、状态 Badge、底部通过/驳回操作区和 adapter/facade/policy 边界；不接真实 API，不新增/修改审核状态、DTO、权限码、日志契约或材料访问契约。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+公共底座判断：
+
+1. 本轮涉及审核状态展示和审核动作可用性，但没有新增真实状态机；残疾证审核仍明确标记为 `mock_shell` / pending contract。
+2. 审核状态暂限页面壳现有 `pending_review/approved/rejected` 展示口径；后续真实状态枚举、权限码、日志和 DTO 必须等 API/shared-kernel 契约落地后再 wiring。
+3. 材料访问继续显示“待 API 接入”，不展示 mock 文件链接、不泄露材料 URL。
+
+本轮改动：
+
+1. 新增 `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-display.tsx`：
+   - 统一承接残疾证审核详情 sections、材料 pending copy、日志 profile detail、状态 Badge 渲染。
+   - 页面继续复用 `ReviewDetailSections`、`ReviewLogDrawer`、`AdminStatusBadge`，不在页面手写详情/日志/状态样式。
+2. 整理 `disability-certification-audit-api.ts`：
+   - mock fixture 改名为 `pendingDisabilityCertificationAuditFixtureDetails`，明确 pending contract/dev fixture 边界。
+   - 新增 `canReviewDisabilityCertificationAudit`、`getDisabilityCertificationReviewActionState`、`buildDisabilityCertificationAuditTabCounts` 等集中 policy/helper。
+   - approve/reject mock action 也走集中 review policy；仍只作为页面壳可用性验证，不代表真实审核写入。
+3. 收口 `disability-certification-audit-page.tsx`：
+   - 页面不再直接按 `pending_review` 字面量判断按钮可用性。
+   - 列表操作按钮与抽屉底部按钮统一读取 `getDisabilityCertificationReviewActionState`。
+   - tab count 由 adapter policy 计算，页面只组合 shared tab count helper。
+4. 补强 `disability-certification-audit.typecheck.ts`：
+   - 守住页面不得直接 `fetch` 或写真实 endpoint。
+   - 守住 mock 只在 adapter fixture 层，材料不出现 mock URL。
+   - 守住页面不得硬编码审核状态机，审核按钮可用性必须来自集中 policy。
+   - 守住详情/日志/状态展示必须复用 shared 组件，表格 action row 不回退。
+
+等待 API/shared-kernel 契约：
+
+1. 残疾证审核类型/真实审核状态枚举及 shared-kernel meta。
+2. 列表、详情、日志、审核动作 endpoint 和响应 DTO。
+3. approve/reject payload、驳回原因字段、成功/冲突/权限错误响应格式。
+4. 材料字段、材料访问凭证/脱敏规则、文件过期或无权限文案。
+5. 权限码/RBAC 规则和按钮可见/可操作策略。
+6. 操作日志分页字段、日志操作名/时间/备注字段。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码，已重启当前 worktree admin-web 服务。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`63717`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+5. 服务保持运行，不能停止。
+6. `/audit/disability-certifications` HTTP 200：通过。
+7. `/audit/job-postings` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/leads` HTTP 200：通过。
+
+风险/依赖：
+
+1. 当前 approve/reject 仍为 mock shell 内存态，只用于审核壳复用验证；不能视为真实持久化。
+2. tab count 仍基于当前 mock/list 数据；真实 API 若提供 count 字段，应替换 adapter policy 来源。
+3. 真实 API 接入后需把 pending fixture 拆到真实 client/mapper/action adapter，并复跑现有 guard。
+
+Git 状态：本轮改动待提交；提交后保持分支 clean，等待老梁合入主线。
 
 ## ADMIN-RESUME-MVP-FREEZE-GATE-01
 

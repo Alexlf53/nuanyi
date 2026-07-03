@@ -1,9 +1,11 @@
 'use client';
 
 import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
+import type { AdminTabCountMap } from '../shared/admin-tabs';
 
 export type DisabilityCertificationAuditStatus = 'pending_review' | 'approved' | 'rejected';
 export type DisabilityCertificationAuditTabKey = 'pending' | 'all' | 'approved' | 'rejected';
+export type DisabilityCertificationAuditReviewAction = 'approve' | 'reject';
 
 export type DisabilityCertificationAuditRow = {
   key: string;
@@ -86,6 +88,39 @@ export const disabilityCertificationStatusMetaMap: Record<DisabilityCertificatio
   },
 };
 
+export function isPendingDisabilityCertificationAuditStatus(status: DisabilityCertificationAuditStatus) {
+  return status === 'pending_review';
+}
+
+export function canReviewDisabilityCertificationAudit(
+  certification: Pick<DisabilityCertificationAuditRow, 'status'> | null | undefined,
+) {
+  return !!certification && isPendingDisabilityCertificationAuditStatus(certification.status);
+}
+
+export function getDisabilityCertificationReviewActionState(
+  certification: Pick<DisabilityCertificationAuditRow, 'key' | 'status'> | null | undefined,
+  reviewingCertificationId: string | null,
+) {
+  const isReviewing = !!certification && reviewingCertificationId === certification.key;
+
+  return {
+    disabled: !canReviewDisabilityCertificationAudit(certification) || isReviewing,
+    loading: isReviewing,
+  };
+}
+
+export function buildDisabilityCertificationAuditTabCounts(
+  rows: DisabilityCertificationAuditRow[],
+): AdminTabCountMap<DisabilityCertificationAuditTabKey> {
+  return {
+    all: rows.length,
+    pending: rows.filter((row) => isPendingDisabilityCertificationAuditStatus(row.status)).length,
+    approved: rows.filter((row) => row.status === 'approved').length,
+    rejected: rows.filter((row) => row.status === 'rejected').length,
+  };
+}
+
 export function getSafeDisabilityCertificationAuditErrorMessage(
   _error: unknown,
   fallback = '残疾证审核加载失败，请稍后重试',
@@ -93,7 +128,7 @@ export function getSafeDisabilityCertificationAuditErrorMessage(
   return fallback;
 }
 
-const disabilityCertificationAuditDetails: DisabilityCertificationAuditDetail[] = [
+const pendingDisabilityCertificationAuditFixtureDetails: DisabilityCertificationAuditDetail[] = [
   {
     key: 'disability-cert-1001',
     applicantId: 'candidate-1001',
@@ -217,7 +252,7 @@ function getStatusByTab(tab?: DisabilityCertificationAuditTabKey): DisabilityCer
 }
 
 function findMutableDetail(certificationId: string) {
-  const detail = disabilityCertificationAuditDetails.find((item) => item.key === certificationId);
+  const detail = pendingDisabilityCertificationAuditFixtureDetails.find((item) => item.key === certificationId);
 
   if (!detail) {
     throw new Error('认证记录不存在');
@@ -228,7 +263,7 @@ function findMutableDetail(certificationId: string) {
 
 export const disabilityCertificationAuditApi: DisabilityCertificationAuditAdapter = {
   async list(query = {}) {
-    return disabilityCertificationAuditDetails
+    return pendingDisabilityCertificationAuditFixtureDetails
       .filter((detail) =>
         includesKeyword(
           [detail.applicantName, detail.maskedMobile, detail.maskedCertificateNumber],
@@ -247,7 +282,7 @@ export const disabilityCertificationAuditApi: DisabilityCertificationAuditAdapte
   async approve(certificationId) {
     const detail = findMutableDetail(certificationId);
 
-    if (detail.status !== 'pending_review') {
+    if (!canReviewDisabilityCertificationAudit(detail)) {
       return detail;
     }
 
@@ -259,7 +294,7 @@ export const disabilityCertificationAuditApi: DisabilityCertificationAuditAdapte
   async reject(certificationId) {
     const detail = findMutableDetail(certificationId);
 
-    if (detail.status !== 'pending_review') {
+    if (!canReviewDisabilityCertificationAudit(detail)) {
       return detail;
     }
 
