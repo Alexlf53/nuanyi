@@ -16,6 +16,7 @@ const resumePageSource = readSource('src/pages/resume/index.vue');
 const applicationCheckSource = readSource('src/pages/applications/check.vue');
 const pagesJsonSource = readSource('src/pages.json');
 const navigationSource = readSource('src/adapters/mp-navigation.ts');
+const profileAdapterSource = readSource('src/adapters/profile-adapter.ts');
 const disabilityCertificationAdapterSource = readSource('src/adapters/disability-certification-adapter.ts');
 const disabilityCertificationApiSource = readSource('src/adapters/miniapp-disability-certification-api.ts');
 const disabilityCertificationMapperSource = readSource('src/adapters/miniapp-disability-certification-mapper.ts');
@@ -42,6 +43,7 @@ const adapterSources = [
   resumeApiSource,
   mpAdapterSource,
   navigationSource,
+  profileAdapterSource,
   disabilityCertificationAdapterSource,
   disabilityCertificationApiSource,
   disabilityCertificationMapperSource,
@@ -88,10 +90,14 @@ assert.match(disabilityCertificationApiSource, /message: ['"]请等待材料上�
 assert.match(profilePageSource, /<ProfileCertificationEntry/, 'profile page must render disability certification entry component');
 assert.match(profilePageSource, /:entry="profile\.disabilityCertificationEntry"/, 'profile page must pass certification entry view model');
 assert.match(profilePageSource, /:status-text="profile\.disabilityAuthStatus"/, 'profile page must pass certification pending status text');
+assert.match(profilePageSource, /loadProfileOverviewWithCertificationStatus/, 'profile page must refresh certification entry status through profile facade');
+assert.match(profilePageSource, /profile = ref\(overview\.profile\)/, 'profile page must keep certification status as reactive profile view model');
+assert.match(profileAdapterSource, /loadDisabilityCertificationView[\s\S]*mergeCertificationStatus[\s\S]*loadProfileOverviewWithCertificationStatus/, 'profile adapter must merge certification current status through adapter facade');
+assert.match(profileAdapterSource, /catch[\s\S]*认证状态暂未同步，可进入认证页查看/, 'profile adapter must degrade certification status without blocking mine page');
 assert.match(profileCertificationEntrySource, /entry\.description/, 'profile certification component must render certification explanation');
 assert.match(profileCertificationEntrySource, /entry\.pendingCopy/, 'profile certification component must render API-pending certification copy');
 assert.match(profileCertificationEntrySource, /aria-label="`\$\{entry\.title\}，\$\{entry\.pendingCopy\}`"/, 'profile entry must expose readable status text for assistive tech');
-assert.match(profileCertificationEntrySource, /tone="warning"/, 'profile certification placeholder must not use success tone');
+assert.match(profileCertificationEntrySource, /entry\.statusTone \?\? ['"]warning['"]/, 'profile certification entry must render adapter-provided status tone with safe fallback');
 assert.match(resumeMapperSource, /认证状态待同步/, 'resume mapper must keep unknown certification status as pending sync copy');
 assert.doesNotMatch(displaySources, /uni\.request/, 'disability certification entry surfaces must not call uni.request directly');
 assert.doesNotMatch(displaySources, /待平台审核通过|正在平台审核|残疾证待审核/, 'miniapp must not expose invented disability certification review states');

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { onLoad } from '@dcloudio/uni-app';
 import ContactQrModal from '@/components/ContactQrModal.vue';
 import MessageFab from '@/components/MessageFab.vue';
 import ProfileActionGrid from '@/components/profile/ProfileActionGrid.vue';
@@ -8,13 +9,21 @@ import ProfileCertificationEntry from '@/components/profile/ProfileCertification
 import ProfileLargeModeView from '@/components/profile/ProfileLargeModeView.vue';
 import ProfileResumeCard from '@/components/profile/ProfileResumeCard.vue';
 import ProfileSettingsList from '@/components/profile/ProfileSettingsList.vue';
-import { getProfileOverview } from '@/adapters/profile-adapter';
+import { getProfileOverview, loadProfileOverviewWithCertificationStatus } from '@/adapters/profile-adapter';
 import { runMockNavigation } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 
-const { profile, commonActions, settings } = getProfileOverview();
+const overview = getProfileOverview();
+const profile = ref(overview.profile);
+const commonActions = overview.commonActions;
+const settings = overview.settings;
 const contactOpen = ref(false);
 const { largeTextEnabled, toggleLargeText } = useLargeText();
+
+onLoad(async () => {
+  const nextOverview = await loadProfileOverviewWithCertificationStatus();
+  profile.value = nextOverview.profile;
+});
 
 function toggleLargeTextMode() {
   toggleLargeText();

@@ -161,6 +161,7 @@ export interface ProfileOverview {
     description: string;
     pendingCopy: string;
     actionText: string;
+    statusTone?: ApplicationStatusTone;
     target: MockNavigationTarget;
   };
   resumeCompleteness: number;

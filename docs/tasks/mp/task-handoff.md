@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `test/mp-resume-application-regression-guard-20260703` |
-| 当前主线 | 简历/投递/面试冻结回归守卫加固 |
-| 当前任务 | `MP-RESUME-APPLICATION-REGRESSION-GUARD-02` |
-| 任务状态 | 已完成：基于队列 A 提交 `2444299` 新建队列 B 分支；只改 `apps/mp/scripts` 和本 handoff，未改运行时代码/API/shared-kernel/企业端/平台端/Prisma/根依赖；增强简历编辑 guard，锁住底部吸底 action bar 必须 fixed、safe-area aware、内容区保留 `144rpx + safe-area` 底部 padding、保存按钮保持全宽单行；增强投递/面试 guard，锁住接受/拒绝只在 `pending_confirmation` block 内展示，提交中必须禁用，页面 handler 必须阻断非待确认或重复提交；继续守住投递记录/详情不展示平台线索池四态、不出现 no_show/爽约；完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `feat/mp-mine-certification-entry-status-20260703` |
+| 当前主线 | 我的页认证入口轻量状态提示 |
+| 当前任务 | `MP-MINE-CERTIFICATION-ENTRY-STATUS-01` |
+| 任务状态 | 已完成：基于队列 B 提交 `d47f1b5` 新建队列 C 分支；只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；我的页认证入口通过 `profile-adapter` 异步合并 `loadDisabilityCertificationView` 的 current API 状态，页面不直接请求 API；入口状态/说明/按钮文案与认证页 view model 保持一致，`not_submitted` 显示“去认证”，其他状态显示“查看认证”；失败时降级为“认证状态暂未同步，可进入认证页查看”，不阻断我的页；增强 guard 锁住我的页只走 profile facade、认证入口 tone 由 adapter view model 提供并有 warning fallback；完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做简历/投递/面试冻结回归 source guard 加固；页面不直连 API，不上传材料，不伪造审核状态，不新增/删除共享状态枚举。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做我的页残疾人认证入口状态提示；页面不直连 API，不上传材料，不伪造审核状态，不新增/删除共享状态枚举。
 
 小程序后续继续遵守：
 
@@ -33,6 +33,88 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-MINE-CERTIFICATION-ENTRY-STATUS-01 我的页认证入口状态提示
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+在队列 B `d47f1b5 test(mp): guard resume application regressions` 后，从该提交新建分支 `feat/mp-mine-certification-entry-status-20260703`，让“我的”页残疾人认证入口根据 current API 展示轻量状态提示，不做重业务。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖。
+3. 不在我的页直接请求 API，不拼 `/api/v1`。
+4. 不上传材料，不伪造提交成功/认证成功。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/profile-adapter.ts`
+   - 新增 `loadProfileOverviewWithCertificationStatus()`。
+   - 通过 `loadDisabilityCertificationView()` 获取认证页同源 view model，再合并到 `ProfileOverview.disabilityCertificationEntry`。
+   - `not_submitted` actionText 显示“去认证”，其他状态显示“查看认证”。
+   - API/登录态失败时降级为“认证状态暂未同步，可进入认证页查看”，我的页不阻断。
+2. `apps/mp/src/pages/profile/index.vue`
+   - `profile` 改为 reactive ref。
+   - `onLoad` 调 profile facade 刷新认证入口状态。
+   - 页面仍只消费 `profile-adapter`，不直接请求认证 API。
+3. `apps/mp/src/components/profile/ProfileCertificationEntry.vue`
+   - `StatusBadge` tone 改为使用 adapter view model 的 `statusTone`，默认 fallback 仍为 warning。
+4. `apps/mp/src/types/models.ts`
+   - `ProfileOverview.disabilityCertificationEntry` 增加可选 `statusTone`。
+5. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 新增 guard：我的页必须通过 profile facade 刷新认证入口状态。
+   - 新增 guard：profile adapter 必须合并认证 current 状态并提供失败降级。
+   - 新增 guard：认证入口组件必须使用 adapter-provided tone，并保留 warning fallback。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+`build` / `build:mp-weixin` 仍有 uni 统计 2.0 和 Sass legacy JS API deprecation warning，未阻断。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 10:54:13 CST
+```
+
+### 4. 风险和后续
+
+P0 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. 我的页状态是轻量提示，不承载认证流程；点击仍进入认证页。
+2. 临时 session scope 仍来自当前认证 adapter 配置，正式登录态接入后需要统一替换。
 
 ## MP-RESUME-APPLICATION-REGRESSION-GUARD-02 简历/投递/面试冻结回归守卫
 
