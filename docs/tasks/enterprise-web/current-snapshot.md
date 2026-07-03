@@ -1,6 +1,6 @@
 # 企业端当前上下文快照
 
-更新日期：2026-07-01
+更新日期：2026-07-03
 
 用途：小蒋/企业端会话恢复时优先读本文件。完整 `task-handoff.md` 只用于追溯历史任务流水。
 
@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端组件统一、收到的简历 |
-| 待集成提交 | `ec9b9d6 fix(enterprise-web): standardize tab styles and counts` |
-| 服务门禁补充 | `24303f6 docs(enterprise-web): record service restart gate` |
+| 当前主线 | 企业端残疾人认证/RBAC readiness CR |
+| 待集成提交 | `ENTERPRISE-DISABILITY-RBAC-READINESS-CR-01` 当前分支提交待老梁合入 |
+| 服务门禁补充 | 运行时代码变更必须重启当前 worktree enterprise-web 并记录 HTTP 200 |
 
 ## 2. 硬规则
 
@@ -49,7 +49,9 @@
 
 1. `ec9b9d6` + `24303f6` 尚待老梁 CR/集成到主 `main`。
 2. 首次 Tabs 完成时未明确重启服务，已追补 handoff；后续完成必须先带服务重启/探活证据。
-3. 企业端真实简历动作写接口仍待 API/shared-kernel 正式契约。
+3. 企业端真实简历/面试动作写接口仍待 API/shared-kernel 正式契约。
+4. RBAC-P0 开始后，企业端账号/角色、菜单、按钮权限继续统一收敛到 shared-kernel 权限码和后端 session；页面不得补临时角色 if/else。
+5. 最近 CR 守卫：认证/发布/简历/面试用户可见文案不得出现 `API/接口/DTO/mock/fallback/env/字段缺口`，动作未启用不得 mock 成功。
 
 ## 7. 恢复阅读顺序
 

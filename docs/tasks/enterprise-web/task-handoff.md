@@ -13,9 +13,73 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端认证 readiness / 简历面试状态边界健康闸口；不改状态机、不改 payload |
-| 当前任务 | `ENTERPRISE-CERTIFICATION-READINESS-GATE-01` / `ENTERPRISE-INTERVIEW-APPLICATION-CROSS-GUARD-01` / `ENTERPRISE-READINESS-HANDOFF-01` |
-| 任务状态 | 已完成；已产品化认证/简历/面试用户文案并补 readiness guard，等待老梁合入 |
+| 当前主线 | 企业端残疾人认证/RBAC readiness CR；不改状态机、不改 payload |
+| 当前任务 | `ENTERPRISE-DISABILITY-RBAC-READINESS-CR-01` |
+| 任务状态 | 已完成；已巡查认证/发布/简历/面试动作边界，补 RBAC readiness guard，等待老梁合入 |
+
+## 2026-07-03 `ENTERPRISE-DISABILITY-RBAC-READINESS-CR-01`
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `refactor/enterprise-disability-rbac-readiness-cr-20260703` 上完成轻量代码健康巡检，只改 `apps/enterprise-web`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+巡查结论：
+
+1. 企业认证状态：
+   - 职位发布入口继续通过 `canManageEnterpriseJobs(session)` 读取企业认证状态，未通过时提示 `请先完成企业认证`。
+   - 认证页仍通过 onboarding adapter/facade 获取资料与审核状态，页面未直接 `fetch`。
+   - 未发现需要改 shared-kernel/API 的残疾人认证核心 P1/P2 阻断。
+2. 职位发布认证拦截：
+   - `/jobs` 发布入口与 `/jobs/new` 直达页均保留认证拦截。
+   - 本轮仅将实现注释改为英文，不改认证判断、不改职位状态机、不改提交 payload。
+3. 简历/面试动作权限边界：
+   - `/applications` 与 `/interviews` 继续通过 action readiness gate 返回 `actionExecuted: false`，未启用写接口时不伪成功。
+   - 页面未硬编码角色/权限 if/else；路由权限仍由 `hasEnterprisePermission()` 和 shared-kernel 权限码判断。
+   - 未发现 mock 兜底伪造成功。
+
+本轮小修：
+
+1. `/applications` 用户文案产品化：
+   - `delivery-actions.ts` 将“待 API 接入”类动作提示改为“功能准备中，请稍后再试”，动作未启用时不再把 env key 暴露给用户。
+   - `delivery-mapper.ts` / `delivery-mock.ts` 将联系方式、状态历史、缺失字段错误改为产品化文案，避免用户可见 `API/mock/接口` 和具体敏感证件名。
+2. 中文实现注释清理：
+   - 将认证/RBAC/发布边界相关中文实现注释改为英文，覆盖 `enterprise-protection.ts`、`jobs-management-board.tsx`、`job-publish-page.tsx`、`company-onboarding-*` 相关文件。
+3. guard：
+   - 新增 `apps/enterprise-web/scripts/verify-disability-rbac-readiness-cr.mjs` 并接入 enterprise lint。
+   - guard 覆盖：
+     - 认证/发布/简历/面试关键页面不直接 fetch。
+     - 页面不得硬编码 HR/admin 角色 if/else。
+     - 用户可见文案不得出现 `API/接口/DTO/mock/fallback/env/字段缺口`。
+     - 认证/RBAC/动作边界不得保留中文实现注释。
+     - 简历/面试动作未启用时必须保持 `actionExecuted: false`，不允许 mock 成功。
+   - 同步 `verify-disability-certification-readiness.mjs` 的敏感证件文案口径为“敏感证件信息”。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含新增 `Enterprise disability RBAC readiness CR guard passed.`，现有企业端 guard 全部通过。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了用户可见运行时文案和 guard，按协议已重启当前 worktree enterprise-web 临时服务。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`36228`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 探活结果：
+   - `http://127.0.0.1:3102/company`：HTTP 200
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/jobs/new`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+4. 当前 3102 服务保持运行，供老梁继续验收。
+
+风险和下一步：
+
+1. 本轮没有新增状态、权限、DTO、请求 payload，也没有改 API/shared-kernel。
+2. 当前企业端暂无残疾人认证核心优化 P0/P1 阻断。
+3. 非阻断债务：RBAC-P0 开始后，企业端需把账号/角色、菜单、按钮权限继续统一收敛到 shared-kernel 权限码和后端 session，不在页面补临时角色判断。
 
 ## 2026-07-03 `ENTERPRISE-CERTIFICATION-READINESS-GATE-01` / `ENTERPRISE-INTERVIEW-APPLICATION-CROSS-GUARD-01` / `ENTERPRISE-READINESS-HANDOFF-01`
 

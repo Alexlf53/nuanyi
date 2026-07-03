@@ -45,7 +45,7 @@ for (const requiredToken of [
   'disabilityAuthStatus?: string;',
   "disabilityInfo: [disabilityInfo?.disabilityType, disabilityInfo?.disabilityLevel].filter(Boolean).join(' / ') || '未填写'",
   "certificationStatus: disabilityInfo?.disabilityAuthStatus ?? '未填写'",
-  '身份证号、残疾证号不进入企业端 view model',
+  '敏感证件信息不进入企业端展示模型',
 ]) {
   if (!source.deliveryMapper.includes(requiredToken)) {
     violations.push(`delivery-mapper.ts must keep enterprise-visible disability mapping "${requiredToken}".`);
@@ -56,7 +56,7 @@ for (const requiredToken of [
   '残疾证审核通过',
   '听力残疾 / 四级',
   '肢体残疾 / 三级',
-  '不展示身份证号、残疾证号',
+  '不展示敏感证件信息',
 ]) {
   if (!source.deliveryMock.includes(requiredToken)) {
     violations.push(`delivery-mock.ts must keep safe disability mock copy "${requiredToken}".`);
@@ -107,6 +107,8 @@ for (const forbiddenToken of [
         && (
           content.includes('不展示身份证号、残疾证号')
           || content.includes('身份证号、残疾证号不进入企业端 view model')
+          || content.includes('不展示敏感证件信息')
+          || content.includes('敏感证件信息不进入企业端展示模型')
         );
       if (!allowedDisclosure) {
         violations.push(`${name} must not expose sensitive disability/certificate token "${forbiddenToken}".`);

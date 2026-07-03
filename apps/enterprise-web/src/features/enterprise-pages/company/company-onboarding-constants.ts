@@ -1,6 +1,6 @@
 import type { CompanyOnboardingFormValues } from './company-onboarding-model';
 
-// P0 阶段仅作为平台配置标签的企业端 mock；真实选项应由字典/API 下发，并和平台端保持同一交互。
+// P0 keeps these tags local until dictionary-backed options are available.
 export const accessibilityOptions = [
   { label: '可远程', value: '可远程' },
   { label: '无障碍办公', value: '无障碍办公' },
@@ -10,7 +10,7 @@ export const accessibilityOptions = [
 ] as const;
 export type AccessibilityTag = (typeof accessibilityOptions)[number]['value'];
 
-// 企业性质/行业选项临时来自字段字典和企业端 PRD；真实接入后应改为 API/字典服务下发，保持跨端同源。
+// Company nature and industry options should stay aligned with platform dictionaries.
 export const companyNatureOptions = [
   { label: '民营企业', value: '民营企业' },
   { label: '国有企业', value: '国有企业' },
@@ -45,7 +45,7 @@ export const companyIndustryOptions = [
 ] as const;
 export type CompanyIndustry = (typeof companyIndustryOptions)[number]['value'];
 
-// P0 先用企业端本地城市候选支撑三级选择器；真实来源应替换为中国省市区列表接口/字典服务。
+// Local region options support MVP form validation until dictionary data lands.
 export const regionCascaderOptions = [
   {
     label: '浙江省',
@@ -79,7 +79,7 @@ export function formatRegionPath(value: string[] | undefined): string {
   return value?.filter(Boolean).join('') ?? '';
 }
 
-// 当前 OCR 仅作为 P0 前端 mock 直接填入基本信息字段；真实接入后必须替换为 OCR/API 返回值。
+// OCR recognition is represented by deterministic MVP seed data for now.
 export const recognizedLicenseFields = {
   companyName: '暖益科技有限公司',
   creditCode: '91330100MA2NUANYI01',
@@ -87,7 +87,7 @@ export const recognizedLicenseFields = {
   address: defaultRegisteredAddress,
 };
 
-// 联系座机号为可选字段；真实字段来源以 API REAL-03 后的企业入驻 DTO 为准。
+// Landline remains optional and maps through the onboarding adapter boundary.
 export const landlinePhonePattern = /^0\d{2,3}-?\d{8}$/;
 export const creditCodePattern = /^[A-Za-z0-9]{18}$/;
 
