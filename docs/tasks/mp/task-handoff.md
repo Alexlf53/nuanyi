@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `refactor/mp-certification-submit-readiness-20260703` |
-| 当前主线 | 残疾证认证提交区 readiness 文案 / 材料上传 seam guard / 预览 smoke |
-| 当前任务 | `MP-CERTIFICATION-SUBMIT-READINESS-01` + `MP-CERTIFICATION-READINESS-GUARD-01` + `MP-CERTIFICATION-READINESS-HANDOFF-01` |
-| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；提交区不可用文案统一为“暂不可提交”，提交 toast 明确“未上传材料，材料上传能力接入后可提交”；页面仍只消费 adapter view model 和 submit seam，不直连 API/上传、不提交空材料、不伪造上传/提交/认证成功；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `refactor/mp-disability-certification-mapper-contract-source-20260703` |
+| 当前主线 | 残疾证认证 mapper DTO 契约源收口 / shared-kernel 类型消费 / guard |
+| 当前任务 | `MP-DISABILITY-CERTIFICATION-MAPPER-CONTRACT-SOURCE-01` |
+| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；已将 `miniapp-disability-certification-mapper.ts` 内本地小程序残疾证认证 DTO 定义替换为 shared-kernel type import/re-export，保留 view model mapper、状态展示和安全材料 view model；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,92 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-DISABILITY-CERTIFICATION-MAPPER-CONTRACT-SOURCE-01
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `refactor/mp-disability-certification-mapper-contract-source-20260703`，收口小程序残疾证认证 mapper 契约源。删除 `apps/mp/src/adapters/miniapp-disability-certification-mapper.ts` 内重复声明的 shared-kernel 小程序残疾证认证 DTO，避免 API/shared-kernel 契约变更后小程序 mapper 漂移。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖或 lockfile。
+3. 不改页面 UI 行为，不新增认证状态机。
+4. 不发真实上传请求，不调用 `uni.uploadFile`，不提交空材料，不伪造上传/提交/认证成功。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/miniapp-disability-certification-mapper.ts`
+   - 删除本地重复定义的：
+     - `MiniappDisabilityCertificationStatus`
+     - `MiniappDisabilityCertificationStatusMetaDto`
+     - `MiniappDisabilityCertificationMaterialDto`
+     - `MiniappDisabilityCertificationCurrentDto`
+     - `SubmitMiniappDisabilityCertificationMaterialDto`
+     - `SubmitMiniappDisabilityCertificationRequestDto`
+     - `MiniappDisabilityCertificationSubmissionResultDto`
+     - `DisabilityCertificationAuditStatusHistoryDto`
+   - 改为从 `packages/shared-kernel/src/contracts` type import/re-export 对应 DTO；由于 `@nuanyi/mp` 当前仍未声明 `@nuanyi/shared-kernel` workspace 依赖，本轮不改 package/lockfile，采用 type-only 相对源码路径消费契约。
+   - `MiniappDisabilityCertificationMaterialDto` 通过 `DisabilityCertificationMaterialDto as MiniappDisabilityCertificationMaterialDto` 兼容导出，保持 `disability-certification-upload-adapter.ts` 现有消费不变。
+   - 提交后的审核状态值改用 `packages/shared-kernel/src/status` 的 `AuditStatus.PlatformPending/Approved/Rejected`，不在 mapper 内手写裸字符串状态。
+   - 保留 `MiniappApiResponse<T>`、`MiniappDisabilityCertificationResponse`、`MiniappDisabilityCertificationSubmissionResponse` 三个小程序 API 包装/联合类型，作为 adapter client 响应包裹层，不是 shared-kernel DTO 重声明。
+2. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 更新 guard：要求 mapper 从 shared-kernel contracts 导入并 re-export 残疾证认证 DTO。
+   - 新增 guard：禁止 mapper 本地重新声明 shared-kernel DTO 名称。
+   - 更新状态 guard：要求 mapper 使用 shared-kernel `AuditStatus` 值承载 `platform_pending/approved/rejected`。
+
+`docs/tasks/mp/current-snapshot.md`：
+
+```text
+当前仓库不存在该文件；本轮无法同步 snapshot，已在 handoff 记录。任务状态和风险以本文件当前段落为准。
+```
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 15:48:07 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P2：`@nuanyi/mp` 仍未声明 `@nuanyi/shared-kernel` workspace 依赖；本轮因不改根依赖/lockfile，使用 type-only 相对源码路径。后续若允许调整依赖，可改为 `@nuanyi/shared-kernel` 包名导入。
+2. P2：当前 `main` 基线未包含上一刀 final-smoke 文案清理提交，本轮不整枝合入旧分支，避免扩大 diff；如老梁已另行集成，后续由主线 merge 解决。
 
 ## MP-CERTIFICATION-SUBMIT-READINESS-01 / MP-CERTIFICATION-READINESS-GUARD-01 / MP-CERTIFICATION-READINESS-HANDOFF-01
 
