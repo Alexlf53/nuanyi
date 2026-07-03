@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端组件化小分支：三审核页一致性收口 |
 | 当前任务 | ADMIN-AUDIT-PAGE-CONSISTENCY-01 / ADMIN-AUDIT-CONSISTENCY-GUARD-01 / ADMIN-AUDIT-CONSISTENCY-HANDOFF-01 |
-| 任务状态 | 已完成代码、guard、handoff、验证和 3003 重启探活，待提交 |
+| 任务状态 | 已提交 `85f2f95`，worktree clean，等待老梁合入 main |
 
 ## ADMIN-AUDIT-PAGE-CONSISTENCY-01 / ADMIN-AUDIT-CONSISTENCY-GUARD-01 / ADMIN-AUDIT-CONSISTENCY-HANDOFF-01
 
@@ -87,7 +87,7 @@ git diff --check
 2. 企业入驻“查看”仍导航到原详情路由，仅渲染壳从 Next `Link` 改为 AntD link button href。
 3. 不接真实材料下载，不扩 DTO；残疾证材料安全预览边界保持不变。
 
-Git 状态：本轮改动待提交。
+Git 状态：分支 clean，已提交 `85f2f95`，不 push，等待合入主线。
 
 ## ADMIN-SAFE-MATERIAL-PREVIEW-01 / ADMIN-SAFE-MATERIAL-GUARD-01 / ADMIN-SAFE-MATERIAL-HANDOFF-01
 
