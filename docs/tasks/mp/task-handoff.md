@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `chore/mp-resume-mvp-freeze-gate-20260703` |
-| 当前主线 | 小程序简历 MVP 收尾冻结闸口 |
-| 当前任务 | `MP-RESUME-MVP-FREEZE-GATE-01` |
-| 任务状态 | 已完成：已从最新 `origin/main` `98bbcbc` 新建冻结闸口分支；巡检主仓 `apps/mp` 当前在线简历、投递、记录、面试动作/展示边界，确认主仓已是卡片化简历 MVP 形态：顶部资料卡为 `编辑` 文本入口，无重复个人信息卡、无底部按钮遮挡/重叠、无首页 inline 表单；投递/记录/面试动作仍走 adapter/facade，页面不直连 API；小程序不展示平台线索池四态，不出现 `no_show/爽约/已爽约`；已补冻结 source guard 和 handoff；完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 当前分支 | `feat/mp-disability-cert-entry-ready-20260703` |
+| 当前主线 | 小程序残疾人认证入口准备 |
+| 当前任务 | `MP-DISABILITY-CERTIFICATION-ENTRY-READY-01` |
+| 任务状态 | 已完成：从本地最新 `main` 基线新建残疾人认证入口准备分支；巡检并增强“我的”页残疾人认证入口、投递前置和消息触点，统一进入 `pages/certification/disability` 待接入说明页；新增 pending view model/fixture 和 `disability-certification-adapter`，页面只展示认证价值、后续资料清单、隐私提示和等待契约清单，不上传材料、不展示审核进度、不伪造成功状态；请求仍集中在 adapter/navigation 边界，页面不直连 API；已补 source guard 覆盖 route、adapter、页面文案、无真实 endpoint/材料 URL/平台线索池状态/no-show 口径；完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮健康闸口任务包只做小程序端展示组件拆分和低风险代码结构优化；不改页面视觉，不改文案，不改业务状态，不接残疾人认证真实 API，不新增/删除状态枚举。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序残疾人认证入口/页面边界准备；不接残疾人认证真实 API，不上传材料，不展示审核进度，不新增/删除状态枚举。
 
 小程序后续继续遵守：
 
@@ -33,6 +33,114 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-DISABILITY-CERTIFICATION-ENTRY-READY-01 残疾人认证入口准备
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+在固定长期工位 `/Users/hada6/.codex/worktrees/44ee/MVP` 从本地最新 `main` 基线新建分支 `feat/mp-disability-cert-entry-ready-20260703`，为下一阶段残疾人认证真实接入提前准备小程序入口和页面边界。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API、shared-kernel、企业端、平台端、Prisma、根依赖或 lockfile。
+3. 不新增真实认证 DTO、状态枚举、权限码、材料上传或审核流程。
+4. 页面不得直接 `uni.request` 或拼 `/api/v1`。
+5. 不展示平台线索池状态，不出现 `no_show/爽约/已爽约`。
+6. 不伪造材料提交成功、上传成功、审核进度或认证成功。
+
+### 2. 实际改动
+
+1. `apps/mp/src/pages/certification/disability.vue`
+   - 新增残疾人认证待接入说明页。
+   - 展示“账号资质”入口说明、`待平台接口接入` badge、后续资料清单、隐私提示和等待契约清单。
+   - 页面 action 只提示“认证资料提交待平台接口接入”，不提供上传控件、不展示审核进度、不生成成功状态。
+2. `apps/mp/src/adapters/disability-certification-adapter.ts`
+   - 新增 pending view model facade，后续真实接入可替换为 API/mapper 数据源。
+3. `apps/mp/src/adapters/fixtures/disability-certification.fixture.ts`
+   - 集中维护待接入页面文案和后续资料清单：残疾证号、残疾类别、残疾等级、证件照片/材料。
+   - 集中记录等待 API/shared-kernel 契约：认证状态枚举、当前认证详情 DTO、材料上传/访问字段、审核结果和驳回原因、重新提交规则、隐私脱敏和错误码。
+4. `apps/mp/src/adapters/fixtures/profile.fixture.ts`
+   - “我的”页残疾人认证入口从 toast 改为 `disabilityCertification` 导航 target。
+5. `apps/mp/src/adapters/fixtures/job-flow.fixture.ts`、`apps/mp/src/adapters/fixtures/messages.fixture.ts`
+   - 投递前置和消息触点统一进入同一待接入说明页，避免多个 toast 口径分散。
+6. `apps/mp/src/adapters/mp-navigation.ts`
+   - 新增 `disabilityCertification` mock navigation target，由导航边界负责跳转 `pages/certification/disability`。
+7. `apps/mp/src/pages.json`
+   - 注册 `pages/certification/disability`，不新增主 tab。
+8. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 增强 guard：检查页面注册、导航 target、pending adapter/view model、资料清单、等待契约清单和禁止项。
+9. `apps/mp/scripts/verify-miniapp-adapter-facade-source.ts`
+   - 将 `disability-certification-adapter.ts` 纳入业务 adapter facade 检查，同时继续禁止 `mp-adapter.ts` 承接认证真实 API 逻辑。
+
+未触碰：
+
+```text
+apps/api
+apps/enterprise-web
+apps/admin-web
+packages/shared-kernel
+prisma
+根依赖
+lockfile
+```
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+```
+
+`build` / `build:mp-weixin` 仍有 uni 统计 2.0 和 Sass legacy JS API deprecation warning，未阻断。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 10:01:25 CST
+```
+
+### 4. 风险和后续
+
+P0 阻断：
+
+```text
+暂无。
+```
+
+等待 API/shared-kernel 契约：
+
+1. 残疾人认证状态枚举和求职者侧展示 meta。
+2. 当前认证详情 DTO。
+3. 材料上传、访问、脱敏返回字段。
+4. 审核结果、驳回原因和重新提交规则。
+5. 隐私脱敏、权限、操作日志和结构化错误码。
+
+非阻断债务：
+
+1. 当前页面仍是 pending contract 准备页，不代表残疾人认证真实 API 已可用。
+2. 投递前置后续如果返回残疾认证阻断项，小程序仍应只消费 API 返回的 `canApply / blockReasons / blockMessages`，不本地判断认证状态。
+3. 真实接入时应新增 `miniapp-disability-certification-api` / mapper，并由 `disability-certification-adapter.ts` 统一承接，页面继续只消费 view model。
 
 ## MP-RESUME-MVP-FREEZE-GATE-01 小程序简历 MVP 收尾冻结闸口
 

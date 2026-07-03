@@ -4,3 +4,4 @@ export * from './fixtures/job-flow.fixture';
 export * from './fixtures/records.fixture';
 export * from './fixtures/messages.fixture';
 export * from './fixtures/profile.fixture';
+export * from './fixtures/disability-certification.fixture';

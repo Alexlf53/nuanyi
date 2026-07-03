@@ -33,7 +33,7 @@ export const messages: MessageItem[] = [
     createdAt: '周三',
     unread: false,
     relatedObjectText: '认证资料',
-    mockTarget: { type: 'toast', title: '残疾人认证页待平台接口支持' }
+    mockTarget: { type: 'disabilityCertification' }
   }
 ];
 

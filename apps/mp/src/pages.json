@@ -73,6 +73,15 @@
       }
     },
     {
+      "path": "pages/certification/disability",
+      "style": {
+        "navigationBarTitleText": "残疾人认证",
+        "navigationBarBackgroundColor": "#FFFFFF",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F4F5F5"
+      }
+    },
+    {
       "path": "pages/messages/index",
       "style": {
         "navigationBarTitleText": "消息",
