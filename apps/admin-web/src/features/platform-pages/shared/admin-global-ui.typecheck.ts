@@ -18,6 +18,7 @@ const sourceFiles = {
   rolesPage: 'src/features/platform-pages/settings/roles-page.tsx',
   logsPage: 'src/features/platform-pages/settings/logs-page.tsx',
   configsPage: 'src/features/platform-pages/settings/configs-page.tsx',
+  filterCard: 'src/features/platform-pages/shared/filter-card.tsx',
 } as const;
 
 const sources = Object.fromEntries(
@@ -25,6 +26,7 @@ const sources = Object.fromEntries(
 ) as Record<keyof typeof sourceFiles, string>;
 
 [
+  'export function SearchCard',
   '.admin-filter-form',
   '.admin-list-filter-row',
   '.admin-filter-actions',
@@ -36,8 +38,31 @@ const sources = Object.fromEntries(
   'clamp(220px, 30vw, 420px)',
   'clamp(180px, 19vw, 300px)',
 ].forEach((token) => {
-  if (!globalCss.includes(token)) {
+  if (!globalCss.includes(token) && !sources.filterCard.includes(token)) {
     throw new Error(`Global responsive filter layout is missing: ${token}`);
+  }
+});
+
+[
+  'cardClassName = \'admin-filter-section-card\'',
+  'rowClassName = \'admin-list-filter-row\'',
+  '<Form layout="vertical"',
+  'formProps',
+].forEach((token) => {
+  if (!sources.filterCard.includes(token)) {
+    throw new Error(`SearchCard must own the shared vertical responsive filter shell: ${token}`);
+  }
+});
+
+[
+  'export function FilterCard',
+  '<SearchCard',
+  'cardClassName="admin-filter-card"',
+  'formProps={{ layout: \'inline\' }}',
+  'rowClassName="admin-filter-form"',
+].forEach((token) => {
+  if (!sources.filterCard.includes(token)) {
+    throw new Error(`FilterCard compatibility wrapper must stay backed by SearchCard: ${token}`);
   }
 });
 
@@ -61,12 +86,16 @@ const sources = Object.fromEntries(
   const filterToken = source.includes('admin-list-filter-row') ? 'admin-list-filter-row' : 'admin-lead-filter-grid';
   const tabToken = source.includes('<AdminStatusTabs') ? '<AdminStatusTabs' : '<Tabs';
 
-  if (!source.includes('admin-filter-section-card') || !source.includes(filterToken)) {
-    throw new Error(`${key} must render filters in the shared responsive filter section.`);
+  if (!source.includes('SearchCard') || !source.includes(filterToken)) {
+    throw new Error(`${key} must render filters through SearchCard and the shared responsive filter row.`);
   }
 
   if (source.indexOf(filterToken) > source.indexOf(tabToken)) {
     throw new Error(`${key} must keep search filters above tabs.`);
+  }
+
+  if (source.includes('<Card className="admin-filter-section-card"')) {
+    throw new Error(`${key} must not inline the filter Card/Form shell after SearchCard adoption.`);
   }
 });
 
@@ -79,7 +108,7 @@ const sources = Object.fromEntries(
   const source = sources[key as keyof typeof sources];
 
   if (!source.includes('FilterCard') || !source.includes('admin-filter-actions')) {
-    throw new Error(`${key} must use FilterCard and shared responsive filter actions.`);
+    throw new Error(`${key} must use the shared FilterCard compatibility wrapper and responsive filter actions.`);
   }
 });
 

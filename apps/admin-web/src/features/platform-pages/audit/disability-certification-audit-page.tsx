@@ -7,6 +7,7 @@ import { AdminTableActionRow } from '../shared/admin-table-action-row';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { buildAdminTabItems, withAdminTabCounts, type AdminTabCountMap } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
+import { SearchCard } from '../shared/filter-card';
 import { ReviewDetailSections } from '../shared/review-detail-display';
 import { ReviewLogDrawer, type ReviewLogDrawerDetail } from '../shared/review-log-drawer';
 import {
@@ -254,48 +255,41 @@ export function DisabilityCertificationAuditPage() {
   return (
     <AdminPageShell>
       {contextHolder}
-      <Card className="admin-filter-section-card">
-        <Form
-          form={form}
-          layout="vertical"
-        >
-          <div className="admin-list-filter-row">
-            <Form.Item label="姓名/手机号/证件号" name="keyword">
-              <Input
-                allowClear
-                className="admin-list-search"
-                placeholder="输入姓名或脱敏信息"
-                onPressEnter={handleSearch}
-              />
-            </Form.Item>
-            <Form.Item label="残疾类别" name="disabilityCategory">
-              <Select
-                allowClear
-                placeholder="全部类别"
-                options={disabilityCertificationCategoryFilterOptions}
-              />
-            </Form.Item>
-            <Form.Item label="残疾等级" name="disabilityLevel">
-              <Select
-                allowClear
-                placeholder="全部等级"
-                options={disabilityCertificationLevelFilterOptions}
-              />
-            </Form.Item>
-            <Form.Item label="提交时间" name="dateRange">
-              <AdminTimeRangeFilter />
-            </Form.Item>
-            <Space.Compact className="admin-filter-actions">
-              <Button type="primary" onClick={handleSearch}>
-                查询
-              </Button>
-              <Button onClick={handleReset}>
-                重置
-              </Button>
-            </Space.Compact>
-          </div>
-        </Form>
-      </Card>
+      <SearchCard formProps={{ form }}>
+        <Form.Item label="姓名/手机号/证件号" name="keyword">
+          <Input
+            allowClear
+            className="admin-list-search"
+            placeholder="输入姓名或脱敏信息"
+            onPressEnter={handleSearch}
+          />
+        </Form.Item>
+        <Form.Item label="残疾类别" name="disabilityCategory">
+          <Select
+            allowClear
+            placeholder="全部类别"
+            options={disabilityCertificationCategoryFilterOptions}
+          />
+        </Form.Item>
+        <Form.Item label="残疾等级" name="disabilityLevel">
+          <Select
+            allowClear
+            placeholder="全部等级"
+            options={disabilityCertificationLevelFilterOptions}
+          />
+        </Form.Item>
+        <Form.Item label="提交时间" name="dateRange">
+          <AdminTimeRangeFilter />
+        </Form.Item>
+        <Space.Compact className="admin-filter-actions">
+          <Button type="primary" onClick={handleSearch}>
+            查询
+          </Button>
+          <Button onClick={handleReset}>
+            重置
+          </Button>
+        </Space.Compact>
+      </SearchCard>
       <Card className="admin-page-fill">
         <div className="admin-list-toolbar">
           <Tabs

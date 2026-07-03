@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { buildAdminTabItems, withAdminTabCounts, type AdminTabCountMap } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
+import { SearchCard } from '../shared/filter-card';
 import {
   LEAD_POOL_API_SOURCE,
   LEAD_POOL_SEARCH_TRIGGER,
@@ -271,45 +272,40 @@ export function LeadsPage() {
   return (
     <AdminPageShell>
       {contextHolder}
-      <Card className="admin-filter-section-card">
-        <Form
-          className="admin-lead-filter-form"
-          form={form}
-          initialValues={{ city: 'all' }}
-          layout="vertical"
-        >
-          <div className="admin-lead-filter-grid">
-            <Form.Item className="admin-lead-filter-item" label="求职者姓名/手机号" name="keyword">
-              <Input
-                allowClear
-                prefix={<SearchOutlined />}
-                placeholder="姓名或脱敏手机号"
-                onPressEnter={handleSearch}
-              />
-            </Form.Item>
-            <Form.Item className="admin-lead-filter-item" label="企业名称" name="companyName">
-              <Input allowClear placeholder="输入企业名称" onPressEnter={handleSearch} />
-            </Form.Item>
-            <Form.Item className="admin-lead-filter-item" label="职位名称" name="jobTitle">
-              <Input allowClear placeholder="输入职位名称" onPressEnter={handleSearch} />
-            </Form.Item>
-            <Form.Item className="admin-lead-filter-item" label="城市" name="city">
-              <Select options={cityOptions} />
-            </Form.Item>
-            <Form.Item className="admin-lead-filter-item" label="投递时间" name="dateRange">
-              <AdminTimeRangeFilter />
-            </Form.Item>
-            <div className="admin-lead-filter-actions">
-              <Space.Compact>
-                <Button type="primary" onClick={handleSearch}>
-                  查询
-                </Button>
-                <Button onClick={handleReset}>重置</Button>
-              </Space.Compact>
-            </div>
-          </div>
-        </Form>
-      </Card>
+      <SearchCard
+        formClassName="admin-lead-filter-form"
+        formProps={{ form, initialValues: { city: 'all' } }}
+        rowClassName="admin-lead-filter-grid"
+      >
+        <Form.Item className="admin-lead-filter-item" label="求职者姓名/手机号" name="keyword">
+          <Input
+            allowClear
+            prefix={<SearchOutlined />}
+            placeholder="姓名或脱敏手机号"
+            onPressEnter={handleSearch}
+          />
+        </Form.Item>
+        <Form.Item className="admin-lead-filter-item" label="企业名称" name="companyName">
+          <Input allowClear placeholder="输入企业名称" onPressEnter={handleSearch} />
+        </Form.Item>
+        <Form.Item className="admin-lead-filter-item" label="职位名称" name="jobTitle">
+          <Input allowClear placeholder="输入职位名称" onPressEnter={handleSearch} />
+        </Form.Item>
+        <Form.Item className="admin-lead-filter-item" label="城市" name="city">
+          <Select options={cityOptions} />
+        </Form.Item>
+        <Form.Item className="admin-lead-filter-item" label="投递时间" name="dateRange">
+          <AdminTimeRangeFilter />
+        </Form.Item>
+        <div className="admin-lead-filter-actions">
+          <Space.Compact>
+            <Button type="primary" onClick={handleSearch}>
+              查询
+            </Button>
+            <Button onClick={handleReset}>重置</Button>
+          </Space.Compact>
+        </div>
+      </SearchCard>
       <Card className="admin-page-fill">
         <Tabs
           activeKey={activeStatusTab}

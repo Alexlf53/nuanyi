@@ -42,6 +42,7 @@ const tabUsageFiles = [
   'src/features/platform-pages/settings/roles-page.tsx',
   'src/features/platform-pages/settings/logs-page.tsx',
   'src/features/platform-pages/settings/configs-page.tsx',
+  'src/features/platform-pages/shared/filter-card.tsx',
 ] as const;
 
 const tabUsageSource = Object.fromEntries(
@@ -131,8 +132,20 @@ if (!globalCss.includes('justify-content: center') || !globalCss.includes('.admi
   'clamp(220px, 30vw, 420px)',
   'justify-content: flex-end',
 ].forEach((token) => {
-  if (!globalCss.includes(token)) {
+  if (!globalCss.includes(token) && !tabUsageSource['src/features/platform-pages/shared/filter-card.tsx'].includes(token)) {
     throw new Error(`Admin filter responsive layout guard is missing ${token}.`);
+  }
+});
+
+[
+  'export function SearchCard',
+  'cardClassName = \'admin-filter-section-card\'',
+  'rowClassName = \'admin-list-filter-row\'',
+  'export function FilterCard',
+  '<SearchCard',
+].forEach((token) => {
+  if (!tabUsageSource['src/features/platform-pages/shared/filter-card.tsx'].includes(token)) {
+    throw new Error(`Admin filters must be centralized in SearchCard/FilterCard: ${token}.`);
   }
 });
 
@@ -157,11 +170,11 @@ if (!globalCss.includes('justify-content: center') || !globalCss.includes('.admi
   'src/features/platform-pages/leads/leads-page.tsx',
 ].forEach((file) => {
   const source = tabUsageSource[file];
-  if (!source.includes('admin-filter-section-card')) {
-    throw new Error(`${file} must render filters in the shared filter card.`);
+  if (!source.includes('SearchCard')) {
+    throw new Error(`${file} must render filters through SearchCard.`);
   }
 
-  if (source.indexOf('admin-filter-section-card') > source.indexOf('admin-page-fill')) {
+  if (source.indexOf('<SearchCard') > source.indexOf('admin-page-fill')) {
     throw new Error(`${file} must render the filter card above the list card.`);
   }
 
@@ -218,8 +231,8 @@ if (!jobAuditPageSource.includes('label="职位名称/企业"')) {
   jobAuditPageSource,
   disabilityCertificationAuditPageSource,
 ].forEach((source, index) => {
-  if (!source.includes('admin-filter-section-card') || !source.includes('admin-page-fill')) {
-    throw new Error(`Audit page ${index + 1} must keep separate filter/list cards.`);
+  if (!source.includes('SearchCard') || !source.includes('admin-page-fill')) {
+    throw new Error(`Audit page ${index + 1} must keep separate SearchCard/list cards.`);
   }
 });
 
