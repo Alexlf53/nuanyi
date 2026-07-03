@@ -336,24 +336,34 @@ function runPrismaCountPrepGuard() {
   );
 
   assert.equal(
-    domainServiceSource.includes('statusCounts: countByStatus(baseItems)'),
+    domainServiceSource.includes('this.repository.search({'),
     true,
-    'statusCounts must be calculated after keyword/type/level/date filters and before status tab filtering',
+    'Disability certification list query should be delegated to repository search for pushdown',
   );
   assert.equal(
-    domainServiceSource.includes('items: baseItems.filter((task) => !status || task.status === status)'),
+    adminApplicationServiceSource.includes('result.items.slice('),
+    false,
+    'Admin disability certification list must not paginate again after repository pushdown',
+  );
+  assert.equal(
+    prismaRepositorySource.includes('disabilityCertificationApplication.count'),
     true,
-    'status tab filtering must apply to items after statusCounts are calculated',
+    'Prisma repository should push count queries down for disability certification list',
   );
   assert.equal(
     adminApplicationServiceSource.includes('MAX_ADMIN_DISABILITY_CERTIFICATION_PAGE_SIZE = 100'),
     true,
-    'Admin disability certification list must keep a bounded pageSize before Prisma count pushdown',
+    'Admin disability certification list must keep a bounded pageSize before repository pushdown',
   );
   assert.equal(
-    prismaRepositorySource.includes('findMany({'),
+    prismaRepositorySource.includes('skip: (page - 1) * pageSize'),
     true,
-    'Current Prisma list path should remain visible until API-DISABILITY-CERTIFICATION-PRISMA-COUNT-01 pushes count/pagination down',
+    'Prisma repository should push pagination skip down',
+  );
+  assert.equal(
+    prismaRepositorySource.includes('take: pageSize'),
+    true,
+    'Prisma repository should push pagination take down',
   );
   assert.equal(
     prismaRepositorySource.includes('countByStatus'),

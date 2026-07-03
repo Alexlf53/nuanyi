@@ -48,10 +48,13 @@ export interface DisabilityCertificationAuditQuery {
   disabilityLevel?: string;
   submittedFrom?: string;
   submittedTo?: string;
+  page?: number;
+  pageSize?: number;
 }
 
 export interface DisabilityCertificationAuditListResult {
   items: DisabilityCertificationAuditTask[];
+  total: number;
   statusCounts: DisabilityCertificationAuditStatusCountsDto;
 }
 

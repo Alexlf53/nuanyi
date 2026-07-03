@@ -70,6 +70,32 @@ async function runFilteringAndStatusCountsContract() {
   assert.equal(pendingByType.items.length, 0);
   assert.equal(pendingByType.statusCounts.total, 1);
   assert.equal(pendingByType.statusCounts[AuditStatus.Approved], 1);
+
+  for (const keyword of [
+    '林小暖',
+    '138****5678',
+    '3301********1234',
+    'disability-certification-audit-1',
+  ]) {
+    const keywordResult = await service.list({ keyword, page: 1, pageSize: 20 });
+    assert.equal(keywordResult.items.length, 1, `keyword ${keyword} should match one task`);
+    assert.equal(keywordResult.statusCounts.total, 1, `keyword ${keyword} count should use base filters`);
+  }
+
+  const approvedTabForPendingKeyword = await service.list({
+    keyword: '林小暖',
+    status: AuditStatus.Approved,
+    page: 1,
+    pageSize: 20,
+  });
+  assert.equal(approvedTabForPendingKeyword.items.length, 0);
+  assert.equal(approvedTabForPendingKeyword.statusCounts.total, 1);
+  assert.equal(approvedTabForPendingKeyword.statusCounts[AuditStatus.PlatformPending], 1);
+
+  const emptyKeyword = await service.list({ keyword: '不存在的残疾证审核', page: 1, pageSize: 20 });
+  assert.equal(emptyKeyword.items.length, 0);
+  assert.equal(emptyKeyword.pagination.totalItems, 0);
+  assert.equal(emptyKeyword.statusCounts.total, 0);
 }
 
 async function runPaginationBoundaryContract() {
