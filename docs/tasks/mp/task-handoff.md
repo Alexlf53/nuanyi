@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `refactor/mp-certification-page-split-closeout-20260703` |
-| 当前主线 | 残疾证认证页拆分收尾 / 状态操作反馈 facade / source guard closeout |
-| 当前任务 | `MP-CERTIFICATION-PAGE-SPLIT-CLOSEOUT-01` / `MP-CERTIFICATION-SOURCE-GUARD-CLOSEOUT-01` / `MP-CERTIFICATION-CLOSEOUT-HANDOFF-01` |
-| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖/lockfile；复查认证页后未发现 P0/P1，低风险把状态按钮 toast/刷新反馈 policy 收到 `disability-certification-adapter.ts`，页面继续只组合 adapter view model、组件和 toast；guard 已锁住页面不散写状态反馈、不直连 API、不调用 `uni.uploadFile`、不提交空材料、不展示 objectKey/signedUrl/secret/internalPath、不出现工程词或假成功文案；全部 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `refactor/mp-resume-edit-container-closeout-20260703` |
+| 当前主线 | 简历编辑页容器瘦身 / page-local view helper / 底部按钮与工程词 guard |
+| 当前任务 | `MP-RESUME-EDIT-CONTAINER-SLIM-01` / `MP-RESUME-EDIT-BOTTOM-ACTION-GUARD-01` / `MP-RESUME-EDIT-HANDOFF-01` |
+| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖/lockfile；已把简历编辑页内联 section 标题、字段行配置、路由参数归一和 pending toast 文案收口到 `pages/resume/edit-view.ts`，页面保留加载、导航标题、事件转发和渲染；底部按钮继续复用 `BottomActionBar`，内容区保持 `calc(144rpx + env(safe-area-inset-bottom))` 留白；guard 已锁住页面不直连 API、不调用上传、不展示工程词/假成功、不回退到内联字段配置；全部 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,97 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-RESUME-EDIT-CONTAINER-SLIM-01 / MP-RESUME-EDIT-BOTTOM-ACTION-GUARD-01 / MP-RESUME-EDIT-HANDOFF-01
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `refactor/mp-resume-edit-container-closeout-20260703`，对小程序在线简历编辑页做代码优化尾活。目标是保持 UI 行为不变的前提下，收口页面内字段分组配置、标题规则和 pending 文案，继续锁住底部按钮安全区、页面不直连 API 和用户可见工程词边界。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖/lockfile。
+3. 不新增/修改状态机、学历枚举或 DTO，不改接口契约。
+4. 不做视觉大改，不发真实上传请求，不提交空材料，不展示假成功。
+
+### 2. 实际改动
+
+1. `apps/mp/src/pages/resume/edit-view.ts`
+   - 新增 page-local view helper，集中承载：
+     - `ResumeEditSection` / `ResumeEditAction` 类型。
+     - 路由参数归一：`normalizeResumeEditSection()` / `normalizeResumeEditAction()`。
+     - 页面标题：`getResumeEditPageTitle()`。
+     - 基本信息、工作经历、教育经历、技能字段行配置。
+     - pending toast 文案：`getResumeEditPendingToast()` / `getResumeEditSavePendingToast()`。
+   - 字段顺序和文案保持原页面行为，不改学历/字段枚举，不接真实保存能力。
+2. `apps/mp/src/pages/resume/edit.vue`
+   - 删除页面内 `titleMap`、`workRows`、`educationRows`、`skillsRows` 和 pending toast 字符串拼接。
+   - 页面改为消费 `edit-view.ts`，保留加载简历、设置导航标题、渲染 section、调用 `BottomActionBar` 和展示 toast。
+   - 页面行数从约 301 行降到 210 行；新增 helper 111 行。
+3. `apps/mp/scripts/verify-miniapp-resume-edit-ux-source.ts`
+   - 增强 guard：要求编辑页通过 `./edit-view` 消费 section 标题、字段配置和 pending 文案。
+   - 禁止编辑页回退到内联 titleMap/字段配置/pending 保存文案。
+   - 锁住不直连 `/api/v1`、不调用 `uni.uploadFile`、不出现 API/DTO/mock/fallback 等用户可见工程词、不出现上传/提交假成功。
+4. `apps/mp/scripts/verify-miniapp-resume-mvp-freeze-source.ts`
+   - 同步 freeze guard，纳入 `edit-view.ts` 检查，继续锁住简历编辑 MVP section/字段集合和底部按钮安全区。
+
+复查结论：
+
+1. P1：暂无。
+2. P2：简历编辑页目前仍是 pending toast 交互，真实保存能力后续应在 resume adapter/save mapper 接入，而不是在页面拼 DTO 或直连 API。
+3. P2：如后续继续组件化，可把 row list 渲染抽成 `ResumeEditRowList`，本轮先不扩大视觉和组件 diff。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+说明：
+
+1. `pnpm --filter @nuanyi/mp build` / `build:mp-weixin` 仍有 Sass legacy API warning，为既有非阻断告警。
+2. 本轮改动影响小程序运行时代码，已重建微信预览目录；未启动额外 dev server。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 16:30:42 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P2：真实简历保存能力接入时，继续走 `resume-adapter` / `miniapp-resume-api` / mapper，不在页面拼 `/api/v1` 或 DTO。
+2. P2：后续可抽 `ResumeEditRowList` 复用基础信息和工作/教育/技能行渲染，但需单独小分支验证视觉不变。
 
 ## MP-CERTIFICATION-PAGE-SPLIT-CLOSEOUT-01 / MP-CERTIFICATION-SOURCE-GUARD-CLOSEOUT-01 / MP-CERTIFICATION-CLOSEOUT-HANDOFF-01
 

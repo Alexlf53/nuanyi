@@ -11,6 +11,7 @@ function readSource(path: string) {
 
 const resumePageSource = readSource('src/pages/resume/index.vue');
 const resumeEditSource = readSource('src/pages/resume/edit.vue');
+const resumeEditViewSource = readSource('src/pages/resume/edit-view.ts');
 const applicationCheckSource = readSource('src/pages/applications/check.vue');
 const applicationDetailSource = readSource('src/pages/applications/detail.vue');
 const applicationDetailViewSource = readSource('src/pages/applications/application-detail-view.ts');
@@ -27,6 +28,7 @@ const resumeAdapterSource = readSource('src/adapters/resume-adapter.ts');
 const pageAndComponentSource = [
   resumePageSource,
   resumeEditSource,
+  resumeEditViewSource,
   applicationCheckSource,
   applicationDetailSource,
   applicationDetailViewSource,
@@ -50,7 +52,8 @@ assert.doesNotMatch(`${pageAndComponentSource}\n${adapterSource}`, /no_show|爽�
 assert.doesNotMatch(resumePageSource, /保存草稿|保存基础信息|resume-page__action-bar|resume-page__input|<input|<textarea|完整度|附件简历|隐私说明|求职期望/, 'resume overview must stay frozen as card-driven MVP view');
 assert.match(resumePageSource, /resume-page__profile-edit[\s\S]*>编辑<\/button>/, 'resume overview must keep top text edit button');
 assert.match(resumePageSource, /个人优势[\s\S]*工作经历[\s\S]*教育经历[\s\S]*技能/, 'resume overview must keep approved MVP sections');
-assert.match(resumeEditSource, /section === 'basic'[\s\S]*section === 'advantage'[\s\S]*section === 'work'[\s\S]*section === 'education'[\s\S]*skillsRows/, 'resume edit must stay section-driven');
+assert.match(resumeEditSource, /section === 'basic'[\s\S]*section === 'advantage'[\s\S]*sectionRows/, 'resume edit page must stay section-driven through the page-local view helper');
+assert.match(resumeEditViewSource, /type ResumeEditSection = 'basic' \| 'advantage' \| 'work' \| 'education' \| 'skills'[\s\S]*workRows[\s\S]*educationRows[\s\S]*技能标签/, 'resume edit view helper must keep the frozen MVP section and field set');
 assert.match(resumeEditSource, /BottomActionBar[\s\S]*aria-label="简历编辑操作"[\s\S]*primary-text="保存"/, 'resume edit bottom action bar must use the shared fixed action component');
 assert.match(resumeEditSource, /padding:[^;]*calc\(144rpx \+ env\(safe-area-inset-bottom\)\)/, 'resume edit content must reserve bottom padding so fixed actions do not cover fields');
 assert.match(applicationDetailSource, /actionSubmitting[\s\S]*await refreshApplicationDetail/, 'interview actions must prevent duplicate submit and refresh read data');
