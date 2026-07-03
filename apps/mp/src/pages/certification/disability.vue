@@ -27,7 +27,7 @@ onLoad(async () => {
 async function handleSubmit() {
   const result = await submitDisabilityCertification();
 
-  uni.showToast({ title: 'message' in result ? result.message : '认证状态已返回', icon: 'none' });
+  uni.showToast({ title: 'message' in result ? result.message : '认证状态以平台返回为准', icon: 'none' });
 }
 
 function handleStatePrimary(stateId: string) {
@@ -36,7 +36,7 @@ function handleStatePrimary(stateId: string) {
     return;
   }
 
-  uni.showToast({ title: stateId === 'rejected' ? '重新提交待材料上传能力接入' : '请等待材料上传能力接入', icon: 'none' });
+  uni.showToast({ title: stateId === 'rejected' ? '重新提交待材料上传能力接入' : '材料上传能力未接入', icon: 'none' });
 }
 
 function handleStateSecondary(stateId: string) {
@@ -97,7 +97,8 @@ function handleStateSecondary(stateId: string) {
     <RuntimeState :copy="view.pendingNotice" @action="handleSubmit" />
 
     <view class="disability-cert-page__section ny-card">
-      <text class="ny-section-title">后续资料清单</text>
+      <text class="ny-section-title">待上传材料</text>
+      <text class="disability-cert-page__hint">上传能力待接入，当前仅展示后续需要准备的材料，不会提交空材料。</text>
       <view class="disability-cert-page__materials">
         <view v-for="item in view.requiredMaterials" :key="item.id" class="disability-cert-page__material">
           <view class="disability-cert-page__material-copy">

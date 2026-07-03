@@ -60,6 +60,7 @@ assert.match(profileLargeModeSource, /投递记录[\s\S]*面试通知/, 'profile
 assert.match(profileLargeModeSource, /ProfileCertificationEntry/, 'profile large mode must keep certification entry visible');
 assert.match(profileCertificationEntrySource, /aria-label/, 'profile certification entry must keep readable aria label');
 assert.match(profileCertificationEntrySource, /entry\.description[\s\S]*entry\.pendingCopy/, 'profile certification entry must render explanation and pending copy');
+assert.match(profileCertificationEntrySource, /entry\.statusTone \?\? ['"]warning['"]/, 'profile certification entry must keep a readable status tone fallback');
 
 assert.match(recordsPageSource, /暂未收到面试安排/, 'records page must keep interview empty state title');
 assert.match(recordsPageSource, /不会展示平台线索处理状态/, 'records page must explain seeker-side status boundary');
@@ -72,6 +73,7 @@ assert.match(messagesPageSource, /正在同步面试通知/, 'messages page must
 assert.match(messageAdapterSource, /真实消息 API 尚未接入[\s\S]*面试通知暂时没有同步成功/, 'message adapter must keep API boundary and fallback copy');
 assert.match(applicationDetailSource, /面试详情暂时没有同步成功/, 'application detail must keep error fallback copy');
 assert.match(applicationInterviewSectionSource, /暂未收到面试安排[\s\S]*不会展示平台线索处理状态/, 'application interview section must keep empty state and lead-pool boundary copy');
+assert.match(applicationDetailSource, /正在同步面试进展[\s\S]*正在读取这次投递关联的面试安排/, 'application detail must keep readable interview loading copy');
 assert.match(jobHomeFiltersSource, /aria-label="新增求职期望"[\s\S]*aria-label="搜索职位"/, 'job filters must keep icon button accessible labels');
 assert.match(jobListSectionSource, /RuntimeState/, 'job list section must render runtime state component');
 
