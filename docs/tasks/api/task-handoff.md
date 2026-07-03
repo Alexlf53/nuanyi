@@ -1,6 +1,6 @@
 # API 侧开发交接
 
-更新日期：2026-07-02
+更新日期：2026-07-03
 
 维护说明：本文由小习按 handoff 协议刷新；API 最终完成状态以本文档、git diff 与验证结果一致为准。
 
@@ -13,9 +13,76 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | 简历、投递与线索池 API 契约底座 |
-| 当前任务 | 职位薪资月数契约与 Prisma 持久化 |
-| 任务状态 | 已完成 shared-kernel/API/Prisma 薪资月数契约、迁移、测试拆分；CR 退回问题已修复并验证通过 |
+| 当前主线 | 简历、投递、面试与线索池 MVP API 冻结 |
+| 当前任务 | API-RESUME-MVP-FREEZE-GATE-01 |
+| 任务状态 | 已完成冻结巡检与边界守卫；P0 未发现新增阻断，后续可切残疾人认证真实接入 |
+
+## 本轮交接：简历 MVP API 冻结闸口（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`chore/api-resume-mvp-freeze-gate-20260703`
+- 基线：`origin/main=98bbcbc`
+
+本轮只做简历/投递/面试/平台线索池 MVP 主线冻结巡检、source/contract guard 和 API handoff。未改运行时代码，未改 shared-kernel 状态/DTO/权限/日志，未改 Prisma schema/migration，未改企业端/平台端/小程序页面，未接平台线索写事务，未批量删除文件，未推送。
+
+### 冻结结果
+
+已复核并冻结的主线范围：
+
+1. 小程序当前简历读写契约：`MiniappResumeApplicationService` 与 `resume-lead-miniapp-application-contract.test.ts` 已覆盖当前简历读取、保存、完成度、敏感字段不外泄。
+2. 小程序投递 precheck/create：已覆盖岗位不存在、岗位未发布、简历未完整、重复投递、成功投递生成 `leadStatus=pending_assignment`。
+3. 企业收到简历读/动作接口：已覆盖企业 scope、列表/详情、`availableActions`、`mark_suitable`、`mark_not_suitable`、`invite_interview`，并锁住 `continue_processing` 仅作 legacy 迁移来源、不作为新写入目标。
+4. 面试读/动作接口：已覆盖企业端列表/详情与 cancel/mark-pending-interview/complete/pass/not-pass/reinvite，小程序列表/详情与 accept/reject；面试状态机固定九态，无 `no_show`/爽约。
+5. 平台线索池 read/action 契约：已覆盖列表/详情、SLA 展示字段、assign/reassign/follow/multiple follow/complete；主状态固定为 `pending_assignment/pending_follow/following/completed`，完单原因独立存储。
+6. 简历学历/工作年限字段字典：shared-kernel 源头仍为 `resumeEducationOptions` / `resumeWorkYearsOptions`，不包含“/不限”；“全部”只能作为 UI 空 query/清空选择，不进入业务枚举。
+
+### 新增守卫
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/test/resume-mvp-freeze-boundary-guard.test.ts` | 新增冻结边界 guard：锁住简历学历/年限精确枚举、面试九态且无 `no_show`/爽约、简历匹配当前六态 meta、线索池四个 MVP 主状态 meta、旧线索状态必须保持 `Legacy` 标注；同时断言企业投递/面试 query 不暴露平台线索池状态，平台线索池 query 才允许组合 `ApplicationStatus | DeliveryLeadStatus`。 |
+| `apps/api/package.json` | 将冻结 guard 纳入 `pnpm --filter @nuanyi/api test`，防止后续回流。 |
+
+### 非阻断生产化债务
+
+1. Prisma 写事务仍未覆盖所有平台线索 assign/follow/complete 写路径；MVP 可用 in-memory/dev fallback 和既有读 adapter，生产化需继续推进 UOW。
+2. session/RBAC 仍以临时 header/scope 为主，未接真实 session store、企业/平台/小程序权限模型。
+3. foundation audit-log、完整状态历史深化、平台代录留痕仍是生产化任务，不阻塞简历 MVP API 冻结。
+4. Prisma read path 的全量 count、分页与大数据量性能仍需生产化优化；当前 contract 已锁 scope guard 和 mapper 边界。
+5. `ApplicationStatus.ContinueProcessing` 与旧线索状态仍保留 legacy/deprecated 兼容，冻结守卫要求其不能重新成为当前写入目标或跨端用户态。
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/shared-kernel typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel lint` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel build` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-mvp-freeze-boundary-guard.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过，已包含新增冻结 guard。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+### 服务状态
+
+本轮只改测试和 handoff，不改 API runtime、DTO、controller、domain、mapper、环境变量或 Prisma schema/migration。无需重启主测 API 3001；老梁合入 main 后如只验收冻结 guard，可不重启服务。
+
+### 风险 / 未完成事项
+
+1. 本轮没有发现阻断简历 MVP 交付的 P0 API 缺口；下一业务主线可切到残疾人认证真实接入。
+2. 冻结 guard 允许 legacy/deprecated 状态继续存在于兼容层；如后续要彻底删除 legacy 枚举，需要单独 deprecation/migration 任务。
+3. 本轮是 API 层冻结闸口，不替代企业端、平台端、小程序端自己的页面验收与 handoff。
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `chore/api-resume-mvp-freeze-gate-20260703...origin/main [ahead 1]` 且无未提交文件。
 
 ## 本轮交接：职位薪资月数契约 + Prisma contract 拆分（2026-07-02）
 
