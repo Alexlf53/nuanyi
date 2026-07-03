@@ -74,6 +74,11 @@ const candidateVisibleCertificationSources = [
   disabilityCertificationFixtureSource,
   modelSource
 ].join('\n');
+const certificationRuntimeCopySources = [
+  disabilityCertificationPageSource,
+  disabilityCertificationMapperSource,
+  disabilityCertificationFixtureSource
+].join('\n');
 
 assert.match(profileFixtureSource, /残疾人认证待接入/, 'profile must keep disability certification as API-pending entry copy');
 assert.match(profileFixtureSource, /用于后续投递前置校验和平台材料核验/, 'profile entry must explain candidate-side certification value');
@@ -101,14 +106,14 @@ assert.match(disabilityCertificationMapperSource, /status\.key === ['"]not_submi
 assert.match(disabilityCertificationMapperSource, /mapMiniappDisabilityCertificationResponse/, 'mapper must own DTO-to-view-model conversion');
 assert.match(disabilityCertificationMapperSource, /auditTaskId\?:[\s\S]*statusHistory:[\s\S]*MiniappDisabilityCertificationCurrentDto/, 'mapper DTO may accept shared-kernel current fields for compatibility');
 assert.doesNotMatch(candidateVisibleCertificationSources, /statusCounts|materialCount|logId|logs:|reviewerId|riskResult|auditTask:|auditTaskId:|operatorId:|actorId:|actorType:|平台审核通过|平台审核驳回|平台管理员/, 'miniapp certification view model and UI must not expose platform audit logs, counts, actors, or internal review task fields');
-assert.match(disabilityCertificationFixtureSource, /认证资料提交和审核能力待平台接口接入/, 'pending fixture must clearly explain API contract boundary');
+assert.match(disabilityCertificationFixtureSource, /认证资料提交和审核能力正在接入/, 'pending fixture must clearly explain certification capability readiness without engineering jargon');
 assert.match(disabilityCertificationFixtureSource, /待上传材料包含证件号[\s\S]*不会展示内部文件路径/, 'pending fixture must present material upload as pending preparation, not a system fault');
 assert.match(disabilityCertificationFixtureSource, /证件号[\s\S]*残疾类别[\s\S]*残疾等级[\s\S]*证件照片\/材料/, 'pending fixture must list future material categories without enabling upload');
 assert.match(disabilityCertificationFixtureSource, /证件号[\s\S]*残疾类别[\s\S]*残疾等级[\s\S]*证件照片\/材料/, 'pending fixture must keep the material categories visible before upload UI lands');
 assert.match(disabilityCertificationPageSource, /getDisabilityCertificationPendingView[\s\S]*loadDisabilityCertificationView[\s\S]*submitDisabilityCertification/, 'pending page must consume adapter view model and adapter seams');
 assert.doesNotMatch(disabilityCertificationPageSource, /miniapp-disability-certification-api|fetchMiniappDisabilityCertification|submitMiniappDisabilityCertification/, 'certification page must not import or call miniapp certification API seam directly');
 assert.doesNotMatch(disabilityCertificationPageSource, /miniapp-disability-certification-mapper|mapMiniappDisabilityCertificationResponse/, 'certification page must not import mapper directly');
-assert.match(disabilityCertificationMapperSource, /sourceText: ['"]API 契约['"]/, 'mapper must mark real status display as API contract sourced');
+assert.match(disabilityCertificationMapperSource, /sourceText: ['"]平台返回['"]/, 'mapper must mark real status display as platform sourced');
 assert.match(disabilityCertificationPageSource, /认证进度[\s\S]*statePanels/, 'pending page must render certification state containers from adapter');
 assert.match(disabilityCertificationFixtureSource, /title: ['"]未提交['"][\s\S]*title: ['"]待审核['"][\s\S]*title: ['"]已通过['"][\s\S]*title: ['"]已驳回['"]/, 'fixture must keep the four acceptance state containers');
 assert.match(disabilityCertificationMapperSource, /id: ['"]not_submitted['"][\s\S]*id: ['"]pending_review['"][\s\S]*id: ['"]approved['"][\s\S]*id: ['"]rejected['"]/, 'mapper must keep the four acceptance state containers');
@@ -119,6 +124,8 @@ assert.match(disabilityCertificationFixtureSource, /不会提交空材料、不�
 assert.match(disabilityCertificationMapperSource, /待上传材料[\s\S]*不会用本地占位材料发起提交/, 'mapper must explain material-upload pending instead of faking submission');
 assert.match(disabilityCertificationMapperSource, /待上传材料准备完成前[\s\S]*不会提交空材料/, 'mapper must explain that submit is blocked until upload materials exist');
 assert.match(disabilityCertificationPageSource, /正在同步平台返回的认证状态和材料摘要/, 'certification page loading copy must explain real current API syncing');
+assert.match(disabilityCertificationPageSource, /后续能力[\s\S]*contractGaps/, 'certification page must present pending capabilities in user-facing language');
+assert.match(disabilityCertificationMapperSource, /contractGaps: \[['"]材料上传入口['"], ['"]账号登录同步['"], ['"]重新提交交互['"], ['"]异常提示优化['"]\]/, 'certification gaps must stay user-facing and production-readable');
 assert.match(disabilityCertificationPageSource, /handleSubmit[\s\S]*submitDisabilityCertification/, 'pending page action must call adapter submit seam only');
 assert.match(disabilityCertificationPageSource, /view\.actionDisabled[\s\S]*view\.submitUnavailableText/, 'submit action must currently render safe unavailable copy from adapter view model');
 assert.match(disabilityCertificationApiSource, /message: ['"]材料上传能力接入后可提交['"]/, 'submit facade must keep safe pending copy until upload UI lands');
@@ -146,5 +153,6 @@ assert.doesNotMatch(mpAdapterSource, /fetchMiniappDisability|saveMiniappDisabili
 assert.doesNotMatch(displaySources, /\/api\/v1\/miniapp\/[^'"]*(disability|certification|certificate|auth)/i, 'certification pages and fixtures must not compose disability certification API paths directly');
 assert.doesNotMatch(`${displaySources}\n${adapterSources}`, /oss-|materialFileUrl|certificateFileUrl|identityProofFileUrl|objectKey|bucketName|signature|secret|signedUrl|signedURL|signed_url|internalPath|internalFilePath/, 'miniapp must not hardcode certification material object keys, signatures, internal paths, or secrets');
 assert.doesNotMatch(displaySources, /处理人|分配状态|审核工单|审核任务|操作日志|平台日志|internalReview|reviewAssignee/, 'miniapp must not expose platform internal review workflow fields');
+assert.doesNotMatch(certificationRuntimeCopySources, /API 契约|接口契约|当前认证详情 DTO|错误码|正式登录态|shared-kernel/, 'certification runtime copy must not expose engineering contract jargon to miniapp users');
 
 console.info('miniapp disability certification entry source verification passed');

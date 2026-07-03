@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `fix/mp-final-acceptance-smoke-20260703` |
-| 当前主线 | 小程序最终验收 smoke guard |
-| 当前任务 | `MP-DISABILITY-CERTIFICATION-ACCEPTANCE-FINAL-01` + `MP-RESUME-APPLICATION-INTERVIEW-FINAL-SMOKE-01` + `MP-MINE-PROFILE-ACCESSIBILITY-FINAL-01` |
-| 任务状态 | 已完成：从最新本地 `main` 新建分支，没有在 `fix/mp-disability-profile-records-regression-20260703` 上继续叠代码；本轮只改 `apps/mp` source guard 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；已补残疾人认证 acceptance/count/log 字段隔离 guard，允许 mapper 接收 miniapp current 兼容字段但禁止平台日志、状态统计、操作人、审核任务进入小程序 view/page；已补简历/投递/面试 final smoke guard，继续锁底部按钮安全区、中文 loading/error/empty、状态机隔离和 no_show/爽约隔离；已补我的页普通/大字模式可读性 guard，锁账号卡 badge 换行、大字入口触控高度和认证入口可读顺序；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `fix/mp-disability-certification-production-readiness-20260703` |
+| 当前主线 | 残疾人认证生产化前巡检 / 最终预览 smoke / 我的页记录页可访问性 CR |
+| 当前任务 | `MP-DISABILITY-CERTIFICATION-PRODUCTION-READINESS-01` + `MP-FINAL-PREVIEW-SMOKE-02` + `MP-MINE-RECORDS-ACCESSIBILITY-CR-01` |
+| 任务状态 | 已完成：从最新本地 `main` 新建分支，没有在 `fix/mp-final-acceptance-smoke-20260703` 上继续叠代码；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；已小修残疾人认证运行时文案，去掉“API 契约/接口契约/DTO/错误码/正式登录态”等工程词，改为“平台返回/后续能力/账号登录同步/异常提示优化”；已增强认证生产化 guard，继续锁 API 失败中文降级、材料上传未接入不伪成功、敏感字段隔离、`not_submitted` 只做 view state；我的页/记录页/认证页 CR 暂未发现需大改视觉问题，P1/P2 债务已记录；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,99 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-DISABILITY-CERTIFICATION-PRODUCTION-READINESS-01 / MP-FINAL-PREVIEW-SMOKE-02 / MP-MINE-RECORDS-ACCESSIBILITY-CR-01
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `fix/mp-disability-certification-production-readiness-20260703`，做小程序残疾人认证生产化前巡检、最终预览 smoke，以及我的页/记录页/认证页可访问性 CR。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖。
+3. 不新增状态枚举，不接材料上传，不伪造上传成功/提交成功/认证成功。
+4. 页面不得直接请求 API 或拼 `/api/v1`。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/miniapp-disability-certification-mapper.ts`
+   - 将候选人可见的状态来源从“API 契约”改为“平台返回”。
+   - 将 pending/approved 等说明里的工程口径改为用户可理解文案，例如“平台返回”“认证资料读取能力已接入”。
+   - 将 `contractGaps` 从“正式登录态/错误码精细化提示”等工程词改为“账号登录同步/异常提示优化”等用户可读后续能力。
+2. `apps/mp/src/adapters/fixtures/disability-certification.fixture.ts`
+   - 将待接入占位文案从“平台接口/API 契约/DTO/错误码/shared-kernel”改为“正在接入/平台返回/统一字典/异常提示优化”。
+   - 保持材料上传未接入、不提交空材料、不生成审核进度、不展示通过态。
+3. `apps/mp/src/pages/certification/disability.vue`
+   - 将二级动作 toast 从“材料摘要来自平台接口”改为“材料摘要来自平台返回”。
+   - 将页面区块标题“等待接口契约”改为“后续能力”，避免生产 UI 暴露工程词。
+4. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 更新认证生产化 guard：运行时认证文案不得出现 `API 契约/接口契约/当前认证详情 DTO/错误码/正式登录态/shared-kernel`。
+   - 继续锁住 page 不直连 API、endpoint 只在 API client、敏感材料字段隔离、平台日志/审核任务/操作人隔离、`not_submitted` 只做安全 view state。
+5. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+   - 增加认证页必须保留大字模式 class、待上传材料和“后续能力”用户可读区块的 guard。
+
+CR 结论：
+
+1. 我的页普通模式：账号卡、认证入口、设置列表顺序清晰；badge 已支持换行，大字模式入口触控高度已由 guard 覆盖。
+2. 记录页：loading/empty/error 中文文案清楚，记录页底部没有固定按钮遮挡风险；面试空态继续说明不展示平台线索处理状态。
+3. 认证页：本轮发现并小修工程词暴露；材料上传未接入和提交不可用文案清楚，未发现需要本刀大改视觉的问题。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 11:58:04 CST
+```
+
+### 4. 页面清单
+
+本轮巡查/guard 覆盖：
+
+1. `pages/certification/disability.vue`：认证页生产化文案、待上传材料、后续能力、提交不可用、安全降级。
+2. `pages/profile/index.vue`、`components/profile/ProfileAccountCard.vue`、`components/profile/ProfileCertificationEntry.vue`、`components/profile/ProfileLargeModeView.vue`：我的页普通/大字模式认证入口可读性。
+3. `pages/records/index.vue`、`components/records/RecordCard.vue`：记录页中文空态、面试状态说明和大字模式。
+
+### 5. 风险和后续
+
+P0 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P1：真实材料上传能力仍未接入；当前 submit seam 必须有真实 `fileName + fileUrl` 材料才允许请求 submissions。
+2. P2：认证页“后续能力”区块后续接入真实上传/重提后应改成实际操作入口或材料摘要，不应长期作为说明区块。
+3. P2：记录页“全部”tab 当前聚合投递和浏览记录，暂未混入面试记录；如产品需要全部记录含面试，应另起需求明确排序与去重。
 
 ## MP-DISABILITY-CERTIFICATION-ACCEPTANCE-FINAL-01 / MP-RESUME-APPLICATION-INTERVIEW-FINAL-SMOKE-01 / MP-MINE-PROFILE-ACCESSIBILITY-FINAL-01
 

@@ -113,7 +113,7 @@ const statePanelOrder: Array<{
     id: 'pending_review',
     title: '待审核',
     label: '等待审核结果',
-    fallbackDescription: '提交后的审核进展以 API 返回为准，小程序不本地生成审核进度。',
+    fallbackDescription: '提交后的审核进展以平台返回为准，小程序不本地生成审核进度。',
     tone: 'warning',
     statuses: ['platform_pending'],
     primaryActionText: '刷新状态',
@@ -123,7 +123,7 @@ const statePanelOrder: Array<{
     id: 'approved',
     title: '已通过',
     label: '认证通过',
-    fallbackDescription: '通过状态来自 API/shared-kernel 契约，小程序不伪造成功状态。',
+    fallbackDescription: '通过状态来自平台返回，小程序不伪造成功状态。',
     tone: 'success',
     statuses: ['approved'],
     primaryActionText: '查看材料摘要',
@@ -181,7 +181,7 @@ function mapStatus(dto: MiniappDisabilityCertificationCurrentDto | undefined): S
     label: dto.statusMeta.label,
     tone: toTone(dto.statusMeta.tone),
     description: dto.rejectReason ? `${dto.statusMeta.description} 驳回原因：${dto.rejectReason}` : dto.statusMeta.description,
-    sourceText: 'API 契约'
+    sourceText: '平台返回'
   };
 }
 
@@ -205,7 +205,7 @@ export function mapMiniappDisabilityCertificationResponse(
     ...fallback,
     description:
       status.key === 'not_submitted'
-        ? '认证资料提交能力已接入读取接口；材料上传入口完成后可提交审核。'
+        ? '认证资料读取能力已接入；材料上传入口完成后可提交审核。'
         : '认证资料和审核进展来自平台接口，小程序只展示求职者侧可见信息。',
     valueText: dto?.certificateNumberMasked
       ? `残疾证号：${dto.certificateNumberMasked}`
@@ -242,7 +242,7 @@ export function mapMiniappDisabilityCertificationResponse(
         stateText: material ? '已同步' : item.stateText
       };
     }),
-    contractGaps: ['材料上传入口', '小程序正式登录态', '重新提交交互', '错误码精细化提示'],
+    contractGaps: ['材料上传入口', '账号登录同步', '重新提交交互', '异常提示优化'],
     actionDisabled: true,
     submitUnavailableText: '待上传材料'
   };
