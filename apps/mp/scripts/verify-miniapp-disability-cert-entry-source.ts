@@ -110,6 +110,7 @@ assert.match(navigationSource, /case ['"]disabilityCertification['"][\s\S]*pages
 assert.match(disabilityCertificationAdapterSource, /loadDisabilityCertificationView[\s\S]*submitDisabilityCertification/, 'disability certification adapter must expose read and submit seams');
 assert.match(disabilityCertificationAdapterSource, /fetchMiniappDisabilityCertification[\s\S]*submitMiniappDisabilityCertification/, 'disability certification adapter must delegate API seams');
 assert.match(disabilityCertificationAdapterSource, /hasSubmittableDisabilityCertificationMaterials[\s\S]*createDisabilityCertificationSubmitUnavailableResult/, 'submit facade must delegate material readiness to upload seam before posting');
+assert.match(disabilityCertificationAdapterSource, /secondaryStateActionToastById[\s\S]*pending_review[\s\S]*approved[\s\S]*getDisabilityCertificationStateActionFeedback[\s\S]*secondaryStateActionToastById/, 'certification adapter must own state action feedback policy');
 assert.match(disabilityCertificationUploadAdapterSource, /hasVisibleMaterialIdentity[\s\S]*fileName[\s\S]*fileUrl/, 'upload seam must define visible material metadata readiness');
 assert.match(disabilityCertificationUploadAdapterSource, /isDisabilityCertificationMaterialUploadEnabled[\s\S]*return false/, 'upload seam must explicitly keep real material upload disabled until the endpoint lands');
 assert.match(disabilityCertificationUploadAdapterSource, /uploadUnavailableText = ['"]材料上传能力接入后可使用['"]/, 'upload seam must provide the user-facing unavailable upload copy');
@@ -164,6 +165,8 @@ assert.match(disabilityCertificationFixtureSource, /title: ['"]未提交['"][\s\
 assert.match(disabilityCertificationMapperSource, /id: ['"]not_submitted['"][\s\S]*id: ['"]pending_review['"][\s\S]*id: ['"]approved['"][\s\S]*id: ['"]rejected['"]/, 'mapper must keep the four acceptance state containers');
 assert.match(disabilityCertificationMapperSource, /primaryActionText[\s\S]*secondaryActionText/, 'mapper must provide primary and secondary action copy for certification states');
 assert.match(disabilityCertificationPageSource, /handleStatePrimary[\s\S]*handleStateSecondary/, 'certification page must render safe state-level primary and secondary actions');
+assert.match(disabilityCertificationPageSource, /getDisabilityCertificationStateActionFeedback[\s\S]*handleStatePrimary[\s\S]*handleStateSecondary/, 'certification page must delegate state action feedback policy to the adapter facade');
+assert.doesNotMatch(disabilityCertificationPageSource, /titleMap|pending_review['"][\s\S]*approved|材料摘要来自平台返回/, 'certification page must not keep state action toast policy locally');
 assert.match(disabilityCertificationPageSource, /SafeMaterialPreview[\s\S]*:materials="view\.requiredMaterials"/, 'pending page must render safe material preview from adapter view model');
 assert.match(disabilityCertificationPageSource, /@material-action="handleMaterialAction"/, 'pending page must listen to safe material preview action events');
 assert.match(disabilityCertificationPageSource, /function handleMaterialAction\(message: string\)[\s\S]*uni\.showToast\(\{ title: message/, 'pending page must only show adapter-provided material upload pending toast');

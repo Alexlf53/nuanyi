@@ -37,6 +37,10 @@ const disabilityCertificationAuditClientSource = readFileSync(
   new URL('../audit/disability-certification-audit-client.ts', import.meta.url),
   'utf8',
 );
+const adminApiClientSource = readFileSync(
+  new URL('./admin-api-client.ts', import.meta.url),
+  'utf8',
+);
 const disabilityCertificationAuditMapperSource = readFileSync(
   new URL('../audit/disability-certification-audit-mapper.ts', import.meta.url),
   'utf8',
@@ -168,7 +172,8 @@ if (auditReviewFooterSource.includes('icon=')) {
 });
 
 [
-  ['client', disabilityCertificationAuditClientSource, 'requestJson'],
+  ['client', disabilityCertificationAuditClientSource, 'requestAdminJson'],
+  ['shared-client', adminApiClientSource, 'requestAdminJson'],
   ['mapper', disabilityCertificationAuditMapperSource, 'mapDetailForDisplay'],
   ['fixture', disabilityCertificationAuditFixtureSource, 'devFallbackDisabilityCertificationAuditReadApi'],
   ['facade', disabilityCertificationAuditAdapterSource, 'withExplicitDevFallback'],

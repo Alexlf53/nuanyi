@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `refactor/mp-shared-kernel-contract-import-alias-20260703` |
-| 当前主线 | 小程序残疾证认证 mapper shared-kernel 稳定导入 / contract guard / handoff |
-| 当前任务 | `MP-SHARED-KERNEL-IMPORT-ALIAS-01` / `MP-CERTIFICATION-CONTRACT-GUARD-ALIAS-01` / `MP-CERTIFICATION-ALIAS-HANDOFF-01` |
-| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp`、`pnpm-lock.yaml` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma；已将残疾证认证 mapper 的 shared-kernel 深层相对源码导入收口为 `@nuanyi/shared-kernel` 包入口导入，补齐 `@nuanyi/mp` workspace 依赖和 tsconfig path alias；guard 已禁止 mapper 回退到 `../../../../packages/shared-kernel/src/...` 深层相对路径，并要求残疾证 DTO / `AuditStatus` 从统一入口消费；全部 miniapp source guard、shared-kernel build、mp lint/typecheck/build/build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `refactor/mp-certification-page-split-closeout-20260703` |
+| 当前主线 | 残疾证认证页拆分收尾 / 状态操作反馈 facade / source guard closeout |
+| 当前任务 | `MP-CERTIFICATION-PAGE-SPLIT-CLOSEOUT-01` / `MP-CERTIFICATION-SOURCE-GUARD-CLOSEOUT-01` / `MP-CERTIFICATION-CLOSEOUT-HANDOFF-01` |
+| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖/lockfile；复查认证页后未发现 P0/P1，低风险把状态按钮 toast/刷新反馈 policy 收到 `disability-certification-adapter.ts`，页面继续只组合 adapter view model、组件和 toast；guard 已锁住页面不散写状态反馈、不直连 API、不调用 `uni.uploadFile`、不提交空材料、不展示 objectKey/signedUrl/secret/internalPath、不出现工程词或假成功文案；全部 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,90 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-CERTIFICATION-PAGE-SPLIT-CLOSEOUT-01 / MP-CERTIFICATION-SOURCE-GUARD-CLOSEOUT-01 / MP-CERTIFICATION-CLOSEOUT-HANDOFF-01
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `refactor/mp-certification-page-split-closeout-20260703`，对小程序残疾证认证页做代码优化尾活。重点复查页面是否混入 adapter、mapper、材料状态 policy、fixture/fallback 文案；只做低风险 helper 收口，不改变 UI 行为，不接真实上传。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖/lockfile。
+3. 不改页面 UI 行为，不新增认证状态机。
+4. 不发真实上传请求，不调用 `uni.uploadFile`，不提交空材料，不伪造上传/提交/认证成功。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/disability-certification-adapter.ts`
+   - 新增 `getDisabilityCertificationStateActionFeedback()`，集中承载认证进度卡片主/次按钮的刷新或 toast 反馈 policy。
+   - 保持原行为不变：`pending_review` 和 `approved` 的主按钮刷新状态；其它主按钮提示材料上传未接入或重新提交待上传能力；次按钮展示资料清单、材料摘要或驳回说明提示。
+   - 页面仍通过 adapter/facade 消费 read/submit seam，不直连 API，不提交空材料。
+2. `apps/mp/src/pages/certification/disability.vue`
+   - 移除页面内 `titleMap` 和状态判断文案，改为调用 adapter helper 后执行 refresh/toast。
+   - 页面继续只组合 `CertificationStatusHero`、`CertificationProgressPanel`、`RuntimeState`、`SafeMaterialPreview`、`CertificationCapabilityGaps` 和 adapter view model。
+3. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 增强 guard：要求状态操作反馈 policy 位于 certification adapter facade。
+   - 禁止认证页重新散写 `titleMap`、状态 toast 文案或 `pending_review/approved` 这类本地状态动作判断。
+   - 继续锁住页面不直连 `/api/v1`、不调用 `uni.uploadFile`、不检查/展示 objectKey/signedUrl/secret/internalPath、不提交空材料、不出现上传/提交/认证假成功文案。
+
+复查结论：
+
+1. 认证页目前没有 P1 复杂度阻断；页面职责已基本收口为加载、事件转发和组件组合。
+2. 材料状态和可提交判断仍在 `disability-certification-upload-adapter.ts`，安全材料摘要仍通过 `SafeMaterialPreview` / `CertificationMaterialStatePanel` 渲染。
+3. API endpoint 只保留在 `miniapp-disability-certification-api.ts`，页面和展示组件未出现 `/api/v1` 或上传调用。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+说明：
+
+1. `pnpm --filter @nuanyi/mp build` / `build:mp-weixin` 仍有 Sass legacy API warning，为既有非阻断告警。
+2. 本轮改动影响小程序运行时代码，已重建微信预览目录；未启动额外 dev server。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 16:16:56 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P2：真实残疾证材料上传仍等待 API safe material provider / upload 契约；接入前继续保持“待上传/暂不可提交”，不能提交空材料或展示假成功。
+2. P2：认证页后续若继续拆分，可把 `handleSubmit` 的 toast 包装也收成通用 action feedback helper，但当前页面已较薄，本轮不扩大重构。
 
 ## MP-SHARED-KERNEL-IMPORT-ALIAS-01 / MP-CERTIFICATION-CONTRACT-GUARD-ALIAS-01 / MP-CERTIFICATION-ALIAS-HANDOFF-01
 
