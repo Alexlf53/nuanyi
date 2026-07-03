@@ -119,7 +119,7 @@ assert.match(applicationCheckSource, /正在读取投递前置结果[\s\S]*完�
 assert.doesNotMatch(pageComponentSource, /uni\.request|\/api\/v1/, 'pages and components must not request or compose real API paths directly');
 assert.doesNotMatch(
   userFacingRuntimeCopySource,
-  /请求职位 API|无法访问职位 API|待 API 接入|API 完整接入|API 参数|待文件 API 接入|待地图\/API 接入|待消息 API 接入|API 服务状态|API 返回|真实消息 API 尚未接入|职位 API 暂未返回|object key|签名或平台内部备注/,
+  /请求职位 API|无法访问职位 API|待 API 接入|API 完整接入|API 参数|待文件 API 接入|待地图\/API 接入|待消息 API 接入|API 服务状态|API 返回|真实消息 API 尚未接入|职位 API 暂未返回|端内 mock|mock 状态|object key|签名或平台内部备注/,
   'user-facing miniapp runtime copy must not expose engineering API wording',
 );
 assert.doesNotMatch(pageComponentSource, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'miniapp UI must not expose platform lead pool states');

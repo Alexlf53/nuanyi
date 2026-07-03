@@ -25,7 +25,7 @@ export const profileCommonActions: ProfileAction[] = [
 ];
 
 export const profileSettings: ProfileAction[] = [
-  { id: 'large-text', label: '大字模式', target: { type: 'toast', title: '大字模式仅展示 mock 状态' } },
+  { id: 'large-text', label: '大字模式', target: { type: 'toast', title: '大字模式当前为页面预览状态' } },
   { id: 'notifications', label: '通知设置', target: { type: 'messages' } },
   { id: 'privacy', label: '隐私授权', target: { type: 'toast', title: '隐私授权页待正式文案接入' } },
   { id: 'service', label: '联系客服', target: { type: 'messages' } },

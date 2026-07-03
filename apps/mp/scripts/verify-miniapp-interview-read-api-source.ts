@@ -41,7 +41,8 @@ assert.match(recordViewSource, /focus\s*===\s*['"]interview['"]/, 'record view h
 assert.match(detailPageSource, /focusInterview/, 'application detail must support focused interview entry from messages');
 assert.match(detailPageSource, /正在同步面试进展|面试详情暂时没有同步成功/, 'application detail must show interview loading and fallback copy');
 assert.match(recordsPageSource, /暂未收到面试安排|正在同步面试进展/, 'records page must show interview empty/loading copy');
-assert.match(messagesPageSource, /正在同步面试通知|真实消息 API 尚未接入/, 'messages page must show message loading/API boundary copy');
+assert.match(messagesPageSource, /正在同步面试通知|正在重新加载面试通知/, 'messages page must show message loading copy without engineering wording');
+assert.doesNotMatch(messagesPageSource, /真实消息 API 尚未接入|端内 mock|mock 状态/, 'messages page must not expose engineering or mock wording');
 assert.doesNotMatch(`${recordsPageSource}\n${recordViewSource}\n${detailPageSource}\n${messagesPageSource}\n${messagePanelSource}`, /uni\.request/, 'pages/components must not call uni.request directly');
 assert.doesNotMatch(`${interviewApiSource}\n${interviewMapperSource}\n${adapterSource}\n${recordStoreSource}\n${messagesSource}`, /leadStatus|pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'miniapp interview read path must not expose platform lead pool states');
 assert.doesNotMatch(`${interviewMapperSource}\n${messagesSource}\n${recordsPageSource}\n${recordViewSource}\n${detailPageSource}\n${messagesPageSource}\n${messagePanelSource}`, /no_show|爽约|已爽约/, 'miniapp interview read display must not expose no-show wording');
