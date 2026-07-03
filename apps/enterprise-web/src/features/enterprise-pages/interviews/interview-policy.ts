@@ -130,6 +130,7 @@ export function getInterviewActionDescriptors(status: InterviewStatus): Intervie
           label: '暂未通过',
           disabled: false,
           disabledReason: '',
+          danger: true,
         },
       ];
     default:

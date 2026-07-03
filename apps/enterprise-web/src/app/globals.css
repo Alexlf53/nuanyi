@@ -662,8 +662,18 @@ a {
   text-align: left;
 }
 
+.enterprise-interview-status-panel {
+  width: 100%;
+  line-height: 1.6;
+}
+
+.enterprise-interview-status-note {
+  color: #172033;
+}
+
 .enterprise-settings-action-row .ant-btn-dangerous:not(:disabled),
 .enterprise-delivery-action-row .ant-btn-dangerous:not(:disabled),
+.enterprise-interview-action-row .ant-btn-dangerous:not(:disabled),
 .enterprise-delivery-drawer-actions .ant-btn-dangerous:not(:disabled) {
   color: #cf1322;
 }
