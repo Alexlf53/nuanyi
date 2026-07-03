@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端组件化小分支：审核抽屉底部操作区 |
 | 当前任务 | ADMIN-AUDIT-DRAWER-COMPONENT-01 / ADMIN-AUDIT-DRAWER-GUARD-01 / ADMIN-AUDIT-DRAWER-HANDOFF-01 |
-| 任务状态 | 已完成代码、guard、handoff、验证和 3003 重启探活，待提交 |
+| 任务状态 | 已提交，commit `2f88856`，等待老梁合入 |
 
 ## ADMIN-AUDIT-DRAWER-COMPONENT-01 / ADMIN-AUDIT-DRAWER-GUARD-01 / ADMIN-AUDIT-DRAWER-HANDOFF-01
 
@@ -77,7 +77,7 @@ git diff --check
 2. 企业入驻 Drawer 当前无提交 loading 入参，沿用原行为；职位发布和残疾证审核继续保留已有提交中 loading/disabled。
 3. 下一步组件化队列为 `ADMIN-TAB-COUNT-ACTION-ROW-COMPONENT-01`。
 
-Git 状态：本轮改动待提交；提交后保持分支 clean，等待合入主线。
+Git 状态：分支 clean，已提交，不 push，等待合入主线。
 
 ## ADMIN-SEARCH-CARD-COMPONENT-01 / ADMIN-SEARCH-CARD-ADOPTION-GUARD-01 / ADMIN-SEARCH-CARD-HANDOFF-01
 
