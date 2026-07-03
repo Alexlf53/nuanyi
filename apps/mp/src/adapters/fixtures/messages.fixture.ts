@@ -41,7 +41,7 @@ export const messageRuntimeCopy: ListRuntimeCopy = {
   loading: {
     state: 'loading',
     title: '正在加载消息',
-    description: '这是端内加载态 mock，真实消息加载待 API 接入。'
+    description: '正在同步面试通知和投递进展，请稍候。'
   },
   empty: {
     state: 'empty',
@@ -51,7 +51,7 @@ export const messageRuntimeCopy: ListRuntimeCopy = {
   error: {
     state: 'error',
     title: '消息暂时加载失败',
-    description: '这是端内错误态边界，真实错误码和重试策略待消息 API 接入。',
+    description: '当前网络或服务状态不稳定，稍后可重试刷新。',
     actionText: '重试'
   }
 };

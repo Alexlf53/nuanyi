@@ -87,7 +87,7 @@ async function refreshMessages() {
         <text class="messages-page__related">{{ item.type }} · {{ item.relatedObjectText }}{{ item.interviewStatusView ? ' · 点开查看面试安排' : '' }}</text>
       </view>
     </view>
-    <button class="messages-page__read ny-plain-button" @tap="showMockToast('全部已读待消息 API 接入')">全部已读</button>
+    <button class="messages-page__read ny-plain-button" @tap="showMockToast('全部已读能力正在接入')">全部已读</button>
   </view>
 </template>
 

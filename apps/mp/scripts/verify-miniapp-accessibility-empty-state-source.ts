@@ -51,6 +51,23 @@ const applicationDetailSource = readSource('src/pages/applications/detail.vue');
 const applicationInterviewSectionSource = readSource('src/components/applications/ApplicationInterviewSection.vue');
 const jobHomeFiltersSource = readSource('src/components/jobs/JobHomeFilters.vue');
 const jobListSectionSource = readSource('src/components/jobs/JobListSection.vue');
+const applicationCheckSource = readSource('src/pages/applications/check.vue');
+const applicationAdapterSource = readSource('src/adapters/application-adapter.ts');
+const disabilityCertificationMapperSource = readSource('src/adapters/miniapp-disability-certification-mapper.ts');
+const profileFixtureSource = readSource('src/adapters/fixtures/profile.fixture.ts');
+const recordsFixtureSource = readSource('src/adapters/fixtures/records.fixture.ts');
+const messagesFixtureSource = readSource('src/adapters/fixtures/messages.fixture.ts');
+const jobFlowFixtureSource = readSource('src/adapters/fixtures/job-flow.fixture.ts');
+const userFacingRuntimeCopySource = [
+  pageComponentSource,
+  profileFixtureSource,
+  recordsFixtureSource,
+  messagesFixtureSource,
+  jobFlowFixtureSource,
+  messageAdapterSource,
+  applicationAdapterSource,
+  disabilityCertificationMapperSource
+].join('\n');
 
 assert.match(runtimeStateSource, /copy\.title[\s\S]*copy\.description/, 'runtime state must render title and description text');
 assert.match(runtimeStateSource, /copy\.state === ['"]empty['"]/, 'runtime state must expose empty state branch');
@@ -80,7 +97,7 @@ assert.match(jobDetailSource, /正在加载职位信息，请稍候。/, 'job de
 assert.match(jobDetailSource, /职位信息暂不可用[\s\S]*当前网络暂时不可用/, 'job detail must keep Chinese unavailable state explanation');
 assert.match(resumePageSource, /简历暂不可用[\s\S]*当前网络或登录态无法读取简历/, 'resume page must keep Chinese unavailable state explanation');
 assert.match(messagesPageSource, /正在同步面试通知/, 'messages page must keep Chinese loading copy');
-assert.match(messageAdapterSource, /真实消息 API 尚未接入[\s\S]*面试通知暂时没有同步成功/, 'message adapter must keep API boundary and fallback copy');
+assert.match(messageAdapterSource, /消息同步能力正在接入[\s\S]*面试通知暂时没有同步成功/, 'message adapter must keep user-facing message sync fallback copy');
 assert.match(applicationDetailSource, /面试详情暂时没有同步成功/, 'application detail must keep error fallback copy');
 assert.match(applicationInterviewSectionSource, /暂未收到面试安排[\s\S]*不会展示平台线索处理状态/, 'application interview section must keep empty state and lead-pool boundary copy');
 assert.match(applicationDetailSource, /正在同步面试进展[\s\S]*正在读取这次投递关联的面试安排/, 'application detail must keep readable interview loading copy');
@@ -88,9 +105,14 @@ assert.match(applicationInterviewSectionSource, /当前状态不需要你确认�
 assert.match(disabilityCertificationPageSource, /ny-large-text[\s\S]*待上传材料[\s\S]*后续能力/, 'certification page must keep large-text class and user-facing pending sections');
 assert.match(jobHomeFiltersSource, /aria-label="新增求职期望"[\s\S]*aria-label="搜索职位"/, 'job filters must keep icon button accessible labels');
 assert.match(jobListSectionSource, /RuntimeState/, 'job list section must render runtime state component');
+assert.match(applicationCheckSource, /正在读取投递前置结果[\s\S]*完整度和缺失项以平台返回为准/, 'application check page must keep user-facing precheck copy');
 
 assert.doesNotMatch(pageComponentSource, /uni\.request|\/api\/v1/, 'pages and components must not request or compose real API paths directly');
-assert.doesNotMatch(pageComponentSource, /请求职位 API|无法访问职位 API|待 API 接入|API 完整接入/, 'pages and components must not expose engineering API wording to users');
+assert.doesNotMatch(
+  userFacingRuntimeCopySource,
+  /请求职位 API|无法访问职位 API|待 API 接入|API 完整接入|API 参数|待文件 API 接入|待地图\/API 接入|待消息 API 接入|API 服务状态|API 返回|真实消息 API 尚未接入|职位 API 暂未返回|object key|签名或平台内部备注/,
+  'user-facing miniapp runtime copy must not expose engineering API wording',
+);
 assert.doesNotMatch(pageComponentSource, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'miniapp UI must not expose platform lead pool states');
 assert.doesNotMatch(pageComponentSource, /no_show|爽约|已爽约/, 'miniapp UI must not expose no-show wording');
 assert.doesNotMatch(
