@@ -41,7 +41,11 @@ function assertNoSensitiveLeak(value: unknown) {
 
   for (const forbidden of [
     '330106199001011234',
+    'fileUrl',
     'objectKey',
+    'bucket',
+    'signedUrl',
+    'internalPath',
     'storageRef',
     'signature',
     'secret',
