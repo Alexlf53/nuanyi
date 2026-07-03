@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端职位发布审核通过二次确认修复 |
 | 当前任务 | ADMIN-JOB-AUDIT-APPROVE-CONFIRM-01 |
-| 任务状态 | 已完成代码和验证，待重启探活、提交 |
+| 任务状态 | 已提交 `6d4b3f4`，worktree clean，等待老梁合入 main |
 
 ## ADMIN-JOB-AUDIT-APPROVE-CONFIRM-01
 
@@ -77,7 +77,7 @@ git diff --check
 2. `AuditReviewFooter` 的 confirm 是向后兼容增强；未配置 confirm 的企业入驻/残疾证 footer 动作保持原行为。
 3. 列表和详情均统一使用组件内置确认，弹层锚点落在真实 AntD Button 上。
 
-Git 状态：本轮改动待提交。
+Git 状态：分支 clean，已提交 `6d4b3f4`，不 push，等待合入主线。
 
 ## ADMIN-DISABILITY-CERT-COPY-CLOSEOUT-01 / ADMIN-DISABILITY-CERT-COPY-GUARD-02 / ADMIN-DISABILITY-CERT-COPY-HANDOFF-02
 
