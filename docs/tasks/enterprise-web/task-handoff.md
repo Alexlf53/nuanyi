@@ -13,9 +13,70 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端残疾人认证相关代码优化收口；暂停 RBAC 前置，不进入权限主功能 |
-| 当前任务 | `ENTERPRISE-CODE-OPTIMIZATION-CLOSEOUT-01` |
-| 任务状态 | 已完成；已复查企业端代码健康，补 closeout guard，等待老梁合入 |
+| 当前主线 | 企业端 action helper 代码优化收口；暂停 RBAC 前置，不进入权限主功能 |
+| 当前任务 | `ENTERPRISE-ACTION-HELPER-CLOSEOUT-01` / `ENTERPRISE-ACTION-GUARD-CLOSEOUT-01` / `ENTERPRISE-ACTION-CLOSEOUT-HANDOFF-01` |
+| 任务状态 | 已完成；已统一 action running key helper，增强 closeout guard，等待老梁合入 |
+
+## 2026-07-03 `ENTERPRISE-ACTION-HELPER-CLOSEOUT-01` / `ENTERPRISE-ACTION-GUARD-CLOSEOUT-01` / `ENTERPRISE-ACTION-CLOSEOUT-HANDOFF-01`
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `refactor/enterprise-shared-action-helpers-closeout-20260703` 上完成 action helper 尾活，只改 `apps/enterprise-web`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+巡查结论：
+
+1. 暂无必须立即处理的企业端 P1/P2 阻断。
+2. 职位、简历、面试页面的 action 可用性、状态判断、payload 仍分别由既有 adapter/policy/handler 承担，本轮不改业务行为。
+3. 低风险重复点是三处 action running key 均使用 `recordId:action` 形态，本轮已抽端内 helper 统一 key 生成/匹配，避免后续各页散写。
+4. 页面仍不散写角色/权限判断；职位发布入口继续保留认证拦截文案 `请先完成企业认证`。
+5. 简历/面试动作未启用时继续返回 `actionExecuted: false`，不展示假成功。
+
+本轮小修：
+
+1. 新增 `apps/enterprise-web/src/features/enterprise-pages/action-state-key.ts`：
+   - `buildEnterpriseActionStateKey(recordId, actionKey)` 统一生成运行中 action key。
+   - `isEnterpriseActionStateRunning(runningActionKey, recordId, actionKey?)` 统一判断单动作/单记录运行态。
+2. 迁移复用：
+   - `jobs-management-board.config.tsx` 的 `buildJobActionKey()` / `isJobActionBusy()` 改为委托统一 helper。
+   - `applications-management-board.config.tsx` 的 `buildDeliveryActionKey()` / `isDeliveryActionBusy()` 改为委托统一 helper。
+   - `interviews/interview-action-row.tsx` 的 `buildInterviewActionStateKey()` 改为委托统一 helper。
+3. 增强 `apps/enterprise-web/scripts/verify-code-optimization-closeout.mjs`：
+   - 要求职位/简历/面试 action running key 走统一 helper。
+   - 守住页面不散写 `role ===`、`user.role`、`permissionCode` 类角色/权限判断。
+   - 守住职位发布入口/直达页认证拦截文案 `请先完成企业认证`。
+   - 继续守住用户可见工程词、表格操作列无 icon、action 未启用不伪成功。
+
+非阻断债务：
+
+1. 本轮没有发现新的 P1/P2；剩余债务仍是企业认证本地 facade 文件名 `use-company-onboarding-mock-flow.ts` 带 `mock` 命名噪音，后续真实接口稳定后可独立重命名。
+2. RBAC-P0 尚未进入，本轮不新增权限码、不做按钮权限主功能；后续按钮权限需等待后端 session/RBAC/data scope 正式接入。
+
+验证：
+
+1. `node ./scripts/verify-code-optimization-closeout.mjs`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含增强后的 `Enterprise code optimization closeout guard passed.`。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了运行时代码 helper/import，已重启当前 worktree enterprise-web 3102。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`40827`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+3. 探活结果：
+   - `http://127.0.0.1:3102/company`：HTTP 200
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/jobs/new`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+4. 当前 3102 服务保持运行，供老梁继续验收。
+
+风险和下一步：
+
+1. 本轮 helper 只统一 action running key，不改变状态机、权限、payload、请求路径或按钮文案。
+2. 后续如果进入 RBAC-P0，需另起独立分支梳理 action policy/按钮权限，不与本轮代码优化收口混合。
 
 ## 2026-07-03 `ENTERPRISE-CODE-OPTIMIZATION-CLOSEOUT-01`
 

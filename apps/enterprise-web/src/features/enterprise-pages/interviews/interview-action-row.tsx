@@ -5,6 +5,7 @@ import type {
   InterviewActionDescriptor,
   InterviewRecord,
 } from './interview-management-adapter';
+import { buildEnterpriseActionStateKey } from '../action-state-key';
 
 export function InterviewActionRow(input: {
   actions: InterviewActionDescriptor[];
@@ -37,5 +38,5 @@ export function buildInterviewActionStateKey(
   interviewId: InterviewRecord['interviewId'],
   action: InterviewActionDescriptor,
 ) {
-  return `${interviewId}:${action.key}`;
+  return buildEnterpriseActionStateKey(interviewId, action.key);
 }
