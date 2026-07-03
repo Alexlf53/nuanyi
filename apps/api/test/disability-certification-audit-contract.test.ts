@@ -19,6 +19,10 @@ async function runSharedDtoShapeContract() {
   const list = await service.list({ status: AuditStatus.PlatformPending, page: 1, pageSize: 20 });
 
   assert.equal(list.items.length, 1);
+  assert.equal(list.statusCounts.total, 2);
+  assert.equal(list.statusCounts[AuditStatus.PlatformPending], 1);
+  assert.equal(list.statusCounts[AuditStatus.Approved], 1);
+  assert.equal(list.statusCounts[AuditStatus.Rejected], 0);
   assert.equal(list.items[0]?.auditType, AuditType.DisabilityCertificate);
   assert.equal(list.items[0]?.status, AuditStatus.PlatformPending);
   assert.equal(list.items[0]?.applicant.mobileMasked, '138****5678');
@@ -30,7 +34,42 @@ async function runSharedDtoShapeContract() {
   assert.equal(detail.materials.length, 1);
   assert.equal(detail.materials[0]?.fileUrl.startsWith('https://assets.example.com/'), true);
   assert.equal(detail.statusHistory[0]?.toStatus, AuditStatus.PlatformPending);
+  assert.equal(detail.statusHistory[0]?.action, 'submit');
+  assert.equal(detail.statusHistory[0]?.source, 'miniapp');
+  assert.equal(detail.statusHistory[0]?.actorId, 'user-disability-1');
   assert.equal(JSON.stringify(detail).includes('330106199001011234'), false);
+}
+
+async function runFilteringAndStatusCountsContract() {
+  const service = createService();
+
+  const typeFiltered = await service.list({
+    disabilityType: '听力残疾',
+    page: 1,
+    pageSize: 20,
+  });
+  assert.equal(typeFiltered.items.length, 1);
+  assert.equal(typeFiltered.items[0]?.disabilityType, '听力残疾');
+  assert.equal(typeFiltered.statusCounts.total, 1);
+  assert.equal(typeFiltered.statusCounts[AuditStatus.Approved], 1);
+
+  const levelFiltered = await service.list({
+    disabilityLevel: '三级',
+    page: 1,
+    pageSize: 20,
+  });
+  assert.equal(levelFiltered.items.length, 1);
+  assert.equal(levelFiltered.items[0]?.disabilityLevel, '三级');
+
+  const pendingByType = await service.list({
+    status: AuditStatus.PlatformPending,
+    disabilityType: '听力残疾',
+    page: 1,
+    pageSize: 20,
+  });
+  assert.equal(pendingByType.items.length, 0);
+  assert.equal(pendingByType.statusCounts.total, 1);
+  assert.equal(pendingByType.statusCounts[AuditStatus.Approved], 1);
 }
 
 async function runReviewActionContract() {
@@ -51,6 +90,13 @@ async function runReviewActionContract() {
   assert.equal(logs.auditTaskId, 'disability-certification-audit-1');
   assert.equal(logs.applicant.mobileMasked, '138****5678');
   assert.equal(logs.logs.some((entry) => entry.operation === '平台审核通过'), true);
+  const reviewLog = logs.logs.find((entry) => entry.operation === '平台审核通过');
+  assert.equal(reviewLog?.action, 'approve');
+  assert.equal(reviewLog?.actorId, 'admin-auditor-1');
+  assert.equal(reviewLog?.actorType, 'platform_admin');
+  assert.equal(reviewLog?.fromStatus, AuditStatus.PlatformPending);
+  assert.equal(reviewLog?.toStatus, AuditStatus.Approved);
+  assert.equal(reviewLog?.source, 'admin');
   assert.equal(logs.pagination.totalItems, 2);
 
   await assert.rejects(
@@ -71,6 +117,8 @@ async function runRejectActionContract() {
   assert.equal(rejected.auditTask.rejectReason, '证件照片不清晰');
   const rejectHistory = rejected.auditTask.statusHistory.find((entry) => entry.toStatus === AuditStatus.Rejected);
   assert.equal(rejectHistory?.remark, '证件照片不清晰');
+  assert.equal(rejectHistory?.action, 'reject');
+  assert.equal(rejectHistory?.reason, '证件照片不清晰');
 }
 
 async function runErrorMappingContract() {
@@ -108,6 +156,7 @@ async function runControllerContract() {
   const listResponse = await controller.list({ keyword: '林小暖', page: 1, pageSize: 10 });
   assert.equal(listResponse.success, true);
   assert.equal(listResponse.data.items.length, 1);
+  assert.equal(listResponse.data.statusCounts.total, 1);
 
   const detailResponse = await controller.get('disability-certification-audit-1');
   assert.equal(detailResponse.data.auditTaskId, 'disability-certification-audit-1');
@@ -128,6 +177,7 @@ async function runControllerContract() {
 
 async function main() {
   await runSharedDtoShapeContract();
+  await runFilteringAndStatusCountsContract();
   await runReviewActionContract();
   await runRejectActionContract();
   await runErrorMappingContract();

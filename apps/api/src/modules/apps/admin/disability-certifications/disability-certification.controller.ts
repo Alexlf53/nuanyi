@@ -1,11 +1,10 @@
 import { Body, Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
-import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { AdminDisabilityCertificationApplicationService } from './disability-certification.application-service';
 import {
   AdminDisabilityCertificationAuditActionResultDto,
   AdminDisabilityCertificationAuditDetailDto,
-  AdminDisabilityCertificationAuditListItemDto,
+  AdminDisabilityCertificationAuditListResponseDto,
   AdminDisabilityCertificationAuditLogsDto,
   AdminDisabilityCertificationAuditQueryDto,
   AdminDisabilityCertificationAuditStatusHistoryDto,
@@ -22,7 +21,7 @@ export class AdminDisabilityCertificationController {
   @Get()
   async list(
     @Query() query: AdminDisabilityCertificationAuditQueryDto,
-  ): Promise<ApiResponseDto<PageResponseDto<AdminDisabilityCertificationAuditListItemDto>>> {
+  ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditListResponseDto>> {
     return ok(await this.applicationService.list(query));
   }
 

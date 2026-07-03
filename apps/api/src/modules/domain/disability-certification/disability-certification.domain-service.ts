@@ -2,12 +2,15 @@ import { Inject, Injectable } from '@nestjs/common';
 import { AuditStatus } from '@nuanyi/shared-kernel';
 import {
   DISABILITY_CERTIFICATION_REVIEWABLE_STATUS,
+  DisabilityCertificationAuditListResult,
   DisabilityCertificationAuditType,
   DisabilityCertificationAuditLogsResult,
   DisabilityCertificationAuditQuery,
   DisabilityCertificationAuditTask,
   DisabilityCertificationLogOperations,
+  DisabilityCertificationOperationLogEntry,
   ReviewDisabilityCertificationAuditInput,
+  DisabilityCertificationStatusHistoryEntry,
   SubmitDisabilityCertificationInput,
 } from './disability-certification.contracts';
 import {
@@ -26,15 +29,23 @@ export class DisabilityCertificationDomainService {
     private readonly repository: DisabilityCertificationRepositoryPort,
   ) {}
 
-  async list(query: DisabilityCertificationAuditQuery = {}): Promise<DisabilityCertificationAuditTask[]> {
+  async list(query: DisabilityCertificationAuditQuery = {}): Promise<DisabilityCertificationAuditListResult> {
     const status = this.normalizeStatus(query.status);
     const keyword = query.keyword?.trim();
+    const disabilityType = query.disabilityType?.trim();
+    const disabilityLevel = query.disabilityLevel?.trim();
 
-    return (await this.repository.list())
-      .filter((task) => !status || task.status === status)
+    const baseItems = (await this.repository.list())
       .filter((task) => !keyword || this.matchesKeyword(task, keyword))
+      .filter((task) => !disabilityType || task.disabilityType === disabilityType)
+      .filter((task) => !disabilityLevel || task.disabilityLevel === disabilityLevel)
       .filter((task) => !query.submittedFrom || task.submittedAt >= query.submittedFrom)
       .filter((task) => !query.submittedTo || task.submittedAt <= query.submittedTo);
+
+    return {
+      items: baseItems.filter((task) => !status || task.status === status),
+      statusCounts: countByStatus(baseItems),
+    };
   }
 
   async getById(auditTaskId: string): Promise<DisabilityCertificationAuditTask> {
@@ -111,6 +122,11 @@ export class DisabilityCertificationDomainService {
       operatorId: userId,
       remark: '用户提交残疾证审核',
       createdAt: now,
+      action: 'submit' as const,
+      actorId: userId,
+      actorType: 'miniapp_user' as const,
+      reason: null,
+      source: 'miniapp' as const,
     };
     const log = {
       logId: `${task.auditTaskId}:log-${logCount + 1}`,
@@ -118,6 +134,13 @@ export class DisabilityCertificationDomainService {
       operatorId: userId,
       remark: null,
       createdAt: now,
+      action: 'submit' as const,
+      actorId: userId,
+      actorType: 'miniapp_user' as const,
+      fromStatus: current?.status ?? null,
+      toStatus: AuditStatus.PlatformPending as DisabilityCertificationAuditTask['status'],
+      reason: null,
+      source: 'miniapp' as const,
     };
 
     return this.repository.submit(task, history, log);
@@ -174,6 +197,11 @@ export class DisabilityCertificationDomainService {
       operatorId: input.reviewerId ?? null,
       remark: reviewedTask.rejectReason,
       createdAt: now,
+      action: input.result === 'approved' ? 'approve' as const : 'reject' as const,
+      actorId: input.reviewerId ?? null,
+      actorType: 'platform_admin' as const,
+      reason: reviewedTask.rejectReason,
+      source: 'admin' as const,
     };
     const log = {
       logId: `${task.auditTaskId}:log-${logCount + 1}`,
@@ -184,6 +212,13 @@ export class DisabilityCertificationDomainService {
       operatorId: input.reviewerId ?? null,
       remark: reviewedTask.rejectReason,
       createdAt: now,
+      action: input.result === 'approved' ? 'approve' as const : 'reject' as const,
+      actorId: input.reviewerId ?? null,
+      actorType: 'platform_admin' as const,
+      fromStatus: task.status,
+      toStatus: nextStatus,
+      reason: reviewedTask.rejectReason,
+      source: 'admin' as const,
     };
 
     return this.repository.review(reviewedTask, history, log);
@@ -206,7 +241,10 @@ export class DisabilityCertificationDomainService {
         mobileMasked: task.applicant.mobileMasked,
         realName: task.applicant.realName,
       },
-      logs: await this.repository.listOperationLogs(auditTaskId),
+      logs: enrichLogsWithStatusTransitions(
+        await this.repository.listOperationLogs(auditTaskId),
+        await this.repository.listStatusHistory(auditTaskId),
+      ),
     };
   }
 
@@ -307,6 +345,62 @@ export class DisabilityCertificationDomainService {
       .filter((value): value is string => Boolean(value))
       .some((value) => value.includes(keyword));
   }
+}
+
+function countByStatus(tasks: DisabilityCertificationAuditTask[]) {
+  return tasks.reduce(
+    (counts, task) => {
+      counts.total += 1;
+      counts[task.status] += 1;
+
+      return counts;
+    },
+    {
+      total: 0,
+      [AuditStatus.PlatformPending]: 0,
+      [AuditStatus.Approved]: 0,
+      [AuditStatus.Rejected]: 0,
+    },
+  );
+}
+
+function enrichLogsWithStatusTransitions(
+  logs: DisabilityCertificationOperationLogEntry[],
+  history: DisabilityCertificationStatusHistoryEntry[],
+) {
+  return logs.map((log) => {
+    const transition = history.find((entry) => entry.createdAt === log.createdAt);
+
+    return {
+      ...log,
+      action: log.action ?? toLogAction(log.operation),
+      actorId: log.actorId ?? log.operatorId ?? null,
+      actorType: log.actorType ?? toActorType(log.operation),
+      fromStatus: log.fromStatus ?? transition?.fromStatus ?? null,
+      toStatus: log.toStatus ?? transition?.toStatus,
+      reason: log.reason ?? log.remark ?? transition?.remark ?? null,
+      source: log.source ?? toLogSource(log.operation),
+    };
+  });
+}
+
+function toLogAction(operation: string) {
+  if (operation === DisabilityCertificationLogOperations.Approve) {
+    return 'approve';
+  }
+  if (operation === DisabilityCertificationLogOperations.Reject) {
+    return 'reject';
+  }
+
+  return 'submit';
+}
+
+function toActorType(operation: string) {
+  return operation === DisabilityCertificationLogOperations.Submit ? 'miniapp_user' : 'platform_admin';
+}
+
+function toLogSource(operation: string) {
+  return operation === DisabilityCertificationLogOperations.Submit ? 'miniapp' : 'admin';
 }
 
 function isSafeMaterialUrl(fileUrl: string): boolean {

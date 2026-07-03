@@ -14,8 +14,99 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
-| 当前任务 | API-DISABILITY-CERTIFICATION-PRODUCTION-GUARD-01 / SMOKE-DOC-01 / HEALTH-STARTUP-REGRESSION-01 |
-| 任务状态 | 已完成残疾证认证生产边界 guard、dev smoke 文档与 health/startup 回归守卫；等待老梁合入后重启 API 3001 |
+| 当前任务 | API-DISABILITY-CERTIFICATION-ACCEPTANCE-CONTRACT-02 / PAGINATION-COUNT-01 / OBSERVABILITY-SEAM-01 |
+| 任务状态 | 已完成残疾证认证验收级 contract 补强、平台列表统计/筛选契约和审核日志/状态历史观测字段；等待老梁合入后重启 API 3001 |
+
+## 本轮交接：残疾证认证验收合同、分页统计与观测 seam（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`fix/api-disability-certification-acceptance-contract-20260703`
+- 基线：本地 `main=86b5916`，已包含 `6fb278d test(api): guard disability certification production boundaries` 的主线集成
+
+公共底座判断：本轮涉及残疾证认证列表 DTO、查询参数、状态历史/日志展示字段，已在 `packages/shared-kernel` 做 additive 契约扩展。继续复用 `AuditType.DisabilityCertificate` 与 `AuditStatus.PlatformPending/Approved/Rejected`；没有新增审核状态、权限或业务流程。`not_submitted` 仍只在小程序 current 未提交视图出现，不写入 DB/schema/status-history/log。未改企业端/平台端/小程序页面，未改 Prisma schema/migration，未接真实 OSS/RBAC/session/foundation audit-log，未批量删除文件，未推送。
+
+### 本轮改动
+
+验收级 contract：
+
+- 新增 `apps/api/test/disability-certification-acceptance-contract.test.ts`
+  - 覆盖小程序提交后平台列表可见、平台详情材料安全字段、平台通过/驳回后小程序 current 同步变化。
+  - 覆盖 logs/status-history 按 `createdAt` 升序稳定返回。
+  - 覆盖 `not_submitted` 不进入 status-history/log。
+  - 覆盖缺小程序 header、非法材料、重复审核、非 pending 审核、not found 等结构化错误。
+- 增强 `apps/api/test/disability-certification-audit-contract.test.ts`
+  - 锁住平台列表 `statusCounts` 响应 shape。
+  - 锁住 `disabilityType/disabilityLevel` 查询过滤。
+  - 锁住 status-history/log 的 `actor/action/fromStatus/toStatus/reason/source` 观测字段。
+
+Shared-kernel/API 契约：
+
+- `DisabilityCertificationAuditQueryDto` 新增 `disabilityType/disabilityLevel` 查询参数。
+- 新增 `DisabilityCertificationAuditStatusCountsDto` 与 `DisabilityCertificationAuditListResponseDto`。
+- `DisabilityCertificationAuditStatusHistoryDto` additive 增加 `action/actorId/actorType/reason/source`。
+- `DisabilityCertificationAuditLogEntryDto` additive 增加 `action/actorId/actorType/fromStatus/toStatus/reason/source`。
+- 平台列表仍保留旧 `items/pagination` 字段，新增 `statusCounts`；旧字段含义不变。
+
+运行时口径：
+
+- `AdminDisabilityCertificationApplicationService.list()` 返回 `items/pagination/statusCounts`。
+- `statusCounts` 统计口径：先应用 `keyword/disabilityType/disabilityLevel/submittedFrom/submittedTo`，再统计三态与 total；`items` 再额外应用 `status` 过滤和分页。
+- `DisabilityCertificationDomainService.list()` 增加类别/等级过滤与统计。
+- in-memory seed、提交、审核会写入观测字段。
+- Prisma mapper 不新增 DB 字段，基于现有 operation/status-history 推导观测字段，避免迁移风险。
+
+### Endpoint / DTO 边界
+
+- `GET /api/v1/admin/disability-certification-audit-tasks`
+  - 新增查询：`disabilityType?`、`disabilityLevel?`
+  - 响应：`{ items, pagination, statusCounts }`
+- `GET /api/v1/admin/disability-certification-audit-tasks/:id`
+  - `statusHistory[]` additive 暴露 `actor/action/reason/source`
+- `GET /api/v1/admin/disability-certification-audit-tasks/:id/logs`
+  - `logs[]` additive 暴露 `actor/action/fromStatus/toStatus/reason/source`
+- `GET /api/v1/miniapp/disability-certification/current`
+  - 审核后 current 读取最新状态；`not_submitted` 仍仅为无记录 view state
+
+材料安全边界未变：响应 DTO 只返回 `materialId/fileName/fileUrl/mimeType/fileSize/uploadedAt`；不返回 object key、storageRef、signed URL、secret、内部存储路径。
+
+### 本轮验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-acceptance-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-audit-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `pnpm --filter @nuanyi/shared-kernel typecheck`
+- `pnpm --filter @nuanyi/shared-kernel lint`
+- `pnpm --filter @nuanyi/shared-kernel build`
+- `git diff --check`
+
+### 服务状态
+
+本轮改了 API runtime DTO/domain/application service 与 shared-kernel 契约。隔离 worktree 未重启主测 API 3001；老梁合入 main 后需要重启 API 3001，并验证：
+
+- `GET http://127.0.0.1:3001/api/v1/health`
+- `GET http://127.0.0.1:3001/api/v1/admin/disability-certification-audit-tasks`
+- `GET http://127.0.0.1:3001/api/v1/admin/disability-certification-audit-tasks?disabilityType=肢体残疾`
+- `GET http://127.0.0.1:3001/api/v1/miniapp/disability-certification/current`（带 `x-miniapp-session-user-id`）
+
+### 风险 / 后续生产化债
+
+1. 平台列表 `statusCounts` 目前在 repository 读出后由 domain 内存统计；真实大数据量下需下推 Prisma count/groupBy，另列 `API-DISABILITY-CERTIFICATION-PRISMA-COUNT-01`。
+2. 观测字段仍是残疾证领域内 history/log seam，未接真实 foundation audit-log。
+3. 真实 RBAC/session、真实 OSS 文件服务、简历 `disabilityInfo.disabilityAuthStatus` 联动仍是后续债务。
+4. Prisma schema 未新增日志观测列；当前 mapper 根据已有 operation/history 推导，满足 MVP 展示，后续 audit-log 统一化时再迁移。
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `fix/api-disability-certification-acceptance-contract-20260703` 且无未提交文件。
 
 ## 本轮交接：残疾证认证生产边界守卫与 smoke 文档（2026-07-03）
 

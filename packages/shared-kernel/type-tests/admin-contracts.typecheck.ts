@@ -12,6 +12,7 @@ import {
   type DirectApproveCompanyOnboardingRequestDto,
   type DisabilityCertificationAuditActionResultDto,
   type DisabilityCertificationAuditDetailDto,
+  type DisabilityCertificationAuditListResponseDto,
   type DisabilityCertificationAuditListItemDto,
   type DisabilityCertificationAuditLogsDto,
   type DisabilityCertificationAuditQueryDto,
@@ -132,14 +133,36 @@ const disabilityCertificationDetail: DisabilityCertificationAuditDetailDto = {
       operatorId: 'user-1',
       remark: '用户提交残疾证审核',
       createdAt: '2026-07-03T10:00:00.000Z',
+      action: 'submit',
+      actorId: 'user-1',
+      actorType: 'miniapp_user',
+      reason: null,
+      source: 'miniapp',
     },
   ],
 };
 const disabilityCertificationQuery: DisabilityCertificationAuditQueryDto = {
   keyword: '林小暖',
   status: AuditStatus.PlatformPending,
+  disabilityType: '肢体残疾',
+  disabilityLevel: '三级',
   page: 1,
   pageSize: 20,
+};
+const disabilityCertificationList: DisabilityCertificationAuditListResponseDto = {
+  items: [disabilityCertificationTask],
+  pagination: {
+    page: 1,
+    pageSize: 20,
+    totalItems: 1,
+    totalPages: 1,
+  },
+  statusCounts: {
+    total: 1,
+    [AuditStatus.PlatformPending]: 1,
+    [AuditStatus.Approved]: 0,
+    [AuditStatus.Rejected]: 0,
+  },
 };
 const reviewDisabilityCertificationRequest: ReviewDisabilityCertificationAuditRequestDto = {
   result: 'rejected',
@@ -158,6 +181,13 @@ const disabilityCertificationLogs: DisabilityCertificationAuditLogsDto = {
       operatorId: 'user-1',
       remark: null,
       createdAt: '2026-07-03T10:00:00.000Z',
+      action: 'submit',
+      actorId: 'user-1',
+      actorType: 'miniapp_user',
+      fromStatus: null,
+      toStatus: AuditStatus.PlatformPending,
+      reason: null,
+      source: 'miniapp',
     },
     {
       logId: 'log-2',
@@ -165,6 +195,13 @@ const disabilityCertificationLogs: DisabilityCertificationAuditLogsDto = {
       operatorId: 'admin-1',
       remark: '证件照片不清晰',
       createdAt: '2026-07-03T11:00:00.000Z',
+      action: 'reject',
+      actorId: 'admin-1',
+      actorType: 'platform_admin',
+      fromStatus: AuditStatus.PlatformPending,
+      toStatus: AuditStatus.Rejected,
+      reason: '证件照片不清晰',
+      source: 'admin',
     },
   ],
   pagination: {

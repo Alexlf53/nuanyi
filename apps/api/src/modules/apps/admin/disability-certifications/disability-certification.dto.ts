@@ -1,6 +1,7 @@
 import type {
   DisabilityCertificationAuditActionResultDto,
   DisabilityCertificationAuditDetailDto,
+  DisabilityCertificationAuditListResponseDto,
   DisabilityCertificationAuditListItemDto,
   DisabilityCertificationAuditLogsDto,
   DisabilityCertificationAuditQueryDto,
@@ -10,6 +11,7 @@ import type {
 
 export type AdminDisabilityCertificationAuditQueryDto = DisabilityCertificationAuditQueryDto;
 export type AdminDisabilityCertificationAuditListItemDto = DisabilityCertificationAuditListItemDto;
+export type AdminDisabilityCertificationAuditListResponseDto = DisabilityCertificationAuditListResponseDto;
 export type AdminDisabilityCertificationAuditDetailDto = DisabilityCertificationAuditDetailDto;
 export type AdminDisabilityCertificationAuditLogsDto = DisabilityCertificationAuditLogsDto;
 export type AdminDisabilityCertificationAuditStatusHistoryDto = DisabilityCertificationAuditStatusHistoryDto;

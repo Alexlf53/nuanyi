@@ -2,6 +2,7 @@ import {
   AuditStatus,
   AuditType,
   type DisabilityCertificationAuditLogEntryDto,
+  type DisabilityCertificationAuditStatusCountsDto,
   type DisabilityCertificationAuditLogsDto,
   type DisabilityCertificationAuditStatus,
   type DisabilityCertificationAuditStatusHistoryDto,
@@ -43,8 +44,15 @@ export interface DisabilityCertificationAuditTask {
 export interface DisabilityCertificationAuditQuery {
   keyword?: string;
   status?: string;
+  disabilityType?: string;
+  disabilityLevel?: string;
   submittedFrom?: string;
   submittedTo?: string;
+}
+
+export interface DisabilityCertificationAuditListResult {
+  items: DisabilityCertificationAuditTask[];
+  statusCounts: DisabilityCertificationAuditStatusCountsDto;
 }
 
 export interface ReviewDisabilityCertificationAuditInput {
