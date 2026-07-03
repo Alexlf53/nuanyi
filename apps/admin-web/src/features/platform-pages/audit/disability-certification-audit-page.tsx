@@ -5,6 +5,7 @@ import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
 import { AdminTableActionRow } from '../shared/admin-table-action-row';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AuditReviewFooter } from '../shared/audit-review-footer';
 import { buildAdminTabItems, withAdminTabCounts, type AdminTabCountMap } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
 import { SearchCard } from '../shared/filter-card';
@@ -319,24 +320,26 @@ export function DisabilityCertificationAuditPage() {
         size="large"
         rootClassName="admin-review-detail-drawer"
         footer={
-          <Space className="admin-detail-footer">
-            <Button
-              type="primary"
-              disabled={detailActionState.disabled}
-              loading={detailActionState.loading}
-              onClick={() => detail ? void runReviewAction(detail, 'approve') : undefined}
-            >
-              通过
-            </Button>
-            <Button
-              danger
-              disabled={detailActionState.disabled}
-              loading={detailActionState.loading}
-              onClick={() => detail ? void runReviewAction(detail, 'reject') : undefined}
-            >
-              驳回
-            </Button>
-          </Space>
+          <AuditReviewFooter
+            actions={[
+              {
+                key: 'approve',
+                label: '通过',
+                type: 'primary',
+                disabled: detailActionState.disabled,
+                loading: detailActionState.loading,
+                onClick: () => detail ? void runReviewAction(detail, 'approve') : undefined,
+              },
+              {
+                key: 'reject',
+                label: '驳回',
+                danger: true,
+                disabled: detailActionState.disabled,
+                loading: detailActionState.loading,
+                onClick: () => detail ? void runReviewAction(detail, 'reject') : undefined,
+              },
+            ]}
+          />
         }
         extra={detail ? renderDisabilityCertificationAuditStatus(detail.status) : null}
         onClose={() => setIsDetailOpen(false)}
