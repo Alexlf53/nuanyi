@@ -1,0 +1,138 @@
+import assert from 'node:assert/strict';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { AuditStatus, AuditType } from '@nuanyi/shared-kernel';
+import { AdminDisabilityCertificationApplicationService } from '../src/modules/apps/admin/disability-certifications/disability-certification.application-service';
+import { AdminDisabilityCertificationController } from '../src/modules/apps/admin/disability-certifications/disability-certification.controller';
+import { DisabilityCertificationDomainService } from '../src/modules/domain/disability-certification/disability-certification.domain-service';
+import { DisabilityCertificationRepository } from '../src/modules/domain/disability-certification/disability-certification.repository';
+import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
+
+function createService() {
+  return new AdminDisabilityCertificationApplicationService(
+    new DisabilityCertificationDomainService(new DisabilityCertificationRepository()),
+    new AdminSessionService(),
+  );
+}
+
+function runSharedDtoShapeContract() {
+  const service = createService();
+  const list = service.list({ status: AuditStatus.PlatformPending, page: 1, pageSize: 20 });
+
+  assert.equal(list.items.length, 1);
+  assert.equal(list.items[0]?.auditType, AuditType.DisabilityCertificate);
+  assert.equal(list.items[0]?.status, AuditStatus.PlatformPending);
+  assert.equal(list.items[0]?.applicant.mobileMasked, '138****5678');
+  assert.equal(JSON.stringify(list.items[0]).includes('13812345678'), false);
+  assert.equal(list.items[0]?.certificateNumberMasked, '3301********1234');
+  assert.equal(list.items[0]?.materialCount, 1);
+
+  const detail = service.get('disability-certification-audit-1');
+  assert.equal(detail.materials.length, 1);
+  assert.equal(detail.materials[0]?.fileUrl.startsWith('https://assets.example.com/'), true);
+  assert.equal(detail.statusHistory[0]?.toStatus, AuditStatus.PlatformPending);
+  assert.equal(JSON.stringify(detail).includes('330106199001011234'), false);
+}
+
+function runReviewActionContract() {
+  const service = createService();
+
+  const approved = service.review(
+    'disability-certification-audit-1',
+    { accountId: 'admin-auditor-1' },
+    { result: 'approved' },
+  );
+  assert.equal(approved.auditTask.status, AuditStatus.Approved);
+  assert.equal(approved.auditTask.reviewerId, 'admin-auditor-1');
+  assert.equal(approved.auditTask.rejectReason, null);
+  const approveHistory = approved.auditTask.statusHistory.find((entry) => entry.toStatus === AuditStatus.Approved);
+  assert.equal(approveHistory?.fromStatus, AuditStatus.PlatformPending);
+
+  const logs = service.getLogs('disability-certification-audit-1', { page: 1, pageSize: 10 });
+  assert.equal(logs.auditTaskId, 'disability-certification-audit-1');
+  assert.equal(logs.applicant.mobileMasked, '138****5678');
+  assert.equal(logs.logs.some((entry) => entry.operation === '平台审核通过'), true);
+  assert.equal(logs.pagination.totalItems, 2);
+
+  assert.throws(
+    () => service.review('disability-certification-audit-1', { accountId: 'admin-auditor-1' }, { result: 'approved' }),
+    ConflictException,
+  );
+}
+
+function runRejectActionContract() {
+  const service = createService();
+
+  const rejected = service.review(
+    'disability-certification-audit-1',
+    { accountId: 'admin-auditor-2' },
+    { result: 'rejected', rejectReason: '证件照片不清晰' },
+  );
+  assert.equal(rejected.auditTask.status, AuditStatus.Rejected);
+  assert.equal(rejected.auditTask.rejectReason, '证件照片不清晰');
+  const rejectHistory = rejected.auditTask.statusHistory.find((entry) => entry.toStatus === AuditStatus.Rejected);
+  assert.equal(rejectHistory?.remark, '证件照片不清晰');
+}
+
+function runErrorMappingContract() {
+  const service = createService();
+
+  assert.throws(() => service.list({ status: 'third_party_pending' }), BadRequestException);
+  assert.throws(() => service.get('missing-audit-task'), NotFoundException);
+  assert.throws(
+    () => service.review('disability-certification-audit-1', { accountId: 'admin-auditor-3' }, { result: 'rejected' }),
+    BadRequestException,
+  );
+  assert.throws(
+    () =>
+      service.review(
+        'disability-certification-audit-1',
+        { accountId: 'admin-auditor-3' },
+        { result: 'rejected', rejectReason: 'x'.repeat(101) },
+      ),
+    BadRequestException,
+  );
+  assert.throws(
+    () =>
+      service.review(
+        'disability-certification-audit-1',
+        { accountId: 'admin-auditor-4' },
+        { result: 'approved', reviewerId: 'other-admin' },
+      ),
+    /Admin reviewer scope mismatch/,
+  );
+}
+
+function runControllerContract() {
+  const controller = new AdminDisabilityCertificationController(createService());
+
+  const listResponse = controller.list({ keyword: '林小暖', page: 1, pageSize: 10 });
+  assert.equal(listResponse.success, true);
+  assert.equal(listResponse.data.items.length, 1);
+
+  const detailResponse = controller.get('disability-certification-audit-1');
+  assert.equal(detailResponse.data.auditTaskId, 'disability-certification-audit-1');
+
+  const historyResponse = controller.getStatusHistory('disability-certification-audit-1');
+  assert.equal(historyResponse.data.length, 1);
+
+  const reviewResponse = controller.review(
+    'disability-certification-audit-1',
+    'admin-controller-1',
+    { result: 'approved' },
+  );
+  assert.equal(reviewResponse.data.auditTask.status, AuditStatus.Approved);
+
+  const logsResponse = controller.getLogs('disability-certification-audit-1', { page: '1', pageSize: '10' });
+  assert.equal(logsResponse.data.logs.some((entry) => entry.operation === '平台审核通过'), true);
+}
+
+function main() {
+  runSharedDtoShapeContract();
+  runReviewActionContract();
+  runRejectActionContract();
+  runErrorMappingContract();
+  runControllerContract();
+  console.log('disability certification audit contract passed');
+}
+
+main();

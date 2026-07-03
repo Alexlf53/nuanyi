@@ -13,9 +13,102 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | 简历、投递、面试与线索池 MVP API 冻结 |
-| 当前任务 | API-RESUME-MVP-FREEZE-GATE-01 |
-| 任务状态 | 已完成冻结巡检与边界守卫；P0 未发现新增阻断，后续可切残疾人认证真实接入 |
+| 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
+| 当前任务 | API-DISABILITY-CERTIFICATION-AUDIT-CONTRACT-01 |
+| 任务状态 | 已完成 shared-kernel 残疾证审核契约、API in-memory read/action 纵向流与 contract 测试 |
+
+## 本轮交接：残疾证审核公共契约与 API 最小纵向流（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-disability-certification-audit-contract-20260703`
+- 基线：本地 `main=f92addb`
+
+公共底座判断：本轮新增跨端审核状态使用、DTO、材料、状态历史、日志和平台权限消费，必须走 `packages/shared-kernel` 与 API domain/apps。实际落点为 shared-kernel 契约 + API `domain/disability-certification` + admin BFF；未改企业端/平台端/小程序页面，未改 Prisma schema/migration，未接真实 RBAC/session/audit-log，未接对象存储真实密钥，未批量删除文件，未推送。
+
+### 公共契约
+
+复用既有公共底座：
+
+- 审核类型：`AuditType.DisabilityCertificate`
+- 审核状态：`AuditStatus.PlatformPending`、`AuditStatus.Approved`、`AuditStatus.Rejected`
+- 权限占位：`PlatformPermissionCode.AuditRead`、`PlatformPermissionCode.AuditReview`
+
+新增/扩展 shared-kernel DTO：
+
+- `DisabilityCertificationAuditListItemDto`
+- `DisabilityCertificationAuditDetailDto`
+- `DisabilityCertificationMaterialDto`
+- `DisabilityCertificationAuditStatusHistoryDto`
+- `DisabilityCertificationAuditLogEntryDto`
+- `DisabilityCertificationAuditQueryDto`
+- `ReviewDisabilityCertificationAuditRequestDto`
+- `DisabilityCertificationAuditActionResultDto`
+- `DisabilityCertificationAuditLogsDto`
+
+材料边界：只返回 `materialId/fileName/fileUrl/mimeType/fileSize/uploadedAt`，不返回 OSS object key、真实密钥或临时签名细节。
+
+### API 路径
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/api/v1/admin/disability-certification-audit-tasks` | 残疾证审核列表；支持 `keyword/status/submittedFrom/submittedTo/page/pageSize`。 |
+| `GET` | `/api/v1/admin/disability-certification-audit-tasks/:auditTaskId` | 残疾证审核详情，含材料与状态历史。 |
+| `POST` | `/api/v1/admin/disability-certification-audit-tasks/:auditTaskId/reviews` | 审核通过/驳回；body 为 `{ result:'approved'|'rejected', rejectReason?: string }`。 |
+| `GET` | `/api/v1/admin/disability-certification-audit-tasks/:auditTaskId/logs` | 审核日志读取，分页。 |
+| `GET` | `/api/v1/admin/disability-certification-audit-tasks/:auditTaskId/status-history` | 状态历史读取。 |
+
+错误契约：
+
+- 非法 `status`、非法 `result`、驳回缺原因或原因超过 100 字：结构化 400。
+- `auditTaskId` 不存在：结构化 404。
+- 非 `platform_pending` 状态重复通过/驳回：结构化 409。
+- 临时 admin scope 仍取 `x-admin-session-account-id`；`reviewerId` 如传入必须与 header account 一致。
+
+### 关键文件
+
+| 文件 | 内容 |
+| --- | --- |
+| `packages/shared-kernel/src/contracts/index.ts` | 新增残疾证审核 DTO、query、review action result、日志/状态历史契约。 |
+| `packages/shared-kernel/type-tests/admin-contracts.typecheck.ts` | 增加残疾证审核 DTO shape、三态、审核权限码 type-test。 |
+| `apps/api/src/modules/domain/disability-certification/*` | 新增 in-memory repository、domain service、错误码和 Nest module；集中处理查询、详情、通过/驳回、日志/状态历史。 |
+| `apps/api/src/modules/apps/admin/disability-certifications/*` | 新增 admin BFF application service/controller/dto，提供 read/action endpoint。 |
+| `apps/api/src/modules/apps/disability-certification-error.mapper.ts` | domain error 到 Nest 400/404/409 映射。 |
+| `apps/api/test/disability-certification-audit-contract.test.ts` | 覆盖列表/详情/通过/驳回/重复审核冲突/非法 query/缺驳回原因/日志历史/材料 DTO shape/controller 响应。 |
+| `packages/shared-kernel/README.md`、`docs/prd/2026-06-26-业务对象字段字典.md`、`docs/prd/2026-06-26-三端页面字段清单.md` | 同步残疾证审核契约、API 路径和材料边界。 |
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/shared-kernel typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel lint` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel build` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/disability-certification-audit-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过，已包含残疾证审核 contract。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+### 服务状态
+
+本轮改了 API runtime、controller、domain、DTO 契约和 shared-kernel。隔离 worktree 未重启主测 API 3001；老梁合入 main 后需要重启 API 3001，并验证 `GET http://127.0.0.1:3001/api/v1/health` + 至少一个残疾证审核目标 endpoint。
+
+### 风险 / 后续生产化债
+
+1. 本刀未落 Prisma schema/migration/adapter；当前残疾证审核数据为 in-memory/dev repository，后续需补 `API-DISABILITY-CERTIFICATION-PRISMA-01`。
+2. 未接真实 RBAC/session；当前沿用临时 `x-admin-session-account-id` 和 reviewer scope guard，后续接平台权限码 `platform:audit:read/review`。
+3. 未接 foundation audit-log；本刀仅有领域内状态历史和操作日志 DTO，后续需接统一审计日志。
+4. 材料 URL 为占位元数据，不包含真实对象存储密钥；后续接文件服务时必须保持只返回可展示/可访问的安全 URL。
+5. 暂未把小程序残疾证提交真实入口接入本 domain；本刀只完成平台审核 read/action 最小纵向流。
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `feat/api-disability-certification-audit-contract-20260703` 且无未提交文件。
 
 ## 本轮交接：简历 MVP API 冻结闸口（2026-07-03）
 

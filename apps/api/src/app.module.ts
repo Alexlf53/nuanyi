@@ -5,6 +5,7 @@ import { EnterpriseBffModule } from './modules/apps/enterprise-bff/enterprise-bf
 import { MiniappBffModule } from './modules/apps/miniapp-bff/miniapp-bff.module';
 import { ApplicationsDomainModule } from './modules/domain/applications/applications.module';
 import { AuditCenterDomainModule } from './modules/domain/audit-center/audit-center.module';
+import { DisabilityCertificationDomainModule } from './modules/domain/disability-certification/disability-certification.module';
 import { InterviewsDomainModule } from './modules/domain/interviews/interviews.module';
 import { JobsDomainModule } from './modules/domain/jobs/jobs.module';
 import { LeadsDomainModule } from './modules/domain/leads/leads.module';
@@ -21,6 +22,7 @@ import { ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY } from './app.diagn
     DiagnosticsModule,
     JobsDomainModule,
     ApplicationsDomainModule,
+    DisabilityCertificationDomainModule,
     InterviewsDomainModule,
     AuditCenterDomainModule,
     LeadsDomainModule,

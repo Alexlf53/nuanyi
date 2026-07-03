@@ -221,6 +221,107 @@ export interface DirectApproveCompanyOnboardingRequestDto extends SubmitCompanyO
   source: 'platform_direct_create';
 }
 
+export type DisabilityCertificationAuditStatus = Extract<
+  AuditStatus,
+  AuditStatus.PlatformPending | AuditStatus.Approved | AuditStatus.Rejected
+>;
+
+export type DisabilityCertificationAuditActionCode = 'approve' | 'reject';
+
+export interface DisabilityCertificationMaterialDto {
+  materialId: string;
+  fileName: string;
+  fileUrl: string;
+  mimeType?: string;
+  fileSize?: number;
+  uploadedAt: string;
+}
+
+export interface DisabilityCertificationApplicantDto {
+  userId: string;
+  name: string;
+  mobileMasked: string;
+  realName?: string;
+}
+
+export interface DisabilityCertificationAuditStatusHistoryDto {
+  historyId: string;
+  fromStatus?: DisabilityCertificationAuditStatus | null;
+  toStatus: DisabilityCertificationAuditStatus;
+  operatorId?: string | null;
+  remark?: string | null;
+  createdAt: string;
+}
+
+export type DisabilityCertificationAuditLogOperation =
+  | '用户提交残疾证审核'
+  | '平台审核通过'
+  | '平台审核驳回';
+
+export interface DisabilityCertificationAuditLogEntryDto {
+  logId: string;
+  operation: DisabilityCertificationAuditLogOperation;
+  operatorId?: string | null;
+  remark?: string | null;
+  createdAt: string;
+}
+
+export interface DisabilityCertificationAuditListItemDto {
+  auditTaskId: string;
+  auditType: AuditType.DisabilityCertificate;
+  applicationId: string;
+  userId: string;
+  applicant: DisabilityCertificationApplicantDto;
+  disabilityType: string;
+  disabilityLevel?: string;
+  certificateNumberMasked: string;
+  status: DisabilityCertificationAuditStatus;
+  submittedAt: string;
+  latestUpdatedAt: string;
+  reviewedAt?: string | null;
+  reviewerId?: string | null;
+  rejectReason?: string | null;
+  riskResult?: string | null;
+  materialCount: number;
+}
+
+export interface DisabilityCertificationAuditDetailDto extends DisabilityCertificationAuditListItemDto {
+  certificateValidFrom?: string | null;
+  certificateValidTo?: string | null;
+  materials: DisabilityCertificationMaterialDto[];
+  statusHistory: DisabilityCertificationAuditStatusHistoryDto[];
+}
+
+export interface DisabilityCertificationAuditQueryDto {
+  keyword?: string;
+  status?: DisabilityCertificationAuditStatus | string;
+  submittedFrom?: string;
+  submittedTo?: string;
+  page?: number | string;
+  pageSize?: number | string;
+}
+
+export interface ReviewDisabilityCertificationAuditRequestDto {
+  result: 'approved' | 'rejected';
+  rejectReason?: string;
+}
+
+export interface DisabilityCertificationAuditActionResultDto {
+  auditTask: DisabilityCertificationAuditDetailDto;
+}
+
+export interface DisabilityCertificationAuditLogsDto {
+  auditTaskId: string;
+  applicant: DisabilityCertificationApplicantDto;
+  logs: DisabilityCertificationAuditLogEntryDto[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+}
+
 export type JobSalaryMode = 'range' | 'negotiable';
 
 export interface JobSalaryRangeDto {
