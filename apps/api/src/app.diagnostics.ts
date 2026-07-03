@@ -16,9 +16,14 @@ import {
   SESSION_SOURCE_DIAGNOSTIC,
   SessionSourceDiagnostic,
 } from './modules/foundation/auth/session-adapter';
+import {
+  createMaterialAccessDiagnostic,
+  MaterialAccessDiagnostic,
+} from './modules/foundation/files/material-access';
 
 export const RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY = 'resumeLead.persistence';
 export const SESSION_SOURCE_DIAGNOSTIC_KEY = 'auth.sessionSource';
+export const MATERIAL_ACCESS_DIAGNOSTIC_KEY = 'materialAccess.provider';
 
 export function createResumeLeadPersistenceDiagnosticProvider(
   diagnostic: ResumeLeadPersistenceDiagnostic,
@@ -58,13 +63,32 @@ export function createSessionSourceDiagnosticProvider(
   };
 }
 
+export function createMaterialAccessDiagnosticProvider(
+  diagnostic: MaterialAccessDiagnostic,
+): DiagnosticProvider {
+  return {
+    collect: (): DiagnosticItem => ({
+      key: MATERIAL_ACCESS_DIAGNOSTIC_KEY,
+      status: diagnostic.safeUrlProviderConfigured ? 'ok' : 'degraded',
+      details: {
+        provider: diagnostic.provider,
+        safeUrlProviderConfigured: diagnostic.safeUrlProviderConfigured,
+        returnsPrivateStorageFields: diagnostic.returnsPrivateStorageFields,
+        reason: diagnostic.reason,
+      },
+    }),
+  };
+}
+
 export function createRootDiagnosticProviders(input: {
   resumeLeadPersistence: ResumeLeadPersistenceDiagnostic;
   sessionSource: SessionSourceDiagnostic;
+  materialAccess?: MaterialAccessDiagnostic;
 }): DiagnosticProvider[] {
   return [
     createResumeLeadPersistenceDiagnosticProvider(input.resumeLeadPersistence),
     createSessionSourceDiagnosticProvider(input.sessionSource),
+    createMaterialAccessDiagnosticProvider(input.materialAccess ?? createMaterialAccessDiagnostic()),
   ];
 }
 

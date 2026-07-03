@@ -28,12 +28,12 @@ const interviewActionEndpointMap: Record<ExecutableInterviewActionKey, string> =
 };
 
 const interviewActionPrepareOnlyMessageMap: Record<ExecutableInterviewActionKey, string> = {
-  cancel_invitation: '取消邀约待 API 开关启用',
-  mark_pending_interview: '转待面试待 API 开关启用',
-  mark_completed: '标记已完成待 API 开关启用',
-  mark_passed: '面试通过待 API 开关启用',
-  mark_not_passed: '暂未通过待 API 开关启用',
-  reinvite: '再次邀约待 API 开关启用',
+  cancel_invitation: '取消邀约功能准备中，请稍后再试',
+  mark_pending_interview: '转待面试功能准备中，请稍后再试',
+  mark_completed: '标记已完成功能准备中，请稍后再试',
+  mark_passed: '面试通过功能准备中，请稍后再试',
+  mark_not_passed: '暂未通过功能准备中，请稍后再试',
+  reinvite: '再次邀约功能准备中，请稍后再试',
 };
 
 const interviewActionRuntimeUnavailableMessageMap: Record<ExecutableInterviewActionKey, string> = {
@@ -134,7 +134,7 @@ export async function executeEnterpriseInterviewAction(
       actionKey,
       ok: false,
       actionExecuted: false,
-      message: `${interviewActionRuntimeUnavailableMessageMap[actionKey]}（需开启 ${interviewActionEnabledEnvKey}）`,
+      message: interviewActionRuntimeUnavailableMessageMap[actionKey],
     };
   }
 
