@@ -24,7 +24,7 @@ export const leadStatusBadgeMetaMap: Record<LeadPoolStatus, AdminStatusBadgeMeta
   pending_assignment: {
     label: '待分配',
     tone: 'info',
-    description: 'MVP 简历匹配线索主状态：新线索等待平台分配客服。',
+    description: 'MVP 简历匹配线索主状态：未分配线索等待平台分配客服。',
   },
   pending_follow: {
     label: '待跟进',

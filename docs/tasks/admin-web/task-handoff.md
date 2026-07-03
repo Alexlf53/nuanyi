@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-02 19:48 CST
+更新日期：2026-07-03 00:18 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,88 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端全局 UI 规范收口 |
-| 当前任务 | `ADMIN-RESPONSIVE-FILTER-TAB-COUNTS-01` |
-| 任务状态 | 已完成平台端筛选区自适应规则、搜索区置于 tab 上方、搜索区/列表明显分区与 `/leads` 状态 tab 数字统计，验证通过，admin-web 3003 已重启并保持运行 |
+| 当前主线 | 平台端简历/线索 MVP 冻结闸口 |
+| 当前任务 | `ADMIN-RESUME-MVP-FREEZE-GATE-01` |
+| 任务状态 | 已完成线索池状态/SLA/UI 冻结巡检，补强冻结 guard，验证通过，admin-web 3003 已重启并保持运行 |
+
+## ADMIN-RESUME-MVP-FREEZE-GATE-01
+
+任务：简历 MVP 收尾冻结闸口。平台端冻结 `/leads` 简历匹配线索池、审核壳、tab、筛选区和 SLA 展示为 MVP 收尾状态；不扩新功能，不接残疾人认证真实 API，不新增线索状态。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+公共底座判断：
+
+1. 本轮不新增/修改线索状态、审核状态、权限码、DTO、日志契约或接口契约，只做平台端冻结巡检与守卫。
+2. 线索状态继续沿用现有平台端 adapter/meta 边界；后续若真实 API/shared-kernel 要收口线索状态枚举，应由公共底座任务单独落地。
+3. 残疾证审核仍是 pending contract/mock shell，不接真实 API，不启用真实审核状态机。
+
+冻结结果：
+
+1. 线索池主状态冻结：
+   - 只允许 `pending_assignment`、`pending_follow`、`following`、`completed`。
+   - 新进入线索归一为 `pending_assignment` 展示为“待分配”，不展示 `new/新线索` 为当前主状态。
+   - 分配/再次分配走 assign action；API 返回刷新后以后端 detail 为准。
+   - 跟进后进入/保持跟进中；多次跟进不新增主状态。
+   - 完单进入 `completed`，完单原因继续作为独立字段，不拼进主状态。
+2. SLA 展示冻结：
+   - `已投递/企业已查看超过 2 天` 仅通过 `isResumeSlaOverdue` 标红“当前状态持续时间”。
+   - SLA 不写回线索主状态，不产生 `continue_processing`，不新增超时状态。
+3. UI 冻结：
+   - `/leads` 搜索区在 tab 上方；搜索区使用独立 `admin-filter-section-card`，列表/tab 使用独立 `admin-page-fill` Card。
+   - `/leads` tab 显示 `全部/待分配/待跟进/跟进中/已完单` 数量统计；当前数量基于已加载列表数据计算。
+   - `/audit/company-onboarding`、`/audit/job-postings`、`/audit/disability-certifications` 保持搜索区 Card 在上、tab/list Card 在下的分区规则。
+4. Guard：
+   - `lead-pool.typecheck.ts` 新增冻结守卫：状态契约必须是四状态、运行时代码禁用 `continue_processing/no_show/爽约/new/新线索` 作为主状态口径、SLA 只适用于 submitted/viewed 且不产生新状态、legacy API `new` 只归一为 `pending_assignment`。
+   - 原有 guard 继续锁住页面不直接 fetch、adapter/facade 分层、tab count、搜索区双 Card 分区、完单原因独立字段和 API 模式刷新一致性。
+
+覆盖页面：
+
+1. `/leads`
+2. `/audit/job-postings`
+3. `/audit/disability-certifications`
+4. `/audit/company-onboarding`
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+node fetch HEAD http://127.0.0.1:3003/leads
+node fetch HEAD http://127.0.0.1:3003/audit/job-postings
+node fetch HEAD http://127.0.0.1:3003/audit/disability-certifications
+node fetch HEAD http://127.0.0.1:3003/audit/company-onboarding
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+5. `/leads` HTTP 200：通过。
+6. `/audit/job-postings` HTTP 200：通过。
+7. `/audit/disability-certifications` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+
+服务状态：
+
+1. 本轮改了平台端 guard 与状态描述文案，影响验收口径，已重启当前 worktree admin-web 服务。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`88389`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+5. 服务保持运行，不能停止。
+
+P0 阻断：无。
+
+非阻断债务：
+
+1. `/leads` tab count 仍基于当前已加载列表数据；后续真实 API 若提供各状态全量 count，需要替换 `tabCounts` 来源，避免分页/筛选场景统计口径不一致。
+2. 线索状态最终共享枚举仍建议回收到 shared-kernel/API 公共底座；本轮只冻结平台端现有边界，不改公共契约。
+3. `/leads/company-onboarding`、`/leads/disability-registration` 仍为 pending contract 空态页，真实筛选/列表/动作需等 API/shared-kernel 契约。
+4. 残疾证审核页仍为 pending contract/mock shell，真实审核状态、权限、日志和材料访问需后续公共底座/API 收口。
+
+Git 状态：本轮改动待提交；提交后保持分支 clean，等待老梁合入主线。
 
 ## ADMIN-RESPONSIVE-FILTER-TAB-COUNTS-01
 
