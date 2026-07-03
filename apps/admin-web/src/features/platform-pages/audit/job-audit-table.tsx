@@ -1,6 +1,6 @@
 'use client';
 
-import { Empty, Popconfirm, Table, Typography } from 'antd';
+import { Empty, Table, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { ReactNode } from 'react';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
@@ -75,16 +75,12 @@ export function JobAuditTable({
           <AdminTableActionButton onClick={() => onLog(record)}>
             日志
           </AdminTableActionButton>
-          <Popconfirm
-            title="确认通过职位发布审核？"
-            okText="通过"
-            cancelText="取消"
-            onConfirm={() => onApprove(record)}
+          <AdminTableActionButton
+            disabled={!canApproveJob(record.auditStatus)}
+            onClick={() => onApprove(record)}
           >
-            <AdminTableActionButton disabled={!canApproveJob(record.auditStatus)}>
-              通过
-            </AdminTableActionButton>
-          </Popconfirm>
+            通过
+          </AdminTableActionButton>
           <AdminTableActionButton
             danger
             disabled={!canRejectJob(record.auditStatus)}

@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Space } from 'antd';
+import { Button, Popconfirm, Space } from 'antd';
 import type { ButtonProps } from 'antd';
 import type { ReactNode } from 'react';
 
@@ -20,6 +20,12 @@ export function AdminTableActionRow({ children }: AdminTableActionRowProps) {
 
 type AdminTableActionButtonProps = {
   children: ReactNode;
+  confirm?: {
+    cancelText?: string;
+    okText?: string;
+    onConfirm: () => void;
+    title: string;
+  };
   danger?: boolean;
   disabled?: boolean;
   href?: ButtonProps['href'];
@@ -30,6 +36,7 @@ type AdminTableActionButtonProps = {
 
 export function AdminTableActionButton({
   children,
+  confirm,
   danger,
   disabled,
   href,
@@ -37,7 +44,7 @@ export function AdminTableActionButton({
   onClick,
   target,
 }: AdminTableActionButtonProps) {
-  return (
+  const button = (
     <Button
       danger={danger}
       disabled={disabled}
@@ -49,5 +56,21 @@ export function AdminTableActionButton({
     >
       {children}
     </Button>
+  );
+
+  if (!confirm) {
+    return button;
+  }
+
+  return (
+    <Popconfirm
+      title={confirm.title}
+      okText={confirm.okText ?? '确认'}
+      cancelText={confirm.cancelText ?? '取消'}
+      placement="top"
+      onConfirm={confirm.onConfirm}
+    >
+      {button}
+    </Popconfirm>
   );
 }

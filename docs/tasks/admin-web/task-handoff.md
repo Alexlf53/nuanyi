@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 17:19 CST
+更新日期：2026-07-03 18:16 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,136 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端残疾证审核用户可见文案产品化 |
-| 当前任务 | ADMIN-DISABILITY-CERT-COPY-CLOSEOUT-01 / ADMIN-DISABILITY-CERT-COPY-GUARD-02 / ADMIN-DISABILITY-CERT-COPY-HANDOFF-02 |
-| 任务状态 | 已提交 `524b40c`，worktree clean，等待老梁合入 main |
+| 当前主线 | 平台端审核通过二次确认统一修复 |
+| 当前任务 | ADMIN-COMPANY-ONBOARDING-APPROVE-CONFIRM-01 |
+| 任务状态 | 已提交 `1b14b92`，worktree clean，等待老梁合入 main |
+
+## ADMIN-COMPANY-ONBOARDING-APPROVE-CONFIRM-01
+
+任务：企业入驻审核存在与职位发布审核相同的“通过”二次确认锚点浮层漂移风险；列表、抽屉、独立详情页均改为居中确认。
+
+根因：
+
+1. 企业入驻审核列表 `company-audit-table.tsx` 使用 `Popconfirm` 包表格 action，属于锚点型浮层，和职位发布审核同类风险。
+2. 企业入驻独立详情页 `company-detail-page.tsx` 也使用 `Popconfirm`。
+3. 企业入驻抽屉 `company-detail-drawer.tsx` 的“通过”直接回调父页面，父页面原先未统一确认。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/audit-page.tsx`
+   - 增加 `Modal.useModal()` 和统一 `openApproveConfirm(company)`。
+   - 企业入驻列表与抽屉“通过”均先打开居中确认框，确认后再执行 `handleApproveCompany`。
+2. `apps/admin-web/src/features/platform-pages/audit/company-audit-table.tsx`
+   - 移除 `Popconfirm`，表格“通过”改为普通 action，由父页面统一打开居中确认。
+3. `apps/admin-web/src/features/platform-pages/audit/company-detail-page.tsx`
+   - 移除 `Popconfirm`，独立详情页“通过”改为居中 `Modal.confirm`。
+4. Guard：
+   - `apps/admin-web/src/features/platform-pages/shared/admin-global-ui.typecheck.ts`
+   - `apps/admin-web/src/features/platform-pages/shared/audit-shell-componentization-boundary.typecheck.ts`
+   - 禁止企业入驻“通过”回退为锚点型 `Popconfirm` / `confirm={{` / footer `confirm: {`。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+5. 源码检查：企业入驻列表、抽屉、独立详情页业务源中无 `Popconfirm` / `confirm={{` / `confirm: {` 残留。
+
+服务状态：
+
+1. 本轮改了平台端运行时确认交互，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`90587`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. `/audit/company-onboarding` HTTP 200：通过。
+7. `/audit/job-postings` HTTP 200：通过。
+8. `/dashboard` HTTP 200：通过。
+9. `/audit/disability-certifications` HTTP 200：通过。
+10. `/leads` HTTP 200：通过。
+11. `/settings/configs` HTTP 200：通过。
+
+风险/说明：
+
+1. 本轮只改平台端确认交互和 guard，不改企业入驻 API、DTO、状态、权限或 action payload。
+2. 按用户要求，最终页面点击验收由用户自行执行；本轮不再替用户点击页面。
+3. 现有 `AuditReviewFooter` 和 `AdminTableActionButton` 的通用 confirm 能力仍保留给其他非问题场景；企业入驻/职位发布“通过”不再使用锚点浮层。
+
+Git 状态：分支 clean，已提交 `1b14b92`，不 push，等待合入主线。
+
+## ADMIN-JOB-AUDIT-APPROVE-CONFIRM-01
+
+任务：修复“职位发布审核”点击“通过”时二次确认弹窗异常；列表和详情抽屉底部通过动作都必须稳定出现二次确认，不闪、不漂到左下角。
+
+根因：
+
+1. 详情抽屉底部 `AuditReviewFooter` 的“通过”动作曾直接 `onClick -> handleApprove`，缺少二次确认。
+2. 上一版虽然把列表和详情改成组件内置 `Popconfirm`，但它仍然是锚点型浮层；用户现场截图证明弹层仍会定位到左下角，说明根因不只是“有没有二次确认”，还包括锚点浮层定位不稳定。
+3. 本次追加修复不再让职位审核“通过”使用锚点型浮层，统一改为居中 `Modal.confirm`，从交互形态上避开左下角漂移问题。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - 增加 `Modal.useModal()` 和统一 `openApproveConfirm(job)`。
+   - 列表与详情抽屉底部“通过”都先打开居中确认框，确认后再执行 `handleApprove`。
+   - 确认框文案：`确认通过职位发布审核？`；内容说明通过后职位进入后续发布流程。
+2. `apps/admin-web/src/features/platform-pages/audit/job-audit-table.tsx`
+   - 表格“通过”按钮恢复为普通 `onClick={() => onApprove(record)}`，由页面统一打开居中确认框。
+   - 不再在职位审核表格里使用 `Popconfirm` 或 `AdminTableActionButton.confirm`。
+3. Guard：
+   - `apps/admin-web/src/features/platform-pages/shared/admin-global-ui.typecheck.ts`
+   - `apps/admin-web/src/features/platform-pages/shared/audit-shell-componentization-boundary.typecheck.ts`
+   - 守住职位审核列表和详情均走 `openApproveConfirm`。
+   - 禁止职位审核“通过”回退为锚点型 `Popconfirm` / `confirm={{` / footer `confirm: {`。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+5. 浏览器验证：用 Chrome/Playwright 拦截职位审核列表接口构造 1 条待审核任务，点击列表“通过”后出现 `.ant-modal`，坐标 `x=512, y=381, w=416, h=138`（1440x900 视口居中）；`.ant-popover` 数量为 `0`，未再出现左下角 Popconfirm。
+
+服务状态：
+
+1. 本轮改了平台端运行时确认交互，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`80020`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. `/audit/job-postings` HTTP 200：通过。
+7. `/dashboard` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/audit/disability-certifications` HTTP 200：通过。
+10. `/leads` HTTP 200：通过。
+11. `/settings/configs` HTTP 200：通过。
+
+风险/说明：
+
+1. 本轮只改平台端确认交互和 guard，不改职位审核 API、DTO、状态、权限或 action payload。
+2. `AuditReviewFooter` 和 `AdminTableActionButton` 仍保留上一版通用 confirm 能力，但职位审核“通过”不再使用它，避免锚点浮层定位问题。
+3. 本次浏览器验证使用本地拦截数据只验证 UI 定位，不改后端数据、不伪造生产业务结果。
+
+Git 状态：分支 clean，追加修复已提交 `9142d2d`；上一版提交 `6d4b3f4` / `0a30d52` 仍在本分支历史中，不 push，等待合入主线。
 
 ## ADMIN-DISABILITY-CERT-COPY-CLOSEOUT-01 / ADMIN-DISABILITY-CERT-COPY-GUARD-02 / ADMIN-DISABILITY-CERT-COPY-HANDOFF-02
 

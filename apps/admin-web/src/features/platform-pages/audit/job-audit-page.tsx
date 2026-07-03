@@ -182,6 +182,7 @@ function buildJobReviewDetailSections(detail: JobAuditDetail): ReviewDetailSecti
 }
 
 export function JobAuditPage() {
+  const [modalApi, modalContextHolder] = Modal.useModal();
   const [rows, setRows] = useState<JobAuditRow[]>([]);
   const [tabCounts, setTabCounts] = useState<AdminTabCountMap<JobAuditTabKey>>({});
   const [draftKeyword, setDraftKeyword] = useState('');
@@ -346,6 +347,20 @@ export function JobAuditPage() {
     }
   };
 
+  const openApproveConfirm = (job: JobAuditRow) => {
+    modalApi.confirm({
+      title: '确认通过职位发布审核？',
+      content: `通过后，职位「${job.jobTitle}」将进入后续发布流程。`,
+      okText: '通过',
+      cancelText: '取消',
+      centered: true,
+      okButtonProps: {
+        loading: reviewingJobAuditTaskId === job.auditTaskId,
+      },
+      onOk: () => handleApprove(job),
+    });
+  };
+
   const handleReject = () => {
     rejectForm
       .validateFields()
@@ -373,6 +388,7 @@ export function JobAuditPage() {
   return (
     <AdminPageShell>
       {contextHolder}
+      {modalContextHolder}
       <SearchCard>
         <Form.Item label="职位名称/企业">
           <Input
@@ -406,7 +422,7 @@ export function JobAuditPage() {
           loading={isLoading}
           onDetail={openDetail}
           onLog={openLogs}
-          onApprove={handleApprove}
+          onApprove={openApproveConfirm}
           onReject={(auditTaskId) => {
             rejectForm.resetFields();
             setRejectingJob(rows.find((row) => row.auditTaskId === auditTaskId) ?? null);
@@ -444,7 +460,7 @@ export function JobAuditPage() {
                   type: 'primary',
                   disabled: Boolean(reviewingJobAuditTaskId) || !canApproveJob(detail.auditStatus),
                   loading: reviewingJobAuditTaskId === detail.auditTaskId,
-                  onClick: () => void handleApprove(detail),
+                  onClick: () => openApproveConfirm(detail),
                 },
                 {
                   key: 'reject',

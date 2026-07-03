@@ -8,6 +8,7 @@ const sourceFiles = {
   dashboard: 'src/features/platform-pages/dashboard/dashboard-page.tsx',
   companyAudit: 'src/features/platform-pages/audit/company-audit-table.tsx',
   companyAuditPage: 'src/features/platform-pages/audit/audit-page.tsx',
+  companyDetailPage: 'src/features/platform-pages/audit/company-detail-page.tsx',
   companyDetailDrawer: 'src/features/platform-pages/audit/company-detail-drawer.tsx',
   jobAudit: 'src/features/platform-pages/audit/job-audit-table.tsx',
   jobAuditPage: 'src/features/platform-pages/audit/job-audit-page.tsx',
@@ -23,6 +24,7 @@ const sourceFiles = {
   logsPage: 'src/features/platform-pages/settings/logs-page.tsx',
   configsPage: 'src/features/platform-pages/settings/configs-page.tsx',
   filterCard: 'src/features/platform-pages/shared/filter-card.tsx',
+  jobAuditTable: 'src/features/platform-pages/audit/job-audit-table.tsx',
   disabilityAuditMapper: 'src/features/platform-pages/audit/disability-certification-audit-mapper.ts',
   disabilityAuditDisplay: 'src/features/platform-pages/audit/disability-certification-audit-display.tsx',
   disabilityAuditFixture: 'src/features/platform-pages/audit/disability-certification-audit-fixture.ts',
@@ -91,6 +93,8 @@ function assertTableActionRowsUseSharedButtons(key: string, source: string) {
 [
   'export function AdminTableActionRow',
   'export function AdminTableActionButton',
+  'confirm?:',
+  '<Popconfirm',
   'type="link"',
   'href={href}',
   'loading={loading}',
@@ -299,6 +303,8 @@ if (!globalCss.includes('.admin-table-actions .ant-space-item') || !globalCss.in
 [
   'export function AuditReviewFooter',
   'className="admin-detail-footer"',
+  'confirm?:',
+  '<Popconfirm',
   'loading={action.loading}',
   'disabled={action.disabled}',
   'danger={action.danger}',
@@ -310,6 +316,58 @@ if (!globalCss.includes('.admin-table-actions .ant-space-item') || !globalCss.in
 
 if (sources.auditReviewFooter.includes('icon=')) {
   throw new Error('AuditReviewFooter must not render icon buttons.');
+}
+
+[
+  ['job audit table', sources.jobAuditTable],
+  ['job audit detail drawer', sources.jobAuditPage],
+].forEach(([label, source]) => {
+  if (!source.includes('确认通过职位发布审核？') || !source.includes('okText: \'通过\'') || !source.includes('cancelText: \'取消\'')) {
+    throw new Error(`${label} approve action must keep stable confirmation copy.`);
+  }
+});
+
+if (!sources.jobAuditPage.includes('Modal.useModal()') || !sources.jobAuditPage.includes('centered: true')) {
+  throw new Error('Job audit approve confirmation must use centered Modal confirmation instead of anchored popovers.');
+}
+
+if (sources.jobAuditTable.includes('<Popconfirm') || sources.jobAuditTable.includes('confirm={{') || sources.jobAuditPage.includes('confirm: {')) {
+  throw new Error('Job audit approve actions must not use anchored Popconfirm after left-bottom drift regression.');
+}
+
+if (!sources.jobAuditPage.includes('openApproveConfirm') || !sources.jobAuditTable.includes('onClick={() => onApprove(record)}')) {
+  throw new Error('Job audit table and drawer approve actions must route through the shared centered confirmation.');
+}
+
+[
+  ['company audit page', sources.companyAuditPage],
+  ['company detail page', sources.companyDetailPage],
+].forEach(([label, source]) => {
+  if (!source.includes('Modal.useModal()') || !source.includes('openApproveConfirm') || !source.includes('centered: true')) {
+    throw new Error(`${label} approve confirmation must use centered Modal confirmation instead of anchored popovers.`);
+  }
+
+  if (!source.includes('确认通过企业入驻审核？') || !source.includes('okText: \'通过\'') || !source.includes('cancelText: \'取消\'')) {
+    throw new Error(`${label} approve action must keep stable company confirmation copy.`);
+  }
+});
+
+if (
+  sources.companyAudit.includes('<Popconfirm') ||
+  sources.companyAudit.includes('confirm={{') ||
+  sources.companyAuditPage.includes('confirm: {') ||
+  sources.companyDetailPage.includes('<Popconfirm') ||
+  sources.companyDetailPage.includes('confirm: {')
+) {
+  throw new Error('Company onboarding approve actions must not use anchored Popconfirm after left-bottom drift regression.');
+}
+
+if (
+  !sources.companyAuditPage.includes('onApprove={openApproveConfirm}') ||
+  !sources.companyAudit.includes('onClick={() => onApprove(record)}') ||
+  !sources.companyDetailDrawer.includes('onClick: () => onApprove(company)')
+) {
+  throw new Error('Company onboarding list and drawer approve actions must route through the shared centered confirmation.');
 }
 
 [
