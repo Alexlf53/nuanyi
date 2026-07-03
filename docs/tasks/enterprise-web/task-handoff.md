@@ -1,6 +1,6 @@
 # 企业端开发交接
 
-更新日期：2026-07-02
+更新日期：2026-07-03
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小蒋声明任务完成。企业端最终完成状态仍以小蒋更新本文件后的 handoff 为准。
 
@@ -13,9 +13,104 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端残疾证展示口径、最终筛选区响应式与服务验收 smoke；不扩新功能 |
-| 当前任务 | `ENTERPRISE-DISABILITY-CERTIFICATION-CROSS-COPY-01` / `ENTERPRISE-FINAL-RESPONSIVE-FILTER-GUARD-02` / `ENTERPRISE-SERVICE-ACCEPTANCE-SMOKE-02` |
-| 任务状态 | 已完成；已补残疾证企业可见边界 guard、最终筛选区 guard 和 3102 服务探活，等待老梁合入 |
+| 当前主线 | 企业端最终 UX CR、组件化债务登记与 3102 服务验收 smoke；不扩新功能 |
+| 当前任务 | `ENTERPRISE-FINAL-UX-CR-01` / `ENTERPRISE-COMPONENTIZATION-DEBT-REGISTER-01` / `ENTERPRISE-SERVICE-SMOKE-FINAL-03` |
+| 任务状态 | 已完成；已补最终 UX 债务登记 guard、记录组件化债务与 3102 服务探活，等待老梁合入 |
+
+## 2026-07-03 `ENTERPRISE-FINAL-UX-CR-01` / `ENTERPRISE-COMPONENTIZATION-DEBT-REGISTER-01` / `ENTERPRISE-SERVICE-SMOKE-FINAL-03`
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `fix/enterprise-final-ux-debt-register-20260703` 上完成最终 UX CR、组件化债务登记和服务 smoke 收口，只改 `apps/enterprise-web` 与本文档，未改 API/shared-kernel/平台端/小程序。
+
+本轮 CR 结论：
+
+1. P0/P1 验收面：`/dashboard`、`/jobs`、`/applications`、`/interviews`、`/company`、`/settings/accounts`、`/settings/roles` 继续保留统一面包屑、统一筛选区、固定操作列、危险动作红色、无 icon 操作按钮、开发 fallback 边界和残疾证企业可见字段边界；本轮未发现必须立即修改 runtime 的阻断问题。
+2. 结构风险面：筛选卡、tab 数字、表格 action row、详情/审核 Drawer、地址选择、薪资范围仍分散在页面或 page-local config 中，当前可验收，但后续继续堆 UI 会增加回归风险。
+3. 大文件面：当前主要复杂文件包括 `jobs-management-board.config.tsx`（约 622 行）、`applications-management-board.config.tsx`（约 509 行）、`job-management-adapter.ts`（约 453 行）、`interviews-management-board.tsx`（约 434 行）、`job-publish-page.tsx`（约 366 行）。这些未超过本轮阻断阈值，但应避免继续吸收新逻辑。
+4. 文案/fallback 面：`待 API`、`加载失败`、`暂不可用` 等降级文案已有中文兜底，但仍分散在投递、面试、职位和公司入驻模块；生产化前需要按 adapter/action policy 再集中。
+
+本轮改动：
+
+1. `apps/enterprise-web/scripts/verify-final-ux-debt-register.mjs`
+   - 新增最终 UX 债务登记 guard，并接入 `pnpm --filter @nuanyi/enterprise-web lint`。
+   - 守住：
+     - 本 handoff 必须记录 `ENTERPRISE-FINAL-UX-CR-01`、`ENTERPRISE-COMPONENTIZATION-DEBT-REGISTER-01`、`ENTERPRISE-SERVICE-SMOKE-FINAL-03`。
+     - 本 handoff 必须登记 `SearchCard`、`TabCount`、`ActionRow`、`ReviewDrawer`、`AddressPicker`、`SalaryRange` 六类组件化债务。
+     - 企业端主要页面继续复用统一 filter layout token，不在页面直连 API。
+     - jobs/applications/accounts/roles 操作列继续 `fixed: 'right'`，表格 action button 不恢复 icon。
+     - 已识别的大文件超过阈值时必须先登记/拆分，避免继续膨胀。
+2. `apps/enterprise-web/package.json`
+   - 将 `verify-final-ux-debt-register.mjs` 接入企业端 lint 串联 guard。
+3. `docs/tasks/enterprise-web/task-handoff.md`
+   - 顶部摘要切换为最终 UX CR 与组件化债务登记。
+   - 记录本轮 CR 结果、组件化债务清单、验证和服务状态。
+
+组件化债务登记：
+
+1. P1 `SearchCard`
+   - 范围：`/jobs`、`/applications`、`/interviews`、`/settings/accounts`、`/settings/roles` 的筛选区。
+   - 收益：把 3/2/1 响应式栅格、按钮右对齐、查询/重置节奏沉到统一组件，减少每页 JSX 重复和宽度回退。
+   - 风险：各页 query 字段、重置语义、Tab 联动不同，抽取时必须以现有 filter layout token 为底座，避免改动查询行为。
+2. P1 `ActionRow`
+   - 范围：`enterprise-job-action-row`、`enterprise-delivery-action-row`、`enterprise-interview-action-row`、`enterprise-settings-action-row`。
+   - 收益：统一“无 icon、两按钮一行、固定列内稳定排列、危险动作红色、提交中冻结”。
+   - 风险：不同业务的 loading key、disabled reason、danger 语义不同，抽取时只能统一展示壳，不能合并权限/状态判断。
+3. P2 `TabCount`
+   - 范围：职位 tab count 和后续可能出现的业务数量 tab。
+   - 收益：锁住“无底色、选中加粗、颜色/下划线一致”的平台统一样式。
+   - 风险：目前企业端业务 tabs 不多，不应为抽象而硬造 tab；保留已有 `EnterpriseCountTabs` 作为逐步收口点。
+4. P2 `ReviewDrawer`
+   - 范围：职位详情、简历详情、面试详情、企业认证/资料类详情区。
+   - 收益：统一 Drawer 字段顺序、状态区位置、底部固定操作区和错误/加载态。
+   - 风险：此前出现过 config/detail 循环依赖，后续拆分必须把 shared view helper 独立出来，不能让 config 与 detail 互相 import。
+5. P2 `AddressPicker`
+   - 范围：职位发布/编辑页地址选择弹窗、已有地址列表、新增地址二级弹窗。
+   - 收益：隔离 MVP 本地地址簿 fallback，后续接真实地址 API 时边界清晰。
+   - 风险：province/city/district/address/经纬度提交字段必须继续兼容现有 adapter，不得改变 payload。
+6. P2 `SalaryRange`
+   - 范围：职位发布/编辑页薪资范围、面议、月数字段。
+   - 收益：统一 `salaryRange: { min, max, months }` 展示与提交，避免“薪水月数”标题和旧 `salaryMin/salaryMax` 回流。
+   - 风险：薪资字段是 API/shared-kernel 契约敏感区，抽取时只能消费现有企业端兼容类型，不能自造新业务口径。
+
+覆盖页面：
+
+1. `/dashboard`
+2. `/jobs`
+3. `/applications`
+4. `/interviews`
+5. `/company`
+6. `/settings/accounts`
+7. `/settings/roles`
+
+验证：
+
+1. `cd apps/enterprise-web && node ./scripts/verify-final-ux-debt-register.mjs`：通过，输出 `Enterprise final UX debt register guard passed.`。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含新增 `Enterprise final UX debt register guard passed.`，现有企业端 guard 全部通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，企业端 P0 路由正常生成。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 lint guard 与 handoff；按验收要求已重启当前 worktree enterprise-web 临时服务。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`50258`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 探活结果：
+   - `http://127.0.0.1:3102/dashboard`：HTTP 200
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/company`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+   - `http://127.0.0.1:3102/settings/roles`：HTTP 200
+4. 当前 3102 服务保持运行，供老梁继续验收。
+
+风险和后续：
+
+1. 本轮是最终 UX CR/债务登记/guard，不做大组件化重构，不新增业务能力。
+2. 上述 P1/P2 组件化债务应按后续独立任务小步拆分，优先 `SearchCard` 与 `ActionRow`；不要和业务状态、API 接入、权限矩阵变更混在一刀。
+3. 生产化前仍需继续收口 `待 API` action policy、开发 mock/source strategy 和 company onboarding mock/OCR 边界；这些不是本轮阻断。
 
 ## 2026-07-03 `ENTERPRISE-DISABILITY-CERTIFICATION-CROSS-COPY-01` / `ENTERPRISE-FINAL-RESPONSIVE-FILTER-GUARD-02` / `ENTERPRISE-SERVICE-ACCEPTANCE-SMOKE-02`
 
