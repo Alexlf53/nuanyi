@@ -3,58 +3,38 @@
 import { Button, Card, Drawer, Empty, Form, Input, Space, Table, Tabs, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
-import { AdminStatusBadge } from '../shared/admin-status-badge';
 import { AdminTableActionRow } from '../shared/admin-table-action-row';
 import { buildAdminTabItems, withAdminTabCounts, type AdminTabCountMap } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
-import {
-  ReviewDetailSections,
-  ReviewDetailText,
-  type ReviewDetailSection,
-} from '../shared/review-detail-display';
+import { ReviewDetailSections } from '../shared/review-detail-display';
 import { ReviewLogDrawer } from '../shared/review-log-drawer';
+import {
+  buildDisabilityCertificationDetailSections,
+  buildDisabilityCertificationLogDetail,
+  renderDisabilityCertificationAuditStatus,
+} from './disability-certification-audit-display';
 import {
   DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT,
   DISABILITY_CERTIFICATION_AUDIT_SOURCE,
   DISABILITY_CERTIFICATION_AUDIT_TABLE_SCROLL_X,
+  buildDisabilityCertificationAuditTabCounts,
   disabilityCertificationAuditApi,
   disabilityCertificationAuditTabs,
-  disabilityCertificationStatusMetaMap,
   getSafeDisabilityCertificationAuditErrorMessage,
+  getDisabilityCertificationReviewActionState,
   type DisabilityCertificationAuditDetail,
   type DisabilityCertificationAuditListQuery,
+  type DisabilityCertificationAuditReviewAction,
   type DisabilityCertificationAuditRow,
-  type DisabilityCertificationAuditStatus,
   type DisabilityCertificationAuditTabKey,
 } from './disability-certification-audit-api';
 
 const { Text } = Typography;
-const MATERIAL_PENDING_COPY = '材料待 API 接入后展示，不提供 mock 文件链接。' as const;
 
 type DisabilityCertificationFilterValues = {
   keyword?: string;
   dateRange?: [{ format: (template: string) => string }, { format: (template: string) => string }] | null;
 };
-
-function renderAuditStatus(status: DisabilityCertificationAuditStatus) {
-  return <AdminStatusBadge {...disabilityCertificationStatusMetaMap[status]} />;
-}
-
-function buildDisabilityCertificationLogDetail(detail: DisabilityCertificationAuditDetail) {
-  return {
-    profileFields: [
-      { key: 'applicantName', label: '姓名', value: detail.applicantName },
-      { key: 'maskedMobile', label: '手机号', value: detail.maskedMobile },
-      { key: 'maskedCertificateNumber', label: '证件号', value: detail.maskedCertificateNumber, wide: true },
-    ],
-    logs: [],
-    pagination: {
-      page: 1,
-      pageSize: 10,
-      total: 0,
-    },
-  };
-}
 
 function toListQuery(values: DisabilityCertificationFilterValues): DisabilityCertificationAuditListQuery {
   const dateRange = values.dateRange
@@ -65,62 +45,6 @@ function toListQuery(values: DisabilityCertificationFilterValues): DisabilityCer
     keyword: values.keyword,
     dateRange,
   };
-}
-
-function buildDisabilityCertificationDetailSections(detail: DisabilityCertificationAuditDetail): ReviewDetailSection[] {
-  return [
-    {
-      title: '认证人信息',
-      fields: [
-        { key: 'applicantName', label: '姓名', value: detail.applicantName },
-        { key: 'maskedMobile', label: '手机号', value: detail.maskedMobile },
-        { key: 'maskedCertificateNumber', label: '证件号', value: detail.maskedCertificateNumber, span: 2 },
-      ],
-    },
-    {
-      title: '证件信息',
-      fields: [
-        { key: 'disabilityCategory', label: '残疾类别', value: detail.disabilityCategory },
-        { key: 'disabilityLevel', label: '残疾等级', value: detail.disabilityLevel },
-        { key: 'certificateIssuedAt', label: '签发日期', value: detail.certificateIssuedAt },
-        { key: 'certificateValidUntil', label: '证件有效期', value: detail.certificateValidUntil },
-      ],
-    },
-    {
-      title: '证明材料',
-      fields: [
-        {
-          key: 'materialFileName',
-          label: '残疾人证明材料',
-          span: 2,
-          value: (
-            <ReviewDetailText preserveLineBreaks>
-              {`${detail.materialFileName}\n${MATERIAL_PENDING_COPY}`}
-            </ReviewDetailText>
-          ),
-        },
-        {
-          key: 'identityProofFileName',
-          label: '身份材料',
-          span: 2,
-          value: (
-            <ReviewDetailText preserveLineBreaks>
-              {`${detail.identityProofFileName}\n${MATERIAL_PENDING_COPY}`}
-            </ReviewDetailText>
-          ),
-        },
-      ],
-    },
-    {
-      title: '提交与审核备注',
-      fields: [
-        { key: 'submittedAt', label: '提交时间', value: detail.submittedAt },
-        { key: 'submittedChannel', label: '提交来源', value: detail.submittedChannel },
-        { key: 'reviewRemark', label: '审核备注', value: <ReviewDetailText preserveLineBreaks>{detail.reviewRemark}</ReviewDetailText>, span: 2 },
-        { key: 'certificationNote', label: '材料说明', value: <ReviewDetailText preserveLineBreaks>{detail.certificationNote}</ReviewDetailText>, span: 2 },
-      ],
-    },
-  ];
 }
 
 export function DisabilityCertificationAuditPage() {
@@ -154,12 +78,7 @@ export function DisabilityCertificationAuditPage() {
   const refreshTabCounts = async () => {
     const allRows = await disabilityCertificationAuditApi.list({ status: 'all' });
 
-    setTabCounts({
-      all: allRows.length,
-      pending: allRows.filter((row) => row.status === 'pending_review').length,
-      approved: allRows.filter((row) => row.status === 'approved').length,
-      rejected: allRows.filter((row) => row.status === 'rejected').length,
-    });
+    setTabCounts(buildDisabilityCertificationAuditTabCounts(allRows));
   };
 
   useEffect(() => {
@@ -211,9 +130,9 @@ export function DisabilityCertificationAuditPage() {
 
   const runReviewAction = async (
     row: DisabilityCertificationAuditRow | DisabilityCertificationAuditDetail,
-    action: 'approve' | 'reject',
+    action: DisabilityCertificationAuditReviewAction,
   ) => {
-    if (row.status !== 'pending_review' || reviewingCertificationId) {
+    if (getDisabilityCertificationReviewActionState(row, reviewingCertificationId).disabled) {
       return;
     }
 
@@ -280,40 +199,45 @@ export function DisabilityCertificationAuditPage() {
       title: '审核状态',
       dataIndex: 'status',
       width: 130,
-      render: renderAuditStatus,
+      render: renderDisabilityCertificationAuditStatus,
     },
     {
       title: '操作',
       key: 'action',
       width: 220,
-      render: (_, row) => (
-        <AdminTableActionRow>
-          <Button type="link" onClick={() => void openDetail(row)}>
-            查看
-          </Button>
-          <Button type="link" onClick={() => void openLog(row)}>
-            日志
-          </Button>
-          <Button
-            type="link"
-            disabled={row.status !== 'pending_review' || reviewingCertificationId === row.key}
-            loading={reviewingCertificationId === row.key}
-            onClick={() => void runReviewAction(row, 'approve')}
-          >
-            通过
-          </Button>
-          <Button
-            danger
-            type="link"
-            disabled={row.status !== 'pending_review' || reviewingCertificationId === row.key}
-            onClick={() => void runReviewAction(row, 'reject')}
-          >
-            驳回
-          </Button>
-        </AdminTableActionRow>
-      ),
+      render: (_, row) => {
+        const actionState = getDisabilityCertificationReviewActionState(row, reviewingCertificationId);
+
+        return (
+          <AdminTableActionRow>
+            <Button type="link" onClick={() => void openDetail(row)}>
+              查看
+            </Button>
+            <Button type="link" onClick={() => void openLog(row)}>
+              日志
+            </Button>
+            <Button
+              type="link"
+              disabled={actionState.disabled}
+              loading={actionState.loading}
+              onClick={() => void runReviewAction(row, 'approve')}
+            >
+              通过
+            </Button>
+            <Button
+              danger
+              type="link"
+              disabled={actionState.disabled}
+              onClick={() => void runReviewAction(row, 'reject')}
+            >
+              驳回
+            </Button>
+          </AdminTableActionRow>
+        );
+      },
     },
   ];
+  const detailActionState = getDisabilityCertificationReviewActionState(detail, reviewingCertificationId);
 
   return (
     <>
@@ -378,22 +302,22 @@ export function DisabilityCertificationAuditPage() {
           <Space className="admin-detail-footer">
             <Button
               type="primary"
-              disabled={!detail || detail.status !== 'pending_review' || reviewingCertificationId === detail.key}
-              loading={!!detail && reviewingCertificationId === detail.key}
+              disabled={detailActionState.disabled}
+              loading={detailActionState.loading}
               onClick={() => detail ? void runReviewAction(detail, 'approve') : undefined}
             >
               通过
             </Button>
             <Button
               danger
-              disabled={!detail || detail.status !== 'pending_review' || reviewingCertificationId === detail.key}
+              disabled={detailActionState.disabled}
               onClick={() => detail ? void runReviewAction(detail, 'reject') : undefined}
             >
               驳回
             </Button>
           </Space>
         }
-        extra={detail ? renderAuditStatus(detail.status) : null}
+        extra={detail ? renderDisabilityCertificationAuditStatus(detail.status) : null}
         onClose={() => setIsDetailOpen(false)}
       >
         {isDetailLoading ? (

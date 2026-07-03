@@ -1,10 +1,14 @@
 import { readFileSync } from 'node:fs';
 import {
+  buildDisabilityCertificationAuditTabCounts,
+  canReviewDisabilityCertificationAudit,
   DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT,
   DISABILITY_CERTIFICATION_AUDIT_SOURCE,
   disabilityCertificationAuditApi,
   disabilityCertificationAuditTabs,
+  getDisabilityCertificationReviewActionState,
   getSafeDisabilityCertificationAuditErrorMessage,
+  isPendingDisabilityCertificationAuditStatus,
   disabilityCertificationStatusLabelMap,
   disabilityCertificationStatusMetaMap,
 } from './disability-certification-audit-api';
@@ -18,6 +22,10 @@ const adapterSource = readFileSync(
   new URL('./disability-certification-audit-api.ts', import.meta.url),
   'utf8',
 );
+const displaySource = readFileSync(
+  new URL('./disability-certification-audit-display.tsx', import.meta.url),
+  'utf8',
+);
 
 if (pageSource.includes('fetch(') || pageSource.includes('/api/v1')) {
   throw new Error('Disability certification audit page must not fetch directly; API boundary belongs in adapter.');
@@ -27,15 +35,23 @@ if (adapterSource.includes('/api/v1')) {
   throw new Error('Disability certification audit adapter must not define real API endpoints before the contract lands.');
 }
 
-if (!pageSource.includes('ReviewDetailSections') || !pageSource.includes('ReviewDetailText')) {
+if (!pageSource.includes('ReviewDetailSections') || !displaySource.includes('ReviewDetailText')) {
   throw new Error('Disability certification detail must reuse shared review detail display components.');
+}
+
+if (!pageSource.includes('buildDisabilityCertificationDetailSections') || !displaySource.includes('ReviewDetailSection')) {
+  throw new Error('Disability certification detail section configuration must stay in display adapter boundary.');
 }
 
 if (!pageSource.includes('ReviewLogDrawer')) {
   throw new Error('Disability certification audit logs must reuse shared ReviewLogDrawer, even while API is pending.');
 }
 
-if (!pageSource.includes('AdminStatusBadge')) {
+if (!pageSource.includes('buildDisabilityCertificationLogDetail') || !displaySource.includes('ReviewLogDrawerDetail')) {
+  throw new Error('Disability certification log profile configuration must stay in display adapter boundary.');
+}
+
+if (!displaySource.includes('AdminStatusBadge')) {
   throw new Error('Disability certification audit status must reuse shared AdminStatusBadge.');
 }
 
@@ -82,6 +98,29 @@ if (!adapterSource.includes('async approve') || !adapterSource.includes('async r
 }
 
 [
+  'getDisabilityCertificationReviewActionState(row, reviewingCertificationId)',
+  'getDisabilityCertificationReviewActionState(detail, reviewingCertificationId)',
+].forEach((requiredToken) => {
+  if (!pageSource.includes(requiredToken)) {
+    throw new Error(`Disability certification review action availability must come from policy helper: ${requiredToken}.`);
+  }
+});
+
+[
+  "row.status !== 'pending_review'",
+  "detail.status !== 'pending_review'",
+  "status === 'pending_review'",
+].forEach((forbiddenToken) => {
+  if (pageSource.includes(forbiddenToken)) {
+    throw new Error(`Disability certification page must not hard-code review status machine: ${forbiddenToken}.`);
+  }
+});
+
+if (!adapterSource.includes('canReviewDisabilityCertificationAudit(detail)')) {
+  throw new Error('Disability certification adapter actions must use centralized review policy.');
+}
+
+[
   'permissionCode',
   'PermissionCode',
   'canApprove',
@@ -112,7 +151,7 @@ if (pageSource.includes('disability-cert-') || pageSource.includes('王明残疾
   '材料待 API 接入后展示',
   '不提供 mock 文件链接',
 ].forEach((requiredCopy) => {
-  if (!pageSource.includes(requiredCopy)) {
+  if (!displaySource.includes(requiredCopy)) {
     throw new Error(`Disability certification shell must keep API pending copy: ${requiredCopy}.`);
   }
 });
@@ -151,7 +190,7 @@ if (DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT.source !== 'mock_shell') {
   }
 });
 
-if (!adapterSource.includes('disabilityCertificationAuditDetails')) {
+if (!adapterSource.includes('pendingDisabilityCertificationAuditFixtureDetails')) {
   throw new Error('Disability certification mock fixture must stay centralized in adapter.');
 }
 
@@ -177,6 +216,10 @@ const tabLabels = disabilityCertificationAuditTabs.map((tab) => tab.label);
 
 if (!pageSource.includes('withAdminTabCounts(disabilityCertificationAuditTabs, tabCounts)')) {
   throw new Error('Disability certification tabs must render count for every tab through shared helper.');
+}
+
+if (!pageSource.includes('buildDisabilityCertificationAuditTabCounts(allRows)')) {
+  throw new Error('Disability certification tab counts must be calculated by adapter policy, not page status literals.');
 }
 
 if (pageSource.includes('Form.Item label="审核状态"') || pageSource.includes('name="status"')) {
@@ -221,6 +264,20 @@ if (!rejectedRows.length || !rejectedRows.every((row) => row.status === 'rejecte
   throw new Error('Disability certification rejected tab must filter rejected fixture rows.');
 }
 
+const tabCounts = buildDisabilityCertificationAuditTabCounts([
+  ...rows,
+  ...approvedRows,
+  ...rejectedRows,
+]);
+if (
+  tabCounts.all !== rows.length + approvedRows.length + rejectedRows.length ||
+  tabCounts.pending !== rows.length ||
+  tabCounts.approved !== approvedRows.length ||
+  tabCounts.rejected !== rejectedRows.length
+) {
+  throw new Error('Disability certification tab count policy must preserve pending/approved/rejected totals.');
+}
+
 const firstDetail = await disabilityCertificationAuditApi.detail(rows[0].key);
 const serializedDetail = JSON.stringify(firstDetail);
 if (serializedDetail.includes('身份证号') || !firstDetail.maskedCertificateNumber.includes('*')) {
@@ -230,6 +287,19 @@ if (serializedDetail.includes('身份证号') || !firstDetail.maskedCertificateN
 const approvedDetail = await disabilityCertificationAuditApi.approve(firstDetail.key);
 if (approvedDetail.status !== 'approved') {
   throw new Error('Disability certification pending review row must be approvable through the adapter.');
+}
+
+if (canReviewDisabilityCertificationAudit(approvedDetail)) {
+  throw new Error('Disability certification approved fixture must not stay reviewable after adapter action.');
+}
+
+const rejectedActionState = getDisabilityCertificationReviewActionState(rejectedRows[0], null);
+if (!rejectedActionState.disabled || rejectedActionState.loading) {
+  throw new Error('Disability certification rejected rows must not expose enabled review actions.');
+}
+
+if (!isPendingDisabilityCertificationAuditStatus('pending_review')) {
+  throw new Error('Disability certification pending status policy must recognize pending_review.');
 }
 
 if (
