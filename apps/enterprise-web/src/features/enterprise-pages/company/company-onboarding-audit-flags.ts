@@ -38,7 +38,7 @@ export function getCompanyOnboardingReviewStatusForDisplay(
   }
 
   if (review.status === CompanyAuthStatus.RiskReview) {
-    // P0 企业入驻不展示风控复核为必经流程；API 如仍返回该状态，企业端按平台待审核低噪音展示。
+    // Enterprise onboarding should keep risk review out of the primary user-facing flow.
     return {
       ...review,
       status: flags.enablePlatformAudit ? CompanyAuthStatus.PlatformPending : CompanyAuthStatus.Approved,

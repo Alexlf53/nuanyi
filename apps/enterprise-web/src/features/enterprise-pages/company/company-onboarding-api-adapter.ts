@@ -102,7 +102,7 @@ export function createCompanyOnboardingSessionContext(session: EnterpriseSession
   };
 }
 
-// 企业端页面仍保留 UI 字段名；接 API 前只在 adapter 层映射到主线契约名，避免旧字段扩散到联调边界。
+// Keep UI field names local and map them to integration contract names in the adapter.
 export function toCompanyOnboardingApiSubmitInput(
   values: CompanyOnboardingFormValues,
   sessionContext: CompanyOnboardingSessionContext,
@@ -252,7 +252,7 @@ export async function submitCompanyOnboarding(
 function normalizeCompanyOnboardingApiProfile(
   profile: CompanyOnboardingApiAuditProfile,
 ): Partial<CompanyOnboardingApiCompanyProfile> {
-  // API REAL-03 当前返回审核包裹，企业资料位于 data.company；历史接入曾使用扁平 DTO，这里统一兼容到页面表单模型。
+  // Normalize both wrapped and legacy flat profiles into the page form model.
   return profile.company ?? profile;
 }
 
@@ -264,7 +264,7 @@ async function requestCompanyOnboarding<T>(
   path: string,
   init: CompanyOnboardingRequestInit,
 ): Promise<T> {
-  // 企业端只通过 adapter 访问真实入驻接口；API 地址由环境变量或同源网关提供，页面不得直接 fetch。
+  // Pages must use this adapter boundary instead of issuing onboarding requests directly.
   const { allowNotFound, sessionContext, ...requestInit } = init;
   const response = await fetch(resolveApiUrl(path), {
     ...requestInit,

@@ -4,7 +4,7 @@ import { defaultCompanyOnboardingAuditFlags } from './company-onboarding-audit-f
 import { emptyCompanyOnboardingFormValues } from './company-onboarding-constants';
 import type { CompanyOnboardingState } from './company-onboarding-model';
 
-// 企业尚未提交资料时只能展示空表单；审核状态必须来自 API 返回。
+// A missing onboarding profile renders an empty form; review status must come from the adapter.
 export const initialCompanyOnboardingState: CompanyOnboardingState = {
   formValues: emptyCompanyOnboardingFormValues,
   review: {
