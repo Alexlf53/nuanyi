@@ -17,6 +17,9 @@ import {
 import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
 import { MaterialAccessController } from '../src/modules/foundation/files/material-access.controller';
 import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
+import {
+  createSafeMaterialUrlProvider,
+} from '../src/modules/foundation/files/material-safe-url.provider';
 import { readWorkspaceFile } from './support/resume-lead-test-support';
 import { listTypeScriptFiles, readWorkspaceDirectory } from './support/source-test-support';
 
@@ -229,6 +232,30 @@ function runMaterialAccessRouteAuthBoundaryContract() {
   }
 }
 
+function runSafeMaterialUrlProviderSeamContract() {
+  const provider = createSafeMaterialUrlProvider();
+
+  assert.throws(
+    () =>
+      provider.createSafeUrl({
+        materialId: 'material-rbac-1',
+        storageProvider: 'oss',
+        storageRef: 'private/material-rbac-1.png',
+        fileName: 'certification.png',
+      }),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: ForbiddenException,
+        code: 'MATERIAL_SAFE_URL_PROVIDER_UNCONFIGURED',
+        message: '材料安全 URL 服务尚未配置',
+      });
+      assertMaterialAccessErrorHasNoPrivateFields((error as ForbiddenException).getResponse());
+
+      return true;
+    },
+  );
+}
+
 function runSessionSourceModeContract() {
   assert.equal(resolveSessionSourceMode(undefined), 'auto');
   assert.equal(resolveSessionSourceMode(''), 'auto');
@@ -351,6 +378,7 @@ function main() {
   runEnterpriseSessionSeamContract();
   runMiniappSessionSeamContract();
   runMaterialAccessRouteAuthBoundaryContract();
+  runSafeMaterialUrlProviderSeamContract();
   runSessionSourceModeContract();
   runSourceBoundaryGuard();
   runPermissionMappingGuard();
