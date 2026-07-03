@@ -202,6 +202,13 @@
 
 当前判断：简历 MVP P0 阻断为 0，可切换到 `DISABILITY-CERTIFICATION-REAL-AUDIT-01`。本地 `main` 领先 `origin/main`，下一步需要完成组长文档提交、必要服务刷新和 push。
 
+2026-07-03 残疾人认证真实接入第一批已合入本地 `main`：
+
+1. API：`0247dde feat(api): add disability certification audit contract`，主集成 `41827ae merge: api disability certification audit contract`。已补 shared-kernel 残疾证审核 DTO、平台审核列表/详情/通过/驳回/日志/状态历史 API、contract test；当前仍为 in-memory/dev repository。
+2. 平台端：`420f0c1 refactor(admin-web): prepare disability audit shell for real api`，主集成 `ae7df2e merge: admin disability audit shell ready`。已收敛残疾证审核页展示配置、材料/日志/底部操作区和集中 policy；仍未接真实 API wiring。
+3. 主仓服务已刷新：API `http://127.0.0.1:3001` PID `91774`，`/api/v1/health` 和 `/api/v1/admin/disability-certification-audit-tasks` HTTP 200；平台端 `http://127.0.0.1:3003` PID `97226`，`/audit/disability-certifications`、`/audit/job-postings`、`/audit/company-onboarding`、`/leads` HTTP 200。
+4. 下一步顺序：API 先补小程序求职者侧残疾人认证 current/submit/resubmit 契约；平台端再基于已合入的审核 API 做真实 adapter wiring，不得在页面直连 API 或自造 DTO。
+
 ## 6. 当前风险
 
 | 风险 | 等级 | 处理方式 |
