@@ -162,10 +162,11 @@ export function createInterviewColumns(input: {
     {
       title: '操作',
       key: 'actions',
-      width: 260,
+      fixed: 'right',
+      width: 164,
       render: (_: unknown, row: InterviewRecord) => (
-        <Space size={0} wrap>
-          <Button type="link" icon={<FileSearchOutlined />} onClick={() => input.onOpenDetail(row.interviewId)}>
+        <Space size={0} wrap className="enterprise-interview-action-row">
+          <Button type="link" onClick={() => input.onOpenDetail(row.interviewId)}>
             查看
           </Button>
           {renderInterviewActionButtons({
