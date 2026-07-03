@@ -15,6 +15,8 @@ import {
   resolveSessionSourceMode,
 } from '../src/modules/foundation/auth/session-adapter';
 import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
+import { MaterialAccessController } from '../src/modules/foundation/files/material-access.controller';
+import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
 import { readWorkspaceFile } from './support/resume-lead-test-support';
 import { listTypeScriptFiles, readWorkspaceDirectory } from './support/source-test-support';
 
@@ -155,6 +157,78 @@ function runMiniappSessionSeamContract() {
   );
 }
 
+function assertMaterialAccessErrorHasNoPrivateFields(value: unknown) {
+  const text = JSON.stringify(value);
+
+  for (const forbidden of [
+    'objectKey',
+    'bucket',
+    'signedUrl',
+    'signature',
+    'secret',
+    'internalPath',
+    'storageRef',
+  ]) {
+    assert.equal(text.includes(forbidden), false, `material access error must not include ${forbidden}`);
+  }
+}
+
+function runMaterialAccessRouteAuthBoundaryContract() {
+  const controller = new MaterialAccessController(
+    new MaterialAccessService(),
+    new AdminSessionService(),
+    new MiniappSessionService(),
+  );
+
+  assert.throws(
+    () => controller.getForAdmin('material-rbac-1', undefined),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: UnauthorizedException,
+        code: 'AUTH_ADMIN_SESSION_REQUIRED',
+        message: '平台登录状态必填',
+      });
+      assertMaterialAccessErrorHasNoPrivateFields((error as UnauthorizedException).getResponse());
+
+      return true;
+    },
+  );
+
+  assert.throws(
+    () => controller.getForMiniapp('material-rbac-1', undefined),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: UnauthorizedException,
+        code: 'AUTH_MINIAPP_SESSION_REQUIRED',
+        message: '小程序登录状态必填',
+      });
+      assertMaterialAccessErrorHasNoPrivateFields((error as UnauthorizedException).getResponse());
+
+      return true;
+    },
+  );
+
+  for (const [name, invoke] of [
+    ['admin', () => controller.getForAdmin('material-rbac-1', 'admin-rbac-1')],
+    ['miniapp', () => controller.getForMiniapp('material-rbac-1', 'user-rbac-1')],
+  ] as const) {
+    assert.throws(
+      invoke,
+      (error) => {
+        assertAuthErrorShape(error, {
+          exception: ForbiddenException,
+          code: 'MATERIAL_ACCESS_PROVIDER_UNCONFIGURED',
+          message: '材料安全访问服务尚未配置',
+        });
+        assertMaterialAccessErrorHasNoPrivateFields((error as ForbiddenException).getResponse());
+
+        return true;
+      },
+      `${name} material access must not fake authorization/provider success`,
+    );
+  }
+}
+
 function runSessionSourceModeContract() {
   assert.equal(resolveSessionSourceMode(undefined), 'auto');
   assert.equal(resolveSessionSourceMode(''), 'auto');
@@ -276,6 +350,7 @@ function main() {
   runAdminSessionSeamContract();
   runEnterpriseSessionSeamContract();
   runMiniappSessionSeamContract();
+  runMaterialAccessRouteAuthBoundaryContract();
   runSessionSourceModeContract();
   runSourceBoundaryGuard();
   runPermissionMappingGuard();

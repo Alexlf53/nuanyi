@@ -175,6 +175,8 @@ async function runResumeLeadPersistenceDiagnosticContract() {
       details: {
         provider: 'unconfigured',
         safeUrlProviderConfigured: false,
+        controlledRouteConfigured: false,
+        authorizationBoundary: 'session-seam-only',
         returnsPrivateStorageFields: false,
         reason: 'real OSS safe URL provider is not configured yet',
       },
@@ -209,6 +211,8 @@ async function runResumeLeadPersistenceDiagnosticContract() {
     details: {
       provider: 'unconfigured',
       safeUrlProviderConfigured: false,
+      controlledRouteConfigured: false,
+      authorizationBoundary: 'session-seam-only',
       returnsPrivateStorageFields: false,
       reason: 'real OSS safe URL provider is not configured yet',
     },
@@ -268,6 +272,8 @@ async function runMaterialAccessDiagnosticContract() {
     details: {
       provider: 'dev',
       safeUrlProviderConfigured: false,
+      controlledRouteConfigured: false,
+      authorizationBoundary: 'session-seam-only',
       returnsPrivateStorageFields: false,
       reason: 'dev material access returns prevalidated public display URLs only',
     },
@@ -282,6 +288,8 @@ async function runMaterialAccessDiagnosticContract() {
     details: {
       provider: 'unconfigured',
       safeUrlProviderConfigured: false,
+      controlledRouteConfigured: false,
+      authorizationBoundary: 'session-seam-only',
       returnsPrivateStorageFields: false,
       reason: 'real OSS safe URL provider is not configured yet',
     },

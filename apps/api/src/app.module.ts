@@ -13,6 +13,7 @@ import { ConfigModule } from './modules/foundation/config/config.module';
 import { AuthModule } from './modules/foundation/auth/auth.module';
 import { DatabaseModule } from './modules/foundation/database/database.module';
 import { DiagnosticsModule } from './modules/foundation/diagnostics';
+import { MaterialAccessModule } from './modules/foundation/files/material-access.module';
 import { HealthController } from './modules/foundation/health/health.controller';
 import { ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY } from './app.diagnostics';
 
@@ -20,6 +21,7 @@ import { ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY } from './app.diagn
   imports: [
     ConfigModule,
     AuthModule,
+    MaterialAccessModule,
     DatabaseModule,
     DiagnosticsModule,
     JobsDomainModule,
