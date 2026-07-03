@@ -42,13 +42,30 @@ for (const [name, content] of [
   ['jobs-management-board.tsx', source.jobsBoard],
   ['job-publish-page.tsx', source.publishPage],
 ]) {
-  if (!content.includes('请先完成企业认证')) {
+  if (!content.includes('请先完成企业认证') && !content.includes('enterpriseJobCertificationRequiredMessage')) {
     violations.push(`${name} must keep certification gate copy "请先完成企业认证".`);
   }
 }
 
 if (source.jobsBoard.includes('router.push(ENTERPRISE_JOB_CREATE_ROUTE)') && !source.jobsBoard.includes('messageApi.warning(\'请先完成企业认证\')')) {
-  violations.push('jobs-management-board.tsx must guard publish route entry before navigating to /jobs/new.');
+  if (!source.jobsBoard.includes('messageApi.warning(enterpriseJobCertificationRequiredMessage)')) {
+    violations.push('jobs-management-board.tsx must guard publish route entry before navigating to /jobs/new.');
+  }
+}
+
+for (const [name, content] of [
+  ['jobs-management-board.tsx', source.jobsBoard],
+  ['job-publish-page.tsx', source.publishPage],
+]) {
+  for (const requiredToken of [
+    'resolveEnterpriseJobCertificationGate',
+    'enterpriseJobCertificationRequiredMessage',
+    'certificationGateLoading',
+  ]) {
+    if (!content.includes(requiredToken)) {
+      violations.push(`${name} must keep real company onboarding certification gate token "${requiredToken}".`);
+    }
+  }
 }
 
 for (const [name, content] of [

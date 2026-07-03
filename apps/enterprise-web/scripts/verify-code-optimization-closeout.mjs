@@ -104,12 +104,21 @@ for (const [name, content] of [
   }
 }
 
-if (!source.jobsBoard.includes("messageApi.warning('请先完成企业认证')")) {
+if (!source.jobsBoard.includes('messageApi.warning(enterpriseJobCertificationRequiredMessage)')) {
   violations.push('jobs-management-board.tsx must keep publish entry certification copy "请先完成企业认证".');
 }
 
-if (!source.jobPublishPage.includes('title="请先完成企业认证"')) {
+if (!source.jobPublishPage.includes('title={enterpriseJobCertificationRequiredMessage}')) {
   violations.push('job-publish-page.tsx must keep direct publish certification copy "请先完成企业认证".');
+}
+
+for (const [name, content] of [
+  ['jobs-management-board.tsx', source.jobsBoard],
+  ['job-publish-page.tsx', source.jobPublishPage],
+]) {
+  if (!content.includes('resolveEnterpriseJobCertificationGate')) {
+    violations.push(`${name} must keep job publish gate sourced from company onboarding adapter.`);
+  }
 }
 
 for (const [name, content] of [

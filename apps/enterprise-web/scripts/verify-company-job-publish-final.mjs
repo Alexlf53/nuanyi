@@ -72,7 +72,7 @@ for (const forbiddenToken of [
   }
 }
 
-if (!source.jobsBoard.includes('messageApi.warning(\'请先完成企业认证\')')) {
+if (!source.jobsBoard.includes('messageApi.warning(enterpriseJobCertificationRequiredMessage)')) {
   violations.push('jobs-management-board.tsx must keep publish entry auth interception copy "请先完成企业认证".');
 }
 
@@ -86,7 +86,7 @@ if (source.jobsBoard.includes('setEditorOpen(') || source.jobsBoard.includes('<J
 
 for (const requiredToken of [
   'Result',
-  'title="请先完成企业认证"',
+  'title={enterpriseJobCertificationRequiredMessage}',
   '<Link href="/company">去企业认证</Link>',
   'JobAddressPickerDialogs',
   '请选择工作地址',
@@ -192,6 +192,21 @@ for (const requiredToken of [
 
 if (!source.typecheck.includes('请先完成企业认证')) {
   violations.push('jobs-management-board.typecheck.ts must keep auth interception copy typecheck.');
+}
+
+for (const [name, content] of [
+  ['jobs-management-board.tsx', source.jobsBoard],
+  ['job-publish-page.tsx', source.publishPage],
+]) {
+  for (const requiredToken of [
+    'resolveEnterpriseJobCertificationGate',
+    'enterpriseJobCertificationRequiredMessage',
+    'certificationGateLoading',
+  ]) {
+    if (!content.includes(requiredToken)) {
+      violations.push(`${name} must keep real company onboarding certification gate token "${requiredToken}".`);
+    }
+  }
 }
 
 if (violations.length > 0) {

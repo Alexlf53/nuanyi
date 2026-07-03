@@ -97,8 +97,17 @@ if (source.jobsBoard.includes('setEditorOpen(') || source.jobsBoard.includes('<J
   violations.push('jobs-management-board.tsx must not restore publish/edit drawer form flow.');
 }
 
-if (!source.jobsBoard.includes('messageApi.warning(\'请先完成企业认证\')')) {
+if (!source.jobsBoard.includes('messageApi.warning(enterpriseJobCertificationRequiredMessage)')) {
   violations.push('jobs-management-board.tsx must keep publish entry certification interception copy.');
+}
+
+for (const [name, content] of [
+  ['jobs-management-board.tsx', source.jobsBoard],
+  ['job-publish-page.tsx', source.publishPage],
+]) {
+  if (!content.includes('resolveEnterpriseJobCertificationGate')) {
+    violations.push(`${name} must keep publishing certification gate sourced from company onboarding adapter.`);
+  }
 }
 
 if (violations.length > 0) {

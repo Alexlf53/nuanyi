@@ -26,7 +26,10 @@ import {
   type EnterpriseJobAddressCreateValues,
   type EnterpriseJobAddressOption,
 } from './job-publish-address-book';
-import { canManageEnterpriseJobs } from './job-management-auth';
+import {
+  enterpriseJobCertificationRequiredMessage,
+  resolveEnterpriseJobCertificationGate,
+} from './job-management-auth';
 import {
   JobEditorFormContent,
 } from '../jobs-management-board.dialogs';
@@ -53,7 +56,8 @@ export function EnterpriseJobPublishPage(input: {
     () => createEnterpriseJobSessionContext(input.session),
     [input.session],
   );
-  const canManageJobs = canManageEnterpriseJobs(input.session);
+  const [canManageJobs, setCanManageJobs] = useState(false);
+  const [certificationGateLoading, setCertificationGateLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(input.mode === 'edit');
   const [loadErrorMessage, setLoadErrorMessage] = useState<string>();
@@ -67,6 +71,31 @@ export function EnterpriseJobPublishPage(input: {
   const [selectedAddress, setSelectedAddress] = useState<EnterpriseJobAddressOption | undefined>(
     createDefaultEnterpriseJobAddress(),
   );
+
+  useEffect(() => {
+    let ignore = false;
+
+    void resolveEnterpriseJobCertificationGate(input.session)
+      .then((gate) => {
+        if (!ignore) {
+          setCanManageJobs(gate.canManageJobs);
+        }
+      })
+      .catch(() => {
+        if (!ignore) {
+          setCanManageJobs(false);
+        }
+      })
+      .finally(() => {
+        if (!ignore) {
+          setCertificationGateLoading(false);
+        }
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [input.session]);
 
   useEffect(() => {
     if (salaryNegotiable) {
@@ -86,6 +115,14 @@ export function EnterpriseJobPublishPage(input: {
   }, [editorForm, salaryNegotiable]);
 
   useEffect(() => {
+    if (certificationGateLoading) {
+      return;
+    }
+
+    if (!canManageJobs) {
+      return;
+    }
+
     if (input.mode !== 'edit' || !input.jobId) {
       editorForm.setFieldsValue({
         jobId: undefined,
@@ -146,7 +183,7 @@ export function EnterpriseJobPublishPage(input: {
     return () => {
       ignore = true;
     };
-  }, [editorForm, input.jobId, input.mode, sessionContext]);
+  }, [canManageJobs, certificationGateLoading, editorForm, input.jobId, input.mode, sessionContext]);
 
   function applyAddress(address: EnterpriseJobAddressOption) {
     setSelectedAddress(address);
@@ -203,8 +240,8 @@ export function EnterpriseJobPublishPage(input: {
 
   async function handleSaveDraft() {
     try {
-      if (!canManageJobs) {
-        messageApi.warning('请先完成企业认证');
+      if (certificationGateLoading || !canManageJobs) {
+        messageApi.warning(enterpriseJobCertificationRequiredMessage);
         return;
       }
 
@@ -225,8 +262,8 @@ export function EnterpriseJobPublishPage(input: {
 
   async function handleSubmitReview() {
     try {
-      if (!canManageJobs) {
-        messageApi.warning('请先完成企业认证');
+      if (certificationGateLoading || !canManageJobs) {
+        messageApi.warning(enterpriseJobCertificationRequiredMessage);
         return;
       }
 
@@ -260,14 +297,14 @@ export function EnterpriseJobPublishPage(input: {
     }
   }
 
-  if (!canManageJobs) {
+  if (!certificationGateLoading && !canManageJobs) {
     return (
       <>
         {messageContextHolder}
         <Card>
           <Result
             status="warning"
-            title="请先完成企业认证"
+            title={enterpriseJobCertificationRequiredMessage}
             extra={(
               <Space>
                 <Button onClick={() => router.push('/jobs')}>返回职位列表</Button>
@@ -299,7 +336,7 @@ export function EnterpriseJobPublishPage(input: {
         </Card>
 
         <Card>
-          {loading ? null : loadErrorMessage ? (
+          {certificationGateLoading || loading ? null : loadErrorMessage ? (
             <Empty
               description={loadErrorMessage}
               image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -323,7 +360,7 @@ export function EnterpriseJobPublishPage(input: {
           )}
         </Card>
 
-        {!loading && !loadErrorMessage ? (
+        {!certificationGateLoading && !loading && !loadErrorMessage ? (
           <>
             <div className="enterprise-sticky-actions-spacer" aria-hidden="true" />
             <div className="enterprise-sticky-actions">

@@ -53,15 +53,26 @@ if (!source.enterpriseProtection.includes('hasEnterprisePermission(session, requ
   violations.push('enterprise-protection.ts must keep route access delegated to shared-kernel permissions.');
 }
 
-if (!source.jobAuth.includes('session.company.authStatus === CompanyAuthStatus.Approved')) {
-  violations.push('job-management-auth.ts must keep job management auth derived from company certification status.');
+for (const requiredToken of [
+  'getCurrentCompanyOnboarding',
+  'createCompanyOnboardingSessionContext',
+  'canManageEnterpriseJobsFromOnboardingState',
+  'enterpriseJobCertificationRequiredMessage',
+]) {
+  if (!source.jobAuth.includes(requiredToken)) {
+    violations.push(`job-management-auth.ts must keep certification gate derived from onboarding adapter token "${requiredToken}".`);
+  }
 }
 
-if (!source.jobsBoard.includes('messageApi.warning(\'请先完成企业认证\')')) {
+if (source.jobAuth.includes('session.company.authStatus === CompanyAuthStatus.Approved')) {
+  violations.push('job-management-auth.ts must not use the development session authStatus as the job publish gate.');
+}
+
+if (!source.jobsBoard.includes('messageApi.warning(enterpriseJobCertificationRequiredMessage)')) {
   violations.push('jobs-management-board.tsx must keep publish entry certification block copy "请先完成企业认证".');
 }
 
-if (!source.jobPublishPage.includes('title="请先完成企业认证"')) {
+if (!source.jobPublishPage.includes('title={enterpriseJobCertificationRequiredMessage}')) {
   violations.push('job-publish-page.tsx must keep direct-page certification block copy "请先完成企业认证".');
 }
 
