@@ -24,7 +24,17 @@ curl -sS http://127.0.0.1:3001/api/v1/health
 }
 ```
 
-4. 如需写入演示数据，显式设置：
+4. 明确 persistence mode。默认可使用 auto；验收真实持久化建议显式 prisma；本地纯内存联调可显式 memory：
+
+```bash
+NUNYI_API_PERSISTENCE_MODE=auto
+NUNYI_API_PERSISTENCE_MODE=memory
+NUNYI_API_PERSISTENCE_MODE=prisma
+```
+
+`prisma` 模式下缺 `DATABASE_URL` 或 Prisma delegates 不完整时不能静默 fallback 到 memory。`memory` 只用于 dev/test，不代表真实持久化验收。
+
+5. 如需写入演示数据，显式设置：
 
 ```bash
 NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION=1
@@ -98,6 +108,15 @@ GET /api/v1/miniapp/disability-certification/current
 GET /api/v1/admin/disability-certification-audit-tasks
 ```
 
+分页边界 smoke：
+
+```text
+GET /api/v1/admin/disability-certification-audit-tasks?page=1&pageSize=20
+GET /api/v1/admin/disability-certification-audit-tasks?page=1&pageSize=101
+```
+
+`pageSize=101` 预期返回结构化 400，错误 code 为 `DISABILITY_CERTIFICATION_INVALID_QUERY`。
+
 平台审核详情：
 
 ```text
@@ -138,6 +157,49 @@ GET /api/v1/admin/disability-certification-audit-tasks/disability-certification-
 4. review 只允许 pending 态；重复审核返回结构化 409。
 5. logs/status-history 包含提交和审核记录。
 6. 响应材料只包含展示元数据和 URL，不返回 object key、signed URL、secret、内部存储路径。
+7. 平台审核列表分页必须有边界：`page/pageSize` 非整数、`<=0` 或 `pageSize>100` 返回结构化 400，不允许无界响应撑爆前端。
+
+## 简历/线索关键合同
+
+残疾证验收不能回退简历 MVP 状态口径。合入前可运行：
+
+```bash
+pnpm --filter @nuanyi/api exec tsx test/resume-mvp-freeze-boundary-guard.test.ts
+pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts
+```
+
+关键合同：
+
+- `DeliveryLeadStatus.PendingAssignment`
+- `DeliveryLeadStatus.PendingFollow`
+- `DeliveryLeadStatus.Following`
+- `DeliveryLeadStatus.Completed`
+
+平台投递线索池主状态仍只允许上述四态。`continue_processing` 仅历史兼容，不是当前写目标；`no_show/爽约` 不进入面试状态机；平台线索池状态不得进入小程序/企业端用户态。
+
+## 后续真实上传/RBAC/OSS 模块拆分
+
+以下任务可并行开独立分支，避免混进残疾证 smoke 或列表 contract：
+
+1. `API-RBAC-SESSION-SEAM-01`
+   - 输入：现有 miniapp/admin 临时 header、`AdminSessionService`、shared-kernel 权限占位。
+   - 输出：平台 admin session、求职者 session 与权限码接入；保留明确 dev/test fallback。
+   - 验证：残疾证 miniapp/admin contract、错误 shape、API test/typecheck/lint/build。
+   - 文件范围：`apps/api/src/modules/foundation/auth/*`、残疾证 miniapp/admin app service、shared-kernel 权限说明、API handoff。
+2. `API-OSS-SAFE-MATERIAL-URL-SEAM-01`
+   - 输入：当前 material DTO、fileUrl 占位、Prisma 私有存储字段。
+   - 输出：真实对象存储安全 URL seam；DTO 仍禁止 object key、签名参数、secret、内部路径泄露。
+   - 验证：材料 DTO 安全 contract、production guard、smoke runner、API test/typecheck/lint/build。
+   - 文件范围：`apps/api/src/modules/foundation/files/*` 或等价 file seam、残疾证 material mapper/repository、API handoff。
+3. `API-FOUNDATION-AUDIT-LOG-SEAM-01`
+   - 输入：现有 statusHistory/operationLogs、`actor/action/from/to/reason/source`。
+   - 输出：审核动作写入 foundation audit-log；平台详情日志/状态历史 DTO 兼容。
+   - 验证：审核通过/驳回 contract、日志/状态历史顺序、foundation diagnostics/health、API test/typecheck/lint/build。
+   - 文件范围：`apps/api/src/modules/foundation/audit-log/*` 或等价 audit seam、残疾证 review/submit 写路径、API handoff。
+4. `API-DISABILITY-CERTIFICATION-PRISMA-COUNT-01`
+   - 输入：当前 list 过滤口径、repository port、Prisma application/material/history/log schema。
+   - 输出：平台 tasks 列表 where/skip/take/count/groupBy 下推；`statusCounts` 仍按 keyword/type/level/date 后统计，items 再应用 status + pagination。
+   - 验证：audit contract、Prisma runtime contract、production guard、API test/typecheck/lint/build、Prisma validate。
 
 ## 常见排查
 
@@ -148,6 +210,7 @@ GET /api/v1/admin/disability-certification-audit-tasks/disability-certification-
 - 小程序提交材料缺 `fileName/fileUrl`。
 - 材料 URL 携带 `objectKey/signature/secret` 等敏感 query。
 - 平台列表传入不支持的审核状态，例如 `third_party_pending`。
+- 平台列表 `page/pageSize` 非整数、`<=0` 或 `pageSize>100`。
 - 驳回审核缺少 `rejectReason` 或原因超过 100 字。
 
 预期错误 shape：

@@ -174,6 +174,17 @@ function runSmokeDocGuard() {
     'DISABILITY_CERTIFICATION_INVALID_SUBMISSION',
     'DISABILITY_CERTIFICATION_AUDIT_TASK_NOT_FOUND',
     'DISABILITY_CERTIFICATION_TERMINAL_AUDIT_TASK',
+    'GET /api/v1/admin/disability-certification-audit-tasks?page=1&pageSize=101',
+    'DISABILITY_CERTIFICATION_INVALID_QUERY',
+    'NUNYI_API_PERSISTENCE_MODE=auto',
+    'NUNYI_API_PERSISTENCE_MODE=memory',
+    'NUNYI_API_PERSISTENCE_MODE=prisma',
+    'pnpm --filter @nuanyi/api exec tsx test/resume-mvp-freeze-boundary-guard.test.ts',
+    'DeliveryLeadStatus.PendingAssignment',
+    'API-RBAC-SESSION-SEAM-01',
+    'API-OSS-SAFE-MATERIAL-URL-SEAM-01',
+    'API-FOUNDATION-AUDIT-LOG-SEAM-01',
+    'API-DISABILITY-CERTIFICATION-PRISMA-COUNT-01',
   ]) {
     assert.equal(smokeDoc.includes(expected), true, `Smoke doc should mention ${expected}`);
   }
