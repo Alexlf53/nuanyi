@@ -13,7 +13,8 @@
     "types": ["@dcloudio/types"],
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["src/*"],
+      "@nuanyi/shared-kernel": ["../../packages/shared-kernel/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.vue"]
