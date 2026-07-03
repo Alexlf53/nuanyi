@@ -6,12 +6,14 @@ const disabilityClientSource = readFileSync(
   'utf8',
 );
 const leadPoolClientSource = readFileSync(new URL('../leads/lead-pool-api-client.ts', import.meta.url), 'utf8');
+const jobAuditClientSource = readFileSync(new URL('../audit/job-audit-client.ts', import.meta.url), 'utf8');
 const leadPoolActionApiSource = readFileSync(new URL('../leads/lead-pool-action-api.ts', import.meta.url), 'utf8');
 const disabilityPageSource = readFileSync(
   new URL('../audit/disability-certification-audit-page.tsx', import.meta.url),
   'utf8',
 );
 const leadsPageSource = readFileSync(new URL('../leads/leads-page.tsx', import.meta.url), 'utf8');
+const jobAuditPageSource = readFileSync(new URL('../audit/job-audit-page.tsx', import.meta.url), 'utf8');
 
 [
   'export function getAdminApiBaseUrl',
@@ -33,6 +35,7 @@ const leadsPageSource = readFileSync(new URL('../leads/leads-page.tsx', import.m
 [
   ['disability certification audit client', disabilityClientSource],
   ['lead pool API client', leadPoolClientSource],
+  ['job audit client', jobAuditClientSource],
 ].forEach(([label, source]) => {
   if (!source.includes('requestAdminJson')) {
     throw new Error(`${label} must use shared requestAdminJson.`);
@@ -63,6 +66,10 @@ if (!leadPoolClientSource.includes('new LeadPoolApiError(message, status)')) {
   throw new Error('Lead pool client must keep its domain error class through shared client.');
 }
 
+if (!jobAuditClientSource.includes('new JobAuditApiError(message, status)')) {
+  throw new Error('Job audit client must keep its domain error class through shared client.');
+}
+
 if (!leadPoolActionApiSource.includes('requestJson<ApplicationLeadDto>')) {
   throw new Error('Lead pool write actions must continue through lead-pool-api-client requestJson.');
 }
@@ -70,6 +77,7 @@ if (!leadPoolActionApiSource.includes('requestJson<ApplicationLeadDto>')) {
 [
   ['disability certification page', disabilityPageSource],
   ['lead pool page', leadsPageSource],
+  ['job audit page', jobAuditPageSource],
 ].forEach(([label, source]) => {
   if (source.includes('fetch(') || source.includes('/api/v1')) {
     throw new Error(`${label} must not fetch directly; API access belongs to adapters.`);
@@ -77,10 +85,9 @@ if (!leadPoolActionApiSource.includes('requestJson<ApplicationLeadDto>')) {
 });
 
 const legacyApiClientCopies = [
-  'apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts',
   'apps/admin-web/src/features/platform-pages/audit/company-onboarding-api.ts',
 ] as const;
 
-if (legacyApiClientCopies.length !== 2) {
+if (legacyApiClientCopies.length !== 1) {
   throw new Error('Legacy admin API client copy list must stay explicit until migrated.');
 }

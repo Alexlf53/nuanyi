@@ -135,7 +135,7 @@ export function useCompanyOnboardingFlow({
   };
 
   function handleApprovedEdit() {
-    // Editing an approved profile should create a backend review record once the real workflow is connected.
+    // Editing an approved profile should create a backend review record once the connected workflow is active.
     setUiMode('editing');
     setLicenseUploaded(onboardingState.formValues.licenseUploaded);
     setLogoUploaded(onboardingState.formValues.logoUploaded);
