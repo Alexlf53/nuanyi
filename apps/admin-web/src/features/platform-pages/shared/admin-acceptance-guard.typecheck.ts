@@ -9,7 +9,9 @@ import {
 } from '../leads/lead-pool-api';
 import {
   DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT,
+  DISABILITY_CERTIFICATION_AUDIT_REAL_API_CONTRACT,
   DISABILITY_CERTIFICATION_AUDIT_SOURCE,
+  disabilityCertificationAuditApiEndpoints,
 } from '../audit/disability-certification-audit-api';
 import {
   adminAuditShellCandidatePages,
@@ -181,32 +183,31 @@ if (isResumeMatchingSlaOverdue(ApplicationStatus.InterviewInvited, 72)) {
   throw new Error('Acceptance guard: interview invited must not trigger resume matching SLA red rule.');
 }
 
-if (DISABILITY_CERTIFICATION_AUDIT_SOURCE !== 'mock_shell') {
-  throw new Error('Acceptance guard: disability certification audit must remain mock_shell until real API contract lands.');
+if (DISABILITY_CERTIFICATION_AUDIT_SOURCE !== 'api') {
+  throw new Error('Acceptance guard: disability certification audit must prefer real API after contract lands.');
 }
 
 [
-  'pending_shared_kernel_contract',
-  'pending_api_contract',
-  'pending_rbac_contract',
-  'pending_file_contract',
-  'pending_log_contract',
+  'GET /api/v1/admin/disability-certification-audit-tasks',
+  'GET /api/v1/admin/disability-certification-audit-tasks/:auditTaskId',
+  'POST /api/v1/admin/disability-certification-audit-tasks/:auditTaskId/reviews',
+  'GET /api/v1/admin/disability-certification-audit-tasks/:auditTaskId/logs',
+  'GET /api/v1/admin/disability-certification-audit-tasks/:auditTaskId/status-history',
 ].forEach((requiredToken) => {
-  if (!JSON.stringify(DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT).includes(requiredToken)) {
-    throw new Error(`Acceptance guard: disability certification pending token is missing: ${requiredToken}`);
+  if (
+    !JSON.stringify(DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT).includes(requiredToken) ||
+    !JSON.stringify(DISABILITY_CERTIFICATION_AUDIT_REAL_API_CONTRACT).includes(requiredToken) ||
+    !JSON.stringify(disabilityCertificationAuditApiEndpoints).includes(requiredToken)
+  ) {
+    throw new Error(`Acceptance guard: disability certification real API token is missing: ${requiredToken}`);
   }
 });
 
 [
-  '/api/v1',
-  'GET /',
-  'POST /',
   'permissionCode',
   'PermissionCode',
   'canApprove',
   'canReject',
-  'materialFileUrl',
-  'identityProofFileUrl',
 ].forEach((forbiddenToken) => {
   if (
     disabilityCertificationAuditPageSource.includes(forbiddenToken) ||
@@ -217,10 +218,24 @@ if (DISABILITY_CERTIFICATION_AUDIT_SOURCE !== 'mock_shell') {
 });
 
 [
-  '待 API 接入',
+  'disabilityCertificationAuditApi.logDetail',
+  'ReviewLogDrawer',
+  'getSafeDisabilityCertificationAuditErrorMessage',
 ].forEach((requiredCopy) => {
   if (!disabilityCertificationAuditPageSource.includes(requiredCopy)) {
-    throw new Error(`Acceptance guard: disability certification pending copy is missing: ${requiredCopy}`);
+    throw new Error(`Acceptance guard: disability certification real API page token is missing: ${requiredCopy}`);
+  }
+});
+
+[
+  'DisabilityCertificationAuditListItemDto',
+  'DisabilityCertificationAuditDetailDto',
+  'DisabilityCertificationAuditLogsDto',
+  'DisabilityCertificationAuditStatusHistoryDto',
+  "process.env.NODE_ENV !== 'production'",
+].forEach((requiredToken) => {
+  if (!disabilityCertificationAuditAdapterSource.includes(requiredToken)) {
+    throw new Error(`Acceptance guard: disability certification adapter token is missing: ${requiredToken}`);
   }
 });
 

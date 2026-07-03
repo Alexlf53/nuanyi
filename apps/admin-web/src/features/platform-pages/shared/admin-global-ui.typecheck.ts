@@ -1,0 +1,120 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const projectRoot = process.cwd();
+const globalCss = readFileSync(join(projectRoot, 'src/app/globals.css'), 'utf8');
+
+const sourceFiles = {
+  dashboard: 'src/features/platform-pages/dashboard/dashboard-page.tsx',
+  companyAudit: 'src/features/platform-pages/audit/company-audit-table.tsx',
+  companyAuditPage: 'src/features/platform-pages/audit/audit-page.tsx',
+  jobAudit: 'src/features/platform-pages/audit/job-audit-table.tsx',
+  jobAuditPage: 'src/features/platform-pages/audit/job-audit-page.tsx',
+  disabilityAuditPage: 'src/features/platform-pages/audit/disability-certification-audit-page.tsx',
+  leadsPage: 'src/features/platform-pages/leads/leads-page.tsx',
+  leadActions: 'src/features/platform-pages/leads/lead-pool-action-renderer.tsx',
+  riskPage: 'src/features/platform-pages/risk/risk-page.tsx',
+  rolesPage: 'src/features/platform-pages/settings/roles-page.tsx',
+  logsPage: 'src/features/platform-pages/settings/logs-page.tsx',
+  configsPage: 'src/features/platform-pages/settings/configs-page.tsx',
+} as const;
+
+const sources = Object.fromEntries(
+  Object.entries(sourceFiles).map(([key, file]) => [key, readFileSync(join(projectRoot, file), 'utf8')]),
+) as Record<keyof typeof sourceFiles, string>;
+
+[
+  '.admin-filter-form',
+  '.admin-list-filter-row',
+  '.admin-filter-actions',
+  '.admin-lead-filter-grid',
+  '.admin-lead-filter-actions',
+  'display: flex',
+  'flex-wrap: wrap',
+  'justify-content: flex-end',
+  'clamp(220px, 30vw, 420px)',
+  'clamp(180px, 19vw, 300px)',
+].forEach((token) => {
+  if (!globalCss.includes(token)) {
+    throw new Error(`Global responsive filter layout is missing: ${token}`);
+  }
+});
+
+[
+  'grid-template-columns: repeat(3, minmax(180px, 1fr))',
+  'grid-template-columns: repeat(4, minmax(180px, 1fr))',
+  'grid-template-columns: repeat(auto-fit',
+].forEach((forbiddenToken) => {
+  if (globalCss.includes(forbiddenToken)) {
+    throw new Error(`Global filter layout must not use stretch-prone grid columns: ${forbiddenToken}`);
+  }
+});
+
+[
+  'companyAuditPage',
+  'jobAuditPage',
+  'disabilityAuditPage',
+  'leadsPage',
+].forEach((key) => {
+  const source = sources[key as keyof typeof sources];
+  const filterToken = source.includes('admin-list-filter-row') ? 'admin-list-filter-row' : 'admin-lead-filter-grid';
+  const tabToken = source.includes('<AdminStatusTabs') ? '<AdminStatusTabs' : '<Tabs';
+
+  if (!source.includes('admin-filter-section-card') || !source.includes(filterToken)) {
+    throw new Error(`${key} must render filters in the shared responsive filter section.`);
+  }
+
+  if (source.indexOf(filterToken) > source.indexOf(tabToken)) {
+    throw new Error(`${key} must keep search filters above tabs.`);
+  }
+});
+
+[
+  'riskPage',
+  'rolesPage',
+  'logsPage',
+  'configsPage',
+].forEach((key) => {
+  const source = sources[key as keyof typeof sources];
+
+  if (!source.includes('FilterCard') || !source.includes('admin-filter-actions')) {
+    throw new Error(`${key} must use FilterCard and shared responsive filter actions.`);
+  }
+});
+
+[
+  'dashboard',
+  'companyAudit',
+  'jobAudit',
+  'disabilityAuditPage',
+  'leadActions',
+  'riskPage',
+  'rolesPage',
+  'logsPage',
+  'configsPage',
+].forEach((key) => {
+  const source = sources[key as keyof typeof sources];
+
+  if (!source.includes('AdminTableActionRow')) {
+    throw new Error(`${key} table action area must use AdminTableActionRow.`);
+  }
+
+  if (source.includes(' icon={') && source.includes('title: \'操作\'')) {
+    throw new Error(`${key} table action buttons must not render icons.`);
+  }
+});
+
+[
+  sources.companyAudit,
+  sources.jobAudit,
+  sources.disabilityAuditPage,
+  sources.leadActions,
+].forEach((source, index) => {
+  if (!source.includes('danger')) {
+    throw new Error(`Action source ${index + 1} must keep dangerous terminal/reject actions visually red.`);
+  }
+});
+
+if (!globalCss.includes('.admin-table-actions .ant-space-item') || !globalCss.includes('flex: 0 0 52px')) {
+  throw new Error('AdminTableActionRow must keep fixed two-action row sizing.');
+}
