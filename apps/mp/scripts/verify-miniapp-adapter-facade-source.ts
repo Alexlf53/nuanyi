@@ -92,7 +92,7 @@ assert.match(interviewAdapterSource, /mergeInterviewRecordsFromApi\(\[detailInte
 assert.match(messageAdapterSource, /createInterviewMessageFromApi[\s\S]*loadMessagesWithState/, 'message adapter must own message facade');
 assert.match(profileAdapterSource, /getProfileOverview/, 'profile adapter must own profile overview facade');
 assert.match(resumeAdapterSource, /fetchMiniappCurrentResume[\s\S]*saveMiniappCurrentResume/, 'resume adapter must own current resume facade');
-assert.match(disabilityCertificationAdapterSource, /getDisabilityCertificationPendingView/, 'disability certification adapter must own pending certification view facade');
+assert.match(disabilityCertificationAdapterSource, /getDisabilityCertificationPendingView[\s\S]*loadDisabilityCertificationView[\s\S]*submitDisabilityCertification/, 'disability certification adapter must own certification read and submit facade');
 assert.match(migratedPagesSource, /@\/adapters\/job-adapter/, 'job pages must import job facade directly');
 assert.match(migratedPagesSource, /@\/adapters\/application-adapter/, 'application pages must import application facade directly');
 assert.match(migratedPagesSource, /@\/adapters\/interview-adapter/, 'application detail must import interview action facade directly');

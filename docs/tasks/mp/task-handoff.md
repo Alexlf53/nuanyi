@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `feat/mp-disability-cert-entry-ready-20260703` |
-| 当前主线 | 小程序残疾人认证入口准备 |
-| 当前任务 | `MP-DISABILITY-CERTIFICATION-ENTRY-READY-01` |
-| 任务状态 | 已完成：从本地最新 `main` 基线新建残疾人认证入口准备分支；巡检并增强“我的”页残疾人认证入口、投递前置和消息触点，统一进入 `pages/certification/disability` 待接入说明页；新增 pending view model/fixture 和 `disability-certification-adapter`，页面只展示认证价值、后续资料清单、隐私提示和等待契约清单，不上传材料、不展示审核进度、不伪造成功状态；请求仍集中在 adapter/navigation 边界，页面不直连 API；已补 source guard 覆盖 route、adapter、页面文案、无真实 endpoint/材料 URL/平台线索池状态/no-show 口径；完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
+| 当前分支 | `feat/mp-disability-certification-api-ready-20260703` |
+| 当前主线 | 小程序残疾人认证 API 接入壳准备 |
+| 当前任务 | `MP-DISABILITY-CERTIFICATION-API-READY-02` |
+| 任务状态 | 已完成：从本地最新 `main` `f435ce9` 新建分支；确认当前 main 只有 shared-kernel 通用 `AuditStatus/AuditType.DisabilityCertificate` 和简历残疾信息字段，尚无小程序求职者侧残疾认证详情/提交 DTO 或 controller；本轮未拼不存在 endpoint，新增 `miniapp-disability-certification-api` / mapper 接入壳，`disability-certification-adapter` 统一承接 read/submit seam；认证页改为加载 adapter view model，预留未提交/待审核/已通过/已驳回四类展示容器，当前仍以 `contract_pending` 待接入态展示；提交动作只经 adapter 返回安全中文提示，不上传材料、不伪造成功；已增强 source guard 覆盖 adapter seam、mapper、页面容器、无真实 endpoint/材料 URL/object key/敏感字段；完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过；未触碰 API/shared-kernel/企业端/平台端/Prisma/根依赖 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序残疾人认证入口/页面边界准备；不接残疾人认证真实 API，不上传材料，不展示审核进度，不新增/删除状态枚举。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序残疾人认证 API-ready 接入壳和页面展示容器；不连接不存在的 endpoint，不上传材料，不伪造审核状态，不新增/删除共享状态枚举。
 
 小程序后续继续遵守：
 
@@ -33,6 +33,121 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-DISABILITY-CERTIFICATION-API-READY-02 残疾人认证 API-ready 接入壳
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+在上一刀入口准备已合入 main 后，从本地最新 `main` `f435ce9` 新建分支 `feat/mp-disability-certification-api-ready-20260703`，把小程序残疾人认证页从 pending 占位推进到“可接真实 API”的结构。
+
+契约巡检结论：
+
+1. 当前 main 有 shared-kernel 通用 `AuditStatus`、`AuditType.DisabilityCertificate` 和 audit meta。
+2. 当前 main 有简历 `disabilityInfo` 只读/保存字段，但它不是残疾认证详情/提交契约。
+3. 当前 main 没有小程序求职者侧残疾认证详情 DTO、提交 DTO、controller 或 miniapp BFF module 注册。
+4. 本轮因此不拼接任何 `/api/v1/miniapp/...disability/certification/certificate/auth` 路径，不调用真实认证 API。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 页面不得直接 `uni.request` 或拼 `/api/v1`。
+3. 状态/字段以 API/shared-kernel 契约为准；未合入前仅保留 `contract_pending` 待接入态。
+4. 不上传真实材料、不伪造提交成功、不伪造审核通过。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/miniapp-disability-certification-mapper.ts`
+   - 新增 DTO-to-view-model mapper seam。
+   - 兼容输入只保留 shared-kernel 已有通用 audit 状态值和 `contract_pending` 本地待接入态；不自造 `not_submitted` API 状态枚举。
+   - 输出页面 view model：状态 badge、状态来源、四类展示容器、材料清单、禁用提交文案。
+2. `apps/mp/src/adapters/miniapp-disability-certification-api.ts`
+   - 新增 API client seam。
+   - 当前因 main 未有 miniapp 认证契约，`fetchMiniappDisabilityCertification` 只返回 `contract_pending` 映射结果。
+   - `submitMiniappDisabilityCertification` 返回 `{ available: false, reason: 'contract_pending' }` 和安全中文提示。
+3. `apps/mp/src/adapters/disability-certification-adapter.ts`
+   - 从单一 pending getter 扩展为 `getDisabilityCertificationPendingView`、`loadDisabilityCertificationView`、`submitDisabilityCertification`。
+   - 页面只消费 adapter facade，不直接接触 API seam。
+4. `apps/mp/src/pages/certification/disability.vue`
+   - 改为 `onLoad` 读取 adapter view model。
+   - 新增“认证进度”四类展示容器：未提交、待审核、已通过、已驳回。
+   - 当前 active 仍由 `contract_pending` 落在未提交/待接入说明，提交按钮只提示“认证资料提交待平台接口接入”。
+   - 保留大字模式、文字说明、材料清单和隐私提示，不只靠颜色表达状态。
+5. `apps/mp/src/adapters/fixtures/disability-certification.fixture.ts`
+   - 更新 pending fixture 为 API-ready view model，集中维护状态容器、材料项和待接入提示。
+6. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 增强 guard：检查 API seam、mapper seam、页面读取 adapter、四类容器、禁止真实 endpoint、禁止 OSS/object key/材料 URL、禁止假成功。
+7. `apps/mp/scripts/verify-miniapp-adapter-facade-source.ts`
+   - 同步 guard，要求 `disability-certification-adapter` 暴露 read/submit facade。
+
+未触碰：
+
+```text
+apps/api
+apps/enterprise-web
+apps/admin-web
+packages/shared-kernel
+prisma
+根依赖
+lockfile
+```
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+`build` / `build:mp-weixin` 仍有 uni 统计 2.0 和 Sass legacy JS API deprecation warning，未阻断。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 10:19:32 CST
+```
+
+### 4. 风险和后续
+
+P0 阻断：
+
+```text
+暂无。
+```
+
+等待 API/shared-kernel 契约：
+
+1. 小程序求职者侧当前认证详情 DTO。
+2. 小程序求职者侧认证提交 DTO 和 endpoint。
+3. 材料上传/访问/脱敏字段，尤其不能向小程序返回 OSS object key 或私有 URL。
+4. 审核结果、驳回原因、重新提交规则。
+5. 权限、操作日志、状态历史和结构化错误码。
+
+后续接入点：
+
+1. `miniapp-disability-certification-api.ts`：替换 `contract_pending` 返回为真实 `mpRequest`，路径必须等 API 契约合入后再写。
+2. `miniapp-disability-certification-mapper.ts`：将 API DTO 映射到已有 view model；如 shared-kernel 新增求职者侧状态 meta，应改为消费 shared-kernel。
+3. `disability-certification-adapter.ts`：保持页面 facade 不变，真实 read/submit 都从这里出去。
 
 ## MP-DISABILITY-CERTIFICATION-ENTRY-READY-01 残疾人认证入口准备
 

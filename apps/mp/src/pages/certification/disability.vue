@@ -1,13 +1,29 @@
 <script setup lang="ts">
+import { ref } from 'vue';
+import { onLoad } from '@dcloudio/uni-app';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { getDisabilityCertificationPendingView } from '@/adapters/disability-certification-adapter';
+import RuntimeState from '@/components/RuntimeState.vue';
+import {
+  getDisabilityCertificationPendingView,
+  loadDisabilityCertificationView,
+  submitDisabilityCertification
+} from '@/adapters/disability-certification-adapter';
 import { useLargeText } from '@/composables/useLargeText';
 
-const view = getDisabilityCertificationPendingView();
+const view = ref(getDisabilityCertificationPendingView());
+const loading = ref(true);
 const { largeTextEnabled } = useLargeText();
 
-function showPendingToast() {
-  uni.showToast({ title: '认证资料提交待平台接口接入', icon: 'none' });
+onLoad(async () => {
+  loading.value = true;
+  view.value = await loadDisabilityCertificationView();
+  loading.value = false;
+});
+
+async function handleSubmit() {
+  const result = await submitDisabilityCertification();
+
+  uni.showToast({ title: result.message, icon: 'none' });
 }
 </script>
 
@@ -19,16 +35,34 @@ function showPendingToast() {
           <text class="disability-cert-page__eyebrow">账号资质</text>
           <text class="disability-cert-page__title">{{ view.title }}</text>
         </view>
-        <StatusBadge :text="view.statusText" tone="warning" />
+        <StatusBadge :text="view.status.label" :tone="view.status.tone" />
       </view>
       <text class="disability-cert-page__desc">{{ view.description }}</text>
       <text class="disability-cert-page__value">{{ view.valueText }}</text>
+      <text class="disability-cert-page__source">状态来源：{{ view.status.sourceText }}</text>
     </view>
 
-    <view class="disability-cert-page__notice ny-card">
-      <text class="ny-section-title">{{ view.pendingNotice.title }}</text>
-      <text class="disability-cert-page__desc">{{ view.pendingNotice.description }}</text>
+    <RuntimeState v-if="loading" :copy="{ state: 'loading', title: '正在读取认证信息', description: '认证详情接口待接入时会先展示本地占位说明。' }" />
+
+    <view class="disability-cert-page__section ny-card">
+      <text class="ny-section-title">认证进度</text>
+      <view class="disability-cert-page__states">
+        <view
+          v-for="state in view.statePanels"
+          :key="state.id"
+          class="disability-cert-page__state"
+          :class="{ 'disability-cert-page__state--active': state.active }"
+        >
+          <view class="disability-cert-page__state-head">
+            <text class="disability-cert-page__state-title">{{ state.title }}</text>
+            <StatusBadge :text="state.label" :tone="state.tone" />
+          </view>
+          <text class="disability-cert-page__state-desc">{{ state.description }}</text>
+        </view>
+      </view>
     </view>
+
+    <RuntimeState :copy="view.pendingNotice" @action="handleSubmit" />
 
     <view class="disability-cert-page__section ny-card">
       <text class="ny-section-title">后续资料清单</text>
@@ -38,7 +72,7 @@ function showPendingToast() {
             <text class="disability-cert-page__material-title">{{ item.label }}</text>
             <text class="disability-cert-page__material-desc">{{ item.description }}</text>
           </view>
-          <text class="disability-cert-page__material-state">待接入</text>
+          <text class="disability-cert-page__material-state">{{ item.stateText }}</text>
         </view>
       </view>
       <text class="disability-cert-page__hint">{{ view.materialHint }}</text>
@@ -52,7 +86,9 @@ function showPendingToast() {
       <text class="disability-cert-page__hint">{{ view.privacyHint }}</text>
     </view>
 
-    <button class="ny-plain-button disability-cert-page__action" @tap="showPendingToast">{{ view.actionText }}</button>
+    <button class="ny-plain-button disability-cert-page__action" :class="{ 'disability-cert-page__action--disabled': view.actionDisabled }" @tap="handleSubmit">
+      {{ view.actionDisabled ? view.submitUnavailableText : view.actionText }}
+    </button>
   </view>
 </template>
 
@@ -108,6 +144,8 @@ function showPendingToast() {
 .disability-cert-page__desc,
 .disability-cert-page__value,
 .disability-cert-page__hint,
+.disability-cert-page__source,
+.disability-cert-page__state-desc,
 .disability-cert-page__material-desc {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
@@ -117,6 +155,47 @@ function showPendingToast() {
 .disability-cert-page__value {
   color: var(--ny-color-title);
   font-weight: 700;
+}
+
+.disability-cert-page__source {
+  color: var(--ny-color-text-muted);
+}
+
+.disability-cert-page__states {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16rpx;
+}
+
+.disability-cert-page__state {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12rpx;
+  border: 1rpx solid var(--ny-color-border);
+  border-radius: var(--ny-radius-panel);
+  background: var(--ny-color-card-bg);
+  padding: 20rpx;
+}
+
+.disability-cert-page__state--active {
+  border-color: var(--ny-color-warning);
+  background: var(--ny-color-warning-bg);
+}
+
+.disability-cert-page__state-head {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10rpx;
+}
+
+.disability-cert-page__state-title {
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-body-size);
+  font-weight: 900;
+  line-height: var(--ny-font-body-line);
 }
 
 .disability-cert-page__materials {
@@ -178,6 +257,10 @@ function showPendingToast() {
   margin-top: 4rpx;
 }
 
+.disability-cert-page__action--disabled {
+  color: var(--ny-color-text-disabled);
+}
+
 .ny-large-text.disability-cert-page {
   gap: 32rpx;
   padding: 24rpx 32rpx calc(48rpx + env(safe-area-inset-bottom));
@@ -191,7 +274,9 @@ function showPendingToast() {
 }
 
 .ny-large-text.disability-cert-page .disability-cert-page__hero-head,
+.ny-large-text.disability-cert-page .disability-cert-page__states,
 .ny-large-text.disability-cert-page .disability-cert-page__material {
+  display: flex;
   flex-direction: column;
   align-items: flex-start;
 }

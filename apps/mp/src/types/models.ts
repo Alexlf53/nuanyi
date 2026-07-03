@@ -169,22 +169,36 @@ export interface ProfileOverview {
 
 export interface DisabilityCertificationPendingViewModel {
   title: string;
-  statusText: string;
   description: string;
   valueText: string;
   materialHint: string;
   privacyHint: string;
-  pendingNotice: {
-    title: string;
+  status: {
+    key: string;
+    label: string;
+    tone: ApplicationStatusTone;
     description: string;
+    sourceText: string;
   };
+  statePanels: Array<{
+    id: string;
+    title: string;
+    label: string;
+    description: string;
+    tone: ApplicationStatusTone;
+    active: boolean;
+  }>;
+  pendingNotice: RuntimeStateCopy;
   requiredMaterials: Array<{
     id: string;
     label: string;
     description: string;
+    stateText: string;
   }>;
   contractGaps: string[];
   actionText: string;
+  actionDisabled: boolean;
+  submitUnavailableText: string;
 }
 
 export type MockNavigationTarget =
