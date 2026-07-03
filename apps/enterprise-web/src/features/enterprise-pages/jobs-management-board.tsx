@@ -31,7 +31,10 @@ import {
   type EnterpriseJobRecord,
 } from './jobs/job-management-adapter';
 import { EnterpriseCountTabs } from './enterprise-count-tabs';
-import { canManageEnterpriseJobs } from './jobs/job-management-auth';
+import {
+  enterpriseJobCertificationRequiredMessage,
+  resolveEnterpriseJobCertificationGate,
+} from './jobs/job-management-auth';
 import {
   buildEnterpriseJobEditRoute,
   ENTERPRISE_JOB_CREATE_ROUTE,
@@ -74,7 +77,8 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   const [activePublishTab, setActivePublishTab] = useState<JobPublishTabKey>('all');
   const [submittedFilters, setSubmittedFilters] = useState<JobQueryFormValues>(initialQuery);
   const [runningActionKey, setRunningActionKey] = useState<string>();
-  const canManageJobs = canManageEnterpriseJobs(session);
+  const [canManageJobs, setCanManageJobs] = useState(false);
+  const [certificationGateLoading, setCertificationGateLoading] = useState(true);
 
   const filteredJobs = useMemo(
     () => getVisibleJobs(jobs, activePublishTab, submittedFilters),
@@ -136,10 +140,34 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     };
   }, [messageApi, sessionContext]);
 
+  useEffect(() => {
+    let ignore = false;
+
+    void resolveEnterpriseJobCertificationGate(session)
+      .then((gate) => {
+        if (!ignore) {
+          setCanManageJobs(gate.canManageJobs);
+        }
+      })
+      .catch(() => {
+        if (!ignore) {
+          setCanManageJobs(false);
+        }
+      })
+      .finally(() => {
+        if (!ignore) {
+          setCertificationGateLoading(false);
+        }
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [session]);
+
   function openPublishPage() {
-    // Frontend auth status is only an entry guard; backend session validation remains authoritative.
-    if (!canManageJobs) {
-      messageApi.warning('请先完成企业认证');
+    if (certificationGateLoading || !canManageJobs) {
+      messageApi.warning(enterpriseJobCertificationRequiredMessage);
       return;
     }
 
@@ -180,14 +208,19 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
         return;
       } else if (action === 'submit_for_review' && job) {
         setRunningActionKey(nextActionKey);
-        if (!canManageJobs) {
-          messageApi.warning('请先完成企业认证');
+        if (certificationGateLoading || !canManageJobs) {
+          messageApi.warning(enterpriseJobCertificationRequiredMessage);
           return;
         }
 
         await submitEnterpriseJobForReview(job.jobId, sessionContext);
       } else if (action === 'publish' && job) {
         setRunningActionKey(nextActionKey);
+        if (certificationGateLoading || !canManageJobs) {
+          messageApi.warning(enterpriseJobCertificationRequiredMessage);
+          return;
+        }
+
         await publishEnterpriseJob(job.jobId, sessionContext);
       } else if (action === 'unpublish' && job) {
         setRunningActionKey(nextActionKey);
@@ -244,7 +277,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                   className={ENTERPRISE_TAB_ACTION_PRIMARY_CLASS_NAME}
                   type="primary"
                   icon={<PlusOutlined />}
-                  disabled={!apiReady || Boolean(runningActionKey)}
+                  disabled={!apiReady || certificationGateLoading || Boolean(runningActionKey)}
                   onClick={openPublishPage}
                 >
                   发布职位

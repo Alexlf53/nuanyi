@@ -199,9 +199,10 @@ for (const [name, content] of [
 }
 
 for (const requiredToken of [
-  'messageApi.warning(\'请先完成企业认证\')',
+  'messageApi.warning(enterpriseJobCertificationRequiredMessage)',
   'router.push(ENTERPRISE_JOB_CREATE_ROUTE)',
-  'disabled={!apiReady || Boolean(runningActionKey)}',
+  'disabled={!apiReady || certificationGateLoading || Boolean(runningActionKey)}',
+  'resolveEnterpriseJobCertificationGate',
 ]) {
   if (!source.jobsBoard.includes(requiredToken)) {
     violations.push(`jobs-management-board.tsx must keep publish entry smoke token "${requiredToken}".`);
@@ -210,7 +211,8 @@ for (const requiredToken of [
 
 for (const requiredToken of [
   'JobAddressPickerDialogs',
-  'title="请先完成企业认证"',
+  'title={enterpriseJobCertificationRequiredMessage}',
+  'resolveEnterpriseJobCertificationGate',
   'salaryRange: undefined',
   "{ name: ['salaryRange', 'months'], errors: [] }",
 ]) {

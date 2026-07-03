@@ -28,7 +28,7 @@ const source = Object.fromEntries(
 
 const violations = [];
 
-if (!source.jobsBoard.includes('请先完成企业认证')) {
+if (!source.jobsBoard.includes('请先完成企业认证') && !source.jobsBoard.includes('enterpriseJobCertificationRequiredMessage')) {
   violations.push('jobs-management-board.tsx must keep the auth interception copy "请先完成企业认证".');
 }
 
@@ -56,7 +56,8 @@ if (!source.jobsBoard.includes('router.push(buildEnterpriseJobEditRoute(job.jobI
 for (const requiredToken of [
   'JobAddressPickerDialogs',
   '请选择工作地址',
-  '请先完成企业认证',
+  'enterpriseJobCertificationRequiredMessage',
+  'resolveEnterpriseJobCertificationGate',
   'Result',
 ]) {
   if (!source.publishPage.includes(requiredToken)) {

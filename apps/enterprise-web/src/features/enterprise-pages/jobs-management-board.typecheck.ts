@@ -1,10 +1,6 @@
 import {
   CompanyAuthStatus,
-  EnterpriseDataScope,
-  EnterpriseRoleCode,
   JOB_DESCRIPTION_MAX_LENGTH,
-  type EnterpriseSession,
-  enterpriseAdminPermissions,
 } from '@nuanyi/shared-kernel';
 
 import {
@@ -16,7 +12,11 @@ import {
   mapEnterpriseJobDraftInputForTypecheck,
   shouldFallbackToMockJobs,
 } from './jobs/job-management-adapter';
-import { canManageEnterpriseJobs } from './jobs/job-management-auth';
+import {
+  canManageEnterpriseJobsFromOnboardingState,
+  enterpriseJobCertificationRequiredMessage,
+} from './jobs/job-management-auth';
+import { emptyCompanyOnboardingFormValues } from './company/company-onboarding-constants';
 import {
   buildEnterpriseJobEditRoute,
   ENTERPRISE_JOB_CREATE_ROUTE,
@@ -95,7 +95,10 @@ if (buildEnterpriseJobEditRoute('job-1') !== '/jobs/job-1/edit') {
 
 const enterpriseJobAuthInterceptCopy = '请先完成企业认证';
 
-if (enterpriseJobAuthInterceptCopy !== '请先完成企业认证') {
+if (
+  enterpriseJobAuthInterceptCopy !== '请先完成企业认证'
+  || enterpriseJobCertificationRequiredMessage !== '请先完成企业认证'
+) {
   throw new Error('Enterprise job auth interception copy must stay as 请先完成企业认证.');
 }
 
@@ -119,31 +122,29 @@ if (canDeleteEnterpriseJobRecord({ auditStatus: 'approved', publishStatus: 'publ
   throw new Error('Published jobs must not be deletable.');
 }
 
-function createSession(authStatus: CompanyAuthStatus): EnterpriseSession {
-  return {
-    account: {
-      id: 'account-typecheck',
-      name: '类型检查账号',
-      phone: '13800000000',
+function createCompanyOnboardingGate(status: CompanyAuthStatus) {
+  return canManageEnterpriseJobsFromOnboardingState({
+    formValues: emptyCompanyOnboardingFormValues,
+    review: {
+      status,
     },
-    company: {
-      id: 'company-typecheck',
-      name: '类型检查企业',
-      shortName: '类型检查',
-      authStatus,
+    auditFlags: {
+      enableThirdPartyVerification: false,
+      enablePlatformAudit: true,
     },
-    roles: [EnterpriseRoleCode.Admin],
-    permissions: [...enterpriseAdminPermissions],
-    dataScope: EnterpriseDataScope.Company,
-  };
+  });
 }
 
-if (!canManageEnterpriseJobs(createSession(CompanyAuthStatus.Approved))) {
-  throw new Error('Approved companies must be able to enter job publishing.');
+const approvedGate = createCompanyOnboardingGate(CompanyAuthStatus.Approved);
+
+if (!approvedGate.canManageJobs) {
+  throw new Error('Approved onboarding review must be able to enter job publishing.');
 }
 
-if (canManageEnterpriseJobs(createSession(CompanyAuthStatus.PlatformPending))) {
-  throw new Error('Unapproved companies must be blocked from job publishing.');
+const pendingGate = createCompanyOnboardingGate(CompanyAuthStatus.PlatformPending);
+
+if (pendingGate.canManageJobs || canManageEnterpriseJobsFromOnboardingState(null).canManageJobs) {
+  throw new Error('Unapproved or missing onboarding review must be blocked from job publishing.');
 }
 
 if (!shouldFallbackToMockJobs(new Error('Failed to parse URL from /api/v1/enterprise/jobs?page=1&pageSize=10'))) {

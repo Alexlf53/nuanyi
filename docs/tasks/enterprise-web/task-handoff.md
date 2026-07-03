@@ -13,9 +13,66 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端残疾人认证可见边界守卫补强；暂停 RBAC 前置，不进入权限主功能 |
-| 当前任务 | `ENTERPRISE-DISABILITY-VISIBLE-BOUNDARY-01` / `ENTERPRISE-DISABILITY-GUARD-INDEX-02` / `ENTERPRISE-DISABILITY-HANDOFF-02` |
-| 任务状态 | 已完成；已增强残疾人认证可见边界 guard，等待老梁合入 |
+| 当前主线 | 企业端发布职位认证准入修复 |
+| 当前任务 | 修复“企业发布职位需要先完成认证”拦截失效 |
+| 任务状态 | 已完成；已将职位发布准入改为读取企业认证资料 adapter，等待老梁验收 |
+
+## 2026-07-03 修复“企业发布职位需要先完成认证”拦截失效
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `fix/enterprise-job-publish-certification-gate-20260703` 上修复发布职位认证准入，只改 `apps/enterprise-web` 和本 handoff，未改 API/shared-kernel/平台端/小程序。
+
+根因：
+
+1. 原发布入口和 `/jobs/new`/`/jobs/[jobId]/edit` 直达页用 `canManageEnterpriseJobs(session)` 判断，实际只看 `session.company.authStatus === Approved`。
+2. 企业端开发 session 默认是 `Approved`，导致未完成真实企业认证资料时仍能进入发布流程。
+3. 企业认证真实资料状态已经由 `company-onboarding-api-adapter.ts` 提供，但职位发布准入没有消费该 adapter；拿不到 onboarding 状态时也没有统一按未认证处理。
+
+本轮修复：
+
+1. `jobs/job-management-auth.ts` 收口职位发布认证准入：
+   - 新增 `resolveEnterpriseJobCertificationGate(session)`，通过 `getCurrentCompanyOnboarding(createCompanyOnboardingSessionContext(session))` 读取真实企业认证资料。
+   - 新增 `canManageEnterpriseJobsFromOnboardingState()`，按 `getCompanyOnboardingReviewStatusForDisplay()` 解析最终展示认证态；仅 `Approved` 放行。
+   - 获取失败、404/null、非 Approved 均按未认证处理，不再使用开发 session 的 `company.authStatus` 放行。
+   - 统一提示常量 `enterpriseJobCertificationRequiredMessage = '请先完成企业认证'`。
+2. `jobs-management-board.tsx`：
+   - 入口按钮加载认证 gate，gate 未确认或未通过时不跳转 `/jobs/new`，稳定提示 `请先完成企业认证`。
+   - 发布/提交审核动作链路也复用同一 gate，避免从表格动作绕过。
+3. `jobs/job-publish-page.tsx`：
+   - 直达发布/编辑页先加载认证 gate；未通过时展示认证引导 Result。
+   - gate 未确认前不展示底部保存/提交按钮；编辑页也不先加载职位详情。
+   - 保存草稿、提交审核链路再次校验 gate。
+4. 更新相关 source guard/typecheck：
+   - 禁止职位发布准入退回 `session.company.authStatus === Approved`。
+   - 要求发布入口/直达页继续使用 onboarding adapter 来源的 `resolveEnterpriseJobCertificationGate`。
+   - 保留固定用户提示 `请先完成企业认证`。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+5. 重启当前 worktree enterprise-web 后探活 `/company`、`/jobs`、`/jobs/new`、`/applications`、`/interviews`、`/settings/accounts`：HTTP 200。
+
+服务状态：
+
+1. 本轮改运行时代码，已重启当前 worktree enterprise-web。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`65399`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+3. 探活结果：
+   - `http://127.0.0.1:3102/company`：HTTP 200
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/jobs/new`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+
+风险和下一步：
+
+1. 本轮只改前端准入来源，不改认证状态机、职位 payload、职位状态机或 API 契约。
+2. 后端仍应作为最终权威；前端现在不再用默认开发 session 伪造认证通过。
 
 ## 2026-07-03 `ENTERPRISE-DISABILITY-VISIBLE-BOUNDARY-01` / `ENTERPRISE-DISABILITY-GUARD-INDEX-02` / `ENTERPRISE-DISABILITY-HANDOFF-02`
 
