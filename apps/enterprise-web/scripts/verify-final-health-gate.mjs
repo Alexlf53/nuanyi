@@ -18,6 +18,8 @@ const files = {
   jobsTypecheck: 'src/features/enterprise-pages/jobs-management-board.typecheck.ts',
   publishPage: 'src/features/enterprise-pages/jobs/job-publish-page.tsx',
   publishDialogs: 'src/features/enterprise-pages/jobs-management-board.dialogs.tsx',
+  addressPicker: 'src/features/enterprise-pages/jobs/job-address-picker.tsx',
+  salaryRange: 'src/features/enterprise-pages/jobs/job-salary-range-fields.tsx',
   addressDialogs: 'src/features/enterprise-pages/jobs-management-board.addresses.tsx',
   applicationsBoard: 'src/features/enterprise-pages/applications-management-board.tsx',
   applicationsConfig: 'src/features/enterprise-pages/applications-management-board.config.tsx',
@@ -183,14 +185,20 @@ for (const requiredToken of [
 for (const requiredToken of [
   'title="请先完成企业认证"',
   '<Link href="/company">去企业认证</Link>',
-  'JobAddressSelectorModal',
-  'JobAddressCreateModal',
+  'JobAddressPickerDialogs',
   "{ name: ['salaryRange', 'months'], errors: [] }",
-  'disabled={input.salaryNegotiable}',
 ]) {
   if (!source.publishPage.includes(requiredToken) && !source.publishDialogs.includes(requiredToken)) {
     violations.push(`job publish flow must keep final token "${requiredToken}".`);
   }
+}
+
+if (!source.addressPicker.includes('JobAddressSelectorModal') || !source.addressPicker.includes('JobAddressCreateModal')) {
+  violations.push('job-address-picker.tsx must keep selector/create address modal composition.');
+}
+
+if (!source.salaryRange.includes('disabled={input.salaryNegotiable}')) {
+  violations.push('job-salary-range-fields.tsx must keep negotiable salary disabled behavior.');
 }
 
 for (const requiredToken of [
@@ -204,7 +212,7 @@ for (const requiredToken of [
   }
 }
 
-if (source.publishDialogs.includes('label="薪水月数"')) {
+if (source.publishDialogs.includes('label="薪水月数"') || source.salaryRange.includes('label="薪水月数"')) {
   violations.push('salary months must not return as a standalone label.');
 }
 
@@ -213,7 +221,7 @@ for (const requiredToken of [
   'name={[\'salaryRange\', \'months\']}',
   'label: `${value}薪`',
 ]) {
-  if (!source.publishDialogs.includes(requiredToken)) {
+  if (!source.salaryRange.includes(requiredToken)) {
     violations.push(`salary range UI must keep final token "${requiredToken}".`);
   }
 }

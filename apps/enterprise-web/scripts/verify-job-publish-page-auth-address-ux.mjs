@@ -8,6 +8,8 @@ const files = {
   jobsDialogs: 'src/features/enterprise-pages/jobs-management-board.dialogs.tsx',
   jobsConfig: 'src/features/enterprise-pages/jobs-management-board.config.tsx',
   publishPage: 'src/features/enterprise-pages/jobs/job-publish-page.tsx',
+  addressPicker: 'src/features/enterprise-pages/jobs/job-address-picker.tsx',
+  salaryRange: 'src/features/enterprise-pages/jobs/job-salary-range-fields.tsx',
   addressBook: 'src/features/enterprise-pages/jobs/job-publish-address-book.ts',
   addressDialogs: 'src/features/enterprise-pages/jobs-management-board.addresses.tsx',
   routing: 'src/features/enterprise-pages/jobs/job-publish-routing.ts',
@@ -52,8 +54,7 @@ if (!source.jobsBoard.includes('router.push(buildEnterpriseJobEditRoute(job.jobI
 }
 
 for (const requiredToken of [
-  'JobAddressSelectorModal',
-  'JobAddressCreateModal',
+  'JobAddressPickerDialogs',
   '请选择工作地址',
   '请先完成企业认证',
   'Result',
@@ -95,20 +96,24 @@ for (const requiredToken of [
   }
 }
 
-if (!source.jobsDialogs.includes('selectedAddressSummary')) {
-  violations.push('jobs-management-board.dialogs.tsx must render selectedAddressSummary in the address summary card.');
+if (!source.jobsDialogs.includes('JobAddressPickerField')) {
+  violations.push('jobs-management-board.dialogs.tsx must render address summary through JobAddressPickerField.');
 }
 
-if (!source.jobsDialogs.includes('选择地址')) {
-  violations.push('jobs-management-board.dialogs.tsx must render the "选择地址" action.');
+if (!source.addressPicker.includes('selectedAddressSummary')) {
+  violations.push('job-address-picker.tsx must render selectedAddressSummary in the address summary card.');
 }
 
-if (source.jobsDialogs.includes("label=\"薪水月数\"")) {
-  violations.push('jobs-management-board.dialogs.tsx must remove the "薪水月数" label.');
+if (!source.addressPicker.includes('选择地址')) {
+  violations.push('job-address-picker.tsx must render the "选择地址" action.');
 }
 
-if (!source.jobsDialogs.includes('label: `${value}薪`')) {
-  violations.push('jobs-management-board.dialogs.tsx must keep salary months options inside salary range with "薪" wording.');
+if (source.jobsDialogs.includes("label=\"薪水月数\"") || source.salaryRange.includes("label=\"薪水月数\"")) {
+  violations.push('publish form must remove the "薪水月数" label.');
+}
+
+if (!source.salaryRange.includes('label: `${value}薪`')) {
+  violations.push('job-salary-range-fields.tsx must keep salary months options inside salary range with "薪" wording.');
 }
 
 if (!source.jobsConfig.includes('formatEnterpriseJobSalaryText')) {

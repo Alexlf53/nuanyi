@@ -14,10 +14,7 @@ import {
   submitEnterpriseJobForReview,
   type EnterpriseJobRecord,
 } from './job-management-adapter';
-import {
-  JobAddressCreateModal,
-  JobAddressSelectorModal,
-} from '../jobs-management-board.addresses';
+import { JobAddressPickerDialogs } from './job-address-picker';
 import {
   createDefaultEnterpriseJobAddress,
   createEnterpriseJobAddressOption,
@@ -343,23 +340,20 @@ export function EnterpriseJobPublishPage(input: {
         ) : null}
       </Space>
 
-      <JobAddressSelectorModal
-        open={addressSelectorOpen}
+      <JobAddressPickerDialogs
+        addressCreateForm={addressCreateForm}
+        addressCreateOpen={addressCreateOpen}
+        addressSelectorOpen={addressSelectorOpen}
         addresses={addressOptions}
         selectedAddress={selectedAddress}
-        onCancel={() => setAddressSelectorOpen(false)}
+        onCancelCreateAddress={() => setAddressCreateOpen(false)}
+        onCancelSelectAddress={() => setAddressSelectorOpen(false)}
         onCreateAddress={() => setAddressCreateOpen(true)}
+        onSubmitCreateAddress={() => void handleCreateAddress()}
         onUseAddress={(address) => {
           applyAddress(address);
           setAddressSelectorOpen(false);
         }}
-      />
-
-      <JobAddressCreateModal
-        form={addressCreateForm}
-        open={addressCreateOpen}
-        onCancel={() => setAddressCreateOpen(false)}
-        onSubmit={() => void handleCreateAddress()}
       />
     </>
   );
