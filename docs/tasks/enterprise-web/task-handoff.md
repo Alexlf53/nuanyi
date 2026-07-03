@@ -13,9 +13,70 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 SearchCard/FilterBar 组件化小分支；不改查询逻辑 |
-| 当前任务 | `ENTERPRISE-SEARCH-CARD-COMPONENT-01` / `ENTERPRISE-SEARCH-CARD-ADOPTION-GUARD-01` / `ENTERPRISE-SEARCH-CARD-HANDOFF-01` |
-| 任务状态 | 已完成；已抽统一 EnterpriseSearchCard，迁移职位/简历/面试/账号/角色筛选区并补 adoption guard，等待老梁合入 |
+| 当前主线 | 企业端 ApplicationActionRow 组件化小分支；不改投递/面试状态机 |
+| 当前任务 | `ENTERPRISE-APPLICATION-ACTION-ROW-01` / `ENTERPRISE-APPLICATION-ACTION-GUARD-01` / `ENTERPRISE-APPLICATION-ACTION-HANDOFF-01` |
+| 任务状态 | 已完成；已抽简历/投递 ApplicationActionRow 展示壳，接入列表操作列与详情主操作区并补 guard，等待老梁合入 |
+
+## 2026-07-03 `ENTERPRISE-APPLICATION-ACTION-ROW-01` / `ENTERPRISE-APPLICATION-ACTION-GUARD-01` / `ENTERPRISE-APPLICATION-ACTION-HANDOFF-01`
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `refactor/enterprise-application-action-row-20260703` 上完成简历/投递操作展示壳组件化，只改 `apps/enterprise-web` 与本文档，未改 API/shared-kernel/平台端/小程序。
+
+本轮改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/applications/application-action-row.tsx`
+   - 新增 `ApplicationActionRow` 展示壳。
+   - 新增 `buildApplicationActionRowItems()`，集中“查看简历 / 合适 / 不合适 / 邀约”和详情“标记合适 / 标记不合适 / 邀约面试”的按钮文案、danger、loading、disabled、Tooltip。
+   - 组件只消费调用方传入的 `DeliveryRecord.availableActions`、`isBusy` 和 `onAction`；不合并业务权限判断，不改状态机。
+2. `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.config.tsx`
+   - 列表操作列改为使用 `ApplicationActionRow`，继续 `fixed: 'right'`、两按钮一行、按钮无 icon。
+   - 详情主操作区改为使用 `ApplicationActionRow variant="drawer"`，继续复用 sticky footer 样式。
+   - 继续保留 `不合适` danger、动作 loading、整行 busy 冻结和 disabled reason Tooltip。
+3. guard 更新：
+   - 新增 `apps/enterprise-web/scripts/verify-application-action-row.mjs` 并接入 `pnpm --filter @nuanyi/enterprise-web lint`。
+   - 同步更新 `verify-resume-jobs-acceptance.mjs`、`verify-responsive-filter-job-status.mjs`、`verify-final-acceptance-smoke.mjs` 的 application action 检查口径。
+   - 守住：
+     - 禁止恢复 `continue_processing/继续处理中`、`no_show/爽约/已爽约` 和平台线索池状态。
+     - 动作 API 未启用时继续 `actionExecuted: false`，不得伪成功。
+     - `不合适` 继续 danger；状态圆点颜色灰/蓝/绿/红不回退。
+
+已接页面：
+
+1. `/applications` 简历/投递列表操作列。
+2. `/applications` 简历详情 Drawer 主操作区。
+
+未接页面：
+
+1. `/interviews` 面试动作区本轮不改；后续如拆 `InterviewStatusPanel` 或面试 ActionRow，必须保持面试状态机不变。
+2. `/jobs`、`/company`、`/settings/accounts`、`/settings/roles` 不属于简历/投递操作区，本轮不迁移。
+
+验证：
+
+1. `cd apps/enterprise-web && node ./scripts/verify-application-action-row.mjs`：通过，输出 `Enterprise application action row guard passed.`。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含新增 `Enterprise application action row guard passed.`，现有企业端 guard 全部通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，企业端 P0 路由正常生成。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了运行时操作按钮展示壳和 guard，已按要求重启当前 worktree enterprise-web 临时服务。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`68133`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 探活结果：
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/company`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+4. 当前 3102 服务保持运行，供老梁继续验收。
+
+风险和下一步：
+
+1. 本轮是展示壳组件化，不改查询逻辑、不改动作 payload、不改 API、不改业务状态。
+2. 下一步建议继续独立小分支 `ENTERPRISE-ADDRESS-SALARY-COMPONENT-01`：抽发布职位 `AddressPicker` + `SalaryRange`，不改变现有页面交互、认证拦截和 payload。
+3. 面试动作区后续如做组件化，应单开 `ENTERPRISE-INTERVIEW-STATUS-PANEL-01` 或面试 ActionRow 小分支，避免和投递动作状态机混用。
 
 ## 2026-07-03 `ENTERPRISE-SEARCH-CARD-COMPONENT-01` / `ENTERPRISE-SEARCH-CARD-ADOPTION-GUARD-01` / `ENTERPRISE-SEARCH-CARD-HANDOFF-01`
 

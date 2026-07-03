@@ -8,6 +8,7 @@ const files = {
   jobsBoard: 'src/features/enterprise-pages/jobs-management-board.tsx',
   jobsConfig: 'src/features/enterprise-pages/jobs-management-board.config.tsx',
   applicationsConfig: 'src/features/enterprise-pages/applications-management-board.config.tsx',
+  applicationActionRow: 'src/features/enterprise-pages/applications/application-action-row.tsx',
   deliveryPolicy: 'src/features/enterprise-pages/applications/delivery-policy.ts',
   interviewsConfig: 'src/features/enterprise-pages/interviews/interviews-management-board.config.tsx',
   accountsBoard: 'src/features/enterprise-pages/accounts-management-board.tsx',
@@ -127,12 +128,18 @@ for (const requiredToken of [
   }
 }
 
-if (!source.applicationsConfig.includes('<Button\n                type="link"\n                danger')) {
-  violations.push('applications-management-board.config.tsx must render the list-level 不合适 action as a danger link button.');
+if (!source.applicationsConfig.includes('ApplicationActionRow')) {
+  violations.push('applications-management-board.config.tsx must render application actions through ApplicationActionRow.');
 }
 
-if (!source.applicationsConfig.includes('<Button\n            danger')) {
-  violations.push('applications-management-board.config.tsx must render the drawer-level 标记不合适 action as a danger button.');
+for (const requiredToken of [
+  'danger={action.danger}',
+  "markNotSuitableList: '不合适'",
+  "markNotSuitableDetail: '标记不合适'",
+]) {
+  if (!source.applicationActionRow.includes(requiredToken)) {
+    violations.push(`application-action-row.tsx must keep danger action token "${requiredToken}".`);
+  }
 }
 
 if (violations.length > 0) {

@@ -19,6 +19,7 @@ const files = {
   addressDialogs: 'src/features/enterprise-pages/jobs-management-board.addresses.tsx',
   applicationsBoard: 'src/features/enterprise-pages/applications-management-board.tsx',
   applicationsConfig: 'src/features/enterprise-pages/applications-management-board.config.tsx',
+  applicationActionRow: 'src/features/enterprise-pages/applications/application-action-row.tsx',
   deliveryAdapter: 'src/features/enterprise-pages/applications/delivery-management-adapter.ts',
   deliveryApiClient: 'src/features/enterprise-pages/applications/delivery-api-client.ts',
   interviewsBoard: 'src/features/enterprise-pages/interviews-management-board.tsx',
@@ -123,8 +124,18 @@ const applicationsActionColumn = source.applicationsConfig.slice(
   source.applicationsConfig.indexOf("key: 'actions'"),
   source.applicationsConfig.indexOf('export function renderApplicationsTableEmpty'),
 );
-if (!applicationsActionColumn.includes('danger') || !applicationsActionColumn.includes('不合适')) {
-  violations.push('applications table must keep 不合适 as a danger action.');
+if (!applicationsActionColumn.includes('ApplicationActionRow')) {
+  violations.push('applications table must use ApplicationActionRow for application actions.');
+}
+
+for (const requiredToken of [
+  'danger={action.danger}',
+  "markNotSuitableList: '不合适'",
+  "markNotSuitableDetail: '标记不合适'",
+]) {
+  if (!source.applicationActionRow.includes(requiredToken)) {
+    violations.push(`application-action-row.tsx must keep 不合适 danger action token "${requiredToken}".`);
+  }
 }
 
 if (!source.jobsConfig.includes('danger') || !source.jobsConfig.includes('删除')) {

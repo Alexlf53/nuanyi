@@ -19,7 +19,6 @@ import {
   Row,
   Select,
   Space,
-  Tooltip,
   Typography,
   type FormInstance,
 } from 'antd';
@@ -40,6 +39,7 @@ import {
   type DeliveryStatus,
   type VisibleDeliveryStatus,
 } from './applications/delivery-management-adapter';
+import { ApplicationActionRow, buildApplicationActionRowItems } from './applications/application-action-row';
 import {
   ENTERPRISE_FILTER_ACTIONS_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_CLASS_NAME,
@@ -298,42 +298,20 @@ export function createApplicationsColumns(input: {
       fixed: 'right',
       width: 164,
       render: (_: unknown, row: DeliveryRecord) => {
-        const actionAvailability = row.availableActions;
         return (
-          <Space className="enterprise-delivery-action-row" size={0} wrap>
-            <Button type="link" onClick={() => void input.onOpenDetail(row)}>查看简历</Button>
-            <Tooltip title={actionAvailability.mark_suitable.reason ?? '真实状态流转待 API 接入'}>
-              <Button
-                type="link"
-                disabled={!actionAvailability.mark_suitable.enabled || isDeliveryActionBusy(input.runningActionKey, row.deliveryId)}
-                loading={isDeliveryActionBusy(input.runningActionKey, row.deliveryId, 'mark_suitable')}
-                onClick={() => void input.onAction(row, 'mark_suitable')}
-              >
-                合适
-              </Button>
-            </Tooltip>
-            <Tooltip title={actionAvailability.mark_not_suitable.reason ?? '真实状态流转待 API 接入'}>
-              <Button
-                type="link"
-                danger
-                disabled={!actionAvailability.mark_not_suitable.enabled || isDeliveryActionBusy(input.runningActionKey, row.deliveryId)}
-                loading={isDeliveryActionBusy(input.runningActionKey, row.deliveryId, 'mark_not_suitable')}
-                onClick={() => void input.onAction(row, 'mark_not_suitable')}
-              >
-                不合适
-              </Button>
-            </Tooltip>
-            <Tooltip title={actionAvailability.invite_interview.reason ?? '真实面试 API 待接入'}>
-              <Button
-                type="link"
-                disabled={!actionAvailability.invite_interview.enabled || isDeliveryActionBusy(input.runningActionKey, row.deliveryId)}
-                loading={isDeliveryActionBusy(input.runningActionKey, row.deliveryId, 'invite_interview')}
-                onClick={() => void input.onAction(row, 'invite_interview')}
-              >
-                邀约
-              </Button>
-            </Tooltip>
-          </Space>
+          <ApplicationActionRow
+            actions={buildApplicationActionRowItems({
+              copy: {
+                invite: '真实面试 API 待接入',
+                markNotSuitable: '真实状态流转待 API 接入',
+                markSuitable: '真实状态流转待 API 接入',
+              },
+              delivery: row,
+              isBusy: (deliveryId, actionType) => isDeliveryActionBusy(input.runningActionKey, deliveryId, actionType),
+              onAction: input.onAction,
+              onOpenDetail: input.onOpenDetail,
+            })}
+          />
         );
       },
     },
@@ -392,8 +370,6 @@ export function renderDeliveryDetailContent(input: {
   if (!detailDelivery) {
     return <Empty description="暂无简历详情" image={Empty.PRESENTED_IMAGE_SIMPLE} />;
   }
-
-  const actionAvailability = detailDelivery.availableActions;
 
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
@@ -465,38 +441,22 @@ export function renderDeliveryDetailContent(input: {
         </Descriptions>
       </DeliveryDetailSection>
 
-      <div className="enterprise-delivery-drawer-actions">
-        <Button onClick={input.onClose}>关闭</Button>
-        <Tooltip title={actionAvailability.mark_suitable.reason ?? '真实状态流转待 API 接入'}>
-          <Button
-            disabled={!actionAvailability.mark_suitable.enabled || isDeliveryActionBusy(input.runningActionKey, detailDelivery.deliveryId)}
-            loading={isDeliveryActionBusy(input.runningActionKey, detailDelivery.deliveryId, 'mark_suitable')}
-            onClick={() => void input.onAction(detailDelivery, 'mark_suitable')}
-          >
-            标记合适
-          </Button>
-        </Tooltip>
-        <Tooltip title={actionAvailability.mark_not_suitable.reason ?? '真实状态流转待 API 接入'}>
-          <Button
-            danger
-            disabled={!actionAvailability.mark_not_suitable.enabled || isDeliveryActionBusy(input.runningActionKey, detailDelivery.deliveryId)}
-            loading={isDeliveryActionBusy(input.runningActionKey, detailDelivery.deliveryId, 'mark_not_suitable')}
-            onClick={() => void input.onAction(detailDelivery, 'mark_not_suitable')}
-          >
-            标记不合适
-          </Button>
-        </Tooltip>
-        <Tooltip title={actionAvailability.invite_interview.reason ?? '真实面试 API 待接入'}>
-          <Button
-            type="primary"
-            disabled={!actionAvailability.invite_interview.enabled || isDeliveryActionBusy(input.runningActionKey, detailDelivery.deliveryId)}
-            loading={isDeliveryActionBusy(input.runningActionKey, detailDelivery.deliveryId, 'invite_interview')}
-            onClick={() => void input.onAction(detailDelivery, 'invite_interview')}
-          >
-            邀约面试
-          </Button>
-        </Tooltip>
-      </div>
+      <ApplicationActionRow
+        actions={[
+          { label: '关闭', onClick: input.onClose, type: 'default' },
+          ...buildApplicationActionRowItems({
+            copy: {
+              invite: '真实面试 API 待接入',
+              markNotSuitable: '真实状态流转待 API 接入',
+              markSuitable: '真实状态流转待 API 接入',
+            },
+            delivery: detailDelivery,
+            isBusy: (deliveryId, actionType) => isDeliveryActionBusy(input.runningActionKey, deliveryId, actionType),
+            onAction: input.onAction,
+          }),
+        ]}
+        variant="drawer"
+      />
     </Space>
   );
 }

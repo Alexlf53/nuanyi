@@ -7,6 +7,7 @@ const files = {
   globals: 'src/app/globals.css',
   applicationsBoard: 'src/features/enterprise-pages/applications-management-board.tsx',
   applicationsConfig: 'src/features/enterprise-pages/applications-management-board.config.tsx',
+  applicationActionRow: 'src/features/enterprise-pages/applications/application-action-row.tsx',
   deliveryPolicy: 'src/features/enterprise-pages/applications/delivery-policy.ts',
   interviewsBoard: 'src/features/enterprise-pages/interviews-management-board.tsx',
   interviewsConfig: 'src/features/enterprise-pages/interviews/interviews-management-board.config.tsx',
@@ -40,9 +41,9 @@ for (const requiredToken of [
 
 for (const requiredToken of [
   'fixed: \'right\'',
-  'enterprise-delivery-action-row',
-  'danger',
-  'isDeliveryActionBusy(input.runningActionKey, row.deliveryId)',
+  'ApplicationActionRow',
+  'buildApplicationActionRowItems',
+  'isDeliveryActionBusy(input.runningActionKey, deliveryId, actionType)',
 ]) {
   if (!source.applicationsConfig.includes(requiredToken)) {
     violations.push(`applications-management-board.config.tsx must include "${requiredToken}".`);
@@ -56,6 +57,19 @@ const applicationsActionColumn = source.applicationsConfig.slice(
 
 if (applicationsActionColumn.includes('icon={<')) {
   violations.push('applications-management-board.config.tsx must keep resume table action buttons text-only.');
+}
+
+for (const requiredToken of [
+  'enterprise-delivery-action-row',
+  'enterprise-delivery-drawer-actions',
+  'danger={action.danger}',
+  'loading={action.loading}',
+  "markNotSuitableList: '不合适'",
+  "markNotSuitableDetail: '标记不合适'",
+]) {
+  if (!source.applicationActionRow.includes(requiredToken)) {
+    violations.push(`application-action-row.tsx must keep "${requiredToken}".`);
+  }
 }
 
 for (const requiredToken of [

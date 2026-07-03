@@ -1,0 +1,125 @@
+import { Button, Space, Tooltip } from 'antd';
+import type { ButtonProps } from 'antd';
+
+import type { DeliveryActionType, DeliveryRecord } from './delivery-management-adapter';
+
+export const applicationActionRowLabels = {
+  inviteDetail: '邀约面试',
+  inviteList: '邀约',
+  markNotSuitableDetail: '标记不合适',
+  markNotSuitableList: '不合适',
+  markSuitableDetail: '标记合适',
+  markSuitableList: '合适',
+  openDetail: '查看简历',
+} as const;
+
+export interface ApplicationActionRowItem {
+  danger?: boolean;
+  disabled?: boolean;
+  label: string;
+  loading?: boolean;
+  onClick: () => void;
+  title?: string;
+  type?: ButtonProps['type'];
+}
+
+export function buildApplicationActionRowItems({
+  copy,
+  delivery,
+  isBusy,
+  onAction,
+  onOpenDetail,
+}: {
+  copy: {
+    invite: string;
+    markNotSuitable: string;
+    markSuitable: string;
+  };
+  delivery: DeliveryRecord;
+  isBusy: (deliveryId: string, actionType?: DeliveryActionType) => boolean;
+  onAction: (record: DeliveryRecord, actionType: DeliveryActionType) => Promise<void>;
+  onOpenDetail?: (record: DeliveryRecord) => Promise<void>;
+}): ApplicationActionRowItem[] {
+  const actionAvailability = delivery.availableActions;
+  const deliveryBusy = isBusy(delivery.deliveryId);
+  const actions: ApplicationActionRowItem[] = [];
+
+  if (onOpenDetail) {
+    actions.push({
+      label: applicationActionRowLabels.openDetail,
+      onClick: () => void onOpenDetail(delivery),
+    });
+  }
+
+  actions.push(
+    {
+      disabled: !actionAvailability.mark_suitable.enabled || deliveryBusy,
+      label: onOpenDetail ? applicationActionRowLabels.markSuitableList : applicationActionRowLabels.markSuitableDetail,
+      loading: isBusy(delivery.deliveryId, 'mark_suitable'),
+      onClick: () => void onAction(delivery, 'mark_suitable'),
+      title: actionAvailability.mark_suitable.reason ?? copy.markSuitable,
+      type: onOpenDetail ? 'link' : undefined,
+    },
+    {
+      danger: true,
+      disabled: !actionAvailability.mark_not_suitable.enabled || deliveryBusy,
+      label: onOpenDetail ? applicationActionRowLabels.markNotSuitableList : applicationActionRowLabels.markNotSuitableDetail,
+      loading: isBusy(delivery.deliveryId, 'mark_not_suitable'),
+      onClick: () => void onAction(delivery, 'mark_not_suitable'),
+      title: actionAvailability.mark_not_suitable.reason ?? copy.markNotSuitable,
+      type: onOpenDetail ? 'link' : undefined,
+    },
+    {
+      disabled: !actionAvailability.invite_interview.enabled || deliveryBusy,
+      label: onOpenDetail ? applicationActionRowLabels.inviteList : applicationActionRowLabels.inviteDetail,
+      loading: isBusy(delivery.deliveryId, 'invite_interview'),
+      onClick: () => void onAction(delivery, 'invite_interview'),
+      title: actionAvailability.invite_interview.reason ?? copy.invite,
+      type: onOpenDetail ? 'link' : 'primary',
+    },
+  );
+
+  return actions;
+}
+
+export function ApplicationActionRow({
+  actions,
+  variant = 'list',
+}: {
+  actions: ApplicationActionRowItem[];
+  variant?: 'drawer' | 'list';
+}) {
+  if (variant === 'drawer') {
+    return (
+      <div className="enterprise-delivery-drawer-actions">
+        {actions.map((action) => renderActionButton(action))}
+      </div>
+    );
+  }
+
+  return (
+    <Space className="enterprise-delivery-action-row" size={0} wrap>
+      {actions.map((action) => renderActionButton(action))}
+    </Space>
+  );
+}
+
+function renderActionButton(action: ApplicationActionRowItem) {
+  const button = (
+    <Button
+      danger={action.danger}
+      disabled={action.disabled}
+      loading={action.loading}
+      onClick={action.onClick}
+      type={action.type ?? 'link'}
+    >
+      {action.label}
+    </Button>
+  );
+
+  return (
+    <Tooltip key={action.label} title={action.title}>
+      {button}
+    </Tooltip>
+  );
+}
