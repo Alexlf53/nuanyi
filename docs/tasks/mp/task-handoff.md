@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `refactor/mp-empty-state-runtime-state-20260703` |
-| 当前主线 | EmptyState/RuntimeState 组件复用 / 空态 guard / 预览 smoke |
-| 当前任务 | `MP-EMPTY-STATE-RUNTIME-STATE-01` + `MP-EMPTY-STATE-GUARD-01` + `MP-EMPTY-STATE-HANDOFF-01` |
-| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；复用现有统一 `RuntimeState`，已接职位详情和在线简历顶部 loading/unavailable 两类高频运行态；增强 accessibility/empty-state source guard，锁住已迁页面不回退到 page-local 空态布局；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `feat/mp-upload-adapter-seam-20260703` |
+| 当前主线 | 残疾证材料上传 seam / 安全材料 view guard / 预览 smoke |
+| 当前任务 | `MP-UPLOAD-ADAPTER-SEAM-01` + `MP-SAFE-MATERIAL-VIEW-GUARD-01` + `MP-UPLOAD-HANDOFF-01` |
+| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；新增残疾证材料上传 seam/type guard，当前不发真实上传请求，不提交空材料，不伪造上传/提交/认证成功；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,91 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-UPLOAD-ADAPTER-SEAM-01 / MP-SAFE-MATERIAL-VIEW-GUARD-01 / MP-UPLOAD-HANDOFF-01
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `feat/mp-upload-adapter-seam-20260703`，为残疾证认证材料上传建立小程序端 adapter seam/type guard。真实上传 endpoint 未接入前，页面继续明确展示“待上传/暂不可提交”，不伪造上传成功、不提交空材料、不展示认证成功。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖。
+3. 不新增状态机，不发真实上传请求，不改认证提交成功逻辑。
+4. 页面不得直接请求 API 或拼 `/api/v1`。
+5. 不展示 object key、signed URL、secret、内部路径、平台审核日志。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/disability-certification-upload-adapter.ts`
+   - 新增残疾证材料上传 seam。
+   - `hasSubmittableDisabilityCertificationMaterials` 只在存在真实可见材料元数据 `fileName + fileUrl` 时允许提交 facade 继续向 submissions 走；未传入材料或空材料继续返回“材料上传能力接入后可提交”。
+   - `createSafeDisabilityCertificationMaterialViews` 只生成候选人可见材料摘要：材料项 id、label、文件名、文件大小、上传时间、展示状态。
+   - `createPendingDisabilityCertificationMaterialViews` 统一生成待上传材料清单，保持未接上传时的“待上传”状态。
+   - 本 seam 不调用 `uni.uploadFile`、`uni.request`、`mpRequest`，不拼任何上传 endpoint。
+2. `apps/mp/src/adapters/disability-certification-adapter.ts`
+   - 提交前置判断改为调用 `hasSubmittableDisabilityCertificationMaterials`。
+   - 行为不变：当前页面不传材料时不会发起 submissions 请求，只返回安全不可提交提示。
+3. `apps/mp/src/adapters/miniapp-disability-certification-mapper.ts`
+   - current API 返回材料时，材料区通过 `createSafeDisabilityCertificationMaterialViews` 生成安全展示 view。
+   - mapper 不再自行拼材料说明，后续真实上传接入时只需替换/扩展 upload seam，不动页面结构。
+4. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 增强 guard：锁上传 seam 必须存在安全材料判断、待上传 view、安全材料 view。
+   - 禁止上传 seam 出现真实请求、上传 endpoint、假上传成功/提交成功/认证成功。
+   - 禁止小程序认证 UI/adapter 泄露 object key、signed URL、secret、内部路径、平台日志或审核日志。
+
+用户当前看到的提示：
+
+1. 材料区仍显示 `待上传材料`、`上传能力待接入`、`不会提交空材料`。
+2. 主按钮仍显示 `待上传材料`；点击通过 adapter submit seam 返回 `材料上传能力接入后可提交`。
+3. 页面不会展示上传成功、提交成功、认证成功，也不会展示平台内部审核信息。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 13:30:10 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P1：下一步建议 `MP-SAFE-MATERIAL-PREVIEW-01`，在真实上传契约明确后补材料预览组件，只展示文件名、类型、大小、上传时间，不展示内部存储字段。
+2. P2：`MP-RECORD-STATUS-SECTION-01` 可继续收口投递/面试记录状态块，保持求职者侧状态和平台线索池隔离。
 
 ## MP-EMPTY-STATE-RUNTIME-STATE-01 / MP-EMPTY-STATE-GUARD-01 / MP-EMPTY-STATE-HANDOFF-01
 

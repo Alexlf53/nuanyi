@@ -1,4 +1,5 @@
 import type { ApplicationStatusTone, DisabilityCertificationPendingViewModel } from '@/types/models';
+import { createSafeDisabilityCertificationMaterialViews } from './disability-certification-upload-adapter';
 
 export type MiniappDisabilityCertificationStatus = 'not_submitted' | 'platform_pending' | 'approved' | 'rejected';
 
@@ -185,20 +186,12 @@ function mapStatus(dto: MiniappDisabilityCertificationCurrentDto | undefined): S
   };
 }
 
-function mapMaterialDescription(material: MiniappDisabilityCertificationMaterialDto) {
-  const uploadedAt = material.uploadedAt ? `上传时间：${material.uploadedAt}` : '上传时间待同步';
-  const fileSize = typeof material.fileSize === 'number' ? `，大小：${Math.round(material.fileSize / 1024)}KB` : '';
-
-  return `${material.fileName}${fileSize}。${uploadedAt}`;
-}
-
 export function mapMiniappDisabilityCertificationResponse(
   response: MiniappDisabilityCertificationResponse,
   fallback: DisabilityCertificationPendingViewModel
 ): DisabilityCertificationPendingViewModel {
   const dto = unwrapCurrentResponse(response);
   const status = mapStatus(dto);
-  const materialById = new Map((dto?.materials ?? []).map((item) => [item.materialId, item]));
   const hasSubmittedMaterials = (dto?.materials.length ?? 0) > 0;
 
   return {
@@ -233,15 +226,7 @@ export function mapMiniappDisabilityCertificationResponse(
           ? '已同步当前认证状态：尚未提交。待上传材料准备完成前，不会提交空材料或生成审核进度。'
           : status.description
     },
-    requiredMaterials: fallback.requiredMaterials.map((item) => {
-      const material = materialById.get(item.id);
-
-      return {
-        ...item,
-        description: material ? mapMaterialDescription(material) : item.description,
-        stateText: material ? '已同步' : item.stateText
-      };
-    }),
+    requiredMaterials: createSafeDisabilityCertificationMaterialViews(dto?.materials),
     contractGaps: ['材料上传入口', '账号登录同步', '重新提交交互', '异常提示优化'],
     actionDisabled: true,
     submitUnavailableText: '待上传材料'
