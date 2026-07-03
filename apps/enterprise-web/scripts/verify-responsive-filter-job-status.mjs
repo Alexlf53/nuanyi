@@ -38,6 +38,7 @@ for (const requiredToken of [
 for (const requiredToken of [
   '.enterprise-filter-grid',
   '.enterprise-filter-item',
+  '.enterprise-filter-item-wide',
   '.enterprise-filter-actions',
   '.enterprise-tab-action-bar',
   '.enterprise-tab-action-primary',
@@ -45,6 +46,32 @@ for (const requiredToken of [
   if (!source.globals.includes(requiredToken)) {
     violations.push(`globals.css must include "${requiredToken}".`);
   }
+}
+
+for (const requiredToken of [
+  'grid-template-columns: repeat(3, minmax(0, 1fr));',
+  'grid-template-columns: repeat(2, minmax(0, 1fr));',
+  'grid-template-columns: 1fr;',
+  '.enterprise-filter-item-wide {\n  min-width: 0;\n  grid-column: span 1;\n}',
+  '.enterprise-filter-actions {\n  min-width: 0;\n  grid-column: span 1;\n  align-self: end;\n}',
+  '.enterprise-filter-actions .ant-form-item-control-input-content {\n  display: flex;\n  justify-content: flex-end;\n}',
+  '.enterprise-filter-actions .ant-space,\n.enterprise-filter-actions .ant-space-compact {\n  flex-wrap: wrap;\n  justify-content: flex-end;\n}',
+]) {
+  if (!source.globals.includes(requiredToken)) {
+    violations.push(`globals.css must preserve responsive filter layout token "${requiredToken}".`);
+  }
+}
+
+const mediumBreakpointMatch = source.globals.match(/@media \(max-width: 991px\)\s*\{[\s\S]*?\.enterprise-filter-grid \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);\s*\}[\s\S]*?\.enterprise-filter-item,\s*\.enterprise-filter-item-wide,\s*\.enterprise-filter-actions \{\s*grid-column: span 1;\s*\}[\s\S]*?\.enterprise-filter-actions \.ant-form-item-control-input-content,\s*\.enterprise-filter-actions \.ant-space,\s*\.enterprise-filter-actions \.ant-space-compact \{\s*justify-content: flex-start;\s*\}/);
+
+if (!mediumBreakpointMatch) {
+  violations.push('globals.css must keep the <=991px filter grid at 2 columns with left-aligned action buttons.');
+}
+
+const mobileBreakpointMatch = source.globals.match(/@media \(max-width: 900px\)\s*\{[\s\S]*?\.enterprise-filter-grid \{\s*grid-template-columns: 1fr;\s*\}[\s\S]*?\.enterprise-filter-item,\s*\.enterprise-filter-item-wide,\s*\.enterprise-filter-actions \{\s*grid-column: span 1;\s*\}/);
+
+if (!mobileBreakpointMatch) {
+  violations.push('globals.css must keep the <=900px filter grid at a single column.');
 }
 
 if (!source.jobsBoard.includes('ENTERPRISE_TAB_ACTION_BAR_CLASS_NAME')) {

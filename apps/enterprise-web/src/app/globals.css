@@ -201,18 +201,19 @@ a {
 
 .enterprise-filter-grid {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0 16px;
   align-items: end;
 }
 
 .enterprise-filter-item {
   min-width: 0;
-  grid-column: span 3;
+  grid-column: span 1;
 }
 
 .enterprise-filter-item-wide {
-  grid-column: span 4;
+  min-width: 0;
+  grid-column: span 1;
 }
 
 .enterprise-filter-form .ant-form-item {
@@ -231,7 +232,8 @@ a {
 
 .enterprise-filter-actions {
   min-width: 0;
-  grid-column: span 2;
+  grid-column: span 1;
+  align-self: end;
 }
 
 .enterprise-filter-actions .ant-form-item-control-input-content {

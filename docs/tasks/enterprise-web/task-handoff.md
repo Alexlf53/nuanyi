@@ -13,9 +13,67 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端简历 MVP 冻结闸口已完成，收到的简历/面试/筛选/字段字典/状态展示可按当前口径冻结 |
-| 当前任务 | `ENTERPRISE-RESUME-MVP-FREEZE-GATE-01` |
-| 任务状态 | 已完成；本轮只补冻结守卫与 handoff 记录，未扩新功能 |
+| 当前主线 | 企业端简历 MVP 冻结后进入验收修复；当前聚焦统一筛选区 3 列等宽响应式布局，不扩新功能 |
+| 当前任务 | `ENTERPRISE-RESUME-FILTER-LAYOUT-ACCEPTANCE-01` |
+| 任务状态 | 已完成；已收口共享筛选区等宽响应式布局、验收 guard 和服务探活，等待老梁合入 |
+
+## 2026-07-03 `ENTERPRISE-RESUME-FILTER-LAYOUT-ACCEPTANCE-01` 企业端筛选区验收修复
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `fix/enterprise-resume-filter-layout-acceptance-20260703` 上收口统一筛选区验收问题，只改企业端共享样式、静态 guard 和交接文档，未改 API/shared-kernel/平台端/小程序。
+
+当前修复目标：
+
+1. `/applications`、`/jobs` 搜索区按用户验收统一为桌面端 3 个查询条件一行，查询条件等宽。
+2. 中屏自动降为 2 列，小屏降为 1 列；不再让 keyword 搜索框或 `.enterprise-filter-item-wide` 在桌面端跨列变宽。
+3. 查询/重置按钮继续在同一筛选栅格体系内，桌面端占一个等宽槽位并右对齐，中小屏左对齐自然换行。
+4. 顺带复查 `/interviews`、`/settings/accounts`、`/settings/roles` 仍复用同一套布局规则。
+
+已完成改动：
+
+1. `apps/enterprise-web/src/app/globals.css`
+   - 将 `.enterprise-filter-grid` 从桌面端 12 列跨列布局改为 `repeat(3, minmax(0, 1fr))` 三等分。
+   - 将 `.enterprise-filter-item`、`.enterprise-filter-item-wide`、`.enterprise-filter-actions` 统一为单列占位，避免同类控件一长一短。
+   - 保留 `@media (max-width: 991px)` 为 2 列、`@media (max-width: 900px)` 为 1 列。
+   - 按钮区继续使用 `.enterprise-filter-actions`，桌面端 `justify-content: flex-end`，中屏及以下回到 `flex-start`，避免漂在第二行中间。
+2. `apps/enterprise-web/scripts/verify-responsive-filter-job-status.mjs`
+   - 新增桌面 3 列、中屏 2 列、小屏 1 列的显式校验。
+   - 新增 `.enterprise-filter-item-wide` 不再跨列、`.enterprise-filter-actions` 保持同栅格右对齐的验收门禁。
+   - 继续守住 `/jobs`、`/applications`、`/interviews`、`/settings/accounts`、`/settings/roles` 复用统一筛选布局 tokens。
+
+覆盖页面：
+
+1. `/jobs`
+2. `/applications`
+3. `/interviews`
+4. `/settings/accounts`
+5. `/settings/roles`
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含 `Enterprise responsive filter/job status guard passed.` 与现有企业端其他 guard 全部通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/applications`、`/jobs`、`/interviews`、`/settings/accounts`、`/settings/roles` 路由正常生成。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了共享运行时样式，已按协议重启当前 worktree 临时企业端服务。
+2. 当前 worktree 临时服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`92114`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 探活结果：
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+   - `http://127.0.0.1:3102/settings/roles`：HTTP 200
+4. 当前临时服务保持运行，供老梁继续验收共享筛选区收口结果。
+
+风险和后续：
+
+1. 本轮优先通过共享 CSS 统一桌面 3 列/中屏 2 列/小屏 1 列规则，主要页面已覆盖；后续新增带筛选的企业端页面仍需继续复用 `enterprise-filter-layout.ts`，不要重新引入跨列宽项。
+2. `ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME` 作为兼容 token 仍保留，但桌面端已不再放宽布局；如后续想移除常量，应放在独立结构清理任务，不要和验收修复混刀。
 
 ## 2026-07-03 `ENTERPRISE-RESUME-MVP-FREEZE-GATE-01` 企业端简历 MVP 冻结闸口
 
