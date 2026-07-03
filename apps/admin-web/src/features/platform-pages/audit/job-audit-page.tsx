@@ -4,6 +4,7 @@ import { Button, Card, Drawer, Empty, Form, Input, Modal, Space, Spin, Tabs, Typ
 import { AuditStatus } from '@nuanyi/shared-kernel';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AuditReviewFooter } from '../shared/audit-review-footer';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
 import { buildAdminTabItems, withAdminTabCounts, type AdminTabCountMap } from '../shared/admin-tabs';
 import { SearchCard } from '../shared/filter-card';
@@ -435,26 +436,28 @@ export function JobAuditPage() {
         rootClassName="admin-job-detail-drawer"
         footer={
           detail ? (
-            <Space className="admin-detail-footer">
-              <Button
-                type="primary"
-                disabled={Boolean(reviewingJobAuditTaskId) || !canApproveJob(detail.auditStatus)}
-                loading={reviewingJobAuditTaskId === detail.auditTaskId}
-                onClick={() => void handleApprove(detail)}
-              >
-                通过
-              </Button>
-              <Button
-                danger
-                disabled={Boolean(reviewingJobAuditTaskId) || !canRejectJob(detail.auditStatus)}
-                onClick={() => {
-                  rejectForm.resetFields();
-                  setRejectingJob(detail);
-                }}
-              >
-                驳回
-              </Button>
-            </Space>
+            <AuditReviewFooter
+              actions={[
+                {
+                  key: 'approve',
+                  label: '通过',
+                  type: 'primary',
+                  disabled: Boolean(reviewingJobAuditTaskId) || !canApproveJob(detail.auditStatus),
+                  loading: reviewingJobAuditTaskId === detail.auditTaskId,
+                  onClick: () => void handleApprove(detail),
+                },
+                {
+                  key: 'reject',
+                  label: '驳回',
+                  danger: true,
+                  disabled: Boolean(reviewingJobAuditTaskId) || !canRejectJob(detail.auditStatus),
+                  onClick: () => {
+                    rejectForm.resetFields();
+                    setRejectingJob(detail);
+                  },
+                },
+              ]}
+            />
           ) : null
         }
         onClose={() => setIsDetailOpen(false)}

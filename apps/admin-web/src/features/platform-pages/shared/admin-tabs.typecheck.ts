@@ -33,6 +33,7 @@ if (!renderedLabel) {
 const projectRoot = process.cwd();
 const tabUsageFiles = [
   'src/features/platform-pages/audit/audit-page.tsx',
+  'src/features/platform-pages/audit/company-detail-drawer.tsx',
   'src/features/platform-pages/audit/company-audit-table.tsx',
   'src/features/platform-pages/audit/job-audit-page.tsx',
   'src/features/platform-pages/audit/disability-certification-audit-page.tsx',
@@ -43,6 +44,7 @@ const tabUsageFiles = [
   'src/features/platform-pages/settings/logs-page.tsx',
   'src/features/platform-pages/settings/configs-page.tsx',
   'src/features/platform-pages/shared/filter-card.tsx',
+  'src/features/platform-pages/shared/audit-review-footer.tsx',
 ] as const;
 
 const tabUsageSource = Object.fromEntries(
@@ -119,6 +121,10 @@ if (!globalCss.includes('.admin-table-actions .ant-space-item') || !globalCss.in
 
 if (!globalCss.includes('justify-content: center') || !globalCss.includes('.admin-detail-footer')) {
   throw new Error('Audit detail drawer footers must stay fixed at the bottom.');
+}
+
+if (!tabUsageSource['src/features/platform-pages/shared/audit-review-footer.tsx'].includes('AuditReviewFooter')) {
+  throw new Error('Audit detail drawer footers must use shared AuditReviewFooter.');
 }
 
 [
@@ -233,6 +239,20 @@ if (!jobAuditPageSource.includes('label="职位名称/企业"')) {
 ].forEach((source, index) => {
   if (!source.includes('SearchCard') || !source.includes('admin-page-fill')) {
     throw new Error(`Audit page ${index + 1} must keep separate SearchCard/list cards.`);
+  }
+});
+
+[
+  ['company onboarding audit detail drawer', tabUsageSource['src/features/platform-pages/audit/company-detail-drawer.tsx']],
+  ['job audit detail drawer', jobAuditPageSource],
+  ['disability certification audit detail drawer', disabilityCertificationAuditPageSource],
+].forEach(([label, source]) => {
+  if (!source.includes('AuditReviewFooter')) {
+    throw new Error(`${label} must render footer actions through AuditReviewFooter.`);
+  }
+
+  if (source.includes('<Space className="admin-detail-footer"')) {
+    throw new Error(`${label} must not inline drawer footer actions.`);
   }
 });
 

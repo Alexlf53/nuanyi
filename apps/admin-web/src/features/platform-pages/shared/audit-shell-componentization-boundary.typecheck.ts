@@ -9,6 +9,10 @@ const companyAuditPageSource = readFileSync(
   new URL('../audit/audit-page.tsx', import.meta.url),
   'utf8',
 );
+const companyDetailDrawerSource = readFileSync(
+  new URL('../audit/company-detail-drawer.tsx', import.meta.url),
+  'utf8',
+);
 const companyAuditLogDrawerSource = readFileSync(
   new URL('../audit/company-audit-log-drawer.tsx', import.meta.url),
   'utf8',
@@ -17,12 +21,20 @@ const companyAuditTableSource = readFileSync(
   new URL('../audit/company-audit-table.tsx', import.meta.url),
   'utf8',
 );
+const jobAuditPageSource = readFileSync(
+  new URL('../audit/job-audit-page.tsx', import.meta.url),
+  'utf8',
+);
 const disabilityCertificationAuditPageSource = readFileSync(
   new URL('../audit/disability-certification-audit-page.tsx', import.meta.url),
   'utf8',
 );
 const disabilityCertificationAuditAdapterSource = readFileSync(
   new URL('../audit/disability-certification-audit-api.ts', import.meta.url),
+  'utf8',
+);
+const auditReviewFooterSource = readFileSync(
+  new URL('./audit-review-footer.tsx', import.meta.url),
   'utf8',
 );
 
@@ -48,6 +60,7 @@ if (ADMIN_AUDIT_SHELL_COMPONENTIZATION_PREP !== 'AdminAuditShellComponentization
   'ReviewDetailSections',
   'ReviewLogDrawer',
   'AdminStatusBadge',
+  'AuditReviewFooter',
 ].forEach((sharedEntry) => {
   if (!adminAuditShellComponentizationBoundaries.some((boundary) => boundary.sharedEntry === sharedEntry)) {
     throw new Error(`Audit shell componentization must document shared entry: ${sharedEntry}`);
@@ -56,6 +69,7 @@ if (ADMIN_AUDIT_SHELL_COMPONENTIZATION_PREP !== 'AdminAuditShellComponentization
 
 [
   '/audit/company-onboarding',
+  '/audit/job-postings',
   '/audit/disability-certifications',
 ].forEach((route) => {
   if (!adminAuditShellCandidatePages.some((page) => page.route === route)) {
@@ -73,6 +87,35 @@ if (!companyAuditTableSource.includes('AdminStatusBadge')) {
 
 if (!companyAuditLogDrawerSource.includes('ReviewLogDrawer')) {
   throw new Error('Company onboarding audit logs must keep shared ReviewLogDrawer before audit shell extraction.');
+}
+
+[
+  ['company onboarding detail drawer', companyDetailDrawerSource],
+  ['job audit detail drawer', jobAuditPageSource],
+  ['disability certification detail drawer', disabilityCertificationAuditPageSource],
+].forEach(([label, source]) => {
+  if (!source.includes('AuditReviewFooter')) {
+    throw new Error(`${label} must use AuditReviewFooter for drawer action layout.`);
+  }
+
+  if (source.includes('<Space className="admin-detail-footer"')) {
+    throw new Error(`${label} must not inline drawer footer action layout.`);
+  }
+});
+
+[
+  'className="admin-detail-footer"',
+  'loading={action.loading}',
+  'disabled={action.disabled}',
+  'danger={action.danger}',
+].forEach((requiredToken) => {
+  if (!auditReviewFooterSource.includes(requiredToken)) {
+    throw new Error(`AuditReviewFooter must keep shared review action rendering: ${requiredToken}`);
+  }
+});
+
+if (auditReviewFooterSource.includes('icon=')) {
+  throw new Error('AuditReviewFooter must not render icon buttons.');
 }
 
 [

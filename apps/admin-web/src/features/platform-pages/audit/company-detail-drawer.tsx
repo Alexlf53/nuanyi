@@ -1,6 +1,7 @@
 'use client';
 
-import { Button, Descriptions, Drawer, Space, Spin, Tag, Typography } from 'antd';
+import { Descriptions, Drawer, Space, Spin, Tag, Typography } from 'antd';
+import { AuditReviewFooter } from '../shared/audit-review-footer';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
 import {
   canApproveCompany,
@@ -83,23 +84,25 @@ export function CompanyDetailDrawer({
       rootClassName="admin-company-detail-drawer"
       footer={
         company ? (
-          <Space className="admin-detail-footer">
-            <Button onClick={onClose}>关闭</Button>
-            <Button
-              disabled={!canRejectCompany(company.status)}
-              danger
-              onClick={() => onReject(company.key)}
-            >
-              驳回
-            </Button>
-            <Button
-              type="primary"
-              disabled={!canApproveCompany(company.status)}
-              onClick={() => onApprove(company)}
-            >
-              通过
-            </Button>
-          </Space>
+          <AuditReviewFooter
+            actions={[
+              { key: 'close', label: '关闭', onClick: onClose },
+              {
+                key: 'reject',
+                label: '驳回',
+                danger: true,
+                disabled: !canRejectCompany(company.status),
+                onClick: () => onReject(company.key),
+              },
+              {
+                key: 'approve',
+                label: '通过',
+                type: 'primary',
+                disabled: !canApproveCompany(company.status),
+                onClick: () => onApprove(company),
+              },
+            ]}
+          />
         ) : null
       }
       extra={

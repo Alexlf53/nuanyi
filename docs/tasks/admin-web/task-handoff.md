@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 13:10 CST
+更新日期：2026-07-03 13:30 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,71 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端组件化小分支：统一搜索区 SearchCard |
-| 当前任务 | ADMIN-SEARCH-CARD-COMPONENT-01 / ADMIN-SEARCH-CARD-ADOPTION-GUARD-01 / ADMIN-SEARCH-CARD-HANDOFF-01 |
-| 任务状态 | 已提交，commit `f641be7`，等待老梁合入 |
+| 当前主线 | 平台端组件化小分支：审核抽屉底部操作区 |
+| 当前任务 | ADMIN-AUDIT-DRAWER-COMPONENT-01 / ADMIN-AUDIT-DRAWER-GUARD-01 / ADMIN-AUDIT-DRAWER-HANDOFF-01 |
+| 任务状态 | 已完成代码、guard、handoff、验证和 3003 重启探活，待提交 |
+
+## ADMIN-AUDIT-DRAWER-COMPONENT-01 / ADMIN-AUDIT-DRAWER-GUARD-01 / ADMIN-AUDIT-DRAWER-HANDOFF-01
+
+任务：抽平台端审核详情/审核抽屉公共 footer action policy，优先覆盖企业入驻、职位发布、残疾证审核三页的底部按钮居中冻结、loading/disabled、通过/驳回可用性和无 icon 规则。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+本轮改动：
+
+1. 新增共享组件：
+   - `apps/admin-web/src/features/platform-pages/shared/audit-review-footer.tsx` 新增 `AuditReviewFooter`。
+   - 组件只负责渲染 `admin-detail-footer` 容器和按钮的 `type/danger/loading/disabled/onClick`，不接管审核状态机、权限、API adapter 或驳回表单。
+2. 已接页面：
+   - `/audit/company-onboarding`：`CompanyDetailDrawer` 底部关闭/驳回/通过按钮改用 `AuditReviewFooter`，保留 `canApproveCompany/canRejectCompany` 可用性判断和原顺序。
+   - `/audit/job-postings`：职位审核详情 Drawer 底部通过/驳回按钮改用 `AuditReviewFooter`，保留 `reviewingJobAuditTaskId` loading/disabled、`canApproveJob/canRejectJob` 判断和驳回 Modal 流程。
+   - `/audit/disability-certifications`：残疾证审核详情 Drawer 底部通过/驳回按钮改用 `AuditReviewFooter`，保留 `getDisabilityCertificationReviewActionState()` 集中 action state 和真实 API review action。
+3. Guard：
+   - `admin-global-ui.typecheck.ts`、`admin-tabs.typecheck.ts`、`audit-shell-componentization-boundary.typecheck.ts` 均补强：三审核详情 footer 必须使用 `AuditReviewFooter`，不得重新内联 `<Space className="admin-detail-footer">`，共享 footer 不得渲染 icon。
+   - `audit-shell-componentization-boundary.ts` 将 `actions` 边界更新为可复用的 `AuditReviewFooter`，同时把职位发布审核纳入候选页。
+   - 材料安全边界保持不变：残疾证材料仍只展示安全元数据，不直出 URL/objectKey/signed URL/secret。
+
+未接/不改范围：
+
+1. 企业入驻独立详情页 `/audit/company-onboarding/[auditTaskId]` 仍保留页面级操作按钮，不属于本轮三审核列表/Drawer 壳抽取；后续如统一详情页 action，可单独开小分支。
+2. 表格 ActionRow、TabCount 统一留给下一刀 `ADMIN-TAB-COUNT-ACTION-ROW-COMPONENT-01`。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和 guard，已启动/重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`61724`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. 探活方式：Node 内置 `fetch` 读取 HTTP 状态。
+7. `/dashboard` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/audit/job-postings` HTTP 200：通过。
+10. `/audit/disability-certifications` HTTP 200：通过。
+11. `/leads` HTTP 200：通过。
+12. `/settings/configs` HTTP 200：通过。
+
+风险/说明：
+
+1. 本轮只抽 Drawer footer action policy，不改变字段展示、审核状态机、API adapter 或驳回表单。
+2. 企业入驻 Drawer 当前无提交 loading 入参，沿用原行为；职位发布和残疾证审核继续保留已有提交中 loading/disabled。
+3. 下一步组件化队列为 `ADMIN-TAB-COUNT-ACTION-ROW-COMPONENT-01`。
+
+Git 状态：本轮改动待提交；提交后保持分支 clean，等待合入主线。
 
 ## ADMIN-SEARCH-CARD-COMPONENT-01 / ADMIN-SEARCH-CARD-ADOPTION-GUARD-01 / ADMIN-SEARCH-CARD-HANDOFF-01
 

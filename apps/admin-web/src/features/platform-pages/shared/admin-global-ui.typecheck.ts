@@ -12,6 +12,7 @@ const sourceFiles = {
   jobAudit: 'src/features/platform-pages/audit/job-audit-table.tsx',
   jobAuditPage: 'src/features/platform-pages/audit/job-audit-page.tsx',
   disabilityAuditPage: 'src/features/platform-pages/audit/disability-certification-audit-page.tsx',
+  auditReviewFooter: 'src/features/platform-pages/shared/audit-review-footer.tsx',
   leadsPage: 'src/features/platform-pages/leads/leads-page.tsx',
   leadActions: 'src/features/platform-pages/leads/lead-pool-action-renderer.tsx',
   riskPage: 'src/features/platform-pages/risk/risk-page.tsx',
@@ -154,8 +155,12 @@ if (!globalCss.includes('.admin-table-actions .ant-space-item') || !globalCss.in
   ['job detail drawer', sources.jobAuditPage, 'admin-job-detail-drawer'],
   ['disability certification detail drawer', sources.disabilityAuditPage, 'admin-review-detail-drawer'],
 ].forEach(([label, source, drawerClass]) => {
-  if (!source.includes(`rootClassName="${drawerClass}"`) || !source.includes('admin-detail-footer')) {
-    throw new Error(`${label} must keep the shared centered footer container.`);
+  if (!source.includes(`rootClassName="${drawerClass}"`) || !source.includes('AuditReviewFooter')) {
+    throw new Error(`${label} must render footer actions through AuditReviewFooter.`);
+  }
+
+  if (source.includes('<Space className="admin-detail-footer"')) {
+    throw new Error(`${label} must not inline drawer footer Space after AuditReviewFooter extraction.`);
   }
 
   if (
@@ -165,6 +170,22 @@ if (!globalCss.includes('.admin-table-actions .ant-space-item') || !globalCss.in
     throw new Error(`${label} must be covered by the shared sticky/center drawer footer CSS.`);
   }
 });
+
+[
+  'export function AuditReviewFooter',
+  'className="admin-detail-footer"',
+  'loading={action.loading}',
+  'disabled={action.disabled}',
+  'danger={action.danger}',
+].forEach((token) => {
+  if (!sources.auditReviewFooter.includes(token)) {
+    throw new Error(`AuditReviewFooter must keep shared action policy token: ${token}`);
+  }
+});
+
+if (sources.auditReviewFooter.includes('icon=')) {
+  throw new Error('AuditReviewFooter must not render icon buttons.');
+}
 
 [
   ['job detail drawer', sources.jobAuditPage],

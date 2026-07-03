@@ -47,8 +47,9 @@ export const adminAuditShellComponentizationBoundaries: AdminAuditShellBoundary[
   {
     key: 'actions',
     label: '操作区',
-    reusable: false,
-    rule: '操作区可复用禁用态/按钮布局；通过、驳回、批量动作和权限由具体审核契约决定。',
+    reusable: true,
+    sharedEntry: 'AuditReviewFooter',
+    rule: '抽屉底部按钮布局、loading/disabled/danger 渲染复用；通过、驳回、批量动作和权限由具体审核契约决定。',
   },
   {
     key: 'status_display',
@@ -71,15 +72,23 @@ export const adminAuditShellCandidatePages = [
     page: '企业入驻审核',
     dataPolicy: 'existing_api_adapter',
     actionPolicy: 'existing_review_actions',
-    reusableEntries: ['AdminStatusTabs', 'CompanyAuditTable', 'CompanyAuditLogDrawer', 'AdminStatusBadge'],
+    reusableEntries: ['AdminStatusTabs', 'CompanyAuditTable', 'CompanyAuditLogDrawer', 'AdminStatusBadge', 'AuditReviewFooter'],
     localBoundaries: ['企业字段配置', '批量通过', '驳回表单', '企业入驻审核 API 错误语义'],
+  },
+  {
+    route: '/audit/job-postings',
+    page: '职位发布审核',
+    dataPolicy: 'existing_api_adapter',
+    actionPolicy: 'existing_review_actions',
+    reusableEntries: ['ReviewDetailSections', 'ReviewLogDrawer', 'AdminStatusBadge', 'AuditReviewFooter'],
+    localBoundaries: ['职位字段配置', '驳回表单', '职位审核 API 错误语义', 'review action policy'],
   },
   {
     route: '/audit/disability-certifications',
     page: '残疾证审核',
     dataPolicy: 'real_api_adapter_with_dev_read_fallback',
     actionPolicy: 'real_review_api_actions_no_mock_success',
-    reusableEntries: ['ReviewDetailSections', 'ReviewDetailText', 'ReviewLogDrawer', 'AdminStatusBadge'],
+    reusableEntries: ['ReviewDetailSections', 'ReviewDetailText', 'ReviewLogDrawer', 'AdminStatusBadge', 'AuditReviewFooter'],
     localBoundaries: ['认证人字段配置', '材料元数据安全展示', '真实 API 错误中文降级', 'review action policy'],
   },
 ] as const;
