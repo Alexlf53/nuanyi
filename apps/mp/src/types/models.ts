@@ -187,6 +187,8 @@ export interface DisabilityCertificationPendingViewModel {
     description: string;
     tone: ApplicationStatusTone;
     active: boolean;
+    primaryActionText: string;
+    secondaryActionText: string;
   }>;
   pendingNotice: RuntimeStateCopy;
   requiredMaterials: Array<{

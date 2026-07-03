@@ -96,6 +96,8 @@ const statePanelOrder: Array<{
   fallbackDescription: string;
   tone: ApplicationStatusTone;
   statuses: MiniappDisabilityCertificationStatus[];
+  primaryActionText: string;
+  secondaryActionText: string;
 }> = [
   {
     id: 'not_submitted',
@@ -103,7 +105,9 @@ const statePanelOrder: Array<{
     label: '资料待提交',
     fallbackDescription: '尚未提交认证材料；材料上传能力接入后可从这里提交。',
     tone: 'muted',
-    statuses: ['not_submitted']
+    statuses: ['not_submitted'],
+    primaryActionText: '等待上传能力',
+    secondaryActionText: '查看资料清单'
   },
   {
     id: 'pending_review',
@@ -111,7 +115,9 @@ const statePanelOrder: Array<{
     label: '等待审核结果',
     fallbackDescription: '提交后的审核进展以 API 返回为准，小程序不本地生成审核进度。',
     tone: 'warning',
-    statuses: ['platform_pending']
+    statuses: ['platform_pending'],
+    primaryActionText: '刷新状态',
+    secondaryActionText: '查看材料摘要'
   },
   {
     id: 'approved',
@@ -119,7 +125,9 @@ const statePanelOrder: Array<{
     label: '认证通过',
     fallbackDescription: '通过状态来自 API/shared-kernel 契约，小程序不伪造成功状态。',
     tone: 'success',
-    statuses: ['approved']
+    statuses: ['approved'],
+    primaryActionText: '查看材料摘要',
+    secondaryActionText: '刷新状态'
   },
   {
     id: 'rejected',
@@ -127,7 +135,9 @@ const statePanelOrder: Array<{
     label: '认证未通过',
     fallbackDescription: '驳回原因和重新提交规则以 API 返回为准。',
     tone: 'error',
-    statuses: ['rejected']
+    statuses: ['rejected'],
+    primaryActionText: '查看驳回说明',
+    secondaryActionText: '等待重新提交'
   }
 ];
 
@@ -210,7 +220,9 @@ export function mapMiniappDisabilityCertificationResponse(
       label: panel.statuses.includes(status.key) ? status.label : panel.label,
       description: panel.statuses.includes(status.key) ? status.description : panel.fallbackDescription,
       tone: panel.statuses.includes(status.key) ? status.tone : panel.tone,
-      active: panel.statuses.includes(status.key)
+      active: panel.statuses.includes(status.key),
+      primaryActionText: panel.primaryActionText,
+      secondaryActionText: panel.secondaryActionText
     })),
     pendingNotice: {
       state: status.key === 'not_submitted' ? 'empty' : 'loading',

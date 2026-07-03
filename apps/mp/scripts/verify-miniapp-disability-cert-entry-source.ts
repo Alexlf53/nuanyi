@@ -76,6 +76,8 @@ assert.match(disabilityCertificationMapperSource, /sourceText: ['"]API 契约['"
 assert.match(disabilityCertificationPageSource, /认证进度[\s\S]*statePanels/, 'pending page must render certification state containers from adapter');
 assert.match(disabilityCertificationFixtureSource, /title: ['"]未提交['"][\s\S]*title: ['"]待审核['"][\s\S]*title: ['"]已通过['"][\s\S]*title: ['"]已驳回['"]/, 'fixture must keep the four acceptance state containers');
 assert.match(disabilityCertificationMapperSource, /id: ['"]not_submitted['"][\s\S]*id: ['"]pending_review['"][\s\S]*id: ['"]approved['"][\s\S]*id: ['"]rejected['"]/, 'mapper must keep the four acceptance state containers');
+assert.match(disabilityCertificationMapperSource, /primaryActionText[\s\S]*secondaryActionText/, 'mapper must provide primary and secondary action copy for certification states');
+assert.match(disabilityCertificationPageSource, /handleStatePrimary[\s\S]*handleStateSecondary/, 'certification page must render safe state-level primary and secondary actions');
 assert.match(disabilityCertificationPageSource, /后续资料清单/, 'pending page must render material checklist heading');
 assert.match(disabilityCertificationFixtureSource, /不会提交材料、不会生成审核进度/, 'pending fixture must explicitly avoid fake submission or progress');
 assert.match(disabilityCertificationMapperSource, /材料上传能力仍待接入[\s\S]*不会用本地占位材料发起提交/, 'mapper must explain material-upload pending instead of faking submission');

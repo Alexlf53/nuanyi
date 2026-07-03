@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `feat/mp-disability-certification-real-api-wiring-20260703` |
-| 当前主线 | 小程序残疾人认证真实 API 最小接入 |
-| 当前任务 | `MP-DISABILITY-CERTIFICATION-REAL-API-WIRING-01` |
-| 任务状态 | 已完成：从本地最新 `main` `f7e9bcd` 新建真实 API 接入分支；只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；`miniapp-disability-certification-api.ts` 接入 `GET /api/v1/miniapp/disability-certification/current`，并准备 `POST /api/v1/miniapp/disability-certification/submissions` client；临时 scope header `x-miniapp-session-user-id` 由 adapter client 传入；mapper 消费 `not_submitted/platform_pending/approved/rejected` 和 API `statusMeta`，页面仍只消费 `loadDisabilityCertificationView` / `submitDisabilityCertification`；因小程序尚无真实材料上传控件，页面提交按钮仍提示“请等待材料上传能力接入”，不会提交本地占位材料或伪造成功；完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `fix/mp-disability-certification-acceptance-ux-20260703` |
+| 当前主线 | 小程序残疾人认证验收 UX 收口 |
+| 当前任务 | `MP-DISABILITY-CERTIFICATION-ACCEPTANCE-UX-01` |
+| 任务状态 | 已完成：基于 `da255c2 feat(mp): wire disability certification api` 新建队列 A 分支；只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；残疾人认证页四态卡片补齐主/次动作文案，`not_submitted/platform_pending/approved/rejected` 都有中文标题、说明和可点动作；真实可做的动作只刷新 current API，缺材料上传能力的动作只提示“请等待材料上传能力接入/重新提交待材料上传能力接入”；loading/error/empty 继续用中文说明；增强 guard 锁住状态动作来自 mapper、页面不直连 API、不展示平台内部字段/object key/签名 URL/线索池状态/no_show/爽约；完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序残疾人认证真实 current API 接入和 submissions client 准备；页面不直连 API，不上传材料，不伪造审核状态，不新增/删除共享状态枚举。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序残疾人认证真实 current API 下的验收 UX 收口；页面不直连 API，不上传材料，不伪造审核状态，不新增/删除共享状态枚举。
 
 小程序后续继续遵守：
 
@@ -33,6 +33,90 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-DISABILITY-CERTIFICATION-ACCEPTANCE-UX-01 残疾人认证验收 UX 收口
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+在 `MP-DISABILITY-CERTIFICATION-REAL-API-WIRING-01` 已提交 `da255c2 feat(mp): wire disability certification api` 后，从该提交新建分支 `fix/mp-disability-certification-acceptance-ux-20260703`，对残疾人认证页在真实 current API 下做验收级 UX 收口。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖。
+3. 不上传材料，不伪造提交成功/认证成功。
+4. 页面仍不得直接 `uni.request` 或拼 `/api/v1`。
+5. 不展示平台审核内部字段、object key、签名 URL、线索池状态、`no_show/爽约`。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/miniapp-disability-certification-mapper.ts`
+   - 四类状态容器补 `primaryActionText` / `secondaryActionText`。
+   - `not_submitted`：等待上传能力 / 查看资料清单。
+   - `platform_pending`：刷新状态 / 查看材料摘要。
+   - `approved`：查看材料摘要 / 刷新状态。
+   - `rejected`：查看驳回说明 / 等待重新提交。
+2. `apps/mp/src/adapters/fixtures/disability-certification.fixture.ts`
+   - 同步补齐 fixture 的四态主/次动作文案，保证 API 失败或初始占位也有完整中文动作。
+3. `apps/mp/src/types/models.ts`
+   - `DisabilityCertificationPendingViewModel.statePanels` 增加主/次动作字段。
+4. `apps/mp/src/pages/certification/disability.vue`
+   - 状态卡片新增主/次动作按钮。
+   - 可真实执行的动作只做 `refreshCertificationView()` 刷新 current API。
+   - 缺材料上传能力的动作只显示安全中文提示，不调用真实 POST，不假造成功。
+   - 保持 loading/error/empty 中文说明和大字模式布局。
+5. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - guard 新增：状态动作必须来自 mapper，页面必须渲染安全主/次动作。
+   - 继续守住页面不直连 API、敏感材料字段和假成功文案边界。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+`build` / `build:mp-weixin` 仍有 uni 统计 2.0 和 Sass legacy JS API deprecation warning，未阻断。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 10:47:48 CST
+```
+
+### 4. 风险和后续
+
+P0 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. 提交按钮仍不真实可用：材料上传控件和认证编辑表单未接入，当前只允许刷新 current 和查看说明。
+2. 真实 400/409 细分文案仍依赖后续将 API error code 透传到 mpRequest；当前 toast/error view 是安全中文 fallback。
 
 ## MP-DISABILITY-CERTIFICATION-REAL-API-WIRING-01 残疾人认证真实 API 最小接入
 
