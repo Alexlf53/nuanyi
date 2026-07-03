@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端共享 API client 收口 |
 | 当前任务 | ADMIN-AUDIT-API-CLIENT-COMMON-01 / ADMIN-AUDIT-API-CLIENT-GUARD-01 / ADMIN-AUDIT-API-CLIENT-HANDOFF-01 |
-| 任务状态 | 已完成代码、guard、handoff 和验证，待提交 |
+| 任务状态 | 已提交 `110907c`，worktree clean，等待老梁合入 main |
 
 ## ADMIN-AUDIT-API-CLIENT-COMMON-01 / ADMIN-AUDIT-API-CLIENT-GUARD-01 / ADMIN-AUDIT-API-CLIENT-HANDOFF-01
 
@@ -79,7 +79,7 @@ git diff --check
 2. 残疾证 review action、线索 assign/followup/complete 仍通过各自 adapter 发起，错误类和中文文案保持原样。
 3. 职位审核、企业入驻审核仍有重复 client 代码，是明确登记的后续组件化/adapter 拆分债务，不阻断本轮。
 
-Git 状态：本轮改动待提交。
+Git 状态：分支 clean，已提交 `110907c`，不 push，等待合入主线。
 
 ## ADMIN-DISABILITY-AUDIT-ADAPTER-SPLIT-01
 
