@@ -107,7 +107,7 @@ export function isDeliveryActionBusy(
 }
 
 export function shouldShowDeliveryActionInfo(messageText: string) {
-  return messageText.includes('待 API')
+  return messageText.includes('功能准备中')
     || messageText.includes('需开启')
     || messageText.includes('当前状态暂不可执行该操作');
 }
@@ -302,9 +302,9 @@ export function createApplicationsColumns(input: {
           <ApplicationActionRow
             actions={buildApplicationActionRowItems({
               copy: {
-                invite: '真实面试 API 待接入',
-                markNotSuitable: '真实状态流转待 API 接入',
-                markSuitable: '真实状态流转待 API 接入',
+                invite: '面试邀约功能准备中',
+                markNotSuitable: '状态处理功能准备中',
+                markSuitable: '状态处理功能准备中',
               },
               delivery: row,
               isBusy: (deliveryId, actionType) => isDeliveryActionBusy(input.runningActionKey, deliveryId, actionType),
@@ -446,9 +446,9 @@ export function renderDeliveryDetailContent(input: {
           { label: '关闭', onClick: input.onClose, type: 'default' },
           ...buildApplicationActionRowItems({
             copy: {
-              invite: '真实面试 API 待接入',
-              markNotSuitable: '真实状态流转待 API 接入',
-              markSuitable: '真实状态流转待 API 接入',
+              invite: '面试邀约功能准备中',
+              markNotSuitable: '状态处理功能准备中',
+              markSuitable: '状态处理功能准备中',
             },
             delivery: detailDelivery,
             isBusy: (deliveryId, actionType) => isDeliveryActionBusy(input.runningActionKey, deliveryId, actionType),

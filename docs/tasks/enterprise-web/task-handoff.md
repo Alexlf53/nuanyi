@@ -13,9 +13,66 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端面试页 agenda/detail state 展示壳组件化小分支；不改面试状态机、不改 payload |
-| 当前任务 | `ENTERPRISE-INTERVIEW-AGENDA-PANEL-01` / `ENTERPRISE-INTERVIEW-DETAIL-STATE-SHELL-01` / `ENTERPRISE-INTERVIEW-AGENDA-GUARD-HANDOFF-01` |
-| 任务状态 | 已完成；已抽今日日程和详情 Drawer 加载/空/错误态展示壳，补 guard，等待老梁合入 |
+| 当前主线 | 企业端认证 readiness / 简历面试状态边界健康闸口；不改状态机、不改 payload |
+| 当前任务 | `ENTERPRISE-CERTIFICATION-READINESS-GATE-01` / `ENTERPRISE-INTERVIEW-APPLICATION-CROSS-GUARD-01` / `ENTERPRISE-READINESS-HANDOFF-01` |
+| 任务状态 | 已完成；已产品化认证/简历/面试用户文案并补 readiness guard，等待老梁合入 |
+
+## 2026-07-03 `ENTERPRISE-CERTIFICATION-READINESS-GATE-01` / `ENTERPRISE-INTERVIEW-APPLICATION-CROSS-GUARD-01` / `ENTERPRISE-READINESS-HANDOFF-01`
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `refactor/enterprise-certification-readiness-gate-20260703` 上完成认证 readiness / 简历面试状态边界健康闸口，只改 `apps/enterprise-web` 与本文档，未改 API/shared-kernel/平台端/小程序。
+
+本轮改动：
+
+1. 认证/登录前置提示产品化：
+   - `apps/enterprise-web/src/features/enterprise-shell/protected-page.tsx` 将未登录提示从“mock 会话”改为“企业端登录会话”，避免企业用户看到工程词。
+   - `/jobs` 与 `/jobs/new` 继续保留发布职位认证拦截文案 `请先完成企业认证`，不改 `canManageEnterpriseJobs()` 和认证状态机。
+2. 简历操作/状态提示产品化：
+   - `apps/enterprise-web/src/features/enterprise-pages/applications-management-board.config.tsx` 将操作禁用兜底文案改为“面试邀约功能准备中 / 状态处理功能准备中”。
+   - `shouldShowDeliveryActionInfo()` 不再依赖“待 API”工程词，改为识别“功能准备中”等产品化提示。
+   - `apps/enterprise-web/src/features/enterprise-pages/applications/delivery-policy.ts` 将历史兼容/催办提示改为“等待系统返回可执行操作”等产品化文案，去掉用户可见 `API`、旧状态名和客服跟进状态口径。
+3. readiness guard：
+   - 新增 `apps/enterprise-web/scripts/verify-certification-readiness-gate.mjs` 并接入 `pnpm --filter @nuanyi/enterprise-web lint`。
+   - guard 覆盖：
+     - 发布职位认证拦截文案必须继续是 `请先完成企业认证`。
+     - 企业端认证/发布/简历/面试用户可见中文文案不得出现 `API/接口/DTO/fallback/mock/字段缺口/env`。
+     - `/applications`、`/interviews` 用户展示面继续禁止平台线索池状态、客服跟进状态、`no_show/爽约/已爽约`、`continue_processing/继续处理中`。
+     - 简历动作准备态继续使用产品化文案。
+
+复查页面：
+
+1. `/jobs`：发布职位入口认证拦截仍提示 `请先完成企业认证`，不进入发布流程。
+2. `/jobs/new`：直接访问发布页时未具备认证权限仍展示产品化认证引导。
+3. `/applications`：简历操作按钮 Tooltip/禁用理由使用产品化文案；状态展示不混入平台线索池和旧面试状态。
+4. `/interviews`：面试列表、日程、详情 state/sections/timeline 继续禁止工程词和旧爽约状态。
+5. `/company`、`/settings/accounts`：本轮服务探活覆盖，不改运行时代码。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含新增 `Enterprise certification readiness gate passed.`，现有企业端 guard 全部通过。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了用户可见运行时文案和 guard，按协议已重启当前 worktree enterprise-web 临时服务。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`42308`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 探活结果：
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/company`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+4. 老梁主仓生产模式 3002 状态本轮只读参考；本轮验收服务使用当前 worktree 3102，当前 3102 保持运行。
+
+风险和下一步：
+
+1. 本轮是 readiness/guard 和用户文案小修，不改认证状态机、不改简历匹配状态机、不改面试状态机、不改 action payload。
+2. 本轮未改 API/shared-kernel；若后续真实动作接口启用，需在独立分支更新 adapter/guard，不能在页面里伪成功。
+3. 后续建议：继续保留该 readiness guard，下一刀若处理真实认证接口或面试动作接口，需要先走公共底座字段/状态判断。
 
 ## 2026-07-03 `ENTERPRISE-INTERVIEW-AGENDA-PANEL-01` / `ENTERPRISE-INTERVIEW-DETAIL-STATE-SHELL-01` / `ENTERPRISE-INTERVIEW-AGENDA-GUARD-HANDOFF-01`
 
