@@ -15,6 +15,7 @@ function countMatches(source: string, pattern: RegExp) {
 
 const profilePageSource = readSource('src/pages/profile/index.vue');
 const profileCertificationEntrySource = readSource('src/components/profile/ProfileCertificationEntry.vue');
+const safeMaterialPreviewSource = readSource('src/components/certification/SafeMaterialPreview.vue');
 const disabilityCertificationPageSource = readSource('src/pages/certification/disability.vue');
 const resumePageSource = readSource('src/pages/resume/index.vue');
 const applicationCheckSource = readSource('src/pages/applications/check.vue');
@@ -40,6 +41,7 @@ const displaySources = [
   resumePageSource,
   applicationCheckSource,
   disabilityCertificationPageSource,
+  safeMaterialPreviewSource,
   profileFixtureSource,
   jobFlowFixtureSource,
   messageFixtureSource
@@ -70,6 +72,7 @@ const miniappSourceWithoutCertificationApi = [
 ].join('\n');
 const candidateVisibleCertificationSources = [
   disabilityCertificationPageSource,
+  safeMaterialPreviewSource,
   profilePageSource,
   profileCertificationEntrySource,
   disabilityCertificationAdapterSource,
@@ -101,6 +104,9 @@ assert.match(disabilityCertificationUploadAdapterSource, /hasSubmittableDisabili
 assert.match(disabilityCertificationUploadAdapterSource, /createSafeDisabilityCertificationMaterialViews[\s\S]*fileName[\s\S]*fileSize[\s\S]*uploadedAt/, 'upload seam must expose only candidate-visible material summary fields');
 assert.match(disabilityCertificationUploadAdapterSource, /createPendingDisabilityCertificationMaterialViews[\s\S]*stateText: ['"]待上传['"]/, 'upload seam must keep pending material views as not uploaded');
 assert.doesNotMatch(disabilityCertificationUploadAdapterSource, /uni\.uploadFile|uni\.request|mpRequest|\/api\/v1|上传成功|材料上传成功|提交成功|认证成功|已认证/, 'upload seam must not request upload endpoints or fake upload/submission success');
+assert.match(safeMaterialPreviewSource, /DisabilityCertificationPendingViewModel\['requiredMaterials'\]/, 'safe material preview must consume the safe material view model only');
+assert.match(safeMaterialPreviewSource, /item\.label[\s\S]*item\.description[\s\S]*item\.stateText/, 'safe material preview must render only visible material label, summary, and state');
+assert.doesNotMatch(safeMaterialPreviewSource, /fileUrl|href|url|objectKey|signed|secret|internal|audit|reviewer|operator|uni\.uploadFile|uni\.request|mpRequest|\/api\/v1/, 'safe material preview must not render internal file URLs, platform fields, or request seams');
 assert.match(disabilityCertificationApiSource, /fetchMiniappDisabilityCertification[\s\S]*submitMiniappDisabilityCertification/, 'disability certification API seam must exist');
 assert.match(disabilityCertificationApiSource, /\/api\/v1\/miniapp\/disability-certification\/current/, 'API client must call the official miniapp disability certification current endpoint');
 assert.match(disabilityCertificationApiSource, /\/api\/v1\/miniapp\/disability-certification\/submissions/, 'API client must prepare the official miniapp disability certification submission endpoint');
@@ -127,7 +133,9 @@ assert.match(disabilityCertificationFixtureSource, /title: ['"]未提交['"][\s\
 assert.match(disabilityCertificationMapperSource, /id: ['"]not_submitted['"][\s\S]*id: ['"]pending_review['"][\s\S]*id: ['"]approved['"][\s\S]*id: ['"]rejected['"]/, 'mapper must keep the four acceptance state containers');
 assert.match(disabilityCertificationMapperSource, /primaryActionText[\s\S]*secondaryActionText/, 'mapper must provide primary and secondary action copy for certification states');
 assert.match(disabilityCertificationPageSource, /handleStatePrimary[\s\S]*handleStateSecondary/, 'certification page must render safe state-level primary and secondary actions');
-assert.match(disabilityCertificationPageSource, /待上传材料[\s\S]*上传能力待接入[\s\S]*不会提交空材料/, 'pending page must render clear material upload pending section');
+assert.match(disabilityCertificationPageSource, /SafeMaterialPreview[\s\S]*:materials="view\.requiredMaterials"/, 'pending page must render safe material preview from adapter view model');
+assert.match(disabilityCertificationPageSource, /title="待上传材料"/, 'pending page must keep clear material upload pending title');
+assert.match(disabilityCertificationPageSource, /上传能力待接入[\s\S]*不会提交空材料/, 'pending page must keep clear material upload pending copy');
 assert.match(disabilityCertificationFixtureSource, /不会提交空材料、不会生成审核进度/, 'pending fixture must explicitly avoid fake submission or progress');
 assert.match(disabilityCertificationMapperSource, /createSafeDisabilityCertificationMaterialViews[\s\S]*待上传材料[\s\S]*不会用本地占位材料发起提交/, 'mapper must use safe upload seam and explain material-upload pending instead of faking submission');
 assert.match(disabilityCertificationMapperSource, /待上传材料准备完成前[\s\S]*不会提交空材料/, 'mapper must explain that submit is blocked until upload materials exist');
@@ -153,13 +161,14 @@ assert.match(profileCertificationEntrySource, /entry\.pendingCopy/, 'profile cer
 assert.match(profileCertificationEntrySource, /aria-label="`\$\{entry\.title\}，\$\{entry\.pendingCopy\}`"/, 'profile entry must expose readable status text for assistive tech');
 assert.match(profileCertificationEntrySource, /entry\.statusTone \?\? ['"]warning['"]/, 'profile certification entry must render adapter-provided status tone with safe fallback');
 assert.match(resumeMapperSource, /认证状态待同步/, 'resume mapper must keep unknown certification status as pending sync copy');
-assert.doesNotMatch(displaySources, /uni\.request/, 'disability certification entry surfaces must not call uni.request directly');
+assert.doesNotMatch(displaySources, /uni\.request|uni\.uploadFile/, 'disability certification entry surfaces must not call request or upload APIs directly');
 assert.doesNotMatch(displaySources, /待平台审核通过|正在平台审核|残疾证待审核/, 'miniapp must not expose invented disability certification review states');
 assert.doesNotMatch(displaySources, /上传成功|材料上传成功|提交成功|认证成功|已认证/, 'miniapp must not fake disability certification success before API contract');
 assert.doesNotMatch(`${disabilityCertificationPageSource}\n${disabilityCertificationFixtureSource}\n${disabilityCertificationApiSource}`, /提交成功|认证成功|已认证/, 'certification pending UX must not show fake success copy');
 assert.doesNotMatch(mpAdapterSource, /fetchMiniappDisability|saveMiniappDisability|uploadMiniappDisability|disabilityCertificationApi|certificateFileUrl|materialFileUrl/, 'mp-adapter facade must not grow real disability certification API logic');
 assert.doesNotMatch(displaySources, /\/api\/v1\/miniapp\/[^'"]*(disability|certification|certificate|auth)/i, 'certification pages and fixtures must not compose disability certification API paths directly');
 assert.doesNotMatch(`${displaySources}\n${adapterSources}`, /oss-|materialFileUrl|certificateFileUrl|identityProofFileUrl|objectKey|bucketName|signature|secret|signedUrl|signedURL|signed_url|internalPath|internalFilePath|platformLog|auditLog|reviewLog/, 'miniapp must not hardcode certification material object keys, signatures, internal paths, secrets, or platform logs');
+assert.doesNotMatch(`${displaySources}\n${safeMaterialPreviewSource}\n${disabilityCertificationUploadAdapterSource}\n${disabilityCertificationFixtureSource}`, /operatorId|auditTaskId/, 'certification display surfaces and safe material view must not expose actors or audit task ids');
 assert.doesNotMatch(displaySources, /处理人|分配状态|审核工单|审核任务|操作日志|平台日志|internalReview|reviewAssignee/, 'miniapp must not expose platform internal review workflow fields');
 assert.doesNotMatch(certificationRuntimeCopySources, /API 契约|接口契约|当前认证详情 DTO|错误码|正式登录态|shared-kernel/, 'certification runtime copy must not expose engineering contract jargon to miniapp users');
 

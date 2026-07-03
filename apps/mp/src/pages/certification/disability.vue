@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import SafeMaterialPreview from '@/components/certification/SafeMaterialPreview.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import {
@@ -96,20 +97,12 @@ function handleStateSecondary(stateId: string) {
 
     <RuntimeState :copy="view.pendingNotice" @action="handleSubmit" />
 
-    <view class="disability-cert-page__section ny-card">
-      <text class="ny-section-title">待上传材料</text>
-      <text class="disability-cert-page__hint">上传能力待接入，当前仅展示后续需要准备的材料，不会提交空材料。</text>
-      <view class="disability-cert-page__materials">
-        <view v-for="item in view.requiredMaterials" :key="item.id" class="disability-cert-page__material">
-          <view class="disability-cert-page__material-copy">
-            <text class="disability-cert-page__material-title">{{ item.label }}</text>
-            <text class="disability-cert-page__material-desc">{{ item.description }}</text>
-          </view>
-          <text class="disability-cert-page__material-state">{{ item.stateText }}</text>
-        </view>
-      </view>
-      <text class="disability-cert-page__hint">{{ view.materialHint }}</text>
-    </view>
+    <SafeMaterialPreview
+      description="上传能力待接入，当前仅展示后续需要准备的材料，不会提交空材料。"
+      :hint="view.materialHint"
+      :materials="view.requiredMaterials"
+      title="待上传材料"
+    />
 
     <view class="disability-cert-page__section ny-card">
       <text class="ny-section-title">后续能力</text>
@@ -151,8 +144,7 @@ function handleStateSecondary(stateId: string) {
   gap: 24rpx;
 }
 
-.disability-cert-page__hero-copy,
-.disability-cert-page__material-copy {
+.disability-cert-page__hero-copy {
   display: flex;
   min-width: 0;
   flex: 1;
@@ -178,8 +170,7 @@ function handleStateSecondary(stateId: string) {
 .disability-cert-page__value,
 .disability-cert-page__hint,
 .disability-cert-page__source,
-.disability-cert-page__state-desc,
-.disability-cert-page__material-desc {
+.disability-cert-page__state-desc {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
@@ -255,45 +246,6 @@ function handleStateSecondary(stateId: string) {
   font-weight: 800;
 }
 
-.disability-cert-page__materials {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.disability-cert-page__material {
-  display: flex;
-  min-width: 0;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 24rpx;
-  border-bottom: 1rpx solid var(--ny-color-border);
-  padding: 22rpx 0;
-}
-
-.disability-cert-page__material:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
-.disability-cert-page__material-title {
-  color: var(--ny-color-title);
-  font-size: var(--ny-font-body-size);
-  font-weight: 800;
-  line-height: var(--ny-font-body-line);
-}
-
-.disability-cert-page__material-state {
-  flex-shrink: 0;
-  border-radius: var(--ny-radius-pill);
-  background: var(--ny-color-warning-bg);
-  color: var(--ny-color-warning);
-  font-size: var(--ny-font-tag-size);
-  font-weight: 800;
-  line-height: var(--ny-font-tag-line);
-  padding: 4rpx 16rpx;
-}
-
 .disability-cert-page__chips {
   display: flex;
   flex-wrap: wrap;
@@ -331,8 +283,7 @@ function handleStateSecondary(stateId: string) {
 }
 
 .ny-large-text.disability-cert-page .disability-cert-page__hero-head,
-.ny-large-text.disability-cert-page .disability-cert-page__states,
-.ny-large-text.disability-cert-page .disability-cert-page__material {
+.ny-large-text.disability-cert-page .disability-cert-page__states {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
