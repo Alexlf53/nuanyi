@@ -88,7 +88,7 @@ export const adminAuditShellCandidatePages = [
     page: '残疾证审核',
     dataPolicy: 'real_api_adapter_with_dev_read_fallback',
     actionPolicy: 'real_review_api_actions_no_mock_success',
-    reusableEntries: ['ReviewDetailSections', 'ReviewDetailText', 'ReviewLogDrawer', 'AdminStatusBadge', 'AuditReviewFooter'],
+    reusableEntries: ['ReviewDetailSections', 'AdminSafeMaterialPreview', 'ReviewLogDrawer', 'AdminStatusBadge', 'AuditReviewFooter'],
     localBoundaries: ['认证人字段配置', '材料元数据安全展示', '真实 API 错误中文降级', 'review action policy'],
   },
 ] as const;

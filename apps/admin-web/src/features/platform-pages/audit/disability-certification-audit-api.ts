@@ -112,8 +112,14 @@ export type DisabilityCertificationAuditDetail = DisabilityCertificationAuditRow
   applicantId: string;
   certificateIssuedAt: string;
   materialFileName: string;
+  materialMimeType?: string;
+  materialFileSizeText?: string;
+  materialUploadedAt?: string;
   materialAccessStatus: 'pending_api';
   identityProofFileName: string;
+  identityProofMimeType?: string;
+  identityProofFileSizeText?: string;
+  identityProofUploadedAt?: string;
   identityProofAccessStatus: 'pending_api';
   submittedChannel: string;
   certificationNote: string;
@@ -356,6 +362,22 @@ function formatBusinessDateTime(value?: string | null) {
   return value.replace('T', ' ').replace(/\.\d{3}Z$/, '').replace(/Z$/, '');
 }
 
+function formatFileSize(value?: number) {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    return undefined;
+  }
+
+  if (value < 1024) {
+    return `${value} B`;
+  }
+
+  if (value < 1024 * 1024) {
+    return `${(value / 1024).toFixed(1)} KB`;
+  }
+
+  return `${(value / 1024 / 1024).toFixed(1)} MB`;
+}
+
 function toAuditStatus(status: SharedDisabilityCertificationAuditStatus | string): DisabilityCertificationAuditStatus {
   if (status === AuditStatus.PlatformPending || status === 'pending_review') {
     return 'pending_review';
@@ -539,8 +561,14 @@ export function mapDetailForDisplay(task: DisabilityCertificationAuditDetailDto)
     certificateIssuedAt: task.certificateValidFrom ?? '-',
     certificateValidUntil: task.certificateValidTo ?? row.certificateValidUntil,
     materialFileName: firstMaterial?.fileName ?? '残疾人证材料待 API 返回',
+    materialMimeType: firstMaterial?.mimeType,
+    materialFileSizeText: formatFileSize(firstMaterial?.fileSize),
+    materialUploadedAt: firstMaterial?.uploadedAt ? formatBusinessDateTime(firstMaterial.uploadedAt) : undefined,
     materialAccessStatus: 'pending_api',
     identityProofFileName: identityMaterial?.fileName ?? '身份材料待 API 返回',
+    identityProofMimeType: identityMaterial?.mimeType,
+    identityProofFileSizeText: formatFileSize(identityMaterial?.fileSize),
+    identityProofUploadedAt: identityMaterial?.uploadedAt ? formatBusinessDateTime(identityMaterial.uploadedAt) : undefined,
     identityProofAccessStatus: 'pending_api',
     submittedChannel: '小程序自助提交',
     reviewRemark: latestHistoryRemark,
