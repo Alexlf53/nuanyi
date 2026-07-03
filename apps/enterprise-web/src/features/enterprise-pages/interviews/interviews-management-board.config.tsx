@@ -1,18 +1,15 @@
 import { CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined, FileSearchOutlined, TeamOutlined, VideoCameraOutlined } from '@ant-design/icons';
 import { Button, Card, Col, Empty, Form, Input, Row, Select, Space, Statistic, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import type { ReactNode } from 'react';
 
 import {
   getInterviewActionDescriptors,
   getInterviewMethodLabel,
-  getInterviewStatusPresentation,
   interviewMethodOptions,
   interviewStatusOptions,
   type InterviewActionDescriptor,
   type InterviewListQuery,
   type InterviewRecord,
-  type InterviewTimelineItem,
 } from './interview-management-adapter';
 import { InterviewActionRow } from './interview-action-row';
 import { InterviewStatusPanel } from './interview-status-panel';
@@ -35,23 +32,6 @@ export const interviewInitialQuery: InterviewListQuery = {
   status: 'all',
   method: 'all',
 };
-
-export function InterviewDetailSection({
-  children,
-  title,
-}: {
-  children: ReactNode;
-  title: string;
-}) {
-  return (
-    <section className="enterprise-delivery-detail-section">
-      <Typography.Text strong className="enterprise-delivery-detail-section-title">
-        {title}
-      </Typography.Text>
-      <div className="enterprise-delivery-detail-section-body">{children}</div>
-    </section>
-  );
-}
 
 export function renderInterviewSummaryCards(
   interviewSummaries: Array<{ key: 'today' | 'pending_confirmation' | 'pending_interview' | 'reinvitable'; title: string; value: number; suffix: string }>,
@@ -204,21 +184,4 @@ export function renderInterviewActionButtons(input: {
       onExecute={input.onExecute}
     />
   );
-}
-
-export function buildInterviewTimelineItems(
-  history: InterviewTimelineItem[],
-) {
-  return history.map((item) => {
-    const presentation = getInterviewStatusPresentation(item.status);
-    return {
-      color: presentation.tagColor,
-      icon: item.status === 'pending_confirmation'
-        ? <ClockCircleOutlined />
-        : item.status === 'pending_interview'
-          ? <CalendarOutlined />
-          : <CheckCircleOutlined />,
-      content: item.occurredAt ? `${item.occurredAt} · ${item.content}` : item.content,
-    };
-  });
 }
