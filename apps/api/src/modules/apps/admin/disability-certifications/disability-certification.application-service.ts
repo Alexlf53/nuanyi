@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
+import { DisabilityCertificationMaterialDto, PlatformPermissionCode } from '@nuanyi/shared-kernel';
 import { toPageMeta } from '../../../../common/dto/pagination.dto';
 import { mapDisabilityCertificationDomainError } from '../../disability-certification-error.mapper';
 import { DisabilityCertificationAuditTask } from '../../../domain/disability-certification/disability-certification.contracts';
@@ -133,7 +133,7 @@ export class AdminDisabilityCertificationApplicationService {
       ...this.toListItem(task),
       certificateValidFrom: task.certificateValidFrom,
       certificateValidTo: task.certificateValidTo,
-      materials: task.materials,
+      materials: task.materials.map(toPublicMaterial),
       statusHistory: await this.domainService.getStatusHistory(task.auditTaskId),
     };
   }
@@ -176,4 +176,16 @@ export class AdminDisabilityCertificationApplicationService {
 
     return numberValue;
   }
+}
+
+function toPublicMaterial(
+  material: DisabilityCertificationAuditTask['materials'][number],
+): DisabilityCertificationMaterialDto {
+  return {
+    materialId: material.materialId,
+    fileName: material.fileName,
+    mimeType: material.mimeType,
+    fileSize: material.fileSize,
+    uploadedAt: material.uploadedAt,
+  };
 }

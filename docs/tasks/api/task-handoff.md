@@ -14,10 +14,105 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
-| 当前任务 | API-MATERIAL-DIAGNOSTICS-CLOSEOUT-01 / API-MATERIAL-ACCESS-ERROR-SHAPE-CLOSEOUT-01 / API-MATERIAL-DIAGNOSTICS-HANDOFF-01 |
-| 任务状态 | 已完成 material access diagnostics closeout、401/403/404 错误 shape 补强和 handoff；等待老梁合入 |
+| 当前任务 | API-DISABILITY-MATERIAL-PUBLIC-DTO-01 / API-DISABILITY-MATERIAL-RESPONSE-GUARD-01 / API-DISABILITY-MATERIAL-HANDOFF-01 |
+| 任务状态 | 已完成残疾证公开材料 DTO 去 URL、API response allowlist 和安全 guard；等待老梁合入 |
 
-## 本轮交接：材料访问 Diagnostics Closeout 与错误 Shape 加固（2026-07-03）
+## 本轮交接：残疾证公开材料 DTO 去 URL（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`fix/api-disability-certification-public-material-dto-20260703`
+- 基线：本地 `main=6624c3f`，已包含主仓多端健康收口；上一刀 RBAC readiness closeout 已在独立分支提交，未叠入本分支
+
+公共底座判断：本轮涉及 shared-kernel 公共 DTO 和 API 残疾证材料响应安全边界。稳定公开 response DTO 落在 `packages/shared-kernel`；API app service 负责把 domain 内部材料模型映射为公开 metadata。未改 Prisma schema/migration；未接真实 OSS/上传/密钥；未新增权限码/状态机；未改三端页面。
+
+### 本轮改动
+
+Public material DTO：
+
+- 更新 `packages/shared-kernel/src/contracts/index.ts`
+  - `DisabilityCertificationMaterialDto` 移除 `fileUrl`，公开 response 只保留 `materialId/fileName/mimeType/fileSize/uploadedAt`。
+  - `SubmitMiniappDisabilityCertificationMaterialDto` 暂保留 `fileUrl`，用于当前“上传后临时 URL / 后续 upload token”提交输入语义；真实上传和 token 化另起 `API-OSS-SAFE-URL-PROVIDER-REAL-01`。
+- 更新 `packages/shared-kernel/type-tests/admin-contracts.typecheck.ts`
+  - 同步公开材料 DTO fixture，不再填写 `fileUrl`。
+
+API response allowlist：
+
+- 更新 `apps/api/src/modules/domain/disability-certification/disability-certification.contracts.ts`
+  - 新增内部 `DisabilityCertificationStoredMaterial`，domain/Prisma 内部仍可保留 `fileUrl` 用于提交校验和持久化。
+  - `DisabilityCertificationAuditTask.materials` 改为内部 stored material，不再复用公开 DTO。
+- 更新 `apps/api/src/modules/apps/admin/disability-certifications/disability-certification.application-service.ts`
+  - admin detail/review response 的 `materials` 通过 `toPublicMaterial()` allowlist 输出 metadata。
+- 更新 `apps/api/src/modules/apps/miniapp/disability-certification/disability-certification.application-service.ts`
+  - miniapp current/submit response 的 `materials` 通过 `toPublicMaterial()` allowlist 输出 metadata。
+
+Response guard：
+
+- 更新残疾证 miniapp/audit/acceptance/runtime-prisma contract
+  - 明确 admin detail、miniapp current、miniapp submit response 的 material keys 仅为 `materialId/fileName/mimeType/fileSize/uploadedAt`。
+  - 明确 public response 不含 `fileUrl/objectKey/bucket/signedUrl/secret/internalPath/storageRef`。
+- 更新 `apps/api/test/disability-certification-production-guard.test.ts`
+  - 锁住 `DisabilityCertificationMaterialDto` 不含 `fileUrl`。
+  - 锁住 submit input DTO 可暂时保留 `fileUrl`。
+  - 锁住 app/controller/DTO/error response 不暴露 `fileUrl` 或私有存储字段。
+
+### 当前 P1/P2
+
+P0 阻断：未发现。本轮已修复网络响应暴露材料 URL 的 P1。
+
+P1：
+
+- `API-MATERIAL-ACCESS-AUTHZ-REAL-01`：把 `MaterialAccessLookupPort` 接入真实残疾证材料 repository，补平台审核人 data scope；公开 DTO 已无 URL，后续查看材料必须走 controlled route。
+- `API-OSS-SAFE-URL-PROVIDER-REAL-01`：接真实 OSS safe URL provider / upload token，替换当前 submit input 临时 `fileUrl` 语义。
+- 三端消费风险：平台端/小程序端若依赖 response `materials[].fileUrl` 展示图片，需要改为 metadata 展示或后续调用受控 material access route。
+
+P2：
+
+- `API-DISABILITY-CERTIFICATION-UPLOAD-TOKEN-01`：把提交输入从临时 `fileUrl` 迁移到 upload token / material session，避免提交入口继续接受 URL。
+- `API-FOUNDATION-AUDIT-LOG-SEAM-01`：材料访问和审核动作进入 foundation audit-log。
+
+### 本轮验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/shared-kernel typecheck`
+- `pnpm --filter @nuanyi/shared-kernel lint`
+- `pnpm --filter @nuanyi/shared-kernel build`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-miniapp-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-audit-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-acceptance-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-runtime-prisma-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+### 风险与服务状态
+
+已知风险：
+
+- 公开 response DTO 移除 `materials[].fileUrl` 是有意安全收口；三端需要按 metadata 展示，真实材料查看后续走 material access route。
+- submit input DTO 仍暂时保留 `fileUrl`，但 domain 已校验只能接受安全 public URL；真实上传/OSS/token 化仍是 P1 后续。
+- domain/Prisma 内部仍存储 `fileUrl`，但 app/shared response 已做 allowlist，不应外泄。
+- 默认 material lookup/provider 仍未配置，合入后带 session 访问任意 materialId 继续返回 403 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED`。
+
+服务状态：
+
+- 本轮改 shared-kernel DTO、API app service response 映射和测试。老梁合入 main 后建议重启 API 3001，并验证：
+  - `GET http://127.0.0.1:3001/api/v1/health` HTTP 200。
+  - `GET /api/v1/admin/disability-certification-audit-tasks/:id` response materials 不含 `fileUrl`。
+  - `GET /api/v1/miniapp/disability-certification/current` response materials 不含 `fileUrl`。
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `fix/api-disability-certification-public-material-dto-20260703` 且无未提交文件。
+
+## 上轮交接：材料访问 Diagnostics Closeout 与错误 Shape 加固（2026-07-03）
 
 ### 基线与边界
 

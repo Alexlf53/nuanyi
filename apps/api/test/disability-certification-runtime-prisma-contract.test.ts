@@ -35,6 +35,24 @@ function validSubmission(overrides = {}) {
   };
 }
 
+function assertNoPublicMaterialUrlLeak(value: unknown) {
+  const text = JSON.stringify(value);
+
+  for (const forbidden of ['fileUrl', 'objectKey', 'bucket', 'signedUrl', 'secret', 'internalPath', 'storageRef']) {
+    assert.equal(text.includes(forbidden), false, `public disability response must not include ${forbidden}`);
+  }
+}
+
+function assertPublicMaterialMetadata(material: unknown) {
+  assert.deepEqual(Object.keys(material as Record<string, unknown>).sort(), [
+    'fileName',
+    'fileSize',
+    'materialId',
+    'mimeType',
+    'uploadedAt',
+  ]);
+}
+
 async function runProviderSwitchContract() {
   const memoryProvider = createDisabilityCertificationRepositoryProviderForMode(undefined, {
     NUNYI_API_PERSISTENCE_MODE: 'auto',
@@ -85,7 +103,8 @@ async function runRuntimePrismaSmokeContract() {
 
   const current = await miniapp.getCurrent({ userId: 'user-runtime-1' });
   assert.equal(current.status, AuditStatus.PlatformPending);
-  assert.equal(current.materials[0]?.fileUrl, 'https://assets.example.com/uploads/disability-certificate.png');
+  assertPublicMaterialMetadata(current.materials[0]);
+  assertNoPublicMaterialUrlLeak(current);
 
   const taskList = await admin.list({ page: 1, pageSize: 20 });
   assert.equal(taskList.items.some((item) => item.userId === 'user-runtime-1'), true);

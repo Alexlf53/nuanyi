@@ -14,6 +14,24 @@ function createService() {
   );
 }
 
+function assertNoMaterialUrlLeak(value: unknown) {
+  const text = JSON.stringify(value);
+
+  for (const forbidden of ['fileUrl', 'objectKey', 'bucket', 'signedUrl', 'secret', 'internalPath', 'storageRef']) {
+    assert.equal(text.includes(forbidden), false, `admin disability response must not include ${forbidden}`);
+  }
+}
+
+function assertPublicMaterialMetadata(material: unknown) {
+  assert.deepEqual(Object.keys(material as Record<string, unknown>).sort(), [
+    'fileName',
+    'fileSize',
+    'materialId',
+    'mimeType',
+    'uploadedAt',
+  ]);
+}
+
 async function runSharedDtoShapeContract() {
   const service = createService();
   const list = await service.list({ status: AuditStatus.PlatformPending, page: 1, pageSize: 20 });
@@ -32,12 +50,13 @@ async function runSharedDtoShapeContract() {
 
   const detail = await service.get('disability-certification-audit-1');
   assert.equal(detail.materials.length, 1);
-  assert.equal(detail.materials[0]?.fileUrl.startsWith('https://assets.example.com/'), true);
+  assertPublicMaterialMetadata(detail.materials[0]);
   assert.equal(detail.statusHistory[0]?.toStatus, AuditStatus.PlatformPending);
   assert.equal(detail.statusHistory[0]?.action, 'submit');
   assert.equal(detail.statusHistory[0]?.source, 'miniapp');
   assert.equal(detail.statusHistory[0]?.actorId, 'user-disability-1');
   assert.equal(JSON.stringify(detail).includes('330106199001011234'), false);
+  assertNoMaterialUrlLeak(detail);
 }
 
 async function runFilteringAndStatusCountsContract() {

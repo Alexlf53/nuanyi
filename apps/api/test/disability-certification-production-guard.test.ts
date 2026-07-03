@@ -60,6 +60,18 @@ function runSourceBoundaryGuard() {
   const adminApplicationServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/admin/disability-certifications/disability-certification.application-service.ts',
   );
+  const disabilityErrorMapperSource = readWorkspaceFile(
+    'apps/api/src/modules/apps/disability-certification-error.mapper.ts',
+  );
+  const disabilityErrorResponseSource = readWorkspaceFile(
+    'apps/api/src/modules/apps/disability-certification-error-response.ts',
+  );
+  const adminDisabilityDtoSource = readWorkspaceFile(
+    'apps/api/src/modules/apps/admin/disability-certifications/disability-certification.dto.ts',
+  );
+  const miniappDisabilityDtoSource = readWorkspaceFile(
+    'apps/api/src/modules/apps/miniapp/disability-certification/disability-certification.dto.ts',
+  );
   const miniappApplicationServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/miniapp/disability-certification/disability-certification.application-service.ts',
   );
@@ -277,6 +289,16 @@ function runSourceBoundaryGuard() {
     'Safe material URL provider seam must not expose signedUrl as a public contract field',
   );
   assert.equal(
+    /interface DisabilityCertificationMaterialDto\s*{[^}]*fileUrl/.test(sharedKernelContractsSource),
+    false,
+    'Public disability certification material response DTO must not expose fileUrl',
+  );
+  assert.equal(
+    /interface SubmitMiniappDisabilityCertificationMaterialDto\s*{[^}]*fileUrl/.test(sharedKernelContractsSource),
+    true,
+    'Submit material input may still carry a temporary uploaded file URL before real upload token wiring',
+  );
+  assert.equal(
     materialAccessModuleSource.includes('SAFE_MATERIAL_URL_PROVIDER'),
     true,
     'Material access module should register the safe material URL provider token',
@@ -333,11 +355,32 @@ function runSourceBoundaryGuard() {
   }
 
   for (const [name, source] of [
+    ['admin disability controller', adminControllerSource],
+    ['miniapp disability controller', miniappControllerSource],
+    ['admin disability application service', adminApplicationServiceSource],
+    ['miniapp disability application service', miniappApplicationServiceSource],
+    ['admin disability DTO alias', adminDisabilityDtoSource],
+    ['miniapp disability DTO alias', miniappDisabilityDtoSource],
+    ['disability error mapper', disabilityErrorMapperSource],
+    ['disability error response', disabilityErrorResponseSource],
+  ] as const) {
+    assert.equal(
+      source.includes('fileUrl'),
+      false,
+      `${name} must not expose fileUrl in public disability material response`,
+    );
+  }
+
+  for (const [name, source] of [
     ['shared-kernel contracts', sharedKernelContractsSource],
     ['admin disability controller', adminControllerSource],
     ['miniapp disability controller', miniappControllerSource],
     ['admin disability application service', adminApplicationServiceSource],
     ['miniapp disability application service', miniappApplicationServiceSource],
+    ['admin disability DTO alias', adminDisabilityDtoSource],
+    ['miniapp disability DTO alias', miniappDisabilityDtoSource],
+    ['disability error mapper', disabilityErrorMapperSource],
+    ['disability error response', disabilityErrorResponseSource],
     ['disability domain service', domainServiceSource],
     ['material access controller', materialAccessControllerSource],
     ['material access service', materialAccessServiceSource],

@@ -11,7 +11,7 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `4e40c73 merge: enterprise shared action helpers` 为本轮 API 分支基线 |
+| 当前有效提交 | `6624c3f merge: mp final code health closeout` 为本轮 API 分支基线 |
 | 当前主线 | 残疾人认证真实接入 API 公共契约、持久化与安全访问生产化前置 |
 
 ## 2. 硬规则
@@ -47,10 +47,11 @@
 2. 残疾证列表 `statusCounts` 口径固定为 keyword/type/level/date 基础过滤后的状态统计，items 再叠加 status tab + pagination；后续 groupBy 优化不能改变该 shape。
 3. 残疾证材料访问已落 foundation route/policy/lookup seam：未登录 401、fake/real lookup 明确 unknown 时 404、wrong audience 403、默认 lookup/provider 未配置时 403；默认 lookup 返回 undefined，不把所有 materialId 解释为明确不存在。
 4. `materialAccess.provider` health diagnostics 已表达 `lookupConfigured=false`、`lookupProvider='unconfigured'`、`safeUrlProvider='unconfigured'`，且不得泄露 `objectKey/bucket/signedUrl/secret/internalPath/storageRef/materialId`。
-5. 残疾证材料真实 lookup、平台审核人 data scope、真实 OSS safe URL provider 仍未完成；私有存储引用不得进入 app/domain/shared DTO、route response、diagnostics 或错误 body。
-6. session/RBAC 仍有临时 header fallback，生产前要接真实 session store、权限映射和 data scope，并把 data scope 纳入列表 query where。
-7. foundation audit-log、真实 OSS 安全 URL、材料 ownership lookup、平台审核人 scope 仍是生产化债务。
-8. 简历保存和筛选 query 还缺结构化枚举 4xx 校验，可后续做 `API-ENUM-VALIDATION-01`。
+5. 残疾证公开材料 response DTO 已去掉 `fileUrl`；admin detail、miniapp current、miniapp submit response 的 `materials` 只允许 `materialId/fileName/mimeType/fileSize/uploadedAt`。提交输入 DTO 暂保留 `fileUrl`，真实上传/token 化另列 P1。
+6. 残疾证材料真实 lookup、平台审核人 data scope、真实 OSS safe URL provider 仍未完成；私有存储引用不得进入 app/shared response DTO、route response、diagnostics 或错误 body。
+7. session/RBAC 仍有临时 header fallback，生产前要接真实 session store、权限映射和 data scope，并把 data scope 纳入列表 query where。
+8. foundation audit-log、真实 OSS 安全 URL、材料 ownership lookup、平台审核人 scope 仍是生产化债务。
+9. 简历保存和筛选 query 还缺结构化枚举 4xx 校验，可后续做 `API-ENUM-VALIDATION-01`。
 
 ## 6. 恢复阅读顺序
 

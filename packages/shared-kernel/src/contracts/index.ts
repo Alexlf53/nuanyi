@@ -235,7 +235,6 @@ export type DisabilityCertificationAuditActionCode = 'approve' | 'reject';
 export interface DisabilityCertificationMaterialDto {
   materialId: string;
   fileName: string;
-  fileUrl: string;
   mimeType?: string;
   fileSize?: number;
   uploadedAt: string;

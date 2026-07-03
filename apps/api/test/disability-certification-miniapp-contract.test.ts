@@ -46,10 +46,25 @@ function assertNoSensitiveLeak(value: unknown) {
   const text = JSON.stringify(value);
 
   assert.equal(text.includes('330106199001011234'), false);
+  assert.equal(text.includes('fileUrl'), false);
   assert.equal(text.includes('objectKey'), false);
+  assert.equal(text.includes('bucket'), false);
+  assert.equal(text.includes('signedUrl'), false);
+  assert.equal(text.includes('internalPath'), false);
+  assert.equal(text.includes('storageRef'), false);
   assert.equal(text.includes('ossObjectKey'), false);
   assert.equal(text.includes('signature'), false);
   assert.equal(text.includes('secret'), false);
+}
+
+function assertPublicMaterialMetadata(material: unknown) {
+  assert.deepEqual(Object.keys(material as Record<string, unknown>).sort(), [
+    'fileName',
+    'fileSize',
+    'materialId',
+    'mimeType',
+    'uploadedAt',
+  ]);
 }
 
 async function runCurrentContract() {
@@ -83,7 +98,7 @@ async function runSubmitAndResubmitContract() {
   );
   assert.equal(submitted.certification.status, AuditStatus.PlatformPending);
   assert.equal(submitted.certification.statusHistory[0]?.toStatus, AuditStatus.PlatformPending);
-  assert.equal(submitted.certification.materials[0]?.fileUrl, 'https://assets.example.com/uploads/disability-certificate.png');
+  assertPublicMaterialMetadata(submitted.certification.materials[0]);
   assertNoSensitiveLeak(submitted);
 
   await assert.rejects(
