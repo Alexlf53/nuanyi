@@ -16,6 +16,11 @@ import {
   type DisabilityCertificationAuditLogsDto,
   type DisabilityCertificationAuditQueryDto,
   type DisabilityCertificationAuditStatus,
+  type MiniappDisabilityCertificationCurrentDto,
+  type MiniappDisabilityCertificationErrorCode,
+  type MiniappDisabilityCertificationStatus,
+  type MiniappDisabilityCertificationSubmissionResultDto,
+  miniappDisabilityCertificationStatusMetaMap,
   type PaginatedResponse,
   type PaginationQuery,
   PLATFORM_ROLE_PERMISSION_PRESETS,
@@ -30,6 +35,7 @@ import {
   type ReviewDisabilityCertificationAuditRequestDto,
   type ReviewJobPostingRequestDto,
   type ReviewCompanyOnboardingRequestDto,
+  type SubmitMiniappDisabilityCertificationRequestDto,
   type StatusMeta,
   JobStatus,
 } from '../src';
@@ -168,6 +174,52 @@ const disabilityCertificationLogs: DisabilityCertificationAuditLogsDto = {
     totalPages: 1,
   },
 };
+const miniappDisabilityNotSubmittedStatus: MiniappDisabilityCertificationStatus = 'not_submitted';
+const miniappDisabilityNotSubmittedLabel: '未提交' =
+  miniappDisabilityCertificationStatusMetaMap.not_submitted.label;
+const miniappDisabilityCurrent: MiniappDisabilityCertificationCurrentDto = {
+  status: AuditStatus.PlatformPending,
+  statusMeta: {
+    value: AuditStatus.PlatformPending,
+    label: '待审核',
+    tone: 'warning',
+    isTerminal: false,
+    description: '残疾证认证已提交，等待平台审核。',
+  },
+  auditTaskId: disabilityCertificationDetail.auditTaskId,
+  applicationId: disabilityCertificationDetail.applicationId,
+  disabilityType: disabilityCertificationDetail.disabilityType,
+  disabilityLevel: disabilityCertificationDetail.disabilityLevel,
+  certificateNumberMasked: disabilityCertificationDetail.certificateNumberMasked,
+  certificateValidFrom: disabilityCertificationDetail.certificateValidFrom,
+  certificateValidTo: disabilityCertificationDetail.certificateValidTo,
+  materials: disabilityCertificationDetail.materials,
+  submittedAt: disabilityCertificationDetail.submittedAt,
+  reviewedAt: null,
+  rejectReason: null,
+  latestUpdatedAt: disabilityCertificationDetail.latestUpdatedAt,
+  statusHistory: disabilityCertificationDetail.statusHistory,
+};
+const submitMiniappDisabilityCertification: SubmitMiniappDisabilityCertificationRequestDto = {
+  disabilityType: '肢体残疾',
+  disabilityLevel: '三级',
+  certificateNumber: '330106199001011234',
+  certificateValidFrom: '2026-01-01',
+  certificateValidTo: '2031-01-01',
+  materials: [
+    {
+      fileName: 'disability-certificate.png',
+      fileUrl: 'https://assets.example.com/uploaded/disability-certificate.png',
+      mimeType: 'image/png',
+      fileSize: 1024,
+    },
+  ],
+};
+const miniappDisabilitySubmission: MiniappDisabilityCertificationSubmissionResultDto = {
+  certification: miniappDisabilityCurrent,
+};
+const miniappDisabilityErrorCode: MiniappDisabilityCertificationErrorCode =
+  'DISABILITY_CERTIFICATION_INVALID_MATERIAL';
 const companyOnboardingTask: CompanyOnboardingAuditTaskDto = {
   auditTaskId: 'audit-company-1',
   auditType: AuditType.CompanyOnboarding,
@@ -314,6 +366,12 @@ void disabilityCertificationQuery;
 void reviewDisabilityCertificationRequest;
 void disabilityCertificationActionResult;
 void disabilityCertificationLogs;
+void miniappDisabilityNotSubmittedStatus;
+void miniappDisabilityNotSubmittedLabel;
+void miniappDisabilityCurrent;
+void submitMiniappDisabilityCertification;
+void miniappDisabilitySubmission;
+void miniappDisabilityErrorCode;
 void companyOnboardingTask;
 void thirdPartyPendingCompanyOnboardingTask;
 void reviewRequest;

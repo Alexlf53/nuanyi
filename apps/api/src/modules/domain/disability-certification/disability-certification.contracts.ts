@@ -6,6 +6,7 @@ import {
   type DisabilityCertificationAuditStatus,
   type DisabilityCertificationAuditStatusHistoryDto,
   type DisabilityCertificationMaterialDto,
+  type SubmitMiniappDisabilityCertificationRequestDto,
 } from '@nuanyi/shared-kernel';
 
 export const DisabilityCertificationAuditType = AuditType.DisabilityCertificate;
@@ -51,6 +52,11 @@ export interface ReviewDisabilityCertificationAuditInput {
   result: 'approved' | 'rejected';
   rejectReason?: string;
   reviewerId?: string;
+}
+
+export interface SubmitDisabilityCertificationInput
+  extends SubmitMiniappDisabilityCertificationRequestDto {
+  userId: string;
 }
 
 export type DisabilityCertificationStatusHistoryEntry =

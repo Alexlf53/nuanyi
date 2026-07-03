@@ -11,8 +11,10 @@ export function mapDisabilityCertificationDomainError(error: unknown): never {
         throw new NotFoundException(error.message);
       case DisabilityCertificationErrorCode.InvalidQuery:
       case DisabilityCertificationErrorCode.InvalidReviewResult:
+      case DisabilityCertificationErrorCode.InvalidSubmission:
       case DisabilityCertificationErrorCode.RejectReasonRequired:
         throw new BadRequestException(error.message);
+      case DisabilityCertificationErrorCode.SubmissionConflict:
       case DisabilityCertificationErrorCode.TerminalAuditTask:
         throw new ConflictException(error.message);
     }

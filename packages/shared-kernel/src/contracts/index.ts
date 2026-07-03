@@ -226,6 +226,10 @@ export type DisabilityCertificationAuditStatus = Extract<
   AuditStatus.PlatformPending | AuditStatus.Approved | AuditStatus.Rejected
 >;
 
+export type MiniappDisabilityCertificationStatus =
+  | 'not_submitted'
+  | DisabilityCertificationAuditStatus;
+
 export type DisabilityCertificationAuditActionCode = 'approve' | 'reject';
 
 export interface DisabilityCertificationMaterialDto {
@@ -321,6 +325,92 @@ export interface DisabilityCertificationAuditLogsDto {
     totalPages: number;
   };
 }
+
+export interface MiniappDisabilityCertificationStatusMetaDto {
+  value: MiniappDisabilityCertificationStatus;
+  label: string;
+  tone: 'default' | 'info' | 'success' | 'warning' | 'danger' | 'muted';
+  isTerminal: boolean;
+  description: string;
+}
+
+export const miniappDisabilityCertificationStatusMetaMap = {
+  not_submitted: {
+    value: 'not_submitted',
+    label: '未提交',
+    tone: 'muted',
+    isTerminal: false,
+    description: '尚未提交残疾证认证材料。',
+  },
+  [AuditStatus.PlatformPending]: {
+    value: AuditStatus.PlatformPending,
+    label: '待审核',
+    tone: 'warning',
+    isTerminal: false,
+    description: '残疾证认证已提交，等待平台审核。',
+  },
+  [AuditStatus.Approved]: {
+    value: AuditStatus.Approved,
+    label: '审核通过',
+    tone: 'success',
+    isTerminal: true,
+    description: '残疾证认证已通过。',
+  },
+  [AuditStatus.Rejected]: {
+    value: AuditStatus.Rejected,
+    label: '审核驳回',
+    tone: 'danger',
+    isTerminal: true,
+    description: '残疾证认证被驳回，可按原因修改后重新提交。',
+  },
+} as const satisfies Record<
+  MiniappDisabilityCertificationStatus,
+  MiniappDisabilityCertificationStatusMetaDto
+>;
+
+export interface MiniappDisabilityCertificationCurrentDto {
+  status: MiniappDisabilityCertificationStatus;
+  statusMeta: MiniappDisabilityCertificationStatusMetaDto;
+  auditTaskId?: string | null;
+  applicationId?: string | null;
+  disabilityType?: string | null;
+  disabilityLevel?: string | null;
+  certificateNumberMasked?: string | null;
+  certificateValidFrom?: string | null;
+  certificateValidTo?: string | null;
+  materials: DisabilityCertificationMaterialDto[];
+  submittedAt?: string | null;
+  reviewedAt?: string | null;
+  rejectReason?: string | null;
+  latestUpdatedAt?: string | null;
+  statusHistory: DisabilityCertificationAuditStatusHistoryDto[];
+}
+
+export interface SubmitMiniappDisabilityCertificationMaterialDto {
+  materialId?: string;
+  fileName: string;
+  fileUrl: string;
+  mimeType?: string;
+  fileSize?: number;
+}
+
+export interface SubmitMiniappDisabilityCertificationRequestDto {
+  disabilityType: string;
+  disabilityLevel?: string;
+  certificateNumber: string;
+  certificateValidFrom?: string | null;
+  certificateValidTo?: string | null;
+  materials: SubmitMiniappDisabilityCertificationMaterialDto[];
+}
+
+export interface MiniappDisabilityCertificationSubmissionResultDto {
+  certification: MiniappDisabilityCertificationCurrentDto;
+}
+
+export type MiniappDisabilityCertificationErrorCode =
+  | 'DISABILITY_CERTIFICATION_MISSING_REQUIRED_FIELD'
+  | 'DISABILITY_CERTIFICATION_INVALID_MATERIAL'
+  | 'DISABILITY_CERTIFICATION_SUBMISSION_CONFLICT';
 
 export type JobSalaryMode = 'range' | 'negotiable';
 
