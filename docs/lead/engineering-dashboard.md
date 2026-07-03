@@ -209,6 +209,15 @@
 3. 主仓服务已刷新：API `http://127.0.0.1:3001` PID `91774`，`/api/v1/health` 和 `/api/v1/admin/disability-certification-audit-tasks` HTTP 200；平台端 `http://127.0.0.1:3003` PID `97226`，`/audit/disability-certifications`、`/audit/job-postings`、`/audit/company-onboarding`、`/leads` HTTP 200。
 4. 下一步顺序：API 先补小程序求职者侧残疾人认证 current/submit/resubmit 契约；平台端再基于已合入的审核 API 做真实 adapter wiring，不得在页面直连 API 或自造 DTO。
 
+2026-07-03 职位验收修复批次已合入本地 `main`：
+
+1. API：`490e190 fix(api): show approved jobs in miniapp`，主集成 `200664f merge: api approved jobs visible in miniapp`。审核通过职位进入小程序公开职位流；平台审核任务仍保留 `approved`，小程序公开 DTO 投影为 `published`。
+2. 小程序：`657e698 fix(mp): trust job api mapper output`、`36567b1 fix(mp): set miniapp api base for preview`，主集成 `794c8f2 merge: mp job api linkage`。职位列表不再在 adapter 二次过滤 mapper 输出；微信预览默认 API base 为 `http://127.0.0.1:3001`。
+3. 企业端：`2052b3f fix(enterprise-web): gate job publishing by certification profile`，主集成 `55f8977 merge: enterprise job publish certification gate`。职位发布入口和直达页改读企业认证资料 adapter，不再靠默认开发 session 放行。
+4. 平台端：`6d4b3f4`、`9142d2d`、`1b14b92` 及 handoff 记录提交，主集成 `3837e88 merge: admin audit approve confirmations`。职位发布审核和企业入驻审核“通过”统一改为居中确认，避免锚点型 Popconfirm 漂移。
+5. 集成后验证已通过：`@nuanyi/shared-kernel typecheck/lint/build`、`@nuanyi/api test/typecheck/lint/build`、`pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`、小程序职位 API source/mapper guard、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`、`git diff --check`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。
+6. 本批影响 API runtime、企业端运行态页面、平台端运行态页面和小程序预览产物；完成主仓 API/企业端/平台端服务重启与 HTTP smoke 后再给测试地址。
+
 ## 6. 当前风险
 
 | 风险 | 等级 | 处理方式 |

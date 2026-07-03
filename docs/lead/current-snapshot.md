@@ -17,7 +17,12 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前最新本地合并：`06f6643 merge: mp resume mvp freeze gate`；本地 `main` 当前领先 `origin/main` 10 个提交，尚未推送。
+3. 当前最新业务批次已合入本地 `main`，包含：
+   - `200664f merge: api approved jobs visible in miniapp`
+   - `794c8f2 merge: mp job api linkage`
+   - `55f8977 merge: enterprise job publish certification gate`
+   - `3837e88 merge: admin audit approve confirmations`
+   本地 `main` 已领先 `origin/main`，尚未 push；具体 ahead 数以 `git status --short --branch` 为准。
 4. 本地 `main` 已合入 2026-07-02 简历/投递/线索/面试主线切片：
    - API：面试状态机 foundation、面试动作接口、面试读接口。
    - API：面试读接口已补 scoped repository read model 边界和 Prisma read row-like mapper/query shape，后续真实 Prisma schema/adapter 不再默认依赖 domain 全量扫描。
@@ -38,6 +43,10 @@
    - 小程序健康闸口：已继续拆分 Profile 展示组件，并补可访问性、空态、残疾人认证 pending、页面不直连 API、线索池状态隔离等 source guard。
    - 小程序简历页体验：主仓当前简历页 `pages/resume/index` 已修复底部吸底操作区、内容安全间距、字段排版和 source guard；用户旧微信开发者工具实际打开的 `.worktrees/codex/mp-job-flow` 中 `pages/resume/edit.vue` 另有单文件修复提交 `0a183e9`，未整枝合入主仓，避免把旧基线大分支混入 `main`。
    - 简历 MVP 冻结闸口：API、企业端、平台端、小程序四端均已完成各自 handoff、验证和提交，并已合入本地 `main`：`7c11715 merge: api resume mvp freeze gate`、`ecd657b merge: enterprise resume mvp freeze gate`、`e20ebee merge: admin resume mvp freeze gate`、`06f6643 merge: mp resume mvp freeze gate`。
+   - 职位审核通过即小程序可见：API 已将 `approved/published` 统一视为公开可见，平台审核任务仍显示 `approved`，小程序公开 DTO 投影为 `published`；旧企业 publish 按兼容路径保留。
+   - 小程序职位列表：页面继续走 `loadJobHomeData()` -> `fetchMiniappJobs()` -> `/api/v1/miniapp/jobs`，adapter 不再二次用 `publicationState === 'published'` 误过滤 mapper 已接受的数据；微信预览默认 API base 为 `http://127.0.0.1:3001`。
+   - 企业端职位发布准入：发布入口、直达新建/编辑页和提交动作改读企业认证资料 adapter；默认开发 session 的 `company.authStatus` 不再直接放行。
+   - 平台端审核通过确认：职位发布审核、企业入驻审核的“通过”操作统一改为居中确认，避免锚点型 Popconfirm 漂移。
 5. 合入后验证已通过：
    - `pnpm --filter @nuanyi/shared-kernel typecheck`
    - `pnpm --filter @nuanyi/shared-kernel lint`
@@ -82,16 +91,16 @@
    - `pnpm --filter @nuanyi/mp build`
    - `pnpm --filter @nuanyi/mp build:mp-weixin`
    - `git diff --check`
-6. 当前 `main` 尚未 push 到 `origin/main`；合并后已通过 shared-kernel/API/企业端/平台端/小程序的 typecheck/lint/build 关键验证，`DATABASE_URL=postgresql://nuanyi:nuanyi@localhost:5432/nuanyi pnpm exec prisma validate --schema prisma/schema.prisma` 通过。API 3001 已从主仓 `apps/api` 重启，`/api/v1/health` HTTP 200；企业端 3002 已从主仓 `apps/enterprise-web` 重启，`/jobs`、`/jobs/new`、`/jobs/job-1/edit`、`/applications`、`/dashboard` HTTP 200；平台端 3003 已从主仓 `apps/admin-web` 重启，`/audit/job-postings`、`/audit/disability-certifications`、`/leads` HTTP 200。小程序主仓微信预览目录已重建：`apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-02 17:35:59 CST`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。
+6. 2026-07-03 最新职位验收修复批次合入后已通过 shared-kernel/API/企业端/平台端/小程序的 typecheck/lint/build 关键验证；额外通过 `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`、小程序职位 API source/mapper guard 和 `git diff --check`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。当前改动影响 API runtime、企业端页面运行态、平台端页面运行态和小程序预览产物；主仓服务需重启/探活后再给测试地址。
 
 ## 3. 长期工位
 
 | 角色 | 线程 ID | cwd | 当前有效状态 |
 | --- | --- | --- | --- |
-| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `620f82f test(api): freeze resume mvp boundaries` 已以 `7c11715` 合入本地 `main`；可继续在固定 cwd 内从最新 `main` 切新分支。 |
-| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ec7ba80 test(enterprise-web): freeze resume mvp boundaries` 已以 `ecd657b` 合入本地 `main`；可继续在固定 cwd 内从最新 `main` 切新分支。 |
-| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `6fc79f4 test(admin-web): freeze lead pool mvp boundaries` 已以 `e20ebee` 合入本地 `main`；可继续在固定 cwd 内从最新 `main` 切新分支。 |
-| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `91e1872 test(mp): freeze resume mvp boundaries` 已以 `06f6643` 合入本地 `main`；可继续在固定 cwd 内从最新 `main` 切新分支。 |
+| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `490e190 fix(api): show approved jobs in miniapp` 已以 `200664f` 合入本地 `main`；下一任务前从最新 `main` 同步/切分支。 |
+| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `2052b3f fix(enterprise-web): gate job publishing by certification profile` 已以 `55f8977` 合入本地 `main`；下一任务前从最新 `main` 同步/切分支。 |
+| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `b77645c` 所在审核确认修复分支已以 `3837e88` 合入本地 `main`；下一任务前从最新 `main` 同步/切分支。 |
+| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `657e698`、`36567b1` 已以 `794c8f2` 合入本地 `main`；下一任务前从最新 `main` 同步/切分支。 |
 
 旧错 cwd 线程只读，不跨目录写，不整分支合并。
 
@@ -103,6 +112,7 @@
 4. 企业入驻/认证：平台审核和第三方认证都由代码开关控制；MVP 默认关闭第三方认证；企业入驻主流程去掉风控复核。
 5. 职位状态保留 `offline/已下架`，它不同于审核通过但未上架；已下架未编辑可再次上架，编辑后才重新审核。
 6. 低优任务：职位审核通过后企业只改薪资、无障碍标签时，后续可考虑免重新审核。
+7. MVP 当前验收口径：平台职位审核通过后即进入小程序公开职位流；API 内部可保留 `approved`，小程序公开 DTO 对用户投影为 `published`。
 
 ## 5. 字段字典和组件化
 
@@ -116,9 +126,9 @@
 
 ## 6. 当前待回收 / 下一步
 
-1. 本地 `main` 已完成简历 MVP 冻结闸口四端集成，当前 `main...origin/main [ahead 10]`。API、企业端、平台端、小程序验证均已通过；小程序主仓微信预览目录已重建。尚未 push 到远端。
-2. 简历 MVP 当前结论：P0 阻断为 0，可冻结；剩余均为生产化债或后续增强，不阻塞切到残疾人认证真实接入。
-3. 下一条业务主线切到“残疾人认证真实接入”：先由 API/shared-kernel 定残疾人认证状态、DTO、权限、日志、材料访问契约，再让平台端把当前页面壳接真实 API；不要继续只在页面壳 mock 上打磨。
+1. 本地 `main` 已完成最新职位验收修复批次四端集成，当前领先 `origin/main`，尚未 push 到远端。
+2. 已通过本轮相关验证；仍需完成主仓 API/企业端/平台端服务重启和 HTTP smoke 后再给用户测试地址。
+3. 下一条业务主线仍是“残疾人认证真实接入”的生产化后续；职位验收修复完成后，API 还需继续推进职位/审核真实 Prisma 持久化与 session/RBAC 生产化。
 4. 所有同学下一任务必须在固定 cwd 内从最新 `main` 同步后切新分支；完成前更新各自 handoff、跑最小验证、必要时重启服务。
 5. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
 6. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
