@@ -12,6 +12,7 @@ function readSource(path) {
 const checkSource = readSource('src/pages/applications/check.vue');
 const recordsSource = readSource('src/pages/records/index.vue');
 const recordCardSource = readSource('src/components/records/RecordCard.vue');
+const recordStatusSectionSource = readSource('src/components/records/RecordStatusSection.vue');
 const detailSource = readSource('src/pages/applications/detail.vue');
 const applicationInterviewSectionSource = readSource('src/components/applications/ApplicationInterviewSection.vue');
 const storeSource = readSource('src/adapters/miniapp-application-record-store.ts');
@@ -44,8 +45,14 @@ assert.match(interviewAdapterSource, /acceptInterviewInvitation[\s\S]*rejectInte
 assert.match(recordsSource, /<RecordCard/, 'records page must render record cards through presentation component');
 assert.match(recordCardSource, /item\.interview\.statusView\.description/, 'records application list must show adapter-mapped interview progress summary');
 assert.match(recordCardSource, /interview\.statusView\.label/, 'records interview tab must render adapter-mapped interview status label');
-assert.match(applicationInterviewSectionSource, /interview\.statusView\.label/, 'application detail must render adapter-mapped interview status label');
+assert.match(recordStatusSectionSource, /StatusBadge[\s\S]*statusText[\s\S]*description[\s\S]*timeLabel[\s\S]*actionHint/, 'record status section must render status title, badge, description, time, and action hint');
+assert.match(recordStatusSectionSource, /ApplicationStatusTone/, 'record status section must use the shared status tone type');
+assert.match(recordCardSource, /RecordStatusSection[\s\S]*item\.statusText[\s\S]*item\.submittedAt/, 'record cards must render application status through shared status section');
+assert.match(recordCardSource, /RecordStatusSection[\s\S]*interview\.statusView\.description/, 'record cards must render interview status through shared status section');
+assert.match(applicationInterviewSectionSource, /RecordStatusSection[\s\S]*interview\.statusView\.label/, 'application detail must render adapter-mapped interview status label through shared status section');
 assert.match(applicationInterviewSectionSource, /interview\.statusView\.description/, 'application detail must render interview state explanation, not color-only status');
+assert.match(applicationInterviewSectionSource, /time-label="`面试时间：\$\{application\.interview\.time\}`"/, 'application detail status section must include interview time in the unified status layout');
+assert.match(applicationInterviewSectionSource, /interviewActionHint[\s\S]*提交后会同步最新面试进展[\s\S]*当前状态不需要你确认操作/, 'application detail status section must keep action hint copy centralized');
 assert.match(applicationInterviewSectionSource, /application\.interview\.status === ['"]pending_confirmation['"]/, 'application detail actions must be gated by pending confirmation only');
 assert.match(applicationInterviewSectionSource, /v-if="application\.interview\.status === ['"]pending_confirmation['"]"[\s\S]*@tap="\$emit\('accept'\)"[\s\S]*@tap="\$emit\('reject'\)"/, 'accept/reject buttons must only render inside pending confirmation block');
 assert.match(applicationInterviewSectionSource, /:disabled="Boolean\(actionSubmitting\)"/, 'interview action buttons must disable while submitting');
@@ -57,10 +64,10 @@ assert.match(detailSource, /await refreshApplicationDetail\([^)]*已同步最新
 assert.match(fixtureSource, /pending_confirmation/, 'fixtures must cover pending confirmation interview status');
 assert.match(fixtureSource, /pending_interview/, 'fixtures must cover pending interview status');
 assert.match(fixtureSource, /passed|not_passed/, 'fixtures must cover terminal interview result status');
-assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${detailSource}\n${applicationInterviewSectionSource}`, /uni\.request/, 'application pages must not call uni.request directly');
-assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${detailSource}\n${applicationInterviewSectionSource}`, /\/api\/v1|actions\/accept|actions\/reject/, 'application pages and presentation components must not compose API paths directly');
+assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}`, /uni\.request/, 'application pages must not call uni.request directly');
+assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}`, /\/api\/v1|actions\/accept|actions\/reject|API|DTO/, 'application pages and presentation components must not compose API paths or expose engineering wording directly');
 assert.doesNotMatch(`${recordsSource}\n${recordCardSource}`, /面试待确认/, 'records page must not hardcode interview pending-confirmation copy');
-assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${detailSource}\n${applicationInterviewSectionSource}\n${storeSource}\n${mapperSource}\n${fixtureSource}\n${interviewStatusSource}`, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'application records must not expose platform lead pool states');
-assert.doesNotMatch(`${recordsSource}\n${recordCardSource}\n${detailSource}\n${applicationInterviewSectionSource}\n${fixtureSource}\n${interviewStatusSource}`, /no_show|爽约|已爽约/, 'miniapp interview display must not expose no-show wording');
+assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}\n${storeSource}\n${mapperSource}\n${fixtureSource}\n${interviewStatusSource}`, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单|客服跟进|线索池主状态/, 'application records must not expose platform lead pool states or service follow-up states');
+assert.doesNotMatch(`${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}\n${fixtureSource}\n${interviewStatusSource}`, /no_show|爽约|已爽约/, 'miniapp interview display must not expose no-show wording');
 
 console.info('miniapp application record source verification passed');
