@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict';
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
-import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
+import {
+  EnterprisePermissionCode,
+  PlatformPermissionCode,
+} from '@nuanyi/shared-kernel';
 import { createAuthHttpException } from '../src/modules/foundation/auth/auth-error-response';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
+import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
+import {
+  HeaderSessionAdapter,
+  SESSION_ADAPTER,
+} from '../src/modules/foundation/auth/session-adapter';
 import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
 import { readWorkspaceFile } from './support/resume-lead-test-support';
+import { listTypeScriptFiles, readWorkspaceDirectory } from './support/source-test-support';
 
 function assertNoSensitiveLeak(value: unknown) {
   const text = JSON.stringify(value);
@@ -46,7 +55,7 @@ function runAuthErrorShapeContract() {
 }
 
 function runAdminSessionSeamContract() {
-  const service = new AdminSessionService();
+  const service = new AdminSessionService(new HeaderSessionAdapter());
   const session = service.resolve({ accountId: 'admin-rbac-1' });
 
   assert.equal(session.accountId, 'admin-rbac-1');
@@ -87,8 +96,39 @@ function runAdminSessionSeamContract() {
   );
 }
 
+function runEnterpriseSessionSeamContract() {
+  const service = new EnterpriseSessionService(new HeaderSessionAdapter());
+  const session = service.resolve({
+    companyId: 'company-rbac-1',
+    accountId: 'enterprise-rbac-1',
+  });
+
+  assert.equal(session.companyId, 'company-rbac-1');
+  assert.equal(session.accountId, 'enterprise-rbac-1');
+  assert.equal(session.actor.actorType, 'enterprise_account');
+  assert.equal(session.actor.companyId, 'company-rbac-1');
+  assert.equal(session.actor.accountId, 'enterprise-rbac-1');
+  assert.equal(session.permissions.includes(EnterprisePermissionCode.JobView), true);
+  assert.equal(session.requestContext.source, 'enterprise');
+
+  service.assertCompanyScope(session, 'company-rbac-1');
+
+  assert.throws(
+    () => service.resolve({ companyId: 'company-rbac-1', accountId: '   ' }),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: UnauthorizedException,
+        code: 'AUTH_ENTERPRISE_SESSION_REQUIRED',
+        message: '企业登录状态必填',
+      });
+
+      return true;
+    },
+  );
+}
+
 function runMiniappSessionSeamContract() {
-  const service = new MiniappSessionService();
+  const service = new MiniappSessionService(new HeaderSessionAdapter());
   const session = service.resolve({ userId: 'user-rbac-1' });
 
   assert.equal(session.userId, 'user-rbac-1');
@@ -118,7 +158,9 @@ function runSourceBoundaryGuard() {
   );
   const authModuleSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/auth.module.ts');
   const adminServiceSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/admin-session.service.ts');
+  const enterpriseSessionSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/enterprise-session.service.ts');
   const miniappSessionSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/miniapp-session.service.ts');
+  const sessionAdapterSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/session-adapter.ts');
 
   assert.equal(
     miniappServiceSource.includes('MiniappSessionService'),
@@ -130,18 +172,49 @@ function runSourceBoundaryGuard() {
     true,
     'AuthModule should export miniapp session seam for BFF modules',
   );
-  for (const source of [adminServiceSource, miniappSessionSource]) {
+  assert.equal(
+    authModuleSource.includes('SESSION_ADAPTER'),
+    true,
+    'AuthModule should register a single session adapter provider for real session replacement',
+  );
+  assert.equal(
+    sessionAdapterSource.includes('HeaderSessionAdapter'),
+    true,
+    'Foundation auth should keep dev/test header fallback explicit in the adapter seam',
+  );
+  for (const source of [adminServiceSource, enterpriseSessionSource, miniappSessionSource]) {
     assert.equal(source.includes('new UnauthorizedException('), false);
     assert.equal(source.includes('new ForbiddenException('), false);
     assert.equal(source.includes('createAuthHttpException'), true);
+    assert.equal(
+      source.includes('SESSION_ADAPTER'),
+      true,
+      'Session services should resolve current user through the unified session adapter token',
+    );
+  }
+}
+
+function runPermissionMappingGuard() {
+  const appFiles = listTypeScriptFiles(readWorkspaceDirectory('apps/api/src/modules/apps'));
+  const rawPermissionPattern = /['"`](platform:[a-z_:]+|enterprise\.[a-z.]+)['"`]/;
+
+  for (const file of appFiles) {
+    const source = readWorkspaceFile(file);
+    assert.equal(
+      rawPermissionPattern.test(source),
+      false,
+      `${file} must use shared-kernel permission enums instead of raw permission strings`,
+    );
   }
 }
 
 function main() {
   runAuthErrorShapeContract();
   runAdminSessionSeamContract();
+  runEnterpriseSessionSeamContract();
   runMiniappSessionSeamContract();
   runSourceBoundaryGuard();
+  runPermissionMappingGuard();
   console.log('rbac session seam contract passed');
 }
 
