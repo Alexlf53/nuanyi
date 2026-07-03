@@ -84,6 +84,19 @@ for (const forbiddenToken of [
   'object_key',
   'signedUrl',
   'signed_url',
+  'bucket',
+  'storageRef',
+  'storage_ref',
+  'storageKey',
+  'storage_key',
+  'materialUrl',
+  'material_url',
+  'certificateUrl',
+  'certificate_url',
+  'attachmentUrl',
+  'attachment_url',
+  'fileUrl',
+  'file_url',
   'secret',
   'accessKey',
   'privateUrl',
@@ -99,6 +112,8 @@ for (const forbiddenToken of [
     ['interviews-management-board.config.tsx', source.interviewsConfig],
     ['jobs-management-board.config.tsx', source.jobsConfig],
     ['company-profile-board.tsx', source.companyBoard],
+    ['accounts-management-board.tsx', source.accountsBoard],
+    ['roles-management-board.tsx', source.rolesBoard],
   ]) {
     if (content.includes(forbiddenToken)) {
       const allowedDisclosure =

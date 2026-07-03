@@ -13,9 +13,51 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端企业认证 flow 命名收口；暂停 RBAC 前置，不进入权限主功能 |
-| 当前任务 | `ENTERPRISE-COMPANY-FLOW-NAMING-CLOSEOUT-01` / `ENTERPRISE-COMPANY-CERTIFICATION-GUARD-01` / `ENTERPRISE-COMPANY-FLOW-HANDOFF-01` |
-| 任务状态 | 已完成；已重命名企业认证 flow facade，增强 certification/closeout guard，等待老梁合入 |
+| 当前主线 | 企业端残疾人认证可见边界守卫补强；暂停 RBAC 前置，不进入权限主功能 |
+| 当前任务 | `ENTERPRISE-DISABILITY-VISIBLE-BOUNDARY-01` / `ENTERPRISE-DISABILITY-GUARD-INDEX-02` / `ENTERPRISE-DISABILITY-HANDOFF-02` |
+| 任务状态 | 已完成；已增强残疾人认证可见边界 guard，等待老梁合入 |
+
+## 2026-07-03 `ENTERPRISE-DISABILITY-VISIBLE-BOUNDARY-01` / `ENTERPRISE-DISABILITY-GUARD-INDEX-02` / `ENTERPRISE-DISABILITY-HANDOFF-02`
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `refactor/enterprise-disability-visible-boundary-20260703` 上完成残疾人认证可见边界守卫补强，只改 `apps/enterprise-web`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+巡查结论：
+
+1. 暂无必须立即处理的企业端 P1/P2 阻断。
+2. 当前企业端 company/jobs/applications/interviews/settings 运行态页面未发现残疾证材料 URL、object key、signedUrl、bucket、storageRef、平台审核日志等内部字段展示。
+3. 本地 main 尚未包含上一刀 `verify-final-guard-index.mjs`，因此本轮按等价总闸口增强已接入 enterprise lint 链路的 `verify-disability-certification-readiness.mjs`，避免总验证漏掉该边界。
+
+本轮小修：
+
+1. 增强 `apps/enterprise-web/scripts/verify-disability-certification-readiness.mjs`：
+   - 继续要求企业端简历详情只展示 `认证状态`、`残疾信息`、`联系方式` 等业务可见字段。
+   - 禁止 company/jobs/applications/interviews/settings 关键运行态页面出现残疾证材料 URL、object key、signedUrl、bucket、storageRef、storageKey、materialUrl、certificateUrl、attachmentUrl、fileUrl、平台审核日志等材料/审核内部字段。
+   - 保留对身份证号/残疾证号等敏感证件信息不进入企业端 view model 的守卫。
+2. 更新 `current-snapshot.md`，标明本轮是守卫补强，不进入 RBAC 主线。
+
+非阻断债务：
+
+1. 本轮没有发现新的 P1/P2。
+2. 后续若 `verify-final-guard-index.mjs` 合入本地 main，可继续将该 disability readiness guard 作为 final index 的索引项；当前不重复造大脚本。
+3. RBAC-P0 尚未进入，本轮不新增权限码、不做按钮权限主功能。
+
+验证：
+
+1. `node ./scripts/verify-disability-certification-readiness.mjs`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 guard 脚本和文档，未改运行时代码、路由、样式、adapter、构建配置或代理配置，按协议无需重启 enterprise-web 3102。
+2. 未覆盖上一轮主仓服务状态；如需页面验收，以老梁当前主仓服务为准。
+
+风险和下一步：
+
+1. 本轮不改变认证状态机、职位/简历/面试状态机、权限、payload、请求路径或用户界面。
+2. 后续如果进入 RBAC-P0，需另起独立分支，不与本轮代码优化收口混合。
 
 ## 2026-07-03 `ENTERPRISE-COMPANY-FLOW-NAMING-CLOSEOUT-01` / `ENTERPRISE-COMPANY-CERTIFICATION-GUARD-01` / `ENTERPRISE-COMPANY-FLOW-HANDOFF-01`
 
