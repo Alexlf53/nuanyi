@@ -7,6 +7,14 @@ defineProps<{
   hint: string;
   materials: DisabilityCertificationPendingViewModel['requiredMaterials'];
 }>();
+
+const emit = defineEmits<{
+  (event: 'material-action', message: string): void;
+}>();
+
+function handleMaterialAction(item: DisabilityCertificationPendingViewModel['requiredMaterials'][number]) {
+  emit('material-action', item.actionUnavailableText);
+}
 </script>
 
 <template>
@@ -19,7 +27,17 @@ defineProps<{
           <text class="safe-material-preview__title">{{ item.label }}</text>
           <text class="safe-material-preview__desc">{{ item.description }}</text>
         </view>
-        <text class="safe-material-preview__state">{{ item.stateText }}</text>
+        <view class="safe-material-preview__side">
+          <text class="safe-material-preview__state">{{ item.stateText }}</text>
+          <button
+            class="ny-plain-button safe-material-preview__action"
+            :aria-disabled="item.actionDisabled ? 'true' : 'false'"
+            :class="{ 'safe-material-preview__action--disabled': item.actionDisabled }"
+            @tap="handleMaterialAction(item)"
+          >
+            {{ item.actionText }}
+          </button>
+        </view>
       </view>
     </view>
     <text class="safe-material-preview__hint">{{ hint }}</text>
@@ -79,7 +97,6 @@ defineProps<{
 }
 
 .safe-material-preview__state {
-  flex-shrink: 0;
   border-radius: var(--ny-radius-pill);
   background: var(--ny-color-warning-bg);
   color: var(--ny-color-warning);
@@ -87,6 +104,29 @@ defineProps<{
   font-weight: 800;
   line-height: var(--ny-font-tag-line);
   padding: 4rpx 16rpx;
+}
+
+.safe-material-preview__side {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12rpx;
+}
+
+.safe-material-preview__action {
+  min-width: 144rpx;
+  height: 64rpx;
+  border-color: var(--ny-color-border);
+  color: var(--ny-color-primary);
+  font-size: var(--ny-font-tag-size);
+  font-weight: 800;
+  line-height: 64rpx;
+  text-align: center;
+}
+
+.safe-material-preview__action--disabled {
+  color: var(--ny-color-text-disabled);
 }
 
 :global(.ny-large-text.disability-cert-page) .safe-material-preview {
@@ -97,6 +137,10 @@ defineProps<{
 :global(.ny-large-text.disability-cert-page) .safe-material-preview__item {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+}
+
+:global(.ny-large-text.disability-cert-page) .safe-material-preview__side {
   align-items: flex-start;
 }
 </style>

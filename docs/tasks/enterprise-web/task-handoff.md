@@ -13,9 +13,153 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端发布职位页 AddressPicker / SalaryRange 组件化小分支；不改职位状态机、不改 payload |
-| 当前任务 | `ENTERPRISE-ADDRESS-PICKER-COMPONENT-01` / `ENTERPRISE-SALARY-RANGE-COMPONENT-01` / `ENTERPRISE-PUBLISH-FORM-GUARD-HANDOFF-01` |
-| 任务状态 | 已完成；已抽发布职位地址选择壳与薪资范围壳，补组件化 guard，等待老梁合入 |
+| 当前主线 | 企业端面试详情 Drawer section/timeline 组件化小分支；不改面试状态机、不改 payload |
+| 当前任务 | `ENTERPRISE-INTERVIEW-DETAIL-SECTIONS-01` / `ENTERPRISE-INTERVIEW-TIMELINE-PANEL-01` / `ENTERPRISE-INTERVIEW-DETAIL-GUARD-HANDOFF-01` |
+| 任务状态 | 已完成；已抽面试详情字段 sections 与 timeline 展示壳，补 guard，等待老梁合入 |
+
+## 2026-07-03 `ENTERPRISE-INTERVIEW-DETAIL-SECTIONS-01` / `ENTERPRISE-INTERVIEW-TIMELINE-PANEL-01` / `ENTERPRISE-INTERVIEW-DETAIL-GUARD-HANDOFF-01`
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `refactor/enterprise-interview-detail-sections-20260703` 上完成面试详情 Drawer section/timeline 组件化小分支，只改 `apps/enterprise-web` 与本文档，未改 API/shared-kernel/平台端/小程序。
+
+本轮改动：
+
+0. 老梁 CR 小修：去除面试详情工程词文案
+   - 将 `interview-detail-sections.tsx` 中“API 未独立提供...”改为产品化提示：“部分面试信息暂未同步完整，系统会展示当前可用的面试轮次、负责人和面试官信息。”
+   - 同步将 `/interviews` 页面说明、面试动作准备态提示、再次邀约提示中的 `API/mock/env` 等工程词改为企业用户可理解的“数据同步 / 功能准备中 / 后续功能开放”文案。
+   - `verify-interview-detail-sections.mjs` 增加用户可见页面/详情组件/时间线组件工程词 guard，禁止 `API|接口|DTO|fallback|mock|字段缺口` 回流到面试详情展示面。
+1. `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-detail-sections.tsx`
+   - 新增 `InterviewDetailSections` 展示壳。
+   - 集中 Drawer 内“基础信息 / 面试安排 / 备注与跟进 / 状态历史”的字段展示。
+   - 内部拆分 `InterviewCandidateSection`、`InterviewScheduleSection`、`InterviewFollowUpSection`；字段仍来自 `InterviewDetail`，不改数据来源和字段口径。
+   - 继续复用 `InterviewStatusPanel` 展示面试状态说明与最近动态，继续复用 `getInterviewMethodLabel()` 展示面试方式。
+2. `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-timeline-panel.tsx`
+   - 新增 `InterviewTimelinePanel`，集中 Timeline 渲染。
+   - 迁移 `buildInterviewTimelineItems()` 到该文件，继续复用 `getInterviewStatusPresentation()`，不新增任何面试状态。
+3. `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.tsx`
+   - Drawer 详情正文改为组合 `InterviewDetailSections`。
+   - 右侧“最近动态”改为使用 `InterviewTimelinePanel`。
+   - 页面继续负责数据加载、Drawer 状态、动作 handler 和错误态，不承载详情字段 JSX。
+4. `apps/enterprise-web/src/features/enterprise-pages/interviews/interviews-management-board.config.tsx`
+   - 移除详情 section 和 timeline builder，保留列表 columns、筛选、summary、空态和 action row 入口。
+5. guard 更新：
+   - 新增 `apps/enterprise-web/scripts/verify-interview-detail-sections.mjs` 并接入 `pnpm --filter @nuanyi/enterprise-web lint`。
+   - 更新 `verify-interview-components.mjs`，要求面试页面/配置继续使用状态面板、操作行、详情 section 和 timeline panel。
+   - 守住：
+     - Drawer 详情不得回退到页面内联 `Descriptions`/`Timeline`。
+     - 禁止恢复 `no_show/爽约/已爽约`。
+     - 禁止平台线索池状态、简历匹配状态混进面试状态。
+     - 动作 API 未启用时继续 `actionExecuted: false`，不得伪成功。
+
+已接页面：
+
+1. `/interviews` 面试详情 Drawer 基础信息、面试安排、备注与跟进、状态历史。
+2. `/interviews` 右侧最近动态 Timeline。
+
+未接页面：
+
+1. `/applications`、`/jobs`、`/company`、`/settings/accounts` 本轮仅服务探活，不改运行时代码。
+2. 面试动作写接口/再次邀约完整表单不在本轮范围；继续等待 API/shared-kernel 契约。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含新增 `Enterprise interview detail sections guard passed.`，现有企业端 guard 全部通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/interviews` 运行时详情组件，按协议已重启当前 worktree enterprise-web 临时服务。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`83950`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 探活结果：
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/company`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+4. 当前 3102 服务保持运行，供老梁继续验收。
+
+风险和下一步：
+
+1. 本轮是详情展示壳组件化，不改面试状态机、不改 action payload、不改 API、不改简历匹配状态机。
+2. `InterviewDetailSections` 仍使用 page-local 组件，不抽跨端公共组件，降低状态口径误复用风险。
+3. 后续可选独立小分支：收口 `/interviews` 右侧日程卡为 `InterviewAgendaPanel`，或把面试详情错误/加载态抽成轻量组件；不得和真实写接口混在同一分支。
+
+## 2026-07-03 `ENTERPRISE-INTERVIEW-STATUS-PANEL-01` / `ENTERPRISE-INTERVIEW-ACTION-ROW-01` / `ENTERPRISE-INTERVIEW-GUARD-HANDOFF-01`
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `refactor/enterprise-interview-status-panel-20260703` 上完成面试展示/操作区组件化小分支，只改 `apps/enterprise-web` 与本文档，未改 API/shared-kernel/平台端/小程序。
+
+本轮改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-status-panel.tsx`
+   - 新增 `InterviewStatusPanel` 展示壳。
+   - 集中面试状态 label、Badge/Tag、状态说明、最近动态展示。
+   - 状态文案和 tone 继续来自 `getInterviewStatusPresentation()`，不新增/删除任何面试状态。
+2. `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-action-row.tsx`
+   - 新增 `InterviewActionRow` 展示壳。
+   - 集中“查看 / 等待确认 / 取消邀约 / 转待面试 / 标记已完成 / 面试通过 / 暂未通过 / 再次邀约”等按钮布局、loading、disabled reason、danger 样式。
+   - 新增 `buildInterviewActionStateKey()`，页面和组件共享同一 loading key；handler、可用性和 payload 仍由调用方/adapter 传入。
+3. `apps/enterprise-web/src/features/enterprise-pages/interviews/interviews-management-board.config.tsx`
+   - 面试列表状态列改用 `InterviewStatusPanel variant="compact"`。
+   - 面试列表操作列和详情底部操作区改用 `InterviewActionRow`。
+   - 保留操作列 `fixed: 'right'`、按钮无 icon、两按钮一行和现有查询/空态逻辑。
+4. `apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.tsx`
+   - Drawer 标题状态和基础信息状态说明改用 `InterviewStatusPanel`。
+   - 今日日程状态改用 `InterviewStatusPanel variant="compact"`。
+   - `runningActionKey` 改用 `buildInterviewActionStateKey()` 构造；执行仍走 `executeEnterpriseInterviewAction()`。
+5. `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-contract.ts` / `interview-policy.ts`
+   - `InterviewActionDescriptor` 增加端内展示字段 `danger?: boolean`。
+   - “暂未通过”标记为 danger，用于红色危险按钮；不改 action key、不改状态机、不改 action request body。
+6. guard 与样式：
+   - 新增 `apps/enterprise-web/scripts/verify-interview-components.mjs` 并接入 `pnpm --filter @nuanyi/enterprise-web lint`。
+   - `apps/enterprise-web/src/app/globals.css` 补 `enterprise-interview-status-panel` 和 `.enterprise-interview-action-row .ant-btn-dangerous:not(:disabled)`，保持既有 action row 网格规则。
+   - guard 守住：
+     - 禁止恢复 `no_show/爽约/已爽约`。
+     - 禁止把简历匹配状态或平台线索池状态混进面试状态。
+     - 动作 API 未启用时继续 `actionExecuted: false`，不得伪成功。
+     - 面试列表/详情继续使用 `InterviewStatusPanel` 和 `InterviewActionRow`。
+
+已接页面：
+
+1. `/interviews` 面试列表状态列、操作列。
+2. `/interviews` 面试详情 Drawer 标题状态、基础信息状态说明、底部操作区。
+3. `/interviews` 今日日程状态展示。
+
+未接页面：
+
+1. `/applications` 简历/投递操作区已由上一刀 `ApplicationActionRow` 接入，本轮不改。
+2. `/jobs`、`/company`、`/settings/accounts` 本轮仅服务探活，不改运行时代码。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含新增 `Enterprise interview component guard passed.`，现有企业端 guard 全部通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/interviews` 运行时组件，按协议已重启当前 worktree enterprise-web 临时服务。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`50130`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 探活结果：
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/company`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+4. 当前 3102 服务保持运行，供老梁继续验收。
+
+风险和下一步：
+
+1. 本轮是展示壳组件化，不改面试状态机、不改 action payload、不改 API、不改简历匹配状态机。
+2. 面试动作 API 若未开启，仍只返回准备态/提示态，不做前端假成功；真实写接口继续等待 API/shared-kernel 契约稳定。
+3. 后续可选独立小分支：抽 `InterviewTimelinePanel` 或面试详情字段展示壳，继续保持面试状态与简历匹配状态边界。
 
 ## 2026-07-03 `ENTERPRISE-ADDRESS-PICKER-COMPONENT-01` / `ENTERPRISE-SALARY-RANGE-COMPONENT-01` / `ENTERPRISE-PUBLISH-FORM-GUARD-HANDOFF-01`
 

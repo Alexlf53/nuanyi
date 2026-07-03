@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { AuditReviewFooter } from '../shared/audit-review-footer';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
-import { buildAdminTabItems, withAdminTabCounts, type AdminTabCountMap } from '../shared/admin-tabs';
+import { buildCountedAdminTabItems, type AdminTabCountMap } from '../shared/admin-tabs';
 import { SearchCard } from '../shared/filter-card';
 import {
   ReviewDetailSections,
@@ -397,7 +397,7 @@ export function JobAuditPage() {
         <div className="admin-list-toolbar">
           <Tabs
             activeKey={activeTabKey}
-            items={buildAdminTabItems(withAdminTabCounts(jobAuditTabs, tabCounts))}
+            items={buildCountedAdminTabItems(jobAuditTabs, tabCounts)}
             onChange={handleTabChange}
           />
         </div>

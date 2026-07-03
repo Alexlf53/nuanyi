@@ -1,11 +1,11 @@
 'use client';
 
-import { Avatar, Button, Empty, Popconfirm, Space, Table, Typography } from 'antd';
+import { Avatar, Empty, Popconfirm, Space, Table, Typography } from 'antd';
 import Link from 'next/link';
 import type { Key } from 'react';
 import type { ReactNode } from 'react';
 import type { ColumnsType } from 'antd/es/table';
-import { AdminTableActionRow } from '../shared/admin-table-action-row';
+import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
 import {
   canApproveCompany,
@@ -113,28 +113,27 @@ export function CompanyAuditTable({
       width: 150,
       render: (_, record) => (
         <AdminTableActionRow>
-            <Link href={`/audit/company-onboarding/${encodeURIComponent(record.key)}`}>查看</Link>
-            <Button type="link" onClick={() => onLog(record)}>
-              日志
-            </Button>
-            <Popconfirm
-              title="确认通过企业入驻审核？"
-              okText="通过"
-              cancelText="取消"
-              onConfirm={() => onApprove(record)}
-            >
-              <Button type="link" disabled={!canApproveCompany(record.status)}>
-                通过
-              </Button>
-            </Popconfirm>
-            <Button
-              danger
-              type="link"
-              disabled={!canRejectCompany(record.status)}
-              onClick={() => onReject(record.key)}
-            >
-              驳回
-            </Button>
+          <Link href={`/audit/company-onboarding/${encodeURIComponent(record.key)}`}>查看</Link>
+          <AdminTableActionButton onClick={() => onLog(record)}>
+            日志
+          </AdminTableActionButton>
+          <Popconfirm
+            title="确认通过企业入驻审核？"
+            okText="通过"
+            cancelText="取消"
+            onConfirm={() => onApprove(record)}
+          >
+            <AdminTableActionButton disabled={!canApproveCompany(record.status)}>
+              通过
+            </AdminTableActionButton>
+          </Popconfirm>
+          <AdminTableActionButton
+            danger
+            disabled={!canRejectCompany(record.status)}
+            onClick={() => onReject(record.key)}
+          >
+            驳回
+          </AdminTableActionButton>
         </AdminTableActionRow>
       ),
     },

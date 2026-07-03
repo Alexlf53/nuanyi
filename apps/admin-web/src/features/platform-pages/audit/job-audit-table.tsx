@@ -1,10 +1,10 @@
 'use client';
 
-import { Button, Empty, Popconfirm, Table, Typography } from 'antd';
+import { Empty, Popconfirm, Table, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { ReactNode } from 'react';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
-import { AdminTableActionRow } from '../shared/admin-table-action-row';
+import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
 import {
   canApproveJob,
   canRejectJob,
@@ -69,30 +69,29 @@ export function JobAuditTable({
       width: 170,
       render: (_, record) => (
         <AdminTableActionRow>
-          <Button type="link" onClick={() => onDetail(record)}>
+          <AdminTableActionButton onClick={() => onDetail(record)}>
             查看
-          </Button>
-          <Button type="link" onClick={() => onLog(record)}>
+          </AdminTableActionButton>
+          <AdminTableActionButton onClick={() => onLog(record)}>
             日志
-          </Button>
+          </AdminTableActionButton>
           <Popconfirm
             title="确认通过职位发布审核？"
             okText="通过"
             cancelText="取消"
             onConfirm={() => onApprove(record)}
           >
-            <Button type="link" disabled={!canApproveJob(record.auditStatus)}>
+            <AdminTableActionButton disabled={!canApproveJob(record.auditStatus)}>
               通过
-            </Button>
+            </AdminTableActionButton>
           </Popconfirm>
-          <Button
+          <AdminTableActionButton
             danger
-            type="link"
             disabled={!canRejectJob(record.auditStatus)}
             onClick={() => onReject(record.auditTaskId)}
           >
             驳回
-          </Button>
+          </AdminTableActionButton>
         </AdminTableActionRow>
       ),
     },

@@ -1,20 +1,18 @@
 import { CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined, FileSearchOutlined, TeamOutlined, VideoCameraOutlined } from '@ant-design/icons';
-import { Button, Card, Col, Empty, Form, Input, Row, Select, Space, Statistic, Tag, Tooltip, Typography } from 'antd';
+import { Button, Card, Col, Empty, Form, Input, Row, Select, Space, Statistic, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import type { ReactNode } from 'react';
 
 import {
   getInterviewActionDescriptors,
   getInterviewMethodLabel,
-  getInterviewStatusPresentation,
   interviewMethodOptions,
   interviewStatusOptions,
-  isExecutableInterviewActionKey,
   type InterviewActionDescriptor,
   type InterviewListQuery,
   type InterviewRecord,
-  type InterviewTimelineItem,
 } from './interview-management-adapter';
+import { InterviewActionRow } from './interview-action-row';
+import { InterviewStatusPanel } from './interview-status-panel';
 import {
   ENTERPRISE_FILTER_ACTIONS_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_CLASS_NAME,
@@ -34,23 +32,6 @@ export const interviewInitialQuery: InterviewListQuery = {
   status: 'all',
   method: 'all',
 };
-
-export function InterviewDetailSection({
-  children,
-  title,
-}: {
-  children: ReactNode;
-  title: string;
-}) {
-  return (
-    <section className="enterprise-delivery-detail-section">
-      <Typography.Text strong className="enterprise-delivery-detail-section-title">
-        {title}
-      </Typography.Text>
-      <div className="enterprise-delivery-detail-section-body">{children}</div>
-    </section>
-  );
-}
 
 export function renderInterviewSummaryCards(
   interviewSummaries: Array<{ key: 'today' | 'pending_confirmation' | 'pending_interview' | 'reinvitable'; title: string; value: number; suffix: string }>,
@@ -146,10 +127,7 @@ export function createInterviewColumns(input: {
       dataIndex: 'status',
       key: 'status',
       width: 150,
-      render: (status: InterviewRecord['status']) => {
-        const presentation = getInterviewStatusPresentation(status);
-        return <Tag color={presentation.tagColor}>{presentation.label}</Tag>;
-      },
+      render: (status: InterviewRecord['status']) => <InterviewStatusPanel status={status} variant="compact" />,
     },
     { title: '负责人', dataIndex: 'owner', key: 'owner', width: 132 },
     {
@@ -158,17 +136,17 @@ export function createInterviewColumns(input: {
       fixed: 'right',
       width: 164,
       render: (_: unknown, row: InterviewRecord) => (
-        <Space size={0} wrap className="enterprise-interview-action-row">
-          <Button type="link" onClick={() => input.onOpenDetail(row.interviewId)}>
-            查看
-          </Button>
-          {renderInterviewActionButtons({
-            status: row.status,
-            interviewId: row.interviewId,
-            runningActionKey: input.runningActionKey,
-            onExecute: input.onExecute,
-          })}
-        </Space>
+        <InterviewActionRow
+          actions={getInterviewActionDescriptors(row.status)}
+          interviewId={row.interviewId}
+          runningActionKey={input.runningActionKey}
+          onExecute={input.onExecute}
+          prefix={(
+            <Button type="link" onClick={() => input.onOpenDetail(row.interviewId)}>
+              查看
+            </Button>
+          )}
+        />
       ),
     },
   ];
@@ -198,35 +176,12 @@ export function renderInterviewActionButtons(input: {
   runningActionKey?: string;
   onExecute: (interviewId: string, action: InterviewActionDescriptor) => Promise<void>;
 }) {
-  return getInterviewActionDescriptors(input.status).map((action) => (
-    <Tooltip key={action.key} title={action.disabledReason}>
-      <Button
-        type={action.type ?? 'default'}
-        disabled={action.disabled || Boolean(input.runningActionKey)}
-        loading={input.runningActionKey === `${input.interviewId}:${action.key}`}
-        onClick={() => void input.onExecute(input.interviewId, action)}
-      >
-        {action.label}
-      </Button>
-    </Tooltip>
-  ));
+  return (
+    <InterviewActionRow
+      actions={getInterviewActionDescriptors(input.status)}
+      interviewId={input.interviewId}
+      runningActionKey={input.runningActionKey}
+      onExecute={input.onExecute}
+    />
+  );
 }
-
-export function buildInterviewTimelineItems(
-  history: InterviewTimelineItem[],
-) {
-  return history.map((item) => {
-    const presentation = getInterviewStatusPresentation(item.status);
-    return {
-      color: presentation.tagColor,
-      icon: item.status === 'pending_confirmation'
-        ? <ClockCircleOutlined />
-        : item.status === 'pending_interview'
-          ? <CalendarOutlined />
-          : <CheckCircleOutlined />,
-      content: item.occurredAt ? `${item.occurredAt} · ${item.content}` : item.content,
-    };
-  });
-}
-
-export { isExecutableInterviewActionKey };

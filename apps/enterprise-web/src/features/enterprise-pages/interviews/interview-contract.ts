@@ -41,6 +41,7 @@ export interface InterviewActionDescriptor {
   disabled: boolean;
   disabledReason: string;
   type?: 'default' | 'primary';
+  danger?: boolean;
 }
 
 export interface InterviewActionFeedback {

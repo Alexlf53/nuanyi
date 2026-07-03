@@ -1,9 +1,8 @@
 'use client';
 
-import { Button } from 'antd';
 import { leadPoolActionMatrix } from './lead-pool-api';
 import type { LeadPoolDetail, LeadPoolRow } from './lead-pool-api';
-import { AdminTableActionRow } from '../shared/admin-table-action-row';
+import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
 
 type LeadPoolActionRendererProps = {
   row: LeadPoolRow | LeadPoolDetail;
@@ -27,32 +26,32 @@ export function LeadPoolActionRenderer({
       {leadPoolActionMatrix[row.leadStatus].map((action) => {
         if (action === 'view') {
           return (
-            <Button key="view" type="link" onClick={() => onView(row)}>
+            <AdminTableActionButton key="view" onClick={() => onView(row)}>
               查看
-            </Button>
+            </AdminTableActionButton>
           );
         }
 
         if (action === 'assign' || action === 'reassign') {
           return (
-            <Button key={action} type="link" disabled={isSubmitting} onClick={() => onAssign(row)}>
+            <AdminTableActionButton key={action} disabled={isSubmitting} onClick={() => onAssign(row)}>
               {action === 'assign' ? '分配' : '再次分配'}
-            </Button>
+            </AdminTableActionButton>
           );
         }
 
         if (action === 'followup') {
           return (
-            <Button key="followup" type="link" disabled={isSubmitting} onClick={() => onFollowup(row)}>
+            <AdminTableActionButton key="followup" disabled={isSubmitting} onClick={() => onFollowup(row)}>
               {row.leadStatus === 'following' ? '继续跟进' : '跟进'}
-            </Button>
+            </AdminTableActionButton>
           );
         }
 
         return (
-          <Button key="complete" type="link" danger disabled={isSubmitting} onClick={() => onComplete(row)}>
+          <AdminTableActionButton key="complete" danger disabled={isSubmitting} onClick={() => onComplete(row)}>
             完单
-          </Button>
+          </AdminTableActionButton>
         );
       })}
     </AdminTableActionRow>

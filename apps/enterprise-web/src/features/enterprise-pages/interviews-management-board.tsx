@@ -1,17 +1,15 @@
 'use client';
 
-import { InterviewStatus, type EnterpriseSession } from '@nuanyi/shared-kernel';
+import type { EnterpriseSession } from '@nuanyi/shared-kernel';
 import {
   CalendarOutlined,
   PlusOutlined,
   ReloadOutlined,
 } from '@ant-design/icons';
 import {
-  Badge,
   Button,
   Card,
   Col,
-  Descriptions,
   Drawer,
   Empty,
   Flex,
@@ -19,8 +17,6 @@ import {
   Row,
   Space,
   Table,
-  Tag,
-  Timeline,
   Typography,
   message,
 } from 'antd';
@@ -32,10 +28,8 @@ import {
   getInterviewApiFieldGapPolicy,
   getInterviewActionExecutionReadiness,
   getInterviewDetail,
-  getInterviewMethodLabel,
   getInterviewReinviteFormGapPolicy,
   getInterviewReadSource,
-  getInterviewStatusPresentation,
   getInterviewSummaryMetrics,
   getTodayInterviewAgenda,
   interviewRecentTimelineItems,
@@ -47,20 +41,22 @@ import {
   type InterviewRecord,
 } from './interviews/interview-management-adapter';
 import {
-  buildInterviewTimelineItems,
   createInterviewColumns,
-  InterviewDetailSection,
   interviewInitialQuery,
   renderInterviewActionButtons,
   renderInterviewFilterForm,
   renderInterviewSummaryCards,
   renderInterviewTableEmpty,
 } from './interviews/interviews-management-board.config';
+import { buildInterviewActionStateKey } from './interviews/interview-action-row';
+import { InterviewDetailSections } from './interviews/interview-detail-sections';
+import { InterviewStatusPanel } from './interviews/interview-status-panel';
+import { InterviewTimelinePanel } from './interviews/interview-timeline-panel';
 import { PageSection } from './page-section';
 
-function getReadableBoardError(error: unknown, fallback: string) {
+function getReadableBoardError(error: unknown, defaultMessage: string) {
   if (!(error instanceof Error)) {
-    return fallback;
+    return defaultMessage;
   }
 
   const messageText = error.message.trim();
@@ -70,15 +66,14 @@ function getReadableBoardError(error: unknown, fallback: string) {
     || messageText === '系统错误'
     || !/[\u4e00-\u9fff]/.test(messageText)
   ) {
-    return fallback;
+    return defaultMessage;
   }
 
   return messageText;
 }
 
 function shouldShowInterviewActionInfo(messageText: string) {
-  return messageText.includes('待 API')
-    || messageText.includes('需开启')
+  return messageText.includes('功能准备中')
     || messageText.includes('当前状态暂不可执行该操作')
     || messageText.includes('等待求职者确认');
 }
@@ -223,7 +218,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
       return;
     }
 
-    const actionStateKey = `${interviewId}:${action.key}`;
+    const actionStateKey = buildInterviewActionStateKey(interviewId, action);
     setRunningActionKey(actionStateKey);
 
     try {
@@ -263,7 +258,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
       <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
         <PageSection
           title="面试邀请"
-          description={`按统一面试状态口径管理邀约、确认、待面试、完成和结果展示；当前读取来源为${getInterviewReadSource() === 'api' ? '面试读 API' : 'adapter mock 兜底'}，写动作${actionExecutionReadiness.canExecute ? '已接入真实 API' : `需开启 ${actionExecutionReadiness.envKey} 后接入真实 API`}。`}
+          description={`按统一面试状态口径管理邀约、确认、待面试、完成和结果展示；当前面试记录${getInterviewReadSource() === 'api' ? '已同步最新数据' : '展示本地演示数据'}，处理动作${actionExecutionReadiness.canExecute ? '可正常使用' : '正在准备中'}。`}
           primaryAction={{ label: '新建邀约', icon: <PlusOutlined /> }}
           secondaryAction={{ label: '查看日程', icon: <CalendarOutlined /> }}
         />
@@ -307,13 +302,12 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
               <Card title="今日日程">
                 <Space orientation="vertical" size={12} style={{ width: '100%' }}>
                   {todayAgenda.map((record) => {
-                    const presentation = getInterviewStatusPresentation(record.status);
                     return (
                       <Flex key={record.interviewId} justify="space-between" align="center" gap={12}>
                         <Typography.Text>
                           {record.scheduledAt.slice(11, 16)} {record.jobTitle}
                         </Typography.Text>
-                        <Badge status={presentation.badgeStatus} text={presentation.label} />
+                        <InterviewStatusPanel status={record.status} variant="compact" />
                       </Flex>
                     );
                   })}
@@ -324,7 +318,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
               </Card>
 
               <Card title="最近动态">
-                <Timeline items={buildInterviewTimelineItems(interviewRecentTimelineItems)} />
+                <InterviewTimelinePanel items={interviewRecentTimelineItems} />
               </Card>
             </Space>
           </Col>
@@ -335,11 +329,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
         title={
           <Flex justify="space-between" align="center" gap={16} wrap>
             <Typography.Text strong>面试详情</Typography.Text>
-            {detailInterview ? (
-              <Tag color={getInterviewStatusPresentation(detailInterview.status).tagColor}>
-                {getInterviewStatusPresentation(detailInterview.status).label}
-              </Tag>
-            ) : null}
+            {detailInterview ? <InterviewStatusPanel status={detailInterview.status} variant="title" /> : null}
           </Flex>
         }
         open={detailOpen}
@@ -367,53 +357,11 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
           </Empty>
         ) : detailInterview ? (
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <InterviewDetailSection title="基础信息">
-              <Descriptions column={2} size="small">
-                <Descriptions.Item label="求职者">{detailInterview.candidateName}</Descriptions.Item>
-                <Descriptions.Item label="面试轮次">{detailInterview.round}</Descriptions.Item>
-                <Descriptions.Item label="面试职位">{detailInterview.jobTitle}</Descriptions.Item>
-                <Descriptions.Item label="所属企业">{detailInterview.companyName}</Descriptions.Item>
-                <Descriptions.Item label="负责人">{detailInterview.owner}</Descriptions.Item>
-                <Descriptions.Item label="面试官">{detailInterview.interviewerName}</Descriptions.Item>
-                <Descriptions.Item label="面试状态">
-                  {getInterviewStatusPresentation(detailInterview.status).label}
-                </Descriptions.Item>
-                <Descriptions.Item label="状态说明">{detailInterview.statusDescription}</Descriptions.Item>
-              </Descriptions>
-              <Typography.Text type="secondary">
-                API 未独立提供面试轮次、负责人、独立面试官名时，当前会显示低噪音兜底文案，例如“{fieldGapPolicy.roundLabelFallback}”或“{fieldGapPolicy.ownerLabelFallback}”。
-              </Typography.Text>
-            </InterviewDetailSection>
-
-            <InterviewDetailSection title="面试安排">
-              <Descriptions column={2} size="small">
-                <Descriptions.Item label="面试时间">{detailInterview.scheduledAt}</Descriptions.Item>
-                <Descriptions.Item label="面试方式">{getInterviewMethodLabel(detailInterview.method)}</Descriptions.Item>
-                <Descriptions.Item label="地点/链接" span={2}>
-                  {detailInterview.locationLabel}
-                </Descriptions.Item>
-                <Descriptions.Item label="联系人">{detailInterview.contactName}</Descriptions.Item>
-                <Descriptions.Item label="联系电话">{detailInterview.contactPhone}</Descriptions.Item>
-              </Descriptions>
-            </InterviewDetailSection>
-
-            <InterviewDetailSection title="备注与跟进">
-              <Descriptions column={1} size="small">
-                <Descriptions.Item label="面试备注">{detailInterview.remark}</Descriptions.Item>
-                <Descriptions.Item label="最近动态">{detailInterview.latestNote}</Descriptions.Item>
-              </Descriptions>
-              {detailInterview.status === InterviewStatus.Rejected
-                || detailInterview.status === InterviewStatus.Cancelled
-                || detailInterview.status === InterviewStatus.Expired
-                || detailInterview.status === InterviewStatus.Passed
-                || detailInterview.status === InterviewStatus.NotPassed ? (
-                  <Typography.Text type="secondary">{reinviteFormGapPolicy.summary}</Typography.Text>
-                ) : null}
-            </InterviewDetailSection>
-
-            <InterviewDetailSection title="状态历史">
-              <Timeline items={buildInterviewTimelineItems(detailInterview.history)} />
-            </InterviewDetailSection>
+            <InterviewDetailSections
+              detail={detailInterview}
+              fieldGapPolicy={fieldGapPolicy}
+              reinviteFormGapPolicy={reinviteFormGapPolicy}
+            />
 
             <div className="enterprise-delivery-drawer-actions">
               <Button onClick={() => setDetailOpen(false)}>关闭</Button>

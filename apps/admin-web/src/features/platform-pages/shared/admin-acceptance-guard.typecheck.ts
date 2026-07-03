@@ -28,6 +28,10 @@ const leadPoolApiClientSource = readFileSync(new URL('../leads/lead-pool-api-cli
 const leadPoolActionApiSource = readFileSync(new URL('../leads/lead-pool-action-api.ts', import.meta.url), 'utf8');
 const leadPoolMockSource = readFileSync(new URL('../leads/lead-pool-mock.ts', import.meta.url), 'utf8');
 const companyAuditPageSource = readFileSync(new URL('../audit/audit-page.tsx', import.meta.url), 'utf8');
+const companyAuditTableSource = readFileSync(new URL('../audit/company-audit-table.tsx', import.meta.url), 'utf8');
+const jobAuditPageSource = readFileSync(new URL('../audit/job-audit-page.tsx', import.meta.url), 'utf8');
+const jobAuditTableSource = readFileSync(new URL('../audit/job-audit-table.tsx', import.meta.url), 'utf8');
+const leadPoolActionRendererSource = readFileSync(new URL('../leads/lead-pool-action-renderer.tsx', import.meta.url), 'utf8');
 const disabilityCertificationAuditPageSource = readFileSync(
   new URL('../audit/disability-certification-audit-page.tsx', import.meta.url),
   'utf8',
@@ -221,6 +225,8 @@ if (DISABILITY_CERTIFICATION_AUDIT_SOURCE !== 'api') {
   'disabilityCertificationAuditApi.logDetail',
   'ReviewLogDrawer',
   'getSafeDisabilityCertificationAuditErrorMessage',
+  'buildCountedAdminTabItems(disabilityCertificationAuditTabs, tabCounts)',
+  'AdminTableActionButton',
 ].forEach((requiredCopy) => {
   if (!disabilityCertificationAuditPageSource.includes(requiredCopy)) {
     throw new Error(`Acceptance guard: disability certification real API page token is missing: ${requiredCopy}`);
@@ -260,7 +266,33 @@ if (DISABILITY_CERTIFICATION_AUDIT_SOURCE !== 'api') {
 });
 
 [
+  ['company onboarding audit table', companyAuditTableSource],
+  ['job audit table', jobAuditTableSource],
+  ['disability certification audit table', disabilityCertificationAuditPageSource],
+  ['resume matching lead table', leadPoolActionRendererSource],
+].forEach(([label, source]) => {
+  if (!source.includes('AdminTableActionRow') || !source.includes('AdminTableActionButton')) {
+    throw new Error(`Acceptance guard: ${label} must use shared table action row/button.`);
+  }
+
+  if (source.includes(' icon={')) {
+    throw new Error(`Acceptance guard: ${label} action buttons must not render icons.`);
+  }
+});
+
+[
+  ['job audit page', jobAuditPageSource, 'jobAuditTabs'],
+  ['disability certification audit page', disabilityCertificationAuditPageSource, 'disabilityCertificationAuditTabs'],
+  ['resume matching lead page', leadsPageSource, 'leadStatusTabItems'],
+].forEach(([label, source, itemsToken]) => {
+  if (!source.includes(`buildCountedAdminTabItems(${itemsToken}, tabCounts)`)) {
+    throw new Error(`Acceptance guard: ${label} must use counted tab helper.`);
+  }
+});
+
+[
   '/audit/company-onboarding',
+  '/audit/job-postings',
   '/audit/disability-certifications',
 ].forEach((route) => {
   if (!adminAuditShellCandidatePages.some((page) => page.route === route)) {
@@ -272,7 +304,7 @@ const expectedAuditShellBoundaryModes = [
   ['logs', true],
   ['status_display', true],
   ['audit_type', false],
-  ['actions', false],
+  ['actions', true],
 ] as const;
 
 expectedAuditShellBoundaryModes.forEach(([key, expectedReusable]) => {
