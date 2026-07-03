@@ -13,9 +13,92 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端筛选区响应式、职位发布入口位置和简历状态提示统一已完成，待老梁合入 |
-| 当前任务 | `ENTERPRISE-RESPONSIVE-FILTER-JOB-ACTIONS-STATUS-01` |
-| 任务状态 | 已完成；前置 `/applications` 顶部统计卡移除 commit 已带入当前分支并追加本轮响应式/状态提示收口 |
+| 当前主线 | 企业端简历 MVP 冻结闸口已完成，收到的简历/面试/筛选/字段字典/状态展示可按当前口径冻结 |
+| 当前任务 | `ENTERPRISE-RESUME-MVP-FREEZE-GATE-01` |
+| 任务状态 | 已完成；本轮只补冻结守卫与 handoff 记录，未扩新功能 |
+
+## 2026-07-03 `ENTERPRISE-RESUME-MVP-FREEZE-GATE-01` 企业端简历 MVP 冻结闸口
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `chore/enterprise-resume-mvp-freeze-gate-20260703` 上完成简历/面试边界巡检、字段字典/筛选冻结确认和 MVP freeze guard，未改 API/shared-kernel/平台端/小程序，也未扩简历新功能。
+
+冻结结果：
+
+1. `/applications`、`/interviews` 当前可冻结为企业端 MVP 收尾状态。
+2. 企业端当前只展示企业可见简历匹配状态：`submitted`、`viewed`、`suitable_pending_invite`、`not_suitable`、`cancelled`、`interview_invited`。
+3. 面试页当前继续按 shared-kernel 九态展示，不与简历匹配状态混用。
+4. 筛选字段、状态颜色、响应式筛选布局和字段字典口径维持当前实现，不再扩新能力。
+
+公共底座判断：
+
+1. 本轮没有新增或修改共享状态、权限、DTO、字段字典、日志或流程。
+2. 只补企业端静态 freeze guard 和交接记录，用于锁住已确认的 MVP 展示口径。
+3. 未改 API、shared-kernel、平台端、小程序、Prisma、根依赖或 lockfile。
+
+巡检结论：
+
+1. 简历边界：
+   - `applications/delivery-policy.ts` 继续通过 `getVisibleDeliveryStatuses()` 限定企业端只看到企业可见简历匹配状态。
+   - `ContinueProcessing`、`CompanyTimeout`、`InviteTimeout`、`PlatformFollowing` 仅保留在 adapter/policy 兼容映射中，不作为企业端当前筛选主状态。
+   - 当前状态色仍为：已投递灰、企业已查看蓝、合适绿、不合适红。
+2. 面试边界：
+   - `interviews/interview-policy.ts` 继续以 shared-kernel `InterviewStatus` 生成状态选项和展示元信息。
+   - 不存在 `no_show/爽约/已爽约` 口径，也未把面试状态回写成简历匹配状态枚举。
+3. 字段字典/筛选：
+   - 简历字段中文名继续统一为“最高学历 / 工作年限”。
+   - 学历枚举继续为：`初中及以下`、`中专/中技`、`高中`、`大专`、`本科`、`硕士`、`博士`。
+   - 工作年限枚举继续为：`应届生`、`1年以内`、`1-3年`、`3-5年`、`5-10年`、`10年以上`。
+   - `不限` 仍仅通过 placeholder/allowClear/空 query 表达，不进入简历筛选枚举选项。
+4. 响应式筛选：
+   - `/applications` 与 `/interviews` 继续复用统一 `enterprise-filter-layout.ts`，未回退到散落布局。
+
+本轮改动：
+
+1. `apps/enterprise-web/scripts/verify-resume-mvp-freeze-gate.mjs`
+   - 新增 resume MVP freeze gate。
+   - 守住：
+     - 企业端简历/面试表面不回流平台线索池四态
+     - 不回流 `no_show/爽约/已爽约/继续处理中`
+     - 简历字段标签、学历/工作年限枚举保持冻结口径
+     - `/applications`、`/interviews` 筛选继续使用共享 responsive filter tokens
+     - 面试状态选项继续来自 shared-kernel `InterviewStatus`
+2. `apps/enterprise-web/package.json`
+   - 将 `verify-resume-mvp-freeze-gate.mjs` 接入 `pnpm --filter @nuanyi/enterprise-web lint`。
+
+覆盖页面：
+
+1. `/applications`
+2. `/interviews`
+3. `/jobs`（仅用于冻结闸口探活确认相关服务仍可用）
+
+未触碰：
+
+1. 未改运行时页面、样式、adapter 请求流、动作逻辑或路由。
+2. 未新增简历/面试功能。
+3. 未改共享状态机、权限、字段字典来源、API endpoint 或接口契约。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含 `Enterprise resume MVP freeze gate passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/applications`、`/interviews`、`/jobs` 路由正常生成。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改静态 guard 和 handoff 文档，没有改运行时代码、样式、路由或 adapter 行为。
+2. 按 handoff 协议，本轮属于“纯文档 + 纯测试/守卫改动”，无需重启当前 enterprise-web 服务。
+3. 如需复验当前运行时页面，可继续使用现有企业端临时服务或主测服务；本轮不以服务重启作为完成前提。
+
+P0 阻断判断：
+
+1. 当前未发现阻断企业端简历 MVP 冻结的 P0 问题。
+2. `/applications` 与 `/interviews` 现有边界已被 adapter/typecheck/source guard 多层锁住，可进入 MVP 收尾冻结。
+
+非阻断债务：
+
+1. `applications-management-board.config.tsx` 仍保留未被页面使用的 summary helper；属于结构清理债务，不影响当前 MVP 冻结。
+2. 简历展示色目前仍是企业端本地 policy；若后续 shared-kernel 补充正式展示色 meta，可再回迁公共底座。
+3. 简历真实写动作、更多读模型细节、再次邀约正式表单契约仍是后续 API/shared-kernel 协同项，不纳入本次冻结闸口。
 
 ## 2026-07-02 `ENTERPRISE-RESPONSIVE-FILTER-JOB-ACTIONS-STATUS-01` 企业端筛选区响应式与简历状态提示统一
 
