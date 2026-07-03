@@ -137,7 +137,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   }, [messageApi, sessionContext]);
 
   function openPublishPage() {
-    // 前端入口以前端 session 企业认证态兜底；最终权限仍以后端 session/API 校验为准。
+    // Frontend auth status is only an entry guard; backend session validation remains authoritative.
     if (!canManageJobs) {
       messageApi.warning('请先完成企业认证');
       return;

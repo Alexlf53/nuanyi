@@ -256,7 +256,7 @@ export function EnterpriseJobPublishPage(input: {
       setAddressSelectorOpen(false);
       addressCreateForm.resetFields();
     } catch {
-      // 表单校验由 Ant Design 自行展示。
+      // Ant Design owns field-level validation feedback.
     }
   }
 

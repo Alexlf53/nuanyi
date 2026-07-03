@@ -34,7 +34,7 @@ export const mockDeliveryRecords: DeliveryRecord[] = [
     educationSummary: '杭州职业技术学院 · 电子商务 · 大专',
     workSummary: '2 年客户服务经验，熟悉售后工单和电话回访。',
     attachmentResumeName: '李明-客服专员-附件简历.pdf',
-    contactVisibilityNote: '联系方式按投递授权脱敏展示，真实展示规则待 API/隐私口径确认。',
+    contactVisibilityNote: '联系方式按投递授权脱敏展示，真实展示规则待隐私口径确认。',
     latestNote: '新投递，等待企业查看在线简历快照。',
   },
   {
@@ -63,7 +63,7 @@ export const mockDeliveryRecords: DeliveryRecord[] = [
     educationSummary: '苏州大学 · 物流管理 · 本科',
     workSummary: '4 年仓储文职经验，处理出入库台账和供应商对账。',
     attachmentResumeName: '王珊-仓储文员.docx',
-    contactVisibilityNote: '手机号已脱敏；本轮 mock 不展示身份证号、残疾证号等敏感字段。',
+    contactVisibilityNote: '手机号已脱敏；企业端不展示敏感证件信息。',
     latestNote: '企业已查看，尚未给出反馈。',
   },
   {
@@ -120,7 +120,7 @@ export const mockDeliveryRecords: DeliveryRecord[] = [
     educationSummary: '南京城市职业学院 · 行政管理 · 大专',
     workSummary: '3 年行政助理经验，能独立维护会议室和办公物资台账。',
     attachmentResumeName: '陈雨-行政助理.pdf',
-    contactVisibilityNote: '联系方式暂以脱敏占位展示，真实授权口径待 API 契约确认。',
+    contactVisibilityNote: '联系方式暂以脱敏占位展示，真实授权口径待后续确认。',
     latestNote: '企业标记较匹配，后续应发起面试邀约。',
   },
   {
