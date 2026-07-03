@@ -80,10 +80,10 @@ if (!companyAuditLogDrawerSource.includes('ReviewLogDrawer')) {
   'ReviewDetailText',
   'ReviewLogDrawer',
   'AdminStatusBadge',
-  'DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT',
+  'disabilityCertificationAuditApi',
 ].forEach((requiredToken) => {
   if (!disabilityCertificationAuditPageSource.includes(requiredToken)) {
-    throw new Error(`Disability certification audit shell must keep shared/pending token: ${requiredToken}`);
+    throw new Error(`Disability certification audit shell must keep shared/API token: ${requiredToken}`);
   }
 });
 
@@ -98,7 +98,7 @@ if (!companyAuditLogDrawerSource.includes('ReviewLogDrawer')) {
     disabilityCertificationAuditPageSource.includes(forbiddenToken) ||
     disabilityCertificationAuditAdapterSource.includes(forbiddenToken)
   ) {
-    throw new Error(`Disability certification audit shell must not regress pending contract boundary: ${forbiddenToken}`);
+    throw new Error(`Disability certification audit shell must keep page/API boundary and safe material display: ${forbiddenToken}`);
   }
 });
 
@@ -108,19 +108,17 @@ if (!companyAuditLogDrawerSource.includes('ReviewLogDrawer')) {
   'runReviewAction',
 ].forEach((requiredToken) => {
   if (!disabilityCertificationAuditPageSource.includes(requiredToken)) {
-    throw new Error(`Disability certification audit shell must keep mock adapter review action: ${requiredToken}`);
+    throw new Error(`Disability certification audit shell must keep real adapter review action: ${requiredToken}`);
   }
 });
 
 [
-  'mock_shell',
-  'pending_shared_kernel_contract',
-  'pending_api_contract',
-  'pending_rbac_contract',
-  'pending_file_contract',
-  'pending_log_contract',
+  'real_api_adapter_with_dev_read_fallback',
+  'real_review_api_actions_no_mock_success',
+  '材料元数据安全展示',
+  '真实 API 错误中文降级',
 ].forEach((requiredToken) => {
-  if (!disabilityCertificationAuditAdapterSource.includes(requiredToken)) {
-    throw new Error(`Disability certification audit adapter must keep pending contract token: ${requiredToken}`);
+  if (!JSON.stringify(adminAuditShellCandidatePages).includes(requiredToken)) {
+    throw new Error(`Disability certification audit componentization boundary must reflect real API readiness: ${requiredToken}`);
   }
 });
