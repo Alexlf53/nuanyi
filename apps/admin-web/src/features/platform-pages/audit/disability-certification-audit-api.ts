@@ -63,6 +63,22 @@ type DisabilityCertificationAuditDetailDto = DisabilityCertificationAuditListIte
 type DisabilityCertificationAuditActionResultDto = {
   auditTask: DisabilityCertificationAuditDetailDto;
 };
+type DisabilityCertificationAuditStatusCountsDto = {
+  total: number;
+  [AuditStatus.PlatformPending]: number;
+  [AuditStatus.Approved]: number;
+  [AuditStatus.Rejected]: number;
+};
+type DisabilityCertificationAuditListResponseDto = {
+  items: DisabilityCertificationAuditListItemDto[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+  statusCounts: DisabilityCertificationAuditStatusCountsDto;
+};
 type DisabilityCertificationAuditLogsDto = {
   auditTaskId: string;
   applicant: DisabilityCertificationApplicantDto;
@@ -111,8 +127,13 @@ export type DisabilityCertificationAuditListQuery = {
   dateRange?: [string, string] | null;
 };
 
+export type DisabilityCertificationAuditListResult = {
+  rows: DisabilityCertificationAuditRow[];
+  tabCounts: AdminTabCountMap<DisabilityCertificationAuditTabKey>;
+};
+
 export type DisabilityCertificationAuditAdapter = {
-  list(query?: DisabilityCertificationAuditListQuery): Promise<DisabilityCertificationAuditRow[]>;
+  list(query?: DisabilityCertificationAuditListQuery): Promise<DisabilityCertificationAuditListResult>;
   detail(certificationId: string): Promise<DisabilityCertificationAuditDetail>;
   approve(certificationId: string): Promise<DisabilityCertificationAuditDetail>;
   reject(certificationId: string): Promise<DisabilityCertificationAuditDetail>;
@@ -129,17 +150,6 @@ type ApiErrorBody = {
   message?: string | string[];
   error?: string;
   statusCode?: number;
-};
-
-type PageResponseDto<TItem> = {
-  items: TItem[];
-  pagination: {
-    page: number;
-    pageSize: number;
-    total?: number;
-    totalItems?: number;
-    totalPages?: number;
-  };
 };
 
 export const DISABILITY_CERTIFICATION_AUDIT_SOURCE = 'api' as const;
@@ -226,6 +236,17 @@ export function buildDisabilityCertificationAuditTabCounts(
     pending: rows.filter((row) => isPendingDisabilityCertificationAuditStatus(row.status)).length,
     approved: rows.filter((row) => row.status === 'approved').length,
     rejected: rows.filter((row) => row.status === 'rejected').length,
+  };
+}
+
+export function mapStatusCountsForTabs(
+  statusCounts: DisabilityCertificationAuditStatusCountsDto,
+): AdminTabCountMap<DisabilityCertificationAuditTabKey> {
+  return {
+    all: statusCounts.total,
+    pending: statusCounts[AuditStatus.PlatformPending],
+    approved: statusCounts[AuditStatus.Approved],
+    rejected: statusCounts[AuditStatus.Rejected],
   };
 }
 
@@ -561,6 +582,14 @@ function buildListPath(query: DisabilityCertificationAuditListQuery = {}) {
     params.set('status', status);
   }
 
+  if (query.disabilityCategory) {
+    params.set('disabilityType', query.disabilityCategory);
+  }
+
+  if (query.disabilityLevel) {
+    params.set('disabilityLevel', query.disabilityLevel);
+  }
+
   if (query.dateRange) {
     params.set('submittedFrom', query.dateRange[0]);
     params.set('submittedTo', query.dateRange[1]);
@@ -620,7 +649,7 @@ export function mapLogDetailForDisplay(
 
 const devFallbackDisabilityCertificationAuditApi: DisabilityCertificationAuditAdapter = {
   async list(query = {}) {
-    return pendingDisabilityCertificationAuditFixtureDetails
+    const rows = pendingDisabilityCertificationAuditFixtureDetails
       .filter((detail) =>
         includesKeyword(
           [detail.applicantName, detail.maskedMobile, detail.maskedCertificateNumber],
@@ -632,6 +661,13 @@ const devFallbackDisabilityCertificationAuditApi: DisabilityCertificationAuditAd
         inDateRange(detail.submittedAt, query.dateRange),
       )
       .map(toRow);
+
+    return {
+      rows,
+      tabCounts: buildDisabilityCertificationAuditTabCounts(
+        pendingDisabilityCertificationAuditFixtureDetails.map(toRow),
+      ),
+    };
   },
 
   async detail(certificationId) {
@@ -697,13 +733,13 @@ export const disabilityCertificationAuditApi: DisabilityCertificationAuditAdapte
   async list(query = {}) {
     return withDevFallback(
       async () => {
-        const page = await requestJson<PageResponseDto<DisabilityCertificationAuditListItemDto>>(buildListPath(query));
+        const page = await requestJson<DisabilityCertificationAuditListResponseDto>(buildListPath(query));
         const rows = page.items.map(mapListItemForDisplay);
 
-        return rows.filter((row) =>
-          (!query.disabilityCategory || row.disabilityCategory === query.disabilityCategory) &&
-          (!query.disabilityLevel || row.disabilityLevel === query.disabilityLevel),
-        );
+        return {
+          rows,
+          tabCounts: mapStatusCountsForTabs(page.statusCounts),
+        };
       },
       () => devFallbackDisabilityCertificationAuditApi.list(query),
     );
