@@ -303,7 +303,7 @@ export function createApplicationsColumns(input: {
       title: '操作',
       key: 'actions',
       fixed: 'right',
-      width: 210,
+      width: 164,
       render: (_: unknown, row: DeliveryRecord) => {
         const actionAvailability = row.availableActions;
         return (

@@ -517,6 +517,7 @@ export function createJobColumns(input: {
     {
       title: '操作',
       key: 'actions',
+      fixed: 'right',
       width: 148,
       render: (_: unknown, row: EnterpriseJobRecord) => {
         const canEdit = canRunJobAction(row, 'edit') && row.publishStatus !== 'published';

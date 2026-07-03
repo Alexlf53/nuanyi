@@ -79,13 +79,15 @@
 5. 用户继续补充 UI 验收：`/applications` 筛选区的“重置”按钮已从纯 icon 恢复为文字按钮；`/applications` 与 `/jobs` 操作列统一为更紧凑的两列 action row，禁用态继续冻结显示，不再留出过大的前置空白。已重新通过 typecheck/lint/build，并重启 `3102` 服务确认 `/applications`、`/jobs` HTTP 200。
 6. 用户指出 `/jobs` 操作按钮“还是没冻结”；根因是此前只统一了排版和静态禁用，没有像 `/applications` 一样在动作提交时进入 running freeze。已在 `jobs-management-board.tsx` / `jobs-management-board.config.tsx` 补 `runningActionKey`、`buildJobActionKey` 和 `isJobActionBusy`：职位动作提交时整行进入禁用/loading，和职位简历页一致；已重新通过 typecheck/lint/build，并重启 `3102` 服务确认 `/jobs` HTTP 200。
 7. 老梁巡查看到 jobs adapter 还有未提交的 dev fallback 稳定性小修；已补 `jobs/job-management-adapter.ts` 的 `shouldFallbackToMockJobs()`，将 `系统错误`、`职位接口请求失败：5xx`、`Invalid URL/Failed to parse URL`、相对 `/api/v1/enterprise/jobs` 路径解析失败也纳入 mock fallback，避免本地 API/代理异常时职位列表继续落成空错误态。此改动只影响职位 read fallback 判定，不改职位状态机、动作契约或页面交互。
-8. 本轮补充验证与服务状态：
+8. 用户继续指出 `/jobs` 操作列没有像 `/applications` 一样固定在表格右侧；已在 `jobs-management-board.config.tsx` 的操作列补 `fixed: 'right'`，并在 `verify-jobs-board-cleanup.mjs` 增加静态 guard，防止 jobs 操作列再丢失右侧 sticky/fixed 配置。
+9. 用户反馈 `/applications` 操作列宽度过宽；已将 `applications-management-board.config.tsx` 操作列宽度从 `210` 收窄到 `164`，保留 `fixed: 'right'`，降低操作列前方空隙。
+10. 本轮补充验证与服务状态：
    - `pnpm --filter @nuanyi/enterprise-web typecheck`：通过
    - `pnpm --filter @nuanyi/enterprise-web lint`：通过
    - `pnpm --filter @nuanyi/enterprise-web build`：通过
    - `git diff --check`：通过
    - 已重启当前 worktree enterprise-web 临时服务：`http://127.0.0.1:3102`
-   - 当前 PID：`96571`
+   - 当前 PID：`29383`、`30204`
    - 探活结果：`/jobs` HTTP 200、`/applications` HTTP 200、`/interviews` HTTP 200
 
 ## 2026-07-03 `ENTERPRISE-RESUME-MVP-FREEZE-GATE-01` 企业端简历 MVP 冻结闸口

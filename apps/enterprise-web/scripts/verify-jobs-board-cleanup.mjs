@@ -54,6 +54,7 @@ for (const requiredToken of [
   'export function createJobColumns',
   'export function renderJobFilterForm',
   'export function renderJobsTableEmpty',
+  "fixed: 'right'",
 ]) {
   if (!jobsBoardConfig.includes(requiredToken)) {
     violations.push(`jobs-management-board.config.tsx must include "${requiredToken}".`);
