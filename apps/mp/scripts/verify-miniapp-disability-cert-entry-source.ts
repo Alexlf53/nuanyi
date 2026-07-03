@@ -68,11 +68,19 @@ assert.match(disabilityCertificationFixtureSource, /认证资料提交和审核�
 assert.match(disabilityCertificationFixtureSource, /证件号[\s\S]*残疾类别[\s\S]*残疾等级[\s\S]*证件照片\/材料/, 'pending fixture must list future material categories without enabling upload');
 assert.match(disabilityCertificationFixtureSource, /认证状态枚举[\s\S]*当前认证详情 DTO[\s\S]*材料上传\/访问字段/, 'pending fixture must list API/shared-kernel gaps');
 assert.match(disabilityCertificationPageSource, /getDisabilityCertificationPendingView[\s\S]*loadDisabilityCertificationView[\s\S]*submitDisabilityCertification/, 'pending page must consume adapter view model and adapter seams');
+assert.doesNotMatch(disabilityCertificationPageSource, /miniapp-disability-certification-api|fetchMiniappDisabilityCertification|submitMiniappDisabilityCertification/, 'certification page must not import or call miniapp certification API seam directly');
+assert.doesNotMatch(disabilityCertificationPageSource, /miniapp-disability-certification-mapper|mapMiniappDisabilityCertificationResponse/, 'certification page must not import mapper directly');
 assert.match(disabilityCertificationFixtureSource, /待平台接口接入/, 'fixture must expose API-pending status copy');
 assert.match(disabilityCertificationPageSource, /认证进度[\s\S]*statePanels/, 'pending page must render certification state containers from adapter');
+assert.match(disabilityCertificationFixtureSource, /title: ['"]未提交['"][\s\S]*title: ['"]待审核['"][\s\S]*title: ['"]已通过['"][\s\S]*title: ['"]已驳回['"]/, 'fixture must keep the four acceptance state containers');
+assert.match(disabilityCertificationMapperSource, /id: ['"]not_submitted['"][\s\S]*id: ['"]pending_review['"][\s\S]*id: ['"]approved['"][\s\S]*id: ['"]rejected['"]/, 'mapper must keep the four acceptance state containers');
 assert.match(disabilityCertificationPageSource, /后续资料清单/, 'pending page must render material checklist heading');
 assert.match(disabilityCertificationFixtureSource, /不会提交材料、不会生成审核进度/, 'pending fixture must explicitly avoid fake submission or progress');
+assert.match(disabilityCertificationFixtureSource, /认证提交入口正在等待平台接口接入/, 'pending fixture must explain API readiness as a normal pending capability, not a system failure');
+assert.match(disabilityCertificationPageSource, /认证提交能力待平台接口接入/, 'pending page loading copy must explain the capability is waiting for API integration');
 assert.match(disabilityCertificationPageSource, /handleSubmit[\s\S]*submitDisabilityCertification/, 'pending page action must call adapter submit seam only');
+assert.match(disabilityCertificationPageSource, /view\.actionDisabled[\s\S]*view\.submitUnavailableText/, 'submit action must currently render safe unavailable copy from adapter view model');
+assert.match(disabilityCertificationApiSource, /message: ['"]认证资料提交待平台接口接入['"]/, 'submit API seam must return safe pending copy until real API contract lands');
 assert.match(profilePageSource, /<ProfileCertificationEntry/, 'profile page must render disability certification entry component');
 assert.match(profilePageSource, /:entry="profile\.disabilityCertificationEntry"/, 'profile page must pass certification entry view model');
 assert.match(profilePageSource, /:status-text="profile\.disabilityAuthStatus"/, 'profile page must pass certification pending status text');
@@ -84,6 +92,7 @@ assert.match(resumeMapperSource, /认证状态待同步/, 'resume mapper must ke
 assert.doesNotMatch(displaySources, /uni\.request/, 'disability certification entry surfaces must not call uni.request directly');
 assert.doesNotMatch(displaySources, /待平台审核通过|正在平台审核|残疾证待审核/, 'miniapp must not expose invented disability certification review states before API contract');
 assert.doesNotMatch(displaySources, /上传成功|材料上传成功|提交成功|认证成功|已认证/, 'miniapp must not fake disability certification success before API contract');
+assert.doesNotMatch(`${disabilityCertificationPageSource}\n${disabilityCertificationFixtureSource}\n${disabilityCertificationApiSource}`, /提交成功|认证成功|已认证/, 'certification pending UX must not show fake success copy');
 assert.doesNotMatch(mpAdapterSource, /fetchMiniappDisability|saveMiniappDisability|uploadMiniappDisability|disabilityCertificationApi|certificateFileUrl|materialFileUrl/, 'mp-adapter facade must not grow real disability certification API logic');
 assert.doesNotMatch(`${displaySources}\n${adapterSources}`, /\/api\/v1\/miniapp\/[^'"]*(disability|certification|certificate|auth)/i, 'miniapp must not compose disability certification API paths before contract');
 assert.doesNotMatch(`${displaySources}\n${adapterSources}`, /https?:\/\/|oss-|materialFileUrl|certificateFileUrl|identityProofFileUrl|objectKey|bucketName/, 'miniapp must not hardcode certification material URLs or object keys');
