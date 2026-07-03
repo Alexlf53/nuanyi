@@ -4,6 +4,7 @@ import { ExportOutlined, PlusOutlined, SearchOutlined, UserSwitchOutlined } from
 import { Button, Card, Col, Form, Input, Row, Select, Space, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminTableActionRow } from '../shared/admin-table-action-row';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
 
@@ -48,7 +49,12 @@ const roleColumns: ColumnsType<RoleRow> = [
   {
     title: '操作',
     key: 'action',
-    render: () => <Space><Button type="link">查看</Button><Button type="link">配置</Button></Space>,
+    render: () => (
+      <AdminTableActionRow>
+        <Button type="link">查看</Button>
+        <Button type="link">配置</Button>
+      </AdminTableActionRow>
+    ),
   },
 ];
 
@@ -67,7 +73,13 @@ export function RolesPage() {
       <Row gutter={[16, 16]} className="admin-page-fill">
         <Col xs={24} xl={17}>
           <Card title="角色列表" className="admin-fill-card">
-            <Table columns={roleColumns} dataSource={roleRows} pagination={false} size="middle" />
+            <Table
+              columns={roleColumns}
+              dataSource={roleRows}
+              locale={{ emptyText: '暂无角色配置' }}
+              pagination={false}
+              size="middle"
+            />
           </Card>
         </Col>
         <Col xs={24} xl={7}>

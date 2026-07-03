@@ -4,6 +4,7 @@ import { ExportOutlined, SearchOutlined, SettingOutlined } from '@ant-design/ico
 import { Badge, Button, Card, Col, Form, Input, Row, Select, Space, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminTableActionRow } from '../shared/admin-table-action-row';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
 
@@ -20,6 +21,22 @@ type ConfigRow = {
 
 // 配置项和启用状态仅为 UI mock；正式系统配置契约后续应由公共底座/API 承接。
 const configRows: ConfigRow[] = [
+  {
+    key: 'c-onboarding-third-party-verification',
+    name: '企业入驻第三方认证',
+    module: '企业入驻审核',
+    value: 'enableThirdPartyVerification：关闭（P0 默认关闭）',
+    owner: '审核主管',
+    status: '关闭',
+  },
+  {
+    key: 'c-onboarding-platform-audit',
+    name: '企业入驻平台审核',
+    module: '企业入驻审核',
+    value: 'enablePlatformAudit：开启，平台继续人工审核',
+    owner: '审核主管',
+    status: '启用',
+  },
   { key: 'c-1', name: '审核 SLA', module: '审核中心', value: '24 小时内处理', owner: '审核主管', status: '启用' },
   { key: 'c-2', name: '线索催办阈值', module: '简历匹配线索', value: '48 小时未反馈', owner: '运营主管', status: '启用' },
   { key: 'c-3', name: '高风险复核', module: '风控中心', value: '人工二次确认', owner: '风控主管', status: '启用' },
@@ -43,12 +60,17 @@ const configColumns: ColumnsType<ConfigRow> = [
   {
     title: '状态',
     dataIndex: 'status',
-    render: (status) => <Badge status={status === '启用' ? 'success' : 'warning'} text={status} />,
+    render: (status) => <Badge status={status === '启用' ? 'success' : status === '关闭' ? 'default' : 'warning'} text={status} />,
   },
   {
     title: '操作',
     key: 'action',
-    render: () => <Space><Button type="link">查看</Button><Button type="link">配置</Button></Space>,
+    render: () => (
+      <AdminTableActionRow>
+        <Button type="link">查看</Button>
+        <Button type="link">配置</Button>
+      </AdminTableActionRow>
+    ),
   },
 ];
 
@@ -67,7 +89,13 @@ export function ConfigsPage() {
       <Row gutter={[16, 16]} className="admin-page-fill">
         <Col xs={24} xl={17}>
           <Card title="配置列表" className="admin-fill-card">
-            <Table columns={configColumns} dataSource={configRows} pagination={false} size="middle" />
+            <Table
+              columns={configColumns}
+              dataSource={configRows}
+              locale={{ emptyText: '暂无系统配置' }}
+              pagination={false}
+              size="middle"
+            />
           </Card>
         </Col>
         <Col xs={24} xl={7}>

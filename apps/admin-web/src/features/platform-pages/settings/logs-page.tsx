@@ -4,6 +4,7 @@ import { ExportOutlined, HistoryOutlined, ReloadOutlined, SearchOutlined } from 
 import { Button, Card, Col, Form, Input, Row, Select, Space, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminTableActionRow } from '../shared/admin-table-action-row';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
 
@@ -19,7 +20,7 @@ type LogRow = {
   time: string;
 };
 
-// 操作日志数据仅用于列表密度验收；真实审计字段和保留周期以后端公共能力为准。
+// 操作日志只做展示，不承载业务判断；真实审计字段和保留周期以后端公共能力为准。
 const logRows: LogRow[] = [
   { key: 'g-1', actor: '平台管理员', action: '调整角色权限', module: '角色权限', target: '审核主管', result: '成功', time: '今天 10:12' },
   { key: 'g-2', actor: '审核主管', action: '分配审核任务', module: '审核中心', target: '残疾证审核 A-1024', result: '成功', time: '今天 09:48' },
@@ -50,7 +51,11 @@ const logColumns: ColumnsType<LogRow> = [
   {
     title: '操作',
     key: 'action',
-    render: () => <Button type="link">查看详情</Button>,
+    render: () => (
+      <AdminTableActionRow>
+        <Button type="link">查看详情</Button>
+      </AdminTableActionRow>
+    ),
   },
 ];
 
@@ -70,7 +75,13 @@ export function LogsPage() {
       <Row gutter={[16, 16]} className="admin-page-fill">
         <Col xs={24} xl={17}>
           <Card title="日志列表" className="admin-fill-card">
-            <Table columns={logColumns} dataSource={logRows} pagination={false} size="middle" />
+            <Table
+              columns={logColumns}
+              dataSource={logRows}
+              locale={{ emptyText: '暂无操作日志' }}
+              pagination={false}
+              size="middle"
+            />
           </Card>
         </Col>
         <Col xs={24} xl={7}>
@@ -80,7 +91,7 @@ export function LogsPage() {
             items={[
               { key: 'log-a', title: '高危操作', detail: '权限、导出和配置变更必须可追溯。', tag: <Tag color="red">重点</Tag> },
               { key: 'log-b', title: '查询留痕', detail: '涉及敏感材料查看应记录用途。', tag: <Tag color="blue">审计</Tag> },
-              { key: 'log-c', title: '结果可读', detail: '失败和待确认日志要有明确原因。', tag: <Tag color="gold">说明</Tag> },
+              { key: 'log-c', title: '展示边界', detail: '操作日志只做审计展示，不能反向驱动业务状态。', tag: <Tag color="gold">边界</Tag> },
               { key: 'log-d', title: '保留周期', detail: '正式周期以后端配置为准。', tag: <Tag>配置</Tag> },
             ]}
           />

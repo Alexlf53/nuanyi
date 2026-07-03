@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 11:42 CST
+更新日期：2026-07-03 12:28 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,71 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 残疾证审核筛选补漏 |
-| 当前任务 | 残疾证审核残疾类别/残疾等级下拉筛选补齐 |
-| 任务状态 | 已补两个下拉筛选、adapter 查询边界和 guard，验证通过并重启 3003，待提交 |
+| 当前主线 | 平台端线索/风控/系统设置验收收口 |
+| 当前任务 | ADMIN-LEAD-POOL-ACCEPTANCE-POLISH-02 / ADMIN-RISK-PAGES-EMPTY-STATE-AND-GUARD-01 / ADMIN-SETTINGS-PAGES-ACCEPTANCE-01 |
+| 任务状态 | 已完成代码与 guard，验证通过并重启 3003，待提交 |
+
+## ADMIN-LEAD-POOL-ACCEPTANCE-POLISH-02 / ADMIN-RISK-PAGES-EMPTY-STATE-AND-GUARD-01 / ADMIN-SETTINGS-PAGES-ACCEPTANCE-01
+
+任务：收口平台端 `/leads`、`/risk`、`/settings/configs`、`/settings/logs`、`/settings/roles` 的验收口径。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+本轮改动：
+
+1. `/leads` 简历匹配线索：
+   - 列表操作列改为复用 `AdminTableActionRow`，去掉“查看”按钮 icon，保持两个一行的统一操作区。
+   - “完单”按钮保留现有 action/payload 语义，仅使用 danger 样式表达终态操作风险；提交中继续 disabled。
+   - 主状态值仍只允许 `pending_assignment`、`pending_follow`、`following`、`completed`；展示文案为 `待分配 / 待跟进 / 跟进中 / 已完结`，完单成功 toast 和完单原因字段不变。
+   - SLA 仍只由 adapter/mapper 计算展示和标红，不写回线索主状态。
+2. `/risk` 风控中心：
+   - 移除页面内真实感 mock 风险数据，当前展示明确的“风控能力后续接入”空态。
+   - 保留搜索、tab、表格和说明面板结构，但不展示企业入驻风控复核主操作，不伪造风险复核数据。
+   - 文案明确风控结论不会反向写入企业入驻主状态机，后续真实风险事件、等级、处置记录等待公共底座/API 契约。
+3. `/settings/configs`、`/settings/logs`、`/settings/roles`：
+   - 设置页表格操作统一改为 `AdminTableActionRow`。
+   - 三个设置页表格补齐中文 emptyText。
+   - 系统配置页补齐企业入驻审核开关口径：`enableThirdPartyVerification：关闭（P0 默认关闭）`、`enablePlatformAudit：开启，平台继续人工审核`。
+   - 操作日志页明确“只做展示，不承载业务判断”，不允许日志反向驱动业务状态。
+4. guard：
+   - `lead-pool.typecheck.ts` 新增线索操作列无 icon、统一 action row、完单终态样式守卫。
+   - 新增 `admin-leads-risk-settings.typecheck.ts`，守住风控 pending shell、设置页 FilterCard/emptyText/action row、日志展示边界和系统配置字段名。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和 guard，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`6726`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. 探活方式：Node 内置 `fetch` 读取 HTTP 状态。
+7. `/leads` HTTP 200：通过。
+8. `/risk` HTTP 200：通过。
+9. `/settings/configs` HTTP 200：通过。
+10. `/settings/logs` HTTP 200：通过。
+11. `/settings/roles` HTTP 200：通过。
+
+风险/说明：
+
+1. 风控中心仍是 pending shell，不代表真实风控 API 或风险复核流程已接入。
+2. 系统设置页配置项仍为 UI 骨架数据；正式系统配置契约后续应由公共底座/API 承接。
+3. 线索 tab count、搜索区和 SLA 规则沿用既有实现；本轮不改 API DTO、状态机或 action payload。
+
+Git 状态：本轮改动待提交；提交后保持分支 clean，等待合入主线。
 
 ## 残疾证审核残疾类别/残疾等级下拉筛选补齐
 
