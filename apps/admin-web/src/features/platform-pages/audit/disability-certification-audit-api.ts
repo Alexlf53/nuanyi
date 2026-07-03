@@ -192,17 +192,17 @@ export const disabilityCertificationStatusMetaMap: Record<DisabilityCertificatio
   pending_review: {
     label: disabilityCertificationStatusLabelMap.pending_review,
     tone: 'warning',
-    description: '页面壳 mock 状态：待真实残疾证审核 API 接入。',
+    description: '真实审核任务待平台处理。',
   },
   approved: {
     label: disabilityCertificationStatusLabelMap.approved,
     tone: 'success',
-    description: '页面壳 mock 状态：不代表真实审核状态机。',
+    description: '真实审核任务已通过。',
   },
   rejected: {
     label: disabilityCertificationStatusLabelMap.rejected,
     tone: 'danger',
-    description: '页面壳 mock 状态：真实驳回原因需等待 API 返回。',
+    description: '真实审核任务已驳回。',
   },
 };
 
@@ -759,31 +759,21 @@ export const disabilityCertificationAuditApi: DisabilityCertificationAuditAdapte
   },
 
   async approve(certificationId) {
-    return withDevFallback(
-      async () => {
-        const result = await requestJson<DisabilityCertificationAuditActionResultDto>(
-          `/api/v1/admin/disability-certification-audit-tasks/${encodeURIComponent(certificationId)}/reviews`,
-          buildReviewRequestInit('approve'),
-        );
-
-        return mapDetailForDisplay(result.auditTask);
-      },
-      () => devFallbackDisabilityCertificationAuditApi.approve(certificationId),
+    const result = await requestJson<DisabilityCertificationAuditActionResultDto>(
+      `/api/v1/admin/disability-certification-audit-tasks/${encodeURIComponent(certificationId)}/reviews`,
+      buildReviewRequestInit('approve'),
     );
+
+    return mapDetailForDisplay(result.auditTask);
   },
 
   async reject(certificationId) {
-    return withDevFallback(
-      async () => {
-        const result = await requestJson<DisabilityCertificationAuditActionResultDto>(
-          `/api/v1/admin/disability-certification-audit-tasks/${encodeURIComponent(certificationId)}/reviews`,
-          buildReviewRequestInit('reject'),
-        );
-
-        return mapDetailForDisplay(result.auditTask);
-      },
-      () => devFallbackDisabilityCertificationAuditApi.reject(certificationId),
+    const result = await requestJson<DisabilityCertificationAuditActionResultDto>(
+      `/api/v1/admin/disability-certification-audit-tasks/${encodeURIComponent(certificationId)}/reviews`,
+      buildReviewRequestInit('reject'),
     );
+
+    return mapDetailForDisplay(result.auditTask);
   },
 
   async logDetail(certificationId, query = {}) {
