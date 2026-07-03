@@ -52,7 +52,7 @@ const interviewApiFieldGapPolicy: InterviewApiFieldGapPolicy = {
 
 const interviewReinviteFormGapPolicy: InterviewReinviteFormGapPolicy = {
   mode: 'minimal_api_compatible',
-  summary: '再次邀约当前走最小 API 兼容；若需重新填写面试安排，等待后续契约收口。',
+  summary: '再次邀约会沿用当前面试基础信息；如需重新填写面试安排，请等待后续功能开放。',
   specPath: 'docs/tasks/enterprise-web/interview-reinvite-form-gap-spec.md',
 };
 

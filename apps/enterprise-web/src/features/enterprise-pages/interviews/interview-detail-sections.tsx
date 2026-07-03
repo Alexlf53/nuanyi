@@ -73,7 +73,7 @@ function InterviewCandidateSection(input: {
         </Descriptions.Item>
       </Descriptions>
       <Typography.Text type="secondary">
-        API 未独立提供面试轮次、负责人、独立面试官名时，当前会显示低噪音兜底文案，例如“{input.fieldGapPolicy.roundLabelFallback}”或“{input.fieldGapPolicy.ownerLabelFallback}”。
+        部分面试信息暂未同步完整，系统会展示当前可用的面试轮次、负责人和面试官信息。
       </Typography.Text>
     </InterviewDetailSection>
   );

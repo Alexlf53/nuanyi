@@ -91,6 +91,25 @@ for (const forbiddenToken of [
   }
 }
 
+for (const forbiddenEngineeringToken of [
+  'API',
+  '接口',
+  'DTO',
+  'fallback',
+  'mock',
+  '字段缺口',
+]) {
+  for (const [name, content] of [
+    ['interviews-management-board.tsx', source.board],
+    ['interview-detail-sections.tsx', source.detailSections],
+    ['interview-timeline-panel.tsx', source.timelinePanel],
+  ]) {
+    if (content.includes(forbiddenEngineeringToken)) {
+      violations.push(`${name} must not expose engineering copy token "${forbiddenEngineeringToken}" in interview user-facing text.`);
+    }
+  }
+}
+
 if (!source.actions.includes('actionExecuted: false')) {
   violations.push('interview-actions.ts must keep no-pseudo-success feedback when action API is not enabled.');
 }

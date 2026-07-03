@@ -54,9 +54,9 @@ import { InterviewStatusPanel } from './interviews/interview-status-panel';
 import { InterviewTimelinePanel } from './interviews/interview-timeline-panel';
 import { PageSection } from './page-section';
 
-function getReadableBoardError(error: unknown, fallback: string) {
+function getReadableBoardError(error: unknown, defaultMessage: string) {
   if (!(error instanceof Error)) {
-    return fallback;
+    return defaultMessage;
   }
 
   const messageText = error.message.trim();
@@ -66,15 +66,14 @@ function getReadableBoardError(error: unknown, fallback: string) {
     || messageText === '系统错误'
     || !/[\u4e00-\u9fff]/.test(messageText)
   ) {
-    return fallback;
+    return defaultMessage;
   }
 
   return messageText;
 }
 
 function shouldShowInterviewActionInfo(messageText: string) {
-  return messageText.includes('待 API')
-    || messageText.includes('需开启')
+  return messageText.includes('功能准备中')
     || messageText.includes('当前状态暂不可执行该操作')
     || messageText.includes('等待求职者确认');
 }
@@ -259,7 +258,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
       <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
         <PageSection
           title="面试邀请"
-          description={`按统一面试状态口径管理邀约、确认、待面试、完成和结果展示；当前读取来源为${getInterviewReadSource() === 'api' ? '面试读 API' : 'adapter mock 兜底'}，写动作${actionExecutionReadiness.canExecute ? '已接入真实 API' : `需开启 ${actionExecutionReadiness.envKey} 后接入真实 API`}。`}
+          description={`按统一面试状态口径管理邀约、确认、待面试、完成和结果展示；当前面试记录${getInterviewReadSource() === 'api' ? '已同步最新数据' : '展示本地演示数据'}，处理动作${actionExecutionReadiness.canExecute ? '可正常使用' : '正在准备中'}。`}
           primaryAction={{ label: '新建邀约', icon: <PlusOutlined /> }}
           secondaryAction={{ label: '查看日程', icon: <CalendarOutlined /> }}
         />

@@ -23,6 +23,10 @@
 
 本轮改动：
 
+0. 老梁 CR 小修：去除面试详情工程词文案
+   - 将 `interview-detail-sections.tsx` 中“API 未独立提供...”改为产品化提示：“部分面试信息暂未同步完整，系统会展示当前可用的面试轮次、负责人和面试官信息。”
+   - 同步将 `/interviews` 页面说明、面试动作准备态提示、再次邀约提示中的 `API/mock/env` 等工程词改为企业用户可理解的“数据同步 / 功能准备中 / 后续功能开放”文案。
+   - `verify-interview-detail-sections.mjs` 增加用户可见页面/详情组件/时间线组件工程词 guard，禁止 `API|接口|DTO|fallback|mock|字段缺口` 回流到面试详情展示面。
 1. `apps/enterprise-web/src/features/enterprise-pages/interviews/interview-detail-sections.tsx`
    - 新增 `InterviewDetailSections` 展示壳。
    - 集中 Drawer 内“基础信息 / 面试安排 / 备注与跟进 / 状态历史”的字段展示。
