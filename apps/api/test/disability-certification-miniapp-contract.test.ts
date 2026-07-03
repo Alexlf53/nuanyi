@@ -50,32 +50,32 @@ function assertNoSensitiveLeak(value: unknown) {
   assert.equal(text.includes('secret'), false);
 }
 
-function runCurrentContract() {
+async function runCurrentContract() {
   const service = createService();
 
-  const unsubmitted = service.getCurrent({ userId: 'user-without-certification' });
+  const unsubmitted = await service.getCurrent({ userId: 'user-without-certification' });
   assert.equal(unsubmitted.status, 'not_submitted');
   assert.equal(unsubmitted.statusMeta.label, '未提交');
   assert.equal(unsubmitted.materials.length, 0);
   assert.equal(unsubmitted.statusHistory.length, 0);
 
-  const pending = service.getCurrent({ userId: 'user-disability-1' });
+  const pending = await service.getCurrent({ userId: 'user-disability-1' });
   assert.equal(pending.status, AuditStatus.PlatformPending);
   assert.equal(pending.statusMeta.label, '待审核');
   assert.equal(pending.certificateNumberMasked, '3301********1234');
   assert.equal(pending.materials.length, 1);
   assertNoSensitiveLeak(pending);
 
-  const approved = service.getCurrent({ userId: 'user-disability-2' });
+  const approved = await service.getCurrent({ userId: 'user-disability-2' });
   assert.equal(approved.status, AuditStatus.Approved);
   assert.equal(approved.statusMeta.label, '审核通过');
   assertNoSensitiveLeak(approved);
 }
 
-function runSubmitAndResubmitContract() {
+async function runSubmitAndResubmitContract() {
   const service = createService();
 
-  const submitted = service.submit(
+  const submitted = await service.submit(
     { userId: 'user-new-certification' },
     validSubmission(),
   );
@@ -84,16 +84,16 @@ function runSubmitAndResubmitContract() {
   assert.equal(submitted.certification.materials[0]?.fileUrl, 'https://assets.example.com/uploads/disability-certificate.png');
   assertNoSensitiveLeak(submitted);
 
-  assert.throws(
+  await assert.rejects(
     () => service.submit({ userId: 'user-new-certification' }, validSubmission()),
     ConflictException,
   );
 
   const { domain, service: rejectedService } = createServiceWithDomain();
-  rejectedService.submit({ userId: 'user-resubmit' }, validSubmission());
-  const pendingTask = domain.getCurrentByUserId('user-resubmit');
+  await rejectedService.submit({ userId: 'user-resubmit' }, validSubmission());
+  const pendingTask = await domain.getCurrentByUserId('user-resubmit');
   assert.ok(pendingTask);
-  const rejectedTask = domain.review({
+  const rejectedTask = await domain.review({
     auditTaskId: pendingTask.auditTaskId,
     result: 'rejected',
     rejectReason: '证件照片不清晰',
@@ -101,7 +101,7 @@ function runSubmitAndResubmitContract() {
   });
   assert.equal(rejectedTask.status, AuditStatus.Rejected);
 
-  const resubmitted = rejectedService.submit(
+  const resubmitted = await rejectedService.submit(
     { userId: 'user-resubmit' },
     validSubmission({ certificateNumber: '330106199009099999' }),
   );
@@ -112,22 +112,22 @@ function runSubmitAndResubmitContract() {
   assertNoSensitiveLeak(resubmitted);
 }
 
-function runValidationContract() {
+async function runValidationContract() {
   const service = createService();
 
-  assert.throws(
+  await assert.rejects(
     () => service.submit({ userId: 'user-invalid-1' }, validSubmission({ disabilityType: '' })),
     BadRequestException,
   );
-  assert.throws(
+  await assert.rejects(
     () => service.submit({ userId: 'user-invalid-2' }, validSubmission({ certificateNumber: '' })),
     BadRequestException,
   );
-  assert.throws(
+  await assert.rejects(
     () => service.submit({ userId: 'user-invalid-3' }, validSubmission({ materials: [] })),
     BadRequestException,
   );
-  assert.throws(
+  await assert.rejects(
     () =>
       service.submit(
         { userId: 'user-invalid-4' },
@@ -142,7 +142,7 @@ function runValidationContract() {
     ),
     BadRequestException,
   );
-  assert.throws(
+  await assert.rejects(
     () =>
       service.submit(
         { userId: 'user-invalid-4b' },
@@ -159,7 +159,7 @@ function runValidationContract() {
   );
 
   try {
-    service.submit(
+    await service.submit(
       { userId: 'user-invalid-5' },
       validSubmission({
         certificateNumber: '330106199001011234',
@@ -172,24 +172,24 @@ function runValidationContract() {
   }
 }
 
-function runControllerContract() {
+async function runControllerContract() {
   const controller = new MiniappDisabilityCertificationController(createService());
 
-  const current = controller.getCurrent('user-without-certification');
+  const current = await controller.getCurrent('user-without-certification');
   assert.equal(current.success, true);
   assert.equal(current.data.status, 'not_submitted');
 
-  const submitted = controller.submit('user-controller-1', validSubmission());
+  const submitted = await controller.submit('user-controller-1', validSubmission());
   assert.equal(submitted.data.certification.status, AuditStatus.PlatformPending);
   assertNoSensitiveLeak(submitted);
 }
 
-function main() {
-  runCurrentContract();
-  runSubmitAndResubmitContract();
-  runValidationContract();
-  runControllerContract();
+async function main() {
+  await runCurrentContract();
+  await runSubmitAndResubmitContract();
+  await runValidationContract();
+  await runControllerContract();
   console.log('disability certification miniapp contract passed');
 }
 
-main();
+void main();

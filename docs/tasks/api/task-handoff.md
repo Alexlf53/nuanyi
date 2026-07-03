@@ -14,8 +14,106 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
-| 当前任务 | API-DISABILITY-CERTIFICATION-PRISMA-SCHEMA-01 / PERSISTENCE-SEAM-01 |
-| 任务状态 | 已完成残疾证认证 Prisma schema/migration、Prisma repository seam 与 contract 测试；runtime provider 尚未切 Prisma |
+| 当前任务 | API-DISABILITY-CERTIFICATION-RUNTIME-PRISMA-SWITCH-01 / SEED-SMOKE-01 |
+| 任务状态 | 已完成残疾证认证 runtime provider 切 Prisma、dev seed/smoke seam 与 contract 测试；等待老梁合入后重启 API 3001 |
+
+## 本轮交接：残疾证认证 runtime Prisma 切换与 dev smoke seam（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-disability-certification-runtime-prisma-20260703`
+- 基线：本地 `main=00d1820` 已包含 `6f03a30 feat(api): add disability certification prisma schema seam`
+
+公共底座判断：本轮只把已合入的残疾证认证 shared-kernel/API 契约接入真实 Prisma repository runtime provider，不新增审核状态、DTO、权限或页面能力。继续复用 `AuditType.DisabilityCertificate` 与 `AuditStatus.PlatformPending/Approved/Rejected`；`not_submitted` 仍仅为小程序 current view 态，不写入 DB。未改企业端/平台端/小程序页面，未改 Prisma schema/migration，未接真实 OSS/RBAC/session/foundation audit-log，未批量删除文件，未推送。
+
+### Runtime provider 切换
+
+已将残疾证认证读写路径切到统一 async repository port：
+
+- `DISABILITY_CERTIFICATION_REPOSITORY`：domain service 唯一注入点。
+- `DisabilityCertificationRepository`：dev/in-memory fallback，保留既有 demo 数据。
+- `DisabilityCertificationPrismaRepository`：真实 Prisma provider，覆盖小程序 current/submissions 与平台审核 tasks/detail/review/logs/status-history。
+- `DisabilityCertificationDomainModule`：集中做 provider 选择；controller/application service 不感知 Prisma。
+
+Provider 模式：
+
+- `NUNYI_API_PERSISTENCE_MODE=auto`（默认）：配置 `DATABASE_URL` 且 Prisma delegates 完整时使用 Prisma，否则 fallback in-memory。
+- `NUNYI_API_PERSISTENCE_MODE=memory`：强制 in-memory。
+- `NUNYI_API_PERSISTENCE_MODE=prisma`：禁止静默 fallback；缺 `DATABASE_URL` 或残疾证 Prisma delegates 不完整时结构化启动失败。
+
+写入语义：
+
+- 小程序提交/重提：application upsert、materials replace、status history create、operation log create 在 Prisma transaction 内完成。
+- 平台通过/驳回：application update、status history create、operation log create 在 Prisma transaction 内完成。
+- 平台列表/详情/日志/状态历史和小程序 current 均从同一个 provider 读取，保证写后读一致。
+
+### Dev seed / smoke seam
+
+新增显式关闭默认的 dev/test seed seam：
+
+- 开关：`NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION=1`
+- 仅当 provider 选择为 Prisma 时执行；生产默认不 seed，不污染正式数据。
+- 种子账号/headers：
+  - 小程序 pending 用户：`x-miniapp-session-user-id: user-disability-dev-pending`
+  - 小程序 approved 用户：`x-miniapp-session-user-id: user-disability-dev-approved`
+  - 平台审核账号：`x-admin-session-account-id: admin-disability-dev`
+- 可验证路径：
+  - `GET /api/v1/miniapp/disability-certification/current`
+  - `GET /api/v1/admin/disability-certification-audit-tasks`
+  - `POST /api/v1/admin/disability-certification-audit-tasks/disability-certification-audit-dev-pending/reviews`
+
+材料安全边界未变：Prisma schema 可保存私有存储引用，但 mapper/DTO/contract 只返回 `materialId/fileName/fileUrl/mimeType/fileSize/uploadedAt`，不返回 object key、签名、密钥。
+
+### 关键文件
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/disability-certification/disability-certification.repository.ts` | 抽出 async repository port，in-memory fallback 实现 submit/review 原子写入语义。 |
+| `apps/api/src/modules/domain/disability-certification/disability-certification.prisma-repository.ts` | Provider factory、delegate guard、Prisma repository runtime port、dev seed helper。 |
+| `apps/api/src/modules/domain/disability-certification/disability-certification.module.ts` | 集中选择 Prisma/fallback provider，并按显式 env 开关执行 dev seed。 |
+| `apps/api/src/modules/domain/disability-certification/disability-certification.domain-service.ts` | async 化 domain orchestration，组装完整 history/log 后交给 repository 原子写入。 |
+| `apps/api/src/modules/apps/admin/disability-certifications/*` | async 化平台审核 BFF path，路由和 DTO 不变。 |
+| `apps/api/src/modules/apps/miniapp/disability-certification/*` | async 化小程序 current/submissions BFF path，路由和 DTO 不变。 |
+| `apps/api/test/disability-certification-runtime-prisma-contract.test.ts` | 新增 provider switch + runtime write/read + dev seed smoke contract。 |
+| `apps/api/package.json` | 将 runtime Prisma contract 纳入 API test。 |
+
+### 本轮验证
+
+已执行并通过：
+
+- `DATABASE_URL=postgresql://nuanyi:nuanyi@localhost:5432/nuanyi pnpm exec prisma validate --schema prisma/schema.prisma`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-runtime-prisma-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-audit-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-miniapp-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-prisma-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+### 服务状态
+
+本轮改了 API runtime provider、domain、controller/application async path。隔离 worktree 未重启主测 API 3001；老梁合入 main 后需要重启 API 3001，并验证：
+
+- `GET http://127.0.0.1:3001/api/v1/health`
+- `GET http://127.0.0.1:3001/api/v1/miniapp/disability-certification/current`（带 `x-miniapp-session-user-id`）
+- `GET http://127.0.0.1:3001/api/v1/admin/disability-certification-audit-tasks`
+
+### 风险 / 后续生产化债
+
+1. 本轮未执行真实数据库 `migrate deploy`；依赖上一刀残疾证 Prisma migration 已在主仓 DB 按老梁策略应用。
+2. dev seed 必须显式设置 `NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION=1`，默认不写示例数据。
+3. 真实 session/RBAC/foundation audit-log 仍未接入，继续作为 hardening 任务。
+4. 真实 OSS 文件服务仍未接入；后续接入时必须继续保持 DTO 不泄露 object key/signature/secret。
+5. 与简历 `disabilityInfo.disabilityAuthStatus` 的联动仍未写入，后续简历集成刀处理。
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `feat/api-disability-certification-runtime-prisma-20260703` 且无未提交文件。
 
 ## 本轮交接：残疾证认证 Prisma schema 与持久化 seam（2026-07-03）
 

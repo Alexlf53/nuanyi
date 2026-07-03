@@ -15,17 +15,17 @@ export class MiniappDisabilityCertificationController {
   ) {}
 
   @Get('current')
-  getCurrent(
+  async getCurrent(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
-  ): ApiResponseDto<MiniappDisabilityCertificationCurrentResponseDto> {
-    return ok(this.applicationService.getCurrent({ userId }));
+  ): Promise<ApiResponseDto<MiniappDisabilityCertificationCurrentResponseDto>> {
+    return ok(await this.applicationService.getCurrent({ userId }));
   }
 
   @Post('submissions')
-  submit(
+  async submit(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
     @Body() body: SubmitMiniappDisabilityCertificationDto,
-  ): ApiResponseDto<MiniappDisabilityCertificationSubmissionResponseDto> {
-    return ok(this.applicationService.submit({ userId }, body));
+  ): Promise<ApiResponseDto<MiniappDisabilityCertificationSubmissionResponseDto>> {
+    return ok(await this.applicationService.submit({ userId }, body));
   }
 }

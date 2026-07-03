@@ -23,13 +23,13 @@ export class AdminDisabilityCertificationApplicationService {
     private readonly adminSessionService: AdminSessionService,
   ) {}
 
-  list(
+  async list(
     query: AdminDisabilityCertificationAuditQueryDto,
-  ): PageResponseDto<AdminDisabilityCertificationAuditListItemDto> {
+  ): Promise<PageResponseDto<AdminDisabilityCertificationAuditListItemDto>> {
     try {
       const page = Number(query.page ?? 1);
       const pageSize = Number(query.pageSize ?? 20);
-      const items = this.domainService.list(query);
+      const items = await this.domainService.list(query);
       const start = (page - 1) * pageSize;
 
       return {
@@ -41,42 +41,42 @@ export class AdminDisabilityCertificationApplicationService {
     }
   }
 
-  get(auditTaskId: string): AdminDisabilityCertificationAuditDetailDto {
+  async get(auditTaskId: string): Promise<AdminDisabilityCertificationAuditDetailDto> {
     try {
-      return this.toDetail(this.domainService.getById(auditTaskId));
+      return this.toDetail(await this.domainService.getById(auditTaskId));
     } catch (error) {
       mapDisabilityCertificationDomainError(error);
     }
   }
 
-  review(
+  async review(
     auditTaskId: string,
     headers: { accountId?: string },
     body: ReviewAdminDisabilityCertificationAuditRequestDto,
-  ): AdminDisabilityCertificationAuditActionResultDto {
+  ): Promise<AdminDisabilityCertificationAuditActionResultDto> {
     try {
       const session = this.adminSessionService.resolve(headers);
       this.adminSessionService.assertReviewerScope(session, body.reviewerId);
 
-      const auditTask = this.domainService.review({
+      const auditTask = await this.domainService.review({
         auditTaskId,
         result: body.result,
         rejectReason: body.rejectReason,
         reviewerId: session.accountId,
       });
 
-      return { auditTask: this.toDetail(auditTask) };
+      return { auditTask: await this.toDetail(auditTask) };
     } catch (error) {
       mapDisabilityCertificationDomainError(error);
     }
   }
 
-  getLogs(
+  async getLogs(
     auditTaskId: string,
     query: { page?: string | number; pageSize?: string | number },
-  ): AdminDisabilityCertificationAuditLogsDto {
+  ): Promise<AdminDisabilityCertificationAuditLogsDto> {
     try {
-      const result = this.domainService.getLogs(auditTaskId);
+      const result = await this.domainService.getLogs(auditTaskId);
       const page = Number(query.page ?? 1);
       const pageSize = Number(query.pageSize ?? 10);
       const start = (page - 1) * pageSize;
@@ -91,7 +91,7 @@ export class AdminDisabilityCertificationApplicationService {
     }
   }
 
-  getStatusHistory(auditTaskId: string): AdminDisabilityCertificationAuditStatusHistoryDto[] {
+  async getStatusHistory(auditTaskId: string): Promise<AdminDisabilityCertificationAuditStatusHistoryDto[]> {
     try {
       return this.domainService.getStatusHistory(auditTaskId);
     } catch (error) {
@@ -120,13 +120,13 @@ export class AdminDisabilityCertificationApplicationService {
     };
   }
 
-  private toDetail(task: DisabilityCertificationAuditTask): AdminDisabilityCertificationAuditDetailDto {
+  private async toDetail(task: DisabilityCertificationAuditTask): Promise<AdminDisabilityCertificationAuditDetailDto> {
     return {
       ...this.toListItem(task),
       certificateValidFrom: task.certificateValidFrom,
       certificateValidTo: task.certificateValidTo,
       materials: task.materials,
-      statusHistory: this.domainService.getStatusHistory(task.auditTaskId),
+      statusHistory: await this.domainService.getStatusHistory(task.auditTaskId),
     };
   }
 

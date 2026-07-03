@@ -16,24 +16,24 @@ export class MiniappDisabilityCertificationApplicationService {
     private readonly domainService: DisabilityCertificationDomainService,
   ) {}
 
-  getCurrent(scope: { userId: string | undefined }): MiniappDisabilityCertificationCurrentResponseDto {
+  async getCurrent(scope: { userId: string | undefined }): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
     try {
-      const task = this.domainService.getCurrentByUserId(scope.userId);
+      const task = await this.domainService.getCurrentByUserId(scope.userId);
 
-      return task ? this.toCurrent(task) : createNotSubmittedCurrent();
+      return task ? await this.toCurrent(task) : createNotSubmittedCurrent();
     } catch (error) {
       mapDisabilityCertificationDomainError(error);
     }
   }
 
-  submit(
+  async submit(
     scope: { userId: string | undefined },
     body: SubmitMiniappDisabilityCertificationDto,
-  ): MiniappDisabilityCertificationSubmissionResponseDto {
+  ): Promise<MiniappDisabilityCertificationSubmissionResponseDto> {
     try {
       return {
-        certification: this.toCurrent(
-          this.domainService.submit({
+        certification: await this.toCurrent(
+          await this.domainService.submit({
             ...body,
             userId: scope.userId ?? '',
           }),
@@ -44,7 +44,7 @@ export class MiniappDisabilityCertificationApplicationService {
     }
   }
 
-  private toCurrent(task: DisabilityCertificationAuditTask): MiniappDisabilityCertificationCurrentResponseDto {
+  private async toCurrent(task: DisabilityCertificationAuditTask): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
     const statusMeta = toMiniappStatusMeta(task.status);
 
     return {
@@ -62,7 +62,7 @@ export class MiniappDisabilityCertificationApplicationService {
       reviewedAt: task.reviewedAt,
       rejectReason: task.rejectReason,
       latestUpdatedAt: task.latestUpdatedAt,
-      statusHistory: this.domainService.getStatusHistory(task.auditTaskId),
+      statusHistory: await this.domainService.getStatusHistory(task.auditTaskId),
     };
   }
 }

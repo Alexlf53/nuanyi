@@ -8,8 +8,30 @@ import {
   DisabilityCertificationStatusHistoryEntry,
 } from './disability-certification.contracts';
 
+export const DISABILITY_CERTIFICATION_REPOSITORY = Symbol('DISABILITY_CERTIFICATION_REPOSITORY');
+
+export interface DisabilityCertificationRepositoryPort {
+  list(): Promise<DisabilityCertificationAuditTask[]>;
+  findById(auditTaskId: string): Promise<DisabilityCertificationAuditTask | null>;
+  findLatestByUserId(userId: string): Promise<DisabilityCertificationAuditTask | null>;
+  submit(
+    task: DisabilityCertificationAuditTask,
+    history: DisabilityCertificationStatusHistoryEntry,
+    log: DisabilityCertificationOperationLogEntry,
+  ): Promise<DisabilityCertificationAuditTask>;
+  review(
+    task: DisabilityCertificationAuditTask,
+    history: DisabilityCertificationStatusHistoryEntry,
+    log: DisabilityCertificationOperationLogEntry,
+  ): Promise<DisabilityCertificationAuditTask>;
+  listStatusHistory(auditTaskId: string): Promise<DisabilityCertificationStatusHistoryEntry[]>;
+  listOperationLogs(auditTaskId: string): Promise<DisabilityCertificationOperationLogEntry[]>;
+  createAuditTaskId(): string;
+  createApplicationId(): string;
+}
+
 @Injectable()
-export class DisabilityCertificationRepository {
+export class DisabilityCertificationRepository implements DisabilityCertificationRepositoryPort {
   private readonly auditTasks = new Map<string, DisabilityCertificationAuditTask>();
   private readonly statusHistories = new Map<string, DisabilityCertificationStatusHistoryEntry[]>();
   private readonly operationLogs = new Map<string, DisabilityCertificationOperationLogEntry[]>();
@@ -18,7 +40,7 @@ export class DisabilityCertificationRepository {
     this.seedDemoRecords();
   }
 
-  list(): DisabilityCertificationAuditTask[] {
+  async list(): Promise<DisabilityCertificationAuditTask[]> {
     return Array.from(this.auditTasks.values()).sort((left, right) => {
       const updatedAtOrder = right.latestUpdatedAt.localeCompare(left.latestUpdatedAt);
 
@@ -26,35 +48,53 @@ export class DisabilityCertificationRepository {
     });
   }
 
-  findById(auditTaskId: string): DisabilityCertificationAuditTask | null {
+  async findById(auditTaskId: string): Promise<DisabilityCertificationAuditTask | null> {
     return this.auditTasks.get(auditTaskId) ?? null;
   }
 
-  findLatestByUserId(userId: string): DisabilityCertificationAuditTask | null {
+  async findLatestByUserId(userId: string): Promise<DisabilityCertificationAuditTask | null> {
     return (
-      this.list().find((task) => task.applicant.userId === userId) ?? null
+      (await this.list()).find((task) => task.applicant.userId === userId) ?? null
     );
   }
 
-  save(task: DisabilityCertificationAuditTask): DisabilityCertificationAuditTask {
+  async submit(
+    task: DisabilityCertificationAuditTask,
+    history: DisabilityCertificationStatusHistoryEntry,
+    log: DisabilityCertificationOperationLogEntry,
+  ): Promise<DisabilityCertificationAuditTask> {
     this.auditTasks.set(task.auditTaskId, task);
+    this.appendStatusHistoryForTask(task.auditTaskId, history);
+    this.appendOperationLog(task.auditTaskId, log);
 
     return task;
   }
 
-  appendStatusHistoryForTask(auditTaskId: string, entry: DisabilityCertificationStatusHistoryEntry): void {
+  async review(
+    task: DisabilityCertificationAuditTask,
+    history: DisabilityCertificationStatusHistoryEntry,
+    log: DisabilityCertificationOperationLogEntry,
+  ): Promise<DisabilityCertificationAuditTask> {
+    this.auditTasks.set(task.auditTaskId, task);
+    this.appendStatusHistoryForTask(task.auditTaskId, history);
+    this.appendOperationLog(task.auditTaskId, log);
+
+    return task;
+  }
+
+  private appendStatusHistoryForTask(auditTaskId: string, entry: DisabilityCertificationStatusHistoryEntry): void {
     const entries = this.statusHistories.get(auditTaskId) ?? [];
     entries.push(entry);
     this.statusHistories.set(auditTaskId, entries);
   }
 
-  listStatusHistory(auditTaskId: string): DisabilityCertificationStatusHistoryEntry[] {
+  async listStatusHistory(auditTaskId: string): Promise<DisabilityCertificationStatusHistoryEntry[]> {
     return [...(this.statusHistories.get(auditTaskId) ?? [])].sort((left, right) =>
       left.createdAt.localeCompare(right.createdAt),
     );
   }
 
-  appendOperationLog(auditTaskId: string, entry: DisabilityCertificationOperationLogEntry): void {
+  private appendOperationLog(auditTaskId: string, entry: DisabilityCertificationOperationLogEntry): void {
     const entries = this.operationLogs.get(auditTaskId) ?? [];
     entries.push(entry);
     this.operationLogs.set(auditTaskId, entries);
@@ -68,7 +108,7 @@ export class DisabilityCertificationRepository {
     return `disability-certification-${this.auditTasks.size + 1}`;
   }
 
-  listOperationLogs(auditTaskId: string): DisabilityCertificationOperationLogEntry[] {
+  async listOperationLogs(auditTaskId: string): Promise<DisabilityCertificationOperationLogEntry[]> {
     return [...(this.operationLogs.get(auditTaskId) ?? [])].sort((left, right) =>
       left.createdAt.localeCompare(right.createdAt),
     );
@@ -106,8 +146,8 @@ export class DisabilityCertificationRepository {
       rejectReason: null,
     });
 
-    this.save(pending);
-    this.save(approved);
+    this.auditTasks.set(pending.auditTaskId, pending);
+    this.auditTasks.set(approved.auditTaskId, approved);
     this.seedSubmitHistory(pending);
     this.seedSubmitHistory(approved);
     this.appendStatusHistoryForTask(approved.auditTaskId, {

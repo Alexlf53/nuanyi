@@ -20,40 +20,40 @@ export class AdminDisabilityCertificationController {
   ) {}
 
   @Get()
-  list(
+  async list(
     @Query() query: AdminDisabilityCertificationAuditQueryDto,
-  ): ApiResponseDto<PageResponseDto<AdminDisabilityCertificationAuditListItemDto>> {
-    return ok(this.applicationService.list(query));
+  ): Promise<ApiResponseDto<PageResponseDto<AdminDisabilityCertificationAuditListItemDto>>> {
+    return ok(await this.applicationService.list(query));
   }
 
   @Get(':auditTaskId')
-  get(
+  async get(
     @Param('auditTaskId') auditTaskId: string,
-  ): ApiResponseDto<AdminDisabilityCertificationAuditDetailDto> {
-    return ok(this.applicationService.get(auditTaskId));
+  ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditDetailDto>> {
+    return ok(await this.applicationService.get(auditTaskId));
   }
 
   @Post(':auditTaskId/reviews')
-  review(
+  async review(
     @Param('auditTaskId') auditTaskId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
     @Body() body: ReviewAdminDisabilityCertificationAuditRequestDto,
-  ): ApiResponseDto<AdminDisabilityCertificationAuditActionResultDto> {
-    return ok(this.applicationService.review(auditTaskId, { accountId }, body));
+  ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditActionResultDto>> {
+    return ok(await this.applicationService.review(auditTaskId, { accountId }, body));
   }
 
   @Get(':auditTaskId/logs')
-  getLogs(
+  async getLogs(
     @Param('auditTaskId') auditTaskId: string,
     @Query() query: { page?: string; pageSize?: string },
-  ): ApiResponseDto<AdminDisabilityCertificationAuditLogsDto> {
-    return ok(this.applicationService.getLogs(auditTaskId, query));
+  ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditLogsDto>> {
+    return ok(await this.applicationService.getLogs(auditTaskId, query));
   }
 
   @Get(':auditTaskId/status-history')
-  getStatusHistory(
+  async getStatusHistory(
     @Param('auditTaskId') auditTaskId: string,
-  ): ApiResponseDto<AdminDisabilityCertificationAuditStatusHistoryDto[]> {
-    return ok(this.applicationService.getStatusHistory(auditTaskId));
+  ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditStatusHistoryDto[]>> {
+    return ok(await this.applicationService.getStatusHistory(auditTaskId));
   }
 }
