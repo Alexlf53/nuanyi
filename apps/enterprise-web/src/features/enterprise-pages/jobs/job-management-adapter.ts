@@ -427,7 +427,8 @@ async function getMockEnterpriseJob(jobId: string): Promise<EnterpriseJobRecord>
 }
 
 function shouldFallbackToMockJobs(error: unknown): boolean {
-  const message = error instanceof Error ? error.message.toLowerCase() : '';
+  const rawMessage = error instanceof Error ? error.message : '';
+  const message = rawMessage.toLowerCase();
   return (
     message.includes('failed to fetch')
     || message.includes('fetch failed')
@@ -435,5 +436,10 @@ function shouldFallbackToMockJobs(error: unknown): boolean {
     || message.includes('enotfound')
     || message.includes('networkerror')
     || message.includes('socket')
+    || message.includes('invalid url')
+    || message.includes('failed to parse url')
+    || message.includes('/api/v1/enterprise/jobs')
+    || message.includes('系统错误')
+    || /职位接口请求失败：5\d\d/.test(rawMessage)
   );
 }
