@@ -161,6 +161,7 @@ export interface ProfileOverview {
     description: string;
     pendingCopy: string;
     actionText: string;
+    statusTone?: ApplicationStatusTone;
     target: MockNavigationTarget;
   };
   resumeCompleteness: number;
@@ -187,6 +188,8 @@ export interface DisabilityCertificationPendingViewModel {
     description: string;
     tone: ApplicationStatusTone;
     active: boolean;
+    primaryActionText: string;
+    secondaryActionText: string;
   }>;
   pendingNotice: RuntimeStateCopy;
   requiredMaterials: Array<{

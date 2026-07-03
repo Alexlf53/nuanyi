@@ -36,7 +36,10 @@ assert.match(recordCardSource, /item\.interview\.statusView\.description/, 'reco
 assert.match(recordCardSource, /interview\.statusView\.label/, 'records interview tab must render adapter-mapped interview status label');
 assert.match(applicationInterviewSectionSource, /interview\.statusView\.label/, 'application detail must render adapter-mapped interview status label');
 assert.match(applicationInterviewSectionSource, /application\.interview\.status === ['"]pending_confirmation['"]/, 'application detail actions must be gated by pending confirmation only');
+assert.match(applicationInterviewSectionSource, /v-if="application\.interview\.status === ['"]pending_confirmation['"]"[\s\S]*@tap="\$emit\('accept'\)"[\s\S]*@tap="\$emit\('reject'\)"/, 'accept/reject buttons must only render inside pending confirmation block');
+assert.match(applicationInterviewSectionSource, /:disabled="Boolean\(actionSubmitting\)"/, 'interview action buttons must disable while submitting');
 assert.match(detailSource, /submitInterviewAction/, 'application detail must submit interview actions through page handler');
+assert.match(detailSource, /if \(actionSubmitting\.value \|\| application\.value\.interview\?\.status !== ['"]pending_confirmation['"]\)/, 'application detail must prevent non-pending or duplicate interview actions');
 assert.match(fixtureSource, /pending_confirmation/, 'fixtures must cover pending confirmation interview status');
 assert.match(fixtureSource, /pending_interview/, 'fixtures must cover pending interview status');
 assert.match(fixtureSource, /passed|not_passed/, 'fixtures must cover terminal interview result status');

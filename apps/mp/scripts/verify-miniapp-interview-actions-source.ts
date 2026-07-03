@@ -30,6 +30,8 @@ assert.match(interviewAdapterSource, /fetchMiniappInterviewDetail/, 'interview a
 assert.match(interviewAdapterSource, /mergeInterviewRecordsFromApi\(\[detailInterview\]\)/, 'interview adapter must merge refreshed interview detail after action');
 assert.match(detailPageSource, /<ApplicationInterviewSection/, 'detail page must render interview actions through presentation component');
 assert.match(interviewSectionSource, /application\.interview\.status === ['"]pending_confirmation['"]/, 'detail interview component must only show actions for pending confirmation');
+assert.match(interviewSectionSource, /v-if="application\.interview\.status === ['"]pending_confirmation['"]"[\s\S]*getInterviewActionButtonText\(['"]accept['"][\s\S]*getInterviewActionButtonText\(['"]reject['"]/, 'accept and reject actions must only be visible in pending confirmation state');
+assert.match(interviewSectionSource, /:disabled="Boolean\(actionSubmitting\)"/, 'interview action buttons must keep duplicate-submit disabled state');
 assert.match(detailPageSource, /actionSubmitting/, 'detail page must prevent duplicate action submission');
 assert.match(interviewSectionSource, /提交后会同步最新面试进展/, 'detail interview component must explain action refresh behavior');
 assert.match(interviewSectionSource, /getInterviewActionSyncText\(actionSubmitting\)/, 'detail interview component must render explicit action submitting copy through view helper');

@@ -24,7 +24,7 @@ defineEmits<{
         <text class="profile-cert-entry__title">{{ entry.title }}</text>
         <text class="profile-cert-entry__desc">{{ entry.description }}</text>
       </view>
-      <StatusBadge :text="statusText" tone="warning" />
+      <StatusBadge :text="statusText" :tone="entry.statusTone ?? 'warning'" />
     </view>
     <view class="profile-cert-entry__foot">
       <text class="profile-cert-entry__pending">{{ entry.pendingCopy }}</text>

@@ -14,16 +14,40 @@ const view = ref(getDisabilityCertificationPendingView());
 const loading = ref(true);
 const { largeTextEnabled } = useLargeText();
 
-onLoad(async () => {
+async function refreshCertificationView() {
   loading.value = true;
   view.value = await loadDisabilityCertificationView();
   loading.value = false;
+}
+
+onLoad(async () => {
+  await refreshCertificationView();
 });
 
 async function handleSubmit() {
   const result = await submitDisabilityCertification();
 
-  uni.showToast({ title: result.message, icon: 'none' });
+  uni.showToast({ title: 'message' in result ? result.message : '认证状态已返回', icon: 'none' });
+}
+
+function handleStatePrimary(stateId: string) {
+  if (stateId === 'pending_review' || stateId === 'approved') {
+    void refreshCertificationView();
+    return;
+  }
+
+  uni.showToast({ title: stateId === 'rejected' ? '重新提交待材料上传能力接入' : '请等待材料上传能力接入', icon: 'none' });
+}
+
+function handleStateSecondary(stateId: string) {
+  const titleMap: Record<string, string> = {
+    not_submitted: '请查看下方资料清单',
+    pending_review: '材料摘要来自平台接口',
+    approved: '材料摘要来自平台接口',
+    rejected: '驳回说明以平台返回为准'
+  };
+
+  uni.showToast({ title: titleMap[stateId] ?? '认证状态以平台返回为准', icon: 'none' });
 }
 </script>
 
@@ -42,7 +66,7 @@ async function handleSubmit() {
       <text class="disability-cert-page__source">状态来源：{{ view.status.sourceText }}</text>
     </view>
 
-    <RuntimeState v-if="loading" :copy="{ state: 'loading', title: '正在读取认证信息', description: '认证提交能力待平台接口接入，当前会展示准备说明。' }" />
+    <RuntimeState v-if="loading" :copy="{ state: 'loading', title: '正在读取认证信息', description: '正在同步平台返回的认证状态和材料摘要。' }" />
 
     <view class="disability-cert-page__section ny-card">
       <text class="ny-section-title">认证进度</text>
@@ -58,6 +82,14 @@ async function handleSubmit() {
             <StatusBadge :text="state.label" :tone="state.tone" />
           </view>
           <text class="disability-cert-page__state-desc">{{ state.description }}</text>
+          <view class="disability-cert-page__state-actions">
+            <button class="ny-plain-button disability-cert-page__state-action disability-cert-page__state-action--primary" @tap="handleStatePrimary(state.id)">
+              {{ state.primaryActionText }}
+            </button>
+            <button class="ny-plain-button disability-cert-page__state-action" @tap="handleStateSecondary(state.id)">
+              {{ state.secondaryActionText }}
+            </button>
+          </view>
         </view>
       </view>
     </view>
@@ -196,6 +228,30 @@ async function handleSubmit() {
   font-size: var(--ny-font-body-size);
   font-weight: 900;
   line-height: var(--ny-font-body-line);
+}
+
+.disability-cert-page__state-actions {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.disability-cert-page__state-action {
+  min-width: 0;
+  height: 64rpx;
+  flex: 1;
+  border-color: var(--ny-color-border);
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-tag-size);
+  line-height: 64rpx;
+  text-align: center;
+}
+
+.disability-cert-page__state-action--primary {
+  border-color: var(--ny-color-primary);
+  color: var(--ny-color-primary);
+  font-weight: 800;
 }
 
 .disability-cert-page__materials {

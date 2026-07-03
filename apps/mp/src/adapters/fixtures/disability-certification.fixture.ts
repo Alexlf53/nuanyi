@@ -20,7 +20,9 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
       label: '资料待提交',
       description: '真实提交入口待平台接口接入，当前不能上传材料。',
       tone: 'muted',
-      active: true
+      active: true,
+      primaryActionText: '等待上传能力',
+      secondaryActionText: '查看资料清单'
     },
     {
       id: 'pending_review',
@@ -28,7 +30,9 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
       label: '等待审核结果',
       description: '提交后的审核进展将以 API 返回为准，小程序不本地生成审核进度。',
       tone: 'warning',
-      active: false
+      active: false,
+      primaryActionText: '刷新状态',
+      secondaryActionText: '查看材料摘要'
     },
     {
       id: 'approved',
@@ -36,7 +40,9 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
       label: '认证通过',
       description: '通过状态必须来自 API/shared-kernel 契约，小程序不伪造成功状态。',
       tone: 'success',
-      active: false
+      active: false,
+      primaryActionText: '查看材料摘要',
+      secondaryActionText: '刷新状态'
     },
     {
       id: 'rejected',
@@ -44,7 +50,9 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
       label: '认证未通过',
       description: '驳回原因和重新提交规则等待 API 契约返回。',
       tone: 'error',
-      active: false
+      active: false,
+      primaryActionText: '查看驳回说明',
+      secondaryActionText: '等待重新提交'
     }
   ],
   pendingNotice: {
