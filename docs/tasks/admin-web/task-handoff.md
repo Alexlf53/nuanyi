@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 残疾证真实 API 最终验收与全局 UI 冻结 |
 | 当前任务 | ADMIN-DISABILITY-AUDIT-ACCEPTANCE-FINAL-01 / ADMIN-AUDIT-DRAWER-ACTION-FREEZE-02 / ADMIN-GLOBAL-BREADCRUMB-SEARCH-POLISH-04 |
-| 任务状态 | 已完成代码与 guard，验证通过并重启 3003，待提交 |
+| 任务状态 | 已提交 `617f958 fix(admin-web): finalize disability audit acceptance`，worktree clean，等待老梁合入 main |
 
 ## ADMIN-DISABILITY-AUDIT-ACCEPTANCE-FINAL-01 / ADMIN-AUDIT-DRAWER-ACTION-FREEZE-02 / ADMIN-GLOBAL-BREADCRUMB-SEARCH-POLISH-04
 
@@ -76,7 +76,7 @@ git diff --check
 2. 残疾证材料访问仍只展示材料元数据，不提供文件 URL 直出；安全预览/下载入口等待后续材料访问契约。
 3. 企业入驻列表页当前主要通过详情页/日志 Drawer 承接查看流程，仓内 `CompanyDetailDrawer` 已纳入 footer 样式守卫，防止后续复用时回退。
 
-Git 状态：本轮改动待提交；提交后保持分支 clean，等待合入主线。
+Git 状态：已提交 `617f958 fix(admin-web): finalize disability audit acceptance`；当前 worktree clean，等待老梁合入 main。
 
 ## ADMIN-DISABILITY-AUDIT-REAL-API-REGRESSION-02 / ADMIN-GLOBAL-SEARCH-FORM-RESPONSIVE-GUARD-03 / ADMIN-TABLE-ACTIONS-GLOBAL-GUARD-02
 
