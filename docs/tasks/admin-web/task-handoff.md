@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端职位发布审核 adapter request client 收口 |
 | 当前任务 | ADMIN-JOB-AUDIT-CLIENT-SPLIT-01 / ADMIN-JOB-AUDIT-GUARD-01 / ADMIN-JOB-AUDIT-HANDOFF-01 |
-| 任务状态 | 已完成代码、guard、handoff 和验证，待提交 |
+| 任务状态 | 已提交 `f1d66a7`，worktree clean，等待老梁合入 main |
 
 ## ADMIN-JOB-AUDIT-CLIENT-SPLIT-01 / ADMIN-JOB-AUDIT-GUARD-01 / ADMIN-JOB-AUDIT-HANDOFF-01
 
@@ -82,7 +82,7 @@ git diff --check
 2. 职位审核 approve/reject 仍只走真实 API；不新增 mock fallback，不伪造审核成功。
 3. mapper/policy 深拆登记为后续，不阻断本轮。
 
-Git 状态：本轮改动待提交。
+Git 状态：分支 clean，已提交 `f1d66a7`，不 push，等待合入主线。
 
 ## ADMIN-AUDIT-API-CLIENT-COMMON-01 / ADMIN-AUDIT-API-CLIENT-GUARD-01 / ADMIN-AUDIT-API-CLIENT-HANDOFF-01
 
