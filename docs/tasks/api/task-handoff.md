@@ -13,9 +13,55 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | API 验收问题修复与职位发布状态流收口 |
-| 当前任务 | API-JOB-APPROVED-VISIBLE-MINIAPP-01 |
-| 任务状态 | 已修复“平台职位审核通过但小程序职位列表不可见”的后端口径缺口，等待老梁合入 |
+| 当前主线 | API dev/in-memory 验收数据稳定性 |
+| 当前任务 | API-DEV-DEFAULT-COMPANY-JOB-SEED-01 |
+| 任务状态 | 已补默认企业认证与默认产品经理职位 dev seed，等待老梁合入 |
+
+## 本轮交接：默认企业与职位验收种子（2026-07-03）
+
+### 根因与公共底座判断
+
+用户验收现象：API 重启后，企业端默认账号看到的职位列表为空且发布入口被认证准入拦住，小程序也看不到用户刚添加的职位。
+
+根因是当前 API 仍为 in-memory dev mode，服务重启会清空企业认证资料与职位/审核任务；企业端开发账号固定为 `company-1`，但 API 启动后没有 `company-1` 的企业认证资料，也没有默认已审核职位。
+
+公共底座判断：本轮不新增/修改职位状态、企业认证状态、DTO、权限码、Prisma schema/migration 或三端页面；只在 API dev/in-memory 模式下补默认验收种子，生产/Prisma 模式不运行。
+
+### 本轮改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/dev/default-dev-acceptance-seed.ts` | 新增 dev seed：当 `DATABASE_URL` 为空时，为 `company-1` 创建已认证企业资料，并创建/提交/审核通过一条“产品经理”职位。seed 幂等，重复执行不重复创建。 |
+| `apps/api/src/app.module.ts` | 接入 `DefaultDevAcceptanceSeedService`，仅无 `DATABASE_URL` 时启动种子。 |
+| `apps/api/test/default-dev-acceptance-seed.test.ts` | 覆盖 `company-1` 已认证、企业端能列出“产品经理”、小程序公开列表可见、重复 seed 不重复写入。 |
+| `apps/api/package.json` | 将新增合同测试纳入 `pnpm --filter @nuanyi/api test`。 |
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/default-dev-acceptance-seed.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+### 风险与服务状态
+
+风险：
+
+- 本轮只解决开发验收态重启后默认数据为空的问题；职位、企业认证真实持久化仍需 Prisma 生产化后续任务。
+- 默认种子只在 `DATABASE_URL` 为空时运行；配置真实数据库后不会写入这些 dev 数据。
+
+服务状态：
+
+- 本轮改 API runtime，合入主仓后需重启 API 3001。
+- 重启后建议复查：
+  - `GET /api/v1/health` HTTP 200。
+  - `GET /api/v1/enterprise/company-onboarding` 使用 `company-1/account-admin` 请求头返回 `authStatus=approved`。
+  - `GET /api/v1/enterprise/jobs` 使用 `company-1/account-admin` 请求头返回“产品经理”。
+  - `GET /api/v1/miniapp/jobs?keyword=产品经理` 返回公开职位且 `status=published`。
 
 ## 本轮交接：职位审核通过后小程序可见收口（2026-07-03）
 
