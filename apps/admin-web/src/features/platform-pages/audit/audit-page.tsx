@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { AdminStatusTabs } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
+import { SearchCard } from '../shared/filter-card';
 import { CompanyAuditLogDrawer } from './company-audit-log-drawer';
 import { CompanyAuditTable } from './company-audit-table';
 import {
@@ -259,80 +260,76 @@ export function AuditPage() {
   return (
     <AdminPageShell>
       {contextHolder}
-      <Card className="admin-filter-section-card">
-        <Form layout="vertical">
-          <div className="admin-list-filter-row admin-company-onboarding-filter-row">
-            <Form.Item label="企业名称/简称" className="admin-company-onboarding-filter-item">
-              <Input
-                allowClear
-                className="admin-list-search admin-company-onboarding-filter-input"
-                placeholder="输入企业名称或简称"
-                value={draftFilters.company}
-                onPressEnter={handleSearch}
-                onChange={(event) => {
-                  setDraftFilters((draft) => ({ ...draft, company: event.target.value }));
-                  setSelectedRowKeys([]);
-                }}
-              />
-            </Form.Item>
-            <Form.Item label="统一社会信用代码" className="admin-company-onboarding-filter-item">
-              <Input
-                allowClear
-                className="admin-list-search admin-company-onboarding-filter-input"
-                placeholder="输入统一社会信用代码"
-                value={draftFilters.creditCode}
-                onPressEnter={handleSearch}
-                onChange={(event) => {
-                  setDraftFilters((draft) => ({ ...draft, creditCode: event.target.value }));
-                  setSelectedRowKeys([]);
-                }}
-              />
-            </Form.Item>
-            <Form.Item label="招聘联系人" className="admin-company-onboarding-filter-item">
-              <Input
-                allowClear
-                className="admin-list-search admin-company-onboarding-filter-input"
-                placeholder="输入联系人姓名"
-                value={draftFilters.contact}
-                onPressEnter={handleSearch}
-                onChange={(event) => {
-                  setDraftFilters((draft) => ({ ...draft, contact: event.target.value }));
-                  setSelectedRowKeys([]);
-                }}
-              />
-            </Form.Item>
-            <Form.Item label="手机号/微信/邮箱" className="admin-company-onboarding-filter-item">
-              <Input
-                allowClear
-                className="admin-list-search admin-company-onboarding-filter-input"
-                placeholder="输入手机号、微信或邮箱"
-                value={draftFilters.contactMethod}
-                onPressEnter={handleSearch}
-                onChange={(event) => {
-                  setDraftFilters((draft) => ({ ...draft, contactMethod: event.target.value }));
-                  setSelectedRowKeys([]);
-                }}
-              />
-            </Form.Item>
-            <Form.Item label="提交时间" className="admin-company-onboarding-filter-item admin-company-onboarding-filter-date">
-              <AdminTimeRangeFilter
-                key={dateRangePickerKey}
-                onChange={(_, dateStrings) => {
-                  const [startDate, endDate] = dateStrings;
-                  setDraftSubmittedDateRange(startDate && endDate ? [startDate, endDate] : null);
-                  setSelectedRowKeys([]);
-                }}
-              />
-            </Form.Item>
-            <Space.Compact className="admin-filter-actions">
-              <Button type="primary" onClick={handleSearch}>
-                查询
-              </Button>
-              <Button onClick={handleResetSearch}>重置</Button>
-            </Space.Compact>
-          </div>
-        </Form>
-      </Card>
+      <SearchCard rowClassName="admin-list-filter-row admin-company-onboarding-filter-row">
+        <Form.Item label="企业名称/简称" className="admin-company-onboarding-filter-item">
+          <Input
+            allowClear
+            className="admin-list-search admin-company-onboarding-filter-input"
+            placeholder="输入企业名称或简称"
+            value={draftFilters.company}
+            onPressEnter={handleSearch}
+            onChange={(event) => {
+              setDraftFilters((draft) => ({ ...draft, company: event.target.value }));
+              setSelectedRowKeys([]);
+            }}
+          />
+        </Form.Item>
+        <Form.Item label="统一社会信用代码" className="admin-company-onboarding-filter-item">
+          <Input
+            allowClear
+            className="admin-list-search admin-company-onboarding-filter-input"
+            placeholder="输入统一社会信用代码"
+            value={draftFilters.creditCode}
+            onPressEnter={handleSearch}
+            onChange={(event) => {
+              setDraftFilters((draft) => ({ ...draft, creditCode: event.target.value }));
+              setSelectedRowKeys([]);
+            }}
+          />
+        </Form.Item>
+        <Form.Item label="招聘联系人" className="admin-company-onboarding-filter-item">
+          <Input
+            allowClear
+            className="admin-list-search admin-company-onboarding-filter-input"
+            placeholder="输入联系人姓名"
+            value={draftFilters.contact}
+            onPressEnter={handleSearch}
+            onChange={(event) => {
+              setDraftFilters((draft) => ({ ...draft, contact: event.target.value }));
+              setSelectedRowKeys([]);
+            }}
+          />
+        </Form.Item>
+        <Form.Item label="手机号/微信/邮箱" className="admin-company-onboarding-filter-item">
+          <Input
+            allowClear
+            className="admin-list-search admin-company-onboarding-filter-input"
+            placeholder="输入手机号、微信或邮箱"
+            value={draftFilters.contactMethod}
+            onPressEnter={handleSearch}
+            onChange={(event) => {
+              setDraftFilters((draft) => ({ ...draft, contactMethod: event.target.value }));
+              setSelectedRowKeys([]);
+            }}
+          />
+        </Form.Item>
+        <Form.Item label="提交时间" className="admin-company-onboarding-filter-item admin-company-onboarding-filter-date">
+          <AdminTimeRangeFilter
+            key={dateRangePickerKey}
+            onChange={(_, dateStrings) => {
+              const [startDate, endDate] = dateStrings;
+              setDraftSubmittedDateRange(startDate && endDate ? [startDate, endDate] : null);
+              setSelectedRowKeys([]);
+            }}
+          />
+        </Form.Item>
+        <Space.Compact className="admin-filter-actions">
+          <Button type="primary" onClick={handleSearch}>
+            查询
+          </Button>
+          <Button onClick={handleResetSearch}>重置</Button>
+        </Space.Compact>
+      </SearchCard>
       <Card className="admin-page-fill">
         <div className="admin-list-toolbar">
           <div className="admin-list-toolbar-top">

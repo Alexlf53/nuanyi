@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 12:06 CST
+更新日期：2026-07-03 13:10 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,70 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端最终健康闸口与组件化下一步拆分 |
-| 当前任务 | ADMIN-FINAL-HEALTH-GATE-01 / ADMIN-SERVICE-SMOKE-FINAL-02 / ADMIN-COMPONENTIZATION-NEXT-SPLIT-01 |
-| 任务状态 | 已完成代码与 handoff，验证通过并重启 3003，待提交 |
+| 当前主线 | 平台端组件化小分支：统一搜索区 SearchCard |
+| 当前任务 | ADMIN-SEARCH-CARD-COMPONENT-01 / ADMIN-SEARCH-CARD-ADOPTION-GUARD-01 / ADMIN-SEARCH-CARD-HANDOFF-01 |
+| 任务状态 | 已提交，commit `f641be7`，等待老梁合入 |
+
+## ADMIN-SEARCH-CARD-COMPONENT-01 / ADMIN-SEARCH-CARD-ADOPTION-GUARD-01 / ADMIN-SEARCH-CARD-HANDOFF-01
+
+任务：抽平台端统一 SearchCard/FilterCard 搜索区壳，先覆盖审核页和线索页典型搜索区；设置/风控页保留兼容 FilterCard wrapper，统一由 SearchCard 承接底层 Card/Form/row 结构。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+本轮改动：
+
+1. 新增/整理统一搜索区组件：
+   - `apps/admin-web/src/features/platform-pages/shared/filter-card.tsx` 新增 `SearchCard`，统一默认 `admin-filter-section-card`、`admin-list-filter-row`、AntD vertical Form、表单 props 透传和 className 合并。
+   - 原 `FilterCard` 保留为兼容 wrapper，内部改为复用 `SearchCard`，用于设置页/风控页当前 inline 搜索区，避免一次性大改视觉。
+2. 已接 SearchCard 页面：
+   - `/audit/company-onboarding`：企业入驻审核搜索区改为 `SearchCard`，保留企业名称/信用代码/联系人/联系方式/提交时间拆分筛选和按钮逻辑。
+   - `/audit/job-postings`：职位发布审核搜索区改为 `SearchCard`，保留职位名称/企业查询行为。
+   - `/audit/disability-certifications`：残疾证审核搜索区改为 `SearchCard`，保留姓名/手机号/证件号、残疾类别、残疾等级、提交时间 query 行为。
+   - `/leads`：简历匹配线索搜索区改为 `SearchCard`，保留姓名/手机号、企业、职位、城市、投递时间和 tab 查询行为。
+3. 渐进保留页面：
+   - `/risk`、`/settings/roles`、`/settings/logs`、`/settings/configs` 仍使用 `FilterCard`，但 `FilterCard` 已由 `SearchCard` 实现，后续可在 `ADMIN-SEARCH-CARD-COMPONENT-02` 逐页迁移为显式 `SearchCard` 配置。
+4. Guard：
+   - `admin-global-ui.typecheck.ts` 与 `admin-tabs.typecheck.ts` 改为守住 `SearchCard`/`FilterCard` 统一入口，禁止已迁移页面重新内联 `<Card className="admin-filter-section-card">`。
+   - `lead-pool.typecheck.ts` 改为守住 `/leads` 使用 `SearchCard` 和 `admin-lead-filter-grid`，继续锁定 tab count、四态和搜索区在 tab 上方。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和 guard，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`3136`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. 探活方式：Node 内置 `fetch` 读取 HTTP 状态。
+7. `/dashboard` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/audit/job-postings` HTTP 200：通过。
+10. `/audit/disability-certifications` HTTP 200：通过。
+11. `/leads` HTTP 200：通过。
+12. `/settings/configs` HTTP 200：通过。
+13. `/settings/logs` HTTP 200：通过。
+14. `/settings/roles` HTTP 200：通过。
+
+风险/说明：
+
+1. 本轮不改业务查询参数、API adapter、状态机或权限，只收敛搜索区组件入口。
+2. 设置页/风控页仍是渐进兼容接入，已通过 `FilterCard -> SearchCard` 避免继续散写 Card/Form；显式迁移留到下一小刀。
+3. 下一步组件化队列仍为 `ADMIN-AUDIT-DRAWER-COMPONENT-01`、`ADMIN-TAB-COUNT-ACTION-ROW-COMPONENT-01`。
+
+Git 状态：分支 clean，已提交，不 push，等待合入主线。
 
 ## ADMIN-FINAL-HEALTH-GATE-01 / ADMIN-SERVICE-SMOKE-FINAL-02 / ADMIN-COMPONENTIZATION-NEXT-SPLIT-01
 

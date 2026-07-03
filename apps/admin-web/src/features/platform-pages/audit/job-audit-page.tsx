@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
 import { buildAdminTabItems, withAdminTabCounts, type AdminTabCountMap } from '../shared/admin-tabs';
+import { SearchCard } from '../shared/filter-card';
 import {
   ReviewDetailSections,
   ReviewDetailTags,
@@ -371,30 +372,26 @@ export function JobAuditPage() {
   return (
     <AdminPageShell>
       {contextHolder}
-      <Card className="admin-filter-section-card">
-        <Form layout="vertical">
-          <div className="admin-list-filter-row">
-            <Form.Item label="职位名称/企业">
-              <Input
-                allowClear
-                className="admin-list-search"
-                placeholder="输入职位名称或企业名称"
-                value={draftKeyword}
-                onChange={(event) => setDraftKeyword(event.target.value)}
-                onPressEnter={handleSearch}
-              />
-            </Form.Item>
-            <Space.Compact className="admin-filter-actions">
-              <Button type="primary" onClick={handleSearch}>
-                查询
-              </Button>
-              <Button onClick={handleResetSearch}>
-                重置
-              </Button>
-            </Space.Compact>
-          </div>
-        </Form>
-      </Card>
+      <SearchCard>
+        <Form.Item label="职位名称/企业">
+          <Input
+            allowClear
+            className="admin-list-search"
+            placeholder="输入职位名称或企业名称"
+            value={draftKeyword}
+            onChange={(event) => setDraftKeyword(event.target.value)}
+            onPressEnter={handleSearch}
+          />
+        </Form.Item>
+        <Space.Compact className="admin-filter-actions">
+          <Button type="primary" onClick={handleSearch}>
+            查询
+          </Button>
+          <Button onClick={handleResetSearch}>
+            重置
+          </Button>
+        </Space.Compact>
+      </SearchCard>
       <Card className="admin-page-fill">
         <div className="admin-list-toolbar">
           <Tabs

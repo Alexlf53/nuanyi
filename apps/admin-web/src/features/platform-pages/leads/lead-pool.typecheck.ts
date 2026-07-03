@@ -870,7 +870,8 @@ if (getSafeLeadPoolReadErrorMessage(new LeadPoolApiError('unauthorized raw detai
 [
   'className="admin-lead-filter-item"',
   'className="admin-lead-filter-actions"',
-  'className="admin-filter-section-card"',
+  '<SearchCard',
+  'rowClassName="admin-lead-filter-grid"',
   '暂无简历匹配线索',
   "useState<LeadPoolStatus | 'all'>('all')",
   "useMemo<AdminTabCountMap<LeadPoolStatus | 'all'>>",
