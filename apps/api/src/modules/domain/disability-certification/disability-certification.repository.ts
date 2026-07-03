@@ -157,6 +157,11 @@ export class DisabilityCertificationRepository implements DisabilityCertificatio
       operatorId: approved.reviewerId,
       remark: null,
       createdAt: approved.reviewedAt ?? approved.latestUpdatedAt,
+      action: 'approve',
+      actorId: approved.reviewerId,
+      actorType: 'platform_admin',
+      reason: null,
+      source: 'admin',
     });
     this.appendOperationLog(approved.auditTaskId, {
       logId: `${approved.auditTaskId}:log-review`,
@@ -164,6 +169,13 @@ export class DisabilityCertificationRepository implements DisabilityCertificatio
       operatorId: approved.reviewerId,
       remark: null,
       createdAt: approved.reviewedAt ?? approved.latestUpdatedAt,
+      action: 'approve',
+      actorId: approved.reviewerId,
+      actorType: 'platform_admin',
+      fromStatus: AuditStatus.PlatformPending,
+      toStatus: AuditStatus.Approved,
+      reason: null,
+      source: 'admin',
     });
   }
 
@@ -175,6 +187,11 @@ export class DisabilityCertificationRepository implements DisabilityCertificatio
       operatorId: task.applicant.userId,
       remark: '用户提交残疾证审核',
       createdAt: task.submittedAt,
+      action: 'submit',
+      actorId: task.applicant.userId,
+      actorType: 'miniapp_user',
+      reason: null,
+      source: 'miniapp',
     });
     this.appendOperationLog(task.auditTaskId, {
       logId: `${task.auditTaskId}:log-submit`,
@@ -182,6 +199,13 @@ export class DisabilityCertificationRepository implements DisabilityCertificatio
       operatorId: task.applicant.userId,
       remark: null,
       createdAt: task.submittedAt,
+      action: 'submit',
+      actorId: task.applicant.userId,
+      actorType: 'miniapp_user',
+      fromStatus: null,
+      toStatus: AuditStatus.PlatformPending,
+      reason: null,
+      source: 'miniapp',
     });
   }
 

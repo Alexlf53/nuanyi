@@ -255,6 +255,11 @@ export interface DisabilityCertificationAuditStatusHistoryDto {
   operatorId?: string | null;
   remark?: string | null;
   createdAt: string;
+  action?: DisabilityCertificationAuditActionCode | 'submit';
+  actorId?: string | null;
+  actorType?: 'miniapp_user' | 'platform_admin' | 'system';
+  reason?: string | null;
+  source?: 'miniapp' | 'admin' | 'system';
 }
 
 export type DisabilityCertificationAuditLogOperation =
@@ -268,6 +273,13 @@ export interface DisabilityCertificationAuditLogEntryDto {
   operatorId?: string | null;
   remark?: string | null;
   createdAt: string;
+  action?: DisabilityCertificationAuditActionCode | 'submit';
+  actorId?: string | null;
+  actorType?: 'miniapp_user' | 'platform_admin' | 'system';
+  fromStatus?: DisabilityCertificationAuditStatus | null;
+  toStatus?: DisabilityCertificationAuditStatus;
+  reason?: string | null;
+  source?: 'miniapp' | 'admin' | 'system';
 }
 
 export interface DisabilityCertificationAuditListItemDto {
@@ -299,10 +311,30 @@ export interface DisabilityCertificationAuditDetailDto extends DisabilityCertifi
 export interface DisabilityCertificationAuditQueryDto {
   keyword?: string;
   status?: DisabilityCertificationAuditStatus | string;
+  disabilityType?: string;
+  disabilityLevel?: string;
   submittedFrom?: string;
   submittedTo?: string;
   page?: number | string;
   pageSize?: number | string;
+}
+
+export interface DisabilityCertificationAuditStatusCountsDto {
+  total: number;
+  [AuditStatus.PlatformPending]: number;
+  [AuditStatus.Approved]: number;
+  [AuditStatus.Rejected]: number;
+}
+
+export interface DisabilityCertificationAuditListResponseDto {
+  items: DisabilityCertificationAuditListItemDto[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+  statusCounts: DisabilityCertificationAuditStatusCountsDto;
 }
 
 export interface ReviewDisabilityCertificationAuditRequestDto {

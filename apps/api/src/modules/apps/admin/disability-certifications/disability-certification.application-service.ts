@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
+import { toPageMeta } from '../../../../common/dto/pagination.dto';
 import { mapDisabilityCertificationDomainError } from '../../disability-certification-error.mapper';
 import { DisabilityCertificationAuditTask } from '../../../domain/disability-certification/disability-certification.contracts';
 import { DisabilityCertificationDomainService } from '../../../domain/disability-certification/disability-certification.domain-service';
@@ -8,6 +8,7 @@ import {
   AdminDisabilityCertificationAuditActionResultDto,
   AdminDisabilityCertificationAuditDetailDto,
   AdminDisabilityCertificationAuditListItemDto,
+  AdminDisabilityCertificationAuditListResponseDto,
   AdminDisabilityCertificationAuditLogsDto,
   AdminDisabilityCertificationAuditQueryDto,
   AdminDisabilityCertificationAuditStatusHistoryDto,
@@ -25,16 +26,17 @@ export class AdminDisabilityCertificationApplicationService {
 
   async list(
     query: AdminDisabilityCertificationAuditQueryDto,
-  ): Promise<PageResponseDto<AdminDisabilityCertificationAuditListItemDto>> {
+  ): Promise<AdminDisabilityCertificationAuditListResponseDto> {
     try {
       const page = Number(query.page ?? 1);
       const pageSize = Number(query.pageSize ?? 20);
-      const items = await this.domainService.list(query);
+      const result = await this.domainService.list(query);
       const start = (page - 1) * pageSize;
 
       return {
-        items: items.slice(start, start + pageSize).map((task) => this.toListItem(task)),
-        pagination: toPageMeta(page, pageSize, items.length),
+        items: result.items.slice(start, start + pageSize).map((task) => this.toListItem(task)),
+        pagination: toPageMeta(page, pageSize, result.items.length),
+        statusCounts: result.statusCounts,
       };
     } catch (error) {
       mapDisabilityCertificationDomainError(error);

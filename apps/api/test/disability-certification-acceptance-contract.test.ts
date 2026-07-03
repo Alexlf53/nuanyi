@@ -1,0 +1,167 @@
+import assert from 'node:assert/strict';
+import { BadRequestException, ConflictException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { AuditStatus } from '@nuanyi/shared-kernel';
+import { AdminDisabilityCertificationApplicationService } from '../src/modules/apps/admin/disability-certifications/disability-certification.application-service';
+import { MiniappDisabilityCertificationApplicationService } from '../src/modules/apps/miniapp/disability-certification/disability-certification.application-service';
+import { DisabilityCertificationDomainService } from '../src/modules/domain/disability-certification/disability-certification.domain-service';
+import { DisabilityCertificationRepository } from '../src/modules/domain/disability-certification/disability-certification.repository';
+import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
+
+function createHarness() {
+  const domain = new DisabilityCertificationDomainService(new DisabilityCertificationRepository());
+
+  return {
+    admin: new AdminDisabilityCertificationApplicationService(domain, new AdminSessionService()),
+    miniapp: new MiniappDisabilityCertificationApplicationService(domain),
+  };
+}
+
+function validSubmission(overrides = {}) {
+  return {
+    disabilityType: '视力残疾',
+    disabilityLevel: '二级',
+    certificateNumber: '330106199005055678',
+    certificateValidFrom: '2026-01-01',
+    certificateValidTo: '2031-01-01',
+    materials: [
+      {
+        fileName: 'certification.png',
+        fileUrl: 'https://assets.example.com/disability/user-acceptance/certification.png',
+        mimeType: 'image/png',
+        fileSize: 2048,
+      },
+    ],
+    ...overrides,
+  };
+}
+
+function assertNoSensitiveLeak(value: unknown) {
+  const text = JSON.stringify(value);
+
+  assert.equal(text.includes('330106199005055678'), false);
+  assert.equal(text.includes('objectKey'), false);
+  assert.equal(text.includes('storageRef'), false);
+  assert.equal(text.includes('signature'), false);
+  assert.equal(text.includes('secret'), false);
+  assert.equal(text.includes('oss://'), false);
+}
+
+function assertAscendingCreatedAt(entries: Array<{ createdAt: string }>) {
+  for (let index = 1; index < entries.length; index += 1) {
+    assert.equal(entries[index - 1].createdAt <= entries[index].createdAt, true);
+  }
+}
+
+async function runMiniappAdminAcceptanceFlow() {
+  const { admin, miniapp } = createHarness();
+
+  const submitted = await miniapp.submit({ userId: 'user-acceptance-1' }, validSubmission());
+  assert.equal(submitted.certification.status, AuditStatus.PlatformPending);
+
+  const pendingList = await admin.list({
+    status: AuditStatus.PlatformPending,
+    disabilityType: '视力残疾',
+    disabilityLevel: '二级',
+    page: 1,
+    pageSize: 20,
+  });
+  assert.equal(pendingList.items.some((item) => item.userId === 'user-acceptance-1'), true);
+  assert.equal(pendingList.statusCounts[AuditStatus.PlatformPending] >= 1, true);
+  assert.equal(pendingList.statusCounts.total >= 1, true);
+
+  const auditTaskId = submitted.certification.auditTaskId;
+  assert.ok(auditTaskId);
+
+  const detail = await admin.get(auditTaskId);
+  assert.equal(detail.materials.length, 1);
+  assert.equal(detail.statusHistory[0]?.toStatus, AuditStatus.PlatformPending);
+  assert.equal(detail.statusHistory[0]?.action, 'submit');
+  assert.equal(detail.statusHistory[0]?.actorType, 'miniapp_user');
+  assert.equal(detail.statusHistory[0]?.source, 'miniapp');
+  assertNoSensitiveLeak(detail);
+
+  const approved = await admin.review(auditTaskId, { accountId: 'admin-acceptance-1' }, { result: 'approved' });
+  assert.equal(approved.auditTask.status, AuditStatus.Approved);
+
+  const current = await miniapp.getCurrent({ userId: 'user-acceptance-1' });
+  assert.equal(current.status, AuditStatus.Approved);
+  assert.equal(current.statusHistory.at(-1)?.fromStatus, AuditStatus.PlatformPending);
+  assert.equal(current.statusHistory.at(-1)?.toStatus, AuditStatus.Approved);
+  assert.equal(current.statusHistory.at(-1)?.action, 'approve');
+  assertAscendingCreatedAt(current.statusHistory);
+
+  const logs = await admin.getLogs(auditTaskId, { page: 1, pageSize: 10 });
+  assertAscendingCreatedAt(logs.logs);
+  assert.equal(logs.logs.at(-1)?.action, 'approve');
+  assert.equal(logs.logs.at(-1)?.actorId, 'admin-acceptance-1');
+  assert.equal(logs.logs.at(-1)?.actorType, 'platform_admin');
+  assert.equal(logs.logs.at(-1)?.fromStatus, AuditStatus.PlatformPending);
+  assert.equal(logs.logs.at(-1)?.toStatus, AuditStatus.Approved);
+  assert.equal(logs.logs.at(-1)?.source, 'admin');
+  assertNoSensitiveLeak(logs);
+}
+
+async function runRejectedCurrentAndHistoryFlow() {
+  const { admin, miniapp } = createHarness();
+
+  const submitted = await miniapp.submit({ userId: 'user-acceptance-2' }, validSubmission());
+  assert.ok(submitted.certification.auditTaskId);
+
+  await admin.review(submitted.certification.auditTaskId, { accountId: 'admin-acceptance-2' }, {
+    result: 'rejected',
+    rejectReason: '证件照片不清晰',
+  });
+
+  const rejectedCurrent = await miniapp.getCurrent({ userId: 'user-acceptance-2' });
+  assert.equal(rejectedCurrent.status, AuditStatus.Rejected);
+  assert.equal(rejectedCurrent.rejectReason, '证件照片不清晰');
+  assert.equal(rejectedCurrent.statusHistory.at(-1)?.action, 'reject');
+  assert.equal(rejectedCurrent.statusHistory.at(-1)?.reason, '证件照片不清晰');
+  assert.equal(JSON.stringify(rejectedCurrent.statusHistory).includes('not_submitted'), false);
+}
+
+async function runErrorAcceptanceContract() {
+  const { admin, miniapp } = createHarness();
+
+  await assert.rejects(() => miniapp.getCurrent({ userId: undefined }), BadRequestException);
+  await assert.rejects(
+    () =>
+      miniapp.submit(
+        { userId: 'user-error-material' },
+        validSubmission({
+          materials: [
+            {
+              fileName: 'certification.png',
+              fileUrl: 'https://assets.example.com/private.png?objectKey=private&signature=secret',
+            },
+          ],
+        }),
+      ),
+    BadRequestException,
+  );
+
+  const submitted = await miniapp.submit({ userId: 'user-error-review' }, validSubmission());
+  assert.ok(submitted.certification.auditTaskId);
+  await admin.review(submitted.certification.auditTaskId, { accountId: 'admin-error-1' }, { result: 'approved' });
+  await assert.rejects(
+    () => admin.review(submitted.certification.auditTaskId!, { accountId: 'admin-error-1' }, { result: 'approved' }),
+    ConflictException,
+  );
+  await assert.rejects(
+    () => admin.review('missing-disability-certification-audit', { accountId: 'admin-error-1' }, { result: 'approved' }),
+    NotFoundException,
+  );
+  await assert.rejects(
+    () => admin.review(submitted.certification.auditTaskId!, { accountId: undefined }, { result: 'approved' }),
+    UnauthorizedException,
+  );
+}
+
+async function main() {
+  await runMiniappAdminAcceptanceFlow();
+  await runRejectedCurrentAndHistoryFlow();
+  await runErrorAcceptanceContract();
+  console.log('disability certification acceptance contract passed');
+}
+
+void main();

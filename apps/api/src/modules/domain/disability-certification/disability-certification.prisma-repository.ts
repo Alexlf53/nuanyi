@@ -346,6 +346,11 @@ export async function seedDisabilityCertificationPrismaDevRecords(
       operatorId: 'user-disability-dev-pending',
       remark: '用户提交残疾证审核',
       createdAt: '2026-07-03T10:00:00.000Z',
+      action: 'submit',
+      actorId: 'user-disability-dev-pending',
+      actorType: 'miniapp_user',
+      reason: null,
+      source: 'miniapp',
     },
     {
       logId: 'disability-certification-audit-dev-pending:log-submit',
@@ -353,6 +358,13 @@ export async function seedDisabilityCertificationPrismaDevRecords(
       operatorId: 'user-disability-dev-pending',
       remark: null,
       createdAt: '2026-07-03T10:00:00.000Z',
+      action: 'submit',
+      actorId: 'user-disability-dev-pending',
+      actorType: 'miniapp_user',
+      fromStatus: null,
+      toStatus: AuditStatus.PlatformPending,
+      reason: null,
+      source: 'miniapp',
     },
   );
 
@@ -384,6 +396,11 @@ export async function seedDisabilityCertificationPrismaDevRecords(
       operatorId: 'user-disability-dev-approved',
       remark: '用户提交残疾证审核',
       createdAt: '2026-07-03T09:00:00.000Z',
+      action: 'submit',
+      actorId: 'user-disability-dev-approved',
+      actorType: 'miniapp_user',
+      reason: null,
+      source: 'miniapp',
     },
     {
       logId: 'disability-certification-audit-dev-approved:log-submit',
@@ -391,6 +408,13 @@ export async function seedDisabilityCertificationPrismaDevRecords(
       operatorId: 'user-disability-dev-approved',
       remark: null,
       createdAt: '2026-07-03T09:00:00.000Z',
+      action: 'submit',
+      actorId: 'user-disability-dev-approved',
+      actorType: 'miniapp_user',
+      fromStatus: null,
+      toStatus: AuditStatus.PlatformPending,
+      reason: null,
+      source: 'miniapp',
     },
   );
   await repository.review(
@@ -408,6 +432,11 @@ export async function seedDisabilityCertificationPrismaDevRecords(
       operatorId: 'admin-disability-dev',
       remark: null,
       createdAt: '2026-07-03T09:30:00.000Z',
+      action: 'approve',
+      actorId: 'admin-disability-dev',
+      actorType: 'platform_admin',
+      reason: null,
+      source: 'admin',
     },
     {
       logId: 'disability-certification-audit-dev-approved:log-review',
@@ -415,6 +444,13 @@ export async function seedDisabilityCertificationPrismaDevRecords(
       operatorId: 'admin-disability-dev',
       remark: null,
       createdAt: '2026-07-03T09:30:00.000Z',
+      action: 'approve',
+      actorId: 'admin-disability-dev',
+      actorType: 'platform_admin',
+      fromStatus: AuditStatus.PlatformPending,
+      toStatus: AuditStatus.Approved,
+      reason: null,
+      source: 'admin',
     },
   );
 }
@@ -461,7 +497,12 @@ export function mapPrismaDisabilityCertificationRowToTask(
     reviewerId: row.reviewerId,
     riskResult: row.riskResult,
     statusHistory: row.statusHistory.map(mapPrismaDisabilityCertificationStatusHistory),
-    operationLogs: row.operationLogs.map(mapPrismaDisabilityCertificationOperationLog),
+    operationLogs: row.operationLogs.map((log) =>
+      mapPrismaDisabilityCertificationOperationLog(
+        log,
+        row.statusHistory.find((history) => toIsoString(history.createdAt) === toIsoString(log.createdAt)),
+      ),
+    ),
   };
 }
 
@@ -475,18 +516,33 @@ export function mapPrismaDisabilityCertificationStatusHistory(
     operatorId: row.operatorId,
     remark: row.remark,
     createdAt: toIsoString(row.createdAt),
+    action: toHistoryAction(row.fromStatus, row.toStatus),
+    actorId: row.operatorId,
+    actorType: toActorTypeFromStatus(row.fromStatus),
+    reason: row.remark,
+    source: toSourceFromStatus(row.fromStatus),
   };
 }
 
 export function mapPrismaDisabilityCertificationOperationLog(
   row: PrismaDisabilityCertificationOperationLogRowLike,
+  history?: PrismaDisabilityCertificationStatusHistoryRowLike,
 ): DisabilityCertificationOperationLogEntry {
+  const operation = toDisabilityCertificationOperation(row.operation);
+
   return {
     logId: row.id,
-    operation: toDisabilityCertificationOperation(row.operation),
+    operation,
     operatorId: row.operatorId,
     remark: row.remark,
     createdAt: toIsoString(row.createdAt),
+    action: toOperationAction(operation),
+    actorId: row.operatorId,
+    actorType: toActorTypeFromOperation(operation),
+    fromStatus: history?.fromStatus ? toDisabilityCertificationStatus(history.fromStatus) : null,
+    toStatus: history?.toStatus ? toDisabilityCertificationStatus(history.toStatus) : undefined,
+    reason: row.remark ?? history?.remark ?? null,
+    source: toSourceFromOperation(operation),
   };
 }
 
@@ -619,6 +675,47 @@ function toDisabilityCertificationOperation(operation: string) {
   }
 
   throw new Error(`Unsupported disability certification operation: ${operation}`);
+}
+
+function toHistoryAction(fromStatus: string | null, toStatus: string) {
+  if (!fromStatus && toStatus === AuditStatus.PlatformPending) {
+    return 'submit';
+  }
+  if (toStatus === AuditStatus.Approved) {
+    return 'approve';
+  }
+  if (toStatus === AuditStatus.Rejected) {
+    return 'reject';
+  }
+
+  return 'submit';
+}
+
+function toOperationAction(operation: DisabilityCertificationOperationLogEntry['operation']) {
+  if (operation === DisabilityCertificationLogOperations.Approve) {
+    return 'approve';
+  }
+  if (operation === DisabilityCertificationLogOperations.Reject) {
+    return 'reject';
+  }
+
+  return 'submit';
+}
+
+function toActorTypeFromStatus(fromStatus: string | null) {
+  return fromStatus ? 'platform_admin' : 'miniapp_user';
+}
+
+function toActorTypeFromOperation(operation: DisabilityCertificationOperationLogEntry['operation']) {
+  return operation === DisabilityCertificationLogOperations.Submit ? 'miniapp_user' : 'platform_admin';
+}
+
+function toSourceFromStatus(fromStatus: string | null) {
+  return fromStatus ? 'admin' : 'miniapp';
+}
+
+function toSourceFromOperation(operation: DisabilityCertificationOperationLogEntry['operation']) {
+  return operation === DisabilityCertificationLogOperations.Submit ? 'miniapp' : 'admin';
 }
 
 function toIsoString(value: Date | string): string {
