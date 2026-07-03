@@ -1,0 +1,197 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const workspaceRoot = process.cwd();
+
+const files = {
+  accountsBoard: 'src/features/enterprise-pages/accounts-management-board.tsx',
+  rolesBoard: 'src/features/enterprise-pages/roles-management-board.tsx',
+  companyPage: 'src/app/company/page.tsx',
+  companyBoard: 'src/features/enterprise-pages/company-profile-board.tsx',
+  companyAuditFlags: 'src/features/enterprise-pages/company/company-onboarding-audit-flags.ts',
+  companyAdapter: 'src/features/enterprise-pages/company/company-onboarding-adapter.ts',
+  companyApiAdapter: 'src/features/enterprise-pages/company/company-onboarding-api-adapter.ts',
+  navigation: 'src/features/navigation/enterprise-navigation.ts',
+  jobsBoard: 'src/features/enterprise-pages/jobs-management-board.tsx',
+  jobsConfig: 'src/features/enterprise-pages/jobs-management-board.config.tsx',
+  jobsDialogs: 'src/features/enterprise-pages/jobs-management-board.dialogs.tsx',
+  publishPage: 'src/features/enterprise-pages/jobs/job-publish-page.tsx',
+  addressDialogs: 'src/features/enterprise-pages/jobs-management-board.addresses.tsx',
+  globalsCss: 'src/app/globals.css',
+  typecheck: 'src/features/enterprise-pages/jobs-management-board.typecheck.ts',
+};
+
+const source = Object.fromEntries(
+  Object.entries(files).map(([key, relativePath]) => [
+    key,
+    fs.readFileSync(path.join(workspaceRoot, relativePath), 'utf8'),
+  ]),
+);
+
+const violations = [];
+
+for (const [name, content] of [
+  ['company-profile-board.tsx', source.companyBoard],
+  ['jobs-management-board.tsx', source.jobsBoard],
+  ['job-publish-page.tsx', source.publishPage],
+  ['accounts-management-board.tsx', source.accountsBoard],
+  ['roles-management-board.tsx', source.rolesBoard],
+]) {
+  if (content.includes('fetch(') || content.includes('XMLHttpRequest')) {
+    violations.push(`${name} must not directly request APIs; use page adapters/facades.`);
+  }
+}
+
+for (const requiredToken of [
+  'enableThirdPartyVerification: false',
+  'review.status === CompanyAuthStatus.RiskReview',
+  'CompanyAuthStatus.PlatformPending',
+  '等待平台审核',
+  '当前流程不需要第三方认证',
+]) {
+  if (!source.companyAuditFlags.includes(requiredToken)) {
+    violations.push(`company-onboarding-audit-flags.ts must keep company certification boundary "${requiredToken}".`);
+  }
+}
+
+for (const forbiddenToken of [
+  'risk_review',
+  '风控复核',
+]) {
+  for (const [name, content] of [
+    ['company-profile-board.tsx', source.companyBoard],
+    ['company/page.tsx', source.companyPage],
+    ['jobs-management-board.tsx', source.jobsBoard],
+    ['job-publish-page.tsx', source.publishPage],
+  ]) {
+    if (content.includes(forbiddenToken)) {
+      violations.push(`${name} must not expose "${forbiddenToken}" as enterprise onboarding main flow.`);
+    }
+  }
+}
+
+if (!source.jobsBoard.includes('messageApi.warning(\'请先完成企业认证\')')) {
+  violations.push('jobs-management-board.tsx must keep publish entry auth interception copy "请先完成企业认证".');
+}
+
+if (!source.jobsBoard.includes('router.push(ENTERPRISE_JOB_CREATE_ROUTE)')) {
+  violations.push('jobs-management-board.tsx must keep publish entry routed to the standalone /jobs/new page.');
+}
+
+if (source.jobsBoard.includes('setEditorOpen(') || source.jobsBoard.includes('<JobEditorFormContent')) {
+  violations.push('jobs-management-board.tsx must not restore publish/edit drawer form flow.');
+}
+
+for (const requiredToken of [
+  'Result',
+  'title="请先完成企业认证"',
+  '<Link href="/company">去企业认证</Link>',
+  'JobAddressSelectorModal',
+  'JobAddressCreateModal',
+  '请选择工作地址',
+  'salaryNegotiable',
+  'disabled={input.salaryNegotiable}',
+  "{ name: ['salaryRange', 'months'], errors: [] }",
+]) {
+  if (!source.publishPage.includes(requiredToken) && !source.jobsDialogs.includes(requiredToken)) {
+    violations.push(`job publish flow must keep "${requiredToken}".`);
+  }
+}
+
+if (source.jobsDialogs.includes('label="薪水月数"')) {
+  violations.push('jobs-management-board.dialogs.tsx must not show "薪水月数" as a standalone label.');
+}
+
+for (const requiredToken of [
+  'label="薪资范围"',
+  'label: `${value}薪`',
+  'name={[\'salaryRange\', \'months\']}',
+]) {
+  if (!source.jobsDialogs.includes(requiredToken)) {
+    violations.push(`jobs-management-board.dialogs.tsx must keep salary range/months contract "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  '<Radio',
+  '使用',
+  '新增地址',
+  '保存并使用',
+]) {
+  if (!source.addressDialogs.includes(requiredToken)) {
+    violations.push(`jobs-management-board.addresses.tsx must keep address selector/create modal token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  'ENTERPRISE_TAB_ACTION_BAR_CLASS_NAME',
+  'ENTERPRISE_TAB_ACTION_PRIMARY_CLASS_NAME',
+  'icon={<PlusOutlined />}',
+]) {
+  if (!source.jobsBoard.includes(requiredToken)) {
+    violations.push(`jobs-management-board.tsx must keep publish button tab alignment token "${requiredToken}".`);
+  }
+}
+
+if (source.globalsCss.includes('background: #eef4ff;') || source.globalsCss.includes('background: #d9e8ff;')) {
+  violations.push('enterprise count tab number style must not restore colored badge background.');
+}
+
+for (const requiredToken of [
+  '账号与管理',
+  '账号列表',
+  '角色列表',
+  'parentHref',
+]) {
+  if (!source.navigation.includes(requiredToken)) {
+    violations.push(`enterprise-navigation.ts must keep account/role breadcrumb/menu contract "${requiredToken}".`);
+  }
+}
+
+for (const [name, content] of [
+  ['accounts-management-board.tsx', source.accountsBoard],
+  ['roles-management-board.tsx', source.rolesBoard],
+]) {
+  for (const requiredToken of [
+    "fixed: 'right'",
+    'enterprise-settings-action-row',
+    '<Button type="link">编辑</Button>',
+    '<Button type="link" danger>停用</Button>',
+  ]) {
+    if (!content.includes(requiredToken)) {
+      violations.push(`${name} must keep account/role action column contract "${requiredToken}".`);
+    }
+  }
+
+  const actionColumn = content.slice(
+    content.indexOf("key: 'actions'"),
+    content.indexOf('export function'),
+  );
+  if (actionColumn.includes('icon={<')) {
+    violations.push(`${name} must keep table action buttons text-only.`);
+  }
+}
+
+for (const requiredToken of [
+  '.enterprise-settings-action-row',
+  'grid-template-columns: repeat(2, minmax(56px, max-content));',
+  '.enterprise-settings-action-row .ant-btn-dangerous:not(:disabled)',
+]) {
+  if (!source.globalsCss.includes(requiredToken)) {
+    violations.push(`globals.css must keep settings table action style "${requiredToken}".`);
+  }
+}
+
+if (!source.typecheck.includes('请先完成企业认证')) {
+  violations.push('jobs-management-board.typecheck.ts must keep auth interception copy typecheck.');
+}
+
+if (violations.length > 0) {
+  console.error('Enterprise company/job publish final guard violations found:');
+  for (const violation of violations) {
+    console.error(`- ${violation}`);
+  }
+  process.exit(1);
+}
+
+console.log('Enterprise company/job publish final guard passed.');

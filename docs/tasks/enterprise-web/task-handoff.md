@@ -13,9 +13,79 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端简历/职位验收收口；当前聚焦简历操作状态、职位列表数据态和搜索区响应式 guard，不扩新功能 |
-| 当前任务 | `ENTERPRISE-RESUME-APPLICATION-DETAIL-ACCEPTANCE-02` / `ENTERPRISE-JOBS-LIST-DATA-STATE-SMOKE-02` / `ENTERPRISE-SEARCH-FORM-RESPONSIVE-GUARD-02` |
-| 任务状态 | 已完成；已收口简历/职位验收 guard、职位 read fallback 边界和服务探活，等待老梁合入 |
+| 当前主线 | 企业端认证入口、职位发布终态、账号/角色设置验收收口；不扩新功能 |
+| 当前任务 | `ENTERPRISE-COMPANY-CERTIFICATION-ENTRY-GUARD-03` / `ENTERPRISE-JOB-PUBLISH-FINAL-UX-GUARD-03` / `ENTERPRISE-ACCOUNT-ROLE-PERMISSION-ACTION-GUARD-02` |
+| 任务状态 | 已完成；已收口企业认证入口、职位发布终态、账号/角色操作列和验收 guard，等待老梁合入 |
+
+## 2026-07-03 `ENTERPRISE-COMPANY-CERTIFICATION-ENTRY-GUARD-03` / `ENTERPRISE-JOB-PUBLISH-FINAL-UX-GUARD-03` / `ENTERPRISE-ACCOUNT-ROLE-PERMISSION-ACTION-GUARD-02`
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `fix/enterprise-company-job-publish-final-20260703` 上完成认证入口、职位发布终态和账号/角色设置验收收口，只改 `apps/enterprise-web` 与本文档，未改 API/shared-kernel/平台端/小程序。
+
+本轮改动：
+
+1. `apps/enterprise-web/src/features/navigation/enterprise-navigation.ts`
+   - 将 `/settings/accounts` 与 `/settings/roles` 统一归入一级菜单 `账号与管理`，二级菜单分别为 `账号列表`、`角色列表`。
+   - 面包屑继续由统一 navigation helper 生成，不在页面硬拼路径。
+2. `apps/enterprise-web/src/features/enterprise-pages/accounts-management-board.tsx`
+   - 账号表格操作列改为 `fixed: 'right'`。
+   - 操作按钮去 icon，仅保留文字；`停用` 使用 danger 红色。
+   - 操作布局改为固定列内两按钮一行，和企业端表格操作规范一致。
+3. `apps/enterprise-web/src/features/enterprise-pages/roles-management-board.tsx`
+   - 角色表格操作列改为 `fixed: 'right'`。
+   - 操作按钮去 icon，仅保留文字；`停用` 使用 danger 红色。
+   - 操作布局改为固定列内两按钮一行。
+4. `apps/enterprise-web/src/app/globals.css`
+   - 新增 `.enterprise-settings-action-stack`、`.enterprise-settings-action-row`，统一账号/角色表格操作列布局和危险按钮颜色。
+5. `apps/enterprise-web/scripts/verify-company-job-publish-final.mjs`
+   - 新增企业认证/职位发布/账号角色终态 guard，并接入 `pnpm --filter @nuanyi/enterprise-web lint`。
+   - 守住：
+     - 企业认证页、职位入口、账号/角色页不直连 API。
+     - P0 第三方认证默认关闭，`RiskReview` 不作为企业入驻主流程展示；企业端页面不暴露 `risk_review/风控复核`。
+     - 未认证发布入口继续提示 `请先完成企业认证`，发布/编辑仍为独立页面。
+     - 薪资月数不单独显示 `薪水月数` label，月数保留在薪资范围内；面议时薪资范围和月数禁用并清理。
+     - 地址选择弹窗、`使用` 单选、新增地址二级弹窗继续存在。
+     - 发布按钮继续和职位 tab 同行，tab 数字不恢复底色。
+     - 账号/角色二级面包屑、操作列 fixed、无 icon、危险停用红色。
+6. `apps/enterprise-web/package.json`
+   - 将 `verify-company-job-publish-final.mjs` 接入企业端 lint 串联 guard。
+
+覆盖页面：
+
+1. `/company`
+2. `/settings/accounts`
+3. `/settings/roles`
+4. `/jobs`
+5. `/jobs/new`
+6. `/jobs/[jobId]/edit`（guard 覆盖独立编辑页路由与发布页复用）
+
+验证：
+
+1. `cd apps/enterprise-web && node ./scripts/verify-company-job-publish-final.mjs`：通过，输出 `Enterprise company/job publish final guard passed.`。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含新增 `Enterprise company/job publish final guard passed.`，现有企业端 guard 全部通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，`/company`、`/settings/accounts`、`/settings/roles`、`/jobs`、`/jobs/new` 路由正常生成。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了运行时页面、导航、样式和 guard，已按协议重启当前 worktree enterprise-web 临时服务。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`62778`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 探活结果：
+   - `http://127.0.0.1:3102/company`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+   - `http://127.0.0.1:3102/settings/roles`：HTTP 200
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/jobs/new`：HTTP 200
+4. 当前 3102 服务保持运行，供老梁继续验收。
+
+风险和后续：
+
+1. 本轮只做企业端 UI/guard 收口，不新增权限码、不改 DTO、不改 API。
+2. 第三方认证仍由 `NEXT_PUBLIC_ENABLE_THIRD_PARTY_VERIFICATION` 控制，P0 默认关闭；如后续业务需要开启，应通过独立任务联动 API/平台口径。
+3. 账号/角色页当前仍是企业端 mock 骨架数据，权限动作未接真实 API；本轮只锁住展示规范和面包屑/操作列，不扩业务动作。
 
 ## 2026-07-03 `ENTERPRISE-RESUME-APPLICATION-DETAIL-ACCEPTANCE-02` / `ENTERPRISE-JOBS-LIST-DATA-STATE-SMOKE-02` / `ENTERPRISE-SEARCH-FORM-RESPONSIVE-GUARD-02`
 

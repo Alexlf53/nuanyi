@@ -543,6 +543,10 @@ a {
   padding-inline: 0;
 }
 
+.enterprise-settings-action-stack {
+  width: 100%;
+}
+
 .enterprise-job-editor-section {
   width: 100%;
   padding: 12px 14px 14px;
@@ -623,6 +627,15 @@ a {
   justify-content: start;
 }
 
+.enterprise-settings-action-row {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(56px, max-content));
+  column-gap: 8px;
+  row-gap: 2px;
+  width: 100%;
+  justify-content: start;
+}
+
 .enterprise-delivery-action-row {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(56px, max-content));
@@ -633,11 +646,13 @@ a {
 }
 
 .enterprise-job-action-row .ant-btn-link,
+.enterprise-settings-action-row .ant-btn-link,
 .enterprise-delivery-action-row .ant-btn-link {
   padding-inline: 0;
   text-align: left;
 }
 
+.enterprise-settings-action-row .ant-btn-dangerous:not(:disabled),
 .enterprise-delivery-action-row .ant-btn-dangerous:not(:disabled),
 .enterprise-delivery-drawer-actions .ant-btn-dangerous:not(:disabled) {
   color: #cf1322;
