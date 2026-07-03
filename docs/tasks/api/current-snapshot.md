@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `cda5b7a merge: api disability public material dto guard` 为本轮 API 分支基线 |
-| 当前主线 | 残疾人认证真实接入 API 公共契约、持久化与安全访问生产化前置 |
+| 当前有效提交 | `b9688b5 merge: api disability error boundary guard` 为本轮 API 分支基线 |
+| 当前主线 | API 验收问题修复与职位发布状态流收口 |
 
 ## 2. 硬规则
 
@@ -53,6 +53,8 @@
 8. session/RBAC 仍有临时 header fallback，生产前要接真实 session store、权限映射和 data scope，并把 data scope 纳入列表 query where。
 9. foundation audit-log、真实 OSS 安全 URL、材料 ownership lookup、平台审核人 scope 仍是生产化债务。
 10. 简历保存和筛选 query 还缺结构化枚举 4xx 校验，可后续做 `API-ENUM-VALIDATION-01`。
+11. 职位发布 MVP 口径已收口为“审核通过即上架”：平台审核任务仍可显示 `status=approved`，但小程序公开职位列表/详情把 `approved` 和 `published` 都视为可见，并在公开 DTO 中统一投影 `status=published`；企业 `/publish` 仅保留为旧按钮兼容，不再是小程序可见前置。
+12. 职位链路仍是 in-memory provider，后续 Prisma repository/adapter 必须保持 `approved/published` 公开可见口径；旧 `listPublished()` port 名称实际表达“publicly visible jobs”，后续可小刀重命名以降低误读。
 
 ## 6. 恢复阅读顺序
 

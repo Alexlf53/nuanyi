@@ -607,7 +607,7 @@ function runSaveDraftWithJobIdUpdatesCurrentJob() {
   assert.equal(domainService.listByCompany(baseInput.companyId).length, 1);
 }
 
-function runApprovedJobEditResubmitsCurrentJob() {
+function runApprovedJobEditGuard() {
   const domainService = createService();
   const service = new EnterpriseJobPostingApplicationService(
     domainService,
@@ -629,21 +629,22 @@ function runApprovedJobEditResubmitsCurrentJob() {
     result: 'approved',
     reviewerId: 'admin-job-reviewer',
   });
-  const edited = service.saveDraft(headers, {
-    ...baseInput,
-    jobId: approved.jobId,
-    title: '审核通过后编辑职位',
-  });
-  const resubmitted = service.submit(edited.jobId, {
-    companyId: baseInput.companyId,
-    accountId: baseInput.accountId,
-  });
 
-  assert.equal(edited.jobId, approved.jobId);
-  assert.equal(resubmitted.jobId, approved.jobId);
+  assert.throws(
+    () =>
+      service.saveDraft(headers, {
+        ...baseInput,
+        jobId: approved.jobId,
+        title: '审核通过后编辑职位',
+      }),
+    (error) => {
+      assert.equal((error as { status?: number }).status, 409);
+      return true;
+    },
+  );
   assert.equal(domainService.listByCompany(baseInput.companyId).length, 1);
   assert.equal(domainService.listAuditTasks({}).items.filter((item) => item.jobId === approved.jobId).length, 1);
-  assert.equal(resubmitted.status, JobStatus.PendingAudit);
+  assert.equal(domainService.listPublished().some((job) => job.jobId === approved.jobId), true);
 }
 
 function runCurrentAuditTaskAndJobLogAggregation() {
@@ -799,7 +800,18 @@ function runDeleteRules() {
     result: 'approved',
     reviewerId: 'admin-job-reviewer',
   });
-  service.delete(approvedJob.jobId, {
+  assert.throws(
+    () => service.delete(approvedJob.jobId, { companyId: baseInput.companyId, accountId: baseInput.accountId }),
+    (error) => {
+      assertDomainError(error, JobPostingErrorCode.InvalidTransition);
+      return true;
+    },
+  );
+  const offlineApprovedJob = service.offline(approvedJob.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  service.delete(offlineApprovedJob.jobId, {
     companyId: baseInput.companyId,
     accountId: baseInput.accountId,
   });
@@ -859,7 +871,7 @@ function runMiniappPublicJobs() {
     auditTaskId: domainService.submitForAudit(
       domainService.saveDraft({
         ...baseInput,
-        title: '小程序不可见待上架',
+        title: '小程序审核通过即上架',
       }).jobId,
       { companyId: baseInput.companyId, accountId: baseInput.accountId },
     ).auditTaskId ?? '',
@@ -896,10 +908,6 @@ function runMiniappPublicJobs() {
     result: 'approved',
     reviewerId: 'admin-job-reviewer',
   });
-  const negotiablePublished = domainService.publish(negotiableApproved.jobId, {
-    companyId: baseInput.companyId,
-    accountId: baseInput.accountId,
-  });
 
   const list = miniappService.list({
     page: '1',
@@ -907,20 +915,22 @@ function runMiniappPublicJobs() {
     city: baseInput.city,
   });
   assert.equal(list.items.some((job) => job.jobId === draft.jobId), false);
-  assert.equal(list.items.some((job) => job.jobId === approved.jobId), false);
+  assert.equal(list.items.some((job) => job.jobId === approved.jobId), true);
   assert.equal(list.items.some((job) => job.jobId === published.jobId), true);
-  assert.equal(list.items.some((job) => job.jobId === negotiablePublished.jobId), true);
+  assert.equal(list.items.some((job) => job.jobId === negotiableApproved.jobId), true);
+  assert.equal(list.items.find((job) => job.jobId === approved.jobId)?.status, JobStatus.Published);
   assert.equal(
-    list.items.find((job) => job.jobId === negotiablePublished.jobId)?.salaryMode,
+    list.items.find((job) => job.jobId === negotiableApproved.jobId)?.salaryMode,
     'negotiable',
   );
-  assert.equal(list.items.find((job) => job.jobId === negotiablePublished.jobId)?.salaryMin, null);
-  assert.equal(list.items.find((job) => job.jobId === negotiablePublished.jobId)?.salaryMax, null);
-  assert.equal(list.items.find((job) => job.jobId === negotiablePublished.jobId)?.salaryMonths, null);
-  assert.equal(list.items.find((job) => job.jobId === negotiablePublished.jobId)?.salaryRange, null);
+  assert.equal(list.items.find((job) => job.jobId === negotiableApproved.jobId)?.salaryMin, null);
+  assert.equal(list.items.find((job) => job.jobId === negotiableApproved.jobId)?.salaryMax, null);
+  assert.equal(list.items.find((job) => job.jobId === negotiableApproved.jobId)?.salaryMonths, null);
+  assert.equal(list.items.find((job) => job.jobId === negotiableApproved.jobId)?.salaryRange, null);
 
-  const detail = miniappService.get(published.jobId);
-  assert.equal(detail.jobId, published.jobId);
+  const detail = miniappService.get(approved.jobId);
+  assert.equal(detail.jobId, approved.jobId);
+  assert.equal(detail.status, JobStatus.Published);
   assert.deepEqual(detail.salaryRange, { min: 5000, max: 8000, months: 13 });
   assert.equal('auditTaskId' in detail, false);
   assert.equal('rejectReason' in detail, false);
@@ -1084,7 +1094,7 @@ runLegacyNegotiablePayloadCompatibility();
 runEnterpriseSalaryRangePayloadBoundary();
 runEncodedCompanyNameHeaderCompatibility();
 runSaveDraftWithJobIdUpdatesCurrentJob();
-runApprovedJobEditResubmitsCurrentJob();
+runApprovedJobEditGuard();
 runCurrentAuditTaskAndJobLogAggregation();
 runStaleAuditTaskReviewGuard();
 runDeleteRules();

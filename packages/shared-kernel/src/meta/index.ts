@@ -144,7 +144,7 @@ export const jobStatusMeta: Record<JobStatus, StatusMeta<JobStatus>> = {
     label: '审核通过',
     tone: 'success',
     isTerminal: false,
-    description: '职位审核通过，可以由企业上架。',
+    description: '职位审核通过，进入小程序职位流。',
   },
   [JobStatus.Published]: {
     value: JobStatus.Published,

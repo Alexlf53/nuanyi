@@ -30,7 +30,7 @@ export class MiniappJobPostingApplicationService {
   get(jobId: string): MiniappJobPostingDto {
     const job = this.domainService.getById(jobId);
 
-    if (job.status !== JobStatus.Published) {
+    if (![JobStatus.Approved, JobStatus.Published].includes(job.status)) {
       throw new NotFoundException('职位不存在');
     }
 
@@ -73,7 +73,7 @@ export class MiniappJobPostingApplicationService {
       latitude: job.latitude,
       longitude: job.longitude,
       status: JobStatus.Published,
-      publishedAt: job.publishedAt,
+      publishedAt: job.publishedAt ?? job.reviewedAt,
       updatedAt: job.updatedAt,
     };
   }
