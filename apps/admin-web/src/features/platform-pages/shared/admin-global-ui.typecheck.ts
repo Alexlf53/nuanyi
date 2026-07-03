@@ -50,6 +50,10 @@ function assertTableActionRowsUseSharedButtons(key: string, source: string) {
     if (/<Button[\s\S]*type="link"/.test(rowSource)) {
       throw new Error(`${key} table action row ${index + 1} must not inline AntD link Button.`);
     }
+
+    if (/<Link[\s\S]*href=/.test(rowSource)) {
+      throw new Error(`${key} table action row ${index + 1} must render navigation actions through AdminTableActionButton href.`);
+    }
   });
 }
 
@@ -85,6 +89,7 @@ function assertTableActionRowsUseSharedButtons(key: string, source: string) {
   'export function AdminTableActionRow',
   'export function AdminTableActionButton',
   'type="link"',
+  'href={href}',
   'loading={loading}',
   'disabled={disabled}',
   'danger={danger}',
