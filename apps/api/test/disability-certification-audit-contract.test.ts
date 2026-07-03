@@ -14,9 +14,9 @@ function createService() {
   );
 }
 
-function runSharedDtoShapeContract() {
+async function runSharedDtoShapeContract() {
   const service = createService();
-  const list = service.list({ status: AuditStatus.PlatformPending, page: 1, pageSize: 20 });
+  const list = await service.list({ status: AuditStatus.PlatformPending, page: 1, pageSize: 20 });
 
   assert.equal(list.items.length, 1);
   assert.equal(list.items[0]?.auditType, AuditType.DisabilityCertificate);
@@ -26,17 +26,17 @@ function runSharedDtoShapeContract() {
   assert.equal(list.items[0]?.certificateNumberMasked, '3301********1234');
   assert.equal(list.items[0]?.materialCount, 1);
 
-  const detail = service.get('disability-certification-audit-1');
+  const detail = await service.get('disability-certification-audit-1');
   assert.equal(detail.materials.length, 1);
   assert.equal(detail.materials[0]?.fileUrl.startsWith('https://assets.example.com/'), true);
   assert.equal(detail.statusHistory[0]?.toStatus, AuditStatus.PlatformPending);
   assert.equal(JSON.stringify(detail).includes('330106199001011234'), false);
 }
 
-function runReviewActionContract() {
+async function runReviewActionContract() {
   const service = createService();
 
-  const approved = service.review(
+  const approved = await service.review(
     'disability-certification-audit-1',
     { accountId: 'admin-auditor-1' },
     { result: 'approved' },
@@ -47,22 +47,22 @@ function runReviewActionContract() {
   const approveHistory = approved.auditTask.statusHistory.find((entry) => entry.toStatus === AuditStatus.Approved);
   assert.equal(approveHistory?.fromStatus, AuditStatus.PlatformPending);
 
-  const logs = service.getLogs('disability-certification-audit-1', { page: 1, pageSize: 10 });
+  const logs = await service.getLogs('disability-certification-audit-1', { page: 1, pageSize: 10 });
   assert.equal(logs.auditTaskId, 'disability-certification-audit-1');
   assert.equal(logs.applicant.mobileMasked, '138****5678');
   assert.equal(logs.logs.some((entry) => entry.operation === '平台审核通过'), true);
   assert.equal(logs.pagination.totalItems, 2);
 
-  assert.throws(
+  await assert.rejects(
     () => service.review('disability-certification-audit-1', { accountId: 'admin-auditor-1' }, { result: 'approved' }),
     ConflictException,
   );
 }
 
-function runRejectActionContract() {
+async function runRejectActionContract() {
   const service = createService();
 
-  const rejected = service.review(
+  const rejected = await service.review(
     'disability-certification-audit-1',
     { accountId: 'admin-auditor-2' },
     { result: 'rejected', rejectReason: '证件照片不清晰' },
@@ -73,16 +73,16 @@ function runRejectActionContract() {
   assert.equal(rejectHistory?.remark, '证件照片不清晰');
 }
 
-function runErrorMappingContract() {
+async function runErrorMappingContract() {
   const service = createService();
 
-  assert.throws(() => service.list({ status: 'third_party_pending' }), BadRequestException);
-  assert.throws(() => service.get('missing-audit-task'), NotFoundException);
-  assert.throws(
+  await assert.rejects(() => service.list({ status: 'third_party_pending' }), BadRequestException);
+  await assert.rejects(() => service.get('missing-audit-task'), NotFoundException);
+  await assert.rejects(
     () => service.review('disability-certification-audit-1', { accountId: 'admin-auditor-3' }, { result: 'rejected' }),
     BadRequestException,
   );
-  assert.throws(
+  await assert.rejects(
     () =>
       service.review(
         'disability-certification-audit-1',
@@ -91,7 +91,7 @@ function runErrorMappingContract() {
       ),
     BadRequestException,
   );
-  assert.throws(
+  await assert.rejects(
     () =>
       service.review(
         'disability-certification-audit-1',
@@ -102,37 +102,37 @@ function runErrorMappingContract() {
   );
 }
 
-function runControllerContract() {
+async function runControllerContract() {
   const controller = new AdminDisabilityCertificationController(createService());
 
-  const listResponse = controller.list({ keyword: '林小暖', page: 1, pageSize: 10 });
+  const listResponse = await controller.list({ keyword: '林小暖', page: 1, pageSize: 10 });
   assert.equal(listResponse.success, true);
   assert.equal(listResponse.data.items.length, 1);
 
-  const detailResponse = controller.get('disability-certification-audit-1');
+  const detailResponse = await controller.get('disability-certification-audit-1');
   assert.equal(detailResponse.data.auditTaskId, 'disability-certification-audit-1');
 
-  const historyResponse = controller.getStatusHistory('disability-certification-audit-1');
+  const historyResponse = await controller.getStatusHistory('disability-certification-audit-1');
   assert.equal(historyResponse.data.length, 1);
 
-  const reviewResponse = controller.review(
+  const reviewResponse = await controller.review(
     'disability-certification-audit-1',
     'admin-controller-1',
     { result: 'approved' },
   );
   assert.equal(reviewResponse.data.auditTask.status, AuditStatus.Approved);
 
-  const logsResponse = controller.getLogs('disability-certification-audit-1', { page: '1', pageSize: '10' });
+  const logsResponse = await controller.getLogs('disability-certification-audit-1', { page: '1', pageSize: '10' });
   assert.equal(logsResponse.data.logs.some((entry) => entry.operation === '平台审核通过'), true);
 }
 
-function main() {
-  runSharedDtoShapeContract();
-  runReviewActionContract();
-  runRejectActionContract();
-  runErrorMappingContract();
-  runControllerContract();
+async function main() {
+  await runSharedDtoShapeContract();
+  await runReviewActionContract();
+  await runRejectActionContract();
+  await runErrorMappingContract();
+  await runControllerContract();
   console.log('disability certification audit contract passed');
 }
 
-main();
+void main();

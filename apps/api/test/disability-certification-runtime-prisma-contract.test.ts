@@ -1,0 +1,237 @@
+import assert from 'node:assert/strict';
+import { AuditStatus } from '@nuanyi/shared-kernel';
+import { AdminDisabilityCertificationApplicationService } from '../src/modules/apps/admin/disability-certifications/disability-certification.application-service';
+import { MiniappDisabilityCertificationApplicationService } from '../src/modules/apps/miniapp/disability-certification/disability-certification.application-service';
+import { DisabilityCertificationDomainService } from '../src/modules/domain/disability-certification/disability-certification.domain-service';
+import {
+  DisabilityCertificationRepository,
+} from '../src/modules/domain/disability-certification/disability-certification.repository';
+import {
+  createDisabilityCertificationRepositoryProviderForMode,
+  DISABILITY_CERTIFICATION_PRISMA_REPOSITORY,
+  seedDisabilityCertificationPrismaDevRecords,
+  shouldSeedDisabilityCertificationPrismaDevRecords,
+} from '../src/modules/domain/disability-certification/disability-certification.prisma-repository';
+import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
+
+function validSubmission(overrides = {}) {
+  return {
+    disabilityType: '肢体残疾',
+    disabilityLevel: '三级',
+    certificateNumber: '330106199001011234',
+    certificateValidFrom: '2026-01-01',
+    certificateValidTo: '2031-01-01',
+    materials: [
+      {
+        fileName: 'disability-certificate.png',
+        fileUrl: 'https://assets.example.com/uploads/disability-certificate.png',
+        mimeType: 'image/png',
+        fileSize: 1024,
+      },
+    ],
+    ...overrides,
+  };
+}
+
+async function runProviderSwitchContract() {
+  const memoryProvider = createDisabilityCertificationRepositoryProviderForMode(undefined, {
+    NUNYI_API_PERSISTENCE_MODE: 'auto',
+  });
+  assert.equal(memoryProvider.provider, 'memory');
+  assert.equal(memoryProvider.repository instanceof DisabilityCertificationRepository, true);
+
+  const prismaProvider = createDisabilityCertificationRepositoryProviderForMode(createPrismaDouble(), {
+    NUNYI_API_PERSISTENCE_MODE: 'auto',
+    DATABASE_URL: 'postgresql://nuanyi:nuanyi@localhost:5432/nuanyi',
+  });
+  assert.equal(prismaProvider.provider, 'prisma');
+  assert.equal(prismaProvider.token, DISABILITY_CERTIFICATION_PRISMA_REPOSITORY);
+
+  assert.throws(
+    () =>
+      createDisabilityCertificationRepositoryProviderForMode(undefined, {
+        NUNYI_API_PERSISTENCE_MODE: 'prisma',
+        DATABASE_URL: 'postgresql://nuanyi:nuanyi@localhost:5432/nuanyi',
+      }),
+    /Disability certification Prisma delegates are incomplete/,
+  );
+}
+
+async function runRuntimePrismaSmokeContract() {
+  const provider = createDisabilityCertificationRepositoryProviderForMode(createPrismaDouble(), {
+    NUNYI_API_PERSISTENCE_MODE: 'auto',
+    DATABASE_URL: 'postgresql://nuanyi:nuanyi@localhost:5432/nuanyi',
+  });
+  const domain = new DisabilityCertificationDomainService(provider.repository);
+  const miniapp = new MiniappDisabilityCertificationApplicationService(domain);
+  const admin = new AdminDisabilityCertificationApplicationService(domain, new AdminSessionService());
+
+  const emptyCurrent = await miniapp.getCurrent({ userId: 'user-runtime-1' });
+  assert.equal(emptyCurrent.status, 'not_submitted');
+
+  const submitted = await miniapp.submit({ userId: 'user-runtime-1' }, validSubmission());
+  assert.equal(submitted.certification.status, AuditStatus.PlatformPending);
+  assert.equal(submitted.certification.statusHistory.at(-1)?.toStatus, AuditStatus.PlatformPending);
+
+  const current = await miniapp.getCurrent({ userId: 'user-runtime-1' });
+  assert.equal(current.status, AuditStatus.PlatformPending);
+  assert.equal(current.materials[0]?.fileUrl, 'https://assets.example.com/uploads/disability-certificate.png');
+
+  const taskList = await admin.list({ page: 1, pageSize: 20 });
+  assert.equal(taskList.items.some((item) => item.userId === 'user-runtime-1'), true);
+
+  const reviewed = await admin.review(
+    submitted.certification.auditTaskId ?? '',
+    { accountId: 'admin-runtime-1' },
+    { result: 'approved' },
+  );
+  assert.equal(reviewed.auditTask.status, AuditStatus.Approved);
+
+  const logs = await admin.getLogs(submitted.certification.auditTaskId ?? '', { page: 1, pageSize: 10 });
+  assert.equal(logs.logs.some((entry) => entry.operation === '平台审核通过'), true);
+  assert.equal(JSON.stringify(logs).includes('330106199001011234'), false);
+  assert.equal(JSON.stringify(logs).includes('object-key'), false);
+}
+
+async function runDevSeedSmokeContract() {
+  assert.equal(
+    shouldSeedDisabilityCertificationPrismaDevRecords({
+      NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION: '1',
+    }),
+    true,
+  );
+  assert.equal(shouldSeedDisabilityCertificationPrismaDevRecords({}), false);
+
+  const provider = createDisabilityCertificationRepositoryProviderForMode(createPrismaDouble(), {
+    NUNYI_API_PERSISTENCE_MODE: 'auto',
+    DATABASE_URL: 'postgresql://nuanyi:nuanyi@localhost:5432/nuanyi',
+  });
+  await seedDisabilityCertificationPrismaDevRecords(provider.repository);
+
+  const domain = new DisabilityCertificationDomainService(provider.repository);
+  const miniapp = new MiniappDisabilityCertificationApplicationService(domain);
+  const admin = new AdminDisabilityCertificationApplicationService(domain, new AdminSessionService());
+
+  const pendingCurrent = await miniapp.getCurrent({ userId: 'user-disability-dev-pending' });
+  assert.equal(pendingCurrent.status, AuditStatus.PlatformPending);
+  assert.equal(pendingCurrent.auditTaskId, 'disability-certification-audit-dev-pending');
+
+  const tasks = await admin.list({ page: 1, pageSize: 20 });
+  assert.equal(tasks.items.some((task) => task.auditTaskId === 'disability-certification-audit-dev-pending'), true);
+
+  const reviewed = await admin.review(
+    'disability-certification-audit-dev-pending',
+    { accountId: 'admin-disability-dev' },
+    { result: 'approved' },
+  );
+  assert.equal(reviewed.auditTask.status, AuditStatus.Approved);
+}
+
+function createPrismaDouble() {
+  const applications = new Map<string, Record<string, unknown>>();
+  const materials = new Map<string, Array<Record<string, unknown>>>();
+  const histories = new Map<string, Array<Record<string, unknown>>>();
+  const logs = new Map<string, Array<Record<string, unknown>>>();
+
+  const makeRow = (application: Record<string, unknown>) => {
+    const applicationId = application.id as string;
+
+    return {
+      ...application,
+      materials: materials.get(applicationId) ?? [],
+      statusHistory: histories.get(applicationId) ?? [],
+      operationLogs: logs.get(applicationId) ?? [],
+    };
+  };
+
+  const tx = {
+    disabilityCertificationApplication: {
+      create: async (args: Record<string, unknown>) => {
+        const data = args.data as Record<string, unknown>;
+        applications.set(data.auditTaskId as string, data);
+        return makeRow(data);
+      },
+      update: async (args: Record<string, unknown>) => {
+        const where = args.where as Record<string, unknown>;
+        const data = args.data as Record<string, unknown>;
+        const current = applications.get(where.auditTaskId as string);
+        assert.ok(current);
+        const updated = { ...current, ...data };
+        applications.set(where.auditTaskId as string, updated);
+        return makeRow(updated);
+      },
+      upsert: async (args: Record<string, unknown>) => {
+        const where = args.where as Record<string, unknown>;
+        const existing = applications.get(where.auditTaskId as string);
+        const data = existing
+          ? { ...existing, ...(args.update as Record<string, unknown>) }
+          : args.create as Record<string, unknown>;
+        applications.set(where.auditTaskId as string, data);
+        return makeRow(data);
+      },
+    },
+    disabilityCertificationMaterial: {
+      deleteMany: async (args: Record<string, unknown>) => {
+        const where = args.where as Record<string, unknown>;
+        materials.set(where.applicationId as string, []);
+      },
+      createMany: async (args: Record<string, unknown>) => {
+        const rows = args.data as Array<Record<string, unknown>>;
+        for (const row of rows) {
+          const applicationId = row.applicationId as string;
+          materials.set(applicationId, [...(materials.get(applicationId) ?? []), row]);
+        }
+      },
+    },
+    disabilityCertificationStatusHistory: {
+      create: async (args: Record<string, unknown>) => {
+        const data = args.data as Record<string, unknown>;
+        const applicationId = data.applicationId as string;
+        histories.set(applicationId, [...(histories.get(applicationId) ?? []), data]);
+      },
+    },
+    disabilityCertificationOperationLog: {
+      create: async (args: Record<string, unknown>) => {
+        const data = args.data as Record<string, unknown>;
+        const applicationId = data.applicationId as string;
+        logs.set(applicationId, [...(logs.get(applicationId) ?? []), data]);
+      },
+    },
+  };
+
+  return {
+    ...tx,
+    disabilityCertificationApplication: {
+      ...tx.disabilityCertificationApplication,
+      findMany: async () =>
+        Array.from(applications.values())
+          .map(makeRow)
+          .sort((left, right) =>
+            String(right.latestUpdatedAt).localeCompare(String(left.latestUpdatedAt)),
+          ),
+      findFirst: async (args: Record<string, unknown>) => {
+        const where = args.where as Record<string, unknown>;
+        const rows = Array.from(applications.values())
+          .filter((application) =>
+            Object.entries(where).every(([key, value]) => application[key] === value),
+          )
+          .map(makeRow)
+          .sort((left, right) =>
+            String(right.latestUpdatedAt).localeCompare(String(left.latestUpdatedAt)),
+          );
+
+        return rows[0] ?? null;
+      },
+    },
+    $transaction: async <T>(callback: (transaction: typeof tx) => Promise<T>) => callback(tx),
+  };
+}
+
+async function main() {
+  await runProviderSwitchContract();
+  await runRuntimePrismaSmokeContract();
+  await runDevSeedSmokeContract();
+  console.log('disability certification runtime prisma contract passed');
+}
+
+void main();

@@ -14,29 +14,31 @@ import {
   DisabilityCertificationDomainError,
   DisabilityCertificationErrorCode,
 } from './disability-certification.errors';
-import { DisabilityCertificationRepository } from './disability-certification.repository';
+import {
+  DISABILITY_CERTIFICATION_REPOSITORY,
+  DisabilityCertificationRepositoryPort,
+} from './disability-certification.repository';
 
 @Injectable()
 export class DisabilityCertificationDomainService {
   constructor(
-    @Inject(DisabilityCertificationRepository)
-    private readonly repository: DisabilityCertificationRepository,
+    @Inject(DISABILITY_CERTIFICATION_REPOSITORY)
+    private readonly repository: DisabilityCertificationRepositoryPort,
   ) {}
 
-  list(query: DisabilityCertificationAuditQuery = {}): DisabilityCertificationAuditTask[] {
+  async list(query: DisabilityCertificationAuditQuery = {}): Promise<DisabilityCertificationAuditTask[]> {
     const status = this.normalizeStatus(query.status);
     const keyword = query.keyword?.trim();
 
-    return this.repository
-      .list()
+    return (await this.repository.list())
       .filter((task) => !status || task.status === status)
       .filter((task) => !keyword || this.matchesKeyword(task, keyword))
       .filter((task) => !query.submittedFrom || task.submittedAt >= query.submittedFrom)
       .filter((task) => !query.submittedTo || task.submittedAt <= query.submittedTo);
   }
 
-  getById(auditTaskId: string): DisabilityCertificationAuditTask {
-    const task = this.repository.findById(auditTaskId);
+  async getById(auditTaskId: string): Promise<DisabilityCertificationAuditTask> {
+    const task = await this.repository.findById(auditTaskId);
 
     if (!task) {
       throw new DisabilityCertificationDomainError(
@@ -48,13 +50,13 @@ export class DisabilityCertificationDomainService {
     return task;
   }
 
-  getCurrentByUserId(userId: string | undefined): DisabilityCertificationAuditTask | null {
+  async getCurrentByUserId(userId: string | undefined): Promise<DisabilityCertificationAuditTask | null> {
     return this.repository.findLatestByUserId(this.requireUserId(userId));
   }
 
-  submit(input: SubmitDisabilityCertificationInput): DisabilityCertificationAuditTask {
+  async submit(input: SubmitDisabilityCertificationInput): Promise<DisabilityCertificationAuditTask> {
     const userId = this.requireUserId(input.userId);
-    const current = this.repository.findLatestByUserId(userId);
+    const current = await this.repository.findLatestByUserId(userId);
 
     if (current && current.status !== AuditStatus.Rejected) {
       throw new DisabilityCertificationDomainError(
@@ -100,27 +102,28 @@ export class DisabilityCertificationDomainService {
       riskResult: current?.riskResult ?? null,
     };
 
-    const saved = this.repository.save(task);
-    this.repository.appendStatusHistoryForTask(saved.auditTaskId, {
-      historyId: `${saved.auditTaskId}:history-${this.repository.listStatusHistory(saved.auditTaskId).length + 1}`,
+    const historyCount = (await this.repository.listStatusHistory(task.auditTaskId)).length;
+    const logCount = (await this.repository.listOperationLogs(task.auditTaskId)).length;
+    const history = {
+      historyId: `${task.auditTaskId}:history-${historyCount + 1}`,
       fromStatus: current?.status ?? null,
-      toStatus: AuditStatus.PlatformPending,
+      toStatus: AuditStatus.PlatformPending as DisabilityCertificationAuditTask['status'],
       operatorId: userId,
       remark: '用户提交残疾证审核',
       createdAt: now,
-    });
-    this.repository.appendOperationLog(saved.auditTaskId, {
-      logId: `${saved.auditTaskId}:log-${this.repository.listOperationLogs(saved.auditTaskId).length + 1}`,
+    };
+    const log = {
+      logId: `${task.auditTaskId}:log-${logCount + 1}`,
       operation: DisabilityCertificationLogOperations.Submit,
       operatorId: userId,
       remark: null,
       createdAt: now,
-    });
+    };
 
-    return saved;
+    return this.repository.submit(task, history, log);
   }
 
-  review(input: ReviewDisabilityCertificationAuditInput): DisabilityCertificationAuditTask {
+  async review(input: ReviewDisabilityCertificationAuditInput): Promise<DisabilityCertificationAuditTask> {
     if (input.result !== 'approved' && input.result !== 'rejected') {
       throw new DisabilityCertificationDomainError(
         DisabilityCertificationErrorCode.InvalidReviewResult,
@@ -142,7 +145,7 @@ export class DisabilityCertificationDomainService {
       );
     }
 
-    const task = this.getById(input.auditTaskId);
+    const task = await this.getById(input.auditTaskId);
     if (task.status !== DISABILITY_CERTIFICATION_REVIEWABLE_STATUS) {
       throw new DisabilityCertificationDomainError(
         DisabilityCertificationErrorCode.TerminalAuditTask,
@@ -151,26 +154,29 @@ export class DisabilityCertificationDomainService {
     }
 
     const now = new Date().toISOString();
-    const nextStatus = input.result === 'approved' ? AuditStatus.Approved : AuditStatus.Rejected;
-    const reviewedTask = this.repository.save({
+    const nextStatus: DisabilityCertificationAuditTask['status'] =
+      input.result === 'approved' ? AuditStatus.Approved : AuditStatus.Rejected;
+    const reviewedTask = {
       ...task,
       status: nextStatus,
       rejectReason: input.result === 'rejected' ? rejectReason ?? null : null,
       reviewedAt: now,
       latestUpdatedAt: now,
       reviewerId: input.reviewerId ?? null,
-    });
+    };
 
-    this.repository.appendStatusHistoryForTask(task.auditTaskId, {
-      historyId: `${task.auditTaskId}:history-${this.repository.listStatusHistory(task.auditTaskId).length + 1}`,
+    const historyCount = (await this.repository.listStatusHistory(task.auditTaskId)).length;
+    const logCount = (await this.repository.listOperationLogs(task.auditTaskId)).length;
+    const history = {
+      historyId: `${task.auditTaskId}:history-${historyCount + 1}`,
       fromStatus: task.status,
       toStatus: nextStatus,
       operatorId: input.reviewerId ?? null,
       remark: reviewedTask.rejectReason,
       createdAt: now,
-    });
-    this.repository.appendOperationLog(task.auditTaskId, {
-      logId: `${task.auditTaskId}:log-${this.repository.listOperationLogs(task.auditTaskId).length + 1}`,
+    };
+    const log = {
+      logId: `${task.auditTaskId}:log-${logCount + 1}`,
       operation:
         nextStatus === AuditStatus.Approved
           ? DisabilityCertificationLogOperations.Approve
@@ -178,19 +184,19 @@ export class DisabilityCertificationDomainService {
       operatorId: input.reviewerId ?? null,
       remark: reviewedTask.rejectReason,
       createdAt: now,
-    });
+    };
 
-    return reviewedTask;
+    return this.repository.review(reviewedTask, history, log);
   }
 
-  getStatusHistory(auditTaskId: string) {
-    this.getById(auditTaskId);
+  async getStatusHistory(auditTaskId: string) {
+    await this.getById(auditTaskId);
 
     return this.repository.listStatusHistory(auditTaskId);
   }
 
-  getLogs(auditTaskId: string): DisabilityCertificationAuditLogsResult {
-    const task = this.getById(auditTaskId);
+  async getLogs(auditTaskId: string): Promise<DisabilityCertificationAuditLogsResult> {
+    const task = await this.getById(auditTaskId);
 
     return {
       auditTaskId,
@@ -200,7 +206,7 @@ export class DisabilityCertificationDomainService {
         mobileMasked: task.applicant.mobileMasked,
         realName: task.applicant.realName,
       },
-      logs: this.repository.listOperationLogs(auditTaskId),
+      logs: await this.repository.listOperationLogs(auditTaskId),
     };
   }
 

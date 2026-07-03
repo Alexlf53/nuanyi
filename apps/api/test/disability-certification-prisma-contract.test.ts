@@ -140,7 +140,12 @@ async function runRepositoryContract() {
   });
 
   operations.length = 0;
-  await repository.submit(toTask(row));
+  const pendingTask = toTask(row);
+  await repository.submit(
+    pendingTask,
+    pendingTask.statusHistory.at(-1) ?? failMissingRecord(),
+    pendingTask.operationLogs.at(-1) ?? failMissingRecord(),
+  );
   assert.deepEqual(
     operations.map((operation) => operation.delegate),
     [
@@ -165,7 +170,7 @@ async function runRepositoryContract() {
   assert.equal((operations[5]?.args.data as Record<string, unknown>).operation, DisabilityCertificationLogOperations.Submit);
 
   operations.length = 0;
-  await repository.review({
+  const approvedTask = {
     ...toTask(row),
     status: AuditStatus.Approved,
     reviewerId: 'admin-1',
@@ -192,7 +197,12 @@ async function runRepositoryContract() {
         createdAt: '2026-07-03T11:00:00.000Z',
       },
     ],
-  });
+  };
+  await repository.review(
+    approvedTask,
+    approvedTask.statusHistory.at(-1) ?? failMissingRecord(),
+    approvedTask.operationLogs.at(-1) ?? failMissingRecord(),
+  );
   assert.deepEqual(
     operations.map((operation) => operation.delegate),
     [
@@ -318,6 +328,10 @@ function createRow(now: Date): PrismaDisabilityCertificationApplicationRowLike {
 
 function toTask(row: PrismaDisabilityCertificationApplicationRowLike): DisabilityCertificationPrismaTask {
   return mapPrismaDisabilityCertificationRowToTask(row);
+}
+
+function failMissingRecord(): never {
+  throw new Error('Expected disability certification history/log fixture');
 }
 
 async function main() {
