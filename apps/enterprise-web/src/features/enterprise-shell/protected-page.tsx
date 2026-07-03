@@ -25,7 +25,7 @@ export async function ProtectedEnterprisePage({
   const sessionRole = resolveEnterpriseMockRole(cookieRole);
 
   if (!sessionRole) {
-    return <NoPermissionPanel title="请先登录企业端" subTitle="当前没有有效的企业端 mock 会话，请返回登录页选择管理员或 HR 账号。" />;
+    return <NoPermissionPanel title="请先登录企业端" subTitle="当前没有有效的企业端登录会话，请返回登录页选择管理员或 HR 账号。" />;
   }
 
   const session = await getEnterpriseSession(sessionRole);

@@ -76,15 +76,15 @@ export function resolveDeliveryStatusMeta(status: DeliveryStatus): { label: stri
 export function getDeliveryStatusNote(status: DeliveryStatus): string | undefined {
   switch (status) {
     case ApplicationStatus.Processing:
-      return '历史兼容：企业处理中已不再作为新的简历匹配状态写入。';
+      return '历史记录提示：该记录来自旧流程，后续请直接给出合适、不合适或邀约面试结果。';
     case ApplicationStatus.ContinueProcessing:
-      return '历史兼容：继续处理中已下线，后续应直接给出合适、不合适或邀约面试结果。';
+      return '历史记录提示：该记录来自旧流程，后续请直接给出合适、不合适或邀约面试结果。';
     case ApplicationStatus.CompanyTimeout:
-      return '平台线索/SLA 提示：企业超时未反馈，不属于企业端新的简历匹配状态。';
+      return '历史提醒：该记录曾因反馈超时被标记，不属于企业端新的简历匹配状态。';
     case ApplicationStatus.InviteTimeout:
-      return '平台线索/SLA 提示：合适后超时未邀约，不属于企业端新的简历匹配状态。';
+      return '历史提醒：该记录曾因邀约超时被标记，不属于企业端新的简历匹配状态。';
     case ApplicationStatus.PlatformFollowing:
-      return '平台跟进信息：平台客服正在跟进，该信息只作为 read model 辅助展示。';
+      return '平台协助提醒：该信息只作为当前记录的辅助展示。';
     case ApplicationStatus.InterviewPendingUser:
     case ApplicationStatus.InterviewAccepted:
     case ApplicationStatus.InterviewRejected:
@@ -137,9 +137,9 @@ export function getDeliveryActionAvailability(
     case ApplicationStatus.ContinueProcessing:
     case ApplicationStatus.Processing:
       return {
-        mark_suitable: { enabled: false, reason: '历史兼容状态，等待 API 返回可执行动作' },
-        mark_not_suitable: { enabled: false, reason: '历史兼容状态，等待 API 返回可执行动作' },
-        invite_interview: { enabled: false, reason: '历史兼容状态，等待 API 返回可执行动作' },
+        mark_suitable: { enabled: false, reason: '历史兼容状态，等待系统返回可执行操作' },
+        mark_not_suitable: { enabled: false, reason: '历史兼容状态，等待系统返回可执行操作' },
+        invite_interview: { enabled: false, reason: '历史兼容状态，等待系统返回可执行操作' },
       };
     case ApplicationStatus.Cancelled:
       return {
@@ -151,9 +151,9 @@ export function getDeliveryActionAvailability(
     case ApplicationStatus.InviteTimeout:
     case ApplicationStatus.PlatformFollowing:
       return {
-        mark_suitable: { enabled: false, reason: '当前为历史兼容 SLA/催办状态，等待 API 返回可执行动作' },
-        mark_not_suitable: { enabled: false, reason: '当前为历史兼容 SLA/催办状态，等待 API 返回可执行动作' },
-        invite_interview: { enabled: false, reason: '当前为历史兼容 SLA/催办状态，等待 API 返回可执行动作' },
+        mark_suitable: { enabled: false, reason: '当前为历史兼容催办状态，等待系统返回可执行操作' },
+        mark_not_suitable: { enabled: false, reason: '当前为历史兼容催办状态，等待系统返回可执行操作' },
+        invite_interview: { enabled: false, reason: '当前为历史兼容催办状态，等待系统返回可执行操作' },
       };
     default:
       return disabledByDefault;
