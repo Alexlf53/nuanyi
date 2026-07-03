@@ -1,0 +1,100 @@
+'use client';
+
+export type AdminApiResponseEnvelope<T> = {
+  success: true;
+  data: T;
+};
+
+type AdminApiErrorBody = {
+  success?: false;
+  message?: string | string[];
+  error?: string;
+  statusCode?: number;
+};
+
+type AdminApiErrorFactory = (message: string, status: number) => Error;
+
+export type AdminRequestJsonOptions = {
+  basePath?: string;
+  init?: RequestInit;
+  includeAdminSessionHeader?: boolean;
+  invalidEnvelopeMessage?: string;
+  createError: AdminApiErrorFactory;
+};
+
+export const ADMIN_SESSION_ACCOUNT_HEADER = 'x-admin-session-account-id';
+const DEMO_ADMIN_SESSION_ACCOUNT_ID = 'platform-auditor-demo';
+
+export function getAdminApiBaseUrl() {
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') ?? '';
+
+  if (baseUrl.endsWith('/api/v1')) {
+    return baseUrl.slice(0, -3);
+  }
+
+  return baseUrl;
+}
+
+export function buildAdminApiUrl(path: string, basePath = '') {
+  return `${getAdminApiBaseUrl()}${basePath}${path}`;
+}
+
+export function getAdminSessionAccountId() {
+  return process.env.NEXT_PUBLIC_ADMIN_SESSION_ACCOUNT_ID ?? DEMO_ADMIN_SESSION_ACCOUNT_ID;
+}
+
+export async function readAdminApiErrorMessage(response: Response) {
+  try {
+    const body = (await response.json()) as AdminApiErrorBody;
+
+    if (Array.isArray(body.message)) {
+      return body.message.join('；');
+    }
+
+    return body.message ?? body.error ?? `请求失败（${response.status}）`;
+  } catch {
+    return `请求失败（${response.status}）`;
+  }
+}
+
+export function isAdminApiResponseEnvelope<T>(value: unknown): value is AdminApiResponseEnvelope<T> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'success' in value &&
+    'data' in value &&
+    (value as { success?: unknown }).success === true
+  );
+}
+
+export async function requestAdminJson<T>(
+  path: string,
+  {
+    basePath = '',
+    init,
+    includeAdminSessionHeader = false,
+    invalidEnvelopeMessage = '接口响应格式错误：缺少 success/data 包裹',
+    createError,
+  }: AdminRequestJsonOptions,
+): Promise<T> {
+  const response = await fetch(buildAdminApiUrl(path, basePath), {
+    ...init,
+    headers: {
+      ...(init?.body ? { 'content-type': 'application/json' } : {}),
+      ...(includeAdminSessionHeader ? { [ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId() } : {}),
+      ...init?.headers,
+    },
+  });
+
+  if (!response.ok) {
+    throw createError(await readAdminApiErrorMessage(response), response.status);
+  }
+
+  const body = (await response.json()) as unknown;
+
+  if (!isAdminApiResponseEnvelope<T>(body)) {
+    throw createError(invalidEnvelopeMessage, 502);
+  }
+
+  return body.data;
+}

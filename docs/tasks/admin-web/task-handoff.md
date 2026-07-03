@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 15:56 CST
+更新日期：2026-07-03 16:14 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,73 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端残疾证审核 adapter 拆分收口 |
-| 当前任务 | ADMIN-DISABILITY-AUDIT-ADAPTER-SPLIT-01 |
-| 任务状态 | 已提交 `0a02856`，worktree clean，等待老梁合入 main |
+| 当前主线 | 平台端共享 API client 收口 |
+| 当前任务 | ADMIN-AUDIT-API-CLIENT-COMMON-01 / ADMIN-AUDIT-API-CLIENT-GUARD-01 / ADMIN-AUDIT-API-CLIENT-HANDOFF-01 |
+| 任务状态 | 已提交 `110907c`，worktree clean，等待老梁合入 main |
+
+## ADMIN-AUDIT-API-CLIENT-COMMON-01 / ADMIN-AUDIT-API-CLIENT-GUARD-01 / ADMIN-AUDIT-API-CLIENT-HANDOFF-01
+
+任务：抽平台端内部共享 API client，先接入残疾证审核 adapter 和线索池 adapter；不改请求路径、header、错误文案、envelope 判断、DTO、状态、权限、流程或真实材料能力。
+
+本轮改动：
+
+1. 新增共享 API client：
+   - 文件：`apps/admin-web/src/features/platform-pages/shared/admin-api-client.ts`。
+   - 统一保留 `NEXT_PUBLIC_API_BASE_URL` 去尾斜杠和 `/api/v1` 归一逻辑。
+   - 统一保留 `x-admin-session-account-id` header、`NEXT_PUBLIC_ADMIN_SESSION_ACCOUNT_ID` / `platform-auditor-demo` fallback。
+   - 统一保留 `message[]` 用 `；` 拼接、`message/error/请求失败（status）` 的错误读取口径。
+   - 统一保留 `success/data` envelope 判断。
+   - `requestAdminJson` 通过 `basePath/includeAdminSessionHeader/invalidEnvelopeMessage/createError` 保持各 adapter 原行为。
+2. 已接入：
+   - `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-client.ts`：改用 `requestAdminJson`，保留 `DisabilityCertificationAuditApiError` 和“接口响应格式错误：缺少 success/data 包裹”文案；review header 仍由原 `buildReviewRequestInit` 显式传入。
+   - `apps/admin-web/src/features/platform-pages/leads/lead-pool-api-client.ts`：改用 `requestAdminJson`，保留 `/api/v1` basePath、默认管理员 session header、`LeadPoolApiError` 和“接口响应格式错误”文案。
+3. Guard：
+   - 新增 `apps/admin-web/src/features/platform-pages/shared/admin-api-client.typecheck.ts`，守住共享 client fetch/baseUrl/session/envelope/error 边界，禁止已迁残疾证/线索池 client 复制 `getApiBaseUrl/buildApiUrl/readErrorMessage/isApiResponseEnvelope/fetch`。
+   - 更新 `lead-pool.typecheck.ts`、`disability-certification-audit.typecheck.ts`、`admin-acceptance-guard.typecheck.ts`、`audit-shell-componentization-boundary.typecheck.ts`，让 guard 识别共享 client，不再要求业务 adapter 自己拥有 fetch 边界。
+   - 页面组件仍禁止直接 `fetch` 或写 `/api/v1`；审核写动作和线索写动作仍不得 mock fallback。
+
+未接入/后续：
+
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts` 暂缓：文件仍混合 DTO、mapper、policy、client 和 page facade，迁移请求层容易与下一轮 adapter 拆分交叉；建议先拆 job audit adapter 后再接共享 client。
+2. `apps/admin-web/src/features/platform-pages/audit/company-onboarding-api.ts` 暂缓：同样是大文件，且包含企业入驻审核字段映射和直审 request init；建议独立小分支迁移，避免本轮扩大风险。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和 adapter，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`27068`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. `/dashboard` HTTP 200：通过。
+7. `/audit/disability-certifications` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/audit/job-postings` HTTP 200：通过。
+10. `/leads` HTTP 200：通过。
+11. `/settings/configs` HTTP 200：通过。
+
+风险/说明：
+
+1. 本轮只抽平台端内部 request 工具，不新增 env、不改 API 契约、不改 DTO、不改业务状态和权限。
+2. 残疾证 review action、线索 assign/followup/complete 仍通过各自 adapter 发起，错误类和中文文案保持原样。
+3. 职位审核、企业入驻审核仍有重复 client 代码，是明确登记的后续组件化/adapter 拆分债务，不阻断本轮。
+
+Git 状态：分支 clean，已提交 `110907c`，不 push，等待合入主线。
 
 ## ADMIN-DISABILITY-AUDIT-ADAPTER-SPLIT-01
 

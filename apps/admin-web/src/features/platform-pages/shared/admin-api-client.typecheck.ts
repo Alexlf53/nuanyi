@@ -1,0 +1,86 @@
+import { readFileSync } from 'node:fs';
+
+const sharedClientSource = readFileSync(new URL('./admin-api-client.ts', import.meta.url), 'utf8');
+const disabilityClientSource = readFileSync(
+  new URL('../audit/disability-certification-audit-client.ts', import.meta.url),
+  'utf8',
+);
+const leadPoolClientSource = readFileSync(new URL('../leads/lead-pool-api-client.ts', import.meta.url), 'utf8');
+const leadPoolActionApiSource = readFileSync(new URL('../leads/lead-pool-action-api.ts', import.meta.url), 'utf8');
+const disabilityPageSource = readFileSync(
+  new URL('../audit/disability-certification-audit-page.tsx', import.meta.url),
+  'utf8',
+);
+const leadsPageSource = readFileSync(new URL('../leads/leads-page.tsx', import.meta.url), 'utf8');
+
+[
+  'export function getAdminApiBaseUrl',
+  'export function buildAdminApiUrl',
+  'export function getAdminSessionAccountId',
+  'export async function readAdminApiErrorMessage',
+  'export function isAdminApiResponseEnvelope',
+  'export async function requestAdminJson',
+  'fetch(buildAdminApiUrl(path, basePath)',
+  'NEXT_PUBLIC_API_BASE_URL',
+  'NEXT_PUBLIC_ADMIN_SESSION_ACCOUNT_ID',
+  'ADMIN_SESSION_ACCOUNT_HEADER',
+].forEach((requiredToken) => {
+  if (!sharedClientSource.includes(requiredToken)) {
+    throw new Error(`Shared admin API client boundary is missing: ${requiredToken}`);
+  }
+});
+
+[
+  ['disability certification audit client', disabilityClientSource],
+  ['lead pool API client', leadPoolClientSource],
+].forEach(([label, source]) => {
+  if (!source.includes('requestAdminJson')) {
+    throw new Error(`${label} must use shared requestAdminJson.`);
+  }
+
+  [
+    'function getApiBaseUrl',
+    'function buildApiUrl',
+    'async function readErrorMessage',
+    'function isApiResponseEnvelope',
+    'fetch(',
+  ].forEach((forbiddenToken) => {
+    if (source.includes(forbiddenToken)) {
+      throw new Error(`${label} must not copy shared admin API client helper: ${forbiddenToken}`);
+    }
+  });
+});
+
+if (!leadPoolClientSource.includes('includeAdminSessionHeader: true')) {
+  throw new Error('Lead pool API client must keep admin session header via shared client option.');
+}
+
+if (!disabilityClientSource.includes('new DisabilityCertificationAuditApiError(message, status)')) {
+  throw new Error('Disability certification client must keep its domain error class through shared client.');
+}
+
+if (!leadPoolClientSource.includes('new LeadPoolApiError(message, status)')) {
+  throw new Error('Lead pool client must keep its domain error class through shared client.');
+}
+
+if (!leadPoolActionApiSource.includes('requestJson<ApplicationLeadDto>')) {
+  throw new Error('Lead pool write actions must continue through lead-pool-api-client requestJson.');
+}
+
+[
+  ['disability certification page', disabilityPageSource],
+  ['lead pool page', leadsPageSource],
+].forEach(([label, source]) => {
+  if (source.includes('fetch(') || source.includes('/api/v1')) {
+    throw new Error(`${label} must not fetch directly; API access belongs to adapters.`);
+  }
+});
+
+const legacyApiClientCopies = [
+  'apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts',
+  'apps/admin-web/src/features/platform-pages/audit/company-onboarding-api.ts',
+] as const;
+
+if (legacyApiClientCopies.length !== 2) {
+  throw new Error('Legacy admin API client copy list must stay explicit until migrated.');
+}
