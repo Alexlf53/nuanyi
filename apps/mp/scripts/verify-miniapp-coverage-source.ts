@@ -26,8 +26,11 @@ assert.match(guardSource, /uni\\\.request/, 'guards must keep page direct reques
 assert.match(guardSource, /\\\/api\\\/v1/, 'guards must keep direct API path checks');
 assert.match(guardSource, /uni\\\.uploadFile/, 'guards must keep upload request checks');
 assert.match(guardSource, /objectKey/, 'guards must keep object key checks');
+assert.match(guardSource, /fileUrl/, 'guards must keep file URL display checks');
+assert.match(guardSource, /bucket/, 'guards must keep bucket display checks');
 assert.match(guardSource, /signedUrl/, 'guards must keep signed URL checks');
 assert.match(guardSource, /internalPath/, 'guards must keep internal path checks');
+assert.match(guardSource, /storageRef/, 'guards must keep storage reference checks');
 assert.match(guardSource, /pending_assignment/, 'guards must keep platform lead pool state checks');
 assert.match(guardSource, /no_show/, 'guards must keep no-show state checks');
 assert.match(guardSource, /爽约/, 'guards must keep no-show Chinese wording checks');

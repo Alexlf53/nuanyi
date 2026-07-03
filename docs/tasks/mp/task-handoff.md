@@ -2,23 +2,17 @@
 
 更新日期：2026-07-03
 
-维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；小程序最终完成状态仍以小邓更新本文件后的 handoff 为准。
+维护说明：本文保留历史交接；顶部短快照是恢复入口，小程序最终完成状态以小邓更新本文件后的 handoff 为准。
 
-上下文优化说明：小程序 handoff 当前较短，暂不拆分独立快照；恢复时优先阅读“当前摘要”和“当前边界”，历史段落仅追溯时补读。
+上下文优化说明：本轮不删除历史、不新建长文档；恢复时先读当前短快照和最近任务，旧段落只在追溯风险/验证来源时补读。
 
-## 当前摘要
+## 当前短快照
 
-| 项目 | 状态 |
-| --- | --- |
-| 负责人 | 小邓 |
-| 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
-| 主目录 | `apps/mp` |
-| 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `refactor/mp-final-code-health-closeout-20260703` |
-| 当前主线 | 小程序最终代码健康巡查 / 用户可见工程词收口 / guard coverage 索引 |
-| 当前任务 | `MP-FINAL-CODE-HEALTH-REVIEW-01` / `MP-FINAL-GUARD-COVERAGE-01` / `MP-FINAL-CODE-HEALTH-HANDOFF-01` |
-| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖/lockfile；全局巡查小程序页面/adapter/component 后未发现 P0/P1，低风险清理消息页和大字模式 toast 的用户可见 `mock/API` 工程词；新增 `verify-miniapp-coverage-source.ts` 作为现有 guard 覆盖索引，锁住简历编辑、残疾证认证、投递记录、面试消息、底部按钮安全区、请求边界和工程词边界不回退；全部 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、git diff --check 通过 |
-| 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
+- 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
+- 当前分支：`refactor/mp-disability-material-safety-closeout-20260703`。
+- 当前任务：`MP-DISABILITY-MATERIAL-MAPPER-GUARD-02` / `MP-HANDOFF-SNAPSHOT-COMPACT-02` / `MP-DISABILITY-PREVIEW-VERIFY-02`。
+- 当前状态：已完成；只补残疾证材料展示安全 guard 和顶部快照瘦身，不改业务行为、不改 API/shared-kernel/企业端/平台端；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、git diff --check 通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
 
 ## 当前边界
 
@@ -33,6 +27,80 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-DISABILITY-MATERIAL-MAPPER-GUARD-02 / MP-HANDOFF-SNAPSHOT-COMPACT-02 / MP-DISABILITY-PREVIEW-VERIFY-02
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `refactor/mp-disability-material-safety-closeout-20260703`，只做小程序残疾证展示安全与 handoff 恢复入口瘦身。不新增业务功能，不接真实上传，不改变状态机。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖/lockfile。
+3. adapter 可以消费 API DTO 做安全摘要映射；UI 不得渲染 `fileUrl/objectKey/bucket/signedUrl/secret/internalPath/storageRef`。
+4. 不提交空材料，不伪造上传成功/提交成功/认证成功。
+
+### 2. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 增强残疾证材料展示安全 guard：残疾证页、`SafeMaterialPreview`、`CertificationMaterialStatePanel` 不得渲染 `fileUrl`、`objectKey`、`bucket`、`signedUrl`、`secret`、`internalPath`、`storageRef` 等原始存储字段。
+   - 继续允许 adapter/upload seam 消费 `fileUrl` 判断材料是否具备安全摘要条件，但页面只能消费 `label/description/stateText/availabilityText/futureText/actionText` 等安全 view model。
+2. `apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - coverage 索引补充 `fileUrl`、`bucket`、`storageRef`，防止后续 guard 覆盖退化。
+3. `docs/tasks/mp/task-handoff.md`
+   - 顶部当前事实从表格压缩为短快照；历史交接不删除，继续保留追溯。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+说明：
+
+1. `pnpm --filter @nuanyi/mp build` / `build:mp-weixin` 仍有 Sass legacy API warning，为既有非阻断告警。
+2. 本轮只改 source guard 和 handoff，已重建微信预览目录；未启动额外 dev server。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 17:17:48 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P2：真实材料上传和 material safe provider 接入时，继续保持 URL/对象存储字段只在 adapter/client 层使用，页面只接安全摘要。
+2. P2：真实简历保存仍待后续任务，接入时必须走 adapter/mapper，不在页面拼 `/api/v1` 或 DTO。
 
 ## MP-FINAL-CODE-HEALTH-REVIEW-01 / MP-FINAL-GUARD-COVERAGE-01 / MP-FINAL-CODE-HEALTH-HANDOFF-01
 
