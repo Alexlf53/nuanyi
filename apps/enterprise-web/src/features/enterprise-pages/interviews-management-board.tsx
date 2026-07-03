@@ -7,7 +7,6 @@ import {
   ReloadOutlined,
 } from '@ant-design/icons';
 import {
-  Badge,
   Button,
   Card,
   Col,
@@ -19,7 +18,6 @@ import {
   Row,
   Space,
   Table,
-  Tag,
   Timeline,
   Typography,
   message,
@@ -35,7 +33,6 @@ import {
   getInterviewMethodLabel,
   getInterviewReinviteFormGapPolicy,
   getInterviewReadSource,
-  getInterviewStatusPresentation,
   getInterviewSummaryMetrics,
   getTodayInterviewAgenda,
   interviewRecentTimelineItems,
@@ -56,6 +53,8 @@ import {
   renderInterviewSummaryCards,
   renderInterviewTableEmpty,
 } from './interviews/interviews-management-board.config';
+import { buildInterviewActionStateKey } from './interviews/interview-action-row';
+import { InterviewStatusPanel } from './interviews/interview-status-panel';
 import { PageSection } from './page-section';
 
 function getReadableBoardError(error: unknown, fallback: string) {
@@ -223,7 +222,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
       return;
     }
 
-    const actionStateKey = `${interviewId}:${action.key}`;
+    const actionStateKey = buildInterviewActionStateKey(interviewId, action);
     setRunningActionKey(actionStateKey);
 
     try {
@@ -307,13 +306,12 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
               <Card title="今日日程">
                 <Space orientation="vertical" size={12} style={{ width: '100%' }}>
                   {todayAgenda.map((record) => {
-                    const presentation = getInterviewStatusPresentation(record.status);
                     return (
                       <Flex key={record.interviewId} justify="space-between" align="center" gap={12}>
                         <Typography.Text>
                           {record.scheduledAt.slice(11, 16)} {record.jobTitle}
                         </Typography.Text>
-                        <Badge status={presentation.badgeStatus} text={presentation.label} />
+                        <InterviewStatusPanel status={record.status} variant="compact" />
                       </Flex>
                     );
                   })}
@@ -335,11 +333,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
         title={
           <Flex justify="space-between" align="center" gap={16} wrap>
             <Typography.Text strong>面试详情</Typography.Text>
-            {detailInterview ? (
-              <Tag color={getInterviewStatusPresentation(detailInterview.status).tagColor}>
-                {getInterviewStatusPresentation(detailInterview.status).label}
-              </Tag>
-            ) : null}
+            {detailInterview ? <InterviewStatusPanel status={detailInterview.status} variant="title" /> : null}
           </Flex>
         }
         open={detailOpen}
@@ -375,10 +369,13 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
                 <Descriptions.Item label="所属企业">{detailInterview.companyName}</Descriptions.Item>
                 <Descriptions.Item label="负责人">{detailInterview.owner}</Descriptions.Item>
                 <Descriptions.Item label="面试官">{detailInterview.interviewerName}</Descriptions.Item>
-                <Descriptions.Item label="面试状态">
-                  {getInterviewStatusPresentation(detailInterview.status).label}
+                <Descriptions.Item label="面试状态" span={2}>
+                  <InterviewStatusPanel
+                    status={detailInterview.status}
+                    description={detailInterview.statusDescription}
+                    latestNote={detailInterview.latestNote}
+                  />
                 </Descriptions.Item>
-                <Descriptions.Item label="状态说明">{detailInterview.statusDescription}</Descriptions.Item>
               </Descriptions>
               <Typography.Text type="secondary">
                 API 未独立提供面试轮次、负责人、独立面试官名时，当前会显示低噪音兜底文案，例如“{fieldGapPolicy.roundLabelFallback}”或“{fieldGapPolicy.ownerLabelFallback}”。
