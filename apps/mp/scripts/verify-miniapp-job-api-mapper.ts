@@ -59,6 +59,17 @@ const listViewModels = mapMiniappJobListResponse({
       negotiableJob,
       {
         ...rangeJob,
+        jobId: 'job-api-cn-published',
+        status: '已发布'
+      },
+      {
+        ...rangeJob,
+        jobId: 'job-api-state-missing',
+        status: undefined,
+        publicationState: undefined
+      },
+      {
+        ...rangeJob,
         jobId: 'job-api-hidden',
         status: 'draft'
       }
@@ -71,8 +82,10 @@ const listViewModels = mapMiniappJobListResponse({
     }
   }
 });
-assert.equal(listViewModels.length, 1);
+assert.equal(listViewModels.length, 3);
 assert.equal(listViewModels[0]?.id, 'job-api-negotiable');
+assert.equal(listViewModels[1]?.id, 'job-api-cn-published');
+assert.equal(listViewModels[2]?.id, 'job-api-state-missing');
 
 const failedListViewModels = mapMiniappJobListResponse({
   success: false,

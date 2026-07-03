@@ -9,9 +9,9 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`refactor/mp-disability-material-safety-closeout-20260703`。
-- 当前任务：`MP-DISABILITY-MATERIAL-MAPPER-GUARD-02` / `MP-HANDOFF-SNAPSHOT-COMPACT-02` / `MP-DISABILITY-PREVIEW-VERIFY-02`。
-- 当前状态：已完成；只补残疾证材料展示安全 guard 和顶部快照瘦身，不改业务行为、不改 API/shared-kernel/企业端/平台端；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、git diff --check 通过。
+- 当前分支：`fix/mp-job-list-api-linkage-20260703`。
+- 当前任务：小程序职位列表 API 链路核查 / 前端二次过滤收口 / 预览验证。
+- 当前状态：已完成；职位列表页确认走 `loadJobHomeData()` -> `fetchMiniappJobs()` -> `/api/v1/miniapp/jobs`，不吃本地职位 fixture；去掉 adapter 层二次 `publicationState === 'published'` 过滤，改由 mapper/API 契约统一决定可展示职位；job source/mapper guard、mp lint/typecheck/build:mp-weixin、git diff --check 通过。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
 
 ## 当前边界
@@ -27,6 +27,99 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序职位列表 API 链路核查 / 前端二次过滤收口
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `fix/mp-job-list-api-linkage-20260703`，核查“职位列表页面数据是否跟 API 走”，并在前端侧收口 API 返回数据被本地二次过滤的风险。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖/lockfile。
+3. 不新增状态机，不自造职位状态；职位可展示规则继续以 mapper 消费 API/shared-kernel 契约为准。
+
+### 2. 链路结论
+
+1. `apps/mp/src/pages/jobs/index.vue`
+   - 页面不直接 `uni.request`，加载入口是 `loadJobHomeData()`。
+2. `apps/mp/src/adapters/job-adapter.ts`
+   - `loadJobHomeData()` 在 `MP_JOB_DATA_SOURCE` 默认 `api` 时调用 `fetchMiniappJobs()`。
+   - 本轮前存在 adapter 二次过滤：只保留 `publicationState === 'published'`。
+3. `apps/mp/src/adapters/miniapp-job-api.ts`
+   - `fetchMiniappJobs()` 通过 `mpRequest()` 请求 `/api/v1/miniapp/jobs`。
+4. `apps/mp/src/adapters/miniapp-job-mapper.ts`
+   - `mapMiniappJobListResponse()` 已按 mapper 规则过滤可展示职位：`published`、`已发布`、缺省状态保留，`draft` 等非发布状态过滤。
+5. 本地 API 实测：
+
+```bash
+curl --connect-timeout 5 -sS http://127.0.0.1:3001/api/v1/miniapp/jobs
+```
+
+返回：
+
+```json
+{"success":true,"data":{"items":[],"pagination":{"page":1,"pageSize":20,"totalItems":0,"totalPages":0}}}
+```
+
+结论：当前页面空列表主要来自 API 返回空数组；但前端 adapter 旧二次过滤会在 API 返回 `status: "已发布"` 或缺省状态时误过滤 mapper 已接受的数据，本轮已修正。
+
+### 3. 实际改动
+
+1. `apps/mp/src/adapters/job-adapter.ts`
+   - 删除 `filterPublishedJobs()` 和 adapter 层 `publicationState === 'published'` 二次过滤。
+   - `createJobHomeData()` 直接使用 mapper/API client 返回的 `jobItems`，把可展示规则集中在 `miniapp-job-mapper.ts`。
+2. `apps/mp/scripts/verify-miniapp-job-api-source.ts`
+   - 增强 source guard：禁止 job adapter 回退到 `filterPublishedJobs` / `publicationState === 'published'` 页面本地规则。
+   - 要求 job adapter 信任 mapper 输出的 `items: jobItems`。
+3. `apps/mp/scripts/verify-miniapp-job-api-mapper.ts`
+   - 增加 mapper 验证样例：`published`、`已发布`、缺省状态应进入列表；`draft` 仍过滤。
+
+### 4. 验证结果
+
+已执行并通过：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+说明：
+
+1. `pnpm --filter @nuanyi/mp build:mp-weixin` 仍有 Sass legacy API warning，为既有非阻断告警。
+2. 本轮影响小程序职位列表运行时代码，已重建微信预览目录；未启动额外 dev server。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 17:46:22 CST
+```
+
+### 5. 风险和后续
+
+P0/P1 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. API 侧仍需返回非空 `items` 才能在职位列表看到真实数据；前端当前不会再额外误杀 mapper 已接受的展示职位。
+2. 如 API/shared-kernel 后续明确职位可展示状态枚举，需要同步 `miniapp-job-mapper.ts` 的 `isPublished()`，不要在页面或 adapter 新增状态机。
 
 ## MP-DISABILITY-MATERIAL-MAPPER-GUARD-02 / MP-HANDOFF-SNAPSHOT-COMPACT-02 / MP-DISABILITY-PREVIEW-VERIFY-02
 
