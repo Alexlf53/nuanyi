@@ -14,8 +14,106 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
-| 当前任务 | API-DISABILITY-CERTIFICATION-PRISMA-COUNT-PREP-01 / PAGINATION-BOUNDARY-01 / HANDOFF-P1-SPLIT-01 |
-| 任务状态 | 已完成残疾证审核列表分页边界 400、Prisma count 下推口径 guard 和 P1 生产化债并行拆分；等待老梁合入后重启 API 3001 验证 |
+| 当前任务 | API-FINAL-HEALTH-GATE-01 / API-HEALTH-SMOKE-RUNBOOK-01 / API-NEXT-MODULE-READINESS-01 |
+| 任务状态 | 已完成最终 API 健康闸口 CR、3001 本地验收 runbook 补齐和下一模块 seam 拆分；等待老梁合入 |
+
+## 本轮交接：API 最终健康闸口、Smoke Runbook 与下一模块准备（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`fix/api-final-health-gate-20260703`
+- 基线：本地 `main=49c57eb`，已包含 `3170f1b fix(api): guard disability certification list pagination` 的主线集成
+
+公共底座判断：本轮不新增审核状态、DTO 状态机、权限码或页面流程。继续复用 `AuditType.DisabilityCertificate`、`AuditStatus.PlatformPending/Approved/Rejected`、简历 MVP 投递/面试/线索状态共享契约；`not_submitted` 仍只作为小程序 current view 态，不进入 DB/schema/history/log。未改企业端、平台端、小程序页面，未改 Prisma schema/migration，未接真实 OSS/RBAC/session/foundation audit-log，未批量删除文件，未推送。
+
+### 最终健康闸口 CR 结论
+
+复核范围：
+
+- `apps/api/src/modules/apps/admin/disability-certifications/*`
+- `apps/api/src/modules/apps/miniapp/disability-certification/*`
+- `apps/api/src/modules/domain/disability-certification/*`
+- `apps/api/src/modules/apps/disability-certification-error*.ts`
+- `apps/api/scripts/disability-certification-smoke.ts`
+- `apps/api/test/disability-certification-*`
+- `apps/api/test/resume-mvp-freeze-boundary-guard.test.ts`
+- `docs/tasks/api/disability-certification-smoke.md`
+
+结论：
+
+1. Controller 未绕过 application/domain；admin/miniapp controller 只注入 application service。
+2. Application service 未直接依赖 Prisma/repository；残疾证业务编排通过 domain service。
+3. 残疾证错误 shape 维持 `{ success:false, error:{ code, message } }`，400/404/409 有 contract 覆盖。
+4. 材料 DTO 仍只返回展示元数据/URL，不返回 `storageRef/storageProvider/objectKey/signed URL/secret/oss://`。
+5. `not_submitted` 只在 miniapp current view 装配，不进入 schema/migration/history/log。
+6. 平台审核列表分页已有边界：`page/pageSize` 非整数、`<=0` 或 `pageSize>100` 返回结构化 400。
+7. 简历 MVP guard 继续锁住 `continue_processing` 仅历史兼容、无 `no_show/爽约`、平台线索池主状态四态不外溢到小程序/企业端用户态。
+8. Prisma read path 当前无明显 N+1；平台残疾证列表仍有 count/groupBy 下推 P1 债务，但不阻塞当前验收。
+
+本轮未发现 API P0/P1 阻断。
+
+### 本轮改动
+
+Runbook 与 guard：
+
+- 更新 `docs/tasks/api/disability-certification-smoke.md`
+  - 补齐 `NUNYI_API_PERSISTENCE_MODE=auto|memory|prisma` 说明。
+  - 补齐平台审核列表分页边界 smoke：`pageSize=20` 成功、`pageSize=101` 结构化 400。
+  - 补齐简历/线索关键合同验证命令与四态合同说明。
+  - 补齐下一模块拆分：RBAC/session seam、OSS safe material URL seam、foundation audit-log seam、Prisma count 优化。
+- 更新 `apps/api/test/disability-certification-production-guard.test.ts`
+  - 锁住 smoke/runbook 必须包含 pagination boundary、persistence mode、简历/线索 guard 和下一模块拆分任务名。
+
+### 下一轮可执行拆分
+
+1. `API-RBAC-SESSION-SEAM-01`
+   - 文件范围：`apps/api/src/modules/foundation/auth/*`、残疾证 miniapp/admin application service、必要 shared-kernel 权限说明、`docs/tasks/api/task-handoff.md`。
+   - 输入：现有 miniapp/admin 临时 header、`AdminSessionService`、shared-kernel 权限占位。
+   - 输出：真实平台 admin session、求职者 session 与权限码接入 seam；不改变现有前端调用 response shape；保留明确 dev/test fallback。
+   - 验证：`pnpm --filter @nuanyi/api exec tsx test/disability-certification-miniapp-contract.test.ts`、`pnpm --filter @nuanyi/api exec tsx test/disability-certification-audit-contract.test.ts`、`pnpm --filter @nuanyi/api exec tsx test/disability-certification-error-shape-contract.test.ts`、API test/typecheck/lint/build、`git diff --check`。
+   - 重启：改 API runtime，合入后需要重启 API 3001。
+2. `API-OSS-SAFE-MATERIAL-URL-SEAM-01`
+   - 文件范围：`apps/api/src/modules/foundation/files/*` 或等价 file seam、残疾证 material mapper/repository、smoke runner/production guard、`docs/tasks/api/task-handoff.md`。
+   - 输入：当前 material DTO、`fileUrl` 占位、Prisma 私有存储字段。
+   - 输出：残疾证材料安全访问 seam，禁止 object key/signed URL/secret/内部路径直出；不接真实密钥。
+   - 验证：`pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`、`pnpm --filter @nuanyi/api exec tsx test/disability-certification-acceptance-contract.test.ts`、`pnpm --filter @nuanyi/api exec tsx test/disability-certification-smoke-runner-contract.test.ts`、API test/typecheck/lint/build、`git diff --check`。
+   - 重启：改 API runtime，合入后需要重启 API 3001。
+3. `API-FOUNDATION-AUDIT-LOG-SEAM-01`
+   - 文件范围：`apps/api/src/modules/foundation/audit-log/*` 或等价 audit seam、残疾证 submit/review 写路径、日志/状态历史 mapper、`docs/tasks/api/task-handoff.md`。
+   - 输入：现有 statusHistory/operationLogs、`actor/action/from/to/reason/source`。
+   - 输出：审核/状态变更操作日志进入 foundation audit-log 的最小落点；平台详情日志/状态历史 DTO 保持兼容。
+   - 验证：`pnpm --filter @nuanyi/api exec tsx test/disability-certification-audit-contract.test.ts`、`pnpm --filter @nuanyi/api exec tsx test/disability-certification-runtime-prisma-contract.test.ts`、`pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`、API test/typecheck/lint/build、`git diff --check`。
+   - 重启：改 API 写路径/foundation runtime，合入后需要重启 API 3001。
+
+仍保留 P1：`API-DISABILITY-CERTIFICATION-PRISMA-COUNT-01`，负责平台 tasks 列表 where/skip/take/count/groupBy 下推，保持 statusCounts 口径不变。
+
+### 本轮验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本轮未触碰 shared-kernel，故不跑 shared-kernel 三件套。
+
+### 服务状态
+
+本轮只改 API 测试 guard 与 runbook/handoff 文档，不改 runtime 代码。老梁合入 main 后无需因本轮改动强制重启 API 3001；如要按最新 runbook 验收，可确认主仓包含本提交后运行：
+
+- `GET http://127.0.0.1:3001/api/v1/health`
+- `pnpm --filter @nuanyi/api exec tsx scripts/disability-certification-smoke.ts`
+- `GET http://127.0.0.1:3001/api/v1/admin/disability-certification-audit-tasks?page=1&pageSize=101` 应返回结构化 400
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `fix/api-final-health-gate-20260703` 且无未提交文件。
 
 ## 本轮交接：残疾证认证 Prisma count 准备、分页边界与 P1 拆分（2026-07-03）
 
