@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端残疾证审核 adapter 拆分收口 |
 | 当前任务 | ADMIN-DISABILITY-AUDIT-ADAPTER-SPLIT-01 |
-| 任务状态 | 已完成代码、guard、handoff 和验证，待提交 |
+| 任务状态 | 已提交 `0a02856`，worktree clean，等待老梁合入 main |
 
 ## ADMIN-DISABILITY-AUDIT-ADAPTER-SPLIT-01
 
@@ -90,7 +90,7 @@ git diff --check
 3. 残疾类别/等级 options 仍是前端当前已有筛选字典，后续如 API/shared-kernel 提供统一字典，应迁移到公共底座字典源。
 4. 本轮不接真实材料下载，不扩 DTO，不改 API payload。
 
-Git 状态：本轮改动待提交。
+Git 状态：分支 clean，已提交 `0a02856`，不 push，等待合入主线。
 
 ## ADMIN-AUDIT-PAGE-CONSISTENCY-01 / ADMIN-AUDIT-CONSISTENCY-GUARD-01 / ADMIN-AUDIT-CONSISTENCY-HANDOFF-01
 
