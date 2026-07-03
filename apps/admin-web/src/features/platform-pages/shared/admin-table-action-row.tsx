@@ -22,22 +22,28 @@ type AdminTableActionButtonProps = {
   children: ReactNode;
   danger?: boolean;
   disabled?: boolean;
+  href?: ButtonProps['href'];
   loading?: boolean;
   onClick?: ButtonProps['onClick'];
+  target?: ButtonProps['target'];
 };
 
 export function AdminTableActionButton({
   children,
   danger,
   disabled,
+  href,
   loading,
   onClick,
+  target,
 }: AdminTableActionButtonProps) {
   return (
     <Button
       danger={danger}
       disabled={disabled}
+      href={href}
       loading={loading}
+      target={target}
       type="link"
       onClick={onClick}
     >
