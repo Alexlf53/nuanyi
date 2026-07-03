@@ -51,10 +51,14 @@ assert.doesNotMatch(resumePageSource, /保存草稿|保存基础信息|resume-pa
 assert.match(resumePageSource, /resume-page__profile-edit[\s\S]*>编辑<\/button>/, 'resume overview must keep top text edit button');
 assert.match(resumePageSource, /个人优势[\s\S]*工作经历[\s\S]*教育经历[\s\S]*技能/, 'resume overview must keep approved MVP sections');
 assert.match(resumeEditSource, /section === 'basic'[\s\S]*section === 'advantage'[\s\S]*section === 'work'[\s\S]*section === 'education'[\s\S]*skillsRows/, 'resume edit must stay section-driven');
+assert.match(resumeEditSource, /resume-edit-page__actions[\s\S]*position:\s*fixed[\s\S]*bottom:\s*0[\s\S]*env\(safe-area-inset-bottom\)/, 'resume edit bottom action bar must remain fixed and safe-area aware');
+assert.match(resumeEditSource, /padding:[^;]*calc\(144rpx \+ env\(safe-area-inset-bottom\)\)/, 'resume edit content must reserve bottom padding so fixed actions do not cover fields');
 assert.match(applicationDetailSource, /actionSubmitting[\s\S]*await refreshApplicationDetail/, 'interview actions must prevent duplicate submit and refresh read data');
 assert.match(applicationInterviewSectionSource, /application\.interview\.status === ['"]pending_confirmation['"]/, 'interview action buttons must only render for pending confirmation');
 assert.match(applicationInterviewSectionSource, /:disabled="Boolean\(actionSubmitting\)"/, 'interview action buttons must disable while submitting');
 assert.match(applicationInterviewSectionSource, /当前状态不需要你确认操作/, 'non-pending interview states must render user-facing explanation instead of fake action buttons');
+assert.match(applicationDetailSource, /正在同步面试进展[\s\S]*面试详情暂时没有同步成功/, 'application detail must keep Chinese loading and error copy for interview smoke');
+assert.match(recordsPageSource, /同步完成后会更新投递记录和面试 tab[\s\S]*暂未收到面试安排/, 'records page must keep Chinese loading and empty copy for final smoke');
 assert.match(interviewStatusSource, /pending_confirmation[\s\S]*accepted[\s\S]*rejected[\s\S]*cancelled[\s\S]*expired[\s\S]*pending_interview[\s\S]*completed[\s\S]*passed[\s\S]*not_passed/, 'interview status helper must keep the frozen nine-state display set');
 assert.match(recordsPageSource, /不会展示平台线索处理状态/, 'records page must explicitly keep platform lead pool states out of user copy');
 assert.match(recordCardSource, /item\.interview\.statusView\.label[\s\S]*item\.interview\.statusView\.description/, 'record cards must display candidate-facing interview status view');
