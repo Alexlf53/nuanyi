@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { ConflictException } from '@nestjs/common';
 import { AuditStatus } from '@nuanyi/shared-kernel';
 import { AdminDisabilityCertificationApplicationService } from '../src/modules/apps/admin/disability-certifications/disability-certification.application-service';
 import { MiniappDisabilityCertificationApplicationService } from '../src/modules/apps/miniapp/disability-certification/disability-certification.application-service';
@@ -55,6 +56,14 @@ async function runProviderSwitchContract() {
       }),
     /Disability certification Prisma delegates are incomplete/,
   );
+  assert.throws(
+    () =>
+      createDisabilityCertificationRepositoryProviderForMode(createPrismaDouble(), {
+        NUNYI_API_PERSISTENCE_MODE: 'invalid',
+        DATABASE_URL: 'postgresql://nuanyi:nuanyi@localhost:5432/nuanyi',
+      }),
+    /Unsupported NUNYI_API_PERSISTENCE_MODE: invalid/,
+  );
 }
 
 async function runRuntimePrismaSmokeContract() {
@@ -87,6 +96,16 @@ async function runRuntimePrismaSmokeContract() {
   );
   assert.equal(reviewed.auditTask.status, AuditStatus.Approved);
 
+  await assert.rejects(
+    () =>
+      admin.review(
+        submitted.certification.auditTaskId ?? '',
+        { accountId: 'admin-runtime-1' },
+        { result: 'rejected', rejectReason: '重复审核' },
+      ),
+    ConflictException,
+  );
+
   const logs = await admin.getLogs(submitted.certification.auditTaskId ?? '', { page: 1, pageSize: 10 });
   assert.equal(logs.logs.some((entry) => entry.operation === '平台审核通过'), true);
   assert.equal(JSON.stringify(logs).includes('330106199001011234'), false);
@@ -101,6 +120,12 @@ async function runDevSeedSmokeContract() {
     true,
   );
   assert.equal(shouldSeedDisabilityCertificationPrismaDevRecords({}), false);
+
+  const unseededProvider = createDisabilityCertificationRepositoryProviderForMode(createPrismaDouble(), {
+    NUNYI_API_PERSISTENCE_MODE: 'auto',
+    DATABASE_URL: 'postgresql://nuanyi:nuanyi@localhost:5432/nuanyi',
+  });
+  assert.equal(await unseededProvider.repository.findById('disability-certification-audit-dev-pending'), null);
 
   const provider = createDisabilityCertificationRepositoryProviderForMode(createPrismaDouble(), {
     NUNYI_API_PERSISTENCE_MODE: 'auto',

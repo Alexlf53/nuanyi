@@ -14,8 +14,83 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
-| 当前任务 | API-DISABILITY-CERTIFICATION-RUNTIME-PRISMA-SWITCH-01 / SEED-SMOKE-01 |
-| 任务状态 | 已完成残疾证认证 runtime provider 切 Prisma、dev seed/smoke seam 与 contract 测试；等待老梁合入后重启 API 3001 |
+| 当前任务 | API-DISABILITY-CERTIFICATION-PRODUCTION-GUARD-01 / SMOKE-DOC-01 / HEALTH-STARTUP-REGRESSION-01 |
+| 任务状态 | 已完成残疾证认证生产边界 guard、dev smoke 文档与 health/startup 回归守卫；等待老梁合入后重启 API 3001 |
+
+## 本轮交接：残疾证认证生产边界守卫与 smoke 文档（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`fix/api-disability-certification-production-guard-20260703`
+- 基线：本地 `main=e81c111`，已包含 `de77a8a feat(api): switch disability certification to prisma runtime`
+
+公共底座判断：本轮不新增审核状态、DTO、权限、日志类型或页面流程，只给残疾证认证 runtime Prisma 切换补生产边界 guard、dev smoke 文档和 health/startup 回归测试。继续复用 `AuditType.DisabilityCertificate` 与 `AuditStatus.PlatformPending/Approved/Rejected`；`not_submitted` 仍仅为小程序 current view 态，不写入 DB/schema/history/log。未改企业端/平台端/小程序页面，未改 Prisma schema/migration，未接真实 OSS/RBAC/session/foundation audit-log，未批量删除文件，未推送。
+
+### 本轮改动
+
+新增生产边界 guard：
+
+- `apps/api/test/disability-certification-production-guard.test.ts`
+  - 锁住 dev seed 必须显式 `NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION=1` 才开启。
+  - 锁住 seed 只在 `decision.provider === 'prisma'` 时执行。
+  - 锁住 Prisma runtime mapper 不返回 `storageRef/storageProvider` 等私有存储字段。
+  - 锁住 `not_submitted` 只出现在小程序 current view，schema/migration 不包含该值。
+  - 锁住 production Prisma runtime source 不包含 `oss://`、`signature=`、`secret=` 等敏感 URL/密钥痕迹。
+  - 锁住 diagnostics collect 失败时 `/health` 旧字段仍保持 HTTP 层可返回的兼容结果。
+
+增强 runtime Prisma contract：
+
+- `apps/api/test/disability-certification-runtime-prisma-contract.test.ts`
+  - 覆盖非法 `NUNYI_API_PERSISTENCE_MODE` 返回稳定启动错误。
+  - 覆盖默认不 seed：未显式开关时找不到 `disability-certification-audit-dev-pending`。
+  - 覆盖审核通过后重复审核返回 `ConflictException`，保证通过/驳回只允许 pending 态。
+
+新增 smoke 文档：
+
+- `docs/tasks/api/disability-certification-smoke.md`
+  - 记录主仓重启后验证 `GET current`、admin tasks/detail、review、logs、status-history 的 headers、路径和预期。
+  - 明确 `NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION=1` 默认关闭，dev/test smoke 才开启。
+  - 明确材料响应不返回 object key、signed URL、secret、内部存储路径。
+
+API test runner：
+
+- `apps/api/package.json` 将 production guard 纳入 `pnpm --filter @nuanyi/api test`。
+
+### 本轮验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-runtime-prisma-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+### 服务状态
+
+本轮只改 API 测试、dev smoke 文档和 test runner；未改 runtime 代码。但由于上一刀 runtime provider 已合入且本轮交接用于主仓验收，老梁合入后仍建议重启 API 3001，并验证：
+
+- `GET http://127.0.0.1:3001/api/v1/health`
+- `GET http://127.0.0.1:3001/api/v1/miniapp/disability-certification/current`
+- `GET http://127.0.0.1:3001/api/v1/admin/disability-certification-audit-tasks`
+
+如要验证 seed smoke，需显式设置 `NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION=1` 后重启 API；生产/默认环境不要开启。
+
+### 风险 / 后续生产化债
+
+1. 本轮未接真实 RBAC/session/foundation audit-log；仍沿用临时 header 和领域内 history/log。
+2. 本轮未接真实 OSS 文件服务；继续只返回材料元数据和安全 URL。
+3. 本轮未执行真实数据库 `migrate deploy`；依赖前序残疾证 Prisma migration 已按主仓策略应用。
+4. 与简历 `disabilityInfo.disabilityAuthStatus` 的联动仍未写入，后续简历集成刀处理。
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `fix/api-disability-certification-production-guard-20260703` 且无未提交文件。
 
 ## 本轮交接：残疾证认证 runtime Prisma 切换与 dev smoke seam（2026-07-03）
 
