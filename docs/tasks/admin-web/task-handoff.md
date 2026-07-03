@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 13:30 CST
+更新日期：2026-07-03 13:50 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,77 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端组件化小分支：审核抽屉底部操作区 |
-| 当前任务 | ADMIN-AUDIT-DRAWER-COMPONENT-01 / ADMIN-AUDIT-DRAWER-GUARD-01 / ADMIN-AUDIT-DRAWER-HANDOFF-01 |
-| 任务状态 | 已提交，commit `2f88856`，等待老梁合入 |
+| 当前主线 | 平台端组件化小分支：Tab 数量统计与表格操作行 |
+| 当前任务 | ADMIN-TAB-COUNT-COMPONENT-01 / ADMIN-TABLE-ACTION-ROW-COMPONENT-01 / ADMIN-TAB-ACTION-GUARD-HANDOFF-01 |
+| 任务状态 | 已完成代码、guard、handoff、验证和 3003 重启探活，待提交 |
+
+## ADMIN-TAB-COUNT-COMPONENT-01 / ADMIN-TABLE-ACTION-ROW-COMPONENT-01 / ADMIN-TAB-ACTION-GUARD-HANDOFF-01
+
+任务：抽/完善平台端统一 tab count 组件和表格操作按钮壳，优先覆盖企业入驻审核、职位发布审核、残疾证审核、简历匹配线索池。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+本轮改动：
+
+1. Tab 数量统计组件化：
+   - `apps/admin-web/src/features/platform-pages/shared/admin-tabs.tsx` 新增 `AdminTabCountLabel`，统一“名称 + 数量”渲染。
+   - 新增 `buildCountedAdminTabItems(items, counts)`，把 `withAdminTabCounts()` + `buildAdminTabItems()` 的组合收敛成单一入口。
+   - 已接页面：`/audit/job-postings`、`/audit/disability-certifications`、`/leads`。
+   - `/audit/company-onboarding` 已经使用 `AdminStatusTabs`，内部消费同一个 `AdminTabCountLabel`，样式和选中态规则保持统一。
+2. 表格操作行组件化：
+   - `apps/admin-web/src/features/platform-pages/shared/admin-table-action-row.tsx` 新增 `AdminTableActionButton`。
+   - `AdminTableActionButton` 只负责无 icon link 按钮、`danger/loading/disabled/onClick` 渲染，不接管业务权限/状态判断。
+   - 已接页面/组件：`CompanyAuditTable`、`JobAuditTable`、`DisabilityCertificationAuditPage` 表格操作列、`LeadPoolActionRenderer`。
+   - 企业入驻审核表格中的“查看”仍保留为 Next `Link`，因为它是详情路由跳转，不属于按钮 action；其余操作按钮走 `AdminTableActionButton`。
+3. Guard：
+   - `admin-tabs.typecheck.ts` 覆盖 `AdminTabCountLabel`、`buildCountedAdminTabItems`、`AdminTableActionButton`，禁止已接页面回退到各自嵌套组合或散写按钮。
+   - `admin-global-ui.typecheck.ts` 补强 tab/action 组件入口，要求三审核和线索池操作源使用 `AdminTableActionButton`，继续禁止 icon action。
+   - `lead-pool.typecheck.ts` 改为守住线索池使用 `buildCountedAdminTabItems` 和 `AdminTableActionButton`。
+   - `admin-acceptance-guard.typecheck.ts` 同步当前审核壳边界：`actions` 已由 `AuditReviewFooter` 抽为可复用，并把三审核 + 线索 action row 纳入统一 guard。
+   - 既有材料安全元数据、审核 footer `AuditReviewFooter`、搜索区 `SearchCard` 守卫保持不回退。
+
+未接/不改范围：
+
+1. `/settings/roles`、`/settings/logs`、`/settings/configs`、`/risk` 仍使用 `AdminTableActionRow`，未显式迁移 `AdminTableActionButton`；本轮按任务边界优先三审核页 + 线索池，设置/风控可在后续小分支渐进替换。
+2. Dashboard 的待办表格仍使用 `AdminTableActionRow`，不属于本轮审核/线索优先迁移范围。
+3. 不改 tab 数据来源、API adapter、审核/线索状态枚举、查询参数或 action payload。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和 guard，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`27052`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. 探活方式：Node 内置 `fetch` 读取 HTTP 状态。
+7. `/dashboard` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/audit/job-postings` HTTP 200：通过。
+10. `/audit/disability-certifications` HTTP 200：通过。
+11. `/leads` HTTP 200：通过。
+12. `/settings/configs` HTTP 200：通过。
+
+风险/说明：
+
+1. 本轮是 UI 壳组件化，不改变业务状态、查询条件、API adapter 或 action payload。
+2. 设置页/风控页/Dashboard 的操作按钮可作为下一轮轻量收敛；当前仍受 `AdminTableActionRow` 和全局无 icon guard 保护。
+3. 下一步建议：`ADMIN-SETTINGS-RISK-ACTION-BUTTON-ADOPTION-01` 或继续抽 `SafeMaterialPreview`，等待 API 文件访问契约后再启用真实材料预览。
+
+Git 状态：本轮改动待提交；提交后保持分支 clean，等待合入主线。
 
 ## ADMIN-AUDIT-DRAWER-COMPONENT-01 / ADMIN-AUDIT-DRAWER-GUARD-01 / ADMIN-AUDIT-DRAWER-HANDOFF-01
 

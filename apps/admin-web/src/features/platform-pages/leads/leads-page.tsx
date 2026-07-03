@@ -4,7 +4,7 @@ import { SearchOutlined } from '@ant-design/icons';
 import { Button, Card, Empty, Form, Input, Select, Space, Table, Tabs, message } from 'antd';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
-import { buildAdminTabItems, withAdminTabCounts, type AdminTabCountMap } from '../shared/admin-tabs';
+import { buildCountedAdminTabItems, type AdminTabCountMap } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
 import { SearchCard } from '../shared/filter-card';
 import {
@@ -309,7 +309,7 @@ export function LeadsPage() {
       <Card className="admin-page-fill">
         <Tabs
           activeKey={activeStatusTab}
-          items={buildAdminTabItems(withAdminTabCounts(leadStatusTabItems, tabCounts))}
+          items={buildCountedAdminTabItems(leadStatusTabItems, tabCounts)}
           onChange={handleStatusTabChange}
         />
         <Table

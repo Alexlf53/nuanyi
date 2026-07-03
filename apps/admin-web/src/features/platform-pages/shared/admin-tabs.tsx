@@ -19,7 +19,12 @@ export function withAdminTabCounts<TKey extends string>(
   }));
 }
 
-export function renderAdminTabLabel(label: string, count?: number) {
+type AdminTabCountLabelProps = {
+  count?: number;
+  label: string;
+};
+
+export function AdminTabCountLabel({ label, count }: AdminTabCountLabelProps) {
   return (
     <span className="admin-tab-label">
       <span>{label}</span>
@@ -28,11 +33,22 @@ export function renderAdminTabLabel(label: string, count?: number) {
   );
 }
 
+export function renderAdminTabLabel(label: string, count?: number) {
+  return <AdminTabCountLabel label={label} count={count} />;
+}
+
 export function buildAdminTabItems<TKey extends string>(items: Array<AdminTabItem<TKey>>): NonNullable<TabsProps['items']> {
   return items.map((item) => ({
     key: item.key,
     label: renderAdminTabLabel(item.label, item.count),
   }));
+}
+
+export function buildCountedAdminTabItems<TKey extends string>(
+  items: Array<Omit<AdminTabItem<TKey>, 'count'>>,
+  counts: AdminTabCountMap<TKey>,
+): NonNullable<TabsProps['items']> {
+  return buildAdminTabItems(withAdminTabCounts(items, counts));
 }
 
 type AdminStatusTabsProps<TKey extends string> = {
