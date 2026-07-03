@@ -14,7 +14,7 @@ import {
   CompanyOnboardingSteps,
   SubmitSuccessResult,
 } from './company/status-steps-card';
-import { useCompanyOnboardingFlow } from './company/use-company-onboarding-mock-flow';
+import { useCompanyOnboardingFlow } from './company/use-company-onboarding-flow';
 
 export function CompanyProfileBoard({ session }: { session: EnterpriseSession }) {
   const [form] = Form.useForm<CompanyOnboardingFormValues>();
