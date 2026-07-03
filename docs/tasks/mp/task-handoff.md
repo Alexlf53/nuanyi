@@ -14,15 +14,15 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `fix/mp-disability-certification-acceptance-ux-20260703` |
-| 当前主线 | 小程序残疾人认证验收 UX 收口 |
-| 当前任务 | `MP-DISABILITY-CERTIFICATION-ACCEPTANCE-UX-01` |
-| 任务状态 | 已完成：基于 `da255c2 feat(mp): wire disability certification api` 新建队列 A 分支；只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；残疾人认证页四态卡片补齐主/次动作文案，`not_submitted/platform_pending/approved/rejected` 都有中文标题、说明和可点动作；真实可做的动作只刷新 current API，缺材料上传能力的动作只提示“请等待材料上传能力接入/重新提交待材料上传能力接入”；loading/error/empty 继续用中文说明；增强 guard 锁住状态动作来自 mapper、页面不直连 API、不展示平台内部字段/object key/签名 URL/线索池状态/no_show/爽约；完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `test/mp-resume-application-regression-guard-20260703` |
+| 当前主线 | 简历/投递/面试冻结回归守卫加固 |
+| 当前任务 | `MP-RESUME-APPLICATION-REGRESSION-GUARD-02` |
+| 任务状态 | 已完成：基于队列 A 提交 `2444299` 新建队列 B 分支；只改 `apps/mp/scripts` 和本 handoff，未改运行时代码/API/shared-kernel/企业端/平台端/Prisma/根依赖；增强简历编辑 guard，锁住底部吸底 action bar 必须 fixed、safe-area aware、内容区保留 `144rpx + safe-area` 底部 padding、保存按钮保持全宽单行；增强投递/面试 guard，锁住接受/拒绝只在 `pending_confirmation` block 内展示，提交中必须禁用，页面 handler 必须阻断非待确认或重复提交；继续守住投递记录/详情不展示平台线索池四态、不出现 no_show/爽约；完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序残疾人认证真实 current API 下的验收 UX 收口；页面不直连 API，不上传材料，不伪造审核状态，不新增/删除共享状态枚举。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做简历/投递/面试冻结回归 source guard 加固；页面不直连 API，不上传材料，不伪造审核状态，不新增/删除共享状态枚举。
 
 小程序后续继续遵守：
 
@@ -33,6 +33,81 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-RESUME-APPLICATION-REGRESSION-GUARD-02 简历/投递/面试冻结回归守卫
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+在队列 A `2444299 fix(mp): polish disability certification acceptance ux` 后，从该提交新建分支 `test/mp-resume-application-regression-guard-20260703`，加固简历、投递、面试流程冻结回归守卫，防止残疾认证接入时带来样式或状态串线。
+
+边界：
+
+1. 只改 `apps/mp/scripts` 和本 handoff。
+2. 不改运行时页面/组件/adapter。
+3. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖。
+
+### 2. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-resume-edit-ux-source.ts`
+   - 新增 guard：简历编辑底部 action bar 必须 `position: fixed`、`bottom: 0` 并处理 `safe-area-inset-bottom`。
+   - 新增 guard：内容区必须保留 `calc(144rpx + env(safe-area-inset-bottom))` 底部 padding，避免按钮遮挡字段。
+   - 新增 guard：保存按钮保持全宽单行布局。
+2. `apps/mp/scripts/verify-miniapp-application-record-source.ts`
+   - 新增 guard：投递详情接受/拒绝按钮只能出现在 `pending_confirmation` block 内。
+   - 新增 guard：提交中按钮必须禁用。
+   - 新增 guard：页面 handler 必须阻断非待确认状态或重复提交。
+3. `apps/mp/scripts/verify-miniapp-interview-actions-source.ts`
+   - 新增 guard：面试动作组件只在待确认状态展示 accept/reject 动作。
+   - 新增 guard：提交中必须保留重复点击禁用态。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+`build` / `build:mp-weixin` 仍有 uni 统计 2.0 和 Sass legacy JS API deprecation warning，未阻断。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 10:50:44 CST
+```
+
+### 4. 风险和后续
+
+P0 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. 本轮是 source guard 加固，未做真机截图。
+2. 后续若简历编辑页动作区改成多按钮，需要同步更新 guard，避免误判。
 
 ## MP-DISABILITY-CERTIFICATION-ACCEPTANCE-UX-01 残疾人认证验收 UX 收口
 
