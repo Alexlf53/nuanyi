@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 13:50 CST
+更新日期：2026-07-03 14:04 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,76 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端组件化小分支：Tab 数量统计与表格操作行 |
-| 当前任务 | ADMIN-TAB-COUNT-COMPONENT-01 / ADMIN-TABLE-ACTION-ROW-COMPONENT-01 / ADMIN-TAB-ACTION-GUARD-HANDOFF-01 |
-| 任务状态 | 已提交 `a4810aa`，worktree clean，等待老梁合入 main |
+| 当前主线 | 平台端组件化小分支：设置/风控/Dashboard 操作按钮收敛 |
+| 当前任务 | ADMIN-SETTINGS-RISK-ACTION-BUTTON-ADOPTION-01 / ADMIN-ACTION-BUTTON-GUARD-02 / ADMIN-ACTION-BUTTON-HANDOFF-01 |
+| 任务状态 | 已提交 `7f3d496`，worktree clean，等待老梁合入 main |
+
+## ADMIN-SETTINGS-RISK-ACTION-BUTTON-ADOPTION-01 / ADMIN-ACTION-BUTTON-GUARD-02 / ADMIN-ACTION-BUTTON-HANDOFF-01
+
+任务：继续平台端表格操作按钮统一组件化，把设置页、风控页和 Dashboard 待办表格中仍散写的 table action link button 收敛到 `AdminTableActionRow` + `AdminTableActionButton`。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+本轮改动：
+
+1. 表格操作按钮迁移：
+   - `/dashboard` 今日平台待办表格“处理”改用 `AdminTableActionButton`。
+   - `/risk` 风险事件表格“查看”改用 `AdminTableActionButton disabled`，保留风控 pending shell 和不可操作语义。
+   - `/settings/roles` 角色列表“查看 / 配置”改用 `AdminTableActionButton`。
+   - `/settings/logs` 日志列表“查看详情”改用 `AdminTableActionButton`。
+   - `/settings/configs` 配置列表“查看 / 配置”改用 `AdminTableActionButton`。
+2. 边界保持：
+   - `AdminTableActionButton` 仍只负责无 icon link 按钮和 `danger/loading/disabled/onClick` 渲染，不接管业务权限、状态判断或 action payload。
+   - 页面顶部工具栏、搜索区按钮继续允许 icon；本轮只约束表格操作列。
+   - Dashboard Card 右上角“查看全部”属于 card extra 导航入口，不是表格操作列，本轮不迁移。
+3. Guard：
+   - `admin-global-ui.typecheck.ts` 增强为解析 `AdminTableActionRow` 片段，只禁止表格操作行内散写 AntD link Button 或 icon，避免误伤搜索/工具栏 icon。
+   - `admin-global-ui.typecheck.ts` 显式覆盖 Dashboard、风控、设置三页与既有三审核/线索操作源，要求已接页面使用 `AdminTableActionButton`。
+   - `admin-leads-risk-settings.typecheck.ts` 要求 `/risk`、`/settings/roles`、`/settings/logs`、`/settings/configs` 均使用 `AdminTableActionRow` + `AdminTableActionButton`。
+   - 既有 `SearchCard`、`AuditReviewFooter`、`AdminTabCountLabel` 守卫不回退。
+
+未接/不改范围：
+
+1. `/dashboard` Card extra “查看全部”是卡片导航入口，不属于表格 action；保持 AntD link Button。
+2. 搜索按钮、刷新按钮、导出按钮、新建/配置工具按钮允许 icon，本轮 guard 已按“表格操作按钮禁止 icon”精确约束。
+3. 不改查询参数、业务状态、权限判断、API adapter 或 action payload。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和 guard，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`93430`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. 探活方式：Node 内置 `fetch` 读取 HTTP 状态。
+7. `/dashboard` HTTP 200：通过。
+8. `/risk` HTTP 200：通过。
+9. `/settings/roles` HTTP 200：通过。
+10. `/settings/logs` HTTP 200：通过。
+11. `/settings/configs` HTTP 200：通过。
+12. `/leads` HTTP 200：通过。
+
+风险/说明：
+
+1. 本轮为 UI 壳组件化收敛，不改变业务状态、权限、API adapter 或表格数据。
+2. 已接页面：`/dashboard`、`/risk`、`/settings/roles`、`/settings/logs`、`/settings/configs`。
+3. 下一步建议：继续抽 `SafeMaterialPreview`，或复查非列表入口的卡片/详情页导航按钮是否需要单独建立导航按钮规范。
+
+Git 状态：分支 clean，已提交 `7f3d496`，不 push，等待合入主线。
 
 ## ADMIN-TAB-COUNT-COMPONENT-01 / ADMIN-TABLE-ACTION-ROW-COMPONENT-01 / ADMIN-TAB-ACTION-GUARD-HANDOFF-01
 

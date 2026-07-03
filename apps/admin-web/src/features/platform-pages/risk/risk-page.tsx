@@ -5,7 +5,7 @@ import { Button, Card, Col, Form, Input, Row, Select, Space, Table, Tabs, Tag, T
 import type { ColumnsType } from 'antd/es/table';
 import { useMemo, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
-import { AdminTableActionRow } from '../shared/admin-table-action-row';
+import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
 import { buildAdminTabItems } from '../shared/admin-tabs';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
@@ -55,9 +55,7 @@ const riskColumns: ColumnsType<RiskRow> = [
     key: 'action',
     render: () => (
       <AdminTableActionRow>
-        <Button type="link" disabled>
-          查看
-        </Button>
+        <AdminTableActionButton disabled>查看</AdminTableActionButton>
       </AdminTableActionRow>
     ),
   },
