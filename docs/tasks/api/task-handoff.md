@@ -14,8 +14,118 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
-| 当前任务 | API-DISABILITY-CERTIFICATION-ACCEPTANCE-CONTRACT-02 / PAGINATION-COUNT-01 / OBSERVABILITY-SEAM-01 |
-| 任务状态 | 已完成残疾证认证验收级 contract 补强、平台列表统计/筛选契约和审核日志/状态历史观测字段；等待老梁合入后重启 API 3001 |
+| 当前任务 | API-DISABILITY-CERTIFICATION-SMOKE-RUNNER-01 / ERROR-SHAPE-FREEZE-01 / HANDOFF-AND-DEBT-REGISTER-01 |
+| 任务状态 | 已完成残疾证认证 smoke helper、错误 shape 冻结和剩余债务登记；等待老梁合入后按需重启 API 3001 |
+
+## 本轮交接：残疾证认证 smoke runner、错误 shape 与债务登记（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`fix/api-disability-certification-smoke-health-final-20260703`
+- 基线：本地 `main=39bb988`，已包含 `42851ad test(api): strengthen disability certification acceptance contracts` 的主线集成
+
+公共底座判断：本轮不新增审核状态、权限、DTO 状态机或页面流程。继续复用 `AuditType.DisabilityCertificate` 与 `AuditStatus.PlatformPending/Approved/Rejected`；`not_submitted` 仍只作为小程序 current view 态，不进入 DB/schema/history/log。未改企业端、平台端、小程序页面，未改 Prisma schema/migration，未接真实 OSS/RBAC/session/foundation audit-log，未批量删除文件，未推送。
+
+### 本轮改动
+
+Smoke runner：
+
+- 新增 `apps/api/scripts/disability-certification-smoke.ts`
+  - 默认只读 smoke：`health`、小程序 pending/approved current、平台 tasks、detail、logs、status-history。
+  - 审核写动作必须显式 `--review` 才会执行；默认不会发起 `POST reviews`，避免误改生产/验收数据。
+  - 支持 env 覆盖：
+    - `NUNYI_API_SMOKE_BASE_URL`
+    - `NUNYI_API_SMOKE_PENDING_USER_ID`
+    - `NUNYI_API_SMOKE_APPROVED_USER_ID`
+    - `NUNYI_API_SMOKE_ADMIN_ACCOUNT_ID`
+    - `NUNYI_API_SMOKE_AUDIT_TASK_ID`
+  - smoke 响应 guard 会检查 object key、storageRef、signature、secret、`oss://` 等敏感字段不泄露。
+- 更新 `docs/tasks/api/disability-certification-smoke.md`
+  - 写清执行命令、默认只读、`--review` 风险边界和 dev/test seed 前置。
+- 新增 `apps/api/test/disability-certification-smoke-runner-contract.test.ts`
+  - 锁住 runner 默认不包含 POST。
+  - 锁住 `--review` 才包含审核写动作。
+  - 锁住 smoke 文档引用 runner 命令和只读默认。
+
+错误 shape 冻结：
+
+- 新增 `apps/api/src/modules/apps/disability-certification-error-response.ts`
+  - 残疾证认证领域错误统一输出 `{ success:false, error:{ code, message } }`。
+  - 400/404/409 分别映射到 Nest `BadRequestException/NotFoundException/ConflictException`，但 response body 为统一 API error shape。
+- 更新 `apps/api/src/modules/apps/disability-certification-error.mapper.ts`
+  - `InvalidQuery/InvalidReviewResult/InvalidSubmission/RejectReasonRequired` -> 400。
+  - `AuditTaskNotFound` -> 404。
+  - `SubmissionConflict/TerminalAuditTask` -> 409。
+- 新增 `apps/api/test/disability-certification-error-shape-contract.test.ts`
+  - 覆盖 miniapp/admin 400/404/409。
+  - 覆盖错误 body 不泄露证件号、object key、storageRef、signature、secret、`oss://`。
+
+API test runner：
+
+- `apps/api/package.json` 纳入新增 error-shape 和 smoke-runner contract。
+
+### Smoke 使用
+
+只读 smoke：
+
+```bash
+pnpm --filter @nuanyi/api exec tsx scripts/disability-certification-smoke.ts
+```
+
+审核写动作 smoke：
+
+```bash
+pnpm --filter @nuanyi/api exec tsx scripts/disability-certification-smoke.ts --review
+```
+
+`--review` 只允许对 dev/test seed 或明确验收数据使用。若需要 seed，仍必须显式设置 `NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION=1` 后重启 API；生产默认不要开启 seed。
+
+### P0 阻断与生产化债务
+
+P0 阻断：
+
+- 暂未发现阻断切残疾证认证联调/验收的 API P0。当前 API 已具备小程序 current/submissions、平台 tasks/detail/review/logs/status-history、Prisma runtime、smoke runner、错误 shape guard。
+
+生产化债务：
+
+1. 真实 RBAC/session：当前仍使用临时 header；后续需接统一平台 session、求职者 session 与权限码。
+2. OSS/安全 URL：当前只返回展示 URL/元数据，不接真实对象存储签名；后续需接安全 URL 生成与过期策略，且继续禁止 object key/secret 泄露。
+3. Foundation audit-log：当前仍是残疾证领域内 status history/operation log seam；后续迁移到公共 audit-log，同时保持现有 DTO 兼容。
+4. Prisma count 优化：平台列表 `statusCounts` 当前仍是 repository 读出后 domain 统计；大数据量需下推 Prisma count/groupBy。
+5. 简历联动：残疾证认证通过/驳回与简历 `disabilityInfo.disabilityAuthStatus` 的同步仍待简历集成刀处理。
+
+### 本轮验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-error-shape-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-smoke-runner-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-miniapp-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-audit-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-acceptance-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本轮未触碰 shared-kernel，故不跑 shared-kernel 三件套。
+
+### 服务状态
+
+本轮新增 API smoke helper、错误响应 helper，并修改残疾证认证错误 mapper/test runner。隔离 worktree 未重启主测 API 3001；老梁合入 main 后建议重启 API 3001，并验证：
+
+- `GET http://127.0.0.1:3001/api/v1/health`
+- 只读 smoke helper：`pnpm --filter @nuanyi/api exec tsx scripts/disability-certification-smoke.ts`
+
+如需要验证审核写动作，先确认使用 dev/test seed，再运行带 `--review` 的 smoke helper。
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `fix/api-disability-certification-smoke-health-final-20260703` 且无未提交文件。
 
 ## 本轮交接：残疾证认证验收合同、分页统计与观测 seam（2026-07-03）
 
