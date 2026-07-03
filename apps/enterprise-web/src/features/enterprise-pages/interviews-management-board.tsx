@@ -4,14 +4,12 @@ import type { EnterpriseSession } from '@nuanyi/shared-kernel';
 import {
   CalendarOutlined,
   PlusOutlined,
-  ReloadOutlined,
 } from '@ant-design/icons';
 import {
   Button,
   Card,
   Col,
   Drawer,
-  Empty,
   Flex,
   Form,
   Row,
@@ -48,8 +46,10 @@ import {
   renderInterviewSummaryCards,
   renderInterviewTableEmpty,
 } from './interviews/interviews-management-board.config';
+import { InterviewAgendaPanel } from './interviews/interview-agenda-panel';
 import { buildInterviewActionStateKey } from './interviews/interview-action-row';
 import { InterviewDetailSections } from './interviews/interview-detail-sections';
+import { InterviewDetailStateShell } from './interviews/interview-detail-state-shell';
 import { InterviewStatusPanel } from './interviews/interview-status-panel';
 import { InterviewTimelinePanel } from './interviews/interview-timeline-panel';
 import { PageSection } from './page-section';
@@ -299,23 +299,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
 
           <Col xs={24} xl={6}>
             <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-              <Card title="今日日程">
-                <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-                  {todayAgenda.map((record) => {
-                    return (
-                      <Flex key={record.interviewId} justify="space-between" align="center" gap={12}>
-                        <Typography.Text>
-                          {record.scheduledAt.slice(11, 16)} {record.jobTitle}
-                        </Typography.Text>
-                        <InterviewStatusPanel status={record.status} variant="compact" />
-                      </Flex>
-                    );
-                  })}
-                  {!todayAgenda.length ? (
-                    <Typography.Text type="secondary">今日暂无面试安排</Typography.Text>
-                  ) : null}
-                </Space>
-              </Card>
+              <InterviewAgendaPanel records={todayAgenda} />
 
               <Card title="最近动态">
                 <InterviewTimelinePanel items={interviewRecentTimelineItems} />
@@ -342,40 +326,34 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
           setDetailErrorMessage(undefined);
         }}
       >
-        {detailLoading ? (
-          <Typography.Text type="secondary">面试详情加载中...</Typography.Text>
-        ) : detailErrorMessage ? (
-          <Empty description={detailErrorMessage} image={Empty.PRESENTED_IMAGE_SIMPLE}>
-            <Button
-              icon={<ReloadOutlined />}
-              onClick={() => void (activeInterviewId
-                ? openDetailDrawer(activeInterviewId)
-                : refreshInterviewsAndDetail())}
-            >
-              重试加载
-            </Button>
-          </Empty>
-        ) : detailInterview ? (
-          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <InterviewDetailSections
-              detail={detailInterview}
-              fieldGapPolicy={fieldGapPolicy}
-              reinviteFormGapPolicy={reinviteFormGapPolicy}
-            />
+        <InterviewDetailStateShell
+          loading={detailLoading}
+          errorMessage={detailErrorMessage}
+          emptyMessage={detailInterview ? undefined : '暂无面试详情'}
+          onRetry={() => void (activeInterviewId
+            ? openDetailDrawer(activeInterviewId)
+            : refreshInterviewsAndDetail())}
+        >
+          {detailInterview ? (
+            <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+              <InterviewDetailSections
+                detail={detailInterview}
+                fieldGapPolicy={fieldGapPolicy}
+                reinviteFormGapPolicy={reinviteFormGapPolicy}
+              />
 
-            <div className="enterprise-delivery-drawer-actions">
-              <Button onClick={() => setDetailOpen(false)}>关闭</Button>
-              {renderInterviewActionButtons({
-                status: detailInterview.status,
-                interviewId: detailInterview.interviewId,
-                runningActionKey,
-                onExecute: handleInterviewAction,
-              })}
-            </div>
-          </Space>
-        ) : (
-          <Empty description="暂无面试详情" />
-        )}
+              <div className="enterprise-delivery-drawer-actions">
+                <Button onClick={() => setDetailOpen(false)}>关闭</Button>
+                {renderInterviewActionButtons({
+                  status: detailInterview.status,
+                  interviewId: detailInterview.interviewId,
+                  runningActionKey,
+                  onExecute: handleInterviewAction,
+                })}
+              </div>
+            </Space>
+          ) : null}
+        </InterviewDetailStateShell>
       </Drawer>
     </>
   );

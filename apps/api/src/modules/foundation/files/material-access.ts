@@ -25,6 +25,7 @@ export const MATERIAL_ACCESS_ROUTE_PROVIDER_DIAGNOSTIC: MaterialAccessRouteProvi
 export interface MaterialAccessDiagnostic {
   provider: MaterialAccessProvider;
   safeUrlProviderConfigured: boolean;
+  safeUrlProvider: 'unconfigured';
   controlledRouteConfigured: boolean;
   authorizationBoundary: 'session-seam-only';
   returnsPrivateStorageFields: false;
@@ -40,6 +41,7 @@ export function createMaterialAccessDiagnostic(input: {
     return {
       provider,
       safeUrlProviderConfigured: false,
+      safeUrlProvider: 'unconfigured',
       controlledRouteConfigured: false,
       authorizationBoundary: 'session-seam-only',
       returnsPrivateStorageFields: false,
@@ -50,6 +52,7 @@ export function createMaterialAccessDiagnostic(input: {
   return {
     provider,
     safeUrlProviderConfigured: false,
+    safeUrlProvider: 'unconfigured',
     controlledRouteConfigured: false,
     authorizationBoundary: 'session-seam-only',
     returnsPrivateStorageFields: false,

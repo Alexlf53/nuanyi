@@ -9,6 +9,8 @@ const files = {
   config: 'src/features/enterprise-pages/interviews/interviews-management-board.config.tsx',
   statusPanel: 'src/features/enterprise-pages/interviews/interview-status-panel.tsx',
   actionRow: 'src/features/enterprise-pages/interviews/interview-action-row.tsx',
+  agendaPanel: 'src/features/enterprise-pages/interviews/interview-agenda-panel.tsx',
+  detailStateShell: 'src/features/enterprise-pages/interviews/interview-detail-state-shell.tsx',
   detailSections: 'src/features/enterprise-pages/interviews/interview-detail-sections.tsx',
   timelinePanel: 'src/features/enterprise-pages/interviews/interview-timeline-panel.tsx',
   contract: 'src/features/enterprise-pages/interviews/interview-contract.ts',
@@ -34,6 +36,8 @@ for (const requiredToken of [
   'buildInterviewActionStateKey',
   'InterviewDetailSections',
   'InterviewTimelinePanel',
+  'InterviewAgendaPanel',
+  'InterviewDetailStateShell',
 ]) {
   if (!source.board.includes(requiredToken) && !source.config.includes(requiredToken)) {
     violations.push(`interview board/config must use component token "${requiredToken}".`);
@@ -91,6 +95,8 @@ for (const forbiddenToken of [
     ['interviews-management-board.config.tsx', source.config],
     ['interview-status-panel.tsx', source.statusPanel],
     ['interview-action-row.tsx', source.actionRow],
+    ['interview-agenda-panel.tsx', source.agendaPanel],
+    ['interview-detail-state-shell.tsx', source.detailStateShell],
     ['interview-detail-sections.tsx', source.detailSections],
     ['interview-timeline-panel.tsx', source.timelinePanel],
     ['interview-policy.ts', source.policy],
