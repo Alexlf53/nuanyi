@@ -177,7 +177,7 @@ export function normalizeDeliveryWorkYears(value: string | undefined): string {
 export function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto): DeliveryRecord {
   const applicationId = dto.applicationId;
   if (!applicationId) {
-    throw new Error('投递接口缺少 applicationId');
+    throw new Error('投递记录缺少必要信息');
   }
 
   const resumeSummary = dto.resumeSummary ?? {};
@@ -212,8 +212,8 @@ export function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto
     skills: [],
     educationSummary: normalizeDeliveryHighestEducation(resumeSummary.highestEducation),
     workSummary: normalizeDeliveryWorkYears(resumeSummary.workYears),
-    contactVisibilityNote: '联系方式按 API 授权脱敏展示。',
-    latestNote: '真实状态历史待详情接口返回后展示。',
+    contactVisibilityNote: '联系方式按授权脱敏展示。',
+    latestNote: '真实状态历史同步后展示。',
     statusNote: getDeliveryStatusNote(rawStatus),
   };
 }
@@ -245,7 +245,7 @@ export function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): D
     skills: experienceSummary?.skills ?? [],
     educationSummary,
     workSummary,
-    contactVisibilityNote: '联系方式按 API 授权脱敏展示；身份证号、残疾证号不进入企业端 view model。',
+    contactVisibilityNote: '联系方式按授权脱敏展示；敏感证件信息不进入企业端展示模型。',
     latestNote: latestHistory?.remark ?? '暂无最新备注。',
     statusNote: getDeliveryStatusNote(dto.status ?? ApplicationStatus.Submitted),
   };

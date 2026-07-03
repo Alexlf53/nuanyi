@@ -10,6 +10,18 @@ function runSourceBoundaryGuard() {
   const prismaRepositorySource = readWorkspaceFile(
     'apps/api/src/modules/domain/disability-certification/disability-certification.prisma-repository.ts',
   );
+  const prismaMapperSource = readWorkspaceFile(
+    'apps/api/src/modules/domain/disability-certification/disability-certification.prisma-mapper.ts',
+  );
+  const prismaWriteDataSource = readWorkspaceFile(
+    'apps/api/src/modules/domain/disability-certification/disability-certification.prisma-write-data.ts',
+  );
+  const prismaProviderSource = readWorkspaceFile(
+    'apps/api/src/modules/domain/disability-certification/disability-certification.prisma-provider.ts',
+  );
+  const devSeedSource = readWorkspaceFile(
+    'apps/api/src/modules/domain/disability-certification/disability-certification.dev-seed.ts',
+  );
   const sharedKernelContractsSource = readWorkspaceFile('packages/shared-kernel/src/contracts/index.ts');
   const domainModuleSource = readWorkspaceFile(
     'apps/api/src/modules/domain/disability-certification/disability-certification.module.ts',
@@ -54,9 +66,37 @@ function runSourceBoundaryGuard() {
   );
 
   assert.equal(
-    prismaRepositorySource.includes("NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION === '1'"),
+    devSeedSource.includes("NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION === '1'"),
     true,
     'Dev seed must be guarded by an explicit opt-in env flag',
+  );
+  assert.equal(
+    prismaRepositorySource.split('\n').length < 360,
+    true,
+    'Prisma repository facade should stay focused on database read/write orchestration',
+  );
+  for (const [name, source] of [
+    ['Prisma mapper', prismaMapperSource],
+    ['Prisma write data builder', prismaWriteDataSource],
+    ['Prisma provider', prismaProviderSource],
+    ['dev seed', devSeedSource],
+  ] as const) {
+    assert.equal(source.trim().length > 0, true, `${name} split file should exist`);
+  }
+  assert.equal(
+    prismaMapperSource.includes('mapPrismaDisabilityCertificationRowToTask'),
+    true,
+    'Prisma row-to-domain mapper should live outside the repository orchestration file',
+  );
+  assert.equal(
+    prismaWriteDataSource.includes('toApplicationCreateData'),
+    true,
+    'Prisma write data builders should live outside the repository orchestration file',
+  );
+  assert.equal(
+    prismaProviderSource.includes('resolveDisabilityCertificationPersistenceMode'),
+    true,
+    'Prisma provider selection and persistence mode should live outside the repository orchestration file',
   );
   assert.equal(
     domainModuleSource.includes("decision.provider === 'prisma' && shouldSeedDisabilityCertificationPrismaDevRecords()"),

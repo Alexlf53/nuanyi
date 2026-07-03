@@ -1,6 +1,6 @@
 # API 当前上下文快照
 
-更新日期：2026-07-01
+更新日期：2026-07-03
 
 用途：小习/API 会话恢复时优先读本文件。完整 `task-handoff.md` 只用于追溯历史任务流水。
 
@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `fdd568c docs(api): define resume field dictionary sync rule` 已合入本地 `main` |
-| 当前主线 | 简历、投递、线索池 API 契约底座 |
+| 当前有效提交 | `0b9b27c merge: enterprise certification readiness gate` 为本轮 API 分支基线 |
+| 当前主线 | 残疾人认证真实接入 API 公共契约、持久化与安全访问生产化前置 |
 
 ## 2. 硬规则
 
@@ -43,10 +43,11 @@
 
 ## 5. 当前风险 / 待办
 
-1. API 仍大量使用 in-memory/dev repository；Prisma 持久化、事务、状态历史、日志和权限仍需后续任务。
-2. session/RBAC 仍有临时 header 形态，生产前要接真实 session store 和权限。
-3. 简历保存和筛选 query 还缺结构化枚举 4xx 校验，可后续做 `API-ENUM-VALIDATION-01`。
-4. 企业端动作 `availableActions` 和合适/不合适/邀约真实写接口尚未正式收口到 shared-kernel/API。
+1. 残疾证认证 Prisma runtime 已接入，repository 已拆出 mapper/write-data/provider/dev-seed；后续 `API-DISABILITY-CERTIFICATION-PRISMA-QUERY-PUSHDOWN-01` 应把列表 where/skip/take/count/groupBy 下推到 Prisma。
+2. 残疾证材料访问仍是安全 seam：未接真实 OSS/safe URL provider，私有存储引用不得进入 app/domain/shared DTO。
+3. session/RBAC 仍有临时 header fallback，生产前要接真实 session store、权限映射和 data scope。
+4. foundation audit-log、真实 OSS 安全 URL、材料 ownership lookup、平台审核人 scope 仍是生产化债务。
+5. 简历保存和筛选 query 还缺结构化枚举 4xx 校验，可后续做 `API-ENUM-VALIDATION-01`。
 
 ## 6. 恢复阅读顺序
 

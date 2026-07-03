@@ -14,8 +14,111 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
-| 当前任务 | API-MATERIAL-ACCESS-SMOKE-01 / API-MATERIAL-ACCESS-ERROR-SHAPE-01 / API-MATERIAL-ACCESS-SMOKE-HANDOFF-01 |
-| 任务状态 | 已完成材料访问 health-safe diagnostics smoke、route 错误 shape contract 和 handoff；等待老梁合入 |
+| 当前任务 | API-DISABILITY-CERTIFICATION-PRISMA-REPOSITORY-SPLIT-01 |
+| 任务状态 | 已完成残疾证 Prisma repository 职责拆分、结构 guard 和 handoff；等待老梁合入 |
+
+## 本轮交接：残疾证 Prisma Repository 职责拆分（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`refactor/api-disability-certification-prisma-repository-split-20260703`
+- 基线：本地 `main=0b9b27c`，已包含企业端认证 readiness gate
+
+公共底座判断：本轮只做 API domain 内部 Prisma repository 结构拆分，不新增/修改 shared-kernel DTO、状态、权限码、Prisma schema、migration 或三端页面；不改变残疾人认证审核三态、不改变材料公开 DTO shape、不接真实 OSS/上传/密钥。
+
+### 本轮改动
+
+拆分前：
+
+- `apps/api/src/modules/domain/disability-certification/disability-certification.prisma-repository.ts` 约 829 行，混合 repository orchestration、Prisma row mapper、write data builder、provider/persistence mode、dev seed。
+
+拆分后：
+
+- `disability-certification.prisma-repository.ts`
+  - 当前 187 行。
+  - 只保留 `DisabilityCertificationPrismaRepository`、Prisma include/orderBy、兼容 re-export 和数据库读写 orchestration。
+- `disability-certification.prisma-mapper.ts`
+  - 承接 Prisma row-like types、row -> domain task mapper、status/history/log/date/action/source mapper。
+  - 继续保证材料 mapper 不输出 `storageRef/objectKey/bucket/signedUrl/secret/internalPath` 到 domain DTO。
+- `disability-certification.prisma-write-data.ts`
+  - 承接 application create/update、material create、latest history/log create data builders。
+- `disability-certification.prisma-provider.ts`
+  - 承接 Prisma client shape check、persistence mode 解析、provider decision、memory/prisma provider 选择。
+- `disability-certification.dev-seed.ts`
+  - 承接 dev seed 数据和 `NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION === '1'` 显式开关。
+
+兼容性：
+
+- 现有 `disability-certification.prisma-repository.ts` 仍 re-export 原 contract/test/module 使用的公开符号，包括 provider、seed、mapper、row-like type 和 `DISABILITY_CERTIFICATION_PRISMA_REPOSITORY` token。
+- `disability-certification.module.ts` 无需改 import surface，runtime provider 行为保持不变。
+
+### Guard 与行为不变证明
+
+- 更新 `apps/api/test/disability-certification-production-guard.test.ts`
+  - 锁住 repository facade 行数小于 360。
+  - 锁住 mapper/write-data/provider/dev-seed split files 存在。
+  - 锁住 mapper、write data、provider mode/dev seed 职责不回流到 repository orchestration 文件。
+- 继续通过：
+  - `disability-certification-prisma-contract.test.ts`：证明 list/find/submit/review 的 Prisma 调用顺序、include/orderBy、write data、mapper 安全字段行为不变。
+  - `disability-certification-runtime-prisma-contract.test.ts`：证明 provider switch、runtime submit/current/admin review/dev seed 行为不变。
+  - `disability-certification-production-guard.test.ts`：证明生产边界、安全字段、dev seed opt-in 和结构 guard 不回退。
+
+### 下一刀 Query Pushdown 建议
+
+当前 domain list 仍是 repository 全量 list 后在 domain service 内存过滤/分页/统计。建议下一刀独立做：
+
+- 任务名：`API-DISABILITY-CERTIFICATION-PRISMA-QUERY-PUSHDOWN-01`
+- 文件范围：
+  - `apps/api/src/modules/domain/disability-certification/disability-certification.repository.ts`
+  - `apps/api/src/modules/domain/disability-certification/disability-certification.prisma-repository.ts`
+  - `apps/api/src/modules/domain/disability-certification/disability-certification.domain-service.ts`
+  - 对应 Prisma contract/source guard
+- 输入/输出：
+  - 增加 repository 查询 port 草案，例如 keyword/type/level/date/status/page/pageSize。
+  - Prisma adapter 下推 where/skip/take/count/groupBy 或等价查询。
+  - 保持现有 admin list response shape、`statusCounts` 口径：先按 keyword/type/level/date 过滤统计，再按 status tab + pagination 返回 items。
+- 验证：
+  - disability certification acceptance/prisma/runtime contract
+  - pagination boundary contract
+  - API test/typecheck/lint/build
+
+### 本轮验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-prisma-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-runtime-prisma-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本轮未触碰 shared-kernel 源码，故不跑 shared-kernel 三件套。
+
+### 风险与服务状态
+
+P0 阻断：未发现。
+
+已知风险：
+
+- 本轮是结构拆分，公开 import surface 通过 re-export 保持兼容；后续如要直接改 import 到新文件，应单独做低风险清理。
+- Query pushdown 未在本刀落地，平台列表大数据量性能仍是后续 P1 优化点。
+- Dev seed 仍仅通过显式 env opt-in 开启，默认不污染生产逻辑。
+
+服务状态：
+
+- 本轮改 API runtime domain repository 文件组织，但不改变接口行为。老梁合入 main 后建议重启 API 3001，并验证：
+  - `GET http://127.0.0.1:3001/api/v1/health` HTTP 200。
+  - `GET http://127.0.0.1:3001/api/v1/admin/disability-certification-audit-tasks` HTTP 200。
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `refactor/api-disability-certification-prisma-repository-split-20260703` 且无未提交文件。
 
 ## 本轮交接：材料访问 Smoke 与错误形状冻结（2026-07-03）
 

@@ -1,72 +1,24 @@
 import type { ApplicationStatusTone, DisabilityCertificationPendingViewModel } from '@/types/models';
 import { createSafeDisabilityCertificationMaterialViews } from './disability-certification-upload-adapter';
+import { AuditStatus } from '../../../../packages/shared-kernel/src/status';
+import type {
+  MiniappDisabilityCertificationCurrentDto,
+  MiniappDisabilityCertificationStatus,
+  MiniappDisabilityCertificationStatusMetaDto,
+  MiniappDisabilityCertificationSubmissionResultDto
+} from '../../../../packages/shared-kernel/src/contracts';
 
-export type MiniappDisabilityCertificationStatus = 'not_submitted' | 'platform_pending' | 'approved' | 'rejected';
-
-export interface MiniappDisabilityCertificationStatusMetaDto {
-  value: MiniappDisabilityCertificationStatus;
-  label: string;
-  tone: 'default' | 'info' | 'success' | 'warning' | 'danger' | 'muted';
-  isTerminal: boolean;
-  description: string;
-}
-
-export interface MiniappDisabilityCertificationMaterialDto {
-  materialId: string;
-  fileName: string;
-  fileUrl: string;
-  mimeType?: string;
-  fileSize?: number;
-  uploadedAt: string;
-}
-
-export interface MiniappDisabilityCertificationStatusHistoryDto {
-  historyId: string;
-  fromStatus?: Exclude<MiniappDisabilityCertificationStatus, 'not_submitted'> | null;
-  toStatus: Exclude<MiniappDisabilityCertificationStatus, 'not_submitted'>;
-  operatorId?: string | null;
-  remark?: string | null;
-  createdAt: string;
-}
-
-export interface MiniappDisabilityCertificationCurrentDto {
-  status: MiniappDisabilityCertificationStatus;
-  statusMeta: MiniappDisabilityCertificationStatusMetaDto;
-  auditTaskId?: string | null;
-  applicationId?: string | null;
-  disabilityType?: string | null;
-  disabilityLevel?: string | null;
-  certificateNumberMasked?: string | null;
-  certificateValidFrom?: string | null;
-  certificateValidTo?: string | null;
-  materials: MiniappDisabilityCertificationMaterialDto[];
-  submittedAt?: string | null;
-  reviewedAt?: string | null;
-  rejectReason?: string | null;
-  latestUpdatedAt?: string | null;
-  statusHistory: MiniappDisabilityCertificationStatusHistoryDto[];
-}
-
-export interface SubmitMiniappDisabilityCertificationMaterialDto {
-  materialId?: string;
-  fileName: string;
-  fileUrl: string;
-  mimeType?: string;
-  fileSize?: number;
-}
-
-export interface SubmitMiniappDisabilityCertificationRequestDto {
-  disabilityType: string;
-  disabilityLevel?: string;
-  certificateNumber: string;
-  certificateValidFrom?: string | null;
-  certificateValidTo?: string | null;
-  materials: SubmitMiniappDisabilityCertificationMaterialDto[];
-}
-
-export interface MiniappDisabilityCertificationSubmissionResultDto {
-  certification: MiniappDisabilityCertificationCurrentDto;
-}
+export type {
+  DisabilityCertificationAuditStatusHistoryDto,
+  DisabilityCertificationMaterialDto,
+  DisabilityCertificationMaterialDto as MiniappDisabilityCertificationMaterialDto,
+  MiniappDisabilityCertificationCurrentDto,
+  MiniappDisabilityCertificationStatus,
+  MiniappDisabilityCertificationStatusMetaDto,
+  MiniappDisabilityCertificationSubmissionResultDto,
+  SubmitMiniappDisabilityCertificationMaterialDto,
+  SubmitMiniappDisabilityCertificationRequestDto
+} from '../../../../packages/shared-kernel/src/contracts';
 
 export interface MiniappApiResponse<T> {
   success?: boolean;
@@ -116,7 +68,7 @@ const statePanelOrder: Array<{
     label: '等待审核结果',
     fallbackDescription: '提交后的审核进展以平台返回为准，小程序不本地生成审核进度。',
     tone: 'warning',
-    statuses: ['platform_pending'],
+    statuses: [AuditStatus.PlatformPending],
     primaryActionText: '刷新状态',
     secondaryActionText: '查看材料摘要'
   },
@@ -126,7 +78,7 @@ const statePanelOrder: Array<{
     label: '认证通过',
     fallbackDescription: '通过状态来自平台返回，小程序不伪造成功状态。',
     tone: 'success',
-    statuses: ['approved'],
+    statuses: [AuditStatus.Approved],
     primaryActionText: '查看材料摘要',
     secondaryActionText: '刷新状态'
   },
@@ -136,7 +88,7 @@ const statePanelOrder: Array<{
     label: '认证未通过',
     fallbackDescription: '驳回原因和重新提交规则以平台返回为准。',
     tone: 'error',
-    statuses: ['rejected'],
+    statuses: [AuditStatus.Rejected],
     primaryActionText: '查看驳回说明',
     secondaryActionText: '等待重新提交'
   }

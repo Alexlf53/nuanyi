@@ -95,7 +95,6 @@ const candidateVisibleCertificationSources = [
 ].join('\n');
 const certificationRuntimeCopySources = [
   disabilityCertificationPageSource,
-  disabilityCertificationMapperSource,
   disabilityCertificationFixtureSource
 ].join('\n');
 
@@ -136,11 +135,14 @@ assert.match(disabilityCertificationApiSource, /x-miniapp-session-user-id/, 'API
 assert.match(disabilityCertificationApiSource, /createDisabilityCertificationSubmitUnavailableResult[\s\S]*material_upload_pending/, 'adapter client must keep submit disabled until material upload is available');
 assert.equal(countMatches(disabilityCertificationApiSource, /\/api\/v1\/miniapp\/disability-certification\//g), 2, 'certification API client must contain only the official current and submissions endpoints');
 assert.doesNotMatch(miniappSourceWithoutCertificationApi, /\/api\/v1\/miniapp\/disability-certification\//, 'official certification endpoints must stay isolated to the miniapp certification API client');
-assert.match(disabilityCertificationMapperSource, /MiniappDisabilityCertificationStatus[\s\S]*not_submitted[\s\S]*platform_pending[\s\S]*approved[\s\S]*rejected/, 'mapper must consume the shared-kernel miniapp certification statuses');
+assert.match(disabilityCertificationMapperSource, /import \{ AuditStatus \} from ['"]\.\.\/\.\.\/\.\.\/\.\.\/packages\/shared-kernel\/src\/status['"]/, 'mapper must use shared-kernel audit status values for submitted certification states');
+assert.match(disabilityCertificationMapperSource, /MiniappDisabilityCertificationStatus[\s\S]*not_submitted[\s\S]*AuditStatus\.PlatformPending[\s\S]*AuditStatus\.Approved[\s\S]*AuditStatus\.Rejected/, 'mapper must consume the shared-kernel miniapp certification statuses');
 assert.match(disabilityCertificationMapperSource, /label: dto\.statusMeta\.label[\s\S]*tone: toTone\(dto\.statusMeta\.tone\)[\s\S]*description: dto\.rejectReason/, 'mapper must derive visible status copy from API statusMeta instead of page-local status text');
 assert.match(disabilityCertificationMapperSource, /status\.key === ['"]not_submitted['"][\s\S]*尚未提交[\s\S]*不会提交空材料/, 'not_submitted must remain a mapped view state with safe submit-blocking copy');
 assert.match(disabilityCertificationMapperSource, /mapMiniappDisabilityCertificationResponse/, 'mapper must own DTO-to-view-model conversion');
-assert.match(disabilityCertificationMapperSource, /auditTaskId\?:[\s\S]*statusHistory:[\s\S]*MiniappDisabilityCertificationCurrentDto/, 'mapper DTO may accept shared-kernel current fields for compatibility');
+assert.match(disabilityCertificationMapperSource, /from ['"]\.\.\/\.\.\/\.\.\/\.\.\/packages\/shared-kernel\/src\/contracts['"]/, 'mapper must import shared-kernel disability certification DTOs as the contract source');
+assert.match(disabilityCertificationMapperSource, /export type \{[\s\S]*MiniappDisabilityCertificationCurrentDto[\s\S]*SubmitMiniappDisabilityCertificationRequestDto[\s\S]*\} from ['"]\.\.\/\.\.\/\.\.\/\.\.\/packages\/shared-kernel\/src\/contracts['"]/, 'mapper must re-export shared-kernel miniapp certification DTOs for adapter consumers');
+assert.doesNotMatch(disabilityCertificationMapperSource, /export\s+(?:type|interface)\s+(MiniappDisabilityCertificationStatus|MiniappDisabilityCertificationStatusMetaDto|MiniappDisabilityCertificationMaterialDto|MiniappDisabilityCertificationCurrentDto|SubmitMiniappDisabilityCertificationMaterialDto|SubmitMiniappDisabilityCertificationRequestDto|MiniappDisabilityCertificationSubmissionResultDto|DisabilityCertificationAuditStatusHistoryDto)\b/, 'mapper must not locally redeclare shared-kernel disability certification DTO names');
 assert.doesNotMatch(candidateVisibleCertificationSources, /statusCounts|materialCount|logId|logs:|reviewerId|riskResult|auditTask:|auditTaskId:|operatorId:|actorId:|actorType:|平台审核通过|平台审核驳回|平台管理员/, 'miniapp certification view model and UI must not expose platform audit logs, counts, actors, or internal review task fields');
 assert.match(disabilityCertificationFixtureSource, /认证资料提交和审核能力正在接入/, 'pending fixture must clearly explain certification capability readiness without engineering jargon');
 assert.match(disabilityCertificationFixtureSource, /待上传材料包含证件号[\s\S]*不会展示内部文件路径/, 'pending fixture must present material upload as pending preparation, not a system fault');
