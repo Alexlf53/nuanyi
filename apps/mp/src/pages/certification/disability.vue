@@ -42,7 +42,7 @@ async function handleSubmit() {
       <text class="disability-cert-page__source">状态来源：{{ view.status.sourceText }}</text>
     </view>
 
-    <RuntimeState v-if="loading" :copy="{ state: 'loading', title: '正在读取认证信息', description: '认证详情接口待接入时会先展示本地占位说明。' }" />
+    <RuntimeState v-if="loading" :copy="{ state: 'loading', title: '正在读取认证信息', description: '认证提交能力待平台接口接入，当前会展示准备说明。' }" />
 
     <view class="disability-cert-page__section ny-card">
       <text class="ny-section-title">认证进度</text>

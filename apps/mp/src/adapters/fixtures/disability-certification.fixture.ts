@@ -51,7 +51,7 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
     state: 'empty',
     title: '暂不能提交认证资料',
     actionText: '了解',
-    description: '当前版本不会提交材料、不会生成审核进度，也不会展示认证成功状态。'
+    description: '认证提交入口正在等待平台接口接入；当前页面用于提前了解资料要求，不会提交材料、不会生成审核进度，也不会展示通过态。'
   },
   requiredMaterials: [
     {
