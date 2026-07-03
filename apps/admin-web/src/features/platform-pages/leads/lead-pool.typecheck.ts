@@ -39,6 +39,7 @@ const leadPoolPolicySource = readFileSync(new URL('./lead-pool-policy.ts', impor
 const leadPoolMetaSource = readFileSync(new URL('./lead-pool-meta.ts', import.meta.url), 'utf8');
 const leadPoolMapperSource = readFileSync(new URL('./lead-pool-mapper.ts', import.meta.url), 'utf8');
 const leadPoolApiClientSource = readFileSync(new URL('./lead-pool-api-client.ts', import.meta.url), 'utf8');
+const adminApiClientSource = readFileSync(new URL('../shared/admin-api-client.ts', import.meta.url), 'utf8');
 const leadPoolActionApiSource = readFileSync(new URL('./lead-pool-action-api.ts', import.meta.url), 'utf8');
 const leadPoolMockSource = readFileSync(new URL('./lead-pool-mock.ts', import.meta.url), 'utf8');
 const leadPoolRuntimeSources = {
@@ -78,7 +79,18 @@ const leadPoolRuntimeSources = {
   {
     fileName: 'lead-pool-api-client.ts',
     source: leadPoolApiClientSource,
-    requiredTokens: ['requestJson', 'buildApiUrl', 'getAdminSessionAccountId', 'isApiResponseEnvelope', 'buildApplicationLeadListPath'],
+    requiredTokens: ['requestJson', 'requestAdminJson', 'LEAD_POOL_API_BASE_PATH', 'buildApplicationLeadListPath'],
+  },
+  {
+    fileName: 'admin-api-client.ts',
+    source: adminApiClientSource,
+    requiredTokens: [
+      'requestAdminJson',
+      'buildAdminApiUrl',
+      'getAdminSessionAccountId',
+      'isAdminApiResponseEnvelope',
+      'readAdminApiErrorMessage',
+    ],
   },
   {
     fileName: 'lead-pool-action-api.ts',
@@ -237,11 +249,6 @@ const leadPoolRuntimeSources = {
   'function getStatusDurationHours',
   'export function mapApplicationLeadForDisplay',
   'export function isResumeMatchingSlaOverdue',
-  'function getApiBaseUrl',
-  'function buildApiUrl',
-  'function getAdminSessionAccountId',
-  'async function readErrorMessage',
-  'function isApiResponseEnvelope',
   'export async function requestJson',
   'export function buildApplicationLeadListPath',
   'type AssignApplicationLeadRequestBody',
@@ -275,8 +282,21 @@ const leadPoolRuntimeSources = {
   }
 });
 
-if (!leadPoolApiClientSource.includes('fetch(buildApiUrl(path)')) {
-  throw new Error('Lead pool API client must own the fetch boundary.');
+[
+  'function getApiBaseUrl',
+  'function buildApiUrl',
+  'function getAdminSessionAccountId',
+  'async function readErrorMessage',
+  'function isApiResponseEnvelope',
+  'fetch(',
+].forEach((forbiddenToken) => {
+  if (leadPoolApiClientSource.includes(forbiddenToken)) {
+    throw new Error(`Lead pool API client must use shared admin API client instead of copying: ${forbiddenToken}`);
+  }
+});
+
+if (!adminApiClientSource.includes('fetch(buildAdminApiUrl(path, basePath)')) {
+  throw new Error('Shared admin API client must own the fetch boundary.');
 }
 
 if (!leadPoolActionApiSource.includes('requestJson<ApplicationLeadDto>')) {
@@ -285,7 +305,6 @@ if (!leadPoolActionApiSource.includes('requestJson<ApplicationLeadDto>')) {
 
 [
   'buildApplicationLeadListPath',
-  'fetch(buildApiUrl(path)',
   'const mockLeadDetails',
   'mockLeadPoolApi',
 ].forEach((forbiddenToken) => {
