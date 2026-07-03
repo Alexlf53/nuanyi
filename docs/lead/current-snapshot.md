@@ -91,7 +91,7 @@
    - `pnpm --filter @nuanyi/mp build`
    - `pnpm --filter @nuanyi/mp build:mp-weixin`
    - `git diff --check`
-6. 2026-07-03 最新职位验收修复批次合入后已通过 shared-kernel/API/企业端/平台端/小程序的 typecheck/lint/build 关键验证；额外通过 `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`、小程序职位 API source/mapper guard 和 `git diff --check`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。当前改动影响 API runtime、企业端页面运行态、平台端页面运行态和小程序预览产物；主仓服务需重启/探活后再给测试地址。
+6. 2026-07-03 最新职位验收修复批次合入后已通过 shared-kernel/API/企业端/平台端/小程序的 typecheck/lint/build 关键验证；额外通过 `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`、小程序职位 API source/mapper guard 和 `git diff --check`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。主仓服务已刷新：API `http://127.0.0.1:3001` PID `81053`，`/api/v1/health` HTTP 200 且 `ok=true`；企业端 `http://127.0.0.1:3002` PID `81151`，`/company`、`/jobs`、`/jobs/new`、`/applications`、`/interviews` HTTP 200；平台端 `http://127.0.0.1:3003` PID `80484`，`/audit/job-postings`、`/audit/company-onboarding`、`/audit/disability-certifications`、`/leads`、`/settings/configs` HTTP 200。HTTP 纵向 smoke 通过：企业创建职位、提交审核、平台审核通过后，小程序列表出现同一职位且详情 `status=published`。
 
 ## 3. 长期工位
 
@@ -127,7 +127,7 @@
 ## 6. 当前待回收 / 下一步
 
 1. 本地 `main` 已完成最新职位验收修复批次四端集成，当前领先 `origin/main`，尚未 push 到远端。
-2. 已通过本轮相关验证；仍需完成主仓 API/企业端/平台端服务重启和 HTTP smoke 后再给用户测试地址。
+2. 已通过本轮相关验证、主仓 API/企业端/平台端服务重启和 HTTP smoke；可以给用户主测地址。
 3. 下一条业务主线仍是“残疾人认证真实接入”的生产化后续；职位验收修复完成后，API 还需继续推进职位/审核真实 Prisma 持久化与 session/RBAC 生产化。
 4. 所有同学下一任务必须在固定 cwd 内从最新 `main` 同步后切新分支；完成前更新各自 handoff、跑最小验证、必要时重启服务。
 5. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。

@@ -216,7 +216,7 @@
 3. 企业端：`2052b3f fix(enterprise-web): gate job publishing by certification profile`，主集成 `55f8977 merge: enterprise job publish certification gate`。职位发布入口和直达页改读企业认证资料 adapter，不再靠默认开发 session 放行。
 4. 平台端：`6d4b3f4`、`9142d2d`、`1b14b92` 及 handoff 记录提交，主集成 `3837e88 merge: admin audit approve confirmations`。职位发布审核和企业入驻审核“通过”统一改为居中确认，避免锚点型 Popconfirm 漂移。
 5. 集成后验证已通过：`@nuanyi/shared-kernel typecheck/lint/build`、`@nuanyi/api test/typecheck/lint/build`、`pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`、小程序职位 API source/mapper guard、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`、`git diff --check`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。
-6. 本批影响 API runtime、企业端运行态页面、平台端运行态页面和小程序预览产物；完成主仓 API/企业端/平台端服务重启与 HTTP smoke 后再给测试地址。
+6. 主仓服务已刷新：API `http://127.0.0.1:3001` PID `81053`，`/api/v1/health` HTTP 200 且 `ok=true`；企业端 `http://127.0.0.1:3002` PID `81151`，`/company`、`/jobs`、`/jobs/new`、`/applications`、`/interviews` HTTP 200；平台端 `http://127.0.0.1:3003` PID `80484`，`/audit/job-postings`、`/audit/company-onboarding`、`/audit/disability-certifications`、`/leads`、`/settings/configs` HTTP 200。HTTP 纵向 smoke 通过：企业创建职位、提交审核、平台审核通过后，小程序列表出现同一职位且详情 `status=published`。小程序预览产物确认 `MP_API_BASE_URL=\"http://127.0.0.1:3001\"`。
 
 ## 6. 当前风险
 
