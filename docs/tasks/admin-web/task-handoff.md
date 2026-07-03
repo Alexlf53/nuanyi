@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 10:14 CST
+更新日期：2026-07-03 11:05 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,67 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 残疾证审核真实接入准备 |
-| 当前任务 | `ADMIN-DISABILITY-AUDIT-SHELL-READY-01` |
-| 任务状态 | 已完成平台端残疾证审核壳复用和 adapter/policy 边界准备；未接真实 API；验证通过，待服务重启探活 |
+| 当前主线 | 平台端审核页验收一致性 |
+| 当前任务 | `ADMIN-AUDIT-PAGES-ACCEPTANCE-CONSISTENCY-02` |
+| 任务状态 | 已修复三类审核页筛选 label/分区间距一致性，待验证和提交 |
+
+## ADMIN-AUDIT-PAGES-ACCEPTANCE-CONSISTENCY-02
+
+任务：统一职位发布审核、企业入驻审核、残疾证审核三页的搜索区 label、搜索区/list 双 Card、tab count、tab 选中样式和表格操作按钮规范。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+本轮改动：
+
+1. `/audit/company-onboarding`：
+   - 企业入驻审核筛选区从旧的超长单输入框收敛为聚焦条件，并补齐显式中文 label：`企业名称/简称`、`统一社会信用代码`、`招聘联系人`、`手机号/微信/邮箱`、`提交时间`。
+   - 提交时仍合并为现有 `keyword` 查询参数，不新增 API 字段。
+   - 加入企业入驻筛选项宽度规则，避免 label 化后被通用表单规则拉宽。
+2. `/audit/job-postings`：
+   - 职位发布审核筛选区补齐 `职位名称/企业` label，避免只依赖 placeholder。
+3. `/audit/disability-certifications`：
+   - 页面接入统一 `AdminPageShell`，搜索 Card 与列表 Card 的纵向间距对齐其它审核页。
+   - 保持 `getDisabilityCertificationReviewActionState` 集中 policy 计算通过/驳回按钮可用性，不新增页面内状态机。
+4. `admin-tabs.typecheck.ts` 补强 guard：
+   - 三个审核页必须使用共享筛选 Card 且筛选区在 tab/list 上方。
+   - 企业入驻审核和职位发布审核必须保留显式中文 label。
+   - 残疾证审核页必须使用 `AdminPageShell` 对齐分区间距。
+   - 表格操作按钮继续通过 `AdminTableActionRow` 守住无 icon、两列一行规则。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和样式，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`34117`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. 探活方式：本机无 `curl`，使用 Node 内置 `fetch` 读取 HTTP 状态。
+7. `/audit/company-onboarding` HTTP 200：通过。
+8. `/audit/job-postings` HTTP 200：通过。
+9. `/audit/disability-certifications` HTTP 200：通过。
+10. `/leads` HTTP 200：通过。
+
+风险/说明：
+
+1. 企业入驻审核多字段筛选仍合并为 `keyword`；字段级精准查询仍等待后续 API 契约。
+2. 本轮不新增审核状态、权限码、DTO、日志契约或 API endpoint。
+3. 残疾证审核真实 API 回归单独由后续 `ADMIN-DISABILITY-AUDIT-REAL-API-REGRESSION-01` 处理。
+
+Git 状态：本轮改动待提交；提交后保持分支 clean，等待合入主线。
 
 ## ADMIN-DISABILITY-AUDIT-SHELL-READY-01
 

@@ -386,6 +386,26 @@ nextjs-static-indicator-toast-wrapper {
   width: 100%;
 }
 
+.admin-company-onboarding-filter-row {
+  gap: 14px 16px;
+}
+
+.admin-company-onboarding-filter-row .admin-company-onboarding-filter-item {
+  flex: 1 1 clamp(160px, 13vw, 240px);
+  max-width: 280px;
+  min-width: 150px;
+}
+
+.admin-company-onboarding-filter-row .admin-company-onboarding-filter-date {
+  flex: 1 1 clamp(220px, 22vw, 360px);
+  max-width: 420px;
+  min-width: 220px;
+}
+
+.admin-company-onboarding-filter-input {
+  width: 100%;
+}
+
 .admin-table-actions {
   align-items: flex-start;
   display: inline-flex;

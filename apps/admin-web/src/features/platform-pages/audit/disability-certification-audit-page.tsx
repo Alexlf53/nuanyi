@@ -4,6 +4,7 @@ import { Button, Card, Drawer, Empty, Form, Input, Space, Table, Tabs, Typograph
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
 import { AdminTableActionRow } from '../shared/admin-table-action-row';
+import { AdminPageShell } from '../shared/admin-page-shell';
 import { buildAdminTabItems, withAdminTabCounts, type AdminTabCountMap } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
 import { ReviewDetailSections } from '../shared/review-detail-display';
@@ -240,7 +241,7 @@ export function DisabilityCertificationAuditPage() {
   const detailActionState = getDisabilityCertificationReviewActionState(detail, reviewingCertificationId);
 
   return (
-    <>
+    <AdminPageShell>
       {contextHolder}
       <Card className="admin-filter-section-card">
         <Form
@@ -352,6 +353,6 @@ export function DisabilityCertificationAuditPage() {
         data-material-contract={DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT.materialAccess}
         data-rbac-contract={DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT.rbac}
       />
-    </>
+    </AdminPageShell>
   );
 }

@@ -22,7 +22,28 @@ type RejectFormValues = {
   reason: string;
 };
 
+type CompanyOnboardingFilterDraft = {
+  company: string;
+  creditCode: string;
+  contact: string;
+  contactMethod: string;
+};
+
 const { Text } = Typography;
+
+const emptyCompanyOnboardingFilterDraft: CompanyOnboardingFilterDraft = {
+  company: '',
+  creditCode: '',
+  contact: '',
+  contactMethod: '',
+};
+
+function buildCompanyOnboardingKeyword(draft: CompanyOnboardingFilterDraft) {
+  return [draft.company, draft.creditCode, draft.contact, draft.contactMethod]
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .join(' ');
+}
 
 export function AuditPage() {
   const router = useRouter();
@@ -56,7 +77,10 @@ export function AuditPage() {
     () => (startDateParam && endDateParam ? [startDateParam, endDateParam] as [string, string] : null),
     [endDateParam, startDateParam],
   );
-  const [draftSearchKeyword, setDraftSearchKeyword] = useState(keywordParam);
+  const [draftFilters, setDraftFilters] = useState<CompanyOnboardingFilterDraft>({
+    ...emptyCompanyOnboardingFilterDraft,
+    company: keywordParam,
+  });
   const [draftSubmittedDateRange, setDraftSubmittedDateRange] = useState<[string, string] | null>(submittedDateRange);
   const [dateRangePickerKey, setDateRangePickerKey] = useState(0);
   const [listErrorMessage, setListErrorMessage] = useState<string | null>(null);
@@ -214,12 +238,12 @@ export function AuditPage() {
   };
 
   const handleSearch = () => {
-    replaceListQuery({ keyword: draftSearchKeyword, submittedDateRange: draftSubmittedDateRange });
+    replaceListQuery({ keyword: buildCompanyOnboardingKeyword(draftFilters), submittedDateRange: draftSubmittedDateRange });
     setSelectedRowKeys([]);
   };
 
   const handleResetSearch = () => {
-    setDraftSearchKeyword('');
+    setDraftFilters(emptyCompanyOnboardingFilterDraft);
     setDraftSubmittedDateRange(null);
     replaceListQuery({ keyword: '', submittedDateRange: null });
     setDateRangePickerKey((key) => key + 1);
@@ -236,33 +260,78 @@ export function AuditPage() {
     <AdminPageShell>
       {contextHolder}
       <Card className="admin-filter-section-card">
-        <div className="admin-list-filter-row">
-          <Input
-            allowClear
-            className="admin-list-search"
-            placeholder="搜索企业名称、简称、信用代码、招聘联系人、招聘联系人手机号、微信号、联系邮箱"
-            value={draftSearchKeyword}
-            onPressEnter={handleSearch}
-            onChange={(event) => {
-              setDraftSearchKeyword(event.target.value);
-              setSelectedRowKeys([]);
-            }}
-          />
-          <AdminTimeRangeFilter
-            key={dateRangePickerKey}
-            onChange={(_, dateStrings) => {
-              const [startDate, endDate] = dateStrings;
-              setDraftSubmittedDateRange(startDate && endDate ? [startDate, endDate] : null);
-              setSelectedRowKeys([]);
-            }}
-          />
-          <Space.Compact className="admin-filter-actions">
-            <Button type="primary" onClick={handleSearch}>
-              查询
-            </Button>
-            <Button onClick={handleResetSearch}>重置</Button>
-          </Space.Compact>
-        </div>
+        <Form layout="vertical">
+          <div className="admin-list-filter-row admin-company-onboarding-filter-row">
+            <Form.Item label="企业名称/简称" className="admin-company-onboarding-filter-item">
+              <Input
+                allowClear
+                className="admin-list-search admin-company-onboarding-filter-input"
+                placeholder="输入企业名称或简称"
+                value={draftFilters.company}
+                onPressEnter={handleSearch}
+                onChange={(event) => {
+                  setDraftFilters((draft) => ({ ...draft, company: event.target.value }));
+                  setSelectedRowKeys([]);
+                }}
+              />
+            </Form.Item>
+            <Form.Item label="统一社会信用代码" className="admin-company-onboarding-filter-item">
+              <Input
+                allowClear
+                className="admin-list-search admin-company-onboarding-filter-input"
+                placeholder="输入统一社会信用代码"
+                value={draftFilters.creditCode}
+                onPressEnter={handleSearch}
+                onChange={(event) => {
+                  setDraftFilters((draft) => ({ ...draft, creditCode: event.target.value }));
+                  setSelectedRowKeys([]);
+                }}
+              />
+            </Form.Item>
+            <Form.Item label="招聘联系人" className="admin-company-onboarding-filter-item">
+              <Input
+                allowClear
+                className="admin-list-search admin-company-onboarding-filter-input"
+                placeholder="输入联系人姓名"
+                value={draftFilters.contact}
+                onPressEnter={handleSearch}
+                onChange={(event) => {
+                  setDraftFilters((draft) => ({ ...draft, contact: event.target.value }));
+                  setSelectedRowKeys([]);
+                }}
+              />
+            </Form.Item>
+            <Form.Item label="手机号/微信/邮箱" className="admin-company-onboarding-filter-item">
+              <Input
+                allowClear
+                className="admin-list-search admin-company-onboarding-filter-input"
+                placeholder="输入手机号、微信或邮箱"
+                value={draftFilters.contactMethod}
+                onPressEnter={handleSearch}
+                onChange={(event) => {
+                  setDraftFilters((draft) => ({ ...draft, contactMethod: event.target.value }));
+                  setSelectedRowKeys([]);
+                }}
+              />
+            </Form.Item>
+            <Form.Item label="提交时间" className="admin-company-onboarding-filter-item admin-company-onboarding-filter-date">
+              <AdminTimeRangeFilter
+                key={dateRangePickerKey}
+                onChange={(_, dateStrings) => {
+                  const [startDate, endDate] = dateStrings;
+                  setDraftSubmittedDateRange(startDate && endDate ? [startDate, endDate] : null);
+                  setSelectedRowKeys([]);
+                }}
+              />
+            </Form.Item>
+            <Space.Compact className="admin-filter-actions">
+              <Button type="primary" onClick={handleSearch}>
+                查询
+              </Button>
+              <Button onClick={handleResetSearch}>重置</Button>
+            </Space.Compact>
+          </div>
+        </Form>
       </Card>
       <Card className="admin-page-fill">
         <div className="admin-list-toolbar">

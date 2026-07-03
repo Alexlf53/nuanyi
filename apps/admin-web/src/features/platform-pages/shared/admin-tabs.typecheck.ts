@@ -63,6 +63,10 @@ if (!tabUsageSource['src/features/platform-pages/audit/disability-certification-
   throw new Error('Disability certification audit tabs must show counts for every tab through shared helper.');
 }
 
+if (!tabUsageSource['src/features/platform-pages/audit/disability-certification-audit-page.tsx'].includes('<AdminPageShell>')) {
+  throw new Error('Disability certification audit page must use AdminPageShell so filter/list spacing matches other admin pages.');
+}
+
 if (!tabUsageSource['src/features/platform-pages/leads/leads-page.tsx'].includes('withAdminTabCounts(leadStatusTabItems, tabCounts)')) {
   throw new Error('Resume matching lead tabs must show counts through shared helper.');
 }
@@ -161,4 +165,31 @@ if (!globalCss.includes('.admin-review-detail-drawer .ant-drawer-footer') || !gl
 
 if (globalCss.includes('grid-template-columns: repeat(3, minmax(180px, 1fr))')) {
   throw new Error('Admin filter forms must not use equal 1fr columns that stretch controls too wide.');
+}
+
+const companyOnboardingAuditPageSource = tabUsageSource['src/features/platform-pages/audit/audit-page.tsx'];
+[
+  'admin-company-onboarding-filter-row',
+  'admin-company-onboarding-filter-item',
+  'admin-company-onboarding-filter-input',
+  'label="企业名称/简称"',
+  'label="统一社会信用代码"',
+  'label="招聘联系人"',
+  'label="手机号/微信/邮箱"',
+  'label="提交时间"',
+  'buildCompanyOnboardingKeyword(draftFilters)',
+].forEach((token) => {
+  if (!companyOnboardingAuditPageSource.includes(token) && !globalCss.includes(token)) {
+    throw new Error(`Company onboarding audit filters must stay split into focused controls: ${token}.`);
+  }
+});
+
+const jobAuditPageSource = tabUsageSource['src/features/platform-pages/audit/job-audit-page.tsx'];
+
+if (!jobAuditPageSource.includes('label="职位名称/企业"')) {
+  throw new Error('Job audit search filter must show a visible label, not rely on placeholder-only copy.');
+}
+
+if (companyOnboardingAuditPageSource.includes('搜索企业名称、简称、信用代码、招聘联系人、招聘联系人手机号、微信号、联系邮箱')) {
+  throw new Error('Company onboarding audit page must not regress to one oversized all-in-one search placeholder.');
 }
