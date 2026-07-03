@@ -38,6 +38,9 @@ function runSourceBoundaryGuard() {
   const materialAccessServiceSource = readWorkspaceFile(
     'apps/api/src/modules/foundation/files/material-access.service.ts',
   );
+  const materialAccessPolicySource = readWorkspaceFile(
+    'apps/api/src/modules/foundation/files/material-access.policy.ts',
+  );
   const materialSafeUrlProviderSource = readWorkspaceFile(
     'apps/api/src/modules/foundation/files/material-safe-url.provider.ts',
   );
@@ -174,6 +177,56 @@ function runSourceBoundaryGuard() {
     'Unconfigured material access must be observable through a stable error code',
   );
   assert.equal(
+    materialAccessPolicySource.includes('MaterialAccessLookupPort'),
+    true,
+    'Material access ownership lookup should be represented as a foundation port',
+  );
+  assert.equal(
+    materialAccessPolicySource.includes('MaterialAccessPolicyService'),
+    true,
+    'Material access ownership decisions should live in a foundation policy service',
+  );
+  assert.equal(
+    materialAccessPolicySource.includes('MATERIAL_ACCESS_NOT_FOUND'),
+    true,
+    'Material access lookup seam should support structured 404 for missing material ids',
+  );
+  assert.equal(
+    materialAccessPolicySource.includes('MATERIAL_ACCESS_FORBIDDEN'),
+    true,
+    'Material access policy should support structured 403 for wrong audience',
+  );
+  assert.equal(
+    materialAccessControllerSource.includes('MATERIAL_ACCESS_FORBIDDEN'),
+    false,
+    'Material access controller must not inline ownership decisions',
+  );
+  assert.equal(
+    materialAccessServiceSource.includes('MaterialAccessPolicyService'),
+    true,
+    'Material access service should delegate ownership decisions to policy service',
+  );
+  assert.equal(
+    materialAccessServiceSource.includes('candidateUserId'),
+    false,
+    'Material access service must not inline candidate ownership checks',
+  );
+  assert.equal(
+    materialAccessServiceSource.includes('auditTaskId'),
+    false,
+    'Material access service must not inline audit task ownership checks',
+  );
+  assert.equal(
+    materialAccessModuleSource.includes('MATERIAL_ACCESS_LOOKUP'),
+    true,
+    'Material access module should register the material lookup seam',
+  );
+  assert.equal(
+    materialAccessModuleSource.includes('MaterialAccessPolicyService'),
+    true,
+    'Material access module should register the ownership policy service',
+  );
+  assert.equal(
     materialSafeUrlProviderSource.includes('SAFE_MATERIAL_URL_PROVIDER'),
     true,
     'Foundation files should expose a safe material URL provider token for future OSS wiring',
@@ -244,6 +297,7 @@ function runSourceBoundaryGuard() {
   for (const [name, source] of [
     ['material access controller', materialAccessControllerSource],
     ['material access service', materialAccessServiceSource],
+    ['material access policy', materialAccessPolicySource],
   ] as const) {
     for (const forbidden of ['objectKey', 'bucket', 'signedUrl', 'internalPath', 'storageRef']) {
       assert.equal(

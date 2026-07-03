@@ -14,8 +14,101 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
-| 当前任务 | API-DISABILITY-CERTIFICATION-QUERY-PUSHDOWN-01 / API-DISABILITY-CERTIFICATION-QUERY-CONTRACT-01 / API-DISABILITY-CERTIFICATION-QUERY-HANDOFF-01 |
-| 任务状态 | 已完成残疾证审核列表 query/count/pagination 下推、contract 补强和 handoff；等待老梁合入 |
+| 当前任务 | API-MATERIAL-ACCESS-ROUTE-CLOSEOUT-01 / API-MATERIAL-ACCESS-GUARD-CLOSEOUT-01 / API-MATERIAL-ACCESS-HANDOFF-01 |
+| 任务状态 | 已完成材料访问 route policy/lookup closeout、401/403/404 guard 加固和 handoff；等待老梁合入 |
+
+## 本轮交接：材料访问 Route Closeout 与 Guard 加固（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`refactor/api-disability-certification-material-route-closeout-20260703`
+- 基线：本地 `main=585c96a`，已包含 API query pushdown 集成及多端 closeout
+
+公共底座判断：本轮继续处理文件材料安全访问，属于 API foundation files/auth seam。未修改 shared-kernel DTO/status/权限码；未改 Prisma schema/migration；未改三端页面；未接真实上传/OSS/密钥；未改变现有错误码语义。
+
+### 本轮改动
+
+Material route closeout：
+
+- 新增 `apps/api/src/modules/foundation/files/material-access.policy.ts`
+  - 定义 `MaterialAccessLookupPort` 和 `MATERIAL_ACCESS_LOOKUP` token。
+  - 定义内部 `MaterialAccessRecord`：`materialId/candidateUserId/auditTaskId`。
+  - 定义 `MaterialAccessPolicyService`：
+    - unknown materialId 返回结构化 404 `MATERIAL_ACCESS_NOT_FOUND`。
+    - miniapp 仅 `candidateUserId === actorId` 可进入后续 provider。
+    - platform admin 当前最小 seam 只要求材料有关联 `auditTaskId`。
+    - wrong audience 返回结构化 403 `MATERIAL_ACCESS_FORBIDDEN`。
+  - 提供 `InMemoryMaterialAccessLookup` 供 contract/dev seam 使用；module 默认空 lookup，不伪造真实材料存在。
+- 更新 `apps/api/src/modules/foundation/files/material-access.service.ts`
+  - `resolveControlledRoute()` 先委托 `MaterialAccessPolicyService.assertCanAccess()`。
+  - policy 通过后仍返回 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED`，因为真实 OSS/safe URL provider 未接。
+- 更新 `apps/api/src/modules/foundation/files/material-access.module.ts`
+  - 注册 `MATERIAL_ACCESS_LOOKUP` 和 `MaterialAccessPolicyService`。
+  - controller 继续只做 session seam + route request 组装，不写 audience/ownership 判断。
+
+Guard / contract：
+
+- 更新 `apps/api/test/rbac-session-seam-contract.test.ts`
+  - 覆盖未登录 admin/miniapp：结构化 401。
+  - 覆盖已登录且 material 存在：policy 通过后仍因 provider 未配置返回 403 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED`。
+  - 覆盖 miniapp 非本人访问：403 `MATERIAL_ACCESS_FORBIDDEN`。
+  - 覆盖 unknown materialId：404 `MATERIAL_ACCESS_NOT_FOUND`。
+  - 锁住 401/403/404 body 不泄露 materialId、object key、bucket、signed URL、secret、internalPath、storageRef。
+- 更新 `apps/api/test/disability-certification-production-guard.test.ts`
+  - 锁住 controller 不 inline ownership。
+  - 锁住 service 不出现 `candidateUserId/auditTaskId`，只委托 policy。
+  - 锁住 module 注册 lookup/policy。
+  - 锁住 material access controller/service/policy 不返回私有存储字段。
+
+### 当前 P1/P2
+
+P0 阻断：未发现。
+
+P1：
+
+- `API-MATERIAL-ACCESS-AUTHZ-REAL-01`：把 `MaterialAccessLookupPort` 接入真实残疾证材料 repository，补平台审核人 data scope；当前默认空 lookup 只会安全 404。
+- `API-OSS-SAFE-URL-PROVIDER-REAL-01`：接真实 OSS safe URL provider，继续禁止 object key/bucket/signed URL/secret/internalPath/storageRef 出现在公开 DTO。
+
+P2：
+
+- `API-MATERIAL-ACCESS-DIAGNOSTIC-DETAIL-01`：在不泄露配置的前提下，把 lookup/provider 的 configured/unconfigured 状态纳入 health-safe diagnostics。
+- `API-FOUNDATION-AUDIT-LOG-SEAM-01`：材料访问审计事件进入 foundation audit-log。
+
+### 本轮验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本轮未触碰 shared-kernel 源码，故不跑 shared-kernel 三件套。
+
+### 风险与服务状态
+
+已知风险：
+
+- 默认 lookup 为空，合入后带 session 访问任意 materialId 会先返回 404；这是安全默认，不表示真实材料访问已完成。
+- platform admin policy 当前只表达“有关联 auditTaskId 可进入后续 provider 阶段”，还没有真实 reviewer/data scope。
+- 真实 OSS/safe URL provider 未接，ownership 通过后仍应被 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED` 阻断。
+
+服务状态：
+
+- 本轮改 API runtime foundation files module/service/policy。老梁合入 main 后建议重启 API 3001，并验证：
+  - `GET http://127.0.0.1:3001/api/v1/health` HTTP 200。
+  - `GET /api/v1/materials/<materialId>/admin` 无 header 为 401；带 header 且默认空 lookup 时为 404 `MATERIAL_ACCESS_NOT_FOUND`。
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `refactor/api-disability-certification-material-route-closeout-20260703` 且无未提交文件。
 
 ## 本轮交接：残疾证审核列表 Query Pushdown（2026-07-03）
 

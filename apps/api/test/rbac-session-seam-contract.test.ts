@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import {
   EnterprisePermissionCode,
   PlatformPermissionCode,
@@ -16,6 +16,10 @@ import {
 } from '../src/modules/foundation/auth/session-adapter';
 import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
 import { MaterialAccessController } from '../src/modules/foundation/files/material-access.controller';
+import {
+  InMemoryMaterialAccessLookup,
+  MaterialAccessPolicyService,
+} from '../src/modules/foundation/files/material-access.policy';
 import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
 import {
   createSafeMaterialUrlProvider,
@@ -32,12 +36,12 @@ function assertNoSensitiveLeak(value: unknown) {
 }
 
 function assertAuthErrorShape(error: unknown, expected: {
-  exception: typeof UnauthorizedException | typeof ForbiddenException;
+  exception: typeof UnauthorizedException | typeof ForbiddenException | typeof NotFoundException;
   code: string;
   message: string;
 }) {
   assert.equal(error instanceof expected.exception, true);
-  const response = (error as UnauthorizedException | ForbiddenException).getResponse();
+  const response = (error as UnauthorizedException | ForbiddenException | NotFoundException).getResponse();
 
   assert.deepEqual(response, {
     success: false,
@@ -179,8 +183,15 @@ function assertMaterialAccessErrorHasNoPrivateFields(value: unknown) {
 }
 
 function runMaterialAccessRouteAuthBoundaryContract() {
+  const lookup = new InMemoryMaterialAccessLookup([
+    {
+      materialId: 'material-rbac-1',
+      candidateUserId: 'user-rbac-1',
+      auditTaskId: 'audit-rbac-1',
+    },
+  ]);
   const controller = new MaterialAccessController(
-    new MaterialAccessService(),
+    new MaterialAccessService(new MaterialAccessPolicyService(lookup)),
     new AdminSessionService(),
     new MiniappSessionService(),
   );
@@ -216,7 +227,6 @@ function runMaterialAccessRouteAuthBoundaryContract() {
   for (const [name, invoke] of [
     ['admin', () => controller.getForAdmin('material-rbac-1', 'admin-rbac-1')],
     ['miniapp', () => controller.getForMiniapp('material-rbac-1', 'user-rbac-1')],
-    ['unknown admin material', () => controller.getForAdmin('unknown-material-rbac', 'admin-rbac-1')],
   ] as const) {
     assert.throws(
       invoke,
@@ -233,6 +243,34 @@ function runMaterialAccessRouteAuthBoundaryContract() {
       `${name} material access must not fake authorization/provider success`,
     );
   }
+
+  assert.throws(
+    () => controller.getForMiniapp('material-rbac-1', 'other-user-rbac'),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: ForbiddenException,
+        code: 'MATERIAL_ACCESS_FORBIDDEN',
+        message: '无权访问该材料',
+      });
+      assertMaterialAccessErrorHasNoPrivateFields((error as ForbiddenException).getResponse());
+
+      return true;
+    },
+  );
+
+  assert.throws(
+    () => controller.getForAdmin('unknown-material-rbac', 'admin-rbac-1'),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: NotFoundException,
+        code: 'MATERIAL_ACCESS_NOT_FOUND',
+        message: '材料不存在',
+      });
+      assertMaterialAccessErrorHasNoPrivateFields((error as NotFoundException).getResponse());
+
+      return true;
+    },
+  );
 }
 
 function runSafeMaterialUrlProviderSeamContract() {
