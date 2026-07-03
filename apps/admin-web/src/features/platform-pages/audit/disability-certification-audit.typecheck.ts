@@ -29,6 +29,26 @@ const adapterSource = readFileSync(
   new URL('./disability-certification-audit-api.ts', import.meta.url),
   'utf8',
 );
+const adapterTypesSource = readFileSync(
+  new URL('./disability-certification-audit-types.ts', import.meta.url),
+  'utf8',
+);
+const adapterClientSource = readFileSync(
+  new URL('./disability-certification-audit-client.ts', import.meta.url),
+  'utf8',
+);
+const adapterMapperSource = readFileSync(
+  new URL('./disability-certification-audit-mapper.ts', import.meta.url),
+  'utf8',
+);
+const adapterPolicySource = readFileSync(
+  new URL('./disability-certification-audit-policy.ts', import.meta.url),
+  'utf8',
+);
+const adapterFixtureSource = readFileSync(
+  new URL('./disability-certification-audit-fixture.ts', import.meta.url),
+  'utf8',
+);
 const displaySource = readFileSync(
   new URL('./disability-certification-audit-display.tsx', import.meta.url),
   'utf8',
@@ -43,20 +63,40 @@ if (pageSource.includes('fetch(') || pageSource.includes('/api/v1')) {
 }
 
 [
-  'DisabilityCertificationAuditListItemDto',
-  'DisabilityCertificationAuditDetailDto',
-  'DisabilityCertificationAuditActionResultDto',
-  'DisabilityCertificationAuditLogsDto',
-  'DisabilityCertificationAuditStatusHistoryDto',
-  'DisabilityCertificationAuditListResponseDto',
-  'statusCounts',
+  ['types', adapterTypesSource, "from '@nuanyi/shared-kernel'"],
+  ['client', adapterClientSource, 'requestJson'],
+  ['mapper', adapterMapperSource, 'mapListItemForDisplay'],
+  ['mapper', adapterMapperSource, 'mapDetailForDisplay'],
+  ['mapper', adapterMapperSource, 'mapLogDetailForDisplay'],
+  ['policy', adapterPolicySource, 'mapStatusCountsForTabs'],
+  ['fixture', adapterFixtureSource, 'devFallbackDisabilityCertificationAuditReadApi'],
+  ['facade', adapterSource, 'withExplicitDevFallback'],
+].forEach(([boundary, source, requiredToken]) => {
+  if (!source.includes(requiredToken)) {
+    throw new Error(`Disability certification split adapter boundary is missing ${requiredToken} in ${boundary}.`);
+  }
+});
+
+[
+  'interface DisabilityCertificationAuditListItemDto',
+  'interface DisabilityCertificationAuditDetailDto',
+  'interface DisabilityCertificationAuditLogsDto',
+  'interface DisabilityCertificationAuditStatusHistoryDto',
+  'interface DisabilityCertificationAuditListResponseDto',
+  'interface DisabilityCertificationAuditActionResultDto',
+].forEach((forbiddenToken) => {
+  if (adapterSource.includes(forbiddenToken) || adapterTypesSource.includes(forbiddenToken)) {
+    throw new Error(`Disability certification adapter must import shared-kernel DTOs instead of mirroring: ${forbiddenToken}.`);
+  }
+});
+
+[
   'requestJson',
-  'mapListItemForDisplay',
-  'mapDetailForDisplay',
-  'mapLogDetailForDisplay',
-].forEach((requiredToken) => {
-  if (!adapterSource.includes(requiredToken)) {
-    throw new Error(`Disability certification real API adapter is missing: ${requiredToken}.`);
+  'fetch(',
+  'buildReviewRequestInit',
+].forEach((forbiddenToken) => {
+  if (adapterFixtureSource.includes(forbiddenToken)) {
+    throw new Error(`Disability certification fixture must remain read-only mock data, not API/client code: ${forbiddenToken}.`);
   }
 });
 
@@ -142,10 +182,6 @@ if (!pageSource.includes('getSafeDisabilityCertificationAuditErrorMessage(error'
   }
 });
 
-if (!adapterSource.includes('canReviewDisabilityCertificationAudit(detail)')) {
-  throw new Error('Disability certification adapter fallback actions must use centralized review policy.');
-}
-
 [
   'async approve(certificationId) {',
   'async reject(certificationId) {',
@@ -154,14 +190,18 @@ if (!adapterSource.includes('canReviewDisabilityCertificationAudit(detail)')) {
   const actionEnd = actionStart >= 0 ? adapterSource.indexOf('\n  },', actionStart) : -1;
   const actionSource = actionStart >= 0 && actionEnd >= 0 ? adapterSource.slice(actionStart, actionEnd) : '';
 
-  if (!actionSource.includes('requestJson<DisabilityCertificationAuditActionResultDto>')) {
-    throw new Error(`Disability certification write action must call the real API: ${actionSignature}`);
+  if (!actionSource.includes('disabilityCertificationAuditClient.review(certificationId')) {
+    throw new Error(`Disability certification write action must call the real API client: ${actionSignature}`);
   }
 
-  if (actionSource.includes('withDevFallback') || actionSource.includes('devFallbackDisabilityCertificationAuditApi')) {
+  if (actionSource.includes('withExplicitDevFallback') || actionSource.includes('devFallbackDisabilityCertificationAuditReadApi')) {
     throw new Error(`Disability certification write action must not fallback to mock success: ${actionSignature}`);
   }
 });
+
+if (!adapterClientSource.includes('requestJson<DisabilityCertificationAuditActionResultDto>')) {
+  throw new Error('Disability certification review client must call the real review API.');
+}
 
 [
   'getDisabilityCertificationReviewActionState(row, reviewingCertificationId)',
@@ -218,7 +258,7 @@ if (!displaySource.includes('页面不直出材料 URL')) {
   'materialUploadedAt',
   'identityProofUploadedAt',
 ].forEach((requiredToken) => {
-  if (!displaySource.includes(requiredToken) && !adapterSource.includes(requiredToken)) {
+  if (!displaySource.includes(requiredToken) && !adapterMapperSource.includes(requiredToken)) {
     throw new Error(`Disability certification material display must use safe metadata preview: ${requiredToken}`);
   }
 });
@@ -303,7 +343,7 @@ if (pageSource.includes('Form.Item label="审核状态"') || pageSource.includes
   "params.set('disabilityType', query.disabilityCategory)",
   "params.set('disabilityLevel', query.disabilityLevel)",
 ].forEach((requiredToken) => {
-  if (!adapterSource.includes(requiredToken)) {
+  if (!adapterSource.includes(requiredToken) && !adapterTypesSource.includes(requiredToken)) {
     throw new Error(`Disability certification adapter must send category/level query to API: ${requiredToken}`);
   }
 });

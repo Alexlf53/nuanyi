@@ -43,5 +43,5 @@ export interface CompanyOnboardingState {
   auditFlags: CompanyOnboardingAuditFlags;
 }
 
-// 未提交和提交成功页不是共享审核状态，只是企业端单页 mock 的 UI mode；真实接入后应由 API 返回是否存在入驻申请来决定。
+// UI modes are page-local display states and must not become shared review statuses.
 export type CompanyOnboardingUiMode = 'not_submitted' | 'editing' | 'success' | 'reviewing' | 'rejected' | 'approved';

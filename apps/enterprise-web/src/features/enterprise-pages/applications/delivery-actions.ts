@@ -31,9 +31,9 @@ const deliveryActionEndpointMap: Record<DeliveryActionType, string> = {
 };
 
 const deliveryActionPrepareOnlyMessageMap: Record<DeliveryActionType, string> = {
-  mark_suitable: '标记合适待 API 接入',
-  mark_not_suitable: '标记不合适待 API 接入',
-  invite_interview: '邀约面试待 API 接入',
+  mark_suitable: '标记合适功能准备中，请稍后再试',
+  mark_not_suitable: '标记不合适功能准备中，请稍后再试',
+  invite_interview: '邀约面试功能准备中，请稍后再试',
 };
 
 const deliveryActionRuntimeUnavailableMessageMap: Record<DeliveryActionType, string> = {
@@ -116,7 +116,7 @@ export async function prepareEnterpriseDeliveryAction(
       actionType,
       ok: false,
       actionExecuted: false,
-      message: `${deliveryActionRuntimeUnavailableMessageMap[actionType]}（需开启 ${deliveryActionEnabledEnvKey}）`,
+      message: deliveryActionRuntimeUnavailableMessageMap[actionType],
     };
   }
 
