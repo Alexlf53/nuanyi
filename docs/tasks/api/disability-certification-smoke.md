@@ -38,6 +38,22 @@ x-admin-session-account-id: admin-disability-dev
 
 ## 请求路径
 
+可执行 smoke helper：
+
+```bash
+pnpm --filter @nuanyi/api exec tsx scripts/disability-certification-smoke.ts
+```
+
+默认只执行只读 smoke：health、miniapp current、admin tasks、detail、logs、status-history。
+
+如需要验证平台审核写动作，必须显式追加 `--review`：
+
+```bash
+pnpm --filter @nuanyi/api exec tsx scripts/disability-certification-smoke.ts --review
+```
+
+`--review` 会对 `NUNYI_API_SMOKE_AUDIT_TASK_ID` 指向的任务发起审核通过请求，只能用于 dev/test seed 数据。不要在生产默认数据上运行。
+
 健康检查：
 
 ```text
