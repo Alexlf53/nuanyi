@@ -119,7 +119,6 @@ const disabilityCertificationDetail: DisabilityCertificationAuditDetailDto = {
     {
       materialId: 'material-1',
       fileName: 'disability-certificate.png',
-      fileUrl: 'https://assets.example.com/disability-certificate.png',
       mimeType: 'image/png',
       fileSize: 1024,
       uploadedAt: '2026-07-03T09:59:00.000Z',

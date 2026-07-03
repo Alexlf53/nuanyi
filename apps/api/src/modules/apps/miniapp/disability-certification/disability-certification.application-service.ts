@@ -1,5 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { AuditStatus, miniappDisabilityCertificationStatusMetaMap } from '@nuanyi/shared-kernel';
+import {
+  AuditStatus,
+  DisabilityCertificationMaterialDto,
+  miniappDisabilityCertificationStatusMetaMap,
+} from '@nuanyi/shared-kernel';
 import { mapDisabilityCertificationDomainError } from '../../disability-certification-error.mapper';
 import { DisabilityCertificationAuditTask } from '../../../domain/disability-certification/disability-certification.contracts';
 import { DisabilityCertificationDomainService } from '../../../domain/disability-certification/disability-certification.domain-service';
@@ -63,7 +67,7 @@ export class MiniappDisabilityCertificationApplicationService {
       certificateNumberMasked: task.certificateNumberMasked,
       certificateValidFrom: task.certificateValidFrom,
       certificateValidTo: task.certificateValidTo,
-      materials: task.materials,
+      materials: task.materials.map(toPublicMaterial),
       submittedAt: task.submittedAt,
       reviewedAt: task.reviewedAt,
       rejectReason: task.rejectReason,
@@ -92,6 +96,18 @@ function createNotSubmittedCurrent(): MiniappDisabilityCertificationCurrentRespo
     rejectReason: null,
     latestUpdatedAt: null,
     statusHistory: [],
+  };
+}
+
+function toPublicMaterial(
+  material: DisabilityCertificationAuditTask['materials'][number],
+): DisabilityCertificationMaterialDto {
+  return {
+    materialId: material.materialId,
+    fileName: material.fileName,
+    mimeType: material.mimeType,
+    fileSize: material.fileSize,
+    uploadedAt: material.uploadedAt,
   };
 }
 

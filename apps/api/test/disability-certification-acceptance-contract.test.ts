@@ -40,11 +40,25 @@ function assertNoSensitiveLeak(value: unknown) {
   const text = JSON.stringify(value);
 
   assert.equal(text.includes('330106199005055678'), false);
+  assert.equal(text.includes('fileUrl'), false);
   assert.equal(text.includes('objectKey'), false);
+  assert.equal(text.includes('bucket'), false);
+  assert.equal(text.includes('signedUrl'), false);
+  assert.equal(text.includes('internalPath'), false);
   assert.equal(text.includes('storageRef'), false);
   assert.equal(text.includes('signature'), false);
   assert.equal(text.includes('secret'), false);
   assert.equal(text.includes('oss://'), false);
+}
+
+function assertPublicMaterialMetadata(material: unknown) {
+  assert.deepEqual(Object.keys(material as Record<string, unknown>).sort(), [
+    'fileName',
+    'fileSize',
+    'materialId',
+    'mimeType',
+    'uploadedAt',
+  ]);
 }
 
 function assertUnauthorizedShape(error: unknown, expected: { code: string; message: string }) {
@@ -86,6 +100,7 @@ async function runMiniappAdminAcceptanceFlow() {
 
   const detail = await admin.get(auditTaskId);
   assert.equal(detail.materials.length, 1);
+  assertPublicMaterialMetadata(detail.materials[0]);
   assert.equal(detail.statusHistory[0]?.toStatus, AuditStatus.PlatformPending);
   assert.equal(detail.statusHistory[0]?.action, 'submit');
   assert.equal(detail.statusHistory[0]?.actorType, 'miniapp_user');

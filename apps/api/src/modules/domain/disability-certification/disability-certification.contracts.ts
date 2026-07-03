@@ -6,7 +6,6 @@ import {
   type DisabilityCertificationAuditLogsDto,
   type DisabilityCertificationAuditStatus,
   type DisabilityCertificationAuditStatusHistoryDto,
-  type DisabilityCertificationMaterialDto,
   type SubmitMiniappDisabilityCertificationRequestDto,
 } from '@nuanyi/shared-kernel';
 
@@ -20,6 +19,15 @@ export interface DisabilityCertificationApplicantSnapshot {
   realName?: string;
 }
 
+export interface DisabilityCertificationStoredMaterial {
+  materialId: string;
+  fileName: string;
+  fileUrl: string;
+  mimeType?: string;
+  fileSize?: number;
+  uploadedAt: string;
+}
+
 export interface DisabilityCertificationAuditTask {
   auditTaskId: string;
   auditType: typeof DisabilityCertificationAuditType;
@@ -31,7 +39,7 @@ export interface DisabilityCertificationAuditTask {
   certificateNumberMasked: string;
   certificateValidFrom?: string | null;
   certificateValidTo?: string | null;
-  materials: DisabilityCertificationMaterialDto[];
+  materials: DisabilityCertificationStoredMaterial[];
   status: DisabilityCertificationAuditStatus;
   rejectReason: string | null;
   submittedAt: string;
