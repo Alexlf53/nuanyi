@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 17:45 CST
+更新日期：2026-07-03 18:09 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端职位发布审核通过二次确认修复 |
 | 当前任务 | ADMIN-JOB-AUDIT-APPROVE-CONFIRM-01 |
-| 任务状态 | 已提交 `6d4b3f4`，worktree clean，等待老梁合入 main |
+| 任务状态 | 追加修复已完成代码、验证和 3003 重启探活，待提交 |
 
 ## ADMIN-JOB-AUDIT-APPROVE-CONFIRM-01
 
@@ -23,23 +23,24 @@
 
 根因：
 
-1. 详情抽屉底部 `AuditReviewFooter` 的“通过”动作直接 `onClick -> handleApprove`，缺少二次确认。
-2. 列表表格虽然有 `Popconfirm`，但它包在自定义函数组件 `AdminTableActionButton` 外层，弹层触发点不够稳定，容易出现挂载/定位漂移。
+1. 详情抽屉底部 `AuditReviewFooter` 的“通过”动作曾直接 `onClick -> handleApprove`，缺少二次确认。
+2. 上一版虽然把列表和详情改成组件内置 `Popconfirm`，但它仍然是锚点型浮层；用户现场截图证明弹层仍会定位到左下角，说明根因不只是“有没有二次确认”，还包括锚点浮层定位不稳定。
+3. 本次追加修复不再让职位审核“通过”使用锚点型浮层，统一改为居中 `Modal.confirm`，从交互形态上避开左下角漂移问题。
 
 本轮改动：
 
-1. `apps/admin-web/src/features/platform-pages/shared/admin-table-action-row.tsx`
-   - `AdminTableActionButton` 增加 `confirm` 配置，内部用 AntD `Popconfirm` 直接包真实 `Button`，保持表格操作按钮无 icon、link 样式、disabled/loading 由调用方传入。
-2. `apps/admin-web/src/features/platform-pages/shared/audit-review-footer.tsx`
-   - `AuditReviewFooter` 增加 `confirm` 配置，确认动作时由 footer 内部渲染 `Popconfirm + Button`，避免页面散写 footer 确认逻辑。
-3. `apps/admin-web/src/features/platform-pages/audit/job-audit-table.tsx`
-   - 移除外层 `Popconfirm` 包自定义 action 的写法，改为 `AdminTableActionButton.confirm`。
-4. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
-   - 详情抽屉底部“通过”动作增加确认配置：`确认通过职位发布审核？`，确认后再执行 `handleApprove`。
-5. Guard：
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - 增加 `Modal.useModal()` 和统一 `openApproveConfirm(job)`。
+   - 列表与详情抽屉底部“通过”都先打开居中确认框，确认后再执行 `handleApprove`。
+   - 确认框文案：`确认通过职位发布审核？`；内容说明通过后职位进入后续发布流程。
+2. `apps/admin-web/src/features/platform-pages/audit/job-audit-table.tsx`
+   - 表格“通过”按钮恢复为普通 `onClick={() => onApprove(record)}`，由页面统一打开居中确认框。
+   - 不再在职位审核表格里使用 `Popconfirm` 或 `AdminTableActionButton.confirm`。
+3. Guard：
    - `apps/admin-web/src/features/platform-pages/shared/admin-global-ui.typecheck.ts`
    - `apps/admin-web/src/features/platform-pages/shared/audit-shell-componentization-boundary.typecheck.ts`
-   - 守住职位审核列表和详情均有“通过”确认；列表不得再用外层 `Popconfirm` 包自定义 action；footer/action 组件继续无 icon。
+   - 守住职位审核列表和详情均走 `openApproveConfirm`。
+   - 禁止职位审核“通过”回退为锚点型 `Popconfirm` / `confirm={{` / footer `confirm: {`。
 
 验证结果：
 
@@ -56,12 +57,13 @@ git diff --check
 2. `admin-web lint`：通过。
 3. `admin-web build`：通过。
 4. `git diff --check`：通过。
+5. 浏览器验证：用 Chrome/Playwright 拦截职位审核列表接口构造 1 条待审核任务，点击列表“通过”后出现 `.ant-modal`，坐标 `x=512, y=381, w=416, h=138`（1440x900 视口居中）；`.ant-popover` 数量为 `0`，未再出现左下角 Popconfirm。
 
 服务状态：
 
 1. 本轮改了平台端运行时确认交互，已重启当前 worktree admin-web 服务并探活。
 2. 服务地址：`http://127.0.0.1:3003`。
-3. 服务 PID：`37832`。
+3. 服务 PID：`80020`。
 4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
 5. 服务保持运行，不能停止。
 6. `/audit/job-postings` HTTP 200：通过。
@@ -74,10 +76,10 @@ git diff --check
 风险/说明：
 
 1. 本轮只改平台端确认交互和 guard，不改职位审核 API、DTO、状态、权限或 action payload。
-2. `AuditReviewFooter` 的 confirm 是向后兼容增强；未配置 confirm 的企业入驻/残疾证 footer 动作保持原行为。
-3. 列表和详情均统一使用组件内置确认，弹层锚点落在真实 AntD Button 上。
+2. `AuditReviewFooter` 和 `AdminTableActionButton` 仍保留上一版通用 confirm 能力，但职位审核“通过”不再使用它，避免锚点浮层定位问题。
+3. 本次浏览器验证使用本地拦截数据只验证 UI 定位，不改后端数据、不伪造生产业务结果。
 
-Git 状态：分支 clean，已提交 `6d4b3f4`，不 push，等待合入主线。
+Git 状态：追加修复待提交；上一版提交 `6d4b3f4` / `0a30d52` 仍在本分支历史中。
 
 ## ADMIN-DISABILITY-CERT-COPY-CLOSEOUT-01 / ADMIN-DISABILITY-CERT-COPY-GUARD-02 / ADMIN-DISABILITY-CERT-COPY-HANDOFF-02
 

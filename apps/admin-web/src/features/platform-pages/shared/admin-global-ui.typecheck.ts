@@ -326,12 +326,16 @@ if (sources.auditReviewFooter.includes('icon=')) {
   }
 });
 
-if (sources.jobAuditTable.includes('<Popconfirm')) {
-  throw new Error('Job audit table approve action must use AdminTableActionButton confirm for stable overlay anchoring.');
+if (!sources.jobAuditPage.includes('Modal.useModal()') || !sources.jobAuditPage.includes('centered: true')) {
+  throw new Error('Job audit approve confirmation must use centered Modal confirmation instead of anchored popovers.');
 }
 
-if (!sources.jobAuditTable.includes('confirm={{') || !sources.jobAuditPage.includes('confirm: {')) {
-  throw new Error('Job audit approve actions must require confirmation in both table and drawer footer.');
+if (sources.jobAuditTable.includes('<Popconfirm') || sources.jobAuditTable.includes('confirm={{') || sources.jobAuditPage.includes('confirm: {')) {
+  throw new Error('Job audit approve actions must not use anchored Popconfirm after left-bottom drift regression.');
+}
+
+if (!sources.jobAuditPage.includes('openApproveConfirm') || !sources.jobAuditTable.includes('onClick={() => onApprove(record)}')) {
+  throw new Error('Job audit table and drawer approve actions must route through the shared centered confirmation.');
 }
 
 [

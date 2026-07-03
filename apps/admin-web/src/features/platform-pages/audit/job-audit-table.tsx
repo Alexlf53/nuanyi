@@ -77,12 +77,7 @@ export function JobAuditTable({
           </AdminTableActionButton>
           <AdminTableActionButton
             disabled={!canApproveJob(record.auditStatus)}
-            confirm={{
-              title: '确认通过职位发布审核？',
-              okText: '通过',
-              cancelText: '取消',
-              onConfirm: () => onApprove(record),
-            }}
+            onClick={() => onApprove(record)}
           >
             通过
           </AdminTableActionButton>

@@ -145,12 +145,12 @@ if (auditReviewFooterSource.includes('icon=')) {
   throw new Error('AuditReviewFooter must not render icon buttons.');
 }
 
-if (!jobAuditPageSource.includes('confirm: {') || !jobAuditPageSource.includes('确认通过职位发布审核？')) {
-  throw new Error('Job audit detail drawer approve action must keep AuditReviewFooter confirmation.');
+if (!jobAuditPageSource.includes('Modal.useModal()') || !jobAuditPageSource.includes('openApproveConfirm') || !jobAuditPageSource.includes('centered: true')) {
+  throw new Error('Job audit approve action must use centered Modal confirmation.');
 }
 
-if (jobAuditTableSource.includes('<Popconfirm') || !jobAuditTableSource.includes('confirm={{')) {
-  throw new Error('Job audit table approve action must use AdminTableActionButton confirm instead of wrapping custom action with Popconfirm.');
+if (jobAuditTableSource.includes('<Popconfirm') || jobAuditTableSource.includes('confirm={{') || jobAuditPageSource.includes('confirm: {')) {
+  throw new Error('Job audit approve action must not use anchored Popconfirm after left-bottom drift regression.');
 }
 
 [
