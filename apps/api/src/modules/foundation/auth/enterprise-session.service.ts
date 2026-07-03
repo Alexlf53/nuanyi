@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
-import { EnterprisePermissionCode, EnterpriseRoleCode, enterpriseAdminPermissions } from '@nuanyi/shared-kernel';
+import { Inject, Injectable } from '@nestjs/common';
+import { EnterprisePermissionCode, EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 import { createAuthHttpException } from './auth-error-response';
-import { RequestActor, RequestContext, createRequestContext } from './request-context';
+import { RequestActor, RequestContext } from './request-context';
+import { HeaderSessionAdapter, SESSION_ADAPTER, SessionAdapterPort } from './session-adapter';
 
 export interface EnterpriseSessionScope {
   companyId: string;
@@ -14,36 +15,19 @@ export interface EnterpriseSessionScope {
 
 @Injectable()
 export class EnterpriseSessionService {
-  resolve(headers: { companyId?: string; accountId?: string }): EnterpriseSessionScope {
-    const companyId = headers.companyId?.trim();
-    const accountId = headers.accountId?.trim();
+  constructor(
+    @Inject(SESSION_ADAPTER)
+    private readonly sessionAdapter: SessionAdapterPort = new HeaderSessionAdapter(),
+  ) {}
 
-    if (!companyId || !accountId) {
+  resolve(headers: { companyId?: string; accountId?: string }): EnterpriseSessionScope {
+    const session = this.sessionAdapter.resolveEnterprise(headers);
+
+    if (!session) {
       throw createAuthHttpException(401, 'AUTH_ENTERPRISE_SESSION_REQUIRED', '企业登录状态必填');
     }
 
-    const actor: RequestActor = {
-      actorId: accountId,
-      actorType: 'enterprise_account',
-      accountId,
-      companyId,
-    };
-    const roles = [EnterpriseRoleCode.Admin];
-    const permissions = [...enterpriseAdminPermissions];
-
-    return {
-      companyId,
-      accountId,
-      actor,
-      roles,
-      permissions,
-      requestContext: createRequestContext({
-        actor,
-        source: 'enterprise',
-        roles,
-        permissions,
-      }),
-    };
+    return session;
   }
 
   assertCompanyScope(session: EnterpriseSessionScope, requestedCompanyId?: string): void {

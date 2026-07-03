@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { PlatformPermissionCode, PlatformRoleCode } from '@nuanyi/shared-kernel';
 import { createAuthHttpException } from './auth-error-response';
-import { RequestActor, RequestContext, createRequestContext } from './request-context';
+import { RequestActor, RequestContext } from './request-context';
+import { HeaderSessionAdapter, SESSION_ADAPTER, SessionAdapterPort } from './session-adapter';
 
 export interface AdminSessionScope {
   accountId: string;
@@ -13,36 +14,19 @@ export interface AdminSessionScope {
 
 @Injectable()
 export class AdminSessionService {
-  resolve(headers: { accountId?: string }): AdminSessionScope {
-    const accountId = headers.accountId?.trim();
+  constructor(
+    @Inject(SESSION_ADAPTER)
+    private readonly sessionAdapter: SessionAdapterPort = new HeaderSessionAdapter(),
+  ) {}
 
-    if (!accountId) {
+  resolve(headers: { accountId?: string }): AdminSessionScope {
+    const session = this.sessionAdapter.resolveAdmin(headers);
+
+    if (!session) {
       throw createAuthHttpException(401, 'AUTH_ADMIN_SESSION_REQUIRED', '平台登录状态必填');
     }
 
-    const actor: RequestActor = {
-      actorId: accountId,
-      actorType: 'platform_admin',
-      accountId,
-    };
-    const roles = [PlatformRoleCode.Auditor];
-    const permissions = [
-      PlatformPermissionCode.AuditRead,
-      PlatformPermissionCode.AuditReview,
-    ];
-
-    return {
-      accountId,
-      actor,
-      roles,
-      permissions,
-      requestContext: createRequestContext({
-        actor,
-        source: 'admin',
-        roles,
-        permissions,
-      }),
-    };
+    return session;
   }
 
   assertPermission(session: AdminSessionScope, permission: PlatformPermissionCode): void {

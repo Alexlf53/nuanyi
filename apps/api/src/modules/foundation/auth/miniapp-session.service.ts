@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { createAuthHttpException } from './auth-error-response';
-import { RequestActor, RequestContext, createRequestContext } from './request-context';
+import { RequestActor, RequestContext } from './request-context';
+import { HeaderSessionAdapter, SESSION_ADAPTER, SessionAdapterPort } from './session-adapter';
 
 export interface MiniappSessionScope {
   userId: string;
@@ -10,26 +11,18 @@ export interface MiniappSessionScope {
 
 @Injectable()
 export class MiniappSessionService {
-  resolve(headers: { userId?: string }): MiniappSessionScope {
-    const userId = headers.userId?.trim();
+  constructor(
+    @Inject(SESSION_ADAPTER)
+    private readonly sessionAdapter: SessionAdapterPort = new HeaderSessionAdapter(),
+  ) {}
 
-    if (!userId) {
+  resolve(headers: { userId?: string }): MiniappSessionScope {
+    const session = this.sessionAdapter.resolveMiniapp(headers);
+
+    if (!session) {
       throw createAuthHttpException(401, 'AUTH_MINIAPP_SESSION_REQUIRED', '小程序登录状态必填');
     }
 
-    const actor: RequestActor = {
-      actorId: userId,
-      actorType: 'miniapp_user',
-      userId,
-    };
-
-    return {
-      userId,
-      actor,
-      requestContext: createRequestContext({
-        actor,
-        source: 'miniapp',
-      }),
-    };
+    return session;
   }
 }
