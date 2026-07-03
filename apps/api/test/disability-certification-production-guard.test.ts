@@ -95,6 +95,44 @@ function runStatusAndSecretValueGuard() {
   }
 }
 
+function runPrismaCountPrepGuard() {
+  const domainServiceSource = readWorkspaceFile(
+    'apps/api/src/modules/domain/disability-certification/disability-certification.domain-service.ts',
+  );
+  const adminApplicationServiceSource = readWorkspaceFile(
+    'apps/api/src/modules/apps/admin/disability-certifications/disability-certification.application-service.ts',
+  );
+  const prismaRepositorySource = readWorkspaceFile(
+    'apps/api/src/modules/domain/disability-certification/disability-certification.prisma-repository.ts',
+  );
+
+  assert.equal(
+    domainServiceSource.includes('statusCounts: countByStatus(baseItems)'),
+    true,
+    'statusCounts must be calculated after keyword/type/level/date filters and before status tab filtering',
+  );
+  assert.equal(
+    domainServiceSource.includes('items: baseItems.filter((task) => !status || task.status === status)'),
+    true,
+    'status tab filtering must apply to items after statusCounts are calculated',
+  );
+  assert.equal(
+    adminApplicationServiceSource.includes('MAX_ADMIN_DISABILITY_CERTIFICATION_PAGE_SIZE = 100'),
+    true,
+    'Admin disability certification list must keep a bounded pageSize before Prisma count pushdown',
+  );
+  assert.equal(
+    prismaRepositorySource.includes('findMany({'),
+    true,
+    'Current Prisma list path should remain visible until API-DISABILITY-CERTIFICATION-PRISMA-COUNT-01 pushes count/pagination down',
+  );
+  assert.equal(
+    prismaRepositorySource.includes('countByStatus'),
+    false,
+    'Prisma repository must not locally reimplement statusCounts before the repository list query contract is split',
+  );
+}
+
 async function runHealthStartupGuard() {
   const controller = new HealthController({
     collect: async () => {
@@ -144,6 +182,7 @@ function runSmokeDocGuard() {
 async function main() {
   runSourceBoundaryGuard();
   runStatusAndSecretValueGuard();
+  runPrismaCountPrepGuard();
   await runHealthStartupGuard();
   runSmokeDocGuard();
   console.log('disability certification production guard passed');

@@ -72,6 +72,31 @@ async function runFilteringAndStatusCountsContract() {
   assert.equal(pendingByType.statusCounts[AuditStatus.Approved], 1);
 }
 
+async function runPaginationBoundaryContract() {
+  const service = createService();
+
+  const firstPage = await service.list({ page: 1, pageSize: 1 });
+  const secondPage = await service.list({ page: 2, pageSize: 1 });
+  const emptyPage = await service.list({ page: 3, pageSize: 1 });
+
+  assert.equal(firstPage.items.length, 1);
+  assert.equal(secondPage.items.length, 1);
+  assert.equal(firstPage.items[0]?.auditTaskId === secondPage.items[0]?.auditTaskId, false);
+  assert.equal(emptyPage.items.length, 0);
+  assert.deepEqual(emptyPage.pagination, {
+    page: 3,
+    pageSize: 1,
+    totalItems: 2,
+    totalPages: 2,
+  });
+
+  await assert.rejects(() => service.list({ page: 0, pageSize: 20 }), BadRequestException);
+  await assert.rejects(() => service.list({ page: 'abc' as unknown as number, pageSize: 20 }), BadRequestException);
+  await assert.rejects(() => service.list({ page: 1.5, pageSize: 20 }), BadRequestException);
+  await assert.rejects(() => service.list({ page: 1, pageSize: 0 }), BadRequestException);
+  await assert.rejects(() => service.list({ page: 1, pageSize: 101 }), BadRequestException);
+}
+
 async function runReviewActionContract() {
   const service = createService();
 
@@ -178,6 +203,7 @@ async function runControllerContract() {
 async function main() {
   await runSharedDtoShapeContract();
   await runFilteringAndStatusCountsContract();
+  await runPaginationBoundaryContract();
   await runReviewActionContract();
   await runRejectActionContract();
   await runErrorMappingContract();

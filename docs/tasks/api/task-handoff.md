@@ -14,8 +14,116 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
-| 当前任务 | API-DISABILITY-CERTIFICATION-RUNTIME-SMOKE-DOC-02 / BOUNDARY-CR-01 / FOUNDATION-DEBT-PLAN-01 |
-| 任务状态 | 已完成残疾证认证主仓 3001 smoke 使用说明补齐、API 边界 CR guard 和生产化债务任务清单；等待老梁合入后按需重启 API 3001 |
+| 当前任务 | API-DISABILITY-CERTIFICATION-PRISMA-COUNT-PREP-01 / PAGINATION-BOUNDARY-01 / HANDOFF-P1-SPLIT-01 |
+| 任务状态 | 已完成残疾证审核列表分页边界 400、Prisma count 下推口径 guard 和 P1 生产化债并行拆分；等待老梁合入后重启 API 3001 验证 |
+
+## 本轮交接：残疾证认证 Prisma count 准备、分页边界与 P1 拆分（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`fix/api-disability-certification-prisma-count-plan-20260703`
+- 基线：本地 `main=8821334`，已包含 `0663b02 docs(api): record disability certification readiness plan` 的主线集成
+
+公共底座判断：本轮不新增审核状态、DTO 状态机、权限码或页面流程。继续复用 `AuditType.DisabilityCertificate` 与 `AuditStatus.PlatformPending/Approved/Rejected`；`not_submitted` 仍只作为小程序 current view 态，不进入 DB/schema/history/log。未改企业端、平台端、小程序页面，未改 Prisma schema/migration，未接真实 OSS/RBAC/session/foundation audit-log，未批量删除文件，未推送。
+
+### 本轮改动
+
+分页边界：
+
+- 更新 `apps/api/src/modules/apps/admin/disability-certifications/disability-certification.application-service.ts`
+  - 平台残疾证审核列表 `page/pageSize` 在 admin application service 边界解析。
+  - 默认仍为 `page=1&pageSize=20`。
+  - 非整数、空/非法数字、`<=0`、`pageSize>100` 返回既有残疾证错误 shape 的 400。
+  - 超出总页数的合法页返回空 `items`，保留稳定 `pagination`。
+- 更新 `apps/api/test/disability-certification-audit-contract.test.ts`
+  - 覆盖分页第一页/第二页/空页。
+  - 覆盖非法 `page/pageSize` 结构化 400。
+
+Prisma count 下推准备：
+
+- 更新 `apps/api/test/disability-certification-production-guard.test.ts`
+  - 锁住当前 statusCounts 口径：keyword/type/level/date 过滤后统计三态，`items` 再应用 status tab 与 pagination。
+  - 锁住 admin 列表 `pageSize` 有 100 上限，避免下推前出现无界响应。
+  - 明确当前 Prisma list 仍是 `findMany` 全量映射路径；本轮不做 repository port 大改，避免把 count/groupBy、分页和 read mapper 一次混进 runtime。
+
+### Prisma count/groupBy 目标口径
+
+下一刀 `API-DISABILITY-CERTIFICATION-PRISMA-COUNT-01` 建议输入输出：
+
+- 输入：`keyword`、`disabilityType`、`disabilityLevel`、`submittedFrom/submittedTo`、`status`、`page`、`pageSize`。
+- `baseWhere`：先应用 `auditType=disability_certificate` 与 keyword/type/level/date。
+- `statusCounts`：基于 `baseWhere` 分别统计 `platform_pending/approved/rejected` 与 `total`，不受当前 status tab 影响。
+- `itemsWhere`：`baseWhere + status`，再应用 `orderBy latestUpdatedAt desc/id desc`、`skip/take`。
+- 输出：保持现有 `items/pagination/statusCounts` DTO shape，不把 Prisma row/type 泄漏到 controller/DTO。
+
+### P1 并行任务拆分
+
+1. `API-DISABILITY-CERTIFICATION-RBAC-SESSION-01`
+   - Owner：API 小习，需与公共底座/RBAC 负责人确认权限码命名。
+   - 输入：现有 miniapp/admin 临时 header、`AdminSessionService`、shared-kernel 权限占位。
+   - 输出：平台 admin session、求职者 session 与权限码接入；dev/test fallback 或验收模式明确。
+   - 验证：残疾证 miniapp/admin contract、错误 shape、API test/typecheck/lint/build。
+   - 前端/API 重启：改 API 鉴权/session runtime，合入后需要重启 API 3001；前端无需改页面但需联调 header/session。
+2. `API-DISABILITY-CERTIFICATION-OSS-SAFE-URL-01`
+   - Owner：API 小习，需 OSS/文件底座 owner 提供安全 URL seam。
+   - 输入：当前 material DTO、fileUrl 占位、Prisma 私有存储字段。
+   - 输出：只返回可展示安全 URL/元数据；继续禁止 object key、签名参数、secret、内部路径泄露。
+   - 验证：材料 DTO 安全 contract、production guard、smoke runner、API test/typecheck/lint/build。
+   - 前端/API 重启：改 API runtime，需要重启 API 3001；三端页面按 URL 展示无需改契约时不重启前端。
+3. `API-DISABILITY-CERTIFICATION-AUDIT-LOG-FOUNDATION-01`
+   - Owner：API 小习，需 foundation audit-log owner 确认统一事件字段。
+   - 输入：现有 statusHistory/operationLogs、`actor/action/from/to/reason/source`。
+   - 输出：审核动作写入 foundation audit-log，同时保持平台详情日志/状态历史 DTO 兼容。
+   - 验证：审核通过/驳回 contract、日志/状态历史顺序、foundation diagnostics/health、API test/typecheck/lint/build。
+   - 前端/API 重启：改 API 写路径和 foundation runtime，需要重启 API 3001；前端不改页面。
+4. `API-DISABILITY-CERTIFICATION-PRISMA-COUNT-01`
+   - Owner：API 小习。
+   - 输入：本轮锁定的 count 口径、repository port、Prisma application/material/history/log schema。
+   - 输出：平台 tasks 列表 where/skip/take/count/groupBy 下推；保留 read mapper 和 DTO shape。
+   - 验证：audit contract、Prisma runtime contract、production guard、API test/typecheck/lint/build、Prisma validate。
+   - 前端/API 重启：改 API read runtime，需要重启 API 3001；不需要前端重启。
+
+P2 保持：
+
+- `API-RESUME-DISABILITY-CERTIFICATION-SYNC-01`：残疾证审核结果与简历 `disabilityInfo.disabilityAuthStatus` 联动。
+- `API-DISABILITY-CERTIFICATION-SMOKE-CI-01`：只读 smoke helper 接入本地验收或 CI 可选 job，仍禁止默认写 seed 或执行 `--review`。
+
+### 本轮验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-audit-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本轮未触碰 shared-kernel，故不跑 shared-kernel 三件套。
+
+### 风险与服务状态
+
+P0 阻断：未发现。残疾证认证平台列表已有分页上限和非法参数 400；Prisma count/groupBy 下推仍是 P1 生产化债，不阻塞当前 MVP 验收。
+
+已知风险：
+
+- 平台列表当前仍由 Prisma repository `findMany` 拉取后 domain 内存过滤、统计、分页；生产大数据量前必须执行 `API-DISABILITY-CERTIFICATION-PRISMA-COUNT-01`。
+- `getLogs` 仍使用现有分页解析口径，本轮仅按任务范围处理平台 tasks 列表分页边界；后续可单独补日志分页 guard。
+
+服务状态：
+
+- 本轮改动包含 API runtime 边界校验。老梁合入 main 后建议重启 API 3001，并验证：
+  - `GET http://127.0.0.1:3001/api/v1/health`
+  - `GET http://127.0.0.1:3001/api/v1/admin/disability-certification-audit-tasks?page=1&pageSize=20`
+  - `GET http://127.0.0.1:3001/api/v1/admin/disability-certification-audit-tasks?page=1&pageSize=101` 应返回结构化 400
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `fix/api-disability-certification-prisma-count-plan-20260703` 且无未提交文件。
 
 ## 本轮交接：残疾证认证生产 readiness 文档、边界 CR 与债务计划（2026-07-03）
 

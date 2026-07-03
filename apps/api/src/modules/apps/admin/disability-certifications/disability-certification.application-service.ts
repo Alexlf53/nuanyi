@@ -3,6 +3,10 @@ import { toPageMeta } from '../../../../common/dto/pagination.dto';
 import { mapDisabilityCertificationDomainError } from '../../disability-certification-error.mapper';
 import { DisabilityCertificationAuditTask } from '../../../domain/disability-certification/disability-certification.contracts';
 import { DisabilityCertificationDomainService } from '../../../domain/disability-certification/disability-certification.domain-service';
+import {
+  DisabilityCertificationDomainError,
+  DisabilityCertificationErrorCode,
+} from '../../../domain/disability-certification/disability-certification.errors';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
 import {
   AdminDisabilityCertificationAuditActionResultDto,
@@ -14,6 +18,8 @@ import {
   AdminDisabilityCertificationAuditStatusHistoryDto,
   ReviewAdminDisabilityCertificationAuditRequestDto,
 } from './disability-certification.dto';
+
+const MAX_ADMIN_DISABILITY_CERTIFICATION_PAGE_SIZE = 100;
 
 @Injectable()
 export class AdminDisabilityCertificationApplicationService {
@@ -28,8 +34,7 @@ export class AdminDisabilityCertificationApplicationService {
     query: AdminDisabilityCertificationAuditQueryDto,
   ): Promise<AdminDisabilityCertificationAuditListResponseDto> {
     try {
-      const page = Number(query.page ?? 1);
-      const pageSize = Number(query.pageSize ?? 20);
+      const { page, pageSize } = this.normalizePageQuery(query);
       const result = await this.domainService.list(query);
       const start = (page - 1) * pageSize;
 
@@ -139,5 +144,35 @@ export class AdminDisabilityCertificationApplicationService {
       mobileMasked: task.applicant.mobileMasked,
       realName: task.applicant.realName,
     };
+  }
+
+  private normalizePageQuery(query: { page?: string | number; pageSize?: string | number }): {
+    page: number;
+    pageSize: number;
+  } {
+    const page = this.normalizePositiveInteger(query.page ?? 1, 'page');
+    const pageSize = this.normalizePositiveInteger(query.pageSize ?? 20, 'pageSize');
+
+    if (pageSize > MAX_ADMIN_DISABILITY_CERTIFICATION_PAGE_SIZE) {
+      throw new DisabilityCertificationDomainError(
+        DisabilityCertificationErrorCode.InvalidQuery,
+        `残疾证审核每页数量不能超过 ${MAX_ADMIN_DISABILITY_CERTIFICATION_PAGE_SIZE}`,
+      );
+    }
+
+    return { page, pageSize };
+  }
+
+  private normalizePositiveInteger(value: string | number, field: 'page' | 'pageSize'): number {
+    const numberValue = typeof value === 'string' ? Number(value.trim()) : value;
+
+    if (!Number.isInteger(numberValue) || numberValue <= 0) {
+      throw new DisabilityCertificationDomainError(
+        DisabilityCertificationErrorCode.InvalidQuery,
+        `残疾证审核分页参数 ${field} 不合法`,
+      );
+    }
+
+    return numberValue;
   }
 }
