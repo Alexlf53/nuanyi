@@ -14,8 +14,114 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
-| 当前任务 | API-DISABILITY-CERTIFICATION-MINIAPP-CONTRACT-01 |
-| 任务状态 | 已完成小程序残疾证认证 current/submit/resubmit 契约、API in-memory 纵向流与 contract 测试 |
+| 当前任务 | API-DISABILITY-CERTIFICATION-PRISMA-SCHEMA-01 / PERSISTENCE-SEAM-01 |
+| 任务状态 | 已完成残疾证认证 Prisma schema/migration、Prisma repository seam 与 contract 测试；runtime provider 尚未切 Prisma |
+
+## 本轮交接：残疾证认证 Prisma schema 与持久化 seam（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-disability-certification-prisma-schema-20260703`
+- 基线：本地 `main=f7e9bcd`，已包含 `2e8d433 feat(api): add miniapp disability certification contract`
+
+公共底座判断：本轮涉及残疾证认证审核状态、材料、状态历史、日志和 Prisma 持久化 seam，复用既有 shared-kernel `AuditType.DisabilityCertificate` 与 `AuditStatus.PlatformPending/Approved/Rejected`，没有新增审核状态机。`not_submitted` 仍仅为小程序 current view 态，不进入 DB schema/migration。未改企业端/平台端/小程序页面，未接真实 OSS/RBAC/session/foundation audit-log，未批量删除文件，未推送。
+
+### Prisma schema / migration
+
+新增 migration：
+
+- `prisma/migrations/20260703010000_disability_certification_schema/migration.sql`
+
+新增表：
+
+| 表 | 用途 |
+| --- | --- |
+| `disability_certification_applications` | 残疾证认证申请主表；含 `auditTaskId`、`auditType`、`userId`、申请人快照、残疾类别/等级、证件号/脱敏证件号、平台审核三态、提交/审核/更新时间、审核人、风控结果。 |
+| `disability_certification_materials` | 残疾证材料展示元数据；含 `fileName/fileUrl/mimeType/fileSize/uploadedAt`，预留 `storageProvider/storageRef` 私有存储引用但 mapper 不返回。 |
+| `disability_certification_status_histories` | 残疾证认证状态历史；只写 `platform_pending/approved/rejected` 三态。 |
+| `disability_certification_operation_logs` | 领域操作日志；覆盖用户提交、平台审核通过、平台审核驳回。 |
+
+索引：
+
+- `disability_certification_applications(auditType,status,latestUpdatedAt desc)` 支撑平台审核列表。
+- `disability_certification_applications(userId,latestUpdatedAt desc)` 支撑小程序 current 最新申请读取。
+- `disability_certification_applications(reviewerId,reviewedAt desc)` 支撑审核人/审核时间查询。
+- 各 material/history/log 表按 `applicationId + time desc/asc` 查询历史和详情。
+
+### 持久化 seam
+
+新增：
+
+- `apps/api/src/modules/domain/disability-certification/disability-certification.prisma-repository.ts`
+
+包含内容：
+
+- `DisabilityCertificationPrismaRepository`
+- `DisabilityCertificationPrismaClient` / transaction 形状
+- `DisabilityCertificationRepositoryPort`
+- `disabilityCertificationPrismaInclude` / `disabilityCertificationPrismaOrderBy`
+- Prisma row-like mapper：`mapPrismaDisabilityCertificationRowToTask`
+
+覆盖能力：
+
+- 平台 read：`list`、`findById`
+- 小程序 read：`findLatestByUserId`
+- 写 seam：`submit` 使用 `upsert + deleteMany/createMany materials + status history + operation log`，用于提交/驳回后重提。
+- 写 seam：`review` 使用 application update + status history + operation log。
+
+Provider 状态：
+
+- 本刀未切 runtime provider，当前 controller/domain 仍走 in-memory/dev repository。
+- 下一刀 `API-DISABILITY-CERTIFICATION-RUNTIME-PRISMA-SWITCH-01` 负责在 module/provider 层接入 Prisma repository，保留必要 dev fallback。
+
+材料安全边界：
+
+- schema 可保存私有存储引用 `storageProvider/storageRef`，用于后续真实文件服务。
+- mapper/DTO 只输出 `materialId/fileName/fileUrl/mimeType/fileSize/uploadedAt`，contract test 锁住不输出 `storageRef`、object key、signature、secret。
+
+### 关键文件
+
+| 文件 | 内容 |
+| --- | --- |
+| `prisma/schema.prisma` | 新增四个 `DisabilityCertification*` model。 |
+| `prisma/migrations/20260703010000_disability_certification_schema/migration.sql` | 非破坏性新增表/索引/外键。 |
+| `apps/api/src/modules/domain/disability-certification/disability-certification.prisma-repository.ts` | 新增 Prisma adapter/mapper/seam。 |
+| `apps/api/test/disability-certification-prisma-contract.test.ts` | 覆盖 schema/migration、adapter query/write shape、材料敏感字段不外泄。 |
+| `apps/api/package.json` | 将残疾证 Prisma contract 纳入 API test。 |
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `DATABASE_URL=postgresql://nuanyi:nuanyi@localhost:5432/nuanyi pnpm exec prisma validate --schema prisma/schema.prisma` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/disability-certification-prisma-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过，已包含残疾证 Prisma contract。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+### 服务状态
+
+本轮改 Prisma schema/migration 和 API domain seam/test，但未切 runtime provider，隔离 worktree 未重启主测 API 3001。老梁合入 main 后如仅应用 schema/seam，API 3001 仍建议重启以加载新代码，并验证：
+
+- `GET http://127.0.0.1:3001/api/v1/health`
+- 现有 `GET /api/v1/miniapp/disability-certification/current`
+- 现有 `GET /api/v1/admin/disability-certification-audit-tasks`
+
+### 风险 / 后续生产化债
+
+1. runtime provider 尚未切 Prisma，主测接口仍是 in-memory 行为；下一刀队列 A：`API-DISABILITY-CERTIFICATION-RUNTIME-PRISMA-SWITCH-01`。
+2. migration 未在真实 Postgres 上执行 `migrate deploy`；本轮完成 `prisma validate` 和 SQL/source contract，合入前后由老梁按主仓 DB 策略执行迁移。
+3. `storageRef` 只允许作为私有存储引用，不进入 DTO/view；后续接 OSS 时需继续由 mapper/source guard 锁住。
+4. 真实 session/RBAC/foundation audit-log 仍未接入；后续 hardening 任务继续补。
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `feat/api-disability-certification-prisma-schema-20260703` 且无未提交文件。
 
 ## 本轮交接：小程序残疾证认证契约与 API 最小纵向流（2026-07-03）
 
