@@ -16,6 +16,8 @@ const files = {
   jobsTypecheck: 'src/features/enterprise-pages/jobs-management-board.typecheck.ts',
   publishPage: 'src/features/enterprise-pages/jobs/job-publish-page.tsx',
   publishDialogs: 'src/features/enterprise-pages/jobs-management-board.dialogs.tsx',
+  addressPicker: 'src/features/enterprise-pages/jobs/job-address-picker.tsx',
+  salaryRange: 'src/features/enterprise-pages/jobs/job-salary-range-fields.tsx',
   addressDialogs: 'src/features/enterprise-pages/jobs-management-board.addresses.tsx',
   applicationsBoard: 'src/features/enterprise-pages/applications-management-board.tsx',
   applicationsConfig: 'src/features/enterprise-pages/applications-management-board.config.tsx',
@@ -207,16 +209,22 @@ for (const requiredToken of [
 }
 
 for (const requiredToken of [
-  'JobAddressSelectorModal',
-  'JobAddressCreateModal',
+  'JobAddressPickerDialogs',
   'title="请先完成企业认证"',
   'salaryRange: undefined',
   "{ name: ['salaryRange', 'months'], errors: [] }",
-  'disabled={input.salaryNegotiable}',
 ]) {
   if (!source.publishPage.includes(requiredToken) && !source.publishDialogs.includes(requiredToken)) {
     violations.push(`publish page smoke must keep "${requiredToken}".`);
   }
+}
+
+if (!source.addressPicker.includes('JobAddressSelectorModal') || !source.addressPicker.includes('JobAddressCreateModal')) {
+  violations.push('job-address-picker.tsx must keep selector/create address modal composition.');
+}
+
+if (!source.salaryRange.includes('disabled={input.salaryNegotiable}')) {
+  violations.push('job-salary-range-fields.tsx must keep negotiable salary disabled behavior.');
 }
 
 for (const requiredToken of [

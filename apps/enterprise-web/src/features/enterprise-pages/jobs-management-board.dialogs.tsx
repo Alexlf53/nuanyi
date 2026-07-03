@@ -1,11 +1,9 @@
 import {
   Button,
-  Checkbox,
   Col,
   Empty,
   Form,
   Input,
-  InputNumber,
   Row,
   Select,
   Space,
@@ -25,8 +23,9 @@ import {
   jobDescriptionMaxLength,
   jobTitleMaxLength,
 } from './jobs-management-board.config';
-import { enterpriseJobSalaryMonthsOptions } from './jobs/job-management-adapter';
 import type { JobEditorValues } from './jobs-management-board.config';
+import { JobAddressPickerField } from './jobs/job-address-picker';
+import { JobSalaryRangeFields } from './jobs/job-salary-range-fields';
 
 function JobEditorSection({ children, title }: { children: ReactNode; title: string }) {
   return (
@@ -94,91 +93,20 @@ export function JobEditorFormContent(input: {
       </JobEditorSection>
 
       <JobEditorSection title="薪资信息">
-        <Form.Item name="salaryNegotiable" valuePropName="checked" style={{ marginBottom: 4 }}>
-          <Checkbox>薪资面议</Checkbox>
-        </Form.Item>
-        <Row gutter={16} align="top">
-          <Col xs={24} md={8}>
-            <Form.Item
-              label="薪资范围"
-              name={['salaryRange', 'min']}
-              rules={[
-                {
-                  validator: (_, value: number | undefined) => input.validateSalaryValue('最低薪资', value),
-                },
-              ]}
-            >
-              <InputNumber
-                disabled={input.salaryNegotiable}
-                step={1000}
-                placeholder="最低薪资"
-                style={{ width: '100%' }}
-              />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={8}>
-            <Form.Item
-              label=" "
-              name={['salaryRange', 'max']}
-              dependencies={[['salaryRange', 'min'], 'salaryNegotiable']}
-              rules={[
-                {
-                  validator: (_, value: number | undefined) => input.validateSalaryRangeMax(value),
-                },
-              ]}
-            >
-              <InputNumber
-                disabled={input.salaryNegotiable}
-                step={1000}
-                placeholder="最高薪资"
-                style={{ width: '100%' }}
-              />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={8}>
-            <Form.Item
-              label=" "
-              name={['salaryRange', 'months']}
-              rules={[
-                {
-                  validator: (_, value: number | undefined) => {
-                    if (input.salaryNegotiable) {
-                      return Promise.resolve();
-                    }
-                    return value ? Promise.resolve() : Promise.reject(new Error('请选择薪水月数'));
-                  },
-                },
-              ]}
-            >
-              <Select
-                disabled={input.salaryNegotiable}
-                options={enterpriseJobSalaryMonthsOptions.map((value) => ({
-                  label: `${value}薪`,
-                  value,
-                }))}
-                placeholder="选择薪数"
-              />
-            </Form.Item>
-          </Col>
-        </Row>
+        <JobSalaryRangeFields
+          salaryNegotiable={input.salaryNegotiable}
+          validateSalaryValue={input.validateSalaryValue}
+          validateSalaryRangeMax={input.validateSalaryRangeMax}
+        />
       </JobEditorSection>
 
       <JobEditorSection title="地点信息">
-        <Form.Item
-          label="工作地址"
-          validateStatus={input.addressValidationMessage ? 'error' : undefined}
-          help={input.addressValidationMessage}
-        >
-          <div className="enterprise-job-address-summary-card">
-            <Space direction="vertical" size={4} style={{ width: '100%' }}>
-              <Typography.Text strong>{input.selectedAddressSummary}</Typography.Text>
-              <Typography.Text type="secondary">
-                {input.selectedAddressRegionText ?? '支持选择已有地址或新增地址'}
-              </Typography.Text>
-            </Space>
-            <Button onClick={input.onOpenAddressSelector}>选择地址</Button>
-          </div>
-        </Form.Item>
+        <JobAddressPickerField
+          addressValidationMessage={input.addressValidationMessage}
+          onOpenAddressSelector={input.onOpenAddressSelector}
+          selectedAddressRegionText={input.selectedAddressRegionText}
+          selectedAddressSummary={input.selectedAddressSummary}
+        />
       </JobEditorSection>
 
       <JobEditorSection title="详情信息">

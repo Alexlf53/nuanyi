@@ -16,6 +16,8 @@ const files = {
   jobsConfig: 'src/features/enterprise-pages/jobs-management-board.config.tsx',
   jobsDialogs: 'src/features/enterprise-pages/jobs-management-board.dialogs.tsx',
   publishPage: 'src/features/enterprise-pages/jobs/job-publish-page.tsx',
+  addressPicker: 'src/features/enterprise-pages/jobs/job-address-picker.tsx',
+  salaryRange: 'src/features/enterprise-pages/jobs/job-salary-range-fields.tsx',
   addressDialogs: 'src/features/enterprise-pages/jobs-management-board.addresses.tsx',
   globalsCss: 'src/app/globals.css',
   typecheck: 'src/features/enterprise-pages/jobs-management-board.typecheck.ts',
@@ -86,11 +88,9 @@ for (const requiredToken of [
   'Result',
   'title="请先完成企业认证"',
   '<Link href="/company">去企业认证</Link>',
-  'JobAddressSelectorModal',
-  'JobAddressCreateModal',
+  'JobAddressPickerDialogs',
   '请选择工作地址',
   'salaryNegotiable',
-  'disabled={input.salaryNegotiable}',
   "{ name: ['salaryRange', 'months'], errors: [] }",
 ]) {
   if (!source.publishPage.includes(requiredToken) && !source.jobsDialogs.includes(requiredToken)) {
@@ -98,8 +98,16 @@ for (const requiredToken of [
   }
 }
 
-if (source.jobsDialogs.includes('label="薪水月数"')) {
-  violations.push('jobs-management-board.dialogs.tsx must not show "薪水月数" as a standalone label.');
+if (!source.addressPicker.includes('JobAddressSelectorModal') || !source.addressPicker.includes('JobAddressCreateModal')) {
+  violations.push('job-address-picker.tsx must compose selector/create address modals.');
+}
+
+if (!source.salaryRange.includes('disabled={input.salaryNegotiable}')) {
+  violations.push('job-salary-range-fields.tsx must disable salary range/months when salary is negotiable.');
+}
+
+if (source.jobsDialogs.includes('label="薪水月数"') || source.salaryRange.includes('label="薪水月数"')) {
+  violations.push('publish form must not show "薪水月数" as a standalone label.');
 }
 
 for (const requiredToken of [
@@ -107,8 +115,8 @@ for (const requiredToken of [
   'label: `${value}薪`',
   'name={[\'salaryRange\', \'months\']}',
 ]) {
-  if (!source.jobsDialogs.includes(requiredToken)) {
-    violations.push(`jobs-management-board.dialogs.tsx must keep salary range/months contract "${requiredToken}".`);
+  if (!source.salaryRange.includes(requiredToken)) {
+    violations.push(`job-salary-range-fields.tsx must keep salary range/months contract "${requiredToken}".`);
   }
 }
 

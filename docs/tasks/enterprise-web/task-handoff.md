@@ -13,9 +13,77 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 ApplicationActionRow 组件化小分支；不改投递/面试状态机 |
-| 当前任务 | `ENTERPRISE-APPLICATION-ACTION-ROW-01` / `ENTERPRISE-APPLICATION-ACTION-GUARD-01` / `ENTERPRISE-APPLICATION-ACTION-HANDOFF-01` |
-| 任务状态 | 已完成；已抽简历/投递 ApplicationActionRow 展示壳，接入列表操作列与详情主操作区并补 guard，等待老梁合入 |
+| 当前主线 | 企业端发布职位页 AddressPicker / SalaryRange 组件化小分支；不改职位状态机、不改 payload |
+| 当前任务 | `ENTERPRISE-ADDRESS-PICKER-COMPONENT-01` / `ENTERPRISE-SALARY-RANGE-COMPONENT-01` / `ENTERPRISE-PUBLISH-FORM-GUARD-HANDOFF-01` |
+| 任务状态 | 已完成；已抽发布职位地址选择壳与薪资范围壳，补组件化 guard，等待老梁合入 |
+
+## 2026-07-03 `ENTERPRISE-ADDRESS-PICKER-COMPONENT-01` / `ENTERPRISE-SALARY-RANGE-COMPONENT-01` / `ENTERPRISE-PUBLISH-FORM-GUARD-HANDOFF-01`
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `refactor/enterprise-address-salary-component-20260703` 上完成发布职位页组件化小分支，只改 `apps/enterprise-web` 与本文档，未改 API/shared-kernel/平台端/小程序。
+
+本轮改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-address-picker.tsx`
+   - 新增 `JobAddressPickerField`，集中发布/编辑职位表单中的工作地址摘要、选择地址入口、校验提示展示。
+   - 新增 `JobAddressPickerDialogs`，集中组合 `JobAddressSelectorModal` 与 `JobAddressCreateModal`，保留“选择已有地址 / 使用 / 新增地址 / 保存并使用”的弹窗层级。
+   - 只迁移 UI 组织；`province/city/district/address` 写入、地址 mock/adapter、表单校验和提交 payload 未改。
+2. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-salary-range-fields.tsx`
+   - 新增 `JobSalaryRangeFields`，集中“薪资面议 + 薪资范围 min/max + 月数”的字段布局。
+   - 保留“薪资面议”在上方；非面议时月数在薪资范围内展示，选项继续使用 `enterpriseJobSalaryMonthsOptions`，范围 12-24，默认值仍由页面初始化为 12。
+   - 未恢复独立“薪水月数”标题；面议选中时薪资范围与月数继续禁用，提交口径继续由 `toJobDraftInput()` 处理。
+3. `apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.dialogs.tsx`
+   - `JobEditorFormContent` 改为组合 `JobSalaryRangeFields` 与 `JobAddressPickerField`。
+   - 保留职位基础信息、详情信息、Drawer 详情展示原有字段顺序和文案。
+4. `apps/enterprise-web/src/features/enterprise-pages/jobs/job-publish-page.tsx`
+   - 发布/编辑页面改为通过 `JobAddressPickerDialogs` 编排地址选择与新增地址二级弹窗。
+   - 保留独立页面流程、企业认证拦截 `请先完成企业认证`、保存草稿/提交审核 adapter 调用和表单 payload。
+5. guard 更新：
+   - 新增 `apps/enterprise-web/scripts/verify-publish-form-components.mjs` 并接入 `pnpm --filter @nuanyi/enterprise-web lint`。
+   - 同步更新 `verify-job-publish-page-auth-address-ux.mjs`、`verify-company-job-publish-final.mjs`、`verify-final-acceptance-smoke.mjs`、`verify-final-health-gate.mjs`，让 guard 检查新组件边界而不是旧大文件 token。
+   - 守住：
+     - 发布职位入口继续路由到 `/jobs/new`，不回退抽屉。
+     - 未认证企业继续提示 `请先完成企业认证`。
+     - 地址选择弹窗和新增地址二级弹窗继续存在。
+     - 月数继续纳入 `salaryRange.months`，选项 12-24，面议时禁用且不提交 range/months。
+     - 不恢复独立“薪水月数”标题。
+
+已接页面：
+
+1. `/jobs/new`
+2. `/jobs/[jobId]/edit`
+
+未接页面：
+
+1. `/jobs` 列表页本轮不改；发布入口、tab/action bar、操作列 fixed 由既有 guard 守住。
+2. `/applications`、`/interviews`、`/company`、`/settings/accounts` 本轮仅服务探活，不改运行时代码。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含新增 `Enterprise publish form component guard passed.`，现有企业端 guard 全部通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了发布/编辑职位运行时组件，按协议已重启当前 worktree enterprise-web 临时服务。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`12164`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 探活结果：
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/jobs/new`：HTTP 200
+   - `http://127.0.0.1:3102/jobs/mock-job-001/edit`：HTTP 200
+   - `http://127.0.0.1:3102/company`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+4. 当前 3102 服务保持运行，供老梁继续验收。
+
+风险和下一步：
+
+1. 本轮是发布职位页 page-local 组件化，不改 action payload、不改 API、不改职位状态机、不改认证规则。
+2. 地址能力仍使用企业端本地 mock/adapter 兼容；真实地址簿 API 后续如接入，必须在 `job-publish-address-book` 或等价 adapter 层收口，不要散落到表单 JSX。
+3. 后续可选独立小分支：继续拆 `JobEditorFormContent` 中职位基础信息/详情信息为 page-local section 组件，避免单文件再次膨胀；不得和职位状态机或 adapter 改动混在同一分支。
 
 ## 2026-07-03 `ENTERPRISE-APPLICATION-ACTION-ROW-01` / `ENTERPRISE-APPLICATION-ACTION-GUARD-01` / `ENTERPRISE-APPLICATION-ACTION-HANDOFF-01`
 
