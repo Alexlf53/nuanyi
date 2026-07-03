@@ -89,7 +89,7 @@ export function buildEnterpriseDeliveryApiListQuery(query: DeliveryListQuery): U
   appendTrimmedQueryParam(queryParams, 'jobTitle', query.jobTitle);
   appendSelectQueryParam(queryParams, 'status', query.status);
 
-  // API 第二刀同时兼容 experience/education 与 resumeExperience/resumeEducation；企业端优先发送简历语义字段。
+  // Keep compatibility with both legacy and resume-specific query fields while preferring resume semantics.
   if (appendSelectQueryParam(queryParams, 'resumeExperience', query.resumeExperience)) {
     appendSelectQueryParam(queryParams, 'experience', query.resumeExperience);
   }

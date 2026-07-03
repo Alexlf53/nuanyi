@@ -25,6 +25,7 @@ export interface DisabilityCertificationPrismaTransaction {
 
 export interface DisabilityCertificationPrismaClient extends DisabilityCertificationPrismaTransaction {
   disabilityCertificationApplication: DisabilityCertificationPrismaTransaction['disabilityCertificationApplication'] & {
+    count(args: Record<string, unknown>): Promise<number>;
     findMany(args: Record<string, unknown>): Promise<PrismaDisabilityCertificationApplicationRowLike[]>;
     findFirst(args: Record<string, unknown>): Promise<PrismaDisabilityCertificationApplicationRowLike | null>;
   };
@@ -127,6 +128,7 @@ function isDisabilityCertificationPrismaClient(
     candidate &&
       typeof candidate.$transaction === 'function' &&
       candidate.disabilityCertificationApplication &&
+      typeof candidate.disabilityCertificationApplication.count === 'function' &&
       typeof candidate.disabilityCertificationApplication.findMany === 'function' &&
       typeof candidate.disabilityCertificationApplication.findFirst === 'function' &&
       typeof candidate.disabilityCertificationApplication.upsert === 'function' &&

@@ -1,12 +1,12 @@
 import type { ApplicationStatusTone, DisabilityCertificationPendingViewModel } from '@/types/models';
 import { createSafeDisabilityCertificationMaterialViews } from './disability-certification-upload-adapter';
-import { AuditStatus } from '../../../../packages/shared-kernel/src/status';
+import { AuditStatus } from '@nuanyi/shared-kernel';
 import type {
   MiniappDisabilityCertificationCurrentDto,
   MiniappDisabilityCertificationStatus,
   MiniappDisabilityCertificationStatusMetaDto,
   MiniappDisabilityCertificationSubmissionResultDto
-} from '../../../../packages/shared-kernel/src/contracts';
+} from '@nuanyi/shared-kernel';
 
 export type {
   DisabilityCertificationAuditStatusHistoryDto,
@@ -18,7 +18,7 @@ export type {
   MiniappDisabilityCertificationSubmissionResultDto,
   SubmitMiniappDisabilityCertificationMaterialDto,
   SubmitMiniappDisabilityCertificationRequestDto
-} from '../../../../packages/shared-kernel/src/contracts';
+} from '@nuanyi/shared-kernel';
 
 export interface MiniappApiResponse<T> {
   success?: boolean;

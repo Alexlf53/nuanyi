@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `refactor/mp-disability-certification-mapper-contract-source-20260703` |
-| 当前主线 | 残疾证认证 mapper DTO 契约源收口 / shared-kernel 类型消费 / guard |
-| 当前任务 | `MP-DISABILITY-CERTIFICATION-MAPPER-CONTRACT-SOURCE-01` |
-| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；已将 `miniapp-disability-certification-mapper.ts` 内本地小程序残疾证认证 DTO 定义替换为 shared-kernel type import/re-export，保留 view model mapper、状态展示和安全材料 view model；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `refactor/mp-shared-kernel-contract-import-alias-20260703` |
+| 当前主线 | 小程序残疾证认证 mapper shared-kernel 稳定导入 / contract guard / handoff |
+| 当前任务 | `MP-SHARED-KERNEL-IMPORT-ALIAS-01` / `MP-CERTIFICATION-CONTRACT-GUARD-ALIAS-01` / `MP-CERTIFICATION-ALIAS-HANDOFF-01` |
+| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp`、`pnpm-lock.yaml` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma；已将残疾证认证 mapper 的 shared-kernel 深层相对源码导入收口为 `@nuanyi/shared-kernel` 包入口导入，补齐 `@nuanyi/mp` workspace 依赖和 tsconfig path alias；guard 已禁止 mapper 回退到 `../../../../packages/shared-kernel/src/...` 深层相对路径，并要求残疾证 DTO / `AuditStatus` 从统一入口消费；全部 miniapp source guard、shared-kernel build、mp lint/typecheck/build/build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,95 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-SHARED-KERNEL-IMPORT-ALIAS-01 / MP-CERTIFICATION-CONTRACT-GUARD-ALIAS-01 / MP-CERTIFICATION-ALIAS-HANDOFF-01
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `refactor/mp-shared-kernel-contract-import-alias-20260703`，收口小程序残疾证认证 mapper 对 shared-kernel 契约的导入方式。上一刀已删除 mapper 内本地 DTO 重声明，本轮进一步避免 `../../../../packages/shared-kernel/src/...` 深层相对源码路径继续漂移，改为稳定包入口消费。
+
+边界：
+
+1. 只改 `apps/mp`、`pnpm-lock.yaml` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma，不改 shared-kernel 契约内容或状态机。
+3. 不改页面 UI 行为，不新增认证状态机。
+4. 不发真实上传请求，不调用 `uni.uploadFile`，不提交空材料，不伪造上传/提交/认证成功。
+
+### 2. 实际改动
+
+1. `apps/mp/package.json`
+   - 为 `@nuanyi/mp` 增加最小 workspace 依赖：`"@nuanyi/shared-kernel": "workspace:*"`。
+   - 这是为了让 mapper 可通过稳定包入口消费 shared-kernel 契约，避免继续依赖深层相对源码路径。
+2. `apps/mp/tsconfig.json`
+   - 增加 `@nuanyi/shared-kernel` path alias，指向 `../../packages/shared-kernel/src/index.ts`，匹配当前 monorepo 本地源码开发方式。
+3. `apps/mp/src/adapters/miniapp-disability-certification-mapper.ts`
+   - 将 `../../../../packages/shared-kernel/src/status` 和 `../../../../packages/shared-kernel/src/contracts` 替换为 `@nuanyi/shared-kernel`。
+   - 保留小程序 view model mapper、安全材料 view model、状态展示逻辑和现有 re-export 兼容面，不改页面行为。
+4. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - guard 要求 mapper 只从 `@nuanyi/shared-kernel` 消费残疾证认证 DTO 和 `AuditStatus`。
+   - guard 禁止 mapper 回退到 `../../../../packages/shared-kernel/src/` 深层相对源码导入。
+   - 保留本地 DTO 重声明、假成功文案、页面直连 API、敏感材料字段等既有边界检查。
+5. `pnpm-lock.yaml`
+   - 同步 `apps/mp` importer 的 `@nuanyi/shared-kernel` workspace 依赖。
+
+`docs/tasks/mp/current-snapshot.md`：
+
+```text
+当前仓库不存在该文件；本轮无法同步 snapshot，已在 handoff 记录。任务状态和风险以本文件当前段落为准。
+```
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/shared-kernel build
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+说明：
+
+1. `pnpm install --lockfile-only` 和 `pnpm install --config.confirmModulesPurge=false` 已执行，用于同步 lockfile 与本地 pnpm workspace 链接。
+2. `pnpm --filter @nuanyi/mp build` / `build:mp-weixin` 仍有 Sass legacy API warning，为既有非阻断告警。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 16:06:09 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P2：`@nuanyi/mp` 已声明 `@nuanyi/shared-kernel` workspace 依赖，后续若 monorepo package export 继续收敛，可再复查是否仍需要 `tsconfig` path alias 指向源码入口。
+2. P2：真实残疾证材料上传仍等待 API safe material provider / upload 契约；小程序页面继续通过 upload adapter seam 展示待上传和暂不可提交，不伪造成功。
 
 ## MP-DISABILITY-CERTIFICATION-MAPPER-CONTRACT-SOURCE-01
 

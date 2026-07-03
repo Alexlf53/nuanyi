@@ -105,6 +105,11 @@ async function runRepositoryContract() {
         operations.push({ delegate: 'application.findMany', args });
         return [row];
       },
+      count: async (args: Record<string, unknown>) => {
+        operations.push({ delegate: 'application.count', args });
+        const where = args.where as Record<string, unknown>;
+        return where.status === AuditStatus.Approved ? 0 : 1;
+      },
       findFirst: async (args: Record<string, unknown>) => {
         operations.push({ delegate: 'application.findFirst', args });
         return row;
@@ -126,6 +131,43 @@ async function runRepositoryContract() {
     include: disabilityCertificationPrismaInclude,
     orderBy: disabilityCertificationPrismaOrderBy,
   });
+
+  operations.length = 0;
+  const searched = await repository.search({
+    keyword: '3301',
+    disabilityType: '肢体残疾',
+    disabilityLevel: '三级',
+    submittedFrom: '2026-07-01T00:00:00.000Z',
+    submittedTo: '2026-07-04T00:00:00.000Z',
+    status: AuditStatus.PlatformPending,
+    page: 2,
+    pageSize: 10,
+  });
+  assert.equal(searched.items.length, 1);
+  assert.equal(searched.total, 1);
+  assert.equal(searched.statusCounts.total, 2);
+  assert.equal(searched.statusCounts[AuditStatus.PlatformPending], 1);
+  assert.equal(searched.statusCounts[AuditStatus.Approved], 0);
+  assert.deepEqual(
+    operations.map((operation) => operation.delegate),
+    [
+      'application.count',
+      'application.count',
+      'application.count',
+      'application.count',
+      'application.findMany',
+    ],
+  );
+  const countWhere = operations[0]?.args.where as Record<string, unknown>;
+  const findManyArgs = operations[4]?.args as Record<string, unknown>;
+  assert.equal(countWhere.status, AuditStatus.PlatformPending);
+  assert.equal(countWhere.disabilityType, '肢体残疾');
+  assert.equal(countWhere.disabilityLevel, '三级');
+  assert.equal(Array.isArray(countWhere.OR), true);
+  assert.deepEqual(findManyArgs.skip, 10);
+  assert.deepEqual(findManyArgs.take, 10);
+  assert.deepEqual(findManyArgs.orderBy, disabilityCertificationPrismaOrderBy);
+  assert.deepEqual(findManyArgs.include, disabilityCertificationPrismaInclude);
 
   operations.length = 0;
   const current = await repository.findLatestByUserId('user-disability-1');

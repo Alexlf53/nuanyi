@@ -13,9 +13,60 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端残疾人认证/RBAC readiness CR；不改状态机、不改 payload |
-| 当前任务 | `ENTERPRISE-DISABILITY-RBAC-READINESS-CR-01` |
-| 任务状态 | 已完成；已巡查认证/发布/简历/面试动作边界，补 RBAC readiness guard，等待老梁合入 |
+| 当前主线 | 企业端残疾人认证相关代码优化收口；暂停 RBAC 前置，不进入权限主功能 |
+| 当前任务 | `ENTERPRISE-CODE-OPTIMIZATION-CLOSEOUT-01` |
+| 任务状态 | 已完成；已复查企业端代码健康，补 closeout guard，等待老梁合入 |
+
+## 2026-07-03 `ENTERPRISE-CODE-OPTIMIZATION-CLOSEOUT-01`
+
+任务状态：已完成；已按老梁纠偏暂停 `ENTERPRISE-RBAC-ACTION-POLICY-INVENTORY-01 / ENTERPRISE-RBAC-ACTION-GUARD-01 / ENTERPRISE-RBAC-PREP-HANDOFF-01`，RBAC 分支未产生实质改动、未提交。当前本轮在独立分支 `refactor/enterprise-code-optimization-closeout-20260703` 上完成企业端代码优化收口，只改 `apps/enterprise-web`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+巡查结论：
+
+1. 暂无必须立即处理的企业端 P1/P2 阻断。
+2. 发布职位、简历管理、面试管理、企业认证页当前已拆出 adapter/mapper/policy/config/展示壳，页面没有直接 `fetch`。
+3. 简历/面试动作仍通过 readiness gate 返回 `actionExecuted: false`，未启用真实写接口时不伪成功。
+4. 用户可见文案继续禁止 `API/接口/DTO/mock/fallback/env/字段缺口` 等工程词；本轮未发现需要改业务文案的 P1/P2。
+5. 表格操作列继续固定、按钮无 icon；搜索区继续复用 `EnterpriseSearchCard`；职位发布继续保留 `AddressPicker` 与 `SalaryRange` 组件化边界。
+
+本轮小修：
+
+1. 清理企业端运行时代码中的中文实现注释，改为英文工程注释，覆盖：
+   - `src/features/enterprise-session/enterprise-session.ts`
+   - `src/features/enterprise-pages/company/use-company-onboarding-mock-flow.ts`
+   - `src/features/enterprise-pages/applications/delivery-api-client.ts`
+   - `src/app/globals.css`
+2. 新增 `apps/enterprise-web/scripts/verify-code-optimization-closeout.mjs` 并接入 enterprise lint。
+3. guard 覆盖：
+   - P0 页面不直接请求 API，继续走 adapter/facade。
+   - 主要列表继续使用 `EnterpriseSearchCard`，操作列 fixed，操作按钮无 icon。
+   - 简历/面试动作未启用时不得伪成功。
+   - `ApplicationActionRow`、`InterviewActionRow`、`JobAddressPicker`、`SalaryRange` 关键组件边界不回退。
+   - 发布/简历/面试/企业认证用户可见文案不出现工程词。
+   - 运行时代码不保留中文实现注释。
+
+非阻断债务：
+
+1. `company/use-company-onboarding-mock-flow.ts` 仍作为企业认证本地 facade 使用，文件名带 `mock` 有命名噪音；本轮不做重命名，避免扩大运行时影响。后续真实接口稳定后可在独立小分支改名为 `use-company-onboarding-flow.ts` 或 equivalent facade。
+2. 职位、简历、面试真实动作写接口仍等待 API/shared-kernel 正式契约；本轮不新增状态、权限码、DTO 或请求 payload。
+
+验证：
+
+1. `node ./scripts/verify-code-optimization-closeout.mjs`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含新增 `Enterprise code optimization closeout guard passed.`。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改实现注释、guard 和文档，不改变运行时业务行为；按协议无需重启 enterprise-web。
+2. 若老梁要求页面再验收，可复用当前主仓/长期工位服务或另行按 3102 重启探活。
+
+风险和下一步：
+
+1. 本轮不进入 RBAC 正式实现，不新增权限码，不改状态机，不改 action payload。
+2. 后续 RBAC-P0 启动时，再独立分支梳理 action policy/按钮权限，不与本轮代码健康收口混合。
 
 ## 2026-07-03 `ENTERPRISE-DISABILITY-RBAC-READINESS-CR-01`
 

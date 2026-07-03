@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
+import { AuditStatus } from '@nuanyi/shared-kernel';
 import { DisabilityCertificationAuditTask, DisabilityCertificationAuditType } from './disability-certification.contracts';
-import type { DisabilityCertificationRepositoryPort } from './disability-certification.repository';
+import type {
+  DisabilityCertificationRepositoryListQuery,
+  DisabilityCertificationRepositoryListResult,
+  DisabilityCertificationRepositoryPort,
+} from './disability-certification.repository';
 import type { DisabilityCertificationPrismaClient } from './disability-certification.prisma-provider';
 import {
   DisabilityCertificationPrismaTask,
@@ -70,6 +75,43 @@ export class DisabilityCertificationPrismaRepository implements DisabilityCertif
     });
 
     return rows.map(mapPrismaDisabilityCertificationRowToTask);
+  }
+
+  async search(query: DisabilityCertificationRepositoryListQuery): Promise<DisabilityCertificationRepositoryListResult> {
+    const baseWhere = createDisabilityCertificationPrismaWhere(query);
+    const statusWhere = query.status ? { ...baseWhere, status: query.status } : baseWhere;
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 20;
+    const [total, platformPendingTotal, approvedTotal, rejectedTotal, rows] = await Promise.all([
+      this.prisma.disabilityCertificationApplication.count({ where: statusWhere }),
+      this.prisma.disabilityCertificationApplication.count({
+        where: { ...baseWhere, status: AuditStatus.PlatformPending },
+      }),
+      this.prisma.disabilityCertificationApplication.count({
+        where: { ...baseWhere, status: AuditStatus.Approved },
+      }),
+      this.prisma.disabilityCertificationApplication.count({
+        where: { ...baseWhere, status: AuditStatus.Rejected },
+      }),
+      this.prisma.disabilityCertificationApplication.findMany({
+        where: statusWhere,
+        include: disabilityCertificationPrismaInclude,
+        orderBy: disabilityCertificationPrismaOrderBy,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+    ]);
+
+    return {
+      items: rows.map(mapPrismaDisabilityCertificationRowToTask),
+      total,
+      statusCounts: {
+        total: platformPendingTotal + approvedTotal + rejectedTotal,
+        [AuditStatus.PlatformPending]: platformPendingTotal,
+        [AuditStatus.Approved]: approvedTotal,
+        [AuditStatus.Rejected]: rejectedTotal,
+      },
+    };
   }
 
   async findById(auditTaskId: string): Promise<DisabilityCertificationAuditTask | null> {
@@ -179,4 +221,41 @@ export class DisabilityCertificationPrismaRepository implements DisabilityCertif
   createApplicationId(): string {
     return `disability-certification-${randomUUID()}`;
   }
+}
+
+function createDisabilityCertificationPrismaWhere(
+  query: DisabilityCertificationRepositoryListQuery,
+): Record<string, unknown> {
+  const where: Record<string, unknown> = {
+    auditType: DisabilityCertificationAuditType,
+  };
+
+  if (query.keyword) {
+    where.OR = [
+      { auditTaskId: { contains: query.keyword } },
+      { id: { contains: query.keyword } },
+      { applicantName: { contains: query.keyword } },
+      { applicantMobile: { contains: query.keyword } },
+      { applicantMobileMasked: { contains: query.keyword } },
+      { applicantRealName: { contains: query.keyword } },
+      { disabilityType: { contains: query.keyword } },
+      { disabilityLevel: { contains: query.keyword } },
+      { certificateNumber: { contains: query.keyword } },
+      { certificateNumberMasked: { contains: query.keyword } },
+    ];
+  }
+  if (query.disabilityType) {
+    where.disabilityType = query.disabilityType;
+  }
+  if (query.disabilityLevel) {
+    where.disabilityLevel = query.disabilityLevel;
+  }
+  if (query.submittedFrom || query.submittedTo) {
+    where.submittedAt = {
+      ...(query.submittedFrom ? { gte: new Date(query.submittedFrom) } : {}),
+      ...(query.submittedTo ? { lte: new Date(query.submittedTo) } : {}),
+    };
+  }
+
+  return where;
 }
