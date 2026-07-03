@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 12:28 CST
+更新日期：2026-07-03 13:08 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,78 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端线索/风控/系统设置验收收口 |
-| 当前任务 | ADMIN-LEAD-POOL-ACCEPTANCE-POLISH-02 / ADMIN-RISK-PAGES-EMPTY-STATE-AND-GUARD-01 / ADMIN-SETTINGS-PAGES-ACCEPTANCE-01 |
+| 当前主线 | 残疾证真实 API 回归与全局 UI 守卫 |
+| 当前任务 | ADMIN-DISABILITY-AUDIT-REAL-API-REGRESSION-02 / ADMIN-GLOBAL-SEARCH-FORM-RESPONSIVE-GUARD-03 / ADMIN-TABLE-ACTIONS-GLOBAL-GUARD-02 |
 | 任务状态 | 已完成代码与 guard，验证通过并重启 3003，待提交 |
+
+## ADMIN-DISABILITY-AUDIT-REAL-API-REGRESSION-02 / ADMIN-GLOBAL-SEARCH-FORM-RESPONSIVE-GUARD-03 / ADMIN-TABLE-ACTIONS-GLOBAL-GUARD-02
+
+任务：残疾证审核页切到真实 API 优先，并补强平台端全局搜索区与表格操作区守卫。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+本轮改动：
+
+1. `/audit/disability-certifications` 真实 API adapter：
+   - `disability-certification-audit-api.ts` 从 `mock_shell` 切为 `api` 优先，接入：
+     - `GET /api/v1/admin/disability-certification-audit-tasks`
+     - `GET /api/v1/admin/disability-certification-audit-tasks/:auditTaskId`
+     - `POST /api/v1/admin/disability-certification-audit-tasks/:auditTaskId/reviews`
+     - `GET /api/v1/admin/disability-certification-audit-tasks/:auditTaskId/logs`
+     - `GET /api/v1/admin/disability-certification-audit-tasks/:auditTaskId/status-history`
+   - 页面继续只依赖 `disabilityCertificationAuditApi` adapter，不直接 `fetch`。
+   - 列表、详情、通过/驳回、日志和状态历史均从 adapter 读取；通过/驳回后刷新列表、tab count、详情和已打开的日志。
+   - dev 环境保留显式 `dev_mock_fixture_when_api_unavailable` fallback；生产环境不启用 fallback，不伪造审核成功。
+   - shared-kernel 残疾证审核 DTO 当前未从 `@nuanyi/shared-kernel` 顶层导出，平台端 adapter 暂以本地镜像类型消费同名字段，后续 shared-kernel export surface 刷新后可替换为 type import。
+2. 残疾证材料/日志安全边界：
+   - 材料区只展示真实 API 返回的文件名等元数据，页面不直出材料 URL。
+   - 日志 Drawer 改为消费 logs + status-history endpoint，不再由详情空日志占位。
+   - API 错误继续走中文安全提示，不透出 URL/header/token/内部错误。
+3. 全局搜索区与操作区 guard：
+   - 新增 `admin-global-ui.typecheck.ts`，覆盖审核页、线索页、风控页、系统设置页、工作台表格操作区。
+   - 守住搜索区使用 flex wrap + clamp 自适应，不回退到等宽 `repeat(..., 1fr)`。
+   - 守住筛选区在 tab/list 上方，按钮处于统一右侧 action 区。
+   - 守住表格操作按钮统一使用 `AdminTableActionRow`，操作按钮无 icon，危险/驳回/终态动作保留 danger 红色，固定两一行。
+   - `/dashboard` 今日待办表格操作列也改为 `AdminTableActionRow`。
+4. guard 更新：
+   - `disability-certification-audit.typecheck.ts` 改为真实 API 契约守卫，覆盖 endpoint、DTO mapper、logs/status-history、dev fallback、材料 URL 安全边界和待审核动作可用性。
+   - `admin-acceptance-guard.typecheck.ts` 同步从旧 mock shell 断言改为真实 API 断言。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和 guard，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`62631`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. 探活方式：Node 内置 `fetch` 读取 HTTP 状态。
+7. `/audit/disability-certifications` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/audit/job-postings` HTTP 200：通过。
+10. `/leads` HTTP 200：通过。
+11. `/settings/configs` HTTP 200：通过。
+
+风险/说明：
+
+1. 真实 API 依赖老梁/API 侧已启动的 3001；若 dev API 不可用，开发环境会走显式 fallback 以保页面验收壳不崩，生产不启用 fallback。
+2. shared-kernel 顶层导出暂未暴露残疾证审核 DTO 类型；平台端本地镜像类型只消费已有字段，不新增 DTO 契约。
+3. 材料访问生产化仍只展示元数据，是否提供安全预览/下载入口需等待后续文件访问契约。
+
+Git 状态：本轮改动待提交；提交后保持分支 clean，等待合入主线。
 
 ## ADMIN-LEAD-POOL-ACCEPTANCE-POLISH-02 / ADMIN-RISK-PAGES-EMPTY-STATE-AND-GUARD-01 / ADMIN-SETTINGS-PAGES-ACCEPTANCE-01
 

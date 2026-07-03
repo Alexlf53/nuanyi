@@ -10,7 +10,7 @@ import {
 } from './disability-certification-audit-api';
 
 export const DISABILITY_CERTIFICATION_MATERIAL_PENDING_COPY =
-  '材料待 API 接入后展示，不提供 mock 文件链接。' as const;
+  '材料文件由真实 API 返回元数据；页面不直出材料 URL。' as const;
 
 export function renderDisabilityCertificationAuditStatus(status: DisabilityCertificationAuditStatus) {
   return <AdminStatusBadge {...disabilityCertificationStatusMetaMap[status]} />;

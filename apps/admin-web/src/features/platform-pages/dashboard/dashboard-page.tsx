@@ -4,6 +4,7 @@ import { ClockCircleOutlined, FileSearchOutlined, ReloadOutlined } from '@ant-de
 import { Badge, Button, Card, Col, Row, Space, Statistic, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminTableActionRow } from '../shared/admin-table-action-row';
 import { InfoPanel } from '../shared/info-panel';
 
 const { Text } = Typography;
@@ -53,7 +54,11 @@ const dashboardColumns: ColumnsType<DashboardTask> = [
   {
     title: '操作',
     key: 'action',
-    render: () => <Button type="link">处理</Button>,
+    render: () => (
+      <AdminTableActionRow>
+        <Button type="link">处理</Button>
+      </AdminTableActionRow>
+    ),
   },
 ];
 

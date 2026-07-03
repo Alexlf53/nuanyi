@@ -1,7 +1,79 @@
 'use client';
 
+import { AuditStatus, AuditType } from '@nuanyi/shared-kernel';
 import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
 import type { AdminTabCountMap } from '../shared/admin-tabs';
+import type { ReviewLogDrawerDetail } from '../shared/review-log-drawer';
+
+// Mirrors packages/shared-kernel/src/contracts disability-certification DTOs until the package export surface is refreshed.
+type SharedDisabilityCertificationAuditStatus = AuditStatus.PlatformPending | AuditStatus.Approved | AuditStatus.Rejected;
+type DisabilityCertificationApplicantDto = {
+  userId: string;
+  name: string;
+  mobileMasked: string;
+  realName?: string;
+};
+type DisabilityCertificationMaterialDto = {
+  materialId: string;
+  fileName: string;
+  fileUrl: string;
+  mimeType?: string;
+  fileSize?: number;
+  uploadedAt: string;
+};
+type DisabilityCertificationAuditStatusHistoryDto = {
+  historyId: string;
+  fromStatus?: SharedDisabilityCertificationAuditStatus | null;
+  toStatus: SharedDisabilityCertificationAuditStatus;
+  operatorId?: string | null;
+  remark?: string | null;
+  createdAt: string;
+};
+type DisabilityCertificationAuditLogEntryDto = {
+  logId: string;
+  operation: '用户提交残疾证审核' | '平台审核通过' | '平台审核驳回';
+  operatorId?: string | null;
+  remark?: string | null;
+  createdAt: string;
+};
+type DisabilityCertificationAuditListItemDto = {
+  auditTaskId: string;
+  auditType: AuditType.DisabilityCertificate;
+  applicationId: string;
+  userId: string;
+  applicant: DisabilityCertificationApplicantDto;
+  disabilityType: string;
+  disabilityLevel?: string;
+  certificateNumberMasked: string;
+  status: SharedDisabilityCertificationAuditStatus;
+  submittedAt: string;
+  latestUpdatedAt: string;
+  reviewedAt?: string | null;
+  reviewerId?: string | null;
+  rejectReason?: string | null;
+  riskResult?: string | null;
+  materialCount: number;
+};
+type DisabilityCertificationAuditDetailDto = DisabilityCertificationAuditListItemDto & {
+  certificateValidFrom?: string | null;
+  certificateValidTo?: string | null;
+  materials: DisabilityCertificationMaterialDto[];
+  statusHistory: DisabilityCertificationAuditStatusHistoryDto[];
+};
+type DisabilityCertificationAuditActionResultDto = {
+  auditTask: DisabilityCertificationAuditDetailDto;
+};
+type DisabilityCertificationAuditLogsDto = {
+  auditTaskId: string;
+  applicant: DisabilityCertificationApplicantDto;
+  logs: DisabilityCertificationAuditLogEntryDto[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+};
 
 export type DisabilityCertificationAuditStatus = 'pending_review' | 'approved' | 'rejected';
 export type DisabilityCertificationAuditTabKey = 'pending' | 'all' | 'approved' | 'rejected';
@@ -44,21 +116,55 @@ export type DisabilityCertificationAuditAdapter = {
   detail(certificationId: string): Promise<DisabilityCertificationAuditDetail>;
   approve(certificationId: string): Promise<DisabilityCertificationAuditDetail>;
   reject(certificationId: string): Promise<DisabilityCertificationAuditDetail>;
+  logDetail(certificationId: string, query?: { page?: number; pageSize?: number }): Promise<ReviewLogDrawerDetail>;
 };
 
-export const DISABILITY_CERTIFICATION_AUDIT_SOURCE = 'mock_shell' as const;
+type ApiResponseEnvelope<T> = {
+  success: true;
+  data: T;
+};
+
+type ApiErrorBody = {
+  success?: false;
+  message?: string | string[];
+  error?: string;
+  statusCode?: number;
+};
+
+type PageResponseDto<TItem> = {
+  items: TItem[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    total?: number;
+    totalItems?: number;
+    totalPages?: number;
+  };
+};
+
+export const DISABILITY_CERTIFICATION_AUDIT_SOURCE = 'api' as const;
+export const DISABILITY_CERTIFICATION_AUDIT_DEV_FALLBACK = 'dev_mock_fixture_when_api_unavailable' as const;
 export const DISABILITY_CERTIFICATION_AUDIT_TABLE_SCROLL_X = 1180;
-export const DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT = {
-  source: DISABILITY_CERTIFICATION_AUDIT_SOURCE,
-  auditType: 'pending_shared_kernel_contract',
-  listEndpoint: 'pending_api_contract',
-  detailEndpoint: 'pending_api_contract',
-  logsEndpoint: 'pending_api_contract',
-  reviewEndpoint: 'pending_api_contract',
-  rbac: 'pending_rbac_contract',
-  materialAccess: 'pending_file_contract',
-  logPagination: 'pending_log_contract',
+export const disabilityCertificationAuditApiEndpoints = {
+  list: 'GET /api/v1/admin/disability-certification-audit-tasks',
+  detail: 'GET /api/v1/admin/disability-certification-audit-tasks/:auditTaskId',
+  review: 'POST /api/v1/admin/disability-certification-audit-tasks/:auditTaskId/reviews',
+  logs: 'GET /api/v1/admin/disability-certification-audit-tasks/:auditTaskId/logs',
+  statusHistory: 'GET /api/v1/admin/disability-certification-audit-tasks/:auditTaskId/status-history',
 } as const;
+export const DISABILITY_CERTIFICATION_AUDIT_REAL_API_CONTRACT = {
+  source: DISABILITY_CERTIFICATION_AUDIT_SOURCE,
+  auditType: 'shared_kernel_disability_certificate',
+  listEndpoint: disabilityCertificationAuditApiEndpoints.list,
+  detailEndpoint: disabilityCertificationAuditApiEndpoints.detail,
+  logsEndpoint: disabilityCertificationAuditApiEndpoints.logs,
+  reviewEndpoint: disabilityCertificationAuditApiEndpoints.review,
+  statusHistoryEndpoint: disabilityCertificationAuditApiEndpoints.statusHistory,
+  fallback: DISABILITY_CERTIFICATION_AUDIT_DEV_FALLBACK,
+} as const;
+export const DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT = DISABILITY_CERTIFICATION_AUDIT_REAL_API_CONTRACT;
+export const ADMIN_SESSION_ACCOUNT_HEADER = 'x-admin-session-account-id';
+const DEMO_ADMIN_SESSION_ACCOUNT_ID = 'platform-auditor-demo';
 export const disabilityCertificationAuditTabs: Array<{ key: DisabilityCertificationAuditTabKey; label: string }> = [
   { key: 'pending', label: '待审核' },
   { key: 'all', label: '全部' },
@@ -128,6 +234,141 @@ export function getSafeDisabilityCertificationAuditErrorMessage(
   fallback = '残疾证审核加载失败，请稍后重试',
 ) {
   return fallback;
+}
+
+export class DisabilityCertificationAuditApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'DisabilityCertificationAuditApiError';
+  }
+}
+
+function getApiBaseUrl() {
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') ?? '';
+
+  if (baseUrl.endsWith('/api/v1')) {
+    return baseUrl.slice(0, -3);
+  }
+
+  return baseUrl;
+}
+
+function buildApiUrl(path: string) {
+  return `${getApiBaseUrl()}${path}`;
+}
+
+function getAdminSessionAccountId() {
+  return process.env.NEXT_PUBLIC_ADMIN_SESSION_ACCOUNT_ID ?? DEMO_ADMIN_SESSION_ACCOUNT_ID;
+}
+
+async function readErrorMessage(response: Response) {
+  try {
+    const body = (await response.json()) as ApiErrorBody;
+
+    if (Array.isArray(body.message)) {
+      return body.message.join('；');
+    }
+
+    return body.message ?? body.error ?? `请求失败（${response.status}）`;
+  } catch {
+    return `请求失败（${response.status}）`;
+  }
+}
+
+function isApiResponseEnvelope<T>(value: unknown): value is ApiResponseEnvelope<T> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'success' in value &&
+    'data' in value &&
+    (value as { success?: unknown }).success === true
+  );
+}
+
+async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(buildApiUrl(path), {
+    ...init,
+    headers: {
+      ...(init?.body ? { 'content-type': 'application/json' } : {}),
+      ...init?.headers,
+    },
+  });
+
+  if (!response.ok) {
+    throw new DisabilityCertificationAuditApiError(await readErrorMessage(response), response.status);
+  }
+
+  const body = (await response.json()) as unknown;
+
+  if (!isApiResponseEnvelope<T>(body)) {
+    throw new DisabilityCertificationAuditApiError('接口响应格式错误：缺少 success/data 包裹', 502);
+  }
+
+  return body.data;
+}
+
+function padDatePart(value: number) {
+  return String(value).padStart(2, '0');
+}
+
+function formatBusinessDateTime(value?: string | null) {
+  if (!value) {
+    return '-';
+  }
+
+  const date = new Date(value);
+  if (!Number.isNaN(date.getTime())) {
+    return [
+      date.getFullYear(),
+      padDatePart(date.getMonth() + 1),
+      padDatePart(date.getDate()),
+    ].join('-') + ` ${[
+      padDatePart(date.getHours()),
+      padDatePart(date.getMinutes()),
+      padDatePart(date.getSeconds()),
+    ].join(':')}`;
+  }
+
+  return value.replace('T', ' ').replace(/\.\d{3}Z$/, '').replace(/Z$/, '');
+}
+
+function toAuditStatus(status: SharedDisabilityCertificationAuditStatus | string): DisabilityCertificationAuditStatus {
+  if (status === AuditStatus.PlatformPending || status === 'pending_review') {
+    return 'pending_review';
+  }
+
+  if (status === AuditStatus.Approved || status === 'approved') {
+    return 'approved';
+  }
+
+  if (status === AuditStatus.Rejected || status === 'rejected') {
+    return 'rejected';
+  }
+
+  return 'pending_review';
+}
+
+function toApiStatus(tab?: DisabilityCertificationAuditTabKey) {
+  if (tab === 'pending') {
+    return AuditStatus.PlatformPending;
+  }
+
+  if (tab === 'approved') {
+    return AuditStatus.Approved;
+  }
+
+  if (tab === 'rejected') {
+    return AuditStatus.Rejected;
+  }
+
+  return null;
+}
+
+function toSharedReviewResult(action: DisabilityCertificationAuditReviewAction) {
+  return action === 'approve' ? 'approved' : 'rejected';
 }
 
 const pendingDisabilityCertificationAuditFixtureDetails: DisabilityCertificationAuditDetail[] = [
@@ -250,6 +491,42 @@ function toRow(detail: DisabilityCertificationAuditDetail): DisabilityCertificat
   };
 }
 
+export function mapListItemForDisplay(task: DisabilityCertificationAuditListItemDto): DisabilityCertificationAuditRow {
+  return {
+    key: task.auditTaskId,
+    applicantName: task.applicant.realName ?? task.applicant.name,
+    maskedMobile: task.applicant.mobileMasked,
+    maskedCertificateNumber: task.certificateNumberMasked,
+    disabilityCategory: task.disabilityType,
+    disabilityLevel: task.disabilityLevel ?? '-',
+    certificateValidUntil: '-',
+    submittedAt: formatBusinessDateTime(task.submittedAt),
+    status: toAuditStatus(task.status),
+    reviewRemark: task.rejectReason ?? task.riskResult ?? '-',
+  };
+}
+
+export function mapDetailForDisplay(task: DisabilityCertificationAuditDetailDto): DisabilityCertificationAuditDetail {
+  const row = mapListItemForDisplay(task);
+  const firstMaterial = task.materials[0];
+  const identityMaterial = task.materials[1];
+  const latestHistoryRemark = task.statusHistory.at(-1)?.remark ?? task.rejectReason ?? '-';
+
+  return {
+    ...row,
+    applicantId: task.userId,
+    certificateIssuedAt: task.certificateValidFrom ?? '-',
+    certificateValidUntil: task.certificateValidTo ?? row.certificateValidUntil,
+    materialFileName: firstMaterial?.fileName ?? '残疾人证材料待 API 返回',
+    materialAccessStatus: 'pending_api',
+    identityProofFileName: identityMaterial?.fileName ?? '身份材料待 API 返回',
+    identityProofAccessStatus: 'pending_api',
+    submittedChannel: '小程序自助提交',
+    reviewRemark: latestHistoryRemark,
+    certificationNote: '材料访问字段已由真实 API 返回文件元数据；页面当前不直出材料 URL。',
+  };
+}
+
 function getStatusByTab(tab?: DisabilityCertificationAuditTabKey): DisabilityCertificationAuditStatus | null {
   if (tab === 'pending') {
     return 'pending_review';
@@ -272,7 +549,76 @@ function findMutableDetail(certificationId: string) {
   return detail;
 }
 
-export const disabilityCertificationAuditApi: DisabilityCertificationAuditAdapter = {
+function buildListPath(query: DisabilityCertificationAuditListQuery = {}) {
+  const params = new URLSearchParams();
+  const status = toApiStatus(query.status);
+
+  if (query.keyword?.trim()) {
+    params.set('keyword', query.keyword.trim());
+  }
+
+  if (status) {
+    params.set('status', status);
+  }
+
+  if (query.dateRange) {
+    params.set('submittedFrom', query.dateRange[0]);
+    params.set('submittedTo', query.dateRange[1]);
+  }
+
+  params.set('page', '1');
+  params.set('pageSize', '50');
+
+  const queryString = params.toString();
+
+  return `/api/v1/admin/disability-certification-audit-tasks${queryString ? `?${queryString}` : ''}`;
+}
+
+function buildReviewRequestInit(action: DisabilityCertificationAuditReviewAction): RequestInit {
+  return {
+    method: 'POST',
+    headers: {
+      [ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId(),
+    },
+    body: JSON.stringify({ result: toSharedReviewResult(action) }),
+  };
+}
+
+export function mapLogDetailForDisplay(
+  auditTaskId: string,
+  detail: DisabilityCertificationAuditLogsDto,
+  query: { page: number; pageSize: number },
+  statusHistory: DisabilityCertificationAuditStatusHistoryDto[] = [],
+): ReviewLogDrawerDetail {
+  const logItems = detail.logs.map((log) => ({
+    key: log.logId,
+    operation: log.operation,
+    time: formatBusinessDateTime(log.createdAt),
+    remark: log.remark || '-',
+  }));
+  const historyItems = statusHistory.map((history) => ({
+    key: `history-${history.historyId}`,
+    operation: `状态变更：${disabilityCertificationStatusLabelMap[toAuditStatus(history.toStatus)]}`,
+    time: formatBusinessDateTime(history.createdAt),
+    remark: history.remark || '-',
+  }));
+
+  return {
+    profileFields: [
+      { key: 'applicantName', label: '姓名', value: detail.applicant.realName ?? detail.applicant.name },
+      { key: 'maskedMobile', label: '手机号', value: detail.applicant.mobileMasked },
+      { key: 'auditTaskId', label: '审核任务', value: auditTaskId, wide: true },
+    ],
+    logs: [...logItems, ...historyItems],
+    pagination: {
+      page: detail.pagination.page ?? query.page,
+      pageSize: detail.pagination.pageSize ?? query.pageSize,
+      total: detail.pagination.totalItems ?? detail.logs.length + statusHistory.length,
+    },
+  };
+}
+
+const devFallbackDisabilityCertificationAuditApi: DisabilityCertificationAuditAdapter = {
   async list(query = {}) {
     return pendingDisabilityCertificationAuditFixtureDetails
       .filter((detail) =>
@@ -314,5 +660,112 @@ export const disabilityCertificationAuditApi: DisabilityCertificationAuditAdapte
     detail.status = 'rejected';
     detail.reviewRemark = '页面壳 mock 审核驳回；真实接口接入后由 API 写入驳回原因。';
     return detail;
+  },
+
+  async logDetail(certificationId) {
+    const detail = findMutableDetail(certificationId);
+
+    return {
+      profileFields: [
+        { key: 'applicantName', label: '姓名', value: detail.applicantName },
+        { key: 'maskedMobile', label: '手机号', value: detail.maskedMobile },
+        { key: 'maskedCertificateNumber', label: '证件号', value: detail.maskedCertificateNumber, wide: true },
+      ],
+      logs: [],
+      pagination: {
+        page: 1,
+        pageSize: 10,
+        total: 0,
+      },
+    };
+  },
+};
+
+async function withDevFallback<T>(operation: () => Promise<T>, fallback: () => Promise<T>) {
+  try {
+    return await operation();
+  } catch (error) {
+    if (process.env.NODE_ENV !== 'production') {
+      return fallback();
+    }
+
+    throw error;
+  }
+}
+
+export const disabilityCertificationAuditApi: DisabilityCertificationAuditAdapter = {
+  async list(query = {}) {
+    return withDevFallback(
+      async () => {
+        const page = await requestJson<PageResponseDto<DisabilityCertificationAuditListItemDto>>(buildListPath(query));
+        const rows = page.items.map(mapListItemForDisplay);
+
+        return rows.filter((row) =>
+          (!query.disabilityCategory || row.disabilityCategory === query.disabilityCategory) &&
+          (!query.disabilityLevel || row.disabilityLevel === query.disabilityLevel),
+        );
+      },
+      () => devFallbackDisabilityCertificationAuditApi.list(query),
+    );
+  },
+
+  async detail(certificationId) {
+    return withDevFallback(
+      async () => {
+        const detail = await requestJson<DisabilityCertificationAuditDetailDto>(
+          `/api/v1/admin/disability-certification-audit-tasks/${encodeURIComponent(certificationId)}`,
+        );
+
+        return mapDetailForDisplay(detail);
+      },
+      () => devFallbackDisabilityCertificationAuditApi.detail(certificationId),
+    );
+  },
+
+  async approve(certificationId) {
+    return withDevFallback(
+      async () => {
+        const result = await requestJson<DisabilityCertificationAuditActionResultDto>(
+          `/api/v1/admin/disability-certification-audit-tasks/${encodeURIComponent(certificationId)}/reviews`,
+          buildReviewRequestInit('approve'),
+        );
+
+        return mapDetailForDisplay(result.auditTask);
+      },
+      () => devFallbackDisabilityCertificationAuditApi.approve(certificationId),
+    );
+  },
+
+  async reject(certificationId) {
+    return withDevFallback(
+      async () => {
+        const result = await requestJson<DisabilityCertificationAuditActionResultDto>(
+          `/api/v1/admin/disability-certification-audit-tasks/${encodeURIComponent(certificationId)}/reviews`,
+          buildReviewRequestInit('reject'),
+        );
+
+        return mapDetailForDisplay(result.auditTask);
+      },
+      () => devFallbackDisabilityCertificationAuditApi.reject(certificationId),
+    );
+  },
+
+  async logDetail(certificationId, query = {}) {
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 10;
+
+    return withDevFallback(
+      async () => {
+        const logs = await requestJson<DisabilityCertificationAuditLogsDto>(
+          `/api/v1/admin/disability-certification-audit-tasks/${encodeURIComponent(certificationId)}/logs?page=${page}&pageSize=${pageSize}`,
+        );
+        const statusHistory = await requestJson<DisabilityCertificationAuditStatusHistoryDto[]>(
+          `/api/v1/admin/disability-certification-audit-tasks/${encodeURIComponent(certificationId)}/status-history`,
+        );
+
+        return mapLogDetailForDisplay(certificationId, logs, { page, pageSize }, statusHistory);
+      },
+      () => devFallbackDisabilityCertificationAuditApi.logDetail(certificationId, { page, pageSize }),
+    );
   },
 };

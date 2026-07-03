@@ -8,15 +8,12 @@ import { AdminPageShell } from '../shared/admin-page-shell';
 import { buildAdminTabItems, withAdminTabCounts, type AdminTabCountMap } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
 import { ReviewDetailSections } from '../shared/review-detail-display';
-import { ReviewLogDrawer } from '../shared/review-log-drawer';
+import { ReviewLogDrawer, type ReviewLogDrawerDetail } from '../shared/review-log-drawer';
 import {
   buildDisabilityCertificationDetailSections,
-  buildDisabilityCertificationLogDetail,
   renderDisabilityCertificationAuditStatus,
 } from './disability-certification-audit-display';
 import {
-  DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT,
-  DISABILITY_CERTIFICATION_AUDIT_SOURCE,
   DISABILITY_CERTIFICATION_AUDIT_TABLE_SCROLL_X,
   buildDisabilityCertificationAuditTabCounts,
   disabilityCertificationAuditApi,
@@ -63,8 +60,10 @@ export function DisabilityCertificationAuditPage() {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [reviewingCertificationId, setReviewingCertificationId] = useState<string | null>(null);
-  const [logDetail, setLogDetail] = useState<DisabilityCertificationAuditDetail | null>(null);
+  const [logDetail, setLogDetail] = useState<ReviewLogDrawerDetail | null>(null);
   const [isLogOpen, setIsLogOpen] = useState(false);
+  const [isLogLoading, setIsLogLoading] = useState(false);
+  const [logErrorMessage, setLogErrorMessage] = useState<string | null>(null);
   const [submittedQuery, setSubmittedQuery] = useState<DisabilityCertificationAuditListQuery>({ status: 'pending' });
   const [form] = Form.useForm<DisabilityCertificationFilterValues>();
   const [messageApi, contextHolder] = message.useMessage();
@@ -133,6 +132,14 @@ export function DisabilityCertificationAuditPage() {
 
     await loadRows(submittedQuery);
     await refreshTabCounts();
+
+    if (isLogOpen) {
+      try {
+        setLogDetail(await disabilityCertificationAuditApi.logDetail(updatedDetail.key));
+      } catch {
+        setLogErrorMessage('审核日志刷新失败，请稍后重试');
+      }
+    }
   };
 
   const runReviewAction = async (
@@ -176,12 +183,18 @@ export function DisabilityCertificationAuditPage() {
   const openLog = async (row: DisabilityCertificationAuditRow) => {
     setIsLogOpen(true);
     setLogDetail(null);
+    setLogErrorMessage(null);
+    setIsLogLoading(true);
 
     try {
-      const nextDetail = await disabilityCertificationAuditApi.detail(row.key);
+      const nextDetail = await disabilityCertificationAuditApi.logDetail(row.key);
       setLogDetail(nextDetail);
     } catch (error) {
-      messageApi.error(getSafeDisabilityCertificationAuditErrorMessage(error, '审核日志加载失败，请稍后重试'));
+      const safeMessage = getSafeDisabilityCertificationAuditErrorMessage(error, '审核日志加载失败，请稍后重试');
+      setLogErrorMessage(safeMessage);
+      messageApi.error(safeMessage);
+    } finally {
+      setIsLogLoading(false);
     }
   };
 
@@ -357,21 +370,11 @@ export function DisabilityCertificationAuditPage() {
         profileTitle="认证人资料"
         logAriaLabel="残疾证审核日志列表"
         emptyDetailDescription="请选择认证记录查看审核日志"
-        emptyLogsDescription="暂无审核日志，待 API 接入"
+        emptyLogsDescription="暂无审核日志"
+        errorMessage={logErrorMessage}
+        loading={isLogLoading}
         onPageChange={() => undefined}
-        detail={logDetail ? buildDisabilityCertificationLogDetail(logDetail) : null}
-      />
-
-      <span
-        hidden
-        data-audit-source={DISABILITY_CERTIFICATION_AUDIT_SOURCE}
-        data-audit-contract={DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT.auditType}
-        data-list-contract={DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT.listEndpoint}
-        data-detail-contract={DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT.detailEndpoint}
-        data-logs-contract={DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT.logsEndpoint}
-        data-review-contract={DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT.reviewEndpoint}
-        data-material-contract={DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT.materialAccess}
-        data-rbac-contract={DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT.rbac}
+        detail={logDetail}
       />
     </AdminPageShell>
   );
