@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 14:23 CST
+更新日期：2026-07-03 14:40 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,81 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端组件化小分支：残疾证材料安全预览壳 |
-| 当前任务 | ADMIN-SAFE-MATERIAL-PREVIEW-01 / ADMIN-SAFE-MATERIAL-GUARD-01 / ADMIN-SAFE-MATERIAL-HANDOFF-01 |
-| 任务状态 | 已提交 `2efa18e`，worktree clean，等待老梁合入 main |
+| 当前主线 | 平台端组件化小分支：三审核页一致性收口 |
+| 当前任务 | ADMIN-AUDIT-PAGE-CONSISTENCY-01 / ADMIN-AUDIT-CONSISTENCY-GUARD-01 / ADMIN-AUDIT-CONSISTENCY-HANDOFF-01 |
+| 任务状态 | 已提交 `85f2f95`，worktree clean，等待老梁合入 main |
+
+## ADMIN-AUDIT-PAGE-CONSISTENCY-01 / ADMIN-AUDIT-CONSISTENCY-GUARD-01 / ADMIN-AUDIT-CONSISTENCY-HANDOFF-01
+
+任务：复查企业入驻、职位发布、残疾证审核三页的详情抽屉、表格、状态 badge、材料区，确保继续使用已抽的统一组件；只做轻量收敛，不改业务状态、adapter payload、权限码、查询参数或真实下载能力。本轮只改 `apps/admin-web` 与平台端 handoff。
+
+本轮改动：
+
+1. 三审核页一致性复查：
+   - `/audit/company-onboarding`：继续使用 `AdminStatusTabs`、`CompanyAuditTable`、`AdminStatusBadge`、`AuditReviewFooter`、`CompanyAuditLogDrawer`。
+   - `/audit/job-postings`：继续使用 `buildCountedAdminTabItems`、`JobAuditTable`、`AdminTableActionButton`、`AdminStatusBadge`、`AuditReviewFooter`、`ReviewDetailSections`、`ReviewLogDrawer`。
+   - `/audit/disability-certifications`：继续使用 `buildCountedAdminTabItems`、`AdminTableActionButton`、`AdminStatusBadge`、`AuditReviewFooter`、`ReviewDetailSections`、`ReviewLogDrawer`、`AdminSafeMaterialPreview`。
+2. 轻量收敛：
+   - `AdminTableActionButton` 增加 `href/target` 透传能力，仅用于表格操作列里的导航动作渲染；不接管权限、状态判断或 action payload。
+   - 企业入驻审核表格操作列的“查看”从行内 Next `Link` 收敛为 `AdminTableActionButton href`，和“日志/通过/驳回”共用同一 action 壳。
+3. Guard：
+   - `admin-global-ui.typecheck.ts`、`admin-tabs.typecheck.ts`、`admin-acceptance-guard.typecheck.ts` 均补强为解析 `AdminTableActionRow` 内部片段，只禁止表格操作行散写 AntD link Button、Next Link 或 icon。
+   - 搜索按钮、工具栏按钮、tab action 的 icon 仍允许；guard 不再用页面级 `icon={` 误判。
+   - 三审核详情 footer 继续守住 `AuditReviewFooter`，不得重新内联 `admin-detail-footer`。
+   - 残疾证材料 UI 继续守住 `AdminSafeMaterialPreview`，不得展示 URL/objectKey/bucket/signedUrl/secret/internalPath。
+
+已复查页面：
+
+1. `/audit/company-onboarding`
+2. `/audit/job-postings`
+3. `/audit/disability-certifications`
+
+统一规则：
+
+1. 表格操作列统一走 `AdminTableActionRow` + `AdminTableActionButton`，导航动作使用 `AdminTableActionButton href`。
+2. 表格操作按钮不带 icon；搜索按钮、工具栏按钮和 tab 附加 action 可继续带 icon。
+3. 审核详情抽屉底部统一走 `AuditReviewFooter`，保持居中冻结、loading/disabled/danger 由调用方传入。
+4. Tab count 统一走 `AdminTabCountLabel` / `buildCountedAdminTabItems` 或 `AdminStatusTabs` 内部统一 label。
+5. 残疾证材料只展示安全元数据，真实下载/预览等待后端受控访问路由。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和 guard，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`24784`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. 探活方式：Node 内置 `fetch` 读取 HTTP 状态。
+7. `/dashboard` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/audit/job-postings` HTTP 200：通过。
+10. `/audit/disability-certifications` HTTP 200：通过。
+11. `/leads` HTTP 200：通过。
+12. `/settings/configs` HTTP 200：通过。
+
+风险/说明：
+
+1. 本轮为 UI 壳一致性收口，不改变三审核业务状态、真实 API adapter、权限判断或 action payload。
+2. 企业入驻“查看”仍导航到原详情路由，仅渲染壳从 Next `Link` 改为 AntD link button href。
+3. 不接真实材料下载，不扩 DTO；残疾证材料安全预览边界保持不变。
+
+Git 状态：分支 clean，已提交 `85f2f95`，不 push，等待合入主线。
 
 ## ADMIN-SAFE-MATERIAL-PREVIEW-01 / ADMIN-SAFE-MATERIAL-GUARD-01 / ADMIN-SAFE-MATERIAL-HANDOFF-01
 

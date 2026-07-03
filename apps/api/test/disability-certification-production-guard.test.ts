@@ -26,6 +26,9 @@ function runSourceBoundaryGuard() {
   const materialAccessServiceSource = readWorkspaceFile(
     'apps/api/src/modules/foundation/files/material-access.service.ts',
   );
+  const materialSafeUrlProviderSource = readWorkspaceFile(
+    'apps/api/src/modules/foundation/files/material-safe-url.provider.ts',
+  );
   const materialAccessModuleSource = readWorkspaceFile(
     'apps/api/src/modules/foundation/files/material-access.module.ts',
   );
@@ -130,6 +133,46 @@ function runSourceBoundaryGuard() {
     true,
     'Unconfigured material access must be observable through a stable error code',
   );
+  assert.equal(
+    materialSafeUrlProviderSource.includes('SAFE_MATERIAL_URL_PROVIDER'),
+    true,
+    'Foundation files should expose a safe material URL provider token for future OSS wiring',
+  );
+  assert.equal(
+    materialSafeUrlProviderSource.includes('SafeMaterialUrlProviderPort'),
+    true,
+    'Foundation files should define a safe material URL provider port',
+  );
+  assert.equal(
+    materialSafeUrlProviderSource.includes('createSafeMaterialUrlProvider'),
+    true,
+    'Foundation files should provide a factory for the safe material URL provider',
+  );
+  assert.equal(
+    materialSafeUrlProviderSource.includes('UnconfiguredSafeMaterialUrlProvider'),
+    true,
+    'Safe material URL provider must default to an unconfigured implementation',
+  );
+  assert.equal(
+    materialSafeUrlProviderSource.includes('MATERIAL_SAFE_URL_PROVIDER_UNCONFIGURED'),
+    true,
+    'Unconfigured safe URL provider must expose a stable structured error code',
+  );
+  assert.equal(
+    materialSafeUrlProviderSource.includes('process.env'),
+    false,
+    'Safe material URL provider seam must not read private local env before real OSS wiring',
+  );
+  assert.equal(
+    materialSafeUrlProviderSource.includes('signedUrl'),
+    false,
+    'Safe material URL provider seam must not expose signedUrl as a public contract field',
+  );
+  assert.equal(
+    materialAccessModuleSource.includes('SAFE_MATERIAL_URL_PROVIDER'),
+    true,
+    'Material access module should register the safe material URL provider token',
+  );
   for (const source of [sharedKernelContractsSource, prismaRepositorySource]) {
     for (const forbidden of ['objectKey', 'bucket', 'signedUrl', 'internalPath']) {
       assert.equal(
@@ -178,6 +221,25 @@ function runSourceBoundaryGuard() {
     assert.equal(source.includes('Prisma'), false, `${name} must not import Prisma directly`);
     assert.equal(source.includes('DisabilityCertificationRepository'), false, `${name} must not depend on repository`);
     assert.equal(source.includes('DisabilityCertificationDomainService'), true, `${name} should compose through domain service`);
+  }
+
+  for (const [name, source] of [
+    ['shared-kernel contracts', sharedKernelContractsSource],
+    ['admin disability controller', adminControllerSource],
+    ['miniapp disability controller', miniappControllerSource],
+    ['admin disability application service', adminApplicationServiceSource],
+    ['miniapp disability application service', miniappApplicationServiceSource],
+    ['disability domain service', domainServiceSource],
+    ['material access controller', materialAccessControllerSource],
+    ['material access service', materialAccessServiceSource],
+  ] as const) {
+    for (const forbidden of ['storageRef', 'storageProvider', 'objectKey', 'bucket', 'signedUrl', 'internalPath']) {
+      assert.equal(
+        source.includes(forbidden),
+        false,
+        `${name} must not expose private material storage field ${forbidden}`,
+      );
+    }
   }
 }
 

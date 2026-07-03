@@ -70,6 +70,34 @@ const tabUsageSource = Object.fromEntries(
   tabUsageFiles.map((file) => [file, readFileSync(join(projectRoot, file), 'utf8')]),
 );
 
+function assertTableActionRowsUseSharedButtons(file: string, source: string) {
+  const actionRows = Array.from(source.matchAll(/<AdminTableActionRow>[\s\S]*?<\/AdminTableActionRow>/g));
+
+  if (actionRows.length === 0) {
+    throw new Error(`${file} must use shared AdminTableActionRow for table actions.`);
+  }
+
+  actionRows.forEach((match, index) => {
+    const rowSource = match[0];
+
+    if (!rowSource.includes('AdminTableActionButton')) {
+      throw new Error(`${file} table action row ${index + 1} must use AdminTableActionButton.`);
+    }
+
+    if (rowSource.includes('icon=')) {
+      throw new Error(`${file} table action row ${index + 1} must not use icons.`);
+    }
+
+    if (/<Button[\s\S]*type="link"/.test(rowSource)) {
+      throw new Error(`${file} table action row ${index + 1} must not inline AntD link Button.`);
+    }
+
+    if (/<Link[\s\S]*href=/.test(rowSource)) {
+      throw new Error(`${file} table action row ${index + 1} must render navigation actions through AdminTableActionButton href.`);
+    }
+  });
+}
+
 if (!tabUsageSource['src/features/platform-pages/audit/audit-page.tsx'].includes('AdminStatusTabs')) {
   throw new Error('Company onboarding audit tabs must use AdminStatusTabs.');
 }
@@ -106,14 +134,7 @@ if (!tabUsageSource['src/features/platform-pages/audit/disability-certification-
   'src/features/platform-pages/audit/disability-certification-audit-page.tsx',
 ].forEach((file) => {
   const source = tabUsageSource[file];
-
-  if (!source.includes('AdminTableActionRow') || !source.includes('AdminTableActionButton')) {
-    throw new Error(`${file} must use shared AdminTableActionRow and AdminTableActionButton for table actions.`);
-  }
-
-  if (source.includes(' icon={')) {
-    throw new Error(`${file} table action buttons must not use icons.`);
-  }
+  assertTableActionRowsUseSharedButtons(file, source);
 });
 
 if (!tabUsageSource['src/features/platform-pages/risk/risk-page.tsx'].includes('buildAdminTabItems')) {
@@ -124,6 +145,7 @@ if (!tabUsageSource['src/features/platform-pages/risk/risk-page.tsx'].includes('
   'export function AdminTableActionRow',
   'export function AdminTableActionButton',
   'type="link"',
+  'href={href}',
   'loading={loading}',
   'disabled={disabled}',
   'danger={danger}',

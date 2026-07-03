@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `refactor/mp-certification-safe-material-states-20260703` |
-| 当前主线 | 残疾证认证材料状态展示壳 / 材料操作 guard / 预览 smoke |
-| 当前任务 | `MP-CERTIFICATION-SAFE-MATERIAL-STATES-01` + `MP-CERTIFICATION-MATERIAL-ACTION-GUARD-01` + `MP-CERTIFICATION-MATERIAL-HANDOFF-01` |
-| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；新增材料状态展示壳，统一待上传/已同步/暂不可上传/后续可用文案和按钮提示；材料操作文案继续来自 upload adapter seam，页面不散写判断、不直连 API/上传、不提交空材料、不伪造成功；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `refactor/mp-certification-submit-readiness-20260703` |
+| 当前主线 | 残疾证认证提交区 readiness 文案 / 材料上传 seam guard / 预览 smoke |
+| 当前任务 | `MP-CERTIFICATION-SUBMIT-READINESS-01` + `MP-CERTIFICATION-READINESS-GUARD-01` + `MP-CERTIFICATION-READINESS-HANDOFF-01` |
+| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；提交区不可用文案统一为“暂不可提交”，提交 toast 明确“未上传材料，材料上传能力接入后可提交”；页面仍只消费 adapter view model 和 submit seam，不直连 API/上传、不提交空材料、不伪造上传/提交/认证成功；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,94 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-CERTIFICATION-SUBMIT-READINESS-01 / MP-CERTIFICATION-READINESS-GUARD-01 / MP-CERTIFICATION-READINESS-HANDOFF-01
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `refactor/mp-certification-submit-readiness-20260703`，继续小程序残疾证认证页提交区和材料区验收收口。本轮仍不接真实上传，只统一“未上传材料 / 暂不可提交 / 上传能力接入后可使用”的用户提示，防止用户误以为当前已经能上传或提交。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖。
+3. 不新增认证状态机，不发真实上传请求，不改提交成功逻辑。
+4. 页面不得直接请求 API、调用 `uni.uploadFile` 或拼 `/api/v1`。
+5. 不提交空材料，不展示 object key、signed URL、secret、internalPath，不展示上传成功、提交成功或认证成功。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/fixtures/disability-certification.fixture.ts`
+   - 将认证页底部提交按钮不可用文案从 `待上传材料` 调整为 `暂不可提交`，和材料区“当前暂不可上传”形成一致的禁用状态表达。
+2. `apps/mp/src/adapters/miniapp-disability-certification-api.ts`
+   - API 降级视图同步使用 `暂不可提交`。
+   - `createDisabilityCertificationSubmitUnavailableResult()` 的 toast 文案调整为 `未上传材料，材料上传能力接入后可提交`，明确当前阻断原因，不伪造成提交结果。
+3. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 增强认证 guard：
+     - 锁提交按钮不可用文案必须来自 fixture/API fallback 的 `暂不可提交`。
+     - 锁 submit seam 返回“未上传材料，材料上传能力接入后可提交”。
+     - 锁页面不得检查材料内部字段、不得传空材料、不得展示 object key/signed URL/internalPath。
+
+已接页面/组件：
+
+1. `pages/certification/disability.vue`：残疾证认证页。
+2. `components/certification/SafeMaterialPreview.vue`
+3. `components/certification/CertificationMaterialStatePanel.vue`
+4. `adapters/disability-certification-adapter.ts`：提交仍先经过 `hasSubmittableDisabilityCertificationMaterials`，无可提交材料时只返回不可用结果。
+5. `adapters/disability-certification-upload-adapter.ts`：继续统一材料上传待接入和安全材料摘要 seam。
+
+文案规则：
+
+1. 按钮不可用：`暂不可提交`。
+2. 点击提交：`未上传材料，材料上传能力接入后可提交`。
+3. 材料操作：`材料上传能力接入后可使用`。
+4. 材料状态：`待上传` / `当前暂不可上传` / `上传能力接入后可选择材料`。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 14:40:10 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P1：等待 API safe URL provider / 真实上传契约后，只在 `disability-certification-upload-adapter.ts` 接入上传和安全材料预览；页面继续只消费安全 view model。
+2. P1：真实上传接入时继续禁止页面直连 `uni.uploadFile`，禁止展示 object key/signed URL，禁止空材料提交和假成功文案。
 
 ## MP-CERTIFICATION-SAFE-MATERIAL-STATES-01 / MP-CERTIFICATION-MATERIAL-ACTION-GUARD-01 / MP-CERTIFICATION-MATERIAL-HANDOFF-01
 

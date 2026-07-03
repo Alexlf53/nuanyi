@@ -174,7 +174,10 @@ assert.match(certificationCapabilityGapsSource, /后续能力[\s\S]*gaps/, 'cert
 assert.match(disabilityCertificationMapperSource, /contractGaps: \[['"]材料上传入口['"], ['"]账号登录同步['"], ['"]重新提交交互['"], ['"]异常提示优化['"]\]/, 'certification gaps must stay user-facing and production-readable');
 assert.match(disabilityCertificationPageSource, /handleSubmit[\s\S]*submitDisabilityCertification/, 'pending page action must call adapter submit seam only');
 assert.match(disabilityCertificationPageSource, /view\.actionDisabled[\s\S]*view\.submitUnavailableText/, 'submit action must currently render safe unavailable copy from adapter view model');
-assert.match(disabilityCertificationApiSource, /message: ['"]材料上传能力接入后可提交['"]/, 'submit facade must keep safe pending copy until upload UI lands');
+assert.match(disabilityCertificationFixtureSource, /submitUnavailableText: ['"]暂不可提交['"]/, 'pending fixture must keep submit button copy clear that submission is not currently available');
+assert.match(disabilityCertificationApiSource, /message: ['"]未上传材料，材料上传能力接入后可提交['"]/, 'submit facade must explain missing materials and upload readiness before submission is available');
+assert.match(disabilityCertificationApiSource, /submitUnavailableText: ['"]暂不可提交['"]/, 'API fallback view must keep disabled submit copy aligned with the pending fixture');
+assert.doesNotMatch(disabilityCertificationPageSource, /requiredMaterials\.length|fileUrl|objectKey|signedUrl|signedURL|internalPath|materials:\s*\[\]/, 'certification page must not inspect material internals or submit empty materials locally');
 assert.match(profilePageSource, /<ProfileCertificationEntry/, 'profile page must render disability certification entry component');
 assert.match(profilePageSource, /:entry="profile\.disabilityCertificationEntry"/, 'profile page must pass certification entry view model');
 assert.match(profilePageSource, /:status-text="profile\.disabilityAuthStatus"/, 'profile page must pass certification pending status text');

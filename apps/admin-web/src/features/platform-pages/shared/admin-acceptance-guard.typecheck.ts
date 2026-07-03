@@ -41,6 +41,34 @@ const disabilityCertificationAuditAdapterSource = readFileSync(
   'utf8',
 );
 
+function assertSharedTableActionRows(label: string, source: string) {
+  const actionRows = Array.from(source.matchAll(/<AdminTableActionRow>[\s\S]*?<\/AdminTableActionRow>/g));
+
+  if (actionRows.length === 0) {
+    throw new Error(`Acceptance guard: ${label} must use shared table action row.`);
+  }
+
+  actionRows.forEach((match, index) => {
+    const rowSource = match[0];
+
+    if (!rowSource.includes('AdminTableActionButton')) {
+      throw new Error(`Acceptance guard: ${label} action row ${index + 1} must use shared table action button.`);
+    }
+
+    if (rowSource.includes('icon=')) {
+      throw new Error(`Acceptance guard: ${label} action row ${index + 1} must not render icons.`);
+    }
+
+    if (/<Button[\s\S]*type="link"/.test(rowSource)) {
+      throw new Error(`Acceptance guard: ${label} action row ${index + 1} must not inline AntD link Button.`);
+    }
+
+    if (/<Link[\s\S]*href=/.test(rowSource)) {
+      throw new Error(`Acceptance guard: ${label} action row ${index + 1} navigation must use AdminTableActionButton href.`);
+    }
+  });
+}
+
 const expectedLeadStatuses = ['pending_assignment', 'pending_follow', 'following', 'completed'] as const;
 
 if (leadPoolWorkflowStatuses.join(',') !== expectedLeadStatuses.join(',')) {
@@ -271,13 +299,7 @@ if (DISABILITY_CERTIFICATION_AUDIT_SOURCE !== 'api') {
   ['disability certification audit table', disabilityCertificationAuditPageSource],
   ['resume matching lead table', leadPoolActionRendererSource],
 ].forEach(([label, source]) => {
-  if (!source.includes('AdminTableActionRow') || !source.includes('AdminTableActionButton')) {
-    throw new Error(`Acceptance guard: ${label} must use shared table action row/button.`);
-  }
-
-  if (source.includes(' icon={')) {
-    throw new Error(`Acceptance guard: ${label} action buttons must not render icons.`);
-  }
+  assertSharedTableActionRows(label, source);
 });
 
 [

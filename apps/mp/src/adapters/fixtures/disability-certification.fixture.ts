@@ -110,5 +110,5 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
   contractGaps: ['材料上传入口', '账号登录同步', '重新提交交互', '异常提示优化'],
   actionText: '提交认证资料',
   actionDisabled: true,
-  submitUnavailableText: '待上传材料'
+  submitUnavailableText: '暂不可提交'
 };
