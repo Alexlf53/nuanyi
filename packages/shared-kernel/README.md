@@ -88,6 +88,7 @@ packages/shared-kernel/
 10. 面试状态机第一刀契约：`getInterviewTransitionTargets`、`canTransitionInterviewStatus`、`canReinviteFromInterviewStatus` 只表达共享 policy；真实写入仍由 API domain 层负责。
 11. 职位薪资共享契约：非面议职位优先使用 `salaryRange: { min, max, months }`，`months` 允许 12-24，旧 `salaryMin` / `salaryMax` 仅作读兼容；面议职位 `salaryMode='negotiable'` 时不得携带薪资范围或月数。
 12. 残疾证审核 MVP 契约：复用 `AuditType.DisabilityCertificate` 与 `AuditStatus.PlatformPending/Approved/Rejected`，新增平台审核列表/详情/材料/状态历史/日志/审核动作 DTO；平台接口只返回材料元数据和 URL 占位，不暴露对象存储密钥。
+13. 小程序残疾证认证契约：`MiniappDisabilityCertificationCurrentDto` 使用 `not_submitted` 作为求职者侧无记录视图态，提交/重提后仍进入平台审核三态中的 `platform_pending`；材料仍只返回元数据和安全 URL，不暴露 object key、签名或密钥。
 
 
 ## 7. 简历/投递/线索隐私契约

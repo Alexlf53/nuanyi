@@ -14,8 +14,108 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
-| 当前任务 | API-DISABILITY-CERTIFICATION-AUDIT-CONTRACT-01 |
-| 任务状态 | 已完成 shared-kernel 残疾证审核契约、API in-memory read/action 纵向流与 contract 测试 |
+| 当前任务 | API-DISABILITY-CERTIFICATION-MINIAPP-CONTRACT-01 |
+| 任务状态 | 已完成小程序残疾证认证 current/submit/resubmit 契约、API in-memory 纵向流与 contract 测试 |
+
+## 本轮交接：小程序残疾证认证契约与 API 最小纵向流（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-disability-certification-miniapp-contract-20260703`
+- 基线：本地 `main=b5ec7e6`，已包含 `41827ae merge: api disability certification audit contract`
+
+公共底座判断：本轮新增小程序求职者侧残疾证认证 current/submit/resubmit DTO、材料边界、状态展示 meta 和 API 纵向流，命中共享状态/DTO/材料/流程，已落在 `packages/shared-kernel` + API `domain/disability-certification` + miniapp BFF。未改企业端/平台端/小程序页面，未改 Prisma schema/migration，未接真实 OSS/RBAC/session/foundation audit-log，未批量删除文件，未推送。
+
+### 公共契约
+
+复用平台审核三态：
+
+- `AuditStatus.PlatformPending`：求职者提交/重新提交后进入待审核。
+- `AuditStatus.Approved`：平台审核通过。
+- `AuditStatus.Rejected`：平台审核驳回，可重新提交。
+
+新增求职者侧视图态：
+
+- `not_submitted`：仅用于 `MiniappDisabilityCertificationCurrentDto.status` 表示当前用户尚无残疾证认证记录；不作为新的审核状态机状态写入。
+
+新增/扩展 shared-kernel 契约：
+
+- `MiniappDisabilityCertificationStatus`
+- `MiniappDisabilityCertificationStatusMetaDto`
+- `miniappDisabilityCertificationStatusMetaMap`
+- `MiniappDisabilityCertificationCurrentDto`
+- `SubmitMiniappDisabilityCertificationMaterialDto`
+- `SubmitMiniappDisabilityCertificationRequestDto`
+- `MiniappDisabilityCertificationSubmissionResultDto`
+- `MiniappDisabilityCertificationErrorCode`
+
+材料安全边界：
+
+- 返回字段沿用 `DisabilityCertificationMaterialDto`：`materialId/fileName/fileUrl/mimeType/fileSize/uploadedAt`。
+- API 校验拒绝 `oss://` 等非 HTTP(S)/相对路径材料 URL，拒绝 query key 含 `signature/token/secret/objectKey` 的 URL。
+- DTO 和错误响应不返回原始残疾证号、OSS object key、签名、密钥。
+
+### API 路径
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/api/v1/miniapp/disability-certification/current` | 读取当前求职者残疾证认证状态；scope 暂取 `x-miniapp-session-user-id`。 |
+| `POST` | `/api/v1/miniapp/disability-certification/submissions` | 提交/重新提交残疾证认证；未提交或已驳回可提交，提交后进入 `platform_pending`。 |
+
+错误契约：
+
+- 缺少小程序用户身份、缺残疾类别、缺证件编号、缺材料、非法材料 URL：结构化 400。
+- 当前记录为 `platform_pending` 或 `approved` 时重复提交：结构化 409。
+- 驳回态重新提交：复用原 audit task/application，追加状态历史和操作日志，状态回到 `platform_pending`，清空 `rejectReason/reviewerId/reviewedAt`。
+
+### 关键文件
+
+| 文件 | 内容 |
+| --- | --- |
+| `packages/shared-kernel/src/contracts/index.ts` | 新增小程序残疾证认证 current/submit/resubmit DTO、视图态和 meta。 |
+| `packages/shared-kernel/type-tests/admin-contracts.typecheck.ts` | 增加小程序残疾证认证 DTO/meta/error type-test。 |
+| `packages/shared-kernel/README.md` | 记录小程序残疾证认证契约和材料安全边界。 |
+| `apps/api/src/modules/domain/disability-certification/*` | 扩展 in-memory repository/domain：按 user 读 current，提交/驳回后重提，状态历史和操作日志写入，材料安全校验。 |
+| `apps/api/src/modules/apps/miniapp/disability-certification/*` | 新增 miniapp BFF application service/controller/dto。 |
+| `apps/api/src/modules/apps/miniapp-bff/miniapp-bff.module.ts` | 接入 `DisabilityCertificationDomainModule` 和小程序残疾证认证 controller/service。 |
+| `apps/api/test/disability-certification-miniapp-contract.test.ts` | 覆盖未提交、提交待审核、已通过、驳回后重提、非法材料/缺必填、敏感字段不外泄、controller response。 |
+| `apps/api/package.json` | 将小程序残疾证认证 contract 纳入 API test。 |
+
+### 验证结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @nuanyi/shared-kernel typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel lint` | 通过。 |
+| `pnpm --filter @nuanyi/shared-kernel build` | 通过。 |
+| `pnpm --filter @nuanyi/api exec tsx test/disability-certification-miniapp-contract.test.ts` | 通过。 |
+| `pnpm --filter @nuanyi/api test` | 通过，已包含小程序残疾证认证 contract。 |
+| `pnpm --filter @nuanyi/api typecheck` | 通过。 |
+| `pnpm --filter @nuanyi/api lint` | 通过。 |
+| `pnpm --filter @nuanyi/api build` | 通过。 |
+| `git diff --check` | 通过。 |
+
+### 服务状态
+
+本轮改了 API runtime、controller、domain、DTO 契约和 shared-kernel。隔离 worktree 未重启主测 API 3001；老梁合入 main 后需要重启 API 3001，并验证：
+
+- `GET http://127.0.0.1:3001/api/v1/health`
+- `GET http://127.0.0.1:3001/api/v1/miniapp/disability-certification/current`（带 `x-miniapp-session-user-id`）
+
+### 风险 / 后续生产化债
+
+1. 本刀未落 Prisma schema/migration/adapter/UOW；当前小程序提交/重提仍走 in-memory/dev repository，后续需补 `API-DISABILITY-CERTIFICATION-PRISMA-01`。
+2. 未接真实小程序 session/RBAC；当前沿用临时 `x-miniapp-session-user-id`。
+3. 未接真实 OSS/文件服务；当前仅接受和返回安全 URL/元数据，后续接文件服务时必须继续避免 object key、签名、密钥外泄。
+4. 未接 foundation audit-log；本刀仍是领域内状态历史和操作日志，后续需接统一审计日志。
+5. 与简历 `disabilityInfo.disabilityAuthStatus` 的联动暂未写入；后续 Prisma/简历集成刀需同步认证通过状态。
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `feat/api-disability-certification-miniapp-contract-20260703` 且无未提交文件。
 
 ## 本轮交接：残疾证审核公共契约与 API 最小纵向流（2026-07-03）
 

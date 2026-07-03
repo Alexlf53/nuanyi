@@ -30,6 +30,12 @@ export class DisabilityCertificationRepository {
     return this.auditTasks.get(auditTaskId) ?? null;
   }
 
+  findLatestByUserId(userId: string): DisabilityCertificationAuditTask | null {
+    return (
+      this.list().find((task) => task.applicant.userId === userId) ?? null
+    );
+  }
+
   save(task: DisabilityCertificationAuditTask): DisabilityCertificationAuditTask {
     this.auditTasks.set(task.auditTaskId, task);
 
@@ -52,6 +58,14 @@ export class DisabilityCertificationRepository {
     const entries = this.operationLogs.get(auditTaskId) ?? [];
     entries.push(entry);
     this.operationLogs.set(auditTaskId, entries);
+  }
+
+  createAuditTaskId(): string {
+    return `disability-certification-audit-${this.auditTasks.size + 1}`;
+  }
+
+  createApplicationId(): string {
+    return `disability-certification-${this.auditTasks.size + 1}`;
   }
 
   listOperationLogs(auditTaskId: string): DisabilityCertificationOperationLogEntry[] {
