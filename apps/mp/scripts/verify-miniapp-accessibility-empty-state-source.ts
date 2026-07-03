@@ -37,6 +37,7 @@ const runtimeMockPanelSource = readSource('src/components/RuntimeMockPanel.vue')
 const profilePageSource = readSource('src/pages/profile/index.vue');
 const profileLargeModeSource = readSource('src/components/profile/ProfileLargeModeView.vue');
 const profileCertificationEntrySource = readSource('src/components/profile/ProfileCertificationEntry.vue');
+const profileAdapterSource = readSource('src/adapters/profile-adapter.ts');
 const recordsPageSource = readSource('src/pages/records/index.vue');
 const recordNoticeSource = readSource('src/components/records/RecordNotice.vue');
 const recordCardSource = readSource('src/components/records/RecordCard.vue');
@@ -61,6 +62,8 @@ assert.match(profileLargeModeSource, /ProfileCertificationEntry/, 'profile large
 assert.match(profileCertificationEntrySource, /aria-label/, 'profile certification entry must keep readable aria label');
 assert.match(profileCertificationEntrySource, /entry\.description[\s\S]*entry\.pendingCopy/, 'profile certification entry must render explanation and pending copy');
 assert.match(profileCertificationEntrySource, /entry\.statusTone \?\? ['"]warning['"]/, 'profile certification entry must keep a readable status tone fallback');
+assert.match(profileAdapterSource, /catch[\s\S]*认证状态暂未同步，可进入认证页查看[\s\S]*statusTone: ['"]warning['"]/, 'profile certification entry must degrade readably when certification current API fails');
+assert.match(profileAdapterSource, /actionText: certification\.status\.key === ['"]not_submitted['"] \? ['"]去认证['"] : ['"]查看认证['"]/, 'profile certification entry must keep the same current-status action rule as the certification page');
 
 assert.match(recordsPageSource, /暂未收到面试安排/, 'records page must keep interview empty state title');
 assert.match(recordsPageSource, /不会展示平台线索处理状态/, 'records page must explain seeker-side status boundary');
@@ -74,6 +77,7 @@ assert.match(messageAdapterSource, /真实消息 API 尚未接入[\s\S]*面试�
 assert.match(applicationDetailSource, /面试详情暂时没有同步成功/, 'application detail must keep error fallback copy');
 assert.match(applicationInterviewSectionSource, /暂未收到面试安排[\s\S]*不会展示平台线索处理状态/, 'application interview section must keep empty state and lead-pool boundary copy');
 assert.match(applicationDetailSource, /正在同步面试进展[\s\S]*正在读取这次投递关联的面试安排/, 'application detail must keep readable interview loading copy');
+assert.match(applicationInterviewSectionSource, /当前状态不需要你确认操作/, 'non-pending interview states must keep readable explanatory copy');
 assert.match(jobHomeFiltersSource, /aria-label="新增求职期望"[\s\S]*aria-label="搜索职位"/, 'job filters must keep icon button accessible labels');
 assert.match(jobListSectionSource, /RuntimeState/, 'job list section must render runtime state component');
 

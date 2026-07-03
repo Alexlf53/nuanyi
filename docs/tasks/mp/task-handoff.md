@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `fix/mp-profile-application-accessibility-20260703` |
-| 当前主线 | 我的页/投递/认证上传 seam/大字可读性收尾 |
-| 当前任务 | `MP-PROFILE-APPLICATION-SMOKE-02` + `MP-DISABILITY-CERTIFICATION-UPLOAD-SEAM-GUARD-01` + `MP-ACCESSIBILITY-LARGE-TEXT-PASS-02` |
-| 任务状态 | 已完成：从最新本地 `main` 新建分支，没有在 `fix/mp-disability-certification-material-ux-20260703` 上继续叠代码；只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；认证上传 seam 补真实材料门闸，必须存在 `fileName + fileUrl` 才允许 submit，否则提示“材料上传能力接入后可提交”；认证页材料区改为“待上传材料”，明确上传能力待接入、不会提交空材料、不展示内部文件路径；我的页入口继续只走 `profile-adapter`，失败降级不阻断；投递/记录/面试 guard 加固中文 loading/error/empty、平台线索池状态隔离、`pending_confirmation` 动作边界和 no_show/爽约隔离；大字模式和简历编辑底部安全区仍由 source guard 覆盖；完整 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `fix/mp-disability-profile-records-regression-20260703` |
+| 当前主线 | 残疾人认证真实 API 回归 / 我的页认证入口 / 投递面试最终 guard |
+| 当前任务 | `MP-DISABILITY-CERTIFICATION-REAL-API-REGRESSION-02` + `MP-PROFILE-CERTIFICATION-ENTRY-UX-03` + `MP-RECORDS-APPLICATION-INTERVIEW-FINAL-GUARD-03` |
+| 任务状态 | 已完成：从最新本地 `main` 新建分支，没有在 `fix/mp-profile-application-accessibility-20260703` 上继续叠代码；本轮只改 `apps/mp` source guard 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；已加固残疾人认证真实 API endpoint 唯一落点、statusMeta mapper 来源、空材料 submit 禁止、敏感材料字段隔离；已加固我的页认证入口只能经 `profile-adapter` 合并 current 状态，失败降级不阻断；已加固投递/面试记录只展示求职者侧投递/简历快照/面试状态，`pending_confirmation` 才有接受/拒绝动作，页面不拼 action API；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,104 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-DISABILITY-CERTIFICATION-REAL-API-REGRESSION-02 / MP-PROFILE-CERTIFICATION-ENTRY-UX-03 / MP-RECORDS-APPLICATION-INTERVIEW-FINAL-GUARD-03
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `fix/mp-disability-profile-records-regression-20260703`，在 API 残疾证 runtime Prisma 合入后的主仓上做小程序端回归收口：
+
+1. 残疾人认证 current/submissions client 和 mapper 继续只经 adapter/facade，页面不直连 API。
+2. 我的页认证入口与认证页四态展示一致，API 失败降级不阻塞我的页。
+3. 投递记录/投递详情/面试动作最终 guard 继续隔离平台线索池状态和 no_show/爽约口径。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖。
+3. 不上传材料，不传空材料，不伪造上传成功/提交成功/认证成功。
+4. 页面不得直接请求 API 或拼 `/api/v1`。
+
+### 2. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 增加 official certification endpoint 唯一落点检查：`current/submissions` 只能存在于 `miniapp-disability-certification-api.ts`。
+   - 增加 mapper 必须从 API `statusMeta` 派生状态文案和 tone 的检查。
+   - 增加 `not_submitted` 只能作为安全 view state 展示的检查，继续锁住“不提交空材料”口径。
+   - 增加 profile 入口 action 文案与 current 状态一致、组件渲染 facade status/tone 的检查。
+   - 扩展敏感材料字段隔离：继续禁止 object key、签名 URL、secret、内部文件路径进入小程序展示/adapter 边界。
+2. `apps/mp/scripts/verify-miniapp-application-record-source.ts`
+   - 增加新投递记录只展示求职者侧 `已投递`、`简历快照已生成` 和投递成功记录的检查。
+   - 增加 `application-adapter` 负责投递详情 read facade、`interview-adapter` 负责接受/拒绝 action facade 的边界检查。
+   - 增加投递详情面试区必须展示状态说明、非待确认状态不给假按钮、动作成功后刷新 read 数据的检查。
+   - 增加页面/展示组件不得拼 `/api/v1` 或 `actions/accept|reject` 的检查。
+3. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+   - 增加我的页认证入口 API 失败降级文案和 warning tone fallback 检查。
+   - 增加我的页认证入口 action 文案与认证页 current 状态规则一致的检查。
+   - 增加非待确认面试状态必须保留中文说明的检查。
+
+运行时代码：
+
+```text
+本轮未改运行时代码；当前页面/adapter 已满足任务边界，本轮以 source guard 防回退为主。
+```
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 11:33:48 CST
+```
+
+### 4. 页面清单
+
+本轮巡查/guard 覆盖：
+
+1. `pages/certification/disability.vue`：认证页只消费 adapter view model，材料区不展示 object key/签名 URL/内部路径，不提交空材料。
+2. `pages/profile/index.vue`、`components/profile/ProfileCertificationEntry.vue`、`components/profile/ProfileLargeModeView.vue`：我的页认证入口经 profile facade 合并 current 状态，失败降级可读。
+3. `pages/records/index.vue`、`components/records/RecordCard.vue`：投递/面试记录继续展示求职者侧状态和中文空态。
+4. `pages/applications/detail.vue`、`components/applications/ApplicationInterviewSection.vue`：投递详情和面试动作继续只在 `pending_confirmation` 展示接受/拒绝，提交后刷新 read 数据。
+
+### 5. 风险和后续
+
+P0 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. 真实材料上传能力仍未接入；当前 submit seam 必须有真实 `fileName + fileUrl` 材料才允许请求 submissions。
+2. 临时 miniapp session scope 仍由现有认证 API client 配置承载，正式登录态接入后需要统一替换。
+3. 本轮不改 UI，只加固回归 guard；若后续用户验收提出视觉问题，应另起小程序 UX 分支处理。
 
 ## MP-PROFILE-APPLICATION-SMOKE-02 / MP-DISABILITY-CERTIFICATION-UPLOAD-SEAM-GUARD-01 / MP-ACCESSIBILITY-LARGE-TEXT-PASS-02
 
