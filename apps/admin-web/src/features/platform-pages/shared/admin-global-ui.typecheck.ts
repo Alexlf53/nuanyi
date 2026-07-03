@@ -8,6 +8,7 @@ const sourceFiles = {
   dashboard: 'src/features/platform-pages/dashboard/dashboard-page.tsx',
   companyAudit: 'src/features/platform-pages/audit/company-audit-table.tsx',
   companyAuditPage: 'src/features/platform-pages/audit/audit-page.tsx',
+  companyDetailDrawer: 'src/features/platform-pages/audit/company-detail-drawer.tsx',
   jobAudit: 'src/features/platform-pages/audit/job-audit-table.tsx',
   jobAuditPage: 'src/features/platform-pages/audit/job-audit-page.tsx',
   disabilityAuditPage: 'src/features/platform-pages/audit/disability-certification-audit-page.tsx',
@@ -118,3 +119,29 @@ const sources = Object.fromEntries(
 if (!globalCss.includes('.admin-table-actions .ant-space-item') || !globalCss.includes('flex: 0 0 52px')) {
   throw new Error('AdminTableActionRow must keep fixed two-action row sizing.');
 }
+
+[
+  ['company detail drawer', sources.companyDetailDrawer, 'admin-company-detail-drawer'],
+  ['job detail drawer', sources.jobAuditPage, 'admin-job-detail-drawer'],
+  ['disability certification detail drawer', sources.disabilityAuditPage, 'admin-review-detail-drawer'],
+].forEach(([label, source, drawerClass]) => {
+  if (!source.includes(`rootClassName="${drawerClass}"`) || !source.includes('admin-detail-footer')) {
+    throw new Error(`${label} must keep the shared centered footer container.`);
+  }
+
+  if (
+    !globalCss.includes(`.${drawerClass} .ant-drawer-footer`) ||
+    !globalCss.includes(`.${drawerClass} .admin-detail-footer`)
+  ) {
+    throw new Error(`${label} must be covered by the shared sticky/center drawer footer CSS.`);
+  }
+});
+
+[
+  ['job detail drawer', sources.jobAuditPage],
+  ['disability certification detail drawer', sources.disabilityAuditPage],
+].forEach(([label, source]) => {
+  if (!source.includes('loading={') || !source.includes('disabled={')) {
+    throw new Error(`${label} review actions must freeze submit state with loading and disabled props.`);
+  }
+});

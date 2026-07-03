@@ -17,6 +17,7 @@ import {
   mapListItemForDisplay,
   mapDetailForDisplay,
   mapLogDetailForDisplay,
+  mapStatusCountsForTabs,
 } from './disability-certification-audit-api';
 import { adminRouteMeta, adminMenuRouteItems } from '../../admin-shell';
 
@@ -43,6 +44,8 @@ if (pageSource.includes('fetch(') || pageSource.includes('/api/v1')) {
   'DisabilityCertificationAuditActionResultDto',
   'DisabilityCertificationAuditLogsDto',
   'DisabilityCertificationAuditStatusHistoryDto',
+  'DisabilityCertificationAuditListResponseDto',
+  'statusCounts',
   'requestJson',
   'mapListItemForDisplay',
   'mapDetailForDisplay',
@@ -211,8 +214,12 @@ if (!pageSource.includes('withAdminTabCounts(disabilityCertificationAuditTabs, t
   throw new Error('Disability certification tabs must render count for every tab through shared helper.');
 }
 
-if (!pageSource.includes('buildDisabilityCertificationAuditTabCounts(allRows)')) {
-  throw new Error('Disability certification tab counts must be calculated by adapter policy, not page status literals.');
+if (!pageSource.includes('setTabCounts(result.tabCounts)')) {
+  throw new Error('Disability certification tab counts must come from adapter API statusCounts result.');
+}
+
+if (pageSource.includes('buildDisabilityCertificationAuditTabCounts(allRows)')) {
+  throw new Error('Disability certification page must not fetch all rows just to calculate tab counts.');
 }
 
 if (pageSource.includes('Form.Item label="审核状态"') || pageSource.includes('name="status"')) {
@@ -235,11 +242,11 @@ if (pageSource.includes('Form.Item label="审核状态"') || pageSource.includes
 [
   'disabilityCategory?: string',
   'disabilityLevel?: string',
-  'row.disabilityCategory === query.disabilityCategory',
-  'row.disabilityLevel === query.disabilityLevel',
+  "params.set('disabilityType', query.disabilityCategory)",
+  "params.set('disabilityLevel', query.disabilityLevel)",
 ].forEach((requiredToken) => {
   if (!adapterSource.includes(requiredToken)) {
-    throw new Error(`Disability certification adapter must own category/level filtering: ${requiredToken}`);
+    throw new Error(`Disability certification adapter must send category/level query to API: ${requiredToken}`);
   }
 });
 
@@ -345,9 +352,29 @@ if (mappedLogs.logs.length < 2 || mappedLogs.profileFields[0].value !== '林小�
   throw new Error('Disability certification log mapper must combine logs and status history for drawer display.');
 }
 
-const rows = await disabilityCertificationAuditApi.list({ status: 'pending' });
+const mappedStatusCounts = mapStatusCountsForTabs({
+  total: 9,
+  [AuditStatus.PlatformPending]: 4,
+  [AuditStatus.Approved]: 3,
+  [AuditStatus.Rejected]: 2,
+});
+if (
+  mappedStatusCounts.all !== 9 ||
+  mappedStatusCounts.pending !== 4 ||
+  mappedStatusCounts.approved !== 3 ||
+  mappedStatusCounts.rejected !== 2
+) {
+  throw new Error('Disability certification tab counts must map API statusCounts into tab counts.');
+}
+
+const pendingResult = await disabilityCertificationAuditApi.list({ status: 'pending' });
+const rows = pendingResult.rows;
 if (!rows.length || !rows.every((row) => row.status === 'pending_review')) {
   throw new Error('Disability certification pending tab must return pending review rows through API or dev fallback.');
+}
+
+if (typeof pendingResult.tabCounts.pending !== 'number' || typeof pendingResult.tabCounts.all !== 'number') {
+  throw new Error('Disability certification list result must expose numeric tab counts.');
 }
 
 const firstDetail = await disabilityCertificationAuditApi.detail(rows[0].key);
@@ -365,7 +392,7 @@ if (canReviewDisabilityCertificationAudit(approvedDetail)) {
   throw new Error('Disability certification approved task must not stay reviewable after adapter action.');
 }
 
-const rejectedRows = await disabilityCertificationAuditApi.list({ status: 'rejected' });
+const rejectedRows = (await disabilityCertificationAuditApi.list({ status: 'rejected' })).rows;
 const rejectedActionState = getDisabilityCertificationReviewActionState(rejectedRows[0], null);
 if (!rejectedActionState.disabled || rejectedActionState.loading) {
   throw new Error('Disability certification rejected rows must not expose enabled review actions.');
@@ -375,17 +402,17 @@ if (!isPendingDisabilityCertificationAuditStatus('pending_review')) {
   throw new Error('Disability certification pending status policy must recognize pending_review.');
 }
 
-const physicalRows = await disabilityCertificationAuditApi.list({ status: 'all', disabilityCategory: '肢体残疾' });
+const physicalRows = (await disabilityCertificationAuditApi.list({ status: 'all', disabilityCategory: '肢体残疾' })).rows;
 if (!physicalRows.length || !physicalRows.every((row) => row.disabilityCategory === '肢体残疾')) {
   throw new Error('Disability certification category dropdown must filter rows through adapter query.');
 }
 
-const levelThreeRows = await disabilityCertificationAuditApi.list({ status: 'all', disabilityLevel: '三级' });
+const levelThreeRows = (await disabilityCertificationAuditApi.list({ status: 'all', disabilityLevel: '三级' })).rows;
 if (!levelThreeRows.length || !levelThreeRows.every((row) => row.disabilityLevel === '三级')) {
   throw new Error('Disability certification level dropdown must filter rows through adapter query.');
 }
 
-const approvedRows = await disabilityCertificationAuditApi.list({ status: 'approved' });
+const approvedRows = (await disabilityCertificationAuditApi.list({ status: 'approved' })).rows;
 const tabCounts = buildDisabilityCertificationAuditTabCounts([
   ...rows,
   ...approvedRows,

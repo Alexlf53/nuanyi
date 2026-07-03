@@ -198,6 +198,7 @@ export function JobAuditPage() {
   const [isLogLoading, setIsLogLoading] = useState(false);
   const [logErrorMessage, setLogErrorMessage] = useState<string | null>(null);
   const [selectedLogAuditTaskId, setSelectedLogAuditTaskId] = useState<string | null>(null);
+  const [reviewingJobAuditTaskId, setReviewingJobAuditTaskId] = useState<string | null>(null);
   const [rejectForm] = Form.useForm<RejectFormValues>();
   const [messageApi, contextHolder] = message.useMessage();
   const visibleRows = rows.filter((row) => {
@@ -325,6 +326,11 @@ export function JobAuditPage() {
   };
 
   const handleApprove = async (job: JobAuditRow) => {
+    if (reviewingJobAuditTaskId) {
+      return;
+    }
+
+    setReviewingJobAuditTaskId(job.auditTaskId);
     try {
       await jobAuditApi.approve(job.auditTaskId);
       messageApi.success(`${job.jobTitle} 已通过`);
@@ -333,6 +339,8 @@ export function JobAuditPage() {
     } catch (error) {
       messageApi.error(getReviewErrorMessage(error));
       void refreshRows(false);
+    } finally {
+      setReviewingJobAuditTaskId(null);
     }
   };
 
@@ -433,14 +441,15 @@ export function JobAuditPage() {
             <Space className="admin-detail-footer">
               <Button
                 type="primary"
-                disabled={!canApproveJob(detail.auditStatus)}
+                disabled={Boolean(reviewingJobAuditTaskId) || !canApproveJob(detail.auditStatus)}
+                loading={reviewingJobAuditTaskId === detail.auditTaskId}
                 onClick={() => void handleApprove(detail)}
               >
                 通过
               </Button>
               <Button
                 danger
-                disabled={!canRejectJob(detail.auditStatus)}
+                disabled={Boolean(reviewingJobAuditTaskId) || !canRejectJob(detail.auditStatus)}
                 onClick={() => {
                   rejectForm.resetFields();
                   setRejectingJob(detail);

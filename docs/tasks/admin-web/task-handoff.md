@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 13:08 CST
+更新日期：2026-07-03 11:55 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,70 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 残疾证真实 API 回归与全局 UI 守卫 |
-| 当前任务 | ADMIN-DISABILITY-AUDIT-REAL-API-REGRESSION-02 / ADMIN-GLOBAL-SEARCH-FORM-RESPONSIVE-GUARD-03 / ADMIN-TABLE-ACTIONS-GLOBAL-GUARD-02 |
-| 任务状态 | 已完成代码与 guard，验证通过并重启 3003，待提交 |
+| 当前主线 | 残疾证真实 API 最终验收与全局 UI 冻结 |
+| 当前任务 | ADMIN-DISABILITY-AUDIT-ACCEPTANCE-FINAL-01 / ADMIN-AUDIT-DRAWER-ACTION-FREEZE-02 / ADMIN-GLOBAL-BREADCRUMB-SEARCH-POLISH-04 |
+| 任务状态 | 已提交 `617f958 fix(admin-web): finalize disability audit acceptance`，worktree clean，等待老梁合入 main |
+
+## ADMIN-DISABILITY-AUDIT-ACCEPTANCE-FINAL-01 / ADMIN-AUDIT-DRAWER-ACTION-FREEZE-02 / ADMIN-GLOBAL-BREADCRUMB-SEARCH-POLISH-04
+
+任务：残疾证审核真实 API 接入后的最终验收收口，同时冻结三审核抽屉底部操作和平台端面包屑/搜索区守卫。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+本轮改动：
+
+1. `/audit/disability-certifications` 最终验收：
+   - `disability-certification-audit-api.ts` 的 list adapter 改为消费 API list response 的 `statusCounts`，通过 `mapStatusCountsForTabs()` 映射为 `全部 / 待审核 / 已通过 / 已驳回` tab 数量。
+   - 残疾类别、残疾等级筛选继续由 adapter 边界转成 API query：`disabilityType`、`disabilityLevel`，页面不直接拼 API 路径。
+   - 页面 `loadRows()` 统一接收 adapter 返回的 `{ rows, tabCounts }`，列表和 tab count 同源刷新；通过/驳回后刷新列表、详情和已打开的日志/状态历史。
+   - dev fallback 仍只作为 API 不可用时的显式开发兜底，生产不伪造审核成功。
+2. 三审核抽屉底部操作冻结：
+   - 企业入驻、职位发布、残疾证审核的详情/审核抽屉 footer 均纳入统一 sticky + center 样式。
+   - 职位发布审核详情抽屉新增提交中 `reviewingJobAuditTaskId`，通过时展示 loading，并冻结通过/驳回按钮。
+   - 残疾证审核详情抽屉的通过/驳回按钮均消费集中 action state 的 loading/disabled。
+   - 错误提示继续使用中文安全提示，不透出 URL、header、token 或后端原始错误。
+3. 全局 UI guard：
+   - `admin-global-ui.typecheck.ts` 补强三审核抽屉 footer class、sticky/center CSS、提交中 loading/disabled 守卫。
+   - `admin-tabs.typecheck.ts` 补强企业入驻、职位发布、残疾证三个审核抽屉 footer 都必须固定在底部。
+   - 既有面包屑和搜索区 guard 保持：完整路径面包屑可点击、页面无重复大标题、搜索区在 tab/list 上方且使用 flex/clamp 自适应。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码、样式和 guard，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`3441`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. 探活方式：Node 内置 `fetch` 读取 HTTP 状态。
+7. `/audit/disability-certifications` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/audit/job-postings` HTTP 200：通过。
+10. `/leads` HTTP 200：通过。
+11. `/settings/configs` HTTP 200：通过。
+12. `/settings/logs` HTTP 200：通过。
+13. `/settings/roles` HTTP 200：通过。
+
+风险/说明：
+
+1. 残疾证审核 tab count 已切到 API `statusCounts`；如果 API 后续调整字段名，平台 adapter 的本地镜像类型需同步替换为 shared-kernel 顶层 type import。
+2. 残疾证材料访问仍只展示材料元数据，不提供文件 URL 直出；安全预览/下载入口等待后续材料访问契约。
+3. 企业入驻列表页当前主要通过详情页/日志 Drawer 承接查看流程，仓内 `CompanyDetailDrawer` 已纳入 footer 样式守卫，防止后续复用时回退。
+
+Git 状态：已提交 `617f958 fix(admin-web): finalize disability audit acceptance`；当前 worktree clean，等待老梁合入 main。
 
 ## ADMIN-DISABILITY-AUDIT-REAL-API-REGRESSION-02 / ADMIN-GLOBAL-SEARCH-FORM-RESPONSIVE-GUARD-03 / ADMIN-TABLE-ACTIONS-GLOBAL-GUARD-02
 

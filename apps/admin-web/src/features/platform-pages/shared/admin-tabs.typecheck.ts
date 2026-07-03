@@ -106,7 +106,17 @@ if (!globalCss.includes('.admin-table-actions .ant-space-item') || !globalCss.in
   throw new Error('Admin table action row must constrain AntD Space items to keep two actions per row.');
 }
 
-if (!globalCss.includes('.admin-review-detail-drawer .ant-drawer-footer') || !globalCss.includes('position: sticky')) {
+[
+  '.admin-company-detail-drawer .ant-drawer-footer',
+  '.admin-review-detail-drawer .ant-drawer-footer',
+  '.admin-job-detail-drawer .ant-drawer-footer',
+].forEach((drawerFooterToken) => {
+  if (!globalCss.includes(drawerFooterToken) || !globalCss.includes('position: sticky')) {
+    throw new Error(`Audit detail drawer footers must stay fixed at the bottom: ${drawerFooterToken}.`);
+  }
+});
+
+if (!globalCss.includes('justify-content: center') || !globalCss.includes('.admin-detail-footer')) {
   throw new Error('Audit detail drawer footers must stay fixed at the bottom.');
 }
 

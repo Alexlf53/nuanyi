@@ -437,6 +437,7 @@ nextjs-static-indicator-toast-wrapper {
   white-space: normal;
 }
 
+.admin-company-detail-drawer .ant-drawer-footer,
 .admin-review-detail-drawer .ant-drawer-footer,
 .admin-job-detail-drawer .ant-drawer-footer {
   background: #fff;
@@ -445,6 +446,7 @@ nextjs-static-indicator-toast-wrapper {
   z-index: 1;
 }
 
+.admin-company-detail-drawer .admin-detail-footer,
 .admin-review-detail-drawer .admin-detail-footer,
 .admin-job-detail-drawer .admin-detail-footer {
   display: flex;

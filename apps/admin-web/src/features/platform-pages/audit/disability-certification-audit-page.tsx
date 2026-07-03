@@ -15,7 +15,6 @@ import {
 } from './disability-certification-audit-display';
 import {
   DISABILITY_CERTIFICATION_AUDIT_TABLE_SCROLL_X,
-  buildDisabilityCertificationAuditTabCounts,
   disabilityCertificationAuditApi,
   disabilityCertificationAuditTabs,
   disabilityCertificationCategoryFilterOptions,
@@ -71,8 +70,9 @@ export function DisabilityCertificationAuditPage() {
   const loadRows = async (query: DisabilityCertificationAuditListQuery = submittedQuery) => {
     setIsLoading(true);
     try {
-      const nextRows = await disabilityCertificationAuditApi.list(query);
-      setRows(nextRows);
+      const result = await disabilityCertificationAuditApi.list(query);
+      setRows(result.rows);
+      setTabCounts(result.tabCounts);
     } catch (error) {
       setRows([]);
       messageApi.error(getSafeDisabilityCertificationAuditErrorMessage(error));
@@ -81,20 +81,13 @@ export function DisabilityCertificationAuditPage() {
     }
   };
 
-  const refreshTabCounts = async () => {
-    const allRows = await disabilityCertificationAuditApi.list({ status: 'all' });
-
-    setTabCounts(buildDisabilityCertificationAuditTabCounts(allRows));
-  };
-
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void loadRows();
-      void refreshTabCounts();
     }, 0);
 
     return () => window.clearTimeout(timer);
-    // 首屏只拉一次页面壳 mock adapter；筛选提交由查询/重置/Tab 切换显式触发。
+    // 首屏只拉一次真实 API adapter；筛选提交由查询/重置/Tab 切换显式触发。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -131,7 +124,6 @@ export function DisabilityCertificationAuditPage() {
     }
 
     await loadRows(submittedQuery);
-    await refreshTabCounts();
 
     if (isLogOpen) {
       try {
@@ -345,6 +337,7 @@ export function DisabilityCertificationAuditPage() {
             <Button
               danger
               disabled={detailActionState.disabled}
+              loading={detailActionState.loading}
               onClick={() => detail ? void runReviewAction(detail, 'reject') : undefined}
             >
               驳回
