@@ -9,6 +9,7 @@ const files = {
   jobsBoard: 'src/features/enterprise-pages/jobs-management-board.tsx',
   jobsConfig: 'src/features/enterprise-pages/jobs-management-board.config.tsx',
   jobPublishPage: 'src/features/enterprise-pages/jobs/job-publish-page.tsx',
+  actionStateKey: 'src/features/enterprise-pages/action-state-key.ts',
   applicationsBoard: 'src/features/enterprise-pages/applications-management-board.tsx',
   applicationsConfig: 'src/features/enterprise-pages/applications-management-board.config.tsx',
   applicationActionRow: 'src/features/enterprise-pages/applications/application-action-row.tsx',
@@ -56,6 +57,16 @@ if (!source.packageJson.includes('verify-code-optimization-closeout.mjs')) {
   violations.push('package.json lint must include verify-code-optimization-closeout.mjs.');
 }
 
+for (const requiredToken of [
+  'buildEnterpriseActionStateKey',
+  'isEnterpriseActionStateRunning',
+  'runningActionKey.startsWith(`${recordId}:`)',
+]) {
+  if (!source.actionStateKey.includes(requiredToken)) {
+    violations.push(`action-state-key.ts must keep shared action helper token "${requiredToken}".`);
+  }
+}
+
 for (const [name, content] of [
   ['jobs-management-board.tsx', source.jobsBoard],
   ['applications-management-board.tsx', source.applicationsBoard],
@@ -70,6 +81,26 @@ for (const [name, content] of [
   if (name !== 'company-profile-board.tsx' && content.includes('from \'./') && /mock|api-client|mapper/.test(content)) {
     violations.push(`${name} must not import mock/api-client/mapper modules directly; use page adapters/config.`);
   }
+  for (const forbiddenPattern of [
+    /session\.account\.role\s*[!=]=/,
+    /session\.role\s*[!=]=/,
+    /user\.role\s*[!=]=/,
+    /role\s*===\s*['"`](hr|admin|管理员|HR)['"`]/i,
+    /role\s*!==\s*['"`](hr|admin|管理员|HR)['"`]/i,
+    /permissionCode\s*[!=]=/,
+  ]) {
+    if (forbiddenPattern.test(content)) {
+      violations.push(`${name} must not scatter role/permission checks in pages; use shared guards/helpers.`);
+    }
+  }
+}
+
+if (!source.jobsBoard.includes("messageApi.warning('请先完成企业认证')")) {
+  violations.push('jobs-management-board.tsx must keep publish entry certification copy "请先完成企业认证".');
+}
+
+if (!source.jobPublishPage.includes('title="请先完成企业认证"')) {
+  violations.push('job-publish-page.tsx must keep direct publish certification copy "请先完成企业认证".');
 }
 
 for (const [name, content] of [
@@ -114,6 +145,25 @@ for (const [name, content] of [
 ]) {
   if (!content.includes('actionExecuted: false')) {
     violations.push(`${name} must keep action-disabled paths from reporting pseudo-success.`);
+  }
+}
+
+for (const [name, content] of [
+  ['jobs-management-board.config.tsx', source.jobsConfig],
+  ['applications-management-board.config.tsx', source.applicationsConfig],
+  ['interview-action-row.tsx', source.interviewActionRow],
+]) {
+  if (!content.includes('buildEnterpriseActionStateKey')) {
+    violations.push(`${name} must use shared enterprise action state key helper.`);
+  }
+}
+
+for (const [name, content] of [
+  ['jobs-management-board.config.tsx', source.jobsConfig],
+  ['applications-management-board.config.tsx', source.applicationsConfig],
+]) {
+  if (!content.includes('isEnterpriseActionStateRunning')) {
+    violations.push(`${name} must use shared enterprise action running helper.`);
   }
 }
 

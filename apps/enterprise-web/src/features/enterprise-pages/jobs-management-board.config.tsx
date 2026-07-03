@@ -32,6 +32,10 @@ import {
   joinEnterpriseFilterClassNames,
 } from './filters/enterprise-filter-layout';
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
+import {
+  buildEnterpriseActionStateKey,
+  isEnterpriseActionStateRunning,
+} from './action-state-key';
 
 export const auditStatusMeta: Record<EnterpriseJobAuditStatus, { label: string; color: string }> = {
   draft: { label: '草稿', color: '#8c8c8c' },
@@ -57,7 +61,7 @@ export const actionLabelMap: Record<EnterpriseJobAction, string> = {
 };
 
 export function buildJobActionKey(jobId: string, action: EnterpriseJobAction) {
-  return `${jobId}:${action}`;
+  return buildEnterpriseActionStateKey(jobId, action);
 }
 
 export function isJobActionBusy(
@@ -69,9 +73,7 @@ export function isJobActionBusy(
     return false;
   }
 
-  return action
-    ? runningActionKey === buildJobActionKey(jobId, action)
-    : runningActionKey.startsWith(`${jobId}:`);
+  return isEnterpriseActionStateRunning(runningActionKey, jobId, action);
 }
 
 export const initialQuery: EnterpriseJobListQuery = {
