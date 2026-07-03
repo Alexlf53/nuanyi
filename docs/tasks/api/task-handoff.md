@@ -14,8 +14,81 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
-| 当前任务 | API-OSS-SAFE-URL-PROVIDER-SEAM-01 / API-MATERIAL-STORAGE-REFERENCE-GUARD-01 / API-OSS-SAFE-URL-HANDOFF-01 |
-| 任务状态 | 已完成安全材料 URL provider 未配置 seam、私有存储引用边界 guard 和 handoff；等待老梁合入后重启 API 3001 |
+| 当前任务 | API-MATERIAL-ACCESS-SMOKE-01 / API-MATERIAL-ACCESS-ERROR-SHAPE-01 / API-MATERIAL-ACCESS-SMOKE-HANDOFF-01 |
+| 任务状态 | 已完成材料访问 health-safe diagnostics smoke、route 错误 shape contract 和 handoff；等待老梁合入 |
+
+## 本轮交接：材料访问 Smoke 与错误形状冻结（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-material-access-smoke-20260703`
+- 基线：本地 `main=abc05bd`，已包含 `bfb2b74 feat(api): add safe material url provider seam` 的主线集成
+
+公共底座判断：本轮继续处理文件材料安全访问，属于公共底座后台基础层。未修改 shared-kernel DTO shape、状态、权限码；未改三端页面；未做 Prisma migration；未接真实 OSS、真实上传或真实密钥；未读取本机私有 env。本轮只补 contract/smoke 和交接，冻结当前“未配置但可观测、不泄密、不伪造成功”的边界。
+
+### 本轮改动
+
+Health-safe smoke：
+
+- 更新 `apps/api/test/foundation-diagnostics-contract.test.ts`
+  - 新增 material access health smoke，使用 root diagnostics registry + `HealthController` 验证：
+    - health 旧字段 `ok/service/sampleStatus` 保持。
+    - `materialAccess.provider` status 为 `degraded`。
+    - details 包含 `controlledRouteConfigured=false`。
+    - details 包含 `safeUrlProvider='unconfigured'`。
+    - details 包含 `returnsPrivateStorageFields=false`。
+  - 明确检查 health/details 不泄露 `objectKey/bucket/signedUrl/secret/internalPath/storageRef`。
+
+Error shape：
+
+- 更新 `apps/api/test/rbac-session-seam-contract.test.ts`
+  - 继续覆盖材料访问 route 缺 admin/miniapp session 时返回结构化 401。
+  - 继续覆盖带 session 访问时返回结构化 403 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED`。
+  - 新增 unknown materialId 场景：当前 provider/lookup 未配置时仍返回 403，不伪造 404，不假装真实 lookup 已完成。
+  - 锁住错误 body 不泄露 materialId、object key、bucket、signed URL、secret、internalPath、storageRef。
+
+### 404 边界
+
+- 当前无法真实表达 unknown materialId 的 404，因为材料 lookup/provider 尚未接入。
+- 本轮没有伪造 404；unknown materialId 在 provider 未配置阶段继续返回 403 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED`。
+- 后续 `API-MATERIAL-ACCESS-AUTHZ-01` / `API-OSS-SAFE-URL-PROVIDER-REAL-01` 接入材料 lookup 后，再补真实 404：`MATERIAL_NOT_FOUND` 或公共底座批准的等价错误码，且错误 body 不泄露材料私有字段。
+
+### 本轮验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本轮未触碰 shared-kernel 源码，故不跑 shared-kernel 三件套。
+
+### 风险与服务状态
+
+P0 阻断：未发现。
+
+已知风险：
+
+- 真实 OSS/safe URL provider 未接；`materialAccess.provider.safeUrlProvider='unconfigured'` 仍是预期状态。
+- 当前 route 仍只验证 session 存在，不做材料归属和审核人授权；访问继续被 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED` 阻断。
+- 真实 404 需要材料 lookup/provider 后续接入，本轮只在 handoff 和 contract 中明确“不伪造 404”。
+
+服务状态：
+
+- 本轮只改 contract 测试和 handoff，未改 runtime。合入后通常无需重启 API 3001；如老梁希望 smoke 验证主仓状态，可直接访问已重启的 3001：
+  - `GET http://127.0.0.1:3001/api/v1/health` 应保持 HTTP 200，旧字段保留，material access diagnostics 不泄密。
+  - `GET /api/v1/materials/<materialId>/admin` 无 header 为 401，带 header 当前仍为 403 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED`。
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `feat/api-material-access-smoke-20260703` 且无未提交文件。
 
 ## 本轮交接：OSS Safe URL Provider Seam 与 Storage Reference Guard（2026-07-03）
 

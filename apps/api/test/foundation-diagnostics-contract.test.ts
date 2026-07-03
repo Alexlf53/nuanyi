@@ -407,6 +407,45 @@ async function runHealthCompatibilityContract() {
   });
 }
 
+async function runMaterialAccessHealthSmokeContract() {
+  const registry = createDiagnosticRegistry(createRootDiagnosticProviders({
+    resumeLeadPersistence: {
+      mode: 'auto',
+      databaseUrlConfigured: true,
+      readProvider: 'prisma',
+      writeProvider: 'prisma',
+    },
+    sessionSource: createSessionSourceDiagnostic({ mode: 'auto' }),
+    materialAccess: createMaterialAccessDiagnostic({ provider: 'unconfigured' }),
+  }));
+  const controller = new HealthController(registry);
+
+  const health = await controller.getHealth();
+  assert.equal(health.ok, true);
+  assert.equal(health.service, 'nuanyi-api');
+  assert.equal(health.sampleStatus, 'submitted');
+
+  const materialAccess = health.diagnostics.find((item) => item.key === MATERIAL_ACCESS_DIAGNOSTIC_KEY);
+  assertDiagnosticItemShape(materialAccess as DiagnosticItem, {
+    key: MATERIAL_ACCESS_DIAGNOSTIC_KEY,
+    status: 'degraded',
+    details: {
+      provider: 'unconfigured',
+      safeUrlProviderConfigured: false,
+      safeUrlProvider: 'unconfigured',
+      controlledRouteConfigured: false,
+      authorizationBoundary: 'session-seam-only',
+      returnsPrivateStorageFields: false,
+      reason: 'real OSS safe URL provider is not configured yet',
+    },
+  });
+
+  const healthText = JSON.stringify(health);
+  for (const forbidden of ['objectKey', 'bucket', 'signedUrl', 'secret', 'internalPath', 'storageRef']) {
+    assert.equal(healthText.includes(forbidden), false, `health diagnostics must not include ${forbidden}`);
+  }
+}
+
 async function main() {
   await runRegistryContract();
   await runResumeLeadPersistenceDiagnosticContract();
@@ -414,6 +453,7 @@ async function main() {
   await runMaterialAccessDiagnosticContract();
   runFoundationDependencyContract();
   await runHealthCompatibilityContract();
+  await runMaterialAccessHealthSmokeContract();
   console.log('foundation diagnostics contract passed');
 }
 
