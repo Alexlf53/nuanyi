@@ -66,25 +66,37 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
       id: 'certificate-number',
       label: '残疾证号',
       description: '用于平台核验证件信息，真实提交前会按规则脱敏展示。',
-      stateText: '待上传'
+      stateText: '待上传',
+      actionText: '选择材料',
+      actionDisabled: true,
+      actionUnavailableText: '材料上传能力接入后可使用'
     },
     {
       id: 'disability-type',
       label: '残疾类别',
       description: '用于说明证件类别，后续按统一字典选择。',
-      stateText: '待上传'
+      stateText: '待上传',
+      actionText: '选择材料',
+      actionDisabled: true,
+      actionUnavailableText: '材料上传能力接入后可使用'
     },
     {
       id: 'disability-level',
       label: '残疾等级',
       description: '用于说明证件等级，后续按统一字典选择。',
-      stateText: '待上传'
+      stateText: '待上传',
+      actionText: '选择材料',
+      actionDisabled: true,
+      actionUnavailableText: '材料上传能力接入后可使用'
     },
     {
       id: 'certificate-material',
       label: '证件照片/材料',
       description: '用于上传证件材料；当前上传能力待接入，不保存本地材料地址。',
-      stateText: '待上传'
+      stateText: '待上传',
+      actionText: '选择材料',
+      actionDisabled: true,
+      actionUnavailableText: '材料上传能力接入后可使用'
     }
   ],
   contractGaps: ['材料上传入口', '账号登录同步', '重新提交交互', '异常提示优化'],

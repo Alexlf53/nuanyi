@@ -197,6 +197,9 @@ export interface DisabilityCertificationPendingViewModel {
     label: string;
     description: string;
     stateText: string;
+    actionText: string;
+    actionDisabled: boolean;
+    actionUnavailableText: string;
   }>;
   contractGaps: string[];
   actionText: string;

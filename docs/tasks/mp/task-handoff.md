@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `refactor/mp-safe-material-preview-20260703` |
-| 当前主线 | 残疾证认证材料安全预览 / 上传待接入 UX / 安全字段 guard |
-| 当前任务 | `MP-SAFE-MATERIAL-PREVIEW-01` + `MP-MATERIAL-UPLOAD-PENDING-UX-01` + `MP-SAFE-MATERIAL-PREVIEW-GUARD-HANDOFF-01` |
-| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；新增安全材料预览组件并接入残疾证认证页；材料区继续展示待上传/暂不可提交/上传能力接入后可提交，不发真实上传请求，不提交空材料，不伪造上传成功/提交成功/认证成功；已增强残疾证认证 source guard；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `feat/mp-material-upload-readiness-20260703` |
+| 当前主线 | 残疾证认证材料上传占位交互 / upload adapter seam / 上传 guard |
+| 当前任务 | `MP-MATERIAL-UPLOAD-READINESS-UI-01` + `MP-MATERIAL-UPLOAD-ADAPTER-SEAM-02` + `MP-MATERIAL-UPLOAD-GUARD-HANDOFF-01` |
+| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；材料区新增选择/更换材料的提示态入口；upload adapter seam 统一下发上传能力 enabled、材料操作文案和不可用提示；页面不直连 `uni.uploadFile`、不拼 endpoint、不提交空材料、不伪造上传成功/提交成功/认证成功；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,97 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-MATERIAL-UPLOAD-READINESS-UI-01 / MP-MATERIAL-UPLOAD-ADAPTER-SEAM-02 / MP-MATERIAL-UPLOAD-GUARD-HANDOFF-01
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `feat/mp-material-upload-readiness-20260703`，继续残疾证认证材料上传准备，但不接真实上传。认证页材料区需要有用户可理解的“选择/更换材料”占位入口；点击后明确提示“材料上传能力接入后可使用”，不能打开真实文件选择、不能展示上传成功、不能提交空材料。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖。
+3. 不新增认证状态机，不发真实上传请求，不改提交成功逻辑。
+4. 页面不得直接请求 API、调用 `uni.uploadFile` 或拼 `/api/v1`。
+5. 不提交空材料，不展示 object key、signed URL、secret、internalPath，不展示上传成功、提交成功或认证成功。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/disability-certification-upload-adapter.ts`
+   - 新增 `isDisabilityCertificationMaterialUploadEnabled()`，当前固定返回 `false`，作为后续真实上传接入的单一开关。
+   - 统一生成材料项操作状态：待上传材料显示 `选择材料`，已同步材料显示 `更换材料`，二者当前均走禁用/提示态。
+   - 统一下发 `actionUnavailableText: '材料上传能力接入后可使用'`，页面不自行判断 `fileUrl/objectKey/signedUrl`。
+   - 保持无真实请求、无上传 endpoint、无 `uni.uploadFile`。
+2. `apps/mp/src/types/models.ts`、`apps/mp/src/adapters/fixtures/disability-certification.fixture.ts`
+   - `requiredMaterials` 增加 `actionText/actionDisabled/actionUnavailableText`。
+   - fixture 继续保持待上传口径，不提交空材料，不保存本地材料地址。
+3. `apps/mp/src/components/certification/SafeMaterialPreview.vue`
+   - 材料项右侧新增安全操作按钮，展示 `选择材料/更换材料`。
+   - 按钮是可点击的提示态，带 `aria-disabled` 和弱化样式；点击只 emit adapter 下发的不可用文案，不打开文件选择。
+   - 组件仍只消费安全 view model，不展示 `fileUrl/objectKey/signedUrl` 等内部字段。
+4. `apps/mp/src/pages/certification/disability.vue`
+   - 接入 `@material-action="handleMaterialAction"`，只用 `uni.showToast` 展示 adapter 提供的提示。
+   - 页面仍只通过认证 adapter/facade 获取 view model 和提交 seam。
+5. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 增强 guard：锁 upload seam 的 enabled 开关、不可用文案、选择/更换按钮状态。
+   - 锁 SafeMaterialPreview 只 emit 安全文案，不调用上传/请求。
+   - 锁认证页只绑定安全 action 事件并 toast，不直连上传。
+
+已接页面/组件：
+
+1. `pages/certification/disability.vue`：残疾证认证材料区。
+2. `components/certification/SafeMaterialPreview.vue`：材料安全预览和上传占位提示态。
+
+未接页面/组件：
+
+1. 暂无其它材料上传入口；真实上传接入时应先扩展 `disability-certification-upload-adapter.ts`，再把 upload adapter 结果传入页面。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 14:00:29 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P1：等待 API 材料安全访问/upload seam 契约后，将 `isDisabilityCertificationMaterialUploadEnabled()` 改由真实能力开关驱动，并在 adapter 内接入选择文件和上传结果映射。
+2. P1：真实上传接入时继续保持页面不接 endpoint、不展示 object key/signed URL，不允许空材料提交。
 
 ## MP-SAFE-MATERIAL-PREVIEW-01 / MP-MATERIAL-UPLOAD-PENDING-UX-01 / MP-SAFE-MATERIAL-PREVIEW-GUARD-HANDOFF-01
 

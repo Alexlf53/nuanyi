@@ -50,6 +50,10 @@ function handleStateSecondary(stateId: string) {
 
   uni.showToast({ title: titleMap[stateId] ?? '认证状态以平台返回为准', icon: 'none' });
 }
+
+function handleMaterialAction(message: string) {
+  uni.showToast({ title: message, icon: 'none' });
+}
 </script>
 
 <template>
@@ -102,6 +106,7 @@ function handleStateSecondary(stateId: string) {
       :hint="view.materialHint"
       :materials="view.requiredMaterials"
       title="待上传材料"
+      @material-action="handleMaterialAction"
     />
 
     <view class="disability-cert-page__section ny-card">
