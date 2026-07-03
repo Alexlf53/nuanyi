@@ -211,7 +211,7 @@ const menuItems = [
   },
 ];
 
-function getActiveRoute(pathname: string) {
+export function getActiveRoute(pathname: string) {
   if (pathname.startsWith('/audit/company-onboarding/')) {
     return {
       ...adminRouteMeta['/audit/company-onboarding'],

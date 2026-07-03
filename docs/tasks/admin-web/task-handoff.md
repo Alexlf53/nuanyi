@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 11:05 CST
+更新日期：2026-07-03 11:30 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,64 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端审核页验收一致性 |
-| 当前任务 | `ADMIN-AUDIT-PAGES-ACCEPTANCE-CONSISTENCY-02` |
-| 任务状态 | 已修复三类审核页筛选 label/分区间距一致性，待验证和提交 |
+| 当前主线 | 平台端面包屑/审核页 guard 冻结 |
+| 当前任务 | `ADMIN-GLOBAL-BREADCRUMB-TITLE-FREEZE-02` / `ADMIN-AUDIT-PAGES-GUARD-HARDENING-02` / `ADMIN-HANDOFF-QUEUE-02` |
+| 任务状态 | 已完成面包屑与审核页 guard hardening、验证通过，待 3003 重启探活和提交 |
+
+## ADMIN-GLOBAL-BREADCRUMB-TITLE-FREEZE-02 / ADMIN-AUDIT-PAGES-GUARD-HARDENING-02 / ADMIN-HANDOFF-QUEUE-02
+
+任务：从本地最新 `main` 复查并冻结平台端全局面包屑/页面标题规则，同时加强三类审核页验收 guard。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+本轮改动：
+
+1. 全局面包屑/标题冻结：
+   - `adminRouteMatrix` 继续作为菜单、route meta、面包屑文案统一来源。
+   - 导出 `getActiveRoute()` 供 guard 直接验证动态详情路径。
+   - 补强 `admin-shell-breadcrumb.typecheck.ts`，校验 `/audit/company-onboarding/audit-company-1` 必须生成 `审核中心 / 企业入驻审核 / 审核详情`，且前两级分别可点击回 `/audit` 与 `/audit/company-onboarding`。
+   - 继续守住主要平台页不渲染重复页面大标题。
+2. 审核页 guard hardening：
+   - 企业入驻审核表格操作列改为复用 `AdminTableActionRow`，与职位发布审核、残疾证审核统一无 icon、两列一行的 action row 规则。
+   - `admin-tabs.typecheck.ts` 纳入 `company-audit-table.tsx`，统一检查三类审核表格 action row 不回退。
+   - 补强三审核页筛选/分区守卫：企业入驻审核、职位发布审核、残疾证审核必须保留显式中文 label、共享筛选 Card、列表 Card 和筛选区在 tab/list 上方。
+3. 残疾证待审核动作：
+   - 本轮不改状态机和真实 API；现有 `disability-certification-audit.typecheck.ts` 已通过 adapter fixture 验证待审核行可执行 approve，并在 approve 后不再可审核。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和 guard，已启动当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`54830`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. 探活方式：本机无 `curl`，使用 Node 内置 `fetch` 读取 HTTP 状态。
+7. `/audit/company-onboarding` HTTP 200：通过。
+8. `/audit/job-postings` HTTP 200：通过。
+9. `/audit/disability-certifications` HTTP 200：通过。
+10. `/leads` HTTP 200：通过。
+
+风险/说明：
+
+1. 本轮不新增审核状态、权限码、DTO、日志契约或 API endpoint。
+2. 企业入驻审核操作列由两组手写 Space 收敛为统一 `AdminTableActionRow`；按钮文案和行为不变。
+3. 动态详情页当前仅有企业入驻审核详情路由；后续新增详情/新建页面时必须在 route helper 与 guard 中补完整链路。
+
+Git 状态：本轮改动待提交；提交后保持分支 clean，等待合入主线。
 
 ## ADMIN-AUDIT-PAGES-ACCEPTANCE-CONSISTENCY-02
 

@@ -33,6 +33,7 @@ if (!renderedLabel) {
 const projectRoot = process.cwd();
 const tabUsageFiles = [
   'src/features/platform-pages/audit/audit-page.tsx',
+  'src/features/platform-pages/audit/company-audit-table.tsx',
   'src/features/platform-pages/audit/job-audit-page.tsx',
   'src/features/platform-pages/audit/disability-certification-audit-page.tsx',
   'src/features/platform-pages/audit/job-audit-table.tsx',
@@ -72,6 +73,7 @@ if (!tabUsageSource['src/features/platform-pages/leads/leads-page.tsx'].includes
 }
 
 [
+  'src/features/platform-pages/audit/company-audit-table.tsx',
   'src/features/platform-pages/audit/job-audit-table.tsx',
   'src/features/platform-pages/audit/disability-certification-audit-page.tsx',
 ].forEach((file) => {
@@ -185,10 +187,31 @@ const companyOnboardingAuditPageSource = tabUsageSource['src/features/platform-p
 });
 
 const jobAuditPageSource = tabUsageSource['src/features/platform-pages/audit/job-audit-page.tsx'];
+const disabilityCertificationAuditPageSource = tabUsageSource['src/features/platform-pages/audit/disability-certification-audit-page.tsx'];
 
 if (!jobAuditPageSource.includes('label="职位名称/企业"')) {
   throw new Error('Job audit search filter must show a visible label, not rely on placeholder-only copy.');
 }
+
+[
+  'label="姓名/手机号/证件号"',
+  'label="提交时间"',
+  '<AdminPageShell>',
+].forEach((token) => {
+  if (!disabilityCertificationAuditPageSource.includes(token)) {
+    throw new Error(`Disability certification audit filters/layout must keep acceptance token: ${token}.`);
+  }
+});
+
+[
+  companyOnboardingAuditPageSource,
+  jobAuditPageSource,
+  disabilityCertificationAuditPageSource,
+].forEach((source, index) => {
+  if (!source.includes('admin-filter-section-card') || !source.includes('admin-page-fill')) {
+    throw new Error(`Audit page ${index + 1} must keep separate filter/list cards.`);
+  }
+});
 
 if (companyOnboardingAuditPageSource.includes('搜索企业名称、简称、信用代码、招聘联系人、招聘联系人手机号、微信号、联系邮箱')) {
   throw new Error('Company onboarding audit page must not regress to one oversized all-in-one search placeholder.');
