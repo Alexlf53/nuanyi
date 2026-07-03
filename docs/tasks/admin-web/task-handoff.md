@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端残疾证审核用户可见文案产品化 |
 | 当前任务 | ADMIN-DISABILITY-CERT-COPY-CLOSEOUT-01 / ADMIN-DISABILITY-CERT-COPY-GUARD-02 / ADMIN-DISABILITY-CERT-COPY-HANDOFF-02 |
-| 任务状态 | 已完成代码、guard、handoff、验证和 3003 重启探活，待提交 |
+| 任务状态 | 已提交 `524b40c`，worktree clean，等待老梁合入 main |
 
 ## ADMIN-DISABILITY-CERT-COPY-CLOSEOUT-01 / ADMIN-DISABILITY-CERT-COPY-GUARD-02 / ADMIN-DISABILITY-CERT-COPY-HANDOFF-02
 
@@ -47,7 +47,7 @@ git diff --check
 1. `admin-web typecheck`：通过。
 2. `admin-web lint`：通过。
 3. `admin-web build`：通过。
-4. `git diff --check`：待最终提交前复跑。
+4. `git diff --check`：通过。
 
 服务状态：
 
@@ -69,7 +69,7 @@ git diff --check
 2. 材料仍只展示安全元数据；真实预览/下载能力继续等待后续受控访问能力接入。
 3. 当前 guard 只扫描固定字符串字面量；若未来文案从远端配置下发，需要在接口层另补产品文案校验。
 
-Git 状态：本轮改动待提交。
+Git 状态：分支 clean，已提交 `524b40c`，不 push，等待合入主线。
 
 ## ADMIN-JOB-AUDIT-CLIENT-SPLIT-01 / ADMIN-JOB-AUDIT-GUARD-01 / ADMIN-JOB-AUDIT-HANDOFF-01
 
