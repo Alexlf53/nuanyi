@@ -10,8 +10,31 @@ import {
 
 export const DISABILITY_CERTIFICATION_REPOSITORY = Symbol('DISABILITY_CERTIFICATION_REPOSITORY');
 
+export interface DisabilityCertificationRepositoryListQuery {
+  keyword?: string;
+  status?: DisabilityCertificationAuditTask['status'];
+  disabilityType?: string;
+  disabilityLevel?: string;
+  submittedFrom?: string;
+  submittedTo?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface DisabilityCertificationRepositoryListResult {
+  items: DisabilityCertificationAuditTask[];
+  total: number;
+  statusCounts: {
+    total: number;
+    [AuditStatus.PlatformPending]: number;
+    [AuditStatus.Approved]: number;
+    [AuditStatus.Rejected]: number;
+  };
+}
+
 export interface DisabilityCertificationRepositoryPort {
   list(): Promise<DisabilityCertificationAuditTask[]>;
+  search(query: DisabilityCertificationRepositoryListQuery): Promise<DisabilityCertificationRepositoryListResult>;
   findById(auditTaskId: string): Promise<DisabilityCertificationAuditTask | null>;
   findLatestByUserId(userId: string): Promise<DisabilityCertificationAuditTask | null>;
   submit(
@@ -46,6 +69,25 @@ export class DisabilityCertificationRepository implements DisabilityCertificatio
 
       return updatedAtOrder === 0 ? right.auditTaskId.localeCompare(left.auditTaskId) : updatedAtOrder;
     });
+  }
+
+  async search(query: DisabilityCertificationRepositoryListQuery): Promise<DisabilityCertificationRepositoryListResult> {
+    const baseItems = (await this.list())
+      .filter((task) => !query.keyword || matchesKeyword(task, query.keyword))
+      .filter((task) => !query.disabilityType || task.disabilityType === query.disabilityType)
+      .filter((task) => !query.disabilityLevel || task.disabilityLevel === query.disabilityLevel)
+      .filter((task) => !query.submittedFrom || task.submittedAt >= query.submittedFrom)
+      .filter((task) => !query.submittedTo || task.submittedAt <= query.submittedTo);
+    const statusItems = baseItems.filter((task) => !query.status || task.status === query.status);
+    const page = query.page ?? 1;
+    const pageSize = (query.pageSize ?? statusItems.length) || 1;
+    const start = (page - 1) * pageSize;
+
+    return {
+      items: statusItems.slice(start, start + pageSize),
+      total: statusItems.length,
+      statusCounts: countByStatus(baseItems),
+    };
   }
 
   async findById(auditTaskId: string): Promise<DisabilityCertificationAuditTask | null> {
@@ -272,4 +314,38 @@ function maskCertificateNumber(certificateNumber: string): string {
   }
 
   return `${certificateNumber.slice(0, 4)}********${certificateNumber.slice(-4)}`;
+}
+
+function matchesKeyword(task: DisabilityCertificationAuditTask, keyword: string): boolean {
+  return [
+    task.auditTaskId,
+    task.applicationId,
+    task.applicant.name,
+    task.applicant.mobile,
+    task.applicant.mobileMasked,
+    task.applicant.realName,
+    task.disabilityType,
+    task.disabilityLevel,
+    task.certificateNumber,
+    task.certificateNumberMasked,
+  ]
+    .filter((value): value is string => Boolean(value))
+    .some((value) => value.includes(keyword));
+}
+
+function countByStatus(tasks: DisabilityCertificationAuditTask[]): DisabilityCertificationRepositoryListResult['statusCounts'] {
+  return tasks.reduce(
+    (counts, task) => {
+      counts.total += 1;
+      counts[task.status] += 1;
+
+      return counts;
+    },
+    {
+      total: 0,
+      [AuditStatus.PlatformPending]: 0,
+      [AuditStatus.Approved]: 0,
+      [AuditStatus.Rejected]: 0,
+    },
+  );
 }

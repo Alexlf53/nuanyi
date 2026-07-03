@@ -19,6 +19,7 @@ import {
 } from './disability-certification.errors';
 import {
   DISABILITY_CERTIFICATION_REPOSITORY,
+  DisabilityCertificationRepositoryListQuery,
   DisabilityCertificationRepositoryPort,
 } from './disability-certification.repository';
 import { isSafePublicMaterialUrl } from '../../foundation/files/material-access';
@@ -32,20 +33,21 @@ export class DisabilityCertificationDomainService {
 
   async list(query: DisabilityCertificationAuditQuery = {}): Promise<DisabilityCertificationAuditListResult> {
     const status = this.normalizeStatus(query.status);
-    const keyword = query.keyword?.trim();
-    const disabilityType = query.disabilityType?.trim();
-    const disabilityLevel = query.disabilityLevel?.trim();
-
-    const baseItems = (await this.repository.list())
-      .filter((task) => !keyword || this.matchesKeyword(task, keyword))
-      .filter((task) => !disabilityType || task.disabilityType === disabilityType)
-      .filter((task) => !disabilityLevel || task.disabilityLevel === disabilityLevel)
-      .filter((task) => !query.submittedFrom || task.submittedAt >= query.submittedFrom)
-      .filter((task) => !query.submittedTo || task.submittedAt <= query.submittedTo);
+    const result = await this.repository.search({
+      keyword: query.keyword?.trim() || undefined,
+      status,
+      disabilityType: query.disabilityType?.trim() || undefined,
+      disabilityLevel: query.disabilityLevel?.trim() || undefined,
+      submittedFrom: query.submittedFrom,
+      submittedTo: query.submittedTo,
+      page: query.page,
+      pageSize: query.pageSize,
+    } satisfies DisabilityCertificationRepositoryListQuery);
 
     return {
-      items: baseItems.filter((task) => !status || task.status === status),
-      statusCounts: countByStatus(baseItems),
+      items: result.items,
+      total: result.total,
+      statusCounts: result.statusCounts,
     };
   }
 
@@ -332,37 +334,6 @@ export class DisabilityCertificationDomainService {
     return trimmed;
   }
 
-  private matchesKeyword(task: DisabilityCertificationAuditTask, keyword: string): boolean {
-    return [
-      task.applicant.name,
-      task.applicant.mobile,
-      task.applicant.mobileMasked,
-      task.applicant.realName,
-      task.disabilityType,
-      task.disabilityLevel,
-      task.certificateNumber,
-      task.certificateNumberMasked,
-    ]
-      .filter((value): value is string => Boolean(value))
-      .some((value) => value.includes(keyword));
-  }
-}
-
-function countByStatus(tasks: DisabilityCertificationAuditTask[]) {
-  return tasks.reduce(
-    (counts, task) => {
-      counts.total += 1;
-      counts[task.status] += 1;
-
-      return counts;
-    },
-    {
-      total: 0,
-      [AuditStatus.PlatformPending]: 0,
-      [AuditStatus.Approved]: 0,
-      [AuditStatus.Rejected]: 0,
-    },
-  );
 }
 
 function enrichLogsWithStatusTransitions(

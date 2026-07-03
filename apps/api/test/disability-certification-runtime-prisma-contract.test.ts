@@ -229,18 +229,29 @@ function createPrismaDouble() {
     ...tx,
     disabilityCertificationApplication: {
       ...tx.disabilityCertificationApplication,
-      findMany: async () =>
-        Array.from(applications.values())
+      findMany: async (args: Record<string, unknown> = {}) => {
+        const where = (args.where ?? {}) as Record<string, unknown>;
+        const skip = Number(args.skip ?? 0);
+        const take = Number(args.take ?? Number.POSITIVE_INFINITY);
+
+        return Array.from(applications.values())
+          .filter((application) => matchesWhere(application, where))
           .map(makeRow)
           .sort((left, right) =>
             String(right.latestUpdatedAt).localeCompare(String(left.latestUpdatedAt)),
-          ),
+          )
+          .slice(skip, skip + take);
+      },
+      count: async (args: Record<string, unknown>) => {
+        const where = args.where as Record<string, unknown>;
+        return Array.from(applications.values()).filter((application) =>
+          matchesWhere(application, where),
+        ).length;
+      },
       findFirst: async (args: Record<string, unknown>) => {
         const where = args.where as Record<string, unknown>;
         const rows = Array.from(applications.values())
-          .filter((application) =>
-            Object.entries(where).every(([key, value]) => application[key] === value),
-          )
+          .filter((application) => matchesWhere(application, where))
           .map(makeRow)
           .sort((left, right) =>
             String(right.latestUpdatedAt).localeCompare(String(left.latestUpdatedAt)),
@@ -251,6 +262,25 @@ function createPrismaDouble() {
     },
     $transaction: async <T>(callback: (transaction: typeof tx) => Promise<T>) => callback(tx),
   };
+}
+
+function matchesWhere(application: Record<string, unknown>, where: Record<string, unknown>): boolean {
+  return Object.entries(where).every(([key, value]) => {
+    if (key === 'OR') {
+      return (value as Array<Record<string, Record<string, string>>>).some((condition) =>
+        Object.entries(condition).some(([field, matcher]) =>
+          String(application[field] ?? '').includes(matcher.contains),
+        ),
+      );
+    }
+    if (key === 'submittedAt') {
+      const submittedAt = new Date(application.submittedAt as string | Date).getTime();
+      const range = value as { gte?: Date; lte?: Date };
+      return (!range.gte || submittedAt >= range.gte.getTime()) && (!range.lte || submittedAt <= range.lte.getTime());
+    }
+
+    return application[key] === value;
+  });
 }
 
 async function main() {

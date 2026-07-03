@@ -36,12 +36,11 @@ export class AdminDisabilityCertificationApplicationService {
   ): Promise<AdminDisabilityCertificationAuditListResponseDto> {
     try {
       const { page, pageSize } = this.normalizePageQuery(query);
-      const result = await this.domainService.list(query);
-      const start = (page - 1) * pageSize;
+      const result = await this.domainService.list({ ...query, page, pageSize });
 
       return {
-        items: result.items.slice(start, start + pageSize).map((task) => this.toListItem(task)),
-        pagination: toPageMeta(page, pageSize, result.items.length),
+        items: result.items.map((task) => this.toListItem(task)),
+        pagination: toPageMeta(page, pageSize, result.total),
         statusCounts: result.statusCounts,
       };
     } catch (error) {

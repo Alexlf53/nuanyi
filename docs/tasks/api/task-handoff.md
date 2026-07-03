@@ -14,8 +14,106 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
-| 当前任务 | API-DISABILITY-CERTIFICATION-PRISMA-REPOSITORY-SPLIT-01 |
-| 任务状态 | 已完成残疾证 Prisma repository 职责拆分、结构 guard 和 handoff；等待老梁合入 |
+| 当前任务 | API-DISABILITY-CERTIFICATION-QUERY-PUSHDOWN-01 / API-DISABILITY-CERTIFICATION-QUERY-CONTRACT-01 / API-DISABILITY-CERTIFICATION-QUERY-HANDOFF-01 |
+| 任务状态 | 已完成残疾证审核列表 query/count/pagination 下推、contract 补强和 handoff；等待老梁合入 |
+
+## 本轮交接：残疾证审核列表 Query Pushdown（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`refactor/api-disability-certification-query-pushdown-20260703`
+- 基线：本地 `main=46e7c79`，已包含 `97847e8 refactor(api): split disability certification prisma repository`
+
+公共底座判断：本轮只扩 API domain/repository 内部 query port，不改 shared-kernel DTO/status/权限码，不改 Prisma schema/migration，不改三端页面，不改变残疾人认证审核状态机和材料安全字段边界。
+
+### 本轮改动
+
+Query port：
+
+- 更新 `apps/api/src/modules/domain/disability-certification/disability-certification.repository.ts`
+  - 新增内部 `DisabilityCertificationRepositoryListQuery` 和 `DisabilityCertificationRepositoryListResult`。
+  - `DisabilityCertificationRepositoryPort` 增加 `search(query)`。
+  - memory/dev repository 实现同口径过滤、status tab、分页和 `statusCounts`，保证 dev fallback 不破。
+- 更新 `apps/api/src/modules/domain/disability-certification/disability-certification.contracts.ts`
+  - 内部 domain query/result 增加 `page/pageSize/total`，不改 shared-kernel DTO。
+- 更新 `apps/api/src/modules/domain/disability-certification/disability-certification.domain-service.ts`
+  - `list()` 不再全量 `repository.list()` 后内存过滤/分页。
+  - 归一化 status/keyword/type/level/date 后委托 `repository.search()`。
+- 更新 `apps/api/src/modules/apps/admin/disability-certifications/disability-certification.application-service.ts`
+  - 保留 page/pageSize 结构化 400 和 1..100 边界。
+  - 将归一化 page/pageSize 传入 domain，不再对 result.items 二次 slice。
+
+Prisma 下推：
+
+- 更新 `apps/api/src/modules/domain/disability-certification/disability-certification.prisma-provider.ts`
+  - Prisma client shape check 增加 `disabilityCertificationApplication.count`。
+- 更新 `apps/api/src/modules/domain/disability-certification/disability-certification.prisma-repository.ts`
+  - `search()` 将 keyword/type/level/submittedFrom/submittedTo 转成 Prisma `where`。
+  - `statusCounts` 使用基础过滤后的三次 status count 汇总，status tab 不影响 counts 口径。
+  - `items/total` 使用基础过滤 + status tab。
+  - `findMany` 下推 `skip/take/orderBy/include`。
+
+下推范围：
+
+- 已下推：keyword、disabilityType、disabilityLevel、submittedFrom/submittedTo、status tab、page/pageSize、total、statusCounts。
+- 未下推：真实 DB 索引优化、全文/模糊搜索策略、复杂数据范围权限；这些留给后续性能/权限任务。
+
+### Contract / Guard
+
+- 更新 `apps/api/test/disability-certification-prisma-contract.test.ts`
+  - 覆盖 Prisma `search()` 的 count/findMany 调用顺序。
+  - 覆盖 keyword OR、type/level/date/status where、skip/take、include/orderBy。
+- 更新 `apps/api/test/disability-certification-runtime-prisma-contract.test.ts`
+  - Prisma double 增加 count/findMany where/skip/take 行为，验证 runtime list 不退回全量假实现。
+- 更新 `apps/api/test/disability-certification-audit-contract.test.ts`
+  - 覆盖 keyword 命中姓名、手机号遮罩、证件号遮罩、申请 ID。
+  - 覆盖 status tab 不影响基础过滤 counts。
+  - 覆盖空结果不 500，pagination total/statusCounts 为 0。
+- 更新 `apps/api/test/disability-certification-production-guard.test.ts`
+  - 锁住 domain list 委托 `repository.search()`。
+  - 锁住 admin app service 不再二次 slice。
+  - 锁住 Prisma repository 使用 `count`、`skip`、`take`，且不在 Prisma repository 内本地实现 `countByStatus`。
+
+### 本轮验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-prisma-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-runtime-prisma-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-audit-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-acceptance-contract.test.ts`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本轮未触碰 shared-kernel 源码，故不跑 shared-kernel 三件套。
+
+### 风险与服务状态
+
+P0 阻断：未发现。
+
+已知风险：
+
+- 当前 keyword 使用 Prisma `contains` 的多字段 OR，适合 MVP；大数据量下建议后续评估索引/搜索策略。
+- `statusCounts` 采用 3 次 status count 汇总；后续可在 Prisma/数据库支持稳定后改为 groupBy，但必须保持现有 response shape 和 counts 口径。
+- 真实 RBAC/data scope 尚未进入 query where，本轮不改变权限边界。
+
+服务状态：
+
+- 本轮改 API runtime domain/repository/admin application service。老梁合入 main 后建议重启 API 3001，并验证：
+  - `GET http://127.0.0.1:3001/api/v1/health` HTTP 200。
+  - `GET http://127.0.0.1:3001/api/v1/admin/disability-certification-audit-tasks?page=1&pageSize=20` HTTP 200。
+  - 可用 keyword/status/page/pageSize 参数 smoke 验证列表 shape 不变。
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `refactor/api-disability-certification-query-pushdown-20260703` 且无未提交文件。
 
 ## 本轮交接：残疾证 Prisma Repository 职责拆分（2026-07-03）
 
