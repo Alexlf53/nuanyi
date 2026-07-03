@@ -4,7 +4,7 @@ import { ExportOutlined, HistoryOutlined, ReloadOutlined, SearchOutlined } from 
 import { Button, Card, Col, Form, Input, Row, Select, Space, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { AdminPageShell } from '../shared/admin-page-shell';
-import { AdminTableActionRow } from '../shared/admin-table-action-row';
+import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
 
@@ -53,7 +53,7 @@ const logColumns: ColumnsType<LogRow> = [
     key: 'action',
     render: () => (
       <AdminTableActionRow>
-        <Button type="link">查看详情</Button>
+        <AdminTableActionButton>查看详情</AdminTableActionButton>
       </AdminTableActionRow>
     ),
   },
