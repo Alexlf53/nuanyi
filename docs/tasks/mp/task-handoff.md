@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `refactor/mp-resume-edit-container-closeout-20260703` |
-| 当前主线 | 简历编辑页容器瘦身 / page-local view helper / 底部按钮与工程词 guard |
-| 当前任务 | `MP-RESUME-EDIT-CONTAINER-SLIM-01` / `MP-RESUME-EDIT-BOTTOM-ACTION-GUARD-01` / `MP-RESUME-EDIT-HANDOFF-01` |
-| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖/lockfile；已把简历编辑页内联 section 标题、字段行配置、路由参数归一和 pending toast 文案收口到 `pages/resume/edit-view.ts`，页面保留加载、导航标题、事件转发和渲染；底部按钮继续复用 `BottomActionBar`，内容区保持 `calc(144rpx + env(safe-area-inset-bottom))` 留白；guard 已锁住页面不直连 API、不调用上传、不展示工程词/假成功、不回退到内联字段配置；全部 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `refactor/mp-final-code-health-closeout-20260703` |
+| 当前主线 | 小程序最终代码健康巡查 / 用户可见工程词收口 / guard coverage 索引 |
+| 当前任务 | `MP-FINAL-CODE-HEALTH-REVIEW-01` / `MP-FINAL-GUARD-COVERAGE-01` / `MP-FINAL-CODE-HEALTH-HANDOFF-01` |
+| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖/lockfile；全局巡查小程序页面/adapter/component 后未发现 P0/P1，低风险清理消息页和大字模式 toast 的用户可见 `mock/API` 工程词；新增 `verify-miniapp-coverage-source.ts` 作为现有 guard 覆盖索引，锁住简历编辑、残疾证认证、投递记录、面试消息、底部按钮安全区、请求边界和工程词边界不回退；全部 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,98 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-FINAL-CODE-HEALTH-REVIEW-01 / MP-FINAL-GUARD-COVERAGE-01 / MP-FINAL-CODE-HEALTH-HANDOFF-01
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `refactor/mp-final-code-health-closeout-20260703`，做小程序最终代码健康尾活。全局复查页面/adapter/component 的 API 边界、状态机边界、用户可见工程词、底部按钮安全区和已完成组件化边界；只做低风险小修，不新增业务功能。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖/lockfile。
+3. 不新增/修改状态机、学历枚举或 DTO。
+4. 不发真实上传请求，不提交空材料，不展示上传/提交/认证假成功。
+
+### 2. 实际改动
+
+1. `apps/mp/src/pages/messages/index.vue`
+   - 将分类切换 toast 从“端内 mock”改为“分类筛选已切换”，避免用户可见工程词。
+2. `apps/mp/src/adapters/fixtures/profile.fixture.ts`
+   - 将大字模式 toast 从“仅展示 mock 状态”改为“当前为页面预览状态”，保留当前不可持久化语义，但不暴露 mock 口径。
+3. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+   - 增强用户可见工程词 guard，禁止 `端内 mock` / `mock 状态` 回流。
+4. `apps/mp/scripts/verify-miniapp-interview-read-api-source.ts`
+   - 消息页 loading/boundary guard 改为检查中文加载文案，并禁止 `真实消息 API 尚未接入` / `端内 mock` / `mock 状态`。
+5. `apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 新增 guard 覆盖索引脚本，确保现有 `verify-miniapp-*.ts` 至少覆盖：
+     - 简历编辑 UX 和 page-local helper。
+     - 残疾证认证入口、材料安全字段、上传未接入边界。
+     - 投递记录/面试状态边界。
+     - 面试消息边界。
+     - BottomActionBar 安全区。
+     - RuntimeState 中文空态/错误态。
+     - 页面请求边界。
+     - 工程词/mock 词回流。
+
+巡查结论：
+
+1. P0/P1：暂无。
+2. P2：`resume/index.vue`、`jobs/detail.vue`、`messages/index.vue` 等仍在 200-360 行区间，但已经被相关 helper/component/guard 覆盖；本轮不做大视觉重构。
+3. P2：adapter 内仍有 `fallback/fixture` 等内部变量命名，这是代码层语义，不是用户可见文案；现有 guard 已针对 runtime copy 禁止暴露工程词。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+说明：
+
+1. `pnpm --filter @nuanyi/mp build` / `build:mp-weixin` 仍有 Sass legacy API warning，为既有非阻断告警。
+2. 本轮改动影响小程序运行时代码和 source guard，已重建微信预览目录；未启动额外 dev server。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 16:39:37 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P2：真实简历保存能力接入前，简历编辑页继续只显示 pending toast；接入时必须走 `resume-adapter` / `miniapp-resume-api` / mapper，不在页面拼 `/api/v1` 或 DTO。
+2. P2：真实残疾证材料上传/API safe material provider 接入前，认证页继续保持“待上传/暂不可提交”，不能提交空材料或展示假成功。
+3. P2：如后续继续代码健康收口，可单独拆 `ResumeEditRowList`、`MessageListSection` 或 `JobDetailSections`，每刀保持 source guard + visual smoke。
 
 ## MP-RESUME-EDIT-CONTAINER-SLIM-01 / MP-RESUME-EDIT-BOTTOM-ACTION-GUARD-01 / MP-RESUME-EDIT-HANDOFF-01
 

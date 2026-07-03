@@ -35,7 +35,7 @@ onShow(async () => {
 function selectTab(tab: (typeof tabs)[number]) {
   activeTab.value = tab;
   if (tab !== '全部') {
-    showMockToast(`${tab}分类筛选当前为端内 mock`);
+    showMockToast(`${tab}分类筛选已切换`);
   }
 }
 

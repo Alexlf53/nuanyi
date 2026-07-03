@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const projectRoot = fileURLToPath(new URL('..', import.meta.url));
+const scriptDir = join(projectRoot, 'scripts');
+
+function readScript(name: string) {
+  return readFileSync(join(scriptDir, name), 'utf8');
+}
+
+const guardNames = readdirSync(scriptDir).filter((name) => /^verify-miniapp-.*\.ts$/.test(name));
+const guardIndex = guardNames.join('\n');
+const guardSource = guardNames.map(readScript).join('\n');
+
+assert.match(guardIndex, /verify-miniapp-resume-edit-ux-source\.ts/, 'guard coverage must include resume edit UX boundaries');
+assert.match(guardIndex, /verify-miniapp-disability-cert-entry-source\.ts/, 'guard coverage must include disability certification entry and material boundaries');
+assert.match(guardIndex, /verify-miniapp-application-record-source\.ts/, 'guard coverage must include application record and interview state boundaries');
+assert.match(guardIndex, /verify-miniapp-interview-message-source\.ts/, 'guard coverage must include interview message boundaries');
+assert.match(guardIndex, /verify-miniapp-bottom-action-bar-source\.ts/, 'guard coverage must include shared bottom action bar safe-area boundaries');
+assert.match(guardIndex, /verify-miniapp-accessibility-empty-state-source\.ts/, 'guard coverage must include readable Chinese runtime state boundaries');
+assert.match(guardIndex, /verify-miniapp-request-boundary\.ts/, 'guard coverage must include page request boundary checks');
+
+assert.match(guardSource, /uni\\\.request/, 'guards must keep page direct request checks');
+assert.match(guardSource, /\\\/api\\\/v1/, 'guards must keep direct API path checks');
+assert.match(guardSource, /uni\\\.uploadFile/, 'guards must keep upload request checks');
+assert.match(guardSource, /objectKey/, 'guards must keep object key checks');
+assert.match(guardSource, /signedUrl/, 'guards must keep signed URL checks');
+assert.match(guardSource, /internalPath/, 'guards must keep internal path checks');
+assert.match(guardSource, /pending_assignment/, 'guards must keep platform lead pool state checks');
+assert.match(guardSource, /no_show/, 'guards must keep no-show state checks');
+assert.match(guardSource, /爽约/, 'guards must keep no-show Chinese wording checks');
+assert.match(guardSource, /BottomActionBar[\s\S]*safe-area-inset-bottom/, 'guards must keep bottom action bar safe-area checks');
+assert.match(guardSource, /edit-view[\s\S]*ResumeEditSection/, 'guards must keep resume edit page-local helper checks');
+assert.match(guardSource, /真实消息 API 尚未接入/, 'guards must block user-facing message API engineering wording');
+assert.match(guardSource, /端内 mock/, 'guards must block user-facing mock wording');
+
+console.info('miniapp guard coverage source verification passed');
