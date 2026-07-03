@@ -76,6 +76,7 @@
 2. `ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME` 作为兼容 token 仍保留，但桌面端已不再放宽布局；如后续想移除常量，应放在独立结构清理任务，不要和验收修复混刀。
 3. 用户追加验收指出 `/jobs` 按钮仍停在第二行中部；已继续把 `.enterprise-filter-actions` 桌面端固定到最后一列 `grid-column: -2 / -1`，并再次完成 typecheck/lint/build、重启 `3102` 临时服务后探活 `/jobs`、`/applications`、`/interviews` 均 HTTP 200。
 4. 用户后续验收发现 `/jobs` 出现“加载失败”；根因是 jobs read 默认走 API，当前本地 `127.0.0.1:3001` 未启动，导致 `ECONNREFUSED`。已在 `jobs/job-management-adapter.ts` 补网络不可达时的 mock fallback：列表和详情读在 API 不可达时回退 mock，避免页面直接进入错误态；随后重新通过 typecheck/lint/build、重启 `3102` 服务并确认 `/jobs` HTTP 200。
+5. 用户继续补充 UI 验收：`/applications` 筛选区的“重置”按钮已从纯 icon 恢复为文字按钮；`/applications` 与 `/jobs` 操作列统一为更紧凑的两列 action row，禁用态继续冻结显示，不再留出过大的前置空白。已重新通过 typecheck/lint/build，并重启 `3102` 服务确认 `/applications`、`/jobs` HTTP 200。
 
 ## 2026-07-03 `ENTERPRISE-RESUME-MVP-FREEZE-GATE-01` 企业端简历 MVP 冻结闸口
 

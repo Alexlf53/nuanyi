@@ -499,84 +499,92 @@ export function createJobColumns(input: {
       title: '操作',
       key: 'actions',
       width: 148,
-      render: (_: unknown, row: EnterpriseJobRecord) => (
-        <Space direction="vertical" size={2} className="enterprise-job-actions">
-          <Space size={8} wrap={false} className="enterprise-job-action-row">
-            <Button type="link" onClick={() => void input.onAction('view', row)}>
-              查看
-            </Button>
-            <Tooltip title={getDisabledActionTip(row, 'edit')}>
-              <span>
-                <Button
-                  type="link"
-                  disabled={!canRunJobAction(row, 'edit') || row.publishStatus === 'published'}
-                  onClick={() => void input.onAction('edit', row)}
-                >
-                  编辑
-                </Button>
-              </span>
-            </Tooltip>
-          </Space>
-          <Space size={8} wrap={false} className="enterprise-job-action-row">
-            <Tooltip title={getDisabledActionTip(row, 'submit_for_review')}>
-              <span>
-                <Button
-                  type="link"
-                  disabled={!canRunJobAction(row, 'submit_for_review')}
-                  onClick={() => void input.onAction('submit_for_review', row)}
-                >
-                  提审
-                </Button>
-              </span>
-            </Tooltip>
-            <Tooltip title={getDisabledActionTip(row, 'publish')}>
-              <span>
-                <Button
-                  type="link"
-                  disabled={!canRunJobAction(row, 'publish')}
-                  onClick={() => void input.onAction('publish', row)}
-                >
-                  上架
-                </Button>
-              </span>
-            </Tooltip>
-          </Space>
-          <Space size={8} wrap={false} className="enterprise-job-action-row">
-            <Tooltip title={getDisabledActionTip(row, 'unpublish')}>
-              <span>
-                <Popconfirm
-                  title="确认下架该职位？"
-                  description="下架后小程序端将不再展示该职位。"
-                  okText="确认下架"
-                  cancelText="取消"
-                  disabled={!canRunJobAction(row, 'unpublish')}
-                  onConfirm={() => void input.onAction('unpublish', row)}
-                >
-                  <Button type="link" disabled={!canRunJobAction(row, 'unpublish')}>
-                    下架
+      render: (_: unknown, row: EnterpriseJobRecord) => {
+        const canEdit = canRunJobAction(row, 'edit') && row.publishStatus !== 'published';
+        const canSubmit = canRunJobAction(row, 'submit_for_review');
+        const canPublish = canRunJobAction(row, 'publish');
+        const canUnpublish = canRunJobAction(row, 'unpublish');
+        const canDelete = canRunJobAction(row, 'delete');
+
+        return (
+          <Space direction="vertical" size={2} className="enterprise-job-actions">
+            <Space size={0} wrap={false} className="enterprise-job-action-row">
+              <Button type="link" onClick={() => void input.onAction('view', row)}>
+                查看
+              </Button>
+              <Tooltip title={getDisabledActionTip(row, 'edit')}>
+                <span>
+                  <Button
+                    type="link"
+                    disabled={!canEdit}
+                    onClick={() => void input.onAction('edit', row)}
+                  >
+                    编辑
                   </Button>
-                </Popconfirm>
-              </span>
-            </Tooltip>
-            <Tooltip title={getDisabledActionTip(row, 'delete')}>
-              <span>
-                <Popconfirm
-                  title="确认删除该职位？"
-                  description="删除后将从职位列表移除，待审核或已上架职位不可删除。"
-                  okText="确认删除"
-                  cancelText="取消"
-                  disabled={!canRunJobAction(row, 'delete')}
-                  onConfirm={() => void input.onAction('delete', row)}
-                >
-                  <Button type="link" danger disabled={!canRunJobAction(row, 'delete')}>
-                    删除
+                </span>
+              </Tooltip>
+            </Space>
+            <Space size={0} wrap={false} className="enterprise-job-action-row">
+              <Tooltip title={getDisabledActionTip(row, 'submit_for_review')}>
+                <span>
+                  <Button
+                    type="link"
+                    disabled={!canSubmit}
+                    onClick={() => void input.onAction('submit_for_review', row)}
+                  >
+                    提审
                   </Button>
-                </Popconfirm>
-              </span>
-            </Tooltip>
+                </span>
+              </Tooltip>
+              <Tooltip title={getDisabledActionTip(row, 'publish')}>
+                <span>
+                  <Button
+                    type="link"
+                    disabled={!canPublish}
+                    onClick={() => void input.onAction('publish', row)}
+                  >
+                    上架
+                  </Button>
+                </span>
+              </Tooltip>
+            </Space>
+            <Space size={0} wrap={false} className="enterprise-job-action-row">
+              <Tooltip title={getDisabledActionTip(row, 'unpublish')}>
+                <span>
+                  <Popconfirm
+                    title="确认下架该职位？"
+                    description="下架后小程序端将不再展示该职位。"
+                    okText="确认下架"
+                    cancelText="取消"
+                    disabled={!canUnpublish}
+                    onConfirm={() => void input.onAction('unpublish', row)}
+                  >
+                    <Button type="link" disabled={!canUnpublish}>
+                      下架
+                    </Button>
+                  </Popconfirm>
+                </span>
+              </Tooltip>
+              <Tooltip title={getDisabledActionTip(row, 'delete')}>
+                <span>
+                  <Popconfirm
+                    title="确认删除该职位？"
+                    description="删除后将从职位列表移除，待审核或已上架职位不可删除。"
+                    okText="确认删除"
+                    cancelText="取消"
+                    disabled={!canDelete}
+                    onConfirm={() => void input.onAction('delete', row)}
+                  >
+                    <Button type="link" danger disabled={!canDelete}>
+                      删除
+                    </Button>
+                  </Popconfirm>
+                </span>
+              </Tooltip>
+            </Space>
           </Space>
-        </Space>
-      ),
+        );
+      },
     },
   ];
 }

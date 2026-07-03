@@ -255,10 +255,10 @@ export function renderApplicationsFilterForm(input: {
           </div>
           <div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>
             <Form.Item label=" ">
-              <Space.Compact>
+              <Space size={8} wrap>
                 <Button type="primary" htmlType="submit" icon={<FileSearchOutlined />}>查询</Button>
-                <Button icon={<ReloadOutlined />} onClick={input.onReset} />
-              </Space.Compact>
+                <Button icon={<ReloadOutlined />} onClick={input.onReset}>重置</Button>
+              </Space>
             </Form.Item>
           </div>
         </div>
