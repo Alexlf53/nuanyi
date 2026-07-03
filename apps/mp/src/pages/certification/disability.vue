@@ -7,6 +7,7 @@ import CertificationStatusHero from '@/components/certification/CertificationSta
 import SafeMaterialPreview from '@/components/certification/SafeMaterialPreview.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import {
+  getDisabilityCertificationStateActionFeedback,
   getDisabilityCertificationPendingView,
   loadDisabilityCertificationView,
   submitDisabilityCertification
@@ -34,23 +35,25 @@ async function handleSubmit() {
 }
 
 function handleStatePrimary(stateId: string) {
-  if (stateId === 'pending_review' || stateId === 'approved') {
+  const feedback = getDisabilityCertificationStateActionFeedback(stateId, 'primary');
+
+  if (feedback.type === 'refresh') {
     void refreshCertificationView();
     return;
   }
 
-  uni.showToast({ title: stateId === 'rejected' ? '重新提交待材料上传能力接入' : '材料上传能力未接入', icon: 'none' });
+  uni.showToast({ title: feedback.title, icon: 'none' });
 }
 
 function handleStateSecondary(stateId: string) {
-  const titleMap: Record<string, string> = {
-    not_submitted: '请查看下方资料清单',
-    pending_review: '材料摘要来自平台返回',
-    approved: '材料摘要来自平台返回',
-    rejected: '驳回说明以平台返回为准'
-  };
+  const feedback = getDisabilityCertificationStateActionFeedback(stateId, 'secondary');
 
-  uni.showToast({ title: titleMap[stateId] ?? '认证状态以平台返回为准', icon: 'none' });
+  if (feedback.type === 'refresh') {
+    void refreshCertificationView();
+    return;
+  }
+
+  uni.showToast({ title: feedback.title, icon: 'none' });
 }
 
 function handleMaterialAction(message: string) {

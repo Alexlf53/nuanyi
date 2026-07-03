@@ -8,22 +8,12 @@ import type {
   DisabilityCertificationAuditReviewAction,
   DisabilityCertificationAuditStatusHistoryDto,
 } from './disability-certification-audit-types';
+import {
+  ADMIN_SESSION_ACCOUNT_HEADER,
+  getAdminSessionAccountId,
+  requestAdminJson,
+} from '../shared/admin-api-client';
 import { toSharedReviewResult } from './disability-certification-audit-mapper';
-
-type ApiResponseEnvelope<T> = {
-  success: true;
-  data: T;
-};
-
-type ApiErrorBody = {
-  success?: false;
-  message?: string | string[];
-  error?: string;
-  statusCode?: number;
-};
-
-export const ADMIN_SESSION_ACCOUNT_HEADER = 'x-admin-session-account-id';
-const DEMO_ADMIN_SESSION_ACCOUNT_ID = 'platform-auditor-demo';
 
 export const disabilityCertificationAuditApiEndpoints = {
   list: 'GET /api/v1/admin/disability-certification-audit-tasks',
@@ -43,68 +33,11 @@ export class DisabilityCertificationAuditApiError extends Error {
   }
 }
 
-function getApiBaseUrl() {
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') ?? '';
-
-  if (baseUrl.endsWith('/api/v1')) {
-    return baseUrl.slice(0, -3);
-  }
-
-  return baseUrl;
-}
-
-function buildApiUrl(path: string) {
-  return `${getApiBaseUrl()}${path}`;
-}
-
-function getAdminSessionAccountId() {
-  return process.env.NEXT_PUBLIC_ADMIN_SESSION_ACCOUNT_ID ?? DEMO_ADMIN_SESSION_ACCOUNT_ID;
-}
-
-async function readErrorMessage(response: Response) {
-  try {
-    const body = (await response.json()) as ApiErrorBody;
-
-    if (Array.isArray(body.message)) {
-      return body.message.join('；');
-    }
-
-    return body.message ?? body.error ?? `请求失败（${response.status}）`;
-  } catch {
-    return `请求失败（${response.status}）`;
-  }
-}
-
-function isApiResponseEnvelope<T>(value: unknown): value is ApiResponseEnvelope<T> {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'success' in value &&
-    'data' in value &&
-    (value as { success?: unknown }).success === true
-  );
-}
-
 export async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(buildApiUrl(path), {
-    ...init,
-    headers: {
-      ...(init?.body ? { 'content-type': 'application/json' } : {}),
-      ...init?.headers,
-    },
+  return requestAdminJson<T>(path, {
+    init,
+    createError: (message, status) => new DisabilityCertificationAuditApiError(message, status),
   });
-
-  if (!response.ok) {
-    throw new DisabilityCertificationAuditApiError(await readErrorMessage(response), response.status);
-  }
-
-  const body = (await response.json()) as unknown;
-
-  if (!isApiResponseEnvelope<T>(body)) {
-    throw new DisabilityCertificationAuditApiError('接口响应格式错误：缺少 success/data 包裹', 502);
-  }
-
-  return body.data;
 }
 
 export function buildReviewRequestInit(action: DisabilityCertificationAuditReviewAction): RequestInit {

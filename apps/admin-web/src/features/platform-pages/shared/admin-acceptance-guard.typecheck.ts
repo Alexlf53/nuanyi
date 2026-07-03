@@ -25,6 +25,7 @@ const leadPoolPolicySource = readFileSync(new URL('../leads/lead-pool-policy.ts'
 const leadPoolMetaSource = readFileSync(new URL('../leads/lead-pool-meta.ts', import.meta.url), 'utf8');
 const leadPoolMapperSource = readFileSync(new URL('../leads/lead-pool-mapper.ts', import.meta.url), 'utf8');
 const leadPoolApiClientSource = readFileSync(new URL('../leads/lead-pool-api-client.ts', import.meta.url), 'utf8');
+const adminApiClientSource = readFileSync(new URL('./admin-api-client.ts', import.meta.url), 'utf8');
 const leadPoolActionApiSource = readFileSync(new URL('../leads/lead-pool-action-api.ts', import.meta.url), 'utf8');
 const leadPoolMockSource = readFileSync(new URL('../leads/lead-pool-mock.ts', import.meta.url), 'utf8');
 const companyAuditPageSource = readFileSync(new URL('../audit/audit-page.tsx', import.meta.url), 'utf8');
@@ -141,7 +142,8 @@ Object.entries(expectedLeadActionMatrix).forEach(([status, actions]) => {
   ['lead-pool-policy.ts', leadPoolPolicySource, 'LEAD_POOL_ACTION_REAL_API_POLICY'],
   ['lead-pool-meta.ts', leadPoolMetaSource, 'leadPoolActionMatrix'],
   ['lead-pool-mapper.ts', leadPoolMapperSource, 'mapApplicationLeadForDisplay'],
-  ['lead-pool-api-client.ts', leadPoolApiClientSource, 'requestJson'],
+  ['lead-pool-api-client.ts', leadPoolApiClientSource, 'requestAdminJson'],
+  ['admin-api-client.ts', adminApiClientSource, 'requestAdminJson'],
   ['lead-pool-action-api.ts', leadPoolActionApiSource, 'applicationLeadActionsApi'],
   ['lead-pool-mock.ts', leadPoolMockSource, 'mockLeadPoolApi'],
 ].forEach(([fileName, source, requiredToken]) => {
@@ -187,7 +189,6 @@ Object.entries(expectedLeadActionMatrix).forEach(([status, actions]) => {
 
 [
   'buildApplicationLeadListPath',
-  'fetch(buildApiUrl(path)',
   'const mockLeadDetails',
   'mockLeadPoolApi',
 ].forEach((forbiddenToken) => {
@@ -279,7 +280,8 @@ if (DISABILITY_CERTIFICATION_AUDIT_SOURCE !== 'api') {
 
 [
   ['types', disabilityCertificationAuditTypesSource, "from '@nuanyi/shared-kernel'"],
-  ['client', disabilityCertificationAuditClientSource, 'requestJson'],
+  ['client', disabilityCertificationAuditClientSource, 'requestAdminJson'],
+  ['shared-client', adminApiClientSource, 'buildAdminApiUrl'],
   ['mapper', disabilityCertificationAuditMapperSource, 'mapListItemForDisplay'],
   ['fixture', disabilityCertificationAuditFixtureSource, 'devFallbackDisabilityCertificationAuditReadApi'],
   ['facade', disabilityCertificationAuditAdapterSource, "process.env.NODE_ENV !== 'production'"],

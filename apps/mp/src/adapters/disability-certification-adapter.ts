@@ -7,12 +7,41 @@ import {
   type SubmitMiniappDisabilityCertificationRequestDto
 } from './miniapp-disability-certification-api';
 
+export type DisabilityCertificationStateActionFeedback =
+  | { type: 'refresh' }
+  | { type: 'toast'; title: string };
+
+const secondaryStateActionToastById: Record<string, string> = {
+  not_submitted: '请查看下方资料清单',
+  pending_review: '材料摘要来自平台返回',
+  approved: '材料摘要来自平台返回',
+  rejected: '驳回说明以平台返回为准'
+};
+
 export function getDisabilityCertificationPendingView() {
   return disabilityCertificationPendingView;
 }
 
 export async function loadDisabilityCertificationView() {
   return fetchMiniappDisabilityCertification(disabilityCertificationPendingView);
+}
+
+export function getDisabilityCertificationStateActionFeedback(
+  stateId: string,
+  action: 'primary' | 'secondary'
+): DisabilityCertificationStateActionFeedback {
+  if (action === 'secondary') {
+    return { type: 'toast', title: secondaryStateActionToastById[stateId] ?? '认证状态以平台返回为准' };
+  }
+
+  if (stateId === 'pending_review' || stateId === 'approved') {
+    return { type: 'refresh' };
+  }
+
+  return {
+    type: 'toast',
+    title: stateId === 'rejected' ? '重新提交待材料上传能力接入' : '材料上传能力未接入'
+  };
 }
 
 export function submitDisabilityCertification(): Promise<ReturnType<typeof createDisabilityCertificationSubmitUnavailableResult>>;

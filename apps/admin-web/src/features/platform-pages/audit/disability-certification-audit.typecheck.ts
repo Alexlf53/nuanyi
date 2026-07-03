@@ -37,6 +37,10 @@ const adapterClientSource = readFileSync(
   new URL('./disability-certification-audit-client.ts', import.meta.url),
   'utf8',
 );
+const adminApiClientSource = readFileSync(
+  new URL('../shared/admin-api-client.ts', import.meta.url),
+  'utf8',
+);
 const adapterMapperSource = readFileSync(
   new URL('./disability-certification-audit-mapper.ts', import.meta.url),
   'utf8',
@@ -64,7 +68,10 @@ if (pageSource.includes('fetch(') || pageSource.includes('/api/v1')) {
 
 [
   ['types', adapterTypesSource, "from '@nuanyi/shared-kernel'"],
-  ['client', adapterClientSource, 'requestJson'],
+  ['client', adapterClientSource, 'requestAdminJson'],
+  ['shared-client', adminApiClientSource, 'requestAdminJson'],
+  ['shared-client', adminApiClientSource, 'buildAdminApiUrl'],
+  ['shared-client', adminApiClientSource, 'isAdminApiResponseEnvelope'],
   ['mapper', adapterMapperSource, 'mapListItemForDisplay'],
   ['mapper', adapterMapperSource, 'mapDetailForDisplay'],
   ['mapper', adapterMapperSource, 'mapLogDetailForDisplay'],
@@ -97,6 +104,18 @@ if (pageSource.includes('fetch(') || pageSource.includes('/api/v1')) {
 ].forEach((forbiddenToken) => {
   if (adapterFixtureSource.includes(forbiddenToken)) {
     throw new Error(`Disability certification fixture must remain read-only mock data, not API/client code: ${forbiddenToken}.`);
+  }
+});
+
+[
+  'function getApiBaseUrl',
+  'function buildApiUrl',
+  'async function readErrorMessage',
+  'function isApiResponseEnvelope',
+  'fetch(',
+].forEach((forbiddenToken) => {
+  if (adapterClientSource.includes(forbiddenToken)) {
+    throw new Error(`Disability certification client must use shared admin API client instead of copying: ${forbiddenToken}.`);
   }
 });
 
