@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 16:30 CST
+更新日期：2026-07-03 17:19 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,63 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端职位发布审核 adapter request client 收口 |
-| 当前任务 | ADMIN-JOB-AUDIT-CLIENT-SPLIT-01 / ADMIN-JOB-AUDIT-GUARD-01 / ADMIN-JOB-AUDIT-HANDOFF-01 |
-| 任务状态 | 已提交 `f1d66a7`，worktree clean，等待老梁合入 main |
+| 当前主线 | 平台端残疾证审核用户可见文案产品化 |
+| 当前任务 | ADMIN-DISABILITY-CERT-COPY-CLOSEOUT-01 / ADMIN-DISABILITY-CERT-COPY-GUARD-02 / ADMIN-DISABILITY-CERT-COPY-HANDOFF-02 |
+| 任务状态 | 已完成代码、guard、handoff、验证和 3003 重启探活，待提交 |
+
+## ADMIN-DISABILITY-CERT-COPY-CLOSEOUT-01 / ADMIN-DISABILITY-CERT-COPY-GUARD-02 / ADMIN-DISABILITY-CERT-COPY-HANDOFF-02
+
+任务：残疾证审核相关用户可见文案产品化，补强 source guard，避免工程词进入页面或开发兜底文案。本轮只改平台端文案和 guard，不改 API payload、不改审核状态/权限、不接材料下载或真实预览。
+
+本轮改动：
+
+1. 文案产品化：
+   - `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-mapper.ts`：材料兜底文案改为“材料信息待同步”“身份材料待同步”“材料摘要已同步，安全预览待接入。”。
+   - `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-display.tsx`：材料说明常量改为产品化中文，不再使用技术边界说明作为页面文案。
+   - `apps/admin-web/src/features/platform-pages/shared/admin-safe-material-preview.tsx`：禁用预览提示改为“材料摘要已同步，安全预览待接入。”；缺少类型/大小/上传时间时显示“类型、大小、上传时间待同步”。
+   - `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-fixture.ts`：开发兜底数据里的材料名、审核备注、材料说明改为产品化中文，避免兜底开启时出现工程词。
+2. Guard：
+   - `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit.typecheck.ts`：新增对 mapper/display/fixture/safe preview 字符串字面量的定向扫描，禁止用户可见文案出现工程词；同时守住产品化文案和安全预览禁用态。
+   - `apps/admin-web/src/features/platform-pages/shared/admin-global-ui.typecheck.ts`：全局 UI guard 同步扫描残疾证审核文案源，继续守住 `AdminSafeMaterialPreview` metadata-only 展示。
+   - guard 和 handoff 可记录工程边界说明；扫描对象限定为会进入页面的固定文案源，避免误伤 guard 自身。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：待最终提交前复跑。
+
+服务状态：
+
+1. 本轮改了平台端运行时文案，已启动当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`51827`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. `/audit/disability-certifications` HTTP 200：通过。
+7. `/dashboard` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/audit/job-postings` HTTP 200：通过。
+10. `/leads` HTTP 200：通过。
+11. `/settings/configs` HTTP 200：通过。
+
+风险/说明：
+
+1. 本轮不改 API payload、不改 DTO、不改状态/权限、不接材料下载、不接真实预览。
+2. 材料仍只展示安全元数据；真实预览/下载能力继续等待后续受控访问能力接入。
+3. 当前 guard 只扫描固定字符串字面量；若未来文案从远端配置下发，需要在接口层另补产品文案校验。
+
+Git 状态：本轮改动待提交。
 
 ## ADMIN-JOB-AUDIT-CLIENT-SPLIT-01 / ADMIN-JOB-AUDIT-GUARD-01 / ADMIN-JOB-AUDIT-HANDOFF-01
 

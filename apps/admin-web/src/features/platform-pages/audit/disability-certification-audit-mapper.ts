@@ -147,19 +147,19 @@ export function mapDetailForDisplay(task: DisabilityCertificationAuditDetailDto)
     applicantId: task.userId,
     certificateIssuedAt: task.certificateValidFrom ?? '-',
     certificateValidUntil: task.certificateValidTo ?? row.certificateValidUntil,
-    materialFileName: firstMaterial?.fileName ?? '残疾人证材料待 API 返回',
+    materialFileName: firstMaterial?.fileName ?? '材料信息待同步',
     materialMimeType: firstMaterial?.mimeType,
     materialFileSizeText: formatFileSize(firstMaterial?.fileSize),
     materialUploadedAt: firstMaterial?.uploadedAt ? formatBusinessDateTime(firstMaterial.uploadedAt) : undefined,
     materialAccessStatus: 'pending_api',
-    identityProofFileName: identityMaterial?.fileName ?? '身份材料待 API 返回',
+    identityProofFileName: identityMaterial?.fileName ?? '身份材料待同步',
     identityProofMimeType: identityMaterial?.mimeType,
     identityProofFileSizeText: formatFileSize(identityMaterial?.fileSize),
     identityProofUploadedAt: identityMaterial?.uploadedAt ? formatBusinessDateTime(identityMaterial.uploadedAt) : undefined,
     identityProofAccessStatus: 'pending_api',
     submittedChannel: '小程序自助提交',
     reviewRemark: latestHistoryRemark,
-    certificationNote: '材料访问字段已由真实 API 返回文件元数据；页面当前不直出材料 URL。',
+    certificationNote: '材料摘要已同步，安全预览待接入。',
   };
 }
 

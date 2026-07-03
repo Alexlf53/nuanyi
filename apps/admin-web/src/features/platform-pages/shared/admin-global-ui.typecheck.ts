@@ -23,6 +23,9 @@ const sourceFiles = {
   logsPage: 'src/features/platform-pages/settings/logs-page.tsx',
   configsPage: 'src/features/platform-pages/settings/configs-page.tsx',
   filterCard: 'src/features/platform-pages/shared/filter-card.tsx',
+  disabilityAuditMapper: 'src/features/platform-pages/audit/disability-certification-audit-mapper.ts',
+  disabilityAuditDisplay: 'src/features/platform-pages/audit/disability-certification-audit-display.tsx',
+  disabilityAuditFixture: 'src/features/platform-pages/audit/disability-certification-audit-fixture.ts',
 } as const;
 
 const sources = Object.fromEntries(
@@ -104,10 +107,39 @@ function assertTableActionRowsUseSharedButtons(key: string, source: string) {
   'data-safe-material-preview="metadata-only"',
   'ADMIN_SAFE_MATERIAL_PREVIEW_ACCESS_COPY',
   '安全预览待接入',
+  '类型、大小、上传时间待同步',
 ].forEach((token) => {
   if (!sources.adminSafeMaterialPreview.includes(token)) {
     throw new Error(`Global safe material preview guard is missing: ${token}`);
   }
+});
+
+const extractStringLiterals = (source: string) =>
+  Array.from(source.matchAll(/(['"`])((?:\\.|(?!\1)[\s\S])*?)\1/g)).map((match) => match[2]);
+
+[
+  sources.disabilityAuditMapper,
+  sources.disabilityAuditDisplay,
+  sources.disabilityAuditFixture,
+  sources.adminSafeMaterialPreview,
+].forEach((source, index) => {
+  [
+    'API',
+    'DTO',
+    'mock',
+    'fallback',
+    'env',
+    'objectKey',
+    'signedUrl',
+    'URL',
+    '接口',
+  ].forEach((forbiddenToken) => {
+    extractStringLiterals(source).forEach((copy) => {
+      if (copy.includes(forbiddenToken)) {
+        throw new Error(`Disability certification UI copy source ${index + 1} must not expose engineering wording: ${forbiddenToken}.`);
+      }
+    });
+  });
 });
 
 [
