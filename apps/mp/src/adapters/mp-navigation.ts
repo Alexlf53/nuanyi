@@ -7,6 +7,9 @@ export function runMockNavigation(target: MockNavigationTarget) {
         url: `/pages/applications/detail?id=${target.applicationId}${target.focus === 'interview' ? '&focus=interview' : ''}`
       });
       return;
+    case 'disabilityCertification':
+      uni.navigateTo({ url: '/pages/certification/disability' });
+      return;
     case 'jobDetail':
       uni.navigateTo({ url: `/pages/jobs/detail?id=${target.jobId}` });
       return;

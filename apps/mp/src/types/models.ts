@@ -167,8 +167,29 @@ export interface ProfileOverview {
   largeTextEnabled: boolean;
 }
 
+export interface DisabilityCertificationPendingViewModel {
+  title: string;
+  statusText: string;
+  description: string;
+  valueText: string;
+  materialHint: string;
+  privacyHint: string;
+  pendingNotice: {
+    title: string;
+    description: string;
+  };
+  requiredMaterials: Array<{
+    id: string;
+    label: string;
+    description: string;
+  }>;
+  contractGaps: string[];
+  actionText: string;
+}
+
 export type MockNavigationTarget =
   | { type: 'applicationDetail'; applicationId: string; focus?: 'interview' }
+  | { type: 'disabilityCertification' }
   | { type: 'jobDetail'; jobId: string }
   | { type: 'resume' }
   | { type: 'records'; tab?: '我看过' | '投递' | '面试' }

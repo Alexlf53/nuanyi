@@ -37,7 +37,8 @@ const adapterPaths = [
   'src/adapters/interview-adapter.ts',
   'src/adapters/message-adapter.ts',
   'src/adapters/profile-adapter.ts',
-  'src/adapters/resume-adapter.ts'
+  'src/adapters/resume-adapter.ts',
+  'src/adapters/disability-certification-adapter.ts'
 ];
 
 for (const path of adapterPaths) {
@@ -51,6 +52,7 @@ const interviewAdapterSource = readSource('src/adapters/interview-adapter.ts');
 const messageAdapterSource = readSource('src/adapters/message-adapter.ts');
 const profileAdapterSource = readSource('src/adapters/profile-adapter.ts');
 const resumeAdapterSource = readSource('src/adapters/resume-adapter.ts');
+const disabilityCertificationAdapterSource = readSource('src/adapters/disability-certification-adapter.ts');
 const pagesSource = [
   readSource('src/pages/jobs/index.vue'),
   readSource('src/pages/jobs/detail.vue'),
@@ -58,7 +60,8 @@ const pagesSource = [
   readSource('src/pages/applications/detail.vue'),
   readSource('src/pages/messages/index.vue'),
   readSource('src/pages/profile/index.vue'),
-  readSource('src/pages/resume/index.vue')
+  readSource('src/pages/resume/index.vue'),
+  readSource('src/pages/certification/disability.vue')
 ].join('\n');
 const migratedPagesSource = [
   readSource('src/pages/jobs/index.vue'),
@@ -89,6 +92,7 @@ assert.match(interviewAdapterSource, /mergeInterviewRecordsFromApi\(\[detailInte
 assert.match(messageAdapterSource, /createInterviewMessageFromApi[\s\S]*loadMessagesWithState/, 'message adapter must own message facade');
 assert.match(profileAdapterSource, /getProfileOverview/, 'profile adapter must own profile overview facade');
 assert.match(resumeAdapterSource, /fetchMiniappCurrentResume[\s\S]*saveMiniappCurrentResume/, 'resume adapter must own current resume facade');
+assert.match(disabilityCertificationAdapterSource, /getDisabilityCertificationPendingView/, 'disability certification adapter must own pending certification view facade');
 assert.match(migratedPagesSource, /@\/adapters\/job-adapter/, 'job pages must import job facade directly');
 assert.match(migratedPagesSource, /@\/adapters\/application-adapter/, 'application pages must import application facade directly');
 assert.match(migratedPagesSource, /@\/adapters\/interview-adapter/, 'application detail must import interview action facade directly');
@@ -109,7 +113,7 @@ assert.doesNotMatch(
 );
 assert.doesNotMatch(pagesSource, /uni\.request|\/api\/v1\/miniapp/, 'pages must not request or compose miniapp API directly');
 assert.doesNotMatch(
-  `${mpAdapterSource}\n${jobAdapterSource}\n${applicationAdapterSource}\n${interviewAdapterSource}\n${messageAdapterSource}\n${profileAdapterSource}\n${resumeAdapterSource}`,
+  `${mpAdapterSource}\n${jobAdapterSource}\n${applicationAdapterSource}\n${interviewAdapterSource}\n${messageAdapterSource}\n${profileAdapterSource}\n${resumeAdapterSource}\n${disabilityCertificationAdapterSource}`,
   /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单|no_show|爽约|已爽约/,
   'first-split facades must not expose platform lead pool or no-show wording'
 );
