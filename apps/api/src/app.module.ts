@@ -16,6 +16,7 @@ import { DiagnosticsModule } from './modules/foundation/diagnostics';
 import { MaterialAccessModule } from './modules/foundation/files/material-access.module';
 import { HealthController } from './modules/foundation/health/health.controller';
 import { ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY } from './app.diagnostics';
+import { DefaultDevAcceptanceSeedService } from './modules/dev/default-dev-acceptance-seed';
 
 @Module({
   imports: [
@@ -35,6 +36,6 @@ import { ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY } from './app.diagn
     AdminBffModule
   ],
   controllers: [HealthController],
-  providers: [ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY]
+  providers: [ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY, DefaultDevAcceptanceSeedService]
 })
 export class AppModule {}
