@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { AuditStatus, AuditType } from '@nuanyi/shared-kernel';
 import { AdminDisabilityCertificationApplicationService } from '../src/modules/apps/admin/disability-certifications/disability-certification.application-service';
 import { AdminDisabilityCertificationController } from '../src/modules/apps/admin/disability-certifications/disability-certification.controller';
@@ -171,7 +171,18 @@ async function runErrorMappingContract() {
         { accountId: 'admin-auditor-4' },
         { result: 'approved', reviewerId: 'other-admin' },
       ),
-    /Admin reviewer scope mismatch/,
+    (error) => {
+      assert.equal(error instanceof ForbiddenException, true);
+      assert.deepEqual((error as ForbiddenException).getResponse(), {
+        success: false,
+        error: {
+          code: 'AUTH_REVIEWER_SCOPE_MISMATCH',
+          message: '审核人只能使用当前平台账号',
+        },
+      });
+
+      return true;
+    },
   );
 }
 

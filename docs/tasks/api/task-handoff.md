@@ -14,8 +14,120 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
-| 当前任务 | API-FINAL-HEALTH-GATE-01 / API-HEALTH-SMOKE-RUNBOOK-01 / API-NEXT-MODULE-READINESS-01 |
-| 任务状态 | 已完成最终 API 健康闸口 CR、3001 本地验收 runbook 补齐和下一模块 seam 拆分；等待老梁合入 |
+| 当前任务 | API-RBAC-SESSION-SEAM-01 / API-RBAC-ERROR-SHAPE-GUARD-01 / API-RBAC-NEXT-SPLIT-HANDOFF-01 |
+| 任务状态 | 已完成 foundation auth request context/current actor seam、结构化 401/403 error shape guard 和下一刀真实 session adapter 拆分；等待老梁合入后重启 API 3001 |
+
+## 本轮交接：RBAC/Session Seam、Auth Error Shape 与下一刀拆分（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`fix/api-rbac-session-seam-20260703`
+- 基线：本地 `main=6940b60`，已包含 `0b2c524 docs(api): finalize health gate runbook` 的主线集成
+
+公共底座判断：本轮涉及权限/session seam，因此走公共底座判断。仅复用 `packages/shared-kernel` 现有 `PlatformPermissionCode/PlatformRoleCode`、`EnterprisePermissionCode/EnterpriseRoleCode`，未新增权限码、DTO 状态机或页面流程。未接真实外部登录、未引入真实密钥、未改三端页面、未改 Prisma schema/migration，未批量删除文件，未推送。
+
+### 本轮改动
+
+Foundation auth seam：
+
+- 新增 `apps/api/src/modules/foundation/auth/request-context.ts`
+  - 定义 `RequestActor`、`RequestContext`、`RequestActorType`、`RequestSource`、权限/角色 union。
+  - 作为后续真实 session adapter 的统一 current actor/current user contract。
+- 新增 `apps/api/src/modules/foundation/auth/auth-error-response.ts`
+  - 统一 auth 401/403 输出 `{ success:false, error:{ code, message } }`。
+  - 只暴露稳定 code/message，不泄露 token、sessionSecret、内部权限配置。
+- 新增 `apps/api/src/modules/foundation/auth/miniapp-session.service.ts`
+  - 仍读取现有 `x-miniapp-session-user-id` header 语义，不改变前端调用 shape。
+  - 输出 miniapp `RequestContext`，缺 userId 返回 `AUTH_MINIAPP_SESSION_REQUIRED` 401。
+- 更新 `AdminSessionService` / `EnterpriseSessionService`
+  - 返回 `actor/requestContext/roles/permissions`。
+  - 继续使用现有临时 header fallback。
+  - 401/403 改为统一 auth error shape。
+- 更新 `AuthModule`
+  - 导出 `MiniappSessionService`。
+
+残疾证接入 seam：
+
+- 更新 `MiniappDisabilityCertificationApplicationService`
+  - 通过 `MiniappSessionService.resolve()` 获取 current user，不再直接把 raw header userId 传入 domain。
+  - Controller header 和响应 DTO 不变。
+- 更新 `AdminDisabilityCertificationApplicationService`
+  - 审核动作通过 `AdminSessionService.assertPermission(..., PlatformPermissionCode.AuditReview)` 走权限 seam。
+  - 仍不接真实 RBAC adapter，不改变平台端调用 shape。
+- 更新 `MiniappBffModule`
+  - 引入 `AuthModule` 供 miniapp 残疾证 app service 注入 session seam。
+
+测试与 guard：
+
+- 新增 `apps/api/test/rbac-session-seam-contract.test.ts`
+  - 覆盖 admin/miniapp current actor/request context shape。
+  - 覆盖 `AuditReview` 权限 seam。
+  - 覆盖 401/403 结构化错误，不泄露 token/session/内部权限配置。
+  - Source guard 锁住 auth service 不直接 new Nest auth exception，必须走 `createAuthHttpException`。
+- 更新残疾证相关 contract 测试构造，注入 `MiniappSessionService`。
+- 更新 `apps/api/package.json`，把 `rbac-session-seam-contract.test.ts` 纳入 API test runner。
+
+### 下一刀拆分
+
+1. `API-REAL-SESSION-ADAPTER-01`
+   - 文件范围：`apps/api/src/modules/foundation/auth/*`、admin/enterprise/miniapp BFF module wiring、API handoff。
+   - 输入：当前 `RequestContext` seam、现有临时 headers、未来真实 session source。
+   - 输出：真实 session adapter 接入 `AdminSessionService/MiniappSessionService/EnterpriseSessionService`，保留 dev/test header fallback 或显式验收模式；不改变三端 response shape。
+   - 验证：`pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`、残疾证 miniapp/admin contract、企业职位/入驻 contract、API test/typecheck/lint/build、`git diff --check`。
+   - 影响：改 API runtime，合入后需重启 API 3001；前端页面不改，但联调需要确认真实 session/header 注入。
+2. `API-RBAC-PERMISSION-MAPPING-01`
+   - 文件范围：`packages/shared-kernel/src/permissions/*` 如需补说明、`apps/api/src/modules/foundation/auth/*`、相关 app service 权限断言、API handoff。
+   - 输入：现有 shared-kernel 权限码、当前 `assertPermission` seam。
+   - 输出：平台/企业/小程序权限码映射进入统一策略；禁止业务 app service 写散落权限字符串。
+   - 验证：RBAC seam contract、source guard、受影响业务 contract、shared-kernel typecheck/lint/build 如触碰、API test/typecheck/lint/build。
+   - 影响：可能触碰 shared-kernel 说明或权限契约，需公共底座复核；合入后需重启 API 3001。
+3. `API-RBAC-ERROR-HANDLER-01`
+   - 文件范围：`apps/api/src/modules/foundation/auth/*`、公共异常过滤器或 app error mapper、API handoff。
+   - 输入：当前 `createAuthHttpException` 和业务 error mapper。
+   - 输出：将 auth 401/403 shape 推广到企业/职位/入驻等现存 auth 错误，不暴露 token/session/内部权限配置。
+   - 验证：RBAC seam contract、job posting/company onboarding contract、API test/typecheck/lint/build、`git diff --check`。
+
+### 本轮验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-audit-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-miniapp-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-error-shape-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-acceptance-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-runtime-prisma-contract.test.ts`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本轮未触碰 shared-kernel，故不跑 shared-kernel 三件套。
+
+### 风险与服务状态
+
+P0 阻断：未发现。当前 seam 不接真实外部登录，不改 controller header 名称，不改三端页面调用 shape。
+
+已知风险：
+
+- Admin/enterprise/miniapp session 仍是临时 header fallback；真实 session adapter 下一刀接入。
+- 当前 only 残疾证 miniapp/admin 路径使用新 seam；企业端职位/入驻等现有 session service 获得 request context 和结构化错误，但完整权限断言推广拆到后续。
+- 真实 RBAC permission mapping 尚未落库/接配置中心，当前 admin 默认 `Auditor + AuditRead/AuditReview`，enterprise 默认 admin permissions，仅用于 seam。
+
+服务状态：
+
+- 本轮改 API runtime seam。老梁合入 main 后建议重启 API 3001，并验证：
+  - `GET http://127.0.0.1:3001/api/v1/health`
+  - `GET /api/v1/miniapp/disability-certification/current` 缺 `x-miniapp-session-user-id` 返回结构化 401。
+  - `POST /api/v1/admin/disability-certification-audit-tasks/:id/reviews` 缺 `x-admin-session-account-id` 返回结构化 401。
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `fix/api-rbac-session-seam-20260703` 且无未提交文件。
 
 ## 本轮交接：API 最终健康闸口、Smoke Runbook 与下一模块准备（2026-07-03）
 

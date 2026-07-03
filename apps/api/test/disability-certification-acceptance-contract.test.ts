@@ -5,6 +5,7 @@ import { AdminDisabilityCertificationApplicationService } from '../src/modules/a
 import { MiniappDisabilityCertificationApplicationService } from '../src/modules/apps/miniapp/disability-certification/disability-certification.application-service';
 import { DisabilityCertificationDomainService } from '../src/modules/domain/disability-certification/disability-certification.domain-service';
 import { DisabilityCertificationRepository } from '../src/modules/domain/disability-certification/disability-certification.repository';
+import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
 
 function createHarness() {
@@ -12,7 +13,7 @@ function createHarness() {
 
   return {
     admin: new AdminDisabilityCertificationApplicationService(domain, new AdminSessionService()),
-    miniapp: new MiniappDisabilityCertificationApplicationService(domain),
+    miniapp: new MiniappDisabilityCertificationApplicationService(domain, new MiniappSessionService()),
   };
 }
 
@@ -44,6 +45,17 @@ function assertNoSensitiveLeak(value: unknown) {
   assert.equal(text.includes('signature'), false);
   assert.equal(text.includes('secret'), false);
   assert.equal(text.includes('oss://'), false);
+}
+
+function assertUnauthorizedShape(error: unknown, expected: { code: string; message: string }) {
+  assert.equal(error instanceof UnauthorizedException, true);
+  const response = (error as UnauthorizedException).getResponse();
+
+  assert.deepEqual(response, {
+    success: false,
+    error: expected,
+  });
+  assertNoSensitiveLeak(response);
 }
 
 function assertAscendingCreatedAt(entries: Array<{ createdAt: string }>) {
@@ -123,7 +135,17 @@ async function runRejectedCurrentAndHistoryFlow() {
 async function runErrorAcceptanceContract() {
   const { admin, miniapp } = createHarness();
 
-  await assert.rejects(() => miniapp.getCurrent({ userId: undefined }), BadRequestException);
+  await assert.rejects(
+    () => miniapp.getCurrent({ userId: undefined }),
+    (error) => {
+      assertUnauthorizedShape(error, {
+        code: 'AUTH_MINIAPP_SESSION_REQUIRED',
+        message: '小程序登录状态必填',
+      });
+
+      return true;
+    },
+  );
   await assert.rejects(
     () =>
       miniapp.submit(
@@ -153,7 +175,14 @@ async function runErrorAcceptanceContract() {
   );
   await assert.rejects(
     () => admin.review(submitted.certification.auditTaskId!, { accountId: undefined }, { result: 'approved' }),
-    UnauthorizedException,
+    (error) => {
+      assertUnauthorizedShape(error, {
+        code: 'AUTH_ADMIN_SESSION_REQUIRED',
+        message: '平台登录状态必填',
+      });
+
+      return true;
+    },
   );
 }
 

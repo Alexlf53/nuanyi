@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ApplicationsDomainModule } from '../../domain/applications/applications.module';
 import { DisabilityCertificationDomainModule } from '../../domain/disability-certification/disability-certification.module';
 import { JobsDomainModule } from '../../domain/jobs/jobs.module';
+import { AuthModule } from '../../foundation/auth/auth.module';
 import { MiniappApplicationApplicationService } from '../miniapp/applications/application.application-service';
 import { MiniappApplicationController } from '../miniapp/applications/application.controller';
 import { MiniappDisabilityCertificationApplicationService } from '../miniapp/disability-certification/disability-certification.application-service';
@@ -14,7 +15,7 @@ import { MiniappResumeApplicationService } from '../miniapp/resume/resume.applic
 import { MiniappResumeController } from '../miniapp/resume/resume.controller';
 
 @Module({
-  imports: [JobsDomainModule, ApplicationsDomainModule, DisabilityCertificationDomainModule],
+  imports: [AuthModule, JobsDomainModule, ApplicationsDomainModule, DisabilityCertificationDomainModule],
   controllers: [
     MiniappJobPostingController,
     MiniappResumeController,
