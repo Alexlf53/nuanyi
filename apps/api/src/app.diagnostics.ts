@@ -12,8 +12,13 @@ import {
   RESUME_LEAD_PERSISTENCE_DIAGNOSTIC,
   ResumeLeadPersistenceDiagnostic,
 } from './modules/domain/applications/resume-lead.persistence';
+import {
+  SESSION_SOURCE_DIAGNOSTIC,
+  SessionSourceDiagnostic,
+} from './modules/foundation/auth/session-adapter';
 
 export const RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY = 'resumeLead.persistence';
+export const SESSION_SOURCE_DIAGNOSTIC_KEY = 'auth.sessionSource';
 
 export function createResumeLeadPersistenceDiagnosticProvider(
   diagnostic: ResumeLeadPersistenceDiagnostic,
@@ -34,19 +39,43 @@ export function createResumeLeadPersistenceDiagnosticProvider(
   };
 }
 
+export function createSessionSourceDiagnosticProvider(
+  diagnostic: SessionSourceDiagnostic,
+): DiagnosticProvider {
+  return {
+    collect: (): DiagnosticItem => ({
+      key: SESSION_SOURCE_DIAGNOSTIC_KEY,
+      status: diagnostic.realSessionEnabled ? 'ok' : diagnostic.mode === 'real' ? 'failed' : 'degraded',
+      details: {
+        mode: diagnostic.mode,
+        adapter: diagnostic.adapter,
+        source: diagnostic.source,
+        fallbackEnabled: diagnostic.fallbackEnabled,
+        realSessionEnabled: diagnostic.realSessionEnabled,
+        reason: diagnostic.reason,
+      },
+    }),
+  };
+}
+
 export function createRootDiagnosticProviders(input: {
   resumeLeadPersistence: ResumeLeadPersistenceDiagnostic;
+  sessionSource: SessionSourceDiagnostic;
 }): DiagnosticProvider[] {
   return [
     createResumeLeadPersistenceDiagnosticProvider(input.resumeLeadPersistence),
+    createSessionSourceDiagnosticProvider(input.sessionSource),
   ];
 }
 
 export const ROOT_DIAGNOSTIC_PROVIDERS: Provider = {
   provide: DIAGNOSTIC_PROVIDERS,
-  inject: [RESUME_LEAD_PERSISTENCE_DIAGNOSTIC],
-  useFactory: (resumeLeadPersistence: ResumeLeadPersistenceDiagnostic) =>
-    createRootDiagnosticProviders({ resumeLeadPersistence }),
+  inject: [RESUME_LEAD_PERSISTENCE_DIAGNOSTIC, SESSION_SOURCE_DIAGNOSTIC],
+  useFactory: (
+    resumeLeadPersistence: ResumeLeadPersistenceDiagnostic,
+    sessionSource: SessionSourceDiagnostic,
+  ) =>
+    createRootDiagnosticProviders({ resumeLeadPersistence, sessionSource }),
 };
 
 export const ROOT_DIAGNOSTIC_REGISTRY: Provider = {

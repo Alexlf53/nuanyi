@@ -10,6 +10,9 @@ import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterpr
 import {
   HeaderSessionAdapter,
   SESSION_ADAPTER,
+  createSessionAdapterForMode,
+  createSessionSourceDiagnostic,
+  resolveSessionSourceMode,
 } from '../src/modules/foundation/auth/session-adapter';
 import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
 import { readWorkspaceFile } from './support/resume-lead-test-support';
@@ -152,6 +155,61 @@ function runMiniappSessionSeamContract() {
   );
 }
 
+function runSessionSourceModeContract() {
+  assert.equal(resolveSessionSourceMode(undefined), 'auto');
+  assert.equal(resolveSessionSourceMode(''), 'auto');
+  assert.equal(resolveSessionSourceMode('  header  '), 'header');
+  assert.equal(resolveSessionSourceMode('real'), 'real');
+  assert.throws(
+    () => resolveSessionSourceMode('jwt'),
+    /Unsupported NUNYI_API_SESSION_SOURCE_MODE: jwt/,
+  );
+
+  const autoDiagnostic = createSessionSourceDiagnostic({ mode: 'auto' });
+  assert.deepEqual(autoDiagnostic, {
+    mode: 'auto',
+    adapter: 'header',
+    source: 'header',
+    fallbackEnabled: true,
+    realSessionEnabled: false,
+    reason: 'auto mode uses header fallback until real session source is configured',
+  });
+
+  const headerDiagnostic = createSessionSourceDiagnostic({ mode: 'header' });
+  assert.deepEqual(headerDiagnostic, {
+    mode: 'header',
+    adapter: 'header',
+    source: 'header',
+    fallbackEnabled: true,
+    realSessionEnabled: false,
+    reason: 'header mode explicitly enables dev/test session fallback',
+  });
+
+  const realDiagnostic = createSessionSourceDiagnostic({ mode: 'real' });
+  assert.deepEqual(realDiagnostic, {
+    mode: 'real',
+    adapter: 'header',
+    source: 'unconfigured',
+    fallbackEnabled: false,
+    realSessionEnabled: false,
+    reason: 'real session source is not configured yet',
+  });
+
+  assert.notEqual(createSessionAdapterForMode('auto').resolveAdmin({ accountId: 'admin-rbac-1' }), null);
+  assert.notEqual(createSessionAdapterForMode('header').resolveMiniapp({ userId: 'user-rbac-1' }), null);
+  assert.equal(createSessionAdapterForMode('real').resolveAdmin({ accountId: 'admin-rbac-1' }), null);
+  assert.equal(createSessionAdapterForMode('real').resolveEnterprise({
+    companyId: 'company-rbac-1',
+    accountId: 'enterprise-rbac-1',
+  }), null);
+  assert.equal(createSessionAdapterForMode('real').resolveMiniapp({ userId: 'user-rbac-1' }), null);
+
+  const diagnosticsText = JSON.stringify([autoDiagnostic, headerDiagnostic, realDiagnostic]);
+  for (const forbidden of ['token', 'sessionSecret', 'permissionConfig', 'internalRoleMap']) {
+    assert.equal(diagnosticsText.includes(forbidden), false, `session diagnostics must not include ${forbidden}`);
+  }
+}
+
 function runSourceBoundaryGuard() {
   const miniappServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/miniapp/disability-certification/disability-certification.application-service.ts',
@@ -181,6 +239,11 @@ function runSourceBoundaryGuard() {
     sessionAdapterSource.includes('HeaderSessionAdapter'),
     true,
     'Foundation auth should keep dev/test header fallback explicit in the adapter seam',
+  );
+  assert.equal(
+    sessionAdapterSource.includes('NUNYI_API_SESSION_SOURCE_MODE'),
+    true,
+    'Foundation auth should make session source mode explicit and diagnosable',
   );
   for (const source of [adminServiceSource, enterpriseSessionSource, miniappSessionSource]) {
     assert.equal(source.includes('new UnauthorizedException('), false);
@@ -213,6 +276,7 @@ function main() {
   runAdminSessionSeamContract();
   runEnterpriseSessionSeamContract();
   runMiniappSessionSeamContract();
+  runSessionSourceModeContract();
   runSourceBoundaryGuard();
   runPermissionMappingGuard();
   console.log('rbac session seam contract passed');
