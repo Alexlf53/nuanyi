@@ -15,6 +15,8 @@ const sourceFiles = {
   auditReviewFooter: 'src/features/platform-pages/shared/audit-review-footer.tsx',
   leadsPage: 'src/features/platform-pages/leads/leads-page.tsx',
   leadActions: 'src/features/platform-pages/leads/lead-pool-action-renderer.tsx',
+  adminTabs: 'src/features/platform-pages/shared/admin-tabs.tsx',
+  adminTableActionRow: 'src/features/platform-pages/shared/admin-table-action-row.tsx',
   riskPage: 'src/features/platform-pages/risk/risk-page.tsx',
   rolesPage: 'src/features/platform-pages/settings/roles-page.tsx',
   logsPage: 'src/features/platform-pages/settings/logs-page.tsx',
@@ -43,6 +45,33 @@ const sources = Object.fromEntries(
     throw new Error(`Global responsive filter layout is missing: ${token}`);
   }
 });
+
+[
+  'export function AdminTabCountLabel',
+  'export function buildCountedAdminTabItems',
+  'admin-tab-count',
+].forEach((token) => {
+  if (!sources.adminTabs.includes(token)) {
+    throw new Error(`Global tab count component guard is missing: ${token}`);
+  }
+});
+
+[
+  'export function AdminTableActionRow',
+  'export function AdminTableActionButton',
+  'type="link"',
+  'loading={loading}',
+  'disabled={disabled}',
+  'danger={danger}',
+].forEach((token) => {
+  if (!sources.adminTableActionRow.includes(token)) {
+    throw new Error(`Global table action component guard is missing: ${token}`);
+  }
+});
+
+if (sources.adminTableActionRow.includes('icon=')) {
+  throw new Error('Global table action button must not render icons.');
+}
 
 [
   'cardClassName = \'admin-filter-section-card\'',
@@ -141,6 +170,10 @@ const sources = Object.fromEntries(
   sources.disabilityAuditPage,
   sources.leadActions,
 ].forEach((source, index) => {
+  if (!source.includes('AdminTableActionButton')) {
+    throw new Error(`Action source ${index + 1} must use AdminTableActionButton.`);
+  }
+
   if (!source.includes('danger')) {
     throw new Error(`Action source ${index + 1} must keep dangerous terminal/reject actions visually red.`);
   }

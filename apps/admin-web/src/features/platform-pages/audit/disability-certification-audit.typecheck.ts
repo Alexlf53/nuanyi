@@ -227,8 +227,8 @@ const tabLabels = disabilityCertificationAuditTabs.map((tab) => tab.label);
   }
 });
 
-if (!pageSource.includes('withAdminTabCounts(disabilityCertificationAuditTabs, tabCounts)')) {
-  throw new Error('Disability certification tabs must render count for every tab through shared helper.');
+if (!pageSource.includes('buildCountedAdminTabItems(disabilityCertificationAuditTabs, tabCounts)')) {
+  throw new Error('Disability certification tabs must render count for every tab through shared counted tab helper.');
 }
 
 if (!pageSource.includes('setTabCounts(result.tabCounts)')) {

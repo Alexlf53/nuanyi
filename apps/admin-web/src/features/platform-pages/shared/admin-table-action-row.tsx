@@ -1,6 +1,7 @@
 'use client';
 
-import { Space } from 'antd';
+import { Button, Space } from 'antd';
+import type { ButtonProps } from 'antd';
 import type { ReactNode } from 'react';
 
 type AdminTableActionRowProps = {
@@ -14,5 +15,33 @@ export function AdminTableActionRow({ children }: AdminTableActionRowProps) {
         {children}
       </Space>
     </div>
+  );
+}
+
+type AdminTableActionButtonProps = {
+  children: ReactNode;
+  danger?: boolean;
+  disabled?: boolean;
+  loading?: boolean;
+  onClick?: ButtonProps['onClick'];
+};
+
+export function AdminTableActionButton({
+  children,
+  danger,
+  disabled,
+  loading,
+  onClick,
+}: AdminTableActionButtonProps) {
+  return (
+    <Button
+      danger={danger}
+      disabled={disabled}
+      loading={loading}
+      type="link"
+      onClick={onClick}
+    >
+      {children}
+    </Button>
   );
 }
