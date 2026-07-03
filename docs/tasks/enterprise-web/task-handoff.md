@@ -13,9 +13,74 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端认证入口、职位发布终态、账号/角色设置验收收口；不扩新功能 |
-| 当前任务 | `ENTERPRISE-COMPANY-CERTIFICATION-ENTRY-GUARD-03` / `ENTERPRISE-JOB-PUBLISH-FINAL-UX-GUARD-03` / `ENTERPRISE-ACCOUNT-ROLE-PERMISSION-ACTION-GUARD-02` |
-| 任务状态 | 已完成；已收口企业认证入口、职位发布终态、账号/角色操作列和验收 guard，等待老梁合入 |
+| 当前主线 | 企业端最终验收 smoke；横向冻结导航/操作列/API fallback/发布到简历面试轻量链路，不扩新功能 |
+| 当前任务 | `ENTERPRISE-FINAL-NAV-ACTION-SMOKE-01` / `ENTERPRISE-API-FALLBACK-BOUNDARY-FREEZE-01` / `ENTERPRISE-PUBLISH-APPLICATION-E2E-SMOKE-01` |
+| 任务状态 | 已完成；已补最终 smoke guard、面试操作列 fixed/text-only 和服务探活，等待老梁合入 |
+
+## 2026-07-03 `ENTERPRISE-FINAL-NAV-ACTION-SMOKE-01` / `ENTERPRISE-API-FALLBACK-BOUNDARY-FREEZE-01` / `ENTERPRISE-PUBLISH-APPLICATION-E2E-SMOKE-01`
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `fix/enterprise-final-acceptance-smoke-20260703` 上完成最终验收 smoke 收口，只改 `apps/enterprise-web` 与本文档，未改 API/shared-kernel/平台端/小程序。
+
+本轮改动：
+
+1. `apps/enterprise-web/src/features/enterprise-pages/interviews/interviews-management-board.config.tsx`
+   - 面试列表操作列补 `fixed: 'right'`，和职位/简历/账号/角色表格一致。
+   - 面试列表“查看”按钮去掉 icon，仅保留文字；操作列改为固定列内两按钮一行的稳定布局。
+2. `apps/enterprise-web/src/app/globals.css`
+   - 新增 `.enterprise-interview-action-row`，统一面试列表操作列两按钮一行、固定列内稳定排列。
+3. `apps/enterprise-web/scripts/verify-final-acceptance-smoke.mjs`
+   - 新增企业端最终验收 smoke guard，并接入 `pnpm --filter @nuanyi/enterprise-web lint`。
+   - 守住：
+     - dashboard/jobs/applications/interviews/company/settings 的统一导航/面包屑基础 token。
+     - jobs/applications/interviews/accounts/roles 操作列右侧 fixed、表格操作按钮 text-only。
+     - 职位删除、简历不合适、账号/角色停用危险按钮语义不回退。
+     - 职位 read fallback 只允许本地开发 API 不可用兜底，不吞 `系统错误` 或 5xx。
+     - 投递/面试/company adapter 不在 API 报错后静默 fallback mock；API client 非 2xx 必须显式 throw。
+     - 发布职位入口认证拦截、独立发布页、地址弹窗、薪资范围/月数、简历动作、面试动作轻量链路不回退。
+     - 不回流 `ContinueProcessing/继续处理中`、`no_show/爽约/已爽约`、`risk_review/风控复核` 到企业端页面表面。
+4. `apps/enterprise-web/package.json`
+   - 将 `verify-final-acceptance-smoke.mjs` 接入企业端 lint 串联 guard。
+
+覆盖页面：
+
+1. `/dashboard`
+2. `/jobs`
+3. `/applications`
+4. `/interviews`
+5. `/company`
+6. `/settings/accounts`
+7. `/settings/roles`
+
+验证：
+
+1. `cd apps/enterprise-web && node ./scripts/verify-final-acceptance-smoke.mjs`：通过，输出 `Enterprise final acceptance smoke guard passed.`。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含新增 `Enterprise final acceptance smoke guard passed.`，现有企业端 guard 全部通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，企业端 P0 路由正常生成。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了运行时页面样式与 guard，已按协议重启当前 worktree enterprise-web 临时服务。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`86914`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 探活结果：
+   - `http://127.0.0.1:3102/dashboard`：HTTP 200
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/company`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+   - `http://127.0.0.1:3102/settings/roles`：HTTP 200
+4. 当前 3102 服务保持运行，供老梁继续验收。
+
+风险和后续：
+
+1. 本轮只做企业端最终 smoke 和一处面试操作列 UI 对齐，不新增 API、不改状态机、不改 DTO/权限码。
+2. 账号/角色、部分面试动作仍按既有 mock/待 API 开关策略展示；本轮 guard 只锁住表面验收规范和 fallback 边界，不把占位动作生产化。
+3. 职位 read fallback 当前仍只用于本地开发 API 不可用；真实 API 4xx/5xx 必须通过错误态暴露，不允许静默 mock。
 
 ## 2026-07-03 `ENTERPRISE-COMPANY-CERTIFICATION-ENTRY-GUARD-03` / `ENTERPRISE-JOB-PUBLISH-FINAL-UX-GUARD-03` / `ENTERPRISE-ACCOUNT-ROLE-PERMISSION-ACTION-GUARD-02`
 

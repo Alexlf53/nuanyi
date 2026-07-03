@@ -645,8 +645,18 @@ a {
   justify-content: start;
 }
 
+.enterprise-interview-action-row {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(56px, max-content));
+  column-gap: 8px;
+  row-gap: 2px;
+  width: 100%;
+  justify-content: start;
+}
+
 .enterprise-job-action-row .ant-btn-link,
 .enterprise-settings-action-row .ant-btn-link,
+.enterprise-interview-action-row .ant-btn-link,
 .enterprise-delivery-action-row .ant-btn-link {
   padding-inline: 0;
   text-align: left;
