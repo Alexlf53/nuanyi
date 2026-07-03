@@ -1,7 +1,6 @@
 import { FileSearchOutlined, ReloadOutlined } from '@ant-design/icons';
 import {
   Button,
-  Card,
   Empty,
   Form,
   Input,
@@ -28,12 +27,11 @@ import {
 } from './jobs/job-management-adapter';
 import {
   ENTERPRISE_FILTER_ACTIONS_CLASS_NAME,
-  ENTERPRISE_FILTER_FORM_CLASS_NAME,
-  ENTERPRISE_FILTER_GRID_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME,
   joinEnterpriseFilterClassNames,
 } from './filters/enterprise-filter-layout';
+import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 
 export const auditStatusMeta: Record<EnterpriseJobAuditStatus, { label: string; color: string }> = {
   draft: { label: '草稿', color: '#8c8c8c' },
@@ -361,15 +359,11 @@ export function renderJobFilterForm(input: {
   onReset: () => void;
 }) {
   return (
-    <Card>
-      <Form<JobQueryFormValues>
-        className={ENTERPRISE_FILTER_FORM_CLASS_NAME}
-        form={input.queryForm}
-        layout="vertical"
-        initialValues={initialQuery}
-        onFinish={input.onSearch}
-      >
-        <div className={ENTERPRISE_FILTER_GRID_CLASS_NAME}>
+    <EnterpriseSearchCard<JobQueryFormValues>
+      form={input.queryForm}
+      initialValues={initialQuery}
+      onFinish={input.onSearch}
+    >
           <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
             <Form.Item label="职位关键词" name="keyword">
               <Input placeholder="搜索职位名称、城市或负责人" allowClear />
@@ -423,9 +417,7 @@ export function renderJobFilterForm(input: {
               </Space>
             </Form.Item>
           </div>
-        </div>
-      </Form>
-    </Card>
+    </EnterpriseSearchCard>
   );
 }
 

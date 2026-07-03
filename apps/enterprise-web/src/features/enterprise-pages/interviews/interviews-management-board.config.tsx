@@ -17,12 +17,11 @@ import {
 } from './interview-management-adapter';
 import {
   ENTERPRISE_FILTER_ACTIONS_CLASS_NAME,
-  ENTERPRISE_FILTER_FORM_CLASS_NAME,
-  ENTERPRISE_FILTER_GRID_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME,
   joinEnterpriseFilterClassNames,
 } from '../filters/enterprise-filter-layout';
+import { EnterpriseSearchCard } from '../filters/enterprise-search-card';
 
 const summaryIconMap = {
   today: <CalendarOutlined />,
@@ -75,15 +74,11 @@ export function renderInterviewFilterForm(input: {
   onReset: () => void;
 }) {
   return (
-    <Card>
-      <Form<InterviewListQuery>
-        className={ENTERPRISE_FILTER_FORM_CLASS_NAME}
-        form={input.queryForm}
-        layout="vertical"
-        initialValues={interviewInitialQuery}
-        onFinish={input.onSearch}
-      >
-        <div className={ENTERPRISE_FILTER_GRID_CLASS_NAME}>
+    <EnterpriseSearchCard<InterviewListQuery>
+      form={input.queryForm}
+      initialValues={interviewInitialQuery}
+      onFinish={input.onSearch}
+    >
           <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
             <Form.Item label="面试关键词" name="keyword">
               <Input placeholder="搜索求职者、职位或负责人" allowClear onPressEnter={() => input.queryForm.submit()} />
@@ -111,9 +106,7 @@ export function renderInterviewFilterForm(input: {
               </Space>
             </Form.Item>
           </div>
-        </div>
-      </Form>
-    </Card>
+    </EnterpriseSearchCard>
   );
 }
 

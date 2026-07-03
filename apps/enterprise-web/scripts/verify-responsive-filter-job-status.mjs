@@ -13,6 +13,7 @@ const files = {
   accountsBoard: 'src/features/enterprise-pages/accounts-management-board.tsx',
   rolesBoard: 'src/features/enterprise-pages/roles-management-board.tsx',
   filterLayout: 'src/features/enterprise-pages/filters/enterprise-filter-layout.ts',
+  searchCard: 'src/features/enterprise-pages/filters/enterprise-search-card.tsx',
 };
 
 const source = Object.fromEntries(
@@ -93,14 +94,25 @@ for (const [name, content] of [
   ['accounts-management-board.tsx', source.accountsBoard],
   ['roles-management-board.tsx', source.rolesBoard],
 ]) {
-  if (!content.includes('ENTERPRISE_FILTER_FORM_CLASS_NAME')) {
-    violations.push(`${name} must use ENTERPRISE_FILTER_FORM_CLASS_NAME.`);
+  if (!content.includes('EnterpriseSearchCard')) {
+    violations.push(`${name} must use EnterpriseSearchCard for the responsive filter shell.`);
   }
-  if (!content.includes('ENTERPRISE_FILTER_GRID_CLASS_NAME')) {
-    violations.push(`${name} must use ENTERPRISE_FILTER_GRID_CLASS_NAME.`);
+  if (content.includes('ENTERPRISE_FILTER_FORM_CLASS_NAME') || content.includes('ENTERPRISE_FILTER_GRID_CLASS_NAME')) {
+    violations.push(`${name} must not re-own filter form/grid shell tokens after SearchCard adoption.`);
   }
   if (!content.includes('ENTERPRISE_FILTER_ACTIONS_CLASS_NAME')) {
     violations.push(`${name} must use ENTERPRISE_FILTER_ACTIONS_CLASS_NAME.`);
+  }
+}
+
+for (const requiredToken of [
+  'ENTERPRISE_FILTER_FORM_CLASS_NAME',
+  'ENTERPRISE_FILTER_GRID_CLASS_NAME',
+  '<Form<Values>',
+  '<Card>',
+]) {
+  if (!source.searchCard.includes(requiredToken)) {
+    violations.push(`enterprise-search-card.tsx must own shared search shell token "${requiredToken}".`);
   }
 }
 

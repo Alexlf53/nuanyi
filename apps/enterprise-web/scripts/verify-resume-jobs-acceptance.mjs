@@ -15,6 +15,7 @@ const files = {
   jobsAdapter: 'src/features/enterprise-pages/jobs/job-management-adapter.ts',
   jobsTypecheck: 'src/features/enterprise-pages/jobs-management-board.typecheck.ts',
   filterLayout: 'src/features/enterprise-pages/filters/enterprise-filter-layout.ts',
+  searchCard: 'src/features/enterprise-pages/filters/enterprise-search-card.tsx',
 };
 
 const source = Object.fromEntries(
@@ -148,8 +149,7 @@ for (const requiredToken of [
 }
 
 for (const requiredToken of [
-  'ENTERPRISE_FILTER_FORM_CLASS_NAME',
-  'ENTERPRISE_FILTER_GRID_CLASS_NAME',
+  'EnterpriseSearchCard',
   'ENTERPRISE_FILTER_ACTIONS_CLASS_NAME',
 ]) {
   for (const [name, content] of [
@@ -160,6 +160,15 @@ for (const requiredToken of [
     if (!content.includes(requiredToken)) {
       violations.push(`${name} must use shared filter token "${requiredToken}".`);
     }
+  }
+}
+
+for (const requiredToken of [
+  'ENTERPRISE_FILTER_FORM_CLASS_NAME',
+  'ENTERPRISE_FILTER_GRID_CLASS_NAME',
+]) {
+  if (!source.searchCard.includes(requiredToken)) {
+    violations.push(`enterprise-search-card.tsx must keep shared filter shell token "${requiredToken}".`);
   }
 }
 

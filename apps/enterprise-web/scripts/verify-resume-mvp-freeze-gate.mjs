@@ -11,6 +11,7 @@ const files = {
   interviewsConfig: 'src/features/enterprise-pages/interviews/interviews-management-board.config.tsx',
   interviewPolicy: 'src/features/enterprise-pages/interviews/interview-policy.ts',
   filterLayout: 'src/features/enterprise-pages/filters/enterprise-filter-layout.ts',
+  searchCard: 'src/features/enterprise-pages/filters/enterprise-search-card.tsx',
 };
 
 const source = Object.fromEntries(
@@ -26,9 +27,10 @@ for (const [name, content] of [
   ['applications-management-board.config.tsx', source.applicationsConfig],
   ['interviews-management-board.config.tsx', source.interviewsConfig],
 ]) {
+  if (!content.includes('EnterpriseSearchCard')) {
+    violations.push(`${name} must keep EnterpriseSearchCard for the shared responsive filter shell.`);
+  }
   for (const requiredToken of [
-    'ENTERPRISE_FILTER_FORM_CLASS_NAME',
-    'ENTERPRISE_FILTER_GRID_CLASS_NAME',
     'ENTERPRISE_FILTER_ACTIONS_CLASS_NAME',
   ]) {
     if (!content.includes(requiredToken)) {
@@ -99,6 +101,15 @@ if (!source.interviewPolicy.includes('const interviewStatuses = Object.values(In
 
 if (!source.filterLayout.includes("export const ENTERPRISE_FILTER_FORM_CLASS_NAME = 'enterprise-filter-form'")) {
   violations.push('enterprise-filter-layout.ts must keep the shared enterprise filter form class token.');
+}
+
+for (const requiredToken of [
+  'ENTERPRISE_FILTER_FORM_CLASS_NAME',
+  'ENTERPRISE_FILTER_GRID_CLASS_NAME',
+]) {
+  if (!source.searchCard.includes(requiredToken)) {
+    violations.push(`enterprise-search-card.tsx must keep the shared responsive filter shell token "${requiredToken}".`);
+  }
 }
 
 if (violations.length > 0) {

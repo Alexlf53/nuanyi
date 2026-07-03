@@ -33,12 +33,11 @@ import {
 import { PageSection } from './page-section';
 import {
   ENTERPRISE_FILTER_ACTIONS_CLASS_NAME,
-  ENTERPRISE_FILTER_FORM_CLASS_NAME,
-  ENTERPRISE_FILTER_GRID_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME,
   joinEnterpriseFilterClassNames,
 } from './filters/enterprise-filter-layout';
+import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 
 interface RoleRow {
   key: string;
@@ -176,9 +175,7 @@ export function RolesManagementBoard() {
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={18}>
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <Card>
-              <Form layout="vertical" className={ENTERPRISE_FILTER_FORM_CLASS_NAME}>
-                <div className={ENTERPRISE_FILTER_GRID_CLASS_NAME}>
+            <EnterpriseSearchCard>
                   <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
                     <Form.Item label="角色关键词">
                       <Input placeholder="搜索角色名称或权限范围" allowClear />
@@ -221,9 +218,7 @@ export function RolesManagementBoard() {
                       </Space>
                     </Form.Item>
                   </div>
-                </div>
-              </Form>
-            </Card>
+            </EnterpriseSearchCard>
 
             <Card title="角色列表">
               <Table

@@ -42,12 +42,11 @@ import {
 } from './applications/delivery-management-adapter';
 import {
   ENTERPRISE_FILTER_ACTIONS_CLASS_NAME,
-  ENTERPRISE_FILTER_FORM_CLASS_NAME,
-  ENTERPRISE_FILTER_GRID_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME,
   joinEnterpriseFilterClassNames,
 } from './filters/enterprise-filter-layout';
+import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 
 export type DeliveryQueryFormValues = Omit<DeliveryListQuery, 'status'> & {
   status?: VisibleDeliveryStatus | 'all';
@@ -219,15 +218,11 @@ export function renderApplicationsFilterForm(input: {
   onReset: () => void;
 }) {
   return (
-    <Card>
-      <Form<DeliveryQueryFormValues>
-        className={ENTERPRISE_FILTER_FORM_CLASS_NAME}
-        form={input.queryForm}
-        layout="vertical"
-        initialValues={{ status: 'all' }}
-        onFinish={input.onSearch}
-      >
-        <div className={ENTERPRISE_FILTER_GRID_CLASS_NAME}>
+    <EnterpriseSearchCard<DeliveryQueryFormValues>
+      form={input.queryForm}
+      initialValues={{ status: 'all' }}
+      onFinish={input.onSearch}
+    >
           <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
             <Form.Item label="职位名称" name="jobTitle">
               <Input placeholder="输入职位名称" allowClear onPressEnter={() => input.queryForm.submit()} />
@@ -261,9 +256,7 @@ export function renderApplicationsFilterForm(input: {
               </Space>
             </Form.Item>
           </div>
-        </div>
-      </Form>
-    </Card>
+    </EnterpriseSearchCard>
   );
 }
 
