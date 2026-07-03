@@ -6,6 +6,8 @@ const workspaceRoot = process.cwd();
 const files = {
   board: 'src/features/enterprise-pages/interviews-management-board.tsx',
   detailSections: 'src/features/enterprise-pages/interviews/interview-detail-sections.tsx',
+  agendaPanel: 'src/features/enterprise-pages/interviews/interview-agenda-panel.tsx',
+  detailStateShell: 'src/features/enterprise-pages/interviews/interview-detail-state-shell.tsx',
   timelinePanel: 'src/features/enterprise-pages/interviews/interview-timeline-panel.tsx',
   statusPanel: 'src/features/enterprise-pages/interviews/interview-status-panel.tsx',
   actionRow: 'src/features/enterprise-pages/interviews/interview-action-row.tsx',
@@ -26,6 +28,8 @@ const violations = [];
 for (const requiredToken of [
   'InterviewDetailSections',
   'InterviewTimelinePanel',
+  'InterviewAgendaPanel',
+  'InterviewDetailStateShell',
   'InterviewStatusPanel',
   'renderInterviewActionButtons',
 ]) {
@@ -79,6 +83,8 @@ for (const forbiddenToken of [
   for (const [name, content] of [
     ['interviews-management-board.tsx', source.board],
     ['interview-detail-sections.tsx', source.detailSections],
+    ['interview-agenda-panel.tsx', source.agendaPanel],
+    ['interview-detail-state-shell.tsx', source.detailStateShell],
     ['interview-timeline-panel.tsx', source.timelinePanel],
     ['interview-status-panel.tsx', source.statusPanel],
     ['interview-action-row.tsx', source.actionRow],
@@ -102,6 +108,8 @@ for (const forbiddenEngineeringToken of [
   for (const [name, content] of [
     ['interviews-management-board.tsx', source.board],
     ['interview-detail-sections.tsx', source.detailSections],
+    ['interview-agenda-panel.tsx', source.agendaPanel],
+    ['interview-detail-state-shell.tsx', source.detailStateShell],
     ['interview-timeline-panel.tsx', source.timelinePanel],
   ]) {
     if (content.includes(forbiddenEngineeringToken)) {
