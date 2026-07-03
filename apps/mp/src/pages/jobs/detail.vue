@@ -2,15 +2,27 @@
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import BottomActionBar from '@/components/BottomActionBar.vue';
+import RuntimeState from '@/components/RuntimeState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { getJobDetail, loadJobDetail } from '@/adapters/job-adapter';
 import { useLargeText } from '@/composables/useLargeText';
-import type { JobSummary } from '@/types/models';
+import type { JobSummary, RuntimeStateCopy } from '@/types/models';
 
 const job = ref<JobSummary | undefined>(getJobDetail());
 const loading = ref(true);
 const logoText = computed(() => job.value?.companyName.slice(0, 4) ?? '');
 const { largeTextEnabled } = useLargeText();
+const loadingStateCopy: RuntimeStateCopy = {
+  state: 'loading',
+  title: '正在加载职位',
+  description: '正在加载职位信息，请稍候。'
+};
+const unavailableStateCopy: RuntimeStateCopy = {
+  state: 'error',
+  title: '职位信息暂不可用',
+  description: '该职位可能未发布、已下线，或当前网络暂时不可用。',
+  actionText: '返回职位首页'
+};
 
 onLoad(async (query) => {
   loading.value = true;
@@ -34,16 +46,9 @@ function goJobs() {
 
 <template>
   <view class="ny-page job-detail" :class="{ 'ny-large-text': largeTextEnabled }">
-    <view v-if="loading" class="job-detail__empty ny-card">
-      <text class="job-detail__empty-title">正在加载职位</text>
-      <text class="job-detail__empty-desc">正在加载职位信息，请稍候。</text>
-    </view>
+    <RuntimeState v-if="loading" :copy="loadingStateCopy" />
 
-    <view v-else-if="!job" class="job-detail__empty ny-card">
-      <text class="job-detail__empty-title">职位信息暂不可用</text>
-      <text class="job-detail__empty-desc">该职位可能未发布、已下线，或当前网络暂时不可用。</text>
-      <button class="ny-primary-button" @tap="goJobs">返回职位首页</button>
-    </view>
+    <RuntimeState v-else-if="!job" :copy="unavailableStateCopy" @action="goJobs" />
 
     <template v-else>
       <view class="job-detail__hero ny-card">
@@ -112,30 +117,11 @@ function goJobs() {
 }
 
 .job-detail__hero,
-.job-detail__section,
-.job-detail__empty {
+.job-detail__section {
   display: flex;
   flex-direction: column;
   gap: 20rpx;
   padding: 32rpx;
-}
-
-.job-detail__empty {
-  gap: 24rpx;
-  margin-top: 20rpx;
-}
-
-.job-detail__empty-title {
-  color: var(--ny-color-title);
-  font-size: var(--ny-font-title-size);
-  font-weight: 900;
-  line-height: var(--ny-font-title-line);
-}
-
-.job-detail__empty-desc {
-  color: var(--ny-color-text-secondary);
-  font-size: var(--ny-font-secondary-size);
-  line-height: var(--ny-font-secondary-line);
 }
 
 .job-detail__headline {
@@ -236,7 +222,7 @@ function goJobs() {
 
 .ny-large-text.job-detail .job-detail__hero,
 .ny-large-text.job-detail .job-detail__section,
-.ny-large-text.job-detail .job-detail__empty {
+.ny-large-text.job-detail :deep(.runtime-state) {
   gap: 28rpx;
   border-radius: 40rpx;
   padding: 40rpx 32rpx;

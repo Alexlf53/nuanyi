@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `refactor/mp-bottom-action-bar-component-20260703` |
-| 当前主线 | 底部操作栏组件化 / 吸底安全区 guard / 预览 smoke |
-| 当前任务 | `MP-BOTTOM-ACTION-BAR-COMPONENT-01` + `MP-BOTTOM-ACTION-BAR-GUARD-01` + `MP-BOTTOM-ACTION-BAR-HANDOFF-01` |
-| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；新增统一 `BottomActionBar` 组件，已接简历编辑、职位详情、投递确认三个明确固定吸底场景；认证页当前操作为页面内 inline 按钮，未硬改为吸底，已记录后续；新增 bottom action bar source guard，全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `refactor/mp-empty-state-runtime-state-20260703` |
+| 当前主线 | EmptyState/RuntimeState 组件复用 / 空态 guard / 预览 smoke |
+| 当前任务 | `MP-EMPTY-STATE-RUNTIME-STATE-01` + `MP-EMPTY-STATE-GUARD-01` + `MP-EMPTY-STATE-HANDOFF-01` |
+| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；复用现有统一 `RuntimeState`，已接职位详情和在线简历顶部 loading/unavailable 两类高频运行态；增强 accessibility/empty-state source guard，锁住已迁页面不回退到 page-local 空态布局；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,96 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-EMPTY-STATE-RUNTIME-STATE-01 / MP-EMPTY-STATE-GUARD-01 / MP-EMPTY-STATE-HANDOFF-01
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `refactor/mp-empty-state-runtime-state-20260703`，抽小程序统一 EmptyState/RuntimeState 使用边界，优先接入最高频、最明确的 loading/empty/error 场景，统一中文文案、按钮样式和间距，不改变业务数据、adapter 或状态机。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖。
+3. 不新增状态枚举，不接材料上传，不改投递/面试/认证状态机。
+4. 页面不得直接请求 API 或拼 `/api/v1`。
+5. 不展示平台线索池状态，不出现 `no_show/爽约/已爽约`，不伪造上传/提交/认证成功。
+
+### 2. 实际改动
+
+1. `apps/mp/src/pages/jobs/detail.vue`
+   - 将职位详情页顶部 `loading` 和职位不可用态从页面内 `job-detail__empty` 布局迁到共享 `RuntimeState`。
+   - 保留原中文文案：`正在加载职位信息，请稍候。`、`职位信息暂不可用`、`当前网络暂时不可用`。
+   - 保留 `返回职位首页` 动作，仍执行原 `goJobs` 跳转，不改变业务行为。
+   - 大字模式继续通过页面级 `:deep(.runtime-state)` 调整间距和圆角，避免新组件在大字模式下与详情卡片不一致。
+2. `apps/mp/src/pages/resume/index.vue`
+   - 将在线简历页顶部 `loading` 和简历不可用态迁到共享 `RuntimeState`。
+   - 保留原中文文案：`正在读取当前账号的在线简历。`、`简历暂不可用`、`当前网络或登录态无法读取简历，请稍后重试。`。
+   - 保留 `重新加载` 动作，仍调用原 `loadResume`。
+   - 保留工作经历/教育经历内部 `resume-page__empty-line` 行内提示；本轮只收口页面顶部运行态，不改变简历内容卡片结构。
+3. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+   - 增强 guard：锁 `RuntimeState` 必须保留标题、说明、empty/error 分支和 action emit seam。
+   - 锁职位详情、在线简历必须使用共享 `RuntimeState` 承载 loading/unavailable。
+   - 禁止 `job-detail__empty` 和顶部 `resume-page__empty` page-local 空态布局回流；允许简历内容内部 `resume-page__empty-line`。
+   - 继续锁用户可见运行态文案不得出现工程词、页面不得直连 API、不得展示平台线索池状态、不得出现爽约口径、不得伪造残疾证认证成功。
+
+已接页面：
+
+1. `pages/jobs/detail.vue`：职位详情 loading / unavailable。
+2. `pages/resume/index.vue`：在线简历 loading / unavailable。
+3. 延续既有接入：`components/jobs/JobListSection.vue`、`pages/messages/index.vue`、`pages/records/index.vue`、`pages/applications/detail.vue`、`pages/certification/disability.vue` 已存在 `RuntimeState` 使用。
+
+未接页面：
+
+1. `components/applications/ApplicationInterviewSection.vue`：面试卡片内的“暂未收到面试安排”仍为业务说明块，包含平台线索池隔离说明；本刀不改卡片结构，避免影响投递详情布局。
+2. `pages/messages/index.vue` 的同步提示 notice：当前用于提示“已读能力/消息同步能力”而非纯空态，保留为页面内 notice。
+3. `pages/records/index.vue` 的面试空态说明：当前已受 guard 保护，后续可随 `EmptyState` 二期再统一为组件。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 13:21:31 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P1：下一轮建议做 `MP-UPLOAD-ADAPTER-SEAM-01`，残疾证真实上传 seam 继续保持未接入时不伪成功、不提交空材料、不展示 object key/signed URL/secret/内部路径。
+2. P2：`ApplicationInterviewSection`、消息 notice、记录页面试空态可在 EmptyState 二期继续收口，但需要逐页确认是否属于纯运行态，避免把业务说明块误改成通用空态。
 
 ## MP-BOTTOM-ACTION-BAR-COMPONENT-01 / MP-BOTTOM-ACTION-BAR-GUARD-01 / MP-BOTTOM-ACTION-BAR-HANDOFF-01
 

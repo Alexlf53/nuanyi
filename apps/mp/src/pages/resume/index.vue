@@ -1,13 +1,25 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import RuntimeState from '@/components/RuntimeState.vue';
 import { loadCurrentResume } from '@/adapters/resume-adapter';
 import { useLargeText } from '@/composables/useLargeText';
-import type { ResumeCenterViewModel } from '@/types/models';
+import type { ResumeCenterViewModel, RuntimeStateCopy } from '@/types/models';
 
 const resume = ref<ResumeCenterViewModel | undefined>();
 const loading = ref(true);
 const { largeTextEnabled } = useLargeText();
+const loadingStateCopy: RuntimeStateCopy = {
+  state: 'loading',
+  title: '正在加载简历',
+  description: '正在读取当前账号的在线简历。'
+};
+const unavailableStateCopy: RuntimeStateCopy = {
+  state: 'error',
+  title: '简历暂不可用',
+  description: '当前网络或登录态无法读取简历，请稍后重试。',
+  actionText: '重新加载'
+};
 
 const profileName = computed(() => resume.value?.basicInfo.name ?? '用户');
 const profileMeta = computed(() =>
@@ -36,16 +48,9 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
 
 <template>
   <view class="ny-page resume-page" :class="{ 'ny-large-text': largeTextEnabled }">
-    <view v-if="loading" class="resume-page__empty ny-card">
-      <text class="resume-page__empty-title">正在加载简历</text>
-      <text class="resume-page__empty-desc">正在读取当前账号的在线简历。</text>
-    </view>
+    <RuntimeState v-if="loading" :copy="loadingStateCopy" />
 
-    <view v-else-if="!resume" class="resume-page__empty ny-card">
-      <text class="resume-page__empty-title">简历暂不可用</text>
-      <text class="resume-page__empty-desc">当前网络或登录态无法读取简历，请稍后重试。</text>
-      <button class="ny-primary-button" @tap="loadResume">重新加载</button>
-    </view>
+    <RuntimeState v-else-if="!resume" :copy="unavailableStateCopy" @action="loadResume" />
 
     <template v-else>
       <view class="resume-page__profile ny-card">
@@ -142,8 +147,7 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
 }
 
 .resume-page__profile,
-.resume-page__section,
-.resume-page__empty {
+.resume-page__section {
   display: flex;
   flex-direction: column;
   gap: 28rpx;
@@ -197,16 +201,14 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
   gap: 8rpx;
 }
 
-.resume-page__profile-name,
-.resume-page__empty-title {
+.resume-page__profile-name {
   color: var(--ny-color-title);
   font-size: 42rpx;
   font-weight: 900;
   line-height: 56rpx;
 }
 
-.resume-page__profile-meta,
-.resume-page__empty-desc {
+.resume-page__profile-meta {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-secondary-size);
   line-height: var(--ny-font-secondary-line);
@@ -341,7 +343,7 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
 
 .ny-large-text.resume-page .resume-page__profile,
 .ny-large-text.resume-page .resume-page__section,
-.ny-large-text.resume-page .resume-page__empty {
+.ny-large-text.resume-page :deep(.runtime-state) {
   gap: 28rpx;
   padding: 40rpx 32rpx;
 }
