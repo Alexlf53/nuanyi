@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端职位发布审核通过二次确认修复 |
 | 当前任务 | ADMIN-JOB-AUDIT-APPROVE-CONFIRM-01 |
-| 任务状态 | 追加修复已完成代码、验证和 3003 重启探活，待提交 |
+| 任务状态 | 已提交 `9142d2d`，worktree clean，等待老梁合入 main |
 
 ## ADMIN-JOB-AUDIT-APPROVE-CONFIRM-01
 
@@ -79,7 +79,7 @@ git diff --check
 2. `AuditReviewFooter` 和 `AdminTableActionButton` 仍保留上一版通用 confirm 能力，但职位审核“通过”不再使用它，避免锚点浮层定位问题。
 3. 本次浏览器验证使用本地拦截数据只验证 UI 定位，不改后端数据、不伪造生产业务结果。
 
-Git 状态：追加修复待提交；上一版提交 `6d4b3f4` / `0a30d52` 仍在本分支历史中。
+Git 状态：分支 clean，追加修复已提交 `9142d2d`；上一版提交 `6d4b3f4` / `0a30d52` 仍在本分支历史中，不 push，等待合入主线。
 
 ## ADMIN-DISABILITY-CERT-COPY-CLOSEOUT-01 / ADMIN-DISABILITY-CERT-COPY-GUARD-02 / ADMIN-DISABILITY-CERT-COPY-HANDOFF-02
 
