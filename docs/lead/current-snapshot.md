@@ -1,6 +1,6 @@
 # 老梁当前上下文快照
 
-更新日期：2026-07-02
+更新日期：2026-07-03
 
 用途：组长线程恢复上下文时优先读本文件。这里只放当前有效事实、风险和下一步；历史流水看 git log、各端 handoff 或 `docs/lead/engineering-dashboard.md` 的历史段落。
 
@@ -113,12 +113,12 @@
 ## 6. 当前待回收 / 下一步
 
 1. 本地 `main` 已完成 API/小程序/平台端/企业端健康闸口最新批次集成并推送远端；API 3001 已重启且 health 200，企业端 3002 已重启且 `/jobs`、`/applications`、`/dashboard` 200，平台端 3003 已重启且 `/leads` 200，小程序微信预览目录已在主仓重建。用户验收小程序时应导入/刷新主仓 `apps/mp/dist/build/mp-weixin`，不要使用子 worktree 旧产物。
-2. 下一轮派工：
-   - API：先推进健康闸口续刀 `API-RESUME-LEAD-PRISMA-CONTRACT-SPLIT-02`、`API-RESUME-LEAD-SOURCE-GUARD-COVERAGE-01`、`API-HEALTH-GATE-HANDOFF-02`，只拆测试/guard/support，不改 runtime；完成后再回到 `API-APPLICATION-STATUS-PRISMA-WRITE-01`。
-   - 企业端：推进 `ENTERPRISE-JOBS-MOCK-SOURCE-SPLIT-01`、`ENTERPRISE-APPLICATIONS-DETAIL-CONFIG-SPLIT-02`、`ENTERPRISE-HEALTH-GATE-HANDOFF-02`，继续低风险结构拆分；不改职位/薪资/简历匹配/面试状态机，不接新 API，不碰 API/shared-kernel/平台/小程序。
-   - 平台端：推进 `ADMIN-LEAD-ACTION-REAL-API-PREP-01`，只做线索分配/跟进/完单真实 API 接入准备、adapter 边界、错误态和守卫；不新增线索主状态，不做残疾人认证真实 API。
-   - 小程序：推进 `MP-MESSAGE-PAGE-PRESENTATION-SPLIT-01`、`MP-JOB-DETAIL-PAGE-PRESENTATION-SPLIT-02`、`MP-HEALTH-GATE-HANDOFF-02`，只做展示拆分和 source guard，不改视觉口径、不直连 API、不展示平台线索池状态、不接残疾人认证真实流程。
-3. 简历 P0 完成后，下一条业务主线切到“残疾人认证真实接入”：先由 API/shared-kernel 定残疾人认证状态、DTO、权限、日志、材料访问契约，再让平台端把当前页面壳接真实 API；不要继续只在页面壳 mock 上打磨。
+2. 当前已派出“简历 MVP 冻结闸口”，四端都必须从最新 `main` 新切分支执行，不在旧任务分支叠活：
+   - API：`API-RESUME-MVP-FREEZE-GATE-01`，巡检 shared-kernel/API 中简历匹配、面试、线索池四态、学历/工作年限字典；补最小 guard/test；把 Prisma 全写事务、真实 RBAC/session、操作日志/状态历史深化等归为非阻断生产化债。
+   - 企业端：`ENTERPRISE-RESUME-MVP-FREEZE-GATE-01`，冻结 `/applications`、`/interviews`、字段字典、状态色和动作色；确认企业端不展示平台线索池状态，不混用简历匹配/面试状态。
+   - 平台端：`ADMIN-RESUME-MVP-FREEZE-GATE-01`，冻结 `/leads` 四态、SLA 标红、tab count、搜索区/列表区分区；不新增线索状态，不接残疾人认证真实 API。
+   - 小程序：`MP-RESUME-MVP-FREEZE-GATE-01`，冻结主仓在线简历、投递记录、投递详情、面试动作/展示；禁止平台线索池状态和爽约口径；重建主仓 `apps/mp/dist/build/mp-weixin`。
+3. 四端冻结闸口合入后，下一条业务主线切到“残疾人认证真实接入”：先由 API/shared-kernel 定残疾人认证状态、DTO、权限、日志、材料访问契约，再让平台端把当前页面壳接真实 API；不要继续只在页面壳 mock 上打磨。
 4. 所有同学下一任务必须在固定 cwd 内从最新 `main` 同步后切新分支；完成前更新各自 handoff、跑最小验证、必要时重启服务。
 5. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
 6. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
