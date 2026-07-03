@@ -9,8 +9,15 @@ function runSourceBoundaryGuard() {
   const prismaRepositorySource = readWorkspaceFile(
     'apps/api/src/modules/domain/disability-certification/disability-certification.prisma-repository.ts',
   );
+  const sharedKernelContractsSource = readWorkspaceFile('packages/shared-kernel/src/contracts/index.ts');
   const domainModuleSource = readWorkspaceFile(
     'apps/api/src/modules/domain/disability-certification/disability-certification.module.ts',
+  );
+  const domainServiceSource = readWorkspaceFile(
+    'apps/api/src/modules/domain/disability-certification/disability-certification.domain-service.ts',
+  );
+  const materialAccessSource = readWorkspaceFile(
+    'apps/api/src/modules/foundation/files/material-access.ts',
   );
   const miniappServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/miniapp/disability-certification/disability-certification.application-service.ts',
@@ -47,6 +54,30 @@ function runSourceBoundaryGuard() {
     false,
     'Prisma material mapper must not return private storage fields',
   );
+  assert.equal(
+    domainServiceSource.includes('isSafePublicMaterialUrl'),
+    true,
+    'Disability certification submission validation should use foundation material access seam',
+  );
+  assert.equal(
+    materialAccessSource.includes('createMaterialAccessDiagnostic'),
+    true,
+    'Foundation files should expose health-safe material access diagnostics',
+  );
+  assert.equal(
+    materialAccessSource.includes('isSafePublicMaterialUrl'),
+    true,
+    'Foundation files should own public material URL safety validation',
+  );
+  for (const source of [sharedKernelContractsSource, prismaRepositorySource, materialAccessSource]) {
+    for (const forbidden of ['objectKey', 'bucket', 'signedUrl', 'internalPath']) {
+      assert.equal(
+        source.includes(forbidden),
+        false,
+        `Material public DTO and mapper sources must not expose ${forbidden}`,
+      );
+    }
+  }
   assert.equal(
     miniappServiceSource.includes("status: 'not_submitted'"),
     true,

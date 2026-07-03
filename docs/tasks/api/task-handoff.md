@@ -14,8 +14,119 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
-| 当前任务 | API-SESSION-SOURCE-MODE-01 / API-SESSION-DIAGNOSTICS-GUARD-01 / API-SESSION-MODE-HANDOFF-01 |
-| 任务状态 | 已完成显式 session source mode、health-safe diagnostics 和 session/RBAC guard；等待老梁合入后重启 API 3001 |
+| 当前任务 | API-SAFE-MATERIAL-ACCESS-SEAM-01 / API-MATERIAL-ACCESS-DIAGNOSTICS-01 / API-MATERIAL-ACCESS-HANDOFF-01 |
+| 任务状态 | 已完成残疾证材料安全访问 seam、health-safe material access diagnostics 和敏感字段 source guard；等待老梁合入后重启 API 3001 |
+
+## 本轮交接：残疾证材料安全访问 Seam 与 Diagnostics（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-safe-material-access-seam-20260703`
+- 基线：本地 `main=bf56911`，已包含 `4565d55 merge: api session source diagnostics` 和小程序安全材料预览集成
+
+公共底座判断：本轮涉及文件材料安全访问，属于公共底座后台基础层。现有 shared-kernel 残疾证材料 DTO 已是 `materialId/fileName/fileUrl/mimeType/fileSize/uploadedAt`，未包含 object key、bucket、signed URL、secret、internalPath 等私有字段；因此本轮不扩 DTO，只补 API foundation seam、diagnostics 和 source guard。未接真实 OSS/签名 URL，不新增权限码，不改状态机，不改三端页面，不做 Prisma migration。
+
+### 本轮改动
+
+Material access seam：
+
+- 新增 `apps/api/src/modules/foundation/files/material-access.ts`
+  - 新增 `isSafePublicMaterialUrl(fileUrl)`，集中校验公开展示 URL：
+    - 允许 `http/https` 且 query key 不含 `signature/token/secret/objectKey` 类敏感参数。
+    - 允许相对路径，供 dev/test 或未来受控路由使用。
+    - 拒绝 `oss://`、私有协议和带签名/密钥参数的 URL。
+  - 新增 `MaterialAccessDiagnostic` / `createMaterialAccessDiagnostic()`：
+    - provider 当前为 `unconfigured` 或 `dev`。
+    - `safeUrlProviderConfigured=false`。
+    - `returnsPrivateStorageFields=false`。
+    - 不读取真实 OSS 环境变量，不输出存储配置。
+- 更新 `apps/api/src/modules/domain/disability-certification/disability-certification.domain-service.ts`
+  - 残疾证提交材料 URL 校验复用 foundation `isSafePublicMaterialUrl`。
+  - 保持原有错误结构和 DTO shape，不改变 miniapp/admin 调用。
+
+Diagnostics：
+
+- 更新 `apps/api/src/app.diagnostics.ts`
+  - 新增 `materialAccess.provider` diagnostic。
+  - health-safe details 仅输出 `provider/safeUrlProviderConfigured/returnsPrivateStorageFields/reason`。
+  - 不输出 object key、bucket、signed URL、secret、internalPath、storageRef。
+- root diagnostics 现在收集：
+  - `resumeLead.persistence`
+  - `auth.sessionSource`
+  - `materialAccess.provider`
+
+Guard 与测试：
+
+- 更新 `apps/api/test/disability-certification-production-guard.test.ts`
+  - 锁住 shared-kernel material DTO、Prisma mapper、foundation material access seam 不出现 `objectKey/bucket/signedUrl/internalPath`。
+  - 锁住残疾证 domain submission validation 使用 foundation material access seam。
+- 更新 `apps/api/test/foundation-diagnostics-contract.test.ts`
+  - 覆盖 `materialAccess.provider` 在 `dev/unconfigured` 下均为 degraded。
+  - 覆盖 diagnostics 不泄露 `objectKey/bucket/signedUrl/secret/internalPath/storageRef`。
+  - 覆盖 root diagnostics 聚合包含 material access 项。
+
+### 三端消费边界
+
+- 小程序 current/submissions 与平台 admin detail 继续消费 shared-kernel `DisabilityCertificationMaterialDto.fileUrl`。
+- 当前 `fileUrl` 只能理解为“API 已校验过的展示 URL/受控路径占位”，不得被前端当作 OSS object key、bucket、内部路径或可长期复用 signed URL。
+- 后续真实 OSS 接入应在 API 内部把私有存储引用转换成受控访问 URL 或受控下载路由，再填入现有 `fileUrl` 或后续公共底座批准的新安全字段。
+
+### 下一步拆分
+
+1. `API-OSS-SAFE-URL-PROVIDER-01`
+   - 文件范围：`apps/api/src/modules/foundation/files/*`、残疾证 material mapper/repository、foundation diagnostics、handoff。
+   - 输入：当前 `material-access.ts` seam、Prisma 私有存储字段、现有 material DTO。
+   - 输出：真实 OSS/private storage provider 转换为短期安全访问 URL 或受控 API route；不把 object key/signed URL/secret 直出。
+   - 验证：material access contract、残疾证 miniapp/admin/detail contract、production guard、API test/typecheck/lint/build、`git diff --check`。
+2. `API-MATERIAL-ACCESS-ROUTE-01`
+   - 文件范围：foundation files controller/service、RBAC/session seam、残疾证 materials mapper。
+   - 输出：如选择受控 API 下载路由，需鉴权求职者本人/平台审核人访问范围；不改变三端业务 DTO 前先走公共底座判断。
+   - 验证：401/403/404 error shape、材料不泄密 guard、残疾证 acceptance contract。
+3. `API-MATERIAL-STORAGE-REFERENCE-HARDEN-01`
+   - 文件范围：Prisma mapper/repository、source guard、smoke doc。
+   - 输出：私有存储引用只在 repository/foundation 内部流转；任何 app/domain DTO 均不出现 private storage 字段。
+   - 验证：source guard、Prisma contract、API test/typecheck/lint/build。
+
+### 本轮验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-miniapp-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-acceptance-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-error-shape-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-runtime-prisma-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本轮未触碰 shared-kernel 源码，故不跑 shared-kernel 三件套。
+
+### 风险与服务状态
+
+P0 阻断：未发现。当前 DTO 已无敏感私有字段，本轮把安全 URL 校验和 provider diagnostics 收口到 foundation，未改变三端请求/响应 shape。
+
+已知风险：
+
+- 真实 OSS/signed URL provider 未接；`materialAccess.provider` 当前 degraded 是预期状态。
+- 当前提交仍要求客户端提交可展示 URL 或受控路径，真实上传/对象存储接入拆到 `API-OSS-SAFE-URL-PROVIDER-01`。
+- `fileUrl` 字段名历史上仍叫 URL；handoff 已明确它不能承载 object key、bucket、internalPath 或长期 signed URL。
+
+服务状态：
+
+- 本轮改 API runtime domain 校验和 health diagnostics。老梁合入 main 后建议重启 API 3001，并验证：
+  - `GET http://127.0.0.1:3001/api/v1/health` 返回旧字段 `ok/service/sampleStatus`，并 additive 包含 `diagnostics[].key='materialAccess.provider'`。
+  - 小程序提交材料中 `oss://...` 或带 `signature/objectKey/secret/token` query 的 URL 仍返回结构化 400。
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `feat/api-safe-material-access-seam-20260703` 且无未提交文件。
 
 ## 本轮交接：Session Source Mode、Diagnostics Guard 与下一步真实来源拆分（2026-07-03）
 
