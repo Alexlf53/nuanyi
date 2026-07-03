@@ -72,6 +72,7 @@ const userFacingRuntimeCopySource = [
 assert.match(runtimeStateSource, /copy\.title[\s\S]*copy\.description/, 'runtime state must render title and description text');
 assert.match(runtimeStateSource, /copy\.state === ['"]empty['"]/, 'runtime state must expose empty state branch');
 assert.match(runtimeStateSource, /runtime-state--error/, 'runtime state must expose error state styling branch');
+assert.match(runtimeStateSource, /copy\.actionText[\s\S]*emit\(['"]action['"]\)/, 'runtime state must keep a reusable action button seam');
 assert.match(runtimeMockPanelSource, /空态[\s\S]*错误/, 'runtime mock panel must keep Chinese empty/error state labels');
 
 assert.match(profilePageSource, /useLargeText/, 'profile page must keep large text mode state');
@@ -93,9 +94,13 @@ assert.match(recordsPageSource, /不会展示平台线索处理状态/, 'records
 assert.match(recordNoticeSource, /lines/, 'record notice component must render caller-provided explanatory lines');
 assert.match(recordCardSource, /statusView\.description/, 'record cards must render status text beyond badge color');
 
+assert.match(jobDetailSource, /RuntimeState[\s\S]*loadingStateCopy[\s\S]*unavailableStateCopy/, 'job detail must use shared RuntimeState for loading and unavailable states');
 assert.match(jobDetailSource, /正在加载职位信息，请稍候。/, 'job detail loading copy must be user-facing instead of engineering-facing');
 assert.match(jobDetailSource, /职位信息暂不可用[\s\S]*当前网络暂时不可用/, 'job detail must keep Chinese unavailable state explanation');
+assert.doesNotMatch(jobDetailSource, /job-detail__empty/, 'job detail must not reintroduce page-local empty state layout');
+assert.match(resumePageSource, /RuntimeState[\s\S]*loadingStateCopy[\s\S]*unavailableStateCopy/, 'resume center must use shared RuntimeState for loading and unavailable states');
 assert.match(resumePageSource, /简历暂不可用[\s\S]*当前网络或登录态无法读取简历/, 'resume page must keep Chinese unavailable state explanation');
+assert.doesNotMatch(resumePageSource, /resume-page__empty(?!-line)/, 'resume center must not reintroduce page-local top-level empty state layout');
 assert.match(messagesPageSource, /正在同步面试通知/, 'messages page must keep Chinese loading copy');
 assert.match(messageAdapterSource, /消息同步能力正在接入[\s\S]*面试通知暂时没有同步成功/, 'message adapter must keep user-facing message sync fallback copy');
 assert.match(applicationDetailSource, /面试详情暂时没有同步成功/, 'application detail must keep error fallback copy');
