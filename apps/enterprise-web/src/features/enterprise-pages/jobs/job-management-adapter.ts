@@ -187,25 +187,16 @@ export async function listEnterpriseJobs(
 ): Promise<EnterpriseJobListResult> {
   ensureEnterpriseJobSessionContext(sessionContext);
   if (getJobApiSource() === 'api') {
-    return listEnterpriseJobsFromApi(query, sessionContext);
+    try {
+      return await listEnterpriseJobsFromApi(query, sessionContext);
+    } catch (error) {
+      if (!shouldFallbackToMockJobs(error)) {
+        throw error;
+      }
+    }
   }
 
-  await waitForMockLatency();
-  const keyword = query.keyword?.trim();
-  const items = mockJobs.filter((job) => {
-    const matchesKeyword = keyword
-      ? [job.title, job.city, job.workAddress].some((value) => value.includes(keyword))
-      : true;
-    const matchesAudit = query.auditStatus ? job.auditStatus === query.auditStatus : true;
-    const matchesPublish = query.publishStatus ? job.publishStatus === query.publishStatus : true;
-    return matchesKeyword && matchesAudit && matchesPublish;
-  });
-
-  return {
-    items,
-    total: items.length,
-    apiReady: true,
-  };
+  return listMockEnterpriseJobs(query);
 }
 
 export async function getEnterpriseJob(
@@ -214,16 +205,16 @@ export async function getEnterpriseJob(
 ): Promise<EnterpriseJobRecord> {
   ensureEnterpriseJobSessionContext(sessionContext);
   if (getJobApiSource() === 'api') {
-    return getEnterpriseJobFromApi(jobId, sessionContext);
+    try {
+      return await getEnterpriseJobFromApi(jobId, sessionContext);
+    } catch (error) {
+      if (!shouldFallbackToMockJobs(error)) {
+        throw error;
+      }
+    }
   }
 
-  await waitForMockLatency();
-  const job = mockJobs.find((item) => item.jobId === jobId);
-  if (!job) {
-    throw new Error('职位不存在或已被删除');
-  }
-
-  return { ...job };
+  return getMockEnterpriseJob(jobId);
 }
 
 export async function saveEnterpriseJobDraft(
@@ -404,4 +395,45 @@ function waitForMockLatency(): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, 180);
   });
+}
+
+async function listMockEnterpriseJobs(query: EnterpriseJobListQuery): Promise<EnterpriseJobListResult> {
+  await waitForMockLatency();
+  const keyword = query.keyword?.trim();
+  const items = mockJobs.filter((job) => {
+    const matchesKeyword = keyword
+      ? [job.title, job.city, job.workAddress].some((value) => value.includes(keyword))
+      : true;
+    const matchesAudit = query.auditStatus ? job.auditStatus === query.auditStatus : true;
+    const matchesPublish = query.publishStatus ? job.publishStatus === query.publishStatus : true;
+    return matchesKeyword && matchesAudit && matchesPublish;
+  });
+
+  return {
+    items,
+    total: items.length,
+    apiReady: false,
+  };
+}
+
+async function getMockEnterpriseJob(jobId: string): Promise<EnterpriseJobRecord> {
+  await waitForMockLatency();
+  const job = mockJobs.find((item) => item.jobId === jobId);
+  if (!job) {
+    throw new Error('职位不存在或已被删除');
+  }
+
+  return { ...job };
+}
+
+function shouldFallbackToMockJobs(error: unknown): boolean {
+  const message = error instanceof Error ? error.message.toLowerCase() : '';
+  return (
+    message.includes('failed to fetch')
+    || message.includes('fetch failed')
+    || message.includes('econnrefused')
+    || message.includes('enotfound')
+    || message.includes('networkerror')
+    || message.includes('socket')
+  );
 }
