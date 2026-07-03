@@ -10,6 +10,12 @@ import {
   interviewStatusLabelMap,
   type CompanyOnboardingAuditTaskDto,
   type DirectApproveCompanyOnboardingRequestDto,
+  type DisabilityCertificationAuditActionResultDto,
+  type DisabilityCertificationAuditDetailDto,
+  type DisabilityCertificationAuditListItemDto,
+  type DisabilityCertificationAuditLogsDto,
+  type DisabilityCertificationAuditQueryDto,
+  type DisabilityCertificationAuditStatus,
   type PaginatedResponse,
   type PaginationQuery,
   PLATFORM_ROLE_PERMISSION_PRESETS,
@@ -21,6 +27,7 @@ import {
   type CompanyOnboardingAuditLogsDto,
   type JobPostingAuditLogsDto,
   type JobPostingAuditTaskDto,
+  type ReviewDisabilityCertificationAuditRequestDto,
   type ReviewJobPostingRequestDto,
   type ReviewCompanyOnboardingRequestDto,
   type StatusMeta,
@@ -70,11 +77,97 @@ const response: PaginatedResponse<{ id: string; status: AuditStatus }> = {
 
 const auditType: AuditType = AuditType.DisabilityCertificate;
 const companyOnboardingAuditType: AuditType = AuditType.CompanyOnboarding;
+const disabilityPendingStatus: DisabilityCertificationAuditStatus = AuditStatus.PlatformPending;
 const riskLevel: RiskLevel = RiskLevel.High;
 const applicationStatus: ApplicationStatus = ApplicationStatus.SuitablePendingInvite;
 const legacyApplicationLabel: string = applicationStatusLabelMap[ApplicationStatus.Submitted];
 const legacyJobReadPermission: 'job:read' = PermissionCodes.JobRead;
 const platformAuditPermission: PlatformPermissionCode = PermissionCodes.AuditRead;
+const platformAuditReviewPermission: PlatformPermissionCode = PermissionCodes.AuditReview;
+const disabilityCertificationTask: DisabilityCertificationAuditListItemDto = {
+  auditTaskId: 'audit-disability-1',
+  auditType: AuditType.DisabilityCertificate,
+  applicationId: 'disability-certification-1',
+  userId: 'user-1',
+  applicant: {
+    userId: 'user-1',
+    name: '林小暖',
+    mobileMasked: '138****5678',
+    realName: '林小暖',
+  },
+  disabilityType: '肢体残疾',
+  disabilityLevel: '三级',
+  certificateNumberMasked: '3301********1234',
+  status: AuditStatus.PlatformPending,
+  submittedAt: '2026-07-03T10:00:00.000Z',
+  latestUpdatedAt: '2026-07-03T10:00:00.000Z',
+  riskResult: null,
+  materialCount: 1,
+};
+const disabilityCertificationDetail: DisabilityCertificationAuditDetailDto = {
+  ...disabilityCertificationTask,
+  certificateValidFrom: '2026-01-01',
+  certificateValidTo: '2031-01-01',
+  materials: [
+    {
+      materialId: 'material-1',
+      fileName: 'disability-certificate.png',
+      fileUrl: 'https://assets.example.com/disability-certificate.png',
+      mimeType: 'image/png',
+      fileSize: 1024,
+      uploadedAt: '2026-07-03T09:59:00.000Z',
+    },
+  ],
+  statusHistory: [
+    {
+      historyId: 'history-1',
+      fromStatus: null,
+      toStatus: AuditStatus.PlatformPending,
+      operatorId: 'user-1',
+      remark: '用户提交残疾证审核',
+      createdAt: '2026-07-03T10:00:00.000Z',
+    },
+  ],
+};
+const disabilityCertificationQuery: DisabilityCertificationAuditQueryDto = {
+  keyword: '林小暖',
+  status: AuditStatus.PlatformPending,
+  page: 1,
+  pageSize: 20,
+};
+const reviewDisabilityCertificationRequest: ReviewDisabilityCertificationAuditRequestDto = {
+  result: 'rejected',
+  rejectReason: '证件照片不清晰',
+};
+const disabilityCertificationActionResult: DisabilityCertificationAuditActionResultDto = {
+  auditTask: disabilityCertificationDetail,
+};
+const disabilityCertificationLogs: DisabilityCertificationAuditLogsDto = {
+  auditTaskId: disabilityCertificationDetail.auditTaskId,
+  applicant: disabilityCertificationDetail.applicant,
+  logs: [
+    {
+      logId: 'log-1',
+      operation: '用户提交残疾证审核',
+      operatorId: 'user-1',
+      remark: null,
+      createdAt: '2026-07-03T10:00:00.000Z',
+    },
+    {
+      logId: 'log-2',
+      operation: '平台审核驳回',
+      operatorId: 'admin-1',
+      remark: '证件照片不清晰',
+      createdAt: '2026-07-03T11:00:00.000Z',
+    },
+  ],
+  pagination: {
+    page: 1,
+    pageSize: 10,
+    totalItems: 2,
+    totalPages: 1,
+  },
+};
 const companyOnboardingTask: CompanyOnboardingAuditTaskDto = {
   auditTaskId: 'audit-company-1',
   auditType: AuditType.CompanyOnboarding,
@@ -208,11 +301,19 @@ void auditorCannotOverride;
 void response;
 void auditType;
 void companyOnboardingAuditType;
+void disabilityPendingStatus;
 void riskLevel;
 void applicationStatus;
 void legacyApplicationLabel;
 void legacyJobReadPermission;
 void platformAuditPermission;
+void platformAuditReviewPermission;
+void disabilityCertificationTask;
+void disabilityCertificationDetail;
+void disabilityCertificationQuery;
+void reviewDisabilityCertificationRequest;
+void disabilityCertificationActionResult;
+void disabilityCertificationLogs;
 void companyOnboardingTask;
 void thirdPartyPendingCompanyOnboardingTask;
 void reviewRequest;

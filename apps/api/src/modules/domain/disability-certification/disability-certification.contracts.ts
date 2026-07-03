@@ -1,0 +1,73 @@
+import {
+  AuditStatus,
+  AuditType,
+  type DisabilityCertificationAuditLogEntryDto,
+  type DisabilityCertificationAuditLogsDto,
+  type DisabilityCertificationAuditStatus,
+  type DisabilityCertificationAuditStatusHistoryDto,
+  type DisabilityCertificationMaterialDto,
+} from '@nuanyi/shared-kernel';
+
+export const DisabilityCertificationAuditType = AuditType.DisabilityCertificate;
+
+export interface DisabilityCertificationApplicantSnapshot {
+  userId: string;
+  name: string;
+  mobile: string;
+  mobileMasked: string;
+  realName?: string;
+}
+
+export interface DisabilityCertificationAuditTask {
+  auditTaskId: string;
+  auditType: typeof DisabilityCertificationAuditType;
+  applicationId: string;
+  applicant: DisabilityCertificationApplicantSnapshot;
+  disabilityType: string;
+  disabilityLevel?: string;
+  certificateNumber: string;
+  certificateNumberMasked: string;
+  certificateValidFrom?: string | null;
+  certificateValidTo?: string | null;
+  materials: DisabilityCertificationMaterialDto[];
+  status: DisabilityCertificationAuditStatus;
+  rejectReason: string | null;
+  submittedAt: string;
+  reviewedAt: string | null;
+  latestUpdatedAt: string;
+  reviewerId: string | null;
+  riskResult: string | null;
+}
+
+export interface DisabilityCertificationAuditQuery {
+  keyword?: string;
+  status?: string;
+  submittedFrom?: string;
+  submittedTo?: string;
+}
+
+export interface ReviewDisabilityCertificationAuditInput {
+  auditTaskId: string;
+  result: 'approved' | 'rejected';
+  rejectReason?: string;
+  reviewerId?: string;
+}
+
+export type DisabilityCertificationStatusHistoryEntry =
+  DisabilityCertificationAuditStatusHistoryDto;
+
+export type DisabilityCertificationOperationLogEntry =
+  DisabilityCertificationAuditLogEntryDto;
+
+export type DisabilityCertificationAuditLogsResult = Omit<
+  DisabilityCertificationAuditLogsDto,
+  'pagination'
+>;
+
+export const DisabilityCertificationLogOperations = {
+  Submit: '用户提交残疾证审核',
+  Approve: '平台审核通过',
+  Reject: '平台审核驳回',
+} as const satisfies Record<string, DisabilityCertificationOperationLogEntry['operation']>;
+
+export const DISABILITY_CERTIFICATION_REVIEWABLE_STATUS = AuditStatus.PlatformPending;
