@@ -18,7 +18,7 @@ export interface EnterpriseLoginResult {
   session: EnterpriseSession;
 }
 
-// 前端开发期只用两组 mock 会话验证 HR/管理员边界；真实身份和权限以后端 session 为准。
+// Development sessions only exercise HR/admin boundaries; real identity and permissions come from backend sessions.
 const adminSession: EnterpriseSession = {
   account: {
     id: 'account-admin',
@@ -92,7 +92,7 @@ export async function loginEnterpriseAccount(
 export type EnterpriseMockRole = 'admin' | 'hr';
 
 export function getMockRoleFromPhone(phone: string): EnterpriseMockRole {
-  // 手机号只负责写入显式 mock cookie，不能作为真实账号识别规则复用。
+  // Phone numbers only select the explicit development cookie and must not become real account identity logic.
   return phone.trim() === hrSession.account.phone ? 'hr' : 'admin';
 }
 
@@ -106,7 +106,7 @@ export async function logoutEnterpriseAccount(): Promise<void> {
 }
 
 export function canManageEnterpriseRbac(session: EnterpriseSession): boolean {
-  // RBAC 能力来自 shared-kernel 权限码，避免企业端用角色名称临时判断。
+  // RBAC capability stays derived from shared-kernel permissions, not role-name checks in enterprise pages.
   return session.permissions.includes(EnterprisePermissionCode.RbacManage);
 }
 

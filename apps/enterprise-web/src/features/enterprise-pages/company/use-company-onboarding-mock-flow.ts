@@ -135,7 +135,7 @@ export function useCompanyOnboardingFlow({
   };
 
   function handleApprovedEdit() {
-    // 审核通过后编辑会触发重新审核；P0 仅切换本地表单，真实接入必须由后端生成新审核单。
+    // Editing an approved profile should create a backend review record once the real workflow is connected.
     setUiMode('editing');
     setLicenseUploaded(onboardingState.formValues.licenseUploaded);
     setLogoUploaded(onboardingState.formValues.logoUploaded);
