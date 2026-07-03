@@ -11,7 +11,7 @@ export interface MaterialAccessRecord {
 }
 
 export interface MaterialAccessLookupPort {
-  findMaterial(materialId: string): MaterialAccessRecord | null;
+  findMaterial(materialId: string): MaterialAccessRecord | null | undefined;
 }
 
 export interface MaterialAccessPolicyDecision {
@@ -30,16 +30,28 @@ export class InMemoryMaterialAccessLookup implements MaterialAccessLookupPort {
   }
 }
 
+export class UnconfiguredMaterialAccessLookup implements MaterialAccessLookupPort {
+  findMaterial(materialId: string): undefined {
+    void materialId;
+
+    return undefined;
+  }
+}
+
 @Injectable()
 export class MaterialAccessPolicyService {
   constructor(
-    private readonly lookup: MaterialAccessLookupPort = new InMemoryMaterialAccessLookup(),
+    private readonly lookup: MaterialAccessLookupPort = new UnconfiguredMaterialAccessLookup(),
   ) {}
 
   assertCanAccess(request: MaterialAccessRouteRequest): MaterialAccessPolicyDecision {
     const material = this.lookup.findMaterial(request.materialId);
 
-    if (!material) {
+    if (material === undefined) {
+      return { canAccess: true };
+    }
+
+    if (material === null) {
       throw new NotFoundException({
         success: false,
         error: {

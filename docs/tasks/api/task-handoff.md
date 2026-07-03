@@ -41,7 +41,8 @@ Material route closeout：
     - miniapp 仅 `candidateUserId === actorId` 可进入后续 provider。
     - platform admin 当前最小 seam 只要求材料有关联 `auditTaskId`。
     - wrong audience 返回结构化 403 `MATERIAL_ACCESS_FORBIDDEN`。
-  - 提供 `InMemoryMaterialAccessLookup` 供 contract/dev seam 使用；module 默认空 lookup，不伪造真实材料存在。
+  - 提供 `UnconfiguredMaterialAccessLookup` 作为默认 lookup：返回 `undefined`，表示当前无法判断材料是否存在，继续交给 provider 未配置 403。
+  - 提供 `InMemoryMaterialAccessLookup` 供 contract/dev seam 使用：返回 record 表示已知存在，返回 `null` 表示明确不存在。
 - 更新 `apps/api/src/modules/foundation/files/material-access.service.ts`
   - `resolveControlledRoute()` 先委托 `MaterialAccessPolicyService.assertCanAccess()`。
   - policy 通过后仍返回 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED`，因为真实 OSS/safe URL provider 未接。
@@ -53,9 +54,10 @@ Guard / contract：
 
 - 更新 `apps/api/test/rbac-session-seam-contract.test.ts`
   - 覆盖未登录 admin/miniapp：结构化 401。
+  - 覆盖默认 lookup 未配置：已登录访问仍返回 403 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED`。
   - 覆盖已登录且 material 存在：policy 通过后仍因 provider 未配置返回 403 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED`。
   - 覆盖 miniapp 非本人访问：403 `MATERIAL_ACCESS_FORBIDDEN`。
-  - 覆盖 unknown materialId：404 `MATERIAL_ACCESS_NOT_FOUND`。
+  - 覆盖 fake lookup 明确 unknown materialId：404 `MATERIAL_ACCESS_NOT_FOUND`。
   - 锁住 401/403/404 body 不泄露 materialId、object key、bucket、signed URL、secret、internalPath、storageRef。
 - 更新 `apps/api/test/disability-certification-production-guard.test.ts`
   - 锁住 controller 不 inline ownership。
@@ -69,7 +71,7 @@ P0 阻断：未发现。
 
 P1：
 
-- `API-MATERIAL-ACCESS-AUTHZ-REAL-01`：把 `MaterialAccessLookupPort` 接入真实残疾证材料 repository，补平台审核人 data scope；当前默认空 lookup 只会安全 404。
+- `API-MATERIAL-ACCESS-AUTHZ-REAL-01`：把 `MaterialAccessLookupPort` 接入真实残疾证材料 repository，补平台审核人 data scope；当前默认 lookup 未配置时不判断存在性，继续走 provider 未配置 403。
 - `API-OSS-SAFE-URL-PROVIDER-REAL-01`：接真实 OSS safe URL provider，继续禁止 object key/bucket/signed URL/secret/internalPath/storageRef 出现在公开 DTO。
 
 P2：
@@ -96,7 +98,7 @@ P2：
 
 已知风险：
 
-- 默认 lookup 为空，合入后带 session 访问任意 materialId 会先返回 404；这是安全默认，不表示真实材料访问已完成。
+- 默认 lookup 未配置，合入后带 session 访问任意 materialId 会继续返回 403 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED`；只有真实/fake lookup 明确不存在时才返回 404。
 - platform admin policy 当前只表达“有关联 auditTaskId 可进入后续 provider 阶段”，还没有真实 reviewer/data scope。
 - 真实 OSS/safe URL provider 未接，ownership 通过后仍应被 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED` 阻断。
 
@@ -104,7 +106,7 @@ P2：
 
 - 本轮改 API runtime foundation files module/service/policy。老梁合入 main 后建议重启 API 3001，并验证：
   - `GET http://127.0.0.1:3001/api/v1/health` HTTP 200。
-  - `GET /api/v1/materials/<materialId>/admin` 无 header 为 401；带 header 且默认空 lookup 时为 404 `MATERIAL_ACCESS_NOT_FOUND`。
+  - `GET /api/v1/materials/<materialId>/admin` 无 header 为 401；带 header 且默认 lookup/provider 未配置时为 403 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED`。
 
 ### Git 状态
 

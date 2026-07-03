@@ -187,6 +187,16 @@ function runSourceBoundaryGuard() {
     'Material access ownership decisions should live in a foundation policy service',
   );
   assert.equal(
+    materialAccessPolicySource.includes('UnconfiguredMaterialAccessLookup'),
+    true,
+    'Default material lookup should distinguish unconfigured from explicitly missing records',
+  );
+  assert.equal(
+    materialAccessPolicySource.includes('return undefined;'),
+    true,
+    'Default material lookup must not treat every material id as explicitly missing',
+  );
+  assert.equal(
     materialAccessPolicySource.includes('MATERIAL_ACCESS_NOT_FOUND'),
     true,
     'Material access lookup seam should support structured 404 for missing material ids',

@@ -45,7 +45,7 @@
 
 1. 残疾证认证 Prisma runtime 已接入，repository 已拆出 mapper/write-data/provider/dev-seed；审核列表 query/count/pagination 已通过 `repository.search()` 下推到 Prisma。
 2. 残疾证列表 `statusCounts` 口径固定为 keyword/type/level/date 基础过滤后的状态统计，items 再叠加 status tab + pagination；后续 groupBy 优化不能改变该 shape。
-3. 残疾证材料访问已落 foundation route/policy/lookup seam：未登录 401、unknown 404、wrong audience 403、provider 未配置 403；默认 lookup 为空，不伪造真实材料存在。
+3. 残疾证材料访问已落 foundation route/policy/lookup seam：未登录 401、fake/real lookup 明确 unknown 时 404、wrong audience 403、默认 lookup/provider 未配置时 403；默认 lookup 返回 undefined，不把所有 materialId 解释为明确不存在。
 4. 残疾证材料真实 lookup、平台审核人 data scope、真实 OSS safe URL provider 仍未完成；私有存储引用不得进入 app/domain/shared DTO。
 5. session/RBAC 仍有临时 header fallback，生产前要接真实 session store、权限映射和 data scope，并把 data scope 纳入列表 query where。
 6. foundation audit-log、真实 OSS 安全 URL、材料 ownership lookup、平台审核人 scope 仍是生产化债务。

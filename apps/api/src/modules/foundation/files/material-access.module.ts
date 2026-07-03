@@ -2,9 +2,9 @@ import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { MaterialAccessController } from './material-access.controller';
 import {
-  InMemoryMaterialAccessLookup,
   MATERIAL_ACCESS_LOOKUP,
   MaterialAccessPolicyService,
+  UnconfiguredMaterialAccessLookup,
 } from './material-access.policy';
 import { MaterialAccessService } from './material-access.service';
 import {
@@ -18,7 +18,7 @@ import {
   providers: [
     {
       provide: MATERIAL_ACCESS_LOOKUP,
-      useFactory: () => new InMemoryMaterialAccessLookup(),
+      useFactory: () => new UnconfiguredMaterialAccessLookup(),
     },
     {
       provide: MaterialAccessPolicyService,

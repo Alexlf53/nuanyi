@@ -19,6 +19,7 @@ import { MaterialAccessController } from '../src/modules/foundation/files/materi
 import {
   InMemoryMaterialAccessLookup,
   MaterialAccessPolicyService,
+  UnconfiguredMaterialAccessLookup,
 } from '../src/modules/foundation/files/material-access.policy';
 import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
 import {
@@ -195,6 +196,11 @@ function runMaterialAccessRouteAuthBoundaryContract() {
     new AdminSessionService(),
     new MiniappSessionService(),
   );
+  const defaultController = new MaterialAccessController(
+    new MaterialAccessService(),
+    new AdminSessionService(),
+    new MiniappSessionService(),
+  );
 
   assert.throws(
     () => controller.getForAdmin('material-rbac-1', undefined),
@@ -227,6 +233,7 @@ function runMaterialAccessRouteAuthBoundaryContract() {
   for (const [name, invoke] of [
     ['admin', () => controller.getForAdmin('material-rbac-1', 'admin-rbac-1')],
     ['miniapp', () => controller.getForMiniapp('material-rbac-1', 'user-rbac-1')],
+    ['default lookup admin', () => defaultController.getForAdmin('unknown-material-rbac', 'admin-rbac-1')],
   ] as const) {
     assert.throws(
       invoke,
@@ -243,6 +250,8 @@ function runMaterialAccessRouteAuthBoundaryContract() {
       `${name} material access must not fake authorization/provider success`,
     );
   }
+
+  assert.equal(new UnconfiguredMaterialAccessLookup().findMaterial('material-rbac-1'), undefined);
 
   assert.throws(
     () => controller.getForMiniapp('material-rbac-1', 'other-user-rbac'),
