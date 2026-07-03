@@ -4,71 +4,28 @@ import { onLoad } from '@dcloudio/uni-app';
 import BottomActionBar from '@/components/BottomActionBar.vue';
 import { loadCurrentResume } from '@/adapters/resume-adapter';
 import type { ResumeCenterViewModel } from '@/types/models';
-
-type ResumeEditSection = 'basic' | 'advantage' | 'work' | 'education' | 'skills';
+import {
+  createResumeBasicRows,
+  createResumeSectionRows,
+  getResumeAdvantageText,
+  getResumeEditPageTitle,
+  getResumeEditPendingToast,
+  getResumeEditSavePendingToast,
+  normalizeResumeEditAction,
+  normalizeResumeEditSection,
+  type ResumeEditAction,
+  type ResumeEditSection
+} from './edit-view';
 
 const section = ref<ResumeEditSection>('basic');
-const action = ref<'edit' | 'add'>('edit');
+const action = ref<ResumeEditAction>('edit');
 const resume = ref<ResumeCenterViewModel | undefined>();
 const loading = ref(false);
 
-const pageTitle = computed(() => {
-  if (section.value === 'work') {
-    return action.value === 'add' ? '添加工作经历' : '编辑工作经历';
-  }
-
-  if (section.value === 'education') {
-    return action.value === 'add' ? '添加教育经历' : '编辑教育经历';
-  }
-
-  const titleMap: Record<ResumeEditSection, string> = {
-    basic: '个人信息',
-    advantage: '个人优势',
-    work: '工作经历',
-    education: '教育经历',
-    skills: '技能'
-  };
-
-  return titleMap[section.value];
-});
-
-const profileName = computed(() => resume.value?.basicInfo.name ?? '姓名待补充');
-const avatarText = computed(() => profileName.value.slice(0, 1) || '用');
-
-const basicRows = computed(() => [
-  { id: 'avatar', label: '头像', value: avatarText.value, type: 'avatar', helper: '' },
-  { id: 'name', label: '姓名', value: profileName.value, helper: '' },
-  { id: 'gender', label: '性别', value: resume.value?.basicInfo.genderText ?? '性别待补充', helper: '' },
-  { id: 'work-years', label: '工作年限', value: resume.value?.basicInfo.workYears ?? '工作年限待补充', helper: '' },
-  { id: 'phone', label: '手机号', value: resume.value?.basicInfo.mobileMasked ?? '手机号待补充', helper: '手机号只有在你主动与企业交换时，才会告知对方' },
-  { id: 'wechat', label: '微信号', value: resume.value?.basicInfo.wechatMasked ?? '微信待补充', helper: '微信号只有在你主动与企业交换时，才会告知对方' },
-  { id: 'age', label: '年龄', value: resume.value?.basicInfo.ageText ?? '年龄待补充', helper: '' },
-  { id: 'education', label: '最高学历', value: resume.value?.basicInfo.highestEducation ?? '学历待补充', helper: '' }
-]);
-
-const advantageText = computed(() => resume.value?.personalAdvantage ?? '');
-
-const workRows = [
-  { id: 'company', label: '公司名称', value: '请输入' },
-  { id: 'industry', label: '所在行业', value: '请选择' },
-  { id: 'period', label: '在职时间', value: '入职时间 - 至今' },
-  { id: 'title', label: '职位名称', value: '请选择' },
-  { id: 'content', label: '工作内容', value: '请输入' },
-  { id: 'performance', label: '工作业绩', value: '选填 请输入' },
-  { id: 'department', label: '所属部门', value: '选填 请输入' }
-];
-
-const educationRows = [
-  { id: 'school', label: '学校名称', value: '请输入' },
-  { id: 'degree', label: '学历', value: '请选择' },
-  { id: 'major', label: '专业', value: '请输入' },
-  { id: 'period', label: '在校时间', value: '请选择' },
-  { id: 'experience', label: '在校经历', value: '选填 请输入' }
-];
-
-const skillsRows = computed(() => [
-  { id: 'skills', label: '技能标签', value: resume.value?.skills.join('、') || '技能待补充' }
-]);
+const pageTitle = computed(() => getResumeEditPageTitle(section.value, action.value));
+const basicRows = computed(() => createResumeBasicRows(resume.value));
+const advantageText = computed(() => getResumeAdvantageText(resume.value));
+const sectionRows = computed(() => createResumeSectionRows(section.value, resume.value));
 
 async function loadResume() {
   loading.value = true;
@@ -77,22 +34,18 @@ async function loadResume() {
 }
 
 onLoad((query) => {
-  const nextSection = query?.section;
-  if (nextSection === 'basic' || nextSection === 'advantage' || nextSection === 'work' || nextSection === 'education' || nextSection === 'skills') {
-    section.value = nextSection;
-  }
-
-  action.value = query?.action === 'add' ? 'add' : 'edit';
+  section.value = normalizeResumeEditSection(query?.section);
+  action.value = normalizeResumeEditAction(query?.action);
   uni.setNavigationBarTitle({ title: pageTitle.value });
   void loadResume();
 });
 
 function showPendingToast(label: string) {
-  uni.showToast({ title: `${label}编辑能力正在接入`, icon: 'none' });
+  uni.showToast({ title: getResumeEditPendingToast(label), icon: 'none' });
 }
 
 function handleSave() {
-  uni.showToast({ title: '保存能力正在接入', icon: 'none' });
+  uni.showToast({ title: getResumeEditSavePendingToast(), icon: 'none' });
   setTimeout(() => {
     uni.navigateBack();
   }, 600);
@@ -129,7 +82,7 @@ function handleSave() {
     <template v-else>
       <view class="resume-edit-page__list">
         <view
-          v-for="row in section === 'work' ? workRows : section === 'education' ? educationRows : skillsRows"
+          v-for="row in sectionRows"
           :key="row.id"
           class="resume-edit-page__row"
           @tap="showPendingToast(row.label)"

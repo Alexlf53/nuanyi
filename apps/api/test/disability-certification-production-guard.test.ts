@@ -137,6 +137,11 @@ function runSourceBoundaryGuard() {
     'Controlled material access route must default to an unconfigured provider seam',
   );
   assert.equal(
+    materialAccessSource.includes('lookupConfigured') && materialAccessSource.includes('lookupProvider'),
+    true,
+    'Material access diagnostics should expose lookup configured/unconfigured state without material ids',
+  );
+  assert.equal(
     materialAccessModuleSource.includes('MaterialAccessController'),
     true,
     'Material access module should register the controlled route controller',

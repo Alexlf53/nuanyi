@@ -72,6 +72,8 @@ export function createMaterialAccessDiagnosticProvider(
       status: diagnostic.safeUrlProviderConfigured ? 'ok' : 'degraded',
       details: {
         provider: diagnostic.provider,
+        lookupConfigured: diagnostic.lookupConfigured,
+        lookupProvider: diagnostic.lookupProvider,
         safeUrlProviderConfigured: diagnostic.safeUrlProviderConfigured,
         safeUrlProvider: diagnostic.safeUrlProvider,
         controlledRouteConfigured: diagnostic.controlledRouteConfigured,

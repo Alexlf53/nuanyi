@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 16:14 CST
+更新日期：2026-07-03 16:30 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,76 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端共享 API client 收口 |
-| 当前任务 | ADMIN-AUDIT-API-CLIENT-COMMON-01 / ADMIN-AUDIT-API-CLIENT-GUARD-01 / ADMIN-AUDIT-API-CLIENT-HANDOFF-01 |
-| 任务状态 | 已提交 `110907c`，worktree clean，等待老梁合入 main |
+| 当前主线 | 平台端职位发布审核 adapter request client 收口 |
+| 当前任务 | ADMIN-JOB-AUDIT-CLIENT-SPLIT-01 / ADMIN-JOB-AUDIT-GUARD-01 / ADMIN-JOB-AUDIT-HANDOFF-01 |
+| 任务状态 | 已提交 `f1d66a7`，worktree clean，等待老梁合入 main |
+
+## ADMIN-JOB-AUDIT-CLIENT-SPLIT-01 / ADMIN-JOB-AUDIT-GUARD-01 / ADMIN-JOB-AUDIT-HANDOFF-01
+
+任务：职位发布审核 adapter request client 小步拆分，接入平台端共享 `admin-api-client`；不改请求路径、header、错误文案、envelope 判断、action payload、DTO、状态、权限或流程。
+
+本轮改动：
+
+1. 新增职位审核 request client：
+   - 文件：`apps/admin-web/src/features/platform-pages/audit/job-audit-client.ts`。
+   - 迁出 `JobAuditApiError`、`jobAuditApiEndpoints`、`PageResponseDto`、`requestJson`、`buildReviewRequestInit`、`jobAuditClient`。
+   - `requestJson` 改用 `shared/admin-api-client.ts` 的 `requestAdminJson`，保留原错误类与“接口响应格式错误：缺少 success/data 包裹”文案。
+   - `buildReviewRequestInit` 保留原 action payload：`{ result, rejectReason? }`，审核人仍只通过 `x-admin-session-account-id` header 进入，页面不把 reviewerId 写进 body。
+2. 职位审核 facade 收口：
+   - `apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts` 保持页面 import 兼容，继续 re-export `JobAuditApiError`、`jobAuditApiEndpoints`、`requestJson`。
+   - `jobAuditApi.list/detail/approve/reject/logDetail` 改为调用 `jobAuditClient.list/detail/review/logs`。
+   - 原大文件不再包含 `getApiBaseUrl/buildApiUrl/readErrorMessage/isApiResponseEnvelope/fetch` request helper。
+3. Guard：
+   - `job-audit.typecheck.ts` 增加 source guard：页面不得直连 `fetch` 或 `/api/v1`；client 必须使用 `requestAdminJson`；adapter/client 不得复制 `getApiBaseUrl/buildApiUrl/readErrorMessage/isApiResponseEnvelope/fetch`；facade 必须走 `jobAuditClient`。
+   - `admin-api-client.typecheck.ts` 将职位审核 client 纳入已迁移名单，只剩企业入驻审核作为明确 legacy request copy。
+
+未拆/后续：
+
+1. `job-audit-api.ts` 仍保留 DTO、mapper、status meta、policy 和 facade，避免本轮做大爆炸式重构。
+2. 后续建议独立小分支继续拆：
+   - `job-audit-types.ts`
+   - `job-audit-mapper.ts`
+   - `job-audit-policy.ts`
+   - 必要时再拆 fixture/support。
+3. 企业入驻审核 `company-onboarding-api.ts` 仍是最后一个复制 request helper 的审核大文件，已由 `admin-api-client.typecheck.ts` 明确登记为 legacy，等待下一刀。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和 adapter，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`12683`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. `/dashboard` HTTP 200：通过。
+7. `/audit/job-postings` HTTP 200：通过。
+8. `/audit/disability-certifications` HTTP 200：通过。
+9. `/audit/company-onboarding` HTTP 200：通过。
+10. `/leads` HTTP 200：通过。
+11. `/settings/configs` HTTP 200：通过。
+
+风险/说明：
+
+1. 本轮只迁 request client，不改职位审核 DTO、查询参数、状态映射、薪资展示 mapper、审核动作 payload。
+2. 职位审核 approve/reject 仍只走真实 API；不新增 mock fallback，不伪造审核成功。
+3. mapper/policy 深拆登记为后续，不阻断本轮。
+
+Git 状态：分支 clean，已提交 `f1d66a7`，不 push，等待合入主线。
 
 ## ADMIN-AUDIT-API-CLIENT-COMMON-01 / ADMIN-AUDIT-API-CLIENT-GUARD-01 / ADMIN-AUDIT-API-CLIENT-HANDOFF-01
 

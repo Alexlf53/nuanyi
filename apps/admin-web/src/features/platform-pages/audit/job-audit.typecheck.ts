@@ -1,6 +1,7 @@
 import { AuditStatus, AuditType } from '@nuanyi/shared-kernel';
 import {
   jobAuditApiEndpoints,
+  JobAuditApiError,
   mapJobPostingAuditLogForDisplay,
   mapJobPostingAuditDetailForDisplay,
   mapJobPostingAuditTaskForDisplay,
@@ -9,6 +10,7 @@ import {
   type JobPostingAuditTaskDto,
   type JobAuditTabKey,
 } from './job-audit-api';
+import { readFileSync } from 'node:fs';
 import {
   JOB_AUDIT_DEFAULT_TAB,
   JOB_AUDIT_SEARCH_TRIGGER,
@@ -18,6 +20,65 @@ import {
   JOB_AUDIT_STATUS_RENDER_MODE,
   JOB_AUDIT_TABLE_SCROLL_X,
 } from './job-audit-table';
+
+const pageSource = readFileSync(new URL('./job-audit-page.tsx', import.meta.url), 'utf8');
+const adapterSource = readFileSync(new URL('./job-audit-api.ts', import.meta.url), 'utf8');
+const clientSource = readFileSync(new URL('./job-audit-client.ts', import.meta.url), 'utf8');
+const sharedClientSource = readFileSync(new URL('../shared/admin-api-client.ts', import.meta.url), 'utf8');
+
+if (pageSource.includes('fetch(') || pageSource.includes('/api/v1')) {
+  throw new Error('Job audit page must not fetch directly; API access belongs in adapter/client.');
+}
+
+[
+  'requestAdminJson',
+  'jobAuditClient',
+  'buildReviewRequestInit',
+  'new JobAuditApiError(message, status)',
+  'requestJson<JobPostingAuditTaskDto>',
+].forEach((requiredToken) => {
+  if (!clientSource.includes(requiredToken)) {
+    throw new Error(`Job audit client split is missing: ${requiredToken}`);
+  }
+});
+
+[
+  'requestAdminJson',
+  'buildAdminApiUrl',
+  'getAdminSessionAccountId',
+  'isAdminApiResponseEnvelope',
+].forEach((requiredToken) => {
+  if (!sharedClientSource.includes(requiredToken)) {
+    throw new Error(`Shared admin API client is missing job audit dependency: ${requiredToken}`);
+  }
+});
+
+[
+  'function getApiBaseUrl',
+  'function buildApiUrl',
+  'async function readErrorMessage',
+  'function isApiResponseEnvelope',
+  'fetch(',
+].forEach((forbiddenToken) => {
+  if (adapterSource.includes(forbiddenToken) || clientSource.includes(forbiddenToken)) {
+    throw new Error(`Job audit adapter/client must use shared admin API client instead of copying: ${forbiddenToken}`);
+  }
+});
+
+[
+  'jobAuditClient.list',
+  'jobAuditClient.detail',
+  'jobAuditClient.review',
+  'jobAuditClient.logs',
+].forEach((requiredToken) => {
+  if (!adapterSource.includes(requiredToken)) {
+    throw new Error(`Job audit facade must call split client: ${requiredToken}`);
+  }
+});
+
+if (!pageSource.includes('JobAuditApiError') || !(new JobAuditApiError('测试错误', 400) instanceof Error)) {
+  throw new Error('Job audit page/error handling must keep JobAuditApiError contract.');
+}
 
 const expectedJobAuditApiEndpoints = {
   list: 'GET /api/v1/admin/job-posting-audit-tasks',

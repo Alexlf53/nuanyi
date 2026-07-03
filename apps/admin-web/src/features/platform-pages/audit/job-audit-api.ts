@@ -2,6 +2,16 @@
 
 import { AuditStatus, AuditType, auditStatusMeta } from '@nuanyi/shared-kernel';
 import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
+import {
+  JobAuditApiError,
+  jobAuditClient,
+} from './job-audit-client';
+
+export {
+  JobAuditApiError,
+  jobAuditApiEndpoints,
+  requestJson,
+} from './job-audit-client';
 
 export type JobAuditStatus =
   | AuditStatus.PlatformPending
@@ -66,29 +76,6 @@ export type JobAuditLogDetail = {
 };
 
 export type JobAuditTabKey = 'pending' | 'all' | 'approved' | 'rejected';
-
-type ApiResponseEnvelope<T> = {
-  success: true;
-  data: T;
-};
-
-type ApiErrorBody = {
-  success?: false;
-  message?: string | string[];
-  error?: string;
-  statusCode?: number;
-};
-
-type PageResponseDto<TItem> = {
-  items: TItem[];
-  pagination: {
-    page: number;
-    pageSize: number;
-    total?: number;
-    totalItems?: number;
-    totalPages?: number;
-  };
-};
 
 export type JobPostingAuditTaskDto = {
   auditTaskId: string;
@@ -188,89 +175,6 @@ export type JobPostingAuditLogDetailDto = {
     totalPages?: number;
   };
 };
-
-export const jobAuditApiEndpoints = {
-  list: 'GET /api/v1/admin/job-posting-audit-tasks',
-  detail: 'GET /api/v1/admin/job-posting-audit-tasks/:auditTaskId',
-  review: 'POST /api/v1/admin/job-posting-audit-tasks/:auditTaskId/reviews',
-  logs: 'GET /api/v1/admin/job-posting-audit-tasks/:auditTaskId/logs',
-} as const;
-
-export const ADMIN_SESSION_ACCOUNT_HEADER = 'x-admin-session-account-id';
-const DEMO_ADMIN_SESSION_ACCOUNT_ID = 'platform-auditor-demo';
-export class JobAuditApiError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-    this.name = 'JobAuditApiError';
-  }
-}
-
-function getApiBaseUrl() {
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') ?? '';
-
-  if (baseUrl.endsWith('/api/v1')) {
-    return baseUrl.slice(0, -3);
-  }
-
-  return baseUrl;
-}
-
-function buildApiUrl(path: string) {
-  return `${getApiBaseUrl()}${path}`;
-}
-
-function getAdminSessionAccountId() {
-  return process.env.NEXT_PUBLIC_ADMIN_SESSION_ACCOUNT_ID ?? DEMO_ADMIN_SESSION_ACCOUNT_ID;
-}
-
-async function readErrorMessage(response: Response) {
-  try {
-    const body = (await response.json()) as ApiErrorBody;
-
-    if (Array.isArray(body.message)) {
-      return body.message.join('；');
-    }
-
-    return body.message ?? body.error ?? `请求失败（${response.status}）`;
-  } catch {
-    return `请求失败（${response.status}）`;
-  }
-}
-
-function isApiResponseEnvelope<T>(value: unknown): value is ApiResponseEnvelope<T> {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'success' in value &&
-    'data' in value &&
-    (value as { success?: unknown }).success === true
-  );
-}
-
-async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(buildApiUrl(path), {
-    ...init,
-    headers: {
-      ...(init?.body ? { 'content-type': 'application/json' } : {}),
-      ...init?.headers,
-    },
-  });
-
-  if (!response.ok) {
-    throw new JobAuditApiError(await readErrorMessage(response), response.status);
-  }
-
-  const body = (await response.json()) as unknown;
-
-  if (!isApiResponseEnvelope<T>(body)) {
-    throw new JobAuditApiError('接口响应格式错误：缺少 success/data 包裹', 502);
-  }
-
-  return body.data;
-}
 
 function padDatePart(value: number) {
   return String(value).padStart(2, '0');
@@ -422,17 +326,6 @@ export function mapJobPostingAuditDetailForDisplay(task: JobPostingAuditTaskDeta
   };
 }
 
-function buildReviewRequestInit(result: 'approved' | 'rejected', rejectReason?: string): RequestInit {
-  // 审核人只通过统一 header/session 边界进入，页面不把 reviewerId 写进 body。
-  return {
-    method: 'POST',
-    headers: {
-      [ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId(),
-    },
-    body: JSON.stringify({ result, ...(rejectReason ? { rejectReason } : {}) }),
-  };
-}
-
 export function mapJobPostingAuditLogForDisplay(
   auditTaskId: string,
   detail: JobPostingAuditLogDetailDto,
@@ -518,7 +411,7 @@ export const jobAuditApi = {
     }
 
     const queryString = params.toString();
-    const page = await requestJson<PageResponseDto<JobPostingAuditTaskDto>>(
+    const page = await jobAuditClient.list(
       `/api/v1/admin/job-posting-audit-tasks${queryString ? `?${queryString}` : ''}`,
     );
 
@@ -526,27 +419,19 @@ export const jobAuditApi = {
   },
 
   async detail(auditTaskId: string) {
-    const task = await requestJson<JobPostingAuditTaskDetailDto>(
-      `/api/v1/admin/job-posting-audit-tasks/${encodeURIComponent(auditTaskId)}`,
-    );
+    const task = await jobAuditClient.detail(auditTaskId);
 
     return mapJobPostingAuditDetailForDisplay(task);
   },
 
   async approve(auditTaskId: string) {
-    const task = await requestJson<JobPostingAuditTaskDto>(
-      `/api/v1/admin/job-posting-audit-tasks/${encodeURIComponent(auditTaskId)}/reviews`,
-      buildReviewRequestInit('approved'),
-    );
+    const task = await jobAuditClient.review(auditTaskId, 'approved');
 
     return mapJobPostingAuditTaskForDisplay(task);
   },
 
   async reject(auditTaskId: string, rejectReason: string) {
-    const task = await requestJson<JobPostingAuditTaskDto>(
-      `/api/v1/admin/job-posting-audit-tasks/${encodeURIComponent(auditTaskId)}/reviews`,
-      buildReviewRequestInit('rejected', rejectReason),
-    );
+    const task = await jobAuditClient.review(auditTaskId, 'rejected', rejectReason);
 
     return mapJobPostingAuditTaskForDisplay(task);
   },
@@ -554,9 +439,7 @@ export const jobAuditApi = {
   async logDetail(auditTaskId: string, query: { page?: number; pageSize?: number } = {}) {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 10;
-    const detail = await requestJson<JobPostingAuditLogDetailDto>(
-      `/api/v1/admin/job-posting-audit-tasks/${encodeURIComponent(auditTaskId)}/logs?page=${page}&pageSize=${pageSize}`,
-    );
+    const detail = await jobAuditClient.logs(auditTaskId, page, pageSize);
 
     return mapJobPostingAuditLogForDisplay(auditTaskId, detail, { page, pageSize });
   },

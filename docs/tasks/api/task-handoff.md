@@ -14,10 +14,94 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
-| 当前任务 | API-MATERIAL-ACCESS-ROUTE-CLOSEOUT-01 / API-MATERIAL-ACCESS-GUARD-CLOSEOUT-01 / API-MATERIAL-ACCESS-HANDOFF-01 |
-| 任务状态 | 已完成材料访问 route policy/lookup closeout、401/403/404 guard 加固和 handoff；等待老梁合入 |
+| 当前任务 | API-MATERIAL-DIAGNOSTICS-CLOSEOUT-01 / API-MATERIAL-ACCESS-ERROR-SHAPE-CLOSEOUT-01 / API-MATERIAL-DIAGNOSTICS-HANDOFF-01 |
+| 任务状态 | 已完成 material access diagnostics closeout、401/403/404 错误 shape 补强和 handoff；等待老梁合入 |
 
-## 本轮交接：材料访问 Route Closeout 与 Guard 加固（2026-07-03）
+## 本轮交接：材料访问 Diagnostics Closeout 与错误 Shape 加固（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`refactor/api-material-diagnostics-closeout-20260703`
+- 基线：本地 `main=4e40c73`，已包含 `95d00dc merge: api material access route closeout` 及后续企业端集成
+
+公共底座判断：本轮继续处理文件材料安全访问与 health-safe diagnostics，属于 API foundation files/diagnostics seam。未修改 shared-kernel DTO/status/权限码；未改 Prisma schema/migration；未改三端页面；未接真实上传/OSS/密钥；未读取本机私有 env；未改变现有错误码名称。
+
+### 本轮改动
+
+Material diagnostics closeout：
+
+- 更新 `apps/api/src/modules/foundation/files/material-access.ts`
+  - `MaterialAccessDiagnostic` additive 增加 `lookupConfigured` 与 `lookupProvider`。
+  - 默认 diagnostics 明确表达 lookup/provider 均为 `unconfigured`，用于解释默认 route 仍返回 provider 未配置 403。
+  - diagnostics 继续不输出 `objectKey/bucket/signedUrl/secret/internalPath/storageRef/materialId`。
+- 更新 `apps/api/src/app.diagnostics.ts`
+  - `materialAccess.provider` health details additive 输出 `lookupConfigured=false`、`lookupProvider='unconfigured'`。
+  - 旧字段 `provider/safeUrlProviderConfigured/safeUrlProvider/controlledRouteConfigured/authorizationBoundary/returnsPrivateStorageFields/reason` 保持。
+
+Error shape closeout：
+
+- 更新 `apps/api/test/foundation-diagnostics-contract.test.ts`
+  - 锁住 material access diagnostics 的 lookup/provider configured/unconfigured shape。
+  - health/details 不泄露材料私有字段和 `materialId`。
+- 更新 `apps/api/test/rbac-session-seam-contract.test.ts`
+  - 补充默认 lookup miniapp 路径：已登录但 lookup/provider 未配置时仍为 403 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED`。
+  - 继续覆盖未登录 401、fake lookup missing 404、wrong audience 403。
+  - 错误 body 不泄露 `materialId`、内部存储字段、签名或 secret。
+- 更新 `apps/api/test/disability-certification-production-guard.test.ts`
+  - source guard 锁住 material access diagnostics 必须表达 lookup configured/unconfigured 状态。
+
+### 当前 P1/P2
+
+P0 阻断：未发现。
+
+P1：
+
+- `API-MATERIAL-ACCESS-AUTHZ-REAL-01`：把 `MaterialAccessLookupPort` 接入真实残疾证材料 repository，补平台审核人 data scope；当前默认 lookup 未配置时不判断存在性，继续走 provider 未配置 403。
+- `API-OSS-SAFE-URL-PROVIDER-REAL-01`：接真实 OSS safe URL provider，继续禁止 object key/bucket/signed URL/secret/internalPath/storageRef 出现在公开 DTO、route response、diagnostics 或错误 body。
+
+P2：
+
+- `API-MATERIAL-ACCESS-DIAGNOSTIC-ACTUAL-PROVIDER-01`：真实 lookup/provider 接入后，把 diagnostics 从 unconfigured 切为 configured，并补真实 provider smoke；仍不得输出材料 ID 或存储配置。
+- `API-FOUNDATION-AUDIT-LOG-SEAM-01`：材料访问审计事件进入 foundation audit-log。
+
+### 本轮验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本轮未触碰 shared-kernel 源码，故不跑 shared-kernel 三件套。
+
+### 风险与服务状态
+
+已知风险：
+
+- 默认 lookup/provider 仍未配置，合入后带 session 访问任意 materialId 继续返回 403 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED`；只有 fake/真实 lookup 明确不存在时才返回 404。
+- platform admin policy 当前只表达“有关联 auditTaskId 可进入后续 provider 阶段”，还没有真实 reviewer/data scope。
+- 真实 OSS/safe URL provider 未接，ownership 通过后仍应被 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED` 阻断。
+
+服务状态：
+
+- 本轮改 API runtime foundation files diagnostics/app diagnostics。老梁合入 main 后建议重启 API 3001，并验证：
+  - `GET http://127.0.0.1:3001/api/v1/health` HTTP 200。
+  - `diagnostics[].key='materialAccess.provider'` details 包含 `lookupConfigured=false`、`lookupProvider='unconfigured'`、`safeUrlProvider='unconfigured'`，且不含私有存储字段或 `materialId`。
+  - `GET /api/v1/materials/<materialId>/admin` 无 header 为 401；带 header 且默认 lookup/provider 未配置时为 403 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED`。
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `refactor/api-material-diagnostics-closeout-20260703` 且无未提交文件。
+
+## 上轮交接：材料访问 Route Closeout 与 Guard 加固（2026-07-03）
 
 ### 基线与边界
 
