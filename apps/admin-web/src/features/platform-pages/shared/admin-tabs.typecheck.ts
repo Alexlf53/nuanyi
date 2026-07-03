@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildAdminTabItems, renderAdminTabLabel, withAdminTabCounts, type AdminTabItem } from './admin-tabs';
+import {
+  buildAdminTabItems,
+  buildCountedAdminTabItems,
+  renderAdminTabLabel,
+  withAdminTabCounts,
+  type AdminTabItem,
+} from './admin-tabs';
 
 const sampleTabs: AdminTabItem[] = [
   { key: 'pending', label: '待审核', count: 2 },
@@ -8,6 +14,13 @@ const sampleTabs: AdminTabItem[] = [
 ] as const;
 
 const renderedItems = buildAdminTabItems(sampleTabs);
+const renderedCountedItems = buildCountedAdminTabItems(
+  [
+    { key: 'pending', label: '待审核' },
+    { key: 'all', label: '全部' },
+  ],
+  { pending: 2, all: 8 },
+);
 const countedTabs = withAdminTabCounts(
   [
     { key: 'pending', label: '待审核' },
@@ -18,6 +31,10 @@ const countedTabs = withAdminTabCounts(
 
 if (renderedItems.length !== sampleTabs.length) {
   throw new Error('Admin tabs must map every configured tab item.');
+}
+
+if (renderedCountedItems.length !== 2) {
+  throw new Error('Admin counted tab helper must map every configured tab item.');
 }
 
 if (!countedTabs.every((tab) => typeof tab.count === 'number')) {
@@ -45,6 +62,8 @@ const tabUsageFiles = [
   'src/features/platform-pages/settings/configs-page.tsx',
   'src/features/platform-pages/shared/filter-card.tsx',
   'src/features/platform-pages/shared/audit-review-footer.tsx',
+  'src/features/platform-pages/shared/admin-table-action-row.tsx',
+  'src/features/platform-pages/shared/admin-tabs.tsx',
 ] as const;
 
 const tabUsageSource = Object.fromEntries(
@@ -55,24 +74,30 @@ if (!tabUsageSource['src/features/platform-pages/audit/audit-page.tsx'].includes
   throw new Error('Company onboarding audit tabs must use AdminStatusTabs.');
 }
 
-if (!tabUsageSource['src/features/platform-pages/audit/job-audit-page.tsx'].includes('buildAdminTabItems')) {
-  throw new Error('Job audit tabs must use buildAdminTabItems.');
+if (!tabUsageSource['src/features/platform-pages/shared/admin-tabs.tsx'].includes('AdminTabCountLabel')) {
+  throw new Error('Admin tab count label must be centralized in AdminTabCountLabel.');
 }
 
-if (!tabUsageSource['src/features/platform-pages/audit/job-audit-page.tsx'].includes('withAdminTabCounts(jobAuditTabs, tabCounts)')) {
-  throw new Error('Job audit tabs must show counts for every tab through shared helper.');
-}
+[
+  ['job audit tabs', tabUsageSource['src/features/platform-pages/audit/job-audit-page.tsx'], 'jobAuditTabs'],
+  [
+    'disability certification audit tabs',
+    tabUsageSource['src/features/platform-pages/audit/disability-certification-audit-page.tsx'],
+    'disabilityCertificationAuditTabs',
+  ],
+  ['resume matching lead tabs', tabUsageSource['src/features/platform-pages/leads/leads-page.tsx'], 'leadStatusTabItems'],
+].forEach(([label, source, itemsToken]) => {
+  if (!source.includes(`buildCountedAdminTabItems(${itemsToken}, tabCounts)`)) {
+    throw new Error(`${label} must show counts through buildCountedAdminTabItems.`);
+  }
 
-if (!tabUsageSource['src/features/platform-pages/audit/disability-certification-audit-page.tsx'].includes('withAdminTabCounts(disabilityCertificationAuditTabs, tabCounts)')) {
-  throw new Error('Disability certification audit tabs must show counts for every tab through shared helper.');
-}
+  if (source.includes(`buildAdminTabItems(withAdminTabCounts(${itemsToken}, tabCounts))`)) {
+    throw new Error(`${label} must not inline counted tab helper composition.`);
+  }
+});
 
 if (!tabUsageSource['src/features/platform-pages/audit/disability-certification-audit-page.tsx'].includes('<AdminPageShell>')) {
   throw new Error('Disability certification audit page must use AdminPageShell so filter/list spacing matches other admin pages.');
-}
-
-if (!tabUsageSource['src/features/platform-pages/leads/leads-page.tsx'].includes('withAdminTabCounts(leadStatusTabItems, tabCounts)')) {
-  throw new Error('Resume matching lead tabs must show counts through shared helper.');
 }
 
 [
@@ -82,8 +107,8 @@ if (!tabUsageSource['src/features/platform-pages/leads/leads-page.tsx'].includes
 ].forEach((file) => {
   const source = tabUsageSource[file];
 
-  if (!source.includes('AdminTableActionRow')) {
-    throw new Error(`${file} must use shared AdminTableActionRow for table actions.`);
+  if (!source.includes('AdminTableActionRow') || !source.includes('AdminTableActionButton')) {
+    throw new Error(`${file} must use shared AdminTableActionRow and AdminTableActionButton for table actions.`);
   }
 
   if (source.includes(' icon={')) {
@@ -93,6 +118,23 @@ if (!tabUsageSource['src/features/platform-pages/leads/leads-page.tsx'].includes
 
 if (!tabUsageSource['src/features/platform-pages/risk/risk-page.tsx'].includes('buildAdminTabItems')) {
   throw new Error('Risk tabs must use buildAdminTabItems.');
+}
+
+[
+  'export function AdminTableActionRow',
+  'export function AdminTableActionButton',
+  'type="link"',
+  'loading={loading}',
+  'disabled={disabled}',
+  'danger={danger}',
+].forEach((token) => {
+  if (!tabUsageSource['src/features/platform-pages/shared/admin-table-action-row.tsx'].includes(token)) {
+    throw new Error(`Admin table action row/button shared component token is missing: ${token}.`);
+  }
+});
+
+if (tabUsageSource['src/features/platform-pages/shared/admin-table-action-row.tsx'].includes('icon=')) {
+  throw new Error('Admin table action button must not render icons.');
 }
 
 const globalCss = readFileSync(join(projectRoot, 'src/app/globals.css'), 'utf8');

@@ -3,10 +3,10 @@
 import { Button, Card, Drawer, Empty, Form, Input, Select, Space, Table, Tabs, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
-import { AdminTableActionRow } from '../shared/admin-table-action-row';
+import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { AuditReviewFooter } from '../shared/audit-review-footer';
-import { buildAdminTabItems, withAdminTabCounts, type AdminTabCountMap } from '../shared/admin-tabs';
+import { buildCountedAdminTabItems, type AdminTabCountMap } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
 import { SearchCard } from '../shared/filter-card';
 import { ReviewDetailSections } from '../shared/review-detail-display';
@@ -224,28 +224,26 @@ export function DisabilityCertificationAuditPage() {
 
         return (
           <AdminTableActionRow>
-            <Button type="link" onClick={() => void openDetail(row)}>
+            <AdminTableActionButton onClick={() => void openDetail(row)}>
               查看
-            </Button>
-            <Button type="link" onClick={() => void openLog(row)}>
+            </AdminTableActionButton>
+            <AdminTableActionButton onClick={() => void openLog(row)}>
               日志
-            </Button>
-            <Button
-              type="link"
+            </AdminTableActionButton>
+            <AdminTableActionButton
               disabled={actionState.disabled}
               loading={actionState.loading}
               onClick={() => void runReviewAction(row, 'approve')}
             >
               通过
-            </Button>
-            <Button
+            </AdminTableActionButton>
+            <AdminTableActionButton
               danger
-              type="link"
               disabled={actionState.disabled}
               onClick={() => void runReviewAction(row, 'reject')}
             >
               驳回
-            </Button>
+            </AdminTableActionButton>
           </AdminTableActionRow>
         );
       },
@@ -295,7 +293,7 @@ export function DisabilityCertificationAuditPage() {
         <div className="admin-list-toolbar">
           <Tabs
             activeKey={activeTabKey}
-            items={buildAdminTabItems(withAdminTabCounts(disabilityCertificationAuditTabs, tabCounts))}
+            items={buildCountedAdminTabItems(disabilityCertificationAuditTabs, tabCounts)}
             onChange={handleTabChange}
           />
         </div>

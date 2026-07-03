@@ -356,15 +356,15 @@ if (!leadPoolActionRendererSource.includes('disabled={isSubmitting}')) {
   throw new Error('Lead pool action renderer buttons must be disabled while an action is submitting.');
 }
 
-if (!leadPoolActionRendererSource.includes('AdminTableActionRow')) {
-  throw new Error('Lead pool action renderer must use the shared AdminTableActionRow.');
+if (!leadPoolActionRendererSource.includes('AdminTableActionRow') || !leadPoolActionRendererSource.includes('AdminTableActionButton')) {
+  throw new Error('Lead pool action renderer must use the shared AdminTableActionRow/AdminTableActionButton.');
 }
 
 if (leadPoolActionRendererSource.includes('icon={<') || leadPoolActionRendererSource.includes('@ant-design/icons')) {
   throw new Error('Lead pool table actions must not render icons.');
 }
 
-if (!leadPoolActionRendererSource.includes('key="complete" type="link" danger')) {
+if (!leadPoolActionRendererSource.includes('key="complete" danger')) {
   throw new Error('Lead pool complete action must keep a clear terminal-action visual style.');
 }
 
@@ -875,7 +875,7 @@ if (getSafeLeadPoolReadErrorMessage(new LeadPoolApiError('unauthorized raw detai
   '暂无简历匹配线索',
   "useState<LeadPoolStatus | 'all'>('all')",
   "useMemo<AdminTabCountMap<LeadPoolStatus | 'all'>>",
-  'withAdminTabCounts(leadStatusTabItems, tabCounts)',
+  'buildCountedAdminTabItems(leadStatusTabItems, tabCounts)',
   'handleStatusTabChange',
 ].forEach((requiredToken) => {
   if (!leadsPageSource.includes(requiredToken)) {
@@ -919,8 +919,11 @@ if (
   throw new Error('Resume matching lead filters must not stretch to oversized equal-width columns.');
 }
 
-if (leadsPageSource.includes('buildAdminTabItems(leadStatusTabItems)')) {
-  throw new Error('Resume matching lead status tabs must show counts through withAdminTabCounts.');
+if (
+  leadsPageSource.includes('buildAdminTabItems(leadStatusTabItems)') ||
+  leadsPageSource.includes('buildAdminTabItems(withAdminTabCounts(leadStatusTabItems, tabCounts))')
+) {
+  throw new Error('Resume matching lead status tabs must show counts through buildCountedAdminTabItems.');
 }
 
 if (leadsPageSource.indexOf('admin-lead-filter-grid') > leadsPageSource.indexOf('<Tabs')) {
