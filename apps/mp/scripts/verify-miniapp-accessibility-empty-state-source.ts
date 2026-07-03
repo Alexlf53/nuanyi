@@ -76,7 +76,8 @@ assert.match(recordsPageSource, /不会展示平台线索处理状态/, 'records
 assert.match(recordNoticeSource, /lines/, 'record notice component must render caller-provided explanatory lines');
 assert.match(recordCardSource, /statusView\.description/, 'record cards must render status text beyond badge color');
 
-assert.match(jobDetailSource, /职位信息暂不可用[\s\S]*当前网络无法访问职位 API/, 'job detail must keep Chinese unavailable state explanation');
+assert.match(jobDetailSource, /正在加载职位信息，请稍候。/, 'job detail loading copy must be user-facing instead of engineering-facing');
+assert.match(jobDetailSource, /职位信息暂不可用[\s\S]*当前网络暂时不可用/, 'job detail must keep Chinese unavailable state explanation');
 assert.match(resumePageSource, /简历暂不可用[\s\S]*当前网络或登录态无法读取简历/, 'resume page must keep Chinese unavailable state explanation');
 assert.match(messagesPageSource, /正在同步面试通知/, 'messages page must keep Chinese loading copy');
 assert.match(messageAdapterSource, /真实消息 API 尚未接入[\s\S]*面试通知暂时没有同步成功/, 'message adapter must keep API boundary and fallback copy');
@@ -89,6 +90,7 @@ assert.match(jobHomeFiltersSource, /aria-label="新增求职期望"[\s\S]*aria-l
 assert.match(jobListSectionSource, /RuntimeState/, 'job list section must render runtime state component');
 
 assert.doesNotMatch(pageComponentSource, /uni\.request|\/api\/v1/, 'pages and components must not request or compose real API paths directly');
+assert.doesNotMatch(pageComponentSource, /请求职位 API|无法访问职位 API|待 API 接入|API 完整接入/, 'pages and components must not expose engineering API wording to users');
 assert.doesNotMatch(pageComponentSource, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'miniapp UI must not expose platform lead pool states');
 assert.doesNotMatch(pageComponentSource, /no_show|爽约|已爽约/, 'miniapp UI must not expose no-show wording');
 assert.doesNotMatch(

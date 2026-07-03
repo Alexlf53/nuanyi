@@ -87,11 +87,11 @@ onLoad((query) => {
 });
 
 function showPendingToast(label: string) {
-  uni.showToast({ title: `${label}编辑待 API 接入`, icon: 'none' });
+  uni.showToast({ title: `${label}编辑能力正在接入`, icon: 'none' });
 }
 
 function handleSave() {
-  uni.showToast({ title: '保存待简历编辑 API 完整接入', icon: 'none' });
+  uni.showToast({ title: '保存能力正在接入', icon: 'none' });
   setTimeout(() => {
     uni.navigateBack();
   }, 600);

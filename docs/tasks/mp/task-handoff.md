@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `fix/mp-disability-certification-production-readiness-20260703` |
-| 当前主线 | 残疾人认证生产化前巡检 / 最终预览 smoke / 我的页记录页可访问性 CR |
-| 当前任务 | `MP-DISABILITY-CERTIFICATION-PRODUCTION-READINESS-01` + `MP-FINAL-PREVIEW-SMOKE-02` + `MP-MINE-RECORDS-ACCESSIBILITY-CR-01` |
-| 任务状态 | 已完成：从最新本地 `main` 新建分支，没有在 `fix/mp-final-acceptance-smoke-20260703` 上继续叠代码；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；已小修残疾人认证运行时文案，去掉“API 契约/接口契约/DTO/错误码/正式登录态”等工程词，改为“平台返回/后续能力/账号登录同步/异常提示优化”；已增强认证生产化 guard，继续锁 API 失败中文降级、材料上传未接入不伪成功、敏感字段隔离、`not_submitted` 只做 view state；我的页/记录页/认证页 CR 暂未发现需大改视觉问题，P1/P2 债务已记录；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `fix/mp-final-ux-debt-register-20260703` |
+| 当前主线 | 最终 UX CR / 组件化债务登记 / 最终预览 smoke |
+| 当前任务 | `MP-FINAL-UX-CR-01` + `MP-COMPONENTIZATION-DEBT-REGISTER-01` + `MP-FINAL-PREVIEW-SMOKE-03` |
+| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；已巡查职位、记录、我的、简历编辑、残疾证认证页面，先小修职位/记录/投递详情/简历编辑里用户可见的工程词；已增强 guard，禁止页面/组件回退到“请求职位 API/无法访问职位 API/待 API 接入/API 完整接入”等用户不可理解文案；组件化复用债务已登记；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,125 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-FINAL-UX-CR-01 / MP-COMPONENTIZATION-DEBT-REGISTER-01 / MP-FINAL-PREVIEW-SMOKE-03
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `fix/mp-final-ux-debt-register-20260703`，做小程序最终 UX 严格 CR、组件化债务登记，以及最终预览 smoke。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖。
+3. 不新增状态枚举，不接材料上传，不伪造上传成功/提交成功/认证成功。
+4. 页面不得直接请求 API 或拼 `/api/v1`。
+5. 不展示平台线索池状态，不出现 `no_show/爽约/已爽约`。
+
+### 2. 实际改动
+
+1. `apps/mp/src/pages/jobs/detail.vue`
+   - 将 loading 文案从“正在请求职位 API，请稍候。”改为“正在加载职位信息，请稍候。”。
+   - 将不可用文案从“当前网络无法访问职位 API”改为“当前网络暂时不可用”，避免用户看到工程词。
+2. `apps/mp/src/pages/jobs/index.vue`、`apps/mp/src/pages/jobs/job-view.ts`
+   - 将职位列表重试和排序占位 toast 改为“正在重新加载职位”“排序能力正在接入”。
+3. `apps/mp/src/pages/records/index.vue`
+   - 将日期筛选 toast 改为“日期筛选能力正在接入”。
+4. `apps/mp/src/pages/applications/detail.vue`
+   - 将简历快照占位 toast 改为“简历快照能力正在接入”。
+5. `apps/mp/src/pages/resume/edit.vue`
+   - 将字段编辑/保存占位 toast 改为“编辑能力正在接入”“保存能力正在接入”。
+   - 保持现有简历编辑页底部保存栏 safe-area 和内容底部 padding，不扩大重构。
+6. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+   - 更新职位详情 loading/error 中文文案检查。
+   - 新增页面/组件不得暴露 `请求职位 API/无法访问职位 API/待 API 接入/API 完整接入` 的 guard。
+7. `apps/mp/scripts/verify-miniapp-resume-edit-ux-source.ts`
+   - 新增简历编辑占位 toast 用户可读文案 guard。
+   - 禁止简历页回退到 `待 API 接入/API 完整接入` 用户可见工程词。
+
+CR 结论：
+
+1. 职位详情固定底部投递按钮已有 safe-area 和内容底部留白；本轮只修 loading/error 工程词。
+2. 简历编辑页 section-driven 结构、底部固定保存栏、内容底部 padding 仍符合前序冻结；本轮只修未接入能力 toast。
+3. 记录页 loading/empty/error 文案稳定，日期筛选 toast 已去工程词；`全部` tab 暂仍聚合投递和浏览记录，是否加入面试记录继续保留 P2 产品债务。
+4. 我的页普通/大字模式、残疾证认证页生产化文案暂未发现适合本刀的小修；材料上传 seam 仍不得提交空材料。
+
+### 3. 组件化债务登记
+
+P1：
+
+1. `BottomActionBar`
+   - 目标：统一职位详情、简历编辑、后续表单页的 fixed/safe-area/action spacing。
+   - 验收：底部按钮不遮挡内容；普通/大字模式按钮一行稳定；`verify-miniapp-resume-edit-ux-source`、lint、typecheck、build:mp-weixin 通过。
+2. `EmptyState` / `RuntimeState` 收口
+   - 目标：统一职位、记录、认证、消息等 loading/empty/error 的标题、说明、操作按钮。
+   - 验收：全部空态/错误态中文可理解；不出现工程词；`verify-miniapp-accessibility-empty-state-source` 通过。
+3. `SafeMaterialPreview`
+   - 目标：为残疾证材料真实上传后的安全展示预留组件，只展示 `fileName/mimeType/fileSize/uploadedAt` 等候选人可见字段。
+   - 验收：不展示 object key、signed URL、secret、内部路径；`verify-miniapp-disability-cert-entry-source` 通过。
+
+P2：
+
+1. `RecordStatusSection`
+   - 目标：统一投递记录、投递详情、面试区块的候选人侧状态标题、说明、操作区。
+   - 验收：不展示平台线索池状态；不出现 `no_show/爽约/已爽约`；application/interview source guard 通过。
+2. `ProfileInfoCard`
+   - 目标：收口我的页普通模式和大字模式账号/认证入口卡片展示，减少双模式重复。
+   - 验收：普通/大字模式顺序一致、触控区稳定、badge 可换行；accessibility guard 通过。
+3. `StatusBadge`
+   - 目标：扩展统一 tone、长文本换行和可读状态说明策略。
+   - 验收：状态不只靠颜色表达；大字模式不挤压。
+4. 认证 mapper/fixture 文案去重
+   - 目标：减少 pending material、后续能力、认证状态说明在 fixture/mapper 中重复维护。
+   - 验收：仍保持 adapter 边界；页面不硬编码 API 状态；disability/source guard 通过。
+
+### 4. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 12:06:25 CST
+```
+
+### 5. 风险和后续
+
+P0 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P1：真实材料上传能力仍未接入；当前残疾证认证提交 seam 必须有真实候选人材料后才允许请求 submissions。
+2. P1：建议下一轮优先抽 `BottomActionBar` 和 `EmptyState/RuntimeState`，否则固定底部按钮和空态文案仍靠 guard 分散约束。
+3. P2：记录页 `全部` tab 当前聚合投递和浏览记录，未混入面试记录；如产品需要“全部记录含面试”，需另起需求明确排序、去重和跳转规则。
 
 ## MP-DISABILITY-CERTIFICATION-PRODUCTION-READINESS-01 / MP-FINAL-PREVIEW-SMOKE-02 / MP-MINE-RECORDS-ACCESSIBILITY-CR-01
 

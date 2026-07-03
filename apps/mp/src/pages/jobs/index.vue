@@ -30,13 +30,13 @@ function openJob(jobId: string) {
 
 function handleRuntimeAction() {
   if (runtimeState.value === 'empty') {
-    showMockToast('筛选联动待 API 参数接入');
+    showMockToast('筛选联动能力正在接入');
     return;
   }
 
   if (runtimeState.value === 'error') {
     showLoading();
-    showMockToast('正在重新请求职位 API');
+    showMockToast('正在重新加载职位');
   }
 }
 </script>

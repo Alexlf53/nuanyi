@@ -28,7 +28,9 @@ assert.match(resumeEditSource, /padding:[^;]*calc\(144rpx \+ env\(safe-area-inse
 assert.match(resumeEditSource, /resume-edit-page__save[\s\S]*width:\s*100%[\s\S]*line-height:\s*88rpx/, 'resume edit save action must stay in a stable full-width one-row layout');
 assert.match(resumeEditSource, /公司名称[\s\S]*所在行业[\s\S]*在职时间[\s\S]*职位名称[\s\S]*工作内容/, 'work experience editor must keep the MVP add/edit field list');
 assert.match(resumeEditSource, /手机号只有在你主动与企业交换时[\s\S]*微信号只有在你主动与企业交换时/, 'personal info editor must keep privacy helper copy');
+assert.match(resumeEditSource, /编辑能力正在接入[\s\S]*保存能力正在接入/, 'resume edit pending toasts must use user-facing wording');
 assert.doesNotMatch(`${resumePageSource}\n${resumeEditSource}`, /uni\.request|\/api\/v1/, 'resume pages must not call or compose API paths directly');
+assert.doesNotMatch(`${resumePageSource}\n${resumeEditSource}`, /待 API 接入|API 完整接入/, 'resume pages must not expose engineering API wording to users');
 assert.doesNotMatch(`${resumePageSource}\n${resumeEditSource}`, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'resume pages must not expose platform lead pool states');
 assert.doesNotMatch(`${resumePageSource}\n${resumeEditSource}`, /no_show|爽约|已爽约/, 'resume pages must not expose no-show wording');
 
