@@ -33,6 +33,18 @@ const disabilityCertificationAuditAdapterSource = readFileSync(
   new URL('../audit/disability-certification-audit-api.ts', import.meta.url),
   'utf8',
 );
+const disabilityCertificationAuditClientSource = readFileSync(
+  new URL('../audit/disability-certification-audit-client.ts', import.meta.url),
+  'utf8',
+);
+const disabilityCertificationAuditMapperSource = readFileSync(
+  new URL('../audit/disability-certification-audit-mapper.ts', import.meta.url),
+  'utf8',
+);
+const disabilityCertificationAuditFixtureSource = readFileSync(
+  new URL('../audit/disability-certification-audit-fixture.ts', import.meta.url),
+  'utf8',
+);
 const auditReviewFooterSource = readFileSync(
   new URL('./audit-review-footer.tsx', import.meta.url),
   'utf8',
@@ -149,10 +161,20 @@ if (auditReviewFooterSource.includes('icon=')) {
 ].forEach((forbiddenToken) => {
   if (
     disabilityCertificationAuditPageSource.includes(forbiddenToken) ||
-    adminSafeMaterialPreviewSource.includes(forbiddenToken) ||
-    disabilityCertificationAuditAdapterSource.includes(forbiddenToken)
+    adminSafeMaterialPreviewSource.includes(forbiddenToken)
   ) {
     throw new Error(`Disability certification audit shell must keep page/API boundary and safe material display: ${forbiddenToken}`);
+  }
+});
+
+[
+  ['client', disabilityCertificationAuditClientSource, 'requestJson'],
+  ['mapper', disabilityCertificationAuditMapperSource, 'mapDetailForDisplay'],
+  ['fixture', disabilityCertificationAuditFixtureSource, 'devFallbackDisabilityCertificationAuditReadApi'],
+  ['facade', disabilityCertificationAuditAdapterSource, 'withExplicitDevFallback'],
+].forEach(([boundary, source, requiredToken]) => {
+  if (!source.includes(requiredToken)) {
+    throw new Error(`Disability certification audit adapter split boundary is missing ${requiredToken} in ${boundary}.`);
   }
 });
 

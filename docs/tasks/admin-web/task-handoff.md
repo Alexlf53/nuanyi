@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 14:40 CST
+更新日期：2026-07-03 15:56 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,84 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端组件化小分支：三审核页一致性收口 |
-| 当前任务 | ADMIN-AUDIT-PAGE-CONSISTENCY-01 / ADMIN-AUDIT-CONSISTENCY-GUARD-01 / ADMIN-AUDIT-CONSISTENCY-HANDOFF-01 |
-| 任务状态 | 已提交 `85f2f95`，worktree clean，等待老梁合入 main |
+| 当前主线 | 平台端残疾证审核 adapter 拆分收口 |
+| 当前任务 | ADMIN-DISABILITY-AUDIT-ADAPTER-SPLIT-01 |
+| 任务状态 | 已完成代码、guard、handoff 和验证，待提交 |
+
+## ADMIN-DISABILITY-AUDIT-ADAPTER-SPLIT-01
+
+任务：拆分残疾证审核 adapter 大文件，移除本地 shared-kernel DTO 镜像，收口 dev fallback 边界。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序或真实接口契约。
+
+本轮改动：
+
+1. Adapter 拆分：
+   - facade：`apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-api.ts`，从约 825 行降到 188 行，只保留对外导出、query path、read facade、review facade 和显式 dev fallback 开关。
+   - shared 类型边界：`disability-certification-audit-types.ts`，直接 import/re-export `@nuanyi/shared-kernel` 已导出的残疾证审核 DTO，不再本地镜像 `DisabilityCertificationAuditListItemDto/DetailDto/LogsDto/StatusHistoryDto/ListResponseDto/ActionResultDto`。
+   - API client：`disability-certification-audit-client.ts`，集中 `requestJson`、真实 API endpoint、review request init 和 `DisabilityCertificationAuditApiError`。
+   - mapper：`disability-certification-audit-mapper.ts`，集中状态映射、列表/详情/日志/statusCounts 映射和材料安全元数据格式化。
+   - policy/meta：`disability-certification-audit-policy.ts`，集中 tab/status/action policy、tab count helper、表格 scroll 和残疾类别/等级筛选 options。
+   - dev fixture：`disability-certification-audit-fixture.ts`，仅作为 read-only dev fallback fixture；不包含 `fetch/requestJson`，不提供 approve/reject mock success。
+2. Fallback 收口：
+   - 默认验收和 production 不再静默 fallback 到 mock。
+   - 仅当 `NODE_ENV !== 'production'` 且 `NEXT_PUBLIC_ADMIN_DISABILITY_AUDIT_DEV_FALLBACK === 'true'` 时，列表/详情/日志读取允许使用 dev fixture。
+   - 通过/驳回动作继续只走真实 review API client，失败时抛出真实错误，不伪造审核成功。
+3. Guard：
+   - `disability-certification-audit.typecheck.ts` 改为读取 facade/types/client/mapper/policy/fixture 多文件，守住 DTO import、拆分边界、显式 fallback env、写动作不 fallback、页面不直连 API、材料敏感字段不进 UI。
+   - `admin-acceptance-guard.typecheck.ts` 和 `audit-shell-componentization-boundary.typecheck.ts` 同步改为识别拆分后的 client/mapper/fixture/facade，避免继续要求单文件大杂烩。
+   - 继续守住 `SearchCard`、`AuditReviewFooter`、`AdminTableActionButton`、`AdminTabCountLabel`、`AdminSafeMaterialPreview` 不回退。
+
+改动文件：
+
+1. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-api.ts`
+2. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-types.ts`
+3. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-client.ts`
+4. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-mapper.ts`
+5. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-policy.ts`
+6. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-fixture.ts`
+7. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit.typecheck.ts`
+8. `apps/admin-web/src/features/platform-pages/shared/admin-acceptance-guard.typecheck.ts`
+9. `apps/admin-web/src/features/platform-pages/shared/audit-shell-componentization-boundary.typecheck.ts`
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/shared-kernel build
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `shared-kernel build`：通过。
+2. `admin-web typecheck`：通过。说明：本 worktree 的 Next 16 `.next/types/validator.ts` 生成缓存曾在裸 `tsc --noEmit` 下误报 layout route constraint；已按单文件方式移除该明确生成文件后重跑通过，`next build` 会重新生成并自身通过 TypeScript。
+3. `admin-web lint`：通过。
+4. `admin-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和 guard，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`52214`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. `/dashboard` HTTP 200：通过。
+7. `/audit/disability-certifications` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/audit/job-postings` HTTP 200：通过。
+10. `/leads` HTTP 200：通过。
+11. `/settings/configs` HTTP 200：通过。
+
+风险/说明：
+
+1. dev fallback 仅用于本地显式开关兜底读取，不作为默认验收数据源；生产和默认路径会暴露真实 API 错误。
+2. fixture 只读，不提供审核动作 mock；通过/驳回失败不会伪成功。
+3. 残疾类别/等级 options 仍是前端当前已有筛选字典，后续如 API/shared-kernel 提供统一字典，应迁移到公共底座字典源。
+4. 本轮不接真实材料下载，不扩 DTO，不改 API payload。
+
+Git 状态：本轮改动待提交。
 
 ## ADMIN-AUDIT-PAGE-CONSISTENCY-01 / ADMIN-AUDIT-CONSISTENCY-GUARD-01 / ADMIN-AUDIT-CONSISTENCY-HANDOFF-01
 

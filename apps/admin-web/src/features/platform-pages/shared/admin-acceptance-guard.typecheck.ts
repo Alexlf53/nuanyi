@@ -40,6 +40,22 @@ const disabilityCertificationAuditAdapterSource = readFileSync(
   new URL('../audit/disability-certification-audit-api.ts', import.meta.url),
   'utf8',
 );
+const disabilityCertificationAuditTypesSource = readFileSync(
+  new URL('../audit/disability-certification-audit-types.ts', import.meta.url),
+  'utf8',
+);
+const disabilityCertificationAuditClientSource = readFileSync(
+  new URL('../audit/disability-certification-audit-client.ts', import.meta.url),
+  'utf8',
+);
+const disabilityCertificationAuditMapperSource = readFileSync(
+  new URL('../audit/disability-certification-audit-mapper.ts', import.meta.url),
+  'utf8',
+);
+const disabilityCertificationAuditFixtureSource = readFileSync(
+  new URL('../audit/disability-certification-audit-fixture.ts', import.meta.url),
+  'utf8',
+);
 
 function assertSharedTableActionRows(label: string, source: string) {
   const actionRows = Array.from(source.matchAll(/<AdminTableActionRow>[\s\S]*?<\/AdminTableActionRow>/g));
@@ -262,14 +278,25 @@ if (DISABILITY_CERTIFICATION_AUDIT_SOURCE !== 'api') {
 });
 
 [
-  'DisabilityCertificationAuditListItemDto',
-  'DisabilityCertificationAuditDetailDto',
-  'DisabilityCertificationAuditLogsDto',
-  'DisabilityCertificationAuditStatusHistoryDto',
-  "process.env.NODE_ENV !== 'production'",
-].forEach((requiredToken) => {
-  if (!disabilityCertificationAuditAdapterSource.includes(requiredToken)) {
-    throw new Error(`Acceptance guard: disability certification adapter token is missing: ${requiredToken}`);
+  ['types', disabilityCertificationAuditTypesSource, "from '@nuanyi/shared-kernel'"],
+  ['client', disabilityCertificationAuditClientSource, 'requestJson'],
+  ['mapper', disabilityCertificationAuditMapperSource, 'mapListItemForDisplay'],
+  ['fixture', disabilityCertificationAuditFixtureSource, 'devFallbackDisabilityCertificationAuditReadApi'],
+  ['facade', disabilityCertificationAuditAdapterSource, "process.env.NODE_ENV !== 'production'"],
+  ['facade', disabilityCertificationAuditAdapterSource, "NEXT_PUBLIC_ADMIN_DISABILITY_AUDIT_DEV_FALLBACK === 'true'"],
+].forEach(([boundary, source, requiredToken]) => {
+  if (!source.includes(requiredToken)) {
+    throw new Error(`Acceptance guard: disability certification split adapter token is missing ${requiredToken} in ${boundary}.`);
+  }
+});
+
+[
+  'requestJson',
+  'fetch(',
+  'review(certificationId',
+].forEach((forbiddenToken) => {
+  if (disabilityCertificationAuditFixtureSource.includes(forbiddenToken)) {
+    throw new Error(`Acceptance guard: disability certification dev fixture must not absorb API/action code: ${forbiddenToken}`);
   }
 });
 
