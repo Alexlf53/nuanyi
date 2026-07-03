@@ -1,4 +1,4 @@
-import { adminMenuRouteItems, adminRouteMeta } from './admin-shell';
+import { adminMenuRouteItems, adminRouteMeta, getActiveRoute } from './admin-shell';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -123,3 +123,18 @@ routesWithClickableParent.forEach((route) => {
     throw new Error(`Admin breadcrumb parent must be clickable for ${route}`);
   }
 });
+
+const companyOnboardingDetailRoute = getActiveRoute('/audit/company-onboarding/audit-company-1');
+const companyOnboardingDetailChain = companyOnboardingDetailRoute.breadcrumb.map((item) => item.title);
+
+if (companyOnboardingDetailChain.join('/') !== '审核中心/企业入驻审核/审核详情') {
+  throw new Error(`Company onboarding detail breadcrumb must keep section/list/detail path: ${companyOnboardingDetailChain.join(' / ')}`);
+}
+
+if (companyOnboardingDetailRoute.breadcrumb[0]?.path !== '/audit') {
+  throw new Error('Company onboarding detail breadcrumb first segment must link back to the audit section.');
+}
+
+if (companyOnboardingDetailRoute.breadcrumb[1]?.path !== '/audit/company-onboarding') {
+  throw new Error('Company onboarding detail breadcrumb second segment must link back to the audit list.');
+}

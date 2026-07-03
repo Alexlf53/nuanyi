@@ -1,10 +1,11 @@
 'use client';
 
 import { ExportOutlined, FilterOutlined, SafetyCertificateOutlined, SearchOutlined } from '@ant-design/icons';
-import { Badge, Button, Card, Col, Form, Input, Row, Select, Space, Table, Tabs, Tag, Typography } from 'antd';
+import { Button, Card, Col, Form, Input, Row, Select, Space, Table, Tabs, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useMemo, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminTableActionRow } from '../shared/admin-table-action-row';
 import { buildAdminTabItems } from '../shared/admin-tabs';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
@@ -23,14 +24,8 @@ type RiskRow = {
 
 type RiskTabKey = 'all' | 'company' | 'job' | 'permission';
 
-// 风险等级和处理状态仅为展示型 mock；正式风控结论和状态枚举必须走公共底座。
-const riskRows: RiskRow[] = [
-  { key: 'r-1', target: '云舟科技', scene: '企业资质', trigger: '联系人与证照信息不一致', level: '高', owner: '风控一组', status: '待复核' },
-  { key: 'r-2', target: '客服主管职位', scene: '职位审核', trigger: '薪资描述缺少结算周期', level: '中', owner: '内容审核', status: '待处理' },
-  { key: 'r-3', target: '投递线索 L-2048', scene: '线索跟进', trigger: '短时间重复投递', level: '中', owner: '运营客服', status: '观察中' },
-  { key: 'r-4', target: '惠通人力', scene: '企业资质', trigger: '授权书即将过期', level: '低', owner: '审核二组', status: '提醒中' },
-  { key: 'r-5', target: '系统配置', scene: '权限调整', trigger: '高权限角色变更', level: '高', owner: '平台管理员', status: '需确认' },
-];
+// 风控能力后续接入前不伪造验收数据；正式风险结论、等级和状态枚举必须走公共底座/API。
+const riskRows: RiskRow[] = [];
 
 const riskColumns: ColumnsType<RiskRow> = [
   {
@@ -53,12 +48,18 @@ const riskColumns: ColumnsType<RiskRow> = [
   {
     title: '状态',
     dataIndex: 'status',
-    render: (status) => <Badge status="warning" text={status} />,
+    render: (status) => <Text>{status}</Text>,
   },
   {
     title: '操作',
     key: 'action',
-    render: () => <Space><Button type="link">查看</Button><Button type="link">复核</Button></Space>,
+    render: () => (
+      <AdminTableActionRow>
+        <Button type="link" disabled>
+          查看
+        </Button>
+      </AdminTableActionRow>
+    ),
   },
 ];
 
@@ -103,6 +104,15 @@ export function RiskPage() {
         <Button icon={<ExportOutlined />}>导出事件</Button>
         <Button type="primary" icon={<SafetyCertificateOutlined />}>规则配置</Button>
       </Space>
+      <InfoPanel
+        title="风控能力后续接入"
+        icon={<SafetyCertificateOutlined />}
+        items={[
+          { key: 'risk-empty-a', title: '当前状态', detail: '风控中心仅保留页面结构和筛选入口，暂不代表真实风险复核数据。', tag: <Tag color="gold">待接入</Tag> },
+          { key: 'risk-empty-b', title: '流程边界', detail: '风控结论不会反向写入企业入驻主状态机。', tag: <Tag color="blue">独立模块</Tag> },
+          { key: 'risk-empty-c', title: '后续来源', detail: '真实风险事件、等级、处置记录需等待公共底座/API 契约。', tag: <Tag>契约</Tag> },
+        ]}
+      />
       <Tabs
         activeKey={activeTabKey}
         items={buildAdminTabItems(tabItems)}
@@ -121,7 +131,13 @@ export function RiskPage() {
       <Row gutter={[16, 16]} className="admin-page-fill">
         <Col xs={24} xl={17}>
           <Card title="风险事件" className="admin-fill-card">
-            <Table columns={riskColumns} dataSource={visibleRows} pagination={false} size="middle" />
+            <Table
+              columns={riskColumns}
+              dataSource={visibleRows}
+              locale={{ emptyText: '风控能力后续接入，当前暂无真实风险事件' }}
+              pagination={false}
+              size="middle"
+            />
           </Card>
         </Col>
         <Col xs={24} xl={7}>

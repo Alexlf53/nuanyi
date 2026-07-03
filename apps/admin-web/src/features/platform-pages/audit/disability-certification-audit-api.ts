@@ -34,6 +34,8 @@ export type DisabilityCertificationAuditDetail = DisabilityCertificationAuditRow
 export type DisabilityCertificationAuditListQuery = {
   keyword?: string;
   status?: DisabilityCertificationAuditTabKey;
+  disabilityCategory?: string;
+  disabilityLevel?: string;
   dateRange?: [string, string] | null;
 };
 
@@ -191,6 +193,15 @@ const pendingDisabilityCertificationAuditFixtureDetails: DisabilityCertification
   },
 ];
 
+function buildFilterOptions(field: 'disabilityCategory' | 'disabilityLevel') {
+  return Array.from(new Set(pendingDisabilityCertificationAuditFixtureDetails.map((detail) => detail[field])))
+    .filter(Boolean)
+    .map((value) => ({ label: value, value }));
+}
+
+export const disabilityCertificationCategoryFilterOptions = buildFilterOptions('disabilityCategory');
+export const disabilityCertificationLevelFilterOptions = buildFilterOptions('disabilityLevel');
+
 function includesKeyword(values: string[], keyword?: string) {
   const normalizedKeyword = keyword?.trim().toLowerCase();
 
@@ -270,6 +281,8 @@ export const disabilityCertificationAuditApi: DisabilityCertificationAuditAdapte
           query.keyword,
         ) &&
         (getStatusByTab(query.status) === null || detail.status === getStatusByTab(query.status)) &&
+        (!query.disabilityCategory || detail.disabilityCategory === query.disabilityCategory) &&
+        (!query.disabilityLevel || detail.disabilityLevel === query.disabilityLevel) &&
         inDateRange(detail.submittedAt, query.dateRange),
       )
       .map(toRow);

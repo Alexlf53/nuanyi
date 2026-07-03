@@ -6,6 +6,8 @@ import {
   DISABILITY_CERTIFICATION_AUDIT_SOURCE,
   disabilityCertificationAuditApi,
   disabilityCertificationAuditTabs,
+  disabilityCertificationCategoryFilterOptions,
+  disabilityCertificationLevelFilterOptions,
   getDisabilityCertificationReviewActionState,
   getSafeDisabilityCertificationAuditErrorMessage,
   isPendingDisabilityCertificationAuditStatus,
@@ -226,6 +228,30 @@ if (pageSource.includes('Form.Item label="审核状态"') || pageSource.includes
   throw new Error('Disability certification audit filter must not duplicate status because tabs own status filtering.');
 }
 
+[
+  'label="残疾类别"',
+  'name="disabilityCategory"',
+  'disabilityCertificationCategoryFilterOptions',
+  'label="残疾等级"',
+  'name="disabilityLevel"',
+  'disabilityCertificationLevelFilterOptions',
+].forEach((requiredToken) => {
+  if (!pageSource.includes(requiredToken)) {
+    throw new Error(`Disability certification audit filters must keep category/level dropdown: ${requiredToken}`);
+  }
+});
+
+[
+  'disabilityCategory?: string',
+  'disabilityLevel?: string',
+  'detail.disabilityCategory === query.disabilityCategory',
+  'detail.disabilityLevel === query.disabilityLevel',
+].forEach((requiredToken) => {
+  if (!adapterSource.includes(requiredToken)) {
+    throw new Error(`Disability certification adapter must own category/level filtering: ${requiredToken}`);
+  }
+});
+
 if (pageSource.includes('残疾人认证审核')) {
   throw new Error('Disability certification page copy must use 残疾证审核 instead of 残疾人认证审核.');
 }
@@ -252,6 +278,20 @@ if (!pageSource.includes('admin-detail-footer')) {
 const rows = await disabilityCertificationAuditApi.list({ status: 'pending' });
 if (!rows.length || !rows.every((row) => row.status === 'pending_review')) {
   throw new Error('Disability certification pending tab must filter pending review fixture rows.');
+}
+
+if (!disabilityCertificationCategoryFilterOptions.length || !disabilityCertificationLevelFilterOptions.length) {
+  throw new Error('Disability certification category/level filters must expose dropdown options from adapter data.');
+}
+
+const physicalRows = await disabilityCertificationAuditApi.list({ status: 'all', disabilityCategory: '肢体残疾' });
+if (!physicalRows.length || !physicalRows.every((row) => row.disabilityCategory === '肢体残疾')) {
+  throw new Error('Disability certification category dropdown must filter rows through adapter query.');
+}
+
+const levelThreeRows = await disabilityCertificationAuditApi.list({ status: 'all', disabilityLevel: '三级' });
+if (!levelThreeRows.length || !levelThreeRows.every((row) => row.disabilityLevel === '三级')) {
+  throw new Error('Disability certification level dropdown must filter rows through adapter query.');
 }
 
 const approvedRows = await disabilityCertificationAuditApi.list({ status: 'approved' });

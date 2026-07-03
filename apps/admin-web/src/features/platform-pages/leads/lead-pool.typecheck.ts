@@ -356,6 +356,18 @@ if (!leadPoolActionRendererSource.includes('disabled={isSubmitting}')) {
   throw new Error('Lead pool action renderer buttons must be disabled while an action is submitting.');
 }
 
+if (!leadPoolActionRendererSource.includes('AdminTableActionRow')) {
+  throw new Error('Lead pool action renderer must use the shared AdminTableActionRow.');
+}
+
+if (leadPoolActionRendererSource.includes('icon={<') || leadPoolActionRendererSource.includes('@ant-design/icons')) {
+  throw new Error('Lead pool table actions must not render icons.');
+}
+
+if (!leadPoolActionRendererSource.includes('key="complete" type="link" danger')) {
+  throw new Error('Lead pool complete action must keep a clear terminal-action visual style.');
+}
+
 [
   'leadPoolApi.assign',
   'leadPoolApi.followup',

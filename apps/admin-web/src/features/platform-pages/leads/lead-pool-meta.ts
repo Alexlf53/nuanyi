@@ -37,9 +37,9 @@ export const leadStatusBadgeMetaMap: Record<LeadPoolStatus, AdminStatusBadgeMeta
     description: 'MVP 简历匹配线索主状态：客服已录入跟进内容，可继续追加跟进。',
   },
   completed: {
-    label: '已完单',
+    label: '已完结',
     tone: 'success',
-    description: 'MVP 简历匹配线索主状态：线索已完单，完单原因单独存储。',
+    description: 'MVP 简历匹配线索主状态：线索已完结，完单原因单独存储。',
   },
 };
 

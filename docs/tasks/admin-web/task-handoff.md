@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 11:05 CST
+更新日期：2026-07-03 12:28 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,182 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端审核页验收一致性 |
-| 当前任务 | `ADMIN-AUDIT-PAGES-ACCEPTANCE-CONSISTENCY-02` |
-| 任务状态 | 已修复三类审核页筛选 label/分区间距一致性，待验证和提交 |
+| 当前主线 | 平台端线索/风控/系统设置验收收口 |
+| 当前任务 | ADMIN-LEAD-POOL-ACCEPTANCE-POLISH-02 / ADMIN-RISK-PAGES-EMPTY-STATE-AND-GUARD-01 / ADMIN-SETTINGS-PAGES-ACCEPTANCE-01 |
+| 任务状态 | 已完成代码与 guard，验证通过并重启 3003，待提交 |
+
+## ADMIN-LEAD-POOL-ACCEPTANCE-POLISH-02 / ADMIN-RISK-PAGES-EMPTY-STATE-AND-GUARD-01 / ADMIN-SETTINGS-PAGES-ACCEPTANCE-01
+
+任务：收口平台端 `/leads`、`/risk`、`/settings/configs`、`/settings/logs`、`/settings/roles` 的验收口径。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+本轮改动：
+
+1. `/leads` 简历匹配线索：
+   - 列表操作列改为复用 `AdminTableActionRow`，去掉“查看”按钮 icon，保持两个一行的统一操作区。
+   - “完单”按钮保留现有 action/payload 语义，仅使用 danger 样式表达终态操作风险；提交中继续 disabled。
+   - 主状态值仍只允许 `pending_assignment`、`pending_follow`、`following`、`completed`；展示文案为 `待分配 / 待跟进 / 跟进中 / 已完结`，完单成功 toast 和完单原因字段不变。
+   - SLA 仍只由 adapter/mapper 计算展示和标红，不写回线索主状态。
+2. `/risk` 风控中心：
+   - 移除页面内真实感 mock 风险数据，当前展示明确的“风控能力后续接入”空态。
+   - 保留搜索、tab、表格和说明面板结构，但不展示企业入驻风控复核主操作，不伪造风险复核数据。
+   - 文案明确风控结论不会反向写入企业入驻主状态机，后续真实风险事件、等级、处置记录等待公共底座/API 契约。
+3. `/settings/configs`、`/settings/logs`、`/settings/roles`：
+   - 设置页表格操作统一改为 `AdminTableActionRow`。
+   - 三个设置页表格补齐中文 emptyText。
+   - 系统配置页补齐企业入驻审核开关口径：`enableThirdPartyVerification：关闭（P0 默认关闭）`、`enablePlatformAudit：开启，平台继续人工审核`。
+   - 操作日志页明确“只做展示，不承载业务判断”，不允许日志反向驱动业务状态。
+4. guard：
+   - `lead-pool.typecheck.ts` 新增线索操作列无 icon、统一 action row、完单终态样式守卫。
+   - 新增 `admin-leads-risk-settings.typecheck.ts`，守住风控 pending shell、设置页 FilterCard/emptyText/action row、日志展示边界和系统配置字段名。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和 guard，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`6726`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. 探活方式：Node 内置 `fetch` 读取 HTTP 状态。
+7. `/leads` HTTP 200：通过。
+8. `/risk` HTTP 200：通过。
+9. `/settings/configs` HTTP 200：通过。
+10. `/settings/logs` HTTP 200：通过。
+11. `/settings/roles` HTTP 200：通过。
+
+风险/说明：
+
+1. 风控中心仍是 pending shell，不代表真实风控 API 或风险复核流程已接入。
+2. 系统设置页配置项仍为 UI 骨架数据；正式系统配置契约后续应由公共底座/API 承接。
+3. 线索 tab count、搜索区和 SLA 规则沿用既有实现；本轮不改 API DTO、状态机或 action payload。
+
+Git 状态：本轮改动待提交；提交后保持分支 clean，等待合入主线。
+
+## 残疾证审核残疾类别/残疾等级下拉筛选补齐
+
+任务：按用户截图反馈，补齐 `/audit/disability-certifications` 搜索区中缺失的 `残疾类别`、`残疾等级` 下拉筛选。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+本轮改动：
+
+1. `disability-certification-audit-page.tsx`：
+   - 搜索区新增 `残疾类别` 下拉，placeholder 为 `全部类别`。
+   - 搜索区新增 `残疾等级` 下拉，placeholder 为 `全部等级`。
+   - 查询提交时把 `disabilityCategory`、`disabilityLevel` 带入 adapter 查询；重置时随表单一起清空。
+2. `disability-certification-audit-api.ts`：
+   - `DisabilityCertificationAuditListQuery` 增加 `disabilityCategory`、`disabilityLevel`。
+   - 下拉选项从当前 adapter 数据中的 `disabilityCategory` / `disabilityLevel` 生成，不在页面硬编码枚举，不新增 shared-kernel 状态/字典。
+   - list 查询在 adapter 层按类别/等级过滤，页面不直接筛表格数据。
+3. `disability-certification-audit.typecheck.ts`：
+   - 守住页面必须存在 `残疾类别`、`残疾等级` 下拉。
+   - 守住 adapter 必须拥有类别/等级查询字段和过滤逻辑。
+   - 验证 mock adapter 中 `肢体残疾`、`三级` 查询能返回对应行。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`71743`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. 探活方式：本机无 `curl`，使用 Node 内置 `fetch` 读取 HTTP 状态。
+7. `/audit/disability-certifications` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/audit/job-postings` HTTP 200：通过。
+10. `/leads` HTTP 200：通过。
+
+风险/说明：
+
+1. 本轮只补筛选 UI 和 adapter 边界，不新增审核状态、权限、DTO、日志契约或真实 API endpoint。
+2. 下拉选项当前来自页面壳 adapter 数据；真实 API 生产化后如有字段字典，应替换为 shared-kernel/API 字典来源。
+3. 当前类别/等级筛选在 adapter 层执行，后续真实 API wiring 时应映射到后端查询参数。
+
+Git 状态：本轮改动待提交；提交后保持分支 clean，等待合入主线。
+
+## ADMIN-GLOBAL-BREADCRUMB-TITLE-FREEZE-02 / ADMIN-AUDIT-PAGES-GUARD-HARDENING-02 / ADMIN-HANDOFF-QUEUE-02
+
+任务：从本地最新 `main` 复查并冻结平台端全局面包屑/页面标题规则，同时加强三类审核页验收 guard。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+本轮改动：
+
+1. 全局面包屑/标题冻结：
+   - `adminRouteMatrix` 继续作为菜单、route meta、面包屑文案统一来源。
+   - 导出 `getActiveRoute()` 供 guard 直接验证动态详情路径。
+   - 补强 `admin-shell-breadcrumb.typecheck.ts`，校验 `/audit/company-onboarding/audit-company-1` 必须生成 `审核中心 / 企业入驻审核 / 审核详情`，且前两级分别可点击回 `/audit` 与 `/audit/company-onboarding`。
+   - 继续守住主要平台页不渲染重复页面大标题。
+2. 审核页 guard hardening：
+   - 企业入驻审核表格操作列改为复用 `AdminTableActionRow`，与职位发布审核、残疾证审核统一无 icon、两列一行的 action row 规则。
+   - `admin-tabs.typecheck.ts` 纳入 `company-audit-table.tsx`，统一检查三类审核表格 action row 不回退。
+   - 补强三审核页筛选/分区守卫：企业入驻审核、职位发布审核、残疾证审核必须保留显式中文 label、共享筛选 Card、列表 Card 和筛选区在 tab/list 上方。
+3. 残疾证待审核动作：
+   - 本轮不改状态机和真实 API；现有 `disability-certification-audit.typecheck.ts` 已通过 adapter fixture 验证待审核行可执行 approve，并在 approve 后不再可审核。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和 guard，已启动当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`54830`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. 探活方式：本机无 `curl`，使用 Node 内置 `fetch` 读取 HTTP 状态。
+7. `/audit/company-onboarding` HTTP 200：通过。
+8. `/audit/job-postings` HTTP 200：通过。
+9. `/audit/disability-certifications` HTTP 200：通过。
+10. `/leads` HTTP 200：通过。
+
+风险/说明：
+
+1. 本轮不新增审核状态、权限码、DTO、日志契约或 API endpoint。
+2. 企业入驻审核操作列由两组手写 Space 收敛为统一 `AdminTableActionRow`；按钮文案和行为不变。
+3. 动态详情页当前仅有企业入驻审核详情路由；后续新增详情/新建页面时必须在 route helper 与 guard 中补完整链路。
+
+Git 状态：本轮改动待提交；提交后保持分支 clean，等待合入主线。
 
 ## ADMIN-AUDIT-PAGES-ACCEPTANCE-CONSISTENCY-02
 

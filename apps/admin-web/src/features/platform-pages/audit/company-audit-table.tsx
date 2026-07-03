@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { Key } from 'react';
 import type { ReactNode } from 'react';
 import type { ColumnsType } from 'antd/es/table';
+import { AdminTableActionRow } from '../shared/admin-table-action-row';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
 import {
   canApproveCompany,
@@ -111,14 +112,11 @@ export function CompanyAuditTable({
       key: 'action',
       width: 150,
       render: (_, record) => (
-        <div className="admin-table-actions">
-          <Space size={8} className="admin-table-action-row">
+        <AdminTableActionRow>
             <Link href={`/audit/company-onboarding/${encodeURIComponent(record.key)}`}>查看</Link>
             <Button type="link" onClick={() => onLog(record)}>
               日志
             </Button>
-          </Space>
-          <Space size={8} className="admin-table-action-row">
             <Popconfirm
               title="确认通过企业入驻审核？"
               okText="通过"
@@ -137,8 +135,7 @@ export function CompanyAuditTable({
             >
               驳回
             </Button>
-          </Space>
-        </div>
+        </AdminTableActionRow>
       ),
     },
   ];

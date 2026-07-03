@@ -1,9 +1,9 @@
 'use client';
 
-import { EyeOutlined } from '@ant-design/icons';
-import { Button, Space } from 'antd';
+import { Button } from 'antd';
 import { leadPoolActionMatrix } from './lead-pool-api';
 import type { LeadPoolDetail, LeadPoolRow } from './lead-pool-api';
+import { AdminTableActionRow } from '../shared/admin-table-action-row';
 
 type LeadPoolActionRendererProps = {
   row: LeadPoolRow | LeadPoolDetail;
@@ -23,11 +23,11 @@ export function LeadPoolActionRenderer({
   onComplete,
 }: LeadPoolActionRendererProps) {
   return (
-    <Space size={8} className="admin-table-action-row">
+    <AdminTableActionRow>
       {leadPoolActionMatrix[row.leadStatus].map((action) => {
         if (action === 'view') {
           return (
-            <Button key="view" type="link" icon={<EyeOutlined />} onClick={() => onView(row)}>
+            <Button key="view" type="link" onClick={() => onView(row)}>
               查看
             </Button>
           );
@@ -50,11 +50,11 @@ export function LeadPoolActionRenderer({
         }
 
         return (
-          <Button key="complete" type="link" disabled={isSubmitting} onClick={() => onComplete(row)}>
+          <Button key="complete" type="link" danger disabled={isSubmitting} onClick={() => onComplete(row)}>
             完单
           </Button>
         );
       })}
-    </Space>
+    </AdminTableActionRow>
   );
 }
