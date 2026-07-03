@@ -7,12 +7,15 @@ import {
 } from '../src/modules/foundation/diagnostics';
 import { HealthController } from '../src/modules/foundation/health/health.controller';
 import {
+  createMaterialAccessDiagnosticProvider,
   createResumeLeadPersistenceDiagnosticProvider,
   createSessionSourceDiagnosticProvider,
   createRootDiagnosticProviders,
+  MATERIAL_ACCESS_DIAGNOSTIC_KEY,
   RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
   SESSION_SOURCE_DIAGNOSTIC_KEY,
 } from '../src/app.diagnostics';
+import { createMaterialAccessDiagnostic } from '../src/modules/foundation/files/material-access';
 import { createSessionSourceDiagnostic } from '../src/modules/foundation/auth/session-adapter';
 import {
   listTypeScriptFiles,
@@ -138,7 +141,7 @@ async function runResumeLeadPersistenceDiagnosticContract() {
     },
     sessionSource: createSessionSourceDiagnostic({ mode: 'auto' }),
   });
-  assert.equal(rootProviders.length, 2);
+  assert.equal(rootProviders.length, 3);
 
   const registry = createDiagnosticRegistry(rootProviders);
   const rootItems = await registry.collect();
@@ -166,6 +169,16 @@ async function runResumeLeadPersistenceDiagnosticContract() {
         reason: 'auto mode uses header fallback until real session source is configured',
       },
     },
+    {
+      key: MATERIAL_ACCESS_DIAGNOSTIC_KEY,
+      status: 'degraded',
+      details: {
+        provider: 'unconfigured',
+        safeUrlProviderConfigured: false,
+        returnsPrivateStorageFields: false,
+        reason: 'real OSS safe URL provider is not configured yet',
+      },
+    },
   ]);
   assertDiagnosticItemShape(rootItems[0] as DiagnosticItem, {
     key: RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
@@ -188,6 +201,16 @@ async function runResumeLeadPersistenceDiagnosticContract() {
       fallbackEnabled: true,
       realSessionEnabled: false,
       reason: 'auto mode uses header fallback until real session source is configured',
+    },
+  });
+  assertDiagnosticItemShape(rootItems[2] as DiagnosticItem, {
+    key: MATERIAL_ACCESS_DIAGNOSTIC_KEY,
+    status: 'degraded',
+    details: {
+      provider: 'unconfigured',
+      safeUrlProviderConfigured: false,
+      returnsPrivateStorageFields: false,
+      reason: 'real OSS safe URL provider is not configured yet',
     },
   });
 }
@@ -237,6 +260,39 @@ async function runSessionSourceDiagnosticContract() {
   });
 }
 
+async function runMaterialAccessDiagnosticContract() {
+  const devProvider = createMaterialAccessDiagnosticProvider(createMaterialAccessDiagnostic({ provider: 'dev' }));
+  assertDiagnosticItemShape(await devProvider.collect(), {
+    key: MATERIAL_ACCESS_DIAGNOSTIC_KEY,
+    status: 'degraded',
+    details: {
+      provider: 'dev',
+      safeUrlProviderConfigured: false,
+      returnsPrivateStorageFields: false,
+      reason: 'dev material access returns prevalidated public display URLs only',
+    },
+  });
+
+  const unconfiguredProvider = createMaterialAccessDiagnosticProvider(createMaterialAccessDiagnostic({
+    provider: 'unconfigured',
+  }));
+  assertDiagnosticItemShape(await unconfiguredProvider.collect(), {
+    key: MATERIAL_ACCESS_DIAGNOSTIC_KEY,
+    status: 'degraded',
+    details: {
+      provider: 'unconfigured',
+      safeUrlProviderConfigured: false,
+      returnsPrivateStorageFields: false,
+      reason: 'real OSS safe URL provider is not configured yet',
+    },
+  });
+
+  const diagnosticText = JSON.stringify(await unconfiguredProvider.collect());
+  for (const forbidden of ['objectKey', 'bucket', 'signedUrl', 'secret', 'internalPath', 'storageRef']) {
+    assert.equal(diagnosticText.includes(forbidden), false, `material access diagnostics must not include ${forbidden}`);
+  }
+}
+
 function runFoundationDependencyContract() {
   const diagnosticsDirectory = readWorkspaceDirectory('apps/api/src/modules/foundation/diagnostics');
   const diagnosticsSources = listTypeScriptFiles(diagnosticsDirectory).map((filePath) => readFileSync(filePath, 'utf8'));
@@ -254,6 +310,7 @@ function runFoundationDependencyContract() {
   assert.equal(healthControllerSource.includes('DIAGNOSTIC_REGISTRY'), true);
   assert.equal(appDiagnosticsSource.includes('./modules/domain/applications'), true);
   assert.equal(appDiagnosticsSource.includes('./modules/foundation/auth/session-adapter'), true);
+  assert.equal(appDiagnosticsSource.includes('./modules/foundation/files/material-access'), true);
   assert.equal(appModuleSource.includes('DiagnosticsModule'), true);
   assert.equal(appModuleSource.includes('ROOT_DIAGNOSTIC_PROVIDERS'), true);
   assert.equal(appModuleSource.includes('ROOT_DIAGNOSTIC_REGISTRY'), true);
@@ -342,6 +399,7 @@ async function main() {
   await runRegistryContract();
   await runResumeLeadPersistenceDiagnosticContract();
   await runSessionSourceDiagnosticContract();
+  await runMaterialAccessDiagnosticContract();
   runFoundationDependencyContract();
   await runHealthCompatibilityContract();
   console.log('foundation diagnostics contract passed');

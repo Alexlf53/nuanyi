@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { AuditStatus } from '@nuanyi/shared-kernel';
 import { HealthController } from '../src/modules/foundation/health/health.controller';
+import { isSafePublicMaterialUrl } from '../src/modules/foundation/files/material-access';
 import {
   readWorkspaceFile,
 } from './support/resume-lead-test-support';
@@ -9,8 +10,15 @@ function runSourceBoundaryGuard() {
   const prismaRepositorySource = readWorkspaceFile(
     'apps/api/src/modules/domain/disability-certification/disability-certification.prisma-repository.ts',
   );
+  const sharedKernelContractsSource = readWorkspaceFile('packages/shared-kernel/src/contracts/index.ts');
   const domainModuleSource = readWorkspaceFile(
     'apps/api/src/modules/domain/disability-certification/disability-certification.module.ts',
+  );
+  const domainServiceSource = readWorkspaceFile(
+    'apps/api/src/modules/domain/disability-certification/disability-certification.domain-service.ts',
+  );
+  const materialAccessSource = readWorkspaceFile(
+    'apps/api/src/modules/foundation/files/material-access.ts',
   );
   const miniappServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/miniapp/disability-certification/disability-certification.application-service.ts',
@@ -47,6 +55,30 @@ function runSourceBoundaryGuard() {
     false,
     'Prisma material mapper must not return private storage fields',
   );
+  assert.equal(
+    domainServiceSource.includes('isSafePublicMaterialUrl'),
+    true,
+    'Disability certification submission validation should use foundation material access seam',
+  );
+  assert.equal(
+    materialAccessSource.includes('createMaterialAccessDiagnostic'),
+    true,
+    'Foundation files should expose health-safe material access diagnostics',
+  );
+  assert.equal(
+    materialAccessSource.includes('isSafePublicMaterialUrl'),
+    true,
+    'Foundation files should own public material URL safety validation',
+  );
+  for (const source of [sharedKernelContractsSource, prismaRepositorySource]) {
+    for (const forbidden of ['objectKey', 'bucket', 'signedUrl', 'internalPath']) {
+      assert.equal(
+        source.includes(forbidden),
+        false,
+        `Material public DTO and mapper sources must not expose ${forbidden}`,
+      );
+    }
+  }
   assert.equal(
     miniappServiceSource.includes("status: 'not_submitted'"),
     true,
@@ -92,6 +124,27 @@ function runStatusAndSecretValueGuard() {
       false,
       `Production Prisma runtime source must not contain ${forbidden}`,
     );
+  }
+}
+
+function runMaterialAccessUrlSafetyGuard() {
+  for (const safeUrl of [
+    '/materials/a.png',
+    'https://assets.example.com/materials/a.png',
+  ]) {
+    assert.equal(isSafePublicMaterialUrl(safeUrl), true, `${safeUrl} should be accepted`);
+  }
+
+  for (const unsafeUrl of [
+    '/materials/a.png?signature=abc',
+    '/materials/a.png?objectKey=x',
+    '/materials/a.png?signed_url=x',
+    'https://assets.example.com/materials/a.png?signature=abc',
+    'https://assets.example.com/materials/a.png?objectKey=x',
+    'https://assets.example.com/materials/a.png?signed_url=x',
+    '//assets.example.com/materials/a.png',
+  ]) {
+    assert.equal(isSafePublicMaterialUrl(unsafeUrl), false, `${unsafeUrl} should be rejected`);
   }
 }
 
@@ -193,6 +246,7 @@ function runSmokeDocGuard() {
 async function main() {
   runSourceBoundaryGuard();
   runStatusAndSecretValueGuard();
+  runMaterialAccessUrlSafetyGuard();
   runPrismaCountPrepGuard();
   await runHealthStartupGuard();
   runSmokeDocGuard();

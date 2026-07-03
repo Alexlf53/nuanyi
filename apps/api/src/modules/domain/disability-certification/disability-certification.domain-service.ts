@@ -21,6 +21,7 @@ import {
   DISABILITY_CERTIFICATION_REPOSITORY,
   DisabilityCertificationRepositoryPort,
 } from './disability-certification.repository';
+import { isSafePublicMaterialUrl } from '../../foundation/files/material-access';
 
 @Injectable()
 export class DisabilityCertificationDomainService {
@@ -293,7 +294,7 @@ export class DisabilityCertificationDomainService {
     const materials = input.materials.map((material) => {
       const fileName = material.fileName?.trim();
       const fileUrl = material.fileUrl?.trim();
-      if (!fileName || !fileUrl || !isSafeMaterialUrl(fileUrl)) {
+      if (!fileName || !fileUrl || !isSafePublicMaterialUrl(fileUrl)) {
         throw new DisabilityCertificationDomainError(
           DisabilityCertificationErrorCode.InvalidSubmission,
           '残疾证证明材料不合法',
@@ -401,22 +402,6 @@ function toActorType(operation: string) {
 
 function toLogSource(operation: string) {
   return operation === DisabilityCertificationLogOperations.Submit ? 'miniapp' : 'admin';
-}
-
-function isSafeMaterialUrl(fileUrl: string): boolean {
-  try {
-    const url = new URL(fileUrl);
-
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-      return false;
-    }
-
-    return !Array.from(url.searchParams.keys()).some((key) =>
-      /signature|token|secret|object-?key/i.test(key),
-    );
-  } catch {
-    return fileUrl.startsWith('/');
-  }
 }
 
 function maskCertificateNumber(certificateNumber: string): string {
