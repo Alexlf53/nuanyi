@@ -212,7 +212,7 @@ export function mapMiniappDisabilityCertificationResponse(
       : '后续可用于求职者身份核验、投递前置校验和平台材料核验。',
     materialHint: hasSubmittedMaterials
       ? '材料仅展示 API 返回的文件名、类型、大小和上传时间，不展示 object key、签名或平台内部备注。'
-      : '材料上传能力仍待接入；当前不会用本地占位材料发起提交。',
+      : '待上传材料会在上传能力接入后补齐；当前只展示资料要求，不会用本地占位材料发起提交。',
     status,
     statePanels: statePanelOrder.map((panel) => ({
       id: panel.id,
@@ -230,7 +230,7 @@ export function mapMiniappDisabilityCertificationResponse(
       actionText: '了解',
       description:
         status.key === 'not_submitted'
-          ? '已同步当前认证状态：尚未提交。材料上传能力接入前，不会提交材料或生成审核进度。'
+          ? '已同步当前认证状态：尚未提交。待上传材料准备完成前，不会提交空材料或生成审核进度。'
           : status.description
     },
     requiredMaterials: fallback.requiredMaterials.map((item) => {
@@ -244,7 +244,7 @@ export function mapMiniappDisabilityCertificationResponse(
     }),
     contractGaps: ['材料上传入口', '小程序正式登录态', '重新提交交互', '错误码精细化提示'],
     actionDisabled: true,
-    submitUnavailableText: '请等待材料上传能力接入'
+    submitUnavailableText: '待上传材料'
   };
 }
 

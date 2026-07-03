@@ -24,7 +24,10 @@ assert.match(checkSource, /openCreatedApplicationDetail/, 'application success p
 assert.match(recordsSource, /onShow/, 'records page must refresh from adapter when shown');
 assert.match(recordsSource, /同步完成后会更新投递记录和面试 tab/, 'records page must explain refresh scope while loading');
 assert.match(recordsSource, /不会伪造接受或拒绝结果/, 'records page must explain safe fallback on refresh failure');
+assert.match(recordsSource, /暂未收到面试安排[\s\S]*不会展示平台线索处理状态/, 'records page must keep clear Chinese interview empty state and platform-state boundary');
 assert.match(detailSource, /onLoad/, 'application detail page must load by route id');
+assert.match(detailSource, /正在同步面试进展[\s\S]*正在读取这次投递关联的面试安排/, 'application detail must keep clear Chinese loading copy');
+assert.match(detailSource, /面试详情暂时没有同步成功[\s\S]*稍后重试刷新/, 'application detail must keep clear Chinese error copy');
 assert.match(mapperSource, /resumeSnapshotCompletion/, 'record mapper must keep resume snapshot completion');
 assert.match(storeSource, /createdApplicationRecords\.unshift/, 'record store must add created applications before fixture records');
 assert.match(storeSource, /\.\.\.apiInterviewRecords[\s\S]*\.\.\.createdApplicationRecords/, 'record store must merge refreshed API interview records before local created records');
@@ -38,6 +41,7 @@ assert.match(applicationInterviewSectionSource, /interview\.statusView\.label/, 
 assert.match(applicationInterviewSectionSource, /application\.interview\.status === ['"]pending_confirmation['"]/, 'application detail actions must be gated by pending confirmation only');
 assert.match(applicationInterviewSectionSource, /v-if="application\.interview\.status === ['"]pending_confirmation['"]"[\s\S]*@tap="\$emit\('accept'\)"[\s\S]*@tap="\$emit\('reject'\)"/, 'accept/reject buttons must only render inside pending confirmation block');
 assert.match(applicationInterviewSectionSource, /:disabled="Boolean\(actionSubmitting\)"/, 'interview action buttons must disable while submitting');
+assert.match(applicationInterviewSectionSource, /暂未收到面试安排[\s\S]*不会展示平台线索处理状态/, 'application detail interview section must keep clear Chinese empty state and platform-state boundary');
 assert.match(detailSource, /submitInterviewAction/, 'application detail must submit interview actions through page handler');
 assert.match(detailSource, /if \(actionSubmitting\.value \|\| application\.value\.interview\?\.status !== ['"]pending_confirmation['"]\)/, 'application detail must prevent non-pending or duplicate interview actions');
 assert.match(fixtureSource, /pending_confirmation/, 'fixtures must cover pending confirmation interview status');

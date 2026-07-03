@@ -14,10 +14,16 @@ export async function loadDisabilityCertificationView() {
   return fetchMiniappDisabilityCertification(disabilityCertificationPendingView);
 }
 
+function hasSubmittableMaterials(
+  data: SubmitMiniappDisabilityCertificationRequestDto | undefined
+): data is SubmitMiniappDisabilityCertificationRequestDto {
+  return (data?.materials ?? []).some((material) => Boolean(material.fileName && material.fileUrl));
+}
+
 export function submitDisabilityCertification(): Promise<ReturnType<typeof createDisabilityCertificationSubmitUnavailableResult>>;
 export function submitDisabilityCertification(data: SubmitMiniappDisabilityCertificationRequestDto): Promise<Awaited<ReturnType<typeof submitMiniappDisabilityCertification>>>;
 export async function submitDisabilityCertification(data?: SubmitMiniappDisabilityCertificationRequestDto) {
-  if (!data) {
+  if (!hasSubmittableMaterials(data)) {
     return createDisabilityCertificationSubmitUnavailableResult();
   }
 

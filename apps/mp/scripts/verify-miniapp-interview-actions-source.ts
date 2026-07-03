@@ -33,6 +33,7 @@ assert.match(interviewSectionSource, /application\.interview\.status === ['"]pen
 assert.match(interviewSectionSource, /v-if="application\.interview\.status === ['"]pending_confirmation['"]"[\s\S]*getInterviewActionButtonText\(['"]accept['"][\s\S]*getInterviewActionButtonText\(['"]reject['"]/, 'accept and reject actions must only be visible in pending confirmation state');
 assert.match(interviewSectionSource, /:disabled="Boolean\(actionSubmitting\)"/, 'interview action buttons must keep duplicate-submit disabled state');
 assert.match(detailPageSource, /actionSubmitting/, 'detail page must prevent duplicate action submission');
+assert.match(detailPageSource, /正在同步面试进展[\s\S]*面试详情暂时没有同步成功/, 'detail page must keep Chinese loading and error copies for interview flow smoke');
 assert.match(interviewSectionSource, /提交后会同步最新面试进展/, 'detail interview component must explain action refresh behavior');
 assert.match(interviewSectionSource, /getInterviewActionSyncText\(actionSubmitting\)/, 'detail interview component must render explicit action submitting copy through view helper');
 assert.match(detailViewSource, /正在提交接受反馈[\s\S]*正在提交拒绝反馈/, 'detail view helper must keep explicit action submitting copy');

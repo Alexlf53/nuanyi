@@ -4,7 +4,7 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
   title: '残疾人认证',
   description: '认证资料提交和审核能力待平台接口接入，当前只展示准备清单，不上传材料。',
   valueText: '后续可用于求职者身份核验、投递前置校验和平台材料核验。',
-  materialHint: '证件号、残疾类别、等级和证件照片等材料字段需等待 API/shared-kernel 契约确认。',
+  materialHint: '待上传材料包含证件号、残疾类别、等级和证件照片；上传能力接入后再提交，不会展示内部文件路径。',
   privacyHint: '真实接入后应只展示本人脱敏信息，不在页面保存材料地址或平台审核内部备注。',
   status: {
     key: 'contract_pending',
@@ -59,36 +59,36 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
     state: 'empty',
     title: '暂不能提交认证资料',
     actionText: '了解',
-    description: '认证提交入口正在等待平台接口接入；当前页面用于提前了解资料要求，不会提交材料、不会生成审核进度，也不会展示通过态。'
+    description: '认证提交入口正在等待材料上传能力接入；当前页面用于提前了解资料要求，不会提交空材料、不会生成审核进度，也不会展示通过态。'
   },
   requiredMaterials: [
     {
       id: 'certificate-number',
       label: '残疾证号',
-      description: '等待接口确认脱敏展示、校验规则和保存字段。',
-      stateText: '待接入'
+      description: '用于平台核验证件信息，真实提交前会按接口规则脱敏展示。',
+      stateText: '待上传'
     },
     {
       id: 'disability-type',
       label: '残疾类别',
-      description: '等待 shared-kernel 明确类别字典后再接入。',
-      stateText: '待接入'
+      description: '用于说明证件类别，待 shared-kernel 字典接入后选择。',
+      stateText: '待上传'
     },
     {
       id: 'disability-level',
       label: '残疾等级',
-      description: '等待 shared-kernel 明确等级字典后再接入。',
-      stateText: '待接入'
+      description: '用于说明证件等级，待 shared-kernel 字典接入后选择。',
+      stateText: '待上传'
     },
     {
       id: 'certificate-material',
       label: '证件照片/材料',
-      description: '等待材料上传、访问权限和脱敏返回契约后再开放。',
-      stateText: '待接入'
+      description: '用于上传证件材料；当前上传能力待接入，不保存本地材料地址。',
+      stateText: '待上传'
     }
   ],
   contractGaps: ['认证状态枚举', '当前认证详情 DTO', '材料上传/访问字段', '审核结果和驳回原因', '重新提交规则', '隐私脱敏和错误码'],
   actionText: '提交认证资料',
   actionDisabled: true,
-  submitUnavailableText: '认证资料提交待平台接口接入'
+  submitUnavailableText: '待上传材料'
 };
