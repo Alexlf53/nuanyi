@@ -5,6 +5,8 @@ const workspaceRoot = process.cwd();
 
 const files = {
   protectedPage: 'src/features/enterprise-shell/protected-page.tsx',
+  companyBoard: 'src/features/enterprise-pages/company-profile-board.tsx',
+  companyFlow: 'src/features/enterprise-pages/company/use-company-onboarding-flow.ts',
   jobsBoard: 'src/features/enterprise-pages/jobs-management-board.tsx',
   publishPage: 'src/features/enterprise-pages/jobs/job-publish-page.tsx',
   applicationsBoard: 'src/features/enterprise-pages/applications-management-board.tsx',
@@ -50,6 +52,8 @@ if (source.jobsBoard.includes('router.push(ENTERPRISE_JOB_CREATE_ROUTE)') && !so
 }
 
 for (const [name, content] of [
+  ['company-profile-board.tsx', source.companyBoard],
+  ['use-company-onboarding-flow.ts', source.companyFlow],
   ['protected-page.tsx', source.protectedPage],
   ['applications-management-board.tsx', source.applicationsBoard],
   ['applications-management-board.config.tsx', source.applicationsConfig],
@@ -69,6 +73,14 @@ for (const [name, content] of [
       violations.push(`${name} must not expose engineering token "${token}" in enterprise user-facing copy.`);
     }
   }
+}
+
+if (!source.companyBoard.includes("from './company/use-company-onboarding-flow'")) {
+  violations.push('company-profile-board.tsx must import the neutral company onboarding flow facade.');
+}
+
+if (fs.existsSync(path.join(workspaceRoot, 'src/features/enterprise-pages/company/use-company-onboarding-mock-flow.ts'))) {
+  violations.push('company onboarding flow facade filename must not include mock after naming closeout.');
 }
 
 for (const token of [

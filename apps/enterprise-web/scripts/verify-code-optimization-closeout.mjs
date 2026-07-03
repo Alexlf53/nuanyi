@@ -19,6 +19,7 @@ const files = {
   interviewActionRow: 'src/features/enterprise-pages/interviews/interview-action-row.tsx',
   interviewActions: 'src/features/enterprise-pages/interviews/interview-actions.ts',
   companyBoard: 'src/features/enterprise-pages/company-profile-board.tsx',
+  companyFlow: 'src/features/enterprise-pages/company/use-company-onboarding-flow.ts',
   accountsBoard: 'src/features/enterprise-pages/accounts-management-board.tsx',
   rolesBoard: 'src/features/enterprise-pages/roles-management-board.tsx',
   jobAddressPicker: 'src/features/enterprise-pages/jobs/job-address-picker.tsx',
@@ -55,6 +56,14 @@ function collectQuotedChineseCopy(content) {
 
 if (!source.packageJson.includes('verify-code-optimization-closeout.mjs')) {
   violations.push('package.json lint must include verify-code-optimization-closeout.mjs.');
+}
+
+if (!source.companyBoard.includes("from './company/use-company-onboarding-flow'")) {
+  violations.push('company-profile-board.tsx must import the neutral company onboarding flow facade.');
+}
+
+if (fs.existsSync(path.join(workspaceRoot, 'src/features/enterprise-pages/company/use-company-onboarding-mock-flow.ts'))) {
+  violations.push('company onboarding flow facade filename must not include mock after naming closeout.');
 }
 
 for (const requiredToken of [
@@ -238,6 +247,7 @@ for (const [name, content] of [
   ['interviews-management-board.tsx', source.interviewsBoard],
   ['interviews-management-board.config.tsx', source.interviewsConfig],
   ['interview-action-row.tsx', source.interviewActionRow],
+  ['use-company-onboarding-flow.ts', source.companyFlow],
   ['company-profile-board.tsx', source.companyBoard],
   ['accounts-management-board.tsx', source.accountsBoard],
   ['roles-management-board.tsx', source.rolesBoard],

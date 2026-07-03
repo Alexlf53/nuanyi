@@ -13,9 +13,69 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 action helper 代码优化收口；暂停 RBAC 前置，不进入权限主功能 |
-| 当前任务 | `ENTERPRISE-ACTION-HELPER-CLOSEOUT-01` / `ENTERPRISE-ACTION-GUARD-CLOSEOUT-01` / `ENTERPRISE-ACTION-CLOSEOUT-HANDOFF-01` |
-| 任务状态 | 已完成；已统一 action running key helper，增强 closeout guard，等待老梁合入 |
+| 当前主线 | 企业端企业认证 flow 命名收口；暂停 RBAC 前置，不进入权限主功能 |
+| 当前任务 | `ENTERPRISE-COMPANY-FLOW-NAMING-CLOSEOUT-01` / `ENTERPRISE-COMPANY-CERTIFICATION-GUARD-01` / `ENTERPRISE-COMPANY-FLOW-HANDOFF-01` |
+| 任务状态 | 已完成；已重命名企业认证 flow facade，增强 certification/closeout guard，等待老梁合入 |
+
+## 2026-07-03 `ENTERPRISE-COMPANY-FLOW-NAMING-CLOSEOUT-01` / `ENTERPRISE-COMPANY-CERTIFICATION-GUARD-01` / `ENTERPRISE-COMPANY-FLOW-HANDOFF-01`
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `refactor/enterprise-company-flow-naming-closeout-20260703` 上完成企业认证 flow 命名收口，只改 `apps/enterprise-web`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+巡查结论：
+
+1. 暂无必须立即处理的企业端 P1/P2 阻断。
+2. `company/use-company-onboarding-mock-flow.ts` 只被 `company-profile-board.tsx` 引用一次，导出函数已经是中性的 `useCompanyOnboardingFlow`，可低风险重命名文件以消除 facade 层 `mock` 命名噪音。
+3. 企业认证页面仍通过 onboarding adapter/facade 获取资料与审核状态，页面不直接 `fetch`。
+4. 发布职位入口和 `/jobs/new` 直达页继续保留认证拦截文案 `请先完成企业认证`。
+5. 用户可见文案继续禁止 `API/接口/DTO/mock/fallback/env/字段缺口` 等工程词；页面不散写角色/权限判断。
+
+本轮小修：
+
+1. 将 `apps/enterprise-web/src/features/enterprise-pages/company/use-company-onboarding-mock-flow.ts` 重命名为 `use-company-onboarding-flow.ts`。
+2. 更新 `company-profile-board.tsx` import，继续使用 `useCompanyOnboardingFlow()`，不改 hook 行为、状态机、payload 或 UI。
+3. 增强 `verify-code-optimization-closeout.mjs`：
+   - 要求公司页引用中性的 `use-company-onboarding-flow`。
+   - 禁止旧 `use-company-onboarding-mock-flow.ts` 文件回流。
+   - 将企业认证 flow 纳入用户可见工程词 guard。
+4. 增强 `verify-certification-readiness-gate.mjs`：
+   - 将 `company-profile-board.tsx` 与 `use-company-onboarding-flow.ts` 纳入 readiness 文案检查。
+   - 守住企业认证 flow facade 文件名不含 `mock`。
+
+非阻断债务：
+
+1. 本轮没有发现新的 P1/P2。
+2. 企业认证真实接口/审核流稳定后，可继续把本地 onboarding flow 内的演示态细节收敛到 adapter/facade；当前不改状态机、payload、权限或视觉。
+3. RBAC-P0 尚未进入，本轮不新增权限码、不做按钮权限主功能。
+
+验证：
+
+1. `node ./scripts/verify-code-optimization-closeout.mjs`：通过。
+2. `node ./scripts/verify-certification-readiness-gate.mjs`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含更新后的 `Enterprise certification readiness gate passed.` 与 `Enterprise code optimization closeout guard passed.`。
+5. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+6. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了运行时代码文件名/import，已重启当前 worktree enterprise-web 3102。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`42240`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+3. 探活结果：
+   - `http://127.0.0.1:3102/company`：HTTP 200
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/jobs/new`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+4. 当前 3102 服务保持运行，供老梁继续验收。
+
+风险和下一步：
+
+1. 本轮只做企业认证 flow facade 命名和 guard 收口，不改变认证状态机、权限、payload、请求路径或用户文案。
+2. 后续如果进入 RBAC-P0，需另起独立分支，不与本轮代码优化收口混合。
 
 ## 2026-07-03 `ENTERPRISE-ACTION-HELPER-CLOSEOUT-01` / `ENTERPRISE-ACTION-GUARD-CLOSEOUT-01` / `ENTERPRISE-ACTION-CLOSEOUT-HANDOFF-01`
 
@@ -46,7 +106,7 @@
 
 非阻断债务：
 
-1. 本轮没有发现新的 P1/P2；剩余债务仍是企业认证本地 facade 文件名 `use-company-onboarding-mock-flow.ts` 带 `mock` 命名噪音，后续真实接口稳定后可独立重命名。
+1. 本轮没有发现新的 P1/P2；当时剩余债务为企业认证本地 facade 文件名 `use-company-onboarding-mock-flow.ts` 带 `mock` 命名噪音，后续已在 `ENTERPRISE-COMPANY-FLOW-NAMING-CLOSEOUT-01` 独立收口。
 2. RBAC-P0 尚未进入，本轮不新增权限码、不做按钮权限主功能；后续按钮权限需等待后端 session/RBAC/data scope 正式接入。
 
 验证：
