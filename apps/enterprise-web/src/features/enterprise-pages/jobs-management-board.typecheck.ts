@@ -14,6 +14,7 @@ import {
   enterpriseJobSalaryMonthsOptions,
   formatEnterpriseJobSalaryText,
   mapEnterpriseJobDraftInputForTypecheck,
+  shouldFallbackToMockJobs,
 } from './jobs/job-management-adapter';
 import { canManageEnterpriseJobs } from './jobs/job-management-auth';
 import {
@@ -143,4 +144,16 @@ if (!canManageEnterpriseJobs(createSession(CompanyAuthStatus.Approved))) {
 
 if (canManageEnterpriseJobs(createSession(CompanyAuthStatus.PlatformPending))) {
   throw new Error('Unapproved companies must be blocked from job publishing.');
+}
+
+if (!shouldFallbackToMockJobs(new Error('Failed to parse URL from /api/v1/enterprise/jobs?page=1&pageSize=10'))) {
+  throw new Error('Enterprise jobs dev fallback must keep local relative API URL fallback for worktree smoke testing.');
+}
+
+if (shouldFallbackToMockJobs(new Error('系统错误'))) {
+  throw new Error('Enterprise jobs dev fallback must not swallow real API system errors.');
+}
+
+if (shouldFallbackToMockJobs(new Error('职位接口请求失败：500'))) {
+  throw new Error('Enterprise jobs dev fallback must not swallow real API 5xx errors.');
 }
