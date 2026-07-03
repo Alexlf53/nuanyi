@@ -28,6 +28,30 @@ const sources = Object.fromEntries(
   Object.entries(sourceFiles).map(([key, file]) => [key, readFileSync(join(projectRoot, file), 'utf8')]),
 ) as Record<keyof typeof sourceFiles, string>;
 
+function assertTableActionRowsUseSharedButtons(key: string, source: string) {
+  const actionRows = Array.from(source.matchAll(/<AdminTableActionRow>[\s\S]*?<\/AdminTableActionRow>/g));
+
+  if (actionRows.length === 0) {
+    throw new Error(`${key} table action area must use AdminTableActionRow.`);
+  }
+
+  actionRows.forEach((match, index) => {
+    const rowSource = match[0];
+
+    if (!rowSource.includes('AdminTableActionButton')) {
+      throw new Error(`${key} table action row ${index + 1} must use AdminTableActionButton.`);
+    }
+
+    if (rowSource.includes('icon=')) {
+      throw new Error(`${key} table action row ${index + 1} must not render icons.`);
+    }
+
+    if (/<Button[\s\S]*type="link"/.test(rowSource)) {
+      throw new Error(`${key} table action row ${index + 1} must not inline AntD link Button.`);
+    }
+  });
+}
+
 [
   'export function SearchCard',
   '.admin-filter-form',
@@ -155,12 +179,22 @@ if (sources.adminTableActionRow.includes('icon=')) {
 ].forEach((key) => {
   const source = sources[key as keyof typeof sources];
 
-  if (!source.includes('AdminTableActionRow')) {
-    throw new Error(`${key} table action area must use AdminTableActionRow.`);
-  }
+  assertTableActionRowsUseSharedButtons(key, source);
+});
 
-  if (source.includes(' icon={') && source.includes('title: \'操作\'')) {
-    throw new Error(`${key} table action buttons must not render icons.`);
+[
+  sources.companyAudit,
+  sources.jobAudit,
+  sources.disabilityAuditPage,
+  sources.leadActions,
+  sources.dashboard,
+  sources.riskPage,
+  sources.rolesPage,
+  sources.logsPage,
+  sources.configsPage,
+].forEach((source, index) => {
+  if (!source.includes('AdminTableActionButton')) {
+    throw new Error(`Action source ${index + 1} must use AdminTableActionButton.`);
   }
 });
 
@@ -170,10 +204,6 @@ if (sources.adminTableActionRow.includes('icon=')) {
   sources.disabilityAuditPage,
   sources.leadActions,
 ].forEach((source, index) => {
-  if (!source.includes('AdminTableActionButton')) {
-    throw new Error(`Action source ${index + 1} must use AdminTableActionButton.`);
-  }
-
   if (!source.includes('danger')) {
     throw new Error(`Action source ${index + 1} must keep dangerous terminal/reject actions visually red.`);
   }

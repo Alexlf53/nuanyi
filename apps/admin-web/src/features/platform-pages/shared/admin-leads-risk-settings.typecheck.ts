@@ -25,10 +25,14 @@ const configsPageSource = readFileSync(new URL('../settings/configs-page.tsx', i
   ['logs-page.tsx', logsPageSource],
   ['configs-page.tsx', configsPageSource],
 ].forEach(([fileName, source]) => {
-  if (!source.includes('AdminTableActionRow')) {
-    throw new Error(`${fileName} must use AdminTableActionRow for table actions.`);
+  if (!source.includes('AdminTableActionRow') || !source.includes('AdminTableActionButton')) {
+    throw new Error(`${fileName} must use AdminTableActionRow and AdminTableActionButton for table actions.`);
   }
 });
+
+if (!riskPageSource.includes('AdminTableActionRow') || !riskPageSource.includes('AdminTableActionButton')) {
+  throw new Error('risk-page.tsx must use AdminTableActionRow and AdminTableActionButton for table actions.');
+}
 
 [
   '风控能力后续接入',
