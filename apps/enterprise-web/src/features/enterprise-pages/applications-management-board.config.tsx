@@ -47,6 +47,10 @@ import {
   joinEnterpriseFilterClassNames,
 } from './filters/enterprise-filter-layout';
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
+import {
+  buildEnterpriseActionStateKey,
+  isEnterpriseActionStateRunning,
+} from './action-state-key';
 
 export type DeliveryQueryFormValues = Omit<DeliveryListQuery, 'status'> & {
   status?: VisibleDeliveryStatus | 'all';
@@ -89,7 +93,7 @@ export function getReadableBoardError(error: unknown, fallback: string) {
 }
 
 export function buildDeliveryActionKey(deliveryId: string, actionType: DeliveryActionType) {
-  return `${deliveryId}:${actionType}`;
+  return buildEnterpriseActionStateKey(deliveryId, actionType);
 }
 
 export function isDeliveryActionBusy(
@@ -101,9 +105,7 @@ export function isDeliveryActionBusy(
     return false;
   }
 
-  return actionType
-    ? runningActionKey === buildDeliveryActionKey(deliveryId, actionType)
-    : runningActionKey.startsWith(`${deliveryId}:`);
+  return isEnterpriseActionStateRunning(runningActionKey, deliveryId, actionType);
 }
 
 export function shouldShowDeliveryActionInfo(messageText: string) {

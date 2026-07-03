@@ -11,6 +11,7 @@ function readSource(path: string) {
 
 const resumePageSource = readSource('src/pages/resume/index.vue');
 const resumeEditSource = readSource('src/pages/resume/edit.vue');
+const resumeEditViewSource = readSource('src/pages/resume/edit-view.ts');
 
 assert.match(resumePageSource, /resume-page__profile[\s\S]*resume-page__profile-edit[\s\S]*>编辑<\/button>/, 'resume overview must keep a single top profile edit text button');
 assert.doesNotMatch(resumePageSource, /<text class="ny-section-title">个人信息<\/text>/, 'resume overview must not render a duplicate personal-info card below the profile header');
@@ -22,16 +23,19 @@ assert.match(resumePageSource, /openResumeEditor\('basic'\)/, 'top profile edit 
 assert.match(resumePageSource, /openResumeEditor\('work', 'add'\)/, 'work experience card must expose add action');
 assert.match(resumePageSource, /openResumeEditor\('education', 'add'\)/, 'education experience card must expose add action');
 assert.match(resumePageSource, /resume-page__add-icon[\s\S]*align-items:\s*center[\s\S]*justify-content:\s*center/, 'add icon must stay visually centered');
-assert.match(resumeEditSource, /type ResumeEditSection = 'basic' \| 'advantage' \| 'work' \| 'education' \| 'skills'/, 'resume edit page must keep section-driven MVP edit routes');
+assert.match(resumeEditSource, /from ['"]\.\/edit-view['"]/, 'resume edit page must source section titles, row config, and pending copy from the page-local view helper');
+assert.match(resumeEditViewSource, /type ResumeEditSection = 'basic' \| 'advantage' \| 'work' \| 'education' \| 'skills'/, 'resume edit view helper must own section-driven MVP edit routes');
+assert.match(resumeEditViewSource, /createResumeBasicRows[\s\S]*手机号只有在你主动与企业交换时[\s\S]*微信号只有在你主动与企业交换时/, 'resume edit view helper must own basic info rows and privacy helper copy');
+assert.match(resumeEditViewSource, /workRows[\s\S]*公司名称[\s\S]*所在行业[\s\S]*在职时间[\s\S]*职位名称[\s\S]*工作内容/, 'resume edit view helper must own work experience field config');
+assert.match(resumeEditViewSource, /educationRows[\s\S]*学校名称[\s\S]*学历[\s\S]*专业[\s\S]*在校时间/, 'resume edit view helper must own education field config');
+assert.match(resumeEditViewSource, /getResumeEditPendingToast[\s\S]*编辑能力正在接入[\s\S]*getResumeEditSavePendingToast[\s\S]*保存能力正在接入/, 'resume edit view helper must own pending edit/save copy');
 assert.match(resumeEditSource, /BottomActionBar[\s\S]*aria-label="简历编辑操作"[\s\S]*primary-text="保存"/, 'resume edit page must use the shared BottomActionBar for fixed save actions');
 assert.match(resumeEditSource, /padding:[^;]*calc\(144rpx \+ env\(safe-area-inset-bottom\)\)/, 'resume edit content must reserve enough bottom padding for the fixed action bar');
 assert.doesNotMatch(resumeEditSource, /resume-edit-page__actions|resume-edit-page__save|position:\s*fixed[\s\S]*bottom:\s*0/, 'resume edit page must not keep page-local bottom action bar styles');
-assert.match(resumeEditSource, /公司名称[\s\S]*所在行业[\s\S]*在职时间[\s\S]*职位名称[\s\S]*工作内容/, 'work experience editor must keep the MVP add/edit field list');
-assert.match(resumeEditSource, /手机号只有在你主动与企业交换时[\s\S]*微信号只有在你主动与企业交换时/, 'personal info editor must keep privacy helper copy');
-assert.match(resumeEditSource, /编辑能力正在接入[\s\S]*保存能力正在接入/, 'resume edit pending toasts must use user-facing wording');
-assert.doesNotMatch(`${resumePageSource}\n${resumeEditSource}`, /uni\.request|\/api\/v1/, 'resume pages must not call or compose API paths directly');
-assert.doesNotMatch(`${resumePageSource}\n${resumeEditSource}`, /待 API 接入|API 完整接入/, 'resume pages must not expose engineering API wording to users');
-assert.doesNotMatch(`${resumePageSource}\n${resumeEditSource}`, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'resume pages must not expose platform lead pool states');
-assert.doesNotMatch(`${resumePageSource}\n${resumeEditSource}`, /no_show|爽约|已爽约/, 'resume pages must not expose no-show wording');
+assert.doesNotMatch(resumeEditSource, /titleMap|const workRows|const educationRows|手机号只有在你主动与企业交换时|保存能力正在接入/, 'resume edit page must not keep title maps, field config, or pending save copy inline');
+assert.doesNotMatch(`${resumePageSource}\n${resumeEditSource}\n${resumeEditViewSource}`, /uni\.request|\/api\/v1|uni\.uploadFile/, 'resume edit surfaces must not call or compose API/upload paths directly');
+assert.doesNotMatch(`${resumePageSource}\n${resumeEditSource}\n${resumeEditViewSource}`, /待 API 接入|API 完整接入|DTO|mock|fallback/, 'resume edit runtime copy must not expose engineering wording to users');
+assert.doesNotMatch(`${resumePageSource}\n${resumeEditSource}\n${resumeEditViewSource}`, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'resume pages must not expose platform lead pool states');
+assert.doesNotMatch(`${resumePageSource}\n${resumeEditSource}\n${resumeEditViewSource}`, /no_show|爽约|已爽约|上传成功|提交成功/, 'resume pages must not expose no-show or fake success wording');
 
 console.info('miniapp resume edit ux source verification passed');
