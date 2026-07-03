@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `fix/mp-disability-profile-records-regression-20260703` |
-| 当前主线 | 残疾人认证真实 API 回归 / 我的页认证入口 / 投递面试最终 guard |
-| 当前任务 | `MP-DISABILITY-CERTIFICATION-REAL-API-REGRESSION-02` + `MP-PROFILE-CERTIFICATION-ENTRY-UX-03` + `MP-RECORDS-APPLICATION-INTERVIEW-FINAL-GUARD-03` |
-| 任务状态 | 已完成：从最新本地 `main` 新建分支，没有在 `fix/mp-profile-application-accessibility-20260703` 上继续叠代码；本轮只改 `apps/mp` source guard 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；已加固残疾人认证真实 API endpoint 唯一落点、statusMeta mapper 来源、空材料 submit 禁止、敏感材料字段隔离；已加固我的页认证入口只能经 `profile-adapter` 合并 current 状态，失败降级不阻断；已加固投递/面试记录只展示求职者侧投递/简历快照/面试状态，`pending_confirmation` 才有接受/拒绝动作，页面不拼 action API；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `fix/mp-final-acceptance-smoke-20260703` |
+| 当前主线 | 小程序最终验收 smoke guard |
+| 当前任务 | `MP-DISABILITY-CERTIFICATION-ACCEPTANCE-FINAL-01` + `MP-RESUME-APPLICATION-INTERVIEW-FINAL-SMOKE-01` + `MP-MINE-PROFILE-ACCESSIBILITY-FINAL-01` |
+| 任务状态 | 已完成：从最新本地 `main` 新建分支，没有在 `fix/mp-disability-profile-records-regression-20260703` 上继续叠代码；本轮只改 `apps/mp` source guard 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；已补残疾人认证 acceptance/count/log 字段隔离 guard，允许 mapper 接收 miniapp current 兼容字段但禁止平台日志、状态统计、操作人、审核任务进入小程序 view/page；已补简历/投递/面试 final smoke guard，继续锁底部按钮安全区、中文 loading/error/empty、状态机隔离和 no_show/爽约隔离；已补我的页普通/大字模式可读性 guard，锁账号卡 badge 换行、大字入口触控高度和认证入口可读顺序；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,101 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-DISABILITY-CERTIFICATION-ACCEPTANCE-FINAL-01 / MP-RESUME-APPLICATION-INTERVIEW-FINAL-SMOKE-01 / MP-MINE-PROFILE-ACCESSIBILITY-FINAL-01
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `fix/mp-final-acceptance-smoke-20260703`，在 API acceptance/count/log 字段合入后做小程序最终验收 smoke guard：
+
+1. 残疾人认证 current mapper 只展示候选人可见字段，平台日志、状态统计、审核任务、操作人不得进入小程序 view/page。
+2. 简历/投递/面试流程继续锁状态机隔离、无 no_show/爽约、中文 loading/error/empty、底部按钮不遮挡。
+3. 我的页/个人资料/认证入口普通模式和大字模式保持可读、可点击、状态说明明确。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖。
+3. 不新增状态枚举，不接材料上传，不伪造上传成功/提交成功/认证成功。
+4. 页面不得直接请求 API 或拼 `/api/v1`。
+
+### 2. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 增加 shared-kernel miniapp current DTO 兼容字段检查：mapper 可以接收 `auditTaskId/statusHistory` 等 API 字段。
+   - 增加候选人可见 view/page 隔离检查：禁止 `statusCounts/materialCount/logs/logId/reviewerId/riskResult/auditTask/operatorId/actorId/actorType` 等平台日志、统计、操作人和审核任务字段进入小程序展示模型与页面。
+   - 扩展平台内部文案隔离：禁止“审核任务/操作日志/平台日志”等内部口径出现在小程序 UI。
+2. `apps/mp/scripts/verify-miniapp-resume-mvp-freeze-source.ts`
+   - 增加简历编辑底部固定 action bar 必须包含 safe-area 的 final smoke 检查。
+   - 增加简历编辑内容区必须预留底部 padding，避免固定按钮遮挡字段。
+   - 增加投递详情面试 loading/error 和记录页 loading/empty 中文文案检查。
+3. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+   - 增加我的页普通模式必须按账号卡、认证入口、设置列表保持可读顺序。
+   - 增加大字模式快捷入口和设置行触控高度检查。
+   - 增加账号卡认证/实名 badge 必须换行，避免普通模式挤压认证状态。
+
+运行时代码：
+
+```text
+本轮未改运行时代码；当前页面/adapter 已满足任务边界，本轮以 source guard 防回退为主。
+```
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 11:46:02 CST
+```
+
+### 4. 页面清单
+
+本轮巡查/guard 覆盖：
+
+1. `pages/certification/disability.vue`：认证页只消费 adapter view model，不展示平台日志、统计、操作人或审核任务。
+2. `pages/resume/index.vue`、`pages/resume/edit.vue`：在线简历冻结视图、分段编辑页、底部固定保存栏和安全区。
+3. `pages/records/index.vue`、`pages/applications/detail.vue`、`components/applications/ApplicationInterviewSection.vue`：投递/面试记录、投递详情、面试动作状态。
+4. `pages/profile/index.vue`、`components/profile/ProfileAccountCard.vue`、`components/profile/ProfileCertificationEntry.vue`、`components/profile/ProfileLargeModeView.vue`：我的页普通模式、大字模式、认证入口。
+
+### 5. 风险和后续
+
+P0 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. 真实材料上传能力仍未接入；当前 submit seam 必须有真实 `fileName + fileUrl` 材料才允许请求 submissions。
+2. API acceptance/log/count 字段如后续扩展到 miniapp current DTO，仍需保持 mapper 只输出候选人可见字段。
+3. 本轮不改 UI，只加固 final smoke guard；若后续用户验收提出视觉问题，应另起小程序 UX 分支处理。
 
 ## MP-DISABILITY-CERTIFICATION-REAL-API-REGRESSION-02 / MP-PROFILE-CERTIFICATION-ENTRY-UX-03 / MP-RECORDS-APPLICATION-INTERVIEW-FINAL-GUARD-03
 

@@ -36,6 +36,7 @@ const runtimeStateSource = readSource('src/components/RuntimeState.vue');
 const runtimeMockPanelSource = readSource('src/components/RuntimeMockPanel.vue');
 const profilePageSource = readSource('src/pages/profile/index.vue');
 const profileLargeModeSource = readSource('src/components/profile/ProfileLargeModeView.vue');
+const profileAccountCardSource = readSource('src/components/profile/ProfileAccountCard.vue');
 const profileCertificationEntrySource = readSource('src/components/profile/ProfileCertificationEntry.vue');
 const profileAdapterSource = readSource('src/adapters/profile-adapter.ts');
 const recordsPageSource = readSource('src/pages/records/index.vue');
@@ -56,9 +57,13 @@ assert.match(runtimeStateSource, /runtime-state--error/, 'runtime state must exp
 assert.match(runtimeMockPanelSource, /空态[\s\S]*错误/, 'runtime mock panel must keep Chinese empty/error state labels');
 
 assert.match(profilePageSource, /useLargeText/, 'profile page must keep large text mode state');
+assert.match(profilePageSource, /<ProfileAccountCard[\s\S]*<ProfileCertificationEntry[\s\S]*<ProfileSettingsList/, 'profile normal mode must keep account, certification entry, and settings readable order');
 assert.match(profileLargeModeSource, /大字模式/, 'profile large mode component must render large text setting copy');
 assert.match(profileLargeModeSource, /投递记录[\s\S]*面试通知/, 'profile large mode must keep seeker shortcuts');
 assert.match(profileLargeModeSource, /ProfileCertificationEntry/, 'profile large mode must keep certification entry visible');
+assert.match(profileLargeModeSource, /profile-large-mode__shortcut[\s\S]*min-height:\s*192rpx/, 'profile large mode shortcuts must keep large touch targets');
+assert.match(profileLargeModeSource, /profile-large-mode__row[\s\S]*min-height:\s*100rpx/, 'profile large mode rows must keep readable touch height');
+assert.match(profileAccountCardSource, /profile-account-card__badges[\s\S]*flex-wrap:\s*wrap/, 'profile account badges must wrap instead of squeezing certification text');
 assert.match(profileCertificationEntrySource, /aria-label/, 'profile certification entry must keep readable aria label');
 assert.match(profileCertificationEntrySource, /entry\.description[\s\S]*entry\.pendingCopy/, 'profile certification entry must render explanation and pending copy');
 assert.match(profileCertificationEntrySource, /entry\.statusTone \?\? ['"]warning['"]/, 'profile certification entry must keep a readable status tone fallback');
