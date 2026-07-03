@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 11:58 CST
+更新日期：2026-07-03 12:06 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,99 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 残疾证审核生产化 readiness 与平台 UI 债务登记 |
-| 当前任务 | ADMIN-DISABILITY-AUDIT-PRODUCTION-READINESS-01 / ADMIN-AUDIT-PAGES-FINAL-SERVICE-SMOKE-01 / ADMIN-UI-QUALITY-DEBT-REGISTER-01 |
+| 当前主线 | 平台端最终健康闸口与组件化下一步拆分 |
+| 当前任务 | ADMIN-FINAL-HEALTH-GATE-01 / ADMIN-SERVICE-SMOKE-FINAL-02 / ADMIN-COMPONENTIZATION-NEXT-SPLIT-01 |
 | 任务状态 | 已完成代码与 handoff，验证通过并重启 3003，待提交 |
+
+## ADMIN-FINAL-HEALTH-GATE-01 / ADMIN-SERVICE-SMOKE-FINAL-02 / ADMIN-COMPONENTIZATION-NEXT-SPLIT-01
+
+任务：平台端审核、线索、设置、风控最终健康闸口 CR；重启 3003 并做最终页面 smoke；登记下一步组件化小分支计划。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+本轮 CR 结果：
+
+1. 审核页：
+   - 残疾证审核写动作已由上一轮收口为真实 review API，无 dev fallback 伪成功；错误走中文安全提示。
+   - 材料区只展示元数据，guard 已覆盖 `fileUrl/objectKey/signedUrl/secret` 不进入 view model。
+   - 本轮发现并修正 `audit-shell-componentization-boundary.ts` 残疾证候选页仍写 `mock_shell_pending_contract` 的旧边界，改为真实 API adapter + dev read fallback 口径。
+2. 线索池：
+   - 四态、SLA 只展示、ActionRow、搜索区/card/tab count 已有 guard 覆盖；未发现需要本轮改 runtime 的 P1。
+   - 仍有 mock source 能力，但由 `LEAD_POOL_API_SOURCE` 显式选择，后续真实写事务稳定后可收窄 mock 范围。
+3. 设置页与风控页：
+   - 设置页搜索、空态、ActionRow、日志不驱动业务状态已有 guard 覆盖。
+   - 风控页仍是 pending shell，文案明确“风控能力后续接入”，不进入企业入驻主状态机。
+
+本轮改动：
+
+1. `audit-shell-componentization-boundary.ts`：
+   - 残疾证审核 `dataPolicy` 改为 `real_api_adapter_with_dev_read_fallback`。
+   - 残疾证审核 `actionPolicy` 改为 `real_review_api_actions_no_mock_success`。
+   - local boundary 改为材料元数据安全展示、真实 API 错误中文降级、review action policy。
+2. `audit-shell-componentization-boundary.typecheck.ts`：
+   - guard 从 pending/mock token 改为真实 API readiness token。
+   - 继续禁止页面直连 `/api/v1`、权限码散落和材料 URL 字段回退。
+
+下一步组件化小分支计划：
+
+1. `ADMIN-SEARCH-CARD-COMPONENT-01`
+   - Owner：小毛。
+   - 建议分支：`refactor/admin-search-card-component-20260703`。
+   - 文件范围：`apps/admin-web/src/features/platform-pages/shared/filter-card.tsx`、审核页、线索页、设置页、风控页搜索区。
+   - 内容：统一 SearchCard API，固定三条件一行、自适应宽度、查询/重置按钮右侧；页面只传字段配置和提交/重置 handler。
+   - 验证：admin-web typecheck/lint/build、搜索区 source guard、重点页 HTTP 200。
+2. `ADMIN-AUDIT-DRAWER-COMPONENT-01`
+   - Owner：小毛。
+   - 建议分支：`refactor/admin-audit-drawer-component-20260703`。
+   - 文件范围：企业入驻、职位发布、残疾证审核抽屉/详情页，`shared/review-detail-display.tsx`，新增 `shared/audit-review-drawer.tsx` 或等价组件。
+   - 内容：抽公共底部按钮、错误提示、状态禁用、loading/freeze；保留各审核页 adapter、状态 policy 和字段配置。SafeMaterialPreview 只登记依赖 API 文件访问契约，不在本刀启用直链。
+   - 验证：admin-web typecheck/lint/build、三审核页 HTTP 200、抽屉 footer/action guard。
+3. `ADMIN-TAB-COUNT-ACTION-ROW-COMPONENT-01`
+   - Owner：小毛。
+   - 建议分支：`refactor/admin-tab-count-action-row-component-20260703`。
+   - 文件范围：`shared/admin-tabs.tsx`、`shared/admin-table-action-row.tsx`、审核/线索/设置/风控表格操作和 tab count 调用处。
+   - 内容：统一 Tab 数量统计来源说明与组件入口；统一 ActionRow 两个一行、danger、loading/disabled、无 icon 规则，不再页面各写各的按钮矩阵。
+   - 验证：admin-web typecheck/lint/build、tab count + ActionRow guard、审核/线索/设置/风控重点页 HTTP 200。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端 guard/边界和 handoff，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`66797`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. 探活方式：Node 内置 `fetch` 读取 HTTP 状态。
+7. `/dashboard` HTTP 200：通过。
+8. `/audit/disability-certifications` HTTP 200：通过。
+9. `/audit/company-onboarding` HTTP 200：通过。
+10. `/audit/job-postings` HTTP 200：通过。
+11. `/leads` HTTP 200：通过。
+12. `/risk` HTTP 200：通过。
+13. `/settings/configs` HTTP 200：通过。
+14. `/settings/logs` HTTP 200：通过。
+15. `/settings/roles` HTTP 200：通过。
+
+风险/说明：
+
+1. 风控页仍为 pending shell，不代表真实风控 API 已接入。
+2. 线索池 mock source 仍保留用于显式开发模式；生产验收以 API source 为准。
+3. 残疾证材料安全预览入口仍等待 API 文件访问契约，当前只展示元数据。
+
+Git 状态：本轮改动待提交；提交后保持分支 clean，等待合入主线。
 
 ## ADMIN-DISABILITY-AUDIT-PRODUCTION-READINESS-01 / ADMIN-AUDIT-PAGES-FINAL-SERVICE-SMOKE-01 / ADMIN-UI-QUALITY-DEBT-REGISTER-01
 
