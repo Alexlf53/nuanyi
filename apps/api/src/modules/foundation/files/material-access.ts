@@ -30,17 +30,24 @@ export function createMaterialAccessDiagnostic(input: {
 }
 
 export function isSafePublicMaterialUrl(fileUrl: string): boolean {
+  if (!fileUrl.startsWith('/') && !/^https?:\/\//i.test(fileUrl)) {
+    return false;
+  }
+  if (fileUrl.startsWith('//')) {
+    return false;
+  }
+
   try {
-    const url = new URL(fileUrl);
+    const url = new URL(fileUrl, 'https://nuanyi.local');
 
     if (url.protocol !== 'https:' && url.protocol !== 'http:') {
       return false;
     }
 
     return !Array.from(url.searchParams.keys()).some((key) =>
-      /signature|token|secret|object-?key/i.test(key),
+      /signature|token|secret|object-?key|signed_?url|bucket|internal_?path/i.test(key),
     );
   } catch {
-    return fileUrl.startsWith('/');
+    return false;
   }
 }

@@ -63,6 +63,7 @@ Guard 与测试：
 - 更新 `apps/api/test/disability-certification-production-guard.test.ts`
   - 锁住 shared-kernel material DTO、Prisma mapper、foundation material access seam 不出现 `objectKey/bucket/signedUrl/internalPath`。
   - 锁住残疾证 domain submission validation 使用 foundation material access seam。
+  - 老梁 CR 小修：相对材料 URL 也通过 dummy base 解析 query，拦截 `/materials/a.png?signature=abc`、`/materials/a.png?objectKey=x`、`/materials/a.png?signed_url=x` 等敏感参数；同时拒绝协议相对 URL `//host/path`，普通 `/materials/a.png` 和普通 HTTPS URL 仍允许。
 - 更新 `apps/api/test/foundation-diagnostics-contract.test.ts`
   - 覆盖 `materialAccess.provider` 在 `dev/unconfigured` 下均为 degraded。
   - 覆盖 diagnostics 不泄露 `objectKey/bucket/signedUrl/secret/internalPath/storageRef`。
