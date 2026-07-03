@@ -15,6 +15,18 @@ function runSourceBoundaryGuard() {
   const miniappServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/miniapp/disability-certification/disability-certification.application-service.ts',
   );
+  const adminControllerSource = readWorkspaceFile(
+    'apps/api/src/modules/apps/admin/disability-certifications/disability-certification.controller.ts',
+  );
+  const miniappControllerSource = readWorkspaceFile(
+    'apps/api/src/modules/apps/miniapp/disability-certification/disability-certification.controller.ts',
+  );
+  const adminApplicationServiceSource = readWorkspaceFile(
+    'apps/api/src/modules/apps/admin/disability-certifications/disability-certification.application-service.ts',
+  );
+  const miniappApplicationServiceSource = readWorkspaceFile(
+    'apps/api/src/modules/apps/miniapp/disability-certification/disability-certification.application-service.ts',
+  );
   const schemaSource = readWorkspaceFile('prisma/schema.prisma');
   const migrationSource = readWorkspaceFile(
     'prisma/migrations/20260703010000_disability_certification_schema/migration.sql',
@@ -43,6 +55,24 @@ function runSourceBoundaryGuard() {
   assert.equal(schemaSource.includes('not_submitted'), false);
   assert.equal(migrationSource.includes('not_submitted'), false);
   assert.equal(prismaRepositorySource.includes('DisabilityCertificationRepository') && domainModuleSource.includes('DISABILITY_CERTIFICATION_REPOSITORY'), true);
+
+  for (const [name, source] of [
+    ['admin controller', adminControllerSource],
+    ['miniapp controller', miniappControllerSource],
+  ] as const) {
+    assert.equal(source.includes('Prisma'), false, `${name} must not import Prisma directly`);
+    assert.equal(source.includes('DisabilityCertificationDomainService'), false, `${name} must go through application service`);
+    assert.equal(source.includes('DisabilityCertificationRepository'), false, `${name} must not depend on repository`);
+  }
+
+  for (const [name, source] of [
+    ['admin application service', adminApplicationServiceSource],
+    ['miniapp application service', miniappApplicationServiceSource],
+  ] as const) {
+    assert.equal(source.includes('Prisma'), false, `${name} must not import Prisma directly`);
+    assert.equal(source.includes('DisabilityCertificationRepository'), false, `${name} must not depend on repository`);
+    assert.equal(source.includes('DisabilityCertificationDomainService'), true, `${name} should compose through domain service`);
+  }
 }
 
 function runStatusAndSecretValueGuard() {
@@ -92,6 +122,7 @@ function runSmokeDocGuard() {
 
   for (const expected of [
     'NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION=1',
+    'NUNYI_API_SMOKE_BASE_URL=http://127.0.0.1:3001',
     'x-miniapp-session-user-id: user-disability-dev-pending',
     'x-admin-session-account-id: admin-disability-dev',
     'GET /api/v1/miniapp/disability-certification/current',
@@ -99,6 +130,12 @@ function runSmokeDocGuard() {
     'POST /api/v1/admin/disability-certification-audit-tasks/disability-certification-audit-dev-pending/reviews',
     'GET /api/v1/admin/disability-certification-audit-tasks/disability-certification-audit-dev-pending/logs',
     'GET /api/v1/admin/disability-certification-audit-tasks/disability-certification-audit-dev-pending/status-history',
+    '400 Bad Request',
+    '404 Not Found',
+    '409 Conflict',
+    'DISABILITY_CERTIFICATION_INVALID_SUBMISSION',
+    'DISABILITY_CERTIFICATION_AUDIT_TASK_NOT_FOUND',
+    'DISABILITY_CERTIFICATION_TERMINAL_AUDIT_TASK',
   ]) {
     assert.equal(smokeDoc.includes(expected), true, `Smoke doc should mention ${expected}`);
   }
