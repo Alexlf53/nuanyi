@@ -164,6 +164,8 @@ function assertMaterialAccessErrorHasNoPrivateFields(value: unknown) {
   const text = JSON.stringify(value);
 
   for (const forbidden of [
+    'material-rbac-1',
+    'unknown-material-rbac',
     'objectKey',
     'bucket',
     'signedUrl',
@@ -214,6 +216,7 @@ function runMaterialAccessRouteAuthBoundaryContract() {
   for (const [name, invoke] of [
     ['admin', () => controller.getForAdmin('material-rbac-1', 'admin-rbac-1')],
     ['miniapp', () => controller.getForMiniapp('material-rbac-1', 'user-rbac-1')],
+    ['unknown admin material', () => controller.getForAdmin('unknown-material-rbac', 'admin-rbac-1')],
   ] as const) {
     assert.throws(
       invoke,
