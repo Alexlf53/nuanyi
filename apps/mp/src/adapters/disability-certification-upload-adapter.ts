@@ -10,6 +10,8 @@ export interface SafeDisabilityCertificationMaterialView {
   label: string;
   description: string;
   stateText: string;
+  availabilityText: string;
+  futureText: string;
   actionText: string;
   actionDisabled: boolean;
   actionUnavailableText: string;
@@ -17,6 +19,10 @@ export interface SafeDisabilityCertificationMaterialView {
 
 const visibleMaterialIds = new Set(disabilityCertificationPendingView.requiredMaterials.map((item) => item.id));
 const uploadUnavailableText = '材料上传能力接入后可使用';
+const uploadPendingAvailabilityText = '当前暂不可上传';
+const uploadPendingFutureText = '上传能力接入后可选择材料';
+const syncedMaterialAvailabilityText = '材料摘要已同步';
+const syncedMaterialFutureText = '上传能力接入后可更换材料';
 
 export function isDisabilityCertificationMaterialUploadEnabled() {
   return false;
@@ -24,6 +30,8 @@ export function isDisabilityCertificationMaterialUploadEnabled() {
 
 function createUploadActionState() {
   return {
+    availabilityText: uploadPendingAvailabilityText,
+    futureText: uploadPendingFutureText,
     actionText: '选择材料',
     actionDisabled: !isDisabilityCertificationMaterialUploadEnabled(),
     actionUnavailableText: uploadUnavailableText
@@ -72,6 +80,8 @@ export function createSafeDisabilityCertificationMaterialViews(
       label: item.label,
       description: `${material.fileName}${fileSize}。${uploadedAt}`,
       stateText: '已同步',
+      availabilityText: syncedMaterialAvailabilityText,
+      futureText: syncedMaterialFutureText,
       actionText: '更换材料',
       actionDisabled: !isDisabilityCertificationMaterialUploadEnabled(),
       actionUnavailableText: uploadUnavailableText
