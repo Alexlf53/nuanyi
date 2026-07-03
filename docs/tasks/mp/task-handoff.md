@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `fix/mp-final-ux-debt-register-20260703` |
-| 当前主线 | 最终 UX CR / 组件化债务登记 / 最终预览 smoke |
-| 当前任务 | `MP-FINAL-UX-CR-01` + `MP-COMPONENTIZATION-DEBT-REGISTER-01` + `MP-FINAL-PREVIEW-SMOKE-03` |
-| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；已巡查职位、记录、我的、简历编辑、残疾证认证页面，先小修职位/记录/投递详情/简历编辑里用户可见的工程词；已增强 guard，禁止页面/组件回退到“请求职位 API/无法访问职位 API/待 API 接入/API 完整接入”等用户不可理解文案；组件化复用债务已登记；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `fix/mp-final-health-gate-20260703` |
+| 当前主线 | 最终健康闸口 / 最终预览 smoke / 下一轮小分支计划 |
+| 当前任务 | `MP-FINAL-HEALTH-GATE-01` + `MP-PREVIEW-SMOKE-FINAL-04` + `MP-NEXT-SPLIT-PLAN-01` |
+| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；已严格 CR 职位/记录/我的/简历编辑/认证页面和相关 adapter/fixture 文案，小修用户可见工程词回流；已增强 accessibility/empty-state guard，把页面、组件和运行时 fixture/adapter 文案一并纳入检查；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,104 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-FINAL-HEALTH-GATE-01 / MP-PREVIEW-SMOKE-FINAL-04 / MP-NEXT-SPLIT-PLAN-01
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `fix/mp-final-health-gate-20260703`，做小程序最终健康闸口 CR、最终预览 smoke，以及下一轮组件化/上传 seam 小分支计划。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖。
+3. 不新增状态枚举，不接材料上传，不伪造上传成功/提交成功/认证成功。
+4. 页面不得直接请求 API 或拼 `/api/v1`。
+5. 不展示平台线索池状态，不出现 `no_show/爽约/已爽约`。
+
+### 2. 实际改动
+
+1. 用户可见工程词小修
+   - `apps/mp/src/adapters/fixtures/profile.fixture.ts`：我的页附件简历、求职期望、住址管理、退出登录 toast 改为“能力正在接入”类文案。
+   - `apps/mp/src/adapters/fixtures/job-flow.fixture.ts`：投递校验项和职位列表 runtime copy 去掉 API 口径。
+   - `apps/mp/src/adapters/fixtures/records.fixture.ts`、`apps/mp/src/adapters/fixtures/messages.fixture.ts`：记录/消息 loading、empty、error 改成用户可理解的同步/网络提示。
+   - `apps/mp/src/adapters/message-adapter.ts`、`apps/mp/src/adapters/application-adapter.ts`：fallback notice/detail 去掉“真实消息 API/职位 API”等直出工程词。
+   - `apps/mp/src/components/applications/ApplicationResumeSnapshot.vue`、`apps/mp/src/pages/messages/index.vue`：简历快照和全部已读占位文案改为“能力正在接入”。
+   - `apps/mp/src/pages/applications/check.vue`：投递前置校验文案改为“平台返回”，不直接说 API。
+   - `apps/mp/src/adapters/miniapp-disability-certification-mapper.ts`：认证驳回、材料说明、降级来源去掉“API 返回/object key/签名”等用户不可理解词；仍保留“只展示候选人可见信息”和不展示平台内部材料信息。
+2. Source guard 加固
+   - `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts` 扩展用户可见运行时文案源：页面、组件、profile/records/messages/job-flow fixture、message/application adapter、认证 mapper。
+   - Guard 新增禁止 `真实消息 API 尚未接入`、`职位 API 暂未返回`、`API 返回`、`object key`、`签名或平台内部备注` 等文案回流到小程序用户可见面。
+   - Guard 明确投递前置校验必须展示“正在读取投递前置结果”和“完整度和缺失项以平台返回为准”。
+
+CR 结论：
+
+1. 本轮未发现 P0/P1 阻断。
+2. 底部按钮安全区：职位详情、投递确认、简历编辑仍有 fixed bottom + safe-area + 内容底部 padding；当前未发现遮挡回退。
+3. 状态机隔离：source guard 继续锁住平台线索池状态、`no_show/爽约/已爽约`、残疾证假成功、页面直连 API。
+4. 敏感字段隔离：认证 source guard 继续锁住 object key、signed URL、secret、内部路径；本轮进一步去掉用户可见文案里的内部材料词。
+
+### 3. 下一轮可直接派工的小分支计划
+
+1. `MP-BOTTOM-ACTION-BAR-COMPONENT-01`
+   - 建议分支：`refactor/mp-bottom-action-bar-component-20260703`
+   - 范围：只改 `apps/mp` 和 mp handoff；抽轻量 `BottomActionBar` 或 shared style，优先接入简历编辑、认证页、投递确认页。
+   - 验收：吸底区域包含 `env(safe-area-inset-bottom)`；滚动内容底部 padding 与按钮高度匹配；普通/大字模式按钮一行稳定；`verify-miniapp-resume-edit-ux-source`、`verify-miniapp-accessibility-empty-state-source`、lint/typecheck/build:mp-weixin 通过。
+2. `MP-EMPTY-STATE-RUNTIME-STATE-01`
+   - 建议分支：`refactor/mp-empty-runtime-state-20260703`
+   - 范围：收口职位/记录/我的/认证/消息 loading、empty、error 的中文标题、说明和操作按钮；不要改业务状态机。
+   - 验收：无工程词、空态中文可理解、错误态不伪成功；页面不直连 API；全部 `verify-miniapp-*.ts`、lint/typecheck/build:mp-weixin 通过。
+3. `MP-UPLOAD-ADAPTER-SEAM-01`
+   - 建议分支：`feat/mp-upload-adapter-seam-20260703`
+   - 范围：残疾证真实上传 seam 预留，只做 adapter/client/type guard 和安全材料 view model，不接未确认 endpoint，不改 API/shared-kernel。
+   - 验收：未接入时仍提示待上传/暂不可提交；不传空材料；不展示上传成功/提交成功/认证成功；不展示 object key/signed URL/secret/内部路径；`verify-miniapp-disability-cert-entry-source`、request boundary、lint/typecheck/build:mp-weixin 通过。
+
+### 4. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 12:15:20 CST
+```
+
+### 5. 风险和后续
+
+P0/P1 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P1：真实材料上传能力仍未接入；当前残疾证认证提交 seam 必须有真实候选人材料后才允许请求 submissions。
+2. P1：下一轮优先按上方计划拆 `BottomActionBar` 和 `EmptyState/RuntimeState`，减少固定底部按钮和空态文案继续散落。
+3. P2：记录页 `全部` tab 当前聚合投递和浏览记录，未混入面试记录；如产品需要“全部记录含面试”，需另起需求明确排序、去重和跳转规则。
 
 ## MP-FINAL-UX-CR-01 / MP-COMPONENTIZATION-DEBT-REGISTER-01 / MP-FINAL-PREVIEW-SMOKE-03
 

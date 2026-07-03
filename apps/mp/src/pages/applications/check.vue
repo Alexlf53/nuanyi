@@ -95,7 +95,7 @@ function openExistingApplication() {
       <view class="application-check__list ny-card">
         <text class="ny-section-title">校验结果</text>
         <view v-if="loading" class="application-check__missing">
-          <text>正在读取 API 返回的投递前置结果</text>
+          <text>正在读取投递前置结果</text>
         </view>
         <view v-else-if="canApply" class="application-check__item">
           <view class="application-check__item-copy">
@@ -114,7 +114,7 @@ function openExistingApplication() {
         <view class="application-check__progress">
           <view class="application-check__progress-fill" :style="{ width: `${precheck?.resumeCompletion.score ?? 0}%` }" />
         </view>
-        <text class="application-check__hint">完整度和缺失项以 API 返回为准。</text>
+        <text class="application-check__hint">完整度和缺失项以平台返回为准。</text>
         <view v-if="missingItems.length" class="application-check__missing-list">
           <text v-for="field in missingItems" :key="field" class="application-check__missing">需补齐：{{ field }}</text>
         </view>

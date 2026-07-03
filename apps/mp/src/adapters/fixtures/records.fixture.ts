@@ -106,17 +106,17 @@ export const recordRuntimeCopy: ListRuntimeCopy = {
   loading: {
     state: 'loading',
     title: '正在加载记录',
-    description: '这是端内加载态 mock，真实记录加载待 API 接入。'
+    description: '正在同步你的投递和面试记录，请稍候。'
   },
   empty: {
     state: 'empty',
     title: '暂无记录',
-    description: '当前分类还没有记录，后续由记录 API 返回真实空态。'
+    description: '当前分类还没有记录，有新的投递或面试进展后会在这里展示。'
   },
   error: {
     state: 'error',
     title: '记录暂时加载失败',
-    description: '这是端内错误态边界，真实错误码和重试策略待 API 接入。',
+    description: '当前网络或服务状态不稳定，稍后可重试刷新。',
     actionText: '重试'
   }
 };

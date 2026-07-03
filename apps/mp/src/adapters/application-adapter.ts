@@ -40,7 +40,7 @@ const missingJobSummary: JobSummary = {
   distanceText: '',
   experienceRequirement: '经验待同步',
   educationRequirement: '学历待同步',
-  detail: '职位 API 暂未返回该职位信息，请返回列表重新进入。',
+  detail: '职位信息暂未同步，请返回列表重新进入。',
   headcount: 0,
   workTime: '工作时间待同步',
   benefits: [],

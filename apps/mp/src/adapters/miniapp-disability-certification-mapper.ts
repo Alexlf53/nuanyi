@@ -133,7 +133,7 @@ const statePanelOrder: Array<{
     id: 'rejected',
     title: '已驳回',
     label: '认证未通过',
-    fallbackDescription: '驳回原因和重新提交规则以 API 返回为准。',
+    fallbackDescription: '驳回原因和重新提交规则以平台返回为准。',
     tone: 'error',
     statuses: ['rejected'],
     primaryActionText: '查看驳回说明',
@@ -172,7 +172,7 @@ function mapStatus(dto: MiniappDisabilityCertificationCurrentDto | undefined): S
       label: '暂未同步',
       tone: 'warning',
       description: '当前网络或登录态无法读取认证信息，请稍后重试。',
-      sourceText: 'API 降级'
+      sourceText: '暂未同步'
     };
   }
 
@@ -206,12 +206,12 @@ export function mapMiniappDisabilityCertificationResponse(
     description:
       status.key === 'not_submitted'
         ? '认证资料读取能力已接入；材料上传入口完成后可提交审核。'
-        : '认证资料和审核进展来自平台接口，小程序只展示求职者侧可见信息。',
+        : '认证资料和审核进展来自平台返回，小程序只展示求职者侧可见信息。',
     valueText: dto?.certificateNumberMasked
       ? `残疾证号：${dto.certificateNumberMasked}`
       : '后续可用于求职者身份核验、投递前置校验和平台材料核验。',
     materialHint: hasSubmittedMaterials
-      ? '材料仅展示 API 返回的文件名、类型、大小和上传时间，不展示 object key、签名或平台内部备注。'
+      ? '材料仅展示文件名、类型、大小和上传时间，不展示平台内部材料信息。'
       : '待上传材料会在上传能力接入后补齐；当前只展示资料要求，不会用本地占位材料发起提交。',
     status,
     statePanels: statePanelOrder.map((panel) => ({
