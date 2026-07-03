@@ -37,6 +37,10 @@ const auditReviewFooterSource = readFileSync(
   new URL('./audit-review-footer.tsx', import.meta.url),
   'utf8',
 );
+const adminSafeMaterialPreviewSource = readFileSync(
+  new URL('./admin-safe-material-preview.tsx', import.meta.url),
+  'utf8',
+);
 
 if (ADMIN_AUDIT_SHELL_COMPONENTIZATION_PREP !== 'AdminAuditShellComponentizationPrep') {
   throw new Error('Audit shell componentization prep marker must stay stable.');
@@ -61,6 +65,7 @@ if (ADMIN_AUDIT_SHELL_COMPONENTIZATION_PREP !== 'AdminAuditShellComponentization
   'ReviewLogDrawer',
   'AdminStatusBadge',
   'AuditReviewFooter',
+  'AdminSafeMaterialPreview',
 ].forEach((sharedEntry) => {
   if (!adminAuditShellComponentizationBoundaries.some((boundary) => boundary.sharedEntry === sharedEntry)) {
     throw new Error(`Audit shell componentization must document shared entry: ${sharedEntry}`);
@@ -120,7 +125,7 @@ if (auditReviewFooterSource.includes('icon=')) {
 
 [
   'ReviewDetailSections',
-  'ReviewDetailText',
+  'AdminSafeMaterialPreview',
   'ReviewLogDrawer',
   'AdminStatusBadge',
   'disabilityCertificationAuditApi',
@@ -136,12 +141,29 @@ if (auditReviewFooterSource.includes('icon=')) {
   'PermissionCode',
   'materialFileUrl',
   'identityProofFileUrl',
+  'objectKey',
+  'bucket',
+  'signedUrl',
+  'secret',
+  'internalPath',
 ].forEach((forbiddenToken) => {
   if (
     disabilityCertificationAuditPageSource.includes(forbiddenToken) ||
+    adminSafeMaterialPreviewSource.includes(forbiddenToken) ||
     disabilityCertificationAuditAdapterSource.includes(forbiddenToken)
   ) {
     throw new Error(`Disability certification audit shell must keep page/API boundary and safe material display: ${forbiddenToken}`);
+  }
+});
+
+[
+  'export function AdminSafeMaterialPreview',
+  'data-safe-material-preview="metadata-only"',
+  'ADMIN_SAFE_MATERIAL_PREVIEW_ACCESS_COPY',
+  '安全预览待接入',
+].forEach((requiredToken) => {
+  if (!adminSafeMaterialPreviewSource.includes(requiredToken)) {
+    throw new Error(`AdminSafeMaterialPreview must keep metadata-only disabled preview shell: ${requiredToken}`);
   }
 });
 

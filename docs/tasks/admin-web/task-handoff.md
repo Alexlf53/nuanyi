@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 13:50 CST
+更新日期：2026-07-03 14:23 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,152 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端组件化小分支：Tab 数量统计与表格操作行 |
-| 当前任务 | ADMIN-TAB-COUNT-COMPONENT-01 / ADMIN-TABLE-ACTION-ROW-COMPONENT-01 / ADMIN-TAB-ACTION-GUARD-HANDOFF-01 |
-| 任务状态 | 已提交 `a4810aa`，worktree clean，等待老梁合入 main |
+| 当前主线 | 平台端组件化小分支：残疾证材料安全预览壳 |
+| 当前任务 | ADMIN-SAFE-MATERIAL-PREVIEW-01 / ADMIN-SAFE-MATERIAL-GUARD-01 / ADMIN-SAFE-MATERIAL-HANDOFF-01 |
+| 任务状态 | 已提交 `2efa18e`，worktree clean，等待老梁合入 main |
+
+## ADMIN-SAFE-MATERIAL-PREVIEW-01 / ADMIN-SAFE-MATERIAL-GUARD-01 / ADMIN-SAFE-MATERIAL-HANDOFF-01
+
+任务：抽平台端残疾证审核详情里的材料预览安全组件，只展示安全元数据，不接真实下载/预览，不展示完整 URL、object key、bucket、signed URL、secret、internalPath。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+本轮改动：
+
+1. 新增安全材料预览组件：
+   - 组件路径：`apps/admin-web/src/features/platform-pages/shared/admin-safe-material-preview.tsx`。
+   - 组件名：`AdminSafeMaterialPreview`。
+   - 仅展示文件名、MIME 类型、文件大小、上传时间、元数据标签、预览待接入提示。
+   - 预览按钮固定为 disabled，文案为“安全预览待接入”；不伪装可下载、不生成链接、不接 OSS。
+2. 残疾证审核详情接入：
+   - `disability-certification-audit-display.tsx` 的“残疾人证明材料 / 身份材料”改用 `AdminSafeMaterialPreview`。
+   - `disability-certification-audit-api.ts` 的 display view model 增加安全元数据字段：`materialMimeType`、`materialFileSizeText`、`materialUploadedAt`、`identityProofMimeType`、`identityProofFileSizeText`、`identityProofUploadedAt`。
+   - mapper 继续丢弃 `fileUrl`，只消费 `fileName/mimeType/fileSize/uploadedAt` 这些安全展示字段。
+3. Guard：
+   - `disability-certification-audit.typecheck.ts` 要求材料展示走 `AdminSafeMaterialPreview`，并守住 `API-MATERIAL-ACCESS-ROUTE` / `API-OSS-SAFE-URL-PROVIDER` 未接入前的 disabled metadata-only contract。
+   - `audit-shell-componentization-boundary.typecheck.ts` 把 `AdminSafeMaterialPreview` 纳入审核壳复用边界。
+   - `admin-global-ui.typecheck.ts` 增加全局安全材料预览守卫。
+   - 页面、display、安全组件层禁止出现 `fileUrl/objectKey/bucket/signedUrl/secret/internalPath`。
+
+已接页面：
+
+1. `/audit/disability-certifications` 详情 Drawer 的证明材料区。
+
+未接/不改范围：
+
+1. 不接真实材料下载/预览。
+2. 不新增文件访问 route，不改 API DTO，不改 shared-kernel。
+3. 企业入驻材料展示仍沿用现有文件展示逻辑；本轮任务限定残疾证审核详情安全壳。
+
+等待 API 契约：
+
+1. `API-MATERIAL-ACCESS-ROUTE`：受控材料访问/审计路由。
+2. `API-OSS-SAFE-URL-PROVIDER`：后端生成短时安全预览 URL 或代理流能力。
+3. 后续启用真实预览/下载时，前端只调用受控访问 route，不接收或展示 bucket/objectKey/signedUrl/secret/internalPath。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和 guard，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`68529`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. 探活方式：Node 内置 `fetch` 读取 HTTP 状态。
+7. `/dashboard` HTTP 200：通过。
+8. `/audit/disability-certifications` HTTP 200：通过。
+9. `/audit/company-onboarding` HTTP 200：通过。
+10. `/audit/job-postings` HTTP 200：通过。
+11. `/leads` HTTP 200：通过。
+12. `/settings/configs` HTTP 200：通过。
+
+风险/说明：
+
+1. 当前材料大小/类型/上传时间依赖真实 API 已返回的 `mimeType/fileSize/uploadedAt`；缺失时组件显示“类型、大小、上传时间待 API 返回”。
+2. 本轮没有引入真实文件访问能力，避免绕过后端审计和权限控制。
+3. 下一步建议：等待 `API-MATERIAL-ACCESS-ROUTE` / `API-OSS-SAFE-URL-PROVIDER` 后，小分支接入受控预览按钮和审计错误态。
+
+Git 状态：分支 clean，已提交 `2efa18e`，不 push，等待合入主线。
+
+## ADMIN-SETTINGS-RISK-ACTION-BUTTON-ADOPTION-01 / ADMIN-ACTION-BUTTON-GUARD-02 / ADMIN-ACTION-BUTTON-HANDOFF-01
+
+任务：继续平台端表格操作按钮统一组件化，把设置页、风控页和 Dashboard 待办表格中仍散写的 table action link button 收敛到 `AdminTableActionRow` + `AdminTableActionButton`。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+本轮改动：
+
+1. 表格操作按钮迁移：
+   - `/dashboard` 今日平台待办表格“处理”改用 `AdminTableActionButton`。
+   - `/risk` 风险事件表格“查看”改用 `AdminTableActionButton disabled`，保留风控 pending shell 和不可操作语义。
+   - `/settings/roles` 角色列表“查看 / 配置”改用 `AdminTableActionButton`。
+   - `/settings/logs` 日志列表“查看详情”改用 `AdminTableActionButton`。
+   - `/settings/configs` 配置列表“查看 / 配置”改用 `AdminTableActionButton`。
+2. 边界保持：
+   - `AdminTableActionButton` 仍只负责无 icon link 按钮和 `danger/loading/disabled/onClick` 渲染，不接管业务权限、状态判断或 action payload。
+   - 页面顶部工具栏、搜索区按钮继续允许 icon；本轮只约束表格操作列。
+   - Dashboard Card 右上角“查看全部”属于 card extra 导航入口，不是表格操作列，本轮不迁移。
+3. Guard：
+   - `admin-global-ui.typecheck.ts` 增强为解析 `AdminTableActionRow` 片段，只禁止表格操作行内散写 AntD link Button 或 icon，避免误伤搜索/工具栏 icon。
+   - `admin-global-ui.typecheck.ts` 显式覆盖 Dashboard、风控、设置三页与既有三审核/线索操作源，要求已接页面使用 `AdminTableActionButton`。
+   - `admin-leads-risk-settings.typecheck.ts` 要求 `/risk`、`/settings/roles`、`/settings/logs`、`/settings/configs` 均使用 `AdminTableActionRow` + `AdminTableActionButton`。
+   - 既有 `SearchCard`、`AuditReviewFooter`、`AdminTabCountLabel` 守卫不回退。
+
+未接/不改范围：
+
+1. `/dashboard` Card extra “查看全部”是卡片导航入口，不属于表格 action；保持 AntD link Button。
+2. 搜索按钮、刷新按钮、导出按钮、新建/配置工具按钮允许 icon，本轮 guard 已按“表格操作按钮禁止 icon”精确约束。
+3. 不改查询参数、业务状态、权限判断、API adapter 或 action payload。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和 guard，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`93430`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. 探活方式：Node 内置 `fetch` 读取 HTTP 状态。
+7. `/dashboard` HTTP 200：通过。
+8. `/risk` HTTP 200：通过。
+9. `/settings/roles` HTTP 200：通过。
+10. `/settings/logs` HTTP 200：通过。
+11. `/settings/configs` HTTP 200：通过。
+12. `/leads` HTTP 200：通过。
+
+风险/说明：
+
+1. 本轮为 UI 壳组件化收敛，不改变业务状态、权限、API adapter 或表格数据。
+2. 已接页面：`/dashboard`、`/risk`、`/settings/roles`、`/settings/logs`、`/settings/configs`。
+3. 下一步建议：继续抽 `SafeMaterialPreview`，或复查非列表入口的卡片/详情页导航按钮是否需要单独建立导航按钮规范。
+
+Git 状态：分支 clean，已提交 `7f3d496`，不 push，等待合入主线。
 
 ## ADMIN-TAB-COUNT-COMPONENT-01 / ADMIN-TABLE-ACTION-ROW-COMPONENT-01 / ADMIN-TAB-ACTION-GUARD-HANDOFF-01
 

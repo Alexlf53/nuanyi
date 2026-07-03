@@ -4,7 +4,7 @@ import { ExportOutlined, PlusOutlined, SearchOutlined, UserSwitchOutlined } from
 import { Button, Card, Col, Form, Input, Row, Select, Space, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { AdminPageShell } from '../shared/admin-page-shell';
-import { AdminTableActionRow } from '../shared/admin-table-action-row';
+import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
 
@@ -51,8 +51,8 @@ const roleColumns: ColumnsType<RoleRow> = [
     key: 'action',
     render: () => (
       <AdminTableActionRow>
-        <Button type="link">查看</Button>
-        <Button type="link">配置</Button>
+        <AdminTableActionButton>查看</AdminTableActionButton>
+        <AdminTableActionButton>配置</AdminTableActionButton>
       </AdminTableActionRow>
     ),
   },

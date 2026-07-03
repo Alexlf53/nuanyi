@@ -14,10 +14,10 @@
 | 线程 ID | `019f0286-6058-78a2-be04-0bd68c196d1f` |
 | 主目录 | `apps/mp` |
 | 当前 worktree | `/Users/hada6/.codex/worktrees/44ee/MVP` |
-| 当前分支 | `feat/mp-material-upload-readiness-20260703` |
-| 当前主线 | 残疾证认证材料上传占位交互 / upload adapter seam / 上传 guard |
-| 当前任务 | `MP-MATERIAL-UPLOAD-READINESS-UI-01` + `MP-MATERIAL-UPLOAD-ADAPTER-SEAM-02` + `MP-MATERIAL-UPLOAD-GUARD-HANDOFF-01` |
-| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；材料区新增选择/更换材料的提示态入口；upload adapter seam 统一下发上传能力 enabled、材料操作文案和不可用提示；页面不直连 `uni.uploadFile`、不拼 endpoint、不提交空材料、不伪造上传成功/提交成功/认证成功；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
+| 当前分支 | `refactor/mp-certification-safe-material-states-20260703` |
+| 当前主线 | 残疾证认证材料状态展示壳 / 材料操作 guard / 预览 smoke |
+| 当前任务 | `MP-CERTIFICATION-SAFE-MATERIAL-STATES-01` + `MP-CERTIFICATION-MATERIAL-ACTION-GUARD-01` + `MP-CERTIFICATION-MATERIAL-HANDOFF-01` |
+| 任务状态 | 已完成：从本地最新 `main` 新建独立分支；本轮只改 `apps/mp` 和本 handoff，未改 API/shared-kernel/企业端/平台端/Prisma/根依赖；新增材料状态展示壳，统一待上传/已同步/暂不可上传/后续可用文案和按钮提示；材料操作文案继续来自 upload adapter seam，页面不散写判断、不直连 API/上传、不提交空材料、不伪造成功；全部 miniapp source guard、lint、typecheck、build、build:mp-weixin、git diff --check 通过 |
 | 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
 
 ## 当前边界
@@ -33,6 +33,192 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## MP-CERTIFICATION-SAFE-MATERIAL-STATES-01 / MP-CERTIFICATION-MATERIAL-ACTION-GUARD-01 / MP-CERTIFICATION-MATERIAL-HANDOFF-01
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `refactor/mp-certification-safe-material-states-20260703`，继续小程序残疾证认证页安全材料状态收口，但不接真实上传。材料区需要统一“待上传 / 已同步 / 当前暂不可上传 / 后续可用”的状态说明、按钮提示和空材料说明，保持 adapter view model 来源不变。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖。
+3. 不新增认证状态机，不发真实上传请求，不改提交成功逻辑。
+4. 页面不得直接请求 API、调用 `uni.uploadFile` 或拼 `/api/v1`。
+5. 不提交空材料，不展示 object key、signed URL、secret、internalPath，不展示上传成功、提交成功或认证成功。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/disability-certification-upload-adapter.ts`
+   - 补齐材料状态说明文案：
+     - 待上传：`当前暂不可上传`、`上传能力接入后可选择材料`。
+     - 已同步：`材料摘要已同步`、`上传能力接入后可更换材料`。
+   - 继续统一生成 `选择材料/更换材料`、`材料上传能力接入后可使用`，页面不自行判断上传可用性。
+   - 仍不调用 `uni.uploadFile`、不拼 endpoint、不提交空材料。
+2. `apps/mp/src/types/models.ts`、`apps/mp/src/adapters/fixtures/disability-certification.fixture.ts`
+   - `requiredMaterials` 增加 `availabilityText/futureText`，fixture 保持待上传和暂不可上传口径。
+3. `apps/mp/src/components/certification/CertificationMaterialStatePanel.vue`
+   - 新增材料状态展示壳。
+   - 只接收单个安全材料 view model，渲染状态、当前可用性、后续可用说明和操作按钮。
+   - 点击只 emit adapter 下发的 `actionUnavailableText`，不打开上传、不请求接口、不展示文件内部字段。
+4. `apps/mp/src/components/certification/SafeMaterialPreview.vue`
+   - 材料项状态区改为组合 `CertificationMaterialStatePanel`。
+   - 继续只展示 `label/description` 和安全状态组件；不渲染 `fileUrl/objectKey/signedUrl`。
+5. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 增强 guard：读取 `CertificationMaterialStatePanel`。
+   - 锁材料状态文案必须来自 upload adapter seam。
+   - 锁材料状态组件只渲染安全 view model 并 emit 不可用提示，禁止上传/请求/敏感字段/假成功文案。
+
+已接页面/组件：
+
+1. `pages/certification/disability.vue`：残疾证认证页材料区继续经 `SafeMaterialPreview` 展示。
+2. `components/certification/SafeMaterialPreview.vue`
+3. `components/certification/CertificationMaterialStatePanel.vue`
+
+未接页面/组件：
+
+1. 暂无其它材料状态展示入口；真实上传/预览接入时继续先扩展 upload adapter seam，再传入安全材料 view model。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 14:22:23 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P1：等待 API material access route / OSS safe URL provider 后，在 `disability-certification-upload-adapter.ts` 接真实上传/预览结果映射；页面和组件继续只消费安全 view model。
+2. P1：真实上传接入时继续禁止页面直连 `uni.uploadFile`，禁止展示 object key/signed URL，禁止空材料提交。
+
+## MP-CERTIFICATION-PAGE-SECTIONS-01 / MP-CERTIFICATION-PAGE-GUARD-01 / MP-CERTIFICATION-SECTIONS-HANDOFF-01
+
+更新日期：2026-07-03
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `refactor/mp-certification-page-sections-20260703`，继续残疾证认证页组件化和验收稳定性。把认证页内“顶部状态说明 / 认证进度 / 后续能力”等可读区块抽成认证专用展示组件，保持现有文案、状态、adapter 数据来源和上传待接入口径不变。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖。
+3. 不新增认证状态机，不发真实上传请求，不改提交成功逻辑。
+4. 页面不得直接请求 API、调用 `uni.uploadFile` 或拼 `/api/v1`。
+5. 不提交空材料，不展示 object key、signed URL、secret、internalPath，不展示上传成功、提交成功或认证成功。
+
+### 2. 实际改动
+
+1. `apps/mp/src/components/certification/CertificationStatusHero.vue`
+   - 新增认证顶部状态说明组件。
+   - 只接收 `DisabilityCertificationPendingViewModel`，渲染标题、状态 badge、说明、用途说明和状态来源。
+   - 不请求接口、不生成状态文案、不展示平台内部字段。
+2. `apps/mp/src/components/certification/CertificationProgressPanel.vue`
+   - 新增认证进度组件。
+   - 只接收 `statePanels`，渲染四类展示容器和主/次操作按钮。
+   - 操作只 emit `primary/secondary` state id，由页面继续处理刷新/toast；组件不判断状态机、不调 adapter。
+3. `apps/mp/src/components/certification/CertificationCapabilityGaps.vue`
+   - 新增后续能力组件。
+   - 只渲染 adapter view model 的 `contractGaps` 和 `privacyHint`，保持用户可读文案。
+4. `apps/mp/src/pages/certification/disability.vue`
+   - 页面改为组合 `CertificationStatusHero`、`CertificationProgressPanel`、`RuntimeState`、`SafeMaterialPreview`、`CertificationCapabilityGaps`。
+   - 页面仍保留 `loadDisabilityCertificationView`、`submitDisabilityCertification`、刷新和 toast 逻辑；不迁移/改变业务状态。
+   - 删除页面内联 section 样式，组件各自维护展示样式和大字模式布局。
+5. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 增强 guard：读取并检查三个认证 section 组件。
+   - 锁认证页必须只组合 adapter view model + 安全材料预览 + section 组件。
+   - 继续禁止页面/展示组件直连 API、调用上传、展示敏感材料字段或假成功文案。
+
+已接页面/组件：
+
+1. `pages/certification/disability.vue`：残疾证认证页。
+2. `components/certification/CertificationStatusHero.vue`
+3. `components/certification/CertificationProgressPanel.vue`
+4. `components/certification/CertificationCapabilityGaps.vue`
+5. `components/certification/SafeMaterialPreview.vue`：保留上一刀材料安全预览和上传占位交互。
+
+未接页面/组件：
+
+1. 暂无其它残疾证认证 section 入口；后续真实上传页如落地，应先补 upload adapter seam，再按同类认证组件边界接入。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-03 14:09:18 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P1：等待 API 材料安全访问/upload seam 契约后，仍从 `disability-certification-upload-adapter.ts` 接入真实上传；页面和 section 组件继续只消费安全 view model。
+2. P2：若未来认证页新增材料详情或驳回详情，可继续按 `components/certification/*` 下的小组件拆分，不把 API/DTO 逻辑放回页面。
 
 ## MP-MATERIAL-UPLOAD-READINESS-UI-01 / MP-MATERIAL-UPLOAD-ADAPTER-SEAM-02 / MP-MATERIAL-UPLOAD-GUARD-HANDOFF-01
 

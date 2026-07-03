@@ -33,6 +33,10 @@ const displaySource = readFileSync(
   new URL('./disability-certification-audit-display.tsx', import.meta.url),
   'utf8',
 );
+const safeMaterialPreviewSource = readFileSync(
+  new URL('../shared/admin-safe-material-preview.tsx', import.meta.url),
+  'utf8',
+);
 
 if (pageSource.includes('fetch(') || pageSource.includes('/api/v1')) {
   throw new Error('Disability certification audit page must not fetch directly; API boundary belongs in adapter.');
@@ -80,7 +84,7 @@ if (!adapterSource.includes("process.env.NODE_ENV !== 'production'")) {
   throw new Error('Disability certification dev fallback must be disabled in production.');
 }
 
-if (!pageSource.includes('ReviewDetailSections') || !displaySource.includes('ReviewDetailText')) {
+if (!pageSource.includes('ReviewDetailSections') || !displaySource.includes('AdminSafeMaterialPreview')) {
   throw new Error('Disability certification detail must reuse shared review detail display components.');
 }
 
@@ -206,6 +210,43 @@ if (pageSource.includes('disability-cert-') || pageSource.includes('王明残疾
 if (!displaySource.includes('页面不直出材料 URL')) {
   throw new Error('Disability certification material display must keep safe material URL boundary copy.');
 }
+
+[
+  'AdminSafeMaterialPreview',
+  'materialFileSizeText',
+  'identityProofFileSizeText',
+  'materialUploadedAt',
+  'identityProofUploadedAt',
+].forEach((requiredToken) => {
+  if (!displaySource.includes(requiredToken) && !adapterSource.includes(requiredToken)) {
+    throw new Error(`Disability certification material display must use safe metadata preview: ${requiredToken}`);
+  }
+});
+
+[
+  'export function AdminSafeMaterialPreview',
+  'data-safe-material-preview="metadata-only"',
+  '安全预览待接入',
+  'API-MATERIAL-ACCESS-ROUTE',
+  'API-OSS-SAFE-URL-PROVIDER',
+].forEach((requiredToken) => {
+  if (!safeMaterialPreviewSource.includes(requiredToken)) {
+    throw new Error(`Safe material preview component must keep disabled metadata-only contract: ${requiredToken}`);
+  }
+});
+
+[
+  'fileUrl',
+  'objectKey',
+  'bucket',
+  'signedUrl',
+  'secret',
+  'internalPath',
+].forEach((forbiddenToken) => {
+  if (pageSource.includes(forbiddenToken) || displaySource.includes(forbiddenToken) || safeMaterialPreviewSource.includes(forbiddenToken)) {
+    throw new Error(`Disability certification material UI must not expose private material fields: ${forbiddenToken}`);
+  }
+});
 
 if (!adminRouteMeta['/audit/disability-certifications']) {
   throw new Error('Admin route matrix must include disability certification audit route.');
