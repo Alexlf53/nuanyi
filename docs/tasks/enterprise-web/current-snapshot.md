@@ -11,8 +11,8 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端残疾人认证/RBAC readiness CR |
-| 待集成提交 | `ENTERPRISE-DISABILITY-RBAC-READINESS-CR-01` 当前分支提交待老梁合入 |
+| 当前主线 | 企业端残疾人认证相关代码优化收口 |
+| 待集成提交 | `ENTERPRISE-CODE-OPTIMIZATION-CLOSEOUT-01` 当前分支提交待老梁合入 |
 | 服务门禁补充 | 运行时代码变更必须重启当前 worktree enterprise-web 并记录 HTTP 200 |
 
 ## 2. 硬规则
@@ -47,11 +47,11 @@
 
 ## 6. 当前风险 / 待办
 
-1. `ec9b9d6` + `24303f6` 尚待老梁 CR/集成到主 `main`。
-2. 首次 Tabs 完成时未明确重启服务，已追补 handoff；后续完成必须先带服务重启/探活证据。
-3. 企业端真实简历/面试动作写接口仍待 API/shared-kernel 正式契约。
+1. 企业端代码优化收口已暂停 RBAC 前置，不新增权限码、不做按钮权限主功能。
+2. 本轮新增代码健康 closeout guard，继续守住页面不直连 API、操作列无 icon、SearchCard/ActionRow/AddressPicker/SalaryRange 不回退、用户文案无工程词、运行时代码无中文实现注释。
+3. 企业端真实简历/面试动作写接口仍待 API/shared-kernel 正式契约；动作未启用不得 mock 成功。
 4. RBAC-P0 开始后，企业端账号/角色、菜单、按钮权限继续统一收敛到 shared-kernel 权限码和后端 session；页面不得补临时角色 if/else。
-5. 最近 CR 守卫：认证/发布/简历/面试用户可见文案不得出现 `API/接口/DTO/mock/fallback/env/字段缺口`，动作未启用不得 mock 成功。
+5. 非阻断债务：`company/use-company-onboarding-mock-flow.ts` 当前作为企业认证本地 facade 使用，后续真实接口稳定后可在独立小分支重命名为不含 `mock` 的 flow/facade 文件，避免命名噪音。
 
 ## 7. 恢复阅读顺序
 

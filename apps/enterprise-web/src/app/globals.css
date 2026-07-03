@@ -268,7 +268,7 @@ a {
   flex: 0 0 auto;
 }
 
-/* P0 后台页统一撑满可用高度，避免菜单切换时出现半屏空白。 */
+/* Keep P0 admin pages tall enough to avoid half-empty route transitions. */
 .enterprise-page-stack {
   width: 100%;
   min-height: calc(100vh - 112px);
