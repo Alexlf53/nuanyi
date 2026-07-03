@@ -13,9 +13,68 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端最终验收 smoke；横向冻结导航/操作列/API fallback/发布到简历面试轻量链路，不扩新功能 |
-| 当前任务 | `ENTERPRISE-FINAL-NAV-ACTION-SMOKE-01` / `ENTERPRISE-API-FALLBACK-BOUNDARY-FREEZE-01` / `ENTERPRISE-PUBLISH-APPLICATION-E2E-SMOKE-01` |
-| 任务状态 | 已完成；已补最终 smoke guard、面试操作列 fixed/text-only 和服务探活，等待老梁合入 |
+| 当前主线 | 企业端残疾证展示口径、最终筛选区响应式与服务验收 smoke；不扩新功能 |
+| 当前任务 | `ENTERPRISE-DISABILITY-CERTIFICATION-CROSS-COPY-01` / `ENTERPRISE-FINAL-RESPONSIVE-FILTER-GUARD-02` / `ENTERPRISE-SERVICE-ACCEPTANCE-SMOKE-02` |
+| 任务状态 | 已完成；已补残疾证企业可见边界 guard、最终筛选区 guard 和 3102 服务探活，等待老梁合入 |
+
+## 2026-07-03 `ENTERPRISE-DISABILITY-CERTIFICATION-CROSS-COPY-01` / `ENTERPRISE-FINAL-RESPONSIVE-FILTER-GUARD-02` / `ENTERPRISE-SERVICE-ACCEPTANCE-SMOKE-02`
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `fix/enterprise-disability-certification-entry-readiness-20260703` 上完成残疾证展示口径、最终筛选区响应式和服务验收 smoke 收口，只改 `apps/enterprise-web` 与本文档，未改 API/shared-kernel/平台端/小程序。
+
+本轮改动：
+
+1. `apps/enterprise-web/scripts/verify-disability-certification-readiness.mjs`
+   - 新增企业端残疾证/残障求职者资料展示 readiness guard，并接入 `pnpm --filter @nuanyi/enterprise-web lint`。
+   - 守住：
+     - 企业端投递 view model 只暴露 `disabilityInfo`、`certificationStatus`、`contactVisibilityNote` 这类企业可见字段。
+     - DTO mapper 只从 `disabilityType`、`disabilityLevel`、`disabilityAuthStatus` 归一化展示文案。
+     - 企业端页面不展示残疾证号、身份证号、object key、signed URL、secret、内部日志等敏感/平台审核字段。
+     - mock 文案继续说明“不展示身份证号、残疾证号”等隐私边界。
+     - jobs/applications/interviews/accounts/roles 继续复用统一 `enterprise-filter-layout`。
+     - 筛选区继续保持桌面 3 等分、中屏 2 列、小屏 1 列；按钮区在桌面端最后一列右对齐，中小屏自然左对齐换行。
+2. `apps/enterprise-web/package.json`
+   - 将 `verify-disability-certification-readiness.mjs` 接入企业端 lint 串联 guard。
+
+覆盖页面：
+
+1. `/dashboard`
+2. `/jobs`
+3. `/applications`
+4. `/interviews`
+5. `/company`
+6. `/settings/accounts`
+7. `/settings/roles`
+
+验证：
+
+1. `cd apps/enterprise-web && node ./scripts/verify-disability-certification-readiness.mjs`：通过，输出 `Enterprise disability certification readiness guard passed.`。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含新增 `Enterprise disability certification readiness guard passed.`，现有企业端 guard 全部通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，企业端 P0 路由正常生成。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 lint guard 与 handoff；按验收要求已重启当前 worktree enterprise-web 临时服务。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`19622`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 探活结果：
+   - `http://127.0.0.1:3102/dashboard`：HTTP 200
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/company`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+   - `http://127.0.0.1:3102/settings/roles`：HTTP 200
+4. 当前 3102 服务保持运行，供老梁继续验收。
+
+风险和后续：
+
+1. 本轮只补企业端静态 guard 和服务 smoke，不新增残疾人认证业务能力，不改共享 DTO/状态/权限。
+2. 残疾证真实材料、证件号、文件 object key/signed URL 等仍不得进入企业端展示面；如后续要支持材料预览，需由 API/shared-kernel 单独定义企业可见脱敏契约。
+3. `/company` 当前是企业认证页，不承载求职者残疾证审核；企业端只在 `/applications` 简历详情展示企业可见残障求职信息。
 
 ## 2026-07-03 `ENTERPRISE-FINAL-NAV-ACTION-SMOKE-01` / `ENTERPRISE-API-FALLBACK-BOUNDARY-FREEZE-01` / `ENTERPRISE-PUBLISH-APPLICATION-E2E-SMOKE-01`
 
