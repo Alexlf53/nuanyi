@@ -175,6 +175,7 @@ async function runResumeLeadPersistenceDiagnosticContract() {
       details: {
         provider: 'unconfigured',
         safeUrlProviderConfigured: false,
+        safeUrlProvider: 'unconfigured',
         controlledRouteConfigured: false,
         authorizationBoundary: 'session-seam-only',
         returnsPrivateStorageFields: false,
@@ -211,6 +212,7 @@ async function runResumeLeadPersistenceDiagnosticContract() {
     details: {
       provider: 'unconfigured',
       safeUrlProviderConfigured: false,
+      safeUrlProvider: 'unconfigured',
       controlledRouteConfigured: false,
       authorizationBoundary: 'session-seam-only',
       returnsPrivateStorageFields: false,
@@ -272,6 +274,7 @@ async function runMaterialAccessDiagnosticContract() {
     details: {
       provider: 'dev',
       safeUrlProviderConfigured: false,
+      safeUrlProvider: 'unconfigured',
       controlledRouteConfigured: false,
       authorizationBoundary: 'session-seam-only',
       returnsPrivateStorageFields: false,
@@ -288,6 +291,7 @@ async function runMaterialAccessDiagnosticContract() {
     details: {
       provider: 'unconfigured',
       safeUrlProviderConfigured: false,
+      safeUrlProvider: 'unconfigured',
       controlledRouteConfigured: false,
       authorizationBoundary: 'session-seam-only',
       returnsPrivateStorageFields: false,

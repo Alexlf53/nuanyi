@@ -14,8 +14,110 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
-| 当前任务 | API-MATERIAL-ACCESS-ROUTE-CONTRACT-01 / API-MATERIAL-ACCESS-AUTH-BOUNDARY-01 / API-MATERIAL-ACCESS-HANDOFF-02 |
-| 任务状态 | 已完成受控材料访问 route 未配置 seam、auth/session 边界 guard 和 diagnostics additive 输出；等待老梁合入后重启 API 3001 |
+| 当前任务 | API-OSS-SAFE-URL-PROVIDER-SEAM-01 / API-MATERIAL-STORAGE-REFERENCE-GUARD-01 / API-OSS-SAFE-URL-HANDOFF-01 |
+| 任务状态 | 已完成安全材料 URL provider 未配置 seam、私有存储引用边界 guard 和 handoff；等待老梁合入后重启 API 3001 |
+
+## 本轮交接：OSS Safe URL Provider Seam 与 Storage Reference Guard（2026-07-03）
+
+### 基线与边界
+
+本轮在固定 API worktree 执行：
+
+- Worktree：`/Users/hada6/.codex/worktrees/8cb4/MVP`
+- 分支：`feat/api-oss-safe-url-provider-seam-20260703`
+- 基线：本地 `main=2a2b7fe`，已包含 `95d12a8 merge: api material access route guard` 和后续小程序材料状态集成
+
+公共底座判断：本轮继续处理文件材料安全访问，属于公共底座后台基础层。未修改 shared-kernel DTO shape、状态、权限码；未改三端页面；未做 Prisma migration；未接真实 OSS、未读取私有环境变量、未生成真实 signed URL。目标是固定后续真实 OSS 接入点，并用 guard 防止 domain/app 层直接碰或返回私有存储引用。
+
+### 本轮改动
+
+Safe URL provider seam：
+
+- 新增 `apps/api/src/modules/foundation/files/material-safe-url.provider.ts`
+  - 定义 `SAFE_MATERIAL_URL_PROVIDER` token。
+  - 定义 `SafeMaterialUrlProviderPort` 和 `SafeMaterialUrlInput`。
+  - 默认 `createSafeMaterialUrlProvider()` 返回 `UnconfiguredSafeMaterialUrlProvider`。
+  - 未配置 provider 调用 `createSafeUrl()` 固定返回结构化 403：`MATERIAL_SAFE_URL_PROVIDER_UNCONFIGURED`。
+  - 不读取 `process.env`，不引入真实密钥，不生成真实 signed URL。
+- 更新 `apps/api/src/modules/foundation/files/material-access.module.ts`
+  - 注册并导出 `SAFE_MATERIAL_URL_PROVIDER`。
+  - 当前 route/service 仍不调用真实 OSS provider，避免假成功。
+
+Diagnostics：
+
+- 更新 `apps/api/src/modules/foundation/files/material-access.ts` 和 `apps/api/src/app.diagnostics.ts`
+  - `materialAccess.provider` details additive 增加 `safeUrlProvider='unconfigured'`。
+  - 保留旧字段 `provider/safeUrlProviderConfigured/controlledRouteConfigured/authorizationBoundary/returnsPrivateStorageFields/reason`。
+  - diagnostics 不输出 object key、bucket、signed URL、secret、internalPath、storageRef 或真实存储配置。
+
+Storage reference guard：
+
+- 更新 `apps/api/test/disability-certification-production-guard.test.ts`
+  - 锁住 safe URL provider token/port/factory 存在，默认实现为 unconfigured。
+  - 锁住 provider seam 不读取私有 env，不暴露 `signedUrl` 公共字段。
+  - 锁住 `storageRef/storageProvider/objectKey/bucket/signedUrl/internalPath` 只允许 Prisma repository/foundation 内部 seam 使用；shared-kernel contracts、admin/miniapp controllers/application services、domain service、material route controller/service 不得出现这些私有字段。
+- 更新 `apps/api/test/rbac-session-seam-contract.test.ts`
+  - 覆盖 `createSafeMaterialUrlProvider().createSafeUrl(...)` 返回结构化 403。
+  - 覆盖错误 body 不泄露 storageRef/object key/bucket/signed URL/secret/internalPath。
+- 更新 `apps/api/test/foundation-diagnostics-contract.test.ts`
+  - 覆盖 safe URL provider 仍为 `unconfigured` 的 health-safe diagnostics shape。
+
+### 输入/输出边界
+
+- 后续真实 OSS 接入的输入应停留在 API foundation/repository 内部：`materialId`、内部 `storageProvider/storageRef`、可选 `fileName`。
+- 后续真实 provider 的输出只能是短期安全访问 URL 或受控 API route 结果，不能把 object key、bucket、长期 signed URL、secret、internalPath 或 storageRef 返回给 app/domain/shared DTO。
+- 当前残疾证 DTO shape 不变，`DisabilityCertificationMaterialDto.fileUrl` 仍是唯一公开展示字段；本轮不新增 shared-kernel 字段。
+
+### 下一步拆分
+
+1. `API-OSS-SAFE-URL-PROVIDER-REAL-01`
+   - 文件范围：`apps/api/src/modules/foundation/files/*`、安全配置加载、provider diagnostics、material access service。
+   - 输入：真实 OSS provider 配置、内部 storage reference、当前 `SafeMaterialUrlProviderPort`。
+   - 输出：短期安全访问 URL 或受控 route response；不泄露私有字段。
+   - 验证：provider contract、material route 401/403/404、安全字段 guard、API test/typecheck/lint/build、`git diff --check`。
+2. `API-MATERIAL-ACCESS-AUTHZ-01`
+   - 文件范围：foundation files service、RBAC/session seam、残疾证 certification/material lookup port。
+   - 输出：求职者本人/平台审核人访问范围校验；未登录 401、无权限 403、材料不存在 404。
+   - 验证：401/403/404 error shape、材料不泄密 guard、残疾证 acceptance contract。
+3. `API-MATERIAL-STORAGE-REFERENCE-HARDEN-01`
+   - 文件范围：Prisma mapper/repository、source guard、smoke doc。
+   - 输出：私有存储引用只在 repository/foundation 内部流转；任何 app/domain/shared DTO 均不出现 private storage 字段。
+   - 验证：source guard、Prisma contract、API test/typecheck/lint/build。
+
+### 本轮验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本轮未触碰 shared-kernel 源码，故不跑 shared-kernel 三件套。
+
+### 风险与服务状态
+
+P0 阻断：未发现。当前 safe URL provider 是明确的未配置 seam，默认返回 403，避免外界误以为真实 OSS/safe URL 已完成。
+
+已知风险：
+
+- 真实 OSS/safe URL provider 未接；`materialAccess.provider.safeUrlProvider='unconfigured'` 是预期状态。
+- 当前 route 仍只验证 session 存在，不做材料归属和审核人授权；访问继续被 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED` 阻断。
+- 后续真实 provider 接入时必须继续保持 `storageRef/storageProvider` 不进入 app/domain/shared DTO。
+
+服务状态：
+
+- 本轮新增 provider 文件、module provider token 和 health diagnostics details。老梁合入 main 后建议重启 API 3001，并验证：
+  - `GET http://127.0.0.1:3001/api/v1/health` HTTP 200，旧字段 `ok/service/sampleStatus` 保持，`materialAccess.provider.details.safeUrlProvider='unconfigured'`。
+  - `GET /api/v1/materials/<materialId>/admin` 仍按当前 seam 返回未登录 401 或带 header 后 403，不能返回材料私有字段。
+
+### Git 状态
+
+完成 commit 后，`git status --short --branch` 应为 `feat/api-oss-safe-url-provider-seam-20260703` 且无未提交文件。
 
 ## 本轮交接：受控材料访问 Route Seam 与 Auth Boundary（2026-07-03）
 
