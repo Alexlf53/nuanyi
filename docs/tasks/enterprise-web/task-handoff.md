@@ -13,9 +13,103 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端最终 UX CR、组件化债务登记与 3102 服务验收 smoke；不扩新功能 |
-| 当前任务 | `ENTERPRISE-FINAL-UX-CR-01` / `ENTERPRISE-COMPONENTIZATION-DEBT-REGISTER-01` / `ENTERPRISE-SERVICE-SMOKE-FINAL-03` |
-| 任务状态 | 已完成；已补最终 UX 债务登记 guard、记录组件化债务与 3102 服务探活，等待老梁合入 |
+| 当前主线 | 企业端最终健康闸口、服务 smoke 与下一轮小分支拆分计划；不扩新功能 |
+| 当前任务 | `ENTERPRISE-FINAL-HEALTH-GATE-01` / `ENTERPRISE-SERVICE-SMOKE-FINAL-04` / `ENTERPRISE-NEXT-SPLIT-PLAN-01` |
+| 任务状态 | 已完成；已补最终健康闸口 guard、记录下一轮拆分计划与 3102 服务探活，等待老梁合入 |
+
+## 2026-07-03 `ENTERPRISE-FINAL-HEALTH-GATE-01` / `ENTERPRISE-SERVICE-SMOKE-FINAL-04` / `ENTERPRISE-NEXT-SPLIT-PLAN-01`
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `fix/enterprise-final-health-gate-20260703` 上完成职位/简历/面试/公司/账号角色最终健康闸口、3102 服务 smoke 和下一轮小分支计划登记，只改 `apps/enterprise-web` 与本文档，未改 API/shared-kernel/平台端/小程序。
+
+本轮 CR 结论：
+
+1. P0/P1 阻断：未发现新的阻断问题；职位/简历/面试/公司/账号角色页面继续保持页面不直连 API、表格操作列 fixed、操作按钮无 icon、危险动作红色、筛选区统一 responsive layout、面包屑可点击、发布职位认证拦截和开发 fallback 边界。
+2. 认证拦截：`/jobs` 发布入口和 `/jobs/new` 发布页继续保留 `请先完成企业认证`，未认证企业不能进入发布流程或提交职位。
+3. fallback 边界：职位 read fallback 继续仅允许本地开发 API 不可用兜底，不吞真实 `系统错误` / 5xx；简历动作和面试动作在 API/action 开关未启用时返回 `actionExecuted: false`，不做伪成功。
+4. 状态与字段口径：简历匹配状态圆点颜色、`不合适` danger、面试状态与简历状态边界、`ContinueProcessing/继续处理中` 与 `no_show/爽约/已爽约` 禁止回流、薪资范围/月数/面议禁用口径未回退。
+5. P2 结构债：重复筛选布局、ActionRow、发布页 AddressPicker/SalaryRange、面试状态面板仍适合下一轮小分支拆分；本轮只登记派工计划和 guard，不在当前分支叠下一刀。
+
+本轮改动：
+
+1. `apps/enterprise-web/scripts/verify-final-health-gate.mjs`
+   - 新增最终健康闸口 guard，并接入 `pnpm --filter @nuanyi/enterprise-web lint`。
+   - 守住：
+     - handoff 必须记录 `ENTERPRISE-FINAL-HEALTH-GATE-01`、`ENTERPRISE-SERVICE-SMOKE-FINAL-04`、`ENTERPRISE-NEXT-SPLIT-PLAN-01`。
+     - handoff 必须登记下一轮 `SearchCard`、`AddressPicker`、`SalaryRange`、`ApplicationActionRow`、`InterviewStatusPanel` 拆分计划。
+     - 企业端导航/面包屑、筛选区、tab action bar、表格 action row、危险按钮样式不回退。
+     - 页面不直连 API；职位发布认证拦截、地址弹窗、薪资范围/月数、fallback 边界、简历/面试动作 no-pseudo-success 不回退。
+     - 禁止 `ContinueProcessing/继续处理中`、`no_show/爽约/已爽约`、`risk_review/风控复核` 回流到企业端页面表面。
+2. `apps/enterprise-web/package.json`
+   - 将 `verify-final-health-gate.mjs` 接入企业端 lint 串联 guard。
+3. `docs/tasks/enterprise-web/task-handoff.md`
+   - 顶部摘要切换为最终健康闸口。
+   - 记录本轮 CR 结论、验证、服务状态和下一轮可派工拆分计划。
+
+下一轮小分支计划：
+
+1. `ENTERPRISE-SEARCH-CARD-COMPONENT-01`
+   - 建议分支：`refactor/enterprise-search-card-component-20260703`
+   - 范围：`/jobs`、`/applications`、`/interviews`、`/company`、`/settings/accounts`、`/settings/roles` 搜索/筛选区。
+   - 目标：抽 `SearchCard` 或等价 page-shared 组件，统一三条件一行、2/1 列响应式、按钮区右对齐和查询/重置提交节奏。
+   - 验收：不改 query 字段语义、不改筛选提交时机、不改状态枚举；补 guard 防止单页固定宽度和按钮漂移回流。
+2. `ENTERPRISE-APPLICATION-ACTION-ROW-01`
+   - 建议分支：`refactor/enterprise-application-action-row-20260703`
+   - 范围：简历匹配/投递列表与详情中的 `ApplicationActionRow`。
+   - 目标：统一合适/不合适/邀约/查看的两按钮一行、禁用 reason、提交中冻结、`不合适` danger、状态颜色映射；不要合并业务权限判断。
+   - 验收：不引入平台线索池状态，不恢复 `ContinueProcessing/继续处理中`，不恢复 `no_show/爽约/已爽约`；动作 API 未启用时继续 `actionExecuted: false`，不得伪成功。
+3. `ENTERPRISE-ADDRESS-SALARY-COMPONENT-01`
+   - 建议分支：`refactor/enterprise-address-salary-component-20260703`
+   - 范围：`/jobs/new`、`/jobs/[jobId]/edit` 的 `AddressPicker` 与 `SalaryRange`。
+   - 目标：把地址选择/新增地址二级弹窗、薪资范围/月数/面议禁用拆成 page-local 组件；保持发布页独立页面与认证拦截。
+   - 验收：不改 action payload；非面议继续提交 `salaryRange: { min, max, months }`，面议不提交 range/months；地址 province/city/district/address/经纬度兼容现有 adapter。
+4. 后续可选 `ENTERPRISE-INTERVIEW-STATUS-PANEL-01`
+   - 建议分支：`refactor/enterprise-interview-status-panel-20260703`
+   - 范围：面试列表/详情状态展示、动作 readiness 提示和 timeline/status 区。
+   - 目标：拆 `InterviewStatusPanel`，集中状态文案、颜色、动作 readiness，不改面试状态机。
+   - 验收：不新增状态、不引入 `no_show/爽约/已爽约`，动作 API 未启用时继续提示开关并 `actionExecuted: false`。
+
+覆盖页面：
+
+1. `/dashboard`
+2. `/jobs`
+3. `/jobs/new`
+4. `/applications`
+5. `/interviews`
+6. `/company`
+7. `/settings/accounts`
+8. `/settings/roles`
+
+验证：
+
+1. `cd apps/enterprise-web && node ./scripts/verify-final-health-gate.mjs`：通过，输出 `Enterprise final health gate passed.`。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含新增 `Enterprise final health gate passed.`，现有企业端 guard 全部通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过；Next.js 构建成功，企业端 P0 路由正常生成。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 lint guard 与 handoff；按验收要求已重启当前 worktree enterprise-web 临时服务。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`73384`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`
+3. 探活结果：
+   - `http://127.0.0.1:3102/dashboard`：HTTP 200
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/jobs/new`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/company`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+   - `http://127.0.0.1:3102/settings/roles`：HTTP 200
+4. 当前 3102 服务保持运行，供老梁继续验收。
+
+风险和后续：
+
+1. 本轮不做组件化大重构，不新增业务能力，不改 API/shared-kernel/平台端/小程序。
+2. 下一轮拆分必须按上述小分支独立推进，不要把 SearchCard、ActionRow、AddressPicker/SalaryRange 混成一刀。
+3. 真实接口联调仍需 API/shared-kernel 提供稳定动作契约后再开启；当前企业端 action readiness/fallback 只锁住“不伪成功”和“错误中文降级”。
 
 ## 2026-07-03 `ENTERPRISE-FINAL-UX-CR-01` / `ENTERPRISE-COMPONENTIZATION-DEBT-REGISTER-01` / `ENTERPRISE-SERVICE-SMOKE-FINAL-03`
 
