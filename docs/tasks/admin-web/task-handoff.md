@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端审核通过二次确认统一修复 |
 | 当前任务 | ADMIN-COMPANY-ONBOARDING-APPROVE-CONFIRM-01 |
-| 任务状态 | 已完成代码、验证和 3003 重启探活，待提交 |
+| 任务状态 | 已提交 `1b14b92`，worktree clean，等待老梁合入 main |
 
 ## ADMIN-COMPANY-ONBOARDING-APPROVE-CONFIRM-01
 
@@ -78,7 +78,7 @@ git diff --check
 2. 按用户要求，最终页面点击验收由用户自行执行；本轮不再替用户点击页面。
 3. 现有 `AuditReviewFooter` 和 `AdminTableActionButton` 的通用 confirm 能力仍保留给其他非问题场景；企业入驻/职位发布“通过”不再使用锚点浮层。
 
-Git 状态：本轮改动待提交。
+Git 状态：分支 clean，已提交 `1b14b92`，不 push，等待合入主线。
 
 ## ADMIN-JOB-AUDIT-APPROVE-CONFIRM-01
 
