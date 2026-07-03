@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端组件化小分支：残疾证材料安全预览壳 |
 | 当前任务 | ADMIN-SAFE-MATERIAL-PREVIEW-01 / ADMIN-SAFE-MATERIAL-GUARD-01 / ADMIN-SAFE-MATERIAL-HANDOFF-01 |
-| 任务状态 | 已完成代码、guard、handoff、验证和 3003 重启探活，待提交 |
+| 任务状态 | 已提交 `2efa18e`，worktree clean，等待老梁合入 main |
 
 ## ADMIN-SAFE-MATERIAL-PREVIEW-01 / ADMIN-SAFE-MATERIAL-GUARD-01 / ADMIN-SAFE-MATERIAL-HANDOFF-01
 
@@ -91,7 +91,7 @@ git diff --check
 2. 本轮没有引入真实文件访问能力，避免绕过后端审计和权限控制。
 3. 下一步建议：等待 `API-MATERIAL-ACCESS-ROUTE` / `API-OSS-SAFE-URL-PROVIDER` 后，小分支接入受控预览按钮和审计错误态。
 
-Git 状态：本轮改动待提交。
+Git 状态：分支 clean，已提交 `2efa18e`，不 push，等待合入主线。
 
 ## ADMIN-SETTINGS-RISK-ACTION-BUTTON-ADOPTION-01 / ADMIN-ACTION-BUTTON-GUARD-02 / ADMIN-ACTION-BUTTON-HANDOFF-01
 
