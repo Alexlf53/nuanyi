@@ -1,6 +1,7 @@
 'use client';
 
 import { AdminStatusBadge } from '../shared/admin-status-badge';
+import { AdminSafeMaterialPreview } from '../shared/admin-safe-material-preview';
 import { ReviewDetailText, type ReviewDetailSection } from '../shared/review-detail-display';
 import type { ReviewLogDrawerDetail } from '../shared/review-log-drawer';
 import {
@@ -63,9 +64,15 @@ export function buildDisabilityCertificationDetailSections(
           label: '残疾人证明材料',
           span: 2,
           value: (
-            <ReviewDetailText preserveLineBreaks>
-              {`${detail.materialFileName}\n${DISABILITY_CERTIFICATION_MATERIAL_PENDING_COPY}`}
-            </ReviewDetailText>
+            <AdminSafeMaterialPreview
+              material={{
+                fileName: detail.materialFileName,
+                mimeType: detail.materialMimeType,
+                fileSizeText: detail.materialFileSizeText,
+                uploadedAt: detail.materialUploadedAt,
+                accessStatus: detail.materialAccessStatus,
+              }}
+            />
           ),
         },
         {
@@ -73,9 +80,15 @@ export function buildDisabilityCertificationDetailSections(
           label: '身份材料',
           span: 2,
           value: (
-            <ReviewDetailText preserveLineBreaks>
-              {`${detail.identityProofFileName}\n${DISABILITY_CERTIFICATION_MATERIAL_PENDING_COPY}`}
-            </ReviewDetailText>
+            <AdminSafeMaterialPreview
+              material={{
+                fileName: detail.identityProofFileName,
+                mimeType: detail.identityProofMimeType,
+                fileSizeText: detail.identityProofFileSizeText,
+                uploadedAt: detail.identityProofUploadedAt,
+                accessStatus: detail.identityProofAccessStatus,
+              }}
+            />
           ),
         },
       ],

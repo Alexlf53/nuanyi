@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 14:04 CST
+更新日期：2026-07-03 14:23 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,85 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端组件化小分支：设置/风控/Dashboard 操作按钮收敛 |
-| 当前任务 | ADMIN-SETTINGS-RISK-ACTION-BUTTON-ADOPTION-01 / ADMIN-ACTION-BUTTON-GUARD-02 / ADMIN-ACTION-BUTTON-HANDOFF-01 |
-| 任务状态 | 已提交 `7f3d496`，worktree clean，等待老梁合入 main |
+| 当前主线 | 平台端组件化小分支：残疾证材料安全预览壳 |
+| 当前任务 | ADMIN-SAFE-MATERIAL-PREVIEW-01 / ADMIN-SAFE-MATERIAL-GUARD-01 / ADMIN-SAFE-MATERIAL-HANDOFF-01 |
+| 任务状态 | 已提交 `2efa18e`，worktree clean，等待老梁合入 main |
+
+## ADMIN-SAFE-MATERIAL-PREVIEW-01 / ADMIN-SAFE-MATERIAL-GUARD-01 / ADMIN-SAFE-MATERIAL-HANDOFF-01
+
+任务：抽平台端残疾证审核详情里的材料预览安全组件，只展示安全元数据，不接真实下载/预览，不展示完整 URL、object key、bucket、signed URL、secret、internalPath。本轮只改 `apps/admin-web` 与平台端 handoff，不改 API、shared-kernel、企业端、小程序、Prisma、根依赖或 lockfile。
+
+本轮改动：
+
+1. 新增安全材料预览组件：
+   - 组件路径：`apps/admin-web/src/features/platform-pages/shared/admin-safe-material-preview.tsx`。
+   - 组件名：`AdminSafeMaterialPreview`。
+   - 仅展示文件名、MIME 类型、文件大小、上传时间、元数据标签、预览待接入提示。
+   - 预览按钮固定为 disabled，文案为“安全预览待接入”；不伪装可下载、不生成链接、不接 OSS。
+2. 残疾证审核详情接入：
+   - `disability-certification-audit-display.tsx` 的“残疾人证明材料 / 身份材料”改用 `AdminSafeMaterialPreview`。
+   - `disability-certification-audit-api.ts` 的 display view model 增加安全元数据字段：`materialMimeType`、`materialFileSizeText`、`materialUploadedAt`、`identityProofMimeType`、`identityProofFileSizeText`、`identityProofUploadedAt`。
+   - mapper 继续丢弃 `fileUrl`，只消费 `fileName/mimeType/fileSize/uploadedAt` 这些安全展示字段。
+3. Guard：
+   - `disability-certification-audit.typecheck.ts` 要求材料展示走 `AdminSafeMaterialPreview`，并守住 `API-MATERIAL-ACCESS-ROUTE` / `API-OSS-SAFE-URL-PROVIDER` 未接入前的 disabled metadata-only contract。
+   - `audit-shell-componentization-boundary.typecheck.ts` 把 `AdminSafeMaterialPreview` 纳入审核壳复用边界。
+   - `admin-global-ui.typecheck.ts` 增加全局安全材料预览守卫。
+   - 页面、display、安全组件层禁止出现 `fileUrl/objectKey/bucket/signedUrl/secret/internalPath`。
+
+已接页面：
+
+1. `/audit/disability-certifications` 详情 Drawer 的证明材料区。
+
+未接/不改范围：
+
+1. 不接真实材料下载/预览。
+2. 不新增文件访问 route，不改 API DTO，不改 shared-kernel。
+3. 企业入驻材料展示仍沿用现有文件展示逻辑；本轮任务限定残疾证审核详情安全壳。
+
+等待 API 契约：
+
+1. `API-MATERIAL-ACCESS-ROUTE`：受控材料访问/审计路由。
+2. `API-OSS-SAFE-URL-PROVIDER`：后端生成短时安全预览 URL 或代理流能力。
+3. 后续启用真实预览/下载时，前端只调用受控访问 route，不接收或展示 bucket/objectKey/signedUrl/secret/internalPath。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时代码和 guard，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`68529`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. 探活方式：Node 内置 `fetch` 读取 HTTP 状态。
+7. `/dashboard` HTTP 200：通过。
+8. `/audit/disability-certifications` HTTP 200：通过。
+9. `/audit/company-onboarding` HTTP 200：通过。
+10. `/audit/job-postings` HTTP 200：通过。
+11. `/leads` HTTP 200：通过。
+12. `/settings/configs` HTTP 200：通过。
+
+风险/说明：
+
+1. 当前材料大小/类型/上传时间依赖真实 API 已返回的 `mimeType/fileSize/uploadedAt`；缺失时组件显示“类型、大小、上传时间待 API 返回”。
+2. 本轮没有引入真实文件访问能力，避免绕过后端审计和权限控制。
+3. 下一步建议：等待 `API-MATERIAL-ACCESS-ROUTE` / `API-OSS-SAFE-URL-PROVIDER` 后，小分支接入受控预览按钮和审计错误态。
+
+Git 状态：分支 clean，已提交 `2efa18e`，不 push，等待合入主线。
 
 ## ADMIN-SETTINGS-RISK-ACTION-BUTTON-ADOPTION-01 / ADMIN-ACTION-BUTTON-GUARD-02 / ADMIN-ACTION-BUTTON-HANDOFF-01
 

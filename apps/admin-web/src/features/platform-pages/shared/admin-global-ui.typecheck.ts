@@ -17,6 +17,7 @@ const sourceFiles = {
   leadActions: 'src/features/platform-pages/leads/lead-pool-action-renderer.tsx',
   adminTabs: 'src/features/platform-pages/shared/admin-tabs.tsx',
   adminTableActionRow: 'src/features/platform-pages/shared/admin-table-action-row.tsx',
+  adminSafeMaterialPreview: 'src/features/platform-pages/shared/admin-safe-material-preview.tsx',
   riskPage: 'src/features/platform-pages/risk/risk-page.tsx',
   rolesPage: 'src/features/platform-pages/settings/roles-page.tsx',
   logsPage: 'src/features/platform-pages/settings/logs-page.tsx',
@@ -90,6 +91,30 @@ function assertTableActionRowsUseSharedButtons(key: string, source: string) {
 ].forEach((token) => {
   if (!sources.adminTableActionRow.includes(token)) {
     throw new Error(`Global table action component guard is missing: ${token}`);
+  }
+});
+
+[
+  'export function AdminSafeMaterialPreview',
+  'data-safe-material-preview="metadata-only"',
+  'ADMIN_SAFE_MATERIAL_PREVIEW_ACCESS_COPY',
+  '安全预览待接入',
+].forEach((token) => {
+  if (!sources.adminSafeMaterialPreview.includes(token)) {
+    throw new Error(`Global safe material preview guard is missing: ${token}`);
+  }
+});
+
+[
+  'fileUrl',
+  'objectKey',
+  'bucket',
+  'signedUrl',
+  'secret',
+  'internalPath',
+].forEach((forbiddenToken) => {
+  if (sources.disabilityAuditPage.includes(forbiddenToken) || sources.adminSafeMaterialPreview.includes(forbiddenToken)) {
+    throw new Error(`Safe material UI must not expose private storage fields: ${forbiddenToken}`);
   }
 });
 
