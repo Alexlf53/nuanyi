@@ -51,7 +51,7 @@ export class JobPostingDomainService {
     if (input.jobId) {
       const current = this.getOwnedJob(input.jobId, input);
 
-      if (current.status === JobStatus.PendingAudit || current.status === JobStatus.Published) {
+      if ([JobStatus.PendingAudit, JobStatus.Approved, JobStatus.Published].includes(current.status)) {
         throw new JobPostingDomainError(JobPostingErrorCode.InvalidTransition, '当前职位状态不能保存草稿');
       }
 
@@ -169,8 +169,8 @@ export class JobPostingDomainService {
   offline(jobId: string, scope: JobPostingScope): JobPostingRecord {
     const job = this.getOwnedJob(jobId, scope);
 
-    if (job.status !== JobStatus.Published) {
-      throw new JobPostingDomainError(JobPostingErrorCode.InvalidTransition, '仅已上架职位可下架');
+    if (![JobStatus.Approved, JobStatus.Published].includes(job.status)) {
+      throw new JobPostingDomainError(JobPostingErrorCode.InvalidTransition, '仅审核通过或已上架职位可下架');
     }
 
     const now = new Date().toISOString();
@@ -189,8 +189,8 @@ export class JobPostingDomainService {
   delete(jobId: string, scope: JobPostingScope): void {
     const job = this.getOwnedJob(jobId, scope);
 
-    if ([JobStatus.PendingAudit, JobStatus.Published].includes(job.status)) {
-      throw new JobPostingDomainError(JobPostingErrorCode.InvalidTransition, '待审核或已上架职位不可删除');
+    if ([JobStatus.PendingAudit, JobStatus.Approved, JobStatus.Published].includes(job.status)) {
+      throw new JobPostingDomainError(JobPostingErrorCode.InvalidTransition, '待审核、审核通过或已上架职位不可删除');
     }
 
     this.repository.delete(job.jobId);

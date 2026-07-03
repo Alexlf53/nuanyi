@@ -13,9 +13,80 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | 残疾人认证真实接入 API 公共契约与最小纵向流 |
-| 当前任务 | API-DISABILITY-ERROR-BOUNDARY-01 / API-DISABILITY-GUARD-INDEX-01 / API-DISABILITY-HANDOFF-02 |
-| 任务状态 | 已完成残疾证 error boundary guard、security guard index 和 handoff；等待老梁合入 |
+| 当前主线 | API 验收问题修复与职位发布状态流收口 |
+| 当前任务 | API-JOB-APPROVED-VISIBLE-MINIAPP-01 |
+| 任务状态 | 已修复“平台职位审核通过但小程序职位列表不可见”的后端口径缺口，等待老梁合入 |
+
+## 本轮交接：职位审核通过后小程序可见收口（2026-07-03）
+
+### 根因与公共底座判断
+
+用户验收现象：`GET /api/v1/admin/job-posting-audit-tasks` 已有 `status=approved` 职位审核任务，但 `GET /api/v1/miniapp/jobs` 返回空列表。
+
+根因是职位状态流口径缺口：早期 `JOB-API-CONTRACT-01` 规则写成“平台审核通过 -> `approved`，企业再手动 `publish` -> `published`，小程序只读 `published`”。当前 MVP 验收口径已经变成“平台审核通过后用户就应在小程序看到职位”，但 API 仍保留了二次手动上架前置，导致平台审核结果和小程序公开列表断开。
+
+公共底座判断：本轮不新增职位状态、不改 shared-kernel 枚举、不改三端页面、不改 Prisma schema/migration。继续复用 `JobStatus.Approved` 作为平台审核通过状态，复用 `JobStatus.Published` 作为小程序公开 DTO 的展示状态；同步更新 shared-kernel `JobStatus.Approved` meta 描述，避免公共底座文案仍表达“等待企业手动上架”；在 API domain/repository/app service 统一收口“公开可见”口径，避免把状态判断散到前端。
+
+### 最终规则
+
+MVP 最终规则：**审核通过即上架**，即平台审核通过后的职位必须进入小程序公开列表和详情。
+
+实现边界：
+
+- 平台审核任务仍保留 `status=approved`，用于平台审核列表/详情表达“审核通过”。
+- 小程序公开职位流把 `approved` 和 `published` 都视为公开可见，并对外投影 `status=published`；`publishedAt` 优先取真实 `publishedAt`，否则取 `reviewedAt`。
+- 企业端 `POST /api/v1/enterprise/jobs/:jobId/publish` 保留为旧按钮兼容：`approved -> published` 仍允许；但它不再是小程序可见前置。
+- 审核通过职位已对外可见，因此不能直接保存草稿或删除；需要先下架为 `offline` 后再删除/重新提交。
+
+### 本轮改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/domain/jobs/job-posting.repository.ts` | `listPublished()` 公开职位查询纳入 `approved` 与 `published`，保持排序口径不变。 |
+| `apps/api/src/modules/apps/miniapp/jobs/job-posting.application-service.ts` | 小程序详情允许读取 `approved`；公开 DTO 仍统一返回 `status=published`，`publishedAt` 回退 `reviewedAt`。 |
+| `apps/api/src/modules/domain/jobs/job-posting.domain-service.ts` | 审核通过职位不可直接保存草稿或删除；`approved/published` 都可下架，避免已公开职位无法撤下。 |
+| `apps/api/test/job-posting-flow.test.ts` | 增加/更新职位流回归：审核通过后小程序列表/详情可见；审核通过职位不可编辑为草稿、不可直接删除；旧企业 publish 兼容路径仍保留。 |
+| `packages/shared-kernel/src/meta/index.ts` | 更新 `JobStatus.Approved` 描述为“职位审核通过，进入小程序职位流。”，不改 enum/DTO shape。 |
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `pnpm --filter @nuanyi/shared-kernel typecheck`
+- `pnpm --filter @nuanyi/shared-kernel lint`
+- `pnpm --filter @nuanyi/shared-kernel build`
+- `git diff --check`
+
+HTTP smoke：
+
+- 当前 worktree 临时启动 `PORT=4312 pnpm --filter @nuanyi/api start:dev`，启动成功；`DATABASE_URL` 未配置时按 in-memory dev mode 运行。
+- `GET http://127.0.0.1:4312/api/v1/health` HTTP 200，响应 `ok=true`。
+- 通过 HTTP 创建职位、提交审核、平台审核通过后：
+  - `GET /api/v1/admin/job-posting-audit-tasks` 返回同一 `auditTaskId=job-posting-audit-1` 且 `status=approved`。
+  - `GET /api/v1/miniapp/jobs` 返回同一 `jobId=job-1` 且公开 DTO `status=published`。
+  - `GET /api/v1/miniapp/jobs/job-1` 返回公开详情 `status=published`。
+- 临时 4312 服务验证后已停止。
+
+### 风险与服务状态
+
+风险：
+
+- 当前职位链路仍是 in-memory provider，API 重启会清空职位/审核任务；真实 Prisma 持久化仍是后续生产化任务。
+- `listPublished()` 名称沿用旧接口，当前语义已是“公开可见职位”；后续 Prisma repository 接入时需保持 `approved/published` 可见口径，或单独重命名 port 为 `listPubliclyVisible()`。
+- 已上架职位编辑成新版本替换展示仍未生产化；本轮先禁止对已公开职位原地保存草稿，避免已公开职位被静默改回草稿。
+
+服务状态：
+
+- 本轮改 API runtime，合入/验收前建议重启 API 3001。
+- 重启后建议复查：
+  - `GET /api/v1/health` HTTP 200。
+  - 平台审核通过职位在 `GET /api/v1/admin/job-posting-audit-tasks` 仍显示 `status=approved`。
+  - 同一职位在 `GET /api/v1/miniapp/jobs` 出现，公开 DTO `status=published`。
 
 ## 本轮交接：残疾证 Error Boundary 与 Guard Index 收口（2026-07-03）
 

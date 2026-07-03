@@ -75,7 +75,7 @@ export class JobPostingRepository implements JobPostingRepositoryPort {
 
   listPublished(): JobPostingRecord[] {
     return Array.from(this.jobs.values())
-      .filter((job) => job.status === JobStatus.Published)
+      .filter((job) => job.status === JobStatus.Approved || job.status === JobStatus.Published)
       .sort((left, right) =>
         (right.publishedAt ?? right.latestUpdatedAt ?? right.updatedAt).localeCompare(
           left.publishedAt ?? left.latestUpdatedAt ?? left.updatedAt,
