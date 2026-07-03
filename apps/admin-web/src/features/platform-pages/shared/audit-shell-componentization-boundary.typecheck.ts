@@ -25,6 +25,10 @@ const jobAuditPageSource = readFileSync(
   new URL('../audit/job-audit-page.tsx', import.meta.url),
   'utf8',
 );
+const jobAuditTableSource = readFileSync(
+  new URL('../audit/job-audit-table.tsx', import.meta.url),
+  'utf8',
+);
 const disabilityCertificationAuditPageSource = readFileSync(
   new URL('../audit/disability-certification-audit-page.tsx', import.meta.url),
   'utf8',
@@ -126,6 +130,8 @@ if (!companyAuditLogDrawerSource.includes('ReviewLogDrawer')) {
 
 [
   'className="admin-detail-footer"',
+  '<Popconfirm',
+  'confirm?:',
   'loading={action.loading}',
   'disabled={action.disabled}',
   'danger={action.danger}',
@@ -137,6 +143,14 @@ if (!companyAuditLogDrawerSource.includes('ReviewLogDrawer')) {
 
 if (auditReviewFooterSource.includes('icon=')) {
   throw new Error('AuditReviewFooter must not render icon buttons.');
+}
+
+if (!jobAuditPageSource.includes('confirm: {') || !jobAuditPageSource.includes('确认通过职位发布审核？')) {
+  throw new Error('Job audit detail drawer approve action must keep AuditReviewFooter confirmation.');
+}
+
+if (jobAuditTableSource.includes('<Popconfirm') || !jobAuditTableSource.includes('confirm={{')) {
+  throw new Error('Job audit table approve action must use AdminTableActionButton confirm instead of wrapping custom action with Popconfirm.');
 }
 
 [

@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 17:19 CST
+更新日期：2026-07-03 17:45 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,71 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端残疾证审核用户可见文案产品化 |
-| 当前任务 | ADMIN-DISABILITY-CERT-COPY-CLOSEOUT-01 / ADMIN-DISABILITY-CERT-COPY-GUARD-02 / ADMIN-DISABILITY-CERT-COPY-HANDOFF-02 |
-| 任务状态 | 已提交 `524b40c`，worktree clean，等待老梁合入 main |
+| 当前主线 | 平台端职位发布审核通过二次确认修复 |
+| 当前任务 | ADMIN-JOB-AUDIT-APPROVE-CONFIRM-01 |
+| 任务状态 | 已完成代码和验证，待重启探活、提交 |
+
+## ADMIN-JOB-AUDIT-APPROVE-CONFIRM-01
+
+任务：修复“职位发布审核”点击“通过”时二次确认弹窗异常；列表和详情抽屉底部通过动作都必须稳定出现二次确认，不闪、不漂到左下角。
+
+根因：
+
+1. 详情抽屉底部 `AuditReviewFooter` 的“通过”动作直接 `onClick -> handleApprove`，缺少二次确认。
+2. 列表表格虽然有 `Popconfirm`，但它包在自定义函数组件 `AdminTableActionButton` 外层，弹层触发点不够稳定，容易出现挂载/定位漂移。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-table-action-row.tsx`
+   - `AdminTableActionButton` 增加 `confirm` 配置，内部用 AntD `Popconfirm` 直接包真实 `Button`，保持表格操作按钮无 icon、link 样式、disabled/loading 由调用方传入。
+2. `apps/admin-web/src/features/platform-pages/shared/audit-review-footer.tsx`
+   - `AuditReviewFooter` 增加 `confirm` 配置，确认动作时由 footer 内部渲染 `Popconfirm + Button`，避免页面散写 footer 确认逻辑。
+3. `apps/admin-web/src/features/platform-pages/audit/job-audit-table.tsx`
+   - 移除外层 `Popconfirm` 包自定义 action 的写法，改为 `AdminTableActionButton.confirm`。
+4. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - 详情抽屉底部“通过”动作增加确认配置：`确认通过职位发布审核？`，确认后再执行 `handleApprove`。
+5. Guard：
+   - `apps/admin-web/src/features/platform-pages/shared/admin-global-ui.typecheck.ts`
+   - `apps/admin-web/src/features/platform-pages/shared/audit-shell-componentization-boundary.typecheck.ts`
+   - 守住职位审核列表和详情均有“通过”确认；列表不得再用外层 `Popconfirm` 包自定义 action；footer/action 组件继续无 icon。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时确认交互，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`37832`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+5. 服务保持运行，不能停止。
+6. `/audit/job-postings` HTTP 200：通过。
+7. `/dashboard` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/audit/disability-certifications` HTTP 200：通过。
+10. `/leads` HTTP 200：通过。
+11. `/settings/configs` HTTP 200：通过。
+
+风险/说明：
+
+1. 本轮只改平台端确认交互和 guard，不改职位审核 API、DTO、状态、权限或 action payload。
+2. `AuditReviewFooter` 的 confirm 是向后兼容增强；未配置 confirm 的企业入驻/残疾证 footer 动作保持原行为。
+3. 列表和详情均统一使用组件内置确认，弹层锚点落在真实 AntD Button 上。
+
+Git 状态：本轮改动待提交。
 
 ## ADMIN-DISABILITY-CERT-COPY-CLOSEOUT-01 / ADMIN-DISABILITY-CERT-COPY-GUARD-02 / ADMIN-DISABILITY-CERT-COPY-HANDOFF-02
 

@@ -23,6 +23,7 @@ const sourceFiles = {
   logsPage: 'src/features/platform-pages/settings/logs-page.tsx',
   configsPage: 'src/features/platform-pages/settings/configs-page.tsx',
   filterCard: 'src/features/platform-pages/shared/filter-card.tsx',
+  jobAuditTable: 'src/features/platform-pages/audit/job-audit-table.tsx',
   disabilityAuditMapper: 'src/features/platform-pages/audit/disability-certification-audit-mapper.ts',
   disabilityAuditDisplay: 'src/features/platform-pages/audit/disability-certification-audit-display.tsx',
   disabilityAuditFixture: 'src/features/platform-pages/audit/disability-certification-audit-fixture.ts',
@@ -91,6 +92,8 @@ function assertTableActionRowsUseSharedButtons(key: string, source: string) {
 [
   'export function AdminTableActionRow',
   'export function AdminTableActionButton',
+  'confirm?:',
+  '<Popconfirm',
   'type="link"',
   'href={href}',
   'loading={loading}',
@@ -299,6 +302,8 @@ if (!globalCss.includes('.admin-table-actions .ant-space-item') || !globalCss.in
 [
   'export function AuditReviewFooter',
   'className="admin-detail-footer"',
+  'confirm?:',
+  '<Popconfirm',
   'loading={action.loading}',
   'disabled={action.disabled}',
   'danger={action.danger}',
@@ -310,6 +315,23 @@ if (!globalCss.includes('.admin-table-actions .ant-space-item') || !globalCss.in
 
 if (sources.auditReviewFooter.includes('icon=')) {
   throw new Error('AuditReviewFooter must not render icon buttons.');
+}
+
+[
+  ['job audit table', sources.jobAuditTable],
+  ['job audit detail drawer', sources.jobAuditPage],
+].forEach(([label, source]) => {
+  if (!source.includes('确认通过职位发布审核？') || !source.includes('okText: \'通过\'') || !source.includes('cancelText: \'取消\'')) {
+    throw new Error(`${label} approve action must keep stable confirmation copy.`);
+  }
+});
+
+if (sources.jobAuditTable.includes('<Popconfirm')) {
+  throw new Error('Job audit table approve action must use AdminTableActionButton confirm for stable overlay anchoring.');
+}
+
+if (!sources.jobAuditTable.includes('confirm={{') || !sources.jobAuditPage.includes('confirm: {')) {
+  throw new Error('Job audit approve actions must require confirmation in both table and drawer footer.');
 }
 
 [

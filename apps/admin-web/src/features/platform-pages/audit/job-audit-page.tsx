@@ -444,6 +444,11 @@ export function JobAuditPage() {
                   type: 'primary',
                   disabled: Boolean(reviewingJobAuditTaskId) || !canApproveJob(detail.auditStatus),
                   loading: reviewingJobAuditTaskId === detail.auditTaskId,
+                  confirm: {
+                    title: '确认通过职位发布审核？',
+                    okText: '通过',
+                    cancelText: '取消',
+                  },
                   onClick: () => void handleApprove(detail),
                 },
                 {
