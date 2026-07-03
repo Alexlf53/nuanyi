@@ -38,6 +38,7 @@ import {
 } from './jobs/job-publish-routing';
 import {
   actionLabelMap,
+  buildJobActionKey,
   buildPublishTabItems,
   createJobColumns,
   getVisibleJobs,
@@ -72,6 +73,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   const [detailLoading, setDetailLoading] = useState(false);
   const [activePublishTab, setActivePublishTab] = useState<JobPublishTabKey>('all');
   const [submittedFilters, setSubmittedFilters] = useState<JobQueryFormValues>(initialQuery);
+  const [runningActionKey, setRunningActionKey] = useState<string>();
   const canManageJobs = canManageEnterpriseJobs(session);
 
   const filteredJobs = useMemo(
@@ -161,6 +163,11 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   }
 
   async function handleAction(action: EnterpriseJobAction, job?: EnterpriseJobRecord) {
+    if (job && runningActionKey && action !== 'view' && action !== 'edit') {
+      return;
+    }
+
+    const nextActionKey = job ? buildJobActionKey(job.jobId, action) : undefined;
     try {
       if (action === 'view' && job) {
         await openDetailDrawer(job);
@@ -172,6 +179,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
         openPublishPage();
         return;
       } else if (action === 'submit_for_review' && job) {
+        setRunningActionKey(nextActionKey);
         if (!canManageJobs) {
           messageApi.warning('请先完成企业认证');
           return;
@@ -179,10 +187,13 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
 
         await submitEnterpriseJobForReview(job.jobId, sessionContext);
       } else if (action === 'publish' && job) {
+        setRunningActionKey(nextActionKey);
         await publishEnterpriseJob(job.jobId, sessionContext);
       } else if (action === 'unpublish' && job) {
+        setRunningActionKey(nextActionKey);
         await unpublishEnterpriseJob(job.jobId, sessionContext);
       } else if (action === 'delete' && job) {
+        setRunningActionKey(nextActionKey);
         await deleteEnterpriseJob(job.jobId, sessionContext);
       }
 
@@ -190,10 +201,14 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       messageApi.success(action === 'delete' ? '职位已删除' : `${actionLabelMap[action]}成功`);
     } catch (error) {
       messageApi.warning(error instanceof Error ? error.message : '职位操作暂不可用');
+    } finally {
+      if (nextActionKey) {
+        setRunningActionKey(undefined);
+      }
     }
   }
 
-  const jobColumns = createJobColumns({ onAction: handleAction });
+  const jobColumns = createJobColumns({ onAction: handleAction, runningActionKey });
 
   return (
     <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
@@ -229,7 +244,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                   className={ENTERPRISE_TAB_ACTION_PRIMARY_CLASS_NAME}
                   type="primary"
                   icon={<PlusOutlined />}
-                  disabled={!apiReady}
+                  disabled={!apiReady || Boolean(runningActionKey)}
                   onClick={openPublishPage}
                 >
                   发布职位

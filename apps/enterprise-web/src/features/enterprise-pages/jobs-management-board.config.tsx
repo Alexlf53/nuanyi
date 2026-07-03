@@ -58,6 +58,24 @@ export const actionLabelMap: Record<EnterpriseJobAction, string> = {
   delete: '删除',
 };
 
+export function buildJobActionKey(jobId: string, action: EnterpriseJobAction) {
+  return `${jobId}:${action}`;
+}
+
+export function isJobActionBusy(
+  runningActionKey: string | undefined,
+  jobId: string,
+  action?: EnterpriseJobAction,
+) {
+  if (!runningActionKey) {
+    return false;
+  }
+
+  return action
+    ? runningActionKey === buildJobActionKey(jobId, action)
+    : runningActionKey.startsWith(`${jobId}:`);
+}
+
 export const initialQuery: EnterpriseJobListQuery = {
   page: 1,
   pageSize: 10,
@@ -423,6 +441,7 @@ export function renderJobsTableEmpty(input: {
 }
 
 export function createJobColumns(input: {
+  runningActionKey?: string;
   onAction: (action: EnterpriseJobAction, job?: EnterpriseJobRecord) => Promise<void>;
 }): ColumnsType<EnterpriseJobRecord> {
   return [
@@ -516,7 +535,8 @@ export function createJobColumns(input: {
                 <span>
                   <Button
                     type="link"
-                    disabled={!canEdit}
+                    disabled={!canEdit || isJobActionBusy(input.runningActionKey, row.jobId)}
+                    loading={isJobActionBusy(input.runningActionKey, row.jobId, 'edit')}
                     onClick={() => void input.onAction('edit', row)}
                   >
                     编辑
@@ -529,7 +549,8 @@ export function createJobColumns(input: {
                 <span>
                   <Button
                     type="link"
-                    disabled={!canSubmit}
+                    disabled={!canSubmit || isJobActionBusy(input.runningActionKey, row.jobId)}
+                    loading={isJobActionBusy(input.runningActionKey, row.jobId, 'submit_for_review')}
                     onClick={() => void input.onAction('submit_for_review', row)}
                   >
                     提审
@@ -540,7 +561,8 @@ export function createJobColumns(input: {
                 <span>
                   <Button
                     type="link"
-                    disabled={!canPublish}
+                    disabled={!canPublish || isJobActionBusy(input.runningActionKey, row.jobId)}
+                    loading={isJobActionBusy(input.runningActionKey, row.jobId, 'publish')}
                     onClick={() => void input.onAction('publish', row)}
                   >
                     上架
@@ -556,10 +578,14 @@ export function createJobColumns(input: {
                     description="下架后小程序端将不再展示该职位。"
                     okText="确认下架"
                     cancelText="取消"
-                    disabled={!canUnpublish}
+                    disabled={!canUnpublish || isJobActionBusy(input.runningActionKey, row.jobId)}
                     onConfirm={() => void input.onAction('unpublish', row)}
                   >
-                    <Button type="link" disabled={!canUnpublish}>
+                    <Button
+                      type="link"
+                      disabled={!canUnpublish || isJobActionBusy(input.runningActionKey, row.jobId)}
+                      loading={isJobActionBusy(input.runningActionKey, row.jobId, 'unpublish')}
+                    >
                       下架
                     </Button>
                   </Popconfirm>
@@ -572,10 +598,15 @@ export function createJobColumns(input: {
                     description="删除后将从职位列表移除，待审核或已上架职位不可删除。"
                     okText="确认删除"
                     cancelText="取消"
-                    disabled={!canDelete}
+                    disabled={!canDelete || isJobActionBusy(input.runningActionKey, row.jobId)}
                     onConfirm={() => void input.onAction('delete', row)}
                   >
-                    <Button type="link" danger disabled={!canDelete}>
+                    <Button
+                      type="link"
+                      danger
+                      disabled={!canDelete || isJobActionBusy(input.runningActionKey, row.jobId)}
+                      loading={isJobActionBusy(input.runningActionKey, row.jobId, 'delete')}
+                    >
                       删除
                     </Button>
                   </Popconfirm>
