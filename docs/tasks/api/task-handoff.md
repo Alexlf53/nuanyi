@@ -13,9 +13,80 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0 route permission registry 覆盖补齐 |
-| 当前任务 | API-RBAC-P0-ADMIN-REGISTRY-01 / API-RBAC-P0-ENTERPRISE-REGISTRY-01 / API-RBAC-P0-SOURCE-GUARD-01 |
-| 任务状态 | 已补 admin/enterprise route permission registry、authorization policy seam 与 source guard；不改变现有接口运行时行为 |
+| 当前主线 | RBAC-P0 admin 写操作强鉴权最小接入 |
+| 当前任务 | API-RBAC-P0-ADMIN-WRITE-AUTHZ-01 / API-RBAC-P0-AUTH-ERROR-SHAPE-01 |
+| 任务状态 | 残疾证审核 review 已接入 route permission policy；授权错误 shape 已锁定；线索动作保持 registry 候选不改运行时 |
+
+## 本轮交接：RBAC-P0 Admin 写操作强鉴权最小接入（2026-07-05）
+
+### 公共底座判断
+
+本轮涉及权限校验和授权错误 shape，属于公共底座权限模型接入准备。继续复用 shared-kernel 已有 `PlatformPermissionCode.AuditReview` 和上一轮落地的 `AuthorizationPolicyService` / route permission registry；没有新增权限码、状态、DTO、Prisma schema/migration 或三端页面，不接真实 OSS，不做全量 RBAC。
+
+### 任务 1：Admin 写操作强鉴权最小接入
+
+完成情况：
+
+- 选择 `POST /api/v1/admin/disability-certification-audit-tasks/:auditTaskId/reviews` 作为本轮唯一运行时强鉴权样本。
+- `AdminDisabilityCertificationApplicationService.review()` 从直接 `AdminSessionService.assertPermission(session, PlatformPermissionCode.AuditReview)` 改为：
+  - 先通过 header session seam 解析 admin session。
+  - 再调用 `AuthorizationPolicyService.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.review')`。
+  - reviewer scope 校验仍保留，审核业务状态机不变。
+- header fallback 当前平台审核账号仍具备 `AuditReview`，因此现有残疾证审核验收路径保持通过。
+- 线索 `assign/follow/complete` 本轮只保持在 registry 候选清单，不接运行时强拦截；原因是当前 header fallback 默认平台账号只有审核权限，贸然接入 `LeadAssign/LeadFollow` 会让现有线索池验收路径从可用变成 403。下一刀应先补平台角色/session 权限映射，再接线索动作。
+
+### 任务 2：授权错误 shape 统一
+
+完成情况：
+
+- `AUTH_PERMISSION_DENIED` 继续统一返回：
+  - HTTP 403。
+  - body: `{ success: false, error: { code: 'AUTH_PERMISSION_DENIED', message: '没有操作权限' } }`。
+- `rbac-session-seam-contract` 新增运行时 contract：
+  - `AuditRead` 账号调用残疾证 review policy/service 被 403 拒绝。
+  - 错误 body 不泄露 `PlatformPermissionCode.AuditReview`、角色名、`roles`、`permissions`、session raw data。
+  - `AuditReview` 账号仍可通过 route policy。
+- `disability-certification-production-guard` 增加 source guard：
+  - 残疾证审核 review 必须走 `AuthorizationPolicyService` 和 `'admin.disabilityCertification.review'` route key。
+  - 不允许回退到直接 `assertPermission(session, PlatformPermissionCode.AuditReview)`。
+
+### 本轮改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/apps/admin/disability-certifications/disability-certification.application-service.ts` | 残疾证审核 review 接入 route permission policy；保留 reviewer scope 与旧测试夹具默认 policy。 |
+| `apps/api/test/rbac-session-seam-contract.test.ts` | 增加 admin 写操作强鉴权与 403 错误脱敏 contract。 |
+| `apps/api/test/disability-certification-production-guard.test.ts` | 增加 review 不得绕过 route registry 的 source guard。 |
+| `docs/tasks/api/task-handoff.md` / `docs/tasks/api/current-snapshot.md` | 更新本轮行为变化、验证和后续线索动作接入边界。 |
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-audit-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-acceptance-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+接口 smoke（当前 worktree 临时启动 `PORT=4313`）：
+
+- `GET http://127.0.0.1:4313/api/v1/health` HTTP 200。
+- `GET http://127.0.0.1:4313/api/v1/admin/disability-certification-audit-tasks` HTTP 200。
+- `POST http://127.0.0.1:4313/api/v1/admin/disability-certification-audit-tasks/disability-certification-audit-1/reviews`，header `x-admin-session-account-id: admin-rbac-smoke`，body `{"result":"approved","reviewerId":"admin-rbac-smoke"}`，HTTP 201。
+- 临时 4313 服务验证后已停止。
+
+### 风险与服务状态
+
+- 本轮有运行时行为变化：残疾证审核 review 现在通过 route permission policy 做强鉴权；无 `AuditReview` 权限会 403。
+- 现有 header fallback 审核账号仍含 `AuditReview`，残疾证审核验收路径不变。
+- 线索池写操作尚未运行时强鉴权，仍是 P0 后续；下一刀建议先补平台 ServiceSupervisor/ServiceStaff header fallback 或真实 session 权限映射，再接 `admin.applicationLeads.assign/follow/complete`。
+- 本轮改 API runtime，合入后建议重启 API 3001 并检查 `/api/v1/health` 和残疾证审核列表/review smoke。
 
 ## 本轮交接：RBAC-P0 Route Permission Registry 覆盖补齐（2026-07-05）
 

@@ -6,6 +6,7 @@ import {
 } from '@nuanyi/shared-kernel';
 import { createAuthHttpException } from '../src/modules/foundation/auth/auth-error-response';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
+import { AdminDisabilityCertificationApplicationService } from '../src/modules/apps/admin/disability-certifications/disability-certification.application-service';
 import {
   AuthorizationPolicyService,
   createPermissionDeniedException,
@@ -17,6 +18,7 @@ import {
   createSessionAdapterForMode,
   createSessionSourceDiagnostic,
   resolveSessionSourceMode,
+  SessionAdapterPort,
 } from '../src/modules/foundation/auth/session-adapter';
 import {
   ADMIN_RBAC_P0_ROUTE_PERMISSIONS,
@@ -39,6 +41,7 @@ import {
 } from '../src/modules/foundation/files/material-safe-url.provider';
 import { DisabilityCertificationRepository } from '../src/modules/domain/disability-certification/disability-certification.repository';
 import { DisabilityCertificationMaterialAccessLookup } from '../src/modules/domain/disability-certification/disability-certification.material-access-lookup';
+import { DisabilityCertificationDomainService } from '../src/modules/domain/disability-certification/disability-certification.domain-service';
 import { readWorkspaceFile } from './support/resume-lead-test-support';
 import { listTypeScriptFiles, readWorkspaceDirectory } from './support/source-test-support';
 
@@ -66,6 +69,29 @@ function assertAuthErrorShape(error: unknown, expected: {
     },
   });
   assertNoSensitiveLeak(response);
+}
+
+class LimitedAdminSessionAdapter extends HeaderSessionAdapter implements SessionAdapterPort {
+  constructor(private readonly permissions: PlatformPermissionCode[]) {
+    super();
+  }
+
+  override resolveAdmin(headers: { accountId?: string }) {
+    const session = super.resolveAdmin(headers);
+
+    if (!session) {
+      return null;
+    }
+
+    return {
+      ...session,
+      permissions: this.permissions,
+      requestContext: {
+        ...session.requestContext,
+        permissions: this.permissions,
+      },
+    };
+  }
 }
 
 function runAuthErrorShapeContract() {
@@ -617,6 +643,78 @@ function runAuthorizationPolicyContract() {
   });
 }
 
+async function runAdminWriteAuthorizationWiringContract() {
+  const policy = new AuthorizationPolicyService();
+  const deniedReviewService = new AdminDisabilityCertificationApplicationService(
+    new DisabilityCertificationDomainService(new DisabilityCertificationRepository()),
+    new AdminSessionService(new LimitedAdminSessionAdapter([PlatformPermissionCode.AuditRead])),
+    policy,
+  );
+  const deniedReviewSession = new AdminSessionService(
+    new LimitedAdminSessionAdapter([PlatformPermissionCode.AuditRead]),
+  ).resolve({ accountId: 'admin-rbac-no-review' });
+
+  assert.throws(
+    () => policy.assertRoutePermission(deniedReviewSession.requestContext, 'admin.disabilityCertification.review'),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: ForbiddenException,
+        code: 'AUTH_PERMISSION_DENIED',
+        message: '没有操作权限',
+      });
+      assertNoSensitiveLeak((error as ForbiddenException).getResponse());
+      const text = JSON.stringify((error as ForbiddenException).getResponse());
+
+      for (const forbidden of [
+        PlatformPermissionCode.AuditReview,
+        'platform_admin',
+        'enterprise_admin',
+        'enterprise_hr',
+        'permissions',
+        'roles',
+      ]) {
+        assert.equal(text.includes(forbidden), false, `permission denied response must not leak ${forbidden}`);
+      }
+
+      return true;
+    },
+  );
+
+  const reviewSession = new AdminSessionService(
+    new LimitedAdminSessionAdapter([PlatformPermissionCode.AuditReview]),
+  ).resolve({ accountId: 'admin-rbac-review' });
+  policy.assertRoutePermission(reviewSession.requestContext, 'admin.disabilityCertification.review');
+
+  await assert.rejects(
+    () =>
+      deniedReviewService.review(
+        'disability-certification-audit-1',
+        { accountId: 'admin-rbac-no-review' },
+        { result: 'approved', reviewerId: 'admin-rbac-no-review' },
+      ),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: ForbiddenException,
+        code: 'AUTH_PERMISSION_DENIED',
+        message: '没有操作权限',
+      });
+      const text = JSON.stringify((error as ForbiddenException).getResponse());
+
+      for (const forbidden of [
+        PlatformPermissionCode.AuditReview,
+        'platform_admin',
+        'roles',
+        'permissions',
+        'session',
+      ]) {
+        assert.equal(text.includes(forbidden), false, `permission denied response must not leak ${forbidden}`);
+      }
+
+      return true;
+    },
+  );
+}
+
 function runSourceBoundaryGuard() {
   const miniappServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/miniapp/disability-certification/disability-certification.application-service.ts',
@@ -635,6 +733,9 @@ function runSourceBoundaryGuard() {
     'apps/api/src/modules/foundation/files/material-access.service.ts',
   );
   const authModuleSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/auth.module.ts');
+  const disabilityCertificationApplicationServiceSource = readWorkspaceFile(
+    'apps/api/src/modules/apps/admin/disability-certifications/disability-certification.application-service.ts',
+  );
   const adminServiceSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/admin-session.service.ts');
   const enterpriseSessionSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/enterprise-session.service.ts');
   const miniappSessionSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/miniapp-session.service.ts');
@@ -709,6 +810,17 @@ function runSourceBoundaryGuard() {
     'RBAC-P0 route registry should include admin and enterprise settings/account seams',
   );
   assert.equal(
+    disabilityCertificationApplicationServiceSource.includes('AuthorizationPolicyService') &&
+      disabilityCertificationApplicationServiceSource.includes("'admin.disabilityCertification.review'"),
+    true,
+    'Admin disability certification review should use the RBAC route permission registry seam',
+  );
+  assert.equal(
+    disabilityCertificationApplicationServiceSource.includes('assertPermission(session, PlatformPermissionCode.AuditReview)'),
+    false,
+    'Admin disability certification review should not bypass the route permission registry with direct permission checks',
+  );
+  assert.equal(
     sessionAdapterSource.includes('HeaderSessionAdapter'),
     true,
     'Foundation auth should keep dev/test header fallback explicit in the adapter seam',
@@ -769,6 +881,7 @@ async function main() {
   runSessionSourceModeContract();
   runRoutePermissionRegistryContract();
   runAuthorizationPolicyContract();
+  await runAdminWriteAuthorizationWiringContract();
   runSourceBoundaryGuard();
   runPermissionMappingGuard();
   console.log('rbac session seam contract passed');

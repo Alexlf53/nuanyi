@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { DisabilityCertificationMaterialDto, PlatformPermissionCode } from '@nuanyi/shared-kernel';
+import { DisabilityCertificationMaterialDto } from '@nuanyi/shared-kernel';
 import { toPageMeta } from '../../../../common/dto/pagination.dto';
 import { mapDisabilityCertificationDomainError } from '../../disability-certification-error.mapper';
 import { DisabilityCertificationAuditTask } from '../../../domain/disability-certification/disability-certification.contracts';
@@ -9,6 +9,7 @@ import {
   DisabilityCertificationErrorCode,
 } from '../../../domain/disability-certification/disability-certification.errors';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
+import { AuthorizationPolicyService } from '../../../foundation/auth/authorization-policy';
 import {
   AdminDisabilityCertificationAuditActionResultDto,
   AdminDisabilityCertificationAuditDetailDto,
@@ -29,6 +30,8 @@ export class AdminDisabilityCertificationApplicationService {
     private readonly domainService: DisabilityCertificationDomainService,
     @Inject(AdminSessionService)
     private readonly adminSessionService: AdminSessionService,
+    @Inject(AuthorizationPolicyService)
+    private readonly authorizationPolicy: AuthorizationPolicyService = new AuthorizationPolicyService(),
   ) {}
 
   async list(
@@ -63,7 +66,7 @@ export class AdminDisabilityCertificationApplicationService {
   ): Promise<AdminDisabilityCertificationAuditActionResultDto> {
     try {
       const session = this.adminSessionService.resolve(headers);
-      this.adminSessionService.assertPermission(session, PlatformPermissionCode.AuditReview);
+      this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.review');
       this.adminSessionService.assertReviewerScope(session, body.reviewerId);
 
       const auditTask = await this.domainService.review({
