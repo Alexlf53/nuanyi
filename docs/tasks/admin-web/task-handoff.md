@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 残疾证审核真实 API 接线收尾 |
 | 当前任务 | ADMIN-DISABILITY-CERTIFICATION-REAL-AUDIT-02 |
-| 任务状态 | 已提交 `4e2bd5c` / `838197b` 后按 CR 修正材料打开链路，验证和 3003 重启探活已完成，待提交 |
+| 任务状态 | 已提交 `66a9500`，worktree clean，等待老梁合入 main |
 | 当前风险 | 材料查看已改为 admin-web 同源 open route 代理带 header 调 API 受控 route；真实 OSS safe URL provider、真实登录态 header/cookie、完整 admin material data scope 仍等待 API/session 后续补齐 |
 
 ## ADMIN-DISABILITY-CERTIFICATION-REAL-AUDIT-02
@@ -96,7 +96,7 @@ git diff --check
 2. API 侧真实 OSS safe URL provider 与完整 admin material data scope 仍是后续项；本轮不接裸下载、不扩 DTO。
 3. dev fallback 仍需显式 `NEXT_PUBLIC_ADMIN_DISABILITY_AUDIT_DEV_FALLBACK=true`，默认验收路径不静默吞 API 错误。
 
-Git 状态：CR 修正改动待提交。
+Git 状态：分支 clean，已提交 `66a9500`，不 push，等待合入主线。
 
 ## ADMIN-RBAC-READINESS-CLOSEOUT-01 / ADMIN-RBAC-SAFE-COPY-GUARD-SCOPE-01
 
