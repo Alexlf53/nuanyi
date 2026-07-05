@@ -127,6 +127,27 @@ const rbacFrontendConsumptionLanding = [
   },
 ];
 
+const settingsActionButtonContracts = [
+  {
+    area: '账号设置',
+    content: source.accountsBoard,
+    buttons: [
+      { label: '编辑', permissionToken: 'accountEditPermission' },
+      { label: '重置密码', permissionToken: 'accountResetPasswordPermission' },
+      { label: '停用', permissionToken: 'accountDisablePermission', danger: true },
+    ],
+  },
+  {
+    area: '角色设置',
+    content: source.rolesBoard,
+    buttons: [
+      { label: '编辑', permissionToken: 'roleEditPermission' },
+      { label: '分配权限', permissionToken: 'roleAssignPermission' },
+      { label: '停用', permissionToken: 'roleDisablePermission', danger: true },
+    ],
+  },
+];
+
 function collectQuotedCopy(content) {
   return [...content.matchAll(/(['"`])((?:\\.|(?!\1)[\s\S])*[\u4e00-\u9fff][\s\S]*?)\1/g)]
     .map((match) => match[2]);
@@ -200,31 +221,12 @@ for (const requiredToken of [
   }
 }
 
-for (const [area, content, buttonContracts] of [
-  [
-    '账号设置',
-    source.accountsBoard,
-    [
-      { label: '编辑', permissionToken: 'accountEditPermission' },
-      { label: '重置密码', permissionToken: 'accountResetPasswordPermission' },
-      { label: '停用', permissionToken: 'accountDisablePermission', danger: true },
-    ],
-  ],
-  [
-    '角色设置',
-    source.rolesBoard,
-    [
-      { label: '编辑', permissionToken: 'roleEditPermission' },
-      { label: '分配权限', permissionToken: 'roleAssignPermission' },
-      { label: '停用', permissionToken: 'roleDisablePermission', danger: true },
-    ],
-  ],
-]) {
+for (const { area, content, buttons } of settingsActionButtonContracts) {
   if (!content.includes("fixed: 'right'")) {
     violations.push(`${area} operation column must remain fixed to the right.`);
   }
 
-  for (const contract of buttonContracts) {
+  for (const contract of buttons) {
     requireButtonContract({ area, content, ...contract });
   }
 }
