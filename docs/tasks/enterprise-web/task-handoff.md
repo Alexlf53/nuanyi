@@ -13,9 +13,43 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 RBAC-P0 动作权限文档化 guard / 缺口清单 |
-| 当前任务 | 职位/简历/面试动作权限 guard / RBAC-P0 handoff 瘦身 |
+| 当前主线 | 企业端 RBAC-P0 前端消费清单 final guard |
+| 当前任务 | snapshot/handoff 顶部一致性复查 / RBAC-P0 前端消费落点 guard |
 | 任务状态 | 已完成；只做 source guard 和交接摘要，等待老梁验收 |
+
+## 2026-07-05 企业端 snapshot/handoff 顶部一致性复查 / RBAC-P0 前端消费清单 final guard
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `refactor/enterprise-rbac-consumption-final-guard-20260705` 上完成本轮 2 个小任务。只改 `apps/enterprise-web/scripts`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改运行时代码，未改 API/shared-kernel/平台端/小程序。
+
+任务 1：current-snapshot 与 handoff 顶部一致性复查：
+
+1. 将 `current-snapshot.md` 和本 handoff 顶部同步为当前事实：本轮仅做 RBAC-P0 前端消费清单 final guard。
+2. 短摘要明确未新增权限码、未改变 UI/业务行为、未改状态机或 payload。
+3. 正式 RBAC-P0 缺口继续控制为 4 条：`permissions`、`dataScope`、动作级 `availableActions/disabledReason`、认证/公司上下文可信来源。
+
+任务 2：RBAC-P0 前端消费清单 final guard：
+
+1. 增强 `verify-disability-rbac-readiness-cr.mjs`，锁住正式 RBAC 接入前的前端消费落点：菜单可见性、路由访问、职位动作、简历动作、面试动作、账号/角色设置。
+2. 菜单继续通过 `enterprise-navigation.ts` + `hasEnterprisePermission` 消费权限；路由继续通过 `ProtectedEnterprisePage` + `canAccessEnterpriseRoute` 消费权限。
+3. 职位/简历/面试动作继续落在既有 helper/ActionRow/readiness 边界；账号/角色设置页纳入散写权限禁令。
+4. guard 继续禁止页面散写角色名、权限字符串、`session.permissions.includes(...)` 或直接写 `EnterprisePermissionCode.*` 做临时按钮权限判断。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含增强后的 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source guard 和文档，未改运行时代码、样式、路由、adapter、构建配置或代理配置，按协议无需重启 enterprise-web。
+2. 当前 worktree 3102 服务如需页面验收，可在集成后由主仓统一重启确认。
+
+风险和下一步：
+
+1. 本轮不新增权限码、不改 shared-kernel、不进入正式 RBAC 主功能。
+2. 正式 RBAC-P0 接入前，后端/session 仍需提供权限码、数据范围、动作级可用性和可信认证上下文。
 
 ## 2026-07-05 企业端职位/简历/面试动作权限文档化 guard / RBAC-P0 handoff 瘦身
 
