@@ -67,6 +67,13 @@ function runSourceBoundaryGuard() {
   const routeRegistrySource = readWorkspaceFile(
     'apps/api/src/modules/foundation/auth/route-permission-registry.ts',
   );
+  const sessionAdapterSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/session-adapter.ts');
+  const adminLeadApplicationServiceSource = readWorkspaceFile(
+    'apps/api/src/modules/apps/admin/application-leads/application-lead.application-service.ts',
+  );
+  const adminLeadControllerSource = readWorkspaceFile(
+    'apps/api/src/modules/apps/admin/application-leads/application-lead.controller.ts',
+  );
   const miniappServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/miniapp/disability-certification/disability-certification.application-service.ts',
   );
@@ -211,6 +218,28 @@ function runSourceBoundaryGuard() {
     adminApplicationServiceSource.includes('assertPermission(session, PlatformPermissionCode.AuditReview)'),
     false,
     'Admin disability certification review must not bypass the route permission registry with direct permission checks',
+  );
+  assert.equal(
+    sessionAdapterSource.includes('PLATFORM_HEADER_ROLE_PERMISSION_PRESETS') &&
+      sessionAdapterSource.includes('resolvePlatformHeaderRole'),
+    true,
+    'Header session adapter should expose explicit platform role permission mapping for dev/test RBAC-P0',
+  );
+  assert.equal(
+    adminLeadApplicationServiceSource.includes('AuthorizationPolicyService') &&
+      adminLeadApplicationServiceSource.includes("'admin.applicationLeads.assign'"),
+    true,
+    'Admin lead assign should use the RBAC route permission registry seam',
+  );
+  assert.equal(
+    adminLeadApplicationServiceSource.includes('assertPermission('),
+    false,
+    'Admin lead assign must not bypass the route permission registry with direct permission checks',
+  );
+  assert.equal(
+    adminLeadControllerSource.includes('x-admin-session-role-code'),
+    true,
+    'Admin lead assign controller should pass the explicit dev/test platform role header into the session seam',
   );
   for (const expected of [
     'admin.companyOnboarding.auditTasks.list',

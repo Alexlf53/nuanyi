@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `e3f2431 merge: api material access authz rbac prep` 为本轮 API 分支基线 |
-| 当前主线 | RBAC-P0 admin 写操作强鉴权最小接入 |
+| 当前有效提交 | `6e84ab9 merge: api rbac admin write authz` 为本轮 API 分支基线 |
+| 当前主线 | RBAC-P0 线索池 assign 强鉴权最小接入 |
 
 ## 2. 硬规则
 
@@ -54,12 +54,14 @@
 9. RBAC-P0 route permission registry 已有最小骨架：`apps/api/src/modules/foundation/auth/route-permission-registry.ts` 覆盖 admin 审核中心/线索池/设置页 seam 和 enterprise 职位/简历投递/面试/企业资料/账号设置 seam；`AuthorizationPolicyService` 已由 `AuthModule` 导出。
 10. registry/source guard 已锁住 apps controller 不得散写 raw 权限字符串或 `platform_admin` / `enterprise_admin` / `enterprise_hr` 角色名；缺权限码时先写 handoff，不直接新增 shared-kernel 权限码。
 11. 残疾证审核 review 已接入 `AuthorizationPolicyService.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.review')`；无 `AuditReview` 权限返回结构化 403 `AUTH_PERMISSION_DENIED`，错误 body 不泄露权限码、角色名或 session raw data。现有 header fallback 审核账号仍具备 `AuditReview`，审核验收路径不变。
-12. 线索池 `assign/follow/complete` 暂不做运行时强鉴权，只保留 registry 候选；原因是当前 header fallback 平台账号只有审核权限，直接接 `LeadAssign/LeadFollow` 会破坏线索池验收。下一刀需先补平台角色/session 权限映射，再接线索动作。
-13. foundation audit-log、真实 OSS 安全 URL、平台审核人材料 data scope 仍是生产化债务。
-14. 简历保存和筛选 query 还缺结构化枚举 4xx 校验，可后续做 `API-ENUM-VALIDATION-01`。
-15. 职位发布 MVP 口径已收口为“审核通过即上架”：平台审核任务仍可显示 `status=approved`，但小程序公开职位列表/详情把 `approved` 和 `published` 都视为可见，并在公开 DTO 中统一投影 `status=published`；企业 `/publish` 仅保留为旧按钮兼容，不再是小程序可见前置。
-16. 职位链路仍是 in-memory provider，后续 Prisma repository/adapter 必须保持 `approved/published` 公开可见口径；旧 `listPublished()` port 名称实际表达“publicly visible jobs”，后续可小刀重命名以降低误读。
-17. API dev/in-memory 模式启动时会种默认验收数据：`company-1` 已认证企业资料和一条审核通过的“产品经理”职位；该 seed 只在 `DATABASE_URL` 为空时运行，真实 Prisma/生产配置不运行；seed service 依赖必须在 AppModule 直接 import 并用显式 DI token，防止启动时注入为空。
+12. Header fallback admin session 支持显式 `x-admin-session-role-code`：默认 `PlatformAdmin`，兼容现有只传 `x-admin-session-account-id` 的平台端/验收调用；`service_supervisor` 具备 `LeadAssign/LeadFollow`，`service_staff` 具备 `LeadFollow` 但不具备 `LeadAssign`。权限来自 shared-kernel `PLATFORM_ROLE_PERMISSION_PRESETS`，未新增权限码。
+13. 线索池 assign 已接入 `AuthorizationPolicyService.assertRoutePermission(session.requestContext, 'admin.applicationLeads.assign')`；默认 dev/test admin header 仍可 assign 成功。无 `LeadAssign` 权限返回结构化 403 `AUTH_PERMISSION_DENIED`，错误 body 不泄露权限码、角色名或 session raw data；负例通过显式低权限角色或 `LimitedAdminSessionAdapter([LeadRead])` 覆盖。
+14. 线索池 `follow/complete` 仍未运行时强鉴权，只保留 registry 候选；下一刀建议接 `admin.applicationLeads.follow` / `admin.applicationLeads.complete`，并沿用 `service_staff/service_supervisor` 映射。
+15. foundation audit-log、真实 OSS 安全 URL、平台审核人材料 data scope 仍是生产化债务。
+16. 简历保存和筛选 query 还缺结构化枚举 4xx 校验，可后续做 `API-ENUM-VALIDATION-01`。
+17. 职位发布 MVP 口径已收口为“审核通过即上架”：平台审核任务仍可显示 `status=approved`，但小程序公开职位列表/详情把 `approved` 和 `published` 都视为可见，并在公开 DTO 中统一投影 `status=published`；企业 `/publish` 仅保留为旧按钮兼容，不再是小程序可见前置。
+18. 职位链路仍是 in-memory provider，后续 Prisma repository/adapter 必须保持 `approved/published` 公开可见口径；旧 `listPublished()` port 名称实际表达“publicly visible jobs”，后续可小刀重命名以降低误读。
+19. API dev/in-memory 模式启动时会种默认验收数据：`company-1` 已认证企业资料和一条审核通过的“产品经理”职位；该 seed 只在 `DATABASE_URL` 为空时运行，真实 Prisma/生产配置不运行；seed service 依赖必须在 AppModule 直接 import 并用显式 DI token，防止启动时注入为空。
 
 ## 6. 恢复阅读顺序
 
