@@ -73,10 +73,12 @@ export class AdminApplicationLeadApplicationService {
   }
 
   follow(
-    scope: { accountId: string | undefined },
+    scope: { accountId: string | undefined; roleCode?: string | undefined },
     leadId: string,
     body: FollowApplicationLeadRequestDto,
   ): AdminApplicationLeadDetailDto {
+    const session = this.adminSessionService.resolve(scope);
+    this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.follow');
     const { lead, application } = this.domainService.followAdminLead(scope, leadId, body);
 
     return toAdminLeadDetail(lead, application);

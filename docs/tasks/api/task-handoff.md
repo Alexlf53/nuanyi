@@ -13,9 +13,89 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0 线索池 assign 强鉴权最小接入 |
-| 当前任务 | API-RBAC-P0-LEAD-SESSION-MAPPING-01 / API-RBAC-P0-LEAD-ASSIGN-AUTHZ-01 / API-RBAC-P0-AUTH-ERROR-SHAPE-02 |
-| 任务状态 | Header fallback 已补平台客服/运营角色权限映射；线索 assign 已接入 route permission policy；follow/complete 暂留候选 |
+| 当前主线 | RBAC-P0 线索池 follow 强鉴权最小接入 |
+| 当前任务 | API-RBAC-P0-LEAD-FOLLOW-AUTHZ-01 / API-RBAC-P0-FOLLOW-AUTH-ERROR-SHAPE-01 / API-HANDOFF-COMPACT-01 |
+| 任务状态 | 线索 assign 已强鉴权且兼容默认 header；本轮 follow 已接入 route permission policy；complete 暂未接 |
+
+## 本轮交接：RBAC-P0 线索池 follow 强鉴权最小接入（2026-07-05）
+
+### 公共底座判断
+
+本轮涉及线索池写操作授权，属于公共底座权限模型接入。继续复用 shared-kernel 现有 `PlatformPermissionCode.LeadFollow`、`PlatformRoleCode` 与 foundation `AuthorizationPolicyService` / route permission registry；没有新增权限码、DTO、状态、Prisma schema/migration 或三端页面，不接真实 RBAC/session，不接 OSS。
+
+### 任务 1：线索池 follow 写操作强鉴权样本
+
+完成情况：
+
+- 只选择 `POST /api/v1/admin/application-leads/:leadId/follow-records` 接入强鉴权。
+- `AdminApplicationLeadApplicationService.follow()` 现在：
+  - 通过 `AdminSessionService.resolve(scope)` 解析 admin session。
+  - 调用 `AuthorizationPolicyService.assertRoutePermission(session.requestContext, 'admin.applicationLeads.follow')`。
+  - 再进入原 `ResumeLeadDomainService.followAdminLead()` 状态流。
+- `AdminApplicationLeadController.follow()` 透传 `x-admin-session-role-code` 到 session seam；list/detail/complete 未改。
+- 默认仅传 `x-admin-session-account-id` 的 dev/test 平台验收账号仍可 assign + follow 成功，兼容现有平台端/验收调用。
+- 显式 `service_staff` 可作为具备 `LeadFollow` 的角色样本；低权限负例使用 `LimitedAdminSessionAdapter([LeadRead])`，不把默认 header 当作负例。
+
+### 任务 2：follow 授权错误 shape / source guard
+
+完成情况：
+
+- `rbac-session-seam-contract` 覆盖：
+  - 默认 dev/test admin header 可 follow 成功。
+  - 显式 `service_staff` 可 follow 成功。
+  - 无 `LeadFollow` 权限调用 follow 返回 403 `AUTH_PERMISSION_DENIED`。
+  - 错误 body 不泄露 `LeadFollow`、角色名、`roles`、`permissions` 或 session raw data。
+- `disability-certification-production-guard` 增加 source guard：
+  - follow 必须走 `AuthorizationPolicyService` 和 `'admin.applicationLeads.follow'` route key。
+  - follow 不得回退到直接 `assertPermission()` 或散写权限字符串。
+  - controller 必须透传 `x-admin-session-role-code` 进入 session seam。
+
+### 任务 3：Handoff / current-snapshot 压缩
+
+完成情况：
+
+- `task-handoff.md` 与 `current-snapshot.md` 已记录：
+  - assign 已强鉴权且默认 header 兼容。
+  - 本轮 follow 已强鉴权且默认 header 兼容。
+  - complete 暂未接强鉴权，只保留 registry 候选。
+
+### 本轮改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/apps/admin/application-leads/application-lead.application-service.ts` | follow 接入 `AuthorizationPolicyService.assertRoutePermission()`；complete 不变。 |
+| `apps/api/src/modules/apps/admin/application-leads/application-lead.controller.ts` | follow 透传 `x-admin-session-role-code`。 |
+| `apps/api/test/rbac-session-seam-contract.test.ts` | 覆盖 follow 默认 header 成功、显式客服角色成功、低权限 403 与错误脱敏。 |
+| `apps/api/test/disability-certification-production-guard.test.ts` | 增加 follow/source guard。 |
+| `docs/tasks/api/task-handoff.md` / `docs/tasks/api/current-snapshot.md` | 更新本轮行为变化、验证和 complete 后续边界。 |
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+接口 smoke（当前 worktree 临时启动 `PORT=4313`）：
+
+- `GET http://127.0.0.1:4313/api/v1/health` HTTP 200。
+- `POST http://127.0.0.1:4313/api/v1/admin/application-leads/lead-demo-1/assign`，仅 `x-admin-session-account-id: admin-rbac-default`，HTTP 201。
+- `POST http://127.0.0.1:4313/api/v1/admin/application-leads/lead-demo-1/follow-records`，仅 `x-admin-session-account-id: admin-rbac-default`，HTTP 201，返回 `leadStatus=following`、`followRecords=1`。
+- 低权限 403 已由 `rbac-session-seam-contract` 使用 `LimitedAdminSessionAdapter([LeadRead])` 覆盖，避免把默认 header 当作负例。
+- 临时 4313 服务验证后已停止。
+
+### 风险与服务状态
+
+- 本轮有运行时行为变化：线索池 follow 现在走 route permission policy；默认 dev/test admin header 仍具备 `LeadFollow`，不破坏旧验收。
+- 显式低权限 session 调 follow 返回 403 是预期；`x-admin-session-role-code: service_staff` 只是显式角色样本，不是旧验收必需 header。
+- complete 仍未运行时强鉴权，下一刀建议单独接 `admin.applicationLeads.complete` 或明确继续保留为候选。
+- 本轮改 API runtime，合入后建议重启 API 3001 并检查 `/api/v1/health`、线索 assign/follow smoke。
 
 ## 本轮交接：RBAC-P0 线索池 assign 强鉴权最小接入（2026-07-05）
 

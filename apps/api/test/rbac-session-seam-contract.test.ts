@@ -803,6 +803,96 @@ function runAdminLeadAssignAuthorizationWiringContract() {
   assert.equal(assignedBySupervisor.assignedTo, 'service-staff-2');
 }
 
+function runAdminLeadFollowAuthorizationWiringContract() {
+  const policy = new AuthorizationPolicyService();
+  const deniedDomain = new ResumeLeadDomainService();
+  const allowedSetupService = new AdminApplicationLeadApplicationService(
+    deniedDomain,
+    new AdminSessionService(),
+    policy,
+  );
+  const deniedFollowService = new AdminApplicationLeadApplicationService(
+    deniedDomain,
+    new AdminSessionService(new LimitedAdminSessionAdapter([PlatformPermissionCode.LeadRead])),
+    policy,
+  );
+
+  allowedSetupService.assign(
+    { accountId: 'admin-rbac-default' },
+    'lead-demo-1',
+    { assignedTo: 'service-staff-1' },
+  );
+
+  assert.throws(
+    () =>
+      deniedFollowService.follow(
+        { accountId: 'admin-rbac-no-follow' },
+        'lead-demo-1',
+        { contactTarget: 'candidate', note: '低权限账号不得写跟进记录' },
+      ),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: ForbiddenException,
+        code: 'AUTH_PERMISSION_DENIED',
+        message: '没有操作权限',
+      });
+      const text = JSON.stringify((error as ForbiddenException).getResponse());
+
+      for (const forbidden of [
+        PlatformPermissionCode.LeadFollow,
+        'service_supervisor',
+        'service_staff',
+        'platform_admin',
+        'roles',
+        'permissions',
+        'session',
+      ]) {
+        assert.equal(text.includes(forbidden), false, `permission denied response must not leak ${forbidden}`);
+      }
+
+      return true;
+    },
+  );
+
+  const defaultDomain = new ResumeLeadDomainService();
+  const defaultFollowService = new AdminApplicationLeadApplicationService(
+    defaultDomain,
+    new AdminSessionService(),
+    policy,
+  );
+  defaultFollowService.assign(
+    { accountId: 'admin-rbac-default' },
+    'lead-demo-1',
+    { assignedTo: 'service-staff-1' },
+  );
+  const followed = defaultFollowService.follow(
+    { accountId: 'admin-rbac-default' },
+    'lead-demo-1',
+    { contactTarget: 'candidate', note: '默认 header 仍可写跟进记录' },
+  );
+  assert.equal(followed.leadStatus, 'following');
+  assert.equal(followed.followRecords.length, 1);
+
+  const staffDomain = new ResumeLeadDomainService();
+  const staffFollowService = new AdminApplicationLeadApplicationService(
+    staffDomain,
+    new AdminSessionService(),
+    policy,
+  );
+  staffFollowService.assign(
+    { accountId: 'admin-rbac-default' },
+    'lead-demo-2',
+    { assignedTo: 'service-staff-2' },
+  );
+  const followedByStaff = staffFollowService.follow(
+    { accountId: 'admin-rbac-staff', roleCode: PlatformRoleCode.ServiceStaff },
+    'lead-demo-2',
+    { contactTarget: 'enterprise', note: '显式客服角色可写跟进记录' },
+  );
+  assert.equal(followedByStaff.leadStatus, 'following');
+  assert.equal(followedByStaff.followRecords.length, 1);
+}
+
 function runSourceBoundaryGuard() {
   const miniappServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/miniapp/disability-certification/disability-certification.application-service.ts',
@@ -918,9 +1008,15 @@ function runSourceBoundaryGuard() {
     'Admin lead assign should use the RBAC route permission registry seam',
   );
   assert.equal(
+    adminLeadApplicationServiceSource.includes('AuthorizationPolicyService') &&
+      adminLeadApplicationServiceSource.includes("'admin.applicationLeads.follow'"),
+    true,
+    'Admin lead follow should use the RBAC route permission registry seam',
+  );
+  assert.equal(
     adminLeadApplicationServiceSource.includes('assertPermission('),
     false,
-    'Admin lead assign must not bypass the route permission registry with direct permission checks',
+    'Admin lead write actions must not bypass the route permission registry with direct permission checks',
   );
   assert.equal(
     sessionAdapterSource.includes('PLATFORM_HEADER_ROLE_PERMISSION_PRESETS'),
@@ -990,6 +1086,7 @@ async function main() {
   runAuthorizationPolicyContract();
   await runAdminWriteAuthorizationWiringContract();
   runAdminLeadAssignAuthorizationWiringContract();
+  runAdminLeadFollowAuthorizationWiringContract();
   runSourceBoundaryGuard();
   runPermissionMappingGuard();
   console.log('rbac session seam contract passed');
