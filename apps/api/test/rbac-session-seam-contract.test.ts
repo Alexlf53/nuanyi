@@ -6,6 +6,10 @@ import {
 } from '@nuanyi/shared-kernel';
 import { createAuthHttpException } from '../src/modules/foundation/auth/auth-error-response';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
+import {
+  AuthorizationPolicyService,
+  createPermissionDeniedException,
+} from '../src/modules/foundation/auth/authorization-policy';
 import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
 import {
   HeaderSessionAdapter,
@@ -14,6 +18,12 @@ import {
   createSessionSourceDiagnostic,
   resolveSessionSourceMode,
 } from '../src/modules/foundation/auth/session-adapter';
+import {
+  ADMIN_RBAC_P0_ROUTE_PERMISSIONS,
+  ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS,
+  RBAC_P0_ROUTE_PERMISSIONS,
+  getRequiredRoutePermissions,
+} from '../src/modules/foundation/auth/route-permission-registry';
 import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
 import { MaterialAccessController } from '../src/modules/foundation/files/material-access.controller';
 import { MaterialAccessModule } from '../src/modules/foundation/files/material-access.module';
@@ -455,6 +465,158 @@ function runSessionSourceModeContract() {
   }
 }
 
+function runRoutePermissionRegistryContract() {
+  assert.deepEqual(
+    ADMIN_RBAC_P0_ROUTE_PERMISSIONS['admin.companyOnboarding.auditTasks.list'],
+    [PlatformPermissionCode.AuditRead],
+  );
+  assert.deepEqual(
+    ADMIN_RBAC_P0_ROUTE_PERMISSIONS['admin.companyOnboarding.review'],
+    [PlatformPermissionCode.AuditReview],
+  );
+  assert.deepEqual(
+    ADMIN_RBAC_P0_ROUTE_PERMISSIONS['admin.jobPostingAudit.tasks.list'],
+    [PlatformPermissionCode.AuditRead],
+  );
+  assert.deepEqual(
+    ADMIN_RBAC_P0_ROUTE_PERMISSIONS['admin.jobPostingAudit.review'],
+    [PlatformPermissionCode.AuditReview],
+  );
+  assert.deepEqual(
+    ADMIN_RBAC_P0_ROUTE_PERMISSIONS['admin.disabilityCertification.tasks.list'],
+    [PlatformPermissionCode.AuditRead],
+  );
+  assert.deepEqual(
+    ADMIN_RBAC_P0_ROUTE_PERMISSIONS['admin.disabilityCertification.statusHistory'],
+    [PlatformPermissionCode.AuditRead],
+  );
+  assert.deepEqual(
+    ADMIN_RBAC_P0_ROUTE_PERMISSIONS['admin.disabilityCertification.review'],
+    [PlatformPermissionCode.AuditReview],
+  );
+  assert.deepEqual(
+    ADMIN_RBAC_P0_ROUTE_PERMISSIONS['admin.applicationLeads.list'],
+    [PlatformPermissionCode.LeadRead],
+  );
+  assert.deepEqual(
+    ADMIN_RBAC_P0_ROUTE_PERMISSIONS['admin.applicationLeads.assign'],
+    [PlatformPermissionCode.LeadAssign],
+  );
+  assert.deepEqual(
+    ADMIN_RBAC_P0_ROUTE_PERMISSIONS['admin.applicationLeads.follow'],
+    [PlatformPermissionCode.LeadFollow],
+  );
+  assert.deepEqual(
+    ADMIN_RBAC_P0_ROUTE_PERMISSIONS['admin.settings.accounts.write'],
+    [PlatformPermissionCode.AccountWrite],
+  );
+  assert.deepEqual(
+    ADMIN_RBAC_P0_ROUTE_PERMISSIONS['admin.settings.roles.write'],
+    [PlatformPermissionCode.RoleWrite],
+  );
+  assert.deepEqual(
+    ADMIN_RBAC_P0_ROUTE_PERMISSIONS['admin.settings.operationLogs.read'],
+    [PlatformPermissionCode.OperationLogRead],
+  );
+  assert.deepEqual(
+    ADMIN_RBAC_P0_ROUTE_PERMISSIONS['admin.settings.risk.write'],
+    [PlatformPermissionCode.RiskWrite],
+  );
+
+  assert.deepEqual(
+    ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS['enterprise.companyOnboarding.current'],
+    [EnterprisePermissionCode.CompanyView],
+  );
+  assert.deepEqual(
+    ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS['enterprise.companyOnboarding.submit'],
+    [EnterprisePermissionCode.CompanyEdit],
+  );
+  assert.deepEqual(
+    ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS['enterprise.jobs.list'],
+    [EnterprisePermissionCode.JobView],
+  );
+  assert.deepEqual(
+    ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS['enterprise.jobs.saveDraft'],
+    [EnterprisePermissionCode.JobCreate],
+  );
+  assert.deepEqual(
+    ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS['enterprise.jobs.submit'],
+    [EnterprisePermissionCode.JobPublish],
+  );
+  assert.deepEqual(
+    ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS['enterprise.jobs.offline'],
+    [EnterprisePermissionCode.JobOffline],
+  );
+  assert.deepEqual(
+    ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS['enterprise.applications.list'],
+    [EnterprisePermissionCode.ApplicationView],
+  );
+  assert.deepEqual(
+    ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS['enterprise.applications.markSuitable'],
+    [EnterprisePermissionCode.ApplicationUpdateStatus],
+  );
+  assert.deepEqual(
+    ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS['enterprise.applications.inviteInterview'],
+    [
+      EnterprisePermissionCode.ApplicationUpdateStatus,
+      EnterprisePermissionCode.InterviewCreate,
+    ],
+  );
+  assert.deepEqual(
+    ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS['enterprise.interviews.list'],
+    [EnterprisePermissionCode.InterviewView],
+  );
+  assert.deepEqual(
+    ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS['enterprise.interviews.reinvite'],
+    [
+      EnterprisePermissionCode.InterviewUpdate,
+      EnterprisePermissionCode.InterviewCreate,
+    ],
+  );
+  assert.deepEqual(
+    ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS['enterprise.accountSettings.manage'],
+    [EnterprisePermissionCode.RbacManage],
+  );
+
+  assert.deepEqual(
+    getRequiredRoutePermissions('admin.applicationLeads.detail'),
+    [PlatformPermissionCode.LeadRead],
+  );
+  assert.equal(Object.keys(RBAC_P0_ROUTE_PERMISSIONS).length >= 40, true);
+}
+
+function runAuthorizationPolicyContract() {
+  const adminSession = new AdminSessionService(new HeaderSessionAdapter()).resolve({ accountId: 'admin-rbac-1' });
+  const enterpriseSession = new EnterpriseSessionService(new HeaderSessionAdapter()).resolve({
+    companyId: 'company-rbac-1',
+    accountId: 'enterprise-rbac-1',
+  });
+  const policy = new AuthorizationPolicyService();
+
+  policy.assertRoutePermission(adminSession.requestContext, 'admin.companyOnboarding.auditTasks.list');
+  policy.assertRoutePermission(adminSession.requestContext, 'admin.companyOnboarding.review');
+  policy.assertRoutePermission(enterpriseSession.requestContext, 'enterprise.jobs.saveDraft');
+  policy.assertRoutePermission(enterpriseSession.requestContext, 'enterprise.applications.inviteInterview');
+
+  assert.throws(
+    () => policy.assertRoutePermission(adminSession.requestContext, 'admin.applicationLeads.assign'),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: ForbiddenException,
+        code: 'AUTH_PERMISSION_DENIED',
+        message: '没有操作权限',
+      });
+
+      return true;
+    },
+  );
+  assertAuthErrorShape(createPermissionDeniedException(), {
+    exception: ForbiddenException,
+    code: 'AUTH_PERMISSION_DENIED',
+    message: '没有操作权限',
+  });
+}
+
 function runSourceBoundaryGuard() {
   const miniappServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/miniapp/disability-certification/disability-certification.application-service.ts',
@@ -477,6 +639,8 @@ function runSourceBoundaryGuard() {
   const enterpriseSessionSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/enterprise-session.service.ts');
   const miniappSessionSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/miniapp-session.service.ts');
   const sessionAdapterSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/session-adapter.ts');
+  const authorizationPolicySource = readWorkspaceFile('apps/api/src/modules/foundation/auth/authorization-policy.ts');
+  const routeRegistrySource = readWorkspaceFile('apps/api/src/modules/foundation/auth/route-permission-registry.ts');
 
   assert.equal(
     miniappServiceSource.includes('MiniappSessionService'),
@@ -519,6 +683,32 @@ function runSourceBoundaryGuard() {
     'AuthModule should register a single session adapter provider for real session replacement',
   );
   assert.equal(
+    authModuleSource.includes('AuthorizationPolicyService'),
+    true,
+    'AuthModule should expose the authorization policy seam without changing controller runtime behavior',
+  );
+  assert.equal(
+    authorizationPolicySource.includes('getRequiredRoutePermissions'),
+    true,
+    'Authorization policy should resolve route permissions through the registry instead of inline mappings',
+  );
+  assert.equal(
+    authorizationPolicySource.includes('AUTH_PERMISSION_DENIED'),
+    true,
+    'Authorization policy should use the shared auth error shape for permission denial',
+  );
+  assert.equal(
+    routeRegistrySource.includes('@nuanyi/shared-kernel'),
+    true,
+    'RBAC-P0 route registry must use shared-kernel permission enums',
+  );
+  assert.equal(
+    routeRegistrySource.includes('admin.settings.accounts.write') &&
+      routeRegistrySource.includes('enterprise.accountSettings.manage'),
+    true,
+    'RBAC-P0 route registry should include admin and enterprise settings/account seams',
+  );
+  assert.equal(
     sessionAdapterSource.includes('HeaderSessionAdapter'),
     true,
     'Foundation auth should keep dev/test header fallback explicit in the adapter seam',
@@ -543,6 +733,7 @@ function runSourceBoundaryGuard() {
 function runPermissionMappingGuard() {
   const appFiles = listTypeScriptFiles(readWorkspaceDirectory('apps/api/src/modules/apps'));
   const rawPermissionPattern = /['"`](platform:[a-z_:]+|enterprise\.[a-z.]+)['"`]/;
+  const rawRolePattern = /['"`](platform_admin|enterprise_admin|enterprise_hr)['"`]/;
 
   for (const file of appFiles) {
     const source = readWorkspaceFile(file);
@@ -551,6 +742,19 @@ function runPermissionMappingGuard() {
       false,
       `${file} must use shared-kernel permission enums instead of raw permission strings`,
     );
+
+    if (file.endsWith('.controller.ts')) {
+      assert.equal(
+        source.includes('PermissionCode') || source.includes('RoleCode'),
+        false,
+        `${file} must not bypass the route permission registry from controller code`,
+      );
+      assert.equal(
+        rawRolePattern.test(source),
+        false,
+        `${file} must not inline raw role names in controller code`,
+      );
+    }
   }
 }
 
@@ -563,6 +767,8 @@ async function main() {
   await runDisabilityCertificationMaterialAccessLookupContract();
   runSafeMaterialUrlProviderSeamContract();
   runSessionSourceModeContract();
+  runRoutePermissionRegistryContract();
+  runAuthorizationPolicyContract();
   runSourceBoundaryGuard();
   runPermissionMappingGuard();
   console.log('rbac session seam contract passed');

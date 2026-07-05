@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AdminSessionService } from './admin-session.service';
+import { AuthorizationPolicyService } from './authorization-policy';
 import { EnterpriseSessionService } from './enterprise-session.service';
 import { MiniappSessionService } from './miniapp-session.service';
 import {
@@ -25,12 +26,14 @@ import {
       useFactory: () => createSessionSourceDiagnostic(),
     },
     AdminSessionService,
+    AuthorizationPolicyService,
     EnterpriseSessionService,
     MiniappSessionService,
   ],
   exports: [
     SESSION_SOURCE_DIAGNOSTIC,
     AdminSessionService,
+    AuthorizationPolicyService,
     EnterpriseSessionService,
     MiniappSessionService,
   ],
