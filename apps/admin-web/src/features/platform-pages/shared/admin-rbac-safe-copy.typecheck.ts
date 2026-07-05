@@ -33,6 +33,30 @@ const supportSources = Object.fromEntries(
   Object.entries(supportSourceFiles).map(([key, file]) => [key, readFileSync(join(projectRoot, file), 'utf8')]),
 ) as Record<keyof typeof supportSourceFiles, string>;
 
+// Keep this guard page-scoped: i18n/product copy may change, but page TSX must never expose backend/RBAC internals.
+const rawErrorToastTokens = [
+  'messageApi.error(error',
+  'messageApi.error(String(',
+  'messageApi.error(error?.message',
+  'messageApi.error((error',
+  'messageApi.error(raw',
+  'notification.error(error',
+  'Modal.error({ content: error',
+  'Modal.warning({ content: error',
+] as const;
+
+const pageRbacInternalTokens = [
+  'AUTH_PERMISSION_DENIED',
+  'platform:',
+  'permissionCode',
+  'PermissionCode',
+  'roleName',
+  'adminRole',
+  'currentUserRole',
+  'session.permissions',
+  'permissions.includes',
+] as const;
+
 if (LEAD_POOL_RBAC_FORBIDDEN_ACTION_COPY !== '暂无权限执行该操作，请联系管理员') {
   throw new Error('Lead action 403 copy must remain safe Chinese text.');
 }
@@ -53,16 +77,7 @@ if (LEAD_POOL_RBAC_FORBIDDEN_ACTION_COPY !== '暂无权限执行该操作，请�
   }
 });
 
-[
-  'messageApi.error(error',
-  'messageApi.error(String(',
-  'messageApi.error(error?.message',
-  'messageApi.error((error',
-  'messageApi.error(raw',
-  'notification.error(error',
-  'Modal.error({ content: error',
-  'Modal.warning({ content: error',
-].forEach((forbiddenToken) => {
+rawErrorToastTokens.forEach((forbiddenToken) => {
   Object.entries(pageSources).forEach(([label, source]) => {
     if (source.includes(forbiddenToken)) {
       throw new Error(`${label} must not show raw backend errors in toast/modal: ${forbiddenToken}`);
@@ -70,17 +85,7 @@ if (LEAD_POOL_RBAC_FORBIDDEN_ACTION_COPY !== '暂无权限执行该操作，请�
   });
 });
 
-[
-  'AUTH_PERMISSION_DENIED',
-  'platform:',
-  'permissionCode',
-  'PermissionCode',
-  'roleName',
-  'adminRole',
-  'currentUserRole',
-  'session.permissions',
-  'permissions.includes',
-].forEach((forbiddenToken) => {
+pageRbacInternalTokens.forEach((forbiddenToken) => {
   Object.entries(pageSources).forEach(([label, source]) => {
     if (source.includes(forbiddenToken)) {
       throw new Error(`${label} must not expose or inline RBAC internals in page TSX: ${forbiddenToken}`);
@@ -88,6 +93,7 @@ if (LEAD_POOL_RBAC_FORBIDDEN_ACTION_COPY !== '暂无权限执行该操作，请�
   });
 });
 
+// Facade/policy/typecheck guard files are the allowed RBAC vocabulary boundary.
 [
   ['audit RBAC smoke guard', supportSources.auditRbacSmoke, 'permissions\\.includes'],
   ['settings permission guard', supportSources.settingsGuard, 'permissions.includes('],

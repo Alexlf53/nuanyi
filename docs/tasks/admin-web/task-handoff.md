@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-05 14:41 CST
+更新日期：2026-07-05 14:52 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,61 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端 RBAC-P0 页面安全文案全局复查 + lead/action 403 readiness |
-| 当前任务 | ADMIN-RBAC-SAFE-COPY-GLOBAL-GUARD-01 / ADMIN-LEAD-ACTION-403-READINESS-02 |
-| 任务状态 | 已提交 `c8dbaef`，worktree clean，等待老梁合入 main |
+| 当前主线 | 平台端 RBAC readiness 最后一轮可验收清单 |
+| 当前任务 | ADMIN-RBAC-READINESS-CLOSEOUT-01 / ADMIN-RBAC-SAFE-COPY-GUARD-SCOPE-01 |
+| 任务状态 | 已提交 `dc447a6`，worktree clean，等待老梁合入 main |
 | 当前风险 | 不新增权限码、不改 UI 行为；真实 session permissions、菜单/按钮映射、数据范围、后端 403 `AUTH_PERMISSION_DENIED` 契约仍等待 API/session 对齐 |
+
+## ADMIN-RBAC-READINESS-CLOSEOUT-01 / ADMIN-RBAC-SAFE-COPY-GUARD-SCOPE-01
+
+任务：平台端 RBAC readiness 最后一轮可验收清单、安全错误文案 guard 误伤复查、验证与服务判断。本轮只改 `apps/admin-web` 与平台端 handoff/current snapshot，不新增权限码、不改 shared-kernel、不接真实 session permissions、不改变 UI 行为。
+
+可验收清单：
+
+1. 审核中心 runtime 已接：企业入驻、职位发布、残疾证审核的通过/驳回仍先走状态门禁和提交中禁用，错误展示为安全中文文案；权限入口为 facade/policy readiness，未真实读取 session permissions。
+2. 线索池 runtime 已接：分配、再次分配、跟进、完单继续走 action matrix、提交中禁用、安全错误文案；403 `AUTH_PERMISSION_DENIED` 经 `getSafeLeadPoolActionErrorMessage` 降级。
+3. Settings readiness：`/settings/roles`、`/settings/logs` 已登记 `RoleWrite` / `OperationLogRead` 未来落点，`/settings/configs` 不新增本地权限码；当前仍只是 guard/facade readiness。
+4. 页面安全文案：审核中心、线索池、settings 页面 TSX 不得展示权限码、角色名、session 或 raw backend error。
+5. 未接真实 RBAC：admin-web 仍不读取运行时 `roles`、`permissions`、`dataScope`，菜单/按钮可见可用结果未改变。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-rbac-safe-copy.typecheck.ts`
+   - 将页面 raw error toast token 与页面 RBAC 内部 token 抽成命名常量。
+   - 增加注释说明 guard 只扫描页面 TSX，避免误伤 facade/policy/guard 层合法权限常量。
+   - 保留审核/线索写操作必须走安全中文错误适配的守卫。
+2. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部当前有效事实压缩为 5 条可验收清单。
+   - 明确 runtime 已接、readiness 已备、仅 guard/facade、待 API/session 契约四类边界。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source/typecheck guard 与文档，不改页面运行时代码、样式、路由、adapter 请求或构建配置。
+2. 无需重启 3003；验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. 正式 RBAC 仍等待 API/session 返回 `roles`、`permissions`、`dataScope`、菜单/按钮 mapping。
+2. 后端 403 `AUTH_PERMISSION_DENIED` 错误码和错误体稳定契约仍需 API 侧确认。
+3. 线索完单如需独立权限码，需要公共底座/API 后续明确；当前继续复用 `LeadFollow`。
+
+Git 状态：分支 clean，已提交 `dc447a6`，不 push，等待合入主线。
 
 ## ADMIN-RBAC-SAFE-COPY-GLOBAL-GUARD-01 / ADMIN-LEAD-ACTION-403-READINESS-02
 
