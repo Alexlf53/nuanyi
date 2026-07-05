@@ -102,6 +102,14 @@ const certificationMaterialDisplaySources = [
   safeMaterialPreviewSource,
   certificationMaterialStatePanelSource
 ].join('\n');
+const certificationReadinessDisplaySources = [
+  disabilityCertificationPageSource,
+  safeMaterialPreviewSource,
+  certificationMaterialStatePanelSource,
+  applicationCheckSource,
+  profileCertificationEntrySource,
+  jobFlowFixtureSource
+].join('\n');
 const certificationEntrySurfaces = [
   profilePageSource,
   profileCertificationEntrySource,
@@ -202,6 +210,7 @@ assert.match(disabilityCertificationApiSource, /message: ['"]未上传材料，�
 assert.match(disabilityCertificationApiSource, /submitUnavailableText: ['"]暂不可提交['"]/, 'API fallback view must keep disabled submit copy aligned with the pending fixture');
 assert.doesNotMatch(disabilityCertificationPageSource, /requiredMaterials\.length|fileUrl|objectKey|bucket|signedUrl|signedURL|secret|internalPath|storageRef|materials:\s*\[\]/, 'certification page must not inspect material internals or submit empty materials locally');
 assert.doesNotMatch(certificationMaterialDisplaySources, /fileUrl|objectKey|bucket|signedUrl|signedURL|secret|internalPath|storageRef/, 'certification page and material preview surfaces must render only safe material summaries, never raw file URLs or storage references');
+assert.doesNotMatch(certificationReadinessDisplaySources, /objectKey|storageRef|signedUrl|signedURL|bucket|bucketName|secret|internalPath|internalFilePath/, 'certification page, material views, and application preparation surfaces must not use internal storage fields');
 assert.doesNotMatch(displaySources, /uni\.uploadFile|uploadFile|\/api\/v1\/miniapp\/disability-certification\/(?:materials|uploads|files)|\/api\/v1\/miniapp\/uploads/, 'certification pages and entry surfaces must not wire material upload outside the upload adapter seam');
 assert.match(profilePageSource, /<ProfileCertificationEntry/, 'profile page must render disability certification entry component');
 assert.match(profilePageSource, /:entry="profile\.disabilityCertificationEntry"/, 'profile page must pass certification entry view model');

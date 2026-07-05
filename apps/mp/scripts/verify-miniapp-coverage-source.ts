@@ -33,6 +33,7 @@ assert.match(guardSource, /bucket/, 'guards must keep bucket display checks');
 assert.match(guardSource, /signedUrl/, 'guards must keep signed URL checks');
 assert.match(guardSource, /internalPath/, 'guards must keep internal path checks');
 assert.match(guardSource, /storageRef/, 'guards must keep storage reference checks');
+assert.match(guardSource, /certification page, material views, and application preparation surfaces must not use internal storage fields/, 'guards must keep certification and application preparation storage-field boundaries');
 assert.match(guardSource, /pending_assignment/, 'guards must keep platform lead pool state checks');
 assert.match(guardSource, /no_show/, 'guards must keep no-show state checks');
 assert.match(guardSource, /爽约/, 'guards must keep no-show Chinese wording checks');
