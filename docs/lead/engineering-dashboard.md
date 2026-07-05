@@ -218,6 +218,14 @@
 5. 集成后验证已通过：`@nuanyi/shared-kernel typecheck/lint/build`、`@nuanyi/api test/typecheck/lint/build`、`pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`、小程序职位 API source/mapper guard、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、`@nuanyi/enterprise-web typecheck/lint/build`、`@nuanyi/admin-web typecheck/lint/build`、`git diff --check`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。
 6. 主仓服务已刷新：API `http://127.0.0.1:3001` PID `81053`，`/api/v1/health` HTTP 200 且 `ok=true`；企业端 `http://127.0.0.1:3002` PID `81151`，`/company`、`/jobs`、`/jobs/new`、`/applications`、`/interviews` HTTP 200；平台端 `http://127.0.0.1:3003` PID `80484`，`/audit/job-postings`、`/audit/company-onboarding`、`/audit/disability-certifications`、`/leads`、`/settings/configs` HTTP 200。HTTP 纵向 smoke 通过：企业创建职位、提交审核、平台审核通过后，小程序列表出现同一职位且详情 `status=published`。小程序预览产物确认 `MP_API_BASE_URL=\"http://127.0.0.1:3001\"`。
 
+2026-07-05 残疾人认证真实流收口批次已合入本地 `main`：
+
+1. API：`2045176 merge: api disability certification closeout`。已补小程序 current/resubmit 契约、`canResubmit/resubmitMessage`、材料受控访问 dev safe URL provider、upload preparation 与 dev upload endpoint；真实 OSS safe URL、真实 session/RBAC/data scope 仍为后续债务。
+2. 小程序：`0e4ad92 merge: mp disability certification real flow`。已接上传准备态/dev upload seam、`canResubmit` mapper 消费、安全材料摘要与 miniapp 受控材料查看 request；微信预览目录已刷新到主仓 `apps/mp/dist/build/mp-weixin`。
+3. 平台端：`bb24a24 merge: admin disability certification real audit`。残疾证审核列表、详情、日志、通过/驳回继续走真实 adapter；材料查看改为 admin-web 同源 open route 代理携带 admin header 调 API 受控 route，页面不暴露裸存储字段。
+4. 合入后验证已通过：`@nuanyi/admin-web typecheck/lint/build`、`git diff --check`。此前 API/shared-kernel 与小程序对应分支验证已由各端 handoff 记录并在主仓合入前复核。
+5. 主仓平台端已刷新：`http://127.0.0.1:3003` PID `41188`，`/audit/disability-certifications`、`/audit/job-postings`、`/audit/company-onboarding`、`/leads` 均 HTTP 200。当前 `main` 仍仅本地领先，不 push。
+
 ## 6. 当前风险
 
 | 风险 | 等级 | 处理方式 |
