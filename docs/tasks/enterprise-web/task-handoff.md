@@ -13,9 +13,46 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 RBAC no-op facade 简化 / settings guard 精度收口 |
-| 当前任务 | facade 小重构 / settings 按钮 guard 精度复查 / handoff snapshot 瘦身 |
-| 任务状态 | 已完成；简化 no-op runtime facade 并更新 settings source guard/交接摘要，默认透传现有动作可用性，等待老梁验收 |
+| 当前主线 | 企业端 RBAC no-op facade 使用面回归 / source guard 去误伤二次收口 |
+| 当前任务 | facade 使用面复查 / settings 按钮 guard 精度加固 / handoff snapshot 瘦身 |
+| 任务状态 | 已完成；仅加固 source guard 和交接摘要，未改 runtime，等待老梁验收 |
+
+## 2026-07-05 企业端 RBAC no-op facade 使用面回归 / source guard 去误伤二次收口
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `refactor/enterprise-rbac-facade-guard-regression-20260705` 上完成本轮 3 个连续任务。只改 `apps/enterprise-web/scripts`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 runtime 页面逻辑、API/shared-kernel/平台端/小程序。
+
+任务 1：RBAC no-op facade 使用面回归复查：
+
+1. 复查 `/jobs`、`/applications`、`/interviews`、`/settings/accounts`、`/settings/roles`：职位、简历、面试、settings 操作按钮仍通过统一 `resolveEnterprise*ActionPermission` 落点。
+2. no-op 行为保持不变：不接真实 session permissions，不改变按钮可见/可用结果，不改状态机和 payload。
+
+任务 2：source guard 去误伤二次收口：
+
+1. `verify-disability-rbac-readiness-cr.mjs` 继续允许导航/路由通过 shared-kernel permission helper 消费公共权限配置。
+2. 页面按钮仍禁止散写角色名、权限字符串、`session.permissions.includes(...)`、临时 if/else 权限判断。
+3. settings 操作按钮 guard 改为提取 JSX Button 块检查，不依赖脆弱整行字符串；锁住按钮 `type="link"`、停用 `danger`、操作列 `fixed: 'right'` 和 `resolveEnterpriseSettingsActionPermission().enabled` 调用，不扫描 handoff/current-snapshot，不误伤展示字段或 mock 数据。
+
+任务 3：handoff/current-snapshot 压缩和服务判断：
+
+1. 顶部摘要更新为当前事实：本轮是 guard/docs 回归复查。
+2. 剩余缺口继续控制为 4 条：`permissions`、`dataScope`、动作级 `availableActions/disabledReason`、认证/公司上下文可信来源。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改企业端 source guard 和文档，未改运行时代码、路由、样式、adapter、构建配置或代理配置。
+2. 按 handoff 协议判断无需重启 3102；当前分支没有新的页面运行态需要探活。
+
+风险和下一步：
+
+1. 本轮不新增权限码、不接真实 session permissions、不改 shared-kernel、不改变 UI/业务行为。
+2. 正式 RBAC-P0 接入时继续只在 facade/helper 内消费后端/session 字段，不把权限判断散回页面。
 
 ## 2026-07-05 企业端 RBAC no-op facade 简化 / settings guard 精度收口
 

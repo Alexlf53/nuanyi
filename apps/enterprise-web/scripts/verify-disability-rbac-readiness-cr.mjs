@@ -132,6 +132,33 @@ function collectQuotedCopy(content) {
     .map((match) => match[2]);
 }
 
+function getButtonBlock(content, label) {
+  return [...content.matchAll(/<Button\b[\s\S]*?<\/Button>/g)]
+    .map((match) => match[0])
+    .find((block) => new RegExp(`>\\s*${label}\\s*<`).test(block));
+}
+
+function requireButtonContract({ area, content, label, permissionToken, danger = false }) {
+  const buttonBlock = getButtonBlock(content, label);
+
+  if (!buttonBlock) {
+    violations.push(`${area} settings action button "${label}" must remain visible in the operation column.`);
+    return;
+  }
+
+  if (!buttonBlock.includes('type="link"')) {
+    violations.push(`${area} settings action button "${label}" must remain an Ant Design link button.`);
+  }
+
+  if (!buttonBlock.includes(`disabled={!${permissionToken}.enabled}`)) {
+    violations.push(`${area} settings action button "${label}" must keep using ${permissionToken}.enabled.`);
+  }
+
+  if (danger && !/\bdanger\b/.test(buttonBlock)) {
+    violations.push(`${area} settings action button "${label}" must remain danger.`);
+  }
+}
+
 for (const requiredToken of [
   'verify-disability-rbac-readiness-cr.mjs',
   'verify-certification-readiness-gate.mjs',
@@ -170,6 +197,35 @@ for (const requiredToken of [
 ]) {
   if (!source.actionPermissionFacade.includes(requiredToken)) {
     violations.push(`enterprise-action-permission-facade.ts must keep settings action facade token "${requiredToken}".`);
+  }
+}
+
+for (const [area, content, buttonContracts] of [
+  [
+    '账号设置',
+    source.accountsBoard,
+    [
+      { label: '编辑', permissionToken: 'accountEditPermission' },
+      { label: '重置密码', permissionToken: 'accountResetPasswordPermission' },
+      { label: '停用', permissionToken: 'accountDisablePermission', danger: true },
+    ],
+  ],
+  [
+    '角色设置',
+    source.rolesBoard,
+    [
+      { label: '编辑', permissionToken: 'roleEditPermission' },
+      { label: '分配权限', permissionToken: 'roleAssignPermission' },
+      { label: '停用', permissionToken: 'roleDisablePermission', danger: true },
+    ],
+  ],
+]) {
+  if (!content.includes("fixed: 'right'")) {
+    violations.push(`${area} operation column must remain fixed to the right.`);
+  }
+
+  for (const contract of buttonContracts) {
+    requireButtonContract({ area, content, ...contract });
   }
 }
 
