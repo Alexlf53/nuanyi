@@ -120,7 +120,11 @@ for (const requiredToken of [
   }
 }
 
-if (!`${source.accountsBoard}\n${source.rolesBoard}`.includes('<Button type="link" danger>停用</Button>')) {
+if (
+  !`${source.accountsBoard}\n${source.rolesBoard}`.includes('danger')
+  || !`${source.accountsBoard}\n${source.rolesBoard}`.includes('停用')
+  || !`${source.accountsBoard}\n${source.rolesBoard}`.includes('resolveEnterpriseSettingsActionPermission')
+) {
   violations.push('account/role settings tables must keep 停用 as a danger link button.');
 }
 

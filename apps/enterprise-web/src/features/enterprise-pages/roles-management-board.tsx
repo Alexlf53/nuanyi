@@ -38,6 +38,7 @@ import {
   joinEnterpriseFilterClassNames,
 } from './filters/enterprise-filter-layout';
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
+import { resolveEnterpriseSettingsActionPermission } from './enterprise-action-permission-facade';
 
 interface RoleRow {
   key: string;
@@ -110,6 +111,10 @@ const roleStatusColorMap: Record<string, string> = {
   草稿: 'processing',
 };
 
+const roleEditPermission = resolveEnterpriseSettingsActionPermission({ action: 'role_edit' });
+const roleAssignPermission = resolveEnterpriseSettingsActionPermission({ action: 'role_assign_permission' });
+const roleDisablePermission = resolveEnterpriseSettingsActionPermission({ action: 'role_disable' });
+
 const roleColumns: TableProps<RoleRow>['columns'] = [
   {
     title: '角色',
@@ -141,11 +146,11 @@ const roleColumns: TableProps<RoleRow>['columns'] = [
     render: () => (
       <Space direction="vertical" size={2} className="enterprise-settings-action-stack">
         <Space size={0} wrap={false} className="enterprise-settings-action-row">
-          <Button type="link">编辑</Button>
-          <Button type="link">分配权限</Button>
+          <Button type="link" disabled={!roleEditPermission.enabled}>编辑</Button>
+          <Button type="link" disabled={!roleAssignPermission.enabled}>分配权限</Button>
         </Space>
         <Space size={0} wrap={false} className="enterprise-settings-action-row">
-          <Button type="link" danger>停用</Button>
+          <Button type="link" danger disabled={!roleDisablePermission.enabled}>停用</Button>
         </Space>
       </Space>
     ),
