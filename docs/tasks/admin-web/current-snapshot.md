@@ -11,9 +11,9 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f1ce4-b308-79d0-93c1-93fc57844c6b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | 平台端 RBAC-P0 facade readiness 盘点 + 线索池权限落点 guard |
+| 当前主线 | 平台端线索池 RBAC readiness 简化复查 + 后端 403 安全文案 guard |
 | 已完成参考 | breadcrumb/filter 收口已合入主线 |
-| 待回收 | 真实菜单权限、按钮权限、日志入口权限和数据范围仍待 API/session 契约 |
+| 待回收 | 真实菜单权限、按钮权限、日志入口权限、数据范围和 403 权限错误契约仍待 API/session 对齐 |
 
 ## 2. 硬规则
 
@@ -40,10 +40,10 @@
 
 ## 5. 当前风险 / 待办
 
-1. Facade readiness：`admin-permission-facade.ts` 已登记审核 `AuditReview`、线索 `LeadRead/LeadAssign/LeadFollow`、settings `RoleWrite/OperationLogRead` 的未来消费落点。
-2. 已有落点：三审核页按钮走 policy/facade；线索池分配/再次分配/跟进/完单走 action matrix + facade；settings 三页仅 guard/document 落点。
-3. 未真实消费权限：admin-web 仍不读取运行时 `roles`、`permissions`、`dataScope`；菜单/按钮可见可用结果未改变。
-4. 缺口：`/settings/configs` 暂无 shared-kernel 写权限码；线索完单暂复用 `LeadFollow`，如需独立权限需公共底座/API 明确。
+1. Facade readiness：`admin-permission-facade.ts` 已登记审核 `AuditReview`、线索 `LeadRead/LeadAssign/LeadFollow`、settings `RoleWrite/OperationLogRead` 的未来消费落点；无 session permissions 时默认保持现状。
+2. 线索池落点：分配/再次分配/跟进/完单继续走 action matrix + facade；本轮只做 renderer 小简化和 403 安全文案 guard，不改变按钮可见/可用结果。
+3. 403 对齐：正式 RBAC 后，线索分配/跟进/完单如遇 API 403 `AUTH_PERMISSION_DENIED`，页面只能显示安全中文文案，不展示权限码、角色、session 原文。
+4. 未真实消费权限：admin-web 仍不读取运行时 `roles`、`permissions`、`dataScope`；菜单/按钮可见可用结果未改变。
 5. 守卫口径：shared-kernel 权限枚举只允许在 facade/policy/guard 层出现；页面 TSX 不得散写 role/account/permission 判断或 `session.permissions`。
 
 ## 6. 恢复阅读顺序

@@ -1,6 +1,8 @@
 import {
   LEAD_POOL_API_BASE_PATH,
   LEAD_POOL_DEFAULT_API_SOURCE,
+  LEAD_POOL_RBAC_FORBIDDEN_ACTION_COPY,
+  LEAD_POOL_RBAC_PERMISSION_DENIED_ERROR_CODE,
   LEAD_POOL_SEARCH_TRIGGER,
   LEAD_POOL_TABLE_SCROLL_X,
   LEAD_POOL_ACTION_REAL_API_POLICY,
@@ -877,6 +879,17 @@ if (getSafeLeadPoolActionErrorMessage(new LeadPoolApiError('server raw url token
 
 if (getSafeLeadPoolActionErrorMessage(new LeadPoolApiError('unauthorized raw detail', 401)) !== '请重新登录') {
   throw new Error('Lead pool action 401 errors should ask the operator to log in again.');
+}
+
+if (LEAD_POOL_RBAC_PERMISSION_DENIED_ERROR_CODE !== 'AUTH_PERMISSION_DENIED') {
+  throw new Error('Lead pool RBAC 403 readiness must stay aligned to AUTH_PERMISSION_DENIED.');
+}
+
+if (
+  getSafeLeadPoolActionErrorMessage(new LeadPoolApiError('AUTH_PERMISSION_DENIED platform:lead:assign session.permissions', 403)) !==
+  LEAD_POOL_RBAC_FORBIDDEN_ACTION_COPY
+) {
+  throw new Error('Lead pool action 403 errors must hide permission code/session details.');
 }
 
 if (getSafeLeadPoolReadErrorMessage(new LeadPoolApiError('raw internal stack url token', 500)) !== '线索加载失败，请稍后重试') {
