@@ -238,6 +238,12 @@ function runSourceBoundaryGuard() {
     'Admin lead follow should use the RBAC route permission registry seam',
   );
   assert.equal(
+    adminLeadApplicationServiceSource.includes('AuthorizationPolicyService') &&
+      adminLeadApplicationServiceSource.includes("'admin.applicationLeads.complete'"),
+    true,
+    'Admin lead complete should use the RBAC route permission registry seam',
+  );
+  assert.equal(
     adminLeadApplicationServiceSource.includes('assertPermission('),
     false,
     'Admin lead write actions must not bypass the route permission registry with direct permission checks',
@@ -252,6 +258,8 @@ function runSourceBoundaryGuard() {
     'admin.jobPostingAudit.review',
     'admin.disabilityCertification.statusHistory',
     'admin.applicationLeads.assign',
+    'admin.applicationLeads.follow',
+    'admin.applicationLeads.complete',
     'admin.settings.accounts.write',
     'enterprise.jobs.saveDraft',
     'enterprise.applications.inviteInterview',

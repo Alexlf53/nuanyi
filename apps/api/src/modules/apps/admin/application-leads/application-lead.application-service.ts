@@ -85,10 +85,12 @@ export class AdminApplicationLeadApplicationService {
   }
 
   complete(
-    scope: { accountId: string | undefined },
+    scope: { accountId: string | undefined; roleCode?: string | undefined },
     leadId: string,
     body: CompleteApplicationLeadRequestDto,
   ): AdminApplicationLeadDetailDto {
+    const session = this.adminSessionService.resolve(scope);
+    this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.complete');
     const { lead, application } = this.domainService.completeAdminLead(scope, leadId, body);
 
     return toAdminLeadDetail(lead, application);
