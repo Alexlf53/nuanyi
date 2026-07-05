@@ -1,7 +1,11 @@
-import { Controller, Get, Headers, Inject, Param } from '@nestjs/common';
+import { Controller, Get, Headers, Inject, Param, Res } from '@nestjs/common';
 import { AdminSessionService } from '../auth/admin-session.service';
 import { MiniappSessionService } from '../auth/miniapp-session.service';
 import { MaterialAccessService } from './material-access.service';
+
+interface RedirectResponse {
+  redirect(status: number, url: string): void;
+}
 
 @Controller('materials')
 export class MaterialAccessController {
@@ -18,29 +22,34 @@ export class MaterialAccessController {
   async getForAdmin(
     @Param('materialId') materialId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
-  ): Promise<never> {
+    @Res() response: RedirectResponse,
+  ): Promise<void> {
     const session = this.adminSessionService.resolve({ accountId });
-
-    return this.materialAccessService.resolveControlledRoute({
+    const resolved = await this.materialAccessService.resolveControlledRoute({
       materialId,
       actorId: session.accountId,
       actorType: 'platform_admin',
       source: 'admin',
     });
+
+    response.redirect(302, resolved.url);
   }
 
   @Get(':materialId/miniapp')
   async getForMiniapp(
     @Param('materialId') materialId: string,
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
-  ): Promise<never> {
+    @Res() response: RedirectResponse,
+  ): Promise<void> {
     const session = this.miniappSessionService.resolve({ userId });
-
-    return this.materialAccessService.resolveControlledRoute({
+    const resolved = await this.materialAccessService.resolveControlledRoute({
       materialId,
       actorId: session.userId,
       actorType: 'miniapp_user',
       source: 'miniapp',
     });
+
+    response.redirect(302, resolved.url);
   }
+
 }

@@ -73,12 +73,15 @@ async function runCurrentContract() {
   const unsubmitted = await service.getCurrent({ userId: 'user-without-certification' });
   assert.equal(unsubmitted.status, 'not_submitted');
   assert.equal(unsubmitted.statusMeta.label, '未提交');
+  assert.equal(unsubmitted.canResubmit, false);
+  assert.equal(unsubmitted.resubmitMessage, null);
   assert.equal(unsubmitted.materials.length, 0);
   assert.equal(unsubmitted.statusHistory.length, 0);
 
   const pending = await service.getCurrent({ userId: 'user-disability-1' });
   assert.equal(pending.status, AuditStatus.PlatformPending);
   assert.equal(pending.statusMeta.label, '待审核');
+  assert.equal(pending.canResubmit, false);
   assert.equal(pending.certificateNumberMasked, '3301********1234');
   assert.equal(pending.materials.length, 1);
   assertNoSensitiveLeak(pending);
@@ -86,6 +89,7 @@ async function runCurrentContract() {
   const approved = await service.getCurrent({ userId: 'user-disability-2' });
   assert.equal(approved.status, AuditStatus.Approved);
   assert.equal(approved.statusMeta.label, '审核通过');
+  assert.equal(approved.canResubmit, false);
   assertNoSensitiveLeak(approved);
 }
 
@@ -124,9 +128,42 @@ async function runSubmitAndResubmitContract() {
   );
   assert.equal(resubmitted.certification.status, AuditStatus.PlatformPending);
   assert.equal(resubmitted.certification.rejectReason, null);
+  assert.equal(resubmitted.certification.canResubmit, false);
   assert.equal(resubmitted.certification.statusHistory.some((entry) => entry.toStatus === AuditStatus.Rejected), true);
   assert.equal(resubmitted.certification.statusHistory.at(-1)?.toStatus, AuditStatus.PlatformPending);
   assertNoSensitiveLeak(resubmitted);
+}
+
+async function runPrepareUploadContract() {
+  const service = createService();
+
+  const prepared = await service.prepareUpload(
+    { userId: 'user-upload-1' },
+    {
+      fileName: 'disability-certificate.png',
+      mimeType: 'image/png',
+      fileSize: 1024,
+    },
+  );
+
+  assert.equal(prepared.mode, 'dev');
+  assert.equal(prepared.uploadToken.startsWith('disability-upload-user-upload-1-'), true);
+  assert.equal(prepared.uploadUrl.includes('/api/v1/materials/uploads/dev/user-upload-1/disability-certificate.png'), true);
+  assert.equal(prepared.allowedMimeTypes.includes('image/png'), true);
+  assert.equal(prepared.maxFileSizeBytes, 10 * 1024 * 1024);
+  assert.equal(prepared.note.includes('开发态上传准备口'), true);
+  assertNoSensitiveLeak(prepared);
+
+  await assert.rejects(
+    () =>
+      service.prepareUpload(
+        { userId: 'user-upload-2' },
+        {
+          fileName: '   ',
+        },
+      ),
+    BadRequestException,
+  );
 }
 
 async function runValidationContract() {
@@ -199,11 +236,19 @@ async function runControllerContract() {
   const submitted = await controller.submit('user-controller-1', validSubmission());
   assert.equal(submitted.data.certification.status, AuditStatus.PlatformPending);
   assertNoSensitiveLeak(submitted);
+
+  const prepared = await controller.prepareUpload('user-controller-2', {
+    fileName: 'certificate.pdf',
+    mimeType: 'application/pdf',
+    fileSize: 2048,
+  });
+  assert.equal(prepared.data.mode, 'dev');
 }
 
 async function main() {
   await runCurrentContract();
   await runSubmitAndResubmitContract();
+  await runPrepareUploadContract();
   await runValidationContract();
   await runControllerContract();
   console.log('disability certification miniapp contract passed');

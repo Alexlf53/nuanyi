@@ -3,14 +3,21 @@ import {
   AuditStatus,
   DisabilityCertificationMaterialDto,
   miniappDisabilityCertificationStatusMetaMap,
+  MiniappDisabilityCertificationUploadPreparationDto,
 } from '@nuanyi/shared-kernel';
 import { mapDisabilityCertificationDomainError } from '../../disability-certification-error.mapper';
 import { DisabilityCertificationAuditTask } from '../../../domain/disability-certification/disability-certification.contracts';
 import { DisabilityCertificationDomainService } from '../../../domain/disability-certification/disability-certification.domain-service';
 import { MiniappSessionService } from '../../../foundation/auth/miniapp-session.service';
 import {
+  DisabilityCertificationDomainError,
+  DisabilityCertificationErrorCode,
+} from '../../../domain/disability-certification/disability-certification.errors';
+import {
   MiniappDisabilityCertificationCurrentResponseDto,
   MiniappDisabilityCertificationSubmissionResponseDto,
+  MiniappDisabilityCertificationUploadPreparationResponseDto,
+  PrepareMiniappDisabilityCertificationUploadDto,
   SubmitMiniappDisabilityCertificationDto,
 } from './disability-certification.dto';
 
@@ -54,12 +61,48 @@ export class MiniappDisabilityCertificationApplicationService {
     }
   }
 
+  async prepareUpload(
+    scope: { userId: string | undefined },
+    body: PrepareMiniappDisabilityCertificationUploadDto,
+  ): Promise<MiniappDisabilityCertificationUploadPreparationResponseDto> {
+    try {
+      const session = this.miniappSessionService.resolve(scope);
+      const fileName = body.fileName?.trim();
+
+      if (!fileName) {
+        throw new DisabilityCertificationDomainError(
+          DisabilityCertificationErrorCode.InvalidUploadPreparation,
+          '上传文件名必填',
+        );
+      }
+
+      const now = Date.now();
+
+      return {
+        mode: 'dev',
+        uploadToken: `disability-upload-${session.userId}-${now}`,
+        uploadUrl: `/api/v1/materials/uploads/dev/${encodeURIComponent(session.userId)}/${encodeURIComponent(fileName)}`,
+        expiresAt: new Date(now + 15 * 60 * 1000).toISOString(),
+        headers: {
+          'x-upload-mode': 'dev',
+        },
+        maxFileSizeBytes: 10 * 1024 * 1024,
+        allowedMimeTypes: ['image/jpeg', 'image/png', 'application/pdf'],
+        note: '开发态上传准备口仅用于前端接线，正式 OSS 上传将替换当前 token/url 语义。',
+      } satisfies MiniappDisabilityCertificationUploadPreparationDto;
+    } catch (error) {
+      mapDisabilityCertificationDomainError(error);
+    }
+  }
+
   private async toCurrent(task: DisabilityCertificationAuditTask): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
     const statusMeta = toMiniappStatusMeta(task.status);
 
     return {
       status: task.status,
       statusMeta,
+      canResubmit: task.status === AuditStatus.Rejected,
+      resubmitMessage: task.status === AuditStatus.Rejected ? '审核驳回后可按原因修改材料并重新提交。' : null,
       auditTaskId: task.auditTaskId,
       applicationId: task.applicationId,
       disabilityType: task.disabilityType,
@@ -83,6 +126,8 @@ function createNotSubmittedCurrent(): MiniappDisabilityCertificationCurrentRespo
     statusMeta: {
       ...miniappDisabilityCertificationStatusMetaMap.not_submitted,
     },
+    canResubmit: false,
+    resubmitMessage: null,
     auditTaskId: null,
     applicationId: null,
     disabilityType: null,

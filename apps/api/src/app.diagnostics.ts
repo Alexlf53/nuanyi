@@ -69,7 +69,10 @@ export function createMaterialAccessDiagnosticProvider(
   return {
     collect: (): DiagnosticItem => ({
       key: MATERIAL_ACCESS_DIAGNOSTIC_KEY,
-      status: diagnostic.safeUrlProviderConfigured ? 'ok' : 'degraded',
+      status:
+        diagnostic.safeUrlProviderConfigured && diagnostic.provider !== 'dev'
+          ? 'ok'
+          : 'degraded',
       details: {
         provider: diagnostic.provider,
         lookupConfigured: diagnostic.lookupConfigured,
@@ -108,7 +111,7 @@ export const ROOT_DIAGNOSTIC_PROVIDERS: Provider = {
       resumeLeadPersistence,
       sessionSource,
       materialAccess: createMaterialAccessDiagnostic({
-        provider: 'unconfigured',
+        provider: 'dev',
         lookupConfigured: true,
       }),
     }),

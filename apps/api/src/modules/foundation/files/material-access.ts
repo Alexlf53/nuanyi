@@ -8,18 +8,23 @@ export interface MaterialAccessRouteRequest {
   source: 'admin' | 'miniapp';
 }
 
+export interface MaterialAccessResolvedRoute {
+  mode: 'redirect';
+  url: string;
+}
+
 export interface MaterialAccessRouteProviderDiagnostic {
-  provider: 'unconfigured';
-  controlledRouteConfigured: false;
+  provider: MaterialAccessProvider;
+  controlledRouteConfigured: boolean;
   authorizationBoundary: 'session-seam-only';
   reason: string;
 }
 
 export const MATERIAL_ACCESS_ROUTE_PROVIDER_DIAGNOSTIC: MaterialAccessRouteProviderDiagnostic = {
-  provider: 'unconfigured',
-  controlledRouteConfigured: false,
+  provider: 'dev',
+  controlledRouteConfigured: true,
   authorizationBoundary: 'session-seam-only',
-  reason: 'controlled material access route is reserved for a future OSS safe URL provider',
+  reason: 'controlled material access route uses a dev safe URL provider until real OSS wiring is ready',
 };
 
 export interface MaterialAccessDiagnostic {
@@ -27,7 +32,7 @@ export interface MaterialAccessDiagnostic {
   lookupConfigured: boolean;
   lookupProvider: 'configured' | 'unconfigured';
   safeUrlProviderConfigured: boolean;
-  safeUrlProvider: 'unconfigured';
+  safeUrlProvider: MaterialAccessProvider;
   controlledRouteConfigured: boolean;
   authorizationBoundary: 'session-seam-only';
   returnsPrivateStorageFields: false;
@@ -46,12 +51,12 @@ export function createMaterialAccessDiagnostic(input: {
       provider,
       lookupConfigured,
       lookupProvider: lookupConfigured ? 'configured' : 'unconfigured',
-      safeUrlProviderConfigured: false,
-      safeUrlProvider: 'unconfigured',
-      controlledRouteConfigured: false,
+      safeUrlProviderConfigured: true,
+      safeUrlProvider: 'dev',
+      controlledRouteConfigured: true,
       authorizationBoundary: 'session-seam-only',
       returnsPrivateStorageFields: false,
-      reason: 'dev material access returns prevalidated public display URLs only',
+      reason: 'dev material access serves prevalidated public display URLs through a controlled route',
     };
   }
 

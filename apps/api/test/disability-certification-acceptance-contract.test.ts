@@ -142,6 +142,8 @@ async function runRejectedCurrentAndHistoryFlow() {
   const rejectedCurrent = await miniapp.getCurrent({ userId: 'user-acceptance-2' });
   assert.equal(rejectedCurrent.status, AuditStatus.Rejected);
   assert.equal(rejectedCurrent.rejectReason, '证件照片不清晰');
+  assert.equal(rejectedCurrent.canResubmit, true);
+  assert.equal(rejectedCurrent.resubmitMessage?.includes('重新提交'), true);
   assert.equal(rejectedCurrent.statusHistory.at(-1)?.action, 'reject');
   assert.equal(rejectedCurrent.statusHistory.at(-1)?.reason, '证件照片不清晰');
   assert.equal(JSON.stringify(rejectedCurrent.statusHistory).includes('not_submitted'), false);
@@ -199,6 +201,18 @@ async function runErrorAcceptanceContract() {
       return true;
     },
   );
+
+  const uploadPreparation = await miniapp.prepareUpload(
+    { userId: 'user-upload-acceptance' },
+    {
+      fileName: 'disability-certificate.png',
+      mimeType: 'image/png',
+      fileSize: 1024,
+    },
+  );
+  assert.equal(uploadPreparation.mode, 'dev');
+  assert.equal(uploadPreparation.uploadUrl.includes('/api/v1/materials/uploads/dev/user-upload-acceptance/'), true);
+  assertNoSensitiveLeak(uploadPreparation);
 }
 
 async function main() {

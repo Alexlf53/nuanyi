@@ -12,7 +12,7 @@ const DISABILITY_CERTIFICATION_SECURITY_GUARD_INDEX = [
   'domain and Prisma may retain internal fileUrl/storage references',
   'app responses and error bodies use metadata allowlist only',
   'material access route resolves disability certification material ownership through repository lookup',
-  'real OSS safe URL provider and full RBAC data scope remain explicit follow-up work',
+  'dev safe URL provider is temporary and real OSS safe URL provider plus full RBAC data scope remain follow-up work',
 ] as const;
 
 function runSourceBoundaryGuard() {
@@ -116,7 +116,7 @@ function runSourceBoundaryGuard() {
     'domain and Prisma may retain internal fileUrl/storage references',
     'app responses and error bodies use metadata allowlist only',
     'material access route resolves disability certification material ownership through repository lookup',
-    'real OSS safe URL provider and full RBAC data scope remain explicit follow-up work',
+    'dev safe URL provider is temporary and real OSS safe URL provider plus full RBAC data scope remain follow-up work',
   ]);
   assert.equal(
     prismaRepositorySource.split('\n').length < 360,
@@ -177,9 +177,9 @@ function runSourceBoundaryGuard() {
     'Foundation files should expose a controlled material access route contract',
   );
   assert.equal(
-    materialAccessSource.includes("provider: 'unconfigured'"),
+    materialAccessSource.includes("provider: 'dev'"),
     true,
-    'Controlled material access route must default to an unconfigured provider seam',
+    'Controlled material access route must default to the dev safe URL provider seam',
   );
   assert.equal(
     materialAccessSource.includes('lookupConfigured') && materialAccessSource.includes('lookupProvider'),
@@ -422,6 +422,16 @@ function runSourceBoundaryGuard() {
     'Safe material URL provider seam must not expose signedUrl as a public contract field',
   );
   assert.equal(
+    materialSafeUrlProviderSource.includes('createSafeUrl(input: SafeMaterialUrlInput): string'),
+    true,
+    'Safe material URL provider seam must expose a stable createSafeUrl contract',
+  );
+  assert.equal(
+    materialSafeUrlProviderSource.includes('getDiagnostic()'),
+    true,
+    'Safe material URL provider seam should expose provider diagnostics without leaking storage internals',
+  );
+  assert.equal(
     /interface DisabilityCertificationMaterialDto\s*{[^}]*fileUrl/.test(sharedKernelContractsSource),
     false,
     'Public disability certification material response DTO must not expose fileUrl',
@@ -430,6 +440,21 @@ function runSourceBoundaryGuard() {
     /interface SubmitMiniappDisabilityCertificationMaterialDto\s*{[^}]*fileUrl/.test(sharedKernelContractsSource),
     true,
     'Submit material input may still carry a temporary uploaded file URL before real upload token wiring',
+  );
+  assert.equal(
+    /interface MiniappDisabilityCertificationCurrentDto\s*{[^}]*canResubmit/.test(sharedKernelContractsSource),
+    true,
+    'Miniapp current contract should expose canResubmit for rejected resubmission flow',
+  );
+  assert.equal(
+    /interface MiniappDisabilityCertificationCurrentDto\s*{[^}]*resubmitMessage/.test(sharedKernelContractsSource),
+    true,
+    'Miniapp current contract should expose a resubmit message boundary for rejected flow copy',
+  );
+  assert.equal(
+    /interface MiniappDisabilityCertificationUploadPreparationDto\s*{[^}]*uploadToken/.test(sharedKernelContractsSource),
+    true,
+    'Shared kernel should expose a stable upload preparation seam for disability certification',
   );
   assert.equal(
     materialAccessModuleSource.includes('SAFE_MATERIAL_URL_PROVIDER'),
@@ -449,6 +474,16 @@ function runSourceBoundaryGuard() {
     miniappServiceSource.includes("status: 'not_submitted'"),
     true,
     'not_submitted should only be assembled in miniapp current view',
+  );
+  assert.equal(
+    miniappServiceSource.includes('canResubmit: task.status === AuditStatus.Rejected'),
+    true,
+    'Miniapp current view should derive canResubmit from the rejected status boundary',
+  );
+  assert.equal(
+    miniappControllerSource.includes("upload-preparations"),
+    true,
+    'Miniapp disability controller should expose an upload preparation seam endpoint',
   );
   assert.equal(schemaSource.includes('not_submitted'), false);
   assert.equal(migrationSource.includes('not_submitted'), false);

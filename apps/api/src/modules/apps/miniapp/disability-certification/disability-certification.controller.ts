@@ -4,6 +4,8 @@ import { MiniappDisabilityCertificationApplicationService } from './disability-c
 import {
   MiniappDisabilityCertificationCurrentResponseDto,
   MiniappDisabilityCertificationSubmissionResponseDto,
+  MiniappDisabilityCertificationUploadPreparationResponseDto,
+  PrepareMiniappDisabilityCertificationUploadDto,
   SubmitMiniappDisabilityCertificationDto,
 } from './disability-certification.dto';
 
@@ -27,5 +29,13 @@ export class MiniappDisabilityCertificationController {
     @Body() body: SubmitMiniappDisabilityCertificationDto,
   ): Promise<ApiResponseDto<MiniappDisabilityCertificationSubmissionResponseDto>> {
     return ok(await this.applicationService.submit({ userId }, body));
+  }
+
+  @Post('upload-preparations')
+  async prepareUpload(
+    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Body() body: PrepareMiniappDisabilityCertificationUploadDto,
+  ): Promise<ApiResponseDto<MiniappDisabilityCertificationUploadPreparationResponseDto>> {
+    return ok(await this.applicationService.prepareUpload({ userId }, body));
   }
 }

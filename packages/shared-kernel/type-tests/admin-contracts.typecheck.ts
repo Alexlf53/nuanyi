@@ -222,6 +222,8 @@ const miniappDisabilityCurrent: MiniappDisabilityCertificationCurrentDto = {
     isTerminal: false,
     description: '残疾证认证已提交，等待平台审核。',
   },
+  canResubmit: false,
+  resubmitMessage: null,
   auditTaskId: disabilityCertificationDetail.auditTaskId,
   applicationId: disabilityCertificationDetail.applicationId,
   disabilityType: disabilityCertificationDetail.disabilityType,

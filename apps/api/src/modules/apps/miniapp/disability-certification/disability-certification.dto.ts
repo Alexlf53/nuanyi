@@ -1,6 +1,8 @@
 import {
+  type MiniappDisabilityCertificationUploadPreparationDto,
   type MiniappDisabilityCertificationCurrentDto,
   type MiniappDisabilityCertificationSubmissionResultDto,
+  type PrepareMiniappDisabilityCertificationUploadRequestDto,
   type SubmitMiniappDisabilityCertificationRequestDto,
 } from '@nuanyi/shared-kernel';
 
@@ -10,5 +12,11 @@ export type MiniappDisabilityCertificationCurrentResponseDto =
 export type SubmitMiniappDisabilityCertificationDto =
   SubmitMiniappDisabilityCertificationRequestDto;
 
+export type PrepareMiniappDisabilityCertificationUploadDto =
+  PrepareMiniappDisabilityCertificationUploadRequestDto;
+
 export type MiniappDisabilityCertificationSubmissionResponseDto =
   MiniappDisabilityCertificationSubmissionResultDto;
+
+export type MiniappDisabilityCertificationUploadPreparationResponseDto =
+  MiniappDisabilityCertificationUploadPreparationDto;
