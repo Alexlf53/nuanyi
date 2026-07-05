@@ -12,6 +12,7 @@ export function mapDisabilityCertificationDomainError(error: unknown): never {
       case DisabilityCertificationErrorCode.InvalidQuery:
       case DisabilityCertificationErrorCode.InvalidReviewResult:
       case DisabilityCertificationErrorCode.InvalidSubmission:
+      case DisabilityCertificationErrorCode.InvalidUploadPreparation:
       case DisabilityCertificationErrorCode.RejectReasonRequired:
         throw createDisabilityCertificationHttpException(400, error.code, error.message);
       case DisabilityCertificationErrorCode.SubmissionConflict:

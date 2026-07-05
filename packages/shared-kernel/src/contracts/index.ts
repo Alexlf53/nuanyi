@@ -402,6 +402,8 @@ export const miniappDisabilityCertificationStatusMetaMap = {
 export interface MiniappDisabilityCertificationCurrentDto {
   status: MiniappDisabilityCertificationStatus;
   statusMeta: MiniappDisabilityCertificationStatusMetaDto;
+  canResubmit: boolean;
+  resubmitMessage?: string | null;
   auditTaskId?: string | null;
   applicationId?: string | null;
   disabilityType?: string | null;
@@ -432,6 +434,24 @@ export interface SubmitMiniappDisabilityCertificationRequestDto {
   certificateValidFrom?: string | null;
   certificateValidTo?: string | null;
   materials: SubmitMiniappDisabilityCertificationMaterialDto[];
+}
+
+export interface PrepareMiniappDisabilityCertificationUploadRequestDto {
+  fileName: string;
+  mimeType?: string;
+  fileSize?: number;
+}
+
+export interface MiniappDisabilityCertificationUploadPreparationDto {
+  mode: 'dev';
+  uploadToken: string;
+  uploadMethod: 'POST';
+  uploadUrl: string;
+  expiresAt: string;
+  headers: Record<string, string>;
+  maxFileSizeBytes: number;
+  allowedMimeTypes: string[];
+  note: string;
 }
 
 export interface MiniappDisabilityCertificationSubmissionResultDto {

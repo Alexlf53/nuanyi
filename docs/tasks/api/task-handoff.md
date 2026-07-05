@@ -13,9 +13,144 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0 API 当前缺口盘点与 session fallback guard |
-| 当前任务 | API-RBAC-P0-GAP-SNAPSHOT-01 / API-SESSION-FALLBACK-GUARD-CLOSEOUT-01 / API-HANDOFF-COMPACT-04 |
-| 任务状态 | 已强鉴权入口、registry-only 缺口与 header fallback 边界已文档化；本轮只补 diagnostics guard/docs |
+| 当前主线 | 残疾证认证 API 收尾：resubmit / material access / upload seam |
+| 当前任务 | API-DISABILITY-CERTIFICATION-CLOSEOUT-01 |
+| 任务状态 | `canResubmit`、dev material access provider、upload preparation seam 已收口 |
+
+## 本轮交接：残疾证认证 API 收尾（2026-07-05）
+
+### 公共底座判断
+
+本轮涉及小程序残疾证认证 current/submission/upload preparation 共享 DTO、材料访问 provider seam 和结构化错误边界，命中公共底座共享契约/文件材料/流程判断。改动落在 `packages/shared-kernel`、API `foundation/files`、`apps/miniapp/disability-certification` 和残疾证 domain/repository。未改前端页面、未接真实 OSS/私有密钥、未改 Prisma schema/migration。
+
+### 任务 1：小程序认证重新提交契约收口
+
+完成情况：
+
+- `MiniappDisabilityCertificationCurrentDto` 新增：
+  - `canResubmit`
+  - `resubmitMessage`
+- 口径固定：
+  - `status=rejected` 时 `canResubmit=true`
+  - 其它状态 `canResubmit=false`
+  - rejected 返回提示文案边界，由 API 当前返回 `resubmitMessage`，前端不需要本地发明重提规则
+- 重新提交仍复用 `POST /api/v1/miniapp/disability-certification/submissions`
+  - rejected 后允许重新提交
+  - 状态回到 `platform_pending`
+  - `rejectReason` 清空
+  - `statusHistory` 保留被驳回和再次提交轨迹
+- 非法输入和冲突继续走结构化 4xx/409，不返回 500。
+
+### 任务 2：安全材料访问 provider 最小可用闭环
+
+完成情况：
+
+- `SAFE_MATERIAL_URL_PROVIDER` 由默认 `unconfigured` 调整为 dev 可用实现：
+  - 已授权 admin/miniapp 访问材料时，不再永久卡在 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED`
+  - 当前返回 302 到已校验 public URL
+- 安全边界保持：
+  - route/policy/service/diagnostics 不返回 `objectKey/bucket/storageRef/internalPath/signedUrl/secret/materialId`
+  - provider 只接受已校验 public URL，不生成真实 signed URL，不读取私有 env
+- `materialAccess.provider` diagnostics 现口径：
+  - `provider='dev'`
+  - `safeUrlProvider='dev'`
+  - `safeUrlProviderConfigured=true`
+  - `controlledRouteConfigured=true`
+  - 仍为 `degraded`，明确只是 dev 可用 seam，不是生产 OSS 完成态
+
+### 任务 3：上传契约前置收口
+
+完成情况：
+
+- 新增 `POST /api/v1/miniapp/disability-certification/upload-preparations`
+- shared-kernel 新增 `MiniappDisabilityCertificationUploadPreparationDto`
+  - `mode`
+  - `uploadToken`
+  - `uploadMethod`
+  - `uploadUrl`
+  - `expiresAt`
+  - `headers`
+  - `maxFileSizeBytes`
+  - `allowedMimeTypes`
+  - `note`
+- 当前只提供 dev seam：
+  - 给前端稳定接线边界
+  - `uploadMethod='POST'`
+  - `uploadUrl` 指向 `POST /api/v1/materials/uploads/dev/:userId/:fileName`
+  - dev upload endpoint 返回可提交给当前 submit 临时兼容输入的 public `fileUrl`
+  - 不接真实 OSS
+  - 不改变 submit 输入当前临时 `fileUrl` 兼容语义
+- 替换点已明确：后续真实上传要把 submit input 从 `fileUrl` 迁移到 upload token/material session。
+
+### 老梁 CR 修正：uploadUrl 不得指向 404
+
+- 修正问题：`upload-preparations` 原先返回 `/api/v1/materials/uploads/dev/:userId/:fileName`，但 foundation materials controller 没有对应上传接收 endpoint，前端按契约调用会 404。
+- 当前补齐：
+  - shared-kernel upload preparation DTO 增加 `uploadMethod: 'POST'`
+  - foundation files 增加 `POST /api/v1/materials/uploads/dev/:userId/:fileName`
+  - response 为结构化 dev 成功结果，包含 public `fileUrl`、`fileName/mimeType/fileSize/mode/note`
+  - response 不包含 `objectKey/storageRef/bucket/internalPath/signedUrl/secret`
+- 仍然不是生产 OSS：
+  - 不写真实文件
+  - 不读取私有 env
+  - 不生成 signed URL
+  - 后续真实 OSS 要替换 dev upload endpoint，并把 submit input 从 public `fileUrl` 迁移到 upload token/material reference
+
+### 本轮改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `packages/shared-kernel/src/contracts/index.ts` | 新增 `canResubmit/resubmitMessage` 与残疾证 upload preparation DTO；CR 修正增加 `uploadMethod='POST'`。 |
+| `packages/shared-kernel/type-tests/admin-contracts.typecheck.ts` | 更新 shared contract type fixture，锁住 upload preparation method。 |
+| `apps/api/src/modules/apps/miniapp/disability-certification/*` | miniapp current 派生 `canResubmit`，新增 `upload-preparations` dev seam。 |
+| `apps/api/src/modules/domain/disability-certification/disability-certification.errors.ts` | 新增 upload preparation 结构化错误码。 |
+| `apps/api/src/modules/apps/disability-certification-error.mapper.ts` | 将 upload preparation 非法输入映射到 400。 |
+| `apps/api/src/modules/foundation/files/*` | dev safe URL provider 可用闭环、materials route 302、安全 diagnostics 口径更新；CR 修正新增 dev upload endpoint 接住 upload preparation URL。 |
+| `apps/api/src/modules/domain/disability-certification/disability-certification.repository.ts` | material access lookup 增加已校验 public file URL 供 dev provider 使用。 |
+| `apps/api/test/disability-certification-miniapp-contract.test.ts` | 覆盖 `canResubmit`、upload preparation seam，并实际调用返回的 dev upload URL。 |
+| `apps/api/test/disability-certification-acceptance-contract.test.ts` | 覆盖 rejected current 的重提资格、upload preparation acceptance、dev upload endpoint 可命中。 |
+| `apps/api/test/rbac-session-seam-contract.test.ts` | 覆盖已授权材料访问 302 到 dev safe URL、默认 lookup 未配置仍 403、dev upload response 不泄露私有存储字段。 |
+| `apps/api/test/foundation-diagnostics-contract.test.ts` | 覆盖 `materialAccess.provider` dev diagnostics shape。 |
+| `apps/api/test/disability-certification-production-guard.test.ts` | 锁住新 contract/guard/index：`canResubmit`、upload preparation seam、dev provider 临时边界。 |
+| `docs/tasks/api/current-snapshot.md` / `docs/tasks/api/task-handoff.md` | 更新本轮摘要、风险、验证与服务说明。 |
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/shared-kernel typecheck`
+- `pnpm --filter @nuanyi/shared-kernel lint`
+- `pnpm --filter @nuanyi/shared-kernel build`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-miniapp-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-acceptance-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+### 风险与服务状态
+
+- 本轮有 runtime 变化：
+  - miniapp upload preparation 新增接口
+  - material dev upload 新增 `POST /api/v1/materials/uploads/dev/:userId/:fileName`
+  - material access route 已授权场景从 403 变为 302 到 dev safe URL
+  - miniapp current 增加 `canResubmit/resubmitMessage`
+- `/api/v1/health` 的 `materialAccess.provider` diagnostics 也已同步到 `provider='dev'` / `safeUrlProvider='dev'` / `controlledRouteConfigured=true`，避免运行时与文档口径分叉
+- 仍未完成的生产化边界：
+  - 真实 OSS safe URL provider
+  - 真实上传 token/material session
+  - admin reviewer data scope
+  - 真实 session/RBAC/data scope
+- 合入前/后需要重启 API 并做：
+  - `/api/v1/health`
+  - `/api/v1/miniapp/disability-certification/current`
+  - `POST /api/v1/miniapp/disability-certification/upload-preparations` 后调用返回的 `uploadMethod/uploadUrl`
+  - `/api/v1/materials/:materialId/miniapp`
+  - rejected 后重新提交 smoke
 
 ## 本轮交接：RBAC-P0 API 当前缺口盘点与 session fallback guard（2026-07-05）
 

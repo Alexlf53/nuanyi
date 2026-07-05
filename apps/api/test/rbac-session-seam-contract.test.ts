@@ -254,21 +254,22 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
       materialId: 'material-rbac-1',
       candidateUserId: 'user-rbac-1',
       auditTaskId: 'audit-rbac-1',
+      fileUrl: 'https://assets.example.com/material-rbac-1.png',
     },
   ]);
   const controller = new MaterialAccessController(
-    new MaterialAccessService(new MaterialAccessPolicyService(lookup)),
+    new MaterialAccessService(new MaterialAccessPolicyService(lookup), createSafeMaterialUrlProvider()),
     new AdminSessionService(),
     new MiniappSessionService(),
   );
   const defaultController = new MaterialAccessController(
-    new MaterialAccessService(),
+    new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
     new AdminSessionService(),
     new MiniappSessionService(),
   );
 
   await assert.rejects(
-    () => controller.getForAdmin('material-rbac-1', undefined),
+    () => controller.getForAdmin('material-rbac-1', undefined, createResponseDouble()),
     (error) => {
       assertAuthErrorShape(error, {
         exception: UnauthorizedException,
@@ -282,7 +283,7 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
   );
 
   await assert.rejects(
-    () => controller.getForMiniapp('material-rbac-1', undefined),
+    () => controller.getForMiniapp('material-rbac-1', undefined, createResponseDouble()),
     (error) => {
       assertAuthErrorShape(error, {
         exception: UnauthorizedException,
@@ -295,11 +296,23 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
     },
   );
 
+  const adminResponse = createResponseDouble();
+  await controller.getForAdmin('material-rbac-1', 'admin-rbac-1', adminResponse);
+  assert.deepEqual(adminResponse.snapshot(), {
+    redirectStatusCode: 302,
+    redirectTarget: 'https://assets.example.com/material-rbac-1.png',
+  });
+
+  const miniappResponse = createResponseDouble();
+  await controller.getForMiniapp('material-rbac-1', 'user-rbac-1', miniappResponse);
+  assert.deepEqual(miniappResponse.snapshot(), {
+    redirectStatusCode: 302,
+    redirectTarget: 'https://assets.example.com/material-rbac-1.png',
+  });
+
   for (const [name, invoke] of [
-    ['admin', () => controller.getForAdmin('material-rbac-1', 'admin-rbac-1')],
-    ['miniapp', () => controller.getForMiniapp('material-rbac-1', 'user-rbac-1')],
-    ['default lookup admin', () => defaultController.getForAdmin('unknown-material-rbac', 'admin-rbac-1')],
-    ['default lookup miniapp', () => defaultController.getForMiniapp('unknown-material-rbac', 'user-rbac-1')],
+    ['default lookup admin', () => defaultController.getForAdmin('unknown-material-rbac', 'admin-rbac-1', createResponseDouble())],
+    ['default lookup miniapp', () => defaultController.getForMiniapp('unknown-material-rbac', 'user-rbac-1', createResponseDouble())],
   ] as const) {
     await assert.rejects(
       invoke,
@@ -320,7 +333,7 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
   assert.equal(new UnconfiguredMaterialAccessLookup().findMaterial('material-rbac-1'), undefined);
 
   await assert.rejects(
-    () => controller.getForMiniapp('material-rbac-1', 'other-user-rbac'),
+    () => controller.getForMiniapp('material-rbac-1', 'other-user-rbac', createResponseDouble()),
     (error) => {
       assertAuthErrorShape(error, {
         exception: ForbiddenException,
@@ -334,7 +347,7 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
   );
 
   await assert.rejects(
-    () => controller.getForAdmin('unknown-material-rbac', 'admin-rbac-1'),
+    () => controller.getForAdmin('unknown-material-rbac', 'admin-rbac-1', createResponseDouble()),
     (error) => {
       assertAuthErrorShape(error, {
         exception: NotFoundException,
@@ -346,6 +359,27 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
       return true;
     },
   );
+
+  const devUpload = await controller.uploadDevMaterial(
+    'user-rbac-1',
+    'disability-certificate.png',
+    {
+      mimeType: 'image/png',
+      fileSize: 1024,
+    },
+  );
+  assert.deepEqual(devUpload, {
+    success: true,
+    data: {
+      mode: 'dev',
+      fileName: 'disability-certificate.png',
+      fileUrl: '/materials/dev/user-rbac-1/disability-certificate.png',
+      mimeType: 'image/png',
+      fileSize: 1024,
+      note: '开发态上传接收口不写入真实存储；返回值仅用于当前 submit 临时 fileUrl 兼容输入。',
+    },
+  });
+  assertMaterialAccessErrorHasNoPrivateFields(devUpload);
 }
 
 async function runDisabilityCertificationMaterialAccessLookupContract() {
@@ -356,10 +390,11 @@ async function runDisabilityCertificationMaterialAccessLookupContract() {
     materialId: 'disability-certification-1-material-1',
     candidateUserId: 'user-disability-1',
     auditTaskId: 'disability-certification-audit-1',
+    fileUrl: 'https://assets.example.com/disability-certification-1/disability-certificate.png',
   });
   assert.equal(await lookup.findMaterial('missing-disability-material'), null);
 
-  const service = new MaterialAccessService(new MaterialAccessPolicyService(lookup));
+  const service = new MaterialAccessService(new MaterialAccessPolicyService(lookup), createSafeMaterialUrlProvider());
 
   await assert.rejects(
     () =>
@@ -399,25 +434,16 @@ async function runDisabilityCertificationMaterialAccessLookupContract() {
       return true;
     },
   );
-  await assert.rejects(
-    () =>
-      service.resolveControlledRoute({
-        materialId: 'disability-certification-1-material-1',
-        actorId: 'admin-rbac-1',
-        actorType: 'platform_admin',
-        source: 'admin',
-      }),
-    (error) => {
-      assertAuthErrorShape(error, {
-        exception: ForbiddenException,
-        code: 'MATERIAL_ACCESS_PROVIDER_UNCONFIGURED',
-        message: '材料安全访问服务尚未配置',
-      });
-      assertMaterialAccessErrorHasNoPrivateFields((error as ForbiddenException).getResponse());
-
-      return true;
-    },
-  );
+  const resolved = await service.resolveControlledRoute({
+    materialId: 'disability-certification-1-material-1',
+    actorId: 'admin-rbac-1',
+    actorType: 'platform_admin',
+    source: 'admin',
+  });
+  assert.deepEqual(resolved, {
+    mode: 'redirect',
+    url: 'https://assets.example.com/disability-certification-1/disability-certificate.png',
+  });
 
   const configuredModule = MaterialAccessModule.registerLookup({
     provide: MATERIAL_ACCESS_LOOKUP,
@@ -438,26 +464,37 @@ async function runDisabilityCertificationMaterialAccessLookupContract() {
 
 function runSafeMaterialUrlProviderSeamContract() {
   const provider = createSafeMaterialUrlProvider();
-
-  assert.throws(
-    () =>
-      provider.createSafeUrl({
-        materialId: 'material-rbac-1',
-        storageProvider: 'oss',
-        storageRef: 'private/material-rbac-1.png',
-        fileName: 'certification.png',
-      }),
-    (error) => {
-      assertAuthErrorShape(error, {
-        exception: ForbiddenException,
-        code: 'MATERIAL_SAFE_URL_PROVIDER_UNCONFIGURED',
-        message: '材料安全 URL 服务尚未配置',
-      });
-      assertMaterialAccessErrorHasNoPrivateFields((error as ForbiddenException).getResponse());
-
-      return true;
-    },
+  assert.equal(
+    provider.createSafeUrl({
+      materialId: 'material-rbac-1',
+      publicUrl: 'https://assets.example.com/material-rbac-1.png',
+      storageProvider: 'oss',
+      storageRef: 'private/material-rbac-1.png',
+      fileName: 'certification.png',
+    }),
+    'https://assets.example.com/material-rbac-1.png',
   );
+  assert.deepEqual(provider.getDiagnostic(), {
+    provider: 'dev',
+    safeUrlProviderConfigured: true,
+    controlledRouteConfigured: true,
+    reason: 'dev safe URL provider serves prevalidated public material URLs through a controlled route',
+  });
+}
+
+function createResponseDouble() {
+  let redirectStatusCode: number | null = null;
+  let redirectTarget: string | null = null;
+
+  return {
+    redirect(status: number, target: string) {
+      redirectStatusCode = status;
+      redirectTarget = target;
+    },
+    snapshot() {
+      return { redirectStatusCode, redirectTarget };
+    },
+  };
 }
 
 function runSessionSourceModeContract() {

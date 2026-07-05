@@ -112,6 +112,7 @@ export class DisabilityCertificationRepository implements DisabilityCertificatio
           materialId: material.materialId,
           candidateUserId: task.applicant.userId,
           auditTaskId: task.auditTaskId,
+          fileUrl: material.fileUrl,
         };
       }
     }

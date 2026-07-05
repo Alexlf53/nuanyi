@@ -307,12 +307,12 @@ async function runMaterialAccessDiagnosticContract() {
       provider: 'dev',
       lookupConfigured: false,
       lookupProvider: 'unconfigured',
-      safeUrlProviderConfigured: false,
-      safeUrlProvider: 'unconfigured',
-      controlledRouteConfigured: false,
+      safeUrlProviderConfigured: true,
+      safeUrlProvider: 'dev',
+      controlledRouteConfigured: true,
       authorizationBoundary: 'session-seam-only',
       returnsPrivateStorageFields: false,
-      reason: 'dev material access returns prevalidated public display URLs only',
+      reason: 'dev material access serves prevalidated public display URLs through a controlled route',
     },
   });
 
@@ -362,7 +362,12 @@ function runFoundationDependencyContract() {
   assert.equal(
     appDiagnosticsSource.includes('lookupConfigured: true'),
     true,
-    'Root diagnostics should report the material lookup seam as configured while safe URL provider remains unconfigured',
+    'Root diagnostics should report the material lookup seam as configured while the dev safe URL provider remains explicit',
+  );
+  assert.equal(
+    appDiagnosticsSource.includes("provider: 'dev'"),
+    true,
+    'Root diagnostics should wire the dev material access provider explicitly until real OSS provider is ready',
   );
   assert.equal(appModuleSource.includes('DiagnosticsModule'), true);
   assert.equal(appModuleSource.includes('ROOT_DIAGNOSTIC_PROVIDERS'), true);
@@ -457,7 +462,7 @@ async function runMaterialAccessHealthSmokeContract() {
       writeProvider: 'prisma',
     },
     sessionSource: createSessionSourceDiagnostic({ mode: 'auto' }),
-    materialAccess: createMaterialAccessDiagnostic({ provider: 'unconfigured' }),
+    materialAccess: createMaterialAccessDiagnostic({ provider: 'dev' }),
   }));
   const controller = new HealthController(registry);
 
@@ -471,15 +476,15 @@ async function runMaterialAccessHealthSmokeContract() {
     key: MATERIAL_ACCESS_DIAGNOSTIC_KEY,
     status: 'degraded',
     details: {
-      provider: 'unconfigured',
+      provider: 'dev',
       lookupConfigured: false,
       lookupProvider: 'unconfigured',
-      safeUrlProviderConfigured: false,
-      safeUrlProvider: 'unconfigured',
-      controlledRouteConfigured: false,
+      safeUrlProviderConfigured: true,
+      safeUrlProvider: 'dev',
+      controlledRouteConfigured: true,
       authorizationBoundary: 'session-seam-only',
       returnsPrivateStorageFields: false,
-      reason: 'real OSS safe URL provider is not configured yet',
+      reason: 'dev material access serves prevalidated public display URLs through a controlled route',
     },
   });
 

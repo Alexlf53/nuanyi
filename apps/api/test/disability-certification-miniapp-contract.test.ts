@@ -5,7 +5,12 @@ import { MiniappDisabilityCertificationApplicationService } from '../src/modules
 import { MiniappDisabilityCertificationController } from '../src/modules/apps/miniapp/disability-certification/disability-certification.controller';
 import { DisabilityCertificationDomainService } from '../src/modules/domain/disability-certification/disability-certification.domain-service';
 import { DisabilityCertificationRepository } from '../src/modules/domain/disability-certification/disability-certification.repository';
+import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
 import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
+import { MaterialAccessController } from '../src/modules/foundation/files/material-access.controller';
+import { MaterialAccessPolicyService } from '../src/modules/foundation/files/material-access.policy';
+import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
+import { createSafeMaterialUrlProvider } from '../src/modules/foundation/files/material-safe-url.provider';
 
 function createService() {
   return new MiniappDisabilityCertificationApplicationService(
@@ -57,6 +62,23 @@ function assertNoSensitiveLeak(value: unknown) {
   assert.equal(text.includes('secret'), false);
 }
 
+function assertNoPrivateStorageLeak(value: unknown) {
+  const text = JSON.stringify(value);
+
+  for (const forbidden of [
+    'objectKey',
+    'bucket',
+    'signedUrl',
+    'internalPath',
+    'storageRef',
+    'ossObjectKey',
+    'signature',
+    'secret',
+  ]) {
+    assert.equal(text.includes(forbidden), false, `dev upload response must not include ${forbidden}`);
+  }
+}
+
 function assertPublicMaterialMetadata(material: unknown) {
   assert.deepEqual(Object.keys(material as Record<string, unknown>).sort(), [
     'fileName',
@@ -73,12 +95,15 @@ async function runCurrentContract() {
   const unsubmitted = await service.getCurrent({ userId: 'user-without-certification' });
   assert.equal(unsubmitted.status, 'not_submitted');
   assert.equal(unsubmitted.statusMeta.label, '未提交');
+  assert.equal(unsubmitted.canResubmit, false);
+  assert.equal(unsubmitted.resubmitMessage, null);
   assert.equal(unsubmitted.materials.length, 0);
   assert.equal(unsubmitted.statusHistory.length, 0);
 
   const pending = await service.getCurrent({ userId: 'user-disability-1' });
   assert.equal(pending.status, AuditStatus.PlatformPending);
   assert.equal(pending.statusMeta.label, '待审核');
+  assert.equal(pending.canResubmit, false);
   assert.equal(pending.certificateNumberMasked, '3301********1234');
   assert.equal(pending.materials.length, 1);
   assertNoSensitiveLeak(pending);
@@ -86,6 +111,7 @@ async function runCurrentContract() {
   const approved = await service.getCurrent({ userId: 'user-disability-2' });
   assert.equal(approved.status, AuditStatus.Approved);
   assert.equal(approved.statusMeta.label, '审核通过');
+  assert.equal(approved.canResubmit, false);
   assertNoSensitiveLeak(approved);
 }
 
@@ -124,9 +150,66 @@ async function runSubmitAndResubmitContract() {
   );
   assert.equal(resubmitted.certification.status, AuditStatus.PlatformPending);
   assert.equal(resubmitted.certification.rejectReason, null);
+  assert.equal(resubmitted.certification.canResubmit, false);
   assert.equal(resubmitted.certification.statusHistory.some((entry) => entry.toStatus === AuditStatus.Rejected), true);
   assert.equal(resubmitted.certification.statusHistory.at(-1)?.toStatus, AuditStatus.PlatformPending);
   assertNoSensitiveLeak(resubmitted);
+}
+
+async function runPrepareUploadContract() {
+  const service = createService();
+
+  const prepared = await service.prepareUpload(
+    { userId: 'user-upload-1' },
+    {
+      fileName: 'disability-certificate.png',
+      mimeType: 'image/png',
+      fileSize: 1024,
+    },
+  );
+
+  assert.equal(prepared.mode, 'dev');
+  assert.equal(prepared.uploadToken.startsWith('disability-upload-user-upload-1-'), true);
+  assert.equal(prepared.uploadMethod, 'POST');
+  assert.equal(prepared.uploadUrl.includes('/api/v1/materials/uploads/dev/user-upload-1/disability-certificate.png'), true);
+  assert.equal(prepared.allowedMimeTypes.includes('image/png'), true);
+  assert.equal(prepared.maxFileSizeBytes, 10 * 1024 * 1024);
+  assert.equal(prepared.note.includes('开发态上传准备口'), true);
+  assertNoSensitiveLeak(prepared);
+
+  const uploadUrl = new URL(prepared.uploadUrl, 'https://nuanyi.local');
+  const pathMatch = uploadUrl.pathname.match(/^\/api\/v1\/materials\/uploads\/dev\/([^/]+)\/([^/]+)$/);
+  assert.ok(pathMatch, 'uploadUrl should point to the dev materials upload endpoint');
+
+  const materialController = new MaterialAccessController(
+    new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
+    new AdminSessionService(),
+    new MiniappSessionService(),
+  );
+  const uploadResponse = await materialController.uploadDevMaterial(
+    decodeURIComponent(pathMatch[1]),
+    decodeURIComponent(pathMatch[2]),
+    {
+      mimeType: 'image/png',
+      fileSize: 1024,
+    },
+  );
+  assert.equal(uploadResponse.success, true);
+  assert.equal(uploadResponse.data.mode, 'dev');
+  assert.equal(uploadResponse.data.fileName, 'disability-certificate.png');
+  assert.equal(uploadResponse.data.fileUrl, '/materials/dev/user-upload-1/disability-certificate.png');
+  assertNoPrivateStorageLeak(uploadResponse);
+
+  await assert.rejects(
+    () =>
+      service.prepareUpload(
+        { userId: 'user-upload-2' },
+        {
+          fileName: '   ',
+        },
+      ),
+    BadRequestException,
+  );
 }
 
 async function runValidationContract() {
@@ -199,11 +282,19 @@ async function runControllerContract() {
   const submitted = await controller.submit('user-controller-1', validSubmission());
   assert.equal(submitted.data.certification.status, AuditStatus.PlatformPending);
   assertNoSensitiveLeak(submitted);
+
+  const prepared = await controller.prepareUpload('user-controller-2', {
+    fileName: 'certificate.pdf',
+    mimeType: 'application/pdf',
+    fileSize: 2048,
+  });
+  assert.equal(prepared.data.mode, 'dev');
 }
 
 async function main() {
   await runCurrentContract();
   await runSubmitAndResubmitContract();
+  await runPrepareUploadContract();
   await runValidationContract();
   await runControllerContract();
   console.log('disability certification miniapp contract passed');

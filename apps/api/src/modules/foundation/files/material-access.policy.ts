@@ -8,6 +8,7 @@ export interface MaterialAccessRecord {
   materialId: string;
   candidateUserId?: string | null;
   auditTaskId?: string | null;
+  fileUrl?: string | null;
 }
 
 export interface MaterialAccessLookupPort {
@@ -16,6 +17,7 @@ export interface MaterialAccessLookupPort {
 
 export interface MaterialAccessPolicyDecision {
   canAccess: boolean;
+  material?: MaterialAccessRecord;
 }
 
 export class InMemoryMaterialAccessLookup implements MaterialAccessLookupPort {
@@ -65,7 +67,7 @@ export class MaterialAccessPolicyService {
       throw createAuthHttpException(403, 'MATERIAL_ACCESS_FORBIDDEN', '无权访问该材料');
     }
 
-    return { canAccess: true };
+    return { canAccess: true, material };
   }
 
   canAccess(request: MaterialAccessRouteRequest, material: MaterialAccessRecord): boolean {
