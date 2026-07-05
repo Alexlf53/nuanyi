@@ -73,6 +73,7 @@ if (canUseAuditReviewPermission({ permissions: [PlatformPermissionCode.AuditRead
 
 [
   ['facade', sources.facade, 'PlatformPermissionCode.AuditReview'],
+  ['facade', sources.facade, 'ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS'],
   ['company policy', sources.companyPolicy, 'canUseAuditReviewPermission(session)'],
   ['job adapter policy', sources.jobAdapterPolicy, 'canUseAuditReviewPermission(session)'],
   ['disability policy', sources.disabilityPolicy, 'canUseAuditReviewPermission(session)'],
@@ -103,7 +104,7 @@ if (canUseAuditReviewPermission({ permissions: [PlatformPermissionCode.AuditRead
     'currentUserRole',
   ].forEach((forbiddenToken) => {
     if ((source as string).includes(forbiddenToken)) {
-      throw new Error(`${label} must not inline RBAC permission checks before session contract lands: ${forbiddenToken}`);
+      throw new Error(`${label} TSX must not inline RBAC permission checks; shared-kernel enums are only allowed in facade/policy: ${forbiddenToken}`);
     }
   });
 });

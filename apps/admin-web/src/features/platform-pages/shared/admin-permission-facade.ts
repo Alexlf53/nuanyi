@@ -22,3 +22,18 @@ export function hasPlatformPermission(
 export function canUseAuditReviewPermission(session?: AdminPermissionSession | null) {
   return hasPlatformPermission(session, PlatformPermissionCode.AuditReview);
 }
+
+export const ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS = {
+  roles: {
+    route: '/settings/roles',
+    futureWritePermission: PlatformPermissionCode.RoleWrite,
+  },
+  logs: {
+    route: '/settings/logs',
+    futureReadPermission: PlatformPermissionCode.OperationLogRead,
+  },
+  configs: {
+    route: '/settings/configs',
+    futureWritePermission: null,
+  },
+} as const;

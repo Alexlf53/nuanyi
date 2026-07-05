@@ -11,7 +11,7 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f1ce4-b308-79d0-93c1-93fc57844c6b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | 平台端 RBAC-P0 权限消费 facade 草案落点 |
+| 当前主线 | 平台端 RBAC-P0 facade 使用面复查 + settings 权限落点 guard |
 | 已完成参考 | breadcrumb/filter 收口已合入主线 |
 | 待回收 | 真实菜单权限、按钮权限、日志入口权限和数据范围仍待 API/session 契约 |
 
@@ -40,11 +40,11 @@
 
 ## 5. 当前风险 / 待办
 
-1. Facade 已准备：`admin-permission-facade.ts` 作为未来消费 session permissions 的唯一前端落点，当前无 session permissions 时默认保持现状。
-2. Guard 已准备：dashboard、三审核页、线索池、设置页关键路由均有 source/typecheck smoke；三审核页覆盖 Drawer 底部按钮、列表操作按钮和日志入口。
+1. Facade 已准备：`admin-permission-facade.ts` 作为未来消费 session permissions 的唯一前端落点；shared-kernel 权限枚举只允许在 facade/policy/guard 层出现。
+2. Guard 已准备：三审核页、线索池、dashboard、settings 关键路由有 source/typecheck smoke；页面 TSX 不得散写 role/account/permission 判断。
 3. 审核按钮边界：企业入驻、职位发布、残疾证审核的通过/驳回仍先走状态门禁，再预留 `PlatformPermissionCode.AuditReview` 权限入口。
-4. 未真实消费权限：当前 admin-web 不读取运行时 `roles`、`permissions`、`dataScope`，菜单/按钮可见可用结果未改变。
-5. 正式 RBAC 缺口：API/session 需提供角色、权限码、数据范围、菜单/按钮 permission mapping 和后端鉴权错误口径；前端不得新增权限码或页面散写角色判断。
+4. Settings 落点：`/settings/roles` 预留 `RoleWrite`，`/settings/logs` 预留 `OperationLogRead`，`/settings/configs` 暂无 shared-kernel 写权限码，只登记缺口。
+5. 未真实消费权限：当前 admin-web 不读取运行时 `roles`、`permissions`、`dataScope`；菜单/按钮可见可用结果未改变，正式契约仍待 API/session。
 
 ## 6. 恢复阅读顺序
 
