@@ -37,6 +37,7 @@ import {
   joinEnterpriseFilterClassNames,
 } from './filters/enterprise-filter-layout';
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
+import { resolveEnterpriseSettingsActionPermission } from './enterprise-action-permission-facade';
 
 interface AccountRow {
   key: string;
@@ -109,6 +110,10 @@ const accountStatusColorMap: Record<string, string> = {
   停用: 'default',
 };
 
+const accountEditPermission = resolveEnterpriseSettingsActionPermission({ action: 'account_edit' });
+const accountResetPasswordPermission = resolveEnterpriseSettingsActionPermission({ action: 'account_reset_password' });
+const accountDisablePermission = resolveEnterpriseSettingsActionPermission({ action: 'account_disable' });
+
 const accountColumns: TableProps<AccountRow>['columns'] = [
   {
     title: '账号',
@@ -140,11 +145,11 @@ const accountColumns: TableProps<AccountRow>['columns'] = [
     render: () => (
       <Space direction="vertical" size={2} className="enterprise-settings-action-stack">
         <Space size={0} wrap={false} className="enterprise-settings-action-row">
-          <Button type="link">编辑</Button>
-          <Button type="link">重置密码</Button>
+          <Button type="link" disabled={!accountEditPermission.enabled}>编辑</Button>
+          <Button type="link" disabled={!accountResetPasswordPermission.enabled}>重置密码</Button>
         </Space>
         <Space size={0} wrap={false} className="enterprise-settings-action-row">
-          <Button type="link" danger>停用</Button>
+          <Button type="link" danger disabled={!accountDisablePermission.enabled}>停用</Button>
         </Space>
       </Space>
     ),

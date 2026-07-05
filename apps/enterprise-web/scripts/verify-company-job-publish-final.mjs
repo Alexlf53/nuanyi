@@ -163,8 +163,10 @@ for (const [name, content] of [
   for (const requiredToken of [
     "fixed: 'right'",
     'enterprise-settings-action-row',
-    '<Button type="link">编辑</Button>',
-    '<Button type="link" danger>停用</Button>',
+    'resolveEnterpriseSettingsActionPermission',
+    'type="link"',
+    'danger',
+    '停用',
   ]) {
     if (!content.includes(requiredToken)) {
       violations.push(`${name} must keep account/role action column contract "${requiredToken}".`);

@@ -107,18 +107,22 @@ const rbacFrontendConsumptionLanding = [
   },
   {
     area: '账号设置',
-    file: files.actionPermissionFacade,
+    file: files.accountsBoard,
     requiredTokens: [
       'resolveEnterpriseSettingsActionPermission',
-      'enabled: true',
+      "action: 'account_edit'",
+      "action: 'account_reset_password'",
+      "action: 'account_disable'",
     ],
   },
   {
     area: '角色设置',
-    file: files.actionPermissionFacade,
+    file: files.rolesBoard,
     requiredTokens: [
       'resolveEnterpriseSettingsActionPermission',
-      'enabled: true',
+      "action: 'role_edit'",
+      "action: 'role_assign_permission'",
+      "action: 'role_disable'",
     ],
   },
 ];
@@ -157,6 +161,16 @@ for (const landing of rbacFrontendConsumptionLanding) {
     if (!content.includes(requiredToken)) {
       violations.push(`${landing.area} RBAC front-end consumption boundary must keep token "${requiredToken}" in ${landing.file}.`);
     }
+  }
+}
+
+for (const requiredToken of [
+  'type EnterpriseSettingsActionKey',
+  'resolveEnterpriseSettingsActionPermission',
+  'enabled: true',
+]) {
+  if (!source.actionPermissionFacade.includes(requiredToken)) {
+    violations.push(`enterprise-action-permission-facade.ts must keep settings action facade token "${requiredToken}".`);
   }
 }
 

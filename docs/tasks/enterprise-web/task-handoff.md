@@ -13,9 +13,58 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 RBAC-P0 前 no-op facade / 动作 helper 命名收口 |
-| 当前任务 | no-op facade 落点收口 / 职位简历面试 helper 命名统一 / source guard 去误伤 |
-| 任务状态 | 已完成；新增 no-op runtime facade 并更新 source guard/交接摘要，默认透传现有动作可用性，等待老梁验收 |
+| 当前主线 | 企业端 RBAC no-op facade 使用面补齐 / source guard 去误伤 |
+| 当前任务 | settings no-op facade 使用面补齐 / guard 补缺 / handoff snapshot 瘦身 |
+| 任务状态 | 已完成；补齐 settings no-op runtime facade 使用面并更新 source guard/交接摘要，默认透传现有动作可用性，等待老梁验收 |
+
+## 2026-07-05 企业端 RBAC no-op facade 使用面补齐 / source guard 去误伤
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `refactor/enterprise-rbac-settings-facade-coverage-20260705` 上完成本轮 3 个连续任务。只改 `apps/enterprise-web`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+任务 1：RBAC no-op facade 使用面补齐复查：
+
+1. 复查 `/jobs`、`/applications`、`/interviews` 已经通过 `resolveEnterpriseJobActionPermission`、`resolveEnterpriseApplicationActionPermission`、`resolveEnterpriseInterviewActionPermission` 透传现有可用性。
+2. 补齐 `/settings/accounts`、`/settings/roles` 操作按钮 no-op facade 使用面：
+   - 账号页：`account_edit`、`account_reset_password`、`account_disable`。
+   - 角色页：`role_edit`、`role_assign_permission`、`role_disable`。
+3. `resolveEnterpriseSettingsActionPermission()` 当前默认 `enabled: true`，只作为后续 RBAC 接入落点，不改变账号/角色按钮可见或可用结果。
+
+任务 2：source guard 去误伤 / 补缺：
+
+1. `verify-disability-rbac-readiness-cr.mjs` 继续允许导航/路由通过 shared-kernel permission helper 消费公共权限码。
+2. guard 禁止页面按钮散写角色名、权限字符串、`session.permissions.includes(...)`、临时 if/else 权限判断。
+3. guard 现在覆盖账号/角色设置页实际调用 settings no-op facade；不扫描 handoff/current-snapshot，不误伤文档说明。
+
+任务 3：handoff/current-snapshot 瘦身：
+
+1. 顶部摘要更新为当前事实：本轮补齐 settings no-op facade 使用面。
+2. 剩余缺口继续控制为 4 条：`permissions`、`dataScope`、动作级 `availableActions/disabledReason`、认证/公司上下文可信来源。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改运行时代码但为 no-op facade 透传，需重启当前 worktree enterprise-web。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`79929`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+3. 探活结果：
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+   - `http://127.0.0.1:3102/settings/roles`：HTTP 200
+
+风险和下一步：
+
+1. 本轮不新增权限码、不接真实 session permissions、不改 shared-kernel、不改变 UI/业务行为。
+2. 正式 RBAC-P0 接入时只在 facade/helper 内消费后端/session 字段，不把权限判断散回页面。
 
 ## 2026-07-05 企业端 RBAC-P0 前 no-op facade / 动作 helper 命名收口
 
