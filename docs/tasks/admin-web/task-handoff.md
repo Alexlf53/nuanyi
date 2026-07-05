@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端 RBAC-P0 页面入口缺口压缩 + 审核中心 smoke guard |
 | 当前任务 | ADMIN-RBAC-PAGE-GAP-COMPACT-01 / ADMIN-AUDIT-RBAC-SMOKE-GUARD-01 |
-| 任务状态 | 已完成代码、handoff 和验证，待提交 |
+| 任务状态 | 已提交 `8b461f1`，worktree clean，等待老梁合入 main |
 | 当前风险 | 不新增权限码、不改按钮行为；真实菜单权限、审核按钮/日志入口权限、数据范围仍等待 API/session 契约 |
 
 ## ADMIN-RBAC-PAGE-GAP-COMPACT-01 / ADMIN-AUDIT-RBAC-SMOKE-GUARD-01
@@ -68,7 +68,7 @@ git diff --check
 1. 本轮不接真实权限消费，按钮可见/可用结果保持当前验收行为。
 2. 后续接 RBAC 前，仍需 API/session 提供运行时 `roles`、`permissions`、`dataScope` 和菜单/按钮权限映射。
 
-Git 状态：本轮改动验证通过，待提交。
+Git 状态：分支 clean，已提交 `8b461f1`，不 push，等待合入主线。
 
 ## ADMIN-RBAC-MENU-SETTINGS-SMOKE-01
 
