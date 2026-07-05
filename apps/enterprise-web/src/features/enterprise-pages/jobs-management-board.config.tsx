@@ -36,6 +36,7 @@ import {
   buildEnterpriseActionStateKey,
   isEnterpriseActionStateRunning,
 } from './action-state-key';
+import { resolveEnterpriseJobActionPermission } from './enterprise-action-permission-facade';
 
 export const auditStatusMeta: Record<EnterpriseJobAuditStatus, { label: string; color: string }> = {
   draft: { label: '草稿', color: '#8c8c8c' },
@@ -332,7 +333,7 @@ export function formatSalaryRange(job: EnterpriseJobRecord): string {
 }
 
 export function canRunJobAction(job: EnterpriseJobRecord, action: EnterpriseJobAction): boolean {
-  return job.availableActions.includes(action);
+  return resolveEnterpriseJobActionPermission({ job, action }).enabled;
 }
 
 export function getDisabledActionTip(job: EnterpriseJobRecord, action: EnterpriseJobAction): string | undefined {

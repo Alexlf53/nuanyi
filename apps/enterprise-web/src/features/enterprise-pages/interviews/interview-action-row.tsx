@@ -6,6 +6,7 @@ import type {
   InterviewRecord,
 } from './interview-management-adapter';
 import { buildEnterpriseActionStateKey } from '../action-state-key';
+import { resolveEnterpriseInterviewActionPermission } from '../enterprise-action-permission-facade';
 
 export function InterviewActionRow(input: {
   actions: InterviewActionDescriptor[];
@@ -17,19 +18,23 @@ export function InterviewActionRow(input: {
   return (
     <div className="enterprise-interview-action-row">
       {input.prefix}
-      {input.actions.map((action) => (
-        <Tooltip key={action.key} title={action.disabledReason}>
-          <Button
-            type={action.type ?? 'default'}
-            danger={action.danger}
-            disabled={action.disabled || Boolean(input.runningActionKey)}
-            loading={input.runningActionKey === buildInterviewActionStateKey(input.interviewId, action)}
-            onClick={() => void input.onExecute(input.interviewId, action)}
-          >
-            {action.label}
-          </Button>
-        </Tooltip>
-      ))}
+      {input.actions.map((action) => {
+        const permission = resolveEnterpriseInterviewActionPermission(action);
+
+        return (
+          <Tooltip key={action.key} title={permission.disabledReason}>
+            <Button
+              type={action.type ?? 'default'}
+              danger={action.danger}
+              disabled={!permission.enabled || Boolean(input.runningActionKey)}
+              loading={input.runningActionKey === buildInterviewActionStateKey(input.interviewId, action)}
+              onClick={() => void input.onExecute(input.interviewId, action)}
+            >
+              {action.label}
+            </Button>
+          </Tooltip>
+        );
+      })}
     </div>
   );
 }
