@@ -226,23 +226,21 @@ function runSourceBoundaryGuard() {
     'Header session adapter should expose explicit platform role permission mapping for dev/test RBAC-P0',
   );
   assert.equal(
-    adminLeadApplicationServiceSource.includes('AuthorizationPolicyService') &&
-      adminLeadApplicationServiceSource.includes("'admin.applicationLeads.assign'"),
+    adminLeadApplicationServiceSource.includes('AuthorizationPolicyService'),
     true,
-    'Admin lead assign should use the RBAC route permission registry seam',
+    'Admin lead write actions should use the RBAC route permission registry seam',
   );
-  assert.equal(
-    adminLeadApplicationServiceSource.includes('AuthorizationPolicyService') &&
-      adminLeadApplicationServiceSource.includes("'admin.applicationLeads.follow'"),
-    true,
-    'Admin lead follow should use the RBAC route permission registry seam',
-  );
-  assert.equal(
-    adminLeadApplicationServiceSource.includes('AuthorizationPolicyService') &&
-      adminLeadApplicationServiceSource.includes("'admin.applicationLeads.complete'"),
-    true,
-    'Admin lead complete should use the RBAC route permission registry seam',
-  );
+  for (const routeKey of [
+    'admin.applicationLeads.assign',
+    'admin.applicationLeads.follow',
+    'admin.applicationLeads.complete',
+  ]) {
+    assert.equal(
+      adminLeadApplicationServiceSource.includes(`'${routeKey}'`),
+      true,
+      `Admin lead write action should use ${routeKey}`,
+    );
+  }
   assert.equal(
     adminLeadApplicationServiceSource.includes('assertPermission('),
     false,
@@ -252,6 +250,11 @@ function runSourceBoundaryGuard() {
     adminLeadControllerSource.includes('x-admin-session-role-code'),
     true,
     'Admin lead write controller methods should pass the explicit dev/test platform role header into the session seam',
+  );
+  assert.equal(
+    (adminLeadControllerSource.match(/x-admin-session-role-code/g) ?? []).length,
+    3,
+    'Assign, follow and complete should all pass the explicit dev/test platform role header',
   );
   for (const expected of [
     'admin.companyOnboarding.auditTasks.list',

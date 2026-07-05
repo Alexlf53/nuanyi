@@ -557,6 +557,10 @@ function runRoutePermissionRegistryContract() {
     [PlatformPermissionCode.LeadFollow],
   );
   assert.deepEqual(
+    ADMIN_RBAC_P0_ROUTE_PERMISSIONS['admin.applicationLeads.complete'],
+    [PlatformPermissionCode.LeadFollow],
+  );
+  assert.deepEqual(
     ADMIN_RBAC_P0_ROUTE_PERMISSIONS['admin.settings.accounts.write'],
     [PlatformPermissionCode.AccountWrite],
   );
@@ -632,6 +636,17 @@ function runRoutePermissionRegistryContract() {
     getRequiredRoutePermissions('admin.applicationLeads.detail'),
     [PlatformPermissionCode.LeadRead],
   );
+  for (const [routeKey, expectedPermissions] of [
+    ['admin.applicationLeads.assign', [PlatformPermissionCode.LeadAssign]],
+    ['admin.applicationLeads.follow', [PlatformPermissionCode.LeadFollow]],
+    ['admin.applicationLeads.complete', [PlatformPermissionCode.LeadFollow]],
+  ] as const) {
+    assert.deepEqual(
+      getRequiredRoutePermissions(routeKey),
+      expectedPermissions,
+      `${routeKey} should stay on the RBAC-P0 route registry contract`,
+    );
+  }
   assert.equal(Object.keys(RBAC_P0_ROUTE_PERMISSIONS).length >= 40, true);
 }
 
@@ -1106,23 +1121,21 @@ function runSourceBoundaryGuard() {
     'Admin disability certification review should not bypass the route permission registry with direct permission checks',
   );
   assert.equal(
-    adminLeadApplicationServiceSource.includes('AuthorizationPolicyService') &&
-      adminLeadApplicationServiceSource.includes("'admin.applicationLeads.assign'"),
+    adminLeadApplicationServiceSource.includes('AuthorizationPolicyService'),
     true,
-    'Admin lead assign should use the RBAC route permission registry seam',
+    'Admin lead write actions should use the RBAC route permission registry seam',
   );
-  assert.equal(
-    adminLeadApplicationServiceSource.includes('AuthorizationPolicyService') &&
-      adminLeadApplicationServiceSource.includes("'admin.applicationLeads.follow'"),
-    true,
-    'Admin lead follow should use the RBAC route permission registry seam',
-  );
-  assert.equal(
-    adminLeadApplicationServiceSource.includes('AuthorizationPolicyService') &&
-      adminLeadApplicationServiceSource.includes("'admin.applicationLeads.complete'"),
-    true,
-    'Admin lead complete should use the RBAC route permission registry seam',
-  );
+  for (const routeKey of [
+    'admin.applicationLeads.assign',
+    'admin.applicationLeads.follow',
+    'admin.applicationLeads.complete',
+  ]) {
+    assert.equal(
+      adminLeadApplicationServiceSource.includes(`'${routeKey}'`),
+      true,
+      `Admin lead write action should use ${routeKey}`,
+    );
+  }
   assert.equal(
     adminLeadApplicationServiceSource.includes('assertPermission('),
     false,

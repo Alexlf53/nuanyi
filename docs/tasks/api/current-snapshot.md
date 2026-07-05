@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `ea5bb46 merge: api lead follow authz` 为本轮 API 分支基线 |
-| 当前主线 | RBAC-P0 线索池 complete 强鉴权最小接入 |
+| 当前有效提交 | `5e80736 merge: api lead complete authz` 为本轮 API 分支基线 |
+| 当前主线 | RBAC-P0 线索池写操作强鉴权收尾盘点 |
 
 ## 2. 硬规则
 
@@ -58,7 +58,7 @@
 13. 线索池 assign 已接入 `AuthorizationPolicyService.assertRoutePermission(session.requestContext, 'admin.applicationLeads.assign')`；默认 dev/test admin header 仍可 assign 成功。无 `LeadAssign` 权限返回结构化 403 `AUTH_PERMISSION_DENIED`，错误 body 不泄露权限码、角色名或 session raw data；负例通过显式低权限角色或 `LimitedAdminSessionAdapter([LeadRead])` 覆盖。
 14. 线索池 follow 已接入 `AuthorizationPolicyService.assertRoutePermission(session.requestContext, 'admin.applicationLeads.follow')`；默认 dev/test admin header 仍可 follow 成功，显式 `service_staff` 也可 follow。无 `LeadFollow` 权限返回结构化 403 `AUTH_PERMISSION_DENIED`，错误 body 不泄露权限码、角色名或 session raw data；负例通过 `LimitedAdminSessionAdapter([LeadRead])` 覆盖。
 15. 线索池 complete 已接入 `AuthorizationPolicyService.assertRoutePermission(session.requestContext, 'admin.applicationLeads.complete')`；当前 shared-kernel 没有独立 `LeadComplete` 权限码，按 route registry 既有口径复用 `PlatformPermissionCode.LeadFollow`。默认 dev/test admin header 仍可 complete 成功，显式 `service_staff` 也可 complete。无 `LeadFollow` 权限返回结构化 403 `AUTH_PERMISSION_DENIED`，错误 body 不泄露权限码、角色名或 session raw data。
-16. 线索池 assign/follow/complete 三个写操作均已接 route permission policy；真实 session/data scope 仍未完成，后续 RBAC-P0 不能把 header fallback 当作生产完成态。
+16. 线索池 assign/follow/complete 三个写操作均已接 route permission policy；当前 guard 已锁住三类 route key、complete 复用 `LeadFollow`、低权限 403 error shape 与 controller role header 透传。本轮收尾只改 guard/docs，不改 runtime，不需要重启 API。
 17. foundation audit-log、真实 OSS 安全 URL、平台审核人材料 data scope 仍是生产化债务。
 18. 简历保存和筛选 query 还缺结构化枚举 4xx 校验，可后续做 `API-ENUM-VALIDATION-01`。
 19. 职位发布 MVP 口径已收口为“审核通过即上架”：平台审核任务仍可显示 `status=approved`，但小程序公开职位列表/详情把 `approved` 和 `published` 都视为可见，并在公开 DTO 中统一投影 `status=published`；企业 `/publish` 仅保留为旧按钮兼容，不再是小程序可见前置。
