@@ -9,10 +9,10 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`test/mp-safe-material-provider-readiness-20260705`。
-- 当前任务：小程序认证安全材料访问 provider readiness guard；认证材料错误态 copy guard；handoff/current-snapshot 与预览验证。
-- 当前状态：已完成；已补 source guard，锁住 raw material DTO 只能在 upload adapter seam 映射为文件名/大小/上传时间摘要，页面/组件不得展示 `fileUrl/signedUrl/bucket/objectKey/storageRef/internalPath`；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、`git diff --check` 已通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-05 14:17:07 CST`。
+- 当前分支：`test/mp-resubmit-provider-readiness-20260705`。
+- 当前任务：认证重新提交契约 readiness 深化；材料 provider 未接入防线复查；handoff/current-snapshot 与预览验证。
+- 当前状态：已完成；已补 source guard，锁住重提交不得在小程序本地自造 `canResubmit`/resubmit 状态或成功态，材料仍只能经 adapter 安全摘要展示，不展示 `fileUrl/signedUrl/bucket/objectKey/storageRef/internalPath`；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、`git diff --check` 已通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-05 14:30:39 CST`。
 
 ## 当前边界
 
@@ -27,6 +27,86 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 resubmit / provider readiness guard
+
+更新日期：2026-07-05
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `test/mp-resubmit-provider-readiness-20260705`，完成：
+
+1. 深化认证重新提交契约 readiness guard，不新增重新提交成功态，不改状态机。
+2. 复查材料访问 provider 未接入防线，页面/组件不得展示或直用 raw storage 字段。
+3. 保持 `current-snapshot.md` 5 条以内，并重建微信预览产物。
+
+边界：
+
+1. 只改 `apps/mp` 和 `docs/tasks/mp/*`。
+2. 不改运行时代码和 UI 行为，不改 API/shared-kernel/企业端/平台端。
+3. 不接真实上传、下载或预览，不提交空材料，不伪造上传成功、提交成功、重新提交成功或认证成功。
+
+### 2. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 明确 rejected 状态只能保留 mapper/adapter 提供的 readiness 文案。
+   - 锁住认证页、认证组件、我的页入口、投递前置资料准备区不得出现本地 `canResubmit`/resubmit wiring、重新提交成功态或端内重提状态。
+   - 继续锁住材料展示只能通过 adapter 安全摘要字段，不展示 `fileUrl/objectKey/storageRef/signedUrl/bucket/internalPath`。
+2. `apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 增加 coverage 索引，防止重提契约 readiness guard 被移除。
+3. `docs/tasks/mp/current-snapshot.md`
+   - 保持 5 条以内，记录本轮当前事实和剩余债务。
+4. `docs/tasks/mp/task-handoff.md`
+   - 顶部短快照同步为本轮当前事实。
+   - 重新提交候选边界仍是认证进度 rejected 面板和底部提交区；必须等 API/shared-kernel 明确 `canResubmit`、材料要求、重提后状态和错误码后再接。
+   - 本轮只改 source guard/docs，无运行时页面变化，不需要额外服务重启。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-05 14:30:39 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+无。
+```
+
+非阻断后续：
+
+1. P2：真实材料上传。
+2. P2：安全材料访问 provider。
+3. P2：认证重新提交契约：需 API/shared-kernel 明确 `canResubmit`、重新提交所需材料/字段、重提后状态与错误码。
 
 ## 小程序安全材料 provider readiness guard / 文案边界
 
