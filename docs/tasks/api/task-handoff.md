@@ -13,9 +13,107 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | 残疾证材料访问授权 seam 与 RBAC-P0 准备 |
-| 当前任务 | API-MATERIAL-ACCESS-AUTHZ-SEAM-01 / API-RBAC-P0-PREP-01 |
-| 任务状态 | 已接入残疾证材料 ownership lookup，已补 RBAC-P0 最小 guard/交接，已通过验证并提交 |
+| 当前主线 | RBAC-P0 route permission registry 覆盖补齐 |
+| 当前任务 | API-RBAC-P0-ADMIN-REGISTRY-01 / API-RBAC-P0-ENTERPRISE-REGISTRY-01 / API-RBAC-P0-SOURCE-GUARD-01 |
+| 任务状态 | 已补 admin/enterprise route permission registry、authorization policy seam 与 source guard；不改变现有接口运行时行为 |
+
+## 本轮交接：RBAC-P0 Route Permission Registry 覆盖补齐（2026-07-05）
+
+### 公共底座判断
+
+本轮涉及权限码映射与授权 policy seam，属于公共底座权限模型接入准备。只复用 shared-kernel 已有 `PlatformPermissionCode` / `EnterprisePermissionCode`，没有新增权限码、状态、DTO、Prisma schema/migration 或三端页面；当前仍不做全量强鉴权，不接真实 RBAC/session，不改变 controller request/response shape。
+
+### 任务 1：Admin Route Permission Registry 覆盖
+
+完成情况：
+
+- 新增 `route-permission-registry.ts`，集中登记 RBAC-P0 route key 到 shared-kernel 权限码的映射。
+- admin 覆盖审核中心最小读/写：
+  - 企业入驻审核、职位审核、残疾证审核列表/详情/logs/status-history -> `PlatformPermissionCode.AuditRead`。
+  - 企业入驻/职位/残疾证审核 review -> `PlatformPermissionCode.AuditReview`。
+- admin 覆盖线索池：
+  - list/detail -> `LeadRead`。
+  - assign -> `LeadAssign`。
+  - follow/complete -> `LeadFollow`。
+- admin 设置页 seam：
+  - accounts write -> `AccountWrite`。
+  - roles write -> `RoleWrite`。
+  - operation logs read -> `OperationLogRead`。
+  - risk read/write -> `RiskRead` / `RiskWrite`。
+
+缺口：当前仓库还没有独立 admin settings controller，本轮只先把设置页权限落到 registry 清单；后续真实设置 API 接入时必须复用这些 route key 或在 handoff 记录差异。
+
+### 任务 2：Enterprise Route Permission Registry 覆盖
+
+完成情况：
+
+- enterprise 覆盖企业资料：
+  - onboarding/current/profile read -> `CompanyView`。
+  - onboarding submit/profile update -> `CompanyEdit`。
+- enterprise 覆盖职位：
+  - list/detail -> `JobView`。
+  - save draft -> `JobCreate`。
+  - submit/publish -> `JobPublish`。
+  - offline -> `JobOffline`。
+  - delete -> `JobEdit`。
+- enterprise 覆盖简历/投递：
+  - resumes/applications list/detail -> `ApplicationView`。
+  - mark suitable/not suitable -> `ApplicationUpdateStatus`。
+  - invite interview -> `ApplicationUpdateStatus` + `InterviewCreate`。
+- enterprise 覆盖面试：
+  - list/detail -> `InterviewView`。
+  - cancel/mark pending/complete/mark passed/mark not passed -> `InterviewUpdate`。
+  - reinvite -> `InterviewUpdate` + `InterviewCreate`。
+- enterprise 账号设置 seam -> `RbacManage`。
+
+缺口：当前没有单独 enterprise account settings controller；`RbacManage` 只作为后续账号/角色管理 API 的 registry 落点，没有改变现有 header session 验收路径。
+
+### 任务 3：Permission Registry Source Guard
+
+完成情况：
+
+- 新增 `AuthorizationPolicyService`，提供 `assertRoutePermission(context, routeKey)` 和统一 `AUTH_PERMISSION_DENIED` 错误 shape。
+- `AuthModule` 注册并导出 `AuthorizationPolicyService`，但本轮没有在 controller/service 中调用它，因此运行时接口行为不变。
+- `rbac-session-seam-contract` 和 `disability-certification-production-guard` 增加 source guard：
+  - apps 层不得散写 raw `platform:*` / `enterprise.*` 权限字符串。
+  - controller 不得直接 import/引用 `PermissionCode` / `RoleCode` 绕过 registry。
+  - controller 不得内联 `platform_admin` / `enterprise_admin` / `enterprise_hr` 原始角色名。
+  - registry 必须从 `@nuanyi/shared-kernel` 引用权限枚举。
+
+### 本轮改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/foundation/auth/route-permission-registry.ts` | 新增 RBAC-P0 admin/enterprise/miniapp route key 和权限映射清单。 |
+| `apps/api/src/modules/foundation/auth/authorization-policy.ts` | 新增最小授权 policy service，统一通过 registry 解析 route 权限并返回结构化 403。 |
+| `apps/api/src/modules/foundation/auth/auth.module.ts` | 注册/导出 `AuthorizationPolicyService`；不接入 controller，保持运行时行为不变。 |
+| `apps/api/test/rbac-session-seam-contract.test.ts` | 覆盖 registry 映射、policy 错误 shape、controller 不散写权限/角色。 |
+| `apps/api/test/disability-certification-production-guard.test.ts` | 增加 RBAC-P0 registry/source guard，防止绕过 registry。 |
+| `docs/tasks/api/task-handoff.md` / `docs/tasks/api/current-snapshot.md` | 更新本轮 registry 覆盖、缺口和后续落点。 |
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+接口 smoke（当前 worktree 临时启动 `PORT=4313`）：
+
+- `GET http://127.0.0.1:4313/api/v1/health` HTTP 200。
+- `GET http://127.0.0.1:4313/api/v1/admin/disability-certification-audit-tasks` HTTP 200。
+- 临时 4313 服务验证后已停止。
+
+### 风险与服务状态
+
+- 本轮只建立 registry/policy 骨架和 guard，没有对任何 controller 增加强鉴权调用；现有接口运行时行为不变。
+- 真实 RBAC-P0 下一刀建议：在 admin/enterprise 关键写操作接入 `AuthorizationPolicyService.assertRoutePermission()`，并继续保留 header session seam 兼容验收。
+- 若合入本轮，仅新增 provider 注册和 source/test/doc，原则上无需为行为变更重启；如老梁要验收 DI/health，可重启 API 3001 后检查 `/api/v1/health`。
 
 ## 本轮交接：Material Access Authz Seam 与 RBAC-P0 准备（2026-07-05）
 

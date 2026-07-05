@@ -5,6 +5,7 @@ import { isSafePublicMaterialUrl } from '../src/modules/foundation/files/materia
 import {
   readWorkspaceFile,
 } from './support/resume-lead-test-support';
+import { listTypeScriptFiles, readWorkspaceDirectory } from './support/source-test-support';
 
 const DISABILITY_CERTIFICATION_SECURITY_GUARD_INDEX = [
   'public material DTO excludes fileUrl and private storage fields',
@@ -59,6 +60,13 @@ function runSourceBoundaryGuard() {
     'apps/api/src/modules/domain/disability-certification/disability-certification.material-access-lookup.ts',
   );
   const appModuleSource = readWorkspaceFile('apps/api/src/app.module.ts');
+  const authModuleSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/auth.module.ts');
+  const authorizationPolicySource = readWorkspaceFile(
+    'apps/api/src/modules/foundation/auth/authorization-policy.ts',
+  );
+  const routeRegistrySource = readWorkspaceFile(
+    'apps/api/src/modules/foundation/auth/route-permission-registry.ts',
+  );
   const miniappServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/miniapp/disability-certification/disability-certification.application-service.ts',
   );
@@ -182,6 +190,34 @@ function runSourceBoundaryGuard() {
     true,
     'Root API module should wire material access lookup to disability certification repository adapter',
   );
+  assert.equal(
+    authModuleSource.includes('AuthorizationPolicyService'),
+    true,
+    'AuthModule should register the RBAC-P0 authorization policy seam',
+  );
+  assert.equal(
+    authorizationPolicySource.includes('getRequiredRoutePermissions') &&
+      authorizationPolicySource.includes('AUTH_PERMISSION_DENIED'),
+    true,
+    'Authorization policy must use the route registry and shared auth error shape',
+  );
+  for (const expected of [
+    'admin.companyOnboarding.auditTasks.list',
+    'admin.jobPostingAudit.review',
+    'admin.disabilityCertification.statusHistory',
+    'admin.applicationLeads.assign',
+    'admin.settings.accounts.write',
+    'enterprise.jobs.saveDraft',
+    'enterprise.applications.inviteInterview',
+    'enterprise.interviews.reinvite',
+    'enterprise.accountSettings.manage',
+  ]) {
+    assert.equal(
+      routeRegistrySource.includes(expected),
+      true,
+      `RBAC-P0 route registry should include ${expected}`,
+    );
+  }
   assert.equal(
     materialAccessModuleSource.includes("from '../../domain/"),
     false,
@@ -524,6 +560,35 @@ function runPrismaCountPrepGuard() {
   );
 }
 
+function runRbacRegistrySourceGuard() {
+  const appFiles = listTypeScriptFiles(readWorkspaceDirectory('apps/api/src/modules/apps'));
+  const rawPermissionPattern = /['"`](platform:[a-z_:]+|enterprise\.[a-z.]+)['"`]/;
+  const rawRolePattern = /['"`](platform_admin|enterprise_admin|enterprise_hr)['"`]/;
+
+  for (const file of appFiles) {
+    const source = readWorkspaceFile(file);
+
+    assert.equal(
+      rawPermissionPattern.test(source),
+      false,
+      `${file} must not inline raw permission strings outside the RBAC route registry`,
+    );
+
+    if (file.endsWith('.controller.ts')) {
+      assert.equal(
+        source.includes('PermissionCode') || source.includes('RoleCode'),
+        false,
+        `${file} must not bypass the RBAC route registry from controller code`,
+      );
+      assert.equal(
+        rawRolePattern.test(source),
+        false,
+        `${file} must not inline raw role names in controller code`,
+      );
+    }
+  }
+}
+
 async function runHealthStartupGuard() {
   const controller = new HealthController({
     collect: async () => {
@@ -586,6 +651,7 @@ async function main() {
   runStatusAndSecretValueGuard();
   runMaterialAccessUrlSafetyGuard();
   runPrismaCountPrepGuard();
+  runRbacRegistrySourceGuard();
   await runHealthStartupGuard();
   runSmokeDocGuard();
   console.log('disability certification production guard passed');
