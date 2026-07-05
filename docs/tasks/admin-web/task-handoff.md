@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端 RBAC readiness 最后一轮可验收清单 |
 | 当前任务 | ADMIN-RBAC-READINESS-CLOSEOUT-01 / ADMIN-RBAC-SAFE-COPY-GUARD-SCOPE-01 |
-| 任务状态 | 已完成 guard 整理、handoff 和验证，待提交 |
+| 任务状态 | 已提交 `dc447a6`，worktree clean，等待老梁合入 main |
 | 当前风险 | 不新增权限码、不改 UI 行为；真实 session permissions、菜单/按钮映射、数据范围、后端 403 `AUTH_PERMISSION_DENIED` 契约仍等待 API/session 对齐 |
 
 ## ADMIN-RBAC-READINESS-CLOSEOUT-01 / ADMIN-RBAC-SAFE-COPY-GUARD-SCOPE-01
@@ -67,7 +67,7 @@ git diff --check
 2. 后端 403 `AUTH_PERMISSION_DENIED` 错误码和错误体稳定契约仍需 API 侧确认。
 3. 线索完单如需独立权限码，需要公共底座/API 后续明确；当前继续复用 `LeadFollow`。
 
-Git 状态：本轮改动待提交。
+Git 状态：分支 clean，已提交 `dc447a6`，不 push，等待合入主线。
 
 ## ADMIN-RBAC-SAFE-COPY-GLOBAL-GUARD-01 / ADMIN-LEAD-ACTION-403-READINESS-02
 
