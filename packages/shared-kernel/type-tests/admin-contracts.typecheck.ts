@@ -20,6 +20,7 @@ import {
   type MiniappDisabilityCertificationCurrentDto,
   type MiniappDisabilityCertificationErrorCode,
   type MiniappDisabilityCertificationStatus,
+  type MiniappDisabilityCertificationUploadPreparationDto,
   type MiniappDisabilityCertificationSubmissionResultDto,
   miniappDisabilityCertificationStatusMetaMap,
   type PaginatedResponse,
@@ -255,6 +256,19 @@ const submitMiniappDisabilityCertification: SubmitMiniappDisabilityCertification
 };
 const miniappDisabilitySubmission: MiniappDisabilityCertificationSubmissionResultDto = {
   certification: miniappDisabilityCurrent,
+};
+const miniappDisabilityUploadPreparation: MiniappDisabilityCertificationUploadPreparationDto = {
+  mode: 'dev',
+  uploadToken: 'disability-upload-user-1-1800000000000',
+  uploadMethod: 'POST',
+  uploadUrl: '/api/v1/materials/uploads/dev/user-1/disability-certificate.png',
+  expiresAt: '2026-07-05T10:15:00.000Z',
+  headers: {
+    'x-upload-mode': 'dev',
+  },
+  maxFileSizeBytes: 10 * 1024 * 1024,
+  allowedMimeTypes: ['image/jpeg', 'image/png', 'application/pdf'],
+  note: '开发态上传准备口仅用于前端接线。',
 };
 const miniappDisabilityErrorCode: MiniappDisabilityCertificationErrorCode =
   'DISABILITY_CERTIFICATION_INVALID_MATERIAL';

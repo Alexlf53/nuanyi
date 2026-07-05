@@ -1,6 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { createAuthHttpException } from '../auth/auth-error-response';
-import { MaterialAccessResolvedRoute, MaterialAccessRouteRequest } from './material-access';
+import {
+  DevMaterialUploadRequest,
+  DevMaterialUploadResult,
+  MaterialAccessResolvedRoute,
+  MaterialAccessRouteRequest,
+} from './material-access';
 import { MaterialAccessPolicyService } from './material-access.policy';
 import {
   SAFE_MATERIAL_URL_PROVIDER,
@@ -33,6 +38,28 @@ export class MaterialAccessService {
         materialId: decision.material.materialId,
         publicUrl: decision.material.fileUrl,
       }),
+    };
+  }
+
+  createDevUploadResult(request: DevMaterialUploadRequest): DevMaterialUploadResult {
+    const userId = request.userId.trim();
+    const fileName = request.fileName.trim();
+
+    if (!userId || !fileName || fileName.includes('/') || fileName.includes('\\')) {
+      throw createAuthHttpException(
+        403,
+        'MATERIAL_UPLOAD_DEV_INVALID_REQUEST',
+        '开发态材料上传请求无效',
+      );
+    }
+
+    return {
+      mode: 'dev',
+      fileName,
+      fileUrl: `/materials/dev/${encodeURIComponent(userId)}/${encodeURIComponent(fileName)}`,
+      mimeType: request.mimeType,
+      fileSize: request.fileSize,
+      note: '开发态上传接收口不写入真实存储；返回值仅用于当前 submit 临时 fileUrl 兼容输入。',
     };
   }
 }

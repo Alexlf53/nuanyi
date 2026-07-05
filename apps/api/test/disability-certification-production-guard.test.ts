@@ -485,6 +485,21 @@ function runSourceBoundaryGuard() {
     true,
     'Miniapp disability controller should expose an upload preparation seam endpoint',
   );
+  assert.equal(
+    sharedKernelContractsSource.includes("uploadMethod: 'POST'"),
+    true,
+    'Upload preparation contract should tell frontend which method can hit uploadUrl',
+  );
+  assert.equal(
+    materialAccessControllerSource.includes("@Post('uploads/dev/:userId/:fileName')"),
+    true,
+    'Material access controller should expose the dev upload endpoint returned by upload preparation',
+  );
+  assert.equal(
+    materialAccessControllerSource.includes('uploadDevMaterial'),
+    true,
+    'Material access controller should route the dev upload seam through a named handler',
+  );
   assert.equal(schemaSource.includes('not_submitted'), false);
   assert.equal(migrationSource.includes('not_submitted'), false);
   assert.equal(prismaRepositorySource.includes('DisabilityCertificationRepository') && domainModuleSource.includes('DISABILITY_CERTIFICATION_REPOSITORY'), true);

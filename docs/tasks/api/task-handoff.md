@@ -66,6 +66,7 @@
 - shared-kernel 新增 `MiniappDisabilityCertificationUploadPreparationDto`
   - `mode`
   - `uploadToken`
+  - `uploadMethod`
   - `uploadUrl`
   - `expiresAt`
   - `headers`
@@ -74,24 +75,41 @@
   - `note`
 - 当前只提供 dev seam：
   - 给前端稳定接线边界
+  - `uploadMethod='POST'`
+  - `uploadUrl` 指向 `POST /api/v1/materials/uploads/dev/:userId/:fileName`
+  - dev upload endpoint 返回可提交给当前 submit 临时兼容输入的 public `fileUrl`
   - 不接真实 OSS
   - 不改变 submit 输入当前临时 `fileUrl` 兼容语义
 - 替换点已明确：后续真实上传要把 submit input 从 `fileUrl` 迁移到 upload token/material session。
+
+### 老梁 CR 修正：uploadUrl 不得指向 404
+
+- 修正问题：`upload-preparations` 原先返回 `/api/v1/materials/uploads/dev/:userId/:fileName`，但 foundation materials controller 没有对应上传接收 endpoint，前端按契约调用会 404。
+- 当前补齐：
+  - shared-kernel upload preparation DTO 增加 `uploadMethod: 'POST'`
+  - foundation files 增加 `POST /api/v1/materials/uploads/dev/:userId/:fileName`
+  - response 为结构化 dev 成功结果，包含 public `fileUrl`、`fileName/mimeType/fileSize/mode/note`
+  - response 不包含 `objectKey/storageRef/bucket/internalPath/signedUrl/secret`
+- 仍然不是生产 OSS：
+  - 不写真实文件
+  - 不读取私有 env
+  - 不生成 signed URL
+  - 后续真实 OSS 要替换 dev upload endpoint，并把 submit input 从 public `fileUrl` 迁移到 upload token/material reference
 
 ### 本轮改动
 
 | 文件 | 内容 |
 | --- | --- |
-| `packages/shared-kernel/src/contracts/index.ts` | 新增 `canResubmit/resubmitMessage` 与残疾证 upload preparation DTO。 |
-| `packages/shared-kernel/type-tests/admin-contracts.typecheck.ts` | 更新 shared contract type fixture。 |
+| `packages/shared-kernel/src/contracts/index.ts` | 新增 `canResubmit/resubmitMessage` 与残疾证 upload preparation DTO；CR 修正增加 `uploadMethod='POST'`。 |
+| `packages/shared-kernel/type-tests/admin-contracts.typecheck.ts` | 更新 shared contract type fixture，锁住 upload preparation method。 |
 | `apps/api/src/modules/apps/miniapp/disability-certification/*` | miniapp current 派生 `canResubmit`，新增 `upload-preparations` dev seam。 |
 | `apps/api/src/modules/domain/disability-certification/disability-certification.errors.ts` | 新增 upload preparation 结构化错误码。 |
 | `apps/api/src/modules/apps/disability-certification-error.mapper.ts` | 将 upload preparation 非法输入映射到 400。 |
-| `apps/api/src/modules/foundation/files/*` | dev safe URL provider 可用闭环、materials route 302、安全 diagnostics 口径更新。 |
+| `apps/api/src/modules/foundation/files/*` | dev safe URL provider 可用闭环、materials route 302、安全 diagnostics 口径更新；CR 修正新增 dev upload endpoint 接住 upload preparation URL。 |
 | `apps/api/src/modules/domain/disability-certification/disability-certification.repository.ts` | material access lookup 增加已校验 public file URL 供 dev provider 使用。 |
-| `apps/api/test/disability-certification-miniapp-contract.test.ts` | 覆盖 `canResubmit`、upload preparation seam。 |
-| `apps/api/test/disability-certification-acceptance-contract.test.ts` | 覆盖 rejected current 的重提资格和 upload preparation acceptance。 |
-| `apps/api/test/rbac-session-seam-contract.test.ts` | 覆盖已授权材料访问 302 到 dev safe URL、默认 lookup 未配置仍 403。 |
+| `apps/api/test/disability-certification-miniapp-contract.test.ts` | 覆盖 `canResubmit`、upload preparation seam，并实际调用返回的 dev upload URL。 |
+| `apps/api/test/disability-certification-acceptance-contract.test.ts` | 覆盖 rejected current 的重提资格、upload preparation acceptance、dev upload endpoint 可命中。 |
+| `apps/api/test/rbac-session-seam-contract.test.ts` | 覆盖已授权材料访问 302 到 dev safe URL、默认 lookup 未配置仍 403、dev upload response 不泄露私有存储字段。 |
 | `apps/api/test/foundation-diagnostics-contract.test.ts` | 覆盖 `materialAccess.provider` dev diagnostics shape。 |
 | `apps/api/test/disability-certification-production-guard.test.ts` | 锁住新 contract/guard/index：`canResubmit`、upload preparation seam、dev provider 临时边界。 |
 | `docs/tasks/api/current-snapshot.md` / `docs/tasks/api/task-handoff.md` | 更新本轮摘要、风险、验证与服务说明。 |
@@ -118,6 +136,7 @@
 
 - 本轮有 runtime 变化：
   - miniapp upload preparation 新增接口
+  - material dev upload 新增 `POST /api/v1/materials/uploads/dev/:userId/:fileName`
   - material access route 已授权场景从 403 变为 302 到 dev safe URL
   - miniapp current 增加 `canResubmit/resubmitMessage`
 - `/api/v1/health` 的 `materialAccess.provider` diagnostics 也已同步到 `provider='dev'` / `safeUrlProvider='dev'` / `controlledRouteConfigured=true`，避免运行时与文档口径分叉
@@ -129,6 +148,7 @@
 - 合入前/后需要重启 API 并做：
   - `/api/v1/health`
   - `/api/v1/miniapp/disability-certification/current`
+  - `POST /api/v1/miniapp/disability-certification/upload-preparations` 后调用返回的 `uploadMethod/uploadUrl`
   - `/api/v1/materials/:materialId/miniapp`
   - rejected 后重新提交 smoke
 

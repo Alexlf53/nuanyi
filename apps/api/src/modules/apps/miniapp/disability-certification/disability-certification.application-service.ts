@@ -81,6 +81,7 @@ export class MiniappDisabilityCertificationApplicationService {
       return {
         mode: 'dev',
         uploadToken: `disability-upload-${session.userId}-${now}`,
+        uploadMethod: 'POST',
         uploadUrl: `/api/v1/materials/uploads/dev/${encodeURIComponent(session.userId)}/${encodeURIComponent(fileName)}`,
         expiresAt: new Date(now + 15 * 60 * 1000).toISOString(),
         headers: {

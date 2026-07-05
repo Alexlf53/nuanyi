@@ -445,6 +445,7 @@ export interface PrepareMiniappDisabilityCertificationUploadRequestDto {
 export interface MiniappDisabilityCertificationUploadPreparationDto {
   mode: 'dev';
   uploadToken: string;
+  uploadMethod: 'POST';
   uploadUrl: string;
   expiresAt: string;
   headers: Record<string, string>;

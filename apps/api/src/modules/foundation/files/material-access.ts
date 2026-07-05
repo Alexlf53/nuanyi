@@ -13,6 +13,25 @@ export interface MaterialAccessResolvedRoute {
   url: string;
 }
 
+export interface DevMaterialUploadBody {
+  mimeType?: string;
+  fileSize?: number;
+}
+
+export interface DevMaterialUploadRequest extends DevMaterialUploadBody {
+  userId: string;
+  fileName: string;
+}
+
+export interface DevMaterialUploadResult {
+  mode: 'dev';
+  fileName: string;
+  fileUrl: string;
+  mimeType?: string;
+  fileSize?: number;
+  note: string;
+}
+
 export interface MaterialAccessRouteProviderDiagnostic {
   provider: MaterialAccessProvider;
   controlledRouteConfigured: boolean;

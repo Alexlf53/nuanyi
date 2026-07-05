@@ -1,6 +1,8 @@
-import { Controller, Get, Headers, Inject, Param, Res } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Inject, Param, Post, Res } from '@nestjs/common';
+import { ApiResponseDto, ok } from '../../../common/dto/api-response.dto';
 import { AdminSessionService } from '../auth/admin-session.service';
 import { MiniappSessionService } from '../auth/miniapp-session.service';
+import { DevMaterialUploadBody, DevMaterialUploadResult } from './material-access';
 import { MaterialAccessService } from './material-access.service';
 
 interface RedirectResponse {
@@ -52,4 +54,17 @@ export class MaterialAccessController {
     response.redirect(302, resolved.url);
   }
 
+  @Post('uploads/dev/:userId/:fileName')
+  async uploadDevMaterial(
+    @Param('userId') userId: string,
+    @Param('fileName') fileName: string,
+    @Body() body: DevMaterialUploadBody = {},
+  ): Promise<ApiResponseDto<DevMaterialUploadResult>> {
+    return ok(this.materialAccessService.createDevUploadResult({
+      userId,
+      fileName,
+      mimeType: body.mimeType,
+      fileSize: body.fileSize,
+    }));
+  }
 }

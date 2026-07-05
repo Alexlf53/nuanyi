@@ -7,6 +7,10 @@ import { DisabilityCertificationDomainService } from '../src/modules/domain/disa
 import { DisabilityCertificationRepository } from '../src/modules/domain/disability-certification/disability-certification.repository';
 import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
+import { MaterialAccessController } from '../src/modules/foundation/files/material-access.controller';
+import { MaterialAccessPolicyService } from '../src/modules/foundation/files/material-access.policy';
+import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
+import { createSafeMaterialUrlProvider } from '../src/modules/foundation/files/material-safe-url.provider';
 
 function createHarness() {
   const domain = new DisabilityCertificationDomainService(new DisabilityCertificationRepository());
@@ -49,6 +53,23 @@ function assertNoSensitiveLeak(value: unknown) {
   assert.equal(text.includes('signature'), false);
   assert.equal(text.includes('secret'), false);
   assert.equal(text.includes('oss://'), false);
+}
+
+function assertNoPrivateStorageLeak(value: unknown) {
+  const text = JSON.stringify(value);
+
+  for (const forbidden of [
+    'objectKey',
+    'bucket',
+    'signedUrl',
+    'internalPath',
+    'storageRef',
+    'signature',
+    'secret',
+    'oss://',
+  ]) {
+    assert.equal(text.includes(forbidden), false, `dev upload response must not include ${forbidden}`);
+  }
 }
 
 function assertPublicMaterialMetadata(material: unknown) {
@@ -211,8 +232,30 @@ async function runErrorAcceptanceContract() {
     },
   );
   assert.equal(uploadPreparation.mode, 'dev');
+  assert.equal(uploadPreparation.uploadMethod, 'POST');
   assert.equal(uploadPreparation.uploadUrl.includes('/api/v1/materials/uploads/dev/user-upload-acceptance/'), true);
   assertNoSensitiveLeak(uploadPreparation);
+
+  const uploadUrl = new URL(uploadPreparation.uploadUrl, 'https://nuanyi.local');
+  const pathMatch = uploadUrl.pathname.match(/^\/api\/v1\/materials\/uploads\/dev\/([^/]+)\/([^/]+)$/);
+  assert.ok(pathMatch, 'upload preparation uploadUrl should target the dev upload endpoint');
+
+  const materialController = new MaterialAccessController(
+    new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
+    new AdminSessionService(),
+    new MiniappSessionService(),
+  );
+  const uploaded = await materialController.uploadDevMaterial(
+    decodeURIComponent(pathMatch[1]),
+    decodeURIComponent(pathMatch[2]),
+    {
+      mimeType: 'image/png',
+      fileSize: 1024,
+    },
+  );
+  assert.equal(uploaded.success, true);
+  assert.equal(uploaded.data.fileUrl, '/materials/dev/user-upload-acceptance/disability-certificate.png');
+  assertNoPrivateStorageLeak(uploaded);
 }
 
 async function main() {

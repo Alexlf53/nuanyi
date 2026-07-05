@@ -67,7 +67,7 @@
 22. 职位发布 MVP 口径已收口为“审核通过即上架”：平台审核任务仍可显示 `status=approved`，但小程序公开职位列表/详情把 `approved` 和 `published` 都视为可见，并在公开 DTO 中统一投影 `status=published`；企业 `/publish` 仅保留为旧按钮兼容，不再是小程序可见前置。
 23. 职位链路仍是 in-memory provider，后续 Prisma repository/adapter 必须保持 `approved/published` 公开可见口径；旧 `listPublished()` port 名称实际表达“publicly visible jobs”，后续可小刀重命名以降低误读。
 24. 残疾证 miniapp current 已明确重提边界：`status=rejected` 时 `canResubmit=true`，并返回 `resubmitMessage`；其它状态均为 `false`。当前重新提交仍复用 `POST /miniapp/disability-certification/submissions`，驳回后重提回到 `platform_pending`，冲突/非法输入必须返回结构化 4xx/409，不返回 500。
-25. 残疾证 miniapp 上传准备态已提供 `POST /api/v1/miniapp/disability-certification/upload-preparations` dev seam：返回 `mode/uploadToken/uploadUrl/expiresAt/headers/maxFileSizeBytes/allowedMimeTypes/note`，仅用于前端接线；当前不接真实 OSS，不读取私有 env。
+25. 残疾证 miniapp 上传准备态已提供 `POST /api/v1/miniapp/disability-certification/upload-preparations` dev seam：返回 `mode/uploadToken/uploadMethod/uploadUrl/expiresAt/headers/maxFileSizeBytes/allowedMimeTypes/note`，其中 `uploadMethod='POST'`，`uploadUrl` 指向 `POST /api/v1/materials/uploads/dev/:userId/:fileName`。dev upload endpoint 返回可提交给当前 submit 临时兼容输入的 public `fileUrl`，不包含 `objectKey/storageRef/bucket/internalPath/signedUrl/secret`；当前不接真实 OSS，不读取私有 env，不写真实文件。
 26. API dev/in-memory 模式启动时会种默认验收数据：`company-1` 已认证企业资料和一条审核通过的“产品经理”职位；该 seed 只在 `DATABASE_URL` 为空时运行，真实 Prisma/生产配置不运行；seed service 依赖必须在 AppModule 直接 import 并用显式 DI token，防止启动时注入为空。
 
 ## 6. 恢复阅读顺序
