@@ -13,9 +13,78 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0 线索池 complete 强鉴权最小接入 |
-| 当前任务 | API-RBAC-P0-LEAD-COMPLETE-AUTHZ-01 / API-RBAC-P0-COMPLETE-AUTH-ERROR-SHAPE-01 / API-HANDOFF-COMPACT-02 |
-| 任务状态 | 线索 assign/follow 已强鉴权且兼容默认 header；本轮 complete 已接入 route permission policy |
+| 当前主线 | RBAC-P0 线索池写操作强鉴权收尾盘点 |
+| 当前任务 | API-RBAC-P0-LEAD-WRITE-AUTHZ-CLOSEOUT-01 / API-RBAC-P0-AUTH-GUARD-CLOSEOUT-01 / API-HANDOFF-COMPACT-03 |
+| 任务状态 | assign/follow/complete 已全部强鉴权且兼容默认 header；本轮只补 guard/docs 收口 |
+
+## 本轮交接：RBAC-P0 线索池写操作强鉴权收尾盘点（2026-07-05）
+
+### 公共底座判断
+
+本轮复查线索池写操作授权，属于公共底座权限模型收口。只复用 shared-kernel 现有 `PlatformPermissionCode.LeadAssign` / `PlatformPermissionCode.LeadFollow` 与 foundation route permission registry；没有新增权限码、DTO、状态、Prisma schema/migration 或三端页面，不接真实 RBAC/session，不接 OSS。
+
+### 任务 1：assign / follow / complete 强鉴权盘点
+
+完成情况：
+
+- `AdminApplicationLeadApplicationService.assign()` 走 `AuthorizationPolicyService.assertRoutePermission(session.requestContext, 'admin.applicationLeads.assign')`。
+- `AdminApplicationLeadApplicationService.follow()` 走 `AuthorizationPolicyService.assertRoutePermission(session.requestContext, 'admin.applicationLeads.follow')`。
+- `AdminApplicationLeadApplicationService.complete()` 走 `AuthorizationPolicyService.assertRoutePermission(session.requestContext, 'admin.applicationLeads.complete')`。
+- route registry 明确锁定：
+  - `admin.applicationLeads.assign` -> `PlatformPermissionCode.LeadAssign`。
+  - `admin.applicationLeads.follow` -> `PlatformPermissionCode.LeadFollow`。
+  - `admin.applicationLeads.complete` -> `PlatformPermissionCode.LeadFollow`，不新增 `LeadComplete`。
+- controller 侧 assign/follow/complete 均透传 `x-admin-session-role-code`，默认仅传 `x-admin-session-account-id` 的 dev/test header 仍兼容。
+
+### 任务 2：授权错误 shape / source guard 去误伤复查
+
+完成情况：
+
+- `rbac-session-seam-contract` 覆盖三类写操作：
+  - 默认 dev/test admin header 成功路径。
+  - 显式 `service_staff/service_supervisor` 样本。
+  - 低权限 `LimitedAdminSessionAdapter([LeadRead])` 返回 403 `AUTH_PERMISSION_DENIED`。
+  - 错误 body 不泄露权限码、角色名、`roles`、`permissions` 或 session raw data。
+- `disability-certification-production-guard` 锁住：
+  - 三类写操作必须保留 route key，不能绕过 route registry。
+  - service 不得回退到直接 `assertPermission()`。
+  - controller 不得散写权限码/角色名，且三个写入口都透传 role header。
+- 本轮没有发现 guard 误伤业务流程；只收窄/增强 guard，不改运行时行为。
+
+### 任务 3：Handoff / current-snapshot / smoke
+
+完成情况：
+
+- `task-handoff.md` 与 `current-snapshot.md` 已记录：
+  - assign/follow/complete 已全部强鉴权且默认 header 兼容。
+  - complete 当前复用 `LeadFollow`，后续若需要独立完单权限码必须走 shared-kernel 公共底座评审。
+  - 本轮只改 guard/docs，未改 runtime，故无需重启 API；上一刀默认 header assign/follow/complete smoke 已覆盖 201 链路。
+
+### 本轮改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/test/rbac-session-seam-contract.test.ts` | 补齐三类线索写操作 route registry 映射 contract，锁住 complete 复用 `LeadFollow`。 |
+| `apps/api/test/disability-certification-production-guard.test.ts` | 收窄 source guard，逐项检查 assign/follow/complete route key，并确认三个写入口都透传 role header。 |
+| `docs/tasks/api/task-handoff.md` / `docs/tasks/api/current-snapshot.md` | 更新收尾盘点、验证与无需重启说明。 |
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+### 风险与服务状态
+
+- 本轮不改 API runtime，只补 guard/docs，因此无需重启 API；合入后主仓可按常规跑 `/api/v1/health`，不要求本分支临时 smoke。
+- 真实 session/data scope 仍未完成，后续 RBAC-P0 不能把 header fallback 当作生产完成态。
+- 线索完单权限仍复用 `LeadFollow`；如产品后续要求独立完单权限，必须先更新 shared-kernel 权限码和 route registry，不得在业务层临时散写。
 
 ## 本轮交接：RBAC-P0 线索池 complete 强鉴权最小接入（2026-07-05）
 
