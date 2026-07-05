@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-05 12:35 CST
+更新日期：2026-07-05 13:35 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,68 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端审核中心 breadcrumb 与搜索区收口 |
-| 当前任务 | ADMIN-ADMIN-BREADCRUMB-FILTER-POLISH-01 |
-| 任务状态 | 已提交 `8656706`，worktree clean，等待老梁合入 main |
+| 当前主线 | 平台端 RBAC-P0 菜单/设置页只读 guard |
+| 当前任务 | ADMIN-RBAC-MENU-SETTINGS-SMOKE-01 |
+| 任务状态 | 已完成 guard、handoff/current snapshot 和验证，待提交 |
+| 当前风险 | 不新增权限码、不改 UI 行为；真实菜单权限、设置页按钮权限、数据范围仍等待 API/session 契约 |
+
+## ADMIN-RBAC-MENU-SETTINGS-SMOKE-01
+
+任务：平台端 RBAC-P0 菜单权限只读 guard、设置页权限准备、验收服务 smoke source guard。本轮只改 `apps/admin-web` 与平台端 handoff/current snapshot，不新增权限码、不改 shared-kernel、不改变当前 UI 行为。
+
+本轮盘点结论：
+
+1. 菜单入口仍由 `adminRouteMatrix` / `adminMenuRouteItems` 统一生成；当前没有菜单权限字段或运行时权限消费 helper，本轮不改变菜单可见结果。
+2. `/settings/roles`、`/settings/logs`、`/settings/configs` 仍是 P0 展示/骨架页，操作入口已走 `AdminTableActionRow` / `AdminTableActionButton`，未接真实 RBAC。
+3. 当前关键路由已有 app route + `AdminShell` 包裹；本轮用 source guard 固化 dashboard、三审核页、线索池、设置页关键路由 smoke 覆盖。
+4. 公共底座判断：菜单权限、按钮权限、角色/账号权限、数据范围属于公共底座/API/session 契约；本轮只做只读 guard 和文档落点登记。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-rbac-menu-settings-smoke.typecheck.ts`
+   - 新增 RBAC 菜单/设置页/smoke source guard。
+   - 守住菜单仍来自 route matrix，未来权限接入只能在统一入口扩展。
+   - 覆盖 `/dashboard`、`/audit/company-onboarding`、`/audit/job-postings`、`/audit/disability-certifications`、`/leads`、`/settings/roles`、`/settings/logs`、`/settings/configs`。
+   - 守住设置页继续使用统一 FilterCard、ActionRow、中文空态和边界文案。
+   - 禁止关键页面散写角色名、账号名、`permissionCode`、`hasPermission()`、`permissions.includes()`。
+2. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部更新为 RBAC-P0 菜单/设置页只读 guard。
+   - 当前风险更新为：菜单权限、设置页按钮权限、数据范围仍待 API/session 契约。
+3. `docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要瘦身为当前任务、验证、服务状态和风险。
+
+正式 RBAC 接入前缺口：
+
+1. API/session 需要返回平台账号 `roles`、`permissions`、`dataScope`。
+2. 菜单项需要统一 permission mapping/facade，不能页面散写。
+3. 设置页新建、配置、导出、查看详情等按钮需要统一按钮权限策略。
+4. 后端仍需对高危动作做最终鉴权和审计留痕，前端只做体验层可见/可用控制。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+服务状态：
+
+1. 本轮新增 source guard 和文档更新，不改运行时页面、样式、路由或 adapter。
+2. 本轮无需重启 3003；当前已运行服务仅作参考确认。
+3. 参考服务地址：`http://127.0.0.1:3003`。
+4. 参考服务 PID：`22020`。
+5. `/dashboard` HTTP 200：通过。
+6. `/settings/roles` HTTP 200：通过。
+
+风险/后续：
+
+1. `/settings/roles` 当前仍不能作为真实权限配置来源。
+2. 后续接权限时应优先增加统一 platform permission facade，再由 route matrix/menu 和 ActionRow 消费。
+3. 本轮不写 E2E 浏览器脚本，只沿用当前项目 source/typecheck guard 风格。
+
+Git 状态：本轮改动待提交。
 
 ## ADMIN-ADMIN-BREADCRUMB-FILTER-POLISH-01
 
