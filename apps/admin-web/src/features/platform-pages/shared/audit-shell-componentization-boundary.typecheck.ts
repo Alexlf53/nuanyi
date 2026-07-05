@@ -65,6 +65,10 @@ const adminSafeMaterialPreviewSource = readFileSync(
   new URL('./admin-safe-material-preview.tsx', import.meta.url),
   'utf8',
 );
+const adminMaterialOpenRouteSource = readFileSync(
+  new URL('../../../app/api/admin/materials/[materialId]/open/route.ts', import.meta.url),
+  'utf8',
+);
 
 if (ADMIN_AUDIT_SHELL_COMPONENTIZATION_PREP !== 'AdminAuditShellComponentizationPrep') {
   throw new Error('Audit shell componentization prep marker must stay stable.');
@@ -222,8 +226,7 @@ if (
   'data-safe-material-preview="metadata-only"',
   'ADMIN_SAFE_MATERIAL_PREVIEW_ACCESS_COPY',
   'buildAdminMaterialAccessHref',
-  '/api/v1/materials/${encodeURIComponent(materialId)}/admin',
-  '[ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId()',
+  '/api/admin/materials/${encodeURIComponent(materialId)}/open',
   '安全预览待接入',
   '安全入口已接入',
 ].forEach((requiredToken) => {
@@ -231,6 +234,22 @@ if (
     throw new Error(`AdminSafeMaterialPreview must keep metadata-only controlled access shell: ${requiredToken}`);
   }
 });
+
+[
+  'export async function GET',
+  'NextResponse.redirect(redirectLocation',
+  'redirect: \'manual\'',
+  '[ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId()',
+  '/api/v1/materials/${encodeURIComponent(normalizedMaterialId)}/admin',
+].forEach((requiredToken) => {
+  if (!adminMaterialOpenRouteSource.includes(requiredToken)) {
+    throw new Error(`Admin material open route must keep controlled proxy boundary: ${requiredToken}`);
+  }
+});
+
+if (adminSafeMaterialPreviewSource.includes('fetch(') || adminSafeMaterialPreviewSource.includes('window.open(')) {
+  throw new Error('AdminSafeMaterialPreview must not fetch redirected material URLs in the browser.');
+}
 
 [
   'disabilityCertificationAuditApi.approve',

@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-05 15:35 CST
+更新日期：2026-07-05 20:20 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -15,8 +15,8 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 残疾证审核真实 API 接线收尾 |
 | 当前任务 | ADMIN-DISABILITY-CERTIFICATION-REAL-AUDIT-02 |
-| 任务状态 | 已提交 `4e2bd5c`，worktree clean，等待老梁合入 main |
-| 当前风险 | 材料查看已按 `materialId` 走受控 admin route；真实 OSS safe URL provider、真实登录态 header/cookie、完整 admin material data scope 仍等待 API/session 后续补齐 |
+| 任务状态 | 已提交 `4e2bd5c` / `838197b` 后按 CR 修正材料打开链路，验证和 3003 重启探活已完成，待提交 |
+| 当前风险 | 材料查看已改为 admin-web 同源 open route 代理带 header 调 API 受控 route；真实 OSS safe URL provider、真实登录态 header/cookie、完整 admin material data scope 仍等待 API/session 后续补齐 |
 
 ## ADMIN-DISABILITY-CERTIFICATION-REAL-AUDIT-02
 
@@ -44,10 +44,27 @@
 7. `apps/admin-web/src/features/platform-pages/shared/audit-shell-componentization-boundary.typecheck.ts`
    - 更新审核壳边界 guard，允许 shared preview 层持有受控材料 route，同时继续禁止审核页面 TSX 直连 API 或散写材料敏感字段。
 
+CR 修正：
+
+1. `apps/admin-web/src/app/api/admin/materials/[materialId]/open/route.ts`
+   - 新增平台端同源材料打开 route handler。
+   - server route 带 `x-admin-session-account-id` 请求 API 受控 route `/api/v1/materials/:materialId/admin`，使用 `redirect: 'manual'` 读取 API 返回的 302 `Location`。
+   - 浏览器只打开 admin-web 同源 route，由 server route 返回重定向，避免客户端 fetch 跟随跨域 302 时被 CORS 阻断。
+   - 失败时只返回安全中文文案，不把 raw error、权限码、session 或私有存储字段交给页面。
+2. `apps/admin-web/src/features/platform-pages/shared/admin-safe-material-preview.tsx`
+   - `buildAdminMaterialAccessHref` 改为生成 `/api/admin/materials/:materialId/open`。
+   - 移除浏览器侧 `fetch` 和 `window.open(response.url)`，避免跨域 302/CORS 链路不稳定。
+3. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit.typecheck.ts`
+   - source guard 改为锁定 shared preview + 同源 open route + API 受控 route proxy。
+4. `apps/admin-web/src/features/platform-pages/shared/admin-global-ui.typecheck.ts`
+   - 全局 UI guard 要求安全材料入口走同源 open route，禁止 shared preview 浏览器 fetch 跨域材料跳转。
+5. `apps/admin-web/src/features/platform-pages/shared/audit-shell-componentization-boundary.typecheck.ts`
+   - 审核壳边界 guard 同步锁定同源 route handler，页面 TSX 仍不得直连 `/api/v1`。
+
 行为保持点：
 
 1. `/audit/disability-certifications` 列表、详情、日志、通过/驳回仍走既有真实 adapter endpoint，不改变查询参数、状态枚举、审核 action payload。
-2. 页面组件不直接 fetch；材料打开请求只在 shared preview 层执行。
+2. 页面组件不直接 fetch；材料打开由 shared preview 生成同源 open route，带 header 请求 API 受控 route 的逻辑只在 admin-web server route 内执行。
 3. 材料区不展示 `fileUrl/objectKey/bucket/signedUrl/secret/internalPath/storageRef`，只展示安全元数据和受控查看入口。
 4. 若 API route 或 safe URL provider 拒绝访问，页面只提示“材料暂时无法打开，请稍后重试”，不伪造预览/下载成功。
 
@@ -62,15 +79,15 @@ git diff --check
 
 结果摘要：
 
-1. `admin-web typecheck`：已通过。
+1. `admin-web typecheck`：CR 修正后通过。
 2. `admin-web lint`：通过。
 3. `admin-web build`：通过。
 4. `git diff --check`：通过。
 
 服务状态：
 
-1. 本轮改动运行时代码与 adapter/preview 行为，已重启当前 worktree 3003。
-2. 服务地址：`http://127.0.0.1:3003`，PID `51847`。
+1. 本轮 CR 修正新增 admin-web route handler 并修改 shared preview 行为，已重启当前 worktree 3003。
+2. 服务地址：`http://127.0.0.1:3003`，PID `2191`。
 3. 探活：`curl -I http://127.0.0.1:3003/audit/disability-certifications` 返回 HTTP 200。
 
 风险/后续：
@@ -79,7 +96,7 @@ git diff --check
 2. API 侧真实 OSS safe URL provider 与完整 admin material data scope 仍是后续项；本轮不接裸下载、不扩 DTO。
 3. dev fallback 仍需显式 `NEXT_PUBLIC_ADMIN_DISABILITY_AUDIT_DEV_FALLBACK=true`，默认验收路径不静默吞 API 错误。
 
-Git 状态：分支 clean，已提交 `4e2bd5c`，不 push，等待合入主线。
+Git 状态：CR 修正改动待提交。
 
 ## ADMIN-RBAC-READINESS-CLOSEOUT-01 / ADMIN-RBAC-SAFE-COPY-GUARD-SCOPE-01
 

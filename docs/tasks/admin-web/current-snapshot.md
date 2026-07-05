@@ -13,7 +13,7 @@
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
 | 当前主线 | 残疾证审核真实 API 接线收尾 |
 | 当前任务 | `ADMIN-DISABILITY-CERTIFICATION-REAL-AUDIT-02` |
-| 已接 runtime | 列表、详情、日志、通过/驳回已走真实 adapter；材料查看入口按 `materialId` 走受控 admin route |
+| 已接 runtime | 列表、详情、日志、通过/驳回已走真实 adapter；材料查看入口按 `materialId` 走 admin-web 同源 open route，再代理到 API 受控 route |
 | 待回收 | 真实 OSS safe URL provider、真实 session header/cookie 接入、完整 admin material data scope 仍需 API/session 后续补齐 |
 
 ## 2. 硬规则
@@ -42,7 +42,7 @@
 ## 5. 当前风险 / 待办
 
 1. 残疾证审核：`/audit/disability-certifications` 列表、详情、日志、通过/驳回已由 adapter 调用真实 API；页面 TSX 不直连 fetch。
-2. 材料入口：公开材料 DTO 只消费 `materialId/fileName/mimeType/fileSize/uploadedAt`，预览按钮由 `AdminSafeMaterialPreview` 带平台 session header 请求 `/api/v1/materials/:materialId/admin`，不展示裸存储字段。
+2. 材料入口：公开材料 DTO 只消费 `materialId/fileName/mimeType/fileSize/uploadedAt`，预览按钮由 `AdminSafeMaterialPreview` 打开 `/api/admin/materials/:materialId/open`，server route 带平台 session header 请求 `/api/v1/materials/:materialId/admin`，不展示裸存储字段。
 3. 安全文案：审核/材料打开失败继续降级为安全中文文案，不展示 raw error、权限码、角色或 session 原文。
 4. 待 API/session：真实 OSS safe URL provider、真实登录态 header/cookie、完整 admin material data scope 仍是后续接入项；当前不伪造下载成功。
 5. RBAC readiness：审核/线索/settings 的 facade/guard 仍保留；不新增权限码、不改变按钮可见可用结果。
