@@ -13,10 +13,62 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端 RBAC-P0 菜单/设置页只读 guard |
-| 当前任务 | ADMIN-RBAC-MENU-SETTINGS-SMOKE-01 |
-| 任务状态 | 已提交 `5601cfa`，worktree clean，等待老梁合入 main |
-| 当前风险 | 不新增权限码、不改 UI 行为；真实菜单权限、设置页按钮权限、数据范围仍等待 API/session 契约 |
+| 当前主线 | 平台端 RBAC-P0 页面入口缺口压缩 + 审核中心 smoke guard |
+| 当前任务 | ADMIN-RBAC-PAGE-GAP-COMPACT-01 / ADMIN-AUDIT-RBAC-SMOKE-GUARD-01 |
+| 任务状态 | 已完成代码、handoff 和验证，待提交 |
+| 当前风险 | 不新增权限码、不改按钮行为；真实菜单权限、审核按钮/日志入口权限、数据范围仍等待 API/session 契约 |
+
+## ADMIN-RBAC-PAGE-GAP-COMPACT-01 / ADMIN-AUDIT-RBAC-SMOKE-GUARD-01
+
+任务：平台端 RBAC-P0 页面入口缺口清单压缩，并加强审核中心权限接入前 smoke guard。本轮只改 `apps/admin-web` 与平台端 handoff/current snapshot，不新增权限码、不改 shared-kernel、不改变当前按钮行为。
+
+本轮压缩后的 RBAC-P0 缺口清单：
+
+1. Guard 已准备：dashboard、企业入驻审核、职位发布审核、残疾证审核、线索池、设置页关键路由均有 source/typecheck smoke；三审核页额外覆盖 Drawer 底部按钮、列表操作按钮、日志入口。
+2. 未真实消费权限：当前 admin-web 仍只消费账号会话头，不读取运行时 `roles`、`permissions`、`dataScope`。
+3. 正式 RBAC 缺口：API/session 需提供角色、权限码、数据范围、菜单/按钮 permission mapping 和后端鉴权错误口径。
+4. 接入边界：不在页面新增权限码，不散写角色名/账号名判断；后续只能由统一 facade/policy 消费公共底座契约。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-audit-rbac-smoke.typecheck.ts`
+   - 新增审核中心 RBAC smoke source guard。
+   - 覆盖企业入驻审核、职位发布审核、残疾证审核的列表操作按钮、详情 Drawer 底部按钮、日志入口。
+   - 固化 `AdminTableActionRow` / `AdminTableActionButton`、`AuditReviewFooter`、`ReviewLogDrawer` 使用边界。
+   - 禁止审核页面散写角色名、账号名、权限码、`hasPermission()`、`permissions.includes()`。
+2. `docs/tasks/admin-web/current-snapshot.md`
+   - 将 RBAC-P0 页面入口缺口压缩为 4 条以内。
+   - 写清哪些页面只是 guard 准备，哪些还没有真实权限消费。
+3. `docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要切换到本轮任务，保留历史正文。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只新增 source/typecheck guard 和文档更新，不改运行时页面、样式、路由或 adapter。
+2. 无需重启 3003。
+
+风险/后续：
+
+1. 本轮不接真实权限消费，按钮可见/可用结果保持当前验收行为。
+2. 后续接 RBAC 前，仍需 API/session 提供运行时 `roles`、`permissions`、`dataScope` 和菜单/按钮权限映射。
+
+Git 状态：本轮改动验证通过，待提交。
 
 ## ADMIN-RBAC-MENU-SETTINGS-SMOKE-01
 
