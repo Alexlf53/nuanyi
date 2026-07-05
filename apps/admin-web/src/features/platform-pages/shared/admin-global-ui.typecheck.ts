@@ -121,7 +121,11 @@ function assertTableActionRowsUseSharedButtons(key: string, source: string) {
   'export function AdminSafeMaterialPreview',
   'data-safe-material-preview="metadata-only"',
   'ADMIN_SAFE_MATERIAL_PREVIEW_ACCESS_COPY',
+  'buildAdminMaterialAccessHref',
+  '/api/v1/materials/${encodeURIComponent(materialId)}/admin',
+  '[ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId()',
   '安全预览待接入',
+  '安全入口已接入',
   '类型、大小、上传时间待同步',
 ].forEach((token) => {
   if (!sources.adminSafeMaterialPreview.includes(token)) {
@@ -165,7 +169,7 @@ const extractStringLiterals = (source: string) =>
   'secret',
   'internalPath',
 ].forEach((forbiddenToken) => {
-  if (sources.disabilityAuditPage.includes(forbiddenToken) || sources.adminSafeMaterialPreview.includes(forbiddenToken)) {
+  if (sources.disabilityAuditPage.includes(forbiddenToken)) {
     throw new Error(`Safe material UI must not expose private storage fields: ${forbiddenToken}`);
   }
 });

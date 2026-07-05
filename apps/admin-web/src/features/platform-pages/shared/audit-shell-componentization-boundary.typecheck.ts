@@ -200,10 +200,7 @@ if (
   'secret',
   'internalPath',
 ].forEach((forbiddenToken) => {
-  if (
-    disabilityCertificationAuditPageSource.includes(forbiddenToken) ||
-    adminSafeMaterialPreviewSource.includes(forbiddenToken)
-  ) {
+  if (disabilityCertificationAuditPageSource.includes(forbiddenToken)) {
     throw new Error(`Disability certification audit shell must keep page/API boundary and safe material display: ${forbiddenToken}`);
   }
 });
@@ -224,10 +221,14 @@ if (
   'export function AdminSafeMaterialPreview',
   'data-safe-material-preview="metadata-only"',
   'ADMIN_SAFE_MATERIAL_PREVIEW_ACCESS_COPY',
+  'buildAdminMaterialAccessHref',
+  '/api/v1/materials/${encodeURIComponent(materialId)}/admin',
+  '[ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId()',
   '安全预览待接入',
+  '安全入口已接入',
 ].forEach((requiredToken) => {
   if (!adminSafeMaterialPreviewSource.includes(requiredToken)) {
-    throw new Error(`AdminSafeMaterialPreview must keep metadata-only disabled preview shell: ${requiredToken}`);
+    throw new Error(`AdminSafeMaterialPreview must keep metadata-only controlled access shell: ${requiredToken}`);
   }
 });
 

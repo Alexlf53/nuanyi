@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-05 14:52 CST
+更新日期：2026-07-05 15:35 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,73 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端 RBAC readiness 最后一轮可验收清单 |
-| 当前任务 | ADMIN-RBAC-READINESS-CLOSEOUT-01 / ADMIN-RBAC-SAFE-COPY-GUARD-SCOPE-01 |
-| 任务状态 | 已提交 `dc447a6`，worktree clean，等待老梁合入 main |
-| 当前风险 | 不新增权限码、不改 UI 行为；真实 session permissions、菜单/按钮映射、数据范围、后端 403 `AUTH_PERMISSION_DENIED` 契约仍等待 API/session 对齐 |
+| 当前主线 | 残疾证审核真实 API 接线收尾 |
+| 当前任务 | ADMIN-DISABILITY-CERTIFICATION-REAL-AUDIT-02 |
+| 任务状态 | 已完成代码、guard、handoff、验证和 3003 重启探活，待提交 |
+| 当前风险 | 材料查看已按 `materialId` 走受控 admin route；真实 OSS safe URL provider、真实登录态 header/cookie、完整 admin material data scope 仍等待 API/session 后续补齐 |
+
+## ADMIN-DISABILITY-CERTIFICATION-REAL-AUDIT-02
+
+任务：残疾证审核页从 readiness 壳推进到真实 API wiring。本轮只改 `apps/admin-web` 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不自造 DTO，不展示裸材料存储字段。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-types.ts`
+   - 在平台端 view model 中补充 `materialId` / `identityProofMaterialId` 与材料访问状态。
+   - 继续只消费 shared-kernel 已导出的残疾证审核 DTO，不本地镜像 API DTO。
+2. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-mapper.ts`
+   - 将 API 返回的 `DisabilityCertificationMaterialDto.materialId` 映射到页面安全材料 view model。
+   - 只映射文件名、类型、大小、上传时间等安全元数据，不透出裸存储字段。
+3. `apps/admin-web/src/features/platform-pages/shared/admin-safe-material-preview.tsx`
+   - 材料查看入口由 shared preview 层按 `materialId` 请求 `/api/v1/materials/:materialId/admin`。
+   - 请求时带 `x-admin-session-account-id`，由 API 受控 route 授权后 302 到安全访问地址。
+   - 打开失败只展示安全中文文案，不展示后端原文、权限码或 session。
+4. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-display.tsx`
+   - 残疾证审核详情材料区继续统一走 `AdminSafeMaterialPreview`，页面 TSX 不直接 fetch。
+5. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit.typecheck.ts`
+   - 增强残疾证审核真实接线 guard：列表/详情/日志/通过/驳回继续走真实 adapter；材料入口必须消费 `materialId` 和受控 admin route。
+   - 保留页面不得直连 API、不得展示材料敏感字段、写动作不得 mock 成功的守卫。
+6. `apps/admin-web/src/features/platform-pages/shared/admin-global-ui.typecheck.ts`
+   - 将安全材料组件守卫从“禁用预览壳”升级为“安全元数据 + 受控材料入口”。
+7. `apps/admin-web/src/features/platform-pages/shared/audit-shell-componentization-boundary.typecheck.ts`
+   - 更新审核壳边界 guard，允许 shared preview 层持有受控材料 route，同时继续禁止审核页面 TSX 直连 API 或散写材料敏感字段。
+
+行为保持点：
+
+1. `/audit/disability-certifications` 列表、详情、日志、通过/驳回仍走既有真实 adapter endpoint，不改变查询参数、状态枚举、审核 action payload。
+2. 页面组件不直接 fetch；材料打开请求只在 shared preview 层执行。
+3. 材料区不展示 `fileUrl/objectKey/bucket/signedUrl/secret/internalPath/storageRef`，只展示安全元数据和受控查看入口。
+4. 若 API route 或 safe URL provider 拒绝访问，页面只提示“材料暂时无法打开，请稍后重试”，不伪造预览/下载成功。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：已通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改动运行时代码与 adapter/preview 行为，已重启当前 worktree 3003。
+2. 服务地址：`http://127.0.0.1:3003`，PID `51847`。
+3. 探活：`curl -I http://127.0.0.1:3003/audit/disability-certifications` 返回 HTTP 200。
+
+风险/后续：
+
+1. 当前材料查看依赖 API 受控 route、平台 session header 和 safe URL provider；真实登录态 cookie/header 接入后，可能需要把 `AdminSafeMaterialPreview` 的 session 注入方式从 env header 切到正式 session。
+2. API 侧真实 OSS safe URL provider 与完整 admin material data scope 仍是后续项；本轮不接裸下载、不扩 DTO。
+3. dev fallback 仍需显式 `NEXT_PUBLIC_ADMIN_DISABILITY_AUDIT_DEV_FALLBACK=true`，默认验收路径不静默吞 API 错误。
+
+Git 状态：本轮改动待提交。
 
 ## ADMIN-RBAC-READINESS-CLOSEOUT-01 / ADMIN-RBAC-SAFE-COPY-GUARD-SCOPE-01
 

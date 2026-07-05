@@ -307,6 +307,7 @@ const extractStringLiterals = (source: string) =>
 
 [
   'AdminSafeMaterialPreview',
+  'materialId',
   'materialFileSizeText',
   'identityProofFileSizeText',
   'materialUploadedAt',
@@ -320,12 +321,17 @@ const extractStringLiterals = (source: string) =>
 [
   'export function AdminSafeMaterialPreview',
   'data-safe-material-preview="metadata-only"',
+  'buildAdminMaterialAccessHref',
+  '/api/v1/materials/${encodeURIComponent(materialId)}/admin',
+  '[ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId()',
+  'fetch(materialHref',
+  'window.open(response.url',
   '安全预览待接入',
+  '安全入口已接入',
   '类型、大小、上传时间待同步',
-  '材料摘要已同步，安全预览待接入。',
 ].forEach((requiredToken) => {
   if (!safeMaterialPreviewSource.includes(requiredToken)) {
-    throw new Error(`Safe material preview component must keep disabled metadata-only contract: ${requiredToken}`);
+    throw new Error(`Safe material preview component must keep controlled material access contract: ${requiredToken}`);
   }
 });
 
@@ -477,8 +483,12 @@ if (mappedRow.key !== apiListItem.auditTaskId || mappedRow.status !== 'pending_r
 }
 
 const mappedDetail = mapDetailForDisplay(apiDetail);
-if (mappedDetail.materialFileName !== 'disability-certificate.png' || mappedDetail.materialAccessStatus !== 'pending_api') {
-  throw new Error('Disability certification detail mapper must expose material metadata without exposing URL.');
+if (
+  mappedDetail.materialFileName !== 'disability-certificate.png' ||
+  mappedDetail.materialId !== 'material-1' ||
+  mappedDetail.materialAccessStatus !== 'available'
+) {
+  throw new Error('Disability certification detail mapper must expose material metadata and controlled material id.');
 }
 
 const serializedMappedDetail = JSON.stringify(mappedDetail);
