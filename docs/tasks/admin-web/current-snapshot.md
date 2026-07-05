@@ -11,7 +11,7 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f1ce4-b308-79d0-93c1-93fc57844c6b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | 平台端线索池写操作 403 回归护栏 + 权限入口去误伤复查 |
+| 当前主线 | 平台端 RBAC-P0 页面安全文案全局复查 + lead/action 403 readiness |
 | 已完成参考 | breadcrumb/filter 收口已合入主线 |
 | 待回收 | 真实菜单权限、按钮权限、日志入口权限、数据范围和 403 权限错误契约仍待 API/session 对齐 |
 
@@ -41,7 +41,7 @@
 ## 5. 当前风险 / 待办
 
 1. Facade readiness：`admin-permission-facade.ts` 已登记审核 `AuditReview`、线索 `LeadRead/LeadAssign/LeadFollow`、settings `RoleWrite/OperationLogRead` 的未来消费落点；无 session permissions 时默认保持现状。
-2. 线索池落点：分配/再次分配/跟进/完单继续走 action matrix + facade；页面当前不传 session permissions，按钮可见/可用结果不变。
+2. 全局安全文案：审核中心、线索池、settings 页面 TSX 不得展示权限码、角色名、session 或 raw backend error；合法权限枚举只允许在 facade/policy/guard 层。
 3. 403 对齐：线索分配/跟进/完单 action 错误必须只经 `getSafeLeadPoolActionErrorMessage` 展示；正式 RBAC 后 403 `AUTH_PERMISSION_DENIED` 只能显示安全中文文案。
 4. 未真实消费权限：admin-web 仍不读取运行时 `roles`、`permissions`、`dataScope`；菜单/按钮可见可用结果未改变。
 5. 守卫口径：shared-kernel 权限枚举只允许在 facade/policy/guard 层出现；页面 TSX 不得散写 role/account/permission 判断或 `session.permissions`。
