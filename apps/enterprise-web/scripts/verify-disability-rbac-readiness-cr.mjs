@@ -15,14 +15,18 @@ const files = {
   companyConstants: 'src/features/enterprise-pages/company/company-onboarding-constants.ts',
   companyModel: 'src/features/enterprise-pages/company/company-onboarding-model.ts',
   jobsBoard: 'src/features/enterprise-pages/jobs-management-board.tsx',
+  jobsConfig: 'src/features/enterprise-pages/jobs-management-board.config.tsx',
   jobPublishPage: 'src/features/enterprise-pages/jobs/job-publish-page.tsx',
   jobAuth: 'src/features/enterprise-pages/jobs/job-management-auth.ts',
   applicationsBoard: 'src/features/enterprise-pages/applications-management-board.tsx',
   applicationsConfig: 'src/features/enterprise-pages/applications-management-board.config.tsx',
+  applicationActionRow: 'src/features/enterprise-pages/applications/application-action-row.tsx',
   deliveryActions: 'src/features/enterprise-pages/applications/delivery-actions.ts',
   deliveryMapper: 'src/features/enterprise-pages/applications/delivery-mapper.ts',
   deliveryMock: 'src/features/enterprise-pages/applications/delivery-mock.ts',
   interviewsBoard: 'src/features/enterprise-pages/interviews-management-board.tsx',
+  interviewsConfig: 'src/features/enterprise-pages/interviews/interviews-management-board.config.tsx',
+  interviewActionRow: 'src/features/enterprise-pages/interviews/interview-action-row.tsx',
   interviewActions: 'src/features/enterprise-pages/interviews/interview-actions.ts',
 };
 
@@ -80,9 +84,13 @@ for (const [name, content] of [
   ['company-profile-board.tsx', source.companyBoard],
   ['jobs-management-board.tsx', source.jobsBoard],
   ['job-publish-page.tsx', source.jobPublishPage],
+  ['jobs-management-board.config.tsx', source.jobsConfig],
   ['applications-management-board.tsx', source.applicationsBoard],
   ['applications-management-board.config.tsx', source.applicationsConfig],
+  ['application-action-row.tsx', source.applicationActionRow],
   ['interviews-management-board.tsx', source.interviewsBoard],
+  ['interviews-management-board.config.tsx', source.interviewsConfig],
+  ['interview-action-row.tsx', source.interviewActionRow],
 ]) {
   if (content.includes('fetch(') || content.includes('XMLHttpRequest')) {
     violations.push(`${name} must not directly fetch; use adapter/facade boundaries.`);
@@ -92,14 +100,22 @@ for (const [name, content] of [
 for (const [name, content] of [
   ['jobs-management-board.tsx', source.jobsBoard],
   ['job-publish-page.tsx', source.jobPublishPage],
+  ['jobs-management-board.config.tsx', source.jobsConfig],
   ['applications-management-board.tsx', source.applicationsBoard],
   ['applications-management-board.config.tsx', source.applicationsConfig],
+  ['application-action-row.tsx', source.applicationActionRow],
   ['interviews-management-board.tsx', source.interviewsBoard],
+  ['interviews-management-board.config.tsx', source.interviewsConfig],
+  ['interview-action-row.tsx', source.interviewActionRow],
   ['company-profile-board.tsx', source.companyBoard],
 ]) {
   for (const forbiddenPattern of [
     /session\.account\.role\s*[!=]=/,
     /session\.role\s*[!=]=/,
+    /user\.role\s*[!=]=/,
+    /session\.permissions\.includes\(/,
+    /permissionCode\s*[!=]=/,
+    /EnterprisePermissionCode\.[A-Za-z]+/,
     /role\s*===\s*['"`](hr|admin|管理员|HR)['"`]/i,
     /role\s*!==\s*['"`](hr|admin|管理员|HR)['"`]/i,
   ]) {
@@ -117,10 +133,13 @@ for (const [name, content] of [
   ['job-publish-page.tsx', source.jobPublishPage],
   ['applications-management-board.tsx', source.applicationsBoard],
   ['applications-management-board.config.tsx', source.applicationsConfig],
+  ['application-action-row.tsx', source.applicationActionRow],
   ['delivery-actions.ts', source.deliveryActions],
   ['delivery-mapper.ts', source.deliveryMapper],
   ['delivery-mock.ts', source.deliveryMock],
   ['interviews-management-board.tsx', source.interviewsBoard],
+  ['interviews-management-board.config.tsx', source.interviewsConfig],
+  ['interview-action-row.tsx', source.interviewActionRow],
   ['interview-actions.ts', source.interviewActions],
 ]) {
   const userFacingCopies = collectQuotedCopy(content);
@@ -145,6 +164,52 @@ for (const [name, content] of [
 ]) {
   if (/\/\/.*[\u4e00-\u9fff]|\/\*[\s\S]*?[\u4e00-\u9fff][\s\S]*?\*\//.test(content)) {
     violations.push(`${name} must not keep Chinese implementation comments in certification/RBAC/action boundaries.`);
+  }
+}
+
+for (const requiredToken of [
+  'canRunJobAction(row, \'edit\')',
+  'canRunJobAction(row, \'submit_for_review\')',
+  'canRunJobAction(row, \'publish\')',
+  'canRunJobAction(row, \'unpublish\')',
+  'canRunJobAction(row, \'delete\')',
+  'getDisabledActionTip(row, \'submit_for_review\')',
+]) {
+  if (!source.jobsConfig.includes(requiredToken)) {
+    violations.push(`jobs-management-board.config.tsx must keep job action permission placeholder helper token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  'ApplicationActionRow',
+  'buildApplicationActionRowItems',
+  'delivery.availableActions',
+  'danger: true',
+  'prepareEnterpriseDeliveryAction',
+]) {
+  if (
+    !source.applicationActionRow.includes(requiredToken)
+    && !source.applicationsConfig.includes(requiredToken)
+    && !source.applicationsBoard.includes(requiredToken)
+  ) {
+    violations.push(`applications action RBAC placeholder boundary must keep token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  'InterviewActionRow',
+  'getInterviewActionDescriptors(row.status)',
+  'getInterviewActionExecutionReadiness',
+  'actionDescriptor.disabledReason',
+  'executeEnterpriseInterviewAction',
+]) {
+  if (
+    !source.interviewActionRow.includes(requiredToken)
+    && !source.interviewsConfig.includes(requiredToken)
+    && !source.interviewActions.includes(requiredToken)
+    && !source.interviewsBoard.includes(requiredToken)
+  ) {
+    violations.push(`interviews action RBAC placeholder boundary must keep token "${requiredToken}".`);
   }
 }
 
