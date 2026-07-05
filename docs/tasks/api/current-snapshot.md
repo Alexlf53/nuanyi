@@ -54,8 +54,8 @@
 9. RBAC-P0 route permission registry 已有最小骨架：`apps/api/src/modules/foundation/auth/route-permission-registry.ts` 覆盖 admin 审核中心/线索池/设置页 seam 和 enterprise 职位/简历投递/面试/企业资料/账号设置 seam；`AuthorizationPolicyService` 已由 `AuthModule` 导出。
 10. registry/source guard 已锁住 apps controller 不得散写 raw 权限字符串或 `platform_admin` / `enterprise_admin` / `enterprise_hr` 角色名；缺权限码时先写 handoff，不直接新增 shared-kernel 权限码。
 11. 残疾证审核 review 已接入 `AuthorizationPolicyService.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.review')`；无 `AuditReview` 权限返回结构化 403 `AUTH_PERMISSION_DENIED`，错误 body 不泄露权限码、角色名或 session raw data。现有 header fallback 审核账号仍具备 `AuditReview`，审核验收路径不变。
-12. Header fallback admin session 支持显式 `x-admin-session-role-code`：默认 Auditor；`service_supervisor` 具备 `LeadAssign/LeadFollow`，`service_staff` 具备 `LeadFollow` 但不具备 `LeadAssign`。权限来自 shared-kernel `PLATFORM_ROLE_PERMISSION_PRESETS`，未新增权限码。
-13. 线索池 assign 已接入 `AuthorizationPolicyService.assertRoutePermission(session.requestContext, 'admin.applicationLeads.assign')`；无 `LeadAssign` 权限返回结构化 403 `AUTH_PERMISSION_DENIED`，错误 body 不泄露权限码、角色名或 session raw data。线索 assign 验收需传 `x-admin-session-role-code: service_supervisor`。
+12. Header fallback admin session 支持显式 `x-admin-session-role-code`：默认 `PlatformAdmin`，兼容现有只传 `x-admin-session-account-id` 的平台端/验收调用；`service_supervisor` 具备 `LeadAssign/LeadFollow`，`service_staff` 具备 `LeadFollow` 但不具备 `LeadAssign`。权限来自 shared-kernel `PLATFORM_ROLE_PERMISSION_PRESETS`，未新增权限码。
+13. 线索池 assign 已接入 `AuthorizationPolicyService.assertRoutePermission(session.requestContext, 'admin.applicationLeads.assign')`；默认 dev/test admin header 仍可 assign 成功。无 `LeadAssign` 权限返回结构化 403 `AUTH_PERMISSION_DENIED`，错误 body 不泄露权限码、角色名或 session raw data；负例通过显式低权限角色或 `LimitedAdminSessionAdapter([LeadRead])` 覆盖。
 14. 线索池 `follow/complete` 仍未运行时强鉴权，只保留 registry 候选；下一刀建议接 `admin.applicationLeads.follow` / `admin.applicationLeads.complete`，并沿用 `service_staff/service_supervisor` 映射。
 15. foundation audit-log、真实 OSS 安全 URL、平台审核人材料 data scope 仍是生产化债务。
 16. 简历保存和筛选 query 还缺结构化枚举 4xx 校验，可后续做 `API-ENUM-VALIDATION-01`。

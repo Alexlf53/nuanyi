@@ -119,10 +119,12 @@ function runAdminSessionSeamContract() {
   assert.equal(session.actor.actorType, 'platform_admin');
   assert.equal(session.actor.accountId, 'admin-rbac-1');
   assert.equal(session.actor.userId, undefined);
+  assert.deepEqual(session.roles, [PlatformRoleCode.PlatformAdmin]);
   assert.equal(session.permissions.includes(PlatformPermissionCode.AuditReview), true);
-  assert.equal(session.permissions.includes(PlatformPermissionCode.LeadAssign), false);
+  assert.equal(session.permissions.includes(PlatformPermissionCode.LeadAssign), true);
   assert.equal(session.requestContext.actor.actorId, 'admin-rbac-1');
   assert.equal(session.requestContext.source, 'admin');
+  assert.equal(session.requestContext.permissions.includes(PlatformPermissionCode.LeadAssign), true);
 
   service.assertPermission(session, PlatformPermissionCode.AuditReview);
   service.assertReviewerScope(session, 'admin-rbac-1');
@@ -646,8 +648,13 @@ function runAuthorizationPolicyContract() {
   policy.assertRoutePermission(enterpriseSession.requestContext, 'enterprise.jobs.saveDraft');
   policy.assertRoutePermission(enterpriseSession.requestContext, 'enterprise.applications.inviteInterview');
 
+  const staffSession = new AdminSessionService(new HeaderSessionAdapter()).resolve({
+    accountId: 'admin-rbac-staff',
+    roleCode: PlatformRoleCode.ServiceStaff,
+  });
+
   assert.throws(
-    () => policy.assertRoutePermission(adminSession.requestContext, 'admin.applicationLeads.assign'),
+    () => policy.assertRoutePermission(staffSession.requestContext, 'admin.applicationLeads.assign'),
     (error) => {
       assertAuthErrorShape(error, {
         exception: ForbiddenException,
@@ -782,11 +789,18 @@ function runAdminLeadAssignAuthorizationWiringContract() {
     policy,
   );
   const assigned = allowedAssignService.assign(
-    { accountId: 'admin-rbac-supervisor', roleCode: PlatformRoleCode.ServiceSupervisor },
+    { accountId: 'admin-rbac-default' },
     'lead-demo-1',
     { assignedTo: 'service-staff-1' },
   );
   assert.equal(assigned.assignedTo, 'service-staff-1');
+
+  const assignedBySupervisor = allowedAssignService.assign(
+    { accountId: 'admin-rbac-supervisor', roleCode: PlatformRoleCode.ServiceSupervisor },
+    'lead-demo-2',
+    { assignedTo: 'service-staff-2' },
+  );
+  assert.equal(assignedBySupervisor.assignedTo, 'service-staff-2');
 }
 
 function runSourceBoundaryGuard() {

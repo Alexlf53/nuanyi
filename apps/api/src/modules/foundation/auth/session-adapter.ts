@@ -192,7 +192,7 @@ function resolvePlatformHeaderRole(rawRoleCode: string | undefined): PlatformRol
   const roleCode = rawRoleCode?.trim();
 
   if (!roleCode) {
-    return PlatformRoleCode.Auditor;
+    return PlatformRoleCode.PlatformAdmin;
   }
 
   if (Object.values(PlatformRoleCode).includes(roleCode as PlatformRoleCode)) {
