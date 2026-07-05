@@ -131,6 +131,32 @@ if (
 });
 
 [
+  'messageApi.error(getSafeLeadPoolActionErrorMessage(error))',
+  'const submitAssign = async',
+  'const submitFollowup = async',
+  'const submitComplete = async',
+  'leadPoolApi.assign',
+  'leadPoolApi.followup',
+  'leadPoolApi.complete',
+].forEach((requiredToken) => {
+  if (!sources.leadsPage.includes(requiredToken)) {
+    throw new Error(`Lead pool write actions must keep safe error handling in the page orchestrator: ${requiredToken}`);
+  }
+});
+
+[
+  'messageApi.error(error',
+  'messageApi.error(String(',
+  'messageApi.error(error?.message',
+  'messageApi.error((error',
+  'messageApi.error(raw',
+].forEach((forbiddenToken) => {
+  if (sources.leadsPage.includes(forbiddenToken)) {
+    throw new Error(`Lead pool write actions must not toast raw backend errors: ${forbiddenToken}`);
+  }
+});
+
+[
   ['leads page', sources.leadsPage],
   ['lead action renderer', sources.actionRenderer],
   ['lead action dialogs', sources.actionDialogs],
