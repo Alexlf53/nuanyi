@@ -5,6 +5,7 @@ import {
   PlatformPermissionCode,
   PlatformRoleCode,
   enterpriseAdminPermissions,
+  PLATFORM_ROLE_PERMISSION_PRESETS,
 } from '@nuanyi/shared-kernel';
 import { RequestActor, RequestContext, createRequestContext } from './request-context';
 
@@ -48,10 +49,12 @@ export interface MiniappSessionRecord {
 }
 
 export interface SessionAdapterPort {
-  resolveAdmin(headers: { accountId?: string }): AdminSessionRecord | null;
+  resolveAdmin(headers: { accountId?: string; roleCode?: string }): AdminSessionRecord | null;
   resolveEnterprise(headers: { companyId?: string; accountId?: string }): EnterpriseSessionRecord | null;
   resolveMiniapp(headers: { userId?: string }): MiniappSessionRecord | null;
 }
+
+export const PLATFORM_HEADER_ROLE_PERMISSION_PRESETS = PLATFORM_ROLE_PERMISSION_PRESETS;
 
 export function resolveSessionSourceMode(rawValue: string | undefined = process.env[SESSION_SOURCE_MODE_ENV]): SessionSourceMode {
   const value = rawValue?.trim();
@@ -99,7 +102,7 @@ export function createSessionAdapterForMode(mode: SessionSourceMode = resolveSes
 
 @Injectable()
 export class HeaderSessionAdapter implements SessionAdapterPort {
-  resolveAdmin(headers: { accountId?: string }): AdminSessionRecord | null {
+  resolveAdmin(headers: { accountId?: string; roleCode?: string }): AdminSessionRecord | null {
     const accountId = headers.accountId?.trim();
 
     if (!accountId) {
@@ -111,11 +114,9 @@ export class HeaderSessionAdapter implements SessionAdapterPort {
       actorType: 'platform_admin',
       accountId,
     };
-    const roles = [PlatformRoleCode.Auditor];
-    const permissions = [
-      PlatformPermissionCode.AuditRead,
-      PlatformPermissionCode.AuditReview,
-    ];
+    const role = resolvePlatformHeaderRole(headers.roleCode);
+    const roles = [role];
+    const permissions = [...PLATFORM_HEADER_ROLE_PERMISSION_PRESETS[role]];
 
     return {
       accountId,
@@ -185,6 +186,20 @@ export class HeaderSessionAdapter implements SessionAdapterPort {
       }),
     };
   }
+}
+
+function resolvePlatformHeaderRole(rawRoleCode: string | undefined): PlatformRoleCode {
+  const roleCode = rawRoleCode?.trim();
+
+  if (!roleCode) {
+    return PlatformRoleCode.Auditor;
+  }
+
+  if (Object.values(PlatformRoleCode).includes(roleCode as PlatformRoleCode)) {
+    return roleCode as PlatformRoleCode;
+  }
+
+  return PlatformRoleCode.Auditor;
 }
 
 export class UnconfiguredSessionAdapter implements SessionAdapterPort {

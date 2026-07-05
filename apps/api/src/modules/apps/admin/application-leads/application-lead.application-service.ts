@@ -1,6 +1,8 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { AdminLeadQuery, ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
+import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
+import { AuthorizationPolicyService } from '../../../foundation/auth/authorization-policy';
 import { toAdminLeadDetail, toAdminLeadListItem } from '../../resume-lead.mapper';
 import {
   AdminApplicationLeadDetailDto,
@@ -15,6 +17,10 @@ export class AdminApplicationLeadApplicationService {
   constructor(
     @Inject(ResumeLeadDomainService)
     private readonly domainService: ResumeLeadDomainService,
+    @Inject(AdminSessionService)
+    private readonly adminSessionService: AdminSessionService = new AdminSessionService(),
+    @Inject(AuthorizationPolicyService)
+    private readonly authorizationPolicy: AuthorizationPolicyService = new AuthorizationPolicyService(),
   ) {}
 
   list(
@@ -55,10 +61,12 @@ export class AdminApplicationLeadApplicationService {
   }
 
   assign(
-    scope: { accountId: string | undefined },
+    scope: { accountId: string | undefined; roleCode?: string | undefined },
     leadId: string,
     body: AssignApplicationLeadRequestDto,
   ): AdminApplicationLeadDetailDto {
+    const session = this.adminSessionService.resolve(scope);
+    this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.assign');
     const { lead, application } = this.domainService.assignAdminLead(scope, leadId, body);
 
     return toAdminLeadDetail(lead, application);

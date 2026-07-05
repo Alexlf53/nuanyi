@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import {
   EnterprisePermissionCode,
+  PlatformRoleCode,
   PlatformPermissionCode,
 } from '@nuanyi/shared-kernel';
 import { createAuthHttpException } from '../src/modules/foundation/auth/auth-error-response';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
+import { AdminApplicationLeadApplicationService } from '../src/modules/apps/admin/application-leads/application-lead.application-service';
 import { AdminDisabilityCertificationApplicationService } from '../src/modules/apps/admin/disability-certifications/disability-certification.application-service';
 import {
   AuthorizationPolicyService,
@@ -42,6 +44,7 @@ import {
 import { DisabilityCertificationRepository } from '../src/modules/domain/disability-certification/disability-certification.repository';
 import { DisabilityCertificationMaterialAccessLookup } from '../src/modules/domain/disability-certification/disability-certification.material-access-lookup';
 import { DisabilityCertificationDomainService } from '../src/modules/domain/disability-certification/disability-certification.domain-service';
+import { ResumeLeadDomainService } from '../src/modules/domain/applications/resume-lead.domain-service';
 import { readWorkspaceFile } from './support/resume-lead-test-support';
 import { listTypeScriptFiles, readWorkspaceDirectory } from './support/source-test-support';
 
@@ -117,6 +120,7 @@ function runAdminSessionSeamContract() {
   assert.equal(session.actor.accountId, 'admin-rbac-1');
   assert.equal(session.actor.userId, undefined);
   assert.equal(session.permissions.includes(PlatformPermissionCode.AuditReview), true);
+  assert.equal(session.permissions.includes(PlatformPermissionCode.LeadAssign), false);
   assert.equal(session.requestContext.actor.actorId, 'admin-rbac-1');
   assert.equal(session.requestContext.source, 'admin');
 
@@ -147,6 +151,24 @@ function runAdminSessionSeamContract() {
       return true;
     },
   );
+
+  const supervisorSession = service.resolve({
+    accountId: 'admin-rbac-supervisor',
+    roleCode: PlatformRoleCode.ServiceSupervisor,
+  });
+  assert.deepEqual(supervisorSession.roles, [PlatformRoleCode.ServiceSupervisor]);
+  assert.equal(supervisorSession.permissions.includes(PlatformPermissionCode.LeadAssign), true);
+  assert.equal(supervisorSession.permissions.includes(PlatformPermissionCode.LeadFollow), true);
+  assert.equal(supervisorSession.permissions.includes(PlatformPermissionCode.AuditReview), false);
+  assert.equal(supervisorSession.requestContext.permissions.includes(PlatformPermissionCode.LeadAssign), true);
+
+  const staffSession = service.resolve({
+    accountId: 'admin-rbac-staff',
+    roleCode: PlatformRoleCode.ServiceStaff,
+  });
+  assert.deepEqual(staffSession.roles, [PlatformRoleCode.ServiceStaff]);
+  assert.equal(staffSession.permissions.includes(PlatformPermissionCode.LeadFollow), true);
+  assert.equal(staffSession.permissions.includes(PlatformPermissionCode.LeadAssign), false);
 }
 
 function runEnterpriseSessionSeamContract() {
@@ -715,6 +737,58 @@ async function runAdminWriteAuthorizationWiringContract() {
   );
 }
 
+function runAdminLeadAssignAuthorizationWiringContract() {
+  const policy = new AuthorizationPolicyService();
+  const deniedAssignService = new AdminApplicationLeadApplicationService(
+    new ResumeLeadDomainService(),
+    new AdminSessionService(new LimitedAdminSessionAdapter([PlatformPermissionCode.LeadRead])),
+    policy,
+  );
+
+  assert.throws(
+    () =>
+      deniedAssignService.assign(
+        { accountId: 'admin-rbac-no-assign' },
+        'lead-demo-1',
+        { assignedTo: 'service-staff-1' },
+      ),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: ForbiddenException,
+        code: 'AUTH_PERMISSION_DENIED',
+        message: '没有操作权限',
+      });
+      const text = JSON.stringify((error as ForbiddenException).getResponse());
+
+      for (const forbidden of [
+        PlatformPermissionCode.LeadAssign,
+        'service_supervisor',
+        'service_staff',
+        'platform_admin',
+        'roles',
+        'permissions',
+        'session',
+      ]) {
+        assert.equal(text.includes(forbidden), false, `permission denied response must not leak ${forbidden}`);
+      }
+
+      return true;
+    },
+  );
+
+  const allowedAssignService = new AdminApplicationLeadApplicationService(
+    new ResumeLeadDomainService(),
+    new AdminSessionService(),
+    policy,
+  );
+  const assigned = allowedAssignService.assign(
+    { accountId: 'admin-rbac-supervisor', roleCode: PlatformRoleCode.ServiceSupervisor },
+    'lead-demo-1',
+    { assignedTo: 'service-staff-1' },
+  );
+  assert.equal(assigned.assignedTo, 'service-staff-1');
+}
+
 function runSourceBoundaryGuard() {
   const miniappServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/miniapp/disability-certification/disability-certification.application-service.ts',
@@ -736,10 +810,13 @@ function runSourceBoundaryGuard() {
   const disabilityCertificationApplicationServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/admin/disability-certifications/disability-certification.application-service.ts',
   );
+  const adminLeadApplicationServiceSource = readWorkspaceFile(
+    'apps/api/src/modules/apps/admin/application-leads/application-lead.application-service.ts',
+  );
+  const sessionAdapterSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/session-adapter.ts');
   const adminServiceSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/admin-session.service.ts');
   const enterpriseSessionSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/enterprise-session.service.ts');
   const miniappSessionSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/miniapp-session.service.ts');
-  const sessionAdapterSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/session-adapter.ts');
   const authorizationPolicySource = readWorkspaceFile('apps/api/src/modules/foundation/auth/authorization-policy.ts');
   const routeRegistrySource = readWorkspaceFile('apps/api/src/modules/foundation/auth/route-permission-registry.ts');
 
@@ -821,6 +898,22 @@ function runSourceBoundaryGuard() {
     'Admin disability certification review should not bypass the route permission registry with direct permission checks',
   );
   assert.equal(
+    adminLeadApplicationServiceSource.includes('AuthorizationPolicyService') &&
+      adminLeadApplicationServiceSource.includes("'admin.applicationLeads.assign'"),
+    true,
+    'Admin lead assign should use the RBAC route permission registry seam',
+  );
+  assert.equal(
+    adminLeadApplicationServiceSource.includes('assertPermission('),
+    false,
+    'Admin lead assign must not bypass the route permission registry with direct permission checks',
+  );
+  assert.equal(
+    sessionAdapterSource.includes('PLATFORM_HEADER_ROLE_PERMISSION_PRESETS'),
+    true,
+    'Header session adapter should expose explicit dev/test platform role permission mapping',
+  );
+  assert.equal(
     sessionAdapterSource.includes('HeaderSessionAdapter'),
     true,
     'Foundation auth should keep dev/test header fallback explicit in the adapter seam',
@@ -882,6 +975,7 @@ async function main() {
   runRoutePermissionRegistryContract();
   runAuthorizationPolicyContract();
   await runAdminWriteAuthorizationWiringContract();
+  runAdminLeadAssignAuthorizationWiringContract();
   runSourceBoundaryGuard();
   runPermissionMappingGuard();
   console.log('rbac session seam contract passed');

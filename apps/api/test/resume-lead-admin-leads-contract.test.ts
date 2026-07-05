@@ -52,7 +52,7 @@ import {
   ResumeLeadPrismaWriteRepositoryPort,
   ResumeLeadPrismaWriteRepository,
 } from '../src/modules/domain/applications/resume-lead.prisma-write-repository';
-import { ApplicationStatus, DeliveryLeadStatus, InterviewStatus } from '@nuanyi/shared-kernel';
+import { ApplicationStatus, DeliveryLeadStatus, InterviewStatus, PlatformRoleCode } from '@nuanyi/shared-kernel';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 
 import {
@@ -119,7 +119,7 @@ async function runAdminApplicationLeadsContract() {
 function runAdminLeadStateMachineContract() {
   const domain = createDomain();
   const service = new AdminApplicationLeadApplicationService(domain);
-  const scope = { accountId: 'admin-demo-1' };
+  const scope = { accountId: 'admin-demo-1', roleCode: PlatformRoleCode.ServiceSupervisor };
 
   const assigned = service.assign(scope, 'lead-demo-1', { assignedTo: 'service-staff-1' });
   assert.equal(assigned.leadStatus, 'pending_follow');

@@ -13,9 +13,96 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0 admin 写操作强鉴权最小接入 |
-| 当前任务 | API-RBAC-P0-ADMIN-WRITE-AUTHZ-01 / API-RBAC-P0-AUTH-ERROR-SHAPE-01 |
-| 任务状态 | 残疾证审核 review 已接入 route permission policy；授权错误 shape 已锁定；线索动作保持 registry 候选不改运行时 |
+| 当前主线 | RBAC-P0 线索池 assign 强鉴权最小接入 |
+| 当前任务 | API-RBAC-P0-LEAD-SESSION-MAPPING-01 / API-RBAC-P0-LEAD-ASSIGN-AUTHZ-01 / API-RBAC-P0-AUTH-ERROR-SHAPE-02 |
+| 任务状态 | Header fallback 已补平台客服/运营角色权限映射；线索 assign 已接入 route permission policy；follow/complete 暂留候选 |
+
+## 本轮交接：RBAC-P0 线索池 assign 强鉴权最小接入（2026-07-05）
+
+### 公共底座判断
+
+本轮涉及平台角色权限映射与线索池写操作授权，属于公共底座权限模型接入。继续复用 shared-kernel 现有 `PlatformRoleCode`、`PlatformPermissionCode` 与 `PLATFORM_ROLE_PERMISSION_PRESETS`，没有新增权限码、DTO、状态、Prisma schema/migration 或三端页面；不接真实 RBAC/session，不做全量强鉴权。
+
+### 任务 1：Header fallback / session adapter 权限映射
+
+完成情况：
+
+- `HeaderSessionAdapter.resolveAdmin()` 增加可选 `roleCode` 输入，来自 dev/test header `x-admin-session-role-code`。
+- 默认未传 `roleCode` 时仍是 `PlatformRoleCode.Auditor`，保留审核验收路径。
+- 显式 `service_supervisor` 使用 shared-kernel `PLATFORM_ROLE_PERMISSION_PRESETS[ServiceSupervisor]`，具备 `LeadAssign` / `LeadFollow` 等线索池权限。
+- 显式 `service_staff` 使用 shared-kernel `PLATFORM_ROLE_PERMISSION_PRESETS[ServiceStaff]`，具备 `LeadFollow`，不具备 `LeadAssign`。
+- 非法/未知 `roleCode` 回退 Auditor，不新增错误 shape，不扩大前端调用契约。
+
+### 任务 2：线索池 assign 最小强鉴权样本
+
+完成情况：
+
+- 只选择 `POST /api/v1/admin/application-leads/:leadId/assign` 接入强鉴权。
+- `AdminApplicationLeadApplicationService.assign()` 现在：
+  - 通过 `AdminSessionService.resolve(scope)` 解析 admin session。
+  - 调用 `AuthorizationPolicyService.assertRoutePermission(session.requestContext, 'admin.applicationLeads.assign')`。
+  - 再进入原 `ResumeLeadDomainService.assignAdminLead()` 状态流。
+- `AdminApplicationLeadController.assign()` 透传 `x-admin-session-role-code` 到 session seam；list/detail/follow/complete 未改。
+- `follow/complete` 仍只保留在 registry 候选，不一口气接强拦截。
+
+运行时影响：
+
+- 默认未传 `x-admin-session-role-code` 的 admin header 仍是 Auditor，不具备 `LeadAssign`；调用 assign 会返回 403。
+- 线索池 assign 验收需使用 `x-admin-session-role-code: service_supervisor` 或后续真实 session 中具备 `LeadAssign` 的平台角色。
+
+### 任务 3：授权错误 shape / source guard 扩展
+
+完成情况：
+
+- `rbac-session-seam-contract` 覆盖：
+  - 默认 Auditor 没有 `LeadAssign`。
+  - `service_supervisor` 具备 `LeadAssign/LeadFollow`，不具备 `AuditReview`。
+  - `service_staff` 具备 `LeadFollow`，不具备 `LeadAssign`。
+  - 无 `LeadAssign` 权限调用 assign 返回 403 `AUTH_PERMISSION_DENIED`。
+  - 错误 body 不泄露权限码、角色名、`roles`、`permissions` 或 session raw data。
+- `disability-certification-production-guard` 增加 source guard：
+  - assign 必须走 `AuthorizationPolicyService` 和 `'admin.applicationLeads.assign'`。
+  - assign 不得回退到直接 `assertPermission()` 或散写权限字符串。
+  - controller 必须透传 `x-admin-session-role-code` 进入 session seam。
+
+### 本轮改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/foundation/auth/session-adapter.ts` | Header fallback admin session 支持显式平台角色 header，权限来自 shared-kernel 预设。 |
+| `apps/api/src/modules/apps/admin/application-leads/application-lead.application-service.ts` | assign 接入 `AuthorizationPolicyService.assertRoutePermission()`；follow/complete 不变。 |
+| `apps/api/src/modules/apps/admin/application-leads/application-lead.controller.ts` | assign 透传 `x-admin-session-role-code`。 |
+| `apps/api/test/rbac-session-seam-contract.test.ts` | 覆盖平台角色权限映射、assign 403 shape、assign 成功路径。 |
+| `apps/api/test/resume-lead-admin-leads-contract.test.ts` | 线索池状态机 contract 显式使用 `service_supervisor` 角色，锁住验收 header seam。 |
+| `apps/api/test/disability-certification-production-guard.test.ts` | 增加 assign/source guard。 |
+| `docs/tasks/api/task-handoff.md` / `docs/tasks/api/current-snapshot.md` | 更新本轮行为变化、验证和后续 follow/complete 接入边界。 |
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+接口 smoke（当前 worktree 临时启动 `PORT=4313`）：
+
+- `GET http://127.0.0.1:4313/api/v1/health` HTTP 200。
+- `POST http://127.0.0.1:4313/api/v1/admin/application-leads/lead-demo-1/assign`，仅 `x-admin-session-account-id: admin-rbac-auditor`，HTTP 403 `AUTH_PERMISSION_DENIED`。
+- `POST http://127.0.0.1:4313/api/v1/admin/application-leads/lead-demo-1/assign`，`x-admin-session-account-id: admin-rbac-supervisor` + `x-admin-session-role-code: service_supervisor`，HTTP 201。
+- 临时 4313 服务验证后已停止。
+
+### 风险与服务状态
+
+- 本轮有运行时行为变化：线索池 assign 现在需要具备 `LeadAssign`；dev/test header fallback 通过 `x-admin-session-role-code: service_supervisor` 表达该权限。
+- 默认 Auditor header 调 assign 返回 403 是预期；审核中心路径仍沿用默认 Auditor。
+- follow/complete 仍未运行时强鉴权，下一刀建议接 `admin.applicationLeads.follow` / `admin.applicationLeads.complete`，并继续使用 `service_staff/service_supervisor` 权限映射。
+- 本轮改 API runtime，合入后建议重启 API 3001 并检查 `/api/v1/health`、线索 assign smoke。
 
 ## 本轮交接：RBAC-P0 Admin 写操作强鉴权最小接入（2026-07-05）
 
