@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端 RBAC-P0 权限消费 facade 草案落点 |
 | 当前任务 | ADMIN-RBAC-PERMISSION-FACADE-01 / ADMIN-AUDIT-PERMISSION-ADAPTER-BOUNDARY-01 |
-| 任务状态 | 已完成代码、handoff、验证和 3003 重启探活，待提交 |
+| 任务状态 | 已提交 `e9f36df`，worktree clean，等待老梁合入 main |
 | 当前风险 | 不新增权限码、不改按钮行为；真实 session permissions、菜单/按钮映射和数据范围仍等待 API/session 契约 |
 
 ## ADMIN-RBAC-PERMISSION-FACADE-01 / ADMIN-AUDIT-PERMISSION-ADAPTER-BOUNDARY-01
@@ -81,7 +81,7 @@ git diff --check
 1. 本轮不接真实 session permissions，不做菜单/按钮权限过滤。
 2. 正式 RBAC 接入仍等待 API/session 返回 `roles`、`permissions`、`dataScope`、菜单/按钮 mapping 和后端 403 错误口径。
 
-Git 状态：本轮改动验证通过，待提交。
+Git 状态：分支 clean，已提交 `e9f36df`，不 push，等待合入主线。
 
 ## ADMIN-RBAC-PAGE-GAP-COMPACT-01 / ADMIN-AUDIT-RBAC-SMOKE-GUARD-01
 
