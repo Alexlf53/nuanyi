@@ -15,7 +15,7 @@
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 企业端 RBAC-P0 前 no-op facade / 动作 helper 命名收口 |
 | 当前任务 | no-op facade 落点收口 / 职位简历面试 helper 命名统一 / source guard 去误伤 |
-| 任务状态 | 已完成；只做 source guard 和交接摘要，等待老梁验收 |
+| 任务状态 | 已完成；新增 no-op runtime facade 并更新 source guard/交接摘要，默认透传现有动作可用性，等待老梁验收 |
 
 ## 2026-07-05 企业端 RBAC-P0 前 no-op facade / 动作 helper 命名收口
 
