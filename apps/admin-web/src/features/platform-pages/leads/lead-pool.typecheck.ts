@@ -873,6 +873,35 @@ if (leadsPageSource.includes('messageApi.error(error') || leadsPageSource.includ
   throw new Error('Lead pool action error toast must not expose raw error details.');
 }
 
+[
+  'messageApi.error(getSafeLeadPoolActionErrorMessage(error))',
+  'const submitAssign = async',
+  'const submitFollowup = async',
+  'const submitComplete = async',
+  'leadPoolApi.assign',
+  'leadPoolApi.followup',
+  'leadPoolApi.complete',
+].forEach((requiredToken) => {
+  if (!leadsPageSource.includes(requiredToken)) {
+    throw new Error(`Lead pool write actions must stay behind the safe action error adapter: ${requiredToken}`);
+  }
+});
+
+[
+  'messageApi.error(error?.message',
+  'messageApi.error((error',
+  'messageApi.error(raw',
+  'permissionCode',
+  'PermissionCode',
+  'roleName',
+  'session.permissions',
+  'permissions.includes',
+].forEach((forbiddenToken) => {
+  if (leadsPageSource.includes(forbiddenToken)) {
+    throw new Error(`Lead pool page must not expose RBAC internals or raw backend details: ${forbiddenToken}`);
+  }
+});
+
 if (getSafeLeadPoolActionErrorMessage(new LeadPoolApiError('server raw url token', 500)) !== '操作失败，请稍后重试') {
   throw new Error('Lead pool action errors must use a safe generic message.');
 }
