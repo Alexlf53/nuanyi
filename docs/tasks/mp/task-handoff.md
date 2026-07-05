@@ -9,10 +9,10 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`test/mp-certification-final-smoke-copy-20260705`。
-- 当前任务：小程序残疾证认证验收快照 final smoke；用户可见文案禁词二次清扫；预览目录与 handoff 一致性记录。
-- 当前状态：已完成；已增强用户可见文案 guard，扫描候选用户可见文本中 `权限码/RBAC/session/adapter/objectKey/storageRef/signedUrl/后台/审核人/内部字段/mock/fallback` 等不可见词；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、`git diff --check` 已通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-05 13:43:48 CST`。
+- 当前分支：`test/mp-certification-debt-snapshot-20260705`。
+- 当前任务：小程序残疾证认证模块收尾债务登记压缩；认证/投递前置 source guard 去误伤复查；预览目录快照一致性记录。
+- 当前状态：已完成；已复查新增禁词 guard 只扫描候选用户可见文本，避开脚本说明、import 路径、模板事件表达式和内部状态名；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、`git diff --check` 已通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-05 13:50:29 CST`。
 
 ## 当前边界
 
@@ -27,6 +27,83 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序认证债务快照 / guard 去误伤复查
+
+更新日期：2026-07-05
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `test/mp-certification-debt-snapshot-20260705`，完成：
+
+1. 压缩 `docs/tasks/mp/current-snapshot.md` 与 handoff 顶部当前事实，不搬历史。
+2. 复查认证/投递前置用户可见文案禁词 guard，确认不会误伤脚本说明、变量名、测试文案。
+3. 重建 `apps/mp/dist/build/mp-weixin`，记录生成时间并保持 handoff/current-snapshot 一致。
+
+边界：
+
+1. 只改 `apps/mp` 和 `docs/tasks/mp/*`。
+2. 不改运行时代码和 UI 行为，不改 API/shared-kernel/企业端/平台端。
+3. 不接真实上传，不提交空材料，不伪造上传成功、提交成功或认证成功。
+
+### 2. 实际改动
+
+1. `docs/tasks/mp/current-snapshot.md`
+   - 当前事实压缩为：认证、我的入口、投递前置资料准备区验收 guard 已覆盖；本轮只复查 guard 误伤边界并压缩交接快照。
+   - 剩余债务收敛为三项：真实材料上传、安全材料访问 provider、认证重新提交契约。
+2. `docs/tasks/mp/task-handoff.md`
+   - 顶部短快照同步为本轮当前事实。
+   - 本轮摘要记录 guard 复查结论和验证待回填。
+3. Source guard 复查
+   - `verify-miniapp-accessibility-empty-state-source.ts` 当前只扫描 Vue 模板文本节点和 TS/Vue 脚本中的中文用户文案字符串。
+   - 已避开脚本说明、import 路径、模板事件表达式和内部状态名；继续保留 `权限码/RBAC/session/adapter/objectKey/storageRef/signedUrl/后台/审核人/内部字段/mock/fallback` 的用户可见文案拦截。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-05 13:50:29 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+无。
+```
+
+非阻断后续：
+
+1. P2：真实材料上传。
+2. P2：安全材料访问 provider。
+3. P2：认证重新提交契约。
 
 ## 小程序认证验收快照 / 文案禁词 final smoke
 
