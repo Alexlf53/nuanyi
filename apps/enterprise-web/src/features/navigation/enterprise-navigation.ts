@@ -35,9 +35,15 @@ export const enterpriseNavigationItems: EnterpriseNavigationItem[] = [
     requiredPermission: EnterprisePermissionCode.DashboardView,
   },
   {
-    label: '企业认证',
-    href: '/company',
-    requiredPermission: EnterprisePermissionCode.CompanyView,
+    label: '企业资料',
+    key: '/company-management',
+    children: [
+      {
+        label: '企业认证',
+        href: '/company',
+        requiredPermission: EnterprisePermissionCode.CompanyView,
+      },
+    ],
   },
   {
     label: '职位管理',
@@ -49,16 +55,22 @@ export const enterpriseNavigationItems: EnterpriseNavigationItem[] = [
         requiredPermission: EnterprisePermissionCode.JobView,
       },
       {
-        label: '职位简历',
+        label: '收到的简历',
         href: '/applications',
         requiredPermission: EnterprisePermissionCode.ApplicationView,
       },
     ],
   },
   {
-    label: '面试邀请',
-    href: '/interviews',
-    requiredPermission: EnterprisePermissionCode.InterviewView,
+    label: '面试管理',
+    key: '/interview-management',
+    children: [
+      {
+        label: '面试邀请',
+        href: '/interviews',
+        requiredPermission: EnterprisePermissionCode.InterviewView,
+      },
+    ],
   },
   {
     label: '账号与管理',

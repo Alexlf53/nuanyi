@@ -13,9 +13,126 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端发布职位认证准入修复 |
-| 当前任务 | 修复“企业发布职位需要先完成认证”拦截失效 |
-| 任务状态 | 已完成；已将职位发布准入改为读取企业认证资料 adapter，等待老梁验收 |
+| 当前主线 | 企业端 breadcrumb / 搜索区 / 发布认证链路收口 |
+| 当前任务 | breadcrumb 漏网页复查 / 搜索区响应式收尾 / 认证发布链路 smoke 复查 |
+| 任务状态 | 已完成；本轮为上一刀后的补漏守卫小修，等待老梁验收 |
+
+## 2026-07-05 企业端 breadcrumb 漏网页复查 / 搜索区响应式收尾 / 认证发布链路 smoke 复查
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的连续小分支 `fix/enterprise-breadcrumb-search-auth-smoke-closeout-20260705` 上完成本轮 3 个小任务。只改 `apps/enterprise-web`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+任务 1：breadcrumb 全局漏网页复查：
+
+1. 复查当前企业端没有独立的简历详情/面试详情路由；两者均为 `/applications`、`/interviews` 页面内 Drawer，不应新增页面级 breadcrumb。
+2. 增强 `verify-clickable-breadcrumb-title-cleanup.mjs`：
+   - 锁住 `/jobs/new`、`/jobs/[jobId]/edit` 继续使用 `activeHref="/jobs"` + `pageTitle="发布职位|编辑职位"`，路径为 `职位管理 / 职位列表 / 发布职位|编辑职位`。
+   - 锁住 `/applications`、`/interviews`、`/settings/accounts`、`/settings/roles` 不用 pageTitle 覆盖列表页 breadcrumb。
+   - 锁住简历详情/面试详情仍是 Drawer，不在详情组件里散写 breadcrumb/pageTitle。
+   - 补导航单测覆盖编辑页与账号设置页 breadcrumb。
+
+任务 2：列表搜索区响应式收尾：
+
+1. 复查 `/jobs`、`/applications`、`/interviews` 继续使用 `EnterpriseSearchCard` 和统一 `.enterprise-filter-grid`。
+2. 增强 `verify-responsive-filter-job-status.mjs`：
+   - 要求查询/重置按钮继续进入 `ENTERPRISE_FILTER_ACTIONS_CLASS_NAME` 统一 grid action item。
+   - 要求核心业务页所有筛选条件继续进入 `ENTERPRISE_FILTER_ITEM_CLASS_NAME` 等宽 grid。
+   - 面试页即使条件不足 3 个，也必须保持统一栅格规则，不单页硬改宽度。
+
+任务 3：认证拦截与职位发布链路 smoke 复查：
+
+1. 复查发布入口、直达发布/编辑页、保存草稿/提交审核链路都继续使用 `resolveEnterpriseJobCertificationGate`，认证未通过统一提示 `请先完成企业认证`。
+2. 增强 `verify-final-acceptance-smoke.mjs`：
+   - 锁住列表入口不通过时不跳 `/jobs/new`。
+   - 锁住直达发布页保存/提交前仍二次校验认证 gate。
+   - 保留地址选择弹窗、薪资面议/月数禁用、简历动作与面试动作 smoke 守卫。
+3. 状态彩点、不合适危险按钮、发布按钮与 tab 同行等验收点未改运行时逻辑，继续由既有 guard 覆盖。
+
+验证：
+
+1. `node ./scripts/verify-clickable-breadcrumb-title-cleanup.mjs`：通过。
+2. `node ./scripts/verify-responsive-filter-job-status.mjs`：通过。
+3. `node ./scripts/verify-final-acceptance-smoke.mjs`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+5. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+6. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+7. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source guard、导航单测和文档，未改运行时代码、样式、路由、adapter、构建配置或代理配置。
+2. 当前 worktree enterprise-web 服务保持运行：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`26687`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+3. 本轮完成前重新探活：
+   - `http://127.0.0.1:3102/company`：HTTP 200
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/jobs/new`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+
+风险和下一步：
+
+1. 本轮不改共享状态/DTO/权限语义，不改变发布职位 payload、认证状态机、简历/面试状态机。
+2. 上一刀 `dc6bc13 fix(enterprise-web): close breadcrumb and search layout guards` 仍未合入本地 `main`；本轮分支基于该连续验收基线补漏，需老梁合入时一并处理依赖顺序。
+
+## 2026-07-05 企业端 breadcrumb 全局统一收口 / 搜索区全局自适应复查
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `fix/enterprise-breadcrumb-search-global-closeout-20260705` 上完成本轮两项小任务，只改 `apps/enterprise-web`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+任务 1：breadcrumb 全局统一收口：
+
+1. 统一核心业务页 breadcrumb 来源到 `enterprise-navigation.ts`，继续由 `EnterpriseShell` 渲染可点击 breadcrumb，页面不散写路径。
+2. 核心路径：
+   - `/company`：`企业资料 / 企业认证`，`企业资料` 点击回 `/company` 默认子页。
+   - `/jobs`：`职位管理 / 职位列表`。
+   - `/jobs/new`：`职位管理 / 职位列表 / 发布职位`，`职位列表` 点击回 `/jobs`。
+   - `/jobs/[jobId]/edit`：`职位管理 / 职位列表 / 编辑职位`，`职位列表` 点击回 `/jobs`。
+   - `/applications`：`职位管理 / 收到的简历`，文案从旧 `职位简历` 收口为验收口径 `收到的简历`。
+   - `/interviews`：`面试管理 / 面试邀请`，`面试管理` 点击回 `/interviews` 默认子页。
+3. `EnterpriseShell` 继续只保留 breadcrumb 和 sr-only h1；未恢复可见重复页面大标题。
+4. 更新 `verify-clickable-breadcrumb-title-cleanup.mjs` 和导航单测，锁住核心路径和父级可点击规则。
+
+任务 2：搜索区全局自适应复查：
+
+1. 复查 `/jobs`、`/applications`、`/interviews`：三页继续使用统一 `EnterpriseSearchCard`、`ENTERPRISE_FILTER_ITEM_CLASS_NAME`、`ENTERPRISE_FILTER_ACTIONS_CLASS_NAME`。
+2. 复查 CSS：`.enterprise-filter-grid` 继续桌面 `repeat(3, minmax(0, 1fr))`，中屏 2 列，小屏 1 列；`.enterprise-filter-item-wide` 不跨列，避免同类条件宽窄不一。
+3. 查询/重置按钮继续使用统一 actions 槽，桌面右对齐、中小屏自然换行。
+4. 状态彩点与危险操作按钮样式未改业务逻辑，相关 guard 继续覆盖 `ApplicationActionRow` danger、状态颜色映射、固定操作列。
+5. 增强 `verify-responsive-filter-job-status.mjs`，防止核心筛选页重新引入 page-local grid span。
+
+验证：
+
+1. `node ./scripts/verify-clickable-breadcrumb-title-cleanup.mjs`：通过。
+2. `node ./scripts/verify-responsive-filter-job-status.mjs`：通过。
+3. `node ./scripts/verify-search-card-adoption.mjs`：通过。
+4. `node ./scripts/verify-final-health-gate.mjs`：通过。
+5. `node ./scripts/verify-final-acceptance-smoke.mjs`：通过。
+6. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+7. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+8. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+9. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改运行时导航配置，已重启当前 worktree enterprise-web。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`26687`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+3. 探活结果：
+   - `http://127.0.0.1:3102/company`：HTTP 200
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/jobs/new`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+
+风险和下一步：
+
+1. 本轮只改企业端导航展示配置和 source guard，不改共享状态/DTO/权限语义。
+2. `/company` 与 `/interviews` 当前只有一个子页，父级点击默认落到该子页；如未来新增子页，只需扩展统一导航配置。
 
 ## 2026-07-03 修复“企业发布职位需要先完成认证”拦截失效
 

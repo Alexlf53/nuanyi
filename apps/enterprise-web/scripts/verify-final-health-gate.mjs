@@ -65,8 +65,10 @@ if (!source.packageJson.includes('verify-final-health-gate.mjs')) {
 for (const requiredToken of [
   '职位管理',
   '职位列表',
-  '职位简历',
+  '收到的简历',
+  '面试管理',
   '面试邀请',
+  '企业资料',
   '企业认证',
   '账号与管理',
   '账号列表',

@@ -13,7 +13,12 @@ const files = {
   publishPage: 'src/features/enterprise-pages/jobs/job-publish-page.tsx',
   interviewsBoard: 'src/features/enterprise-pages/interviews-management-board.tsx',
   rolesBoard: 'src/features/enterprise-pages/roles-management-board.tsx',
+  applicationsBoard: 'src/features/enterprise-pages/applications-management-board.tsx',
   companyPage: 'src/app/company/page.tsx',
+  applicationsPage: 'src/app/applications/page.tsx',
+  interviewsPage: 'src/app/interviews/page.tsx',
+  settingsAccountsPage: 'src/app/settings/accounts/page.tsx',
+  settingsRolesPage: 'src/app/settings/roles/page.tsx',
   jobsNewPage: 'src/app/jobs/new/page.tsx',
   jobsEditPage: 'src/app/jobs/[jobId]/edit/page.tsx',
 };
@@ -30,9 +35,13 @@ const violations = [];
 for (const requiredToken of [
   'export function getActiveNavigationLeafItem',
   'export function buildEnterpriseBreadcrumbItems',
+  '企业资料',
+  '企业认证',
   '职位管理',
   '职位列表',
-  '职位简历',
+  '收到的简历',
+  '面试管理',
+  '面试邀请',
   'currentPageMatchesLeaf',
   "{ key: activeItem.key, label: activeItem.label, href: activeItem.href }",
 ]) {
@@ -73,6 +82,10 @@ if (source.interviewsBoard.includes('breadcrumb={')) {
   violations.push('interviews-management-board.tsx must not pass breadcrumb props after shell breadcrumb standardization.');
 }
 
+if (source.applicationsBoard.includes('breadcrumb={')) {
+  violations.push('applications-management-board.tsx must not pass breadcrumb props after shell breadcrumb standardization.');
+}
+
 if (source.accountsBoard.includes('breadcrumb={')) {
   violations.push('accounts-management-board.tsx must not pass breadcrumb props after shell breadcrumb standardization.');
 }
@@ -99,6 +112,46 @@ if (!source.jobsBoard.includes('<h1 className="sr-only">职位列表</h1>')) {
 
 if (!source.companyPage.includes('pageTitle="企业认证"')) {
   violations.push('company/page.tsx must align the breadcrumb title to "企业认证".');
+}
+
+for (const [name, content, activeHref] of [
+  ['applications/page.tsx', source.applicationsPage, 'activeHref="/applications"'],
+  ['interviews/page.tsx', source.interviewsPage, 'activeHref="/interviews"'],
+  ['settings/accounts/page.tsx', source.settingsAccountsPage, 'activeHref="/settings/accounts"'],
+  ['settings/roles/page.tsx', source.settingsRolesPage, 'activeHref="/settings/roles"'],
+]) {
+  if (!content.includes(activeHref)) {
+    violations.push(`${name} must keep shell breadcrumb active href token "${activeHref}".`);
+  }
+  if (content.includes('pageTitle=')) {
+    violations.push(`${name} must not override list breadcrumb pageTitle unless it is a real child page.`);
+  }
+}
+
+for (const [name, content, title] of [
+  ['applications-management-board.tsx', source.applicationsBoard, '简历详情'],
+  ['interviews-management-board.tsx', source.interviewsBoard, '面试详情'],
+]) {
+  if (!content.includes('<Drawer') || !content.includes(title)) {
+    violations.push(`${name} must keep ${title} as an in-page Drawer, not a separate breadcrumb page.`);
+  }
+  if (content.includes('<Breadcrumb') || content.includes('pageTitle=')) {
+    violations.push(`${name} detail Drawer must not own breadcrumb/pageTitle after shell standardization.`);
+  }
+}
+
+for (const [name, tokens] of [
+  ['/company breadcrumb', ['企业资料', '企业认证']],
+  ['/applications breadcrumb', ['职位管理', '收到的简历']],
+  ['/interviews breadcrumb', ['面试管理', '面试邀请']],
+  ['/settings/accounts breadcrumb', ['账号与管理', '账号列表']],
+  ['/settings/roles breadcrumb', ['账号与管理', '角色列表']],
+]) {
+  for (const token of tokens) {
+    if (!source.navigation.includes(token)) {
+      violations.push(`${name} must include navigation token "${token}".`);
+    }
+  }
 }
 
 for (const requiredToken of [

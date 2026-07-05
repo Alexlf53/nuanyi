@@ -104,6 +104,39 @@ for (const [name, content] of [
   if (!content.includes('ENTERPRISE_FILTER_ACTIONS_CLASS_NAME')) {
     violations.push(`${name} must use ENTERPRISE_FILTER_ACTIONS_CLASS_NAME.`);
   }
+  if (!content.includes('ENTERPRISE_FILTER_ITEM_CLASS_NAME')) {
+    violations.push(`${name} must use ENTERPRISE_FILTER_ITEM_CLASS_NAME for equal-width filter controls.`);
+  }
+  if (content.includes('gridColumn:') || content.includes('span 2')) {
+    violations.push(`${name} must not reintroduce page-local filter widths or wide grid spans.`);
+  }
+  if (!content.includes('<div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>')) {
+    violations.push(`${name} must keep query/reset buttons inside the shared filter action grid item.`);
+  }
+}
+
+for (const [name, content] of [
+  ['jobs-management-board.config.tsx', source.jobsConfig],
+  ['applications-management-board.config.tsx', source.applicationsConfig],
+  ['interviews-management-board.config.tsx', source.interviewsConfig],
+]) {
+  if (!content.includes('EnterpriseSearchCard')) {
+    violations.push(`${name} must keep core business page filters inside EnterpriseSearchCard.`);
+  }
+}
+
+for (const [name, content, minimumFilterItems] of [
+  ['jobs-management-board.config.tsx', source.jobsConfig, 4],
+  ['applications-management-board.config.tsx', source.applicationsConfig, 5],
+  ['interviews-management-board.config.tsx', source.interviewsConfig, 3],
+]) {
+  const filterItemCount = (content.match(/ENTERPRISE_FILTER_ITEM_CLASS_NAME/g) ?? []).length;
+  if (filterItemCount < minimumFilterItems) {
+    violations.push(`${name} must keep every filter control in the shared equal-width grid, even when fewer than 3 conditions are visible.`);
+  }
+  if (!content.includes('joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)')) {
+    violations.push(`${name} must keep keyword filters using the shared item token; wide token must not create a wider desktop column.`);
+  }
 }
 
 for (const requiredToken of [
