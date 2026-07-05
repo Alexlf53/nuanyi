@@ -13,9 +13,49 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 RBAC no-op facade 最终收敛 / guard 可维护性收口 |
-| 当前任务 | facade 最终复查 / guard 内部小整理 / handoff snapshot 瘦身 |
+| 当前主线 | 企业端 RBAC readiness 可验收清单 / guard 薄化复查 |
+| 当前任务 | RBAC readiness 清单 / guard helper 分组 / handoff snapshot 瘦身 |
 | 任务状态 | 已完成；仅整理 source guard 和交接摘要，未改 runtime，等待老梁验收 |
+
+## 2026-07-05 企业端 RBAC readiness 可验收清单 / guard 薄化复查
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `refactor/enterprise-rbac-readiness-checklist-20260705` 上完成本轮 3 个连续任务。只改 `apps/enterprise-web/scripts`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 runtime 页面逻辑、API/shared-kernel/平台端/小程序。
+
+任务 1：RBAC readiness 可验收清单：
+
+1. 职位动作：`/jobs` 继续通过 `resolveEnterpriseJobActionPermission` 读取 `availableActions`，等待真实 session/action permission 口径接入。
+2. 简历动作：`/applications` 继续通过 `resolveEnterpriseApplicationActionPermission` 透传 `DeliveryActionState.enabled/reason`，等待真实动作写接口和 session permissions。
+3. 面试动作：`/interviews` 继续通过 `resolveEnterpriseInterviewActionPermission` 透传 `InterviewActionDescriptor.disabled/disabledReason`，等待真实动作写接口和 session permissions。
+4. settings 账号/角色动作：`/settings/accounts`、`/settings/roles` 继续通过 `resolveEnterpriseSettingsActionPermission`，当前默认 `enabled: true`，等待真实账号/角色权限字段。
+5. 本轮不接真实 session permissions，不改变按钮可见/可用结果，不改状态机和 payload。
+
+任务 2：guard 薄化复查：
+
+1. `verify-disability-rbac-readiness-cr.mjs` 抽出 `requireTokensInContent`，收拢菜单/路由/facade/认证 gate/职位 action token 的重复检查。
+2. settings 按钮仍由统一合同检查 link、danger、fixed 操作列和 facade `.enabled` 调用；不依赖整行字符串。
+3. guard 继续允许导航/路由合法消费 shared-kernel 权限配置，禁止业务页面按钮散写角色名、权限字符串、`session.permissions.includes(...)`，不扫描 handoff/current-snapshot，不误伤展示字段、mock 数据或文档说明。
+
+任务 3：验证与服务判断：
+
+1. 顶部摘要更新为当前事实：本轮只做 guard/docs readiness 清单和 guard helper 分组。
+2. 剩余缺口继续控制为 4 条：`permissions`、`dataScope`、动作级 `availableActions/disabledReason`、认证/公司上下文可信来源。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改企业端 source guard 和文档，未改运行时代码、路由、样式、adapter、构建配置或代理配置。
+2. 按 handoff 协议判断无需重启 3102；当前分支没有新的页面运行态需要探活。
+
+风险和下一步：
+
+1. 本轮不新增权限码、不接真实 session permissions、不改 shared-kernel、不改变 UI/业务行为。
+2. RBAC-P0 可按当前 readiness 清单阶段收尾；正式接入时只在 facade/helper 内消费后端/session 字段，不把权限判断散回页面。
 
 ## 2026-07-05 企业端 RBAC no-op facade 最终收敛 / guard 可维护性收口
 
