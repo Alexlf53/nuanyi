@@ -1,0 +1,121 @@
+import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS,
+  canUseLeadActionPermission,
+} from '../shared/admin-permission-facade';
+
+const projectRoot = process.cwd();
+const sourceFiles = {
+  permissionFacade: 'src/features/platform-pages/shared/admin-permission-facade.ts',
+  leadsPage: 'src/features/platform-pages/leads/leads-page.tsx',
+  actionRenderer: 'src/features/platform-pages/leads/lead-pool-action-renderer.tsx',
+  leadMeta: 'src/features/platform-pages/leads/lead-pool-meta.ts',
+  actionDialogs: 'src/features/platform-pages/leads/lead-pool-action-dialogs.tsx',
+} as const;
+
+const sources = Object.fromEntries(
+  Object.entries(sourceFiles).map(([key, file]) => [key, readFileSync(join(projectRoot, file), 'utf8')]),
+) as Record<keyof typeof sourceFiles, string>;
+
+if (ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS.assign !== PlatformPermissionCode.LeadAssign) {
+  throw new Error('Lead assign action must reuse shared-kernel LeadAssign permission.');
+}
+
+if (ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS.reassign !== PlatformPermissionCode.LeadAssign) {
+  throw new Error('Lead reassign action must reuse shared-kernel LeadAssign permission.');
+}
+
+if (ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS.followup !== PlatformPermissionCode.LeadFollow) {
+  throw new Error('Lead followup action must reuse shared-kernel LeadFollow permission.');
+}
+
+if (ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS.complete !== PlatformPermissionCode.LeadFollow) {
+  throw new Error('Lead complete action must reuse shared-kernel LeadFollow permission until a dedicated complete permission exists.');
+}
+
+if (ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS.view !== PlatformPermissionCode.LeadRead) {
+  throw new Error('Lead view action must reuse shared-kernel LeadRead permission.');
+}
+
+[
+  ['assign default', canUseLeadActionPermission('assign')],
+  ['reassign default', canUseLeadActionPermission('reassign')],
+  ['followup default', canUseLeadActionPermission('followup')],
+  ['complete default', canUseLeadActionPermission('complete')],
+  ['view default', canUseLeadActionPermission('view')],
+].forEach(([label, allowed]) => {
+  if (!allowed) {
+    throw new Error(`${label} must keep current behavior when session permissions are absent.`);
+  }
+});
+
+[
+  ['assign denied by follow-only', canUseLeadActionPermission('assign', { permissions: [PlatformPermissionCode.LeadFollow] })],
+  ['complete denied by assign-only', canUseLeadActionPermission('complete', { permissions: [PlatformPermissionCode.LeadAssign] })],
+  ['view denied by assign-only', canUseLeadActionPermission('view', { permissions: [PlatformPermissionCode.LeadAssign] })],
+].forEach(([label, allowed]) => {
+  if (allowed) {
+    throw new Error(`${label} must be controlled by the shared lead permission facade when permissions exist.`);
+  }
+});
+
+[
+  'ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS',
+  'PlatformPermissionCode.LeadAssign',
+  'PlatformPermissionCode.LeadFollow',
+  'PlatformPermissionCode.LeadRead',
+  'canUseLeadActionPermission',
+].forEach((requiredToken) => {
+  if (!sources.permissionFacade.includes(requiredToken)) {
+    throw new Error(`Lead RBAC readiness must stay in permission facade: ${requiredToken}`);
+  }
+});
+
+[
+  'canUseLeadActionPermission(action, permissionSession)',
+  'permissionSession?: AdminPermissionSession | null',
+  'leadPoolActionMatrix[row.leadStatus].filter',
+  'AdminTableActionButton',
+].forEach((requiredToken) => {
+  if (!sources.actionRenderer.includes(requiredToken)) {
+    throw new Error(`Lead action renderer must keep action permission entrypoint without changing page behavior: ${requiredToken}`);
+  }
+});
+
+[
+  "assign' | 'reassign' | 'followup' | 'complete' | 'view'",
+  'leadPoolActionMatrix',
+  "pending_assignment: ['assign', 'view']",
+  "pending_follow: ['reassign', 'followup', 'view']",
+  "following: ['followup', 'complete', 'view']",
+  "completed: ['view']",
+].forEach((requiredToken) => {
+  if (!sources.leadMeta.includes(requiredToken)) {
+    throw new Error(`Lead action business-state matrix must stay in lead-pool-meta: ${requiredToken}`);
+  }
+});
+
+[
+  ['leads page', sources.leadsPage],
+  ['lead action renderer', sources.actionRenderer],
+  ['lead action dialogs', sources.actionDialogs],
+].forEach(([label, source]) => {
+  [
+    'PlatformPermissionCode',
+    'hasPlatformPermission',
+    'permissions.includes',
+    'session.permissions',
+    'permissionCode',
+    'PermissionCode',
+    'roleName',
+    'adminRole',
+    'accountName',
+    'currentUserRole',
+  ].forEach((forbiddenToken) => {
+    if ((source as string).includes(forbiddenToken)) {
+      throw new Error(`${label} must not inline lead RBAC checks before session contract lands: ${forbiddenToken}`);
+    }
+  });
+});

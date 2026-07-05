@@ -3,6 +3,10 @@
 import { leadPoolActionMatrix } from './lead-pool-api';
 import type { LeadPoolDetail, LeadPoolRow } from './lead-pool-api';
 import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
+import {
+  canUseLeadActionPermission,
+  type AdminPermissionSession,
+} from '../shared/admin-permission-facade';
 
 type LeadPoolActionRendererProps = {
   row: LeadPoolRow | LeadPoolDetail;
@@ -11,6 +15,7 @@ type LeadPoolActionRendererProps = {
   onAssign: (row: LeadPoolRow | LeadPoolDetail) => void;
   onFollowup: (row: LeadPoolRow | LeadPoolDetail) => void;
   onComplete: (row: LeadPoolRow | LeadPoolDetail) => void;
+  permissionSession?: AdminPermissionSession | null;
 };
 
 export function LeadPoolActionRenderer({
@@ -20,10 +25,13 @@ export function LeadPoolActionRenderer({
   onAssign,
   onFollowup,
   onComplete,
+  permissionSession,
 }: LeadPoolActionRendererProps) {
   return (
     <AdminTableActionRow>
-      {leadPoolActionMatrix[row.leadStatus].map((action) => {
+      {leadPoolActionMatrix[row.leadStatus].filter((action) =>
+        canUseLeadActionPermission(action, permissionSession),
+      ).map((action) => {
         if (action === 'view') {
           return (
             <AdminTableActionButton key="view" onClick={() => onView(row)}>

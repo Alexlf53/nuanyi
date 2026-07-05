@@ -13,10 +13,78 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端 RBAC-P0 facade 使用面复查 + settings 权限落点 guard |
-| 当前任务 | ADMIN-RBAC-FACADE-SCOPE-GUARD-01 / ADMIN-SETTINGS-PERMISSION-GUARD-01 |
-| 任务状态 | 已提交 `1edc224`，worktree clean，等待老梁合入 main |
-| 当前风险 | 不新增权限码、不改 UI 行为；settings/configs 写权限码、真实 session permissions、菜单/按钮映射和数据范围仍等待 API/session 契约 |
+| 当前主线 | 平台端 RBAC-P0 facade readiness 盘点 + 线索池权限落点 guard |
+| 当前任务 | ADMIN-RBAC-FACADE-READINESS-01 / ADMIN-LEAD-POOL-PERMISSION-GUARD-01 |
+| 任务状态 | 已完成代码、guard、handoff、验证和 3003 重启探活，待提交 |
+| 当前风险 | 不新增权限码、不改 UI 行为；真实 session permissions、菜单/按钮映射、数据范围、settings/configs 写权限码仍等待 API/session 契约 |
+
+## ADMIN-RBAC-FACADE-READINESS-01 / ADMIN-LEAD-POOL-PERMISSION-GUARD-01
+
+任务：平台端 RBAC facade 接入 readiness 盘点、线索池操作按钮权限落点 source guard、handoff 顶部短快照更新。本轮只改 `apps/admin-web` 与平台端 handoff/current snapshot，不新增权限码、不改 shared-kernel、不改变菜单、按钮、页面可见/可用结果。
+
+本轮 readiness 盘点：
+
+1. 审核中心：企业入驻、职位发布、残疾证审核通过/驳回按钮已走各自 policy，再预留 `PlatformPermissionCode.AuditReview` facade 入口。
+2. 线索池：分配/再次分配走 `LeadAssign`，跟进/完单走 `LeadFollow`，查看走 `LeadRead`；当前无 session permissions 时默认保持现状。
+3. Settings：`/settings/roles` 预留 `RoleWrite`，`/settings/logs` 预留 `OperationLogRead`，`/settings/configs` 暂无 shared-kernel 写权限码，只登记缺口。
+4. 未真实消费权限：当前 admin-web 不读取运行时 `roles`、`permissions`、`dataScope`，不硬造 mock session。
+5. 守卫口径：shared-kernel 权限枚举只允许在 facade/policy/guard 层出现；页面 TSX 不得散写角色名、账号名、权限字符串、`permissions.includes` 或 `session.permissions`。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-permission-facade.ts`
+   - 新增 `ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS`。
+   - 新增 `canUseLeadActionPermission(action, session?)`，默认无 session permissions 时放行，保持当前验收行为。
+   - 线索 `assign/reassign` 复用 `LeadAssign`，`followup/complete` 复用 `LeadFollow`，`view` 复用 `LeadRead`。
+2. `apps/admin-web/src/features/platform-pages/leads/lead-pool-action-renderer.tsx`
+   - 接入可选 `permissionSession` 和 `canUseLeadActionPermission`。
+   - 保留 `leadPoolActionMatrix[row.leadStatus]` 作为业务状态门禁；页面当前不传 session，按钮行为不变。
+3. `apps/admin-web/src/features/platform-pages/leads/lead-pool-rbac-readiness.typecheck.ts`
+   - 新增线索池 RBAC readiness source guard。
+   - 覆盖分配、再次分配、跟进、完单、查看入口。
+   - 禁止线索池页面/renderer/dialogs 散写角色名、权限字符串、`permissions.includes`、`session.permissions`。
+4. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
+   - 补充 renderer 必须保留 permission facade 入口的守卫。
+5. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部 RBAC-P0 当前事实压缩为 5 条以内。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮接入默认放行的 facade/helper、source/typecheck guard 和文档；页面不传 session permissions，不改变运行时可见/可用结果。
+2. 已重启当前 worktree admin-web 服务到 3003。
+3. 服务地址：`http://127.0.0.1:3003`。
+4. 服务 PID：`81397`。
+5. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+6. `/dashboard` HTTP 200：通过。
+7. `/leads` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/audit/job-postings` HTTP 200：通过。
+10. `/audit/disability-certifications` HTTP 200：通过。
+11. `/settings/configs` HTTP 200：通过。
+
+风险/后续：
+
+1. `/settings/configs` 暂无 shared-kernel 写权限码，本轮不新增。
+2. 线索完单如需独立权限码，需要公共底座/API 后续明确；当前暂复用 `LeadFollow`。
+3. 正式 RBAC 接入仍等待 API/session 返回 `roles`、`permissions`、`dataScope`、菜单/按钮 mapping 和后端 403 错误口径。
+
+Git 状态：本轮改动验证通过，待提交。
 
 ## ADMIN-RBAC-FACADE-SCOPE-GUARD-01 / ADMIN-SETTINGS-PERMISSION-GUARD-01
 
