@@ -9,10 +9,10 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`test/mp-certification-final-readiness-copy-20260705`。
-- 当前任务：认证 readiness 最终防线复查；用户可见文案工程词清理 guard；handoff/current-snapshot 与预览验证。
-- 当前状态：已完成；已补 source guard，将 `shared-kernel/API 契约/接口契约` 纳入用户可见禁词扫描，继续锁住材料 raw storage 字段和伪成功态不进入认证页、我的页认证入口、投递前置资料准备、消息入口；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、`git diff --check` 已通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-05 14:42:58 CST`。
+- 当前分支：`docs/mp-certification-readiness-checklist-20260705`。
+- 当前任务：认证 readiness 可验收清单；guard 误伤与文案扫描收口；handoff/current-snapshot 与预览验证。
+- 当前状态：已完成；已盘点 current 读取/四态展示/我的页入口/投递前置入口/安全材料摘要为已接能力，材料上传、下载/预览、重新提交仍为 readiness/guard；相关 guard 复查无误伤；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、`git diff --check` 已通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-05 14:53:26 CST`。
 
 ## 当前边界
 
@@ -27,6 +27,100 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 certification readiness checklist
+
+更新日期：2026-07-05
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `docs/mp-certification-readiness-checklist-20260705`，完成：
+
+1. 盘点残疾人认证已接能力和仍为 readiness/guard 的能力。
+2. 复查新增工程词禁用是否只扫用户可见文案，不误伤 import、类型或脚本说明。
+3. 保持 `current-snapshot.md` 5 条以内，并重建微信预览产物。
+
+边界：
+
+1. 只改 `apps/mp` 和 `docs/tasks/mp/*`。
+2. 不改运行时代码和 UI 行为，不改 API/shared-kernel/企业端/平台端。
+3. 不接真实上传、下载或预览，不提交空材料，不伪造上传成功、提交成功、重新提交成功或认证成功。
+
+### 2. 认证 readiness 清单
+
+已接小程序能力：
+
+1. current 读取：认证页通过 certification adapter 读取 current，页面不直连 API。
+2. 四态展示：`not_submitted/platform_pending/approved/rejected` 由 mapper/shared contract 状态映射到求职者可见 view model。
+3. 我的页入口：通过 profile adapter/facade 合并认证状态，失败时降级为进入认证页查看。
+4. 投递前置入口：资料准备项通过 navigation facade 进入认证页，不散写页面路径。
+5. 安全材料摘要：材料展示只经 upload adapter seam 映射为文件名、大小、上传时间等安全摘要。
+
+仍为 readiness/guard 的能力：
+
+1. 材料上传：未接真实上传，不调用 `uni.uploadFile`，不拼上传 URL，不提交空材料。
+2. 下载/预览：未接安全材料访问 provider，不展示或直用 `fileUrl/signedUrl/bucket/objectKey/storageRef/internalPath`。
+3. 重新提交：仅保留 rejected 状态 readiness 文案；需 API/shared-kernel 明确 `canResubmit`、材料要求、重提后状态与错误码后再接。
+4. 用户文案边界：用户可见文本不得出现权限码、RBAC、session、adapter、objectKey、storageRef、signedUrl、后台、审核人、内部字段、mock、fallback、shared-kernel、API 契约等工程词。
+
+### 3. 实际改动
+
+1. `docs/tasks/mp/current-snapshot.md`
+   - 保持 5 条以内，写入当前已接能力、readiness 能力、验收边界和剩余债务。
+2. `docs/tasks/mp/task-handoff.md`
+   - 顶部短快照同步为本轮当前事实。
+   - 新增本轮认证 readiness 清单和 guard 误伤复查结论。
+3. Guard 误伤复查
+   - `verify-miniapp-accessibility-empty-state-source.ts` 已通过；扫描范围为 Vue 模板文本和脚本中的用户可见中文文案，并过滤 import 路径和 scoped 包名。
+   - `verify-miniapp-disability-cert-entry-source.ts`、`verify-miniapp-coverage-source.ts` 已通过；继续锁住材料 raw storage 字段和伪成功态。
+   - 本轮没有发现真实用户文案命中工程词禁用，因此未改页面 UI。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-05 14:53:26 CST
+```
+
+### 5. 风险和后续
+
+P0/P1 阻断：
+
+```text
+无。
+```
+
+非阻断后续：
+
+1. P2：真实材料上传。
+2. P2：安全材料访问 provider。
+3. P2：认证重新提交契约：需 API/shared-kernel 明确 `canResubmit`、重新提交所需材料/字段、重提后状态与错误码。
 
 ## 小程序 certification final readiness / copy guard
 
