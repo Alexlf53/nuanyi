@@ -108,9 +108,6 @@
 - `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
 - `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
 - `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
-
-待本轮收尾继续执行：
-
 - `pnpm --filter @nuanyi/api test`
 - `pnpm --filter @nuanyi/api typecheck`
 - `pnpm --filter @nuanyi/api lint`
