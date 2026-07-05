@@ -14,6 +14,7 @@ defineProps<{
 <style scoped lang="scss">
 .status-badge {
   display: inline-flex;
+  max-width: 100%;
   min-height: 40rpx;
   align-items: center;
   border-radius: var(--ny-radius-control);
@@ -21,6 +22,9 @@ defineProps<{
   font-size: var(--ny-font-tag-size);
   font-weight: 700;
   line-height: var(--ny-font-tag-line);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .status-badge--info {

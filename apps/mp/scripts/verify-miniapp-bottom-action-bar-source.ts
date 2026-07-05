@@ -14,6 +14,10 @@ const resumeEditSource = readSource('src/pages/resume/edit.vue');
 const jobDetailSource = readSource('src/pages/jobs/detail.vue');
 const applicationCheckSource = readSource('src/pages/applications/check.vue');
 const certificationPageSource = readSource('src/pages/certification/disability.vue');
+const certificationMaterialStatePanelSource = readSource('src/components/certification/CertificationMaterialStatePanel.vue');
+const certificationProgressPanelSource = readSource('src/components/certification/CertificationProgressPanel.vue');
+const certificationStatusHeroSource = readSource('src/components/certification/CertificationStatusHero.vue');
+const statusBadgeSource = readSource('src/components/StatusBadge.vue');
 
 const migratedPageSource = [resumeEditSource, jobDetailSource, applicationCheckSource, certificationPageSource].join('\n');
 
@@ -41,6 +45,12 @@ assert.match(certificationPageSource, /import BottomActionBar from ['"]@\/compon
 assert.match(certificationPageSource, /<BottomActionBar[\s\S]*aria-label="残疾人认证操作"[\s\S]*:primary-disabled="view\.actionDisabled"/, 'certification page must render shared fixed action bar');
 assert.match(certificationPageSource, /calc\(160rpx \+ env\(safe-area-inset-bottom\)\)/, 'certification page must reserve enough bottom padding for shared action bar');
 assert.match(certificationPageSource, /calc\(176rpx \+ env\(safe-area-inset-bottom\)\)/, 'certification large-text mode must reserve bottom padding for shared action bar');
+assert.match(certificationPageSource, /ny-large-text[\s\S]*calc\(176rpx \+ env\(safe-area-inset-bottom\)\)/, 'certification large-text mode must reserve bottom safe space for fixed actions');
+assert.match(certificationMaterialStatePanelSource, /overflow-wrap:\s*anywhere[\s\S]*word-break:\s*break-word/, 'certification material state long text must wrap instead of squeezing in large text mode');
+assert.match(certificationMaterialStatePanelSource, /:global\(\.ny-large-text\.disability-cert-page\) \.certification-material-state__action[\s\S]*min-height:\s*80rpx/, 'certification material action must keep large-text touch height');
+assert.match(certificationProgressPanelSource, /white-space:\s*normal[\s\S]*:global\(\.ny-large-text\.disability-cert-page\) \.certification-progress-panel__state-action[\s\S]*min-height:\s*80rpx/, 'certification progress actions must wrap and keep large-text touch height');
+assert.match(certificationStatusHeroSource, /certification-status-hero__head[\s\S]*flex-wrap:\s*wrap/, 'certification status hero must allow badge row wrapping');
+assert.match(statusBadgeSource, /max-width:\s*100%[\s\S]*white-space:\s*normal[\s\S]*word-break:\s*break-word/, 'status badge must wrap long labels in large text mode');
 
 assert.doesNotMatch(migratedPageSource, /resume-edit-page__actions|resume-edit-page__save|job-detail__footer|application-check__actions/, 'migrated pages must not keep page-local fixed bottom action classes');
 assert.doesNotMatch(migratedPageSource, /position:\s*fixed[\s\S]*bottom:\s*0/, 'migrated pages must not own fixed bottom action positioning after BottomActionBar adoption');

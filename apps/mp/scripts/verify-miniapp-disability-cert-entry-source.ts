@@ -102,6 +102,13 @@ const certificationMaterialDisplaySources = [
   safeMaterialPreviewSource,
   certificationMaterialStatePanelSource
 ].join('\n');
+const certificationEntrySurfaces = [
+  profilePageSource,
+  profileCertificationEntrySource,
+  applicationCheckSource,
+  jobFlowFixtureSource,
+  messageFixtureSource
+].join('\n');
 
 assert.match(profileFixtureSource, /认证资料待完善/, 'profile must keep disability certification as user-facing pending entry copy');
 assert.match(profileFixtureSource, /用于后续投递前置校验和平台材料核验/, 'profile entry must explain candidate-side certification value');
@@ -112,6 +119,9 @@ assert.match(messageFixtureSource, /暂不展示审核进度/, 'message fixture 
 assert.match(messageFixtureSource, /type: ['"]disabilityCertification['"]/, 'message fixture must reuse the pending certification page');
 assert.match(pagesJsonSource, /pages\/certification\/disability/, 'miniapp must register the pending disability certification page');
 assert.match(navigationSource, /case ['"]disabilityCertification['"][\s\S]*pages\/certification\/disability/, 'navigation facade must own disability certification route mapping');
+assert.match(applicationCheckSource, /资料准备[\s\S]*data\.items[\s\S]*handleCheckItemAction\(item\)/, 'application precheck page must render the preparation section from adapter data');
+assert.match(applicationCheckSource, /function handleCheckItemAction\(item: ApplicationCheckItem\)[\s\S]*runMockNavigation\(item\.mockAction\)/, 'application precheck certification entry must dispatch fixture navigation targets through facade');
+assert.doesNotMatch(certificationEntrySurfaces, /pages\/certification\/disability|uni\.navigateTo\(\{\s*url:\s*['"]\/pages\/certification\/disability['"]/, 'profile, precheck, and message certification entry surfaces must not hardcode certification page paths outside navigation facade');
 assert.match(disabilityCertificationAdapterSource, /loadDisabilityCertificationView[\s\S]*submitDisabilityCertification/, 'disability certification adapter must expose read and submit seams');
 assert.match(disabilityCertificationAdapterSource, /fetchMiniappDisabilityCertification[\s\S]*submitMiniappDisabilityCertification/, 'disability certification adapter must delegate API seams');
 assert.match(disabilityCertificationAdapterSource, /hasSubmittableDisabilityCertificationMaterials[\s\S]*createDisabilityCertificationSubmitUnavailableResult/, 'submit facade must delegate material readiness to upload seam before posting');
