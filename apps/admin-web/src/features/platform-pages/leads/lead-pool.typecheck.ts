@@ -130,6 +130,7 @@ const leadPoolRuntimeSources = {
       '跟进',
       '继续跟进',
       '完单',
+      'canUseLeadActionPermission(action, permissionSession)',
     ],
   },
   {

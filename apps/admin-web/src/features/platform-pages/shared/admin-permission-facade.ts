@@ -23,6 +23,23 @@ export function canUseAuditReviewPermission(session?: AdminPermissionSession | n
   return hasPlatformPermission(session, PlatformPermissionCode.AuditReview);
 }
 
+export type AdminLeadActionPermissionKey = 'assign' | 'reassign' | 'followup' | 'complete' | 'view';
+
+export const ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS = {
+  assign: PlatformPermissionCode.LeadAssign,
+  reassign: PlatformPermissionCode.LeadAssign,
+  followup: PlatformPermissionCode.LeadFollow,
+  complete: PlatformPermissionCode.LeadFollow,
+  view: PlatformPermissionCode.LeadRead,
+} as const satisfies Record<AdminLeadActionPermissionKey, PlatformPermissionCode>;
+
+export function canUseLeadActionPermission(
+  action: AdminLeadActionPermissionKey,
+  session?: AdminPermissionSession | null,
+) {
+  return hasPlatformPermission(session, ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS[action]);
+}
+
 export const ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS = {
   roles: {
     route: '/settings/roles',
