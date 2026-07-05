@@ -74,6 +74,8 @@ const clickableParentBreadcrumbRoutes = [
   '/audit/company-onboarding',
   '/audit/job-postings',
   '/audit/disability-certifications',
+  '/leads/company-onboarding',
+  '/leads/disability-registration',
   '/settings/logs',
   '/settings/configs',
 ] as const;
@@ -112,6 +114,18 @@ Object.entries(expectedBreadcrumbChains).forEach(([route, expectedChain]) => {
 
   if (actualChain.length < 2) {
     throw new Error(`Admin route must not collapse section/page breadcrumb into one segment: ${route}`);
+  }
+});
+
+[
+  '/leads/company-onboarding',
+  '/leads/disability-registration',
+  '/leads',
+].forEach((route) => {
+  const parentBreadcrumb = adminRouteMeta[route as keyof typeof expectedBreadcrumbChains].breadcrumb[0];
+
+  if (parentBreadcrumb.path !== '/leads') {
+    throw new Error(`Lead breadcrumb parent must use the lead section entry route: ${route}`);
   }
 });
 

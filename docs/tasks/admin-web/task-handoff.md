@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-03 18:16 CST
+更新日期：2026-07-05 12:35 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,9 +13,80 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端审核通过二次确认统一修复 |
-| 当前任务 | ADMIN-COMPANY-ONBOARDING-APPROVE-CONFIRM-01 |
-| 任务状态 | 已提交 `1b14b92`，worktree clean，等待老梁合入 main |
+| 当前主线 | 平台端审核中心 breadcrumb 与搜索区收口 |
+| 当前任务 | ADMIN-ADMIN-BREADCRUMB-FILTER-POLISH-01 |
+| 任务状态 | 已完成代码、guard、验证和 3003 重启探活，待提交 |
+
+## ADMIN-ADMIN-BREADCRUMB-FILTER-POLISH-01
+
+任务：平台端审核中心 breadcrumb 统一收口，并复查审核/线索相关搜索区 3 条件一行、自适应宽度、按钮布局和间距。
+
+本轮改动：
+
+1. Breadcrumb 收口：
+   - `apps/admin-web/src/features/admin-shell.tsx`：线索管理相关页面的 breadcrumb 父级统一指向 `/leads`，避免从企业入驻线索、残障注册线索、简历匹配线索点击父级时跳到错误的子页面。
+   - 审核中心继续使用统一 route matrix；企业入驻审核详情保持 `审核中心 / 企业入驻审核 / 审核详情` 三段路径，父级可点击返回审核中心和审核列表。
+   - 继续不渲染重复页面大标题，页面只保留全局 breadcrumb。
+2. 搜索区收口：
+   - `apps/admin-web/src/app/globals.css`：企业入驻审核和线索池筛选项统一到 `clamp(220px, 30vw, 420px)` / `max-width: 480px`，保留 flex wrap，宽屏约 3 条件一行，中小屏自然换行。
+   - 查询/重置按钮继续使用统一右侧 action 区，小屏回到左侧自然换行。
+   - 不改查询参数、业务状态、DTO、权限或接口调用。
+3. Guard：
+   - `apps/admin-web/src/features/admin-shell-breadcrumb.typecheck.ts`
+   - `apps/admin-web/src/features/admin-shell.route-matrix.typecheck.ts`
+   - `apps/admin-web/src/features/platform-pages/shared/admin-global-ui.typecheck.ts`
+   - `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
+   - 守住审核/线索 breadcrumb 完整路径、父级可点击、线索父级回 `/leads`，以及搜索区不得回退到页面级窄宽度规则。
+
+覆盖页面：
+
+1. `/audit/company-onboarding`
+2. `/audit/company-onboarding/:auditTaskId`
+3. `/audit/job-postings`
+4. `/audit/disability-certifications`
+5. `/leads`
+6. `/leads/company-onboarding`
+7. `/leads/disability-registration`
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了平台端运行时样式和 breadcrumb，已重启当前 worktree admin-web 服务并探活。
+2. 服务地址：`http://127.0.0.1:3003`。
+3. 服务 PID：`22020`。
+4. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+5. 服务保持运行，不能停止。
+6. `/dashboard` HTTP 200：通过。
+7. `/audit/company-onboarding` HTTP 200：通过。
+8. `/audit/job-postings` HTTP 200：通过。
+9. `/audit/disability-certifications` HTTP 200：通过。
+10. `/leads` HTTP 200：通过。
+11. `/leads/company-onboarding` HTTP 200：通过。
+12. `/leads/disability-registration` HTTP 200：通过。
+13. `/settings/configs` HTTP 200：通过。
+
+风险/说明：
+
+1. 本轮只做平台端 breadcrumb 和搜索区响应式规则收口，不改 API、shared-kernel、企业端、小程序。
+2. 审核列表页当前业务层级是 `审核中心 / 具体审核页`；只有独立详情路由补第三段 `审核详情`，不额外虚构“列表页”层级。
+3. 搜索区只统一布局规则，不改筛选字段和查询 payload。
+
+Git 状态：本轮改动待提交。
 
 ## ADMIN-COMPANY-ONBOARDING-APPROVE-CONFIRM-01
 
