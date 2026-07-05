@@ -58,8 +58,9 @@ export class AdminApplicationLeadController {
   complete(
     @Param('leadId') leadId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Headers('x-admin-session-role-code') roleCode: string | undefined,
     @Body() body: CompleteApplicationLeadRequestDto,
   ): ApiResponseDto<AdminApplicationLeadDetailDto> {
-    return ok(this.applicationService.complete({ accountId }, leadId, body));
+    return ok(this.applicationService.complete({ accountId, roleCode }, leadId, body));
   }
 }
