@@ -117,6 +117,23 @@ const certificationEntrySurfaces = [
   jobFlowFixtureSource,
   messageFixtureSource
 ].join('\n');
+const resubmitReadinessRuntimeSources = [
+  disabilityCertificationPageSource,
+  certificationStatusHeroSource,
+  certificationProgressPanelSource,
+  certificationCapabilityGapsSource,
+  certificationMaterialStatePanelSource,
+  safeMaterialPreviewSource,
+  profilePageSource,
+  profileCertificationEntrySource,
+  applicationCheckSource
+].join('\n');
+const resubmitContractSources = [
+  disabilityCertificationAdapterSource,
+  disabilityCertificationMapperSource,
+  disabilityCertificationFixtureSource,
+  modelSource
+].join('\n');
 
 assert.match(profileFixtureSource, /认证资料待完善/, 'profile must keep disability certification as user-facing pending entry copy');
 assert.match(profileFixtureSource, /用于后续投递前置校验和平台材料核验/, 'profile entry must explain candidate-side certification value');
@@ -207,7 +224,10 @@ assert.match(disabilityCertificationPageSource, /正在同步最新认证状态�
 assert.match(certificationCapabilityGapsSource, /后续能力[\s\S]*gaps/, 'certification page must present pending capabilities through the capability gaps component');
 assert.match(disabilityCertificationMapperSource, /contractGaps: \[['"]材料上传入口['"], ['"]账号登录同步['"], ['"]重新提交交互['"], ['"]异常提示优化['"]\]/, 'certification gaps must stay user-facing and production-readable');
 assert.match(disabilityCertificationMapperSource, /id: ['"]rejected['"][\s\S]*secondaryActionText: ['"]等待重新提交['"]/, 'rejected state may show a resubmit readiness placeholder only through mapper-provided copy');
+assert.match(disabilityCertificationAdapterSource, /stateId === ['"]rejected['"][\s\S]*重新提交等待材料上传功能开放/, 'rejected primary action must stay as readiness copy until the shared resubmit contract lands');
 assert.doesNotMatch(disabilityCertificationPageSource, /重新提交成功|再次提交成功|resubmit|reSubmit|重新提交交互|等待重新提交/, 'certification page must not own resubmit UI state or fake resubmit success locally');
+assert.doesNotMatch(resubmitReadinessRuntimeSources, /canResubmit|resubmit|reSubmit|重新提交成功|再次提交成功|已重新提交|重提成功/, 'resubmit wiring must wait for API/shared-kernel canResubmit, material requirements, post-resubmit status, and error codes');
+assert.doesNotMatch(resubmitContractSources, /canResubmit|resubmitStatus|resubmitState|resubmitted|重新提交成功|再次提交成功|已重新提交|重提成功/, 'miniapp must not create local resubmit states or success states before the shared contract exists');
 assert.doesNotMatch(displaySources, /disability-certification-upload-adapter/, 'pages and components must not import the material upload adapter seam directly');
 assert.match(disabilityCertificationPageSource, /handleSubmit[\s\S]*submitDisabilityCertification/, 'pending page action must call adapter submit seam only');
 assert.match(disabilityCertificationPageSource, /view\.actionDisabled[\s\S]*view\.submitUnavailableText/, 'submit action must currently render safe unavailable copy from adapter view model');
