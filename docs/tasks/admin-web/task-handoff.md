@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端线索池写操作 403 回归护栏 + 权限入口去误伤复查 |
 | 当前任务 | ADMIN-LEAD-ACTION-403-REGRESSION-GUARD-01 / ADMIN-LEAD-PERMISSION-GUARD-SCOPE-01 |
-| 任务状态 | 已完成 guard、handoff 和验证，待提交 |
+| 任务状态 | 已提交 `3350c31`，worktree clean，等待老梁合入 main |
 | 当前风险 | 不新增权限码、不改 UI 行为；真实 session permissions、菜单/按钮映射、数据范围、后端 403 `AUTH_PERMISSION_DENIED` 契约仍等待 API/session 对齐 |
 
 ## ADMIN-LEAD-ACTION-403-REGRESSION-GUARD-01 / ADMIN-LEAD-PERMISSION-GUARD-SCOPE-01
@@ -69,7 +69,7 @@ git diff --check
 2. 后端 403 `AUTH_PERMISSION_DENIED` 错误码和错误体稳定契约仍需 API 侧确认。
 3. 线索完单如需独立权限码，需要公共底座/API 后续明确；当前继续复用 `LeadFollow`。
 
-Git 状态：本轮改动待提交。
+Git 状态：分支 clean，已提交 `3350c31`，不 push，等待合入主线。
 
 ## ADMIN-LEAD-RBAC-SIMPLIFY-01 / ADMIN-LEAD-RBAC-403-GUARD-01
 
