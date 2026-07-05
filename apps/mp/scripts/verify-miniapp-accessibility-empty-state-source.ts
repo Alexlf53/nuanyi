@@ -117,6 +117,10 @@ assert.match(jobHomeFiltersSource, /aria-label="新增求职期望"[\s\S]*aria-l
 assert.match(jobHomeFiltersSource, /求职期望管理功能准备中[\s\S]*搜索职位功能准备中[\s\S]*城市切换功能准备中[\s\S]*筛选功能准备中/, 'job filters must use user-facing pending copy instead of page/API wording');
 assert.match(jobListSectionSource, /RuntimeState/, 'job list section must render runtime state component');
 assert.match(applicationCheckSource, /正在读取投递前置结果[\s\S]*完整度和缺失项以平台同步结果为准/, 'application check page must keep user-facing precheck copy');
+assert.match(applicationCheckSource, /资料准备[\s\S]*data\.items[\s\S]*application-check__item-action/, 'application check page must keep the preparation section and action affordance');
+assert.match(applicationCheckSource, /application-check__item-action[\s\S]*min-height:\s*72rpx[\s\S]*white-space:\s*normal/, 'application check preparation actions must keep readable touch height and wrapping');
+assert.match(applicationCheckSource, /ny-large-text\.application-check \.application-check__item-action[\s\S]*min-height:\s*84rpx/, 'application check preparation actions must keep large-text touch height');
+assert.match(applicationCheckSource, /application-check__item-status,[\s\S]*application-check__item-title[\s\S]*overflow-wrap:\s*anywhere[\s\S]*word-break:\s*break-word/, 'application check preparation labels must wrap in normal and large-text modes');
 
 assert.doesNotMatch(pageComponentSource, /uni\.request|\/api\/v1/, 'pages and components must not request or compose real API paths directly');
 assert.doesNotMatch(

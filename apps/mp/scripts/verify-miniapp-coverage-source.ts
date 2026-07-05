@@ -35,6 +35,10 @@ assert.match(guardSource, /pending_assignment/, 'guards must keep platform lead 
 assert.match(guardSource, /no_show/, 'guards must keep no-show state checks');
 assert.match(guardSource, /爽约/, 'guards must keep no-show Chinese wording checks');
 assert.match(guardSource, /BottomActionBar[\s\S]*safe-area-inset-bottom/, 'guards must keep bottom action bar safe-area checks');
+assert.match(guardSource, /certification large-text mode must reserve bottom safe space/, 'guards must keep certification large-text bottom safe-space checks');
+assert.match(guardSource, /status badge must wrap long labels/, 'guards must keep status badge wrapping checks');
+assert.match(guardSource, /application precheck certification entry must dispatch fixture navigation targets through facade/, 'guards must keep application precheck certification navigation facade checks');
+assert.match(guardSource, /application check preparation actions must keep large-text touch height/, 'guards must keep application preparation large-text action checks');
 assert.match(guardSource, /edit-view[\s\S]*ResumeEditSection/, 'guards must keep resume edit page-local helper checks');
 assert.match(guardSource, /真实消息 API 尚未接入/, 'guards must block user-facing message API engineering wording');
 assert.match(guardSource, /端内 mock/, 'guards must block user-facing mock wording');

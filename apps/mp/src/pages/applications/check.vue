@@ -4,8 +4,9 @@ import { onLoad } from '@dcloudio/uni-app';
 import BottomActionBar from '@/components/BottomActionBar.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { createApplication, getApplicationCheckData, loadApplicationCheckData, precheckApplication } from '@/adapters/application-adapter';
+import { runMockNavigation } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
-import type { ApplicationCreateViewModel, ApplicationPrecheckViewModel } from '@/types/models';
+import type { ApplicationCheckItem, ApplicationCreateViewModel, ApplicationPrecheckViewModel } from '@/types/models';
 
 const data = ref(getApplicationCheckData());
 const precheck = ref<ApplicationPrecheckViewModel | undefined>();
@@ -87,6 +88,10 @@ function openExistingApplication() {
   uni.navigateTo({ url: `/pages/applications/detail?id=${applicationId}` });
 }
 
+function handleCheckItemAction(item: ApplicationCheckItem) {
+  runMockNavigation(item.mockAction);
+}
+
 function handlePrimaryAction() {
   if (created.value) {
     openCreatedApplicationDetail();
@@ -153,6 +158,19 @@ function handlePrimaryAction() {
         <text class="application-check__hint">完整度和缺失项以平台同步结果为准。</text>
         <view v-if="missingItems.length" class="application-check__missing-list">
           <text v-for="field in missingItems" :key="field" class="application-check__missing">需补齐：{{ field }}</text>
+        </view>
+      </view>
+
+      <view class="application-check__list ny-card">
+        <text class="ny-section-title">资料准备</text>
+        <view v-for="item in data.items" :key="item.id" class="application-check__item">
+          <view class="application-check__item-copy">
+            <text class="application-check__item-title">{{ item.title }}</text>
+            <text class="application-check__item-status">{{ item.statusText }}</text>
+          </view>
+          <button class="ny-plain-button application-check__item-action" @tap="handleCheckItemAction(item)">
+            {{ item.actionText }}
+          </button>
         </view>
       </view>
     </template>
@@ -244,11 +262,33 @@ function handlePrimaryAction() {
   gap: 6rpx;
 }
 
+.application-check__item-action {
+  display: flex;
+  min-width: 128rpx;
+  min-height: 72rpx;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  color: var(--ny-color-primary);
+  font-size: var(--ny-font-assist-size);
+  font-weight: 800;
+  line-height: var(--ny-font-assist-line);
+  padding: 8rpx 20rpx;
+  text-align: center;
+  white-space: normal;
+}
+
 .application-check__item-title {
   color: var(--ny-color-title);
   font-size: var(--ny-font-body-size);
   font-weight: 800;
   line-height: var(--ny-font-body-line);
+}
+
+.application-check__item-status,
+.application-check__item-title {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .application-check__progress {
@@ -296,6 +336,12 @@ function handlePrimaryAction() {
 .ny-large-text.application-check .application-check__item-title {
   font-size: 44rpx;
   line-height: 60rpx;
+}
+
+.ny-large-text.application-check .application-check__item-action {
+  min-height: 84rpx;
+  font-size: 30rpx;
+  line-height: 46rpx;
 }
 
 </style>

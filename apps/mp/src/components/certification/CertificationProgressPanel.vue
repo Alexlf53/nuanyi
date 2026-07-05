@@ -84,12 +84,16 @@ const emit = defineEmits<{
   font-size: var(--ny-font-body-size);
   font-weight: 900;
   line-height: var(--ny-font-body-line);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .certification-progress-panel__state-desc {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .certification-progress-panel__state-actions {
@@ -101,13 +105,15 @@ const emit = defineEmits<{
 
 .certification-progress-panel__state-action {
   min-width: 0;
-  height: 64rpx;
+  min-height: 64rpx;
   flex: 1;
   border-color: var(--ny-color-border);
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-tag-size);
-  line-height: 64rpx;
+  line-height: var(--ny-font-tag-line);
+  padding: 8rpx 16rpx;
   text-align: center;
+  white-space: normal;
 }
 
 .certification-progress-panel__state-action--primary {
@@ -125,5 +131,13 @@ const emit = defineEmits<{
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+}
+
+:global(.ny-large-text.disability-cert-page) .certification-progress-panel__state {
+  align-self: stretch;
+}
+
+:global(.ny-large-text.disability-cert-page) .certification-progress-panel__state-action {
+  min-height: 80rpx;
 }
 </style>

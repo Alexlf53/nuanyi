@@ -9,10 +9,10 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`fix/mp-acceptance-ux-linkage-polish-20260705`。
-- 当前任务：残疾证认证页底部操作区稳定性复查；小程序用户可见工程词清扫；残疾证认证入口与跳转链路 smoke 复查。
-- 当前状态：已完成；认证页底部操作迁到统一 `BottomActionBar`，滚动区预留 `160rpx/176rpx + safe-area`，避免固定按钮遮挡内容；职位/记录/消息/投递/简历/认证/我的页可见文案清掉 `API/mock/fallback/DTO/接口/待接入/本地预览` 等工程口径，统一用“功能准备中/平台同步/待完善”；我的页认证入口仍通过 profile facade 跳到 `pages/certification/disability`，投递前置认证入口仍复用同一路由；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin 通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+- 当前分支：`fix/mp-certification-accessibility-precheck-guard-20260705`。
+- 当前任务：残疾证认证页无障碍/大字模式 final guard；投递前置页资料准备区体验收口。
+- 当前状态：已完成；已增强 `StatusBadge`、认证进度面板、后续能力 chips 的长文案换行和大字模式触控高度；已补投递前置“资料准备”区，认证项继续通过 `runMockNavigation(item.mockAction)` 走 navigation facade；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、diff check 通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-05 13:19:22 CST`。
 
 ## 当前边界
 
@@ -27,6 +27,91 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序认证无障碍 / 投递前置资料准备区 final guard
+
+更新日期：2026-07-05
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `fix/mp-certification-accessibility-precheck-guard-20260705`，完成：
+
+1. 残疾证认证页无障碍/大字模式 final guard。
+2. 投递前置页资料准备区体验收口。
+
+边界：
+
+1. 只改 `apps/mp` 和 `docs/tasks/mp/*`。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖/lockfile。
+3. 不改业务状态，不接真实上传，不提交空材料，不伪造上传成功、提交成功或认证成功。
+
+### 2. 实际改动
+
+1. `apps/mp/src/components/StatusBadge.vue`
+   - 增加 `max-width: 100%`、`white-space: normal` 和长词换行，避免大字模式下状态 badge 挤压。
+2. `apps/mp/src/components/certification/CertificationProgressPanel.vue`
+   - 状态标题/说明支持长文案换行。
+   - 状态操作按钮从固定高度改为最小高度，允许多行文案；大字模式最小触控高度提升到 `80rpx`。
+3. `apps/mp/src/components/certification/CertificationCapabilityGaps.vue`
+   - 后续能力 chip 和隐私提示支持长文本换行。
+4. `apps/mp/src/pages/applications/check.vue`
+   - 补轻量“资料准备”区，展示既有 `applicationCheckItems`。
+   - 残疾人认证项继续来自 fixture 的 `{ type: 'disabilityCertification' }`，点击统一调用 `runMockNavigation(item.mockAction)`，不在页面散写认证页路径。
+   - 补资料项按钮样式和大字模式高度，避免入口操作挤压。
+5. Source guard
+   - `verify-miniapp-bottom-action-bar-source.ts`：锁认证页大字模式底部安全空间、材料状态长文案换行、状态 badge 换行、进度按钮大字触控高度。
+   - `verify-miniapp-disability-cert-entry-source.ts`：锁投递前置资料准备区和认证入口继续走 navigation facade。
+   - `verify-miniapp-accessibility-empty-state-source.ts`：锁投递前置资料准备区按钮高度、文案换行和大字模式高度。
+   - `verify-miniapp-coverage-source.ts`：补 coverage 说明，防止上述 guard 覆盖退化。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+说明：
+
+1. `pnpm --filter @nuanyi/mp build` / `build:mp-weixin` 仍有 Sass legacy API warning，为既有非阻断告警。
+2. 本轮改了认证组件样式、投递前置页运行时代码、source guard 和文档，并已重建微信预览目录；未启动额外 dev server。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-05 13:19:22 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P2：真实材料上传、safe material provider、材料预览/下载安全访问和认证重新提交仍待 API/shared-kernel 契约；小程序后续只应在 adapter/upload seam 接入。
+2. P2：后续若投递前置改为真实接口返回资料准备项，页面仍应消费 adapter view model，不散写认证页路径。
 
 ## 小程序底部操作稳定 / 工程词清扫 / 认证入口 smoke 收口
 
