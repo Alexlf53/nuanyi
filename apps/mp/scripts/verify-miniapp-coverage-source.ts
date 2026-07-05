@@ -44,5 +44,6 @@ assert.match(guardSource, /application check preparation actions must keep large
 assert.match(guardSource, /edit-view[\s\S]*ResumeEditSection/, 'guards must keep resume edit page-local helper checks');
 assert.match(guardSource, /真实消息 API 尚未接入/, 'guards must block user-facing message API engineering wording');
 assert.match(guardSource, /端内 mock/, 'guards must block user-facing mock wording');
+assert.match(guardSource, /权限码\|RBAC\|session\|adapter\|objectKey\|storageRef\|signedUrl\|后台\|审核人\|内部字段/, 'guards must block user-facing permission, storage, adapter, mock, and fallback wording');
 
 console.info('miniapp guard coverage source verification passed');
