@@ -29,8 +29,8 @@ assert.match(guardSource, /real material upload readiness must be owned by the u
 assert.match(guardSource, /certification pages and entry surfaces must not wire material upload outside the upload adapter seam/, 'guards must prevent page-level material upload wiring');
 assert.match(guardSource, /submit material readiness must stay inside the upload adapter seam/, 'guards must keep submit material readiness inside the upload seam');
 assert.match(guardSource, /certification page must not own resubmit UI state or fake resubmit success locally/, 'guards must keep resubmit readiness out of page-local state');
-assert.match(guardSource, /resubmit wiring must wait for API\/shared-kernel canResubmit, material requirements, post-resubmit status, and error codes/, 'guards must keep resubmit wiring blocked until the shared contract lands');
-assert.match(guardSource, /miniapp must not create local resubmit states or success states before the shared contract exists/, 'guards must prevent local resubmit state enums or success copy');
+assert.match(guardSource, /mapper\/adapter model must consume shared canResubmit and resubmitMessage/, 'guards must keep resubmit eligibility inside mapper and adapter view models');
+assert.match(guardSource, /miniapp must not create local resubmit states or success copy/, 'guards must prevent local resubmit state enums or success copy');
 assert.match(guardSource, /objectKey/, 'guards must keep object key checks');
 assert.match(guardSource, /fileUrl/, 'guards must keep file URL display checks');
 assert.match(guardSource, /bucket/, 'guards must keep bucket display checks');

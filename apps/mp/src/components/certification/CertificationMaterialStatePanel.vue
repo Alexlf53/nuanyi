@@ -6,7 +6,7 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
-  (event: 'action', message: string): void;
+  (event: 'action', material: DisabilityCertificationPendingViewModel['requiredMaterials'][number]): void;
 }>();
 </script>
 
@@ -19,7 +19,7 @@ const emit = defineEmits<{
       class="ny-plain-button certification-material-state__action"
       :aria-disabled="material.actionDisabled ? 'true' : 'false'"
       :class="{ 'certification-material-state__action--disabled': material.actionDisabled }"
-      @tap="emit('action', material.actionUnavailableText)"
+      @tap="emit('action', material)"
     >
       {{ material.actionText }}
     </button>

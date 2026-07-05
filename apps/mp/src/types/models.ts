@@ -202,7 +202,13 @@ export interface DisabilityCertificationPendingViewModel {
     actionText: string;
     actionDisabled: boolean;
     actionUnavailableText: string;
+    actionKind: 'prepare_upload' | 'view_material' | 'unavailable';
+    materialId?: string;
   }>;
+  resubmit?: {
+    available: boolean;
+    message: string;
+  };
   contractGaps: string[];
   actionText: string;
   actionDisabled: boolean;
