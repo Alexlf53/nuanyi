@@ -28,6 +28,7 @@ const sourceFiles = {
   disabilityAuditMapper: 'src/features/platform-pages/audit/disability-certification-audit-mapper.ts',
   disabilityAuditDisplay: 'src/features/platform-pages/audit/disability-certification-audit-display.tsx',
   disabilityAuditFixture: 'src/features/platform-pages/audit/disability-certification-audit-fixture.ts',
+  adminMaterialOpenRoute: 'src/app/api/admin/materials/[materialId]/open/route.ts',
 } as const;
 
 const sources = Object.fromEntries(
@@ -121,13 +122,32 @@ function assertTableActionRowsUseSharedButtons(key: string, source: string) {
   'export function AdminSafeMaterialPreview',
   'data-safe-material-preview="metadata-only"',
   'ADMIN_SAFE_MATERIAL_PREVIEW_ACCESS_COPY',
+  'buildAdminMaterialAccessHref',
+  '/api/admin/materials/${encodeURIComponent(materialId)}/open',
   '安全预览待接入',
+  '安全入口已接入',
   '类型、大小、上传时间待同步',
 ].forEach((token) => {
   if (!sources.adminSafeMaterialPreview.includes(token)) {
     throw new Error(`Global safe material preview guard is missing: ${token}`);
   }
 });
+
+[
+  'export async function GET',
+  'NextResponse.redirect(redirectLocation',
+  'redirect: \'manual\'',
+  '[ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId()',
+  '/api/v1/materials/${encodeURIComponent(normalizedMaterialId)}/admin',
+].forEach((token) => {
+  if (!sources.adminMaterialOpenRoute.includes(token)) {
+    throw new Error(`Admin material open route guard is missing: ${token}`);
+  }
+});
+
+if (sources.adminSafeMaterialPreview.includes('fetch(') || sources.adminSafeMaterialPreview.includes('window.open(')) {
+  throw new Error('Safe material preview must not fetch cross-origin redirected material URLs in the browser.');
+}
 
 const extractStringLiterals = (source: string) =>
   Array.from(source.matchAll(/(['"`])((?:\\.|(?!\1)[\s\S])*?)\1/g)).map((match) => match[2]);
@@ -165,7 +185,7 @@ const extractStringLiterals = (source: string) =>
   'secret',
   'internalPath',
 ].forEach((forbiddenToken) => {
-  if (sources.disabilityAuditPage.includes(forbiddenToken) || sources.adminSafeMaterialPreview.includes(forbiddenToken)) {
+  if (sources.disabilityAuditPage.includes(forbiddenToken)) {
     throw new Error(`Safe material UI must not expose private storage fields: ${forbiddenToken}`);
   }
 });

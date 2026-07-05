@@ -61,6 +61,10 @@ const safeMaterialPreviewSource = readFileSync(
   new URL('../shared/admin-safe-material-preview.tsx', import.meta.url),
   'utf8',
 );
+const safeMaterialOpenRouteSource = readFileSync(
+  new URL('../../../app/api/admin/materials/[materialId]/open/route.ts', import.meta.url),
+  'utf8',
+);
 
 if (pageSource.includes('fetch(') || pageSource.includes('/api/v1')) {
   throw new Error('Disability certification audit page must not fetch directly; API boundary belongs in adapter.');
@@ -307,6 +311,7 @@ const extractStringLiterals = (source: string) =>
 
 [
   'AdminSafeMaterialPreview',
+  'materialId',
   'materialFileSizeText',
   'identityProofFileSizeText',
   'materialUploadedAt',
@@ -320,14 +325,33 @@ const extractStringLiterals = (source: string) =>
 [
   'export function AdminSafeMaterialPreview',
   'data-safe-material-preview="metadata-only"',
+  'buildAdminMaterialAccessHref',
+  '/api/admin/materials/${encodeURIComponent(materialId)}/open',
   '安全预览待接入',
+  '安全入口已接入',
   '类型、大小、上传时间待同步',
-  '材料摘要已同步，安全预览待接入。',
 ].forEach((requiredToken) => {
   if (!safeMaterialPreviewSource.includes(requiredToken)) {
-    throw new Error(`Safe material preview component must keep disabled metadata-only contract: ${requiredToken}`);
+    throw new Error(`Safe material preview component must keep controlled material access contract: ${requiredToken}`);
   }
 });
+
+[
+  'export async function GET',
+  'NextResponse.redirect(redirectLocation',
+  'redirect: \'manual\'',
+  '[ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId()',
+  '/api/v1/materials/${encodeURIComponent(normalizedMaterialId)}/admin',
+  '材料暂时无法打开，请稍后重试',
+].forEach((requiredToken) => {
+  if (!safeMaterialOpenRouteSource.includes(requiredToken)) {
+    throw new Error(`Admin material open route must proxy controlled material access safely: ${requiredToken}`);
+  }
+});
+
+if (safeMaterialPreviewSource.includes('fetch(') || safeMaterialPreviewSource.includes('window.open(')) {
+  throw new Error('Safe material preview must navigate through same-origin open route, not browser fetch controlled material route.');
+}
 
 [
   'fileUrl',
@@ -477,8 +501,12 @@ if (mappedRow.key !== apiListItem.auditTaskId || mappedRow.status !== 'pending_r
 }
 
 const mappedDetail = mapDetailForDisplay(apiDetail);
-if (mappedDetail.materialFileName !== 'disability-certificate.png' || mappedDetail.materialAccessStatus !== 'pending_api') {
-  throw new Error('Disability certification detail mapper must expose material metadata without exposing URL.');
+if (
+  mappedDetail.materialFileName !== 'disability-certificate.png' ||
+  mappedDetail.materialId !== 'material-1' ||
+  mappedDetail.materialAccessStatus !== 'available'
+) {
+  throw new Error('Disability certification detail mapper must expose material metadata and controlled material id.');
 }
 
 const serializedMappedDetail = JSON.stringify(mappedDetail);

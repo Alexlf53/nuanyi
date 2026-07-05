@@ -66,6 +66,7 @@ export function buildDisabilityCertificationDetailSections(
           value: (
             <AdminSafeMaterialPreview
               material={{
+                materialId: detail.materialId,
                 fileName: detail.materialFileName,
                 mimeType: detail.materialMimeType,
                 fileSizeText: detail.materialFileSizeText,
@@ -82,6 +83,7 @@ export function buildDisabilityCertificationDetailSections(
           value: (
             <AdminSafeMaterialPreview
               material={{
+                materialId: detail.identityProofMaterialId,
                 fileName: detail.identityProofFileName,
                 mimeType: detail.identityProofMimeType,
                 fileSizeText: detail.identityProofFileSizeText,
