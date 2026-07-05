@@ -180,6 +180,14 @@ function requireButtonContract({ area, content, label, permissionToken, danger =
   }
 }
 
+function requireTokensInContent({ area, content, owner, tokens }) {
+  for (const token of tokens) {
+    if (!content.includes(token)) {
+      violations.push(`${owner} must keep ${area} token "${token}".`);
+    }
+  }
+}
+
 for (const requiredToken of [
   'verify-disability-rbac-readiness-cr.mjs',
   'verify-certification-readiness-gate.mjs',
@@ -205,21 +213,23 @@ for (const [name, content] of [
 
 for (const landing of rbacFrontendConsumptionLanding) {
   const content = fs.readFileSync(path.join(workspaceRoot, landing.file), 'utf8');
-  for (const requiredToken of landing.requiredTokens) {
-    if (!content.includes(requiredToken)) {
-      violations.push(`${landing.area} RBAC front-end consumption boundary must keep token "${requiredToken}" in ${landing.file}.`);
-    }
-  }
+  requireTokensInContent({
+    area: `${landing.area} RBAC front-end consumption boundary`,
+    content,
+    owner: landing.file,
+    tokens: landing.requiredTokens,
+  });
 }
 
-for (const requiredToken of [
-  'resolveEnterpriseSettingsActionPermission',
-  'enabled: true',
-]) {
-  if (!source.actionPermissionFacade.includes(requiredToken)) {
-    violations.push(`enterprise-action-permission-facade.ts must keep settings action facade token "${requiredToken}".`);
-  }
-}
+requireTokensInContent({
+  area: 'settings action facade',
+  content: source.actionPermissionFacade,
+  owner: 'enterprise-action-permission-facade.ts',
+  tokens: [
+    'resolveEnterpriseSettingsActionPermission',
+    'enabled: true',
+  ],
+});
 
 for (const { area, content, buttons } of settingsActionButtonContracts) {
   if (!content.includes("fixed: 'right'")) {
@@ -247,16 +257,17 @@ for (const [name, content] of [
   }
 }
 
-for (const requiredToken of [
-  'getCurrentCompanyOnboarding',
-  'createCompanyOnboardingSessionContext',
-  'canManageEnterpriseJobsFromOnboardingState',
-  'enterpriseJobCertificationRequiredMessage',
-]) {
-  if (!source.jobAuth.includes(requiredToken)) {
-    violations.push(`job-management-auth.ts must keep certification gate derived from onboarding adapter token "${requiredToken}".`);
-  }
-}
+requireTokensInContent({
+  area: 'certification gate derived from onboarding adapter',
+  content: source.jobAuth,
+  owner: 'job-management-auth.ts',
+  tokens: [
+    'getCurrentCompanyOnboarding',
+    'createCompanyOnboardingSessionContext',
+    'canManageEnterpriseJobsFromOnboardingState',
+    'enterpriseJobCertificationRequiredMessage',
+  ],
+});
 
 if (source.jobAuth.includes('session.company.authStatus === CompanyAuthStatus.Approved')) {
   violations.push('job-management-auth.ts must not use the development session authStatus as the job publish gate.');
@@ -361,27 +372,29 @@ for (const [name, content] of [
   }
 }
 
-for (const requiredToken of [
-  'canRunJobAction(row, \'edit\')',
-  'canRunJobAction(row, \'submit_for_review\')',
-  'canRunJobAction(row, \'publish\')',
-  'canRunJobAction(row, \'unpublish\')',
-  'canRunJobAction(row, \'delete\')',
-  'getDisabledActionTip(row, \'submit_for_review\')',
-]) {
-  if (!source.jobsConfig.includes(requiredToken)) {
-    violations.push(`jobs-management-board.config.tsx must keep job action permission placeholder helper token "${requiredToken}".`);
-  }
-}
+requireTokensInContent({
+  area: 'job action permission placeholder helper',
+  content: source.jobsConfig,
+  owner: 'jobs-management-board.config.tsx',
+  tokens: [
+    'canRunJobAction(row, \'edit\')',
+    'canRunJobAction(row, \'submit_for_review\')',
+    'canRunJobAction(row, \'publish\')',
+    'canRunJobAction(row, \'unpublish\')',
+    'canRunJobAction(row, \'delete\')',
+    'getDisabledActionTip(row, \'submit_for_review\')',
+  ],
+});
 
-for (const requiredToken of [
-  'resolveEnterpriseJobActionPermission({ job, action }).enabled',
-  'resolveEnterpriseJobActionPermission',
-]) {
-  if (!source.jobsConfig.includes(requiredToken)) {
-    violations.push(`jobs-management-board.config.tsx must keep job action permission facade token "${requiredToken}".`);
-  }
-}
+requireTokensInContent({
+  area: 'job action permission facade',
+  content: source.jobsConfig,
+  owner: 'jobs-management-board.config.tsx',
+  tokens: [
+    'resolveEnterpriseJobActionPermission({ job, action }).enabled',
+    'resolveEnterpriseJobActionPermission',
+  ],
+});
 
 for (const requiredToken of [
   'ApplicationActionRow',
