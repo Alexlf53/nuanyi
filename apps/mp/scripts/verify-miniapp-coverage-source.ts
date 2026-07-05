@@ -27,6 +27,8 @@ assert.match(guardSource, /\\\/api\\\/v1/, 'guards must keep direct API path che
 assert.match(guardSource, /uni\\\.uploadFile/, 'guards must keep upload request checks');
 assert.match(guardSource, /real material upload readiness must be owned by the upload adapter seam/, 'guards must keep real upload entry constrained to upload adapter seam');
 assert.match(guardSource, /certification pages and entry surfaces must not wire material upload outside the upload adapter seam/, 'guards must prevent page-level material upload wiring');
+assert.match(guardSource, /submit material readiness must stay inside the upload adapter seam/, 'guards must keep submit material readiness inside the upload seam');
+assert.match(guardSource, /certification page must not own resubmit UI state or fake resubmit success locally/, 'guards must keep resubmit readiness out of page-local state');
 assert.match(guardSource, /objectKey/, 'guards must keep object key checks');
 assert.match(guardSource, /fileUrl/, 'guards must keep file URL display checks');
 assert.match(guardSource, /bucket/, 'guards must keep bucket display checks');

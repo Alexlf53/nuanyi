@@ -138,6 +138,8 @@ assert.match(disabilityCertificationUploadAdapterSource, /hasVisibleMaterialIden
 assert.match(disabilityCertificationUploadAdapterSource, /isDisabilityCertificationMaterialUploadEnabled[\s\S]*return false/, 'upload seam must explicitly keep real material upload disabled until the endpoint lands');
 assert.match(disabilityCertificationUploadAdapterSource, /export function isDisabilityCertificationMaterialUploadEnabled/, 'real material upload readiness must be owned by the upload adapter seam');
 assert.match(disabilityCertificationUploadAdapterSource, /export function createSafeDisabilityCertificationMaterialViews/, 'real material upload display must be mapped through the upload adapter seam');
+assert.match(disabilityCertificationUploadAdapterSource, /export function createPendingDisabilityCertificationMaterialViews/, 'pending material display must stay inside the upload adapter seam');
+assert.match(disabilityCertificationUploadAdapterSource, /export function hasSubmittableDisabilityCertificationMaterials/, 'submit material readiness must stay inside the upload adapter seam');
 assert.match(disabilityCertificationUploadAdapterSource, /uploadUnavailableText = ['"]材料上传功能开放后可使用['"]/, 'upload seam must provide the user-facing unavailable upload copy');
 assert.match(disabilityCertificationUploadAdapterSource, /uploadPendingAvailabilityText = ['"]当前暂不可上传['"][\s\S]*uploadPendingFutureText = ['"]上传功能开放后可选择材料['"]/, 'upload seam must own pending material availability and future-use copy');
 assert.match(disabilityCertificationUploadAdapterSource, /syncedMaterialAvailabilityText = ['"]材料摘要已同步['"][\s\S]*syncedMaterialFutureText = ['"]上传功能开放后可更换材料['"]/, 'upload seam must own synced material availability and future-use copy');
@@ -203,6 +205,9 @@ assert.match(disabilityCertificationMapperSource, /待上传材料准备完成�
 assert.match(disabilityCertificationPageSource, /正在同步最新认证状态和材料摘要/, 'certification page loading copy must explain real current syncing');
 assert.match(certificationCapabilityGapsSource, /后续能力[\s\S]*gaps/, 'certification page must present pending capabilities through the capability gaps component');
 assert.match(disabilityCertificationMapperSource, /contractGaps: \[['"]材料上传入口['"], ['"]账号登录同步['"], ['"]重新提交交互['"], ['"]异常提示优化['"]\]/, 'certification gaps must stay user-facing and production-readable');
+assert.match(disabilityCertificationMapperSource, /id: ['"]rejected['"][\s\S]*secondaryActionText: ['"]等待重新提交['"]/, 'rejected state may show a resubmit readiness placeholder only through mapper-provided copy');
+assert.doesNotMatch(disabilityCertificationPageSource, /重新提交成功|再次提交成功|resubmit|reSubmit|重新提交交互|等待重新提交/, 'certification page must not own resubmit UI state or fake resubmit success locally');
+assert.doesNotMatch(displaySources, /disability-certification-upload-adapter/, 'pages and components must not import the material upload adapter seam directly');
 assert.match(disabilityCertificationPageSource, /handleSubmit[\s\S]*submitDisabilityCertification/, 'pending page action must call adapter submit seam only');
 assert.match(disabilityCertificationPageSource, /view\.actionDisabled[\s\S]*view\.submitUnavailableText/, 'submit action must currently render safe unavailable copy from adapter view model');
 assert.match(disabilityCertificationFixtureSource, /submitUnavailableText: ['"]暂不可提交['"]/, 'pending fixture must keep submit button copy clear that submission is not currently available');
@@ -231,6 +236,7 @@ assert.match(resumeMapperSource, /认证状态待同步/, 'resume mapper must ke
 assert.doesNotMatch(displaySources, /uni\.request|uni\.uploadFile/, 'disability certification entry surfaces must not call request or upload APIs directly');
 assert.doesNotMatch(displaySources, /待平台审核通过|正在平台审核|残疾证待审核/, 'miniapp must not expose invented disability certification review states');
 assert.doesNotMatch(displaySources, /上传成功|材料上传成功|提交成功|认证成功|已认证/, 'miniapp must not fake disability certification success before API contract');
+assert.doesNotMatch(displaySources, /重新提交成功|再次提交成功|已重新提交/, 'miniapp must not fake disability certification resubmit success before API contract');
 assert.doesNotMatch(`${disabilityCertificationPageSource}\n${disabilityCertificationFixtureSource}\n${disabilityCertificationApiSource}`, /提交成功|认证成功|已认证/, 'certification pending UX must not show fake success copy');
 assert.doesNotMatch(mpAdapterSource, /fetchMiniappDisability|saveMiniappDisability|uploadMiniappDisability|disabilityCertificationApi|certificateFileUrl|materialFileUrl/, 'mp-adapter facade must not grow real disability certification API logic');
 assert.doesNotMatch(mpAdapterSource, /uploadFile|\/api\/v1\/miniapp\/disability-certification\/(?:materials|uploads|files)/, 'mp-adapter facade must not own disability material upload wiring');
