@@ -1,31 +1,22 @@
 import { disabilityCertificationPendingView } from './mp-fixture';
-import { buildMpRequestURL } from './mp-request';
+import {
+  createMiniappMaterialAccessRequest,
+  mapSyncedMaterialToCertificateMaterialView,
+  type MiniappMaterialAccessRequest,
+  type MiniappSafeMaterialView
+} from './disability-certification-material-view';
+import { MP_API_BASE_URL, MP_MINIAPP_SESSION_USER_ID } from './mp-config';
 import type {
   MiniappDisabilityCertificationMaterialDto,
   SubmitMiniappDisabilityCertificationMaterialDto,
   SubmitMiniappDisabilityCertificationRequestDto
 } from './miniapp-disability-certification-api';
 
-export interface SafeDisabilityCertificationMaterialView {
-  id: string;
-  label: string;
-  description: string;
-  stateText: string;
-  availabilityText: string;
-  futureText: string;
-  actionText: string;
-  actionDisabled: boolean;
-  actionUnavailableText: string;
-  actionKind: 'prepare_upload' | 'view_material' | 'unavailable';
-  materialId?: string;
-}
+export type SafeDisabilityCertificationMaterialView = MiniappSafeMaterialView;
 
-const visibleMaterialIds = new Set(disabilityCertificationPendingView.requiredMaterials.map((item) => item.id));
 const uploadUnavailableText = '请稍后再试';
 const uploadPendingAvailabilityText = '可准备材料';
 const uploadPendingFutureText = '准备后仍需确认提交';
-const syncedMaterialAvailabilityText = '材料摘要已同步';
-const syncedMaterialFutureText = '可通过安全通道查看';
 
 export function isDisabilityCertificationMaterialUploadEnabled() {
   return true;
@@ -63,42 +54,17 @@ export function createPendingDisabilityCertificationMaterialViews(): SafeDisabil
 export function createSafeDisabilityCertificationMaterialViews(
   materials: MiniappDisabilityCertificationMaterialDto[] | undefined
 ): SafeDisabilityCertificationMaterialView[] {
-  const materialById = new Map((materials ?? []).map((item) => [item.materialId, item]));
-
-  return disabilityCertificationPendingView.requiredMaterials.map((item) => {
-    const material = visibleMaterialIds.has(item.id) ? materialById.get(item.id) : undefined;
-
-    if (!material) {
-      return {
-        ...item,
-        stateText: '待上传',
-        ...createUploadActionState()
-      };
-    }
-
-    const fileSize = typeof material.fileSize === 'number' ? `，大小：${Math.round(material.fileSize / 1024)}KB` : '';
-    const uploadedAt = material.uploadedAt ? `上传时间：${material.uploadedAt}` : '上传时间待同步';
-
-    return {
-      id: item.id,
-      label: item.label,
-      description: `${material.fileName}${fileSize}。${uploadedAt}`,
-      stateText: '已同步',
-      availabilityText: syncedMaterialAvailabilityText,
-      futureText: syncedMaterialFutureText,
-      actionText: '查看材料',
-      actionDisabled: false,
-      actionUnavailableText: uploadUnavailableText,
-      actionKind: 'view_material',
-      materialId: material.materialId
-    };
-  });
+  return mapSyncedMaterialToCertificateMaterialView(
+    disabilityCertificationPendingView.requiredMaterials,
+    materials?.[0],
+  );
 }
 
-export function createMaterialAccessPath(material: SafeDisabilityCertificationMaterialView): string | undefined {
-  if (material.actionKind !== 'view_material' || !material.materialId) {
-    return undefined;
-  }
-
-  return buildMpRequestURL(`/api/v1/materials/${encodeURIComponent(material.materialId)}/miniapp`);
+export function createMaterialAccessRequest(
+  material: SafeDisabilityCertificationMaterialView
+): MiniappMaterialAccessRequest | undefined {
+  return createMiniappMaterialAccessRequest(material, {
+    baseUrl: MP_API_BASE_URL,
+    miniappSessionUserId: MP_MINIAPP_SESSION_USER_ID,
+  });
 }

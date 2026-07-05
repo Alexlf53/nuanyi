@@ -11,8 +11,8 @@
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
 - 当前分支：`feat/mp-disability-cert-real-flow-20260705`。
 - 当前任务：`MP-DISABILITY-CERTIFICATION-REAL-FLOW-02`，接 upload preparation -> dev upload seam、mapper/adapter 消费 `canResubmit/resubmitMessage`、材料查看走受控 route。
-- 当前状态：已完成；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、`git diff --check` 已通过；`build:mp-weixin` 仅有既有 Sass legacy warning。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-05 20:07:11 CST`。
+- 当前状态：已完成 CR 修正；已修正 API materialId 无法匹配展示位、材料查看缺 miniapp session header 两个阻断点；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、`git diff --check` 已通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-05 20:34:03 CST`。
 
 ## 当前边界
 
@@ -31,6 +31,53 @@
 ## 小程序 disability certification real flow
 
 更新日期：2026-07-05
+
+### 0. CR 修正
+
+本轮追加修正老梁 CR 阻断点：
+
+1. API `DisabilityCertificationMaterialDto.materialId` 是材料实例 ID，不能和 required material 清单 id 直接相等匹配；小程序端改为把第一个已同步 API material 映射到 `certificate-material` 展示位，证件号/类别/等级槽位仍保持准备态，不伪造文件材料。
+2. 材料查看不再只返回裸 path；adapter action seam 返回受控 route 的 `url` 和 `x-miniapp-session-user-id` 请求 header，页面只把 adapter request 传给 `uni.downloadFile`，不持有 session/header 常量。
+3. 新增 `disability-certification-material-view.ts` 纯 helper，guard 用 `application-1-material-1` 样例断言映射为 `view_material`，并断言生成 `/api/v1/materials/:materialId/miniapp` request 和 miniapp session header。
+
+已先执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-coverage-source.ts
+pnpm --filter @nuanyi/mp typecheck
+```
+
+继续执行：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-05 20:34:03 CST
+```
 
 ### 1. 本轮目标
 

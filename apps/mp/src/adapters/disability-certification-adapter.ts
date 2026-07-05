@@ -1,6 +1,6 @@
 import { disabilityCertificationPendingView } from './mp-fixture';
 import {
-  createMaterialAccessPath,
+  createMaterialAccessRequest,
   hasSubmittableDisabilityCertificationMaterials,
   type SafeDisabilityCertificationMaterialView
 } from './disability-certification-upload-adapter';
@@ -19,7 +19,7 @@ export type DisabilityCertificationStateActionFeedback =
 export type DisabilityCertificationMaterialActionFeedback =
   | { type: 'toast'; title: string }
   | { type: 'material-prepared'; title: string; material: SubmitMiniappDisabilityCertificationRequestDto['materials'][number]; view: SafeDisabilityCertificationMaterialView }
-  | { type: 'view-material'; path: string };
+  | { type: 'view-material'; request: { url: string; header: Record<string, string> } };
 
 const secondaryStateActionToastById: Record<string, string> = {
   not_submitted: '请查看下方资料清单',
@@ -59,9 +59,9 @@ export async function handleDisabilityCertificationMaterialAction(
   material: SafeDisabilityCertificationMaterialView
 ): Promise<DisabilityCertificationMaterialActionFeedback> {
   if (material.actionKind === 'view_material') {
-    const path = createMaterialAccessPath(material);
+    const request = createMaterialAccessRequest(material);
 
-    return path ? { type: 'view-material', path } : { type: 'toast', title: '材料查看暂不可用' };
+    return request ? { type: 'view-material', request } : { type: 'toast', title: '材料查看暂不可用' };
   }
 
   if (material.actionKind !== 'prepare_upload') {

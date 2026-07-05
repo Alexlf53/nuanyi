@@ -60,7 +60,8 @@ function handleStateSecondary(stateId: string) {
 function applyMaterialFeedback(feedback: DisabilityCertificationMaterialActionFeedback) {
   if (feedback.type === 'view-material') {
     uni.downloadFile({
-      url: feedback.path,
+      url: feedback.request.url,
+      header: feedback.request.header,
       success: ({ tempFilePath }) => {
         uni.openDocument({ filePath: tempFilePath });
       },
