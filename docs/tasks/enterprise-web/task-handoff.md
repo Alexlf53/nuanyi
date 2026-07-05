@@ -13,9 +13,56 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 breadcrumb / 搜索区 / 发布认证链路收口 |
-| 当前任务 | breadcrumb 漏网页复查 / 搜索区响应式收尾 / 认证发布链路 smoke 复查 |
-| 任务状态 | 已完成；本轮为上一刀后的补漏守卫小修，等待老梁验收 |
+| 当前主线 | 企业端 RBAC-P0 动作权限文档化 guard / 缺口清单 |
+| 当前任务 | 职位/简历/面试动作权限 guard / RBAC-P0 handoff 瘦身 |
+| 任务状态 | 已完成；只做 source guard 和交接摘要，等待老梁验收 |
+
+## 2026-07-05 企业端职位/简历/面试动作权限文档化 guard / RBAC-P0 handoff 瘦身
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `refactor/enterprise-rbac-action-doc-guard-20260705` 上完成本轮 2 个小任务。只改 `apps/enterprise-web`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+任务 1：企业端职位/简历/面试动作权限文档化 guard：
+
+1. 覆盖 `/jobs`、`/applications`、`/interviews` 操作按钮，不改变当前按钮可见/可用结果，不改状态机和 payload。
+2. 增强 `verify-disability-rbac-readiness-cr.mjs`：
+   - 职位动作继续要求 `canRunJobAction(row, action)`、`getDisabledActionTip()`、`availableActions` 和认证 gate 承接。
+   - 简历动作继续要求 `ApplicationActionRow`、`buildApplicationActionRowItems()`、`delivery.availableActions`、`prepareEnterpriseDeliveryAction()` 承接。
+   - 面试动作继续要求 `InterviewActionRow`、`getInterviewActionDescriptors()`、`getInterviewActionExecutionReadiness()`、`executeEnterpriseInterviewAction()` 承接。
+   - 禁止上述动作页面/配置/ActionRow 散写 `role ===`、`user.role`、`permissionCode`、`session.permissions.includes(...)` 或直接写 `EnterprisePermissionCode.*` 做临时按钮权限判断。
+
+任务 2：RBAC-P0 handoff 瘦身和缺口清单：
+
+1. 更新 `current-snapshot.md` 顶部为当前有效事实：本轮仅做动作权限文档化 guard，不进入正式 RBAC 主功能。
+2. 正式 RBAC-P0 仍缺后端/session 字段，控制为 4 条：
+   - `permissions` 权限码集合。
+   - `dataScope` 数据范围。
+   - 动作级 `availableActions/disabledReason`。
+   - 认证/公司上下文可信来源。
+3. 历史正文未删除，仍可追溯此前 breadcrumb/search/auth smoke 和菜单设置页准备任务。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含增强后的 `Enterprise disability RBAC readiness CR guard passed.`。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source guard 和文档，未改运行时代码、样式、路由、adapter、构建配置或代理配置，按协议无需重启 enterprise-web。
+2. 当前 worktree enterprise-web 服务保持运行：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`26687`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+3. 本轮完成前重新探活：
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+
+风险和下一步：
+
+1. 本轮不新增权限码、不改 shared-kernel、不改变 UI/业务行为。
+2. 正式 RBAC-P0 接入时，企业端动作按钮只消费公共底座/session 提供的权限、数据范围和动作可用性字段，不在页面自造临时角色规则。
 
 ## 2026-07-05 企业端 breadcrumb 漏网页复查 / 搜索区响应式收尾 / 认证发布链路 smoke 复查
 

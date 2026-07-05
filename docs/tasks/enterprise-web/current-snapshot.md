@@ -11,8 +11,8 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 breadcrumb / 搜索区 / 发布认证链路收口 |
-| 待集成提交 | `ENTERPRISE-BREADCRUMB-SEARCH-GLOBAL-CLOSEOUT-01` 与本轮补漏守卫提交待老梁按顺序合入 |
+| 当前主线 | 企业端 RBAC-P0 动作权限文档化 guard / 缺口清单 |
+| 待集成提交 | `ENTERPRISE-RBAC-ACTION-DOC-GUARD-01` 当前分支提交待老梁合入 |
 | 服务门禁补充 | 运行时代码变更必须重启当前 worktree enterprise-web 并记录 HTTP 200 |
 
 ## 2. 硬规则
@@ -47,13 +47,11 @@
 
 ## 6. 当前风险 / 待办
 
-1. 企业端 breadcrumb / 搜索区 / 发布认证链路收口仍暂停 RBAC 前置，不新增权限码、不做按钮权限主功能。
-2. 当前连续基线将核心业务页 breadcrumb 来源统一到导航配置：`企业资料 / 企业认证`、`职位管理 / 职位列表 / 发布职位|编辑职位`、`职位管理 / 收到的简历`、`面试管理 / 面试邀请`、`账号与管理 / 账号列表|角色列表`，父级均可点击到默认子页。
-3. 简历详情和面试详情当前是 `/applications`、`/interviews` 页面内 Drawer，不新增独立详情路由或详情 breadcrumb；guard 已锁住详情 Drawer 不散写 breadcrumb/pageTitle。
-4. 企业端真实简历/面试动作写接口仍待 API/shared-kernel 正式契约；动作未启用不得 mock 成功。
-5. RBAC-P0 开始后，企业端账号/角色、菜单、按钮权限继续统一收敛到 shared-kernel 权限码和后端 session；页面不得补临时角色 if/else。
-6. 搜索区复查结论：职位列表、收到的简历、面试邀请继续复用 `EnterpriseSearchCard` 与 `.enterprise-filter-grid`，桌面 3 列、中屏 2 列、小屏 1 列；条件不足 3 个也必须保持统一栅格和 actions 槽；状态彩点和危险操作按钮 guard 未回退。
-7. 发布职位认证链路复查结论：入口、直达页面、保存草稿、提交审核继续使用 `resolveEnterpriseJobCertificationGate`；未认证统一提示 `请先完成企业认证`，不得用默认 dev session 认证态放行。
+1. 本轮只做 `/jobs`、`/applications`、`/interviews` 动作权限文档化 guard，不新增权限码、不改 shared-kernel、不改变 UI 可见/可用结果、状态机或 payload。
+2. 职位操作继续由 `availableActions` + `canRunJobAction` + `getDisabledActionTip` + 企业认证 gate 承接；简历动作继续由 `ApplicationActionRow` + `delivery.availableActions` + `prepareEnterpriseDeliveryAction` 承接；面试动作继续由 `InterviewActionRow` + readiness + `executeEnterpriseInterviewAction` 承接。
+3. 动作页面/配置/ActionRow 禁止散写 `role ===`、`user.role`、`permissionCode`、`session.permissions.includes(...)` 或直接写 `EnterprisePermissionCode.*` 做临时按钮权限判断。
+4. 正式 RBAC-P0 仍缺后端/session 字段：`permissions` 权限码集合、`dataScope` 数据范围、动作级 `availableActions/disabledReason`、认证/公司上下文可信来源。
+5. 企业端真实简历/面试动作写接口仍待 API/shared-kernel 正式契约；动作未启用不得 mock 成功。
 
 ## 7. 恢复阅读顺序
 
