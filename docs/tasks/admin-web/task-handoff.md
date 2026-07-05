@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端 RBAC-P0 facade 使用面复查 + settings 权限落点 guard |
 | 当前任务 | ADMIN-RBAC-FACADE-SCOPE-GUARD-01 / ADMIN-SETTINGS-PERMISSION-GUARD-01 |
-| 任务状态 | 已完成 guard、handoff 和验证，待提交 |
+| 任务状态 | 已提交 `1edc224`，worktree clean，等待老梁合入 main |
 | 当前风险 | 不新增权限码、不改 UI 行为；settings/configs 写权限码、真实 session permissions、菜单/按钮映射和数据范围仍等待 API/session 契约 |
 
 ## ADMIN-RBAC-FACADE-SCOPE-GUARD-01 / ADMIN-SETTINGS-PERMISSION-GUARD-01
@@ -72,7 +72,7 @@ git diff --check
 1. `/settings/configs` 暂无 shared-kernel 写权限码，本轮不新增，后续需公共底座/API 明确。
 2. 正式 RBAC 接入仍等待 API/session 返回 `roles`、`permissions`、`dataScope`、菜单/按钮 mapping 和后端 403 错误口径。
 
-Git 状态：本轮改动验证通过，待提交。
+Git 状态：分支 clean，已提交 `1edc224`，不 push，等待合入主线。
 
 ## ADMIN-RBAC-PERMISSION-FACADE-01 / ADMIN-AUDIT-PERMISSION-ADAPTER-BOUNDARY-01
 
