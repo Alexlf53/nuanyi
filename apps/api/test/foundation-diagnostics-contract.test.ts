@@ -268,6 +268,34 @@ async function runSessionSourceDiagnosticContract() {
       reason: 'real session source is not configured yet',
     },
   });
+
+  const diagnosticsText = JSON.stringify([
+    autoItem,
+    await headerProvider.collect(),
+    await realProvider.collect(),
+  ]);
+  for (const forbidden of [
+    'token',
+    'sessionSecret',
+    'rawSession',
+    'permissionConfig',
+    'internalRoleMap',
+    'PLATFORM_HEADER_ROLE_PERMISSION_PRESETS',
+    'LeadAssign',
+    'LeadFollow',
+    'AuditReview',
+    'platform_admin',
+    'service_staff',
+    'service_supervisor',
+    'roles',
+    'permissions',
+  ]) {
+    assert.equal(
+      diagnosticsText.includes(forbidden),
+      false,
+      `session source diagnostics must not include ${forbidden}`,
+    );
+  }
 }
 
 async function runMaterialAccessDiagnosticContract() {

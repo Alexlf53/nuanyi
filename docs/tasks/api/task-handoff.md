@@ -13,9 +13,82 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0 线索池写操作强鉴权收尾盘点 |
-| 当前任务 | API-RBAC-P0-LEAD-WRITE-AUTHZ-CLOSEOUT-01 / API-RBAC-P0-AUTH-GUARD-CLOSEOUT-01 / API-HANDOFF-COMPACT-03 |
-| 任务状态 | assign/follow/complete 已全部强鉴权且兼容默认 header；本轮只补 guard/docs 收口 |
+| 当前主线 | RBAC-P0 API 当前缺口盘点与 session fallback guard |
+| 当前任务 | API-RBAC-P0-GAP-SNAPSHOT-01 / API-SESSION-FALLBACK-GUARD-CLOSEOUT-01 / API-HANDOFF-COMPACT-04 |
+| 任务状态 | 已强鉴权入口、registry-only 缺口与 header fallback 边界已文档化；本轮只补 diagnostics guard/docs |
+
+## 本轮交接：RBAC-P0 API 当前缺口盘点与 session fallback guard（2026-07-05）
+
+### 公共底座判断
+
+本轮复查 RBAC-P0 授权边界，属于公共底座权限模型和 foundation auth/session seam 收口。只复用 shared-kernel 现有权限码和 foundation `AuthorizationPolicyService` / route permission registry / `NUNYI_API_SESSION_SOURCE_MODE`；没有新增权限码、DTO、状态、Prisma schema/migration 或三端页面，不接真实 session，不接 OSS。
+
+### 任务 1：RBAC-P0 API 当前缺口盘点文档化
+
+已强鉴权 admin 写入口：
+
+- 残疾证审核 review：`admin.disabilityCertification.review` -> `PlatformPermissionCode.AuditReview`。
+- 线索 assign：`admin.applicationLeads.assign` -> `PlatformPermissionCode.LeadAssign`。
+- 线索 follow：`admin.applicationLeads.follow` -> `PlatformPermissionCode.LeadFollow`。
+- 线索 complete：`admin.applicationLeads.complete` -> `PlatformPermissionCode.LeadFollow`，当前不新增 `LeadComplete`。
+
+仍未运行时强鉴权或只在 registry/guard 中登记的入口：
+
+- admin 审核中心其他读入口、职位审核 review、企业入驻审核 review、设置页账号/角色/风险写入口仍主要停留在 registry/source guard 清单；后续接入前应补 controller/service wiring 和 contract。
+- enterprise 职位、投递/简历、面试、企业资料、账号设置相关 route key 已在 registry 登记，但当前没有全量运行时强拦；需要真实 enterprise session source 和权限配置后分批接入。
+- miniapp route key 当前多为空权限列表，主要用于 session seam/readiness，不代表生产 RBAC/data scope 已完成。
+- 材料访问 route 当前有 session seam + ownership/lookup seam，但真实 reviewer data scope、真实 OSS safe URL provider、真实 session source 仍未完成。
+
+边界说明：
+
+- 现有 header fallback 是 dev/test 验收 seam，不能被 handoff、diagnostics 或后续任务误标为生产 RBAC 完成。
+- `NUNYI_API_SESSION_SOURCE_MODE=real` 当前仍是 `unconfigured`，应返回真实 session 未配置的 diagnostics，而不是回退 header。
+
+### 任务 2：session source mode / header fallback 安全 guard 收口
+
+完成情况：
+
+- `foundation-diagnostics-contract` 增加 session diagnostics 脱敏 guard，锁住 health-safe 输出不得包含 `token`、`sessionSecret`、raw session、权限全集、角色映射细节、具体角色名或具体权限码。
+- 继续保留既有 session source mode contract：
+  - `auto` / `header` 明确显示 header fallback enabled。
+  - `real` 明确显示 source `unconfigured`、fallback disabled、real session disabled。
+- 本轮不改 `HeaderSessionAdapter` / `NUNYI_API_SESSION_SOURCE_MODE` 行为，不新增 shared-kernel 权限码。
+
+### 任务 3：Handoff / current-snapshot / 验证
+
+完成情况：
+
+- `task-handoff.md` 与 `current-snapshot.md` 已记录：
+  - 已强鉴权入口清单。
+  - registry-only / 未强鉴权缺口。
+  - header fallback dev/test 边界和真实 session source 前置风险。
+  - 本轮只改 guard/docs，未改 runtime，故无需重启 API。
+
+### 本轮改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/test/foundation-diagnostics-contract.test.ts` | 补 session diagnostics 脱敏 guard，防止 token/session/权限全集/角色映射细节进入 health-safe 输出。 |
+| `docs/tasks/api/task-handoff.md` / `docs/tasks/api/current-snapshot.md` | 更新 RBAC-P0 当前缺口盘点、header fallback 边界和无需重启说明。 |
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+### 风险与服务状态
+
+- 本轮不改 API runtime，只补 guard/docs，因此无需重启 API；合入后主仓可按常规跑 `/api/v1/health`。
+- P0 后续仍应优先接真实 session source / 权限配置 / data scope，再逐个把 registry-only route 接入运行时强鉴权。
+- 不能把 header fallback、mock auditor、默认 admin 权限视为生产 RBAC 完成态。
 
 ## 本轮交接：RBAC-P0 线索池写操作强鉴权收尾盘点（2026-07-05）
 
