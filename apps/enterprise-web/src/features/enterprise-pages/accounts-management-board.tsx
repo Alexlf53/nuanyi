@@ -110,9 +110,9 @@ const accountStatusColorMap: Record<string, string> = {
   停用: 'default',
 };
 
-const accountEditPermission = resolveEnterpriseSettingsActionPermission({ action: 'account_edit' });
-const accountResetPasswordPermission = resolveEnterpriseSettingsActionPermission({ action: 'account_reset_password' });
-const accountDisablePermission = resolveEnterpriseSettingsActionPermission({ action: 'account_disable' });
+const accountEditPermission = resolveEnterpriseSettingsActionPermission();
+const accountResetPasswordPermission = resolveEnterpriseSettingsActionPermission();
+const accountDisablePermission = resolveEnterpriseSettingsActionPermission();
 
 const accountColumns: TableProps<AccountRow>['columns'] = [
   {

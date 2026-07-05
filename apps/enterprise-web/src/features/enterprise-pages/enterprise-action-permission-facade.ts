@@ -7,14 +7,6 @@ export interface EnterpriseActionPermissionDecision {
   enabled: boolean;
 }
 
-export type EnterpriseSettingsActionKey =
-  | 'account_edit'
-  | 'account_reset_password'
-  | 'account_disable'
-  | 'role_edit'
-  | 'role_assign_permission'
-  | 'role_disable';
-
 export function resolveEnterpriseJobActionPermission(input: {
   action: EnterpriseJobAction;
   disabledReason?: string;
@@ -44,12 +36,9 @@ export function resolveEnterpriseInterviewActionPermission(
   };
 }
 
-export function resolveEnterpriseSettingsActionPermission(input: {
-  action: EnterpriseSettingsActionKey;
+export function resolveEnterpriseSettingsActionPermission(input?: {
   disabledReason?: string;
 }): EnterpriseActionPermissionDecision {
-  void input.action;
-
   return {
     disabledReason: input?.disabledReason,
     enabled: true,

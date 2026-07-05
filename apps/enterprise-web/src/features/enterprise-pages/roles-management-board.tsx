@@ -111,9 +111,9 @@ const roleStatusColorMap: Record<string, string> = {
   草稿: 'processing',
 };
 
-const roleEditPermission = resolveEnterpriseSettingsActionPermission({ action: 'role_edit' });
-const roleAssignPermission = resolveEnterpriseSettingsActionPermission({ action: 'role_assign_permission' });
-const roleDisablePermission = resolveEnterpriseSettingsActionPermission({ action: 'role_disable' });
+const roleEditPermission = resolveEnterpriseSettingsActionPermission();
+const roleAssignPermission = resolveEnterpriseSettingsActionPermission();
+const roleDisablePermission = resolveEnterpriseSettingsActionPermission();
 
 const roleColumns: TableProps<RoleRow>['columns'] = [
   {

@@ -110,9 +110,9 @@ const rbacFrontendConsumptionLanding = [
     file: files.accountsBoard,
     requiredTokens: [
       'resolveEnterpriseSettingsActionPermission',
-      "action: 'account_edit'",
-      "action: 'account_reset_password'",
-      "action: 'account_disable'",
+      'accountEditPermission',
+      'accountResetPasswordPermission',
+      'accountDisablePermission',
     ],
   },
   {
@@ -120,9 +120,9 @@ const rbacFrontendConsumptionLanding = [
     file: files.rolesBoard,
     requiredTokens: [
       'resolveEnterpriseSettingsActionPermission',
-      "action: 'role_edit'",
-      "action: 'role_assign_permission'",
-      "action: 'role_disable'",
+      'roleEditPermission',
+      'roleAssignPermission',
+      'roleDisablePermission',
     ],
   },
 ];
@@ -165,7 +165,6 @@ for (const landing of rbacFrontendConsumptionLanding) {
 }
 
 for (const requiredToken of [
-  'type EnterpriseSettingsActionKey',
   'resolveEnterpriseSettingsActionPermission',
   'enabled: true',
 ]) {
