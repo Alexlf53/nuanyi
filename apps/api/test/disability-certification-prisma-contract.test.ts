@@ -294,6 +294,16 @@ function createRecordingTransaction(operations: Array<{ delegate: string; args: 
       deleteMany: async (args: Record<string, unknown>) => {
         operations.push({ delegate: 'material.deleteMany', args });
       },
+      findFirst: async (args: Record<string, unknown>) => {
+        operations.push({ delegate: 'material.findFirst', args });
+        return {
+          id: 'material-1',
+          application: {
+            auditTaskId: 'disability-certification-audit-task-1',
+            userId: 'user-disability-1',
+          },
+        };
+      },
     },
     disabilityCertificationStatusHistory: {
       create: async (args: Record<string, unknown>) => {

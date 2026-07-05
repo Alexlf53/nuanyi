@@ -1,4 +1,4 @@
-import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
+import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { JobStatus } from '@nuanyi/shared-kernel';
 
 import { CompanyOnboardingDomainService } from '../domain/company-onboarding/company-onboarding.domain-service';
@@ -100,8 +100,11 @@ export function seedDefaultDevAcceptanceData({
 @Injectable()
 export class DefaultDevAcceptanceSeedService implements OnApplicationBootstrap {
   constructor(
+    @Inject(AppConfigService)
     private readonly configService: AppConfigService,
+    @Inject(CompanyOnboardingDomainService)
     private readonly companyOnboarding: CompanyOnboardingDomainService,
+    @Inject(JobPostingDomainService)
     private readonly jobs: JobPostingDomainService,
   ) {}
 

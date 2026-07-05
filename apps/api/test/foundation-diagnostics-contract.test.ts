@@ -331,6 +331,11 @@ function runFoundationDependencyContract() {
   assert.equal(appDiagnosticsSource.includes('./modules/domain/applications'), true);
   assert.equal(appDiagnosticsSource.includes('./modules/foundation/auth/session-adapter'), true);
   assert.equal(appDiagnosticsSource.includes('./modules/foundation/files/material-access'), true);
+  assert.equal(
+    appDiagnosticsSource.includes('lookupConfigured: true'),
+    true,
+    'Root diagnostics should report the material lookup seam as configured while safe URL provider remains unconfigured',
+  );
   assert.equal(appModuleSource.includes('DiagnosticsModule'), true);
   assert.equal(appModuleSource.includes('ROOT_DIAGNOSTIC_PROVIDERS'), true);
   assert.equal(appModuleSource.includes('ROOT_DIAGNOSTIC_REGISTRY'), true);

@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { DynamicModule, Module, ModuleMetadata, Provider } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { MaterialAccessController } from './material-access.controller';
 import {
@@ -33,4 +33,26 @@ import {
   ],
   exports: [MaterialAccessService, SAFE_MATERIAL_URL_PROVIDER],
 })
-export class MaterialAccessModule {}
+export class MaterialAccessModule {
+  static registerLookup(lookupProvider: Provider, imports: ModuleMetadata['imports'] = []): DynamicModule {
+    return {
+      module: MaterialAccessModule,
+      imports: [AuthModule, ...imports],
+      controllers: [MaterialAccessController],
+      providers: [
+        lookupProvider,
+        {
+          provide: MaterialAccessPolicyService,
+          useFactory: (lookup) => new MaterialAccessPolicyService(lookup),
+          inject: [MATERIAL_ACCESS_LOOKUP],
+        },
+        MaterialAccessService,
+        {
+          provide: SAFE_MATERIAL_URL_PROVIDER,
+          useFactory: () => createSafeMaterialUrlProvider(),
+        },
+      ],
+      exports: [MaterialAccessService, SAFE_MATERIAL_URL_PROVIDER],
+    };
+  }
+}

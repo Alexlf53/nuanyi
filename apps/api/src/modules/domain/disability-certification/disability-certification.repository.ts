@@ -5,8 +5,10 @@ import {
   DisabilityCertificationAuditType,
   DisabilityCertificationLogOperations,
   DisabilityCertificationOperationLogEntry,
+  DisabilityCertificationStoredMaterial,
   DisabilityCertificationStatusHistoryEntry,
 } from './disability-certification.contracts';
+import { MaterialAccessRecord } from '../../foundation/files/material-access.policy';
 
 export const DISABILITY_CERTIFICATION_REPOSITORY = Symbol('DISABILITY_CERTIFICATION_REPOSITORY');
 
@@ -37,6 +39,7 @@ export interface DisabilityCertificationRepositoryPort {
   search(query: DisabilityCertificationRepositoryListQuery): Promise<DisabilityCertificationRepositoryListResult>;
   findById(auditTaskId: string): Promise<DisabilityCertificationAuditTask | null>;
   findLatestByUserId(userId: string): Promise<DisabilityCertificationAuditTask | null>;
+  findMaterialAccessById(materialId: string): Promise<MaterialAccessRecord | null>;
   submit(
     task: DisabilityCertificationAuditTask,
     history: DisabilityCertificationStatusHistoryEntry,
@@ -98,6 +101,22 @@ export class DisabilityCertificationRepository implements DisabilityCertificatio
     return (
       (await this.list()).find((task) => task.applicant.userId === userId) ?? null
     );
+  }
+
+  async findMaterialAccessById(materialId: string): Promise<MaterialAccessRecord | null> {
+    for (const task of await this.list()) {
+      const material = findMaterial(task.materials, materialId);
+
+      if (material) {
+        return {
+          materialId: material.materialId,
+          candidateUserId: task.applicant.userId,
+          auditTaskId: task.auditTaskId,
+        };
+      }
+    }
+
+    return null;
   }
 
   async submit(
@@ -302,6 +321,13 @@ export class DisabilityCertificationRepository implements DisabilityCertificatio
       riskResult: null,
     };
   }
+}
+
+function findMaterial(
+  materials: DisabilityCertificationStoredMaterial[],
+  materialId: string,
+): DisabilityCertificationStoredMaterial | undefined {
+  return materials.find((material) => material.materialId === materialId);
 }
 
 function maskMobile(mobile: string): string {

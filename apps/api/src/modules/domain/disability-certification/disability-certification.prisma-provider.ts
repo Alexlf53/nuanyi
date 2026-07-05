@@ -14,6 +14,13 @@ export interface DisabilityCertificationPrismaTransaction {
   disabilityCertificationMaterial: {
     createMany(args: Record<string, unknown>): Promise<unknown>;
     deleteMany(args: Record<string, unknown>): Promise<unknown>;
+    findFirst?(args: Record<string, unknown>): Promise<{
+      id: string;
+      application: {
+        auditTaskId: string;
+        userId: string;
+      };
+    } | null>;
   };
   disabilityCertificationStatusHistory: {
     create(args: Record<string, unknown>): Promise<unknown>;
@@ -136,6 +143,7 @@ function isDisabilityCertificationPrismaClient(
       candidate.disabilityCertificationMaterial &&
       typeof candidate.disabilityCertificationMaterial.deleteMany === 'function' &&
       typeof candidate.disabilityCertificationMaterial.createMany === 'function' &&
+      typeof candidate.disabilityCertificationMaterial.findFirst === 'function' &&
       candidate.disabilityCertificationStatusHistory &&
       typeof candidate.disabilityCertificationStatusHistory.create === 'function' &&
       candidate.disabilityCertificationOperationLog &&

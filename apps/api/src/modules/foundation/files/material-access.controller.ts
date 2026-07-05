@@ -15,10 +15,10 @@ export class MaterialAccessController {
   ) {}
 
   @Get(':materialId/admin')
-  getForAdmin(
+  async getForAdmin(
     @Param('materialId') materialId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
-  ): never {
+  ): Promise<never> {
     const session = this.adminSessionService.resolve({ accountId });
 
     return this.materialAccessService.resolveControlledRoute({
@@ -30,10 +30,10 @@ export class MaterialAccessController {
   }
 
   @Get(':materialId/miniapp')
-  getForMiniapp(
+  async getForMiniapp(
     @Param('materialId') materialId: string,
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
-  ): never {
+  ): Promise<never> {
     const session = this.miniappSessionService.resolve({ userId });
 
     return this.materialAccessService.resolveControlledRoute({

@@ -40,6 +40,6 @@ import {
     },
     DisabilityCertificationDomainService,
   ],
-  exports: [DisabilityCertificationDomainService],
+  exports: [DisabilityCertificationDomainService, DISABILITY_CERTIFICATION_REPOSITORY],
 })
 export class DisabilityCertificationDomainModule {}

@@ -10,6 +10,8 @@ const DISABILITY_CERTIFICATION_SECURITY_GUARD_INDEX = [
   'public material DTO excludes fileUrl and private storage fields',
   'domain and Prisma may retain internal fileUrl/storage references',
   'app responses and error bodies use metadata allowlist only',
+  'material access route resolves disability certification material ownership through repository lookup',
+  'real OSS safe URL provider and full RBAC data scope remain explicit follow-up work',
 ] as const;
 
 function runSourceBoundaryGuard() {
@@ -53,6 +55,9 @@ function runSourceBoundaryGuard() {
   const materialAccessModuleSource = readWorkspaceFile(
     'apps/api/src/modules/foundation/files/material-access.module.ts',
   );
+  const materialAccessLookupSource = readWorkspaceFile(
+    'apps/api/src/modules/domain/disability-certification/disability-certification.material-access-lookup.ts',
+  );
   const appModuleSource = readWorkspaceFile('apps/api/src/app.module.ts');
   const miniappServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/miniapp/disability-certification/disability-certification.application-service.ts',
@@ -95,6 +100,8 @@ function runSourceBoundaryGuard() {
     'public material DTO excludes fileUrl and private storage fields',
     'domain and Prisma may retain internal fileUrl/storage references',
     'app responses and error bodies use metadata allowlist only',
+    'material access route resolves disability certification material ownership through repository lookup',
+    'real OSS safe URL provider and full RBAC data scope remain explicit follow-up work',
   ]);
   assert.equal(
     prismaRepositorySource.split('\n').length < 360,
@@ -170,9 +177,21 @@ function runSourceBoundaryGuard() {
     'Material access module should register the controlled route controller',
   );
   assert.equal(
-    appModuleSource.includes('MaterialAccessModule'),
+    appModuleSource.includes('MaterialAccessModule.registerLookup') &&
+      appModuleSource.includes('DisabilityCertificationMaterialAccessLookup'),
     true,
-    'Root API module should wire the controlled material access route seam',
+    'Root API module should wire material access lookup to disability certification repository adapter',
+  );
+  assert.equal(
+    materialAccessModuleSource.includes("from '../../domain/"),
+    false,
+    'Foundation material access module must not import domain modules directly',
+  );
+  assert.equal(
+    materialAccessLookupSource.includes('DisabilityCertificationRepositoryPort') &&
+      materialAccessLookupSource.includes('findMaterialAccessById'),
+    true,
+    'Disability material lookup should adapt the domain repository port for ownership checks',
   );
   assert.equal(
     materialAccessControllerSource.includes("@Controller('materials')"),
@@ -198,6 +217,11 @@ function runSourceBoundaryGuard() {
     materialAccessServiceSource.includes('createAuthHttpException') && materialAccessServiceSource.includes('403'),
     true,
     'Material access service must return a structured 403 while authorization/provider is unconfigured',
+  );
+  assert.equal(
+    materialAccessServiceSource.includes('@Inject(MaterialAccessPolicyService)'),
+    true,
+    'Material access service must use the MaterialAccessModule-configured policy service at runtime',
   );
   assert.equal(
     materialAccessServiceSource.includes('MATERIAL_ACCESS_PROVIDER_UNCONFIGURED'),
@@ -258,6 +282,11 @@ function runSourceBoundaryGuard() {
     materialAccessModuleSource.includes('MATERIAL_ACCESS_LOOKUP'),
     true,
     'Material access module should register the material lookup seam',
+  );
+  assert.equal(
+    materialAccessModuleSource.includes('registerLookup'),
+    true,
+    'Material access module should allow root wiring to replace unconfigured lookup with a domain adapter',
   );
   assert.equal(
     materialAccessModuleSource.includes('MaterialAccessPolicyService'),

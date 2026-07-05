@@ -104,7 +104,14 @@ export const ROOT_DIAGNOSTIC_PROVIDERS: Provider = {
     resumeLeadPersistence: ResumeLeadPersistenceDiagnostic,
     sessionSource: SessionSourceDiagnostic,
   ) =>
-    createRootDiagnosticProviders({ resumeLeadPersistence, sessionSource }),
+    createRootDiagnosticProviders({
+      resumeLeadPersistence,
+      sessionSource,
+      materialAccess: createMaterialAccessDiagnostic({
+        provider: 'unconfigured',
+        lookupConfigured: true,
+      }),
+    }),
 };
 
 export const ROOT_DIAGNOSTIC_REGISTRY: Provider = {

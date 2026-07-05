@@ -5,6 +5,7 @@ import { EnterpriseBffModule } from './modules/apps/enterprise-bff/enterprise-bf
 import { MiniappBffModule } from './modules/apps/miniapp-bff/miniapp-bff.module';
 import { ApplicationsDomainModule } from './modules/domain/applications/applications.module';
 import { AuditCenterDomainModule } from './modules/domain/audit-center/audit-center.module';
+import { CompanyOnboardingDomainModule } from './modules/domain/company-onboarding/company-onboarding.module';
 import { DisabilityCertificationDomainModule } from './modules/domain/disability-certification/disability-certification.module';
 import { InterviewsDomainModule } from './modules/domain/interviews/interviews.module';
 import { JobsDomainModule } from './modules/domain/jobs/jobs.module';
@@ -14,6 +15,8 @@ import { AuthModule } from './modules/foundation/auth/auth.module';
 import { DatabaseModule } from './modules/foundation/database/database.module';
 import { DiagnosticsModule } from './modules/foundation/diagnostics';
 import { MaterialAccessModule } from './modules/foundation/files/material-access.module';
+import { MATERIAL_ACCESS_LOOKUP } from './modules/foundation/files/material-access.policy';
+import { DisabilityCertificationMaterialAccessLookup } from './modules/domain/disability-certification/disability-certification.material-access-lookup';
 import { HealthController } from './modules/foundation/health/health.controller';
 import { ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY } from './app.diagnostics';
 import { DefaultDevAcceptanceSeedService } from './modules/dev/default-dev-acceptance-seed';
@@ -22,9 +25,13 @@ import { DefaultDevAcceptanceSeedService } from './modules/dev/default-dev-accep
   imports: [
     ConfigModule,
     AuthModule,
-    MaterialAccessModule,
+    MaterialAccessModule.registerLookup({
+      provide: MATERIAL_ACCESS_LOOKUP,
+      useClass: DisabilityCertificationMaterialAccessLookup,
+    }, [DisabilityCertificationDomainModule]),
     DatabaseModule,
     DiagnosticsModule,
+    CompanyOnboardingDomainModule,
     JobsDomainModule,
     ApplicationsDomainModule,
     DisabilityCertificationDomainModule,
