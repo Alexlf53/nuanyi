@@ -1,6 +1,6 @@
 # 平台端当前上下文快照
 
-更新日期：2026-07-01
+更新日期：2026-07-05
 
 用途：小毛/平台端会话恢复时优先读本文件。完整 `task-handoff.md` 只用于追溯历史任务流水。
 
@@ -11,9 +11,9 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f1ce4-b308-79d0-93c1-93fc57844c6b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | 平台端组件统一、投递线索池 |
-| 已完成参考 | 时间筛选统一 `e4fb147 fix(admin-web): standardize time filters` |
-| 待回收 | `ADMIN-WEB-TABS-STANDARD-01` |
+| 当前主线 | 平台端 RBAC-P0 菜单/设置页只读 guard |
+| 已完成参考 | breadcrumb/filter 收口已合入主线 |
+| 待回收 | RBAC 菜单权限、设置页按钮权限、数据范围仍待 API/session 契约 |
 
 ## 2. 硬规则
 
@@ -40,9 +40,9 @@
 
 ## 5. 当前风险 / 待办
 
-1. 平台端线索池写动作仍可能是 contract/准备态，真实分配、跟进、完单以 API/domain/foundation 为准。
-2. Tabs 统一任务完成后，需回传涉及页面清单、统计来源、服务重启/探活结果。
-3. 若发现数量统计缺 API 字段，不在前端硬凑，写入 handoff 后回传老梁派 API。
+1. 平台端菜单当前仍由 `adminRouteMatrix` / `adminMenuRouteItems` 统一生成；正式菜单权限接入前不得页面散写角色名、账号名或权限码。
+2. `/settings/roles`、`/settings/logs`、`/settings/configs` 仍为只读/骨架展示，真实权限配置、审计字段、系统配置以后端公共底座/API 为准。
+3. 服务 smoke guard 覆盖 dashboard、三审核页、线索池和设置页关键路由；本轮不引入 E2E 浏览器脚本。
 
 ## 6. 恢复阅读顺序
 
