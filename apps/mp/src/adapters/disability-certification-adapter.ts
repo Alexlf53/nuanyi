@@ -40,7 +40,7 @@ export function getDisabilityCertificationStateActionFeedback(
 
   return {
     type: 'toast',
-    title: stateId === 'rejected' ? '重新提交待材料上传能力接入' : '材料上传能力未接入'
+    title: stateId === 'rejected' ? '重新提交等待材料上传功能开放' : '材料上传功能准备中'
   };
 }
 

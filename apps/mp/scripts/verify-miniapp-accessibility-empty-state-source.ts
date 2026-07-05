@@ -88,6 +88,7 @@ assert.match(profileAccountCardSource, /profile-account-card__badges[\s\S]*flex-
 assert.match(profileCertificationEntrySource, /aria-label/, 'profile certification entry must keep readable aria label');
 assert.match(profileCertificationEntrySource, /entry\.description[\s\S]*entry\.pendingCopy/, 'profile certification entry must render explanation and pending copy');
 assert.match(profileCertificationEntrySource, /entry\.statusTone \?\? ['"]warning['"]/, 'profile certification entry must keep a readable status tone fallback');
+assert.match(profileFixtureSource, /附件简历功能准备中[\s\S]*求职期望功能准备中[\s\S]*住址管理功能准备中[\s\S]*退出登录功能准备中/, 'profile fixture must use user-facing preparation copy instead of engineering wording');
 assert.match(profileAdapterSource, /catch[\s\S]*认证状态暂未同步，可进入认证页查看[\s\S]*statusTone: ['"]warning['"]/, 'profile certification entry must degrade readably when certification current API fails');
 assert.match(profileAdapterSource, /actionText: certification\.status\.key === ['"]not_submitted['"] \? ['"]去认证['"] : ['"]查看认证['"]/, 'profile certification entry must keep the same current-status action rule as the certification page');
 
@@ -104,7 +105,7 @@ assert.match(resumePageSource, /RuntimeState[\s\S]*loadingStateCopy[\s\S]*unavai
 assert.match(resumePageSource, /简历暂不可用[\s\S]*当前网络或登录态无法读取简历/, 'resume page must keep Chinese unavailable state explanation');
 assert.doesNotMatch(resumePageSource, /resume-page__empty(?!-line)/, 'resume center must not reintroduce page-local top-level empty state layout');
 assert.match(messagesPageSource, /正在同步面试通知/, 'messages page must keep Chinese loading copy');
-assert.match(messageAdapterSource, /消息同步能力正在接入[\s\S]*面试通知暂时没有同步成功/, 'message adapter must keep user-facing message sync fallback copy');
+assert.match(messageAdapterSource, /新的面试通知同步功能准备中[\s\S]*面试通知暂时没有同步成功/, 'message adapter must keep user-facing message sync fallback copy');
 assert.match(applicationDetailSource, /面试详情暂时没有同步成功/, 'application detail must keep error fallback copy');
 assert.match(applicationInterviewSectionSource, /暂未收到面试安排[\s\S]*不会展示平台线索处理状态/, 'application interview section must keep empty state and lead-pool boundary copy');
 assert.match(applicationDetailSource, /正在同步面试进展[\s\S]*正在读取这次投递关联的面试安排/, 'application detail must keep readable interview loading copy');
@@ -115,7 +116,7 @@ assert.match(certificationCapabilityGapsSource, /后续能力[\s\S]*privacyHint/
 assert.match(jobHomeFiltersSource, /aria-label="新增求职期望"[\s\S]*aria-label="搜索职位"/, 'job filters must keep icon button accessible labels');
 assert.match(jobHomeFiltersSource, /求职期望管理功能准备中[\s\S]*搜索职位功能准备中[\s\S]*城市切换功能准备中[\s\S]*筛选功能准备中/, 'job filters must use user-facing pending copy instead of page/API wording');
 assert.match(jobListSectionSource, /RuntimeState/, 'job list section must render runtime state component');
-assert.match(applicationCheckSource, /正在读取投递前置结果[\s\S]*完整度和缺失项以平台返回为准/, 'application check page must keep user-facing precheck copy');
+assert.match(applicationCheckSource, /正在读取投递前置结果[\s\S]*完整度和缺失项以平台同步结果为准/, 'application check page must keep user-facing precheck copy');
 
 assert.doesNotMatch(pageComponentSource, /uni\.request|\/api\/v1/, 'pages and components must not request or compose real API paths directly');
 assert.doesNotMatch(

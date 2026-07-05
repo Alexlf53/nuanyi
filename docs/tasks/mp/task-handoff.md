@@ -10,8 +10,8 @@
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
 - 当前分支：`fix/mp-acceptance-ux-linkage-polish-20260705`。
-- 当前任务：残疾证认证页验收复查与视觉收口；职位列表/详情与我的页认证入口联动体验复查。
-- 当前状态：已完成；认证页继续只消费 adapter view model，不直连 API；材料区补长文案换行、状态操作按钮居中和大字模式触控高度；认证状态/材料摘要文案从“平台返回/接口支持”收敛为“平台同步/能力支持”；职位列表/详情跳转链路保持 `loadJobHomeData()`、`loadJobDetail()` 与 `navigateTo`，筛选/搜索/城市 toast 改为用户文案“功能准备中”；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin 通过。
+- 当前任务：残疾证认证页底部操作区稳定性复查；小程序用户可见工程词清扫；残疾证认证入口与跳转链路 smoke 复查。
+- 当前状态：已完成；认证页底部操作迁到统一 `BottomActionBar`，滚动区预留 `160rpx/176rpx + safe-area`，避免固定按钮遮挡内容；职位/记录/消息/投递/简历/认证/我的页可见文案清掉 `API/mock/fallback/DTO/接口/待接入/本地预览` 等工程口径，统一用“功能准备中/平台同步/待完善”；我的页认证入口仍通过 profile facade 跳到 `pages/certification/disability`，投递前置认证入口仍复用同一路由；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin 通过。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
 
 ## 当前边界
@@ -27,6 +27,98 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序底部操作稳定 / 工程词清扫 / 认证入口 smoke 收口
+
+更新日期：2026-07-05
+
+### 1. 本轮目标
+
+在当前小程序验收收口分支继续完成 3 个连续小任务：
+
+1. 残疾证认证页底部操作区稳定性复查。
+2. 小程序用户可见文案工程词清扫复查。
+3. 残疾证认证入口与跳转链路 smoke 复查。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖/lockfile。
+3. 不新增状态机，不改变认证/投递/面试状态语义，不接真实上传，不提交空材料，不伪造成功。
+
+### 2. 实际改动
+
+1. `apps/mp/src/pages/certification/disability.vue`
+   - 认证页底部操作从页面内 inline button 迁到统一 `BottomActionBar`。
+   - 页面滚动区底部 padding 调整为普通模式 `calc(160rpx + env(safe-area-inset-bottom))`、大字模式 `calc(176rpx + env(safe-area-inset-bottom))`，避免固定按钮遮挡材料区/后续能力区。
+   - 材料说明从“上传能力待接入”改为“上传功能准备中”，继续不上传、不提交空材料。
+2. `apps/mp/scripts/verify-miniapp-bottom-action-bar-source.ts`
+   - 将认证页纳入 BottomActionBar guard，锁住固定按钮统一组件、底部占位和禁止页面本地底部按钮回流。
+3. 工程词清扫：
+   - 职位列表/筛选：`apps/mp/src/pages/jobs/index.vue`、`apps/mp/src/pages/jobs/job-view.ts`。
+   - 记录/消息：`apps/mp/src/pages/records/index.vue`、`apps/mp/src/pages/messages/index.vue`、`apps/mp/src/adapters/message-adapter.ts`、`apps/mp/src/adapters/application-adapter.ts`。
+   - 投递详情/简历快照：`apps/mp/src/pages/applications/detail.vue`、`apps/mp/src/components/applications/ApplicationResumeSnapshot.vue`。
+   - 简历编辑：`apps/mp/src/pages/resume/edit-view.ts`。
+   - 认证：`apps/mp/src/adapters/miniapp-disability-certification-api.ts`、`apps/mp/src/adapters/disability-certification-adapter.ts`、`apps/mp/src/adapters/disability-certification-upload-adapter.ts`、`apps/mp/src/adapters/miniapp-disability-certification-mapper.ts`、`apps/mp/src/adapters/fixtures/disability-certification.fixture.ts`。
+   - 我的/投递前置/消息 fixture：`apps/mp/src/adapters/fixtures/profile.fixture.ts`、`apps/mp/src/adapters/fixtures/job-flow.fixture.ts`、`apps/mp/src/adapters/fixtures/messages.fixture.ts`。
+4. 入口与跳转 smoke：
+   - 我的页仍通过 `ProfileCertificationEntry` + `runMockNavigation(profile.disabilityCertificationEntry.target)` 进入认证页。
+   - 投递前置认证项仍使用 `{ type: 'disabilityCertification' }`，由 navigation facade 统一跳转。
+   - 页面仍不直连认证 API、不 import mapper/API client、不调用上传。
+5. Guard 同步：
+   - `verify-miniapp-accessibility-empty-state-source.ts` 增强用户文案 guard。
+   - `verify-miniapp-disability-cert-entry-source.ts` 同步认证入口、上传提示和提交不可用文案。
+   - `verify-miniapp-job-api-mapper.ts` 同步职位详情兜底文案。
+   - `verify-miniapp-resume-edit-ux-source.ts` 同步简历编辑准备中文案。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+说明：
+
+1. `pnpm --filter @nuanyi/mp build` / `build:mp-weixin` 仍有 Sass legacy API warning，为既有非阻断告警。
+2. 本轮改运行时代码和样式，已重建微信预览目录；未启动额外 dev server。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-05 12:40:55 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P2：真实材料上传、safe material provider 和认证重新提交仍待 API/shared-kernel 契约；当前小程序只展示准备清单和安全摘要。
+2. P2：职位筛选、搜索、城市、消息全部已读、简历快照等仍是“功能准备中”提示，后续接真实能力时继续走 adapter/facade。
 
 ## 小程序验收 UX 与职位/认证入口联动收口
 

@@ -28,11 +28,11 @@ assert.match(resumeEditViewSource, /type ResumeEditSection = 'basic' \| 'advanta
 assert.match(resumeEditViewSource, /createResumeBasicRows[\s\S]*手机号只有在你主动与企业交换时[\s\S]*微信号只有在你主动与企业交换时/, 'resume edit view helper must own basic info rows and privacy helper copy');
 assert.match(resumeEditViewSource, /workRows[\s\S]*公司名称[\s\S]*所在行业[\s\S]*在职时间[\s\S]*职位名称[\s\S]*工作内容/, 'resume edit view helper must own work experience field config');
 assert.match(resumeEditViewSource, /educationRows[\s\S]*学校名称[\s\S]*学历[\s\S]*专业[\s\S]*在校时间/, 'resume edit view helper must own education field config');
-assert.match(resumeEditViewSource, /getResumeEditPendingToast[\s\S]*编辑能力正在接入[\s\S]*getResumeEditSavePendingToast[\s\S]*保存能力正在接入/, 'resume edit view helper must own pending edit/save copy');
+assert.match(resumeEditViewSource, /getResumeEditPendingToast[\s\S]*编辑功能准备中[\s\S]*getResumeEditSavePendingToast[\s\S]*保存功能准备中/, 'resume edit view helper must own pending edit/save copy');
 assert.match(resumeEditSource, /BottomActionBar[\s\S]*aria-label="简历编辑操作"[\s\S]*primary-text="保存"/, 'resume edit page must use the shared BottomActionBar for fixed save actions');
 assert.match(resumeEditSource, /padding:[^;]*calc\(144rpx \+ env\(safe-area-inset-bottom\)\)/, 'resume edit content must reserve enough bottom padding for the fixed action bar');
 assert.doesNotMatch(resumeEditSource, /resume-edit-page__actions|resume-edit-page__save|position:\s*fixed[\s\S]*bottom:\s*0/, 'resume edit page must not keep page-local bottom action bar styles');
-assert.doesNotMatch(resumeEditSource, /titleMap|const workRows|const educationRows|手机号只有在你主动与企业交换时|保存能力正在接入/, 'resume edit page must not keep title maps, field config, or pending save copy inline');
+assert.doesNotMatch(resumeEditSource, /titleMap|const workRows|const educationRows|手机号只有在你主动与企业交换时|保存功能准备中/, 'resume edit page must not keep title maps, field config, or pending save copy inline');
 assert.doesNotMatch(`${resumePageSource}\n${resumeEditSource}\n${resumeEditViewSource}`, /uni\.request|\/api\/v1|uni\.uploadFile/, 'resume edit surfaces must not call or compose API/upload paths directly');
 assert.doesNotMatch(`${resumePageSource}\n${resumeEditSource}\n${resumeEditViewSource}`, /待 API 接入|API 完整接入|DTO|mock|fallback/, 'resume edit runtime copy must not expose engineering wording to users');
 assert.doesNotMatch(`${resumePageSource}\n${resumeEditSource}\n${resumeEditViewSource}`, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'resume pages must not expose platform lead pool states');

@@ -103,9 +103,9 @@ export function createResumeSectionRows(section: ResumeEditSection, resume: Resu
 }
 
 export function getResumeEditPendingToast(label: string) {
-  return `${label}编辑能力正在接入`;
+  return `${label}编辑功能准备中`;
 }
 
 export function getResumeEditSavePendingToast() {
-  return '保存能力正在接入';
+  return '保存功能准备中';
 }

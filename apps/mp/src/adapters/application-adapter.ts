@@ -75,7 +75,7 @@ export async function loadRecordDataWithState(): Promise<LoadableViewModel<Recor
     return {
       data: getRecordData(),
       source: 'fixture',
-      notice: '当前展示本地预览数据，真实面试进展会在登录态接通后同步。'
+      notice: '当前先展示可用记录，新的面试进展会在登录后同步。'
     };
   }
 
@@ -106,7 +106,7 @@ export async function loadApplicationDetailWithState(applicationId?: string): Pr
     return {
       data: getApplicationDetail(applicationId),
       source: 'fixture',
-      notice: '当前展示本地预览数据，真实面试详情会在登录态接通后同步。'
+      notice: '当前先展示可用详情，新的面试安排会在登录后同步。'
     };
   }
 

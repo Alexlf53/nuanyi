@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import BottomActionBar from '@/components/BottomActionBar.vue';
 import CertificationCapabilityGaps from '@/components/certification/CertificationCapabilityGaps.vue';
 import CertificationProgressPanel from '@/components/certification/CertificationProgressPanel.vue';
 import CertificationStatusHero from '@/components/certification/CertificationStatusHero.vue';
@@ -72,7 +73,7 @@ function handleMaterialAction(message: string) {
     <RuntimeState :copy="view.pendingNotice" @action="handleSubmit" />
 
     <SafeMaterialPreview
-      description="上传能力待接入，当前仅展示后续需要准备的材料，不会提交空材料。"
+      description="上传功能准备中，当前仅展示后续需要准备的材料，不会提交空材料。"
       :hint="view.materialHint"
       :materials="view.requiredMaterials"
       title="待上传材料"
@@ -81,9 +82,12 @@ function handleMaterialAction(message: string) {
 
     <CertificationCapabilityGaps :gaps="view.contractGaps" :privacy-hint="view.privacyHint" />
 
-    <button class="ny-plain-button disability-cert-page__action" :class="{ 'disability-cert-page__action--disabled': view.actionDisabled }" @tap="handleSubmit">
-      {{ view.actionDisabled ? view.submitUnavailableText : view.actionText }}
-    </button>
+    <BottomActionBar
+      aria-label="残疾人认证操作"
+      :primary-disabled="view.actionDisabled"
+      :primary-text="view.actionDisabled ? view.submitUnavailableText : view.actionText"
+      @primary="handleSubmit"
+    />
   </view>
 </template>
 
@@ -92,29 +96,12 @@ function handleMaterialAction(message: string) {
   display: flex;
   flex-direction: column;
   gap: var(--ny-space-3);
-  padding: 20rpx var(--ny-page-padding-x) calc(40rpx + env(safe-area-inset-bottom));
-}
-
-.disability-cert-page__action {
-  display: flex;
-  min-height: 88rpx;
-  align-items: center;
-  justify-content: center;
-  margin-top: 4rpx;
-  line-height: var(--ny-font-body-line);
-}
-
-.disability-cert-page__action--disabled {
-  color: var(--ny-color-text-disabled);
+  padding: 20rpx var(--ny-page-padding-x) calc(160rpx + env(safe-area-inset-bottom));
 }
 
 .ny-large-text.disability-cert-page {
   gap: 32rpx;
-  padding: 24rpx 32rpx calc(48rpx + env(safe-area-inset-bottom));
-}
-
-.ny-large-text.disability-cert-page .disability-cert-page__action {
-  min-height: 96rpx;
+  padding: 24rpx 32rpx calc(176rpx + env(safe-area-inset-bottom));
 }
 
 </style>

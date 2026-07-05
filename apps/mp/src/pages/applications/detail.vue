@@ -103,7 +103,7 @@ async function submitInterviewAction(action: InterviewAction) {
       @reject="submitInterviewAction('reject')"
     />
 
-    <ApplicationResumeSnapshot :completion="application.resumeSnapshotCompletion" @open="showMockToast('简历快照能力正在接入')" />
+    <ApplicationResumeSnapshot :completion="application.resumeSnapshotCompletion" @open="showMockToast('简历快照功能准备中')" />
   </view>
 </template>
 

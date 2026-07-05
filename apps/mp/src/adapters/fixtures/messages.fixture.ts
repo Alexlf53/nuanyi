@@ -28,7 +28,7 @@ export const messages: MessageItem[] = [
   {
     id: 'msg-3',
     type: '系统通知',
-    title: '残疾人认证待接入',
+    title: '残疾人认证待完善',
     summary: '材料与审核状态待平台能力支持，暂不展示审核进度。',
     createdAt: '周三',
     unread: false,

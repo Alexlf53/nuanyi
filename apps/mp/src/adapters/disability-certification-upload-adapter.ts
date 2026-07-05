@@ -18,11 +18,11 @@ export interface SafeDisabilityCertificationMaterialView {
 }
 
 const visibleMaterialIds = new Set(disabilityCertificationPendingView.requiredMaterials.map((item) => item.id));
-const uploadUnavailableText = '材料上传能力接入后可使用';
+const uploadUnavailableText = '材料上传功能开放后可使用';
 const uploadPendingAvailabilityText = '当前暂不可上传';
-const uploadPendingFutureText = '上传能力接入后可选择材料';
+const uploadPendingFutureText = '上传功能开放后可选择材料';
 const syncedMaterialAvailabilityText = '材料摘要已同步';
-const syncedMaterialFutureText = '上传能力接入后可更换材料';
+const syncedMaterialFutureText = '上传功能开放后可更换材料';
 
 export function isDisabilityCertificationMaterialUploadEnabled() {
   return false;

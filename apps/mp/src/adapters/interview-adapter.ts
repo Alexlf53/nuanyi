@@ -33,8 +33,8 @@ async function submitInterviewAction(
     return {
       data: getApplicationDetail(applicationId),
       source: 'fixture',
-      message: '当前为预览数据',
-      notice: '当前展示本地预览数据，接受/拒绝动作需要真实登录态和 API 接通后才能提交。'
+      message: '操作暂不可用',
+      notice: '当前先展示可用面试信息，接受或拒绝操作请稍后再试。'
     };
   }
 

@@ -30,7 +30,7 @@ function openJob(jobId: string) {
 
 function handleRuntimeAction() {
   if (runtimeState.value === 'empty') {
-    showMockToast('筛选联动能力正在接入');
+    showMockToast('筛选联动功能准备中');
     return;
   }
 

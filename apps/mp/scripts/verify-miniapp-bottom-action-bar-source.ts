@@ -15,7 +15,7 @@ const jobDetailSource = readSource('src/pages/jobs/detail.vue');
 const applicationCheckSource = readSource('src/pages/applications/check.vue');
 const certificationPageSource = readSource('src/pages/certification/disability.vue');
 
-const migratedPageSource = [resumeEditSource, jobDetailSource, applicationCheckSource].join('\n');
+const migratedPageSource = [resumeEditSource, jobDetailSource, applicationCheckSource, certificationPageSource].join('\n');
 
 assert.match(bottomActionBarSource, /bottom-action-bar--fixed[\s\S]*position:\s*fixed[\s\S]*bottom:\s*0/, 'BottomActionBar must own fixed bottom positioning');
 assert.match(bottomActionBarSource, /env\(safe-area-inset-bottom\)/, 'BottomActionBar must include safe-area bottom padding');
@@ -37,11 +37,16 @@ assert.match(applicationCheckSource, /primaryActionDisabled/, 'application check
 assert.match(applicationCheckSource, /calc\(252rpx \+ env\(safe-area-inset-bottom\)\)/, 'application check page must reserve bottom padding for stacked actions');
 assert.match(applicationCheckSource, /calc\(280rpx \+ env\(safe-area-inset-bottom\)\)/, 'application check large-text mode must reserve bottom padding for stacked actions');
 
+assert.match(certificationPageSource, /import BottomActionBar from ['"]@\/components\/BottomActionBar\.vue['"]/, 'certification page must import shared BottomActionBar');
+assert.match(certificationPageSource, /<BottomActionBar[\s\S]*aria-label="残疾人认证操作"[\s\S]*:primary-disabled="view\.actionDisabled"/, 'certification page must render shared fixed action bar');
+assert.match(certificationPageSource, /calc\(160rpx \+ env\(safe-area-inset-bottom\)\)/, 'certification page must reserve enough bottom padding for shared action bar');
+assert.match(certificationPageSource, /calc\(176rpx \+ env\(safe-area-inset-bottom\)\)/, 'certification large-text mode must reserve bottom padding for shared action bar');
+
 assert.doesNotMatch(migratedPageSource, /resume-edit-page__actions|resume-edit-page__save|job-detail__footer|application-check__actions/, 'migrated pages must not keep page-local fixed bottom action classes');
 assert.doesNotMatch(migratedPageSource, /position:\s*fixed[\s\S]*bottom:\s*0/, 'migrated pages must not own fixed bottom action positioning after BottomActionBar adoption');
 assert.doesNotMatch(migratedPageSource, /uni\.request|\/api\/v1/, 'BottomActionBar migration must not introduce direct API calls in pages');
 assert.doesNotMatch(migratedPageSource, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单|no_show|爽约|已爽约/, 'BottomActionBar migration must not expose platform or no-show states');
 
-assert.match(certificationPageSource, /disability-cert-page__action/, 'certification page remains intentionally unmigrated because its current action is inline, not fixed');
+assert.doesNotMatch(certificationPageSource, /disability-cert-page__action/, 'certification page must not keep page-local inline bottom action after BottomActionBar adoption');
 
 console.info('miniapp bottom action bar source verification passed');
