@@ -61,8 +61,9 @@ for (const requiredToken of [
   'export function InterviewActionRow',
   'actions: InterviewActionDescriptor[]',
   'buildInterviewActionStateKey',
+  'resolveEnterpriseInterviewActionPermission',
   'danger={action.danger}',
-  'disabled={action.disabled || Boolean(input.runningActionKey)}',
+  'disabled={!permission.enabled || Boolean(input.runningActionKey)}',
   'enterprise-interview-action-row',
 ]) {
   if (!source.actionRow.includes(requiredToken)) {

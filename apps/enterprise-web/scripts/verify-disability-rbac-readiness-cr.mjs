@@ -6,6 +6,7 @@ const workspaceRoot = process.cwd();
 const files = {
   packageJson: 'package.json',
   enterpriseNavigation: 'src/features/navigation/enterprise-navigation.ts',
+  actionPermissionFacade: 'src/features/enterprise-pages/enterprise-action-permission-facade.ts',
   enterpriseProtection: 'src/features/enterprise-shell/enterprise-protection.ts',
   protectedPage: 'src/features/enterprise-shell/protected-page.tsx',
   enterpriseShell: 'src/features/enterprise-shell/enterprise-shell.tsx',
@@ -80,52 +81,44 @@ const rbacFrontendConsumptionLanding = [
   },
   {
     area: '职位动作',
-    file: files.jobsConfig,
+    file: files.actionPermissionFacade,
     requiredTokens: [
-      'canRunJobAction',
-      'getDisabledActionTip',
-      'availableActions',
+      'resolveEnterpriseJobActionPermission',
+      'job.availableActions.includes(input.action)',
     ],
   },
   {
     area: '简历动作',
-    file: files.applicationActionRow,
+    file: files.actionPermissionFacade,
     requiredTokens: [
-      'ApplicationActionRow',
-      'buildApplicationActionRowItems',
-      'delivery.availableActions',
+      'resolveEnterpriseApplicationActionPermission',
+      'enabled: actionState.enabled',
+      'disabledReason: actionState.reason',
     ],
   },
   {
     area: '面试动作',
-    file: files.interviewActionRow,
+    file: files.actionPermissionFacade,
     requiredTokens: [
-      'InterviewActionRow',
-      'action.disabledReason',
-    ],
-  },
-  {
-    area: '面试动作执行',
-    file: files.interviewActions,
-    requiredTokens: [
-      'getInterviewActionExecutionReadiness',
-      'actionDescriptor.disabledReason',
+      'resolveEnterpriseInterviewActionPermission',
+      'enabled: !action.disabled',
+      'disabledReason: action.disabledReason',
     ],
   },
   {
     area: '账号设置',
-    file: files.accountsBoard,
+    file: files.actionPermissionFacade,
     requiredTokens: [
-      'enterprise-settings-action-row',
-      'danger',
+      'resolveEnterpriseSettingsActionPermission',
+      'enabled: true',
     ],
   },
   {
     area: '角色设置',
-    file: files.rolesBoard,
+    file: files.actionPermissionFacade,
     requiredTokens: [
-      'enterprise-settings-action-row',
-      'danger',
+      'resolveEnterpriseSettingsActionPermission',
+      'enabled: true',
     ],
   },
 ];
@@ -146,6 +139,16 @@ for (const requiredToken of [
 
 if (!source.enterpriseProtection.includes('hasEnterprisePermission(session, requiredPermission)')) {
   violations.push('enterprise-protection.ts must keep route access delegated to shared-kernel permissions.');
+}
+
+for (const [name, content] of [
+  ['enterprise-navigation.ts', source.enterpriseNavigation],
+  ['enterprise-protection.ts', source.enterpriseProtection],
+  ['protected-page.tsx', source.protectedPage],
+]) {
+  if (content.includes('session.permissions.includes(')) {
+    violations.push(`${name} must not directly inspect session.permissions; use shared-kernel permission helpers.`);
+  }
 }
 
 for (const landing of rbacFrontendConsumptionLanding) {
@@ -301,10 +304,20 @@ for (const requiredToken of [
 }
 
 for (const requiredToken of [
+  'resolveEnterpriseJobActionPermission({ job, action }).enabled',
+  'resolveEnterpriseJobActionPermission',
+]) {
+  if (!source.jobsConfig.includes(requiredToken)) {
+    violations.push(`jobs-management-board.config.tsx must keep job action permission facade token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
   'ApplicationActionRow',
   'buildApplicationActionRowItems',
   'delivery.availableActions',
   'danger: true',
+  'resolveEnterpriseApplicationActionPermission',
   'prepareEnterpriseDeliveryAction',
 ]) {
   if (
@@ -321,6 +334,7 @@ for (const requiredToken of [
   'getInterviewActionDescriptors(row.status)',
   'getInterviewActionExecutionReadiness',
   'actionDescriptor.disabledReason',
+  'resolveEnterpriseInterviewActionPermission',
   'executeEnterpriseInterviewAction',
 ]) {
   if (

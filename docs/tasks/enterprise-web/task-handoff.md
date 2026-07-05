@@ -13,9 +13,63 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 RBAC-P0 前端消费清单 final guard |
-| 当前任务 | snapshot/handoff 顶部一致性复查 / RBAC-P0 前端消费落点 guard |
-| 任务状态 | 已完成；只做 source guard 和交接摘要，等待老梁验收 |
+| 当前主线 | 企业端 RBAC-P0 前 no-op facade / 动作 helper 命名收口 |
+| 当前任务 | no-op facade 落点收口 / 职位简历面试 helper 命名统一 / source guard 去误伤 |
+| 任务状态 | 已完成；新增 no-op runtime facade 并更新 source guard/交接摘要，默认透传现有动作可用性，等待老梁验收 |
+
+## 2026-07-05 企业端 RBAC-P0 前 no-op facade / 动作 helper 命名收口
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `refactor/enterprise-rbac-noop-action-facade-20260705` 上完成本轮 3 个连续任务。只改 `apps/enterprise-web`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+任务 1：正式 RBAC 接入前 no-op facade 落点收口：
+
+1. 新增企业端本地 no-op facade：`apps/enterprise-web/src/features/enterprise-pages/enterprise-action-permission-facade.ts`。
+2. facade 当前默认透传现有可用性：
+   - 职位：读取 `job.availableActions.includes(action)`。
+   - 简历：读取 `DeliveryActionState.enabled/reason`。
+   - 面试：读取 `InterviewActionDescriptor.disabled/disabledReason`。
+   - 账号设置：登记 no-op `resolveEnterpriseSettingsActionPermission()`，默认 `enabled: true`，暂不接页面，避免改变当前账号/角色按钮结果。
+3. 未新增权限码，未改 shared-kernel，未改变菜单、按钮、页面可见/可用结果。
+
+任务 2：职位/简历/面试动作 helper 命名统一：
+
+1. `/jobs`：`canRunJobAction()` 改为调用 `resolveEnterpriseJobActionPermission()`；现有 `getDisabledActionTip()` 和操作列布局不变。
+2. `/applications`：`buildApplicationActionRowItems()` 改为调用 `resolveEnterpriseApplicationActionPermission()`；继续使用当前 `delivery.availableActions`、danger 和 loading/disabled 规则。
+3. `/interviews`：`InterviewActionRow` 改为调用 `resolveEnterpriseInterviewActionPermission()`；继续使用当前 `disabledReason`、loading 和执行 handler。
+4. 状态机、payload、adapter、动作 API 开关和无伪成功策略均未改变。
+
+任务 3：RBAC-P0 source guard 去误伤复查：
+
+1. 增强 `verify-disability-rbac-readiness-cr.mjs`：
+   - 菜单/路由消费权限的合法入口继续锁在 `enterprise-navigation.ts`、`enterprise-protection.ts`、`ProtectedEnterprisePage`。
+   - 禁止导航/路由直接 `session.permissions.includes(...)`，要求走 shared-kernel `hasEnterprisePermission()`。
+   - 页面/配置/ActionRow 仍禁止散写角色名、权限字符串、`session.permissions.includes(...)` 或直接写 `EnterprisePermissionCode.*` 做按钮权限判断。
+2. guard 要求职位/简历/面试按钮后续统一走 `resolveEnterprise*ActionPermission` facade 命名入口。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过；包含增强后的 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改运行时代码但为 no-op facade 透传，已按协议重启当前 worktree enterprise-web。
+2. 当前服务：
+   - 地址：`http://127.0.0.1:3102`
+   - PID：`3377`
+   - cwd：`/Users/hada6/.codex/worktrees/dcf0/MVP`
+3. 探活结果：
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+
+风险和下一步：
+
+1. 本轮不进入正式 RBAC 主功能；后续接入仍需后端/session 提供 `permissions`、`dataScope`、动作级 `availableActions/disabledReason`、认证/公司上下文可信来源。
+2. 正式 RBAC 接入时只在 facade/helper 内消费新增字段，不把权限判断散回页面。
 
 ## 2026-07-05 企业端 snapshot/handoff 顶部一致性复查 / RBAC-P0 前端消费清单 final guard
 
