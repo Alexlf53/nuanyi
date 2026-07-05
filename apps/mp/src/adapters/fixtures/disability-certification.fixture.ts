@@ -11,7 +11,7 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
     label: '待接入',
     tone: 'warning',
     description: '认证资料提交和审核能力正在接入，当前只展示准备清单。',
-    sourceText: '本地待接入占位'
+    sourceText: '待同步'
   },
   statePanels: [
     {
@@ -28,7 +28,7 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
       id: 'pending_review',
       title: '待审核',
       label: '等待审核结果',
-      description: '提交后的审核进展将以平台返回为准，小程序不本地生成审核进度。',
+      description: '提交后的审核进展将以平台同步结果为准，小程序不本地生成审核进度。',
       tone: 'warning',
       active: false,
       primaryActionText: '刷新状态',
@@ -38,7 +38,7 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
       id: 'approved',
       title: '已通过',
       label: '认证通过',
-      description: '通过状态必须来自平台返回，小程序不伪造成功状态。',
+      description: '通过状态必须来自平台同步结果，小程序不伪造成功状态。',
       tone: 'success',
       active: false,
       primaryActionText: '查看材料摘要',
@@ -48,7 +48,7 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
       id: 'rejected',
       title: '已驳回',
       label: '认证未通过',
-      description: '驳回原因和重新提交规则等待平台返回。',
+      description: '驳回原因和重新提交规则等待平台同步。',
       tone: 'error',
       active: false,
       primaryActionText: '查看驳回说明',

@@ -13,9 +13,9 @@ export type DisabilityCertificationStateActionFeedback =
 
 const secondaryStateActionToastById: Record<string, string> = {
   not_submitted: '请查看下方资料清单',
-  pending_review: '材料摘要来自平台返回',
-  approved: '材料摘要来自平台返回',
-  rejected: '驳回说明以平台返回为准'
+  pending_review: '材料摘要以平台同步为准',
+  approved: '材料摘要以平台同步为准',
+  rejected: '驳回说明以平台同步为准'
 };
 
 export function getDisabilityCertificationPendingView() {
@@ -31,7 +31,7 @@ export function getDisabilityCertificationStateActionFeedback(
   action: 'primary' | 'secondary'
 ): DisabilityCertificationStateActionFeedback {
   if (action === 'secondary') {
-    return { type: 'toast', title: secondaryStateActionToastById[stateId] ?? '认证状态以平台返回为准' };
+    return { type: 'toast', title: secondaryStateActionToastById[stateId] ?? '认证状态以平台同步为准' };
   }
 
   if (stateId === 'pending_review' || stateId === 'approved') {

@@ -113,13 +113,14 @@ assert.match(disabilityCertificationPageSource, /ny-large-text[\s\S]*SafeMateria
 assert.match(safeMaterialPreviewSource, /待上传材料|title/, 'safe material preview must keep a user-facing pending material section title');
 assert.match(certificationCapabilityGapsSource, /后续能力[\s\S]*privacyHint/, 'certification capability component must keep user-facing pending capability copy');
 assert.match(jobHomeFiltersSource, /aria-label="新增求职期望"[\s\S]*aria-label="搜索职位"/, 'job filters must keep icon button accessible labels');
+assert.match(jobHomeFiltersSource, /求职期望管理功能准备中[\s\S]*搜索职位功能准备中[\s\S]*城市切换功能准备中[\s\S]*筛选功能准备中/, 'job filters must use user-facing pending copy instead of page/API wording');
 assert.match(jobListSectionSource, /RuntimeState/, 'job list section must render runtime state component');
 assert.match(applicationCheckSource, /正在读取投递前置结果[\s\S]*完整度和缺失项以平台返回为准/, 'application check page must keep user-facing precheck copy');
 
 assert.doesNotMatch(pageComponentSource, /uni\.request|\/api\/v1/, 'pages and components must not request or compose real API paths directly');
 assert.doesNotMatch(
   userFacingRuntimeCopySource,
-  /请求职位 API|无法访问职位 API|待 API 接入|API 完整接入|API 参数|待文件 API 接入|待地图\/API 接入|待消息 API 接入|API 服务状态|API 返回|真实消息 API 尚未接入|职位 API 暂未返回|端内 mock|mock 状态|object key|签名或平台内部备注/,
+  /请求职位 API|无法访问职位 API|待 API 接入|API 完整接入|API 参数|待文件 API 接入|待地图\/API 接入|待消息 API 接入|API 服务状态|API 返回|真实消息 API 尚未接入|职位 API 暂未返回|端内 mock|mock 状态|object key|签名或平台内部备注|待平台接口支持|平台接口支持|接口契约|当前认证详情 DTO|错误码/,
   'user-facing miniapp runtime copy must not expose engineering API wording',
 );
 assert.doesNotMatch(pageComponentSource, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'miniapp UI must not expose platform lead pool states');

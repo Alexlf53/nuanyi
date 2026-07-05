@@ -106,7 +106,7 @@ const certificationMaterialDisplaySources = [
 assert.match(profileFixtureSource, /残疾人认证待接入/, 'profile must keep disability certification as API-pending entry copy');
 assert.match(profileFixtureSource, /用于后续投递前置校验和平台材料核验/, 'profile entry must explain candidate-side certification value');
 assert.match(profileFixtureSource, /type: ['"]disabilityCertification['"]/, 'profile entry must navigate to the shared pending certification page');
-assert.match(jobFlowFixtureSource, /材料与审核状态待平台接口支持/, 'application precheck fixture must not imply real certification status');
+assert.match(jobFlowFixtureSource, /材料与审核状态待平台能力支持/, 'application precheck fixture must not imply real certification status');
 assert.match(jobFlowFixtureSource, /type: ['"]disabilityCertification['"]/, 'application precheck fixture must reuse the pending certification page');
 assert.match(messageFixtureSource, /暂不展示审核进度/, 'message fixture must explain that certification progress is not connected yet');
 assert.match(messageFixtureSource, /type: ['"]disabilityCertification['"]/, 'message fixture must reuse the pending certification page');
@@ -164,14 +164,14 @@ assert.match(disabilityCertificationPageSource, /CertificationCapabilityGaps[\s\
 assert.match(certificationStatusHeroSource, /DisabilityCertificationPendingViewModel[\s\S]*view\.status\.label[\s\S]*view\.status\.tone[\s\S]*状态来源：\{\{ view\.status\.sourceText \}\}/, 'status hero must render only adapter view model status copy');
 assert.match(certificationProgressPanelSource, /DisabilityCertificationPendingViewModel\['statePanels'\][\s\S]*state\.title[\s\S]*state\.label[\s\S]*state\.description[\s\S]*emit\('primary', state\.id\)[\s\S]*emit\('secondary', state\.id\)/, 'progress panel must render adapter state panels and emit actions only');
 assert.match(certificationCapabilityGapsSource, /gaps: string\[\][\s\S]*privacyHint: string[\s\S]*v-for="gap in gaps"[\s\S]*\{\{ privacyHint \}\}/, 'capability gaps must render adapter-provided user-facing gaps and privacy hint');
-assert.match(disabilityCertificationMapperSource, /sourceText: ['"]平台返回['"]/, 'mapper must mark real status display as platform sourced');
+assert.match(disabilityCertificationMapperSource, /sourceText: ['"]平台同步['"]/, 'mapper must mark real status display as platform sourced');
 assert.match(certificationProgressPanelSource, /认证进度[\s\S]*panels/, 'pending page must render certification state containers through the progress panel');
 assert.match(disabilityCertificationFixtureSource, /title: ['"]未提交['"][\s\S]*title: ['"]待审核['"][\s\S]*title: ['"]已通过['"][\s\S]*title: ['"]已驳回['"]/, 'fixture must keep the four acceptance state containers');
 assert.match(disabilityCertificationMapperSource, /id: ['"]not_submitted['"][\s\S]*id: ['"]pending_review['"][\s\S]*id: ['"]approved['"][\s\S]*id: ['"]rejected['"]/, 'mapper must keep the four acceptance state containers');
 assert.match(disabilityCertificationMapperSource, /primaryActionText[\s\S]*secondaryActionText/, 'mapper must provide primary and secondary action copy for certification states');
 assert.match(disabilityCertificationPageSource, /handleStatePrimary[\s\S]*handleStateSecondary/, 'certification page must render safe state-level primary and secondary actions');
 assert.match(disabilityCertificationPageSource, /getDisabilityCertificationStateActionFeedback[\s\S]*handleStatePrimary[\s\S]*handleStateSecondary/, 'certification page must delegate state action feedback policy to the adapter facade');
-assert.doesNotMatch(disabilityCertificationPageSource, /titleMap|pending_review['"][\s\S]*approved|材料摘要来自平台返回/, 'certification page must not keep state action toast policy locally');
+assert.doesNotMatch(disabilityCertificationPageSource, /titleMap|pending_review['"][\s\S]*approved|材料摘要(?:来自平台返回|以平台同步为准)/, 'certification page must not keep state action toast policy locally');
 assert.match(disabilityCertificationPageSource, /SafeMaterialPreview[\s\S]*:materials="view\.requiredMaterials"/, 'pending page must render safe material preview from adapter view model');
 assert.match(disabilityCertificationPageSource, /@material-action="handleMaterialAction"/, 'pending page must listen to safe material preview action events');
 assert.match(disabilityCertificationPageSource, /function handleMaterialAction\(message: string\)[\s\S]*uni\.showToast\(\{ title: message/, 'pending page must only show adapter-provided material upload pending toast');
@@ -180,7 +180,7 @@ assert.match(disabilityCertificationPageSource, /上传能力待接入[\s\S]*不
 assert.match(disabilityCertificationFixtureSource, /不会提交空材料、不会生成审核进度/, 'pending fixture must explicitly avoid fake submission or progress');
 assert.match(disabilityCertificationMapperSource, /createSafeDisabilityCertificationMaterialViews[\s\S]*待上传材料[\s\S]*不会用本地占位材料发起提交/, 'mapper must use safe upload seam and explain material-upload pending instead of faking submission');
 assert.match(disabilityCertificationMapperSource, /待上传材料准备完成前[\s\S]*不会提交空材料/, 'mapper must explain that submit is blocked until upload materials exist');
-assert.match(disabilityCertificationPageSource, /正在同步平台返回的认证状态和材料摘要/, 'certification page loading copy must explain real current API syncing');
+assert.match(disabilityCertificationPageSource, /正在同步最新认证状态和材料摘要/, 'certification page loading copy must explain real current syncing');
 assert.match(certificationCapabilityGapsSource, /后续能力[\s\S]*gaps/, 'certification page must present pending capabilities through the capability gaps component');
 assert.match(disabilityCertificationMapperSource, /contractGaps: \[['"]材料上传入口['"], ['"]账号登录同步['"], ['"]重新提交交互['"], ['"]异常提示优化['"]\]/, 'certification gaps must stay user-facing and production-readable');
 assert.match(disabilityCertificationPageSource, /handleSubmit[\s\S]*submitDisabilityCertification/, 'pending page action must call adapter submit seam only');

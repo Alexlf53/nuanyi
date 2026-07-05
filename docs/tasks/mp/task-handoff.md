@@ -1,6 +1,6 @@
 # 小程序端开发交接
 
-更新日期：2026-07-03
+更新日期：2026-07-05
 
 维护说明：本文保留历史交接；顶部短快照是恢复入口，小程序最终完成状态以小邓更新本文件后的 handoff 为准。
 
@@ -9,9 +9,9 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`fix/mp-job-list-api-linkage-20260703`。
-- 当前任务：小程序职位列表 API 链路核查 / 前端二次过滤收口 / 预览请求失败修复。
-- 当前状态：已完成；职位列表页确认走 `loadJobHomeData()` -> `fetchMiniappJobs()` -> `/api/v1/miniapp/jobs`，不吃本地职位 fixture；去掉 adapter 层二次 `publicationState === 'published'` 过滤，改由 mapper/API 契约统一决定可展示职位；修复 `mp-weixin` 预览产物 API base 为空导致的“职位加载失败”；job source/mapper guard、mp lint/typecheck/build:mp-weixin、git diff --check 通过。
+- 当前分支：`fix/mp-acceptance-ux-linkage-polish-20260705`。
+- 当前任务：残疾证认证页验收复查与视觉收口；职位列表/详情与我的页认证入口联动体验复查。
+- 当前状态：已完成；认证页继续只消费 adapter view model，不直连 API；材料区补长文案换行、状态操作按钮居中和大字模式触控高度；认证状态/材料摘要文案从“平台返回/接口支持”收敛为“平台同步/能力支持”；职位列表/详情跳转链路保持 `loadJobHomeData()`、`loadJobDetail()` 与 `navigateTo`，筛选/搜索/城市 toast 改为用户文案“功能准备中”；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin 通过。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
 
 ## 当前边界
@@ -27,6 +27,96 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序验收 UX 与职位/认证入口联动收口
+
+更新日期：2026-07-05
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `fix/mp-acceptance-ux-linkage-polish-20260705`，连续完成两个小程序小任务：
+
+1. 残疾证认证页验收复查与视觉收口。
+2. 职位列表/详情与我的页残疾人认证入口联动体验复查。
+
+边界：
+
+1. 只改 `apps/mp` 和本 handoff。
+2. 不改 API/shared-kernel/企业端/平台端/Prisma/根依赖/lockfile。
+3. 不新增状态机，不接真实上传，不提交空材料，不伪造上传成功/提交成功/认证成功。
+
+### 2. 实际改动
+
+1. `apps/mp/src/pages/certification/disability.vue`
+   - 加强底部 inline 操作按钮的 `min-height`、垂直居中和大字模式高度，避免视觉重心偏移。
+   - loading/toast 文案改为“正在同步最新认证状态和材料摘要”“认证状态以平台同步为准”，减少工程感。
+2. `apps/mp/src/components/certification/SafeMaterialPreview.vue`
+   - 材料名称、说明和 hint 增加长文本换行；材料行允许 wrap，降低窄屏/大字模式挤压风险。
+3. `apps/mp/src/components/certification/CertificationMaterialStatePanel.vue`
+   - 状态区限制宽度、支持长文案换行；材料操作按钮改为 flex 居中并提高触控高度。
+4. `apps/mp/src/components/certification/CertificationStatusHero.vue`
+   - 顶部状态区 badge 可换行，状态说明支持长文本换行，避免状态来源挤压标题。
+5. `apps/mp/src/adapters/disability-certification-adapter.ts`
+   - 状态二级动作 toast 统一为“平台同步”口径，仍由 adapter 提供文案策略。
+6. `apps/mp/src/adapters/miniapp-disability-certification-mapper.ts`、`apps/mp/src/adapters/fixtures/disability-certification.fixture.ts`
+   - 认证状态来源和进度说明从“平台返回/本地占位”收敛为用户更容易理解的“平台同步/待同步”。
+7. `apps/mp/src/adapters/fixtures/profile.fixture.ts`、`apps/mp/src/adapters/fixtures/job-flow.fixture.ts`、`apps/mp/src/adapters/fixtures/messages.fixture.ts`
+   - “材料与审核状态待平台接口支持”改为“材料与审核状态待平台能力支持”。
+8. `apps/mp/src/components/jobs/JobHomeFilters.vue`
+   - 新增期望、搜索、城市切换、筛选的 toast 从“页面待接入”改为“功能准备中”，职位列表/详情跳转逻辑未改。
+9. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 同步认证页文案和材料边界 guard。
+10. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+    - 增强工程词 guard，锁住职位筛选 toast 不回退到“页待接入/API/接口”等用户可见工程口径。
+
+### 3. 验证结果
+
+已执行并通过：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+说明：
+
+1. `pnpm --filter @nuanyi/mp build` / `build:mp-weixin` 仍有 Sass legacy API warning，为既有非阻断告警。
+2. 本轮改运行时代码和样式，已重建微信预览目录；未启动额外 dev server。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-05 12:31:51 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+暂无。
+```
+
+非阻断后续：
+
+1. P2：真实材料上传、safe material provider 和认证重新提交仍待 API/shared-kernel 契约继续推进；小程序页面仍保持不上传、不提交空材料。
+2. P2：职位筛选、搜索、城市切换仍是准备中文案，后续接真实页面/能力时继续通过 adapter/facade，不在组件中拼接口。
 
 ## 小程序职位列表 API 链路核查 / 前端二次过滤收口
 

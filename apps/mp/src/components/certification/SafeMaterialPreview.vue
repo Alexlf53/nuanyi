@@ -49,6 +49,8 @@ function handleStatePanelAction(message: string) {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .safe-material-preview__list {
@@ -61,6 +63,7 @@ function handleStatePanelAction(message: string) {
   display: flex;
   min-width: 0;
   align-items: flex-start;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 24rpx;
   border-bottom: 1rpx solid var(--ny-color-border);
@@ -85,6 +88,8 @@ function handleStatePanelAction(message: string) {
   font-size: var(--ny-font-body-size);
   font-weight: 800;
   line-height: var(--ny-font-body-line);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 :global(.ny-large-text.disability-cert-page) .safe-material-preview {

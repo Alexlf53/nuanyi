@@ -9,7 +9,7 @@ export const profileOverview: ProfileOverview = {
   disabilityCertificationEntry: {
     title: '残疾人认证',
     description: '用于后续投递前置校验和平台材料核验；当前只展示入口说明，不上传材料。',
-    pendingCopy: '材料与审核状态待平台接口支持',
+    pendingCopy: '材料与审核状态待平台能力支持',
     actionText: '查看接入说明',
     target: { type: 'disabilityCertification' }
   },
@@ -27,7 +27,7 @@ export const profileCommonActions: ProfileAction[] = [
 export const profileSettings: ProfileAction[] = [
   { id: 'large-text', label: '大字模式', target: { type: 'toast', title: '大字模式当前为页面预览状态' } },
   { id: 'notifications', label: '通知设置', target: { type: 'messages' } },
-  { id: 'privacy', label: '隐私授权', target: { type: 'toast', title: '隐私授权页待正式文案接入' } },
+  { id: 'privacy', label: '隐私授权', target: { type: 'toast', title: '隐私授权说明准备中' } },
   { id: 'service', label: '联系客服', target: { type: 'messages' } },
   { id: 'logout', label: '退出登录', target: { type: 'toast', title: '退出登录能力正在接入，当前不执行退出' } }
 ];

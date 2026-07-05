@@ -31,7 +31,7 @@ onLoad(async () => {
 async function handleSubmit() {
   const result = await submitDisabilityCertification();
 
-  uni.showToast({ title: 'message' in result ? result.message : '认证状态以平台返回为准', icon: 'none' });
+  uni.showToast({ title: 'message' in result ? result.message : '认证状态以平台同步为准', icon: 'none' });
 }
 
 function handleStatePrimary(stateId: string) {
@@ -65,7 +65,7 @@ function handleMaterialAction(message: string) {
   <view class="ny-page disability-cert-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <CertificationStatusHero :view="view" />
 
-    <RuntimeState v-if="loading" :copy="{ state: 'loading', title: '正在读取认证信息', description: '正在同步平台返回的认证状态和材料摘要。' }" />
+    <RuntimeState v-if="loading" :copy="{ state: 'loading', title: '正在读取认证信息', description: '正在同步最新认证状态和材料摘要。' }" />
 
     <CertificationProgressPanel :panels="view.statePanels" @primary="handleStatePrimary" @secondary="handleStateSecondary" />
 
@@ -96,7 +96,12 @@ function handleMaterialAction(message: string) {
 }
 
 .disability-cert-page__action {
+  display: flex;
+  min-height: 88rpx;
+  align-items: center;
+  justify-content: center;
   margin-top: 4rpx;
+  line-height: var(--ny-font-body-line);
 }
 
 .disability-cert-page__action--disabled {
@@ -106,6 +111,10 @@ function handleMaterialAction(message: string) {
 .ny-large-text.disability-cert-page {
   gap: 32rpx;
   padding: 24rpx 32rpx calc(48rpx + env(safe-area-inset-bottom));
+}
+
+.ny-large-text.disability-cert-page .disability-cert-page__action {
+  min-height: 96rpx;
 }
 
 </style>
