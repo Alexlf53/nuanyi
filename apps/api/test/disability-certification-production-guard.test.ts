@@ -232,14 +232,20 @@ function runSourceBoundaryGuard() {
     'Admin lead assign should use the RBAC route permission registry seam',
   );
   assert.equal(
+    adminLeadApplicationServiceSource.includes('AuthorizationPolicyService') &&
+      adminLeadApplicationServiceSource.includes("'admin.applicationLeads.follow'"),
+    true,
+    'Admin lead follow should use the RBAC route permission registry seam',
+  );
+  assert.equal(
     adminLeadApplicationServiceSource.includes('assertPermission('),
     false,
-    'Admin lead assign must not bypass the route permission registry with direct permission checks',
+    'Admin lead write actions must not bypass the route permission registry with direct permission checks',
   );
   assert.equal(
     adminLeadControllerSource.includes('x-admin-session-role-code'),
     true,
-    'Admin lead assign controller should pass the explicit dev/test platform role header into the session seam',
+    'Admin lead write controller methods should pass the explicit dev/test platform role header into the session seam',
   );
   for (const expected of [
     'admin.companyOnboarding.auditTasks.list',
