@@ -13,10 +13,66 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端 RBAC-P0 权限消费 facade 草案落点 |
-| 当前任务 | ADMIN-RBAC-PERMISSION-FACADE-01 / ADMIN-AUDIT-PERMISSION-ADAPTER-BOUNDARY-01 |
-| 任务状态 | 已提交 `e9f36df`，worktree clean，等待老梁合入 main |
-| 当前风险 | 不新增权限码、不改按钮行为；真实 session permissions、菜单/按钮映射和数据范围仍等待 API/session 契约 |
+| 当前主线 | 平台端 RBAC-P0 facade 使用面复查 + settings 权限落点 guard |
+| 当前任务 | ADMIN-RBAC-FACADE-SCOPE-GUARD-01 / ADMIN-SETTINGS-PERMISSION-GUARD-01 |
+| 任务状态 | 已完成 guard、handoff 和验证，待提交 |
+| 当前风险 | 不新增权限码、不改 UI 行为；settings/configs 写权限码、真实 session permissions、菜单/按钮映射和数据范围仍等待 API/session 契约 |
+
+## ADMIN-RBAC-FACADE-SCOPE-GUARD-01 / ADMIN-SETTINGS-PERMISSION-GUARD-01
+
+任务：平台端 RBAC facade 使用面去误伤复查、settings/logs/configs 权限落点草案 guard、handoff 顶部再压缩。本轮只改 `apps/admin-web` 与平台端 handoff/current snapshot，不新增权限码、不改 shared-kernel、不改变菜单、按钮、页面可见/可用结果。
+
+本轮压缩后的 RBAC-P0 当前有效事实：
+
+1. Facade 已准备：`admin-permission-facade.ts` 作为未来消费 session permissions 的唯一前端落点；shared-kernel 权限枚举只允许在 facade/policy/guard 层出现。
+2. Guard 已准备：三审核页、线索池、dashboard、settings 关键路由有 source/typecheck smoke；页面 TSX 不得散写 role/account/permission 判断。
+3. 审核按钮边界：企业入驻、职位发布、残疾证审核的通过/驳回仍先走状态门禁，再预留 `PlatformPermissionCode.AuditReview` 权限入口。
+4. Settings 落点：`/settings/roles` 预留 `RoleWrite`，`/settings/logs` 预留 `OperationLogRead`，`/settings/configs` 暂无 shared-kernel 写权限码，只登记缺口。
+5. 未真实消费权限：当前 admin-web 不读取运行时 `roles`、`permissions`、`dataScope`；菜单/按钮可见可用结果未改变，正式契约仍待 API/session。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-permission-facade.ts`
+   - 新增 `ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS`，记录 settings 三页未来权限落点。
+   - `/settings/roles` 复用 shared-kernel `PlatformPermissionCode.RoleWrite`。
+   - `/settings/logs` 复用 shared-kernel `PlatformPermissionCode.OperationLogRead`。
+   - `/settings/configs` 不新增本地权限码，保留 `futureWritePermission: null` 并登记缺口。
+2. `apps/admin-web/src/features/platform-pages/shared/admin-settings-permission-guard.typecheck.ts`
+   - 新增 settings 专项 source guard。
+   - 锁住 settings 三页权限落点只能在 facade/guard 层登记，页面 TSX 不得散写权限判断。
+   - 避免把 `/settings/roles` 的“权限摘要”展示数据误判成运行时 RBAC 消费。
+3. `apps/admin-web/src/features/platform-pages/shared/admin-permission-facade.typecheck.ts`
+   - 明确 shared-kernel 权限枚举合法出现层级：facade/policy/guard 允许，页面 TSX 禁止。
+4. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部当前风险/待办压缩为 5 条以内，只保留当前有效事实。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只调整 facade 常量、source/typecheck guard 和文档，不改页面 TSX、不改样式、不改 adapter 请求、不改变运行时可见/可用结果。
+2. 无需重启 3003；验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. `/settings/configs` 暂无 shared-kernel 写权限码，本轮不新增，后续需公共底座/API 明确。
+2. 正式 RBAC 接入仍等待 API/session 返回 `roles`、`permissions`、`dataScope`、菜单/按钮 mapping 和后端 403 错误口径。
+
+Git 状态：本轮改动验证通过，待提交。
 
 ## ADMIN-RBAC-PERMISSION-FACADE-01 / ADMIN-AUDIT-PERMISSION-ADAPTER-BOUNDARY-01
 
