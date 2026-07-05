@@ -13,9 +13,47 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 RBAC no-op facade 使用面补齐 / source guard 去误伤 |
-| 当前任务 | settings no-op facade 使用面补齐 / guard 补缺 / handoff snapshot 瘦身 |
-| 任务状态 | 已完成；补齐 settings no-op runtime facade 使用面并更新 source guard/交接摘要，默认透传现有动作可用性，等待老梁验收 |
+| 当前主线 | 企业端 RBAC no-op facade 简化 / settings guard 精度收口 |
+| 当前任务 | facade 小重构 / settings 按钮 guard 精度复查 / handoff snapshot 瘦身 |
+| 任务状态 | 已完成；简化 no-op runtime facade 并更新 settings source guard/交接摘要，默认透传现有动作可用性，等待老梁验收 |
+
+## 2026-07-05 企业端 RBAC no-op facade 简化 / settings guard 精度收口
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `refactor/enterprise-rbac-facade-simplify-20260705` 上完成本轮 3 个连续任务。只改 `apps/enterprise-web`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+任务 1：RBAC no-op facade 代码简化复查：
+
+1. `enterprise-action-permission-facade.ts` 去掉未消费的 `EnterpriseSettingsActionKey` 联合类型和 `void input.action`。
+2. settings facade 保持 no-op 行为：`resolveEnterpriseSettingsActionPermission()` 默认 `enabled: true`，可选透传 `disabledReason`。
+3. 职位、简历、面试 facade 仍只透传现有 `availableActions/disabledReason`，不新增权限码，不接真实 session permissions。
+
+任务 2：settings 操作按钮 guard 精度复查：
+
+1. `/settings/accounts`、`/settings/roles` 继续通过 `resolveEnterpriseSettingsActionPermission()` 取得按钮可用性。
+2. guard 锁住 settings 操作按钮仍为 `type="link"`，停用仍 `danger`，操作列仍 `fixed: 'right'`。
+3. guard 不再依赖裸按钮整行字符串或未消费 action key，避免误伤展示字段/文档说明。
+
+任务 3：handoff/current-snapshot 短摘要维护：
+
+1. 顶部摘要更新为当前事实：本轮是 no-op facade 小重构和 settings guard 精度收口。
+2. 剩余缺口继续控制为 4 条：`permissions`、`dataScope`、动作级 `availableActions/disabledReason`、认证/公司上下文可信来源。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改运行时代码但为 no-op facade 内部简化，需重启当前 worktree enterprise-web。
+2. 已重启 `http://127.0.0.1:3102`，PID `14722`；`/jobs`、`/applications`、`/interviews`、`/settings/accounts`、`/settings/roles` 均 HTTP 200。
+
+风险和下一步：
+
+1. 本轮不新增权限码、不接真实 session permissions、不改 shared-kernel、不改变 UI/业务行为。
+2. 正式 RBAC-P0 接入时只在 facade/helper 内消费后端/session 字段，不把权限判断散回页面。
 
 ## 2026-07-05 企业端 RBAC no-op facade 使用面补齐 / source guard 去误伤
 

@@ -11,8 +11,8 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 RBAC no-op facade 使用面补齐 / source guard 去误伤 |
-| 待集成提交 | `ENTERPRISE-RBAC-SETTINGS-FACADE-COVERAGE-01` 当前分支提交待老梁合入 |
+| 当前主线 | 企业端 RBAC no-op facade 简化 / settings guard 精度收口 |
+| 待集成提交 | `ENTERPRISE-RBAC-FACADE-SIMPLIFY-01` 当前分支提交待老梁合入 |
 | 服务门禁补充 | 运行时代码变更必须重启当前 worktree enterprise-web 并记录 HTTP 200 |
 
 ## 2. 硬规则
@@ -47,9 +47,9 @@
 
 ## 6. 当前风险 / 待办
 
-1. 本轮补齐 no-op facade 使用面：`/jobs`、`/applications`、`/interviews`、`/settings/accounts`、`/settings/roles` 操作按钮均有统一 `resolveEnterprise*ActionPermission` 落点；默认只透传现有可用性，不改变 UI/业务行为、状态机或 payload。
+1. 本轮简化 no-op facade：去掉未消费的 settings action key 类型，`/jobs`、`/applications`、`/interviews`、`/settings/accounts`、`/settings/roles` 操作按钮仍有统一 `resolveEnterprise*ActionPermission` 落点；默认只透传现有可用性，不改变 UI/业务行为、状态机或 payload。
 2. RBAC-P0 前端消费落点已锁住：菜单/路由允许通过 shared-kernel permission helper 消费公共权限码；页面按钮禁止散写 `role ===`、`user.role`、`permissionCode`、`session.permissions.includes(...)` 或直接写 `EnterprisePermissionCode.*`。
-3. 账号/角色设置已接 `resolveEnterpriseSettingsActionPermission` no-op 落点，当前默认 `enabled: true`，不改变按钮可见/可用结果。
+3. 账号/角色设置已接 `resolveEnterpriseSettingsActionPermission` no-op 落点，guard 锁住 link、danger 和 facade 调用，当前默认 `enabled: true`，不改变按钮可见/可用结果。
 4. 正式 RBAC-P0 缺口控制为 4 条：`permissions` 权限码集合、`dataScope` 数据范围、动作级 `availableActions/disabledReason`、认证/公司上下文可信来源。
 5. 企业端真实简历/面试动作写接口仍待 API/shared-kernel 正式契约；动作未启用不得 mock 成功。
 
