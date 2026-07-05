@@ -150,7 +150,7 @@ function handlePrimaryAction() {
         <view class="application-check__progress">
           <view class="application-check__progress-fill" :style="{ width: `${precheck?.resumeCompletion.score ?? 0}%` }" />
         </view>
-        <text class="application-check__hint">完整度和缺失项以平台返回为准。</text>
+        <text class="application-check__hint">完整度和缺失项以平台同步结果为准。</text>
         <view v-if="missingItems.length" class="application-check__missing-list">
           <text v-for="field in missingItems" :key="field" class="application-check__missing">需补齐：{{ field }}</text>
         </view>

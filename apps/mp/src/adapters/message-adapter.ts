@@ -24,7 +24,7 @@ export async function loadMessagesWithState(): Promise<LoadableViewModel<Message
     return {
       data: getMessages(),
       source: 'fixture',
-      notice: '当前展示本地预览消息，消息同步能力正在接入。'
+      notice: '当前先展示可用消息，新的面试通知同步功能准备中。'
     };
   }
 

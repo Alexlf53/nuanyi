@@ -207,7 +207,7 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
     distanceText: firstText(dto.distanceText) ?? '',
     experienceRequirement: firstText(dto.experienceRequirement) ?? '经验不限',
     educationRequirement: firstText(dto.educationRequirement) ?? '学历不限',
-    detail: firstText(dto.detail, dto.description) ?? '职位详情待 API 同步',
+    detail: firstText(dto.detail, dto.description) ?? '职位详情待同步',
     headcount: dto.headcount ?? 1,
     workTime: firstText(dto.workTime) ?? '工作时间待同步',
     benefits: welfareTags,

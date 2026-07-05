@@ -120,7 +120,7 @@ assert.equal(fallbackViewModel.workDistrict, '地区待同步');
 assert.equal(fallbackViewModel.experienceRequirement, '经验不限');
 assert.equal(fallbackViewModel.educationRequirement, '学历不限');
 assert.deepEqual(fallbackViewModel.accessibilityTags, []);
-assert.equal(fallbackViewModel.detail, '职位详情待 API 同步');
+assert.equal(fallbackViewModel.detail, '职位详情待同步');
 assert.equal(fallbackViewModel.salaryRange, '面议');
 
 const failedDetailViewModel = mapMiniappJobDetailResponse({

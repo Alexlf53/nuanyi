@@ -56,7 +56,7 @@ const statePanelOrder: Array<{
     id: 'not_submitted',
     title: '未提交',
     label: '资料待提交',
-    fallbackDescription: '尚未提交认证材料；材料上传能力接入后可从这里提交。',
+    fallbackDescription: '尚未提交认证材料；材料上传功能开放后可从这里提交。',
     tone: 'muted',
     statuses: ['not_submitted'],
     primaryActionText: '等待上传能力',
@@ -66,7 +66,7 @@ const statePanelOrder: Array<{
     id: 'pending_review',
     title: '待审核',
     label: '等待审核结果',
-    fallbackDescription: '提交后的审核进展以平台返回为准，小程序不本地生成审核进度。',
+    fallbackDescription: '提交后的审核进展以平台同步结果为准，小程序不本地生成审核进度。',
     tone: 'warning',
     statuses: [AuditStatus.PlatformPending],
     primaryActionText: '刷新状态',
@@ -76,7 +76,7 @@ const statePanelOrder: Array<{
     id: 'approved',
     title: '已通过',
     label: '认证通过',
-    fallbackDescription: '通过状态来自平台返回，小程序不伪造成功状态。',
+    fallbackDescription: '通过状态来自平台同步结果，小程序不伪造成功状态。',
     tone: 'success',
     statuses: [AuditStatus.Approved],
     primaryActionText: '查看材料摘要',
@@ -86,7 +86,7 @@ const statePanelOrder: Array<{
     id: 'rejected',
     title: '已驳回',
     label: '认证未通过',
-    fallbackDescription: '驳回原因和重新提交规则以平台返回为准。',
+    fallbackDescription: '驳回原因和重新提交规则以平台同步结果为准。',
     tone: 'error',
     statuses: [AuditStatus.Rejected],
     primaryActionText: '查看驳回说明',
@@ -134,7 +134,7 @@ function mapStatus(dto: MiniappDisabilityCertificationCurrentDto | undefined): S
     label: dto.statusMeta.label,
     tone: toTone(dto.statusMeta.tone),
     description: dto.rejectReason ? `${dto.statusMeta.description} 驳回原因：${dto.rejectReason}` : dto.statusMeta.description,
-    sourceText: '平台返回'
+    sourceText: '平台同步'
   };
 }
 
@@ -150,14 +150,14 @@ export function mapMiniappDisabilityCertificationResponse(
     ...fallback,
     description:
       status.key === 'not_submitted'
-        ? '认证资料读取能力已接入；材料上传入口完成后可提交审核。'
-        : '认证资料和审核进展来自平台返回，小程序只展示求职者侧可见信息。',
+        ? '认证资料读取功能已可用；材料上传入口完成后可提交审核。'
+        : '认证资料和审核进展来自平台同步，小程序只展示求职者侧可见信息。',
     valueText: dto?.certificateNumberMasked
       ? `残疾证号：${dto.certificateNumberMasked}`
       : '后续可用于求职者身份核验、投递前置校验和平台材料核验。',
     materialHint: hasSubmittedMaterials
       ? '材料仅展示文件名、类型、大小和上传时间，不展示平台内部材料信息。'
-      : '待上传材料会在上传能力接入后补齐；当前只展示资料要求，不会用本地占位材料发起提交。',
+      : '待上传材料会在上传功能开放后补齐；当前只展示资料要求，不会用本地准备材料发起提交。',
     status,
     statePanels: statePanelOrder.map((panel) => ({
       id: panel.id,

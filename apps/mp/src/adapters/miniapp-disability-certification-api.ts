@@ -54,12 +54,12 @@ export async function fetchMiniappDisabilityCertification(
         label: '暂未同步',
         tone: 'warning',
         description: '当前网络或登录态无法读取认证信息，请稍后重试。',
-        sourceText: 'API 降级'
+        sourceText: '暂未同步'
       },
       pendingNotice: {
         state: 'error',
         title: '认证信息暂时没有同步成功',
-        description: '请检查网络或稍后再试；页面不会展示平台内部审核状态，也不会提交本地占位材料。',
+        description: '请检查网络或稍后再试；页面不会展示平台内部审核状态，也不会提交未上传材料。',
         actionText: '重试'
       },
       actionDisabled: true,
@@ -87,6 +87,6 @@ export function createDisabilityCertificationSubmitUnavailableResult(): Disabili
   return {
     available: false,
     reason: 'material_upload_pending',
-    message: '未上传材料，材料上传能力接入后可提交'
+    message: '未上传材料，材料上传功能开放后可提交'
   };
 }

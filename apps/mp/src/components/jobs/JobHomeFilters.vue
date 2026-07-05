@@ -34,13 +34,13 @@ defineEmits<{
         </text>
       </scroll-view>
       <view class="job-home-filters__actions">
-        <button class="job-home-filters__icon-button" aria-label="新增求职期望" @tap="$emit('toast', '求职期望管理页待接入')">
+        <button class="job-home-filters__icon-button" aria-label="新增求职期望" @tap="$emit('toast', '求职期望管理功能准备中')">
           <view class="job-home-filters__icon job-home-filters__icon--add" aria-hidden="true">
             <view class="job-home-filters__plus-line job-home-filters__plus-line--horizontal" />
             <view class="job-home-filters__plus-line job-home-filters__plus-line--vertical" />
           </view>
         </button>
-        <button class="job-home-filters__icon-button" aria-label="搜索职位" @tap="$emit('toast', '搜索职位页待接入')">
+        <button class="job-home-filters__icon-button" aria-label="搜索职位" @tap="$emit('toast', '搜索职位功能准备中')">
           <view class="job-home-filters__icon job-home-filters__icon--search" aria-hidden="true">
             <view class="job-home-filters__search-ring" />
             <view class="job-home-filters__search-handle" />
@@ -62,8 +62,8 @@ defineEmits<{
         </text>
       </view>
       <view class="job-home-filters__filter-actions">
-        <button class="job-home-filters__filter-chip" @tap="$emit('toast', '城市切换页待接入')">{{ currentCity }}</button>
-        <button class="job-home-filters__filter-chip" @tap="$emit('toast', '筛选面板待接入')">筛选{{ getSelectedFilterCountText(selectedFilterCount) }}</button>
+        <button class="job-home-filters__filter-chip" @tap="$emit('toast', '城市切换功能准备中')">{{ currentCity }}</button>
+        <button class="job-home-filters__filter-chip" @tap="$emit('toast', '筛选功能准备中')">筛选{{ getSelectedFilterCountText(selectedFilterCount) }}</button>
       </view>
     </view>
   </view>

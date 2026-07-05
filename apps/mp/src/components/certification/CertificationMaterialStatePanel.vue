@@ -29,6 +29,8 @@ const emit = defineEmits<{
 <style scoped lang="scss">
 .certification-material-state {
   display: flex;
+  max-width: 280rpx;
+  min-width: 188rpx;
   flex-shrink: 0;
   flex-direction: column;
   align-items: flex-end;
@@ -51,6 +53,8 @@ const emit = defineEmits<{
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-tag-size);
   line-height: var(--ny-font-tag-line);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .certification-material-state__future {
@@ -58,13 +62,17 @@ const emit = defineEmits<{
 }
 
 .certification-material-state__action {
+  display: flex;
   min-width: 144rpx;
-  height: 64rpx;
+  min-height: 72rpx;
+  align-items: center;
+  justify-content: center;
   border-color: var(--ny-color-border);
   color: var(--ny-color-primary);
   font-size: var(--ny-font-tag-size);
   font-weight: 800;
-  line-height: 64rpx;
+  line-height: var(--ny-font-tag-line);
+  padding: 8rpx 20rpx;
   text-align: center;
 }
 
@@ -73,7 +81,12 @@ const emit = defineEmits<{
 }
 
 :global(.ny-large-text.disability-cert-page) .certification-material-state {
+  max-width: 100%;
   align-items: flex-start;
   text-align: left;
+}
+
+:global(.ny-large-text.disability-cert-page) .certification-material-state__action {
+  min-height: 80rpx;
 }
 </style>
