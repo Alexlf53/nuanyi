@@ -11,8 +11,8 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 RBAC-P0 动作权限文档化 guard / 缺口清单 |
-| 待集成提交 | `ENTERPRISE-RBAC-ACTION-DOC-GUARD-01` 当前分支提交待老梁合入 |
+| 当前主线 | 企业端 RBAC-P0 前端消费清单 final guard |
+| 待集成提交 | `ENTERPRISE-RBAC-CONSUMPTION-FINAL-GUARD-01` 当前分支提交待老梁合入 |
 | 服务门禁补充 | 运行时代码变更必须重启当前 worktree enterprise-web 并记录 HTTP 200 |
 
 ## 2. 硬规则
@@ -47,10 +47,10 @@
 
 ## 6. 当前风险 / 待办
 
-1. 本轮只做 `/jobs`、`/applications`、`/interviews` 动作权限文档化 guard，不新增权限码、不改 shared-kernel、不改变 UI 可见/可用结果、状态机或 payload。
-2. 职位操作继续由 `availableActions` + `canRunJobAction` + `getDisabledActionTip` + 企业认证 gate 承接；简历动作继续由 `ApplicationActionRow` + `delivery.availableActions` + `prepareEnterpriseDeliveryAction` 承接；面试动作继续由 `InterviewActionRow` + readiness + `executeEnterpriseInterviewAction` 承接。
-3. 动作页面/配置/ActionRow 禁止散写 `role ===`、`user.role`、`permissionCode`、`session.permissions.includes(...)` 或直接写 `EnterprisePermissionCode.*` 做临时按钮权限判断。
-4. 正式 RBAC-P0 仍缺后端/session 字段：`permissions` 权限码集合、`dataScope` 数据范围、动作级 `availableActions/disabledReason`、认证/公司上下文可信来源。
+1. 本轮只做 `apps/enterprise-web/scripts` source guard 和交接短摘要，不新增权限码、不改 shared-kernel、不改变 UI 可见/可用结果、状态机或 payload。
+2. RBAC-P0 前端消费落点已锁住：菜单可见性、路由访问、职位动作、简历动作、面试动作、账号/角色设置。
+3. 页面/配置/ActionRow 禁止散写 `role ===`、`user.role`、`permissionCode`、`session.permissions.includes(...)` 或直接写 `EnterprisePermissionCode.*` 做临时权限判断；仅导航/路由守卫允许消费公共权限码。
+4. 正式 RBAC-P0 缺口控制为 4 条：`permissions` 权限码集合、`dataScope` 数据范围、动作级 `availableActions/disabledReason`、认证/公司上下文可信来源。
 5. 企业端真实简历/面试动作写接口仍待 API/shared-kernel 正式契约；动作未启用不得 mock 成功。
 
 ## 7. 恢复阅读顺序

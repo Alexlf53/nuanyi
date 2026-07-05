@@ -5,6 +5,7 @@ const workspaceRoot = process.cwd();
 
 const files = {
   packageJson: 'package.json',
+  enterpriseNavigation: 'src/features/navigation/enterprise-navigation.ts',
   enterpriseProtection: 'src/features/enterprise-shell/enterprise-protection.ts',
   protectedPage: 'src/features/enterprise-shell/protected-page.tsx',
   enterpriseShell: 'src/features/enterprise-shell/enterprise-shell.tsx',
@@ -28,6 +29,17 @@ const files = {
   interviewsConfig: 'src/features/enterprise-pages/interviews/interviews-management-board.config.tsx',
   interviewActionRow: 'src/features/enterprise-pages/interviews/interview-action-row.tsx',
   interviewActions: 'src/features/enterprise-pages/interviews/interview-actions.ts',
+  accountsBoard: 'src/features/enterprise-pages/accounts-management-board.tsx',
+  rolesBoard: 'src/features/enterprise-pages/roles-management-board.tsx',
+  dashboardPage: 'src/app/dashboard/page.tsx',
+  companyPage: 'src/app/company/page.tsx',
+  jobsPage: 'src/app/jobs/page.tsx',
+  jobNewPage: 'src/app/jobs/new/page.tsx',
+  jobEditPage: 'src/app/jobs/[jobId]/edit/page.tsx',
+  applicationsPage: 'src/app/applications/page.tsx',
+  interviewsPage: 'src/app/interviews/page.tsx',
+  accountsPage: 'src/app/settings/accounts/page.tsx',
+  rolesPage: 'src/app/settings/roles/page.tsx',
 };
 
 const source = Object.fromEntries(
@@ -38,6 +50,85 @@ const source = Object.fromEntries(
 );
 
 const violations = [];
+
+const rbacFrontendConsumptionLanding = [
+  {
+    area: '菜单可见性',
+    file: files.enterpriseNavigation,
+    requiredTokens: [
+      'requiredPermission?: EnterprisePermissionCode',
+      'getVisibleNavigationItems',
+      'hasEnterprisePermission(session, child.requiredPermission)',
+      'EnterprisePermissionCode.RbacManage',
+    ],
+  },
+  {
+    area: '路由访问',
+    file: files.enterpriseProtection,
+    requiredTokens: [
+      'canAccessEnterpriseRoute',
+      'hasEnterprisePermission(session, requiredPermission)',
+    ],
+  },
+  {
+    area: '路由声明',
+    file: files.protectedPage,
+    requiredTokens: [
+      'requiredPermission: EnterprisePermissionCode',
+      'canAccessEnterpriseRoute(session, requiredPermission)',
+    ],
+  },
+  {
+    area: '职位动作',
+    file: files.jobsConfig,
+    requiredTokens: [
+      'canRunJobAction',
+      'getDisabledActionTip',
+      'availableActions',
+    ],
+  },
+  {
+    area: '简历动作',
+    file: files.applicationActionRow,
+    requiredTokens: [
+      'ApplicationActionRow',
+      'buildApplicationActionRowItems',
+      'delivery.availableActions',
+    ],
+  },
+  {
+    area: '面试动作',
+    file: files.interviewActionRow,
+    requiredTokens: [
+      'InterviewActionRow',
+      'action.disabledReason',
+    ],
+  },
+  {
+    area: '面试动作执行',
+    file: files.interviewActions,
+    requiredTokens: [
+      'getInterviewActionExecutionReadiness',
+      'actionDescriptor.disabledReason',
+    ],
+  },
+  {
+    area: '账号设置',
+    file: files.accountsBoard,
+    requiredTokens: [
+      'enterprise-settings-action-row',
+      'danger',
+    ],
+  },
+  {
+    area: '角色设置',
+    file: files.rolesBoard,
+    requiredTokens: [
+      'enterprise-settings-action-row',
+      'danger',
+    ],
+  },
+];
 
 function collectQuotedCopy(content) {
   return [...content.matchAll(/(['"`])((?:\\.|(?!\1)[\s\S])*[\u4e00-\u9fff][\s\S]*?)\1/g)]
@@ -55,6 +146,31 @@ for (const requiredToken of [
 
 if (!source.enterpriseProtection.includes('hasEnterprisePermission(session, requiredPermission)')) {
   violations.push('enterprise-protection.ts must keep route access delegated to shared-kernel permissions.');
+}
+
+for (const landing of rbacFrontendConsumptionLanding) {
+  const content = fs.readFileSync(path.join(workspaceRoot, landing.file), 'utf8');
+  for (const requiredToken of landing.requiredTokens) {
+    if (!content.includes(requiredToken)) {
+      violations.push(`${landing.area} RBAC front-end consumption boundary must keep token "${requiredToken}" in ${landing.file}.`);
+    }
+  }
+}
+
+for (const [name, content] of [
+  ['dashboard/page.tsx', source.dashboardPage],
+  ['company/page.tsx', source.companyPage],
+  ['jobs/page.tsx', source.jobsPage],
+  ['jobs/new/page.tsx', source.jobNewPage],
+  ['jobs/[jobId]/edit/page.tsx', source.jobEditPage],
+  ['applications/page.tsx', source.applicationsPage],
+  ['interviews/page.tsx', source.interviewsPage],
+  ['settings/accounts/page.tsx', source.accountsPage],
+  ['settings/roles/page.tsx', source.rolesPage],
+]) {
+  if (!content.includes('ProtectedEnterprisePage') || !content.includes('requiredPermission={EnterprisePermissionCode.')) {
+    violations.push(`${name} must keep route permission consumption inside ProtectedEnterprisePage.`);
+  }
 }
 
 for (const requiredToken of [
@@ -108,6 +224,8 @@ for (const [name, content] of [
   ['interviews-management-board.config.tsx', source.interviewsConfig],
   ['interview-action-row.tsx', source.interviewActionRow],
   ['company-profile-board.tsx', source.companyBoard],
+  ['accounts-management-board.tsx', source.accountsBoard],
+  ['roles-management-board.tsx', source.rolesBoard],
 ]) {
   for (const forbiddenPattern of [
     /session\.account\.role\s*[!=]=/,
@@ -141,6 +259,8 @@ for (const [name, content] of [
   ['interviews-management-board.config.tsx', source.interviewsConfig],
   ['interview-action-row.tsx', source.interviewActionRow],
   ['interview-actions.ts', source.interviewActions],
+  ['accounts-management-board.tsx', source.accountsBoard],
+  ['roles-management-board.tsx', source.rolesBoard],
 ]) {
   const userFacingCopies = collectQuotedCopy(content);
   for (const token of ['API', '接口', 'DTO', 'mock', 'fallback', 'env', '字段缺口']) {
