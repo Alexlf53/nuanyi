@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台端审核中心 breadcrumb 与搜索区收口 |
 | 当前任务 | ADMIN-ADMIN-BREADCRUMB-FILTER-POLISH-01 |
-| 任务状态 | 已完成代码、guard、验证和 3003 重启探活，待提交 |
+| 任务状态 | 已提交 `8656706`，worktree clean，等待老梁合入 main |
 
 ## ADMIN-ADMIN-BREADCRUMB-FILTER-POLISH-01
 
@@ -86,7 +86,7 @@ git diff --check
 2. 审核列表页当前业务层级是 `审核中心 / 具体审核页`；只有独立详情路由补第三段 `审核详情`，不额外虚构“列表页”层级。
 3. 搜索区只统一布局规则，不改筛选字段和查询 payload。
 
-Git 状态：本轮改动待提交。
+Git 状态：分支 clean，已提交 `8656706`，不 push，等待合入主线。
 
 ## ADMIN-COMPANY-ONBOARDING-APPROVE-CONFIRM-01
 
