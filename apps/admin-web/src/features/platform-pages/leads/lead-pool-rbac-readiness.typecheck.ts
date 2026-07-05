@@ -5,12 +5,19 @@ import {
   ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS,
   canUseLeadActionPermission,
 } from '../shared/admin-permission-facade';
+import {
+  LEAD_POOL_RBAC_FORBIDDEN_ACTION_COPY,
+  LEAD_POOL_RBAC_PERMISSION_DENIED_ERROR_CODE,
+  LeadPoolApiError,
+  getSafeLeadPoolActionErrorMessage,
+} from './lead-pool-policy';
 
 const projectRoot = process.cwd();
 const sourceFiles = {
   permissionFacade: 'src/features/platform-pages/shared/admin-permission-facade.ts',
   leadsPage: 'src/features/platform-pages/leads/leads-page.tsx',
   actionRenderer: 'src/features/platform-pages/leads/lead-pool-action-renderer.tsx',
+  leadPolicy: 'src/features/platform-pages/leads/lead-pool-policy.ts',
   leadMeta: 'src/features/platform-pages/leads/lead-pool-meta.ts',
   actionDialogs: 'src/features/platform-pages/leads/lead-pool-action-dialogs.tsx',
 } as const;
@@ -37,6 +44,21 @@ if (ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS.complete !== PlatformPermissionCode
 
 if (ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS.view !== PlatformPermissionCode.LeadRead) {
   throw new Error('Lead view action must reuse shared-kernel LeadRead permission.');
+}
+
+if (LEAD_POOL_RBAC_PERMISSION_DENIED_ERROR_CODE !== 'AUTH_PERMISSION_DENIED') {
+  throw new Error('Lead pool RBAC 403 readiness must track API AUTH_PERMISSION_DENIED.');
+}
+
+if (LEAD_POOL_RBAC_FORBIDDEN_ACTION_COPY !== '暂无权限执行该操作，请联系管理员') {
+  throw new Error('Lead pool RBAC 403 copy must stay user-facing and hide permission/session internals.');
+}
+
+if (
+  getSafeLeadPoolActionErrorMessage(new LeadPoolApiError('AUTH_PERMISSION_DENIED platform:lead:assign session.permissions', 403)) !==
+  LEAD_POOL_RBAC_FORBIDDEN_ACTION_COPY
+) {
+  throw new Error('Lead pool action 403 must degrade to safe Chinese copy without exposing permission code/session details.');
 }
 
 [
@@ -76,7 +98,7 @@ if (ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS.view !== PlatformPermissionCode.Lea
 [
   'canUseLeadActionPermission(action, permissionSession)',
   'permissionSession?: AdminPermissionSession | null',
-  'leadPoolActionMatrix[row.leadStatus].filter',
+  'const visibleActions = leadPoolActionMatrix[row.leadStatus].filter',
   'AdminTableActionButton',
 ].forEach((requiredToken) => {
   if (!sources.actionRenderer.includes(requiredToken)) {
@@ -94,6 +116,17 @@ if (ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS.view !== PlatformPermissionCode.Lea
 ].forEach((requiredToken) => {
   if (!sources.leadMeta.includes(requiredToken)) {
     throw new Error(`Lead action business-state matrix must stay in lead-pool-meta: ${requiredToken}`);
+  }
+});
+
+[
+  'LEAD_POOL_RBAC_PERMISSION_DENIED_ERROR_CODE',
+  'LEAD_POOL_RBAC_FORBIDDEN_ACTION_COPY',
+  'error.status === 403',
+  '暂无权限执行该操作，请联系管理员',
+].forEach((requiredToken) => {
+  if (!sources.leadPolicy.includes(requiredToken)) {
+    throw new Error(`Lead pool 403 permission readiness must stay in policy/error adapter: ${requiredToken}`);
   }
 });
 

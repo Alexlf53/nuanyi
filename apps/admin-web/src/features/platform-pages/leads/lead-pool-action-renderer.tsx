@@ -27,11 +27,13 @@ export function LeadPoolActionRenderer({
   onComplete,
   permissionSession,
 }: LeadPoolActionRendererProps) {
+  const visibleActions = leadPoolActionMatrix[row.leadStatus].filter((action) =>
+    canUseLeadActionPermission(action, permissionSession),
+  );
+
   return (
     <AdminTableActionRow>
-      {leadPoolActionMatrix[row.leadStatus].filter((action) =>
-        canUseLeadActionPermission(action, permissionSession),
-      ).map((action) => {
+      {visibleActions.map((action) => {
         if (action === 'view') {
           return (
             <AdminTableActionButton key="view" onClick={() => onView(row)}>

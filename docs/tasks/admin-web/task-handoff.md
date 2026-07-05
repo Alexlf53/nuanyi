@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-05 13:35 CST
+更新日期：2026-07-05 14:17 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,76 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端 RBAC-P0 facade readiness 盘点 + 线索池权限落点 guard |
-| 当前任务 | ADMIN-RBAC-FACADE-READINESS-01 / ADMIN-LEAD-POOL-PERMISSION-GUARD-01 |
-| 任务状态 | 已提交 `1deede3`，worktree clean，等待老梁合入 main |
-| 当前风险 | 不新增权限码、不改 UI 行为；真实 session permissions、菜单/按钮映射、数据范围、settings/configs 写权限码仍等待 API/session 契约 |
+| 当前主线 | 平台端线索池 RBAC readiness 简化复查 + 后端 403 安全文案 guard |
+| 当前任务 | ADMIN-LEAD-RBAC-SIMPLIFY-01 / ADMIN-LEAD-RBAC-403-GUARD-01 |
+| 任务状态 | 已提交 `1a77776`，worktree clean，等待老梁合入 main |
+| 当前风险 | 不新增权限码、不改 UI 行为；真实 session permissions、菜单/按钮映射、数据范围、后端 403 `AUTH_PERMISSION_DENIED` 契约仍等待 API/session 对齐 |
+
+## ADMIN-LEAD-RBAC-SIMPLIFY-01 / ADMIN-LEAD-RBAC-403-GUARD-01
+
+任务：平台端线索池 RBAC readiness 代码简化复查、后端 403 对齐 TODO guard、handoff/current snapshot 压缩。本轮只改 `apps/admin-web` 与平台端 handoff/current snapshot，不新增权限码、不改 shared-kernel、不改变线索池按钮当前可见/可用结果。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-action-renderer.tsx`
+   - 将 `leadPoolActionMatrix[row.leadStatus].filter(...)` 提前为 `visibleActions`，只提升可读性。
+   - 继续通过 `canUseLeadActionPermission(action, permissionSession)` 作为未来权限入口；页面当前不传 session permissions，默认行为保持现状。
+2. `apps/admin-web/src/features/platform-pages/leads/lead-pool-policy.ts`
+   - 新增线索池 RBAC 403 对齐常量：`AUTH_PERMISSION_DENIED` 与安全中文提示。
+   - `getSafeLeadPoolActionErrorMessage` 对 `LeadPoolApiError` 的 403 统一降级为 `暂无权限执行该操作，请联系管理员`，不展示权限码、角色、session 原文。
+   - 不改 API 调用行为，不伪造分配/跟进/完单结果。
+3. `apps/admin-web/src/features/platform-pages/leads/lead-pool-rbac-readiness.typecheck.ts`
+   - 增强线索池 RBAC readiness source guard。
+   - 固化 action renderer 简化后的 `visibleActions` 入口。
+   - 校验 403 `AUTH_PERMISSION_DENIED` 必须走安全中文文案。
+4. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
+   - 补充 lead-pool facade 入口的 403 安全文案 guard。
+5. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部当前有效事实控制在 5 条以内，记录线索池 RBAC 403 对齐边界。
+
+行为保持点：
+
+1. 无 session permissions 时，线索池分配、再次分配、跟进、完单、查看按钮仍按现有 action matrix 展示。
+2. 本轮不新增权限码，不读取 mock session，不改变菜单/按钮可见可用结果。
+3. 正式 RBAC 后，后端 403 `AUTH_PERMISSION_DENIED` 需要由统一错误适配展示安全中文文案，不能透出权限码、角色名、session 或后端原文。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮包含 `lead-pool-action-renderer.tsx` 和 `lead-pool-policy.ts` 运行时代码小改动。
+2. 已按 handoff 协议重启当前 worktree admin-web 3003。
+3. 服务地址：`http://127.0.0.1:3003`。
+4. 服务 PID：`26672`。
+5. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+6. `/dashboard` HTTP 200：通过。
+7. `/leads` HTTP 200：通过。
+8. `/audit/company-onboarding` HTTP 200：通过。
+9. `/audit/job-postings` HTTP 200：通过。
+10. `/audit/disability-certifications` HTTP 200：通过。
+11. `/settings/configs` HTTP 200：通过。
+
+风险/后续：
+
+1. 正式 RBAC 仍等待 API/session 返回 `roles`、`permissions`、`dataScope`、菜单/按钮 mapping。
+2. 后端 403 错误码、错误体稳定契约仍需 API 侧确认；前端本轮只固定安全降级口径。
+3. 线索完单如需独立权限码，需要公共底座/API 后续明确；当前继续复用 `LeadFollow`。
+
+Git 状态：分支 clean，已提交 `1a77776`，不 push，等待合入主线。
 
 ## ADMIN-RBAC-FACADE-READINESS-01 / ADMIN-LEAD-POOL-PERMISSION-GUARD-01
 
