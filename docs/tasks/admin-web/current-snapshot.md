@@ -11,9 +11,9 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f1ce4-b308-79d0-93c1-93fc57844c6b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | 平台端 RBAC-P0 菜单/设置页只读 guard |
+| 当前主线 | 平台端 RBAC-P0 页面入口缺口压缩 + 审核中心 smoke guard |
 | 已完成参考 | breadcrumb/filter 收口已合入主线 |
-| 待回收 | RBAC 菜单权限、设置页按钮权限、数据范围仍待 API/session 契约 |
+| 待回收 | 真实菜单权限、按钮权限、日志入口权限和数据范围仍待 API/session 契约 |
 
 ## 2. 硬规则
 
@@ -40,9 +40,10 @@
 
 ## 5. 当前风险 / 待办
 
-1. 平台端菜单当前仍由 `adminRouteMatrix` / `adminMenuRouteItems` 统一生成；正式菜单权限接入前不得页面散写角色名、账号名或权限码。
-2. `/settings/roles`、`/settings/logs`、`/settings/configs` 仍为只读/骨架展示，真实权限配置、审计字段、系统配置以后端公共底座/API 为准。
-3. 服务 smoke guard 覆盖 dashboard、三审核页、线索池和设置页关键路由；本轮不引入 E2E 浏览器脚本。
+1. Guard 已准备：dashboard、三审核页、线索池、设置页关键路由均有 source/typecheck smoke；三审核页覆盖 Drawer 底部按钮、列表操作按钮和日志入口。
+2. 未真实消费权限：当前 admin-web 仍只消费账号会话头，不读取运行时 `roles`、`permissions`、`dataScope`。
+3. 正式 RBAC 缺口：API/session 需提供角色、权限码、数据范围、菜单/按钮 permission mapping 和后端鉴权错误口径。
+4. 接入边界：不在页面新增权限码，不散写角色名/账号名判断；后续只能由统一 facade/policy 消费公共底座契约。
 
 ## 6. 恢复阅读顺序
 
