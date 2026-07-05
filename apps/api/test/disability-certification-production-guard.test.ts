@@ -201,6 +201,17 @@ function runSourceBoundaryGuard() {
     true,
     'Authorization policy must use the route registry and shared auth error shape',
   );
+  assert.equal(
+    adminApplicationServiceSource.includes('AuthorizationPolicyService') &&
+      adminApplicationServiceSource.includes("'admin.disabilityCertification.review'"),
+    true,
+    'Admin disability certification review should use the RBAC route permission registry seam',
+  );
+  assert.equal(
+    adminApplicationServiceSource.includes('assertPermission(session, PlatformPermissionCode.AuditReview)'),
+    false,
+    'Admin disability certification review must not bypass the route permission registry with direct permission checks',
+  );
   for (const expected of [
     'admin.companyOnboarding.auditTasks.list',
     'admin.jobPostingAudit.review',
