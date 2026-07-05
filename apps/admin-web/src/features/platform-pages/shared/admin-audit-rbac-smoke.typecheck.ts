@@ -8,10 +8,14 @@ const sourceFiles = {
   companyAuditTable: 'src/features/platform-pages/audit/company-audit-table.tsx',
   companyDetailDrawer: 'src/features/platform-pages/audit/company-detail-drawer.tsx',
   companyAuditLogDrawer: 'src/features/platform-pages/audit/company-audit-log-drawer.tsx',
+  companyPolicy: 'src/features/platform-pages/audit/audit.model.tsx',
   jobAuditPage: 'src/features/platform-pages/audit/job-audit-page.tsx',
   jobAuditTable: 'src/features/platform-pages/audit/job-audit-table.tsx',
   jobAuditLogDrawer: 'src/features/platform-pages/audit/job-audit-log-drawer.tsx',
+  jobPolicy: 'src/features/platform-pages/audit/job-audit-api.ts',
   disabilityAuditPage: 'src/features/platform-pages/audit/disability-certification-audit-page.tsx',
+  disabilityPolicy: 'src/features/platform-pages/audit/disability-certification-audit-policy.ts',
+  permissionFacade: 'src/features/platform-pages/shared/admin-permission-facade.ts',
   auditReviewFooter: 'src/features/platform-pages/shared/audit-review-footer.tsx',
   adminTableActionRow: 'src/features/platform-pages/shared/admin-table-action-row.tsx',
   reviewLogDrawer: 'src/features/platform-pages/shared/review-log-drawer.tsx',
@@ -68,6 +72,7 @@ assertDrawerFooter('company onboarding detail drawer', sources.companyDetailDraw
 assertIncludes('company onboarding audit page', sources.companyAuditPage, '<CompanyAuditLogDrawer');
 assertIncludes('company onboarding audit page', sources.companyAuditPage, 'void viewCompanyLogs(company.key)');
 assertIncludes('company onboarding log drawer', sources.companyAuditLogDrawer, 'ReviewLogDrawer');
+assertIncludes('company onboarding policy', sources.companyPolicy, 'canUseAuditReviewPermission(session)');
 
 assertActionRow('job posting audit table', sources.jobAuditTable, [
   'onLog(record)',
@@ -85,6 +90,7 @@ assertDrawerFooter('job posting detail drawer', sources.jobAuditPage, [
 assertIncludes('job posting audit page', sources.jobAuditPage, '<JobAuditLogDrawer');
 assertIncludes('job posting audit page', sources.jobAuditPage, 'jobAuditApi.logDetail');
 assertIncludes('job posting log drawer', sources.jobAuditLogDrawer, 'ReviewLogDrawer');
+assertIncludes('job posting policy', sources.jobPolicy, 'canUseAuditReviewPermission(session)');
 
 assertActionRow('disability certification audit table', sources.disabilityAuditPage, [
   'openLog(row)',
@@ -100,6 +106,8 @@ assertDrawerFooter('disability certification detail drawer', sources.disabilityA
 ]);
 assertIncludes('disability certification audit page', sources.disabilityAuditPage, '<ReviewLogDrawer');
 assertIncludes('disability certification audit page', sources.disabilityAuditPage, 'disabilityCertificationAuditApi.logDetail');
+assertIncludes('disability certification policy', sources.disabilityPolicy, 'canUseAuditReviewPermission(session)');
+assertIncludes('admin permission facade', sources.permissionFacade, 'PlatformPermissionCode.AuditReview');
 
 [
   ['AuditReviewFooter', sources.auditReviewFooter, ['disabled={action.disabled}', 'loading={action.loading}', 'danger={action.danger}']],

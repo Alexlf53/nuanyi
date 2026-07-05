@@ -1,6 +1,7 @@
 'use client';
 
 import { AuditStatus, auditStatusMeta } from '@nuanyi/shared-kernel';
+import { canUseAuditReviewPermission, type AdminPermissionSession } from '../shared/admin-permission-facade';
 import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
 
 // 企业入驻审核运行时数据只允许来自真实 API；这里仅保留页面展示字段、筛选规则和共享状态 code 映射。
@@ -192,12 +193,20 @@ export function getCompanyOnboardingStatusMeta(status: CompanyOnboardingReviewSt
   };
 }
 
-export function canApproveCompany(status: CompanyOnboardingReviewStatus) {
-  return status === AuditStatus.PlatformPending || status === AuditStatus.Rejected;
+export function canApproveCompany(
+  status: CompanyOnboardingReviewStatus,
+  session?: AdminPermissionSession | null,
+) {
+  return canUseAuditReviewPermission(session) && (
+    status === AuditStatus.PlatformPending || status === AuditStatus.Rejected
+  );
 }
 
-export function canRejectCompany(status: CompanyOnboardingReviewStatus) {
-  return status === AuditStatus.PlatformPending;
+export function canRejectCompany(
+  status: CompanyOnboardingReviewStatus,
+  session?: AdminPermissionSession | null,
+) {
+  return canUseAuditReviewPermission(session) && status === AuditStatus.PlatformPending;
 }
 
 export function filterCompanyOnboardingRows(

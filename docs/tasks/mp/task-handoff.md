@@ -9,10 +9,10 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`test/mp-upload-seam-snapshot-risk-20260705`。
-- 当前任务：小程序最终验收风险清零复查；真实材料上传接入口 TODO guard。
-- 当前状态：已完成；已同步 `current-snapshot.md` 与 handoff 顶部当前事实；已补 guard 记录真实材料上传只能从 `disability-certification-upload-adapter` seam 接入，页面不得 `uni.uploadFile` 或拼上传 API；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、`git diff --check` 已通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-05 13:32:19 CST`。
+- 当前分支：`test/mp-certification-final-smoke-copy-20260705`。
+- 当前任务：小程序残疾证认证验收快照 final smoke；用户可见文案禁词二次清扫；预览目录与 handoff 一致性记录。
+- 当前状态：已完成；已增强用户可见文案 guard，扫描候选用户可见文本中 `权限码/RBAC/session/adapter/objectKey/storageRef/signedUrl/后台/审核人/内部字段/mock/fallback` 等不可见词；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、`git diff --check` 已通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-05 13:43:48 CST`。
 
 ## 当前边界
 
@@ -27,6 +27,82 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序认证验收快照 / 文案禁词 final smoke
+
+更新日期：2026-07-05
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `test/mp-certification-final-smoke-copy-20260705`，完成：
+
+1. 复查认证页、我的页认证入口、投递前置资料准备区的 source guard 覆盖。
+2. 二次清扫用户可见文案禁词，避免 `权限码/RBAC/session/adapter/objectKey/storageRef/signedUrl/后台/审核人/内部字段/mock/fallback` 等不可见词回流。
+3. 保持 `current-snapshot.md` 极短，并在本 handoff 顶部记录本轮验证和微信预览目录时间。
+
+边界：
+
+1. 只改 `apps/mp` 和 `docs/tasks/mp/*`。
+2. 不改运行时代码和 UI 行为，不改 API/shared-kernel/企业端/平台端。
+3. 不接真实上传，不提交空材料，不伪造上传成功、提交成功或认证成功。
+
+### 2. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+   - 增加用户可见文本扫描：Vue 模板文本节点 + TS/Vue 脚本中的中文用户文案字符串。
+   - 禁止用户可见文案出现 `权限码/RBAC/session/adapter/objectKey/storageRef/signedUrl/后台/审核人/内部字段/端内 mock/mock 状态/fallback`。
+   - 扫描范围避开脚本说明、import 路径、模板事件表达式和内部状态名，减少误伤。
+2. `apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 增加 coverage 索引，防止上述用户可见禁词 guard 被移除。
+3. `docs/tasks/mp/current-snapshot.md`
+   - 收敛为本轮当前事实、验证待回填、预览目录待回填和剩余风险。
+4. `docs/tasks/mp/task-handoff.md`
+   - 顶部短快照同步为本轮当前事实，历史段落不搬动。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-05 13:43:48 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+无。
+```
+
+非阻断后续：
+
+1. P2：真实材料上传、安全材料访问 provider、认证重新提交仍待 API/shared-kernel 契约；小程序后续只应在 adapter/upload seam 接入。
 
 ## 小程序 snapshot 风险清零 / 上传 seam TODO guard
 

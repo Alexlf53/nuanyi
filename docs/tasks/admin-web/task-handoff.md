@@ -13,10 +13,75 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台端 RBAC-P0 页面入口缺口压缩 + 审核中心 smoke guard |
-| 当前任务 | ADMIN-RBAC-PAGE-GAP-COMPACT-01 / ADMIN-AUDIT-RBAC-SMOKE-GUARD-01 |
-| 任务状态 | 已提交 `8b461f1`，worktree clean，等待老梁合入 main |
-| 当前风险 | 不新增权限码、不改按钮行为；真实菜单权限、审核按钮/日志入口权限、数据范围仍等待 API/session 契约 |
+| 当前主线 | 平台端 RBAC-P0 权限消费 facade 草案落点 |
+| 当前任务 | ADMIN-RBAC-PERMISSION-FACADE-01 / ADMIN-AUDIT-PERMISSION-ADAPTER-BOUNDARY-01 |
+| 任务状态 | 已提交 `e9f36df`，worktree clean，等待老梁合入 main |
+| 当前风险 | 不新增权限码、不改按钮行为；真实 session permissions、菜单/按钮映射和数据范围仍等待 API/session 契约 |
+
+## ADMIN-RBAC-PERMISSION-FACADE-01 / ADMIN-AUDIT-PERMISSION-ADAPTER-BOUNDARY-01
+
+任务：平台端 RBAC-P0 权限消费 facade 草案落点、审核中心按钮权限接入前 adapter/policy 收口、顶部缺口清单再压缩。本轮只改 `apps/admin-web` 与平台端 handoff/current snapshot，不新增权限码、不改 shared-kernel、不改变菜单、按钮、页面可见/可用结果。
+
+本轮压缩后的 RBAC-P0 当前有效事实：
+
+1. Facade 已准备：`admin-permission-facade.ts` 作为未来消费 session permissions 的唯一前端落点；当前无 session permissions 时默认保持现状。
+2. Guard 已准备：dashboard、三审核页、线索池、设置页关键路由均有 source/typecheck smoke；三审核页覆盖 Drawer 底部按钮、列表操作按钮和日志入口。
+3. 审核按钮边界：企业入驻、职位发布、残疾证审核的通过/驳回仍先走状态门禁，再预留 `PlatformPermissionCode.AuditReview` 权限入口。
+4. 未真实消费权限：当前 admin-web 不读取运行时 `roles`、`permissions`、`dataScope`，菜单/按钮可见可用结果未改变。
+5. 正式 RBAC 缺口：API/session 需提供角色、权限码、数据范围、菜单/按钮 permission mapping 和后端鉴权错误口径；前端不得新增权限码或页面散写角色判断。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-permission-facade.ts`
+   - 新增平台端权限消费 facade 草案落点。
+   - 只复用 shared-kernel 已有 `PlatformPermissionCode.AuditReview`，不新增权限码。
+   - `permissions` 缺失时默认放行，保持当前验收行为；未来 session permissions 到位后由 facade 内部收紧。
+2. 审核中心 policy/adapter 边界：
+   - `audit.model.tsx`：企业入驻 `canApproveCompany` / `canRejectCompany` 接可选 permission session，默认行为不变。
+   - `job-audit-api.ts`：职位发布 `canApproveJob` / `canRejectJob` 接可选 permission session，默认行为不变。
+   - `disability-certification-audit-policy.ts`：残疾证审核 `canReviewDisabilityCertificationAudit` / `getDisabilityCertificationReviewActionState` 接可选 permission session，默认行为不变。
+3. Guard：
+   - `admin-permission-facade.typecheck.ts` 固化 facade 默认行为、显式权限收紧行为、页面不得散写权限判断。
+   - `admin-audit-rbac-smoke.typecheck.ts` 增强审核中心按钮与日志入口 smoke，要求三审核 policy 继续走 facade。
+4. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部 RBAC-P0 缺口压缩为 5 条以内，只保留当前有效事实。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮新增 facade/helper 和 typecheck guard，并调整 policy 函数签名；页面调用保持旧参数，运行时默认行为不变。
+2. 已重启当前 worktree admin-web 服务到 3003。
+3. 服务地址：`http://127.0.0.1:3003`。
+4. 服务 PID：`90544`。
+5. 服务 cwd：`/Users/hada6/.codex/worktrees/d9da/MVP`。
+6. `/dashboard` HTTP 200：通过。
+7. `/audit/company-onboarding` HTTP 200：通过。
+8. `/audit/job-postings` HTTP 200：通过。
+9. `/audit/disability-certifications` HTTP 200：通过。
+10. `/leads` HTTP 200：通过。
+11. `/settings/configs` HTTP 200：通过。
+
+风险/后续：
+
+1. 本轮不接真实 session permissions，不做菜单/按钮权限过滤。
+2. 正式 RBAC 接入仍等待 API/session 返回 `roles`、`permissions`、`dataScope`、菜单/按钮 mapping 和后端 403 错误口径。
+
+Git 状态：分支 clean，已提交 `e9f36df`，不 push，等待合入主线。
 
 ## ADMIN-RBAC-PAGE-GAP-COMPACT-01 / ADMIN-AUDIT-RBAC-SMOKE-GUARD-01
 

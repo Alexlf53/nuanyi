@@ -9,6 +9,72 @@ function readSource(path: string) {
   return readFileSync(join(projectRoot, path), 'utf8');
 }
 
+function collectStringLiterals(source: string) {
+  const literals: string[] = [];
+  const stringPattern = /(['"`])((?:\\.|(?!\1)[\s\S])*?)\1/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = stringPattern.exec(source)) !== null) {
+    literals.push(match[2]);
+  }
+
+  return literals;
+}
+
+function stripVueScriptBlocks(source: string) {
+  return source.replace(/<script[\s\S]*?<\/script>/g, '');
+}
+
+function stripVueTemplateBlocks(source: string) {
+  return source.replace(/<template[\s\S]*?<\/template>/g, '');
+}
+
+function stripVueStyleBlocks(source: string) {
+  return source.replace(/<style[\s\S]*?<\/style>/g, '');
+}
+
+function collectVueTextNodes(source: string) {
+  if (!source.includes('<template')) {
+    return [];
+  }
+
+  return stripVueStyleBlocks(stripVueScriptBlocks(source))
+    .match(/>([^<]+)</g)
+    ?.map((value) => value.slice(1, -1).trim())
+    .filter(Boolean) ?? [];
+}
+
+function isVisibleRuntimeLiteral(value: string) {
+  const trimmed = value.trim();
+
+  if (!trimmed) {
+    return false;
+  }
+
+  if (!/[\u4e00-\u9fa5]/.test(trimmed)) {
+    return false;
+  }
+
+  if (/^(?:@\/|\.{1,2}\/|\/|#|\.|[a-z]+:)/i.test(trimmed)) {
+    return false;
+  }
+
+  if (/^[a-z][a-z0-9_-]*$/i.test(trimmed) && !/[A-Z]{2,}|mock|fallback|adapter|session|objectKey|storageRef|signedUrl/.test(trimmed)) {
+    return false;
+  }
+
+  return /[\u4e00-\u9fa5]|RBAC|session|adapter|objectKey|storageRef|signedUrl|mock|fallback/i.test(trimmed);
+}
+
+function collectVisibleRuntimeText(source: string) {
+  const scriptAndPlainSource = stripVueStyleBlocks(stripVueTemplateBlocks(source));
+
+  return [
+    ...collectVueTextNodes(source),
+    ...collectStringLiterals(scriptAndPlainSource).filter(isVisibleRuntimeLiteral)
+  ].join('\n');
+}
+
 function collectSourceFiles(dir: string): string[] {
   const absoluteDir = join(projectRoot, dir);
 
@@ -70,6 +136,16 @@ const userFacingRuntimeCopySource = [
   applicationAdapterSource,
   disabilityCertificationMapperSource
 ].join('\n');
+const userFacingRuntimeVisibleText = [
+  pageComponentSource,
+  profileFixtureSource,
+  recordsFixtureSource,
+  messagesFixtureSource,
+  jobFlowFixtureSource,
+  messageAdapterSource,
+  applicationAdapterSource,
+  disabilityCertificationMapperSource
+].map(collectVisibleRuntimeText).join('\n');
 
 assert.match(runtimeStateSource, /copy\.title[\s\S]*copy\.description/, 'runtime state must render title and description text');
 assert.match(runtimeStateSource, /copy\.state === ['"]empty['"]/, 'runtime state must expose empty state branch');
@@ -127,6 +203,11 @@ assert.doesNotMatch(
   userFacingRuntimeCopySource,
   /请求职位 API|无法访问职位 API|待 API 接入|API 完整接入|API 参数|待文件 API 接入|待地图\/API 接入|待消息 API 接入|API 服务状态|API 返回|真实消息 API 尚未接入|职位 API 暂未返回|端内 mock|mock 状态|object key|签名或平台内部备注|待平台接口支持|平台接口支持|接口契约|当前认证详情 DTO|错误码/,
   'user-facing miniapp runtime copy must not expose engineering API wording',
+);
+assert.doesNotMatch(
+  userFacingRuntimeVisibleText,
+  /权限码|RBAC|session|adapter|objectKey|storageRef|signedUrl|后台|审核人|内部字段|端内 mock|mock 状态|fallback/i,
+  'user-facing miniapp visible copy must not expose permission, storage, adapter, mock, or fallback wording',
 );
 assert.doesNotMatch(pageComponentSource, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'miniapp UI must not expose platform lead pool states');
 assert.doesNotMatch(pageComponentSource, /no_show|爽约|已爽约/, 'miniapp UI must not expose no-show wording');
