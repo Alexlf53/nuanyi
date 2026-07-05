@@ -73,10 +73,21 @@ function assertTableActionRowsUseSharedButtons(key: string, source: string) {
   'flex-wrap: wrap',
   'justify-content: flex-end',
   'clamp(220px, 30vw, 420px)',
-  'clamp(180px, 19vw, 300px)',
+  'max-width: 480px',
 ].forEach((token) => {
   if (!globalCss.includes(token) && !sources.filterCard.includes(token)) {
     throw new Error(`Global responsive filter layout is missing: ${token}`);
+  }
+});
+
+[
+  'clamp(160px, 13vw, 240px)',
+  'clamp(180px, 19vw, 300px)',
+  'max-width: 280px',
+  'max-width: 340px',
+].forEach((forbiddenToken) => {
+  if (globalCss.includes(forbiddenToken)) {
+    throw new Error(`Admin search filters must not keep page-specific narrow width rules: ${forbiddenToken}`);
   }
 });
 

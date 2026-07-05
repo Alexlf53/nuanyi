@@ -110,6 +110,7 @@ const routesWithClickableParent = [
   '/audit/company-onboarding',
   '/audit/job-postings',
   '/audit/disability-certifications',
+  '/leads/company-onboarding',
   '/leads/disability-registration',
   '/leads',
   '/settings/logs',
@@ -121,6 +122,18 @@ routesWithClickableParent.forEach((route) => {
 
   if (!parent.path) {
     throw new Error(`Admin breadcrumb parent must be clickable for ${route}`);
+  }
+});
+
+[
+  '/leads/company-onboarding',
+  '/leads/disability-registration',
+  '/leads',
+].forEach((route) => {
+  const parent = adminRouteMeta[route as keyof typeof requiredFullBreadcrumbChains].breadcrumb[0];
+
+  if (parent.path !== '/leads') {
+    throw new Error(`Lead management breadcrumb parent must link back to the lead section entry: ${route}`);
   }
 });
 

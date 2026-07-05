@@ -387,18 +387,18 @@ nextjs-static-indicator-toast-wrapper {
 }
 
 .admin-company-onboarding-filter-row {
-  gap: 14px 16px;
+  gap: 16px 24px;
 }
 
 .admin-company-onboarding-filter-row .admin-company-onboarding-filter-item {
-  flex: 1 1 clamp(160px, 13vw, 240px);
-  max-width: 280px;
-  min-width: 150px;
+  flex: 1 1 clamp(220px, 30vw, 420px);
+  max-width: 480px;
+  min-width: 180px;
 }
 
 .admin-company-onboarding-filter-row .admin-company-onboarding-filter-date {
-  flex: 1 1 clamp(220px, 22vw, 360px);
-  max-width: 420px;
+  flex: 1 1 clamp(220px, 30vw, 420px);
+  max-width: 480px;
   min-width: 220px;
 }
 
@@ -590,9 +590,9 @@ nextjs-static-indicator-toast-wrapper {
 }
 
 .admin-lead-filter-item {
-  flex: 1 1 clamp(180px, 19vw, 300px);
+  flex: 1 1 clamp(220px, 30vw, 420px);
   margin-bottom: 0;
-  max-width: 340px;
+  max-width: 480px;
   min-width: 180px;
   width: 100%;
 }
