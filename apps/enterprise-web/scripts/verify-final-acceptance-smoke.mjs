@@ -212,6 +212,16 @@ for (const requiredToken of [
 }
 
 for (const requiredToken of [
+  'if (certificationGateLoading || !canManageJobs)',
+  'setCanManageJobs(false)',
+  'messageApi.warning(enterpriseJobCertificationRequiredMessage)',
+]) {
+  if (!source.jobsBoard.includes(requiredToken)) {
+    violations.push(`jobs-management-board.tsx must keep publish entry certification interception token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
   'JobAddressPickerDialogs',
   'title={enterpriseJobCertificationRequiredMessage}',
   'resolveEnterpriseJobCertificationGate',
@@ -220,6 +230,17 @@ for (const requiredToken of [
 ]) {
   if (!source.publishPage.includes(requiredToken) && !source.publishDialogs.includes(requiredToken)) {
     violations.push(`publish page smoke must keep "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  'if (certificationGateLoading || !canManageJobs)',
+  'messageApi.warning(enterpriseJobCertificationRequiredMessage)',
+  'await saveEnterpriseJobDraft',
+  'await submitEnterpriseJobForReview',
+]) {
+  if (!source.publishPage.includes(requiredToken)) {
+    violations.push(`job-publish-page.tsx must keep direct publish/save/submit certification guard token "${requiredToken}".`);
   }
 }
 

@@ -72,6 +72,14 @@ describe('enterprise navigation permissions', () => {
       ],
     );
     assert.deepEqual(
+      buildEnterpriseBreadcrumbItems(getActiveNavigationLeafItem(session, '/jobs/mock-job-001/edit'), '编辑职位').map(toBreadcrumbSnapshot),
+      [
+        '职位管理->/jobs',
+        '职位列表->/jobs',
+        '编辑职位',
+      ],
+    );
+    assert.deepEqual(
       buildEnterpriseBreadcrumbItems(getActiveNavigationLeafItem(session, '/applications')).map(toBreadcrumbSnapshot),
       [
         '职位管理->/jobs',
@@ -90,6 +98,13 @@ describe('enterprise navigation permissions', () => {
       [
         '企业资料->/company',
         '企业认证',
+      ],
+    );
+    assert.deepEqual(
+      buildEnterpriseBreadcrumbItems(getActiveNavigationLeafItem(session, '/settings/accounts')).map(toBreadcrumbSnapshot),
+      [
+        '账号与管理->/settings/accounts',
+        '账号列表',
       ],
     );
   });
