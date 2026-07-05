@@ -1,6 +1,7 @@
 'use client';
 
 import { AuditStatus, AuditType, auditStatusMeta } from '@nuanyi/shared-kernel';
+import { canUseAuditReviewPermission, type AdminPermissionSession } from '../shared/admin-permission-facade';
 import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
 import {
   JobAuditApiError,
@@ -393,12 +394,12 @@ function getApiStatusParam(tab?: JobAuditTabKey) {
   return apiStatusMap[tab];
 }
 
-export function canApproveJob(status: JobAuditStatus) {
-  return status === AuditStatus.PlatformPending;
+export function canApproveJob(status: JobAuditStatus, session?: AdminPermissionSession | null) {
+  return canUseAuditReviewPermission(session) && status === AuditStatus.PlatformPending;
 }
 
-export function canRejectJob(status: JobAuditStatus) {
-  return status === AuditStatus.PlatformPending;
+export function canRejectJob(status: JobAuditStatus, session?: AdminPermissionSession | null) {
+  return canUseAuditReviewPermission(session) && status === AuditStatus.PlatformPending;
 }
 
 export const jobAuditApi = {

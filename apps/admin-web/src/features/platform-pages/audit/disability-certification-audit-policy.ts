@@ -1,4 +1,5 @@
 import { AuditStatus } from '@nuanyi/shared-kernel';
+import { canUseAuditReviewPermission, type AdminPermissionSession } from '../shared/admin-permission-facade';
 import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
 import type { AdminTabCountMap } from '../shared/admin-tabs';
 import type {
@@ -61,18 +62,24 @@ export function isPendingDisabilityCertificationAuditStatus(status: DisabilityCe
 
 export function canReviewDisabilityCertificationAudit(
   certification: Pick<DisabilityCertificationAuditRow, 'status'> | null | undefined,
+  session?: AdminPermissionSession | null,
 ) {
-  return !!certification && isPendingDisabilityCertificationAuditStatus(certification.status);
+  return (
+    canUseAuditReviewPermission(session) &&
+    !!certification &&
+    isPendingDisabilityCertificationAuditStatus(certification.status)
+  );
 }
 
 export function getDisabilityCertificationReviewActionState(
   certification: Pick<DisabilityCertificationAuditRow, 'key' | 'status'> | null | undefined,
   reviewingCertificationId: string | null,
+  session?: AdminPermissionSession | null,
 ) {
   const isReviewing = !!certification && reviewingCertificationId === certification.key;
 
   return {
-    disabled: !canReviewDisabilityCertificationAudit(certification) || isReviewing,
+    disabled: !canReviewDisabilityCertificationAudit(certification, session) || isReviewing,
     loading: isReviewing,
   };
 }
