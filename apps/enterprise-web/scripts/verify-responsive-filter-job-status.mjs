@@ -104,6 +104,22 @@ for (const [name, content] of [
   if (!content.includes('ENTERPRISE_FILTER_ACTIONS_CLASS_NAME')) {
     violations.push(`${name} must use ENTERPRISE_FILTER_ACTIONS_CLASS_NAME.`);
   }
+  if (!content.includes('ENTERPRISE_FILTER_ITEM_CLASS_NAME')) {
+    violations.push(`${name} must use ENTERPRISE_FILTER_ITEM_CLASS_NAME for equal-width filter controls.`);
+  }
+  if (content.includes('gridColumn:') || content.includes('span 2')) {
+    violations.push(`${name} must not reintroduce page-local filter widths or wide grid spans.`);
+  }
+}
+
+for (const [name, content] of [
+  ['jobs-management-board.config.tsx', source.jobsConfig],
+  ['applications-management-board.config.tsx', source.applicationsConfig],
+  ['interviews-management-board.config.tsx', source.interviewsConfig],
+]) {
+  if (!content.includes('EnterpriseSearchCard')) {
+    violations.push(`${name} must keep core business page filters inside EnterpriseSearchCard.`);
+  }
 }
 
 for (const requiredToken of [

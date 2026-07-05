@@ -11,8 +11,8 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端残疾人认证可见边界守卫补强 |
-| 待集成提交 | `ENTERPRISE-DISABILITY-VISIBLE-BOUNDARY-01` 当前分支提交待老梁合入 |
+| 当前主线 | 企业端 breadcrumb / 搜索区全局收口 |
+| 待集成提交 | `ENTERPRISE-BREADCRUMB-SEARCH-GLOBAL-CLOSEOUT-01` 当前分支提交待老梁合入 |
 | 服务门禁补充 | 运行时代码变更必须重启当前 worktree enterprise-web 并记录 HTTP 200 |
 
 ## 2. 硬规则
@@ -47,11 +47,11 @@
 
 ## 6. 当前风险 / 待办
 
-1. 企业端残疾人认证可见边界守卫补强仍暂停 RBAC 前置，不新增权限码、不做按钮权限主功能。
-2. 本轮增强 `verify-disability-certification-readiness.mjs`，继续守住企业端 company/jobs/applications/interviews/settings 只展示业务可见信息，不展示残疾证材料 URL、object key、signedUrl、bucket、storageRef、平台审核日志等材料/审核内部字段。
+1. 企业端 breadcrumb / 搜索区全局收口仍暂停 RBAC 前置，不新增权限码、不做按钮权限主功能。
+2. 本轮将核心业务页 breadcrumb 来源统一到导航配置：`企业资料 / 企业认证`、`职位管理 / 职位列表 / 发布职位|编辑职位`、`职位管理 / 收到的简历`、`面试管理 / 面试邀请`，父级均可点击到默认子页。
 3. 企业端真实简历/面试动作写接口仍待 API/shared-kernel 正式契约；动作未启用不得 mock 成功。
 4. RBAC-P0 开始后，企业端账号/角色、菜单、按钮权限继续统一收敛到 shared-kernel 权限码和后端 session；页面不得补临时角色 if/else。
-5. 非阻断债务：当前本地 main 尚未包含上一刀 `verify-final-guard-index.mjs`，本轮按等价总闸口增强已在 enterprise lint 链路内的 disability readiness guard；后续 final guard index 合入后可继续索引该 guard。
+5. 搜索区复查结论：职位列表、收到的简历、面试邀请继续复用 `EnterpriseSearchCard` 与 `.enterprise-filter-grid`，桌面 3 列、中屏 2 列、小屏 1 列；状态彩点和危险操作按钮 guard 未回退。
 
 ## 7. 恢复阅读顺序
 

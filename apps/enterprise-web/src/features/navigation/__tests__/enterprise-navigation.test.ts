@@ -10,7 +10,12 @@ import {
   enterpriseHrPermissions,
 } from '@nuanyi/shared-kernel';
 
-import { getVisibleNavigationItems } from '../enterprise-navigation';
+import {
+  buildEnterpriseBreadcrumbItems,
+  getActiveNavigationLeafItem,
+  getVisibleNavigationItems,
+  type EnterpriseNavigationItem,
+} from '../enterprise-navigation';
 
 function createSession(
   role: EnterpriseRoleCode,
@@ -40,8 +45,8 @@ describe('enterprise navigation permissions', () => {
       createSession(EnterpriseRoleCode.Admin, [...enterpriseAdminPermissions]),
     );
 
-    assert.equal(items.some((item) => item.href === '/settings/accounts'), true);
-    assert.equal(items.some((item) => item.href === '/settings/roles'), true);
+    assert.equal(hasNavigationHref(items, '/settings/accounts'), true);
+    assert.equal(hasNavigationHref(items, '/settings/roles'), true);
   });
 
   it('hides account and role management from enterprise HR users', () => {
@@ -49,9 +54,51 @@ describe('enterprise navigation permissions', () => {
       createSession(EnterpriseRoleCode.Hr, [...enterpriseHrPermissions]),
     );
 
-    assert.equal(items.some((item) => item.href === '/settings/accounts'), false);
-    assert.equal(items.some((item) => item.href === '/settings/roles'), false);
-    assert.equal(items.some((item) => item.href === '/jobs'), true);
-    assert.equal(items.some((item) => item.href === '/applications'), true);
+    assert.equal(hasNavigationHref(items, '/settings/accounts'), false);
+    assert.equal(hasNavigationHref(items, '/settings/roles'), false);
+    assert.equal(hasNavigationHref(items, '/jobs'), true);
+    assert.equal(hasNavigationHref(items, '/applications'), true);
+  });
+
+  it('builds full clickable breadcrumbs for core enterprise pages', () => {
+    const session = createSession(EnterpriseRoleCode.Admin, [...enterpriseAdminPermissions]);
+
+    assert.deepEqual(
+      buildEnterpriseBreadcrumbItems(getActiveNavigationLeafItem(session, '/jobs/new'), '发布职位').map(toBreadcrumbSnapshot),
+      [
+        '职位管理->/jobs',
+        '职位列表->/jobs',
+        '发布职位',
+      ],
+    );
+    assert.deepEqual(
+      buildEnterpriseBreadcrumbItems(getActiveNavigationLeafItem(session, '/applications')).map(toBreadcrumbSnapshot),
+      [
+        '职位管理->/jobs',
+        '收到的简历',
+      ],
+    );
+    assert.deepEqual(
+      buildEnterpriseBreadcrumbItems(getActiveNavigationLeafItem(session, '/interviews')).map(toBreadcrumbSnapshot),
+      [
+        '面试管理->/interviews',
+        '面试邀请',
+      ],
+    );
+    assert.deepEqual(
+      buildEnterpriseBreadcrumbItems(getActiveNavigationLeafItem(session, '/company')).map(toBreadcrumbSnapshot),
+      [
+        '企业资料->/company',
+        '企业认证',
+      ],
+    );
   });
 });
+
+function hasNavigationHref(items: EnterpriseNavigationItem[], href: string): boolean {
+  return items.some((item) => item.href === href || hasNavigationHref(item.children ?? [], href));
+}
+
+function toBreadcrumbSnapshot(item: { label: string; href?: string }): string {
+  return item.href ? `${item.label}->${item.href}` : item.label;
+}
