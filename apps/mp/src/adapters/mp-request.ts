@@ -17,7 +17,7 @@ function normalizeBaseURL(baseURL: string) {
   return baseURL.replace(/\/$/, '');
 }
 
-function buildRequestURL(path: string) {
+export function buildMpRequestURL(path: string) {
   if (/^https?:\/\//i.test(path)) {
     return path;
   }
@@ -35,7 +35,7 @@ export function mpRequest<T>(options: MpRequestOptions): Promise<T> {
 
   return new Promise((resolve, reject) => {
     uni.request({
-      url: buildRequestURL(options.path),
+      url: buildMpRequestURL(options.path),
       method: options.method ?? 'GET',
       data: options.data,
       header: options.header,

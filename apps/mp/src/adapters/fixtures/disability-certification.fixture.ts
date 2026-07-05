@@ -71,7 +71,8 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
       futureText: '上传功能开放后可选择材料',
       actionText: '选择材料',
       actionDisabled: true,
-      actionUnavailableText: '材料上传功能开放后可使用'
+      actionUnavailableText: '材料准备完成后可使用',
+      actionKind: 'unavailable'
     },
     {
       id: 'disability-type',
@@ -82,7 +83,8 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
       futureText: '上传功能开放后可选择材料',
       actionText: '选择材料',
       actionDisabled: true,
-      actionUnavailableText: '材料上传功能开放后可使用'
+      actionUnavailableText: '材料准备完成后可使用',
+      actionKind: 'unavailable'
     },
     {
       id: 'disability-level',
@@ -93,7 +95,8 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
       futureText: '上传功能开放后可选择材料',
       actionText: '选择材料',
       actionDisabled: true,
-      actionUnavailableText: '材料上传功能开放后可使用'
+      actionUnavailableText: '材料准备完成后可使用',
+      actionKind: 'unavailable'
     },
     {
       id: 'certificate-material',
@@ -104,7 +107,8 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
       futureText: '上传功能开放后可选择材料',
       actionText: '选择材料',
       actionDisabled: true,
-      actionUnavailableText: '材料上传功能开放后可使用'
+      actionUnavailableText: '材料准备完成后可使用',
+      actionKind: 'unavailable'
     }
   ],
   contractGaps: ['材料上传入口', '账号登录同步', '重新提交交互', '异常提示优化'],

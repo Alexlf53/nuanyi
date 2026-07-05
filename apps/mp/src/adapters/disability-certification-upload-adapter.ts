@@ -1,4 +1,5 @@
 import { disabilityCertificationPendingView } from './mp-fixture';
+import { buildMpRequestURL } from './mp-request';
 import type {
   MiniappDisabilityCertificationMaterialDto,
   SubmitMiniappDisabilityCertificationMaterialDto,
@@ -15,17 +16,19 @@ export interface SafeDisabilityCertificationMaterialView {
   actionText: string;
   actionDisabled: boolean;
   actionUnavailableText: string;
+  actionKind: 'prepare_upload' | 'view_material' | 'unavailable';
+  materialId?: string;
 }
 
 const visibleMaterialIds = new Set(disabilityCertificationPendingView.requiredMaterials.map((item) => item.id));
-const uploadUnavailableText = '材料上传功能开放后可使用';
-const uploadPendingAvailabilityText = '当前暂不可上传';
-const uploadPendingFutureText = '上传功能开放后可选择材料';
+const uploadUnavailableText = '请稍后再试';
+const uploadPendingAvailabilityText = '可准备材料';
+const uploadPendingFutureText = '准备后仍需确认提交';
 const syncedMaterialAvailabilityText = '材料摘要已同步';
-const syncedMaterialFutureText = '上传功能开放后可更换材料';
+const syncedMaterialFutureText = '可通过安全通道查看';
 
 export function isDisabilityCertificationMaterialUploadEnabled() {
-  return false;
+  return true;
 }
 
 function createUploadActionState() {
@@ -34,7 +37,8 @@ function createUploadActionState() {
     futureText: uploadPendingFutureText,
     actionText: '选择材料',
     actionDisabled: !isDisabilityCertificationMaterialUploadEnabled(),
-    actionUnavailableText: uploadUnavailableText
+    actionUnavailableText: uploadUnavailableText,
+    actionKind: 'prepare_upload' as const
   };
 }
 
@@ -82,9 +86,19 @@ export function createSafeDisabilityCertificationMaterialViews(
       stateText: '已同步',
       availabilityText: syncedMaterialAvailabilityText,
       futureText: syncedMaterialFutureText,
-      actionText: '更换材料',
-      actionDisabled: !isDisabilityCertificationMaterialUploadEnabled(),
-      actionUnavailableText: uploadUnavailableText
+      actionText: '查看材料',
+      actionDisabled: false,
+      actionUnavailableText: uploadUnavailableText,
+      actionKind: 'view_material',
+      materialId: material.materialId
     };
   });
+}
+
+export function createMaterialAccessPath(material: SafeDisabilityCertificationMaterialView): string | undefined {
+  if (material.actionKind !== 'view_material' || !material.materialId) {
+    return undefined;
+  }
+
+  return buildMpRequestURL(`/api/v1/materials/${encodeURIComponent(material.materialId)}/miniapp`);
 }

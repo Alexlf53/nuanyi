@@ -10,11 +10,11 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
-  (event: 'material-action', message: string): void;
+  (event: 'material-action', material: DisabilityCertificationPendingViewModel['requiredMaterials'][number]): void;
 }>();
 
-function handleStatePanelAction(message: string) {
-  emit('material-action', message);
+function handleStatePanelAction(material: DisabilityCertificationPendingViewModel['requiredMaterials'][number]) {
+  emit('material-action', material);
 }
 </script>
 

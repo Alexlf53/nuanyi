@@ -1,5 +1,10 @@
 import { disabilityCertificationPendingView } from './mp-fixture';
-import { hasSubmittableDisabilityCertificationMaterials } from './disability-certification-upload-adapter';
+import {
+  createMaterialAccessPath,
+  hasSubmittableDisabilityCertificationMaterials,
+  type SafeDisabilityCertificationMaterialView
+} from './disability-certification-upload-adapter';
+import { prepareDisabilityCertificationMaterialUpload } from './disability-certification-upload-flow';
 import {
   createDisabilityCertificationSubmitUnavailableResult,
   fetchMiniappDisabilityCertification,
@@ -10,6 +15,11 @@ import {
 export type DisabilityCertificationStateActionFeedback =
   | { type: 'refresh' }
   | { type: 'toast'; title: string };
+
+export type DisabilityCertificationMaterialActionFeedback =
+  | { type: 'toast'; title: string }
+  | { type: 'material-prepared'; title: string; material: SubmitMiniappDisabilityCertificationRequestDto['materials'][number]; view: SafeDisabilityCertificationMaterialView }
+  | { type: 'view-material'; path: string };
 
 const secondaryStateActionToastById: Record<string, string> = {
   not_submitted: '请查看下方资料清单',
@@ -28,7 +38,8 @@ export async function loadDisabilityCertificationView() {
 
 export function getDisabilityCertificationStateActionFeedback(
   stateId: string,
-  action: 'primary' | 'secondary'
+  action: 'primary' | 'secondary',
+  view = disabilityCertificationPendingView
 ): DisabilityCertificationStateActionFeedback {
   if (action === 'secondary') {
     return { type: 'toast', title: secondaryStateActionToastById[stateId] ?? '认证状态以平台同步为准' };
@@ -40,8 +51,38 @@ export function getDisabilityCertificationStateActionFeedback(
 
   return {
     type: 'toast',
-    title: stateId === 'rejected' ? '重新提交等待材料上传功能开放' : '材料上传功能准备中'
+    title: stateId === 'rejected' ? view.resubmit?.message ?? '请按提示补充材料后再提交' : '材料上传准备中'
   };
+}
+
+export async function handleDisabilityCertificationMaterialAction(
+  material: SafeDisabilityCertificationMaterialView
+): Promise<DisabilityCertificationMaterialActionFeedback> {
+  if (material.actionKind === 'view_material') {
+    const path = createMaterialAccessPath(material);
+
+    return path ? { type: 'view-material', path } : { type: 'toast', title: '材料查看暂不可用' };
+  }
+
+  if (material.actionKind !== 'prepare_upload') {
+    return { type: 'toast', title: material.actionUnavailableText };
+  }
+
+  try {
+    const prepared = await prepareDisabilityCertificationMaterialUpload(material);
+
+    return {
+      type: 'material-prepared',
+      title: '材料已准备，请确认后提交',
+      material: prepared.material,
+      view: prepared.view
+    };
+  } catch (error) {
+    return {
+      type: 'toast',
+      title: error instanceof Error ? error.message : material.actionUnavailableText
+    };
+  }
 }
 
 export function submitDisabilityCertification(): Promise<ReturnType<typeof createDisabilityCertificationSubmitUnavailableResult>>;

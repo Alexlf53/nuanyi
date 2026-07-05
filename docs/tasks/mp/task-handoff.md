@@ -9,10 +9,10 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`docs/mp-certification-readiness-checklist-20260705`。
-- 当前任务：认证 readiness 可验收清单；guard 误伤与文案扫描收口；handoff/current-snapshot 与预览验证。
-- 当前状态：已完成；已盘点 current 读取/四态展示/我的页入口/投递前置入口/安全材料摘要为已接能力，材料上传、下载/预览、重新提交仍为 readiness/guard；相关 guard 复查无误伤；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、`git diff --check` 已通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-05 14:53:26 CST`。
+- 当前分支：`feat/mp-disability-cert-real-flow-20260705`。
+- 当前任务：`MP-DISABILITY-CERTIFICATION-REAL-FLOW-02`，接 upload preparation -> dev upload seam、mapper/adapter 消费 `canResubmit/resubmitMessage`、材料查看走受控 route。
+- 当前状态：已完成；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、`git diff --check` 已通过；`build:mp-weixin` 仅有既有 Sass legacy warning。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-05 20:07:11 CST`。
 
 ## 当前边界
 
@@ -27,6 +27,99 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 disability certification real flow
+
+更新日期：2026-07-05
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `feat/mp-disability-cert-real-flow-20260705`，完成 `MP-DISABILITY-CERTIFICATION-REAL-FLOW-02`：
+
+1. 接入小程序残疾人认证 upload preparation -> dev upload seam。
+2. `canResubmit/resubmitMessage` 只在 mapper/adapter 层消费，页面不推导 rejected 重提资格。
+3. 材料查看动作走 `/api/v1/materials/:materialId/miniapp` 受控 route，不展示内部存储字段。
+
+边界：
+
+1. 只改 `apps/mp` 和 `docs/tasks/mp/*`。
+2. 不改 API/shared-kernel/企业端/平台端。
+3. 不接真实 OSS 上传，不新增状态机，不伪造上传成功、重提成功或认证成功。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/miniapp-disability-certification-api.ts`
+   - 新增 upload preparation client，消费 `uploadMethod/uploadUrl/headers/maxFileSizeBytes/allowedMimeTypes`。
+   - 新增 dev upload client，返回的 `fileUrl` 仅作为当前 submit 临时兼容输入。
+2. `apps/mp/src/adapters/disability-certification-upload-adapter.ts`
+   - 接 upload preparation -> dev upload handoff。
+   - 材料展示仍只输出文件名、大小、上传时间、状态和安全动作，不把 `fileUrl/objectKey/storageRef/bucket/internalPath/signedUrl` 放入 view model。
+   - 安全材料查看生成受控 material route。
+3. `apps/mp/src/adapters/miniapp-disability-certification-mapper.ts` / `disability-certification-adapter.ts`
+   - 消费 `canResubmit/resubmitMessage` 到 adapter view model 和状态动作文案。
+   - 页面不判断 rejected，也不自造重提成功态。
+4. `apps/mp/src/pages/certification/disability.vue`
+   - 材料操作委托 adapter；查看动作使用受控 route 下载/打开。
+   - 无完整认证表单数据时，主按钮仍显示不可提交文案，不用占位字段发起 submit。
+5. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts` / `verify-miniapp-coverage-source.ts`
+   - 更新 guard：允许 API/upload seam 内部处理临时 `fileUrl`，继续禁止 UI/view model 展示内部字段和伪成功文案。
+
+### 3. 验证结果
+
+已先执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-coverage-source.ts
+pnpm --filter @nuanyi/mp typecheck
+```
+
+结果：全部通过。
+
+继续执行：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。
+
+微信预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+生成时间：
+
+```text
+2026-07-05 20:07:11 CST
+```
+
+### 4. 风险和后续
+
+P0/P1 阻断：
+
+```text
+无已知。
+```
+
+非阻断后续：
+
+1. P2：接真实文件选择和 OSS 上传；当前 dev upload 只返回 submit 临时兼容 `fileUrl`。
+2. P2：补完整认证表单数据来源后，才能把 prepared material 和表单字段一起 submit；当前页面不提交占位字段。
+3. P2：材料查看依赖 API controlled route/provider 可用性；小程序不展示 provider 内部字段。
 
 ## 小程序 certification readiness checklist
 

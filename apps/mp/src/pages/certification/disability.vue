@@ -10,10 +10,12 @@ import RuntimeState from '@/components/RuntimeState.vue';
 import {
   getDisabilityCertificationStateActionFeedback,
   getDisabilityCertificationPendingView,
+  handleDisabilityCertificationMaterialAction,
   loadDisabilityCertificationView,
-  submitDisabilityCertification
+  type DisabilityCertificationMaterialActionFeedback
 } from '@/adapters/disability-certification-adapter';
 import { useLargeText } from '@/composables/useLargeText';
+import type { DisabilityCertificationPendingViewModel } from '@/types/models';
 
 const view = ref(getDisabilityCertificationPendingView());
 const loading = ref(true);
@@ -30,13 +32,11 @@ onLoad(async () => {
 });
 
 async function handleSubmit() {
-  const result = await submitDisabilityCertification();
-
-  uni.showToast({ title: 'message' in result ? result.message : '认证状态以平台同步为准', icon: 'none' });
+  uni.showToast({ title: view.value.submitUnavailableText, icon: 'none' });
 }
 
 function handleStatePrimary(stateId: string) {
-  const feedback = getDisabilityCertificationStateActionFeedback(stateId, 'primary');
+  const feedback = getDisabilityCertificationStateActionFeedback(stateId, 'primary', view.value);
 
   if (feedback.type === 'refresh') {
     void refreshCertificationView();
@@ -47,7 +47,7 @@ function handleStatePrimary(stateId: string) {
 }
 
 function handleStateSecondary(stateId: string) {
-  const feedback = getDisabilityCertificationStateActionFeedback(stateId, 'secondary');
+  const feedback = getDisabilityCertificationStateActionFeedback(stateId, 'secondary', view.value);
 
   if (feedback.type === 'refresh') {
     void refreshCertificationView();
@@ -57,8 +57,33 @@ function handleStateSecondary(stateId: string) {
   uni.showToast({ title: feedback.title, icon: 'none' });
 }
 
-function handleMaterialAction(message: string) {
-  uni.showToast({ title: message, icon: 'none' });
+function applyMaterialFeedback(feedback: DisabilityCertificationMaterialActionFeedback) {
+  if (feedback.type === 'view-material') {
+    uni.downloadFile({
+      url: feedback.path,
+      success: ({ tempFilePath }) => {
+        uni.openDocument({ filePath: tempFilePath });
+      },
+      fail: () => {
+        uni.showToast({ title: '材料查看暂不可用', icon: 'none' });
+      }
+    });
+    return;
+  }
+
+  if (feedback.type === 'material-prepared') {
+    view.value = {
+      ...view.value,
+      requiredMaterials: view.value.requiredMaterials.map((item) => (item.id === feedback.view.id ? feedback.view : item)),
+      submitUnavailableText: '待补齐资料'
+    };
+  }
+
+  uni.showToast({ title: feedback.title, icon: 'none' });
+}
+
+async function handleMaterialAction(material: DisabilityCertificationPendingViewModel['requiredMaterials'][number]) {
+  applyMaterialFeedback(await handleDisabilityCertificationMaterialAction(material));
 }
 </script>
 
@@ -73,7 +98,7 @@ function handleMaterialAction(message: string) {
     <RuntimeState :copy="view.pendingNotice" @action="handleSubmit" />
 
     <SafeMaterialPreview
-      description="上传功能准备中，当前仅展示后续需要准备的材料，不会提交空材料。"
+      description="上传准备中，当前仅展示后续需要准备的材料，不会提交空材料。"
       :hint="view.materialHint"
       :materials="view.requiredMaterials"
       title="待上传材料"

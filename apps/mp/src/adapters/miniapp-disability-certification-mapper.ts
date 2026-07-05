@@ -16,6 +16,8 @@ export type {
   MiniappDisabilityCertificationStatus,
   MiniappDisabilityCertificationStatusMetaDto,
   MiniappDisabilityCertificationSubmissionResultDto,
+  MiniappDisabilityCertificationUploadPreparationDto,
+  PrepareMiniappDisabilityCertificationUploadRequestDto,
   SubmitMiniappDisabilityCertificationMaterialDto,
   SubmitMiniappDisabilityCertificationRequestDto
 } from '@nuanyi/shared-kernel';
@@ -90,7 +92,7 @@ const statePanelOrder: Array<{
     tone: 'error',
     statuses: [AuditStatus.Rejected],
     primaryActionText: '查看驳回说明',
-    secondaryActionText: '等待重新提交'
+    secondaryActionText: '查看重提说明'
   }
 ];
 
@@ -145,6 +147,8 @@ export function mapMiniappDisabilityCertificationResponse(
   const dto = unwrapCurrentResponse(response);
   const status = mapStatus(dto);
   const hasSubmittedMaterials = (dto?.materials.length ?? 0) > 0;
+  const canResubmit = Boolean(dto?.canResubmit);
+  const resubmitMessage = dto?.resubmitMessage?.trim() || '认证未通过时，可按页面提示补充材料后重新提交。';
 
   return {
     ...fallback,
@@ -175,13 +179,18 @@ export function mapMiniappDisabilityCertificationResponse(
       actionText: '了解',
       description:
         status.key === 'not_submitted'
-          ? '已同步当前认证状态：尚未提交。待上传材料准备完成前，不会提交空材料或生成审核进度。'
+          ? '已同步当前认证状态：尚未提交。材料准备完成前，不会提交空材料或生成审核进度。'
           : status.description
     },
     requiredMaterials: createSafeDisabilityCertificationMaterialViews(dto?.materials),
-    contractGaps: ['材料上传入口', '账号登录同步', '重新提交交互', '异常提示优化'],
+    resubmit: {
+      available: canResubmit,
+      message: resubmitMessage
+    },
+    contractGaps: ['真实上传接入', '安全材料查看', '重新提交结果同步'],
     actionDisabled: true,
-    submitUnavailableText: '待上传材料'
+    actionText: canResubmit ? '重新提交认证资料' : fallback.actionText,
+    submitUnavailableText: canResubmit ? '待补齐材料' : hasSubmittedMaterials ? '等待平台同步' : '待上传材料'
   };
 }
 
