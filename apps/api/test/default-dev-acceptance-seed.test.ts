@@ -6,6 +6,7 @@ import { CompanyOnboardingDomainService } from '../src/modules/domain/company-on
 import { CompanyOnboardingRepository } from '../src/modules/domain/company-onboarding/company-onboarding.repository';
 import { JobPostingDomainService } from '../src/modules/domain/jobs/job-posting.domain-service';
 import { JobPostingRepository } from '../src/modules/domain/jobs/job-posting.repository';
+import { readWorkspaceFile } from './support/resume-lead-test-support';
 
 const companyOnboarding = new CompanyOnboardingDomainService(new CompanyOnboardingRepository());
 const jobs = new JobPostingDomainService(new JobPostingRepository());
@@ -29,5 +30,25 @@ assert.equal(miniappJobs[0]?.title, '产品经理');
 seedDefaultDevAcceptanceData({ companyOnboarding, jobs });
 assert.equal(jobs.listByCompany('company-1').length, 1);
 assert.equal(companyOnboarding.list().length, 1);
+
+const seedServiceSource = readWorkspaceFile('apps/api/src/modules/dev/default-dev-acceptance-seed.ts');
+const appModuleSource = readWorkspaceFile('apps/api/src/app.module.ts');
+
+for (const injectionToken of [
+  '@Inject(AppConfigService)',
+  '@Inject(CompanyOnboardingDomainService)',
+  '@Inject(JobPostingDomainService)',
+]) {
+  assert.equal(
+    seedServiceSource.includes(injectionToken),
+    true,
+    `Default dev acceptance seed service must use explicit Nest injection token ${injectionToken}`,
+  );
+}
+assert.equal(
+  appModuleSource.includes('CompanyOnboardingDomainModule') && appModuleSource.includes('JobsDomainModule'),
+  true,
+  'AppModule must directly import seed service domain dependencies for Nest bootstrap',
+);
 
 console.log('default dev acceptance seed contract passed');

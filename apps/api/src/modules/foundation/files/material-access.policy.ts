@@ -11,7 +11,7 @@ export interface MaterialAccessRecord {
 }
 
 export interface MaterialAccessLookupPort {
-  findMaterial(materialId: string): MaterialAccessRecord | null | undefined;
+  findMaterial(materialId: string): MaterialAccessRecord | null | undefined | Promise<MaterialAccessRecord | null | undefined>;
 }
 
 export interface MaterialAccessPolicyDecision {
@@ -44,8 +44,8 @@ export class MaterialAccessPolicyService {
     private readonly lookup: MaterialAccessLookupPort = new UnconfiguredMaterialAccessLookup(),
   ) {}
 
-  assertCanAccess(request: MaterialAccessRouteRequest): MaterialAccessPolicyDecision {
-    const material = this.lookup.findMaterial(request.materialId);
+  async assertCanAccess(request: MaterialAccessRouteRequest): Promise<MaterialAccessPolicyDecision> {
+    const material = await this.lookup.findMaterial(request.materialId);
 
     if (material === undefined) {
       return { canAccess: true };

@@ -139,6 +139,29 @@ export class DisabilityCertificationPrismaRepository implements DisabilityCertif
     return row ? mapPrismaDisabilityCertificationRowToTask(row) : null;
   }
 
+  async findMaterialAccessById(materialId: string) {
+    const row = await this.prisma.disabilityCertificationMaterial.findFirst?.({
+      where: { id: materialId },
+      select: {
+        id: true,
+        application: {
+          select: {
+            auditTaskId: true,
+            userId: true,
+          },
+        },
+      },
+    });
+
+    return row
+      ? {
+          materialId: row.id,
+          candidateUserId: row.application.userId,
+          auditTaskId: row.application.auditTaskId,
+        }
+      : null;
+  }
+
   async submit(
     task: DisabilityCertificationAuditTask,
     history: DisabilityCertificationPrismaTask['statusHistory'][number],

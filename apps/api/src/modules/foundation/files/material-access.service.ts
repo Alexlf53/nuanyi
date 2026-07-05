@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { createAuthHttpException } from '../auth/auth-error-response';
 import { MaterialAccessRouteRequest } from './material-access';
 import { MaterialAccessPolicyService } from './material-access.policy';
@@ -6,11 +6,12 @@ import { MaterialAccessPolicyService } from './material-access.policy';
 @Injectable()
 export class MaterialAccessService {
   constructor(
+    @Inject(MaterialAccessPolicyService)
     private readonly policyService: MaterialAccessPolicyService = new MaterialAccessPolicyService(),
   ) {}
 
-  resolveControlledRoute(request: MaterialAccessRouteRequest): never {
-    this.policyService.assertCanAccess(request);
+  async resolveControlledRoute(request: MaterialAccessRouteRequest): Promise<never> {
+    await this.policyService.assertCanAccess(request);
 
     throw createAuthHttpException(
       403,

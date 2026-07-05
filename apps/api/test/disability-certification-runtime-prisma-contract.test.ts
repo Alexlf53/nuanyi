@@ -227,6 +227,27 @@ function createPrismaDouble() {
           materials.set(applicationId, [...(materials.get(applicationId) ?? []), row]);
         }
       },
+      findFirst: async (args: Record<string, unknown>) => {
+        const where = args.where as Record<string, unknown>;
+        const materialId = where.id as string | undefined;
+
+        for (const [applicationId, rows] of materials.entries()) {
+          const row = rows.find((material) => material.id === materialId);
+          const application = applications.get(applicationId);
+
+          if (row && application) {
+            return {
+              id: row.id as string,
+              application: {
+                auditTaskId: application.auditTaskId as string,
+                userId: application.userId as string,
+              },
+            };
+          }
+        }
+
+        return null;
+      },
     },
     disabilityCertificationStatusHistory: {
       create: async (args: Record<string, unknown>) => {

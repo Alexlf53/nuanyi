@@ -16,7 +16,9 @@ import {
 } from '../src/modules/foundation/auth/session-adapter';
 import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
 import { MaterialAccessController } from '../src/modules/foundation/files/material-access.controller';
+import { MaterialAccessModule } from '../src/modules/foundation/files/material-access.module';
 import {
+  MATERIAL_ACCESS_LOOKUP,
   InMemoryMaterialAccessLookup,
   MaterialAccessPolicyService,
   UnconfiguredMaterialAccessLookup,
@@ -25,6 +27,8 @@ import { MaterialAccessService } from '../src/modules/foundation/files/material-
 import {
   createSafeMaterialUrlProvider,
 } from '../src/modules/foundation/files/material-safe-url.provider';
+import { DisabilityCertificationRepository } from '../src/modules/domain/disability-certification/disability-certification.repository';
+import { DisabilityCertificationMaterialAccessLookup } from '../src/modules/domain/disability-certification/disability-certification.material-access-lookup';
 import { readWorkspaceFile } from './support/resume-lead-test-support';
 import { listTypeScriptFiles, readWorkspaceDirectory } from './support/source-test-support';
 
@@ -184,7 +188,7 @@ function assertMaterialAccessErrorHasNoPrivateFields(value: unknown) {
   }
 }
 
-function runMaterialAccessRouteAuthBoundaryContract() {
+async function runMaterialAccessRouteAuthBoundaryContract() {
   const lookup = new InMemoryMaterialAccessLookup([
     {
       materialId: 'material-rbac-1',
@@ -203,7 +207,7 @@ function runMaterialAccessRouteAuthBoundaryContract() {
     new MiniappSessionService(),
   );
 
-  assert.throws(
+  await assert.rejects(
     () => controller.getForAdmin('material-rbac-1', undefined),
     (error) => {
       assertAuthErrorShape(error, {
@@ -217,7 +221,7 @@ function runMaterialAccessRouteAuthBoundaryContract() {
     },
   );
 
-  assert.throws(
+  await assert.rejects(
     () => controller.getForMiniapp('material-rbac-1', undefined),
     (error) => {
       assertAuthErrorShape(error, {
@@ -237,7 +241,7 @@ function runMaterialAccessRouteAuthBoundaryContract() {
     ['default lookup admin', () => defaultController.getForAdmin('unknown-material-rbac', 'admin-rbac-1')],
     ['default lookup miniapp', () => defaultController.getForMiniapp('unknown-material-rbac', 'user-rbac-1')],
   ] as const) {
-    assert.throws(
+    await assert.rejects(
       invoke,
       (error) => {
         assertAuthErrorShape(error, {
@@ -255,7 +259,7 @@ function runMaterialAccessRouteAuthBoundaryContract() {
 
   assert.equal(new UnconfiguredMaterialAccessLookup().findMaterial('material-rbac-1'), undefined);
 
-  assert.throws(
+  await assert.rejects(
     () => controller.getForMiniapp('material-rbac-1', 'other-user-rbac'),
     (error) => {
       assertAuthErrorShape(error, {
@@ -269,7 +273,7 @@ function runMaterialAccessRouteAuthBoundaryContract() {
     },
   );
 
-  assert.throws(
+  await assert.rejects(
     () => controller.getForAdmin('unknown-material-rbac', 'admin-rbac-1'),
     (error) => {
       assertAuthErrorShape(error, {
@@ -282,6 +286,94 @@ function runMaterialAccessRouteAuthBoundaryContract() {
       return true;
     },
   );
+}
+
+async function runDisabilityCertificationMaterialAccessLookupContract() {
+  const repository = new DisabilityCertificationRepository();
+  const lookup = new DisabilityCertificationMaterialAccessLookup(repository);
+
+  assert.deepEqual(await lookup.findMaterial('disability-certification-1-material-1'), {
+    materialId: 'disability-certification-1-material-1',
+    candidateUserId: 'user-disability-1',
+    auditTaskId: 'disability-certification-audit-1',
+  });
+  assert.equal(await lookup.findMaterial('missing-disability-material'), null);
+
+  const service = new MaterialAccessService(new MaterialAccessPolicyService(lookup));
+
+  await assert.rejects(
+    () =>
+      service.resolveControlledRoute({
+        materialId: 'disability-certification-1-material-1',
+        actorId: 'other-user',
+        actorType: 'miniapp_user',
+        source: 'miniapp',
+      }),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: ForbiddenException,
+        code: 'MATERIAL_ACCESS_FORBIDDEN',
+        message: '无权访问该材料',
+      });
+      assertMaterialAccessErrorHasNoPrivateFields((error as ForbiddenException).getResponse());
+
+      return true;
+    },
+  );
+  await assert.rejects(
+    () =>
+      service.resolveControlledRoute({
+        materialId: 'missing-disability-material',
+        actorId: 'admin-rbac-1',
+        actorType: 'platform_admin',
+        source: 'admin',
+      }),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: NotFoundException,
+        code: 'MATERIAL_ACCESS_NOT_FOUND',
+        message: '材料不存在',
+      });
+      assertMaterialAccessErrorHasNoPrivateFields((error as NotFoundException).getResponse());
+
+      return true;
+    },
+  );
+  await assert.rejects(
+    () =>
+      service.resolveControlledRoute({
+        materialId: 'disability-certification-1-material-1',
+        actorId: 'admin-rbac-1',
+        actorType: 'platform_admin',
+        source: 'admin',
+      }),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: ForbiddenException,
+        code: 'MATERIAL_ACCESS_PROVIDER_UNCONFIGURED',
+        message: '材料安全访问服务尚未配置',
+      });
+      assertMaterialAccessErrorHasNoPrivateFields((error as ForbiddenException).getResponse());
+
+      return true;
+    },
+  );
+
+  const configuredModule = MaterialAccessModule.registerLookup({
+    provide: MATERIAL_ACCESS_LOOKUP,
+    useValue: lookup,
+  });
+  assert.equal(configuredModule.module, MaterialAccessModule);
+  assert.equal(
+    configuredModule.providers?.some((provider) =>
+      typeof provider === 'object' &&
+      provider !== null &&
+      'provide' in provider &&
+      provider.provide === MATERIAL_ACCESS_LOOKUP,
+    ),
+    true,
+  );
+  assert.equal(configuredModule.exports?.includes(MaterialAccessService), true);
 }
 
 function runSafeMaterialUrlProviderSeamContract() {
@@ -367,6 +459,19 @@ function runSourceBoundaryGuard() {
   const miniappServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/miniapp/disability-certification/disability-certification.application-service.ts',
   );
+  const appModuleSource = readWorkspaceFile('apps/api/src/app.module.ts');
+  const disabilityDomainModuleSource = readWorkspaceFile(
+    'apps/api/src/modules/domain/disability-certification/disability-certification.module.ts',
+  );
+  const materialAccessModuleSource = readWorkspaceFile(
+    'apps/api/src/modules/foundation/files/material-access.module.ts',
+  );
+  const materialAccessLookupSource = readWorkspaceFile(
+    'apps/api/src/modules/domain/disability-certification/disability-certification.material-access-lookup.ts',
+  );
+  const materialAccessServiceSource = readWorkspaceFile(
+    'apps/api/src/modules/foundation/files/material-access.service.ts',
+  );
   const authModuleSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/auth.module.ts');
   const adminServiceSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/admin-session.service.ts');
   const enterpriseSessionSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/enterprise-session.service.ts');
@@ -377,6 +482,31 @@ function runSourceBoundaryGuard() {
     miniappServiceSource.includes('MiniappSessionService'),
     true,
     'Miniapp disability certification service should resolve current user through foundation auth seam',
+  );
+  assert.equal(
+    appModuleSource.includes('MaterialAccessModule.registerLookup'),
+    true,
+    'Root API wiring should register disability certification material lookup without making foundation import domain',
+  );
+  assert.equal(
+    materialAccessModuleSource.includes('from \'../../domain/'),
+    false,
+    'Foundation material access module must not import domain modules directly',
+  );
+  assert.equal(
+    materialAccessLookupSource.includes('DisabilityCertificationRepositoryPort'),
+    true,
+    'Disability material lookup should adapt the domain repository through its port',
+  );
+  assert.equal(
+    materialAccessServiceSource.includes('@Inject(MaterialAccessPolicyService)'),
+    true,
+    'Material access service must use the configured policy service instead of falling back to an unconfigured lookup',
+  );
+  assert.equal(
+    disabilityDomainModuleSource.includes('exports: [DisabilityCertificationDomainService, DISABILITY_CERTIFICATION_REPOSITORY]'),
+    true,
+    'Disability domain module must export repository port for root material access lookup wiring',
   );
   assert.equal(
     authModuleSource.includes('MiniappSessionService'),
@@ -424,12 +554,13 @@ function runPermissionMappingGuard() {
   }
 }
 
-function main() {
+async function main() {
   runAuthErrorShapeContract();
   runAdminSessionSeamContract();
   runEnterpriseSessionSeamContract();
   runMiniappSessionSeamContract();
-  runMaterialAccessRouteAuthBoundaryContract();
+  await runMaterialAccessRouteAuthBoundaryContract();
+  await runDisabilityCertificationMaterialAccessLookupContract();
   runSafeMaterialUrlProviderSeamContract();
   runSessionSourceModeContract();
   runSourceBoundaryGuard();

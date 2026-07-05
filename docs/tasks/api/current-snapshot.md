@@ -1,6 +1,6 @@
 # API 当前上下文快照
 
-更新日期：2026-07-03
+更新日期：2026-07-05
 
 用途：小习/API 会话恢复时优先读本文件。完整 `task-handoff.md` 只用于追溯历史任务流水。
 
@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `8ce9455 docs: record job acceptance smoke services` 为本轮 API 分支基线 |
-| 当前主线 | API dev/in-memory 验收数据稳定性 |
+| 当前有效提交 | `28f4040 merge: api default dev acceptance seed` 为本轮 API 分支基线 |
+| 当前主线 | 残疾证材料访问授权 seam 与 RBAC-P0 准备 |
 
 ## 2. 硬规则
 
@@ -45,17 +45,17 @@
 
 1. 残疾证认证 Prisma runtime 已接入，repository 已拆出 mapper/write-data/provider/dev-seed；审核列表 query/count/pagination 已通过 `repository.search()` 下推到 Prisma。
 2. 残疾证列表 `statusCounts` 口径固定为 keyword/type/level/date 基础过滤后的状态统计，items 再叠加 status tab + pagination；后续 groupBy 优化不能改变该 shape。
-3. 残疾证材料访问已落 foundation route/policy/lookup seam：未登录 401、fake/real lookup 明确 unknown 时 404、wrong audience 403、默认 lookup/provider 未配置时 403；默认 lookup 返回 undefined，不把所有 materialId 解释为明确不存在。
-4. `materialAccess.provider` health diagnostics 已表达 `lookupConfigured=false`、`lookupProvider='unconfigured'`、`safeUrlProvider='unconfigured'`，且不得泄露 `objectKey/bucket/signedUrl/secret/internalPath/storageRef/materialId`。
+3. 残疾证材料访问已落 foundation route/policy/lookup seam，并在 root API wiring 接入 `DisabilityCertificationMaterialAccessLookup`：未登录 401、材料明确不存在 404、miniapp 非本人 403、ownership 通过后仍因 safe URL provider 未配置返回 403。Foundation files 不反向 import domain，service 显式使用 module 配置过的 policy/lookup。
+4. `materialAccess.provider` health diagnostics 仍不得泄露 `objectKey/bucket/signedUrl/secret/internalPath/storageRef/materialId`；当前应显示 `lookupConfigured=true` / `lookupProvider='configured'`，真实 OSS safe URL provider 未接，`safeUrlProvider='unconfigured'` 是预期。
 5. 残疾证公开材料 response DTO 已去掉 `fileUrl`；admin detail、miniapp current、miniapp submit response 的 `materials` 只允许 `materialId/fileName/mimeType/fileSize/uploadedAt`。提交输入 DTO 暂保留 `fileUrl`，真实上传/token 化另列 P1。
 6. `apps/api/test/disability-certification-production-guard.test.ts` 顶部的 `DISABILITY_CERTIFICATION_SECURITY_GUARD_INDEX` 是残疾证安全恢复短入口：公开 DTO 不含材料 URL、domain/Prisma 可保留内部存储字段、app response/error body 走 metadata allowlist。
-7. 残疾证材料真实 lookup、平台审核人 data scope、真实 OSS safe URL provider 仍未完成；私有存储引用不得进入 app/shared response DTO、route response、diagnostics 或错误 body。
-8. session/RBAC 仍有临时 header fallback，生产前要接真实 session store、权限映射和 data scope，并把 data scope 纳入列表 query where。
+7. 平台审核人材料 data scope 仍未完成：当前 admin 材料访问只确认 material 关联 auditTask，后续 `API-MATERIAL-ACCESS-ADMIN-DATA-SCOPE-01` 需要接真实 reviewer/data-scope。
+8. session/RBAC 仍有临时 header fallback，生产前要做 `API-RBAC-REAL-SESSION-SOURCE-01`：接真实 session source、权限映射和 data scope，并把 data scope 纳入列表 query where。
 9. foundation audit-log、真实 OSS 安全 URL、材料 ownership lookup、平台审核人 scope 仍是生产化债务。
 10. 简历保存和筛选 query 还缺结构化枚举 4xx 校验，可后续做 `API-ENUM-VALIDATION-01`。
 11. 职位发布 MVP 口径已收口为“审核通过即上架”：平台审核任务仍可显示 `status=approved`，但小程序公开职位列表/详情把 `approved` 和 `published` 都视为可见，并在公开 DTO 中统一投影 `status=published`；企业 `/publish` 仅保留为旧按钮兼容，不再是小程序可见前置。
 12. 职位链路仍是 in-memory provider，后续 Prisma repository/adapter 必须保持 `approved/published` 公开可见口径；旧 `listPublished()` port 名称实际表达“publicly visible jobs”，后续可小刀重命名以降低误读。
-13. API dev/in-memory 模式启动时会种默认验收数据：`company-1` 已认证企业资料和一条审核通过的“产品经理”职位；该 seed 只在 `DATABASE_URL` 为空时运行，真实 Prisma/生产配置不运行。
+13. API dev/in-memory 模式启动时会种默认验收数据：`company-1` 已认证企业资料和一条审核通过的“产品经理”职位；该 seed 只在 `DATABASE_URL` 为空时运行，真实 Prisma/生产配置不运行；seed service 依赖必须在 AppModule 直接 import 并用显式 DI token，防止启动时注入为空。
 
 ## 6. 恢复阅读顺序
 

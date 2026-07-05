@@ -1,6 +1,6 @@
 # API 侧开发交接
 
-更新日期：2026-07-03
+更新日期：2026-07-05
 
 维护说明：本文由小习按 handoff 协议刷新；API 最终完成状态以本文档、git diff 与验证结果一致为准。
 
@@ -13,9 +13,111 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | API dev/in-memory 验收数据稳定性 |
-| 当前任务 | API-DEV-DEFAULT-COMPANY-JOB-SEED-01 |
-| 任务状态 | 已补默认企业认证与默认产品经理职位 dev seed，等待老梁合入 |
+| 当前主线 | 残疾证材料访问授权 seam 与 RBAC-P0 准备 |
+| 当前任务 | API-MATERIAL-ACCESS-AUTHZ-SEAM-01 / API-RBAC-P0-PREP-01 |
+| 任务状态 | 已接入残疾证材料 ownership lookup，已补 RBAC-P0 最小 guard/交接，已通过验证并提交 |
+
+## 本轮交接：Material Access Authz Seam 与 RBAC-P0 准备（2026-07-05）
+
+### 公共底座判断
+
+本轮涉及文件材料访问、session/RBAC 边界，属于公共底座后台基础层。没有新增 shared-kernel 状态、DTO、权限码或日志流程；不接真实 OSS，不生成真实 signed URL，不改三端页面，不改 Prisma schema/migration。Foundation files 继续只定义 material access route/policy/lookup port，残疾证 domain 通过 root module wiring 适配该 port，避免 foundation 反向依赖 domain。
+
+### 任务 1：Material Access Authz Seam
+
+完成情况：
+
+- 新增 `DisabilityCertificationMaterialAccessLookup`，把残疾证 repository 的材料归属适配为 `MaterialAccessLookupPort`。
+- `DisabilityCertificationRepositoryPort` 新增 `findMaterialAccessById(materialId)`，memory/prisma provider 均返回最小 `materialId/candidateUserId/auditTaskId`，不返回 `fileUrl/storageRef/objectKey/bucket/signedUrl/secret/internalPath`。
+- `MaterialAccessPolicyService` 支持 async lookup；route/service/controller 保持结构化错误：
+  - 未登录：401 `AUTH_ADMIN_SESSION_REQUIRED` / `AUTH_MINIAPP_SESSION_REQUIRED`。
+  - 材料明确不存在：404 `MATERIAL_ACCESS_NOT_FOUND`。
+  - miniapp 非本人访问：403 `MATERIAL_ACCESS_FORBIDDEN`。
+  - 材料存在且 ownership 通过后：仍因真实 OSS safe URL provider 未配置返回 403 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED`，不伪造成功。
+- `MaterialAccessModule.registerLookup()` 允许 root module 注入真实 domain lookup；默认 module 仍保留 `UnconfiguredMaterialAccessLookup`。
+- `materialAccess.provider` health-safe diagnostics 现在表达 `lookupConfigured=true` / `lookupProvider='configured'`，同时继续表达 `safeUrlProvider='unconfigured'`，不泄露 `materialId` 或存储配置。
+- 收尾 smoke 发现并修复两个启动/DI 边界：`DefaultDevAcceptanceSeedService` 显式注入 `AppConfigService`/domain service，`AppModule` 直接 import seed 依赖的 domain module；`MaterialAccessService` 显式注入 module 配置过的 `MaterialAccessPolicyService`，避免运行时退回默认 unconfigured lookup。
+
+边界：
+
+- 平台 admin 当前仍是“材料有关联 auditTaskId 即可进入 provider 阶段”，还没有真实 reviewer data scope；这属于 RBAC-P0/data scope 后续。
+- 真实 OSS safe URL provider 未接，合入后材料存在且授权通过仍不会返回 URL。
+
+### 任务 2：RBAC-P0 准备性梳理
+
+完成情况：
+
+- 在 `rbac-session-seam-contract` 和 `disability-certification-production-guard` 中锁住：
+  - root API wiring 必须通过 `MaterialAccessModule.registerLookup()` 注入残疾证材料 lookup。
+  - foundation material access module 不得 import domain。
+  - material access controller 不内联 ownership 判断，只走 session seam + service。
+  - material access service 不出现 `candidateUserId/auditTaskId` 判断，ownership 只在 policy。
+  - 业务 apps 层继续不能散写 raw 权限字符串。
+
+RBAC-P0 最小后续落点：
+
+1. `API-RBAC-REAL-SESSION-SOURCE-01`
+   - 范围：`apps/api/src/modules/foundation/auth/session-adapter.ts`、三端 session service、health diagnostics。
+   - 输入：真实 session store/JWT/cookie 来源；输出：统一 actor/roles/permissions，不改现有 controller response shape。
+   - 验证：`pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`、API test/typecheck/lint/build。
+2. `API-MATERIAL-ACCESS-ADMIN-DATA-SCOPE-01`
+   - 范围：`apps/api/src/modules/foundation/files/material-access.policy.ts`、残疾证 admin review/read service 或 data scope adapter。
+   - 输入：平台审核人可见 auditTask scope；输出：admin 材料访问从“有关联 auditTaskId”升级为真实 data scope。
+   - 验证：material access authz contract、disability production guard、API test/typecheck/lint/build。
+
+### 本轮改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/app.module.ts` | Root wiring 使用 `MaterialAccessModule.registerLookup()` 注入残疾证材料 lookup。 |
+| `apps/api/src/app.diagnostics.ts` | Root diagnostics 标记材料 lookup 已配置，但 safe URL provider 仍未配置。 |
+| `apps/api/src/modules/dev/default-dev-acceptance-seed.ts` | 补显式 Nest DI token，避免 runtime bootstrap 时 dev seed 依赖注入为空。 |
+| `apps/api/src/modules/foundation/files/material-access.module.ts` | 增加动态注册 lookup 的 seam，默认 unconfigured 行为保留。 |
+| `apps/api/src/modules/foundation/files/material-access.policy.ts` | lookup port 支持 async；错误码语义不变。 |
+| `apps/api/src/modules/foundation/files/material-access.service.ts` | policy 调用改为 async 并显式注入 module 配置的 policy；provider 未配置仍结构化 403。 |
+| `apps/api/src/modules/foundation/files/material-access.controller.ts` | route 改为 async，仍只做 session seam + request 组装。 |
+| `apps/api/src/modules/domain/disability-certification/disability-certification.material-access-lookup.ts` | 新增残疾证材料 ownership lookup adapter。 |
+| `apps/api/src/modules/domain/disability-certification/disability-certification.repository.ts` | memory repository 增加 `findMaterialAccessById()`。 |
+| `apps/api/src/modules/domain/disability-certification/disability-certification.prisma-repository.ts` | Prisma repository 增加材料 lookup；只返回 ownership 元数据。 |
+| `apps/api/src/modules/domain/disability-certification/disability-certification.prisma-provider.ts` | Prisma provider shape 增加 material `findFirst` 能力检测。 |
+| `apps/api/test/rbac-session-seam-contract.test.ts` | 覆盖真实残疾证材料 lookup 的 401/403/404/provider-unconfigured 边界。 |
+| `apps/api/test/foundation-diagnostics-contract.test.ts` | 锁住 root diagnostics 中材料 lookup 已配置、安全 URL 未配置的 health-safe 口径。 |
+| `apps/api/test/default-dev-acceptance-seed.test.ts` | 锁住 dev seed service 的显式 DI 和 AppModule 直接 import 依赖。 |
+| `apps/api/test/disability-certification-production-guard.test.ts` | 增加 material authz/RBAC-P0 source guard。 |
+| `apps/api/test/disability-certification-prisma-contract.test.ts` | 更新 Prisma mock shape。 |
+| `apps/api/test/disability-certification-runtime-prisma-contract.test.ts` | 更新 runtime Prisma mock shape。 |
+| `docs/tasks/api/task-handoff.md` / `docs/tasks/api/current-snapshot.md` | 更新本轮交接、风险和 RBAC-P0 后续落点。 |
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/default-dev-acceptance-seed.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-prisma-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-runtime-prisma-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+接口 smoke（当前 worktree API，`PORT=4313`）：
+
+- `GET http://127.0.0.1:4313/api/v1/health` HTTP 200；`materialAccess.provider.details.lookupConfigured=true`、`lookupProvider='configured'`、`safeUrlProvider='unconfigured'`、`returnsPrivateStorageFields=false`。
+- `GET /api/v1/materials/disability-certification-1-material-1/miniapp` 无 header 返回 401 `AUTH_MINIAPP_SESSION_REQUIRED`。
+- `GET /api/v1/materials/disability-certification-1-material-1/miniapp` 使用 `x-miniapp-session-user-id: other-user` 返回 403 `MATERIAL_ACCESS_FORBIDDEN`。
+- `GET /api/v1/materials/missing-disability-material/admin` 使用 `x-admin-session-account-id: admin-rbac-1` 返回 404 `MATERIAL_ACCESS_NOT_FOUND`。
+- `GET /api/v1/materials/disability-certification-1-material-1/admin` 使用 `x-admin-session-account-id: admin-rbac-1` 返回 403 `MATERIAL_ACCESS_PROVIDER_UNCONFIGURED`，不返回材料 URL 或私有存储字段。
+
+### 风险与服务状态
+
+- 本轮改 API runtime，合入后需重启 API 3001。
+- 真实 OSS/safe URL provider 未接；目标接口不会返回真实材料 URL。
+- 平台 admin 材料 data scope 仍是 P0 后续，当前只确认 material 关联 auditTask。
+- 当前 health diagnostics 显示 `materialAccess.provider.lookupConfigured=true` 且 `safeUrlProvider='unconfigured'` 是预期。
 
 ## 本轮交接：默认企业与职位验收种子（2026-07-03）
 
