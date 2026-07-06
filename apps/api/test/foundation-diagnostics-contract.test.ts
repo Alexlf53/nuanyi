@@ -418,6 +418,26 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     runtimeEnforced: 0,
     productionReady: false,
   });
+  assert.deepEqual(diagnostic.adminReadPromotionPreflight, {
+    requiredEvidenceCounts: {
+      realSessionSource: 1,
+      routePermissionWiring: 1,
+      reviewerDataScope: 1,
+      scopedReadQuery: 1,
+      materialPolicyBoundary: 1,
+    },
+    satisfiedEvidenceCounts: {
+      routePermissionRegistry: 1,
+      structuredErrorShape: 1,
+      materialPolicyBoundary: 1,
+    },
+    blockerCounts: {
+      realSessionSource: 1,
+      reviewerDataScope: 1,
+      scopedReadQuery: 1,
+    },
+    productionReady: false,
+  });
   assert.deepEqual(diagnostic.runtimeEnforcedCounts, {
     total: 4,
     bySurface: {
@@ -467,6 +487,9 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     'materials/:materialId/admin',
     'enterprise.jobs.submit',
     'miniapp.disabilityCertification.submit',
+    'x-admin-session-account-id',
+    'reviewerAccountIds',
+    'storageRef',
   ]) {
     assert.equal(
       diagnosticText.includes(forbidden),

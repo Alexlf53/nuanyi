@@ -13,9 +13,104 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0：admin read enforcement candidate / diagnostics observability / source guard |
-| 当前任务 | API-RBAC-ADMIN-RUNTIME-READ-ENFORCEMENT-CONTRACT-01 |
-| 任务状态 | 已补 admin 残疾证 read/material route family 候选/blocked contract、stage diagnostics 与 runtimeEnforced source guard |
+| 当前主线 | RBAC-P0：admin read runtime promotion preflight / diagnostics guard |
+| 当前任务 | API-RBAC-ADMIN-READ-RUNTIME-PREFLIGHT-01 |
+| 任务状态 | 已补 admin 残疾证 read family runtime promotion preflight contract；候选仍不强拦、不标 runtimeEnforced |
+
+## 本轮交接：RBAC-P0 admin read runtime promotion preflight（2026-07-06）
+
+### 公共底座判断
+
+本轮涉及 RBAC route permission metadata、admin 残疾证 read family runtime promotion 证据、reviewer data scope readiness 与 diagnostics/error shape 脱敏，命中公共底座权限/接口观测边界。只改 `apps/api` 与 API handoff/current-snapshot；未新增 shared-kernel 权限码、未改 DTO/status/Prisma schema/migration、未接真实外部登录/密钥、未改三端页面。
+
+### 任务 1：admin read runtime promotion preflight contract
+
+完成情况：
+
+- `rbac.routePermissionMetadata` diagnostics 增加 `adminReadPromotionPreflight`，只输出 count/category 汇总。
+- admin 残疾证 read family 保持 candidate，不升 `runtimeEnforced=true`：
+  - list
+  - detail
+  - logs
+  - status-history
+- promotion required evidence 汇总为：
+  - real session source
+  - route permission wiring
+  - reviewer data scope
+  - scoped read query
+  - material policy boundary
+- 当前已满足证据仅为：
+  - route permission registry
+  - structured error shape
+  - material policy boundary
+- 当前 blockers 明确为：
+  - real session source
+  - reviewer data scope
+  - scoped read query
+- `productionReady=false`，不得把 candidate 或 blocked route 误标为生产 RBAC 完成。
+
+### 任务 2：runtime promotion source guard
+
+完成情况：
+
+- `rbac-session-seam-contract` 锁住：
+  - 当前 runtime enforced route 仍只有 4 个：残疾证审核 review、线索 assign/follow/complete。
+  - admin 残疾证 read family 四个 route 仍是 candidate 且 `runtimeEnforced=false`。
+  - read route 升级前必须具备真实 session source、route permission wiring、reviewer data scope、scoped read query 与 material policy boundary 证据。
+- `disability-certification-production-guard` 锁住 diagnostics source 必须保留 preflight/blocker counts，且不得输出 route key 全量、权限码、角色映射、session raw 或材料私有字段。
+- 本轮不改变 controller/service 行为，不新增强拦路径。
+
+### 任务 3：safe diagnostics / error shape
+
+完成情况：
+
+- `foundation-diagnostics-contract` 覆盖 preflight details shape 与防泄露：
+  - 不输出权限码全集、角色名、具体 route key、token/session raw、internal role map。
+  - 不输出 `objectKey/bucket/signedUrl/secret/internalPath/storageRef/materialId`。
+  - 不输出 header 名、reviewer scope 内部字段等实现细节。
+- 401/403/real-mode unconfigured/material forbidden 仍沿用既有结构化错误 shape；本轮不改变错误码语义。
+
+### 本轮改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/app.diagnostics.ts` | `rbac.routePermissionMetadata` 增加 admin read promotion preflight 的 required/satisfied/blocker count 汇总。 |
+| `apps/api/test/foundation-diagnostics-contract.test.ts` | 覆盖 preflight diagnostics shape、productionReady=false 与 health-safe 脱敏。 |
+| `apps/api/test/rbac-session-seam-contract.test.ts` | 锁住 admin read candidate 不得误标 runtimeEnforced，并记录 promotion evidence/blocker contract。 |
+| `apps/api/test/disability-certification-production-guard.test.ts` | source guard 锁住 preflight/blocker counts 与 diagnostics 不泄露。 |
+| `docs/tasks/api/current-snapshot.md` / `docs/tasks/api/task-handoff.md` | 更新本轮 RBAC-P0 admin read promotion preflight 状态、风险和验证。 |
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本轮未触碰 `packages/shared-kernel`，不跑 shared-kernel 三件套。
+
+runtime smoke 已执行：
+
+- 临时启动 API：`PORT=4314 pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200
+- `adminReadPromotionPreflight.requiredEvidenceCounts={ realSessionSource: 1, routePermissionWiring: 1, reviewerDataScope: 1, scopedReadQuery: 1, materialPolicyBoundary: 1 }`
+- `adminReadPromotionPreflight.satisfiedEvidenceCounts={ routePermissionRegistry: 1, structuredErrorShape: 1, materialPolicyBoundary: 1 }`
+- `adminReadPromotionPreflight.blockerCounts={ realSessionSource: 1, reviewerDataScope: 1, scopedReadQuery: 1 }`
+- `adminReadPromotionPreflight.productionReady=false`
+- health 输出未包含权限码、角色名、具体 route key、session raw、internal role map、material/storage 私有字段。
+- 临时服务已停止。
+
+### 风险与服务状态
+
+- 本轮仅补 diagnostics/contract/source guard，不接真实 session source、不接真实 data scope、不改 read query 行为。
+- admin 残疾证 read family 仍为 candidate；promotion blockers 是真实 session source、reviewer data scope、scoped read query。
+- 因修改 API runtime diagnostics，收口时需要临时 health smoke；合入后建议老梁重启 3001 刷新 diagnostics。
 
 ## 本轮交接：RBAC-P0 admin runtime read enforcement contract（2026-07-06）
 
