@@ -13,9 +13,54 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 RBAC production readiness delta pack |
-| 当前任务 | `ENTERPRISE-RBAC-PRODUCTION-READINESS-DELTA-PACK-01` |
-| 任务状态 | 已完成；当前分支补 production readiness delta guard 和 handoff/current-snapshot 收口，只改 source guard/docs，不改 UI/API 契约，等待老梁验收 |
+| 当前主线 | 企业端 RBAC real consumption pack |
+| 当前任务 | `ENTERPRISE-RBAC-REAL-CONSUMPTION-PACK-01` |
+| 任务状态 | 已完成；当前分支补 real consumption type seam、source guard 和 handoff/current-snapshot 收口，不改 UI/API 契约，等待老梁验收 |
+
+## 2026-07-06 企业端 RBAC real consumption pack
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 独立分支 `feat/enterprise-rbac-real-consumption-pack-20260706` 已完成 `ENTERPRISE-RBAC-REAL-CONSUMPTION-PACK-01`。本轮只改企业端 type seam/source guard/docs，不改 API/shared-kernel/平台端/小程序，不新增权限码、DTO、状态、payload，不伪造成功。
+
+公共底座判断：
+
+1. 真实 permission source、完整 data scope、foundation audit-log writer 仍未完成；企业端本轮不抢 API 契约，不新增权限码/DTO/状态。
+2. 未来 API result/data scope/action scope/audit evidence 只能进入 adapter/facade/action helper/view model；页面只消费 `actionExecuted/safeMessage/disabledReason/refreshNeeded/canXxx/auditEvidenceSummary`。
+3. `auditEvidenceSummary` 只是未来安全摘要输出位，不代表生产审计完成，不展示原始 `auditEvidence`。
+
+任务 1：jobs/applications/interviews real action result seam：
+
+1. `/jobs`：发布、上下架、删除继续通过 `canRunJobAction(...)`、`getDisabledActionTip(...)`、`resolveEnterpriseJobActionPermission(...)` 消费动作可用性。
+2. `/applications`：合适、不合适、邀约继续只消费 `prepareEnterpriseDeliveryAction(...)` feedback；补 `DeliveryActionFeedback.auditEvidenceSummary` type seam，不返回假摘要。
+3. `/interviews`：取消、待面试、完成、通过、暂未通过、再次邀约继续只消费 `executeEnterpriseInterviewAction(...)` feedback；补 `InterviewActionFeedback.auditEvidenceSummary` type seam，不返回假摘要。
+
+任务 2：session expired/no-permission runtime UX seam：
+
+1. 动作失败、会话过期、无权限、安全错误继续经 adapter/facade/action helper 转成安全中文。
+2. 失败、readiness、disabledReason 不得本地伪造成 `actionExecuted`，不得触发假 refresh。
+3. 用户可见文案不得展示后端、RBAC、session、auditEvidence、statusCode、raw backend 等工程词。
+
+任务 3：settings accounts/roles production boundary：
+
+1. `/settings/accounts`、`/settings/roles` 仍是业务骨架/readiness，不是生产 RBAC 全量完成。
+2. settings 操作继续走 `resolveEnterpriseSettingsActionPermission` no-op seam；本轮不改变运行时按钮结果。
+3. 真实 data scope 接入后也只能进入 adapter/facade/action helper/view model，不进页面散判断。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，包含 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 type seam/source guard/docs，不改运行时代码分支、路由、样式、adapter 请求、payload、构建配置或代理配置。
+2. 按 handoff 协议判断无需重启当前 worktree enterprise-web。
+
+风险和下一步：
+
+1. 真实 permission source、完整 data scope、foundation audit-log writer 仍是 blocker；企业端当前只保留安全消费 seam。
+2. `/applications`、`/interviews` 仍只声明已有切片、页面、adapter、read/write seam 和 guard，不声明完整投递/面试生产闭环。
 
 ## 2026-07-06 企业端 RBAC production readiness delta pack
 

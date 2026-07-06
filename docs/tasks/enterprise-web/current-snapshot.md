@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 RBAC production readiness delta pack |
-| 待集成提交 | `ENTERPRISE-RBAC-PRODUCTION-READINESS-DELTA-PACK-01` 当前分支提交待老梁合入 |
-| 服务门禁补充 | 本轮只改 source guard/docs，不改 UI/runtime 分支；无需重启当前 worktree 服务 |
+| 当前主线 | 企业端 RBAC real consumption pack |
+| 待集成提交 | `ENTERPRISE-RBAC-REAL-CONSUMPTION-PACK-01` 当前分支提交待老梁合入 |
+| 服务门禁补充 | 本轮只改 type seam/source guard/docs，不改 UI runtime 分支；无需重启当前 worktree 服务 |
 
 ## 2. 硬规则
 
@@ -39,6 +39,7 @@
 11. runtime action feedback smoke：jobs 发布/上下架/删除、applications 合适/不合适/邀约、interviews 取消/待面试/完成/通过/暂未通过/再次邀约继续只消费 facade/action helper 输出；成功提示和刷新只能跟随 `actionExecuted: true`。
 12. settings/accounts、settings/roles 仍是业务骨架/readiness；正常业务“权限/角色/数据范围”展示保留，不代表生产 RBAC 全量完成，真实 data scope 后续也只能进入 adapter/facade/action helper。
 13. production readiness delta：真实 action result、data scope、action scope、auditEvidence、session/RBAC 仍是生产差距；页面只消费 `actionExecuted/safeMessage/disabledReason/refreshNeeded/canXxx`，不直读后端诊断或原始字段。
+14. real consumption seam：未来审计证据只能由 adapter/facade/action helper 转成 `auditEvidenceSummary` 安全摘要；页面不得展示原始 `auditEvidence` 或把摘要当作生产审计完成态。
 
 ## 4. 字段字典口径
 
@@ -68,7 +69,7 @@
 10. action helper/facade 矩阵：已有 jobs action seam、applications 写动作 helper、interviews 写动作 helper、settings no-op facade；真实 session permissions、policy source、data scope/action scope、audit-log 后端策略仍只是 readiness/guard。
 11. settings 口径：`/settings/accounts`、`/settings/roles` 仍是业务骨架/readiness，正常业务“权限/角色/数据范围”展示保留，不代表生产 RBAC 全量完成。
 12. 真相口径：企业端 `/applications`、`/interviews` 仍是切片、页面、adapter、read/write seam 和 guard，不声明完整投递/面试生产闭环，不展示或驱动平台线索池状态。
-13. 服务判断：本轮只改 source guard/docs，不改 UI runtime 分支、路由、状态机、payload、adapter 请求或构建配置；无需重启当前 worktree 服务。
+13. 服务判断：本轮只改 type seam/source guard/docs，不改 UI runtime 分支、路由、状态机、payload、adapter 请求或构建配置；无需重启当前 worktree 服务。
 
 ## 7. 恢复阅读顺序
 

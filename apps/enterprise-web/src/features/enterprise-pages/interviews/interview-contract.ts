@@ -52,6 +52,7 @@ export interface InterviewActionFeedback {
   actionExecuted: boolean;
   refreshNeeded?: boolean;
   auditEvidence?: unknown;
+  auditEvidenceSummary?: string;
   nextInterviewId?: string;
   interviewStatus?: InterviewStatus;
 }
