@@ -13,9 +13,47 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 RBAC runtime gap 工程词文案 guard |
-| 当前任务 | `ENTERPRISE-RBAC-RUNTIME-GAP-COPY-GUARD-01` |
-| 任务状态 | 已完成；复查 jobs/applications/interviews/settings 无权限/失败/空态工程词边界，补 source guard，等待老梁验收 |
+| 当前主线 | 企业端 RBAC action facade/view model 输入边界 guard |
+| 当前任务 | `ENTERPRISE-RBAC-ACTION-VIEW-MODEL-CONTRACT-01` |
+| 任务状态 | 已完成；只补 source guard/docs，锁住未来 RBAC 字段只进 adapter/facade 输入，不改 UI/业务行为，等待老梁验收 |
+
+## 2026-07-06 企业端 RBAC action view model 输入边界 guard
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `test/enterprise-rbac-action-view-model-contract-20260706` 上完成 `ENTERPRISE-RBAC-ACTION-VIEW-MODEL-CONTRACT-01`。只改 `apps/enterprise-web/scripts`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+任务 1：action facade / view model 输入边界盘点：
+
+1. `/jobs`、`/applications`、`/interviews`、`/settings/accounts`、`/settings/roles` 操作按钮继续通过 `resolveEnterprise*ActionPermission` 消费可用性。
+2. 正式 RBAC 未来字段 `availableActions/disabledReason/permissions/dataScope` 只进入 adapter/facade 输入，不在页面层直接推导权限。
+3. 当前不新增权限码、不接真实 session permissions、不改变按钮可见/可用结果。
+
+任务 2：source guard 补强：
+
+1. `verify-disability-rbac-readiness-cr.mjs` 增加 `actionViewModelContract`，锁住职位、投递、面试、settings 动作 view model 消费位。
+2. guard 继续允许导航/路由合法消费 shared-kernel 权限配置；业务页面继续禁止直接读取 `session.permissions`、`permissions.includes`、`EnterprisePermissionCode.*`。
+3. guard 补充禁止页面直接消费 `diagnostics/gapMatrix/runtimeEnforced/dataScope/statusCode/401/403` 等未来 RBAC/诊断字段；错误/禁用提示继续经安全中文 mapper/helper/facade。
+
+任务 3：readiness seam 文档：
+
+1. 当前仍是企业端 readiness guard，不接真实 RBAC，不造假禁用，不改状态机/payload。
+2. 后续 API/session 提供真实 `permissions/dataScope/availableActions/disabledReason` 后，只替换 facade 输入和 adapter view model。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，包含 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改企业端 source guard 和文档，未改运行时代码、路由、样式、adapter、构建配置或代理配置。
+2. 按 handoff 协议判断无需重启 3102；当前分支没有新的页面运行态需要探活。
+
+风险和下一步：
+
+1. 本轮不新增权限码、不接真实 session permissions、不改 shared-kernel、不改变 UI/业务行为。
+2. 正式 RBAC-P0 接入仍等待 API/session 提供可信 `permissions`、`dataScope`、动作级 `availableActions/disabledReason` 和认证/公司上下文。
 
 ## 2026-07-06 企业端 RBAC runtime gap 工程词文案 guard
 
