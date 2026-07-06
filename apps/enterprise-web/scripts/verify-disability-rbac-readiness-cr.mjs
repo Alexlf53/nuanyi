@@ -1028,6 +1028,69 @@ const actionResultConsumptionGuardContracts = [
   },
 ];
 
+const runtimeActionFeedbackSmokeContracts = [
+  {
+    area: 'jobs runtime action feedback smoke stays behind facade helpers',
+    content: source.jobsConfig + source.actionPermissionFacade,
+    owner: 'jobs-management-board.config.tsx / enterprise-action-permission-facade.ts',
+    tokens: [
+      'resolveEnterpriseJobActionPermission({ job, action }).enabled',
+      'canRunJobAction(row, \'publish\')',
+      'canRunJobAction(row, \'unpublish\')',
+      'canRunJobAction(row, \'delete\')',
+      'getDisabledActionTip(row, \'publish\')',
+      'getDisabledActionTip(row, \'unpublish\')',
+      'getDisabledActionTip(row, \'delete\')',
+    ],
+  },
+  {
+    area: 'application runtime action feedback smoke consumes helper feedback',
+    content: source.applicationsBoard + source.deliveryActions,
+    owner: 'applications-management-board.tsx / delivery-actions.ts',
+    tokens: [
+      'prepareEnterpriseDeliveryAction(record, actionType, sessionContext)',
+      'messageApi.success(feedback.message)',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+      'if (feedback.actionExecuted) {',
+      'await loadDeliveries(submittedFilters)',
+      'actionExecuted: true',
+      'actionExecuted: false',
+      'toReadableEnterpriseDeliveryApiError(error.message)',
+    ],
+  },
+  {
+    area: 'interview runtime action feedback smoke consumes helper feedback',
+    content: source.interviewsBoard + source.interviewActions,
+    owner: 'interviews-management-board.tsx / interview-actions.ts',
+    tokens: [
+      'executeEnterpriseInterviewAction(interview, action.key, sessionContext)',
+      'messageApi.success(feedback.message)',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+      'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
+      'actionExecuted: true',
+      'actionExecuted: false',
+      'toReadableEnterpriseInterviewActionError(error.message)',
+    ],
+  },
+  {
+    area: 'settings RBAC readiness remains behind no-op facade',
+    content: source.actionPermissionFacade + source.accountsBoard + source.rolesBoard,
+    owner: 'enterprise-action-permission-facade.ts / settings boards',
+    tokens: [
+      'resolveEnterpriseSettingsActionPermission',
+      'enabled: true',
+      'accountEditPermission',
+      'accountResetPasswordPermission',
+      'accountDisablePermission',
+      'roleEditPermission',
+      'roleAssignPermission',
+      'roleDisablePermission',
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -1238,6 +1301,10 @@ for (const contract of dataScopeAuditUxPackContracts) {
 }
 
 for (const contract of actionResultConsumptionGuardContracts) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of runtimeActionFeedbackSmokeContracts) {
   requireTokensInContent(contract);
 }
 
