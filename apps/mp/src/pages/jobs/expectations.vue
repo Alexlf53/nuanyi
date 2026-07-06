@@ -29,7 +29,7 @@ function showActionUnavailable(title: string) {
         <text class="ny-section-title">当前期望</text>
         <text class="job-expectations-page__section-note">{{ viewModel.jobSeekingStatus.label }}：{{ viewModel.jobSeekingStatus.selected }}</text>
       </view>
-      <button class="job-expectations-page__add" disabled @tap="showActionUnavailable('已达 3 条上限，新增能力接入后再开放')">
+      <button class="job-expectations-page__add is-disabled" @tap="showActionUnavailable('已达 3 条上限，新增能力接入后再开放')">
         新增期望
       </button>
       <view class="job-expectations-page__expectation-list">
@@ -49,14 +49,14 @@ function showActionUnavailable(title: string) {
             <view class="job-expectations-page__expectation-actions">
               <button
                 class="job-expectations-page__small-action"
-                :disabled="item.editAction.disabled"
+                :class="{ 'is-disabled': item.editAction.disabled }"
                 @tap="showActionUnavailable(item.editAction.unavailableText)"
               >
                 {{ item.editAction.text }}
               </button>
               <button
                 class="job-expectations-page__small-action is-danger"
-                :disabled="item.deleteAction.disabled"
+                :class="{ 'is-disabled': item.deleteAction.disabled }"
                 @tap="showActionUnavailable(item.deleteAction.unavailableText)"
               >
                 {{ item.deleteAction.text }}
@@ -129,7 +129,7 @@ function showActionUnavailable(title: string) {
     </view>
 
     <view class="job-expectations-page__bottom">
-      <button class="job-expectations-page__save" :disabled="viewModel.saveAction.disabled" @tap="showSaveUnavailable">
+      <button class="job-expectations-page__save" :class="{ 'is-disabled': viewModel.saveAction.disabled }" @tap="showSaveUnavailable">
         {{ viewModel.saveAction.text }}
       </button>
       <text class="job-expectations-page__save-note">{{ viewModel.saveAction.unavailableText }}</text>
@@ -297,8 +297,8 @@ function showActionUnavailable(title: string) {
   color: #d83b01;
 }
 
-.job-expectations-page__small-action[disabled],
-.job-expectations-page__add[disabled] {
+.job-expectations-page__small-action.is-disabled,
+.job-expectations-page__add.is-disabled {
   color: var(--ny-color-text-muted);
   background: #eef1f4;
 }
@@ -397,6 +397,10 @@ function showActionUnavailable(title: string) {
   color: #fff;
   font-size: 30rpx;
   font-weight: 700;
+}
+
+.job-expectations-page__save.is-disabled {
+  background: #7fcfcd;
 }
 
 .job-expectations-page__save[disabled] {
