@@ -13,9 +13,54 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 RBAC action result consumption guard pack |
-| 当前任务 | `ENTERPRISE-RBAC-ACTION-RESULT-CONSUMPTION-GUARD-PACK-01` |
-| 任务状态 | 已完成；在当前分支补 action result consumption guard、refreshNeeded/actionExecuted 语义矩阵和 handoff/current-snapshot 收口，不改 UI/API 契约，等待老梁验收 |
+| 当前主线 | 企业端 RBAC runtime action smoke pack |
+| 当前任务 | `ENTERPRISE-RBAC-RUNTIME-ACTION-SMOKE-PACK-01` |
+| 任务状态 | 已完成；当前分支补 runtime action feedback smoke guard 和 handoff/current-snapshot 收口，只改 source guard/docs，不改 UI/API 契约，等待老梁验收 |
+
+## 2026-07-06 企业端 RBAC runtime action smoke pack
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 独立分支 `feat/enterprise-rbac-runtime-action-smoke-pack-20260706` 已完成 `ENTERPRISE-RBAC-RUNTIME-ACTION-SMOKE-PACK-01`。本轮只改企业端 source guard/docs，不改 API/shared-kernel/平台端/小程序，不新增权限码、DTO、状态、payload，不伪造成功。
+
+公共底座判断：
+
+1. 真实 session/RBAC、data scope、action scope、审计日志和 action result 都属于公共底座能力；本轮不在企业端发明真实后端字段、权限码或审计状态。
+2. 页面继续只消费 `actionExecuted/safeMessage/disabledReason/refreshNeeded/canXxx` 等 adapter/facade/action helper 输出。
+3. 后续真实 API/session 字段稳定后，只能替换 adapter/facade/action helper/view model 输入，不在页面散写 `dataScope/policySource/permissions/roles/statusCode/401/403/raw backend/runtimeEnforced/productionReady` 判断。
+
+任务 1：jobs/applications/interviews runtime action feedback smoke：
+
+1. `/jobs`：发布、上下架、删除继续通过 `canRunJobAction(...)`、`getDisabledActionTip(...)` 和 `resolveEnterpriseJobActionPermission(...)` 消费动作可用性。
+2. `/applications`：合适、不合适、邀约继续只消费 `prepareEnterpriseDeliveryAction(...)` feedback；页面只在 `actionExecuted` 为真时 success + refresh。
+3. `/interviews`：取消、待面试、完成、通过、暂未通过、再次邀约继续只消费 `executeEnterpriseInterviewAction(...)` feedback；页面只在 helper 成功后 success + refresh 列表/详情。
+
+任务 2：session/no-permission failure UX：
+
+1. 动作失败、会话过期、无权限、安全错误继续经 adapter/facade/action helper 转成安全中文。
+2. 用户可见文案不得展示 RBAC、权限码、session、role、statusCode、raw backend、runtimeEnforced、productionReady 等工程词。
+3. 失败、readiness、disabledReason 不得本地伪造成功或触发假刷新。
+
+任务 3：settings RBAC 非生产边界：
+
+1. `/settings/accounts`、`/settings/roles` 仍是业务骨架/readiness，不代表生产 RBAC 全量完成。
+2. settings 操作继续走 `resolveEnterpriseSettingsActionPermission` no-op seam；正常业务“权限/角色/数据范围”展示保留。
+3. 真实 data scope/action scope 接入后仍只能进入 adapter/facade/action helper，不进页面散判断。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，包含 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source guard/docs，不改运行时代码分支、路由、样式、adapter 请求、payload、构建配置或代理配置。
+2. 按 handoff 协议判断无需重启当前 worktree enterprise-web。
+
+风险和下一步：
+
+1. 当前企业端不接真实 session/RBAC、data scope、action scope 或 audit-log，不新增权限码，不改变按钮可见/可用结果。
+2. `/applications`、`/interviews` 仍只声明已有切片、页面、adapter、read/write seam 和 guard，不声明完整投递/面试生产闭环。
 
 ## 2026-07-06 企业端 RBAC action result consumption guard pack
 
