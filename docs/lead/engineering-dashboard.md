@@ -131,9 +131,9 @@
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
 | 小习 | `API-RBAC-REAL-SESSION-SOURCE-RUNTIME-01` | 当前仍 inProgress，不叠新任务；继续收真实 session source runtime seam、promotion preflight evidence、health smoke、handoff、commit/clean。 |
-| 小毛 | `ADMIN-MVP-FLOW-TRUTH-GATE-01` | 复查审核中心和线索池真实完成度，区分 runtime 已接、adapter/facade readiness、页面壳/guard、后续债；不得把线索池误报为投递/面试完整闭环。 |
-| 小蒋 | `ENTERPRISE-APPLICATION-INTERVIEW-TRUTH-GATE-01` | 复查 `/applications`、`/interviews` 哪些动作真实 API、哪些 readiness/disabledReason/提示态；禁止准备态假成功和误报模块完成。 |
-| 小邓 | `MP-APPLICATION-INTERVIEW-TRUTH-GATE-01` | 复查投递/面试记录、详情、消息、接受/拒绝、precheck/create adapters 的真实 API、fallback 和 readiness 边界；重建 `mp-weixin` 预览目录。 |
+| 小毛 | `ADMIN-MVP-MODULE-STATUS-MATRIX-01` | `ADMIN-MVP-FLOW-TRUTH-GATE-01` 已合入；继续梳理平台端 dashboard/审核中心/线索池/settings/risk 的 runtime、readiness、页面壳和债务矩阵。 |
+| 小蒋 | `ENTERPRISE-APPLICATION-INTERVIEW-TRUTH-GATE-01` | 仍在进行中；复查 `/applications`、`/interviews` 哪些动作真实 API、哪些 readiness/disabledReason/提示态；禁止准备态假成功和误报模块完成。 |
+| 小邓 | `MP-MVP-MODULE-STATUS-MATRIX-01` | `MP-APPLICATION-INTERVIEW-TRUTH-GATE-01` 已合入；继续梳理小程序职位、简历、投递、面试、残疾人认证、我的页入口的 runtime/fallback/readiness/债务矩阵。 |
 
 当前纠偏口径：投递/面试已有切片、页面、adapter、read/write seam 和 guard，但不能称“模块完整完成”或“生产闭环已收口”。truth gate 本轮只钉事实和防误报，不扩业务状态、权限码或 DTO。
 
@@ -280,6 +280,13 @@
 3. 企业端：已派 `ENTERPRISE-APPLICATION-INTERVIEW-TRUTH-GATE-01`，从最新 main 新分支复查 `/applications`、`/interviews` 真实动作与准备态边界。
 4. 小程序：已派 `MP-APPLICATION-INTERVIEW-TRUTH-GATE-01`，从最新 main 新分支复查投递/面试真实 API、fallback/fixture 与 readiness 边界，并刷新预览产物。
 5. 当前事实：投递/面试不能称完整模块完成；已有的是切片、页面、adapter、部分 read/write seam 和 guard。企业投递动作、面试动作、平台线索动作写事务、真实 session/RBAC 仍是后续硬缺口。
+
+2026-07-06 12:45 CST 平台/小程序 truth gate 合入与继续派工：
+
+1. 平台端：`86a0e9b test(admin-web): guard mvp flow truth status` 与 `f19a00e docs(admin-web): record mvp flow truth gate status` 已合入主仓；merge commits 为 `6c5b9a8`、`8233478`。
+2. 小程序：`5fadcec test(mp): guard application interview truth gate` 已合入主仓；merge commit 为 `f0a126a`。
+3. 合后验证通过：`@nuanyi/admin-web typecheck/lint/build`、小程序全量 `verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、`git diff --check`。小程序仍有既有 Sass legacy JS API warning，未阻断；主仓预览目录生成时间 `2026-07-06 12:42:09 CST`。
+4. 已继续派平台端 `ADMIN-MVP-MODULE-STATUS-MATRIX-01` 和小程序 `MP-MVP-MODULE-STATUS-MATRIX-01`；API 与企业端仍在进行中，不叠新任务。
 
 ## 6. 当前风险
 
