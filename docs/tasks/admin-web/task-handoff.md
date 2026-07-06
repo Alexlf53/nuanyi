@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 17:31 CST
+更新日期：2026-07-06 17:52 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,75 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | RBAC runtime action smoke pack |
-| 当前任务 | ADMIN-RBAC-RUNTIME-ACTION-SMOKE-PACK-01 |
-| 任务状态 | ADMIN-RBAC-RUNTIME-ACTION-SMOKE-PACK-01 已完成；guard/docs `b8f0d1c` 已提交，worktree clean |
-| 当前风险 | 正式 RBAC/action result/dataScope/foundation audit-log 尚未接完；本轮只补 runtime smoke source guard，不接真实权限后端、不伪造生产审计日志；settings logs/configs/risk 仍非生产能力 |
+| 当前主线 | RBAC production readiness delta pack |
+| 当前任务 | ADMIN-RBAC-PRODUCTION-READINESS-DELTA-PACK-01 |
+| 任务状态 | ADMIN-RBAC-PRODUCTION-READINESS-DELTA-PACK-01 已完成；guard/docs `10fadca` 已提交，worktree clean |
+| 当前风险 | 正式 RBAC/action result/dataScope/foundation audit-log 尚未接完；本轮只补生产差距 source guard，不接真实权限后端、不伪造生产审计日志；settings logs/configs/risk 仍非生产能力 |
+
+## ADMIN-RBAC-PRODUCTION-READINESS-DELTA-PACK-01
+
+任务：平台端 RBAC production readiness delta guard。本轮只改 `apps/admin-web` source/typecheck guard 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不接真实权限后端，不伪造生产审计日志。
+
+本包盘点：
+
+1. 审核中心真实 action result / dataScope 字段接入差距矩阵
+   - `/audit/company-onboarding` approve/reject/material/log runtime 已按现有 hook/API/policy 跑；未来 `actionExecuted/safeMessage/disabledReason/refreshNeeded/dataScope/reviewerScope/auditEvidence` 只能在 adapter/facade/view model 收敛。
+   - `/audit/job-postings` approve/reject/log runtime 已按 `jobAuditApi` 跑；页面 TSX 不直读 raw backend、diagnostics、policySource、statusCode。
+   - `/audit/disability-certifications` approve/reject/material/log runtime 已接真实 adapter 与受控材料入口；正式 dataScope/auditEvidence 仍待 API/session/公共底座。
+2. 线索池 assign/follow/complete 生产差距矩阵
+   - `/leads` assign/follow/complete/detail refresh/follow records 继续只消费 adapter action result、`refreshAfterAction`、安全中文错误和详情 view model。
+   - 写动作成功不等于 audit-log 生产闭环；失败不得本地伪造成功。
+   - `operationLogs`、跟进记录仍等待真实 API/foundation audit-log。
+3. logs / configs / risk 防误报收口
+   - `/settings/logs` 仍是展示骨架，不是生产审计日志或真实审计查询能力。
+   - `/settings/configs` 仍是 P0 配置骨架，不是生产配置中心。
+   - `/risk` 仍是结构和筛选入口，不是风控闭环。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-rbac-production-readiness-delta-pack.typecheck.ts`
+   - 新增 production readiness delta guard，覆盖三审核页、线索池、settings/logs/configs/risk 的生产差距矩阵。
+   - 复核 action result、dataScope/reviewerScope、auditEvidence 默认不改变当前 UI、不伪造成功、不伪造审计证据。
+2. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部切换为本轮 production readiness delta 当前事实。
+3. `docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要改成本轮当前状态，并记录验证、服务和风险。
+
+行为保持点：
+
+1. 不新增权限码、DTO、状态或 shared-kernel 契约。
+2. 不接真实 permission source、data scope、reviewer scope、API action result 或 foundation audit-log。
+3. 不改变审核中心、线索池、settings、risk 的 UI、路由、adapter 请求、按钮可见/可用或错误文案。
+4. 未来真实 action result/RBAC/dataScope/auditEvidence 字段只进 adapter/facade/view model，不进页面 TSX。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只补 source/typecheck guard 与文档，不改页面运行时代码调用、路由、样式、adapter 请求或构建配置。
+2. 无需重启服务；验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. API health 200 但 RBAC 仍 `productionReady=false`；正式 action result/dataScope/session 字段仍待 API/session/公共底座。
+2. foundation audit-log 未生产完成；`/settings/logs`、`/settings/configs`、`/risk` 仍是骨架/占位或 readiness，不能当生产能力验收。
+3. `/leads` 写动作 smoke 不等于投递/面试完整闭环，也不等于真实审计日志生产闭环。
+
+Git 状态：guard/docs `10fadca` 已提交；worktree clean，不 push。
 
 ## ADMIN-RBAC-RUNTIME-ACTION-SMOKE-PACK-01
 
