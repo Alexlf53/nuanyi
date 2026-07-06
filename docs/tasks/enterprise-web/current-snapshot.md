@@ -11,8 +11,8 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 RBAC action facade/view model 输入边界 guard |
-| 待集成提交 | `ENTERPRISE-RBAC-ACTION-VIEW-MODEL-CONTRACT-01` 当前分支提交待老梁合入 |
+| 当前主线 | 企业端 RBAC adapter/facade preflight guard |
+| 待集成提交 | `ENTERPRISE-RBAC-ADAPTER-FACADE-PREFLIGHT-01` 当前分支提交待老梁合入 |
 | 服务门禁补充 | 本轮只改 source guard/docs，无 runtime 变化，无需重启 3102 |
 
 ## 2. 硬规则
@@ -47,8 +47,8 @@
 
 ## 6. 当前风险 / 待办
 
-1. action view model 边界：`/jobs`、`/applications`、`/interviews`、`/settings/accounts`、`/settings/roles` 的按钮可用性继续走 `resolveEnterprise*ActionPermission`。
-2. 未来 API/session 字段 `availableActions/disabledReason/permissions/dataScope` 只能进入 adapter/facade 输入，不在页面推导权限。
+1. adapter/facade preflight 边界：职位、投递、面试、settings 动作的 `availableActions/disabledReason/permissions/dataScope` 只替换 adapter/facade/view model 输入。
+2. `/jobs`、`/applications`、`/interviews`、`/settings/accounts`、`/settings/roles` 页面继续只消费 `resolveEnterprise*ActionPermission` 结果，不直接推导权限。
 3. 页面权限与错误边界：业务页面不得散写 `session.permissions`、`permissions.includes`、`EnterprisePermissionCode.*`、`diagnostics/gapMatrix/runtimeEnforced/dataScope/statusCode/401/403`。
 4. 正式 RBAC-P0 缺口控制为 4 条：`permissions` 权限码集合、`dataScope` 数据范围、动作级 `availableActions/disabledReason`、认证/公司上下文可信来源；本轮不新增权限码，不改变按钮可见/可用结果。
 5. 服务判断：本轮只改 source guard/docs，未改 runtime，按 handoff 协议无需重启 3102。
