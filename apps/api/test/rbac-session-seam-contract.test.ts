@@ -39,6 +39,7 @@ import {
   MATERIAL_ACCESS_LOOKUP,
   InMemoryMaterialAccessLookup,
   MaterialAccessPolicyService,
+  MaterialReviewerScopePort,
   UnconfiguredMaterialReviewerScope,
   UnconfiguredMaterialAccessLookup,
 } from '../src/modules/foundation/files/material-access.policy';
@@ -99,6 +100,12 @@ class LimitedAdminSessionAdapter extends HeaderSessionAdapter implements Session
         permissions: this.permissions,
       },
     };
+  }
+}
+
+class DenyMaterialReviewerScope implements MaterialReviewerScopePort {
+  canReviewMaterial() {
+    return false;
   }
 }
 
@@ -324,6 +331,38 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
 
   await assert.rejects(
     () => controller.getForAdmin('material-rbac-reviewer-scope', 'admin-rbac-other', createResponseDouble()),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: ForbiddenException,
+        code: 'MATERIAL_ACCESS_FORBIDDEN',
+        message: '无权访问该材料',
+      });
+      assertMaterialAccessErrorHasNoPrivateFields((error as ForbiddenException).getResponse());
+
+      return true;
+    },
+  );
+
+  const explicitScopeController = new MaterialAccessController(
+    new MaterialAccessService(
+      new MaterialAccessPolicyService(
+        new InMemoryMaterialAccessLookup([
+          {
+            materialId: 'material-rbac-explicit-scope',
+            candidateUserId: 'user-rbac-1',
+            auditTaskId: 'audit-rbac-3',
+            fileUrl: 'https://assets.example.com/material-rbac-explicit-scope.png',
+          },
+        ]),
+        new DenyMaterialReviewerScope(),
+      ),
+      createSafeMaterialUrlProvider(),
+    ),
+    new AdminSessionService(),
+    new MiniappSessionService(),
+  );
+  await assert.rejects(
+    () => explicitScopeController.getForAdmin('material-rbac-explicit-scope', 'admin-rbac-denied', createResponseDouble()),
     (error) => {
       assertAuthErrorShape(error, {
         exception: ForbiddenException,
@@ -818,6 +857,22 @@ function runRoutePermissionRegistryContract() {
     );
   }
   assert.equal(Object.keys(RBAC_P0_ROUTE_PERMISSIONS).length >= 40, true);
+
+  const diagnosticsSummary = {
+    routeCount: Object.keys(RBAC_P0_ROUTE_PERMISSION_METADATA).length,
+    surfaceCounts: Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).reduce((counts, metadata) => {
+      counts[metadata.surface] += 1;
+      return counts;
+    }, { admin: 0, enterprise: 0, miniapp: 0 }),
+    runtimeEnforcedCounts: Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).filter((metadata) =>
+      metadata.runtimeEnforced,
+    ).length,
+  };
+  assert.deepEqual(diagnosticsSummary, {
+    routeCount: 64,
+    surfaceCounts: { admin: 24, enterprise: 28, miniapp: 12 },
+    runtimeEnforcedCounts: 4,
+  });
 }
 
 function runAuthorizationPolicyContract() {

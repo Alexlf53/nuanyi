@@ -9,9 +9,12 @@ import { HealthController } from '../src/modules/foundation/health/health.contro
 import {
   createMaterialAccessDiagnosticProvider,
   createResumeLeadPersistenceDiagnosticProvider,
+  createRbacRoutePermissionMetadataDiagnostic,
+  createRbacRoutePermissionMetadataDiagnosticProvider,
   createSessionSourceDiagnosticProvider,
   createRootDiagnosticProviders,
   MATERIAL_ACCESS_DIAGNOSTIC_KEY,
+  RBAC_ROUTE_PERMISSION_METADATA_DIAGNOSTIC_KEY,
   RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
   SESSION_SOURCE_DIAGNOSTIC_KEY,
 } from '../src/app.diagnostics';
@@ -141,7 +144,7 @@ async function runResumeLeadPersistenceDiagnosticContract() {
     },
     sessionSource: createSessionSourceDiagnostic({ mode: 'auto' }),
   });
-  assert.equal(rootProviders.length, 3);
+  assert.equal(rootProviders.length, 4);
 
   const registry = createDiagnosticRegistry(rootProviders);
   const rootItems = await registry.collect();
@@ -188,6 +191,11 @@ async function runResumeLeadPersistenceDiagnosticContract() {
         reason: 'real OSS safe URL provider is not configured yet',
       },
     },
+    {
+      key: RBAC_ROUTE_PERMISSION_METADATA_DIAGNOSTIC_KEY,
+      status: 'degraded',
+      details: createRbacRoutePermissionMetadataDiagnostic(),
+    },
   ]);
   assertDiagnosticItemShape(rootItems[0] as DiagnosticItem, {
     key: RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
@@ -230,6 +238,11 @@ async function runResumeLeadPersistenceDiagnosticContract() {
       returnsPrivateStorageFields: false,
       reason: 'real OSS safe URL provider is not configured yet',
     },
+  });
+  assertDiagnosticItemShape(rootItems[3] as DiagnosticItem, {
+    key: RBAC_ROUTE_PERMISSION_METADATA_DIAGNOSTIC_KEY,
+    status: 'degraded',
+    details: createRbacRoutePermissionMetadataDiagnostic(),
   });
 }
 
@@ -355,6 +368,70 @@ function runAuthErrorShapeLeakGuard() {
     'rawPermissions',
   ]) {
     assert.equal(errorSourceText.includes(forbidden), false, `auth error source must not expose ${forbidden}`);
+  }
+}
+
+async function runRbacRoutePermissionMetadataDiagnosticContract() {
+  const diagnostic = createRbacRoutePermissionMetadataDiagnostic();
+
+  assert.equal(diagnostic.routeCount >= 60, true);
+  assert.deepEqual(diagnostic.surfaceCounts, {
+    admin: 24,
+    enterprise: 28,
+    miniapp: 12,
+  });
+  assert.deepEqual(diagnostic.dataScopeCounts, {
+    platform_global: 6,
+    platform_audit_scope: 13,
+    platform_lead_scope: 5,
+    enterprise_company: 28,
+    miniapp_self: 10,
+    public: 2,
+  });
+  assert.deepEqual(diagnostic.runtimeEnforcedCounts, {
+    total: 4,
+    bySurface: {
+      admin: 4,
+      enterprise: 0,
+      miniapp: 0,
+    },
+  });
+  assert.equal(diagnostic.exposesPermissionCodes, false);
+  assert.equal(diagnostic.exposesRoleMappings, false);
+  assert.equal(diagnostic.productionReady, false);
+
+  const provider = createRbacRoutePermissionMetadataDiagnosticProvider();
+  assertDiagnosticItemShape(await provider.collect(), {
+    key: RBAC_ROUTE_PERMISSION_METADATA_DIAGNOSTIC_KEY,
+    status: 'degraded',
+    details: diagnostic,
+  });
+
+  const diagnosticText = JSON.stringify(await provider.collect());
+  for (const forbidden of [
+    'LeadAssign',
+    'LeadFollow',
+    'AuditReview',
+    'JobPublish',
+    'ApplicationUpdateStatus',
+    'RbacManage',
+    'platform_admin',
+    'service_staff',
+    'service_supervisor',
+    'enterprise_admin',
+    'enterprise_hr',
+    'token',
+    'rawSession',
+    'permissionConfig',
+    'internalRoleMap',
+    'permissions',
+    'roles',
+  ]) {
+    assert.equal(
+      diagnosticText.includes(forbidden),
+      false,
+      `RBAC route metadata diagnostics must not include ${forbidden}`,
+    );
   }
 }
 
@@ -571,6 +648,7 @@ async function main() {
   await runResumeLeadPersistenceDiagnosticContract();
   await runSessionSourceDiagnosticContract();
   runAuthErrorShapeLeakGuard();
+  await runRbacRoutePermissionMetadataDiagnosticContract();
   await runMaterialAccessDiagnosticContract();
   runFoundationDependencyContract();
   await runHealthCompatibilityContract();

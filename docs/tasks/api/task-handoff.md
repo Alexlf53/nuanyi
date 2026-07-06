@@ -13,9 +13,104 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0：route permission metadata / data scope contracts / auth error guard |
-| 当前任务 | API-RBAC-ROUTE-PERMISSION-SCOPE-CONTRACTS-01 |
-| 任务状态 | 已补 route permission metadata、material reviewer scope port 与 diagnostics/error guard |
+| 当前主线 | RBAC-P0：route metadata diagnostics / scope observability / error shape guard |
+| 当前任务 | API-RBAC-DIAGNOSTICS-SCOPE-OBSERVABILITY-01 |
+| 任务状态 | 已补 route metadata health-safe summary、material reviewer scope 负例 contract 与 error diagnostics guard |
+
+## 本轮交接：RBAC-P0 diagnostics scope observability（2026-07-06）
+
+### 公共底座判断
+
+本轮涉及 RBAC route metadata diagnostics、data scope 观测摘要、auth/material error shape 与材料 reviewer scope contract，命中公共底座权限/文件材料/接口观测边界。只改 `apps/api` 与 API handoff/current-snapshot；未新增 shared-kernel 权限码、未改 DTO/status/Prisma schema/migration、未接真实外部登录/密钥、未改三端页面。
+
+### 任务 1：route permission metadata diagnostics contract
+
+完成情况：
+
+- 新增 `rbac.routePermissionMetadata` health-safe diagnostics provider。
+- 输出只包含汇总信息：
+  - `routeCount`
+  - `surfaceCounts`
+  - `dataScopeCounts`
+  - `runtimeEnforcedCounts`
+  - `exposesPermissionCodes=false`
+  - `exposesRoleMappings=false`
+  - `productionReady=false`
+- 不输出：
+  - 具体权限码全集。
+  - 角色映射。
+  - token/session raw。
+  - internal role map。
+- diagnostics 状态为 `degraded`，明确当前仍是 RBAC-P0 readiness/observability，不代表真实 RBAC/data scope 生产完成。
+
+### 任务 2：admin data scope 最小 contract
+
+完成情况：
+
+- 在现有 material reviewer scope 基础上补更细 contract：
+  - 默认 `reviewerAccountIds` 命中时允许访问。
+  - 显式 reviewer scope port 返回 `false` 时，admin material route 返回 403 `MATERIAL_ACCESS_FORBIDDEN`。
+  - 错误 body 不泄露 materialId、objectKey/bucket/signedUrl/storageRef、session raw 或权限信息。
+- 未接真实 DB 大迁移、未接真实外部登录、未伪装生产 data scope 完成。
+
+### 任务 3：error shape 回归
+
+完成情况：
+
+- `foundation-diagnostics-contract` 覆盖：
+  - `AUTH_REAL_SESSION_SOURCE_UNCONFIGURED` 仍保持结构化边界。
+  - `AUTH_PERMISSION_DENIED` 仍经 route registry + common auth error shape。
+  - RBAC metadata diagnostics 不泄露权限码、角色名、权限全集、session raw、internal role map。
+- `disability-certification-production-guard` 锁住：
+  - RBAC diagnostics 只暴露 counts/surfaces/scopes/runtimeEnforcedCounts。
+  - diagnostics source 不 import/export shared-kernel permission enum 或 header role preset。
+
+### 本轮改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/app.diagnostics.ts` | 新增 `rbac.routePermissionMetadata` health-safe diagnostics summary provider。 |
+| `apps/api/test/foundation-diagnostics-contract.test.ts` | 覆盖 RBAC metadata diagnostics shape、counts、脱敏和 health registry 集成。 |
+| `apps/api/test/rbac-session-seam-contract.test.ts` | 补 material reviewer scope port 显式拒绝 403 contract 与 metadata summary count guard。 |
+| `apps/api/test/disability-certification-production-guard.test.ts` | 锁住 diagnostics 只输出 route metadata 汇总，不泄露权限码/角色映射。 |
+| `docs/tasks/api/current-snapshot.md` / `docs/tasks/api/task-handoff.md` | 更新本轮 RBAC observability 状态、风险和验证。 |
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本轮未触碰 `packages/shared-kernel`，不跑 shared-kernel 三件套。
+
+runtime smoke 已执行：
+
+- 临时启动 API：`PORT=4314 pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200
+- `rbac.routePermissionMetadata` details 为：
+  - `routeCount=64`
+  - `surfaceCounts={ admin: 24, enterprise: 28, miniapp: 12 }`
+  - `dataScopeCounts={ platform_global: 6, platform_audit_scope: 13, platform_lead_scope: 5, enterprise_company: 28, miniapp_self: 10, public: 2 }`
+  - `runtimeEnforcedCounts={ total: 4, bySurface: { admin: 4, enterprise: 0, miniapp: 0 } }`
+  - `exposesPermissionCodes=false`
+  - `exposesRoleMappings=false`
+  - `productionReady=false`
+- health 输出未包含权限码、角色名、token/session raw、internal role map、material/storage 私有字段。
+- 临时服务已停止。
+
+### 风险与服务状态
+
+- 本轮新增 health diagnostics provider，有 runtime 观测变化，但不新增 controller 强拦路径；route response shape 不变。
+- 仍未完成真实 session source、真实权限配置源、真实 DB data scope、真实 OSS。
+- `productionReady=false` 表示当前 RBAC/data scope/OSS 仍是 readiness/observability 状态。
+- 因修改 API runtime diagnostics，本分支已在 4314 完成 `/api/v1/health` smoke 并停服务；合入后建议老梁重启 3001 刷新 diagnostics。
 
 ## 本轮交接：RBAC-P0 route permission scope contracts（2026-07-06）
 

@@ -60,6 +60,7 @@ function runSourceBoundaryGuard() {
     'apps/api/src/modules/domain/disability-certification/disability-certification.material-access-lookup.ts',
   );
   const appModuleSource = readWorkspaceFile('apps/api/src/app.module.ts');
+  const appDiagnosticsSource = readWorkspaceFile('apps/api/src/app.diagnostics.ts');
   const authModuleSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/auth.module.ts');
   const authorizationPolicySource = readWorkspaceFile(
     'apps/api/src/modules/foundation/auth/authorization-policy.ts',
@@ -300,6 +301,29 @@ function runSourceBoundaryGuard() {
     true,
     'RBAC-P0 registry should make currently runtime-enforced routes explicit',
   );
+  assert.equal(
+    appDiagnosticsSource.includes('createRbacRoutePermissionMetadataDiagnostic') &&
+      appDiagnosticsSource.includes('RBAC_ROUTE_PERMISSION_METADATA_DIAGNOSTIC_KEY') &&
+      appDiagnosticsSource.includes('surfaceCounts') &&
+      appDiagnosticsSource.includes('dataScopeCounts') &&
+      appDiagnosticsSource.includes('runtimeEnforcedCounts'),
+    true,
+    'RBAC diagnostics should expose only route metadata counts/surfaces/scopes/runtime enforcement counts',
+  );
+  for (const forbidden of [
+    'PlatformPermissionCode',
+    'EnterprisePermissionCode',
+    'PLATFORM_HEADER_ROLE_PERMISSION_PRESETS',
+    'platform_admin',
+    'service_staff',
+    'service_supervisor',
+  ]) {
+    assert.equal(
+      appDiagnosticsSource.includes(forbidden),
+      false,
+      `RBAC diagnostics source must not expose ${forbidden}`,
+    );
+  }
   assert.equal(
     materialAccessModuleSource.includes("from '../../domain/"),
     false,

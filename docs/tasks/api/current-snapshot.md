@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `d41ed87 docs(lead): record rbac guard merges` 为 `test/api-rbac-route-permission-scope-contracts-20260706` 分支基线 |
-| 当前主线 | RBAC-P0：route permission metadata / data scope contracts / auth error guard |
+| 当前有效提交 | `e27db33 docs(lead): record rbac scope guard merges` 为 `test/api-rbac-diagnostics-scope-observability-20260706` 分支基线 |
+| 当前主线 | RBAC-P0：route metadata diagnostics / scope observability / error shape guard |
 
 ## 2. 硬规则
 
@@ -51,7 +51,7 @@
 6. `apps/api/test/disability-certification-production-guard.test.ts` 顶部的 `DISABILITY_CERTIFICATION_SECURITY_GUARD_INDEX` 是残疾证安全恢复短入口：公开 DTO 不含材料 URL、domain/Prisma 可保留内部存储字段、app response/error body 走 metadata allowlist。
 7. 平台审核人材料 data scope 已有最小运行时切片和 port 落点：`MaterialAccessRecord.reviewerAccountIds` 存在时，admin 材料访问必须匹配 reviewer account；`MaterialReviewerScopePort` 已预留真实 reviewer scope 接口；字段/port 未配置时保持旧 auditTask 关联口径兼容。后续 `API-MATERIAL-ACCESS-ADMIN-DATA-SCOPE-01` 仍需把 reviewer 来源接到真实 repository/session/data-scope。
 8. session/RBAC 已落真实 session source readiness seam：`NUNYI_API_SESSION_SOURCE_MODE=real` 使用 `RealSessionAdapter` + `UnconfiguredRealSessionSource`，不 fallback header；未配置真实 source 时 session resolve 返回 null，`requireConfigured()` 提供结构化 `AUTH_REAL_SESSION_SOURCE_UNCONFIGURED`。生产前仍需接真实 session provider、权限配置源和 data scope，并把 data scope 纳入列表 query where。
-9. RBAC-P0 route permission registry 已有最小骨架和 metadata：`apps/api/src/modules/foundation/auth/route-permission-registry.ts` 覆盖 admin 审核中心/线索池/设置页 seam、enterprise 职位/简历投递/面试/企业资料/账号设置 seam 和 miniapp public/self route；metadata 包含 `surface/action/permissions/dataScope/runtimeEnforced`，`AuthorizationPolicyService` 已由 `AuthModule` 导出。
+9. RBAC-P0 route permission registry 已有最小骨架和 metadata：`apps/api/src/modules/foundation/auth/route-permission-registry.ts` 覆盖 admin 审核中心/线索池/设置页 seam、enterprise 职位/简历投递/面试/企业资料/账号设置 seam 和 miniapp public/self route；metadata 包含 `surface/action/permissions/dataScope/runtimeEnforced`，`AuthorizationPolicyService` 已由 `AuthModule` 导出。`rbac.routePermissionMetadata` diagnostics 只输出 route/surface/dataScope/runtimeEnforced 汇总计数，不输出权限码全集或角色映射，且 `productionReady=false`。本轮已在临时 4314 API 上验证 `/api/v1/health` 不泄露权限码、角色名、token/session raw、internal role map 或材料私有字段，验证后服务已停止。
 10. registry/source guard 已锁住 apps controller 不得散写 raw 权限字符串或 `platform_admin` / `enterprise_admin` / `enterprise_hr` 角色名；缺权限码时先写 handoff，不直接新增 shared-kernel 权限码。
 11. 残疾证审核 review 已接入 `AuthorizationPolicyService.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.review')`；无 `AuditReview` 权限返回结构化 403 `AUTH_PERMISSION_DENIED`，错误 body 不泄露权限码、角色名或 session raw data。现有 header fallback 审核账号仍具备 `AuditReview`，审核验收路径不变。
 12. Header fallback admin session 支持显式 `x-admin-session-role-code`：默认 `PlatformAdmin`，兼容现有只传 `x-admin-session-account-id` 的平台端/验收调用；`service_supervisor` 具备 `LeadAssign/LeadFollow`，`service_staff` 具备 `LeadFollow` 但不具备 `LeadAssign`。权限来自 shared-kernel `PLATFORM_ROLE_PERMISSION_PRESETS`，未新增权限码。
@@ -62,7 +62,7 @@
 17. RBAC-P0 已运行时强鉴权的 admin 写入口当前只有：残疾证审核 review、线索 assign/follow/complete。admin 审核中心其他读入口、职位审核 review、企业入驻审核 review、设置页账号/角色/风险写入口仍主要停留在 registry/source guard/metadata 清单；后续接入前应补 controller/service wiring 和 contract。
 18. enterprise 职位、投递/简历、面试、企业资料、账号设置 route key 已登记并标注 `enterprise_company` data scope，但当前没有全量运行时强拦；miniapp route key 当前多为空权限列表，并区分 public/self scope，主要用于 session seam/readiness。两者都需要真实 session source、权限配置和 data scope 后再分批强拦。
 19. `NUNYI_API_SESSION_SOURCE_MODE` 当前仍是 readiness seam：`auto/header` 明确启用 header fallback，`real` 明确 `adapter='real'`、source `unconfigured`、`realSessionSourceConfigured=false` 且 fallback disabled。`foundation-diagnostics-contract` 已锁住 session diagnostics 不得泄露 token、session raw data、权限全集、角色映射细节、具体角色名或具体权限码；不能把 header fallback 或 unconfigured real source 当作生产 RBAC 完成态。
-20. foundation audit-log、真实 OSS 安全 URL、真实 upload token、真实 material session、完整平台审核人材料 data scope 仍是生产化债务。当前 dev safe URL provider 只解决本地/验收可接；route metadata 与 reviewer scope port 只是后续强鉴权/data scope 的落点，不代表真实存储鉴权完成。
+20. foundation audit-log、真实 OSS 安全 URL、真实 upload token、真实 material session、完整平台审核人材料 data scope 仍是生产化债务。当前 dev safe URL provider 只解决本地/验收可接；route metadata diagnostics 与 reviewer scope port 只是后续强鉴权/data scope 的落点，不代表真实存储鉴权完成。显式 reviewer scope port 返回 `false` 时 material route contract 已锁 403 `MATERIAL_ACCESS_FORBIDDEN` 且错误 body 不泄露私有字段。
 21. 简历保存和筛选 query 还缺结构化枚举 4xx 校验，可后续做 `API-ENUM-VALIDATION-01`。
 22. 职位发布 MVP 口径已收口为“审核通过即上架”：平台审核任务仍可显示 `status=approved`，但小程序公开职位列表/详情把 `approved` 和 `published` 都视为可见，并在公开 DTO 中统一投影 `status=published`；企业 `/publish` 仅保留为旧按钮兼容，不再是小程序可见前置。
 23. 职位链路仍是 in-memory provider，后续 Prisma repository/adapter 必须保持 `approved/published` 公开可见口径；旧 `listPublished()` port 名称实际表达“publicly visible jobs”，后续可小刀重命名以降低误读。
