@@ -11,10 +11,10 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f1ce4-b308-79d0-93c1-93fc57844c6b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | RBAC audit/dataScope consumption pack |
-| 当前任务 | `ADMIN-RBAC-AUDIT-DATASCOPE-CONSUMPTION-PACK-01` |
-| 已接 runtime | 三审核页、残疾证材料受控入口、线索池分配/跟进/完单仍按既有 runtime 接线运行；本轮不改 UI、路由或 adapter 请求 |
-| readiness/guard | audit-log consumption 与 dataScope UI matrix 覆盖三审核页、线索池、settings logs/configs/risk；未来 `auditLogEvidence/dataScope/reviewerScope/policySource/preflight` 只能在 adapter/facade/view model 收口 |
+| 当前主线 | RBAC audit/dataScope viewmodel seams |
+| 当前任务 | `ADMIN-RBAC-AUDIT-DATASCOPE-VIEWMODEL-SEAMS-01` |
+| 已接 runtime | 三审核页、残疾证材料受控入口、线索池分配/跟进/完单仍按既有 runtime 接线运行；本轮新增 view model seam 但不改 UI、路由或 adapter 请求 |
+| readiness/guard | audit-log evidence 与 dataScope/reviewerScope/action scope 已有最小 view model seam；未来 raw 字段只能在 adapter/facade/view model 收口，页面只消费安全展示字段 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
 | 后续债务 | 正式 RBAC/policy source/permission source、data scope、settings accounts、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座 |
 
@@ -44,7 +44,7 @@
 ## 5. 当前风险 / 待办
 
 1. `/leads` 分配、跟进、完单是投递线索池写动作 runtime，不代表投递/面试模块完整闭环完成。
-2. 当前审核/线索日志消费 guard 不等于真实审计日志生产闭环；`/settings/logs` 仍不能当真实审计查询能力。
+2. 当前 audit-log view model seam 不等于真实审计日志生产闭环；`/settings/logs` 仍不能当真实审计查询能力。
 3. 三审核页、线索池、settings、risk 页面不得宣称“生产闭环/全量完成/生产 RBAC 已完成/权限已全量启用/生产审计日志已完成”等完成度文案。
 4. 页面 TSX 禁止用 diagnostics、permissions、roles、dataScope、reviewerScope、auditLogEvidence、availableActions、disabledReason、runtimeEnforced、productionReady、policySource 控制按钮或列表。
 5. 后续仍需 API/session 提供投递处理、面试邀请、真实 RBAC/policy source、data scope、真实日志/配置/风控契约和安全中文错误文案。
