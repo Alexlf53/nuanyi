@@ -69,22 +69,24 @@ export class ResumeLeadInterviewDomainService {
     });
   }
 
-  reinviteEnterpriseApplicationInterview(
+  async reinviteEnterpriseApplicationInterview(
     scope: EnterpriseApplicationScope,
     interviewId: string,
     input: InviteEnterpriseApplicationInterviewRequestDto,
-  ): { previousInterview: ApplicationInterviewRecord; interview: ApplicationInterviewRecord } {
+  ): Promise<{ previousInterview: ApplicationInterviewRecord; interview: ApplicationInterviewRecord }> {
     const operatorId = this.requireEnterpriseOperator(scope);
-    const previousInterview = this.getEnterpriseInterview(scope, interviewId);
+    const previous = await this.getEnterpriseInterviewDetailForWrite(scope, interviewId);
+    const previousInterview = previous.interview;
 
     if (!canReinviteFromInterviewStatus(previousInterview.status)) {
       throw new Error('Interview reinvite is not available');
     }
 
-    const application = this.applicationService.getEnterpriseApplication(scope, previousInterview.applicationId);
+    const application = previous.application;
     const now = new Date().toISOString();
-    const interviewSequence = this.repository.listInterviewsByApplicationId(application.applicationId).length + 1;
-    const interview = this.repository.saveInterview({
+    const interviewSequence = await this.getInterviewSequenceForReinvite(application.companyId, application.applicationId);
+    const updatedApplication = this.applicationService.buildInterviewInvitedApplication(application, operatorId, input.remark);
+    const interview: ApplicationInterviewRecord = {
       interviewId: createInterviewId(application.applicationId, now, interviewSequence),
       applicationId: application.applicationId,
       status: InterviewStatus.PendingConfirmation,
@@ -106,7 +108,21 @@ export class ResumeLeadInterviewDomainService {
       ],
       createdAt: now,
       updatedAt: now,
-    });
+    };
+
+    if (this.writeRepository) {
+      const persisted = await this.writeRepository.inviteEnterpriseApplicationInterview({
+        application: updatedApplication,
+        interview,
+      });
+
+      return {
+        previousInterview,
+        interview: persisted.interview,
+      };
+    }
+
+    this.repository.saveInterview(interview);
 
     return {
       previousInterview,
@@ -301,6 +317,35 @@ export class ResumeLeadInterviewDomainService {
     }
 
     return this.getEnterpriseInterview(scope, interviewId);
+  }
+
+  private async getEnterpriseInterviewDetailForWrite(
+    scope: EnterpriseApplicationScope,
+    interviewId: string,
+  ): Promise<{ interview: ApplicationInterviewRecord; application: ApplicationRecord }> {
+    const companyId = this.requireEnterpriseScope(scope);
+
+    if (this.readRepository) {
+      const model = await this.readRepository.getEnterpriseInterviewReadModel(companyId, interviewId);
+
+      if (!model) {
+        throw new Error('Interview not found');
+      }
+
+      return model;
+    }
+
+    return this.getEnterpriseInterviewDetail(scope, interviewId);
+  }
+
+  private async getInterviewSequenceForReinvite(companyId: string, applicationId: string): Promise<number> {
+    if (this.readRepository) {
+      const models = await this.readRepository.listEnterpriseInterviewReadModels(companyId, {});
+
+      return models.filter((model) => model.interview.applicationId === applicationId).length + 1;
+    }
+
+    return this.repository.listInterviewsByApplicationId(applicationId).length + 1;
   }
 
   private getCandidateInterview(userId: string, interviewId: string): ApplicationInterviewRecord {

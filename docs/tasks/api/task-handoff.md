@@ -13,9 +13,54 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | 投递/面试/线索写事务 UOW 收口 |
-| 当前任务 | API-APPLICATION-INTERVIEW-LEAD-WRITE-UOW-01 |
-| 任务状态 | 已补企业面试状态转移与平台线索 assign/follow/complete Prisma UOW；仍保留 dev/readiness degraded 边界 |
+| 当前主线 | 再次邀约真实 Prisma write UOW seam |
+| 当前任务 | API-REINVITE-UOW-AND-RBAC-GAP-CUT-01 |
+| 任务状态 | 已选择 A：补 enterprise reinvite 真实 Prisma UOW；productionReady=false 口径保持 |
+
+## 本轮交接：再次邀约真实 Prisma write UOW seam（2026-07-06）
+
+### 公共底座判断
+
+本轮在二选一中选择 A：再次邀约真实 Prisma write UOW seam。涉及面试流程、application 状态历史和 interview 状态历史，命中公共底座流程/状态/日志边界；实现复用既有 shared-kernel `ApplicationStatus.InterviewInvited`、`InterviewStatus.PendingConfirmation` 与既有 DTO/权限码，不新增状态、权限码、DTO、日志字段，不改 Prisma schema/migration，不改三端页面。
+
+### 完成情况
+
+- enterprise reinvite 从同步 in-memory path 改为 async write seam：
+  - `ResumeLeadInterviewDomainService.reinviteEnterpriseApplicationInterview()` 优先通过 scoped read repository 获取上一轮面试和 application。
+  - 复用 `ResumeLeadApplicationDomainService.buildInterviewInvitedApplication()` 构造 application `InterviewInvited` 状态历史，不散落新状态机。
+  - 复用 `ResumeLeadPrismaWriteRepository.inviteEnterpriseApplicationInterview()`，在同一 Prisma `$transaction` 内写 application 状态、application status history、lead application status sync、新 interview 与 interview status history。
+  - enterprise application service/controller 已一路 `await`，write repo 存在时写失败会传播，不返回假成功。
+- 未配置 Prisma write repo 时仍保留 in-memory fallback，用于 dev/验收 readiness；该路径明确 degraded，不声明投递/面试完整生产闭环。
+- 本轮不做 B，不推进 admin read/write route runtime enforced；RBAC/data scope/真实 session 生产口径不变，`productionReady=false` 必须保留。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-prisma-write-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-interview-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-domain-structure-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+
+已执行 runtime smoke：
+
+- 临时启动 API：`PORT=4314 pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200。
+- 真实状态流：enterprise mark suitable -> invite interview -> miniapp accept -> enterprise pending interview -> complete -> mark passed -> enterprise reinvite。
+- reinvite smoke：`POST /api/v1/enterprise/interviews/:interviewId/actions/reinvite` HTTP 201，上一轮 `previous='passed'`，新面试 `next='pending_confirmation'`。
+- 临时服务已停止。
+
+- `git diff --check`
+
+### 风险与服务状态
+
+- 本轮没有接真实外部登录、完整 RBAC/data scope、foundation audit-log 或真实 OSS；`productionReady=false` 口径不变。
+- enterprise reinvite 已纳入 Prisma UOW seam，但生产闭环仍依赖真实 session provider、权限配置源、enterprise data scope 与 audit-log 后续接入。
+- 合入主仓后需要重启 3001 刷新 enterprise reinvite async/runtime 行为。
+- 本轮未触碰 `packages/shared-kernel`，不需要 shared-kernel 三件套。
 
 ## 本轮交接：投递/面试/线索写事务 UOW 收口（2026-07-06）
 

@@ -203,6 +203,16 @@ export class ResumeLeadApplicationDomainService {
     return { application: savedApplication, interview: savedInterview };
   }
 
+  buildInterviewInvitedApplication(
+    application: ApplicationRecord,
+    operatorId: string,
+    remark: string | undefined,
+  ): ApplicationRecord {
+    return this.buildEnterpriseApplicationTransition(application, ApplicationStatus.InterviewInvited, operatorId, {
+      remark: remark ?? '企业发起面试邀约',
+    });
+  }
+
   private prepareMiniappApplication(scope: CandidateScope, input: { jobId: string }) {
     const precheck = this.precheckMiniappApplication(scope, input);
     const blockingReason = precheck.blockReasons[0];

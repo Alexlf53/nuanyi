@@ -105,13 +105,13 @@ export class EnterpriseInterviewApplicationService {
     return this.transition(scope, interviewId, InterviewStatus.NotPassed, body);
   }
 
-  reinvite(
+  async reinvite(
     scope: { companyId: string | undefined; accountId: string | undefined },
     interviewId: string,
     body: InterviewActionRequestDto | undefined,
-  ): ReinviteEnterpriseApplicationInterviewResultDto {
+  ): Promise<ReinviteEnterpriseApplicationInterviewResultDto> {
     try {
-      const { previousInterview, interview } = this.domainService.reinviteEnterpriseApplicationInterview(
+      const { previousInterview, interview } = await this.domainService.reinviteEnterpriseApplicationInterview(
         scope,
         interviewId,
         {

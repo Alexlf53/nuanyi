@@ -391,6 +391,41 @@ async function runApplicationPrismaWriteWiringContract() {
   assert.equal(interviewWriteRepository.calls.at(-1)?.interview?.status, InterviewStatus.Accepted);
   assert.equal(interviewWriteDomain.listEnterpriseInterviews(enterpriseScope, {}).pagination.totalItems, 0);
 
+  const passedInterview = {
+    ...accepted,
+    status: InterviewStatus.Passed,
+  };
+  const reinviteWriteRepository = new RecordingWriteRepository();
+  const reinviteReadRepository = new RecordingReadRepository({
+    application: suitable,
+    interviewModel: {
+      interview: passedInterview,
+      application: suitable,
+    },
+    leadModel: { lead: createDomain().getAdminLead({ accountId: 'admin-demo-1' }, 'lead-demo-1').lead, application: suitable },
+  });
+  const reinviteWriteDomain = new ResumeLeadDomainService(
+    new ResumeLeadRepository(),
+    reinviteReadRepository,
+    reinviteWriteRepository,
+  );
+  const reinvited = await reinviteWriteDomain.reinviteEnterpriseApplicationInterview(
+    enterpriseScope,
+    passedInterview.interviewId,
+    { interviewTime: '2026-07-09T10:00:00.000Z', interviewMethod: 'offline' },
+  );
+  assert.equal(
+    reinviteReadRepository.calls.includes(`getEnterpriseInterviewReadModel:company-demo-1:${passedInterview.interviewId}`),
+    true,
+  );
+  assert.equal(reinviteReadRepository.calls.includes('listEnterpriseInterviewReadModels:company-demo-1'), true);
+  assert.equal(reinviteWriteRepository.calls.at(-1)?.action, 'inviteEnterpriseApplicationInterview');
+  assert.equal(reinviteWriteRepository.calls.at(-1)?.application?.status, ApplicationStatus.InterviewInvited);
+  assert.equal(reinviteWriteRepository.calls.at(-1)?.interview?.status, InterviewStatus.PendingConfirmation);
+  assert.equal(reinvited.previousInterview.status, InterviewStatus.Passed);
+  assert.equal(reinvited.interview.status, InterviewStatus.PendingConfirmation);
+  assert.equal(reinviteWriteDomain.listEnterpriseInterviews(enterpriseScope, {}).pagination.totalItems, 0);
+
   const leadWriteRepository = new RecordingWriteRepository();
   const leadWriteDomain = new ResumeLeadDomainService(new ResumeLeadRepository(), null, leadWriteRepository);
   const leadAssigned = await leadWriteDomain.assignAdminLead(

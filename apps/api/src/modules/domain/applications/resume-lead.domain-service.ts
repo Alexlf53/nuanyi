@@ -162,7 +162,7 @@ export class ResumeLeadDomainService {
     scope: EnterpriseApplicationScope,
     interviewId: string,
     input: InviteEnterpriseApplicationInterviewRequestDto,
-  ): { previousInterview: ApplicationInterviewRecord; interview: ApplicationInterviewRecord } {
+  ): Promise<{ previousInterview: ApplicationInterviewRecord; interview: ApplicationInterviewRecord }> {
     return this.interviewService.reinviteEnterpriseApplicationInterview(scope, interviewId, input);
   }
 

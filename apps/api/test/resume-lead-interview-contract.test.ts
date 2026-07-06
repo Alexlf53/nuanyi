@@ -104,7 +104,7 @@ async function runInterviewStateMachineContract() {
   });
   assert.equal(passed.status, InterviewStatus.Passed);
 
-  const reinvited = domain.reinviteEnterpriseApplicationInterview(scope, interview.interviewId, {
+  const reinvited = await domain.reinviteEnterpriseApplicationInterview(scope, interview.interviewId, {
     interviewTime: '2026-07-08T10:00:00.000Z',
     interviewMethod: 'offline',
     interviewAddress: '杭州市西湖区暖益路 1 号',
@@ -138,7 +138,7 @@ async function runInterviewStateMachineContract() {
     }
 
     const terminal = await nextDomain.transitionInterview(scope, nextInterview.interviewId, { status });
-    const nextRound = nextDomain.reinviteEnterpriseApplicationInterview(scope, terminal.interviewId, {});
+    const nextRound = await nextDomain.reinviteEnterpriseApplicationInterview(scope, terminal.interviewId, {});
 
     assert.equal(nextRound.previousInterview.status, status);
     assert.equal(nextRound.interview.status, InterviewStatus.PendingConfirmation);
@@ -189,7 +189,7 @@ async function runInterviewStateMachineContract() {
     async () => domain.transitionInterview(scope, reinvited.interview.interviewId, { status: InterviewStatus.Completed }),
     /Interview transition is not available/,
   );
-  assert.throws(
+  await assert.rejects(
     () => domain.reinviteEnterpriseApplicationInterview(scope, reinvited.interview.interviewId, {}),
     /Interview reinvite is not available/,
   );
@@ -244,7 +244,7 @@ async function runInterviewActionsHttpContract() {
   );
   assert.equal(passed.data.interview.status, InterviewStatus.Passed);
 
-  const reinvited = enterpriseController.reinvite(
+  const reinvited = await enterpriseController.reinvite(
     interviewId,
     'company-demo-1',
     'enterprise-account-1',
@@ -269,7 +269,7 @@ async function runInterviewActionsHttpContract() {
     () => miniappController.reject(reinvited.data.interview.interviewId, 'user-other', {}),
     NotFoundException,
   );
-  assert.throws(
+  await assert.rejects(
     () => enterpriseController.reinvite(reinvited.data.interview.interviewId, 'company-demo-1', 'enterprise-account-1', {}),
     BadRequestException,
   );
