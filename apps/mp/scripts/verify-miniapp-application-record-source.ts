@@ -51,6 +51,7 @@ assert.match(interviewStatusSource, /pending_confirmation[\s\S]*accepted[\s\S]*r
 assert.match(mapperSource, /statusText:\s*['"]已投递['"]/, 'record mapper must keep candidate-facing submitted status');
 assert.match(mapperSource, /投递成功，已生成求职者侧投递记录/, 'record mapper must keep candidate-facing submitted timeline copy');
 assert.match(mapperSource, /statusText:\s*['"]简历快照已生成['"]/, 'record mapper must keep candidate-facing resume snapshot progress');
+assert.match(applicationAdapterSource, /createApplication[\s\S]*createMiniappApplication[\s\S]*if \(created\)[\s\S]*rememberCreatedApplicationRecord\(created, job\)/, 'application create success must only come from the API create result before adding a local record');
 assert.match(applicationAdapterSource, /loadApplicationDetailWithState[\s\S]*fetchMiniappInterviews[\s\S]*fetchMiniappInterviewDetail/, 'application adapter must own application detail read facade');
 assert.match(interviewAdapterSource, /acceptInterviewInvitation[\s\S]*rejectInterviewInvitation/, 'interview adapter must own accept/reject action facade');
 assert.match(recordsSource, /<RecordCard/, 'records page must render record cards through presentation component');
@@ -71,6 +72,7 @@ assert.match(applicationInterviewSectionSource, /当前状态不需要你确认�
 assert.match(applicationInterviewSectionSource, /暂未收到面试安排[\s\S]*不会展示平台线索处理状态/, 'application detail interview section must keep clear Chinese empty state and platform-state boundary');
 assert.match(detailSource, /submitInterviewAction/, 'application detail must submit interview actions through page handler');
 assert.match(detailSource, /if \(actionSubmitting\.value \|\| application\.value\.interview\?\.status !== ['"]pending_confirmation['"]\)/, 'application detail must prevent non-pending or duplicate interview actions');
+assert.match(detailSource, /detailNotice\.value = result\.source === ['"]api['"] \? ['"]已提交面试反馈，正在同步最新面试进展。['"] : result\.notice \?\? ['"]['"]/, 'application detail must only show submitted interview feedback copy for API action results');
 assert.match(detailSource, /await refreshApplicationDetail\([^)]*已同步最新面试进展/, 'application detail must refresh read data after interview action success');
 assert.match(fixtureSource, /pending_confirmation/, 'fixtures must cover pending confirmation interview status');
 assert.match(fixtureSource, /pending_interview/, 'fixtures must cover pending interview status');

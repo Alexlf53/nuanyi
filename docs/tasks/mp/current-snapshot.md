@@ -2,8 +2,8 @@
 
 更新日期：2026-07-06
 
-- 当前分支：`test/mp-mvp-module-status-matrix-20260706`；范围只含 `apps/mp` source guard、`docs/tasks/mp/*`。
-- 当前任务：`MP-MVP-MODULE-STATUS-MATRIX-01`；小程序 MVP 只做完成度矩阵和防夸大 guard，不改 runtime、不接真实微信登录。
-- 完成度口径：职位列表/详情、简历 current/save、投递 precheck/create/记录/详情、面试读取/接受拒绝/消息、残疾人认证 current/submit/resubmit/material、我的页入口按 `runtime 已接`、`readiness/guard`、`fixture/fallback`、`后续债务` 标注；不得写“全量完成/生产闭环”。
-- 剩余缺口：真实微信登录、完整投递/面试生产闭环、消息全量同步/已读、真实材料 provider/非 dev upload、平台/企业 RBAC 与线索池语义仍以后端/公共底座为准。
-- 验证/预览：已通过全量 `apps/mp/scripts/verify-miniapp-*.ts`、mp lint/typecheck/build/build:mp-weixin、`git diff --check`；预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-06 12:46:25 CST`。
+- 当前分支：`test/mp-application-interview-action-production-gate-20260706`；范围只含 `apps/mp` source guard、`docs/tasks/mp/*`。
+- 当前任务：`MP-APPLICATION-INTERVIEW-ACTION-PRODUCTION-GATE-01`；只补投递/面试 action result 生产口径 guard/docs，不改 runtime、不接真实微信登录。
+- 已接边界：投递 precheck/create 经 adapter 带 dev session header 调 API；创建成功后才写入本地记录；面试接受/拒绝成功文案只来自 API action branch，成功后刷新详情和记录。
+- fixture/fallback 边界：记录/详情读取失败可展示本地可用记录；面试 action fallback 只能显示失败/稍后重试，不得写成生产完成、全量闭环或真实成功。
+- 验证/预览：已通过全量 `apps/mp/scripts/verify-miniapp-*.ts`、mp lint/typecheck/build/build:mp-weixin、`git diff --check`；预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-06 13:43:32 CST`。
