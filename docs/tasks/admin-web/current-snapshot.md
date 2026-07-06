@@ -11,10 +11,10 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f1ce4-b308-79d0-93c1-93fc57844c6b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | RBAC runtime gap 安全文案与 diagnostics guard |
-| 当前任务 | `ADMIN-RBAC-RUNTIME-GAP-COPY-GUARD-01` |
-| 已接 readiness | 审核中心、线索池、settings/logs/configs 页面禁止展示 runtime gap/diagnostics 工程词或直接消费诊断字段 |
-| 待回收 | 正式 RBAC/data scope 仍等待 API/session 返回稳定业务字段；平台端只能在 adapter/view model 层接，不在页面散写 |
+| 当前主线 | RBAC action view model 消费边界 guard |
+| 当前任务 | `ADMIN-RBAC-ACTION-VIEW-MODEL-CONSUMPTION-01` |
+| 已接 readiness | 审核中心和线索池动作按钮继续走 facade/policy/helper；`availableActions/disabledReason` 只能进 adapter/view model/facade |
+| 待回收 | API/session 稳定业务字段未落地前，不新增权限码、不伪造禁用态、不根据 diagnostics/gapMatrix 控制按钮 |
 
 ## 2. 硬规则
 
@@ -41,10 +41,10 @@
 
 ## 5. 当前风险 / 待办
 
-1. 页面 TSX 禁止出现 `权限未配置`、`diagnostics`、`runtimeEnforced`、`productionReady`、`gapMatrix` 等工程词。
+1. 页面 TSX 禁止直接读取 `availableActions/disabledReason/statusCode/401/403/session.permissions/permissions.includes`。
 2. 页面 TSX 禁止直接消费 `diagnostics.runtimeEnforcedCounts/gapMatrix/productionReady/permissions/roles/dataScope/internalRoleMap`。
-3. Settings 角色/日志/配置页可保留业务文案和 mock 骨架，但不能把 diagnostics 当按钮可用性来源。
-4. 审核中心和线索池继续走 facade/policy/helper；权限枚举只允许 facade/policy/guard 层出现。
+3. 审核中心和线索池动作按钮继续走 facade/policy/helper；未来可用性字段只能在 adapter/view model/facade 层消费。
+4. 用户可见禁用原因和 403/degraded 文案只能走安全中文 helper，不展示工程词。
 5. 正式接 RBAC/data scope 前仍需 API/session 提供稳定业务字段、结构化权限结果和安全中文错误文案。
 
 ## 6. 恢复阅读顺序
