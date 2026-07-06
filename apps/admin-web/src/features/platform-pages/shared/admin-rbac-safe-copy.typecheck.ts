@@ -29,6 +29,17 @@ const pageSources = Object.fromEntries(
   Object.entries(pageSourceFiles).map(([key, file]) => [key, readFileSync(join(projectRoot, file), 'utf8')]),
 ) as Record<keyof typeof pageSourceFiles, string>;
 
+const auditAndLeadPageSources = {
+  companyAuditPage: pageSources.companyAuditPage,
+  companyDetailPage: pageSources.companyDetailPage,
+  companyAuditTable: pageSources.companyAuditTable,
+  jobAuditPage: pageSources.jobAuditPage,
+  jobAuditTable: pageSources.jobAuditTable,
+  disabilityAuditPage: pageSources.disabilityAuditPage,
+  leadsPage: pageSources.leadsPage,
+  leadActionRenderer: pageSources.leadActionRenderer,
+} as const;
+
 const supportSources = Object.fromEntries(
   Object.entries(supportSourceFiles).map(([key, file]) => [key, readFileSync(join(projectRoot, file), 'utf8')]),
 ) as Record<keyof typeof supportSourceFiles, string>;
@@ -71,6 +82,19 @@ const pageRbacInternalTokens = [
   'permissions.includes',
 ] as const;
 
+const auditLeadScopedReadInternalTokens = [
+  'scope',
+  'scopedRead',
+  'reviewerScope',
+  'reviewerDataScope',
+  'dataScope',
+  'diagnostics',
+  'productionReady',
+  'runtimeEnforced',
+  'gapMatrix',
+  'internalRoleMap',
+] as const;
+
 if (LEAD_POOL_RBAC_FORBIDDEN_ACTION_COPY !== '暂无权限执行该操作，请联系管理员') {
   throw new Error('Lead action 403 copy must remain safe Chinese text.');
 }
@@ -103,6 +127,14 @@ pageRbacInternalTokens.forEach((forbiddenToken) => {
   Object.entries(pageSources).forEach(([label, source]) => {
     if (source.includes(forbiddenToken)) {
       throw new Error(`${label} must not expose or inline RBAC internals in page TSX: ${forbiddenToken}`);
+    }
+  });
+});
+
+auditLeadScopedReadInternalTokens.forEach((forbiddenToken) => {
+  Object.entries(auditAndLeadPageSources).forEach(([label, source]) => {
+    if (source.includes(forbiddenToken)) {
+      throw new Error(`${label} must not expose scoped read/data scope diagnostics in page copy or controls: ${forbiddenToken}`);
     }
   });
 });

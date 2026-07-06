@@ -38,6 +38,18 @@ const pageSources = Object.fromEntries(
   Object.entries(pageSourceFiles).map(([key, file]) => [key, readFileSync(join(projectRoot, file), 'utf8')]),
 ) as Record<keyof typeof pageSourceFiles, string>;
 
+const auditAndLeadPageSources = {
+  companyAuditPage: pageSources.companyAuditPage,
+  companyAuditTable: pageSources.companyAuditTable,
+  companyDetailDrawer: pageSources.companyDetailDrawer,
+  jobAuditPage: pageSources.jobAuditPage,
+  jobAuditTable: pageSources.jobAuditTable,
+  disabilityAuditPage: pageSources.disabilityAuditPage,
+  leadsPage: pageSources.leadsPage,
+  leadActionRenderer: pageSources.leadActionRenderer,
+  leadActionDialogs: pageSources.leadActionDialogs,
+} as const;
+
 const supportSources = Object.fromEntries(
   Object.entries(supportSourceFiles).map(([key, file]) => [key, readFileSync(join(projectRoot, file), 'utf8')]),
 ) as Record<keyof typeof supportSourceFiles, string>;
@@ -99,6 +111,26 @@ Object.entries(pageSources).forEach(([label, source]) => {
   pageForbiddenPatterns.forEach((pattern) => {
     if (pattern.test(source)) {
       throw new Error(`${label} must not inline RBAC/session/raw backend checks before API contract lands: ${pattern}`);
+    }
+  });
+});
+
+const scopedReadPageForbiddenPatterns = [
+  /\bscope\b/u,
+  /scopedRead/u,
+  /reviewerScope/u,
+  /reviewerDataScope/u,
+  /dataScope/u,
+  /diagnostics/u,
+  /runtimeEnforced/u,
+  /gapMatrix/u,
+  /internalRoleMap/u,
+] as const;
+
+Object.entries(auditAndLeadPageSources).forEach(([label, source]) => {
+  scopedReadPageForbiddenPatterns.forEach((pattern) => {
+    if (pattern.test(source)) {
+      throw new Error(`${label} must not consume scoped read/data scope fields or diagnostics in page TSX: ${pattern}`);
     }
   });
 });
@@ -205,6 +237,21 @@ if (supportSources.permissionFacade.includes("route: '/settings/accounts'")) {
   if (!source.includes(requiredToken)) {
     throw new Error(`${label} must remain the adapter/view model/facade action availability boundary: ${requiredToken}`);
   }
+});
+
+[
+  'availableActions',
+  'disabledReason',
+  'dataScope',
+  'scopedRead',
+  'reviewerScope',
+  'reviewerDataScope',
+].forEach((rbacReadinessField) => {
+  Object.entries(auditAndLeadPageSources).forEach(([label, source]) => {
+    if (source.includes(rbacReadinessField)) {
+      throw new Error(`${label} must not consume API RBAC/scoped read fields before adapter/view model contract lands: ${rbacReadinessField}`);
+    }
+  });
 });
 
 const diagnosticsForbiddenPatterns = [

@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 11:20 CST
+更新日期：2026-07-06 11:37 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,74 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | RBAC adapter/view model preflight guard |
-| 当前任务 | ADMIN-RBAC-ADAPTER-VIEW-MODEL-PREFLIGHT-01 |
-| 任务状态 | 已提交 `ef3fdb3`，worktree clean，等待老梁合入 main |
-| 当前风险 | API/session 稳定业务字段未落地前，平台端仍不消费真实 RBAC；不新增权限码、不伪造按钮禁用、不改变 UI 行为 |
+| 当前主线 | RBAC scoped read consumption preflight guard |
+| 当前任务 | ADMIN-RBAC-SCOPED-READ-CONSUMPTION-PREFLIGHT-01 |
+| 任务状态 | 已完成 guard/docs，待验证与提交 |
+| 当前风险 | API/session scoped read 稳定业务字段未落地前，平台端仍不消费真实 RBAC；不新增权限码、不伪造禁用态、不改变 UI 行为 |
+
+## ADMIN-RBAC-SCOPED-READ-CONSUMPTION-PREFLIGHT-01
+
+任务：平台端审核中心与线索池 scoped read/data scope 消费位预检 guard。本轮只改 `apps/admin-web` source/typecheck guard 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不造页面、不改变 runtime UI。
+
+本轮盘点：
+
+1. 审核中心
+   - 企业入驻、职位发布、残疾证审核页面仍只消费现有 adapter/view model/policy 输出。
+   - 未来 API 如果返回 scoped read、dataScope、reviewerScope、reviewerDataScope 或等价稳定业务字段，只能先进入 adapter/view model/facade，再影响列表、按钮或空态。
+2. 线索池
+   - 列表和动作按钮继续走 `leadPoolActionMatrix`、`canUseLeadActionPermission` 与安全中文错误文案 helper。
+   - 未来 scoped read/data scope 只能在 adapter/view model/facade 层消费，页面 TSX 不读取 diagnostics/gapMatrix 控列表或按钮。
+3. Settings
+   - 本轮不改 settings runtime；继续保留既有 roles/logs/configs readiness 文档口径。
+   - Settings 角色页已有业务展示字段 `scope`，本轮新增 guard 只约束审核中心与线索池页面，避免误伤正常业务文案。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-rbac-consumption-readiness.typecheck.ts`
+   - 增加审核中心与线索池页面集合的 scoped read guard。
+   - 禁止页面 TSX 直接读取 `scope/scopedRead/reviewerScope/reviewerDataScope/dataScope/diagnostics/runtimeEnforced/gapMatrix/internalRoleMap`。
+   - 保持未来 `availableActions/disabledReason/dataScope/scopedRead/reviewerScope/reviewerDataScope` 只能进 adapter/view model/facade。
+2. `apps/admin-web/src/features/platform-pages/shared/admin-rbac-safe-copy.typecheck.ts`
+   - 增加审核中心与线索池用户可见文案/控件 guard，禁止 scoped read/data scope diagnostics 进入页面 copy 或控件判断。
+   - 保持用户可见禁用原因、空态和 403/degraded 错误只走安全中文 helper。
+3. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部更新为 scoped read consumption preflight 当前事实，控制在 5 条以内。
+
+行为保持点：
+
+1. 不新增权限码，不改 shared-kernel，不改 API/session DTO。
+2. 不改变审核中心、线索池、settings 的按钮可见/可用结果。
+3. 不消费真实 scoped read/data scope，不伪造禁用态或空态。
+4. API/session 字段稳定后，只能在 adapter/view model/facade 层接入。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source/typecheck guard 与文档，不改页面运行时代码、路由、样式、adapter 请求或构建配置。
+2. 无需重启服务；验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. API/session 仍需提供稳定 scoped read/data scope 业务字段、结构化权限结果和安全中文错误文案。
+2. 后续如 API 返回 `scopedRead/dataScope/reviewerScope/reviewerDataScope` 或等价字段，平台端只能在 adapter/view model/facade 层消费。
+3. 页面 TSX 继续禁止散写 diagnostics、gapMatrix、runtimeEnforced、statusCode/401/403、权限码、角色名、session 原文。
+
+Git 状态：本轮改动已验证，待提交，不 push。
 
 ## ADMIN-RBAC-ADAPTER-VIEW-MODEL-PREFLIGHT-01
 
