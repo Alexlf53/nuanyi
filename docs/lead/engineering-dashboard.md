@@ -29,10 +29,10 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | `ENTERPRISE-REINVITE-SMOKE-CONSUMPTION-01` 已合入本地 `main`；等待下一刀派工。 |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | `ADMIN-RBAC-PERMISSION-SOURCE-SMOKE-MATRIX-01` 已合入本地 `main`；等待下一刀派工。 |
-| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | `API-RBAC-REAL-PERMISSION-SOURCE-PREFLIGHT-01` 已合入本地 `main`；等待下一刀派工。 |
-| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | `MP-REINVITE-READINESS-COPY-GUARD-01` 已合入本地 `main`；等待下一刀派工。 |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | `ENTERPRISE-RBAC-DATA-SCOPE-PACK-01` 已合入本地 `main`；clean/idle，等待下一包派工。 |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | `ADMIN-RBAC-PRODUCTION-READINESS-PACK-01` 已合入本地 `main`；clean/idle，等待下一包派工。 |
+| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | `API-RBAC-PRODUCTION-SOURCE-PACK-01` 已合入本地 `main`；clean/idle，等待下一包派工。 |
+| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | `MP-WECHAT-MATERIAL-READINESS-PACK-01` 已合入本地 `main`；clean/idle，等待下一包派工。 |
 
 ## 3. 当前闭环状态
 
@@ -130,10 +130,10 @@
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小习 | `API-RBAC-REAL-SESSION-SOURCE-RUNTIME-01` | 已合入本地 `main`：真实 session source runtime seam 已落，仍非全量生产 RBAC；等待下一轮写事务/RBAC 生产化派工。 |
-| 小毛 | `ADMIN-MVP-MODULE-STATUS-MATRIX-01` | 已合入本地 `main`：平台模块完成度矩阵已落；等待下一轮线索动作真实写事务消费派工。 |
-| 小蒋 | `ENTERPRISE-APPLICATION-INTERVIEW-TRUTH-GATE-01` | 已合入本地 `main`：投递/面试 truth gate 与内部口径文案收口已落；等待下一轮企业动作真实消费派工。 |
-| 小邓 | `MP-MVP-MODULE-STATUS-MATRIX-01` | 已合入本地 `main`：小程序模块完成度矩阵已落；等待下一轮投递/面试动作生产 gate 派工。 |
+| 小习 | `API-RBAC-PRODUCTION-SOURCE-PACK-01` | 已合入本地 `main`：ProductionPolicySourcePort 与 policy source preflight 已落，默认仍 `productionReady=false`；等待下一包真实 managed config / runtime promotion 派工。 |
+| 小毛 | `ADMIN-RBAC-PRODUCTION-READINESS-PACK-01` | 已合入本地 `main`：平台 RBAC production readiness guard 与验收矩阵已落；等待下一包真实 action/data-scope facade smoke 派工。 |
+| 小蒋 | `ENTERPRISE-RBAC-DATA-SCOPE-PACK-01` | 已合入本地 `main`：企业端 data scope/action scope guard 与 action helper 矩阵已落；等待下一包真实 action result / session UX smoke 派工。 |
+| 小邓 | `MP-WECHAT-MATERIAL-READINESS-PACK-01` | 已合入本地 `main`：小程序微信登录/material provider readiness guard 已落；等待下一包真实 provider adapter seam 派工。 |
 
 2026-07-06 13:34 CST 当前派工准备：
 
@@ -145,6 +145,15 @@
 | 小邓 | `MP-APPLICATION-INTERVIEW-ACTION-PRODUCTION-GATE-01` | 投递 precheck/create、记录、面试接受/拒绝只消费候选人本人态普通业务响应；真实登录仍只替换 provider/adapter，不新增权限码，不把 fallback/dev header 当生产能力。 |
 
 当前纠偏口径：投递/面试已有切片、页面、adapter、read/write seam 和 guard，但不能称“模块完整完成”或“生产闭环已收口”。truth gate 本轮只钉事实和防误报，不扩业务状态、权限码或 DTO。
+
+2026-07-06 15:40 CST 下一包派工准备：
+
+| 负责人 | 下一任务包 | 验收点 |
+| --- | --- | --- |
+| 小习 | `API-RBAC-MANAGED-POLICY-SOURCE-PACK-01` | 从最新 `main` 新分支；在 `ProductionPolicySourcePort` 后补 managed/local config adapter contract、admin read promotion 最小 runtime evidence、结构化 503/403 错误；不得接真实密钥或外部服务，不得把 `productionReady` 改 true。 |
+| 小毛 | `ADMIN-RBAC-ACTION-DATASCOPE-SMOKE-PACK-01` | 从最新 `main` 新分支；平台审核中心/线索池补真实 action/dataScope view model smoke guard、settings logs/configs/risk 非生产文案 guard、验收矩阵；页面 TSX 不读 diagnostics/policySource/dataScope。 |
+| 小蒋 | `ENTERPRISE-ACTION-SESSION-UX-SMOKE-PACK-01` | 从最新 `main` 新分支；企业 applications/interviews/jobs 补 action result 刷新 smoke、无权限/会话过期安全中文 UX guard、settings 权限文案矩阵；不改 API 契约，不在页面推导权限。 |
+| 小邓 | `MP-WECHAT-MATERIAL-PROVIDER-SEAM-PACK-01` | 从最新 `main` 新分支；小程序补真实微信登录 provider adapter seam、材料上传/查看 provider seam source guard、认证/投递材料预览 smoke 矩阵；不接真实 OSS 密钥，不新增权限码。 |
 
 ## 5. 硬门禁
 
