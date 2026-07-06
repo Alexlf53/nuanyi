@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 审核中心动作按钮 RBAC readiness guard |
 | 当前任务 | ADMIN-RBAC-AUDIT-ACTIONS-READINESS-01 |
-| 任务状态 | 已完成 guard/docs，待验证与提交 |
+| 任务状态 | 已提交 `404c72f`，worktree clean，等待老梁合入 main |
 | 当前风险 | 后端真实 RBAC/data scope 未完成前，平台端只保留消费位和 source guard；不消费 `availableActions/disabledReason`、不伪造禁用、不新增权限码、不改 UI 行为 |
 
 ## ADMIN-RBAC-AUDIT-ACTIONS-READINESS-01
@@ -77,7 +77,7 @@ git diff --check
 2. 后续若 API 回填 `availableActions` / `disabledReason`，只能在 adapter/view model 层消费，再传给现有 action helper/policy。
 3. 页面 TSX 继续禁止散写角色名、权限码、session permissions、raw backend error。
 
-Git 状态：本轮改动已验证，待提交，不 push。
+Git 状态：分支 clean，已提交 `404c72f`，不 push，等待合入主线。
 
 ## ADMIN-RBAC-SETTINGS-ACCOUNTS-READINESS-01
 
