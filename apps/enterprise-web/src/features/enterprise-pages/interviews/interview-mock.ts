@@ -355,7 +355,9 @@ export function toInterviewRecord(detail: InterviewDetail): InterviewRecord {
     jobTitle: detail.jobTitle,
     method: detail.method,
     scheduledAt: detail.scheduledAt,
+    locationSummary: detail.locationLabel,
     status: detail.status,
+    latestActionSummary: detail.latestNote,
     owner: detail.owner,
     round: detail.round,
   };

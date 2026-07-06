@@ -35,7 +35,9 @@ export function fromEnterpriseInterviewListItemDto(dto: EnterpriseInterviewListI
     jobTitle: dto.job?.title ?? detail?.jobTitle ?? '未命名职位',
     method: normalizeInterviewMethod(dto.contactMethod ?? detail?.method),
     scheduledAt: formatInterviewDateTime(dto.scheduledAt ?? detail?.scheduledAt),
+    locationSummary: dto.addressOrLink ?? detail?.locationLabel ?? fieldGapPolicy.locationLabelFallback,
     status: dto.status,
+    latestActionSummary: resolveInterviewLatestActionSummary(dto.status, detail?.latestNote),
     owner: detail?.owner ?? fieldGapPolicy.ownerLabelFallback,
     round: detail?.round ?? fieldGapPolicy.roundLabelFallback,
   };
@@ -117,6 +119,15 @@ function fromInterviewStatusHistoryDto(history: InterviewStatusHistoryDto): Inte
 
 function buildInterviewHistoryContent(status: InterviewStatus): string {
   return `面试状态更新为${interviewStatusLabelMap[status]}。`;
+}
+
+function resolveInterviewLatestActionSummary(status: InterviewStatus, latestNote: string | undefined): string {
+  const normalizedLatestNote = latestNote?.trim();
+  if (normalizedLatestNote) {
+    return normalizedLatestNote;
+  }
+
+  return interviewStatusMeta[status].description;
 }
 
 function formatInterviewDateTime(value: string | undefined): string {

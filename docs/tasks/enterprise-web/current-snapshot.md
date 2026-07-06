@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端面试模块 foundation pack |
-| 待集成提交 | `ENTERPRISE-INTERVIEW-MODULE-FOUNDATION-PACK-01` 当前分支提交待老梁合入 |
-| 服务门禁补充 | 本轮只改 source guard/docs，不改 UI runtime 分支、路由、adapter 请求或样式；无需重启当前 worktree 服务 |
+| 当前主线 | 企业端面试运营字段 seam pack |
+| 待集成提交 | `ENTERPRISE-INTERVIEW-OPERATIONS-SEAM-PACK-02` 当前分支提交待老梁合入 |
+| 服务门禁补充 | 本轮改企业端 `/interviews` 列表 view model/列配置和 source guard/docs；需按 handoff 协议探活 `/interviews` |
 
 ## 2. 硬规则
 
@@ -45,6 +45,8 @@
 17. interview module foundation：`/interviews` 已有列表、筛选、汇总卡、日程、详情抽屉、状态历史、adapter/API/dev fixture seam 和 action helper；本轮只补 guard/docs，不新增状态、DTO、权限码或页面 mock。
 18. 面试动作边界：取消、转待面试、完成、通过、暂未通过、再次邀约只能通过 `executeEnterpriseInterviewAction(...)` 返回的 `actionExecuted/safeMessage/disabledReason/refreshNeeded/canXxx/auditEvidenceSummary` 等安全 view model；失败不得 success，不得假刷新。
 19. 改期和更细结果记录当前仍是后续 API/session/写事务契约缺口；不得在页面硬编码新状态机、散落 mock、直连 API，或把面试模块描述成完整生产闭环。
+20. interview operations seam：`/interviews` 列表运营字段新增端内 view model `locationSummary/latestActionSummary`，由 mapper/mock 填充，页面只消费稳定字段，不新增 shared-kernel DTO/状态。
+21. 面试动作扩展 guard：取消、确认/待面试、完成、通过、暂未通过、再次邀约继续由 action helper 输出安全 result；改期/结果记录仍是契约缺口，不硬造按钮、表单或闭环。
 
 ## 4. 字段字典口径
 
@@ -78,6 +80,8 @@
 14. 面试模块 foundation：`/interviews` 页面/详情壳复用现有 adapter/facade seam；PRD 所列面试列表、详情、取消、完成、再次邀约等入口已有页面/动作消费位，但改期、完整邀约表单和更细结果记录仍是后续契约缺口。
 15. 面试 action guard：取消、待面试、完成、通过、暂未通过、再次邀约只在 action helper 消费真实 API result 并返回 `actionExecuted: true` 后 success + refresh；readiness、未启用、disabledReason 和安全错误只展示安全中文。
 16. 真相口径：企业端面试模块当前是页面/adapter/action helper/read-write seam 和 guard，不代表投递/面试完整生产闭环，也不代表生产 RBAC 全量完成。
+17. 面试运营字段：`/interviews` 列表展示候选人、岗位、面试时间、方式、地点/链接摘要、状态、最近动作；字段由 adapter/mapper/dev fixture 层归一化，不在页面散落 mock 或直连 API。
+18. 服务判断：本轮触碰 `/interviews` 运行时列配置和 view model，完成前需记录当前 worktree `/interviews` HTTP 探活；若启动受限，需在 handoff 写清失败原因。
 
 ## 7. 恢复阅读顺序
 

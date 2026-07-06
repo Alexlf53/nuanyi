@@ -39,6 +39,9 @@ const files = {
   interviewActionRow: 'src/features/enterprise-pages/interviews/interview-action-row.tsx',
   interviewActions: 'src/features/enterprise-pages/interviews/interview-actions.ts',
   interviewContract: 'src/features/enterprise-pages/interviews/interview-contract.ts',
+  interviewManagementAdapter: 'src/features/enterprise-pages/interviews/interview-management-adapter.ts',
+  interviewMapper: 'src/features/enterprise-pages/interviews/interview-mapper.ts',
+  interviewMock: 'src/features/enterprise-pages/interviews/interview-mock.ts',
   interviewPolicy: 'src/features/enterprise-pages/interviews/interview-policy.ts',
   accountsBoard: 'src/features/enterprise-pages/accounts-management-board.tsx',
   rolesBoard: 'src/features/enterprise-pages/roles-management-board.tsx',
@@ -1433,6 +1436,58 @@ const interviewModuleFoundationContracts = [
   },
 ];
 
+const interviewOperationsSeamContracts = [
+  {
+    area: 'interview operations list view model owns enterprise operation fields',
+    content: source.interviewContract + source.interviewMapper + source.interviewsConfig + source.interviewMock,
+    owner: 'interviews contract/mapper/config/mock files',
+    tokens: [
+      'locationSummary: string',
+      'latestActionSummary: string',
+      'locationSummary: dto.addressOrLink ?? detail?.locationLabel ?? fieldGapPolicy.locationLabelFallback',
+      'latestActionSummary: resolveInterviewLatestActionSummary(dto.status, detail?.latestNote)',
+      'detail.locationLabel',
+      'detail.latestNote',
+      "dataIndex: 'locationSummary'",
+      "dataIndex: 'latestActionSummary'",
+    ],
+  },
+  {
+    area: 'interview operations page consumes adapter view model only',
+    content: source.interviewsBoard + source.interviewsConfig + source.interviewManagementAdapter + source.interviewActionRow,
+    owner: 'interviews board/config/adapter/action row files',
+    tokens: [
+      'listInterviewRecords(interviewInitialQuery, sessionContext)',
+      'getInterviewDetail(interviewId, sessionContext)',
+      'createInterviewColumns',
+      'InterviewActionRow',
+      'getInterviewActionDescriptors(row.status)',
+      'resolveEnterpriseInterviewActionPermission(action)',
+    ],
+  },
+  {
+    area: 'interview operations safe action result covers readiness and refresh',
+    content: source.interviewContract + source.interviewActions + source.interviewsBoard + source.interviewPolicy,
+    owner: 'interviews contract/action/page/policy files',
+    tokens: [
+      'safeMessage?: string',
+      'refreshNeeded?: boolean',
+      'auditEvidenceSummary?: string',
+      'cancel_invitation',
+      'mark_pending_interview',
+      'mark_completed',
+      'mark_passed',
+      'mark_not_passed',
+      'reinvite',
+      'actionExecuted: true',
+      'actionExecuted: false',
+      'messageApi.success(feedback.message)',
+      'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
+      'toReadableEnterpriseInterviewActionError(error.message)',
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -1667,6 +1722,10 @@ for (const contract of runtimeEnforcementReadinessContracts) {
 }
 
 for (const contract of interviewModuleFoundationContracts) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of interviewOperationsSeamContracts) {
   requireTokensInContent(contract);
 }
 

@@ -19,7 +19,9 @@ export interface InterviewRecord {
   jobTitle: string;
   method: InterviewMethod;
   scheduledAt: string;
+  locationSummary: string;
   status: InterviewStatus;
+  latestActionSummary: string;
   owner: string;
   round: string;
 }

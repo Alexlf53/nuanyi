@@ -110,6 +110,7 @@ export function createInterviewColumns(input: {
       ),
     },
     { title: '面试职位', dataIndex: 'jobTitle', key: 'jobTitle', width: 156 },
+    { title: '地点/链接', dataIndex: 'locationSummary', key: 'locationSummary', width: 188 },
     {
       title: '方式',
       dataIndex: 'method',
@@ -128,6 +129,15 @@ export function createInterviewColumns(input: {
       key: 'status',
       width: 150,
       render: (status: InterviewRecord['status']) => <InterviewStatusPanel status={status} variant="compact" />,
+    },
+    {
+      title: '最近动作',
+      dataIndex: 'latestActionSummary',
+      key: 'latestActionSummary',
+      width: 220,
+      render: (latestActionSummary: string) => (
+        <Typography.Text type="secondary">{latestActionSummary}</Typography.Text>
+      ),
     },
     { title: '负责人', dataIndex: 'owner', key: 'owner', width: 132 },
     {
