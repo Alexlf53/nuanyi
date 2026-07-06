@@ -16,16 +16,19 @@ import {
   AUDIT_LOG_WRITER_DIAGNOSTIC,
   AuditLogWriterDiagnostic,
   createAuditLogWriterDiagnostic,
+  evaluateAuditLogActionCoverageGuard,
 } from './modules/foundation/audit-log/audit-log-writer';
 import {
   DATA_SCOPE_RUNTIME_EVIDENCE_DIAGNOSTIC,
   DataScopeRuntimeEvidenceDiagnostic,
   createDataScopeRuntimeEvidenceDiagnostic,
+  evaluateDataScopeRoutePromotionGuard,
 } from './modules/foundation/auth/data-scope-runtime-evidence';
 import {
   PRODUCTION_POLICY_SOURCE_DIAGNOSTIC,
   ProductionPolicySourceDiagnostic,
   createProductionPolicySourceDiagnostic,
+  evaluateProductionPolicyPromotionGuard,
 } from './modules/foundation/auth/production-policy-source';
 import {
   SESSION_SOURCE_DIAGNOSTIC,
@@ -367,7 +370,9 @@ export function createRbacRoutePermissionMetadataDiagnostic(
   const runtimeEnforcedTotal = Object.values(runtimeEnforcedBySurface).reduce((sum, count) => sum + count, 0);
   const policySourceEvidenceCount = policySource.configured ? 1 : 0;
   const realPermissionSourceBlockerCount = policySource.configured ? 0 : 1;
-  const managedPolicyConfigEvidenceCount = policySource.managedConfigEvidence ? 1 : 0;
+  const policyPromotionGuard = evaluateProductionPolicyPromotionGuard(policySource);
+  const dataScopePromotionGuard = evaluateDataScopeRoutePromotionGuard(dataScopeEvidence);
+  const auditLogCoverageGuard = evaluateAuditLogActionCoverageGuard(auditLogWriter);
   const adminReadEnforcementCandidateCount = metadataItems.filter((metadata) =>
     metadata.surface === 'admin' &&
     metadata.action === 'read' &&
@@ -437,22 +442,18 @@ export function createRbacRoutePermissionMetadataDiagnostic(
       promotionChecklist: {
         productionReady: false,
         requiredEvidenceCounts: {
-          managedPolicyConfig: 1,
-          externalPermissionBackend: 1,
+          ...policyPromotionGuard.requiredEvidenceCounts,
           promotionGuard: 1,
           safeDiagnostics: 1,
         },
         satisfiedEvidenceCounts: {
-          managedPolicyConfig: managedPolicyConfigEvidenceCount,
-          externalPermissionBackend: 0,
+          ...policyPromotionGuard.satisfiedEvidenceCounts,
           promotionGuard: 1,
           safeDiagnostics: 1,
         },
-        blockerCounts: {
-          realPermissionBackend: 1,
-        },
+        blockerCounts: policyPromotionGuard.blockerCounts,
         localEvidenceOnly: policySource.configured,
-        reason: 'local or managed-local policy evidence is contract-only; production promotion still requires a real permission backend/config source',
+        reason: policyPromotionGuard.reason,
       },
       reason: policySource.reason,
     },
@@ -465,26 +466,10 @@ export function createRbacRoutePermissionMetadataDiagnostic(
       exposesSessionRaw: false,
       promotionChecklist: {
         productionReady: false,
-        requiredEvidenceCounts: {
-          routeLevelRuntimeEnforcement: 1,
-          platformReviewerScope: 1,
-          enterpriseCompanyScope: 1,
-          candidateSelfScope: 1,
-          paginatedScopedQuery: 1,
-          detailScopedQuery: 1,
-          writeActionScopeConsistency: 1,
-        },
-        satisfiedEvidenceCounts: {
-          routeLevelRuntimeEnforcement: 0,
-          platformReviewerScope: dataScopeEvidence.satisfiedEvidenceCounts.reviewerDataScope,
-          enterpriseCompanyScope: dataScopeEvidence.satisfiedEvidenceCounts.enterpriseCompanyScope,
-          candidateSelfScope: 0,
-          paginatedScopedQuery: dataScopeEvidence.satisfiedEvidenceCounts.scopedReadQuery,
-          detailScopedQuery: dataScopeEvidence.satisfiedEvidenceCounts.scopedReadQuery,
-          writeActionScopeConsistency: 0,
-        },
-        blockerCounts: dataScopeEvidence.blockerCounts,
-        reason: 'promotion requires route-level enforcement plus platform, enterprise, candidate, pagination, detail, and write action scope consistency',
+        requiredEvidenceCounts: dataScopePromotionGuard.requiredEvidenceCounts,
+        satisfiedEvidenceCounts: dataScopePromotionGuard.satisfiedEvidenceCounts,
+        blockerCounts: dataScopePromotionGuard.blockerCounts,
+        reason: dataScopePromotionGuard.reason,
       },
       reason: dataScopeEvidence.reason,
     },
@@ -499,23 +484,15 @@ export function createRbacRoutePermissionMetadataDiagnostic(
       promotionChecklist: {
         productionReady: false,
         requiredEvidenceCounts: {
-          productionWriter: 1,
-          auditReviewActions: auditLogWriter.requiredEvidenceCounts.auditReviewActions,
-          materialViewActions: auditLogWriter.requiredEvidenceCounts.materialViewActions,
-          leadWriteActions: auditLogWriter.requiredEvidenceCounts.leadWriteActions,
-          enterpriseApplicationInterviewActions: auditLogWriter.requiredEvidenceCounts.enterpriseApplicationInterviewActions,
+          ...auditLogCoverageGuard.requiredEvidenceCounts,
           structuredErrorShape: 1,
         },
         satisfiedEvidenceCounts: {
-          productionWriter: Number(auditLogWriter.configured),
-          auditReviewActions: auditLogWriter.satisfiedEvidenceCounts.auditReviewActions,
-          materialViewActions: auditLogWriter.satisfiedEvidenceCounts.materialViewActions,
-          leadWriteActions: auditLogWriter.satisfiedEvidenceCounts.leadWriteActions,
-          enterpriseApplicationInterviewActions: auditLogWriter.satisfiedEvidenceCounts.enterpriseApplicationInterviewActions,
+          ...auditLogCoverageGuard.satisfiedEvidenceCounts,
           structuredErrorShape: 1,
         },
-        blockerCounts: auditLogWriter.blockerCounts,
-        reason: 'promotion requires a configured foundation audit-log production writer with stable structured errors and action coverage',
+        blockerCounts: auditLogCoverageGuard.blockerCounts,
+        reason: auditLogCoverageGuard.reason,
       },
       reason: auditLogWriter.reason,
     },

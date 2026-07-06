@@ -396,6 +396,8 @@ function runSourceBoundaryGuard() {
       appDiagnosticsSource.includes('dataScopeEnforcementPreflight') &&
       appDiagnosticsSource.includes('auditLogPreflight') &&
       appDiagnosticsSource.includes('promotionChecklist') &&
+      productionPolicySource.includes('externalBackendEvidence') &&
+      productionPolicySource.includes('evaluateProductionPolicyPromotionGuard') &&
       appDiagnosticsSource.includes('realPermissionBackend') &&
       appDiagnosticsSource.includes('routeLevelRuntimeEnforcement') &&
       appDiagnosticsSource.includes('candidateSelfScope') &&
@@ -411,10 +413,12 @@ function runSourceBoundaryGuard() {
       appDiagnosticsSource.includes('foundationAuditLog') &&
       dataScopeRuntimeEvidenceSource.includes('DataScopeRuntimeEvidencePort') &&
       dataScopeRuntimeEvidenceSource.includes('LocalDataScopeRuntimeEvidence') &&
+      dataScopeRuntimeEvidenceSource.includes('evaluateDataScopeRoutePromotionGuard') &&
       dataScopeRuntimeEvidenceSource.includes('enterpriseCompanyScope') &&
       dataScopeRuntimeEvidenceSource.includes('completeDataScopeEnforcement') &&
       auditLogWriterSource.includes('AuditLogWriterPort') &&
       auditLogWriterSource.includes('UnconfiguredAuditLogWriter') &&
+      auditLogWriterSource.includes('evaluateAuditLogActionCoverageGuard') &&
       auditLogWriterSource.includes('auditReviewActions') &&
       auditLogWriterSource.includes('materialViewActions') &&
       auditLogWriterSource.includes('leadWriteActions') &&

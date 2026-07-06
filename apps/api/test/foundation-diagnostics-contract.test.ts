@@ -8,6 +8,7 @@ import {
 import { HealthController } from '../src/modules/foundation/health/health.controller';
 import {
   createAuditLogWriterDiagnostic,
+  evaluateAuditLogActionCoverageGuard,
   UnconfiguredAuditLogWriter,
 } from '../src/modules/foundation/audit-log/audit-log-writer';
 import {
@@ -25,11 +26,13 @@ import {
 import { createMaterialAccessDiagnostic } from '../src/modules/foundation/files/material-access';
 import {
   createDataScopeRuntimeEvidenceDiagnostic,
+  evaluateDataScopeRoutePromotionGuard,
   LocalDataScopeRuntimeEvidence,
 } from '../src/modules/foundation/auth/data-scope-runtime-evidence';
 import {
   createProductionPolicySource,
   createProductionPolicySourceDiagnostic,
+  evaluateProductionPolicyPromotionGuard,
   LocalTestProductionPolicySource,
   ManagedLocalProductionPolicySource,
   PRODUCTION_POLICY_SOURCE_MODE_ENV,
@@ -532,7 +535,7 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
         realPermissionBackend: 1,
       },
       localEvidenceOnly: false,
-      reason: 'local or managed-local policy evidence is contract-only; production promotion still requires a real permission backend/config source',
+      reason: 'runtime promotion requires managed policy config and external permission backend evidence; local config evidence is not production evidence',
     },
     reason: 'production RBAC policy/config source is not configured yet',
   });
@@ -580,7 +583,7 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
       blockerCounts: {
         completeDataScopeEnforcement: 1,
       },
-      reason: 'promotion requires route-level enforcement plus platform, enterprise, candidate, pagination, detail, and write action scope consistency',
+      reason: 'route promotion requires candidate self scope, platform reviewer scope, enterprise company scope, scoped list/detail queries, and write action scope consistency',
     },
     reason: 'reviewer, lead action, and enterprise company scope seams have runtime evidence; complete production data scope enforcement still needs real scope sources and promotion guards',
   });
@@ -625,7 +628,7 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
       blockerCounts: {
         foundationAuditLog: 1,
       },
-      reason: 'promotion requires a configured foundation audit-log production writer with stable structured errors and action coverage',
+      reason: 'runtime promotion requires a configured audit-log writer and coverage for review, material view, lead write, and enterprise application/interview actions',
     },
     reason: 'foundation audit-log production writer is not configured; diagnostics expose only readiness counts',
   });
@@ -757,6 +760,7 @@ function runProductionPolicySourceContract() {
     source: 'unconfigured',
     contractEvidence: false,
     managedConfigEvidence: false,
+    externalBackendEvidence: false,
     productionReady: false,
     exposesPermissionCodes: false,
     exposesRoleMappings: false,
@@ -786,6 +790,7 @@ function runProductionPolicySourceContract() {
     source: 'local_test_config',
     contractEvidence: true,
     managedConfigEvidence: false,
+    externalBackendEvidence: false,
     productionReady: false,
     exposesPermissionCodes: false,
     exposesRoleMappings: false,
@@ -799,6 +804,7 @@ function runProductionPolicySourceContract() {
     source: 'managed_local_config',
     contractEvidence: true,
     managedConfigEvidence: true,
+    externalBackendEvidence: false,
     productionReady: false,
     exposesPermissionCodes: false,
     exposesRoleMappings: false,
@@ -815,6 +821,21 @@ function runProductionPolicySourceContract() {
     createProductionPolicySource({ [PRODUCTION_POLICY_SOURCE_MODE_ENV]: 'managed_local_config' }).getDiagnostic().managedConfigEvidence,
     true,
   );
+  assert.deepEqual(evaluateProductionPolicyPromotionGuard(managedLocal.getDiagnostic()), {
+    canPromote: false,
+    requiredEvidenceCounts: {
+      managedPolicyConfig: 1,
+      externalPermissionBackend: 1,
+    },
+    satisfiedEvidenceCounts: {
+      managedPolicyConfig: 1,
+      externalPermissionBackend: 0,
+    },
+    blockerCounts: {
+      realPermissionBackend: 1,
+    },
+    reason: 'runtime promotion requires managed policy config and external permission backend evidence; local config evidence is not production evidence',
+  });
 }
 
 async function runAuditLogWriterContract() {
@@ -847,6 +868,27 @@ async function runAuditLogWriterContract() {
     degraded: true,
     reason: 'foundation audit-log production writer is not configured',
   });
+  assert.deepEqual(evaluateAuditLogActionCoverageGuard(writer.getDiagnostic()), {
+    canPromote: false,
+    requiredEvidenceCounts: {
+      productionWriter: 1,
+      auditReviewActions: 1,
+      materialViewActions: 1,
+      leadWriteActions: 1,
+      enterpriseApplicationInterviewActions: 1,
+    },
+    satisfiedEvidenceCounts: {
+      productionWriter: 0,
+      auditReviewActions: 0,
+      materialViewActions: 0,
+      leadWriteActions: 0,
+      enterpriseApplicationInterviewActions: 0,
+    },
+    blockerCounts: {
+      foundationAuditLog: 1,
+    },
+    reason: 'runtime promotion requires a configured audit-log writer and coverage for review, material view, lead write, and enterprise application/interview actions',
+  });
 }
 
 function runDataScopeRuntimeEvidenceContract() {
@@ -873,6 +915,31 @@ function runDataScopeRuntimeEvidenceContract() {
     exposesRouteKeys: false,
     exposesSessionRaw: false,
     reason: 'reviewer, lead action, and enterprise company scope seams have runtime evidence; complete production data scope enforcement still needs real scope sources and promotion guards',
+  });
+  assert.deepEqual(evaluateDataScopeRoutePromotionGuard(evidence.getDiagnostic()), {
+    canPromote: false,
+    requiredEvidenceCounts: {
+      routeLevelRuntimeEnforcement: 1,
+      platformReviewerScope: 1,
+      enterpriseCompanyScope: 1,
+      candidateSelfScope: 1,
+      paginatedScopedQuery: 1,
+      detailScopedQuery: 1,
+      writeActionScopeConsistency: 1,
+    },
+    satisfiedEvidenceCounts: {
+      routeLevelRuntimeEnforcement: 0,
+      platformReviewerScope: 1,
+      enterpriseCompanyScope: 1,
+      candidateSelfScope: 0,
+      paginatedScopedQuery: 1,
+      detailScopedQuery: 1,
+      writeActionScopeConsistency: 0,
+    },
+    blockerCounts: {
+      completeDataScopeEnforcement: 1,
+    },
+    reason: 'route promotion requires candidate self scope, platform reviewer scope, enterprise company scope, scoped list/detail queries, and write action scope consistency',
   });
 }
 
