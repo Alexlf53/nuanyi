@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 18:28 CST
+更新日期：2026-07-06 19:06 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,76 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | RBAC real consumption readiness pack |
-| 当前任务 | ADMIN-RBAC-REAL-CONSUMPTION-PACK-01 |
-| 任务状态 | ADMIN-RBAC-REAL-CONSUMPTION-PACK-01 已完成；guard/docs `5776c62` 已提交，worktree clean |
-| 当前风险 | 正式 RBAC/action result/dataScope/foundation audit-log 尚未接完；本轮只补 real action result/audit evidence seam 与 source guard，不接真实权限后端、不伪造生产审计日志；settings logs/configs/risk 仍非生产能力 |
+| 当前主线 | RBAC real consumption smoke pack |
+| 当前任务 | ADMIN-RBAC-REAL-CONSUMPTION-SMOKE-PACK-02 |
+| 任务状态 | ADMIN-RBAC-REAL-CONSUMPTION-SMOKE-PACK-02 已完成；guard/docs `eea0a6e` 已提交，worktree clean |
+| 当前风险 | 正式 RBAC/action result/dataScope/foundation audit-log 尚未接完；本轮只补 real action result runtime smoke guard，不接真实权限后端、不伪造生产审计日志；settings logs/configs/risk 仍非生产能力 |
+
+## ADMIN-RBAC-REAL-CONSUMPTION-SMOKE-PACK-02
+
+任务：平台端 RBAC real consumption smoke pack。本轮只改 `apps/admin-web` source/typecheck guard 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不接真实权限后端，不伪造生产审计日志，不把 readiness 写成 production ready。
+
+本包盘点：
+
+1. real action result runtime smoke matrix
+   - `/audit/company-onboarding` approve/reject/material/log runtime 继续走现有 hook/API/policy；成功刷新仍由 adapter result 后的 `refreshRows` 驱动，失败只走安全中文错误。
+   - `/audit/job-postings` approve/reject/log runtime 继续走 `jobAuditApi`；成功刷新 rows/counts，失败不暴露 raw backend。
+   - `/audit/disability-certifications` approve/reject/material/log runtime 继续走真实 adapter、review action state、受控材料入口和安全错误；缺省 action result 不伪造成功、不触发假 refresh。
+   - `/leads` assign/follow/complete/detail refresh/follow records 继续只消费 adapter action result、`refreshAfterAction`、安全中文错误和详情 view model。
+2. audit evidence summary safe rendering boundary
+   - `auditEvidenceSummary` 只是未来安全摘要消费位，不能当 foundation audit-log 生产查询。
+   - `/settings/logs`、审核日志、线索 `operationLogs` 和详情日志只能展示安全摘要或占位说明，不承载业务判断。
+   - `operationLogs` 仍标明等待真实 API/foundation audit-log，不是生产审计日志查询闭环。
+3. RBAC progress truth guard
+   - 当前平台端只具备消费位和安全边界，不具备真实 RBAC/action result/dataScope/audit-log 生产闭环。
+   - 页面 TSX 不得直接读 `diagnostics/policySource/dataScope/reviewerScope/runtimeEnforced/productionReady/statusCode/raw backend`，未来稳定字段只进 adapter/facade/view model。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-rbac-real-consumption-smoke-pack.typecheck.ts`
+   - 新增 real action result runtime smoke guard，覆盖三审核页、线索池 action result、刷新/失败态、日志和材料查看边界。
+   - 复核缺省 real action result 不制造 `actionExecuted/refreshNeeded/auditEvidenceSummary`，失败态不得伪造成成功或假 refresh。
+   - 复核 settings/logs/configs/risk 不得宣称 production RBAC、生产审计日志、生产配置中心或风控闭环。
+2. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部切换为本轮 real consumption smoke 当前事实。
+3. `docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要改成本轮当前状态，并记录验证、服务和风险。
+
+行为保持点：
+
+1. 不新增权限码、DTO、状态或 shared-kernel 契约。
+2. 不接真实 permission backend/config source、data scope enforcement、API action result 或 foundation audit-log writer。
+3. 不改变审核中心、线索池、settings、risk 的 UI、路由、adapter 请求、按钮可见/可用或错误文案。
+4. 未来真实 action result/RBAC/dataScope/auditEvidence 字段只进 adapter/facade/view model，不进页面 TSX。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：已通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只补 source/typecheck guard 与文档，不改页面运行时代码调用、路由、样式、adapter 请求或构建配置。
+2. 无需重启服务；最终验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. API health 200 但 RBAC 仍 `productionReady=false`、`runtimeEnforced=4/64`、`registryOnly=60`；真实 permission backend/config source 仍待 API。
+2. 完整 data scope enforcement 与 foundation audit-log production writer 未完成；`auditEvidenceSummary` 只是未来安全摘要消费位。
+3. `/settings/logs`、`/settings/configs`、`/risk` 仍是骨架/占位或 readiness，不能当生产能力验收。
+
+Git 状态：guard/docs `eea0a6e` 已提交；worktree clean，不 push。
 
 ## ADMIN-RBAC-REAL-CONSUMPTION-PACK-01
 
