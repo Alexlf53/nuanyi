@@ -38,6 +38,7 @@ const files = {
   interviewApiClient: 'src/features/enterprise-pages/interviews/interview-api-client.ts',
   interviewActionRow: 'src/features/enterprise-pages/interviews/interview-action-row.tsx',
   interviewActions: 'src/features/enterprise-pages/interviews/interview-actions.ts',
+  interviewContract: 'src/features/enterprise-pages/interviews/interview-contract.ts',
   interviewPolicy: 'src/features/enterprise-pages/interviews/interview-policy.ts',
   accountsBoard: 'src/features/enterprise-pages/accounts-management-board.tsx',
   rolesBoard: 'src/features/enterprise-pages/roles-management-board.tsx',
@@ -899,6 +900,8 @@ const dataScopeAuditUxPackContracts = [
     owner: 'jobs/applications/interviews/settings data-scope UX seam files',
     tokens: [
       'interface EnterpriseActionPermissionReadinessInput',
+      'actionScope?: unknown',
+      'auditEvidence?: unknown',
       'permissions?: readonly unknown[]',
       'dataScope?: unknown',
       'resolveEnterpriseJobActionPermission({ job, action }).enabled',
@@ -908,6 +911,25 @@ const dataScopeAuditUxPackContracts = [
       'disabledReason',
       'actionExecuted: true',
       'actionExecuted: false',
+    ],
+  },
+  {
+    area: 'application and interview action audit evidence view-model seam',
+    content:
+      source.deliveryContract
+      + source.interviewContract
+      + source.interviewActions
+      + source.interviewsBoard
+      + source.applicationsBoard,
+    owner: 'applications/interviews action contract and page files',
+    tokens: [
+      'safeMessage?: string',
+      'auditEvidence?: unknown',
+      'messageApi.success(feedback.message)',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+      'await loadDeliveries(submittedFilters)',
+      'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
     ],
   },
   {
@@ -978,8 +1000,10 @@ const forbiddenUserFacingEngineeringTerms = [
   'reviewerScope',
   'reviewerDataScope',
   'policySource',
+  'actionScope',
   'auditLog',
   'auditTrail',
+  'auditEvidence',
   'operationLog',
 ];
 
@@ -1311,6 +1335,7 @@ for (const [name, content] of [
     /\bgapMatrix\b/,
     /\bruntimeEnforced\b/,
     /\bpolicySource\b/,
+    /\bactionScope\b/,
     /\brealPermissionSource\b/,
     /\bblockerCounts\b/,
     /\bstatusCode\b/,
@@ -1321,8 +1346,10 @@ for (const [name, content] of [
     /session\??\.dataScope/,
     /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission)\??\.dataScope/,
     /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission|session)\??\.policySource\b/,
+    /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission)\??\.actionScope\b/,
     /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission)\??\.auditLog\b/,
     /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission)\??\.auditTrail\b/,
+    /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission)\??\.auditEvidence\b/,
     /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission)\??\.operationLog\b/,
     /\bscopedRead\b/,
     /\breviewerScope\b/,

@@ -48,7 +48,9 @@ export interface InterviewActionFeedback {
   actionKey: ExecutableInterviewActionKey;
   ok: boolean;
   message: string;
+  safeMessage?: string;
   actionExecuted: boolean;
+  auditEvidence?: unknown;
   nextInterviewId?: string;
   interviewStatus?: InterviewStatus;
 }

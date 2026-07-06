@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 RBAC data scope / audit UX readiness pack |
-| 待集成提交 | `ENTERPRISE-RBAC-DATASCOPE-AUDIT-UX-PACK-01` 当前分支提交待老梁合入 |
-| 服务门禁补充 | 本轮只改 source guard/docs，不改 runtime；无需重启当前 worktree 服务 |
+| 当前主线 | 企业端 RBAC action audit view-model seams |
+| 待集成提交 | `ENTERPRISE-RBAC-ACTION-AUDIT-VIEWMODEL-SEAMS-01` 当前分支提交待老梁合入 |
+| 服务门禁补充 | 本轮只改 type-only seam、source guard/docs，不改 UI/runtime 分支；无需重启当前 worktree 服务 |
 
 ## 2. 硬规则
 
@@ -33,7 +33,8 @@
 5. 邀约之后的待确认、已接受、已拒绝、已取消、已超时、待面试、已完成、面试通过、暂未通过属于面试状态，不混进 `applications.status`。
 6. 合适/不合适/邀约、再次邀约、取消、转待面试、完成、通过/暂未通过只有在 action helper 消费真实 API result 并返回 `actionExecuted: true` 时才能展示成功提示；准备态、未启用、disabledReason、pending 只能提示，不得伪成功。
 7. 成功提示后必须刷新列表/详情；刷新失败只能展示安全中文提示，不允许“写成功但页面旧数据装作成功”。
-8. 真实 data scope、policy source、audit-log、session/RBAC 字段只能进入 adapter/facade/action helper/view model，不进页面散判断。
+8. 真实 data scope、action scope、policy source、audit-log、session/RBAC 字段只能进入 adapter/facade/action helper/view model，不进页面散判断。
+9. `safeMessage/actionExecuted/canXxx/disabledReason/auditEvidence` 等稳定字段只能作为 helper/facade/view model 输出；当前不返回假 audit evidence。
 
 ## 4. 字段字典口径
 
@@ -56,11 +57,12 @@
 3. `/interviews`：再次邀约、取消、待面试、完成、通过、暂未通过只消费 policy/action row/action helper 的 `disabledReason/actionExecuted/safeMessage`；不得直读 reviewer scope、状态码或原始后端错误。
 4. `/settings/accounts`、`/settings/roles`：正常业务“权限/角色/数据范围”展示保留；settings 操作继续走 `resolveEnterpriseSettingsActionPermission` no-op seam，仍是业务骨架/readiness，不代表生产 RBAC 全量完成。
 5. 安全 UX：页面不得直接判断或展示 `401/403/statusCode/session.permissions/permissions/roles/policySource/dataScope/raw backend`；无权限、会话过期、失败态继续经 adapter/facade/action helper 输出安全中文。
-6. audit-log readiness：职位动作、投递动作、面试动作、再次邀约动作当前只记录审计需求边界，不展示生产审计完成态；未来 `auditLog/auditTrail/operationLog` 只能经 adapter/facade 安全展示。
+6. audit-log readiness：职位动作、投递动作、面试动作、再次邀约动作当前只记录审计需求边界，不展示生产审计完成态；未来 `auditLog/auditTrail/operationLog/auditEvidence` 只能经 adapter/facade/action helper 安全展示。
 7. 误导口径：不得展示“生产 RBAC 已全量启用 / 权限源已完成 / 数据范围已完成 / 生产审计已完成 / 面试投递闭环完成”等完成态表述。
 8. action helper/facade 矩阵：已有 jobs action seam、applications 写动作 helper、interviews 写动作 helper、settings no-op facade；真实 session permissions、policy source、data scope/action scope、audit-log 后端策略仍只是 readiness/guard。
-9. 真相口径：企业端 `/applications`、`/interviews` 仍是切片、页面、adapter、read/write seam 和 guard，不声明完整生产闭环，不展示或驱动平台线索池状态。
-10. 服务判断：本轮只改 source guard/docs，不改 runtime、路由、状态机、payload、adapter 请求或构建配置；无需重启当前 worktree 服务。
+9. settings 口径：`/settings/accounts`、`/settings/roles` 仍是业务骨架/readiness，正常业务“权限/角色/数据范围”展示保留，不代表生产 RBAC 全量完成。
+10. 真相口径：企业端 `/applications`、`/interviews` 仍是切片、页面、adapter、read/write seam 和 guard，不声明完整生产闭环，不展示或驱动平台线索池状态。
+11. 服务判断：本轮只改 type-only seam、source guard/docs，不改 UI runtime 分支、路由、状态机、payload、adapter 请求或构建配置；无需重启当前 worktree 服务。
 
 ## 7. 恢复阅读顺序
 
