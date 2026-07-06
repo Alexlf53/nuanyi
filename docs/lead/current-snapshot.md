@@ -17,7 +17,7 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前本地 `main` 已合入 2026-07-06 16:56 CST API/平台/企业/小程序 runtime smoke 批次，最新业务合入为 `3ea8369 merge: api rbac runtime promotion guards`、`169f981 merge: admin rbac runtime action smoke`、`e89be50 merge: enterprise rbac runtime action smoke`、`56bd7e4 merge: mp material session runtime smoke`；当前 `main...origin/main [ahead 130]`，未 push，组长文档同步提交后 ahead 会继续增加。
+3. 当前本地 `main` 已由临时组长线程接管并合入 2026-07-06 17:13 CST API/平台/企业/小程序 production readiness delta 批次，最新业务合入为 `f140dde merge: api rbac production readiness deltas`、`cdd0648 merge: admin rbac production readiness deltas`、`8f6ac03 merge: enterprise rbac production readiness deltas`、`2a288a6 merge: mp wechat material production readiness deltas`；当前 `main...origin/main [ahead 140]`，未 push，组长文档同步提交后 ahead 会继续增加。原组长长线程 `019f3117-5de5-7ba0-ac11-f4358bb38e36` 已再次卡在 `active/inProgress`，后续临时由当前排障线程直接巡查/合并/派工，避免继续创建长跑组长线程。
 4. 残疾人认证 MVP 真实链路已收口并推送：
    - API：`2045176 merge: api disability certification closeout`，已补小程序 current/resubmit、`canResubmit/resubmitMessage`、材料受控访问 dev safe URL provider、upload preparation 与 dev upload endpoint。
    - 小程序：`0e4ad92 merge: mp disability certification real flow`，已接 upload preparation/dev upload seam、`canResubmit` mapper、安全材料摘要与受控材料查看 request。

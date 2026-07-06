@@ -501,6 +501,16 @@ API 合后验证：
 6. 主仓 API health smoke：`http://127.0.0.1:3001/api/v1/health` 返回健康响应；`rbac.routePermissionMetadata.productionReady=false`、`runtimeEnforced=4`、`realPermissionBackend=1`、`completeDataScopeEnforcement=1`、`foundationAuditLog=1`。RBAC 仍不是生产全量完成。
 7. 当前 `main...origin/main [ahead 130]`，未 push。当前四个长期工位均 idle/clean，已准备继续派下一包：API `API-RBAC-PRODUCTION-READINESS-DELTA-PACK-01`、平台 `ADMIN-RBAC-PRODUCTION-READINESS-DELTA-PACK-01`、企业 `ENTERPRISE-RBAC-PRODUCTION-READINESS-DELTA-PACK-01`、小程序 `MP-WECHAT-MATERIAL-PRODUCTION-READINESS-DELTA-PACK-01`。
 
+2026-07-06 17:13 CST 临时组长线程接管并合入 production readiness delta 批次：
+
+1. 组长长线程 `019f3117-5de5-7ba0-ac11-f4358bb38e36` 在回应进度质疑时再次卡在 `active/inProgress`；本批由当前排障线程直接接管巡查/CR/合并，暂不再创建新的长跑组长线程。
+2. API：`a402757 feat(api): add rbac production readiness deltas` 已合入主仓；merge commit 为 `f140dde merge: api rbac production readiness deltas`。本批补 production readiness deltas：managed policy config adapter、安全解析/错误 shape、route-level data scope delta guard、audit-log writer event envelope/checklist；仍保持 `productionReady=false`，不接真实外部服务/密钥，不提升 route runtime enforcement。
+3. 平台端：`10fadca test(admin-web): guard rbac production readiness deltas` 与 `e6722dd docs(admin-web): fix production delta handoff status` 已合入主仓；merge commit 为 `cdd0648 merge: admin rbac production readiness deltas`。本批补审核中心/线索池/logs/configs/risk 的 production readiness delta guard，不改 runtime 页面。
+4. 企业端：`7e14c2f test(enterprise-web): guard production readiness deltas` 已合入主仓；merge commit 为 `8f6ac03 merge: enterprise rbac production readiness deltas`。本批补 jobs/applications/interviews/settings 的 production readiness delta guard，不新增权限码/DTO/状态，不伪造成功。
+5. 小程序：`65f8124 test(mp): guard wechat material production readiness delta` 已合入主仓；merge commit 为 `2a288a6 merge: mp wechat material production readiness deltas`。本批补真实微信登录 provider 与真实材料 upload/view provider 差距 guard，不接真实微信登录/OSS 密钥。
+6. 合后验证通过：API 三个目标 contract、`@nuanyi/api test/typecheck/lint/build`；平台 `@nuanyi/admin-web typecheck/lint/build`；企业 `@nuanyi/enterprise-web typecheck/lint/build`；小程序全量 `apps/mp/scripts/verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`；最终 `git diff --check`。小程序 Sass legacy JS API warning 仍为既有非阻断，主仓 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 17:12:58 CST`。
+7. 当前 `main...origin/main [ahead 140]`，未 push。下一步继续由当前排障线程短轮巡查四端，优先合 clean commit、再派下一包；暂不使用卡住的组长长线程。
+
 ## 6. 当前风险
 
 | 风险 | 等级 | 处理方式 |
