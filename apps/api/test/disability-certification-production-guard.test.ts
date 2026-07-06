@@ -215,10 +215,12 @@ function runSourceBoundaryGuard() {
       productionPolicySource.includes('ProductionPolicySourcePort') &&
       productionPolicySource.includes('UnconfiguredProductionPolicySource') &&
       productionPolicySource.includes('LocalTestProductionPolicySource') &&
+      productionPolicySource.includes('ManagedLocalProductionPolicySource') &&
+      productionPolicySource.includes('managed_local_config') &&
       productionPolicySource.includes('productionReady: false') &&
       productionPolicySource.includes('AUTH_POLICY_SOURCE_UNCONFIGURED'),
     true,
-    'Production policy/config source must be represented as a foundation port with safe unconfigured and local-test-only diagnostics',
+    'Production policy/config source must be represented as a foundation port with safe unconfigured, local-test, and managed-local diagnostics',
   );
   assert.equal(
     authorizationPolicySource.includes('getRequiredRoutePermissions') &&
@@ -390,6 +392,7 @@ function runSourceBoundaryGuard() {
       appDiagnosticsSource.includes('realPermissionSourceBlockerCount') &&
       appDiagnosticsSource.includes('requiredEvidenceCounts') &&
       appDiagnosticsSource.includes('contractEvidence') &&
+      appDiagnosticsSource.includes('managedConfigEvidence') &&
       appDiagnosticsSource.includes('blockerCounts'),
     true,
     'RBAC diagnostics should expose only route metadata counts/surfaces/scopes/runtime enforcement gap/stage/preflight counts and consume policy source port evidence safely',
