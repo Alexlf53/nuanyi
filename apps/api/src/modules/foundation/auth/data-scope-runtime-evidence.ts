@@ -51,6 +51,36 @@ export interface DataScopeRoutePromotionGuardResult {
   reason: string;
 }
 
+export interface DataScopeEnforcementDeltaGuardResult {
+  productionReady: false;
+  requiredEvidenceCounts: {
+    adminReviewerScope: number;
+    enterpriseCompanyScope: number;
+    candidateSelfScope: number;
+    listScopeConsistency: number;
+    detailScopeConsistency: number;
+    writeActionScopeConsistency: number;
+  };
+  satisfiedEvidenceCounts: {
+    adminReviewerScope: number;
+    enterpriseCompanyScope: number;
+    candidateSelfScope: number;
+    listScopeConsistency: number;
+    detailScopeConsistency: number;
+    writeActionScopeConsistency: number;
+  };
+  blockerCounts: {
+    completeDataScopeEnforcement: number;
+  };
+  nextCandidateCounts: {
+    adminReadFamily: number;
+    enterpriseCompanyFamily: number;
+    miniappSelfFamily: number;
+    writeActionFamily: number;
+  };
+  reason: string;
+}
+
 export class LocalDataScopeRuntimeEvidence implements DataScopeRuntimeEvidencePort {
   getDiagnostic(): DataScopeRuntimeEvidenceDiagnostic {
     return createDataScopeRuntimeEvidenceDiagnostic();
@@ -110,5 +140,43 @@ export function evaluateDataScopeRoutePromotionGuard(
     },
     blockerCounts: diagnostic.blockerCounts,
     reason: 'route promotion requires candidate self scope, platform reviewer scope, enterprise company scope, scoped list/detail queries, and write action scope consistency',
+  };
+}
+
+export function evaluateDataScopeEnforcementDeltaGuard(
+  diagnostic: DataScopeRuntimeEvidenceDiagnostic,
+): DataScopeEnforcementDeltaGuardResult {
+  const adminReviewerScope = diagnostic.satisfiedEvidenceCounts.reviewerDataScope;
+  const enterpriseCompanyScope = diagnostic.satisfiedEvidenceCounts.enterpriseCompanyScope;
+  const listScopeConsistency = diagnostic.satisfiedEvidenceCounts.scopedReadQuery;
+  const detailScopeConsistency = diagnostic.satisfiedEvidenceCounts.scopedReadQuery;
+  const writeActionScopeConsistency = diagnostic.satisfiedEvidenceCounts.completeDataScopeEnforcement;
+
+  return {
+    productionReady: false,
+    requiredEvidenceCounts: {
+      adminReviewerScope: 1,
+      enterpriseCompanyScope: 1,
+      candidateSelfScope: 1,
+      listScopeConsistency: 1,
+      detailScopeConsistency: 1,
+      writeActionScopeConsistency: 1,
+    },
+    satisfiedEvidenceCounts: {
+      adminReviewerScope,
+      enterpriseCompanyScope,
+      candidateSelfScope: 0,
+      listScopeConsistency,
+      detailScopeConsistency,
+      writeActionScopeConsistency,
+    },
+    blockerCounts: diagnostic.blockerCounts,
+    nextCandidateCounts: {
+      adminReadFamily: adminReviewerScope && listScopeConsistency && detailScopeConsistency ? 1 : 0,
+      enterpriseCompanyFamily: enterpriseCompanyScope ? 1 : 0,
+      miniappSelfFamily: 0,
+      writeActionFamily: writeActionScopeConsistency ? 1 : 0,
+    },
+    reason: 'route-level data scope delta identifies admin and enterprise candidates while candidate self scope and write action consistency remain blockers',
   };
 }
