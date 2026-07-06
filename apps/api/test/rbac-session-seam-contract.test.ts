@@ -16,11 +16,14 @@ import {
 import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
 import {
   HeaderSessionAdapter,
+  EnvRealSessionSource,
+  REAL_SESSION_RECORDS_ENV,
   SESSION_ADAPTER,
   createSessionAdapterForMode,
   createRealSessionSource,
   createSessionSourceDiagnostic,
   resolveSessionSourceMode,
+  RealSessionAdapter,
   SessionAdapterPort,
   UnconfiguredRealSessionSource,
 } from '../src/modules/foundation/auth/session-adapter';
@@ -288,7 +291,7 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
   );
 
   await assert.rejects(
-    () => controller.getForAdmin('material-rbac-1', undefined, createResponseDouble()),
+    () => controller.getForAdmin('material-rbac-1', undefined, undefined, undefined, createResponseDouble()),
     (error) => {
       assertAuthErrorShape(error, {
         exception: UnauthorizedException,
@@ -316,21 +319,33 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
   );
 
   const adminResponse = createResponseDouble();
-  await controller.getForAdmin('material-rbac-1', 'admin-rbac-1', adminResponse);
+  await controller.getForAdmin('material-rbac-1', 'admin-rbac-1', undefined, undefined, adminResponse);
   assert.deepEqual(adminResponse.snapshot(), {
     redirectStatusCode: 302,
     redirectTarget: 'https://assets.example.com/material-rbac-1.png',
   });
 
   const scopedAdminResponse = createResponseDouble();
-  await controller.getForAdmin('material-rbac-reviewer-scope', 'admin-rbac-reviewer', scopedAdminResponse);
+  await controller.getForAdmin(
+    'material-rbac-reviewer-scope',
+    'admin-rbac-reviewer',
+    undefined,
+    undefined,
+    scopedAdminResponse,
+  );
   assert.deepEqual(scopedAdminResponse.snapshot(), {
     redirectStatusCode: 302,
     redirectTarget: 'https://assets.example.com/material-rbac-reviewer-scope.png',
   });
 
   await assert.rejects(
-    () => controller.getForAdmin('material-rbac-reviewer-scope', 'admin-rbac-other', createResponseDouble()),
+    () => controller.getForAdmin(
+      'material-rbac-reviewer-scope',
+      'admin-rbac-other',
+      undefined,
+      undefined,
+      createResponseDouble(),
+    ),
     (error) => {
       assertAuthErrorShape(error, {
         exception: ForbiddenException,
@@ -362,7 +377,13 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
     new MiniappSessionService(),
   );
   await assert.rejects(
-    () => explicitScopeController.getForAdmin('material-rbac-explicit-scope', 'admin-rbac-denied', createResponseDouble()),
+    () => explicitScopeController.getForAdmin(
+      'material-rbac-explicit-scope',
+      'admin-rbac-denied',
+      undefined,
+      undefined,
+      createResponseDouble(),
+    ),
     (error) => {
       assertAuthErrorShape(error, {
         exception: ForbiddenException,
@@ -383,7 +404,13 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
   });
 
   for (const [name, invoke] of [
-    ['default lookup admin', () => defaultController.getForAdmin('unknown-material-rbac', 'admin-rbac-1', createResponseDouble())],
+    ['default lookup admin', () => defaultController.getForAdmin(
+      'unknown-material-rbac',
+      'admin-rbac-1',
+      undefined,
+      undefined,
+      createResponseDouble(),
+    )],
     ['default lookup miniapp', () => defaultController.getForMiniapp('unknown-material-rbac', 'user-rbac-1', createResponseDouble())],
   ] as const) {
     await assert.rejects(
@@ -419,7 +446,7 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
   );
 
   await assert.rejects(
-    () => controller.getForAdmin('unknown-material-rbac', 'admin-rbac-1', createResponseDouble()),
+    () => controller.getForAdmin('unknown-material-rbac', 'admin-rbac-1', undefined, undefined, createResponseDouble()),
     (error) => {
       assertAuthErrorShape(error, {
         exception: NotFoundException,
@@ -590,6 +617,7 @@ function runSessionSourceModeContract() {
     source: 'header',
     fallbackEnabled: true,
     realSessionEnabled: false,
+    productionReady: false,
     reason: 'auto mode uses header fallback until real session source is configured',
   });
 
@@ -600,6 +628,7 @@ function runSessionSourceModeContract() {
     source: 'header',
     fallbackEnabled: true,
     realSessionEnabled: false,
+    productionReady: false,
     reason: 'header mode explicitly enables dev/test session fallback',
   });
 
@@ -611,18 +640,34 @@ function runSessionSourceModeContract() {
     fallbackEnabled: false,
     realSessionEnabled: false,
     realSessionSourceConfigured: false,
+    productionReady: false,
     reason: 'real session source is not configured yet',
   });
 
   assert.notEqual(createSessionAdapterForMode('auto').resolveAdmin({ accountId: 'admin-rbac-1' }), null);
   assert.notEqual(createSessionAdapterForMode('header').resolveMiniapp({ userId: 'user-rbac-1' }), null);
   assert.equal(createRealSessionSource().getDiagnostic().configured, false);
-  assert.equal(createSessionAdapterForMode('real').resolveAdmin({ accountId: 'admin-rbac-1' }), null);
-  assert.equal(createSessionAdapterForMode('real').resolveEnterprise({
-    companyId: 'company-rbac-1',
-    accountId: 'enterprise-rbac-1',
-  }), null);
-  assert.equal(createSessionAdapterForMode('real').resolveMiniapp({ userId: 'user-rbac-1' }), null);
+  for (const resolve of [
+    () => createSessionAdapterForMode('real').resolveAdmin({ accountId: 'admin-rbac-1' }),
+    () => createSessionAdapterForMode('real').resolveEnterprise({
+      companyId: 'company-rbac-1',
+      accountId: 'enterprise-rbac-1',
+    }),
+    () => createSessionAdapterForMode('real').resolveMiniapp({ userId: 'user-rbac-1' }),
+  ]) {
+    assert.throws(
+      resolve,
+      (error) => {
+        assertAuthErrorShape(error, {
+          exception: UnauthorizedException,
+          code: 'AUTH_REAL_SESSION_SOURCE_UNCONFIGURED',
+          message: '真实登录来源尚未配置',
+        });
+
+        return true;
+      },
+    );
+  }
   assert.throws(
     () => new UnconfiguredRealSessionSource().requireConfigured(),
     (error) => {
@@ -635,8 +680,63 @@ function runSessionSourceModeContract() {
       return true;
     },
   );
+  const realRecords = JSON.stringify({
+    'admin-real-token': {
+      surface: 'admin',
+      accountId: 'admin-real-session-1',
+      roleCode: PlatformRoleCode.PlatformAdmin,
+    },
+    'enterprise-real-token': {
+      surface: 'enterprise',
+      companyId: 'company-real-session-1',
+      accountId: 'enterprise-real-session-1',
+    },
+    'miniapp-real-token': {
+      surface: 'miniapp',
+      userId: 'user-real-session-1',
+    },
+  });
+  const realSource = EnvRealSessionSource.fromEnv({ [REAL_SESSION_RECORDS_ENV]: realRecords });
+  assert.notEqual(realSource, null);
+  assert.deepEqual(realSource?.getDiagnostic(), {
+    configured: true,
+    source: 'signed_session',
+  });
+  const realAdapter = new RealSessionAdapter(realSource ?? new UnconfiguredRealSessionSource());
+  assert.equal(realSource?.resolveAdmin({ accountId: 'dev-header-only' }), null);
+  assert.equal(realAdapter.resolveAdmin({ accountId: 'dev-header-only' }), null);
+  assert.equal(
+    realAdapter.resolveAdmin({ authorization: 'Bearer admin-real-token' })?.accountId,
+    'admin-real-session-1',
+  );
+  assert.equal(
+    realAdapter.resolveEnterprise({ cookie: 'nuanyi_session=enterprise-real-token' })?.companyId,
+    'company-real-session-1',
+  );
+  assert.equal(
+    realAdapter.resolveMiniapp({ cookie: 'session=miniapp-real-token' })?.userId,
+    'user-real-session-1',
+  );
+  const previousRealSessionRecords = process.env[REAL_SESSION_RECORDS_ENV];
+  process.env[REAL_SESSION_RECORDS_ENV] = realRecords;
+  const configuredRealDiagnostic = createSessionSourceDiagnostic({ mode: 'real' });
+  if (previousRealSessionRecords === undefined) {
+    delete process.env[REAL_SESSION_RECORDS_ENV];
+  } else {
+    process.env[REAL_SESSION_RECORDS_ENV] = previousRealSessionRecords;
+  }
+  assert.deepEqual(configuredRealDiagnostic, {
+    mode: 'real',
+    adapter: 'real',
+    source: 'signed_session',
+    fallbackEnabled: false,
+    realSessionEnabled: true,
+    realSessionSourceConfigured: true,
+    productionReady: false,
+    reason: 'real session source reads bearer or cookie session credentials without header fallback',
+  });
 
-  const diagnosticsText = JSON.stringify([autoDiagnostic, headerDiagnostic, realDiagnostic]);
+  const diagnosticsText = JSON.stringify([autoDiagnostic, headerDiagnostic, realDiagnostic, configuredRealDiagnostic]);
   for (const forbidden of [
     'token',
     'sessionSecret',
@@ -933,6 +1033,7 @@ function runRoutePermissionRegistryContract() {
       materialPolicyBoundary: 1,
     },
     satisfiedEvidenceCounts: {
+      realSessionSource: 1,
       routePermissionRegistry: Number(runtimeEnforcementCandidates.length === 4),
       routePermissionWiring: Number(
         disabilityCertificationApplicationServiceSource.includes("'admin.disabilityCertification.tasks.list'") &&
@@ -948,9 +1049,7 @@ function runRoutePermissionRegistryContract() {
         MaterialAccessController.toString().includes('materialAccessService.resolveControlledRoute'),
       ),
     },
-    blockerCounts: {
-      realSessionSource: 1,
-    },
+    blockerCounts: {},
   };
   assert.deepEqual(adminReadPromotionPreflight, {
     requiredEvidenceCounts: {
@@ -961,6 +1060,7 @@ function runRoutePermissionRegistryContract() {
       materialPolicyBoundary: 1,
     },
     satisfiedEvidenceCounts: {
+      realSessionSource: 1,
       routePermissionRegistry: 1,
       routePermissionWiring: 1,
       reviewerDataScope: 1,
@@ -968,9 +1068,7 @@ function runRoutePermissionRegistryContract() {
       structuredErrorShape: 1,
       materialPolicyBoundary: 1,
     },
-    blockerCounts: {
-      realSessionSource: 1,
-    },
+    blockerCounts: {},
   });
 
   const registryOnlyBySurfaceAction = Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).reduce((counts, metadata) => {

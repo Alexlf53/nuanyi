@@ -23,8 +23,10 @@ export class AdminDisabilityCertificationController {
     @Query() query: AdminDisabilityCertificationAuditQueryDto,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
     @Headers('x-admin-session-role-code') roleCode: string | undefined,
+    @Headers('authorization') authorization: string | undefined,
+    @Headers('cookie') cookie: string | undefined,
   ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditListResponseDto>> {
-    return ok(await this.applicationService.list(query, { accountId, roleCode }));
+    return ok(await this.applicationService.list(query, { accountId, roleCode, authorization, cookie }));
   }
 
   @Get(':auditTaskId')
@@ -32,17 +34,21 @@ export class AdminDisabilityCertificationController {
     @Param('auditTaskId') auditTaskId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
     @Headers('x-admin-session-role-code') roleCode: string | undefined,
+    @Headers('authorization') authorization: string | undefined,
+    @Headers('cookie') cookie: string | undefined,
   ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditDetailDto>> {
-    return ok(await this.applicationService.get(auditTaskId, { accountId, roleCode }));
+    return ok(await this.applicationService.get(auditTaskId, { accountId, roleCode, authorization, cookie }));
   }
 
   @Post(':auditTaskId/reviews')
   async review(
     @Param('auditTaskId') auditTaskId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Headers('authorization') authorization: string | undefined,
+    @Headers('cookie') cookie: string | undefined,
     @Body() body: ReviewAdminDisabilityCertificationAuditRequestDto,
   ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditActionResultDto>> {
-    return ok(await this.applicationService.review(auditTaskId, { accountId }, body));
+    return ok(await this.applicationService.review(auditTaskId, { accountId, authorization, cookie }, body));
   }
 
   @Get(':auditTaskId/logs')
@@ -51,8 +57,10 @@ export class AdminDisabilityCertificationController {
     @Query() query: { page?: string; pageSize?: string },
     @Headers('x-admin-session-account-id') accountId: string | undefined,
     @Headers('x-admin-session-role-code') roleCode: string | undefined,
+    @Headers('authorization') authorization: string | undefined,
+    @Headers('cookie') cookie: string | undefined,
   ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditLogsDto>> {
-    return ok(await this.applicationService.getLogs(auditTaskId, query, { accountId, roleCode }));
+    return ok(await this.applicationService.getLogs(auditTaskId, query, { accountId, roleCode, authorization, cookie }));
   }
 
   @Get(':auditTaskId/status-history')
@@ -60,7 +68,9 @@ export class AdminDisabilityCertificationController {
     @Param('auditTaskId') auditTaskId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
     @Headers('x-admin-session-role-code') roleCode: string | undefined,
+    @Headers('authorization') authorization: string | undefined,
+    @Headers('cookie') cookie: string | undefined,
   ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditStatusHistoryDto[]>> {
-    return ok(await this.applicationService.getStatusHistory(auditTaskId, { accountId, roleCode }));
+    return ok(await this.applicationService.getStatusHistory(auditTaskId, { accountId, roleCode, authorization, cookie }));
   }
 }

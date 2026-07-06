@@ -24,9 +24,11 @@ export class MaterialAccessController {
   async getForAdmin(
     @Param('materialId') materialId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Headers('authorization') authorization: string | undefined,
+    @Headers('cookie') cookie: string | undefined,
     @Res() response: RedirectResponse,
   ): Promise<void> {
-    const session = this.adminSessionService.resolve({ accountId });
+    const session = this.adminSessionService.resolve({ accountId, authorization, cookie });
     const resolved = await this.materialAccessService.resolveControlledRoute({
       materialId,
       actorId: session.accountId,

@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PlatformPermissionCode, PlatformRoleCode } from '@nuanyi/shared-kernel';
 import { createAuthHttpException } from './auth-error-response';
 import { RequestActor, RequestContext } from './request-context';
-import { HeaderSessionAdapter, SESSION_ADAPTER, SessionAdapterPort } from './session-adapter';
+import { HeaderSessionAdapter, SESSION_ADAPTER, SessionAdapterPort, SessionHeaderInput } from './session-adapter';
 
 export interface AdminSessionScope {
   accountId: string;
@@ -19,7 +19,7 @@ export class AdminSessionService {
     private readonly sessionAdapter: SessionAdapterPort = new HeaderSessionAdapter(),
   ) {}
 
-  resolve(headers: { accountId?: string }): AdminSessionScope {
+  resolve(headers: SessionHeaderInput): AdminSessionScope {
     const session = this.sessionAdapter.resolveAdmin(headers);
 
     if (!session) {
