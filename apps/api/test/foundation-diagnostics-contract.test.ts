@@ -23,6 +23,7 @@ import {
   createProductionPolicySource,
   createProductionPolicySourceDiagnostic,
   LocalTestProductionPolicySource,
+  ManagedLocalProductionPolicySource,
   PRODUCTION_POLICY_SOURCE_MODE_ENV,
   UnconfiguredProductionPolicySource,
 } from '../src/modules/foundation/auth/production-policy-source';
@@ -501,6 +502,7 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
       realPermissionSource: 1,
     },
     contractEvidence: false,
+    managedConfigEvidence: false,
     source: 'unconfigured',
     exposesPermissionCodes: false,
     exposesRoleMappings: false,
@@ -510,6 +512,7 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     configured: true,
     source: 'local_test_config',
     contractEvidence: true,
+    managedConfigEvidence: false,
     reason: 'local test policy source proves the port contract only; production RBAC still needs a managed policy/config source',
   });
   const localTestDiagnostic = createRbacRoutePermissionMetadataDiagnostic(localTestPolicySourceDiagnostic);
@@ -518,9 +521,30 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
   assert.equal(localTestDiagnostic.realPermissionSourcePreflight.evidenceCounts.policySource, 1);
   assert.equal(localTestDiagnostic.realPermissionSourcePreflight.blockerCounts.realPermissionSource, 0);
   assert.equal(localTestDiagnostic.realPermissionSourcePreflight.contractEvidence, true);
+  assert.equal(localTestDiagnostic.realPermissionSourcePreflight.managedConfigEvidence, false);
   assert.equal(localTestDiagnostic.adminReadPromotionPreflight.satisfiedEvidenceCounts.realPermissionSource, 1);
   assert.equal(localTestDiagnostic.adminReadPromotionPreflight.productionReady, false);
   assert.equal(localTestDiagnostic.runtimeEnforcedCounts.total, 4);
+  const managedLocalDiagnostic = createRbacRoutePermissionMetadataDiagnostic(
+    new ManagedLocalProductionPolicySource().getDiagnostic(),
+  );
+  assert.deepEqual({
+    source: managedLocalDiagnostic.realPermissionSourcePreflight.source,
+    configured: managedLocalDiagnostic.realPermissionSourcePreflight.configured,
+    contractEvidence: managedLocalDiagnostic.realPermissionSourcePreflight.contractEvidence,
+    managedConfigEvidence: managedLocalDiagnostic.realPermissionSourcePreflight.managedConfigEvidence,
+    productionReady: managedLocalDiagnostic.realPermissionSourcePreflight.productionReady,
+    policySource: managedLocalDiagnostic.realPermissionSourcePreflight.evidenceCounts.policySource,
+    runtimeEnforced: managedLocalDiagnostic.runtimeEnforcedCounts.total,
+  }, {
+    source: 'managed_local_config',
+    configured: true,
+    contractEvidence: true,
+    managedConfigEvidence: true,
+    productionReady: false,
+    policySource: 1,
+    runtimeEnforced: 4,
+  });
   assert.deepEqual(diagnostic.runtimeEnforcedCounts, {
     total: 4,
     bySurface: {
@@ -588,6 +612,7 @@ function runProductionPolicySourceContract() {
     configured: false,
     source: 'unconfigured',
     contractEvidence: false,
+    managedConfigEvidence: false,
     productionReady: false,
     exposesPermissionCodes: false,
     exposesRoleMappings: false,
@@ -616,6 +641,7 @@ function runProductionPolicySourceContract() {
     configured: true,
     source: 'local_test_config',
     contractEvidence: true,
+    managedConfigEvidence: false,
     productionReady: false,
     exposesPermissionCodes: false,
     exposesRoleMappings: false,
@@ -623,9 +649,26 @@ function runProductionPolicySourceContract() {
   });
   assert.doesNotThrow(() => localTest.requireConfigured());
 
+  const managedLocal = new ManagedLocalProductionPolicySource();
+  assert.deepEqual(managedLocal.getDiagnostic(), {
+    configured: true,
+    source: 'managed_local_config',
+    contractEvidence: true,
+    managedConfigEvidence: true,
+    productionReady: false,
+    exposesPermissionCodes: false,
+    exposesRoleMappings: false,
+    reason: 'managed local policy source proves config adapter wiring only; production RBAC still needs a real permission backend',
+  });
+  assert.doesNotThrow(() => managedLocal.requireConfigured());
+
   assert.equal(createProductionPolicySource({}).getDiagnostic().configured, false);
   assert.equal(
     createProductionPolicySource({ [PRODUCTION_POLICY_SOURCE_MODE_ENV]: 'local_test_config' }).getDiagnostic().contractEvidence,
+    true,
+  );
+  assert.equal(
+    createProductionPolicySource({ [PRODUCTION_POLICY_SOURCE_MODE_ENV]: 'managed_local_config' }).getDiagnostic().managedConfigEvidence,
     true,
   );
 }

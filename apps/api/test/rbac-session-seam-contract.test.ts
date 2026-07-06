@@ -16,6 +16,7 @@ import {
 import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
 import {
   LocalTestProductionPolicySource,
+  ManagedLocalProductionPolicySource,
   PRODUCTION_POLICY_SOURCE,
   PRODUCTION_POLICY_SOURCE_DIAGNOSTIC,
   PRODUCTION_POLICY_SOURCE_MODE_ENV,
@@ -1089,10 +1090,24 @@ function runRoutePermissionRegistryContract() {
   assert.deepEqual({
     policySource: Number(localTestPolicyDiagnostic.configured),
     contractEvidence: Number(localTestPolicyDiagnostic.contractEvidence),
+    managedConfigEvidence: Number(localTestPolicyDiagnostic.managedConfigEvidence),
     productionReady: localTestPolicyDiagnostic.productionReady,
   }, {
     policySource: 1,
     contractEvidence: 1,
+    managedConfigEvidence: 0,
+    productionReady: false,
+  });
+  const managedLocalPolicyDiagnostic = new ManagedLocalProductionPolicySource().getDiagnostic();
+  assert.deepEqual({
+    policySource: Number(managedLocalPolicyDiagnostic.configured),
+    contractEvidence: Number(managedLocalPolicyDiagnostic.contractEvidence),
+    managedConfigEvidence: Number(managedLocalPolicyDiagnostic.managedConfigEvidence),
+    productionReady: managedLocalPolicyDiagnostic.productionReady,
+  }, {
+    policySource: 1,
+    contractEvidence: 1,
+    managedConfigEvidence: 1,
     productionReady: false,
   });
   assert.equal(
@@ -1100,9 +1115,13 @@ function runRoutePermissionRegistryContract() {
     'local_test_config',
   );
   assert.equal(
+    createProductionPolicySource({ [PRODUCTION_POLICY_SOURCE_MODE_ENV]: 'managed_local_config' }).getDiagnostic().source,
+    'managed_local_config',
+  );
+  assert.equal(
     Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).filter((metadata) => metadata.runtimeEnforced).length,
     4,
-    'Local policy source contract evidence must not promote candidate or registry-only routes to runtimeEnforced=true',
+    'Local/managed policy source contract evidence must not promote candidate or registry-only routes to runtimeEnforced=true',
   );
 
   const registryOnlyBySurfaceAction = Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).reduce((counts, metadata) => {

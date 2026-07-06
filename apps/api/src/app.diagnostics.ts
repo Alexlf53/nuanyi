@@ -94,6 +94,7 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
       realPermissionSource: number;
     };
     contractEvidence: boolean;
+    managedConfigEvidence: boolean;
     source: string;
     exposesPermissionCodes: false;
     exposesRoleMappings: false;
@@ -303,6 +304,7 @@ export function createRbacRoutePermissionMetadataDiagnostic(
         realPermissionSource: realPermissionSourceBlockerCount,
       },
       contractEvidence: policySource.contractEvidence,
+      managedConfigEvidence: policySource.managedConfigEvidence,
       source: policySource.source,
       exposesPermissionCodes: false,
       exposesRoleMappings: false,
