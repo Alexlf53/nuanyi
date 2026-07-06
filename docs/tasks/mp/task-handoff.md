@@ -9,14 +9,14 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`test/mp-session-provider-swap-readiness-20260706`。
-- 当前任务：`MP-SESSION-PROVIDER-SWAP-READINESS-01`，补小程序真实 session provider 替换前的 source guard 与文档边界。
-- 当前状态：已完成；已补 guard 锁住简历、投递、面试、残疾人认证、材料查看继续经 `miniapp-session` provider + adapter/request seam 携带本人态上下文，页面不新增登录态、header/session/userId 常量、401/403 判断、权限码或平台/企业 RBAC 概念；全量验证通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 10:33:33 CST`。
+- 当前分支：`test/mp-rbac-runtime-gap-user-copy-20260706`。
+- 当前任务：`MP-RBAC-RUNTIME-GAP-USER-COPY-01`，补小程序 RBAC runtime gap 用户文案 guard。
+- 当前状态：已完成；已补 guard 锁住简历、投递、面试、残疾人认证、材料查看失败态/空态/toast 不展示 diagnostics/runtimeEnforced/productionReady/permissionCode/role/session/header/token/userId/statusCode/raw backend/error stack，页面不消费平台/企业 RBAC、dataScope、gapMatrix；全量验证通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 10:47:27 CST`。
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序 session provider 替换 readiness guard 和文档；页面不直连 API，不直接判断 401/403，不持有 session/header/userId 常量，不新增登录态、权限码、菜单权限、按钮权限或平台/企业 RBAC。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序 RBAC runtime gap 用户文案 guard 和文档；页面不直连 API，不直接判断 401/403/statusCode，不持有 session/header/userId 常量，不消费平台/企业 RBAC、dataScope、gapMatrix，不新增权限码或真实登录。
 
 小程序后续继续遵守：
 
@@ -27,6 +27,67 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 RBAC runtime gap user copy guards
+
+更新日期：2026-07-06
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `test/mp-rbac-runtime-gap-user-copy-20260706`，完成 `MP-RBAC-RUNTIME-GAP-USER-COPY-01`：
+
+1. 复查简历、投递、面试、残疾人认证、材料查看失败态/空态/toast 文案，不展示 diagnostics、runtimeEnforced、productionReady、permissionCode、role、session、header、token、userId、statusCode、raw backend/error stack。
+2. 补 source guard：页面不直连 `/api/v1`，不直接判断 401/403/statusCode，不消费平台/企业 RBAC、dataScope、gapMatrix。
+3. 文档写清：小程序仍不承担平台/企业 RBAC，不新增权限码，不接真实登录；后续真实 session source 只替换 session provider 或消费 API 普通业务响应。
+
+### 2. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+   - 扩展用户可见文案采集和禁词，覆盖 diagnostics、runtimeEnforced、productionReady、permissionCode、role、dataScope、gapMatrix 等 RBAC runtime gap 工程词。
+2. `apps/mp/scripts/verify-miniapp-request-boundary.ts`
+   - 补页面/组件 guard，禁止消费 RBAC diagnostics、runtime gap matrix、data scope、roles 或 permission codes。
+   - 扩展 auth/error 可见文案 guard，确保简历、投递、面试、残疾人认证与 request error copy 不泄露 RBAC runtime gap wording。
+3. `apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 补 coverage 断言，确保 RBAC runtime gap 用户文案边界纳入全量 guard。
+4. `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+   - 更新当前事实、验证占位和剩余风险。
+
+### 3. 验证结果
+
+已先执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-coverage-source.ts
+```
+
+结果：通过。全量验证和预览目录生成时间待收尾回填。
+
+继续执行全量验证：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-06 10:47:27 CST`。
+
+### 4. 风险与下一步
+
+1. 当前仍是 dev/header seam，不是真实微信登录态或生产 session source。
+2. 小程序不承担平台/企业 RBAC，不新增权限码、不扩 DTO、不自行推导权限。
+3. 后续真实 session source 或 API RBAC 合入后，小程序只替换 `apps/mp/src/adapters/miniapp-session.ts` provider 或消费后端普通业务响应。
 
 ## 小程序 session provider swap readiness
 
