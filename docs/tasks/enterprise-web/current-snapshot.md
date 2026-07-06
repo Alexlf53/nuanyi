@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 RBAC scoped field facade preflight guard |
-| 待集成提交 | `ENTERPRISE-RBAC-SCOPED-FIELD-FACADE-PREFLIGHT-01` 当前分支提交待老梁合入 |
-| 服务门禁补充 | 本轮只改 source guard/docs，无 runtime 变化，无需重启 3102 |
+| 当前主线 | 企业端 applications/interviews 真实边界 truth gate |
+| 待集成提交 | `ENTERPRISE-APPLICATION-INTERVIEW-TRUTH-GATE-01` 当前分支提交待老梁合入 |
+| 服务门禁补充 | 本轮只改企业端文案、source guard/docs，不改状态机/payload/API；当前 worktree 已用替代端口 3316 启动，PID `71561`，关键页 HTTP 200 |
 
 ## 2. 硬规则
 
@@ -25,11 +25,13 @@
 
 ## 3. 当前简历/投递口径
 
-1. 企业端“收到的简历”只展示企业可见简历匹配状态：
+1. 企业端 `/applications` 目前是页面/adapter/action seam 切片，不得表述为“投递模块已完整收口”或“生产闭环”。
+2. 企业端 `/interviews` 目前是页面/adapter/action seam 切片，不得表述为“面试模块已完整收口”或“生产闭环”。
+3. 企业端“收到的简历”只展示企业可见简历匹配状态：
    `submitted`、`viewed`、`suitable_pending_invite`、`not_suitable`、`cancelled`、`interview_invited`。
-2. 平台线索池状态 `待分配/待跟进/跟进中/已完单` 不进入企业端状态机。
-3. 邀约之后的待确认、已接受、已拒绝、已取消、已超时、待面试、已完成、面试通过、暂未通过属于面试状态，不混进 `applications.status`。
-4. 企业端动作合适/不合适/邀约当前仍是准备态，不能 mock 假成功；真实写接口和 `availableActions` 后续由 API/shared-kernel 收口。
+4. 平台线索池状态 `待分配/待跟进/跟进中/已完单` 不进入企业端状态机或用户可见说明。
+5. 邀约之后的待确认、已接受、已拒绝、已取消、已超时、待面试、已完成、面试通过、暂未通过属于面试状态，不混进 `applications.status`。
+6. 合适/不合适/邀约、再次邀约、面试反馈/状态流只有在 adapter/facade 返回真实成功时才能展示成功提示；准备态、未启用、disabledReason 只能提示，不得伪成功。
 
 ## 4. 字段字典口径
 
@@ -47,11 +49,11 @@
 
 ## 6. 当前风险 / 待办
 
-1. scoped field preflight 边界：职位、投递、面试、settings 动作的 `scopedRead/dataScope/reviewerScope/availableActions/disabledReason` 只替换 adapter/facade/view model 输入。
-2. `/jobs`、`/applications`、`/interviews`、`/settings/accounts`、`/settings/roles` 页面继续只消费 `resolveEnterprise*ActionPermission` 结果，不直接推导 scoped read 权限。
+1. `/applications` 真实写事务仍依赖 API/session 提供稳定动作返回、动作级 `availableActions/disabledReason` 和详情刷新数据；页面不得包装成完整投递闭环。
+2. `/interviews` 再次邀约、反馈/结果、状态流写事务仍依赖 API/session 真实返回；页面不得包装成完整面试闭环。
 3. 页面权限与错误边界：业务页面不得散写 `session.permissions`、`permissions.includes`、`EnterprisePermissionCode.*`、`scopedRead/reviewerDataScope/diagnostics/gapMatrix/runtimeEnforced/dataScope/statusCode/401/403`。
 4. 正式 RBAC-P0 缺口控制为 4 条：`permissions` 权限码集合、`dataScope` 数据范围、动作级 `availableActions/disabledReason`、认证/公司上下文可信来源；本轮不新增权限码，不改变按钮可见/可用结果。
-5. 服务判断：本轮只改 source guard/docs，未改 runtime，按 handoff 协议无需重启 3102。
+5. 服务判断：本轮只改 source guard/docs 和一处产品化文案，不改路由、状态机、payload、adapter 请求或构建配置；已用替代端口 `3316` 启当前 worktree 服务，`/applications`、`/interviews`、`/jobs`、`/settings/accounts`、`/settings/roles` HTTP 200。
 
 ## 7. 恢复阅读顺序
 

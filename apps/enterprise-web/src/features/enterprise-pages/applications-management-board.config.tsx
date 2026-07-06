@@ -390,7 +390,7 @@ export function renderDeliveryDetailContent(input: {
             {detailDelivery.interviewState?.label ?? '未进入面试流程'}
           </Descriptions.Item>
           <Descriptions.Item label="状态说明" span={2}>
-            {detailDelivery.statusNote ?? '当前仅展示企业端可见的简历匹配状态；平台线索跟进状态不在企业端本地驱动。'}
+            {detailDelivery.statusNote ?? '当前仅展示企业可见的简历匹配进度。'}
           </Descriptions.Item>
         </Descriptions>
       </DeliveryDetailSection>

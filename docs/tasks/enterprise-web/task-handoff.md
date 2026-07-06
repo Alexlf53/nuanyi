@@ -13,9 +13,49 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 RBAC scoped field facade preflight guard |
-| 当前任务 | `ENTERPRISE-RBAC-SCOPED-FIELD-FACADE-PREFLIGHT-01` |
-| 任务状态 | 已完成；只补 source guard/docs，锁住 scoped read 相关字段只替换 adapter/facade/view model 输入，不改 UI/业务行为，等待老梁验收 |
+| 当前主线 | 企业端 applications/interviews 真实边界 truth gate |
+| 当前任务 | `ENTERPRISE-APPLICATION-INTERVIEW-TRUTH-GATE-01` |
+| 任务状态 | 已完成；从最新本地 main 新分支补 source guard/docs 和一处产品化文案，锁住 applications/interviews 只能按真实 API/adapter 返回声明成功，不得包装成完整投递/面试闭环，等待老梁验收 |
+
+## 2026-07-06 企业端 applications/interviews 真实边界 truth gate
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `test/enterprise-application-interview-truth-gate-20260706` 上完成 `ENTERPRISE-APPLICATION-INTERVIEW-TRUTH-GATE-01`。只改 `apps/enterprise-web`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+任务 1：`/applications`、`/interviews` 真实边界复查：
+
+1. `/applications` 已有页面、adapter、mapper、action row、`availableActions/disabledReason` seam；标记合适、标记不合适、邀约面试只有在 action adapter 返回 `actionExecuted: true` 后才刷新数据并展示成功。
+2. `/interviews` 已有页面、adapter、policy、action row、详情/时间线展示壳；取消邀约、转待面试、标记完成、面试通过、暂未通过、再次邀约只有在 action adapter 返回真实成功后才展示成功。
+3. 准备态、未启用、disabledReason、读取演示数据时只能展示安全中文提示，不得把 readiness 包装成投递/面试完整闭环。
+
+任务 2：source guard / 文案收口：
+
+1. `verify-disability-rbac-readiness-cr.mjs` 增加 applications/interviews truth-gate 合约，锁住 success toast 必须来自 adapter/facade 真实成功路径。
+2. guard 禁止企业端用户可见文案出现“投递模块已完成 / 面试模块已完成 / 生产闭环 / 完整收口 / 完成闭环 / 平台线索池 / 平台线索跟进状态”等误导口径。
+3. `/applications` 详情默认状态说明去掉“平台线索跟进状态”内部口径，改为“当前仅展示企业可见的简历匹配进度。”
+
+任务 3：未完成动作和后续依赖：
+
+1. `/applications` 写动作仍依赖 API/session 稳定提供真实 action result、动作级 `availableActions/disabledReason` 和刷新后的详情数据。
+2. `/interviews` 再次邀约、反馈/结果、状态流写事务仍依赖 API/session 真实返回；页面不得本地伪造成功、伪造状态历史或驱动平台线索池状态。
+3. 后续 API/session/RBAC 字段稳定后，只替换 adapter/facade/view model 输入，不在页面散写权限或状态推导。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，包含 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮不改路由、状态机、payload、adapter 请求、代理配置或构建配置。
+2. 因改了一处运行态产品化文案，未触碰旧 3102；已在替代端口 `3316` 启动当前 worktree enterprise-web，PID `71561`。
+3. 探活结果：`/applications`、`/interviews`、`/jobs`、`/settings/accounts`、`/settings/roles` 均 HTTP 200。
+
+风险和下一步：
+
+1. 本轮不新增权限码、不接真实 RBAC、不改 shared-kernel、不改变按钮可见/可用结果。
+2. 老梁纠偏口径已写入：`/applications`、`/interviews` 只能说已有切片/页面/adapter/readiness seam，不得说完整模块或生产闭环。
 
 ## 2026-07-06 企业端 RBAC scoped field facade preflight guard
 

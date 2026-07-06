@@ -509,6 +509,49 @@ const scopedFieldFacadePreflightContracts = [
   },
 ];
 
+const applicationInterviewTruthGateContracts = [
+  {
+    area: 'application action truthful execution boundary',
+    content: source.applicationsBoard + source.deliveryActions,
+    owner: 'applications-management-board.tsx / delivery-actions.ts',
+    tokens: [
+      'const feedback = await prepareEnterpriseDeliveryAction(record, actionType, sessionContext)',
+      'if (feedback.ok) {\n        messageApi.success(feedback.message);',
+      'if (feedback.actionExecuted) {',
+      'deliveryActionPrepareOnlyMessageMap[actionType]',
+      'deliveryActionRuntimeUnavailableMessageMap[actionType]',
+      'actionExecuted: false',
+      'actionExecuted: true',
+    ],
+  },
+  {
+    area: 'interview action truthful execution boundary',
+    content: source.interviewsBoard + source.interviewActions,
+    owner: 'interviews-management-board.tsx / interview-actions.ts',
+    tokens: [
+      'const feedback = await executeEnterpriseInterviewAction(interview, action.key, sessionContext)',
+      'if (!feedback.ok) {',
+      'messageApi.success(feedback.message);',
+      'interviewActionPrepareOnlyMessageMap[actionKey]',
+      'interviewActionRuntimeUnavailableMessageMap[actionKey]',
+      'actionExecuted: false',
+      'actionExecuted: true',
+    ],
+  },
+  {
+    area: 'enterprise visible application/interview state boundary',
+    content: source.applicationsConfig + source.interviewsConfig + source.deliveryContract + source.deliveryMapper + source.deliveryMock + source.interviewPolicy,
+    owner: 'applications/interviews presentation and mapper files',
+    tokens: [
+      'ApplicationStatus.Submitted',
+      'ApplicationStatus.InterviewInvited',
+      'pending_confirmation',
+      'pending_interview',
+      'not_passed',
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -533,6 +576,16 @@ const forbiddenUserFacingEngineeringTerms = [
   'scopedRead',
   'reviewerScope',
   'reviewerDataScope',
+];
+
+const forbiddenApplicationInterviewTruthCopy = [
+  '投递模块已完成',
+  '面试模块已完成',
+  '生产闭环',
+  '完整收口',
+  '完成闭环',
+  '平台线索池',
+  '平台线索跟进状态',
 ];
 
 function collectQuotedCopy(content) {
@@ -649,6 +702,10 @@ for (const contract of adapterFacadePreflightContracts) {
 }
 
 for (const contract of scopedFieldFacadePreflightContracts) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of applicationInterviewTruthGateContracts) {
   requireTokensInContent(contract);
 }
 
@@ -845,6 +902,11 @@ for (const [name, content] of [
       violations.push(`${name} must not expose engineering token "${token}" in user-facing copy.`);
     }
   }
+  for (const token of forbiddenApplicationInterviewTruthCopy) {
+    if (userFacingCopies.some((copy) => copy.includes(token))) {
+      violations.push(`${name} must not expose misleading application/interview truth-gate copy "${token}".`);
+    }
+  }
 }
 
 for (const [name, content] of [
@@ -929,6 +991,9 @@ for (const [name, content] of [
 ]) {
   if (!content.includes('actionExecuted: false')) {
     violations.push(`${name} must keep no-pseudo-success feedback while write actions are not enabled.`);
+  }
+  if (!content.includes('actionExecuted: true')) {
+    violations.push(`${name} must only expose success after a real adapter/facade write returns successfully.`);
   }
   if (content.includes('waitForMockLatency') && !content.includes('actionExecuted: false')) {
     violations.push(`${name} must not turn mock latency branches into successful writes.`);
