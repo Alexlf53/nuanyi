@@ -136,6 +136,16 @@ const businessMapperSource = [
   profileAdapterSource,
   disabilityCertificationMapperSource,
 ].join('\n');
+const mvpRuntimeBoundarySource = [
+  pageComponentSource,
+  businessMapperSource,
+  resumeApiSource,
+  applicationApiSource,
+  interviewApiSource,
+  certificationApiSource,
+  materialUploadAdapterSource,
+  materialViewSource,
+].join('\n');
 
 const defaultTitle = resolveMpRequestErrorTitle();
 assert.equal(defaultTitle, MP_REQUEST_DEFAULT_ERROR_TITLE);
@@ -197,5 +207,15 @@ assert.doesNotMatch(pageComponentSource, /admin(Role|Permission|Rbac)|company(Ro
 assert.doesNotMatch(displayUserCopy, /session|header|userId|token|raw backend|backend|error stack|stack|登录态|权限码|RBAC|adapter|后台|内部字段|无权限|未登录/i, 'miniapp user-facing copy must not expose session, header, permission, adapter, backend, or auth engineering wording');
 assert.doesNotMatch(pageComponentSource, /statusCode|401|403|permissionCode|raw backend|error stack|response\.statusCode|resolveMpRequestErrorTitle/, 'miniapp pages and components must not inspect auth status codes or request error mapper details');
 assert.doesNotMatch(authErrorVisibleCopy, /statusCode|401|403|session|sessionKey|openId|unionId|loginCode|authCode|jsCode|header|userId|token|permissionCode|role\b|diagnostics|runtimeEnforced|productionReady|scope|scopedRead|reviewerScope|reviewerDataScope|dataScope|availableActions|disabledReason|gapMatrix|raw backend|backend|error stack|stack|登录态|权限码|RBAC|adapter|接口|API|DTO|fallback|mock/i, 'resume, application, interview, disability certification, and request error visible copy must stay candidate-facing without login or scoped RBAC runtime gap wording');
+assert.doesNotMatch(
+  mvpRuntimeBoundarySource,
+  /全量完成|完整模块|模块已完成|完整生产能力|生产闭环|全流程闭环|正式登录已接入|真实微信登录已接入|dev upload|dev header|dev session|fixture 成功|fallback 成功|mock 成功|兜底成功|模拟成功/i,
+  'miniapp runtime source must not claim fixture, fallback, dev seams, or partial action slices as complete production capabilities',
+);
+assert.doesNotMatch(
+  mvpRuntimeBoundarySource,
+  /platformLead|leadPool|scopedRead|reviewerScope|reviewerDataScope|availableActions|disabledReason|dataScope|gapMatrix/,
+  'miniapp MVP runtime source must not consume platform lead pool or enterprise scoped RBAC fields',
+);
 
 console.info('miniapp request boundary verification passed');
