@@ -13,9 +13,107 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0：admin read reviewer scope / scoped query seam |
-| 当前任务 | API-RBAC-ADMIN-READ-SCOPE-SEAM-01 |
-| 任务状态 | 已接 admin 残疾证 read family 最小 reviewer scope + scoped query seam；route 仍 candidate、不标生产 ready |
+| 当前主线 | RBAC-P0：real session source runtime seam / admin read promotion evidence |
+| 当前任务 | API-RBAC-REAL-SESSION-SOURCE-RUNTIME-01 |
+| 任务状态 | 已补最小 bearer/cookie real session runtime seam；admin read preflight blocker 清零但仍 productionReady=false |
+
+## 本轮交接：RBAC-P0 real session source runtime seam（2026-07-06）
+
+### 公共底座判断
+
+本轮涉及 foundation auth/session source、RBAC-P0 admin read promotion evidence、health diagnostics 与 auth error shape，命中公共底座权限/登录/接口观测边界。只改 `apps/api` 与 API handoff/current-snapshot；未新增 shared-kernel 权限码、未改 DTO/status/Prisma schema/migration、未接外部登录服务/真实 OSS/密钥、未改三端页面。
+
+### 任务 1：real session source runtime seam
+
+完成情况：
+
+- `NUNYI_API_SESSION_SOURCE_MODE=real` 仍禁用 `x-admin-session-*` dev header fallback。
+- 新增最小 `EnvRealSessionSource`：
+  - 只从 `Authorization: Bearer <credential>` 或 `Cookie: nuanyi_session=<credential>` / `Cookie: session=<credential>` 解析 session credential。
+  - credential 映射来自 `NUNYI_API_REAL_SESSION_RECORDS` JSON，用于本地/验收验证真实 session source port，不接外部登录服务。
+  - 无配置或非法配置时保持 unconfigured，`RealSessionAdapter` 结构化抛 `401 AUTH_REAL_SESSION_SOURCE_UNCONFIGURED`，不返回 500。
+  - 已配置但 credential 缺失/不匹配时返回 null，由现有 session service 抛结构化 401 登录态必填。
+- diagnostics：
+  - `auth.sessionSource.details.source='signed_session'`、`realSessionEnabled=true`、`realSessionSourceConfigured=true` 表示 bearer/cookie source 已配置。
+  - `productionReady=false` 明确这不是外部登录/SSO 生产完成态。
+  - health 不输出 token、credential、raw session、权限全集、角色映射。
+
+### 任务 2：admin read promotion preflight
+
+完成情况：
+
+- `adminReadPromotionPreflight` 已将 `realSessionSource` 移入 satisfied evidence。
+- `blockerCounts={}`，表示当前 promotion preflight 的五类证据都有 contract/smoke evidence：
+  - real session source
+  - route permission wiring
+  - reviewer data scope
+  - scoped read query
+  - material policy boundary
+- 仍不把 admin 残疾证 read family 标成 `runtimeEnforced=true`，route registry stage 仍为 candidate。
+- `productionReady=false` 仍保留：真实外部 session provider、权限配置源、完整 data scope/source 还未接完。
+
+### 任务 3：安全 contract / health smoke
+
+完成情况：
+
+- `rbac-session-seam-contract` 覆盖：
+  - real mode 未配置结构化 401。
+  - configured real source 不接受 dev header fallback。
+  - bearer/cookie credential 可解析 admin/enterprise/miniapp session。
+  - diagnostics 不泄露 token/secret/raw session/权限全集/角色映射。
+- `foundation-diagnostics-contract` 覆盖 configured/unconfigured session diagnostics shape 与 `productionReady=false`。
+- `disability-certification-audit-contract` 覆盖 admin 残疾证 read family 可通过 bearer real session 访问，dev header 在 real adapter 下不可冒充。
+- `disability-certification-production-guard` 锁住 admin disability read/material route 将 bearer/cookie 透传 session seam，并锁住 real source 不 fallback dev header。
+
+### 本轮改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/foundation/auth/session-adapter.ts` | 新增 bearer/cookie real session source port 实现、diagnostics、structured unconfigured boundary。 |
+| `apps/api/src/modules/foundation/auth/admin-session.service.ts` | session resolve 接收统一 `SessionHeaderInput`。 |
+| `apps/api/src/modules/apps/admin/disability-certifications/disability-certification.controller.ts` | admin 残疾证 read/review/log/history 透传 `Authorization` / `Cookie` 到 session seam。 |
+| `apps/api/src/modules/foundation/files/material-access.controller.ts` | admin material route 透传 `Authorization` / `Cookie` 到 session seam。 |
+| `apps/api/src/app.diagnostics.ts` | session diagnostics 输出 `productionReady=false`；admin read preflight satisfied 增加 real session source，blocker 清零。 |
+| `apps/api/test/*` | 补 real session source、admin read bearer、diagnostics 防泄露与 source guard contract。 |
+| `docs/tasks/api/current-snapshot.md` / `docs/tasks/api/task-handoff.md` | 更新本轮 real session source runtime seam、health 路径、剩余生产化债。 |
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-audit-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本轮未触碰 `packages/shared-kernel`，不跑 shared-kernel 三件套。
+
+runtime smoke 已执行：
+
+- 临时启动 API：`PORT=4314 NUNYI_API_SESSION_SOURCE_MODE=real NUNYI_API_REAL_SESSION_RECORDS=... pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200。
+- health 可验证路径：
+  - session：`diagnostics.find(item => item.key === 'auth.sessionSource').details`
+  - admin read preflight：`diagnostics.find(item => item.key === 'rbac.routePermissionMetadata').details.adminReadPromotionPreflight`
+- `auth.sessionSource.details` 输出：`mode='real'`、`adapter='real'`、`source='signed_session'`、`fallbackEnabled=false`、`realSessionEnabled=true`、`realSessionSourceConfigured=true`、`productionReady=false`。
+- `adminReadPromotionPreflight` 输出：`satisfiedEvidenceCounts.realSessionSource=1`、`blockerCounts={}`、`productionReady=false`。
+- bearer admin credential 访问 `/api/v1/admin/disability-certification-audit-tasks?page=1&pageSize=20` HTTP 200。
+- dev header-only 访问同一 read list HTTP 401，证明 real mode 不 fallback `x-admin-session-*`。
+- health 输出未包含 token/secret/raw session/角色映射/权限全集/material storage 私有字段。
+- 临时服务已停止。
+
+### 风险与服务状态
+
+- 本轮提供的是最小可运行 real session source seam，不是外部登录服务接入；`productionReady=false` 必须保留。
+- `NUNYI_API_REAL_SESSION_RECORDS` 是本地/验收 token-to-session 映射源，不得放真实密钥；生产后续应替换为真实 session provider/SSO。
+- admin read family preflight blocker 已清零，但 read routes 仍 candidate，未直接标 `runtimeEnforced=true`。
+- material OSS safe URL / upload token / material session provider 不在本轮，`materialAccess.provider.productionReady=false` 仍是生产化债。
+- 合入后需要重启 3001 刷新 auth diagnostics 与 bearer/cookie session 行为。
 
 ## 本轮交接：RBAC-P0 admin read scope seam（2026-07-06）
 

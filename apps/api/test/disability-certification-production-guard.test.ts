@@ -213,6 +213,23 @@ function runSourceBoundaryGuard() {
     'Authorization policy must use the route registry and shared auth error shape',
   );
   assert.equal(
+    sessionAdapterSource.includes('EnvRealSessionSource') &&
+      sessionAdapterSource.includes('authorization') &&
+      sessionAdapterSource.includes('cookie') &&
+      sessionAdapterSource.includes('Bearer') &&
+      sessionAdapterSource.includes('fallbackEnabled: false'),
+    true,
+    'Real session source should use bearer/cookie credentials and must not fall back to dev session headers',
+  );
+  assert.equal(
+    adminControllerSource.includes("@Headers('authorization')") &&
+      adminControllerSource.includes("@Headers('cookie')") &&
+      materialAccessControllerSource.includes("@Headers('authorization')") &&
+      materialAccessControllerSource.includes("@Headers('cookie')"),
+    true,
+    'Admin disability read/material routes should pass bearer/cookie credentials into the session seam',
+  );
+  assert.equal(
     adminApplicationServiceSource.includes('AuthorizationPolicyService') &&
       adminApplicationServiceSource.includes("'admin.disabilityCertification.review'"),
     true,

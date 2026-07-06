@@ -1,16 +1,44 @@
 import assert from 'node:assert/strict';
-import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { AuditStatus, AuditType, PlatformRoleCode } from '@nuanyi/shared-kernel';
 import { AdminDisabilityCertificationApplicationService } from '../src/modules/apps/admin/disability-certifications/disability-certification.application-service';
 import { AdminDisabilityCertificationController } from '../src/modules/apps/admin/disability-certifications/disability-certification.controller';
 import { DisabilityCertificationDomainService } from '../src/modules/domain/disability-certification/disability-certification.domain-service';
 import { DisabilityCertificationRepository } from '../src/modules/domain/disability-certification/disability-certification.repository';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
+import {
+  EnvRealSessionSource,
+  RealSessionAdapter,
+} from '../src/modules/foundation/auth/session-adapter';
 
 function createService() {
   return new AdminDisabilityCertificationApplicationService(
     new DisabilityCertificationDomainService(new DisabilityCertificationRepository()),
     new AdminSessionService(),
+  );
+}
+
+function createRealSessionService() {
+  const source = EnvRealSessionSource.fromEnv({
+    NUNYI_API_REAL_SESSION_RECORDS: JSON.stringify({
+      'admin-read-real-token': {
+        surface: 'admin',
+        accountId: 'admin-demo-1',
+      },
+    }),
+  });
+
+  assert.notEqual(source, null);
+
+  return new AdminDisabilityCertificationApplicationService(
+    new DisabilityCertificationDomainService(new DisabilityCertificationRepository()),
+    new AdminSessionService(new RealSessionAdapter(source ?? failMissingRealSessionSource())),
   );
 }
 
@@ -263,20 +291,62 @@ async function runErrorMappingContract() {
   );
 }
 
+async function runRealSessionReadContract() {
+  const service = createRealSessionService();
+  const realSessionList = await service.list(
+    { status: AuditStatus.PlatformPending, page: 1, pageSize: 20 },
+    { authorization: 'Bearer admin-read-real-token' },
+  );
+
+  assert.equal(realSessionList.items.length, 1);
+  assert.equal(realSessionList.statusCounts.total, 2);
+
+  await assert.rejects(
+    () => service.list({ page: 1, pageSize: 20 }, { accountId: 'admin-demo-1' }),
+    (error) => {
+      assert.equal(error instanceof UnauthorizedException, true);
+      assert.deepEqual((error as UnauthorizedException).getResponse(), {
+        success: false,
+        error: {
+          code: 'AUTH_ADMIN_SESSION_REQUIRED',
+          message: '平台登录状态必填',
+        },
+      });
+      assertNoMaterialUrlLeak((error as UnauthorizedException).getResponse());
+
+      return true;
+    },
+  );
+}
+
 async function runControllerContract() {
   const controller = new AdminDisabilityCertificationController(createService());
 
-  const listResponse = await controller.list({ keyword: '林小暖', page: 1, pageSize: 10 }, 'admin-auditor-1', undefined);
+  const listResponse = await controller.list(
+    { keyword: '林小暖', page: 1, pageSize: 10 },
+    'admin-auditor-1',
+    undefined,
+    undefined,
+    undefined,
+  );
   assert.equal(listResponse.success, true);
   assert.equal(listResponse.data.items.length, 1);
   assert.equal(listResponse.data.statusCounts.total, 1);
 
-  const detailResponse = await controller.get('disability-certification-audit-1', 'admin-auditor-1', undefined);
+  const detailResponse = await controller.get(
+    'disability-certification-audit-1',
+    'admin-auditor-1',
+    undefined,
+    undefined,
+    undefined,
+  );
   assert.equal(detailResponse.data.auditTaskId, 'disability-certification-audit-1');
 
   const historyResponse = await controller.getStatusHistory(
     'disability-certification-audit-1',
     'admin-auditor-1',
+    undefined,
+    undefined,
     undefined,
   );
   assert.equal(historyResponse.data.length, 1);
@@ -284,6 +354,8 @@ async function runControllerContract() {
   const reviewResponse = await controller.review(
     'disability-certification-audit-1',
     'admin-controller-1',
+    undefined,
+    undefined,
     { result: 'approved' },
   );
   assert.equal(reviewResponse.data.auditTask.status, AuditStatus.Approved);
@@ -292,6 +364,8 @@ async function runControllerContract() {
     'disability-certification-audit-1',
     { page: '1', pageSize: '10' },
     'admin-controller-1',
+    undefined,
+    undefined,
     undefined,
   );
   assert.equal(logsResponse.data.logs.some((entry) => entry.operation === '平台审核通过'), true);
@@ -304,8 +378,13 @@ async function main() {
   await runReviewActionContract();
   await runRejectActionContract();
   await runErrorMappingContract();
+  await runRealSessionReadContract();
   await runControllerContract();
   console.log('disability certification audit contract passed');
 }
 
 void main();
+
+function failMissingRealSessionSource(): never {
+  throw new Error('Expected configured real session source');
+}

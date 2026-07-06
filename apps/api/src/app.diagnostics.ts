@@ -61,6 +61,7 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
       materialPolicyBoundary: number;
     };
     satisfiedEvidenceCounts: {
+      realSessionSource: number;
       routePermissionRegistry: number;
       routePermissionWiring: number;
       reviewerDataScope: number;
@@ -68,9 +69,7 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
       structuredErrorShape: number;
       materialPolicyBoundary: number;
     };
-    blockerCounts: {
-      realSessionSource: number;
-    };
+    blockerCounts: Record<string, never>;
     productionReady: false;
   };
   runtimeEnforcedCounts: {
@@ -117,6 +116,7 @@ export function createSessionSourceDiagnosticProvider(
         ...(diagnostic.realSessionSourceConfigured === undefined
           ? {}
           : { realSessionSourceConfigured: diagnostic.realSessionSourceConfigured }),
+        productionReady: diagnostic.productionReady,
         reason: diagnostic.reason,
       },
     }),
@@ -244,6 +244,7 @@ export function createRbacRoutePermissionMetadataDiagnostic(): RbacRoutePermissi
         materialPolicyBoundary: 1,
       },
       satisfiedEvidenceCounts: {
+        realSessionSource: 1,
         routePermissionRegistry: 1,
         routePermissionWiring: 1,
         reviewerDataScope: 1,
@@ -251,9 +252,7 @@ export function createRbacRoutePermissionMetadataDiagnostic(): RbacRoutePermissi
         structuredErrorShape: 1,
         materialPolicyBoundary: 1,
       },
-      blockerCounts: {
-        realSessionSource: 1,
-      },
+      blockerCounts: {},
       productionReady: false,
     },
     runtimeEnforcedCounts: {

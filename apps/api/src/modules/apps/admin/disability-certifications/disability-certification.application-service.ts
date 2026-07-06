@@ -10,6 +10,7 @@ import {
 } from '../../../domain/disability-certification/disability-certification.errors';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
 import { AuthorizationPolicyService } from '../../../foundation/auth/authorization-policy';
+import { SessionHeaderInput } from '../../../foundation/auth/session-adapter';
 import {
   AdminDisabilityCertificationAuditActionResultDto,
   AdminDisabilityCertificationAuditDetailDto,
@@ -36,7 +37,7 @@ export class AdminDisabilityCertificationApplicationService {
 
   async list(
     query: AdminDisabilityCertificationAuditQueryDto,
-    headers: { accountId?: string; roleCode?: string } = {},
+    headers: SessionHeaderInput = {},
   ): Promise<AdminDisabilityCertificationAuditListResponseDto> {
     try {
       const session = this.adminSessionService.resolve(headers);
@@ -61,7 +62,7 @@ export class AdminDisabilityCertificationApplicationService {
 
   async get(
     auditTaskId: string,
-    headers: { accountId?: string; roleCode?: string } = {},
+    headers: SessionHeaderInput = {},
   ): Promise<AdminDisabilityCertificationAuditDetailDto> {
     try {
       const session = this.adminSessionService.resolve(headers);
@@ -75,7 +76,7 @@ export class AdminDisabilityCertificationApplicationService {
 
   async review(
     auditTaskId: string,
-    headers: { accountId?: string },
+    headers: SessionHeaderInput,
     body: ReviewAdminDisabilityCertificationAuditRequestDto,
   ): Promise<AdminDisabilityCertificationAuditActionResultDto> {
     try {
@@ -99,7 +100,7 @@ export class AdminDisabilityCertificationApplicationService {
   async getLogs(
     auditTaskId: string,
     query: { page?: string | number; pageSize?: string | number },
-    headers: { accountId?: string; roleCode?: string } = {},
+    headers: SessionHeaderInput = {},
   ): Promise<AdminDisabilityCertificationAuditLogsDto> {
     try {
       const session = this.adminSessionService.resolve(headers);
@@ -122,7 +123,7 @@ export class AdminDisabilityCertificationApplicationService {
 
   async getStatusHistory(
     auditTaskId: string,
-    headers: { accountId?: string; roleCode?: string } = {},
+    headers: SessionHeaderInput = {},
   ): Promise<AdminDisabilityCertificationAuditStatusHistoryDto[]> {
     try {
       const session = this.adminSessionService.resolve(headers);

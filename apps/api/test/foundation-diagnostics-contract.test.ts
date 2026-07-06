@@ -19,7 +19,10 @@ import {
   SESSION_SOURCE_DIAGNOSTIC_KEY,
 } from '../src/app.diagnostics';
 import { createMaterialAccessDiagnostic } from '../src/modules/foundation/files/material-access';
-import { createSessionSourceDiagnostic } from '../src/modules/foundation/auth/session-adapter';
+import {
+  createSessionSourceDiagnostic,
+  REAL_SESSION_RECORDS_ENV,
+} from '../src/modules/foundation/auth/session-adapter';
 import {
   listTypeScriptFiles,
   readWorkspaceDirectory,
@@ -169,6 +172,7 @@ async function runResumeLeadPersistenceDiagnosticContract() {
         source: 'header',
         fallbackEnabled: true,
         realSessionEnabled: false,
+        productionReady: false,
         reason: 'auto mode uses header fallback until real session source is configured',
       },
     },
@@ -217,6 +221,7 @@ async function runResumeLeadPersistenceDiagnosticContract() {
       source: 'header',
       fallbackEnabled: true,
       realSessionEnabled: false,
+      productionReady: false,
       reason: 'auto mode uses header fallback until real session source is configured',
     },
   });
@@ -258,6 +263,7 @@ async function runSessionSourceDiagnosticContract() {
       source: 'header',
       fallbackEnabled: true,
       realSessionEnabled: false,
+      productionReady: false,
       reason: 'auto mode uses header fallback until real session source is configured',
     },
   });
@@ -272,6 +278,7 @@ async function runSessionSourceDiagnosticContract() {
       source: 'header',
       fallbackEnabled: true,
       realSessionEnabled: false,
+      productionReady: false,
       reason: 'header mode explicitly enables dev/test session fallback',
     },
   });
@@ -287,7 +294,38 @@ async function runSessionSourceDiagnosticContract() {
       fallbackEnabled: false,
       realSessionEnabled: false,
       realSessionSourceConfigured: false,
+      productionReady: false,
       reason: 'real session source is not configured yet',
+    },
+  });
+
+  const previousRealSessionRecords = process.env[REAL_SESSION_RECORDS_ENV];
+  process.env[REAL_SESSION_RECORDS_ENV] = JSON.stringify({
+    'diagnostic-real-session': {
+      surface: 'admin',
+      accountId: 'admin-diagnostic-session',
+    },
+  });
+  const configuredRealItem = await createSessionSourceDiagnosticProvider(
+    createSessionSourceDiagnostic({ mode: 'real' }),
+  ).collect();
+  if (previousRealSessionRecords === undefined) {
+    delete process.env[REAL_SESSION_RECORDS_ENV];
+  } else {
+    process.env[REAL_SESSION_RECORDS_ENV] = previousRealSessionRecords;
+  }
+  assertDiagnosticItemShape(configuredRealItem, {
+    key: SESSION_SOURCE_DIAGNOSTIC_KEY,
+    status: 'ok',
+    details: {
+      mode: 'real',
+      adapter: 'real',
+      source: 'signed_session',
+      fallbackEnabled: false,
+      realSessionEnabled: true,
+      realSessionSourceConfigured: true,
+      productionReady: false,
+      reason: 'real session source reads bearer or cookie session credentials without header fallback',
     },
   });
 
@@ -295,6 +333,7 @@ async function runSessionSourceDiagnosticContract() {
     autoItem,
     await headerProvider.collect(),
     await realProvider.collect(),
+    configuredRealItem,
   ]);
   for (const forbidden of [
     'token',
@@ -427,6 +466,7 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
       materialPolicyBoundary: 1,
     },
     satisfiedEvidenceCounts: {
+      realSessionSource: 1,
       routePermissionRegistry: 1,
       routePermissionWiring: 1,
       reviewerDataScope: 1,
@@ -434,9 +474,7 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
       structuredErrorShape: 1,
       materialPolicyBoundary: 1,
     },
-    blockerCounts: {
-      realSessionSource: 1,
-    },
+    blockerCounts: {},
     productionReady: false,
   });
   assert.deepEqual(diagnostic.runtimeEnforcedCounts, {

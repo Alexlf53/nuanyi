@@ -12,10 +12,11 @@ import { RequestActor, RequestContext, createRequestContext } from './request-co
 export const SESSION_ADAPTER = Symbol('SESSION_ADAPTER');
 export const SESSION_SOURCE_DIAGNOSTIC = Symbol('SESSION_SOURCE_DIAGNOSTIC');
 export const SESSION_SOURCE_MODE_ENV = 'NUNYI_API_SESSION_SOURCE_MODE';
+export const REAL_SESSION_RECORDS_ENV = 'NUNYI_API_REAL_SESSION_RECORDS';
 
 export type SessionSourceMode = 'auto' | 'header' | 'real';
 export type SessionAdapterName = 'header' | 'real';
-export type SessionSourceName = 'header' | 'unconfigured';
+export type SessionSourceName = 'header' | 'signed_session' | 'unconfigured';
 
 export interface SessionSourceDiagnostic {
   mode: SessionSourceMode;
@@ -24,6 +25,7 @@ export interface SessionSourceDiagnostic {
   fallbackEnabled: boolean;
   realSessionEnabled: boolean;
   realSessionSourceConfigured?: boolean;
+  productionReady: false;
   reason: string;
 }
 
@@ -51,9 +53,9 @@ export interface MiniappSessionRecord {
 }
 
 export interface SessionAdapterPort {
-  resolveAdmin(headers: { accountId?: string; roleCode?: string }): AdminSessionRecord | null;
-  resolveEnterprise(headers: { companyId?: string; accountId?: string }): EnterpriseSessionRecord | null;
-  resolveMiniapp(headers: { userId?: string }): MiniappSessionRecord | null;
+  resolveAdmin(headers: SessionHeaderInput): AdminSessionRecord | null;
+  resolveEnterprise(headers: SessionHeaderInput): EnterpriseSessionRecord | null;
+  resolveMiniapp(headers: SessionHeaderInput): MiniappSessionRecord | null;
 }
 
 export interface RealSessionSourceDiagnostic {
@@ -62,12 +64,37 @@ export interface RealSessionSourceDiagnostic {
 }
 
 export interface RealSessionSourcePort {
-  resolveAdmin(headers: { accountId?: string; roleCode?: string }): AdminSessionRecord | null;
-  resolveEnterprise(headers: { companyId?: string; accountId?: string }): EnterpriseSessionRecord | null;
-  resolveMiniapp(headers: { userId?: string }): MiniappSessionRecord | null;
+  resolveAdmin(headers: SessionHeaderInput): AdminSessionRecord | null;
+  resolveEnterprise(headers: SessionHeaderInput): EnterpriseSessionRecord | null;
+  resolveMiniapp(headers: SessionHeaderInput): MiniappSessionRecord | null;
   getDiagnostic(): RealSessionSourceDiagnostic;
   requireConfigured(): void;
 }
+
+export interface SessionHeaderInput {
+  accountId?: string;
+  roleCode?: string;
+  companyId?: string;
+  userId?: string;
+  authorization?: string;
+  cookie?: string;
+}
+
+type RealSessionRecord =
+  | {
+      surface: 'admin';
+      accountId: string;
+      roleCode?: PlatformRoleCode;
+    }
+  | {
+      surface: 'enterprise';
+      companyId: string;
+      accountId: string;
+    }
+  | {
+      surface: 'miniapp';
+      userId: string;
+    };
 
 export const PLATFORM_HEADER_ROLE_PERMISSION_PRESETS = PLATFORM_ROLE_PERMISSION_PRESETS;
 
@@ -89,14 +116,19 @@ export function createSessionSourceDiagnostic(input: { mode?: SessionSourceMode 
   const mode = input.mode ?? resolveSessionSourceMode();
 
   if (mode === 'real') {
+    const diagnostic = createRealSessionSource().getDiagnostic();
+
     return {
       mode,
       adapter: 'real',
-      source: 'unconfigured',
+      source: diagnostic.source,
       fallbackEnabled: false,
-      realSessionEnabled: false,
-      realSessionSourceConfigured: false,
-      reason: 'real session source is not configured yet',
+      realSessionEnabled: diagnostic.configured,
+      realSessionSourceConfigured: diagnostic.configured,
+      productionReady: false,
+      reason: diagnostic.configured
+        ? 'real session source reads bearer or cookie session credentials without header fallback'
+        : 'real session source is not configured yet',
     };
   }
 
@@ -106,6 +138,7 @@ export function createSessionSourceDiagnostic(input: { mode?: SessionSourceMode 
     source: 'header',
     fallbackEnabled: true,
     realSessionEnabled: false,
+    productionReady: false,
     reason: mode === 'header'
       ? 'header mode explicitly enables dev/test session fallback'
       : 'auto mode uses header fallback until real session source is configured',
@@ -117,7 +150,7 @@ export function createSessionAdapterForMode(mode: SessionSourceMode = resolveSes
 }
 
 export class HeaderSessionAdapter implements SessionAdapterPort {
-  resolveAdmin(headers: { accountId?: string; roleCode?: string }): AdminSessionRecord | null {
+  resolveAdmin(headers: SessionHeaderInput): AdminSessionRecord | null {
     const accountId = headers.accountId?.trim();
 
     if (!accountId) {
@@ -147,7 +180,7 @@ export class HeaderSessionAdapter implements SessionAdapterPort {
     };
   }
 
-  resolveEnterprise(headers: { companyId?: string; accountId?: string }): EnterpriseSessionRecord | null {
+  resolveEnterprise(headers: SessionHeaderInput): EnterpriseSessionRecord | null {
     const companyId = headers.companyId?.trim();
     const accountId = headers.accountId?.trim();
 
@@ -179,7 +212,7 @@ export class HeaderSessionAdapter implements SessionAdapterPort {
     };
   }
 
-  resolveMiniapp(headers: { userId?: string }): MiniappSessionRecord | null {
+  resolveMiniapp(headers: SessionHeaderInput): MiniappSessionRecord | null {
     const userId = headers.userId?.trim();
 
     if (!userId) {
@@ -204,7 +237,9 @@ export class HeaderSessionAdapter implements SessionAdapterPort {
 }
 
 export function createRealSessionSource(): RealSessionSourcePort {
-  return new UnconfiguredRealSessionSource();
+  const source = EnvRealSessionSource.fromEnv();
+
+  return source ?? new UnconfiguredRealSessionSource();
 }
 
 export class UnconfiguredRealSessionSource implements RealSessionSourcePort {
@@ -235,16 +270,154 @@ export class UnconfiguredRealSessionSource implements RealSessionSourcePort {
 export class RealSessionAdapter implements SessionAdapterPort {
   constructor(private readonly realSessionSource: RealSessionSourcePort) {}
 
-  resolveAdmin(headers: { accountId?: string; roleCode?: string }): AdminSessionRecord | null {
+  resolveAdmin(headers: SessionHeaderInput): AdminSessionRecord | null {
+    this.realSessionSource.requireConfigured();
+
     return this.realSessionSource.resolveAdmin(headers);
   }
 
-  resolveEnterprise(headers: { companyId?: string; accountId?: string }): EnterpriseSessionRecord | null {
+  resolveEnterprise(headers: SessionHeaderInput): EnterpriseSessionRecord | null {
+    this.realSessionSource.requireConfigured();
+
     return this.realSessionSource.resolveEnterprise(headers);
   }
 
-  resolveMiniapp(headers: { userId?: string }): MiniappSessionRecord | null {
+  resolveMiniapp(headers: SessionHeaderInput): MiniappSessionRecord | null {
+    this.realSessionSource.requireConfigured();
+
     return this.realSessionSource.resolveMiniapp(headers);
+  }
+}
+
+export class EnvRealSessionSource implements RealSessionSourcePort {
+  private constructor(private readonly recordsByCredential: Map<string, RealSessionRecord>) {}
+
+  static fromEnv(env: NodeJS.ProcessEnv = process.env): EnvRealSessionSource | null {
+    const raw = env[REAL_SESSION_RECORDS_ENV]?.trim();
+
+    if (!raw) {
+      return null;
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw) as unknown;
+    } catch {
+      return null;
+    }
+    const recordsByCredential = new Map<string, RealSessionRecord>();
+
+    for (const [credential, record] of Object.entries(parsed as Record<string, unknown>)) {
+      if (!credential.trim()) {
+        continue;
+      }
+      const normalized = normalizeRealSessionRecord(record);
+
+      if (normalized) {
+        recordsByCredential.set(credential, normalized);
+      }
+    }
+
+    return recordsByCredential.size > 0 ? new EnvRealSessionSource(recordsByCredential) : null;
+  }
+
+  resolveAdmin(headers: SessionHeaderInput): AdminSessionRecord | null {
+    const record = this.resolveRecord(headers);
+
+    if (!record || record.surface !== 'admin') {
+      return null;
+    }
+
+    const role = record.roleCode ?? PlatformRoleCode.PlatformAdmin;
+    const actor: RequestActor = {
+      actorId: record.accountId,
+      actorType: 'platform_admin',
+      accountId: record.accountId,
+    };
+    const roles = [role];
+    const permissions = [...PLATFORM_ROLE_PERMISSION_PRESETS[role]];
+
+    return {
+      accountId: record.accountId,
+      actor,
+      roles,
+      permissions,
+      requestContext: createRequestContext({
+        actor,
+        source: 'admin',
+        roles,
+        permissions,
+      }),
+    };
+  }
+
+  resolveEnterprise(headers: SessionHeaderInput): EnterpriseSessionRecord | null {
+    const record = this.resolveRecord(headers);
+
+    if (!record || record.surface !== 'enterprise') {
+      return null;
+    }
+
+    const actor: RequestActor = {
+      actorId: record.accountId,
+      actorType: 'enterprise_account',
+      accountId: record.accountId,
+      companyId: record.companyId,
+    };
+    const roles = [EnterpriseRoleCode.Admin];
+    const permissions = [...enterpriseAdminPermissions];
+
+    return {
+      companyId: record.companyId,
+      accountId: record.accountId,
+      actor,
+      roles,
+      permissions,
+      requestContext: createRequestContext({
+        actor,
+        source: 'enterprise',
+        roles,
+        permissions,
+      }),
+    };
+  }
+
+  resolveMiniapp(headers: SessionHeaderInput): MiniappSessionRecord | null {
+    const record = this.resolveRecord(headers);
+
+    if (!record || record.surface !== 'miniapp') {
+      return null;
+    }
+
+    const actor: RequestActor = {
+      actorId: record.userId,
+      actorType: 'miniapp_user',
+      userId: record.userId,
+    };
+
+    return {
+      userId: record.userId,
+      actor,
+      requestContext: createRequestContext({
+        actor,
+        source: 'miniapp',
+      }),
+    };
+  }
+
+  getDiagnostic(): RealSessionSourceDiagnostic {
+    return {
+      configured: true,
+      source: 'signed_session',
+    };
+  }
+
+  requireConfigured(): void {}
+
+  private resolveRecord(headers: SessionHeaderInput): RealSessionRecord | null {
+    const credential = extractSessionCredential(headers);
+
+    return credential ? this.recordsByCredential.get(credential) ?? null : null;
   }
 }
 
@@ -274,4 +447,72 @@ export class UnconfiguredSessionAdapter implements SessionAdapterPort {
   resolveMiniapp(): MiniappSessionRecord | null {
     return null;
   }
+}
+
+function normalizeRealSessionRecord(record: unknown): RealSessionRecord | null {
+  if (!record || typeof record !== 'object') {
+    return null;
+  }
+
+  const candidate = record as Record<string, unknown>;
+
+  if (candidate.surface === 'admin' && typeof candidate.accountId === 'string') {
+    const roleCode = typeof candidate.roleCode === 'string' &&
+      Object.values(PlatformRoleCode).includes(candidate.roleCode as PlatformRoleCode)
+      ? candidate.roleCode as PlatformRoleCode
+      : undefined;
+
+    return {
+      surface: 'admin',
+      accountId: candidate.accountId,
+      ...(roleCode ? { roleCode } : {}),
+    };
+  }
+  if (
+    candidate.surface === 'enterprise' &&
+    typeof candidate.companyId === 'string' &&
+    typeof candidate.accountId === 'string'
+  ) {
+    return {
+      surface: 'enterprise',
+      companyId: candidate.companyId,
+      accountId: candidate.accountId,
+    };
+  }
+  if (candidate.surface === 'miniapp' && typeof candidate.userId === 'string') {
+    return {
+      surface: 'miniapp',
+      userId: candidate.userId,
+    };
+  }
+
+  return null;
+}
+
+function extractSessionCredential(headers: SessionHeaderInput): string | null {
+  const bearer = headers.authorization?.trim().match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+
+  if (bearer) {
+    return bearer;
+  }
+
+  return extractCookie(headers.cookie, 'nuanyi_session') ?? extractCookie(headers.cookie, 'session');
+}
+
+function extractCookie(rawCookie: string | undefined, name: string): string | null {
+  if (!rawCookie) {
+    return null;
+  }
+
+  for (const part of rawCookie.split(';')) {
+    const [rawName, ...rawValue] = part.trim().split('=');
+
+    if (rawName === name) {
+      const value = rawValue.join('=').trim();
+
+      return value ? decodeURIComponent(value) : null;
+    }
+  }
+
+  return null;
 }
