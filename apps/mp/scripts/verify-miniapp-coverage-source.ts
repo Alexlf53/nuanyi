@@ -62,5 +62,7 @@ assert.match(guardSource, /miniapp pages and components must not consume RBAC di
 assert.match(guardSource, /miniapp pages and components must not consume scoped RBAC action or reviewer fields/, 'guards must keep scoped RBAC action and reviewer fields out of miniapp pages and components');
 assert.match(guardSource, /miniapp business adapters and mappers must not treat scoped RBAC fields as candidate business state/, 'guards must keep scoped RBAC fields out of miniapp business state mapping');
 assert.match(guardSource, /business adapters and mappers must not own real login provider secrets or temporary session constants/, 'guards must keep real login provider secrets out of business adapters and mappers');
+assert.match(guardSource, /application and interview runtime copy must not claim full module closeout or production loop completion/, 'guards must prevent application and interview partial slices from being documented as complete production modules');
+assert.match(guardSource, /application and interview pages\/components must not expose mock or fallback wording as user-visible truth/, 'guards must prevent application and interview pages from presenting mock or fallback wording as truth');
 
 console.info('miniapp guard coverage source verification passed');
