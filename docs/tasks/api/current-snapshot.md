@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `e27db33 docs(lead): record rbac scope guard merges` 为 `test/api-rbac-diagnostics-scope-observability-20260706` 分支基线 |
-| 当前主线 | RBAC-P0：route metadata diagnostics / scope observability / error shape guard |
+| 当前有效提交 | `089604a docs(lead): record rbac diagnostics merge batch` 为 `test/api-rbac-runtime-enforced-gap-matrix-20260706` 分支基线 |
+| 当前主线 | RBAC-P0：runtime enforced gap matrix / diagnostics observability / error shape guard |
 
 ## 2. 硬规则
 
@@ -51,7 +51,7 @@
 6. `apps/api/test/disability-certification-production-guard.test.ts` 顶部的 `DISABILITY_CERTIFICATION_SECURITY_GUARD_INDEX` 是残疾证安全恢复短入口：公开 DTO 不含材料 URL、domain/Prisma 可保留内部存储字段、app response/error body 走 metadata allowlist。
 7. 平台审核人材料 data scope 已有最小运行时切片和 port 落点：`MaterialAccessRecord.reviewerAccountIds` 存在时，admin 材料访问必须匹配 reviewer account；`MaterialReviewerScopePort` 已预留真实 reviewer scope 接口；字段/port 未配置时保持旧 auditTask 关联口径兼容。后续 `API-MATERIAL-ACCESS-ADMIN-DATA-SCOPE-01` 仍需把 reviewer 来源接到真实 repository/session/data-scope。
 8. session/RBAC 已落真实 session source readiness seam：`NUNYI_API_SESSION_SOURCE_MODE=real` 使用 `RealSessionAdapter` + `UnconfiguredRealSessionSource`，不 fallback header；未配置真实 source 时 session resolve 返回 null，`requireConfigured()` 提供结构化 `AUTH_REAL_SESSION_SOURCE_UNCONFIGURED`。生产前仍需接真实 session provider、权限配置源和 data scope，并把 data scope 纳入列表 query where。
-9. RBAC-P0 route permission registry 已有最小骨架和 metadata：`apps/api/src/modules/foundation/auth/route-permission-registry.ts` 覆盖 admin 审核中心/线索池/设置页 seam、enterprise 职位/简历投递/面试/企业资料/账号设置 seam 和 miniapp public/self route；metadata 包含 `surface/action/permissions/dataScope/runtimeEnforced`，`AuthorizationPolicyService` 已由 `AuthModule` 导出。`rbac.routePermissionMetadata` diagnostics 只输出 route/surface/dataScope/runtimeEnforced 汇总计数，不输出权限码全集或角色映射，且 `productionReady=false`。本轮已在临时 4314 API 上验证 `/api/v1/health` 不泄露权限码、角色名、token/session raw、internal role map 或材料私有字段，验证后服务已停止。
+9. RBAC-P0 route permission registry 已有最小骨架和 metadata：`apps/api/src/modules/foundation/auth/route-permission-registry.ts` 覆盖 admin 审核中心/线索池/设置页 seam、enterprise 职位/简历投递/面试/企业资料/账号设置 seam 和 miniapp public/self route；metadata 包含 `surface/action/permissions/dataScope/runtimeEnforced`，`AuthorizationPolicyService` 已由 `AuthModule` 导出。`rbac.routePermissionMetadata` diagnostics 只输出 route/surface/dataScope/runtimeEnforced/gap matrix 汇总计数，不输出权限码全集、角色映射、具体 route key、token/session raw 或 internal role map，且 `productionReady=false`。当前 gap 口径为 `routeCount=64`、`runtimeEnforced=4`、`registryOnly=60`；matrix 按 surface/action 统计 admin read `0/15`、admin write `4/5`、enterprise read `0/11`、enterprise write `0/17`、miniapp read `0/6`、miniapp write `0/6`，前者为 runtimeEnforced，后者为 registryOnly。
 10. registry/source guard 已锁住 apps controller 不得散写 raw 权限字符串或 `platform_admin` / `enterprise_admin` / `enterprise_hr` 角色名；缺权限码时先写 handoff，不直接新增 shared-kernel 权限码。
 11. 残疾证审核 review 已接入 `AuthorizationPolicyService.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.review')`；无 `AuditReview` 权限返回结构化 403 `AUTH_PERMISSION_DENIED`，错误 body 不泄露权限码、角色名或 session raw data。现有 header fallback 审核账号仍具备 `AuditReview`，审核验收路径不变。
 12. Header fallback admin session 支持显式 `x-admin-session-role-code`：默认 `PlatformAdmin`，兼容现有只传 `x-admin-session-account-id` 的平台端/验收调用；`service_supervisor` 具备 `LeadAssign/LeadFollow`，`service_staff` 具备 `LeadFollow` 但不具备 `LeadAssign`。权限来自 shared-kernel `PLATFORM_ROLE_PERMISSION_PRESETS`，未新增权限码。

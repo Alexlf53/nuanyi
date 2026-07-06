@@ -306,9 +306,11 @@ function runSourceBoundaryGuard() {
       appDiagnosticsSource.includes('RBAC_ROUTE_PERMISSION_METADATA_DIAGNOSTIC_KEY') &&
       appDiagnosticsSource.includes('surfaceCounts') &&
       appDiagnosticsSource.includes('dataScopeCounts') &&
-      appDiagnosticsSource.includes('runtimeEnforcedCounts'),
+      appDiagnosticsSource.includes('runtimeEnforcedCounts') &&
+      appDiagnosticsSource.includes('runtimeEnforcedGapMatrix') &&
+      appDiagnosticsSource.includes('gapCategoryCounts'),
     true,
-    'RBAC diagnostics should expose only route metadata counts/surfaces/scopes/runtime enforcement counts',
+    'RBAC diagnostics should expose only route metadata counts/surfaces/scopes/runtime enforcement gap counts',
   );
   for (const forbidden of [
     'PlatformPermissionCode',
@@ -317,6 +319,12 @@ function runSourceBoundaryGuard() {
     'platform_admin',
     'service_staff',
     'service_supervisor',
+    'admin.applicationLeads.assign',
+    'enterprise.jobs.submit',
+    'miniapp.disabilityCertification.submit',
+    'routeKey',
+    'permissionCode',
+    'roleMapping',
   ]) {
     assert.equal(
       appDiagnosticsSource.includes(forbidden),

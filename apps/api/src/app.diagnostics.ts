@@ -18,6 +18,7 @@ import {
 } from './modules/foundation/auth/session-adapter';
 import {
   RBAC_P0_ROUTE_PERMISSION_METADATA,
+  RbacP0RouteAction,
   RbacP0DataScope,
   RbacP0RouteSurface,
 } from './modules/foundation/auth/route-permission-registry';
@@ -35,6 +36,14 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
   routeCount: number;
   surfaceCounts: Record<RbacP0RouteSurface, number>;
   dataScopeCounts: Record<RbacP0DataScope, number>;
+  runtimeEnforcedGapMatrix: Record<RbacP0RouteSurface, Record<RbacP0RouteAction, {
+    runtimeEnforced: number;
+    registryOnly: number;
+  }>>;
+  gapCategoryCounts: {
+    runtimeEnforced: number;
+    registryOnly: number;
+  };
   runtimeEnforcedCounts: {
     total: number;
     bySurface: Record<RbacP0RouteSurface, number>;
@@ -134,6 +143,23 @@ export function createRbacRoutePermissionMetadataDiagnostic(): RbacRoutePermissi
     enterprise: 0,
     miniapp: 0,
   };
+  const runtimeEnforcedGapMatrix: Record<RbacP0RouteSurface, Record<RbacP0RouteAction, {
+    runtimeEnforced: number;
+    registryOnly: number;
+  }>> = {
+    admin: {
+      read: { runtimeEnforced: 0, registryOnly: 0 },
+      write: { runtimeEnforced: 0, registryOnly: 0 },
+    },
+    enterprise: {
+      read: { runtimeEnforced: 0, registryOnly: 0 },
+      write: { runtimeEnforced: 0, registryOnly: 0 },
+    },
+    miniapp: {
+      read: { runtimeEnforced: 0, registryOnly: 0 },
+      write: { runtimeEnforced: 0, registryOnly: 0 },
+    },
+  };
 
   for (const metadata of metadataItems) {
     surfaceCounts[metadata.surface] += 1;
@@ -141,15 +167,25 @@ export function createRbacRoutePermissionMetadataDiagnostic(): RbacRoutePermissi
 
     if (metadata.runtimeEnforced) {
       runtimeEnforcedBySurface[metadata.surface] += 1;
+      runtimeEnforcedGapMatrix[metadata.surface][metadata.action].runtimeEnforced += 1;
+    } else {
+      runtimeEnforcedGapMatrix[metadata.surface][metadata.action].registryOnly += 1;
     }
   }
+
+  const runtimeEnforcedTotal = Object.values(runtimeEnforcedBySurface).reduce((sum, count) => sum + count, 0);
 
   return {
     routeCount: metadataItems.length,
     surfaceCounts,
     dataScopeCounts,
+    runtimeEnforcedGapMatrix,
+    gapCategoryCounts: {
+      runtimeEnforced: runtimeEnforcedTotal,
+      registryOnly: metadataItems.length - runtimeEnforcedTotal,
+    },
     runtimeEnforcedCounts: {
-      total: Object.values(runtimeEnforcedBySurface).reduce((sum, count) => sum + count, 0),
+      total: runtimeEnforcedTotal,
       bySurface: runtimeEnforcedBySurface,
     },
     exposesPermissionCodes: false,

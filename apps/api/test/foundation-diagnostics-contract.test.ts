@@ -388,6 +388,24 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     miniapp_self: 10,
     public: 2,
   });
+  assert.deepEqual(diagnostic.runtimeEnforcedGapMatrix, {
+    admin: {
+      read: { runtimeEnforced: 0, registryOnly: 15 },
+      write: { runtimeEnforced: 4, registryOnly: 5 },
+    },
+    enterprise: {
+      read: { runtimeEnforced: 0, registryOnly: 11 },
+      write: { runtimeEnforced: 0, registryOnly: 17 },
+    },
+    miniapp: {
+      read: { runtimeEnforced: 0, registryOnly: 6 },
+      write: { runtimeEnforced: 0, registryOnly: 6 },
+    },
+  });
+  assert.deepEqual(diagnostic.gapCategoryCounts, {
+    runtimeEnforced: 4,
+    registryOnly: 60,
+  });
   assert.deepEqual(diagnostic.runtimeEnforcedCounts, {
     total: 4,
     bySurface: {
@@ -426,6 +444,12 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     'internalRoleMap',
     'permissions',
     'roles',
+    'permissionCode',
+    'roleMapping',
+    'routeKey',
+    'admin.applicationLeads.assign',
+    'enterprise.jobs.submit',
+    'miniapp.disabilityCertification.submit',
   ]) {
     assert.equal(
       diagnosticText.includes(forbidden),

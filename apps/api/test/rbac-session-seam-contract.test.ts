@@ -873,6 +873,65 @@ function runRoutePermissionRegistryContract() {
     surfaceCounts: { admin: 24, enterprise: 28, miniapp: 12 },
     runtimeEnforcedCounts: 4,
   });
+
+  const runtimeEnforcedRoutes = Object.entries(RBAC_P0_ROUTE_PERMISSION_METADATA)
+    .filter(([, metadata]) => metadata.runtimeEnforced)
+    .map(([routeKey]) => routeKey)
+    .sort();
+  assert.deepEqual(runtimeEnforcedRoutes, [
+    'admin.applicationLeads.assign',
+    'admin.applicationLeads.complete',
+    'admin.applicationLeads.follow',
+    'admin.disabilityCertification.review',
+  ]);
+
+  const registryOnlyBySurfaceAction = Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).reduce((counts, metadata) => {
+    const bucket = metadata.runtimeEnforced ? 'runtimeEnforced' : 'registryOnly';
+    counts[metadata.surface][metadata.action][bucket] += 1;
+    return counts;
+  }, {
+    admin: {
+      read: { runtimeEnforced: 0, registryOnly: 0 },
+      write: { runtimeEnforced: 0, registryOnly: 0 },
+    },
+    enterprise: {
+      read: { runtimeEnforced: 0, registryOnly: 0 },
+      write: { runtimeEnforced: 0, registryOnly: 0 },
+    },
+    miniapp: {
+      read: { runtimeEnforced: 0, registryOnly: 0 },
+      write: { runtimeEnforced: 0, registryOnly: 0 },
+    },
+  });
+  assert.deepEqual(registryOnlyBySurfaceAction, {
+    admin: {
+      read: { runtimeEnforced: 0, registryOnly: 15 },
+      write: { runtimeEnforced: 4, registryOnly: 5 },
+    },
+    enterprise: {
+      read: { runtimeEnforced: 0, registryOnly: 11 },
+      write: { runtimeEnforced: 0, registryOnly: 17 },
+    },
+    miniapp: {
+      read: { runtimeEnforced: 0, registryOnly: 6 },
+      write: { runtimeEnforced: 0, registryOnly: 6 },
+    },
+  });
+
+  for (const registryOnlyRouteKey of [
+    'admin.companyOnboarding.review',
+    'admin.jobPostingAudit.review',
+    'admin.settings.accounts.write',
+    'enterprise.jobs.submit',
+    'enterprise.applications.inviteInterview',
+    'miniapp.disabilityCertification.submit',
+  ] as const) {
+    assert.equal(
+      getRoutePermissionMetadata(registryOnlyRouteKey).runtimeEnforced,
+      false,
+      `${registryOnlyRouteKey} should stay registry-only until runtime wiring lands`,
+    );
+  }
 }
 
 function runAuthorizationPolicyContract() {
