@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 13:41 CST
+更新日期：2026-07-06 14:01 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,78 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | Lead write action consumption |
-| 当前任务 | ADMIN-LEAD-WRITE-ACTION-CONSUMPTION-01 |
-| 任务状态 | source guard 已提交 `cabcd6c`，文档待提交 |
-| 当前风险 | `/leads` 分配/跟进/完单是线索池写动作 runtime，不等于投递/面试完整闭环；settings logs/configs、risk 仍是骨架/占位；RBAC/session/data scope、真实日志/配置/风控仍需 API/session 稳定契约 |
+| 当前主线 | Lead UOW consumption readiness |
+| 当前任务 | ADMIN-LEAD-UOW-CONSUMPTION-READINESS-01 |
+| 任务状态 | source guard 已提交 `9751d83`，文档待提交 |
+| 当前风险 | `/leads` 分配/跟进/完单是线索池写动作 runtime，但 API UOW/degraded/readiness 仍待稳定字段；线索池不等于投递/面试完整闭环；settings logs/configs、risk 仍是骨架/占位 |
+
+## ADMIN-LEAD-UOW-CONSUMPTION-READINESS-01
+
+任务：平台端线索池写事务 UOW 消费边界 readiness guard。本轮只改 `apps/admin-web` source/typecheck guard 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不造页面、不改变 runtime UI。
+
+线索池 UOW 消费边界盘点：
+
+1. 页面当前只做 orchestration
+   - assign/follow/complete 继续只调用 `leadPoolApi.assign/followup/complete`。
+   - 页面只保留提交态、成功提示、列表刷新和详情刷新。
+   - 写动作错误继续走 `getSafeLeadPoolActionErrorMessage(error)`，详情刷新失败走安全中文 `详情刷新失败，请稍后重试`。
+2. adapter/facade 当前消费位
+   - 写动作返回 `ApplicationLeadDto` 后由 `mapApplicationLeadForDisplay(assertApplicationLeadDetail(data))` 进入 `LeadPoolDetail` view model。
+   - 未来 API UOW 如果返回 action result、degraded/readiness、disabledReason、dataScope 等稳定字段，只能先在 adapter/view model/facade 层消费。
+   - 页面 TSX 不读取 diagnostics、permissionCode、statusCode、RBAC、dataScope、gapMatrix、internalRoleMap 控按钮或列表。
+3. 业务状态边界
+   - 线索主状态继续只有 `pending_assignment/pending_follow/following/completed` 四态。
+   - 完单原因继续作为字段展示，不拆成新主状态。
+   - `/leads` 是投递线索池 runtime，不等于投递/面试完整闭环。
+4. 模块债务
+   - `/settings/logs`、`/settings/configs`、`/risk` 仍是骨架/占位，不因线索 UOW readiness 推进而改口径。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-uow-consumption-readiness.typecheck.ts`
+   - 新增线索 UOW 消费 readiness guard，锁定真实写动作 endpoint、adapter result mapper、刷新策略、安全错误文案和提交态边界。
+   - 禁止 `leads-page.tsx` 直接读取 diagnostics、permissionCode、statusCode、RBAC/dataScope、gapMatrix、internalRoleMap、availableActions、disabledReason。
+   - 要求 action 成功后保留列表刷新与详情刷新；详情刷新失败必须展示安全中文提示。
+   - 固化四态主状态和完单原因字段边界，禁止把完单原因拆成状态。
+   - 复用模块矩阵和 RBAC readiness guard，防止线索推进后误报平台端 MVP 全量完成。
+2. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部切换为 lead UOW consumption readiness 当前事实，写清等待 API UOW 的字段/错误/刷新消费边界。
+
+行为保持点：
+
+1. 不新增状态，不新增权限码，不改 shared-kernel，不改 API/session DTO。
+2. 不改变 `/leads` UI、按钮可见/可用、查询、action payload 或成功/失败文案。
+3. 不改变 settings/logs/configs/risk 页面，不把页面壳当生产能力。
+4. 正式 API UOW/degraded/readiness 字段落地后，只在 adapter/view model/facade 层接入。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source/typecheck guard 与文档，不改页面运行时代码、路由、样式、adapter 请求或构建配置。
+2. 无需重启服务；验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. API UOW 仍需提供稳定 action result、degraded/readiness、结构化错误和刷新一致性契约。
+2. `/leads` 写动作仍不能被表述为投递/面试模块完整闭环。
+3. 正式 RBAC/data scope、投递/面试主链路、真实审计日志、生产配置中心、真实风控复核仍需 API/session/公共底座契约。
+
+Git 状态：source guard 已提交 `9751d83`，文档待提交，不 push。
 
 ## ADMIN-LEAD-WRITE-ACTION-CONSUMPTION-01
 

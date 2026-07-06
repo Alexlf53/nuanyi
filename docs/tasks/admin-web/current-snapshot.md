@@ -11,10 +11,10 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f1ce4-b308-79d0-93c1-93fc57844c6b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | Lead write action consumption |
-| 当前任务 | `ADMIN-LEAD-WRITE-ACTION-CONSUMPTION-01` |
+| 当前主线 | Lead UOW consumption readiness |
+| 当前任务 | `ADMIN-LEAD-UOW-CONSUMPTION-READINESS-01` |
 | 已接 runtime | `/leads` 分配、跟进、完单已走真实 API 写动作；三审核页、残疾证受控材料入口仍保持既有 runtime 接线 |
-| readiness/guard | 线索写动作权限、disabledReason、data scope、session 权限消费仍是 adapter/facade/source guard，不消费真实权限字段 |
+| readiness/guard | 线索写事务 UOW、degraded/readiness、disabledReason、data scope、session 权限消费仍是 adapter/facade/source guard，不消费真实权限字段 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
 | 后续债务 | 线索池写动作不等于投递/面试完整闭环；settings accounts、真实日志查询、生产配置中心、真实风控复核仍待 API/session/公共底座 |
 
@@ -47,7 +47,7 @@
 2. `/dashboard`、`/settings/logs`、`/settings/configs`、`/risk` 不得被标成生产闭环或全量完成。
 3. 三审核页、线索池、settings 页面不得宣称“生产闭环/全量完成/全部模块已收口”等完成度文案。
 4. 页面 TSX 禁止用 diagnostics/RBAC/scopedRead/gapMatrix 控制按钮或列表。
-5. 后续仍需 API/session 提供投递处理、面试邀请、真实 RBAC/data scope、真实日志/配置/风控契约和安全中文错误文案。
+5. 后续仍需 API/session 提供投递处理、面试邀请、线索 UOW 稳定写事务结果、真实 RBAC/data scope、真实日志/配置/风控契约和安全中文错误文案。
 
 ## 6. 恢复阅读顺序
 
