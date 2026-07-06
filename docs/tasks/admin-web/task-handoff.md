@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | MVP flow truth gate |
 | 当前任务 | ADMIN-MVP-FLOW-TRUTH-GATE-01 |
-| 任务状态 | 已完成 guard/docs，待验证与提交 |
+| 任务状态 | 已提交 `86a0e9b`，worktree clean，等待老梁合入 main |
 | 当前风险 | `/leads` 是投递线索池 runtime，不等于投递/面试完整闭环；投递处理、面试邀请、RBAC/session/data scope 仍需 API/session 稳定契约 |
 
 ## ADMIN-MVP-FLOW-TRUTH-GATE-01
@@ -82,7 +82,7 @@ git diff --check
 2. 投递处理、面试邀请/确认/结果、真实 RBAC/session/data scope 仍是后续 API/session 契约任务。
 3. 若后续新增完成度文案，必须先区分 runtime 已接、adapter/facade readiness、页面壳/guard 和后续债。
 
-Git 状态：本轮改动已验证，待提交，不 push。
+Git 状态：分支 clean，已提交 `86a0e9b`，不 push，等待合入主线。
 
 ## ADMIN-RBAC-SCOPED-READ-CONSUMPTION-PREFLIGHT-01
 
