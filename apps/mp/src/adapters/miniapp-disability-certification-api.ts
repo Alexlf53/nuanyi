@@ -8,7 +8,7 @@ import {
   type SubmitMiniappDisabilityCertificationMaterialDto,
   type SubmitMiniappDisabilityCertificationRequestDto
 } from './miniapp-disability-certification-mapper';
-import { MP_MINIAPP_SESSION_USER_ID } from './mp-config';
+import { createMiniappSessionHeader } from './miniapp-session';
 import { mpRequest } from './mp-request';
 import type { DisabilityCertificationPendingViewModel } from '@/types/models';
 
@@ -37,9 +37,6 @@ export interface DisabilityCertificationSubmitUnavailableResult {
 const MINIAPP_DISABILITY_CERTIFICATION_CURRENT_PATH = '/api/v1/miniapp/disability-certification/current';
 const MINIAPP_DISABILITY_CERTIFICATION_SUBMISSIONS_PATH = '/api/v1/miniapp/disability-certification/submissions';
 const MINIAPP_DISABILITY_CERTIFICATION_UPLOAD_PREPARATIONS_PATH = '/api/v1/miniapp/disability-certification/upload-preparations';
-const MINIAPP_SESSION_HEADER = {
-  'x-miniapp-session-user-id': MP_MINIAPP_SESSION_USER_ID
-};
 
 interface MiniappDisabilityCertificationUploadPreparationResponse {
   success?: boolean;
@@ -60,7 +57,7 @@ export async function fetchMiniappDisabilityCertification(
   try {
     const response = await mpRequest<MiniappDisabilityCertificationResponse>({
       path: MINIAPP_DISABILITY_CERTIFICATION_CURRENT_PATH,
-      header: MINIAPP_SESSION_HEADER,
+      header: createMiniappSessionHeader(),
       errorTitle: '认证信息加载失败'
     });
 
@@ -72,7 +69,7 @@ export async function fetchMiniappDisabilityCertification(
         key: 'not_submitted',
         label: '暂未同步',
         tone: 'warning',
-        description: '当前网络或登录态无法读取认证信息，请稍后重试。',
+        description: '当前网络或账号状态无法读取认证信息，请稍后重试。',
         sourceText: '暂未同步'
       },
       pendingNotice: {
@@ -95,7 +92,7 @@ export async function submitMiniappDisabilityCertification(
     path: MINIAPP_DISABILITY_CERTIFICATION_SUBMISSIONS_PATH,
     method: 'POST',
     data,
-    header: MINIAPP_SESSION_HEADER,
+    header: createMiniappSessionHeader(),
     errorTitle: '认证资料提交失败'
   });
 
@@ -109,7 +106,7 @@ export async function prepareMiniappDisabilityCertificationUpload(
     path: MINIAPP_DISABILITY_CERTIFICATION_UPLOAD_PREPARATIONS_PATH,
     method: 'POST',
     data,
-    header: MINIAPP_SESSION_HEADER,
+    header: createMiniappSessionHeader(),
     errorTitle: '材料准备失败'
   });
 
@@ -128,7 +125,7 @@ export async function uploadPreparedDisabilityCertificationMaterial(
       fileSize: data.fileSize
     },
     header: {
-      ...MINIAPP_SESSION_HEADER,
+      ...createMiniappSessionHeader(),
       ...prepared.headers
     },
     errorTitle: '材料准备失败'

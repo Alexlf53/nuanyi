@@ -6,6 +6,7 @@ import {
   type MiniappApplicationPrecheckRequestDto,
   type MiniappApplicationPrecheckResponse
 } from './miniapp-application-mapper';
+import { createMiniappSessionHeader } from './miniapp-session';
 import { mpRequest } from './mp-request';
 
 export {
@@ -31,6 +32,7 @@ export async function precheckMiniappApplication(data: MiniappApplicationPrechec
     path: MINIAPP_APPLICATION_PRECHECK_PATH,
     method: 'POST',
     data,
+    header: createMiniappSessionHeader(),
     errorTitle: '投递校验失败'
   });
 
@@ -42,6 +44,7 @@ export async function createMiniappApplication(data: MiniappApplicationCreateReq
     path: MINIAPP_APPLICATIONS_PATH,
     method: 'POST',
     data,
+    header: createMiniappSessionHeader(),
     errorTitle: '投递失败'
   });
 
