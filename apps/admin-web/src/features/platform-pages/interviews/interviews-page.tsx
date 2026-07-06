@@ -1,0 +1,194 @@
+'use client';
+
+import { CalendarOutlined, SearchOutlined } from '@ant-design/icons';
+import { Button, Card, Col, Descriptions, Drawer, Form, Input, Row, Select, Space, Table, Tag, Timeline, Typography } from 'antd';
+import type { ColumnsType } from 'antd/es/table';
+import { useEffect, useMemo, useState } from 'react';
+import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminStatusBadge } from '../shared/admin-status-badge';
+import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
+import { FilterCard } from '../shared/filter-card';
+import { InfoPanel } from '../shared/info-panel';
+import { listAdminInterviews } from './interview-module-api';
+import type { AdminInterviewDetailViewModel, AdminInterviewRowViewModel } from './interview-module-api';
+
+const { Paragraph, Text } = Typography;
+
+const futureActionLabels = [
+  '取消',
+  '改期',
+  '标记到面',
+  '完成',
+  '结果记录',
+  '再次邀约',
+] as const;
+
+export function InterviewsPage() {
+  const [rows, setRows] = useState<AdminInterviewRowViewModel[]>([]);
+  const [detailsById, setDetailsById] = useState<Record<string, AdminInterviewDetailViewModel>>({});
+  const [readinessMessage, setReadinessMessage] = useState('');
+  const [selectedInterviewId, setSelectedInterviewId] = useState<string | null>(null);
+
+  useEffect(() => {
+    void listAdminInterviews().then((viewModel) => {
+      setRows(viewModel.rows);
+      setDetailsById(viewModel.detailsById);
+      setReadinessMessage(viewModel.readinessMessage);
+    });
+  }, []);
+
+  const selectedDetail = selectedInterviewId ? detailsById[selectedInterviewId] : null;
+
+  const columns = useMemo<ColumnsType<AdminInterviewRowViewModel>>(
+    () => [
+      {
+        title: '求职者 / 职位',
+        dataIndex: 'candidateName',
+        render: (_, row) => (
+          <Space orientation="vertical" size={0}>
+            <Text strong>{row.candidateName}</Text>
+            <Text type="secondary">{row.jobTitle}</Text>
+          </Space>
+        ),
+      },
+      { title: '企业', dataIndex: 'companyName' },
+      { title: '面试时间', dataIndex: 'scheduledAtLabel' },
+      {
+        title: '方式 / 地点',
+        dataIndex: 'interviewModeLabel',
+        render: (_, row) => (
+          <Space orientation="vertical" size={0}>
+            <Text>{row.interviewModeLabel}</Text>
+            <Text type="secondary">{row.locationLabel}</Text>
+          </Space>
+        ),
+      },
+      {
+        title: '状态',
+        dataIndex: 'status',
+        render: (_, row) => <AdminStatusBadge {...row.statusBadge} />,
+      },
+      {
+        title: '操作',
+        key: 'action',
+        render: (_, row) => (
+            <AdminTableActionRow>
+              <AdminTableActionButton onClick={() => setSelectedInterviewId(row.interviewId)}>查看详情</AdminTableActionButton>
+            <AdminTableActionButton disabled>改期</AdminTableActionButton>
+            <AdminTableActionButton disabled>结果记录</AdminTableActionButton>
+            </AdminTableActionRow>
+        ),
+      },
+    ],
+    [],
+  );
+
+  return (
+    <AdminPageShell>
+      <InfoPanel
+        title="面试模块接入边界"
+        icon={<CalendarOutlined />}
+        items={[
+          {
+            key: 'interview-readiness-a',
+            title: '当前状态',
+            detail: readinessMessage || '面试真实 API 字段未稳定，当前仅保留页面壳和 adapter seam。',
+            tag: <Tag color="gold">readiness</Tag>,
+          },
+          {
+            key: 'interview-readiness-b',
+            title: '状态口径',
+            detail: '面试状态展示复用 shared-kernel InterviewStatus meta，不在页面新增状态机。',
+            tag: <Tag color="blue">公共底座</Tag>,
+          },
+          {
+            key: 'interview-readiness-c',
+            title: '动作边界',
+            detail: '取消、改期、到面、完成、结果记录、再次邀约等待 API action result 后再开放。',
+            tag: <Tag>seam</Tag>,
+          },
+        ]}
+      />
+      <FilterCard>
+        <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="求职者 / 职位 / 企业" /></Form.Item>
+        <Form.Item label="面试状态"><Select placeholder="全部状态" options={[{ value: 'all', label: '全部状态' }]} /></Form.Item>
+        <Form.Item label="日期"><Input placeholder="待日期筛选契约" disabled /></Form.Item>
+        <Form.Item className="admin-filter-actions"><Button type="primary" icon={<SearchOutlined />}>查询</Button></Form.Item>
+      </FilterCard>
+      <Row gutter={[16, 16]} className="admin-page-fill">
+        <Col xs={24} xl={17}>
+          <Card title="面试列表" className="admin-fill-card">
+            <Table
+              columns={columns}
+              dataSource={rows}
+              locale={{ emptyText: '面试真实 API 未稳定，当前暂无生产面试数据' }}
+              pagination={false}
+              scroll={{ x: 1080 }}
+              size="middle"
+            />
+          </Card>
+        </Col>
+        <Col xs={24} xl={7}>
+          <InfoPanel
+            title="后续接入清单"
+            icon={<CalendarOutlined />}
+            items={[
+              { key: 'interview-next-a', title: '列表 / 详情', detail: '等待 API 返回面试列表、详情、轮次、时间、方式、地点和联系人。', tag: <Tag>API</Tag> },
+              { key: 'interview-next-b', title: '动作结果', detail: '页面只消费 adapter/view model 的安全 action result，不本地伪造成功。', tag: <Tag color="blue">安全</Tag> },
+              { key: 'interview-next-c', title: '审计摘要', detail: 'audit evidence 只能展示安全摘要，不代表 foundation audit-log 生产查询。', tag: <Tag color="gold">日志</Tag> },
+            ]}
+          />
+        </Col>
+      </Row>
+      <Drawer
+        title="面试详情"
+        open={Boolean(selectedDetail)}
+        width={560}
+        onClose={() => setSelectedInterviewId(null)}
+      >
+        {selectedDetail ? (
+          <Space orientation="vertical" size={16} className="admin-page-stack">
+            <Descriptions column={1} bordered size="small">
+              <Descriptions.Item label="求职者">{selectedDetail.candidateName}</Descriptions.Item>
+              <Descriptions.Item label="职位">{selectedDetail.jobTitle}</Descriptions.Item>
+              <Descriptions.Item label="企业">{selectedDetail.companyName}</Descriptions.Item>
+              <Descriptions.Item label="轮次">{selectedDetail.roundLabel}</Descriptions.Item>
+              <Descriptions.Item label="状态"><AdminStatusBadge {...selectedDetail.statusBadge} /></Descriptions.Item>
+              <Descriptions.Item label="面试时间">{selectedDetail.scheduledAtLabel}</Descriptions.Item>
+              <Descriptions.Item label="面试方式">{selectedDetail.interviewModeLabel}</Descriptions.Item>
+              <Descriptions.Item label="地点或链接">{selectedDetail.locationLabel}</Descriptions.Item>
+              <Descriptions.Item label="联系人">{selectedDetail.contactName}</Descriptions.Item>
+              <Descriptions.Item label="联系电话">{selectedDetail.contactMobile}</Descriptions.Item>
+              <Descriptions.Item label="备注">{selectedDetail.note}</Descriptions.Item>
+            </Descriptions>
+            <Card title="未来动作入口" size="small">
+              <Space wrap>
+                {futureActionLabels.map((label) => (
+                  <Button key={label} disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>
+                    {label}
+                  </Button>
+                ))}
+              </Space>
+              <Paragraph type="secondary" className="admin-inline-help">
+                真实 action result 未稳定前不执行动作、不刷新列表、不展示成功提示。
+              </Paragraph>
+            </Card>
+            <Card title="安全摘要 / 操作时间线" size="small">
+              <Timeline
+                items={selectedDetail.timeline.map((item) => ({
+                  children: (
+                    <Space orientation="vertical" size={0}>
+                      <Text strong>{item.title}</Text>
+                      <Text type="secondary">{item.time}</Text>
+                      <Text>{item.summary}</Text>
+                    </Space>
+                  ),
+                }))}
+              />
+            </Card>
+          </Space>
+        ) : null}
+      </Drawer>
+    </AdminPageShell>
+  );
+}

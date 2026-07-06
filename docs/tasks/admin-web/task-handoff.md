@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 19:06 CST
+更新日期：2026-07-06 19:45 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,85 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | RBAC real consumption smoke pack |
-| 当前任务 | ADMIN-RBAC-REAL-CONSUMPTION-SMOKE-PACK-02 |
-| 任务状态 | ADMIN-RBAC-REAL-CONSUMPTION-SMOKE-PACK-02 已完成；guard/docs `eea0a6e` 已提交，worktree clean |
-| 当前风险 | 正式 RBAC/action result/dataScope/foundation audit-log 尚未接完；本轮只补 real action result runtime smoke guard，不接真实权限后端、不伪造生产审计日志；settings logs/configs/risk 仍非生产能力 |
+| 当前主线 | admin interview module foundation pack |
+| 当前任务 | ADMIN-INTERVIEW-MODULE-FOUNDATION-PACK-01 |
+| 任务状态 | ADMIN-INTERVIEW-MODULE-FOUNDATION-PACK-01 已验证；待提交 |
+| 当前风险 | `/interviews` 仅为面试模块页面壳和 adapter seam，不接真实面试 API、不新增状态/权限/DTO、不伪造生产面试闭环；正式 RBAC/dataScope/foundation audit-log 尚未接完 |
+
+## ADMIN-INTERVIEW-MODULE-FOUNDATION-PACK-01
+
+任务：平台面试模块 foundation pack。本轮只改 `apps/admin-web` 面试模块页面壳、adapter seam、source/typecheck guard 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不新增共享状态/权限码/DTO，不伪造面试生产闭环。
+
+本包盘点：
+
+1. 平台面试列表/详情页面壳 + adapter seam
+   - 新增 `/interviews` 菜单入口、路由和页面壳，用于平台后续面试管理。
+   - 页面包含筛选区、列表、详情 Drawer、未来动作入口和接入提醒；不直接 fetch API。
+   - 面试 dev fixture 只放在 `interview-module-api.ts` adapter seam，页面只消费 view model。
+   - 面试状态展示复用 shared-kernel `InterviewStatus` / `interviewStatusMeta`，不在页面新增状态机。
+2. 面试 action result / dataScope 安全 view model guard
+   - 面试动作预留 `actionExecuted/safeMessage/disabledReason/refreshNeeded/auditEvidenceSummary/canCancel/canReschedule/canMarkArrived/canComplete/canRecordResult/canReinvite`。
+   - 取消、改期、标记到面、完成、结果记录、再次邀约均为禁用 readiness 入口；失败态不得伪造成成功，不触发假 refresh。
+   - 页面 TSX 不得直读 `diagnostics/policySource/dataScope/reviewerScope/runtimeEnforced/productionReady/statusCode/raw backend/permissions/roles`。
+3. production truth
+   - `/settings/logs`、`/settings/configs`、`/risk` 仍不是生产审计、生产配置或风控闭环。
+   - `/interviews` 也不能写成生产面试闭环或平台端 MVP 全量完成。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/admin-shell.tsx`
+   - 新增 `/interviews` route meta 和侧栏菜单入口。
+2. `apps/admin-web/src/features/admin-shell.route-matrix.typecheck.ts`
+   - 将 `/interviews` 加入平台端 route/menu matrix guard。
+3. `apps/admin-web/src/app/interviews/page.tsx`
+   - 新增面试管理路由。
+4. `apps/admin-web/src/features/platform-pages/interviews/interview-module-api.ts`
+   - 新增面试 adapter seam、dev fixture、shared-kernel 状态 meta 映射和安全 action view model。
+5. `apps/admin-web/src/features/platform-pages/interviews/interviews-page.tsx`
+   - 新增面试列表/详情页面壳，页面只消费 adapter view model。
+6. `apps/admin-web/src/features/platform-pages/interviews/interview-module-foundation.typecheck.ts`
+   - 新增 source guard，锁住页面不散落 fixture/status machinery、不直读 raw RBAC/API 字段、不伪造动作成功。
+7. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部切换为面试模块 foundation 当前事实。
+8. `docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要改成本轮当前状态，并记录验证、服务和风险。
+
+行为保持点：
+
+1. 不新增 shared-kernel 状态、权限码、DTO 或跨端契约。
+2. 不接真实面试后端，不接真实 permission backend/config source、data scope enforcement 或 foundation audit-log writer。
+3. 不改变审核中心、线索池、settings、risk 既有运行链路。
+4. 未来真实面试 action result/RBAC/dataScope/auditEvidence 字段只进 adapter/facade/view model，不进页面 TSX。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：已通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮新增 `/interviews` 运行时页面和路由；已在当前 worktree 以替代端口启动 admin-web。
+2. 服务地址：`http://127.0.0.1:3313`。
+3. 探活结果：`curl -I http://127.0.0.1:3313/interviews` 返回 HTTP 200。
+
+风险/后续：
+
+1. `/interviews` 只有页面壳、adapter seam 和 guard；真实列表/详情/动作 API 未稳定。
+2. 面试动作只预留安全 view model，不能执行取消、改期、到面、完成、结果记录或再次邀约。
+3. foundation audit-log writer、完整 data scope enforcement 和真实 RBAC 仍未生产完成。
+
+Git 状态：待提交；不 push。
 
 ## ADMIN-RBAC-REAL-CONSUMPTION-SMOKE-PACK-02
 

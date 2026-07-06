@@ -10,6 +10,7 @@ const requiredAdminRoutes = [
   '/leads',
   '/leads/company-onboarding',
   '/leads/disability-registration',
+  '/interviews',
   '/risk',
   '/settings/roles',
   '/settings/logs',
@@ -24,6 +25,7 @@ const requiredAdminMenuRoutes = [
   '/leads/company-onboarding',
   '/leads/disability-registration',
   '/leads',
+  '/interviews',
   '/risk',
   '/settings/roles',
   '/settings/logs',
@@ -129,7 +131,7 @@ Object.entries(expectedBreadcrumbChains).forEach(([route, expectedChain]) => {
   }
 });
 
-const explicitSingleLevelRoutes = ['/dashboard', '/risk'] as const;
+const explicitSingleLevelRoutes = ['/dashboard', '/interviews', '/risk'] as const;
 
 explicitSingleLevelRoutes.forEach((route) => {
   const meta = adminRouteMeta[route];
