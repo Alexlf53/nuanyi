@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | RBAC real consumption readiness pack |
 | 当前任务 | ADMIN-RBAC-REAL-CONSUMPTION-PACK-01 |
-| 任务状态 | ADMIN-RBAC-REAL-CONSUMPTION-PACK-01 已验证；待提交 |
+| 任务状态 | ADMIN-RBAC-REAL-CONSUMPTION-PACK-01 已完成；guard/docs `5776c62` 已提交，worktree clean |
 | 当前风险 | 正式 RBAC/action result/dataScope/foundation audit-log 尚未接完；本轮只补 real action result/audit evidence seam 与 source guard，不接真实权限后端、不伪造生产审计日志；settings logs/configs/risk 仍非生产能力 |
 
 ## ADMIN-RBAC-REAL-CONSUMPTION-PACK-01
@@ -85,7 +85,7 @@ git diff --check
 2. foundation audit-log writer 未生产完成；`auditEvidenceSummary` 只是未来安全摘要消费位，不能当真实审计证据闭环。
 3. `/settings/logs`、`/settings/configs`、`/risk` 仍是骨架/占位或 readiness，不能当生产能力验收。
 
-Git 状态：待提交；不 push。
+Git 状态：guard/docs `5776c62` 已提交；worktree clean，不 push。
 
 ## ADMIN-RBAC-PRODUCTION-READINESS-DELTA-PACK-01
 
