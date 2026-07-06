@@ -13,9 +13,55 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 RBAC data scope / audit UX readiness pack |
-| 当前任务 | `ENTERPRISE-RBAC-DATASCOPE-AUDIT-UX-PACK-01` |
-| 任务状态 | 已完成；在当前分支补 data scope UX matrix、action audit-log readiness guard、session expired/no-permission UX smoke，只改 source guard/docs，不改 runtime/UI/API 契约，等待老梁验收 |
+| 当前主线 | 企业端 RBAC action audit view-model seams |
+| 当前任务 | `ENTERPRISE-RBAC-ACTION-AUDIT-VIEWMODEL-SEAMS-01` |
+| 任务状态 | 已完成；在当前分支补 action audit view-model type seam、data scope/action scope adapter matrix、session expired/no-permission UX guard，不改 UI/API 契约，等待老梁验收 |
+
+## 2026-07-06 企业端 RBAC action audit view-model seams
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 独立分支 `feat/enterprise-rbac-action-audit-viewmodel-seams-20260706` 已完成 `ENTERPRISE-RBAC-ACTION-AUDIT-VIEWMODEL-SEAMS-01`。本轮只改企业端 adapter/facade/action helper type seam、source guard/docs，不改 API/shared-kernel/平台端/小程序，不新增权限码、DTO、状态、payload，不伪造审计日志或权限生产完成。
+
+公共底座判断：
+
+1. data scope、action scope、权限、审计日志都属于公共底座能力；本轮不在企业端发明真实权限码或审计日志契约。
+2. 本轮只在企业端 view model seam 预留 `actionScope/auditEvidence/safeMessage` 等未来输入/输出位置，默认不赋值假数据、不改变按钮可见/可用结果。
+3. 后续真实 session/RBAC、data scope、audit-log 稳定后，只能替换 adapter/facade/action helper/view model 输入，页面不得散落判断。
+
+任务 1：applications/interviews/jobs audit view model seam：
+
+1. `enterprise-action-permission-facade.ts` 的 readiness input 增加 `actionScope?: unknown`、`auditEvidence?: unknown` type seam，继续默认透传当前 `enabled/disabledReason` 行为。
+2. `DeliveryActionFeedback`、`InterviewActionFeedback` 增加 `safeMessage?: string`、`auditEvidence?: unknown` type seam，当前 action helper 不返回假审计证据。
+3. source guard 锁住页面只消费 `message/actionExecuted/canXxx/disabledReason` 等稳定字段；不得展示 audit-log 生产完成态。
+
+任务 2：enterprise data scope/action scope adapter matrix：
+
+1. `/jobs`：未来 `dataScope/actionScope/policySource/permissions/roles` 只能进入 job adapter/mapper/facade；页面继续消费 `canRunJobAction(...)`、`getDisabledActionTip(...)`。
+2. `/applications`：未来 action scope/audit evidence 只能进入 delivery mapper/action row/action helper/view model；页面不直读 `statusCode/401/403/raw backend/runtimeEnforced/productionReady`。
+3. `/interviews`：取消、待面试、完成、通过、暂未通过、再次邀约继续只经 policy/action row/action helper 输出安全结果。
+4. `/settings/accounts`、`/settings/roles`：仍是业务骨架/readiness；正常业务“权限/角色/数据范围”保留，不代表生产 RBAC 全量完成。
+
+任务 3：session expired/no-permission UX closeout guard：
+
+1. 无权限、会话过期、动作禁用、安全错误继续使用安全中文 mapper/helper；用户可见文案不展示 RBAC、权限码、session、role、statusCode、raw backend 等工程词。
+2. guard 继续允许导航/路由合法消费 shared-kernel 权限配置，但页面按钮不得散写权限/session/状态码判断。
+3. 仍未完成：真实 session/RBAC、data scope、audit-log；后续接入时不得把判断散落进页面。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，包含 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改动为 type-only seam、source guard/docs，不改运行时代码分支、路由、样式、adapter 请求、payload、构建配置或代理配置。
+2. 按 handoff 协议判断无需重启当前 worktree enterprise-web。
+
+风险和下一步：
+
+1. 当前企业端不接真实 session/RBAC、data scope、action scope 或 audit-log，不新增权限码，不改变按钮可见/可用结果。
+2. `/applications`、`/interviews` 仍只声明已有切片、页面、adapter、read/write seam 和 guard，不声明完整投递/面试生产闭环。
 
 ## 2026-07-06 企业端 RBAC data scope / audit UX readiness pack
 

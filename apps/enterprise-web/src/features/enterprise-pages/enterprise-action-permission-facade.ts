@@ -8,6 +8,8 @@ export interface EnterpriseActionPermissionDecision {
 }
 
 interface EnterpriseActionPermissionReadinessInput {
+  actionScope?: unknown;
+  auditEvidence?: unknown;
   dataScope?: unknown;
   permissions?: readonly unknown[];
 }
