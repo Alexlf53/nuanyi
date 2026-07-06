@@ -26,6 +26,15 @@ const futureActionLabels = [
 export function InterviewsPage() {
   const [rows, setRows] = useState<AdminInterviewRowViewModel[]>([]);
   const [detailsById, setDetailsById] = useState<Record<string, AdminInterviewDetailViewModel>>({});
+  const [filterOptions, setFilterOptions] = useState<Awaited<ReturnType<typeof listAdminInterviews>>['filterOptions']>({
+    statuses: [{ value: 'all', label: '全部状态' }],
+    companies: [],
+    jobs: [],
+    cities: [],
+    handlers: [],
+    sources: [],
+  });
+  const [groupSummary, setGroupSummary] = useState<Awaited<ReturnType<typeof listAdminInterviews>>['groupSummary']>([]);
   const [readinessMessage, setReadinessMessage] = useState('');
   const [selectedInterviewId, setSelectedInterviewId] = useState<string | null>(null);
 
@@ -33,6 +42,8 @@ export function InterviewsPage() {
     void listAdminInterviews().then((viewModel) => {
       setRows(viewModel.rows);
       setDetailsById(viewModel.detailsById);
+      setFilterOptions(viewModel.filterOptions);
+      setGroupSummary(viewModel.groupSummary);
       setReadinessMessage(viewModel.readinessMessage);
     });
   }, []);
@@ -48,10 +59,12 @@ export function InterviewsPage() {
           <Space orientation="vertical" size={0}>
             <Text strong>{row.candidateName}</Text>
             <Text type="secondary">{row.jobTitle}</Text>
+            <Text type="secondary">{row.candidateSummary}</Text>
           </Space>
         ),
       },
       { title: '企业', dataIndex: 'companyName' },
+      { title: '城市', dataIndex: 'cityLabel' },
       { title: '面试时间', dataIndex: 'scheduledAtLabel' },
       {
         title: '方式 / 地点',
@@ -60,6 +73,16 @@ export function InterviewsPage() {
           <Space orientation="vertical" size={0}>
             <Text>{row.interviewModeLabel}</Text>
             <Text type="secondary">{row.locationLabel}</Text>
+          </Space>
+        ),
+      },
+      {
+        title: '处理人 / 来源',
+        dataIndex: 'handlerName',
+        render: (_, row) => (
+          <Space orientation="vertical" size={0}>
+            <Text>{row.handlerName}</Text>
+            <Text type="secondary">{row.sourceLabel}</Text>
           </Space>
         ),
       },
@@ -111,10 +134,28 @@ export function InterviewsPage() {
       />
       <FilterCard>
         <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="求职者 / 职位 / 企业" /></Form.Item>
-        <Form.Item label="面试状态"><Select placeholder="全部状态" options={[{ value: 'all', label: '全部状态' }]} /></Form.Item>
-        <Form.Item label="日期"><Input placeholder="待日期筛选契约" disabled /></Form.Item>
+        <Form.Item label="面试状态"><Select placeholder="全部状态" options={filterOptions.statuses} /></Form.Item>
+        <Form.Item label="企业"><Select placeholder="全部企业" options={[{ value: 'all', label: '全部企业' }, ...filterOptions.companies]} /></Form.Item>
+        <Form.Item label="岗位"><Select placeholder="全部岗位" options={[{ value: 'all', label: '全部岗位' }, ...filterOptions.jobs]} /></Form.Item>
+        <Form.Item label="城市"><Select placeholder="全部城市" options={[{ value: 'all', label: '全部城市' }, ...filterOptions.cities]} /></Form.Item>
+        <Form.Item label="面试日期"><Input placeholder="待日期筛选契约" disabled /></Form.Item>
+        <Form.Item label="处理人"><Select placeholder="全部处理人" options={[{ value: 'all', label: '全部处理人' }, ...filterOptions.handlers]} /></Form.Item>
+        <Form.Item label="来源"><Select placeholder="全部来源" options={[{ value: 'all', label: '全部来源' }, ...filterOptions.sources]} /></Form.Item>
         <Form.Item className="admin-filter-actions"><Button type="primary" icon={<SearchOutlined />}>查询</Button></Form.Item>
       </FilterCard>
+      <Row gutter={[16, 16]}>
+        {groupSummary.map((item) => (
+          <Col xs={24} md={8} key={item.key}>
+            <Card size="small">
+              <Space orientation="vertical" size={0}>
+                <Text type="secondary">{item.label}</Text>
+                <Text strong className="admin-stat-value">{item.count}</Text>
+                <Text type="secondary">{item.description}</Text>
+              </Space>
+            </Card>
+          </Col>
+        ))}
+      </Row>
       <Row gutter={[16, 16]} className="admin-page-fill">
         <Col xs={24} xl={17}>
           <Card title="面试列表" className="admin-fill-card">
@@ -150,8 +191,13 @@ export function InterviewsPage() {
           <Space orientation="vertical" size={16} className="admin-page-stack">
             <Descriptions column={1} bordered size="small">
               <Descriptions.Item label="求职者">{selectedDetail.candidateName}</Descriptions.Item>
+              <Descriptions.Item label="求职者摘要">{selectedDetail.candidateSummary}</Descriptions.Item>
               <Descriptions.Item label="职位">{selectedDetail.jobTitle}</Descriptions.Item>
               <Descriptions.Item label="企业">{selectedDetail.companyName}</Descriptions.Item>
+              <Descriptions.Item label="城市">{selectedDetail.cityLabel}</Descriptions.Item>
+              <Descriptions.Item label="投递 ID">{selectedDetail.deliveryId}</Descriptions.Item>
+              <Descriptions.Item label="来源">{selectedDetail.sourceLabel}</Descriptions.Item>
+              <Descriptions.Item label="处理人">{selectedDetail.handlerName}</Descriptions.Item>
               <Descriptions.Item label="轮次">{selectedDetail.roundLabel}</Descriptions.Item>
               <Descriptions.Item label="状态"><AdminStatusBadge {...selectedDetail.statusBadge} /></Descriptions.Item>
               <Descriptions.Item label="面试时间">{selectedDetail.scheduledAtLabel}</Descriptions.Item>
@@ -160,6 +206,20 @@ export function InterviewsPage() {
               <Descriptions.Item label="联系人">{selectedDetail.contactName}</Descriptions.Item>
               <Descriptions.Item label="联系电话">{selectedDetail.contactMobile}</Descriptions.Item>
               <Descriptions.Item label="备注">{selectedDetail.note}</Descriptions.Item>
+            </Descriptions>
+            <Descriptions title="投递 / 候选人安全摘要" column={1} bordered size="small">
+              <Descriptions.Item label="投递状态">{selectedDetail.deliverySummary.applicationStatusLabel}</Descriptions.Item>
+              <Descriptions.Item label="线索状态">{selectedDetail.deliverySummary.leadStatusLabel}</Descriptions.Item>
+              <Descriptions.Item label="投递/邀约时间">{selectedDetail.deliverySummary.submittedAtLabel}</Descriptions.Item>
+              <Descriptions.Item label="简历快照">{selectedDetail.candidateMaterialSummary.resumeSnapshotLabel}</Descriptions.Item>
+              <Descriptions.Item label="附件简历">{selectedDetail.candidateMaterialSummary.attachmentResumeLabel}</Descriptions.Item>
+              <Descriptions.Item label="残疾证审核">{selectedDetail.candidateMaterialSummary.disabilityCertificationLabel}</Descriptions.Item>
+              <Descriptions.Item label="无障碍支持">
+                <Space wrap>
+                  {selectedDetail.accessibilitySummary.needs.map((need) => <Tag key={need}>{need}</Tag>)}
+                </Space>
+              </Descriptions.Item>
+              <Descriptions.Item label="支持备注">{selectedDetail.accessibilitySummary.supportNote}</Descriptions.Item>
             </Descriptions>
             <Card title="未来动作入口" size="small">
               <Space wrap>
