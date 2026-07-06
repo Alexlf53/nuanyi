@@ -1,4 +1,3 @@
-import { Injectable } from '@nestjs/common';
 import {
   EnterprisePermissionCode,
   EnterpriseRoleCode,
@@ -7,6 +6,7 @@ import {
   enterpriseAdminPermissions,
   PLATFORM_ROLE_PERMISSION_PRESETS,
 } from '@nuanyi/shared-kernel';
+import { createAuthHttpException } from './auth-error-response';
 import { RequestActor, RequestContext, createRequestContext } from './request-context';
 
 export const SESSION_ADAPTER = Symbol('SESSION_ADAPTER');
@@ -14,14 +14,16 @@ export const SESSION_SOURCE_DIAGNOSTIC = Symbol('SESSION_SOURCE_DIAGNOSTIC');
 export const SESSION_SOURCE_MODE_ENV = 'NUNYI_API_SESSION_SOURCE_MODE';
 
 export type SessionSourceMode = 'auto' | 'header' | 'real';
+export type SessionAdapterName = 'header' | 'real';
 export type SessionSourceName = 'header' | 'unconfigured';
 
 export interface SessionSourceDiagnostic {
   mode: SessionSourceMode;
-  adapter: 'header';
+  adapter: SessionAdapterName;
   source: SessionSourceName;
   fallbackEnabled: boolean;
   realSessionEnabled: boolean;
+  realSessionSourceConfigured?: boolean;
   reason: string;
 }
 
@@ -54,6 +56,19 @@ export interface SessionAdapterPort {
   resolveMiniapp(headers: { userId?: string }): MiniappSessionRecord | null;
 }
 
+export interface RealSessionSourceDiagnostic {
+  configured: boolean;
+  source: SessionSourceName;
+}
+
+export interface RealSessionSourcePort {
+  resolveAdmin(headers: { accountId?: string; roleCode?: string }): AdminSessionRecord | null;
+  resolveEnterprise(headers: { companyId?: string; accountId?: string }): EnterpriseSessionRecord | null;
+  resolveMiniapp(headers: { userId?: string }): MiniappSessionRecord | null;
+  getDiagnostic(): RealSessionSourceDiagnostic;
+  requireConfigured(): void;
+}
+
 export const PLATFORM_HEADER_ROLE_PERMISSION_PRESETS = PLATFORM_ROLE_PERMISSION_PRESETS;
 
 export function resolveSessionSourceMode(rawValue: string | undefined = process.env[SESSION_SOURCE_MODE_ENV]): SessionSourceMode {
@@ -76,10 +91,11 @@ export function createSessionSourceDiagnostic(input: { mode?: SessionSourceMode 
   if (mode === 'real') {
     return {
       mode,
-      adapter: 'header',
+      adapter: 'real',
       source: 'unconfigured',
       fallbackEnabled: false,
       realSessionEnabled: false,
+      realSessionSourceConfigured: false,
       reason: 'real session source is not configured yet',
     };
   }
@@ -97,10 +113,9 @@ export function createSessionSourceDiagnostic(input: { mode?: SessionSourceMode 
 }
 
 export function createSessionAdapterForMode(mode: SessionSourceMode = resolveSessionSourceMode()): SessionAdapterPort {
-  return mode === 'real' ? new UnconfiguredSessionAdapter() : new HeaderSessionAdapter();
+  return mode === 'real' ? new RealSessionAdapter(createRealSessionSource()) : new HeaderSessionAdapter();
 }
 
-@Injectable()
 export class HeaderSessionAdapter implements SessionAdapterPort {
   resolveAdmin(headers: { accountId?: string; roleCode?: string }): AdminSessionRecord | null {
     const accountId = headers.accountId?.trim();
@@ -185,6 +200,51 @@ export class HeaderSessionAdapter implements SessionAdapterPort {
         source: 'miniapp',
       }),
     };
+  }
+}
+
+export function createRealSessionSource(): RealSessionSourcePort {
+  return new UnconfiguredRealSessionSource();
+}
+
+export class UnconfiguredRealSessionSource implements RealSessionSourcePort {
+  resolveAdmin(): AdminSessionRecord | null {
+    return null;
+  }
+
+  resolveEnterprise(): EnterpriseSessionRecord | null {
+    return null;
+  }
+
+  resolveMiniapp(): MiniappSessionRecord | null {
+    return null;
+  }
+
+  getDiagnostic(): RealSessionSourceDiagnostic {
+    return {
+      configured: false,
+      source: 'unconfigured',
+    };
+  }
+
+  requireConfigured(): void {
+    throw createAuthHttpException(401, 'AUTH_REAL_SESSION_SOURCE_UNCONFIGURED', '真实登录来源尚未配置');
+  }
+}
+
+export class RealSessionAdapter implements SessionAdapterPort {
+  constructor(private readonly realSessionSource: RealSessionSourcePort) {}
+
+  resolveAdmin(headers: { accountId?: string; roleCode?: string }): AdminSessionRecord | null {
+    return this.realSessionSource.resolveAdmin(headers);
+  }
+
+  resolveEnterprise(headers: { companyId?: string; accountId?: string }): EnterpriseSessionRecord | null {
+    return this.realSessionSource.resolveEnterprise(headers);
+  }
+
+  resolveMiniapp(headers: { userId?: string }): MiniappSessionRecord | null {
+    return this.realSessionSource.resolveMiniapp(headers);
   }
 }
 

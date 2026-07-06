@@ -35,6 +35,7 @@ export interface DevMaterialUploadResult {
 export interface MaterialAccessRouteProviderDiagnostic {
   provider: MaterialAccessProvider;
   controlledRouteConfigured: boolean;
+  productionReady: false;
   authorizationBoundary: 'session-seam-only';
   reason: string;
 }
@@ -42,6 +43,7 @@ export interface MaterialAccessRouteProviderDiagnostic {
 export const MATERIAL_ACCESS_ROUTE_PROVIDER_DIAGNOSTIC: MaterialAccessRouteProviderDiagnostic = {
   provider: 'dev',
   controlledRouteConfigured: true,
+  productionReady: false,
   authorizationBoundary: 'session-seam-only',
   reason: 'controlled material access route uses a dev safe URL provider until real OSS wiring is ready',
 };
@@ -52,6 +54,10 @@ export interface MaterialAccessDiagnostic {
   lookupProvider: 'configured' | 'unconfigured';
   safeUrlProviderConfigured: boolean;
   safeUrlProvider: MaterialAccessProvider;
+  realSafeUrlProviderConfigured: boolean;
+  uploadTokenProvider: MaterialAccessProvider;
+  materialSessionProvider: MaterialAccessProvider;
+  productionReady: false;
   controlledRouteConfigured: boolean;
   authorizationBoundary: 'session-seam-only';
   returnsPrivateStorageFields: false;
@@ -72,10 +78,14 @@ export function createMaterialAccessDiagnostic(input: {
       lookupProvider: lookupConfigured ? 'configured' : 'unconfigured',
       safeUrlProviderConfigured: true,
       safeUrlProvider: 'dev',
+      realSafeUrlProviderConfigured: false,
+      uploadTokenProvider: 'dev',
+      materialSessionProvider: 'dev',
+      productionReady: false,
       controlledRouteConfigured: true,
       authorizationBoundary: 'session-seam-only',
       returnsPrivateStorageFields: false,
-      reason: 'dev material access serves prevalidated public display URLs through a controlled route',
+      reason: 'dev material access serves prevalidated public display URLs through a controlled route; real OSS safe URL, upload token, and material session providers are not configured',
     };
   }
 
@@ -85,6 +95,10 @@ export function createMaterialAccessDiagnostic(input: {
     lookupProvider: lookupConfigured ? 'configured' : 'unconfigured',
     safeUrlProviderConfigured: false,
     safeUrlProvider: 'unconfigured',
+    realSafeUrlProviderConfigured: false,
+    uploadTokenProvider: 'unconfigured',
+    materialSessionProvider: 'unconfigured',
+    productionReady: false,
     controlledRouteConfigured: false,
     authorizationBoundary: 'session-seam-only',
     returnsPrivateStorageFields: false,
