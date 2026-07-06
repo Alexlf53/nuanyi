@@ -22,6 +22,17 @@ const interviewAdapterSource = readSource('src/adapters/interview-adapter.ts');
 const fixtureSource = readSource('src/adapters/fixtures/records.fixture.ts');
 const interviewStatusSource = readSource('src/adapters/miniapp-interview-status.ts');
 const modelSource = readSource('src/types/models.ts');
+const applicationAndInterviewRuntimeSource = [
+  checkSource,
+  recordsSource,
+  recordCardSource,
+  recordStatusSectionSource,
+  detailSource,
+  applicationInterviewSectionSource,
+  applicationAdapterSource,
+  interviewAdapterSource,
+  fixtureSource
+].join('\n');
 
 assert.match(checkSource, /openCreatedApplicationDetail/, 'application success page must offer detail navigation');
 assert.match(recordsSource, /onShow/, 'records page must refresh from adapter when shown');
@@ -64,10 +75,15 @@ assert.match(detailSource, /await refreshApplicationDetail\([^)]*已同步最新
 assert.match(fixtureSource, /pending_confirmation/, 'fixtures must cover pending confirmation interview status');
 assert.match(fixtureSource, /pending_interview/, 'fixtures must cover pending interview status');
 assert.match(fixtureSource, /passed|not_passed/, 'fixtures must cover terminal interview result status');
+assert.match(applicationAdapterSource, /source:\s*['"]api['"][\s\S]*source:\s*['"]fallback['"]/, 'application adapter must keep explicit api and fallback data source boundaries');
+assert.match(interviewAdapterSource, /source:\s*['"]api['"][\s\S]*source:\s*['"]fallback['"]/, 'interview adapter must keep explicit api and fallback data source boundaries');
 assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}`, /uni\.request/, 'application pages must not call uni.request directly');
 assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}`, /\/api\/v1|actions\/accept|actions\/reject|API|DTO/, 'application pages and presentation components must not compose API paths or expose engineering wording directly');
 assert.doesNotMatch(`${recordsSource}\n${recordCardSource}`, /面试待确认/, 'records page must not hardcode interview pending-confirmation copy');
 assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}\n${storeSource}\n${mapperSource}\n${fixtureSource}\n${interviewStatusSource}`, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单|客服跟进|线索池主状态/, 'application records must not expose platform lead pool states or service follow-up states');
 assert.doesNotMatch(`${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}\n${fixtureSource}\n${interviewStatusSource}`, /no_show|爽约|已爽约/, 'miniapp interview display must not expose no-show wording');
+assert.doesNotMatch(applicationAndInterviewRuntimeSource, /投递模块已完成|面试模块已完成|投递完整模块|面试完整模块|生产闭环|完整闭环/, 'application and interview runtime copy must not claim full module closeout or production loop completion');
+assert.doesNotMatch(applicationAndInterviewRuntimeSource, /scopedRead|reviewerScope|reviewerDataScope|availableActions|disabledReason|dataScope/, 'application and interview runtime paths must not consume platform or enterprise scoped RBAC fields');
+assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}`, /端内 mock|mock 状态|mock 成功|fallback 成功|兜底成功|模拟成功/, 'application and interview pages/components must not expose mock or fallback wording as user-visible truth');
 
 console.info('miniapp application record source verification passed');

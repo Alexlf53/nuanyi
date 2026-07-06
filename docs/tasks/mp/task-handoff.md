@@ -9,14 +9,14 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`test/mp-scoped-rbac-copy-boundary-20260706`。
-- 当前任务：`MP-SCOPED-RBAC-COPY-BOUNDARY-01`，补 scoped RBAC 字段消费边界与用户可见文案 guard。
-- 当前状态：已完成；本轮只改小程序 source guard/docs，不接真实登录、不新增权限码、不扩 DTO。页面/组件/业务 mapper 不消费平台/企业 `scopedRead`、`dataScope`、`reviewerScope`、`availableActions`、`disabledReason`，用户可见失败态、空态、toast 不展示 scoped RBAC、session、raw backend 等工程词；全量验证通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 11:37:48 CST`。
+- 当前分支：`test/mp-application-interview-truth-gate-20260706`。
+- 当前任务：`MP-APPLICATION-INTERVIEW-TRUTH-GATE-01`，补投递/面试事实口径 guard，避免把已有切片说成完整模块收口。
+- 当前状态：已完成；本轮只改小程序 source guard/docs，不接真实登录、不新增权限码、不扩 DTO。投递/面试当前只有记录、详情、adapter、precheck/create 和部分面试动作切片；不得展示“投递模块已完成/面试模块已完成/生产闭环/完整闭环”等误导文案，不得把 mock/fallback 当真实成功，不消费平台线索池或 scoped RBAC 字段；全量验证通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 12:11:36 CST`。
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序 scoped RBAC copy/boundary guard 和文档；页面不直连 API，不直接判断 401/403/statusCode，不持有 session/header/userId/token 常量，不消费平台/企业 RBAC、scopedRead、dataScope、reviewerScope、availableActions、disabledReason，不新增权限码或真实登录实现。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序投递/面试事实口径 guard 和文档；页面不直连 API，不把 fixture/fallback 当真实成功，不消费平台线索池、平台/企业 RBAC、scopedRead、dataScope、reviewerScope、availableActions、disabledReason，不新增权限码或真实登录实现。
 
 小程序后续继续遵守：
 
@@ -27,6 +27,59 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 application/interview truth gate
+
+更新日期：2026-07-06
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `test/mp-application-interview-truth-gate-20260706`，完成 `MP-APPLICATION-INTERVIEW-TRUTH-GATE-01`：
+
+1. 复查小程序投递/面试链路：`pages/applications`、`pages/records`、面试详情/消息/接受拒绝动作、投递 precheck/create adapters，列清真实 API、fallback/fixture、readiness/guard 的边界。
+2. 补 source/copy guard：页面/组件不得展示“投递模块已完成/面试模块已完成/生产闭环”等误导文案；不得把 mock/fallback 当真实成功；不得消费平台线索池/RBAC/dataScope/reviewerScope/availableActions/disabledReason 字段。
+3. 文档写清投递/面试未完成点，避免后续 handoff 把已有切片写成完整模块收口。
+
+### 2. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-application-record-source.ts`
+   - 补投递/面试事实口径 guard：禁止 runtime copy 宣称完整模块、生产闭环或完整闭环。
+   - 补 API/fallback source 边界断言，保留 adapter 层显式 source 区分。
+   - 补页面/组件不展示 mock/fallback wording、不消费 scoped RBAC 字段的断言。
+2. `apps/mp/scripts/verify-miniapp-interview-actions-source.ts`
+   - 补面试动作切片 guard：接受/拒绝动作不能被写成完整生产模块，不能展示 mock/fallback 成功口径。
+   - 继续锁住不消费平台线索池和 scoped RBAC 字段。
+3. `apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 补 coverage 断言，确保投递/面试事实口径进入全量 miniapp source guard。
+4. `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+   - 更新当前事实、未完成点、验证占位和剩余风险。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-06 12:11:36 CST`。
+
+### 4. 风险与下一步
+
+1. 当前小程序投递/面试不是完整生产闭环，只是已有记录、详情、adapter、precheck/create 和部分面试动作切片。
+2. 真实登录态、完整消息已读/同步、投递/面试全流程生产验收、平台/企业 RBAC 和线索池语义继续以后端/公共底座为准。
+3. 本轮未改运行时代码，通常无需重启服务；仍会重建 mp-weixin 产物供预览。
 
 ## 小程序 scoped RBAC copy boundary
 
