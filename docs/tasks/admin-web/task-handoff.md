@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | RBAC action result consumption guard pack |
 | 当前任务 | ADMIN-RBAC-ACTION-RESULT-CONSUMPTION-GUARD-PACK-01 |
-| 任务状态 | action result consumption guard/docs 已验证，待提交 |
+| 任务状态 | ADMIN-RBAC-ACTION-RESULT-CONSUMPTION-GUARD-PACK-01 已完成；guard/docs `4cf23d8` 已提交，worktree clean |
 | 当前风险 | 正式 RBAC/action result/dataScope/foundation audit-log 尚未接完；本轮只补消费侧 source guard，不接真实权限后端、不伪造生产审计日志；settings logs/configs/risk 仍非生产能力 |
 
 ## ADMIN-RBAC-ACTION-RESULT-CONSUMPTION-GUARD-PACK-01
@@ -82,7 +82,7 @@ git diff --check
 2. foundation audit-log 未生产完成；`/settings/logs`、`/settings/configs`、`/risk` 仍是骨架/占位或 readiness，不能当生产能力验收。
 3. `/leads` 写动作 smoke 不等于投递/面试完整闭环，也不等于真实审计日志生产闭环。
 
-Git 状态：已验证，待提交，不 push。
+Git 状态：guard/docs `4cf23d8` 已提交；worktree clean，不 push。
 
 ## ADMIN-RBAC-REAL-ACTION-RESULT-VIEWMODEL-PACK-01
 
