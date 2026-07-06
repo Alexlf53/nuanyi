@@ -17,7 +17,7 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前本地 `main` 已合入 2026-07-06 16:38 CST API RBAC promotion preflight 补合入，最新业务合入为 `eeae46c merge: api rbac promotion preflight checklist`；当前 `main...origin/main [ahead 112]`，未 push，组长文档同步提交后 ahead 会继续增加。
+3. 当前本地 `main` 已合入 2026-07-06 16:43 CST 平台/企业/小程序补合入，最新业务合入为 `053a5ab merge: admin action result consumption guard`、`1742ea7 merge: enterprise action result consumption guard`、`2f1af78 merge: mp material session failed ux smoke`；当前 `main...origin/main [ahead 120]`，未 push，组长文档同步提交后 ahead 会继续增加。
 4. 残疾人认证 MVP 真实链路已收口并推送：
    - API：`2045176 merge: api disability certification closeout`，已补小程序 current/resubmit、`canResubmit/resubmitMessage`、材料受控访问 dev safe URL provider、upload preparation 与 dev upload endpoint。
    - 小程序：`0e4ad92 merge: mp disability certification real flow`，已接 upload preparation/dev upload seam、`canResubmit` mapper、安全材料摘要与受控材料查看 request。
@@ -89,6 +89,7 @@
    - 主仓 API 已从当前 `main` 重启到 `http://127.0.0.1:3001`，PID 见 `/tmp/nuanyi-api-3001.pid`，`/api/v1/health` HTTP 200；health smoke 确认 `productionReady=false`、`policySource=0`、`realPermissionSource=1` blocker、`contractEvidence=false`、`source=unconfigured`，敏感字段泄露列表为空。平台/企业本批只改 guard/docs，不需要重启 3002/3003。
    - RBAC data scope / audit-log preflight 批次：`6e430a6 merge: api rbac data scope audit preflight pack`，包含 `ab3d447 test(api): add rbac data scope audit preflight`；`98869af merge: admin rbac audit datascope consumption pack`，包含 `ad87e5a`、`6528010`、`54003dd`；`02e9300 merge: enterprise rbac datascope audit ux pack`，包含 `4dd4ae7`；`4f5332b merge: mp rbac session material audit pack`，包含 `bfc842f`。
    - API RBAC runtime seam 与 promotion preflight 补合入：`304fe3b merge: api rbac audit datascope runtime seams`、`eeae46c merge: api rbac promotion preflight checklist`。API 已补 foundation audit-log writer port/preflight seam、data scope runtime evidence port、real permission/data scope/audit-log promotion checklist；health 仍 `productionReady=false`、`runtimeEnforcedCounts.total=4`，真实 permission backend/config source、完整 data scope enforcement、foundation audit-log production writer 仍为 blocker。
+   - 平台/企业/小程序 action result/material failed UX 补合入：`053a5ab merge: admin action result consumption guard`、`1742ea7 merge: enterprise action result consumption guard`、`2f1af78 merge: mp material session failed ux smoke`。平台 action result 只允许进安全 view model；企业 action helper 只消费 `actionExecuted/safeMessage/disabledReason/refreshNeeded/canXxx`；小程序 401/403/材料失败态只显示安全中文，不暴露 token/session/header/openId/upload token/signedUrl/objectKey/auditLog/diagnostics。
    - API 本批在 health-safe diagnostics 中补 `dataScopeEnforcementPreflight` 与 `auditLogPreflight`，明确当前仍 `productionReady=false`：真实权限源未配置、企业完整 data scope enforcement 未完成、foundation audit-log production writer 未配置。平台/企业/小程序本批均为 source guard/docs，锁住审计日志、data scope、session/material 相关字段只能走 adapter/facade/view model/provider seam，不进页面散判断，不把 readiness 写成生产闭环。
    - 本批合后验证通过：API 三个目标 contract、`@nuanyi/api test/typecheck/lint/build`；平台 `@nuanyi/admin-web typecheck/lint/build`；企业 `@nuanyi/enterprise-web typecheck/lint/build`；小程序全量 `verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`；最终 `git diff --check`。小程序 Sass legacy JS API warning 仍为既有非阻断，主仓 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 16:02:43 CST`。
    - 主仓 API 已从当前 `main` 重启到 `http://127.0.0.1:3001`，PID `62531`，`/api/v1/health` HTTP 200。health smoke 确认 `realPermissionSourcePreflight.productionReady=false`、`policySource=0`、`blockerCounts.realPermissionSource=1`、`managedConfigEvidence=false`；`dataScopeEnforcementPreflight.productionReady=false`、`blockerCounts.completeDataScopeEnforcement=1`；`auditLogPreflight.productionReady=false`、`blockerCounts.foundationAuditLog=1`。
@@ -166,9 +167,9 @@
 | 角色 | 线程 ID | cwd | 当前有效状态 |
 | --- | --- | --- | --- |
 | 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-RBAC-PROMOTION-PREFLIGHT-PACK-01` 已合入主仓 `eeae46c`；当前 worktree clean/idle，需派 `API-RBAC-RUNTIME-PROMOTION-GUARD-PACK-01`。 |
-| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-RBAC-DATASCOPE-AUDIT-UX-PACK-01` 已合入主仓；当前 worktree clean/idle，等待下一包派工。 |
-| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-RBAC-AUDIT-DATASCOPE-CONSUMPTION-PACK-01` 已合入主仓；当前 worktree clean/idle，等待下一包派工。 |
-| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-RBAC-SESSION-MATERIAL-AUDIT-PACK-01` 已合入主仓；当前 worktree clean/idle，等待下一包派工。 |
+| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-RBAC-ACTION-RESULT-CONSUMPTION-GUARD-PACK-01` 已合入主仓 `1742ea7`；当前 worktree clean/idle，需派下一包。 |
+| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-RBAC-ACTION-RESULT-CONSUMPTION-GUARD-PACK-01` 已合入主仓 `053a5ab`；当前 worktree clean/idle，需派下一包。 |
+| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-MATERIAL-SESSION-UX-SMOKE-GUARD-PACK-01` 已合入主仓 `2f1af78`；主仓预览 `2026-07-06 16:42:54 CST`，当前 worktree clean/idle，需派下一包。 |
 
 2026-07-06 11:52 CST 第七批合入后巡检：
 
@@ -201,10 +202,11 @@
 
 ## 6. 当前待回收 / 下一步
 
-1. 2026-07-06 16:38 CST 已合入 API RBAC promotion preflight checklist：`eeae46c merge: api rbac promotion preflight checklist`；主仓 API 目标 contract、`@nuanyi/api test/typecheck/lint/build`、`git diff --check` 通过，3001 health HTTP 200 且已看到 promotion checklist。
-2. 当前 API 长期工位 clean/idle，需要立即派下一包，不得继续拿已合入分支空转；平台/企业/小程序若用户继续报停，也按“先巡查、可合先合、无活直接派 2-3 件”的规则处理。
-3. 下一轮 API 派 `API-RBAC-RUNTIME-PROMOTION-GUARD-PACK-01`：真实 policy source 后端接口契约、data scope route promotion guard、audit-log writer runtime action coverage smoke；涉及权限、DTO、流程、日志必须先走公共底座，不得宣称 RBAC 全量生产完成。
-4. 平台/企业/小程序下一轮应围绕真实 permission source/action result/material provider 的 adapter/facade/provider seam、刷新 smoke 和验收清单推进，继续禁止页面 TSX/业务页面散写权限码、状态码、diagnostics、生产完成文案。
+1. 2026-07-06 16:43 CST 已合入平台/企业/小程序三包：平台 `053a5ab`、企业 `1742ea7`、小程序 `2f1af78`；主仓平台/企业/小程序验证通过，主仓小程序预览刷新到 `2026-07-06 16:42:54 CST`，API health HTTP 200。
+2. 当前平台/企业/小程序长期工位 clean/idle，需要立即派下一包，不得继续拿已合入分支空转；API 已派 `API-RBAC-RUNTIME-PROMOTION-GUARD-PACK-01` 且线程 inProgress。
+3. 下一轮平台派 `ADMIN-RBAC-RUNTIME-ACTION-SMOKE-PACK-01`：审核中心 action result runtime smoke、线索池刷新/失败态 smoke、logs/configs/risk 防误报验收矩阵；仍不接真实权限后端或 audit-log。
+4. 下一轮企业派 `ENTERPRISE-RBAC-RUNTIME-ACTION-SMOKE-PACK-01`：jobs/applications/interviews runtime action feedback smoke、session/no-permission failure UX、settings RBAC 非生产边界；仍不新增权限码/DTO/状态。
+5. 下一轮小程序派 `MP-MATERIAL-SESSION-RUNTIME-SMOKE-PACK-01`：本人态 401/403 runtime copy smoke、材料上传/查看失败运行态 guard、预览 evidence；仍不接真实微信/OSS。
 5. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
 6. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
 

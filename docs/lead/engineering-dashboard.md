@@ -271,6 +271,30 @@ API 合后验证：
 | --- | --- | --- |
 | 小习 | `API-RBAC-RUNTIME-PROMOTION-GUARD-PACK-01` | 从最新 `main` 新分支；一次做 3 件：真实 policy source 后端接口契约/adapter smoke、data scope route promotion guard、foundation audit-log writer runtime action coverage smoke；不得接真实密钥/外部服务，不得把 `productionReady` 改 true，不得提升 route `runtimeEnforced`，完成前更新 API handoff/current-snapshot 并跑完整 API 门禁。 |
 
+2026-07-06 16:43 CST 平台/企业/小程序补合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小毛 | `ADMIN-RBAC-ACTION-RESULT-CONSUMPTION-GUARD-PACK-01` | 已合入 `053a5ab`：平台审核中心/线索池 action result consumption guard 已落，页面只消费 `actionExecuted/safeMessage/disabledReason/refreshNeeded` 等稳定字段；settings/logs/configs/risk 仍不得误报生产闭环。 |
+| 小蒋 | `ENTERPRISE-RBAC-ACTION-RESULT-CONSUMPTION-GUARD-PACK-01` | 已合入 `1742ea7`：企业 jobs/applications/interviews action result consumption guard 与 `refreshNeeded/actionExecuted` 语义矩阵已落；不改变 UI/API 契约，不伪造成功。 |
+| 小邓 | `MP-MATERIAL-SESSION-UX-SMOKE-GUARD-PACK-01` | 已合入 `2f1af78`：小程序 candidate session failed UX、material view/upload failed UX source guard 已落；主仓小程序预览刷新到 `2026-07-06 16:42:54 CST`。 |
+
+本轮三端合后验证：
+
+1. `@nuanyi/admin-web typecheck/lint/build`：通过。
+2. `@nuanyi/enterprise-web typecheck/lint/build`：通过。
+3. 全量 `apps/mp/scripts/verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`：通过；Sass legacy JS API warning 仍为既有非阻断。
+4. `git diff --check`：通过；API `http://127.0.0.1:3001/api/v1/health` HTTP 200。
+5. 主仓 `main...origin/main [ahead 120]`，未 push。
+
+2026-07-06 16:44 CST 平台/企业/小程序下一包派工补充：
+
+| 负责人 | 下一任务包 | 验收点 |
+| --- | --- | --- |
+| 小毛 | `ADMIN-RBAC-RUNTIME-ACTION-SMOKE-PACK-01` | 从最新 `main` 新分支；一次做 3 件：审核中心 action result runtime smoke、线索池刷新/失败态 smoke、logs/configs/risk 防误报验收矩阵；不接真实权限后端、不伪造 audit-log 生产完成。 |
+| 小蒋 | `ENTERPRISE-RBAC-RUNTIME-ACTION-SMOKE-PACK-01` | 从最新 `main` 新分支；一次做 3 件：jobs/applications/interviews runtime action feedback smoke、session/no-permission failure UX、settings RBAC 非生产边界；不新增权限码/DTO/状态，不改 API。 |
+| 小邓 | `MP-MATERIAL-SESSION-RUNTIME-SMOKE-PACK-01` | 从最新 `main` 新分支；一次做 3 件：本人态 401/403 runtime copy smoke、材料上传/查看失败运行态 guard、预览 evidence；不接真实微信登录/OSS 密钥，不新增权限码。 |
+
 ## 5. 硬门禁
 
 ### 5.1 公共底座
