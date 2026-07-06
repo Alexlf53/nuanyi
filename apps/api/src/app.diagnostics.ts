@@ -20,6 +20,7 @@ import {
   RBAC_P0_ROUTE_PERMISSION_METADATA,
   RbacP0RouteAction,
   RbacP0DataScope,
+  RbacP0RuntimeEnforcementStage,
   RbacP0RouteSurface,
 } from './modules/foundation/auth/route-permission-registry';
 import {
@@ -43,6 +44,13 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
   gapCategoryCounts: {
     runtimeEnforced: number;
     registryOnly: number;
+  };
+  runtimeEnforcementStageCounts: Record<RbacP0RuntimeEnforcementStage | 'blocked', number>;
+  adminReadEnforcementReadiness: {
+    candidate: number;
+    blocked: number;
+    runtimeEnforced: number;
+    productionReady: false;
   };
   runtimeEnforcedCounts: {
     total: number;
@@ -143,6 +151,12 @@ export function createRbacRoutePermissionMetadataDiagnostic(): RbacRoutePermissi
     enterprise: 0,
     miniapp: 0,
   };
+  const runtimeEnforcementStageCounts: Record<RbacP0RuntimeEnforcementStage | 'blocked', number> = {
+    runtime_enforced: 0,
+    candidate: 0,
+    registry_only: 0,
+    blocked: 0,
+  };
   const runtimeEnforcedGapMatrix: Record<RbacP0RouteSurface, Record<RbacP0RouteAction, {
     runtimeEnforced: number;
     registryOnly: number;
@@ -164,6 +178,7 @@ export function createRbacRoutePermissionMetadataDiagnostic(): RbacRoutePermissi
   for (const metadata of metadataItems) {
     surfaceCounts[metadata.surface] += 1;
     dataScopeCounts[metadata.dataScope] += 1;
+    runtimeEnforcementStageCounts[metadata.runtimeEnforcementStage] += 1;
 
     if (metadata.runtimeEnforced) {
       runtimeEnforcedBySurface[metadata.surface] += 1;
@@ -174,6 +189,14 @@ export function createRbacRoutePermissionMetadataDiagnostic(): RbacRoutePermissi
   }
 
   const runtimeEnforcedTotal = Object.values(runtimeEnforcedBySurface).reduce((sum, count) => sum + count, 0);
+  const adminReadEnforcementCandidateCount = metadataItems.filter((metadata) =>
+    metadata.surface === 'admin' &&
+    metadata.action === 'read' &&
+    metadata.dataScope === 'platform_audit_scope' &&
+    metadata.runtimeEnforcementStage === 'candidate',
+  ).length;
+  const adminMaterialRouteFamilyBlockedCount = 1;
+  runtimeEnforcementStageCounts.blocked += adminMaterialRouteFamilyBlockedCount;
 
   return {
     routeCount: metadataItems.length,
@@ -183,6 +206,13 @@ export function createRbacRoutePermissionMetadataDiagnostic(): RbacRoutePermissi
     gapCategoryCounts: {
       runtimeEnforced: runtimeEnforcedTotal,
       registryOnly: metadataItems.length - runtimeEnforcedTotal,
+    },
+    runtimeEnforcementStageCounts,
+    adminReadEnforcementReadiness: {
+      candidate: adminReadEnforcementCandidateCount,
+      blocked: adminMaterialRouteFamilyBlockedCount,
+      runtimeEnforced: 0,
+      productionReady: false,
     },
     runtimeEnforcedCounts: {
       total: runtimeEnforcedTotal,

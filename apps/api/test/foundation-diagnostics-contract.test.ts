@@ -406,6 +406,18 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     runtimeEnforced: 4,
     registryOnly: 60,
   });
+  assert.deepEqual(diagnostic.runtimeEnforcementStageCounts, {
+    runtime_enforced: 4,
+    candidate: 4,
+    registry_only: 56,
+    blocked: 1,
+  });
+  assert.deepEqual(diagnostic.adminReadEnforcementReadiness, {
+    candidate: 4,
+    blocked: 1,
+    runtimeEnforced: 0,
+    productionReady: false,
+  });
   assert.deepEqual(diagnostic.runtimeEnforcedCounts, {
     total: 4,
     bySurface: {
@@ -448,6 +460,11 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     'roleMapping',
     'routeKey',
     'admin.applicationLeads.assign',
+    'admin.disabilityCertification.tasks.list',
+    'admin.disabilityCertification.tasks.detail',
+    'admin.disabilityCertification.logs',
+    'admin.disabilityCertification.statusHistory',
+    'materials/:materialId/admin',
     'enterprise.jobs.submit',
     'miniapp.disabilityCertification.submit',
   ]) {

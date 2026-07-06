@@ -776,6 +776,7 @@ function runRoutePermissionRegistryContract() {
     permissions: [PlatformPermissionCode.AuditRead],
     dataScope: 'platform_audit_scope',
     runtimeEnforced: false,
+    runtimeEnforcementStage: 'candidate',
   });
   assert.deepEqual(getRoutePermissionMetadata('admin.disabilityCertification.review'), {
     surface: 'admin',
@@ -783,6 +784,7 @@ function runRoutePermissionRegistryContract() {
     permissions: [PlatformPermissionCode.AuditReview],
     dataScope: 'platform_audit_scope',
     runtimeEnforced: true,
+    runtimeEnforcementStage: 'runtime_enforced',
   });
   assert.deepEqual(getRoutePermissionMetadata('admin.applicationLeads.complete'), {
     surface: 'admin',
@@ -790,6 +792,7 @@ function runRoutePermissionRegistryContract() {
     permissions: [PlatformPermissionCode.LeadFollow],
     dataScope: 'platform_lead_scope',
     runtimeEnforced: true,
+    runtimeEnforcementStage: 'runtime_enforced',
   });
   assert.deepEqual(getRoutePermissionMetadata('enterprise.jobs.submit'), {
     surface: 'enterprise',
@@ -797,6 +800,7 @@ function runRoutePermissionRegistryContract() {
     permissions: [EnterprisePermissionCode.JobPublish],
     dataScope: 'enterprise_company',
     runtimeEnforced: false,
+    runtimeEnforcementStage: 'registry_only',
   });
   assert.deepEqual(getRoutePermissionMetadata('enterprise.applications.inviteInterview'), {
     surface: 'enterprise',
@@ -807,6 +811,7 @@ function runRoutePermissionRegistryContract() {
     ],
     dataScope: 'enterprise_company',
     runtimeEnforced: false,
+    runtimeEnforcementStage: 'registry_only',
   });
   assert.deepEqual(getRoutePermissionMetadata('miniapp.jobs.list'), {
     surface: 'miniapp',
@@ -814,6 +819,7 @@ function runRoutePermissionRegistryContract() {
     permissions: [],
     dataScope: 'public',
     runtimeEnforced: false,
+    runtimeEnforcementStage: 'registry_only',
   });
   assert.deepEqual(getRoutePermissionMetadata('miniapp.disabilityCertification.submit'), {
     surface: 'miniapp',
@@ -821,6 +827,7 @@ function runRoutePermissionRegistryContract() {
     permissions: [],
     dataScope: 'miniapp_self',
     runtimeEnforced: false,
+    runtimeEnforcementStage: 'registry_only',
   });
 
   for (const [routeKey, metadata] of Object.entries(RBAC_P0_ROUTE_PERMISSION_METADATA)) {
@@ -831,6 +838,11 @@ function runRoutePermissionRegistryContract() {
     );
     assert.equal(['admin', 'enterprise', 'miniapp'].includes(metadata.surface), true);
     assert.equal(['read', 'write'].includes(metadata.action), true);
+    assert.equal(
+      ['runtime_enforced', 'candidate', 'registry_only'].includes(metadata.runtimeEnforcementStage),
+      true,
+      `${routeKey} should declare a runtime enforcement rollout stage`,
+    );
     assert.equal(
       [
         'platform_global',
@@ -885,6 +897,24 @@ function runRoutePermissionRegistryContract() {
     'admin.disabilityCertification.review',
   ]);
 
+  const runtimeEnforcementCandidates = Object.entries(RBAC_P0_ROUTE_PERMISSION_METADATA)
+    .filter(([, metadata]) => metadata.runtimeEnforcementStage === 'candidate')
+    .map(([routeKey]) => routeKey)
+    .sort();
+  assert.deepEqual(runtimeEnforcementCandidates, [
+    'admin.disabilityCertification.logs',
+    'admin.disabilityCertification.statusHistory',
+    'admin.disabilityCertification.tasks.detail',
+    'admin.disabilityCertification.tasks.list',
+  ]);
+  for (const routeKey of runtimeEnforcementCandidates) {
+    assert.equal(
+      getRoutePermissionMetadata(routeKey as keyof typeof RBAC_P0_ROUTE_PERMISSION_METADATA).runtimeEnforced,
+      false,
+      `${routeKey} may be a candidate but must not be reported as runtime enforced yet`,
+    );
+  }
+
   const registryOnlyBySurfaceAction = Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).reduce((counts, metadata) => {
     const bucket = metadata.runtimeEnforced ? 'runtimeEnforced' : 'registryOnly';
     counts[metadata.surface][metadata.action][bucket] += 1;
@@ -932,6 +962,13 @@ function runRoutePermissionRegistryContract() {
       `${registryOnlyRouteKey} should stay registry-only until runtime wiring lands`,
     );
   }
+
+  assert.equal(
+    MaterialAccessController.toString().includes('adminSessionService.resolve') &&
+      MaterialAccessController.toString().includes('materialAccessService.resolveControlledRoute'),
+    true,
+    'Admin material route family should keep an actual session + controlled material policy boundary while RBAC route metadata stays blocked/degraded',
+  );
 }
 
 function runAuthorizationPolicyContract() {
