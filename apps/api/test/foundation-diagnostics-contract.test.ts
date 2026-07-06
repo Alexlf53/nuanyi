@@ -460,7 +460,7 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
   });
   assert.deepEqual(diagnostic.runtimeEnforcedGapMatrix, {
     admin: {
-      read: { runtimeEnforced: 0, registryOnly: 15 },
+      read: { runtimeEnforced: 4, registryOnly: 11 },
       write: { runtimeEnforced: 4, registryOnly: 5 },
     },
     enterprise: {
@@ -473,19 +473,19 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     },
   });
   assert.deepEqual(diagnostic.gapCategoryCounts, {
-    runtimeEnforced: 4,
-    registryOnly: 60,
+    runtimeEnforced: 8,
+    registryOnly: 56,
   });
   assert.deepEqual(diagnostic.runtimeEnforcementStageCounts, {
-    runtime_enforced: 4,
-    candidate: 4,
+    runtime_enforced: 8,
+    candidate: 0,
     registry_only: 56,
     blocked: 1,
   });
   assert.deepEqual(diagnostic.adminReadEnforcementReadiness, {
-    candidate: 4,
+    candidate: 0,
     blocked: 1,
-    runtimeEnforced: 0,
+    runtimeEnforced: 4,
     productionReady: false,
   });
   assert.deepEqual(diagnostic.adminReadPromotionPreflight, {
@@ -623,7 +623,7 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
         writeActionScopeConsistency: 1,
       },
       satisfiedEvidenceCounts: {
-        routeLevelRuntimeEnforcement: 0,
+        routeLevelRuntimeEnforcement: 1,
         platformReviewerScope: 1,
         enterpriseCompanyScope: 1,
         candidateSelfScope: 0,
@@ -666,11 +666,11 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
       routeFamilyNarrowing: {
         productionReady: false,
         beforeCounts: {
-          registryOnly: 60,
-          runtimeEnforced: 4,
+          registryOnly: 56,
+          runtimeEnforced: 8,
         },
         afterCounts: {
-          runtimeEnforced: 4,
+          runtimeEnforced: 8,
           promotionCandidateFamilies: 2,
           blockedFamilies: 2,
         },
@@ -785,7 +785,7 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
   assert.equal(localTestDiagnostic.adminReadPromotionPreflight.productionReady, false);
   assert.equal(localTestDiagnostic.dataScopeEnforcementPreflight.productionReady, false);
   assert.equal(localTestDiagnostic.auditLogPreflight.productionReady, false);
-  assert.equal(localTestDiagnostic.runtimeEnforcedCounts.total, 4);
+  assert.equal(localTestDiagnostic.runtimeEnforcedCounts.total, 8);
   const scopedEvidenceDiagnostic = createRbacRoutePermissionMetadataDiagnostic(
     createProductionPolicySourceDiagnostic(),
     createDataScopeRuntimeEvidenceDiagnostic(),
@@ -815,15 +815,15 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     managedConfigEvidence: true,
     productionReady: false,
     policySource: 1,
-    runtimeEnforced: 4,
+    runtimeEnforced: 8,
     promotionReady: false,
     managedPolicyConfig: 1,
     realPermissionBackend: 1,
   });
   assert.deepEqual(diagnostic.runtimeEnforcedCounts, {
-    total: 4,
+    total: 8,
     bySurface: {
-      admin: 4,
+      admin: 8,
       enterprise: 0,
       miniapp: 0,
     },
@@ -1229,22 +1229,52 @@ async function runAuditLogWriterContract() {
     exposesBusinessPayload: false,
     reason: 'in-process audit-log sink records safe envelopes only; production audit-log writer is still not configured',
   });
-  assert.deepEqual(await inProcessWriter.write({
-    category: 'enterpriseApplicationInterviewActions',
-    correlationId: 'corr-contract-1',
-  }), {
-    accepted: true,
-    degraded: true,
-    reason: 'audit-log event accepted by in-process sink; production audit-log writer is not configured',
-  });
-  assert.deepEqual(inProcessWriter.listEnvelopes(), [{
-    category: 'enterpriseApplicationInterviewActions',
-    schemaVersion: 1,
-    correlationIdPresent: true,
-    containsUserPrivacy: false,
-    containsSessionRaw: false,
-    containsBusinessPayload: false,
-  }]);
+  for (const [category, correlationId] of [
+    ['auditReviewActions', 'corr-review-1'],
+    ['materialViewActions', 'corr-material-1'],
+    ['leadWriteActions', 'corr-lead-1'],
+    ['enterpriseApplicationInterviewActions', 'corr-contract-1'],
+  ] as const) {
+    assert.deepEqual(await inProcessWriter.write({ category, correlationId }), {
+      accepted: true,
+      degraded: true,
+      reason: 'audit-log event accepted by in-process sink; production audit-log writer is not configured',
+    });
+  }
+  assert.deepEqual(inProcessWriter.listEnvelopes(), [
+    {
+      category: 'auditReviewActions',
+      schemaVersion: 1,
+      correlationIdPresent: true,
+      containsUserPrivacy: false,
+      containsSessionRaw: false,
+      containsBusinessPayload: false,
+    },
+    {
+      category: 'materialViewActions',
+      schemaVersion: 1,
+      correlationIdPresent: true,
+      containsUserPrivacy: false,
+      containsSessionRaw: false,
+      containsBusinessPayload: false,
+    },
+    {
+      category: 'leadWriteActions',
+      schemaVersion: 1,
+      correlationIdPresent: true,
+      containsUserPrivacy: false,
+      containsSessionRaw: false,
+      containsBusinessPayload: false,
+    },
+    {
+      category: 'enterpriseApplicationInterviewActions',
+      schemaVersion: 1,
+      correlationIdPresent: true,
+      containsUserPrivacy: false,
+      containsSessionRaw: false,
+      containsBusinessPayload: false,
+    },
+  ]);
 }
 
 function runDataScopeRuntimeEvidenceContract() {
@@ -1334,6 +1364,32 @@ function runDataScopeRuntimeEvidenceContract() {
     },
     afterCounts: {
       runtimeEnforced: 4,
+      promotionCandidateFamilies: 2,
+      blockedFamilies: 2,
+    },
+    candidateEvidenceCounts: {
+      adminDisabilityReadFamily: 1,
+      enterpriseCompanyScopedFamily: 1,
+      candidateSelfFamily: 0,
+      writeActionConsistencyFamily: 0,
+    },
+    blockerCounts: {
+      completeDataScopeEnforcement: 1,
+    },
+    reason: 'admin disability read and enterprise company scoped families have reusable scope evidence; candidate self and write action consistency remain blocked',
+  });
+  assert.equal(evaluateDataScopeRoutePromotionGuard(evidence.getDiagnostic(), 1).satisfiedEvidenceCounts.routeLevelRuntimeEnforcement, 1);
+  assert.deepEqual(evaluateRouteFamilyDataScopeNarrowing(evidence.getDiagnostic(), {
+    registryOnly: 56,
+    runtimeEnforced: 8,
+  }), {
+    productionReady: false,
+    beforeCounts: {
+      registryOnly: 56,
+      runtimeEnforced: 8,
+    },
+    afterCounts: {
+      runtimeEnforced: 8,
       promotionCandidateFamilies: 2,
       blockedFamilies: 2,
     },

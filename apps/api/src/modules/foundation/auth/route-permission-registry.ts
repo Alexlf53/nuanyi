@@ -199,18 +199,17 @@ const ADMIN_LEAD_ROUTE_KEYS = [
 ] as const satisfies readonly AdminRbacP0RouteKey[];
 
 const ADMIN_RUNTIME_ENFORCED_ROUTE_KEYS = [
+  'admin.disabilityCertification.tasks.list',
+  'admin.disabilityCertification.tasks.detail',
+  'admin.disabilityCertification.logs',
+  'admin.disabilityCertification.statusHistory',
   'admin.disabilityCertification.review',
   'admin.applicationLeads.assign',
   'admin.applicationLeads.follow',
   'admin.applicationLeads.complete',
 ] as const satisfies readonly AdminRbacP0RouteKey[];
 
-const ADMIN_RUNTIME_ENFORCEMENT_CANDIDATE_ROUTE_KEYS = [
-  'admin.disabilityCertification.tasks.list',
-  'admin.disabilityCertification.tasks.detail',
-  'admin.disabilityCertification.logs',
-  'admin.disabilityCertification.statusHistory',
-] as const satisfies readonly AdminRbacP0RouteKey[];
+const ADMIN_RUNTIME_ENFORCEMENT_CANDIDATE_ROUTE_KEYS = [] as const satisfies readonly AdminRbacP0RouteKey[];
 
 const WRITE_ACTION_ROUTE_KEYS = [
   'admin.companyOnboarding.review',

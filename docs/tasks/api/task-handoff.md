@@ -13,9 +13,63 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0 real blocker narrowing |
-| 当前任务 | API-RBAC-REAL-BLOCKER-NARROWING-PACK-01 |
-| 任务状态 | 已补 real permission/data-scope/audit-log blocker narrowing；仍未生产全量完成 |
+| 当前主线 | RBAC-P0 runtime enforcement cut |
+| 当前任务 | API-RBAC-RUNTIME-ENFORCEMENT-CUT-PACK-02 |
+| 任务状态 | 已将 admin 残疾证 read family 四条 route 推进到 runtime enforced；三大生产 blocker 仍未清 |
+
+## 本轮交接：RBAC-P0 runtime enforcement cut pack（2026-07-06）
+
+### 公共底座判断
+
+本包涉及 RBAC route permission runtime enforcement、managed policy config source runtime evidence、foundation audit-log writer event envelope smoke 与 health diagnostics，命中公共底座权限/数据范围/审计日志边界。只改 `apps/api` 与 API handoff/current-snapshot；未改 shared-kernel 权限码，未改前端，未接真实外部服务/密钥，未做 Prisma migration。
+
+### 完成情况
+
+- admin disability read family runtime enforcement cut：
+  - 基于已有真实链路证据，仅将 `admin.disabilityCertification.tasks.list/detail/logs/statusHistory` 四条 read route 从 candidate 推进到 `runtimeEnforced=true`。
+  - 证据：controller/application service 均先 resolve admin session，再调用 `AuthorizationPolicyService.assertRoutePermission()`；list 下推 `reviewerAccountId`，detail/logs/status-history 先走 `getByIdForReviewer()` scoped lookup。
+  - 未提升其他 registry-only/candidate route；admin material open route family 仍 blocked/degraded；`productionReady=false` 保持。
+- managed config source runtime evidence cut：
+  - 继续复用 `ProductionPolicySourcePort` 的 env/file/config object managed local config seam，contract 锁住 unconfigured、invalid config、local managed config、external backend missing 四类口径。
+  - local/managed evidence 只证明本地 config runtime evidence；没有真实 external permission backend 时 `realPermissionBackend=1` / `realPermissionSource=1` blocker 仍保持。
+  - diagnostics 只输出 count/boolean/reason，不输出权限码全集、角色映射、route key、token/session raw、source id 或配置 payload。
+- audit writer in-process event smoke cut：
+  - `InProcessAuditLogWriter` contract 覆盖 review action、material view、lead write、enterprise application/interview action 四类安全 event envelope。
+  - envelope 只包含 `category/schemaVersion/correlationIdPresent/contains*`，不写用户隐私、session raw 或 business payload。
+  - production writer 未接，`foundationAuditLog=1` blocker 保持。
+- `rbac.routePermissionMetadata` health-safe diagnostics 当前口径：`routeCount=64`、`runtimeEnforced=8`、`registryOnly=56`、`candidate=0`、`blocked=1`、`productionReady=false`。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+runtime diagnostics 已改，已执行临时 health smoke：
+
+- 临时启动 API：`PORT=4314 pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200。
+- `rbac.routePermissionMetadata.details.productionReady=false`。
+- `runtimeEnforcedCounts.total=8`，`bySurface.admin=8`，未误升 enterprise/miniapp。
+- `gapCategoryCounts={ runtimeEnforced: 8, registryOnly: 56 }`，`runtimeEnforcementStageCounts={ runtime_enforced: 8, candidate: 0, registry_only: 56, blocked: 1 }`。
+- `adminReadEnforcementReadiness={ candidate: 0, blocked: 1, runtimeEnforced: 4, productionReady: false }`。
+- blocker 保持：`realPermissionSource=1`、`completeDataScopeEnforcement=1`、`foundationAuditLog=1`。
+- health-safe leak check passed：未输出权限码全集、角色映射、route key、token/session raw、用户隐私、managed config payload/source id、审计 writer 内部细节或 business payload。
+- 临时 4314 服务已停止。
+
+### 风险与服务状态
+
+- 本包不是 RBAC 全量生产完成；只完成 admin disability read family 的最小真实 runtime enforcement cut。
+- 剩余 blocker 仍包含：真实 permission backend/config source、真实 SSO/session、完整 data scope enforcement、foundation audit-log production writer、Postgres migration replay。
+- 合入主仓后需要重启 3001 刷新 `/api/v1/health` diagnostics。
+- 未触碰 `packages/shared-kernel`，不需要 shared-kernel 三件套。
 
 ## 本轮交接：RBAC-P0 real blocker narrowing pack（2026-07-06）
 
