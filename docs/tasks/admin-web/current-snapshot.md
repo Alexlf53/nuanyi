@@ -1,6 +1,6 @@
 # 平台端当前上下文快照
 
-更新日期：2026-07-05
+更新日期：2026-07-06
 
 用途：小毛/平台端会话恢复时优先读本文件。完整 `task-handoff.md` 只用于追溯历史任务流水。
 
@@ -11,10 +11,10 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f1ce4-b308-79d0-93c1-93fc57844c6b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | 残疾证审核真实 API 接线收尾 |
-| 当前任务 | `ADMIN-DISABILITY-CERTIFICATION-REAL-AUDIT-02` |
-| 已接 runtime | 列表、详情、日志、通过/驳回已走真实 adapter；材料查看入口按 `materialId` 走 admin-web 同源 open route，再代理到 API 受控 route |
-| 待回收 | 真实 OSS safe URL provider、真实 session header/cookie 接入、完整 admin material data scope 仍需 API/session 后续补齐 |
+| 当前主线 | RBAC-P0 平台端消费落点 readiness |
+| 当前任务 | `ADMIN-RBAC-CONSUMPTION-READINESS-01` |
+| 已接 readiness | 审核三页、线索池、settings roles/logs 已通过 facade/policy/helper 预留权限消费入口；无 session permissions 时保持现状 |
+| 待回收 | `/settings/accounts` 尚无平台端页面/路由；真实 `availableActions/disabledReason`、session `roles/permissions/dataScope`、菜单/按钮权限映射仍等 API/session 契约 |
 
 ## 2. 硬规则
 
@@ -41,11 +41,11 @@
 
 ## 5. 当前风险 / 待办
 
-1. 残疾证审核：`/audit/disability-certifications` 列表、详情、日志、通过/驳回已由 adapter 调用真实 API；页面 TSX 不直连 fetch。
-2. 材料入口：公开材料 DTO 只消费 `materialId/fileName/mimeType/fileSize/uploadedAt`，预览按钮由 `AdminSafeMaterialPreview` 打开 `/api/admin/materials/:materialId/open`，server route 带平台 session header 请求 `/api/v1/materials/:materialId/admin`，不展示裸存储字段。
-3. 安全文案：审核/材料打开失败继续降级为安全中文文案，不展示 raw error、权限码、角色或 session 原文。
-4. 待 API/session：真实 OSS safe URL provider、真实登录态 header/cookie、完整 admin material data scope 仍是后续接入项；当前不伪造下载成功。
-5. RBAC readiness：审核/线索/settings 的 facade/guard 仍保留；不新增权限码、不改变按钮可见可用结果。
+1. 审核中心：企业入驻、职位发布、残疾证审核的通过/驳回继续走状态门禁 + `canUseAuditReviewPermission` readiness，不在页面 TSX 散写角色/权限/session。
+2. 线索池：分配、再次分配、跟进、完单、查看走 `canUseLeadActionPermission` readiness；403 降级为安全中文文案。
+3. Settings：`/settings/roles`、`/settings/logs` 已登记 `RoleWrite` / `OperationLogRead` 未来落点，`/settings/accounts` 当前缺页面/契约，不硬造。
+4. 未接真实消费：前端仍不读取运行时 `roles`、`permissions`、`dataScope`，也不消费 API `availableActions/disabledReason`；等待公共底座/API/session 回填。
+5. 守卫：页面 TSX 禁止散写 `role ===`、`permissions.includes`、`session.permissions`、权限码字符串、权限 raw error；权限枚举只允许 facade/policy/guard 层出现。
 
 ## 6. 恢复阅读顺序
 
