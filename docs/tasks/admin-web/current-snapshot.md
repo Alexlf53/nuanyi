@@ -11,10 +11,12 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f1ce4-b308-79d0-93c1-93fc57844c6b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | MVP flow truth gate |
-| 当前任务 | `ADMIN-MVP-FLOW-TRUTH-GATE-01` |
-| 已接 runtime | `/leads` 已接投递线索池列表/详情/分配/跟进/完单；三审核页已接对应审核 runtime 或真实接线 guard |
-| 未完成/债务 | 线索池不等于投递/面试完整闭环；投递处理、面试邀请、RBAC/session/data scope 仍等 API/session 稳定字段 |
+| 当前主线 | MVP module status matrix |
+| 当前任务 | `ADMIN-MVP-MODULE-STATUS-MATRIX-01` |
+| 已接 runtime | 三审核页、残疾证受控材料入口、投递线索池列表/详情/分配/跟进/完单已接 runtime |
+| readiness/guard | 审核/线索/settings 的 RBAC、data scope、session 权限消费仍是 facade/source guard，不消费真实权限字段 |
+| 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
+| 后续债务 | 线索池不等于投递/面试完整闭环；settings accounts、真实日志查询、生产配置中心、真实风控复核仍待 API/session/公共底座 |
 
 ## 2. 硬规则
 
@@ -42,10 +44,10 @@
 ## 5. 当前风险 / 待办
 
 1. `/leads` 是投递线索池 runtime，不代表投递/面试模块完整闭环完成。
-2. 线索池主状态仍只有待分配、待跟进、跟进中、已完单；完单原因继续作为字段展示，不拆成新状态。
-3. 三审核页和线索池页面不得宣称“生产闭环/全量完成/投递面试已完成”等完成度文案。
+2. `/dashboard`、`/settings/logs`、`/settings/configs`、`/risk` 不得被标成生产闭环或全量完成。
+3. 三审核页、线索池、settings 页面不得宣称“生产闭环/全量完成/全部模块已收口”等完成度文案。
 4. 页面 TSX 禁止用 diagnostics/RBAC/scopedRead/gapMatrix 控制按钮或列表。
-5. 后续仍需 API/session 提供投递处理、面试邀请、真实 RBAC/data scope 和安全中文错误文案契约。
+5. 后续仍需 API/session 提供投递处理、面试邀请、真实 RBAC/data scope、真实日志/配置/风控契约和安全中文错误文案。
 
 ## 6. 恢复阅读顺序
 

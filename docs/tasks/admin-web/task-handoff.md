@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 12:08 CST
+更新日期：2026-07-06 12:46 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,75 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | MVP flow truth gate |
-| 当前任务 | ADMIN-MVP-FLOW-TRUTH-GATE-01 |
-| 任务状态 | 已提交 `86a0e9b`，worktree clean，等待老梁合入 main |
-| 当前风险 | `/leads` 是投递线索池 runtime，不等于投递/面试完整闭环；投递处理、面试邀请、RBAC/session/data scope 仍需 API/session 稳定契约 |
+| 当前主线 | MVP module status matrix |
+| 当前任务 | ADMIN-MVP-MODULE-STATUS-MATRIX-01 |
+| 任务状态 | source guard 已提交 `32d90c4`，文档待提交 |
+| 当前风险 | `/dashboard`、settings logs/configs、risk 仍是骨架/占位；`/leads` 不等于投递/面试完整闭环；RBAC/session/data scope、真实日志/配置/风控仍需 API/session 稳定契约 |
+
+## ADMIN-MVP-MODULE-STATUS-MATRIX-01
+
+任务：平台端全 MVP 模块完成度矩阵与误标 guard。本轮只改 `apps/admin-web` source/typecheck guard 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不造页面、不改变 runtime UI。
+
+模块完成度矩阵：
+
+| 模块/路由 | 当前口径 | 边界 |
+| --- | --- | --- |
+| `/dashboard` | 页面壳/占位 | P0 后台骨架和 mock 待办，不代表真实待办聚合能力 |
+| `/audit/company-onboarding` | runtime 已接 | 企业入驻审核列表、详情、日志、通过/驳回已接；legacy request helper 和真实 data scope 仍是后续债 |
+| `/audit/job-postings` | runtime 已接 | 职位审核列表、详情、日志、通过/驳回已接；真实 RBAC/data scope 仍是 readiness |
+| `/audit/disability-certifications` | runtime 已接 | 残疾证审核列表、详情、日志、通过/驳回和受控材料入口已接；材料访问稳定性仍依赖 API/session/OSS provider |
+| `/leads` | runtime 已接 | 投递线索池列表、详情、分配、跟进、完单已接；不等于投递/面试完整闭环 |
+| `/settings/roles` | readiness/guard | 角色权限页是业务骨架和 permission facade 落点，不消费真实 RBAC |
+| `/settings/logs` | 页面壳/占位 | 只做展示骨架，不承载业务判断或真实审计查询 |
+| `/settings/configs` | 页面壳/占位 | 展示 P0 配置骨架，不代表生产配置中心 |
+| `/risk` | 页面壳/占位 | 只保留结构和筛选入口，暂不代表真实风险复核数据 |
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-mvp-module-status-matrix.typecheck.ts`
+   - 新增平台端 MVP 模块完成度矩阵 guard，覆盖 dashboard、三审核页、线索池、settings roles/logs/configs、risk。
+   - 固化四类口径：`runtime 已接`、`readiness/guard`、`页面壳/占位`、`后续债务`。
+   - 禁止平台页面把 settings/risk/线索池/审核中心误标为“全量模块完成/生产闭环/全部模块已收口”等完成度文案。
+   - 禁止页面用 diagnostics、runtimeEnforced、gapMatrix、availableActions、disabledReason 控制模块状态 UI。
+   - 复用既有 flow truth、leads/risk/settings、RBAC consumption guard 的关键 token，避免本轮矩阵与既有边界漂移。
+2. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部切换为 MVP module status matrix 当前事实，写清 runtime、readiness/guard、页面壳/占位和后续债务。
+
+行为保持点：
+
+1. 不新增状态，不新增权限码，不改 shared-kernel，不改 API/session DTO。
+2. 不改变 dashboard、审核中心、线索池、settings、risk 的 UI、按钮可见/可用、查询或 action payload。
+3. 不把 logs/configs/risk 页面壳写成生产能力，不把线索池写成投递/面试完整闭环。
+4. 后续真实 settings accounts、日志查询、配置中心、风控复核、投递/面试闭环、RBAC/data scope 仍等 API/session 稳定字段后再接。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source/typecheck guard 与文档，不改页面运行时代码、路由、样式、adapter 请求或构建配置。
+2. 无需重启服务；验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. `/leads` 仍不能被表述为投递/面试模块完整闭环。
+2. `/dashboard`、`/settings/logs`、`/settings/configs`、`/risk` 仍是骨架/占位或 readiness，不能当生产能力验收。
+3. 正式 RBAC/data scope、settings accounts、真实审计日志、生产配置中心、真实风控复核仍需 API/session/公共底座契约。
+
+Git 状态：source guard 已提交 `32d90c4`，文档待提交，不 push。
 
 ## ADMIN-MVP-FLOW-TRUTH-GATE-01
 
