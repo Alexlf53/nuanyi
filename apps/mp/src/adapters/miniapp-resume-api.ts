@@ -1,4 +1,5 @@
 import { mapMiniappResumeResponse, type MiniappResumeResponse, type SaveMiniappResumeRequestDto } from './miniapp-resume-mapper';
+import { createMiniappSessionHeader } from './miniapp-session';
 import { mpRequest } from './mp-request';
 
 export {
@@ -15,6 +16,7 @@ const MINIAPP_RESUME_CURRENT_PATH = '/api/v1/miniapp/resume/current';
 export async function fetchMiniappCurrentResume() {
   const response = await mpRequest<MiniappResumeResponse>({
     path: MINIAPP_RESUME_CURRENT_PATH,
+    header: createMiniappSessionHeader(),
     errorTitle: '简历加载失败'
   });
 
@@ -26,6 +28,7 @@ export async function saveMiniappCurrentResume(data: SaveMiniappResumeRequestDto
     path: MINIAPP_RESUME_CURRENT_PATH,
     method: 'PUT',
     data,
+    header: createMiniappSessionHeader(),
     errorTitle: '简历保存失败'
   });
 

@@ -5,7 +5,8 @@ import {
   type MiniappMaterialAccessRequest,
   type MiniappSafeMaterialView
 } from './disability-certification-material-view';
-import { MP_API_BASE_URL, MP_MINIAPP_SESSION_USER_ID } from './mp-config';
+import { getMiniappSessionContext } from './miniapp-session';
+import { MP_API_BASE_URL } from './mp-config';
 import type {
   MiniappDisabilityCertificationMaterialDto,
   SubmitMiniappDisabilityCertificationMaterialDto,
@@ -63,8 +64,10 @@ export function createSafeDisabilityCertificationMaterialViews(
 export function createMaterialAccessRequest(
   material: SafeDisabilityCertificationMaterialView
 ): MiniappMaterialAccessRequest | undefined {
+  const session = getMiniappSessionContext();
+
   return createMiniappMaterialAccessRequest(material, {
     baseUrl: MP_API_BASE_URL,
-    miniappSessionUserId: MP_MINIAPP_SESSION_USER_ID,
+    miniappSessionUserId: session.userId,
   });
 }

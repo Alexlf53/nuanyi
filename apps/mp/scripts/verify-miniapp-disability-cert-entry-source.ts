@@ -32,6 +32,7 @@ const disabilityCertificationMapperSource = readSource('src/adapters/miniapp-dis
 const disabilityCertificationMaterialViewSource = readSource('src/adapters/disability-certification-material-view.ts');
 const disabilityCertificationUploadAdapterSource = readSource('src/adapters/disability-certification-upload-adapter.ts');
 const disabilityCertificationUploadFlowSource = readSource('src/adapters/disability-certification-upload-flow.ts');
+const miniappSessionSource = readSource('src/adapters/miniapp-session.ts');
 const disabilityCertificationFixtureSource = readSource('src/adapters/fixtures/disability-certification.fixture.ts');
 const modelSource = readSource('src/types/models.ts');
 const profileFixtureSource = readSource('src/adapters/fixtures/profile.fixture.ts');
@@ -222,7 +223,8 @@ assert.match(disabilityCertificationApiSource, /\/api\/v1\/miniapp\/disability-c
 assert.match(disabilityCertificationApiSource, /\/api\/v1\/miniapp\/disability-certification\/submissions/, 'API client must prepare the official miniapp disability certification submission endpoint');
 assert.match(disabilityCertificationApiSource, /\/api\/v1\/miniapp\/disability-certification\/upload-preparations/, 'API client must call the official miniapp disability certification upload preparation endpoint');
 assert.match(disabilityCertificationApiSource, /uploadPreparedDisabilityCertificationMaterial[\s\S]*path: prepared\.uploadUrl[\s\S]*method: prepared\.uploadMethod[\s\S]*\.\.\.prepared\.headers/, 'API client must post dev upload through the upload preparation contract');
-assert.match(disabilityCertificationApiSource, /x-miniapp-session-user-id/, 'API client must send the temporary miniapp session scope header');
+assert.match(disabilityCertificationApiSource, /createMiniappSessionHeader/, 'API client must consume the centralized temporary miniapp session scope seam');
+assert.match(miniappSessionSource, /x-miniapp-session-user-id[\s\S]*MP_MINIAPP_SESSION_USER_ID/, 'temporary miniapp session scope header must be centralized in the session seam');
 assert.match(disabilityCertificationApiSource, /createDisabilityCertificationSubmitUnavailableResult[\s\S]*material_upload_pending/, 'adapter client must keep submit blocked until prepared material exists');
 assert.equal(countMatches(disabilityCertificationApiSource, /\/api\/v1\/miniapp\/disability-certification\//g), 3, 'certification API client must contain only the official current, submissions, and upload preparation endpoints');
 assert.doesNotMatch(miniappSourceWithoutCertificationApi, /\/api\/v1\/miniapp\/disability-certification\//, 'official certification endpoints must stay isolated to the miniapp certification API client');

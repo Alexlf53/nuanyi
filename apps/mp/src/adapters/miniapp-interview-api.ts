@@ -6,6 +6,7 @@ import {
   type MiniappInterviewDetailResponse,
   type MiniappInterviewListResponse
 } from './miniapp-interview-mapper';
+import { createMiniappSessionHeader } from './miniapp-session';
 import { mpRequest } from './mp-request';
 
 export interface MiniappInterviewListQuery {
@@ -45,6 +46,7 @@ export async function fetchMiniappInterviews(query: MiniappInterviewListQuery = 
       status: query.status,
       keyword: query.keyword
     },
+    header: createMiniappSessionHeader(),
     errorTitle: '面试进展加载失败'
   });
 
@@ -54,6 +56,7 @@ export async function fetchMiniappInterviews(query: MiniappInterviewListQuery = 
 export async function fetchMiniappInterviewDetail(interviewId: string) {
   const response = await mpRequest<MiniappInterviewDetailResponse>({
     path: `/api/v1/miniapp/interviews/${encodeURIComponent(interviewId)}`,
+    header: createMiniappSessionHeader(),
     errorTitle: '面试详情加载失败'
   });
 
@@ -65,6 +68,7 @@ async function submitMiniappInterviewAction(interviewId: string, action: 'accept
     path: MINIAPP_INTERVIEW_ACTION_PATHS[action](interviewId),
     method: 'POST',
     data: {},
+    header: createMiniappSessionHeader(),
     errorTitle: action === 'accept' ? '接受面试失败' : '拒绝面试失败'
   });
 

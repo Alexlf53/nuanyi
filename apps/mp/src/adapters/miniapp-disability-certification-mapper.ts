@@ -126,7 +126,7 @@ function mapStatus(dto: MiniappDisabilityCertificationCurrentDto | undefined): S
       key: 'not_submitted',
       label: '暂未同步',
       tone: 'warning',
-      description: '当前网络或登录态无法读取认证信息，请稍后重试。',
+      description: '当前网络或账号状态无法读取认证信息，请稍后重试。',
       sourceText: '暂未同步'
     };
   }

@@ -17,7 +17,7 @@ const loadingStateCopy: RuntimeStateCopy = {
 const unavailableStateCopy: RuntimeStateCopy = {
   state: 'error',
   title: '简历暂不可用',
-  description: '当前网络或登录态无法读取简历，请稍后重试。',
+  description: '当前网络或账号状态无法读取简历，请稍后重试。',
   actionText: '重新加载'
 };
 

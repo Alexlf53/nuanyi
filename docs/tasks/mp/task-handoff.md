@@ -1,6 +1,6 @@
 # 小程序端开发交接
 
-更新日期：2026-07-05
+更新日期：2026-07-06
 
 维护说明：本文保留历史交接；顶部短快照是恢复入口，小程序最终完成状态以小邓更新本文件后的 handoff 为准。
 
@@ -9,14 +9,14 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`feat/mp-disability-cert-real-flow-20260705`。
-- 当前任务：`MP-DISABILITY-CERTIFICATION-REAL-FLOW-02`，接 upload preparation -> dev upload seam、mapper/adapter 消费 `canResubmit/resubmitMessage`、材料查看走受控 route。
-- 当前状态：已完成 CR 修正；已修正 API materialId 无法匹配展示位、材料查看缺 miniapp session header 两个阻断点；全量 miniapp source guard、mp lint/typecheck/build/build:mp-weixin、`git diff --check` 已通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-05 20:34:03 CST`。
+- 当前分支：`feat/mp-session-scope-readiness-20260706`。
+- 当前任务：`MP-SESSION-SCOPE-READINESS-01`，只做小程序本人态/session 边界 readiness，不进入平台/企业 RBAC，不新增权限码。
+- 当前状态：已完成；已集中 `miniapp-session` dev/header seam，简历 current/save、投递 precheck/create、面试 read/action、残疾人认证 current/submit/upload preparation/material view 均经 adapter/facade 携带本人态上下文；全量验证通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 09:44:53 CST`。
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做我的页/简历/投递/面试/残疾认证上传 seam 的小程序端收尾；页面不直连 API，不上传材料，不传空材料，不伪造上传成功/提交成功/认证成功，不新增/删除共享状态枚举。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序本人态/session 边界 readiness；页面不直连 API，不持有 session/header 常量，不展示 session/header/userId/token/raw backend 等工程词，不新增权限码，不进入平台/企业 RBAC。
 
 小程序后续继续遵守：
 
@@ -27,6 +27,78 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 session scope readiness
+
+更新日期：2026-07-06
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `feat/mp-session-scope-readiness-20260706`，完成 `MP-SESSION-SCOPE-READINESS-01`：
+
+1. 盘点本人态边界：简历 current/save、投递 precheck/create、面试 read/action、残疾人认证 current/submit/material view。
+2. 补强 source guard：页面不直连 `/api/v1`，不持有 session/header/userId/token/raw backend；本人数据请求必须经 adapter request seam 携带必要 header/上下文。
+3. 写清真实 session readiness：当前仍是 dev/header seam，不是生产登录态；后续等 API 真实 session source 后，只替换 adapter session provider，不改页面。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/miniapp-session.ts`
+   - 新增小程序端本人态 session provider，集中 `x-miniapp-session-user-id` dev header 和当前用户上下文。
+2. `apps/mp/src/adapters/miniapp-resume-api.ts`
+   - 简历 current/save 经 `createMiniappSessionHeader()` 带本人态上下文。
+3. `apps/mp/src/adapters/miniapp-application-api.ts`
+   - 投递 precheck/create 经 adapter seam 带本人态上下文。
+4. `apps/mp/src/adapters/miniapp-interview-api.ts`
+   - 面试列表、详情、接受/拒绝动作经 adapter seam 带本人态上下文。
+5. `apps/mp/src/adapters/miniapp-disability-certification-api.ts`
+   - 残疾人认证 current/submit/upload preparation/dev upload 改为消费统一 session seam。
+6. `apps/mp/src/adapters/disability-certification-upload-adapter.ts`
+   - 材料查看受控 route 的 session userId 来自统一 session provider，页面仍只转交 adapter request。
+7. `apps/mp/src/pages/resume/index.vue`、`apps/mp/src/adapters/miniapp-disability-certification-mapper.ts`
+   - 用户可见“登录态”改为“账号状态”，避免工程词回流。
+8. `apps/mp/scripts/verify-miniapp-request-boundary.ts`、`apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 补本人态 source guard：页面不持有 API/session/header 常量；简历/投递/面试/认证请求必须经 adapter session seam；材料查看 request 必带 header 且页面不展示 header/session 文案。
+
+### 3. 验证结果
+
+已先执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-resume-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-read-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-interview-actions-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-coverage-source.ts
+```
+
+结果：通过。全量验证和预览目录生成时间待收尾回填。
+
+继续执行全量验证：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-06 09:44:53 CST`。
+
+### 4. 风险与下一步
+
+1. 当前仍是 dev/header seam，不是生产微信登录态或真实 session source。
+2. 后续 API/登录链路确定真实 session source 后，小程序只替换 `apps/mp/src/adapters/miniapp-session.ts` provider；页面、组件和 mapper 不应改成持有 header/session 常量。
+3. 本轮不新增权限码，不接平台/企业 RBAC。
 
 ## 小程序 disability certification real flow
 

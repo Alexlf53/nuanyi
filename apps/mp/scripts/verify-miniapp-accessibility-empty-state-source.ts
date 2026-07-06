@@ -182,7 +182,7 @@ assert.match(jobDetailSource, /正在加载职位信息，请稍候。/, 'job de
 assert.match(jobDetailSource, /职位信息暂不可用[\s\S]*当前网络暂时不可用/, 'job detail must keep Chinese unavailable state explanation');
 assert.doesNotMatch(jobDetailSource, /job-detail__empty/, 'job detail must not reintroduce page-local empty state layout');
 assert.match(resumePageSource, /RuntimeState[\s\S]*loadingStateCopy[\s\S]*unavailableStateCopy/, 'resume center must use shared RuntimeState for loading and unavailable states');
-assert.match(resumePageSource, /简历暂不可用[\s\S]*当前网络或登录态无法读取简历/, 'resume page must keep Chinese unavailable state explanation');
+assert.match(resumePageSource, /简历暂不可用[\s\S]*当前网络或账号状态无法读取简历/, 'resume page must keep Chinese unavailable state explanation without session engineering wording');
 assert.doesNotMatch(resumePageSource, /resume-page__empty(?!-line)/, 'resume center must not reintroduce page-local top-level empty state layout');
 assert.match(messagesPageSource, /正在同步面试通知/, 'messages page must keep Chinese loading copy');
 assert.match(messageAdapterSource, /新的面试通知同步功能准备中[\s\S]*面试通知暂时没有同步成功/, 'message adapter must keep user-facing message sync fallback copy');
