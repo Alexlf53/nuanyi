@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | RBAC real action result viewmodel pack |
 | 当前任务 | ADMIN-RBAC-REAL-ACTION-RESULT-VIEWMODEL-PACK-01 |
-| 任务状态 | action result seam/source guard 已提交 `527cb4f`；docs 已验证，待提交 |
+| 任务状态 | ADMIN-RBAC-REAL-ACTION-RESULT-VIEWMODEL-PACK-01 已完成；source guard `527cb4f`、docs `a9b2110` 均已提交，worktree clean |
 | 当前风险 | 正式 RBAC/action result/dataScope/foundation audit-log 尚未接完；本轮只扩展安全 view model seam，不接真实权限后端、不伪造生产审计日志；settings logs/configs/risk 仍非生产能力 |
 
 ## ADMIN-RBAC-REAL-ACTION-RESULT-VIEWMODEL-PACK-01
@@ -86,7 +86,7 @@ git diff --check
 2. foundation audit-log 未生产完成；`/settings/logs`、`/settings/configs`、`/risk` 仍是骨架/占位或 readiness，不能当生产能力验收。
 3. `/leads` 写动作 smoke 不等于投递/面试完整闭环，也不等于真实审计日志生产闭环。
 
-Git 状态：source guard 已提交 `527cb4f`，文档待提交，不 push。
+Git 状态：source guard `527cb4f`、docs `a9b2110` 均已提交；worktree clean，不 push。
 
 ## ADMIN-RBAC-AUDIT-DATASCOPE-VIEWMODEL-SEAMS-01
 
