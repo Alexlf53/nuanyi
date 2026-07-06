@@ -13,9 +13,47 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 action UOW smoke checklist guard |
-| 当前任务 | `ENTERPRISE-ACTION-UOW-SMOKE-CHECKLIST-01` |
-| 任务状态 | 已完成；从最新本地 main 新分支补 applications/interviews 写动作 smoke 验收清单和 source guard，锁住真实成功来自 adapter/action helper API result、成功后刷新列表/详情、失败态安全中文文案，不改 runtime/UI/API 契约，等待老梁验收 |
+| 当前主线 | 企业端 reinvite smoke consumption guard |
+| 当前任务 | `ENTERPRISE-REINVITE-SMOKE-CONSUMPTION-01` |
+| 任务状态 | 已完成；从最新本地 main 新分支补 `/interviews` 再次邀约 smoke 消费边界 guard/docs，锁住页面只消费 adapter/action helper 业务 result、成功后刷新列表/详情、失败态安全中文文案，不改 runtime/UI/API 契约，等待老梁验收 |
+
+## 2026-07-06 企业端 reinvite smoke consumption guard
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `test/enterprise-reinvite-smoke-consumption-20260706` 上完成 `ENTERPRISE-REINVITE-SMOKE-CONSUMPTION-01`。本轮只改企业端 source guard/docs，未改 API/shared-kernel/平台端/小程序，未新增权限码、DTO、状态或 payload。
+
+公共底座判断：
+
+1. API 再次邀约 UOW 已合入主仓；本轮不新增或修改 shared-kernel 状态、DTO、权限码、面试状态机或请求 payload。
+2. 企业端只补消费边界 guard/docs：页面不得直接推导写事务成功、权限、状态码或平台线索池状态；正式契约变化仍需回到公共底座/API 分支处理。
+
+任务 1：`/interviews` 再次邀约消费边界盘点：
+
+1. `interview-actions.ts` 中 `reinvite` 继续走 `requestEnterpriseInterviewApi<ReinviteEnterpriseApplicationInterviewResultDto>`，并经 `resolveInterviewActionResult(result)` 归一为页面可消费的业务 result。
+2. `/interviews` 页面继续只消费 `executeEnterpriseInterviewAction(...)` 返回的 feedback；成功后 `messageApi.success(feedback.message)` 并 `refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)` 刷新列表/详情。
+3. 失败、readiness、disabledReason、degraded 分支继续使用安全中文 info/warning，不把再次邀约 UOW 包装成面试模块生产闭环。
+
+任务 2：source guard 补强：
+
+1. `verify-disability-rbac-readiness-cr.mjs` 增加 `reinviteSmokeConsumptionContracts`，锁住 `reinvite` helper、API result、mapper、页面 helper feedback、刷新列表/详情和最小表单 gap policy。
+2. guard 继续禁止页面直接判断 `401/403/statusCode/session.permissions/permissions.includes/diagnostics/raw backend`。
+3. guard 继续禁止企业端展示或驱动平台线索池状态；`/interviews` 只能声明已有页面、adapter、action helper、read/write seam 和 guard，不声明完整生产闭环。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，包含 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source guard/docs，不改运行时代码、路由、样式、adapter 请求、payload、构建配置或代理配置。
+2. 按 handoff 协议判断无需重启当前 worktree enterprise-web；API 3001 reinvite smoke 已由主仓验证通过。
+
+风险和下一步：
+
+1. API 再次邀约 UOW smoke 已由主仓验证，但企业端仍不声明面试模块完整生产闭环。
+2. 后续若再次邀约正式表单字段或 action result 契约变化，需要先走公共底座/shared-kernel 判断，再替换 adapter/action helper 输入和 mapper。
 
 ## 2026-07-06 企业端 action UOW smoke checklist guard
 

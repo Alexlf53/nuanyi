@@ -704,6 +704,49 @@ const actionUowSmokeChecklistContracts = [
   },
 ];
 
+const reinviteSmokeConsumptionContracts = [
+  {
+    area: 'reinvite action helper consumes API result',
+    content: source.interviewActions,
+    owner: 'interview-actions.ts',
+    tokens: [
+      "reinvite: 'reinvite'",
+      "actionKey === 'reinvite'",
+      'requestEnterpriseInterviewApi<ReinviteEnterpriseApplicationInterviewResultDto>',
+      'resolveInterviewActionResult(result)',
+      'previousInterview',
+      'actionExecuted: true',
+      'actionExecuted: false',
+      'toReadableEnterpriseInterviewActionError(error.message)',
+    ],
+  },
+  {
+    area: 'reinvite page consumes helper feedback and refreshes',
+    content: source.interviewsBoard,
+    owner: 'interviews-management-board.tsx',
+    tokens: [
+      'const feedback = await executeEnterpriseInterviewAction(interview, action.key, sessionContext)',
+      'messageApi.success(feedback.message)',
+      'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
+      'await loadInterviews(currentQuery)',
+      'setDetailInterview(await getInterviewDetail(interviewId, sessionContext))',
+    ],
+  },
+  {
+    area: 'reinvite status and minimal form boundary',
+    content: source.interviewPolicy,
+    owner: 'interview-policy.ts',
+    tokens: [
+      'minimal_api_compatible',
+      '再次邀约会沿用当前面试基础信息；如需重新填写面试安排，请等待后续功能开放。',
+      'InterviewStatus.Passed',
+      'InterviewStatus.NotPassed',
+      "key: 'reinvite'",
+      "label: '再次邀约'",
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -870,6 +913,10 @@ for (const contract of uowActionRefreshReadinessContracts) {
 }
 
 for (const contract of actionUowSmokeChecklistContracts) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of reinviteSmokeConsumptionContracts) {
   requireTokensInContent(contract);
 }
 
