@@ -17,13 +17,13 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前本地 `main` 已合入 RBAC-P0 第七批，最新业务合入为 `caabb54 merge: mp scoped rbac copy boundary`；本轮组长文档提交后需要推送同步远端。
+3. 当前本地 `main` 已合入 2026-07-06 13:34 CST 集成批次，最新业务合入为 `8306312 merge: mp mvp module status matrix`；当前 `main...origin/main [ahead 17]`，未 push。
 4. 残疾人认证 MVP 真实链路已收口并推送：
    - API：`2045176 merge: api disability certification closeout`，已补小程序 current/resubmit、`canResubmit/resubmitMessage`、材料受控访问 dev safe URL provider、upload preparation 与 dev upload endpoint。
    - 小程序：`0e4ad92 merge: mp disability certification real flow`，已接 upload preparation/dev upload seam、`canResubmit` mapper、安全材料摘要与受控材料查看 request。
    - 平台端：`bb24a24 merge: admin disability certification real audit`，残疾证审核列表、详情、日志、通过/驳回走真实 adapter，材料查看走 admin-web 同源 open route 代理 API 受控 route。
    - 仍未完成生产化债务：真实 OSS safe URL provider、真实 upload token/material session、真实 session/RBAC/data scope、admin reviewer data scope。
-5. RBAC-P0 当前已完成五批公共底座与三端消费 guard 合入：
+5. RBAC-P0 当前已完成多批公共底座与三端消费 guard 合入：
    - API：`e41d9ed merge: api rbac real session source readiness`，包含 `b1f8fee feat(api): add real session source readiness seam`。已补真实 session source port/adapter/unconfigured diagnostics，`NUNYI_API_SESSION_SOURCE_MODE=real` 不 fallback header；已补 route permission/source guard、material provider `productionReady=false` diagnostics、admin material reviewer data-scope 最小切片。
    - 平台端：`ba25d28 merge: admin settings accounts readiness`，包含 `0168c8c docs(admin-web): guard settings accounts readiness` 与 `43d3f0a docs(admin-web): record settings accounts readiness status`。已锁住 `/settings/accounts` 不在 API/session/permission 契约明确前暴露。
    - 企业端：`a976596 merge: enterprise no permission route readiness`，包含 `87dab07 test(enterprise-web): guard no permission route readiness`。已锁住 `/no-permission` 产品化文案和 shell/route 权限消费边界；`EnterpriseShell` 不再直查 `session.permissions.includes`。服务探活未完成 HTTP 200，原因是旧 3102 dev server/Next 限制，已写入企业 handoff。
@@ -60,6 +60,12 @@
    - 小程序第七批：`caabb54 merge: mp scoped rbac copy boundary`，包含 `34f98fc test(mp): guard scoped rbac copy boundary`。已锁住小程序不消费平台/企业 scoped RBAC 字段，不把 scoped read 字段当候选人业务状态。
    - 第七批合后验证已通过：API `foundation-diagnostics-contract`、`rbac-session-seam-contract`、`disability-certification-production-guard`、`disability-certification-audit-contract`、`disability-certification-prisma-contract`、`api test/typecheck/lint/build`；平台 `admin-web typecheck/lint/build`；企业 `enterprise-web typecheck/lint/build`；小程序全量 `verify-miniapp-*` + `mp lint/typecheck/build/build:mp-weixin`；最终 `git diff --check`。小程序构建仍有既有 Sass legacy JS API warning，未阻断；主仓 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 11:49:54 CST`。
    - 第七批合后主仓 API 已重启：`http://127.0.0.1:3001`，PID `80515`，`/api/v1/health` HTTP 200 且 `ok=true`。`adminReadPromotionPreflight.satisfiedEvidenceCounts` 已包含 `routePermissionWiring/reviewerDataScope/scopedReadQuery`，当前 `blockerCounts` 只剩 `realSessionSource: 1`；`materialAccess.provider.productionReady=false`。
+   - API real session source runtime seam：`ff23c8e merge: api real session source runtime seam`，包含 `9229188 feat(api): add real session source runtime seam`。`real` mode 已支持 bearer/cookie token-backed source，不 fallback `x-admin-session-*` dev header；health diagnostics 可读 `auth.sessionSource` 与 `rbac.routePermissionMetadata.details.adminReadPromotionPreflight`，但 `productionReady=false`，外部 session provider、权限配置源、完整 data scope 仍未完成。
+   - 企业端 truth gate：`7a7672d merge: enterprise application interview truth gate`，包含 `e783607 test(enterprise-web): guard application interview truth boundaries`。`/applications`、`/interviews` 已锁住“已有切片/adapter/readiness，不等于投递/面试完整闭环”的口径，并去掉用户可见“平台线索跟进状态”内部口径。
+   - 平台端模块矩阵：`c0fd72d merge: admin mvp module status matrix`，包含 `32d90c4`、`c8270bc`。已梳理 dashboard、审核中心、线索池、settings、risk 的 `runtime 已接/readiness/页面壳/后续债务`，防止误报全量完成。
+   - 小程序模块矩阵：`8306312 merge: mp mvp module status matrix`，包含 `9740660 test(mp): guard mvp module status matrix`。已梳理职位、简历、投递、面试、残疾人认证、我的页入口的 `runtime 已接/readiness/fixture/fallback/后续债务`，防止把 dev upload/dev header/部分动作切片写成生产闭环。
+   - 本批合后验证已通过：API `test/typecheck/lint/build`；企业端 `typecheck/lint/build`；平台端 `typecheck/lint/build`；小程序全量 `verify-miniapp-*` 与 `lint/typecheck/build/build:mp-weixin`；最终 `git diff --check`。小程序 Sass legacy JS API warning 仍为既有非阻断，主仓 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 13:33:55 CST`。
+   - 本批合后服务刷新：API 已从主仓当前 `main` 重启到 `http://127.0.0.1:3001`，PID `58054`，`/api/v1/health` HTTP 200；企业端已从主仓当前 `main` 重启到 `http://127.0.0.1:3002`，PID `58053`，`/applications`、`/interviews`、`/jobs` HTTP 200；平台端本批无运行态改动，保留 3003 PID `10631`，`/audit/disability-certifications`、`/leads`、`/settings/logs`、`/risk` HTTP 200。
 6. 2026-07-03 最新职位验收修复批次合入后已通过 shared-kernel/API/企业端/平台端/小程序的 typecheck/lint/build 关键验证；额外通过 `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`、小程序职位 API source/mapper guard 和 `git diff --check`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。主仓服务已刷新：API `http://127.0.0.1:3001` PID `81053`，`/api/v1/health` HTTP 200 且 `ok=true`；企业端 `http://127.0.0.1:3002` PID `81151`，`/company`、`/jobs`、`/jobs/new`、`/applications`、`/interviews` HTTP 200；平台端 `http://127.0.0.1:3003` PID `80484`，`/audit/job-postings`、`/audit/company-onboarding`、`/audit/disability-certifications`、`/leads`、`/settings/configs` HTTP 200。HTTP 纵向 smoke 通过：企业创建职位、提交审核、平台审核通过后，小程序列表出现同一职位且详情 `status=published`。
 7. 本地 `main` 已合入 2026-07-02 简历/投递/线索/面试主线切片：
    - API：面试状态机 foundation、面试动作接口、面试读接口。
