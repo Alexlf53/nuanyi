@@ -17,7 +17,7 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前 `main...origin/main [ahead 19]`，未 push；最新提交为 `016054c merge: api rbac admin read promotion preflight`。
+3. 当前 `main...origin/main [ahead 20]`，未 push；最新提交为 `18f48ea docs(lead): record rbac preflight merge batch`；最新业务合入为 `016054c merge: api rbac admin read promotion preflight`。
 4. 残疾人认证 MVP 真实链路已收口并推送：
    - API：`2045176 merge: api disability certification closeout`，已补小程序 current/resubmit、`canResubmit/resubmitMessage`、材料受控访问 dev safe URL provider、upload preparation 与 dev upload endpoint。
    - 小程序：`0e4ad92 merge: mp disability certification real flow`，已接 upload preparation/dev upload seam、`canResubmit` mapper、安全材料摘要与受控材料查看 request。
@@ -132,6 +132,12 @@
 | 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-RBAC-ADAPTER-VIEW-MODEL-PREFLIGHT-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
 | 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-REAL-LOGIN-PROVIDER-CONTRACT-PREFLIGHT-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
 
+2026-07-06 11:35 CST 巡检/派工：
+
+1. 主仓 API 已从最新 `main` 重启到 `http://127.0.0.1:3001`，PID `26876`，`/api/v1/health` HTTP 200。
+2. `rbac.routePermissionMetadata` 在 health 的 `diagnostics[]` 数组中，`adminReadPromotionPreflight.productionReady=false`，blockers 仍为 `realSessionSource`、`reviewerDataScope`、`scopedReadQuery`。
+3. 第七批已派工：API `API-RBAC-ADMIN-READ-SCOPE-SEAM-01`，平台端 `ADMIN-RBAC-SCOPED-READ-CONSUMPTION-PREFLIGHT-01`，企业端 `ENTERPRISE-RBAC-SCOPED-FIELD-FACADE-PREFLIGHT-01`，小程序 `MP-SCOPED-RBAC-COPY-BOUNDARY-01`。
+
 旧错 cwd 线程只读，不跨目录写，不整分支合并。
 
 ## 4. 当前业务口径
@@ -156,10 +162,10 @@
 
 ## 6. 当前待回收 / 下一步
 
-1. 主仓 `main` 当前 ahead 19，未 push；本轮 RBAC-P0 第六批四端 admin read promotion preflight / adapter facade preflight / real login provider contract preflight 已合入。
-2. 下一步继续 RBAC-P0 第七批；API 需要开始把 blockers 往真实实现拆小刀，前端三端仍不得抢先新增权限码、DTO 或生产权限判断。
-3. API 下一步优先在不接外部密钥的前提下推进 reviewer data scope / scoped read query 的最小可测 contract 或 runtime seam；仍不接外部真实登录/密钥。
-4. 平台/企业/小程序下一步只做 adapter/facade 对稳定业务字段的消费预检或错误文案 guard，不扩公共契约；如需要运行时消费字段，必须等 API/session 契约明确后只在 adapter/facade 层接。
+1. 主仓 `main` 当前 ahead 20，未 push；RBAC-P0 第六批四端 admin read promotion preflight / adapter facade preflight / real login provider contract preflight 已合入并记录到组长文档。
+2. RBAC-P0 第七批已派出；API 开始把 blockers 拆成 reviewer data scope / scoped read query 最小 seam，前端三端仍不得抢先新增权限码、DTO 或生产权限判断。
+3. API 当前优先在不接外部密钥的前提下推进 reviewer data scope / scoped read query 的最小可测 contract 或 runtime seam；仍不接外部真实登录/密钥。
+4. 平台/企业/小程序当前只做 scoped 字段进入 adapter/facade 的消费预检或错误文案 guard，不扩公共契约；如需要运行时消费字段，必须等 API/session 契约明确后只在 adapter/facade 层接。
 5. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
 6. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
 
