@@ -144,9 +144,9 @@
 | 角色 | 线程 ID | cwd | 当前有效状态 |
 | --- | --- | --- | --- |
 | 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-APPLICATION-INTERVIEW-LEAD-WRITE-UOW-01` 正在进行中；分支 `feat/api-application-interview-lead-write-uow-20260706` 当前 dirty，等待 commit/handoff/验证后再 CR。 |
-| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-APPLICATION-INTERVIEW-WRITE-ACTION-CONSUMPTION-01` 已合入主仓 `811a208`；长期工位 clean，可继续等待 API UOW 稳定后派下一刀。 |
-| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-LEAD-WRITE-ACTION-CONSUMPTION-01` 已合入主仓 `a35d060`；长期工位 clean，可继续等待 API UOW 稳定后派下一刀。 |
-| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-APPLICATION-INTERVIEW-ACTION-PRODUCTION-GATE-01` 已合入主仓 `16304d6`；长期工位 clean，预览产物已在主仓刷新。 |
+| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | 已派 `ENTERPRISE-UOW-ACTION-REFRESH-READINESS-01`，从最新 main 新分支 `test/enterprise-uow-action-refresh-readiness-20260706`；只做动作刷新/source guard/docs，不抢 API 契约。 |
+| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | 已派 `ADMIN-LEAD-UOW-CONSUMPTION-READINESS-01`，从最新 main 新分支 `test/admin-lead-uow-consumption-readiness-20260706`；只做线索 UOW 消费 guard/docs，不改 API。 |
+| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | 已派 `MP-ACTION-REFRESH-READINESS-01`，从最新 main 新分支 `test/mp-action-refresh-readiness-20260706`；只做 action refresh/source guard/docs 与预览构建。 |
 
 2026-07-06 11:52 CST 第七批合入后巡检：
 
@@ -180,10 +180,11 @@
 ## 6. 当前待回收 / 下一步
 
 1. 2026-07-06 13:50 CST 已合入平台/企业/小程序三端 action/write guard 批次：平台 `a35d060`，企业 `811a208`，小程序 `16304d6`；合后验证全绿，未 push。
-2. API `API-APPLICATION-INTERVIEW-LEAD-WRITE-UOW-01` 仍在进行中，是下一批合并主阻塞；当前不得派新 API 任务，不得把 dirty 分支合入主仓。
-3. 平台/企业/小程序不得抢先新增权限码、DTO 或生产权限判断；API 写事务/session 契约明确后，只能在 adapter/facade/provider seam 消费真实字段。
-4. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
-5. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
+2. 2026-07-06 13:55 CST 已继续派活：API 不开新分支，只催收当前 `API-APPLICATION-INTERVIEW-LEAD-WRITE-UOW-01`；平台 `ADMIN-LEAD-UOW-CONSUMPTION-READINESS-01`、企业 `ENTERPRISE-UOW-ACTION-REFRESH-READINESS-01`、小程序 `MP-ACTION-REFRESH-READINESS-01` 并行做 API UOW 合入后的消费/刷新 guard 准备。
+3. API `API-APPLICATION-INTERVIEW-LEAD-WRITE-UOW-01` 仍是下一批合并主阻塞；当前不得派新 API 任务，不得把 dirty 分支合入主仓。
+4. 平台/企业/小程序不得抢先新增权限码、DTO 或生产权限判断；API 写事务/session 契约明确后，只能在 adapter/facade/provider seam 消费真实字段。
+5. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
+6. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
 
 ## 7. 恢复阅读顺序
 
