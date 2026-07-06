@@ -1091,6 +1091,86 @@ const runtimeActionFeedbackSmokeContracts = [
   },
 ];
 
+const productionReadinessDeltaContracts = [
+  {
+    area: 'production readiness action/data scope delta stays behind facade type seam',
+    content: source.actionPermissionFacade,
+    owner: 'enterprise-action-permission-facade.ts',
+    tokens: [
+      'interface EnterpriseActionPermissionReadinessInput',
+      'dataScope?: unknown',
+      'actionScope?: unknown',
+      'auditEvidence?: unknown',
+      'permissions?: readonly unknown[]',
+      'export interface EnterpriseActionPermissionDecision',
+      'disabledReason?: string',
+      'enabled: boolean',
+      'refreshNeeded?: boolean',
+      'safeMessage?: string',
+    ],
+  },
+  {
+    area: 'jobs production readiness delta consumes stable action helpers',
+    content: source.jobsConfig + source.jobAdapter + source.jobMapper,
+    owner: 'jobs config/adapter/mapper files',
+    tokens: [
+      'availableActions',
+      'canRunJobAction(row, \'publish\')',
+      'canRunJobAction(row, \'unpublish\')',
+      'canRunJobAction(row, \'delete\')',
+      'getDisabledActionTip(row, \'publish\')',
+      'getDisabledActionTip(row, \'unpublish\')',
+      'getDisabledActionTip(row, \'delete\')',
+    ],
+  },
+  {
+    area: 'applications production readiness delta consumes stable helper feedback',
+    content: source.deliveryContract + source.deliveryMapper + source.deliveryActions + source.applicationsBoard,
+    owner: 'applications contract/mapper/action/page files',
+    tokens: [
+      'availableActions?: EnterpriseApplicationAvailableActionDto[]',
+      'resolveDeliveryAvailableActions(rawStatus, dto.availableActions)',
+      'prepareEnterpriseDeliveryAction(record, actionType, sessionContext)',
+      'messageApi.success(feedback.message)',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+      'if (feedback.actionExecuted) {',
+      'await loadDeliveries(submittedFilters)',
+      'actionExecuted: true',
+      'actionExecuted: false',
+    ],
+  },
+  {
+    area: 'interviews production readiness delta consumes stable helper feedback',
+    content: source.interviewContract + source.interviewPolicy + source.interviewActions + source.interviewsBoard,
+    owner: 'interviews contract/policy/action/page files',
+    tokens: [
+      'getInterviewActionDescriptors',
+      'executeEnterpriseInterviewAction(interview, action.key, sessionContext)',
+      'messageApi.success(feedback.message)',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+      'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
+      'actionExecuted: true',
+      'actionExecuted: false',
+      'toReadableEnterpriseInterviewActionError(error.message)',
+    ],
+  },
+  {
+    area: 'settings production readiness delta remains non-production no-op seam',
+    content: source.actionPermissionFacade + source.accountsBoard + source.rolesBoard,
+    owner: 'enterprise-action-permission-facade.ts / settings boards',
+    tokens: [
+      'resolveEnterpriseSettingsActionPermission',
+      'enabled: true',
+      'accountEditPermission',
+      'roleEditPermission',
+      "title: '角色'",
+      "title: '数据范围'",
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -1305,6 +1385,10 @@ for (const contract of actionResultConsumptionGuardContracts) {
 }
 
 for (const contract of runtimeActionFeedbackSmokeContracts) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of productionReadinessDeltaContracts) {
   requireTokensInContent(contract);
 }
 
