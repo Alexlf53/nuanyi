@@ -398,8 +398,11 @@ function runSourceBoundaryGuard() {
       appDiagnosticsSource.includes('promotionChecklist') &&
       productionPolicySource.includes('externalBackendEvidence') &&
       productionPolicySource.includes('PRODUCTION_POLICY_MANAGED_CONFIG_ENV') &&
+      productionPolicySource.includes('PRODUCTION_POLICY_MANAGED_CONFIG_FILE_ENV') &&
+      productionPolicySource.includes('createProductionPolicySourceFromConfig') &&
       productionPolicySource.includes('parseProductionPolicyManagedConfig') &&
       productionPolicySource.includes('evaluateManagedPolicyConfigAdapterDelta') &&
+      productionPolicySource.includes('evaluateManagedPolicySourceNarrowing') &&
       productionPolicySource.includes('AUTH_POLICY_SOURCE_CONFIG_INVALID') &&
       productionPolicySource.includes('evaluateProductionPolicyPromotionGuard') &&
       appDiagnosticsSource.includes('realPermissionBackend') &&
@@ -419,14 +422,19 @@ function runSourceBoundaryGuard() {
       dataScopeRuntimeEvidenceSource.includes('LocalDataScopeRuntimeEvidence') &&
       dataScopeRuntimeEvidenceSource.includes('evaluateDataScopeRoutePromotionGuard') &&
       dataScopeRuntimeEvidenceSource.includes('evaluateDataScopeEnforcementDeltaGuard') &&
+      dataScopeRuntimeEvidenceSource.includes('evaluateRouteFamilyDataScopeNarrowing') &&
       dataScopeRuntimeEvidenceSource.includes('nextCandidateCounts') &&
+      dataScopeRuntimeEvidenceSource.includes('candidateEvidenceCounts') &&
       dataScopeRuntimeEvidenceSource.includes('enterpriseCompanyScope') &&
       dataScopeRuntimeEvidenceSource.includes('completeDataScopeEnforcement') &&
       auditLogWriterSource.includes('AuditLogWriterPort') &&
       auditLogWriterSource.includes('UnconfiguredAuditLogWriter') &&
+      auditLogWriterSource.includes('InProcessAuditLogWriter') &&
       auditLogWriterSource.includes('evaluateAuditLogActionCoverageGuard') &&
       auditLogWriterSource.includes('createAuditLogWriteEventEnvelope') &&
       auditLogWriterSource.includes('evaluateAuditLogWriterDeltaGuard') &&
+      auditLogWriterSource.includes('evaluateAuditLogWriterNarrowing') &&
+      auditLogWriterSource.includes('correlationIdPresent') &&
       auditLogWriterSource.includes('auditReviewActions') &&
       auditLogWriterSource.includes('materialViewActions') &&
       auditLogWriterSource.includes('leadWriteActions') &&
