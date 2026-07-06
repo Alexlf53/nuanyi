@@ -142,6 +142,7 @@ async function runRepositoryContract() {
     status: AuditStatus.PlatformPending,
     page: 2,
     pageSize: 10,
+    reviewerAccountId: 'admin-reviewer-1',
   });
   assert.equal(searched.items.length, 1);
   assert.equal(searched.total, 1);
@@ -163,6 +164,7 @@ async function runRepositoryContract() {
   assert.equal(countWhere.status, AuditStatus.PlatformPending);
   assert.equal(countWhere.disabilityType, '肢体残疾');
   assert.equal(countWhere.disabilityLevel, '三级');
+  assert.deepEqual(countWhere.reviewerId, { in: ['admin-reviewer-1', null] });
   assert.equal(Array.isArray(countWhere.OR), true);
   assert.deepEqual(findManyArgs.skip, 10);
   assert.deepEqual(findManyArgs.take, 10);

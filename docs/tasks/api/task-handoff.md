@@ -13,9 +13,110 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0：admin read runtime promotion preflight / diagnostics guard |
-| 当前任务 | API-RBAC-ADMIN-READ-RUNTIME-PREFLIGHT-01 |
-| 任务状态 | 已补 admin 残疾证 read family runtime promotion preflight contract；候选仍不强拦、不标 runtimeEnforced |
+| 当前主线 | RBAC-P0：admin read reviewer scope / scoped query seam |
+| 当前任务 | API-RBAC-ADMIN-READ-SCOPE-SEAM-01 |
+| 任务状态 | 已接 admin 残疾证 read family 最小 reviewer scope + scoped query seam；route 仍 candidate、不标生产 ready |
+
+## 本轮交接：RBAC-P0 admin read scope seam（2026-07-06）
+
+### 公共底座判断
+
+本轮涉及 RBAC route permission、平台审核 read 数据范围、残疾证审核列表/详情/日志/状态历史读取边界与 diagnostics 可验证路径，命中公共底座权限/数据范围/接口观测边界。只改 `apps/api` 与 API handoff/current-snapshot；未新增 shared-kernel 权限码、未改 DTO/status/Prisma schema/migration、未接真实外部登录/密钥、未改三端页面。
+
+### 任务 1：admin read reviewer scope + scoped query seam
+
+完成情况：
+
+- admin 残疾证 read family 仍保持 registry candidate，不改 `runtimeEnforced=true`：
+  - list
+  - detail
+  - logs
+  - status-history
+- 四个 read 入口已接 `AuthorizationPolicyService.assertRoutePermission()`：
+  - list/detail/logs/status-history 均使用既有 `AuditRead` route registry。
+  - 默认 dev/test admin header 仍可读，低权限角色缺 `AuditRead` 时返回结构化 403 `AUTH_PERMISSION_DENIED`。
+- `DisabilityCertificationAuditQuery` / repository search 增加 `reviewerAccountId` 内部 scope 参数：
+  - list 将 reviewer account 下推到 repository。
+  - detail/logs/status-history 先通过 `getByIdForReviewer()` 做 scoped lookup，再读取详情/日志/历史。
+  - in-memory repository 与 Prisma repository 都有 scoped query evidence。
+- 当前 scoped 口径：未分配审核任务 `reviewerId=null` 对当前 reviewer 可见；已审核任务仅原 reviewer 可见。该口径是最小 seam，后续真实 reviewer data scope/source 接入后可替换。
+
+### 任务 2：source/contract guard
+
+完成情况：
+
+- `disability-certification-audit-contract` 覆盖：
+  - 默认 admin read header 兼容。
+  - 无 `AuditRead` 权限返回 403 `AUTH_PERMISSION_DENIED`，错误 body 不泄露权限码/角色/session raw/material storage 私有字段。
+  - 其他 reviewer 读取已分配/已审核任务时不返回数据。
+- `disability-certification-prisma-contract` 锁住 search where 带 `reviewerId in [reviewerAccountId, null]`，避免“未过滤全量读却标 scoped”。
+- `rbac-session-seam-contract` 和 `disability-certification-production-guard` 锁住 read route wiring、`getByIdForReviewer()`、repository `reviewerAccountId` 与 diagnostics preflight counts。
+
+### 任务 3：health/diagnostics smoke 可验证路径
+
+完成情况：
+
+- `adminReadPromotionPreflight` 的稳定 health 路径写清为：
+  - `GET /api/v1/health`
+  - 读取 `diagnostics.find(item => item.key === 'rbac.routePermissionMetadata').details.adminReadPromotionPreflight`
+- 如果组长从默认 JSON 根路径直接找 `adminReadPromotionPreflight` 会读不到；它不在 root，而在 `rbac.routePermissionMetadata` diagnostic item 的 `details` 下。
+- diagnostics 仍只输出 count/category，不输出 route key 全量、权限码、角色名、token/session raw、material storage 私有字段。
+- preflight 更新为：
+  - required evidence：real session source / route permission wiring / reviewer data scope / scoped read query / material policy boundary。
+  - satisfied evidence：route permission registry / route permission wiring / reviewer data scope / scoped read query / structured error shape / material policy boundary。
+  - blocker：real session source。
+  - `productionReady=false`。
+
+### 本轮改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/apps/admin/disability-certifications/disability-certification.controller.ts` | read family 透传 admin session header/role header。 |
+| `apps/api/src/modules/apps/admin/disability-certifications/disability-certification.application-service.ts` | read family 接 route permission，list/detail/logs/status-history 带 reviewer scope。 |
+| `apps/api/src/modules/domain/disability-certification/disability-certification.contracts.ts` | 内部 query 增加 `reviewerAccountId`。 |
+| `apps/api/src/modules/domain/disability-certification/disability-certification.domain-service.ts` | search 下推 reviewer scope，新增 `getByIdForReviewer()` scoped lookup。 |
+| `apps/api/src/modules/domain/disability-certification/disability-certification.repository.ts` | in-memory search 增加 reviewer scoped filtering。 |
+| `apps/api/src/modules/domain/disability-certification/disability-certification.prisma-repository.ts` | Prisma search where 增加 reviewer scoped filtering。 |
+| `apps/api/src/app.diagnostics.ts` | admin read preflight satisfied/blocker counts 更新为 scoped seam 已满足、real session source 仍 blocked。 |
+| `apps/api/test/*` | 补 admin read scoped query、permission error、diagnostics/source guard contract。 |
+| `docs/tasks/api/current-snapshot.md` / `docs/tasks/api/task-handoff.md` | 更新本轮 scope seam、可验证路径、风险和验证。 |
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-audit-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-prisma-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本轮未触碰 `packages/shared-kernel`，不跑 shared-kernel 三件套。
+
+runtime smoke 已执行：
+
+- 临时启动 API：`PORT=4314 pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200
+- `adminReadPromotionPreflight` 可验证路径：`diagnostics[].key='rbac.routePermissionMetadata' -> details.adminReadPromotionPreflight`
+- preflight 输出：
+  - satisfied：`routePermissionRegistry=1`、`routePermissionWiring=1`、`reviewerDataScope=1`、`scopedReadQuery=1`、`structuredErrorShape=1`、`materialPolicyBoundary=1`
+  - blocker：`realSessionSource=1`
+  - `productionReady=false`
+- 默认 admin header 访问 `/api/v1/admin/disability-certification-audit-tasks?page=1&pageSize=20` HTTP 200。
+- 显式低权限 `service_staff` 访问同一 read list HTTP 403，错误码 `AUTH_PERMISSION_DENIED`。
+- health 输出未包含权限码、角色名、具体 route key、session raw、internal role map、material/storage 私有字段。
+- 临时服务已停止。
+
+### 风险与服务状态
+
+- 本轮改了 admin 残疾证 read runtime 行为：read family 现在需要 admin session 且必须具备 `AuditRead`；默认 dev/test admin header 兼容，低权限 403 已由 contract 覆盖。
+- 这不是生产 RBAC 完成态：真实 session source 仍是 blocker，`productionReady=false`；reviewer scope 当前使用 task `reviewerId` 最小口径，后续仍需接真实平台审核人 data scope/source。
+- 合入后需要重启 3001 刷新 read 行为与 diagnostics。
 
 ## 本轮交接：RBAC-P0 admin read runtime promotion preflight（2026-07-06）
 

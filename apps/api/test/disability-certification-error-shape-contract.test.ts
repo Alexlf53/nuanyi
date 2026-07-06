@@ -119,7 +119,7 @@ async function runAdminErrorShapeContract() {
   const { admin } = createHarness();
 
   await assert.rejects(
-    () => admin.get('missing-disability-certification-audit'),
+    () => admin.get('missing-disability-certification-audit', { accountId: 'admin-error-shape-1' }),
     (error) => {
       assertErrorShape(error, {
         exception: NotFoundException,
@@ -132,7 +132,7 @@ async function runAdminErrorShapeContract() {
   );
 
   await assert.rejects(
-    () => admin.list({ status: 'third_party_pending' }),
+    () => admin.list({ status: 'third_party_pending' }, { accountId: 'admin-error-shape-1' }),
     (error) => {
       assertErrorShape(error, {
         exception: BadRequestException,

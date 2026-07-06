@@ -42,6 +42,7 @@ export class DisabilityCertificationDomainService {
       submittedTo: query.submittedTo,
       page: query.page,
       pageSize: query.pageSize,
+      reviewerAccountId: query.reviewerAccountId?.trim() || undefined,
     } satisfies DisabilityCertificationRepositoryListQuery);
 
     return {
@@ -53,6 +54,28 @@ export class DisabilityCertificationDomainService {
 
   async getById(auditTaskId: string): Promise<DisabilityCertificationAuditTask> {
     const task = await this.repository.findById(auditTaskId);
+
+    if (!task) {
+      throw new DisabilityCertificationDomainError(
+        DisabilityCertificationErrorCode.AuditTaskNotFound,
+        '残疾证审核任务不存在',
+      );
+    }
+
+    return task;
+  }
+
+  async getByIdForReviewer(
+    auditTaskId: string,
+    reviewerAccountId: string,
+  ): Promise<DisabilityCertificationAuditTask> {
+    const result = await this.repository.search({
+      keyword: auditTaskId,
+      reviewerAccountId: reviewerAccountId.trim(),
+      page: 1,
+      pageSize: 1,
+    });
+    const task = result.items.find((item) => item.auditTaskId === auditTaskId);
 
     if (!task) {
       throw new DisabilityCertificationDomainError(

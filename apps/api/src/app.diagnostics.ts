@@ -62,13 +62,14 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
     };
     satisfiedEvidenceCounts: {
       routePermissionRegistry: number;
+      routePermissionWiring: number;
+      reviewerDataScope: number;
+      scopedReadQuery: number;
       structuredErrorShape: number;
       materialPolicyBoundary: number;
     };
     blockerCounts: {
       realSessionSource: number;
-      reviewerDataScope: number;
-      scopedReadQuery: number;
     };
     productionReady: false;
   };
@@ -244,13 +245,14 @@ export function createRbacRoutePermissionMetadataDiagnostic(): RbacRoutePermissi
       },
       satisfiedEvidenceCounts: {
         routePermissionRegistry: 1,
+        routePermissionWiring: 1,
+        reviewerDataScope: 1,
+        scopedReadQuery: 1,
         structuredErrorShape: 1,
         materialPolicyBoundary: 1,
       },
       blockerCounts: {
         realSessionSource: 1,
-        reviewerDataScope: 1,
-        scopedReadQuery: 1,
       },
       productionReady: false,
     },

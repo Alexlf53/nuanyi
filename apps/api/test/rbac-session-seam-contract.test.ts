@@ -650,6 +650,16 @@ function runSessionSourceModeContract() {
 }
 
 function runRoutePermissionRegistryContract() {
+  const disabilityCertificationApplicationServiceSource = readWorkspaceFile(
+    'apps/api/src/modules/apps/admin/disability-certifications/disability-certification.application-service.ts',
+  );
+  const disabilityDomainSource = readWorkspaceFile(
+    'apps/api/src/modules/domain/disability-certification/disability-certification.domain-service.ts',
+  );
+  const disabilityRepositorySource = readWorkspaceFile(
+    'apps/api/src/modules/domain/disability-certification/disability-certification.repository.ts',
+  );
+
   assert.deepEqual(
     ADMIN_RBAC_P0_ROUTE_PERMISSIONS['admin.companyOnboarding.auditTasks.list'],
     [PlatformPermissionCode.AuditRead],
@@ -924,6 +934,14 @@ function runRoutePermissionRegistryContract() {
     },
     satisfiedEvidenceCounts: {
       routePermissionRegistry: Number(runtimeEnforcementCandidates.length === 4),
+      routePermissionWiring: Number(
+        disabilityCertificationApplicationServiceSource.includes("'admin.disabilityCertification.tasks.list'") &&
+        disabilityCertificationApplicationServiceSource.includes("'admin.disabilityCertification.tasks.detail'") &&
+        disabilityCertificationApplicationServiceSource.includes("'admin.disabilityCertification.logs'") &&
+        disabilityCertificationApplicationServiceSource.includes("'admin.disabilityCertification.statusHistory'"),
+      ),
+      reviewerDataScope: Number(disabilityDomainSource.includes('getByIdForReviewer')),
+      scopedReadQuery: Number(disabilityRepositorySource.includes('reviewerAccountId')),
       structuredErrorShape: Number(typeof createAuthHttpException === 'function'),
       materialPolicyBoundary: Number(
         MaterialAccessController.toString().includes('adminSessionService.resolve') &&
@@ -932,8 +950,6 @@ function runRoutePermissionRegistryContract() {
     },
     blockerCounts: {
       realSessionSource: 1,
-      reviewerDataScope: 1,
-      scopedReadQuery: 1,
     },
   };
   assert.deepEqual(adminReadPromotionPreflight, {
@@ -946,13 +962,14 @@ function runRoutePermissionRegistryContract() {
     },
     satisfiedEvidenceCounts: {
       routePermissionRegistry: 1,
+      routePermissionWiring: 1,
+      reviewerDataScope: 1,
+      scopedReadQuery: 1,
       structuredErrorShape: 1,
       materialPolicyBoundary: 1,
     },
     blockerCounts: {
       realSessionSource: 1,
-      reviewerDataScope: 1,
-      scopedReadQuery: 1,
     },
   });
 

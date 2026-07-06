@@ -36,10 +36,18 @@ export class AdminDisabilityCertificationApplicationService {
 
   async list(
     query: AdminDisabilityCertificationAuditQueryDto,
+    headers: { accountId?: string; roleCode?: string } = {},
   ): Promise<AdminDisabilityCertificationAuditListResponseDto> {
     try {
+      const session = this.adminSessionService.resolve(headers);
+      this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.tasks.list');
       const { page, pageSize } = this.normalizePageQuery(query);
-      const result = await this.domainService.list({ ...query, page, pageSize });
+      const result = await this.domainService.list({
+        ...query,
+        page,
+        pageSize,
+        reviewerAccountId: session.accountId,
+      });
 
       return {
         items: result.items.map((task) => this.toListItem(task)),
@@ -51,9 +59,15 @@ export class AdminDisabilityCertificationApplicationService {
     }
   }
 
-  async get(auditTaskId: string): Promise<AdminDisabilityCertificationAuditDetailDto> {
+  async get(
+    auditTaskId: string,
+    headers: { accountId?: string; roleCode?: string } = {},
+  ): Promise<AdminDisabilityCertificationAuditDetailDto> {
     try {
-      return this.toDetail(await this.domainService.getById(auditTaskId));
+      const session = this.adminSessionService.resolve(headers);
+      this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.tasks.detail');
+
+      return this.toDetail(await this.domainService.getByIdForReviewer(auditTaskId, session.accountId));
     } catch (error) {
       mapDisabilityCertificationDomainError(error);
     }
@@ -85,8 +99,12 @@ export class AdminDisabilityCertificationApplicationService {
   async getLogs(
     auditTaskId: string,
     query: { page?: string | number; pageSize?: string | number },
+    headers: { accountId?: string; roleCode?: string } = {},
   ): Promise<AdminDisabilityCertificationAuditLogsDto> {
     try {
+      const session = this.adminSessionService.resolve(headers);
+      this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.logs');
+      await this.domainService.getByIdForReviewer(auditTaskId, session.accountId);
       const result = await this.domainService.getLogs(auditTaskId);
       const page = Number(query.page ?? 1);
       const pageSize = Number(query.pageSize ?? 10);
@@ -102,8 +120,15 @@ export class AdminDisabilityCertificationApplicationService {
     }
   }
 
-  async getStatusHistory(auditTaskId: string): Promise<AdminDisabilityCertificationAuditStatusHistoryDto[]> {
+  async getStatusHistory(
+    auditTaskId: string,
+    headers: { accountId?: string; roleCode?: string } = {},
+  ): Promise<AdminDisabilityCertificationAuditStatusHistoryDto[]> {
     try {
+      const session = this.adminSessionService.resolve(headers);
+      this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.statusHistory');
+      await this.domainService.getByIdForReviewer(auditTaskId, session.accountId);
+
       return this.domainService.getStatusHistory(auditTaskId);
     } catch (error) {
       mapDisabilityCertificationDomainError(error);

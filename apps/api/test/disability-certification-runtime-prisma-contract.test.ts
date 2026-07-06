@@ -106,7 +106,7 @@ async function runRuntimePrismaSmokeContract() {
   assertPublicMaterialMetadata(current.materials[0]);
   assertNoPublicMaterialUrlLeak(current);
 
-  const taskList = await admin.list({ page: 1, pageSize: 20 });
+  const taskList = await admin.list({ page: 1, pageSize: 20 }, { accountId: 'admin-prisma-runtime-1' });
   assert.equal(taskList.items.some((item) => item.userId === 'user-runtime-1'), true);
 
   const reviewed = await admin.review(
@@ -126,7 +126,11 @@ async function runRuntimePrismaSmokeContract() {
     ConflictException,
   );
 
-  const logs = await admin.getLogs(submitted.certification.auditTaskId ?? '', { page: 1, pageSize: 10 });
+  const logs = await admin.getLogs(
+    submitted.certification.auditTaskId ?? '',
+    { page: 1, pageSize: 10 },
+    { accountId: 'admin-runtime-1' },
+  );
   assert.equal(logs.logs.some((entry) => entry.operation === '平台审核通过'), true);
   assert.equal(JSON.stringify(logs).includes('330106199001011234'), false);
   assert.equal(JSON.stringify(logs).includes('object-key'), false);
@@ -161,7 +165,7 @@ async function runDevSeedSmokeContract() {
   assert.equal(pendingCurrent.status, AuditStatus.PlatformPending);
   assert.equal(pendingCurrent.auditTaskId, 'disability-certification-audit-dev-pending');
 
-  const tasks = await admin.list({ page: 1, pageSize: 20 });
+  const tasks = await admin.list({ page: 1, pageSize: 20 }, { accountId: 'admin-prisma-seed-1' });
   assert.equal(tasks.items.some((task) => task.auditTaskId === 'disability-certification-audit-dev-pending'), true);
 
   const reviewed = await admin.review(
@@ -317,6 +321,9 @@ function matchesWhere(application: Record<string, unknown>, where: Record<string
       const submittedAt = new Date(application.submittedAt as string | Date).getTime();
       const range = value as { gte?: Date; lte?: Date };
       return (!range.gte || submittedAt >= range.gte.getTime()) && (!range.lte || submittedAt <= range.lte.getTime());
+    }
+    if (typeof value === 'object' && value !== null && 'in' in value) {
+      return ((value as { in: unknown[] }).in).includes(application[key]);
     }
 
     return application[key] === value;

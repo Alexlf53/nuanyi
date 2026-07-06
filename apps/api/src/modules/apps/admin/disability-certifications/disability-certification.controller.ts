@@ -21,15 +21,19 @@ export class AdminDisabilityCertificationController {
   @Get()
   async list(
     @Query() query: AdminDisabilityCertificationAuditQueryDto,
+    @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Headers('x-admin-session-role-code') roleCode: string | undefined,
   ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditListResponseDto>> {
-    return ok(await this.applicationService.list(query));
+    return ok(await this.applicationService.list(query, { accountId, roleCode }));
   }
 
   @Get(':auditTaskId')
   async get(
     @Param('auditTaskId') auditTaskId: string,
+    @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Headers('x-admin-session-role-code') roleCode: string | undefined,
   ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditDetailDto>> {
-    return ok(await this.applicationService.get(auditTaskId));
+    return ok(await this.applicationService.get(auditTaskId, { accountId, roleCode }));
   }
 
   @Post(':auditTaskId/reviews')
@@ -45,14 +49,18 @@ export class AdminDisabilityCertificationController {
   async getLogs(
     @Param('auditTaskId') auditTaskId: string,
     @Query() query: { page?: string; pageSize?: string },
+    @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Headers('x-admin-session-role-code') roleCode: string | undefined,
   ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditLogsDto>> {
-    return ok(await this.applicationService.getLogs(auditTaskId, query));
+    return ok(await this.applicationService.getLogs(auditTaskId, query, { accountId, roleCode }));
   }
 
   @Get(':auditTaskId/status-history')
   async getStatusHistory(
     @Param('auditTaskId') auditTaskId: string,
+    @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Headers('x-admin-session-role-code') roleCode: string | undefined,
   ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditStatusHistoryDto[]>> {
-    return ok(await this.applicationService.getStatusHistory(auditTaskId));
+    return ok(await this.applicationService.getStatusHistory(auditTaskId, { accountId, roleCode }));
   }
 }

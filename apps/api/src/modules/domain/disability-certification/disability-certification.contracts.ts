@@ -58,6 +58,7 @@ export interface DisabilityCertificationAuditQuery {
   submittedTo?: string;
   page?: number;
   pageSize?: number;
+  reviewerAccountId?: string;
 }
 
 export interface DisabilityCertificationAuditListResult {
