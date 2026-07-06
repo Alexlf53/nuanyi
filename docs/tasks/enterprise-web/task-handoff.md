@@ -13,9 +13,52 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端职位/投递/面试动作 RBAC 消费位 source guard |
-| 当前任务 | `ENTERPRISE-RBAC-ACTIONS-CONSUMPTION-GUARDS-01` |
-| 任务状态 | 已完成；盘点 jobs/applications/interviews 动作消费位，补 source guard 和 no-op readiness seam 交接，等待老梁验收 |
+| 当前主线 | 企业端 RBAC 安全错误文案边界 / source guard |
+| 当前任务 | `ENTERPRISE-RBAC-SAFE-ERROR-BOUNDARY-01` |
+| 任务状态 | 已完成；复查 jobs/applications/interviews/settings 失败态和 toast 文案，补 safe error source guard，等待老梁验收 |
+
+## 2026-07-06 企业端 RBAC 安全错误文案边界 / source guard
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `test/enterprise-rbac-safe-error-boundary-20260706` 上完成 `ENTERPRISE-RBAC-SAFE-ERROR-BOUNDARY-01`。只改 `apps/enterprise-web`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+任务 1：失败态 / toast / 空态文案复查：
+
+1. `/jobs`、`/applications`、`/interviews`、`/settings/accounts`、`/settings/roles` 页面继续禁止展示 `permissionCode`、`role`、`session`、`raw backend error`、`401/403/statusCode/internal` 等工程词或原始状态码。
+2. 投递/面试错误已由 adapter/action helper 映射为安全中文；职位 API 原先未知错误会回传原始 message，本轮收口为安全中文。
+
+任务 2：source guard 补强：
+
+1. `verify-disability-rbac-readiness-cr.mjs` 增加 `safeErrorBoundaryContracts`，锁住职位/投递/面试 API 与面试动作错误映射。
+2. guard 增加业务页面扫描：不得直接判断 401/403、不得散写 `statusCode`、`raw backend`、`backend error`、`internal server error` 等用户可见错误来源。
+3. 继续禁止页面散写 `session.permissions`、`permissions.includes`、`EnterprisePermissionCode.*`；正式 RBAC 仍只替换 facade/helper 输入。
+
+任务 3：readiness seam 文档：
+
+1. 当前不新增权限码，不接真实 session permissions，不改变按钮可见/可用结果。
+2. API 真实 `permissions/dataScope/availableActions/disabledReason` 合入后，只替换 facade 输入和 adapter view model，不在页面推导权限。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，包含 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮修改 `job-api-client.ts` runtime 错误映射；当前 3102 已有 enterprise-web dev server，未停止或重启旧进程。
+2. 当前服务地址：`http://127.0.0.1:3102`，PID `11024`。
+3. 探活结果：
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+4. 服务说明：本轮未强制重启 3102；仅确认现有当前 worktree 服务可访问，runtime 热加载以 dev server 行为为准。
+
+风险和下一步：
+
+1. 本轮不新增权限码、不接真实 session permissions、不改 shared-kernel、不改变按钮可见/可用结果。
+2. 正式 RBAC-P0 接入仍等待 API/session 提供可信 `permissions`、`dataScope`、动作级 `availableActions/disabledReason` 和认证/公司上下文。
 
 ## 2026-07-06 企业端职位/投递/面试动作 RBAC 消费位 source guard
 

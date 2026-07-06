@@ -20,16 +20,19 @@ const files = {
   companyModel: 'src/features/enterprise-pages/company/company-onboarding-model.ts',
   jobsBoard: 'src/features/enterprise-pages/jobs-management-board.tsx',
   jobsConfig: 'src/features/enterprise-pages/jobs-management-board.config.tsx',
+  jobApiClient: 'src/features/enterprise-pages/jobs/job-api-client.ts',
   jobPublishPage: 'src/features/enterprise-pages/jobs/job-publish-page.tsx',
   jobAuth: 'src/features/enterprise-pages/jobs/job-management-auth.ts',
   applicationsBoard: 'src/features/enterprise-pages/applications-management-board.tsx',
   applicationsConfig: 'src/features/enterprise-pages/applications-management-board.config.tsx',
   applicationActionRow: 'src/features/enterprise-pages/applications/application-action-row.tsx',
+  deliveryApiClient: 'src/features/enterprise-pages/applications/delivery-api-client.ts',
   deliveryActions: 'src/features/enterprise-pages/applications/delivery-actions.ts',
   deliveryMapper: 'src/features/enterprise-pages/applications/delivery-mapper.ts',
   deliveryMock: 'src/features/enterprise-pages/applications/delivery-mock.ts',
   interviewsBoard: 'src/features/enterprise-pages/interviews-management-board.tsx',
   interviewsConfig: 'src/features/enterprise-pages/interviews/interviews-management-board.config.tsx',
+  interviewApiClient: 'src/features/enterprise-pages/interviews/interview-api-client.ts',
   interviewActionRow: 'src/features/enterprise-pages/interviews/interview-action-row.tsx',
   interviewActions: 'src/features/enterprise-pages/interviews/interview-actions.ts',
   accountsBoard: 'src/features/enterprise-pages/accounts-management-board.tsx',
@@ -298,6 +301,55 @@ const actionConsumptionContracts = [
   },
 ];
 
+const safeErrorBoundaryContracts = [
+  {
+    area: 'job API safe error mapping',
+    content: source.jobApiClient,
+    owner: 'job-api-client.ts',
+    tokens: [
+      'toReadableEnterpriseJobApiError',
+      "return '请重新登录'",
+      "return '职位不存在或已被删除'",
+      "return '职位操作暂不可用'",
+      'return toReadableEnterpriseJobApiError(`职位接口请求失败：${response.status}`)',
+    ],
+  },
+  {
+    area: 'delivery API safe error mapping',
+    content: source.deliveryApiClient,
+    owner: 'delivery-api-client.ts',
+    tokens: [
+      'toReadableEnterpriseDeliveryApiError',
+      "return '请重新登录'",
+      "return '简历不存在'",
+      "return '加载失败'",
+    ],
+  },
+  {
+    area: 'interview API safe error mapping',
+    content: source.interviewApiClient,
+    owner: 'interview-api-client.ts',
+    tokens: [
+      'toReadableEnterpriseInterviewApiError',
+      "return '请重新登录'",
+      "return '面试不存在'",
+      "return '加载失败'",
+    ],
+  },
+  {
+    area: 'interview action safe error mapping',
+    content: source.interviewActions,
+    owner: 'interview-actions.ts',
+    tokens: [
+      'toReadableEnterpriseInterviewActionError',
+      "return '请重新登录'",
+      "return '面试不存在'",
+      "return '当前状态暂不可执行该操作'",
+      "return '操作失败'",
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -313,6 +365,8 @@ const forbiddenUserFacingEngineeringTerms = [
   'permissionCode',
   'backend',
   'raw error',
+  'statusCode',
+  'internal',
 ];
 
 function collectQuotedCopy(content) {
@@ -416,6 +470,10 @@ for (const contract of actionConsumptionContracts) {
   requireTokensInContent(contract);
 }
 
+for (const contract of safeErrorBoundaryContracts) {
+  requireTokensInContent(contract);
+}
+
 for (const { area, content, buttons } of settingsActionButtonContracts) {
   if (!content.includes("fixed: 'right'")) {
     violations.push(`${area} operation column must remain fixed to the right.`);
@@ -510,6 +568,33 @@ for (const [name, content] of [
   ]) {
     if (forbiddenPattern.test(content)) {
       violations.push(`${name} must not hardcode role checks; use shared permission/certification helpers.`);
+    }
+  }
+}
+
+for (const [name, content] of [
+  ['jobs-management-board.tsx', source.jobsBoard],
+  ['job-publish-page.tsx', source.jobPublishPage],
+  ['applications-management-board.tsx', source.applicationsBoard],
+  ['applications-management-board.config.tsx', source.applicationsConfig],
+  ['application-action-row.tsx', source.applicationActionRow],
+  ['interviews-management-board.tsx', source.interviewsBoard],
+  ['interviews-management-board.config.tsx', source.interviewsConfig],
+  ['interview-action-row.tsx', source.interviewActionRow],
+  ['accounts-management-board.tsx', source.accountsBoard],
+  ['roles-management-board.tsx', source.rolesBoard],
+]) {
+  for (const forbiddenPattern of [
+    /statusCode/,
+    /response\.status\s*={2,3}\s*40[13]/,
+    /error\.status\s*={2,3}\s*40[13]/,
+    /['"`]40[13]['"`]/,
+    /raw backend/i,
+    /backend error/i,
+    /internal server error/i,
+  ]) {
+    if (forbiddenPattern.test(content)) {
+      violations.push(`${name} must not derive user-facing RBAC/error copy from raw status or backend fields; use adapter/facade safe messages.`);
     }
   }
 }

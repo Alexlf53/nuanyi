@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端职位/投递/面试动作 RBAC 消费位 source guard |
-| 待集成提交 | `ENTERPRISE-RBAC-ACTIONS-CONSUMPTION-GUARDS-01` 当前分支提交待老梁合入 |
-| 服务门禁补充 | 本轮只改 source guard/docs，无 runtime 变化，无需重启 3102 |
+| 当前主线 | 企业端 RBAC 安全错误文案边界 / source guard |
+| 待集成提交 | `ENTERPRISE-RBAC-SAFE-ERROR-BOUNDARY-01` 当前分支提交待老梁合入 |
+| 服务门禁补充 | 本轮改职位 API 错误映射 runtime，完成前需按 handoff 协议判断服务探活 |
 
 ## 2. 硬规则
 
@@ -47,11 +47,11 @@
 
 ## 6. 当前风险 / 待办
 
-1. 动作消费落点：职位、投递、面试动作继续落到企业端 `resolveEnterprise*ActionPermission` no-op facade；当前不接真实 session permissions，不新增权限码，不改变 UI/业务行为。
-2. 职位动作：`/jobs` 继续通过 facade 读取 `job.availableActions.includes(input.action)`，页面操作列只调用 `canRunJobAction(...)` 和既有禁用提示。
-3. 投递/面试动作：`/applications`、`/interviews` 继续通过 facade 消费 `availableActions.enabled/reason`、`disabled/disabledReason`；写接口未启用时保持 `actionExecuted: false`，不得伪成功。
-4. 页面边界：业务页面不得散写 `role/session/permissionCode/permissions.includes/EnterprisePermissionCode.*` 或 raw backend error；用户可见文案继续禁止工程词，账号/角色设置中的正常业务“权限”字样允许。
-5. 正式 RBAC-P0 缺口控制为 4 条：`permissions` 权限码集合、`dataScope` 数据范围、动作级 `availableActions/disabledReason`、认证/公司上下文可信来源；API 真实契约合入后只替换 facade 输入，不把判断散回页面。
+1. 安全错误边界：jobs/applications/interviews/settings 页面不得直接判断 `401/403/statusCode`，不得展示 `permissionCode/role/session/raw backend error/internal` 等工程词。
+2. 职位 API 错误映射已与投递/面试收口：401/403/scope/登录态返回“请重新登录”，404 返回“职位不存在或已被删除”，未知错误返回“职位操作暂不可用”，不再把 raw status 字符串透给页面。
+3. 投递/面试错误继续经 adapter/action helper 映射为“请重新登录 / 简历不存在 / 面试不存在 / 加载失败 / 操作失败”等安全中文。
+4. 页面权限与动作边界：正式 RBAC 只替换 facade 输入和 adapter view model；页面不得散写 `role/session/permissionCode/permissions.includes/EnterprisePermissionCode.*`。
+5. 正式 RBAC-P0 缺口控制为 4 条：`permissions` 权限码集合、`dataScope` 数据范围、动作级 `availableActions/disabledReason`、认证/公司上下文可信来源；本轮不新增权限码，不改变按钮可见/可用结果。
 
 ## 7. 恢复阅读顺序
 
