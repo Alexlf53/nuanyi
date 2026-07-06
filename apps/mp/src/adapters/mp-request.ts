@@ -31,8 +31,6 @@ function showRequestError(title = MP_REQUEST_DEFAULT_ERROR_TITLE) {
 }
 
 export function mpRequest<T>(options: MpRequestOptions): Promise<T> {
-  const errorTitle = resolveMpRequestErrorTitle(options.errorTitle);
-
   return new Promise((resolve, reject) => {
     uni.request({
       url: buildMpRequestURL(options.path),
@@ -46,10 +44,12 @@ export function mpRequest<T>(options: MpRequestOptions): Promise<T> {
           return;
         }
 
+        const errorTitle = resolveMpRequestErrorTitle(options.errorTitle, response.statusCode);
         showRequestError(errorTitle);
         reject(new Error(errorTitle));
       },
       fail: () => {
+        const errorTitle = resolveMpRequestErrorTitle(options.errorTitle);
         showRequestError(errorTitle);
         reject(new Error(errorTitle));
       }

@@ -9,14 +9,14 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`feat/mp-session-scope-readiness-20260706`。
-- 当前任务：`MP-SESSION-SCOPE-READINESS-01`，只做小程序本人态/session 边界 readiness，不进入平台/企业 RBAC，不新增权限码。
-- 当前状态：已完成；已集中 `miniapp-session` dev/header seam，简历 current/save、投递 precheck/create、面试 read/action、残疾人认证 current/submit/upload preparation/material view 均经 adapter/facade 携带本人态上下文；全量验证通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 09:44:53 CST`。
+- 当前分支：`test/mp-session-rbac-consumption-guards-20260706`。
+- 当前任务：`MP-SESSION-RBAC-CONSUMPTION-GUARDS-01`，补小程序本人态/RBAC 消费边界 guard 与 401/403 安全中文提示映射。
+- 当前状态：已完成；已在 request seam 映射 401/403 为候选人可理解中文提示，并补 guard 锁住页面不消费权限码、role、RBAC、admin/company/platform 权限判断；全量验证通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 10:02:15 CST`。
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序本人态/session 边界 readiness；页面不直连 API，不持有 session/header 常量，不展示 session/header/userId/token/raw backend 等工程词，不新增权限码，不进入平台/企业 RBAC。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序本人态/session 与 RBAC 消费边界 guard；页面不直连 API，不持有 session/header 常量，不展示 session/header/userId/token/raw backend/error stack 等工程词，不新增权限码，不进入平台/企业 RBAC。
 
 小程序后续继续遵守：
 
@@ -27,6 +27,67 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 session RBAC consumption guards
+
+更新日期：2026-07-06
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `test/mp-session-rbac-consumption-guards-20260706`，完成 `MP-SESSION-RBAC-CONSUMPTION-GUARDS-01`：
+
+1. 小程序本人态/RBAC 消费边界 guard：页面不出现权限码、role、RBAC、admin/company/platform 权限判断，不新增菜单权限/按钮权限。
+2. 401/403/未登录/无权限类响应的用户态兜底：只在 adapter/facade 层做安全中文提示映射，页面不展示 session/header/token/userId/raw backend/error stack。
+3. 文档写清：小程序当前只具备本人态 session seam 与错误提示消费防线，不承担平台/企业 RBAC。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/mp-request-error.ts`
+   - 增加 `MP_REQUEST_UNAUTHENTICATED_ERROR_TITLE` 与 `MP_REQUEST_FORBIDDEN_ERROR_TITLE`。
+   - `resolveMpRequestErrorTitle(title, statusCode)` 将 401 映射为“请重新进入小程序后再试”，403 映射为“当前账号暂不能进行此操作”，不透出状态码、权限码、token/header/session 或后端错误。
+2. `apps/mp/src/adapters/mp-request.ts`
+   - 非 2xx 响应按 `response.statusCode` 走统一错误提示映射；页面和业务 adapter 不直接消费 raw response error。
+3. `apps/mp/scripts/verify-miniapp-request-boundary.ts`
+   - 补 guard：页面/组件不得消费 RBAC role、permission code、菜单权限、按钮权限、admin/company/platform 权限概念。
+   - 补 guard：401/403 映射必须是安全中文提示，且 request seam 不把 raw backend/error stack 暴露给用户。
+4. `apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 补 coverage 断言，确保 RBAC 消费边界和 401/403 映射纳入全量 miniapp guard。
+
+### 3. 验证结果
+
+已先执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-coverage-source.ts
+```
+
+结果：通过。全量验证和预览目录生成时间待收尾回填。
+
+继续执行全量验证：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-06 10:02:15 CST`。
+
+### 4. 风险与下一步
+
+1. 当前仍是 dev/header seam，不是生产登录态。
+2. API/shared-kernel/平台/企业 RBAC 不在本轮；小程序不新增权限码、不自行推导权限。
+3. 后续真实 session source/API RBAC 合入后，小程序只替换 `miniapp-session` provider 或消费后端普通业务响应。
 
 ## 小程序 session scope readiness
 
