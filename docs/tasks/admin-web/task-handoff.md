@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | RBAC scoped read consumption preflight guard |
 | 当前任务 | ADMIN-RBAC-SCOPED-READ-CONSUMPTION-PREFLIGHT-01 |
-| 任务状态 | 已完成 guard/docs，待验证与提交 |
+| 任务状态 | 已提交 `8513b05`，worktree clean，等待老梁合入 main |
 | 当前风险 | API/session scoped read 稳定业务字段未落地前，平台端仍不消费真实 RBAC；不新增权限码、不伪造禁用态、不改变 UI 行为 |
 
 ## ADMIN-RBAC-SCOPED-READ-CONSUMPTION-PREFLIGHT-01
@@ -80,7 +80,7 @@ git diff --check
 2. 后续如 API 返回 `scopedRead/dataScope/reviewerScope/reviewerDataScope` 或等价字段，平台端只能在 adapter/view model/facade 层消费。
 3. 页面 TSX 继续禁止散写 diagnostics、gapMatrix、runtimeEnforced、statusCode/401/403、权限码、角色名、session 原文。
 
-Git 状态：本轮改动已验证，待提交，不 push。
+Git 状态：分支 clean，已提交 `8513b05`，不 push，等待合入主线。
 
 ## ADMIN-RBAC-ADAPTER-VIEW-MODEL-PREFLIGHT-01
 
