@@ -29,7 +29,7 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | `ENTERPRISE-RBAC-RUNTIME-ENFORCEMENT-READINESS-PACK-03` 进行中；worktree 有未提交 guard/docs 改动，已按停滞处理催继续收口。 |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | `ENTERPRISE-RBAC-RUNTIME-ENFORCEMENT-READINESS-PACK-03` 已合入本地 `main` 为 `1a91c58`；主仓验证通过，准备派企业端面试模块。 |
 | 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | `ADMIN-RBAC-REAL-CONSUMPTION-SMOKE-PACK-02` 已合入本地 `main` 为 `eb659cf`；主仓验证通过，准备派平台面试模块。 |
 | API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | `API-RBAC-RUNTIME-ENFORCEMENT-CUT-PACK-02` 进行中；已按停滞处理催继续收口，不叠新 API 包。 |
 | 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | `MP-LOGIN-MATERIAL-RUNTIME-CONSUMPTION-SMOKE-PACK-02` 已合入本地 `main` 为 `101fd99`；主仓预览 `2026-07-06 17:42:29 CST`，准备派求职期望模块。 |
@@ -317,6 +317,18 @@ API 合后验证：
 | 小蒋 | 继续 `ENTERPRISE-RBAC-RUNTIME-ENFORCEMENT-READINESS-PACK-03` | 已按用户反馈停滞处理催继续当前包：一次完成 enterprise runtime enforcement consumption matrix、no-permission/session-expired action UX smoke、production truth handoff；不派新企业端包，完成后再 CR。 |
 | 小毛 | `ADMIN-INTERVIEW-MODULE-FOUNDATION-PACK-01` | 从最新 `main` 新分支；一次做 3 件：平台面试列表/详情页面壳与 adapter seam、面试状态/action result/dataScope 安全 view model guard、logs/settings/risk 非生产误报边界；不改 API/shared-kernel，不伪造面试生产闭环。 |
 | 小邓 | `MP-JOB_EXPECTATION-MODULE-SEAM-PACK-01` | 从最新 `main` 新分支；一次做 3 件：求职期望页面/表单与 adapter seam、期望职位/城市/薪资/到岗时间/就业支持字段 guard、预览 evidence + 与平台/企业 RBAC 隔离；不接推荐算法，不新增权限码。 |
+
+2026-07-06 17:50 CST 企业端补合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小蒋 | `ENTERPRISE-RBAC-RUNTIME-ENFORCEMENT-READINESS-PACK-03` | 已合入 `1a91c58`：企业端 runtime enforcement readiness source guard 已落，覆盖 `/jobs`、`/applications`、`/interviews`、`/settings/accounts`、`/settings/roles`；仍只声明消费位/guard/type seam，不等于生产 RBAC 全量完成或投递/面试完整生产闭环。 |
+
+企业端合后验证：
+
+1. `@nuanyi/enterprise-web typecheck/lint/build`：通过。
+2. `git diff --check`：通过。
+3. 主仓 `main...origin/main [ahead 161]`，未 push。
 
 ## 5. 硬门禁
 

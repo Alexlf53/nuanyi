@@ -140,6 +140,7 @@ export function createDataScopeRuntimeEvidenceDiagnostic(
 
 export function evaluateDataScopeRoutePromotionGuard(
   diagnostic: DataScopeRuntimeEvidenceDiagnostic,
+  runtimeEnforcedRouteLevelEvidence = 0,
 ): DataScopeRoutePromotionGuardResult {
   return {
     canPromote: false,
@@ -153,7 +154,7 @@ export function evaluateDataScopeRoutePromotionGuard(
       writeActionScopeConsistency: 1,
     },
     satisfiedEvidenceCounts: {
-      routeLevelRuntimeEnforcement: 0,
+      routeLevelRuntimeEnforcement: runtimeEnforcedRouteLevelEvidence,
       platformReviewerScope: diagnostic.satisfiedEvidenceCounts.reviewerDataScope,
       enterpriseCompanyScope: diagnostic.satisfiedEvidenceCounts.enterpriseCompanyScope,
       candidateSelfScope: 0,
@@ -206,6 +207,7 @@ export function evaluateDataScopeEnforcementDeltaGuard(
 
 export function evaluateRouteFamilyDataScopeNarrowing(
   diagnostic: DataScopeRuntimeEvidenceDiagnostic,
+  counts: { registryOnly: number; runtimeEnforced: number } = { registryOnly: 60, runtimeEnforced: 4 },
 ): RouteFamilyDataScopeNarrowingResult {
   const adminDisabilityReadFamily = diagnostic.satisfiedEvidenceCounts.reviewerDataScope &&
     diagnostic.satisfiedEvidenceCounts.scopedReadQuery
@@ -219,11 +221,11 @@ export function evaluateRouteFamilyDataScopeNarrowing(
   return {
     productionReady: false,
     beforeCounts: {
-      registryOnly: 60,
-      runtimeEnforced: 4,
+      registryOnly: counts.registryOnly,
+      runtimeEnforced: counts.runtimeEnforced,
     },
     afterCounts: {
-      runtimeEnforced: 4,
+      runtimeEnforced: counts.runtimeEnforced,
       promotionCandidateFamilies,
       blockedFamilies: 4 - promotionCandidateFamilies,
     },

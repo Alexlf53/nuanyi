@@ -495,9 +495,12 @@ export function createRbacRoutePermissionMetadataDiagnostic(
   const policyPromotionGuard = evaluateProductionPolicyPromotionGuard(policySource);
   const managedPolicyConfigDelta = evaluateManagedPolicyConfigAdapterDelta(policySource);
   const managedPolicySourceNarrowing = evaluateManagedPolicySourceNarrowing(policySource);
-  const dataScopePromotionGuard = evaluateDataScopeRoutePromotionGuard(dataScopeEvidence);
+  const dataScopePromotionGuard = evaluateDataScopeRoutePromotionGuard(dataScopeEvidence, 1);
   const dataScopeDeltaGuard = evaluateDataScopeEnforcementDeltaGuard(dataScopeEvidence);
-  const routeFamilyDataScopeNarrowing = evaluateRouteFamilyDataScopeNarrowing(dataScopeEvidence);
+  const routeFamilyDataScopeNarrowing = evaluateRouteFamilyDataScopeNarrowing(dataScopeEvidence, {
+    registryOnly: metadataItems.length - runtimeEnforcedTotal,
+    runtimeEnforced: runtimeEnforcedTotal,
+  });
   const auditLogCoverageGuard = evaluateAuditLogActionCoverageGuard(auditLogWriter);
   const auditLogWriterDeltaGuard = evaluateAuditLogWriterDeltaGuard(auditLogWriter);
   const auditLogWriterNarrowing = evaluateAuditLogWriterNarrowing(auditLogWriter);
@@ -506,6 +509,12 @@ export function createRbacRoutePermissionMetadataDiagnostic(
     metadata.action === 'read' &&
     metadata.dataScope === 'platform_audit_scope' &&
     metadata.runtimeEnforcementStage === 'candidate',
+  ).length;
+  const adminReadEnforcedCount = metadataItems.filter((metadata) =>
+    metadata.surface === 'admin' &&
+    metadata.action === 'read' &&
+    metadata.dataScope === 'platform_audit_scope' &&
+    metadata.runtimeEnforcementStage === 'runtime_enforced',
   ).length;
   const adminMaterialRouteFamilyBlockedCount = 1;
   runtimeEnforcementStageCounts.blocked += adminMaterialRouteFamilyBlockedCount;
@@ -523,7 +532,7 @@ export function createRbacRoutePermissionMetadataDiagnostic(
     adminReadEnforcementReadiness: {
       candidate: adminReadEnforcementCandidateCount,
       blocked: adminMaterialRouteFamilyBlockedCount,
-      runtimeEnforced: 0,
+      runtimeEnforced: adminReadEnforcedCount,
       productionReady: false,
     },
     adminReadPromotionPreflight: {
