@@ -297,6 +297,14 @@
 3. 合后验证通过：`@nuanyi/admin-web typecheck/lint/build`、小程序全量 `verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、`git diff --check`。小程序仍有既有 Sass legacy JS API warning，未阻断；主仓预览目录生成时间 `2026-07-06 12:42:09 CST`。
 4. 已继续派平台端 `ADMIN-MVP-MODULE-STATUS-MATRIX-01` 和小程序 `MP-MVP-MODULE-STATUS-MATRIX-01`；API 与企业端仍在进行中，不叠新任务。
 
+2026-07-06 13:50 CST 三端 action/write guard 合入：
+
+1. 平台端：`cabcd6c test(admin-web): guard lead write action consumption` 与 `b4a32be docs(admin-web): record lead write action consumption` 已合入主仓；merge commit 为 `a35d060 merge: admin lead write action consumption guard`。
+2. 企业端：`1b77e43 test(enterprise-web): guard application interview write actions` 已合入主仓；merge commit 为 `811a208 merge: enterprise application interview write action guards`。
+3. 小程序：`c202391 test(mp): guard application interview action results` 已合入主仓；merge commit 为 `16304d6 merge: mp application interview action result guards`。
+4. 合后验证通过：`@nuanyi/admin-web typecheck/lint/build`、`@nuanyi/enterprise-web typecheck/lint/build`、小程序全量 `verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、`git diff --check`。小程序仍有既有 Sass legacy JS API warning，未阻断；主仓预览目录生成时间 `2026-07-06 13:49:55 CST`。
+5. 本批只改 source guard 和端内交接文档，不改运行时 UI/路由/adapter 请求；主测服务无需重启。API `API-APPLICATION-INTERVIEW-LEAD-WRITE-UOW-01` 仍在 active/inProgress 且 dirty，未合入，等待小习完成 handoff、验证和 commit 后再 CR。
+
 ## 6. 当前风险
 
 | 风险 | 等级 | 处理方式 |

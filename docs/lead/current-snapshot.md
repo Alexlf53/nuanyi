@@ -17,7 +17,7 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前本地 `main` 已合入 2026-07-06 13:34 CST 集成批次，最新业务合入为 `8306312 merge: mp mvp module status matrix`；当前 `main...origin/main [ahead 17]`，未 push。
+3. 当前本地 `main` 已合入 2026-07-06 13:50 CST 三端 action/write guard 集成批次，最新业务合入为 `16304d6 merge: mp application interview action result guards`；当前 `main...origin/main [ahead 25]`，未 push。
 4. 残疾人认证 MVP 真实链路已收口并推送：
    - API：`2045176 merge: api disability certification closeout`，已补小程序 current/resubmit、`canResubmit/resubmitMessage`、材料受控访问 dev safe URL provider、upload preparation 与 dev upload endpoint。
    - 小程序：`0e4ad92 merge: mp disability certification real flow`，已接 upload preparation/dev upload seam、`canResubmit` mapper、安全材料摘要与受控材料查看 request。
@@ -66,6 +66,10 @@
    - 小程序模块矩阵：`8306312 merge: mp mvp module status matrix`，包含 `9740660 test(mp): guard mvp module status matrix`。已梳理职位、简历、投递、面试、残疾人认证、我的页入口的 `runtime 已接/readiness/fixture/fallback/后续债务`，防止把 dev upload/dev header/部分动作切片写成生产闭环。
    - 本批合后验证已通过：API `test/typecheck/lint/build`；企业端 `typecheck/lint/build`；平台端 `typecheck/lint/build`；小程序全量 `verify-miniapp-*` 与 `lint/typecheck/build/build:mp-weixin`；最终 `git diff --check`。小程序 Sass legacy JS API warning 仍为既有非阻断，主仓 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 13:33:55 CST`。
    - 本批合后服务刷新：API 已从主仓当前 `main` 重启到 `http://127.0.0.1:3001`，PID `58054`，`/api/v1/health` HTTP 200；企业端已从主仓当前 `main` 重启到 `http://127.0.0.1:3002`，PID `58053`，`/applications`、`/interviews`、`/jobs` HTTP 200；平台端本批无运行态改动，保留 3003 PID `10631`，`/audit/disability-certifications`、`/leads`、`/settings/logs`、`/risk` HTTP 200。
+   - 三端 action/write guard 批次：`a35d060 merge: admin lead write action consumption guard`，包含 `cabcd6c test(admin-web): guard lead write action consumption` 与 `b4a32be docs(admin-web): record lead write action consumption`；`811a208 merge: enterprise application interview write action guards`，包含 `1b77e43 test(enterprise-web): guard application interview write actions`；`16304d6 merge: mp application interview action result guards`，包含 `c202391 test(mp): guard application interview action results`。
+   - 本批只合入平台/企业/小程序 source guard 与端内 handoff/current-snapshot 文档，不改 API/shared-kernel，不改运行时 UI/路由/adapter 请求，不声明投递/面试/线索生产闭环完成。
+   - 本批合后验证已通过：`@nuanyi/admin-web typecheck/lint/build`、`@nuanyi/enterprise-web typecheck/lint/build`、小程序全量 `verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、`git diff --check`。小程序 Sass legacy JS API warning 仍为既有非阻断，主仓 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 13:49:55 CST`。
+   - 本批无运行时代码变更，按 handoff 协议无需重启主测 3002/3003；小程序预览产物已重建。API 写事务 UOW 分支仍在 `active/inProgress` 且 dirty，未合入。
 6. 2026-07-03 最新职位验收修复批次合入后已通过 shared-kernel/API/企业端/平台端/小程序的 typecheck/lint/build 关键验证；额外通过 `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`、小程序职位 API source/mapper guard 和 `git diff --check`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。主仓服务已刷新：API `http://127.0.0.1:3001` PID `81053`，`/api/v1/health` HTTP 200 且 `ok=true`；企业端 `http://127.0.0.1:3002` PID `81151`，`/company`、`/jobs`、`/jobs/new`、`/applications`、`/interviews` HTTP 200；平台端 `http://127.0.0.1:3003` PID `80484`，`/audit/job-postings`、`/audit/company-onboarding`、`/audit/disability-certifications`、`/leads`、`/settings/configs` HTTP 200。HTTP 纵向 smoke 通过：企业创建职位、提交审核、平台审核通过后，小程序列表出现同一职位且详情 `status=published`。
 7. 本地 `main` 已合入 2026-07-02 简历/投递/线索/面试主线切片：
    - API：面试状态机 foundation、面试动作接口、面试读接口。
@@ -139,10 +143,10 @@
 
 | 角色 | 线程 ID | cwd | 当前有效状态 |
 | --- | --- | --- | --- |
-| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-RBAC-REAL-SESSION-SOURCE-RUNTIME-01` 正在进行中；不得叠新分支，继续收真实 session source、contract、health smoke 和 handoff。 |
-| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-APPLICATION-INTERVIEW-TRUTH-GATE-01` 正在进行中；有运行态文案/guard/docs 改动，等待负责人提交 clean。 |
-| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-MVP-FLOW-TRUTH-GATE-01` 已合入主仓；已派 `ADMIN-MVP-MODULE-STATUS-MATRIX-01` 继续梳理平台全 MVP 模块状态矩阵。 |
-| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-APPLICATION-INTERVIEW-TRUTH-GATE-01` 已合入主仓；已派 `MP-MVP-MODULE-STATUS-MATRIX-01` 继续梳理小程序全 MVP 模块状态矩阵。 |
+| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-APPLICATION-INTERVIEW-LEAD-WRITE-UOW-01` 正在进行中；分支 `feat/api-application-interview-lead-write-uow-20260706` 当前 dirty，等待 commit/handoff/验证后再 CR。 |
+| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-APPLICATION-INTERVIEW-WRITE-ACTION-CONSUMPTION-01` 已合入主仓 `811a208`；长期工位 clean，可继续等待 API UOW 稳定后派下一刀。 |
+| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-LEAD-WRITE-ACTION-CONSUMPTION-01` 已合入主仓 `a35d060`；长期工位 clean，可继续等待 API UOW 稳定后派下一刀。 |
+| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-APPLICATION-INTERVIEW-ACTION-PRODUCTION-GATE-01` 已合入主仓 `16304d6`；长期工位 clean，预览产物已在主仓刷新。 |
 
 2026-07-06 11:52 CST 第七批合入后巡检：
 
@@ -175,15 +179,11 @@
 
 ## 6. 当前待回收 / 下一步
 
-1. RBAC-P0 第七批四端已合入主仓并完成合后验证；已推送到 `origin/main`，最新提交 `2c3b11a docs(lead): record rbac scoped read merge batch`。
-2. API 已完成 reviewer data scope / scoped read query 最小 seam，主仓 health 当前 blocker 只剩 `realSessionSource`；read family 仍是 candidate，不是全量生产 RBAC。
-3. 2026-07-06 11:58 CST 已派第八批：API `API-RBAC-REAL-SESSION-SOURCE-RUNTIME-01` 主攻真实 session/permission source；平台 `ADMIN-REAL-SESSION-RBAC-CONSUMPTION-READINESS-01`、企业 `ENTERPRISE-REAL-SESSION-RBAC-CONSUMPTION-READINESS-01`、小程序 `MP-REAL-SESSION-SOURCE-BOUNDARY-01` 只做对应消费边界和安全文案 guard。
-4. 2026-07-06 12:20 CST 巡查后追加 truth gate 派工：API 不叠新分支，继续当前 `realSessionSource`；平台 `ADMIN-MVP-FLOW-TRUTH-GATE-01`、企业 `ENTERPRISE-APPLICATION-INTERVIEW-TRUTH-GATE-01`、小程序 `MP-APPLICATION-INTERVIEW-TRUTH-GATE-01` 并行复查投递/面试/线索/审核真实完成度，防止把已有切片误报为完整模块。
-5. 2026-07-06 12:45 CST 已合入平台/小程序 truth gate：平台 `86a0e9b` + handoff `f19a00e`，小程序 `5fadcec`；合后 `admin-web typecheck/lint/build`、小程序全量 source guard + `lint/typecheck/build/build:mp-weixin`、`git diff --check` 通过。主仓小程序预览目录生成时间 `2026-07-06 12:42:09 CST`。
-6. 2026-07-06 12:46 CST 已继续派平台/小程序模块完成度矩阵：`ADMIN-MVP-MODULE-STATUS-MATRIX-01`、`MP-MVP-MODULE-STATUS-MATRIX-01`；API/企业仍在进行中，不叠新任务。
-7. 平台/企业/小程序不得抢先新增权限码、DTO 或生产权限判断；API/session 契约明确后，只能在 adapter/facade/provider seam 消费真实字段。
-8. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
-9. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
+1. 2026-07-06 13:50 CST 已合入平台/企业/小程序三端 action/write guard 批次：平台 `a35d060`，企业 `811a208`，小程序 `16304d6`；合后验证全绿，未 push。
+2. API `API-APPLICATION-INTERVIEW-LEAD-WRITE-UOW-01` 仍在进行中，是下一批合并主阻塞；当前不得派新 API 任务，不得把 dirty 分支合入主仓。
+3. 平台/企业/小程序不得抢先新增权限码、DTO 或生产权限判断；API 写事务/session 契约明确后，只能在 adapter/facade/provider seam 消费真实字段。
+4. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
+5. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
 
 ## 7. 恢复阅读顺序
 
