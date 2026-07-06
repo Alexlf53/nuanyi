@@ -509,6 +509,68 @@ const scopedFieldFacadePreflightContracts = [
   },
 ];
 
+const dataScopeActionReadinessContracts = [
+  {
+    area: 'data scope action facade input seam',
+    content: source.actionPermissionFacade,
+    owner: 'enterprise-action-permission-facade.ts',
+    tokens: [
+      'interface EnterpriseActionPermissionReadinessInput',
+      'permissions?: readonly unknown[]',
+      'dataScope?: unknown',
+      'export interface EnterpriseActionPermissionDecision',
+      'disabledReason?: string',
+      'enabled: boolean',
+    ],
+  },
+  {
+    area: 'job action scope seam',
+    content: source.jobsConfig + source.jobAdapter + source.jobMapper,
+    owner: 'jobs config/adapter/mapper files',
+    tokens: [
+      'availableActions',
+      'resolveEnterpriseJobActionPermission({ job, action }).enabled',
+      'canRunJobAction',
+      'getDisabledActionTip',
+    ],
+  },
+  {
+    area: 'application action scope seam',
+    content: source.deliveryMapper + source.applicationActionRow + source.deliveryActions + source.applicationsBoard,
+    owner: 'applications mapper/action row/action helper files',
+    tokens: [
+      'resolveDeliveryAvailableActions(rawStatus, dto.availableActions)',
+      'resolveEnterpriseApplicationActionPermission',
+      'disabledReason',
+      'prepareEnterpriseDeliveryAction(record, actionType, sessionContext)',
+      'if (feedback.actionExecuted) {',
+    ],
+  },
+  {
+    area: 'interview action scope seam',
+    content: source.interviewPolicy + source.interviewActionRow + source.interviewActions + source.interviewsBoard,
+    owner: 'interviews policy/action row/action helper files',
+    tokens: [
+      'getInterviewActionDescriptors',
+      'resolveEnterpriseInterviewActionPermission',
+      'disabledReason',
+      'executeEnterpriseInterviewAction(interview, action.key, sessionContext)',
+      'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
+    ],
+  },
+  {
+    area: 'settings action scope no-op seam',
+    content: source.actionPermissionFacade + source.accountsBoard + source.rolesBoard,
+    owner: 'settings action files',
+    tokens: [
+      'resolveEnterpriseSettingsActionPermission',
+      'enabled: true',
+      'accountEditPermission',
+      'roleEditPermission',
+    ],
+  },
+];
+
 const applicationInterviewTruthGateContracts = [
   {
     area: 'application action truthful execution boundary',
@@ -783,6 +845,19 @@ const forbiddenApplicationInterviewTruthCopy = [
   '平台线索跟进状态',
 ];
 
+const forbiddenRbacCompletionCopy = [
+  '生产 RBAC 已全量启用',
+  '生产RBAC已全量启用',
+  '权限源已完成',
+  '权限源已接入完成',
+  '真实权限源已完成',
+  '数据范围已完成',
+  'RBAC 已生产可用',
+  'RBAC已生产可用',
+  '面试投递闭环完成',
+  '投递面试闭环完成',
+];
+
 function collectQuotedCopy(content) {
   return [...content.matchAll(/(['"`])((?:\\.|(?!\1)[\s\S])*[\u4e00-\u9fff][\s\S]*?)\1/g)]
     .map((match) => match[2])
@@ -897,6 +972,10 @@ for (const contract of adapterFacadePreflightContracts) {
 }
 
 for (const contract of scopedFieldFacadePreflightContracts) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of dataScopeActionReadinessContracts) {
   requireTokensInContent(contract);
 }
 
@@ -1020,6 +1099,7 @@ for (const [name, content] of [
 
 for (const [name, content] of [
   ['jobs-management-board.tsx', source.jobsBoard],
+  ['jobs-management-board.config.tsx', source.jobsConfig],
   ['job-publish-page.tsx', source.jobPublishPage],
   ['applications-management-board.tsx', source.applicationsBoard],
   ['applications-management-board.config.tsx', source.applicationsConfig],
@@ -1072,6 +1152,7 @@ for (const [name, content] of [
     /\bruntimeEnforced\b/,
     /\bstatusCode\b/,
     /(?:response|error)\??\.status\s*={2,3}\s*40[13]/,
+    /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission)\??\.availableActions\b/,
     /session\??\.dataScope/,
     /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission)\??\.dataScope/,
     /\bscopedRead\b/,
@@ -1116,6 +1197,11 @@ for (const [name, content] of [
   for (const token of forbiddenApplicationInterviewTruthCopy) {
     if (userFacingCopies.some((copy) => copy.includes(token))) {
       violations.push(`${name} must not expose misleading application/interview truth-gate copy "${token}".`);
+    }
+  }
+  for (const token of forbiddenRbacCompletionCopy) {
+    if (userFacingCopies.some((copy) => copy.includes(token))) {
+      violations.push(`${name} must not expose misleading RBAC/data-scope completion copy "${token}".`);
     }
   }
 }
