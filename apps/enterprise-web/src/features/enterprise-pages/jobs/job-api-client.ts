@@ -149,6 +149,21 @@ export function toReadableEnterpriseJobApiError(message: string): string {
     return '系统错误';
   }
 
+  if (
+    message.includes('401')
+    || message.includes('403')
+    || normalizedMessage.includes('unauthorized')
+    || normalizedMessage.includes('forbidden')
+    || normalizedMessage.includes('scope')
+    || message.includes('登录态')
+  ) {
+    return '请重新登录';
+  }
+
+  if (normalizedMessage.includes('not found') || message.includes('404')) {
+    return '职位不存在或已被删除';
+  }
+
   if (message.includes('salaryMin') || message.includes('salaryMax') || message.includes('salaryText')) {
     return '职位薪资范围格式不正确';
   }
@@ -157,7 +172,7 @@ export function toReadableEnterpriseJobApiError(message: string): string {
     return '职位已提交平台审核，请刷新后查看最新状态';
   }
 
-  return message;
+  return '职位操作暂不可用';
 }
 
 function toEnterpriseJobApiStatusFilter(query: EnterpriseJobListQuery): EnterpriseJobApiStatus | undefined {
@@ -208,6 +223,6 @@ async function resolveEnterpriseJobApiErrorMessage(response: Response): Promise<
       payload.error?.message ?? payload.message ?? `职位接口请求失败：${response.status}`,
     );
   } catch {
-    return `职位接口请求失败：${response.status}`;
+    return toReadableEnterpriseJobApiError(`职位接口请求失败：${response.status}`);
   }
 }
