@@ -1,6 +1,6 @@
 # 暖益工程组长控制台
 
-更新日期：2026-07-03
+更新日期：2026-07-06
 
 上下文优化说明：组长线程恢复时优先读取 `docs/lead/current-snapshot.md`。本文件保留历史状态、旧 worktree 台账和较长上下文，用于追溯，不再作为默认全文灌入上下文。
 
@@ -29,10 +29,10 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | `ENTERPRISE-APPLICATION-INTERVIEW-TRUTH-GATE-01` 已合入本地 `main`；下一轮转投递/面试真实写动作消费与验收边界。 |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | `ADMIN-MVP-MODULE-STATUS-MATRIX-01` 已合入本地 `main`；下一轮转线索动作真实写事务消费与模块矩阵债务收敛。 |
-| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | `API-RBAC-REAL-SESSION-SOURCE-RUNTIME-01` 已合入本地 `main`；下一轮转投递/面试/线索写事务 UOW 与 RBAC/data scope 生产化缺口。 |
-| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | `MP-MVP-MODULE-STATUS-MATRIX-01` 已合入本地 `main`；下一轮转投递/面试真实动作验收与登录态边界。 |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | `ENTERPRISE-UOW-ACTION-REFRESH-READINESS-01` 已合入本地 `main`；下一轮转真实 API 写结果 smoke 入口与业务验收清单。 |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | `ADMIN-LEAD-UOW-CONSUMPTION-READINESS-01` 已合入本地 `main`；下一轮转线索写动作 smoke 与审计/日志缺口清单。 |
+| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | `API-APPLICATION-INTERVIEW-LEAD-WRITE-UOW-01` 已合入本地 `main`；下一轮转再次邀约 UOW 或真实 session/data scope 小切片。 |
+| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | `MP-ACTION-REFRESH-READINESS-01` 已合入本地 `main`；下一轮转投递/面试动作后刷新 smoke 与登录态边界清单。 |
 
 ## 3. 当前闭环状态
 
@@ -304,6 +304,23 @@
 3. 小程序：`c202391 test(mp): guard application interview action results` 已合入主仓；merge commit 为 `16304d6 merge: mp application interview action result guards`。
 4. 合后验证通过：`@nuanyi/admin-web typecheck/lint/build`、`@nuanyi/enterprise-web typecheck/lint/build`、小程序全量 `verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、`git diff --check`。小程序仍有既有 Sass legacy JS API warning，未阻断；主仓预览目录生成时间 `2026-07-06 13:49:55 CST`。
 5. 本批只改 source guard 和端内交接文档，不改运行时 UI/路由/adapter 请求；主测服务无需重启。API `API-APPLICATION-INTERVIEW-LEAD-WRITE-UOW-01` 仍在 active/inProgress 且 dirty，未合入，等待小习完成 handoff、验证和 commit 后再 CR。
+
+2026-07-06 14:15 CST API 写事务 UOW 与三端 readiness 合入：
+
+1. API：`fd2813e feat(api): add resume lead write uow contracts` 已合入主仓；merge commit 为 `e4048f8 merge: api resume lead write uow contracts`。企业/小程序面试状态转换和平台线索 assign/follow/complete 写路径已接 Prisma write UOW seam；失败向上抛出，不伪成功。再次邀约仍未进入真实 Prisma UOW。
+2. 平台端：`9751d83 test(admin-web): guard lead uow consumption readiness` 与 `2459b9a docs(admin-web): record lead uow readiness` 已合入主仓；merge commit 为 `707a0b2 merge: admin lead uow consumption readiness`。
+3. 企业端：`d15a0c4 test(enterprise-web): guard uow action refresh readiness` 已合入主仓；merge commit 为 `094f891 merge: enterprise uow action refresh readiness`。
+4. 小程序：`0128bd9 test(mp): guard action refresh readiness` 已合入主仓；merge commit 为 `79e6727 merge: mp action refresh readiness`。
+5. 合后验证通过：API `resume-lead-prisma-write-contract`、`resume-lead-domain-structure-guard`、`resume-lead-contract`、`rbac-session-seam-contract`、`@nuanyi/api test/typecheck/lint/build`；平台端 `@nuanyi/admin-web typecheck/lint/build`；企业端 `@nuanyi/enterprise-web typecheck/lint/build`；小程序全量 `verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`；`git diff --check`。小程序仍有既有 Sass legacy JS API warning，未阻断。
+6. 主仓 API 已从当前 `main` 重启到 `http://127.0.0.1:3001`，PID `97853`，`/api/v1/health` HTTP 200。平台线索 dev/memory HTTP smoke 通过：`lead-demo-1` detail 200，assign/follow/complete 均 201，状态依次为 `pending_follow`、`following`、`completed`。小程序主仓预览目录生成时间 `2026-07-06 14:15:16 CST`。
+7. 当前 `main...origin/main [ahead 36]`，未 push。投递/面试/线索仍只能说已有切片、页面、adapter、read/write seam 和 guard，不声明生产闭环完整完成；硬缺口仍是真实外部 session/permission source、完整 data scope、真实 OSS/upload token/material session、再次邀约 UOW 和真实 Postgres 迁移重放。
+
+2026-07-06 14:20 CST 下一轮派工准备：
+
+1. 小习：`API-REINVITE-UOW-AND-RBAC-GAP-CUT-01`，从最新 `main` 新分支；优先二选一做小切片：再次邀约真实 Prisma UOW，或 admin read/write route 从 candidate 到 runtime enforced 的真实 session/data scope 证据；不得宣称 RBAC 全量生产完成。
+2. 小毛：`ADMIN-LEAD-UOW-SMOKE-AUDIT-GAP-01`，从最新 `main` 新分支；补线索 assign/follow/complete 写动作的页面 smoke 清单、审计/日志缺口说明和 guard，仍不在页面消费 diagnostics/权限码。
+3. 小蒋：`ENTERPRISE-ACTION-UOW-SMOKE-CHECKLIST-01`，从最新 `main` 新分支；补 applications/interviews 写动作成功后刷新、失败安全文案和验收清单 guard，只消费 adapter/action helper result。
+4. 小邓：`MP-ACTION-UOW-SMOKE-CHECKLIST-01`，从最新 `main` 新分支；补投递 create、面试接受/拒绝动作后刷新 smoke/预览清单，真实登录仍只在 provider/adapter seam。
 
 ## 6. 当前风险
 

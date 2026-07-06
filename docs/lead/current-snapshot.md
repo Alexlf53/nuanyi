@@ -17,7 +17,7 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前本地 `main` 已合入 2026-07-06 13:50 CST 三端 action/write guard 集成批次，最新业务合入为 `16304d6 merge: mp application interview action result guards`；当前 `main...origin/main [ahead 25]`，未 push。
+3. 当前本地 `main` 已合入 2026-07-06 14:15 CST API 写事务 UOW 与三端 UOW readiness 批次，最新业务合入为 `79e6727 merge: mp action refresh readiness`；当前 `main...origin/main [ahead 36]`，未 push。
 4. 残疾人认证 MVP 真实链路已收口并推送：
    - API：`2045176 merge: api disability certification closeout`，已补小程序 current/resubmit、`canResubmit/resubmitMessage`、材料受控访问 dev safe URL provider、upload preparation 与 dev upload endpoint。
    - 小程序：`0e4ad92 merge: mp disability certification real flow`，已接 upload preparation/dev upload seam、`canResubmit` mapper、安全材料摘要与受控材料查看 request。
@@ -69,7 +69,12 @@
    - 三端 action/write guard 批次：`a35d060 merge: admin lead write action consumption guard`，包含 `cabcd6c test(admin-web): guard lead write action consumption` 与 `b4a32be docs(admin-web): record lead write action consumption`；`811a208 merge: enterprise application interview write action guards`，包含 `1b77e43 test(enterprise-web): guard application interview write actions`；`16304d6 merge: mp application interview action result guards`，包含 `c202391 test(mp): guard application interview action results`。
    - 本批只合入平台/企业/小程序 source guard 与端内 handoff/current-snapshot 文档，不改 API/shared-kernel，不改运行时 UI/路由/adapter 请求，不声明投递/面试/线索生产闭环完成。
    - 本批合后验证已通过：`@nuanyi/admin-web typecheck/lint/build`、`@nuanyi/enterprise-web typecheck/lint/build`、小程序全量 `verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、`git diff --check`。小程序 Sass legacy JS API warning 仍为既有非阻断，主仓 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 13:49:55 CST`。
-   - 本批无运行时代码变更，按 handoff 协议无需重启主测 3002/3003；小程序预览产物已重建。API 写事务 UOW 分支仍在 `active/inProgress` 且 dirty，未合入。
+   - 本批无运行时代码变更，按 handoff 协议无需重启主测 3002/3003；小程序预览产物已重建。API 写事务 UOW 当时仍未合入。
+   - API 写事务 UOW 与三端 readiness 批次：`e4048f8 merge: api resume lead write uow contracts`，包含 `fd2813e feat(api): add resume lead write uow contracts`；`707a0b2 merge: admin lead uow consumption readiness`，包含 `9751d83 test(admin-web): guard lead uow consumption readiness` 与 `2459b9a docs(admin-web): record lead uow readiness`；`094f891 merge: enterprise uow action refresh readiness`，包含 `d15a0c4 test(enterprise-web): guard uow action refresh readiness`；`79e6727 merge: mp action refresh readiness`，包含 `0128bd9 test(mp): guard action refresh readiness`。
+   - API 本批把企业面试状态流和平台线索 assign/follow/complete 写路径接到 Prisma write UOW seam，失败会向上抛出，不伪成功；再次邀约仍未进入真实 Prisma UOW。三端本批只补 source guard/docs，锁住动作结果消费、刷新和安全文案边界。
+   - 合后验证通过：API `resume-lead-prisma-write-contract`、`resume-lead-domain-structure-guard`、`resume-lead-contract`、`rbac-session-seam-contract`、`@nuanyi/api test/typecheck/lint/build`；平台端 `@nuanyi/admin-web typecheck/lint/build`；企业端 `@nuanyi/enterprise-web typecheck/lint/build`；小程序全量 `verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`；`git diff --check`。
+   - 主仓 API 已重启到 `http://127.0.0.1:3001`，PID `97853`，`/api/v1/health` HTTP 200。平台线索 dev/memory HTTP smoke 通过：`lead-demo-1` detail 200，assign/follow/complete 均 201，状态依次为 `pending_follow`、`following`、`completed`。小程序主仓预览目录 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 14:15:16 CST`。
+   - 仍不能声明投递/面试/线索生产闭环完成：当前主仓 health 仍显示 `resumeLead.persistence=degraded`、`auth.sessionSource.productionReady=false`；真实外部 session/permission source、完整 data scope、真实 OSS/upload token/material session、再次邀约 UOW 和真实 Postgres 迁移重放仍是后续债。
 6. 2026-07-03 最新职位验收修复批次合入后已通过 shared-kernel/API/企业端/平台端/小程序的 typecheck/lint/build 关键验证；额外通过 `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`、小程序职位 API source/mapper guard 和 `git diff --check`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。主仓服务已刷新：API `http://127.0.0.1:3001` PID `81053`，`/api/v1/health` HTTP 200 且 `ok=true`；企业端 `http://127.0.0.1:3002` PID `81151`，`/company`、`/jobs`、`/jobs/new`、`/applications`、`/interviews` HTTP 200；平台端 `http://127.0.0.1:3003` PID `80484`，`/audit/job-postings`、`/audit/company-onboarding`、`/audit/disability-certifications`、`/leads`、`/settings/configs` HTTP 200。HTTP 纵向 smoke 通过：企业创建职位、提交审核、平台审核通过后，小程序列表出现同一职位且详情 `status=published`。
 7. 本地 `main` 已合入 2026-07-02 简历/投递/线索/面试主线切片：
    - API：面试状态机 foundation、面试动作接口、面试读接口。
@@ -143,10 +148,10 @@
 
 | 角色 | 线程 ID | cwd | 当前有效状态 |
 | --- | --- | --- | --- |
-| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-APPLICATION-INTERVIEW-LEAD-WRITE-UOW-01` 正在进行中；分支 `feat/api-application-interview-lead-write-uow-20260706` 当前 dirty，等待 commit/handoff/验证后再 CR。 |
-| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | 已派 `ENTERPRISE-UOW-ACTION-REFRESH-READINESS-01`，从最新 main 新分支 `test/enterprise-uow-action-refresh-readiness-20260706`；只做动作刷新/source guard/docs，不抢 API 契约。 |
-| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | 已派 `ADMIN-LEAD-UOW-CONSUMPTION-READINESS-01`，从最新 main 新分支 `test/admin-lead-uow-consumption-readiness-20260706`；只做线索 UOW 消费 guard/docs，不改 API。 |
-| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | 已派 `MP-ACTION-REFRESH-READINESS-01`，从最新 main 新分支 `test/mp-action-refresh-readiness-20260706`；只做 action refresh/source guard/docs 与预览构建。 |
+| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-APPLICATION-INTERVIEW-LEAD-WRITE-UOW-01` 已合入主仓；当前 worktree clean，等待下一刀派工。 |
+| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-UOW-ACTION-REFRESH-READINESS-01` 已合入主仓；当前 worktree clean，等待下一刀派工。 |
+| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-LEAD-UOW-CONSUMPTION-READINESS-01` 已合入主仓；当前 worktree clean，等待下一刀派工。 |
+| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-ACTION-REFRESH-READINESS-01` 已合入主仓；当前 worktree clean，等待下一刀派工。 |
 
 2026-07-06 11:52 CST 第七批合入后巡检：
 
@@ -179,10 +184,10 @@
 
 ## 6. 当前待回收 / 下一步
 
-1. 2026-07-06 13:50 CST 已合入平台/企业/小程序三端 action/write guard 批次：平台 `a35d060`，企业 `811a208`，小程序 `16304d6`；合后验证全绿，未 push。
-2. 2026-07-06 13:55 CST 已继续派活：API 不开新分支，只催收当前 `API-APPLICATION-INTERVIEW-LEAD-WRITE-UOW-01`；平台 `ADMIN-LEAD-UOW-CONSUMPTION-READINESS-01`、企业 `ENTERPRISE-UOW-ACTION-REFRESH-READINESS-01`、小程序 `MP-ACTION-REFRESH-READINESS-01` 并行做 API UOW 合入后的消费/刷新 guard 准备。
-3. API `API-APPLICATION-INTERVIEW-LEAD-WRITE-UOW-01` 仍是下一批合并主阻塞；当前不得派新 API 任务，不得把 dirty 分支合入主仓。
-4. 平台/企业/小程序不得抢先新增权限码、DTO 或生产权限判断；API 写事务/session 契约明确后，只能在 adapter/facade/provider seam 消费真实字段。
+1. 2026-07-06 14:15 CST 已合入 API 写事务 UOW 与三端 UOW readiness 批次：API `e4048f8`，平台 `707a0b2`，企业 `094f891`，小程序 `79e6727`；合后验证全绿，未 push。
+2. 当前四个长期工位 clean、idle，需要立即派下一刀，不得继续拿已合入分支空转。
+3. 下一轮 API 优先做真实 session/RBAC/data scope 或再次邀约 UOW 的小切片；涉及权限、DTO、流程、日志必须先走公共底座，不得宣称 RBAC 全量生产完成。
+4. 平台/企业/小程序下一轮只能在 adapter/facade/provider seam 消费 API 稳定字段，继续禁止页面 TSX/业务页面散写权限码、状态码、diagnostics、生产完成文案。
 5. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
 6. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
 
