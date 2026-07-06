@@ -11,10 +11,10 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f1ce4-b308-79d0-93c1-93fc57844c6b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | RBAC-P0 平台端消费落点 readiness |
-| 当前任务 | `ADMIN-RBAC-CONSUMPTION-READINESS-01` |
-| 已接 readiness | 审核三页、线索池、settings roles/logs 已通过 facade/policy/helper 预留权限消费入口；无 session permissions 时保持现状 |
-| 待回收 | `/settings/accounts` 尚无平台端页面/路由；真实 `availableActions/disabledReason`、session `roles/permissions/dataScope`、菜单/按钮权限映射仍等 API/session 契约 |
+| 当前主线 | Settings accounts RBAC readiness 规格/guard |
+| 当前任务 | `ADMIN-RBAC-SETTINGS-ACCOUNTS-READINESS-01` |
+| 已接 readiness | `/settings/roles`、`/settings/logs`、`/settings/configs` 已有页面与 guard；`/settings/accounts` 继续禁止暴露 |
+| 待回收 | `/settings/accounts` 需等待账号列表、角色集合、启停/重置密码/编辑动作、按钮权限、data scope、安全错误文案等 API/session 契约 |
 
 ## 2. 硬规则
 
@@ -41,9 +41,9 @@
 
 ## 5. 当前风险 / 待办
 
-1. 审核中心：企业入驻、职位发布、残疾证审核的通过/驳回继续走状态门禁 + `canUseAuditReviewPermission` readiness，不在页面 TSX 散写角色/权限/session。
-2. 线索池：分配、再次分配、跟进、完单、查看走 `canUseLeadActionPermission` readiness；403 降级为安全中文文案。
-3. Settings：`/settings/roles`、`/settings/logs` 已登记 `RoleWrite` / `OperationLogRead` 未来落点，`/settings/accounts` 当前缺页面/契约，不硬造。
+1. Settings 已有页面：`/settings/roles` 预留 `RoleWrite`，`/settings/logs` 预留 `OperationLogRead`，`/settings/configs` 不新增本地权限码。
+2. Settings accounts：当前无平台端页面/路由/菜单；source guard 禁止 admin shell 或 permission facade 提前暴露 `/settings/accounts`。
+3. 落地前契约：账号列表、角色集合、启停、重置密码、编辑账号、按钮权限、data scope、安全错误文案都需 API/session 明确。
 4. 未接真实消费：前端仍不读取运行时 `roles`、`permissions`、`dataScope`，也不消费 API `availableActions/disabledReason`；等待公共底座/API/session 回填。
 5. 守卫：页面 TSX 禁止散写 `role ===`、`permissions.includes`、`session.permissions`、权限码字符串、权限 raw error；权限枚举只允许 facade/policy/guard 层出现。
 
