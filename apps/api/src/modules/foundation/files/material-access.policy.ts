@@ -8,6 +8,7 @@ export interface MaterialAccessRecord {
   materialId: string;
   candidateUserId?: string | null;
   auditTaskId?: string | null;
+  reviewerAccountIds?: string[];
   fileUrl?: string | null;
 }
 
@@ -75,6 +76,10 @@ export class MaterialAccessPolicyService {
       return material.candidateUserId === request.actorId;
     }
 
-    return request.actorType === 'platform_admin' && Boolean(material.auditTaskId);
+    if (request.actorType !== 'platform_admin' || !material.auditTaskId) {
+      return false;
+    }
+
+    return !material.reviewerAccountIds?.length || material.reviewerAccountIds.includes(request.actorId);
   }
 }

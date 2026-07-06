@@ -1,6 +1,6 @@
 # API 侧开发交接
 
-更新日期：2026-07-05
+更新日期：2026-07-06
 
 维护说明：本文由小习按 handoff 协议刷新；API 最终完成状态以本文档、git diff 与验证结果一致为准。
 
@@ -13,9 +13,123 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | 残疾证认证 API 收尾：resubmit / material access / upload seam |
-| 当前任务 | API-DISABILITY-CERTIFICATION-CLOSEOUT-01 |
-| 任务状态 | `canResubmit`、dev material access provider、upload preparation seam 已收口 |
+| 当前主线 | RBAC-P0：真实 session source readiness / 权限映射 guard / data scope 最小切片 |
+| 当前任务 | API-RBAC-REAL-SESSION-SOURCE-01 |
+| 任务状态 | 已补真实 session source port、diagnostics、权限映射 guard 与材料 reviewer data-scope 最小切片 |
+
+## 本轮交接：RBAC-P0 real session source readiness（2026-07-06）
+
+### 公共底座判断
+
+本轮涉及 foundation auth/session seam、route permission registry、材料访问 data scope 与 health-safe diagnostics，命中公共底座权限/文件材料/接口观测边界。只改 `apps/api` 与 API handoff/current-snapshot；未新增 shared-kernel 权限码、未改 DTO/status/Prisma schema/migration、未接真实登录服务或密钥、未改三端页面。
+
+### 任务 1：真实 session source readiness 接口收口
+
+完成情况：
+
+- `session-adapter.ts` 新增真实 session source port/interface：
+  - `RealSessionSourcePort`
+  - `RealSessionAdapter`
+  - `createRealSessionSource()`
+  - `UnconfiguredRealSessionSource`
+- `NUNYI_API_SESSION_SOURCE_MODE=real` 现在明确使用 `adapter='real'`：
+  - 不再 fallback header。
+  - 未配置时 `resolveAdmin/resolveEnterprise/resolveMiniapp` 返回 `null`，由现有 session service 保持结构化 401。
+  - `requireConfigured()` 提供稳定结构化错误 `AUTH_REAL_SESSION_SOURCE_UNCONFIGURED`。
+- diagnostics 口径：
+  - `auth.sessionSource.mode='real'`
+  - `adapter='real'`
+  - `source='unconfigured'`
+  - `fallbackEnabled=false`
+  - `realSessionSourceConfigured=false`
+  - 不输出 token、raw session、权限全集或角色映射细节。
+
+### 任务 2：权限映射 contract / source guard
+
+完成情况：
+
+- 继续复用 shared-kernel 现有 `PlatformPermissionCode` / `EnterprisePermissionCode` 与 role preset；本轮未新增权限码。
+- `rbac-session-seam-contract` 继续锁住 route permission registry、`AuthorizationPolicyService.assertRoutePermission()`、header fallback role preset 与低权限 403 contract。
+- source guard 明确真实 session source seam、结构化 error code、route registry 使用边界；缺权限码仍按公共底座流程进入 handoff，不在本轮扩 shared-kernel。
+
+### 任务 3：data scope 设计落点与最小运行时切片
+
+完成情况：
+
+- 在 material access policy 增加首个 admin reviewer data-scope 运行时切片：
+  - `MaterialAccessRecord.reviewerAccountIds?: string[]`
+  - 有 reviewer 列表时，platform admin 必须在列表中才可访问材料。
+  - 没有 reviewer 列表时保持旧行为兼容：有关联 audit task 的 admin 访问口径不变。
+- contract 覆盖：
+  - 指定 reviewer 访问材料返回 302。
+  - 其他 admin 访问同材料返回 403 `MATERIAL_ACCESS_FORBIDDEN`。
+  - 错误 body 不泄露 materialId/objectKey/bucket/signedUrl/storageRef/session raw。
+- 这只是最小 data-scope 切片，不代表真实 RBAC/data scope 完成；真实 reviewer 来源仍需后续接真实 session/source 与 repository scope。
+
+### 材料 provider 生产 readiness guard
+
+同步收口：
+
+- `SafeMaterialUrlProviderPort` diagnostics 增加：
+  - `realSafeUrlProviderConfigured=false`
+  - `uploadTokenProvider='dev' | 'unconfigured'`
+  - `materialSessionProvider='dev' | 'unconfigured'`
+  - `productionReady=false`
+- 新增 port 落点：
+  - `RealSafeMaterialUrlProviderPort`
+  - `MaterialUploadTokenProviderPort`
+  - `MaterialSessionProviderPort`
+- 目的：当前 dev safe URL / dev upload / material session seam 不能被 health 或 handoff 误标为生产 OSS 完成态；仍不读取私有 env、不生成真实 signed URL、不泄露存储私有字段。
+
+### 本轮改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/foundation/auth/session-adapter.ts` | 新增真实 session source port/adapter/unconfigured 实现；`real` mode 不 fallback header；diagnostics 输出真实 source 配置状态。 |
+| `apps/api/src/app.diagnostics.ts` | 输出 `realSessionSourceConfigured` 与 material provider readiness 字段。 |
+| `apps/api/src/modules/foundation/files/material-access.policy.ts` | 增加 optional `reviewerAccountIds` admin data-scope 最小切片，保持无 reviewer 列表旧行为兼容。 |
+| `apps/api/src/modules/foundation/files/material-access.ts` | material access diagnostics 增加 production readiness / real provider / upload token / material session 状态。 |
+| `apps/api/src/modules/foundation/files/material-safe-url.provider.ts` | 增加真实 safe URL、upload token、material session provider port 落点和 diagnostics。 |
+| `apps/api/test/foundation-diagnostics-contract.test.ts` | 覆盖 real session diagnostics 与 material readiness diagnostics 脱敏 shape。 |
+| `apps/api/test/rbac-session-seam-contract.test.ts` | 覆盖 real mode 不 fallback header、unconfigured 结构化错误、材料 reviewer data-scope。 |
+| `apps/api/test/disability-certification-production-guard.test.ts` | 锁住 material provider 仍为 dev/unconfigured 非生产态，不误标真实 OSS。 |
+| `docs/tasks/api/current-snapshot.md` / `docs/tasks/api/task-handoff.md` | 更新本轮 RBAC-P0 real session source 与 data-scope 切片状态。 |
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本轮未触碰 `packages/shared-kernel`，未跑 shared-kernel 三件套。
+
+runtime smoke 已执行：
+
+- 临时启动 API：`PORT=4314 pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200
+- `auth.sessionSource` 默认 `mode='auto'` / `adapter='header'` / `fallbackEnabled=true`
+- `materialAccess.provider` 为 `provider='dev'` / `realSafeUrlProviderConfigured=false` / `productionReady=false` / `returnsPrivateStorageFields=false`
+- health 输出未包含 `objectKey/bucket/signedUrl/secret/internalPath/storageRef/materialId/rawSession/sessionSecret/permissionConfig/internalRoleMap/rawPermissions`
+- 临时服务已停止。
+
+### 风险与服务状态
+
+- 本轮有 runtime 行为变化：
+  - `NUNYI_API_SESSION_SOURCE_MODE=real` 明确不再 header fallback；未配置真实 source 时保持结构化未登录/未配置边界，不伪装生产登录完成。
+  - material access 在带 `reviewerAccountIds` 的 record 上会执行 reviewer data-scope；无 reviewer 列表保持兼容。
+- 仍未完成：
+  - 真实登录/session source 接入。
+  - 真实权限配置源与组织/数据范围。
+  - 真实 OSS safe URL provider、upload token provider、material session provider。
+- 合入后需要重启 API 3001，以刷新 session diagnostics、material provider readiness diagnostics 与 material access policy runtime。
+- 本分支已在 4314 做临时 health smoke 并停服务；当前未保持后台服务运行。
 
 ## 本轮交接：残疾证认证 API 收尾（2026-07-05）
 

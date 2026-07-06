@@ -18,9 +18,11 @@ import {
   HeaderSessionAdapter,
   SESSION_ADAPTER,
   createSessionAdapterForMode,
+  createRealSessionSource,
   createSessionSourceDiagnostic,
   resolveSessionSourceMode,
   SessionAdapterPort,
+  UnconfiguredRealSessionSource,
 } from '../src/modules/foundation/auth/session-adapter';
 import {
   ADMIN_RBAC_P0_ROUTE_PERMISSIONS,
@@ -256,6 +258,13 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
       auditTaskId: 'audit-rbac-1',
       fileUrl: 'https://assets.example.com/material-rbac-1.png',
     },
+    {
+      materialId: 'material-rbac-reviewer-scope',
+      candidateUserId: 'user-rbac-1',
+      auditTaskId: 'audit-rbac-2',
+      reviewerAccountIds: ['admin-rbac-reviewer'],
+      fileUrl: 'https://assets.example.com/material-rbac-reviewer-scope.png',
+    },
   ]);
   const controller = new MaterialAccessController(
     new MaterialAccessService(new MaterialAccessPolicyService(lookup), createSafeMaterialUrlProvider()),
@@ -302,6 +311,27 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
     redirectStatusCode: 302,
     redirectTarget: 'https://assets.example.com/material-rbac-1.png',
   });
+
+  const scopedAdminResponse = createResponseDouble();
+  await controller.getForAdmin('material-rbac-reviewer-scope', 'admin-rbac-reviewer', scopedAdminResponse);
+  assert.deepEqual(scopedAdminResponse.snapshot(), {
+    redirectStatusCode: 302,
+    redirectTarget: 'https://assets.example.com/material-rbac-reviewer-scope.png',
+  });
+
+  await assert.rejects(
+    () => controller.getForAdmin('material-rbac-reviewer-scope', 'admin-rbac-other', createResponseDouble()),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: ForbiddenException,
+        code: 'MATERIAL_ACCESS_FORBIDDEN',
+        message: '无权访问该材料',
+      });
+      assertMaterialAccessErrorHasNoPrivateFields((error as ForbiddenException).getResponse());
+
+      return true;
+    },
+  );
 
   const miniappResponse = createResponseDouble();
   await controller.getForMiniapp('material-rbac-1', 'user-rbac-1', miniappResponse);
@@ -477,8 +507,12 @@ function runSafeMaterialUrlProviderSeamContract() {
   assert.deepEqual(provider.getDiagnostic(), {
     provider: 'dev',
     safeUrlProviderConfigured: true,
+    realSafeUrlProviderConfigured: false,
+    uploadTokenProvider: 'dev',
+    materialSessionProvider: 'dev',
+    productionReady: false,
     controlledRouteConfigured: true,
-    reason: 'dev safe URL provider serves prevalidated public material URLs through a controlled route',
+    reason: 'dev safe URL provider serves prevalidated public material URLs through a controlled route; real OSS safe URL, upload token, and material session providers are not configured',
   });
 }
 
@@ -530,24 +564,45 @@ function runSessionSourceModeContract() {
   const realDiagnostic = createSessionSourceDiagnostic({ mode: 'real' });
   assert.deepEqual(realDiagnostic, {
     mode: 'real',
-    adapter: 'header',
+    adapter: 'real',
     source: 'unconfigured',
     fallbackEnabled: false,
     realSessionEnabled: false,
+    realSessionSourceConfigured: false,
     reason: 'real session source is not configured yet',
   });
 
   assert.notEqual(createSessionAdapterForMode('auto').resolveAdmin({ accountId: 'admin-rbac-1' }), null);
   assert.notEqual(createSessionAdapterForMode('header').resolveMiniapp({ userId: 'user-rbac-1' }), null);
+  assert.equal(createRealSessionSource().getDiagnostic().configured, false);
   assert.equal(createSessionAdapterForMode('real').resolveAdmin({ accountId: 'admin-rbac-1' }), null);
   assert.equal(createSessionAdapterForMode('real').resolveEnterprise({
     companyId: 'company-rbac-1',
     accountId: 'enterprise-rbac-1',
   }), null);
   assert.equal(createSessionAdapterForMode('real').resolveMiniapp({ userId: 'user-rbac-1' }), null);
+  assert.throws(
+    () => new UnconfiguredRealSessionSource().requireConfigured(),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: UnauthorizedException,
+        code: 'AUTH_REAL_SESSION_SOURCE_UNCONFIGURED',
+        message: '真实登录来源尚未配置',
+      });
+
+      return true;
+    },
+  );
 
   const diagnosticsText = JSON.stringify([autoDiagnostic, headerDiagnostic, realDiagnostic]);
-  for (const forbidden of ['token', 'sessionSecret', 'permissionConfig', 'internalRoleMap']) {
+  for (const forbidden of [
+    'token',
+    'sessionSecret',
+    'permissionConfig',
+    'internalRoleMap',
+    'sessionRaw',
+    'rawPermissions',
+  ]) {
     assert.equal(diagnosticsText.includes(forbidden), false, `session diagnostics must not include ${forbidden}`);
   }
 }
@@ -1066,6 +1121,9 @@ function runSourceBoundaryGuard() {
   const materialAccessServiceSource = readWorkspaceFile(
     'apps/api/src/modules/foundation/files/material-access.service.ts',
   );
+  const materialAccessPolicySource = readWorkspaceFile(
+    'apps/api/src/modules/foundation/files/material-access.policy.ts',
+  );
   const authModuleSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/auth.module.ts');
   const disabilityCertificationApplicationServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/admin/disability-certifications/disability-certification.application-service.ts',
@@ -1192,6 +1250,23 @@ function runSourceBoundaryGuard() {
     sessionAdapterSource.includes('NUNYI_API_SESSION_SOURCE_MODE'),
     true,
     'Foundation auth should make session source mode explicit and diagnosable',
+  );
+  assert.equal(
+    sessionAdapterSource.includes('RealSessionSourcePort') &&
+      sessionAdapterSource.includes('createRealSessionSource') &&
+      sessionAdapterSource.includes('RealSessionAdapter'),
+    true,
+    'Foundation auth should expose a real session source port/adapter seam before wiring an external login provider',
+  );
+  assert.equal(
+    sessionAdapterSource.includes('AUTH_REAL_SESSION_SOURCE_UNCONFIGURED'),
+    true,
+    'Real session source unconfigured state should have a stable structured auth error code',
+  );
+  assert.equal(
+    materialAccessPolicySource.includes('reviewerAccountIds'),
+    true,
+    'Material access policy should expose the first admin reviewer data-scope runtime slice',
   );
   for (const source of [adminServiceSource, enterpriseSessionSource, miniappSessionSource]) {
     assert.equal(source.includes('new UnauthorizedException('), false);

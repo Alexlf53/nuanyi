@@ -397,6 +397,21 @@ function runSourceBoundaryGuard() {
     'Foundation files should define a safe material URL provider port',
   );
   assert.equal(
+    materialSafeUrlProviderSource.includes('RealSafeMaterialUrlProviderPort'),
+    true,
+    'Foundation files should reserve a real OSS safe URL provider port without wiring secrets',
+  );
+  assert.equal(
+    materialSafeUrlProviderSource.includes('MaterialUploadTokenProviderPort'),
+    true,
+    'Foundation files should reserve an upload token provider port without exposing storage internals',
+  );
+  assert.equal(
+    materialSafeUrlProviderSource.includes('MaterialSessionProviderPort'),
+    true,
+    'Foundation files should reserve a material session provider port for future real session wiring',
+  );
+  assert.equal(
     materialSafeUrlProviderSource.includes('createSafeMaterialUrlProvider'),
     true,
     'Foundation files should provide a factory for the safe material URL provider',
@@ -430,6 +445,16 @@ function runSourceBoundaryGuard() {
     materialSafeUrlProviderSource.includes('getDiagnostic()'),
     true,
     'Safe material URL provider seam should expose provider diagnostics without leaking storage internals',
+  );
+  assert.equal(
+    materialSafeUrlProviderSource.includes('realSafeUrlProviderConfigured: false'),
+    true,
+    'Material provider diagnostics must not mislabel the dev seam as a real safe URL provider',
+  );
+  assert.equal(
+    materialSafeUrlProviderSource.includes('productionReady: false'),
+    true,
+    'Material provider diagnostics must keep dev/upload/session seams explicitly non-production-ready',
   );
   assert.equal(
     /interface DisabilityCertificationMaterialDto\s*{[^}]*fileUrl/.test(sharedKernelContractsSource),

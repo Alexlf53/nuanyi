@@ -57,6 +57,9 @@ export function createSessionSourceDiagnosticProvider(
         source: diagnostic.source,
         fallbackEnabled: diagnostic.fallbackEnabled,
         realSessionEnabled: diagnostic.realSessionEnabled,
+        ...(diagnostic.realSessionSourceConfigured === undefined
+          ? {}
+          : { realSessionSourceConfigured: diagnostic.realSessionSourceConfigured }),
         reason: diagnostic.reason,
       },
     }),
@@ -79,6 +82,10 @@ export function createMaterialAccessDiagnosticProvider(
         lookupProvider: diagnostic.lookupProvider,
         safeUrlProviderConfigured: diagnostic.safeUrlProviderConfigured,
         safeUrlProvider: diagnostic.safeUrlProvider,
+        realSafeUrlProviderConfigured: diagnostic.realSafeUrlProviderConfigured,
+        uploadTokenProvider: diagnostic.uploadTokenProvider,
+        materialSessionProvider: diagnostic.materialSessionProvider,
+        productionReady: diagnostic.productionReady,
         controlledRouteConfigured: diagnostic.controlledRouteConfigured,
         authorizationBoundary: diagnostic.authorizationBoundary,
         returnsPrivateStorageFields: diagnostic.returnsPrivateStorageFields,
