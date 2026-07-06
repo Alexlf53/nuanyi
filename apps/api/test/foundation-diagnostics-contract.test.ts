@@ -7,6 +7,10 @@ import {
 } from '../src/modules/foundation/diagnostics';
 import { HealthController } from '../src/modules/foundation/health/health.controller';
 import {
+  createAuditLogWriterDiagnostic,
+  UnconfiguredAuditLogWriter,
+} from '../src/modules/foundation/audit-log/audit-log-writer';
+import {
   createMaterialAccessDiagnosticProvider,
   createResumeLeadPersistenceDiagnosticProvider,
   createRbacRoutePermissionMetadataDiagnostic,
@@ -19,6 +23,10 @@ import {
   SESSION_SOURCE_DIAGNOSTIC_KEY,
 } from '../src/app.diagnostics';
 import { createMaterialAccessDiagnostic } from '../src/modules/foundation/files/material-access';
+import {
+  createDataScopeRuntimeEvidenceDiagnostic,
+  LocalDataScopeRuntimeEvidence,
+} from '../src/modules/foundation/auth/data-scope-runtime-evidence';
 import {
   createProductionPolicySource,
   createProductionPolicySourceDiagnostic,
@@ -515,19 +523,21 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
       scopedReadQuery: 1,
       leadActionScope: 1,
       enterpriseCompanyScope: 1,
+      completeDataScopeEnforcement: 1,
     },
     satisfiedEvidenceCounts: {
       reviewerDataScope: 1,
       scopedReadQuery: 1,
       leadActionScope: 1,
-      enterpriseCompanyScope: 0,
+      enterpriseCompanyScope: 1,
+      completeDataScopeEnforcement: 0,
     },
     blockerCounts: {
       completeDataScopeEnforcement: 1,
     },
     exposesRouteKeys: false,
     exposesSessionRaw: false,
-    reason: 'admin reviewer and lead scope seams have contract evidence, but complete production data scope enforcement still needs real scope sources',
+    reason: 'reviewer, lead action, and enterprise company scope seams have runtime evidence; complete production data scope enforcement still needs real scope sources and promotion guards',
   });
   assert.deepEqual(diagnostic.auditLogPreflight, {
     productionReady: false,
@@ -570,6 +580,14 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
   assert.equal(localTestDiagnostic.dataScopeEnforcementPreflight.productionReady, false);
   assert.equal(localTestDiagnostic.auditLogPreflight.productionReady, false);
   assert.equal(localTestDiagnostic.runtimeEnforcedCounts.total, 4);
+  const scopedEvidenceDiagnostic = createRbacRoutePermissionMetadataDiagnostic(
+    createProductionPolicySourceDiagnostic(),
+    createDataScopeRuntimeEvidenceDiagnostic(),
+    createAuditLogWriterDiagnostic(),
+  );
+  assert.equal(scopedEvidenceDiagnostic.dataScopeEnforcementPreflight.satisfiedEvidenceCounts.enterpriseCompanyScope, 1);
+  assert.equal(scopedEvidenceDiagnostic.dataScopeEnforcementPreflight.satisfiedEvidenceCounts.completeDataScopeEnforcement, 0);
+  assert.equal(scopedEvidenceDiagnostic.dataScopeEnforcementPreflight.blockerCounts.completeDataScopeEnforcement, 1);
   const managedLocalDiagnostic = createRbacRoutePermissionMetadataDiagnostic(
     new ManagedLocalProductionPolicySource().getDiagnostic(),
   );
@@ -720,6 +738,65 @@ function runProductionPolicySourceContract() {
     createProductionPolicySource({ [PRODUCTION_POLICY_SOURCE_MODE_ENV]: 'managed_local_config' }).getDiagnostic().managedConfigEvidence,
     true,
   );
+}
+
+async function runAuditLogWriterContract() {
+  const writer = new UnconfiguredAuditLogWriter();
+  assert.deepEqual(writer.getDiagnostic(), {
+    configured: false,
+    productionReady: false,
+    requiredEvidenceCounts: {
+      auditReviewActions: 1,
+      materialViewActions: 1,
+      leadWriteActions: 1,
+      enterpriseApplicationInterviewActions: 1,
+    },
+    satisfiedEvidenceCounts: {
+      auditReviewActions: 0,
+      materialViewActions: 0,
+      leadWriteActions: 0,
+      enterpriseApplicationInterviewActions: 0,
+    },
+    blockerCounts: {
+      foundationAuditLog: 1,
+    },
+    exposesUserPrivacy: false,
+    exposesSessionRaw: false,
+    exposesBusinessPayload: false,
+    reason: 'foundation audit-log production writer is not configured; diagnostics expose only readiness counts',
+  });
+  assert.deepEqual(await writer.write({ category: 'leadWriteActions' }), {
+    accepted: false,
+    degraded: true,
+    reason: 'foundation audit-log production writer is not configured',
+  });
+}
+
+function runDataScopeRuntimeEvidenceContract() {
+  const evidence = new LocalDataScopeRuntimeEvidence();
+  assert.deepEqual(evidence.getDiagnostic(), {
+    productionReady: false,
+    requiredEvidenceCounts: {
+      reviewerDataScope: 1,
+      scopedReadQuery: 1,
+      leadActionScope: 1,
+      enterpriseCompanyScope: 1,
+      completeDataScopeEnforcement: 1,
+    },
+    satisfiedEvidenceCounts: {
+      reviewerDataScope: 1,
+      scopedReadQuery: 1,
+      leadActionScope: 1,
+      enterpriseCompanyScope: 1,
+      completeDataScopeEnforcement: 0,
+    },
+    blockerCounts: {
+      completeDataScopeEnforcement: 1,
+    },
+    exposesRouteKeys: false,
+    exposesSessionRaw: false,
+    reason: 'reviewer, lead action, and enterprise company scope seams have runtime evidence; complete production data scope enforcement still needs real scope sources and promotion guards',
+  });
 }
 
 function assertNoForbiddenDiagnosticText(value: unknown, forbiddenValues: readonly string[]) {
@@ -943,6 +1020,8 @@ async function main() {
   await runResumeLeadPersistenceDiagnosticContract();
   await runSessionSourceDiagnosticContract();
   runProductionPolicySourceContract();
+  await runAuditLogWriterContract();
+  runDataScopeRuntimeEvidenceContract();
   runAuthErrorShapeLeakGuard();
   await runRbacRoutePermissionMetadataDiagnosticContract();
   await runMaterialAccessDiagnosticContract();

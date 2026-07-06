@@ -11,6 +11,7 @@ import { InterviewsDomainModule } from './modules/domain/interviews/interviews.m
 import { JobsDomainModule } from './modules/domain/jobs/jobs.module';
 import { LeadsDomainModule } from './modules/domain/leads/leads.module';
 import { ConfigModule } from './modules/foundation/config/config.module';
+import { AuditLogModule } from './modules/foundation/audit-log/audit-log.module';
 import { AuthModule } from './modules/foundation/auth/auth.module';
 import { DatabaseModule } from './modules/foundation/database/database.module';
 import { DiagnosticsModule } from './modules/foundation/diagnostics';
@@ -24,6 +25,7 @@ import { DefaultDevAcceptanceSeedService } from './modules/dev/default-dev-accep
 @Module({
   imports: [
     ConfigModule,
+    AuditLogModule,
     AuthModule,
     MaterialAccessModule.registerLookup({
       provide: MATERIAL_ACCESS_LOOKUP,

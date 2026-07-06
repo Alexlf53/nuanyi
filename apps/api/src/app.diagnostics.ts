@@ -13,6 +13,16 @@ import {
   ResumeLeadPersistenceDiagnostic,
 } from './modules/domain/applications/resume-lead.persistence';
 import {
+  AUDIT_LOG_WRITER_DIAGNOSTIC,
+  AuditLogWriterDiagnostic,
+  createAuditLogWriterDiagnostic,
+} from './modules/foundation/audit-log/audit-log-writer';
+import {
+  DATA_SCOPE_RUNTIME_EVIDENCE_DIAGNOSTIC,
+  DataScopeRuntimeEvidenceDiagnostic,
+  createDataScopeRuntimeEvidenceDiagnostic,
+} from './modules/foundation/auth/data-scope-runtime-evidence';
+import {
   PRODUCTION_POLICY_SOURCE_DIAGNOSTIC,
   ProductionPolicySourceDiagnostic,
   createProductionPolicySourceDiagnostic,
@@ -107,12 +117,14 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
       scopedReadQuery: number;
       leadActionScope: number;
       enterpriseCompanyScope: number;
+      completeDataScopeEnforcement: number;
     };
     satisfiedEvidenceCounts: {
       reviewerDataScope: number;
       scopedReadQuery: number;
       leadActionScope: number;
       enterpriseCompanyScope: number;
+      completeDataScopeEnforcement: number;
     };
     blockerCounts: {
       completeDataScopeEnforcement: number;
@@ -225,6 +237,8 @@ export function createMaterialAccessDiagnosticProvider(
 
 export function createRbacRoutePermissionMetadataDiagnostic(
   policySource: ProductionPolicySourceDiagnostic = createProductionPolicySourceDiagnostic(),
+  dataScopeEvidence: DataScopeRuntimeEvidenceDiagnostic = createDataScopeRuntimeEvidenceDiagnostic(),
+  auditLogWriter: AuditLogWriterDiagnostic = createAuditLogWriterDiagnostic(),
 ): RbacRoutePermissionMetadataDiagnostic {
   const metadataItems = Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA);
   const surfaceCounts: Record<RbacP0RouteSurface, number> = {
@@ -355,46 +369,22 @@ export function createRbacRoutePermissionMetadataDiagnostic(
     },
     dataScopeEnforcementPreflight: {
       productionReady: false,
-      requiredEvidenceCounts: {
-        reviewerDataScope: 1,
-        scopedReadQuery: 1,
-        leadActionScope: 1,
-        enterpriseCompanyScope: 1,
-      },
-      satisfiedEvidenceCounts: {
-        reviewerDataScope: 1,
-        scopedReadQuery: 1,
-        leadActionScope: 1,
-        enterpriseCompanyScope: 0,
-      },
-      blockerCounts: {
-        completeDataScopeEnforcement: 1,
-      },
+      requiredEvidenceCounts: dataScopeEvidence.requiredEvidenceCounts,
+      satisfiedEvidenceCounts: dataScopeEvidence.satisfiedEvidenceCounts,
+      blockerCounts: dataScopeEvidence.blockerCounts,
       exposesRouteKeys: false,
       exposesSessionRaw: false,
-      reason: 'admin reviewer and lead scope seams have contract evidence, but complete production data scope enforcement still needs real scope sources',
+      reason: dataScopeEvidence.reason,
     },
     auditLogPreflight: {
       productionReady: false,
-      requiredEvidenceCounts: {
-        auditReviewActions: 1,
-        materialViewActions: 1,
-        leadWriteActions: 1,
-        enterpriseApplicationInterviewActions: 1,
-      },
-      satisfiedEvidenceCounts: {
-        auditReviewActions: 0,
-        materialViewActions: 0,
-        leadWriteActions: 0,
-        enterpriseApplicationInterviewActions: 0,
-      },
-      blockerCounts: {
-        foundationAuditLog: 1,
-      },
+      requiredEvidenceCounts: auditLogWriter.requiredEvidenceCounts,
+      satisfiedEvidenceCounts: auditLogWriter.satisfiedEvidenceCounts,
+      blockerCounts: auditLogWriter.blockerCounts,
       exposesUserPrivacy: false,
       exposesSessionRaw: false,
       exposesBusinessPayload: false,
-      reason: 'foundation audit-log production writer is not configured; diagnostics expose only readiness counts',
+      reason: auditLogWriter.reason,
     },
     runtimeEnforcedCounts: {
       total: runtimeEnforcedTotal,
@@ -408,12 +398,14 @@ export function createRbacRoutePermissionMetadataDiagnostic(
 
 export function createRbacRoutePermissionMetadataDiagnosticProvider(
   policySource: ProductionPolicySourceDiagnostic = createProductionPolicySourceDiagnostic(),
+  dataScopeEvidence: DataScopeRuntimeEvidenceDiagnostic = createDataScopeRuntimeEvidenceDiagnostic(),
+  auditLogWriter: AuditLogWriterDiagnostic = createAuditLogWriterDiagnostic(),
 ): DiagnosticProvider {
   return {
     collect: (): DiagnosticItem => ({
       key: RBAC_ROUTE_PERMISSION_METADATA_DIAGNOSTIC_KEY,
       status: 'degraded',
-      details: createRbacRoutePermissionMetadataDiagnostic(policySource),
+      details: createRbacRoutePermissionMetadataDiagnostic(policySource, dataScopeEvidence, auditLogWriter),
     }),
   };
 }
@@ -422,28 +414,44 @@ export function createRootDiagnosticProviders(input: {
   resumeLeadPersistence: ResumeLeadPersistenceDiagnostic;
   sessionSource: SessionSourceDiagnostic;
   policySource?: ProductionPolicySourceDiagnostic;
+  dataScopeEvidence?: DataScopeRuntimeEvidenceDiagnostic;
+  auditLogWriter?: AuditLogWriterDiagnostic;
   materialAccess?: MaterialAccessDiagnostic;
 }): DiagnosticProvider[] {
   return [
     createResumeLeadPersistenceDiagnosticProvider(input.resumeLeadPersistence),
     createSessionSourceDiagnosticProvider(input.sessionSource),
     createMaterialAccessDiagnosticProvider(input.materialAccess ?? createMaterialAccessDiagnostic()),
-    createRbacRoutePermissionMetadataDiagnosticProvider(input.policySource ?? createProductionPolicySourceDiagnostic()),
+    createRbacRoutePermissionMetadataDiagnosticProvider(
+      input.policySource ?? createProductionPolicySourceDiagnostic(),
+      input.dataScopeEvidence ?? createDataScopeRuntimeEvidenceDiagnostic(),
+      input.auditLogWriter ?? createAuditLogWriterDiagnostic(),
+    ),
   ];
 }
 
 export const ROOT_DIAGNOSTIC_PROVIDERS: Provider = {
   provide: DIAGNOSTIC_PROVIDERS,
-  inject: [RESUME_LEAD_PERSISTENCE_DIAGNOSTIC, SESSION_SOURCE_DIAGNOSTIC, PRODUCTION_POLICY_SOURCE_DIAGNOSTIC],
+  inject: [
+    RESUME_LEAD_PERSISTENCE_DIAGNOSTIC,
+    SESSION_SOURCE_DIAGNOSTIC,
+    PRODUCTION_POLICY_SOURCE_DIAGNOSTIC,
+    DATA_SCOPE_RUNTIME_EVIDENCE_DIAGNOSTIC,
+    AUDIT_LOG_WRITER_DIAGNOSTIC,
+  ],
   useFactory: (
     resumeLeadPersistence: ResumeLeadPersistenceDiagnostic,
     sessionSource: SessionSourceDiagnostic,
     policySource: ProductionPolicySourceDiagnostic,
+    dataScopeEvidence: DataScopeRuntimeEvidenceDiagnostic,
+    auditLogWriter: AuditLogWriterDiagnostic,
   ) =>
     createRootDiagnosticProviders({
       resumeLeadPersistence,
       sessionSource,
       policySource,
+      dataScopeEvidence,
+      auditLogWriter,
       materialAccess: createMaterialAccessDiagnostic({
         provider: 'dev',
         lookupConfigured: true,

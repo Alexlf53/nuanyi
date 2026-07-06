@@ -13,9 +13,62 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0 data scope / audit-log production preflight |
-| 当前任务 | API-RBAC-DATASCOPE-AUDIT-PACK-01 |
-| 任务状态 | 已补 data scope enforcement 与 foundation audit-log health-safe preflight；仍未生产全量完成 |
+| 当前主线 | RBAC-P0 audit-log / data scope runtime seams |
+| 当前任务 | API-RBAC-AUDIT-DATASCOPE-RUNTIME-SEAMS-01 |
+| 任务状态 | 已补 foundation audit-log writer port 与 data scope runtime evidence port；仍未生产全量完成 |
+
+## 本轮交接：RBAC-P0 audit-log / data scope runtime seams（2026-07-06）
+
+### 公共底座判断
+
+本包涉及 foundation audit-log、RBAC data scope、health diagnostics 与 route promotion evidence，命中公共底座权限/日志/接口观测边界。只改 `apps/api` 与 API handoff/current-snapshot；未改 shared-kernel 权限码，未接真实外部服务/密钥，未做 Prisma migration，未改三端页面。
+
+### 完成情况
+
+- foundation 层新增 `AuditLogWriterPort` / `AUDIT_LOG_WRITER_DIAGNOSTIC` seam：
+  - 默认 `UnconfiguredAuditLogWriter`，不写真实外部日志，不接密钥。
+  - `auditLogPreflight` 继续覆盖审核动作、材料查看、线索写动作、企业投递/面试动作 required/satisfied/blocker count。
+  - 默认 `productionReady=false`、`blockerCounts.foundationAuditLog=1`，health-safe 输出不含用户隐私、session raw 或业务 payload。
+- foundation/auth 层新增 `DataScopeRuntimeEvidencePort` / `DATA_SCOPE_RUNTIME_EVIDENCE_DIAGNOSTIC` seam：
+  - 基于现有 reviewer scope、scoped query、lead action scope 与 enterprise company scope 形成 runtime evidence 计数。
+  - `enterpriseCompanyScope=1` 表示已有 company scope seam evidence；`completeDataScopeEnforcement=0` 与 `blockerCounts.completeDataScopeEnforcement=1` 保持完整 data scope 未完成口径。
+  - 不全量拦 route、不把任何 route 升 `runtimeEnforced=true`、不把 `productionReady` 改 true。
+- `rbac.routePermissionMetadata` diagnostics 改为消费 real policy source、data scope evidence、audit-log writer 三类 diagnostic port：
+  - real permission source blocker 仍由 `ProductionPolicySourcePort` 提供。
+  - data scope blocker 由 `DataScopeRuntimeEvidencePort` 提供。
+  - audit-log blocker 由 `AuditLogWriterPort` 提供。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+runtime diagnostics 已改，已执行临时 health smoke：
+
+- 临时启动 API：`PORT=4314 pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200。
+- health 路径：`diagnostics.find(item => item.key === 'rbac.routePermissionMetadata').details`
+- smoke 输出：
+  - `realPermissionSourcePreflight.productionReady=false`、`evidenceCounts.policySource=0`、`blockerCounts.realPermissionSource=1`。
+  - `dataScopeEnforcementPreflight.productionReady=false`、`satisfiedEvidenceCounts.enterpriseCompanyScope=1`、`satisfiedEvidenceCounts.completeDataScopeEnforcement=0`、`blockerCounts.completeDataScopeEnforcement=1`。
+  - `auditLogPreflight.productionReady=false`、`blockerCounts.foundationAuditLog=1`。
+- 已检查未泄露权限码全集、角色映射、route key、token、session raw、用户隐私、业务 payload。
+- 临时服务已停止。
+
+### 风险与服务状态
+
+- 本包不是 RBAC 全量生产完成；只把 audit-log writer 与 data scope runtime evidence 做成可注入、可测试、health-safe 的 production preflight seam。
+- 剩余 blocker 仍包含：真实 permission backend/config source、真实 session/SSO、完整 data scope enforcement、foundation audit-log production writer、Postgres migration replay。
+- 合入主仓后需要重启 3001 刷新 `/api/v1/health` diagnostics。
+- 未触碰 `packages/shared-kernel`，不需要 shared-kernel 三件套。
 
 ## 本轮交接：RBAC-P0 data scope / audit-log preflight pack（2026-07-06）
 

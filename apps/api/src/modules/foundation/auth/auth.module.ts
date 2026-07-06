@@ -4,6 +4,11 @@ import { AuthorizationPolicyService } from './authorization-policy';
 import { EnterpriseSessionService } from './enterprise-session.service';
 import { MiniappSessionService } from './miniapp-session.service';
 import {
+  DATA_SCOPE_RUNTIME_EVIDENCE,
+  DATA_SCOPE_RUNTIME_EVIDENCE_DIAGNOSTIC,
+  LocalDataScopeRuntimeEvidence,
+} from './data-scope-runtime-evidence';
+import {
   PRODUCTION_POLICY_SOURCE,
   PRODUCTION_POLICY_SOURCE_DIAGNOSTIC,
   createProductionPolicySource,
@@ -38,6 +43,14 @@ import {
       provide: PRODUCTION_POLICY_SOURCE_DIAGNOSTIC,
       useFactory: () => createProductionPolicySource().getDiagnostic(),
     },
+    {
+      provide: DATA_SCOPE_RUNTIME_EVIDENCE,
+      useFactory: () => new LocalDataScopeRuntimeEvidence(),
+    },
+    {
+      provide: DATA_SCOPE_RUNTIME_EVIDENCE_DIAGNOSTIC,
+      useFactory: () => new LocalDataScopeRuntimeEvidence().getDiagnostic(),
+    },
     AdminSessionService,
     AuthorizationPolicyService,
     EnterpriseSessionService,
@@ -45,6 +58,8 @@ import {
   ],
   exports: [
     SESSION_SOURCE_DIAGNOSTIC,
+    DATA_SCOPE_RUNTIME_EVIDENCE,
+    DATA_SCOPE_RUNTIME_EVIDENCE_DIAGNOSTIC,
     PRODUCTION_POLICY_SOURCE,
     PRODUCTION_POLICY_SOURCE_DIAGNOSTIC,
     AdminSessionService,
