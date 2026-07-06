@@ -48,6 +48,9 @@ assert.match(guardSource, /miniapp user-facing copy must not present dev seams, 
 assert.match(guardSource, /upload flow seam must not own OSS secrets, storage coordinates, or production provider completion copy/, 'guards must keep OSS secrets and storage coordinates out of the upload flow seam');
 assert.match(guardSource, /material view provider seam must expose only safe summary fields and controlled request metadata/, 'guards must keep material view provider seam limited to safe summaries and controlled requests');
 assert.match(guardSource, /certification page must not own material provider secrets, storage fields, or production provider completion copy/, 'guards must keep certification pages out of material provider secrets and production completion copy');
+assert.match(guardSource, /material access unavailable branch must use safe candidate-facing Chinese copy/, 'guards must keep material access unavailable copy safe');
+assert.match(guardSource, /material view download failure must stay as safe Chinese unavailable copy/, 'guards must keep material view download failures safe');
+assert.match(guardSource, /certification pages and material display surfaces must not expose upload tokens, OSS secrets, authorization details, or provider\/audit production completion copy/, 'guards must prevent material provider or audit readiness from becoming production completion copy');
 assert.match(guardSource, /pending_assignment/, 'guards must keep platform lead pool state checks');
 assert.match(guardSource, /no_show/, 'guards must keep no-show state checks');
 assert.match(guardSource, /爽约/, 'guards must keep no-show Chinese wording checks');
@@ -72,6 +75,9 @@ assert.match(guardSource, /request seam must not become the real login provider 
 assert.match(guardSource, /miniapp pages and components must not consume RBAC diagnostics, runtime gap matrix, data scope, roles, or permission codes/, 'guards must keep RBAC runtime diagnostics out of miniapp pages and components');
 assert.match(guardSource, /miniapp pages and components must not consume scoped RBAC action or reviewer fields/, 'guards must keep scoped RBAC action and reviewer fields out of miniapp pages and components');
 assert.match(guardSource, /miniapp business adapters and mappers must not treat scoped RBAC fields as candidate business state/, 'guards must keep scoped RBAC fields out of miniapp business state mapping');
+assert.match(guardSource, /miniapp pages and components must not consume platform RBAC policy source or audit-log diagnostics/, 'guards must keep platform RBAC policy source and audit diagnostics out of miniapp pages');
+assert.match(guardSource, /miniapp business mappers must not consume platform RBAC policy source or audit-log diagnostics/, 'guards must keep platform RBAC policy source and audit diagnostics out of miniapp mappers');
+assert.match(guardSource, /miniapp visible auth and material failure copy must stay safe Chinese without status, backend, RBAC, or audit diagnostics wording/, 'guards must keep auth and material failure copy candidate-facing');
 assert.match(guardSource, /business adapters and mappers must not own real login provider secrets or temporary session constants/, 'guards must keep real login provider secrets out of business adapters and mappers');
 assert.match(guardSource, /application and interview runtime copy must not claim full module closeout or production loop completion/, 'guards must prevent application and interview partial slices from being documented as complete production modules');
 assert.match(guardSource, /application and interview pages\/components must not expose mock or fallback wording as user-visible truth/, 'guards must prevent application and interview pages from presenting mock or fallback wording as truth');

@@ -9,10 +9,10 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`test/mp-wechat-material-provider-seam-pack-20260706`。
-- 当前任务：`MP-WECHAT-MATERIAL-PROVIDER-SEAM-PACK-01`，补真实微信登录 provider adapter seam、材料上传/查看 provider seam、认证/投递材料预览 smoke 矩阵 guard/docs。
-- 当前状态：已完成；本轮只改小程序 source guard/provider seam docs，不改 runtime、不接真实微信登录、不接真实 OSS 密钥、不新增权限码、不扩 DTO。登录仍是 dev/header session seam；真实微信登录细节只能进 provider/adapter；材料上传/查看只消费安全摘要和受控 request；页面/组件/业务 mapper 不直读 code/sessionKey/openId/unionId/token/session/header/userId/raw backend/upload token/OSS secret/signedUrl/objectKey/bucket/internalPath；dev session/dev upload/fixture/fallback 不能写成生产完成；全量验证通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 15:35:49 CST`。
+- 当前分支：`test/mp-rbac-session-material-audit-pack-20260706`。
+- 当前任务：`MP-RBAC-SESSION-MATERIAL-AUDIT-PACK-01`，补 candidate session UX/source guard、material audit/access readiness、miniapp RBAC isolation + smoke matrix。
+- 当前状态：已完成；本轮只改小程序 source guard/provider seam docs，不改 runtime、不接真实微信登录、不接真实 OSS 密钥、不新增权限码、不扩 DTO。登录仍是 dev/header session seam；401/403/会话类失败只经 request seam 映射为安全中文；材料上传/查看只消费安全摘要和受控 request；页面/组件/业务 mapper 不直读 token/session/header/openId/unionId/code/sessionKey/statusCode/raw backend/upload token/signedUrl/objectKey/bucket/internalPath，不消费平台/企业 RBAC、dataScope、availableActions、disabledReason、audit-log diagnostics；全量验证通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 15:56:48 CST`。
 
 ## 当前边界
 
@@ -27,6 +27,67 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 RBAC session material audit pack
+
+更新日期：2026-07-06
+
+### 1. 本轮目标
+
+在当前分支 `test/mp-rbac-session-material-audit-pack-20260706` 完成整包 `MP-RBAC-SESSION-MATERIAL-AUDIT-PACK-01`：
+
+1. candidate session UX/source guard：盘点登录/session/request seam、候选人本人态接口、401/403/会话过期文案，锁住页面/业务 mapper 不持有登录态和 raw status 细节。
+2. material audit/access readiness：盘点残疾人认证材料上传/查看、投递材料引用、材料查看失败/过期，锁住 readiness 不得写成 OSS/material provider/audit-log 生产完成。
+3. miniapp RBAC isolation + smoke matrix：小程序只消费候选人本人态普通业务响应，不消费平台/企业 RBAC、dataScope、availableActions、disabledReason、audit-log diagnostics。
+
+### 2. Smoke 矩阵
+
+| 链路 | 当前小程序状态 | 本轮锁住 | 剩余硬缺口 |
+| --- | --- | --- | --- |
+| Candidate session UX | `miniapp-session` 仍是 dev/header seam；request seam 统一映射 401/403。 | 页面/组件/业务 mapper 不持有 token/session/header/openId/unionId/code/sessionKey/statusCode/raw backend；用户只看到安全中文失败提示。 | 真实微信登录 provider。 |
+| 本人态接口 | 简历、投递、面试、认证 current/submit/material view 经 adapter/API seam 带本人态上下文。 | 页面不直连 `/api/v1`，不自行判断 401/403/statusCode，不新增登录态常量。 | 真实 session source 接入后替换 provider/adapter。 |
+| 材料上传/查看 | 上传准备/dev upload 与受控 material view 仍只在 adapter seam；UI 只展示文件名、大小、上传时间等安全摘要。 | upload token、signedUrl、objectKey、bucket、internalPath 不进页面文案；材料查看失败/过期只显示安全中文。 | 真实材料 provider、真实 upload token/material session。 |
+| RBAC/audit 隔离 | 小程序不承担平台/企业 RBAC。 | 不消费 policy source、dataScope、availableActions、disabledReason、audit-log diagnostics；不把 audit-log readiness 写成生产完成。 | API audit-log、跨端材料审计闭环。 |
+
+### 3. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-request-boundary.ts`
+   - 补页面/组件和业务 mapper 不消费平台 RBAC policy source 或 audit-log diagnostics 的 guard。
+   - 补 auth/material failure visible copy 不出现 status/backend/RBAC/audit diagnostics 工程词的 guard。
+2. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 补材料查看不可用和 download failure 必须使用安全中文文案的 guard。
+   - 补材料显示面不得暴露 provider secret，且不得把 provider/audit readiness 写成生产完成。
+3. `apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 补 coverage 断言，确保本轮 session/material/audit/RBAC guard 纳入全量 miniapp source guard。
+4. `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+   - 更新本轮 smoke matrix、验证占位、预览目录占位和剩余硬缺口。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-06 15:56:48 CST`。
+
+### 5. 风险与下一步
+
+1. 本轮只做 source guard/docs，不接真实微信登录、不接真实 OSS 密钥、不改 API/shared-kernel/平台/企业。
+2. 小程序仍只消费本人态普通业务响应，不承担平台/企业 RBAC 或 audit-log diagnostics 展示。
+3. 剩余硬缺口：真实微信登录 provider、真实材料 provider、真实 upload token/material session、API audit-log。
 
 ## 小程序 wechat/material provider seam pack
 
