@@ -29,10 +29,10 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | `ENTERPRISE-ACTION-UOW-SMOKE-CHECKLIST-01` 已合入本地 `main`；等待下一刀派工。 |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | `ADMIN-LEAD-UOW-SMOKE-AUDIT-GAP-01` 已合入本地 `main`；等待下一刀派工。 |
-| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | `API-REINVITE-UOW-AND-RBAC-GAP-CUT-01` 已合入本地 `main`；等待下一刀派工。 |
-| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | `MP-ACTION-UOW-SMOKE-CHECKLIST-01` 已合入本地 `main`；等待下一刀派工。 |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | `ENTERPRISE-REINVITE-SMOKE-CONSUMPTION-01` 已合入本地 `main`；等待下一刀派工。 |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | `ADMIN-RBAC-PERMISSION-SOURCE-SMOKE-MATRIX-01` 已合入本地 `main`；等待下一刀派工。 |
+| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | `API-RBAC-REAL-PERMISSION-SOURCE-PREFLIGHT-01` 已合入本地 `main`；等待下一刀派工。 |
+| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | `MP-REINVITE-READINESS-COPY-GUARD-01` 已合入本地 `main`；等待下一刀派工。 |
 
 ## 3. 当前闭环状态
 
@@ -331,6 +331,16 @@
 5. API 合后验证通过：`resume-lead-prisma-write-contract`、`resume-lead-interview-contract`、`resume-lead-domain-structure-guard`、`@nuanyi/api test/typecheck/lint/build`、`git diff --check`。
 6. 主仓 API 已从当前 `main` 重启到 `http://127.0.0.1:3001`，PID `99079`，`/api/v1/health` HTTP 200。reinvite runtime smoke 通过：首轮面试 `passed`，再次邀约接口 HTTP 201，新面试状态 `pending_confirmation`。
 7. 当前 `main...origin/main [ahead 46]`，未 push。当前四个长期工位均 idle/clean，可以立即派下一刀。硬缺口仍是真实外部 session/permission source、完整 data scope、foundation audit-log、真实 OSS/upload token/material session、真实 Postgres 迁移重放。
+
+2026-07-06 14:56 CST RBAC permission source preflight 与三端 reinvite/readiness guard 合入：
+
+1. 平台端：`28739be test(admin-web): guard rbac permission source smoke matrix` 与 `98a615b docs(admin-web): record rbac permission source smoke matrix` 已合入主仓；merge commit 为 `f029e89 merge: admin rbac permission source smoke matrix`。本批只补真实 permission source 合入前的 smoke matrix/source guard，不改 runtime。
+2. 企业端：`7a0ff24 test(enterprise-web): guard reinvite smoke consumption` 已合入主仓；merge commit 为 `a5bed88 merge: enterprise reinvite smoke consumption`。本批只补 `/interviews` 再次邀约消费边界 guard/docs，不改 runtime。
+3. 小程序：`362c520 test(mp): guard reinvite readiness copy` 已合入主仓；merge commit 为 `d43b28e merge: mp reinvite readiness copy guard`。本批只补再次邀约后的 `pending_confirmation` 面试读路径/copy guard，不新增再次邀约发起入口。
+4. API：`0193c77 test(api): add real permission source preflight` 已合入主仓；merge commit 为 `f28ae06 merge: api rbac permission source preflight`。本批新增 health-safe `rbac.routePermissionMetadata.details.realPermissionSourcePreflight`，明确 real session source 不等于 production RBAC policy source；当前 `productionReady=false`、`policySource=0`、`blockerCounts.realPermissionSource=1`。
+5. 合后验证通过：API `foundation-diagnostics-contract`、`rbac-session-seam-contract`、`disability-certification-production-guard`、`@nuanyi/api test/typecheck/lint/build`；平台端 `@nuanyi/admin-web typecheck/lint/build`；企业端 `@nuanyi/enterprise-web typecheck/lint/build`；小程序全量 `verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`；最终 `git diff --check`。小程序 Sass legacy JS API warning 仍为既有非阻断，预览目录生成时间 `2026-07-06 14:52:24 CST`。
+6. 主仓 API 已从当前 `main` 重启到 `http://127.0.0.1:3001`，PID `47439`，`/api/v1/health` HTTP 200。health smoke 确认 `realPermissionSourcePreflight.productionReady=false`、`evidenceCounts.policySource=0`、`blockerCounts.realPermissionSource=1`，敏感字段泄露列表为空。
+7. 当前 `main...origin/main [ahead 56]`，未 push。当前四个长期工位均 idle/clean，需要继续派下一刀。硬缺口仍是真实 production RBAC policy source、真实外部 session provider、完整 data scope、foundation audit-log、真实 OSS/upload token/material session、真实 Postgres 迁移重放。
 
 ## 6. 当前风险
 
