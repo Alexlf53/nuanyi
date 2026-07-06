@@ -1171,6 +1171,73 @@ const productionReadinessDeltaContracts = [
   },
 ];
 
+const realConsumptionPackContracts = [
+  {
+    area: 'real consumption facade view-model exposes only safe action fields',
+    content: source.actionPermissionFacade,
+    owner: 'enterprise-action-permission-facade.ts',
+    tokens: [
+      'auditEvidenceSummary?: string',
+      'disabledReason?: string',
+      'enabled: boolean',
+      'refreshNeeded?: boolean',
+      'safeMessage?: string',
+      'dataScope?: unknown',
+      'actionScope?: unknown',
+      'auditEvidence?: unknown',
+    ],
+  },
+  {
+    area: 'application real action result seam exposes safe feedback only',
+    content: source.deliveryContract + source.deliveryActions + source.applicationsBoard,
+    owner: 'applications delivery contract/action/page files',
+    tokens: [
+      'auditEvidenceSummary?: string',
+      'safeMessage?: string',
+      'refreshNeeded?: boolean',
+      'prepareEnterpriseDeliveryAction(record, actionType, sessionContext)',
+      'if (feedback.actionExecuted) {',
+      'messageApi.success(feedback.message)',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+      'actionExecuted: true',
+      'actionExecuted: false',
+    ],
+  },
+  {
+    area: 'interview real action result seam exposes safe feedback only',
+    content: source.interviewContract + source.interviewActions + source.interviewsBoard,
+    owner: 'interview contract/action/page files',
+    tokens: [
+      'auditEvidenceSummary?: string',
+      'safeMessage?: string',
+      'refreshNeeded?: boolean',
+      'executeEnterpriseInterviewAction(interview, action.key, sessionContext)',
+      'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
+      'messageApi.success(feedback.message)',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+      'actionExecuted: true',
+      'actionExecuted: false',
+    ],
+  },
+  {
+    area: 'settings real consumption stays a no-op readiness facade',
+    content: source.actionPermissionFacade + source.accountsBoard + source.rolesBoard,
+    owner: 'enterprise-action-permission-facade.ts / settings boards',
+    tokens: [
+      'resolveEnterpriseSettingsActionPermission',
+      'enabled: true',
+      'accountEditPermission',
+      'accountResetPasswordPermission',
+      'accountDisablePermission',
+      'roleEditPermission',
+      'roleAssignPermission',
+      'roleDisablePermission',
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -1389,6 +1456,10 @@ for (const contract of runtimeActionFeedbackSmokeContracts) {
 }
 
 for (const contract of productionReadinessDeltaContracts) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of realConsumptionPackContracts) {
   requireTokensInContent(contract);
 }
 

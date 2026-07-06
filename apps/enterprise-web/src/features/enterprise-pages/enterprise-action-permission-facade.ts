@@ -3,6 +3,7 @@ import type { EnterpriseJobAction, EnterpriseJobRecord } from './jobs/job-contra
 import type { InterviewActionDescriptor } from './interviews/interview-contract';
 
 export interface EnterpriseActionPermissionDecision {
+  auditEvidenceSummary?: string;
   disabledReason?: string;
   enabled: boolean;
   refreshNeeded?: boolean;

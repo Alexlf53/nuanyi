@@ -76,6 +76,7 @@ export interface DeliveryActionFeedback {
   actionExecuted: boolean;
   refreshNeeded?: boolean;
   auditEvidence?: unknown;
+  auditEvidenceSummary?: string;
   detail?: DeliveryRecord;
 }
 
