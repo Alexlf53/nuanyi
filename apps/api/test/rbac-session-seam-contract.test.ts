@@ -15,6 +15,13 @@ import {
 } from '../src/modules/foundation/auth/authorization-policy';
 import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
 import {
+  LocalTestProductionPolicySource,
+  PRODUCTION_POLICY_SOURCE,
+  PRODUCTION_POLICY_SOURCE_DIAGNOSTIC,
+  PRODUCTION_POLICY_SOURCE_MODE_ENV,
+  createProductionPolicySource,
+} from '../src/modules/foundation/auth/production-policy-source';
+import {
   HeaderSessionAdapter,
   EnvRealSessionSource,
   REAL_SESSION_RECORDS_ENV,
@@ -1078,6 +1085,25 @@ function runRoutePermissionRegistryContract() {
       realPermissionSource: 1,
     },
   });
+  const localTestPolicyDiagnostic = new LocalTestProductionPolicySource().getDiagnostic();
+  assert.deepEqual({
+    policySource: Number(localTestPolicyDiagnostic.configured),
+    contractEvidence: Number(localTestPolicyDiagnostic.contractEvidence),
+    productionReady: localTestPolicyDiagnostic.productionReady,
+  }, {
+    policySource: 1,
+    contractEvidence: 1,
+    productionReady: false,
+  });
+  assert.equal(
+    createProductionPolicySource({ [PRODUCTION_POLICY_SOURCE_MODE_ENV]: 'local_test_config' }).getDiagnostic().source,
+    'local_test_config',
+  );
+  assert.equal(
+    Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).filter((metadata) => metadata.runtimeEnforced).length,
+    4,
+    'Local policy source contract evidence must not promote candidate or registry-only routes to runtimeEnforced=true',
+  );
 
   const registryOnlyBySurfaceAction = Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).reduce((counts, metadata) => {
     const bucket = metadata.runtimeEnforced ? 'runtimeEnforced' : 'registryOnly';
@@ -1570,6 +1596,14 @@ function runSourceBoundaryGuard() {
     authModuleSource.includes('SESSION_ADAPTER'),
     true,
     'AuthModule should register a single session adapter provider for real session replacement',
+  );
+  assert.equal(
+    authModuleSource.includes('PRODUCTION_POLICY_SOURCE') &&
+      authModuleSource.includes('PRODUCTION_POLICY_SOURCE_DIAGNOSTIC') &&
+      typeof PRODUCTION_POLICY_SOURCE === 'symbol' &&
+      typeof PRODUCTION_POLICY_SOURCE_DIAGNOSTIC === 'symbol',
+    true,
+    'AuthModule should expose production policy source port and diagnostics seam without using controller-local permissions',
   );
   assert.equal(
     authModuleSource.includes('AuthorizationPolicyService'),

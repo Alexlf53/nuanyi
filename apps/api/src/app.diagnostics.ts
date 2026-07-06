@@ -13,6 +13,11 @@ import {
   ResumeLeadPersistenceDiagnostic,
 } from './modules/domain/applications/resume-lead.persistence';
 import {
+  PRODUCTION_POLICY_SOURCE_DIAGNOSTIC,
+  ProductionPolicySourceDiagnostic,
+  createProductionPolicySourceDiagnostic,
+} from './modules/foundation/auth/production-policy-source';
+import {
   SESSION_SOURCE_DIAGNOSTIC,
   SessionSourceDiagnostic,
 } from './modules/foundation/auth/session-adapter';
@@ -77,7 +82,7 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
     productionReady: false;
   };
   realPermissionSourcePreflight: {
-    configured: false;
+    configured: boolean;
     productionReady: false;
     evidenceCounts: {
       routeRegistry: number;
@@ -88,6 +93,8 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
     blockerCounts: {
       realPermissionSource: number;
     };
+    contractEvidence: boolean;
+    source: string;
     exposesPermissionCodes: false;
     exposesRoleMappings: false;
     reason: string;
@@ -172,7 +179,9 @@ export function createMaterialAccessDiagnosticProvider(
   };
 }
 
-export function createRbacRoutePermissionMetadataDiagnostic(): RbacRoutePermissionMetadataDiagnostic {
+export function createRbacRoutePermissionMetadataDiagnostic(
+  policySource: ProductionPolicySourceDiagnostic = createProductionPolicySourceDiagnostic(),
+): RbacRoutePermissionMetadataDiagnostic {
   const metadataItems = Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA);
   const surfaceCounts: Record<RbacP0RouteSurface, number> = {
     admin: 0,
@@ -230,6 +239,8 @@ export function createRbacRoutePermissionMetadataDiagnostic(): RbacRoutePermissi
   }
 
   const runtimeEnforcedTotal = Object.values(runtimeEnforcedBySurface).reduce((sum, count) => sum + count, 0);
+  const policySourceEvidenceCount = policySource.configured ? 1 : 0;
+  const realPermissionSourceBlockerCount = policySource.configured ? 0 : 1;
   const adminReadEnforcementCandidateCount = metadataItems.filter((metadata) =>
     metadata.surface === 'admin' &&
     metadata.action === 'read' &&
@@ -266,7 +277,7 @@ export function createRbacRoutePermissionMetadataDiagnostic(): RbacRoutePermissi
       },
       satisfiedEvidenceCounts: {
         realSessionSource: 1,
-        realPermissionSource: 0,
+        realPermissionSource: policySourceEvidenceCount,
         routePermissionRegistry: 1,
         routePermissionWiring: 1,
         reviewerDataScope: 1,
@@ -275,25 +286,27 @@ export function createRbacRoutePermissionMetadataDiagnostic(): RbacRoutePermissi
         materialPolicyBoundary: 1,
       },
       blockerCounts: {
-        realPermissionSource: 1,
+        realPermissionSource: realPermissionSourceBlockerCount,
       },
       productionReady: false,
     },
     realPermissionSourcePreflight: {
-      configured: false,
+      configured: policySource.configured,
       productionReady: false,
       evidenceCounts: {
         routeRegistry: 1,
         sessionSource: 1,
-        policySource: 0,
+        policySource: policySourceEvidenceCount,
         scopedDataSource: 1,
       },
       blockerCounts: {
-        realPermissionSource: 1,
+        realPermissionSource: realPermissionSourceBlockerCount,
       },
+      contractEvidence: policySource.contractEvidence,
+      source: policySource.source,
       exposesPermissionCodes: false,
       exposesRoleMappings: false,
-      reason: 'real session source is not a production RBAC policy source; production RBAC still needs a managed policy source before promotion',
+      reason: policySource.reason,
     },
     runtimeEnforcedCounts: {
       total: runtimeEnforcedTotal,
@@ -305,12 +318,14 @@ export function createRbacRoutePermissionMetadataDiagnostic(): RbacRoutePermissi
   };
 }
 
-export function createRbacRoutePermissionMetadataDiagnosticProvider(): DiagnosticProvider {
+export function createRbacRoutePermissionMetadataDiagnosticProvider(
+  policySource: ProductionPolicySourceDiagnostic = createProductionPolicySourceDiagnostic(),
+): DiagnosticProvider {
   return {
     collect: (): DiagnosticItem => ({
       key: RBAC_ROUTE_PERMISSION_METADATA_DIAGNOSTIC_KEY,
       status: 'degraded',
-      details: createRbacRoutePermissionMetadataDiagnostic(),
+      details: createRbacRoutePermissionMetadataDiagnostic(policySource),
     }),
   };
 }
@@ -318,26 +333,29 @@ export function createRbacRoutePermissionMetadataDiagnosticProvider(): Diagnosti
 export function createRootDiagnosticProviders(input: {
   resumeLeadPersistence: ResumeLeadPersistenceDiagnostic;
   sessionSource: SessionSourceDiagnostic;
+  policySource?: ProductionPolicySourceDiagnostic;
   materialAccess?: MaterialAccessDiagnostic;
 }): DiagnosticProvider[] {
   return [
     createResumeLeadPersistenceDiagnosticProvider(input.resumeLeadPersistence),
     createSessionSourceDiagnosticProvider(input.sessionSource),
     createMaterialAccessDiagnosticProvider(input.materialAccess ?? createMaterialAccessDiagnostic()),
-    createRbacRoutePermissionMetadataDiagnosticProvider(),
+    createRbacRoutePermissionMetadataDiagnosticProvider(input.policySource ?? createProductionPolicySourceDiagnostic()),
   ];
 }
 
 export const ROOT_DIAGNOSTIC_PROVIDERS: Provider = {
   provide: DIAGNOSTIC_PROVIDERS,
-  inject: [RESUME_LEAD_PERSISTENCE_DIAGNOSTIC, SESSION_SOURCE_DIAGNOSTIC],
+  inject: [RESUME_LEAD_PERSISTENCE_DIAGNOSTIC, SESSION_SOURCE_DIAGNOSTIC, PRODUCTION_POLICY_SOURCE_DIAGNOSTIC],
   useFactory: (
     resumeLeadPersistence: ResumeLeadPersistenceDiagnostic,
     sessionSource: SessionSourceDiagnostic,
+    policySource: ProductionPolicySourceDiagnostic,
   ) =>
     createRootDiagnosticProviders({
       resumeLeadPersistence,
       sessionSource,
+      policySource,
       materialAccess: createMaterialAccessDiagnostic({
         provider: 'dev',
         lookupConfigured: true,

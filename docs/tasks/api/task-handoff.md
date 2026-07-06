@@ -13,9 +13,64 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0 real permission/config source preflight |
-| 当前任务 | API-RBAC-REAL-PERMISSION-SOURCE-PREFLIGHT-01 |
-| 任务状态 | 已补真实权限配置源 preflight diagnostics；未接外部 SSO/真实权限后台，productionReady=false 口径保持 |
+| 当前主线 | RBAC-P0 production policy source port/preflight |
+| 当前任务 | API-RBAC-PRODUCTION-SOURCE-PACK-01 |
+| 任务状态 | 已补 ProductionPolicySourcePort、local-test contract evidence 与 health-safe diagnostics；未接外部权限后台，productionReady=false 口径保持 |
+
+## 本轮交接：RBAC-P0 production source pack（2026-07-06）
+
+### 公共底座判断
+
+本包涉及 RBAC 权限配置源、route promotion evidence、diagnostics 和 auth error shape，命中公共底座权限/登录/接口观测边界。只改 `apps/api` 与 API handoff/current-snapshot；未改 shared-kernel 权限码，未接真实 SSO/权限后台/密钥，未做 Prisma migration，未改三端页面。
+
+### 完成情况
+
+- foundation auth/RBAC 层新增 `ProductionPolicySourcePort`：
+  - 默认 `UnconfiguredProductionPolicySource`，`requireConfigured()` 返回结构化 503 `AUTH_POLICY_SOURCE_UNCONFIGURED`，不返回 500。
+  - `LocalTestProductionPolicySource` 只作为本地安全 config source contract evidence，来源由 `NUNYI_API_PRODUCTION_POLICY_SOURCE_MODE=local_test_config` 选择；不读取密钥、不接外部服务、不输出具体权限/角色映射。
+  - `AuthModule` 导出 `PRODUCTION_POLICY_SOURCE` 与 `PRODUCTION_POLICY_SOURCE_DIAGNOSTIC`，root diagnostics 通过该 diagnostic adapter seam 汇总。
+- `rbac.routePermissionMetadata.details.realPermissionSourcePreflight` 改为消费 policy source diagnostic：
+  - 默认未配置时仍 `configured=false`、`productionReady=false`、`evidenceCounts.policySource=0`、`blockerCounts.realPermissionSource=1`。
+  - local-test evidence 只能把 `policySource=1` / `contractEvidence=true` 表达为 contract evidence；`productionReady` 仍为 false，route `runtimeEnforced` 计数不变。
+  - health-safe 输出只含 count/boolean/source/reason，不输出权限码全集、角色映射、route key、token 或 session raw。
+- source/contract guard 补强：
+  - `foundation-diagnostics-contract` 覆盖 unconfigured 503、local-test contract evidence、默认 blocked preflight 与 no-leak。
+  - `rbac-session-seam-contract` 锁住 candidate/registry-only route 不能因 local-test policy evidence 升 `runtimeEnforced=true`，并确认 `AuthModule` 暴露 policy source port。
+  - `disability-certification-production-guard` 锁住 policy source port 存在、默认安全未配置、diagnostics 通过 evidence/blocker counts 表达缺口。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+runtime diagnostics 已改，已执行临时 health smoke：
+
+- 临时启动 API：`PORT=4314 pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200。
+- health 路径：`diagnostics.find(item => item.key === 'rbac.routePermissionMetadata').details.realPermissionSourcePreflight`
+- smoke 输出：`productionReady=false`、`configured=false`、`evidenceCounts.policySource=0`、`blockerCounts.realPermissionSource=1`、`source='unconfigured'`、`contractEvidence=false`。
+- 已检查未泄露 `LeadAssign/LeadFollow/AuditReview/PlatformPermissionCode/EnterprisePermissionCode/platform_admin/enterprise_admin/service_staff/service_supervisor/token/rawSession/permissionCode/roleMapping/internalRoleMap/admin.applicationLeads.assign/admin.disabilityCertification.tasks.list/routeKey`。
+- 临时服务已停止。
+
+### 风险与服务状态
+
+- 本包不是 RBAC 全量生产完成；只建立 production policy/config source port 和 preflight 证据口径。
+- 下一批硬缺口：
+  - 真实外部 session provider / SSO。
+  - 真实 permission backend / managed config source。
+  - data scope enforcement 与 scoped query/source 全量落地。
+  - foundation audit-log。
+  - Postgres migration replay / 生产迁移验证。
+- 合入主仓后需要重启 3001 刷新 `/api/v1/health` diagnostics。
+- 未触碰 `packages/shared-kernel`，不需要 shared-kernel 三件套。
 
 ## 本轮交接：RBAC-P0 real permission/config source preflight（2026-07-06）
 

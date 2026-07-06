@@ -72,6 +72,9 @@ function runSourceBoundaryGuard() {
     'apps/api/src/modules/foundation/auth/route-permission-registry.ts',
   );
   const sessionAdapterSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/session-adapter.ts');
+  const productionPolicySource = readWorkspaceFile(
+    'apps/api/src/modules/foundation/auth/production-policy-source.ts',
+  );
   const adminLeadApplicationServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/admin/application-leads/application-lead.application-service.ts',
   );
@@ -205,6 +208,17 @@ function runSourceBoundaryGuard() {
     authModuleSource.includes('AuthorizationPolicyService'),
     true,
     'AuthModule should register the RBAC-P0 authorization policy seam',
+  );
+  assert.equal(
+    authModuleSource.includes('PRODUCTION_POLICY_SOURCE') &&
+      authModuleSource.includes('PRODUCTION_POLICY_SOURCE_DIAGNOSTIC') &&
+      productionPolicySource.includes('ProductionPolicySourcePort') &&
+      productionPolicySource.includes('UnconfiguredProductionPolicySource') &&
+      productionPolicySource.includes('LocalTestProductionPolicySource') &&
+      productionPolicySource.includes('productionReady: false') &&
+      productionPolicySource.includes('AUTH_POLICY_SOURCE_UNCONFIGURED'),
+    true,
+    'Production policy/config source must be represented as a foundation port with safe unconfigured and local-test-only diagnostics',
   );
   assert.equal(
     authorizationPolicySource.includes('getRequiredRoutePermissions') &&
@@ -372,11 +386,13 @@ function runSourceBoundaryGuard() {
       appDiagnosticsSource.includes('adminReadPromotionPreflight') &&
       appDiagnosticsSource.includes('realPermissionSourcePreflight') &&
       appDiagnosticsSource.includes('realPermissionSource') &&
-      appDiagnosticsSource.includes('policySource: 0') &&
+      appDiagnosticsSource.includes('policySourceEvidenceCount') &&
+      appDiagnosticsSource.includes('realPermissionSourceBlockerCount') &&
       appDiagnosticsSource.includes('requiredEvidenceCounts') &&
+      appDiagnosticsSource.includes('contractEvidence') &&
       appDiagnosticsSource.includes('blockerCounts'),
     true,
-    'RBAC diagnostics should expose only route metadata counts/surfaces/scopes/runtime enforcement gap/stage/preflight counts and keep real permission source blocked',
+    'RBAC diagnostics should expose only route metadata counts/surfaces/scopes/runtime enforcement gap/stage/preflight counts and consume policy source port evidence safely',
   );
   for (const forbidden of [
     'PlatformPermissionCode',
