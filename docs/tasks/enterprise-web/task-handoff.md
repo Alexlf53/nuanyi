@@ -13,9 +13,48 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 applications/interviews 真实边界 truth gate |
-| 当前任务 | `ENTERPRISE-APPLICATION-INTERVIEW-TRUTH-GATE-01` |
-| 任务状态 | 已完成；从最新本地 main 新分支补 source guard/docs 和一处产品化文案，锁住 applications/interviews 只能按真实 API/adapter 返回声明成功，不得包装成完整投递/面试闭环，等待老梁验收 |
+| 当前主线 | 企业端 applications/interviews 写动作消费位 guard |
+| 当前任务 | `ENTERPRISE-APPLICATION-INTERVIEW-WRITE-ACTION-CONSUMPTION-01` |
+| 任务状态 | 已完成；从最新本地 main 新分支补 source guard/docs，锁住 applications/interviews 写动作只能在 adapter/facade/action helper 消费真实 result、disabledReason 和安全中文错误，不改 runtime/UI/API 契约，等待老梁验收 |
+
+## 2026-07-06 企业端 applications/interviews 写动作消费位 guard
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `test/enterprise-application-interview-write-action-consumption-20260706` 上完成 `ENTERPRISE-APPLICATION-INTERVIEW-WRITE-ACTION-CONSUMPTION-01`。只改 `apps/enterprise-web/scripts`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+任务 1：`/applications`、`/interviews` 写动作消费盘点：
+
+1. `/applications`：`mark_suitable`、`mark_not_suitable`、`invite_interview` 只有在 API 模式、动作开关启用、session context 有效且 `requestEnterpriseDeliveryApi<EnterpriseApplicationActionResultDto>` 返回真实 result 后，helper 才返回 `ok: true`、`actionExecuted: true`，页面才 success toast 并刷新列表/详情。
+2. `/applications`：本地演示数据、动作开关未启用、`availableActions/disabledReason` 禁用、API safe error 均返回 `actionExecuted: false`，页面只展示 info/warning，不伪造成功。
+3. `/interviews`：`cancel_invitation`、`mark_pending_interview`、`mark_completed`、`mark_passed`、`mark_not_passed`、`reinvite` 只有在 API 模式、动作开关启用、session context 有效且 `requestEnterpriseInterviewApi<InterviewActionResultDto | ReinviteEnterpriseApplicationInterviewResultDto>` 返回真实 result 后，helper 才返回 `ok: true`、`actionExecuted: true`，页面才 success toast 并刷新列表/详情。
+4. `/interviews`：本地演示数据、动作开关未启用、`disabledReason` 禁用、API safe error 均返回 `actionExecuted: false`，页面只展示 info/warning，不伪造状态流。
+
+任务 2：source guard 补强：
+
+1. `verify-disability-rbac-readiness-cr.mjs` 增加 write action consumption boundary contract，锁住写事务归属在 `delivery-actions.ts` / `interview-actions.ts`，页面只消费 helper feedback。
+2. guard 锁住真实 action result mapper、安全中文错误 mapper、`actionExecuted: true/false` 分支和页面 success/info/warning 消费关系。
+3. 继续禁止页面直接判断 `statusCode/401/403/session.permissions/permissions.includes/EnterprisePermissionCode.*`，不得驱动或展示平台线索池状态。
+
+任务 3：后续依赖：
+
+1. 本轮不改 API 契约、不新增 DTO/状态/权限码、不改 payload，不接真实 RBAC。
+2. 后续 API 写事务稳定后，只替换 adapter/facade/action helper 输入和 result mapper；页面不得散写权限、状态码或平台线索池推导。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，包含 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source guard/docs，未改运行时代码、路由、样式、adapter 请求、payload、构建配置或代理配置。
+2. 按 handoff 协议判断无需重启当前 worktree enterprise-web；主仓企业端已由老梁重启到 `http://127.0.0.1:3002` 并探活 `/applications`、`/interviews`、`/jobs` HTTP 200。
+
+风险和下一步：
+
+1. `/applications`、`/interviews` 仍只能说已有页面/adapter/action helper seam，不声明完整投递或面试闭环。
+2. 后续若 API/session 写事务契约变化，需要先走公共底座/shared-kernel 判断，再调整 adapter/facade/action helper。
 
 ## 2026-07-06 企业端 applications/interviews 真实边界 truth gate
 
