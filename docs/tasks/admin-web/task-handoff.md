@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 14:01 CST
+更新日期：2026-07-06 14:22 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,84 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | Lead UOW consumption readiness |
-| 当前任务 | ADMIN-LEAD-UOW-CONSUMPTION-READINESS-01 |
-| 任务状态 | source guard 已提交 `9751d83`，文档待提交 |
-| 当前风险 | `/leads` 分配/跟进/完单是线索池写动作 runtime，但 API UOW/degraded/readiness 仍待稳定字段；线索池不等于投递/面试完整闭环；settings logs/configs、risk 仍是骨架/占位 |
+| 当前主线 | Lead UOW smoke audit gap |
+| 当前任务 | ADMIN-LEAD-UOW-SMOKE-AUDIT-GAP-01 |
+| 任务状态 | source guard 已提交 `5e436be`，文档待提交 |
+| 当前风险 | `/leads` 写动作 smoke 已有 API 侧 dev 证据，但 UOW seam 不等于真实审计日志生产闭环；线索池不等于投递/面试完整闭环；settings logs/configs/risk 仍是骨架/占位 |
+
+## ADMIN-LEAD-UOW-SMOKE-AUDIT-GAP-01
+
+任务：平台端线索池 assign/follow/complete 写动作 smoke/验收清单与审计日志缺口 guard。本轮只改 `apps/admin-web` source/typecheck guard 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不造页面、不改变 runtime UI。
+
+线索写动作 smoke 清单：
+
+1. `assign`
+   - API 侧 dev smoke 已覆盖 `lead-demo-1` 分配动作。
+   - 平台页面仍只调用 `leadPoolApi.assign`，adapter 只映射 `assignedTo`，成功文案为 `分配成功`。
+2. `follow`
+   - API 侧 dev smoke 已覆盖 `lead-demo-1` 跟进动作。
+   - 平台页面仍只调用 `leadPoolApi.followup`，adapter 只映射 `contactTarget/note/nextFollowAt`，成功文案为 `跟进已记录`。
+3. `complete`
+   - API 侧 dev smoke 已覆盖 `lead-demo-1` 完单动作。
+   - 平台页面仍只调用 `leadPoolApi.complete`，adapter 只映射 `completionReason`，成功文案为 `已完单`。
+4. 通用验收边界
+   - 写动作成功后必须保留 `refreshAfterAction(updatedLead)`、`loadRows(submittedQuery)`、`refreshDetail(updatedLead.leadId, updatedLead)`。
+   - 写动作失败继续走 `getSafeLeadPoolActionErrorMessage(error)`，详情刷新失败继续走 `详情刷新失败，请稍后重试`。
+   - 页面 TSX 不直接消费 diagnostics、runtimeEnforced、permissions、roles、dataScope、availableActions、disabledReason、permissionCode、statusCode 或 raw backend error。
+
+审计/操作日志缺口：
+
+1. 当前 UOW seam 证明写事务可在 API 侧完成，不等于真实审计日志生产闭环已完成。
+2. `/leads` 详情里的跟进记录、操作日志仍保留 `跟进记录占位` / `操作日志占位` 与“等待真实 API 返回...”空态。
+3. `/settings/logs` 仍是展示骨架，不承载业务判断或真实审计查询。
+4. `/settings/configs`、`/risk` 仍不能因线索写动作 smoke 通过而误报生产能力或平台端 MVP 全量完成。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-uow-smoke-audit-gap.typecheck.ts`
+   - 新增线索写动作 smoke/audit gap guard，锁定 assign/follow/complete 的 endpoint、页面 adapter 调用、request body、成功文案。
+   - 锁定成功后列表/详情刷新、详情刷新失败安全中文提示、写动作失败安全中文 helper。
+   - 禁止页面 TSX 直接消费 diagnostics/RBAC/UOW/raw backend 字段控制按钮或错误文案。
+   - 固化线索四态和完单原因字段边界。
+   - 固化 `/leads` 操作日志仍是占位、`/settings/logs` 不是生产审计查询、`/settings/configs`/`/risk` 仍是模块债务。
+2. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部切换为 lead UOW smoke audit gap 当前事实，写清 UOW seam 与真实审计日志闭环的区别。
+
+行为保持点：
+
+1. 不新增状态，不新增权限码，不改 shared-kernel，不改 API/session DTO。
+2. 不改变 `/leads` UI、按钮可见/可用、查询、action payload 或成功/失败文案。
+3. 不改变 settings/logs/configs/risk 页面，不把页面壳当生产能力。
+4. 不在页面 TSX 引入 diagnostics、runtimeEnforced、permissions、roles、dataScope、availableActions、disabledReason 或 raw backend error。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source/typecheck guard 与文档，不改页面运行时代码、路由、样式、adapter 请求或构建配置。
+2. 无需重启服务；验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. API 写事务 UOW dev smoke 通过不等于真实审计日志生产闭环；后续仍需 API/session/公共底座明确操作日志写入、查询和权限契约。
+2. `/leads` 写动作仍不能被表述为投递/面试模块完整闭环。
+3. `/settings/logs`、`/settings/configs`、`/risk` 仍是骨架/占位或 readiness，不能当生产能力验收。
+
+Git 状态：source guard 已提交 `5e436be`，文档待提交，不 push。
 
 ## ADMIN-LEAD-UOW-CONSUMPTION-READINESS-01
 
