@@ -176,6 +176,8 @@ assert.match(disabilityCertificationMaterialViewSource, /mapSyncedMaterialToCert
 assert.doesNotMatch(disabilityCertificationMaterialViewSource, /fileUrl|uploadToken|signedUrl|objectKey|bucket|internalPath|storageRef|OSS secret|ossSecret|accessKey|accessSecret|secretKey|authorization|bearer/i, 'material view provider seam must expose only safe summary fields and controlled request metadata');
 assert.doesNotMatch(disabilityCertificationMaterialViewSource, /auditLog|audit-log|auditEvidence|diagnostics|reviewLog|operatorId|actorId/i, 'material view model seam must not expose audit-log evidence or platform actor diagnostics');
 assert.match(disabilityCertificationMaterialViewSource, /createMiniappMaterialAccessRequest[\s\S]*\/api\/v1\/materials\/\$\{encodeURIComponent\(material\.materialId\)\}\/miniapp[\s\S]*x-miniapp-session-user-id/, 'material provider adapter smoke must build controlled material access route with session header inside the seam');
+assert.match(disabilityCertificationMaterialViewSource, /MiniappSafeDisabilityMaterialSummary[\s\S]*materialId[\s\S]*fileName[\s\S]*fileSize\?[\s\S]*uploadedAt/, 'real material provider production readiness delta must keep public material summary limited to id, file name, size, and uploaded-at fields');
+assert.doesNotMatch(disabilityCertificationMaterialViewSource, /真实材料服务已接入|正式材料服务已接入|OSS 已接入|材料审计已完成|audit-log 已接入|生产材料查看已完成/i, 'real material provider production readiness delta must not claim provider, OSS, or audit-log production completion in material view seam');
 {
   const sampleMaterialViews = mapSyncedMaterialToCertificateMaterialView([
     { id: 'certificate-number', label: '残疾证号', description: '用于平台核验证件信息，真实提交前会按规则脱敏展示。' },
@@ -211,6 +213,8 @@ assert.match(disabilityCertificationMaterialViewSource, /createMiniappMaterialAc
   );
 }
 assert.match(disabilityCertificationUploadAdapterSource, /actionText: ['"]选择材料['"][\s\S]*actionDisabled:[\s\S]*isDisabilityCertificationMaterialUploadEnabled/, 'upload seam must own disabled choose-material action state');
+assert.match(disabilityCertificationUploadAdapterSource, /createMaterialAccessRequest[\s\S]*getMiniappSessionContext[\s\S]*createMiniappMaterialAccessRequest/, 'real material provider production readiness delta must keep material access session lookup inside the adapter seam');
+assert.doesNotMatch(disabilityCertificationUploadAdapterSource, /uni\.uploadFile|uploadToken|signedUrl|objectKey|bucket|internalPath|auditLog|diagnostics|真实材料服务已接入|正式上传已接入|生产上传成功/i, 'real material provider production readiness delta must keep upload provider internals and production completion copy out of upload adapter view state');
 assert.match(disabilityCertificationMaterialViewSource, /actionText: ['"]查看材料['"][\s\S]*actionKind: ['"]view_material['"]/, 'upload seam must own safe material view action state');
 assert.match(disabilityCertificationAdapterSource, /createMaterialAccessRequest[\s\S]*type: ['"]view-material['"][\s\S]*request/, 'adapter facade must return a material access request for view actions');
 assert.match(disabilityCertificationAdapterSource, /type: ['"]toast['"][\s\S]*材料查看暂不可用/, 'material access unavailable branch must use safe candidate-facing Chinese copy');
@@ -246,6 +250,7 @@ assert.match(disabilityCertificationApiSource, /\/api\/v1\/miniapp\/disability-c
 assert.match(disabilityCertificationApiSource, /uploadPreparedDisabilityCertificationMaterial[\s\S]*path: prepared\.uploadUrl[\s\S]*method: prepared\.uploadMethod[\s\S]*\.\.\.prepared\.headers/, 'API client must post dev upload through the upload preparation contract');
 assert.match(disabilityCertificationApiSource, /if \(!response\.data\?\.fileName \|\| !response\.data\.fileUrl\)[\s\S]*throw new Error\(['"]材料准备失败['"]\)[\s\S]*fileUrl: response\.data\.fileUrl/, 'material runtime smoke may keep public fileUrl only as temporary submit compatibility input after dev upload response validation');
 assert.doesNotMatch(disabilityCertificationApiSource, /signedUrl|objectKey|bucket|internalPath|storageRef|auditLog|diagnostics|生产上传成功|正式上传已接入|真实材料服务已接入/i, 'material runtime smoke must not pass provider storage coordinates, audit diagnostics, or production completion copy through the certification API adapter');
+assert.doesNotMatch(disabilityCertificationApiSource, /uni\.uploadFile|OSS secret|ossSecret|accessKey|accessSecret|secretKey|真实 OSS|真实材料 provider|生产材料 provider/i, 'real material provider production readiness delta must not connect real uploadFile or OSS/provider secrets in the API adapter');
 assert.match(disabilityCertificationApiSource, /createMiniappSessionHeader/, 'API client must consume the centralized temporary miniapp session scope seam');
 assert.match(disabilityCertificationApiSource, /catch[\s\S]*认证信息暂时没有同步成功[\s\S]*请检查网络或稍后再试[\s\S]*不会展示平台内部审核状态[\s\S]*不会提交未上传材料/, 'certification runtime smoke must keep current-read fallback copy candidate-facing and non-engineering');
 assert.match(miniappSessionSource, /x-miniapp-session-user-id[\s\S]*MP_MINIAPP_SESSION_USER_ID/, 'temporary miniapp session scope header must be centralized in the session seam');

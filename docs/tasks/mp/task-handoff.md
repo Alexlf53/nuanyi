@@ -9,10 +9,10 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`feat/mp-material-session-runtime-smoke-pack-20260706`。
-- 当前任务：`MP-MATERIAL-SESSION-RUNTIME-SMOKE-PACK-01`，补本人态 401/403 runtime copy smoke、材料上传/查看失败运行态 guard、preview evidence + handoff。
-- 当前状态：已完成；本轮只改小程序 source guard/adapter seam docs，不改 runtime、不接真实微信登录、不接真实 OSS 密钥、不新增权限码、不扩 DTO。`mpRequest` 运行时只 toast/reject 安全中文 errorTitle，页面不处理 statusCode/raw response；材料查看/上传运行态继续经 adapter action feedback 和受控 request；页面/业务 mapper 不直读 token/session/header/openId/unionId/code/sessionKey/statusCode/raw backend/upload token/signedUrl/objectKey/bucket/internalPath/auditLog/diagnostics；dev header/dev upload/fallback 不写成真实登录或生产上传完成；全量验证通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 16:49:07 CST`。
+- 当前分支：`feat/mp-wechat-material-production-readiness-delta-pack-20260706`。
+- 当前任务：`MP-WECHAT-MATERIAL-PRODUCTION-READINESS-DELTA-PACK-01`，补真实微信登录 provider 差距矩阵、真实材料 upload/view provider 差距矩阵、preview evidence + handoff。
+- 当前状态：已完成；本轮只改小程序 source guard/provider seam docs，不改 runtime、不接真实微信登录、不接真实 OSS 密钥、不新增权限码、不扩 DTO。未来 `uni.login/wx.login/code/sessionKey/openId/unionId` 只能进入 provider/adapter seam；材料 upload/view 只保留安全摘要、受控访问 request 与 dev upload 临时兼容边界；页面/业务 mapper 不直读 token/session/header/openId/unionId/code/sessionKey/statusCode/raw backend/upload token/signedUrl/objectKey/bucket/internalPath/auditLog/diagnostics；dev header/dev upload/fallback 不写成真实登录、生产上传或材料 provider 完成；全量验证通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 17:04:49 CST`。
 
 ## 当前边界
 
@@ -27,6 +27,67 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 wechat/material production readiness delta pack
+
+更新日期：2026-07-06
+
+### 1. 本轮目标
+
+在当前分支 `feat/mp-wechat-material-production-readiness-delta-pack-20260706` 完成整包 `MP-WECHAT-MATERIAL-PRODUCTION-READINESS-DELTA-PACK-01`：
+
+1. 真实微信登录 provider 差距矩阵：盘点职位、简历、投递、面试、残疾人认证本人态 request seam，锁住真实微信登录细节只能进入 provider/adapter seam。
+2. 真实材料 upload/view provider 差距矩阵：盘点认证材料上传/查看、材料过期、材料查看失败、投递材料引用，锁住材料 provider、OSS、audit-log 内部字段不进入页面文案或业务 mapper。
+3. preview evidence + handoff：重建 mp-weixin 预览并记录产物时间；继续说明 dev header/dev upload/fallback 不是生产微信登录、生产材料 provider 或 audit-log 闭环完成。
+
+### 2. Production Readiness Delta 矩阵
+
+| 链路 | 当前小程序状态 | 本轮锁住 | 剩余硬缺口 |
+| --- | --- | --- | --- |
+| 真实微信登录 provider | 职位走普通 miniapp API seam；简历、投递、面试、残疾人认证经 adapter/request seam 带 dev/header 本人态上下文。 | `uni.login`、`wx.login`、`code`、`sessionKey`、`openId`、`unionId`、token/header/session/raw status 不进入页面、组件或业务 mapper；dev header/fallback 不写成真实登录完成。 | 真实微信登录 provider、真实 session source。 |
+| 本人态失败/权限响应 | `mpRequest` 与 adapter mapper 继续把 401/403/过期转安全中文。 | 页面不直接判断 `401/403/statusCode`，不展示 raw backend、权限码、RBAC、dataScope 或 error stack。 | 真实登录失效后的产品化重新进入流程。 |
+| 认证材料 upload/view | 上传准备/dev upload 与受控 material view 仍在 adapter/API seam；`fileUrl` 仅作为当前 submit 临时兼容输入，UI 只展示安全摘要。 | upload token、signedUrl、objectKey、bucket、internalPath、OSS secret、auditLog、diagnostics 不进页面文案或业务 mapper；dev upload/fallback 不显示生产上传成功。 | 真实材料 provider、真实 upload token/material session。 |
+| 材料查看/投递材料引用 | 材料查看只走 adapter 生成的受控 request，失败展示安全中文；投递侧不消费 provider storage 坐标。 | provider/OSS/audit-log 完成态不得写成小程序生产闭环；小程序不消费平台/企业 RBAC、dataScope、availableActions、disabledReason。 | API audit-log、跨端材料审计闭环。 |
+
+### 3. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-request-boundary.ts`
+   - 补真实微信登录 production readiness delta guard，确保当前 dev header session seam 与 mp config 不实现、不声明真实微信登录完成。
+   - 补 adapter/request seam guard，避免 dev header/fallback 被页面或业务 mapper 写成生产登录完成。
+2. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 补材料安全摘要 guard，确保 public material summary 只含 materialId、fileName、fileSize、uploadedAt 等安全字段。
+   - 补材料 provider/OSS/audit-log completion guard，避免 view/upload/API adapter 泄露 upload token、signedUrl、objectKey、bucket、internalPath、auditLog、diagnostics 或真实 provider 完成口径。
+3. `apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 补 coverage 断言，确保本轮登录/material production readiness delta guard 纳入全量 miniapp source guard。
+4. `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+   - 更新本轮 delta matrix、验证占位、预览目录占位和剩余硬缺口。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-06 17:04:49 CST`。
+
+### 5. 风险与下一步
+
+1. 本轮只做 source guard/docs，不接真实微信登录、不接真实 OSS 密钥、不改 API/shared-kernel/平台/企业。
+2. 小程序仍只消费本人态普通业务响应，不承担平台/企业 RBAC、dataScope、availableActions、disabledReason 或 audit-log diagnostics 展示。
+3. 剩余硬缺口：真实微信登录 provider、真实材料 provider、真实 upload token/material session、API audit-log。
 
 ## 小程序 material/session runtime smoke pack
 
