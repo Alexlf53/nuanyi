@@ -44,6 +44,8 @@ assert.match(guardSource, /miniapp material UI must not expose upload provider s
 assert.match(guardSource, /miniapp session provider seam must not become a request client or RBAC policy consumer/, 'guards must keep the miniapp session provider seam from growing request or RBAC policy logic');
 assert.match(guardSource, /business mappers must not hold real WeChat login provider details or dev session request metadata/, 'guards must keep real WeChat login provider details out of business mappers');
 assert.match(guardSource, /business mappers must not treat material provider secrets or storage coordinates as candidate business state/, 'guards must keep material provider secrets and storage coordinates out of business mappers');
+assert.match(guardSource, /candidate session UX API seams must not expose login tokens, raw backend details, or permission codes/, 'guards must keep candidate session UX API seams safe');
+assert.match(guardSource, /miniapp business mappers must not model material audit evidence, upload sessions, or storage coordinates/, 'guards must keep material audit evidence and provider sessions out of business mappers');
 assert.match(guardSource, /miniapp user-facing copy must not present dev seams, fallback, real login, or material provider readiness as production completion/, 'guards must prevent dev seams and provider readiness from being written as production completion copy');
 assert.match(guardSource, /upload flow seam must not own OSS secrets, storage coordinates, or production provider completion copy/, 'guards must keep OSS secrets and storage coordinates out of the upload flow seam');
 assert.match(guardSource, /material view provider seam must expose only safe summary fields and controlled request metadata/, 'guards must keep material view provider seam limited to safe summaries and controlled requests');
@@ -51,6 +53,8 @@ assert.match(guardSource, /certification page must not own material provider sec
 assert.match(guardSource, /material access unavailable branch must use safe candidate-facing Chinese copy/, 'guards must keep material access unavailable copy safe');
 assert.match(guardSource, /material view download failure must stay as safe Chinese unavailable copy/, 'guards must keep material view download failures safe');
 assert.match(guardSource, /certification pages and material display surfaces must not expose upload tokens, OSS secrets, authorization details, or provider\/audit production completion copy/, 'guards must prevent material provider or audit readiness from becoming production completion copy');
+assert.match(guardSource, /material view model seam must not expose audit-log evidence or platform actor diagnostics/, 'guards must keep audit evidence and platform actors out of material view models');
+assert.match(guardSource, /certification page must not own material audit evidence, provider sessions, or storage coordinates/, 'guards must keep material audit evidence and provider sessions out of certification pages');
 assert.match(guardSource, /pending_assignment/, 'guards must keep platform lead pool state checks');
 assert.match(guardSource, /no_show/, 'guards must keep no-show state checks');
 assert.match(guardSource, /爽约/, 'guards must keep no-show Chinese wording checks');

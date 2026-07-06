@@ -173,6 +173,7 @@ assert.match(disabilityCertificationUploadAdapterSource, /uploadPendingAvailabil
 assert.match(disabilityCertificationUploadAdapterSource, /hasSubmittableDisabilityCertificationMaterials[\s\S]*data\?\.materials[\s\S]*hasVisibleMaterialIdentity/, 'upload seam must require prepared submit material metadata before submission is allowed');
 assert.match(disabilityCertificationMaterialViewSource, /mapSyncedMaterialToCertificateMaterialView[\s\S]*fileName[\s\S]*fileSize[\s\S]*uploadedAt/, 'upload seam must expose only candidate-visible material summary fields');
 assert.doesNotMatch(disabilityCertificationMaterialViewSource, /fileUrl|uploadToken|signedUrl|objectKey|bucket|internalPath|storageRef|OSS secret|ossSecret|accessKey|accessSecret|secretKey|authorization|bearer/i, 'material view provider seam must expose only safe summary fields and controlled request metadata');
+assert.doesNotMatch(disabilityCertificationMaterialViewSource, /auditLog|audit-log|auditEvidence|diagnostics|reviewLog|operatorId|actorId/i, 'material view model seam must not expose audit-log evidence or platform actor diagnostics');
 {
   const sampleMaterialViews = mapSyncedMaterialToCertificateMaterialView([
     { id: 'certificate-number', label: '残疾证号', description: '用于平台核验证件信息，真实提交前会按规则脱敏展示。' },
@@ -213,6 +214,7 @@ assert.match(disabilityCertificationAdapterSource, /createMaterialAccessRequest[
 assert.match(disabilityCertificationAdapterSource, /type: ['"]toast['"][\s\S]*材料查看暂不可用/, 'material access unavailable branch must use safe candidate-facing Chinese copy');
 assert.match(disabilityCertificationPageSource, /uni\.downloadFile\(\{[\s\S]*url: feedback\.request\.url[\s\S]*header: feedback\.request\.header/, 'certification page must use adapter-provided material access request including header');
 assert.match(disabilityCertificationPageSource, /fail:\s*\(\)\s*=>[\s\S]*材料查看暂不可用/, 'material view download failure must stay as safe Chinese unavailable copy');
+assert.doesNotMatch(disabilityCertificationPageSource, /auditLog|audit-log|auditEvidence|diagnostics|uploadToken|signedUrl|objectKey|bucket|internalPath|materialSession|uploadSession/i, 'certification page must not own material audit evidence, provider sessions, or storage coordinates');
 assert.doesNotMatch(disabilityCertificationPageSource, /x-miniapp-session-user-id|MP_MINIAPP_SESSION_USER_ID|miniappSessionUserId/, 'certification page must not own material access session header details');
 assert.doesNotMatch(disabilityCertificationPageSource, /uploadToken|signedUrl|objectKey|bucket|internalPath|storageRef|OSS secret|ossSecret|accessKey|accessSecret|secretKey|生产上传成功|真实材料服务已接入/i, 'certification page must not own material provider secrets, storage fields, or production provider completion copy');
 assert.doesNotMatch(certificationReadinessDisplaySources, /uploadToken|upload token|OSS|ossSecret|accessKey|accessSecret|secretKey|authorization|bearer|上传令牌|上传密钥|材料访问已生产闭环|材料审计已完成|audit-log 已接入/, 'certification pages and material display surfaces must not expose upload tokens, OSS secrets, authorization details, or provider/audit production completion copy');

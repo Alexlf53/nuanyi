@@ -136,6 +136,13 @@ const businessMapperSource = [
   profileAdapterSource,
   disabilityCertificationMapperSource,
 ].join('\n');
+const candidateSessionUxSource = [
+  readSource('src/adapters/miniapp-job-api.ts'),
+  resumeApiSource,
+  applicationApiSource,
+  interviewApiSource,
+  certificationApiSource,
+].join('\n');
 const mvpRuntimeBoundarySource = [
   pageComponentSource,
   businessMapperSource,
@@ -193,6 +200,7 @@ assert.match(resumeApiSource, /fetchMiniappCurrentResume[\s\S]*header: createMin
 assert.match(applicationApiSource, /precheckMiniappApplication[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*createMiniappApplication[\s\S]*header: createMiniappSessionHeader\(\)/, 'application precheck and create must carry miniapp session context through the adapter seam');
 assert.match(interviewApiSource, /fetchMiniappInterviews[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*fetchMiniappInterviewDetail[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*submitMiniappInterviewAction[\s\S]*header: createMiniappSessionHeader\(\)/, 'interview read and action requests must carry miniapp session context through the adapter seam');
 assert.match(certificationApiSource, /fetchMiniappDisabilityCertification[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*submitMiniappDisabilityCertification[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*prepareMiniappDisabilityCertificationUpload[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*uploadPreparedDisabilityCertificationMaterial[\s\S]*\.\.\.createMiniappSessionHeader\(\)/, 'disability certification current, submit, upload preparation, and dev upload must carry miniapp session context through the adapter seam');
+assert.doesNotMatch(candidateSessionUxSource, /token|openId|unionId|sessionKey|loginCode|authCode|jsCode|raw backend|error stack|permissionCode/i, 'candidate session UX API seams must not expose login tokens, raw backend details, or permission codes');
 assert.match(materialUploadAdapterSource, /getMiniappSessionContext[\s\S]*createMiniappMaterialAccessRequest[\s\S]*miniappSessionUserId: session\.userId/, 'safe material access request must derive session context inside the adapter seam');
 assert.match(materialViewSource, /header:\s*\{[\s\S]*x-miniapp-session-user-id[\s\S]*miniappSessionUserId/, 'controlled material access route must include the miniapp session header');
 assert.doesNotMatch(pageComponentSource, /uni\.login|wx\.login|getUserProfile|getMiniappSessionContext|createMiniappSessionHeader|MINIAPP_SESSION_USER_ID_HEADER|MP_MINIAPP_SESSION_USER_ID|VITE_MP_SESSION_USER_ID|x-miniapp-session-user-id|sessionKey|openId|unionId|loginCode|authCode|jsCode/i, 'future real session provider swaps must not add login, header, or session provider details to pages and components');
@@ -207,6 +215,7 @@ assert.doesNotMatch(pageComponentSource, /scopedRead|reviewerScope|reviewerDataS
 assert.doesNotMatch(businessMapperSource, /scopedRead|reviewerScope|reviewerDataScope|availableActions|disabledReason/i, 'miniapp business adapters and mappers must not treat scoped RBAC fields as candidate business state');
 assert.doesNotMatch(pageComponentSource, /policySource|realPermissionSource|auditLog|audit-log|auditDiagnostics|blockerCounts|permissions|roles|dataScope|availableActions|disabledReason/i, 'miniapp pages and components must not consume platform RBAC policy source or audit-log diagnostics');
 assert.doesNotMatch(businessMapperSource, /policySource|realPermissionSource|auditLog|audit-log|auditDiagnostics|blockerCounts|permissions|roles|dataScope|availableActions|disabledReason/i, 'miniapp business mappers must not consume platform RBAC policy source or audit-log diagnostics');
+assert.doesNotMatch(businessMapperSource, /auditEvidence|auditLog|audit-log|diagnostics|materialSession|uploadSession|signedUrl|objectKey|bucket|internalPath|uploadToken/i, 'miniapp business mappers must not model material audit evidence, upload sessions, or storage coordinates');
 assert.match(sessionAdapterConsumerSource, /createMiniappSessionHeader[\s\S]*createMiniappSessionHeader[\s\S]*createMiniappSessionHeader[\s\S]*getMiniappSessionContext/, 'resume, application, interview, disability certification, and material view adapters must keep consuming session context through adapter seams');
 assert.doesNotMatch(displaySources, /\/api\/v1|uni\.request|x-miniapp-session-user-id|MP_MINIAPP_SESSION_USER_ID|createMiniappSessionHeader|getMiniappSessionContext|miniappSessionUserId|\buserId\b|raw backend/i, 'miniapp pages must not own API paths, session/header constants, backend wording, or raw user identifiers');
 assert.match(certificationPageSource, /uni\.downloadFile\(\{[\s\S]*url: feedback\.request\.url[\s\S]*header: feedback\.request\.header/, 'material view page may only forward the adapter-provided controlled request to downloadFile');
