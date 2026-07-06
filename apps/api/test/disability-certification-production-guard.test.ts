@@ -38,6 +38,9 @@ function runSourceBoundaryGuard() {
   const domainServiceSource = readWorkspaceFile(
     'apps/api/src/modules/domain/disability-certification/disability-certification.domain-service.ts',
   );
+  const repositorySource = readWorkspaceFile(
+    'apps/api/src/modules/domain/disability-certification/disability-certification.repository.ts',
+  );
   const materialAccessSource = readWorkspaceFile(
     'apps/api/src/modules/foundation/files/material-access.ts',
   );
@@ -214,6 +217,25 @@ function runSourceBoundaryGuard() {
       adminApplicationServiceSource.includes("'admin.disabilityCertification.review'"),
     true,
     'Admin disability certification review should use the RBAC route permission registry seam',
+  );
+  for (const routeKey of [
+    'admin.disabilityCertification.tasks.list',
+    'admin.disabilityCertification.tasks.detail',
+    'admin.disabilityCertification.logs',
+    'admin.disabilityCertification.statusHistory',
+  ]) {
+    assert.equal(
+      adminApplicationServiceSource.includes(`'${routeKey}'`),
+      true,
+      `Admin disability certification read candidate ${routeKey} should have concrete route permission wiring`,
+    );
+  }
+  assert.equal(
+    domainServiceSource.includes('getByIdForReviewer') &&
+      repositorySource.includes('reviewerAccountId') &&
+      prismaRepositorySource.includes('reviewerId'),
+    true,
+    'Admin disability certification read query should have reviewer scope and scoped repository query evidence',
   );
   assert.equal(
     adminApplicationServiceSource.includes('assertPermission(session, PlatformPermissionCode.AuditReview)'),

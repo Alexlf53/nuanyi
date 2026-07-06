@@ -21,6 +21,7 @@ export interface DisabilityCertificationRepositoryListQuery {
   submittedTo?: string;
   page?: number;
   pageSize?: number;
+  reviewerAccountId?: string;
 }
 
 export interface DisabilityCertificationRepositoryListResult {
@@ -80,7 +81,8 @@ export class DisabilityCertificationRepository implements DisabilityCertificatio
       .filter((task) => !query.disabilityType || task.disabilityType === query.disabilityType)
       .filter((task) => !query.disabilityLevel || task.disabilityLevel === query.disabilityLevel)
       .filter((task) => !query.submittedFrom || task.submittedAt >= query.submittedFrom)
-      .filter((task) => !query.submittedTo || task.submittedAt <= query.submittedTo);
+      .filter((task) => !query.submittedTo || task.submittedAt <= query.submittedTo)
+      .filter((task) => !query.reviewerAccountId || isVisibleToReviewer(task, query.reviewerAccountId));
     const statusItems = baseItems.filter((task) => !query.status || task.status === query.status);
     const page = query.page ?? 1;
     const pageSize = (query.pageSize ?? statusItems.length) || 1;
@@ -358,6 +360,10 @@ function matchesKeyword(task: DisabilityCertificationAuditTask, keyword: string)
   ]
     .filter((value): value is string => Boolean(value))
     .some((value) => value.includes(keyword));
+}
+
+function isVisibleToReviewer(task: DisabilityCertificationAuditTask, reviewerAccountId: string): boolean {
+  return task.reviewerId === null || task.reviewerId === reviewerAccountId;
 }
 
 function countByStatus(tasks: DisabilityCertificationAuditTask[]): DisabilityCertificationRepositoryListResult['statusCounts'] {

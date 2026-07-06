@@ -428,13 +428,14 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     },
     satisfiedEvidenceCounts: {
       routePermissionRegistry: 1,
+      routePermissionWiring: 1,
+      reviewerDataScope: 1,
+      scopedReadQuery: 1,
       structuredErrorShape: 1,
       materialPolicyBoundary: 1,
     },
     blockerCounts: {
       realSessionSource: 1,
-      reviewerDataScope: 1,
-      scopedReadQuery: 1,
     },
     productionReady: false,
   });

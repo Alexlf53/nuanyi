@@ -111,7 +111,7 @@ async function runMiniappAdminAcceptanceFlow() {
     disabilityLevel: '二级',
     page: 1,
     pageSize: 20,
-  });
+  }, { accountId: 'admin-acceptance-1' });
   assert.equal(pendingList.items.some((item) => item.userId === 'user-acceptance-1'), true);
   assert.equal(pendingList.statusCounts[AuditStatus.PlatformPending] >= 1, true);
   assert.equal(pendingList.statusCounts.total >= 1, true);
@@ -119,7 +119,7 @@ async function runMiniappAdminAcceptanceFlow() {
   const auditTaskId = submitted.certification.auditTaskId;
   assert.ok(auditTaskId);
 
-  const detail = await admin.get(auditTaskId);
+  const detail = await admin.get(auditTaskId, { accountId: 'admin-acceptance-1' });
   assert.equal(detail.materials.length, 1);
   assertPublicMaterialMetadata(detail.materials[0]);
   assert.equal(detail.statusHistory[0]?.toStatus, AuditStatus.PlatformPending);
@@ -138,7 +138,7 @@ async function runMiniappAdminAcceptanceFlow() {
   assert.equal(current.statusHistory.at(-1)?.action, 'approve');
   assertAscendingCreatedAt(current.statusHistory);
 
-  const logs = await admin.getLogs(auditTaskId, { page: 1, pageSize: 10 });
+  const logs = await admin.getLogs(auditTaskId, { page: 1, pageSize: 10 }, { accountId: 'admin-acceptance-1' });
   assertAscendingCreatedAt(logs.logs);
   assert.equal(logs.logs.at(-1)?.action, 'approve');
   assert.equal(logs.logs.at(-1)?.actorId, 'admin-acceptance-1');

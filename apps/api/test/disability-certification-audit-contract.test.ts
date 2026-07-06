@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
-import { AuditStatus, AuditType } from '@nuanyi/shared-kernel';
+import { AuditStatus, AuditType, PlatformRoleCode } from '@nuanyi/shared-kernel';
 import { AdminDisabilityCertificationApplicationService } from '../src/modules/apps/admin/disability-certifications/disability-certification.application-service';
 import { AdminDisabilityCertificationController } from '../src/modules/apps/admin/disability-certifications/disability-certification.controller';
 import { DisabilityCertificationDomainService } from '../src/modules/domain/disability-certification/disability-certification.domain-service';
@@ -13,6 +13,8 @@ function createService() {
     new AdminSessionService(),
   );
 }
+
+const DEFAULT_ADMIN_SCOPE = { accountId: 'admin-demo-1' };
 
 function assertNoMaterialUrlLeak(value: unknown) {
   const text = JSON.stringify(value);
@@ -34,7 +36,7 @@ function assertPublicMaterialMetadata(material: unknown) {
 
 async function runSharedDtoShapeContract() {
   const service = createService();
-  const list = await service.list({ status: AuditStatus.PlatformPending, page: 1, pageSize: 20 });
+  const list = await service.list({ status: AuditStatus.PlatformPending, page: 1, pageSize: 20 }, DEFAULT_ADMIN_SCOPE);
 
   assert.equal(list.items.length, 1);
   assert.equal(list.statusCounts.total, 2);
@@ -48,7 +50,7 @@ async function runSharedDtoShapeContract() {
   assert.equal(list.items[0]?.certificateNumberMasked, '3301********1234');
   assert.equal(list.items[0]?.materialCount, 1);
 
-  const detail = await service.get('disability-certification-audit-1');
+  const detail = await service.get('disability-certification-audit-1', DEFAULT_ADMIN_SCOPE);
   assert.equal(detail.materials.length, 1);
   assertPublicMaterialMetadata(detail.materials[0]);
   assert.equal(detail.statusHistory[0]?.toStatus, AuditStatus.PlatformPending);
@@ -66,7 +68,7 @@ async function runFilteringAndStatusCountsContract() {
     disabilityType: '听力残疾',
     page: 1,
     pageSize: 20,
-  });
+  }, DEFAULT_ADMIN_SCOPE);
   assert.equal(typeFiltered.items.length, 1);
   assert.equal(typeFiltered.items[0]?.disabilityType, '听力残疾');
   assert.equal(typeFiltered.statusCounts.total, 1);
@@ -76,7 +78,7 @@ async function runFilteringAndStatusCountsContract() {
     disabilityLevel: '三级',
     page: 1,
     pageSize: 20,
-  });
+  }, DEFAULT_ADMIN_SCOPE);
   assert.equal(levelFiltered.items.length, 1);
   assert.equal(levelFiltered.items[0]?.disabilityLevel, '三级');
 
@@ -85,7 +87,7 @@ async function runFilteringAndStatusCountsContract() {
     disabilityType: '听力残疾',
     page: 1,
     pageSize: 20,
-  });
+  }, DEFAULT_ADMIN_SCOPE);
   assert.equal(pendingByType.items.length, 0);
   assert.equal(pendingByType.statusCounts.total, 1);
   assert.equal(pendingByType.statusCounts[AuditStatus.Approved], 1);
@@ -96,7 +98,7 @@ async function runFilteringAndStatusCountsContract() {
     '3301********1234',
     'disability-certification-audit-1',
   ]) {
-    const keywordResult = await service.list({ keyword, page: 1, pageSize: 20 });
+    const keywordResult = await service.list({ keyword, page: 1, pageSize: 20 }, DEFAULT_ADMIN_SCOPE);
     assert.equal(keywordResult.items.length, 1, `keyword ${keyword} should match one task`);
     assert.equal(keywordResult.statusCounts.total, 1, `keyword ${keyword} count should use base filters`);
   }
@@ -106,12 +108,12 @@ async function runFilteringAndStatusCountsContract() {
     status: AuditStatus.Approved,
     page: 1,
     pageSize: 20,
-  });
+  }, DEFAULT_ADMIN_SCOPE);
   assert.equal(approvedTabForPendingKeyword.items.length, 0);
   assert.equal(approvedTabForPendingKeyword.statusCounts.total, 1);
   assert.equal(approvedTabForPendingKeyword.statusCounts[AuditStatus.PlatformPending], 1);
 
-  const emptyKeyword = await service.list({ keyword: '不存在的残疾证审核', page: 1, pageSize: 20 });
+  const emptyKeyword = await service.list({ keyword: '不存在的残疾证审核', page: 1, pageSize: 20 }, DEFAULT_ADMIN_SCOPE);
   assert.equal(emptyKeyword.items.length, 0);
   assert.equal(emptyKeyword.pagination.totalItems, 0);
   assert.equal(emptyKeyword.statusCounts.total, 0);
@@ -120,9 +122,9 @@ async function runFilteringAndStatusCountsContract() {
 async function runPaginationBoundaryContract() {
   const service = createService();
 
-  const firstPage = await service.list({ page: 1, pageSize: 1 });
-  const secondPage = await service.list({ page: 2, pageSize: 1 });
-  const emptyPage = await service.list({ page: 3, pageSize: 1 });
+  const firstPage = await service.list({ page: 1, pageSize: 1 }, DEFAULT_ADMIN_SCOPE);
+  const secondPage = await service.list({ page: 2, pageSize: 1 }, DEFAULT_ADMIN_SCOPE);
+  const emptyPage = await service.list({ page: 3, pageSize: 1 }, DEFAULT_ADMIN_SCOPE);
 
   assert.equal(firstPage.items.length, 1);
   assert.equal(secondPage.items.length, 1);
@@ -135,11 +137,14 @@ async function runPaginationBoundaryContract() {
     totalPages: 2,
   });
 
-  await assert.rejects(() => service.list({ page: 0, pageSize: 20 }), BadRequestException);
-  await assert.rejects(() => service.list({ page: 'abc' as unknown as number, pageSize: 20 }), BadRequestException);
-  await assert.rejects(() => service.list({ page: 1.5, pageSize: 20 }), BadRequestException);
-  await assert.rejects(() => service.list({ page: 1, pageSize: 0 }), BadRequestException);
-  await assert.rejects(() => service.list({ page: 1, pageSize: 101 }), BadRequestException);
+  await assert.rejects(() => service.list({ page: 0, pageSize: 20 }, DEFAULT_ADMIN_SCOPE), BadRequestException);
+  await assert.rejects(
+    () => service.list({ page: 'abc' as unknown as number, pageSize: 20 }, DEFAULT_ADMIN_SCOPE),
+    BadRequestException,
+  );
+  await assert.rejects(() => service.list({ page: 1.5, pageSize: 20 }, DEFAULT_ADMIN_SCOPE), BadRequestException);
+  await assert.rejects(() => service.list({ page: 1, pageSize: 0 }, DEFAULT_ADMIN_SCOPE), BadRequestException);
+  await assert.rejects(() => service.list({ page: 1, pageSize: 101 }, DEFAULT_ADMIN_SCOPE), BadRequestException);
 }
 
 async function runReviewActionContract() {
@@ -156,7 +161,11 @@ async function runReviewActionContract() {
   const approveHistory = approved.auditTask.statusHistory.find((entry) => entry.toStatus === AuditStatus.Approved);
   assert.equal(approveHistory?.fromStatus, AuditStatus.PlatformPending);
 
-  const logs = await service.getLogs('disability-certification-audit-1', { page: 1, pageSize: 10 });
+  const logs = await service.getLogs(
+    'disability-certification-audit-1',
+    { page: 1, pageSize: 10 },
+    { accountId: 'admin-auditor-1' },
+  );
   assert.equal(logs.auditTaskId, 'disability-certification-audit-1');
   assert.equal(logs.applicant.mobileMasked, '138****5678');
   assert.equal(logs.logs.some((entry) => entry.operation === '平台审核通过'), true);
@@ -194,8 +203,27 @@ async function runRejectActionContract() {
 async function runErrorMappingContract() {
   const service = createService();
 
-  await assert.rejects(() => service.list({ status: 'third_party_pending' }), BadRequestException);
-  await assert.rejects(() => service.get('missing-audit-task'), NotFoundException);
+  await assert.rejects(() => service.list({ status: 'third_party_pending' }, DEFAULT_ADMIN_SCOPE), BadRequestException);
+  await assert.rejects(() => service.get('missing-audit-task', DEFAULT_ADMIN_SCOPE), NotFoundException);
+  await assert.rejects(
+    () => service.list({ page: 1, pageSize: 20 }, {
+      accountId: 'admin-low-permission',
+      roleCode: PlatformRoleCode.ServiceStaff,
+    }),
+    (error) => {
+      assert.equal(error instanceof ForbiddenException, true);
+      assert.deepEqual((error as ForbiddenException).getResponse(), {
+        success: false,
+        error: {
+          code: 'AUTH_PERMISSION_DENIED',
+          message: '没有操作权限',
+        },
+      });
+      assertNoMaterialUrlLeak((error as ForbiddenException).getResponse());
+
+      return true;
+    },
+  );
   await assert.rejects(
     () => service.review('disability-certification-audit-1', { accountId: 'admin-auditor-3' }, { result: 'rejected' }),
     BadRequestException,
@@ -229,20 +257,28 @@ async function runErrorMappingContract() {
       return true;
     },
   );
+  await assert.rejects(
+    () => service.get('disability-certification-audit-2', { accountId: 'admin-other-reviewer' }),
+    NotFoundException,
+  );
 }
 
 async function runControllerContract() {
   const controller = new AdminDisabilityCertificationController(createService());
 
-  const listResponse = await controller.list({ keyword: '林小暖', page: 1, pageSize: 10 });
+  const listResponse = await controller.list({ keyword: '林小暖', page: 1, pageSize: 10 }, 'admin-auditor-1', undefined);
   assert.equal(listResponse.success, true);
   assert.equal(listResponse.data.items.length, 1);
   assert.equal(listResponse.data.statusCounts.total, 1);
 
-  const detailResponse = await controller.get('disability-certification-audit-1');
+  const detailResponse = await controller.get('disability-certification-audit-1', 'admin-auditor-1', undefined);
   assert.equal(detailResponse.data.auditTaskId, 'disability-certification-audit-1');
 
-  const historyResponse = await controller.getStatusHistory('disability-certification-audit-1');
+  const historyResponse = await controller.getStatusHistory(
+    'disability-certification-audit-1',
+    'admin-auditor-1',
+    undefined,
+  );
   assert.equal(historyResponse.data.length, 1);
 
   const reviewResponse = await controller.review(
@@ -252,7 +288,12 @@ async function runControllerContract() {
   );
   assert.equal(reviewResponse.data.auditTask.status, AuditStatus.Approved);
 
-  const logsResponse = await controller.getLogs('disability-certification-audit-1', { page: '1', pageSize: '10' });
+  const logsResponse = await controller.getLogs(
+    'disability-certification-audit-1',
+    { page: '1', pageSize: '10' },
+    'admin-controller-1',
+    undefined,
+  );
   assert.equal(logsResponse.data.logs.some((entry) => entry.operation === '平台审核通过'), true);
 }
 

@@ -279,6 +279,11 @@ function createDisabilityCertificationPrismaWhere(
       ...(query.submittedTo ? { lte: new Date(query.submittedTo) } : {}),
     };
   }
+  if (query.reviewerAccountId) {
+    where.reviewerId = {
+      in: [query.reviewerAccountId, null],
+    };
+  }
 
   return where;
 }
