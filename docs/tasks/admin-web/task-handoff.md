@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | RBAC runtime gap 安全文案与 diagnostics guard |
 | 当前任务 | ADMIN-RBAC-RUNTIME-GAP-COPY-GUARD-01 |
-| 任务状态 | 已完成 guard/docs，待验证与提交 |
+| 任务状态 | 已提交 `cf696a2`，worktree clean，等待老梁合入 main |
 | 当前风险 | 正式 RBAC/data scope 仍等待 API/session 返回稳定业务字段；平台端不展示 runtime gap/diagnostics 工程词，不根据 diagnostics 控制按钮 |
 
 ## ADMIN-RBAC-RUNTIME-GAP-COPY-GUARD-01
@@ -80,7 +80,7 @@ git diff --check
 2. 后续如 API 返回 degraded/403，平台端只能通过安全中文 helper 展示，不得暴露 runtime gap 或 diagnostics 原文。
 3. 正式接 RBAC 时，按钮可用性只能通过 facade/policy/adapter/view model 消费，不在页面 TSX 散写。
 
-Git 状态：本轮改动已验证，待提交，不 push。
+Git 状态：分支 clean，已提交 `cf696a2`，不 push，等待合入主线。
 
 ## ADMIN-RBAC-DIAGNOSTICS-SAFE-CONSUMPTION-01
 
