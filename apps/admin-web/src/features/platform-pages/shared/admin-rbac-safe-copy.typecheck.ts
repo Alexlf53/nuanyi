@@ -47,6 +47,15 @@ const rawErrorToastTokens = [
 
 const pageRbacInternalTokens = [
   'AUTH_PERMISSION_DENIED',
+  'diagnostics',
+  'runtimeEnforced',
+  'runtimeEnforcedCounts',
+  'gapMatrix',
+  'productionReady',
+  '权限未配置',
+  'raw backend',
+  'rawBackendError',
+  'rawError',
   'platform:',
   'permissionCode',
   'PermissionCode',

@@ -11,10 +11,10 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f1ce4-b308-79d0-93c1-93fc57844c6b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | RBAC/session diagnostics 安全消费 guard |
-| 当前任务 | `ADMIN-RBAC-DIAGNOSTICS-SAFE-CONSUMPTION-01` |
-| 已接 readiness | settings、审核中心、线索池页面禁止直接消费 diagnostics/session 权限全集、角色、data scope 或 raw backend error |
-| 待回收 | 正式 RBAC 仍等待 API/session 返回稳定业务字段；平台端只能在 facade/policy/adapter/view model 层接，不在页面散写 |
+| 当前主线 | RBAC runtime gap 安全文案与 diagnostics guard |
+| 当前任务 | `ADMIN-RBAC-RUNTIME-GAP-COPY-GUARD-01` |
+| 已接 readiness | 审核中心、线索池、settings/logs/configs 页面禁止展示 runtime gap/diagnostics 工程词或直接消费诊断字段 |
+| 待回收 | 正式 RBAC/data scope 仍等待 API/session 返回稳定业务字段；平台端只能在 adapter/view model 层接，不在页面散写 |
 
 ## 2. 硬规则
 
@@ -41,11 +41,11 @@
 
 ## 5. 当前风险 / 待办
 
-1. 页面 TSX 禁止直接消费 `diagnostics.permissions/roles/dataScope/internalRoleMap`、`session.permissions/roles/dataScope` 或 raw backend error。
-2. Settings 角色/日志/配置页可保留业务文案和 mock 骨架，但不能把 diagnostics 当按钮可用性来源。
-3. 审核中心和线索池继续走 facade/policy/helper；权限枚举只允许 facade/policy/guard 层出现。
-4. 后端 RBAC/data scope 未完成前，页面 TSX 不直接消费 `availableActions/disabledReason`，未来只能在 adapter/view model 层接。
-5. 正式接 RBAC 前仍需 API/session 提供稳定业务字段、结构化权限结果、data scope 和安全中文错误文案。
+1. 页面 TSX 禁止出现 `权限未配置`、`diagnostics`、`runtimeEnforced`、`productionReady`、`gapMatrix` 等工程词。
+2. 页面 TSX 禁止直接消费 `diagnostics.runtimeEnforcedCounts/gapMatrix/productionReady/permissions/roles/dataScope/internalRoleMap`。
+3. Settings 角色/日志/配置页可保留业务文案和 mock 骨架，但不能把 diagnostics 当按钮可用性来源。
+4. 审核中心和线索池继续走 facade/policy/helper；权限枚举只允许 facade/policy/guard 层出现。
+5. 正式接 RBAC/data scope 前仍需 API/session 提供稳定业务字段、结构化权限结果和安全中文错误文案。
 
 ## 6. 恢复阅读顺序
 
