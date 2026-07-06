@@ -61,13 +61,24 @@ async function runApplicationPrismaWriteUowContract() {
       create: async (args: Record<string, unknown>) => {
         operations.push({ delegate: 'applicationLead.create', args });
       },
+      update: async (args: Record<string, unknown>) => {
+        operations.push({ delegate: 'applicationLead.update', args });
+      },
       updateMany: async (args: Record<string, unknown>) => {
         operations.push({ delegate: 'applicationLead.updateMany', args });
+      },
+    },
+    applicationLeadFollowRecord: {
+      create: async (args: Record<string, unknown>) => {
+        operations.push({ delegate: 'applicationLeadFollowRecord.create', args });
       },
     },
     interview: {
       create: async (args: Record<string, unknown>) => {
         operations.push({ delegate: 'interview.create', args });
+      },
+      update: async (args: Record<string, unknown>) => {
+        operations.push({ delegate: 'interview.update', args });
       },
     },
     interviewStatusHistory: {
@@ -166,8 +177,76 @@ async function runApplicationPrismaWriteUowContract() {
   assert.equal(createResumeLeadWriteRepositoryProvider(prisma) instanceof ResumeLeadPrismaWriteRepository, true);
   assert.equal(createResumeLeadWriteRepositoryProviderFromUnknown(prisma) instanceof ResumeLeadPrismaWriteRepository, true);
   assert.equal(createResumeLeadWriteRepositoryProviderFromUnknown({}), null);
+  assert.equal(createResumeLeadWriteRepositoryProviderFromUnknown({
+    ...prisma,
+    applicationLeadFollowRecord: undefined,
+  }), null);
   assert.equal(createResumeLeadWriteRepositoryProvider(undefined), null);
   assert.equal(typeof RESUME_LEAD_PRISMA_WRITE_REPOSITORY, 'symbol');
+
+  operations.length = 0;
+  transactionCalls.length = 0;
+  const interviewTransition = await inviteDomain.transitionInterview(
+    enterpriseScope,
+    invited.interview.interviewId,
+    { status: InterviewStatus.Accepted, remark: '候选人接受面试' },
+  );
+  await repository.updateInterviewStatus({ interview: interviewTransition });
+  assert.deepEqual(transactionCalls, ['begin', 'commit']);
+  assert.deepEqual(
+    operations.map((operation) => operation.delegate),
+    ['interview.update', 'interviewStatusHistory.create'],
+  );
+  assert.deepEqual((operations[0]?.args.where as Record<string, unknown>).id, interviewTransition.interviewId);
+  assert.deepEqual((operations[0]?.args.data as Record<string, unknown>).status, InterviewStatus.Accepted);
+  assert.deepEqual((operations[1]?.args.data as Record<string, unknown>).interviewId, interviewTransition.interviewId);
+  assert.deepEqual((operations[1]?.args.data as Record<string, unknown>).toStatus, InterviewStatus.Accepted);
+
+  const leadDomain = createDomain();
+  const assigned = await leadDomain.assignAdminLead(
+    { accountId: 'admin-demo-1' },
+    'lead-demo-1',
+    { assignedTo: 'service-staff-1' },
+  );
+  operations.length = 0;
+  transactionCalls.length = 0;
+  await repository.updateAdminLead({ lead: assigned.lead });
+  assert.deepEqual(transactionCalls, ['begin', 'commit']);
+  assert.deepEqual(operations.map((operation) => operation.delegate), ['applicationLead.update']);
+  assert.deepEqual((operations[0]?.args.where as Record<string, unknown>).id, assigned.lead.leadId);
+  assert.deepEqual((operations[0]?.args.data as Record<string, unknown>).leadStatus, DeliveryLeadStatus.PendingFollow);
+  assert.deepEqual((operations[0]?.args.data as Record<string, unknown>).assignedStaffId, 'service-staff-1');
+
+  const followed = await leadDomain.followAdminLead(
+    { accountId: 'admin-demo-1' },
+    'lead-demo-1',
+    { contactTarget: 'candidate', note: '已电话沟通', demandTags: ['稳定就业'] },
+  );
+  const latestFollowRecord = followed.lead.followRecords.at(-1);
+  operations.length = 0;
+  transactionCalls.length = 0;
+  await repository.updateAdminLead({ lead: followed.lead, followRecord: latestFollowRecord });
+  assert.deepEqual(transactionCalls, ['begin', 'commit']);
+  assert.deepEqual(
+    operations.map((operation) => operation.delegate),
+    ['applicationLead.update', 'applicationLeadFollowRecord.create'],
+  );
+  assert.deepEqual((operations[0]?.args.data as Record<string, unknown>).leadStatus, DeliveryLeadStatus.Following);
+  assert.deepEqual((operations[1]?.args.data as Record<string, unknown>).leadId, followed.lead.leadId);
+  assert.deepEqual((operations[1]?.args.data as Record<string, unknown>).contactResult, 'follow_recorded');
+
+  const completed = await leadDomain.completeAdminLead(
+    { accountId: 'admin-demo-1' },
+    'lead-demo-1',
+    { completionReason: 'matched_success' },
+  );
+  operations.length = 0;
+  transactionCalls.length = 0;
+  await repository.updateAdminLead({ lead: completed.lead });
+  assert.deepEqual(transactionCalls, ['begin', 'commit']);
+  assert.deepEqual(operations.map((operation) => operation.delegate), ['applicationLead.update']);
+  assert.deepEqual((operations[0]?.args.data as Record<string, unknown>).leadStatus, DeliveryLeadStatus.Completed);
+  assert.deepEqual((operations[0]?.args.data as Record<string, unknown>).completionReason, 'matched_success');
 }
 
 function assertLeadStatusSyncOperation(
@@ -275,6 +354,124 @@ async function runApplicationPrismaWriteWiringContract() {
   assert.equal(inviteWriteRepository.calls.at(-1)?.interview?.status, InterviewStatus.PendingConfirmation);
   assert.equal(invited.interview.applicationId, suitable.applicationId);
   assert.equal(inviteWriteDomain.listEnterpriseInterviews(enterpriseScope, {}).pagination.totalItems, 0);
+
+  const interviewWriteRepository = new RecordingWriteRepository();
+  const interviewReadRepository = new RecordingReadRepository({
+    application: suitable,
+    interviewModel: {
+      interview: {
+        interviewId: 'interview-unused',
+        applicationId: suitable.applicationId,
+        status: InterviewStatus.PendingConfirmation,
+        statusHistory: [],
+        createdAt: suitable.updatedAt,
+        updatedAt: suitable.updatedAt,
+      },
+      application: suitable,
+    },
+    leadModel: { lead: createDomain().getAdminLead({ accountId: 'admin-demo-1' }, 'lead-demo-1').lead, application: suitable },
+  });
+  const interviewWriteDomain = new ResumeLeadDomainService(
+    new ResumeLeadRepository(),
+    interviewReadRepository,
+    interviewWriteRepository,
+  );
+  const interviewCreated = await interviewWriteDomain.inviteEnterpriseApplicationInterview(
+    enterpriseScope,
+    suitable.applicationId,
+    { interviewTime: '2026-07-04T10:00:00.000Z', interviewMethod: 'online' },
+  );
+  const accepted = await interviewWriteDomain.transitionInterview(
+    enterpriseScope,
+    interviewCreated.interview.interviewId,
+    { status: InterviewStatus.Accepted, remark: '候选人接受面试' },
+  );
+  assert.equal(interviewWriteRepository.calls.at(-1)?.action, 'updateInterviewStatus');
+  assert.equal(interviewWriteRepository.calls.at(-1)?.interview?.interviewId, accepted.interviewId);
+  assert.equal(interviewWriteRepository.calls.at(-1)?.interview?.status, InterviewStatus.Accepted);
+  assert.equal(interviewWriteDomain.listEnterpriseInterviews(enterpriseScope, {}).pagination.totalItems, 0);
+
+  const leadWriteRepository = new RecordingWriteRepository();
+  const leadWriteDomain = new ResumeLeadDomainService(new ResumeLeadRepository(), null, leadWriteRepository);
+  const leadAssigned = await leadWriteDomain.assignAdminLead(
+    { accountId: 'admin-demo-1' },
+    'lead-demo-1',
+    { assignedTo: 'service-staff-1' },
+  );
+  assert.equal(leadWriteRepository.calls.at(-1)?.action, 'updateAdminLead');
+  assert.equal(leadWriteRepository.calls.at(-1)?.lead?.leadStatus, DeliveryLeadStatus.PendingFollow);
+  assert.equal(leadAssigned.lead.leadStatus, DeliveryLeadStatus.PendingFollow);
+  assert.equal(
+    leadWriteDomain.getAdminLead({ accountId: 'admin-demo-1' }, 'lead-demo-1').lead.leadStatus,
+    DeliveryLeadStatus.PendingAssignment,
+  );
+
+  const followFixtureDomain = createDomain();
+  const followFixture = followFixtureDomain.getAdminLead({ accountId: 'admin-demo-1' }, 'lead-demo-2');
+  const leadFollowReadRepository = new RecordingReadRepository({
+    application: followFixture.application,
+    interviewModel: {
+      interview: {
+        interviewId: 'interview-unused',
+        applicationId: followFixture.application.applicationId,
+        status: InterviewStatus.PendingConfirmation,
+        statusHistory: [],
+        createdAt: followFixture.application.updatedAt,
+        updatedAt: followFixture.application.updatedAt,
+      },
+      application: followFixture.application,
+    },
+    leadModel: followFixture,
+  });
+  const leadFollowWriteRepository = new RecordingWriteRepository();
+  const leadFollowWriteDomain = new ResumeLeadDomainService(
+    new ResumeLeadRepository(),
+    leadFollowReadRepository,
+    leadFollowWriteRepository,
+  );
+  const leadFollowed = await leadFollowWriteDomain.followAdminLead(
+    { accountId: 'admin-demo-1' },
+    'lead-demo-2',
+    { contactTarget: 'candidate', note: '已电话沟通' },
+  );
+  assert.equal(leadFollowReadRepository.calls.at(-1), 'getAdminLeadReadModel:lead-demo-2');
+  assert.equal(leadFollowWriteRepository.calls.at(-1)?.action, 'updateAdminLead');
+  assert.equal(leadFollowWriteRepository.calls.at(-1)?.lead?.leadStatus, DeliveryLeadStatus.Following);
+  assert.equal(leadFollowWriteRepository.calls.at(-1)?.followRecord?.contactResult, 'follow_recorded');
+  assert.equal(leadFollowed.lead.followRecords.length, 1);
+
+  const failingWriteRepository = new RecordingWriteRepository();
+  failingWriteRepository.updateAdminLead = async () => {
+    throw new Error('write transaction failed');
+  };
+  const failingDomain = new ResumeLeadDomainService(new ResumeLeadRepository(), null, failingWriteRepository);
+  await assert.rejects(
+    () => failingDomain.assignAdminLead({ accountId: 'admin-demo-1' }, 'lead-demo-1', { assignedTo: 'service-staff-1' }),
+    /write transaction failed/,
+  );
+
+  const failingInterviewWriteRepository = new RecordingWriteRepository();
+  failingInterviewWriteRepository.updateInterviewStatus = async () => {
+    throw new Error('interview transaction failed');
+  };
+  const failingInterviewDomain = new ResumeLeadDomainService(
+    new ResumeLeadRepository(),
+    inviteReadRepository,
+    failingInterviewWriteRepository,
+  );
+  const failingInterviewCreated = await failingInterviewDomain.inviteEnterpriseApplicationInterview(
+    enterpriseScope,
+    suitable.applicationId,
+    { interviewTime: '2026-07-04T10:00:00.000Z', interviewMethod: 'online' },
+  );
+  await assert.rejects(
+    () => failingInterviewDomain.transitionInterview(
+      enterpriseScope,
+      failingInterviewCreated.interview.interviewId,
+      { status: InterviewStatus.Accepted },
+    ),
+    /interview transaction failed/,
+  );
 }
 
 export async function runResumeLeadPrismaWriteContract() {

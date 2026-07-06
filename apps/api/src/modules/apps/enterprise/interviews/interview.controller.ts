@@ -37,53 +37,53 @@ export class EnterpriseInterviewController {
   }
 
   @Post(':interviewId/actions/cancel')
-  cancel(
+  async cancel(
     @Param('interviewId') interviewId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
     @Body() body: InterviewActionRequestDto,
-  ): ApiResponseDto<InterviewActionResultDto> {
-    return ok(this.interviewService.cancel({ companyId, accountId }, interviewId, body));
+  ): Promise<ApiResponseDto<InterviewActionResultDto>> {
+    return ok(await this.interviewService.cancel({ companyId, accountId }, interviewId, body));
   }
 
   @Post(':interviewId/actions/mark-pending-interview')
-  markPendingInterview(
+  async markPendingInterview(
     @Param('interviewId') interviewId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
     @Body() body: InterviewActionRequestDto,
-  ): ApiResponseDto<InterviewActionResultDto> {
-    return ok(this.interviewService.markPendingInterview({ companyId, accountId }, interviewId, body));
+  ): Promise<ApiResponseDto<InterviewActionResultDto>> {
+    return ok(await this.interviewService.markPendingInterview({ companyId, accountId }, interviewId, body));
   }
 
   @Post(':interviewId/actions/complete')
-  complete(
+  async complete(
     @Param('interviewId') interviewId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
     @Body() body: InterviewActionRequestDto,
-  ): ApiResponseDto<InterviewActionResultDto> {
-    return ok(this.interviewService.complete({ companyId, accountId }, interviewId, body));
+  ): Promise<ApiResponseDto<InterviewActionResultDto>> {
+    return ok(await this.interviewService.complete({ companyId, accountId }, interviewId, body));
   }
 
   @Post(':interviewId/actions/mark-passed')
-  markPassed(
+  async markPassed(
     @Param('interviewId') interviewId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
     @Body() body: InterviewActionRequestDto,
-  ): ApiResponseDto<InterviewActionResultDto> {
-    return ok(this.interviewService.markPassed({ companyId, accountId }, interviewId, body));
+  ): Promise<ApiResponseDto<InterviewActionResultDto>> {
+    return ok(await this.interviewService.markPassed({ companyId, accountId }, interviewId, body));
   }
 
   @Post(':interviewId/actions/mark-not-passed')
-  markNotPassed(
+  async markNotPassed(
     @Param('interviewId') interviewId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
     @Body() body: InterviewActionRequestDto,
-  ): ApiResponseDto<InterviewActionResultDto> {
-    return ok(this.interviewService.markNotPassed({ companyId, accountId }, interviewId, body));
+  ): Promise<ApiResponseDto<InterviewActionResultDto>> {
+    return ok(await this.interviewService.markNotPassed({ companyId, accountId }, interviewId, body));
   }
 
   @Post(':interviewId/actions/reinvite')

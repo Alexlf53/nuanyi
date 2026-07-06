@@ -49,7 +49,12 @@ export class ResumeLeadDomainService {
       writeRepository,
       (scope) => this.getCurrentResume(scope),
     );
-    this.interviewService = new ResumeLeadInterviewDomainService(repository, readRepository, this.applicationService);
+    this.interviewService = new ResumeLeadInterviewDomainService(
+      repository,
+      readRepository,
+      writeRepository,
+      this.applicationService,
+    );
   }
 
   getCurrentResume(scope: CandidateScope): ResumeRecord {
@@ -141,7 +146,7 @@ export class ResumeLeadDomainService {
     scope: EnterpriseApplicationScope,
     interviewId: string,
     input: TransitionInterviewRequestDto,
-  ): ApplicationInterviewRecord {
+  ): Promise<ApplicationInterviewRecord> {
     return this.interviewService.transitionInterview(scope, interviewId, input);
   }
 
@@ -149,7 +154,7 @@ export class ResumeLeadDomainService {
     scope: CandidateScope,
     interviewId: string,
     input: TransitionInterviewRequestDto,
-  ): ApplicationInterviewRecord {
+  ): Promise<ApplicationInterviewRecord> {
     return this.interviewService.transitionCandidateInterview(scope, interviewId, input);
   }
 
@@ -274,21 +279,21 @@ export class ResumeLeadDomainService {
     return this.getAdminLead(scope, leadId);
   }
 
-  assignAdminLead(
+  async assignAdminLead(
     scope: AdminLeadScope,
     leadId: string,
     input: { assignedTo: string | undefined },
-  ): { lead: ApplicationLeadRecord; application: ApplicationRecord } {
+  ): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord }> {
     this.requireAdminScope(scope);
     const assignedTo = this.requireAssignedTo(input.assignedTo);
-    const { lead, application } = this.getAdminLead(scope, leadId);
+    const { lead, application } = await this.getAdminLeadForWrite(scope, leadId);
 
     if (lead.leadStatus === DeliveryLeadStatus.Completed) {
       throw new Error('Completed lead cannot be assigned');
     }
 
     const now = new Date().toISOString();
-    const updated = this.repository.saveLead({
+    const updated = {
       ...lead,
       leadStatus: DeliveryLeadStatus.PendingFollow,
       statusStartedAt: now,
@@ -296,12 +301,12 @@ export class ResumeLeadDomainService {
       assignedStaffId: assignedTo,
       latestRemark: '线索已分配，待客服跟进',
       updatedAt: now,
-    });
+    };
 
-    return { lead: updated, application };
+    return this.persistAdminLeadUpdate({ lead: updated, application });
   }
 
-  followAdminLead(
+  async followAdminLead(
     scope: AdminLeadScope,
     leadId: string,
     input: {
@@ -310,10 +315,10 @@ export class ResumeLeadDomainService {
       demandTags?: string[];
       nextFollowAt?: string;
     },
-  ): { lead: ApplicationLeadRecord; application: ApplicationRecord } {
+  ): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord }> {
     const operatorId = this.requireAdminScope(scope);
     const note = this.requireFollowNote(input.note);
-    const { lead, application } = this.getAdminLead(scope, leadId);
+    const { lead, application } = await this.getAdminLeadForWrite(scope, leadId);
 
     if (lead.leadStatus === DeliveryLeadStatus.PendingAssignment) {
       throw new Error('Lead must be assigned before follow-up');
@@ -325,7 +330,17 @@ export class ResumeLeadDomainService {
 
     const now = new Date().toISOString();
     const enteringFollowing = lead.leadStatus !== DeliveryLeadStatus.Following;
-    const updated = this.repository.saveLead({
+    const followRecord = {
+      followId: `follow-${safeIdPart(lead.leadId)}-${Date.parse(now)}`,
+      contactTarget: input.contactTarget,
+      contactResult: 'follow_recorded',
+      note,
+      demandTags: input.demandTags ?? [],
+      nextFollowAt: input.nextFollowAt,
+      operatorId,
+      createdAt: now,
+    };
+    const updated = {
       ...lead,
       leadStatus: DeliveryLeadStatus.Following,
       statusStartedAt: enteringFollowing ? now : lead.statusStartedAt,
@@ -334,46 +349,37 @@ export class ResumeLeadDomainService {
       updatedAt: now,
       followRecords: [
         ...lead.followRecords,
-        {
-          followId: `follow-${safeIdPart(lead.leadId)}-${Date.parse(now)}`,
-          contactTarget: input.contactTarget,
-          contactResult: 'follow_recorded',
-          note,
-          demandTags: input.demandTags ?? [],
-          nextFollowAt: input.nextFollowAt,
-          operatorId,
-          createdAt: now,
-        },
+        followRecord,
       ],
-    });
+    };
 
-    return { lead: updated, application };
+    return this.persistAdminLeadUpdate({ lead: updated, application, followRecord });
   }
 
-  completeAdminLead(
+  async completeAdminLead(
     scope: AdminLeadScope,
     leadId: string,
     input: { completionReason: string | undefined },
-  ): { lead: ApplicationLeadRecord; application: ApplicationRecord } {
+  ): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord }> {
     this.requireAdminScope(scope);
     const completionReason = this.requireCompletionReason(input.completionReason);
-    const { lead, application } = this.getAdminLead(scope, leadId);
+    const { lead, application } = await this.getAdminLeadForWrite(scope, leadId);
 
     if (lead.leadStatus !== DeliveryLeadStatus.Following) {
       throw new Error('Lead must be following before completion');
     }
 
     const now = new Date().toISOString();
-    const updated = this.repository.saveLead({
+    const updated = {
       ...lead,
       leadStatus: DeliveryLeadStatus.Completed,
       statusStartedAt: now,
       completionReason,
       latestRemark: `完单原因：${completionReason}`,
       updatedAt: now,
-    });
+    };
 
-    return { lead: updated, application };
+    return this.persistAdminLeadUpdate({ lead: updated, application });
   }
 
   private requireUserScope(scope: CandidateScope): string {
@@ -441,6 +447,48 @@ export class ResumeLeadDomainService {
     }
 
     return normalized;
+  }
+
+  private async getAdminLeadForWrite(
+    scope: AdminLeadScope,
+    leadId: string,
+  ): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord }> {
+    this.requireAdminScope(scope);
+
+    if (this.readRepository) {
+      const model = await this.readRepository.getAdminLeadReadModel(leadId);
+
+      if (!model) {
+        throw new Error('Lead not found');
+      }
+
+      return model;
+    }
+
+    return this.getAdminLead(scope, leadId);
+  }
+
+  private async persistAdminLeadUpdate(input: {
+    lead: ApplicationLeadRecord;
+    application: ApplicationRecord;
+    followRecord?: ApplicationLeadRecord['followRecords'][number];
+  }): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord }> {
+    if (this.writeRepository) {
+      await this.writeRepository.updateAdminLead({
+        lead: input.lead,
+        followRecord: input.followRecord,
+      });
+
+      return {
+        lead: input.lead,
+        application: input.application,
+      };
+    }
+
+    return {
+      lead: this.repository.saveLead(input.lead),
+      application: input.application,
+    };
   }
 
 }

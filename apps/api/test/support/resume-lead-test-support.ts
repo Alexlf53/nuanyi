@@ -134,10 +134,16 @@ export class RecordingReadRepository implements ResumeLeadPrismaReadRepositoryPo
 
 export class RecordingWriteRepository implements ResumeLeadPrismaWriteRepositoryPort {
   readonly calls: Array<{
-    action: 'createApplicationWithLead' | 'updateApplicationStatus' | 'inviteEnterpriseApplicationInterview';
-    application: ApplicationRecord;
+    action:
+      | 'createApplicationWithLead'
+      | 'updateApplicationStatus'
+      | 'inviteEnterpriseApplicationInterview'
+      | 'updateInterviewStatus'
+      | 'updateAdminLead';
+    application?: ApplicationRecord;
     lead?: ApplicationLeadRecord;
     interview?: ApplicationInterviewRecord;
+    followRecord?: ApplicationLeadRecord['followRecords'][number];
   }> = [];
 
   async createApplicationWithLead(input: {
@@ -166,5 +172,27 @@ export class RecordingWriteRepository implements ResumeLeadPrismaWriteRepository
     });
 
     return input;
+  }
+
+  async updateInterviewStatus(input: { interview: ApplicationInterviewRecord }): Promise<ApplicationInterviewRecord> {
+    this.calls.push({
+      action: 'updateInterviewStatus',
+      interview: input.interview,
+    });
+
+    return input.interview;
+  }
+
+  async updateAdminLead(input: {
+    lead: ApplicationLeadRecord;
+    followRecord?: ApplicationLeadRecord['followRecords'][number];
+  }): Promise<ApplicationLeadRecord> {
+    this.calls.push({
+      action: 'updateAdminLead',
+      lead: input.lead,
+      followRecord: input.followRecord,
+    });
+
+    return input.lead;
   }
 }

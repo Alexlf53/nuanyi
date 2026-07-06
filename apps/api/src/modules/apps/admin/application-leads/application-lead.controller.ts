@@ -35,32 +35,32 @@ export class AdminApplicationLeadController {
   }
 
   @Post(':leadId/assign')
-  assign(
+  async assign(
     @Param('leadId') leadId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
     @Headers('x-admin-session-role-code') roleCode: string | undefined,
     @Body() body: AssignApplicationLeadRequestDto,
-  ): ApiResponseDto<AdminApplicationLeadDetailDto> {
-    return ok(this.applicationService.assign({ accountId, roleCode }, leadId, body));
+  ): Promise<ApiResponseDto<AdminApplicationLeadDetailDto>> {
+    return ok(await this.applicationService.assign({ accountId, roleCode }, leadId, body));
   }
 
   @Post(':leadId/follow-records')
-  follow(
+  async follow(
     @Param('leadId') leadId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
     @Headers('x-admin-session-role-code') roleCode: string | undefined,
     @Body() body: FollowApplicationLeadRequestDto,
-  ): ApiResponseDto<AdminApplicationLeadDetailDto> {
-    return ok(this.applicationService.follow({ accountId, roleCode }, leadId, body));
+  ): Promise<ApiResponseDto<AdminApplicationLeadDetailDto>> {
+    return ok(await this.applicationService.follow({ accountId, roleCode }, leadId, body));
   }
 
   @Post(':leadId/complete')
-  complete(
+  async complete(
     @Param('leadId') leadId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
     @Headers('x-admin-session-role-code') roleCode: string | undefined,
     @Body() body: CompleteApplicationLeadRequestDto,
-  ): ApiResponseDto<AdminApplicationLeadDetailDto> {
-    return ok(this.applicationService.complete({ accountId, roleCode }, leadId, body));
+  ): Promise<ApiResponseDto<AdminApplicationLeadDetailDto>> {
+    return ok(await this.applicationService.complete({ accountId, roleCode }, leadId, body));
   }
 }

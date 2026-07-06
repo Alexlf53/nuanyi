@@ -354,11 +354,16 @@ function runPersistenceModeGuardContract() {
     applicationLead: {
       ...readClient.applicationLead,
       create: async () => undefined,
+      update: async () => undefined,
       updateMany: async () => undefined,
+    },
+    applicationLeadFollowRecord: {
+      create: async () => undefined,
     },
     interview: {
       ...readClient.interview,
       create: async () => undefined,
+      update: async () => undefined,
     },
     interviewStatusHistory: {
       create: async () => undefined,

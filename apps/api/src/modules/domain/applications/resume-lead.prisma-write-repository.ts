@@ -16,12 +16,17 @@ export interface ResumeLeadPrismaWriteTransaction {
   };
   applicationLead: {
     create(args: Record<string, unknown>): Promise<unknown>;
+    update(args: Record<string, unknown>): Promise<unknown>;
     updateMany(args: Record<string, unknown>): Promise<unknown>;
   };
   interview: {
     create(args: Record<string, unknown>): Promise<unknown>;
+    update(args: Record<string, unknown>): Promise<unknown>;
   };
   interviewStatusHistory: {
+    create(args: Record<string, unknown>): Promise<unknown>;
+  };
+  applicationLeadFollowRecord: {
     create(args: Record<string, unknown>): Promise<unknown>;
   };
 }
@@ -40,6 +45,11 @@ export interface ResumeLeadPrismaWriteRepositoryPort {
     application: ApplicationRecord;
     interview: ApplicationInterviewRecord;
   }): Promise<{ application: ApplicationRecord; interview: ApplicationInterviewRecord }>;
+  updateInterviewStatus(input: { interview: ApplicationInterviewRecord }): Promise<ApplicationInterviewRecord>;
+  updateAdminLead(input: {
+    lead: ApplicationLeadRecord;
+    followRecord?: ApplicationLeadRecord['followRecords'][number];
+  }): Promise<ApplicationLeadRecord>;
 }
 
 export class ResumeLeadPrismaWriteRepository implements ResumeLeadPrismaWriteRepositoryPort {
@@ -119,6 +129,39 @@ export class ResumeLeadPrismaWriteRepository implements ResumeLeadPrismaWriteRep
 
     return input;
   }
+
+  async updateInterviewStatus(input: { interview: ApplicationInterviewRecord }): Promise<ApplicationInterviewRecord> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.interview.update({
+        where: { id: input.interview.interviewId },
+        data: toInterviewStatusUpdateData(input.interview),
+      });
+      await tx.interviewStatusHistory.create({
+        data: toLatestInterviewStatusHistoryCreateData(input.interview),
+      });
+    });
+
+    return input.interview;
+  }
+
+  async updateAdminLead(input: {
+    lead: ApplicationLeadRecord;
+    followRecord?: ApplicationLeadRecord['followRecords'][number];
+  }): Promise<ApplicationLeadRecord> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.applicationLead.update({
+        where: { id: input.lead.leadId },
+        data: toApplicationLeadUpdateData(input.lead),
+      });
+      if (input.followRecord) {
+        await tx.applicationLeadFollowRecord.create({
+          data: toApplicationLeadFollowRecordCreateData(input.lead.leadId, input.followRecord),
+        });
+      }
+    });
+
+    return input.lead;
+  }
 }
 
 export function createResumeLeadWriteRepositoryProvider(
@@ -197,6 +240,22 @@ function toApplicationLeadStatusUpdateData(application: ApplicationRecord): Reco
   };
 }
 
+function toApplicationLeadUpdateData(lead: ApplicationLeadRecord): Record<string, unknown> {
+  return {
+    applicationStatus: lead.applicationStatus,
+    leadStatus: lead.leadStatus,
+    statusStartedAt: lead.statusStartedAt,
+    assignedTo: lead.assignedTo ?? null,
+    assignedStaffId: lead.assignedStaffId ?? null,
+    nextFollowAt: lead.nextFollowAt ?? null,
+    timeoutType: lead.timeoutType ?? null,
+    priority: lead.priority,
+    latestRemark: lead.latestRemark ?? null,
+    completionReason: lead.completionReason ?? null,
+    updatedAt: lead.updatedAt,
+  };
+}
+
 function toLatestApplicationStatusHistoryCreateData(application: ApplicationRecord): Record<string, unknown> {
   const history = application.statusHistory.at(-1);
 
@@ -235,6 +294,14 @@ function toInterviewCreateData(interview: ApplicationInterviewRecord): Record<st
   };
 }
 
+function toInterviewStatusUpdateData(interview: ApplicationInterviewRecord): Record<string, unknown> {
+  return {
+    status: interview.status,
+    updatedBy: interview.statusHistory.at(-1)?.operatorId ?? null,
+    updatedAt: interview.updatedAt,
+  };
+}
+
 function toLatestInterviewStatusHistoryCreateData(interview: ApplicationInterviewRecord): Record<string, unknown> {
   const history = interview.statusHistory.at(-1);
 
@@ -254,6 +321,23 @@ function toLatestInterviewStatusHistoryCreateData(interview: ApplicationIntervie
   };
 }
 
+function toApplicationLeadFollowRecordCreateData(
+  leadId: string,
+  followRecord: ApplicationLeadRecord['followRecords'][number],
+): Record<string, unknown> {
+  return {
+    id: followRecord.followId,
+    leadId,
+    contactTarget: followRecord.contactTarget,
+    contactResult: followRecord.contactResult,
+    note: followRecord.note ?? null,
+    demandTags: followRecord.demandTags,
+    nextFollowAt: followRecord.nextFollowAt ?? null,
+    operatorId: followRecord.operatorId,
+    createdAt: followRecord.createdAt,
+  };
+}
+
 function getInterviewRoundIndex(interviewId: string): number {
   const roundIndex = Number(interviewId.split('-').at(-1));
 
@@ -270,6 +354,7 @@ function isResumeLeadPrismaWriteClient(value: unknown): value is ResumeLeadPrism
     application?: unknown;
     applicationStatusHistory?: unknown;
     applicationLead?: unknown;
+    applicationLeadFollowRecord?: unknown;
     interview?: unknown;
     interviewStatusHistory?: unknown;
   };
@@ -278,8 +363,9 @@ function isResumeLeadPrismaWriteClient(value: unknown): value is ResumeLeadPrism
     typeof candidate.$transaction === 'function' &&
     hasCreateAndUpdateDelegate(candidate.application) &&
     hasCreateDelegate(candidate.applicationStatusHistory) &&
-    hasCreateAndUpdateManyDelegate(candidate.applicationLead) &&
-    hasCreateDelegate(candidate.interview) &&
+    hasCreateUpdateAndUpdateManyDelegate(candidate.applicationLead) &&
+    hasCreateDelegate(candidate.applicationLeadFollowRecord) &&
+    hasCreateAndUpdateDelegate(candidate.interview) &&
     hasCreateDelegate(candidate.interviewStatusHistory)
   );
 }
@@ -301,11 +387,16 @@ function hasCreateAndUpdateDelegate(
   return hasCreateDelegate(value) && typeof (value as { update?: unknown }).update === 'function';
 }
 
-function hasCreateAndUpdateManyDelegate(
+function hasCreateUpdateAndUpdateManyDelegate(
   value: unknown,
 ): value is {
   create(args: Record<string, unknown>): Promise<unknown>;
+  update(args: Record<string, unknown>): Promise<unknown>;
   updateMany(args: Record<string, unknown>): Promise<unknown>;
 } {
-  return hasCreateDelegate(value) && typeof (value as { updateMany?: unknown }).updateMany === 'function';
+  return (
+    hasCreateDelegate(value) &&
+    typeof (value as { update?: unknown }).update === 'function' &&
+    typeof (value as { updateMany?: unknown }).updateMany === 'function'
+  );
 }
