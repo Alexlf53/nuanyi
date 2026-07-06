@@ -70,6 +70,9 @@ assert.match(guardSource, /detail page must only present action success toast an
 assert.match(guardSource, /records page must refresh application and interview data on show after actions/, 'guards must keep application and interview action refresh on records page show');
 assert.match(guardSource, /application detail refresh must separate API success notice from safe fallback error copy/, 'guards must keep application detail refresh success and fallback copy separated');
 assert.match(guardSource, /interview adapter must read fresh detail after a successful action result/, 'guards must keep interview action success followed by a fresh detail read');
+assert.match(guardSource, /application UOW smoke checklist must keep precheck and create behind the adapter\/API seam/, 'guards must keep application UOW smoke precheck and create boundaries');
+assert.match(guardSource, /application detail smoke checklist must keep action success tied to API branch and refresh/, 'guards must keep application detail UOW smoke success refresh boundaries');
+assert.match(guardSource, /interview UOW smoke checklist must keep action result, fresh detail refresh, and fallback branches explicit/, 'guards must keep interview UOW smoke action refresh boundaries');
 assert.match(guardSource, /miniapp runtime source must not claim fixture, fallback, dev seams, or partial action slices as complete production capabilities/, 'guards must prevent MVP module status from overstating fixture, fallback, dev seams, or partial action slices');
 assert.match(guardSource, /miniapp MVP runtime source must not consume platform lead pool or enterprise scoped RBAC fields/, 'guards must keep MVP miniapp modules out of platform lead pool and enterprise scoped RBAC fields');
 

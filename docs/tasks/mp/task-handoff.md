@@ -9,10 +9,10 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`test/mp-action-refresh-readiness-20260706`。
-- 当前任务：`MP-ACTION-REFRESH-READINESS-01`，补投递/面试 action 后刷新与失败态 readiness guard。
-- 当前状态：已完成；本轮只改小程序 source guard/docs，不接真实登录、不新增权限码、不扩 DTO。动作成功文案只能来自 API action result；投递成功后提供详情入口，记录页 onShow 刷新，面试 action 成功后读取 fresh detail 并刷新详情/记录；fallback/dev header/session/dev upload 不能写成生产成功，刷新失败只能展示安全中文提示；全量验证通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 14:03:32 CST`。
+- 当前分支：`test/mp-action-uow-smoke-checklist-20260706`。
+- 当前任务：`MP-ACTION-UOW-SMOKE-CHECKLIST-01`，补投递 create、投递详情刷新、面试接受/拒绝后的 smoke/预览清单和 guard。
+- 当前状态：已完成；本轮只改小程序 source guard/docs，不改 runtime、不接真实微信登录、不新增权限码、不扩 DTO。成功必须来自 API action result branch；投递 precheck/create 留在 adapter/API seam；面试 action 成功后读取 fresh detail 并刷新记录/详情；fixture/fallback/dev session 只能安全降级，不能伪成功；全量验证通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 14:25:47 CST`。
 
 ## 当前边界
 
@@ -27,6 +27,68 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 action UOW smoke checklist
+
+更新日期：2026-07-06
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `test/mp-action-uow-smoke-checklist-20260706`，完成 `MP-ACTION-UOW-SMOKE-CHECKLIST-01`：
+
+1. 补投递 create、投递详情刷新、面试接受/拒绝动作后的 smoke/预览清单和 source guard。
+2. 锁住成功必须来自 API action result branch；fixture/fallback/dev session 只能安全降级，不能伪成功。
+3. 真实微信登录后仍只替换 provider/adapter seam；小程序不新增权限码，不消费平台/企业 RBAC、dataScope、reviewerScope、availableActions、disabledReason。
+
+### 2. UOW Smoke 清单
+
+| 链路 | 必须成立 | 禁止项 |
+| --- | --- | --- |
+| 投递 precheck/create | `loadApplicationCheckData()` 继续经 `loadJobDetail()`、`precheckMiniappApplication()`、`createMiniappApplication()` 走 adapter/API seam。 | 页面直连 API、跳过 precheck、自造本地投递成功。 |
+| 投递详情刷新 | `loadApplicationDetailWithState()` 保持 API refresh 与 fallback branch 显式分离，fallback 只给安全中文提示。 | 把 fallback/fixture 写成刷新成功或生产闭环。 |
+| 面试接受/拒绝 | action 成功后读取 `fetchMiniappInterviewDetail()` fresh detail，并合并记录/详情；成功 copy 只在 `source: 'api'` branch。 | fallback/mock/dev session 返回“已接受/已拒绝”等伪成功。 |
+| 权限与登录边界 | 真实微信登录只替换 provider/adapter；页面只消费普通业务 view model。 | 新增权限码，消费平台/企业 RBAC、dataScope、reviewerScope、availableActions、disabledReason。 |
+
+### 3. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-application-record-source.ts`
+   - 补投递 precheck/create 仍在 adapter/API seam 的 smoke guard。
+   - 补投递详情 API refresh 与 fallback branch 显式分离 guard。
+   - 补面试 action success 必须绑定 API branch 和详情刷新 guard。
+2. `apps/mp/scripts/verify-miniapp-interview-actions-source.ts`
+   - 补面试 action result、fresh detail refresh、fallback branch 显式分离 guard。
+   - 补 runtime source 不展示 UOW/dev seam/fixture fallback 伪成功文案 guard。
+3. `apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 补 coverage 断言，确保本轮 UOW smoke guard 进入全量 miniapp source guard。
+4. `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+   - 更新当前事实、验证占位、预览目录占位和剩余风险。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-06 14:25:47 CST`。
+
+### 5. 风险与下一步
+
+1. 当前投递/面试仍不是完整生产闭环，只是 precheck/create、记录/详情刷新和面试接受/拒绝动作切片。
+2. 真实微信登录、消息全量同步/已读、跨端投递/面试生产验收、真实材料 provider 仍是后续债务。
+3. 本轮不改运行时代码，通常无需重启服务；仍会重建 mp-weixin 产物供预览。
 
 ## 小程序 action refresh readiness
 
