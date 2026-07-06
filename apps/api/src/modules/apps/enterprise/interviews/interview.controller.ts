@@ -87,12 +87,12 @@ export class EnterpriseInterviewController {
   }
 
   @Post(':interviewId/actions/reinvite')
-  reinvite(
+  async reinvite(
     @Param('interviewId') interviewId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
     @Body() body: InterviewActionRequestDto,
-  ): ApiResponseDto<ReinviteEnterpriseApplicationInterviewResultDto> {
-    return ok(this.interviewService.reinvite({ companyId, accountId }, interviewId, body));
+  ): Promise<ApiResponseDto<ReinviteEnterpriseApplicationInterviewResultDto>> {
+    return ok(await this.interviewService.reinvite({ companyId, accountId }, interviewId, body));
   }
 }

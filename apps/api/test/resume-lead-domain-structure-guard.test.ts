@@ -76,10 +76,12 @@ function runResumeLeadDomainStructureGuard() {
   assert.equal(
     facadeSource.includes('await this.writeRepository.updateAdminLead') &&
       interviewSource.includes('this.writeRepository.updateInterviewStatus') &&
+      interviewSource.includes('await this.writeRepository.inviteEnterpriseApplicationInterview') &&
       !facadeSource.includes('void this.writeRepository.updateAdminLead') &&
-      !interviewSource.includes('void this.writeRepository.updateInterviewStatus'),
+      !interviewSource.includes('void this.writeRepository.updateInterviewStatus') &&
+      !interviewSource.includes('void this.writeRepository.inviteEnterpriseApplicationInterview'),
     true,
-    'Resume lead write actions must await write UOW and must not return fake success when persistence fails',
+    'Resume lead write actions, including reinvite, must await write UOW and must not return fake success when persistence fails',
   );
 }
 
