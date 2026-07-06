@@ -11,10 +11,10 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f1ce4-b308-79d0-93c1-93fc57844c6b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | Settings accounts RBAC readiness 规格/guard |
-| 当前任务 | `ADMIN-RBAC-SETTINGS-ACCOUNTS-READINESS-01` |
-| 已接 readiness | `/settings/roles`、`/settings/logs`、`/settings/configs` 已有页面与 guard；`/settings/accounts` 继续禁止暴露 |
-| 待回收 | `/settings/accounts` 需等待账号列表、角色集合、启停/重置密码/编辑动作、按钮权限、data scope、安全错误文案等 API/session 契约 |
+| 当前主线 | 审核中心动作按钮 RBAC readiness guard |
+| 当前任务 | `ADMIN-RBAC-AUDIT-ACTIONS-READINESS-01` |
+| 已接 readiness | 企业入驻、职位发布、残疾证审核的通过/驳回入口已通过 policy/helper 预留权限消费位 |
+| 待回收 | 后端真实 RBAC/data scope 未回填前，平台端不消费 `availableActions/disabledReason`，不伪造禁用、不新增权限码、不改 UI 行为 |
 
 ## 2. 硬规则
 
@@ -41,11 +41,11 @@
 
 ## 5. 当前风险 / 待办
 
-1. Settings 已有页面：`/settings/roles` 预留 `RoleWrite`，`/settings/logs` 预留 `OperationLogRead`，`/settings/configs` 不新增本地权限码。
-2. Settings accounts：当前无平台端页面/路由/菜单；source guard 禁止 admin shell 或 permission facade 提前暴露 `/settings/accounts`。
-3. 落地前契约：账号列表、角色集合、启停、重置密码、编辑账号、按钮权限、data scope、安全错误文案都需 API/session 明确。
-4. 未接真实消费：前端仍不读取运行时 `roles`、`permissions`、`dataScope`，也不消费 API `availableActions/disabledReason`；等待公共底座/API/session 回填。
-5. 守卫：页面 TSX 禁止散写 `role ===`、`permissions.includes`、`session.permissions`、权限码字符串、权限 raw error；权限枚举只允许 facade/policy/guard 层出现。
+1. 审核中心：三审核页通过/驳回按钮继续走 `canApproveCompany`、`canRejectCompany`、`canApproveJob`、`canRejectJob`、`getDisabilityCertificationReviewActionState`。
+2. 后端 RBAC/data scope 未完成前，页面 TSX 不直接消费 `availableActions/disabledReason`，未来只能在 adapter/view model 层接。
+3. 页面 TSX 禁止散写 `role ===`、`permissions.includes`、`session.permissions`、权限码字符串、权限 raw error；权限枚举只允许 facade/policy/guard 层出现。
+4. Settings accounts：当前无平台端页面/路由/菜单；source guard 禁止 admin shell 或 permission facade 提前暴露 `/settings/accounts`。
+5. 正式接 RBAC 前仍需 API/session 提供平台账号 `roles`、`permissions`、`dataScope` 与结构化安全错误文案。
 
 ## 6. 恢复阅读顺序
 
