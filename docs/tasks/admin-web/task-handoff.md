@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 15:10 CST
+更新日期：2026-07-06 15:33 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,77 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | RBAC production readiness pack |
-| 当前任务 | ADMIN-RBAC-PRODUCTION-READINESS-PACK-01 |
-| 任务状态 | source guard 已提交 `19ce1b5`，文档待提交 |
-| 当前风险 | 正式 RBAC/policy source/data scope 尚未接完；页面不得直接消费 dataScope/reviewerScope/availableActions/policySource/diagnostics，也不得宣称 settings logs/configs/risk 已具备生产能力 |
+| 当前主线 | RBAC action/dataScope smoke pack |
+| 当前任务 | ADMIN-RBAC-ACTION-DATASCOPE-SMOKE-PACK-01 |
+| 任务状态 | source guard 已提交 `733aaff`，docs 已验证待提交 |
+| 当前风险 | 正式 RBAC/action/dataScope 尚未接完；三审核页和线索池页面不得直接消费 availableActions/dataScope/reviewerScope/policySource；settings logs/configs/risk 仍非生产能力 |
+
+## ADMIN-RBAC-ACTION-DATASCOPE-SMOKE-PACK-01
+
+任务：平台端审核中心与线索池 action/dataScope smoke guard、settings/logs/configs/risk 防误报矩阵。本轮只改 `apps/admin-web` source/typecheck guard 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不造页面、不改变 runtime UI、路由或 adapter 请求。
+
+本包盘点：
+
+1. 审核中心 action/dataScope view model smoke
+   - `/audit/company-onboarding`、`/audit/job-postings`、`/audit/disability-certifications` 继续通过 `canApprove/canReject/canReview`、review action state、安全错误文案和受控材料入口表达页面结果。
+   - 详情抽屉、列表操作、日志入口、材料查看都不得直接读取 `availableActions/disabledReason/dataScope/reviewerScope/policySource/preflight`。
+   - 未来 API 返回上述字段时，只能先在 adapter/facade/view model 层映射为 `canXxx/disabledReason/safeMessage` 等稳定字段。
+2. 线索池 action/dataScope smoke
+   - `/leads` assign/follow/complete 继续只消费 action result、action matrix、列表/详情刷新和安全中文错误。
+   - 详情中的跟进记录/操作日志仍是占位；写动作 smoke 不等于真实审计日志生产闭环。
+   - 页面不得直接消费 diagnostics、policySource、permissionSource、dataScope、roles、permissions、runtimeEnforced、productionReady、statusCode/raw backend。
+3. settings / logs / configs / risk 防误报
+   - `/settings/logs` 仍是展示骨架，不是生产审计日志。
+   - `/settings/configs` 仍是 P0 配置骨架，不是生产配置中心。
+   - `/risk` 仍是结构和筛选入口，不是风控闭环。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-rbac-action-datascope-smoke-pack.typecheck.ts`
+   - 新增 action/dataScope smoke pack guard，覆盖三审核页、线索池、settings logs/configs、risk。
+   - 锁定审核页面只能消费 `canXxx/review action state/safeMessage`，材料查看只能走 shared safe preview 和同源受控 route。
+   - 锁定线索写动作、刷新、跟进记录/操作日志占位和安全中文错误边界。
+   - 禁止 settings/logs/configs/risk 展示或暗示生产 RBAC、生产审计日志、生产配置中心或风控闭环已完成。
+2. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部切换为本轮 action/dataScope smoke pack 当前事实。
+3. `docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要改成本轮当前状态，并记录验证、服务和风险。
+
+行为保持点：
+
+1. 不新增权限码、DTO、状态或 shared-kernel 契约。
+2. 不接真实 `availableActions/disabledReason/dataScope/reviewerScope/policySource/preflight`。
+3. 不改变审核中心、线索池、settings、risk 的 UI、路由、adapter 请求、按钮可见/可用或错误文案。
+4. 未来真实 RBAC 字段只进 adapter/facade/view model，不进页面 TSX。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source/typecheck guard 与文档，不改页面运行时代码、路由、样式、adapter 请求或构建配置。
+2. 无需重启服务；验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. 正式 RBAC/action/dataScope/session 字段仍待 API/session/公共底座。
+2. `/settings/logs`、`/settings/configs`、`/risk` 仍是骨架/占位或 readiness，不能当生产能力验收。
+3. `/leads` 写动作 smoke 不等于投递/面试完整闭环，也不等于真实审计日志生产闭环。
+
+Git 状态：source guard 已提交 `733aaff`，docs 已验证待提交，不 push。
 
 ## ADMIN-RBAC-PRODUCTION-READINESS-PACK-01
 
