@@ -13,9 +13,105 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0：runtime enforced gap matrix / diagnostics observability / error shape guard |
-| 当前任务 | API-RBAC-RUNTIME-ENFORCED-GAP-MATRIX-01 |
-| 任务状态 | 已补 runtimeEnforced/gap matrix contract、registry-only 差异 guard 与 health-safe diagnostics 脱敏 |
+| 当前主线 | RBAC-P0：admin read enforcement candidate / diagnostics observability / source guard |
+| 当前任务 | API-RBAC-ADMIN-RUNTIME-READ-ENFORCEMENT-CONTRACT-01 |
+| 任务状态 | 已补 admin 残疾证 read/material route family 候选/blocked contract、stage diagnostics 与 runtimeEnforced source guard |
+
+## 本轮交接：RBAC-P0 admin runtime read enforcement contract（2026-07-06）
+
+### 公共底座判断
+
+本轮涉及 RBAC route permission metadata、admin 残疾证审核 read/material 访问边界、data scope readiness 与 diagnostics/error shape，命中公共底座权限/文件材料/接口观测边界。只改 `apps/api` 与 API handoff/current-snapshot；未新增 shared-kernel 权限码、未改 DTO/status/Prisma schema/migration、未接真实外部登录/密钥、未改三端页面。
+
+### 任务 1：admin 残疾证 read/material route family 候选 contract
+
+完成情况：
+
+- `route-permission-registry.ts` 新增 `runtimeEnforcementStage`：
+  - `runtime_enforced`
+  - `candidate`
+  - `registry_only`
+- 当前仍只有 4 个 route 为 `runtimeEnforced=true`：
+  - 残疾证审核 review。
+  - 线索 assign/follow/complete。
+- admin 残疾证 read family 进入 `candidate`，但仍保持 `runtimeEnforced=false`：
+  - list
+  - detail
+  - logs
+  - status-history
+- admin material open route family 当前以 diagnostics `blocked=1` 表达：
+  - 已有 session + controlled material policy 边界。
+  - 仍缺真实 session/source/data scope 完整接线，不放入 runtimeEnforced。
+  - diagnostics 不输出具体 route key。
+
+### 任务 2：runtime guard / source guard
+
+完成情况：
+
+- `rbac-session-seam-contract` 锁住：
+  - 四个 runtime enforced route 仍是唯一强拦入口。
+  - 四个 admin 残疾证 read route 只是 candidate，不得误标强拦。
+  - admin material route family 保持实际 session + controlled policy 证据，但 RBAC/data scope 仍 blocked/degraded。
+- `disability-certification-production-guard` 锁住：
+  - `runtimeEnforced=true` route 必须有 `AuthorizationPolicyService.assertRoutePermission()` 或等价 wiring 证据。
+  - app diagnostics source 不得暴露权限码、角色映射、具体 route key、token/session raw 或材料私有字段。
+- 401/403/real-mode unconfigured/material forbidden 仍沿用既有结构化错误 shape，本轮不改变运行时错误码语义。
+
+### 任务 3：diagnostics stage summary
+
+完成情况：
+
+- `rbac.routePermissionMetadata` details 新增：
+  - `runtimeEnforcementStageCounts`
+  - `adminReadEnforcementReadiness`
+- 仅输出 count/category/stage 汇总：
+  - `runtime_enforced=4`
+  - `candidate=4`
+  - `registry_only=56`
+  - `blocked=1`
+  - admin read readiness：`candidate=4`、`blocked=1`、`runtimeEnforced=0`、`productionReady=false`
+- 不输出 route key 全量、权限码全集、角色名、token/session raw、internal role map 或 material storage 私有字段。
+
+### 本轮改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/foundation/auth/route-permission-registry.ts` | 新增 runtime enforcement rollout stage；admin 残疾证 read family 标 candidate，已强拦入口不变。 |
+| `apps/api/src/app.diagnostics.ts` | `rbac.routePermissionMetadata` 增加 stage counts 与 admin read readiness summary。 |
+| `apps/api/test/foundation-diagnostics-contract.test.ts` | 覆盖 stage/readiness diagnostics shape、count 与脱敏。 |
+| `apps/api/test/rbac-session-seam-contract.test.ts` | 锁住 read family candidate、runtimeEnforced 四入口、material route family blocked/degraded 证据。 |
+| `apps/api/test/disability-certification-production-guard.test.ts` | source guard 锁住 runtimeEnforced wiring evidence 与 diagnostics 不泄露。 |
+| `docs/tasks/api/current-snapshot.md` / `docs/tasks/api/task-handoff.md` | 更新本轮 RBAC-P0 admin read enforcement candidate 状态、风险和验证。 |
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本轮未触碰 `packages/shared-kernel`，不跑 shared-kernel 三件套。
+
+runtime smoke 已执行：
+
+- 临时启动 API：`PORT=4314 pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200
+- `rbac.routePermissionMetadata` 输出 `runtimeEnforcementStageCounts={ runtime_enforced: 4, candidate: 4, registry_only: 56, blocked: 1 }`
+- `adminReadEnforcementReadiness={ candidate: 4, blocked: 1, runtimeEnforced: 0, productionReady: false }`
+- health 输出未包含权限码、角色名、具体 route key、token/session raw、internal role map、material/storage 私有字段。
+- 临时服务已停止。
+
+### 风险与服务状态
+
+- 本轮只增加 metadata/diagnostics/test/source guard，不新增 controller 强拦路径；route response shape 不变。
+- admin 残疾证 read family 只是候选，material open route family 仍 blocked/degraded；真实 session source、权限配置源、reviewer data scope、material data scope 仍未完成。
+- 因修改 API runtime diagnostics，本分支已在 4314 完成 `/api/v1/health` smoke 并停服务；合入后建议老梁重启 3001 刷新 diagnostics。
 
 ## 本轮交接：RBAC-P0 runtime enforced gap matrix（2026-07-06）
 

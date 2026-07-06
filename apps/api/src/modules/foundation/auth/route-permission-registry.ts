@@ -77,6 +77,7 @@ export type RbacP0RouteKey = AdminRbacP0RouteKey | EnterpriseRbacP0RouteKey | Mi
 export type RbacP0PermissionCode = PlatformPermissionCode | EnterprisePermissionCode;
 export type RbacP0RouteSurface = 'admin' | 'enterprise' | 'miniapp';
 export type RbacP0RouteAction = 'read' | 'write';
+export type RbacP0RuntimeEnforcementStage = 'runtime_enforced' | 'candidate' | 'registry_only';
 export type RbacP0DataScope =
   | 'platform_global'
   | 'platform_audit_scope'
@@ -91,6 +92,7 @@ export interface RbacP0RoutePermissionMetadata {
   permissions: readonly RbacP0PermissionCode[];
   dataScope: RbacP0DataScope;
   runtimeEnforced: boolean;
+  runtimeEnforcementStage: RbacP0RuntimeEnforcementStage;
 }
 
 export const ADMIN_RBAC_P0_ROUTE_PERMISSIONS = {
@@ -203,6 +205,13 @@ const ADMIN_RUNTIME_ENFORCED_ROUTE_KEYS = [
   'admin.applicationLeads.complete',
 ] as const satisfies readonly AdminRbacP0RouteKey[];
 
+const ADMIN_RUNTIME_ENFORCEMENT_CANDIDATE_ROUTE_KEYS = [
+  'admin.disabilityCertification.tasks.list',
+  'admin.disabilityCertification.tasks.detail',
+  'admin.disabilityCertification.logs',
+  'admin.disabilityCertification.statusHistory',
+] as const satisfies readonly AdminRbacP0RouteKey[];
+
 const WRITE_ACTION_ROUTE_KEYS = [
   'admin.companyOnboarding.review',
   'admin.jobPostingAudit.review',
@@ -276,12 +285,20 @@ function getRouteDataScope(routeKey: RbacP0RouteKey): RbacP0DataScope {
 }
 
 function createRoutePermissionMetadata(routeKey: RbacP0RouteKey): RbacP0RoutePermissionMetadata {
+  const runtimeEnforced = (ADMIN_RUNTIME_ENFORCED_ROUTE_KEYS as readonly string[]).includes(routeKey);
+  const runtimeEnforcementStage: RbacP0RuntimeEnforcementStage = runtimeEnforced
+    ? 'runtime_enforced'
+    : (ADMIN_RUNTIME_ENFORCEMENT_CANDIDATE_ROUTE_KEYS as readonly string[]).includes(routeKey)
+      ? 'candidate'
+      : 'registry_only';
+
   return {
     surface: getRouteSurface(routeKey),
     action: (WRITE_ACTION_ROUTE_KEYS as readonly string[]).includes(routeKey) ? 'write' : 'read',
     permissions: RBAC_P0_ROUTE_PERMISSIONS[routeKey],
     dataScope: getRouteDataScope(routeKey),
-    runtimeEnforced: (ADMIN_RUNTIME_ENFORCED_ROUTE_KEYS as readonly string[]).includes(routeKey),
+    runtimeEnforced,
+    runtimeEnforcementStage,
   };
 }
 

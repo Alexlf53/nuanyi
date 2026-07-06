@@ -279,7 +279,8 @@ function runSourceBoundaryGuard() {
   assert.equal(
     routeRegistrySource.includes('RBAC_P0_ROUTE_PERMISSION_METADATA') &&
       routeRegistrySource.includes('dataScope') &&
-      routeRegistrySource.includes('runtimeEnforced'),
+      routeRegistrySource.includes('runtimeEnforced') &&
+      routeRegistrySource.includes('runtimeEnforcementStage'),
     true,
     'RBAC-P0 route registry should expose permission/data-scope metadata for staged enforcement',
   );
@@ -302,15 +303,35 @@ function runSourceBoundaryGuard() {
     'RBAC-P0 registry should make currently runtime-enforced routes explicit',
   );
   assert.equal(
+    routeRegistrySource.includes('ADMIN_RUNTIME_ENFORCEMENT_CANDIDATE_ROUTE_KEYS') &&
+      routeRegistrySource.includes('admin.disabilityCertification.tasks.list') &&
+      routeRegistrySource.includes('admin.disabilityCertification.tasks.detail') &&
+      routeRegistrySource.includes('admin.disabilityCertification.logs') &&
+      routeRegistrySource.includes('admin.disabilityCertification.statusHistory'),
+    true,
+    'Admin disability certification read family should be explicit runtime-enforcement candidates without being marked enforced',
+  );
+  assert.equal(
+    routeRegistrySource.includes("'admin.disabilityCertification.review'") &&
+      adminApplicationServiceSource.includes("'admin.disabilityCertification.review'") &&
+      adminLeadApplicationServiceSource.includes("'admin.applicationLeads.assign'") &&
+      adminLeadApplicationServiceSource.includes("'admin.applicationLeads.follow'") &&
+      adminLeadApplicationServiceSource.includes("'admin.applicationLeads.complete'"),
+    true,
+    'Every runtimeEnforced=true route should have concrete AuthorizationPolicyService wiring evidence',
+  );
+  assert.equal(
     appDiagnosticsSource.includes('createRbacRoutePermissionMetadataDiagnostic') &&
       appDiagnosticsSource.includes('RBAC_ROUTE_PERMISSION_METADATA_DIAGNOSTIC_KEY') &&
       appDiagnosticsSource.includes('surfaceCounts') &&
       appDiagnosticsSource.includes('dataScopeCounts') &&
       appDiagnosticsSource.includes('runtimeEnforcedCounts') &&
       appDiagnosticsSource.includes('runtimeEnforcedGapMatrix') &&
-      appDiagnosticsSource.includes('gapCategoryCounts'),
+      appDiagnosticsSource.includes('gapCategoryCounts') &&
+      appDiagnosticsSource.includes('runtimeEnforcementStageCounts') &&
+      appDiagnosticsSource.includes('adminReadEnforcementReadiness'),
     true,
-    'RBAC diagnostics should expose only route metadata counts/surfaces/scopes/runtime enforcement gap counts',
+    'RBAC diagnostics should expose only route metadata counts/surfaces/scopes/runtime enforcement gap/stage counts',
   );
   for (const forbidden of [
     'PlatformPermissionCode',
@@ -320,6 +341,11 @@ function runSourceBoundaryGuard() {
     'service_staff',
     'service_supervisor',
     'admin.applicationLeads.assign',
+    'admin.disabilityCertification.tasks.list',
+    'admin.disabilityCertification.tasks.detail',
+    'admin.disabilityCertification.logs',
+    'admin.disabilityCertification.statusHistory',
+    'materials/:materialId/admin',
     'enterprise.jobs.submit',
     'miniapp.disabilityCertification.submit',
     'routeKey',
