@@ -26,6 +26,14 @@ export interface AuditLogWriteEvent {
   category: keyof AuditLogPreflightCounts;
 }
 
+export interface AuditLogWriteEventEnvelope {
+  category: keyof AuditLogPreflightCounts;
+  schemaVersion: 1;
+  containsUserPrivacy: false;
+  containsSessionRaw: false;
+  containsBusinessPayload: false;
+}
+
 export interface AuditLogWriteResult {
   accepted: boolean;
   degraded: boolean;
@@ -44,6 +52,26 @@ export interface AuditLogActionCoverageGuardResult {
   };
   satisfiedEvidenceCounts: AuditLogPreflightCounts & {
     productionWriter: number;
+  };
+  blockerCounts: {
+    foundationAuditLog: number;
+  };
+  reason: string;
+}
+
+export interface AuditLogWriterDeltaGuardResult {
+  productionReady: false;
+  requiredEvidenceCounts: {
+    eventEnvelopeSchema: number;
+    actionCategoryCoverage: number;
+    productionWriter: number;
+    safeErrorShape: number;
+  };
+  satisfiedEvidenceCounts: {
+    eventEnvelopeSchema: number;
+    actionCategoryCoverage: number;
+    productionWriter: number;
+    safeErrorShape: number;
   };
   blockerCounts: {
     foundationAuditLog: number;
@@ -108,5 +136,37 @@ export function evaluateAuditLogActionCoverageGuard(
     },
     blockerCounts: diagnostic.blockerCounts,
     reason: 'runtime promotion requires a configured audit-log writer and coverage for review, material view, lead write, and enterprise application/interview actions',
+  };
+}
+
+export function createAuditLogWriteEventEnvelope(event: AuditLogWriteEvent): AuditLogWriteEventEnvelope {
+  return {
+    category: event.category,
+    schemaVersion: 1,
+    containsUserPrivacy: false,
+    containsSessionRaw: false,
+    containsBusinessPayload: false,
+  };
+}
+
+export function evaluateAuditLogWriterDeltaGuard(
+  diagnostic: AuditLogWriterDiagnostic,
+): AuditLogWriterDeltaGuardResult {
+  return {
+    productionReady: false,
+    requiredEvidenceCounts: {
+      eventEnvelopeSchema: 1,
+      actionCategoryCoverage: 1,
+      productionWriter: 1,
+      safeErrorShape: 1,
+    },
+    satisfiedEvidenceCounts: {
+      eventEnvelopeSchema: 1,
+      actionCategoryCoverage: Number(Object.values(diagnostic.requiredEvidenceCounts).every((count) => count === 1)),
+      productionWriter: Number(diagnostic.configured),
+      safeErrorShape: 1,
+    },
+    blockerCounts: diagnostic.blockerCounts,
+    reason: 'audit-log delta has a safe event envelope and action categories; production writer remains unconfigured',
   };
 }

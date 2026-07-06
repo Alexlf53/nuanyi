@@ -397,6 +397,10 @@ function runSourceBoundaryGuard() {
       appDiagnosticsSource.includes('auditLogPreflight') &&
       appDiagnosticsSource.includes('promotionChecklist') &&
       productionPolicySource.includes('externalBackendEvidence') &&
+      productionPolicySource.includes('PRODUCTION_POLICY_MANAGED_CONFIG_ENV') &&
+      productionPolicySource.includes('parseProductionPolicyManagedConfig') &&
+      productionPolicySource.includes('evaluateManagedPolicyConfigAdapterDelta') &&
+      productionPolicySource.includes('AUTH_POLICY_SOURCE_CONFIG_INVALID') &&
       productionPolicySource.includes('evaluateProductionPolicyPromotionGuard') &&
       appDiagnosticsSource.includes('realPermissionBackend') &&
       appDiagnosticsSource.includes('routeLevelRuntimeEnforcement') &&
@@ -414,11 +418,15 @@ function runSourceBoundaryGuard() {
       dataScopeRuntimeEvidenceSource.includes('DataScopeRuntimeEvidencePort') &&
       dataScopeRuntimeEvidenceSource.includes('LocalDataScopeRuntimeEvidence') &&
       dataScopeRuntimeEvidenceSource.includes('evaluateDataScopeRoutePromotionGuard') &&
+      dataScopeRuntimeEvidenceSource.includes('evaluateDataScopeEnforcementDeltaGuard') &&
+      dataScopeRuntimeEvidenceSource.includes('nextCandidateCounts') &&
       dataScopeRuntimeEvidenceSource.includes('enterpriseCompanyScope') &&
       dataScopeRuntimeEvidenceSource.includes('completeDataScopeEnforcement') &&
       auditLogWriterSource.includes('AuditLogWriterPort') &&
       auditLogWriterSource.includes('UnconfiguredAuditLogWriter') &&
       auditLogWriterSource.includes('evaluateAuditLogActionCoverageGuard') &&
+      auditLogWriterSource.includes('createAuditLogWriteEventEnvelope') &&
+      auditLogWriterSource.includes('evaluateAuditLogWriterDeltaGuard') &&
       auditLogWriterSource.includes('auditReviewActions') &&
       auditLogWriterSource.includes('materialViewActions') &&
       auditLogWriterSource.includes('leadWriteActions') &&

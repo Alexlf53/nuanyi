@@ -13,9 +13,61 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0 runtime promotion guard |
-| 当前任务 | API-RBAC-RUNTIME-PROMOTION-GUARD-PACK-01 |
-| 任务状态 | 已补 policy/data-scope/audit-log runtime promotion guard；仍未生产全量完成 |
+| 当前主线 | RBAC-P0 production readiness delta |
+| 当前任务 | API-RBAC-PRODUCTION-READINESS-DELTA-PACK-01 |
+| 任务状态 | 已补 policy/data-scope/audit-log production readiness delta；仍未生产全量完成 |
+
+## 本轮交接：RBAC-P0 production readiness delta pack（2026-07-06）
+
+### 公共底座判断
+
+本包涉及 RBAC 权限配置源、route-level data scope enforcement、foundation audit-log writer 与 health diagnostics，命中公共底座权限/数据范围/审计日志边界。只改 `apps/api` 与 API handoff/current-snapshot；未改 shared-kernel 权限码，未改前端，未接真实外部服务/密钥，未做 Prisma migration。
+
+### 完成情况
+
+- `ProductionPolicySourcePort` 增加 managed policy config adapter delta：
+  - 新增 `NUNYI_API_PRODUCTION_POLICY_MANAGED_CONFIG` JSON schema 解析入口，只接受 `version/managedPolicyConfig/externalPermissionBackend` 三个安全布尔字段。
+  - schema 无效时返回结构化 503 `AUTH_POLICY_SOURCE_CONFIG_INVALID`，错误 body 不回显配置 payload、权限码、角色名、token 或 session raw。
+  - diagnostics 只输出 `managedConfigSchemaValid/managedConfigSource/externalBackendAdapterConfigured/exposesPolicyPayload=false` 与 count/boolean/reason；无 external backend 时 `realPermissionBackend=1` blocker 保持。
+- `DataScopeRuntimeEvidencePort` 增加 route-level data scope enforcement delta guard：
+  - 新增 `evaluateDataScopeEnforcementDeltaGuard()`，按 admin reviewer scope、enterprise company scope、candidate self scope、list/detail/write action 一致性输出 evidence/blocker。
+  - 只标识下一阶段 candidate 计数，不全量拦 route，不提升 route `runtimeEnforced`。
+- `AuditLogWriterPort` 增加 writer delta：
+  - 新增安全 event envelope，只有 `category/schemaVersion/contains*` 布尔字段，不承载用户隐私、session raw 或 business payload。
+  - 新增 `evaluateAuditLogWriterDeltaGuard()`，覆盖审核动作、材料查看、线索写动作、企业投递/面试动作的 action category 与 production writer blocker。
+  - 默认 `UnconfiguredAuditLogWriter` 仍 degraded，不写真实外部日志。
+- `rbac.routePermissionMetadata` 继续只输出 health-safe count/boolean/reason；`productionReady=false`、`runtimeEnforced=4` 口径不变。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+runtime diagnostics 已改，已执行临时 health smoke：
+
+- 临时启动 API：`PORT=4314 pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200。
+- `rbac.routePermissionMetadata.details.productionReady=false`，`runtimeEnforcedCounts.total=4`。
+- `managedConfigDelta`: `managedConfigSchema=0`、`externalBackendAdapter=0`、`realPermissionBackend=1`。
+- `routeLevelDelta`: `adminReadFamily=1`、`writeActionFamily=0`、`completeDataScopeEnforcement=1`。
+- `writerDelta`: `eventEnvelopeSchema=1`、`productionWriter=0`、`foundationAuditLog=1`。
+- health-safe leak check passed：未输出权限码全集、角色映射、route key、token/session raw、用户隐私、managed config payload、审计 writer 内部细节或 business payload。
+- 临时 4314 服务已停止。
+
+### 风险与服务状态
+
+- 本包不是 RBAC 全量生产完成；只补 production readiness delta contract/source guard。
+- 剩余 blocker 仍包含：真实 permission backend/config source、真实 SSO/session、完整 data scope enforcement、foundation audit-log production writer、Postgres migration replay。
+- 合入主仓后需要重启 3001 刷新 `/api/v1/health` diagnostics。
+- 未触碰 `packages/shared-kernel`，不需要 shared-kernel 三件套。
 
 ## 本轮交接：RBAC-P0 runtime promotion guard pack（2026-07-06）
 
