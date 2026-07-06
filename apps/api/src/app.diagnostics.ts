@@ -17,6 +17,7 @@ import {
   AuditLogWriterDiagnostic,
   createAuditLogWriterDiagnostic,
   evaluateAuditLogActionCoverageGuard,
+  evaluateAuditLogProductionWriterSeam,
   evaluateAuditLogWriterDeltaGuard,
   evaluateAuditLogWriterNarrowing,
 } from './modules/foundation/audit-log/audit-log-writer';
@@ -24,6 +25,7 @@ import {
   DATA_SCOPE_RUNTIME_EVIDENCE_DIAGNOSTIC,
   DataScopeRuntimeEvidenceDiagnostic,
   createDataScopeRuntimeEvidenceDiagnostic,
+  evaluateDataScopeEnforcementHardening,
   evaluateDataScopeEnforcementDeltaGuard,
   evaluateRouteFamilyDataScopeNarrowing,
   evaluateDataScopeRoutePromotionGuard,
@@ -34,6 +36,7 @@ import {
   createProductionPolicySourceDiagnostic,
   evaluateManagedPolicyConfigAdapterDelta,
   evaluateManagedPolicySourceNarrowing,
+  evaluateProductionPolicyBackendAdapter,
   evaluateProductionPolicyPromotionGuard,
 } from './modules/foundation/auth/production-policy-source';
 import {
@@ -170,6 +173,25 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
         };
         reason: string;
       };
+      backendAdapter: {
+        productionReady: false;
+        sourceStateCounts: {
+          unconfigured: number;
+          invalidConfig: number;
+          localManagedConfig: number;
+          externalBackendMissing: number;
+        };
+        evidenceCounts: {
+          managedConfig: number;
+          backendAdapter: number;
+          safeDiagnostics: number;
+          productionBackendReady: number;
+        };
+        blockerCounts: {
+          productionBackendReady: number;
+        };
+        reason: string;
+      };
       reason: string;
     };
     reason: string;
@@ -269,6 +291,24 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
         };
         reason: string;
       };
+      hardening: {
+        productionReady: false;
+        evidenceCounts: {
+          routeLevelEnforcement: number;
+          scopedQuery: number;
+          reviewerOrCompanyScope: number;
+          writeConsistency: number;
+          candidateSelfScope: number;
+        };
+        routeFamilyCounts: {
+          enforced: number;
+          gap: number;
+        };
+        blockerCounts: {
+          completeDataScopeEnforcement: number;
+        };
+        reason: string;
+      };
       reason: string;
     };
     reason: string;
@@ -339,6 +379,20 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
         productionSinkConfigured: boolean;
         eventEnvelopeEvidence: boolean;
         actionCategoryCoverage: boolean;
+        blockerCounts: {
+          foundationAuditLog: number;
+        };
+        reason: string;
+      };
+      productionWriterSeam: {
+        productionReady: false;
+        evidenceCounts: {
+          productionAdapter: number;
+          eventEnvelopeSchema: number;
+          actionCategoryCoverage: number;
+          durableSink: number;
+          safeDiagnostics: number;
+        };
         blockerCounts: {
           foundationAuditLog: number;
         };
@@ -495,15 +549,21 @@ export function createRbacRoutePermissionMetadataDiagnostic(
   const policyPromotionGuard = evaluateProductionPolicyPromotionGuard(policySource);
   const managedPolicyConfigDelta = evaluateManagedPolicyConfigAdapterDelta(policySource);
   const managedPolicySourceNarrowing = evaluateManagedPolicySourceNarrowing(policySource);
+  const policyBackendAdapter = evaluateProductionPolicyBackendAdapter(policySource);
   const dataScopePromotionGuard = evaluateDataScopeRoutePromotionGuard(dataScopeEvidence, 1);
   const dataScopeDeltaGuard = evaluateDataScopeEnforcementDeltaGuard(dataScopeEvidence);
   const routeFamilyDataScopeNarrowing = evaluateRouteFamilyDataScopeNarrowing(dataScopeEvidence, {
     registryOnly: metadataItems.length - runtimeEnforcedTotal,
     runtimeEnforced: runtimeEnforcedTotal,
   });
+  const dataScopeHardening = evaluateDataScopeEnforcementHardening(dataScopeEvidence, {
+    enforcedRouteFamilies: 1,
+    gapRouteFamilies: 3,
+  });
   const auditLogCoverageGuard = evaluateAuditLogActionCoverageGuard(auditLogWriter);
   const auditLogWriterDeltaGuard = evaluateAuditLogWriterDeltaGuard(auditLogWriter);
   const auditLogWriterNarrowing = evaluateAuditLogWriterNarrowing(auditLogWriter);
+  const auditLogProductionWriterSeam = evaluateAuditLogProductionWriterSeam(auditLogWriter);
   const adminReadEnforcementCandidateCount = metadataItems.filter((metadata) =>
     metadata.surface === 'admin' &&
     metadata.action === 'read' &&
@@ -596,6 +656,7 @@ export function createRbacRoutePermissionMetadataDiagnostic(
           ...managedPolicyConfigDelta,
           narrowing: managedPolicySourceNarrowing,
         },
+        backendAdapter: policyBackendAdapter,
         reason: policyPromotionGuard.reason,
       },
       reason: policySource.reason,
@@ -614,6 +675,7 @@ export function createRbacRoutePermissionMetadataDiagnostic(
         blockerCounts: dataScopePromotionGuard.blockerCounts,
         routeLevelDelta: dataScopeDeltaGuard,
         routeFamilyNarrowing: routeFamilyDataScopeNarrowing,
+        hardening: dataScopeHardening,
         reason: dataScopePromotionGuard.reason,
       },
       reason: dataScopeEvidence.reason,
@@ -639,6 +701,7 @@ export function createRbacRoutePermissionMetadataDiagnostic(
         blockerCounts: auditLogCoverageGuard.blockerCounts,
         writerDelta: auditLogWriterDeltaGuard,
         writerNarrowing: auditLogWriterNarrowing,
+        productionWriterSeam: auditLogProductionWriterSeam,
         reason: auditLogCoverageGuard.reason,
       },
       reason: auditLogWriter.reason,

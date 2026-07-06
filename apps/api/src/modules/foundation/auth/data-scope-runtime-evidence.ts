@@ -104,6 +104,25 @@ export interface RouteFamilyDataScopeNarrowingResult {
   reason: string;
 }
 
+export interface DataScopeEnforcementHardeningResult {
+  productionReady: false;
+  evidenceCounts: {
+    routeLevelEnforcement: number;
+    scopedQuery: number;
+    reviewerOrCompanyScope: number;
+    writeConsistency: number;
+    candidateSelfScope: number;
+  };
+  routeFamilyCounts: {
+    enforced: number;
+    gap: number;
+  };
+  blockerCounts: {
+    completeDataScopeEnforcement: number;
+  };
+  reason: string;
+}
+
 export class LocalDataScopeRuntimeEvidence implements DataScopeRuntimeEvidencePort {
   getDiagnostic(): DataScopeRuntimeEvidenceDiagnostic {
     return createDataScopeRuntimeEvidenceDiagnostic();
@@ -237,5 +256,32 @@ export function evaluateRouteFamilyDataScopeNarrowing(
     },
     blockerCounts: diagnostic.blockerCounts,
     reason: 'admin disability read and enterprise company scoped families have reusable scope evidence; candidate self and write action consistency remain blocked',
+  };
+}
+
+export function evaluateDataScopeEnforcementHardening(
+  diagnostic: DataScopeRuntimeEvidenceDiagnostic,
+  routeFamilyCounts: { enforcedRouteFamilies: number; gapRouteFamilies: number },
+): DataScopeEnforcementHardeningResult {
+  const reviewerOrCompanyScope = diagnostic.satisfiedEvidenceCounts.reviewerDataScope &&
+    diagnostic.satisfiedEvidenceCounts.enterpriseCompanyScope
+    ? 1
+    : 0;
+
+  return {
+    productionReady: false,
+    evidenceCounts: {
+      routeLevelEnforcement: routeFamilyCounts.enforcedRouteFamilies > 0 ? 1 : 0,
+      scopedQuery: diagnostic.satisfiedEvidenceCounts.scopedReadQuery,
+      reviewerOrCompanyScope,
+      writeConsistency: diagnostic.satisfiedEvidenceCounts.completeDataScopeEnforcement,
+      candidateSelfScope: 0,
+    },
+    routeFamilyCounts: {
+      enforced: routeFamilyCounts.enforcedRouteFamilies,
+      gap: routeFamilyCounts.gapRouteFamilies,
+    },
+    blockerCounts: diagnostic.blockerCounts,
+    reason: 'admin disability read family is route-level enforced; candidate self scope, write consistency, and full cross-surface data scope remain gaps',
   };
 }

@@ -29,12 +29,20 @@ export interface AuditLogWriterDiagnostic {
 export interface AuditLogWriteEvent {
   category: keyof AuditLogPreflightCounts;
   correlationId?: string;
+  actorKind?: 'admin' | 'enterprise' | 'miniapp' | 'system';
+  resourceKind?: 'auditTask' | 'material' | 'lead' | 'application' | 'interview';
+  action?: 'review' | 'view' | 'assign' | 'follow' | 'complete' | 'update' | 'invite';
+  outcome?: 'accepted' | 'rejected' | 'degraded' | 'denied';
 }
 
 export interface AuditLogWriteEventEnvelope {
   category: keyof AuditLogPreflightCounts;
   schemaVersion: 1;
   correlationIdPresent: boolean;
+  actorKind?: 'admin' | 'enterprise' | 'miniapp' | 'system';
+  resourceKind?: 'auditTask' | 'material' | 'lead' | 'application' | 'interview';
+  action?: 'review' | 'view' | 'assign' | 'follow' | 'complete' | 'update' | 'invite';
+  outcome?: 'accepted' | 'rejected' | 'degraded' | 'denied';
   containsUserPrivacy: false;
   containsSessionRaw: false;
   containsBusinessPayload: false;
@@ -97,6 +105,21 @@ export interface AuditLogWriterNarrowingResult {
   reason: string;
 }
 
+export interface AuditLogProductionWriterSeamResult {
+  productionReady: false;
+  evidenceCounts: {
+    productionAdapter: number;
+    eventEnvelopeSchema: number;
+    actionCategoryCoverage: number;
+    durableSink: number;
+    safeDiagnostics: number;
+  };
+  blockerCounts: {
+    foundationAuditLog: number;
+  };
+  reason: string;
+}
+
 export class UnconfiguredAuditLogWriter implements AuditLogWriterPort {
   getDiagnostic(): AuditLogWriterDiagnostic {
     return createAuditLogWriterDiagnostic();
@@ -136,6 +159,40 @@ export class InProcessAuditLogWriter implements AuditLogWriterPort {
       accepted: true,
       degraded: true,
       reason: 'audit-log event accepted by in-process sink; production audit-log writer is not configured',
+    };
+  }
+
+  listEnvelopes(): AuditLogWriteEventEnvelope[] {
+    return [...this.envelopes];
+  }
+}
+
+export class ProductionAuditLogWriterAdapter implements AuditLogWriterPort {
+  private readonly envelopes: AuditLogWriteEventEnvelope[] = [];
+
+  getDiagnostic(): AuditLogWriterDiagnostic {
+    return createAuditLogWriterDiagnostic({
+      configured: true,
+      satisfiedEvidenceCounts: {
+        auditReviewActions: 1,
+        materialViewActions: 1,
+        leadWriteActions: 1,
+        enterpriseApplicationInterviewActions: 1,
+      },
+      sinkConfigured: true,
+      productionSinkConfigured: false,
+      eventEnvelopeEvidence: true,
+      actionCategoryCoverage: true,
+      reason: 'production audit-log writer adapter is replaceable but no durable production sink is configured',
+    });
+  }
+
+  async write(event: AuditLogWriteEvent): Promise<AuditLogWriteResult> {
+    this.envelopes.push(createAuditLogWriteEventEnvelope(event));
+    return {
+      accepted: false,
+      degraded: true,
+      reason: 'audit-log production writer adapter has no durable sink configured',
     };
   }
 
@@ -199,6 +256,10 @@ export function createAuditLogWriteEventEnvelope(event: AuditLogWriteEvent): Aud
     category: event.category,
     schemaVersion: 1,
     correlationIdPresent: Boolean(event.correlationId),
+    ...(event.actorKind ? { actorKind: event.actorKind } : {}),
+    ...(event.resourceKind ? { resourceKind: event.resourceKind } : {}),
+    ...(event.action ? { action: event.action } : {}),
+    ...(event.outcome ? { outcome: event.outcome } : {}),
     containsUserPrivacy: false,
     containsSessionRaw: false,
     containsBusinessPayload: false,
@@ -240,5 +301,22 @@ export function evaluateAuditLogWriterNarrowing(
     reason: diagnostic.productionSinkConfigured
       ? 'audit-log production sink evidence exists but productionReady remains false until external audit durability is verified'
       : 'audit-log event envelope and action categories are narrowed; production sink remains unconfigured',
+  };
+}
+
+export function evaluateAuditLogProductionWriterSeam(
+  diagnostic: AuditLogWriterDiagnostic,
+): AuditLogProductionWriterSeamResult {
+  return {
+    productionReady: false,
+    evidenceCounts: {
+      productionAdapter: Number(diagnostic.configured),
+      eventEnvelopeSchema: Number(diagnostic.eventEnvelopeEvidence),
+      actionCategoryCoverage: Number(diagnostic.actionCategoryCoverage),
+      durableSink: Number(diagnostic.productionSinkConfigured),
+      safeDiagnostics: 1,
+    },
+    blockerCounts: diagnostic.blockerCounts,
+    reason: 'audit-log production writer seam has a safe adapter envelope but durable production sink remains unconfigured',
   };
 }

@@ -10,9 +10,11 @@ import {
 import { HealthController } from '../src/modules/foundation/health/health.controller';
 import {
   InProcessAuditLogWriter,
+  ProductionAuditLogWriterAdapter,
   createAuditLogWriterDiagnostic,
   createAuditLogWriteEventEnvelope,
   evaluateAuditLogActionCoverageGuard,
+  evaluateAuditLogProductionWriterSeam,
   evaluateAuditLogWriterDeltaGuard,
   UnconfiguredAuditLogWriter,
 } from '../src/modules/foundation/audit-log/audit-log-writer';
@@ -31,6 +33,7 @@ import {
 import { createMaterialAccessDiagnostic } from '../src/modules/foundation/files/material-access';
 import {
   createDataScopeRuntimeEvidenceDiagnostic,
+  evaluateDataScopeEnforcementHardening,
   evaluateDataScopeEnforcementDeltaGuard,
   evaluateRouteFamilyDataScopeNarrowing,
   evaluateDataScopeRoutePromotionGuard,
@@ -40,11 +43,14 @@ import {
   createProductionPolicySource,
   createProductionPolicySourceDiagnostic,
   evaluateManagedPolicyConfigAdapterDelta,
+  evaluateProductionPolicyBackendAdapter,
   evaluateProductionPolicyPromotionGuard,
   createProductionPolicySourceFromConfig,
+  createProductionPolicySourceFromBackendEvidence,
   parseProductionPolicyManagedConfig,
   LocalTestProductionPolicySource,
   ManagedLocalProductionPolicySource,
+  PRODUCTION_POLICY_BACKEND_EVIDENCE_ENV,
   PRODUCTION_POLICY_MANAGED_CONFIG_FILE_ENV,
   PRODUCTION_POLICY_MANAGED_CONFIG_ENV,
   PRODUCTION_POLICY_SOURCE_MODE_ENV,
@@ -586,6 +592,25 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
         },
         reason: 'managed policy config schema is only adapter evidence; production promotion still requires an external permission backend',
       },
+      backendAdapter: {
+        productionReady: false,
+        sourceStateCounts: {
+          unconfigured: 1,
+          invalidConfig: 0,
+          localManagedConfig: 0,
+          externalBackendMissing: 1,
+        },
+        evidenceCounts: {
+          managedConfig: 0,
+          backendAdapter: 0,
+          safeDiagnostics: 1,
+          productionBackendReady: 0,
+        },
+        blockerCounts: {
+          productionBackendReady: 1,
+        },
+        reason: 'policy backend adapter is not configured; local managed config evidence is not a production permission backend',
+      },
       reason: 'runtime promotion requires managed policy config and external permission backend evidence; local config evidence is not production evidence',
     },
     reason: 'production RBAC policy/config source is not configured yet',
@@ -685,6 +710,24 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
         },
         reason: 'admin disability read and enterprise company scoped families have reusable scope evidence; candidate self and write action consistency remain blocked',
       },
+      hardening: {
+        productionReady: false,
+        evidenceCounts: {
+          routeLevelEnforcement: 1,
+          scopedQuery: 1,
+          reviewerOrCompanyScope: 1,
+          writeConsistency: 0,
+          candidateSelfScope: 0,
+        },
+        routeFamilyCounts: {
+          enforced: 1,
+          gap: 3,
+        },
+        blockerCounts: {
+          completeDataScopeEnforcement: 1,
+        },
+        reason: 'admin disability read family is route-level enforced; candidate self scope, write consistency, and full cross-surface data scope remain gaps',
+      },
       reason: 'route promotion requires candidate self scope, platform reviewer scope, enterprise company scope, scoped list/detail queries, and write action scope consistency',
     },
     reason: 'reviewer, lead action, and enterprise company scope seams have runtime evidence; complete production data scope enforcement still needs real scope sources and promotion guards',
@@ -759,6 +802,20 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
           foundationAuditLog: 1,
         },
         reason: 'audit-log event envelope and action categories are narrowed; production sink remains unconfigured',
+      },
+      productionWriterSeam: {
+        productionReady: false,
+        evidenceCounts: {
+          productionAdapter: 0,
+          eventEnvelopeSchema: 0,
+          actionCategoryCoverage: 0,
+          durableSink: 0,
+          safeDiagnostics: 1,
+        },
+        blockerCounts: {
+          foundationAuditLog: 1,
+        },
+        reason: 'audit-log production writer seam has a safe adapter envelope but durable production sink remains unconfigured',
       },
       reason: 'runtime promotion requires a configured audit-log writer and coverage for review, material view, lead write, and enterprise application/interview actions',
     },
@@ -899,6 +956,7 @@ function runProductionPolicySourceContract() {
     managedConfigIdentityPresent: false,
     externalBackendAdapterConfigured: false,
     realPermissionBackendConfigured: false,
+    productionBackendReady: false,
     exposesPolicyPayload: false,
     productionReady: false,
     exposesPermissionCodes: false,
@@ -936,6 +994,7 @@ function runProductionPolicySourceContract() {
     managedConfigIdentityPresent: false,
     externalBackendAdapterConfigured: false,
     realPermissionBackendConfigured: false,
+    productionBackendReady: false,
     exposesPolicyPayload: false,
     productionReady: false,
     exposesPermissionCodes: false,
@@ -957,6 +1016,7 @@ function runProductionPolicySourceContract() {
     managedConfigIdentityPresent: false,
     externalBackendAdapterConfigured: false,
     realPermissionBackendConfigured: false,
+    productionBackendReady: false,
     exposesPolicyPayload: false,
     productionReady: false,
     exposesPermissionCodes: false,
@@ -987,6 +1047,7 @@ function runProductionPolicySourceContract() {
     managedConfigSchemaValid: managedConfigSource.managedConfigSchemaValid,
     managedConfigSource: managedConfigSource.managedConfigSource,
     externalBackendAdapterConfigured: managedConfigSource.externalBackendAdapterConfigured,
+    productionBackendReady: managedConfigSource.productionBackendReady,
     externalBackendEvidence: managedConfigSource.externalBackendEvidence,
     exposesPolicyPayload: managedConfigSource.exposesPolicyPayload,
     productionReady: managedConfigSource.productionReady,
@@ -995,6 +1056,7 @@ function runProductionPolicySourceContract() {
     managedConfigSchemaValid: true,
     managedConfigSource: 'env',
     externalBackendAdapterConfigured: false,
+    productionBackendReady: false,
     externalBackendEvidence: false,
     exposesPolicyPayload: false,
     productionReady: false,
@@ -1029,6 +1091,7 @@ function runProductionPolicySourceContract() {
     managedConfigIdentityPresent: true,
     externalBackendAdapterConfigured: true,
     realPermissionBackendConfigured: false,
+    productionBackendReady: false,
     exposesPolicyPayload: false,
     productionReady: false,
     exposesPermissionCodes: false,
@@ -1053,6 +1116,7 @@ function runProductionPolicySourceContract() {
     managedConfigIdentityPresent: fileManagedConfigSource.managedConfigIdentityPresent,
     externalBackendAdapterConfigured: fileManagedConfigSource.externalBackendAdapterConfigured,
     realPermissionBackendConfigured: fileManagedConfigSource.realPermissionBackendConfigured,
+    productionBackendReady: fileManagedConfigSource.productionBackendReady,
     productionReady: fileManagedConfigSource.productionReady,
   }, {
     managedConfigSource: 'file',
@@ -1061,8 +1125,65 @@ function runProductionPolicySourceContract() {
     managedConfigIdentityPresent: true,
     externalBackendAdapterConfigured: false,
     realPermissionBackendConfigured: false,
+    productionBackendReady: false,
     productionReady: false,
   });
+  const backendEvidence = createProductionPolicySource({
+    [PRODUCTION_POLICY_SOURCE_MODE_ENV]: 'managed_local_config',
+    [PRODUCTION_POLICY_MANAGED_CONFIG_ENV]: JSON.stringify({
+      version: 1,
+      sourceId: 'env-config-smoke',
+      externalBackendConfigured: true,
+    }),
+    [PRODUCTION_POLICY_BACKEND_EVIDENCE_ENV]: JSON.stringify({
+      version: 1,
+      backendConfigured: true,
+      productionReady: false,
+    }),
+  }).getDiagnostic();
+  assert.deepEqual({
+    managedConfigSchemaValid: backendEvidence.managedConfigSchemaValid,
+    externalBackendAdapterConfigured: backendEvidence.externalBackendAdapterConfigured,
+    externalBackendEvidence: backendEvidence.externalBackendEvidence,
+    realPermissionBackendConfigured: backendEvidence.realPermissionBackendConfigured,
+    productionBackendReady: backendEvidence.productionBackendReady,
+    productionReady: backendEvidence.productionReady,
+    exposesPermissionCodes: backendEvidence.exposesPermissionCodes,
+    exposesRoleMappings: backendEvidence.exposesRoleMappings,
+  }, {
+    managedConfigSchemaValid: true,
+    externalBackendAdapterConfigured: true,
+    externalBackendEvidence: true,
+    realPermissionBackendConfigured: true,
+    productionBackendReady: false,
+    productionReady: false,
+    exposesPermissionCodes: false,
+    exposesRoleMappings: false,
+  });
+  assert.deepEqual(evaluateProductionPolicyBackendAdapter(backendEvidence), {
+    productionReady: false,
+    sourceStateCounts: {
+      unconfigured: 0,
+      invalidConfig: 0,
+      localManagedConfig: 1,
+      externalBackendMissing: 0,
+    },
+    evidenceCounts: {
+      managedConfig: 1,
+      backendAdapter: 1,
+      safeDiagnostics: 1,
+      productionBackendReady: 0,
+    },
+    blockerCounts: {
+      productionBackendReady: 1,
+    },
+    reason: 'policy backend adapter evidence is present but production backend readiness is not verified',
+  });
+  assert.deepEqual(createProductionPolicySourceFromBackendEvidence({
+    version: 1,
+    backendConfigured: true,
+    productionReady: false,
+  }).getDiagnostic().productionBackendReady, false);
   assert.throws(
     () => parseProductionPolicyManagedConfig('{"permissionCodes":["AuditReview"],"roles":["platform_admin"]}'),
     (error: unknown) => {
@@ -1200,6 +1321,72 @@ async function runAuditLogWriterContract() {
       foundationAuditLog: 1,
     },
     reason: 'audit-log delta has a safe event envelope and action categories; production writer remains unconfigured',
+  });
+  const productionAdapter = new ProductionAuditLogWriterAdapter();
+  assert.deepEqual(productionAdapter.getDiagnostic(), {
+    configured: true,
+    productionReady: false,
+    requiredEvidenceCounts: {
+      auditReviewActions: 1,
+      materialViewActions: 1,
+      leadWriteActions: 1,
+      enterpriseApplicationInterviewActions: 1,
+    },
+    satisfiedEvidenceCounts: {
+      auditReviewActions: 1,
+      materialViewActions: 1,
+      leadWriteActions: 1,
+      enterpriseApplicationInterviewActions: 1,
+    },
+    blockerCounts: {
+      foundationAuditLog: 1,
+    },
+    sinkConfigured: true,
+    productionSinkConfigured: false,
+    eventEnvelopeEvidence: true,
+    actionCategoryCoverage: true,
+    exposesUserPrivacy: false,
+    exposesSessionRaw: false,
+    exposesBusinessPayload: false,
+    reason: 'production audit-log writer adapter is replaceable but no durable production sink is configured',
+  });
+  assert.deepEqual(await productionAdapter.write({
+    category: 'auditReviewActions',
+    correlationId: 'corr-production-1',
+    actorKind: 'admin',
+    resourceKind: 'auditTask',
+    action: 'review',
+    outcome: 'accepted',
+  }), {
+    accepted: false,
+    degraded: true,
+    reason: 'audit-log production writer adapter has no durable sink configured',
+  });
+  assert.deepEqual(productionAdapter.listEnvelopes(), [{
+    category: 'auditReviewActions',
+    schemaVersion: 1,
+    correlationIdPresent: true,
+    actorKind: 'admin',
+    resourceKind: 'auditTask',
+    action: 'review',
+    outcome: 'accepted',
+    containsUserPrivacy: false,
+    containsSessionRaw: false,
+    containsBusinessPayload: false,
+  }]);
+  assert.deepEqual(evaluateAuditLogProductionWriterSeam(productionAdapter.getDiagnostic()), {
+    productionReady: false,
+    evidenceCounts: {
+      productionAdapter: 1,
+      eventEnvelopeSchema: 1,
+      actionCategoryCoverage: 1,
+      durableSink: 0,
+      safeDiagnostics: 1,
+    },
+    blockerCounts: {
+      foundationAuditLog: 1,
+    },
+    reason: 'audit-log production writer seam has a safe adapter envelope but durable production sink remains unconfigured',
   });
   const inProcessWriter = new InProcessAuditLogWriter();
   assert.deepEqual(inProcessWriter.getDiagnostic(), {
@@ -1355,6 +1542,27 @@ function runDataScopeRuntimeEvidenceContract() {
       writeActionFamily: 0,
     },
     reason: 'route-level data scope delta identifies admin and enterprise candidates while candidate self scope and write action consistency remain blockers',
+  });
+  assert.deepEqual(evaluateDataScopeEnforcementHardening(evidence.getDiagnostic(), {
+    enforcedRouteFamilies: 1,
+    gapRouteFamilies: 3,
+  }), {
+    productionReady: false,
+    evidenceCounts: {
+      routeLevelEnforcement: 1,
+      scopedQuery: 1,
+      reviewerOrCompanyScope: 1,
+      writeConsistency: 0,
+      candidateSelfScope: 0,
+    },
+    routeFamilyCounts: {
+      enforced: 1,
+      gap: 3,
+    },
+    blockerCounts: {
+      completeDataScopeEnforcement: 1,
+    },
+    reason: 'admin disability read family is route-level enforced; candidate self scope, write consistency, and full cross-surface data scope remain gaps',
   });
   assert.deepEqual(evaluateRouteFamilyDataScopeNarrowing(evidence.getDiagnostic()), {
     productionReady: false,
