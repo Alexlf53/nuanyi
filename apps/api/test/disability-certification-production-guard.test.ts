@@ -395,6 +395,13 @@ function runSourceBoundaryGuard() {
       appDiagnosticsSource.includes('realPermissionSourcePreflight') &&
       appDiagnosticsSource.includes('dataScopeEnforcementPreflight') &&
       appDiagnosticsSource.includes('auditLogPreflight') &&
+      appDiagnosticsSource.includes('promotionChecklist') &&
+      appDiagnosticsSource.includes('realPermissionBackend') &&
+      appDiagnosticsSource.includes('routeLevelRuntimeEnforcement') &&
+      appDiagnosticsSource.includes('candidateSelfScope') &&
+      appDiagnosticsSource.includes('writeActionScopeConsistency') &&
+      appDiagnosticsSource.includes('productionWriter') &&
+      appDiagnosticsSource.includes('structuredErrorShape') &&
       appDiagnosticsSource.includes('DATA_SCOPE_RUNTIME_EVIDENCE_DIAGNOSTIC') &&
       appDiagnosticsSource.includes('AUDIT_LOG_WRITER_DIAGNOSTIC') &&
       appDiagnosticsSource.includes('realPermissionSource') &&

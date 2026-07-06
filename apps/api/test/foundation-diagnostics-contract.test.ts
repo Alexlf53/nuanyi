@@ -514,6 +514,26 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     source: 'unconfigured',
     exposesPermissionCodes: false,
     exposesRoleMappings: false,
+    promotionChecklist: {
+      productionReady: false,
+      requiredEvidenceCounts: {
+        managedPolicyConfig: 1,
+        externalPermissionBackend: 1,
+        promotionGuard: 1,
+        safeDiagnostics: 1,
+      },
+      satisfiedEvidenceCounts: {
+        managedPolicyConfig: 0,
+        externalPermissionBackend: 0,
+        promotionGuard: 1,
+        safeDiagnostics: 1,
+      },
+      blockerCounts: {
+        realPermissionBackend: 1,
+      },
+      localEvidenceOnly: false,
+      reason: 'local or managed-local policy evidence is contract-only; production promotion still requires a real permission backend/config source',
+    },
     reason: 'production RBAC policy/config source is not configured yet',
   });
   assert.deepEqual(diagnostic.dataScopeEnforcementPreflight, {
@@ -537,6 +557,31 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     },
     exposesRouteKeys: false,
     exposesSessionRaw: false,
+    promotionChecklist: {
+      productionReady: false,
+      requiredEvidenceCounts: {
+        routeLevelRuntimeEnforcement: 1,
+        platformReviewerScope: 1,
+        enterpriseCompanyScope: 1,
+        candidateSelfScope: 1,
+        paginatedScopedQuery: 1,
+        detailScopedQuery: 1,
+        writeActionScopeConsistency: 1,
+      },
+      satisfiedEvidenceCounts: {
+        routeLevelRuntimeEnforcement: 0,
+        platformReviewerScope: 1,
+        enterpriseCompanyScope: 1,
+        candidateSelfScope: 0,
+        paginatedScopedQuery: 1,
+        detailScopedQuery: 1,
+        writeActionScopeConsistency: 0,
+      },
+      blockerCounts: {
+        completeDataScopeEnforcement: 1,
+      },
+      reason: 'promotion requires route-level enforcement plus platform, enterprise, candidate, pagination, detail, and write action scope consistency',
+    },
     reason: 'reviewer, lead action, and enterprise company scope seams have runtime evidence; complete production data scope enforcement still needs real scope sources and promotion guards',
   });
   assert.deepEqual(diagnostic.auditLogPreflight, {
@@ -559,6 +604,29 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     exposesUserPrivacy: false,
     exposesSessionRaw: false,
     exposesBusinessPayload: false,
+    promotionChecklist: {
+      productionReady: false,
+      requiredEvidenceCounts: {
+        productionWriter: 1,
+        auditReviewActions: 1,
+        materialViewActions: 1,
+        leadWriteActions: 1,
+        enterpriseApplicationInterviewActions: 1,
+        structuredErrorShape: 1,
+      },
+      satisfiedEvidenceCounts: {
+        productionWriter: 0,
+        auditReviewActions: 0,
+        materialViewActions: 0,
+        leadWriteActions: 0,
+        enterpriseApplicationInterviewActions: 0,
+        structuredErrorShape: 1,
+      },
+      blockerCounts: {
+        foundationAuditLog: 1,
+      },
+      reason: 'promotion requires a configured foundation audit-log production writer with stable structured errors and action coverage',
+    },
     reason: 'foundation audit-log production writer is not configured; diagnostics expose only readiness counts',
   });
   const localTestPolicySourceDiagnostic = createProductionPolicySourceDiagnostic({
@@ -575,6 +643,9 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
   assert.equal(localTestDiagnostic.realPermissionSourcePreflight.blockerCounts.realPermissionSource, 0);
   assert.equal(localTestDiagnostic.realPermissionSourcePreflight.contractEvidence, true);
   assert.equal(localTestDiagnostic.realPermissionSourcePreflight.managedConfigEvidence, false);
+  assert.equal(localTestDiagnostic.realPermissionSourcePreflight.promotionChecklist.productionReady, false);
+  assert.equal(localTestDiagnostic.realPermissionSourcePreflight.promotionChecklist.satisfiedEvidenceCounts.managedPolicyConfig, 0);
+  assert.equal(localTestDiagnostic.realPermissionSourcePreflight.promotionChecklist.blockerCounts.realPermissionBackend, 1);
   assert.equal(localTestDiagnostic.adminReadPromotionPreflight.satisfiedEvidenceCounts.realPermissionSource, 1);
   assert.equal(localTestDiagnostic.adminReadPromotionPreflight.productionReady, false);
   assert.equal(localTestDiagnostic.dataScopeEnforcementPreflight.productionReady, false);
@@ -599,6 +670,9 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     productionReady: managedLocalDiagnostic.realPermissionSourcePreflight.productionReady,
     policySource: managedLocalDiagnostic.realPermissionSourcePreflight.evidenceCounts.policySource,
     runtimeEnforced: managedLocalDiagnostic.runtimeEnforcedCounts.total,
+    promotionReady: managedLocalDiagnostic.realPermissionSourcePreflight.promotionChecklist.productionReady,
+    managedPolicyConfig: managedLocalDiagnostic.realPermissionSourcePreflight.promotionChecklist.satisfiedEvidenceCounts.managedPolicyConfig,
+    realPermissionBackend: managedLocalDiagnostic.realPermissionSourcePreflight.promotionChecklist.blockerCounts.realPermissionBackend,
   }, {
     source: 'managed_local_config',
     configured: true,
@@ -607,6 +681,9 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     productionReady: false,
     policySource: 1,
     runtimeEnforced: 4,
+    promotionReady: false,
+    managedPolicyConfig: 1,
+    realPermissionBackend: 1,
   });
   assert.deepEqual(diagnostic.runtimeEnforcedCounts, {
     total: 4,

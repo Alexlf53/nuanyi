@@ -108,6 +108,26 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
     source: string;
     exposesPermissionCodes: false;
     exposesRoleMappings: false;
+    promotionChecklist: {
+      productionReady: false;
+      requiredEvidenceCounts: {
+        managedPolicyConfig: number;
+        externalPermissionBackend: number;
+        promotionGuard: number;
+        safeDiagnostics: number;
+      };
+      satisfiedEvidenceCounts: {
+        managedPolicyConfig: number;
+        externalPermissionBackend: number;
+        promotionGuard: number;
+        safeDiagnostics: number;
+      };
+      blockerCounts: {
+        realPermissionBackend: number;
+      };
+      localEvidenceOnly: boolean;
+      reason: string;
+    };
     reason: string;
   };
   dataScopeEnforcementPreflight: {
@@ -131,6 +151,31 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
     };
     exposesRouteKeys: false;
     exposesSessionRaw: false;
+    promotionChecklist: {
+      productionReady: false;
+      requiredEvidenceCounts: {
+        routeLevelRuntimeEnforcement: number;
+        platformReviewerScope: number;
+        enterpriseCompanyScope: number;
+        candidateSelfScope: number;
+        paginatedScopedQuery: number;
+        detailScopedQuery: number;
+        writeActionScopeConsistency: number;
+      };
+      satisfiedEvidenceCounts: {
+        routeLevelRuntimeEnforcement: number;
+        platformReviewerScope: number;
+        enterpriseCompanyScope: number;
+        candidateSelfScope: number;
+        paginatedScopedQuery: number;
+        detailScopedQuery: number;
+        writeActionScopeConsistency: number;
+      };
+      blockerCounts: {
+        completeDataScopeEnforcement: number;
+      };
+      reason: string;
+    };
     reason: string;
   };
   auditLogPreflight: {
@@ -153,6 +198,29 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
     exposesUserPrivacy: false;
     exposesSessionRaw: false;
     exposesBusinessPayload: false;
+    promotionChecklist: {
+      productionReady: false;
+      requiredEvidenceCounts: {
+        productionWriter: number;
+        auditReviewActions: number;
+        materialViewActions: number;
+        leadWriteActions: number;
+        enterpriseApplicationInterviewActions: number;
+        structuredErrorShape: number;
+      };
+      satisfiedEvidenceCounts: {
+        productionWriter: number;
+        auditReviewActions: number;
+        materialViewActions: number;
+        leadWriteActions: number;
+        enterpriseApplicationInterviewActions: number;
+        structuredErrorShape: number;
+      };
+      blockerCounts: {
+        foundationAuditLog: number;
+      };
+      reason: string;
+    };
     reason: string;
   };
   runtimeEnforcedCounts: {
@@ -299,6 +367,7 @@ export function createRbacRoutePermissionMetadataDiagnostic(
   const runtimeEnforcedTotal = Object.values(runtimeEnforcedBySurface).reduce((sum, count) => sum + count, 0);
   const policySourceEvidenceCount = policySource.configured ? 1 : 0;
   const realPermissionSourceBlockerCount = policySource.configured ? 0 : 1;
+  const managedPolicyConfigEvidenceCount = policySource.managedConfigEvidence ? 1 : 0;
   const adminReadEnforcementCandidateCount = metadataItems.filter((metadata) =>
     metadata.surface === 'admin' &&
     metadata.action === 'read' &&
@@ -365,6 +434,26 @@ export function createRbacRoutePermissionMetadataDiagnostic(
       source: policySource.source,
       exposesPermissionCodes: false,
       exposesRoleMappings: false,
+      promotionChecklist: {
+        productionReady: false,
+        requiredEvidenceCounts: {
+          managedPolicyConfig: 1,
+          externalPermissionBackend: 1,
+          promotionGuard: 1,
+          safeDiagnostics: 1,
+        },
+        satisfiedEvidenceCounts: {
+          managedPolicyConfig: managedPolicyConfigEvidenceCount,
+          externalPermissionBackend: 0,
+          promotionGuard: 1,
+          safeDiagnostics: 1,
+        },
+        blockerCounts: {
+          realPermissionBackend: 1,
+        },
+        localEvidenceOnly: policySource.configured,
+        reason: 'local or managed-local policy evidence is contract-only; production promotion still requires a real permission backend/config source',
+      },
       reason: policySource.reason,
     },
     dataScopeEnforcementPreflight: {
@@ -374,6 +463,29 @@ export function createRbacRoutePermissionMetadataDiagnostic(
       blockerCounts: dataScopeEvidence.blockerCounts,
       exposesRouteKeys: false,
       exposesSessionRaw: false,
+      promotionChecklist: {
+        productionReady: false,
+        requiredEvidenceCounts: {
+          routeLevelRuntimeEnforcement: 1,
+          platformReviewerScope: 1,
+          enterpriseCompanyScope: 1,
+          candidateSelfScope: 1,
+          paginatedScopedQuery: 1,
+          detailScopedQuery: 1,
+          writeActionScopeConsistency: 1,
+        },
+        satisfiedEvidenceCounts: {
+          routeLevelRuntimeEnforcement: 0,
+          platformReviewerScope: dataScopeEvidence.satisfiedEvidenceCounts.reviewerDataScope,
+          enterpriseCompanyScope: dataScopeEvidence.satisfiedEvidenceCounts.enterpriseCompanyScope,
+          candidateSelfScope: 0,
+          paginatedScopedQuery: dataScopeEvidence.satisfiedEvidenceCounts.scopedReadQuery,
+          detailScopedQuery: dataScopeEvidence.satisfiedEvidenceCounts.scopedReadQuery,
+          writeActionScopeConsistency: 0,
+        },
+        blockerCounts: dataScopeEvidence.blockerCounts,
+        reason: 'promotion requires route-level enforcement plus platform, enterprise, candidate, pagination, detail, and write action scope consistency',
+      },
       reason: dataScopeEvidence.reason,
     },
     auditLogPreflight: {
@@ -384,6 +496,27 @@ export function createRbacRoutePermissionMetadataDiagnostic(
       exposesUserPrivacy: false,
       exposesSessionRaw: false,
       exposesBusinessPayload: false,
+      promotionChecklist: {
+        productionReady: false,
+        requiredEvidenceCounts: {
+          productionWriter: 1,
+          auditReviewActions: auditLogWriter.requiredEvidenceCounts.auditReviewActions,
+          materialViewActions: auditLogWriter.requiredEvidenceCounts.materialViewActions,
+          leadWriteActions: auditLogWriter.requiredEvidenceCounts.leadWriteActions,
+          enterpriseApplicationInterviewActions: auditLogWriter.requiredEvidenceCounts.enterpriseApplicationInterviewActions,
+          structuredErrorShape: 1,
+        },
+        satisfiedEvidenceCounts: {
+          productionWriter: Number(auditLogWriter.configured),
+          auditReviewActions: auditLogWriter.satisfiedEvidenceCounts.auditReviewActions,
+          materialViewActions: auditLogWriter.satisfiedEvidenceCounts.materialViewActions,
+          leadWriteActions: auditLogWriter.satisfiedEvidenceCounts.leadWriteActions,
+          enterpriseApplicationInterviewActions: auditLogWriter.satisfiedEvidenceCounts.enterpriseApplicationInterviewActions,
+          structuredErrorShape: 1,
+        },
+        blockerCounts: auditLogWriter.blockerCounts,
+        reason: 'promotion requires a configured foundation audit-log production writer with stable structured errors and action coverage',
+      },
       reason: auditLogWriter.reason,
     },
     runtimeEnforcedCounts: {

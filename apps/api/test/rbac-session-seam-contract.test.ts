@@ -5,6 +5,7 @@ import {
   PlatformRoleCode,
   PlatformPermissionCode,
 } from '@nuanyi/shared-kernel';
+import { createRbacRoutePermissionMetadataDiagnostic } from '../src/app.diagnostics';
 import { createAuthHttpException } from '../src/modules/foundation/auth/auth-error-response';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
 import { AdminApplicationLeadApplicationService } from '../src/modules/apps/admin/application-leads/application-lead.application-service';
@@ -1182,6 +1183,24 @@ function runRoutePermissionRegistryContract() {
   assert.equal(new LocalDataScopeRuntimeEvidence().getDiagnostic().satisfiedEvidenceCounts.enterpriseCompanyScope, 1);
   assert.equal(new LocalDataScopeRuntimeEvidence().getDiagnostic().blockerCounts.completeDataScopeEnforcement, 1);
   assert.equal(new UnconfiguredAuditLogWriter().getDiagnostic().blockerCounts.foundationAuditLog, 1);
+  const promotionPreflight = createRbacRoutePermissionMetadataDiagnostic(
+    new ManagedLocalProductionPolicySource().getDiagnostic(),
+    new LocalDataScopeRuntimeEvidence().getDiagnostic(),
+    new UnconfiguredAuditLogWriter().getDiagnostic(),
+  );
+  assert.deepEqual({
+    productionReady: promotionPreflight.productionReady,
+    runtimeEnforced: promotionPreflight.runtimeEnforcedCounts.total,
+    realPermissionBackend: promotionPreflight.realPermissionSourcePreflight.promotionChecklist.blockerCounts.realPermissionBackend,
+    completeDataScopeEnforcement: promotionPreflight.dataScopeEnforcementPreflight.promotionChecklist.blockerCounts.completeDataScopeEnforcement,
+    foundationAuditLog: promotionPreflight.auditLogPreflight.promotionChecklist.blockerCounts.foundationAuditLog,
+  }, {
+    productionReady: false,
+    runtimeEnforced: 4,
+    realPermissionBackend: 1,
+    completeDataScopeEnforcement: 1,
+    foundationAuditLog: 1,
+  });
   const localTestPolicyDiagnostic = new LocalTestProductionPolicySource().getDiagnostic();
   assert.deepEqual({
     policySource: Number(localTestPolicyDiagnostic.configured),

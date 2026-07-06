@@ -13,9 +13,61 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0 audit-log / data scope runtime seams |
-| 当前任务 | API-RBAC-AUDIT-DATASCOPE-RUNTIME-SEAMS-01 |
-| 任务状态 | 已补 foundation audit-log writer port 与 data scope runtime evidence port；仍未生产全量完成 |
+| 当前主线 | RBAC-P0 promotion preflight checklist |
+| 当前任务 | API-RBAC-PROMOTION-PREFLIGHT-PACK-01 |
+| 任务状态 | 已补 real permission/data scope/audit-log promotion checklist；仍未生产全量完成 |
+
+## 本轮交接：RBAC-P0 promotion preflight pack（2026-07-06）
+
+### 公共底座判断
+
+本包涉及 RBAC 权限配置源、data scope enforcement、foundation audit-log 与 health diagnostics，命中公共底座权限/日志/接口观测边界。只改 `apps/api` 与 API handoff/current-snapshot；未改 shared-kernel 权限码，未接真实外部服务/密钥，未做 Prisma migration，未改三端页面。
+
+### 完成情况
+
+- `realPermissionSourcePreflight` 新增 `promotionChecklist`：
+  - 只输出 managed policy config、external permission backend、promotion guard、safe diagnostics 的 required/satisfied/blocker count。
+  - local/managed-local evidence 只算 contract evidence；`productionReady=false`，`realPermissionBackend=1` blocker 保持。
+  - 不输出权限码全集、角色映射、route key、token 或 session raw。
+- `dataScopeEnforcementPreflight` 新增 `promotionChecklist`：
+  - 明确完整 data scope promotion 还需要 route-level runtime enforcement、platform reviewer scope、enterprise company scope、candidate self scope、分页/详情 scoped query、写动作一致性。
+  - 当前仅表达 evidence matrix，不全量拦 route，不提升 `runtimeEnforced`，不把 `productionReady` 改 true。
+- `auditLogPreflight` 新增 `promotionChecklist`：
+  - 覆盖 production writer、审核动作、材料查看、线索写动作、企业投递/面试动作、structured error shape。
+  - 默认 `UnconfiguredAuditLogWriter` 下 `foundationAuditLog=1` blocker 保持，不向前端泄露内部权限源、审计 writer、session provider 细节。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+runtime diagnostics 已改，已执行临时 health smoke：
+
+- 临时启动 API：`PORT=4314 pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200。
+- health 路径：`diagnostics.find(item => item.key === 'rbac.routePermissionMetadata').details`
+- smoke 输出：
+  - `runtimeEnforcedCounts.total=4`，未因 promotion checklist 提升 route。
+  - `realPermissionSourcePreflight.promotionChecklist.productionReady=false`、`managedPolicyConfig=0`、`realPermissionBackend=1`。
+  - `dataScopeEnforcementPreflight.promotionChecklist.productionReady=false`、`routeLevelRuntimeEnforcement=0`、`completeDataScopeEnforcement=1`。
+  - `auditLogPreflight.promotionChecklist.productionReady=false`、`structuredErrorShape=1`、`foundationAuditLog=1`。
+- 已检查未泄露权限码全集、角色映射、route key、token、session raw、审计 writer 内部细节、权限源内部细节或业务 payload。
+- 临时服务已停止。
+
+### 风险与服务状态
+
+- 本包不是 RBAC 全量生产完成；只补 promotion checklist，不接真实 permission backend/config source、真实 SSO、真实 audit-log writer 或完整 data scope enforcement。
+- 剩余 blocker 仍包含：真实 permission backend/config source、真实 session/SSO、完整 data scope enforcement、foundation audit-log production writer、Postgres migration replay。
+- 合入主仓后需要重启 3001 刷新 `/api/v1/health` diagnostics。
+- 未触碰 `packages/shared-kernel`，不需要 shared-kernel 三件套。
 
 ## 本轮交接：RBAC-P0 audit-log / data scope runtime seams（2026-07-06）
 
