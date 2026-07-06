@@ -26,8 +26,26 @@ export interface MiniappMaterialProviderContract {
   createAccessRequest(materialId: string): { url: string; header: Record<string, string> };
 }
 
+export const MINIAPP_MATERIAL_PROVIDER_UNAVAILABLE_TITLE = '材料查看暂不可用';
+
+export interface MiniappMaterialProviderFailureFeedback {
+  available: false;
+  title: string;
+}
+
 export function assertMaterialProviderBoundary(
   _input: MiniappMaterialProviderStorageBoundary & MiniappMaterialProviderAuditBoundary
 ) {
   return undefined;
+}
+
+export function createMiniappMaterialProviderFailureFeedback(
+  input: MiniappMaterialProviderStorageBoundary & MiniappMaterialProviderAuditBoundary
+): MiniappMaterialProviderFailureFeedback {
+  assertMaterialProviderBoundary(input);
+
+  return {
+    available: false,
+    title: MINIAPP_MATERIAL_PROVIDER_UNAVAILABLE_TITLE,
+  };
 }

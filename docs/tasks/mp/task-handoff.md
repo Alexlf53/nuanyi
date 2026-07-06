@@ -9,10 +9,10 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`feat/mp-real-login-material-seam-pack-20260706`。
-- 当前任务：`MP-REAL-LOGIN-MATERIAL-SEAM-PACK-01`，补 real WeChat login provider seam、material upload/view provider seam、preview evidence + handoff。
-- 当前状态：已完成；本轮只改小程序 provider/adapter seam、source guard 与 docs，不改 API/shared-kernel/平台/企业、不接真实微信登录、不接真实 OSS 密钥、不新增权限码、不扩 DTO。`miniapp-session` 暴露可替换 `login()`/`resolveCandidateSession()` contract，默认仍 `dev-header`；材料 provider contract 只在 adapter seam 描述 upload preparation/access request/storage/audit 边界；页面/业务 mapper 不直读 token/session/header/openId/unionId/code/sessionKey/statusCode/raw backend/upload token/signedUrl/objectKey/bucket/internalPath/auditLog/diagnostics；dev header/dev upload/fallback 不写成真实登录、生产上传或材料 provider 完成；全量验证通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 17:23:26 CST`。
+- 当前分支：`feat/mp-login-material-runtime-consumption-smoke-pack-20260706`。
+- 当前任务：`MP-LOGIN-MATERIAL-RUNTIME-CONSUMPTION-SMOKE-PACK-02`，补 real login provider consumption smoke、material provider runtime failure/access smoke、preview evidence + RBAC isolation truth。
+- 当前状态：已完成；本轮只改小程序 provider/adapter seam、source guard 与 docs，不改 API/shared-kernel/平台/企业、不接真实微信登录、不接真实 OSS 密钥、不新增权限码、不扩 DTO。`miniapp-session` 默认 provider 继续为 `dev-header`，不返回真实登录标识；材料 provider failure feedback 即便输入 storage/audit 细节也只返回安全不可用中文；页面/业务 mapper 不直读 token/session/header/openId/unionId/code/sessionKey/statusCode/raw backend/upload token/signedUrl/objectKey/bucket/internalPath/auditLog/diagnostics；dev header/dev upload/fallback 不写成真实登录、生产上传或材料 provider 完成；全量验证通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 17:35:34 CST`。
 
 ## 当前边界
 
@@ -27,6 +27,68 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 login/material runtime consumption smoke pack
+
+更新日期：2026-07-06
+
+### 1. 本轮目标
+
+在当前分支 `feat/mp-login-material-runtime-consumption-smoke-pack-20260706` 完成整包 `MP-LOGIN-MATERIAL-RUNTIME-CONSUMPTION-SMOKE-PACK-02`：
+
+1. real login provider consumption smoke：基于上一包 `miniapp-session` provider contract，证明默认 provider 仍是 `dev-header`，不会返回 `code/sessionKey/openId/unionId` 等真实登录标识。
+2. material provider runtime failure/access smoke：针对认证材料上传/查看、材料过期、材料查看失败、投递材料引用，证明 provider failure 输入里的 storage/audit 细节不会进入用户反馈。
+3. preview evidence + RBAC isolation truth：继续锁住小程序不消费平台/企业 RBAC、dataScope、availableActions、disabledReason、audit-log diagnostics，并重建 mp-weixin 预览。
+
+### 2. Runtime Consumption Smoke 矩阵
+
+| 链路 | 本轮 smoke | 锁住的边界 | 剩余硬缺口 |
+| --- | --- | --- | --- |
+| Candidate session provider | Source guard 检查 `miniappSessionProvider.mode = 'dev-header'`、`login()` 返回 `undefined`、`resolveCandidateSession()` 只解析 dev header context。 | 真实 `uni.login/wx.login/code/sessionKey/openId/unionId` 只能停留 provider/adapter seam；页面、组件、业务 mapper、用户文案不持有登录态细节。 | 真实微信登录 provider、真实 session source。 |
+| 本人态 request failure | 现有 request seam 继续把 401/403/过期转安全中文。 | 页面不直接判断 401/403/statusCode，不展示 token/session/header/raw backend/error stack。 | 真实登录失效后的产品化重新进入流程。 |
+| Material provider failure | `createMiniappMaterialProviderFailureFeedback()` 接收 signedUrl/objectKey/bucket/internalPath/auditLog/diagnostics 输入时，只返回“材料查看暂不可用”。 | upload token、signedUrl、objectKey、bucket、internalPath、auditLog、diagnostics 只能停留 provider/adapter；不进入页面文案或业务 mapper。 | 真实材料 provider、真实 upload token/material session、API foundation audit-log。 |
+| RBAC/audit isolation | Guard 继续覆盖页面/组件/业务 mapper 不消费平台/企业 RBAC、dataScope、availableActions、disabledReason、audit-log diagnostics。 | 小程序只消费本人态普通业务响应，不自行推导权限或生产闭环。 | 平台/企业 RBAC 与 API audit-log 由对应端/服务闭环。 |
+
+### 3. 实际改动
+
+1. `apps/mp/src/adapters/miniapp-material-provider.ts`
+   - 新增 `MINIAPP_MATERIAL_PROVIDER_UNAVAILABLE_TITLE`、`MiniappMaterialProviderFailureFeedback`、`createMiniappMaterialProviderFailureFeedback()`。
+   - Provider failure 输入可以包含 storage/audit boundary 字段，但输出只保留安全中文不可用反馈。
+2. `apps/mp/scripts/verify-miniapp-request-boundary.ts`
+   - 补 real login provider consumption smoke，锁住默认 provider 为 dev header 且不返回真实登录标识。
+3. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 补 material provider runtime failure/access smoke，证明 signedUrl/objectKey/bucket/internalPath/auditLog/diagnostics 不会被 echo 到反馈。
+4. `apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 补 coverage 断言，确保本轮 session/material runtime consumption smoke 纳入全量 miniapp source guard。
+5. `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+   - 更新本轮 smoke matrix、验证占位、预览目录占位和剩余硬缺口。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-06 17:35:34 CST`。
+
+### 5. 风险与下一步
+
+1. 本轮只补小程序 provider/adapter seam runtime consumption smoke 与 source guard，不接真实微信登录、不接真实 OSS 密钥、不改 API/shared-kernel/平台/企业。
+2. 小程序仍只消费本人态普通业务响应，不承担平台/企业 RBAC、dataScope、availableActions、disabledReason 或 audit-log diagnostics 展示。
+3. 剩余硬缺口：真实微信登录 provider、真实材料 provider、真实 upload token/material session、API foundation audit-log。
 
 ## 小程序 real login/material seam pack
 

@@ -46,6 +46,10 @@ const {
   createMiniappMaterialAccessRequest,
   mapSyncedMaterialToCertificateMaterialView
 } = await import('../src/adapters/disability-certification-material-view.ts');
+const {
+  MINIAPP_MATERIAL_PROVIDER_UNAVAILABLE_TITLE,
+  createMiniappMaterialProviderFailureFeedback
+} = await import('../src/adapters/miniapp-material-provider.ts');
 
 const displaySources = [
   profilePageSource,
@@ -171,6 +175,22 @@ assert.match(miniappMaterialProviderSource, /MiniappMaterialUploadPreparationPro
 assert.match(miniappMaterialProviderSource, /MiniappMaterialProviderStorageBoundary[\s\S]*signedUrl\?[\s\S]*objectKey\?[\s\S]*bucket\?[\s\S]*internalPath\?/, 'real material provider seam pack must keep storage coordinate names only in the provider boundary type');
 assert.match(miniappMaterialProviderSource, /MiniappMaterialProviderAuditBoundary[\s\S]*auditLog\?[\s\S]*diagnostics\?/, 'real material provider seam pack must keep audit evidence names only in the provider boundary type');
 assert.doesNotMatch(miniappMaterialProviderSource, /uni\.uploadFile|wx\.uploadFile|OSS secret|ossSecret|accessKey|accessSecret|secretKey|生产上传成功|正式上传已接入|真实材料服务已接入|OSS 已接入/i, 'real material provider seam pack must not connect real upload or OSS secrets inside the current provider contract');
+assert.match(miniappMaterialProviderSource, /createMiniappMaterialProviderFailureFeedback[\s\S]*assertMaterialProviderBoundary\(input\)[\s\S]*MINIAPP_MATERIAL_PROVIDER_UNAVAILABLE_TITLE/, 'material provider runtime failure smoke must map provider failure input to safe unavailable copy inside the provider seam');
+assert.deepEqual(
+  createMiniappMaterialProviderFailureFeedback({
+    signedUrl: 'https://internal.example/material',
+    objectKey: 'private/material-1',
+    bucket: 'private-bucket',
+    internalPath: '/internal/material-1',
+    auditLog: 'audit-log-1',
+    diagnostics: 'provider timeout'
+  }),
+  {
+    available: false,
+    title: MINIAPP_MATERIAL_PROVIDER_UNAVAILABLE_TITLE
+  },
+  'material provider runtime failure/access smoke must not echo storage coordinates or audit diagnostics',
+);
 assert.match(disabilityCertificationUploadAdapterSource, /export function isDisabilityCertificationMaterialUploadEnabled/, 'real material upload readiness must be owned by the upload adapter seam');
 assert.match(disabilityCertificationUploadAdapterSource, /export function createSafeDisabilityCertificationMaterialViews/, 'real material upload display must be mapped through the upload adapter seam');
 assert.match(disabilityCertificationUploadAdapterSource, /export function createPendingDisabilityCertificationMaterialViews/, 'pending material display must stay inside the upload adapter seam');
