@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, HttpException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { AdminLeadQuery, ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
@@ -60,45 +60,75 @@ export class AdminApplicationLeadApplicationService {
     }
   }
 
-  assign(
+  async assign(
     scope: { accountId: string | undefined; roleCode?: string | undefined },
     leadId: string,
     body: AssignApplicationLeadRequestDto,
-  ): AdminApplicationLeadDetailDto {
-    const session = this.adminSessionService.resolve(scope);
-    this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.assign');
-    const { lead, application } = this.domainService.assignAdminLead(scope, leadId, body);
+  ): Promise<AdminApplicationLeadDetailDto> {
+    try {
+      const session = this.adminSessionService.resolve(scope);
+      this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.assign');
+      const { lead, application } = await this.domainService.assignAdminLead(scope, leadId, body);
 
-    return toAdminLeadDetail(lead, application);
+      return toAdminLeadDetail(lead, application);
+    } catch (error) {
+      mapAdminLeadWriteError(error);
+    }
   }
 
-  follow(
+  async follow(
     scope: { accountId: string | undefined; roleCode?: string | undefined },
     leadId: string,
     body: FollowApplicationLeadRequestDto,
-  ): AdminApplicationLeadDetailDto {
-    const session = this.adminSessionService.resolve(scope);
-    this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.follow');
-    const { lead, application } = this.domainService.followAdminLead(scope, leadId, body);
+  ): Promise<AdminApplicationLeadDetailDto> {
+    try {
+      const session = this.adminSessionService.resolve(scope);
+      this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.follow');
+      const { lead, application } = await this.domainService.followAdminLead(scope, leadId, body);
 
-    return toAdminLeadDetail(lead, application);
+      return toAdminLeadDetail(lead, application);
+    } catch (error) {
+      mapAdminLeadWriteError(error);
+    }
   }
 
-  complete(
+  async complete(
     scope: { accountId: string | undefined; roleCode?: string | undefined },
     leadId: string,
     body: CompleteApplicationLeadRequestDto,
-  ): AdminApplicationLeadDetailDto {
-    const session = this.adminSessionService.resolve(scope);
-    this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.complete');
-    const { lead, application } = this.domainService.completeAdminLead(scope, leadId, body);
+  ): Promise<AdminApplicationLeadDetailDto> {
+    try {
+      const session = this.adminSessionService.resolve(scope);
+      this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.complete');
+      const { lead, application } = await this.domainService.completeAdminLead(scope, leadId, body);
 
-    return toAdminLeadDetail(lead, application);
+      return toAdminLeadDetail(lead, application);
+    } catch (error) {
+      mapAdminLeadWriteError(error);
+    }
   }
 }
 
 function mapAdminLeadReadError(error: unknown): never {
+  if (error instanceof HttpException) {
+    throw error;
+  }
+
   const message = error instanceof Error ? error.message : 'Application lead read failed';
+
+  if (message === 'Lead not found' || message === 'Application not found') {
+    throw new NotFoundException(message);
+  }
+
+  throw new BadRequestException(message);
+}
+
+function mapAdminLeadWriteError(error: unknown): never {
+  if (error instanceof HttpException) {
+    throw error;
+  }
+
+  const message = error instanceof Error ? error.message : 'Application lead write failed';
 
   if (message === 'Lead not found' || message === 'Application not found') {
     throw new NotFoundException(message);

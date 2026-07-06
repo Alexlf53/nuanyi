@@ -13,9 +13,71 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0：real session source runtime seam / admin read promotion evidence |
-| 当前任务 | API-RBAC-REAL-SESSION-SOURCE-RUNTIME-01 |
-| 任务状态 | 已补最小 bearer/cookie real session runtime seam；admin read preflight blocker 清零但仍 productionReady=false |
+| 当前主线 | 投递/面试/线索写事务 UOW 收口 |
+| 当前任务 | API-APPLICATION-INTERVIEW-LEAD-WRITE-UOW-01 |
+| 任务状态 | 已补企业面试状态转移与平台线索 assign/follow/complete Prisma UOW；仍保留 dev/readiness degraded 边界 |
+
+## 本轮交接：投递/面试/线索写事务 UOW 收口（2026-07-06）
+
+### 公共底座判断
+
+本轮涉及投递、面试、线索写流程、状态历史、跟进记录与错误边界，命中公共底座流程/状态/日志判断。实现只复用既有 shared-kernel 状态、DTO 与权限码，不新增状态、权限码、DTO、日志字段，不改 Prisma schema/migration，不改三端页面；只改 `apps/api` 与 API handoff/current-snapshot。
+
+### 任务 1：写事务 UOW 覆盖
+
+完成情况：
+
+- 企业投递 create / mark suitable / mark not suitable / invite interview 已有 Prisma write UOW，本轮保持既有口径。
+- 企业面试状态转移补真实 write repo seam：
+  - `ResumeLeadPrismaWriteRepository.updateInterviewStatus()` 在同一个 Prisma `$transaction` 内执行 `interview.update` 与 `interviewStatusHistory.create`。
+  - enterprise/candidate interview controller、application service、domain service 已一路 `await`，write repo 存在时写失败会向上抛出，不返回假成功。
+- 平台线索 assign/follow/complete 补真实 write repo seam：
+  - assign/complete 在同一 Prisma `$transaction` 内写 `applicationLead.update`。
+  - follow 在同一 Prisma `$transaction` 内写 `applicationLead.update` 与 `applicationLeadFollowRecord.create`。
+  - admin controller/application/domain 已一路 `await`；`HttpException` 原样透传，保留既有 401/403 `AUTH_PERMISSION_DENIED` 等错误 shape。
+- write repo 未配置时仍使用 in-memory repository fallback，用于 dev/验收 readiness；该模式在文档中明确 degraded，不声明生产闭环完成。
+
+### 任务 2：contract/source guard
+
+完成情况：
+
+- `resume-lead-prisma-write-contract` 覆盖面试状态转移、线索 assign/follow/complete 的 transaction delegate 调用顺序。
+- `resume-lead-domain-structure-guard` 锁住 write repo 必须包含 `updateInterviewStatus()` / `updateAdminLead()`，并要求 domain await UOW，不得 `void` fire-and-forget。
+- `rbac-session-seam-contract` 更新为 async 断言，确认线索 assign/follow/complete 低权限仍返回结构化 403，错误 body 不泄露权限码、角色名、session raw。
+- 本轮不改真实 session/RBAC/data scope 生产口径；现有 `productionReady=false` / degraded diagnostics 继续表示未完成全量生产闭环。
+
+### 任务 3：验证 / smoke / 服务状态
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-prisma-write-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-domain-structure-guard.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+
+已执行 runtime smoke：
+
+- 临时启动 API：`PORT=4314 pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200。
+- 默认 header `x-admin-session-account-id: admin-rbac-default`：
+  - `POST /api/v1/admin/application-leads/lead-demo-1/assign` HTTP 201。
+  - `POST /api/v1/admin/application-leads/lead-demo-1/follow-records` HTTP 201。
+  - `POST /api/v1/admin/application-leads/lead-demo-1/complete` HTTP 201。
+  - smoke 返回 `leadStatus='completed'`、`followRecords=1`。
+- 临时服务已停止。
+
+- `git diff --check`
+
+### 风险与后续
+
+- 这不是投递/面试/线索完整生产闭环：真实 session provider、完整 RBAC/data scope、foundation audit-log 与部分 enterprise route runtime enforcement 仍需后续分批接入。
+- reinvite 仍未作为本轮真实 Prisma UOW 覆盖点；后续如接真实写路径，需要补同类 transaction contract。
+- 本轮未触碰 `packages/shared-kernel`，不需要 shared-kernel 三件套。
 
 ## 本轮交接：RBAC-P0 real session source runtime seam（2026-07-06）
 

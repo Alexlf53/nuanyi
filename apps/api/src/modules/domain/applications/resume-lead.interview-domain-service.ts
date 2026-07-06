@@ -18,6 +18,7 @@ import {
 } from './resume-lead.contracts';
 import { ResumeLeadPrismaReadRepositoryPort } from './resume-lead.prisma-read-repository';
 import { ResumeLeadApplicationDomainService } from './resume-lead.application-domain-service';
+import { ResumeLeadPrismaWriteRepositoryPort } from './resume-lead.prisma-write-repository';
 
 export type EnterpriseInterviewQuery = EnterpriseInterviewQueryDto;
 export type MiniappInterviewQuery = MiniappInterviewQueryDto;
@@ -26,16 +27,17 @@ export class ResumeLeadInterviewDomainService {
   constructor(
     private readonly repository: ResumeLeadRepositoryPort,
     private readonly readRepository: ResumeLeadPrismaReadRepositoryPort | null,
+    private readonly writeRepository: ResumeLeadPrismaWriteRepositoryPort | null,
     private readonly applicationService: ResumeLeadApplicationDomainService,
   ) {}
 
-  transitionInterview(
+  async transitionInterview(
     scope: EnterpriseApplicationScope,
     interviewId: string,
     input: TransitionInterviewRequestDto,
-  ): ApplicationInterviewRecord {
+  ): Promise<ApplicationInterviewRecord> {
     const operatorId = this.requireEnterpriseOperator(scope);
-    const interview = this.getEnterpriseInterview(scope, interviewId);
+    const interview = await this.getEnterpriseInterviewForWrite(scope, interviewId);
 
     if (!canTransitionInterviewStatus(interview.status, input.status)) {
       throw new Error('Interview transition is not available');
@@ -48,13 +50,13 @@ export class ResumeLeadInterviewDomainService {
     });
   }
 
-  transitionCandidateInterview(
+  async transitionCandidateInterview(
     scope: CandidateScope,
     interviewId: string,
     input: TransitionInterviewRequestDto,
-  ): ApplicationInterviewRecord {
+  ): Promise<ApplicationInterviewRecord> {
     const userId = this.requireUserScope(scope);
-    const interview = this.getCandidateInterview(userId, interviewId);
+    const interview = await this.getCandidateInterviewForWrite(userId, interviewId);
 
     if (!canTransitionInterviewStatus(interview.status, input.status)) {
       throw new Error('Interview transition is not available');
@@ -282,6 +284,25 @@ export class ResumeLeadInterviewDomainService {
     return interview;
   }
 
+  private async getEnterpriseInterviewForWrite(
+    scope: EnterpriseApplicationScope,
+    interviewId: string,
+  ): Promise<ApplicationInterviewRecord> {
+    const companyId = this.requireEnterpriseScope(scope);
+
+    if (this.readRepository) {
+      const model = await this.readRepository.getEnterpriseInterviewReadModel(companyId, interviewId);
+
+      if (!model) {
+        throw new Error('Interview not found');
+      }
+
+      return model.interview;
+    }
+
+    return this.getEnterpriseInterview(scope, interviewId);
+  }
+
   private getCandidateInterview(userId: string, interviewId: string): ApplicationInterviewRecord {
     const interview = this.repository.getInterviewById(interviewId);
 
@@ -297,6 +318,23 @@ export class ResumeLeadInterviewDomainService {
     return interview;
   }
 
+  private async getCandidateInterviewForWrite(
+    userId: string,
+    interviewId: string,
+  ): Promise<ApplicationInterviewRecord> {
+    if (this.readRepository) {
+      const model = await this.readRepository.getCandidateInterviewReadModel(userId, interviewId);
+
+      if (!model) {
+        throw new Error('Interview not found');
+      }
+
+      return model.interview;
+    }
+
+    return this.getCandidateInterview(userId, interviewId);
+  }
+
   private saveInterviewTransition(
     interview: ApplicationInterviewRecord,
     status: InterviewStatus,
@@ -305,10 +343,9 @@ export class ResumeLeadInterviewDomainService {
       operatorId?: string;
       remark?: string;
     },
-  ): ApplicationInterviewRecord {
+  ): Promise<ApplicationInterviewRecord> {
     const now = new Date().toISOString();
-
-    return this.repository.saveInterview({
+    const updated = {
       ...interview,
       status,
       updatedAt: now,
@@ -324,7 +361,13 @@ export class ResumeLeadInterviewDomainService {
           createdAt: now,
         },
       ],
-    });
+    };
+
+    if (this.writeRepository) {
+      return this.writeRepository.updateInterviewStatus({ interview: updated });
+    }
+
+    return Promise.resolve(this.repository.saveInterview(updated));
   }
 }
 

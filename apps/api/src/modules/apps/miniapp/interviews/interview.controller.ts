@@ -34,20 +34,20 @@ export class MiniappInterviewController {
   }
 
   @Post(':interviewId/actions/accept')
-  accept(
+  async accept(
     @Param('interviewId') interviewId: string,
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
     @Body() body: InterviewActionRequestDto,
-  ): ApiResponseDto<InterviewActionResultDto> {
-    return ok(this.interviewService.accept({ userId }, interviewId, body));
+  ): Promise<ApiResponseDto<InterviewActionResultDto>> {
+    return ok(await this.interviewService.accept({ userId }, interviewId, body));
   }
 
   @Post(':interviewId/actions/reject')
-  reject(
+  async reject(
     @Param('interviewId') interviewId: string,
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
     @Body() body: InterviewActionRequestDto,
-  ): ApiResponseDto<InterviewActionResultDto> {
-    return ok(this.interviewService.reject({ userId }, interviewId, body));
+  ): Promise<ApiResponseDto<InterviewActionResultDto>> {
+    return ok(await this.interviewService.reject({ userId }, interviewId, body));
   }
 }

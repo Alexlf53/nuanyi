@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `2c3b11a docs(lead): record rbac scoped read merge batch` 后从最新本地 main 新开 `feat/api-rbac-real-session-source-runtime-20260706` |
-| 当前主线 | RBAC-P0：real session source runtime seam / admin read promotion evidence |
+| 当前有效提交 | 从最新本地 main 新开 `feat/api-application-interview-lead-write-uow-20260706` |
+| 当前主线 | 投递/面试/线索写事务 UOW 收口 |
 
 ## 2. 硬规则
 
@@ -69,6 +69,8 @@
 24. 残疾证 miniapp current 已明确重提边界：`status=rejected` 时 `canResubmit=true`，并返回 `resubmitMessage`；其它状态均为 `false`。当前重新提交仍复用 `POST /miniapp/disability-certification/submissions`，驳回后重提回到 `platform_pending`，冲突/非法输入必须返回结构化 4xx/409，不返回 500。
 25. 残疾证 miniapp 上传准备态已提供 `POST /api/v1/miniapp/disability-certification/upload-preparations` dev seam：返回 `mode/uploadToken/uploadMethod/uploadUrl/expiresAt/headers/maxFileSizeBytes/allowedMimeTypes/note`，其中 `uploadMethod='POST'`，`uploadUrl` 指向 `POST /api/v1/materials/uploads/dev/:userId/:fileName`。dev upload endpoint 返回可提交给当前 submit 临时兼容输入的 public `fileUrl`，不包含 `objectKey/storageRef/bucket/internalPath/signedUrl/secret`；当前不接真实 OSS，不读取私有 env，不写真实文件。
 26. API dev/in-memory 模式启动时会种默认验收数据：`company-1` 已认证企业资料和一条审核通过的“产品经理”职位；该 seed 只在 `DATABASE_URL` 为空时运行，真实 Prisma/生产配置不运行；seed service 依赖必须在 AppModule 直接 import 并用显式 DI token，防止启动时注入为空。
+27. 投递/面试/线索写事务 UOW 本轮已补 API seam：企业面试状态转移通过 `ResumeLeadPrismaWriteRepository.updateInterviewStatus()` 在同一 Prisma `$transaction` 内写 `interview.update` + `interviewStatusHistory.create`；平台线索 assign/follow/complete 通过 `updateAdminLead()` 写 `applicationLead.update`，follow 同事务追加 `applicationLeadFollowRecord.create`。controller/application/domain 已改为一路 `await`，write repo 存在时写失败会传播，不返回假成功；没有 Prisma write repo 时仍走 in-memory fallback，属于 dev/readiness degraded，不代表完整生产闭环。
+28. 企业投递 create/mark suitable/not suitable/invite interview 已有 Prisma write UOW；本轮未新增 shared-kernel 状态/DTO/权限码/日志字段，沿用公共底座既有投递、面试、线索状态。reinvite 仍不是本轮真实 UOW 覆盖点，后续若接真实写路径需补同类 transaction contract。
 
 ## 6. 恢复阅读顺序
 

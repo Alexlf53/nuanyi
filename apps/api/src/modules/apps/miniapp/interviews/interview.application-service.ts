@@ -63,31 +63,31 @@ export class MiniappInterviewApplicationService {
     }
   }
 
-  accept(
+  async accept(
     scope: { userId: string | undefined },
     interviewId: string,
     body: InterviewActionRequestDto | undefined,
-  ): InterviewActionResultDto {
+  ): Promise<InterviewActionResultDto> {
     return this.transition(scope, interviewId, InterviewStatus.Accepted, body);
   }
 
-  reject(
+  async reject(
     scope: { userId: string | undefined },
     interviewId: string,
     body: InterviewActionRequestDto | undefined,
-  ): InterviewActionResultDto {
+  ): Promise<InterviewActionResultDto> {
     return this.transition(scope, interviewId, InterviewStatus.Rejected, body);
   }
 
-  private transition(
+  private async transition(
     scope: { userId: string | undefined },
     interviewId: string,
     status: InterviewStatus.Accepted | InterviewStatus.Rejected,
     body: InterviewActionRequestDto | undefined,
-  ): InterviewActionResultDto {
+  ): Promise<InterviewActionResultDto> {
     try {
       return toInterviewActionResult(
-        this.domainService.transitionCandidateInterview(scope, interviewId, {
+        await this.domainService.transitionCandidateInterview(scope, interviewId, {
           status,
           remark: body?.remark,
         }),

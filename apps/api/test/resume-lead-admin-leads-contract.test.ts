@@ -116,24 +116,24 @@ async function runAdminApplicationLeadsContract() {
   assert.equal(JSON.stringify(detail).includes('330106199001011234'), false);
 }
 
-function runAdminLeadStateMachineContract() {
+async function runAdminLeadStateMachineContract() {
   const domain = createDomain();
   const service = new AdminApplicationLeadApplicationService(domain);
   const scope = { accountId: 'admin-demo-1' };
 
-  const assigned = service.assign(scope, 'lead-demo-1', { assignedTo: 'service-staff-1' });
+  const assigned = await service.assign(scope, 'lead-demo-1', { assignedTo: 'service-staff-1' });
   assert.equal(assigned.leadStatus, 'pending_follow');
   assert.equal(assigned.assignedTo, 'service-staff-1');
   assert.equal(assigned.assignedStaffId, 'service-staff-1');
   assert.equal(assigned.statusDurationDays, 0);
   assert.equal(typeof assigned.statusStartedAt, 'string');
 
-  const reassigned = service.assign(scope, 'lead-demo-1', { assignedTo: 'service-staff-2' });
+  const reassigned = await service.assign(scope, 'lead-demo-1', { assignedTo: 'service-staff-2' });
   assert.equal(reassigned.leadStatus, 'pending_follow');
   assert.equal(reassigned.assignedTo, 'service-staff-2');
   assert.equal(reassigned.followUpRecords.length, 0);
 
-  const firstFollow = service.follow(scope, 'lead-demo-1', {
+  const firstFollow = await service.follow(scope, 'lead-demo-1', {
     contactTarget: 'candidate',
     note: '已电话沟通，候选人愿意等待企业反馈',
     demandTags: ['稳定就业'],
@@ -146,14 +146,14 @@ function runAdminLeadStateMachineContract() {
   assert.equal(firstFollow.followUpRecords[0]?.operatorId, 'admin-demo-1');
   assert.equal(firstFollow.latestRemark, '已电话沟通，候选人愿意等待企业反馈');
 
-  const secondFollow = service.follow(scope, 'lead-demo-1', {
+  const secondFollow = await service.follow(scope, 'lead-demo-1', {
     contactTarget: 'enterprise',
     note: '企业 HR 表示明天查看简历',
   });
   assert.equal(secondFollow.leadStatus, 'following');
   assert.equal(secondFollow.followUpRecords.length, 2);
 
-  const completed = service.complete(scope, 'lead-demo-1', { completionReason: 'matched_success' });
+  const completed = await service.complete(scope, 'lead-demo-1', { completionReason: 'matched_success' });
   assert.equal(completed.leadStatus, 'completed');
   assert.equal(completed.completionReason, 'matched_success');
   assert.equal(completed.followUpRecords.length, 2);
@@ -161,7 +161,7 @@ function runAdminLeadStateMachineContract() {
 
 export async function runResumeLeadAdminLeadsContract() {
   await runAdminApplicationLeadsContract();
-  runAdminLeadStateMachineContract();
+  await runAdminLeadStateMachineContract();
 }
 
 if (process.argv[1]?.endsWith('resume-lead-admin-leads-contract.test.ts')) {

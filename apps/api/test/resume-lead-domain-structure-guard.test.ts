@@ -28,6 +28,9 @@ function runResumeLeadDomainStructureGuard() {
   const interviewSource = readWorkspaceFile(
     'apps/api/src/modules/domain/applications/resume-lead.interview-domain-service.ts',
   );
+  const prismaWriteRepositorySource = readWorkspaceFile(
+    'apps/api/src/modules/domain/applications/resume-lead.prisma-write-repository.ts',
+  );
 
   assert.equal(countLines(facadeSource) < 700, true, 'ResumeLeadDomainService should remain a thin facade');
   assert.equal(
@@ -59,6 +62,24 @@ function runResumeLeadDomainStructureGuard() {
     facadeSource.includes('assertInterviewTransition'),
     false,
     'interview transition implementation should stay outside the facade',
+  );
+  assert.equal(
+    prismaWriteRepositorySource.includes('async updateInterviewStatus') &&
+      prismaWriteRepositorySource.includes('tx.interview.update') &&
+      prismaWriteRepositorySource.includes('tx.interviewStatusHistory.create') &&
+      prismaWriteRepositorySource.includes('async updateAdminLead') &&
+      prismaWriteRepositorySource.includes('tx.applicationLead.update') &&
+      prismaWriteRepositorySource.includes('tx.applicationLeadFollowRecord.create'),
+    true,
+    'Resume lead write repository should keep application/interview/lead write side effects inside Prisma UOW methods',
+  );
+  assert.equal(
+    facadeSource.includes('await this.writeRepository.updateAdminLead') &&
+      interviewSource.includes('this.writeRepository.updateInterviewStatus') &&
+      !facadeSource.includes('void this.writeRepository.updateAdminLead') &&
+      !interviewSource.includes('void this.writeRepository.updateInterviewStatus'),
+    true,
+    'Resume lead write actions must await write UOW and must not return fake success when persistence fails',
   );
 }
 

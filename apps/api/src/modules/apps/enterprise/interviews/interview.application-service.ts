@@ -65,43 +65,43 @@ export class EnterpriseInterviewApplicationService {
     }
   }
 
-  cancel(
+  async cancel(
     scope: { companyId: string | undefined; accountId: string | undefined },
     interviewId: string,
     body: InterviewActionRequestDto | undefined,
-  ): InterviewActionResultDto {
+  ): Promise<InterviewActionResultDto> {
     return this.transition(scope, interviewId, InterviewStatus.Cancelled, body);
   }
 
-  markPendingInterview(
+  async markPendingInterview(
     scope: { companyId: string | undefined; accountId: string | undefined },
     interviewId: string,
     body: InterviewActionRequestDto | undefined,
-  ): InterviewActionResultDto {
+  ): Promise<InterviewActionResultDto> {
     return this.transition(scope, interviewId, InterviewStatus.PendingInterview, body);
   }
 
-  complete(
+  async complete(
     scope: { companyId: string | undefined; accountId: string | undefined },
     interviewId: string,
     body: InterviewActionRequestDto | undefined,
-  ): InterviewActionResultDto {
+  ): Promise<InterviewActionResultDto> {
     return this.transition(scope, interviewId, InterviewStatus.Completed, body);
   }
 
-  markPassed(
+  async markPassed(
     scope: { companyId: string | undefined; accountId: string | undefined },
     interviewId: string,
     body: InterviewActionRequestDto | undefined,
-  ): InterviewActionResultDto {
+  ): Promise<InterviewActionResultDto> {
     return this.transition(scope, interviewId, InterviewStatus.Passed, body);
   }
 
-  markNotPassed(
+  async markNotPassed(
     scope: { companyId: string | undefined; accountId: string | undefined },
     interviewId: string,
     body: InterviewActionRequestDto | undefined,
-  ): InterviewActionResultDto {
+  ): Promise<InterviewActionResultDto> {
     return this.transition(scope, interviewId, InterviewStatus.NotPassed, body);
   }
 
@@ -127,15 +127,15 @@ export class EnterpriseInterviewApplicationService {
     }
   }
 
-  private transition(
+  private async transition(
     scope: { companyId: string | undefined; accountId: string | undefined },
     interviewId: string,
     status: InterviewStatus,
     body: InterviewActionRequestDto | undefined,
-  ): InterviewActionResultDto {
+  ): Promise<InterviewActionResultDto> {
     try {
       return toInterviewActionResult(
-        this.domainService.transitionInterview(scope, interviewId, {
+        await this.domainService.transitionInterview(scope, interviewId, {
           status,
           remark: body?.remark,
         }),

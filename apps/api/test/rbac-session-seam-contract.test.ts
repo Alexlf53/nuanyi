@@ -1236,7 +1236,7 @@ async function runAdminWriteAuthorizationWiringContract() {
   );
 }
 
-function runAdminLeadAssignAuthorizationWiringContract() {
+async function runAdminLeadAssignAuthorizationWiringContract() {
   const policy = new AuthorizationPolicyService();
   const deniedAssignService = new AdminApplicationLeadApplicationService(
     new ResumeLeadDomainService(),
@@ -1244,7 +1244,7 @@ function runAdminLeadAssignAuthorizationWiringContract() {
     policy,
   );
 
-  assert.throws(
+  await assert.rejects(
     () =>
       deniedAssignService.assign(
         { accountId: 'admin-rbac-no-assign' },
@@ -1280,14 +1280,14 @@ function runAdminLeadAssignAuthorizationWiringContract() {
     new AdminSessionService(),
     policy,
   );
-  const assigned = allowedAssignService.assign(
+  const assigned = await allowedAssignService.assign(
     { accountId: 'admin-rbac-default' },
     'lead-demo-1',
     { assignedTo: 'service-staff-1' },
   );
   assert.equal(assigned.assignedTo, 'service-staff-1');
 
-  const assignedBySupervisor = allowedAssignService.assign(
+  const assignedBySupervisor = await allowedAssignService.assign(
     { accountId: 'admin-rbac-supervisor', roleCode: PlatformRoleCode.ServiceSupervisor },
     'lead-demo-2',
     { assignedTo: 'service-staff-2' },
@@ -1295,7 +1295,7 @@ function runAdminLeadAssignAuthorizationWiringContract() {
   assert.equal(assignedBySupervisor.assignedTo, 'service-staff-2');
 }
 
-function runAdminLeadFollowAuthorizationWiringContract() {
+async function runAdminLeadFollowAuthorizationWiringContract() {
   const policy = new AuthorizationPolicyService();
   const deniedDomain = new ResumeLeadDomainService();
   const allowedSetupService = new AdminApplicationLeadApplicationService(
@@ -1309,13 +1309,13 @@ function runAdminLeadFollowAuthorizationWiringContract() {
     policy,
   );
 
-  allowedSetupService.assign(
+  await allowedSetupService.assign(
     { accountId: 'admin-rbac-default' },
     'lead-demo-1',
     { assignedTo: 'service-staff-1' },
   );
 
-  assert.throws(
+  await assert.rejects(
     () =>
       deniedFollowService.follow(
         { accountId: 'admin-rbac-no-follow' },
@@ -1352,12 +1352,12 @@ function runAdminLeadFollowAuthorizationWiringContract() {
     new AdminSessionService(),
     policy,
   );
-  defaultFollowService.assign(
+  await defaultFollowService.assign(
     { accountId: 'admin-rbac-default' },
     'lead-demo-1',
     { assignedTo: 'service-staff-1' },
   );
-  const followed = defaultFollowService.follow(
+  const followed = await defaultFollowService.follow(
     { accountId: 'admin-rbac-default' },
     'lead-demo-1',
     { contactTarget: 'candidate', note: '默认 header 仍可写跟进记录' },
@@ -1371,12 +1371,12 @@ function runAdminLeadFollowAuthorizationWiringContract() {
     new AdminSessionService(),
     policy,
   );
-  staffFollowService.assign(
+  await staffFollowService.assign(
     { accountId: 'admin-rbac-default' },
     'lead-demo-2',
     { assignedTo: 'service-staff-2' },
   );
-  const followedByStaff = staffFollowService.follow(
+  const followedByStaff = await staffFollowService.follow(
     { accountId: 'admin-rbac-staff', roleCode: PlatformRoleCode.ServiceStaff },
     'lead-demo-2',
     { contactTarget: 'enterprise', note: '显式客服角色可写跟进记录' },
@@ -1385,7 +1385,7 @@ function runAdminLeadFollowAuthorizationWiringContract() {
   assert.equal(followedByStaff.followRecords.length, 1);
 }
 
-function runAdminLeadCompleteAuthorizationWiringContract() {
+async function runAdminLeadCompleteAuthorizationWiringContract() {
   const policy = new AuthorizationPolicyService();
   const deniedDomain = new ResumeLeadDomainService();
   const allowedSetupService = new AdminApplicationLeadApplicationService(
@@ -1399,18 +1399,18 @@ function runAdminLeadCompleteAuthorizationWiringContract() {
     policy,
   );
 
-  allowedSetupService.assign(
+  await allowedSetupService.assign(
     { accountId: 'admin-rbac-default' },
     'lead-demo-1',
     { assignedTo: 'service-staff-1' },
   );
-  allowedSetupService.follow(
+  await allowedSetupService.follow(
     { accountId: 'admin-rbac-default' },
     'lead-demo-1',
     { contactTarget: 'candidate', note: '完单前先写入跟进记录' },
   );
 
-  assert.throws(
+  await assert.rejects(
     () =>
       deniedCompleteService.complete(
         { accountId: 'admin-rbac-no-complete' },
@@ -1447,17 +1447,17 @@ function runAdminLeadCompleteAuthorizationWiringContract() {
     new AdminSessionService(),
     policy,
   );
-  defaultCompleteService.assign(
+  await defaultCompleteService.assign(
     { accountId: 'admin-rbac-default' },
     'lead-demo-1',
     { assignedTo: 'service-staff-1' },
   );
-  defaultCompleteService.follow(
+  await defaultCompleteService.follow(
     { accountId: 'admin-rbac-default' },
     'lead-demo-1',
     { contactTarget: 'candidate', note: '默认 header 仍可写跟进记录' },
   );
-  const completed = defaultCompleteService.complete(
+  const completed = await defaultCompleteService.complete(
     { accountId: 'admin-rbac-default' },
     'lead-demo-1',
     { completionReason: 'matched_success' },
@@ -1471,17 +1471,17 @@ function runAdminLeadCompleteAuthorizationWiringContract() {
     new AdminSessionService(),
     policy,
   );
-  staffCompleteService.assign(
+  await staffCompleteService.assign(
     { accountId: 'admin-rbac-default' },
     'lead-demo-2',
     { assignedTo: 'service-staff-2' },
   );
-  staffCompleteService.follow(
+  await staffCompleteService.follow(
     { accountId: 'admin-rbac-staff', roleCode: PlatformRoleCode.ServiceStaff },
     'lead-demo-2',
     { contactTarget: 'enterprise', note: '显式客服角色写入跟进记录' },
   );
-  const completedByStaff = staffCompleteService.complete(
+  const completedByStaff = await staffCompleteService.complete(
     { accountId: 'admin-rbac-staff', roleCode: PlatformRoleCode.ServiceStaff },
     'lead-demo-2',
     { completionReason: 'matched_success' },
@@ -1731,9 +1731,9 @@ async function main() {
   runRoutePermissionRegistryContract();
   runAuthorizationPolicyContract();
   await runAdminWriteAuthorizationWiringContract();
-  runAdminLeadAssignAuthorizationWiringContract();
-  runAdminLeadFollowAuthorizationWiringContract();
-  runAdminLeadCompleteAuthorizationWiringContract();
+  await runAdminLeadAssignAuthorizationWiringContract();
+  await runAdminLeadFollowAuthorizationWiringContract();
+  await runAdminLeadCompleteAuthorizationWiringContract();
   runSourceBoundaryGuard();
   runPermissionMappingGuard();
   console.log('rbac session seam contract passed');
