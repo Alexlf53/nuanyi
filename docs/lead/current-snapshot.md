@@ -133,10 +133,10 @@
 
 | 角色 | 线程 ID | cwd | 当前有效状态 |
 | --- | --- | --- | --- |
-| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-RBAC-ADMIN-READ-SCOPE-SEAM-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
-| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-RBAC-SCOPED-FIELD-FACADE-PREFLIGHT-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
-| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-RBAC-SCOPED-READ-CONSUMPTION-PREFLIGHT-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
-| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-SCOPED-RBAC-COPY-BOUNDARY-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
+| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-RBAC-REAL-SESSION-SOURCE-RUNTIME-01` 正在进行中；不得叠新分支，继续收真实 session source、contract、health smoke 和 handoff。 |
+| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | 已派 `ENTERPRISE-APPLICATION-INTERVIEW-TRUTH-GATE-01`，从最新 main 新分支复查 `/applications`、`/interviews` 真实/准备态边界。 |
+| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | 已派 `ADMIN-MVP-FLOW-TRUTH-GATE-01`，从最新 main 新分支复查审核中心/线索池真实完成度和误报 guard。 |
+| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | 已派 `MP-APPLICATION-INTERVIEW-TRUTH-GATE-01`，从最新 main 新分支复查投递/面试真实 API、fallback 和 readiness 边界。 |
 
 2026-07-06 11:52 CST 第七批合入后巡检：
 
@@ -151,10 +151,11 @@
 1. 简历匹配状态只跟进到是否邀约面试；邀约后的待确认、已接受、未接受、待面试、已完成、面试通过、暂未通过等属于面试状态。
 2. 平台投递线索池 MVP 主状态固定为：待分配、待跟进、跟进中、已完单。完单原因单独存储，后续再拼接展示为“已完单-xxx”。
 3. 小程序和企业端不展示、不驱动平台线索池状态；它们只展示自身投递、简历匹配和面试进展。
-4. 企业入驻/认证：平台审核和第三方认证都由代码开关控制；MVP 默认关闭第三方认证；企业入驻主流程去掉风控复核。
-5. 职位状态保留 `offline/已下架`，它不同于审核通过但未上架；已下架未编辑可再次上架，编辑后才重新审核。
-6. 低优任务：职位审核通过后企业只改薪资、无障碍标签时，后续可考虑免重新审核。
-7. MVP 当前验收口径：平台职位审核通过后即进入小程序公开职位流；API 内部可保留 `approved`，小程序公开 DTO 对用户投影为 `published`。
+4. 投递/面试当前只能称为已有切片、页面、adapter、read/write seam 和 guard；不能称“模块完整完成”或“生产闭环已收口”。企业投递动作、面试动作、平台线索动作写事务和真实 session/RBAC 仍需后续切片。
+5. 企业入驻/认证：平台审核和第三方认证都由代码开关控制；MVP 默认关闭第三方认证；企业入驻主流程去掉风控复核。
+6. 职位状态保留 `offline/已下架`，它不同于审核通过但未上架；已下架未编辑可再次上架，编辑后才重新审核。
+7. 低优任务：职位审核通过后企业只改薪资、无障碍标签时，后续可考虑免重新审核。
+8. MVP 当前验收口径：平台职位审核通过后即进入小程序公开职位流；API 内部可保留 `approved`，小程序公开 DTO 对用户投影为 `published`。
 
 ## 5. 字段字典和组件化
 
@@ -171,9 +172,10 @@
 1. RBAC-P0 第七批四端已合入主仓并完成合后验证；已推送到 `origin/main`，最新提交 `2c3b11a docs(lead): record rbac scoped read merge batch`。
 2. API 已完成 reviewer data scope / scoped read query 最小 seam，主仓 health 当前 blocker 只剩 `realSessionSource`；read family 仍是 candidate，不是全量生产 RBAC。
 3. 2026-07-06 11:58 CST 已派第八批：API `API-RBAC-REAL-SESSION-SOURCE-RUNTIME-01` 主攻真实 session/permission source；平台 `ADMIN-REAL-SESSION-RBAC-CONSUMPTION-READINESS-01`、企业 `ENTERPRISE-REAL-SESSION-RBAC-CONSUMPTION-READINESS-01`、小程序 `MP-REAL-SESSION-SOURCE-BOUNDARY-01` 只做对应消费边界和安全文案 guard。
-4. 平台/企业/小程序不得抢先新增权限码、DTO 或生产权限判断；API/session 契约明确后，只能在 adapter/facade/provider seam 消费真实字段。
-5. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
-6. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
+4. 2026-07-06 12:20 CST 巡查后追加 truth gate 派工：API 不叠新分支，继续当前 `realSessionSource`；平台 `ADMIN-MVP-FLOW-TRUTH-GATE-01`、企业 `ENTERPRISE-APPLICATION-INTERVIEW-TRUTH-GATE-01`、小程序 `MP-APPLICATION-INTERVIEW-TRUTH-GATE-01` 并行复查投递/面试/线索/审核真实完成度，防止把已有切片误报为完整模块。
+5. 平台/企业/小程序不得抢先新增权限码、DTO 或生产权限判断；API/session 契约明确后，只能在 adapter/facade/provider seam 消费真实字段。
+6. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
+7. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
 
 ## 7. 恢复阅读顺序
 

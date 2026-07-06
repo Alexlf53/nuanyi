@@ -130,12 +130,12 @@
 
 | 负责人 | 任务 | 验收点 |
 | --- | --- | --- |
-| 小习 | `API-RESUME-MVP-FREEZE-GATE-01` | 巡检 shared-kernel/API 中简历匹配、面试、线索池四态、学历/工作年限字典；补最小 guard/test；确认 P0 阻断为 0，生产化债只记录不扩功能。 |
-| 小蒋 | `ENTERPRISE-RESUME-MVP-FREEZE-GATE-01` | 巡检 `/applications`、`/interviews`、字段字典、状态色和动作色；确认企业端不展示平台线索池状态，不混用简历匹配/面试状态。 |
-| 小毛 | `ADMIN-RESUME-MVP-FREEZE-GATE-01` | 巡检 `/leads` 四态、SLA 标红、tab count、搜索区/列表区分区；不新增线索状态，不接残疾人认证真实 API。 |
-| 小邓 | `MP-RESUME-MVP-FREEZE-GATE-01` | 巡检主仓在线简历、投递记录、投递详情、面试动作/展示；禁止平台线索池状态和爽约口径；重建主仓 `mp-weixin` 预览目录。 |
+| 小习 | `API-RBAC-REAL-SESSION-SOURCE-RUNTIME-01` | 当前仍 inProgress，不叠新任务；继续收真实 session source runtime seam、promotion preflight evidence、health smoke、handoff、commit/clean。 |
+| 小毛 | `ADMIN-MVP-FLOW-TRUTH-GATE-01` | 复查审核中心和线索池真实完成度，区分 runtime 已接、adapter/facade readiness、页面壳/guard、后续债；不得把线索池误报为投递/面试完整闭环。 |
+| 小蒋 | `ENTERPRISE-APPLICATION-INTERVIEW-TRUTH-GATE-01` | 复查 `/applications`、`/interviews` 哪些动作真实 API、哪些 readiness/disabledReason/提示态；禁止准备态假成功和误报模块完成。 |
+| 小邓 | `MP-APPLICATION-INTERVIEW-TRUTH-GATE-01` | 复查投递/面试记录、详情、消息、接受/拒绝、precheck/create adapters 的真实 API、fallback 和 readiness 边界；重建 `mp-weixin` 预览目录。 |
 
-简历 P0 收口后的下一条业务主线：`DISABILITY-CERTIFICATION-REAL-AUDIT-01`。顺序为 API/shared-kernel 先定残疾人认证状态、DTO、权限、日志、材料访问契约，再由平台端把当前残疾人认证审核页壳接真实 API；企业端/小程序不抢先改。
+当前纠偏口径：投递/面试已有切片、页面、adapter、read/write seam 和 guard，但不能称“模块完整完成”或“生产闭环已收口”。truth gate 本轮只钉事实和防误报，不扩业务状态、权限码或 DTO。
 
 ## 5. 硬门禁
 
@@ -272,6 +272,14 @@
 6. 合后复跑通过：API `foundation-diagnostics-contract`、`rbac-session-seam-contract`、`disability-certification-production-guard`、`disability-certification-audit-contract`、`disability-certification-prisma-contract`、`@nuanyi/api test/typecheck/lint/build`，平台端 `@nuanyi/admin-web typecheck/lint/build`，企业端 `@nuanyi/enterprise-web typecheck/lint/build`，小程序全量 `verify-miniapp-*` 与 `@nuanyi/mp lint/typecheck/build/build:mp-weixin`，以及 `git diff --check`。小程序仍有既有 Sass legacy JS API warning，未阻断；主仓预览目录 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 11:49:54 CST`。
 7. 主仓 API 已重启到 `http://127.0.0.1:3001`，PID `80515`，`/api/v1/health` HTTP 200 且 `ok=true`。health 中 `adminReadPromotionPreflight.blockerCounts` 当前只剩 `realSessionSource: 1`；`materialAccess.provider.productionReady=false`。
 8. RBAC 仍不是全量生产完成，硬缺口收敛为真实 session/permission source；真实 OSS safe URL、upload token、material session 仍为生产化债务。
+
+2026-07-06 12:20 CST 巡查后追加派工：
+
+1. API：`API-RBAC-REAL-SESSION-SOURCE-RUNTIME-01` 仍在进行中，当前分支有未提交 runtime 改动；已催办继续完成，不允许切新分支或叠新任务。
+2. 平台端：已派 `ADMIN-MVP-FLOW-TRUTH-GATE-01`，从最新 main 新分支复查审核中心/线索池真实完成度和误报 guard。
+3. 企业端：已派 `ENTERPRISE-APPLICATION-INTERVIEW-TRUTH-GATE-01`，从最新 main 新分支复查 `/applications`、`/interviews` 真实动作与准备态边界。
+4. 小程序：已派 `MP-APPLICATION-INTERVIEW-TRUTH-GATE-01`，从最新 main 新分支复查投递/面试真实 API、fallback/fixture 与 readiness 边界，并刷新预览产物。
+5. 当前事实：投递/面试不能称完整模块完成；已有的是切片、页面、adapter、部分 read/write seam 和 guard。企业投递动作、面试动作、平台线索动作写事务、真实 session/RBAC 仍是后续硬缺口。
 
 ## 6. 当前风险
 
