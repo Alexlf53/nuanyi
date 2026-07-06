@@ -5,6 +5,8 @@ import type { InterviewActionDescriptor } from './interviews/interview-contract'
 export interface EnterpriseActionPermissionDecision {
   disabledReason?: string;
   enabled: boolean;
+  refreshNeeded?: boolean;
+  safeMessage?: string;
 }
 
 interface EnterpriseActionPermissionReadinessInput {
