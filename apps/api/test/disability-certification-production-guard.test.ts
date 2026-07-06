@@ -75,6 +75,12 @@ function runSourceBoundaryGuard() {
   const productionPolicySource = readWorkspaceFile(
     'apps/api/src/modules/foundation/auth/production-policy-source.ts',
   );
+  const dataScopeRuntimeEvidenceSource = readWorkspaceFile(
+    'apps/api/src/modules/foundation/auth/data-scope-runtime-evidence.ts',
+  );
+  const auditLogWriterSource = readWorkspaceFile(
+    'apps/api/src/modules/foundation/audit-log/audit-log-writer.ts',
+  );
   const adminLeadApplicationServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/admin/application-leads/application-lead.application-service.ts',
   );
@@ -389,11 +395,23 @@ function runSourceBoundaryGuard() {
       appDiagnosticsSource.includes('realPermissionSourcePreflight') &&
       appDiagnosticsSource.includes('dataScopeEnforcementPreflight') &&
       appDiagnosticsSource.includes('auditLogPreflight') &&
+      appDiagnosticsSource.includes('DATA_SCOPE_RUNTIME_EVIDENCE_DIAGNOSTIC') &&
+      appDiagnosticsSource.includes('AUDIT_LOG_WRITER_DIAGNOSTIC') &&
       appDiagnosticsSource.includes('realPermissionSource') &&
       appDiagnosticsSource.includes('policySourceEvidenceCount') &&
       appDiagnosticsSource.includes('realPermissionSourceBlockerCount') &&
       appDiagnosticsSource.includes('completeDataScopeEnforcement') &&
       appDiagnosticsSource.includes('foundationAuditLog') &&
+      dataScopeRuntimeEvidenceSource.includes('DataScopeRuntimeEvidencePort') &&
+      dataScopeRuntimeEvidenceSource.includes('LocalDataScopeRuntimeEvidence') &&
+      dataScopeRuntimeEvidenceSource.includes('enterpriseCompanyScope') &&
+      dataScopeRuntimeEvidenceSource.includes('completeDataScopeEnforcement') &&
+      auditLogWriterSource.includes('AuditLogWriterPort') &&
+      auditLogWriterSource.includes('UnconfiguredAuditLogWriter') &&
+      auditLogWriterSource.includes('auditReviewActions') &&
+      auditLogWriterSource.includes('materialViewActions') &&
+      auditLogWriterSource.includes('leadWriteActions') &&
+      auditLogWriterSource.includes('enterpriseApplicationInterviewActions') &&
       appDiagnosticsSource.includes('requiredEvidenceCounts') &&
       appDiagnosticsSource.includes('contractEvidence') &&
       appDiagnosticsSource.includes('managedConfigEvidence') &&

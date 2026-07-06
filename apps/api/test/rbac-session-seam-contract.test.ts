@@ -15,6 +15,12 @@ import {
 } from '../src/modules/foundation/auth/authorization-policy';
 import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
 import {
+  LocalDataScopeRuntimeEvidence,
+} from '../src/modules/foundation/auth/data-scope-runtime-evidence';
+import {
+  UnconfiguredAuditLogWriter,
+} from '../src/modules/foundation/audit-log/audit-log-writer';
+import {
   LocalTestProductionPolicySource,
   ManagedLocalProductionPolicySource,
   PRODUCTION_POLICY_SOURCE,
@@ -1098,6 +1104,7 @@ function runRoutePermissionRegistryContract() {
       scopedReadQuery: 1,
       leadActionScope: 1,
       enterpriseCompanyScope: 1,
+      completeDataScopeEnforcement: 1,
     },
     satisfiedEvidenceCounts: {
       reviewerDataScope: Number(disabilityDomainSource.includes('getByIdForReviewer')),
@@ -1106,9 +1113,14 @@ function runRoutePermissionRegistryContract() {
         routeRegistrySource.includes('platform_lead_scope') &&
         adminLeadApplicationServiceSource.includes("'admin.applicationLeads.assign'") &&
         adminLeadApplicationServiceSource.includes("'admin.applicationLeads.follow'") &&
-        adminLeadApplicationServiceSource.includes("'admin.applicationLeads.complete'"),
+          adminLeadApplicationServiceSource.includes("'admin.applicationLeads.complete'"),
       ),
-      enterpriseCompanyScope: 0,
+      enterpriseCompanyScope: Number(
+        routeRegistrySource.includes('enterprise_company') &&
+        routeRegistrySource.includes('enterprise.applications.list') &&
+        routeRegistrySource.includes('enterprise.interviews.list'),
+      ),
+      completeDataScopeEnforcement: 0,
     },
     blockerCounts: {
       completeDataScopeEnforcement: 1,
@@ -1120,12 +1132,14 @@ function runRoutePermissionRegistryContract() {
       scopedReadQuery: 1,
       leadActionScope: 1,
       enterpriseCompanyScope: 1,
+      completeDataScopeEnforcement: 1,
     },
     satisfiedEvidenceCounts: {
       reviewerDataScope: 1,
       scopedReadQuery: 1,
       leadActionScope: 1,
-      enterpriseCompanyScope: 0,
+      enterpriseCompanyScope: 1,
+      completeDataScopeEnforcement: 0,
     },
     blockerCounts: {
       completeDataScopeEnforcement: 1,
@@ -1165,6 +1179,9 @@ function runRoutePermissionRegistryContract() {
       foundationAuditLog: 1,
     },
   });
+  assert.equal(new LocalDataScopeRuntimeEvidence().getDiagnostic().satisfiedEvidenceCounts.enterpriseCompanyScope, 1);
+  assert.equal(new LocalDataScopeRuntimeEvidence().getDiagnostic().blockerCounts.completeDataScopeEnforcement, 1);
+  assert.equal(new UnconfiguredAuditLogWriter().getDiagnostic().blockerCounts.foundationAuditLog, 1);
   const localTestPolicyDiagnostic = new LocalTestProductionPolicySource().getDiagnostic();
   assert.deepEqual({
     policySource: Number(localTestPolicyDiagnostic.configured),
