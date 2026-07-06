@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | RBAC/session diagnostics 安全消费 guard |
 | 当前任务 | ADMIN-RBAC-DIAGNOSTICS-SAFE-CONSUMPTION-01 |
-| 任务状态 | 已完成 guard/docs，待验证与提交 |
+| 任务状态 | 已提交 `fe90e25`，worktree clean，等待老梁合入 main |
 | 当前风险 | 正式 RBAC 仍等待 API/session 返回稳定业务字段；平台端只准备消费位和 guard，不展示权限全集、角色名、session、data scope 或 raw backend error |
 
 ## ADMIN-RBAC-DIAGNOSTICS-SAFE-CONSUMPTION-01
@@ -77,7 +77,7 @@ git diff --check
 2. 后续若需要展示权限失败，只能通过安全中文文案 helper，不展示权限全集、角色名、session、data scope 或 raw backend error。
 3. 正式接入 RBAC 时，按钮可用性只能通过 facade/policy/adapter/view model 消费，不在页面 TSX 散写。
 
-Git 状态：本轮改动已验证，待提交，不 push。
+Git 状态：分支 clean，已提交 `fe90e25`，不 push，等待合入主线。
 
 ## ADMIN-RBAC-AUDIT-ACTIONS-READINESS-01
 
