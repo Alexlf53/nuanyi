@@ -906,8 +906,8 @@ function runRoutePermissionRegistryContract() {
     action: 'read',
     permissions: [PlatformPermissionCode.AuditRead],
     dataScope: 'platform_audit_scope',
-    runtimeEnforced: false,
-    runtimeEnforcementStage: 'candidate',
+    runtimeEnforced: true,
+    runtimeEnforcementStage: 'runtime_enforced',
   });
   assert.deepEqual(getRoutePermissionMetadata('admin.disabilityCertification.review'), {
     surface: 'admin',
@@ -1014,7 +1014,7 @@ function runRoutePermissionRegistryContract() {
   assert.deepEqual(diagnosticsSummary, {
     routeCount: 64,
     surfaceCounts: { admin: 24, enterprise: 28, miniapp: 12 },
-    runtimeEnforcedCounts: 4,
+    runtimeEnforcedCounts: 8,
   });
 
   const runtimeEnforcedRoutes = Object.entries(RBAC_P0_ROUTE_PERMISSION_METADATA)
@@ -1025,19 +1025,18 @@ function runRoutePermissionRegistryContract() {
     'admin.applicationLeads.assign',
     'admin.applicationLeads.complete',
     'admin.applicationLeads.follow',
+    'admin.disabilityCertification.logs',
     'admin.disabilityCertification.review',
+    'admin.disabilityCertification.statusHistory',
+    'admin.disabilityCertification.tasks.detail',
+    'admin.disabilityCertification.tasks.list',
   ]);
 
   const runtimeEnforcementCandidates = Object.entries(RBAC_P0_ROUTE_PERMISSION_METADATA)
     .filter(([, metadata]) => metadata.runtimeEnforcementStage === 'candidate')
     .map(([routeKey]) => routeKey)
     .sort();
-  assert.deepEqual(runtimeEnforcementCandidates, [
-    'admin.disabilityCertification.logs',
-    'admin.disabilityCertification.statusHistory',
-    'admin.disabilityCertification.tasks.detail',
-    'admin.disabilityCertification.tasks.list',
-  ]);
+  assert.deepEqual(runtimeEnforcementCandidates, []);
   for (const routeKey of runtimeEnforcementCandidates) {
     assert.equal(
       getRoutePermissionMetadata(routeKey as keyof typeof RBAC_P0_ROUTE_PERMISSION_METADATA).runtimeEnforced,
@@ -1057,7 +1056,14 @@ function runRoutePermissionRegistryContract() {
     satisfiedEvidenceCounts: {
       realSessionSource: 1,
       realPermissionSource: 0,
-      routePermissionRegistry: Number(runtimeEnforcementCandidates.length === 4),
+      routePermissionRegistry: Number(
+        ['admin.disabilityCertification.tasks.list',
+          'admin.disabilityCertification.tasks.detail',
+          'admin.disabilityCertification.logs',
+          'admin.disabilityCertification.statusHistory'].every((routeKey) =>
+          getRoutePermissionMetadata(routeKey as keyof typeof RBAC_P0_ROUTE_PERMISSION_METADATA).runtimeEnforced,
+        ),
+      ),
       routePermissionWiring: Number(
         disabilityCertificationApplicationServiceSource.includes("'admin.disabilityCertification.tasks.list'") &&
         disabilityCertificationApplicationServiceSource.includes("'admin.disabilityCertification.tasks.detail'") &&
@@ -1196,7 +1202,7 @@ function runRoutePermissionRegistryContract() {
     foundationAuditLog: promotionPreflight.auditLogPreflight.promotionChecklist.blockerCounts.foundationAuditLog,
   }, {
     productionReady: false,
-    runtimeEnforced: 4,
+    runtimeEnforced: 8,
     realPermissionBackend: 1,
     completeDataScopeEnforcement: 1,
     foundationAuditLog: 1,
@@ -1235,8 +1241,8 @@ function runRoutePermissionRegistryContract() {
   );
   assert.equal(
     Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).filter((metadata) => metadata.runtimeEnforced).length,
-    4,
-    'Local/managed policy source, data scope, or audit-log preflight evidence must not promote candidate or registry-only routes to runtimeEnforced=true',
+    8,
+    'Local/managed policy source, data scope, or audit-log preflight evidence must not promote beyond the eight routes with concrete runtime wiring',
   );
 
   const registryOnlyBySurfaceAction = Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).reduce((counts, metadata) => {
@@ -1259,7 +1265,7 @@ function runRoutePermissionRegistryContract() {
   });
   assert.deepEqual(registryOnlyBySurfaceAction, {
     admin: {
-      read: { runtimeEnforced: 0, registryOnly: 15 },
+      read: { runtimeEnforced: 4, registryOnly: 11 },
       write: { runtimeEnforced: 4, registryOnly: 5 },
     },
     enterprise: {
