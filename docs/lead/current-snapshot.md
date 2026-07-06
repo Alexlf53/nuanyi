@@ -1,6 +1,6 @@
 # 老梁当前上下文快照
 
-更新日期：2026-07-03
+更新日期：2026-07-06
 
 用途：组长线程恢复上下文时优先读本文件。这里只放当前有效事实、风险和下一步；历史流水看 git log、各端 handoff 或 `docs/lead/engineering-dashboard.md` 的历史段落。
 
@@ -17,13 +17,20 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前最新业务批次已合入本地 `main`，包含：
-   - `200664f merge: api approved jobs visible in miniapp`
-   - `794c8f2 merge: mp job api linkage`
-   - `55f8977 merge: enterprise job publish certification gate`
-   - `3837e88 merge: admin audit approve confirmations`
-   本地 `main` 已领先 `origin/main`，尚未 push；具体 ahead 数以 `git status --short --branch` 为准。
-4. 本地 `main` 已合入 2026-07-02 简历/投递/线索/面试主线切片：
+3. 当前 `main` 已与 `origin/main` 对齐，最新提交为 `fbda673 docs(lead): record disability certification closeout`。
+4. 残疾人认证 MVP 真实链路已收口并推送：
+   - API：`2045176 merge: api disability certification closeout`，已补小程序 current/resubmit、`canResubmit/resubmitMessage`、材料受控访问 dev safe URL provider、upload preparation 与 dev upload endpoint。
+   - 小程序：`0e4ad92 merge: mp disability certification real flow`，已接 upload preparation/dev upload seam、`canResubmit` mapper、安全材料摘要与受控材料查看 request。
+   - 平台端：`bb24a24 merge: admin disability certification real audit`，残疾证审核列表、详情、日志、通过/驳回走真实 adapter，材料查看走 admin-web 同源 open route 代理 API 受控 route。
+   - 仍未完成生产化债务：真实 OSS safe URL provider、真实 upload token/material session、真实 session/RBAC/data scope、admin reviewer data scope。
+5. RBAC-P0 已于 2026-07-06 启动，分工和合并顺序：
+   - API 小习：`API-RBAC-REAL-SESSION-SOURCE-01`，分支 `feat/api-rbac-real-session-source-20260706`；先做真实 session source readiness、权限映射 contract、data scope 最小切片。
+   - 平台端小毛：`ADMIN-RBAC-CONSUMPTION-READINESS-01`，分支 `feat/admin-rbac-consumption-readiness-20260706`；只做消费落点、source guard、API 回填点，不新增权限码。
+   - 企业端小蒋：`ENTERPRISE-RBAC-CONSUMPTION-READINESS-01`，分支 `feat/enterprise-rbac-consumption-readiness-20260706`；保持 no-op facade 行为，收口后续真实权限消费 shape 与文案 guard。
+   - 小程序小邓：`MP-SESSION-SCOPE-READINESS-01`，分支 `feat/mp-session-scope-readiness-20260706`；只做本人态/session seam、页面不持有 header/session、预览重建。
+   - 合并顺序：API 先 CR/合入，再平台端/企业端消费落点，小程序 session scope 可独立合入但不得改变 API 契约。
+6. 2026-07-03 最新职位验收修复批次合入后已通过 shared-kernel/API/企业端/平台端/小程序的 typecheck/lint/build 关键验证；额外通过 `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`、小程序职位 API source/mapper guard 和 `git diff --check`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。主仓服务已刷新：API `http://127.0.0.1:3001` PID `81053`，`/api/v1/health` HTTP 200 且 `ok=true`；企业端 `http://127.0.0.1:3002` PID `81151`，`/company`、`/jobs`、`/jobs/new`、`/applications`、`/interviews` HTTP 200；平台端 `http://127.0.0.1:3003` PID `80484`，`/audit/job-postings`、`/audit/company-onboarding`、`/audit/disability-certifications`、`/leads`、`/settings/configs` HTTP 200。HTTP 纵向 smoke 通过：企业创建职位、提交审核、平台审核通过后，小程序列表出现同一职位且详情 `status=published`。
+7. 本地 `main` 已合入 2026-07-02 简历/投递/线索/面试主线切片：
    - API：面试状态机 foundation、面试动作接口、面试读接口。
    - API：面试读接口已补 scoped repository read model 边界和 Prisma read row-like mapper/query shape，后续真实 Prisma schema/adapter 不再默认依赖 domain 全量扫描。
    - API：已补 applications/interviews/application leads/follow records/status history 的 Prisma schema 与非破坏性新增表 migration；尚未接真实 Prisma adapter。
@@ -47,7 +54,7 @@
    - 小程序职位列表：页面继续走 `loadJobHomeData()` -> `fetchMiniappJobs()` -> `/api/v1/miniapp/jobs`，adapter 不再二次用 `publicationState === 'published'` 误过滤 mapper 已接受的数据；微信预览默认 API base 为 `http://127.0.0.1:3001`。
    - 企业端职位发布准入：发布入口、直达新建/编辑页和提交动作改读企业认证资料 adapter；默认开发 session 的 `company.authStatus` 不再直接放行。
    - 平台端审核通过确认：职位发布审核、企业入驻审核的“通过”操作统一改为居中确认，避免锚点型 Popconfirm 漂移。
-5. 合入后验证已通过：
+8. 合入后验证已通过：
    - `pnpm --filter @nuanyi/shared-kernel typecheck`
    - `pnpm --filter @nuanyi/shared-kernel lint`
    - `pnpm --filter @nuanyi/shared-kernel build`
@@ -91,16 +98,14 @@
    - `pnpm --filter @nuanyi/mp build`
    - `pnpm --filter @nuanyi/mp build:mp-weixin`
    - `git diff --check`
-6. 2026-07-03 最新职位验收修复批次合入后已通过 shared-kernel/API/企业端/平台端/小程序的 typecheck/lint/build 关键验证；额外通过 `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`、小程序职位 API source/mapper guard 和 `git diff --check`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。主仓服务已刷新：API `http://127.0.0.1:3001` PID `81053`，`/api/v1/health` HTTP 200 且 `ok=true`；企业端 `http://127.0.0.1:3002` PID `81151`，`/company`、`/jobs`、`/jobs/new`、`/applications`、`/interviews` HTTP 200；平台端 `http://127.0.0.1:3003` PID `80484`，`/audit/job-postings`、`/audit/company-onboarding`、`/audit/disability-certifications`、`/leads`、`/settings/configs` HTTP 200。HTTP 纵向 smoke 通过：企业创建职位、提交审核、平台审核通过后，小程序列表出现同一职位且详情 `status=published`。
-
 ## 3. 长期工位
 
 | 角色 | 线程 ID | cwd | 当前有效状态 |
 | --- | --- | --- | --- |
-| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `490e190 fix(api): show approved jobs in miniapp` 已以 `200664f` 合入本地 `main`；下一任务前从最新 `main` 同步/切分支。 |
-| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `2052b3f fix(enterprise-web): gate job publishing by certification profile` 已以 `55f8977` 合入本地 `main`；下一任务前从最新 `main` 同步/切分支。 |
-| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `b77645c` 所在审核确认修复分支已以 `3837e88` 合入本地 `main`；下一任务前从最新 `main` 同步/切分支。 |
-| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `657e698`、`36567b1` 已以 `794c8f2` 合入本地 `main`；下一任务前从最新 `main` 同步/切分支。 |
+| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | 已派 `API-RBAC-REAL-SESSION-SOURCE-01`；从最新 `main` 新开 `feat/api-rbac-real-session-source-20260706`。 |
+| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | 已派 `ENTERPRISE-RBAC-CONSUMPTION-READINESS-01`；从最新 `main` 新开 `feat/enterprise-rbac-consumption-readiness-20260706`。 |
+| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | 已派 `ADMIN-RBAC-CONSUMPTION-READINESS-01`；从最新 `main` 新开 `feat/admin-rbac-consumption-readiness-20260706`。 |
+| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | 已派 `MP-SESSION-SCOPE-READINESS-01`；从最新 `main` 新开 `feat/mp-session-scope-readiness-20260706`。 |
 
 旧错 cwd 线程只读，不跨目录写，不整分支合并。
 
@@ -126,9 +131,9 @@
 
 ## 6. 当前待回收 / 下一步
 
-1. 本地 `main` 已完成最新职位验收修复批次四端集成，当前领先 `origin/main`，尚未 push 到远端。
-2. 已通过本轮相关验证、主仓 API/企业端/平台端服务重启和 HTTP smoke；可以给用户主测地址。
-3. 下一条业务主线仍是“残疾人认证真实接入”的生产化后续；职位验收修复完成后，API 还需继续推进职位/审核真实 Prisma 持久化与 session/RBAC 生产化。
+1. 主仓 `main` 当前与 `origin/main` 对齐，残疾人认证 MVP 真实链路已推送完成。
+2. RBAC-P0 已派工，API 为第一合并门禁；前端三端不得抢先新增权限码、DTO 或生产权限判断。
+3. 下一步巡检重点：API 是否完成真实 session source readiness、权限映射 contract、data scope 最小切片；平台/企业/小程序是否只做消费落点和 guard。
 4. 所有同学下一任务必须在固定 cwd 内从最新 `main` 同步后切新分支；完成前更新各自 handoff、跑最小验证、必要时重启服务。
 5. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
 6. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
