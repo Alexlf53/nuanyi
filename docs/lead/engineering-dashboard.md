@@ -251,6 +251,26 @@ API 合后验证：
 | --- | --- | --- |
 | 小毛 | `ADMIN-RBAC-ACTION-RESULT-CONSUMPTION-GUARD-PACK-01` | 从最新 `main` 新分支；继续补审核中心/线索池 action result consumption guard，锁住页面只消费 `actionExecuted/safeMessage/disabledReason/refreshNeeded`，不得读 diagnostics/policySource/dataScope/raw backend；logs/configs/risk 仍不得误报生产闭环。 |
 
+2026-07-06 16:38 CST API promotion preflight 补合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小习 | `API-RBAC-PROMOTION-PREFLIGHT-PACK-01` | 已合入 `eeae46c`：`rbac.routePermissionMetadata` 已补 real permission source、data scope enforcement、foundation audit-log 三类 promotion checklist；health-safe 输出只含 count/boolean/reason，仍 `productionReady=false`，不提升 route runtime enforcement。 |
+
+API 合后验证：
+
+1. `foundation-diagnostics-contract`、`rbac-session-seam-contract`、`disability-certification-production-guard`：通过。
+2. `@nuanyi/api test/typecheck/lint/build`：通过。
+3. `git diff --check`：通过。
+4. 主仓 API `http://127.0.0.1:3001/api/v1/health` HTTP 200；health smoke 确认 `hasPromotion=true`、`productionReady=false`、`runtimeEnforced=4`、`realPermissionBackend=1`、`completeDataScopeEnforcement=1`、`foundationAuditLog=1`。
+5. 主仓 `main...origin/main [ahead 112]`，未 push。
+
+2026-07-06 16:39 CST API 下一包派工补充：
+
+| 负责人 | 下一任务包 | 验收点 |
+| --- | --- | --- |
+| 小习 | `API-RBAC-RUNTIME-PROMOTION-GUARD-PACK-01` | 从最新 `main` 新分支；一次做 3 件：真实 policy source 后端接口契约/adapter smoke、data scope route promotion guard、foundation audit-log writer runtime action coverage smoke；不得接真实密钥/外部服务，不得把 `productionReady` 改 true，不得提升 route `runtimeEnforced`，完成前更新 API handoff/current-snapshot 并跑完整 API 门禁。 |
+
 ## 5. 硬门禁
 
 ### 5.1 公共底座
