@@ -210,7 +210,7 @@ assert.doesNotMatch(
 );
 assert.doesNotMatch(
   userFacingRuntimeVisibleText,
-  /权限码|RBAC|session|adapter|objectKey|storageRef|signedUrl|后台|审核人|内部字段|端内 mock|mock 状态|fallback|shared-kernel|API 契约|接口契约/i,
+  /权限码|RBAC|session|header|token|userId|permissionCode|statusCode|raw backend|error stack|adapter|objectKey|storageRef|signedUrl|后台|审核人|内部字段|端内 mock|mock 状态|fallback|shared-kernel|API 契约|接口契约/i,
   'user-facing miniapp visible copy must not expose permission, storage, adapter, contract, mock, or fallback wording',
 );
 assert.doesNotMatch(pageComponentSource, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'miniapp UI must not expose platform lead pool states');

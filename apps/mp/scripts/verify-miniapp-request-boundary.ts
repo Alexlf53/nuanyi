@@ -15,12 +15,58 @@ function readSource(path: string) {
   return readFileSync(join(projectRoot, path), 'utf8');
 }
 
+function collectStringLiterals(source: string) {
+  const literals: string[] = [];
+  const stringPattern = /(['"`])((?:\\.|(?!\1)[^\r\n])*?)\1/g;
+
+  for (const line of source.split('\n')) {
+    let match: RegExpExecArray | null;
+    stringPattern.lastIndex = 0;
+
+    while ((match = stringPattern.exec(line)) !== null) {
+      const value = match[2].trim();
+
+      if (/[\u4e00-\u9fa5]/.test(value) && !/[\r\n{}()[\]=;]/.test(value)) {
+        literals.push(value);
+      }
+    }
+  }
+
+  return literals;
+}
+
+function collectVueTextNodes(source: string) {
+  if (!source.includes('<template')) {
+    return [];
+  }
+
+  return source
+    .replace(/<script[\s\S]*?<\/script>/g, '')
+    .replace(/<style[\s\S]*?<\/style>/g, '')
+    .match(/>([^<]*[\u4e00-\u9fa5][^<]*)</g)
+    ?.map((value) => value.slice(1, -1).trim())
+    .filter(Boolean) ?? [];
+}
+
+function collectVisibleCopy(source: string) {
+  return [
+    ...collectStringLiterals(source),
+    ...collectVueTextNodes(source),
+  ].join('\n');
+}
+
 const sessionSource = readSource('src/adapters/miniapp-session.ts');
 const requestSource = readSource('src/adapters/mp-request.ts');
+const requestErrorSource = readSource('src/adapters/mp-request-error.ts');
 const resumeApiSource = readSource('src/adapters/miniapp-resume-api.ts');
 const applicationApiSource = readSource('src/adapters/miniapp-application-api.ts');
 const interviewApiSource = readSource('src/adapters/miniapp-interview-api.ts');
 const certificationApiSource = readSource('src/adapters/miniapp-disability-certification-api.ts');
+const applicationAdapterSource = readSource('src/adapters/application-adapter.ts');
+const interviewAdapterSource = readSource('src/adapters/interview-adapter.ts');
+const messageAdapterSource = readSource('src/adapters/message-adapter.ts');
+const profileAdapterSource = readSource('src/adapters/profile-adapter.ts');
+const disabilityCertificationMapperSource = readSource('src/adapters/miniapp-disability-certification-mapper.ts');
 const materialUploadAdapterSource = readSource('src/adapters/disability-certification-upload-adapter.ts');
 const materialViewSource = readSource('src/adapters/disability-certification-material-view.ts');
 const resumePageSource = readSource('src/pages/resume/index.vue');
@@ -60,10 +106,20 @@ const displaySources = [
   profilePageSource,
   messagesPageSource,
 ].join('\n');
-const displayUserCopy = displaySources
-  .split('\n')
-  .filter((line) => /[\u4e00-\u9fa5]/.test(line))
-  .join('\n');
+const displayUserCopy = collectVisibleCopy(displaySources);
+const adapterUserCopy = [
+  requestErrorSource,
+  resumeApiSource,
+  applicationApiSource,
+  interviewApiSource,
+  certificationApiSource,
+  applicationAdapterSource,
+  interviewAdapterSource,
+  messageAdapterSource,
+  profileAdapterSource,
+  disabilityCertificationMapperSource,
+].map(collectVisibleCopy).join('\n');
+const authErrorVisibleCopy = `${displayUserCopy}\n${adapterUserCopy}`;
 
 const defaultTitle = resolveMpRequestErrorTitle();
 assert.equal(defaultTitle, MP_REQUEST_DEFAULT_ERROR_TITLE);
@@ -97,6 +153,8 @@ for (const title of [
 assert.match(requestSource, /header: options\.header/, 'mp request seam must be able to forward adapter-provided request headers');
 assert.match(requestSource, /resolveMpRequestErrorTitle\(options\.errorTitle,\s*response\.statusCode\)/, 'mp request seam must map 401 and 403 responses before showing user-facing errors');
 assert.doesNotMatch(requestSource, /showRequestError\([^)]*response|new Error\([^)]*response|response\.errMsg|response\.header|response\.cookies|stack/, 'mp request seam must not surface raw backend response details in user-facing errors');
+assert.match(requestErrorSource, /statusCode === 401[\s\S]*MP_REQUEST_UNAUTHENTICATED_ERROR_TITLE[\s\S]*statusCode === 403[\s\S]*MP_REQUEST_FORBIDDEN_ERROR_TITLE/, 'request error seam must own auth and forbidden response copy mapping');
+assert.match(requestErrorSource, /请重新进入小程序后再试[\s\S]*当前账号暂不能进行此操作/, '401 and 403 copy must stay candidate-facing Chinese');
 assert.match(sessionSource, /MINIAPP_SESSION_USER_ID_HEADER[\s\S]*x-miniapp-session-user-id[\s\S]*MP_MINIAPP_SESSION_USER_ID/, 'miniapp session seam must centralize the temporary dev session user header');
 assert.match(resumeApiSource, /fetchMiniappCurrentResume[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*saveMiniappCurrentResume[\s\S]*header: createMiniappSessionHeader\(\)/, 'resume current read and save must carry miniapp session context through the adapter seam');
 assert.match(applicationApiSource, /precheckMiniappApplication[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*createMiniappApplication[\s\S]*header: createMiniappSessionHeader\(\)/, 'application precheck and create must carry miniapp session context through the adapter seam');
@@ -109,5 +167,7 @@ assert.match(certificationPageSource, /uni\.downloadFile\(\{[\s\S]*url: feedback
 assert.doesNotMatch(pageComponentSource, /permission(Code|s)?|roles|RBAC|rbac|adminPermission|companyPermission|platformPermission|hasPermission|canAccess|menuPermission|buttonPermission|权限码|菜单权限|按钮权限/, 'miniapp pages and components must not consume RBAC roles, permission codes, menu permissions, or button permissions');
 assert.doesNotMatch(pageComponentSource, /admin(Role|Permission|Rbac)|company(Role|Permission|Rbac)|platform(Role|Permission|Rbac)|permission[\s\S]{0,80}(admin|platform|company)/i, 'miniapp pages and components must not branch on admin, platform, or company permission concepts');
 assert.doesNotMatch(displayUserCopy, /session|header|userId|token|raw backend|backend|error stack|stack|登录态|权限码|RBAC|adapter|后台|内部字段|无权限|未登录/i, 'miniapp user-facing copy must not expose session, header, permission, adapter, backend, or auth engineering wording');
+assert.doesNotMatch(pageComponentSource, /statusCode|401|403|permissionCode|raw backend|error stack|response\.statusCode|resolveMpRequestErrorTitle/, 'miniapp pages and components must not inspect auth status codes or request error mapper details');
+assert.doesNotMatch(authErrorVisibleCopy, /statusCode|401|403|session|header|userId|token|permissionCode|raw backend|backend|error stack|stack|登录态|权限码|RBAC|adapter|接口|API|DTO|fallback|mock/i, 'resume, application, interview, disability certification, and request error visible copy must stay candidate-facing');
 
 console.info('miniapp request boundary verification passed');
