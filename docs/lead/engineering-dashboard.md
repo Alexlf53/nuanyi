@@ -144,6 +144,28 @@
 | 小蒋 | `ENTERPRISE-RBAC-DATASCOPE-AUDIT-UX-PACK-01` | 已合入 `02e9300`：企业 jobs/applications/interviews/settings 的 data scope、audit-log readiness、session/no-permission UX smoke guard 已落；只改 guard/docs。 |
 | 小邓 | `MP-RBAC-SESSION-MATERIAL-AUDIT-PACK-01` | 已合入 `4f5332b`：小程序 candidate session、安全材料访问、RBAC 隔离与 audit-log 生产完成防误报 guard 已落；小程序预览目录已刷新。 |
 
+2026-07-06 16:20 CST 最新合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小毛 | `ADMIN-RBAC-AUDIT-DATASCOPE-VIEWMODEL-SEAMS-01` | 已合入 `f1b41ec`：平台新增 `admin-rbac-viewmodel-seams` 与 typecheck guard，锁住 audit-log/dataScope/reviewerScope 只能经 adapter/view model/facade 输出安全字段；只改 seam/guard/docs，无 runtime UI 改动。 |
+| 小蒋 | `ENTERPRISE-RBAC-ACTION-AUDIT-VIEWMODEL-SEAMS-01` | 已合入 `5f6e668`：企业端 applications/interviews/jobs action feedback 与 permission facade 预留 type-only audit/action scope seam，并收紧 RBAC readiness guard；不改变按钮可见性或请求行为。 |
+| 小邓 | `MP-MATERIAL-SESSION-AUDIT-VIEWMODEL-SEAMS-01` | 已合入 `5b03f03`：小程序 source guard 加固 candidate session safe UX、材料访问/audit view model seam、miniapp RBAC 隔离；主仓小程序预览刷新到 `2026-07-06 16:17:58 CST`。 |
+
+本轮合后验证：
+
+1. `@nuanyi/admin-web typecheck/lint/build`：通过。
+2. `@nuanyi/enterprise-web typecheck/lint/build`：通过。
+3. 全量 `apps/mp/scripts/verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`：通过；Sass legacy JS API warning 仍为既有非阻断。
+4. `git diff --check`：通过；API `http://127.0.0.1:3001/api/v1/health` HTTP 200。
+5. 主仓 `main...origin/main [ahead 96]`，未 push。
+
+当前未合入：
+
+| 负责人 | 状态 | 处理 |
+| --- | --- | --- |
+| 小习 | `API-RBAC-AUDIT-DATASCOPE-RUNTIME-SEAMS-01` 正在 `feat/api-rbac-audit-datascope-runtime-seams-20260706` 开发，已有 `apps/api` runtime seam/test 改动但未提交。 | 不合并、不派新 API 包；已催按当前包完成验证、handoff、commit、clean。 |
+
 2026-07-06 13:34 CST 当前派工准备：
 
 | 负责人 | 下一任务 | 验收点 |
@@ -163,6 +185,15 @@
 | 小毛 | `ADMIN-RBAC-ACTION-DATASCOPE-SMOKE-PACK-01` | 从最新 `main` 新分支；平台审核中心/线索池补真实 action/dataScope view model smoke guard、settings logs/configs/risk 非生产文案 guard、验收矩阵；页面 TSX 不读 diagnostics/policySource/dataScope。 |
 | 小蒋 | `ENTERPRISE-ACTION-SESSION-UX-SMOKE-PACK-01` | 从最新 `main` 新分支；企业 applications/interviews/jobs 补 action result 刷新 smoke、无权限/会话过期安全中文 UX guard、settings 权限文案矩阵；不改 API 契约，不在页面推导权限。 |
 | 小邓 | `MP-WECHAT-MATERIAL-PROVIDER-SEAM-PACK-01` | 从最新 `main` 新分支；小程序补真实微信登录 provider adapter seam、材料上传/查看 provider seam source guard、认证/投递材料预览 smoke 矩阵；不接真实 OSS 密钥，不新增权限码。 |
+
+2026-07-06 16:22 CST 下一包派工：
+
+| 负责人 | 下一任务包 | 验收点 |
+| --- | --- | --- |
+| 小习 | 继续 `API-RBAC-AUDIT-DATASCOPE-RUNTIME-SEAMS-01` | 当前包必须收口：foundation audit-log writer port/preflight seam、data scope runtime evidence、health-safe diagnostics、API handoff/current-snapshot、完整 API 验证和 clean commit；完成前不得新开 API 包。 |
+| 小毛 | `ADMIN-RBAC-REAL-ACTION-RESULT-VIEWMODEL-PACK-01` | 从最新 `main` 新分支；把审核中心与线索池 action result 的安全 view model 消费位梳理成可接 API 的 facade 矩阵，补 actionExecuted/safeMessage/disabledReason/refreshNeeded guard；不得直读 diagnostics/policySource/dataScope/raw backend。 |
+| 小蒋 | `ENTERPRISE-RBAC-REAL-ACTION-RESULT-VIEWMODEL-PACK-01` | 从最新 `main` 新分支；企业 jobs/applications/interviews 的 action helper/facade 补真实 action result view model seam、会话过期/无权限安全中文矩阵、settings RBAC 非生产边界 guard；不改 API 契约，不伪造成功。 |
+| 小邓 | `MP-MATERIAL-SESSION-PROVIDER-ADAPTER-SMOKE-PACK-01` | 从最新 `main` 新分支；小程序材料上传/查看、认证材料摘要、候选人本人态 request provider seam 增加 adapter smoke guard 与预览证据；不接真实微信/OSS 密钥，不新增权限码或平台 RBAC 消费。 |
 
 ## 5. 硬门禁
 
