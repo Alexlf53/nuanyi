@@ -72,6 +72,8 @@ const materialUploadAdapterSource = readSource('src/adapters/disability-certific
 const materialViewSource = readSource('src/adapters/disability-certification-material-view.ts');
 const resumePageSource = readSource('src/pages/resume/index.vue');
 const resumeEditPageSource = readSource('src/pages/resume/edit.vue');
+const jobExpectationPageSource = readSource('src/pages/jobs/expectations.vue');
+const jobExpectationAdapterSource = readSource('src/adapters/job-expectation-adapter.ts');
 const recordsPageSource = readSource('src/pages/records/index.vue');
 const applicationCheckPageSource = readSource('src/pages/applications/check.vue');
 const applicationDetailPageSource = readSource('src/pages/applications/detail.vue');
@@ -81,6 +83,7 @@ const messagesPageSource = readSource('src/pages/messages/index.vue');
 const pageComponentSource = [
   readSource('src/pages/jobs/index.vue'),
   readSource('src/pages/jobs/detail.vue'),
+  jobExpectationPageSource,
   readSource('src/pages/resume/index.vue'),
   readSource('src/pages/resume/edit.vue'),
   readSource('src/pages/records/index.vue'),
@@ -98,6 +101,7 @@ const pageComponentSource = [
   readSource('src/components/records/RecordCard.vue'),
 ].join('\n');
 const displaySources = [
+  jobExpectationPageSource,
   resumePageSource,
   resumeEditPageSource,
   recordsPageSource,
@@ -131,6 +135,7 @@ const sessionAdapterConsumerSource = [
   materialViewSource,
 ].join('\n');
 const businessMapperSource = [
+  jobExpectationAdapterSource,
   applicationAdapterSource,
   interviewAdapterSource,
   messageAdapterSource,
@@ -260,6 +265,7 @@ assert.doesNotMatch(pageComponentSource, /admin(Role|Permission|Rbac)|company(Ro
 assert.doesNotMatch(displayUserCopy, /session|header|userId|token|raw backend|backend|error stack|stack|登录态|权限码|RBAC|adapter|后台|内部字段|无权限|未登录/i, 'miniapp user-facing copy must not expose session, header, permission, adapter, backend, or auth engineering wording');
 assert.doesNotMatch(displayUserCopy, /uploadToken|upload token|OSS|ossSecret|accessKey|accessSecret|secretKey|上传令牌|上传密钥|材料上传成功|生产完成|正式上传已接入/i, 'miniapp user-facing copy must not expose upload tokens, OSS secrets, fake material success, or production completion wording');
 assert.doesNotMatch(displayUserCopy, /dev upload|dev session|fallback|真实微信登录已接入|正式登录已接入|真实材料服务已接入|OSS 已接入|生产上传成功/i, 'miniapp user-facing copy must not present dev seams, fallback, real login, or material provider readiness as production completion');
+assert.doesNotMatch(displayUserCopy, /智能推荐|推荐算法|生产求职期望闭环|求职期望已完成|全量匹配已完成|保存成功|提交成功/i, 'job expectation user-facing copy must not claim recommendation, production closeout, or fake save success');
 assert.doesNotMatch(displayUserCopy, /会话过期|登录过期|401|403|statusCode|raw backend|audit-log|auditLog|diagnostics|policySource|dataScope|availableActions|disabledReason/i, 'miniapp visible auth and material failure copy must stay safe Chinese without status, backend, RBAC, or audit diagnostics wording');
 assert.doesNotMatch(displayUserCopy, /请提供 token|登录 token|session 失效|header 缺失|用户 ID|openId|unionId|sessionKey|接口返回|后端异常|堆栈|权限不足|无权限访问/i, 'candidate session failed UX smoke must not expose login provider, request metadata, backend, or permission engineering wording in visible copy');
 assert.match(authErrorVisibleCopy, /网络异常，请稍后重试[\s\S]*请重新进入小程序后再试[\s\S]*当前账号暂不能进行此操作/, 'candidate session failed UX smoke must keep default, expired-session, and forbidden copy candidate-facing');
@@ -270,6 +276,9 @@ assert.doesNotMatch(
   /全量完成|完整模块|模块已完成|完整生产能力|生产闭环|全流程闭环|正式登录已接入|真实微信登录已接入|真实材料服务已接入|正式上传已接入|dev upload|dev header|dev session|fixture 成功|fallback 成功|mock 成功|兜底成功|模拟成功/i,
   'miniapp runtime source must not claim fixture, fallback, dev seams, or partial action slices as complete production capabilities',
 );
+assert.match(jobExpectationPageSource, /createJobExpectationEditorViewModel/, 'job expectation page must read fields through the adapter seam');
+assert.doesNotMatch(jobExpectationPageSource, /uni\.request|mpRequest|\/api\/v1|statusCode|401|403|permissionCode|RBAC|dataScope|availableActions|disabledReason|auditLog|diagnostics/i, 'job expectation page must not direct-connect API, auth status codes, platform RBAC, or audit diagnostics');
+assert.doesNotMatch(jobExpectationAdapterSource, /uni\.request|mpRequest|\/api\/v1|permissionCode|permissions|roles|dataScope|availableActions|disabledReason|auditLog|diagnostics|智能推荐|推荐算法|生产闭环|保存成功/i, 'job expectation adapter seam must not consume platform RBAC, diagnostics, recommendation, or fake persistence success');
 assert.doesNotMatch(
   mvpRuntimeBoundarySource,
   /platformLead|leadPool|scopedRead|reviewerScope|reviewerDataScope|availableActions|disabledReason|dataScope|gapMatrix/,

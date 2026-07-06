@@ -116,6 +116,8 @@ const recordsPageSource = readSource('src/pages/records/index.vue');
 const recordNoticeSource = readSource('src/components/records/RecordNotice.vue');
 const recordCardSource = readSource('src/components/records/RecordCard.vue');
 const jobDetailSource = readSource('src/pages/jobs/detail.vue');
+const jobExpectationPageSource = readSource('src/pages/jobs/expectations.vue');
+const jobExpectationAdapterSource = readSource('src/adapters/job-expectation-adapter.ts');
 const resumePageSource = readSource('src/pages/resume/index.vue');
 const messagesPageSource = readSource('src/pages/messages/index.vue');
 const messageAdapterSource = readSource('src/adapters/message-adapter.ts');
@@ -168,7 +170,7 @@ assert.match(profileAccountCardSource, /profile-account-card__badges[\s\S]*flex-
 assert.match(profileCertificationEntrySource, /aria-label/, 'profile certification entry must keep readable aria label');
 assert.match(profileCertificationEntrySource, /entry\.description[\s\S]*entry\.pendingCopy/, 'profile certification entry must render explanation and pending copy');
 assert.match(profileCertificationEntrySource, /entry\.statusTone \?\? ['"]warning['"]/, 'profile certification entry must keep a readable status tone fallback');
-assert.match(profileFixtureSource, /附件简历功能准备中[\s\S]*求职期望功能准备中[\s\S]*住址管理功能准备中[\s\S]*退出登录功能准备中/, 'profile fixture must use user-facing preparation copy instead of engineering wording');
+assert.match(profileFixtureSource, /附件简历功能准备中[\s\S]*type: ['"]jobExpectations['"][\s\S]*住址管理功能准备中[\s\S]*退出登录功能准备中/, 'profile fixture must route job expectations through the navigation facade and keep remaining preparation copy user-facing');
 assert.match(profileAdapterSource, /catch[\s\S]*认证状态暂未同步，可进入认证页查看[\s\S]*statusTone: ['"]warning['"]/, 'profile certification entry must degrade readably when certification current API fails');
 assert.match(profileAdapterSource, /actionText: certification\.status\.key === ['"]not_submitted['"] \? ['"]去认证['"] : ['"]查看认证['"]/, 'profile certification entry must keep the same current-status action rule as the certification page');
 
@@ -178,6 +180,11 @@ assert.match(recordNoticeSource, /lines/, 'record notice component must render c
 assert.match(recordCardSource, /statusView\.description/, 'record cards must render status text beyond badge color');
 
 assert.match(jobDetailSource, /RuntimeState[\s\S]*loadingStateCopy[\s\S]*unavailableStateCopy/, 'job detail must use shared RuntimeState for loading and unavailable states');
+assert.match(jobExpectationPageSource, /createJobExpectationEditorViewModel[\s\S]*viewModel\.saveAction\.disabled[\s\S]*showSaveUnavailable/, 'job expectation page must consume the adapter view model and avoid local save success state');
+assert.match(jobExpectationPageSource, /field\.label[\s\S]*field\.required[\s\S]*field\.placeholder/, 'job expectation page must render documented field labels from the adapter view model');
+assert.match(jobExpectationAdapterSource, /工作城市[\s\S]*期望职位[\s\S]*其他感兴趣城市[\s\S]*薪资要求[\s\S]*期望行业/, 'job expectation adapter must provide the documented MVP fields');
+assert.match(jobExpectationAdapterSource, /离职-随时到岗[\s\S]*在职-月内到岗[\s\S]*在职-考虑机会[\s\S]*在职-暂不考虑/, 'job expectation adapter must expose documented job seeking status copy');
+assert.match(jobExpectationAdapterSource, /保存能力正在接入，当前不会改动账号资料/, 'job expectation adapter must keep unavailable save copy from faking persistence success');
 assert.match(jobDetailSource, /正在加载职位信息，请稍候。/, 'job detail loading copy must be user-facing instead of engineering-facing');
 assert.match(jobDetailSource, /职位信息暂不可用[\s\S]*当前网络暂时不可用/, 'job detail must keep Chinese unavailable state explanation');
 assert.doesNotMatch(jobDetailSource, /job-detail__empty/, 'job detail must not reintroduce page-local empty state layout');
@@ -194,7 +201,7 @@ assert.match(disabilityCertificationPageSource, /ny-large-text[\s\S]*SafeMateria
 assert.match(safeMaterialPreviewSource, /待上传材料|title/, 'safe material preview must keep a user-facing pending material section title');
 assert.match(certificationCapabilityGapsSource, /后续能力[\s\S]*privacyHint/, 'certification capability component must keep user-facing pending capability copy');
 assert.match(jobHomeFiltersSource, /aria-label="新增求职期望"[\s\S]*aria-label="搜索职位"/, 'job filters must keep icon button accessible labels');
-assert.match(jobHomeFiltersSource, /求职期望管理功能准备中[\s\S]*搜索职位功能准备中[\s\S]*城市切换功能准备中[\s\S]*筛选功能准备中/, 'job filters must use user-facing pending copy instead of page/API wording');
+assert.match(jobHomeFiltersSource, /openExpectations[\s\S]*搜索职位功能准备中[\s\S]*城市切换功能准备中[\s\S]*筛选功能准备中/, 'job filters must route expectation management through a page seam and keep remaining pending copy user-facing');
 assert.match(jobListSectionSource, /RuntimeState/, 'job list section must render runtime state component');
 assert.match(applicationCheckSource, /正在读取投递前置结果[\s\S]*完整度和缺失项以平台同步结果为准/, 'application check page must keep user-facing precheck copy');
 assert.match(applicationCheckSource, /资料准备[\s\S]*data\.items[\s\S]*application-check__item-action/, 'application check page must keep the preparation section and action affordance');

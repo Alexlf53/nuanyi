@@ -5,6 +5,7 @@ import {
   BellOutlined,
   DashboardOutlined,
   LogoutOutlined,
+  ScheduleOutlined,
   SettingOutlined,
   SafetyCertificateOutlined,
   TeamOutlined,
@@ -90,6 +91,14 @@ export const adminRouteMatrix = [
     breadcrumb: [{ title: '线索管理', path: '/leads' }, { title: '简历匹配线索' }],
     breadcrumbRule: 'section-page',
     menu: { section: 'leads', label: '简历匹配线索' },
+  },
+  {
+    path: '/interviews',
+    key: 'interviews',
+    title: '面试管理',
+    breadcrumb: [{ title: '面试管理' }],
+    breadcrumbRule: 'single-level',
+    menu: { section: 'primary', label: '面试管理', icon: <ScheduleOutlined /> },
   },
   {
     path: '/risk',
