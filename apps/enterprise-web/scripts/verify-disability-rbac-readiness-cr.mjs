@@ -1308,6 +1308,77 @@ const realConsumptionSmokePackContracts = [
   },
 ];
 
+const runtimeEnforcementReadinessContracts = [
+  {
+    area: 'jobs runtime enforcement readiness consumes safe action view model',
+    content: source.jobsBoard + source.jobsConfig + source.actionPermissionFacade,
+    owner: 'jobs board/config/facade files',
+    tokens: [
+      'resolveEnterpriseJobActionPermission',
+      'canRunJobAction(row, \'publish\')',
+      'canRunJobAction(row, \'unpublish\')',
+      'canRunJobAction(row, \'delete\')',
+      'getDisabledActionTip(row, \'publish\')',
+      'getDisabledActionTip(row, \'unpublish\')',
+      'getDisabledActionTip(row, \'delete\')',
+      'auditEvidenceSummary?: string',
+      'safeMessage?: string',
+    ],
+  },
+  {
+    area: 'applications runtime enforcement readiness consumes safe helper feedback',
+    content: source.deliveryContract + source.deliveryActions + source.applicationsBoard,
+    owner: 'applications contract/action/page files',
+    tokens: [
+      'prepareEnterpriseDeliveryAction(record, actionType, sessionContext)',
+      'auditEvidenceSummary?: string',
+      'safeMessage?: string',
+      'refreshNeeded?: boolean',
+      'if (feedback.actionExecuted) {',
+      'await loadDeliveries(submittedFilters)',
+      'messageApi.success(feedback.message)',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+      'actionExecuted: true',
+      'actionExecuted: false',
+    ],
+  },
+  {
+    area: 'interviews runtime enforcement readiness consumes safe helper feedback',
+    content: source.interviewContract + source.interviewActions + source.interviewsBoard,
+    owner: 'interview contract/action/page files',
+    tokens: [
+      'executeEnterpriseInterviewAction(interview, action.key, sessionContext)',
+      'auditEvidenceSummary?: string',
+      'safeMessage?: string',
+      'refreshNeeded?: boolean',
+      'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
+      'messageApi.success(feedback.message)',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+      'actionExecuted: true',
+      'actionExecuted: false',
+    ],
+  },
+  {
+    area: 'settings runtime enforcement readiness remains non-production facade',
+    content: source.actionPermissionFacade + source.accountsBoard + source.rolesBoard,
+    owner: 'enterprise-action-permission-facade.ts / settings boards',
+    tokens: [
+      'resolveEnterpriseSettingsActionPermission',
+      'enabled: true',
+      'accountEditPermission',
+      'accountResetPasswordPermission',
+      'accountDisablePermission',
+      'roleEditPermission',
+      'roleAssignPermission',
+      'roleDisablePermission',
+      "title: '角色'",
+      "title: '数据范围'",
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -1534,6 +1605,10 @@ for (const contract of realConsumptionPackContracts) {
 }
 
 for (const contract of realConsumptionSmokePackContracts) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of runtimeEnforcementReadinessContracts) {
   requireTokensInContent(contract);
 }
 
