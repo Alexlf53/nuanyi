@@ -75,6 +75,23 @@ export type MiniappRbacP0RouteKey =
 
 export type RbacP0RouteKey = AdminRbacP0RouteKey | EnterpriseRbacP0RouteKey | MiniappRbacP0RouteKey;
 export type RbacP0PermissionCode = PlatformPermissionCode | EnterprisePermissionCode;
+export type RbacP0RouteSurface = 'admin' | 'enterprise' | 'miniapp';
+export type RbacP0RouteAction = 'read' | 'write';
+export type RbacP0DataScope =
+  | 'platform_global'
+  | 'platform_audit_scope'
+  | 'platform_lead_scope'
+  | 'enterprise_company'
+  | 'miniapp_self'
+  | 'public';
+
+export interface RbacP0RoutePermissionMetadata {
+  surface: RbacP0RouteSurface;
+  action: RbacP0RouteAction;
+  permissions: readonly RbacP0PermissionCode[];
+  dataScope: RbacP0DataScope;
+  runtimeEnforced: boolean;
+}
 
 export const ADMIN_RBAC_P0_ROUTE_PERMISSIONS = {
   'admin.dashboard.read': [PlatformPermissionCode.DashboardRead],
@@ -155,12 +172,130 @@ export const MINIAPP_RBAC_P0_ROUTE_PERMISSIONS = {
   'miniapp.disabilityCertification.submit': [],
 } as const satisfies Record<MiniappRbacP0RouteKey, readonly never[]>;
 
+const ADMIN_AUDIT_ROUTE_KEYS = [
+  'admin.companyOnboarding.auditTasks.list',
+  'admin.companyOnboarding.auditTasks.detail',
+  'admin.companyOnboarding.auditTasks.logs',
+  'admin.companyOnboarding.review',
+  'admin.jobPostingAudit.tasks.list',
+  'admin.jobPostingAudit.tasks.detail',
+  'admin.jobPostingAudit.tasks.logs',
+  'admin.jobPostingAudit.review',
+  'admin.disabilityCertification.tasks.list',
+  'admin.disabilityCertification.tasks.detail',
+  'admin.disabilityCertification.logs',
+  'admin.disabilityCertification.statusHistory',
+  'admin.disabilityCertification.review',
+] as const satisfies readonly AdminRbacP0RouteKey[];
+
+const ADMIN_LEAD_ROUTE_KEYS = [
+  'admin.applicationLeads.list',
+  'admin.applicationLeads.detail',
+  'admin.applicationLeads.assign',
+  'admin.applicationLeads.follow',
+  'admin.applicationLeads.complete',
+] as const satisfies readonly AdminRbacP0RouteKey[];
+
+const ADMIN_RUNTIME_ENFORCED_ROUTE_KEYS = [
+  'admin.disabilityCertification.review',
+  'admin.applicationLeads.assign',
+  'admin.applicationLeads.follow',
+  'admin.applicationLeads.complete',
+] as const satisfies readonly AdminRbacP0RouteKey[];
+
+const WRITE_ACTION_ROUTE_KEYS = [
+  'admin.companyOnboarding.review',
+  'admin.jobPostingAudit.review',
+  'admin.disabilityCertification.review',
+  'admin.applicationLeads.assign',
+  'admin.applicationLeads.follow',
+  'admin.applicationLeads.complete',
+  'admin.settings.accounts.write',
+  'admin.settings.roles.write',
+  'admin.settings.risk.write',
+  'enterprise.companyOnboarding.submit',
+  'enterprise.companyProfile.update',
+  'enterprise.jobs.saveDraft',
+  'enterprise.jobs.submit',
+  'enterprise.jobs.publish',
+  'enterprise.jobs.offline',
+  'enterprise.jobs.delete',
+  'enterprise.applications.markSuitable',
+  'enterprise.applications.markNotSuitable',
+  'enterprise.applications.inviteInterview',
+  'enterprise.interviews.cancel',
+  'enterprise.interviews.markPending',
+  'enterprise.interviews.complete',
+  'enterprise.interviews.markPassed',
+  'enterprise.interviews.markNotPassed',
+  'enterprise.interviews.reinvite',
+  'enterprise.accountSettings.manage',
+  'miniapp.resume.save',
+  'miniapp.applications.precheck',
+  'miniapp.applications.create',
+  'miniapp.interviews.accept',
+  'miniapp.interviews.reject',
+  'miniapp.disabilityCertification.submit',
+] as const satisfies readonly RbacP0RouteKey[];
+
 export const RBAC_P0_ROUTE_PERMISSIONS = {
   ...ADMIN_RBAC_P0_ROUTE_PERMISSIONS,
   ...ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS,
   ...MINIAPP_RBAC_P0_ROUTE_PERMISSIONS,
 } as const satisfies Record<RbacP0RouteKey, readonly RbacP0PermissionCode[]>;
 
+function getRouteSurface(routeKey: RbacP0RouteKey): RbacP0RouteSurface {
+  if (routeKey.startsWith('admin.')) {
+    return 'admin';
+  }
+  if (routeKey.startsWith('enterprise.')) {
+    return 'enterprise';
+  }
+
+  return 'miniapp';
+}
+
+function getRouteDataScope(routeKey: RbacP0RouteKey): RbacP0DataScope {
+  if ((ADMIN_AUDIT_ROUTE_KEYS as readonly string[]).includes(routeKey)) {
+    return 'platform_audit_scope';
+  }
+  if ((ADMIN_LEAD_ROUTE_KEYS as readonly string[]).includes(routeKey)) {
+    return 'platform_lead_scope';
+  }
+  if (routeKey.startsWith('admin.')) {
+    return 'platform_global';
+  }
+  if (routeKey.startsWith('enterprise.')) {
+    return 'enterprise_company';
+  }
+  if (routeKey === 'miniapp.jobs.list' || routeKey === 'miniapp.jobs.detail') {
+    return 'public';
+  }
+
+  return 'miniapp_self';
+}
+
+function createRoutePermissionMetadata(routeKey: RbacP0RouteKey): RbacP0RoutePermissionMetadata {
+  return {
+    surface: getRouteSurface(routeKey),
+    action: (WRITE_ACTION_ROUTE_KEYS as readonly string[]).includes(routeKey) ? 'write' : 'read',
+    permissions: RBAC_P0_ROUTE_PERMISSIONS[routeKey],
+    dataScope: getRouteDataScope(routeKey),
+    runtimeEnforced: (ADMIN_RUNTIME_ENFORCED_ROUTE_KEYS as readonly string[]).includes(routeKey),
+  };
+}
+
+export const RBAC_P0_ROUTE_PERMISSION_METADATA = Object.fromEntries(
+  (Object.keys(RBAC_P0_ROUTE_PERMISSIONS) as RbacP0RouteKey[]).map((routeKey) => [
+    routeKey,
+    createRoutePermissionMetadata(routeKey),
+  ]),
+) as Record<RbacP0RouteKey, RbacP0RoutePermissionMetadata>;
+
 export function getRequiredRoutePermissions(routeKey: RbacP0RouteKey): readonly RbacP0PermissionCode[] {
-  return RBAC_P0_ROUTE_PERMISSIONS[routeKey];
+  return RBAC_P0_ROUTE_PERMISSION_METADATA[routeKey].permissions;
+}
+
+export function getRoutePermissionMetadata(routeKey: RbacP0RouteKey): RbacP0RoutePermissionMetadata {
+  return RBAC_P0_ROUTE_PERMISSION_METADATA[routeKey];
 }

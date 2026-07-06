@@ -3,6 +3,7 @@ import { createAuthHttpException } from '../auth/auth-error-response';
 import { MaterialAccessRouteRequest } from './material-access';
 
 export const MATERIAL_ACCESS_LOOKUP = Symbol('MATERIAL_ACCESS_LOOKUP');
+export const MATERIAL_REVIEWER_SCOPE = Symbol('MATERIAL_REVIEWER_SCOPE');
 
 export interface MaterialAccessRecord {
   materialId: string;
@@ -14,6 +15,14 @@ export interface MaterialAccessRecord {
 
 export interface MaterialAccessLookupPort {
   findMaterial(materialId: string): MaterialAccessRecord | null | undefined | Promise<MaterialAccessRecord | null | undefined>;
+}
+
+export interface MaterialReviewerScopePort {
+  canReviewMaterial(input: {
+    reviewerAccountId: string;
+    auditTaskId: string;
+    materialId: string;
+  }): boolean | undefined | Promise<boolean | undefined>;
 }
 
 export interface MaterialAccessPolicyDecision {
@@ -41,10 +50,23 @@ export class UnconfiguredMaterialAccessLookup implements MaterialAccessLookupPor
   }
 }
 
+export class UnconfiguredMaterialReviewerScope implements MaterialReviewerScopePort {
+  canReviewMaterial(input: {
+    reviewerAccountId: string;
+    auditTaskId: string;
+    materialId: string;
+  }): undefined {
+    void input;
+
+    return undefined;
+  }
+}
+
 @Injectable()
 export class MaterialAccessPolicyService {
   constructor(
     private readonly lookup: MaterialAccessLookupPort = new UnconfiguredMaterialAccessLookup(),
+    private readonly reviewerScope: MaterialReviewerScopePort = new UnconfiguredMaterialReviewerScope(),
   ) {}
 
   async assertCanAccess(request: MaterialAccessRouteRequest): Promise<MaterialAccessPolicyDecision> {
@@ -64,14 +86,14 @@ export class MaterialAccessPolicyService {
       });
     }
 
-    if (!this.canAccess(request, material)) {
+    if (!(await this.canAccess(request, material))) {
       throw createAuthHttpException(403, 'MATERIAL_ACCESS_FORBIDDEN', '无权访问该材料');
     }
 
     return { canAccess: true, material };
   }
 
-  canAccess(request: MaterialAccessRouteRequest, material: MaterialAccessRecord): boolean {
+  async canAccess(request: MaterialAccessRouteRequest, material: MaterialAccessRecord): Promise<boolean> {
     if (request.actorType === 'miniapp_user') {
       return material.candidateUserId === request.actorId;
     }
@@ -80,6 +102,16 @@ export class MaterialAccessPolicyService {
       return false;
     }
 
-    return !material.reviewerAccountIds?.length || material.reviewerAccountIds.includes(request.actorId);
+    if (material.reviewerAccountIds?.length) {
+      return material.reviewerAccountIds.includes(request.actorId);
+    }
+
+    const scopedDecision = await this.reviewerScope.canReviewMaterial({
+      reviewerAccountId: request.actorId,
+      auditTaskId: material.auditTaskId,
+      materialId: material.materialId,
+    });
+
+    return scopedDecision ?? true;
   }
 }

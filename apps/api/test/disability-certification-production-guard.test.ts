@@ -276,6 +276,31 @@ function runSourceBoundaryGuard() {
     );
   }
   assert.equal(
+    routeRegistrySource.includes('RBAC_P0_ROUTE_PERMISSION_METADATA') &&
+      routeRegistrySource.includes('dataScope') &&
+      routeRegistrySource.includes('runtimeEnforced'),
+    true,
+    'RBAC-P0 route registry should expose permission/data-scope metadata for staged enforcement',
+  );
+  for (const expectedScope of [
+    'platform_audit_scope',
+    'platform_lead_scope',
+    'enterprise_company',
+    'miniapp_self',
+    'public',
+  ]) {
+    assert.equal(
+      routeRegistrySource.includes(expectedScope),
+      true,
+      `RBAC-P0 route metadata should include ${expectedScope}`,
+    );
+  }
+  assert.equal(
+    routeRegistrySource.includes('ADMIN_RUNTIME_ENFORCED_ROUTE_KEYS'),
+    true,
+    'RBAC-P0 registry should make currently runtime-enforced routes explicit',
+  );
+  assert.equal(
     materialAccessModuleSource.includes("from '../../domain/"),
     false,
     'Foundation material access module must not import domain modules directly',
@@ -325,6 +350,13 @@ function runSourceBoundaryGuard() {
     materialAccessPolicySource.includes('MaterialAccessLookupPort'),
     true,
     'Material access ownership lookup should be represented as a foundation port',
+  );
+  assert.equal(
+    materialAccessPolicySource.includes('MaterialReviewerScopePort') &&
+      materialAccessPolicySource.includes('UnconfiguredMaterialReviewerScope') &&
+      materialAccessPolicySource.includes('canReviewMaterial'),
+    true,
+    'Material reviewer data scope should have a foundation port without forcing a fake production scope source',
   );
   assert.equal(
     materialAccessPolicySource.includes('MaterialAccessPolicyService'),

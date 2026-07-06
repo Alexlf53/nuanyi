@@ -28,6 +28,8 @@ import {
   ADMIN_RBAC_P0_ROUTE_PERMISSIONS,
   ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS,
   RBAC_P0_ROUTE_PERMISSIONS,
+  RBAC_P0_ROUTE_PERMISSION_METADATA,
+  getRoutePermissionMetadata,
   getRequiredRoutePermissions,
 } from '../src/modules/foundation/auth/route-permission-registry';
 import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
@@ -37,6 +39,7 @@ import {
   MATERIAL_ACCESS_LOOKUP,
   InMemoryMaterialAccessLookup,
   MaterialAccessPolicyService,
+  UnconfiguredMaterialReviewerScope,
   UnconfiguredMaterialAccessLookup,
 } from '../src/modules/foundation/files/material-access.policy';
 import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
@@ -728,6 +731,81 @@ function runRoutePermissionRegistryContract() {
     getRequiredRoutePermissions('admin.applicationLeads.detail'),
     [PlatformPermissionCode.LeadRead],
   );
+  assert.deepEqual(getRoutePermissionMetadata('admin.disabilityCertification.tasks.list'), {
+    surface: 'admin',
+    action: 'read',
+    permissions: [PlatformPermissionCode.AuditRead],
+    dataScope: 'platform_audit_scope',
+    runtimeEnforced: false,
+  });
+  assert.deepEqual(getRoutePermissionMetadata('admin.disabilityCertification.review'), {
+    surface: 'admin',
+    action: 'write',
+    permissions: [PlatformPermissionCode.AuditReview],
+    dataScope: 'platform_audit_scope',
+    runtimeEnforced: true,
+  });
+  assert.deepEqual(getRoutePermissionMetadata('admin.applicationLeads.complete'), {
+    surface: 'admin',
+    action: 'write',
+    permissions: [PlatformPermissionCode.LeadFollow],
+    dataScope: 'platform_lead_scope',
+    runtimeEnforced: true,
+  });
+  assert.deepEqual(getRoutePermissionMetadata('enterprise.jobs.submit'), {
+    surface: 'enterprise',
+    action: 'write',
+    permissions: [EnterprisePermissionCode.JobPublish],
+    dataScope: 'enterprise_company',
+    runtimeEnforced: false,
+  });
+  assert.deepEqual(getRoutePermissionMetadata('enterprise.applications.inviteInterview'), {
+    surface: 'enterprise',
+    action: 'write',
+    permissions: [
+      EnterprisePermissionCode.ApplicationUpdateStatus,
+      EnterprisePermissionCode.InterviewCreate,
+    ],
+    dataScope: 'enterprise_company',
+    runtimeEnforced: false,
+  });
+  assert.deepEqual(getRoutePermissionMetadata('miniapp.jobs.list'), {
+    surface: 'miniapp',
+    action: 'read',
+    permissions: [],
+    dataScope: 'public',
+    runtimeEnforced: false,
+  });
+  assert.deepEqual(getRoutePermissionMetadata('miniapp.disabilityCertification.submit'), {
+    surface: 'miniapp',
+    action: 'write',
+    permissions: [],
+    dataScope: 'miniapp_self',
+    runtimeEnforced: false,
+  });
+
+  for (const [routeKey, metadata] of Object.entries(RBAC_P0_ROUTE_PERMISSION_METADATA)) {
+    assert.equal(
+      getRequiredRoutePermissions(routeKey as keyof typeof RBAC_P0_ROUTE_PERMISSION_METADATA),
+      metadata.permissions,
+      `${routeKey} permissions should be read from metadata`,
+    );
+    assert.equal(['admin', 'enterprise', 'miniapp'].includes(metadata.surface), true);
+    assert.equal(['read', 'write'].includes(metadata.action), true);
+    assert.equal(
+      [
+        'platform_global',
+        'platform_audit_scope',
+        'platform_lead_scope',
+        'enterprise_company',
+        'miniapp_self',
+        'public',
+      ].includes(metadata.dataScope),
+      true,
+      `${routeKey} should declare a stable data scope classification`,
+    );
+  }
+
   for (const [routeKey, expectedPermissions] of [
     ['admin.applicationLeads.assign', [PlatformPermissionCode.LeadAssign]],
     ['admin.applicationLeads.follow', [PlatformPermissionCode.LeadFollow]],
@@ -1267,6 +1345,32 @@ function runSourceBoundaryGuard() {
     materialAccessPolicySource.includes('reviewerAccountIds'),
     true,
     'Material access policy should expose the first admin reviewer data-scope runtime slice',
+  );
+  assert.equal(
+    materialAccessPolicySource.includes('MaterialReviewerScopePort') &&
+      materialAccessPolicySource.includes('UnconfiguredMaterialReviewerScope') &&
+      materialAccessPolicySource.includes('canReviewMaterial'),
+    true,
+    'Material access policy should reserve a reviewer data-scope port without pretending real scope is complete',
+  );
+  assert.equal(new UnconfiguredMaterialReviewerScope().canReviewMaterial({
+    reviewerAccountId: 'admin-rbac-1',
+    auditTaskId: 'audit-rbac-1',
+    materialId: 'material-rbac-1',
+  }), undefined);
+  assert.equal(
+    routeRegistrySource.includes('RBAC_P0_ROUTE_PERMISSION_METADATA') &&
+      routeRegistrySource.includes('dataScope') &&
+      routeRegistrySource.includes('runtimeEnforced'),
+    true,
+    'RBAC-P0 route registry should expose route permission metadata for scope-aware rollout',
+  );
+  assert.equal(
+    routeRegistrySource.includes('platform_audit_scope') &&
+      routeRegistrySource.includes('enterprise_company') &&
+      routeRegistrySource.includes('miniapp_self'),
+    true,
+    'RBAC-P0 route registry metadata should classify admin/enterprise/miniapp data scopes',
   );
   for (const source of [adminServiceSource, enterpriseSessionSource, miniappSessionSource]) {
     assert.equal(source.includes('new UnauthorizedException('), false);
