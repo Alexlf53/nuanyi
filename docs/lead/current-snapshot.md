@@ -168,10 +168,10 @@
 
 ## 6. 当前待回收 / 下一步
 
-1. RBAC-P0 第七批四端已合入主仓并完成合后验证；本轮组长文档提交后需要 push。
+1. RBAC-P0 第七批四端已合入主仓并完成合后验证；已推送到 `origin/main`，最新提交 `2c3b11a docs(lead): record rbac scoped read merge batch`。
 2. API 已完成 reviewer data scope / scoped read query 最小 seam，主仓 health 当前 blocker 只剩 `realSessionSource`；read family 仍是 candidate，不是全量生产 RBAC。
-3. 下一刀 API 优先推进真实 session/permission source，或继续把 candidate read family 升 runtime enforced 前的真实 session 证据补齐；仍不接外部密钥时必须保持 `productionReady=false`。
-4. 平台/企业/小程序当前只做 scoped 字段进入 adapter/facade 的消费预检或错误文案 guard，不扩公共契约；如需要运行时消费字段，必须等 API/session 契约明确后只在 adapter/facade 层接。
+3. 2026-07-06 11:58 CST 已派第八批：API `API-RBAC-REAL-SESSION-SOURCE-RUNTIME-01` 主攻真实 session/permission source；平台 `ADMIN-REAL-SESSION-RBAC-CONSUMPTION-READINESS-01`、企业 `ENTERPRISE-REAL-SESSION-RBAC-CONSUMPTION-READINESS-01`、小程序 `MP-REAL-SESSION-SOURCE-BOUNDARY-01` 只做对应消费边界和安全文案 guard。
+4. 平台/企业/小程序不得抢先新增权限码、DTO 或生产权限判断；API/session 契约明确后，只能在 adapter/facade/provider seam 消费真实字段。
 5. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
 6. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
 
