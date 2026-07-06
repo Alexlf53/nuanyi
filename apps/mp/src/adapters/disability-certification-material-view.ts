@@ -1,3 +1,5 @@
+import type { MiniappMaterialProviderContract } from './miniapp-material-provider';
+
 export interface MiniappSafeDisabilityMaterialSummary {
   materialId: string;
   fileName: string;
@@ -5,10 +7,7 @@ export interface MiniappSafeDisabilityMaterialSummary {
   uploadedAt: string;
 }
 
-export interface MiniappMaterialAccessRequest {
-  url: string;
-  header: Record<string, string>;
-}
+export type MiniappMaterialAccessRequest = ReturnType<MiniappMaterialProviderContract['createAccessRequest']>;
 
 export interface MiniappSafeMaterialViewBase {
   id: string;
