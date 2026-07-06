@@ -17,6 +17,11 @@ import {
   SessionSourceDiagnostic,
 } from './modules/foundation/auth/session-adapter';
 import {
+  RBAC_P0_ROUTE_PERMISSION_METADATA,
+  RbacP0DataScope,
+  RbacP0RouteSurface,
+} from './modules/foundation/auth/route-permission-registry';
+import {
   createMaterialAccessDiagnostic,
   MaterialAccessDiagnostic,
 } from './modules/foundation/files/material-access';
@@ -24,6 +29,20 @@ import {
 export const RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY = 'resumeLead.persistence';
 export const SESSION_SOURCE_DIAGNOSTIC_KEY = 'auth.sessionSource';
 export const MATERIAL_ACCESS_DIAGNOSTIC_KEY = 'materialAccess.provider';
+export const RBAC_ROUTE_PERMISSION_METADATA_DIAGNOSTIC_KEY = 'rbac.routePermissionMetadata';
+
+export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, unknown> {
+  routeCount: number;
+  surfaceCounts: Record<RbacP0RouteSurface, number>;
+  dataScopeCounts: Record<RbacP0DataScope, number>;
+  runtimeEnforcedCounts: {
+    total: number;
+    bySurface: Record<RbacP0RouteSurface, number>;
+  };
+  exposesPermissionCodes: false;
+  exposesRoleMappings: false;
+  productionReady: false;
+}
 
 export function createResumeLeadPersistenceDiagnosticProvider(
   diagnostic: ResumeLeadPersistenceDiagnostic,
@@ -95,6 +114,60 @@ export function createMaterialAccessDiagnosticProvider(
   };
 }
 
+export function createRbacRoutePermissionMetadataDiagnostic(): RbacRoutePermissionMetadataDiagnostic {
+  const metadataItems = Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA);
+  const surfaceCounts: Record<RbacP0RouteSurface, number> = {
+    admin: 0,
+    enterprise: 0,
+    miniapp: 0,
+  };
+  const dataScopeCounts: Record<RbacP0DataScope, number> = {
+    platform_global: 0,
+    platform_audit_scope: 0,
+    platform_lead_scope: 0,
+    enterprise_company: 0,
+    miniapp_self: 0,
+    public: 0,
+  };
+  const runtimeEnforcedBySurface: Record<RbacP0RouteSurface, number> = {
+    admin: 0,
+    enterprise: 0,
+    miniapp: 0,
+  };
+
+  for (const metadata of metadataItems) {
+    surfaceCounts[metadata.surface] += 1;
+    dataScopeCounts[metadata.dataScope] += 1;
+
+    if (metadata.runtimeEnforced) {
+      runtimeEnforcedBySurface[metadata.surface] += 1;
+    }
+  }
+
+  return {
+    routeCount: metadataItems.length,
+    surfaceCounts,
+    dataScopeCounts,
+    runtimeEnforcedCounts: {
+      total: Object.values(runtimeEnforcedBySurface).reduce((sum, count) => sum + count, 0),
+      bySurface: runtimeEnforcedBySurface,
+    },
+    exposesPermissionCodes: false,
+    exposesRoleMappings: false,
+    productionReady: false,
+  };
+}
+
+export function createRbacRoutePermissionMetadataDiagnosticProvider(): DiagnosticProvider {
+  return {
+    collect: (): DiagnosticItem => ({
+      key: RBAC_ROUTE_PERMISSION_METADATA_DIAGNOSTIC_KEY,
+      status: 'degraded',
+      details: createRbacRoutePermissionMetadataDiagnostic(),
+    }),
+  };
+}
+
 export function createRootDiagnosticProviders(input: {
   resumeLeadPersistence: ResumeLeadPersistenceDiagnostic;
   sessionSource: SessionSourceDiagnostic;
@@ -104,6 +177,7 @@ export function createRootDiagnosticProviders(input: {
     createResumeLeadPersistenceDiagnosticProvider(input.resumeLeadPersistence),
     createSessionSourceDiagnosticProvider(input.sessionSource),
     createMaterialAccessDiagnosticProvider(input.materialAccess ?? createMaterialAccessDiagnostic()),
+    createRbacRoutePermissionMetadataDiagnosticProvider(),
   ];
 }
 
