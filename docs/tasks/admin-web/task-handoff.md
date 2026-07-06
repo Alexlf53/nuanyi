@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | RBAC action view model 消费边界 guard |
 | 当前任务 | ADMIN-RBAC-ACTION-VIEW-MODEL-CONSUMPTION-01 |
-| 任务状态 | 已完成 guard/docs，待验证与提交 |
+| 任务状态 | 已提交 `8cb0144`，worktree clean，等待老梁合入 main |
 | 当前风险 | API/session 稳定业务字段未落地前，平台端只准备消费位；不新增权限码、不伪造禁用态、不根据 diagnostics/gapMatrix 控制按钮 |
 
 ## ADMIN-RBAC-ACTION-VIEW-MODEL-CONSUMPTION-01
@@ -80,7 +80,7 @@ git diff --check
 2. 后续如 API 返回 `availableActions/disabledReason` 或等价禁用原因，平台端只能在 adapter/view model/facade 层消费。
 3. 页面 TSX 继续禁止散写 `statusCode/401/403/session.permissions/permissions.includes/diagnostics/gapMatrix/dataScope/internalRoleMap`。
 
-Git 状态：本轮改动已验证，待提交，不 push。
+Git 状态：分支 clean，已提交 `8cb0144`，不 push，等待合入主线。
 
 ## ADMIN-RBAC-RUNTIME-GAP-COPY-GUARD-01
 
