@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | RBAC audit/dataScope viewmodel seams |
 | 当前任务 | ADMIN-RBAC-AUDIT-DATASCOPE-VIEWMODEL-SEAMS-01 |
-| 任务状态 | view model seam/source guard 已提交 `801a97b`，docs 已验证待提交 |
+| 任务状态 | ADMIN-RBAC-AUDIT-DATASCOPE-VIEWMODEL-SEAMS-01 已完成；view model seam/source guard `801a97b`、docs `7a8c05c` 均已提交，worktree clean |
 | 当前风险 | 正式 RBAC/audit-log/dataScope 尚未接完；本轮只补安全 view model seam，不接真实权限后端、不伪造生产审计日志；settings logs/configs/risk 仍非生产能力 |
 
 ## ADMIN-RBAC-AUDIT-DATASCOPE-VIEWMODEL-SEAMS-01
@@ -84,7 +84,7 @@ git diff --check
 2. `/settings/logs`、`/settings/configs`、`/risk` 仍是骨架/占位或 readiness，不能当生产能力验收。
 3. `/leads` 写动作 smoke 不等于投递/面试完整闭环，也不等于真实审计日志生产闭环。
 
-Git 状态：view model seam/source guard 已提交 `801a97b`，docs 已验证待提交，不 push。
+Git 状态：view model seam/source guard `801a97b`、docs `7a8c05c` 均已提交；worktree clean，不 push。
 
 ## ADMIN-RBAC-AUDIT-DATASCOPE-CONSUMPTION-PACK-01
 
