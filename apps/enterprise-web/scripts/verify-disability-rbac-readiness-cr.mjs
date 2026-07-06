@@ -616,6 +616,48 @@ const writeActionConsumptionBoundaryContracts = [
   },
 ];
 
+const uowActionRefreshReadinessContracts = [
+  {
+    area: 'application action success refresh readiness',
+    content: source.applicationsBoard,
+    owner: 'applications-management-board.tsx',
+    tokens: [
+      'if (feedback.actionExecuted) {',
+      'await loadDeliveries(submittedFilters)',
+      'feedback.detail ?? await getEnterpriseDelivery(record.deliveryId, sessionContext)',
+      'setDetailErrorMessage(undefined)',
+      'const readableError = getReadableBoardError(error, \'简历详情暂不可用，请稍后重试\')',
+      'messageApi.error(readableError)',
+    ],
+  },
+  {
+    area: 'interview action success refresh readiness',
+    content: source.interviewsBoard,
+    owner: 'interviews-management-board.tsx',
+    tokens: [
+      'messageApi.success(feedback.message)',
+      'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
+      'await loadInterviews(currentQuery)',
+      'setDetailInterview(await getInterviewDetail(interviewId, sessionContext))',
+      'const readableError = getReadableBoardError(error, \'面试详情暂不可用，请稍后重试\')',
+      'messageApi.error(readableError)',
+    ],
+  },
+  {
+    area: 'application/interview action refresh stays behind truthful execution',
+    content: source.deliveryActions + source.interviewActions,
+    owner: 'delivery-actions.ts / interview-actions.ts',
+    tokens: [
+      'actionExecuted: true',
+      'actionExecuted: false',
+      'deliveryActionRuntimeUnavailableMessageMap[actionType]',
+      'interviewActionRuntimeUnavailableMessageMap[actionKey]',
+      'toReadableEnterpriseDeliveryApiError(error.message)',
+      'toReadableEnterpriseInterviewActionError(error.message)',
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -774,6 +816,10 @@ for (const contract of applicationInterviewTruthGateContracts) {
 }
 
 for (const contract of writeActionConsumptionBoundaryContracts) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of uowActionRefreshReadinessContracts) {
   requireTokensInContent(contract);
 }
 
