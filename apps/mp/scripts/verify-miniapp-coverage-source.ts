@@ -64,6 +64,9 @@ assert.match(guardSource, /miniapp business adapters and mappers must not treat 
 assert.match(guardSource, /business adapters and mappers must not own real login provider secrets or temporary session constants/, 'guards must keep real login provider secrets out of business adapters and mappers');
 assert.match(guardSource, /application and interview runtime copy must not claim full module closeout or production loop completion/, 'guards must prevent application and interview partial slices from being documented as complete production modules');
 assert.match(guardSource, /application and interview pages\/components must not expose mock or fallback wording as user-visible truth/, 'guards must prevent application and interview pages from presenting mock or fallback wording as truth');
+assert.match(guardSource, /application create success must only come from the API create result before adding a local record/, 'guards must keep application create success tied to API result consumption');
+assert.match(guardSource, /interview action success copy must only be returned from the API action branch/, 'guards must keep interview action success copy tied to API action results');
+assert.match(guardSource, /detail page must only present action success toast and refresh success notice for API action results/, 'guards must prevent interview fallback branches from presenting action success');
 assert.match(guardSource, /miniapp runtime source must not claim fixture, fallback, dev seams, or partial action slices as complete production capabilities/, 'guards must prevent MVP module status from overstating fixture, fallback, dev seams, or partial action slices');
 assert.match(guardSource, /miniapp MVP runtime source must not consume platform lead pool or enterprise scoped RBAC fields/, 'guards must keep MVP miniapp modules out of platform lead pool and enterprise scoped RBAC fields');
 

@@ -28,6 +28,8 @@ assert.match(adapterSource, /acceptInterviewInvitation/, 'mp adapter must expose
 assert.match(adapterSource, /rejectInterviewInvitation/, 'mp adapter must expose candidate reject action');
 assert.match(interviewAdapterSource, /fetchMiniappInterviewDetail/, 'interview adapter must refresh interview read data after action');
 assert.match(interviewAdapterSource, /mergeInterviewRecordsFromApi\(\[detailInterview\]\)/, 'interview adapter must merge refreshed interview detail after action');
+assert.match(interviewAdapterSource, /source:\s*['"]api['"][\s\S]*message:\s*action === ['"]accept['"] \? ['"]已接受面试['"] : ['"]已拒绝面试['"]/, 'interview action success copy must only be returned from the API action branch');
+assert.match(interviewAdapterSource, /source:\s*['"]fallback['"][\s\S]*message:\s*action === ['"]accept['"] \? ['"]接受面试失败['"] : ['"]拒绝面试失败['"][\s\S]*暂时没有提交成功/, 'interview action fallback branch must stay failure-only and must not fake success');
 assert.match(detailPageSource, /<ApplicationInterviewSection/, 'detail page must render interview actions through presentation component');
 assert.match(interviewSectionSource, /application\.interview\.status === ['"]pending_confirmation['"]/, 'detail interview component must only show actions for pending confirmation');
 assert.match(interviewSectionSource, /v-if="application\.interview\.status === ['"]pending_confirmation['"]"[\s\S]*getInterviewActionButtonText\(['"]accept['"][\s\S]*getInterviewActionButtonText\(['"]reject['"]/, 'accept and reject actions must only be visible in pending confirmation state');
@@ -40,6 +42,7 @@ assert.match(detailViewSource, /正在提交接受反馈[\s\S]*正在提交拒�
 assert.match(interviewSectionSource, /自动刷新面试进展和记录页展示/, 'detail interview component must explain post-action refresh scope');
 assert.match(detailPageSource, /await refreshApplicationDetail\([^)]*已同步最新面试进展/, 'detail page must refresh read data and keep a safe success notice after action');
 assert.match(detailPageSource, /actionSubmitting\.value = '';\s+return;/, 'detail page must keep duplicate-submit guard active until action refresh completes');
+assert.match(detailPageSource, /if \(result\.source === ['"]api['"]\)[\s\S]*showMockToast\(result\.message\)[\s\S]*await refreshApplicationDetail/, 'detail page must only present action success toast and refresh success notice for API action results');
 assert.doesNotMatch(`${detailPageSource}\n${interviewSectionSource}`, /actions\/accept|actions\/reject|uni\.request/, 'detail page must not call or compose action API directly');
 assert.doesNotMatch(`${detailPageSource}\n${interviewSectionSource}\n${messagesPageSource}\n${messagePanelSource}`, /已读成功|markRead|readMessage/, 'interview actions must not fake message read state');
 assert.doesNotMatch(`${interviewApiSource}\n${interviewMapperSource}\n${adapterSource}\n${interviewAdapterSource}\n${detailPageSource}\n${detailViewSource}\n${interviewSectionSource}`, /leadStatus|pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'interview actions must not expose platform lead pool states');

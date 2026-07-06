@@ -9,14 +9,14 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`test/mp-mvp-module-status-matrix-20260706`。
-- 当前任务：`MP-MVP-MODULE-STATUS-MATRIX-01`，补小程序全 MVP 模块完成度矩阵和防夸大 guard。
-- 当前状态：已完成；本轮只改小程序 source guard/docs，不接真实登录、不新增权限码、不扩 DTO。职位、简历、投递、面试、残疾人认证、我的页入口按 `runtime 已接`、`readiness/guard`、`fixture/fallback`、`后续债务` 标注；不得写“全量完成/生产闭环”，不得把 fixture/fallback、dev upload、dev header/session 或部分动作切片写成完整生产能力；全量验证通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 12:46:25 CST`。
+- 当前分支：`test/mp-application-interview-action-production-gate-20260706`。
+- 当前任务：`MP-APPLICATION-INTERVIEW-ACTION-PRODUCTION-GATE-01`，补投递/面试 action result 生产口径 guard。
+- 当前状态：已完成；本轮只改小程序 source guard/docs，不接真实登录、不新增权限码、不扩 DTO。投递 create 成功必须来自 API create result；面试接受/拒绝成功文案必须来自 API action branch，fallback/fixture/dev session 只能作为安全降级或请求上下文，不得写成生产完成、全量闭环或真实成功；全量验证通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 13:43:32 CST`。
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序 MVP 模块状态矩阵、source guard 和文档；页面不直连 API，不把 fixture/fallback/dev seam 当真实成功，不消费平台线索池、平台/企业 RBAC、scopedRead、dataScope、reviewerScope、availableActions、disabledReason，不新增权限码或真实登录实现。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序投递/面试 action result 生产口径 guard 和文档；页面不直连 API，不把 fixture/fallback/dev seam 当真实成功，不消费平台线索池、平台/企业 RBAC、scopedRead、dataScope、reviewerScope、availableActions、disabledReason，不新增权限码或真实登录实现。
 
 小程序后续继续遵守：
 
@@ -27,6 +27,68 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 application/interview action production gate
+
+更新日期：2026-07-06
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `test/mp-application-interview-action-production-gate-20260706`，完成 `MP-APPLICATION-INTERVIEW-ACTION-PRODUCTION-GATE-01`：
+
+1. 盘点小程序投递 precheck/create、投递记录/详情、面试接受/拒绝当前 action result 消费，明确真实 API、fixture/fallback、dev header/session、失败态和刷新策略。
+2. 补 source/copy guard：页面/组件/adapter 不展示“生产完成/全量闭环”等误导词；不得消费平台/企业 RBAC、dataScope、reviewerScope、availableActions、disabledReason；真实登录后仍只替换 provider/adapter，不新增权限码。
+3. 若 action 成功文案可能来自 fallback/mock/dev seam，只做最小 guard 或文案修正。
+
+### 2. Action Result 边界
+
+| 链路 | 真实 API | fixture/fallback | dev header/session | 失败态/刷新策略 |
+| --- | --- | --- | --- | --- |
+| 投递 precheck | `precheckMiniappApplication()` 经 adapter 调 `/api/v1/miniapp/applications/precheck`。 | 页面无本地成功；失败由 request seam 安全中文提示。 | `createMiniappSessionHeader()` 只在 API adapter 内携带。 | 页面按 precheck view model 展示能否投递，不推导权限。 |
+| 投递 create | `createMiniappApplication()` 返回结果后，`rememberCreatedApplicationRecord(created, job)` 才写入本地记录。 | 不从 fixture/fallback 生成“投递成功”。 | dev session 仍只在 API adapter 内。 | 创建失败不生成记录；成功后可进入投递详情。 |
+| 记录/详情读取 | `loadRecordDataWithState()`、`loadApplicationDetailWithState()` 优先读取 API 面试列表/详情并合并记录。 | 读取失败可展示本地可用记录，但 notice 明确“不伪造接受或拒绝结果”。 | dev session 由 interview/application API adapter 携带。 | 详情页可重试刷新；记录页 loading/notice 只说明同步边界。 |
+| 面试接受/拒绝 | `acceptMiniappInterview()` / `rejectMiniappInterview()` 成功后再 `fetchMiniappInterviewDetail()` 并合并记录。 | 缺 interviewId、API 关闭或异常只能返回失败/稍后重试文案。 | dev session 只在 `miniapp-interview-api` 请求层携带。 | 页面仅在 `result.source === 'api'` 时展示成功 toast 和刷新成功 notice；fallback 只显示失败提示。 |
+
+### 3. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-application-record-source.ts`
+   - 补投递 create guard，确认本地记录只在 API create result 返回后写入。
+   - 补详情页 action result guard，确认“已提交面试反馈”只在 API action result 时展示。
+2. `apps/mp/scripts/verify-miniapp-interview-actions-source.ts`
+   - 补 interview adapter guard，锁住成功文案只来自 API action branch。
+   - 补 fallback branch guard，确认 fallback 只能是失败/稍后重试，不伪造成功。
+   - 补页面 guard，确认成功 toast 和刷新成功 notice 只在 `result.source === 'api'` 分支。
+3. `apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 补 coverage 断言，确保 action result 生产口径进入全量 miniapp source guard。
+4. `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+   - 更新当前事实、验证占位和剩余风险。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-06 13:43:32 CST`。
+
+### 5. 风险与下一步
+
+1. 当前投递/面试仍不是完整生产闭环，只是 precheck/create、记录/详情、面试接受/拒绝动作切片。
+2. 真实微信登录、消息全量同步/已读、跨端投递/面试生产验收、平台/企业 RBAC 与线索池语义仍以后端/公共底座为准。
+3. 本轮未改运行时代码，通常无需重启服务；仍会重建 mp-weixin 产物供预览。
 
 ## 小程序 MVP module status matrix
 
