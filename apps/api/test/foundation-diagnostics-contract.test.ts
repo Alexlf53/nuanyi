@@ -508,6 +508,49 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     exposesRoleMappings: false,
     reason: 'production RBAC policy/config source is not configured yet',
   });
+  assert.deepEqual(diagnostic.dataScopeEnforcementPreflight, {
+    productionReady: false,
+    requiredEvidenceCounts: {
+      reviewerDataScope: 1,
+      scopedReadQuery: 1,
+      leadActionScope: 1,
+      enterpriseCompanyScope: 1,
+    },
+    satisfiedEvidenceCounts: {
+      reviewerDataScope: 1,
+      scopedReadQuery: 1,
+      leadActionScope: 1,
+      enterpriseCompanyScope: 0,
+    },
+    blockerCounts: {
+      completeDataScopeEnforcement: 1,
+    },
+    exposesRouteKeys: false,
+    exposesSessionRaw: false,
+    reason: 'admin reviewer and lead scope seams have contract evidence, but complete production data scope enforcement still needs real scope sources',
+  });
+  assert.deepEqual(diagnostic.auditLogPreflight, {
+    productionReady: false,
+    requiredEvidenceCounts: {
+      auditReviewActions: 1,
+      materialViewActions: 1,
+      leadWriteActions: 1,
+      enterpriseApplicationInterviewActions: 1,
+    },
+    satisfiedEvidenceCounts: {
+      auditReviewActions: 0,
+      materialViewActions: 0,
+      leadWriteActions: 0,
+      enterpriseApplicationInterviewActions: 0,
+    },
+    blockerCounts: {
+      foundationAuditLog: 1,
+    },
+    exposesUserPrivacy: false,
+    exposesSessionRaw: false,
+    exposesBusinessPayload: false,
+    reason: 'foundation audit-log production writer is not configured; diagnostics expose only readiness counts',
+  });
   const localTestPolicySourceDiagnostic = createProductionPolicySourceDiagnostic({
     configured: true,
     source: 'local_test_config',
@@ -524,6 +567,8 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
   assert.equal(localTestDiagnostic.realPermissionSourcePreflight.managedConfigEvidence, false);
   assert.equal(localTestDiagnostic.adminReadPromotionPreflight.satisfiedEvidenceCounts.realPermissionSource, 1);
   assert.equal(localTestDiagnostic.adminReadPromotionPreflight.productionReady, false);
+  assert.equal(localTestDiagnostic.dataScopeEnforcementPreflight.productionReady, false);
+  assert.equal(localTestDiagnostic.auditLogPreflight.productionReady, false);
   assert.equal(localTestDiagnostic.runtimeEnforcedCounts.total, 4);
   const managedLocalDiagnostic = createRbacRoutePermissionMetadataDiagnostic(
     new ManagedLocalProductionPolicySource().getDiagnostic(),
@@ -586,6 +631,10 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     'permissionCode',
     'roleMapping',
     'routeKey',
+    'auditTaskId',
+    'materialId',
+    'lead-demo',
+    'candidateUserId',
     'admin.applicationLeads.assign',
     'admin.disabilityCertification.tasks.list',
     'admin.disabilityCertification.tasks.detail',
