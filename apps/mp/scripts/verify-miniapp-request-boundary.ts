@@ -56,6 +56,7 @@ function collectVisibleCopy(source: string) {
 }
 
 const sessionSource = readSource('src/adapters/miniapp-session.ts');
+const mpConfigSource = readSource('src/adapters/mp-config.ts');
 const requestSource = readSource('src/adapters/mp-request.ts');
 const requestErrorSource = readSource('src/adapters/mp-request-error.ts');
 const resumeApiSource = readSource('src/adapters/miniapp-resume-api.ts');
@@ -120,6 +121,14 @@ const adapterUserCopy = [
   disabilityCertificationMapperSource,
 ].map(collectVisibleCopy).join('\n');
 const authErrorVisibleCopy = `${displayUserCopy}\n${adapterUserCopy}`;
+const sessionAdapterConsumerSource = [
+  resumeApiSource,
+  applicationApiSource,
+  interviewApiSource,
+  certificationApiSource,
+  materialUploadAdapterSource,
+  materialViewSource,
+].join('\n');
 
 const defaultTitle = resolveMpRequestErrorTitle();
 assert.equal(defaultTitle, MP_REQUEST_DEFAULT_ERROR_TITLE);
@@ -155,13 +164,18 @@ assert.match(requestSource, /resolveMpRequestErrorTitle\(options\.errorTitle,\s*
 assert.doesNotMatch(requestSource, /showRequestError\([^)]*response|new Error\([^)]*response|response\.errMsg|response\.header|response\.cookies|stack/, 'mp request seam must not surface raw backend response details in user-facing errors');
 assert.match(requestErrorSource, /statusCode === 401[\s\S]*MP_REQUEST_UNAUTHENTICATED_ERROR_TITLE[\s\S]*statusCode === 403[\s\S]*MP_REQUEST_FORBIDDEN_ERROR_TITLE/, 'request error seam must own auth and forbidden response copy mapping');
 assert.match(requestErrorSource, /请重新进入小程序后再试[\s\S]*当前账号暂不能进行此操作/, '401 and 403 copy must stay candidate-facing Chinese');
+assert.match(mpConfigSource, /MP_MINIAPP_SESSION_USER_ID[\s\S]*VITE_MP_SESSION_USER_ID/, 'temporary dev session source must stay isolated in mp config');
 assert.match(sessionSource, /MINIAPP_SESSION_USER_ID_HEADER[\s\S]*x-miniapp-session-user-id[\s\S]*MP_MINIAPP_SESSION_USER_ID/, 'miniapp session seam must centralize the temporary dev session user header');
+assert.match(sessionSource, /getMiniappSessionContext[\s\S]*createMiniappSessionHeader/, 'miniapp session provider swap must stay behind provider helpers consumed by adapters');
 assert.match(resumeApiSource, /fetchMiniappCurrentResume[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*saveMiniappCurrentResume[\s\S]*header: createMiniappSessionHeader\(\)/, 'resume current read and save must carry miniapp session context through the adapter seam');
 assert.match(applicationApiSource, /precheckMiniappApplication[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*createMiniappApplication[\s\S]*header: createMiniappSessionHeader\(\)/, 'application precheck and create must carry miniapp session context through the adapter seam');
 assert.match(interviewApiSource, /fetchMiniappInterviews[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*fetchMiniappInterviewDetail[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*submitMiniappInterviewAction[\s\S]*header: createMiniappSessionHeader\(\)/, 'interview read and action requests must carry miniapp session context through the adapter seam');
 assert.match(certificationApiSource, /fetchMiniappDisabilityCertification[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*submitMiniappDisabilityCertification[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*prepareMiniappDisabilityCertificationUpload[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*uploadPreparedDisabilityCertificationMaterial[\s\S]*\.\.\.createMiniappSessionHeader\(\)/, 'disability certification current, submit, upload preparation, and dev upload must carry miniapp session context through the adapter seam');
 assert.match(materialUploadAdapterSource, /getMiniappSessionContext[\s\S]*createMiniappMaterialAccessRequest[\s\S]*miniappSessionUserId: session\.userId/, 'safe material access request must derive session context inside the adapter seam');
 assert.match(materialViewSource, /header:\s*\{[\s\S]*x-miniapp-session-user-id[\s\S]*miniappSessionUserId/, 'controlled material access route must include the miniapp session header');
+assert.doesNotMatch(pageComponentSource, /uni\.login|wx\.login|getUserProfile|getMiniappSessionContext|createMiniappSessionHeader|MINIAPP_SESSION_USER_ID_HEADER|MP_MINIAPP_SESSION_USER_ID|VITE_MP_SESSION_USER_ID|x-miniapp-session-user-id/i, 'future real session provider swaps must not add login, header, or session provider details to pages and components');
+assert.doesNotMatch(pageComponentSource, /statusCode\s*===\s*40[13]|case\s+40[13]|response\.statusCode|resolveMpRequestErrorTitle|permissionCode|权限码|RBAC|菜单权限|按钮权限/i, 'pages and components must not add auth status, permission code, or RBAC branching when session provider is replaced');
+assert.match(sessionAdapterConsumerSource, /createMiniappSessionHeader[\s\S]*createMiniappSessionHeader[\s\S]*createMiniappSessionHeader[\s\S]*getMiniappSessionContext/, 'resume, application, interview, disability certification, and material view adapters must keep consuming session context through adapter seams');
 assert.doesNotMatch(displaySources, /\/api\/v1|uni\.request|x-miniapp-session-user-id|MP_MINIAPP_SESSION_USER_ID|createMiniappSessionHeader|getMiniappSessionContext|miniappSessionUserId|\buserId\b|raw backend/i, 'miniapp pages must not own API paths, session/header constants, backend wording, or raw user identifiers');
 assert.match(certificationPageSource, /uni\.downloadFile\(\{[\s\S]*url: feedback\.request\.url[\s\S]*header: feedback\.request\.header/, 'material view page may only forward the adapter-provided controlled request to downloadFile');
 assert.doesNotMatch(pageComponentSource, /permission(Code|s)?|roles|RBAC|rbac|adminPermission|companyPermission|platformPermission|hasPermission|canAccess|menuPermission|buttonPermission|权限码|菜单权限|按钮权限/, 'miniapp pages and components must not consume RBAC roles, permission codes, menu permissions, or button permissions');

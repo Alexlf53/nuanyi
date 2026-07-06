@@ -9,14 +9,14 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`test/mp-auth-error-user-copy-guards-20260706`。
-- 当前任务：`MP-AUTH-ERROR-USER-COPY-GUARDS-01`，补小程序认证/本人态错误提示用户文案 guard。
-- 当前状态：已完成；已补 guard 锁住页面不直连 `/api/v1`、不直接判断 401/403、不展示 statusCode/session/header/token/userId/permissionCode/raw backend/error stack，失败态/空态/toast 继续经 request seam/adapter mapper 输出候选人可理解中文；全量验证通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 10:17:50 CST`。
+- 当前分支：`test/mp-session-provider-swap-readiness-20260706`。
+- 当前任务：`MP-SESSION-PROVIDER-SWAP-READINESS-01`，补小程序真实 session provider 替换前的 source guard 与文档边界。
+- 当前状态：已完成；已补 guard 锁住简历、投递、面试、残疾人认证、材料查看继续经 `miniapp-session` provider + adapter/request seam 携带本人态上下文，页面不新增登录态、header/session/userId 常量、401/403 判断、权限码或平台/企业 RBAC 概念；全量验证通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 10:33:33 CST`。
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序失败态/空态/toast 用户文案 guard；页面不直连 API，不直接判断 401/403，不持有 session/header 常量，不展示 statusCode/session/header/userId/token/permissionCode/raw backend/error stack 等工程词，不新增权限码，不进入平台/企业 RBAC。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序 session provider 替换 readiness guard 和文档；页面不直连 API，不直接判断 401/403，不持有 session/header/userId 常量，不新增登录态、权限码、菜单权限、按钮权限或平台/企业 RBAC。
 
 小程序后续继续遵守：
 
@@ -27,6 +27,65 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 session provider swap readiness
+
+更新日期：2026-07-06
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `test/mp-session-provider-swap-readiness-20260706`，完成 `MP-SESSION-PROVIDER-SWAP-READINESS-01`：
+
+1. 盘点 `miniapp-session` provider 使用面：简历、投递、面试、残疾人认证、材料查看都只能经 adapter/request seam 携带本人态上下文。
+2. 补 source guard：未来替换真实 session provider 时，只允许改 provider/adapter，不允许页面新增登录态、权限码、401/403 判断或平台/企业 RBAC 概念。
+3. 文档写清：当前仍是 dev/header seam，不是真实登录；生产登录接入时小程序只换 provider 或消费后端业务响应，不新增权限码、不扩 DTO。
+
+### 2. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-request-boundary.ts`
+   - 补 `mp-config` 与 `miniapp-session` provider 断言，锁住临时 dev session 来源只在 config/provider 层。
+   - 补 session provider swap guard，要求页面/组件不得引入 `uni.login`、`wx.login`、session/header/userId 常量、401/403 分支、权限码或 RBAC 判断。
+   - 补 adapter 使用面断言，覆盖简历、投递、面试、残疾人认证、材料查看继续通过 adapter seam 消费 session context。
+2. `apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 补 coverage 断言，确保 provider swap guard 进入全量 miniapp source guard。
+3. `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+   - 更新当前事实、验证占位和剩余风险。
+
+### 3. 验证结果
+
+已先执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-coverage-source.ts
+```
+
+结果：通过。全量验证和预览目录生成时间待收尾回填。
+
+继续执行全量验证：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-06 10:33:33 CST`。
+
+### 4. 风险与下一步
+
+1. 当前仍是 dev/header seam，不是真实微信登录态或生产 session source。
+2. 小程序不承担平台/企业 RBAC，不新增权限码、不扩 DTO、不自行推导权限。
+3. 后续真实 session source 或 API RBAC 合入后，小程序只替换 `apps/mp/src/adapters/miniapp-session.ts` provider 或消费后端普通业务响应，页面和组件不应持有 header/session 常量。
 
 ## 小程序 auth error user copy guards
 

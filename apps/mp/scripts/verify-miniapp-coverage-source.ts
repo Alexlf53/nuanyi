@@ -55,5 +55,6 @@ assert.match(guardSource, /shared-kernel\|API 契约\|接口契约/, 'guards mus
 assert.match(guardSource, /401[\s\S]*403[\s\S]*MP_REQUEST_UNAUTHENTICATED_ERROR_TITLE[\s\S]*MP_REQUEST_FORBIDDEN_ERROR_TITLE/, 'guards must keep miniapp 401/403 responses mapped to safe candidate-facing copy');
 assert.match(guardSource, /miniapp pages and components must not consume RBAC roles, permission codes, menu permissions, or button permissions/, 'guards must keep RBAC and permission consumption out of miniapp pages');
 assert.match(guardSource, /resume, application, interview, disability certification, and request error visible copy must stay candidate-facing/, 'guards must keep auth error user copy coverage across miniapp candidate flows');
+assert.match(guardSource, /future real session provider swaps must not add login, header, or session provider details to pages and components/, 'guards must keep future session provider swaps inside provider and adapter seams');
 
 console.info('miniapp guard coverage source verification passed');
