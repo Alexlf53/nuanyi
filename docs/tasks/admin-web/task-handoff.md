@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 16:24 CST
+更新日期：2026-07-06 16:42 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,80 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | RBAC audit/dataScope viewmodel seams |
-| 当前任务 | ADMIN-RBAC-AUDIT-DATASCOPE-VIEWMODEL-SEAMS-01 |
-| 任务状态 | ADMIN-RBAC-AUDIT-DATASCOPE-VIEWMODEL-SEAMS-01 已完成；view model seam/source guard `801a97b`、docs `7a8c05c` 均已提交，worktree clean |
-| 当前风险 | 正式 RBAC/audit-log/dataScope 尚未接完；本轮只补安全 view model seam，不接真实权限后端、不伪造生产审计日志；settings logs/configs/risk 仍非生产能力 |
+| 当前主线 | RBAC real action result viewmodel pack |
+| 当前任务 | ADMIN-RBAC-REAL-ACTION-RESULT-VIEWMODEL-PACK-01 |
+| 任务状态 | action result seam/source guard 已提交 `527cb4f`；docs 已验证，待提交 |
+| 当前风险 | 正式 RBAC/action result/dataScope/foundation audit-log 尚未接完；本轮只扩展安全 view model seam，不接真实权限后端、不伪造生产审计日志；settings logs/configs/risk 仍非生产能力 |
+
+## ADMIN-RBAC-REAL-ACTION-RESULT-VIEWMODEL-PACK-01
+
+任务：平台端审核中心与线索池 action result view model seam。本轮只改 `apps/admin-web` adapter/view-model/facade/source guard 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不接真实权限后端，不伪造生产审计日志。
+
+本包盘点：
+
+1. 审核中心 action result view model
+   - `/audit/company-onboarding` 通过/驳回、材料查看、日志刷新继续走现有 adapter/hook 和安全字段。
+   - `/audit/job-postings` 通过/驳回、日志刷新继续走 `jobAuditApi.approve/reject/logDetail` 和安全错误文案。
+   - `/audit/disability-certifications` 通过/驳回、材料查看、日志刷新继续走 review action state、`AdminSafeMaterialPreview` 和安全错误文案。
+   - 未来 API action result 只能转成 `actionExecuted/safeMessage/disabledReason/refreshNeeded` 等稳定字段，页面 TSX 不直读 raw result。
+2. 线索池 action result view model
+   - `/leads` assign/follow/complete/detail refresh/follow records 继续只消费 adapter action result、`refreshAfterAction`、安全中文错误和详情 view model。
+   - 新增 action result matrix，明确写动作成功不等于真实审计日志生产闭环；`operationLogs` 仍等待真实 API/foundation audit-log。
+   - 页面不得本地伪造成功，不得直接读 `policySource/dataScope/reviewerScope/preflight/runtimeEnforced/productionReady/statusCode/raw backend`。
+3. settings / logs / configs / risk 防误报
+   - `/settings/logs` 仍是展示骨架，不是生产审计日志或真实审计查询能力。
+   - `/settings/configs` 仍是 P0 配置骨架，不是生产配置中心。
+   - `/risk` 仍是结构和筛选入口，不是风控闭环。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-rbac-viewmodel-seams.ts`
+   - 扩展 `AdminActionResultViewModel` 与 `buildAdminActionResultViewModel`。
+   - 默认值为 `actionExecuted=false`、`refreshNeeded=false`、`safeMessage/disabledReason=null`，不伪造成功、不触发刷新。
+2. `apps/admin-web/src/features/platform-pages/shared/admin-rbac-viewmodel-seams.typecheck.ts`
+   - 增加 action result 默认行为与四路由矩阵校验。
+3. `apps/admin-web/src/features/platform-pages/shared/admin-rbac-action-result-viewmodel-pack.typecheck.ts`
+   - 新增本包 guard，覆盖三审核页、线索池 action result、材料查看、日志刷新、settings/logs/configs/risk 防误报。
+4. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部切换为本轮 action result viewmodel 当前事实。
+5. `docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要改成本轮当前状态，并记录验证、服务和风险。
+
+行为保持点：
+
+1. 不新增权限码、DTO、状态或 shared-kernel 契约。
+2. 不接真实 permission source、data scope、reviewer scope、API action result 或 foundation audit-log。
+3. 不改变审核中心、线索池、settings、risk 的 UI、路由、adapter 请求、按钮可见/可用或错误文案。
+4. 未来真实 action result/RBAC/dataScope 字段只进 adapter/facade/view model，不进页面 TSX。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只扩展 view model seam、source/typecheck guard 与文档，不改页面运行时代码调用、路由、样式、adapter 请求或构建配置。
+2. 无需重启服务；验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. 正式 RBAC/action result/dataScope/session 字段仍待 API/session/公共底座。
+2. foundation audit-log 未生产完成；`/settings/logs`、`/settings/configs`、`/risk` 仍是骨架/占位或 readiness，不能当生产能力验收。
+3. `/leads` 写动作 smoke 不等于投递/面试完整闭环，也不等于真实审计日志生产闭环。
+
+Git 状态：source guard 已提交 `527cb4f`，文档待提交，不 push。
 
 ## ADMIN-RBAC-AUDIT-DATASCOPE-VIEWMODEL-SEAMS-01
 
