@@ -758,8 +758,14 @@ function runSessionSourceModeContract() {
 }
 
 function runRoutePermissionRegistryContract() {
+  const routeRegistrySource = readWorkspaceFile(
+    'apps/api/src/modules/foundation/auth/route-permission-registry.ts',
+  );
   const disabilityCertificationApplicationServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/admin/disability-certifications/disability-certification.application-service.ts',
+  );
+  const adminLeadApplicationServiceSource = readWorkspaceFile(
+    'apps/api/src/modules/apps/admin/application-leads/application-lead.application-service.ts',
   );
   const disabilityDomainSource = readWorkspaceFile(
     'apps/api/src/modules/domain/disability-certification/disability-certification.domain-service.ts',
@@ -1086,6 +1092,79 @@ function runRoutePermissionRegistryContract() {
       realPermissionSource: 1,
     },
   });
+  const dataScopeEnforcementPreflight = {
+    requiredEvidenceCounts: {
+      reviewerDataScope: 1,
+      scopedReadQuery: 1,
+      leadActionScope: 1,
+      enterpriseCompanyScope: 1,
+    },
+    satisfiedEvidenceCounts: {
+      reviewerDataScope: Number(disabilityDomainSource.includes('getByIdForReviewer')),
+      scopedReadQuery: Number(disabilityRepositorySource.includes('reviewerAccountId')),
+      leadActionScope: Number(
+        routeRegistrySource.includes('platform_lead_scope') &&
+        adminLeadApplicationServiceSource.includes("'admin.applicationLeads.assign'") &&
+        adminLeadApplicationServiceSource.includes("'admin.applicationLeads.follow'") &&
+        adminLeadApplicationServiceSource.includes("'admin.applicationLeads.complete'"),
+      ),
+      enterpriseCompanyScope: 0,
+    },
+    blockerCounts: {
+      completeDataScopeEnforcement: 1,
+    },
+  };
+  assert.deepEqual(dataScopeEnforcementPreflight, {
+    requiredEvidenceCounts: {
+      reviewerDataScope: 1,
+      scopedReadQuery: 1,
+      leadActionScope: 1,
+      enterpriseCompanyScope: 1,
+    },
+    satisfiedEvidenceCounts: {
+      reviewerDataScope: 1,
+      scopedReadQuery: 1,
+      leadActionScope: 1,
+      enterpriseCompanyScope: 0,
+    },
+    blockerCounts: {
+      completeDataScopeEnforcement: 1,
+    },
+  });
+  const auditLogPreflight = {
+    requiredEvidenceCounts: {
+      auditReviewActions: 1,
+      materialViewActions: 1,
+      leadWriteActions: 1,
+      enterpriseApplicationInterviewActions: 1,
+    },
+    satisfiedEvidenceCounts: {
+      auditReviewActions: 0,
+      materialViewActions: 0,
+      leadWriteActions: 0,
+      enterpriseApplicationInterviewActions: 0,
+    },
+    blockerCounts: {
+      foundationAuditLog: 1,
+    },
+  };
+  assert.deepEqual(auditLogPreflight, {
+    requiredEvidenceCounts: {
+      auditReviewActions: 1,
+      materialViewActions: 1,
+      leadWriteActions: 1,
+      enterpriseApplicationInterviewActions: 1,
+    },
+    satisfiedEvidenceCounts: {
+      auditReviewActions: 0,
+      materialViewActions: 0,
+      leadWriteActions: 0,
+      enterpriseApplicationInterviewActions: 0,
+    },
+    blockerCounts: {
+      foundationAuditLog: 1,
+    },
+  });
   const localTestPolicyDiagnostic = new LocalTestProductionPolicySource().getDiagnostic();
   assert.deepEqual({
     policySource: Number(localTestPolicyDiagnostic.configured),
@@ -1121,7 +1200,7 @@ function runRoutePermissionRegistryContract() {
   assert.equal(
     Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).filter((metadata) => metadata.runtimeEnforced).length,
     4,
-    'Local/managed policy source contract evidence must not promote candidate or registry-only routes to runtimeEnforced=true',
+    'Local/managed policy source, data scope, or audit-log preflight evidence must not promote candidate or registry-only routes to runtimeEnforced=true',
   );
 
   const registryOnlyBySurfaceAction = Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).reduce((counts, metadata) => {

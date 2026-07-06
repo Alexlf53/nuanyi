@@ -100,6 +100,49 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
     exposesRoleMappings: false;
     reason: string;
   };
+  dataScopeEnforcementPreflight: {
+    productionReady: false;
+    requiredEvidenceCounts: {
+      reviewerDataScope: number;
+      scopedReadQuery: number;
+      leadActionScope: number;
+      enterpriseCompanyScope: number;
+    };
+    satisfiedEvidenceCounts: {
+      reviewerDataScope: number;
+      scopedReadQuery: number;
+      leadActionScope: number;
+      enterpriseCompanyScope: number;
+    };
+    blockerCounts: {
+      completeDataScopeEnforcement: number;
+    };
+    exposesRouteKeys: false;
+    exposesSessionRaw: false;
+    reason: string;
+  };
+  auditLogPreflight: {
+    productionReady: false;
+    requiredEvidenceCounts: {
+      auditReviewActions: number;
+      materialViewActions: number;
+      leadWriteActions: number;
+      enterpriseApplicationInterviewActions: number;
+    };
+    satisfiedEvidenceCounts: {
+      auditReviewActions: number;
+      materialViewActions: number;
+      leadWriteActions: number;
+      enterpriseApplicationInterviewActions: number;
+    };
+    blockerCounts: {
+      foundationAuditLog: number;
+    };
+    exposesUserPrivacy: false;
+    exposesSessionRaw: false;
+    exposesBusinessPayload: false;
+    reason: string;
+  };
   runtimeEnforcedCounts: {
     total: number;
     bySurface: Record<RbacP0RouteSurface, number>;
@@ -309,6 +352,49 @@ export function createRbacRoutePermissionMetadataDiagnostic(
       exposesPermissionCodes: false,
       exposesRoleMappings: false,
       reason: policySource.reason,
+    },
+    dataScopeEnforcementPreflight: {
+      productionReady: false,
+      requiredEvidenceCounts: {
+        reviewerDataScope: 1,
+        scopedReadQuery: 1,
+        leadActionScope: 1,
+        enterpriseCompanyScope: 1,
+      },
+      satisfiedEvidenceCounts: {
+        reviewerDataScope: 1,
+        scopedReadQuery: 1,
+        leadActionScope: 1,
+        enterpriseCompanyScope: 0,
+      },
+      blockerCounts: {
+        completeDataScopeEnforcement: 1,
+      },
+      exposesRouteKeys: false,
+      exposesSessionRaw: false,
+      reason: 'admin reviewer and lead scope seams have contract evidence, but complete production data scope enforcement still needs real scope sources',
+    },
+    auditLogPreflight: {
+      productionReady: false,
+      requiredEvidenceCounts: {
+        auditReviewActions: 1,
+        materialViewActions: 1,
+        leadWriteActions: 1,
+        enterpriseApplicationInterviewActions: 1,
+      },
+      satisfiedEvidenceCounts: {
+        auditReviewActions: 0,
+        materialViewActions: 0,
+        leadWriteActions: 0,
+        enterpriseApplicationInterviewActions: 0,
+      },
+      blockerCounts: {
+        foundationAuditLog: 1,
+      },
+      exposesUserPrivacy: false,
+      exposesSessionRaw: false,
+      exposesBusinessPayload: false,
+      reason: 'foundation audit-log production writer is not configured; diagnostics expose only readiness counts',
     },
     runtimeEnforcedCounts: {
       total: runtimeEnforcedTotal,

@@ -387,9 +387,13 @@ function runSourceBoundaryGuard() {
       appDiagnosticsSource.includes('adminReadEnforcementReadiness') &&
       appDiagnosticsSource.includes('adminReadPromotionPreflight') &&
       appDiagnosticsSource.includes('realPermissionSourcePreflight') &&
+      appDiagnosticsSource.includes('dataScopeEnforcementPreflight') &&
+      appDiagnosticsSource.includes('auditLogPreflight') &&
       appDiagnosticsSource.includes('realPermissionSource') &&
       appDiagnosticsSource.includes('policySourceEvidenceCount') &&
       appDiagnosticsSource.includes('realPermissionSourceBlockerCount') &&
+      appDiagnosticsSource.includes('completeDataScopeEnforcement') &&
+      appDiagnosticsSource.includes('foundationAuditLog') &&
       appDiagnosticsSource.includes('requiredEvidenceCounts') &&
       appDiagnosticsSource.includes('contractEvidence') &&
       appDiagnosticsSource.includes('managedConfigEvidence') &&
@@ -416,6 +420,9 @@ function runSourceBoundaryGuard() {
     'permissionCode',
     'roleMapping',
     'x-admin-session-account-id',
+    'auditTaskId',
+    'candidateUserId',
+    'lead-demo',
     'reviewerAccountIds',
     'storageRef',
   ]) {

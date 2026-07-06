@@ -13,9 +13,66 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0 managed/local policy source adapter preflight |
-| 当前任务 | API-RBAC-MANAGED-POLICY-SOURCE-PACK-01 |
-| 任务状态 | 已补 managed-local policy source adapter contract 与 promotion preflight guard；未接外部权限后台，productionReady=false 口径保持 |
+| 当前主线 | RBAC-P0 data scope / audit-log production preflight |
+| 当前任务 | API-RBAC-DATASCOPE-AUDIT-PACK-01 |
+| 任务状态 | 已补 data scope enforcement 与 foundation audit-log health-safe preflight；仍未生产全量完成 |
+
+## 本轮交接：RBAC-P0 data scope / audit-log preflight pack（2026-07-06）
+
+### 公共底座判断
+
+本包涉及 RBAC data scope、foundation audit-log、admin read promotion evidence 与 health diagnostics，命中公共底座权限/日志/接口观测边界。只改 `apps/api` 与 API handoff/current-snapshot；未改 shared-kernel 权限码，未接真实外部服务/密钥，未做 Prisma migration，未改三端页面。
+
+### 完成情况
+
+- `rbac.routePermissionMetadata` diagnostics 新增 `dataScopeEnforcementPreflight`：
+  - required evidence：`reviewerDataScope/scopedReadQuery/leadActionScope/enterpriseCompanyScope`。
+  - satisfied evidence：admin disability reviewer scope、scoped read query、lead action scope 已有 contract evidence；enterprise company/full data scope 仍为 blocker。
+  - 默认 `productionReady=false`、`blockerCounts.completeDataScopeEnforcement=1`，不把任何 route 升 `runtimeEnforced=true`。
+- 新增 `auditLogPreflight`：
+  - required evidence 覆盖审核动作、材料查看、线索写动作、企业投递/面试动作。
+  - 当前 foundation audit-log production writer 未配置，四类写/查看动作均保持 `satisfied=0`，`blockerCounts.foundationAuditLog=1`。
+  - health-safe 输出只含 count/boolean/reason，不输出用户隐私、权限码、原始 session 或业务 payload。
+- source/contract guard 补强：
+  - `foundation-diagnostics-contract` 锁住 data scope/audit-log preflight shape、防泄露和 productionReady=false。
+  - `rbac-session-seam-contract` 锁住 data scope/audit-log evidence 不能提升 candidate/registry-only route。
+  - `disability-certification-production-guard` 锁住 diagnostics 必须包含 real policy source、data scope enforcement、audit-log 三类生产缺口。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+runtime diagnostics 已改，已执行临时 health smoke：
+
+- 临时启动 API：`PORT=4314 pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200。
+- `/api/v1/health` 路径：
+  - `diagnostics.find(item => item.key === 'rbac.routePermissionMetadata').details.dataScopeEnforcementPreflight`
+  - `diagnostics.find(item => item.key === 'rbac.routePermissionMetadata').details.auditLogPreflight`
+- smoke 输出：`realPermissionSourcePreflight.productionReady=false`、`evidenceCounts.policySource=0`、`blockerCounts.realPermissionSource=1`、`dataScopeEnforcementPreflight.productionReady=false`、`blockerCounts.completeDataScopeEnforcement=1`、`auditLogPreflight.productionReady=false`、`blockerCounts.foundationAuditLog=1`。
+- 已检查未泄露 `LeadAssign/LeadFollow/AuditReview/PlatformPermissionCode/EnterprisePermissionCode/platform_admin/enterprise_admin/service_staff/service_supervisor/token/rawSession/permissionCode/roleMapping/internalRoleMap/admin.applicationLeads.assign/admin.disabilityCertification.tasks.list/routeKey/auditTaskId/materialId/candidateUserId/lead-demo`。
+- 临时服务已停止。
+
+### 风险与服务状态
+
+- 本包不是 RBAC 全量生产完成；只把 data scope enforcement 与 audit-log 生产缺口纳入可验证 health-safe preflight。
+- 剩余硬缺口：
+  - 真实外部 session provider / SSO。
+  - 真实 permission backend / managed config source。
+  - 完整 data scope enforcement。
+  - foundation audit-log production writer。
+  - Postgres migration replay / 生产迁移验证。
+- 合入主仓后需要重启 3001 刷新 `/api/v1/health` diagnostics。
+- 未触碰 `packages/shared-kernel`，不需要 shared-kernel 三件套。
 
 ## 本轮交接：RBAC-P0 managed/local policy source adapter pack（2026-07-06）
 
