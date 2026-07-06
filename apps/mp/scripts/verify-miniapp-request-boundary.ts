@@ -189,6 +189,28 @@ assert.match(requestSource, /resolveMpRequestErrorTitle\(options\.errorTitle,\s*
 assert.doesNotMatch(requestSource, /showRequestError\([^)]*response|new Error\([^)]*response|response\.errMsg|response\.header|response\.cookies|stack/, 'mp request seam must not surface raw backend response details in user-facing errors');
 assert.match(requestErrorSource, /statusCode === 401[\s\S]*MP_REQUEST_UNAUTHENTICATED_ERROR_TITLE[\s\S]*statusCode === 403[\s\S]*MP_REQUEST_FORBIDDEN_ERROR_TITLE/, 'request error seam must own auth and forbidden response copy mapping');
 assert.match(requestErrorSource, /请重新进入小程序后再试[\s\S]*当前账号暂不能进行此操作/, '401 and 403 copy must stay candidate-facing Chinese');
+assert.deepEqual(
+  [
+    resolveMpRequestErrorTitle('职位加载失败', 401),
+    resolveMpRequestErrorTitle('简历加载失败', 401),
+    resolveMpRequestErrorTitle('投递失败', 401),
+    resolveMpRequestErrorTitle('面试详情加载失败', 401),
+    resolveMpRequestErrorTitle('认证信息加载失败', 401),
+  ],
+  Array(5).fill(MP_REQUEST_UNAUTHENTICATED_ERROR_TITLE),
+  'candidate session failed UX smoke must map all miniapp 401 and expired-session branches to the same safe Chinese copy',
+);
+assert.deepEqual(
+  [
+    resolveMpRequestErrorTitle('职位加载失败', 403),
+    resolveMpRequestErrorTitle('简历加载失败', 403),
+    resolveMpRequestErrorTitle('投递失败', 403),
+    resolveMpRequestErrorTitle('面试详情加载失败', 403),
+    resolveMpRequestErrorTitle('认证信息加载失败', 403),
+  ],
+  Array(5).fill(MP_REQUEST_FORBIDDEN_ERROR_TITLE),
+  'candidate session failed UX smoke must map all miniapp 403 branches to the same safe Chinese copy',
+);
 assert.match(mpConfigSource, /MP_MINIAPP_SESSION_USER_ID[\s\S]*VITE_MP_SESSION_USER_ID/, 'temporary dev session source must stay isolated in mp config');
 assert.match(sessionSource, /MINIAPP_SESSION_USER_ID_HEADER[\s\S]*x-miniapp-session-user-id[\s\S]*MP_MINIAPP_SESSION_USER_ID/, 'miniapp session seam must centralize the temporary dev session user header');
 assert.match(sessionSource, /getMiniappSessionContext[\s\S]*createMiniappSessionHeader/, 'miniapp session provider swap must stay behind provider helpers consumed by adapters');
@@ -229,6 +251,8 @@ assert.doesNotMatch(displayUserCopy, /session|header|userId|token|raw backend|ba
 assert.doesNotMatch(displayUserCopy, /uploadToken|upload token|OSS|ossSecret|accessKey|accessSecret|secretKey|上传令牌|上传密钥|材料上传成功|生产完成|正式上传已接入/i, 'miniapp user-facing copy must not expose upload tokens, OSS secrets, fake material success, or production completion wording');
 assert.doesNotMatch(displayUserCopy, /dev upload|dev session|fallback|真实微信登录已接入|正式登录已接入|真实材料服务已接入|OSS 已接入|生产上传成功/i, 'miniapp user-facing copy must not present dev seams, fallback, real login, or material provider readiness as production completion');
 assert.doesNotMatch(displayUserCopy, /会话过期|登录过期|401|403|statusCode|raw backend|audit-log|auditLog|diagnostics|policySource|dataScope|availableActions|disabledReason/i, 'miniapp visible auth and material failure copy must stay safe Chinese without status, backend, RBAC, or audit diagnostics wording');
+assert.doesNotMatch(displayUserCopy, /请提供 token|登录 token|session 失效|header 缺失|用户 ID|openId|unionId|sessionKey|接口返回|后端异常|堆栈|权限不足|无权限访问/i, 'candidate session failed UX smoke must not expose login provider, request metadata, backend, or permission engineering wording in visible copy');
+assert.match(authErrorVisibleCopy, /网络异常，请稍后重试[\s\S]*请重新进入小程序后再试[\s\S]*当前账号暂不能进行此操作/, 'candidate session failed UX smoke must keep default, expired-session, and forbidden copy candidate-facing');
 assert.doesNotMatch(pageComponentSource, /statusCode|401|403|permissionCode|raw backend|error stack|response\.statusCode|resolveMpRequestErrorTitle/, 'miniapp pages and components must not inspect auth status codes or request error mapper details');
 assert.doesNotMatch(authErrorVisibleCopy, /statusCode|401|403|session|sessionKey|openId|unionId|loginCode|authCode|jsCode|header|userId|token|permissionCode|role\b|diagnostics|runtimeEnforced|productionReady|scope|scopedRead|reviewerScope|reviewerDataScope|dataScope|availableActions|disabledReason|gapMatrix|raw backend|backend|error stack|stack|登录态|权限码|RBAC|adapter|接口|API|DTO|fallback|mock/i, 'resume, application, interview, disability certification, and request error visible copy must stay candidate-facing without login or scoped RBAC runtime gap wording');
 assert.doesNotMatch(
