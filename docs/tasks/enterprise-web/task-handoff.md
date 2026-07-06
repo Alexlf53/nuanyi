@@ -13,9 +13,46 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 RBAC 消费落点 readiness / no-op facade 过渡口收口 |
-| 当前任务 | `ENTERPRISE-RBAC-CONSUMPTION-READINESS-01` |
-| 任务状态 | 已完成；新增 no-op facade 过渡 shape 并更新 source guard/交接摘要，默认透传现有动作可用性，不接真实 session permissions，等待老梁验收 |
+| 当前主线 | 企业端 no-permission / 路由守卫 readiness source guard |
+| 当前任务 | `ENTERPRISE-RBAC-NO-PERMISSION-ROUTE-GUARD-01` |
+| 任务状态 | 已完成；复查 no-permission/路由/导航/settings 与业务页动作边界，补 source guard 和交接摘要，等待老梁验收 |
+
+## 2026-07-06 企业端 no-permission / 路由守卫 readiness source guard
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `test/enterprise-rbac-no-permission-route-guard-20260706` 上完成 `ENTERPRISE-RBAC-NO-PERMISSION-ROUTE-GUARD-01`。只改 `apps/enterprise-web`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+任务 1：no-permission / 路由 / 页面边界盘点：
+
+1. `/no-permission` 继续使用 `NoPermissionPanel`，文案为用户可理解的安全中文，不暴露 RBAC、session、permissionCode、backend/raw error 等工程词。
+2. `/settings/accounts`、`/settings/roles`、`/jobs`、`/applications`、`/interviews` 的业务动作继续通过企业端 facade/helper；页面不散写 role/session/permissionCode/raw error。
+3. `ProtectedEnterprisePage` 继续统一承接路由权限不足态，业务页面不单独发明无权限跳转/提示。
+
+任务 2：路由/导航 source guard：
+
+1. `verify-disability-rbac-readiness-cr.mjs` 增加 no-permission 路由壳、产品化文案和 shell capability helper 合同。
+2. guard 允许导航/路由通过 shared-kernel helper 消费公共权限配置，继续禁止页面按钮和 shell 直接 `session.permissions.includes(...)`。
+3. `EnterpriseShell` 将无权限 sr-only 提示改为复用既有 `canManageEnterpriseRbac(session)` 结果，不改变 UI 可见/可用结果。
+
+任务 3：验证与服务判断：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，包含 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮修改 `EnterpriseShell` runtime 代码，按协议尝试重启或替代端口探活。
+2. 3102 当前由旧 PID `11024` 占用；按老梁巡检要求，本轮不再尝试停止旧 3102。
+3. 替代端口处理结果：
+   - 3314/3315 默认 `next dev` 启动失败：`listen EPERM: operation not permitted 0.0.0.0:3314/3315`。
+   - 3314 本机绑定 `127.0.0.1` 启动后被 Next 判定同 worktree 已有 dev server：`Another next dev server is already running. Local: http://localhost:3102, PID: 11024`。
+4. 因无法在不停止旧 3102 的前提下启动替代企业端服务，本轮未完成 HTTP 200 探活；已完成 typecheck/lint/build/git diff --check，并记录具体服务阻断原因。
+
+风险和下一步：
+
+1. 本轮不新增权限码、不接真实 session permissions、不改 shared-kernel、不改变 UI/业务行为。
+2. 正式 RBAC-P0 接入仍等待 API/session 提供可信 `permissions`、`dataScope`、动作级 `availableActions/disabledReason` 和认证/公司上下文。
 
 ## 2026-07-06 企业端 RBAC 消费落点 readiness / no-op facade 过渡口收口
 

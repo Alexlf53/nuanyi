@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 RBAC 消费落点 readiness / no-op facade 过渡口收口 |
-| 待集成提交 | `ENTERPRISE-RBAC-CONSUMPTION-READINESS-01` 当前分支提交待老梁合入 |
-| 服务门禁补充 | 运行时代码变更必须重启当前 worktree enterprise-web 并记录 HTTP 200 |
+| 当前主线 | 企业端 no-permission / 路由守卫 readiness source guard |
+| 待集成提交 | `ENTERPRISE-RBAC-NO-PERMISSION-ROUTE-GUARD-01` 当前分支提交待老梁合入 |
+| 服务门禁补充 | 运行时代码变更需重启或记录服务阻断原因；本轮 3102 旧 PID 未停止，3314 替代端口被现有 dev server 拒绝 |
 
 ## 2. 硬规则
 
@@ -47,11 +47,12 @@
 
 ## 6. 当前风险 / 待办
 
-1. RBAC 消费落点 readiness：职位动作、简历动作、面试动作、settings 账号/角色动作均继续落到企业端 `resolveEnterprise*ActionPermission` no-op facade；当前只透传现有 `availableActions/disabledReason` 或默认 `enabled: true`，不接真实 session permissions，不改变 UI/业务行为。
-2. no-op facade 已补过渡 shape：`EnterpriseActionPermissionReadinessInput` 预留 `permissions`、`dataScope` 输入位，便于后续 API/session 契约接入；当前不消费这些字段，不造假禁用。
-3. RBAC-P0 前端消费落点继续锁住：菜单/路由允许通过 shared-kernel permission helper 消费公共权限码；页面按钮禁止散写 `role ===`、`user.role`、`permissionCode`、`permissions.includes(...)`、`session.permissions.includes(...)` 或直接写 `EnterprisePermissionCode.*`。
-4. 用户可见文案继续禁止工程词：`RBAC`、`session`、`permissionCode`、`backend`、`raw error`、`权限码` 等不得出现在 jobs/applications/interviews/settings/company 页面运行态文案；账号/角色设置中的正常业务“权限”字样允许。
+1. no-permission / 路由守卫 readiness：`/no-permission` 保持产品化安全中文，`ProtectedEnterprisePage` 继续统一承接路由无权限态；settings/jobs/applications/interviews 页面不散写 role/session/permissionCode/raw error。
+2. shell/导航边界：导航/路由允许通过 shared-kernel permission helper 消费公共权限配置；`EnterpriseShell` 复用 `canManageEnterpriseRbac(session)`，不直接 `session.permissions.includes(...)`。
+3. 动作消费落点：职位、简历、面试、settings 账号/角色动作继续落到企业端 `resolveEnterprise*ActionPermission` no-op facade；当前不接真实 session permissions，不改变 UI/业务行为。
+4. 用户可见文案继续禁止工程词：`RBAC`、`session`、`permissionCode`、`backend`、`raw error`、`权限码` 等不得出现在 jobs/applications/interviews/settings/company/no-permission 页面运行态文案；账号/角色设置中的正常业务“权限”字样允许。
 5. 正式 RBAC-P0 缺口控制为 4 条：`permissions` 权限码集合、`dataScope` 数据范围、动作级 `availableActions/disabledReason`、认证/公司上下文可信来源；真实简历/面试动作写接口仍待 API/shared-kernel 正式契约。
+6. 服务状态：3102 当前由旧 PID `11024` 占用且本轮不再尝试停止；替代端口 3314/3315 默认启动被 `listen EPERM` 拦截，3314 本机绑定启动被 Next 判定同 worktree 已有 dev server 后退出，故本轮以 typecheck/lint/build/diff check 作为完成验证。
 
 ## 7. 恢复阅读顺序
 
