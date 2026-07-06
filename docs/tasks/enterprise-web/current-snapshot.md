@@ -11,8 +11,8 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 action UOW smoke checklist guard |
-| 待集成提交 | `ENTERPRISE-ACTION-UOW-SMOKE-CHECKLIST-01` 当前分支提交待老梁合入 |
+| 当前主线 | 企业端 reinvite smoke consumption guard |
+| 待集成提交 | `ENTERPRISE-REINVITE-SMOKE-CONSUMPTION-01` 当前分支提交待老梁合入 |
 | 服务门禁补充 | 本轮只改 source guard/docs，不改 runtime；无需重启当前 worktree 服务 |
 
 ## 2. 硬规则
@@ -49,14 +49,13 @@
 
 ## 6. 当前风险 / 待办
 
-1. `/applications` UOW smoke：`mark_suitable`、`mark_not_suitable`、`invite_interview` 的成功提示必须来自 action helper 消费真实 API result 后返回的 `actionExecuted: true`。
-2. `/applications` 刷新策略：成功后必须刷新列表；详情打开时用 action result detail 或重新读取详情，刷新失败必须展示安全中文错误。
-3. `/interviews` UOW smoke：`cancel_invitation`、`mark_pending_interview`、`mark_completed`、`mark_passed`、`mark_not_passed`、`reinvite` 的成功提示必须来自 action helper 真实成功反馈。
-4. `/interviews` 刷新策略：成功后必须刷新列表/当前详情；失败、readiness、disabledReason、degraded 分支不得 success toast 或伪造状态流。
-5. 页面权限与错误边界：业务页面不得散写 `session.permissions`、`permissions.includes`、`EnterprisePermissionCode.*`、`scopedRead/reviewerDataScope/diagnostics/gapMatrix/runtimeEnforced/dataScope/statusCode/401/403/raw backend`。
-6. 真相口径：企业端 `/applications`、`/interviews` 仍是切片、页面、adapter、read/write seam 和 guard，不声明完整生产闭环，不展示或驱动平台线索池状态。
-7. 后续仍等待真实 session/RBAC 和稳定 action result 字段；字段稳定后只替换 adapter/facade/action helper 输入，页面不得直接判断状态码、权限或平台线索池状态。
-8. 服务判断：本轮只改 source guard/docs，不改 runtime、路由、状态机、payload、adapter 请求或构建配置；无需重启当前 worktree 服务。
+1. `/interviews` 再次邀约：API UOW 已在主仓 smoke 通过；企业端页面只能消费 `executeEnterpriseInterviewAction(...)` 整理后的业务 result，不直接读取 API 原始响应。
+2. `/interviews` 再次邀约成功链路：`reinvite` 走 `ReinviteEnterpriseApplicationInterviewResultDto`，经 `resolveInterviewActionResult(result)` 归一后返回 feedback；页面 success toast 后必须刷新列表/详情。
+3. `/interviews` 失败链路：readiness、disabledReason、degraded、API safe error 只能显示安全中文 info/warning，不得伪成功或伪造状态流。
+4. 页面权限与错误边界：业务页面不得散写 `session.permissions`、`permissions.includes`、`EnterprisePermissionCode.*`、`scopedRead/reviewerDataScope/diagnostics/gapMatrix/runtimeEnforced/dataScope/statusCode/401/403/raw backend`。
+5. 真相口径：企业端 `/applications`、`/interviews` 仍是切片、页面、adapter、read/write seam 和 guard，不声明完整生产闭环，不展示或驱动平台线索池状态。
+6. 公共底座判断：本轮不新增 shared-kernel 状态/DTO/权限码/请求 payload；若再次邀约正式表单字段或 action result 契约变化，需先走公共底座/API 分支。
+7. 服务判断：本轮只改 source guard/docs，不改 runtime、路由、状态机、payload、adapter 请求或构建配置；无需重启当前 worktree 服务。
 
 ## 7. 恢复阅读顺序
 
