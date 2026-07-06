@@ -25,7 +25,7 @@
    - 仍未完成生产化债务：真实 OSS safe URL provider、真实 upload token/material session、真实 session/RBAC/data scope、admin reviewer data scope。
 5. RBAC-P0 已于 2026-07-06 启动，分工和合并顺序：
    - API 小习：`API-RBAC-REAL-SESSION-SOURCE-01`，分支 `feat/api-rbac-real-session-source-20260706`；先做真实 session source readiness、权限映射 contract、data scope 最小切片。
-   - 平台端小毛：`ADMIN-RBAC-CONSUMPTION-READINESS-01`，分支 `feat/admin-rbac-consumption-readiness-20260706`；只做消费落点、source guard、API 回填点，不新增权限码。
+   - 平台端小毛：`ADMIN-RBAC-CONSUMPTION-READINESS-01` 已以 `72fb71c merge: admin rbac consumption readiness` 合入主仓；合后 `admin-web typecheck/lint/build` 和 `git diff --check` 已通过。下一刀已派 `ADMIN-RBAC-SETTINGS-ACCOUNTS-READINESS-01`，分支 `docs/admin-rbac-settings-accounts-readiness-20260706`。
    - 企业端小蒋：`ENTERPRISE-RBAC-CONSUMPTION-READINESS-01`，分支 `feat/enterprise-rbac-consumption-readiness-20260706`；保持 no-op facade 行为，收口后续真实权限消费 shape 与文案 guard。
    - 小程序小邓：`MP-SESSION-SCOPE-READINESS-01`，分支 `feat/mp-session-scope-readiness-20260706`；只做本人态/session seam、页面不持有 header/session、预览重建。
    - 合并顺序：API 先 CR/合入，再平台端/企业端消费落点，小程序 session scope 可独立合入但不得改变 API 契约。
@@ -104,7 +104,7 @@
 | --- | --- | --- | --- |
 | 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | 已派 `API-RBAC-REAL-SESSION-SOURCE-01`；从最新 `main` 新开 `feat/api-rbac-real-session-source-20260706`。 |
 | 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | 已派 `ENTERPRISE-RBAC-CONSUMPTION-READINESS-01`；从最新 `main` 新开 `feat/enterprise-rbac-consumption-readiness-20260706`。 |
-| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | 已派 `ADMIN-RBAC-CONSUMPTION-READINESS-01`；从最新 `main` 新开 `feat/admin-rbac-consumption-readiness-20260706`。 |
+| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-RBAC-CONSUMPTION-READINESS-01` 已合入主仓；已继续派 `ADMIN-RBAC-SETTINGS-ACCOUNTS-READINESS-01`。 |
 | 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | 已派 `MP-SESSION-SCOPE-READINESS-01`；从最新 `main` 新开 `feat/mp-session-scope-readiness-20260706`。 |
 
 旧错 cwd 线程只读，不跨目录写，不整分支合并。
