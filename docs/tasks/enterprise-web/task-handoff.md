@@ -1,6 +1,6 @@
 # 企业端开发交接
 
-更新日期：2026-07-03
+更新日期：2026-07-06
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小蒋声明任务完成。企业端最终完成状态仍以小蒋更新本文件后的 handoff 为准。
 
@@ -13,9 +13,54 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 RBAC readiness 可验收清单 / guard 薄化复查 |
-| 当前任务 | RBAC readiness 清单 / guard helper 分组 / handoff snapshot 瘦身 |
-| 任务状态 | 已完成；仅整理 source guard 和交接摘要，未改 runtime，等待老梁验收 |
+| 当前主线 | 企业端 RBAC 消费落点 readiness / no-op facade 过渡口收口 |
+| 当前任务 | `ENTERPRISE-RBAC-CONSUMPTION-READINESS-01` |
+| 任务状态 | 已完成；新增 no-op facade 过渡 shape 并更新 source guard/交接摘要，默认透传现有动作可用性，不接真实 session permissions，等待老梁验收 |
+
+## 2026-07-06 企业端 RBAC 消费落点 readiness / no-op facade 过渡口收口
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `feat/enterprise-rbac-consumption-readiness-20260706` 上完成 `ENTERPRISE-RBAC-CONSUMPTION-READINESS-01`。只改 `apps/enterprise-web`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+任务 1：RBAC 消费落点盘点：
+
+1. `/jobs`、`/applications`、`/interviews`、`/settings/accounts`、`/settings/roles` 继续通过企业端 `resolveEnterprise*ActionPermission` facade/helper 处理动作可用性和受限提示。
+2. 页面按钮继续禁止散写 role/session/permissionCode/raw backend 文案；未发现需要新增权限码或改 shared-kernel 的阻断。
+3. 当前没有接真实 session permissions，不改变按钮可见/可用结果、不改状态机和 payload。
+
+任务 2：facade 过渡口收口：
+
+1. `enterprise-action-permission-facade.ts` 新增 `EnterpriseActionPermissionReadinessInput`，预留 `permissions?: readonly unknown[]`、`dataScope?: unknown`。
+2. 职位、简历、面试、settings 四类 `resolveEnterprise*ActionPermission` 接收该 readiness shape，便于后续接 API/session 的 `availableActions/disabledReason/permissions/dataScope`。
+3. no-op 行为保持不变：职位仍读 `job.availableActions.includes(action)`，简历仍读 `DeliveryActionState.enabled/reason`，面试仍读 `InterviewActionDescriptor.disabled/disabledReason`，settings 仍默认 `enabled: true`。
+
+任务 3：source guard / copy 收口：
+
+1. `verify-disability-rbac-readiness-cr.mjs` 增加受限提示合同，锁住职位认证拦截、职位发布页认证受限、简历动作受限、面试动作受限继续走 helper/facade。
+2. 用户可见文案扫描扩展禁止 `RBAC`、`session`、`permissionCode`、`backend`、`raw error`、`权限码` 等工程词；账号/角色设置的正常业务“权限”字样允许。
+3. guard 增加 facade readiness shape token 检查，并继续禁止页面按钮散写 `permissions.includes(...)`、`session.permissions.includes(...)`、`EnterprisePermissionCode.*` 等临时权限判断。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，包含 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮修改 `enterprise-action-permission-facade.ts`，属于运行时代码类型入口变更，已按协议重启当前 worktree enterprise-web。
+2. 当前服务地址：`http://127.0.0.1:3102`，PID `42640`。
+3. 探活结果：
+   - `http://127.0.0.1:3102/jobs`：HTTP 200
+   - `http://127.0.0.1:3102/applications`：HTTP 200
+   - `http://127.0.0.1:3102/interviews`：HTTP 200
+   - `http://127.0.0.1:3102/settings/accounts`：HTTP 200
+   - `http://127.0.0.1:3102/settings/roles`：HTTP 200
+
+风险和下一步：
+
+1. 本轮不新增权限码、不接真实 session permissions、不改 shared-kernel、不改变 UI/业务行为。
+2. 正式 RBAC-P0 接入仍等待 API/session 提供可信 `permissions`、`dataScope`、动作级 `availableActions/disabledReason` 和认证/公司上下文。
 
 ## 2026-07-05 企业端 RBAC readiness 可验收清单 / guard 薄化复查
 

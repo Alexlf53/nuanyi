@@ -7,11 +7,16 @@ export interface EnterpriseActionPermissionDecision {
   enabled: boolean;
 }
 
+interface EnterpriseActionPermissionReadinessInput {
+  dataScope?: unknown;
+  permissions?: readonly unknown[];
+}
+
 export function resolveEnterpriseJobActionPermission(input: {
   action: EnterpriseJobAction;
   disabledReason?: string;
   job: Pick<EnterpriseJobRecord, 'availableActions'>;
-}): EnterpriseActionPermissionDecision {
+} & EnterpriseActionPermissionReadinessInput): EnterpriseActionPermissionDecision {
   return {
     disabledReason: input.disabledReason,
     enabled: input.job.availableActions.includes(input.action),
@@ -19,7 +24,7 @@ export function resolveEnterpriseJobActionPermission(input: {
 }
 
 export function resolveEnterpriseApplicationActionPermission(
-  actionState: DeliveryActionState,
+  actionState: DeliveryActionState & EnterpriseActionPermissionReadinessInput,
 ): EnterpriseActionPermissionDecision {
   return {
     disabledReason: actionState.reason,
@@ -28,7 +33,7 @@ export function resolveEnterpriseApplicationActionPermission(
 }
 
 export function resolveEnterpriseInterviewActionPermission(
-  action: Pick<InterviewActionDescriptor, 'disabled' | 'disabledReason'>,
+  action: Pick<InterviewActionDescriptor, 'disabled' | 'disabledReason'> & EnterpriseActionPermissionReadinessInput,
 ): EnterpriseActionPermissionDecision {
   return {
     disabledReason: action.disabledReason,
@@ -38,7 +43,7 @@ export function resolveEnterpriseInterviewActionPermission(
 
 export function resolveEnterpriseSettingsActionPermission(input?: {
   disabledReason?: string;
-}): EnterpriseActionPermissionDecision {
+} & EnterpriseActionPermissionReadinessInput): EnterpriseActionPermissionDecision {
   return {
     disabledReason: input?.disabledReason,
     enabled: true,
