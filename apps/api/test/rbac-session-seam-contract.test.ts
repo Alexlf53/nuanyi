@@ -1027,6 +1027,7 @@ function runRoutePermissionRegistryContract() {
   const adminReadPromotionPreflight = {
     requiredEvidenceCounts: {
       realSessionSource: 1,
+      realPermissionSource: 1,
       routePermissionWiring: 1,
       reviewerDataScope: 1,
       scopedReadQuery: 1,
@@ -1034,6 +1035,7 @@ function runRoutePermissionRegistryContract() {
     },
     satisfiedEvidenceCounts: {
       realSessionSource: 1,
+      realPermissionSource: 0,
       routePermissionRegistry: Number(runtimeEnforcementCandidates.length === 4),
       routePermissionWiring: Number(
         disabilityCertificationApplicationServiceSource.includes("'admin.disabilityCertification.tasks.list'") &&
@@ -1049,11 +1051,14 @@ function runRoutePermissionRegistryContract() {
         MaterialAccessController.toString().includes('materialAccessService.resolveControlledRoute'),
       ),
     },
-    blockerCounts: {},
+    blockerCounts: {
+      realPermissionSource: 1,
+    },
   };
   assert.deepEqual(adminReadPromotionPreflight, {
     requiredEvidenceCounts: {
       realSessionSource: 1,
+      realPermissionSource: 1,
       routePermissionWiring: 1,
       reviewerDataScope: 1,
       scopedReadQuery: 1,
@@ -1061,6 +1066,7 @@ function runRoutePermissionRegistryContract() {
     },
     satisfiedEvidenceCounts: {
       realSessionSource: 1,
+      realPermissionSource: 0,
       routePermissionRegistry: 1,
       routePermissionWiring: 1,
       reviewerDataScope: 1,
@@ -1068,7 +1074,9 @@ function runRoutePermissionRegistryContract() {
       structuredErrorShape: 1,
       materialPolicyBoundary: 1,
     },
-    blockerCounts: {},
+    blockerCounts: {
+      realPermissionSource: 1,
+    },
   });
 
   const registryOnlyBySurfaceAction = Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).reduce((counts, metadata) => {

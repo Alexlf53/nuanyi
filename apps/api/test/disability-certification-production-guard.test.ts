@@ -370,10 +370,13 @@ function runSourceBoundaryGuard() {
       appDiagnosticsSource.includes('runtimeEnforcementStageCounts') &&
       appDiagnosticsSource.includes('adminReadEnforcementReadiness') &&
       appDiagnosticsSource.includes('adminReadPromotionPreflight') &&
+      appDiagnosticsSource.includes('realPermissionSourcePreflight') &&
+      appDiagnosticsSource.includes('realPermissionSource') &&
+      appDiagnosticsSource.includes('policySource: 0') &&
       appDiagnosticsSource.includes('requiredEvidenceCounts') &&
       appDiagnosticsSource.includes('blockerCounts'),
     true,
-    'RBAC diagnostics should expose only route metadata counts/surfaces/scopes/runtime enforcement gap/stage/preflight counts',
+    'RBAC diagnostics should expose only route metadata counts/surfaces/scopes/runtime enforcement gap/stage/preflight counts and keep real permission source blocked',
   );
   for (const forbidden of [
     'PlatformPermissionCode',

@@ -460,6 +460,7 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
   assert.deepEqual(diagnostic.adminReadPromotionPreflight, {
     requiredEvidenceCounts: {
       realSessionSource: 1,
+      realPermissionSource: 1,
       routePermissionWiring: 1,
       reviewerDataScope: 1,
       scopedReadQuery: 1,
@@ -467,6 +468,7 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     },
     satisfiedEvidenceCounts: {
       realSessionSource: 1,
+      realPermissionSource: 0,
       routePermissionRegistry: 1,
       routePermissionWiring: 1,
       reviewerDataScope: 1,
@@ -474,8 +476,26 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
       structuredErrorShape: 1,
       materialPolicyBoundary: 1,
     },
-    blockerCounts: {},
+    blockerCounts: {
+      realPermissionSource: 1,
+    },
     productionReady: false,
+  });
+  assert.deepEqual(diagnostic.realPermissionSourcePreflight, {
+    configured: false,
+    productionReady: false,
+    evidenceCounts: {
+      routeRegistry: 1,
+      sessionSource: 1,
+      policySource: 0,
+      scopedDataSource: 1,
+    },
+    blockerCounts: {
+      realPermissionSource: 1,
+    },
+    exposesPermissionCodes: false,
+    exposesRoleMappings: false,
+    reason: 'real session source is not a production RBAC policy source; production RBAC still needs a managed policy source before promotion',
   });
   assert.deepEqual(diagnostic.runtimeEnforcedCounts, {
     total: 4,

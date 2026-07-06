@@ -55,6 +55,7 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
   adminReadPromotionPreflight: {
     requiredEvidenceCounts: {
       realSessionSource: number;
+      realPermissionSource: number;
       routePermissionWiring: number;
       reviewerDataScope: number;
       scopedReadQuery: number;
@@ -62,6 +63,7 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
     };
     satisfiedEvidenceCounts: {
       realSessionSource: number;
+      realPermissionSource: number;
       routePermissionRegistry: number;
       routePermissionWiring: number;
       reviewerDataScope: number;
@@ -69,8 +71,26 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
       structuredErrorShape: number;
       materialPolicyBoundary: number;
     };
-    blockerCounts: Record<string, never>;
+    blockerCounts: {
+      realPermissionSource: number;
+    };
     productionReady: false;
+  };
+  realPermissionSourcePreflight: {
+    configured: false;
+    productionReady: false;
+    evidenceCounts: {
+      routeRegistry: number;
+      sessionSource: number;
+      policySource: number;
+      scopedDataSource: number;
+    };
+    blockerCounts: {
+      realPermissionSource: number;
+    };
+    exposesPermissionCodes: false;
+    exposesRoleMappings: false;
+    reason: string;
   };
   runtimeEnforcedCounts: {
     total: number;
@@ -238,6 +258,7 @@ export function createRbacRoutePermissionMetadataDiagnostic(): RbacRoutePermissi
     adminReadPromotionPreflight: {
       requiredEvidenceCounts: {
         realSessionSource: 1,
+        realPermissionSource: 1,
         routePermissionWiring: 1,
         reviewerDataScope: 1,
         scopedReadQuery: 1,
@@ -245,6 +266,7 @@ export function createRbacRoutePermissionMetadataDiagnostic(): RbacRoutePermissi
       },
       satisfiedEvidenceCounts: {
         realSessionSource: 1,
+        realPermissionSource: 0,
         routePermissionRegistry: 1,
         routePermissionWiring: 1,
         reviewerDataScope: 1,
@@ -252,8 +274,26 @@ export function createRbacRoutePermissionMetadataDiagnostic(): RbacRoutePermissi
         structuredErrorShape: 1,
         materialPolicyBoundary: 1,
       },
-      blockerCounts: {},
+      blockerCounts: {
+        realPermissionSource: 1,
+      },
       productionReady: false,
+    },
+    realPermissionSourcePreflight: {
+      configured: false,
+      productionReady: false,
+      evidenceCounts: {
+        routeRegistry: 1,
+        sessionSource: 1,
+        policySource: 0,
+        scopedDataSource: 1,
+      },
+      blockerCounts: {
+        realPermissionSource: 1,
+      },
+      exposesPermissionCodes: false,
+      exposesRoleMappings: false,
+      reason: 'real session source is not a production RBAC policy source; production RBAC still needs a managed policy source before promotion',
     },
     runtimeEnforcedCounts: {
       total: runtimeEnforcedTotal,

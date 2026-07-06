@@ -13,9 +13,60 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | 再次邀约真实 Prisma write UOW seam |
-| 当前任务 | API-REINVITE-UOW-AND-RBAC-GAP-CUT-01 |
-| 任务状态 | 已选择 A：补 enterprise reinvite 真实 Prisma UOW；productionReady=false 口径保持 |
+| 当前主线 | RBAC-P0 real permission/config source preflight |
+| 当前任务 | API-RBAC-REAL-PERMISSION-SOURCE-PREFLIGHT-01 |
+| 任务状态 | 已补真实权限配置源 preflight diagnostics；未接外部 SSO/真实权限后台，productionReady=false 口径保持 |
+
+## 本轮交接：RBAC-P0 real permission/config source preflight（2026-07-06）
+
+### 公共底座判断
+
+本轮涉及 RBAC 权限源、route permission diagnostics、runtime enforcement promotion 前置证据，命中公共底座权限边界。只改 `apps/api` 与 API handoff/current-snapshot；未改 shared-kernel 权限码，未接外部 SSO/真实权限后台/密钥，未做 Prisma migration，未改三端页面。
+
+### 完成情况
+
+- `rbac.routePermissionMetadata` diagnostics 新增 health-safe `realPermissionSourcePreflight`：
+  - 只输出 `configured=false`、`productionReady=false`、`evidenceCounts`、`blockerCounts`、`exposesPermissionCodes=false`、`exposesRoleMappings=false` 和安全 reason。
+  - 明确 real session source / env token map 不等于 production RBAC policy source。
+  - 当前 `policySource=0`、`blockerCounts.realPermissionSource=1`，继续 degraded。
+- `adminReadPromotionPreflight` required/satisfied/blocker 加入 `realPermissionSource`：
+  - required：`realSessionSource` + `realPermissionSource` + route wiring + reviewer data scope + scoped read query + material policy boundary。
+  - satisfied 中 `realPermissionSource=0`，blocker 中 `realPermissionSource=1`。
+  - 不把 admin read family 从 candidate 升到 `runtimeEnforced=true`。
+- source/contract guard 补强：
+  - `foundation-diagnostics-contract` 锁住 preflight shape 与防泄露。
+  - `rbac-session-seam-contract` 锁住 promotion 前必须同时具备 real permission source 证据。
+  - `disability-certification-production-guard` 锁住 diagnostics 必须保留 real permission source blocker，不能只因 real session/dev header/env token map 宣称生产完成。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+
+runtime smoke 已执行：
+
+- 临时启动 API：`PORT=4314 pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200。
+- health 路径：`diagnostics.find(item => item.key === 'rbac.routePermissionMetadata').details.realPermissionSourcePreflight`
+- smoke 输出：`productionReady=false`、`configured=false`、`evidenceCounts.policySource=0`、`blockerCounts.realPermissionSource=1`。
+- 已检查未泄露 `LeadAssign/AuditReview/platform_admin/enterprise_admin/token/rawSession/permissionCode/roleMapping/internalRoleMap/admin.applicationLeads.assign`。
+- 临时服务已停止。
+
+- `git diff --check`
+
+### 风险与服务状态
+
+- 本轮没有接外部 SSO、真实权限后台、真实权限配置数据库、密钥或 Prisma migration。
+- RBAC 仍非全量生产完成；真实 session provider、production RBAC policy source、完整 data scope 和 audit-log 仍是后续 blocker。
+- 合入主仓后需要重启 3001 刷新 `/api/v1/health` diagnostics。
+- 本轮未触碰 `packages/shared-kernel`，不需要 shared-kernel 三件套。
 
 ## 本轮交接：再次邀约真实 Prisma write UOW seam（2026-07-06）
 
