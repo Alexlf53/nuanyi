@@ -29,10 +29,22 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | `ENTERPRISE-RBAC-RUNTIME-ENFORCEMENT-READINESS-PACK-03` 已合入本地 `main` 为 `1a91c58`；主仓验证通过，准备派企业端面试模块。 |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | `ADMIN-RBAC-REAL-CONSUMPTION-SMOKE-PACK-02` 已合入本地 `main` 为 `eb659cf`；主仓验证通过，准备派平台面试模块。 |
-| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | `API-RBAC-RUNTIME-ENFORCEMENT-CUT-PACK-02` 进行中；已按停滞处理催继续收口，不叠新 API 包。 |
-| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | `MP-LOGIN-MATERIAL-RUNTIME-CONSUMPTION-SMOKE-PACK-02` 已合入本地 `main` 为 `101fd99`；主仓预览 `2026-07-06 17:42:29 CST`，准备派求职期望模块。 |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | `ENTERPRISE-INTERVIEW-OPERATIONS-SEAM-PACK-02` 已合入本地 `main` 为 `e90aae2`；主仓验证通过，下一包转入面试动作表单 seam。 |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | `ADMIN-INTERVIEW-OPERATIONS-SEAM-PACK-02` 已合入本地 `main` 为 `b94139e`；主仓验证通过，下一包转入平台面试动作/结果消费位。 |
+| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | `API-RBAC-REAL-ENFORCEMENT-NEXT-CUT-02` 进行中；继续当前包收口，不叠新 API 包。 |
+| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | `MP-JOB-EXPECTATION-EDIT-GUARD-PACK-02` 已合入本地 `main` 为 `7abced0`；主仓预览已刷新，下一包转入保存 action seam/readiness。 |
+
+2026-07-06 20:10 CST 最新合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小蒋 | `ENTERPRISE-INTERVIEW-OPERATIONS-SEAM-PACK-02` | 已合入 `e90aae2`：企业端 `/interviews` 列表补地点/链接、最近动作等运营字段 seam，动作反馈继续只走安全 view model；主仓企业三件套已在分支侧通过。 |
+| 小毛 | `ADMIN-INTERVIEW-OPERATIONS-SEAM-PACK-02` | 已合入 `b94139e`：平台 `/interviews` 补运营筛选/分组、投递/材料/无障碍安全摘要和 source guard；主仓 `@nuanyi/admin-web typecheck/lint/build` 已复跑通过。 |
+| 小邓 | `MP-JOB-EXPECTATION-EDIT-GUARD-PACK-02` | 已合入 `7abced0`：小程序求职期望补编辑/删除/新增 readiness seam、薪资方式、数量/必填/面议边界 guard；主仓关键 guard 与 `@nuanyi/mp lint/typecheck/build/build:mp-weixin` 已复跑通过。 |
+
+组长补充热修：
+
+1. 主仓 `apps/mp/src/pages/jobs/expectations.vue` 已补一处集成热修：求职期望页不可用动作保持灰态，但仍允许点击后弹出 readiness 中文提示，避免原生 `disabled` 吞掉提示。
 
 ## 3. 当前闭环状态
 
