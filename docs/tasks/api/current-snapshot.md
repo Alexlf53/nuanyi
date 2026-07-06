@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | 从最新本地 main 新开 `feat/api-reinvite-uow-rbac-gap-cut-20260706` |
-| 当前主线 | 再次邀约真实 Prisma write UOW seam |
+| 当前有效提交 | 从最新本地 main 新开 `test/api-rbac-real-permission-source-preflight-20260706` |
+| 当前主线 | RBAC-P0 real permission/config source preflight |
 
 ## 2. 硬规则
 
@@ -72,6 +72,7 @@
 27. 投递/面试/线索写事务 UOW 本轮已补 API seam：企业面试状态转移通过 `ResumeLeadPrismaWriteRepository.updateInterviewStatus()` 在同一 Prisma `$transaction` 内写 `interview.update` + `interviewStatusHistory.create`；平台线索 assign/follow/complete 通过 `updateAdminLead()` 写 `applicationLead.update`，follow 同事务追加 `applicationLeadFollowRecord.create`。controller/application/domain 已改为一路 `await`，write repo 存在时写失败会传播，不返回假成功；没有 Prisma write repo 时仍走 in-memory fallback，属于 dev/readiness degraded，不代表完整生产闭环。
 28. 企业投递 create/mark suitable/not suitable/invite interview 已有 Prisma write UOW；本轮未新增 shared-kernel 状态/DTO/权限码/日志字段，沿用公共底座既有投递、面试、线索状态。
 29. 再次邀约 reinvite 本轮已接入真实 Prisma write UOW seam：enterprise reinvite 现在通过 scoped read repository 读取上一轮面试和 application，复用 `ResumeLeadPrismaWriteRepository.inviteEnterpriseApplicationInterview()` 在同一 `$transaction` 内写 application 状态/状态历史、lead application status sync、新 interview 与 interview status history；controller/application/domain 已一路 `await`。未配置 Prisma write repo 时仍保留 in-memory fallback，属于 dev/readiness degraded；真实 session/RBAC/data scope 和 foundation audit-log 仍未全量生产完成，`productionReady=false` 口径不变。
+30. RBAC-P0 real permission/config source preflight 已落 health-safe diagnostics：`rbac.routePermissionMetadata.details.realPermissionSourcePreflight` 只输出 configured/productionReady/evidenceCounts/blockerCounts/exposes* 与安全 reason，明确 real session source 不等于 production RBAC policy source；`adminReadPromotionPreflight` required/satisfied/blocker 同步加入 `realPermissionSource`，当前 `policySource=0`、`blockerCounts.realPermissionSource=1`、`productionReady=false`。本轮不接外部 SSO、真实权限后台、密钥或 DB migration，不新增 shared-kernel 权限码，不把 dev header/env token map 标成生产完成。
 
 ## 6. 恢复阅读顺序
 
