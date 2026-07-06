@@ -1,6 +1,6 @@
 # 企业端当前上下文快照
 
-更新日期：2026-07-03
+更新日期：2026-07-06
 
 用途：小蒋/企业端会话恢复时优先读本文件。完整 `task-handoff.md` 只用于追溯历史任务流水。
 
@@ -11,8 +11,8 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 RBAC readiness 可验收清单 / guard 薄化复查 |
-| 待集成提交 | `ENTERPRISE-RBAC-READINESS-CHECKLIST-01` 当前分支提交待老梁合入 |
+| 当前主线 | 企业端 RBAC 消费落点 readiness / no-op facade 过渡口收口 |
+| 待集成提交 | `ENTERPRISE-RBAC-CONSUMPTION-READINESS-01` 当前分支提交待老梁合入 |
 | 服务门禁补充 | 运行时代码变更必须重启当前 worktree enterprise-web 并记录 HTTP 200 |
 
 ## 2. 硬规则
@@ -47,11 +47,11 @@
 
 ## 6. 当前风险 / 待办
 
-1. RBAC readiness 可验收清单：职位动作、简历动作、面试动作、settings 账号/角色动作均已落到企业端 no-op facade；当前只透传现有 `availableActions/disabledReason` 或默认 `enabled: true`，不接真实 session permissions，不改变 UI/业务行为。
-2. RBAC-P0 前端消费落点已锁住：菜单/路由允许通过 shared-kernel permission helper 消费公共权限码；页面按钮禁止散写 `role ===`、`user.role`、`permissionCode`、`session.permissions.includes(...)` 或直接写 `EnterprisePermissionCode.*`。
-3. guard 已薄化一层：settings 按钮以统一合同检查 link、danger、fixed 操作列和 facade `.enabled` 调用；通用 token 检查走 `requireTokensInContent`，不扫描 handoff/current-snapshot，不误伤展示字段、mock 数据或文档说明。
-4. 正式 RBAC-P0 缺口控制为 4 条：`permissions` 权限码集合、`dataScope` 数据范围、动作级 `availableActions/disabledReason`、认证/公司上下文可信来源。
-5. 企业端真实简历/面试动作写接口仍待 API/shared-kernel 正式契约；动作未启用不得 mock 成功。
+1. RBAC 消费落点 readiness：职位动作、简历动作、面试动作、settings 账号/角色动作均继续落到企业端 `resolveEnterprise*ActionPermission` no-op facade；当前只透传现有 `availableActions/disabledReason` 或默认 `enabled: true`，不接真实 session permissions，不改变 UI/业务行为。
+2. no-op facade 已补过渡 shape：`EnterpriseActionPermissionReadinessInput` 预留 `permissions`、`dataScope` 输入位，便于后续 API/session 契约接入；当前不消费这些字段，不造假禁用。
+3. RBAC-P0 前端消费落点继续锁住：菜单/路由允许通过 shared-kernel permission helper 消费公共权限码；页面按钮禁止散写 `role ===`、`user.role`、`permissionCode`、`permissions.includes(...)`、`session.permissions.includes(...)` 或直接写 `EnterprisePermissionCode.*`。
+4. 用户可见文案继续禁止工程词：`RBAC`、`session`、`permissionCode`、`backend`、`raw error`、`权限码` 等不得出现在 jobs/applications/interviews/settings/company 页面运行态文案；账号/角色设置中的正常业务“权限”字样允许。
+5. 正式 RBAC-P0 缺口控制为 4 条：`permissions` 权限码集合、`dataScope` 数据范围、动作级 `availableActions/disabledReason`、认证/公司上下文可信来源；真实简历/面试动作写接口仍待 API/shared-kernel 正式契约。
 
 ## 7. 恢复阅读顺序
 

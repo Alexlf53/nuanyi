@@ -148,9 +148,69 @@ const settingsActionButtonContracts = [
   },
 ];
 
+const restrictedActionFeedbackContracts = [
+  {
+    area: '职位列表认证受限提示',
+    content: source.jobsBoard,
+    owner: 'jobs-management-board.tsx',
+    tokens: [
+      'enterpriseJobCertificationRequiredMessage',
+      'messageApi.warning(enterpriseJobCertificationRequiredMessage)',
+    ],
+  },
+  {
+    area: '职位发布页认证受限提示',
+    content: source.jobPublishPage,
+    owner: 'job-publish-page.tsx',
+    tokens: [
+      'enterpriseJobCertificationRequiredMessage',
+      'messageApi.warning(enterpriseJobCertificationRequiredMessage)',
+      'title={enterpriseJobCertificationRequiredMessage}',
+    ],
+  },
+  {
+    area: '简历动作受限提示',
+    content: source.applicationsBoard,
+    owner: 'applications-management-board.tsx',
+    tokens: [
+      'prepareEnterpriseDeliveryAction',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+    ],
+  },
+  {
+    area: '面试动作受限提示',
+    content: source.interviewsBoard,
+    owner: 'interviews-management-board.tsx',
+    tokens: [
+      'executeEnterpriseInterviewAction',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+    ],
+  },
+];
+
+const forbiddenUserFacingEngineeringTerms = [
+  'API',
+  '接口',
+  'DTO',
+  'mock',
+  'fallback',
+  'env',
+  '字段缺口',
+  'RBAC',
+  '权限码',
+  'session',
+  'role',
+  'permissionCode',
+  'backend',
+  'raw error',
+];
+
 function collectQuotedCopy(content) {
   return [...content.matchAll(/(['"`])((?:\\.|(?!\1)[\s\S])*[\u4e00-\u9fff][\s\S]*?)\1/g)]
-    .map((match) => match[2]);
+    .map((match) => match[2])
+    .filter((copy) => !copy.includes('\n'));
 }
 
 function getButtonBlock(content, label) {
@@ -226,10 +286,17 @@ requireTokensInContent({
   content: source.actionPermissionFacade,
   owner: 'enterprise-action-permission-facade.ts',
   tokens: [
+    'interface EnterpriseActionPermissionReadinessInput',
+    'permissions?: readonly unknown[]',
+    'dataScope?: unknown',
     'resolveEnterpriseSettingsActionPermission',
     'enabled: true',
   ],
 });
+
+for (const contract of restrictedActionFeedbackContracts) {
+  requireTokensInContent(contract);
+}
 
 for (const { area, content, buttons } of settingsActionButtonContracts) {
   if (!content.includes("fixed: 'right'")) {
@@ -317,6 +384,7 @@ for (const [name, content] of [
     /session\.role\s*[!=]=/,
     /user\.role\s*[!=]=/,
     /session\.permissions\.includes\(/,
+    /permissions\.includes\(/,
     /permissionCode\s*[!=]=/,
     /EnterprisePermissionCode\.[A-Za-z]+/,
     /role\s*===\s*['"`](hr|admin|管理员|HR)['"`]/i,
@@ -348,7 +416,7 @@ for (const [name, content] of [
   ['roles-management-board.tsx', source.rolesBoard],
 ]) {
   const userFacingCopies = collectQuotedCopy(content);
-  for (const token of ['API', '接口', 'DTO', 'mock', 'fallback', 'env', '字段缺口']) {
+  for (const token of forbiddenUserFacingEngineeringTerms) {
     if (userFacingCopies.some((copy) => copy.includes(token))) {
       violations.push(`${name} must not expose engineering token "${token}" in user-facing copy.`);
     }
