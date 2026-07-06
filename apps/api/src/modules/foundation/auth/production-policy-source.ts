@@ -7,6 +7,7 @@ export const PRODUCTION_POLICY_SOURCE_DIAGNOSTIC = Symbol('PRODUCTION_POLICY_SOU
 export const PRODUCTION_POLICY_SOURCE_MODE_ENV = 'NUNYI_API_PRODUCTION_POLICY_SOURCE_MODE';
 export const PRODUCTION_POLICY_MANAGED_CONFIG_ENV = 'NUNYI_API_PRODUCTION_POLICY_MANAGED_CONFIG';
 export const PRODUCTION_POLICY_MANAGED_CONFIG_FILE_ENV = 'NUNYI_API_PRODUCTION_POLICY_MANAGED_CONFIG_FILE';
+export const PRODUCTION_POLICY_BACKEND_EVIDENCE_ENV = 'NUNYI_API_PRODUCTION_POLICY_BACKEND_EVIDENCE';
 
 export type ProductionPolicySourceName = 'unconfigured' | 'local_test_config' | 'managed_local_config';
 export type ProductionPolicyManagedConfigSource = 'none' | 'env' | 'file' | 'config_object';
@@ -23,6 +24,7 @@ export interface ProductionPolicySourceDiagnostic {
   managedConfigIdentityPresent: boolean;
   externalBackendAdapterConfigured: boolean;
   realPermissionBackendConfigured: boolean;
+  productionBackendReady: false;
   exposesPolicyPayload: false;
   productionReady: false;
   exposesPermissionCodes: false;
@@ -67,6 +69,12 @@ export interface ProductionPolicyManagedConfigObject {
   externalBackendConfigured: boolean;
 }
 
+export interface ProductionPolicyBackendEvidenceObject {
+  version: 1;
+  backendConfigured: boolean;
+  productionReady: false;
+}
+
 export interface ManagedPolicyConfigAdapterDeltaResult {
   productionReady: false;
   requiredEvidenceCounts: {
@@ -104,6 +112,26 @@ export interface ManagedPolicySourceNarrowingResult {
   reason: string;
 }
 
+export interface ProductionPolicyBackendAdapterResult {
+  productionReady: false;
+  sourceStateCounts: {
+    unconfigured: number;
+    invalidConfig: number;
+    localManagedConfig: number;
+    externalBackendMissing: number;
+  };
+  evidenceCounts: {
+    managedConfig: number;
+    backendAdapter: number;
+    safeDiagnostics: number;
+    productionBackendReady: number;
+  };
+  blockerCounts: {
+    productionBackendReady: number;
+  };
+  reason: string;
+}
+
 export class UnconfiguredProductionPolicySource implements ProductionPolicySourcePort {
   getDiagnostic(): ProductionPolicySourceDiagnostic {
     return createProductionPolicySourceDiagnostic();
@@ -135,6 +163,7 @@ export class ManagedLocalProductionPolicySource implements ProductionPolicySourc
 
   getDiagnostic(): ProductionPolicySourceDiagnostic {
     const config = resolveManagedPolicyConfig(this.env, this.configObject);
+    const backendEvidence = resolveProductionPolicyBackendEvidence(this.env);
 
     return createProductionPolicySourceDiagnostic({
       configured: true,
@@ -146,8 +175,9 @@ export class ManagedLocalProductionPolicySource implements ProductionPolicySourc
       managedConfigSourceConfigured: Boolean(config),
       managedConfigIdentityPresent: Boolean(config?.sourceId),
       externalBackendAdapterConfigured: config?.externalPermissionBackend ?? false,
-      realPermissionBackendConfigured: false,
-      externalBackendEvidence: false,
+      realPermissionBackendConfigured: Boolean(config?.externalPermissionBackend && backendEvidence?.backendConfigured),
+      externalBackendEvidence: Boolean(config?.externalPermissionBackend && backendEvidence?.backendConfigured),
+      productionBackendReady: false,
       reason: config
         ? `managed local policy source parsed ${formatManagedConfigSource(config.source)} evidence; external permission backend is still not wired`
         : 'managed local policy source proves config adapter wiring only; production RBAC still needs a real permission backend',
@@ -187,6 +217,7 @@ export function createProductionPolicySourceDiagnostic(input: Partial<Production
     managedConfigIdentityPresent: input.managedConfigIdentityPresent ?? false,
     externalBackendAdapterConfigured: input.externalBackendAdapterConfigured ?? false,
     realPermissionBackendConfigured: input.realPermissionBackendConfigured ?? false,
+    productionBackendReady: false,
     exposesPolicyPayload: false,
     productionReady: false,
     exposesPermissionCodes: false,
@@ -302,10 +333,52 @@ export function evaluateManagedPolicySourceNarrowing(
   };
 }
 
+export function evaluateProductionPolicyBackendAdapter(
+  diagnostic: ProductionPolicySourceDiagnostic,
+): ProductionPolicyBackendAdapterResult {
+  const managedConfig = diagnostic.managedConfigSchemaValid ? 1 : 0;
+  const backendAdapter = diagnostic.externalBackendEvidence ? 1 : 0;
+
+  return {
+    productionReady: false,
+    sourceStateCounts: {
+      unconfigured: diagnostic.configured ? 0 : 1,
+      invalidConfig: diagnostic.configured && diagnostic.managedConfigSourceConfigured && !diagnostic.managedConfigSchemaValid ? 1 : 0,
+      localManagedConfig: managedConfig,
+      externalBackendMissing: backendAdapter ? 0 : 1,
+    },
+    evidenceCounts: {
+      managedConfig,
+      backendAdapter,
+      safeDiagnostics: 1,
+      productionBackendReady: 0,
+    },
+    blockerCounts: {
+      productionBackendReady: 1,
+    },
+    reason: backendAdapter
+      ? 'policy backend adapter evidence is present but production backend readiness is not verified'
+      : 'policy backend adapter is not configured; local managed config evidence is not a production permission backend',
+  };
+}
+
 export function createProductionPolicySourceFromConfig(
   config: ProductionPolicyManagedConfigObject,
 ): ProductionPolicySourcePort {
   return new ManagedLocalProductionPolicySource({}, config);
+}
+
+export function createProductionPolicySourceFromBackendEvidence(
+  evidence: ProductionPolicyBackendEvidenceObject,
+): ProductionPolicySourcePort {
+  return new ManagedLocalProductionPolicySource({
+    [PRODUCTION_POLICY_MANAGED_CONFIG_ENV]: JSON.stringify({
+      version: 1,
+      sourceId: 'backend-evidence-object',
+      externalBackendConfigured: evidence.backendConfigured,
+    }),
+    [PRODUCTION_POLICY_BACKEND_EVIDENCE_ENV]: JSON.stringify(evidence),
+  });
 }
 
 function isManagedPolicyConfigObject(value: unknown): value is {
@@ -348,4 +421,40 @@ function resolveManagedPolicyConfig(
   }
 
   return undefined;
+}
+
+function resolveProductionPolicyBackendEvidence(
+  env: NodeJS.ProcessEnv,
+): ProductionPolicyBackendEvidenceObject | undefined {
+  const raw = env[PRODUCTION_POLICY_BACKEND_EVIDENCE_ENV];
+  if (!raw?.trim()) {
+    return undefined;
+  }
+
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!isProductionPolicyBackendEvidenceObject(parsed)) {
+      throw new Error('invalid shape');
+    }
+
+    return parsed;
+  } catch {
+    throw createAuthHttpException(503, 'AUTH_POLICY_SOURCE_CONFIG_INVALID', '生产权限后端证据格式无效');
+  }
+}
+
+function isProductionPolicyBackendEvidenceObject(value: unknown): value is ProductionPolicyBackendEvidenceObject {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Record<string, unknown>;
+  return (
+    candidate.version === 1 &&
+    typeof candidate.backendConfigured === 'boolean' &&
+    candidate.productionReady === false &&
+    Object.keys(candidate).every((key) =>
+      ['version', 'backendConfigured', 'productionReady'].includes(key),
+    )
+  );
 }

@@ -13,9 +13,63 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0 runtime enforcement cut |
-| 当前任务 | API-RBAC-RUNTIME-ENFORCEMENT-CUT-PACK-02 |
-| 任务状态 | 已将 admin 残疾证 read family 四条 route 推进到 runtime enforced；三大生产 blocker 仍未清 |
+| 当前主线 | RBAC-P0 production backend/data-scope/audit seam |
+| 当前任务 | API-RBAC-PRODUCTION-BACKEND-DATASCOPE-AUDIT-PACK-01 |
+| 任务状态 | 已补真实权限后端 adapter、data-scope hardening、audit production writer seam；未提升 productionReady，runtimeEnforced 仍为 8/64 |
+
+## 本轮交接：RBAC-P0 production backend/data-scope/audit seam pack（2026-07-06）
+
+### 公共底座判断
+
+本包涉及 foundation auth/RBAC、data scope enforcement 与 audit-log writer seam，命中公共底座权限/数据范围/审计日志边界。只改 `apps/api` 与 API handoff/current-snapshot；未改 shared-kernel 权限码，未改企业端/平台端/小程序页面，未接真实外部密钥，未做 Prisma migration。
+
+### 完成情况
+
+- real permission backend/config source adapter cut：
+  - 在 `ProductionPolicySourcePort` 后补 `PRODUCTION_POLICY_BACKEND_EVIDENCE_ENV` 与 `createProductionPolicySourceFromBackendEvidence()`，提供无密钥本地 backend evidence seam。
+  - diagnostics 继续区分 unconfigured、invalid config、local managed config、external backend missing；新增 `productionBackendReady=false` 与 backend adapter count。
+  - 即使本地 backend evidence 存在，也只证明 adapter seam，不把 `productionReady` 改 true，不输出权限码全集、角色映射、route key、token/session raw、source id 或配置 payload。
+- data scope enforcement hardening cut：
+  - 新增 `evaluateDataScopeEnforcementHardening()`，明确 admin disability read family 已是 route-level enforced/scoped query/reviewer-or-company scope evidence。
+  - candidate self scope、write consistency、跨 surface 完整 data scope 仍是 gap；不新增 route runtime enforcement，`runtimeEnforced=8/64` 保持。
+- foundation audit-log production writer seam cut：
+  - 新增 `ProductionAuditLogWriterAdapter` 与 `evaluateAuditLogProductionWriterSeam()`。
+  - event envelope 增加安全字段 `actorKind/resourceKind/action/outcome/correlationIdPresent`，不记录用户隐私、session raw 或 business payload。
+  - production writer adapter 默认无 durable sink，`foundationAuditLog=1` blocker 保持；in-process smoke 不伪装成 production writer。
+- `rbac.routePermissionMetadata` diagnostics 继续 health-safe，仅输出 count/boolean/reason；`productionReady=false`。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+runtime diagnostics 已改，已执行临时 health smoke：
+
+- 临时启动 API：`PORT=4314 pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200。
+- `rbac.routePermissionMetadata.details.productionReady=false`。
+- `runtimeEnforcedCounts.total=8`，`bySurface.admin=8`，未误升 enterprise/miniapp。
+- `backendAdapter.productionReady=false`，`productionBackendReady=0`，`productionBackendReady` blocker 保持。
+- `dataScopeHardening.routeFamilyCounts={ enforced: 1, gap: 3 }`，`completeDataScopeEnforcement=1`。
+- `auditProductionWriterSeam.productionReady=false`，`durableSink=0`，`foundationAuditLog=1`。
+- blocker 保持：`realPermissionSource=1`、`completeDataScopeEnforcement=1`、`foundationAuditLog=1`。
+- health-safe leak check passed：未输出权限码全集、角色映射、route key、token/session raw、用户隐私、managed config payload/source id、审计 writer 内部细节或 business payload。
+- 临时 4314 服务已停止。
+
+### 风险与服务状态
+
+- 本包不是 RBAC 全量生产完成；只补可替换生产 adapter/seam。
+- 剩余 blocker 仍包含：真实 permission backend/config source production readiness、真实 SSO/session、完整 data scope enforcement、foundation audit-log durable production writer、Postgres migration replay。
+- 合入主仓后需要重启 3001 刷新 `/api/v1/health` diagnostics。
+- 未触碰 `packages/shared-kernel`，不需要 shared-kernel 三件套。
 
 ## 本轮交接：RBAC-P0 runtime enforcement cut pack（2026-07-06）
 
