@@ -21,6 +21,8 @@ const files = {
   jobsBoard: 'src/features/enterprise-pages/jobs-management-board.tsx',
   jobsConfig: 'src/features/enterprise-pages/jobs-management-board.config.tsx',
   jobApiClient: 'src/features/enterprise-pages/jobs/job-api-client.ts',
+  jobAdapter: 'src/features/enterprise-pages/jobs/job-management-adapter.ts',
+  jobMapper: 'src/features/enterprise-pages/jobs/job-mapper.ts',
   jobPublishPage: 'src/features/enterprise-pages/jobs/job-publish-page.tsx',
   jobAuth: 'src/features/enterprise-pages/jobs/job-management-auth.ts',
   applicationsBoard: 'src/features/enterprise-pages/applications-management-board.tsx',
@@ -28,6 +30,7 @@ const files = {
   applicationActionRow: 'src/features/enterprise-pages/applications/application-action-row.tsx',
   deliveryApiClient: 'src/features/enterprise-pages/applications/delivery-api-client.ts',
   deliveryActions: 'src/features/enterprise-pages/applications/delivery-actions.ts',
+  deliveryContract: 'src/features/enterprise-pages/applications/delivery-contract.ts',
   deliveryMapper: 'src/features/enterprise-pages/applications/delivery-mapper.ts',
   deliveryMock: 'src/features/enterprise-pages/applications/delivery-mock.ts',
   interviewsBoard: 'src/features/enterprise-pages/interviews-management-board.tsx',
@@ -35,6 +38,7 @@ const files = {
   interviewApiClient: 'src/features/enterprise-pages/interviews/interview-api-client.ts',
   interviewActionRow: 'src/features/enterprise-pages/interviews/interview-action-row.tsx',
   interviewActions: 'src/features/enterprise-pages/interviews/interview-actions.ts',
+  interviewPolicy: 'src/features/enterprise-pages/interviews/interview-policy.ts',
   accountsBoard: 'src/features/enterprise-pages/accounts-management-board.tsx',
   rolesBoard: 'src/features/enterprise-pages/roles-management-board.tsx',
   dashboardPage: 'src/app/dashboard/page.tsx',
@@ -406,6 +410,52 @@ const actionViewModelContract = [
   },
 ];
 
+const adapterFacadePreflightContracts = [
+  {
+    area: 'job adapter and mapper action view model seam',
+    content: source.jobAdapter + source.jobMapper,
+    owner: 'jobs/job-management-adapter.ts / jobs/job-mapper.ts',
+    tokens: [
+      'availableActions',
+      'EnterpriseJobAction',
+    ],
+  },
+  {
+    area: 'delivery adapter action DTO seam',
+    content: source.deliveryContract + source.deliveryMapper + source.deliveryActions,
+    owner: 'applications delivery adapter/facade files',
+    tokens: [
+      'availableActions: Record<DeliveryActionType, DeliveryActionState>',
+      'availableActions?: EnterpriseApplicationAvailableActionDto[]',
+      'resolveDeliveryAvailableActions(rawStatus, dto.availableActions)',
+      'delivery.availableActions?.[actionType]',
+      'action.disabledReason',
+    ],
+  },
+  {
+    area: 'interview policy and action facade seam',
+    content: source.interviewPolicy + source.interviewActions,
+    owner: 'interviews interview-policy.ts / interview-actions.ts',
+    tokens: [
+      'disabledReason',
+      'getInterviewActionDescriptors',
+      'getInterviewActionExecutionReadiness',
+      'actionDescriptor.disabledReason',
+    ],
+  },
+  {
+    area: 'settings no-op facade seam',
+    content: source.actionPermissionFacade + source.accountsBoard + source.rolesBoard,
+    owner: 'enterprise-action-permission-facade.ts / settings boards',
+    tokens: [
+      'resolveEnterpriseSettingsActionPermission',
+      'enabled: true',
+      'accountEditPermission',
+      'roleEditPermission',
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -535,6 +585,10 @@ for (const contract of safeErrorBoundaryContracts) {
 }
 
 for (const contract of actionViewModelContract) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of adapterFacadePreflightContracts) {
   requireTokensInContent(contract);
 }
 
