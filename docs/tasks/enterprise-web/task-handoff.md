@@ -13,9 +13,54 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 RBAC real action result view-model pack |
-| 当前任务 | `ENTERPRISE-RBAC-REAL-ACTION-RESULT-VIEWMODEL-PACK-01` |
-| 任务状态 | 已完成；在当前分支补真实 action result view-model type seam、session/no-permission UX 矩阵、audit/action/data scope 防误报文档，不改 UI/API 契约，等待老梁验收 |
+| 当前主线 | 企业端 RBAC action result consumption guard pack |
+| 当前任务 | `ENTERPRISE-RBAC-ACTION-RESULT-CONSUMPTION-GUARD-PACK-01` |
+| 任务状态 | 已完成；在当前分支补 action result consumption guard、refreshNeeded/actionExecuted 语义矩阵和 handoff/current-snapshot 收口，不改 UI/API 契约，等待老梁验收 |
+
+## 2026-07-06 企业端 RBAC action result consumption guard pack
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 独立分支 `feat/enterprise-rbac-action-result-consumption-guard-pack-20260706` 已完成 `ENTERPRISE-RBAC-ACTION-RESULT-CONSUMPTION-GUARD-PACK-01`。本轮只改企业端 source guard/docs，不改 API/shared-kernel/平台端/小程序，不新增权限码、DTO、状态、payload，不伪造成功。
+
+公共底座判断：
+
+1. 真实 action result、data scope、action scope、权限、审计日志都属于公共底座能力；本轮不在企业端发明真实后端字段或权限码。
+2. 本轮只补 source guard 和交接矩阵，锁住页面只能消费 `actionExecuted/safeMessage/disabledReason/refreshNeeded/canXxx` 等稳定 view model。
+3. 后续真实 API action result 稳定后，只能由 adapter/facade/action helper 转成页面可消费 view model；页面不得直接读取 `dataScope/policySource/permissions/roles/statusCode/401/403/raw backend/runtimeEnforced/productionReady`。
+
+任务 1：action result consumption guard：
+
+1. `/jobs`：职位发布、上下架、删除继续通过 `canRunJobAction(...)`、`getDisabledActionTip(...)` 和 facade decision 消费动作可用性。
+2. `/applications`：合适、不合适、邀约成功/失败 toast、详情刷新只消费 `prepareEnterpriseDeliveryAction(...)` feedback；页面只在 `actionExecuted` 为真时刷新列表/详情。
+3. `/interviews`：取消、待面试、完成、通过、暂未通过、再次邀约成功/失败 toast、详情刷新只消费 `executeEnterpriseInterviewAction(...)` feedback；页面不直读后端 action result。
+
+任务 2：refreshNeeded/actionExecuted 语义矩阵：
+
+1. `actionExecuted` 只表示 action helper 消费真实 API result 后确认动作执行；失败、readiness、disabledReason、未启用写动作不得伪造成功。
+2. `refreshNeeded` 只表示“需要刷新 read model”，不能表示后端审计完成、权限生产可用或完整生产闭环。
+3. 当前企业端不返回假 refresh，不把 action helper seam 写成投递/面试完整生产闭环。
+
+任务 3：handoff/current-snapshot 收口：
+
+1. 已有页面/adapter/action helper/read-write seam：jobs action seam、applications 写动作 helper、interviews 写动作 helper、settings no-op facade。
+2. 仍是 blocker：真实 session/RBAC、data scope/action scope、audit-log、settings 真实按钮权限禁用。
+3. settings/accounts、settings/roles 仍只表达业务骨架/readiness，正常业务“权限/角色/数据范围”保留，不代表生产 RBAC 全量完成。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，包含 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source guard/docs，不改运行时代码分支、路由、样式、adapter 请求、payload、构建配置或代理配置。
+2. 按 handoff 协议判断无需重启当前 worktree enterprise-web。
+
+风险和下一步：
+
+1. 当前企业端不接真实 session/RBAC、data scope、action scope 或 audit-log，不新增权限码，不改变按钮可见/可用结果。
+2. 真实 API action result 合入后，优先替换 adapter/facade/action helper view model，不在页面散写后端字段判断。
 
 ## 2026-07-06 企业端 RBAC real action result view-model pack
 

@@ -978,6 +978,56 @@ const dataScopeAuditUxPackContracts = [
   },
 ];
 
+const actionResultConsumptionGuardContracts = [
+  {
+    area: 'jobs action result consumption stays behind facade helpers',
+    content: source.jobsConfig + source.actionPermissionFacade,
+    owner: 'jobs-management-board.config.tsx / enterprise-action-permission-facade.ts',
+    tokens: [
+      'canRunJobAction(row, \'publish\')',
+      'canRunJobAction(row, \'unpublish\')',
+      'canRunJobAction(row, \'delete\')',
+      'getDisabledActionTip(row, \'publish\')',
+      'getDisabledActionTip(row, \'delete\')',
+      'refreshNeeded?: boolean',
+      'safeMessage?: string',
+    ],
+  },
+  {
+    area: 'application action result consumption stays behind helper feedback',
+    content: source.deliveryContract + source.deliveryActions + source.applicationsBoard,
+    owner: 'delivery-contract.ts / delivery-actions.ts / applications-management-board.tsx',
+    tokens: [
+      'safeMessage?: string',
+      'refreshNeeded?: boolean',
+      'actionExecuted: true',
+      'actionExecuted: false',
+      'messageApi.success(feedback.message)',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+      'if (feedback.actionExecuted) {',
+      'await loadDeliveries(submittedFilters)',
+      'toReadableEnterpriseDeliveryApiError(error.message)',
+    ],
+  },
+  {
+    area: 'interview action result consumption stays behind helper feedback',
+    content: source.interviewContract + source.interviewActions + source.interviewsBoard,
+    owner: 'interview-contract.ts / interview-actions.ts / interviews-management-board.tsx',
+    tokens: [
+      'safeMessage?: string',
+      'refreshNeeded?: boolean',
+      'actionExecuted: true',
+      'actionExecuted: false',
+      'messageApi.success(feedback.message)',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+      'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
+      'toReadableEnterpriseInterviewActionError(error.message)',
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -1184,6 +1234,10 @@ for (const contract of actionSessionUxSmokeContracts) {
 }
 
 for (const contract of dataScopeAuditUxPackContracts) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of actionResultConsumptionGuardContracts) {
   requireTokensInContent(contract);
 }
 
