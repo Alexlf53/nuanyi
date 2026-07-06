@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 14:44 CST
+更新日期：2026-07-06 15:10 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,82 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | RBAC permission source smoke matrix |
-| 当前任务 | ADMIN-RBAC-PERMISSION-SOURCE-SMOKE-MATRIX-01 |
-| 任务状态 | source guard 已提交 `28739be`，文档待提交 |
-| 当前风险 | 真实 permission source 尚未接完；页面不得直接消费 diagnostics/permissions/roles/dataScope/gapMatrix，也不得宣称生产 RBAC 已完成；settings logs/configs/risk 仍是骨架/占位 |
+| 当前主线 | RBAC production readiness pack |
+| 当前任务 | ADMIN-RBAC-PRODUCTION-READINESS-PACK-01 |
+| 任务状态 | source guard 已提交 `19ce1b5`，文档待提交 |
+| 当前风险 | 正式 RBAC/policy source/data scope 尚未接完；页面不得直接消费 dataScope/reviewerScope/availableActions/policySource/diagnostics，也不得宣称 settings logs/configs/risk 已具备生产能力 |
+
+## ADMIN-RBAC-PRODUCTION-READINESS-PACK-01
+
+任务：平台端 RBAC production readiness 整包 guard 与验收矩阵文档化。本轮只改 `apps/admin-web` source/typecheck guard 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不造页面、不改变 runtime UI、路由或 adapter 请求。
+
+RBAC readiness 数字口径：
+
+1. runtime 已接：三审核页、残疾证材料受控入口、线索池分配/跟进/完单。
+2. 本包重点 guard 覆盖 5 个路由：`/audit/disability-certifications`、`/leads`、`/settings/logs`、`/settings/configs`、`/risk`。
+3. 页面壳/占位仍为 3 个：`/settings/logs`、`/settings/configs`、`/risk`，不得当作生产审计日志、生产配置中心或风控闭环。
+4. 正式 RBAC/data scope 接入前，页面只消费 adapter/facade/view model 后的 `canXxx/disabledReason/safeMessage` 或等价稳定结果。
+
+本包盘点与边界：
+
+1. 审核中心 / 残疾证审核
+   - `/audit/disability-certifications` 继续只消费 review action state 与安全中文错误。
+   - 未来 `dataScope/reviewerScope/availableActions` 只能在 adapter/facade/view model 收口，页面 TSX 不直接读。
+2. 线索池
+   - `/leads` 继续只消费 action result、action matrix、刷新结果与安全中文错误。
+   - 未来 `dataScope/availableActions/policySource/preflight` 只能在 adapter/facade/view model 收口，页面不据此控按钮或列表。
+3. settings / risk
+   - `/settings/logs` 仍是展示骨架，不承载真实审计查询或业务判断。
+   - `/settings/configs` 仍是 P0 配置骨架，不代表生产配置中心。
+   - `/risk` 仍是结构和筛选入口，不代表真实风控复核或风控闭环。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-rbac-production-readiness-pack.typecheck.ts`
+   - 新增 production readiness pack guard，覆盖残疾证审核、线索池、settings logs/configs、risk。
+   - 禁止目标页面 TSX 直接消费 `dataScope/reviewerScope/availableActions/permissions/roles/runtimeEnforced/productionReady/policySource/diagnostics`。
+   - 要求残疾证审核和线索池继续通过 adapter/facade/view model 的 action state、action result、safe message helper 表达页面结果。
+   - 固化 settings logs/configs/risk 不得展示或暗示“生产 RBAC/审计日志/风控闭环已完成”。
+2. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部切换为本轮 production readiness pack 当前事实，写清 RBAC readiness 数字口径和剩余硬缺口。
+3. `docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要改成本轮当前状态，并记录验证、服务和风险。
+
+行为保持点：
+
+1. 不新增权限码、DTO、状态或 shared-kernel 契约。
+2. 不接真实 policy source、permission source、data scope 或 session permissions。
+3. 不改变审核中心、线索池、settings、risk 的 UI、路由、adapter 请求、按钮可见/可用或错误文案。
+4. 未来 API 返回 `policySource/preflight/dataScope` 字段时，只能在 adapter/facade/view model 收口，页面只消费 `canXxx/disabledReason/safeMessage`。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source/typecheck guard 与文档，不改页面运行时代码、路由、样式、adapter 请求或构建配置。
+2. 无需重启服务；验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. 正式 RBAC/policy source/permission source/data scope/session 字段仍待 API/session/公共底座。
+2. `/settings/logs`、`/settings/configs`、`/risk` 仍是骨架/占位或 readiness，不能当生产能力验收。
+3. `/leads` 写动作仍不能被表述为投递/面试模块完整闭环；真实审计日志生产闭环仍待后续。
+
+Git 状态：source guard 已提交 `19ce1b5`，文档待提交，不 push。
 
 ## ADMIN-RBAC-PERMISSION-SOURCE-SMOKE-MATRIX-01
 
