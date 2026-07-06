@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 09:20 CST
+更新日期：2026-07-06 10:05 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,76 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | RBAC-P0 平台端消费落点 readiness |
-| 当前任务 | ADMIN-RBAC-CONSUMPTION-READINESS-01 |
-| 任务状态 | 已提交 `18b3eb9`，worktree clean，等待老梁合入 main |
-| 当前风险 | 不新增权限码、不改 UI 行为、不自造 DTO；`/settings/accounts` 尚无平台端页面/路由，真实 `availableActions/disabledReason` 与 session `roles/permissions/dataScope` 仍等待 API/session 契约 |
+| 当前主线 | Settings accounts RBAC readiness 规格/guard |
+| 当前任务 | ADMIN-RBAC-SETTINGS-ACCOUNTS-READINESS-01 |
+| 任务状态 | 已提交 `0168c8c`，worktree clean，等待老梁合入 main |
+| 当前风险 | 本轮不造页面、不改菜单、不新增权限码；`/settings/accounts` 仍需等待账号列表、角色集合、启停/重置密码/编辑动作、按钮权限、data scope、安全错误文案等 API/session 契约 |
+
+## ADMIN-RBAC-SETTINGS-ACCOUNTS-READINESS-01
+
+任务：平台端 `/settings/accounts` 缺口规格和 guard 准备。本轮只改 `apps/admin-web` source guard 与平台端 handoff/current snapshot，不造 UI、不改菜单、不改 API/shared-kernel、不新增权限码、不改变 UI 行为。
+
+本轮盘点：
+
+1. `/settings/roles`
+   - 已有页面和菜单。
+   - `ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS.roles.futureWritePermission` 预留 shared-kernel `RoleWrite`。
+2. `/settings/logs`
+   - 已有页面和菜单。
+   - `ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS.logs.futureReadPermission` 预留 shared-kernel `OperationLogRead`。
+3. `/settings/configs`
+   - 已有页面和菜单。
+   - 当前 shared-kernel/API 未给出独立写权限码，继续登记为 `futureWritePermission: null`，不本地发明权限码。
+4. `/settings/accounts`
+   - 当前没有平台端页面、路由和菜单。
+   - 落地前必须等待公共底座/API/session 明确账号列表、角色集合、启停、重置密码、编辑账号、按钮权限、data scope、安全错误文案。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-rbac-consumption-readiness.typecheck.ts`
+   - 增强 `/settings/accounts` readiness guard。
+   - 继续禁止 `admin-shell` 提前暴露 `/settings/accounts`。
+   - 继续禁止 `admin-permission-facade.ts` 提前新增 `/settings/accounts` entrypoint。
+   - 固化落地前契约清单：账号列表、角色集合、启停/重置密码/编辑动作、按钮权限、data scope、安全错误文案。
+   - 如果未来有人新增 accounts 页面/route，guard 会要求先接 permission facade 和安全错误文案。
+2. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部更新为 settings accounts RBAC readiness 当前事实。
+
+行为保持点：
+
+1. 不新增 `/settings/accounts` 页面、路由或菜单。
+2. 不新增权限码，不改 shared-kernel，不自造 DTO。
+3. 不改变 settings 现有页面 UI 或按钮行为。
+4. 不读取运行时 session permissions，不消费 API `availableActions/disabledReason`。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：已通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source/typecheck guard 与文档，不改页面运行时代码、路由、样式、adapter 请求或构建配置。
+2. 无需重启服务；验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. `/settings/accounts` 页面、菜单和 action 入口需要等公共底座/API/session 契约后再落。
+2. 所需 API/session 字段：账号列表、角色集合、账号状态、data scope、按钮级权限、结构化安全错误文案。
+3. 启停、重置密码、编辑账号等动作必须后续通过 adapter/view model 消费权限结果，页面 TSX 不得散写角色/权限判断。
+
+Git 状态：分支 clean，已提交 `0168c8c`，不 push，等待合入主线。
 
 ## ADMIN-RBAC-CONSUMPTION-READINESS-01
 

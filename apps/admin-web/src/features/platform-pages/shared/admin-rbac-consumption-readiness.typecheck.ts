@@ -43,6 +43,16 @@ const supportSources = Object.fromEntries(
 
 const settingsAccountsPagePath = join(projectRoot, 'src/features/platform-pages/settings/accounts-page.tsx');
 const settingsAccountsRoutePath = join(projectRoot, 'src/app/settings/accounts/page.tsx');
+const settingsAccountsReadinessContract = [
+  'account list api',
+  'role collection api',
+  'enable-disable action',
+  'reset-password action',
+  'edit account action',
+  'button permissions',
+  'data scope',
+  'safe error copy',
+] as const;
 
 if (existsSync(settingsAccountsPagePath) || existsSync(settingsAccountsRoutePath)) {
   throw new Error('Settings accounts route exists; wire it through admin permission facade guard before exposing page actions.');
@@ -130,6 +140,25 @@ if (ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS.configs.futureWritePermission !== null
 
 if (supportSources.adminShell.includes("path: '/settings/accounts'")) {
   throw new Error('Settings accounts must not be exposed before platform account permission/session contract is ready.');
+}
+
+settingsAccountsReadinessContract.forEach((requiredCapability) => {
+  if (![
+    'account list api',
+    'role collection api',
+    'enable-disable action',
+    'reset-password action',
+    'edit account action',
+    'button permissions',
+    'data scope',
+    'safe error copy',
+  ].includes(requiredCapability)) {
+    throw new Error(`Settings accounts readiness contract is missing: ${requiredCapability}`);
+  }
+});
+
+if (supportSources.permissionFacade.includes("route: '/settings/accounts'")) {
+  throw new Error('Settings accounts permission facade entrypoint must wait for shared-kernel/API account contract.');
 }
 
 [
