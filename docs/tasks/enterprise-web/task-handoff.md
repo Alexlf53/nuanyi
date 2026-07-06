@@ -13,9 +13,47 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 RBAC 安全错误文案边界 / source guard |
-| 当前任务 | `ENTERPRISE-RBAC-SAFE-ERROR-BOUNDARY-01` |
-| 任务状态 | 已完成；复查 jobs/applications/interviews/settings 失败态和 toast 文案，补 safe error source guard，等待老梁验收 |
+| 当前主线 | 企业端 RBAC runtime gap 工程词文案 guard |
+| 当前任务 | `ENTERPRISE-RBAC-RUNTIME-GAP-COPY-GUARD-01` |
+| 任务状态 | 已完成；复查 jobs/applications/interviews/settings 无权限/失败/空态工程词边界，补 source guard，等待老梁验收 |
+
+## 2026-07-06 企业端 RBAC runtime gap 工程词文案 guard
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `test/enterprise-rbac-runtime-gap-copy-guard-20260706` 上完成 `ENTERPRISE-RBAC-RUNTIME-GAP-COPY-GUARD-01`。只改 `apps/enterprise-web/scripts`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+任务 1：无权限 / 失败 / 空态文案复查：
+
+1. `/jobs`、`/applications`、`/interviews`、`/settings/accounts`、`/settings/roles` 页面继续禁止展示 `diagnostics`、`runtimeEnforced`、`productionReady`、`gapMatrix` 等 runtime gap 工程词。
+2. 页面继续禁止展示 `permissionCode`、`role`、`session`、`raw backend/statusCode/internal` 等权限/后端诊断字段。
+3. 本轮未发现业务页面已有上述工程词用户可见泄漏。
+
+任务 2：source guard 补强：
+
+1. `verify-disability-rbac-readiness-cr.mjs` 扩展 `forbiddenUserFacingEngineeringTerms`，加入 `diagnostics`、`runtimeEnforced`、`productionReady`、`gapMatrix`。
+2. guard 的业务页面原始错误扫描同步覆盖 `diagnostics/runtimeEnforced/productionReady/gapMatrix`，继续禁止页面直接判断 401/403/statusCode。
+3. 继续禁止页面散写 `session.permissions`、`permissions.includes`、`EnterprisePermissionCode.*`；错误提示继续经 adapter/facade/helper 安全文案。
+
+任务 3：readiness seam 文档：
+
+1. 企业端正式 RBAC 只替换 facade 输入和 adapter view model，不在页面推导权限。
+2. 当前不新增权限码，不接真实 session permissions，不改变按钮可见/可用结果。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，包含 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改企业端 source guard 和文档，未改运行时代码、路由、样式、adapter、构建配置或代理配置。
+2. 按 handoff 协议判断无需重启 3102；当前分支没有新的页面运行态需要探活。
+
+风险和下一步：
+
+1. 本轮不新增权限码、不接真实 session permissions、不改 shared-kernel、不改变 UI/业务行为。
+2. 正式 RBAC-P0 接入仍等待 API/session 提供可信 `permissions`、`dataScope`、动作级 `availableActions/disabledReason` 和认证/公司上下文。
 
 ## 2026-07-06 企业端 RBAC 安全错误文案边界 / source guard
 
