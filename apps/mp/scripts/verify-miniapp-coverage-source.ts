@@ -56,6 +56,8 @@ assert.match(guardSource, /401[\s\S]*403[\s\S]*MP_REQUEST_UNAUTHENTICATED_ERROR_
 assert.match(guardSource, /miniapp pages and components must not consume RBAC roles, permission codes, menu permissions, or button permissions/, 'guards must keep RBAC and permission consumption out of miniapp pages');
 assert.match(guardSource, /resume, application, interview, disability certification, and request error visible copy must stay candidate-facing/, 'guards must keep auth error user copy coverage across miniapp candidate flows');
 assert.match(guardSource, /future real session provider swaps must not add login, header, or session provider details to pages and components/, 'guards must keep future session provider swaps inside provider and adapter seams');
+assert.match(guardSource, /real login provider contract preflight must keep login, header, and session details out of pages and components/, 'guards must keep real login provider contract details out of pages and components');
+assert.match(guardSource, /request seam must not become the real login provider or expose login contract details/, 'guards must keep request seam from owning real login provider contract details');
 assert.match(guardSource, /miniapp pages and components must not consume RBAC diagnostics, runtime gap matrix, data scope, roles, or permission codes/, 'guards must keep RBAC runtime diagnostics out of miniapp pages and components');
 assert.match(guardSource, /business adapters and mappers must not own real login provider secrets or temporary session constants/, 'guards must keep real login provider secrets out of business adapters and mappers');
 
