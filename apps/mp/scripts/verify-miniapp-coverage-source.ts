@@ -67,6 +67,9 @@ assert.match(guardSource, /application and interview pages\/components must not 
 assert.match(guardSource, /application create success must only come from the API create result before adding a local record/, 'guards must keep application create success tied to API result consumption');
 assert.match(guardSource, /interview action success copy must only be returned from the API action branch/, 'guards must keep interview action success copy tied to API action results');
 assert.match(guardSource, /detail page must only present action success toast and refresh success notice for API action results/, 'guards must prevent interview fallback branches from presenting action success');
+assert.match(guardSource, /records page must refresh application and interview data on show after actions/, 'guards must keep application and interview action refresh on records page show');
+assert.match(guardSource, /application detail refresh must separate API success notice from safe fallback error copy/, 'guards must keep application detail refresh success and fallback copy separated');
+assert.match(guardSource, /interview adapter must read fresh detail after a successful action result/, 'guards must keep interview action success followed by a fresh detail read');
 assert.match(guardSource, /miniapp runtime source must not claim fixture, fallback, dev seams, or partial action slices as complete production capabilities/, 'guards must prevent MVP module status from overstating fixture, fallback, dev seams, or partial action slices');
 assert.match(guardSource, /miniapp MVP runtime source must not consume platform lead pool or enterprise scoped RBAC fields/, 'guards must keep MVP miniapp modules out of platform lead pool and enterprise scoped RBAC fields');
 
