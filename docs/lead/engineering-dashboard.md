@@ -244,6 +244,15 @@
 5. 合入前和合入后均复跑通过：API 目标 contract 与 `@nuanyi/api test/typecheck/lint/build`，平台端 `@nuanyi/admin-web typecheck/lint/build`，企业端 `@nuanyi/enterprise-web typecheck/lint/build`，小程序全量 `verify-miniapp-*` 与 `@nuanyi/mp lint/typecheck/build/build:mp-weixin`，以及 `git diff --check`。小程序仍有既有 Sass legacy JS API warning，未阻断；主仓预览目录 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 10:59:31 CST`。
 6. 当前主仓 `main...origin/main [ahead 49]`，未 push。残疾人认证 MVP 真实链路已收口；RBAC 仍不是全量生产完成，硬缺口为真实 session/permission source、真实 data scope query enforcement、admin reviewer data scope、真实 OSS/upload token/material session。
 
+2026-07-06 RBAC-P0 第五批 admin read candidate / action view model / real login provider readiness 已合入本地 `main`：
+
+1. API：`cacb365 merge: api rbac admin runtime read enforcement candidates`。admin 残疾证 read family 进入 `candidate`，但仍不标 `runtimeEnforced=true`；material open route family 继续以 blocked/degraded count 表达，diagnostics 只输出 stage/readiness 汇总。
+2. 平台端：`8d3bad6 merge: admin rbac action view model guards`。已锁住审核中心、线索池、settings 动作按钮未来 RBAC 字段只能在 adapter/view model/facade 消费，不进页面 TSX，不根据 diagnostics/gapMatrix 控制按钮。
+3. 企业端：`219a333 merge: enterprise rbac action view model guards`。已锁住 jobs/applications/interviews/settings 动作 view model 输入边界；未来 `availableActions/disabledReason/permissions/dataScope` 只替换 adapter/facade 输入，不在页面推导权限。
+4. 小程序：`88fe7fa merge: mp real login provider readiness guards`。已锁住真实微信登录细节只能进入 `miniapp-session` provider 或 adapter seam；页面/组件/业务 mapper 不持有 `code/sessionKey/openId/unionId` 等登录态细节。
+5. 合入前和合入后均复跑通过：API 目标 contract 与 `@nuanyi/api test/typecheck/lint/build`，平台端 `@nuanyi/admin-web typecheck/lint/build`，企业端 `@nuanyi/enterprise-web typecheck/lint/build`，小程序全量 `verify-miniapp-*` 与 `@nuanyi/mp lint/typecheck/build/build:mp-weixin`，以及 `git diff --check`。小程序仍有既有 Sass legacy JS API warning，未阻断；主仓预览目录 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 11:13:03 CST`。
+6. 当前主仓 `main...origin/main [ahead 9]`，未 push。残疾人认证 MVP 真实链路已收口；RBAC 仍不是全量生产完成，硬缺口为真实 session/permission source、真实 data scope query enforcement、admin reviewer data scope、真实 OSS/upload token/material session。
+
 ## 6. 当前风险
 
 | 风险 | 等级 | 处理方式 |
