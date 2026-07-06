@@ -1,6 +1,6 @@
-# Marketing Web Demo 交接
+# 官网 Demo 交接
 
-更新日期：2026-07-02
+更新日期：2026-07-06
 
 ## 1. 任务边界
 
@@ -10,17 +10,20 @@
 
 组长称呼：老梁。
 
-官网 demo 负责：
+官网负责：
 
-1. 杭州暖益科技有限公司官网 demo。
-2. 企业端 / 平台端 / 小程序入口聚合展示。
-3. 官网联系表单 demo 交互与前端成功态。
+1. 展示杭州暖益科技有限公司的基础品牌信息。
+2. 用一页官网说明暖益服务残障就业与包容招聘。
+3. 提供三端快捷入口：小程序、企业端、平台端。
+4. 给老板演示一版可访问、可滚动、视觉完整的官网 demo。
 
 不负责：
 
-1. 修改 `apps/enterprise-web`、`apps/admin-web`、`apps/api`、`apps/mp` 的业务逻辑。
-2. 恢复旧业务 mock 数据。
-3. 承诺真实客服、真实二维码或真实 API 提交。
+1. 不修改 `apps/enterprise-web`、`apps/admin-web`、`apps/api`、`apps/mp` 业务代码。
+2. 不实现企业端、平台端、小程序的真实登录或鉴权。
+3. 不提交真实客服表单，不接 API。
+4. 不伪造真实微信小程序二维码。
+5. 不承诺外链视频、外链图片的生产可用性。
 
 ## 2. 当前状态
 
@@ -29,66 +32,145 @@
 | 会话来源 | 老梁委派官网 demo |
 | worktree | `/Users/hada6/.codex/worktrees/d75e/MVP` |
 | Git 分支 | `feat/marketing-web-demo` |
-| 当前 app | `apps/marketing-web` |
-| 当前目标 | 暖益官网老板演示版 |
+| 当前目录 | `apps/marketing-web` |
+| 当前切片 | 官网网页：企业信息展示 + 三端快捷登录入口 |
+| 当前 PR | 无 |
+| 开发端口 | `3008` |
+| 当前测试地址 | `http://127.0.0.1:3008/` |
+| 企业端入口 | `http://127.0.0.1:3002`，新窗口打开 |
+| 平台端入口 | `http://127.0.0.1:3003`，新窗口打开 |
+| 小程序入口 | 当前先锚定到官网 `#miniapp` 求职服务说明 |
 
-## 3. 实现摘要
+## 3. 已完成
 
-1. `apps/marketing-web` 为独立 React + Vite + TypeScript + Tailwind CSS 单页 demo，端口 `3008`。
-2. 页面主体实现集中在 `apps/marketing-web/src/App.tsx`。
-3. 当前版本沿用全屏视频 Hero 视觉范式，内容改为暖益业务：
-   - CloudFront MP4 背景，`autoPlay loop muted playsInline`。
-   - 顶部 max-w-7xl 导航、Logo、桌面 pill nav、移动 hamburger menu。
-   - 双栏说明文字、居中主标题、Framer Motion `ShinyText` 渐变扫光。
-   - CTA 使用 `lucide-react` ArrowRight，支持 hover 位移。
-4. 页面文案聚焦杭州暖益科技有限公司、残障就业、包容招聘、企业端/平台端/小程序三端协同。
-5. 案例区已拆成 4 个灵活就业小案例：居家客服外呼、在线接待与跟进、后台信息录入、纸质材料整理。
+1. 新增独立官网网页目录：`apps/marketing-web`。这里的 `apps/` 是 monorepo 目录命名，不代表官网是业务 App。
+2. 技术栈为 React + Vite + TypeScript + Tailwind CSS。
+3. 端口固定为 `3008`：
+   - `pnpm --filter @nuanyi/marketing-web dev`
+   - `pnpm --filter @nuanyi/marketing-web start`
+4. 官网为单页网页 demo，主要模块：
+   - 全屏视频 Hero。
+   - 顶部导航和移动端菜单。
+   - 暖益科技品牌露出。
+   - 三端业务说明：企业服务、平台服务、求职服务。
+   - 简化流程：企业发布岗位、平台审核上架、求职者小程序投递、客服跟进与代录、面试反馈沉淀。
+   - 案例区：残障用工匹配更精准，含 4 个图文小案例。
+   - 底部联系 CTA。
+5. 顶部“登录”已改为下拉入口：
+   - 小程序。
+   - 企业端。
+   - 平台端。
+6. 企业端、平台端登录入口使用新窗口打开：
+   - 企业端：`http://127.0.0.1:3002`
+   - 平台端：`http://127.0.0.1:3003`
+7. 下拉列表已去掉每项右侧箭头，并收紧多余空白。
+8. 页面文案已按用户反馈多轮精简，当前语气偏克制、直接，不做公益煽情。
 
-## 4. 验证要求
+## 4. 验证结果
 
-1. `pnpm install`
-2. `pnpm --filter @nuanyi/marketing-web test`
-3. `pnpm --filter @nuanyi/marketing-web lint`
-4. `pnpm --filter @nuanyi/marketing-web typecheck`
-5. `pnpm --filter @nuanyi/marketing-web build`
-6. 本地 `http://localhost:3008` HTTP 200 与浏览器验收
+当前可用验证命令：
 
-已完成结果：
+```bash
+pnpm --filter @nuanyi/marketing-web lint
+pnpm --filter @nuanyi/marketing-web typecheck
+pnpm --filter @nuanyi/marketing-web test
+pnpm --filter @nuanyi/marketing-web build
+curl -I http://127.0.0.1:3008/
+```
 
-1. `pnpm install` 成功。
-2. 2026-07-02 `pnpm --filter @nuanyi/marketing-web test` 通过。
-3. 2026-07-02 `pnpm --filter @nuanyi/marketing-web lint` 通过。
-4. 2026-07-02 `pnpm --filter @nuanyi/marketing-web typecheck` 通过。
-5. 2026-07-02 `pnpm --filter @nuanyi/marketing-web build` 通过。
-6. 2026-07-02 `curl -I http://127.0.0.1:3008/` 返回 `HTTP/1.1 200 OK`。
-7. 当前测试地址：`http://127.0.0.1:3008/`。
+最近一次已通过：
 
-## 5. 外部资料与素材
+1. `pnpm --filter @nuanyi/marketing-web lint`
+2. `pnpm --filter @nuanyi/marketing-web typecheck`
+3. `pnpm --filter @nuanyi/marketing-web test`
+4. `pnpm --filter @nuanyi/marketing-web build`
+5. `curl -I http://127.0.0.1:3008/` 返回 `HTTP/1.1 200 OK`
 
-1. 仓库内资料：
-   - `PRODUCT.md`
-   - `docs/prd/2026-06-25-暖益企业端MVP-PRD.md`
-   - `docs/prd/2026-06-25-暖益平台端MVP-PRD.md`
-   - `docs/prd/2026-06-25-暖益小程序端MVP-PRD.md`
-   用途：提炼官网上的业务闭环说明、三端协同表达与入口命名。
-2. 外链视频：
+测试覆盖：
+
+1. Hero 视频包含 `autoPlay`、`loop`、`muted`、`playsInline`。
+2. `ShinyText` 使用 Framer Motion，并包含指定蓝色和白色渐变色值。
+3. 导航包含官网主要区块和登录入口。
+4. 页面内容包含暖益品牌、三端说明、企业端/平台端本地地址、案例图和关键文案。
+
+## 5. 资料与素材
+
+仓库内参考资料：
+
+1. `AGENTS.md`：任务边界、分支/worktree、禁止批量删除、公共底座规则。
+2. `README.md`：monorepo 结构和本地开发入口。
+3. `PRODUCT.md`：暖益产品语气，可信、清晰、克制；不把残疾人用户当作被帮助对象。
+4. `docs/prd/2026-06-25-暖益企业端MVP-PRD.md`：企业端岗位、投递、面试、平台代录等口径。
+5. `docs/prd/2026-06-25-暖益平台端MVP-PRD.md`：平台审核、客服跟进、代录留痕等口径。
+6. `docs/prd/2026-06-25-暖益小程序端MVP-PRD.md`：求职者小程序、投递进度、消息和无障碍口径。
+7. `docs/lead/engineering-dashboard.md`：多会话协作边界。
+8. `docs/lead/web-admin-ui-quality-gate.md`：企业端/平台端后台质量门禁，仅作为入口命名和边界参考；官网不是后台页面。
+
+缺失说明：
+
+1. 用户最初要求读取的 `docs/lead/handoff-protocol.md` 当前仓库不存在。
+2. 本次官网 handoff 参照现有 `docs/tasks/*/task-handoff.md` 结构补齐。
+
+外链素材：
+
+1. Hero 视频：
    - `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260328_105406_16f4600d-7a92-4292-b96e-b19156c7830a.mp4`
-   用途：暖益官网 hero 全屏背景；未下载进仓库。
-3. 外链图片：
-   - 来源页面：`https://www.55yisheng.com/product/disabled/service#lhjy`
+   - 用途：官网首屏背景视频。
+   - 未下载进仓库。
+2. 案例图片来源页：
+   - `https://www.55yisheng.com/product/disabled/service#lhjy`
+3. 案例图片：
    - `https://kcdn.yishengdaojia.cn/20220902_service-jy-1.png`
    - `https://kcdn.yishengdaojia.cn/20220902_service-jy-2.png`
    - `https://kcdn.yishengdaojia.cn/20220902_service-jy-3.png`
    - `https://kcdn.yishengdaojia.cn/20220902_service-jy-4.png`
-   用途：灵活就业案例区图片演示；未下载进仓库。
-4. 公开信息引用策略：
-   - 页面文案采用“公开材料持续强调残疾人就业服务、按比例就业与数字化服务能力建设”的概括性表达，不在当前 demo 页面直接写未经逐条核验的统计数字。
-   - 若后续要落具体数据，建议优先补充中国残联、国务院新闻办或政府公开统计页面的可复核链接后再上页面。
-5. 若外链视频不可访问：
-   - 已内置 CSS 玻璃球 fallback，不会黑屏或出现空白 hero。
+   - 用途：官网案例区演示。
+   - 未下载进仓库。
 
-## 6. 风险与备注
+## 6. 公共底座影响
 
-1. 当前视频使用用户指定外链，只作 demo 展示；若后续要生产化，需要确认授权、稳定性与备案策略。
-2. 字体使用 Inter 系统/浏览器 fallback，未额外下载字体文件。
-3. 本版本仅做暖益官网视觉 demo，与暖益三端业务应用解耦。
+本官网切片没有修改公共底座。
+
+未触碰：
+
+1. `packages/shared-kernel`
+2. `apps/api`
+3. `apps/enterprise-web`
+4. `apps/admin-web`
+5. `apps/mp`
+
+说明：
+
+1. 官网文案里出现的“审核、投递、跟进、代录”等词只作产品介绍。
+2. 官网没有新增或修改业务状态机、权限码、DTO、接口契约、日志规则。
+3. 如果后续把官网登录入口接真实 SSO 或统一账号体系，必须重新走公共底座判断。
+
+## 7. 风险与阻塞
+
+| 风险 | 当前判断 | 处理方式 |
+| --- | --- | --- |
+| 企业端/平台端地址是本地临时地址 | 中风险 | 当前按用户要求配置为 `3002`、`3003`；生产前改为正式域名或环境变量。 |
+| 小程序入口不是二维码 | 已知限制 | 当前只锚定到官网求职服务说明；真实小程序码上线前不要伪造。 |
+| 外链视频和图片稳定性 | 中风险 | 当前只用于老板 demo；生产化前需替换为可控 CDN 或自有素材。 |
+| 官网仍保留 demo 邮箱 | 低风险 | `mailto:hello@nuanyi.example` 仅占位；生产前替换真实客服邮箱。 |
+| 登录下拉可访问性 | 中风险 | 当前可点击展开，但未做键盘 Esc/点击外部关闭等完整菜单行为；生产化前补齐。 |
+
+## 8. 下一步建议
+
+1. 如果只给老板演示，保持当前版本，不继续扩功能。
+2. 如果要接真实三端入口，把 `loginLinks` 从 `apps/marketing-web/src/App.tsx` 中抽到配置或环境变量。
+3. 如果小程序已有真实二维码，新增小程序弹窗或二维码卡片；没有真实码前继续使用占位说明。
+4. 如果官网要公开上线，优先处理素材授权、正式域名、客服邮箱、备案和 SEO metadata。
+5. 如果继续优化体验，补桌面登录菜单的外部点击关闭和键盘可访问性。
+
+## 9. 接手必读
+
+1. `AGENTS.md`
+2. `README.md`
+3. `PRODUCT.md`
+4. `docs/tasks/marketing-web/task-handoff.md`
+5. `docs/prd/2026-06-25-暖益企业端MVP-PRD.md`
+6. `docs/prd/2026-06-25-暖益平台端MVP-PRD.md`
+7. `docs/prd/2026-06-25-暖益小程序端MVP-PRD.md`
+8. `apps/marketing-web/package.json`
+9. `apps/marketing-web/src/App.tsx`
