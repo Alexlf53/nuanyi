@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 10:05 CST
+更新日期：2026-07-06 10:14 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,71 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | Settings accounts RBAC readiness 规格/guard |
-| 当前任务 | ADMIN-RBAC-SETTINGS-ACCOUNTS-READINESS-01 |
-| 任务状态 | 已提交 `0168c8c`，worktree clean，等待老梁合入 main |
-| 当前风险 | 本轮不造页面、不改菜单、不新增权限码；`/settings/accounts` 仍需等待账号列表、角色集合、启停/重置密码/编辑动作、按钮权限、data scope、安全错误文案等 API/session 契约 |
+| 当前主线 | 审核中心动作按钮 RBAC readiness guard |
+| 当前任务 | ADMIN-RBAC-AUDIT-ACTIONS-READINESS-01 |
+| 任务状态 | 已完成 guard/docs，待验证与提交 |
+| 当前风险 | 后端真实 RBAC/data scope 未完成前，平台端只保留消费位和 source guard；不消费 `availableActions/disabledReason`、不伪造禁用、不新增权限码、不改 UI 行为 |
+
+## ADMIN-RBAC-AUDIT-ACTIONS-READINESS-01
+
+任务：平台端三审核页动作按钮 RBAC readiness guard。本轮只改 `apps/admin-web` source guard 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不造页面、不改变 UI 行为。
+
+本轮盘点：
+
+1. `/audit/company-onboarding`
+   - 列表和详情抽屉通过 `canApproveCompany` / `canRejectCompany` 维持通过/驳回可用性。
+   - policy 层继续通过 `canUseAuditReviewPermission(session)` 预留未来权限消费入口。
+2. `/audit/job-postings`
+   - 列表和详情抽屉通过 `canApproveJob` / `canRejectJob` 维持通过/驳回可用性。
+   - policy/adapter 层继续通过 `canUseAuditReviewPermission(session)` 预留未来权限消费入口。
+3. `/audit/disability-certifications`
+   - 列表和详情抽屉通过 `getDisabilityCertificationReviewActionState` 统一返回 `disabled/loading`。
+   - policy 层继续通过 `canUseAuditReviewPermission(session)` 预留未来权限消费入口。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-audit-rbac-smoke.typecheck.ts`
+   - 增强审核动作 source guard，锁住三审核页通过/驳回按钮必须走 action helper/policy。
+   - 禁止审核页 TSX 直接散写 `session.permissions`、`permissions.includes`、权限码、权限错误码或 raw backend error。
+   - 禁止审核页 TSX 在 API 契约落地前直接消费 `availableActions` / `disabledReason`；未来只能在 adapter/view model 层接入。
+2. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部更新为审核动作 RBAC readiness 当前事实，控制在 5 条以内。
+
+行为保持点：
+
+1. 不新增权限码，不改 shared-kernel，不改 API/session DTO。
+2. 不改变三审核页按钮可见/可用结果。
+3. 不改变审核状态机、查询参数、action payload 或错误文案。
+4. 后端真实 RBAC/data scope 未完成前，平台端只准备消费位和 guard，不伪造禁用态。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source/typecheck guard 与文档，不改页面运行时代码、路由、样式、adapter 请求或构建配置。
+2. 无需重启服务；验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. API/session 仍需提供审核动作的结构化权限结果、data scope 与安全中文错误文案。
+2. 后续若 API 回填 `availableActions` / `disabledReason`，只能在 adapter/view model 层消费，再传给现有 action helper/policy。
+3. 页面 TSX 继续禁止散写角色名、权限码、session permissions、raw backend error。
+
+Git 状态：本轮改动已验证，待提交，不 push。
 
 ## ADMIN-RBAC-SETTINGS-ACCOUNTS-READINESS-01
 

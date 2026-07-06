@@ -146,3 +146,65 @@ const guardedAuditSources = {
     }
   });
 });
+
+const auditActionEntrypoints = [
+  {
+    label: 'company onboarding audit actions',
+    pageSources: [sources.companyAuditPage, sources.companyAuditTable, sources.companyDetailDrawer],
+    policySource: sources.companyPolicy,
+    actionTokens: ['canApproveCompany(', 'canRejectCompany('],
+    policyTokens: ['canUseAuditReviewPermission(session)', 'status === AuditStatus.PlatformPending'],
+  },
+  {
+    label: 'job posting audit actions',
+    pageSources: [sources.jobAuditPage, sources.jobAuditTable],
+    policySource: sources.jobPolicy,
+    actionTokens: ['canApproveJob(', 'canRejectJob('],
+    policyTokens: ['canUseAuditReviewPermission(session)', 'status === AuditStatus.PlatformPending'],
+  },
+  {
+    label: 'disability certification audit actions',
+    pageSources: [sources.disabilityAuditPage],
+    policySource: sources.disabilityPolicy,
+    actionTokens: ['getDisabilityCertificationReviewActionState('],
+    policyTokens: ['canUseAuditReviewPermission(session)', 'isPendingDisabilityCertificationAuditStatus(certification.status)'],
+  },
+] as const;
+
+auditActionEntrypoints.forEach(({ label, pageSources: actionPageSources, policySource, actionTokens, policyTokens }) => {
+  actionTokens.forEach((token) => {
+    if (!actionPageSources.some((source) => source.includes(token))) {
+      throw new Error(`${label} must keep review button availability behind action helper: ${token}`);
+    }
+  });
+
+  policyTokens.forEach((token) => assertIncludes(`${label} policy`, policySource, token));
+});
+
+[
+  'availableActions',
+  'disabledReason',
+].forEach((futureApiField) => {
+  Object.entries(guardedAuditSources).forEach(([key, source]) => {
+    if (source.includes(futureApiField)) {
+      throw new Error(`${key} must consume future API RBAC fields through adapter/view model, not page TSX: ${futureApiField}`);
+    }
+  });
+});
+
+[
+  /session\.permissions/u,
+  /permissions\.includes/u,
+  /AUTH_PERMISSION_DENIED/u,
+  /raw\s*(Error|Message|Backend)/u,
+  /messageApi\.error\(error/u,
+  /messageApi\.error\(String\(/u,
+  /messageApi\.error\(error\?\.message/u,
+  /messageApi\.error\(raw/u,
+].forEach((forbiddenPattern) => {
+  Object.entries(guardedAuditSources).forEach(([key, source]) => {
+    if (forbiddenPattern.test(source)) {
+      throw new Error(`${key} must not expose permission/session/raw backend errors in audit action UI: ${forbiddenPattern}`);
+    }
+  });
+});
