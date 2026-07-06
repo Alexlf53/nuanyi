@@ -13,9 +13,54 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 RBAC runtime enforcement readiness pack |
-| 当前任务 | `ENTERPRISE-RBAC-RUNTIME-ENFORCEMENT-READINESS-PACK-03` |
-| 任务状态 | 已完成；当前分支补 runtime enforcement readiness source guard 和 handoff/current-snapshot 收口，不改 UI/API 契约，等待老梁验收 |
+| 当前主线 | 企业端面试模块 foundation pack |
+| 当前任务 | `ENTERPRISE-INTERVIEW-MODULE-FOUNDATION-PACK-01` |
+| 任务状态 | 已完成；当前分支补 `/interviews` 页面/详情/adapter seam 与 action result safe refresh source guard，并更新 handoff/current-snapshot，不改 UI/API 契约，等待老梁验收 |
+
+## 2026-07-06 企业端面试模块 foundation pack
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 独立分支 `feat/enterprise-interview-module-foundation-pack-20260706` 已完成 `ENTERPRISE-INTERVIEW-MODULE-FOUNDATION-PACK-01`。本轮只改企业端 source guard/docs，不改 API/shared-kernel/平台端/小程序，不新增权限码、DTO、状态、payload，不伪造面试生产闭环。
+
+公共底座判断：
+
+1. 面试状态、DTO、写事务、审计证据、真实 session/RBAC 仍以公共底座/API 契约为准；本轮不在企业端新增状态机或后端字段。
+2. `/interviews` 页面已有列表、筛选、汇总卡、日程、详情抽屉、状态历史、adapter/API/dev fixture seam 和 action helper；本轮补 guard/docs 证明页面不散落 mock、不直连 API。
+3. 改期、更完整结果记录、完整邀约表单仍是后续 API/session/写事务契约缺口；当前不得包装成面试完整生产闭环。
+
+任务 1：企业端面试模块页面/详情/adapter seam：
+
+1. PRD/字段清单口径：企业端面试列表关注职位、求职者、面试时间、面试方式、面试状态、地点/链接；详情关注面试轮次、联系人、联系电话、备注、状态历史。
+2. source guard 新增 `interviewModuleFoundationContracts`，锁住 `/interviews` 页面通过 `listInterviewRecords(...)`、`getInterviewDetail(...)`、`InterviewDetailSections`、`InterviewDetailStateShell`、`InterviewStatusPanel`、`InterviewTimelinePanel` 消费 adapter/view model。
+3. guard 锁住 API/dev fixture 边界仍在 `interview-api-client.ts`、`interview-policy.ts`、`interview-actions.ts` 等 adapter/facade/action helper 文件，不允许页面散落 mock 或直连 API。
+
+任务 2：面试动作 action result / safe refresh guard：
+
+1. 覆盖取消、转待面试、完成、通过、暂未通过、再次邀约；页面只消费 `executeEnterpriseInterviewAction(...)` 的 `actionExecuted/safeMessage/disabledReason/refreshNeeded/canXxx/auditEvidenceSummary` 等安全 view model。
+2. guard 锁住 `actionExecuted: true/false`、`messageApi.info/warning/success`、`await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)` 和 `toReadableEnterpriseInterviewActionError(...)`，确保失败、readiness、disabledReason 不会伪成功或假刷新。
+3. 改期和更细结果记录当前未作为页面动作落地；后续必须先稳定 API/shared-kernel 契约，再进入 adapter/facade/action helper，不在页面硬编码。
+
+任务 3：production truth + handoff：
+
+1. 企业端面试模块当前是页面/adapter/action helper/read-write seam 和 guard，不等于投递/面试完整生产闭环。
+2. `/settings/accounts`、`/settings/roles` 仍是业务骨架/readiness，不代表生产 RBAC 全量完成。
+3. 真实 session/RBAC、完整 data scope、audit-log、改期/完整结果记录仍是 blocker，后续只能进入 adapter/facade/action helper/view model。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，包含 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source guard/docs，不改运行时代码分支、路由、样式、adapter 请求、payload、构建配置或代理配置。
+2. 按 handoff 协议判断无需重启当前 worktree enterprise-web。
+
+风险和下一步：
+
+1. 面试改期、更完整结果记录、完整邀约表单、真实 session/RBAC、data scope/action scope 和 audit-log 仍需 API/shared-kernel 契约稳定后再接。
+2. 后续真实 API 字段落地时，只替换 adapter/facade/action helper/view model 输入；页面不得散写状态码、权限、后端原始错误或平台线索池推导。
 
 ## 2026-07-06 企业端 RBAC runtime enforcement readiness pack
 

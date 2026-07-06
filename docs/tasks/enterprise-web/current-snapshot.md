@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 RBAC runtime enforcement readiness pack |
-| 待集成提交 | `ENTERPRISE-RBAC-RUNTIME-ENFORCEMENT-READINESS-PACK-03` 当前分支提交待老梁合入 |
-| 服务门禁补充 | 本轮只改 source guard/docs，不改 UI runtime 分支；无需重启当前 worktree 服务 |
+| 当前主线 | 企业端面试模块 foundation pack |
+| 待集成提交 | `ENTERPRISE-INTERVIEW-MODULE-FOUNDATION-PACK-01` 当前分支提交待老梁合入 |
+| 服务门禁补充 | 本轮只改 source guard/docs，不改 UI runtime 分支、路由、adapter 请求或样式；无需重启当前 worktree 服务 |
 
 ## 2. 硬规则
 
@@ -42,6 +42,9 @@
 14. real consumption seam：未来审计证据只能由 adapter/facade/action helper 转成 `auditEvidenceSummary` 安全摘要；页面不得展示原始 `auditEvidence` 或把摘要当作生产审计完成态。
 15. real consumption smoke：jobs/applications/interviews 成功提示、失败提示和刷新继续由 helper/facade 安全字段驱动；失败不得伪造成 `actionExecuted`，不得触发假 refresh。
 16. runtime enforcement readiness：API 后续将 route family 推进 runtime enforced 时，企业端页面仍只消费 adapter/facade/action helper 安全 view model，不读取 `runtimeEnforced/productionReady` 或后端原始字段。
+17. interview module foundation：`/interviews` 已有列表、筛选、汇总卡、日程、详情抽屉、状态历史、adapter/API/dev fixture seam 和 action helper；本轮只补 guard/docs，不新增状态、DTO、权限码或页面 mock。
+18. 面试动作边界：取消、转待面试、完成、通过、暂未通过、再次邀约只能通过 `executeEnterpriseInterviewAction(...)` 返回的 `actionExecuted/safeMessage/disabledReason/refreshNeeded/canXxx/auditEvidenceSummary` 等安全 view model；失败不得 success，不得假刷新。
+19. 改期和更细结果记录当前仍是后续 API/session/写事务契约缺口；不得在页面硬编码新状态机、散落 mock、直连 API，或把面试模块描述成完整生产闭环。
 
 ## 4. 字段字典口径
 
@@ -72,6 +75,9 @@
 11. settings 口径：`/settings/accounts`、`/settings/roles` 仍是业务骨架/readiness，正常业务“权限/角色/数据范围”展示保留，不代表生产 RBAC 全量完成。
 12. 真相口径：企业端 `/applications`、`/interviews` 仍是切片、页面、adapter、read/write seam 和 guard，不声明完整投递/面试生产闭环，不展示或驱动平台线索池状态。
 13. 服务判断：本轮只改 source guard/docs，不改 UI runtime 分支、路由、状态机、payload、adapter 请求或构建配置；无需重启当前 worktree 服务。
+14. 面试模块 foundation：`/interviews` 页面/详情壳复用现有 adapter/facade seam；PRD 所列面试列表、详情、取消、完成、再次邀约等入口已有页面/动作消费位，但改期、完整邀约表单和更细结果记录仍是后续契约缺口。
+15. 面试 action guard：取消、待面试、完成、通过、暂未通过、再次邀约只在 action helper 消费真实 API result 并返回 `actionExecuted: true` 后 success + refresh；readiness、未启用、disabledReason 和安全错误只展示安全中文。
+16. 真相口径：企业端面试模块当前是页面/adapter/action helper/read-write seam 和 guard，不代表投递/面试完整生产闭环，也不代表生产 RBAC 全量完成。
 
 ## 7. 恢复阅读顺序
 
