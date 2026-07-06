@@ -29,10 +29,10 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | `ENTERPRISE-RBAC-DATA-SCOPE-PACK-01` 已合入本地 `main`；clean/idle，等待下一包派工。 |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | `ADMIN-RBAC-PRODUCTION-READINESS-PACK-01` 已合入本地 `main`；clean/idle，等待下一包派工。 |
-| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | `API-RBAC-PRODUCTION-SOURCE-PACK-01` 已合入本地 `main`；clean/idle，等待下一包派工。 |
-| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | `MP-WECHAT-MATERIAL-READINESS-PACK-01` 已合入本地 `main`；clean/idle，等待下一包派工。 |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | `ENTERPRISE-RBAC-DATASCOPE-AUDIT-UX-PACK-01` 已合入本地 `main`；clean/idle，等待下一包派工。 |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | `ADMIN-RBAC-AUDIT-DATASCOPE-CONSUMPTION-PACK-01` 已合入本地 `main`；clean/idle，等待下一包派工。 |
+| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | `API-RBAC-DATASCOPE-AUDIT-PACK-01` 已合入本地 `main`；clean/idle，等待下一包派工。 |
+| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | `MP-RBAC-SESSION-MATERIAL-AUDIT-PACK-01` 已合入本地 `main`；clean/idle，等待下一包派工。 |
 
 ## 3. 当前闭环状态
 
@@ -134,6 +134,15 @@
 | 小毛 | `ADMIN-RBAC-PRODUCTION-READINESS-PACK-01` | 已合入本地 `main`：平台 RBAC production readiness guard 与验收矩阵已落；等待下一包真实 action/data-scope facade smoke 派工。 |
 | 小蒋 | `ENTERPRISE-RBAC-DATA-SCOPE-PACK-01` | 已合入本地 `main`：企业端 data scope/action scope guard 与 action helper 矩阵已落；等待下一包真实 action result / session UX smoke 派工。 |
 | 小邓 | `MP-WECHAT-MATERIAL-READINESS-PACK-01` | 已合入本地 `main`：小程序微信登录/material provider readiness guard 已落；等待下一包真实 provider adapter seam 派工。 |
+
+2026-07-06 16:05 CST 最新合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小习 | `API-RBAC-DATASCOPE-AUDIT-PACK-01` | 已合入 `6e430a6`：health-safe diagnostics 已补 data scope enforcement preflight 与 audit-log preflight；`productionReady=false`，真实权限源、完整 data scope、foundation audit-log 仍为 blocker。 |
+| 小毛 | `ADMIN-RBAC-AUDIT-DATASCOPE-CONSUMPTION-PACK-01` | 已合入 `98869af`：平台审核中心、线索池、settings/logs/configs/risk 的 audit-log/dataScope 消费边界 guard 已落；只改 guard/docs，无 runtime UI 改动。 |
+| 小蒋 | `ENTERPRISE-RBAC-DATASCOPE-AUDIT-UX-PACK-01` | 已合入 `02e9300`：企业 jobs/applications/interviews/settings 的 data scope、audit-log readiness、session/no-permission UX smoke guard 已落；只改 guard/docs。 |
+| 小邓 | `MP-RBAC-SESSION-MATERIAL-AUDIT-PACK-01` | 已合入 `4f5332b`：小程序 candidate session、安全材料访问、RBAC 隔离与 audit-log 生产完成防误报 guard 已落；小程序预览目录已刷新。 |
 
 2026-07-06 13:34 CST 当前派工准备：
 
