@@ -63,11 +63,11 @@ function isVisibleRuntimeLiteral(value: string) {
     return false;
   }
 
-  if (/^[a-z][a-z0-9_-]*$/i.test(trimmed) && !/[A-Z]{2,}|mock|fallback|adapter|session|objectKey|storageRef|signedUrl|shared-kernel|diagnostics|runtimeEnforced|productionReady|permissionCode|dataScope|gapMatrix/.test(trimmed)) {
+  if (/^[a-z][a-z0-9_-]*$/i.test(trimmed) && !/[A-Z]{2,}|mock|fallback|adapter|session|sessionKey|openId|unionId|loginCode|authCode|jsCode|objectKey|storageRef|signedUrl|shared-kernel|diagnostics|runtimeEnforced|productionReady|permissionCode|dataScope|gapMatrix/.test(trimmed)) {
     return false;
   }
 
-  return /[\u4e00-\u9fa5]|RBAC|session|adapter|objectKey|storageRef|signedUrl|shared-kernel|mock|fallback|diagnostics|runtimeEnforced|productionReady|permissionCode|dataScope|gapMatrix/i.test(trimmed);
+  return /[\u4e00-\u9fa5]|RBAC|session|sessionKey|openId|unionId|loginCode|authCode|jsCode|adapter|objectKey|storageRef|signedUrl|shared-kernel|mock|fallback|diagnostics|runtimeEnforced|productionReady|permissionCode|dataScope|gapMatrix/i.test(trimmed);
 }
 
 function collectVisibleRuntimeText(source: string) {
@@ -210,8 +210,8 @@ assert.doesNotMatch(
 );
 assert.doesNotMatch(
   userFacingRuntimeVisibleText,
-  /权限码|RBAC|session|header|token|userId|permissionCode|role|statusCode|raw backend|error stack|diagnostics|runtimeEnforced|productionReady|dataScope|gapMatrix|adapter|objectKey|storageRef|signedUrl|后台|审核人|内部字段|端内 mock|mock 状态|fallback|shared-kernel|API 契约|接口契约/i,
-  'user-facing miniapp visible copy must not expose permission, RBAC runtime gap, storage, adapter, contract, mock, or fallback wording',
+  /权限码|RBAC|session|sessionKey|openId|unionId|loginCode|authCode|jsCode|header|token|userId|permissionCode|role|statusCode|raw backend|error stack|diagnostics|runtimeEnforced|productionReady|dataScope|gapMatrix|adapter|objectKey|storageRef|signedUrl|后台|审核人|内部字段|端内 mock|mock 状态|fallback|shared-kernel|API 契约|接口契约/i,
+  'user-facing miniapp visible copy must not expose login, permission, RBAC runtime gap, storage, adapter, contract, mock, or fallback wording',
 );
 assert.doesNotMatch(pageComponentSource, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'miniapp UI must not expose platform lead pool states');
 assert.doesNotMatch(pageComponentSource, /no_show|爽约|已爽约/, 'miniapp UI must not expose no-show wording');
