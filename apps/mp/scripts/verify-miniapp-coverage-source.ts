@@ -50,12 +50,13 @@ assert.match(guardSource, /application check preparation actions must keep large
 assert.match(guardSource, /edit-view[\s\S]*ResumeEditSection/, 'guards must keep resume edit page-local helper checks');
 assert.match(guardSource, /真实消息 API 尚未接入/, 'guards must block user-facing message API engineering wording');
 assert.match(guardSource, /端内 mock/, 'guards must block user-facing mock wording');
-assert.match(guardSource, /权限码\|RBAC\|session\|header\|token\|userId\|permissionCode\|role\|statusCode\|raw backend\|error stack\|diagnostics\|runtimeEnforced\|productionReady\|dataScope\|gapMatrix/, 'guards must block user-facing permission, auth, and RBAC runtime gap wording');
+assert.match(guardSource, /权限码\|RBAC\|session\|sessionKey\|openId\|unionId\|loginCode\|authCode\|jsCode\|header\|token\|userId\|permissionCode\|role\|statusCode\|raw backend\|error stack\|diagnostics\|runtimeEnforced\|productionReady\|dataScope\|gapMatrix/, 'guards must block user-facing login, permission, auth, and RBAC runtime gap wording');
 assert.match(guardSource, /shared-kernel\|API 契约\|接口契约/, 'guards must block user-facing shared contract engineering wording');
 assert.match(guardSource, /401[\s\S]*403[\s\S]*MP_REQUEST_UNAUTHENTICATED_ERROR_TITLE[\s\S]*MP_REQUEST_FORBIDDEN_ERROR_TITLE/, 'guards must keep miniapp 401/403 responses mapped to safe candidate-facing copy');
 assert.match(guardSource, /miniapp pages and components must not consume RBAC roles, permission codes, menu permissions, or button permissions/, 'guards must keep RBAC and permission consumption out of miniapp pages');
 assert.match(guardSource, /resume, application, interview, disability certification, and request error visible copy must stay candidate-facing/, 'guards must keep auth error user copy coverage across miniapp candidate flows');
 assert.match(guardSource, /future real session provider swaps must not add login, header, or session provider details to pages and components/, 'guards must keep future session provider swaps inside provider and adapter seams');
 assert.match(guardSource, /miniapp pages and components must not consume RBAC diagnostics, runtime gap matrix, data scope, roles, or permission codes/, 'guards must keep RBAC runtime diagnostics out of miniapp pages and components');
+assert.match(guardSource, /business adapters and mappers must not own real login provider secrets or temporary session constants/, 'guards must keep real login provider secrets out of business adapters and mappers');
 
 console.info('miniapp guard coverage source verification passed');
