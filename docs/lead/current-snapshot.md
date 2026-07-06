@@ -17,7 +17,7 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前 `main...origin/main [ahead 9]`，未 push；最新提交为 `88fe7fa merge: mp real login provider readiness guards`。
+3. 当前 `main...origin/main [ahead 19]`，未 push；最新提交为 `016054c merge: api rbac admin read promotion preflight`。
 4. 残疾人认证 MVP 真实链路已收口并推送：
    - API：`2045176 merge: api disability certification closeout`，已补小程序 current/resubmit、`canResubmit/resubmitMessage`、材料受控访问 dev safe URL provider、upload preparation 与 dev upload endpoint。
    - 小程序：`0e4ad92 merge: mp disability certification real flow`，已接 upload preparation/dev upload seam、`canResubmit` mapper、安全材料摘要与受控材料查看 request。
@@ -49,6 +49,11 @@
    - 企业端第五批：`219a333 merge: enterprise rbac action view model guards`，包含 `8a6a710 test(enterprise-web): guard rbac action view model contract`。已锁住 jobs/applications/interviews/settings 动作 view model 输入边界，未来 `availableActions/disabledReason/permissions/dataScope` 只替换 adapter/facade 输入。
    - 小程序第五批：`88fe7fa merge: mp real login provider readiness guards`，包含 `aff0b29 test(mp): guard real login provider readiness`。已锁住真实微信登录细节只能进入 `miniapp-session` provider 或 adapter seam，页面/组件/业务 mapper 不持有 `code/sessionKey/openId/unionId` 等登录态细节。
    - 第五批合后验证已通过：API 目标 contract + `api test/typecheck/lint/build`；平台 `admin-web typecheck/lint/build`；企业 `enterprise-web typecheck/lint/build`；小程序全量 `verify-miniapp-*` + `mp lint/typecheck/build/build:mp-weixin`；最终 `git diff --check`。小程序构建仍有既有 Sass legacy JS API warning，未阻断；主仓 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 11:13:03 CST`。
+   - API 第六批：`016054c merge: api rbac admin read promotion preflight`，包含 `f2b8ca1 test(api): add admin read rbac promotion preflight`。已补 admin 残疾证 read family 从 candidate 升级前的 required/satisfied/blocker 证据汇总；仍不升 `runtimeEnforced=true`，`productionReady=false`。
+   - 平台端第六批：`b53e141 merge: admin rbac adapter view model preflight`，包含 `ef3fdb3 test(admin-web): guard rbac adapter view model preflight` 与 `ea31004 docs(admin-web): record rbac adapter view model preflight status`。已锁住平台端未来 `availableActions/disabledReason/dataScope` 只能在 adapter/view model/facade 层进入。
+   - 企业端第六批：`3c04025 merge: enterprise rbac adapter facade preflight`，包含 `af8843f test(enterprise-web): guard rbac adapter facade preflight`。已锁住企业端 adapter/mapper/facade 是未来权限字段入口，页面只消费整理后的 view model。
+   - 小程序第六批：`24b8d22 merge: mp real login provider contract preflight`，包含 `2e9a6c8 test(mp): guard real login provider preflight`。已补真实微信登录 provider contract preflight，页面/组件/业务 mapper 不持有真实登录契约字段。
+   - 第六批合后验证已通过：API 目标 contract + `api test/typecheck/lint/build`；平台 `admin-web typecheck/lint/build`；企业 `enterprise-web typecheck/lint/build`；小程序全量 `verify-miniapp-*` + `mp lint/typecheck/build/build:mp-weixin`；最终 `git diff --check`。小程序构建仍有既有 Sass legacy JS API warning，未阻断；主仓 `apps/mp/dist/build/mp-weixin` 生成时间已刷新到第六批。
 6. 2026-07-03 最新职位验收修复批次合入后已通过 shared-kernel/API/企业端/平台端/小程序的 typecheck/lint/build 关键验证；额外通过 `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`、小程序职位 API source/mapper guard 和 `git diff --check`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。主仓服务已刷新：API `http://127.0.0.1:3001` PID `81053`，`/api/v1/health` HTTP 200 且 `ok=true`；企业端 `http://127.0.0.1:3002` PID `81151`，`/company`、`/jobs`、`/jobs/new`、`/applications`、`/interviews` HTTP 200；平台端 `http://127.0.0.1:3003` PID `80484`，`/audit/job-postings`、`/audit/company-onboarding`、`/audit/disability-certifications`、`/leads`、`/settings/configs` HTTP 200。HTTP 纵向 smoke 通过：企业创建职位、提交审核、平台审核通过后，小程序列表出现同一职位且详情 `status=published`。
 7. 本地 `main` 已合入 2026-07-02 简历/投递/线索/面试主线切片：
    - API：面试状态机 foundation、面试动作接口、面试读接口。
@@ -122,10 +127,10 @@
 
 | 角色 | 线程 ID | cwd | 当前有效状态 |
 | --- | --- | --- | --- |
-| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-RBAC-ADMIN-RUNTIME-READ-ENFORCEMENT-CONTRACT-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
-| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-RBAC-ACTION-VIEW-MODEL-CONTRACT-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
-| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-RBAC-ACTION-VIEW-MODEL-CONSUMPTION-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
-| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-REAL-LOGIN-PROVIDER-READINESS-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
+| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-RBAC-ADMIN-READ-RUNTIME-PREFLIGHT-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
+| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-RBAC-ADAPTER-FACADE-PREFLIGHT-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
+| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-RBAC-ADAPTER-VIEW-MODEL-PREFLIGHT-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
+| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-REAL-LOGIN-PROVIDER-CONTRACT-PREFLIGHT-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
 
 旧错 cwd 线程只读，不跨目录写，不整分支合并。
 
@@ -151,10 +156,10 @@
 
 ## 6. 当前待回收 / 下一步
 
-1. 主仓 `main` 当前 ahead 9，未 push；本轮 RBAC-P0 第五批四端 admin read/action view model/real login provider readiness guard 已合入。
-2. 下一步继续 RBAC-P0 第六批，但前端三端仍不得抢先新增权限码、DTO 或生产权限判断。
-3. API 下一步优先推进 admin read candidate 的最小 runtime enforcement 预检或 reviewer data-scope contract，继续只输出安全摘要；仍不接外部真实登录/密钥。
-4. 平台/企业/小程序下一步只做稳定业务字段的 adapter/facade 消费预检、只读 guard、错误提示和页面边界，不扩公共契约；如需要运行时消费字段，必须等 API/session 契约明确后只在 adapter/facade 层接。
+1. 主仓 `main` 当前 ahead 19，未 push；本轮 RBAC-P0 第六批四端 admin read promotion preflight / adapter facade preflight / real login provider contract preflight 已合入。
+2. 下一步继续 RBAC-P0 第七批；API 需要开始把 blockers 往真实实现拆小刀，前端三端仍不得抢先新增权限码、DTO 或生产权限判断。
+3. API 下一步优先在不接外部密钥的前提下推进 reviewer data scope / scoped read query 的最小可测 contract 或 runtime seam；仍不接外部真实登录/密钥。
+4. 平台/企业/小程序下一步只做 adapter/facade 对稳定业务字段的消费预检或错误文案 guard，不扩公共契约；如需要运行时消费字段，必须等 API/session 契约明确后只在 adapter/facade 层接。
 5. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
 6. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
 

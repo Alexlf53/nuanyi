@@ -253,6 +253,15 @@
 5. 合入前和合入后均复跑通过：API 目标 contract 与 `@nuanyi/api test/typecheck/lint/build`，平台端 `@nuanyi/admin-web typecheck/lint/build`，企业端 `@nuanyi/enterprise-web typecheck/lint/build`，小程序全量 `verify-miniapp-*` 与 `@nuanyi/mp lint/typecheck/build/build:mp-weixin`，以及 `git diff --check`。小程序仍有既有 Sass legacy JS API warning，未阻断；主仓预览目录 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 11:13:03 CST`。
 6. 当前主仓 `main...origin/main [ahead 9]`，未 push。残疾人认证 MVP 真实链路已收口；RBAC 仍不是全量生产完成，硬缺口为真实 session/permission source、真实 data scope query enforcement、admin reviewer data scope、真实 OSS/upload token/material session。
 
+2026-07-06 RBAC-P0 第六批 admin read promotion preflight / adapter facade preflight 已合入本地 `main`：
+
+1. API：`016054c merge: api rbac admin read promotion preflight`。已补 admin 残疾证 read family 从 candidate 升级到 runtime enforced 前的 required/satisfied/blocker 证据汇总；当前 blockers 为 real session source、reviewer data scope、scoped read query，仍不升 `runtimeEnforced=true`。
+2. 平台端：`b53e141 merge: admin rbac adapter view model preflight`。已锁住审核中心、线索池、settings 未来 `availableActions/disabledReason/dataScope` 只能在 adapter/view model/facade 消费，不进页面 TSX。
+3. 企业端：`3c04025 merge: enterprise rbac adapter facade preflight`。已锁住 jobs/applications/interviews/settings 的 adapter/mapper/facade 是未来权限字段入口，页面只消费整理后的 view model。
+4. 小程序：`24b8d22 merge: mp real login provider contract preflight`。已补真实微信登录 provider contract preflight，`uni.login/wx.login/code/sessionKey/openId/unionId` 仍只能进入 `miniapp-session` provider 或 adapter seam。
+5. 合入前和合入后均复跑通过：API 目标 contract 与 `@nuanyi/api test/typecheck/lint/build`，平台端 `@nuanyi/admin-web typecheck/lint/build`，企业端 `@nuanyi/enterprise-web typecheck/lint/build`，小程序全量 `verify-miniapp-*` 与 `@nuanyi/mp lint/typecheck/build/build:mp-weixin`，以及 `git diff --check`。小程序仍有既有 Sass legacy JS API warning，未阻断。
+6. 当前主仓 `main...origin/main [ahead 19]`，未 push。RBAC 仍不是全量生产完成，下一批优先收真实 session/permission source、reviewer data scope、scoped read query、真实 OSS/upload token/material session。
+
 ## 6. 当前风险
 
 | 风险 | 等级 | 处理方式 |
