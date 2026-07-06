@@ -512,12 +512,16 @@ const scopedFieldFacadePreflightContracts = [
 const applicationInterviewTruthGateContracts = [
   {
     area: 'application action truthful execution boundary',
-    content: source.applicationsBoard + source.deliveryActions,
+    content: source.applicationsBoard + source.deliveryActions + source.deliveryApiClient + source.deliveryMapper,
     owner: 'applications-management-board.tsx / delivery-actions.ts',
     tokens: [
       'const feedback = await prepareEnterpriseDeliveryAction(record, actionType, sessionContext)',
       'if (feedback.ok) {\n        messageApi.success(feedback.message);',
       'if (feedback.actionExecuted) {',
+      'EnterpriseApplicationActionResultDto',
+      'requestEnterpriseDeliveryApi<EnterpriseApplicationActionResultDto>',
+      'fromEnterpriseApplicationActionResultDto(result)',
+      'toReadableEnterpriseDeliveryApiError',
       'deliveryActionPrepareOnlyMessageMap[actionType]',
       'deliveryActionRuntimeUnavailableMessageMap[actionType]',
       'actionExecuted: false',
@@ -526,12 +530,16 @@ const applicationInterviewTruthGateContracts = [
   },
   {
     area: 'interview action truthful execution boundary',
-    content: source.interviewsBoard + source.interviewActions,
+    content: source.interviewsBoard + source.interviewActions + source.interviewApiClient,
     owner: 'interviews-management-board.tsx / interview-actions.ts',
     tokens: [
       'const feedback = await executeEnterpriseInterviewAction(interview, action.key, sessionContext)',
       'if (!feedback.ok) {',
       'messageApi.success(feedback.message);',
+      'InterviewActionResultDto',
+      'ReinviteEnterpriseApplicationInterviewResultDto',
+      'requestEnterpriseInterviewApi<InterviewActionResultDto>',
+      'toReadableEnterpriseInterviewActionError',
       'interviewActionPrepareOnlyMessageMap[actionKey]',
       'interviewActionRuntimeUnavailableMessageMap[actionKey]',
       'actionExecuted: false',
@@ -548,6 +556,62 @@ const applicationInterviewTruthGateContracts = [
       'pending_confirmation',
       'pending_interview',
       'not_passed',
+    ],
+  },
+];
+
+const writeActionConsumptionBoundaryContracts = [
+  {
+    area: 'application write action helper ownership',
+    content: source.deliveryActions,
+    owner: 'delivery-actions.ts',
+    tokens: [
+      'getDeliveryActionExecutionReadiness',
+      'getDeliveryApiSource() !== \'api\'',
+      'process.env.NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED !== \'true\'',
+      'ensureEnterpriseDeliverySessionContext(sessionContext)',
+      'buildDeliveryActionRequest(delivery.deliveryId, actionType)',
+      'actionExecuted: true',
+      'actionExecuted: false',
+    ],
+  },
+  {
+    area: 'interview write action helper ownership',
+    content: source.interviewActions,
+    owner: 'interview-actions.ts',
+    tokens: [
+      'getInterviewActionExecutionReadiness',
+      'getInterviewReadSource() !== \'api\'',
+      'process.env.NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED !== \'true\'',
+      'ensureEnterpriseInterviewSessionContext(sessionContext)',
+      'buildInterviewActionRequest(interview.interviewId, actionKey)',
+      'resolveInterviewActionResult(result)',
+      'actionExecuted: true',
+      'actionExecuted: false',
+    ],
+  },
+  {
+    area: 'application page consumes helper result only',
+    content: source.applicationsBoard,
+    owner: 'applications-management-board.tsx',
+    tokens: [
+      'prepareEnterpriseDeliveryAction(record, actionType, sessionContext)',
+      'messageApi.success(feedback.message)',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+      'if (feedback.actionExecuted) {',
+    ],
+  },
+  {
+    area: 'interview page consumes helper result only',
+    content: source.interviewsBoard,
+    owner: 'interviews-management-board.tsx',
+    tokens: [
+      'executeEnterpriseInterviewAction(interview, action.key, sessionContext)',
+      'messageApi.success(feedback.message)',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+      'refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
     ],
   },
 ];
@@ -706,6 +770,10 @@ for (const contract of scopedFieldFacadePreflightContracts) {
 }
 
 for (const contract of applicationInterviewTruthGateContracts) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of writeActionConsumptionBoundaryContracts) {
   requireTokensInContent(contract);
 }
 
