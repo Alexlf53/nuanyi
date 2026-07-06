@@ -11,6 +11,7 @@ export interface ProductionPolicySourceDiagnostic {
   source: ProductionPolicySourceName;
   contractEvidence: boolean;
   managedConfigEvidence: boolean;
+  externalBackendEvidence: boolean;
   productionReady: false;
   exposesPermissionCodes: false;
   exposesRoleMappings: false;
@@ -20,6 +21,22 @@ export interface ProductionPolicySourceDiagnostic {
 export interface ProductionPolicySourcePort {
   getDiagnostic(): ProductionPolicySourceDiagnostic;
   requireConfigured(): void;
+}
+
+export interface ProductionPolicyPromotionGuardResult {
+  canPromote: false;
+  requiredEvidenceCounts: {
+    managedPolicyConfig: number;
+    externalPermissionBackend: number;
+  };
+  satisfiedEvidenceCounts: {
+    managedPolicyConfig: number;
+    externalPermissionBackend: number;
+  };
+  blockerCounts: {
+    realPermissionBackend: number;
+  };
+  reason: string;
 }
 
 export class UnconfiguredProductionPolicySource implements ProductionPolicySourcePort {
@@ -78,9 +95,33 @@ export function createProductionPolicySourceDiagnostic(input: Partial<Production
     source: input.source ?? 'unconfigured',
     contractEvidence: input.contractEvidence ?? false,
     managedConfigEvidence: input.managedConfigEvidence ?? false,
+    externalBackendEvidence: input.externalBackendEvidence ?? false,
     productionReady: false,
     exposesPermissionCodes: false,
     exposesRoleMappings: false,
     reason: input.reason ?? 'production RBAC policy/config source is not configured yet',
+  };
+}
+
+export function evaluateProductionPolicyPromotionGuard(
+  diagnostic: ProductionPolicySourceDiagnostic,
+): ProductionPolicyPromotionGuardResult {
+  const managedPolicyConfig = diagnostic.managedConfigEvidence ? 1 : 0;
+  const externalPermissionBackend = diagnostic.externalBackendEvidence ? 1 : 0;
+
+  return {
+    canPromote: false,
+    requiredEvidenceCounts: {
+      managedPolicyConfig: 1,
+      externalPermissionBackend: 1,
+    },
+    satisfiedEvidenceCounts: {
+      managedPolicyConfig,
+      externalPermissionBackend,
+    },
+    blockerCounts: {
+      realPermissionBackend: externalPermissionBackend ? 0 : 1,
+    },
+    reason: 'runtime promotion requires managed policy config and external permission backend evidence; local config evidence is not production evidence',
   };
 }

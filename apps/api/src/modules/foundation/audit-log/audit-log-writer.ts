@@ -37,6 +37,20 @@ export interface AuditLogWriterPort {
   write(event: AuditLogWriteEvent): Promise<AuditLogWriteResult>;
 }
 
+export interface AuditLogActionCoverageGuardResult {
+  canPromote: false;
+  requiredEvidenceCounts: AuditLogPreflightCounts & {
+    productionWriter: number;
+  };
+  satisfiedEvidenceCounts: AuditLogPreflightCounts & {
+    productionWriter: number;
+  };
+  blockerCounts: {
+    foundationAuditLog: number;
+  };
+  reason: string;
+}
+
 export class UnconfiguredAuditLogWriter implements AuditLogWriterPort {
   getDiagnostic(): AuditLogWriterDiagnostic {
     return createAuditLogWriterDiagnostic();
@@ -76,5 +90,23 @@ export function createAuditLogWriterDiagnostic(
     exposesSessionRaw: false,
     exposesBusinessPayload: false,
     reason: input.reason ?? 'foundation audit-log production writer is not configured; diagnostics expose only readiness counts',
+  };
+}
+
+export function evaluateAuditLogActionCoverageGuard(
+  diagnostic: AuditLogWriterDiagnostic,
+): AuditLogActionCoverageGuardResult {
+  return {
+    canPromote: false,
+    requiredEvidenceCounts: {
+      productionWriter: 1,
+      ...diagnostic.requiredEvidenceCounts,
+    },
+    satisfiedEvidenceCounts: {
+      productionWriter: Number(diagnostic.configured),
+      ...diagnostic.satisfiedEvidenceCounts,
+    },
+    blockerCounts: diagnostic.blockerCounts,
+    reason: 'runtime promotion requires a configured audit-log writer and coverage for review, material view, lead write, and enterprise application/interview actions',
   };
 }

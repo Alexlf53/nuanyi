@@ -13,9 +13,60 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0 promotion preflight checklist |
-| 当前任务 | API-RBAC-PROMOTION-PREFLIGHT-PACK-01 |
-| 任务状态 | 已补 real permission/data scope/audit-log promotion checklist；仍未生产全量完成 |
+| 当前主线 | RBAC-P0 runtime promotion guard |
+| 当前任务 | API-RBAC-RUNTIME-PROMOTION-GUARD-PACK-01 |
+| 任务状态 | 已补 policy/data-scope/audit-log runtime promotion guard；仍未生产全量完成 |
+
+## 本轮交接：RBAC-P0 runtime promotion guard pack（2026-07-06）
+
+### 公共底座判断
+
+本包涉及 RBAC 权限配置源、data scope route promotion、foundation audit-log writer runtime action coverage 与 health diagnostics，命中公共底座权限/日志/接口观测边界。只改 `apps/api` 与 API handoff/current-snapshot；未改 shared-kernel 权限码，未接真实外部服务/密钥，未做 Prisma migration，未改三端页面。
+
+### 完成情况
+
+- `ProductionPolicySourcePort` 增加真实后端 promotion guard seam：
+  - `ProductionPolicySourceDiagnostic` 新增 `externalBackendEvidence=false` 默认证据位。
+  - 新增 `evaluateProductionPolicyPromotionGuard()`，明确 production promotion 至少需要 managed policy config + external permission backend 两类证据。
+  - local/managed-local evidence 仍只算 contract evidence，`productionReady=false`、`realPermissionBackend=1` blocker 保持。
+- `DataScopeRuntimeEvidencePort` 增加 route promotion guard：
+  - 新增 `evaluateDataScopeRoutePromotionGuard()`，明确候选人本人态、平台 reviewer scope、企业 company scope、分页/详情 scoped query、写动作一致性缺口。
+  - 只做 evidence matrix，不全量拦 route，不提升 `runtimeEnforced`。
+- `AuditLogWriterPort` 增加 runtime action coverage guard：
+  - 新增 `evaluateAuditLogActionCoverageGuard()`，覆盖审核动作、材料查看、线索写动作、企业投递/面试动作。
+  - 默认 `UnconfiguredAuditLogWriter` 仍 degraded，不写真实外部日志，不输出用户隐私/session raw/business payload。
+- `rbac.routePermissionMetadata` 继续只输出 health-safe count/boolean/reason；不输出权限码全集、角色映射、route key、token/session raw。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+runtime diagnostics 已改，已执行临时 health smoke：
+
+- 临时启动 API：`PORT=4314 pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200。
+- `rbac.routePermissionMetadata.details.runtimeEnforcedCounts.total=4`。
+- `realPermissionSourcePreflight.promotionChecklist.productionReady=false`，`externalPermissionBackend=0`，`realPermissionBackend=1`。
+- `dataScopeEnforcementPreflight.promotionChecklist.productionReady=false`，`candidateSelfScope=0`，`writeActionScopeConsistency=0`，`completeDataScopeEnforcement=1`。
+- `auditLogPreflight.promotionChecklist.productionReady=false`，`productionWriter=0`，`foundationAuditLog=1`。
+- health-safe leak check passed：未输出权限码全集、角色映射、route key、token/session raw、用户隐私、审计 writer 内部细节或业务 payload。
+- 临时 4314 服务已停止。
+
+### 风险与服务状态
+
+- 本包不是 RBAC 全量生产完成；只补 runtime promotion guard/smoke contract。
+- 剩余 blocker 仍包含：真实 permission backend/config source、真实 session/SSO、完整 data scope enforcement、foundation audit-log production writer、Postgres migration replay。
+- 合入主仓后需要重启 3001 刷新 `/api/v1/health` diagnostics。
+- 未触碰 `packages/shared-kernel`，不需要 shared-kernel 三件套。
 
 ## 本轮交接：RBAC-P0 promotion preflight pack（2026-07-06）
 
