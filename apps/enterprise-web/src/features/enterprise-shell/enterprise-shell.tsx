@@ -27,7 +27,6 @@ import {
 } from 'antd';
 import {
   type CompanyAuthStatus,
-  EnterprisePermissionCode,
   type EnterpriseSession,
   getCompanyAuthStatusMeta,
 } from '@nuanyi/shared-kernel';
@@ -181,7 +180,7 @@ export function EnterpriseShell({ session, activeHref, pageTitle, children }: En
         </Content>
       </Layout>
 
-      {!session.permissions.includes(EnterprisePermissionCode.RbacManage) ? (
+      {!canManageRbac ? (
         <span className="sr-only">当前账号无企业权限配置能力</span>
       ) : null}
     </Layout>

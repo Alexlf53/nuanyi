@@ -10,6 +10,8 @@ const files = {
   enterpriseProtection: 'src/features/enterprise-shell/enterprise-protection.ts',
   protectedPage: 'src/features/enterprise-shell/protected-page.tsx',
   enterpriseShell: 'src/features/enterprise-shell/enterprise-shell.tsx',
+  noPermissionPage: 'src/app/no-permission/page.tsx',
+  noPermissionPanel: 'src/features/enterprise-shell/no-permission-panel.tsx',
   companyBoard: 'src/features/enterprise-pages/company-profile-board.tsx',
   companyAdapter: 'src/features/enterprise-pages/company/company-onboarding-adapter.ts',
   companyApiAdapter: 'src/features/enterprise-pages/company/company-onboarding-api-adapter.ts',
@@ -190,6 +192,39 @@ const restrictedActionFeedbackContracts = [
   },
 ];
 
+const noPermissionRouteContracts = [
+  {
+    area: 'no-permission route shell',
+    content: source.noPermissionPage,
+    owner: 'no-permission/page.tsx',
+    tokens: [
+      '<NoPermissionPanel />',
+      'enterprise-content',
+      'enterprise-content-inner',
+    ],
+  },
+  {
+    area: 'no-permission product copy',
+    content: source.noPermissionPanel,
+    owner: 'no-permission-panel.tsx',
+    tokens: [
+      '暂无权限访问该功能，请联系管理员',
+      '当前账号没有进入该页面所需的菜单或按钮权限。',
+      '企业管理员可以在系统设置中调整账号角色和数据范围。',
+    ],
+  },
+  {
+    area: 'enterprise shell capability helper',
+    content: source.enterpriseShell,
+    owner: 'enterprise-shell.tsx',
+    tokens: [
+      'canManageEnterpriseRbac(session)',
+      '{!canManageRbac ? (',
+      '当前账号无企业权限配置能力',
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -265,6 +300,8 @@ for (const [name, content] of [
   ['enterprise-navigation.ts', source.enterpriseNavigation],
   ['enterprise-protection.ts', source.enterpriseProtection],
   ['protected-page.tsx', source.protectedPage],
+  ['no-permission-panel.tsx', source.noPermissionPanel],
+  ['enterprise-shell.tsx', source.enterpriseShell],
 ]) {
   if (content.includes('session.permissions.includes(')) {
     violations.push(`${name} must not directly inspect session.permissions; use shared-kernel permission helpers.`);
@@ -295,6 +332,10 @@ requireTokensInContent({
 });
 
 for (const contract of restrictedActionFeedbackContracts) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of noPermissionRouteContracts) {
   requireTokensInContent(contract);
 }
 
