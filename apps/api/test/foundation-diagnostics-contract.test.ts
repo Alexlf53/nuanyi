@@ -20,6 +20,13 @@ import {
 } from '../src/app.diagnostics';
 import { createMaterialAccessDiagnostic } from '../src/modules/foundation/files/material-access';
 import {
+  createProductionPolicySource,
+  createProductionPolicySourceDiagnostic,
+  LocalTestProductionPolicySource,
+  PRODUCTION_POLICY_SOURCE_MODE_ENV,
+  UnconfiguredProductionPolicySource,
+} from '../src/modules/foundation/auth/production-policy-source';
+import {
   createSessionSourceDiagnostic,
   REAL_SESSION_RECORDS_ENV,
 } from '../src/modules/foundation/auth/session-adapter';
@@ -493,10 +500,27 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     blockerCounts: {
       realPermissionSource: 1,
     },
+    contractEvidence: false,
+    source: 'unconfigured',
     exposesPermissionCodes: false,
     exposesRoleMappings: false,
-    reason: 'real session source is not a production RBAC policy source; production RBAC still needs a managed policy source before promotion',
+    reason: 'production RBAC policy/config source is not configured yet',
   });
+  const localTestPolicySourceDiagnostic = createProductionPolicySourceDiagnostic({
+    configured: true,
+    source: 'local_test_config',
+    contractEvidence: true,
+    reason: 'local test policy source proves the port contract only; production RBAC still needs a managed policy/config source',
+  });
+  const localTestDiagnostic = createRbacRoutePermissionMetadataDiagnostic(localTestPolicySourceDiagnostic);
+  assert.equal(localTestDiagnostic.realPermissionSourcePreflight.configured, true);
+  assert.equal(localTestDiagnostic.realPermissionSourcePreflight.productionReady, false);
+  assert.equal(localTestDiagnostic.realPermissionSourcePreflight.evidenceCounts.policySource, 1);
+  assert.equal(localTestDiagnostic.realPermissionSourcePreflight.blockerCounts.realPermissionSource, 0);
+  assert.equal(localTestDiagnostic.realPermissionSourcePreflight.contractEvidence, true);
+  assert.equal(localTestDiagnostic.adminReadPromotionPreflight.satisfiedEvidenceCounts.realPermissionSource, 1);
+  assert.equal(localTestDiagnostic.adminReadPromotionPreflight.productionReady, false);
+  assert.equal(localTestDiagnostic.runtimeEnforcedCounts.total, 4);
   assert.deepEqual(diagnostic.runtimeEnforcedCounts, {
     total: 4,
     bySurface: {
@@ -555,6 +579,62 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
       false,
       `RBAC route metadata diagnostics must not include ${forbidden}`,
     );
+  }
+}
+
+function runProductionPolicySourceContract() {
+  const unconfigured = new UnconfiguredProductionPolicySource();
+  assert.deepEqual(unconfigured.getDiagnostic(), {
+    configured: false,
+    source: 'unconfigured',
+    contractEvidence: false,
+    productionReady: false,
+    exposesPermissionCodes: false,
+    exposesRoleMappings: false,
+    reason: 'production RBAC policy/config source is not configured yet',
+  });
+  assert.throws(
+    () => unconfigured.requireConfigured(),
+    (error: unknown) => {
+      assert.equal((error as { status?: number }).status, 503);
+      assertNoForbiddenDiagnosticText(error, [
+        'LeadAssign',
+        'AuditReview',
+        'platform_admin',
+        'permissionCode',
+        'roleMapping',
+        'rawSession',
+        'token',
+      ]);
+
+      return true;
+    },
+  );
+
+  const localTest = new LocalTestProductionPolicySource();
+  assert.deepEqual(localTest.getDiagnostic(), {
+    configured: true,
+    source: 'local_test_config',
+    contractEvidence: true,
+    productionReady: false,
+    exposesPermissionCodes: false,
+    exposesRoleMappings: false,
+    reason: 'local test policy source proves the port contract only; production RBAC still needs a managed policy/config source',
+  });
+  assert.doesNotThrow(() => localTest.requireConfigured());
+
+  assert.equal(createProductionPolicySource({}).getDiagnostic().configured, false);
+  assert.equal(
+    createProductionPolicySource({ [PRODUCTION_POLICY_SOURCE_MODE_ENV]: 'local_test_config' }).getDiagnostic().contractEvidence,
+    true,
+  );
+}
+
+function assertNoForbiddenDiagnosticText(value: unknown, forbiddenValues: readonly string[]) {
+  const text = JSON.stringify(value);
+
+  for (const forbidden of forbiddenValues) {
+    assert.equal(text.includes(forbidden), false, `diagnostic/error payload must not include ${forbidden}`);
   }
 }
 
@@ -770,6 +850,7 @@ async function main() {
   await runRegistryContract();
   await runResumeLeadPersistenceDiagnosticContract();
   await runSessionSourceDiagnosticContract();
+  runProductionPolicySourceContract();
   runAuthErrorShapeLeakGuard();
   await runRbacRoutePermissionMetadataDiagnosticContract();
   await runMaterialAccessDiagnosticContract();

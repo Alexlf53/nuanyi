@@ -1,7 +1,7 @@
-import { ForbiddenException, HttpException, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, HttpException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { ApiErrorResponseDto } from '../../../common/dto/api-response.dto';
 
-export type AuthErrorHttpStatus = 401 | 403;
+export type AuthErrorHttpStatus = 401 | 403 | 503;
 
 export interface AuthErrorShape {
   status: AuthErrorHttpStatus;
@@ -28,5 +28,12 @@ export function createAuthErrorShape(
 export function createAuthHttpException(status: AuthErrorHttpStatus, code: string, message: string): HttpException {
   const shape = createAuthErrorShape(status, code, message);
 
-  return status === 401 ? new UnauthorizedException(shape.body) : new ForbiddenException(shape.body);
+  if (status === 401) {
+    return new UnauthorizedException(shape.body);
+  }
+  if (status === 403) {
+    return new ForbiddenException(shape.body);
+  }
+
+  return new ServiceUnavailableException(shape.body);
 }
