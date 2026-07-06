@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | admin interview operations seam pack |
 | 当前任务 | ADMIN-INTERVIEW-OPERATIONS-SEAM-PACK-02 |
-| 任务状态 | ADMIN-INTERVIEW-OPERATIONS-SEAM-PACK-02 已验证；待提交 |
+| 任务状态 | ADMIN-INTERVIEW-OPERATIONS-SEAM-PACK-02 已完成；runtime/guard/docs `36aaf4d` 已提交，worktree clean |
 | 当前风险 | `/interviews` 仅为面试模块页面壳、运营筛选/分组 seam 和安全摘要位，不接真实面试 API、不新增状态/权限/DTO、不伪造生产面试闭环；正式 RBAC/dataScope/foundation audit-log 尚未接完 |
 
 ## ADMIN-INTERVIEW-OPERATIONS-SEAM-PACK-02
@@ -85,7 +85,7 @@ git diff --check
 2. 面试动作只预留安全 view model，不能执行取消、改期、到面、完成、结果记录或再次邀约。
 3. foundation audit-log writer、完整 data scope enforcement 和真实 RBAC 仍未生产完成。
 
-Git 状态：待提交；不 push。
+Git 状态：runtime/guard/docs `36aaf4d` 已提交；worktree clean，不 push。
 
 ## ADMIN-INTERVIEW-MODULE-FOUNDATION-PACK-01
 
