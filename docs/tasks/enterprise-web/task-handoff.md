@@ -13,9 +13,47 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 no-permission / 路由守卫 readiness source guard |
-| 当前任务 | `ENTERPRISE-RBAC-NO-PERMISSION-ROUTE-GUARD-01` |
-| 任务状态 | 已完成；复查 no-permission/路由/导航/settings 与业务页动作边界，补 source guard 和交接摘要，等待老梁验收 |
+| 当前主线 | 企业端职位/投递/面试动作 RBAC 消费位 source guard |
+| 当前任务 | `ENTERPRISE-RBAC-ACTIONS-CONSUMPTION-GUARDS-01` |
+| 任务状态 | 已完成；盘点 jobs/applications/interviews 动作消费位，补 source guard 和 no-op readiness seam 交接，等待老梁验收 |
+
+## 2026-07-06 企业端职位/投递/面试动作 RBAC 消费位 source guard
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `test/enterprise-rbac-actions-consumption-guards-20260706` 上完成 `ENTERPRISE-RBAC-ACTIONS-CONSUMPTION-GUARDS-01`。只改 `apps/enterprise-web/scripts`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+任务 1：动作按钮消费位盘点：
+
+1. `/jobs` 操作列继续通过 `canRunJobAction(...)` 调用 `resolveEnterpriseJobActionPermission(...)`，facade 读取 `job.availableActions.includes(input.action)`。
+2. `/applications` 操作行继续通过 `resolveEnterpriseApplicationActionPermission(...)` 消费 `delivery.availableActions` 的 `enabled/reason`。
+3. `/interviews` 操作行继续通过 `resolveEnterpriseInterviewActionPermission(...)` 消费动作描述的 `disabled/disabledReason`。
+
+任务 2：source guard 补强：
+
+1. `verify-disability-rbac-readiness-cr.mjs` 增加 `actionConsumptionContracts`，锁住职位、投递、面试动作消费位继续走 facade/helper。
+2. guard 继续禁止页面散写 role/session/permissionCode/permissions.includes/EnterprisePermissionCode.*，不新增权限码，不伪造真实权限禁用。
+3. 写接口未启用或准备态仍要求 `actionExecuted: false`；投递/面试动作不得在 mock/准备态展示假成功。
+
+任务 3：readiness seam 文档：
+
+1. 当前仍是企业端 no-op/readiness seam，不接真实 session permissions，不改变按钮可见/可用结果。
+2. API 真实 `permissions/dataScope/availableActions/disabledReason` 合入后，只替换 facade 输入，不在页面散写判断。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，包含 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改企业端 source guard 和文档，未改运行时代码、路由、样式、adapter、构建配置或代理配置。
+2. 按 handoff 协议判断无需重启 3102；当前分支没有新的页面运行态需要探活。
+
+风险和下一步：
+
+1. 本轮不新增权限码、不接真实 session permissions、不改 shared-kernel、不改变 UI/业务行为。
+2. 正式 RBAC-P0 接入仍等待 API/session 提供可信 `permissions`、`dataScope`、动作级 `availableActions/disabledReason` 和认证/公司上下文。
 
 ## 2026-07-06 企业端 no-permission / 路由守卫 readiness source guard
 

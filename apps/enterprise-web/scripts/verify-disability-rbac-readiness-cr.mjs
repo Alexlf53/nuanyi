@@ -225,6 +225,79 @@ const noPermissionRouteContracts = [
   },
 ];
 
+const actionConsumptionContracts = [
+  {
+    area: 'job action availableActions facade consumption',
+    content: source.jobsConfig,
+    owner: 'jobs-management-board.config.tsx',
+    tokens: [
+      'resolveEnterpriseJobActionPermission({ job, action }).enabled',
+      'canRunJobAction(row, \'edit\')',
+      'canRunJobAction(row, \'submit_for_review\')',
+      'canRunJobAction(row, \'publish\')',
+      'canRunJobAction(row, \'unpublish\')',
+      'canRunJobAction(row, \'delete\')',
+    ],
+  },
+  {
+    area: 'job action facade availableActions source',
+    content: source.actionPermissionFacade,
+    owner: 'enterprise-action-permission-facade.ts',
+    tokens: [
+      'resolveEnterpriseJobActionPermission',
+      'job.availableActions.includes(input.action)',
+    ],
+  },
+  {
+    area: 'application action availableActions facade consumption',
+    content: source.applicationActionRow,
+    owner: 'application-action-row.tsx',
+    tokens: [
+      'const actionAvailability = delivery.availableActions',
+      'resolveEnterpriseApplicationActionPermission(actionAvailability.mark_suitable)',
+      'resolveEnterpriseApplicationActionPermission(actionAvailability.mark_not_suitable)',
+      'resolveEnterpriseApplicationActionPermission(actionAvailability.invite_interview)',
+      'disabled: !markSuitablePermission.enabled',
+      'title: markSuitablePermission.disabledReason',
+      'danger: true',
+    ],
+  },
+  {
+    area: 'interview action disabledReason facade consumption',
+    content: source.interviewActionRow,
+    owner: 'interview-action-row.tsx',
+    tokens: [
+      'resolveEnterpriseInterviewActionPermission(action)',
+      'title={permission.disabledReason}',
+      'disabled={!permission.enabled',
+      'danger={action.danger}',
+    ],
+  },
+  {
+    area: 'delivery action no pseudo success readiness',
+    content: source.deliveryActions,
+    owner: 'delivery-actions.ts',
+    tokens: [
+      'delivery.availableActions?.[actionType]',
+      'actionExecuted: false',
+      'deliveryActionPrepareOnlyMessageMap[actionType]',
+      'deliveryActionRuntimeUnavailableMessageMap[actionType]',
+    ],
+  },
+  {
+    area: 'interview action no pseudo success readiness',
+    content: source.interviewActions,
+    owner: 'interview-actions.ts',
+    tokens: [
+      'getInterviewActionDescriptors(interview.status)',
+      'actionDescriptor.disabledReason',
+      'actionExecuted: false',
+      'interviewActionPrepareOnlyMessageMap[actionKey]',
+      'interviewActionRuntimeUnavailableMessageMap[actionKey]',
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -336,6 +409,10 @@ for (const contract of restrictedActionFeedbackContracts) {
 }
 
 for (const contract of noPermissionRouteContracts) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of actionConsumptionContracts) {
   requireTokensInContent(contract);
 }
 
