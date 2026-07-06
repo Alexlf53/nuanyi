@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 11:04 CST
+更新日期：2026-07-06 11:20 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,71 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | RBAC action view model 消费边界 guard |
-| 当前任务 | ADMIN-RBAC-ACTION-VIEW-MODEL-CONSUMPTION-01 |
-| 任务状态 | 已提交 `8cb0144`，worktree clean，等待老梁合入 main |
-| 当前风险 | API/session 稳定业务字段未落地前，平台端只准备消费位；不新增权限码、不伪造禁用态、不根据 diagnostics/gapMatrix 控制按钮 |
+| 当前主线 | RBAC adapter/view model preflight guard |
+| 当前任务 | ADMIN-RBAC-ADAPTER-VIEW-MODEL-PREFLIGHT-01 |
+| 任务状态 | 已提交 `ef3fdb3`，worktree clean，等待老梁合入 main |
+| 当前风险 | API/session 稳定业务字段未落地前，平台端仍不消费真实 RBAC；不新增权限码、不伪造按钮禁用、不改变 UI 行为 |
+
+## ADMIN-RBAC-ADAPTER-VIEW-MODEL-PREFLIGHT-01
+
+任务：平台端 adapter/view model/facade RBAC 消费位预检 guard。本轮只改 `apps/admin-web` source guard 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不造页面、不改变 UI 行为。
+
+本轮盘点：
+
+1. 审核中心
+   - 企业入驻、职位发布、残疾证审核动作按钮继续走 `canApproveCompany`、`canRejectCompany`、`canApproveJob`、`canRejectJob`、`getDisabilityCertificationReviewActionState`。
+   - 未来 `availableActions/disabledReason/dataScope` 或等价稳定业务字段只能先进入 adapter/view model/facade，再传给现有 helper/policy。
+2. 线索池
+   - 分配、再次分配、跟进、完单继续走 `leadPoolActionMatrix`、`canUseLeadActionPermission` 和安全中文错误文案 helper。
+   - 未来禁用原因只能走安全中文 helper，不展示工程词、权限码、角色名或 session 原文。
+3. Settings
+   - `/settings/roles`、`/settings/logs`、`/settings/configs` 继续只保留 readiness 落点和业务文案。
+   - 页面不得读取 diagnostics、runtimeEnforced、gapMatrix、dataScope 或 internalRoleMap 控制按钮。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-rbac-consumption-readiness.typecheck.ts`
+   - 增强页面 source guard，禁止页面 TSX 直接读取 `dataScope`。
+   - 保持 `availableActions/disabledReason/statusCode/401/403/session.permissions/permissions.includes/diagnostics/runtimeEnforced/gapMatrix/internalRoleMap` 不进页面 TSX。
+   - 增加线索池 action renderer token 校验，确认未来权限消费入口仍走 `canUseLeadActionPermission(action, permissionSession)`。
+2. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部更新为 adapter/view model preflight 当前事实，控制在 5 条以内。
+
+行为保持点：
+
+1. 不新增权限码，不改 shared-kernel，不改 API/session DTO。
+2. 不改变审核中心、线索池、settings 的按钮可见/可用结果。
+3. 不消费真实 `availableActions/disabledReason/dataScope`，不伪造禁用态。
+4. 正式 RBAC/data scope 由 API/session 返回稳定业务字段后，只能在 adapter/view model/facade 层接入。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source/typecheck guard 与文档，不改页面运行时代码、路由、样式、adapter 请求或构建配置。
+2. 无需重启服务；验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. API/session 仍需提供稳定业务字段、结构化权限结果、data scope 和安全中文错误文案。
+2. 后续如 API 返回 `availableActions/disabledReason/dataScope` 或等价禁用原因，平台端只能在 adapter/view model/facade 层消费。
+3. 页面 TSX 继续禁止散写 `statusCode/401/403/session.permissions/permissions.includes/diagnostics/runtimeEnforced/gapMatrix/internalRoleMap`。
+
+Git 状态：分支 clean，已提交 `ef3fdb3`，不 push，等待合入主线。
 
 ## ADMIN-RBAC-ACTION-VIEW-MODEL-CONSUMPTION-01
 

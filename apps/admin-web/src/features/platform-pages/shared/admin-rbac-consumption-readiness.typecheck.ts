@@ -69,6 +69,7 @@ const pageForbiddenPatterns = [
   /session\.roles/u,
   /session\.dataScope/u,
   /permissions\.includes/u,
+  /dataScope/u,
   /statusCode/u,
   /error\.status\s*===\s*401/u,
   /error\.status\s*===\s*403/u,
@@ -196,6 +197,7 @@ if (supportSources.permissionFacade.includes("route: '/settings/accounts'")) {
   ['job audit policy', supportSources.jobPolicy, 'canRejectJob('],
   ['disability audit policy', supportSources.disabilityPolicy, 'getDisabilityCertificationReviewActionState('],
   ['lead action matrix', supportSources.leadMeta, 'leadPoolActionMatrix'],
+  ['lead action renderer', pageSources.leadActionRenderer, 'canUseLeadActionPermission(action, permissionSession)'],
   ['lead safe copy policy', supportSources.leadPolicy, 'getSafeLeadPoolActionErrorMessage'],
   ['permission facade', supportSources.permissionFacade, 'canUseAuditReviewPermission'],
   ['permission facade', supportSources.permissionFacade, 'canUseLeadActionPermission'],
@@ -208,6 +210,7 @@ if (supportSources.permissionFacade.includes("route: '/settings/accounts'")) {
 const diagnosticsForbiddenPatterns = [
   /diagnostics\.(permissions|roles|dataScope|internalRoleMap|runtimeEnforcedCounts|gapMatrix|productionReady)/u,
   /session\.(permissions|roles|dataScope)/u,
+  /dataScope/u,
   /statusCode/u,
   /error\.status\s*===\s*401/u,
   /error\.status\s*===\s*403/u,
