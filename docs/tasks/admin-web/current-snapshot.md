@@ -11,10 +11,10 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f1ce4-b308-79d0-93c1-93fc57844c6b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | RBAC scoped read consumption preflight guard |
-| 当前任务 | `ADMIN-RBAC-SCOPED-READ-CONSUMPTION-PREFLIGHT-01` |
-| 已接 readiness | 审核中心与线索池的未来 scoped read/dataScope/reviewerScope 字段只能进入 adapter/view model/facade，页面 TSX 不直读 |
-| 待回收 | API/session scoped read 稳定业务字段未落地前，不新增权限码、不伪造禁用态、不改变 UI 行为 |
+| 当前主线 | MVP flow truth gate |
+| 当前任务 | `ADMIN-MVP-FLOW-TRUTH-GATE-01` |
+| 已接 runtime | `/leads` 已接投递线索池列表/详情/分配/跟进/完单；三审核页已接对应审核 runtime 或真实接线 guard |
+| 未完成/债务 | 线索池不等于投递/面试完整闭环；投递处理、面试邀请、RBAC/session/data scope 仍等 API/session 稳定字段 |
 
 ## 2. 硬规则
 
@@ -41,11 +41,11 @@
 
 ## 5. 当前风险 / 待办
 
-1. 三审核页与线索池页面 TSX 禁止直接读取 `scope/scopedRead/reviewerScope/reviewerDataScope/dataScope`。
-2. 页面 TSX 禁止直接消费 `diagnostics.runtimeEnforcedCounts/gapMatrix/productionReady/permissions/roles/internalRoleMap` 控列表或按钮。
-3. 审核中心与线索池动作按钮继续走 facade/policy/helper；未来可用性和 scoped read 字段只能在 adapter/view model/facade 层消费。
-4. 用户可见禁用原因、空态和 403/degraded 文案只能走安全中文 helper，不展示工程词。
-5. 正式接 RBAC scoped read/data scope 前仍需 API/session 提供稳定业务字段、结构化权限结果和安全中文错误文案。
+1. `/leads` 是投递线索池 runtime，不代表投递/面试模块完整闭环完成。
+2. 线索池主状态仍只有待分配、待跟进、跟进中、已完单；完单原因继续作为字段展示，不拆成新状态。
+3. 三审核页和线索池页面不得宣称“生产闭环/全量完成/投递面试已完成”等完成度文案。
+4. 页面 TSX 禁止用 diagnostics/RBAC/scopedRead/gapMatrix 控制按钮或列表。
+5. 后续仍需 API/session 提供投递处理、面试邀请、真实 RBAC/data scope 和安全中文错误文案契约。
 
 ## 6. 恢复阅读顺序
 
