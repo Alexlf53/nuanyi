@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 17:08 CST
+更新日期：2026-07-06 17:31 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,76 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | RBAC action result consumption guard pack |
-| 当前任务 | ADMIN-RBAC-ACTION-RESULT-CONSUMPTION-GUARD-PACK-01 |
-| 任务状态 | ADMIN-RBAC-ACTION-RESULT-CONSUMPTION-GUARD-PACK-01 已完成；guard/docs `4cf23d8` 已提交，worktree clean |
-| 当前风险 | 正式 RBAC/action result/dataScope/foundation audit-log 尚未接完；本轮只补消费侧 source guard，不接真实权限后端、不伪造生产审计日志；settings logs/configs/risk 仍非生产能力 |
+| 当前主线 | RBAC runtime action smoke pack |
+| 当前任务 | ADMIN-RBAC-RUNTIME-ACTION-SMOKE-PACK-01 |
+| 任务状态 | ADMIN-RBAC-RUNTIME-ACTION-SMOKE-PACK-01 已完成；guard/docs `b8f0d1c` 已提交，worktree clean |
+| 当前风险 | 正式 RBAC/action result/dataScope/foundation audit-log 尚未接完；本轮只补 runtime smoke source guard，不接真实权限后端、不伪造生产审计日志；settings logs/configs/risk 仍非生产能力 |
+
+## ADMIN-RBAC-RUNTIME-ACTION-SMOKE-PACK-01
+
+任务：平台端 action result runtime smoke guard。本轮只改 `apps/admin-web` source/typecheck guard 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不接真实权限后端，不伪造生产审计日志。
+
+本包盘点：
+
+1. 审核中心 action result runtime smoke
+   - `/audit/company-onboarding` 通过/驳回、材料查看、日志刷新继续走 hook/API/policy、`CompanyAuditLogDrawer` 和 `ReviewLogDrawer`；成功后刷新列表，失败只展示安全中文文案。
+   - `/audit/job-postings` 通过/驳回、日志刷新继续走 `jobAuditApi`、`JobAuditLogDrawer` 和安全错误文案；成功后刷新列表和 tab counts。
+   - `/audit/disability-certifications` 通过/驳回、材料查看、日志刷新继续走 review action state、`AdminSafeMaterialPreview`、受控材料 open route 与安全错误文案；成功后刷新列表和打开中的日志。
+   - 运行态文案不得暴露 `diagnostics/policySource/dataScope/reviewerScope/preflight/runtimeEnforced/productionReady/statusCode/raw backend`。
+2. 线索池刷新/失败态 smoke
+   - `/leads` assign/follow/complete 继续只消费 adapter action result；成功后 `refreshAfterAction` 刷新列表和详情。
+   - 失败路径只走 `getSafeLeadPoolActionErrorMessage`，返回 `null`，弹窗关闭必须依赖真实 `updatedLead`。
+   - `operationLogs`、跟进记录仍等待真实 API/foundation audit-log，不把写动作 smoke 写成审计日志生产闭环。
+3. logs / configs / risk 防误报验收矩阵
+   - `/settings/logs` 仍是展示骨架，不是生产审计日志或真实审计查询能力。
+   - `/settings/configs` 仍是 P0 配置骨架，不是生产配置中心。
+   - `/risk` 仍是结构和筛选入口，不是风控闭环。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-rbac-runtime-action-smoke-pack.typecheck.ts`
+   - 新增 runtime smoke guard，覆盖三审核页 action path、材料查看、日志刷新、线索池成功/失败/刷新态、settings/logs/configs/risk 防误报。
+   - 复核 action result 默认不伪造成功、不触发刷新；失败路径不得展示 raw error 或本地伪造 success。
+2. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部切换为本轮 runtime action smoke 当前事实。
+3. `docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要改成本轮当前状态，并记录验证、服务和风险。
+
+行为保持点：
+
+1. 不新增权限码、DTO、状态或 shared-kernel 契约。
+2. 不接真实 permission source、data scope、reviewer scope、API action result 或 foundation audit-log。
+3. 不改变审核中心、线索池、settings、risk 的 UI、路由、adapter 请求、按钮可见/可用或错误文案。
+4. 未来真实 action result/RBAC/dataScope 字段只进 adapter/facade/view model，不进页面 TSX。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只补 source/typecheck guard 与文档，不改页面运行时代码调用、路由、样式、adapter 请求或构建配置。
+2. 无需重启服务；验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. 正式 RBAC/action result/dataScope/session 字段仍待 API/session/公共底座。
+2. foundation audit-log 未生产完成；`/settings/logs`、`/settings/configs`、`/risk` 仍是骨架/占位或 readiness，不能当生产能力验收。
+3. `/leads` 写动作 smoke 不等于投递/面试完整闭环，也不等于真实审计日志生产闭环。
+
+Git 状态：guard/docs `b8f0d1c` 已提交；worktree clean，不 push。
 
 ## ADMIN-RBAC-ACTION-RESULT-CONSUMPTION-GUARD-PACK-01
 
