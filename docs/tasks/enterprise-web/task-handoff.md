@@ -13,9 +13,54 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端面试模块 foundation pack |
-| 当前任务 | `ENTERPRISE-INTERVIEW-MODULE-FOUNDATION-PACK-01` |
-| 任务状态 | 已完成；当前分支补 `/interviews` 页面/详情/adapter seam 与 action result safe refresh source guard，并更新 handoff/current-snapshot，不改 UI/API 契约，等待老梁验收 |
+| 当前主线 | 企业端面试运营字段 seam pack |
+| 当前任务 | `ENTERPRISE-INTERVIEW-OPERATIONS-SEAM-PACK-02` |
+| 任务状态 | 已完成；当前分支补 `/interviews` 列表运营字段 view model、面试动作安全结果扩展 guard，并更新 handoff/current-snapshot，不改 API/shared-kernel 契约，等待老梁验收 |
+
+## 2026-07-06 企业端面试运营字段 seam pack
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 独立分支 `feat/enterprise-interview-operations-seam-pack-20260706` 已完成 `ENTERPRISE-INTERVIEW-OPERATIONS-SEAM-PACK-02`。本轮只改企业端面试模块 view model/列配置、source guard/docs，不改 API/shared-kernel/平台端/小程序，不新增权限码、DTO、共享状态或 payload，不伪造面试生产闭环。
+
+公共底座判断：
+
+1. 面试状态、DTO、动作写事务、审计证据、真实 session/RBAC 仍属于公共底座/API 契约；本轮不新增 shared-kernel 字段或状态。
+2. 企业侧运营字段 `locationSummary/latestActionSummary` 是端内 view model，来源为 API DTO 已有 `addressOrLink`、adapter detail/dev fixture fallback 和共享状态展示文案；页面只消费归一化字段。
+3. 改期、完整结果记录、完整邀约表单仍是后续 API/session/写事务契约缺口；当前只写 guard/docs，不硬造按钮、表单或闭环。
+
+任务 1：企业面试列表运营字段 seam：
+
+1. `InterviewRecord` 增加端内 view model 字段 `locationSummary`、`latestActionSummary`，覆盖 PRD 要求的地点/线上链接摘要和最近动作。
+2. `fromEnterpriseInterviewListItemDto(...)` 统一从 `dto.addressOrLink`、mock detail fallback 和 `interviewStatusMeta` 生成字段；`toInterviewRecord(...)` 在 dev fixture 层填充同名字段。
+3. `/interviews` 列表列配置新增“地点/链接”和“最近动作”，页面只消费 adapter/mapper 输出，不散落 mock，不直连 API。
+
+任务 2：面试动作安全结果扩展 guard：
+
+1. source guard 新增 `interviewOperationsSeamContracts`，锁住运营字段只能在 contract/mapper/mock/config 层流转。
+2. guard 覆盖取消、转待面试、完成、通过、暂未通过、再次邀约，页面继续只消费 `actionExecuted/safeMessage/disabledReason/refreshNeeded/canXxx/auditEvidenceSummary` 等安全 view model。
+3. 失败、readiness、disabledReason、安全错误不伪造成 success，不触发假 refresh；改期/结果记录仍在 handoff 标记为契约缺口。
+
+任务 3：production truth + handoff：
+
+1. 企业端面试模块当前仍是页面/adapter/action helper/read-write seam 和 guard，不等于投递/面试完整生产闭环。
+2. `/settings/accounts`、`/settings/roles` 仍是业务骨架/readiness，不代表生产 RBAC 全量完成。
+3. 真实 session/RBAC、完整 data scope、audit-log、改期/完整结果记录仍是 blocker，后续只能进入 adapter/facade/action helper/view model。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，包含 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/interviews` 运行时列表列配置和端内 view model，按 handoff 协议需要探活当前 worktree `/interviews`。
+2. 当前 worktree enterprise-web 已在 `http://127.0.0.1:3316` 启动，PID `7336`；`curl -I http://127.0.0.1:3316/interviews` 返回 HTTP 200。
+
+风险和下一步：
+
+1. 改期、完整结果记录、完整邀约表单、真实 session/RBAC、data scope/action scope 和 audit-log 仍需 API/shared-kernel 契约稳定后再接。
+2. 后续真实 API 字段落地时，只替换 adapter/facade/action helper/view model 输入；页面不得散写状态码、权限、后端原始错误或平台线索池推导。
 
 ## 2026-07-06 企业端面试模块 foundation pack
 
