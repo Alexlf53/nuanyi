@@ -9,10 +9,10 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`feat/mp-job-expectation-module-seam-pack-20260706`。
-- 当前任务：`MP-JOB-EXPECTATION-MODULE-SEAM-PACK-01`，补求职期望页面/表单与 adapter seam、字段边界 source guard、preview evidence。
-- 当前状态：已完成；本轮只改 `apps/mp` 求职期望页面/adapter seam/source guard 与 `docs/tasks/mp/*`，不改 API/shared-kernel/平台/企业、不接真实微信登录/OSS 密钥、不新增权限码。职位页加号和我的页入口统一走 `jobExpectations` 导航；新增求职期望页只消费 adapter view model，保存按钮保持不可用并只提示“保存能力正在接入”，不伪造保存成功、推荐成功或生产闭环；全量验证通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 17:53:43 CST`。
+- 当前分支：`feat/mp-job-expectation-edit-guard-pack-20260706`。
+- 当前任务：`MP-JOB-EXPECTATION-EDIT-GUARD-PACK-02`，补求职期望编辑交互 seam、字段校验/无障碍文案 guard、preview evidence。
+- 当前状态：已完成；本轮只改 `apps/mp` 求职期望页面/adapter/source guard 与 `docs/tasks/mp/*`，不改 API/shared-kernel/平台/企业、不接真实微信登录/OSS 密钥、不新增权限码。求职期望页继续只消费 adapter view model；新增/编辑/删除/保存均保持不可用 readiness 提示，不伪造保存成功、提交成功、推荐成功或生产闭环；全量验证通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 18:08:07 CST`。
 
 ## 当前边界
 
@@ -27,6 +27,69 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 job expectation edit guard pack
+
+更新日期：2026-07-06
+
+### 1. 本轮目标
+
+在当前分支 `feat/mp-job-expectation-edit-guard-pack-20260706` 完成整包 `MP-JOB-EXPECTATION-EDIT-GUARD-PACK-02`：
+
+1. 求职期望编辑交互 seam：在既有 `pages/jobs/expectations` 上补新增、编辑、删除、薪资方式、求职状态和字段 helper 的更完整编辑态，但不接真实 API。
+2. 字段校验与无障碍文案 guard：把至少 1 条、最多 3 条、必填项、面议、多城市等边界保留为 adapter view model 提示，不升级为跨端业务状态机。
+3. preview evidence + handoff：重建 mp-weixin 预览并记录目录生成时间。
+
+### 2. Edit Guard 矩阵
+
+| 链路 | 本轮接入 | 当前边界 | 剩余硬缺口 |
+| --- | --- | --- | --- |
+| 新增期望 | 页面展示“新增期望”入口，但按钮禁用并提示 3 条上限/readiness。 | 不创建本地新记录，不伪造新增成功。 | 真实新增 API、数量上限结构化错误。 |
+| 编辑/删除 | 每条期望展示编辑、删除动作，动作禁用并由 adapter 提供不可用提示。 | 不改账号资料，不删除本地 fixture；删除最后 1 条只做文字说明。 | 真实编辑/删除 API、删除二次确认、至少 1 条后端约束。 |
+| 表单字段 | 工作城市、期望职位、其他感兴趣城市、薪资要求、期望行业都展示 helper；多城市提示用顿号分隔。 | helper 只是前端说明，不作为跨端字典或校验契约。 | 城市/行业选择器、岗位方向字典、薪资结构。 |
+| 薪资/面议 | 增加“薪资方式”展示：填写区间 / 面议。 | 面议只做文案提示，不用特殊数值表达真实业务状态。 | `salaryMode` 等跨端契约需要 shared-kernel/API 任务。 |
+| 到岗/偏好 | 到岗时间沿用求职状态展示；就业支持/无障碍偏好只记录为缺口。 | 不新增本地跨端字典，不声明完整求职期望生产闭环。 | 就业支持/无障碍偏好字段、推荐/匹配算法。 |
+
+### 3. 实际改动
+
+1. `apps/mp/src/adapters/job-expectation-adapter.ts`
+   - 扩展 editor view model：新增 `modeText`、`salaryMode`、`boundaryRules`、字段 helper、编辑/删除 action readiness。
+   - 至少 1 条、最多 3 条、必填项、面议边界全部以 copy-only view model 形式存在，不新增公共字典/状态。
+2. `apps/mp/src/pages/jobs/expectations.vue`
+   - 展示新增期望入口、每条期望的编辑/删除按钮、薪资方式、填写边界、字段 helper。
+   - 所有写动作均禁用或只 toast readiness，不产生保存/提交/删除成功态。
+3. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`、`apps/mp/scripts/verify-miniapp-request-boundary.ts`、`apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 补 guard：求职期望 edit guard 必须覆盖新增/编辑/删除、薪资方式、至少 1 条、最多 3 条、必填项、面议、多城市、就业支持/无障碍偏好缺口。
+   - 继续禁止页面直连 API、auth status、平台/企业 RBAC/audit diagnostics、推荐算法/生产闭环/伪保存成功文案。
+4. `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+   - 更新本轮 edit guard、验证占位、预览目录占位和剩余硬缺口。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-06 18:08:07 CST`。
+
+### 5. 风险与下一步
+
+1. 本轮只做小程序端求职期望编辑交互 seam 和 source guard，不接真实推荐算法、不接真实保存 API、不改 API/shared-kernel/平台/企业。
+2. 求职状态选项、城市/行业选择、岗位方向、薪资面议结构、就业支持/无障碍偏好仍需要公共底座/API 契约，不能在页面临时散落为跨端字典。
+3. 求职期望当前不会写入账号资料，也不会驱动职位推荐或智能匹配；后续真实 API 稳定后只替换 adapter/provider seam。
 
 ## 小程序 job expectation module seam pack
 
