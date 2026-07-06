@@ -13,9 +13,61 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0 production readiness delta |
-| 当前任务 | API-RBAC-PRODUCTION-READINESS-DELTA-PACK-01 |
-| 任务状态 | 已补 policy/data-scope/audit-log production readiness delta；仍未生产全量完成 |
+| 当前主线 | RBAC-P0 real blocker narrowing |
+| 当前任务 | API-RBAC-REAL-BLOCKER-NARROWING-PACK-01 |
+| 任务状态 | 已补 real permission/data-scope/audit-log blocker narrowing；仍未生产全量完成 |
+
+## 本轮交接：RBAC-P0 real blocker narrowing pack（2026-07-06）
+
+### 公共底座判断
+
+本包涉及 RBAC 权限配置源、route-level data scope enforcement、foundation audit-log writer 与 health diagnostics，命中公共底座权限/数据范围/审计日志边界。只改 `apps/api` 与 API handoff/current-snapshot；未改 shared-kernel 权限码，未改前端，未接真实外部服务/密钥，未做 Prisma migration。
+
+### 完成情况
+
+- real permission/config source narrowing：
+  - `ProductionPolicySourcePort` 在原 env schema 基础上补 `NUNYI_API_PRODUCTION_POLICY_MANAGED_CONFIG_FILE` 文件来源与 `createProductionPolicySourceFromConfig()` config object 来源。
+  - managed config schema 内部收敛为 `version/sourceId/externalBackendConfigured`，health diagnostics 只输出 config identity 证据计数，不输出 source id 字段名或值；diagnostics 区分 unconfigured、invalid config、local managed config、external backend missing；坏配置仍结构化 503 `AUTH_POLICY_SOURCE_CONFIG_INVALID`。
+  - 只输出 source/schema/backend evidence count/boolean/reason，不输出权限码全集、角色映射、route key、token/session raw 或配置 payload；无真实 external backend 时 `realPermissionBackend=1` blocker 保持。
+- route-level data scope enforcement narrowing：
+  - 新增 `evaluateRouteFamilyDataScopeNarrowing()`，输出 before/after counts 与 family candidate evidence。
+  - 当前 admin disability read family 与 enterprise company scoped family 具备 promotion candidate evidence；candidate self family 与 write action consistency family 仍 blocked。
+  - 不全量拦 route，不提升 route `runtimeEnforced`，`runtimeEnforced=4/64` 口径不变。
+- foundation audit-log writer narrowing：
+  - 新增 `InProcessAuditLogWriter`，可记录安全 event envelope：`category/schemaVersion/correlationIdPresent/contains*`，不承载用户隐私、session raw 或 business payload。
+  - writer readiness 区分 event envelope/action category 已具备与 production sink 未配置；默认 production sink 仍 degraded，不写真实外部日志。
+- `rbac.routePermissionMetadata` 继续只输出 health-safe count/boolean/reason；`productionReady=false`。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+runtime diagnostics 已改，已执行临时 health smoke：
+
+- 临时启动 API：`PORT=4314 pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200。
+- `rbac.routePermissionMetadata.details.productionReady=false`，`runtimeEnforcedCounts.total=4`。
+- `policyNarrowing`: `unconfigured=1`、`realPermissionSource=1`、`externalPermissionBackend=1`。
+- `dataScopeNarrowing`: `runtimeEnforced=4`、`promotionCandidateFamilies=2`、`candidateSelfFamily=0`、`writeActionConsistencyFamily=0`、`completeDataScopeEnforcement=1`。
+- `auditLogNarrowing`: `eventEnvelopeEvidence=true`、`actionCategoryCoverage=true`、`productionSinkConfigured=false`、`foundationAuditLog=1`。
+- health-safe leak check passed：未输出权限码全集、角色映射、route key、token/session raw、用户隐私、managed config payload/source id、审计 writer 内部细节或 business payload。
+- 临时 4314 服务已停止。
+
+### 风险与服务状态
+
+- 本包不是 RBAC 全量生产完成；只 narrowing 三大 blocker。
+- 剩余 blocker 仍包含：真实 permission backend/config source、真实 SSO/session、完整 data scope enforcement、foundation audit-log production writer、Postgres migration replay。
+- 合入主仓后需要重启 3001 刷新 `/api/v1/health` diagnostics。
+- 未触碰 `packages/shared-kernel`，不需要 shared-kernel 三件套。
 
 ## 本轮交接：RBAC-P0 production readiness delta pack（2026-07-06）
 

@@ -81,6 +81,29 @@ export interface DataScopeEnforcementDeltaGuardResult {
   reason: string;
 }
 
+export interface RouteFamilyDataScopeNarrowingResult {
+  productionReady: false;
+  beforeCounts: {
+    registryOnly: number;
+    runtimeEnforced: number;
+  };
+  afterCounts: {
+    runtimeEnforced: number;
+    promotionCandidateFamilies: number;
+    blockedFamilies: number;
+  };
+  candidateEvidenceCounts: {
+    adminDisabilityReadFamily: number;
+    enterpriseCompanyScopedFamily: number;
+    candidateSelfFamily: number;
+    writeActionConsistencyFamily: number;
+  };
+  blockerCounts: {
+    completeDataScopeEnforcement: number;
+  };
+  reason: string;
+}
+
 export class LocalDataScopeRuntimeEvidence implements DataScopeRuntimeEvidencePort {
   getDiagnostic(): DataScopeRuntimeEvidenceDiagnostic {
     return createDataScopeRuntimeEvidenceDiagnostic();
@@ -178,5 +201,39 @@ export function evaluateDataScopeEnforcementDeltaGuard(
       writeActionFamily: writeActionScopeConsistency ? 1 : 0,
     },
     reason: 'route-level data scope delta identifies admin and enterprise candidates while candidate self scope and write action consistency remain blockers',
+  };
+}
+
+export function evaluateRouteFamilyDataScopeNarrowing(
+  diagnostic: DataScopeRuntimeEvidenceDiagnostic,
+): RouteFamilyDataScopeNarrowingResult {
+  const adminDisabilityReadFamily = diagnostic.satisfiedEvidenceCounts.reviewerDataScope &&
+    diagnostic.satisfiedEvidenceCounts.scopedReadQuery
+    ? 1
+    : 0;
+  const enterpriseCompanyScopedFamily = diagnostic.satisfiedEvidenceCounts.enterpriseCompanyScope ? 1 : 0;
+  const candidateSelfFamily = 0;
+  const writeActionConsistencyFamily = diagnostic.satisfiedEvidenceCounts.completeDataScopeEnforcement ? 1 : 0;
+  const promotionCandidateFamilies = adminDisabilityReadFamily + enterpriseCompanyScopedFamily;
+
+  return {
+    productionReady: false,
+    beforeCounts: {
+      registryOnly: 60,
+      runtimeEnforced: 4,
+    },
+    afterCounts: {
+      runtimeEnforced: 4,
+      promotionCandidateFamilies,
+      blockedFamilies: 4 - promotionCandidateFamilies,
+    },
+    candidateEvidenceCounts: {
+      adminDisabilityReadFamily,
+      enterpriseCompanyScopedFamily,
+      candidateSelfFamily,
+      writeActionConsistencyFamily,
+    },
+    blockerCounts: diagnostic.blockerCounts,
+    reason: 'admin disability read and enterprise company scoped families have reusable scope evidence; candidate self and write action consistency remain blocked',
   };
 }
