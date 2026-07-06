@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | RBAC-P0 平台端消费落点 readiness |
 | 当前任务 | ADMIN-RBAC-CONSUMPTION-READINESS-01 |
-| 任务状态 | 已完成 source guard、handoff/current-snapshot 回填和验证，待提交 |
+| 任务状态 | 已提交 `18b3eb9`，worktree clean，等待老梁合入 main |
 | 当前风险 | 不新增权限码、不改 UI 行为、不自造 DTO；`/settings/accounts` 尚无平台端页面/路由，真实 `availableActions/disabledReason` 与 session `roles/permissions/dataScope` 仍等待 API/session 契约 |
 
 ## ADMIN-RBAC-CONSUMPTION-READINESS-01
@@ -87,7 +87,7 @@ git diff --check
 2. 审核/线索/settings 后续如返回 `availableActions` / `disabledReason`，只能在 adapter/view model 层接入，不在页面 TSX 直读。
 3. `/settings/accounts` 需要等公共底座/API/session 明确页面、菜单和权限契约后再落 UI。
 
-Git 状态：本轮改动待提交。
+Git 状态：分支 clean，已提交 `18b3eb9`，不 push，等待合入主线。
 
 ## ADMIN-DISABILITY-CERTIFICATION-REAL-AUDIT-02
 
