@@ -21,6 +21,7 @@ const pageSourceFiles = {
   leadActionDialogs: 'src/features/platform-pages/leads/lead-pool-action-dialogs.tsx',
   settingsRolesPage: 'src/features/platform-pages/settings/roles-page.tsx',
   settingsLogsPage: 'src/features/platform-pages/settings/logs-page.tsx',
+  settingsConfigsPage: 'src/features/platform-pages/settings/configs-page.tsx',
 } as const;
 
 const supportSourceFiles = {
@@ -72,7 +73,13 @@ const pageForbiddenPatterns = [
   /diagnostics\.roles/u,
   /diagnostics\.dataScope/u,
   /diagnostics\.internalRoleMap/u,
+  /diagnostics\.runtimeEnforcedCounts/u,
+  /diagnostics\.gapMatrix/u,
+  /diagnostics\.productionReady/u,
   /internalRoleMap/u,
+  /runtimeEnforcedCounts/u,
+  /gapMatrix/u,
+  /productionReady/u,
   /permissionCode/u,
   /PermissionCode/u,
   /PlatformPermissionCode/u,
@@ -180,9 +187,12 @@ if (supportSources.permissionFacade.includes("route: '/settings/accounts'")) {
 });
 
 const diagnosticsForbiddenPatterns = [
-  /diagnostics\.(permissions|roles|dataScope|internalRoleMap)/u,
+  /diagnostics\.(permissions|roles|dataScope|internalRoleMap|runtimeEnforcedCounts|gapMatrix|productionReady)/u,
   /session\.(permissions|roles|dataScope)/u,
   /internalRoleMap/u,
+  /runtimeEnforcedCounts/u,
+  /gapMatrix/u,
+  /productionReady/u,
   /rawBackendError/u,
   /rawError/u,
 ] as const;

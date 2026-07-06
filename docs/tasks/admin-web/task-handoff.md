@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 10:26 CST
+更新日期：2026-07-06 10:45 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,74 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | RBAC/session diagnostics 安全消费 guard |
-| 当前任务 | ADMIN-RBAC-DIAGNOSTICS-SAFE-CONSUMPTION-01 |
-| 任务状态 | 已提交 `fe90e25`，worktree clean，等待老梁合入 main |
-| 当前风险 | 正式 RBAC 仍等待 API/session 返回稳定业务字段；平台端只准备消费位和 guard，不展示权限全集、角色名、session、data scope 或 raw backend error |
+| 当前主线 | RBAC runtime gap 安全文案与 diagnostics guard |
+| 当前任务 | ADMIN-RBAC-RUNTIME-GAP-COPY-GUARD-01 |
+| 任务状态 | 已完成 guard/docs，待验证与提交 |
+| 当前风险 | 正式 RBAC/data scope 仍等待 API/session 返回稳定业务字段；平台端不展示 runtime gap/diagnostics 工程词，不根据 diagnostics 控制按钮 |
+
+## ADMIN-RBAC-RUNTIME-GAP-COPY-GUARD-01
+
+任务：平台端 RBAC runtime gap 文案边界与 diagnostics 字段安全消费 guard。本轮只改 `apps/admin-web` source guard 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不造页面、不改变 UI 行为。
+
+本轮盘点：
+
+1. 审核中心
+   - 企业入驻、职位发布、残疾证审核仍通过 facade/policy/helper 预留权限消费位。
+   - 页面不得展示 `权限未配置`、`diagnostics`、`productionReady`、`runtimeEnforced` 等工程词；未来 403/degraded 只走安全中文 helper。
+2. 线索池
+   - 分配、跟进、完单继续通过 lead policy/facade readiness。
+   - 失败提示继续走安全中文 helper，不展示 runtime gap、权限码、角色名、session 或后端原文。
+3. `/settings/roles`、`/settings/logs`、`/settings/configs`
+   - 角色/日志/配置页可保留业务文案和 mock 骨架。
+   - 页面不得直接消费 diagnostics `runtimeEnforcedCounts/gapMatrix/productionReady/permissions/roles/dataScope/internalRoleMap`，也不得用 diagnostics 控制按钮。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-rbac-consumption-readiness.typecheck.ts`
+   - 将 `/settings/configs` 纳入 RBAC diagnostics 页面扫描。
+   - 禁止页面 TSX 直接消费 `diagnostics.runtimeEnforcedCounts`、`diagnostics.gapMatrix`、`diagnostics.productionReady`。
+   - 禁止页面 TSX 散写 `runtimeEnforcedCounts`、`gapMatrix`、`productionReady` 作为按钮或文案判断来源。
+2. `apps/admin-web/src/features/platform-pages/shared/admin-rbac-safe-copy.typecheck.ts`
+   - 增强用户可见文案 guard，禁止页面 TSX 出现 `权限未配置`、`diagnostics`、`runtimeEnforced`、`runtimeEnforcedCounts`、`gapMatrix`、`productionReady`、`rawBackendError`、`rawError` 等工程词。
+   - 保留 facade/policy/guard 层作为公共权限枚举和安全文案的合法边界。
+3. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部更新为 runtime gap 安全文案与 diagnostics guard 当前事实，控制在 5 条以内。
+
+行为保持点：
+
+1. 不新增权限码，不改 shared-kernel，不改 API/session DTO。
+2. 不改变审核中心、线索池、settings/logs/configs 的按钮可见/可用结果。
+3. 不消费真实 diagnostics，不伪造禁用态，不展示工程词。
+4. 正式 RBAC/data scope 由 API/session 返回稳定业务字段后，只能在 adapter/view model 层接入。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source/typecheck guard 与文档，不改页面运行时代码、路由、样式、adapter 请求或构建配置。
+2. 无需重启服务；验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. API/session 仍需提供稳定业务字段、结构化权限结果、data scope 和安全中文错误文案。
+2. 后续如 API 返回 degraded/403，平台端只能通过安全中文 helper 展示，不得暴露 runtime gap 或 diagnostics 原文。
+3. 正式接 RBAC 时，按钮可用性只能通过 facade/policy/adapter/view model 消费，不在页面 TSX 散写。
+
+Git 状态：本轮改动已验证，待提交，不 push。
 
 ## ADMIN-RBAC-DIAGNOSTICS-SAFE-CONSUMPTION-01
 
