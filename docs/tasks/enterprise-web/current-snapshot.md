@@ -11,8 +11,8 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 applications/interviews 写动作消费位 guard |
-| 待集成提交 | `ENTERPRISE-APPLICATION-INTERVIEW-WRITE-ACTION-CONSUMPTION-01` 当前分支提交待老梁合入 |
+| 当前主线 | 企业端 UOW action refresh readiness guard |
+| 待集成提交 | `ENTERPRISE-UOW-ACTION-REFRESH-READINESS-01` 当前分支提交待老梁合入 |
 | 服务门禁补充 | 本轮只改 source guard/docs，不改 runtime；无需重启当前 worktree 服务 |
 
 ## 2. 硬规则
@@ -50,10 +50,12 @@
 ## 6. 当前风险 / 待办
 
 1. `/applications` 写动作消费位：`mark_suitable`、`mark_not_suitable`、`invite_interview` 已有 action helper 与真实 API result seam；非 API 模式、动作开关未启用或 `disabledReason` 均保持 `actionExecuted: false`。
-2. `/interviews` 写动作消费位：`cancel_invitation`、`mark_pending_interview`、`mark_completed`、`mark_passed`、`mark_not_passed`、`reinvite` 已有 action helper 与真实 API result seam；非 API 模式、动作开关未启用或 `disabledReason` 均保持 `actionExecuted: false`。
-3. 页面权限与错误边界：业务页面不得散写 `session.permissions`、`permissions.includes`、`EnterprisePermissionCode.*`、`scopedRead/reviewerDataScope/diagnostics/gapMatrix/runtimeEnforced/dataScope/statusCode/401/403`。
-4. 后续 API 写事务稳定后，只替换 adapter/facade/action helper 的真实 action result、`disabledReason` 和安全中文错误输入；页面不得直接判断 `statusCode/401/403/session.permissions` 或驱动平台线索池状态。
-5. 服务判断：本轮只改 source guard/docs，不改 runtime、路由、状态机、payload、adapter 请求或构建配置；无需重启当前 worktree 服务。
+2. `/applications` 刷新策略：只有 `actionExecuted: true` 才 success toast 并刷新列表；详情打开时用 action result detail 或重新读取详情，刷新失败必须展示安全中文错误。
+3. `/interviews` 写动作消费位：`cancel_invitation`、`mark_pending_interview`、`mark_completed`、`mark_passed`、`mark_not_passed`、`reinvite` 已有 action helper 与真实 API result seam；非 API 模式、动作开关未启用或 `disabledReason` 均保持 `actionExecuted: false`。
+4. `/interviews` 刷新策略：只有真实成功后才 success toast 并刷新列表/当前详情；详情刷新失败必须展示安全中文错误，不允许写成功后页面旧数据装作完成。
+5. 页面权限与错误边界：业务页面不得散写 `session.permissions`、`permissions.includes`、`EnterprisePermissionCode.*`、`scopedRead/reviewerDataScope/diagnostics/gapMatrix/runtimeEnforced/dataScope/statusCode/401/403`。
+6. 后续仍等待 API UOW、真实 session/RBAC 和稳定 action result；字段稳定后只替换 adapter/facade/action helper 输入，页面不得直接判断 `statusCode/401/403/session.permissions` 或驱动平台线索池状态。
+7. 服务判断：本轮只改 source guard/docs，不改 runtime、路由、状态机、payload、adapter 请求或构建配置；无需重启当前 worktree 服务。
 
 ## 7. 恢复阅读顺序
 
