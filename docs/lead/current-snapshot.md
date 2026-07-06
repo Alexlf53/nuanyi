@@ -17,7 +17,7 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前本地 `main` 已由临时组长线程接管并合入 2026-07-06 17:13 CST API/平台/企业/小程序 production readiness delta 批次，最新业务合入为 `f140dde merge: api rbac production readiness deltas`、`cdd0648 merge: admin rbac production readiness deltas`、`8f6ac03 merge: enterprise rbac production readiness deltas`、`2a288a6 merge: mp wechat material production readiness deltas`；当前 `main...origin/main [ahead 140]`，未 push，组长文档同步提交后 ahead 会继续增加。原组长长线程 `019f3117-5de5-7ba0-ac11-f4358bb38e36` 已再次卡在 `active/inProgress`，后续临时由当前排障线程直接巡查/合并/派工，避免继续创建长跑组长线程。
+3. 当前本地 `main` 已由临时组长线程接管并合入 2026-07-06 17:28 CST 平台/企业/小程序 real consumption seam 批次，最新业务合入为 `9e307cb merge: admin rbac real consumption seams`、`c0bf919 merge: enterprise rbac real consumption seams`、`a6ef8a1 merge: mp real login material seams`；当前 `main...origin/main [ahead 148]`，未 push，组长文档同步提交后 ahead 会继续增加。API `API-RBAC-REAL-BLOCKER-NARROWING-PACK-01` 仍在 `active/inProgress` 且 worktree dirty，未合入；原组长长线程 `019f3117-5de5-7ba0-ac11-f4358bb38e36` 已再次卡在 `active/inProgress`，后续临时由当前排障线程直接巡查/合并/派工，避免继续创建长跑组长线程。
 4. 残疾人认证 MVP 真实链路已收口并推送：
    - API：`2045176 merge: api disability certification closeout`，已补小程序 current/resubmit、`canResubmit/resubmitMessage`、材料受控访问 dev safe URL provider、upload preparation 与 dev upload endpoint。
    - 小程序：`0e4ad92 merge: mp disability certification real flow`，已接 upload preparation/dev upload seam、`canResubmit` mapper、安全材料摘要与受控材料查看 request。
@@ -173,10 +173,10 @@
 
 | 角色 | 线程 ID | cwd | 当前有效状态 |
 | --- | --- | --- | --- |
-| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-RBAC-RUNTIME-PROMOTION-GUARD-PACK-01` 已合入主仓 `3ea8369`；当前 worktree clean/idle，需派下一包真实 source/data scope/audit writer 收口前置任务。 |
-| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-RBAC-RUNTIME-ACTION-SMOKE-PACK-01` 已合入主仓 `e89be50`；当前 worktree clean/idle，需派下一包。 |
-| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-RBAC-RUNTIME-ACTION-SMOKE-PACK-01` 已合入主仓 `169f981`；当前 worktree clean/idle，需派下一包。 |
-| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-MATERIAL-SESSION-RUNTIME-SMOKE-PACK-01` 已合入主仓 `56bd7e4`；主仓预览 `2026-07-06 16:55:27 CST`，当前 worktree clean/idle，需派下一包。 |
+| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-RBAC-REAL-BLOCKER-NARROWING-PACK-01` 正在进行中；worktree 有未提交 API/handoff 改动，不合入、不叠新任务，已催继续收口三大 blocker narrowing。 |
+| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-RBAC-REAL-CONSUMPTION-PACK-01` 已合入主仓 `c0bf919`；已派 `ENTERPRISE-RBAC-REAL-CONSUMPTION-SMOKE-PACK-02`。 |
+| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-RBAC-REAL-CONSUMPTION-PACK-01` 已合入主仓 `9e307cb`；已派 `ADMIN-RBAC-REAL-CONSUMPTION-SMOKE-PACK-02`。 |
+| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-REAL-LOGIN-MATERIAL-SEAM-PACK-01` 已合入主仓 `a6ef8a1`；主仓预览 `2026-07-06 17:28:26 CST`，已派 `MP-LOGIN-MATERIAL-RUNTIME-CONSUMPTION-SMOKE-PACK-02`。 |
 
 2026-07-06 11:52 CST 第七批合入后巡检：
 
@@ -209,12 +209,12 @@
 
 ## 6. 当前待回收 / 下一步
 
-1. 2026-07-06 16:56 CST 已合入四端 runtime smoke 批次：API `3ea8369`、平台 `169f981`、企业 `e89be50`、小程序 `56bd7e4`；主仓四端验证通过，主仓小程序预览刷新到 `2026-07-06 16:55:27 CST`，API health HTTP 200。
-2. 当前四端长期工位均 clean/idle，需要立即派下一包，不得继续拿已合入分支空转。
-3. 下一轮 API 派 `API-RBAC-PRODUCTION-READINESS-DELTA-PACK-01`：真实 permission backend/config source 差距清单与 adapter contract、route-level data scope enforcement delta guard、audit-log production writer delta guard；仍不接真实密钥或外部服务，不把 `productionReady` 改 true。
-4. 下一轮平台派 `ADMIN-RBAC-PRODUCTION-READINESS-DELTA-PACK-01`：审核中心/线索池真实 action result 字段接入差距矩阵、settings logs/configs/risk 生产边界 guard、页面不得直读 API diagnostics/raw backend。
-5. 下一轮企业派 `ENTERPRISE-RBAC-PRODUCTION-READINESS-DELTA-PACK-01`：jobs/applications/interviews 真实 action result/data scope 接入差距矩阵、session expired/no-permission 文案 guard、settings accounts/roles 非生产边界 guard。
-6. 下一轮小程序派 `MP-WECHAT-MATERIAL-PRODUCTION-READINESS-DELTA-PACK-01`：真实微信登录 provider 差距矩阵、真实材料 upload/view provider 差距矩阵、401/403/材料失败 runtime copy guard；仍不接真实微信/OSS 密钥。
+1. 2026-07-06 17:28 CST 已合入平台/企业/小程序 real consumption seam 批次：平台 `9e307cb`、企业 `c0bf919`、小程序 `a6ef8a1`；主仓三端验证通过，主仓小程序预览刷新到 `2026-07-06 17:28:26 CST`，API health HTTP 200。
+2. API 当前不是 idle：小习仍在 `API-RBAC-REAL-BLOCKER-NARROWING-PACK-01`，本地有未提交改动；已催继续当前包，不派新 API 包、不 rebase/merge，完成后再 CR。
+3. 已派平台 `ADMIN-RBAC-REAL-CONSUMPTION-SMOKE-PACK-02`：三审核页/线索池真实 action result runtime smoke、auditEvidenceSummary 安全展示边界、RBAC progress truth guard。
+4. 已派企业 `ENTERPRISE-RBAC-REAL-CONSUMPTION-SMOKE-PACK-02`：jobs/applications/interviews action result smoke、安全刷新/失败 UX、settings RBAC production truth guard。
+5. 已派小程序 `MP-LOGIN-MATERIAL-RUNTIME-CONSUMPTION-SMOKE-PACK-02`：真实登录 provider 消费 smoke、材料 provider runtime failure/access smoke、预览证据和 RBAC isolation truth。
+6. 当前 RBAC 合后事实：`productionReady=false`、`runtimeEnforcedCounts.total=4/64`、`registryOnly=60`；`realPermissionSource`、`completeDataScopeEnforcement`、`foundationAuditLog` 仍是硬 blocker。
 7. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
 8. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
 

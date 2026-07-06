@@ -511,6 +511,17 @@ API 合后验证：
 6. 合后验证通过：API 三个目标 contract、`@nuanyi/api test/typecheck/lint/build`；平台 `@nuanyi/admin-web typecheck/lint/build`；企业 `@nuanyi/enterprise-web typecheck/lint/build`；小程序全量 `apps/mp/scripts/verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`；最终 `git diff --check`。小程序 Sass legacy JS API warning 仍为既有非阻断，主仓 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 17:12:58 CST`。
 7. 当前 `main...origin/main [ahead 140]`，未 push。下一步继续由当前排障线程短轮巡查四端，优先合 clean commit、再派下一包；暂不使用卡住的组长长线程。
 
+2026-07-06 17:28 CST real consumption seam 批次合入与继续派工：
+
+1. 平台端：`5776c62 test(admin-web): guard real rbac consumption seams` 与 `5c85dae docs(admin-web): record real rbac consumption handoff` 已合入主仓；merge commit 为 `9e307cb merge: admin rbac real consumption seams`。本批新增 `auditEvidenceSummary` 安全摘要消费位和 real consumption source guard，不改 runtime 页面。
+2. 企业端：`3040627 test(enterprise-web): guard real rbac consumption seams` 已合入主仓；merge commit 为 `c0bf919 merge: enterprise rbac real consumption seams`。本批为企业 action/facade feedback 补 `auditEvidenceSummary` type seam，并锁住 jobs/applications/interviews/settings 只能消费安全字段。
+3. 小程序：`c5f4971 feat(mp): add real login material provider seams` 已合入主仓；merge commit 为 `a6ef8a1 merge: mp real login material seams`。本批新增 `miniapp-session` 可替换登录 provider contract 与 `miniapp-material-provider` seam，不接真实微信/OSS 密钥。
+4. 合前 CR 与合后验证均通过：`@nuanyi/admin-web typecheck/lint/build`、`@nuanyi/enterprise-web typecheck/lint/build`、小程序全量 `apps/mp/scripts/verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、`git diff --check`。小程序 Sass legacy JS API warning 仍为既有非阻断，主仓 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 17:28:26 CST`。
+5. API 未合入：小习 `API-RBAC-REAL-BLOCKER-NARROWING-PACK-01` 仍为 `active/inProgress`，worktree 有未提交 API/handoff 改动；已催继续当前包，不派新 API 任务，避免分支叠乱。
+6. 合后 API health 仍为真实阻塞口径：`rbac.routePermissionMetadata.productionReady=false`、`runtimeEnforcedCounts.total=4/64`、`registryOnly=60`；`realPermissionSource`、`completeDataScopeEnforcement`、`foundationAuditLog` 仍是硬 blocker。RBAC production readiness 仍按约 **约 65%** 口径，不因 guard/seam 合入上调为完成。
+7. 已继续派工：平台 `ADMIN-RBAC-REAL-CONSUMPTION-SMOKE-PACK-02`，企业 `ENTERPRISE-RBAC-REAL-CONSUMPTION-SMOKE-PACK-02`，小程序 `MP-LOGIN-MATERIAL-RUNTIME-CONSUMPTION-SMOKE-PACK-02`；API 继续当前 blocker narrowing 包。
+8. 当前主仓 `main...origin/main [ahead 148]`，未 push。
+
 ## 6. 当前风险
 
 | 风险 | 等级 | 处理方式 |
