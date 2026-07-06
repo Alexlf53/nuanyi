@@ -809,6 +809,81 @@ const reinviteSmokeConsumptionContracts = [
   },
 ];
 
+const actionSessionUxSmokeContracts = [
+  {
+    area: 'application action success and refresh stays behind helper result',
+    content: source.applicationsBoard + source.deliveryActions,
+    owner: 'applications-management-board.tsx / delivery-actions.ts',
+    tokens: [
+      'prepareEnterpriseDeliveryAction(record, actionType, sessionContext)',
+      'requestEnterpriseDeliveryApi<EnterpriseApplicationActionResultDto>',
+      'actionExecuted: true',
+      'actionExecuted: false',
+      'messageApi.success(feedback.message)',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+      'if (feedback.actionExecuted) {',
+      'await loadDeliveries(submittedFilters)',
+      'feedback.detail ?? await getEnterpriseDelivery(record.deliveryId, sessionContext)',
+      'toReadableEnterpriseDeliveryApiError(error.message)',
+    ],
+  },
+  {
+    area: 'interview action success and refresh stays behind helper result',
+    content: source.interviewsBoard + source.interviewActions,
+    owner: 'interviews-management-board.tsx / interview-actions.ts',
+    tokens: [
+      'executeEnterpriseInterviewAction(interview, action.key, sessionContext)',
+      'requestEnterpriseInterviewApi<InterviewActionResultDto>',
+      'ReinviteEnterpriseApplicationInterviewResultDto',
+      'resolveInterviewActionResult(result)',
+      'actionExecuted: true',
+      'actionExecuted: false',
+      'messageApi.success(feedback.message)',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+      'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
+      'toReadableEnterpriseInterviewActionError(error.message)',
+    ],
+  },
+  {
+    area: 'jobs applications interviews settings safe session ux mapper',
+    content:
+      source.jobApiClient
+      + source.deliveryApiClient
+      + source.interviewApiClient
+      + source.interviewActions
+      + source.actionPermissionFacade,
+    owner: 'enterprise action/session UX safe mapper files',
+    tokens: [
+      'toReadableEnterpriseJobApiError',
+      'toReadableEnterpriseDeliveryApiError',
+      'toReadableEnterpriseInterviewApiError',
+      'toReadableEnterpriseInterviewActionError',
+      "return '请重新登录'",
+      'resolveEnterpriseSettingsActionPermission',
+      'disabledReason?: string',
+      'enabled: true',
+    ],
+  },
+  {
+    area: 'settings remains readiness skeleton behind no-op facade',
+    content: source.accountsBoard + source.rolesBoard,
+    owner: 'accounts-management-board.tsx / roles-management-board.tsx',
+    tokens: [
+      'resolveEnterpriseSettingsActionPermission',
+      'accountEditPermission',
+      'accountResetPasswordPermission',
+      'accountDisablePermission',
+      'roleEditPermission',
+      'roleAssignPermission',
+      'roleDisablePermission',
+      "title: '角色'",
+      "title: '数据范围'",
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -996,6 +1071,10 @@ for (const contract of actionUowSmokeChecklistContracts) {
 }
 
 for (const contract of reinviteSmokeConsumptionContracts) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of actionSessionUxSmokeContracts) {
   requireTokensInContent(contract);
 }
 

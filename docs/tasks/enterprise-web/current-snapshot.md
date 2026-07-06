@@ -11,8 +11,8 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 RBAC data scope/action scope readiness pack |
-| 待集成提交 | `ENTERPRISE-RBAC-DATA-SCOPE-PACK-01` 当前分支提交待老梁合入 |
+| 当前主线 | 企业端 action/session UX smoke readiness pack |
+| 待集成提交 | `ENTERPRISE-ACTION-SESSION-UX-SMOKE-PACK-01` 当前分支提交待老梁合入 |
 | 服务门禁补充 | 本轮只改 source guard/docs，不改 runtime；无需重启当前 worktree 服务 |
 
 ## 2. 硬规则
@@ -32,6 +32,7 @@
 4. 平台线索池状态 `待分配/待跟进/跟进中/已完单` 不进入企业端状态机或用户可见说明。
 5. 邀约之后的待确认、已接受、已拒绝、已取消、已超时、待面试、已完成、面试通过、暂未通过属于面试状态，不混进 `applications.status`。
 6. 合适/不合适/邀约、再次邀约、取消、转待面试、完成、通过/暂未通过只有在 action helper 消费真实 API result 并返回 `actionExecuted: true` 时才能展示成功提示；准备态、未启用、disabledReason、pending 只能提示，不得伪成功。
+7. 成功提示后必须刷新列表/详情；刷新失败只能展示安全中文提示，不允许“写成功但页面旧数据装作成功”。
 
 ## 4. 字段字典口径
 
@@ -49,14 +50,15 @@
 
 ## 6. 当前风险 / 待办
 
-1. `/jobs`：未来 data scope/action scope 只能进入 adapter/mapper/facade，页面继续消费 `canRunJobAction(...)`、`getDisabledActionTip(...)`、`resolveEnterpriseJobActionPermission(...)`。
-2. `/applications`：未来 `availableActions/disabledReason/permissions/dataScope` 只进 delivery mapper/action row/action helper，页面只消费按钮状态、safe feedback 和 `actionExecuted`。
-3. `/interviews`：再次邀约、取消、待面试、完成、通过、暂未通过只消费 policy/action row/action helper 的 `disabledReason/actionExecuted/safeMessage`，不得直读 reviewer scope、状态码或原始后端错误。
-4. `/settings/accounts`、`/settings/roles`：正常业务“权限/角色/数据范围”展示保留；settings 操作继续走 `resolveEnterpriseSettingsActionPermission` no-op seam。
-5. 误导口径：不得展示“生产 RBAC 已全量启用 / 权限源已完成 / 数据范围已完成 / 面试投递闭环完成”等完成态表述。
-6. action helper/facade 矩阵：已有 jobs action seam、applications 写动作 helper、interviews 写动作 helper、settings no-op facade；真实 data scope/action scope、真实 permissions/roles 后端策略仍只是 readiness/guard。
-7. 真相口径：企业端 `/applications`、`/interviews` 仍是切片、页面、adapter、read/write seam 和 guard，不声明完整生产闭环，不展示或驱动平台线索池状态。
-8. 服务判断：本轮只改 source guard/docs，不改 runtime、路由、状态机、payload、adapter 请求或构建配置；无需重启当前 worktree 服务。
+1. `/jobs`：未来 session/RBAC/data scope/action scope 只能进入 adapter/mapper/facade，页面继续消费 `canRunJobAction(...)`、`getDisabledActionTip(...)`、`resolveEnterpriseJobActionPermission(...)`。
+2. `/applications`：合适、不合适、邀约只消费 delivery mapper/action row/action helper 的 `disabledReason/safeMessage/actionExecuted`；真实 API result 且 `actionExecuted: true` 后才能 success + refresh。
+3. `/interviews`：再次邀约、取消、待面试、完成、通过、暂未通过只消费 policy/action row/action helper 的 `disabledReason/actionExecuted/safeMessage`；不得直读 reviewer scope、状态码或原始后端错误。
+4. `/settings/accounts`、`/settings/roles`：正常业务“权限/角色/数据范围”展示保留；settings 操作继续走 `resolveEnterpriseSettingsActionPermission` no-op seam，仍是业务骨架/readiness，不代表生产 RBAC 全量完成。
+5. 安全 UX：页面不得直接判断或展示 `401/403/statusCode/session.permissions/permissions/roles/policySource/dataScope/raw backend`；无权限、会话过期、失败态继续经 adapter/facade/action helper 输出安全中文。
+6. 误导口径：不得展示“生产 RBAC 已全量启用 / 权限源已完成 / 数据范围已完成 / 面试投递闭环完成”等完成态表述。
+7. action helper/facade 矩阵：已有 jobs action seam、applications 写动作 helper、interviews 写动作 helper、settings no-op facade；真实 session permissions、policy source、data scope/action scope 后端策略仍只是 readiness/guard。
+8. 真相口径：企业端 `/applications`、`/interviews` 仍是切片、页面、adapter、read/write seam 和 guard，不声明完整生产闭环，不展示或驱动平台线索池状态。
+9. 服务判断：本轮只改 source guard/docs，不改 runtime、路由、状态机、payload、adapter 请求或构建配置；无需重启当前 worktree 服务。
 
 ## 7. 恢复阅读顺序
 
