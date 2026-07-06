@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MP_REQUEST_DEFAULT_ERROR_TITLE, resolveMpRequestErrorTitle } from '../src/adapters/mp-request-error.ts';
+import {
+  MP_REQUEST_DEFAULT_ERROR_TITLE,
+  MP_REQUEST_FORBIDDEN_ERROR_TITLE,
+  MP_REQUEST_UNAUTHENTICATED_ERROR_TITLE,
+  resolveMpRequestErrorTitle
+} from '../src/adapters/mp-request-error.ts';
 
 const projectRoot = fileURLToPath(new URL('..', import.meta.url));
 
@@ -26,6 +31,25 @@ const applicationDetailPageSource = readSource('src/pages/applications/detail.vu
 const certificationPageSource = readSource('src/pages/certification/disability.vue');
 const profilePageSource = readSource('src/pages/profile/index.vue');
 const messagesPageSource = readSource('src/pages/messages/index.vue');
+const pageComponentSource = [
+  readSource('src/pages/jobs/index.vue'),
+  readSource('src/pages/jobs/detail.vue'),
+  readSource('src/pages/resume/index.vue'),
+  readSource('src/pages/resume/edit.vue'),
+  readSource('src/pages/records/index.vue'),
+  readSource('src/pages/applications/check.vue'),
+  readSource('src/pages/applications/detail.vue'),
+  readSource('src/pages/certification/disability.vue'),
+  readSource('src/pages/profile/index.vue'),
+  readSource('src/pages/messages/index.vue'),
+  readSource('src/components/BottomActionBar.vue'),
+  readSource('src/components/JobCard.vue'),
+  readSource('src/components/MessagePanel.vue'),
+  readSource('src/components/applications/ApplicationInterviewSection.vue'),
+  readSource('src/components/certification/SafeMaterialPreview.vue'),
+  readSource('src/components/profile/ProfileCertificationEntry.vue'),
+  readSource('src/components/records/RecordCard.vue'),
+].join('\n');
 const displaySources = [
   resumePageSource,
   resumeEditPageSource,
@@ -46,17 +70,33 @@ assert.equal(defaultTitle, MP_REQUEST_DEFAULT_ERROR_TITLE);
 
 const jobListTitle = resolveMpRequestErrorTitle('职位加载失败');
 assert.equal(jobListTitle, '职位加载失败');
+assert.equal(resolveMpRequestErrorTitle('接口不可用', 401), MP_REQUEST_UNAUTHENTICATED_ERROR_TITLE);
+assert.equal(resolveMpRequestErrorTitle('权限不足', 403), MP_REQUEST_FORBIDDEN_ERROR_TITLE);
 
-for (const title of [defaultTitle, jobListTitle]) {
+for (const title of [
+  defaultTitle,
+  jobListTitle,
+  MP_REQUEST_UNAUTHENTICATED_ERROR_TITLE,
+  MP_REQUEST_FORBIDDEN_ERROR_TITLE,
+]) {
   assert.equal(title.includes('http://'), false);
   assert.equal(title.includes('https://'), false);
   assert.equal(title.includes('/api/'), false);
+  assert.equal(title.includes('401'), false);
+  assert.equal(title.includes('403'), false);
   assert.equal(title.toLowerCase().includes('token'), false);
   assert.equal(title.toLowerCase().includes('authorization'), false);
   assert.equal(title.toLowerCase().includes('header'), false);
+  assert.equal(title.toLowerCase().includes('session'), false);
+  assert.equal(title.toLowerCase().includes('backend'), false);
+  assert.equal(title.toLowerCase().includes('stack'), false);
+  assert.equal(title.includes('权限码'), false);
+  assert.equal(title.includes('RBAC'), false);
 }
 
 assert.match(requestSource, /header: options\.header/, 'mp request seam must be able to forward adapter-provided request headers');
+assert.match(requestSource, /resolveMpRequestErrorTitle\(options\.errorTitle,\s*response\.statusCode\)/, 'mp request seam must map 401 and 403 responses before showing user-facing errors');
+assert.doesNotMatch(requestSource, /showRequestError\([^)]*response|new Error\([^)]*response|response\.errMsg|response\.header|response\.cookies|stack/, 'mp request seam must not surface raw backend response details in user-facing errors');
 assert.match(sessionSource, /MINIAPP_SESSION_USER_ID_HEADER[\s\S]*x-miniapp-session-user-id[\s\S]*MP_MINIAPP_SESSION_USER_ID/, 'miniapp session seam must centralize the temporary dev session user header');
 assert.match(resumeApiSource, /fetchMiniappCurrentResume[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*saveMiniappCurrentResume[\s\S]*header: createMiniappSessionHeader\(\)/, 'resume current read and save must carry miniapp session context through the adapter seam');
 assert.match(applicationApiSource, /precheckMiniappApplication[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*createMiniappApplication[\s\S]*header: createMiniappSessionHeader\(\)/, 'application precheck and create must carry miniapp session context through the adapter seam');
@@ -66,6 +106,8 @@ assert.match(materialUploadAdapterSource, /getMiniappSessionContext[\s\S]*create
 assert.match(materialViewSource, /header:\s*\{[\s\S]*x-miniapp-session-user-id[\s\S]*miniappSessionUserId/, 'controlled material access route must include the miniapp session header');
 assert.doesNotMatch(displaySources, /\/api\/v1|uni\.request|x-miniapp-session-user-id|MP_MINIAPP_SESSION_USER_ID|createMiniappSessionHeader|getMiniappSessionContext|miniappSessionUserId|\buserId\b|raw backend/i, 'miniapp pages must not own API paths, session/header constants, backend wording, or raw user identifiers');
 assert.match(certificationPageSource, /uni\.downloadFile\(\{[\s\S]*url: feedback\.request\.url[\s\S]*header: feedback\.request\.header/, 'material view page may only forward the adapter-provided controlled request to downloadFile');
-assert.doesNotMatch(displayUserCopy, /session|header|userId|token|raw backend|backend|登录态|权限码|RBAC|adapter|后台|内部字段/i, 'miniapp user-facing copy must not expose session, header, permission, adapter, or backend wording');
+assert.doesNotMatch(pageComponentSource, /permission(Code|s)?|roles|RBAC|rbac|adminPermission|companyPermission|platformPermission|hasPermission|canAccess|menuPermission|buttonPermission|权限码|菜单权限|按钮权限/, 'miniapp pages and components must not consume RBAC roles, permission codes, menu permissions, or button permissions');
+assert.doesNotMatch(pageComponentSource, /admin(Role|Permission|Rbac)|company(Role|Permission|Rbac)|platform(Role|Permission|Rbac)|permission[\s\S]{0,80}(admin|platform|company)/i, 'miniapp pages and components must not branch on admin, platform, or company permission concepts');
+assert.doesNotMatch(displayUserCopy, /session|header|userId|token|raw backend|backend|error stack|stack|登录态|权限码|RBAC|adapter|后台|内部字段|无权限|未登录/i, 'miniapp user-facing copy must not expose session, header, permission, adapter, backend, or auth engineering wording');
 
 console.info('miniapp request boundary verification passed');
