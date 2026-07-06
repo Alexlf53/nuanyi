@@ -1379,6 +1379,60 @@ const runtimeEnforcementReadinessContracts = [
   },
 ];
 
+const interviewModuleFoundationContracts = [
+  {
+    area: 'interview module page and detail shell stays behind adapter seam',
+    content: source.interviewsBoard,
+    owner: 'interviews-management-board.tsx',
+    tokens: [
+      'listInterviewRecords(interviewInitialQuery, sessionContext)',
+      'getInterviewDetail(interviewId, sessionContext)',
+      'InterviewDetailSections',
+      'InterviewDetailStateShell',
+      'InterviewStatusPanel',
+      'InterviewTimelinePanel',
+      'getInterviewApiFieldGapPolicy',
+      'getInterviewReinviteFormGapPolicy',
+      'renderInterviewActionButtons',
+      'createEnterpriseInterviewSessionContext(session)',
+    ],
+  },
+  {
+    area: 'interview module adapter owns API/dev fixture boundary',
+    content: source.interviewContract + source.interviewPolicy + source.interviewApiClient + source.interviewActions,
+    owner: 'interviews contract/policy/api/action files',
+    tokens: [
+      'InterviewDetail',
+      'InterviewApiFieldGapPolicy',
+      'InterviewReinviteFormGapPolicy',
+      'getInterviewReadSource()',
+      'minimal_api_compatible',
+      '再次邀约会沿用当前面试基础信息；如需重新填写面试安排，请等待后续功能开放。',
+      'buildInterviewActionRequest(interview.interviewId, actionKey)',
+      'resolveInterviewActionResult(result)',
+    ],
+  },
+  {
+    area: 'interview action result and safe refresh guard',
+    content: source.interviewContract + source.interviewActions + source.interviewsBoard,
+    owner: 'interview contract/action/page files',
+    tokens: [
+      'safeMessage?: string',
+      'refreshNeeded?: boolean',
+      'auditEvidenceSummary?: string',
+      'executeEnterpriseInterviewAction(interview, action.key, sessionContext)',
+      'if (!feedback.ok) {',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+      'messageApi.success(feedback.message)',
+      'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
+      'actionExecuted: true',
+      'actionExecuted: false',
+      'toReadableEnterpriseInterviewActionError(error.message)',
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -1609,6 +1663,10 @@ for (const contract of realConsumptionSmokePackContracts) {
 }
 
 for (const contract of runtimeEnforcementReadinessContracts) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of interviewModuleFoundationContracts) {
   requireTokensInContent(contract);
 }
 
