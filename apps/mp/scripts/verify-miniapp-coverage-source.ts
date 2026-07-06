@@ -39,6 +39,8 @@ assert.match(guardSource, /internalPath/, 'guards must keep internal path checks
 assert.match(guardSource, /storageRef/, 'guards must keep storage reference checks');
 assert.match(guardSource, /certification page, material views, and application preparation surfaces must not use internal storage fields/, 'guards must keep certification and application preparation storage-field boundaries');
 assert.match(guardSource, /safe material provider readiness must map raw material DTOs to file name, size, and uploaded-at summary only/, 'guards must keep safe material provider readiness summary-only mapping');
+assert.match(guardSource, /upload token readiness must stay inside the upload flow seam before dev upload handoff/, 'guards must keep upload token readiness inside the upload flow seam');
+assert.match(guardSource, /miniapp material UI must not expose upload provider secrets or claim production material provider completion/, 'guards must prevent material UI from exposing upload provider secrets or production completion claims');
 assert.match(guardSource, /pending_assignment/, 'guards must keep platform lead pool state checks');
 assert.match(guardSource, /no_show/, 'guards must keep no-show state checks');
 assert.match(guardSource, /爽约/, 'guards must keep no-show Chinese wording checks');
@@ -57,6 +59,8 @@ assert.match(guardSource, /miniapp pages and components must not consume RBAC ro
 assert.match(guardSource, /resume, application, interview, disability certification, and request error visible copy must stay candidate-facing/, 'guards must keep auth error user copy coverage across miniapp candidate flows');
 assert.match(guardSource, /future real session provider swaps must not add login, header, or session provider details to pages and components/, 'guards must keep future session provider swaps inside provider and adapter seams');
 assert.match(guardSource, /real login provider contract preflight must keep login, header, and session details out of pages and components/, 'guards must keep real login provider contract details out of pages and components');
+assert.match(guardSource, /miniapp pages and components must not hold upload tokens, OSS secrets, or authorization details/, 'guards must keep upload tokens and OSS secrets out of miniapp pages and components');
+assert.match(guardSource, /miniapp user-facing copy must not expose upload tokens, OSS secrets, fake material success, or production completion wording/, 'guards must keep upload provider secrets and fake material success out of user-facing copy');
 assert.match(guardSource, /request seam must not become the real login provider or expose login contract details/, 'guards must keep request seam from owning real login provider contract details');
 assert.match(guardSource, /miniapp pages and components must not consume RBAC diagnostics, runtime gap matrix, data scope, roles, or permission codes/, 'guards must keep RBAC runtime diagnostics out of miniapp pages and components');
 assert.match(guardSource, /miniapp pages and components must not consume scoped RBAC action or reviewer fields/, 'guards must keep scoped RBAC action and reviewer fields out of miniapp pages and components');

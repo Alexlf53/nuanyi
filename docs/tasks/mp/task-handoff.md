@@ -9,10 +9,10 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`test/mp-reinvite-readiness-copy-guard-20260706`。
-- 当前任务：`MP-REINVITE-READINESS-COPY-GUARD-01`，补企业再次邀约后新 `pending_confirmation` 面试的展示边界 guard/docs。
-- 当前状态：已完成；本轮只改小程序 source guard/docs，不改 runtime、不接真实微信登录、不新增权限码、不扩 DTO。小程序只消费本人态面试列表/详情普通业务响应；再次邀约的新待确认面试复用现有 interview view model、记录页、详情页和 pending confirmation 操作区；fixture/fallback/dev session 不能伪成功，不消费平台/企业 RBAC、dataScope、reviewerScope、availableActions、disabledReason；全量验证通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 14:44:20 CST`。
+- 当前分支：`test/mp-wechat-material-provider-readiness-guard-20260706`。
+- 当前任务：`MP-WECHAT-MATERIAL-READINESS-PACK-01`，补真实微信登录 provider、材料上传/查看 provider、认证/材料验收矩阵 readiness guard/docs。
+- 当前状态：已完成；本轮只改小程序 source guard/docs，不改 runtime、不接真实微信登录、不接真实 OSS 密钥、不新增权限码、不扩 DTO。登录仍是 dev/header session seam；残疾人认证材料上传/查看只保留 provider/adapter seam 与安全摘要；页面/组件/业务 mapper 不直读 token/session/raw backend/userId/header/permissionCode/permissions/roles/dataScope/OSS secret/upload token；dev session/dev upload/fixture/fallback 不能写成真实登录、材料上传成功或生产闭环完成；全量验证通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 15:12:49 CST`。
 
 ## 当前边界
 
@@ -27,6 +27,69 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 wechat/material readiness pack
+
+更新日期：2026-07-06
+
+### 1. 本轮目标
+
+在当前分支 `test/mp-wechat-material-provider-readiness-guard-20260706` 完成整包 `MP-WECHAT-MATERIAL-READINESS-PACK-01`：
+
+1. 微信登录 provider readiness guard：盘点登录/session/provider seam，锁住 dev session/header/fallback 不得写成真实微信登录完成；页面/adapter 不得直读 token/session/raw backend/userId/header 作为生产成功依据。
+2. 材料上传/查看 provider readiness guard：盘点残疾人认证材料上传/查看、投递材料引用，锁住 OSS secret/upload token/raw backend/permissionCode/permissions/roles/dataScope 不进入页面、业务 mapper 或用户文案；材料上传成功文案必须来自真实 API/provider success branch。
+3. 小程序端材料/认证验收矩阵文档化：明确当前是页面/adapter/guard/readiness，不是材料 provider、微信登录或 OSS 生产闭环完成。
+
+### 2. Readiness 矩阵
+
+| 能力 | 当前小程序状态 | 禁止项 | 剩余硬缺口 |
+| --- | --- | --- | --- |
+| 微信登录 provider | `miniapp-session` 仍是 dev/header seam；页面只消费 adapter/facade view model。 | 不得写成真实微信登录已接入，不得在页面/业务 mapper 直读 token/session/header/userId/raw backend。 | 真实微信登录 provider。 |
+| 材料上传 provider | 上传准备与 dev upload handoff 只留在 upload flow/API adapter seam；页面只展示安全状态。 | 不得暴露 upload token、OSS secret、authorization 细节；dev upload/fallback 不得写成材料上传成功。 | 真实材料 provider、真实 upload token/material session。 |
+| 材料查看 provider | 材料查看只走 adapter 提供的受控 request，UI 只展示文件名/大小/上传时间摘要。 | 不得展示 fileUrl/objectKey/bucket/signedUrl/internalPath/storageRef 或 session header 文案。 | 真实材料访问 provider。 |
+| 投递材料引用 | 投递前置资料准备区只消费候选人普通 view model 和认证入口。 | 不得引用平台/企业 RBAC、permissionCode、roles、dataScope。 | API audit-log、跨端材料审计闭环。 |
+
+### 3. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-request-boundary.ts`
+   - 补页面/组件不持有 upload token、OSS secret、authorization 细节的 guard。
+   - 补业务 adapter/mapper 不把 upload token、OSS secret 当候选人业务状态的 guard。
+   - 补用户可见文案不出现 upload token、OSS、上传密钥、材料上传成功或生产完成口径的 guard。
+   - 扩 runtime 完成度禁词，避免把真实材料服务/正式上传写成已接入。
+2. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 补 upload token readiness 只能留在 upload flow seam 的 guard。
+   - 补认证页、材料展示面不得暴露 upload token、OSS secret、authorization 或宣称生产材料 provider 完成。
+3. `apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 补 coverage 断言，确保本轮微信登录/材料 provider readiness guard 进入全量 miniapp source guard。
+4. `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+   - 更新整包当前事实、验证占位、预览目录占位和剩余硬缺口。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-06 15:12:49 CST`。
+
+### 5. 风险与下一步
+
+1. 本轮只做 source guard/docs，不接真实微信登录、不接真实 OSS 密钥、不改 API/shared-kernel/平台/企业。
+2. 残疾人认证在小程序端仍是页面/adapter/guard/readiness，不是材料 provider、微信登录或 OSS 生产闭环完成。
+3. 剩余硬缺口：真实微信登录 provider、真实材料 provider、真实 upload token/material session、API audit-log。
 
 ## 小程序 reinvite readiness copy guard
 

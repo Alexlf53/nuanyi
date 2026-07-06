@@ -2,8 +2,8 @@
 
 更新日期：2026-07-06
 
-- 当前分支：`test/mp-reinvite-readiness-copy-guard-20260706`；范围只含 `apps/mp` source guard、`docs/tasks/mp/*`。
-- 当前任务：`MP-REINVITE-READINESS-COPY-GUARD-01`；补企业再次邀约后新 `pending_confirmation` 面试的展示边界 guard/docs，不改 runtime、不接真实微信登录。
-- 再次邀约边界：小程序只消费本人态面试列表/详情普通业务响应；新待确认面试通过现有 interview view model、记录页、详情页和 pending confirmation 操作区展示。
-- 禁止项：不得把再次邀约 UOW 写成面试模块生产闭环完成；fixture/fallback/dev session 不能伪成功；页面不消费平台/企业 RBAC、dataScope、reviewerScope、availableActions、disabledReason。
-- 验证/预览：已通过全量 `verify-miniapp-*`、mp lint/typecheck/build/build:mp-weixin、`git diff --check`；预览目录生成时间 `2026-07-06 14:44:20 CST`。真实微信登录仍只替换 provider/adapter seam，不新增权限码。
+- 当前分支：`test/mp-wechat-material-provider-readiness-guard-20260706`；范围只含 `apps/mp` source guard、`docs/tasks/mp/*`。
+- 当前任务：`MP-WECHAT-MATERIAL-READINESS-PACK-01`；补真实微信登录 provider、材料上传/查看 provider、认证/材料验收矩阵 readiness guard/docs，不改 runtime、不接真实微信登录或 OSS 密钥。
+- Readiness 边界：登录仍是 dev/header session seam；残疾人认证材料上传/查看只保留 provider/adapter seam 与安全摘要；投递材料引用只消费候选人普通 view model。
+- 禁止项：页面/组件/业务 mapper 不直读 `token/session/raw backend/userId/header/permissionCode/permissions/roles/dataScope/OSS secret/upload token`；dev session/dev upload/fixture/fallback 不能写成真实登录、材料上传成功或生产闭环完成。
+- 验证/预览：已通过全量 `verify-miniapp-*`、mp lint/typecheck/build/build:mp-weixin、`git diff --check`；预览目录生成时间 `2026-07-06 15:12:49 CST`。剩余硬缺口是真实微信登录 provider、真实材料 provider、真实 upload token/material session、API audit-log。
