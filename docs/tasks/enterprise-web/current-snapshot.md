@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 no-permission / 路由守卫 readiness source guard |
-| 待集成提交 | `ENTERPRISE-RBAC-NO-PERMISSION-ROUTE-GUARD-01` 当前分支提交待老梁合入 |
-| 服务门禁补充 | 运行时代码变更需重启或记录服务阻断原因；本轮 3102 旧 PID 未停止，3314 替代端口被现有 dev server 拒绝 |
+| 当前主线 | 企业端职位/投递/面试动作 RBAC 消费位 source guard |
+| 待集成提交 | `ENTERPRISE-RBAC-ACTIONS-CONSUMPTION-GUARDS-01` 当前分支提交待老梁合入 |
+| 服务门禁补充 | 本轮只改 source guard/docs，无 runtime 变化，无需重启 3102 |
 
 ## 2. 硬规则
 
@@ -47,12 +47,11 @@
 
 ## 6. 当前风险 / 待办
 
-1. no-permission / 路由守卫 readiness：`/no-permission` 保持产品化安全中文，`ProtectedEnterprisePage` 继续统一承接路由无权限态；settings/jobs/applications/interviews 页面不散写 role/session/permissionCode/raw error。
-2. shell/导航边界：导航/路由允许通过 shared-kernel permission helper 消费公共权限配置；`EnterpriseShell` 复用 `canManageEnterpriseRbac(session)`，不直接 `session.permissions.includes(...)`。
-3. 动作消费落点：职位、简历、面试、settings 账号/角色动作继续落到企业端 `resolveEnterprise*ActionPermission` no-op facade；当前不接真实 session permissions，不改变 UI/业务行为。
-4. 用户可见文案继续禁止工程词：`RBAC`、`session`、`permissionCode`、`backend`、`raw error`、`权限码` 等不得出现在 jobs/applications/interviews/settings/company/no-permission 页面运行态文案；账号/角色设置中的正常业务“权限”字样允许。
-5. 正式 RBAC-P0 缺口控制为 4 条：`permissions` 权限码集合、`dataScope` 数据范围、动作级 `availableActions/disabledReason`、认证/公司上下文可信来源；真实简历/面试动作写接口仍待 API/shared-kernel 正式契约。
-6. 服务状态：3102 当前由旧 PID `11024` 占用且本轮不再尝试停止；替代端口 3314/3315 默认启动被 `listen EPERM` 拦截，3314 本机绑定启动被 Next 判定同 worktree 已有 dev server 后退出，故本轮以 typecheck/lint/build/diff check 作为完成验证。
+1. 动作消费落点：职位、投递、面试动作继续落到企业端 `resolveEnterprise*ActionPermission` no-op facade；当前不接真实 session permissions，不新增权限码，不改变 UI/业务行为。
+2. 职位动作：`/jobs` 继续通过 facade 读取 `job.availableActions.includes(input.action)`，页面操作列只调用 `canRunJobAction(...)` 和既有禁用提示。
+3. 投递/面试动作：`/applications`、`/interviews` 继续通过 facade 消费 `availableActions.enabled/reason`、`disabled/disabledReason`；写接口未启用时保持 `actionExecuted: false`，不得伪成功。
+4. 页面边界：业务页面不得散写 `role/session/permissionCode/permissions.includes/EnterprisePermissionCode.*` 或 raw backend error；用户可见文案继续禁止工程词，账号/角色设置中的正常业务“权限”字样允许。
+5. 正式 RBAC-P0 缺口控制为 4 条：`permissions` 权限码集合、`dataScope` 数据范围、动作级 `availableActions/disabledReason`、认证/公司上下文可信来源；API 真实契约合入后只替换 facade 输入，不把判断散回页面。
 
 ## 7. 恢复阅读顺序
 
