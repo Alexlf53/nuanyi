@@ -13,9 +13,97 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0：route metadata diagnostics / scope observability / error shape guard |
-| 当前任务 | API-RBAC-DIAGNOSTICS-SCOPE-OBSERVABILITY-01 |
-| 任务状态 | 已补 route metadata health-safe summary、material reviewer scope 负例 contract 与 error diagnostics guard |
+| 当前主线 | RBAC-P0：runtime enforced gap matrix / diagnostics observability / error shape guard |
+| 当前任务 | API-RBAC-RUNTIME-ENFORCED-GAP-MATRIX-01 |
+| 任务状态 | 已补 runtimeEnforced/gap matrix contract、registry-only 差异 guard 与 health-safe diagnostics 脱敏 |
+
+## 本轮交接：RBAC-P0 runtime enforced gap matrix（2026-07-06）
+
+### 公共底座判断
+
+本轮涉及 route permission metadata、RBAC-P0 强鉴权覆盖缺口、data scope/action 观测摘要与 auth/material error shape 脱敏，命中公共底座权限/接口观测边界。只改 `apps/api` 与 API handoff/current-snapshot；未新增 shared-kernel 权限码、未改 DTO/status/Prisma schema/migration、未接真实外部登录/密钥、未改三端页面。
+
+### 任务 1：runtimeEnforced/gap matrix contract
+
+完成情况：
+
+- 在 `rbac.routePermissionMetadata` diagnostics details 中追加只读汇总：
+  - `runtimeEnforcedGapMatrix`
+  - `gapCategoryCounts`
+- matrix 只按 `surface/dataScope/action` 的既有分类输出 count，不输出 route key、权限码全集、角色映射、token/session raw。
+- 当前统计口径：
+  - `routeCount=64`
+  - `runtimeEnforced=4`
+  - `registryOnly=60`
+  - admin read `registryOnly=15`
+  - admin write `runtimeEnforced=4` / `registryOnly=5`
+  - enterprise read/write `registryOnly=11/17`
+  - miniapp read/write `registryOnly=6/6`
+
+### 任务 2：已强鉴权入口与 registry-only 差异 guard
+
+完成情况：
+
+- contract 锁住当前仅以下 route 为 `runtimeEnforced=true`：
+  - `admin.disabilityCertification.review`
+  - `admin.applicationLeads.assign`
+  - `admin.applicationLeads.follow`
+  - `admin.applicationLeads.complete`
+- contract 明确以下仍为 registry-only，不伪装完成：
+  - 企业入驻审核 review。
+  - 职位审核 review。
+  - admin settings 写入口。
+  - enterprise 职位/投递/面试写入口。
+  - miniapp self 写入口。
+- diagnostics 继续 `status=degraded` 且 `productionReady=false`，表示真实 session source、权限配置源和 data scope 仍未生产完成。
+
+### 任务 3：error / diagnostics source guard
+
+完成情况：
+
+- `foundation-diagnostics-contract` 扩展 RBAC diagnostics 防泄露断言：
+  - 不出现权限码、角色名、权限全集、route key、token/session raw、internal role map。
+- `disability-certification-production-guard` 锁住 `app.diagnostics.ts` 不 import/export shared-kernel permission enum、header role preset、具体 route key 或 role mapping。
+- 401/403/real-mode unconfigured/material forbidden 仍沿用既有结构化错误 shape；本轮不改变运行时错误码语义。
+
+### 本轮改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/app.diagnostics.ts` | `rbac.routePermissionMetadata` 增加 runtime enforced gap matrix 与 registry-only 汇总计数。 |
+| `apps/api/test/foundation-diagnostics-contract.test.ts` | 覆盖 gap matrix shape、count、degraded/productionReady=false 和 health-safe 脱敏。 |
+| `apps/api/test/rbac-session-seam-contract.test.ts` | 锁住 runtimeEnforced 四个入口与 registry-only 差异矩阵。 |
+| `apps/api/test/disability-certification-production-guard.test.ts` | source guard 防止 diagnostics 暴露权限码、角色映射或具体 route key。 |
+| `docs/tasks/api/current-snapshot.md` / `docs/tasks/api/task-handoff.md` | 更新本轮 RBAC-P0 gap matrix 状态、风险和验证。 |
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+
+本轮未触碰 `packages/shared-kernel`，不跑 shared-kernel 三件套。
+
+runtime smoke 已执行：
+
+- 临时启动 API：`PORT=4314 pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200
+- `rbac.routePermissionMetadata` 输出 `routeCount=64`、`runtimeEnforced=4`、`registryOnly=60`。
+- `runtimeEnforcedGapMatrix` 输出 admin read `0/15`、admin write `4/5`、enterprise read `0/11`、enterprise write `0/17`、miniapp read `0/6`、miniapp write `0/6`，前者为 runtimeEnforced，后者为 registryOnly。
+- health 输出未包含权限码、角色名、具体 route key、token/session raw、internal role map、material/storage 私有字段。
+- 临时服务已停止。
+
+### 风险与服务状态
+
+- 本轮只增加 diagnostics/test/source guard，不新增 controller 强拦路径；route response shape 不变。
+- `registryOnly=60` 是刻意暴露的缺口分类 count，不代表缺陷已修完；后续仍需分批接真实 session source、权限配置源、data scope 和 controller/service wiring。
+- 因修改 API runtime diagnostics，本分支已在 4314 完成 `/api/v1/health` smoke 并停服务；合入后建议老梁重启 3001 刷新 diagnostics。
 
 ## 本轮交接：RBAC-P0 diagnostics scope observability（2026-07-06）
 
