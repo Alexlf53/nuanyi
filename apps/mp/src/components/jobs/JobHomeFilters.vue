@@ -16,6 +16,7 @@ defineProps<{
 
 defineEmits<{
   toast: [title: string];
+  openExpectations: [];
 }>();
 </script>
 
@@ -34,7 +35,7 @@ defineEmits<{
         </text>
       </scroll-view>
       <view class="job-home-filters__actions">
-        <button class="job-home-filters__icon-button" aria-label="新增求职期望" @tap="$emit('toast', '求职期望管理功能准备中')">
+        <button class="job-home-filters__icon-button" aria-label="新增求职期望" @tap="$emit('openExpectations')">
           <view class="job-home-filters__icon job-home-filters__icon--add" aria-hidden="true">
             <view class="job-home-filters__plus-line job-home-filters__plus-line--horizontal" />
             <view class="job-home-filters__plus-line job-home-filters__plus-line--vertical" />

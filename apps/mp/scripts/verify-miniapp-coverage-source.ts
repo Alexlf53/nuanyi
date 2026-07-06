@@ -144,5 +144,9 @@ assert.match(guardSource, /reinvited pending confirmation interviews must reuse 
 assert.match(guardSource, /reinvite action copy must not present UOW, fixture, fallback, or dev session as production success/, 'guards must prevent reinvite UOW or dev seams from becoming fake production success copy');
 assert.match(guardSource, /miniapp runtime source must not claim fixture, fallback, dev seams, or partial action slices as complete production capabilities/, 'guards must prevent MVP module status from overstating fixture, fallback, dev seams, or partial action slices');
 assert.match(guardSource, /miniapp MVP runtime source must not consume platform lead pool or enterprise scoped RBAC fields/, 'guards must keep MVP miniapp modules out of platform lead pool and enterprise scoped RBAC fields');
+assert.match(guardSource, /job expectation page must consume the adapter view model and avoid local save success state/, 'guards must keep job expectation page state behind the adapter seam');
+assert.match(guardSource, /job expectation user-facing copy must not claim recommendation, production closeout, or fake save success/, 'guards must keep job expectation copy from overstating recommendation or save completion');
+assert.match(guardSource, /job expectation page must not direct-connect API, auth status codes, platform RBAC, or audit diagnostics/, 'guards must keep job expectation page out of API, auth status, RBAC, and audit diagnostics');
+assert.match(guardSource, /job expectation adapter seam must not consume platform RBAC, diagnostics, recommendation, or fake persistence success/, 'guards must keep job expectation adapter seam scoped to candidate view-model readiness');
 
 console.info('miniapp guard coverage source verification passed');

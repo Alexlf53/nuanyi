@@ -219,6 +219,7 @@ export type MockNavigationTarget =
   | { type: 'applicationDetail'; applicationId: string; focus?: 'interview' }
   | { type: 'disabilityCertification' }
   | { type: 'jobDetail'; jobId: string }
+  | { type: 'jobExpectations' }
   | { type: 'resume' }
   | { type: 'records'; tab?: '我看过' | '投递' | '面试' }
   | { type: 'messages' }

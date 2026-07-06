@@ -73,6 +73,15 @@
       }
     },
     {
+      "path": "pages/jobs/expectations",
+      "style": {
+        "navigationBarTitleText": "求职期望",
+        "navigationBarBackgroundColor": "#FFFFFF",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F4F5F5"
+      }
+    },
+    {
       "path": "pages/certification/disability",
       "style": {
         "navigationBarTitleText": "残疾人认证",

@@ -20,7 +20,7 @@ export const profileOverview: ProfileOverview = {
 export const profileCommonActions: ProfileAction[] = [
   { id: 'online-resume', label: '在线简历', target: { type: 'resume' } },
   { id: 'attachment-resume', label: '附件简历', target: { type: 'toast', title: '附件简历功能准备中' } },
-  { id: 'expectations', label: '求职期望', target: { type: 'toast', title: '求职期望功能准备中' } },
+  { id: 'expectations', label: '求职期望', target: { type: 'jobExpectations' } },
   { id: 'address', label: '住址管理', target: { type: 'toast', title: '住址管理功能准备中' } }
 ];
 
