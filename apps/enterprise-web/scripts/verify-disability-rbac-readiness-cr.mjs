@@ -884,6 +884,75 @@ const actionSessionUxSmokeContracts = [
   },
 ];
 
+const dataScopeAuditUxPackContracts = [
+  {
+    area: 'enterprise data scope UX consumes facade and action helper view models',
+    content:
+      source.actionPermissionFacade
+      + source.jobsConfig
+      + source.applicationActionRow
+      + source.deliveryActions
+      + source.interviewActionRow
+      + source.interviewActions
+      + source.accountsBoard
+      + source.rolesBoard,
+    owner: 'jobs/applications/interviews/settings data-scope UX seam files',
+    tokens: [
+      'interface EnterpriseActionPermissionReadinessInput',
+      'permissions?: readonly unknown[]',
+      'dataScope?: unknown',
+      'resolveEnterpriseJobActionPermission({ job, action }).enabled',
+      'resolveEnterpriseApplicationActionPermission',
+      'resolveEnterpriseInterviewActionPermission',
+      'resolveEnterpriseSettingsActionPermission',
+      'disabledReason',
+      'actionExecuted: true',
+      'actionExecuted: false',
+    ],
+  },
+  {
+    area: 'enterprise action audit-log readiness stays behind write helpers',
+    content:
+      source.jobsConfig
+      + source.jobAdapter
+      + source.deliveryActions
+      + source.interviewActions
+      + source.applicationsBoard
+      + source.interviewsBoard,
+    owner: 'jobs/applications/interviews action helper files',
+    tokens: [
+      'canRunJobAction',
+      'getDisabledActionTip',
+      'requestEnterpriseDeliveryApi<EnterpriseApplicationActionResultDto>',
+      'requestEnterpriseInterviewApi<InterviewActionResultDto>',
+      'ReinviteEnterpriseApplicationInterviewResultDto',
+      'messageApi.success(feedback.message)',
+      'toReadableEnterpriseDeliveryApiError(error.message)',
+      'toReadableEnterpriseInterviewActionError(error.message)',
+    ],
+  },
+  {
+    area: 'session expired and no-permission UX smoke',
+    content:
+      source.noPermissionPanel
+      + source.jobApiClient
+      + source.deliveryApiClient
+      + source.interviewApiClient
+      + source.interviewActions
+      + source.jobPublishPage
+      + source.jobsBoard,
+    owner: 'enterprise safe UX and no-permission files',
+    tokens: [
+      '暂无权限访问该功能，请联系管理员',
+      '当前账号没有进入该页面所需的菜单或按钮权限。',
+      "return '请重新登录'",
+      'enterpriseJobCertificationRequiredMessage',
+      'messageApi.warning(enterpriseJobCertificationRequiredMessage)',
+      'title={enterpriseJobCertificationRequiredMessage}',
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -908,6 +977,10 @@ const forbiddenUserFacingEngineeringTerms = [
   'scopedRead',
   'reviewerScope',
   'reviewerDataScope',
+  'policySource',
+  'auditLog',
+  'auditTrail',
+  'operationLog',
 ];
 
 const forbiddenApplicationInterviewTruthCopy = [
@@ -931,6 +1004,10 @@ const forbiddenRbacCompletionCopy = [
   'RBAC已生产可用',
   '面试投递闭环完成',
   '投递面试闭环完成',
+  '生产审计已完成',
+  '审计日志已完成',
+  '操作日志已生产可用',
+  '审计闭环完成',
 ];
 
 function collectQuotedCopy(content) {
@@ -1075,6 +1152,10 @@ for (const contract of reinviteSmokeConsumptionContracts) {
 }
 
 for (const contract of actionSessionUxSmokeContracts) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of dataScopeAuditUxPackContracts) {
   requireTokensInContent(contract);
 }
 
@@ -1229,11 +1310,20 @@ for (const [name, content] of [
     /\bdiagnostics\b/,
     /\bgapMatrix\b/,
     /\bruntimeEnforced\b/,
+    /\bpolicySource\b/,
+    /\brealPermissionSource\b/,
+    /\bblockerCounts\b/,
     /\bstatusCode\b/,
     /(?:response|error)\??\.status\s*={2,3}\s*40[13]/,
     /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission)\??\.availableActions\b/,
+    /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission|session)\??\.roles\b/,
+    /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission|session)\??\.permissions\b/,
     /session\??\.dataScope/,
     /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission)\??\.dataScope/,
+    /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission|session)\??\.policySource\b/,
+    /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission)\??\.auditLog\b/,
+    /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission)\??\.auditTrail\b/,
+    /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission)\??\.operationLog\b/,
     /\bscopedRead\b/,
     /\breviewerScope\b/,
     /\breviewerDataScope\b/,
