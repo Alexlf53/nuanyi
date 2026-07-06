@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | RBAC audit/dataScope consumption pack |
 | 当前任务 | ADMIN-RBAC-AUDIT-DATASCOPE-CONSUMPTION-PACK-01 |
-| 任务状态 | source guard 已提交 `ad87e5a`，docs 已验证待提交 |
+| 任务状态 | ADMIN-RBAC-AUDIT-DATASCOPE-CONSUMPTION-PACK-01 已完成；source guard `ad87e5a`、docs `6528010` 均已提交，worktree clean |
 | 当前风险 | 正式 RBAC/audit-log/dataScope 尚未接完；三审核页和线索池页面不得直接消费 auditLogEvidence/dataScope/reviewerScope/policySource；settings logs/configs/risk 仍非生产能力 |
 
 ## ADMIN-RBAC-AUDIT-DATASCOPE-CONSUMPTION-PACK-01
@@ -82,7 +82,7 @@ git diff --check
 2. `/settings/logs`、`/settings/configs`、`/risk` 仍是骨架/占位或 readiness，不能当生产能力验收。
 3. `/leads` 写动作 smoke 不等于投递/面试完整闭环，也不等于真实审计日志生产闭环。
 
-Git 状态：source guard 已提交 `ad87e5a`，docs 已验证待提交，不 push。
+Git 状态：source guard `ad87e5a`、docs `6528010` 均已提交；worktree clean，不 push。
 
 ## ADMIN-RBAC-ACTION-DATASCOPE-SMOKE-PACK-01
 
