@@ -65,7 +65,14 @@ const pageForbiddenPatterns = [
   /currentRole/u,
   /currentUserRole/u,
   /session\.permissions/u,
+  /session\.roles/u,
+  /session\.dataScope/u,
   /permissions\.includes/u,
+  /diagnostics\.permissions/u,
+  /diagnostics\.roles/u,
+  /diagnostics\.dataScope/u,
+  /diagnostics\.internalRoleMap/u,
+  /internalRoleMap/u,
   /permissionCode/u,
   /PermissionCode/u,
   /PlatformPermissionCode/u,
@@ -170,4 +177,30 @@ if (supportSources.permissionFacade.includes("route: '/settings/accounts'")) {
       throw new Error(`${label} must not consume API RBAC action fields before contract lands: ${apiActionField}`);
     }
   });
+});
+
+const diagnosticsForbiddenPatterns = [
+  /diagnostics\.(permissions|roles|dataScope|internalRoleMap)/u,
+  /session\.(permissions|roles|dataScope)/u,
+  /internalRoleMap/u,
+  /rawBackendError/u,
+  /rawError/u,
+] as const;
+
+Object.entries(pageSources).forEach(([label, source]) => {
+  diagnosticsForbiddenPatterns.forEach((pattern) => {
+    if (pattern.test(source)) {
+      throw new Error(`${label} must not consume RBAC/session diagnostics or raw backend details in page TSX: ${pattern}`);
+    }
+  });
+});
+
+[
+  ['permission facade', supportSources.permissionFacade, 'permissions?: readonly PlatformPermissionCode[]'],
+  ['permission facade', supportSources.permissionFacade, 'dataScope?: string | null'],
+  ['permission facade', supportSources.permissionFacade, 'roles?: readonly string[]'],
+].forEach(([label, source, requiredToken]) => {
+  if (!source.includes(requiredToken)) {
+    throw new Error(`${label} must remain the only platform RBAC/session readiness facade for diagnostics-adjacent fields: ${requiredToken}`);
+  }
 });

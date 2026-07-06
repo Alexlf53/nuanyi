@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 10:14 CST
+更新日期：2026-07-06 10:26 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,71 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 审核中心动作按钮 RBAC readiness guard |
-| 当前任务 | ADMIN-RBAC-AUDIT-ACTIONS-READINESS-01 |
-| 任务状态 | 已提交 `404c72f`，worktree clean，等待老梁合入 main |
-| 当前风险 | 后端真实 RBAC/data scope 未完成前，平台端只保留消费位和 source guard；不消费 `availableActions/disabledReason`、不伪造禁用、不新增权限码、不改 UI 行为 |
+| 当前主线 | RBAC/session diagnostics 安全消费 guard |
+| 当前任务 | ADMIN-RBAC-DIAGNOSTICS-SAFE-CONSUMPTION-01 |
+| 任务状态 | 已完成 guard/docs，待验证与提交 |
+| 当前风险 | 正式 RBAC 仍等待 API/session 返回稳定业务字段；平台端只准备消费位和 guard，不展示权限全集、角色名、session、data scope 或 raw backend error |
+
+## ADMIN-RBAC-DIAGNOSTICS-SAFE-CONSUMPTION-01
+
+任务：平台端 RBAC/session diagnostics 安全消费边界 guard。本轮只改 `apps/admin-web` source guard 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不造页面、不改变 UI 行为。
+
+本轮盘点：
+
+1. `/settings/roles`、`/settings/logs`、`/settings/configs`
+   - 角色权限页保留业务骨架和权限摘要文案，但不得消费 diagnostics 权限全集或 session 字段控制按钮。
+   - 日志/配置页只能展示业务审计和配置文案，不展示角色名、权限码、session 原文或 raw backend error。
+2. 审核中心
+   - 企业入驻、职位发布、残疾证审核继续通过 facade/policy/helper 预留权限消费位。
+   - 页面 TSX 不得读取 diagnostics/session 权限字段，也不得根据 diagnostics 控制通过/驳回按钮。
+3. 线索池
+   - 分配、跟进、完单继续通过 lead policy/facade readiness。
+   - 失败提示继续走安全中文文案 helper，不展示权限码、角色名、session 或后端原文。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-rbac-consumption-readiness.typecheck.ts`
+   - 增强页面 source guard，禁止页面 TSX 消费 `diagnostics.permissions`、`diagnostics.roles`、`diagnostics.dataScope`、`diagnostics.internalRoleMap`。
+   - 禁止页面 TSX 消费 `session.permissions`、`session.roles`、`session.dataScope` 或 raw backend error 字段。
+   - 保留 `admin-permission-facade.ts` 作为 diagnostics 相邻字段的唯一 readiness facade，允许 facade/policy/guard 层持有公共权限枚举和 session 类型。
+2. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部更新为 RBAC/session diagnostics 安全消费当前事实，控制在 5 条以内。
+
+行为保持点：
+
+1. 不新增权限码，不改 shared-kernel，不改 API/session DTO。
+2. 不改变 settings、审核中心、线索池的按钮可见/可用结果。
+3. 不消费真实 diagnostics 或 session permissions，不伪造禁用态。
+4. 未来正式 RBAC 由 API/session 返回稳定业务字段后，只能在 adapter/view model 层接入。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source/typecheck guard 与文档，不改页面运行时代码、路由、样式、adapter 请求或构建配置。
+2. 无需重启服务；验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. API/session 仍需提供稳定业务字段，而不是让页面读取 diagnostics 原文。
+2. 后续若需要展示权限失败，只能通过安全中文文案 helper，不展示权限全集、角色名、session、data scope 或 raw backend error。
+3. 正式接入 RBAC 时，按钮可用性只能通过 facade/policy/adapter/view model 消费，不在页面 TSX 散写。
+
+Git 状态：本轮改动已验证，待提交，不 push。
 
 ## ADMIN-RBAC-AUDIT-ACTIONS-READINESS-01
 
