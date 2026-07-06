@@ -73,6 +73,9 @@ assert.match(guardSource, /interview adapter must read fresh detail after a succ
 assert.match(guardSource, /application UOW smoke checklist must keep precheck and create behind the adapter\/API seam/, 'guards must keep application UOW smoke precheck and create boundaries');
 assert.match(guardSource, /application detail smoke checklist must keep action success tied to API branch and refresh/, 'guards must keep application detail UOW smoke success refresh boundaries');
 assert.match(guardSource, /interview UOW smoke checklist must keep action result, fresh detail refresh, and fallback branches explicit/, 'guards must keep interview UOW smoke action refresh boundaries');
+assert.match(guardSource, /reinvite read path must create or merge API interview records from the candidate interview list/, 'guards must keep reinvite interview list records visible through read data');
+assert.match(guardSource, /reinvited pending confirmation interviews must reuse the existing candidate response boundary/, 'guards must keep reinvited pending confirmation interviews on the existing response boundary');
+assert.match(guardSource, /reinvite action copy must not present UOW, fixture, fallback, or dev session as production success/, 'guards must prevent reinvite UOW or dev seams from becoming fake production success copy');
 assert.match(guardSource, /miniapp runtime source must not claim fixture, fallback, dev seams, or partial action slices as complete production capabilities/, 'guards must prevent MVP module status from overstating fixture, fallback, dev seams, or partial action slices');
 assert.match(guardSource, /miniapp MVP runtime source must not consume platform lead pool or enterprise scoped RBAC fields/, 'guards must keep MVP miniapp modules out of platform lead pool and enterprise scoped RBAC fields');
 
