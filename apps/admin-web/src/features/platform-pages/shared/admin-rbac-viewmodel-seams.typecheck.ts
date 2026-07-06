@@ -4,10 +4,12 @@ import {
   ADMIN_AUDIT_LOG_EVIDENCE_VIEW_MODEL_DEFAULT,
   ADMIN_ACTION_RESULT_VIEW_MODEL_DEFAULT,
   ADMIN_DATASCOPE_ACTION_VIEW_MODEL_DEFAULT,
+  ADMIN_REAL_ACTION_RESULT_VIEW_MODEL_DEFAULT,
   ADMIN_RBAC_VIEW_MODEL_SEAM_MATRIX,
   buildAdminActionResultViewModel,
   buildAdminAuditLogEvidenceViewModel,
   buildAdminDataScopeActionViewModel,
+  buildAdminRealActionResultViewModel,
 } from './admin-rbac-viewmodel-seams';
 
 const projectRoot = process.cwd();
@@ -58,6 +60,10 @@ if (ADMIN_ACTION_RESULT_VIEW_MODEL_DEFAULT !== 'action_result_absent_no_success_
   throw new Error('Admin action result seam must not invent action success or refresh before API action result lands.');
 }
 
+if (ADMIN_REAL_ACTION_RESULT_VIEW_MODEL_DEFAULT !== 'real_action_result_absent_no_success_no_refresh_no_audit_evidence') {
+  throw new Error('Admin real action result seam must not invent action success, refresh, or audit evidence before API lands.');
+}
+
 const emptyAuditEvidence = buildAdminAuditLogEvidenceViewModel();
 if (
   emptyAuditEvidence.evidenceId !== null ||
@@ -100,6 +106,7 @@ if (
 const defaultActionResult = buildAdminActionResultViewModel();
 if (
   defaultActionResult.actionExecuted !== false ||
+  defaultActionResult.auditEvidenceSummary !== null ||
   defaultActionResult.disabledReason !== null ||
   defaultActionResult.refreshNeeded !== false ||
   defaultActionResult.safeMessage !== null
@@ -107,19 +114,32 @@ if (
   throw new Error('Admin action result seam must keep absent input as no success and no refresh.');
 }
 
+const defaultRealActionResult = buildAdminRealActionResultViewModel();
+if (
+  defaultRealActionResult.actionExecuted !== false ||
+  defaultRealActionResult.auditEvidenceSummary !== null ||
+  defaultRealActionResult.disabledReason !== null ||
+  defaultRealActionResult.refreshNeeded !== false ||
+  defaultRealActionResult.safeMessage !== null
+) {
+  throw new Error('Admin real action result seam must keep absent input as no success, no refresh, and no audit evidence.');
+}
+
 const mappedActionResult = buildAdminActionResultViewModel({
   actionExecuted: true,
+  auditEvidenceSummary: '审计证据摘要',
   disabledReason: '暂无权限执行该操作，请联系管理员',
   refreshNeeded: true,
   safeMessage: '操作已提交',
 });
 if (
   mappedActionResult.actionExecuted !== true ||
+  mappedActionResult.auditEvidenceSummary !== '审计证据摘要' ||
   mappedActionResult.disabledReason !== '暂无权限执行该操作，请联系管理员' ||
   mappedActionResult.refreshNeeded !== true ||
   mappedActionResult.safeMessage !== '操作已提交'
 ) {
-  throw new Error('Admin action result seam must expose only stable actionExecuted/safeMessage/disabledReason/refreshNeeded fields.');
+  throw new Error('Admin action result seam must expose only stable actionExecuted/safeMessage/disabledReason/refreshNeeded/auditEvidenceSummary fields.');
 }
 
 const mappedDataScopeAction = buildAdminDataScopeActionViewModel({
@@ -154,10 +174,11 @@ if (
   'auditLogEvidence -> AdminAuditLogEvidenceViewModel',
   'dataScope/reviewerScope/actionScope -> AdminDataScopeActionViewModel',
   'action result -> AdminActionResultViewModel',
-  'canApproveCompany/canRejectCompany/actionExecuted/disabledReason/safeMessage/refreshNeeded',
-  'canApproveJob/canRejectJob/actionExecuted/disabledReason/safeMessage/refreshNeeded',
-  'review action state/actionExecuted/disabledReason/safeMessage/refreshNeeded',
-  'action result/action matrix/actionExecuted/disabledReason/safeMessage/refreshNeeded',
+  'canApproveCompany/canRejectCompany/actionExecuted/disabledReason/safeMessage/refreshNeeded/auditEvidenceSummary',
+  'canApproveJob/canRejectJob/actionExecuted/disabledReason/safeMessage/refreshNeeded/auditEvidenceSummary',
+  'review action state/actionExecuted/disabledReason/safeMessage/refreshNeeded/auditEvidenceSummary',
+  'action result/action matrix/actionExecuted/disabledReason/safeMessage/refreshNeeded/auditEvidenceSummary',
+  'buildAdminRealActionResultViewModel',
 ].forEach((requiredToken) => {
   if (!supportSources.seam.includes(requiredToken)) {
     throw new Error(`Admin RBAC view model seam must document future adapter/facade input matrix: ${requiredToken}`);
