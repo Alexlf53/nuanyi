@@ -13,9 +13,53 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 reinvite smoke consumption guard |
-| 当前任务 | `ENTERPRISE-REINVITE-SMOKE-CONSUMPTION-01` |
-| 任务状态 | 已完成；从最新本地 main 新分支补 `/interviews` 再次邀约 smoke 消费边界 guard/docs，锁住页面只消费 adapter/action helper 业务 result、成功后刷新列表/详情、失败态安全中文文案，不改 runtime/UI/API 契约，等待老梁验收 |
+| 当前主线 | 企业端 RBAC data scope/action scope readiness pack |
+| 当前任务 | `ENTERPRISE-RBAC-DATA-SCOPE-PACK-01` |
+| 任务状态 | 已完成；在当前分支补 jobs/applications/interviews/settings data scope/action scope guard、settings/RBAC 误导文案 guard 和 action helper/facade 验收矩阵，不改 runtime/UI/API 契约，等待老梁验收 |
+
+## 2026-07-06 企业端 RBAC data scope/action scope readiness pack
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `test/enterprise-rbac-data-scope-action-readiness-20260706` 上完成 `ENTERPRISE-RBAC-DATA-SCOPE-PACK-01`。本轮只改企业端 source guard/docs，未改 API/shared-kernel/平台端/小程序，未新增权限码、DTO、状态或 payload。
+
+公共底座判断：
+
+1. 本轮不新增或修改 shared-kernel 权限码、数据范围枚举、DTO、状态机或请求 payload。
+2. 企业端只补消费边界 guard/docs：未来 `dataScope/reviewerScope/availableActions/permissions/roles` 等只能进入 adapter/facade/action helper/view model，页面只消费 `canXxx/disabledReason/safeMessage/actionExecuted` 等整理结果。
+
+任务 1：jobs/applications/interviews data scope/action scope guard：
+
+1. `/jobs`：列表筛选和操作列继续消费 adapter/mapper/facade 产出的 `availableActions` 整理结果，页面只使用 `canRunJobAction(...)`、`getDisabledActionTip(...)` 和 `resolveEnterpriseJobActionPermission(...)`。
+2. `/applications`：合适、不合适、邀约继续由 delivery mapper/action row/action helper 消费 `availableActions/disabledReason/actionExecuted`，页面不直读 data scope、后端 diagnostics 或状态码。
+3. `/interviews`：再次邀约、取消、待面试、完成、通过、暂未通过继续由 policy/action row/action helper 消费 `disabledReason/actionExecuted`，页面不直读 reviewer scope、状态码或原始后端错误。
+
+任务 2：settings 与 RBAC 文案防误报：
+
+1. `/settings/accounts`、`/settings/roles` 中“权限/角色/数据范围”属于正常业务展示，保留。
+2. guard 新增误导口径禁止词，禁止页面展示“生产 RBAC 已全量启用 / 权限源已完成 / 数据范围已完成 / 面试投递闭环完成”等完成态表述。
+3. settings 操作继续走 `resolveEnterpriseSettingsActionPermission` no-op seam，当前不改变按钮可见/可用结果。
+
+任务 3：action helper/facade 验收矩阵：
+
+1. 已有页面/adapter/action helper/read-write seam：`/jobs` 职位动作可用性 seam、`/applications` 合适/不合适/邀约 action helper、`/interviews` 再次邀约/取消/待面试/完成/通过/暂未通过 action helper、settings no-op facade。
+2. 仍只是 readiness/guard：真实 data scope/action scope、真实 permissions/roles 后端策略、动作级权限源、settings 真实按钮权限禁用。
+3. 后续真实 data scope 接入后，只替换 adapter/facade/action helper/view model 输入，不在页面散落判断。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，包含 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source guard/docs，不改运行时代码、路由、样式、adapter 请求、payload、构建配置或代理配置。
+2. 按 handoff 协议判断无需重启当前 worktree enterprise-web。
+
+风险和下一步：
+
+1. 当前企业端不接真实 data scope/action scope，不新增权限码，不改变按钮可见/可用结果。
+2. `/applications`、`/interviews` 仍只声明已有页面、adapter、read/write seam 和 guard，不声明完整投递/面试生产闭环。
 
 ## 2026-07-06 企业端 reinvite smoke consumption guard
 

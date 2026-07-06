@@ -11,8 +11,8 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 reinvite smoke consumption guard |
-| 待集成提交 | `ENTERPRISE-REINVITE-SMOKE-CONSUMPTION-01` 当前分支提交待老梁合入 |
+| 当前主线 | 企业端 RBAC data scope/action scope readiness pack |
+| 待集成提交 | `ENTERPRISE-RBAC-DATA-SCOPE-PACK-01` 当前分支提交待老梁合入 |
 | 服务门禁补充 | 本轮只改 source guard/docs，不改 runtime；无需重启当前 worktree 服务 |
 
 ## 2. 硬规则
@@ -49,13 +49,14 @@
 
 ## 6. 当前风险 / 待办
 
-1. `/interviews` 再次邀约：API UOW 已在主仓 smoke 通过；企业端页面只能消费 `executeEnterpriseInterviewAction(...)` 整理后的业务 result，不直接读取 API 原始响应。
-2. `/interviews` 再次邀约成功链路：`reinvite` 走 `ReinviteEnterpriseApplicationInterviewResultDto`，经 `resolveInterviewActionResult(result)` 归一后返回 feedback；页面 success toast 后必须刷新列表/详情。
-3. `/interviews` 失败链路：readiness、disabledReason、degraded、API safe error 只能显示安全中文 info/warning，不得伪成功或伪造状态流。
-4. 页面权限与错误边界：业务页面不得散写 `session.permissions`、`permissions.includes`、`EnterprisePermissionCode.*`、`scopedRead/reviewerDataScope/diagnostics/gapMatrix/runtimeEnforced/dataScope/statusCode/401/403/raw backend`。
-5. 真相口径：企业端 `/applications`、`/interviews` 仍是切片、页面、adapter、read/write seam 和 guard，不声明完整生产闭环，不展示或驱动平台线索池状态。
-6. 公共底座判断：本轮不新增 shared-kernel 状态/DTO/权限码/请求 payload；若再次邀约正式表单字段或 action result 契约变化，需先走公共底座/API 分支。
-7. 服务判断：本轮只改 source guard/docs，不改 runtime、路由、状态机、payload、adapter 请求或构建配置；无需重启当前 worktree 服务。
+1. `/jobs`：未来 data scope/action scope 只能进入 adapter/mapper/facade，页面继续消费 `canRunJobAction(...)`、`getDisabledActionTip(...)`、`resolveEnterpriseJobActionPermission(...)`。
+2. `/applications`：未来 `availableActions/disabledReason/permissions/dataScope` 只进 delivery mapper/action row/action helper，页面只消费按钮状态、safe feedback 和 `actionExecuted`。
+3. `/interviews`：再次邀约、取消、待面试、完成、通过、暂未通过只消费 policy/action row/action helper 的 `disabledReason/actionExecuted/safeMessage`，不得直读 reviewer scope、状态码或原始后端错误。
+4. `/settings/accounts`、`/settings/roles`：正常业务“权限/角色/数据范围”展示保留；settings 操作继续走 `resolveEnterpriseSettingsActionPermission` no-op seam。
+5. 误导口径：不得展示“生产 RBAC 已全量启用 / 权限源已完成 / 数据范围已完成 / 面试投递闭环完成”等完成态表述。
+6. action helper/facade 矩阵：已有 jobs action seam、applications 写动作 helper、interviews 写动作 helper、settings no-op facade；真实 data scope/action scope、真实 permissions/roles 后端策略仍只是 readiness/guard。
+7. 真相口径：企业端 `/applications`、`/interviews` 仍是切片、页面、adapter、read/write seam 和 guard，不声明完整生产闭环，不展示或驱动平台线索池状态。
+8. 服务判断：本轮只改 source guard/docs，不改 runtime、路由、状态机、payload、adapter 请求或构建配置；无需重启当前 worktree 服务。
 
 ## 7. 恢复阅读顺序
 
