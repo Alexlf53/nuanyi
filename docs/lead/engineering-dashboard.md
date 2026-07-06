@@ -192,6 +192,17 @@ API 合后验证：
 2. 全量 `apps/mp/scripts/verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`：通过；Sass legacy JS API warning 仍为既有非阻断。
 3. `git diff --check`：通过；API `http://127.0.0.1:3001/api/v1/health` HTTP 200。
 
+2026-07-06 16:40 CST 平台补合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小毛 | `ADMIN-RBAC-REAL-ACTION-RESULT-VIEWMODEL-PACK-01` | 已合入 `ad5f0a1`：平台 action result view model seam 与 guard 已落，审核中心/线索池 action result 只能收敛为 `actionExecuted/safeMessage/disabledReason/refreshNeeded` 等安全字段；不接真实权限后端，不声明生产审计日志完成。 |
+
+平台合后验证：
+
+1. `@nuanyi/admin-web typecheck/lint/build`：通过。
+2. `git diff --check`：通过；API `http://127.0.0.1:3001/api/v1/health` HTTP 200。
+
 2026-07-06 13:34 CST 当前派工准备：
 
 | 负责人 | 下一任务 | 验收点 |
@@ -233,6 +244,12 @@ API 合后验证：
 | --- | --- | --- |
 | 小蒋 | `ENTERPRISE-RBAC-ACTION-RESULT-CONSUMPTION-GUARD-PACK-01` | 从最新 `main` 新分支；继续补 jobs/applications/interviews action result consumption guard，锁住页面只能消费 `actionExecuted/safeMessage/disabledReason/refreshNeeded/canXxx`，不得读 raw backend/RBAC/dataScope；settings 仍不得误报生产 RBAC 完成。 |
 | 小邓 | `MP-MATERIAL-SESSION-UX-SMOKE-GUARD-PACK-01` | 从最新 `main` 新分支；继续补候选人本人态 session 失败 UX、材料查看失败/过期、认证/投递材料安全预览 smoke guard，记录预览时间；不接真实微信/OSS 密钥，不新增权限码。 |
+
+2026-07-06 16:42 CST 平台下一包派工补充：
+
+| 负责人 | 下一任务包 | 验收点 |
+| --- | --- | --- |
+| 小毛 | `ADMIN-RBAC-ACTION-RESULT-CONSUMPTION-GUARD-PACK-01` | 从最新 `main` 新分支；继续补审核中心/线索池 action result consumption guard，锁住页面只消费 `actionExecuted/safeMessage/disabledReason/refreshNeeded`，不得读 diagnostics/policySource/dataScope/raw backend；logs/configs/risk 仍不得误报生产闭环。 |
 
 ## 5. 硬门禁
 
