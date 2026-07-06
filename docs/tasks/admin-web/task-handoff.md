@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | Settings accounts RBAC readiness 规格/guard |
 | 当前任务 | ADMIN-RBAC-SETTINGS-ACCOUNTS-READINESS-01 |
-| 任务状态 | 已完成规格/guard、handoff/current-snapshot 回填和验证，待提交 |
+| 任务状态 | 已提交 `0168c8c`，worktree clean，等待老梁合入 main |
 | 当前风险 | 本轮不造页面、不改菜单、不新增权限码；`/settings/accounts` 仍需等待账号列表、角色集合、启停/重置密码/编辑动作、按钮权限、data scope、安全错误文案等 API/session 契约 |
 
 ## ADMIN-RBAC-SETTINGS-ACCOUNTS-READINESS-01
@@ -82,7 +82,7 @@ git diff --check
 2. 所需 API/session 字段：账号列表、角色集合、账号状态、data scope、按钮级权限、结构化安全错误文案。
 3. 启停、重置密码、编辑账号等动作必须后续通过 adapter/view model 消费权限结果，页面 TSX 不得散写角色/权限判断。
 
-Git 状态：本轮改动待提交。
+Git 状态：分支 clean，已提交 `0168c8c`，不 push，等待合入主线。
 
 ## ADMIN-RBAC-CONSUMPTION-READINESS-01
 
