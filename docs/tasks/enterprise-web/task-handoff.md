@@ -13,9 +13,48 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 UOW action refresh readiness guard |
-| 当前任务 | `ENTERPRISE-UOW-ACTION-REFRESH-READINESS-01` |
-| 任务状态 | 已完成；从最新本地 main 新分支补 source guard/docs，锁住 applications/interviews 写动作真实成功后的刷新策略，等待 API UOW/真实 session/RBAC，不改 runtime/UI/API 契约，等待老梁验收 |
+| 当前主线 | 企业端 action UOW smoke checklist guard |
+| 当前任务 | `ENTERPRISE-ACTION-UOW-SMOKE-CHECKLIST-01` |
+| 任务状态 | 已完成；从最新本地 main 新分支补 applications/interviews 写动作 smoke 验收清单和 source guard，锁住真实成功来自 adapter/action helper API result、成功后刷新列表/详情、失败态安全中文文案，不改 runtime/UI/API 契约，等待老梁验收 |
+
+## 2026-07-06 企业端 action UOW smoke checklist guard
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `test/enterprise-action-uow-smoke-checklist-20260706` 上完成 `ENTERPRISE-ACTION-UOW-SMOKE-CHECKLIST-01`。本轮只改企业端 source guard/docs，未改 API/shared-kernel/平台端/小程序，未新增权限码、DTO、状态或 payload。
+
+任务 1：`/applications`、`/interviews` 写动作 smoke 清单：
+
+1. `/applications`：不合适、合适、邀约的成功提示必须来自 `prepareEnterpriseDeliveryAction(...)` 消费真实 `requestEnterpriseDeliveryApi<EnterpriseApplicationActionResultDto>` 后返回的 `actionExecuted: true`。
+2. `/applications`：成功后必须刷新列表；详情打开时使用 action result detail 或重新读取详情，失败只能展示安全中文错误。
+3. `/interviews`：再次邀约、取消、待面试、完成、通过、暂未通过的成功提示必须来自 `executeEnterpriseInterviewAction(...)` 消费真实 interview action result 后返回的成功反馈。
+4. `/interviews`：成功后必须刷新列表和当前详情；失败、readiness、disabledReason、degraded 分支保持 `actionExecuted: false` 或非成功提示，不伪造状态流。
+
+任务 2：source guard 补强：
+
+1. `verify-disability-rbac-readiness-cr.mjs` 增加 `actionUowSmokeChecklistContracts`，把真实 API result、`actionExecuted`、success toast、刷新列表/详情、安全错误 mapper 纳入总闸口。
+2. guard 继续禁止页面直接判断 `401/403/statusCode/session.permissions/permissions.includes/diagnostics/raw backend`。
+3. guard 继续锁住企业端不得展示或驱动平台线索池状态；`/applications`、`/interviews` 只可声明已有切片、页面、adapter、read/write seam 和 guard，不得声明完整生产闭环。
+
+任务 3：后续依赖：
+
+1. 当前 API UOW 已合入主仓，但企业端仍不新增契约、不改页面推导；后续真实 session/RBAC/action result 字段稳定后，只替换 adapter/facade/action helper 输入和 mapper。
+2. 若后续发现写事务成功后刷新返回旧数据，需要先在 adapter/action helper 层补安全反馈，不允许页面层装作成功。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，包含 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source guard/docs，不改运行时代码、路由、样式、adapter 请求、payload、构建配置或代理配置。
+2. 按 handoff 协议判断无需重启当前 worktree enterprise-web；主仓 API 3001 已由老梁重启并完成 health/smoke。
+
+风险和下一步：
+
+1. `/applications`、`/interviews` 仍只能说已有页面/adapter/action helper seam，不声明完整投递或面试闭环。
+2. 后续 API/session/RBAC 字段稳定后，继续优先调整 adapter/facade/action helper，不在页面散写状态码、权限或平台线索池推导。
 
 ## 2026-07-06 企业端 UOW action refresh readiness guard
 

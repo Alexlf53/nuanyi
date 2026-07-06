@@ -658,6 +658,52 @@ const uowActionRefreshReadinessContracts = [
   },
 ];
 
+const actionUowSmokeChecklistContracts = [
+  {
+    area: 'application write action smoke checklist',
+    content: source.deliveryActions + source.applicationsBoard,
+    owner: 'delivery-actions.ts / applications-management-board.tsx',
+    tokens: [
+      'requestEnterpriseDeliveryApi<EnterpriseApplicationActionResultDto>',
+      'actionExecuted: true',
+      'actionExecuted: false',
+      'messageApi.success(feedback.message)',
+      'if (feedback.actionExecuted) {',
+      'await loadDeliveries(submittedFilters)',
+      'feedback.detail ?? await getEnterpriseDelivery(record.deliveryId, sessionContext)',
+      'toReadableEnterpriseDeliveryApiError(error.message)',
+    ],
+  },
+  {
+    area: 'interview write action smoke checklist',
+    content: source.interviewActions + source.interviewsBoard,
+    owner: 'interview-actions.ts / interviews-management-board.tsx',
+    tokens: [
+      'requestEnterpriseInterviewApi<InterviewActionResultDto>',
+      'ReinviteEnterpriseApplicationInterviewResultDto',
+      'resolveInterviewActionResult(result)',
+      'actionExecuted: true',
+      'actionExecuted: false',
+      'messageApi.success(feedback.message)',
+      'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
+      'await loadInterviews(currentQuery)',
+      'toReadableEnterpriseInterviewActionError(error.message)',
+    ],
+  },
+  {
+    area: 'application/interview truth boundary smoke checklist',
+    content: source.applicationsConfig + source.deliveryMapper + source.deliveryMock + source.interviewsConfig + source.interviewPolicy,
+    owner: 'applications/interviews presentation and mapper files',
+    tokens: [
+      'ApplicationStatus.Submitted',
+      'ApplicationStatus.InterviewInvited',
+      'pending_confirmation',
+      'pending_interview',
+      'not_passed',
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -820,6 +866,10 @@ for (const contract of writeActionConsumptionBoundaryContracts) {
 }
 
 for (const contract of uowActionRefreshReadinessContracts) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of actionUowSmokeChecklistContracts) {
   requireTokensInContent(contract);
 }
 
