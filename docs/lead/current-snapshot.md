@@ -17,7 +17,7 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前 `main...origin/main [ahead 20]`，未 push；最新提交为 `18f48ea docs(lead): record rbac preflight merge batch`；最新业务合入为 `016054c merge: api rbac admin read promotion preflight`。
+3. 当前本地 `main` 已合入 RBAC-P0 第七批，最新业务合入为 `caabb54 merge: mp scoped rbac copy boundary`；本轮组长文档提交后需要推送同步远端。
 4. 残疾人认证 MVP 真实链路已收口并推送：
    - API：`2045176 merge: api disability certification closeout`，已补小程序 current/resubmit、`canResubmit/resubmitMessage`、材料受控访问 dev safe URL provider、upload preparation 与 dev upload endpoint。
    - 小程序：`0e4ad92 merge: mp disability certification real flow`，已接 upload preparation/dev upload seam、`canResubmit` mapper、安全材料摘要与受控材料查看 request。
@@ -54,6 +54,12 @@
    - 企业端第六批：`3c04025 merge: enterprise rbac adapter facade preflight`，包含 `af8843f test(enterprise-web): guard rbac adapter facade preflight`。已锁住企业端 adapter/mapper/facade 是未来权限字段入口，页面只消费整理后的 view model。
    - 小程序第六批：`24b8d22 merge: mp real login provider contract preflight`，包含 `2e9a6c8 test(mp): guard real login provider preflight`。已补真实微信登录 provider contract preflight，页面/组件/业务 mapper 不持有真实登录契约字段。
    - 第六批合后验证已通过：API 目标 contract + `api test/typecheck/lint/build`；平台 `admin-web typecheck/lint/build`；企业 `enterprise-web typecheck/lint/build`；小程序全量 `verify-miniapp-*` + `mp lint/typecheck/build/build:mp-weixin`；最终 `git diff --check`。小程序构建仍有既有 Sass legacy JS API warning，未阻断；主仓 `apps/mp/dist/build/mp-weixin` 生成时间已刷新到第六批。
+   - API 第七批：`9d024bd merge: api admin disability read scope seam`，包含 `0347cef feat(api): add admin disability read scope seam`。admin 残疾证 read list/detail/logs/status-history 已接 route permission、reviewer scope 和 scoped query seam；read family 仍是 candidate，不升 `runtimeEnforced=true`，`productionReady=false`。
+   - 平台端第七批：`bc57cbb merge: admin scoped read rbac preflight`，包含 `8513b05 test(admin-web): guard scoped read rbac preflight` 与 `a40c991 docs(admin-web): record scoped read rbac preflight status`。已锁住审核中心和线索池未来 scoped read/dataScope/reviewerScope 字段只能在 adapter/view model/facade 消费，不进页面 TSX。
+   - 企业端第七批：`836a0f9 merge: enterprise scoped rbac facade preflight`，包含 `f33b367 test(enterprise-web): guard rbac scoped field facade preflight`。已锁住 scopedRead/dataScope/reviewerScope/availableActions/disabledReason 只进入 adapter/facade/view model，页面不得推导权限。
+   - 小程序第七批：`caabb54 merge: mp scoped rbac copy boundary`，包含 `34f98fc test(mp): guard scoped rbac copy boundary`。已锁住小程序不消费平台/企业 scoped RBAC 字段，不把 scoped read 字段当候选人业务状态。
+   - 第七批合后验证已通过：API `foundation-diagnostics-contract`、`rbac-session-seam-contract`、`disability-certification-production-guard`、`disability-certification-audit-contract`、`disability-certification-prisma-contract`、`api test/typecheck/lint/build`；平台 `admin-web typecheck/lint/build`；企业 `enterprise-web typecheck/lint/build`；小程序全量 `verify-miniapp-*` + `mp lint/typecheck/build/build:mp-weixin`；最终 `git diff --check`。小程序构建仍有既有 Sass legacy JS API warning，未阻断；主仓 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 11:49:54 CST`。
+   - 第七批合后主仓 API 已重启：`http://127.0.0.1:3001`，PID `80515`，`/api/v1/health` HTTP 200 且 `ok=true`。`adminReadPromotionPreflight.satisfiedEvidenceCounts` 已包含 `routePermissionWiring/reviewerDataScope/scopedReadQuery`，当前 `blockerCounts` 只剩 `realSessionSource: 1`；`materialAccess.provider.productionReady=false`。
 6. 2026-07-03 最新职位验收修复批次合入后已通过 shared-kernel/API/企业端/平台端/小程序的 typecheck/lint/build 关键验证；额外通过 `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`、小程序职位 API source/mapper guard 和 `git diff --check`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。主仓服务已刷新：API `http://127.0.0.1:3001` PID `81053`，`/api/v1/health` HTTP 200 且 `ok=true`；企业端 `http://127.0.0.1:3002` PID `81151`，`/company`、`/jobs`、`/jobs/new`、`/applications`、`/interviews` HTTP 200；平台端 `http://127.0.0.1:3003` PID `80484`，`/audit/job-postings`、`/audit/company-onboarding`、`/audit/disability-certifications`、`/leads`、`/settings/configs` HTTP 200。HTTP 纵向 smoke 通过：企业创建职位、提交审核、平台审核通过后，小程序列表出现同一职位且详情 `status=published`。
 7. 本地 `main` 已合入 2026-07-02 简历/投递/线索/面试主线切片：
    - API：面试状态机 foundation、面试动作接口、面试读接口。
@@ -127,16 +133,16 @@
 
 | 角色 | 线程 ID | cwd | 当前有效状态 |
 | --- | --- | --- | --- |
-| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-RBAC-ADMIN-READ-RUNTIME-PREFLIGHT-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
-| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-RBAC-ADAPTER-FACADE-PREFLIGHT-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
-| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-RBAC-ADAPTER-VIEW-MODEL-PREFLIGHT-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
-| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-REAL-LOGIN-PROVIDER-CONTRACT-PREFLIGHT-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
+| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-RBAC-ADMIN-READ-SCOPE-SEAM-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
+| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-RBAC-SCOPED-FIELD-FACADE-PREFLIGHT-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
+| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-RBAC-SCOPED-READ-CONSUMPTION-PREFLIGHT-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
+| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-SCOPED-RBAC-COPY-BOUNDARY-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
 
-2026-07-06 11:35 CST 巡检/派工：
+2026-07-06 11:52 CST 第七批合入后巡检：
 
-1. 主仓 API 已从最新 `main` 重启到 `http://127.0.0.1:3001`，PID `26876`，`/api/v1/health` HTTP 200。
-2. `rbac.routePermissionMetadata` 在 health 的 `diagnostics[]` 数组中，`adminReadPromotionPreflight.productionReady=false`，blockers 仍为 `realSessionSource`、`reviewerDataScope`、`scopedReadQuery`。
-3. 第七批已派工：API `API-RBAC-ADMIN-READ-SCOPE-SEAM-01`，平台端 `ADMIN-RBAC-SCOPED-READ-CONSUMPTION-PREFLIGHT-01`，企业端 `ENTERPRISE-RBAC-SCOPED-FIELD-FACADE-PREFLIGHT-01`，小程序 `MP-SCOPED-RBAC-COPY-BOUNDARY-01`。
+1. 主仓 API 已从最新 `main` 重启到 `http://127.0.0.1:3001`，PID `80515`，`/api/v1/health` HTTP 200。
+2. `rbac.routePermissionMetadata` 在 health 的 `diagnostics[]` 数组中；`adminReadPromotionPreflight.productionReady=false`，`reviewerDataScope/scopedReadQuery` 已从 blocker 移入 satisfied，当前 blocker 只剩 `realSessionSource`。
+3. 平台端、企业端、小程序本批都是 guard/docs 变更，没有 runtime UI 改动；主仓 3002/3003 未因本批强制重启。小程序预览产物已刷新到 `2026-07-06 11:49:54 CST`。
 
 旧错 cwd 线程只读，不跨目录写，不整分支合并。
 
@@ -162,9 +168,9 @@
 
 ## 6. 当前待回收 / 下一步
 
-1. 主仓 `main` 当前 ahead 20，未 push；RBAC-P0 第六批四端 admin read promotion preflight / adapter facade preflight / real login provider contract preflight 已合入并记录到组长文档。
-2. RBAC-P0 第七批已派出；API 开始把 blockers 拆成 reviewer data scope / scoped read query 最小 seam，前端三端仍不得抢先新增权限码、DTO 或生产权限判断。
-3. API 当前优先在不接外部密钥的前提下推进 reviewer data scope / scoped read query 的最小可测 contract 或 runtime seam；仍不接外部真实登录/密钥。
+1. RBAC-P0 第七批四端已合入主仓并完成合后验证；本轮组长文档提交后需要 push。
+2. API 已完成 reviewer data scope / scoped read query 最小 seam，主仓 health 当前 blocker 只剩 `realSessionSource`；read family 仍是 candidate，不是全量生产 RBAC。
+3. 下一刀 API 优先推进真实 session/permission source，或继续把 candidate read family 升 runtime enforced 前的真实 session 证据补齐；仍不接外部密钥时必须保持 `productionReady=false`。
 4. 平台/企业/小程序当前只做 scoped 字段进入 adapter/facade 的消费预检或错误文案 guard，不扩公共契约；如需要运行时消费字段，必须等 API/session 契约明确后只在 adapter/facade 层接。
 5. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
 6. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
