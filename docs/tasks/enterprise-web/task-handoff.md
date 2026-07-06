@@ -13,9 +13,48 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 RBAC adapter/facade preflight guard |
-| 当前任务 | `ENTERPRISE-RBAC-ADAPTER-FACADE-PREFLIGHT-01` |
-| 任务状态 | 已完成；只补 source guard/docs，锁住未来 RBAC 字段只替换 adapter/facade/view model 输入，不改 UI/业务行为，等待老梁验收 |
+| 当前主线 | 企业端 RBAC scoped field facade preflight guard |
+| 当前任务 | `ENTERPRISE-RBAC-SCOPED-FIELD-FACADE-PREFLIGHT-01` |
+| 任务状态 | 已完成；只补 source guard/docs，锁住 scoped read 相关字段只替换 adapter/facade/view model 输入，不改 UI/业务行为，等待老梁验收 |
+
+## 2026-07-06 企业端 RBAC scoped field facade preflight guard
+
+任务状态：已完成；已在企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 的独立分支 `test/enterprise-rbac-scoped-field-facade-preflight-20260706` 上完成 `ENTERPRISE-RBAC-SCOPED-FIELD-FACADE-PREFLIGHT-01`。只改 `apps/enterprise-web/scripts`、`docs/tasks/enterprise-web/task-handoff.md`、`docs/tasks/enterprise-web/current-snapshot.md`，未改 API/shared-kernel/平台端/小程序。
+
+任务 1：scoped field adapter/facade seam 盘点：
+
+1. `/jobs` 动作继续由 adapter/mapper 提供 `availableActions`，页面通过 `resolveEnterpriseJobActionPermission` 消费结果。
+2. `/applications` 动作继续由 delivery contract/mapper/action row 承接 `availableActions/disabledReason`，页面只消费 facade 结果。
+3. `/interviews` 动作继续由 policy/action helper/action row 承接 `disabledReason` 和准备态，页面只消费 facade 结果。
+4. `/settings/accounts`、`/settings/roles` 继续走 `resolveEnterpriseSettingsActionPermission` no-op seam；设置页正常业务“数据范围”展示不视为 scoped read 推导。
+
+任务 2：source guard / 安全文案补强：
+
+1. `verify-disability-rbac-readiness-cr.mjs` 增加 `scopedFieldFacadePreflightContracts`，锁住 `scopedRead/dataScope/reviewerScope/availableActions/disabledReason` 只进 adapter/facade/view model 输入。
+2. 业务页面继续禁止直接读取或展示 `session.permissions`、`permissions.includes`、`EnterprisePermissionCode.*`、`scopedRead`、`reviewerScope`、`reviewerDataScope`、`diagnostics`、`productionReady`、`runtimeEnforced`、`gapMatrix`、`statusCode/401/403`、`raw backend/internal`。
+3. guard 对 `scope/dataScope` 采用来源收窄匹配，避免误伤账号/角色设置页当前正常业务“数据范围”展示。
+
+任务 3：readiness seam 文档：
+
+1. 当前企业端不接真实 RBAC scoped read、不新增权限码、不改 shared-kernel、不改变按钮可见/可用。
+2. 后续 API/session 字段稳定后，只改 adapter/facade/view model 输入，不改页面判断。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，包含 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改企业端 source guard 和文档，未改运行时代码、路由、样式、adapter、构建配置或代理配置。
+2. 按 handoff 协议判断无需重启 3102；当前分支没有新的页面运行态需要探活。
+
+风险和下一步：
+
+1. 本轮不新增权限码、不接真实 session permissions/scoped read、不改 shared-kernel、不改变 UI/业务行为。
+2. 正式 RBAC-P0 接入仍等待 API/session 提供可信 `permissions`、`dataScope/scopedRead`、动作级 `availableActions/disabledReason` 和认证/公司上下文。
 
 ## 2026-07-06 企业端 RBAC adapter/facade preflight guard
 

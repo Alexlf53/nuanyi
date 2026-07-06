@@ -456,6 +456,59 @@ const adapterFacadePreflightContracts = [
   },
 ];
 
+const scopedFieldFacadePreflightContracts = [
+  {
+    area: 'facade scoped field readiness input',
+    content: source.actionPermissionFacade,
+    owner: 'enterprise-action-permission-facade.ts',
+    tokens: [
+      'interface EnterpriseActionPermissionReadinessInput',
+      'permissions?: readonly unknown[]',
+      'dataScope?: unknown',
+    ],
+  },
+  {
+    area: 'job scoped action seam',
+    content: source.jobAdapter + source.jobMapper + source.jobsConfig,
+    owner: 'jobs adapter/mapper/config files',
+    tokens: [
+      'availableActions',
+      'resolveEnterpriseJobActionPermission({ job, action }).enabled',
+    ],
+  },
+  {
+    area: 'application scoped action seam',
+    content: source.deliveryContract + source.deliveryMapper + source.applicationActionRow,
+    owner: 'applications adapter/mapper/action row files',
+    tokens: [
+      'availableActions',
+      'disabledReason',
+      'resolveEnterpriseApplicationActionPermission',
+    ],
+  },
+  {
+    area: 'interview scoped action seam',
+    content: source.interviewPolicy + source.interviewActionRow + source.interviewActions,
+    owner: 'interviews policy/action row/action files',
+    tokens: [
+      'disabledReason',
+      'resolveEnterpriseInterviewActionPermission',
+      'getInterviewActionExecutionReadiness',
+    ],
+  },
+  {
+    area: 'settings scoped action seam',
+    content: source.actionPermissionFacade + source.accountsBoard + source.rolesBoard,
+    owner: 'settings facade/action files',
+    tokens: [
+      'resolveEnterpriseSettingsActionPermission',
+      'accountEditPermission',
+      'roleEditPermission',
+      'enabled: true',
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -477,6 +530,9 @@ const forbiddenUserFacingEngineeringTerms = [
   'runtimeEnforced',
   'productionReady',
   'gapMatrix',
+  'scopedRead',
+  'reviewerScope',
+  'reviewerDataScope',
 ];
 
 function collectQuotedCopy(content) {
@@ -589,6 +645,10 @@ for (const contract of actionViewModelContract) {
 }
 
 for (const contract of adapterFacadePreflightContracts) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of scopedFieldFacadePreflightContracts) {
   requireTokensInContent(contract);
 }
 
@@ -746,6 +806,13 @@ for (const [name, content] of [
     /(?:response|error)\??\.status\s*={2,3}\s*40[13]/,
     /session\??\.dataScope/,
     /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission)\??\.dataScope/,
+    /\bscopedRead\b/,
+    /\breviewerScope\b/,
+    /\breviewerDataScope\b/,
+    /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission)\??\.scope\b/,
+    /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission)\??\.scopedRead\b/,
+    /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission)\??\.reviewerScope\b/,
+    /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission)\??\.reviewerDataScope\b/,
   ]) {
     if (forbiddenPattern.test(content)) {
       violations.push(`${name} must keep future RBAC fields inside adapter/facade view models instead of page-level permission inference.`);
