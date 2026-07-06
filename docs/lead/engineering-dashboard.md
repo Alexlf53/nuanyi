@@ -29,10 +29,10 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | `ENTERPRISE-RBAC-DATASCOPE-AUDIT-UX-PACK-01` 已合入本地 `main`；clean/idle，等待下一包派工。 |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | `ADMIN-RBAC-AUDIT-DATASCOPE-CONSUMPTION-PACK-01` 已合入本地 `main`；clean/idle，等待下一包派工。 |
-| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | `API-RBAC-DATASCOPE-AUDIT-PACK-01` 已合入本地 `main`；clean/idle，等待下一包派工。 |
-| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | `MP-RBAC-SESSION-MATERIAL-AUDIT-PACK-01` 已合入本地 `main`；clean/idle，等待下一包派工。 |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | `ENTERPRISE-RBAC-RUNTIME-ENFORCEMENT-READINESS-PACK-03` 进行中；worktree 有未提交 guard/docs 改动，已按停滞处理催继续收口。 |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | `ADMIN-RBAC-REAL-CONSUMPTION-SMOKE-PACK-02` 已合入本地 `main` 为 `eb659cf`；主仓验证通过，准备派平台面试模块。 |
+| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | `API-RBAC-RUNTIME-ENFORCEMENT-CUT-PACK-02` 进行中；已按停滞处理催继续收口，不叠新 API 包。 |
+| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | `MP-LOGIN-MATERIAL-RUNTIME-CONSUMPTION-SMOKE-PACK-02` 已合入本地 `main` 为 `101fd99`；主仓预览 `2026-07-06 17:42:29 CST`，准备派求职期望模块。 |
 
 ## 3. 当前闭环状态
 
@@ -294,6 +294,29 @@ API 合后验证：
 | 小毛 | `ADMIN-RBAC-RUNTIME-ACTION-SMOKE-PACK-01` | 从最新 `main` 新分支；一次做 3 件：审核中心 action result runtime smoke、线索池刷新/失败态 smoke、logs/configs/risk 防误报验收矩阵；不接真实权限后端、不伪造 audit-log 生产完成。 |
 | 小蒋 | `ENTERPRISE-RBAC-RUNTIME-ACTION-SMOKE-PACK-01` | 从最新 `main` 新分支；一次做 3 件：jobs/applications/interviews runtime action feedback smoke、session/no-permission failure UX、settings RBAC 非生产边界；不新增权限码/DTO/状态，不改 API。 |
 | 小邓 | `MP-MATERIAL-SESSION-RUNTIME-SMOKE-PACK-01` | 从最新 `main` 新分支；一次做 3 件：本人态 401/403 runtime copy smoke、材料上传/查看失败运行态 guard、预览 evidence；不接真实微信登录/OSS 密钥，不新增权限码。 |
+
+2026-07-06 17:42 CST 平台/小程序补合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小毛 | `ADMIN-RBAC-REAL-CONSUMPTION-SMOKE-PACK-02` | 已合入 `eb659cf`：平台 real action result runtime smoke guard 已落，覆盖三审核页、线索池 action result、刷新/失败态、auditEvidenceSummary 安全展示边界；不接真实权限后端、不伪造 foundation audit-log 生产闭环。 |
+| 小邓 | `MP-LOGIN-MATERIAL-RUNTIME-CONSUMPTION-SMOKE-PACK-02` | 已合入 `101fd99`：小程序 real login provider consumption smoke 与 material provider runtime failure/access smoke 已落；默认仍 dev-header/dev provider，不接真实微信登录或 OSS 密钥；主仓小程序预览刷新到 `2026-07-06 17:42:29 CST`。 |
+
+本轮平台/小程序合后验证：
+
+1. `@nuanyi/admin-web typecheck/lint/build`：通过。
+2. 全量 `apps/mp/scripts/verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`：通过；Sass legacy JS API warning 仍为既有非阻断。
+3. `git diff --check`：通过。
+4. 主仓 `main...origin/main [ahead 158]`，未 push。
+
+2026-07-06 17:45 CST 停滞处理与下一包派工：
+
+| 负责人 | 下一任务包 | 验收点 |
+| --- | --- | --- |
+| 小习 | 继续 `API-RBAC-RUNTIME-ENFORCEMENT-CUT-PACK-02` | 已按用户反馈停滞处理催继续当前包：一次完成 admin disability read runtime enforcement cut、managed config runtime evidence、audit writer event smoke；不派新 API 包，完成后再 CR。 |
+| 小蒋 | 继续 `ENTERPRISE-RBAC-RUNTIME-ENFORCEMENT-READINESS-PACK-03` | 已按用户反馈停滞处理催继续当前包：一次完成 enterprise runtime enforcement consumption matrix、no-permission/session-expired action UX smoke、production truth handoff；不派新企业端包，完成后再 CR。 |
+| 小毛 | `ADMIN-INTERVIEW-MODULE-FOUNDATION-PACK-01` | 从最新 `main` 新分支；一次做 3 件：平台面试列表/详情页面壳与 adapter seam、面试状态/action result/dataScope 安全 view model guard、logs/settings/risk 非生产误报边界；不改 API/shared-kernel，不伪造面试生产闭环。 |
+| 小邓 | `MP-JOB_EXPECTATION-MODULE-SEAM-PACK-01` | 从最新 `main` 新分支；一次做 3 件：求职期望页面/表单与 adapter seam、期望职位/城市/薪资/到岗时间/就业支持字段 guard、预览 evidence + 与平台/企业 RBAC 隔离；不接推荐算法，不新增权限码。 |
 
 ## 5. 硬门禁
 
