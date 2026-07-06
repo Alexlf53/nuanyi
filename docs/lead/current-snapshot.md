@@ -26,7 +26,7 @@
 5. RBAC-P0 已于 2026-07-06 启动，分工和合并顺序：
    - API 小习：`API-RBAC-REAL-SESSION-SOURCE-01`，分支 `feat/api-rbac-real-session-source-20260706`；先做真实 session source readiness、权限映射 contract、data scope 最小切片。
    - 平台端小毛：`ADMIN-RBAC-CONSUMPTION-READINESS-01` 已以 `72fb71c merge: admin rbac consumption readiness` 合入主仓；合后 `admin-web typecheck/lint/build` 和 `git diff --check` 已通过。下一刀已派 `ADMIN-RBAC-SETTINGS-ACCOUNTS-READINESS-01`，分支 `docs/admin-rbac-settings-accounts-readiness-20260706`。
-   - 企业端小蒋：`ENTERPRISE-RBAC-CONSUMPTION-READINESS-01`，分支 `feat/enterprise-rbac-consumption-readiness-20260706`；保持 no-op facade 行为，收口后续真实权限消费 shape 与文案 guard。
+   - 企业端小蒋：`ENTERPRISE-RBAC-CONSUMPTION-READINESS-01` 已以 `a293a23 merge: enterprise rbac consumption readiness` 合入主仓；合后 `enterprise-web typecheck/lint/build` 和 `git diff --check` 已通过。下一刀已派 `ENTERPRISE-RBAC-NO-PERMISSION-ROUTE-GUARD-01`，分支 `test/enterprise-rbac-no-permission-route-guard-20260706`。
    - 小程序小邓：`MP-SESSION-SCOPE-READINESS-01`，分支 `feat/mp-session-scope-readiness-20260706`；只做本人态/session seam、页面不持有 header/session、预览重建。
    - 合并顺序：API 先 CR/合入，再平台端/企业端消费落点，小程序 session scope 可独立合入但不得改变 API 契约。
 6. 2026-07-03 最新职位验收修复批次合入后已通过 shared-kernel/API/企业端/平台端/小程序的 typecheck/lint/build 关键验证；额外通过 `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`、小程序职位 API source/mapper guard 和 `git diff --check`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。主仓服务已刷新：API `http://127.0.0.1:3001` PID `81053`，`/api/v1/health` HTTP 200 且 `ok=true`；企业端 `http://127.0.0.1:3002` PID `81151`，`/company`、`/jobs`、`/jobs/new`、`/applications`、`/interviews` HTTP 200；平台端 `http://127.0.0.1:3003` PID `80484`，`/audit/job-postings`、`/audit/company-onboarding`、`/audit/disability-certifications`、`/leads`、`/settings/configs` HTTP 200。HTTP 纵向 smoke 通过：企业创建职位、提交审核、平台审核通过后，小程序列表出现同一职位且详情 `status=published`。
@@ -102,8 +102,8 @@
 
 | 角色 | 线程 ID | cwd | 当前有效状态 |
 | --- | --- | --- | --- |
-| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | 已派 `API-RBAC-REAL-SESSION-SOURCE-01`；从最新 `main` 新开 `feat/api-rbac-real-session-source-20260706`。 |
-| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | 已派 `ENTERPRISE-RBAC-CONSUMPTION-READINESS-01`；从最新 `main` 新开 `feat/enterprise-rbac-consumption-readiness-20260706`。 |
+| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-RBAC-REAL-SESSION-SOURCE-01` 正在收口；当前分支有未提交改动，已续派从 dirty 状态完成 handoff/验证/commit。 |
+| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-RBAC-CONSUMPTION-READINESS-01` 已合入主仓；已继续派 `ENTERPRISE-RBAC-NO-PERMISSION-ROUTE-GUARD-01`。 |
 | 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-RBAC-CONSUMPTION-READINESS-01` 已合入主仓；已继续派 `ADMIN-RBAC-SETTINGS-ACCOUNTS-READINESS-01`。 |
 | 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | 已派 `MP-SESSION-SCOPE-READINESS-01`；从最新 `main` 新开 `feat/mp-session-scope-readiness-20260706`。 |
 
