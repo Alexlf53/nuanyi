@@ -17,13 +17,13 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前 `main...origin/main [ahead 39]`，未 push；最新提交为 `96eeff4 merge: mp session provider swap readiness`。
+3. 当前 `main...origin/main [ahead 49]`，未 push；最新提交为 `6263168 merge: mp rbac runtime gap user copy guards`。
 4. 残疾人认证 MVP 真实链路已收口并推送：
    - API：`2045176 merge: api disability certification closeout`，已补小程序 current/resubmit、`canResubmit/resubmitMessage`、材料受控访问 dev safe URL provider、upload preparation 与 dev upload endpoint。
    - 小程序：`0e4ad92 merge: mp disability certification real flow`，已接 upload preparation/dev upload seam、`canResubmit` mapper、安全材料摘要与受控材料查看 request。
    - 平台端：`bb24a24 merge: admin disability certification real audit`，残疾证审核列表、详情、日志、通过/驳回走真实 adapter，材料查看走 admin-web 同源 open route 代理 API 受控 route。
    - 仍未完成生产化债务：真实 OSS safe URL provider、真实 upload token/material session、真实 session/RBAC/data scope、admin reviewer data scope。
-5. RBAC-P0 当前已完成三批公共底座与三端消费 guard 合入：
+5. RBAC-P0 当前已完成四批公共底座与三端消费 guard 合入：
    - API：`e41d9ed merge: api rbac real session source readiness`，包含 `b1f8fee feat(api): add real session source readiness seam`。已补真实 session source port/adapter/unconfigured diagnostics，`NUNYI_API_SESSION_SOURCE_MODE=real` 不 fallback header；已补 route permission/source guard、material provider `productionReady=false` diagnostics、admin material reviewer data-scope 最小切片。
    - 平台端：`ba25d28 merge: admin settings accounts readiness`，包含 `0168c8c docs(admin-web): guard settings accounts readiness` 与 `43d3f0a docs(admin-web): record settings accounts readiness status`。已锁住 `/settings/accounts` 不在 API/session/permission 契约明确前暴露。
    - 企业端：`a976596 merge: enterprise no permission route readiness`，包含 `87dab07 test(enterprise-web): guard no permission route readiness`。已锁住 `/no-permission` 产品化文案和 shell/route 权限消费边界；`EnterpriseShell` 不再直查 `session.permissions.includes`。服务探活未完成 HTTP 200，原因是旧 3102 dev server/Next 限制，已写入企业 handoff。
@@ -39,6 +39,11 @@
    - 企业端第三批：`ad150bc merge: enterprise rbac safe error boundaries`，包含 `088976d test(enterprise-web): guard safe rbac error boundaries`。已把职位 API 未识别错误收口为安全中文文案，并补 jobs/applications/interviews/settings 页面不得直接判断 401/403/statusCode/raw backend/internal 字段的 guard。
    - 小程序第三批：`96eeff4 merge: mp session provider swap readiness`，包含 `5dc4779 test(mp): guard session provider swap`。已锁住未来真实 session provider 替换只能发生在 provider/adapter seam，页面/组件不得新增 login/header/session/userId/401/403/RBAC/权限码判断。
    - 第三批合后验证已通过：API 目标 contract + `api test/typecheck/lint/build`；平台 `admin-web typecheck/lint/build`；企业 `enterprise-web typecheck/lint/build`；小程序全量 `verify-miniapp-*` + `mp lint/typecheck/build/build:mp-weixin`；最终 `git diff --check`。小程序构建仍有既有 Sass legacy JS API warning，未阻断；主仓 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 10:40:44 CST`。
+   - API 第四批：`d1c2fc2 merge: api rbac runtime enforcement gap matrix`，包含 `a3a0bee test(api): add rbac runtime enforcement gap matrix`。已补 `runtimeEnforcedGapMatrix` / `gapCategoryCounts` diagnostics，只输出 count/category，明确四个 admin route 为 runtime enforced，其余未强拦 route 继续 degraded / `productionReady=false`。
+   - 平台端第四批：`23ce7c3 merge: admin rbac runtime gap copy guards`，包含 `cf696a2 test(admin-web): guard rbac runtime gap copy` 与 `604c0e2 docs(admin-web): record rbac runtime gap guard status`。已锁住审核中心、线索池、settings/logs/configs 不向用户展示 diagnostics/runtimeEnforced/productionReady/gapMatrix 等工程词，页面不得用 diagnostics 控按钮。
+   - 企业端第四批：`131cae7 merge: enterprise rbac runtime gap copy guards`，包含 `239e2b9 test(enterprise-web): guard rbac runtime gap copy`。已锁住 jobs/applications/interviews/settings 用户文案和页面源码不暴露 runtime gap / diagnostics / raw status 字段，正式 RBAC 继续只替换 facade/adapter 输入。
+   - 小程序第四批：`6263168 merge: mp rbac runtime gap user copy guards`，包含 `43ddbff test(mp): guard rbac runtime gap copy`。已锁住简历、投递、面试、残疾人认证、材料查看失败态/空态/toast 不展示 diagnostics/runtimeEnforced/productionReady/permissionCode/session/token/statusCode/raw backend，页面不消费平台/企业 RBAC/dataScope/gapMatrix。
+   - 第四批合后验证已通过：API 目标 contract + `api test/typecheck/lint/build`；平台 `admin-web typecheck/lint/build`；企业 `enterprise-web typecheck/lint/build`；小程序全量 `verify-miniapp-*` + `mp lint/typecheck/build/build:mp-weixin`；最终 `git diff --check`。小程序构建仍有既有 Sass legacy JS API warning，未阻断；主仓 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 10:59:31 CST`。
 6. 2026-07-03 最新职位验收修复批次合入后已通过 shared-kernel/API/企业端/平台端/小程序的 typecheck/lint/build 关键验证；额外通过 `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`、小程序职位 API source/mapper guard 和 `git diff --check`。小程序构建仍有既有 Sass legacy JS API deprecation warning，未阻断。主仓服务已刷新：API `http://127.0.0.1:3001` PID `81053`，`/api/v1/health` HTTP 200 且 `ok=true`；企业端 `http://127.0.0.1:3002` PID `81151`，`/company`、`/jobs`、`/jobs/new`、`/applications`、`/interviews` HTTP 200；平台端 `http://127.0.0.1:3003` PID `80484`，`/audit/job-postings`、`/audit/company-onboarding`、`/audit/disability-certifications`、`/leads`、`/settings/configs` HTTP 200。HTTP 纵向 smoke 通过：企业创建职位、提交审核、平台审核通过后，小程序列表出现同一职位且详情 `status=published`。
 7. 本地 `main` 已合入 2026-07-02 简历/投递/线索/面试主线切片：
    - API：面试状态机 foundation、面试动作接口、面试读接口。
@@ -112,10 +117,10 @@
 
 | 角色 | 线程 ID | cwd | 当前有效状态 |
 | --- | --- | --- | --- |
-| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-RBAC-DIAGNOSTICS-SCOPE-OBSERVABILITY-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
-| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-RBAC-SAFE-ERROR-BOUNDARY-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
-| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-RBAC-DIAGNOSTICS-SAFE-CONSUMPTION-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
-| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-SESSION-PROVIDER-SWAP-READINESS-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
+| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-RBAC-RUNTIME-ENFORCED-GAP-MATRIX-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
+| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-RBAC-RUNTIME-GAP-COPY-GUARD-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
+| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-RBAC-RUNTIME-GAP-COPY-GUARD-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
+| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-RBAC-RUNTIME-GAP-USER-COPY-01` 已合入主仓；工位 clean，可从最新 main 继续下一刀。 |
 
 旧错 cwd 线程只读，不跨目录写，不整分支合并。
 
@@ -141,9 +146,9 @@
 
 ## 6. 当前待回收 / 下一步
 
-1. 主仓 `main` 当前 ahead 39，未 push；本轮 RBAC-P0 第三批四端 guard/diagnostics 已合入。
-2. 下一步继续 RBAC-P0 第四批，但前端三端仍不得抢先新增权限码、DTO 或生产权限判断。
-3. API 下一步优先做 admin data-scope/runtimeEnforced coverage 矩阵与未强鉴权 route 差异清单，继续只输出安全摘要；仍不接外部真实登录/密钥。
+1. 主仓 `main` 当前 ahead 49，未 push；本轮 RBAC-P0 第四批四端 runtime gap diagnostics / copy guard 已合入。
+2. 下一步继续 RBAC-P0 第五批，但前端三端仍不得抢先新增权限码、DTO 或生产权限判断。
+3. API 下一步优先收窄真实 runtime enforcement rollout 的候选 route family 或 data-scope contract，继续只输出安全摘要；仍不接外部真实登录/密钥。
 4. 平台/企业/小程序下一步只做消费落点、只读 guard、错误提示和页面边界，不扩公共契约；如需要运行时消费字段，必须等 API/session 契约明确后只在 adapter/facade 层接。
 5. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
 6. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。

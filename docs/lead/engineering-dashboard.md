@@ -235,6 +235,15 @@
 5. 合入后验证已通过：API 目标 contract 与 `@nuanyi/api test/typecheck/lint/build`，平台端 `@nuanyi/admin-web typecheck/lint/build`，企业端 `@nuanyi/enterprise-web typecheck/lint/build`，小程序全量 `verify-miniapp-*` 与 `@nuanyi/mp lint/typecheck/build/build:mp-weixin`，以及 `git diff --check`。小程序仍有既有 Sass legacy JS API warning，未阻断；主仓预览目录 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 10:40:44 CST`。
 6. 当前主仓 `main...origin/main [ahead 39]`，未 push。残疾人认证 MVP 真实链路已收口；剩余硬缺口仍是生产化：真实 OSS/upload token/material session、真实 session/RBAC/data scope、admin reviewer data scope。
 
+2026-07-06 RBAC-P0 第四批 runtime gap matrix / copy guard 已合入本地 `main`：
+
+1. API：`d1c2fc2 merge: api rbac runtime enforcement gap matrix`。已补 `runtimeEnforcedGapMatrix` / `gapCategoryCounts` diagnostics，继续只输出 count/category；四个 admin 写入口为 runtime enforced，其余未强拦 route 保持 degraded / `productionReady=false`，不泄露 route key、权限码、角色映射或 session raw。
+2. 平台端：`23ce7c3 merge: admin rbac runtime gap copy guards`。已锁住审核中心、线索池、settings/logs/configs 不展示 diagnostics/runtimeEnforced/productionReady/gapMatrix 等工程词，页面 TSX 不用 diagnostics 控制按钮。
+3. 企业端：`131cae7 merge: enterprise rbac runtime gap copy guards`。已锁住 jobs/applications/interviews/settings 的失败态/空态/toast 和页面源码边界，不暴露 runtime gap、diagnostics、raw status/internal 字段。
+4. 小程序：`6263168 merge: mp rbac runtime gap user copy guards`。已锁住简历、投递、面试、残疾人认证、材料查看用户文案和页面边界，不展示 diagnostics/runtimeEnforced/productionReady/permissionCode/session/token/statusCode/raw backend，不消费平台/企业 RBAC/dataScope/gapMatrix。
+5. 合入前和合入后均复跑通过：API 目标 contract 与 `@nuanyi/api test/typecheck/lint/build`，平台端 `@nuanyi/admin-web typecheck/lint/build`，企业端 `@nuanyi/enterprise-web typecheck/lint/build`，小程序全量 `verify-miniapp-*` 与 `@nuanyi/mp lint/typecheck/build/build:mp-weixin`，以及 `git diff --check`。小程序仍有既有 Sass legacy JS API warning，未阻断；主仓预览目录 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 10:59:31 CST`。
+6. 当前主仓 `main...origin/main [ahead 49]`，未 push。残疾人认证 MVP 真实链路已收口；RBAC 仍不是全量生产完成，硬缺口为真实 session/permission source、真实 data scope query enforcement、admin reviewer data scope、真实 OSS/upload token/material session。
+
 ## 6. 当前风险
 
 | 风险 | 等级 | 处理方式 |
