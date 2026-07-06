@@ -52,6 +52,26 @@ export interface RbacRoutePermissionMetadataDiagnostic extends Record<string, un
     runtimeEnforced: number;
     productionReady: false;
   };
+  adminReadPromotionPreflight: {
+    requiredEvidenceCounts: {
+      realSessionSource: number;
+      routePermissionWiring: number;
+      reviewerDataScope: number;
+      scopedReadQuery: number;
+      materialPolicyBoundary: number;
+    };
+    satisfiedEvidenceCounts: {
+      routePermissionRegistry: number;
+      structuredErrorShape: number;
+      materialPolicyBoundary: number;
+    };
+    blockerCounts: {
+      realSessionSource: number;
+      reviewerDataScope: number;
+      scopedReadQuery: number;
+    };
+    productionReady: false;
+  };
   runtimeEnforcedCounts: {
     total: number;
     bySurface: Record<RbacP0RouteSurface, number>;
@@ -212,6 +232,26 @@ export function createRbacRoutePermissionMetadataDiagnostic(): RbacRoutePermissi
       candidate: adminReadEnforcementCandidateCount,
       blocked: adminMaterialRouteFamilyBlockedCount,
       runtimeEnforced: 0,
+      productionReady: false,
+    },
+    adminReadPromotionPreflight: {
+      requiredEvidenceCounts: {
+        realSessionSource: 1,
+        routePermissionWiring: 1,
+        reviewerDataScope: 1,
+        scopedReadQuery: 1,
+        materialPolicyBoundary: 1,
+      },
+      satisfiedEvidenceCounts: {
+        routePermissionRegistry: 1,
+        structuredErrorShape: 1,
+        materialPolicyBoundary: 1,
+      },
+      blockerCounts: {
+        realSessionSource: 1,
+        reviewerDataScope: 1,
+        scopedReadQuery: 1,
+      },
       productionReady: false,
     },
     runtimeEnforcedCounts: {

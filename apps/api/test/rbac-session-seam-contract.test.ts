@@ -914,6 +914,47 @@ function runRoutePermissionRegistryContract() {
       `${routeKey} may be a candidate but must not be reported as runtime enforced yet`,
     );
   }
+  const adminReadPromotionPreflight = {
+    requiredEvidenceCounts: {
+      realSessionSource: 1,
+      routePermissionWiring: 1,
+      reviewerDataScope: 1,
+      scopedReadQuery: 1,
+      materialPolicyBoundary: 1,
+    },
+    satisfiedEvidenceCounts: {
+      routePermissionRegistry: Number(runtimeEnforcementCandidates.length === 4),
+      structuredErrorShape: Number(typeof createAuthHttpException === 'function'),
+      materialPolicyBoundary: Number(
+        MaterialAccessController.toString().includes('adminSessionService.resolve') &&
+        MaterialAccessController.toString().includes('materialAccessService.resolveControlledRoute'),
+      ),
+    },
+    blockerCounts: {
+      realSessionSource: 1,
+      reviewerDataScope: 1,
+      scopedReadQuery: 1,
+    },
+  };
+  assert.deepEqual(adminReadPromotionPreflight, {
+    requiredEvidenceCounts: {
+      realSessionSource: 1,
+      routePermissionWiring: 1,
+      reviewerDataScope: 1,
+      scopedReadQuery: 1,
+      materialPolicyBoundary: 1,
+    },
+    satisfiedEvidenceCounts: {
+      routePermissionRegistry: 1,
+      structuredErrorShape: 1,
+      materialPolicyBoundary: 1,
+    },
+    blockerCounts: {
+      realSessionSource: 1,
+      reviewerDataScope: 1,
+      scopedReadQuery: 1,
+    },
+  });
 
   const registryOnlyBySurfaceAction = Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).reduce((counts, metadata) => {
     const bucket = metadata.runtimeEnforced ? 'runtimeEnforced' : 'registryOnly';

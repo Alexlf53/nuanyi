@@ -329,9 +329,12 @@ function runSourceBoundaryGuard() {
       appDiagnosticsSource.includes('runtimeEnforcedGapMatrix') &&
       appDiagnosticsSource.includes('gapCategoryCounts') &&
       appDiagnosticsSource.includes('runtimeEnforcementStageCounts') &&
-      appDiagnosticsSource.includes('adminReadEnforcementReadiness'),
+      appDiagnosticsSource.includes('adminReadEnforcementReadiness') &&
+      appDiagnosticsSource.includes('adminReadPromotionPreflight') &&
+      appDiagnosticsSource.includes('requiredEvidenceCounts') &&
+      appDiagnosticsSource.includes('blockerCounts'),
     true,
-    'RBAC diagnostics should expose only route metadata counts/surfaces/scopes/runtime enforcement gap/stage counts',
+    'RBAC diagnostics should expose only route metadata counts/surfaces/scopes/runtime enforcement gap/stage/preflight counts',
   );
   for (const forbidden of [
     'PlatformPermissionCode',
@@ -351,6 +354,9 @@ function runSourceBoundaryGuard() {
     'routeKey',
     'permissionCode',
     'roleMapping',
+    'x-admin-session-account-id',
+    'reviewerAccountIds',
+    'storageRef',
   ]) {
     assert.equal(
       appDiagnosticsSource.includes(forbidden),
