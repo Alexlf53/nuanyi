@@ -1238,6 +1238,76 @@ const realConsumptionPackContracts = [
   },
 ];
 
+const realConsumptionSmokePackContracts = [
+  {
+    area: 'jobs action result smoke matrix stays behind safe helpers',
+    content: source.jobsBoard + source.jobsConfig + source.actionPermissionFacade,
+    owner: 'jobs board/config/facade files',
+    tokens: [
+      'resolveEnterpriseJobActionPermission',
+      'canRunJobAction(row, \'publish\')',
+      'canRunJobAction(row, \'unpublish\')',
+      'canRunJobAction(row, \'delete\')',
+      'getDisabledActionTip(row, \'publish\')',
+      'getDisabledActionTip(row, \'unpublish\')',
+      'getDisabledActionTip(row, \'delete\')',
+      "messageApi.success(action === 'delete' ? '职位已删除' : `${actionLabelMap[action]}成功`)",
+      "messageApi.warning(error instanceof Error ? error.message : '职位操作暂不可用')",
+      'auditEvidenceSummary?: string',
+    ],
+  },
+  {
+    area: 'application action result smoke matrix stays behind safe helper feedback',
+    content: source.deliveryContract + source.deliveryActions + source.applicationsBoard,
+    owner: 'applications contract/action/page files',
+    tokens: [
+      'auditEvidenceSummary?: string',
+      'prepareEnterpriseDeliveryAction(record, actionType, sessionContext)',
+      'messageApi.success(feedback.message)',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+      'if (feedback.actionExecuted) {',
+      'await loadDeliveries(submittedFilters)',
+      'actionExecuted: true',
+      'actionExecuted: false',
+      'toReadableEnterpriseDeliveryApiError(error.message)',
+    ],
+  },
+  {
+    area: 'interview action result smoke matrix stays behind safe helper feedback',
+    content: source.interviewContract + source.interviewActions + source.interviewsBoard,
+    owner: 'interview contract/action/page files',
+    tokens: [
+      'auditEvidenceSummary?: string',
+      'executeEnterpriseInterviewAction(interview, action.key, sessionContext)',
+      'messageApi.success(feedback.message)',
+      'messageApi.info(feedback.message)',
+      'messageApi.warning(feedback.message)',
+      'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
+      'actionExecuted: true',
+      'actionExecuted: false',
+      'toReadableEnterpriseInterviewActionError(error.message)',
+    ],
+  },
+  {
+    area: 'settings production truth guard keeps readiness facade',
+    content: source.actionPermissionFacade + source.accountsBoard + source.rolesBoard,
+    owner: 'enterprise-action-permission-facade.ts / settings boards',
+    tokens: [
+      'resolveEnterpriseSettingsActionPermission',
+      'enabled: true',
+      'accountEditPermission',
+      'accountResetPasswordPermission',
+      'accountDisablePermission',
+      'roleEditPermission',
+      'roleAssignPermission',
+      'roleDisablePermission',
+      "title: '角色'",
+      "title: '数据范围'",
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -1460,6 +1530,10 @@ for (const contract of productionReadinessDeltaContracts) {
 }
 
 for (const contract of realConsumptionPackContracts) {
+  requireTokensInContent(contract);
+}
+
+for (const contract of realConsumptionSmokePackContracts) {
   requireTokensInContent(contract);
 }
 
