@@ -164,7 +164,20 @@
 
 | 负责人 | 状态 | 处理 |
 | --- | --- | --- |
-| 小习 | `API-RBAC-AUDIT-DATASCOPE-RUNTIME-SEAMS-01` 正在 `feat/api-rbac-audit-datascope-runtime-seams-20260706` 开发，已有 `apps/api` runtime seam/test 改动但未提交。 | 不合并、不派新 API 包；已催按当前包完成验证、handoff、commit、clean。 |
+| 小习 | `API-RBAC-AUDIT-DATASCOPE-RUNTIME-SEAMS-01` 已在 `d61e8c3` 完成，随后合入本地 `main`。 | 已合并为 `304fe3b merge: api rbac audit datascope runtime seams`；下一包继续推进真实权限源 / data scope / audit-log promotion seam。 |
+
+2026-07-06 16:30 CST API 补合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小习 | `API-RBAC-AUDIT-DATASCOPE-RUNTIME-SEAMS-01` | 已合入 `304fe3b`：新增 foundation audit-log writer port/preflight seam、data scope runtime evidence port、health-safe diagnostics 接入；仍 `productionReady=false`，真实 permission backend/config source、真实 session/SSO、完整 data scope enforcement、foundation audit-log production writer、Postgres migration replay 仍为 blocker。 |
+
+API 合后验证：
+
+1. `foundation-diagnostics-contract`、`rbac-session-seam-contract`、`disability-certification-production-guard`：通过。
+2. `@nuanyi/api test/typecheck/lint/build`：通过。
+3. `git diff --check`：通过。
+4. 主仓 API `http://127.0.0.1:3001/api/v1/health` HTTP 200。
 
 2026-07-06 13:34 CST 当前派工准备：
 
@@ -194,6 +207,12 @@
 | 小毛 | `ADMIN-RBAC-REAL-ACTION-RESULT-VIEWMODEL-PACK-01` | 从最新 `main` 新分支；把审核中心与线索池 action result 的安全 view model 消费位梳理成可接 API 的 facade 矩阵，补 actionExecuted/safeMessage/disabledReason/refreshNeeded guard；不得直读 diagnostics/policySource/dataScope/raw backend。 |
 | 小蒋 | `ENTERPRISE-RBAC-REAL-ACTION-RESULT-VIEWMODEL-PACK-01` | 从最新 `main` 新分支；企业 jobs/applications/interviews 的 action helper/facade 补真实 action result view model seam、会话过期/无权限安全中文矩阵、settings RBAC 非生产边界 guard；不改 API 契约，不伪造成功。 |
 | 小邓 | `MP-MATERIAL-SESSION-PROVIDER-ADAPTER-SMOKE-PACK-01` | 从最新 `main` 新分支；小程序材料上传/查看、认证材料摘要、候选人本人态 request provider seam 增加 adapter smoke guard 与预览证据；不接真实微信/OSS 密钥，不新增权限码或平台 RBAC 消费。 |
+
+2026-07-06 16:32 CST API 下一包派工补充：
+
+| 负责人 | 下一任务包 | 验收点 |
+| --- | --- | --- |
+| 小习 | `API-RBAC-PROMOTION-PREFLIGHT-PACK-01` | 从最新 `main` 新分支；补真实权限源 promotion preflight、完整 data scope enforcement promotion checklist、foundation audit-log writer promotion checklist/结构化 503/403 shape；不得接真实密钥/外部服务，不得把 `productionReady` 改 true。 |
 
 ## 5. 硬门禁
 
