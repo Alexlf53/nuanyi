@@ -11,8 +11,8 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 RBAC real consumption smoke pack |
-| 待集成提交 | `ENTERPRISE-RBAC-REAL-CONSUMPTION-SMOKE-PACK-02` 当前分支提交待老梁合入 |
+| 当前主线 | 企业端 RBAC runtime enforcement readiness pack |
+| 待集成提交 | `ENTERPRISE-RBAC-RUNTIME-ENFORCEMENT-READINESS-PACK-03` 当前分支提交待老梁合入 |
 | 服务门禁补充 | 本轮只改 source guard/docs，不改 UI runtime 分支；无需重启当前 worktree 服务 |
 
 ## 2. 硬规则
@@ -41,6 +41,7 @@
 13. production readiness delta：真实 action result、data scope、action scope、auditEvidence、session/RBAC 仍是生产差距；页面只消费 `actionExecuted/safeMessage/disabledReason/refreshNeeded/canXxx`，不直读后端诊断或原始字段。
 14. real consumption seam：未来审计证据只能由 adapter/facade/action helper 转成 `auditEvidenceSummary` 安全摘要；页面不得展示原始 `auditEvidence` 或把摘要当作生产审计完成态。
 15. real consumption smoke：jobs/applications/interviews 成功提示、失败提示和刷新继续由 helper/facade 安全字段驱动；失败不得伪造成 `actionExecuted`，不得触发假 refresh。
+16. runtime enforcement readiness：API 后续将 route family 推进 runtime enforced 时，企业端页面仍只消费 adapter/facade/action helper 安全 view model，不读取 `runtimeEnforced/productionReady` 或后端原始字段。
 
 ## 4. 字段字典口径
 

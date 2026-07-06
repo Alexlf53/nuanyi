@@ -13,9 +13,55 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 RBAC real consumption smoke pack |
-| 当前任务 | `ENTERPRISE-RBAC-REAL-CONSUMPTION-SMOKE-PACK-02` |
-| 任务状态 | 已完成；当前分支补 real consumption smoke matrix source guard 和 handoff/current-snapshot 收口，不改 UI/API 契约，等待老梁验收 |
+| 当前主线 | 企业端 RBAC runtime enforcement readiness pack |
+| 当前任务 | `ENTERPRISE-RBAC-RUNTIME-ENFORCEMENT-READINESS-PACK-03` |
+| 任务状态 | 已完成；当前分支补 runtime enforcement readiness source guard 和 handoff/current-snapshot 收口，不改 UI/API 契约，等待老梁验收 |
+
+## 2026-07-06 企业端 RBAC runtime enforcement readiness pack
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 独立分支 `feat/enterprise-rbac-runtime-enforcement-readiness-pack-20260706` 已完成 `ENTERPRISE-RBAC-RUNTIME-ENFORCEMENT-READINESS-PACK-03`。本轮只改企业端 source guard/docs，不改 API/shared-kernel/平台端/小程序，不新增权限码、DTO、状态、payload，不伪造成功。
+
+公共底座判断：
+
+1. API 仍 `productionReady=false`、`runtimeEnforced=4/64`，真实 permission backend/config source、完整 data scope enforcement、foundation audit-log production writer 未完成；企业端不假接未稳定字段。
+2. 后续某些 route family 从 candidate 推进 runtime enforced 后，企业端页面仍只能消费 adapter/facade/action helper 安全 view model。
+3. 页面不得直读 `runtimeEnforced/productionReady/dataScope/policySource/permissions/roles/statusCode/401/403/raw backend`。
+
+任务 1：enterprise runtime enforcement consumption matrix：
+
+1. `/jobs`：发布、上下架、删除继续由 `resolveEnterpriseJobActionPermission`、`canRunJobAction(...)`、`getDisabledActionTip(...)` 驱动。
+2. `/applications`：合适、不合适、邀约继续只消费 `prepareEnterpriseDeliveryAction(...)` feedback 与安全字段。
+3. `/interviews`：取消、待面试、完成、通过、暂未通过、再次邀约继续只消费 `executeEnterpriseInterviewAction(...)` feedback 与安全字段。
+4. `/settings/accounts`、`/settings/roles`：继续走 `resolveEnterpriseSettingsActionPermission` no-op seam，不声明生产 RBAC 全量完成。
+
+任务 2：no-permission/session-expired action UX smoke：
+
+1. 动作失败、无权限、会话过期、安全错误继续经 adapter/facade/action helper 转成安全中文。
+2. 失败、readiness、disabledReason 不得本地伪造成 `actionExecuted`，不得触发假 refresh。
+3. 用户可见文案不得展示后端、RBAC、session、runtimeEnforced、productionReady、statusCode、raw backend 等工程词。
+
+任务 3：production truth handoff：
+
+1. 企业端当前是消费位、guard、type seam；不等于生产 RBAC 全量完成。
+2. `/applications`、`/interviews` 仍是切片、页面、adapter、read/write seam 和 guard，不等于投递/面试完整生产闭环。
+3. 真实 session/RBAC、完整 data scope、audit-log 仍是 blocker，后续只能进入 adapter/facade/action helper/view model。
+
+验证：
+
+1. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过，包含 `Enterprise disability RBAC readiness CR guard passed.`。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source guard/docs，不改运行时代码分支、路由、样式、adapter 请求、payload、构建配置或代理配置。
+2. 按 handoff 协议判断无需重启当前 worktree enterprise-web。
+
+风险和下一步：
+
+1. 真实 permission backend/config source、完整 data scope enforcement、foundation audit-log production writer 仍是 blocker；企业端当前只保留安全消费 guard。
+2. 后续 API route family runtime enforcement 扩大后，企业端只能替换 adapter/facade/action helper 输入，不在页面散写判断。
 
 ## 2026-07-06 企业端 RBAC real consumption smoke pack
 

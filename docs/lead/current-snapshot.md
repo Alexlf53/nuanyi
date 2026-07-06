@@ -17,7 +17,7 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前本地 `main` 已由当前组长线程接管并合入 2026-07-06 17:42 CST 平台/小程序 runtime consumption smoke 批次，最新业务合入为 `eb659cf merge: admin rbac real consumption smoke`、`101fd99 merge: mp login material runtime consumption smoke`；当前 `main...origin/main [ahead 158]`，未 push。API `API-RBAC-RUNTIME-ENFORCEMENT-CUT-PACK-02` 仍在 `active/inProgress`，已按停滞处理催继续收口；企业端 `ENTERPRISE-RBAC-RUNTIME-ENFORCEMENT-READINESS-PACK-03` 当前 worktree 有未提交 guard/docs 改动，已按停滞处理催继续收口。原组长长线程 `019f3117-5de5-7ba0-ac11-f4358bb38e36` 已再次卡在 `active/inProgress`，后续临时由当前排障线程直接巡查/合并/派工，避免继续创建长跑组长线程。
+3. 当前本地 `main` 已由当前组长线程接管并合入 2026-07-06 17:50 CST 企业端 runtime enforcement readiness 补合入，最新业务合入为 `1a91c58 merge: enterprise rbac runtime enforcement readiness`；前序平台/小程序合入为 `eb659cf merge: admin rbac real consumption smoke`、`101fd99 merge: mp login material runtime consumption smoke`；当前 `main...origin/main [ahead 161]`，未 push。API `API-RBAC-RUNTIME-ENFORCEMENT-CUT-PACK-02` 仍需重新巡检实际 commit/clean 后再 CR 合入。原组长长线程 `019f3117-5de5-7ba0-ac11-f4358bb38e36` 已再次卡在 `active/inProgress`，后续临时由当前排障线程直接巡查/合并/派工，避免继续创建长跑组长线程。
 4. 残疾人认证 MVP 真实链路已收口并推送：
    - API：`2045176 merge: api disability certification closeout`，已补小程序 current/resubmit、`canResubmit/resubmitMessage`、材料受控访问 dev safe URL provider、upload preparation 与 dev upload endpoint。
    - 小程序：`0e4ad92 merge: mp disability certification real flow`，已接 upload preparation/dev upload seam、`canResubmit` mapper、安全材料摘要与受控材料查看 request。
@@ -174,7 +174,7 @@
 | 角色 | 线程 ID | cwd | 当前有效状态 |
 | --- | --- | --- | --- |
 | 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-RBAC-RUNTIME-ENFORCEMENT-CUT-PACK-02` 正在进行中；已按停滞处理催继续完成 admin disability read enforcement cut、managed config runtime evidence、audit writer event smoke，不叠新任务，完成后再 CR。 |
-| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-RBAC-RUNTIME-ENFORCEMENT-READINESS-PACK-03` 正在进行中；worktree 有未提交 guard/docs 改动，已按停滞处理催继续完成，不合入、不派新企业端包。 |
+| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-RBAC-RUNTIME-ENFORCEMENT-READINESS-PACK-03` 已合入主仓 `1a91c58`；主仓验证通过，准备派企业端面试模块下一包。 |
 | 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-RBAC-REAL-CONSUMPTION-SMOKE-PACK-02` 已合入主仓 `eb659cf`；主仓验证通过，准备派平台面试模块下一包。 |
 | 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-LOGIN-MATERIAL-RUNTIME-CONSUMPTION-SMOKE-PACK-02` 已合入主仓 `101fd99`；主仓预览 `2026-07-06 17:42:29 CST`，准备派求职期望模块下一包。 |
 
@@ -211,9 +211,9 @@
 
 1. 2026-07-06 17:42 CST 已合入平台/小程序 runtime consumption smoke 批次：平台 `eb659cf`、小程序 `101fd99`；主仓平台三件套和小程序全量验证通过，主仓小程序预览刷新到 `2026-07-06 17:42:29 CST`。
 2. API 当前不是 idle：小习仍在 `API-RBAC-RUNTIME-ENFORCEMENT-CUT-PACK-02`，已催继续当前包，不派新 API 包、不 rebase/merge，完成后再 CR。
-3. 企业端当前不是 clean：小蒋仍在 `ENTERPRISE-RBAC-RUNTIME-ENFORCEMENT-READINESS-PACK-03`，worktree 有未提交 guard/docs 改动，已催继续当前包，不派新企业端包，完成后再 CR。
-4. 平台端下一包转入 MVP 面试模块准备：先做平台面试列表/详情/action result/dataScope 边界，不把 RBAC readiness 写成生产完成。
-5. 小程序下一包转入求职期望模块准备：先做期望职位/城市/薪资/到岗时间/就业支持等求职期望页面与 adapter seam，不接真实推荐算法，不扩平台/企业 RBAC。
+3. 企业端 `ENTERPRISE-RBAC-RUNTIME-ENFORCEMENT-READINESS-PACK-03` 已合入 `1a91c58`，主仓 `@nuanyi/enterprise-web typecheck/lint/build` 和 `git diff --check` 通过；下一包转入企业端面试模块准备。
+4. 平台端下一包已派：`ADMIN-INTERVIEW-MODULE-FOUNDATION-PACK-01`，先做平台面试列表/详情/action result/dataScope 边界，不把 RBAC readiness 写成生产完成。
+5. 小程序下一包已派：`MP-JOB-EXPECTATION-MODULE-SEAM-PACK-01`，先做期望职位/城市/薪资/到岗时间/就业支持等求职期望页面与 adapter seam，不接真实推荐算法，不扩平台/企业 RBAC。
 6. 当前 RBAC 合后事实仍是：`productionReady=false`、`runtimeEnforcedCounts.total=4/64`、`registryOnly=60`；`realPermissionSource`、`completeDataScopeEnforcement`、`foundationAuditLog` 仍是硬 blocker，不能报生产级 RBAC 完成。
 7. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
 8. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
