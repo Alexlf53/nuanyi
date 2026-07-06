@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 12:46 CST
+更新日期：2026-07-06 13:41 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,78 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | MVP module status matrix |
-| 当前任务 | ADMIN-MVP-MODULE-STATUS-MATRIX-01 |
-| 任务状态 | source guard 已提交 `32d90c4`，文档待提交 |
-| 当前风险 | `/dashboard`、settings logs/configs、risk 仍是骨架/占位；`/leads` 不等于投递/面试完整闭环；RBAC/session/data scope、真实日志/配置/风控仍需 API/session 稳定契约 |
+| 当前主线 | Lead write action consumption |
+| 当前任务 | ADMIN-LEAD-WRITE-ACTION-CONSUMPTION-01 |
+| 任务状态 | source guard 已提交 `cabcd6c`，文档待提交 |
+| 当前风险 | `/leads` 分配/跟进/完单是线索池写动作 runtime，不等于投递/面试完整闭环；settings logs/configs、risk 仍是骨架/占位；RBAC/session/data scope、真实日志/配置/风控仍需 API/session 稳定契约 |
+
+## ADMIN-LEAD-WRITE-ACTION-CONSUMPTION-01
+
+任务：平台端线索池写动作消费边界 guard。本轮只改 `apps/admin-web` source/typecheck guard 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不造页面、不改变 runtime UI。
+
+线索池写动作盘点：
+
+1. 真实 API 写动作
+   - `assign`：`POST /api/v1/admin/application-leads/:leadId/assign`，页面只调用 `leadPoolApi.assign`，adapter 映射 `assignedTo`。
+   - `followup`：`POST /api/v1/admin/application-leads/:leadId/follow-records`，页面只调用 `leadPoolApi.followup`，adapter 映射 `contactTarget/note/nextFollowAt`。
+   - `complete`：`POST /api/v1/admin/application-leads/:leadId/complete`，页面只调用 `leadPoolApi.complete`，adapter 映射 `completionReason`。
+2. 页面 orchestration
+   - 页面只负责提交态、成功提示、列表刷新和详情刷新。
+   - 写动作错误继续统一走 `getSafeLeadPoolActionErrorMessage(error)`，不展示 raw backend、权限码、角色、session。
+   - API mode 下详情刷新以后端 detail 为 source of truth；mock/prepare-only 才允许暂存 action detail。
+3. 业务边界
+   - 线索池主状态继续只有 `pending_assignment/pending_follow/following/completed` 四态。
+   - 完单原因继续作为字段展示，不拆成新主状态。
+   - `/leads` 是投递线索池 runtime，不等于投递/面试完整闭环。
+4. 模块矩阵债务
+   - `/settings/logs`、`/settings/configs`、`/risk` 仍是骨架/占位，不能因线索写动作推进而误报平台端 MVP 全量完成。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-write-action-consumption.typecheck.ts`
+   - 新增线索写动作消费 guard，锁定 assign/follow/complete 的真实 API endpoint、request body、adapter result mapper、提交态和刷新边界。
+   - 禁止 `leads-page.tsx` 直接读取 `diagnostics/gapMatrix/internalRoleMap/runtimeEnforced/availableActions/disabledReason/statusCode/401/403` 控按钮或错误文案。
+   - 固化写动作只能消费 adapter/facade 后的 `LeadPoolDetail` action result、安全中文错误 helper 和现有 action matrix。
+   - 固化四态主状态和完单原因字段边界，禁止把完单原因拆成新主状态。
+   - 复核模块矩阵 guard 中 settings logs/configs/risk 的页面壳/占位和 `/leads` 非投递/面试完整闭环口径。
+2. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部切换为 lead write action consumption 当前事实，写清线索写动作 runtime、readiness/guard、页面壳/占位和后续债务。
+
+行为保持点：
+
+1. 不新增状态，不新增权限码，不改 shared-kernel，不改 API/session DTO。
+2. 不改变 `/leads` UI、按钮可见/可用、查询、action payload 或成功/失败文案。
+3. 不改变 settings/logs/configs/risk 页面，不把页面壳当生产能力。
+4. 后续真实 RBAC/data scope、投递/面试完整闭环、真实日志/配置/风控仍等 API/session 稳定字段后再接。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source/typecheck guard 与文档，不改页面运行时代码、路由、样式、adapter 请求或构建配置。
+2. 无需重启服务；验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. `/leads` 写动作已是线索池 runtime，但仍不能被表述为投递/面试模块完整闭环。
+2. 正式 RBAC/data scope、`availableActions/disabledReason`、投递/面试主链路、真实审计日志、生产配置中心、真实风控复核仍需 API/session/公共底座契约。
+3. 后续 API 写事务稳定字段落地后，平台端只能在 adapter/view model/facade 层消费，不在页面 TSX 推导权限或禁用原因。
+
+Git 状态：source guard 已提交 `cabcd6c`，文档待提交，不 push。
 
 ## ADMIN-MVP-MODULE-STATUS-MATRIX-01
 
