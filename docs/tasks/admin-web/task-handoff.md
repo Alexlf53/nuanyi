@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 11:37 CST
+更新日期：2026-07-06 12:08 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,76 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | RBAC scoped read consumption preflight guard |
-| 当前任务 | ADMIN-RBAC-SCOPED-READ-CONSUMPTION-PREFLIGHT-01 |
-| 任务状态 | 已提交 `8513b05`，worktree clean，等待老梁合入 main |
-| 当前风险 | API/session scoped read 稳定业务字段未落地前，平台端仍不消费真实 RBAC；不新增权限码、不伪造禁用态、不改变 UI 行为 |
+| 当前主线 | MVP flow truth gate |
+| 当前任务 | ADMIN-MVP-FLOW-TRUTH-GATE-01 |
+| 任务状态 | 已完成 guard/docs，待验证与提交 |
+| 当前风险 | `/leads` 是投递线索池 runtime，不等于投递/面试完整闭环；投递处理、面试邀请、RBAC/session/data scope 仍需 API/session 稳定契约 |
+
+## ADMIN-MVP-FLOW-TRUTH-GATE-01
+
+任务：平台端 MVP 真实完成度纠偏与 source truth gate。本轮只改 `apps/admin-web` source/typecheck guard 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不造页面、不改变 runtime UI。
+
+真实完成度盘点：
+
+1. `/leads`
+   - 真实 runtime 已接：投递线索池列表、详情、分配、跟进、完单、日志/时间线展示和安全错误文案。
+   - 明确边界：这是“投递线索池/运营跟进”能力，不等于投递模块完整闭环，也不等于面试模块完整闭环。
+   - 后续债：投递处理页、面试邀请/确认/结果流转、企业端/小程序联动状态仍需 API 与公共底座继续补齐。
+2. `/audit/company-onboarding`
+   - 真实 runtime 已接：企业入驻审核列表、详情、日志、通过/驳回。
+   - 后续债：企业入驻 adapter 仍有 legacy request helper；后续应继续接 shared admin API client 和真实 session/data scope。
+3. `/audit/job-postings`
+   - 真实 runtime 已接：职位审核列表、详情、日志、通过/驳回。
+   - 后续债：RBAC/data scope 仍是 facade/readiness，不消费真实 session 权限字段。
+4. `/audit/disability-certifications`
+   - 真实 runtime 已接：残疾证审核列表、详情、日志、通过/驳回和受控材料查看入口。
+   - 后续债：材料访问仍依赖 API/session/OSS provider 的受控 route 稳定性；不展示私有存储字段。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-mvp-flow-truth-gate.typecheck.ts`
+   - 新增平台端 MVP flow truth gate，覆盖 `/leads`、三审核页和相关线索池状态/mapper/guard。
+   - 禁止页面文案宣称“生产闭环/全量完成/投递面试已完成”等误导完成度。
+   - 禁止页面用 diagnostics/RBAC/scopedRead/gapMatrix/availableActions/disabledReason 控按钮或列表。
+   - 固化线索池主状态仍为待分配、待跟进、跟进中、已完单；完单原因继续作为字段展示，不拆成新状态。
+2. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部改为真实完成度快照，写清 runtime 已接、readiness、页面壳/guard 与后续债。
+
+行为保持点：
+
+1. 不新增状态，不新增权限码，不改 shared-kernel，不改 API/session DTO。
+2. 不改变 `/leads`、三审核页的按钮可见/可用、查询、action payload 或 UI 文案。
+3. 不把线索池完单原因升级成状态，不宣称投递/面试闭环完成。
+4. 后续真实投递/面试闭环、RBAC/data scope 仍等 API/session 稳定字段后再接。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source/typecheck guard 与文档，不改页面运行时代码、路由、样式、adapter 请求或构建配置。
+2. 无需重启服务；验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. 不应再把“线索池已接”表达为“投递/面试模块已完成”。
+2. 投递处理、面试邀请/确认/结果、真实 RBAC/session/data scope 仍是后续 API/session 契约任务。
+3. 若后续新增完成度文案，必须先区分 runtime 已接、adapter/facade readiness、页面壳/guard 和后续债。
+
+Git 状态：本轮改动已验证，待提交，不 push。
 
 ## ADMIN-RBAC-SCOPED-READ-CONSUMPTION-PREFLIGHT-01
 
