@@ -364,13 +364,13 @@ function runSourceBoundaryGuard() {
     'RBAC-P0 registry should make currently runtime-enforced routes explicit',
   );
   assert.equal(
-    routeRegistrySource.includes('ADMIN_RUNTIME_ENFORCEMENT_CANDIDATE_ROUTE_KEYS') &&
+    routeRegistrySource.includes('ADMIN_RUNTIME_ENFORCED_ROUTE_KEYS') &&
       routeRegistrySource.includes('admin.disabilityCertification.tasks.list') &&
       routeRegistrySource.includes('admin.disabilityCertification.tasks.detail') &&
       routeRegistrySource.includes('admin.disabilityCertification.logs') &&
       routeRegistrySource.includes('admin.disabilityCertification.statusHistory'),
     true,
-    'Admin disability certification read family should be explicit runtime-enforcement candidates without being marked enforced',
+    'Admin disability certification read family should be explicit runtime-enforced route metadata after wiring evidence lands',
   );
   assert.equal(
     routeRegistrySource.includes("'admin.disabilityCertification.review'") &&
@@ -403,13 +403,19 @@ function runSourceBoundaryGuard() {
       productionPolicySource.includes('parseProductionPolicyManagedConfig') &&
       productionPolicySource.includes('evaluateManagedPolicyConfigAdapterDelta') &&
       productionPolicySource.includes('evaluateManagedPolicySourceNarrowing') &&
+      productionPolicySource.includes('PRODUCTION_POLICY_BACKEND_EVIDENCE_ENV') &&
+      productionPolicySource.includes('createProductionPolicySourceFromBackendEvidence') &&
+      productionPolicySource.includes('evaluateProductionPolicyBackendAdapter') &&
       productionPolicySource.includes('AUTH_POLICY_SOURCE_CONFIG_INVALID') &&
       productionPolicySource.includes('evaluateProductionPolicyPromotionGuard') &&
+      appDiagnosticsSource.includes('productionBackendReady') &&
       appDiagnosticsSource.includes('realPermissionBackend') &&
       appDiagnosticsSource.includes('routeLevelRuntimeEnforcement') &&
+      appDiagnosticsSource.includes('hardening') &&
       appDiagnosticsSource.includes('candidateSelfScope') &&
       appDiagnosticsSource.includes('writeActionScopeConsistency') &&
       appDiagnosticsSource.includes('productionWriter') &&
+      appDiagnosticsSource.includes('productionWriterSeam') &&
       appDiagnosticsSource.includes('structuredErrorShape') &&
       appDiagnosticsSource.includes('DATA_SCOPE_RUNTIME_EVIDENCE_DIAGNOSTIC') &&
       appDiagnosticsSource.includes('AUDIT_LOG_WRITER_DIAGNOSTIC') &&
@@ -423,6 +429,7 @@ function runSourceBoundaryGuard() {
       dataScopeRuntimeEvidenceSource.includes('evaluateDataScopeRoutePromotionGuard') &&
       dataScopeRuntimeEvidenceSource.includes('evaluateDataScopeEnforcementDeltaGuard') &&
       dataScopeRuntimeEvidenceSource.includes('evaluateRouteFamilyDataScopeNarrowing') &&
+      dataScopeRuntimeEvidenceSource.includes('evaluateDataScopeEnforcementHardening') &&
       dataScopeRuntimeEvidenceSource.includes('nextCandidateCounts') &&
       dataScopeRuntimeEvidenceSource.includes('candidateEvidenceCounts') &&
       dataScopeRuntimeEvidenceSource.includes('enterpriseCompanyScope') &&
@@ -430,11 +437,16 @@ function runSourceBoundaryGuard() {
       auditLogWriterSource.includes('AuditLogWriterPort') &&
       auditLogWriterSource.includes('UnconfiguredAuditLogWriter') &&
       auditLogWriterSource.includes('InProcessAuditLogWriter') &&
+      auditLogWriterSource.includes('ProductionAuditLogWriterAdapter') &&
       auditLogWriterSource.includes('evaluateAuditLogActionCoverageGuard') &&
       auditLogWriterSource.includes('createAuditLogWriteEventEnvelope') &&
+      auditLogWriterSource.includes('evaluateAuditLogProductionWriterSeam') &&
       auditLogWriterSource.includes('evaluateAuditLogWriterDeltaGuard') &&
       auditLogWriterSource.includes('evaluateAuditLogWriterNarrowing') &&
       auditLogWriterSource.includes('correlationIdPresent') &&
+      auditLogWriterSource.includes('actorKind') &&
+      auditLogWriterSource.includes('resourceKind') &&
+      auditLogWriterSource.includes('outcome') &&
       auditLogWriterSource.includes('auditReviewActions') &&
       auditLogWriterSource.includes('materialViewActions') &&
       auditLogWriterSource.includes('leadWriteActions') &&
