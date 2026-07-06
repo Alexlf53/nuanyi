@@ -6,11 +6,15 @@ import {
   type SubmitMiniappDisabilityCertificationMaterialDto
 } from './miniapp-disability-certification-api';
 import type { SafeDisabilityCertificationMaterialView } from './disability-certification-upload-adapter';
+import type { MiniappMaterialUploadPreparationProviderContract } from './miniapp-material-provider';
+
+type MiniappMaterialUploadPreparationRuntimeContract =
+  Pick<MiniappMaterialUploadPreparationProviderContract, 'uploadMethod' | 'uploadUrl' | 'uploadToken' | 'headers' | 'maxFileSizeBytes' | 'allowedMimeTypes'>;
 
 export interface PreparedDisabilityCertificationMaterial {
   view: SafeDisabilityCertificationMaterialView;
   material: SubmitMiniappDisabilityCertificationMaterialDto;
-  prepared: MiniappDisabilityCertificationUploadPreparationDto;
+  prepared: MiniappDisabilityCertificationUploadPreparationDto & MiniappMaterialUploadPreparationRuntimeContract;
 }
 
 const defaultUploadCandidate: PrepareMiniappDisabilityCertificationUploadRequestDto = {
@@ -26,7 +30,7 @@ export async function prepareDisabilityCertificationMaterialUpload(
     throw new Error(view.actionUnavailableText);
   }
 
-  const prepared = await prepareMiniappDisabilityCertificationUpload(defaultUploadCandidate);
+  const prepared = await prepareMiniappDisabilityCertificationUpload(defaultUploadCandidate) as MiniappDisabilityCertificationUploadPreparationDto & MiniappMaterialUploadPreparationRuntimeContract;
 
   if (
     prepared.uploadMethod !== 'POST' ||

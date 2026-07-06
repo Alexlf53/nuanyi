@@ -9,10 +9,10 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`feat/mp-wechat-material-production-readiness-delta-pack-20260706`。
-- 当前任务：`MP-WECHAT-MATERIAL-PRODUCTION-READINESS-DELTA-PACK-01`，补真实微信登录 provider 差距矩阵、真实材料 upload/view provider 差距矩阵、preview evidence + handoff。
-- 当前状态：已完成；本轮只改小程序 source guard/provider seam docs，不改 runtime、不接真实微信登录、不接真实 OSS 密钥、不新增权限码、不扩 DTO。未来 `uni.login/wx.login/code/sessionKey/openId/unionId` 只能进入 provider/adapter seam；材料 upload/view 只保留安全摘要、受控访问 request 与 dev upload 临时兼容边界；页面/业务 mapper 不直读 token/session/header/openId/unionId/code/sessionKey/statusCode/raw backend/upload token/signedUrl/objectKey/bucket/internalPath/auditLog/diagnostics；dev header/dev upload/fallback 不写成真实登录、生产上传或材料 provider 完成；全量验证通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 17:04:49 CST`。
+- 当前分支：`feat/mp-real-login-material-seam-pack-20260706`。
+- 当前任务：`MP-REAL-LOGIN-MATERIAL-SEAM-PACK-01`，补 real WeChat login provider seam、material upload/view provider seam、preview evidence + handoff。
+- 当前状态：已完成；本轮只改小程序 provider/adapter seam、source guard 与 docs，不改 API/shared-kernel/平台/企业、不接真实微信登录、不接真实 OSS 密钥、不新增权限码、不扩 DTO。`miniapp-session` 暴露可替换 `login()`/`resolveCandidateSession()` contract，默认仍 `dev-header`；材料 provider contract 只在 adapter seam 描述 upload preparation/access request/storage/audit 边界；页面/业务 mapper 不直读 token/session/header/openId/unionId/code/sessionKey/statusCode/raw backend/upload token/signedUrl/objectKey/bucket/internalPath/auditLog/diagnostics；dev header/dev upload/fallback 不写成真实登录、生产上传或材料 provider 完成；全量验证通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 17:23:26 CST`。
 
 ## 当前边界
 
@@ -27,6 +27,69 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 real login/material seam pack
+
+更新日期：2026-07-06
+
+### 1. 本轮目标
+
+在当前分支 `feat/mp-real-login-material-seam-pack-20260706` 完成整包 `MP-REAL-LOGIN-MATERIAL-SEAM-PACK-01`：
+
+1. real WeChat login provider seam：在现有 miniapp session/request seam 后补可替换 provider contract，明确未来 `uni.login` / `wx.login` / `code` / `sessionKey` / `openId` / `unionId` 只能停留 provider/adapter 内。
+2. material upload/view provider seam：为残疾人认证材料上传/查看补 provider/adapter contract，锁住 upload token、signedUrl、objectKey、bucket、internalPath、auditLog、diagnostics 不进入页面文案或业务 mapper。
+3. preview evidence + handoff：重建 mp-weixin 预览并记录产物时间；继续说明 dev header/dev upload/fallback 不是生产微信登录、生产材料 provider 或 audit-log 闭环完成。
+
+### 2. Seam 矩阵
+
+| 链路 | 本轮新增 seam | 当前默认实现 | 禁止扩散 |
+| --- | --- | --- | --- |
+| Candidate session provider | `MiniappSessionProviderContract` 暴露 `login()` / `resolveCandidateSession()`，`MiniappWechatLoginProviderResult` 只在 provider seam 表达 future login 字段。 | `miniappSessionProvider.mode = 'dev-header'`，`login()` 返回 `undefined`，`createMiniappSessionHeader()` 仍走 dev header。 | 页面、组件、业务 mapper 不持有 token/session/header/openId/unionId/code/sessionKey/statusCode/raw backend；不声明真实登录完成。 |
+| 本人态 request seam | 简历、投递、面试、残疾人认证继续只经 adapter/request seam 取 session header。 | 未接真实微信登录；401/403 仍由 request seam 转安全中文。 | 页面不直接判断 401/403/statusCode，不消费平台/企业 RBAC、dataScope、availableActions、disabledReason。 |
+| Material upload provider | `MiniappMaterialUploadPreparationProviderContract` 描述 upload method、URL、token、headers、大小和 MIME 限制；upload flow 只用运行时字段进入 dev upload handoff。 | 仍消费 API upload-preparation + dev upload endpoint，`fileUrl` 仅作为当前 submit 临时兼容输入。 | upload token、OSS secret、signedUrl、objectKey、bucket、internalPath 不进页面文案或业务 mapper；dev upload 不显示生产上传成功。 |
+| Material view/audit boundary | `MiniappMaterialProviderContract` 描述 `prepareUpload()` / `createAccessRequest()`，storage/audit 名称只停留 provider boundary type。 | 材料查看仍走受控 `/api/v1/materials/:materialId/miniapp` request + session header，失败安全中文。 | auditLog、diagnostics、provider storage 坐标不进 view model 或用户文案；不写成 audit-log 生产闭环。 |
+
+### 3. 实际改动
+
+1. `apps/mp/src/adapters/miniapp-session.ts`
+   - 新增 `MiniappSessionProviderContract`、`MiniappWechatLoginProviderResult`、`miniappSessionProvider`。
+   - 默认 provider 仍为 `dev-header`，不调用 `uni.login` / `wx.login`，不声明真实登录完成。
+2. `apps/mp/src/adapters/miniapp-material-provider.ts`
+   - 新增材料 upload/access provider contract，以及 storage/audit boundary type。
+   - 只描述 provider seam，不接真实 OSS 密钥、不调用真实 uploadFile。
+3. `apps/mp/src/adapters/disability-certification-material-view.ts`、`apps/mp/src/adapters/disability-certification-upload-flow.ts`
+   - 将材料 access request 与 upload preparation runtime 字段绑定到 provider seam contract；现有 dev upload handoff 和受控材料查看行为不变。
+4. `apps/mp/scripts/verify-miniapp-request-boundary.ts`、`apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`、`apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 补 guard：允许登录/材料敏感字段只在 provider seam contract 出现，继续禁止页面、组件、业务 mapper、用户文案和当前 dev provider 生产完成口径。
+5. `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+   - 更新本轮 seam matrix、验证占位、预览目录占位和剩余硬缺口。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-06 17:23:26 CST`。
+
+### 5. 风险与下一步
+
+1. 本轮只补小程序 provider/adapter seam 与 source guard，不接真实微信登录、不接真实 OSS 密钥、不改 API/shared-kernel/平台/企业。
+2. 小程序仍只消费本人态普通业务响应，不承担平台/企业 RBAC、dataScope、availableActions、disabledReason 或 audit-log diagnostics 展示。
+3. 剩余硬缺口：真实微信登录 provider、真实材料 provider、真实 upload token/material session、API audit-log。
 
 ## 小程序 wechat/material production readiness delta pack
 
