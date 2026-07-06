@@ -2,8 +2,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   ADMIN_AUDIT_LOG_EVIDENCE_VIEW_MODEL_DEFAULT,
+  ADMIN_ACTION_RESULT_VIEW_MODEL_DEFAULT,
   ADMIN_DATASCOPE_ACTION_VIEW_MODEL_DEFAULT,
   ADMIN_RBAC_VIEW_MODEL_SEAM_MATRIX,
+  buildAdminActionResultViewModel,
   buildAdminAuditLogEvidenceViewModel,
   buildAdminDataScopeActionViewModel,
 } from './admin-rbac-viewmodel-seams';
@@ -52,6 +54,10 @@ if (ADMIN_DATASCOPE_ACTION_VIEW_MODEL_DEFAULT !== 'datascope_absent_keep_current
   throw new Error('Admin dataScope seam must keep current UI behavior before real data scope lands.');
 }
 
+if (ADMIN_ACTION_RESULT_VIEW_MODEL_DEFAULT !== 'action_result_absent_no_success_no_refresh') {
+  throw new Error('Admin action result seam must not invent action success or refresh before API action result lands.');
+}
+
 const emptyAuditEvidence = buildAdminAuditLogEvidenceViewModel();
 if (
   emptyAuditEvidence.evidenceId !== null ||
@@ -91,6 +97,31 @@ if (
   throw new Error('Admin dataScope seam must keep current action/list behavior when input is absent.');
 }
 
+const defaultActionResult = buildAdminActionResultViewModel();
+if (
+  defaultActionResult.actionExecuted !== false ||
+  defaultActionResult.disabledReason !== null ||
+  defaultActionResult.refreshNeeded !== false ||
+  defaultActionResult.safeMessage !== null
+) {
+  throw new Error('Admin action result seam must keep absent input as no success and no refresh.');
+}
+
+const mappedActionResult = buildAdminActionResultViewModel({
+  actionExecuted: true,
+  disabledReason: '暂无权限执行该操作，请联系管理员',
+  refreshNeeded: true,
+  safeMessage: '操作已提交',
+});
+if (
+  mappedActionResult.actionExecuted !== true ||
+  mappedActionResult.disabledReason !== '暂无权限执行该操作，请联系管理员' ||
+  mappedActionResult.refreshNeeded !== true ||
+  mappedActionResult.safeMessage !== '操作已提交'
+) {
+  throw new Error('Admin action result seam must expose only stable actionExecuted/safeMessage/disabledReason/refreshNeeded fields.');
+}
+
 const mappedDataScopeAction = buildAdminDataScopeActionViewModel({
   canAct: false,
   canReadScopedRecords: false,
@@ -122,10 +153,11 @@ if (
 [
   'auditLogEvidence -> AdminAuditLogEvidenceViewModel',
   'dataScope/reviewerScope/actionScope -> AdminDataScopeActionViewModel',
-  'canApproveCompany/canRejectCompany/disabledReason/safeMessage',
-  'canApproveJob/canRejectJob/disabledReason/safeMessage',
-  'review action state/disabledReason/safeMessage',
-  'action result/action matrix/disabledReason/safeMessage',
+  'action result -> AdminActionResultViewModel',
+  'canApproveCompany/canRejectCompany/actionExecuted/disabledReason/safeMessage/refreshNeeded',
+  'canApproveJob/canRejectJob/actionExecuted/disabledReason/safeMessage/refreshNeeded',
+  'review action state/actionExecuted/disabledReason/safeMessage/refreshNeeded',
+  'action result/action matrix/actionExecuted/disabledReason/safeMessage/refreshNeeded',
 ].forEach((requiredToken) => {
   if (!supportSources.seam.includes(requiredToken)) {
     throw new Error(`Admin RBAC view model seam must document future adapter/facade input matrix: ${requiredToken}`);
