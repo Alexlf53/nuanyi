@@ -29,10 +29,10 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | `ENTERPRISE-UOW-ACTION-REFRESH-READINESS-01` 已合入本地 `main`；下一轮转真实 API 写结果 smoke 入口与业务验收清单。 |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | `ADMIN-LEAD-UOW-CONSUMPTION-READINESS-01` 已合入本地 `main`；下一轮转线索写动作 smoke 与审计/日志缺口清单。 |
-| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | `API-APPLICATION-INTERVIEW-LEAD-WRITE-UOW-01` 已合入本地 `main`；下一轮转再次邀约 UOW 或真实 session/data scope 小切片。 |
-| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | `MP-ACTION-REFRESH-READINESS-01` 已合入本地 `main`；下一轮转投递/面试动作后刷新 smoke 与登录态边界清单。 |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | `ENTERPRISE-ACTION-UOW-SMOKE-CHECKLIST-01` 已合入本地 `main`；等待下一刀派工。 |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | `ADMIN-LEAD-UOW-SMOKE-AUDIT-GAP-01` 已合入本地 `main`；等待下一刀派工。 |
+| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | `API-REINVITE-UOW-AND-RBAC-GAP-CUT-01` 已合入本地 `main`；等待下一刀派工。 |
+| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | `MP-ACTION-UOW-SMOKE-CHECKLIST-01` 已合入本地 `main`；等待下一刀派工。 |
 
 ## 3. 当前闭环状态
 
@@ -321,6 +321,16 @@
 2. 小毛：`ADMIN-LEAD-UOW-SMOKE-AUDIT-GAP-01`，从最新 `main` 新分支；补线索 assign/follow/complete 写动作的页面 smoke 清单、审计/日志缺口说明和 guard，仍不在页面消费 diagnostics/权限码。
 3. 小蒋：`ENTERPRISE-ACTION-UOW-SMOKE-CHECKLIST-01`，从最新 `main` 新分支；补 applications/interviews 写动作成功后刷新、失败安全文案和验收清单 guard，只消费 adapter/action helper result。
 4. 小邓：`MP-ACTION-UOW-SMOKE-CHECKLIST-01`，从最新 `main` 新分支；补投递 create、面试接受/拒绝动作后刷新 smoke/预览清单，真实登录仍只在 provider/adapter seam。
+
+2026-07-06 14:37 CST UOW smoke checklist 与 API 再次邀约 UOW 合入：
+
+1. 平台端：`5e436be test(admin-web): guard lead uow smoke audit gap` 与 `2896aa0 docs(admin-web): record lead uow smoke audit gap` 已合入主仓；merge commit 为 `b830f56 merge: admin lead uow smoke audit gap`。本批只补平台线索 assign/follow/complete smoke 清单与审计/日志缺口 guard，不改 runtime。
+2. 企业端：`ef2a6e7 test(enterprise-web): guard action uow smoke checklist` 已合入主仓；merge commit 为 `aeea65d merge: enterprise action uow smoke checklist`。本批只补 applications/interviews 写动作 smoke 清单与安全文案/刷新边界 guard，不改 runtime。
+3. 小程序：`d20b5b7 test(mp): guard action uow smoke checklist` 已合入主仓；merge commit 为 `d5b04ec merge: mp action uow smoke checklist`。合后主仓复跑全量 `verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`、`git diff --check` 通过；小程序 Sass legacy JS API warning 为既有非阻断，预览目录生成时间 `2026-07-06 14:31:25 CST`。
+4. API：`8ef1392 feat(api): add reinvite write uow seam` 已合入主仓；merge commit 为 `ea2a63c merge: api reinvite write uow seam`。再次邀约已接入真实 Prisma write UOW seam，旧面试通过后再次邀约会创建新的 `pending_confirmation` 面试并复用既有 application/status history/lead sync/interview/history 写事务；仍不声明生产闭环完成。
+5. API 合后验证通过：`resume-lead-prisma-write-contract`、`resume-lead-interview-contract`、`resume-lead-domain-structure-guard`、`@nuanyi/api test/typecheck/lint/build`、`git diff --check`。
+6. 主仓 API 已从当前 `main` 重启到 `http://127.0.0.1:3001`，PID `99079`，`/api/v1/health` HTTP 200。reinvite runtime smoke 通过：首轮面试 `passed`，再次邀约接口 HTTP 201，新面试状态 `pending_confirmation`。
+7. 当前 `main...origin/main [ahead 46]`，未 push。当前四个长期工位均 idle/clean，可以立即派下一刀。硬缺口仍是真实外部 session/permission source、完整 data scope、foundation audit-log、真实 OSS/upload token/material session、真实 Postgres 迁移重放。
 
 ## 6. 当前风险
 
