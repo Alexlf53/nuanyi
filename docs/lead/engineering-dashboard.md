@@ -179,6 +179,19 @@ API 合后验证：
 3. `git diff --check`：通过。
 4. 主仓 API `http://127.0.0.1:3001/api/v1/health` HTTP 200。
 
+2026-07-06 16:34 CST 企业/小程序补合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小蒋 | `ENTERPRISE-RBAC-REAL-ACTION-RESULT-VIEWMODEL-PACK-01` | 已合入 `c3b7937`：企业 action helper/facade 增加 `refreshNeeded` type-only seam，收紧真实 action result 只能进入 view model 的 guard；不改变运行时按钮或请求行为。 |
+| 小邓 | `MP-MATERIAL-SESSION-PROVIDER-ADAPTER-SMOKE-PACK-01` | 已合入 `8d1f160`：小程序 candidate session/material provider adapter smoke guard 已落；主仓小程序预览刷新到 `2026-07-06 16:30:03 CST`。 |
+
+本轮企业/小程序合后验证：
+
+1. `@nuanyi/enterprise-web typecheck/lint/build`：通过。
+2. 全量 `apps/mp/scripts/verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`：通过；Sass legacy JS API warning 仍为既有非阻断。
+3. `git diff --check`：通过；API `http://127.0.0.1:3001/api/v1/health` HTTP 200。
+
 2026-07-06 13:34 CST 当前派工准备：
 
 | 负责人 | 下一任务 | 验收点 |
@@ -213,6 +226,13 @@ API 合后验证：
 | 负责人 | 下一任务包 | 验收点 |
 | --- | --- | --- |
 | 小习 | `API-RBAC-PROMOTION-PREFLIGHT-PACK-01` | 从最新 `main` 新分支；补真实权限源 promotion preflight、完整 data scope enforcement promotion checklist、foundation audit-log writer promotion checklist/结构化 503/403 shape；不得接真实密钥/外部服务，不得把 `productionReady` 改 true。 |
+
+2026-07-06 16:36 CST 企业/小程序下一包派工补充：
+
+| 负责人 | 下一任务包 | 验收点 |
+| --- | --- | --- |
+| 小蒋 | `ENTERPRISE-RBAC-ACTION-RESULT-CONSUMPTION-GUARD-PACK-01` | 从最新 `main` 新分支；继续补 jobs/applications/interviews action result consumption guard，锁住页面只能消费 `actionExecuted/safeMessage/disabledReason/refreshNeeded/canXxx`，不得读 raw backend/RBAC/dataScope；settings 仍不得误报生产 RBAC 完成。 |
+| 小邓 | `MP-MATERIAL-SESSION-UX-SMOKE-GUARD-PACK-01` | 从最新 `main` 新分支；继续补候选人本人态 session 失败 UX、材料查看失败/过期、认证/投递材料安全预览 smoke guard，记录预览时间；不接真实微信/OSS 密钥，不新增权限码。 |
 
 ## 5. 硬门禁
 
