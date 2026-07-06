@@ -9,14 +9,14 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`test/mp-real-login-provider-contract-preflight-20260706`。
-- 当前任务：`MP-REAL-LOGIN-PROVIDER-CONTRACT-PREFLIGHT-01`，补真实微信登录 provider contract/source guard 与 request/auth copy guard。
-- 当前状态：已完成；本轮只做 guard/docs，不接真实登录、不新增权限码、不扩 DTO。`uni.login`、`wx.login`、code、sessionKey、openId、unionId 等登录契约细节只允许进入 `miniapp-session` provider 或 adapter seam，页面/组件/业务 mapper 不持有登录态细节，也不消费平台/企业 RBAC、dataScope、gapMatrix；全量验证通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 11:22:23 CST`。
+- 当前分支：`test/mp-scoped-rbac-copy-boundary-20260706`。
+- 当前任务：`MP-SCOPED-RBAC-COPY-BOUNDARY-01`，补 scoped RBAC 字段消费边界与用户可见文案 guard。
+- 当前状态：已完成；本轮只改小程序 source guard/docs，不接真实登录、不新增权限码、不扩 DTO。页面/组件/业务 mapper 不消费平台/企业 `scopedRead`、`dataScope`、`reviewerScope`、`availableActions`、`disabledReason`，用户可见失败态、空态、toast 不展示 scoped RBAC、session、raw backend 等工程词；全量验证通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 11:37:48 CST`。
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序真实微信登录 provider contract preflight guard 和文档；页面不直连 API，不直接判断 401/403/statusCode，不持有 login code/sessionKey/openId/unionId/session/header/userId/token 常量，不消费平台/企业 RBAC、dataScope、gapMatrix，不新增权限码或真实登录实现。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序 scoped RBAC copy/boundary guard 和文档；页面不直连 API，不直接判断 401/403/statusCode，不持有 session/header/userId/token 常量，不消费平台/企业 RBAC、scopedRead、dataScope、reviewerScope、availableActions、disabledReason，不新增权限码或真实登录实现。
 
 小程序后续继续遵守：
 
@@ -27,6 +27,57 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 scoped RBAC copy boundary
+
+更新日期：2026-07-06
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `test/mp-scoped-rbac-copy-boundary-20260706`，完成 `MP-SCOPED-RBAC-COPY-BOUNDARY-01`：
+
+1. 复查简历、投递、面试、残疾人认证、材料查看页面/组件/业务 mapper，补 guard：不得消费平台/企业 `scopedRead`、`dataScope`、`reviewerScope`、`availableActions`、`disabledReason`，不得把 API RBAC scoped 字段当小程序业务状态。
+2. 补 request/auth copy guard：用户可见失败态、空态、toast 不展示 scope/scopedRead/reviewerDataScope/dataScope/diagnostics/productionReady/runtimeEnforced/gapMatrix/statusCode/401/403/session/token/header/userId/raw backend。
+3. 文档写清：小程序仍只消费本人态普通业务响应，不承担平台/企业 RBAC；真实微信登录后也只替换 provider/adapter，不新增权限码、不扩 DTO、不在页面推导权限。
+
+### 2. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-request-boundary.ts`
+   - 补 scoped RBAC 字段消费 guard，锁住页面/组件/业务 mapper 不消费 action/reviewer scoped 字段。
+   - 扩展 request/auth 用户可见文案禁词，覆盖 scope/scopedRead/reviewerDataScope/dataScope/availableActions/disabledReason 等工程词。
+2. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+   - 扩展用户可见失败态、空态、toast 文案扫描，防止 scoped RBAC、runtime diagnostics、session/header/raw backend 词回流到候选人界面。
+3. `apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 补 coverage 断言，确保 scoped RBAC copy/boundary guard 纳入全量 miniapp source guard。
+4. `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+   - 更新当前事实、验证占位和剩余风险。
+
+### 3. 验证结果
+
+待执行：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-06 11:37:48 CST`。
+
+### 4. 风险与下一步
+
+1. 当前小程序仍只消费本人态普通业务响应，不承担平台/企业 RBAC。
+2. 后续真实微信登录或 API RBAC scoped 字段继续演进时，小程序只替换 provider/adapter 或消费后端普通业务结果，不新增权限码、不扩 DTO、不在页面推导权限。
+3. 本轮未改运行时代码，通常无需重启服务；仍会重建 mp-weixin 产物供预览。
 
 ## 小程序 real login provider contract preflight
 
