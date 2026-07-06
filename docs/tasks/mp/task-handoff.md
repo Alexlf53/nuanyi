@@ -9,14 +9,14 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`test/mp-real-login-provider-readiness-20260706`。
-- 当前任务：`MP-REAL-LOGIN-PROVIDER-READINESS-01`，补小程序真实微信登录 provider 接入前的 guard 与文档边界。
-- 当前状态：已完成；已补 guard 锁住 `uni.login`、`wx.login`、code、sessionKey、openId、unionId 等真实登录细节只能进入 `miniapp-session` provider 或 adapter seam，页面/组件/业务 mapper 不持有登录态常量、header/userId/token/session/raw status 判断，也不消费平台/企业 RBAC、dataScope、gapMatrix；全量验证通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 11:06:33 CST`。
+- 当前分支：`test/mp-real-login-provider-contract-preflight-20260706`。
+- 当前任务：`MP-REAL-LOGIN-PROVIDER-CONTRACT-PREFLIGHT-01`，补真实微信登录 provider contract/source guard 与 request/auth copy guard。
+- 当前状态：已完成；本轮只做 guard/docs，不接真实登录、不新增权限码、不扩 DTO。`uni.login`、`wx.login`、code、sessionKey、openId、unionId 等登录契约细节只允许进入 `miniapp-session` provider 或 adapter seam，页面/组件/业务 mapper 不持有登录态细节，也不消费平台/企业 RBAC、dataScope、gapMatrix；全量验证通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 11:22:23 CST`。
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序真实微信登录 provider readiness guard 和文档；页面不直连 API，不直接判断 401/403/statusCode，不持有 login code/sessionKey/openId/unionId/session/header/userId/token 常量，不消费平台/企业 RBAC、dataScope、gapMatrix，不新增权限码或真实登录实现。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序真实微信登录 provider contract preflight guard 和文档；页面不直连 API，不直接判断 401/403/statusCode，不持有 login code/sessionKey/openId/unionId/session/header/userId/token 常量，不消费平台/企业 RBAC、dataScope、gapMatrix，不新增权限码或真实登录实现。
 
 小程序后续继续遵守：
 
@@ -27,6 +27,55 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 real login provider contract preflight
+
+更新日期：2026-07-06
+
+### 1. 本轮目标
+
+从本地最新 `main` 新建 `test/mp-real-login-provider-contract-preflight-20260706`，完成 `MP-REAL-LOGIN-PROVIDER-CONTRACT-PREFLIGHT-01`：
+
+1. 基于上一轮真实微信登录 provider readiness，补 provider contract/source guard：`uni.login`、`wx.login`、code、sessionKey、openId、unionId 等只能出现在 `miniapp-session` provider 或 adapter seam。
+2. 补 request/auth copy guard：简历、投递、面试、残疾人认证、材料查看页面不得新增 header/userId/token/session/raw status 判断，不消费平台/企业 RBAC、dataScope、gapMatrix。
+3. 文档写清：当前仍是 dev/header seam，不是真实登录；后续真实登录只替换 provider/adapter，不新增权限码、不扩 DTO、不在页面推导权限。
+
+### 2. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-request-boundary.ts`
+   - 新增真实登录契约预检断言，锁住页面/组件/业务 mapper 不持有登录、header、session 细节。
+   - 新增 request seam 断言，防止通用 request 层变成真实登录 provider 或暴露登录契约字段。
+2. `apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 补 coverage 断言，确保真实登录契约预检进入全量 miniapp source guard。
+3. `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+   - 更新当前事实、验证占位和剩余风险。
+
+### 3. 验证结果
+
+待执行：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-06 11:22:23 CST`。
+
+### 4. 风险与下一步
+
+1. 当前仍是 dev/header seam，不是真实微信登录态或生产 session source。
+2. 小程序不承担平台/企业 RBAC，不新增权限码、不扩 DTO、不自行推导权限。
+3. 后续真实登录合入后，小程序只替换 `apps/mp/src/adapters/miniapp-session.ts` provider 或 adapter seam，页面和业务 mapper 不应持有 code/sessionKey/openId/unionId。
 
 ## 小程序 real login provider readiness
 
