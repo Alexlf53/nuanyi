@@ -285,12 +285,17 @@ async function runSessionSourceDiagnosticContract() {
   ]);
   for (const forbidden of [
     'token',
+    'accessToken',
+    'refreshToken',
     'sessionSecret',
     'rawSession',
-    'permissionConfig',
-    'internalRoleMap',
     'sessionRaw',
+    'permissionConfig',
+    'permissionRegistry',
+    'permissionSet',
+    'internalRoleMap',
     'rawPermissions',
+    'rolePreset',
     'PLATFORM_HEADER_ROLE_PERMISSION_PRESETS',
     'LeadAssign',
     'LeadFollow',
@@ -306,6 +311,50 @@ async function runSessionSourceDiagnosticContract() {
       false,
       `session source diagnostics must not include ${forbidden}`,
     );
+  }
+}
+
+function runAuthErrorShapeLeakGuard() {
+  const authErrorSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/auth-error-response.ts');
+  const sessionAdapterSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/session-adapter.ts');
+  const authorizationPolicySource = readWorkspaceFile(
+    'apps/api/src/modules/foundation/auth/authorization-policy.ts',
+  );
+
+  assert.equal(
+    authErrorSource.includes('ApiErrorResponseDto') &&
+      authErrorSource.includes('createAuthErrorShape') &&
+      authErrorSource.includes('createAuthHttpException'),
+    true,
+    'Foundation auth errors should use one structured response helper',
+  );
+  assert.equal(
+    sessionAdapterSource.includes('AUTH_REAL_SESSION_SOURCE_UNCONFIGURED') &&
+      sessionAdapterSource.includes('真实登录来源尚未配置'),
+    true,
+    'Real session source unconfigured state should keep a stable structured error boundary',
+  );
+  assert.equal(
+    authorizationPolicySource.includes('AUTH_PERMISSION_DENIED') &&
+      authorizationPolicySource.includes('getRequiredRoutePermissions'),
+    true,
+    'Permission denied should flow through route registry and the common auth error shape',
+  );
+
+  const errorSourceText = [authErrorSource, sessionAdapterSource, authorizationPolicySource].join('\n');
+  for (const forbidden of [
+    'accessToken',
+    'refreshToken',
+    'sessionSecret',
+    'rawSession',
+    'sessionRaw',
+    'permissionConfig',
+    'permissionRegistry',
+    'permissionSet',
+    'internalRoleMap',
+    'rawPermissions',
+  ]) {
+    assert.equal(errorSourceText.includes(forbidden), false, `auth error source must not expose ${forbidden}`);
   }
 }
 
@@ -521,6 +570,7 @@ async function main() {
   await runRegistryContract();
   await runResumeLeadPersistenceDiagnosticContract();
   await runSessionSourceDiagnosticContract();
+  runAuthErrorShapeLeakGuard();
   await runMaterialAccessDiagnosticContract();
   runFoundationDependencyContract();
   await runHealthCompatibilityContract();

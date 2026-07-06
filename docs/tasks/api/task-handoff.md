@@ -13,9 +13,106 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0：真实 session source readiness / 权限映射 guard / data scope 最小切片 |
-| 当前任务 | API-RBAC-REAL-SESSION-SOURCE-01 |
-| 任务状态 | 已补真实 session source port、diagnostics、权限映射 guard 与材料 reviewer data-scope 最小切片 |
+| 当前主线 | RBAC-P0：route permission metadata / data scope contracts / auth error guard |
+| 当前任务 | API-RBAC-ROUTE-PERMISSION-SCOPE-CONTRACTS-01 |
+| 任务状态 | 已补 route permission metadata、material reviewer scope port 与 diagnostics/error guard |
+
+## 本轮交接：RBAC-P0 route permission scope contracts（2026-07-06）
+
+### 公共底座判断
+
+本轮涉及权限码映射、route permission registry、data scope 分类、auth/session 错误脱敏和材料 reviewer scope，命中公共底座权限/文件材料/接口观测边界。只改 `apps/api` 与 API handoff/current-snapshot；未新增 shared-kernel 权限码、未改 DTO/status/Prisma schema/migration、未接真实外部登录/密钥、未改三端页面。
+
+### 任务 1：route permission registry guard 增强
+
+完成情况：
+
+- `route-permission-registry.ts` 在既有 permissions map 基础上新增 metadata：
+  - `surface`: `admin | enterprise | miniapp`
+  - `action`: `read | write`
+  - `permissions`
+  - `dataScope`
+  - `runtimeEnforced`
+- 保持旧接口兼容：
+  - `getRequiredRoutePermissions(routeKey)` 仍返回原 permissions 数组。
+  - 新增 `getRoutePermissionMetadata(routeKey)` 给后续 RBAC-P0 强鉴权与 data scope rollout 使用。
+- 覆盖范围：
+  - admin 审核中心/线索池/设置页。
+  - enterprise 职位/投递简历/面试/企业资料/账号设置。
+  - miniapp public/self route。
+- metadata 口径：
+  - 审核中心 route 为 `platform_audit_scope`。
+  - 线索池 route 为 `platform_lead_scope`。
+  - enterprise route 为 `enterprise_company`。
+  - miniapp jobs list/detail 为 `public`，其余 miniapp 当前为 `miniapp_self`。
+- `runtimeEnforced` 只标记当前已经运行时强鉴权的 admin 写入口：残疾证审核 review、线索 assign/follow/complete；没有伪装 registry-only route 已完成强拦。
+
+### 任务 2：data scope contract 设计落点
+
+完成情况：
+
+- `material-access.policy.ts` 增加 `MaterialReviewerScopePort` 与 `UnconfiguredMaterialReviewerScope`。
+- 当前行为：
+  - 已有 `reviewerAccountIds` 的 material record 继续执行 reviewer allowlist。
+  - 没有 `reviewerAccountIds` 且 reviewer scope port 未配置时，保持旧 auditTask 关联兼容口径。
+  - 如果后续真实 port 返回 `false`，policy 会返回 403。
+- 这只是 port/contract 落点，不接真实数据库迁移、不接真实 session source、不把完整 data scope 伪装成完成。
+
+### 任务 3：diagnostics / error shape
+
+完成情况：
+
+- `foundation-diagnostics-contract` 补强 401/403/real-mode 未配置错误源码 guard：
+  - auth error 继续走 `createAuthErrorShape` / `createAuthHttpException`。
+  - `AUTH_REAL_SESSION_SOURCE_UNCONFIGURED` 保持结构化边界。
+  - `AUTH_PERMISSION_DENIED` 继续经 route registry + common auth error shape。
+- guard 锁住 diagnostics/error source 不泄露：
+  - token / accessToken / refreshToken
+  - raw session / session raw
+  - 权限全集 / permission config / permission registry / permission set
+  - internal role map / role preset
+- 未引入 503 runtime 行为；real mode 未配置当前仍按上一轮约定保持结构化 401/unconfigured diagnostics。
+
+### 本轮改动
+
+| 文件 | 内容 |
+| --- | --- |
+| `apps/api/src/modules/foundation/auth/route-permission-registry.ts` | 新增 route permission metadata、dataScope 分类、runtimeEnforced 标记与读取函数；旧 permissions API 保持兼容。 |
+| `apps/api/src/modules/foundation/files/material-access.policy.ts` | 新增 material reviewer scope port/unconfigured 实现；保留既有 reviewerAccountIds runtime slice 与旧兼容口径。 |
+| `apps/api/test/rbac-session-seam-contract.test.ts` | 覆盖 admin/enterprise/miniapp route metadata、dataScope、runtimeEnforced、material reviewer scope port。 |
+| `apps/api/test/foundation-diagnostics-contract.test.ts` | 补 401/403/real-mode 未配置错误 shape 脱敏 source guard。 |
+| `apps/api/test/disability-certification-production-guard.test.ts` | 锁住 route metadata/dataScope/source guard 与 material reviewer scope port 落点。 |
+| `docs/tasks/api/current-snapshot.md` / `docs/tasks/api/task-handoff.md` | 更新本轮 RBAC-P0 contract 状态、风险和验证。 |
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本轮未触碰 `packages/shared-kernel`，不跑 shared-kernel 三件套。
+
+runtime smoke 已执行：
+
+- 临时启动 API：`PORT=4314 pnpm --filter @nuanyi/api start:dev`
+- `/api/v1/health` HTTP 200
+- `auth.sessionSource` 默认 `mode='auto'` / `adapter='header'` / `fallbackEnabled=true`
+- `materialAccess.provider` 为 `provider='dev'` / `realSafeUrlProviderConfigured=false` / `productionReady=false` / `returnsPrivateStorageFields=false`
+- health 输出未包含 `objectKey/bucket/signedUrl/secret/internalPath/storageRef/materialId/rawSession/sessionSecret/permissionConfig/internalRoleMap/rawPermissions/permissionRegistry/permissionSet/accessToken/refreshToken`
+- 临时服务已停止。
+
+### 风险与服务状态
+
+- 本轮没有接真实外部登录、真实权限配置源、真实 OSS 或真实数据库迁移。
+- 本轮新增 metadata/port runtime seam，但不新增 controller 强拦路径；route response shape 不变。
+- 因修改 API 运行时代码，合入后建议老梁重启 3001 刷新 route metadata 与 material reviewer scope runtime seam；本分支已在 4314 做临时 health smoke 并停服务。
 
 ## 本轮交接：RBAC-P0 real session source readiness（2026-07-06）
 
