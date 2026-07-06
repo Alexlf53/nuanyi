@@ -226,6 +226,15 @@
 4. 合入后验证已通过：`@nuanyi/admin-web typecheck/lint/build`、`git diff --check`。此前 API/shared-kernel 与小程序对应分支验证已由各端 handoff 记录并在主仓合入前复核。
 5. 主仓平台端已刷新：`http://127.0.0.1:3003` PID `41188`，`/audit/disability-certifications`、`/audit/job-postings`、`/audit/company-onboarding`、`/leads` 均 HTTP 200。当前 `main` 仍仅本地领先，不 push。
 
+2026-07-06 RBAC-P0 第三批 diagnostics / safe boundary 已合入本地 `main`：
+
+1. API：`260302e merge: api rbac diagnostics scope observability`。已补 `rbac.routePermissionMetadata` foundation diagnostics，只输出 route count、surface/dataScope/runtimeEnforced 汇总，不泄露权限码、角色映射、token/session raw；明确 `productionReady=false`。
+2. 平台端：`85853c2 merge: admin rbac diagnostics safe consumption`。已锁住平台页面 TSX 不直接消费 diagnostics `permissions/roles/dataScope/internalRoleMap` 或 raw backend error；正式 RBAC 只能从 adapter/view model/facade 消费稳定业务字段。
+3. 企业端：`ad150bc merge: enterprise rbac safe error boundaries`。已把职位 API 未识别错误收口为安全中文文案，并锁住 jobs/applications/interviews/settings 页面不得直接判断 401/403/statusCode/raw backend/internal 字段。
+4. 小程序：`96eeff4 merge: mp session provider swap readiness`。已锁住未来真实 session provider 替换只能发生在 provider/adapter seam，页面/组件不得新增 login/header/session/userId/401/403/RBAC/权限码判断。
+5. 合入后验证已通过：API 目标 contract 与 `@nuanyi/api test/typecheck/lint/build`，平台端 `@nuanyi/admin-web typecheck/lint/build`，企业端 `@nuanyi/enterprise-web typecheck/lint/build`，小程序全量 `verify-miniapp-*` 与 `@nuanyi/mp lint/typecheck/build/build:mp-weixin`，以及 `git diff --check`。小程序仍有既有 Sass legacy JS API warning，未阻断；主仓预览目录 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-06 10:40:44 CST`。
+6. 当前主仓 `main...origin/main [ahead 39]`，未 push。残疾人认证 MVP 真实链路已收口；剩余硬缺口仍是生产化：真实 OSS/upload token/material session、真实 session/RBAC/data scope、admin reviewer data scope。
+
 ## 6. 当前风险
 
 | 风险 | 等级 | 处理方式 |
