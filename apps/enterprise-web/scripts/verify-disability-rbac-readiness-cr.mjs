@@ -367,6 +367,10 @@ const forbiddenUserFacingEngineeringTerms = [
   'raw error',
   'statusCode',
   'internal',
+  'diagnostics',
+  'runtimeEnforced',
+  'productionReady',
+  'gapMatrix',
 ];
 
 function collectQuotedCopy(content) {
@@ -592,6 +596,10 @@ for (const [name, content] of [
     /raw backend/i,
     /backend error/i,
     /internal server error/i,
+    /diagnostics/i,
+    /runtimeEnforced/,
+    /productionReady/,
+    /gapMatrix/,
   ]) {
     if (forbiddenPattern.test(content)) {
       violations.push(`${name} must not derive user-facing RBAC/error copy from raw status or backend fields; use adapter/facade safe messages.`);
