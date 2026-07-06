@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 19:45 CST
+更新日期：2026-07-06 20:12 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,79 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin interview module foundation pack |
-| 当前任务 | ADMIN-INTERVIEW-MODULE-FOUNDATION-PACK-01 |
-| 任务状态 | ADMIN-INTERVIEW-MODULE-FOUNDATION-PACK-01 已完成；runtime/guard/docs `83e4ca5` 已提交，worktree clean |
-| 当前风险 | `/interviews` 仅为面试模块页面壳和 adapter seam，不接真实面试 API、不新增状态/权限/DTO、不伪造生产面试闭环；正式 RBAC/dataScope/foundation audit-log 尚未接完 |
+| 当前主线 | admin interview operations seam pack |
+| 当前任务 | ADMIN-INTERVIEW-OPERATIONS-SEAM-PACK-02 |
+| 任务状态 | ADMIN-INTERVIEW-OPERATIONS-SEAM-PACK-02 已完成；runtime/guard/docs `36aaf4d` 已提交，worktree clean |
+| 当前风险 | `/interviews` 仅为面试模块页面壳、运营筛选/分组 seam 和安全摘要位，不接真实面试 API、不新增状态/权限/DTO、不伪造生产面试闭环；正式 RBAC/dataScope/foundation audit-log 尚未接完 |
+
+## ADMIN-INTERVIEW-OPERATIONS-SEAM-PACK-02
+
+任务：平台面试运营 seam pack。本轮只改 `apps/admin-web` 面试模块页面壳、adapter seam、source/typecheck guard 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不新增共享状态/权限码/DTO，不写生产闭环完成。
+
+本包盘点：
+
+1. 面试运营筛选与分组 seam
+   - `/interviews` 增加状态、企业、岗位、城市、面试日期、处理人、来源等运营筛选 view model。
+   - 增加待确认、今日面试、待记录结果分组统计 view model；真实数量仍以后端返回为准。
+   - fixture 和 filter/group view model 只在 `interview-module-api.ts` adapter seam 中维护，页面不散落 mock。
+2. 面试详情材料/投递关联安全摘要
+   - 详情 Drawer 增加投递状态、线索状态、投递/邀约时间、简历快照、附件简历、残疾证审核、无障碍支持需求等安全摘要位。
+   - 仅展示安全摘要字段，不展示 raw diagnostics、policySource、dataScope、runtimeEnforced、productionReady、token/session/raw backend。
+   - `auditEvidenceSummary` 仍是安全摘要位，不代表 foundation audit-log 生产查询。
+3. source guard + production truth
+   - 收紧 `interview-module-foundation.typecheck.ts`，确认筛选/分组/材料/无障碍摘要来自 adapter seam。
+   - 页面仍只消费 view model/action result，失败态不得伪造成成功，不触发假 refresh。
+   - `/settings/logs`、`/settings/configs`、`/risk` 仍不得写成生产审计、生产配置或风控闭环。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/interviews/interview-module-api.ts`
+   - 扩展面试运营筛选、分组统计、投递关联、候选人材料和无障碍支持安全摘要 view model。
+2. `apps/admin-web/src/features/platform-pages/interviews/interviews-page.tsx`
+   - 展示筛选项、分组统计、列表处理人/来源、详情投递/材料/无障碍支持安全摘要。
+3. `apps/admin-web/src/features/platform-pages/interviews/interview-module-foundation.typecheck.ts`
+   - 收紧 source guard，锁住 fixture 只在 adapter、页面只消费 view model/action result。
+4. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部切换为面试运营 seam 当前事实。
+5. `docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要改成本轮当前状态，并记录验证、服务和风险。
+
+行为保持点：
+
+1. 不新增 shared-kernel 状态、权限码、DTO 或跨端契约。
+2. 不接真实面试后端，不接真实 permission backend/config source、data scope enforcement 或 foundation audit-log writer。
+3. 不改变审核中心、线索池、settings、risk 既有运行链路。
+4. 未来真实面试 action result/RBAC/dataScope/auditEvidence 字段只进 adapter/facade/view model，不进页面 TSX。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：已通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改 `/interviews` 运行时页面和 adapter seam；已重启当前 worktree admin-web。
+2. 服务地址：`http://127.0.0.1:3313`。
+3. 探活结果：`curl -I http://127.0.0.1:3313/interviews` 返回 HTTP 200。
+
+风险/后续：
+
+1. `/interviews` 仍只有页面壳、运营 seam、安全摘要位和 guard；真实列表/详情/动作 API 未稳定。
+2. 面试动作只预留安全 view model，不能执行取消、改期、到面、完成、结果记录或再次邀约。
+3. foundation audit-log writer、完整 data scope enforcement 和真实 RBAC 仍未生产完成。
+
+Git 状态：runtime/guard/docs `36aaf4d` 已提交；worktree clean，不 push。
 
 ## ADMIN-INTERVIEW-MODULE-FOUNDATION-PACK-01
 
