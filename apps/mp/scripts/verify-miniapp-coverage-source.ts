@@ -41,6 +41,13 @@ assert.match(guardSource, /certification page, material views, and application p
 assert.match(guardSource, /safe material provider readiness must map raw material DTOs to file name, size, and uploaded-at summary only/, 'guards must keep safe material provider readiness summary-only mapping');
 assert.match(guardSource, /upload token readiness must stay inside the upload flow seam before dev upload handoff/, 'guards must keep upload token readiness inside the upload flow seam');
 assert.match(guardSource, /miniapp material UI must not expose upload provider secrets or claim production material provider completion/, 'guards must prevent material UI from exposing upload provider secrets or production completion claims');
+assert.match(guardSource, /miniapp session provider seam must not become a request client or RBAC policy consumer/, 'guards must keep the miniapp session provider seam from growing request or RBAC policy logic');
+assert.match(guardSource, /business mappers must not hold real WeChat login provider details or dev session request metadata/, 'guards must keep real WeChat login provider details out of business mappers');
+assert.match(guardSource, /business mappers must not treat material provider secrets or storage coordinates as candidate business state/, 'guards must keep material provider secrets and storage coordinates out of business mappers');
+assert.match(guardSource, /miniapp user-facing copy must not present dev seams, fallback, real login, or material provider readiness as production completion/, 'guards must prevent dev seams and provider readiness from being written as production completion copy');
+assert.match(guardSource, /upload flow seam must not own OSS secrets, storage coordinates, or production provider completion copy/, 'guards must keep OSS secrets and storage coordinates out of the upload flow seam');
+assert.match(guardSource, /material view provider seam must expose only safe summary fields and controlled request metadata/, 'guards must keep material view provider seam limited to safe summaries and controlled requests');
+assert.match(guardSource, /certification page must not own material provider secrets, storage fields, or production provider completion copy/, 'guards must keep certification pages out of material provider secrets and production completion copy');
 assert.match(guardSource, /pending_assignment/, 'guards must keep platform lead pool state checks');
 assert.match(guardSource, /no_show/, 'guards must keep no-show state checks');
 assert.match(guardSource, /爽约/, 'guards must keep no-show Chinese wording checks');
