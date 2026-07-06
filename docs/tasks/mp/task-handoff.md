@@ -9,10 +9,10 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`feat/mp-login-material-runtime-consumption-smoke-pack-20260706`。
-- 当前任务：`MP-LOGIN-MATERIAL-RUNTIME-CONSUMPTION-SMOKE-PACK-02`，补 real login provider consumption smoke、material provider runtime failure/access smoke、preview evidence + RBAC isolation truth。
-- 当前状态：已完成；本轮只改小程序 provider/adapter seam、source guard 与 docs，不改 API/shared-kernel/平台/企业、不接真实微信登录、不接真实 OSS 密钥、不新增权限码、不扩 DTO。`miniapp-session` 默认 provider 继续为 `dev-header`，不返回真实登录标识；材料 provider failure feedback 即便输入 storage/audit 细节也只返回安全不可用中文；页面/业务 mapper 不直读 token/session/header/openId/unionId/code/sessionKey/statusCode/raw backend/upload token/signedUrl/objectKey/bucket/internalPath/auditLog/diagnostics；dev header/dev upload/fallback 不写成真实登录、生产上传或材料 provider 完成；全量验证通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 17:35:34 CST`。
+- 当前分支：`feat/mp-job-expectation-module-seam-pack-20260706`。
+- 当前任务：`MP-JOB-EXPECTATION-MODULE-SEAM-PACK-01`，补求职期望页面/表单与 adapter seam、字段边界 source guard、preview evidence。
+- 当前状态：已完成；本轮只改 `apps/mp` 求职期望页面/adapter seam/source guard 与 `docs/tasks/mp/*`，不改 API/shared-kernel/平台/企业、不接真实微信登录/OSS 密钥、不新增权限码。职位页加号和我的页入口统一走 `jobExpectations` 导航；新增求职期望页只消费 adapter view model，保存按钮保持不可用并只提示“保存能力正在接入”，不伪造保存成功、推荐成功或生产闭环；全量验证通过。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 17:53:43 CST`。
 
 ## 当前边界
 
@@ -27,6 +27,69 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 job expectation module seam pack
+
+更新日期：2026-07-06
+
+### 1. 本轮目标
+
+在当前分支 `feat/mp-job-expectation-module-seam-pack-20260706` 完成整包 `MP-JOB-EXPECTATION-MODULE-SEAM-PACK-01`：
+
+1. 求职期望页面/表单与 adapter seam：按小程序 PRD/字段清单建立最小入口和页面 seam，页面不直连 API，不散落 mock。
+2. 字段边界与 source guard：锁住页面/组件不消费平台/企业 RBAC、dataScope、availableActions、disabledReason、audit-log diagnostics；求职期望公共字典缺口只在 handoff 记录。
+3. preview evidence + handoff：重建 mp-weixin 预览并记录目录生成时间。
+
+### 2. 求职期望 seam 矩阵
+
+| 链路 | 本轮接入 | 当前边界 | 剩余硬缺口 |
+| --- | --- | --- | --- |
+| 职位页入口 | `JobHomeFilters` 加号 emit `openExpectations`，`pages/jobs/index.vue` 通过 `runMockNavigation({ type: 'jobExpectations' })` 跳转。 | 入口只打开求职期望页面，不触发筛选刷新或保存成功。 | 后续需要真实保存后与职位流筛选联动。 |
+| 我的页入口 | `profile.fixture.ts` 将“求职期望”入口改为 `jobExpectations` 导航目标。 | 我的页仍只消费 profile adapter/facade 普通 view model。 | 后续真实求职期望 current/read API 稳定后再接。 |
+| 求职期望页面 | 新增 `pages/jobs/expectations.vue`，展示工作城市、期望职位、其他感兴趣城市、薪资要求、期望行业、求职状态、最多 3 项/至少 1 项。 | 页面只消费 `job-expectation-adapter` view model；保存按钮禁用，只提示保存能力正在接入，不改账号资料。 | 真实新增/编辑/删除、当前选中切换、城市/行业选择器、薪资面议结构。 |
+| Adapter seam | 新增 `job-expectation-adapter.ts`，把文档字段、求职状态文案、不可用保存提示和公共底座缺口集中在 adapter view model。 | 不直连 `/api/v1`，不新增 shared-kernel 字典，不声明推荐算法或生产闭环。 | 求职状态、城市、行业、薪资面议、就业支持/无障碍偏好需要公共底座/API 契约。 |
+
+### 3. 实际改动
+
+1. `apps/mp/src/adapters/job-expectation-adapter.ts`
+   - 新增求职期望 editor view model，集中字段清单、求职状态文案、保存不可用提示和公共底座缺口。
+2. `apps/mp/src/pages/jobs/expectations.vue`
+   - 新增最小求职期望页面，展示当前期望、表单 seam、求职状态和保存不可用提示。
+3. `apps/mp/src/types/models.ts`、`apps/mp/src/adapters/mp-navigation.ts`
+   - 新增 `jobExpectations` 导航目标，由统一导航 facade 跳转 `pages/jobs/expectations`。
+4. `apps/mp/src/components/jobs/JobHomeFilters.vue`、`apps/mp/src/pages/jobs/index.vue`、`apps/mp/src/adapters/fixtures/profile.fixture.ts`、`apps/mp/src/pages.json`
+   - 接入职位页与我的页入口，注册页面；主 tab 仍为 `职位 / 记录 / 我的`。
+5. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`、`apps/mp/scripts/verify-miniapp-request-boundary.ts`、`apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 补 guard：求职期望页面必须消费 adapter view model，不直连 API、不判断 auth status、不消费平台/企业 RBAC/audit diagnostics、不出现推荐算法/生产闭环/伪保存成功文案。
+6. `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+   - 更新本轮 seam、验证占位、预览目录占位和剩余硬缺口。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：全部通过；`build` / `build:mp-weixin` 仍输出既有 Sass legacy JS API warning，非本轮阻断。预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-06 17:53:43 CST`。
+
+### 5. 风险与下一步
+
+1. 本轮只做小程序端求职期望页面/adapter seam，不接真实推荐算法、不接真实保存 API、不改 API/shared-kernel/平台/企业。
+2. 求职状态选项、城市/行业选择、薪资面议结构、就业支持/无障碍偏好仍需要公共底座/API 契约，不能在页面临时散落为跨端字典。
+3. 求职期望当前不会写入账号资料，也不会驱动职位推荐或智能匹配；后续真实 API 稳定后只替换 adapter/provider seam。
 
 ## 小程序 login/material runtime consumption smoke pack
 

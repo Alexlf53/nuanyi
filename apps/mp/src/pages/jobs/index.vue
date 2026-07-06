@@ -7,7 +7,7 @@ import JobListSection from '@/components/jobs/JobListSection.vue';
 import MessageFab from '@/components/MessageFab.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import { getJobHomeData, loadJobHomeData } from '@/adapters/job-adapter';
-import { showMockToast } from '@/adapters/mp-navigation';
+import { runMockNavigation, showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
 
@@ -26,6 +26,10 @@ onLoad(async () => {
 
 function openJob(jobId: string) {
   uni.navigateTo({ url: `/pages/jobs/detail?id=${jobId}` });
+}
+
+function openJobExpectations() {
+  runMockNavigation({ type: 'jobExpectations' });
 }
 
 function handleRuntimeAction() {
@@ -48,6 +52,7 @@ function handleRuntimeAction() {
       :expectations="homeData.expectations"
       :selected-filter-count="homeData.selectedFilterCount"
       :selected-quick-filter="homeData.selectedQuickFilter"
+      @open-expectations="openJobExpectations"
       @toast="showMockToast"
     />
 
