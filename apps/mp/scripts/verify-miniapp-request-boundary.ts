@@ -277,8 +277,10 @@ assert.doesNotMatch(
   'miniapp runtime source must not claim fixture, fallback, dev seams, or partial action slices as complete production capabilities',
 );
 assert.match(jobExpectationPageSource, /createJobExpectationEditorViewModel/, 'job expectation page must read fields through the adapter seam');
+assert.match(jobExpectationPageSource, /showActionUnavailable[\s\S]*viewModel\.salaryMode[\s\S]*viewModel\.boundaryRules/, 'job expectation edit guard must keep validation hints and disabled actions as adapter-driven readiness seams');
 assert.doesNotMatch(jobExpectationPageSource, /uni\.request|mpRequest|\/api\/v1|statusCode|401|403|permissionCode|RBAC|dataScope|availableActions|disabledReason|auditLog|diagnostics/i, 'job expectation page must not direct-connect API, auth status codes, platform RBAC, or audit diagnostics');
-assert.doesNotMatch(jobExpectationAdapterSource, /uni\.request|mpRequest|\/api\/v1|permissionCode|permissions|roles|dataScope|availableActions|disabledReason|auditLog|diagnostics|智能推荐|推荐算法|生产闭环|保存成功/i, 'job expectation adapter seam must not consume platform RBAC, diagnostics, recommendation, or fake persistence success');
+assert.match(jobExpectationAdapterSource, /至少保留 1 条[\s\S]*超过数量上限[\s\S]*工作城市、期望职位、薪资要求必须有文字提示[\s\S]*薪资面议需要稳定字段契约/, 'job expectation edit guard must keep min-one, max-three, required-field, and negotiable boundaries as copy-only view model rules');
+assert.doesNotMatch(jobExpectationAdapterSource, /uni\.request|mpRequest|\/api\/v1|permissionCode|permissions|roles|dataScope|availableActions|disabledReason|auditLog|diagnostics|智能推荐|推荐算法|生产闭环|保存成功|提交成功/i, 'job expectation adapter seam must not consume platform RBAC, diagnostics, recommendation, or fake persistence success');
 assert.doesNotMatch(
   mvpRuntimeBoundarySource,
   /platformLead|leadPool|scopedRead|reviewerScope|reviewerDataScope|availableActions|disabledReason|dataScope|gapMatrix/,

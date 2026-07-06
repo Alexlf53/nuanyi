@@ -148,5 +148,7 @@ assert.match(guardSource, /job expectation page must consume the adapter view mo
 assert.match(guardSource, /job expectation user-facing copy must not claim recommendation, production closeout, or fake save success/, 'guards must keep job expectation copy from overstating recommendation or save completion');
 assert.match(guardSource, /job expectation page must not direct-connect API, auth status codes, platform RBAC, or audit diagnostics/, 'guards must keep job expectation page out of API, auth status, RBAC, and audit diagnostics');
 assert.match(guardSource, /job expectation adapter seam must not consume platform RBAC, diagnostics, recommendation, or fake persistence success/, 'guards must keep job expectation adapter seam scoped to candidate view-model readiness');
+assert.match(guardSource, /job expectation edit guard must keep validation hints and disabled actions as adapter-driven readiness seams/, 'guards must keep job expectation edit interactions disabled and adapter-driven');
+assert.match(guardSource, /job expectation edit guard must keep min-one, max-three, required-field, and negotiable boundaries as copy-only view model rules/, 'guards must keep job expectation validation boundaries out of cross-end status machines');
 
 console.info('miniapp guard coverage source verification passed');

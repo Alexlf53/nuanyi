@@ -10,6 +10,10 @@ const { largeTextEnabled } = useLargeText();
 function showSaveUnavailable() {
   uni.showToast({ title: viewModel.saveAction.unavailableText, icon: 'none' });
 }
+
+function showActionUnavailable(title: string) {
+  uni.showToast({ title, icon: 'none' });
+}
 </script>
 
 <template>
@@ -25,6 +29,9 @@ function showSaveUnavailable() {
         <text class="ny-section-title">当前期望</text>
         <text class="job-expectations-page__section-note">{{ viewModel.jobSeekingStatus.label }}：{{ viewModel.jobSeekingStatus.selected }}</text>
       </view>
+      <button class="job-expectations-page__add" disabled @tap="showActionUnavailable('已达 3 条上限，新增能力接入后再开放')">
+        新增期望
+      </button>
       <view class="job-expectations-page__expectation-list">
         <view
           v-for="item in viewModel.expectations"
@@ -37,7 +44,25 @@ function showSaveUnavailable() {
             <text class="job-expectations-page__expectation-meta">{{ item.workCity }} · {{ item.salaryRange }} · {{ item.industry }}</text>
             <text v-if="item.otherCities.length" class="job-expectations-page__expectation-extra">也考虑：{{ item.otherCities.join('、') }}</text>
           </view>
-          <text class="job-expectations-page__expectation-tag">{{ item.isCurrent ? '当前使用' : '可编辑' }}</text>
+          <view class="job-expectations-page__expectation-side">
+            <text class="job-expectations-page__expectation-tag">{{ item.isCurrent ? '当前使用' : '可编辑' }}</text>
+            <view class="job-expectations-page__expectation-actions">
+              <button
+                class="job-expectations-page__small-action"
+                :disabled="item.editAction.disabled"
+                @tap="showActionUnavailable(item.editAction.unavailableText)"
+              >
+                {{ item.editAction.text }}
+              </button>
+              <button
+                class="job-expectations-page__small-action is-danger"
+                :disabled="item.deleteAction.disabled"
+                @tap="showActionUnavailable(item.deleteAction.unavailableText)"
+              >
+                {{ item.deleteAction.text }}
+              </button>
+            </view>
+          </view>
         </view>
       </view>
     </view>
@@ -45,7 +70,7 @@ function showSaveUnavailable() {
     <view class="job-expectations-page__section">
       <view class="job-expectations-page__section-head">
         <text class="ny-section-title">编辑期望</text>
-        <text class="job-expectations-page__section-note">字段来自小程序 MVP 清单</text>
+        <text class="job-expectations-page__section-note">{{ viewModel.modeText }}</text>
       </view>
       <view class="job-expectations-page__form">
         <label v-for="field in formFields" :key="field.id" class="job-expectations-page__field">
@@ -55,6 +80,7 @@ function showSaveUnavailable() {
             <text v-else class="job-expectations-page__optional">选填</text>
           </text>
           <input v-model="field.value" class="job-expectations-page__input" :placeholder="field.placeholder" />
+          <text class="job-expectations-page__helper">{{ field.helperText }}</text>
         </label>
       </view>
     </view>
@@ -70,6 +96,31 @@ function showSaveUnavailable() {
         >
           {{ item.label }}
         </text>
+      </view>
+    </view>
+
+    <view class="job-expectations-page__section">
+      <text class="ny-section-title">{{ viewModel.salaryMode.label }}</text>
+      <view class="job-expectations-page__status-list">
+        <text
+          v-for="item in viewModel.salaryMode.options"
+          :key="item.id"
+          class="job-expectations-page__status"
+          :class="{ 'is-selected': item.label === viewModel.salaryMode.selected }"
+        >
+          {{ item.label }}
+        </text>
+      </view>
+      <text class="job-expectations-page__helper">{{ viewModel.salaryMode.helperText }}</text>
+    </view>
+
+    <view class="job-expectations-page__section">
+      <text class="ny-section-title">填写边界</text>
+      <view class="job-expectations-page__rule-list">
+        <view v-for="rule in viewModel.boundaryRules" :key="rule.id" class="job-expectations-page__rule">
+          <text class="job-expectations-page__rule-title">{{ rule.title }}</text>
+          <text class="job-expectations-page__rule-description">{{ rule.description }}</text>
+        </view>
       </view>
     </view>
 
@@ -120,6 +171,8 @@ function showSaveUnavailable() {
 .job-expectations-page__section-note,
 .job-expectations-page__expectation-meta,
 .job-expectations-page__expectation-extra,
+.job-expectations-page__helper,
+.job-expectations-page__rule-description,
 .job-expectations-page__notice-line,
 .job-expectations-page__save-note {
   color: var(--ny-color-text-muted);
@@ -154,10 +207,23 @@ function showSaveUnavailable() {
 .job-expectations-page__expectation-list,
 .job-expectations-page__form,
 .job-expectations-page__status-list,
+.job-expectations-page__rule-list,
 .job-expectations-page__notice {
   display: flex;
   flex-direction: column;
   gap: 18rpx;
+}
+
+.job-expectations-page__add {
+  width: 100%;
+  min-height: 80rpx;
+  margin-bottom: 18rpx;
+  border: 1rpx solid var(--ny-color-border);
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-color-filter-bg);
+  color: var(--ny-color-text-secondary);
+  font-size: 28rpx;
+  font-weight: 700;
 }
 
 .job-expectations-page__expectation {
@@ -205,6 +271,36 @@ function showSaveUnavailable() {
   padding: 8rpx 14rpx;
   color: var(--ny-color-primary);
   background: rgba(16, 167, 163, 0.12);
+}
+
+.job-expectations-page__expectation-side,
+.job-expectations-page__expectation-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.job-expectations-page__small-action {
+  min-width: 112rpx;
+  min-height: 64rpx;
+  border: 1rpx solid var(--ny-color-border);
+  border-radius: var(--ny-radius-control);
+  background: #fff;
+  color: var(--ny-color-primary);
+  font-size: 26rpx;
+  font-weight: 700;
+}
+
+.job-expectations-page__small-action.is-danger {
+  color: #d83b01;
+}
+
+.job-expectations-page__small-action[disabled],
+.job-expectations-page__add[disabled] {
+  color: var(--ny-color-text-muted);
+  background: #eef1f4;
 }
 
 .job-expectations-page__field {
@@ -263,6 +359,23 @@ function showSaveUnavailable() {
   background: var(--ny-color-primary);
 }
 
+.job-expectations-page__rule {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+  padding: 18rpx;
+  border: 1rpx solid var(--ny-color-border);
+  border-radius: var(--ny-radius-control);
+  background: #f9fafb;
+}
+
+.job-expectations-page__rule-title {
+  color: var(--ny-color-text-strong);
+  font-size: 28rpx;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
 .job-expectations-page__bottom {
   position: fixed;
   right: 0;
@@ -300,8 +413,10 @@ function showSaveUnavailable() {
 }
 
 :global(.ny-large-text.job-expectations-page) .job-expectations-page__section-head,
-:global(.ny-large-text.job-expectations-page) .job-expectations-page__expectation {
+:global(.ny-large-text.job-expectations-page) .job-expectations-page__expectation,
+:global(.ny-large-text.job-expectations-page) .job-expectations-page__expectation-side {
   flex-direction: column;
+  align-items: stretch;
 }
 
 :global(.ny-large-text.job-expectations-page) .job-expectations-page__section-note {
