@@ -350,6 +350,62 @@ const safeErrorBoundaryContracts = [
   },
 ];
 
+const actionViewModelContract = [
+  {
+    area: 'action facade future RBAC input shape',
+    content: source.actionPermissionFacade,
+    owner: 'enterprise-action-permission-facade.ts',
+    tokens: [
+      'interface EnterpriseActionPermissionReadinessInput',
+      'permissions?: readonly unknown[]',
+      'dataScope?: unknown',
+      '} & EnterpriseActionPermissionReadinessInput',
+      'DeliveryActionState & EnterpriseActionPermissionReadinessInput',
+      'Pick<InterviewActionDescriptor, \'disabled\' | \'disabledReason\'> & EnterpriseActionPermissionReadinessInput',
+    ],
+  },
+  {
+    area: 'job action view model source',
+    content: source.jobsConfig,
+    owner: 'jobs-management-board.config.tsx',
+    tokens: [
+      'resolveEnterpriseJobActionPermission({ job, action }).enabled',
+      'getDisabledActionTip',
+    ],
+  },
+  {
+    area: 'application action view model source',
+    content: source.applicationActionRow,
+    owner: 'application-action-row.tsx',
+    tokens: [
+      'const actionAvailability = delivery.availableActions',
+      'resolveEnterpriseApplicationActionPermission(actionAvailability.mark_suitable)',
+      'resolveEnterpriseApplicationActionPermission(actionAvailability.mark_not_suitable)',
+      'resolveEnterpriseApplicationActionPermission(actionAvailability.invite_interview)',
+    ],
+  },
+  {
+    area: 'interview action view model source',
+    content: source.interviewActionRow,
+    owner: 'interview-action-row.tsx',
+    tokens: [
+      'resolveEnterpriseInterviewActionPermission(action)',
+      'disabled={!permission.enabled',
+      'title={permission.disabledReason}',
+    ],
+  },
+  {
+    area: 'settings action view model source',
+    content: source.accountsBoard + source.rolesBoard,
+    owner: 'accounts-management-board.tsx / roles-management-board.tsx',
+    tokens: [
+      'resolveEnterpriseSettingsActionPermission',
+      'disabled={!accountEditPermission.enabled}',
+      'disabled={!roleEditPermission.enabled}',
+    ],
+  },
+];
+
 const forbiddenUserFacingEngineeringTerms = [
   'API',
   '接口',
@@ -478,6 +534,10 @@ for (const contract of safeErrorBoundaryContracts) {
   requireTokensInContent(contract);
 }
 
+for (const contract of actionViewModelContract) {
+  requireTokensInContent(contract);
+}
+
 for (const { area, content, buttons } of settingsActionButtonContracts) {
   if (!content.includes("fixed: 'right'")) {
     violations.push(`${area} operation column must remain fixed to the right.`);
@@ -603,6 +663,38 @@ for (const [name, content] of [
   ]) {
     if (forbiddenPattern.test(content)) {
       violations.push(`${name} must not derive user-facing RBAC/error copy from raw status or backend fields; use adapter/facade safe messages.`);
+    }
+  }
+}
+
+for (const [name, content] of [
+  ['jobs-management-board.tsx', source.jobsBoard],
+  ['job-publish-page.tsx', source.jobPublishPage],
+  ['jobs-management-board.config.tsx', source.jobsConfig],
+  ['applications-management-board.tsx', source.applicationsBoard],
+  ['applications-management-board.config.tsx', source.applicationsConfig],
+  ['application-action-row.tsx', source.applicationActionRow],
+  ['interviews-management-board.tsx', source.interviewsBoard],
+  ['interviews-management-board.config.tsx', source.interviewsConfig],
+  ['interview-action-row.tsx', source.interviewActionRow],
+  ['accounts-management-board.tsx', source.accountsBoard],
+  ['roles-management-board.tsx', source.rolesBoard],
+]) {
+  for (const forbiddenPattern of [
+    /session\??\.permissions/,
+    /\bpermissions\??\.includes\(/,
+    /EnterprisePermissionCode\.[A-Za-z]+/,
+    /\bpermissionCode\b/,
+    /\bdiagnostics\b/,
+    /\bgapMatrix\b/,
+    /\bruntimeEnforced\b/,
+    /\bstatusCode\b/,
+    /(?:response|error)\??\.status\s*={2,3}\s*40[13]/,
+    /session\??\.dataScope/,
+    /\b(?:raw|dto|response|apiResult|payload|permission|permissionResult|actionPermission)\??\.dataScope/,
+  ]) {
+    if (forbiddenPattern.test(content)) {
+      violations.push(`${name} must keep future RBAC fields inside adapter/facade view models instead of page-level permission inference.`);
     }
   }
 }
