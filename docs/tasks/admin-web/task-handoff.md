@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 14:22 CST
+更新日期：2026-07-06 14:44 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,77 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | Lead UOW smoke audit gap |
-| 当前任务 | ADMIN-LEAD-UOW-SMOKE-AUDIT-GAP-01 |
-| 任务状态 | source guard 已提交 `5e436be`，文档待提交 |
-| 当前风险 | `/leads` 写动作 smoke 已有 API 侧 dev 证据，但 UOW seam 不等于真实审计日志生产闭环；线索池不等于投递/面试完整闭环；settings logs/configs/risk 仍是骨架/占位 |
+| 当前主线 | RBAC permission source smoke matrix |
+| 当前任务 | ADMIN-RBAC-PERMISSION-SOURCE-SMOKE-MATRIX-01 |
+| 任务状态 | source guard 已提交 `28739be`，文档待提交 |
+| 当前风险 | 真实 permission source 尚未接完；页面不得直接消费 diagnostics/permissions/roles/dataScope/gapMatrix，也不得宣称生产 RBAC 已完成；settings logs/configs/risk 仍是骨架/占位 |
+
+## ADMIN-RBAC-PERMISSION-SOURCE-SMOKE-MATRIX-01
+
+任务：平台端真实 permission source 合入前的 smoke matrix 与 source guard。本轮只改 `apps/admin-web` source/typecheck guard 与平台端 handoff/current snapshot，不改 API/shared-kernel/企业端/小程序，不造页面、不改变 runtime UI、路由或 adapter 请求。
+
+permission source 消费入口盘点：
+
+1. 审核中心
+   - `/audit/company-onboarding`、`/audit/job-postings`、`/audit/disability-certifications` 的真实审核 runtime 保持现状。
+   - 后续 `availableActions/disabledReason/dataScope` 等稳定业务字段只能先进入 adapter/view model/facade；页面 TSX 不读 diagnostics、permission source 或 session 原文。
+2. 线索池
+   - `/leads` 分配、跟进、完单继续只消费 adapter/action result、安全中文错误和刷新结果。
+   - 真实 permission source 未接完前，不用 diagnostics/gapMatrix/RBAC/internalRoleMap 控按钮或列表。
+3. settings / risk
+   - `/settings/roles` 仅保留角色权限业务骨架和 facade 落点，不代表真实 RBAC 生产能力。
+   - `/settings/logs`、`/settings/configs`、`/risk` 仍是展示骨架或占位，不代表真实审计查询、生产配置中心或真实风控复核。
+4. 文案边界
+   - 页面不得展示“生产 RBAC 已完成”“权限已全量启用”“真实权限源已完成”等误导性文案。
+   - 正常业务中文“权限”文案可以保留；禁止的是页面直接消费 diagnostics/session/permission source 字段或宣称生产能力。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-rbac-permission-source-smoke-matrix.typecheck.ts`
+   - 新增 permission source smoke matrix，覆盖三审核页、线索池、settings roles/logs/configs、risk。
+   - 禁止页面 TSX 直接消费 diagnostics、permissions、roles、dataScope、runtimeEnforced、productionReady、gapMatrix、availableActions、disabledReason、permissionCode 等字段。
+   - 要求真实权限源消费边界保留在 `admin-permission-facade.ts` 和既有 RBAC/readiness/source guard 层。
+   - 固化 `/settings/logs`、`/settings/configs`、`/risk` 的非生产能力口径。
+2. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部切换为本轮 permission source smoke matrix 当前事实，写清已接 runtime、readiness/guard、页面壳/占位和后续债务。
+3. `docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要改成本轮当前状态，并记录验证、服务和风险。
+
+行为保持点：
+
+1. 不新增权限码、DTO、状态或 shared-kernel 契约。
+2. 不改变审核中心、线索池、settings、risk 的 UI、路由、adapter 请求、按钮可见/可用或错误文案。
+3. 不把 settings logs/configs/risk 页面壳误报为生产能力。
+4. 正式 RBAC/permission source 合入后，只在 adapter/view model/facade 层消费稳定业务字段。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source/typecheck guard 与文档，不改页面运行时代码、路由、样式、adapter 请求或构建配置。
+2. 无需重启服务；验证以 typecheck/lint/build/diff check 为准。
+
+风险/后续：
+
+1. 真实 permission source/session/data scope/API diagnostics 的稳定字段仍待 API/session/公共底座。
+2. `/settings/logs`、`/settings/configs`、`/risk` 仍是骨架/占位或 readiness，不能当生产能力验收。
+3. `/leads` 写动作仍不能被表述为投递/面试模块完整闭环。
+
+Git 状态：source guard 已提交 `28739be`，文档待提交，不 push。
 
 ## ADMIN-LEAD-UOW-SMOKE-AUDIT-GAP-01
 
