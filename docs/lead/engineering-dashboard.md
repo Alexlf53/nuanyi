@@ -491,6 +491,16 @@ API 合后验证：
 6. 主仓 API 已从当前 `main` 重启到 `http://127.0.0.1:3001`，PID `47439`，`/api/v1/health` HTTP 200。health smoke 确认 `realPermissionSourcePreflight.productionReady=false`、`evidenceCounts.policySource=0`、`blockerCounts.realPermissionSource=1`，敏感字段泄露列表为空。
 7. 当前 `main...origin/main [ahead 56]`，未 push。当前四个长期工位均 idle/clean，需要继续派下一刀。硬缺口仍是真实 production RBAC policy source、真实外部 session provider、完整 data scope、foundation audit-log、真实 OSS/upload token/material session、真实 Postgres 迁移重放。
 
+2026-07-06 16:56 CST RBAC runtime smoke 批次合入与继续派工：
+
+1. API：`efe9add test(api): add rbac runtime promotion guards` 已合入主仓；merge commit 为 `3ea8369 merge: api rbac runtime promotion guards`。本批把 real permission source、data scope route promotion、audit-log action coverage 三类 runtime promotion guard 抽成 helper/contract；health-safe diagnostics 仍 `productionReady=false`、`runtimeEnforcedCounts.total=4`。
+2. 平台端：`b8f0d1c test(admin-web): guard runtime action smoke paths` 与 `4f985ff docs(admin-web): fix runtime action smoke handoff status` 已合入主仓；merge commit 为 `169f981 merge: admin rbac runtime action smoke`。本批新增审核中心/线索池 runtime action smoke guard，不改运行时页面。
+3. 企业端：`af96515 test(enterprise-web): guard runtime action smoke seams` 已合入主仓；merge commit 为 `e89be50 merge: enterprise rbac runtime action smoke`。本批新增 jobs/applications/interviews/settings runtime action feedback smoke guard，不新增权限码/DTO/状态。
+4. 小程序：`f7d924e test(mp): guard material session runtime smoke` 已合入主仓；merge commit 为 `56bd7e4 merge: mp material session runtime smoke`。本批新增本人态 401/403 runtime copy 与材料上传/查看 runtime smoke guard，不接真实微信登录/OSS 密钥。
+5. 合后验证通过：API `foundation-diagnostics-contract`、`rbac-session-seam-contract`、`disability-certification-production-guard`、`@nuanyi/api test/typecheck/lint/build`；平台端 `@nuanyi/admin-web typecheck/lint/build`；企业端 `@nuanyi/enterprise-web typecheck/lint/build`；小程序全量 `verify-miniapp-*`、`@nuanyi/mp lint/typecheck/build/build:mp-weixin`；最终 `git diff --check`。小程序 Sass legacy JS API warning 仍为既有非阻断，预览目录生成时间 `2026-07-06 16:55:27 CST`。
+6. 主仓 API health smoke：`http://127.0.0.1:3001/api/v1/health` 返回健康响应；`rbac.routePermissionMetadata.productionReady=false`、`runtimeEnforced=4`、`realPermissionBackend=1`、`completeDataScopeEnforcement=1`、`foundationAuditLog=1`。RBAC 仍不是生产全量完成。
+7. 当前 `main...origin/main [ahead 130]`，未 push。当前四个长期工位均 idle/clean，已准备继续派下一包：API `API-RBAC-PRODUCTION-READINESS-DELTA-PACK-01`、平台 `ADMIN-RBAC-PRODUCTION-READINESS-DELTA-PACK-01`、企业 `ENTERPRISE-RBAC-PRODUCTION-READINESS-DELTA-PACK-01`、小程序 `MP-WECHAT-MATERIAL-PRODUCTION-READINESS-DELTA-PACK-01`。
+
 ## 6. 当前风险
 
 | 风险 | 等级 | 处理方式 |
