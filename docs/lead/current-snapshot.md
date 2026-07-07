@@ -209,13 +209,14 @@
 
 ## 6. 当前待回收 / 下一步
 
-1. 2026-07-07 可维护性三包已合入主仓：API `f42de32`、企业端 `57b51eb`、平台端 `a1c11df`；组长状态同步为 `f55aedf`。
-2. 合后验证已通过：API 三个目标 contract、`@nuanyi/api test/typecheck/lint`；企业端 `verify-interview-status-align`、`@nuanyi/enterprise-web typecheck/lint/build`；平台端 `@nuanyi/admin-web typecheck/lint/build`；最终 `git diff --check`。
-3. 合后服务已刷新：企业端 `http://127.0.0.1:3002/interviews` HTTP 200，PID `74301`；平台端 `http://127.0.0.1:3003/interviews` HTTP 200，PID `74780`。
-4. 小程序 `65cc2cd` 虽已 commit 且 worktree clean，但 handoff 已记录 `@nuanyi/mp build` 与 `build:mp-weixin` 失败，错误集中在 `@nuanyi/shared-kernel` 入口解析；在构建恢复前不进入可合集合。
-5. 当前 RBAC 合后事实仍是：`productionReady=false`、`runtimeEnforcedCounts.total=4/64`、`registryOnly=60`；`realPermissionSource`、`completeDataScopeEnforcement`、`foundationAuditLog` 仍是硬 blocker，不能报生产级 RBAC 完成。
-6. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
-7. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
+1. 2026-07-07 当前职位收尾主线最新有效事实：主仓 `main` clean，最新提交 `a07d7f3 docs(lead): record api and enterprise merge status`，本地 `main...origin/main [ahead 80]`，未 push。
+2. 已合入并生效：小程序职位列表刷新/分页 `c98d3b4`，API 职位审核任务已通过计数修复 `eed8c6e`，企业端职位详情/发布 guard `77ed786`。API `3001` 已从主仓启动，平台职位审核页当前在 `3003` 可显示 `全部 10 / 已通过 10`。
+3. 当前待合：小程序详情页返工分支 `feat/mp-job-detail-closeout-after-pagination-20260707`，commit `b75f7c2`，小邓自报 worktree clean、验证全过、基于 `c98d3b4`，应进入 merge 专用门禁。
+4. 平台端工位已恢复可派活：`/Users/hada6/.codex/worktrees/d9da/MVP` 停在 `fix/admin-job-audit-session-header-20260707`，但小毛已按“废弃”撤回误判修复 diff，当前 worktree clean；下一刀优先派 `ADMIN-DEV-WATCHER-HIGH-CPU-SLIM-01`，不要再围绕旧 session header 判断扩散。
+5. 新增待办：`ADMIN-DEV-WATCHER-HIGH-CPU-SLIM-01`。原因：平台端默认 `next dev` / Turbopack 在主仓上空闲持续 `400%+ CPU`；同一份 main 改用 `next dev --webpack --hostname 127.0.0.1 --port 3003` 后空闲降到约 `0%~2%`。疑似 `apps/admin-web/src` 下大量 `*.typecheck.ts` source guard 与 Next 16 dev watcher/Turbopack 组合放大。任务方向：把非 runtime source guard 从 `src` 迁出到 `apps/admin-web/scripts` 或 `test/source-guards`，更新引用/验证，不改业务 runtime。
+6. 当前 RBAC 合后事实仍是：`productionReady=false`、`runtimeEnforcedCounts.total=4/64`、`registryOnly=60`；`realPermissionSource`、`completeDataScopeEnforcement`、`foundationAuditLog` 仍是硬 blocker，不能报生产级 RBAC 完成。
+7. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
+8. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。
 
 ## 7. 恢复阅读顺序
 
