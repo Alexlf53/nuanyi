@@ -457,9 +457,14 @@ export function createJobColumns(input: {
       dataIndex: 'title',
       key: 'title',
       width: 220,
-      render: (title: string) => (
+      render: (title: string, row: EnterpriseJobRecord) => (
         <Space direction="vertical" size={2}>
           <Typography.Text strong>{title}</Typography.Text>
+          {row.auditStatus === 'rejected' && row.rejectReason ? (
+            <Typography.Text type="danger">
+              审核驳回原因：{row.rejectReason}
+            </Typography.Text>
+          ) : null}
         </Space>
       ),
     },

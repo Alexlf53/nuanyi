@@ -11,6 +11,7 @@ import {
   formatEnterpriseJobSalaryText,
   mapEnterpriseJobDraftInputForTypecheck,
   shouldFallbackToMockJobs,
+  type EnterpriseJobAction,
 } from './jobs/job-management-adapter';
 import {
   canManageEnterpriseJobsFromOnboardingState,
@@ -240,4 +241,26 @@ const approvedActionViewModel = resolveJobActionViewModel(
 
 if (!approvedActionViewModel.enabled || approvedActionViewModel.disabledReason !== undefined) {
   throw new Error('Enterprise jobs action view model must allow adapter-backed approved job publishing.');
+}
+
+const rejectedJobRecord = {
+  jobId: 'job-rejected',
+  title: '仓储文员',
+  city: '苏州',
+  salaryText: '4 - 6K',
+  workAddress: '苏州市工业园区星湖街 328 号',
+  description: '负责仓储文书工作',
+  applications: 0,
+  updatedAt: '2026-07-07 10:00:00',
+  availableActions: ['view', 'edit', 'submit_for_review'] satisfies EnterpriseJobAction[],
+  auditStatus: 'rejected' as const,
+  publishStatus: 'not_published' as const,
+  rejectReason: '请补充详细工作地址和无障碍办公支持说明。',
+};
+
+const rejectedEditActionViewModel = resolveJobActionViewModel(rejectedJobRecord, 'edit');
+const rejectedSubmitActionViewModel = resolveJobActionViewModel(rejectedJobRecord, 'submit_for_review');
+
+if (!rejectedEditActionViewModel.enabled || !rejectedSubmitActionViewModel.enabled) {
+  throw new Error('Enterprise jobs rejected records must remain editable and resubmittable through safe action view model.');
 }
