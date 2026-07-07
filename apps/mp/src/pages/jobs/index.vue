@@ -238,7 +238,7 @@ function retryLoadMoreJobs() {
 <style scoped lang="scss">
 .jobs-page {
   --jobs-list-gap: var(--ny-space-3);
-  --jobs-list-top-gap: 12rpx;
+  --jobs-list-top-gap: 8rpx;
 
   background: var(--ny-color-page-bg);
 }
@@ -284,7 +284,7 @@ function retryLoadMoreJobs() {
 }
 
 :global(.ny-large-text.jobs-page) {
-  --jobs-list-top-gap: 16rpx;
+  --jobs-list-top-gap: 12rpx;
 }
 
 :global(.ny-large-text.jobs-page) .jobs-page__refresh-feedback.is-visible {
