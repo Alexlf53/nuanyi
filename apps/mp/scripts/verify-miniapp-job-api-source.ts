@@ -18,6 +18,7 @@ const jobRuntimeFixtureSource = readSource('src/adapters/fixtures/job-flow.fixtu
 const jobListSectionSource = readSource('src/components/jobs/JobListSection.vue');
 const jobCardSource = readSource('src/components/JobCard.vue');
 const jobListSource = readSource('src/pages/jobs/index.vue');
+const jobHomeFiltersSource = readSource('src/components/jobs/JobHomeFilters.vue');
 const jobDetailSource = readSource('src/pages/jobs/detail.vue');
 const pagesSource = [
   jobListSource,
@@ -56,7 +57,11 @@ assert.doesNotMatch(adapterSource, /catch\s*\{[^}]*getJobHomeData\s*\(/s, 'job l
 assert.doesNotMatch(adapterSource, /catch\s*\{[^}]*createJobHomeData\s*\(\s*emptyJobItems\s*\)/s, 'job list API failure must not be converted into the normal empty job state');
 assert.match(pagesSource, /catch\s*\{[\s\S]*setRuntimeState\(['"]error['"]\)/, 'job list page must expose API load failures as the error runtime state');
 assert.match(jobListSource, /async function refreshJobs\(\)/, 'job list page must keep a reusable refresh function for initial load and retry');
-assert.doesNotMatch(jobListSource, /:expectations=|activeExpectation|expectation-scroll|getExpectationAriaLabel/, 'job home page must not render or drive published job list tabs from job expectations');
+assert.match(jobListSource, /onShow\(\(\)\s*=>\s*\{[\s\S]*void refreshJobs\(\)/, 'job list page must refresh when returning to the tab so newly published jobs are visible without reopening the miniapp');
+assert.doesNotMatch(jobListSource, /:expectations=|@open-expectations|openJobExpectations|activeExpectation|expectation-scroll|getExpectationAriaLabel/, 'job home page must not render or drive published job list tabs from job expectations');
+assert.doesNotMatch(jobHomeFiltersSource, /openExpectations|管理求职期望|求职期望|expectation-scroll|getExpectationAriaLabel/, 'job home filters must not expose the job expectation entry; that feature belongs under profile/my');
+assert.match(jobHomeFiltersSource, /job-home-filters__search-bar[\s\S]*搜索职位、公司或关键词/, 'job home filters must render a full search bar below the quick-filter tabs');
+assert.match(jobHomeFiltersSource, /job-home-filters__filters[\s\S]*job-home-filters__quick[\s\S]*job-home-filters__search-row[\s\S]*job-home-filters__search-bar/, 'job search bar must sit below the 全部/附近/最新 quick-filter row');
 assert.match(jobListSectionSource, /<RuntimeState v-if="runtimeCopy"[\s\S]*<JobCard v-for="job in jobs" v-else/, 'job list section must render runtime state instead of job cards when API empty or error state is active');
 assert.doesNotMatch(jobRuntimeFixtureSource, /error:[\s\S]{0,160}(已上架|已发布|可投递成功|真实职位)/, 'job list error runtime copy must not claim published or successful jobs when the API load fails');
 assert.match(adapterSource, /const jobDetailUnavailableRuntimeCopy: RuntimeStateCopy = \{[\s\S]*title:\s*['"]职位信息暂不可用['"][\s\S]*actionText:\s*['"]返回职位首页['"][\s\S]*loadJobDetailWithState[\s\S]*source:\s*['"]unavailable['"][\s\S]*runtimeCopy:\s*jobDetailUnavailableRuntimeCopy[\s\S]*actionKind:\s*['"]back['"]/, 'job detail adapter must surface unpublished or missing detail as a safe unavailable runtime state');

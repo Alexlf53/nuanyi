@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { onLoad, onShow } from '@dcloudio/uni-app';
 import ContactQrModal from '@/components/ContactQrModal.vue';
 import JobHomeFilters from '@/components/jobs/JobHomeFilters.vue';
 import JobListSection from '@/components/jobs/JobListSection.vue';
 import MessageFab from '@/components/MessageFab.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import { getJobHomeData, loadJobHomeData } from '@/adapters/job-adapter';
-import { runMockNavigation, showMockToast } from '@/adapters/mp-navigation';
+import { showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
 
 const homeData = ref(getJobHomeData());
 const contactOpen = ref(false);
+const hasLoaded = ref(false);
 const { largeTextEnabled } = useLargeText();
 const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoading } = useRuntimeMock(homeData.value.jobListScene.runtimeCopy, {
   getEmpty: () => homeData.value.jobListScene.items.length === 0
@@ -22,10 +23,17 @@ onLoad(() => {
   void refreshJobs();
 });
 
+onShow(() => {
+  if (hasLoaded.value) {
+    void refreshJobs();
+  }
+});
+
 async function refreshJobs() {
   showLoading();
   try {
     homeData.value = await loadJobHomeData();
+    hasLoaded.value = true;
     setRuntimeState('ready');
   } catch {
     setRuntimeState('error');
@@ -34,10 +42,6 @@ async function refreshJobs() {
 
 function openJob(jobId: string) {
   uni.navigateTo({ url: `/pages/jobs/detail?id=${jobId}` });
-}
-
-function openJobExpectations() {
-  runMockNavigation({ type: 'jobExpectations' });
 }
 
 function handleRuntimeAction() {
@@ -58,7 +62,6 @@ function handleRuntimeAction() {
       :current-city="homeData.currentCity"
       :selected-filter-count="homeData.selectedFilterCount"
       :selected-quick-filter="homeData.selectedQuickFilter"
-      @open-expectations="openJobExpectations"
       @toast="showMockToast"
     />
 
