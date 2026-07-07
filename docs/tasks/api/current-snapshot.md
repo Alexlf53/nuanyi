@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `fix/api-job-persistence-miniapp-ranking-20260707` |
-| 当前主线 | API job persistence miniapp ranking |
+| 当前有效提交 | `refactor/api-rbac-thin-seam-mainline-ready-20260707` |
+| 当前主线 | API RBAC thin seam mainline ready |
 
 ## 2. 硬规则
 
@@ -79,6 +79,7 @@
 34. `API-JOB-PRISMA-REPOSITORY-SEAM-01` 补职位 Prisma repository seam：新增 `JobPostingPrismaRepository` / `JOB_POSTING_PRISMA_REPOSITORY` 和 `JOB_POSTING_PERSISTENCE_DIAGNOSTIC`，复用 `job-posting.prisma-mapper.ts`，覆盖 async seam `save/update/findById/listByCompany/listPublished/createAuditTask/auditHistory` 等最小入口。`jobs.module.ts` 仍保持 `JOB_POSTING_REPOSITORY` 默认绑定 in-memory `JobPostingRepository`，避免把现有同步 domain/app/controller 半切到 async Prisma；`DATABASE_URL` + delegate 完整时只暴露可替换 Prisma seam，diagnostic 显示 `runtimeProvider=memory`、`prismaSeamProvider=prisma`、`productionReady=false`。无 `DATABASE_URL` 或 forced memory 时继续无 Prisma seam。该刀不改 Prisma schema/migration、不新增状态/DTO/权限码/审计字段，不代表真实 Postgres replay、事务化职位 UOW、production audit history 或生产持久化完成；后续要单独推进 async UOW cutover，并继续保持 `approved/published` 公开可见口径。
 35. `API-JOB-PRISMA-PERSISTENCE-DIAGNOSTIC-HEALTH-01` 把职位持久化 readiness 暴露进 `/api/v1/health` diagnostics，新增 key `jobPosting.persistence`。无 `DATABASE_URL` 时预期 `status=degraded`、`runtimeProvider=memory`、`prismaSeamProvider=none`、`productionReady=false`、`reason='DATABASE_URL is not configured'`；有 Prisma seam evidence 时也只能显示 `prismaSeamProvider=prisma` 与 `productionReady=false`，不代表真实 Postgres replay 或职位事务化写入完成。diagnostic 只输出 mode/boolean/provider/reason，不输出 DB URL、权限码、route key、session raw 或 backend 细节。本刀只是验收前置自检/可复现 smoke 证据，最终结果仍待用户亲自确认；handoff 已附用户检查清单：curl `/api/v1/health`，查 `diagnostics.find(x => x.key === 'jobPosting.persistence')`，失败时检查 API 是否重启到当前 commit。
 36. `API-JOB-PERSISTENCE-MINIAPP-RANKING-01` 修复“企业端上架职位后 API 重启职位丢失”的 dev/runtime 根因，并补小程序公开列表稳定排序契约。`JobPostingRepository` 支持可选 JSON snapshot 文件；默认 Nest runtime 在无 DB 时用 `devFile`，显式 `NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER=memory` 才回纯内存；`NUNYI_API_JOB_POSTING_STORE_FILE` 可覆盖本地文件路径。health `jobPosting.persistence` 新增 `devFilePersistenceEnabled`，默认无 DB 应显示 `runtimeProvider=devFile`、`productionReady=false`。本包不改 shared-kernel、不改 Prisma schema/migration、不改前端页面、不声明用户验收或生产持久化完成；生产缺口仍包括真实 Postgres replay、职位写事务 UOW、production audit-log、真实 session/RBAC/data scope。
+37. `API-RBAC-THIN-SEAM-MAINLINE-READY-02` 补最薄 Nest route permission decorator/guard seam：`@RequireRoutePermission(routeKey)` 只写 metadata，`RoutePermissionGuard` 只读取 metadata + `request.requestContext` 并委托 `AuthorizationPolicyService.assertRoutePermission()`。缺 context 返回结构化 401 `AUTH_REQUEST_CONTEXT_REQUIRED` / `登录状态已失效`；权限不足仍是既有 `AUTH_PERMISSION_DENIED` 403，错误不泄露权限码、角色、session raw、routeKey 或 policy source。本包只注册/导出 guard seam，不全局注册、不套 controller、不改 route registry、不提升 `runtimeEnforced`、不改 `productionReady`、不引 CASL/Casbin。下一步是 route-by-route 接入，并配套真实 session/permission backend/data scope contract。
 
 ## 6. 恢复阅读顺序
 

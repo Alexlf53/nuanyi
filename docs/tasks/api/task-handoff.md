@@ -13,9 +13,50 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | API job persistence miniapp ranking |
-| 当前任务 | API-JOB-PERSISTENCE-MINIAPP-RANKING-01 |
-| 任务状态 | 已完成职位 dev/file 持久化与小程序公开职位排序契约的验收前置自检；用户确认与生产 DB/事务/审计仍待后续 |
+| 当前主线 | API RBAC thin seam mainline ready |
+| 当前任务 | API-RBAC-THIN-SEAM-MAINLINE-READY-02 |
+| 任务状态 | 已完成最薄 route permission decorator/guard seam；未全局注册、未套 controller、未提升 runtimeEnforced/productionReady |
+
+## 本轮交接：RBAC thin seam mainline ready 02（2026-07-07）
+
+### 公共底座判断
+
+本包命中公共底座 RBAC/权限组织边界，但不新增权限码、角色码、数据范围、DTO、Prisma schema/migration 或外部依赖。只在 API foundation auth 层补 NestJS 风格最薄 decorator/guard seam，继续复用 shared-kernel `PlatformPermissionCode/EnterprisePermissionCode`、现有 `route-permission-registry` 和 `AuthorizationPolicyService`。未引入 CASL/Casbin，未复制外部业务代码。
+
+### 完成情况
+
+- 新增 `apps/api/src/modules/foundation/auth/route-permission.decorator.ts`
+  - `@RequireRoutePermission(routeKey)` 只写 route key metadata。
+  - metadata key 为 `REQUIRE_ROUTE_PERMISSION_METADATA_KEY`，route key 类型来自既有 `RbacP0RouteKey`。
+- 新增 `apps/api/src/modules/foundation/auth/route-permission.guard.ts`
+  - `RoutePermissionGuard` 使用 Nest `Reflector` 读取 handler/class metadata。
+  - 无 metadata 时放行，作为可接入 seam。
+  - 有 metadata 时只读取 `request.requestContext`，委托 `AuthorizationPolicyService.assertRoutePermission(requestContext, routeKey)`。
+  - 缺 `requestContext` 返回结构化 401：`AUTH_REQUEST_CONTEXT_REQUIRED` / `登录状态已失效`。
+  - 不包含 raw permission 判断、role map、session raw、policy source、route registry 复制逻辑。
+- `apps/api/src/modules/foundation/auth/auth.module.ts`
+  - 注册并导出 `RoutePermissionGuard`，但不全局注册、不批量接 controller。
+- `apps/api/test/rbac-session-seam-contract.test.ts`
+  - 补 decorator/guard contract：metadata 写入、guard 委托 policy、无 metadata 放行、缺 context 401、权限不足 403 且不泄露权限码/角色/session/routeKey。
+  - 补 source guard：guard 必须保持 thin seam，不含 `PermissionCode/RoleCode` raw 判断，不含 CASL/Casbin，不直接 new 401/403。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+### 风险与服务状态
+
+- 风险：这是 thin seam，不是 RBAC production ready；真实 permission backend/config source、真实 SSO/session、完整 data scope、audit-log production writer、Postgres replay 仍未完成。
+- 风险：本包未把 guard 套到任何 controller，现有 route 行为和 `runtimeEnforced` 数量不变；下一步需要 route-by-route 接入，并配套 requestContext 注入/真实 session/数据范围 contract。
+- 服务状态：本包新增 auth provider/export，但未全局注册 guard、未改 controller/runtime route 行为；合入主仓后无需因用户验收路径强制重启。若后续接入 controller，则需重启 API 3001 并跑目标 route smoke。
+- git：分支 `refactor/api-rbac-thin-seam-mainline-ready-20260707`，验证通过后 commit、clean、不 push。
 
 ## 本轮交接：job persistence miniapp ranking 01（2026-07-07）
 

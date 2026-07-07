@@ -3,6 +3,7 @@ import { AdminSessionService } from './admin-session.service';
 import { AuthorizationPolicyService } from './authorization-policy';
 import { EnterpriseSessionService } from './enterprise-session.service';
 import { MiniappSessionService } from './miniapp-session.service';
+import { RoutePermissionGuard } from './route-permission.guard';
 import {
   DATA_SCOPE_RUNTIME_EVIDENCE,
   DATA_SCOPE_RUNTIME_EVIDENCE_DIAGNOSTIC,
@@ -55,6 +56,7 @@ import {
     AuthorizationPolicyService,
     EnterpriseSessionService,
     MiniappSessionService,
+    RoutePermissionGuard,
   ],
   exports: [
     SESSION_SOURCE_DIAGNOSTIC,
@@ -66,6 +68,7 @@ import {
     AuthorizationPolicyService,
     EnterpriseSessionService,
     MiniappSessionService,
+    RoutePermissionGuard,
   ],
 })
 export class AuthModule {}
