@@ -80,6 +80,26 @@
 2. 合并门禁专项接手前，主仓 `main` 已相对 `origin/main` 预先 `ahead 59`；本轮受控合入后三条 merge 只是把本地超前量进一步扩大。
 3. 因此当前不能满足“只 push 本会话按门禁合入并验证通过的本地 main 增量”这一边界；若要 push，必须先由用户确认如何处理本地主仓既有未推送历史。
 
+2026-07-07 企业端 `/jobs` action view model 受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小蒋 | `ENTERPRISE-JOB-MANAGEMENT-RBAC-ACTION-VIEWMODEL-02` | 已合入 `fd33045`：`/jobs` 创建/编辑/提审/上架/下架/删除的 `enabled/disabledReason` 统一走 `resolveEnterpriseJobActionPermission` / `resolveJobActionViewModel`，页面按钮不再散落 raw 状态判断；不改 API/shared-kernel/平台端/小程序。 |
+
+本批合后验证：
+
+1. 候选分支 `git diff --check main...HEAD` 通过；merge-base 仍停在旧主线 `496642a`，说明是从较早 `main` 拉出的单枝收口，但本次主仓 merge 无冲突。
+2. 企业端 fresh verify：`node ./scripts/verify-company-job-publish-final.mjs`、`node ./scripts/verify-disability-rbac-readiness-cr.mjs` 均通过。
+3. 企业端 fresh 三件套：`pnpm --filter @nuanyi/enterprise-web typecheck`、`lint`、`build` 均通过。
+4. 服务复核：原 handoff 中 `PID 46236` / `3316` 事实已过期，本轮重新从候选 worktree 启动 `http://127.0.0.1:3316/jobs` 并复核 HTTP 200，cwd 为 `/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
+5. 主仓最终 `git diff --check` 通过。
+
+本批风险口径：
+
+1. 这是企业端 `/jobs` 按钮安全消费收口，不代表 RBAC production ready。
+2. 真实 permission source、完整 data scope/action scope、audit-log、公开职位 list/detail 和小程序最终展示仍依赖 API / 小程序后续收口。
+3. push 门禁仍未解除：主仓当前相对 `origin/main` 存在大量既有未推送历史，本轮不能安全声称“只 push 本次企业端 merge 增量”。
+
 2026-07-06 20:10 CST 最新合入：
 
 | 负责人 | 已合入任务 | 验收点 |
