@@ -1,0 +1,85 @@
+import {
+  assertContains,
+  assertForbiddenPatterns,
+  assertNotContains,
+  readSource,
+} from '../shared/typecheck-source-assertions';
+
+const jobAuditPageSource = readSource('../audit/job-audit-page.tsx');
+const jobAuditTableSource = readSource('../audit/job-audit-table.tsx');
+const jobAuditLogDrawerSource = readSource('../audit/job-audit-log-drawer.tsx');
+const jobAuditApiSource = readSource('../audit/job-audit-api.ts');
+
+const guardedPageSources = [
+  ['job audit page', jobAuditPageSource],
+  ['job audit table', jobAuditTableSource],
+  ['job audit log drawer', jobAuditLogDrawerSource],
+] as const;
+
+const rawPermissionForbiddenPatterns = [
+  /diagnostics/u,
+  /runtimeEnforced/u,
+  /productionReady/u,
+  /statusCode/u,
+  /permissionCode/u,
+  /PermissionCode/u,
+  /policySource/u,
+  /session\.permissions/u,
+  /permissions\.includes/u,
+  /session\.roles/u,
+  /internalRoleMap/u,
+  /messageApi\.error\(error/u,
+  /messageApi\.error\(String\(/u,
+  /messageApi\.error\(error\?\.message/u,
+  /messageApi\.error\(raw/u,
+] as const;
+
+guardedPageSources.forEach(([label, source]) => {
+  assertForbiddenPatterns(label, source, rawPermissionForbiddenPatterns);
+});
+
+[
+  ['job audit page', jobAuditPageSource, 'getReviewErrorMessage(error)'],
+  ['job audit page', jobAuditPageSource, 'getListErrorMessage(error)'],
+  ['job audit page', jobAuditPageSource, 'messageApi.success(`${job.jobTitle} 已通过`)'],
+  ['job audit page', jobAuditPageSource, 'messageApi.warning(`${rejectingJob.jobTitle} 已驳回`)'],
+  ['job audit page', jobAuditPageSource, 'await refreshRows()'],
+  ['job audit page', jobAuditPageSource, 'jobAuditApi.logDetail'],
+  ['job audit table', jobAuditTableSource, 'canApproveJob(record.auditStatus)'],
+  ['job audit table', jobAuditTableSource, 'canRejectJob(record.auditStatus)'],
+  ['job audit table', jobAuditTableSource, '<AdminTableActionRow>'],
+  ['job audit table', jobAuditTableSource, '<AdminTableActionButton'],
+  ['job audit log drawer', jobAuditLogDrawerSource, 'ReviewLogDrawer'],
+  ['job audit api', jobAuditApiSource, 'mapJobPostingAuditTaskForDisplay('],
+  ['job audit api', jobAuditApiSource, 'mapJobPostingAuditDetailForDisplay('],
+  ['job audit api', jobAuditApiSource, 'mapJobPostingAuditLogForDisplay('],
+  ['job audit api', jobAuditApiSource, 'canUseAuditReviewPermission(session)'],
+].forEach(([label, source, requiredToken]) => {
+  assertContains(label, source, requiredToken);
+});
+
+[
+  'actionExecuted',
+  'safeMessage',
+  'disabledReason',
+  'refreshNeeded',
+].forEach((futureSafeField) => {
+  assertNotContains(
+    'job audit page keeps future action-result seam outside page TSX for now',
+    jobAuditPageSource,
+    futureSafeField,
+  );
+});
+
+[
+  'pending_audit',
+  'audit_rejected',
+  'published',
+  'offline',
+].forEach((rawStatusToken) => {
+  assertNotContains(
+    'job audit page must not infer approve/reject/listing success from raw backend status strings',
+    jobAuditPageSource,
+    rawStatusToken,
+  );
+});
