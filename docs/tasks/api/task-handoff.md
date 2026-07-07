@@ -13,9 +13,71 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | demo data reset runbook |
-| 当前任务 | API-DEMO-DATA-RESET-RUNBOOK-01 |
-| 任务状态 | 已补本地 dev-file 演示数据 reset/snapshot runbook 与 contract；使用 store 文件切换替代删除重置 |
+| 当前主线 | demo seed disable toggle |
+| 当前任务 | API-DEMO-DISABLE-DEFAULT-SEED-TOGGLE-01 |
+| 任务状态 | 已补本地/dev 演示空数据开关：`NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1` 可关闭默认企业/职位 seed 与残疾证内存 demo seed；默认行为不变，待老梁 CR/合入 |
+
+## 本轮交接：demo disable default seed toggle 01（2026-07-07）
+
+### 公共底座判断
+
+本包命中演示数据准备和本地 dev seed 启动边界，但没有新增或修改共享状态、权限码、DTO、Prisma schema/migration、审核流程或生产数据清理能力。用户目标是演示“企业提交认证 -> 平台审核 -> 企业发布职位 -> 平台审核 -> 小程序看到职位 -> 小程序提交残疾人认证”时从空数据开始；现有 runbook 只能切换职位 store，仍会自动种 `company-1 / 产品经理` 和残疾证内存 demo seed。因此本包只补一个显式 dev 环境变量开关，不删除任何文件，不做数据库 truncate，不改变默认 seed 行为。
+
+### 完成情况
+
+- `apps/api/src/modules/dev/default-dev-acceptance-seed.ts`
+  - 新增 `shouldSeedDefaultDevAcceptanceData(env)`。
+  - 默认不设置环境变量时仍执行企业/职位默认 seed。
+  - 启动时显式设置 `NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1` 时跳过企业/职位默认 seed。
+- `apps/api/src/modules/domain/disability-certification/disability-certification.repository.ts`
+  - 新增 `DisabilityCertificationRepositoryOptions` 和 `shouldSeedDisabilityCertificationMemoryDemoRecords(env)`。
+  - 默认仍种残疾证内存 demo 记录，保持既有 contract 不变。
+  - 显式设置 `NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1` 或构造 `{ seedDemoRecords: false }` 时不种残疾证 demo 记录。
+- `apps/api/test/default-dev-acceptance-seed.test.ts`
+  - 锁住默认 seed 行为不变。
+  - 锁住 `NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1` 会关闭默认 seed。
+- `apps/api/test/disability-certification-audit-contract.test.ts`
+  - 锁住残疾证 repository 可创建无 seed 空仓库。
+  - 锁住同一个 env 开关关闭残疾证内存 demo seed。
+
+### 演示前推荐启动方式
+
+```bash
+PORT=3001 \
+NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1 \
+NUNYI_API_JOB_POSTING_STORE_FILE="$PWD/tmp/job-demo-snapshots/job-demo-fresh-$(date +%Y%m%d-%H%M%S).json" \
+pnpm --filter @nuanyi/api start:dev
+```
+
+启动后预期：
+
+1. 企业认证审核列表为空。
+2. 职位审核列表为空。
+3. 小程序职位列表为空，直到企业端真实创建/平台审核通过。
+4. 残疾证审核列表为空，直到小程序真实提交。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/default-dev-acceptance-seed.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-audit-contract.test.ts`
+
+待老梁合入前继续复跑：
+
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+### 风险与服务状态
+
+- 风险：这是本地/dev 演示空数据开关，不是生产清库能力。
+- 风险：默认不设置开关时仍会自动生成 demo seed，避免破坏既有 smoke 和测试预期。
+- 风险：本包不删除旧职位 store 或 snapshot；清理仍通过切换新的 `NUNYI_API_JOB_POSTING_STORE_FILE` 实现。
+- 服务状态：本包改 API runtime seed 行为；合入主仓后必须用 `NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1` 重启 API 3001，并检查 `/api/v1/health` 与四条演示列表。
+- git：分支 `fix/api-demo-disable-seed-toggle-20260707`，完成后应 commit、clean、不 push。
 
 ## 本轮交接：demo data reset runbook 01（2026-07-07）
 

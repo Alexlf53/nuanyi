@@ -9,6 +9,7 @@ const DEFAULT_COMPANY_ID = 'company-1';
 const DEFAULT_ACCOUNT_ID = 'account-admin';
 const DEFAULT_COMPANY_NAME = '暖益科技有限公司';
 const DEFAULT_JOB_TITLE = '产品经理';
+const DISABLE_DEFAULT_DEV_SEED_FLAG = 'NUNYI_API_DISABLE_DEFAULT_DEV_SEED';
 
 export interface DefaultDevAcceptanceSeedDependencies {
   companyOnboarding: CompanyOnboardingDomainService;
@@ -97,6 +98,10 @@ export function seedDefaultDevAcceptanceData({
   }
 }
 
+export function shouldSeedDefaultDevAcceptanceData(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env[DISABLE_DEFAULT_DEV_SEED_FLAG] !== '1';
+}
+
 @Injectable()
 export class DefaultDevAcceptanceSeedService implements OnApplicationBootstrap {
   constructor(
@@ -110,6 +115,10 @@ export class DefaultDevAcceptanceSeedService implements OnApplicationBootstrap {
 
   onApplicationBootstrap(): void {
     if (this.configService.databaseUrl) {
+      return;
+    }
+
+    if (!shouldSeedDefaultDevAcceptanceData()) {
       return;
     }
 

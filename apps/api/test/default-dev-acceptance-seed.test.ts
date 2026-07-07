@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 
 import { JobStatus } from '@nuanyi/shared-kernel';
-import { seedDefaultDevAcceptanceData } from '../src/modules/dev/default-dev-acceptance-seed';
+import {
+  seedDefaultDevAcceptanceData,
+  shouldSeedDefaultDevAcceptanceData,
+} from '../src/modules/dev/default-dev-acceptance-seed';
 import { CompanyOnboardingDomainService } from '../src/modules/domain/company-onboarding/company-onboarding.domain-service';
 import { CompanyOnboardingRepository } from '../src/modules/domain/company-onboarding/company-onboarding.repository';
 import { JobPostingDomainService } from '../src/modules/domain/jobs/job-posting.domain-service';
@@ -31,6 +34,9 @@ seedDefaultDevAcceptanceData({ companyOnboarding, jobs });
 assert.equal(jobs.listByCompany('company-1').length, 1);
 assert.equal(companyOnboarding.list().length, 1);
 
+assert.equal(shouldSeedDefaultDevAcceptanceData({}), true);
+assert.equal(shouldSeedDefaultDevAcceptanceData({ NUNYI_API_DISABLE_DEFAULT_DEV_SEED: '1' }), false);
+
 const seedServiceSource = readWorkspaceFile('apps/api/src/modules/dev/default-dev-acceptance-seed.ts');
 const appModuleSource = readWorkspaceFile('apps/api/src/app.module.ts');
 
@@ -49,6 +55,11 @@ assert.equal(
   appModuleSource.includes('CompanyOnboardingDomainModule') && appModuleSource.includes('JobsDomainModule'),
   true,
   'AppModule must directly import seed service domain dependencies for Nest bootstrap',
+);
+assert.equal(
+  seedServiceSource.includes('NUNYI_API_DISABLE_DEFAULT_DEV_SEED'),
+  true,
+  'Default dev acceptance seed must support an explicit demo reset opt-out flag',
 );
 
 console.log('default dev acceptance seed contract passed');
