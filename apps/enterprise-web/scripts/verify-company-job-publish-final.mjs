@@ -182,9 +182,26 @@ for (const requiredToken of [
   "publishStatus: 'not_published',",
   "if (mockJobs[jobIndex].auditStatus !== 'approved') {",
   "publishStatus: 'published',",
+  'const message = getNormalizedFallbackErrorMessage(error);',
+  "message.includes('fetch failed')",
+  "message.includes('failed to fetch')",
+  "message.includes('econnrefused')",
+  "message.includes('invalid url')",
 ]) {
   if (!source.jobsAdapter.includes(requiredToken)) {
     violations.push(`job-management-adapter.ts must keep mock publish visibility boundary "${requiredToken}".`);
+  }
+}
+
+for (const forbiddenToken of [
+  "message.includes('/api/v1/enterprise/jobs')",
+  "message.includes('unauthorized')",
+  "message.includes('forbidden')",
+  "message.includes('status 4')",
+  "message.includes('status 5')",
+]) {
+  if (source.jobsAdapter.includes(forbiddenToken)) {
+    violations.push(`job-management-adapter.ts must not fallback to mock jobs for real API errors via "${forbiddenToken}".`);
   }
 }
 
