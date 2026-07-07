@@ -83,66 +83,53 @@ export function getInterviewActionDescriptors(status: InterviewStatus): Intervie
   switch (status) {
     case InterviewStatus.PendingConfirmation:
       return [
-        {
+        buildDisabledInterviewAction({
           key: 'wait_confirmation',
           label: '等待确认',
-          disabled: true,
           disabledReason: '等待求职者确认',
-        },
-        {
+        }),
+        buildEnabledInterviewAction({
           key: 'cancel_invitation',
           label: '取消邀约',
-          disabled: false,
-          disabledReason: '',
-        },
+        }),
       ];
     case InterviewStatus.Accepted:
       return [
-        {
+        buildEnabledInterviewAction({
           key: 'mark_pending_interview',
           label: '转待面试',
-          disabled: false,
-          disabledReason: '',
           type: 'primary',
-        },
+        }),
       ];
     case InterviewStatus.PendingInterview:
       return [
-        {
+        buildEnabledInterviewAction({
           key: 'mark_completed',
           label: '标记已完成',
-          disabled: false,
-          disabledReason: '',
           type: 'primary',
-        },
+        }),
       ];
     case InterviewStatus.Completed:
       return [
-        {
+        buildEnabledInterviewAction({
           key: 'mark_passed',
           label: '面试通过',
-          disabled: false,
-          disabledReason: '',
           type: 'primary',
-        },
-        {
+        }),
+        buildEnabledInterviewAction({
           key: 'mark_not_passed',
           label: '暂未通过',
-          disabled: false,
-          disabledReason: '',
           danger: true,
-        },
+        }),
       ];
     default:
       if (isReinvitableInterviewStatus(status)) {
         return [
-          {
+          buildEnabledInterviewAction({
             key: 'reinvite',
             label: '再次邀约',
-            disabled: false,
-            disabledReason: '',
             type: 'primary',
-          },
+          }),
         ];
       }
 
@@ -189,6 +176,25 @@ export function isReinvitableInterviewStatus(status: InterviewStatus): boolean {
 
 export function isExecutableInterviewActionKey(actionKey: InterviewActionKey): actionKey is ExecutableInterviewActionKey {
   return actionKey !== 'wait_confirmation';
+}
+
+function buildEnabledInterviewAction(
+  action: Omit<InterviewActionDescriptor, 'disabled' | 'disabledReason'>,
+): InterviewActionDescriptor {
+  return {
+    ...action,
+    disabled: false,
+    disabledReason: '',
+  };
+}
+
+function buildDisabledInterviewAction(
+  action: Omit<InterviewActionDescriptor, 'disabled'>,
+): InterviewActionDescriptor {
+  return {
+    ...action,
+    disabled: true,
+  };
 }
 
 function toAntdTagColor(tone: StatusTone): string {

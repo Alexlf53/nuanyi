@@ -1,6 +1,6 @@
 # 企业端开发交接
 
-更新日期：2026-07-06
+更新日期：2026-07-07
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小蒋声明任务完成。企业端最终完成状态仍以小蒋更新本文件后的 handoff 为准。
 
@@ -13,9 +13,56 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端面试运营字段 seam pack |
-| 当前任务 | `ENTERPRISE-INTERVIEW-OPERATIONS-SEAM-PACK-02` |
-| 任务状态 | 已完成；当前分支补 `/interviews` 列表运营字段 view model、面试动作安全结果扩展 guard，并更新 handoff/current-snapshot，不改 API/shared-kernel 契约，等待老梁验收 |
+| 当前主线 | 企业端 interview mock shell slim pack |
+| 当前任务 | `ENTERPRISE-INTERVIEW-MOCK-SHELL-SLIM-01` |
+| 任务状态 | 已完成；当前分支压缩 `/interviews` mock shell，并收紧 policy/action/adapter 重复传递层，更新 handoff/current-snapshot，等待老梁验收 |
+
+## 2026-07-07 企业端 interview mock shell slim pack
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 独立分支 `refactor/enterprise-interview-mock-shell-slim-20260707` 已完成 `ENTERPRISE-INTERVIEW-MOCK-SHELL-SLIM-01`。本轮只改企业端 `/interviews` 相关 mock/policy/action/adapter、相关 verify 与企业端 docs，不改 `/jobs`、`/applications`、`/settings` 主链路，不改 API/shared-kernel/平台端/小程序，不 push。
+
+公共底座判断：
+
+1. 本轮未新增共享状态、权限码、DTO 或跨端字段语义，只收缩企业端面试页面本地 shell/mock 与薄包装层。
+2. 面试状态、真实动作写事务、RBAC/data scope、审计证据仍以 shared-kernel/API 契约为准；本轮不把 mock 扩成端内状态机。
+3. 真实 API 稳定后，mock 退出点继续限制在 `interview-mapper.ts` 的字段缺口 fallback；页面不得散落 mock 或直连 API。
+
+任务 1：压缩企业面试 mock：
+
+1. `interview-mock.ts` 从 9 条压到 3 条代表性 fixtures，只保留待确认、已完成、暂未通过三类展示壳。
+2. mock 仍足够覆盖列表、详情、时间线、今日日程与再次邀约提示，但不再模拟完整业务历史或全量状态面。
+3. `interviewRecentTimelineItems` 改为从保留 fixtures 的最近状态历史派生最近 3 条动态，避免再维护第二套独立 mock 时间线。
+4. 文件头补了退出点注释：真实 API 稳定 owner/round/location/latest-note 后，删除 shell preview mock，仅保留 mapper 内字段缺口 fallback。
+
+任务 2：收缩 policy/action/facade 重复传递层：
+
+1. `interview-policy.ts` 用 `buildEnabledInterviewAction(...)` / `buildDisabledInterviewAction(...)` 收敛重复的 `disabled/disabledReason` 样板，保留原有动作 key、文案、danger/type 和用户可见结果。
+2. `interview-actions.ts` 保留既有 env gate、prepare-only/runtime-unavailable、安全错误和 CR 守卫 token，不再保留无意义的 switch/default 空分支；`resolveInterviewActionResult(...)` 继续保持原兼容形态以满足现有总装守卫。
+3. `interview-management-adapter.ts` 去掉空的 `interview-actions` 导入，保留页面只经 adapter re-export 消费 action helper/policy/mock seam 的边界。
+4. 未继续强合 `interview-mapper.ts` 与 `interview-policy.ts` 的字段缺口 policy 读取，因为当前 verify 明确要求 mapper 内继续保留 `findMockInterviewDetail(...)` fallback 和集中 policy 入口。
+
+任务 3：验证与 handoff：
+
+1. `node ./scripts/verify-interview-status-align.mjs`：通过。
+2. `node ./scripts/verify-interview-components.mjs`：通过。
+3. `node ./scripts/verify-interview-detail-sections.mjs`：通过。
+4. `node ./scripts/verify-interview-agenda-state-shell.mjs`：通过。
+5. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+6. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+7. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+8. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/interviews` 运行时代码，按 handoff 协议补做当前 worktree 服务探活。
+2. 当前 worktree enterprise-web 继续运行在 `http://127.0.0.1:3316`；`curl -I http://127.0.0.1:3316/interviews` 返回 HTTP 200。
+3. 本轮未改路由、环境变量、代理配置或构建配置，未额外重启服务；现有服务探活通过。
+
+风险和下一步：
+
+1. `verify-disability-rbac-readiness-cr.mjs` 仍对 `interview-actions.ts` 中若干历史 token 有字面依赖，本轮为了不破坏总装守卫，保留了 `getInterviewReadSource() !== 'api'`、`process.env.NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED !== 'true'`、`previousInterview` 等兼容写法。
+2. `interview-mapper.ts` 仍保留 mock detail fallback 与 field gap policy 入口；若后续继续收缩 facade，需要先同步调整相关 verify，再单独小包推进。
+3. 真实 session/RBAC、完整 data scope、审计证据、改期/结果记录表单仍是 blocker；当前 `/interviews` 仍是页面/adapter/action helper/read-write seam，不代表完整生产闭环。
 
 ## 2026-07-06 企业端面试运营字段 seam pack
 

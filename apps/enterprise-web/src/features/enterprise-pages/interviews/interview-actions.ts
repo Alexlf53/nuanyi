@@ -211,15 +211,6 @@ function resolveInterviewActionResult(
 }
 
 function buildInterviewActionRequestBody(actionKey: ExecutableInterviewActionKey): InterviewActionRequestDto {
-  switch (actionKey) {
-    case 'cancel_invitation':
-    case 'mark_pending_interview':
-    case 'mark_completed':
-    case 'mark_passed':
-    case 'mark_not_passed':
-    case 'reinvite':
-      return {};
-    default:
-      return {};
-  }
+  void actionKey;
+  return {};
 }
