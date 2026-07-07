@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { TabsProps } from 'antd';
+import { Tabs } from 'antd';
 
 export type AdminTabItem<TKey extends string = string> = {
   key: TKey;
@@ -49,6 +50,28 @@ export function buildCountedAdminTabItems<TKey extends string>(
   counts: AdminTabCountMap<TKey>,
 ): NonNullable<TabsProps['items']> {
   return buildAdminTabItems(withAdminTabCounts(items, counts));
+}
+
+type AdminCountedTabsProps<TKey extends string> = {
+  activeKey: TKey;
+  items: Array<Omit<AdminTabItem<TKey>, 'count'>>;
+  counts: AdminTabCountMap<TKey>;
+  onChange: (key: TKey) => void;
+};
+
+export function AdminCountedTabs<TKey extends string>({
+  activeKey,
+  items,
+  counts,
+  onChange,
+}: AdminCountedTabsProps<TKey>) {
+  return (
+    <Tabs
+      activeKey={activeKey}
+      items={buildCountedAdminTabItems(items, counts)}
+      onChange={(key) => onChange(key as TKey)}
+    />
+  );
 }
 
 type AdminStatusTabsProps<TKey extends string> = {

@@ -1,12 +1,12 @@
 'use client';
 
-import { Button, Card, Drawer, Empty, Form, Input, Modal, Space, Spin, Tabs, Typography, message } from 'antd';
+import { Button, Card, Drawer, Empty, Form, Input, Modal, Space, Spin, Typography, message } from 'antd';
 import { AuditStatus } from '@nuanyi/shared-kernel';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { AuditReviewFooter } from '../shared/audit-review-footer';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
-import { buildCountedAdminTabItems, type AdminTabCountMap } from '../shared/admin-tabs';
+import { AdminCountedTabs, type AdminTabCountMap } from '../shared/admin-tabs';
 import { SearchCard } from '../shared/filter-card';
 import {
   ReviewDetailSections,
@@ -411,9 +411,10 @@ export function JobAuditPage() {
       </SearchCard>
       <Card className="admin-page-fill">
         <div className="admin-list-toolbar">
-          <Tabs
+          <AdminCountedTabs
             activeKey={activeTabKey}
-            items={buildCountedAdminTabItems(jobAuditTabs, tabCounts)}
+            counts={tabCounts}
+            items={jobAuditTabs}
             onChange={handleTabChange}
           />
         </div>

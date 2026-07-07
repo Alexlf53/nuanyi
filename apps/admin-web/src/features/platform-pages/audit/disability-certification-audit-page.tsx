@@ -1,12 +1,12 @@
 'use client';
 
-import { Button, Card, Drawer, Empty, Form, Input, Select, Space, Table, Tabs, Typography, message } from 'antd';
+import { Button, Card, Drawer, Empty, Form, Input, Select, Space, Table, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
 import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { AuditReviewFooter } from '../shared/audit-review-footer';
-import { buildCountedAdminTabItems, type AdminTabCountMap } from '../shared/admin-tabs';
+import { AdminCountedTabs, type AdminTabCountMap } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
 import { SearchCard } from '../shared/filter-card';
 import { ReviewDetailSections } from '../shared/review-detail-display';
@@ -291,9 +291,10 @@ export function DisabilityCertificationAuditPage() {
       </SearchCard>
       <Card className="admin-page-fill">
         <div className="admin-list-toolbar">
-          <Tabs
+          <AdminCountedTabs
             activeKey={activeTabKey}
-            items={buildCountedAdminTabItems(disabilityCertificationAuditTabs, tabCounts)}
+            counts={tabCounts}
+            items={disabilityCertificationAuditTabs}
             onChange={handleTabChange}
           />
         </div>

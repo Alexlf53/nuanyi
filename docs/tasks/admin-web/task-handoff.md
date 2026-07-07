@@ -11,12 +11,88 @@
 | 项目 | 状态 |
 | --- | --- |
 | 负责人 | 小毛 |
-| 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
+| 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin interview shell slim |
-| 当前任务 | ADMIN-INTERVIEW-SHELL-SLIM-01 |
-| 任务状态 | ADMIN-INTERVIEW-SHELL-SLIM-01 已完成；本轮改动已提交 `de00abc`，验证与服务探活完成，worktree clean |
-| 当前风险 | `/interviews` 仍仅为面试模块页面壳、adapter seam、筛选/详情安全摘要与 guard；不接真实面试 API、不新增状态/权限/DTO、不伪造生产面试闭环；正式 RBAC/dataScope/foundation audit-log 尚未接完 |
+| 当前主线 | audit center shell slim |
+| 当前任务 | COMPONENTIZATION-AUDIT-CENTER-SHELL-SLIM-01 |
+| 任务状态 | COMPONENTIZATION-AUDIT-CENTER-SHELL-SLIM-01 已完成收口；共享审核 counted tabs 壳、guard、handoff/current-snapshot 已更新，验证与审核页探活完成，待提交后 worktree 应保持 clean |
+| 当前风险 | 本轮只做审核中心最薄壳切片：职位审核/残疾证审核状态 tabs 改走共享 `AdminCountedTabs`；不改审核 API、DTO、权限、动作成功语义，不把三审核页误写成生产闭环或统一契约 |
+
+## COMPONENTIZATION-AUDIT-CENTER-SHELL-SLIM-01
+
+任务：平台端审核中心通用壳第一刀。本轮只改 `apps/admin-web` 审核中心 tabs 壳、相关 typecheck guard 与平台端 handoff/current-snapshot；不改 API/shared-kernel/企业端/小程序，不接新后端，不伪造审核生产闭环。
+
+本轮切片：
+
+1. 状态 tabs 共用壳
+   - 在 `shared/admin-tabs.tsx` 新增 `AdminCountedTabs`，把 `Tabs + buildCountedAdminTabItems(...)` 的最薄组合收口成共享壳。
+   - 保留 `AdminStatusTabs` 继续服务企业入驻审核，不强行统一到按钮式 tabs。
+   - 不改审核 DTO、接口路径、tab 枚举或业务字段差异。
+2. 审核页最小接入
+   - `job-audit-page.tsx` 与 `disability-certification-audit-page.tsx` 改为消费 `AdminCountedTabs`。
+   - 仅替换重复 tabs JSX，不碰通过/驳回、详情 Drawer、日志、错误提示、空态与刷新链路。
+3. guard 与 truth
+   - 更新 `admin-tabs.typecheck.ts`、`admin-acceptance-guard.typecheck.ts`、`admin-global-ui.typecheck.ts`、`disability-certification-audit.typecheck.ts`。
+   - 继续锁住“页面不散落重复 counted tabs 组合、不直读 raw backend/RBAC/diagnostics、不伪造动作成功”的边界。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-tabs.tsx`
+   - 新增共享 `AdminCountedTabs` 壳，集中受理 `activeKey/items/counts/onChange`。
+2. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - 以 `AdminCountedTabs` 替换内联 `Tabs + buildCountedAdminTabItems(...)`。
+3. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-page.tsx`
+   - 以 `AdminCountedTabs` 替换内联 `Tabs + buildCountedAdminTabItems(...)`。
+4. `apps/admin-web/src/features/platform-pages/shared/admin-tabs.typecheck.ts`
+   - 补充共享 tabs 壳存在性与审核/线索页 tabs 入口断言。
+5. `apps/admin-web/src/features/platform-pages/shared/admin-acceptance-guard.typecheck.ts`
+   - 允许审核/线索页通过 `AdminCountedTabs` 或原 counted helper 满足 guard。
+6. `apps/admin-web/src/features/platform-pages/shared/admin-global-ui.typecheck.ts`
+   - 更新过滤区必须位于 tabs 之上的共享壳断言，兼容 `AdminCountedTabs`。
+7. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit.typecheck.ts`
+   - 将残疾证审核 tabs guard 收紧到共享 `AdminCountedTabs` 入口。
+8. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部摘要切换到本轮审核中心 tabs 壳瘦身事实。
+9. `docs/tasks/admin-web/task-handoff.md`
+   - 记录本轮切片、验证、服务状态与风险。
+
+行为保持点：
+
+1. 不改审核 API、shared-kernel 状态、权限码、DTO 或跨端契约。
+2. 不改企业入驻审核既有 `AdminStatusTabs` 批量通过壳。
+3. 不改职位审核、残疾证审核的通过/驳回、详情、日志、错误文案、刷新链路与运行时行为。
+4. 不把三审核页、settings、risk 写成生产闭环或统一审核契约完成。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改动 `admin-tabs.tsx` 与两个审核页运行时代码；复用当前 worktree admin-web，无需额外重启。
+2. 服务地址：`http://127.0.0.1:3317`。
+3. 服务 PID：`59705`。
+4. 探活结果：`/audit/job-postings` HTTP 200，`/audit/disability-certifications` HTTP 200。
+
+风险/后续：
+
+1. 本轮只是审核中心 tabs 壳切片，不等于详情 Drawer、日志 Drawer、动作区或审核 API 契约完成共用化。
+2. 企业入驻审核仍保留 `AdminStatusTabs + 批量通过` 组合，后续若继续抽壳需单独处理 action slot，不应反推三审核页统一交互。
+3. settings/logs/configs/risk 仍是 readiness/骨架，不代表生产审计、生产配置中心或风控闭环。
+
+Git 状态：当前分支 `refactor/admin-audit-center-shell-slim-20260707` 已完成本轮代码与文档收口；提交前 `git diff --check` 通过。提交后需保持 worktree clean，不 push。
 
 ## ADMIN-INTERVIEW-SHELL-SLIM-01
 

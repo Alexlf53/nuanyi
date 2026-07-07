@@ -336,8 +336,11 @@ if (DISABILITY_CERTIFICATION_AUDIT_SOURCE !== 'api') {
   ['disability certification audit page', disabilityCertificationAuditPageSource, 'disabilityCertificationAuditTabs'],
   ['resume matching lead page', leadsPageSource, 'leadStatusTabItems'],
 ].forEach(([label, source, itemsToken]) => {
-  if (!source.includes(`buildCountedAdminTabItems(${itemsToken}, tabCounts)`)) {
-    throw new Error(`Acceptance guard: ${label} must use counted tab helper.`);
+  const usesSharedCountedTabs = source.includes('<AdminCountedTabs') && source.includes(`items={${itemsToken}}`) && source.includes('counts={tabCounts}');
+  const usesInlineCountedItems = source.includes(`buildCountedAdminTabItems(${itemsToken}, tabCounts)`);
+
+  if (!usesSharedCountedTabs && !usesInlineCountedItems) {
+    throw new Error(`Acceptance guard: ${label} must use AdminCountedTabs or counted tab helper.`);
   }
 });
 

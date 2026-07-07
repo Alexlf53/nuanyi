@@ -9,16 +9,16 @@
 | 项目 | 状态 |
 | --- | --- |
 | 负责人 | 小毛 |
-| 线程 ID | `019f1ce4-b308-79d0-93c1-93fc57844c6b` |
+| 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | admin interview shell slim |
-| 当前任务 | `ADMIN-INTERVIEW-SHELL-SLIM-01` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单仍按既有 runtime 接线运行；`/interviews` 保留页面壳、筛选、详情、安全摘要与未来动作占位，但不接真实面试 API |
-| readiness/guard | 面试状态展示复用 shared-kernel `InterviewStatus` meta；面试动作只预留 `actionExecuted/safeMessage/disabledReason/refreshNeeded/auditEvidenceSummary/canXxx` 安全 view model；fixture、待 API 返回占位词、row mapper 只留在 adapter seam；页面 TSX 不直读 mock/raw backend/RBAC/diagnostics |
+| 当前主线 | audit center shell slim |
+| 当前任务 | `COMPONENTIZATION-AUDIT-CENTER-SHELL-SLIM-01` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单仍按既有 runtime 接线运行；本轮只收薄审核中心状态 tabs 壳，不改审核 API、动作链路或业务字段 |
+| readiness/guard | 审核中心状态 tabs 继续只消费共享 items/counts 输入；职位审核、残疾证审核改走共享 `AdminCountedTabs` 壳，页面不散落重复 `Tabs + buildCountedAdminTabItems(...)` 组合，也不直读 raw backend/RBAC/diagnostics |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
-| 后续债务 | 正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座 |
+| 后续债务 | 审核中心详情 Drawer、日志入口、动作区仍保留各自业务差异；正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座 |
 
-当前验证：`pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build` 与 `git diff --check` 已通过；shell slim 主提交已落在 `de00abc`，当前 worktree clean。当前 worktree admin-web 已启动在 `http://127.0.0.1:3314`，`/interviews` HTTP 200。`docs/lead/code-thickness-prevention.md` 当前仓库未找到，本轮按现有 AGENTS/handoff/public-foundation 规则执行。
+当前验证：`pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build` 已通过；`git diff --check` 已通过。当前 worktree admin-web 复用 `http://127.0.0.1:3317`（PID `59705`），`/audit/job-postings` 与 `/audit/disability-certifications` 均返回 HTTP 200；本轮无需额外重启服务。
 
 ## 2. 硬规则
 

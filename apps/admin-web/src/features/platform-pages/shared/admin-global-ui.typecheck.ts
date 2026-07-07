@@ -235,7 +235,11 @@ if (sources.adminTableActionRow.includes('icon=')) {
 ].forEach((key) => {
   const source = sources[key as keyof typeof sources];
   const filterToken = source.includes('admin-list-filter-row') ? 'admin-list-filter-row' : 'admin-lead-filter-grid';
-  const tabToken = source.includes('<AdminStatusTabs') ? '<AdminStatusTabs' : '<Tabs';
+  const tabToken = source.includes('<AdminStatusTabs')
+    ? '<AdminStatusTabs'
+    : source.includes('<AdminCountedTabs')
+      ? '<AdminCountedTabs'
+      : '<Tabs';
 
   if (!source.includes('SearchCard') || !source.includes(filterToken)) {
     throw new Error(`${key} must render filters through SearchCard and the shared responsive filter row.`);

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  AdminCountedTabs,
   buildAdminTabItems,
   buildCountedAdminTabItems,
   renderAdminTabLabel,
@@ -35,6 +36,10 @@ if (renderedItems.length !== sampleTabs.length) {
 
 if (renderedCountedItems.length !== 2) {
   throw new Error('Admin counted tab helper must map every configured tab item.');
+}
+
+if (typeof AdminCountedTabs !== 'function') {
+  throw new Error('Admin counted tab shell must stay available for shared audit/list tabs.');
 }
 
 if (!countedTabs.every((tab) => typeof tab.count === 'number')) {
@@ -115,8 +120,11 @@ if (!tabUsageSource['src/features/platform-pages/shared/admin-tabs.tsx'].include
   ],
   ['resume matching lead tabs', tabUsageSource['src/features/platform-pages/leads/leads-page.tsx'], 'leadStatusTabItems'],
 ].forEach(([label, source, itemsToken]) => {
-  if (!source.includes(`buildCountedAdminTabItems(${itemsToken}, tabCounts)`)) {
-    throw new Error(`${label} must show counts through buildCountedAdminTabItems.`);
+  const usesSharedCountedTabs = source.includes('<AdminCountedTabs') && source.includes(`items={${itemsToken}}`) && source.includes('counts={tabCounts}');
+  const usesInlineCountedItems = source.includes(`buildCountedAdminTabItems(${itemsToken}, tabCounts)`);
+
+  if (!usesSharedCountedTabs && !usesInlineCountedItems) {
+    throw new Error(`${label} must show counts through AdminCountedTabs or buildCountedAdminTabItems.`);
   }
 
   if (source.includes(`buildAdminTabItems(withAdminTabCounts(${itemsToken}, tabCounts))`)) {
@@ -251,7 +259,11 @@ if (!tabUsageSource['src/features/platform-pages/shared/audit-review-footer.tsx'
   const filterIndex = source.indexOf('admin-list-filter-row') >= 0
     ? source.indexOf('admin-list-filter-row')
     : source.indexOf('admin-lead-filter-grid');
-  const tabIndex = source.indexOf('<Tabs') >= 0 ? source.indexOf('<Tabs') : source.indexOf('<AdminStatusTabs');
+  const tabIndex = source.indexOf('<Tabs') >= 0
+    ? source.indexOf('<Tabs')
+    : source.indexOf('<AdminStatusTabs') >= 0
+      ? source.indexOf('<AdminStatusTabs')
+      : source.indexOf('<AdminCountedTabs');
 
   if (filterIndex < 0 || tabIndex < 0 || filterIndex > tabIndex) {
     throw new Error(`${file} must render the filter/search area above status tabs.`);
