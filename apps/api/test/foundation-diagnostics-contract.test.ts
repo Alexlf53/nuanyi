@@ -20,16 +20,19 @@ import {
 } from '../src/modules/foundation/audit-log/audit-log-writer';
 import {
   createMaterialAccessDiagnosticProvider,
+  createJobPostingPersistenceDiagnosticProvider,
   createResumeLeadPersistenceDiagnosticProvider,
   createRbacRoutePermissionMetadataDiagnostic,
   createRbacRoutePermissionMetadataDiagnosticProvider,
   createSessionSourceDiagnosticProvider,
   createRootDiagnosticProviders,
+  JOB_POSTING_PERSISTENCE_DIAGNOSTIC_KEY,
   MATERIAL_ACCESS_DIAGNOSTIC_KEY,
   RBAC_ROUTE_PERMISSION_METADATA_DIAGNOSTIC_KEY,
   RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY,
   SESSION_SOURCE_DIAGNOSTIC_KEY,
 } from '../src/app.diagnostics';
+import { createJobPostingPersistenceDiagnostic } from '../src/modules/domain/jobs/job-posting.persistence';
 import { createMaterialAccessDiagnostic } from '../src/modules/foundation/files/material-access';
 import {
   createDataScopeRuntimeEvidenceDiagnostic,
@@ -187,9 +190,17 @@ async function runResumeLeadPersistenceDiagnosticContract() {
       writeProvider: 'prisma',
       readFallbackReason: 'read Prisma delegates are incomplete',
     },
+    jobPostingPersistence: {
+      mode: 'auto',
+      databaseUrlConfigured: false,
+      runtimeProvider: 'memory',
+      prismaSeamProvider: 'none',
+      productionReady: false,
+      reason: 'DATABASE_URL is not configured',
+    },
     sessionSource: createSessionSourceDiagnostic({ mode: 'auto' }),
   });
-  assert.equal(rootProviders.length, 4);
+  assert.equal(rootProviders.length, 5);
 
   const registry = createDiagnosticRegistry(rootProviders);
   const rootItems = await registry.collect();
@@ -203,6 +214,18 @@ async function runResumeLeadPersistenceDiagnosticContract() {
         readProvider: 'memory',
         writeProvider: 'prisma',
         readFallbackReason: 'read Prisma delegates are incomplete',
+      },
+    },
+    {
+      key: JOB_POSTING_PERSISTENCE_DIAGNOSTIC_KEY,
+      status: 'degraded',
+      details: {
+        mode: 'auto',
+        databaseUrlConfigured: false,
+        runtimeProvider: 'memory',
+        prismaSeamProvider: 'none',
+        productionReady: false,
+        reason: 'DATABASE_URL is not configured',
       },
     },
     {
@@ -255,6 +278,18 @@ async function runResumeLeadPersistenceDiagnosticContract() {
     },
   });
   assertDiagnosticItemShape(rootItems[1] as DiagnosticItem, {
+    key: JOB_POSTING_PERSISTENCE_DIAGNOSTIC_KEY,
+    status: 'degraded',
+    details: {
+      mode: 'auto',
+      databaseUrlConfigured: false,
+      runtimeProvider: 'memory',
+      prismaSeamProvider: 'none',
+      productionReady: false,
+      reason: 'DATABASE_URL is not configured',
+    },
+  });
+  assertDiagnosticItemShape(rootItems[2] as DiagnosticItem, {
     key: SESSION_SOURCE_DIAGNOSTIC_KEY,
     status: 'degraded',
     details: {
@@ -267,7 +302,7 @@ async function runResumeLeadPersistenceDiagnosticContract() {
       reason: 'auto mode uses header fallback until real session source is configured',
     },
   });
-  assertDiagnosticItemShape(rootItems[2] as DiagnosticItem, {
+  assertDiagnosticItemShape(rootItems[3] as DiagnosticItem, {
     key: MATERIAL_ACCESS_DIAGNOSTIC_KEY,
     status: 'degraded',
     details: {
@@ -286,11 +321,67 @@ async function runResumeLeadPersistenceDiagnosticContract() {
       reason: 'real OSS safe URL provider is not configured yet',
     },
   });
-  assertDiagnosticItemShape(rootItems[3] as DiagnosticItem, {
+  assertDiagnosticItemShape(rootItems[4] as DiagnosticItem, {
     key: RBAC_ROUTE_PERMISSION_METADATA_DIAGNOSTIC_KEY,
     status: 'degraded',
     details: createRbacRoutePermissionMetadataDiagnostic(),
   });
+}
+
+async function runJobPostingPersistenceDiagnosticContract() {
+  const memoryDiagnostic = createJobPostingPersistenceDiagnostic({
+    prisma: undefined,
+    env: {
+      NUNYI_API_PERSISTENCE_MODE: 'auto',
+    },
+  });
+  const memoryItem = await createJobPostingPersistenceDiagnosticProvider(memoryDiagnostic).collect();
+  assertDiagnosticItemShape(memoryItem, {
+    key: JOB_POSTING_PERSISTENCE_DIAGNOSTIC_KEY,
+    status: 'degraded',
+    details: {
+      mode: 'auto',
+      databaseUrlConfigured: false,
+      runtimeProvider: 'memory',
+      prismaSeamProvider: 'none',
+      productionReady: false,
+      reason: 'DATABASE_URL is not configured',
+    },
+  });
+
+  const prismaSeamItem = await createJobPostingPersistenceDiagnosticProvider({
+    mode: 'auto',
+    databaseUrlConfigured: true,
+    runtimeProvider: 'memory',
+    prismaSeamProvider: 'prisma',
+    productionReady: false,
+    reason: 'Prisma repository seam is available; synchronous job runtime still uses memory until async UOW cutover',
+  }).collect();
+  assertDiagnosticItemShape(prismaSeamItem, {
+    key: JOB_POSTING_PERSISTENCE_DIAGNOSTIC_KEY,
+    status: 'degraded',
+    details: {
+      mode: 'auto',
+      databaseUrlConfigured: true,
+      runtimeProvider: 'memory',
+      prismaSeamProvider: 'prisma',
+      productionReady: false,
+      reason: 'Prisma repository seam is available; synchronous job runtime still uses memory until async UOW cutover',
+    },
+  });
+
+  assertNoForbiddenDiagnosticText([memoryItem, prismaSeamItem], [
+    'postgresql://',
+    'DATABASE_URL=',
+    'routeKey',
+    'permissionCode',
+    'permissions',
+    'roles',
+    'token',
+    'rawSession',
+    'sessionRaw',
+    'backendUrl',
+  ]);
 }
 
 async function runSessionSourceDiagnosticContract() {
@@ -1794,6 +1885,14 @@ async function runMaterialAccessHealthSmokeContract() {
       readProvider: 'prisma',
       writeProvider: 'prisma',
     },
+    jobPostingPersistence: {
+      mode: 'auto',
+      databaseUrlConfigured: false,
+      runtimeProvider: 'memory',
+      prismaSeamProvider: 'none',
+      productionReady: false,
+      reason: 'DATABASE_URL is not configured',
+    },
     sessionSource: createSessionSourceDiagnostic({ mode: 'auto' }),
     materialAccess: createMaterialAccessDiagnostic({ provider: 'dev' }),
   }));
@@ -1805,6 +1904,19 @@ async function runMaterialAccessHealthSmokeContract() {
   assert.equal(health.sampleStatus, 'submitted');
 
   const materialAccess = findDiagnosticItem(health.diagnostics, MATERIAL_ACCESS_DIAGNOSTIC_KEY);
+  const jobPostingPersistence = findDiagnosticItem(health.diagnostics, JOB_POSTING_PERSISTENCE_DIAGNOSTIC_KEY);
+  assertDiagnosticItemShape(jobPostingPersistence, {
+    key: JOB_POSTING_PERSISTENCE_DIAGNOSTIC_KEY,
+    status: 'degraded',
+    details: {
+      mode: 'auto',
+      databaseUrlConfigured: false,
+      runtimeProvider: 'memory',
+      prismaSeamProvider: 'none',
+      productionReady: false,
+      reason: 'DATABASE_URL is not configured',
+    },
+  });
   assertDiagnosticItemShape(materialAccess, {
     key: MATERIAL_ACCESS_DIAGNOSTIC_KEY,
     status: 'degraded',
@@ -1839,6 +1951,7 @@ async function runMaterialAccessHealthSmokeContract() {
 async function main() {
   await runRegistryContract();
   await runResumeLeadPersistenceDiagnosticContract();
+  await runJobPostingPersistenceDiagnosticContract();
   await runSessionSourceDiagnosticContract();
   runProductionPolicySourceContract();
   await runAuditLogWriterContract();

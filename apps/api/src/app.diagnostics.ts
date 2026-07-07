@@ -13,6 +13,10 @@ import {
   ResumeLeadPersistenceDiagnostic,
 } from './modules/domain/applications/resume-lead.persistence';
 import {
+  JOB_POSTING_PERSISTENCE_DIAGNOSTIC,
+  JobPostingPersistenceDiagnostic,
+} from './modules/domain/jobs/job-posting.persistence';
+import {
   AUDIT_LOG_WRITER_DIAGNOSTIC,
   AuditLogWriterDiagnostic,
   createAuditLogWriterDiagnostic,
@@ -56,6 +60,7 @@ import {
 } from './modules/foundation/files/material-access';
 
 export const RESUME_LEAD_PERSISTENCE_DIAGNOSTIC_KEY = 'resumeLead.persistence';
+export const JOB_POSTING_PERSISTENCE_DIAGNOSTIC_KEY = 'jobPosting.persistence';
 export const SESSION_SOURCE_DIAGNOSTIC_KEY = 'auth.sessionSource';
 export const MATERIAL_ACCESS_DIAGNOSTIC_KEY = 'materialAccess.provider';
 export const RBAC_ROUTE_PERMISSION_METADATA_DIAGNOSTIC_KEY = 'rbac.routePermissionMetadata';
@@ -430,6 +435,25 @@ export function createResumeLeadPersistenceDiagnosticProvider(
   };
 }
 
+export function createJobPostingPersistenceDiagnosticProvider(
+  diagnostic: JobPostingPersistenceDiagnostic,
+): DiagnosticProvider {
+  return {
+    collect: (): DiagnosticItem => ({
+      key: JOB_POSTING_PERSISTENCE_DIAGNOSTIC_KEY,
+      status: 'degraded',
+      details: {
+        mode: diagnostic.mode,
+        databaseUrlConfigured: diagnostic.databaseUrlConfigured,
+        runtimeProvider: diagnostic.runtimeProvider,
+        prismaSeamProvider: diagnostic.prismaSeamProvider,
+        productionReady: diagnostic.productionReady,
+        ...(diagnostic.reason ? { reason: diagnostic.reason } : {}),
+      },
+    }),
+  };
+}
+
 export function createSessionSourceDiagnosticProvider(
   diagnostic: SessionSourceDiagnostic,
 ): DiagnosticProvider {
@@ -732,6 +756,7 @@ export function createRbacRoutePermissionMetadataDiagnosticProvider(
 
 export function createRootDiagnosticProviders(input: {
   resumeLeadPersistence: ResumeLeadPersistenceDiagnostic;
+  jobPostingPersistence: JobPostingPersistenceDiagnostic;
   sessionSource: SessionSourceDiagnostic;
   policySource?: ProductionPolicySourceDiagnostic;
   dataScopeEvidence?: DataScopeRuntimeEvidenceDiagnostic;
@@ -740,6 +765,7 @@ export function createRootDiagnosticProviders(input: {
 }): DiagnosticProvider[] {
   return [
     createResumeLeadPersistenceDiagnosticProvider(input.resumeLeadPersistence),
+    createJobPostingPersistenceDiagnosticProvider(input.jobPostingPersistence),
     createSessionSourceDiagnosticProvider(input.sessionSource),
     createMaterialAccessDiagnosticProvider(input.materialAccess ?? createMaterialAccessDiagnostic()),
     createRbacRoutePermissionMetadataDiagnosticProvider(
@@ -754,6 +780,7 @@ export const ROOT_DIAGNOSTIC_PROVIDERS: Provider = {
   provide: DIAGNOSTIC_PROVIDERS,
   inject: [
     RESUME_LEAD_PERSISTENCE_DIAGNOSTIC,
+    JOB_POSTING_PERSISTENCE_DIAGNOSTIC,
     SESSION_SOURCE_DIAGNOSTIC,
     PRODUCTION_POLICY_SOURCE_DIAGNOSTIC,
     DATA_SCOPE_RUNTIME_EVIDENCE_DIAGNOSTIC,
@@ -761,6 +788,7 @@ export const ROOT_DIAGNOSTIC_PROVIDERS: Provider = {
   ],
   useFactory: (
     resumeLeadPersistence: ResumeLeadPersistenceDiagnostic,
+    jobPostingPersistence: JobPostingPersistenceDiagnostic,
     sessionSource: SessionSourceDiagnostic,
     policySource: ProductionPolicySourceDiagnostic,
     dataScopeEvidence: DataScopeRuntimeEvidenceDiagnostic,
@@ -768,6 +796,7 @@ export const ROOT_DIAGNOSTIC_PROVIDERS: Provider = {
   ) =>
     createRootDiagnosticProviders({
       resumeLeadPersistence,
+      jobPostingPersistence,
       sessionSource,
       policySource,
       dataScopeEvidence,
