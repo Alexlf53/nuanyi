@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 job demo closeout checklist |
-| 待集成提交 | `ENTERPRISE-JOB-DEMO-CLOSEOUT-CHECKLIST-01` 已在当前独立分支完成；本轮只补 `/jobs` 演示路径 source guard/checklist 与 handoff，不改运行时 |
-| 服务门禁补充 | 本轮预计只改 jobs source guard/docs，不改页面 runtime、路由、样式、构建配置或代理配置；按 handoff 协议无需重启/探活当前 worktree。用户手动演示地址继续使用主仓企业端 `http://127.0.0.1:3002/jobs`，API base 为 `http://127.0.0.1:3001/api/v1` |
+| 当前主线 | 企业端 job reject edit/resubmit UX |
+| 待集成提交 | `ENTERPRISE-JOB-REJECT-EDIT-RESUBMIT-UX-01` 已在当前独立分支完成；本轮只改 `/jobs` 驳回原因展示、source guard 和 handoff，不改 API/shared-kernel/平台端/小程序 |
+| 服务门禁补充 | 本轮触碰 `/jobs` runtime 展示；已复用当前 worktree enterprise-web `http://127.0.0.1:3316/jobs`，PID `30454`，HTTP 200。主仓合入后建议重启企业端 3002。用户手动演示地址继续使用主仓企业端 `http://127.0.0.1:3002/jobs`，API base 为 `http://127.0.0.1:3001/api/v1` |
 
 ## 2. 硬规则
 
@@ -106,6 +106,8 @@
 40. jobs demo closeout checklist：`/jobs`、`/jobs/new`、`/jobs/[jobId]/edit` 和详情 Drawer 的演示路径由 source guard 锁住入口、保存草稿、提交审核、查看详情、编辑入口、失败态和刷新失败提示；本轮不改运行时行为。
 41. jobs demo closeout checklist：企业端演示口径只能说“演示路径可前置自检/待用户手动验收”，不能写“小程序一定可见/用户已验收/验收完成/生产闭环完成”等跨端或生产化完成承诺。
 42. jobs demo closeout checklist：生产化债务仍包括真实 session/RBAC/data scope、API 持久化与公开 list/detail、小程序最终展示和用户手动验收；企业端本轮只证明本侧 UI/adapter 消费边界没有新增阻塞。
+43. jobs reject edit/resubmit UX：`rejected` 职位列表和详情 Drawer 显式展示 `rejectReason` 安全中文；编辑页继续复用 `/jobs/[jobId]/edit` 回填，重提审继续走 `submit_for_review` adapter/action result，成功后刷新列表。
+44. jobs reject edit/resubmit UX：驳回职位仍只能由 adapter/view model 的 `availableActions: ['view','edit','submit_for_review']` 决定可编辑/可提审；提审后 mock/API seam 需清空 `rejectReason`，失败不得伪成功。
 
 ## 7. 恢复阅读顺序
 

@@ -370,6 +370,47 @@ for (const requiredToken of [
 }
 
 for (const requiredToken of [
+  "auditStatus: 'rejected'",
+  "availableActions: ['view', 'edit', 'submit_for_review']",
+  "rejectReason: '请补充详细工作地址和无障碍办公支持说明。'",
+  'rejectReason: undefined',
+]) {
+  if (!source.jobsAdapter.includes(requiredToken)) {
+    violations.push(`job-management-adapter.ts must keep reject/edit/resubmit demo token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  "row.auditStatus === 'rejected' && row.rejectReason",
+  '审核驳回原因：{row.rejectReason}',
+]) {
+  if (!source.jobsConfig.includes(requiredToken)) {
+    violations.push(`jobs-management-board.config.tsx must keep rejected job list feedback token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  "detailJob.auditStatus === 'rejected' && detailJob.rejectReason",
+  '审核驳回说明',
+  '驳回原因',
+  'value={detailJob.rejectReason}',
+]) {
+  if (!source.jobsDialogs.includes(requiredToken)) {
+    violations.push(`jobs-management-board.dialogs.tsx must keep rejected job detail feedback token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  'rejectedJobRecord',
+  "availableActions: ['view', 'edit', 'submit_for_review']",
+  'Enterprise jobs rejected records must remain editable and resubmittable through safe action view model.',
+]) {
+  if (!source.typecheck.includes(requiredToken)) {
+    violations.push(`jobs-management-board.typecheck.ts must keep rejected edit/resubmit action assertion "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
   'openPublishPage',
   'router.push(ENTERPRISE_JOB_CREATE_ROUTE)',
   'openDetailDrawer',

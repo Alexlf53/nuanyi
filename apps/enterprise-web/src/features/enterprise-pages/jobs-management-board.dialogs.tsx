@@ -161,6 +161,11 @@ export function JobDetailDrawerContent({
 
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
+      {detailJob.auditStatus === 'rejected' && detailJob.rejectReason ? (
+        <JobEditorSection title="审核驳回说明">
+          <JobDetailField label="驳回原因" value={detailJob.rejectReason} wide multiline />
+        </JobEditorSection>
+      ) : null}
       <JobEditorSection title="职位基础信息">
         <div className="enterprise-job-detail-grid">
           <JobDetailField label="职位名称" value={detailJob.title} wide />

@@ -13,9 +13,56 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 job demo closeout checklist |
-| 当前任务 | `ENTERPRISE-JOB-DEMO-CLOSEOUT-CHECKLIST-01` |
-| 任务状态 | 已完成；本轮只补 `/jobs` 演示路径 source guard/checklist 与 handoff，不改 API/shared-kernel/平台端/小程序 |
+| 当前主线 | 企业端 job reject edit/resubmit UX |
+| 当前任务 | `ENTERPRISE-JOB-REJECT-EDIT-RESUBMIT-UX-01` |
+| 任务状态 | 已完成；本轮只改 `/jobs` 驳回原因展示、source guard 与 handoff，不改 API/shared-kernel/平台端/小程序 |
+
+## 2026-07-07 企业端 job reject edit/resubmit UX
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-job-reject-resubmit-ux-20260707` 已完成 `ENTERPRISE-JOB-REJECT-EDIT-RESUBMIT-UX-01`。本轮范围限制在 `apps/enterprise-web` jobs runtime/source guard/typecheck 与企业端 docs，不改 API/shared-kernel/平台端/小程序，不 push。
+
+公共底座判断：
+
+1. 本轮未新增或修改共享状态、权限码、DTO、字段语义或后端契约，只消费既有 `auditStatus='rejected'` 与 `rejectReason` view model。
+2. 驳回原因仍来自 API/adapter 字段，企业端不新增审核状态机、不本地猜测平台审核结论。
+3. 本轮不扩 RBAC，不声明用户验收完成、小程序一定可见或生产闭环完成。
+
+任务 1：被拒绝后的用户可见反馈：
+
+1. `/jobs` 列表在职位名称下方仅当 `auditStatus === 'rejected' && rejectReason` 时展示 `审核驳回原因：...`，让演示时可直接看到需要修改的内容。
+2. 详情 Drawer 顶部新增 `审核驳回说明` section，仅展示 adapter/view model 提供的 `rejectReason`，不展示 raw backend/statusCode。
+3. `/jobs/[jobId]/edit` 继续复用既有编辑页回填，不新增状态或 DTO。
+
+任务 2：编辑/重新提交边界：
+
+1. 驳回职位继续由 `availableActions: ['view', 'edit', 'submit_for_review']` 驱动可编辑/可提审，页面按钮仍消费 `resolveJobActionViewModel(...)` 的安全结果。
+2. mock/API seam 保持重提审后 `auditStatus: 'platform_pending'`、`publishStatus: 'not_published'`、`rejectReason: undefined`，避免重新提交后继续展示旧驳回原因。
+3. 写动作仍沿用上一包刷新语义：动作成功后先刷新列表；刷新失败只展示安全中文 `操作已执行，列表刷新失败，请稍后重试`，失败不伪成功。
+
+任务 3：source guard / handoff：
+
+1. `jobs-management-board.typecheck.ts` 增加 rejected action view model 断言，锁住驳回职位仍可编辑和重新提审。
+2. `verify-company-job-publish-final.mjs` 新增 reject/edit/resubmit guard，锁住列表/详情驳回原因展示、adapter 重提审清空 `rejectReason`、驳回职位 action seam。
+3. `current-snapshot.md` 与本 handoff 已回填本轮检查结论。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/jobs` runtime 展示、source guard/typecheck 与 docs。
+2. 已复用当前 worktree enterprise-web 探活 `http://127.0.0.1:3316/jobs`，PID `30454`，cwd `/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`，HTTP 200。
+3. 主仓合入后建议重启企业端 3002，确保用户演示服务拿到驳回原因展示。
+
+剩余风险：
+
+1. 企业端只展示 API/adapter 给出的 `rejectReason`；如果 API 未返回驳回原因，页面不会本地编造。
+2. 重新提交是否最终变为审核通过仍由平台/API 审核链路决定，企业端不宣称用户验收完成或跨端生产闭环完成。
 
 ## 2026-07-07 企业端 job demo closeout checklist
 
