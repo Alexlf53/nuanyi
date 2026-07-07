@@ -67,6 +67,7 @@ export interface JobSummary {
   educationRequirement: string;
   detail: string;
   headcount: number;
+  headcountText: string;
   workTime: string;
   benefits: string[];
   statusText: string;

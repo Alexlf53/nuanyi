@@ -104,6 +104,8 @@ for (const detailField of [
   'jobDetail.detail',
   'jobDetail.companyDescription',
   'jobDetail.publishedAtText',
+  'jobDetail.headcountText',
+  'distanceCopy',
   '薪资月数：以企业发布信息为准',
 ]) {
   assert.match(jobDetailSource, new RegExp(detailField.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), `job detail page must render ${detailField} from the adapter view model`);

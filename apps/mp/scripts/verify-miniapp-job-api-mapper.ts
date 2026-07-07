@@ -170,6 +170,8 @@ assert.equal(fallbackViewModel.educationRequirement, '学历不限');
 assert.deepEqual(fallbackViewModel.accessibilityTags, []);
 assert.equal(fallbackViewModel.detail, '职位详情待同步');
 assert.equal(fallbackViewModel.companyDescription, '企业说明待同步');
+assert.equal(fallbackViewModel.headcountText, '招聘人数待同步');
+assert.equal(fallbackViewModel.workAddress, '详细地址待同步');
 assert.equal(fallbackViewModel.distanceText, '距离待同步');
 assert.equal(fallbackViewModel.salaryRange, '面议');
 assert.equal(fallbackViewModel.publishedAtText, '发布时间待同步');

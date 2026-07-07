@@ -9,13 +9,80 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-JOB-LIST-LOADMORE-RETRY-UX-01`，在已合入详情投递入口反馈的主线 `484f9d6 merge: mp job detail action feedback` 上补职位列表分页失败重试体验。
-- 当前主仓：本地 `main` 已到 `484f9d6 merge: mp job detail action feedback`。
-- 当前分支：`feat/mp-job-list-loadmore-retry-ux-20260707`。
-- 最近任务 1：`MP-JOB-DETAIL-ACTION-FEEDBACK-SMOKE-01`，职位详情投递前置入口增加安全 toast、导航中禁用与防重复点击 guard，不伪造投递成功。
-- 最近任务 2：`MP-JOB-DETAIL-CLOSEOUT-REBASE-AFTER-PAGINATION-01`，职位详情支持 `id/jobId` 直达真实 detail API，展示核心字段、安全占位和 API 失败 RuntimeState。
-- 当前状态：本轮从 `main@484f9d6` 新建分支，只补职位列表 loadMore 失败后的用户可见重试动作和 verify guard；保留刷新分页主线的 `fetchMiniappJobPage`、`mapMiniappJobListPageResponse`、`JOB_LIST_PAGE_SIZE=20`、`onPullDownRefresh/onReachBottom`、顶部刷新反馈槽和 `jobListRequestVersion` guard。下一页加载失败后不清空已加载职位，底部显示 `更多职位加载失败，请稍后重试` 和 `重试加载更多`，点击后复用原 `loadMoreJobs()`，继续请求同一下一页，不重置到第一页。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不恢复求职期望 tab，不新增本地职位 mock，不暴露 raw error/statusCode/session/token。
+- 最新任务：`MP-JOB-DETAIL-FIELD-SAFE-COPY-01`，在已合入列表加载更多重试的主线 `a0f0cf0 docs(lead): record enterprise and mp merge status` 上补职位详情字段安全展示。
+- 当前主仓：本地 `main` 已到 `a0f0cf0 docs(lead): record enterprise and mp merge status`，包含 `6c4eceb merge: mp job list loadmore retry ux`。
+- 当前分支：`feat/mp-job-detail-field-safe-copy-20260707`。
+- 最近任务 1：`MP-JOB-LIST-LOADMORE-RETRY-UX-01`，职位列表 loadMore 失败后保留已加载职位，底部显示安全失败文案和 `重试加载更多`，重试同一下一页。
+- 最近任务 2：`MP-JOB-DETAIL-ACTION-FEEDBACK-SMOKE-01`，职位详情投递前置入口增加安全 toast、导航中禁用与防重复点击 guard，不伪造投递成功。
+- 当前状态：本轮从 `main@a0f0cf0` 新建分支，只补职位详情字段安全展示和 verify guard；`companyDescription:null` 继续显示 `企业说明待同步`，缺招聘人数显示 `招聘人数待同步`，缺详细地址显示 `详细地址待同步`，缺距离显示 `距离待同步`，不再把缺失人数伪成 `1 人` 或把城市/区当详细地址。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不恢复职位页求职期望 tab，不新增本地职位 mock。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序职位详情字段安全展示
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在独立分支 `feat/mp-job-detail-field-safe-copy-20260707` 完成 `MP-JOB-DETAIL-FIELD-SAFE-COPY-01`：
+
+1. 职位详情字段缺失时显示安全中文占位，不显示 raw `null/undefined`。
+2. 不把缺失的招聘人数、详细地址、距离编造成具体数据。
+3. 保持详情页真实 API mapper/view model 边界，不改 API 和 shared-kernel。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/miniapp-job-mapper.ts`
+   - 新增 `formatHeadcount()`，缺失或非正数时显示 `招聘人数待同步`。
+   - 详细地址只取 `workAddress/address`，缺失显示 `详细地址待同步`，不再用城市/区兜成地址。
+   - 继续保留 `企业说明待同步`、`距离待同步`、`发布时间待同步`、薪资 `面议` 等安全占位。
+2. `apps/mp/src/types/models.ts`
+   - `JobSummary` 增加 `headcountText`，让页面消费安全展示文案。
+3. `apps/mp/src/pages/jobs/detail.vue`
+   - 招聘人数改渲染 `jobDetail.headcountText`。
+   - 地址距离改为 `workAddress · distanceCopy`，距离缺失时显示 `距离待同步`，不拼成 `距离约 距离待同步`。
+4. `apps/mp/src/adapters/application-adapter.ts`
+   - 投递前置 fallback job summary 同步 `headcountText`。
+5. verify
+   - `verify-miniapp-job-api-mapper.ts` 锁住缺失人数、详细地址、距离等安全占位。
+   - `verify-miniapp-job-api-source.ts` 锁住详情页消费 `headcountText` 与 `distanceCopy`。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+pnpm --filter @nuanyi/mp typecheck
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+```
+
+结果：
+
+1. 定向 `job-api-source` / `request-boundary` / `job-api-mapper`：通过。
+2. `pnpm --filter @nuanyi/mp typecheck`：通过。
+3. 全量 `verify-miniapp-*`：通过。
+4. 真实 API preview smoke 同时通过，测试职位标题 `小程序预览联调职位 1783418385619`、职位 ID `job-21`、本机预览 API base `http://127.0.0.1:3001`。
+5. `pnpm --filter @nuanyi/mp lint`：通过。
+6. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍是既有非阻断。
+7. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-07 17:59:55 CST`。
+
+### 4. 风险与下一步
+
+1. `salaryMonths` 仍未由 API 提供稳定字段，详情页继续显示 `薪资月数：以企业发布信息为准`。
+2. `workTime/benefits/companyDescription/publishedAt` 继续由 mapper/view model 提供安全占位，未接新增 API 字段契约。
+3. `127.0.0.1:3001` 只适用于本机预览；真机仍需 LAN `VITE_MP_API_BASE_URL`。
+4. Sass legacy JS API warning 仍是既有非阻断。
 
 ## 小程序职位列表加载更多失败重试
 
