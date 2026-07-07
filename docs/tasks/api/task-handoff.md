@@ -13,9 +13,74 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | API job Prisma repository seam |
-| 当前任务 | API-JOB-PRISMA-REPOSITORY-SEAM-01 |
-| 任务状态 | 已完成职位 Prisma repository seam 与 provider/diagnostic contract；同步职位 runtime 仍默认 in-memory，不声明生产 DB/事务/审计完成 |
+| 当前主线 | API job Prisma persistence diagnostic health |
+| 当前任务 | API-JOB-PRISMA-PERSISTENCE-DIAGNOSTIC-HEALTH-01 |
+| 任务状态 | 已完成职位持久化 health diagnostic 验收前置自检；同步职位 runtime 仍默认 in-memory，用户确认与生产 DB/事务/审计仍待后续 |
+
+## 本轮交接：job Prisma persistence diagnostic health 01（2026-07-07）
+
+### 公共底座判断
+
+本包命中职位闭环持久化可观测边界，但不新增职位状态、权限码、DTO、审计字段或 Prisma schema/migration。只把上一刀 `JobPostingPrismaRepository` seam 的 readiness 暴露到 foundation diagnostics，帮助组长/用户在验收前判断 API 当前用的是 in-memory runtime 还是 Prisma seam 证据；该 diagnostic 不代替用户验收，不声明 production persistence ready。
+
+### 完成情况
+
+- `apps/api/src/app.diagnostics.ts`
+  - 新增 health-safe diagnostic key：`jobPosting.persistence`。
+  - 新增 `createJobPostingPersistenceDiagnosticProvider()`，输出 `mode/databaseUrlConfigured/runtimeProvider/prismaSeamProvider/productionReady/reason`。
+  - root diagnostics 通过 `JOB_POSTING_PERSISTENCE_DIAGNOSTIC` 注入该 provider；不改变 `/api/v1/health` 根 shape，只新增一条 diagnostics item。
+- `apps/api/test/foundation-diagnostics-contract.test.ts`
+  - 锁住无 `DATABASE_URL` 时 health 仍可 degraded 上报：`runtimeProvider=memory`、`prismaSeamProvider=none`、`productionReady=false`。
+  - 锁住 fake Prisma seam 只验证 decision/provider，不连接真实 DB，仍 `productionReady=false`。
+  - 锁住 diagnostic 不输出 DB URL、权限码、route key、session raw、backend URL 等敏感信息。
+- 未切换 `JOB_POSTING_REPOSITORY` 默认 provider；未做 domain/app/controller async 改造；未改 Prisma schema/migration；未改企业端/平台端/小程序页面。
+
+### 给用户验收用的 API 检查清单
+
+这只是验收前置自检与可复现 smoke，最终结果仍待用户亲自确认。
+
+1. 启动或确认 API 服务：
+   - 主仓验收端口通常是 `http://127.0.0.1:3001`。
+   - 本分支临时自检命令示例：`PORT=4315 pnpm --filter @nuanyi/api start:dev`。
+2. 检查 health：
+   - 命令：`curl -s http://127.0.0.1:3001/api/v1/health`
+   - 预期：HTTP 200，JSON 根字段 `ok=true`。
+3. 检查职位持久化 diagnostic：
+   - 命令：
+     `node -e "fetch('http://127.0.0.1:3001/api/v1/health').then(async r=>{const j=await r.json(); console.log(JSON.stringify(j.diagnostics.find(x=>x.key==='jobPosting.persistence'), null, 2));})"`
+   - 无 `DATABASE_URL` 预期：
+     `key=jobPosting.persistence`、`status=degraded`、`details.runtimeProvider=memory`、`details.prismaSeamProvider=none`、`details.productionReady=false`、`details.reason='DATABASE_URL is not configured'`。
+   - 如果配置了 fake/本地 `DATABASE_URL` 且 Prisma delegates 完整，预期只能看到 `prismaSeamProvider=prisma` 和 `productionReady=false`；这只是 seam 证据，不代表真实 Postgres replay 或职位写入事务已完成。
+4. 失败时先看：
+   - `/api/v1/health` 是否 200。
+   - `diagnostics.find(x => x.key === 'jobPosting.persistence')` 是否存在。
+   - API 启动日志是否出现 `DATABASE_URL is not configured; Prisma connection is skipped for in-memory dev mode.`。
+   - 若 health 缺 key，检查主仓是否已合入本分支 commit 并重启 API 3001。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+已执行临时 health smoke 并停止临时服务：
+
+- 临时启动：`PORT=4315 pnpm --filter @nuanyi/api start:dev`
+- 请求：`http://127.0.0.1:4315/api/v1/health`
+- 结果：HTTP 200，`ok=true`，`jobPosting.persistence` 为 `status=degraded`，details 为 `mode=auto`、`databaseUrlConfigured=false`、`runtimeProvider=memory`、`prismaSeamProvider=none`、`productionReady=false`、`reason='DATABASE_URL is not configured'`。
+
+### 风险与服务状态
+
+- 风险：这是 health/diagnostic 可观测切片，不是生产 DB 完成，最终结果仍待用户亲自确认。现有职位闭环仍由同步 in-memory repository 承载；Prisma seam 后续仍需 async UOW cutover。
+- 后续缺口：真实 Postgres migration replay、职位 save/submit/review/publish/offline 事务化 UOW、audit task/history/operation log 生产写入、production audit-log、真实 session/RBAC/data scope。
+- 合入主仓后需要重启 API 3001，再按上方检查清单复测 `jobPosting.persistence`。
+- git：分支 `feat/api-job-prisma-persistence-diagnostic-health-20260707`，完成后 commit、clean、不 push。
 
 ## 本轮交接：job Prisma repository seam 01（2026-07-07）
 
@@ -830,7 +895,7 @@ runtime smoke 已执行：
   - assign/complete 在同一 Prisma `$transaction` 内写 `applicationLead.update`。
   - follow 在同一 Prisma `$transaction` 内写 `applicationLead.update` 与 `applicationLeadFollowRecord.create`。
   - admin controller/application/domain 已一路 `await`；`HttpException` 原样透传，保留既有 401/403 `AUTH_PERMISSION_DENIED` 等错误 shape。
-- write repo 未配置时仍使用 in-memory repository fallback，用于 dev/验收 readiness；该模式在文档中明确 degraded，不声明生产闭环完成。
+- write repo 未配置时仍使用 in-memory repository fallback，用于 dev/验收 readiness；该模式在文档中明确 degraded，生产闭环仍待后续。
 
 ### 任务 2：contract/source guard
 
