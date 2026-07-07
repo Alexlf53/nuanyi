@@ -9,13 +9,80 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-JOB-DETAIL-ACTION-FEEDBACK-SMOKE-01`，在已合入详情收尾的主线 `6032f4b merge: mp job detail closeout after pagination` 上补职位详情投递前置入口反馈。
-- 当前主仓：本地 `main` 已到 `6032f4b merge: mp job detail closeout after pagination`。
-- 当前分支：`feat/mp-job-detail-action-feedback-smoke-20260707`。
-- 最近任务 1：`MP-JOB-DETAIL-CLOSEOUT-REBASE-AFTER-PAGINATION-01`，职位详情支持 `id/jobId` 直达真实 detail API，展示核心字段、安全占位和 API 失败 RuntimeState。
-- 最近任务 2：`MP-JOB-LIST-REFRESH-PAGINATION-01`，职位页支持下拉刷新、回到职位 tab 自动刷新第 1 页、20 条分页追加、顶部刷新反馈槽，并补 `jobListRequestVersion` 防旧 loadMore/refresh 响应污染新列表。
-- 当前状态：本轮从 `main@6032f4b` 新建分支，只补职位详情页投递前置入口的轻量反馈和 verify guard；保留刷新分页主线的 `fetchMiniappJobPage`、`mapMiniappJobListPageResponse`、`JOB_LIST_PAGE_SIZE=20`、`onPullDownRefresh/onReachBottom`、顶部刷新反馈槽和 `jobListRequestVersion` guard。详情页继续按真实 `/api/v1/miniapp/jobs/:jobId` 拉取，不依赖列表缓存；底部主按钮仍是 `查看投递条件`，导航到投递前置校验时显示安全 toast、禁用重复点击并显示 `正在打开`；页面新增说明，明确当前不会直接提交投递。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不恢复求职期望 tab，不新增本地职位 mock，不伪造投递成功。
+- 最新任务：`MP-JOB-LIST-LOADMORE-RETRY-UX-01`，在已合入详情投递入口反馈的主线 `484f9d6 merge: mp job detail action feedback` 上补职位列表分页失败重试体验。
+- 当前主仓：本地 `main` 已到 `484f9d6 merge: mp job detail action feedback`。
+- 当前分支：`feat/mp-job-list-loadmore-retry-ux-20260707`。
+- 最近任务 1：`MP-JOB-DETAIL-ACTION-FEEDBACK-SMOKE-01`，职位详情投递前置入口增加安全 toast、导航中禁用与防重复点击 guard，不伪造投递成功。
+- 最近任务 2：`MP-JOB-DETAIL-CLOSEOUT-REBASE-AFTER-PAGINATION-01`，职位详情支持 `id/jobId` 直达真实 detail API，展示核心字段、安全占位和 API 失败 RuntimeState。
+- 当前状态：本轮从 `main@484f9d6` 新建分支，只补职位列表 loadMore 失败后的用户可见重试动作和 verify guard；保留刷新分页主线的 `fetchMiniappJobPage`、`mapMiniappJobListPageResponse`、`JOB_LIST_PAGE_SIZE=20`、`onPullDownRefresh/onReachBottom`、顶部刷新反馈槽和 `jobListRequestVersion` guard。下一页加载失败后不清空已加载职位，底部显示 `更多职位加载失败，请稍后重试` 和 `重试加载更多`，点击后复用原 `loadMoreJobs()`，继续请求同一下一页，不重置到第一页。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不恢复求职期望 tab，不新增本地职位 mock，不暴露 raw error/statusCode/session/token。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序职位列表加载更多失败重试
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在独立分支 `feat/mp-job-list-loadmore-retry-ux-20260707` 完成 `MP-JOB-LIST-LOADMORE-RETRY-UX-01`：
+
+1. 职位列表下一页 loadMore 失败时保留已加载职位，不清空列表，不回退 mock。
+2. 底部失败区显示安全中文文案和明确动作 `重试加载更多`。
+3. 点击重试继续走同一个下一页 `loadMoreJobs()` seam，不重置到第一页。
+4. 保持刷新/下拉刷新/回 tab 静默刷新原行为，继续由 `jobListRequestVersion` 判废旧响应。
+
+### 2. 实际改动
+
+1. `apps/mp/src/components/jobs/JobListSection.vue`
+   - 在 loadMore 失败 footer 内增加 `重试加载更多` 按钮。
+   - 按钮带 `aria-label="重试加载更多职位"`，普通模式最小高度 `88rpx`，大字模式 `96rpx`。
+   - 仍保留 `更多职位加载失败，请稍后重试` 文案，状态不只靠颜色表达。
+2. `apps/mp/src/pages/jobs/index.vue`
+   - 新增 `retryLoadMoreJobs()`，仅在 `loadMoreFailed` 为 true 时调用 `loadMoreJobs()`。
+   - `JobListSection` 通过 `@load-more-retry="retryLoadMoreJobs"` 触发重试。
+   - 未改 `refreshJobs()` 与 `loadMoreJobs()` 主流程；`jobListRequestVersion` 判废保护继续生效。
+3. verify
+   - `verify-miniapp-job-api-source.ts` 锁住重试动作不重置第一页、组件暴露可见可访问按钮。
+   - `verify-miniapp-request-boundary.ts` 锁住重试仍走同一 loadMore 下一页流程。
+   - `verify-miniapp-accessibility-empty-state-source.ts` 锁住加载更多失败文案、aria label 和按钮文案。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+```
+
+结果：
+
+1. 定向 `job-api-source` / `request-boundary` / `job-api-mapper` / `accessibility-empty-state-source`：通过。
+2. 全量 `verify-miniapp-*`：通过。
+3. 真实 API preview smoke 同时通过，测试职位标题 `小程序预览联调职位 1783416872329`、职位 ID `job-17`、本机预览 API base `http://127.0.0.1:3001`。
+4. `pnpm --filter @nuanyi/mp typecheck`：通过。
+5. `pnpm --filter @nuanyi/mp lint`：通过。
+6. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍是既有非阻断。
+7. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-07 17:34:59 CST`。
+
+### 4. 风险与下一步
+
+1. 本轮重试复用当前 `homeData.value.page + 1` 计算下一页；在失败后列表未被清空且 `page` 未推进，因此会重试同一下一页。
+2. 如果用户在失败后触发下拉刷新或切回 tab 刷新，`refreshJobs()` 会清除 `loadMoreFailed` 并递增 `jobListRequestVersion`，旧 loadMore 响应仍会被判废。
+3. 真实 API base 仍按小程序预览约束：本机预览可用 `127.0.0.1:3001`，真机需要 LAN `VITE_MP_API_BASE_URL`。
+4. Sass legacy JS API warning 仍是既有非阻断。
 
 ## 小程序职位详情投递入口反馈 smoke
 
