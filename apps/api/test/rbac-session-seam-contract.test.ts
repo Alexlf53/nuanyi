@@ -71,14 +71,10 @@ import { DisabilityCertificationDomainService } from '../src/modules/domain/disa
 import { ResumeLeadDomainService } from '../src/modules/domain/applications/resume-lead.domain-service';
 import { readWorkspaceFile } from './support/resume-lead-test-support';
 import { listTypeScriptFiles, readWorkspaceDirectory } from './support/source-test-support';
-
-function assertNoSensitiveLeak(value: unknown) {
-  const text = JSON.stringify(value);
-
-  for (const forbidden of ['token', 'sessionSecret', 'permissionConfig', 'internalRoleMap']) {
-    assert.equal(text.includes(forbidden), false, `auth error response must not include ${forbidden}`);
-  }
-}
+import {
+  assertNoSensitiveAuthErrorLeak,
+  assertRbacProductionBlockerSummary,
+} from './helpers/foundation-diagnostics-test-helpers';
 
 function assertAuthErrorShape(error: unknown, expected: {
   exception: typeof UnauthorizedException | typeof ForbiddenException | typeof NotFoundException;
@@ -95,7 +91,7 @@ function assertAuthErrorShape(error: unknown, expected: {
       message: expected.message,
     },
   });
-  assertNoSensitiveLeak(response);
+  assertNoSensitiveAuthErrorLeak(response);
 }
 
 class LimitedAdminSessionAdapter extends HeaderSessionAdapter implements SessionAdapterPort {
@@ -1194,14 +1190,7 @@ function runRoutePermissionRegistryContract() {
     new LocalDataScopeRuntimeEvidence().getDiagnostic(),
     new UnconfiguredAuditLogWriter().getDiagnostic(),
   );
-  assert.deepEqual({
-    productionReady: promotionPreflight.productionReady,
-    runtimeEnforced: promotionPreflight.runtimeEnforcedCounts.total,
-    realPermissionBackend: promotionPreflight.realPermissionSourcePreflight.promotionChecklist.blockerCounts.realPermissionBackend,
-    completeDataScopeEnforcement: promotionPreflight.dataScopeEnforcementPreflight.promotionChecklist.blockerCounts.completeDataScopeEnforcement,
-    foundationAuditLog: promotionPreflight.auditLogPreflight.promotionChecklist.blockerCounts.foundationAuditLog,
-  }, {
-    productionReady: false,
+  assertRbacProductionBlockerSummary(promotionPreflight, {
     runtimeEnforced: 8,
     realPermissionBackend: 1,
     completeDataScopeEnforcement: 1,
@@ -1357,7 +1346,7 @@ async function runAdminWriteAuthorizationWiringContract() {
         code: 'AUTH_PERMISSION_DENIED',
         message: '没有操作权限',
       });
-      assertNoSensitiveLeak((error as ForbiddenException).getResponse());
+      assertNoSensitiveAuthErrorLeak((error as ForbiddenException).getResponse());
       const text = JSON.stringify((error as ForbiddenException).getResponse());
 
       for (const forbidden of [
