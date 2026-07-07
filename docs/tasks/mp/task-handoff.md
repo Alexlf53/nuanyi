@@ -9,13 +9,75 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-MY-JOB-EXPECTATION-ENTRY-GUARD-01`，只补 source guard，锁住求职期望入口只在“我的”页保留，不回到职位 tab。
-- 当前主仓：本地 `main` 已包含 `6c4eceb merge: mp job list loadmore retry ux`。
-- 当前分支：`test/mp-my-job-expectation-entry-guard-20260707`。
-- 最近任务 1：`MP-JOB-CARD-DENSE-SPACING-POLISH-01`，压缩职位首页搜索栏与首张卡片之间的静止灰色空隙。
-- 最近任务 2：`MP-JOB-LIST-REFRESH-FEEDBACK-SMOKE-02`，锁住刷新成功/失败/回 tab 静默刷新 guard。
-- 当前状态：本轮从最新 `main` 新建分支，只改 verify guard 和 docs。`profile.fixture` 仍保留“我的”常用功能 `求职期望`，通过 `mp-navigation` 的 `jobExpectations` facade 跳转 `/pages/jobs/expectations`；职位 tab 和 `JobHomeFilters` 不得出现求职期望 tab、管理入口或路由入口。本轮不改运行时页面，不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不新增本地职位 mock，不暴露 raw error/statusCode/session/token。
+- 最新任务：`MP-DISABILITY-CERTIFICATION-SIMPLE-FORM-UX-01`，按用户截图反馈精简残疾人认证页。
+- 当前主仓：本地 `main` 已到 `a0073cbf docs(lead): record api admin merge and demo reset`，包含 `a5dfdabf merge: mp my job expectation entry guard`。
+- 当前分支：`feat/mp-disability-certification-simple-form-20260707`。
+- 最近任务 1：`MP-MY-JOB-EXPECTATION-ENTRY-GUARD-01`，求职期望入口只保留在“我的”页。
+- 最近任务 2：`MP-JOB-CARD-DENSE-SPACING-POLISH-01`，压缩职位首页搜索栏与首张卡片之间的静止灰色空隙。
+- 当前状态：本轮从最新 `main` 新建分支，只改小程序残疾人认证页 UI、相关 source guard 和 docs。页面不再展示账号资质说明、认证进度、暂不能提交认证资料、后续能力、待上传材料清单；只保留顶部 `残疾人认证` 标题与状态标签、残疾证正反面本地选择/预览卡片、残疾人姓名和证件号输入框、底部 `提交审核`。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不接真实上传/OSS，不伪造提交成功或认证成功。定向 guard、全量 `verify-miniapp-*`、`@nuanyi/mp typecheck/lint/build/build:mp-weixin` 已通过，预览目录生成时间 `2026-07-07 19:44:38 CST`。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序残疾人认证页精简表单
+
+更新日期：2026-07-07
+
+本轮为 `MP-DISABILITY-CERTIFICATION-SIMPLE-FORM-UX-01`，在独立分支 `feat/mp-disability-certification-simple-form-20260707` 完成。
+
+### 1. 改动
+
+1. `apps/mp/src/pages/certification/disability.vue`
+   - 移除页面对 `CertificationStatusHero`、`CertificationProgressPanel`、`RuntimeState`、`SafeMaterialPreview`、`CertificationCapabilityGaps` 的组合渲染。
+   - 顶部改为 `残疾人认证` 标题和 `StatusBadge` 状态标签，状态仍来自 `loadDisabilityCertificationView()` 的 adapter view model。
+   - 新增残疾证正面、反面两个上传卡片；当前只用 `uni.chooseImage` 做本地图片选择，并用 `uni.previewImage` 预览，不接真实上传。
+   - 新增 `残疾人姓名`、`证件号` 两个可编辑输入框，默认值作为 OCR 识别占位，用户可修改。
+   - 底部按钮文案固定为 `提交审核`；点击时校验正反面图片、姓名、证件号，未完整时给安全中文提示，完整时提示 `提交审核能力准备中`，不伪造提交成功。
+2. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 更新认证页结构 guard：锁住精简表单、正反面上传、姓名/证件号输入、底部提交审核。
+   - 反向锁住旧卡片文案和组件不回流。
+   - 保留不直连 API、不暴露 raw 材料字段、不伪造上传/提交/认证成功的安全 guard。
+3. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+   - 更新认证页无障碍/空态 guard，要求大字模式下仍是可读表单，并禁止旧 pending/progress/future capability 卡片回流。
+4. `apps/mp/scripts/verify-miniapp-bottom-action-bar-source.ts`
+   - 更新认证页底部按钮 guard 为 `提交审核`。
+5. `apps/mp/scripts/verify-miniapp-request-boundary.ts`
+   - 更新认证页请求边界：页面只允许本地 `chooseImage`/`previewImage`，不得直接 `downloadFile`、`uploadFile`、`request` 或拼 API path。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-bottom-action-bar-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do ...; done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `verify-miniapp-disability-cert-entry-source.ts`、`verify-miniapp-accessibility-empty-state-source.ts`、`verify-miniapp-bottom-action-bar-source.ts`、`verify-miniapp-request-boundary.ts`：通过。
+2. 全量 `apps/mp/scripts/verify-miniapp-*`：通过；真实 API preview smoke 使用本机 `http://127.0.0.1:3001` 通过，测试职位标题 `小程序预览联调职位 1783424618641`，职位 ID `job-3`。`127.0.0.1:3001` 仅适用于本机预览，真机仍需 LAN `VITE_MP_API_BASE_URL`。
+3. `pnpm --filter @nuanyi/mp typecheck`：通过。
+4. `pnpm --filter @nuanyi/mp lint`：通过。
+5. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍为既有非阻断。
+6. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
+7. `git diff --check`：通过。
+
+预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+预览目录生成时间：`2026-07-07 19:44:38 CST`。
+
+### 3. 风险与边界
+
+1. 本轮是演示优先的页面精简，不代表真实 OCR、真实材料上传、真实提交审核或认证生产闭环完成。
+2. 本地图片只存在页面运行态，不提交、不保存材料地址、不展示 objectKey/signedUrl/bucket/internalPath/auditLog 等 provider 内部字段。
+3. 提交按钮保留入口和前端完整性提示，但完整后只提示 `提交审核能力准备中`，不显示 `提交成功`。
+4. 不改 API/shared-kernel/企业端/平台端，不新增跨端状态、DTO、权限码。
 
 ## 小程序我的页求职期望入口 guard
 
