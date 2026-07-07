@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 interview detail shell slim pack |
-| 待集成提交 | `ENTERPRISE-INTERVIEW-DETAIL-SHELL-SLIM-02` 当前分支提交待老梁合入 |
-| 服务门禁补充 | 本轮改 `/interviews` 详情壳 section/status/timeline 运行时代码；需按 handoff 协议记录当前 worktree `/interviews` 探活 |
+| 当前主线 | 企业端 filter/tab/status slim pack |
+| 待集成提交 | `COMPONENTIZATION-ENTERPRISE-WEB-FILTER-TAB-STATUS-SLIM-01` 当前分支提交待老梁合入 |
+| 服务门禁补充 | 本轮改 `/jobs` 筛选区 / Tabs / 状态展示消费位；需按 handoff 协议记录当前 worktree `/jobs` 探活 |
 
 ## 2. 硬规则
 
@@ -76,16 +76,16 @@
 10. action helper/facade 矩阵：已有 jobs action seam、applications 写动作 helper、interviews 写动作 helper、settings no-op facade；真实 session permissions、policy source、data scope/action scope、audit-log 后端策略仍只是 readiness/guard。
 11. settings 口径：`/settings/accounts`、`/settings/roles` 仍是业务骨架/readiness，正常业务“权限/角色/数据范围”展示保留，不代表生产 RBAC 全量完成。
 12. 真相口径：企业端 `/applications`、`/interviews` 仍是切片、页面、adapter、read/write seam 和 guard，不声明完整投递/面试生产闭环，不展示或驱动平台线索池状态。
-13. 服务判断：本轮改了 `/interviews` 详情壳运行时代码，完成前必须记录当前 worktree `/interviews` HTTP 探活，不把现有 200 探活包装成投递/面试完整生产闭环。
+13. 服务判断：本轮改了 `/jobs` 筛选区 / Tabs / 状态展示运行时代码，完成前必须记录当前 worktree `/jobs` HTTP 探活，不把现有 200 探活包装成职位管理完整组件化收口。
 14. 面试模块 foundation：`/interviews` 页面/详情壳复用现有 adapter/facade seam；PRD 所列面试列表、详情、取消、完成、再次邀约等入口已有页面/动作消费位，但改期、完整邀约表单和更细结果记录仍是后续契约缺口。
 15. 面试 action guard：取消、待面试、完成、通过、暂未通过、再次邀约只在 action helper 消费真实 API result 并返回 `actionExecuted: true` 后 success + refresh；readiness、未启用、disabledReason 和安全错误只展示安全中文。
 16. 真相口径：企业端面试模块当前是页面/adapter/action helper/read-write seam 和 guard，不代表投递/面试完整生产闭环，也不代表生产 RBAC 全量完成。
 17. 面试运营字段：`/interviews` 列表展示候选人、岗位、面试时间、方式、地点/链接摘要、状态、最近动作；字段由 adapter/mapper/dev fixture 层归一化，不在页面散落 mock 或直连 API。
 18. 服务判断：本轮触碰 `/interviews` 运行时列配置和 view model，完成前需记录当前 worktree `/interviews` HTTP 探活；若启动受限，需在 handoff 写清失败原因。
-19. interview detail shell slim：详情抽屉“基础信息 / 面试安排 / 备注与跟进 / 状态历史”已收敛为局部 `Descriptions` 配置与 helper 渲染，减少重复 section 模板和重复状态提示分支，不改变展示顺序、按钮可用性、toast 或刷新行为。
-20. interview detail shell slim：`InterviewStatusPanel` 与 `InterviewTimelinePanel` 只做局部 helper 复用，继续只消费 adapter/view model 输出，不直读 raw backend、RBAC、dataScope、diagnostics 或状态码。
-21. interview detail shell slim：本轮不新增 API、DTO、权限码、状态机，不伪造改期、结果记录、再次邀约成功；后续真实字段若变更，只替换 adapter/facade/view model 输入，不在页面散落判断。
-22. 服务判断：本轮改了 `/interviews` 运行时代码；当前 worktree enterprise-web 仍在 `http://127.0.0.1:3316` 提供服务，PID `7336`，`/interviews` HTTP 200，可继续验收。
+19. filter/tab/status slim：`/jobs` 的审核状态筛选、经验/学历筛选、发布 Tabs 数量统计输入与上架状态文本展示已收敛到 `jobs-management-board.config.tsx` 内的轻量 helper/config，减少页面族内重复拼装。
+20. filter/tab/status slim：页面继续只消费 `auditStatusMeta`、`publishStatusMeta`、adapter/view model 和现有 `EnterpriseCountTabs`，不新增状态、权限、DTO，也不直读 raw backend、RBAC、diagnostics 或状态码。
+21. filter/tab/status slim：本轮只做企业端端内轻量组件化消费位切片，不抽跨端 UI 包，不改变查询、Tabs、状态文案、按钮结果或 adapter 行为；后续若扩到 `/applications`、`/interviews`，仍应先在端内 helper/config 稳定。
+22. 服务判断：本轮改了 `/jobs` 运行时代码；当前 worktree enterprise-web 仍在 `http://127.0.0.1:3316` 提供服务，PID `7336`，`/jobs` HTTP 200，可继续验收。
 
 ## 7. 恢复阅读顺序
 

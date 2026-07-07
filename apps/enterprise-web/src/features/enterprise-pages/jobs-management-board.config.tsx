@@ -139,6 +139,24 @@ export const educationRequirementOptions = [
   { label: '硕士及以上', value: '硕士及以上' },
 ];
 
+export const jobAuditStatusOptions = [
+  { value: 'all', label: '全部' },
+  { value: 'draft', label: auditStatusMeta.draft.label },
+  { value: 'platform_pending', label: auditStatusMeta.platform_pending.label },
+  { value: 'approved', label: auditStatusMeta.approved.label },
+  { value: 'rejected', label: auditStatusMeta.rejected.label },
+];
+
+export const jobExperienceRequirementFilterOptions = [
+  { value: 'all', label: '全部' },
+  ...experienceRequirementOptions,
+];
+
+export const jobEducationRequirementFilterOptions = [
+  { value: 'all', label: '全部' },
+  ...educationRequirementOptions,
+];
+
 export const accessibilityTagOptions = [
   { label: '可远程', value: '可远程' },
   { label: '无障碍办公', value: '无障碍办公' },
@@ -246,6 +264,13 @@ export function matchesSubmittedFilters(job: EnterpriseJobRecord, filters: JobQu
   return true;
 }
 
+export function getJobsMatchingSubmittedFilters(
+  jobs: EnterpriseJobRecord[],
+  submittedFilters: JobQueryFormValues,
+) {
+  return jobs.filter((job) => matchesSubmittedFilters(job, submittedFilters));
+}
+
 function compareUpdatedAtDesc(left: EnterpriseJobRecord, right: EnterpriseJobRecord): number {
   return right.updatedAt.localeCompare(left.updatedAt);
 }
@@ -279,13 +304,12 @@ export function buildPublishTabItems(
   jobs: EnterpriseJobRecord[],
   submittedFilters: JobQueryFormValues,
 ) {
+  const matchingJobs = getJobsMatchingSubmittedFilters(jobs, submittedFilters);
+
   return (Object.keys(publishTabLabels) as JobPublishTabKey[]).map((key) => ({
     key,
     label: publishTabLabels[key],
-    count: getPublishTabCount(
-      jobs.filter((job) => matchesSubmittedFilters(job, submittedFilters)),
-      key,
-    ),
+    count: getPublishTabCount(matchingJobs, key),
   }));
 }
 
@@ -307,6 +331,10 @@ export function JobAuditStatusText({ status }: { status: EnterpriseJobAuditStatu
       <Typography.Text>{meta.label}</Typography.Text>
     </Space>
   );
+}
+
+export function JobPublishStatusText({ status }: { status: EnterpriseJobPublishStatus }) {
+  return <Typography.Text>{publishStatusMeta[status].label}</Typography.Text>;
 }
 
 export function formatJobRegion(job: EnterpriseJobRecord): string {
@@ -376,13 +404,7 @@ export function renderJobFilterForm(input: {
             <Form.Item label="审核状态" name="auditStatus">
               <Select
                 placeholder="全部审核状态"
-                options={[
-                  { value: 'all', label: '全部' },
-                  { value: 'draft', label: '草稿' },
-                  { value: 'platform_pending', label: '待平台审核' },
-                  { value: 'approved', label: '审核通过' },
-                  { value: 'rejected', label: '审核驳回' },
-                ]}
+                options={jobAuditStatusOptions}
               />
             </Form.Item>
           </div>
@@ -390,10 +412,7 @@ export function renderJobFilterForm(input: {
             <Form.Item label="经验要求" name="experienceRequirement">
               <Select
                 placeholder="全部经验要求"
-                options={[
-                  { value: 'all', label: '全部' },
-                  ...experienceRequirementOptions,
-                ]}
+                options={jobExperienceRequirementFilterOptions}
               />
             </Form.Item>
           </div>
@@ -401,10 +420,7 @@ export function renderJobFilterForm(input: {
             <Form.Item label="学历要求" name="educationRequirement">
               <Select
                 placeholder="全部学历要求"
-                options={[
-                  { value: 'all', label: '全部' },
-                  ...educationRequirementOptions,
-                ]}
+                options={jobEducationRequirementFilterOptions}
               />
             </Form.Item>
           </div>
@@ -499,9 +515,7 @@ export function createJobColumns(input: {
       dataIndex: 'publishStatus',
       key: 'publishStatus',
       width: 112,
-      render: (status: EnterpriseJobPublishStatus) => (
-        <Typography.Text>{publishStatusMeta[status].label}</Typography.Text>
-      ),
+      render: (status: EnterpriseJobPublishStatus) => <JobPublishStatusText status={status} />,
     },
     {
       title: '更新时间',

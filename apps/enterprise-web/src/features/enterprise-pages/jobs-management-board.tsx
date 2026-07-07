@@ -47,10 +47,10 @@ import {
   getVisibleJobs,
   initialQuery,
   JobAuditStatusText,
+  JobPublishStatusText,
   type JobPublishTabKey,
   type JobQueryFormValues,
   normalizeJobQuery,
-  publishStatusMeta,
   renderJobFilterForm,
   renderJobsTableEmpty,
 } from './jobs-management-board.config';
@@ -309,7 +309,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
           <Space size={16} wrap>
             <JobAuditStatusText status={detailJob.auditStatus} />
             <Typography.Text type="secondary">
-              上下架：{publishStatusMeta[detailJob.publishStatus].label}
+              上下架：<JobPublishStatusText status={detailJob.publishStatus} />
             </Typography.Text>
           </Space>
         ) : null}

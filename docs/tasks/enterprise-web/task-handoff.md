@@ -13,9 +13,55 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 interview detail shell slim pack |
-| 当前任务 | `ENTERPRISE-INTERVIEW-DETAIL-SHELL-SLIM-02` |
-| 任务状态 | 已完成；当前分支收缩 `/interviews` 详情壳重复 section/status/timeline 渲染，更新 handoff/current-snapshot，等待老梁验收 |
+| 当前主线 | 企业端 filter/tab/status slim pack |
+| 当前任务 | `COMPONENTIZATION-ENTERPRISE-WEB-FILTER-TAB-STATUS-SLIM-01` |
+| 任务状态 | 已完成；当前分支收敛 `/jobs` 的筛选区 / Tabs / 状态展示消费位，更新 handoff/current-snapshot，等待老梁验收 |
+
+## 2026-07-07 企业端 filter/tab/status slim pack
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 独立分支 `refactor/enterprise-filter-tab-status-slim-20260707` 已完成 `COMPONENTIZATION-ENTERPRISE-WEB-FILTER-TAB-STATUS-SLIM-01`。本轮只改企业端 `/jobs` 页面族运行时代码与企业端 docs，不改 `/applications`、`/interviews`、`/settings` 主链路，不改 API/shared-kernel/平台端/小程序，不 push。
+
+公共底座判断：
+
+1. 本轮未新增共享状态、权限码、DTO、跨端字段语义或后端契约，只收敛企业端 `/jobs` 筛选区 / Tabs / 状态展示的端内消费位。
+2. 职位审核状态、上下架状态、职位查询参数和动作能力仍以 shared-kernel / adapter / facade 现有契约为准；本轮不在页面新增状态机、权限判断或原始后端字段消费。
+3. 当前组件化仍限制在企业端端内 helper/config；不抽跨端 UI 包，不扩大到平台端或其他页面族。
+
+任务 1：筛选区 / Tabs / 状态消费位收敛：
+
+1. `jobs-management-board.config.tsx` 新增 `jobAuditStatusOptions`、`jobExperienceRequirementFilterOptions`、`jobEducationRequirementFilterOptions`，把 jobs 筛选下拉来源集中到 config 层，避免 `renderJobFilterForm(...)` 内重复拼接数组。
+2. 新增 `getJobsMatchingSubmittedFilters(...)`，让 `buildPublishTabItems(...)` 只对已提交筛选结果计数一次，再按 tab 复用，减少 tabs 数量统计的重复 filter。
+3. 新增 `JobPublishStatusText`，统一 jobs 列表和详情抽屉的上架状态文本消费位；页面继续只消费 `publishStatusMeta`，不在 TSX 散落状态文案取值。
+
+任务 2：守住边界：
+
+1. 本轮不接新 API，不新增状态/权限/DTO，不改变职位查询、Tabs、状态文本、按钮结果或 adapter 行为。
+2. `/jobs` 页面继续只消费 adapter/view model/shared-kernel meta，不直读 raw backend、RBAC、diagnostics、statusCode。
+3. 组件化范围限制在企业端端内轻量 helper/config，不新建跨端 UI 包，不混入业务新功能或 `/applications`、`/interviews` 运行时重构。
+
+任务 3：验证与 handoff：
+
+1. `node ./scripts/verify-jobs-board-cleanup.mjs`：通过。
+2. `node ./scripts/verify-jobs-applications-structure.mjs`：通过。
+3. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`：通过。
+4. `node ./scripts/verify-responsive-filter-job-status.mjs`：通过。
+5. `node ./scripts/verify-company-job-publish-final.mjs`：通过。
+6. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+7. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+8. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+9. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/jobs` 运行时代码，按 handoff 协议补做当前 worktree 服务探活。
+2. 当前 worktree enterprise-web 继续运行在 `http://127.0.0.1:3316`，PID `7336`；`curl -I http://127.0.0.1:3316/jobs` 返回 HTTP 200。
+3. 本轮未改路由、环境变量、代理配置或构建配置，未额外切换服务地址；当前 worktree `/jobs` 探活通过。
+
+风险和下一步：
+
+1. 这次只是企业端 `/jobs` 的筛选区 / Tabs / 状态消费位轻量收口，不代表企业端 Web 筛选区、Tabs、状态展示组件化已整体完成。
+2. `/applications` 与 `/interviews` 仍保留各自端内状态展示和筛选配置；如果后续继续组件化，应优先复用现有端内 helper/config，而不是直接抽跨端包。
+3. 真实 session/RBAC、完整 data scope、审计证据和更大范围组件化边界仍是后续任务，不应在本轮轻量瘦身里混入。
 
 ## 2026-07-07 企业端 interview detail shell slim pack
 
