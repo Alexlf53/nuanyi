@@ -10,12 +10,12 @@
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
 - 当前主仓：`main` 已合入小程序职位可见性修复与 status adapter boundary slim 两个切片。
-- 当前分支：`test/mp-job-real-api-preview-smoke-20260707`。
+- 当前分支：`fix/mp-job-ranking-no-expectation-tabs-20260707`。
 - 最近任务 1：`MP-ENTERPRISE-PUBLISHED-JOBS-VISIBILITY-01`，修复小程序职位页 API 加载失败被静默显示成空列表的问题，并补企业端上架职位小程序可见回归守卫。
 - 最近任务 2：`MP-STATUS-ADAPTER-BOUNDARY-SLIM-01`，为小程序状态展示/adapter 边界做第一刀小切片，收回 `我的` 页认证 badge tone 的页面硬编码。
 - 最近任务 3：`MP-JOB-APPLY-ENTRY-READINESS-GUARD-02`，补职位详情到投递入口的 source guard，锁住 readiness 缺失、API failure 或 fallback/mock 文案不得误导成投递成功或可投递完成态。
 - 最近任务 4：`MP-PUBLISHED-JOB-LIST-SOURCE-GUARD-01`，补职位列表/详情 source guard，锁住本地 mock、fallback、API failure 或 publicationState 本地判断不得误导成企业端已上架真实职位。
-- 当前状态：前五个切片均已完成并通过验证；当前进入 `MP-JOB-REAL-API-PREVIEW-SMOKE-01`，补小程序本机预览条件下的真实 API 验收前置自检与用户验收包。职位可见性修复已让职位列表失败时进入错误态并支持重试，不再伪装成“暂无匹配职位”；status adapter 切片让 profile badge tone 统一由 `ProfileOverview` view model 提供；职位投递入口和已上架职位两刀都只收紧 verify/docs 边界，不改 runtime 页面和 adapter 行为；本轮不声明用户验收完成，只交本机预览 smoke、自检结果和待用户验收步骤。
+- 当前状态：前六个切片均已完成并通过验证；当前进入 `MP-JOB-RANKING-NO-EXPECTATION-TABS-01`，把职位首页从“按求职期望 tab 展示/筛职位”改为直接展示公开职位排序结果，同时保留求职期望页面、入口和编辑逻辑。职位可见性修复已让职位列表失败时进入错误态并支持重试，不再伪装成“暂无匹配职位”；status adapter 切片让 profile badge tone 统一由 `ProfileOverview` view model 提供；本轮不改 API/shared-kernel，不恢复 mock，不把求职期望页面逻辑删掉。
 - 预览目录：`apps/mp/dist/build/mp-weixin`。
 
 ## 小程序微信开发者工具预览配置修复
@@ -74,6 +74,80 @@ node apps/mp/scripts/verify-miniapp-weixin-preview-config.mjs
 3. mock 数据集中在小程序 adapter，不散落页面。
 4. 行业、学历、经验、残疾类别、职位状态、投递状态等公共字典不得页面硬编码。
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
+
+## 小程序职位排序改直出并去掉 expectation 展示 tab
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在当前分支 `fix/mp-job-ranking-no-expectation-tabs-20260707` 完成 `MP-JOB-RANKING-NO-EXPECTATION-TABS-01`：
+
+1. 职位首页不再按求职期望 tab 展示或过滤公开职位，改为直接展示公开职位排序结果。
+2. 当前排序兜底规则固定为 `publishedAt desc`，若相同则 `companyId desc`，即使 API 返回顺序异常也保持稳定。
+3. 去掉职位首页和 `JobHomeFilters` 里与 expectation tab 展示相关的 UI/代码，但保留求职期望页面、入口能力和编辑逻辑本身。
+
+### 2. 实际改动
+
+1. `apps/mp/src/pages/jobs/index.vue`
+   - 去掉职位首页对 `expectations` prop 的消费，不再把求职期望作为职位展示 tab。
+   - 保留 `openJobExpectations()` 入口能力，仍可跳转 `/pages/jobs/expectations`。
+2. `apps/mp/src/components/jobs/JobHomeFilters.vue`
+   - 移除 expectation scroll/tab 区块、`expectations` props 和相关渲染代码。
+   - 保留城市、筛选、快捷筛选提示，以及一个独立的“求职期望”管理入口；该入口不再参与职位展示排序或过滤。
+3. `apps/mp/src/pages/jobs/job-view.ts`
+   - 删除只为 expectation tab 展示服务的 `getExpectationAriaLabel()`。
+   - 保留 quick filter 的安全提示文案函数。
+4. `apps/mp/src/adapters/job-adapter.ts`
+   - 去掉 `JobHomeViewModel` 中与职位展示 tab 绑定的 `expectations` / `activeExpectation` 字段。
+   - 新增 `parsePublishedTimestamp()` 与 `sortRankedJobs()`，在小程序端对公开职位列表增加稳定排序兜底：`publishedAt desc`，若相同则 `companyId desc`。
+5. `apps/mp/scripts/verify-miniapp-job-api-source.ts`
+   - 锁住 job adapter 不再依赖 expectation tab 状态。
+   - 锁住职位列表排序兜底必须继续保留 `publishedAt desc`、`companyId desc`。
+   - 锁住职位首页不再渲染 expectation tab。
+6. `apps/mp/scripts/verify-miniapp-request-boundary.ts`
+   - 锁住公开职位 list/detail seam 不再依赖 `activeExpectation`、`expectation-scroll`、`getExpectationAriaLabel` 一类 expectation tab 展示痕迹。
+   - 锁住排序兜底继续停留在 adapter seam，不把排序状态散到页面。
+7. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+   - 把职位首页 filters 的无障碍断言从“新增求职期望 + 搜索职位”改为“管理求职期望 + 搜索职位”。
+   - 锁住 filters 不再渲染 expectation scroll/tab，但仍保留用户可达的求职期望入口和城市/筛选文案。
+
+### 3. 行为边界
+
+1. 只改 `apps/mp` 职位首页、filters、job adapter、相关 verify 和本 handoff/current-snapshot；不改 API、shared-kernel、企业端、平台端。
+2. 求职期望页面、adapter、保存/编辑逻辑保留，不删除。
+3. 不新增状态/权限码/DTO，不恢复 mock，不引入重依赖。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. `verify-miniapp-job-api-source.ts`：通过。
+2. `verify-miniapp-request-boundary.ts`：通过。
+3. `pnpm --filter @nuanyi/mp typecheck`：通过。
+4. `pnpm --filter @nuanyi/mp lint`：通过。
+5. `pnpm --filter @nuanyi/mp build`：通过；先执行 `build:preflight`，显式构建 `@nuanyi/shared-kernel`，Sass legacy JS API warning 仍是既有非阻断。
+6. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；包含既有 preview config normalize/verify；Sass legacy JS API warning 仍是既有非阻断。
+7. `git diff --check`：通过。
+8. 预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-07 14:31:51 CST`。
+
+### 5. 风险与下一步
+
+1. 当前“附近/最新/筛选”仍是预留入口和安全提示，不变成 expectation tab 的替代筛选状态机。
+2. 排序兜底只保证小程序端展示稳定，不替代 API 侧正式算法；后续如接入真实算法字段，应优先从 API/shared-kernel 契约进入，而不是在页面里新增本地排序状态机。
+3. 本轮保留求职期望页面、入口和编辑逻辑，但职位首页不再展示 expectation tab；如果后续产品需要把求职期望再次参与推荐或过滤，应从正式算法/查询契约进入，而不是恢复页面本地 tab 驱动。
 
 ## 小程序真实 API 预览 smoke / 用户验收包
 

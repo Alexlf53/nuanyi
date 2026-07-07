@@ -46,15 +46,17 @@ assert.doesNotMatch(fixtureIndexSource, /jobs\.fixture/, 'mp-fixture must not ex
 assert.doesNotMatch(adapterSource, /\bjobs\b/, 'job adapter must not import or read local job fixture jobs');
 assert.doesNotMatch(adapterSource, /publishedJobs/, 'job adapter must not keep a local publishedJobs fallback');
 assert.doesNotMatch(adapterSource, /filterPublishedJobs|publicationState\s*===\s*['"]published['"]/, 'job adapter must not re-filter API-mapped jobs with a page-local publication state rule');
+assert.doesNotMatch(adapterSource, /expectations|activeExpectation/, 'job adapter must not drive published job ordering from expectation tab state');
 assert.match(jobApiSource, /fetchMiniappJobs[\s\S]*path:\s*['"]\/api\/v1\/miniapp\/jobs['"][\s\S]*errorTitle:\s*['"]职位加载失败['"]/, 'job list seam must read published jobs from the miniapp jobs API with safe error copy');
 assert.match(jobApiSource, /fetchMiniappJobDetail[\s\S]*path:\s*`\/api\/v1\/miniapp\/jobs\/\$\{encodeURIComponent\(jobId\)\}`[\s\S]*errorTitle:\s*['"]职位详情加载失败['"]/, 'job detail seam must read published job detail from the miniapp jobs API with safe error copy');
 assert.match(jobMapperSource, /mapMiniappJobListResponse[\s\S]*extractItems\(response\)\.filter\(isPublished\)\.map\(mapMiniappJob\)/, 'published job filtering must stay inside the API mapper instead of page-local logic');
 assert.match(jobMapperSource, /statusText:\s*['"]已上架，可投递['"]/, 'published-job status copy must stay in the API mapper view model');
-assert.match(adapterSource, /items:\s*jobItems/, 'job adapter must trust miniapp job mapper output as the displayable job list');
+assert.match(adapterSource, /parsePublishedTimestamp[\s\S]*Date\.parse[\s\S]*sortRankedJobs[\s\S]*publishedAt[\s\S]*companyId\.localeCompare[\s\S]*items:\s*sortedJobItems/, 'job adapter must apply a stable publishedAt-desc and companyId-desc ranking fallback before rendering the published job list');
 assert.doesNotMatch(adapterSource, /catch\s*\{[^}]*getJobHomeData\s*\(/s, 'job list API failure must not fallback to local job data');
 assert.doesNotMatch(adapterSource, /catch\s*\{[^}]*createJobHomeData\s*\(\s*emptyJobItems\s*\)/s, 'job list API failure must not be converted into the normal empty job state');
 assert.match(pagesSource, /catch\s*\{[\s\S]*setRuntimeState\(['"]error['"]\)/, 'job list page must expose API load failures as the error runtime state');
 assert.match(jobListSource, /async function refreshJobs\(\)/, 'job list page must keep a reusable refresh function for initial load and retry');
+assert.doesNotMatch(jobListSource, /:expectations=|activeExpectation|expectation-scroll|getExpectationAriaLabel/, 'job home page must not render or drive published job list tabs from job expectations');
 assert.match(jobListSectionSource, /<RuntimeState v-if="runtimeCopy"[\s\S]*<JobCard v-for="job in jobs" v-else/, 'job list section must render runtime state instead of job cards when API empty or error state is active');
 assert.doesNotMatch(jobRuntimeFixtureSource, /error:[\s\S]{0,160}(已上架|已发布|可投递成功|真实职位)/, 'job list error runtime copy must not claim published or successful jobs when the API load fails');
 assert.match(adapterSource, /const jobDetailUnavailableRuntimeCopy: RuntimeStateCopy = \{[\s\S]*title:\s*['"]职位信息暂不可用['"][\s\S]*actionText:\s*['"]返回职位首页['"][\s\S]*loadJobDetailWithState[\s\S]*source:\s*['"]unavailable['"][\s\S]*runtimeCopy:\s*jobDetailUnavailableRuntimeCopy[\s\S]*actionKind:\s*['"]back['"]/, 'job detail adapter must surface unpublished or missing detail as a safe unavailable runtime state');

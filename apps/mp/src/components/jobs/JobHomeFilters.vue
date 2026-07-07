@@ -1,15 +1,8 @@
 <script setup lang="ts">
-import type { JobExpectation } from '@/types/models';
-import {
-  getExpectationAriaLabel,
-  getQuickFilterToast,
-  getSelectedFilterCountText,
-  quickFilters
-} from '@/pages/jobs/job-view';
+import { getQuickFilterToast, getSelectedFilterCountText, quickFilters } from '@/pages/jobs/job-view';
 
 defineProps<{
   currentCity: string;
-  expectations: JobExpectation[];
   selectedFilterCount: number;
   selectedQuickFilter: string;
 }>();
@@ -22,25 +15,9 @@ defineEmits<{
 
 <template>
   <view class="job-home-filters">
-    <view class="job-home-filters__expectations">
-      <scroll-view class="job-home-filters__expectation-scroll" scroll-x>
-        <text
-          v-for="(item, index) in expectations"
-          :key="item.id"
-          class="job-home-filters__expectation"
-          :class="{ 'is-active': item.isCurrent }"
-          :aria-label="getExpectationAriaLabel(item, index, expectations.length)"
-        >
-          {{ item.title }}
-        </text>
-      </scroll-view>
+    <view class="job-home-filters__toolbar">
+      <button class="job-home-filters__manage-entry" aria-label="管理求职期望" @tap="$emit('openExpectations')">求职期望</button>
       <view class="job-home-filters__actions">
-        <button class="job-home-filters__icon-button" aria-label="新增求职期望" @tap="$emit('openExpectations')">
-          <view class="job-home-filters__icon job-home-filters__icon--add" aria-hidden="true">
-            <view class="job-home-filters__plus-line job-home-filters__plus-line--horizontal" />
-            <view class="job-home-filters__plus-line job-home-filters__plus-line--vertical" />
-          </view>
-        </button>
         <button class="job-home-filters__icon-button" aria-label="搜索职位" @tap="$emit('toast', '搜索职位功能准备中')">
           <view class="job-home-filters__icon job-home-filters__icon--search" aria-hidden="true">
             <view class="job-home-filters__search-ring" />
@@ -79,32 +56,12 @@ defineEmits<{
   background: var(--ny-color-card-bg);
 }
 
-.job-home-filters__expectations {
+.job-home-filters__toolbar {
   display: flex;
   align-items: center;
-  gap: 14rpx;
+  justify-content: space-between;
+  gap: 16rpx;
   padding: 24rpx 28rpx 14rpx;
-}
-
-.job-home-filters__expectation-scroll {
-  flex: 1;
-  min-width: 0;
-  white-space: nowrap;
-}
-
-.job-home-filters__expectation {
-  display: inline-flex;
-  margin-right: 44rpx;
-  color: var(--ny-color-text-muted);
-  font-size: var(--ny-font-body-size);
-  font-weight: 600;
-  line-height: var(--ny-font-body-line);
-}
-
-.job-home-filters__expectation.is-active {
-  color: var(--ny-color-title);
-  font-size: var(--ny-font-section-size);
-  font-weight: 900;
 }
 
 .job-home-filters__actions {
@@ -112,6 +69,21 @@ defineEmits<{
   flex-shrink: 0;
   align-items: center;
   gap: 4rpx;
+}
+
+.job-home-filters__manage-entry {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1rpx solid rgba(229, 231, 235, 0.84);
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-color-filter-bg);
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-secondary-size);
+  font-weight: 700;
+  line-height: 56rpx;
+  padding: 0 20rpx;
 }
 
 .job-home-filters__icon-button {
@@ -231,19 +203,18 @@ defineEmits<{
   font-weight: 500;
 }
 
-:global(.ny-large-text.jobs-page) .job-home-filters__expectations {
+:global(.ny-large-text.jobs-page) .job-home-filters__toolbar {
   align-items: center;
-  flex-direction: row;
   gap: 18rpx;
   padding: 24rpx 16rpx 8rpx;
 }
 
-:global(.ny-large-text.jobs-page) .job-home-filters__expectation-scroll {
-  max-width: 456rpx;
-}
-
-:global(.ny-large-text.jobs-page) .job-home-filters__expectation {
-  margin-right: 32rpx;
+:global(.ny-large-text.jobs-page) .job-home-filters__manage-entry {
+  min-height: 80rpx;
+  border-radius: 24rpx;
+  padding: 0 24rpx;
+  font-size: 34rpx;
+  line-height: 48rpx;
 }
 
 :global(.ny-large-text.jobs-page) .job-home-filters__icon-button {
