@@ -12,7 +12,9 @@
 - 当前主仓：`main` 已合入小程序职位可见性修复与 status adapter boundary slim 两个切片。
 - 最近任务 1：`MP-ENTERPRISE-PUBLISHED-JOBS-VISIBILITY-01`，修复小程序职位页 API 加载失败被静默显示成空列表的问题，并补企业端上架职位小程序可见回归守卫。
 - 最近任务 2：`MP-STATUS-ADAPTER-BOUNDARY-SLIM-01`，为小程序状态展示/adapter 边界做第一刀小切片，收回 `我的` 页认证 badge tone 的页面硬编码。
-- 当前状态：两个切片均已完成并通过验证；职位可见性修复让小程序职位页失败时进入错误态并支持重试，不再伪装成“暂无匹配职位”；status adapter 切片让 profile badge tone 统一由 `ProfileOverview` view model 提供。
+- 最近任务 3：`MP-JOB-APPLY-ENTRY-READINESS-GUARD-02`，补职位详情到投递入口的 source guard，锁住 readiness 缺失、API failure 或 fallback/mock 文案不得误导成投递成功或可投递完成态。
+- 最近任务 4：`MP-PUBLISHED-JOB-LIST-SOURCE-GUARD-01`，补职位列表/详情 source guard，锁住本地 mock、fallback、API failure 或 publicationState 本地判断不得误导成企业端已上架真实职位。
+- 当前状态：四个切片均已完成并通过验证；职位可见性修复让小程序职位页失败时进入错误态并支持重试，不再伪装成“暂无匹配职位”；status adapter 切片让 profile badge tone 统一由 `ProfileOverview` view model 提供；职位投递入口和已上架职位两刀都只收紧 verify/docs 边界，不改 runtime 页面和 adapter 行为。
 - 预览目录：`apps/mp/dist/build/mp-weixin`。
 
 ## 当前边界
@@ -26,6 +28,76 @@
 3. mock 数据集中在小程序 adapter，不散落页面。
 4. 行业、学历、经验、残疾类别、职位状态、投递状态等公共字典不得页面硬编码。
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
+
+## 小程序已上架职位 source guard
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在当前分支 `fix/mp-published-job-list-source-guard-20260707` 完成 `MP-PUBLISHED-JOB-LIST-SOURCE-GUARD-01`：
+
+1. 盘点职位列表、职位详情、job adapter/request provider 当前如何消费 API source、空态、失败态和 readiness。
+2. 补 2-3 个薄 guard，防止本地 mock、fallback、API failure 或 publicationState 本地判断被误读成企业端已上架真实职位。
+3. 如果 runtime 已满足，则继续交 verify/docs 小包，不为了“看起来有功能”去改页面。
+
+### 2. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-job-api-source.ts`
+   - 补职位列表/详情 API seam guard：`fetchMiniappJobs()`、`fetchMiniappJobDetail()` 必须继续走 `/api/v1/miniapp/jobs` 与 `/api/v1/miniapp/jobs/:id`，并使用安全中文错误提示。
+   - 补 mapper/source guard：已上架过滤必须继续留在 `miniapp-job-mapper` 的 `isPublished` / `mapMiniappJobListResponse()`，页面和 adapter 不得本地复刻。
+   - 补列表渲染 guard：`JobListSection` 必须继续在 `runtimeCopy` 激活时渲染 `RuntimeState`，而不是同时渲染职位卡；错误态 runtime copy 不得写成“已上架/已发布/真实职位”。
+   - 补页面/卡片文案 guard：`pages/jobs/index.vue`、`pages/jobs/detail.vue`、`components/JobCard.vue` 不得硬编码“已上架，可投递”“企业已上架职位”“mock/fallback/兜底职位”等来源误导文案。
+2. `apps/mp/scripts/verify-miniapp-request-boundary.ts`
+   - 新增 `publishedJobSource` 聚合，覆盖职位列表、职位详情、JobCard、JobListSection、job adapter、miniapp job API、miniapp job mapper、job runtime fixture。
+   - 锁住 mock/fallback/兜底/模拟不得被表述成“已上架/已发布/真实职位”。
+   - 锁住 `publicationState/approved/offline` 一类本地字段不得直接推导“已上架/已发布/可投递”成功口径。
+   - 锁住 runtime state 与 JobCard 渲染互斥，错误/不可用文案附近不得混入“已上架/已发布/可投递”成功提示。
+
+### 3. 行为边界
+
+1. 本轮只改 verify/scripts/docs，不改 `apps/mp/src/pages/jobs/*`、`apps/mp/src/adapters/job*`、API 或 shared-kernel。
+2. 不新增本地职位 mock，不新增状态/权限码/DTO，不接真实微信或 OSS。
+3. 本轮不是职位/投递生产闭环，只是进一步锁住“小程序公开职位必须来自 API + mapper 安全视图”的消费边界。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `verify-miniapp-job-api-source.ts`：通过。
+2. 定向 `verify-miniapp-request-boundary.ts`：通过。
+3. 全量 `verify-miniapp-*`：通过。
+4. `pnpm --filter @nuanyi/mp typecheck`：通过。
+5. `pnpm --filter @nuanyi/mp lint`：通过。
+6. `pnpm --filter @nuanyi/mp build`：通过；先执行 `build:preflight`，显式构建 `@nuanyi/shared-kernel`，Sass legacy JS API warning 仍是既有非阻断。
+7. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；先执行 `build:preflight`，Sass legacy JS API warning 仍是既有非阻断。
+8. `git diff --check`：通过。
+9. 预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-07 13:13:13 CST`。
+
+### 5. 风险与下一步
+
+1. 本轮继续是 source guard，小程序职位列表/详情 runtime 行为未改；如果后续要进一步收紧“真实职位来源”展示，应优先从 adapter/view model 补结构化 source 字段，而不是在页面里散落“真实/已上架”判断。
+2. 当前 `miniapp-job-mapper` 仍负责把 API `published/approved` 兼容映射为候选人可见的已上架职位视图；若公共底座后续统一职位公开态 meta，应迁到 shared-kernel/API 契约，不在端内新增第二套状态字典。
+3. 真机联调若仍看不到职位，优先排查 API base、企业职位是否已通过审核并进入公开列表接口，以及开发者工具导入的是否是本轮 `dist/build/mp-weixin`，而不是在小程序端补本地职位 fallback。
 
 ## 最近负责人交接摘要
 
