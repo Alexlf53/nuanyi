@@ -978,3 +978,24 @@ API 合后验证：
 2. 四端 `task-handoff.md` 已完成第一轮瘦身：顶部保留当前摘要、任务、风险和完成门禁。
 3. `docs/tasks/EW-B02`、`docs/tasks/ADMIN-PREP`、`docs/tasks/enterprise-web-prep` 是归档候选，需用户确认后逐个移动。
 4. 不批量删除文件或目录；归档只能一次处理明确路径。
+
+2026-07-07 企业端职位收尾三包冲突接管合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小蒋 | `ENTERPRISE-JOB-FORM-DEMO-VALIDATION-COPY-01` | 已合入 `d4125bf8`：收口 `/jobs/new`、`/jobs/[jobId]/edit` 薪资面议和薪资薪数字段演示校验文案，guard 锁住不得提前硬造招聘人数/福利标签。 |
+| 小蒋 | `ENTERPRISE-JOB-LIST-EMPTY-LOADING-ERROR-POLISH-01` | 已合入 `36c9ca5b`：`/jobs` 列表错误态显示安全中文和重新加载入口，筛选/Tab 无结果与无筛选空态分开表达。 |
+| 小蒋 | `ENTERPRISE-JOB-DEMO-ROUTE-READINESS-GUARD-01` | 已合入 `dd9cef71`：锁住 `/jobs`、`/jobs/new`、`/jobs/[jobId]/edit` route 层只做 `ProtectedEnterprisePage + page component` 包装，不直读 API、不回退 mock、不写跨端完成承诺。 |
+
+本批冲突处理与验证：
+
+1. merge 会话预检冲突由本组长会话接管处理，实际冲突仅在 `docs/tasks/enterprise-web/current-snapshot.md`、`docs/tasks/enterprise-web/task-handoff.md`；运行时代码和 guard 文件无语义冲突。
+2. 文档冲突处理规则：最新 route readiness guard 置顶，list empty/error、form validation、reject/resubmit 历史完整保留；`current-snapshot.md` 风险编号顺延到 49/50。
+3. 合后验证通过：`node ./scripts/verify-company-job-publish-final.mjs`、`node ./scripts/verify-publish-form-components.mjs`、`node ./scripts/verify-job-publish-page-auth-address-ux.mjs`、`node ./scripts/verify-resume-jobs-acceptance.mjs`。
+4. 合后企业端三件套通过：`pnpm --filter @nuanyi/enterprise-web typecheck`、`lint`、`build`。
+5. 主仓 `git diff --check` 通过；当前本地 `main...origin/main [ahead 114]`，未 push。
+
+本批风险口径：
+
+1. 本批只收口企业端职位演示 UX/guard，不代表跨端职位闭环、用户手动验收、生产 RBAC 或小程序最终可见性完成。
+2. 前两个包改了企业端运行时代码，主仓企业端 3002 后续给用户演示前应重启并探活；route readiness guard 包本身不要求单独重启。
