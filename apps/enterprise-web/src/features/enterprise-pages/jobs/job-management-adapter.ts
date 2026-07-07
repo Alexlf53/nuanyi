@@ -222,8 +222,7 @@ export function shouldFallbackToMockJobs(error: unknown): boolean {
     return false;
   }
 
-  const rawMessage = error instanceof Error ? error.message : '';
-  const message = rawMessage.toLowerCase();
+  const message = getNormalizedFallbackErrorMessage(error);
   return (
     message.includes('failed to fetch')
     || message.includes('fetch failed')
@@ -233,8 +232,17 @@ export function shouldFallbackToMockJobs(error: unknown): boolean {
     || message.includes('socket')
     || message.includes('invalid url')
     || message.includes('failed to parse url')
-    || message.includes('/api/v1/enterprise/jobs')
   );
+}
+
+function getNormalizedFallbackErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message.toLowerCase();
+  }
+  if (typeof error === 'string') {
+    return error.toLowerCase();
+  }
+  return '';
 }
 
 export async function saveEnterpriseJobDraft(

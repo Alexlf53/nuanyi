@@ -13,9 +13,52 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 job publish mp visibility guard |
-| 当前任务 | `ENTERPRISE-JOB-PUBLISH-MP-VISIBILITY-GUARD-01` |
-| 任务状态 | 已完成；当前分支只收敛 jobs 发布/上架与小程序可见性消费 guard、jobs typecheck 与 handoff/current-snapshot，等待老梁验收 |
+| 当前主线 | 企业端 job api fallback boundary |
+| 当前任务 | `ENTERPRISE-JOB-API-FALLBACK-BOUNDARY-01` |
+| 任务状态 | 已完成；当前分支只收敛 jobs API fallback adapter 边界、jobs source guard 与 handoff/current-snapshot，不改页面 runtime、API/shared-kernel/平台端/小程序 |
+
+## 2026-07-07 企业端 job api fallback boundary
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 独立分支 `fix/enterprise-job-api-fallback-boundary-20260707` 已完成 `ENTERPRISE-JOB-API-FALLBACK-BOUNDARY-01`。本轮只改 jobs adapter/source guard 与 docs，不改 runtime 页面、路由、样式、API/shared-kernel/平台端/小程序，不 push。
+
+公共底座判断：
+
+1. 本轮未新增共享状态、权限码、DTO、跨端字段语义或后端契约，只收紧企业端 `/jobs` 的 API fallback 安全边界。
+2. 职位列表/详情真实错误语义仍以 API 和现有 `job-api-client.ts` 的安全错误映射为准；本轮不让企业端页面变成后端错误真相源。
+3. mock fallback 继续只作为本地开发兜底，不得把真实 API 4xx/5xx 或业务错误吞成职位列表。
+
+任务 1：盘点 `/jobs` API fallback 边界：
+
+1. 复核 `job-management-adapter.ts` 中 `shouldFallbackToMockJobs(error)`，确认当前宽泛的 `message.includes('/api/v1/enterprise/jobs')` 会误吞真实 API 错误。
+2. 复核 `job-api-client.ts` 的 `toReadableEnterpriseJobApiError()`，确认 401/403/404/500/业务错误已经有安全中文映射，应继续抛给页面消费，而不是回退 mock 列表。
+3. 复核 `verify-company-job-publish-final.mjs`，把 jobs API fallback 边界守卫并入现有职位发布/可见性总装守卫，不新增第二套 verify 入口。
+
+任务 2：收紧 adapter/source guard：
+
+1. `job-management-adapter.ts` 去掉基于 `'/api/v1/enterprise/jobs'` path substring 的 fallback 触发，只保留本地开发连通性/URL 配置错误关键词。
+2. adapter 新增 `getNormalizedFallbackErrorMessage(...)` 小 helper，统一 `Error | string` 的 message 归一化，避免以后在 fallback 判定里再混入宽泛原始对象判断。
+3. `verify-company-job-publish-final.mjs` 新增 jobs API fallback token 守卫，锁住：
+   - 只允许 `fetch failed / failed to fetch / ECONNREFUSED / ENOTFOUND / invalid URL / failed to parse URL` 这类本地开发错误驱动 fallback；
+   - 不允许通过 `'/api/v1/enterprise/jobs'`、`unauthorized`、`forbidden`、`status 4x/5xx` 之类真实 API 错误线索触发 mock fallback。
+
+任务 3：验证与 handoff：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：首次命中既有 `.next/types/validator.ts` 缺少 `./routes.js` 产物错误；在 `pnpm --filter @nuanyi/enterprise-web build` 成功生成最新产物后复跑，通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：待最终提交前复跑。
+
+服务状态：
+
+1. 本轮只改 jobs adapter/source guard 与 docs，不改页面 runtime、路由、样式、构建配置或代理配置。
+2. 按 handoff 协议判断当前无需重启 enterprise-web，也无需额外页面探活；若后续为了修错误态消费位触碰 runtime 页面，再补 `/jobs` HTTP 200 记录。
+
+风险和下一步：
+
+1. 这只是企业端 `/jobs` 的 API fallback 安全边界，不代表职位生产闭环、公开职位 list/detail 或小程序真实展示链路在本分支完成。
+2. 如果后续 API 再补充更细错误形态，企业端仍应优先扩展 `job-api-client.ts` 的安全错误映射，而不是恢复“命中 API path 就 fallback mock”的宽泛策略。
+3. 本轮没有改页面 runtime，因此尚未新增页面态 smoke；若后续用户反馈 `/jobs` 错误提示消费位不够清晰，应单开页面小包，不在本 adapter/guard 包里叠改。
 
 ## 2026-07-07 企业端 job publish mp visibility guard
 

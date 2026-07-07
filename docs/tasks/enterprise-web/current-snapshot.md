@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 job publish mp visibility guard |
-| 待集成提交 | `ENTERPRISE-JOB-PUBLISH-MP-VISIBILITY-GUARD-01` 当前分支提交待老梁合入 |
-| 服务门禁补充 | 本轮只改 jobs verify/typecheck/source guard 与 docs，不改 runtime 页面、adapter 或路由；无需重启 enterprise-web 或探活页面 |
+| 当前主线 | 企业端 job api fallback boundary |
+| 待集成提交 | `ENTERPRISE-JOB-API-FALLBACK-BOUNDARY-01` 已完成，当前分支提交待老梁合入 |
+| 服务门禁补充 | 本轮只改 jobs adapter/source guard 与 docs；不改页面 runtime、路由、样式或构建配置，无需重启 enterprise-web 或探活页面 |
 
 ## 2. 硬规则
 
@@ -89,6 +89,8 @@
 23. jobs mp visibility guard：企业端 `/jobs` 不得把 `draft / platform_pending / approved + not_published` 直接写成“小程序可见 / 已上架成功 / 公开列表可见”；只有 `publishStatus === 'published'` 才能代表公开可见。
 24. jobs mp visibility guard：mock/fallback 职位数据只能表达开发态/验收态，不得和“小程序可见 / 上架成功 / 公开可见”组合成误导文案；下架确认里的“小程序端将不再展示该职位”是唯一允许的显式跨端可见性提醒。
 25. jobs mp visibility guard：这只是企业端发布可见性消费 guard，不代表 API 公开职位 list/detail 或小程序真实展示链路已在本分支完成；API 和小程序仍由各自工位收口。
+26. jobs api fallback boundary：当 `getJobApiSource() === 'api'` 时，`/jobs` 只允许“本地开发未配网/连不上 API/URL 配置错误”进入 mock fallback；真实 API 4xx/5xx、业务错误、已连通但返回错误必须继续走 adapter 安全错误态。
+27. jobs api fallback boundary：页面和列表结果不得因为错误 message 含 `/api/v1/enterprise/jobs` 就静默回退 mock；后续 API 若继续补充错误文案，也应保持只有连通性/配置错误才 fallback。
 
 ## 7. 恢复阅读顺序
 
