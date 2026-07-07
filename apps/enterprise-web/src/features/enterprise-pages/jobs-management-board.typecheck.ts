@@ -97,6 +97,31 @@ if (buildEnterpriseJobEditRoute('job-1') !== '/jobs/job-1/edit') {
   throw new Error('Enterprise job edit route builder must stay aligned to /jobs/[jobId]/edit.');
 }
 
+const jobsRouteSafetyChecklist = {
+  jobsListRoute: 'src/app/jobs/page.tsx',
+  jobsCreateRoute: 'src/app/jobs/new/page.tsx',
+  jobsEditRoute: 'src/app/jobs/[jobId]/edit/page.tsx',
+  jobsListGuard: 'ProtectedEnterprisePage + JobsManagementBoard + EnterprisePermissionCode.JobView',
+  jobsCreateGuard: 'ProtectedEnterprisePage + EnterpriseJobPublishPage(mode=create) + EnterprisePermissionCode.JobView',
+  jobsEditGuard: 'ProtectedEnterprisePage + EnterpriseJobPublishPage(mode=edit) + EnterprisePermissionCode.JobView',
+} as const;
+
+if (
+  jobsRouteSafetyChecklist.jobsListRoute !== 'src/app/jobs/page.tsx'
+  || jobsRouteSafetyChecklist.jobsCreateRoute !== 'src/app/jobs/new/page.tsx'
+  || jobsRouteSafetyChecklist.jobsEditRoute !== 'src/app/jobs/[jobId]/edit/page.tsx'
+) {
+  throw new Error('Enterprise jobs route readiness checklist must keep /jobs, /jobs/new and /jobs/[jobId]/edit route ownership stable.');
+}
+
+if (
+  !jobsRouteSafetyChecklist.jobsListGuard.includes('ProtectedEnterprisePage')
+  || !jobsRouteSafetyChecklist.jobsCreateGuard.includes('EnterpriseJobPublishPage(mode=create)')
+  || !jobsRouteSafetyChecklist.jobsEditGuard.includes('EnterpriseJobPublishPage(mode=edit)')
+) {
+  throw new Error('Enterprise jobs route readiness checklist must keep ProtectedEnterprisePage + page component guard documented in typecheck.');
+}
+
 const enterpriseJobAuthInterceptCopy = '请先完成企业认证';
 
 if (

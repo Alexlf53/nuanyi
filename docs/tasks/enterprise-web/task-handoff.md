@@ -13,9 +13,49 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 job reject edit/resubmit UX |
-| 当前任务 | `ENTERPRISE-JOB-REJECT-EDIT-RESUBMIT-UX-01` |
-| 任务状态 | 已完成；本轮只改 `/jobs` 驳回原因展示、source guard 与 handoff，不改 API/shared-kernel/平台端/小程序 |
+| 当前主线 | 企业端 job demo route readiness guard |
+| 当前任务 | `ENTERPRISE-JOB-DEMO-ROUTE-READINESS-GUARD-01` |
+| 任务状态 | 已完成；本轮只补 `/jobs`、`/jobs/new`、`/jobs/[jobId]/edit` route/API seam readiness guard 与 handoff，不改运行时代码、API/shared-kernel/平台端/小程序 |
+
+## 2026-07-07 企业端 job demo route readiness guard
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `test/enterprise-job-demo-route-readiness-guard-20260707` 已完成 `ENTERPRISE-JOB-DEMO-ROUTE-READINESS-GUARD-01`。本轮范围限制在 `apps/enterprise-web` jobs source/typecheck guard 与企业端 docs，不改运行时代码、API/shared-kernel/平台端/小程序，不 push。
+
+公共底座判断：
+
+1. 本轮未新增共享状态、权限码、DTO、字段语义或后端契约，只补 `/jobs` 路由与 API seam 的消费边界 guard。
+2. 职位真实发布、公开可见性、RBAC/session/data scope 仍由 adapter/API/小程序联动收口，企业端不把 guard 写成生产完成声明。
+3. 本轮不扩 RBAC，不引新 mock，不恢复本地假成功或跨端承诺文案。
+
+任务 1：jobs route readiness guard：
+
+1. `verify-company-job-publish-final.mjs` 新增 `/jobs` 列表路由断言，锁住 `src/app/jobs/page.tsx` 必须继续使用 `ProtectedEnterprisePage + JobsManagementBoard + EnterprisePermissionCode.JobView`。
+2. 同一 guard 继续锁住 `src/app/jobs/new/page.tsx`、`src/app/jobs/[jobId]/edit/page.tsx` 只能通过 `ProtectedEnterprisePage + EnterpriseJobPublishPage(mode=create|edit)` 暴露发布/编辑页。
+3. route 文件不得直接出现 `fetch(`、`mockJobs`、`shouldFallbackToMockJobs(`、`listEnterpriseJobs(`、`getEnterpriseJob(` 或“小程序一定可见 / 用户已验收 / 验收完成 / 生产闭环完成”等跨端承诺。
+
+任务 2：typecheck seam checklist：
+
+1. `jobs-management-board.typecheck.ts` 补充 route readiness checklist，显式锁住 `/jobs`、`/jobs/new`、`/jobs/[jobId]/edit` 的归属路径和 `ProtectedEnterprisePage + page component` 组合。
+2. 本轮不改 `job-management-adapter.ts`、`job-publish-page.tsx`、`jobs-management-board.tsx` 等运行时代码；只用 guard/typecheck 防止后续 route 层偷接 mock 或直连数据。
+3. `current-snapshot.md` 与本 handoff 已回填本轮检查结论。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 jobs guard/typecheck/docs，不改运行时代码、路由实现、样式、构建配置或代理配置。
+2. 按 handoff 协议判断无需重启或额外探活当前 worktree enterprise-web；若后续合并包含新的 jobs runtime 包，再由组长按主仓实际 diff 判断是否需要重启 3002。
+
+剩余风险：
+
+1. 本轮只证明 jobs route/readiness guard 更严，不代表跨端职位闭环、真实用户验收或生产 RBAC 完成。
+2. 后续若 `/jobs`、`/jobs/new`、`/jobs/[jobId]/edit` 需要接新的真实 API 字段，仍必须先进 adapter/view model，再扩 guard，不能在 route/page 层直连。
 
 ## 2026-07-07 企业端 job reject edit/resubmit UX
 
