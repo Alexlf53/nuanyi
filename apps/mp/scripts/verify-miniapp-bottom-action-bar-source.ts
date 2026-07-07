@@ -32,7 +32,7 @@ assert.match(resumeEditSource, /<BottomActionBar[\s\S]*aria-label="简历编辑�
 assert.match(resumeEditSource, /padding:[^;]*calc\(144rpx \+ env\(safe-area-inset-bottom\)\)/, 'resume edit page must reserve bottom padding for shared action bar');
 
 assert.match(jobDetailSource, /import BottomActionBar from ['"]@\/components\/BottomActionBar\.vue['"]/, 'job detail page must import shared BottomActionBar');
-assert.match(jobDetailSource, /<BottomActionBar[\s\S]*aria-label="职位详情操作"[\s\S]*primary-text="查看投递条件"[\s\S]*secondary-text="返回职位首页"/, 'job detail page must render shared precheck action bar without claiming local application success');
+assert.match(jobDetailSource, /<BottomActionBar[\s\S]*aria-label="职位详情操作"[\s\S]*:primary-disabled="openingCheck"[\s\S]*:primary-text="primaryActionText"[\s\S]*secondary-text="返回职位首页"/, 'job detail page must render shared precheck action bar without claiming local application success');
 assert.match(jobDetailSource, /padding:\s*20rpx var\(--ny-page-padding-x\) 220rpx/, 'job detail page must keep enough bottom padding for shared action bar');
 
 assert.match(applicationCheckSource, /import BottomActionBar from ['"]@\/components\/BottomActionBar\.vue['"]/, 'application check page must import shared BottomActionBar');

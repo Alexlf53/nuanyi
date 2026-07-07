@@ -11,6 +11,7 @@ import type { JobSummary, RuntimeStateCopy } from '@/types/models';
 const job = ref<JobSummary | undefined>(getJobDetail());
 const jobId = ref<string>();
 const loading = ref(true);
+const openingCheck = ref(false);
 const runtimeCopy = ref<RuntimeStateCopy | undefined>();
 const runtimeActionKind = ref<'back' | 'retry'>('back');
 const jobDetail = computed(() => job.value);
@@ -18,6 +19,7 @@ const logoText = computed(() => job.value?.companyName.slice(0, 4) ?? '');
 const visibleTags = computed(() => job.value?.tags.length ? job.value.tags : ['岗位标签待同步']);
 const visibleAccessibilityTags = computed(() => job.value?.accessibilityTags.length ? job.value.accessibilityTags : ['无障碍信息待同步']);
 const benefitText = computed(() => job.value?.benefits.length ? job.value.benefits.join('、') : '福利待遇待同步');
+const primaryActionText = computed(() => openingCheck.value ? '正在打开' : '查看投递条件');
 const { largeTextEnabled } = useLargeText();
 const loadingStateCopy: RuntimeStateCopy = {
   state: 'loading',
@@ -40,12 +42,24 @@ async function refreshJobDetail() {
 }
 
 function goCheck() {
+  if (openingCheck.value) {
+    return;
+  }
+
   if (!job.value) {
+    uni.showToast({ title: '职位信息暂不可用', icon: 'none' });
     uni.switchTab({ url: '/pages/jobs/index' });
     return;
   }
 
-  uni.navigateTo({ url: `/pages/applications/check?jobId=${job.value.id}` });
+  openingCheck.value = true;
+  uni.showToast({ title: '正在打开投递条件', icon: 'none' });
+  uni.navigateTo({
+    url: `/pages/applications/check?jobId=${job.value.id}`,
+    complete: () => {
+      openingCheck.value = false;
+    }
+  });
 }
 
 function goJobs() {
@@ -134,7 +148,19 @@ function handleRuntimeAction() {
         <button class="job-detail__map ny-plain-button" @tap="showMapReadiness">查看地图</button>
       </view>
 
-      <BottomActionBar aria-label="职位详情操作" primary-text="查看投递条件" secondary-text="返回职位首页" layout="row" @primary="goCheck" @secondary="goJobs" />
+      <view class="job-detail__action-note ny-card">
+        <text>进入投递前会先校验简历和认证资料，当前页面不会直接提交投递。</text>
+      </view>
+
+      <BottomActionBar
+        aria-label="职位详情操作"
+        :primary-disabled="openingCheck"
+        :primary-text="primaryActionText"
+        secondary-text="返回职位首页"
+        layout="row"
+        @primary="goCheck"
+        @secondary="goJobs"
+      />
     </template>
   </view>
 </template>
@@ -148,7 +174,8 @@ function handleRuntimeAction() {
 }
 
 .job-detail__hero,
-.job-detail__section {
+.job-detail__section,
+.job-detail__action-note {
   display: flex;
   flex-direction: column;
   gap: 20rpx;
@@ -180,7 +207,8 @@ function handleRuntimeAction() {
 .job-detail__meta,
 .job-detail__body,
 .job-detail__facts,
-.job-detail__status-copy {
+.job-detail__status-copy,
+.job-detail__action-note {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-secondary-size);
   line-height: var(--ny-font-secondary-line);
@@ -258,6 +286,7 @@ function handleRuntimeAction() {
 
 .ny-large-text.job-detail .job-detail__hero,
 .ny-large-text.job-detail .job-detail__section,
+.ny-large-text.job-detail .job-detail__action-note,
 .ny-large-text.job-detail :deep(.runtime-state) {
   gap: 28rpx;
   border-radius: 40rpx;

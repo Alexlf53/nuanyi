@@ -9,13 +9,77 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-JOB-DETAIL-CLOSEOUT-REBASE-AFTER-PAGINATION-01`，在已合入刷新/分页的主线 `c98d3b4 merge: mp job list refresh pagination` 上重放职位详情页收尾。
-- 当前主仓：本地 `main` 已到 `c98d3b4 merge: mp job list refresh pagination`。
-- 当前分支：`feat/mp-job-detail-closeout-after-pagination-20260707`。
-- 最近任务 1：`MP-JOB-LIST-REFRESH-PAGINATION-01`，职位页支持下拉刷新、回到职位 tab 自动刷新第 1 页、20 条分页追加、顶部刷新反馈槽，并补 `jobListRequestVersion` 防旧 loadMore/refresh 响应污染新列表。
-- 最近任务 2：`MP-WEIXIN-PREVIEW-DEVTOOLS-SUBPACKAGES-COMPAT-01`，修复微信开发者工具热更新/启动链路仍报 `Cannot read property 'subPackages' of undefined` 的预览配置兼容问题。
-- 当前状态：本轮从 `main@c98d3b4` 新建分支，未 cherry-pick 旧详情分支，按最小 patch 重放详情页 runtime/view model/verify/docs；保留刷新分页主线的 `fetchMiniappJobPage`、`mapMiniappJobListPageResponse`、`JOB_LIST_PAGE_SIZE=20`、`onPullDownRefresh/onReachBottom`、顶部刷新反馈槽和 `jobListRequestVersion` guard。详情页继续按真实 `/api/v1/miniapp/jobs/:jobId` 拉取，不依赖列表缓存；字段缺失走安全占位；API 404/下架/网络失败走安全 `RuntimeState`；底部按钮为 `查看投递条件` + `返回职位首页`。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不恢复求职期望 tab，不新增本地职位 mock。
+- 最新任务：`MP-JOB-DETAIL-ACTION-FEEDBACK-SMOKE-01`，在已合入详情收尾的主线 `6032f4b merge: mp job detail closeout after pagination` 上补职位详情投递前置入口反馈。
+- 当前主仓：本地 `main` 已到 `6032f4b merge: mp job detail closeout after pagination`。
+- 当前分支：`feat/mp-job-detail-action-feedback-smoke-20260707`。
+- 最近任务 1：`MP-JOB-DETAIL-CLOSEOUT-REBASE-AFTER-PAGINATION-01`，职位详情支持 `id/jobId` 直达真实 detail API，展示核心字段、安全占位和 API 失败 RuntimeState。
+- 最近任务 2：`MP-JOB-LIST-REFRESH-PAGINATION-01`，职位页支持下拉刷新、回到职位 tab 自动刷新第 1 页、20 条分页追加、顶部刷新反馈槽，并补 `jobListRequestVersion` 防旧 loadMore/refresh 响应污染新列表。
+- 当前状态：本轮从 `main@6032f4b` 新建分支，只补职位详情页投递前置入口的轻量反馈和 verify guard；保留刷新分页主线的 `fetchMiniappJobPage`、`mapMiniappJobListPageResponse`、`JOB_LIST_PAGE_SIZE=20`、`onPullDownRefresh/onReachBottom`、顶部刷新反馈槽和 `jobListRequestVersion` guard。详情页继续按真实 `/api/v1/miniapp/jobs/:jobId` 拉取，不依赖列表缓存；底部主按钮仍是 `查看投递条件`，导航到投递前置校验时显示安全 toast、禁用重复点击并显示 `正在打开`；页面新增说明，明确当前不会直接提交投递。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不恢复求职期望 tab，不新增本地职位 mock，不伪造投递成功。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序职位详情投递入口反馈 smoke
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在独立分支 `feat/mp-job-detail-action-feedback-smoke-20260707` 完成 `MP-JOB-DETAIL-ACTION-FEEDBACK-SMOKE-01`：
+
+1. 职位详情页底部主按钮仍保持投递前置校验入口，不在详情页伪造投递成功。
+2. 用户点击 `查看投递条件` 后给出安全反馈，导航中禁用重复点击，避免多次打开投递前置页。
+3. 详情页补充说明：进入投递前会先校验简历和认证资料，当前页面不会直接提交投递。
+4. verify 锁住按钮动态文案、重复点击 guard、safe toast 和说明文案。
+
+### 2. 实际改动
+
+1. `apps/mp/src/pages/jobs/detail.vue`
+   - 新增 `openingCheck` guard 与 `primaryActionText`。
+   - `goCheck()` 在无职位详情时提示 `职位信息暂不可用` 并返回职位首页。
+   - `goCheck()` 在导航投递前置页前提示 `正在打开投递条件`，导航过程中主按钮禁用并显示 `正在打开`，`navigateTo.complete` 后复位。
+   - 新增说明卡片：`进入投递前会先校验简历和认证资料，当前页面不会直接提交投递。`
+2. `apps/mp/scripts/verify-miniapp-job-api-source.ts`
+   - 将详情页底部按钮断言改为动态 `primaryActionText`。
+   - 新增 `openingCheck`、safe toast、`complete` 复位和说明文案 guard。
+3. `apps/mp/scripts/verify-miniapp-bottom-action-bar-source.ts`
+   - 更新详情页 `BottomActionBar` 断言，要求 `:primary-disabled="openingCheck"` 与 `:primary-text="primaryActionText"`。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-bottom-action-bar-source.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+```
+
+结果：
+
+1. 定向 `job-api-source` / `request-boundary` / `job-api-mapper` / `bottom-action-bar-source`：通过。
+2. 全量 `verify-miniapp-*`：通过。
+3. 真实 API preview smoke 同时通过，测试职位标题 `小程序预览联调职位 1783415673974`、职位 ID `job-13`、本机预览 API base `http://127.0.0.1:3001`。
+4. `pnpm --filter @nuanyi/mp typecheck`：通过。
+5. `pnpm --filter @nuanyi/mp lint`：通过。
+6. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍是既有非阻断。
+7. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-07 17:14:43 CST`。
+
+### 4. 风险与下一步
+
+1. 真实投递创建仍由 `/pages/applications/check` 的 create API 结果表达，详情页只提供前置校验入口。
+2. 真机预览不能使用 `127.0.0.1:3001`，需要 LAN `VITE_MP_API_BASE_URL`。
+3. 地图查看仍是 readiness toast，未接真实地图定位/导航。
 
 ## 小程序职位详情收尾重放（分页后）
 
