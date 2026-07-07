@@ -11,10 +11,56 @@
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
 - 当前主仓：`main` 已合入小程序职位可见性修复与 status adapter boundary slim 两个切片。
 - 当前分支：`fix/mp-job-home-search-bar-no-expectation-entry-20260707`。
-- 最近任务 1：`MP-JOB-HOME-SEARCH-BAR-NO-EXPECTATION-ENTRY-01`，职位页彻底移除“求职期望”入口，只保留“我的”里的求职期望功能；把搜索图标改成位于 `全部/附近/最新` 下方的完整搜索栏。
-- 最近任务 2：同一切片补职位 tab `onShow` 刷新，修复企业端新建、平台审核通过、企业上架后，小程序已停留过职位页时仍显示旧空列表的问题。
-- 当前状态：本地 API `http://127.0.0.1:3001/api/v1/miniapp/jobs?page=1&pageSize=50` 已返回用户新建职位 `萨达`（`job-2`，`published`）；本轮小程序预览包已重建，职位页生成包含 `onShow` 刷新和搜索栏，不含职位页“求职期望”入口。求职期望页面、adapter、`我的`入口保留。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO。
-- 预览目录：`/Users/hada6/.codex/worktrees/mp-job-home-search-bar-no-expectation-entry-20260707/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-07 15:00:02 CST`。
+- 最近任务 1：`MP-WEIXIN-PREVIEW-DEVTOOLS-SUBPACKAGES-COMPAT-01`，修复微信开发者工具热更新/启动链路仍报 `Cannot read property 'subPackages' of undefined` 的预览配置兼容问题。
+- 最近任务 2：`MP-JOB-HOME-SEARCH-BAR-NO-EXPECTATION-ENTRY-01`，职位页彻底移除“求职期望”入口，只保留“我的”里的求职期望功能；把搜索图标改成位于 `全部/附近/最新` 下方的完整搜索栏，并补职位 tab `onShow` 刷新。
+- 当前状态：本地 API `http://127.0.0.1:3001/api/v1/miniapp/jobs?page=1&pageSize=50` 已返回用户新建职位 `萨达`（`job-2`，`published`）；本轮继续修预览配置 normalize/verify：`app.json` 同时生成 `subPackages: []` 与 `subpackages: []`，`project.config.json` / `project.private.config.json` 均生成默认启动页 `pages/jobs/index`，避免 DevTools hot reload 读取 `undefined.subPackages`。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO。
+- 预览目录：`/Users/hada6/.codex/worktrees/mp-weixin-preview-devtools-subpackages-20260707/apps/mp/dist/build/mp-weixin`。
+
+## 小程序微信开发者工具 subPackages 热更新兼容修复
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在独立分支 `fix/mp-weixin-preview-devtools-subpackages-20260707` 修复微信开发者工具模拟器启动失败：
+
+1. 错误现象：模拟器报 `TypeError: Cannot read property 'subPackages' of undefined`。
+2. 已有 `app.json.subPackages = []` 仍不能覆盖 DevTools hot reload/启动页链路。
+3. 本轮只修预览配置生成脚本，不改小程序业务页面/API。
+
+### 2. 根因与实际改动
+
+1. 从 DevTools 日志看到同类错误出现在 `hotreload error TypeError: Cannot read property 'subPackages' of undefined`，说明不是单纯 app.json 缺字段，而是 DevTools 热更新/启动页链路拿到了 undefined 对象。
+2. `apps/mp/scripts/normalize-miniapp-weixin-preview-config.mjs`
+   - 保留 `appJson.subPackages = []`。
+   - 额外补 `appJson.subpackages = []`，兼容旧/不同大小写读取路径。
+   - 规范 `dist/build/mp-weixin/project.config.json` 的 `condition.miniprogram.current = 0`，并补默认启动项 `pages/jobs/index`。
+   - 如果 `project.private.config.json` 不存在，则创建最小兼容 private config，并补同样的默认启动项。
+3. `apps/mp/scripts/verify-miniapp-weixin-preview-config.mjs`
+   - 不再只检查 `app.json.subPackages`。
+   - 同时检查 `subpackages`、`project.config.json`、`project.private.config.json` 和默认启动页。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+pnpm --filter @nuanyi/mp build:mp-weixin
+```
+
+结果：
+
+1. `build:mp-weixin` 通过，输出 `normalized mp-weixin preview config` 和 `miniapp weixin preview config verification passed`。
+2. 生成产物确认：
+   - `apps/mp/dist/build/mp-weixin/app.json` 含 `subPackages: []` 和 `subpackages: []`。
+   - `apps/mp/dist/build/mp-weixin/project.config.json` 含 `condition.miniprogram.current = 0`，默认 `pathName = pages/jobs/index`。
+   - `apps/mp/dist/build/mp-weixin/project.private.config.json` 已生成同样的默认启动页。
+3. Sass legacy JS API warning 为既有非阻断警告。
+
+### 4. 风险与下一步
+
+1. 这次已把 DevTools 启动页空 condition 纳入验证；如果模拟器仍失败，下一步不再改业务代码，直接继续查 DevTools 最新日志和缓存状态。
+2. 若微信开发者工具已有旧项目缓存，可能需要关闭/重新导入最新预览目录；本轮生成产物已经把配置兼容字段写入目录本身。
 
 ## 小程序职位页搜索栏与上架后刷新修复
 
