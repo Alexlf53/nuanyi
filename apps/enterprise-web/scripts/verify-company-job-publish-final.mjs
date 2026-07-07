@@ -512,6 +512,7 @@ for (const requiredToken of [
   '<Link href="/company">去企业认证</Link>',
   'JobAddressPickerDialogs',
   '请选择工作地址',
+  '请输入${label}，或勾选薪资面议',
   'salaryNegotiable',
   "{ name: ['salaryRange', 'months'], errors: [] }",
 ]) {
@@ -532,10 +533,25 @@ if (source.jobsDialogs.includes('label="薪水月数"') || source.salaryRange.in
   violations.push('publish form must not show "薪水月数" as a standalone label.');
 }
 
+if (source.publishPage.includes('请输入${label}`') || source.salaryRange.includes('请选择薪水月数')) {
+  violations.push('publish form validation copy must guide demo users toward salary range or salary negotiable choices.');
+}
+
+pushForbiddenTokenViolations(
+  violations,
+  [
+    ['jobs-management-board.dialogs.tsx', source.jobsDialogs],
+    ['job-publish-page.tsx', source.publishPage],
+  ],
+  ['name="headcount"', 'name="benefits"', 'label="招聘人数"', 'label="福利标签"'],
+  (name, forbiddenToken) => `${name} must not add headcount/benefits form fields before API/view model contract is stable via "${forbiddenToken}".`,
+);
+
 for (const requiredToken of [
   'label="薪资范围"',
   'label: `${value}薪`',
   'name={[\'salaryRange\', \'months\']}',
+  '请选择薪资薪数',
 ]) {
   if (!source.salaryRange.includes(requiredToken)) {
     violations.push(`job-salary-range-fields.tsx must keep salary range/months contract "${requiredToken}".`);

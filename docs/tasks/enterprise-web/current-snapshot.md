@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 job reject edit/resubmit UX |
-| 待集成提交 | `ENTERPRISE-JOB-REJECT-EDIT-RESUBMIT-UX-01` 已在当前独立分支完成；本轮只改 `/jobs` 驳回原因展示、source guard 和 handoff，不改 API/shared-kernel/平台端/小程序 |
-| 服务门禁补充 | 本轮触碰 `/jobs` runtime 展示；已复用当前 worktree enterprise-web `http://127.0.0.1:3316/jobs`，PID `30454`，HTTP 200。主仓合入后建议重启企业端 3002。用户手动演示地址继续使用主仓企业端 `http://127.0.0.1:3002/jobs`，API base 为 `http://127.0.0.1:3001/api/v1` |
+| 当前主线 | 企业端 job form demo validation copy |
+| 待集成提交 | `ENTERPRISE-JOB-FORM-DEMO-VALIDATION-COPY-01` 已在当前独立分支完成；本轮只改职位表单演示校验文案、source guard 和 handoff，不改 API/shared-kernel/平台端/小程序 |
+| 服务门禁补充 | 本轮触碰 `/jobs/new`、`/jobs/[jobId]/edit` runtime 表单文案；当前 worktree `http://127.0.0.1:3316/jobs` 已探活 HTTP 200，PID `40259`，cwd `/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。用户手动演示地址继续使用主仓企业端 `http://127.0.0.1:3002/jobs`，API base 为 `http://127.0.0.1:3001/api/v1` |
 
 ## 2. 硬规则
 
@@ -108,6 +108,8 @@
 42. jobs demo closeout checklist：生产化债务仍包括真实 session/RBAC/data scope、API 持久化与公开 list/detail、小程序最终展示和用户手动验收；企业端本轮只证明本侧 UI/adapter 消费边界没有新增阻塞。
 43. jobs reject edit/resubmit UX：`rejected` 职位列表和详情 Drawer 显式展示 `rejectReason` 安全中文；编辑页继续复用 `/jobs/[jobId]/edit` 回填，重提审继续走 `submit_for_review` adapter/action result，成功后刷新列表。
 44. jobs reject edit/resubmit UX：驳回职位仍只能由 adapter/view model 的 `availableActions: ['view','edit','submit_for_review']` 决定可编辑/可提审；提审后 mock/API seam 需清空 `rejectReason`，失败不得伪成功。
+45. jobs form demo validation copy：薪资必填文案改为“请输入最低/最高薪资，或勾选薪资面议”，薪数缺失文案改为“请选择薪资薪数”；地址、无障碍标签和职位标题继续保留既有安全中文校验。
+46. jobs form demo validation copy：招聘人数、福利标签字段当前未接稳定 API/view model，本轮不新增 DTO/字段；guard 锁住不得在页面提前硬造 `headcount/benefits` 表单字段。
 
 ## 7. 恢复阅读顺序
 

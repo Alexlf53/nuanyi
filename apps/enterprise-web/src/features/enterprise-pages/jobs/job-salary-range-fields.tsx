@@ -60,7 +60,7 @@ export function JobSalaryRangeFields(input: {
                   if (input.salaryNegotiable) {
                     return Promise.resolve();
                   }
-                  return value ? Promise.resolve() : Promise.reject(new Error('请选择薪水月数'));
+                  return value ? Promise.resolve() : Promise.reject(new Error('请选择薪资薪数'));
                 },
               },
             ]}

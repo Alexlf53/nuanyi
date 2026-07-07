@@ -204,7 +204,7 @@ export function EnterpriseJobPublishPage(input: {
       return Promise.resolve();
     }
     if (value === undefined || value === null) {
-      return Promise.reject(new Error(`请输入${label}`));
+      return Promise.reject(new Error(`请输入${label}，或勾选薪资面议`));
     }
     if (value < 0 || value > salaryMaxValue) {
       return Promise.reject(new Error(`${label}需在 0 到 999999 元之间`));

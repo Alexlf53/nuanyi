@@ -225,6 +225,7 @@ for (const requiredToken of [
   'label="薪资范围"',
   'name={[\'salaryRange\', \'months\']}',
   'label: `${value}薪`',
+  '请选择薪资薪数',
 ]) {
   if (!source.salaryRange.includes(requiredToken)) {
     violations.push(`salary range UI must keep final token "${requiredToken}".`);
