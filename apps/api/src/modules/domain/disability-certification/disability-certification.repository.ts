@@ -11,6 +11,11 @@ import {
 import { MaterialAccessRecord } from '../../foundation/files/material-access.policy';
 
 export const DISABILITY_CERTIFICATION_REPOSITORY = Symbol('DISABILITY_CERTIFICATION_REPOSITORY');
+const DISABLE_DEFAULT_DEV_SEED_FLAG = 'NUNYI_API_DISABLE_DEFAULT_DEV_SEED';
+
+export interface DisabilityCertificationRepositoryOptions {
+  seedDemoRecords?: boolean;
+}
 
 export interface DisabilityCertificationRepositoryListQuery {
   keyword?: string;
@@ -63,8 +68,10 @@ export class DisabilityCertificationRepository implements DisabilityCertificatio
   private readonly statusHistories = new Map<string, DisabilityCertificationStatusHistoryEntry[]>();
   private readonly operationLogs = new Map<string, DisabilityCertificationOperationLogEntry[]>();
 
-  constructor() {
-    this.seedDemoRecords();
+  constructor(options: DisabilityCertificationRepositoryOptions = {}) {
+    if (options.seedDemoRecords ?? shouldSeedDisabilityCertificationMemoryDemoRecords()) {
+      this.seedDemoRecords();
+    }
   }
 
   async list(): Promise<DisabilityCertificationAuditTask[]> {
@@ -324,6 +331,12 @@ export class DisabilityCertificationRepository implements DisabilityCertificatio
       riskResult: null,
     };
   }
+}
+
+export function shouldSeedDisabilityCertificationMemoryDemoRecords(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return env[DISABLE_DEFAULT_DEV_SEED_FLAG] !== '1';
 }
 
 function findMaterial(

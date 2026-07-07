@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `docs/api-demo-data-reset-runbook-20260707` |
-| 当前主线 | demo data reset runbook |
+| 当前有效提交 | `fix/api-demo-disable-seed-toggle-20260707` |
+| 当前主线 | demo seed disable toggle |
 
 ## 2. 硬规则
 
@@ -68,7 +68,7 @@
 23. 职位链路本轮已从默认纯内存推进到 MVP/dev file runtime：无 `DATABASE_URL` 且未显式强制 memory 时，`JOB_POSTING_REPOSITORY` 使用 gitignored `tmp/api-job-posting-store.json` 保存 jobs、audit task 映射、audit history 和 sequence；企业创建/上架职位在 API 重启后仍可被 `listByCompany` 与小程序公开 `listPublished` 读到。该 dev/file runtime 仍显示 `productionReady=false`，不是生产 DB 完成；后续 Prisma repository/adapter 必须保持 `approved/published` 公开可见口径，旧 `listPublished()` port 名称实际表达“publicly visible jobs”，后续可小刀重命名以降低误读。小程序公开职位列表 canonical order 为 `publishedAt desc`，若相同则 `companyId desc`。
 24. 残疾证 miniapp current 已明确重提边界：`status=rejected` 时 `canResubmit=true`，并返回 `resubmitMessage`；其它状态均为 `false`。当前重新提交仍复用 `POST /miniapp/disability-certification/submissions`，驳回后重提回到 `platform_pending`，冲突/非法输入必须返回结构化 4xx/409，不返回 500。
 25. 残疾证 miniapp 上传准备态已提供 `POST /api/v1/miniapp/disability-certification/upload-preparations` dev seam：返回 `mode/uploadToken/uploadMethod/uploadUrl/expiresAt/headers/maxFileSizeBytes/allowedMimeTypes/note`，其中 `uploadMethod='POST'`，`uploadUrl` 指向 `POST /api/v1/materials/uploads/dev/:userId/:fileName`。dev upload endpoint 返回可提交给当前 submit 临时兼容输入的 public `fileUrl`，不包含 `objectKey/storageRef/bucket/internalPath/signedUrl/secret`；当前不接真实 OSS，不读取私有 env，不写真实文件。
-26. API dev/in-memory 模式启动时会种默认验收数据：`company-1` 已认证企业资料和一条审核通过的“产品经理”职位；该 seed 只在 `DATABASE_URL` 为空时运行，真实 Prisma/生产配置不运行；seed service 依赖必须在 AppModule 直接 import 并用显式 DI token，防止启动时注入为空。
+26. API dev/in-memory 模式启动时默认会种验收数据：`company-1` 已认证企业资料和一条审核通过的“产品经理”职位；该 seed 只在 `DATABASE_URL` 为空时运行，真实 Prisma/生产配置不运行；seed service 依赖必须在 AppModule 直接 import 并用显式 DI token，防止启动时注入为空。若演示需要从空数据开始，可在启动 API 时显式设置 `NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1`，关闭默认企业/职位 seed 和残疾证内存 demo seed。
 27. 投递/面试/线索写事务 UOW 本轮已补 API seam：企业面试状态转移通过 `ResumeLeadPrismaWriteRepository.updateInterviewStatus()` 在同一 Prisma `$transaction` 内写 `interview.update` + `interviewStatusHistory.create`；平台线索 assign/follow/complete 通过 `updateAdminLead()` 写 `applicationLead.update`，follow 同事务追加 `applicationLeadFollowRecord.create`。controller/application/domain 已改为一路 `await`，write repo 存在时写失败会传播，不返回假成功；没有 Prisma write repo 时仍走 in-memory fallback，属于 dev/readiness degraded，不代表完整生产闭环。
 28. 企业投递 create/mark suitable/not suitable/invite interview 已有 Prisma write UOW；本轮未新增 shared-kernel 状态/DTO/权限码/日志字段，沿用公共底座既有投递、面试、线索状态。
 29. 再次邀约 reinvite 本轮已接入真实 Prisma write UOW seam：enterprise reinvite 现在通过 scoped read repository 读取上一轮面试和 application，复用 `ResumeLeadPrismaWriteRepository.inviteEnterpriseApplicationInterview()` 在同一 `$transaction` 内写 application 状态/状态历史、lead application status sync、新 interview 与 interview status history；controller/application/domain 已一路 `await`。未配置 Prisma write repo 时仍保留 in-memory fallback，属于 dev/readiness degraded；真实 session/RBAC/data scope 和 foundation audit-log 仍未全量生产完成，`productionReady=false` 口径不变。
@@ -85,6 +85,7 @@
 40. `API-JOB-DEMO-CLOSEOUT-SMOKE-RUNBOOK-01` 为“企业新建职位 -> 平台审核通过 -> 企业发布 -> 平台审核任务列表可见 -> 小程序公开 list/detail 可见”补了一个演示优先的 API 自检包。新增 `apps/api/scripts/job-demo-closeout-smoke.ts`、`apps/api/test/job-demo-closeout-smoke-runner-contract.test.ts` 和 `docs/tasks/api/job-demo-closeout-smoke.md`，并在 `package.json` 增加 `smoke:job-demo-closeout`。这个 smoke 默认打本地 `http://127.0.0.1:3001`，复用现有 dev header/session、job HTTP contract、admin audit list 修复和 miniapp public DTO 契约，按顺序执行 health、企业创建/提交、平台审核、企业发布、admin audit list `all/approved`、miniapp list/detail，成功时输出“演示 smoke 自检通过”，并明确“演示 smoke，不代表生产化闭环”。本包不改 API runtime 业务语义、不改 shared-kernel/Prisma schema/migration/前端；主要价值是让组长和用户在正式验收前有一条命令和一份 runbook 可复现检查 API 演示链路。剩余生产化债务仍包括正式 Postgres、真实登录/RBAC/data scope、foundation audit-log writer、OSS/上传链路。
 41. `API-JOB-REJECT-EDIT-RESUBMIT-DEMO-CONTRACT-01` 为职位演示闭环补了“平台驳回 -> 企业编辑 -> 重新提交 -> 平台再通过 -> 小程序公开 list/detail 仍可见”的 HTTP contract。改动只在 `apps/api/test/job-posting-http-contract.test.ts` 和 API handoff/current-snapshot，未改 `apps/api/src` 运行时代码，说明现有 runtime 已支持这条链路。contract 锁住：企业可安全读取 `rejectReason`；驳回后用同一 `jobId` 保存编辑稿并再次提交；再次提交会生成新的 `auditTaskId`；旧任务再审核返回 404；平台 `status=pending_audit` / `status=approved` 只看当前任务；最终 miniapp public list/detail 返回编辑后的公开字段，同时继续不暴露 `rejectReason`。本包仍是演示优先 contract，不代表生产化审核闭环完成。
 42. `API-DEMO-DATA-RESET-RUNBOOK-01` 为本地职位 dev-file 演示链路补了安全 reset/snapshot runbook。新增 `docs/tasks/api/job-demo-data-reset-runbook.md` 和 `apps/api/test/job-demo-data-reset-runbook-contract.test.ts`，明确当前应通过 `NUNYI_API_JOB_POSTING_STORE_FILE` 切换到新的 store 文件来做“reset”，通过 `cp` 保存旧 snapshot，而不是删除 `tmp/api-job-posting-store.json`。contract 锁住三点：职位持久化 seam 继续支持 store 文件覆盖；默认 dev seed 仍能让 fresh store 自动生成基础演示数据；runbook 不得引入 `rm -rf` 或其他破坏性清理命令。本包不改 runtime、不改 shared-kernel/Prisma schema/migration；这是演示便利性方案，不是生产数据恢复方案。
+43. `API-DEMO-DISABLE-DEFAULT-SEED-TOGGLE-01` 为演示前“真正空数据”准备补最小 runtime 开关：`NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1`。默认不设置时行为不变，仍自动生成 `company-1 / 产品经理` 和残疾证内存 demo seed；显式设置后，`DefaultDevAcceptanceSeedService` 不再种企业/职位默认数据，`DisabilityCertificationRepository` 不再种内存残疾证 demo 记录。该开关只用于本地/dev 演示 reset，不删除旧 store，不改 Prisma schema/migration，不代表生产数据清理能力。
 
 ## 6. 恢复阅读顺序
 

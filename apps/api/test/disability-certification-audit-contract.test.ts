@@ -10,7 +10,10 @@ import { AuditStatus, AuditType, PlatformRoleCode } from '@nuanyi/shared-kernel'
 import { AdminDisabilityCertificationApplicationService } from '../src/modules/apps/admin/disability-certifications/disability-certification.application-service';
 import { AdminDisabilityCertificationController } from '../src/modules/apps/admin/disability-certifications/disability-certification.controller';
 import { DisabilityCertificationDomainService } from '../src/modules/domain/disability-certification/disability-certification.domain-service';
-import { DisabilityCertificationRepository } from '../src/modules/domain/disability-certification/disability-certification.repository';
+import {
+  DisabilityCertificationRepository,
+  shouldSeedDisabilityCertificationMemoryDemoRecords,
+} from '../src/modules/domain/disability-certification/disability-certification.repository';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
 import {
   EnvRealSessionSource,
@@ -87,6 +90,17 @@ async function runSharedDtoShapeContract() {
   assert.equal(detail.statusHistory[0]?.actorId, 'user-disability-1');
   assert.equal(JSON.stringify(detail).includes('330106199001011234'), false);
   assertNoMaterialUrlLeak(detail);
+}
+
+async function runDisableDefaultDevSeedContract() {
+  const unseeded = new DisabilityCertificationRepository({ seedDemoRecords: false });
+
+  assert.deepEqual(await unseeded.list(), []);
+  assert.equal(shouldSeedDisabilityCertificationMemoryDemoRecords({}), true);
+  assert.equal(
+    shouldSeedDisabilityCertificationMemoryDemoRecords({ NUNYI_API_DISABLE_DEFAULT_DEV_SEED: '1' }),
+    false,
+  );
 }
 
 async function runFilteringAndStatusCountsContract() {
@@ -372,6 +386,7 @@ async function runControllerContract() {
 }
 
 async function main() {
+  await runDisableDefaultDevSeedContract();
   await runSharedDtoShapeContract();
   await runFilteringAndStatusCountsContract();
   await runPaginationBoundaryContract();
