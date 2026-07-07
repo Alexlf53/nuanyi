@@ -59,6 +59,27 @@
 4. `git diff --check` 通过；主仓当前 `main...origin/main [ahead 9]`，未 push。
 5. 主仓服务已刷新：企业端 `http://127.0.0.1:3002/interviews` HTTP 200，PID `74301`；平台端 `http://127.0.0.1:3003/interviews` HTTP 200，PID `74780`。
 
+2026-07-07 合并门禁专项受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 文档专项 | `OCCUPATION-TAXONOMY-SPEC-20260707` | 已合入 `280f198`：新增 [docs/superpowers/specs/2026-07-07-暖益标准职位库设计.md](/Users/hada6/Desktop/工作/暖益/MVP/docs/superpowers/specs/2026-07-07-暖益标准职位库设计.md)，只落标准职位库设计与 150 条种子清单，不改 runtime，不建平台词典后台。 |
+| 小习 | `API-RBAC-THIN-SEAM-MAINLINE-READY-02` | 已合入 `95ff461`：新增最薄 `@RequireRoutePermission(routeKey)` decorator 和 `RoutePermissionGuard` seam，只注册/导出，不全局注册、不套 controller，不提升 `runtimeEnforced` 或 `productionReady`。 |
+| 小毛 | `FIX-ADMIN-DISABILITY-AUDIT-SESSION-HEADER-REGRESSION-20260707` | 已合入 `4600029`：恢复残疾证审核 read client 通过 shared admin client 自动带 session header，补 read smoke 和 source guard；修复 3003 `/audit/disability-certifications` 读接口回归。 |
+
+本批合后验证：
+
+1. 标准职位库 spec：`git diff --check main...chore/occupation-taxonomy-spec-20260707` 通过；`OCC-[A-Z]{2}-[0-9]{3}` 实际匹配 152 处、唯一 150 条，和文档“15 类 * 10 条”一致。
+2. API：`pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts` 通过。
+3. 平台端：`node apps/admin-web/scripts/verify-disability-certification-audit-read-smoke.mjs` 通过，with header `200` 且命中 `disability-certification-audit-1`，without header `401 AUTH_ADMIN_SESSION_REQUIRED`。
+4. 候选 worktree diff gate：三个候选分支 `git diff --check main...HEAD` 均通过；主仓合入前后无冲突残留。
+
+本批 push 门禁阻断：
+
+1. `origin/main` 当前停在 `a5b7202 docs(lead): refresh merge dashboard after interview seams`。
+2. 合并门禁专项接手前，主仓 `main` 已相对 `origin/main` 预先 `ahead 59`；本轮受控合入后三条 merge 只是把本地超前量进一步扩大。
+3. 因此当前不能满足“只 push 本会话按门禁合入并验证通过的本地 main 增量”这一边界；若要 push，必须先由用户确认如何处理本地主仓既有未推送历史。
+
 2026-07-06 20:10 CST 最新合入：
 
 | 负责人 | 已合入任务 | 验收点 |
