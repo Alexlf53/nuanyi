@@ -1,13 +1,23 @@
 import { jobHomeRuntimeCopy } from './mp-fixture';
 import { isJobApiEnabled } from './mp-config';
-import { fetchMiniappJobDetail, fetchMiniappJobs, type MiniappJobListQuery } from './miniapp-job-api';
+import { fetchMiniappJobDetail, fetchMiniappJobPage, fetchMiniappJobs, type MiniappJobListPageViewModel, type MiniappJobListQuery } from './miniapp-job-api';
 import type { JobSummary, ListScene, RuntimeStateCopy } from '@/types/models';
+
+const JOB_LIST_PAGE_SIZE = 20;
 
 export interface JobHomeViewModel {
   jobListScene: ListScene<JobSummary>;
   selectedQuickFilter: string;
   currentCity: string;
   selectedFilterCount: number;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+}
+
+export interface JobHomePageLoadOptions {
+  page?: number;
+  pageSize?: number;
 }
 
 export interface LoadableJobDetailViewModel {
@@ -51,12 +61,43 @@ function createJobHomeData(jobItems: JobSummary[]): JobHomeViewModel {
     },
     selectedQuickFilter: '全部',
     currentCity: '杭州',
-    selectedFilterCount: 0
+    selectedFilterCount: 0,
+    page: 1,
+    pageSize: JOB_LIST_PAGE_SIZE,
+    hasMore: false
+  };
+}
+
+function createJobHomePageData(result: MiniappJobListPageViewModel): JobHomeViewModel {
+  const sortedJobItems = sortRankedJobs(result.items);
+
+  return {
+    jobListScene: {
+      items: sortedJobItems,
+      runtimeCopy: jobHomeRuntimeCopy
+    },
+    selectedQuickFilter: '全部',
+    currentCity: '杭州',
+    selectedFilterCount: 0,
+    page: result.pagination.page,
+    pageSize: result.pagination.pageSize,
+    hasMore: result.pagination.hasMore
   };
 }
 
 export function getJobHomeData(): JobHomeViewModel {
   return createJobHomeData(emptyJobItems);
+}
+
+export async function loadJobHomePageData(options: JobHomePageLoadOptions = {}): Promise<JobHomeViewModel> {
+  if (!isJobApiEnabled()) {
+    return getJobHomeData();
+  }
+
+  return createJobHomePageData(await fetchMiniappJobPage({
+    page: options.page ?? 1,
+    pageSize: options.pageSize ?? JOB_LIST_PAGE_SIZE
+  }));
 }
 
 export async function loadJobHomeData(query?: MiniappJobListQuery): Promise<JobHomeViewModel> {
@@ -119,3 +160,5 @@ export async function loadJobDetailWithState(jobId?: string): Promise<LoadableJo
 export async function loadJobDetail(jobId?: string): Promise<JobSummary | undefined> {
   return (await loadJobDetailWithState(jobId)).data;
 }
+
+export { JOB_LIST_PAGE_SIZE };

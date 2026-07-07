@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {
   mapMiniappJob,
   mapMiniappJobDetailResponse,
+  mapMiniappJobListPageResponse,
   mapMiniappJobListResponse,
   type MiniappJobDto
 } from '../src/adapters/miniapp-job-mapper.ts';
@@ -101,6 +102,25 @@ assert.equal(listViewModels[0]?.id, 'job-api-negotiable');
 assert.equal(listViewModels[1]?.id, 'job-api-cn-published');
 assert.equal(listViewModels[2]?.id, 'job-api-state-missing');
 
+const listPageViewModel = mapMiniappJobListPageResponse({
+  success: true,
+  data: {
+    items: [negotiableJob, rangeJob],
+    pagination: {
+      page: 1,
+      pageSize: 20,
+      totalItems: 35,
+      totalPages: 2
+    }
+  }
+});
+assert.equal(listPageViewModel.items.length, 2);
+assert.equal(listPageViewModel.pagination.page, 1);
+assert.equal(listPageViewModel.pagination.pageSize, 20);
+assert.equal(listPageViewModel.pagination.totalItems, 35);
+assert.equal(listPageViewModel.pagination.totalPages, 2);
+assert.equal(listPageViewModel.pagination.hasMore, true);
+
 const failedListViewModels = mapMiniappJobListResponse({
   success: false,
   data: {
@@ -108,6 +128,17 @@ const failedListViewModels = mapMiniappJobListResponse({
   }
 });
 assert.deepEqual(failedListViewModels, []);
+
+const fallbackListPageViewModel = mapMiniappJobListPageResponse({
+  success: false,
+  data: {
+    items: [negotiableJob]
+  }
+});
+assert.deepEqual(fallbackListPageViewModel.items, []);
+assert.equal(fallbackListPageViewModel.pagination.page, 1);
+assert.equal(fallbackListPageViewModel.pagination.totalPages, 1);
+assert.equal(fallbackListPageViewModel.pagination.hasMore, false);
 
 const detailViewModel = mapMiniappJobDetailResponse({
   success: true,

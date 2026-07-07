@@ -1,42 +1,148 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { onLoad, onShow } from '@dcloudio/uni-app';
+import { onBeforeUnmount, ref } from 'vue';
+import { onHide, onLoad, onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app';
 import ContactQrModal from '@/components/ContactQrModal.vue';
 import JobHomeFilters from '@/components/jobs/JobHomeFilters.vue';
 import JobListSection from '@/components/jobs/JobListSection.vue';
 import MessageFab from '@/components/MessageFab.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
-import { getJobHomeData, loadJobHomeData } from '@/adapters/job-adapter';
+import { JOB_LIST_PAGE_SIZE, getJobHomeData, loadJobHomePageData } from '@/adapters/job-adapter';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
 
 const homeData = ref(getJobHomeData());
 const contactOpen = ref(false);
-const hasLoaded = ref(false);
+const hasLoadedOnce = ref(false);
+const hasShownOnce = ref(false);
+const isRefreshing = ref(false);
+const isLoadingMore = ref(false);
+const loadMoreFailed = ref(false);
+const refreshFeedbackState = ref<'idle' | 'loading' | 'updated'>('idle');
+let refreshFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
 const { largeTextEnabled } = useLargeText();
 const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoading } = useRuntimeMock(homeData.value.jobListScene.runtimeCopy, {
   getEmpty: () => homeData.value.jobListScene.items.length === 0
 });
 
 onLoad(() => {
-  void refreshJobs();
+  void refreshJobs({ source: 'initial' });
 });
 
 onShow(() => {
-  if (hasLoaded.value) {
-    void refreshJobs();
+  if (!hasShownOnce.value) {
+    hasShownOnce.value = true;
+    return;
   }
+
+  if (!hasLoadedOnce.value) {
+    return;
+  }
+
+  void refreshJobs({ source: 'show' });
 });
 
-async function refreshJobs() {
-  showLoading();
+onPullDownRefresh(() => {
+  void refreshJobs({ source: 'pull-down' });
+});
+
+onReachBottom(() => {
+  void loadMoreJobs();
+});
+
+onBeforeUnmount(() => {
+  clearRefreshFeedbackTimer();
+});
+
+onHide(() => {
+  clearRefreshFeedbackTimer();
+  refreshFeedbackState.value = 'idle';
+});
+
+function clearRefreshFeedbackTimer() {
+  if (refreshFeedbackTimer) {
+    clearTimeout(refreshFeedbackTimer);
+    refreshFeedbackTimer = undefined;
+  }
+}
+
+function showUpdatedRefreshFeedback() {
+  clearRefreshFeedbackTimer();
+  refreshFeedbackState.value = 'updated';
+  refreshFeedbackTimer = setTimeout(() => {
+    refreshFeedbackState.value = 'idle';
+    refreshFeedbackTimer = undefined;
+  }, 1000);
+}
+
+async function refreshJobs(options: { source: 'initial' | 'show' | 'pull-down' | 'retry' }) {
+  if (isRefreshing.value) {
+    if (options.source === 'pull-down') {
+      uni.stopPullDownRefresh();
+    }
+    return;
+  }
+
+  isRefreshing.value = true;
+  isLoadingMore.value = false;
+  loadMoreFailed.value = false;
+
+  if (options.source === 'pull-down') {
+    clearRefreshFeedbackTimer();
+    refreshFeedbackState.value = 'loading';
+  } else {
+    refreshFeedbackState.value = 'idle';
+  }
+
+  if (options.source === 'initial' || options.source === 'retry') {
+    showLoading();
+  }
+
   try {
-    homeData.value = await loadJobHomeData();
-    hasLoaded.value = true;
+    homeData.value = await loadJobHomePageData({ page: 1, pageSize: JOB_LIST_PAGE_SIZE });
+    hasLoadedOnce.value = true;
     setRuntimeState('ready');
+    if (options.source === 'pull-down') {
+      showUpdatedRefreshFeedback();
+    }
   } catch {
+    refreshFeedbackState.value = 'idle';
     setRuntimeState('error');
+  } finally {
+    if (options.source === 'pull-down') {
+      uni.stopPullDownRefresh();
+    }
+
+    isRefreshing.value = false;
+  }
+}
+
+async function loadMoreJobs() {
+  if (isRefreshing.value || isLoadingMore.value || runtimeState.value !== 'ready' || !homeData.value.hasMore) {
+    return;
+  }
+
+  isLoadingMore.value = true;
+  loadMoreFailed.value = false;
+
+  try {
+    const nextPageData = await loadJobHomePageData({
+      page: homeData.value.page + 1,
+      pageSize: JOB_LIST_PAGE_SIZE
+    });
+
+    homeData.value = {
+      ...nextPageData,
+      jobListScene: {
+        ...nextPageData.jobListScene,
+        items: [...homeData.value.jobListScene.items, ...nextPageData.jobListScene.items]
+      }
+    };
+  } catch {
+    loadMoreFailed.value = true;
+    showMockToast('更多职位加载失败，请稍后重试');
+  } finally {
+    isLoadingMore.value = false;
   }
 }
 
@@ -51,7 +157,7 @@ function handleRuntimeAction() {
   }
 
   if (runtimeState.value === 'error') {
-    void refreshJobs();
+    void refreshJobs({ source: 'retry' });
   }
 }
 </script>
@@ -65,11 +171,27 @@ function handleRuntimeAction() {
       @toast="showMockToast"
     />
 
+    <view
+      class="jobs-page__refresh-feedback"
+      :class="{
+        'is-visible': refreshFeedbackState !== 'idle',
+        'is-loading': refreshFeedbackState === 'loading',
+        'is-updated': refreshFeedbackState === 'updated'
+      }"
+    >
+      <view v-if="refreshFeedbackState === 'loading'" class="jobs-page__refresh-loading">
+        <view class="jobs-page__refresh-spinner" />
+      </view>
+      <text v-else-if="refreshFeedbackState === 'updated'" class="jobs-page__refresh-text">职位已更新</text>
+    </view>
+
     <RuntimeMockPanel class="jobs-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="职位列表" @change="setRuntimeState" />
 
     <JobListSection
       :jobs="homeData.jobListScene.items"
       :large="largeTextEnabled"
+      :loading-more="isLoadingMore"
+      :load-more-failed="loadMoreFailed"
       :runtime-copy="runtimeCopy"
       @job-tap="openJob"
       @runtime-action="handleRuntimeAction"
@@ -83,12 +205,80 @@ function handleRuntimeAction() {
 <style scoped lang="scss">
 .jobs-page {
   --jobs-list-gap: var(--ny-space-3);
-  --jobs-list-top-gap: var(--ny-space-3);
+  --jobs-list-top-gap: 12rpx;
 
   background: var(--ny-color-page-bg);
 }
 
+.jobs-page__refresh-feedback {
+  display: flex;
+  height: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--ny-color-page-bg);
+  transition: height 0.2s ease;
+}
+
+.jobs-page__refresh-feedback.is-visible {
+  height: 92rpx;
+}
+
+.jobs-page__refresh-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.jobs-page__refresh-spinner {
+  width: 48rpx;
+  height: 48rpx;
+  border: 5rpx solid rgba(16, 167, 163, 0.2);
+  border-top-color: var(--ny-color-primary);
+  border-radius: 999rpx;
+  animation: jobs-page-refresh-spin 0.8s linear infinite;
+}
+
+.jobs-page__refresh-text {
+  color: var(--ny-color-primary);
+  font-size: var(--ny-font-secondary-size);
+  font-weight: 700;
+  line-height: var(--ny-font-secondary-line);
+}
+
 .jobs-page__runtime-panel {
-  margin: 20rpx var(--ny-page-padding-x) 0;
+  margin: 12rpx var(--ny-page-padding-x) 0;
+}
+
+:global(.ny-large-text.jobs-page) {
+  --jobs-list-top-gap: 16rpx;
+}
+
+:global(.ny-large-text.jobs-page) .jobs-page__refresh-feedback.is-visible {
+  height: 108rpx;
+}
+
+:global(.ny-large-text.jobs-page) .jobs-page__refresh-spinner {
+  width: 56rpx;
+  height: 56rpx;
+}
+
+:global(.ny-large-text.jobs-page) .jobs-page__refresh-text {
+  font-size: 32rpx;
+  line-height: 46rpx;
+}
+
+:global(.ny-large-text.jobs-page) .jobs-page__runtime-panel {
+  margin: 16rpx 24rpx 0;
+}
+
+@keyframes jobs-page-refresh-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 </style>

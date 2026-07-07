@@ -98,6 +98,19 @@ interface MiniappJobListResult {
   list?: MiniappJobDto[];
 }
 
+export interface MiniappJobListPaginationViewModel {
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+  hasMore: boolean;
+}
+
+export interface MiniappJobListPageViewModel {
+  items: JobSummary[];
+  pagination: MiniappJobListPaginationViewModel;
+}
+
 function unwrapJobDetailResponse(response: MiniappJobDetailResponse | MiniappJobDto): MiniappJobDto | undefined {
   if ('success' in response && response.success === false) {
     return undefined;
@@ -183,6 +196,23 @@ function extractItems(response: MiniappJobListResponse) {
   return [];
 }
 
+function extractPagination(response: MiniappJobListResponse, itemCount: number): MiniappJobListPaginationViewModel {
+  const payload = ('data' in response && response.data ? response.data : response) as MiniappPageResponse<MiniappJobDto> | MiniappJobDto[] | MiniappJobListResult;
+  const pagination = !Array.isArray(payload) && 'pagination' in payload ? payload.pagination : undefined;
+  const page = pagination?.page ?? 1;
+  const pageSize = pagination?.pageSize ?? itemCount;
+  const totalItems = pagination?.totalItems ?? itemCount;
+  const totalPages = pagination?.totalPages ?? 1;
+
+  return {
+    page,
+    pageSize,
+    totalItems,
+    totalPages,
+    hasMore: page < totalPages
+  };
+}
+
 export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
   const accessibilityTags = normalizeTexts(dto.accessibilityTags);
   const welfareTags = normalizeTexts(dto.welfareTags ?? dto.benefits);
@@ -218,6 +248,15 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
 
 export function mapMiniappJobListResponse(response: MiniappJobListResponse) {
   return extractItems(response).filter(isPublished).map(mapMiniappJob);
+}
+
+export function mapMiniappJobListPageResponse(response: MiniappJobListResponse): MiniappJobListPageViewModel {
+  const items = mapMiniappJobListResponse(response);
+
+  return {
+    items,
+    pagination: extractPagination(response, items.length)
+  };
 }
 
 export function mapMiniappJobDetailResponse(response: MiniappJobDetailResponse | MiniappJobDto) {
