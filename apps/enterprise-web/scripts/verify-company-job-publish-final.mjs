@@ -15,6 +15,8 @@ const files = {
   jobsBoard: 'src/features/enterprise-pages/jobs-management-board.tsx',
   jobsConfig: 'src/features/enterprise-pages/jobs-management-board.config.tsx',
   jobsDialogs: 'src/features/enterprise-pages/jobs-management-board.dialogs.tsx',
+  jobsAdapter: 'src/features/enterprise-pages/jobs/job-management-adapter.ts',
+  jobsMapper: 'src/features/enterprise-pages/jobs/job-mapper.ts',
   publishPage: 'src/features/enterprise-pages/jobs/job-publish-page.tsx',
   addressPicker: 'src/features/enterprise-pages/jobs/job-address-picker.tsx',
   salaryRange: 'src/features/enterprise-pages/jobs/job-salary-range-fields.tsx',
@@ -31,6 +33,29 @@ const source = Object.fromEntries(
 );
 
 const violations = [];
+
+function assertEntryPairs(entries, helperName) {
+  if (!Array.isArray(entries) || !entries.every((entry) => Array.isArray(entry) && entry.length === 2)) {
+    throw new Error(`${helperName} expects [name, content] entry pairs.`);
+  }
+}
+
+function pushForbiddenTokenViolations(violationsList, entries, forbiddenTokens, messageBuilder) {
+  assertEntryPairs(entries, 'pushForbiddenTokenViolations');
+  if (!Array.isArray(violationsList)) {
+    throw new Error('pushForbiddenTokenViolations expects a mutable violations array as the first argument.');
+  }
+  for (const forbiddenToken of forbiddenTokens) {
+    for (const [name, content] of entries) {
+      if (content.includes(forbiddenToken)) {
+        const violation = messageBuilder(name, forbiddenToken, content);
+        if (violation) {
+          violationsList.push(violation);
+        }
+      }
+    }
+  }
+}
 
 for (const [name, content] of [
   ['company-profile-board.tsx', source.companyBoard],
@@ -82,6 +107,85 @@ if (!source.jobsBoard.includes('router.push(ENTERPRISE_JOB_CREATE_ROUTE)')) {
 
 if (source.jobsBoard.includes('setEditorOpen(') || source.jobsBoard.includes('<JobEditorFormContent')) {
   violations.push('jobs-management-board.tsx must not restore publish/edit drawer form flow.');
+}
+
+for (const requiredToken of [
+  "not_published: { label: '待上架'",
+  "published: { label: '已上架'",
+  "offline: { label: '已下架'",
+  "published: '已上架'",
+  "pending_or_offline: '待上架/已下架'",
+  "return job.publishStatus === 'published';",
+]) {
+  if (!source.jobsConfig.includes(requiredToken)) {
+    violations.push(`jobs-management-board.config.tsx must keep publish-visibility token "${requiredToken}".`);
+  }
+}
+
+if (!source.jobsConfig.includes("description=\"下架后小程序端将不再展示该职位。\"")) {
+  violations.push('jobs-management-board.config.tsx must keep miniapp visibility copy only on the unpublish confirmation path.');
+}
+
+pushForbiddenTokenViolations(
+  violations,
+  [
+    ['jobs-management-board.tsx', source.jobsBoard],
+    ['jobs-management-board.config.tsx', source.jobsConfig],
+    ['job-publish-page.tsx', source.publishPage],
+    ['jobs-management-board.dialogs.tsx', source.jobsDialogs],
+  ],
+  ['小程序可见', '公开列表可见', '上架成功', '公开可见'],
+  (name, forbiddenToken) => {
+    const unpublishOnlyDisclosure =
+      name === 'jobs-management-board.config.tsx'
+      && forbiddenToken === '小程序可见'
+      && source.jobsConfig.includes("description=\"下架后小程序端将不再展示该职位。\"");
+    return unpublishOnlyDisclosure
+      ? null
+      : `${name} must not expose publish/miniapp visibility copy "${forbiddenToken}" outside adapter-backed published state flows.`;
+  },
+);
+
+for (const forbiddenToken of [
+  '模拟职位',
+  'mock职位',
+  'fallback职位',
+  'mock 可见',
+  'fallback 可见',
+  '模拟上架成功',
+]) {
+  for (const [name, content] of [
+    ['job-management-adapter.ts', source.jobsAdapter],
+    ['jobs-management-board.tsx', source.jobsBoard],
+    ['jobs-management-board.config.tsx', source.jobsConfig],
+    ['job-publish-page.tsx', source.publishPage],
+  ]) {
+    if (content.includes(forbiddenToken)) {
+      violations.push(`${name} must not combine mock/fallback job copy with misleading miniapp visibility token "${forbiddenToken}".`);
+    }
+  }
+}
+
+for (const requiredToken of [
+  "approved: { auditStatus: 'approved', publishStatus: 'not_published' }",
+  "published: { auditStatus: 'approved', publishStatus: 'published' }",
+  "if (job.auditStatus === 'approved' && job.publishStatus !== 'published') {",
+  "if (job.publishStatus === 'published') {",
+]) {
+  if (!source.jobsMapper.includes(requiredToken)) {
+    violations.push(`job-mapper.ts must keep publish visibility truth token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  "auditStatus: 'platform_pending',",
+  "publishStatus: 'not_published',",
+  "if (mockJobs[jobIndex].auditStatus !== 'approved') {",
+  "publishStatus: 'published',",
+]) {
+  if (!source.jobsAdapter.includes(requiredToken)) {
+    violations.push(`job-management-adapter.ts must keep mock publish visibility boundary "${requiredToken}".`);
+  }
 }
 
 for (const requiredToken of [
@@ -194,6 +298,16 @@ for (const requiredToken of [
 
 if (!source.typecheck.includes('请先完成企业认证')) {
   violations.push('jobs-management-board.typecheck.ts must keep auth interception copy typecheck.');
+}
+
+for (const requiredToken of [
+  'approved jobs must remain not_published until publish action succeeds',
+  'published jobs must remain the only miniapp-visible publish state',
+  'mock draft/pending jobs must not imply miniapp visibility',
+]) {
+  if (!source.typecheck.includes(requiredToken)) {
+    violations.push(`jobs-management-board.typecheck.ts must keep publish visibility assertion "${requiredToken}".`);
+  }
 }
 
 for (const [name, content] of [

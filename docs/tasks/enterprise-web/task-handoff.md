@@ -13,9 +13,63 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 filter/tab/status slim pack |
-| 当前任务 | `COMPONENTIZATION-ENTERPRISE-WEB-FILTER-TAB-STATUS-SLIM-01` |
-| 任务状态 | 已完成；当前分支收敛 `/jobs` 的筛选区 / Tabs / 状态展示消费位，更新 handoff/current-snapshot，等待老梁验收 |
+| 当前主线 | 企业端 job publish mp visibility guard |
+| 当前任务 | `ENTERPRISE-JOB-PUBLISH-MP-VISIBILITY-GUARD-01` |
+| 任务状态 | 已完成；当前分支只收敛 jobs 发布/上架与小程序可见性消费 guard、jobs typecheck 与 handoff/current-snapshot，等待老梁验收 |
+
+## 2026-07-07 企业端 job publish mp visibility guard
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 独立分支 `fix/enterprise-job-publish-mp-visibility-guard-20260707` 已完成 `ENTERPRISE-JOB-PUBLISH-MP-VISIBILITY-GUARD-01`。本轮只改 jobs verify/typecheck/source guard 与 docs，不改 runtime 页面、adapter、路由、样式、API/shared-kernel/平台端/小程序，不 push。
+
+公共底座判断：
+
+1. 本轮未新增共享状态、权限码、DTO、跨端字段语义或后端契约，只收敛企业端职位发布/上架/小程序可见性的消费 guard。
+2. `approved`、`published`、`offline` 的状态契约仍以 shared-kernel/API 现有事实为准；本轮不改状态机，不把企业端页面改成跨端真相源。
+3. API 公开 list/detail、小程序真实职位展示链路仍由各自工位负责；本轮只锁企业端不会把未发布状态误写成“小程序可见”。
+
+任务 1：盘点 `/jobs` 发布/上架/公开可见消费位：
+
+1. 复核 `jobs-management-board.config.tsx` 的 `publishStatusMeta`、publish tabs、上架/下架按钮与确认文案，确认显式“小程序端将不再展示该职位”只存在于下架确认路径。
+2. 复核 `job-management-adapter.ts` mock write seam、`job-mapper.ts` 状态映射、`jobs-management-board.typecheck.ts` 现有职位 publish boundary 断言，确认 `approved + not_published` 与 `published` 仍分离。
+3. 复核 `verify-company-job-publish-final.mjs`，确认本轮 guard 只锁消费边界，不扩到 API 或小程序实现。
+
+任务 2：薄 guard/typecheck 收敛：
+
+1. `verify-company-job-publish-final.mjs` 新增 publish visibility guard，锁住：
+   - `not_published / published / offline` 标签和 tabs 继续保持当前语义；
+   - 页面不得散落“小程序可见 / 公开列表可见 / 上架成功 / 公开可见”误导文案；
+   - `approved: not_published` 与 `published: published` 的 mapper truth 和 mock adapter boundary 不得被改写。
+2. `jobs-management-board.typecheck.ts` 新增最小断言，明确：
+   - `approved` 职位在 publish action 成功前仍必须是 `not_published`；
+   - `published` 是唯一可代表小程序公开可见的发布状态；
+   - mock draft/pending/approved-not-published 不得通过本地快捷路径暗示“小程序已可见”。
+3. 这轮不改 runtime 页面，因为盘点后未发现现有 TSX 已直接把 `draft/platform_pending/approved+not_published` 渲染成“小程序可见”。
+
+任务 3：验证与 handoff：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+CR 修复补充：
+
+1. 修正 `verify-company-job-publish-final.mjs` 里 `pushForbiddenTokenViolations(...)` 的签名与调用对齐问题，避免 `小程序可见 / 公开列表可见 / 上架成功 / 公开可见` 相关 forbidden copy 检查因参数错位空跑。
+2. 新增 helper 自检：若未来传入的 entries 不是 `[name, content]` 二元组，或第一参不是 `violations` 数组，脚本会直接抛错，避免 guard 静默失效。
+3. 本次 CR 修复仍只改 jobs guard/docs，不改 runtime 页面、adapter、路由、样式或跨端契约。
+4. CR 修复复验：`node ./scripts/verify-company-job-publish-final.mjs`、`pnpm --filter @nuanyi/enterprise-web typecheck`、`pnpm --filter @nuanyi/enterprise-web lint`、`pnpm --filter @nuanyi/enterprise-web build`、`git diff --check` 均已通过。
+
+服务状态：
+
+1. 本轮只改 jobs verify/typecheck/source guard 与 docs，不改 runtime 页面、adapter、路由、样式、构建配置或代理配置。
+2. 按 handoff 协议判断无需重启当前 worktree enterprise-web，也无需额外页面探活。
+
+风险和下一步：
+
+1. 本轮只是企业端发布可见性消费 guard，不代表 API 公开职位 list/detail 完成，也不代表小程序真实展示链路在本分支收口。
+2. 如果后续 API 或小程序调整公开职位真相字段，企业端仍应只消费 adapter/view model 的稳定 `publishStatus/publicVisible/safeMessage/actionExecuted` 等安全字段，不在页面散落状态猜测。
+3. 若后续继续收敛 jobs guard，优先保持这类“已审核但未发布 != 小程序可见”的真相边界，不要把 mock/fallback 可用性文案混成生产完成态。
 
 ## 2026-07-07 企业端 filter/tab/status slim pack
 
