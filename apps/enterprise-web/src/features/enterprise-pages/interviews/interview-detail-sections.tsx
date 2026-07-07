@@ -11,6 +11,20 @@ import {
 import { InterviewStatusPanel } from './interview-status-panel';
 import { InterviewTimelinePanel } from './interview-timeline-panel';
 
+type InterviewDescriptionItem = {
+  label: string;
+  span?: 1 | 2;
+  value: ReactNode;
+};
+
+const reinviteGapHintVisibleStatuses = new Set<InterviewDetail['status']>([
+  InterviewStatus.Rejected,
+  InterviewStatus.Cancelled,
+  InterviewStatus.Expired,
+  InterviewStatus.Passed,
+  InterviewStatus.NotPassed,
+]);
+
 function InterviewDetailSection({
   children,
   title,
@@ -55,22 +69,30 @@ function InterviewCandidateSection(input: {
   detail: InterviewDetail;
   fieldGapPolicy: InterviewApiFieldGapPolicy;
 }) {
+  const candidateItems: InterviewDescriptionItem[] = [
+    { label: '求职者', value: input.detail.candidateName },
+    { label: '面试轮次', value: input.detail.round },
+    { label: '面试职位', value: input.detail.jobTitle },
+    { label: '所属企业', value: input.detail.companyName },
+    { label: '负责人', value: input.detail.owner },
+    { label: '面试官', value: input.detail.interviewerName },
+    {
+      label: '面试状态',
+      span: 2,
+      value: (
+        <InterviewStatusPanel
+          status={input.detail.status}
+          description={input.detail.statusDescription}
+          latestNote={input.detail.latestNote}
+        />
+      ),
+    },
+  ];
+
   return (
     <InterviewDetailSection title="基础信息">
       <Descriptions column={2} size="small">
-        <Descriptions.Item label="求职者">{input.detail.candidateName}</Descriptions.Item>
-        <Descriptions.Item label="面试轮次">{input.detail.round}</Descriptions.Item>
-        <Descriptions.Item label="面试职位">{input.detail.jobTitle}</Descriptions.Item>
-        <Descriptions.Item label="所属企业">{input.detail.companyName}</Descriptions.Item>
-        <Descriptions.Item label="负责人">{input.detail.owner}</Descriptions.Item>
-        <Descriptions.Item label="面试官">{input.detail.interviewerName}</Descriptions.Item>
-        <Descriptions.Item label="面试状态" span={2}>
-          <InterviewStatusPanel
-            status={input.detail.status}
-            description={input.detail.statusDescription}
-            latestNote={input.detail.latestNote}
-          />
-        </Descriptions.Item>
+        {renderInterviewDescriptionItems(candidateItems)}
       </Descriptions>
       <Typography.Text type="secondary">
         部分面试信息暂未同步完整，系统会展示当前可用的面试轮次、负责人和面试官信息。
@@ -80,16 +102,18 @@ function InterviewCandidateSection(input: {
 }
 
 function InterviewScheduleSection({ detail }: { detail: InterviewDetail }) {
+  const scheduleItems: InterviewDescriptionItem[] = [
+    { label: '面试时间', value: detail.scheduledAt },
+    { label: '面试方式', value: getInterviewMethodLabel(detail.method) },
+    { label: '地点/链接', span: 2, value: detail.locationLabel },
+    { label: '联系人', value: detail.contactName },
+    { label: '联系电话', value: detail.contactPhone },
+  ];
+
   return (
     <InterviewDetailSection title="面试安排">
       <Descriptions column={2} size="small">
-        <Descriptions.Item label="面试时间">{detail.scheduledAt}</Descriptions.Item>
-        <Descriptions.Item label="面试方式">{getInterviewMethodLabel(detail.method)}</Descriptions.Item>
-        <Descriptions.Item label="地点/链接" span={2}>
-          {detail.locationLabel}
-        </Descriptions.Item>
-        <Descriptions.Item label="联系人">{detail.contactName}</Descriptions.Item>
-        <Descriptions.Item label="联系电话">{detail.contactPhone}</Descriptions.Item>
+        {renderInterviewDescriptionItems(scheduleItems)}
       </Descriptions>
     </InterviewDetailSection>
   );
@@ -99,12 +123,16 @@ function InterviewFollowUpSection(input: {
   detail: InterviewDetail;
   reinviteFormGapPolicy: InterviewReinviteFormGapPolicy;
 }) {
+  const followUpItems: InterviewDescriptionItem[] = [
+    { label: '面试备注', value: input.detail.remark },
+    { label: '最近动态', value: input.detail.latestNote },
+  ];
+
   return (
     <InterviewDetailSection title="备注与跟进">
       <Space direction="vertical" size={8} style={{ width: '100%' }}>
         <Descriptions column={1} size="small">
-          <Descriptions.Item label="面试备注">{input.detail.remark}</Descriptions.Item>
-          <Descriptions.Item label="最近动态">{input.detail.latestNote}</Descriptions.Item>
+          {renderInterviewDescriptionItems(followUpItems)}
         </Descriptions>
         {isReinviteGapHintVisible(input.detail.status) ? (
           <Typography.Text type="secondary">{input.reinviteFormGapPolicy.summary}</Typography.Text>
@@ -114,10 +142,14 @@ function InterviewFollowUpSection(input: {
   );
 }
 
+function renderInterviewDescriptionItems(items: InterviewDescriptionItem[]) {
+  return items.map((item) => (
+    <Descriptions.Item key={item.label} label={item.label} span={item.span}>
+      {item.value}
+    </Descriptions.Item>
+  ));
+}
+
 function isReinviteGapHintVisible(status: InterviewDetail['status']) {
-  return status === InterviewStatus.Rejected
-    || status === InterviewStatus.Cancelled
-    || status === InterviewStatus.Expired
-    || status === InterviewStatus.Passed
-    || status === InterviewStatus.NotPassed;
+  return reinviteGapHintVisibleStatuses.has(status);
 }

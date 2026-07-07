@@ -13,9 +13,54 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 interview mock shell slim pack |
-| 当前任务 | `ENTERPRISE-INTERVIEW-MOCK-SHELL-SLIM-01` |
-| 任务状态 | 已完成；当前分支压缩 `/interviews` mock shell，并收紧 policy/action/adapter 重复传递层，更新 handoff/current-snapshot，等待老梁验收 |
+| 当前主线 | 企业端 interview detail shell slim pack |
+| 当前任务 | `ENTERPRISE-INTERVIEW-DETAIL-SHELL-SLIM-02` |
+| 任务状态 | 已完成；当前分支收缩 `/interviews` 详情壳重复 section/status/timeline 渲染，更新 handoff/current-snapshot，等待老梁验收 |
+
+## 2026-07-07 企业端 interview detail shell slim pack
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 独立分支 `refactor/enterprise-interview-detail-shell-slim-20260707` 已完成 `ENTERPRISE-INTERVIEW-DETAIL-SHELL-SLIM-02`。本轮只改企业端 `/interviews` 详情壳运行时代码与企业端 docs，不改 `/jobs`、`/applications`、`/settings` 主链路，不改 API/shared-kernel/平台端/小程序，不 push。
+
+公共底座判断：
+
+1. 本轮未新增共享状态、权限码、DTO、跨端字段语义或后端契约，只收缩企业端面试详情壳本地重复渲染层。
+2. 面试状态、真实动作写事务、RBAC/data scope、审计证据仍以 shared-kernel/API 契约为准；本轮不在页面新增状态机或权限判断。
+3. 后续真实 detail/action 字段稳定后，仍只允许替换 adapter/facade/view model 输入，不在详情壳页面散落 raw backend、RBAC、data scope 或 diagnostics 判断。
+
+任务 1：收缩企业端面试详情壳：
+
+1. `interview-detail-sections.tsx` 新增局部 `InterviewDescriptionItem` 配置与 `renderInterviewDescriptionItems(...)` helper，把“基础信息 / 面试安排 / 备注与跟进”中的重复 `Descriptions.Item` 模板收敛到同一渲染入口。
+2. 再次邀约提示显隐改为 `Set` 驱动的 `isReinviteGapHintVisible(...)`，保留原有状态集合、文案和显示时机，不改变用户可见行为。
+3. `interview-status-panel.tsx` 抽出局部 `description` 与 `statusBadge` 复用；`interview-timeline-panel.tsx` 抽出 timeline icon/content helper，保留原有状态展示、图标映射和时间线内容顺序。
+
+任务 2：守住边界：
+
+1. 本轮不接新 API，不新增状态机、权限码、DTO，不伪造改期、结果记录、再次邀约成功。
+2. `/interviews` 页面继续只消费 adapter/facade/action helper/view model；详情壳不直读 raw backend、RBAC、dataScope、diagnostics、statusCode 或生产完成态字段。
+3. 按钮可用性、toast 结果、刷新行为、disabled reason 传递和 action helper 语义保持不变，本轮只压缩重复渲染与局部 helper。
+
+任务 3：验证与 handoff：
+
+1. `node ./scripts/verify-interview-status-align.mjs`：通过。
+2. `node ./scripts/verify-interview-components.mjs`：通过。
+3. `node ./scripts/verify-interview-detail-sections.mjs`：通过。
+4. `node ./scripts/verify-interview-agenda-state-shell.mjs`：通过。
+5. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+6. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+7. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+8. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/interviews` 运行时代码，按 handoff 协议补做当前 worktree 服务探活。
+2. 当前 worktree enterprise-web 继续运行在 `http://127.0.0.1:3316`，PID `7336`；`curl -I http://127.0.0.1:3316/interviews` 返回 HTTP 200。
+3. 本轮未改路由、环境变量、代理配置或构建配置，未额外切换服务地址；当前 worktree `/interviews` 探活通过。
+
+风险和下一步：
+
+1. 详情壳现在只是把重复模板收敛成局部 helper，不代表企业端面试模块进入完整生产闭环；真实 session/RBAC、完整 data scope、审计证据、改期/结果记录表单仍是 blocker。
+2. 如果后续继续压缩 detail shell，需要继续保留 `verify-interview-detail-sections.mjs` 与 `verify-interview-components.mjs` 依赖的关键 token，避免误伤现有 guard。
+3. 未来真实 detail/action 字段落地时，只替换 adapter/facade/view model 输入；页面不得散落状态码、权限、后端原始错误或平台线索池推导。
 
 ## 2026-07-07 企业端 interview mock shell slim pack
 

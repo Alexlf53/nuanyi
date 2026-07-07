@@ -19,12 +19,24 @@ export function buildInterviewTimelineItems(
     const presentation = getInterviewStatusPresentation(item.status);
     return {
       color: presentation.tagColor,
-      icon: item.status === 'pending_confirmation'
-        ? <ClockCircleOutlined />
-        : item.status === 'pending_interview'
-          ? <CalendarOutlined />
-          : <CheckCircleOutlined />,
-      content: item.occurredAt ? `${item.occurredAt} · ${item.content}` : item.content,
+      icon: getInterviewTimelineIcon(item.status),
+      content: getInterviewTimelineContent(item),
     };
   });
+}
+
+function getInterviewTimelineIcon(status: InterviewTimelineItem['status']) {
+  if (status === 'pending_confirmation') {
+    return <ClockCircleOutlined />;
+  }
+
+  if (status === 'pending_interview') {
+    return <CalendarOutlined />;
+  }
+
+  return <CheckCircleOutlined />;
+}
+
+function getInterviewTimelineContent(item: InterviewTimelineItem) {
+  return item.occurredAt ? `${item.occurredAt} · ${item.content}` : item.content;
 }
