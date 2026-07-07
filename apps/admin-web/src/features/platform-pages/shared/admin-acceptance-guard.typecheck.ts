@@ -57,6 +57,10 @@ const disabilityCertificationAuditFixtureSource = readFileSync(
   new URL('../audit/disability-certification-audit-fixture.ts', import.meta.url),
   'utf8',
 );
+const companyOnboardingDemoChecklistSource = readFileSync(
+  new URL('../audit/company-onboarding-demo-checklist.typecheck.ts', import.meta.url),
+  'utf8',
+);
 
 function assertSharedTableActionRows(label: string, source: string) {
   const actionRows = Array.from(source.matchAll(/<AdminTableActionRow>[\s\S]*?<\/AdminTableActionRow>/g));
@@ -319,6 +323,17 @@ if (DISABILITY_CERTIFICATION_AUDIT_SOURCE !== 'api') {
 ].forEach((requiredToken) => {
   if (!companyAuditPageSource.includes(requiredToken)) {
     throw new Error(`Acceptance guard: company onboarding audit shell token is missing: ${requiredToken}`);
+  }
+});
+
+[
+  'getSafeCompanyOnboardingAuditErrorMessage',
+  '审核日志加载失败，请稍后重试',
+  'enableThirdPartyVerification',
+  'enablePlatformAudit',
+].forEach((requiredToken) => {
+  if (!companyOnboardingDemoChecklistSource.includes(requiredToken)) {
+    throw new Error(`Acceptance guard: company onboarding demo checklist token is missing: ${requiredToken}`);
   }
 });
 

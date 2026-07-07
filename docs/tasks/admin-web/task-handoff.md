@@ -13,10 +13,10 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin dev watcher high cpu slim |
-| 当前任务 | ADMIN-DEV-WATCHER-HIGH-CPU-SLIM-01 |
-| 任务状态 | ADMIN-DEV-WATCHER-HIGH-CPU-SLIM-01 已完成：平台端非 runtime source guard 已最小迁移出 `apps/admin-web/src`，新增 `verify:source-guards` runner 并通过验证；本轮不改业务 runtime/UI，待老梁 CR/合入 |
-| 当前风险 | 本轮只降低平台端 dev watcher 对 `src/**/*.typecheck.ts` 的追踪压力，不宣称 Turbopack CPU 问题已根治；主仓 3003 仍建议优先使用 `pnpm exec next dev --webpack --hostname 127.0.0.1 --port 3003` 启动 |
+| 当前主线 | admin company audit demo checklist |
+| 当前任务 | ADMIN-COMPANY-AUDIT-DEMO-CHECKLIST-01 |
+| 任务状态 | ADMIN-COMPANY-AUDIT-DEMO-CHECKLIST-01 已完成收口与验证：只补企业认证审核日志失败态安全文案和 demo checklist/source guard，锁住 `/audit/company-onboarding` 的演示前置边界；不改 API/企业端/小程序/shared-kernel，不扩 RBAC，不宣称生产闭环，待老梁 CR/合入 |
+| 当前风险 | 当前 worktree 3003 已确认 `/audit/company-onboarding` HTTP 200，但同次 probe 仍抓到 API 3001 `ECONNREFUSED`；因此页面壳和 guard 已到位，真实数据联调与演示仍依赖 API 恢复 |
 
 ## ADMIN-DEV-WATCHER-HIGH-CPU-SLIM-01
 
@@ -83,6 +83,56 @@
 2. 仍有 33 个 `src/**/*.typecheck.ts` 留在 `apps/admin-web/src`，本轮只收第一刀，不做大迁移或大重构。
 3. `admin-global-ui.typecheck.ts` 保持在 `src`，因为它单独执行暴露的是历史旧断言问题，不适合在本轮 watcher 瘦身包里顺手扩修。
 4. 本轮交付口径仅为“dev watcher 压力降低 / 待老梁 CR”，不宣称生产性能问题已修复。
+
+## ADMIN-COMPANY-AUDIT-DEMO-CHECKLIST-01
+
+任务：平台端企业认证/入驻审核演示前置 checklist/source guard 小包。目标是在不扩 RBAC、不改 API 契约的前提下，锁住 `/audit/company-onboarding` 列表/详情/日志/通过/驳回的安全消费边界，尤其是日志失败态不能把 raw error 直接带到页面上。
+
+本轮判断：
+
+1. 企业认证审核列表/详情已经基本走 adapter、policy summary 和 shared review log drawer，不需要重写 runtime 页面。
+2. 但 `use-company-onboarding-audit.ts` 的日志读取失败态还在直接使用 `error.message`，这会把 raw backend / session / proxy 文本带进 `logErrorMessage`。
+3. 现有 shared guard 已经把 `getSafeCompanyOnboardingAuditErrorMessage` 当成企业审核安全错误 helper 的预期 token，但 runtime 侧还没有真正落这个 helper。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/company-onboarding-api.ts`
+   - 新增 `getSafeCompanyOnboardingAuditErrorMessage(error, fallbackMessage)`。
+   - 统一企业认证审核的 401/403/409 与通用 fallback 中文文案，避免日志读取或后续读链路直接暴露 raw error。
+2. `apps/admin-web/src/features/platform-pages/audit/use-company-onboarding-audit.ts`
+   - 日志首次加载和分页刷新失败，统一改成 `getSafeCompanyOnboardingAuditErrorMessage(error, '审核日志加载失败，请稍后重试')`。
+   - 不再把 `error.message` 直接写进 `logErrorMessage`。
+3. `apps/admin-web/src/features/platform-pages/audit/company-onboarding-demo-checklist.typecheck.ts`
+   - 新增企业认证审核演示前置 checklist guard。
+   - 锁住列表/详情/日志继续使用安全中文错误态、shared review log drawer、`auditPolicySummary`、`enableThirdPartyVerification` / `enablePlatformAudit` seam。
+   - 禁止 audit page/detail page/hook 继续暴露 `error.message`、`diagnostics`、`policySource`、`permissionCode`、`statusCode`、`session.permissions`、`session.roles` 等 raw token。
+4. `apps/admin-web/src/features/platform-pages/shared/admin-acceptance-guard.typecheck.ts`
+   - 接入新 checklist，避免它只被 tsc 编过而没人显式约束。
+5. `docs/tasks/admin-web/current-snapshot.md`、`docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要切到本轮企业认证审核演示前置自检。
+
+验证结果：
+
+1. `pnpm --filter @nuanyi/admin-web exec node --experimental-strip-types src/features/platform-pages/audit/company-onboarding-demo-checklist.typecheck.ts`：通过。
+2. `pnpm --filter @nuanyi/admin-web verify:source-guards`：通过。
+3. `pnpm --filter @nuanyi/admin-web typecheck`：通过。
+4. `pnpm --filter @nuanyi/admin-web lint`：通过。
+5. `pnpm --filter @nuanyi/admin-web build`：通过。
+6. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了企业认证审核 runtime hook，因此按 handoff 协议复用当前 worktree 的 `pnpm exec next dev --webpack --hostname 127.0.0.1 --port 3003` 服务。
+2. 当前监听 PID：`40508`，cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`。
+3. `curl -I --max-time 10 http://127.0.0.1:3003/audit/company-onboarding`：HTTP 200。
+4. 同次 runtime probe 抓到 API `127.0.0.1:3001` `ECONNREFUSED`；因此企业认证审核页面壳和路由可达，但真实数据链路仍要等 API 恢复。
+
+风险/后续：
+
+1. 本轮只收口企业认证审核演示前置的安全错误态和 checklist，不把企业认证审核写成生产闭环完成。
+2. `enableThirdPartyVerification` / `enablePlatformAudit` 仍只是 adapter/model seam 与 `auditPolicySummary` 展示位，不代表第三方认证平台或风控平台真正接入。
+3. 主仓合入这包后，若 3003 仍停在旧进程/旧代码上，需要重启到最新 worktree 代码；否则企业认证审核日志安全文案不会进入运行态。
+4. 队列下一项仍是 `ADMIN-DISABILITY-AUDIT-DEMO-CHECKLIST-01`，需在本轮 commit clean 后从最新 `main` 新开分支，不在当前分支叠活。
 
 ## FIX-ADMIN-DISABILITY-AUDIT-SESSION-HEADER-REGRESSION-20260707
 

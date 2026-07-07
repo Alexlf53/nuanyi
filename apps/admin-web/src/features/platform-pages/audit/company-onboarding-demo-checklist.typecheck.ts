@@ -1,0 +1,59 @@
+import { readFileSync } from 'node:fs';
+
+const auditPageSource = readFileSync(new URL('./audit-page.tsx', import.meta.url), 'utf8');
+const detailPageSource = readFileSync(new URL('./company-detail-page.tsx', import.meta.url), 'utf8');
+const hookSource = readFileSync(new URL('./use-company-onboarding-audit.ts', import.meta.url), 'utf8');
+const apiSource = readFileSync(new URL('./company-onboarding-api.ts', import.meta.url), 'utf8');
+const modelSource = readFileSync(new URL('./audit.model.tsx', import.meta.url), 'utf8');
+const logDrawerSource = readFileSync(new URL('./company-audit-log-drawer.tsx', import.meta.url), 'utf8');
+
+[
+  ['company audit list page safe review failure', auditPageSource, 'messageApi.error(getReviewErrorMessage(error))'],
+  ['company audit list page safe list failure', auditPageSource, "messageApi.error('加载失败')"],
+  ['company audit detail page safe review failure', detailPageSource, 'messageApi.error(getReviewErrorMessage(error))'],
+  ['company audit detail page safe detail failure', detailPageSource, "messageApi.error('加载失败')"],
+  ['company log hook safe fallback helper', hookSource, "getSafeCompanyOnboardingAuditErrorMessage(error, '审核日志加载失败，请稍后重试')"],
+  ['company API safe error helper', apiSource, 'export function getSafeCompanyOnboardingAuditErrorMessage('],
+  ['company review log drawer shared boundary', logDrawerSource, 'ReviewLogDrawer'],
+  ['company audit policy summary field', modelSource, 'auditPolicySummary'],
+  ['company third-party flag seam', modelSource, 'enableThirdPartyVerification'],
+  ['company platform-audit flag seam', modelSource, 'enablePlatformAudit'],
+].forEach(([label, source, requiredToken]) => {
+  if (!(source as string).includes(requiredToken as string)) {
+    throw new Error(`Company onboarding demo checklist is missing: ${label} -> ${requiredToken}`);
+  }
+});
+
+[
+  'messageApi.error(error',
+  'messageApi.error(String(',
+  'messageApi.error(error?.message',
+  'messageApi.error(raw',
+  'error instanceof Error ? error.message',
+  'diagnostics',
+  'policySource',
+  'permissionCode',
+  'statusCode',
+  'session.permissions',
+  'session.roles',
+  'role map',
+].forEach((forbiddenToken) => {
+  [auditPageSource, detailPageSource, hookSource].forEach((source) => {
+    if (source.includes(forbiddenToken)) {
+      throw new Error(`Company onboarding demo checklist must not expose raw audit/RBAC/error tokens: ${forbiddenToken}`);
+    }
+  });
+});
+
+if (!apiSource.includes("return '暂无权限查看审核任务，请联系管理员';")) {
+  throw new Error('Company onboarding safe audit error helper must keep safe 403 copy.');
+}
+
+if (!apiSource.includes("return '请重新登录';")) {
+  throw new Error('Company onboarding safe audit error helper must keep safe 401 copy.');
+}
+
+if (!apiSource.includes("return '状态已变化';")) {
+  throw new Error('Company onboarding safe audit error helper must keep safe 409 copy.');
+}
+

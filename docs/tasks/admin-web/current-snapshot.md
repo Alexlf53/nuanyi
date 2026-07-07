@@ -11,14 +11,14 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | admin dev watcher high cpu slim |
-| 当前任务 | `ADMIN-DEV-WATCHER-HIGH-CPU-SLIM-01` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮不改页面、adapter、路由或 UI，只迁移非 runtime source guard |
-| readiness/guard | 平台端新增 `verify:source-guards` runner，并把 8 个 shared/source guard 从 `apps/admin-web/src` 迁到 `apps/admin-web/scripts/source-guards`；`src/**/*.typecheck.ts` 数量从 `41` 降到 `33`，用于降低 Next/Turbopack 对 `src` 的 watcher 压力，不代表生产性能问题已修复 |
+| 当前主线 | admin company audit demo checklist |
+| 当前任务 | `ADMIN-COMPANY-AUDIT-DEMO-CHECKLIST-01` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮只对 `/audit/company-onboarding` 做演示前置自检：企业审核日志失败态改走安全中文文案，列表/详情/日志继续只消费 adapter、policy summary 与 shared review log drawer |
+| readiness/guard | 企业认证审核新增 demo checklist guard，锁住列表/详情/日志/通过/驳回的安全消费边界；`enableThirdPartyVerification` / `enablePlatformAudit` 只允许留在 adapter/model seam 和 `auditPolicySummary` 展示位，不代表企业认证审核生产闭环或 RBAC production ready |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
-| 后续债务 | 职位审核动作结果还未统一收口成 `actionExecuted/safeMessage/disabledReason/refreshNeeded` view model；正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座；`src` 下仍有 33 个 typecheck/source guard，后续如继续瘦身需再分包推进 |
+| 后续债务 | 职位审核动作结果还未统一收口成 `actionExecuted/safeMessage/disabledReason/refreshNeeded` view model；正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座；残疾证审核的演示 checklist/guard 仍在后续队列中 |
 
-当前验证：`pnpm --filter @nuanyi/admin-web verify:source-guards` 已通过，显式跑通 8 个迁移后的 guard；`pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build` 与 `git diff --check` 已通过。因本轮只改 source guard/runner/docs，无需重启平台端服务；若主仓继续观察 3003 空闲 CPU，仍建议优先使用 `pnpm exec next dev --webpack --hostname 127.0.0.1 --port 3003`。当前交付口径是“dev watcher 压力降低 / 待老梁 CR/合入”，不是“性能问题彻底解决”。
+当前验证：`pnpm --filter @nuanyi/admin-web exec node --experimental-strip-types src/features/platform-pages/audit/company-onboarding-demo-checklist.typecheck.ts`、`pnpm --filter @nuanyi/admin-web verify:source-guards`、`typecheck`、`lint`、`build`、`git diff --check` 已通过。当前 worktree 继续复用 `pnpm exec next dev --webpack --hostname 127.0.0.1 --port 3003` 的 admin-web 服务，监听 PID `40508`，cwd 为 `/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`，`http://127.0.0.1:3003/audit/company-onboarding` HTTP 200；但同次 runtime probe 仍抓到 API `127.0.0.1:3001` `ECONNREFUSED`，说明平台端页面壳可达，真实数据链路仍受 API 当前状态影响。
 
 ## 2. 硬规则
 
@@ -51,7 +51,7 @@
 4. 页面 TSX 禁止用 diagnostics、permissions、roles、dataScope、reviewerScope、auditLogEvidence、availableActions、disabledReason、runtimeEnforced、productionReady、policySource 控制按钮或列表；职位审核页面也不得直接用 raw 审核状态或上架状态字符串推断审核成功/上架成功。
 5. 后续仍需 API/session 提供投递处理、面试列表/详情/动作、真实 RBAC/policy source、data scope、真实日志/配置/风控契约和安全中文错误文案。
 6. `docs/lead/code-thickness-prevention.md` 当前仓库未找到；本轮页面壳瘦身仅按现有 AGENTS、handoff 协议和公共底座规则执行。
-7. 本轮 watcher 瘦身只减少 `src` 内非 runtime typecheck/source guard 数量，不代表 Next 16/Turbopack watcher 行为已完全稳定；主仓 3003 仍建议优先使用 `--webpack` 启动。
+7. 本轮企业认证审核演示前置自检只覆盖安全错误态、审核开关展示边界和 shared review log drawer 消费边界，不新增权限系统、不扩 RBAC，不代表审核生产闭环完成。
 
 ## 6. 恢复阅读顺序
 

@@ -221,6 +221,27 @@ export class CompanyOnboardingApiError extends Error {
   }
 }
 
+export function getSafeCompanyOnboardingAuditErrorMessage(
+  error: unknown,
+  fallbackMessage: string,
+) {
+  if (error instanceof CompanyOnboardingApiError) {
+    if (error.status === 401) {
+      return '请重新登录';
+    }
+    if (error.status === 403) {
+      return '暂无权限查看审核任务，请联系管理员';
+    }
+    if (error.status === 409) {
+      return '状态已变化';
+    }
+
+    return fallbackMessage;
+  }
+
+  return fallbackMessage;
+}
+
 function getApiBaseUrl() {
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') ?? '';
 
