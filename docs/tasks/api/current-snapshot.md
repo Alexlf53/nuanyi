@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `fix/api-public-job-list-detail-http-contract-20260707` |
-| 当前主线 | API public job list/detail HTTP contract |
+| 当前有效提交 | `feat/api-job-prisma-repository-seam-20260707` |
+| 当前主线 | API job Prisma repository seam |
 
 ## 2. 硬规则
 
@@ -76,6 +76,7 @@
 31. `API-MAINTAINABILITY-TEST-HELPER-SLIM-02` 是 test/docs-only 维护性收敛：新增 `apps/api/test/helpers/foundation-diagnostics-test-helpers.ts`，把 diagnostics/error payload 禁止敏感字段泄露断言、auth error leak 断言、RBAC `productionReady/runtimeEnforced/realPermissionBackend/completeDataScopeEnforcement/foundationAuditLog` 摘要断言和 health diagnostics 按 key 查找抽成 test-only helper；小范围替换 `foundation-diagnostics-contract.test.ts` 与 `rbac-session-seam-contract.test.ts` 的重复调用点。未改 `apps/api/src`、未改 health diagnostics 输出、未改 RBAC runtime enforcement、resume-lead、job-posting、interview 真实业务主链路；未改 shared-kernel、Prisma schema/migration 或前端。`job-posting-flow.test.ts`、resume-lead Prisma write/read contract、大型 deepEqual contract、source guard 字符串扫描、structured 503/403 具体 shape 暂保留原位，避免高耦合测试迁移导致语义变宽。
 32. `COMPONENTIZATION-FIELD-DICTIONARY-FOUNDATION-01` 是字段字典/枚举源头第一刀：`packages/shared-kernel/src/enums/company.ts` 成为企业性质/行业选项源；`packages/shared-kernel/src/contracts/index.ts` 保留兼容导出；API `company-onboarding.contracts.ts` 不再维护第二份数组，只从 shared-kernel re-export。新增 `apps/api/test/field-dictionary-source-guard.test.ts` 锁住简历学历/经验、企业性质/行业和审核/投递/面试/线索/职位状态 meta 必须从 shared-kernel 出口消费。未改 API 用户可见行为、未新增业务状态、未接 runtime dictionary endpoint；残疾类别/等级当前仍是业务输入/seed/test 字符串，未在本刀强行收口为稳定字典，后续需独立字段字典任务处理。
 33. `API-PUBLIC-JOB-LIST-DETAIL-HTTP-CONTRACT-02` 补职位闭环 HTTP contract：真实 Nest `AppModule` 启动后，经企业 HTTP 保存草稿/提交审核、平台 HTTP 审核通过、企业 HTTP 发布，再用小程序公开 HTTP list/detail 验证同一 `jobId` 可见且统一投影 `status=published`。contract 用唯一标题过滤，锁住不是默认 seed/mock、不是空列表吞错；missing detail 必须返回 HTTP 404 且不伪成功。本包只做最小 runtime 修复：`MiniappJobPostingApplicationService.get()` 复用既有 job posting domain error mapper，把不存在职位从 500 收口为 404；未新增状态/权限码/审计字段，未改 Prisma schema/migration，未接真实登录/RBAC/production persistence。
+34. `API-JOB-PRISMA-REPOSITORY-SEAM-01` 补职位 Prisma repository seam：新增 `JobPostingPrismaRepository` / `JOB_POSTING_PRISMA_REPOSITORY` 和 `JOB_POSTING_PERSISTENCE_DIAGNOSTIC`，复用 `job-posting.prisma-mapper.ts`，覆盖 async seam `save/update/findById/listByCompany/listPublished/createAuditTask/auditHistory` 等最小入口。`jobs.module.ts` 仍保持 `JOB_POSTING_REPOSITORY` 默认绑定 in-memory `JobPostingRepository`，避免把现有同步 domain/app/controller 半切到 async Prisma；`DATABASE_URL` + delegate 完整时只暴露可替换 Prisma seam，diagnostic 显示 `runtimeProvider=memory`、`prismaSeamProvider=prisma`、`productionReady=false`。无 `DATABASE_URL` 或 forced memory 时继续无 Prisma seam。该刀不改 Prisma schema/migration、不新增状态/DTO/权限码/审计字段，不代表真实 Postgres replay、事务化职位 UOW、production audit history 或生产持久化完成；后续要单独推进 async UOW cutover，并继续保持 `approved/published` 公开可见口径。
 
 ## 6. 恢复阅读顺序
 
