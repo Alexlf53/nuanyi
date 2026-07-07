@@ -180,14 +180,14 @@ assert.match(recordNoticeSource, /lines/, 'record notice component must render c
 assert.match(recordCardSource, /statusView\.description/, 'record cards must render status text beyond badge color');
 
 assert.match(jobDetailSource, /RuntimeState[\s\S]*loadingStateCopy[\s\S]*unavailableStateCopy/, 'job detail must use shared RuntimeState for loading and unavailable states');
-assert.match(jobExpectationPageSource, /createJobExpectationEditorViewModel[\s\S]*viewModel\.saveAction\.disabled[\s\S]*showSaveUnavailable/, 'job expectation page must consume the adapter view model and avoid local save success state');
+assert.match(jobExpectationPageSource, /createJobExpectationEditorViewModel[\s\S]*cloneJobExpectationFormFields[\s\S]*viewModel\.saveAction\.disabled[\s\S]*showUnavailableToast/, 'job expectation page must consume the adapter view model and avoid local save success state');
 assert.match(jobExpectationPageSource, /field\.label[\s\S]*field\.required[\s\S]*field\.placeholder/, 'job expectation page must render documented field labels from the adapter view model');
 assert.match(jobExpectationAdapterSource, /工作城市[\s\S]*期望职位[\s\S]*其他感兴趣城市[\s\S]*薪资要求[\s\S]*期望行业/, 'job expectation adapter must provide the documented MVP fields');
 assert.match(jobExpectationAdapterSource, /离职-随时到岗[\s\S]*在职-月内到岗[\s\S]*在职-考虑机会[\s\S]*在职-暂不考虑/, 'job expectation adapter must expose documented job seeking status copy');
 assert.match(jobExpectationAdapterSource, /至少 1 条[\s\S]*已达 3 条上限[\s\S]*必填项[\s\S]*面议边界/, 'job expectation adapter must keep min, max, required, and negotiable boundaries in the view model');
 assert.match(jobExpectationAdapterSource, /其他感兴趣城市[\s\S]*多个城市用顿号分隔[\s\S]*就业支持与无障碍偏好需等待统一字段来源[\s\S]*到岗时间沿用求职状态展示/, 'job expectation adapter must explain multi-city, support preference, accessibility preference, and arrival-time gaps without inventing cross-end dictionaries');
 assert.match(jobExpectationAdapterSource, /保存能力正在接入，当前不会改动账号资料/, 'job expectation adapter must keep unavailable save copy from faking persistence success');
-assert.match(jobExpectationPageSource, /新增期望[\s\S]*item\.editAction[\s\S]*item\.deleteAction[\s\S]*viewModel\.salaryMode[\s\S]*viewModel\.boundaryRules/, 'job expectation page must render add, edit, delete, salary mode, and boundary rule seams from the adapter');
+assert.match(jobExpectationPageSource, /viewModel\.addAction[\s\S]*item\.editAction[\s\S]*item\.deleteAction[\s\S]*viewModel\.salaryMode[\s\S]*viewModel\.boundaryRules/, 'job expectation page must render add, edit, delete, salary mode, and boundary rule seams from the adapter');
 assert.match(jobDetailSource, /正在加载职位信息，请稍候。/, 'job detail loading copy must be user-facing instead of engineering-facing');
 assert.match(jobDetailSource, /职位信息暂不可用[\s\S]*当前网络暂时不可用/, 'job detail must keep Chinese unavailable state explanation');
 assert.doesNotMatch(jobDetailSource, /job-detail__empty/, 'job detail must not reintroduce page-local empty state layout');

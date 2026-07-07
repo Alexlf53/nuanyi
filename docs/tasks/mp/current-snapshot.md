@@ -1,9 +1,9 @@
 # 小程序当前快照
 
-更新日期：2026-07-06
+更新日期：2026-07-07
 
-- 当前分支：`feat/mp-job-expectation-edit-guard-pack-20260706`；范围只含 `apps/mp` 求职期望页面/adapter/source guard、`docs/tasks/mp/*`。
-- 当前任务：`MP-JOB-EXPECTATION-EDIT-GUARD-PACK-02`；补求职期望编辑交互 seam、字段校验/无障碍文案 guard 与 preview evidence。
-- 求职期望 edit seam：`pages/jobs/expectations` 继续只消费 `job-expectation-adapter` view model；展示新增/编辑/删除 readiness 动作、薪资方式、求职状态、工作城市/期望职位/多城市/薪资/行业 helper、至少 1 条/最多 3 条/必填/面议边界。
-- 禁止项：本轮不接真实推荐算法、不接求职期望保存 API、不新增 shared-kernel 字典；页面/adapter 不消费平台/企业 RBAC、dataScope、availableActions、disabledReason、audit-log diagnostics，不出现保存成功、提交成功、生产闭环、推荐算法完成等口径。
-- 验证/预览：已通过全量 `verify-miniapp-*`、mp lint/typecheck/build/build:mp-weixin、`git diff --check`；预览目录生成时间 `2026-07-06 18:08:07 CST`。Sass legacy JS API warning 为既有非阻断；剩余硬缺口是求职状态/城市/行业/薪资面议公共字典与契约、就业支持/无障碍偏好字段、真实求职期望保存 API、推荐/匹配算法。
+- 当前分支：`refactor/mp-job-expectation-shell-slim-20260707`；范围只含 `apps/mp/src/pages/jobs/expectations.vue`、`apps/mp/src/adapters/job-expectation-adapter.ts`、相关 `verify-miniapp-*` 与 `docs/tasks/mp/*`。
+- 当前任务：`MP-JOB-EXPECTATION-SHELL-SLIM-01`；收缩求职期望页面壳，把新增/section/tag/readiness 文案尽量归到 adapter/view model，不改变用户可见展示或交互结果。
+- 本轮收缩：页面将本地 `formFields.map()` 克隆下沉为 adapter helper `cloneJobExpectationFormFields()`，把 `showSaveUnavailable()` / `showActionUnavailable()` 合成统一 `showUnavailableToast()`；`当前期望/编辑期望/求职状态/填写边界` 标题、`新增期望` 动作和卡片 tag 文案回收到 view model。
+- 行为边界：disabled/readiness 提示、边界规则展示、按钮点击 toast、求职状态/薪资方式/字段 helper 与“不会改动账号资料”的结果保持不变；不接新 API，不伪造保存/提交/删除成功，不改 API/shared-kernel/平台/企业。
+- 验证结果：已通过定向 `verify-miniapp-request-boundary.ts`、`verify-miniapp-accessibility-empty-state-source.ts`，以及全量 `verify-miniapp-*`、`pnpm --filter @nuanyi/mp typecheck`、`pnpm --filter @nuanyi/mp lint`、`git diff --check`。`pnpm --filter @nuanyi/mp build` 与 `build:mp-weixin` 同样失败于仓库既有问题：`[commonjs--resolver] Failed to resolve entry for package "@nuanyi/shared-kernel"`；同时仍伴随既有 Sass legacy JS API warning。当前分支未生成新的 `apps/mp/dist/build/mp-weixin` 目录，因此无可记录的新预览时间。

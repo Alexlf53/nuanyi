@@ -1,6 +1,6 @@
 # 小程序端开发交接
 
-更新日期：2026-07-06
+更新日期：2026-07-07
 
 维护说明：本文保留历史交接；顶部短快照是恢复入口，小程序最终完成状态以小邓更新本文件后的 handoff 为准。
 
@@ -9,14 +9,14 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`feat/mp-job-expectation-edit-guard-pack-20260706`。
-- 当前任务：`MP-JOB-EXPECTATION-EDIT-GUARD-PACK-02`，补求职期望编辑交互 seam、字段校验/无障碍文案 guard、preview evidence。
-- 当前状态：已完成；本轮只改 `apps/mp` 求职期望页面/adapter/source guard 与 `docs/tasks/mp/*`，不改 API/shared-kernel/平台/企业、不接真实微信登录/OSS 密钥、不新增权限码。求职期望页继续只消费 adapter view model；新增/编辑/删除/保存均保持不可用 readiness 提示，不伪造保存成功、提交成功、推荐成功或生产闭环；全量验证通过。
-- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`；生成时间 `2026-07-06 18:08:07 CST`。
+- 当前分支：`refactor/mp-job-expectation-shell-slim-20260707`。
+- 当前任务：`MP-JOB-EXPECTATION-SHELL-SLIM-01`，收缩求职期望页面壳、归位 readiness 文案、补对应 guard 与交接。
+- 当前状态：已完成；本轮改 `apps/mp/src/pages/jobs/expectations.vue`、`apps/mp/src/adapters/job-expectation-adapter.ts`、相关 `verify-miniapp-*` 与 `docs/tasks/mp/*`，不改 API/shared-kernel/平台/企业，不改变用户可见展示/交互结果，不接新 API，不伪造保存成功。全量 `verify-miniapp-*`、mp `typecheck`、`lint`、`git diff --check` 已通过。
+- 预览目录：本轮尝试执行 `build` / `build:mp-weixin`，但均失败于既有 `@nuanyi/shared-kernel` 解析问题，当前分支未生成新的 `apps/mp/dist/build/mp-weixin` 目录，因此无新预览时间可记。
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序投递/面试 action 刷新 readiness guard 和文档；页面不直连 API，不把 fixture/fallback/dev seam 当真实成功，不消费平台线索池、平台/企业 RBAC、scopedRead、dataScope、reviewerScope、availableActions、disabledReason，不新增权限码或真实登录实现。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做求职期望页面壳瘦身和对应 guard/文档；不接真实保存 API，不新增共享字典/状态机/权限码，不改变当前页面对候选人的展示和点击结果。
 
 小程序后续继续遵守：
 
@@ -27,6 +27,76 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 job expectation shell slim
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在当前分支 `refactor/mp-job-expectation-shell-slim-20260707` 完成 `MP-JOB-EXPECTATION-SHELL-SLIM-01`：
+
+1. 收缩求职期望页面壳：保留 `createJobExpectationEditorViewModel()` 为唯一数据来源，缩薄页面本地状态和重复 toast 包装。
+2. readiness 文案归位：把页面里直写的新增/section/tag 文案尽量回收到 adapter/view model。
+3. 验证与 handoff：跑定向和全量 guard、`typecheck`、`lint`、`build`、`build:mp-weixin`、`git diff --check`，并记录真实结果。
+
+### 2. 实际收缩点
+
+1. `apps/mp/src/adapters/job-expectation-adapter.ts`
+   - 为 view model 补 `currentSectionTitle`、`editorSectionTitle`、`statusSectionTitle`、`boundaryRulesTitle`、`addAction`、`tagText`。
+   - 将 `saveAction` 收敛到统一 `JobExpectationEditAction` 结构。
+   - 新增 `cloneJobExpectationFormFields()`，让页面不再内联 `map(...spread...)` 克隆逻辑。
+2. `apps/mp/src/pages/jobs/expectations.vue`
+   - 用 `cloneJobExpectationFormFields(viewModel.formFields)` 代替页面本地克隆实现。
+   - 将 `showSaveUnavailable()` / `showActionUnavailable()` 合并为统一 `showUnavailableToast()`。
+   - 页面直接消费 `viewModel.addAction`、section 标题和 `item.tagText`，减少直写文案与薄壳分叉。
+3. `apps/mp/scripts/verify-miniapp-request-boundary.ts`、`apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+   - 断言更新到新的页面壳结构，继续锁住 adapter-driven readiness、禁止伪保存成功、禁止直连 API / RBAC / diagnostics。
+
+### 3. 行为不变边界
+
+1. `createJobExpectationEditorViewModel()` 仍是页面唯一数据来源。
+2. `新增期望`、`编辑`、`删除`、`保存期望` 按钮仍然是 disabled + toast readiness，不变成 silent disabled，也不伪造保存/提交/删除成功。
+3. 求职状态、薪资方式、至少 1 条/最多 3 条/必填/面议、多城市、就业支持/无障碍偏好缺口等展示内容保持原口径。
+4. 不接新 API，不新增 shared-kernel 字典、推荐算法文案或生产闭环口径。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. `verify-miniapp-request-boundary.ts`：通过。
+2. `verify-miniapp-accessibility-empty-state-source.ts`：通过。
+3. 全量 `verify-miniapp-*`：通过。
+4. `pnpm --filter @nuanyi/mp typecheck`：通过。
+5. `pnpm --filter @nuanyi/mp lint`：通过。
+6. `git diff --check`：通过。
+7. `pnpm --filter @nuanyi/mp build`：失败，错误为 `[commonjs--resolver] Failed to resolve entry for package "@nuanyi/shared-kernel"`；同时仍有既有 Sass legacy JS API warning。
+8. `pnpm --filter @nuanyi/mp build:mp-weixin`：失败，错误同上；当前分支未生成新的 `apps/mp/dist/build/mp-weixin` 目录，因此无新预览时间可记录。
+
+### 5. 风险与下一步
+
+1. 本轮页面壳已变薄，但 `pages/jobs/expectations.vue` 仍保留较多结构性模板；后续如果继续瘦身，应优先考虑只读渲染片段复用，避免引入新的页面局部状态。
+2. 当前 `build` / `build:mp-weixin` 失败指向仓库级 `@nuanyi/shared-kernel` 入口解析，不像本轮求职期望壳瘦身引入；需要后续单独排查构建依赖/包导出配置。
+3. 派工要求的 `docs/lead/code-thickness-prevention.md` 在当前仓库不存在，本轮已按现有 handoff、公共底座和简化代码规则执行，未额外假设缺失文档内容。
 
 ## 小程序 job expectation edit guard pack
 

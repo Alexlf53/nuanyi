@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { createJobExpectationEditorViewModel } from '@/adapters/job-expectation-adapter';
+import {
+  cloneJobExpectationFormFields,
+  createJobExpectationEditorViewModel,
+  type JobExpectationEditAction
+} from '@/adapters/job-expectation-adapter';
 import { useLargeText } from '@/composables/useLargeText';
 
 const viewModel = createJobExpectationEditorViewModel();
-const formFields = ref(viewModel.formFields.map((item) => ({ ...item })));
+const formFields = ref(cloneJobExpectationFormFields(viewModel.formFields));
 const { largeTextEnabled } = useLargeText();
 
-function showSaveUnavailable() {
-  uni.showToast({ title: viewModel.saveAction.unavailableText, icon: 'none' });
-}
-
-function showActionUnavailable(title: string) {
-  uni.showToast({ title, icon: 'none' });
+function showUnavailableToast(action: Pick<JobExpectationEditAction, 'unavailableText'>) {
+  uni.showToast({ title: action.unavailableText, icon: 'none' });
 }
 </script>
 
@@ -26,11 +26,11 @@ function showActionUnavailable(title: string) {
 
     <view class="job-expectations-page__section">
       <view class="job-expectations-page__section-head">
-        <text class="ny-section-title">当前期望</text>
+        <text class="ny-section-title">{{ viewModel.currentSectionTitle }}</text>
         <text class="job-expectations-page__section-note">{{ viewModel.jobSeekingStatus.label }}：{{ viewModel.jobSeekingStatus.selected }}</text>
       </view>
-      <button class="job-expectations-page__add is-disabled" @tap="showActionUnavailable('已达 3 条上限，新增能力接入后再开放')">
-        新增期望
+      <button class="job-expectations-page__add is-disabled" @tap="showUnavailableToast(viewModel.addAction)">
+        {{ viewModel.addAction.text }}
       </button>
       <view class="job-expectations-page__expectation-list">
         <view
@@ -45,19 +45,19 @@ function showActionUnavailable(title: string) {
             <text v-if="item.otherCities.length" class="job-expectations-page__expectation-extra">也考虑：{{ item.otherCities.join('、') }}</text>
           </view>
           <view class="job-expectations-page__expectation-side">
-            <text class="job-expectations-page__expectation-tag">{{ item.isCurrent ? '当前使用' : '可编辑' }}</text>
+            <text class="job-expectations-page__expectation-tag">{{ item.tagText }}</text>
             <view class="job-expectations-page__expectation-actions">
               <button
                 class="job-expectations-page__small-action"
                 :class="{ 'is-disabled': item.editAction.disabled }"
-                @tap="showActionUnavailable(item.editAction.unavailableText)"
+                @tap="showUnavailableToast(item.editAction)"
               >
                 {{ item.editAction.text }}
               </button>
               <button
                 class="job-expectations-page__small-action is-danger"
                 :class="{ 'is-disabled': item.deleteAction.disabled }"
-                @tap="showActionUnavailable(item.deleteAction.unavailableText)"
+                @tap="showUnavailableToast(item.deleteAction)"
               >
                 {{ item.deleteAction.text }}
               </button>
@@ -69,7 +69,7 @@ function showActionUnavailable(title: string) {
 
     <view class="job-expectations-page__section">
       <view class="job-expectations-page__section-head">
-        <text class="ny-section-title">编辑期望</text>
+        <text class="ny-section-title">{{ viewModel.editorSectionTitle }}</text>
         <text class="job-expectations-page__section-note">{{ viewModel.modeText }}</text>
       </view>
       <view class="job-expectations-page__form">
@@ -86,7 +86,7 @@ function showActionUnavailable(title: string) {
     </view>
 
     <view class="job-expectations-page__section">
-      <text class="ny-section-title">求职状态</text>
+      <text class="ny-section-title">{{ viewModel.statusSectionTitle }}</text>
       <view class="job-expectations-page__status-list">
         <text
           v-for="item in viewModel.jobSeekingStatus.options"
@@ -115,7 +115,7 @@ function showActionUnavailable(title: string) {
     </view>
 
     <view class="job-expectations-page__section">
-      <text class="ny-section-title">填写边界</text>
+      <text class="ny-section-title">{{ viewModel.boundaryRulesTitle }}</text>
       <view class="job-expectations-page__rule-list">
         <view v-for="rule in viewModel.boundaryRules" :key="rule.id" class="job-expectations-page__rule">
           <text class="job-expectations-page__rule-title">{{ rule.title }}</text>
@@ -129,7 +129,7 @@ function showActionUnavailable(title: string) {
     </view>
 
     <view class="job-expectations-page__bottom">
-      <button class="job-expectations-page__save" :class="{ 'is-disabled': viewModel.saveAction.disabled }" @tap="showSaveUnavailable">
+      <button class="job-expectations-page__save" :class="{ 'is-disabled': viewModel.saveAction.disabled }" @tap="showUnavailableToast(viewModel.saveAction)">
         {{ viewModel.saveAction.text }}
       </button>
       <text class="job-expectations-page__save-note">{{ viewModel.saveAction.unavailableText }}</text>

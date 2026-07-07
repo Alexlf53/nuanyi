@@ -31,7 +31,12 @@ export interface JobExpectationEditorViewModel {
   description: string;
   countText: string;
   selectedExpectationId: string;
+  currentSectionTitle: string;
+  editorSectionTitle: string;
+  statusSectionTitle: string;
+  boundaryRulesTitle: string;
   modeText: string;
+  addAction: JobExpectationEditAction;
   jobSeekingStatus: {
     label: string;
     selected: string;
@@ -51,17 +56,14 @@ export interface JobExpectationEditorViewModel {
     industry: string;
     otherCities: string[];
     isCurrent: boolean;
+    tagText: string;
     editAction: JobExpectationEditAction;
     deleteAction: JobExpectationEditAction;
   }>;
   formFields: JobExpectationFormField[];
   boundaryRules: JobExpectationBoundaryRule[];
   guidance: string[];
-  saveAction: {
-    text: string;
-    disabled: boolean;
-    unavailableText: string;
-  };
+  saveAction: JobExpectationEditAction;
   publicFoundationGaps: string[];
 }
 
@@ -80,13 +82,23 @@ const salaryModeOptions: JobExpectationStatusOption[] = [
 export function createJobExpectationEditorViewModel(): JobExpectationEditorViewModel {
   const selectedExpectation = expectations.find((item) => item.isCurrent) ?? expectations[0];
   const hasReachedLimit = expectations.length >= 3;
+  const addAction: JobExpectationEditAction = {
+    text: '新增期望',
+    disabled: true,
+    unavailableText: hasReachedLimit ? '已达 3 条上限，新增能力接入后再开放' : '新增能力正在接入，当前先展示已有求职期望'
+  };
 
   return {
     title: '求职期望',
     description: '管理期望职位、城市、薪资和行业，后续用于职位筛选与投递前确认。',
     countText: `已添加 ${expectations.length}/3 项，至少保留 1 项`,
     selectedExpectationId: selectedExpectation.id,
+    currentSectionTitle: '当前期望',
+    editorSectionTitle: '编辑期望',
+    statusSectionTitle: '求职状态',
+    boundaryRulesTitle: '填写边界',
     modeText: '编辑当前期望',
+    addAction,
     jobSeekingStatus: {
       label: '当前求职状态',
       selected: '离职-随时到岗',
@@ -104,6 +116,7 @@ export function createJobExpectationEditorViewModel(): JobExpectationEditorViewM
       return {
         ...item,
         otherCities: index === 0 ? ['上海', '苏州'] : [],
+        tagText: item.isCurrent ? '当前使用' : '可编辑',
         editAction: {
           text: '编辑',
           disabled: true,
@@ -196,4 +209,8 @@ export function createJobExpectationEditorViewModel(): JobExpectationEditorViewM
       '就业支持与无障碍偏好字段需要后续产品/API 契约确认。'
     ]
   };
+}
+
+export function cloneJobExpectationFormFields(fields: JobExpectationFormField[]) {
+  return fields.map((item) => ({ ...item }));
 }
