@@ -1,6 +1,6 @@
 # API 侧开发交接
 
-更新日期：2026-07-06
+更新日期：2026-07-07
 
 维护说明：本文由小习按 handoff 协议刷新；API 最终完成状态以本文档、git diff 与验证结果一致为准。
 
@@ -13,9 +13,48 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | RBAC-P0 production backend/data-scope/audit seam |
-| 当前任务 | API-RBAC-PRODUCTION-BACKEND-DATASCOPE-AUDIT-PACK-01 |
-| 任务状态 | 已补真实权限后端 adapter、data-scope hardening、audit production writer seam；未提升 productionReady，runtimeEnforced 仍为 8/64 |
+| 当前主线 | API test/diagnostics guard maintainability |
+| 当前任务 | API-MAINTAINABILITY-TEST-HELPER-SLIM-02 |
+| 任务状态 | 已继续瘦 API 厚测试 helper；不改 API runtime、不改 health diagnostics 输出、不改业务主链路 |
+
+## 本轮交接：API test helper slim 02（2026-07-07）
+
+### 公共底座判断
+
+本包是 API 测试/diagnostics guard 可维护性收敛，仅改 `apps/api/test`、新增 test-only helper 与 API handoff/current-snapshot。未改 `apps/api/src` 运行时代码，未改 shared-kernel，未改 Prisma schema/migration，未改企业端/平台端/小程序页面；不新增共享状态、权限码、DTO、业务流程或操作日志字段。
+
+### 完成情况
+
+- 新增 `apps/api/test/helpers/foundation-diagnostics-test-helpers.ts`，集中放置 test-only helper：
+  - `assertNoForbiddenDiagnosticText()`：统一 diagnostics/error payload 禁止敏感字段泄露断言。
+  - `assertNoSensitiveAuthErrorLeak()`：统一 auth error body 的 token/session/config/internal map 泄露断言。
+  - `assertRbacProductionBlockerSummary()`：统一 RBAC `productionReady=false`、`runtimeEnforced` 与三大 blocker 摘要断言。
+  - `findDiagnosticItem()`：统一 health diagnostics 按 key 查找并显式断言存在。
+- 小范围替换重复调用点：
+  - `foundation-diagnostics-contract.test.ts` 复用 forbidden diagnostics helper、RBAC blocker summary helper 和 health diagnostic lookup helper。
+  - `rbac-session-seam-contract.test.ts` 复用 auth error leak helper 与 RBAC blocker summary helper。
+- 已审计但未强迁移：`job-posting-flow.test.ts`、resume-lead Prisma write/read contract 高耦合于业务流程，本包不改；大型 deepEqual contract、source guard 字符串扫描、structured 503/403 多处具体 shape 仍保留原位，避免测试语义变宽。
+- 不影响 RBAC runtime enforcement、resume-lead、job-posting、interview 真实业务主链路；不改变 `/api/v1/health` 输出。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-production-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `git diff --check`
+
+本包只改 test/docs，不改 API runtime diagnostics，因此无需临时 health smoke 或重启 3001；未跑 build，因为没有运行时代码、构建配置、类型导出或包产物变化。
+
+### 风险与服务状态
+
+- 风险：测试 helper 抽取只做低风险重复点命名，未迁移高耦合流程测试；后续如果继续瘦身，建议围绕 structured 503/403 shape 做更窄 helper。
+- 服务状态：不改运行时代码、不改 health diagnostics 输出、不影响当前验收服务；无需重启 API。
+- git：分支 `refactor/api-test-helper-slim-20260707`，完成后 commit、clean、不 push。
 
 ## 本轮交接：RBAC-P0 production backend/data-scope/audit seam pack（2026-07-06）
 

@@ -1,6 +1,6 @@
 # API 当前上下文快照
 
-更新日期：2026-07-06
+更新日期：2026-07-07
 
 用途：小习/API 会话恢复时优先读本文件。完整 `task-handoff.md` 只用于追溯历史任务流水。
 
@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | 从最新本地 main 新开 `feat/api-rbac-production-backend-datascope-audit-pack-20260706` |
-| 当前主线 | RBAC-P0 production backend/data-scope/audit seam |
+| 当前有效提交 | 从最新本地 main 新开 `refactor/api-test-helper-slim-20260707` |
+| 当前主线 | API test/diagnostics guard maintainability |
 
 ## 2. 硬规则
 
@@ -73,6 +73,7 @@
 28. 企业投递 create/mark suitable/not suitable/invite interview 已有 Prisma write UOW；本轮未新增 shared-kernel 状态/DTO/权限码/日志字段，沿用公共底座既有投递、面试、线索状态。
 29. 再次邀约 reinvite 本轮已接入真实 Prisma write UOW seam：enterprise reinvite 现在通过 scoped read repository 读取上一轮面试和 application，复用 `ResumeLeadPrismaWriteRepository.inviteEnterpriseApplicationInterview()` 在同一 `$transaction` 内写 application 状态/状态历史、lead application status sync、新 interview 与 interview status history；controller/application/domain 已一路 `await`。未配置 Prisma write repo 时仍保留 in-memory fallback，属于 dev/readiness degraded；真实 session/RBAC/data scope 和 foundation audit-log 仍未全量生产完成，`productionReady=false` 口径不变。
 30. RBAC-P0 production readiness diagnostics 当前包含三类 health-safe preflight、promotion checklist、runtime promotion guard、production readiness delta、real blocker narrowing、runtime enforcement cut 与本轮 production backend/data-scope/audit seam：`realPermissionSourcePreflight`、`dataScopeEnforcementPreflight`、`auditLogPreflight`。`ProductionPolicySourcePort` 默认 `UnconfiguredProductionPolicySource`，local/managed/backend evidence 也不得把 route 升到超过当前真实 wiring 的 8 条；默认仍 `productionReady=false`、`evidenceCounts.policySource=0`、`blockerCounts.realPermissionSource=1`、`managedConfigEvidence=false`、`externalBackendEvidence=false`、`productionBackendReady=false`。managed config source 已支持 env/file/config object 三种本地来源：`NUNYI_API_PRODUCTION_POLICY_MANAGED_CONFIG`、`NUNYI_API_PRODUCTION_POLICY_MANAGED_CONFIG_FILE`、`createProductionPolicySourceFromConfig()`；本轮新增 `NUNYI_API_PRODUCTION_POLICY_BACKEND_EVIDENCE` 与 `createProductionPolicySourceFromBackendEvidence()` 作为无密钥 backend adapter seam，health 只输出 backend evidence/blocker count，不输出 source id、权限码、角色映射或配置 payload；没有真实 production backend readiness 时 `productionBackendReady=0` / `realPermissionBackend=1` blocker 保持。`DataScopeRuntimeEvidencePort` 显示 admin disability reviewer scope、scoped read query、lead action scope、enterprise company scope 已有 runtime seam evidence，但完整生产 data scope 仍 blocker：`satisfiedEvidenceCounts.completeDataScopeEnforcement=0`、`blockerCounts.completeDataScopeEnforcement=1`；本轮新增 `evaluateDataScopeEnforcementHardening()`，明确 admin disability read family 已是 route-level enforced，candidate self scope、write consistency 与跨 surface 完整 data scope 仍为 gap，`runtimeEnforced=8/64` 不变。`AuditLogWriterPort` 默认 `UnconfiguredAuditLogWriter`，`InProcessAuditLogWriter` 安全 event envelope/sink seam 已通过 review action、material view、lead write、enterprise application/interview action 四类 smoke；本轮新增 `ProductionAuditLogWriterAdapter` 与 `evaluateAuditLogProductionWriterSeam()`，event envelope 可带 `actorKind/resourceKind/action/outcome/correlationIdPresent`，但不记录用户隐私、session raw 或 business payload；durable production sink 未接，`blockerCounts.foundationAuditLog=1` 保持。所有 diagnostics 只输出 count/boolean/reason，不输出权限码全集、角色映射、route key、token/session raw、用户隐私、审计 writer 内部细节、managed config payload 或 business payload。本包不接外部 SSO、真实权限后台、密钥或 DB migration，不新增 shared-kernel 权限码，不把 dev header/env token map/local-test/managed-local/backend evidence/data scope/audit-log preflight 标成生产完成。下一批硬缺口：真实外部 session provider/SSO、真实 permission backend/config source production readiness、完整 data scope enforcement、foundation audit-log durable production writer、Postgres migration replay。
+31. `API-MAINTAINABILITY-TEST-HELPER-SLIM-02` 是 test/docs-only 维护性收敛：新增 `apps/api/test/helpers/foundation-diagnostics-test-helpers.ts`，把 diagnostics/error payload 禁止敏感字段泄露断言、auth error leak 断言、RBAC `productionReady/runtimeEnforced/realPermissionBackend/completeDataScopeEnforcement/foundationAuditLog` 摘要断言和 health diagnostics 按 key 查找抽成 test-only helper；小范围替换 `foundation-diagnostics-contract.test.ts` 与 `rbac-session-seam-contract.test.ts` 的重复调用点。未改 `apps/api/src`、未改 health diagnostics 输出、未改 RBAC runtime enforcement、resume-lead、job-posting、interview 真实业务主链路；未改 shared-kernel、Prisma schema/migration 或前端。`job-posting-flow.test.ts`、resume-lead Prisma write/read contract、大型 deepEqual contract、source guard 字符串扫描、structured 503/403 具体 shape 暂保留原位，避免高耦合测试迁移导致语义变宽。
 
 ## 6. 恢复阅读顺序
 

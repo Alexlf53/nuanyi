@@ -65,6 +65,11 @@ import {
   readWorkspaceDirectory,
   readWorkspaceFile,
 } from './support/source-test-support';
+import {
+  assertNoForbiddenDiagnosticText,
+  assertRbacProductionBlockerSummary,
+  findDiagnosticItem,
+} from './helpers/foundation-diagnostics-test-helpers';
 
 function assertDiagnosticItemShape(item: DiagnosticItem, expected: DiagnosticItem) {
   assert.deepEqual(Object.keys(item).sort(), Object.keys(expected).sort());
@@ -854,6 +859,12 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
   const managedLocalDiagnostic = createRbacRoutePermissionMetadataDiagnostic(
     new ManagedLocalProductionPolicySource().getDiagnostic(),
   );
+  assertRbacProductionBlockerSummary(managedLocalDiagnostic, {
+    runtimeEnforced: 8,
+    realPermissionBackend: 1,
+    completeDataScopeEnforcement: 1,
+    foundationAuditLog: 1,
+  });
   assert.deepEqual({
     source: managedLocalDiagnostic.realPermissionSourcePreflight.source,
     configured: managedLocalDiagnostic.realPermissionSourcePreflight.configured,
@@ -861,7 +872,6 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     managedConfigEvidence: managedLocalDiagnostic.realPermissionSourcePreflight.managedConfigEvidence,
     productionReady: managedLocalDiagnostic.realPermissionSourcePreflight.productionReady,
     policySource: managedLocalDiagnostic.realPermissionSourcePreflight.evidenceCounts.policySource,
-    runtimeEnforced: managedLocalDiagnostic.runtimeEnforcedCounts.total,
     promotionReady: managedLocalDiagnostic.realPermissionSourcePreflight.promotionChecklist.productionReady,
     managedPolicyConfig: managedLocalDiagnostic.realPermissionSourcePreflight.promotionChecklist.satisfiedEvidenceCounts.managedPolicyConfig,
     realPermissionBackend: managedLocalDiagnostic.realPermissionSourcePreflight.promotionChecklist.blockerCounts.realPermissionBackend,
@@ -872,7 +882,6 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     managedConfigEvidence: true,
     productionReady: false,
     policySource: 1,
-    runtimeEnforced: 8,
     promotionReady: false,
     managedPolicyConfig: 1,
     realPermissionBackend: 1,
@@ -1614,14 +1623,6 @@ function runDataScopeRuntimeEvidenceContract() {
   });
 }
 
-function assertNoForbiddenDiagnosticText(value: unknown, forbiddenValues: readonly string[]) {
-  const text = JSON.stringify(value);
-
-  for (const forbidden of forbiddenValues) {
-    assert.equal(text.includes(forbidden), false, `diagnostic/error payload must not include ${forbidden}`);
-  }
-}
-
 async function runMaterialAccessDiagnosticContract() {
   const devProvider = createMaterialAccessDiagnosticProvider(createMaterialAccessDiagnostic({ provider: 'dev' }));
   assertDiagnosticItemShape(await devProvider.collect(), {
@@ -1803,8 +1804,8 @@ async function runMaterialAccessHealthSmokeContract() {
   assert.equal(health.service, 'nuanyi-api');
   assert.equal(health.sampleStatus, 'submitted');
 
-  const materialAccess = health.diagnostics.find((item) => item.key === MATERIAL_ACCESS_DIAGNOSTIC_KEY);
-  assertDiagnosticItemShape(materialAccess as DiagnosticItem, {
+  const materialAccess = findDiagnosticItem(health.diagnostics, MATERIAL_ACCESS_DIAGNOSTIC_KEY);
+  assertDiagnosticItemShape(materialAccess, {
     key: MATERIAL_ACCESS_DIAGNOSTIC_KEY,
     status: 'degraded',
     details: {
@@ -1824,10 +1825,15 @@ async function runMaterialAccessHealthSmokeContract() {
     },
   });
 
-  const healthText = JSON.stringify(health);
-  for (const forbidden of ['objectKey', 'bucket', 'signedUrl', 'secret', 'internalPath', 'storageRef', 'materialId']) {
-    assert.equal(healthText.includes(forbidden), false, `health diagnostics must not include ${forbidden}`);
-  }
+  assertNoForbiddenDiagnosticText(health, [
+    'objectKey',
+    'bucket',
+    'signedUrl',
+    'secret',
+    'internalPath',
+    'storageRef',
+    'materialId',
+  ]);
 }
 
 async function main() {
