@@ -11,14 +11,14 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | job audit real api smoke guard |
-| 当前任务 | `ADMIN-JOB-AUDIT-REAL-API-SMOKE-GUARD-01` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单仍按既有 runtime 接线运行；本轮不改职位审核 runtime，只补真实 API smoke/script 与 source/typecheck guard |
-| readiness/guard | 职位审核页面继续只消费 adapter/model 输出的安全字段与安全中文错误；本轮新增真实 API smoke，确认 API `3001` 上企业创建/提交审核后的职位任务可被平台审核列表、详情、通过、日志接口消费；同时继续锁住页面与 client 不直读 raw diagnostics/RBAC/statusCode/permissionCode/policySource/session raw，也不在 TSX 里用 raw 审核/上架状态字符串推断审核成功或上架成功 |
+| 当前主线 | disability audit session header regression fix |
+| 当前任务 | `FIX-ADMIN-DISABILITY-AUDIT-SESSION-HEADER-REGRESSION-20260707` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单仍按既有 runtime 接线运行；本轮在当前运行分支最小修复残疾证审核 read client，list/detail/logs/statusHistory 通过 shared `requestAdminJson` 自动带 `x-admin-session-account-id` |
+| readiness/guard | 残疾证审核页面继续只消费 adapter/model 输出的安全字段与安全中文错误；本轮补 `includeAdminSessionHeader: true` 与 admin API client source guard，锁住 disability audit read client 不能再丢 admin session header；这只是会话头回归修复，不代表 RBAC production ready |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
 | 后续债务 | 职位审核动作结果还未统一收口成 `actionExecuted/safeMessage/disabledReason/refreshNeeded` view model；正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座 |
 
-当前验证：`node apps/admin-web/scripts/verify-job-audit-real-api-smoke.mjs` 已通过，最终一轮生成 smoke 职位 `平台职位审核 Smoke 1783404031500`、`jobId=job-8`、`auditTaskId=job-posting-audit-7`，验证了 pending list/detail -> approved review/detail/list -> logs 的真实 API 链路；并确认日志包含 `企业提交职位审核`、`平台审核通过`。平台服务地址保持 `http://127.0.0.1:3003`，`/audit/job-postings` 已探活 HTTP 200。当前交付口径是“验收前置自检通过 / 待用户验收”，不是“用户验收通过”或“生产闭环完成”。
+当前验证：`node apps/admin-web/scripts/verify-disability-certification-audit-read-smoke.mjs` 已通过，带 `x-admin-session-account-id: platform-auditor-demo` 返回 `200` 且命中 `disability-certification-audit-1`，不带 header 返回 `401 AUTH_ADMIN_SESSION_REQUIRED`；`pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build` 与 `git diff --check` 已通过。已重启当前 worktree admin-web 到 `http://127.0.0.1:3003`，PID `31167`，`/audit/disability-certifications` HTTP 200；带 header 的直接 API smoke 不再返回 `AUTH_ADMIN_SESSION_REQUIRED`。当前交付口径是“会话头回归修复 / 待老梁 CR/合入”，不是“RBAC production ready”或“残疾证审核生产闭环完成”。
 
 ## 2. 硬规则
 

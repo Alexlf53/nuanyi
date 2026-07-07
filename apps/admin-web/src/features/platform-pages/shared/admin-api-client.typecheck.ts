@@ -58,6 +58,10 @@ if (!leadPoolClientSource.includes('includeAdminSessionHeader: true')) {
   throw new Error('Lead pool API client must keep admin session header via shared client option.');
 }
 
+if (!disabilityClientSource.includes('includeAdminSessionHeader: true')) {
+  throw new Error('Disability certification audit client must keep admin session header via shared client option.');
+}
+
 if (!disabilityClientSource.includes('new DisabilityCertificationAuditApiError(message, status)')) {
   throw new Error('Disability certification client must keep its domain error class through shared client.');
 }
