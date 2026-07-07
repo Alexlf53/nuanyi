@@ -370,6 +370,59 @@ for (const requiredToken of [
 }
 
 for (const requiredToken of [
+  'openPublishPage',
+  'router.push(ENTERPRISE_JOB_CREATE_ROUTE)',
+  'openDetailDrawer',
+  'getEnterpriseJob(job.jobId, sessionContext)',
+  'title="职位详情"',
+  '<JobDetailDrawerContent detailJob={detailJob} />',
+  "messageApi.warning(error instanceof Error ? error.message : '职位操作暂不可用')",
+  "messageApi.error({ key: 'jobs-load-error', content: '加载失败' })",
+  "description={input.hasLoadError ? '请稍后重试' : '暂无职位数据'}",
+]) {
+  const content = requiredToken.startsWith('description=')
+    ? source.jobsConfig
+    : source.jobsBoard;
+  const name = requiredToken.startsWith('description=')
+    ? 'jobs-management-board.config.tsx'
+    : 'jobs-management-board.tsx';
+  if (!content.includes(requiredToken)) {
+    violations.push(`${name} must keep demo closeout checklist token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  "messageApi.success('草稿已保存')",
+  "messageApi.success('已提交平台审核')",
+  "router.push('/jobs')",
+  '保存草稿',
+  '提交审核',
+  '返回职位列表',
+  '请选择工作地址',
+  "messageApi.warning(error.message)",
+]) {
+  if (!source.publishPage.includes(requiredToken)) {
+    violations.push(`job-publish-page.tsx must keep demo create/edit feedback token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  '职位基础信息',
+  '薪资信息',
+  '地点信息',
+  '详情信息',
+  '职位详情',
+  '暂无职位详情',
+  '岗位职责',
+  '任职要求',
+  '无障碍支持',
+]) {
+  if (!source.jobsDialogs.includes(requiredToken)) {
+    violations.push(`jobs-management-board.dialogs.tsx must keep demo detail/form section token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
   "export const ENTERPRISE_JOB_CREATE_ROUTE = '/jobs/new';",
   'return `/jobs/${jobId}/edit`;',
 ]) {
@@ -397,6 +450,20 @@ for (const [name, content] of [
 if (!source.jobCreateRoute.includes('mode="create"') || !source.jobEditRoute.includes('mode="edit"')) {
   violations.push('job create/edit routes must keep EnterpriseJobPublishPage mode separation.');
 }
+
+pushForbiddenTokenViolations(
+  violations,
+  [
+    ['jobs-management-board.tsx', source.jobsBoard],
+    ['jobs-management-board.config.tsx', source.jobsConfig],
+    ['jobs-management-board.dialogs.tsx', source.jobsDialogs],
+    ['job-publish-page.tsx', source.publishPage],
+    ['job-management-adapter.ts', source.jobsAdapter],
+    ['job-actions.ts', source.jobsActions],
+  ],
+  ['小程序一定可见', '用户已验收', '验收通过', '验收完成', '生产闭环完成'],
+  (name, forbiddenToken) => `${name} must not expose demo closeout/cross-end completion copy "${forbiddenToken}".`,
+);
 
 for (const requiredToken of [
   'Result',

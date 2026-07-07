@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 job edit/detail UX closeout |
-| 待集成提交 | `ENTERPRISE-JOB-EDIT-DETAIL-UX-CLOSEOUT-01` 已完成 `/jobs` 动作后刷新反馈收口；当前分支待老梁合入 |
-| 服务门禁补充 | 本轮改了 `/jobs` runtime 和 jobs source guard/docs；已复用当前 worktree enterprise-web `http://127.0.0.1:3316/jobs`，PID `30454`，HTTP 200。主仓合入后建议重启企业端 3002。用户手动验收地址继续使用主仓 `http://127.0.0.1:3002/jobs`，API base 为 `http://127.0.0.1:3001/api/v1` |
+| 当前主线 | 企业端 job demo closeout checklist |
+| 待集成提交 | `ENTERPRISE-JOB-DEMO-CLOSEOUT-CHECKLIST-01` 已在当前独立分支完成；本轮只补 `/jobs` 演示路径 source guard/checklist 与 handoff，不改运行时 |
+| 服务门禁补充 | 本轮预计只改 jobs source guard/docs，不改页面 runtime、路由、样式、构建配置或代理配置；按 handoff 协议无需重启/探活当前 worktree。用户手动演示地址继续使用主仓企业端 `http://127.0.0.1:3002/jobs`，API base 为 `http://127.0.0.1:3001/api/v1` |
 
 ## 2. 硬规则
 
@@ -103,6 +103,9 @@
 37. jobs detail closeout smoke：`/jobs` 详情 Drawer、`/jobs/[jobId]/edit` 编辑页和 `/jobs/new` 发布页继续走 `getEnterpriseJob` / `saveEnterpriseJobDraft` / `submitEnterpriseJobForReview` / `publishEnterpriseJob` / `unpublishEnterpriseJob` adapter seam；API 模式下真实 4xx/5xx 不 fallback mock、不吞错。
 38. jobs detail closeout smoke：企业端当前未发现详情/编辑/发布链路端内阻塞；跨端最终可见性仍等待 API 公开 list/detail、小程序展示与用户手动验收共同确认，企业端不写“用户验收完成/小程序可见已完成”。
 39. jobs edit/detail UX closeout：`/jobs` 提审、上架、下架、删除等写动作成功后必须先刷新列表 read model，再展示成功 toast；如果动作已执行但列表刷新失败，只展示安全中文“操作已执行，列表刷新失败，请稍后重试”，避免“成功但列表旧数据”的不确定感。
+40. jobs demo closeout checklist：`/jobs`、`/jobs/new`、`/jobs/[jobId]/edit` 和详情 Drawer 的演示路径由 source guard 锁住入口、保存草稿、提交审核、查看详情、编辑入口、失败态和刷新失败提示；本轮不改运行时行为。
+41. jobs demo closeout checklist：企业端演示口径只能说“演示路径可前置自检/待用户手动验收”，不能写“小程序一定可见/用户已验收/验收完成/生产闭环完成”等跨端或生产化完成承诺。
+42. jobs demo closeout checklist：生产化债务仍包括真实 session/RBAC/data scope、API 持久化与公开 list/detail、小程序最终展示和用户手动验收；企业端本轮只证明本侧 UI/adapter 消费边界没有新增阻塞。
 
 ## 7. 恢复阅读顺序
 
