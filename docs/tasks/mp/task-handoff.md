@@ -10,13 +10,13 @@
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
 - 当前分支：`refactor/mp-job-expectation-shell-slim-20260707`。
-- 当前任务：`MP-JOB-EXPECTATION-SHELL-SLIM-01`，收缩求职期望页面壳、归位 readiness 文案、补对应 guard 与交接。
-- 当前状态：已完成；本轮改 `apps/mp/src/pages/jobs/expectations.vue`、`apps/mp/src/adapters/job-expectation-adapter.ts`、相关 `verify-miniapp-*` 与 `docs/tasks/mp/*`，不改 API/shared-kernel/平台/企业，不改变用户可见展示/交互结果，不接新 API，不伪造保存成功。全量 `verify-miniapp-*`、mp `typecheck`、`lint`、`git diff --check` 已通过。
-- 预览目录：本轮尝试执行 `build` / `build:mp-weixin`，但均失败于既有 `@nuanyi/shared-kernel` 解析问题，当前分支未生成新的 `apps/mp/dist/build/mp-weixin` 目录，因此无新预览时间可记。
+- 当前任务：`MP-BUILD-SHARED-KERNEL-PREFLIGHT-01`，修复小程序 `build` / `build:mp-weixin` 对未跟踪 `packages/shared-kernel/dist` 残留的隐式依赖。
+- 当前状态：已完成；本轮只改 `apps/mp/package.json` 与 `docs/tasks/mp/*`，不改小程序运行时页面/adapter/业务逻辑，不改 API/shared-kernel/平台/企业。已在清空本地 `packages/shared-kernel/dist` 入口文件后复跑全量验证，确认 mp 构建不再依赖未跟踪产物残留。
+- 预览目录：`apps/mp/dist/build/mp-weixin`，本轮生成时间 `2026-07-07 11:04:37 CST`。
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做求职期望页面壳瘦身和对应 guard/文档；不接真实保存 API，不新增共享字典/状态机/权限码，不改变当前页面对候选人的展示和点击结果。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序构建前置修复和对应文档；不改运行时页面/adapter/业务逻辑，不改 shared-kernel 契约/状态/DTO/权限码，不提交 `packages/shared-kernel/dist` 产物。
 
 小程序后续继续遵守：
 
@@ -27,6 +27,76 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序 build shared-kernel preflight
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在当前分支 `refactor/mp-job-expectation-shell-slim-20260707` 完成 `MP-BUILD-SHARED-KERNEL-PREFLIGHT-01`：
+
+1. 修复干净 worktree 中 `pnpm --filter @nuanyi/mp build` / `build:mp-weixin` 对未跟踪 `packages/shared-kernel/dist` 残留的隐式依赖。
+2. 不提交 `packages/shared-kernel/dist` 产物，不改小程序运行时代码，不改 shared-kernel 契约/状态/DTO/权限码。
+3. 回填根因、验证证据与预览目录时间，保证 handoff 与实际 diff 一致。
+
+### 2. 根因与修复
+
+1. `packages/shared-kernel/package.json` 的 runtime 入口指向 `./dist/index.js` 与 `./dist/index.d.ts`，但 `dist/` 被 `.gitignore` 忽略，不是 git 跟踪文件。
+2. 主仓本地之所以能通过 `pnpm --filter @nuanyi/mp build`，是因为机器上残留了未跟踪的 `packages/shared-kernel/dist`；当前 worktree 若没有这批残留，`uni build -p h5` / `uni build -p mp-weixin` 会报 `[commonjs--resolver] Failed to resolve entry for package "@nuanyi/shared-kernel"`。
+3. 本轮在 `apps/mp/package.json` 新增 `build:preflight`，并让 `build` / `build:mp-weixin` 在执行 `uni build` 前显式跑 `pnpm --filter @nuanyi/shared-kernel build`，把 shared-kernel `dist` 变成本地可重建前置，而不是依赖历史残留。
+
+### 3. 实际改动
+
+1. `apps/mp/package.json`
+   - 新增 `build:preflight`：`pnpm --filter @nuanyi/shared-kernel build`。
+   - 将 `build` 与 `build:mp-weixin` 改为先跑 `build:preflight` 再执行各自 `uni build`。
+2. `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+   - 回填本轮根因、修复策略、验证结果、预览目录时间与风险说明。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+补充证据：
+
+1. 验证前已明确删除本地忽略产物 `packages/shared-kernel/dist/index.js`、`index.d.ts`、`index.d.ts.map`，模拟干净 worktree。
+2. 删除后执行 `pnpm --filter @nuanyi/mp build` / `build:mp-weixin`，日志已显示先跑 `pnpm --filter @nuanyi/shared-kernel build`，随后 `uni build` 成功，证明本轮修复不再依赖本地残留。
+
+结果：
+
+1. 定向 `verify-miniapp-request-boundary.ts`：通过。
+2. 定向 `verify-miniapp-accessibility-empty-state-source.ts`：通过。
+3. 全量 `verify-miniapp-*`：通过。
+4. `pnpm --filter @nuanyi/mp typecheck`：通过。
+5. `pnpm --filter @nuanyi/mp lint`：通过。
+6. `pnpm --filter @nuanyi/mp build`：通过；仍有既有 Sass legacy JS API warning，非本轮阻断。
+7. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；仍有既有 Sass legacy JS API warning，非本轮阻断。
+8. `git diff --check`：通过。
+9. 预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-07 11:04:37 CST`。
+
+### 5. 风险与下一步
+
+1. 本轮只修复小程序构建前置，不改运行时页面、adapter 或业务逻辑；求职期望页面壳瘦身的行为边界保持不变。
+2. `packages/shared-kernel/dist` 仍是本地构建产物，不进 git；其它依赖该 workspace runtime entry 的端如果也需要“干净 worktree 直接 build”，应各自检查是否需要同类前置。
+3. Sass legacy JS API warning 仍是仓库既有非阻断项，本轮未处理。
 
 ## 小程序 job expectation shell slim
 
