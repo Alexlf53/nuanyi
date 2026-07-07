@@ -13,9 +13,52 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 job demo closeout checklist |
-| 当前任务 | `ENTERPRISE-JOB-DEMO-CLOSEOUT-CHECKLIST-01` |
-| 任务状态 | 已完成；本轮只补 `/jobs` 演示路径 source guard/checklist 与 handoff，不改 API/shared-kernel/平台端/小程序 |
+| 当前主线 | 企业端 job form demo validation copy |
+| 当前任务 | `ENTERPRISE-JOB-FORM-DEMO-VALIDATION-COPY-01` |
+| 任务状态 | 已完成；本轮只改职位表单演示校验文案、source guard 与 handoff，不改 API/shared-kernel/平台端/小程序 |
+
+## 2026-07-07 企业端 job form demo validation copy
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-job-form-demo-validation-copy-20260707` 已完成 `ENTERPRISE-JOB-FORM-DEMO-VALIDATION-COPY-01`。本轮范围限制在 `apps/enterprise-web` jobs form runtime/source guard 与企业端 docs，不改 API/shared-kernel/平台端/小程序，不 push。
+
+公共底座判断：
+
+1. 本轮未新增共享状态、权限码、DTO、字段语义或后端契约，只调整企业端表单端内校验文案。
+2. 招聘人数、福利标签尚无稳定 API/view model 字段，本轮不硬造 `headcount/benefits` 表单字段。
+3. 本轮不扩 RBAC，不声明用户验收完成、小程序一定可见或生产闭环完成。
+
+任务 1：职位表单演示校验文案：
+
+1. 薪资最低/最高值缺失文案从泛化 `请输入最低薪资/最高薪资` 调整为 `请输入最低薪资/最高薪资，或勾选薪资面议`，降低演示时用户不知道可选“面议”的不确定感。
+2. 薪数缺失文案从 `请选择薪水月数` 调整为 `请选择薪资薪数`，与页面“薪资范围/12薪”口径一致。
+3. 职位标题、地址、无障碍标签、职位详情继续保留既有安全中文校验，不改字段或 DTO。
+
+任务 2：source guard / handoff：
+
+1. `verify-company-job-publish-final.mjs` 锁住薪资面议引导文案、薪资薪数文案和薪资范围字段结构。
+2. guard 同时锁住页面不得在 `headcount/benefits` API/view model 稳定前硬造招聘人数/福利标签表单字段。
+3. `current-snapshot.md` 与本 handoff 已回填本轮检查结论。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`：通过。
+2. `node ./scripts/verify-publish-form-components.mjs`：通过。
+3. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+5. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+6. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+7. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/jobs/new`、`/jobs/[jobId]/edit` runtime 表单文案、source guard 与 docs。
+2. 当前 worktree enterprise-web 已启动在 `http://127.0.0.1:3316`，PID `40259`，cwd `/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`；`curl -I http://127.0.0.1:3316/jobs` 返回 HTTP 200。
+3. 主仓合入后建议重启企业端 3002，确保用户演示服务拿到表单校验文案修正；本轮未重启主仓 3002。
+
+剩余风险：
+
+1. 招聘人数、福利标签仍是 API/view model 字段缺口；本轮只守住不硬造字段。
+2. 表单提交成败仍由 adapter/API 返回决定，企业端不伪造成功或宣称用户验收完成。
 
 ## 2026-07-07 企业端 job demo closeout checklist
 

@@ -117,6 +117,10 @@ if (!source.salaryRange.includes('label: `${value}薪`')) {
   violations.push('job-salary-range-fields.tsx must keep salary months options inside salary range with "薪" wording.');
 }
 
+if (!source.salaryRange.includes('请选择薪资薪数')) {
+  violations.push('job-salary-range-fields.tsx must keep the refined salary months validation copy "请选择薪资薪数".');
+}
+
 if (!source.jobsConfig.includes('formatEnterpriseJobSalaryText')) {
   violations.push('jobs-management-board.config.tsx must use formatEnterpriseJobSalaryText for months-aware salary display.');
 }

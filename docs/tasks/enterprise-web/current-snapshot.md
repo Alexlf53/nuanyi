@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 job demo closeout checklist |
-| 待集成提交 | `ENTERPRISE-JOB-DEMO-CLOSEOUT-CHECKLIST-01` 已在当前独立分支完成；本轮只补 `/jobs` 演示路径 source guard/checklist 与 handoff，不改运行时 |
-| 服务门禁补充 | 本轮预计只改 jobs source guard/docs，不改页面 runtime、路由、样式、构建配置或代理配置；按 handoff 协议无需重启/探活当前 worktree。用户手动演示地址继续使用主仓企业端 `http://127.0.0.1:3002/jobs`，API base 为 `http://127.0.0.1:3001/api/v1` |
+| 当前主线 | 企业端 job form demo validation copy |
+| 待集成提交 | `ENTERPRISE-JOB-FORM-DEMO-VALIDATION-COPY-01` 已在当前独立分支完成；本轮只改职位表单演示校验文案、source guard 和 handoff，不改 API/shared-kernel/平台端/小程序 |
+| 服务门禁补充 | 本轮触碰 `/jobs/new`、`/jobs/[jobId]/edit` runtime 表单文案；当前 worktree `http://127.0.0.1:3316/jobs` 已探活 HTTP 200，PID `40259`，cwd `/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。用户手动演示地址继续使用主仓企业端 `http://127.0.0.1:3002/jobs`，API base 为 `http://127.0.0.1:3001/api/v1` |
 
 ## 2. 硬规则
 
@@ -106,6 +106,8 @@
 40. jobs demo closeout checklist：`/jobs`、`/jobs/new`、`/jobs/[jobId]/edit` 和详情 Drawer 的演示路径由 source guard 锁住入口、保存草稿、提交审核、查看详情、编辑入口、失败态和刷新失败提示；本轮不改运行时行为。
 41. jobs demo closeout checklist：企业端演示口径只能说“演示路径可前置自检/待用户手动验收”，不能写“小程序一定可见/用户已验收/验收完成/生产闭环完成”等跨端或生产化完成承诺。
 42. jobs demo closeout checklist：生产化债务仍包括真实 session/RBAC/data scope、API 持久化与公开 list/detail、小程序最终展示和用户手动验收；企业端本轮只证明本侧 UI/adapter 消费边界没有新增阻塞。
+43. jobs form demo validation copy：薪资必填文案改为“请输入最低/最高薪资，或勾选薪资面议”，薪数缺失文案改为“请选择薪资薪数”；地址、无障碍标签和职位标题继续保留既有安全中文校验。
+44. jobs form demo validation copy：招聘人数、福利标签字段当前未接稳定 API/view model，本轮不新增 DTO/字段；guard 锁住不得在页面提前硬造 `headcount/benefits` 表单字段。
 
 ## 7. 恢复阅读顺序
 

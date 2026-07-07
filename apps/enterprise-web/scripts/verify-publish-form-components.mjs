@@ -60,7 +60,7 @@ for (const requiredToken of [
   'enterpriseJobSalaryMonthsOptions',
   'label: `${value}薪`',
   'disabled={input.salaryNegotiable}',
-  '请选择薪水月数',
+  '请选择薪资薪数',
 ]) {
   if (!source.salaryRange.includes(requiredToken)) {
     violations.push(`job-salary-range-fields.tsx must keep salary range token "${requiredToken}".`);
