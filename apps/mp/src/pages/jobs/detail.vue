@@ -19,6 +19,7 @@ const logoText = computed(() => job.value?.companyName.slice(0, 4) ?? '');
 const visibleTags = computed(() => job.value?.tags.length ? job.value.tags : ['岗位标签待同步']);
 const visibleAccessibilityTags = computed(() => job.value?.accessibilityTags.length ? job.value.accessibilityTags : ['无障碍信息待同步']);
 const benefitText = computed(() => job.value?.benefits.length ? job.value.benefits.join('、') : '福利待遇待同步');
+const distanceCopy = computed(() => job.value?.distanceText && job.value.distanceText !== '距离待同步' ? `距离约 ${job.value.distanceText}` : '距离待同步');
 const primaryActionText = computed(() => openingCheck.value ? '正在打开' : '查看投递条件');
 const { largeTextEnabled } = useLargeText();
 const loadingStateCopy: RuntimeStateCopy = {
@@ -101,7 +102,7 @@ function handleRuntimeAction() {
       <view class="job-detail__section ny-card">
         <text class="ny-section-title">岗位信息</text>
         <view class="job-detail__facts">
-          <text>招聘人数：{{ jobDetail.headcount }} 人</text>
+          <text>招聘人数：{{ jobDetail.headcountText }}</text>
           <text>经验要求：{{ jobDetail.experienceRequirement }}</text>
           <text>学历要求：{{ jobDetail.educationRequirement }}</text>
           <text>工作城市：{{ jobDetail.workDistrict }}</text>
@@ -144,7 +145,7 @@ function handleRuntimeAction() {
 
       <view class="job-detail__section ny-card">
         <text class="ny-section-title">工作地址</text>
-        <text class="job-detail__body">{{ jobDetail.workAddress }} · 距离约 {{ jobDetail.distanceText }}</text>
+        <text class="job-detail__body">{{ jobDetail.workAddress }} · {{ distanceCopy }}</text>
         <button class="job-detail__map ny-plain-button" @tap="showMapReadiness">查看地图</button>
       </view>
 

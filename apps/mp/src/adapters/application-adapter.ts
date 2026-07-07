@@ -43,6 +43,7 @@ const missingJobSummary: JobSummary = {
   educationRequirement: '学历待同步',
   detail: '职位信息暂未同步，请返回列表重新进入。',
   headcount: 0,
+  headcountText: '招聘人数待同步',
   workTime: '工作时间待同步',
   benefits: [],
   statusText: '职位信息待同步',

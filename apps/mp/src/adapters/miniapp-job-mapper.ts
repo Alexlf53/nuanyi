@@ -191,6 +191,10 @@ function formatPublishedAt(value?: string | null) {
   return `${year}-${month}-${day} 发布`;
 }
 
+function formatHeadcount(value?: number | null) {
+  return typeof value === 'number' && value > 0 ? `${value} 人` : '招聘人数待同步';
+}
+
 function isPublished(dto: MiniappJobDto) {
   const state = firstText(dto.publicationState, dto.status);
   return !state || state.toLowerCase() === 'published' || state === '已发布';
@@ -240,7 +244,7 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
   const welfareTags = normalizeTexts(dto.welfareTags ?? dto.benefits);
   const company = dto.company;
   const district = firstText(dto.workDistrict, dto.district, dto.city) ?? '地区待同步';
-  const address = firstText(dto.workAddress, dto.address, dto.district, dto.city, dto.province) ?? district;
+  const address = firstText(dto.workAddress, dto.address) ?? '详细地址待同步';
   const publishedAt = firstText(dto.publishedAt, dto.updatedAt) ?? '';
 
   return {
@@ -262,7 +266,8 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
     experienceRequirement: firstText(dto.experienceRequirement) ?? '经验不限',
     educationRequirement: firstText(dto.educationRequirement) ?? '学历不限',
     detail: firstText(dto.detail, dto.description) ?? '职位详情待同步',
-    headcount: dto.headcount ?? 1,
+    headcount: typeof dto.headcount === 'number' ? dto.headcount : 0,
+    headcountText: formatHeadcount(dto.headcount),
     workTime: firstText(dto.workTime) ?? '工作时间待同步',
     benefits: welfareTags,
     statusText: '已上架，可投递',
