@@ -3,15 +3,18 @@ import {
   createJobPostingPrismaRepositoryProviderFromUnknown,
   JobPostingPrismaRepositoryPort,
 } from './job-posting.prisma-repository';
+import { join } from 'node:path';
 
 export const JOB_POSTING_PERSISTENCE_DIAGNOSTIC = Symbol('JOB_POSTING_PERSISTENCE_DIAGNOSTIC');
 
 export type JobPostingPersistenceMode = 'auto' | 'memory' | 'prisma';
+export type JobPostingRuntimeProvider = 'memory' | 'devFile';
 
 export interface JobPostingPersistenceDiagnostic {
   mode: JobPostingPersistenceMode;
   databaseUrlConfigured: boolean;
-  runtimeProvider: 'memory';
+  runtimeProvider: JobPostingRuntimeProvider;
+  devFilePersistenceEnabled: boolean;
   prismaSeamProvider: 'none' | 'prisma';
   productionReady: false;
   reason?: string;
@@ -28,10 +31,19 @@ export function createJobPostingPersistenceDecision(
   env: Record<string, string | undefined> = process.env,
 ): JobPostingPersistenceDecision {
   const mode = resolveJobPostingPersistenceMode(env);
-  const runtimeRepository = new JobPostingRepository();
+  const runtimeProvider = mode === 'memory' ? 'memory' : resolveRuntimeProvider(env);
+  const runtimeRepository = new JobPostingRepository({
+    storageFilePath: runtimeProvider === 'devFile' ? resolveJobPostingDevFilePath(env) : null,
+  });
 
   if (mode === 'memory') {
-    return createMemoryDecision(runtimeRepository, mode, isDatabaseUrlConfigured(env), 'persistence mode forces memory');
+    return createMemoryDecision(
+      runtimeRepository,
+      mode,
+      isDatabaseUrlConfigured(env),
+      runtimeProvider,
+      'persistence mode forces memory',
+    );
   }
 
   if (!isDatabaseUrlConfigured(env)) {
@@ -39,7 +51,15 @@ export function createJobPostingPersistenceDecision(
       throw new Error('DATABASE_URL is required when NUNYI_API_PERSISTENCE_MODE=prisma');
     }
 
-    return createMemoryDecision(runtimeRepository, mode, false, 'DATABASE_URL is not configured');
+    return createMemoryDecision(
+      runtimeRepository,
+      mode,
+      false,
+      runtimeProvider,
+      runtimeProvider === 'devFile'
+        ? 'DATABASE_URL is not configured; using local dev file persistence'
+        : 'DATABASE_URL is not configured',
+    );
   }
 
   const prismaRepository = createJobPostingPrismaRepositoryProviderFromUnknown(prisma);
@@ -50,10 +70,14 @@ export function createJobPostingPersistenceDecision(
       diagnostic: {
         mode,
         databaseUrlConfigured: true,
-        runtimeProvider: 'memory',
+        runtimeProvider,
+        devFilePersistenceEnabled: runtimeProvider === 'devFile',
         prismaSeamProvider: 'prisma',
         productionReady: false,
-        reason: 'Prisma repository seam is available; synchronous job runtime still uses memory until async UOW cutover',
+        reason:
+          runtimeProvider === 'devFile'
+            ? 'Prisma repository seam is available; synchronous job runtime still uses local dev file persistence until async UOW cutover'
+            : 'Prisma repository seam is available; synchronous job runtime still uses memory until async UOW cutover',
       },
     };
   }
@@ -62,7 +86,15 @@ export function createJobPostingPersistenceDecision(
     throw new Error('Job posting Prisma delegates are incomplete');
   }
 
-  return createMemoryDecision(runtimeRepository, mode, true, 'Job posting Prisma delegates are incomplete');
+  return createMemoryDecision(
+    runtimeRepository,
+    mode,
+    true,
+    runtimeProvider,
+    runtimeProvider === 'devFile'
+      ? 'Job posting Prisma delegates are incomplete; using local dev file persistence'
+      : 'Job posting Prisma delegates are incomplete',
+  );
 }
 
 export function createJobPostingPrismaRepositoryProviderForMode(
@@ -98,6 +130,7 @@ function createMemoryDecision(
   runtimeRepository: JobPostingRepository,
   mode: JobPostingPersistenceMode,
   databaseUrlConfigured: boolean,
+  runtimeProvider: JobPostingRuntimeProvider,
   reason: string,
 ): JobPostingPersistenceDecision {
   return {
@@ -106,7 +139,8 @@ function createMemoryDecision(
     diagnostic: {
       mode,
       databaseUrlConfigured,
-      runtimeProvider: 'memory',
+      runtimeProvider,
+      devFilePersistenceEnabled: runtimeProvider === 'devFile',
       prismaSeamProvider: 'none',
       productionReady: false,
       reason,
@@ -116,4 +150,16 @@ function createMemoryDecision(
 
 function isDatabaseUrlConfigured(env: Record<string, string | undefined>): boolean {
   return Boolean(env.DATABASE_URL?.trim());
+}
+
+function resolveRuntimeProvider(env: Record<string, string | undefined>): JobPostingRuntimeProvider {
+  if (env.NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER?.trim().toLowerCase() === 'memory') {
+    return 'memory';
+  }
+
+  return 'devFile';
+}
+
+export function resolveJobPostingDevFilePath(env: Record<string, string | undefined> = process.env): string {
+  return env.NUNYI_API_JOB_POSTING_STORE_FILE?.trim() || join(process.cwd(), 'tmp', 'api-job-posting-store.json');
 }

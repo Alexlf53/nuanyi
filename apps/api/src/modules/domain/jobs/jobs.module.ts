@@ -4,19 +4,19 @@ import { JOB_POSTING_REPOSITORY } from './job-posting.contracts';
 import { JobPostingDomainService } from './job-posting.domain-service';
 import {
   createJobPostingPersistenceDiagnostic,
+  createJobPostingPersistenceDecision,
   createJobPostingPrismaRepositoryProviderForMode,
   JOB_POSTING_PERSISTENCE_DIAGNOSTIC,
 } from './job-posting.persistence';
 import { JOB_POSTING_PRISMA_REPOSITORY } from './job-posting.prisma-repository';
-import { JobPostingRepository } from './job-posting.repository';
 
 @Module({
   providers: [
     JobPostingDomainService,
-    JobPostingRepository,
     {
       provide: JOB_POSTING_REPOSITORY,
-      useExisting: JobPostingRepository,
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService) => createJobPostingPersistenceDecision(prisma).runtimeRepository,
     },
     {
       provide: JOB_POSTING_PRISMA_REPOSITORY,
