@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 job detail closeout smoke |
-| 待集成提交 | `ENTERPRISE-JOB-DETAIL-CLOSEOUT-SMOKE-01` 已完成 `/jobs` 详情/编辑/发布链路验收前置 guard；当前分支待老梁合入 |
-| 服务门禁补充 | 本轮只改 jobs source guard/docs，不改页面 runtime、路由实现、样式、构建配置或代理配置；按协议无需重启/探活当前 worktree 服务。用户手动验收地址继续使用主仓 `http://127.0.0.1:3002/jobs`，API base 为 `http://127.0.0.1:3001/api/v1` |
+| 当前主线 | 企业端 job edit/detail UX closeout |
+| 待集成提交 | `ENTERPRISE-JOB-EDIT-DETAIL-UX-CLOSEOUT-01` 已完成 `/jobs` 动作后刷新反馈收口；当前分支待老梁合入 |
+| 服务门禁补充 | 本轮改了 `/jobs` runtime 和 jobs source guard/docs；已复用当前 worktree enterprise-web `http://127.0.0.1:3316/jobs`，PID `30454`，HTTP 200。主仓合入后建议重启企业端 3002。用户手动验收地址继续使用主仓 `http://127.0.0.1:3002/jobs`，API base 为 `http://127.0.0.1:3001/api/v1` |
 
 ## 2. 硬规则
 
@@ -102,6 +102,7 @@
 36. jobs management RBAC action view model：本轮仍不是生产 RBAC 完成。真实 permission source、完整 data scope/action scope、audit-log 以及小程序最终可见性仍由 API/小程序对应任务验证。
 37. jobs detail closeout smoke：`/jobs` 详情 Drawer、`/jobs/[jobId]/edit` 编辑页和 `/jobs/new` 发布页继续走 `getEnterpriseJob` / `saveEnterpriseJobDraft` / `submitEnterpriseJobForReview` / `publishEnterpriseJob` / `unpublishEnterpriseJob` adapter seam；API 模式下真实 4xx/5xx 不 fallback mock、不吞错。
 38. jobs detail closeout smoke：企业端当前未发现详情/编辑/发布链路端内阻塞；跨端最终可见性仍等待 API 公开 list/detail、小程序展示与用户手动验收共同确认，企业端不写“用户验收完成/小程序可见已完成”。
+39. jobs edit/detail UX closeout：`/jobs` 提审、上架、下架、删除等写动作成功后必须先刷新列表 read model，再展示成功 toast；如果动作已执行但列表刷新失败，只展示安全中文“操作已执行，列表刷新失败，请稍后重试”，避免“成功但列表旧数据”的不确定感。
 
 ## 7. 恢复阅读顺序
 
