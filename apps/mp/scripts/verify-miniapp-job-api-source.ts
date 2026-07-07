@@ -85,6 +85,7 @@ assert.match(jobListSource, /--jobs-list-top-gap:\s*8rpx/, 'job list page must k
 assert.match(jobListSource, /ny-large-text\.jobs-page[\s\S]*--jobs-list-top-gap:\s*12rpx/, 'job list page must keep the large-text top gap compact without forming a gray block');
 assert.match(jobListSource, /jobs-page__refresh-feedback\.is-visible\s*\{[\s\S]*height:\s*92rpx/, 'job list refresh feedback slot must still expand during pull-down refresh');
 assert.doesNotMatch(jobListSource, /:expectations=|@open-expectations|openJobExpectations|activeExpectation|expectation-scroll|getExpectationAriaLabel/, 'job home page must not render or drive published job list tabs from job expectations');
+assert.doesNotMatch(jobListSource, /jobExpectations|求职期望|管理求职期望/, 'job home page must not keep a job expectation entry on the jobs tab');
 assert.doesNotMatch(jobHomeFiltersSource, /openExpectations|管理求职期望|求职期望|expectation-scroll|getExpectationAriaLabel/, 'job home filters must not expose the job expectation entry; that feature belongs under profile/my');
 assert.match(jobHomeFiltersSource, /job-home-filters__search-bar[\s\S]*搜索职位功能稍后开放[\s\S]*搜索职位、公司或关键词/, 'job home filters must render a full search bar below the quick-filter tabs without faking search');
 assert.match(jobHomeFiltersSource, /job-home-filters__search-readiness[\s\S]*稍后开放/, 'job home filters must show visible search readiness copy');

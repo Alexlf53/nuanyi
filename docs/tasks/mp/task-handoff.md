@@ -9,56 +9,61 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-JOB-CARD-DENSE-SPACING-POLISH-01`，在已合入 loadMore retry 的主线 `6c4eceb merge: mp job list loadmore retry ux` 后继续压缩职位首页搜索栏与首张职位卡片之间的静止灰色空隙。
+- 最新任务：`MP-MY-JOB-EXPECTATION-ENTRY-GUARD-01`，只补 source guard，锁住求职期望入口只在“我的”页保留，不回到职位 tab。
 - 当前主仓：本地 `main` 已包含 `6c4eceb merge: mp job list loadmore retry ux`。
-- 当前分支：`feat/mp-job-card-dense-spacing-polish-20260707`。
-- 最近任务 1：`MP-JOB-LIST-REFRESH-FEEDBACK-SMOKE-02`，锁住下拉刷新成功提示、刷新失败不清空旧列表、回 tab 静默刷新不显示成功槽。
-- 最近任务 2：`MP-JOB-DETAIL-FIELD-SAFE-COPY-01`，职位详情字段缺失时继续走 mapper/view model 安全占位。
-- 当前状态：本轮从最新 `main` 新建分支，只做小程序职位首页密度小修和 source guard；普通模式列表顶部间距收紧到 `8rpx`，大字模式收紧到 `12rpx`。保留下拉刷新反馈槽、`职位已更新` 成功反馈、分页加载更多、loadMore retry 和 `jobListRequestVersion` 竞态保护。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不恢复职位页求职期望 tab，不新增本地职位 mock，不暴露 raw error/statusCode/session/token。
+- 当前分支：`test/mp-my-job-expectation-entry-guard-20260707`。
+- 最近任务 1：`MP-JOB-CARD-DENSE-SPACING-POLISH-01`，压缩职位首页搜索栏与首张卡片之间的静止灰色空隙。
+- 最近任务 2：`MP-JOB-LIST-REFRESH-FEEDBACK-SMOKE-02`，锁住刷新成功/失败/回 tab 静默刷新 guard。
+- 当前状态：本轮从最新 `main` 新建分支，只改 verify guard 和 docs。`profile.fixture` 仍保留“我的”常用功能 `求职期望`，通过 `mp-navigation` 的 `jobExpectations` facade 跳转 `/pages/jobs/expectations`；职位 tab 和 `JobHomeFilters` 不得出现求职期望 tab、管理入口或路由入口。本轮不改运行时页面，不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不新增本地职位 mock，不暴露 raw error/statusCode/session/token。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
 
-## 小程序职位卡片密度小修
+## 小程序我的页求职期望入口 guard
 
 更新日期：2026-07-07
 
 ### 1. 本轮目标
 
-在独立分支 `feat/mp-job-card-dense-spacing-polish-20260707` 完成 `MP-JOB-CARD-DENSE-SPACING-POLISH-01`：
+在独立分支 `test/mp-my-job-expectation-entry-guard-20260707` 完成 `MP-MY-JOB-EXPECTATION-ENTRY-GUARD-01`：
 
-1. 继续压缩搜索栏下方到首张职位卡片顶部的静止灰色空隙。
-2. 保持下拉刷新时反馈槽可以展开，刷新成功继续短暂显示 `职位已更新`。
-3. 不改变职位列表刷新、分页、loadMore retry、真实 API source、职位详情或求职期望入口逻辑。
+1. 锁住求职期望入口只保留在“我的”页常用功能。
+2. 锁住职位 tab / `JobHomeFilters` 不再出现求职期望 tab、管理入口或路由入口。
+3. 保留求职期望页面、adapter、编辑 readiness 文案和保存不可用逻辑，不删除功能本身。
 
 ### 2. 实际改动
 
-1. `apps/mp/src/pages/jobs/index.vue`
-   - 普通模式 `--jobs-list-top-gap` 从 `12rpx` 收紧到 `8rpx`。
-   - 大字模式 `--jobs-list-top-gap` 从 `16rpx` 收紧到 `12rpx`。
-   - 保留 `.jobs-page__refresh-feedback.is-visible { height: 92rpx; }`、刷新中 spinner 和成功文案 `职位已更新`。
-2. `apps/mp/src/components/jobs/JobListSection.vue`
-   - 大字模式列表顶部 padding 从 `20rpx 24rpx 0` 收紧到 `12rpx 24rpx 0`，避免大字模式形成大块灰色留白。
-3. `apps/mp/scripts/verify-miniapp-job-api-source.ts`
-   - 锁住普通模式 `8rpx`、大字模式 `12rpx`，并断言刷新反馈槽仍能展开。
-4. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
-   - 更新列表区大字模式顶部间距 guard，同时保留刷新反馈槽 `92rpx` guard。
+1. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+   - 新增 `ProfileActionGrid`、`mp-navigation`、职位首页 source 读取。
+   - 断言 `profile.fixture` 中 `id: 'expectations'` / `label: '求职期望'` 仍通过 `target: { type: 'jobExpectations' }` 暴露。
+   - 断言“我的”页 `ProfileActionGrid` 通过 `runMockNavigation(item.target)` 走统一 navigation facade。
+   - 断言 `mp-navigation` 的 `jobExpectations` 只跳转 `/pages/jobs/expectations`。
+   - 断言职位首页 source 不含 `jobExpectations`、`求职期望`、`管理求职期望`、`openExpectations`、`:expectations`。
+2. `apps/mp/scripts/verify-miniapp-job-api-source.ts`
+   - 加强职位首页 guard：职位 tab 不得保留求职期望入口文案或 navigation target。
+3. `apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 纳入“我的页保留唯一求职期望入口”的 coverage guard。
 
 ### 3. 验证结果
 
-1. 定向 job API/source、request-boundary、mapper、accessibility guard 均通过。
-2. 全量 `apps/mp/scripts/verify-miniapp-*` 通过；真实 API preview smoke 通过，测试职位标题 `小程序预览联调职位 1783418902502`、职位 ID `job-23`，本机 API base `http://127.0.0.1:3001`。
+1. 定向 job API/source、request-boundary、mapper、accessibility、coverage guard 均通过。
+2. 全量 `apps/mp/scripts/verify-miniapp-*` 通过；真实 API preview smoke 通过，测试职位标题 `小程序预览联调职位 1783419188384`、职位 ID `job-24`，本机 API base `http://127.0.0.1:3001`。
 3. `@nuanyi/mp typecheck`、`lint`、`build`、`build:mp-weixin` 均通过。
 4. `git diff --check` 通过。
 5. `build` / `build:mp-weixin` 仍有 Sass legacy JS API warning，为既有非阻断提示。
 
 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
-预览目录生成时间：`2026-07-07 18:08:35 CST`。
+预览目录生成时间：`2026-07-07 18:13:22 CST`。
 
 ### 4. 风险与边界
 
-1. 这是密度小修，不做完整视觉重排，不改职位卡片内容或排序。
-2. 微信原生下拉刷新仍无法拿到连续拖拽距离；本轮只保持刷新中/刷新成功反馈槽，不伪装完整物理拖拽进度。
+1. 本轮是 guard/docs 小包，不改变运行时用户可见业务行为。
+2. 后续如调整“我的”页常用功能或职位首页导航，必须继续保证求职期望入口不回到职位 tab。
 3. 真机预览仍不能使用 `127.0.0.1:3001`，需要 LAN `VITE_MP_API_BASE_URL`。
-4. 不改 API、shared-kernel、企业端、平台端，不恢复职位页求职期望 tab。
+
+## 小程序职位卡片密度小修
+
+更新日期：2026-07-07
+
+本轮为 `MP-JOB-CARD-DENSE-SPACING-POLISH-01`：普通模式 `--jobs-list-top-gap` 收紧到 `8rpx`，大字模式收紧到 `12rpx`，并保留 `职位已更新` 刷新反馈槽、分页、loadMore retry 与 `jobListRequestVersion` 保护。定向 verify、全量 `verify-miniapp-*`、`@nuanyi/mp typecheck/lint/build/build:mp-weixin` 均通过，预览目录时间 `2026-07-07 18:08:35 CST`。
 
 ## 小程序职位列表刷新反馈 smoke
 
