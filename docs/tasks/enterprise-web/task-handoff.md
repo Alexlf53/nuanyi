@@ -13,9 +13,80 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 job api fallback boundary |
-| 当前任务 | `ENTERPRISE-JOB-API-FALLBACK-BOUNDARY-01` |
-| 任务状态 | 已完成；当前分支只收敛 jobs API fallback adapter 边界、jobs source guard 与 handoff/current-snapshot，不改页面 runtime、API/shared-kernel/平台端/小程序 |
+| 当前主线 | 企业端 job real api smoke guard |
+| 当前任务 | `ENTERPRISE-JOB-REAL-API-SMOKE-GUARD-01` |
+| 任务状态 | 已完成验收前置自检和 guard 收口，待用户手动验收；当前分支默认不改页面 runtime、API/shared-kernel/平台端/小程序 |
+
+## 2026-07-07 企业端 job real api smoke guard
+
+任务状态：已完成验收前置自检和 guard 收口，待用户手动验收；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 独立分支 `test/enterprise-job-real-api-smoke-guard-20260707` 已完成 `ENTERPRISE-JOB-REAL-API-SMOKE-GUARD-01`。本轮优先只改 jobs scripts/source guard 与 docs，不改 runtime 页面、路由、样式、API/shared-kernel/平台端/小程序，不 push。
+
+公共底座判断：
+
+1. 本轮未新增共享状态、权限码、DTO、跨端字段语义或后端契约，只补企业端 `/jobs` 真实 API 模式的验收前置自检和消费边界 guard。
+2. 保存草稿、提交审核、平台通过、企业发布的真实链路仍以 API 现有 HTTP contract 和 shared-kernel 状态语义为准；企业端不成为职位状态真相源。
+3. 本轮只准备“用户验收包”和前置 smoke，不得表述为“用户验收完成”“验收通过”“生产闭环完成”。
+
+任务 1：盘点 `/jobs` 真实 API 模式消费位：
+
+1. 复核 `job-api-client.ts`、`job-actions.ts`、`job-management-adapter.ts`，确认企业端 jobs 读写已全部走 adapter / API client / action seam。
+2. 复核 API `job-posting-http-contract.test.ts` 和企业/平台 jobs controller，抽取最小真实链路：草稿 -> 提审 -> 平台通过 -> 企业发布。
+3. 复核 `verify-company-job-publish-final.mjs` 现有 publish/fallback guard，确保真实 4xx/5xx 不 fallback mock 的边界继续受控。
+
+任务 2：真实 API smoke / guard：
+
+1. 新增 `apps/enterprise-web/scripts/verify-job-real-api-smoke.mjs`，直接打 `http://127.0.0.1:3001/api/v1`：
+   - 先查 `/health`，API 3001 不可达时直接失败并输出安全阻塞，不自动通过；
+   - 使用唯一 `companyId/accountId/title` 保存草稿；
+   - 继续提交审核、调用 admin review 审核通过、再由企业发布；
+   - 最后回查企业职位列表/详情，确认返回的是 API 真实职位 title/jobId/status，而不是 mock fallback。
+2. 真实 smoke 还补一个 missing job 404 检查，确认真实 not-found 错误直接返回错误态，不被 mock fallback 吞掉。
+3. `verify-company-job-publish-final.mjs` 扩展为同时检查新 smoke 脚本必须保留：
+   - API base / health / enterprise drafts / admin reviews / publish 路径；
+   - API 3001 不可达时 fail-fast；
+   - 不依赖 `mockJobs` 或 `shouldFallbackToMockJobs(...)`。
+
+任务 3：待用户验收包：
+
+1. 待用户验收地址：主仓企业端 `http://127.0.0.1:3002/jobs`。
+2. API base：`http://127.0.0.1:3001/api/v1`。
+3. session 前置：进入已登录的企业端会话，且企业认证状态需允许发布职位；若页面仍提示“请先完成企业认证”，先切到已认证开发会话或先完成 `/company` 企业认证步骤。
+4. 手动验收路径：
+   - 打开 `/jobs`，确认列表可加载，不出现 mock/fallback 列表口径；
+   - 搜索脚本输出的测试职位标题 `企业端职位 API 自检 1783403584429`，查看草稿/待审核/已上架状态流转；
+   - 从职位详情或列表动作验证按钮状态来自真实 API 结果，不出现“静默成功但列表没刷新”的假象；
+   - 失败时只能看到安全中文错误态，不应出现 raw backend、401/403/statusCode、RBAC、diagnostics、小程序可见/公开列表可见等误导词。
+5. 预期页面现象：
+   - 测试职位标题可在 `/jobs` 搜到，当前样本 `jobId=job-3`；
+   - 发布后该职位呈现 `已上架`，而不是把草稿/待审核写成“小程序可见”；
+   - 如 API 故障或 4xx/5xx，页面应显示安全错误，不回退成 mock 职位列表。
+
+任务 4：验证与 handoff：
+
+1. `node ./scripts/verify-job-real-api-smoke.mjs`：通过。当前样本输出：
+   - `apiBase`: `http://127.0.0.1:3001/api/v1`
+   - `acceptanceUrl`: `http://127.0.0.1:3002/jobs`
+   - `smokeTitle`: `企业端职位 API 自检 1783403584429`
+   - `jobId`: `job-3`
+   - `auditTaskId`: `job-posting-audit-2`
+   - `finalStatus`: `published`
+   - 口径：这是企业端验收前置自检结果，待用户在 `/jobs` 手动验收页面现象。
+2. `node ./scripts/verify-company-job-publish-final.mjs`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+5. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+6. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮默认不改页面 runtime、路由、样式、构建配置或代理配置。
+2. 用户手动验收地址继续使用主仓企业端 `http://127.0.0.1:3002/jobs`；本 worktree 若无运行时代码改动，则无需额外重启当前 3316 服务。
+
+风险和下一步：
+
+1. 本轮脚本成功只代表“验收前置自检通过/待用户验收”，不代表用户已完成页面验收。
+2. 若用户在 `/jobs` 页面仍观察到错误态展示不清或刷新不一致，应另开页面小包，不在本 smoke/guard 包里叠改 runtime。
+3. 真实 session/RBAC、完整 data scope、公开职位链路、小程序真实展示仍是跨端事实，不应在企业端 handoff 里写成生产闭环完成。
 
 ## 2026-07-07 企业端 job api fallback boundary
 
