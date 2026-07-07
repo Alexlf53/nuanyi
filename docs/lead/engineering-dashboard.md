@@ -173,6 +173,25 @@
 1. `verify:source-guards` 运行时仍会出现既有 `MODULE_TYPELESS_PACKAGE_JSON` warning，但 8 个 guard 已显式执行通过，不构成 blocker。
 2. 本包只降低 `src` watcher 压力，不代表 Next 16/Turbopack 高 CPU 现象已根治；主仓 3003 后续仍建议优先用 `pnpm exec next dev --webpack --hostname 127.0.0.1 --port 3003` 启动。
 
+2026-07-07 API 职位演示 smoke/runbook 受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小习 | `API-JOB-DEMO-CLOSEOUT-SMOKE-RUNBOOK-01` | 已合入 `9b15df9`：新增 `apps/api/scripts/job-demo-closeout-smoke.ts`、runner contract、`smoke:job-demo-closeout` 命令和 runbook；只补 API 演示自检链路，不改 runtime 业务语义。 |
+
+本批合后验证：
+
+1. 候选分支 `git diff --check main...HEAD` 通过；diff 只覆盖 API script/test/docs 和 `apps/api/package.json`。
+2. 主仓目标验证：`pnpm --filter @nuanyi/api exec tsx test/job-demo-closeout-smoke-runner-contract.test.ts`、`pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts` 均通过。
+3. 主仓 API 全量：`pnpm --filter @nuanyi/api test`、`typecheck`、`lint`、`build` 均通过。
+4. 主仓 `git diff --check` 通过。
+5. 本包只改 package/test/script/docs，不要求立即重启 3001；如后续需要实际跑 `pnpm --filter @nuanyi/api smoke:job-demo-closeout`，应先确认 3001 是当前主仓代码。
+
+本批风险口径：
+
+1. 本包只是演示 smoke/runbook，不代表生产化闭环完成。
+2. 若后续底层职位闭环、audit task list 或 miniapp public DTO 被改坏，smoke 会报错，但不会自动修复底层问题。
+
 2026-07-07 API 小程序职位详情字段契约受控合入：
 
 | 负责人 | 已合入任务 | 验收点 |
