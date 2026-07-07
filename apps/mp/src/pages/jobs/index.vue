@@ -19,6 +19,7 @@ const isRefreshing = ref(false);
 const isLoadingMore = ref(false);
 const loadMoreFailed = ref(false);
 const refreshFeedbackState = ref<'idle' | 'loading' | 'updated'>('idle');
+const jobListRequestVersion = ref(0);
 let refreshFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
 const { largeTextEnabled } = useLargeText();
 const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoading } = useRuntimeMock(homeData.value.jobListScene.runtimeCopy, {
@@ -86,6 +87,8 @@ async function refreshJobs(options: { source: 'initial' | 'show' | 'pull-down' |
   isRefreshing.value = true;
   isLoadingMore.value = false;
   loadMoreFailed.value = false;
+  const requestVersion = jobListRequestVersion.value + 1;
+  jobListRequestVersion.value = requestVersion;
 
   if (options.source === 'pull-down') {
     clearRefreshFeedbackTimer();
@@ -99,13 +102,22 @@ async function refreshJobs(options: { source: 'initial' | 'show' | 'pull-down' |
   }
 
   try {
-    homeData.value = await loadJobHomePageData({ page: 1, pageSize: JOB_LIST_PAGE_SIZE });
+    const nextHomeData = await loadJobHomePageData({ page: 1, pageSize: JOB_LIST_PAGE_SIZE });
+    if (requestVersion !== jobListRequestVersion.value) {
+      return;
+    }
+
+    homeData.value = nextHomeData;
     hasLoadedOnce.value = true;
     setRuntimeState('ready');
     if (options.source === 'pull-down') {
       showUpdatedRefreshFeedback();
     }
   } catch {
+    if (requestVersion !== jobListRequestVersion.value) {
+      return;
+    }
+
     refreshFeedbackState.value = 'idle';
     setRuntimeState('error');
   } finally {
@@ -113,7 +125,9 @@ async function refreshJobs(options: { source: 'initial' | 'show' | 'pull-down' |
       uni.stopPullDownRefresh();
     }
 
-    isRefreshing.value = false;
+    if (requestVersion === jobListRequestVersion.value) {
+      isRefreshing.value = false;
+    }
   }
 }
 
@@ -124,12 +138,16 @@ async function loadMoreJobs() {
 
   isLoadingMore.value = true;
   loadMoreFailed.value = false;
+  const requestVersion = jobListRequestVersion.value;
 
   try {
     const nextPageData = await loadJobHomePageData({
       page: homeData.value.page + 1,
       pageSize: JOB_LIST_PAGE_SIZE
     });
+    if (requestVersion !== jobListRequestVersion.value) {
+      return;
+    }
 
     homeData.value = {
       ...nextPageData,
@@ -139,10 +157,16 @@ async function loadMoreJobs() {
       }
     };
   } catch {
+    if (requestVersion !== jobListRequestVersion.value) {
+      return;
+    }
+
     loadMoreFailed.value = true;
     showMockToast('更多职位加载失败，请稍后重试');
   } finally {
-    isLoadingMore.value = false;
+    if (requestVersion === jobListRequestVersion.value) {
+      isLoadingMore.value = false;
+    }
   }
 }
 

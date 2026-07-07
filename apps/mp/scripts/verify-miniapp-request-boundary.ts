@@ -286,6 +286,7 @@ assert.match(publishedJobSource, /mapMiniappJobListPageResponse[\s\S]*extractPag
 assert.match(publishedJobSource, /onPullDownRefresh[\s\S]*uni\.stopPullDownRefresh\(\)/, 'published job page seam must stop native pull-down refresh after the refresh flow settles');
 assert.match(publishedJobSource, /onReachBottom[\s\S]*loadMoreJobs/, 'published job page seam must trigger next-page loading from the reach-bottom lifecycle');
 assert.match(publishedJobSource, /refreshFeedbackState[\s\S]*职位已更新/, 'published job page seam must expose a visible refresh feedback state with safe success copy');
+assert.match(publishedJobSource, /jobListRequestVersion[\s\S]*jobListRequestVersion\.value = requestVersion[\s\S]*requestVersion !== jobListRequestVersion\.value/, 'published job page seam must invalidate stale list responses when refresh and load-more overlap');
 assert.match(publishedJobSource, /loadMoreJobs[\s\S]*showMockToast\(['"]更多职位加载失败，请稍后重试['"]\)/, 'published job page seam must keep load-more failures as safe toast feedback without clearing existing cards');
 assert.doesNotMatch(publishedJobSource, /activeExpectation|expectations\.find|expectation-scroll|getExpectationAriaLabel/, 'published job list seam must not rely on expectation tabs to drive list ranking or visibility');
 assert.doesNotMatch(publishedJobSource, /statusCode|response\.statusCode|raw backend|token|session|header|permissionCode|stack/i, 'job detail runtime seam must not expose raw request metadata or backend details');
