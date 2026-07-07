@@ -446,6 +446,7 @@ export function createJobPostingPersistenceDiagnosticProvider(
         mode: diagnostic.mode,
         databaseUrlConfigured: diagnostic.databaseUrlConfigured,
         runtimeProvider: diagnostic.runtimeProvider,
+        devFilePersistenceEnabled: diagnostic.devFilePersistenceEnabled,
         prismaSeamProvider: diagnostic.prismaSeamProvider,
         productionReady: diagnostic.productionReady,
         ...(diagnostic.reason ? { reason: diagnostic.reason } : {}),

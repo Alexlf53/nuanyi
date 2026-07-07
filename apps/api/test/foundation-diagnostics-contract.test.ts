@@ -194,6 +194,7 @@ async function runResumeLeadPersistenceDiagnosticContract() {
       mode: 'auto',
       databaseUrlConfigured: false,
       runtimeProvider: 'memory',
+      devFilePersistenceEnabled: false,
       prismaSeamProvider: 'none',
       productionReady: false,
       reason: 'DATABASE_URL is not configured',
@@ -223,6 +224,7 @@ async function runResumeLeadPersistenceDiagnosticContract() {
         mode: 'auto',
         databaseUrlConfigured: false,
         runtimeProvider: 'memory',
+        devFilePersistenceEnabled: false,
         prismaSeamProvider: 'none',
         productionReady: false,
         reason: 'DATABASE_URL is not configured',
@@ -284,6 +286,7 @@ async function runResumeLeadPersistenceDiagnosticContract() {
       mode: 'auto',
       databaseUrlConfigured: false,
       runtimeProvider: 'memory',
+      devFilePersistenceEnabled: false,
       prismaSeamProvider: 'none',
       productionReady: false,
       reason: 'DATABASE_URL is not configured',
@@ -332,7 +335,7 @@ async function runJobPostingPersistenceDiagnosticContract() {
   const memoryDiagnostic = createJobPostingPersistenceDiagnostic({
     prisma: undefined,
     env: {
-      NUNYI_API_PERSISTENCE_MODE: 'auto',
+      NUNYI_API_PERSISTENCE_MODE: 'memory',
     },
   });
   const memoryItem = await createJobPostingPersistenceDiagnosticProvider(memoryDiagnostic).collect();
@@ -340,12 +343,34 @@ async function runJobPostingPersistenceDiagnosticContract() {
     key: JOB_POSTING_PERSISTENCE_DIAGNOSTIC_KEY,
     status: 'degraded',
     details: {
-      mode: 'auto',
+      mode: 'memory',
       databaseUrlConfigured: false,
       runtimeProvider: 'memory',
+      devFilePersistenceEnabled: false,
       prismaSeamProvider: 'none',
       productionReady: false,
-      reason: 'DATABASE_URL is not configured',
+      reason: 'persistence mode forces memory',
+    },
+  });
+
+  const devFileDiagnostic = createJobPostingPersistenceDiagnostic({
+    prisma: undefined,
+    env: {
+      NUNYI_API_PERSISTENCE_MODE: 'auto',
+    },
+  });
+  const devFileItem = await createJobPostingPersistenceDiagnosticProvider(devFileDiagnostic).collect();
+  assertDiagnosticItemShape(devFileItem, {
+    key: JOB_POSTING_PERSISTENCE_DIAGNOSTIC_KEY,
+    status: 'degraded',
+    details: {
+      mode: 'auto',
+      databaseUrlConfigured: false,
+      runtimeProvider: 'devFile',
+      devFilePersistenceEnabled: true,
+      prismaSeamProvider: 'none',
+      productionReady: false,
+      reason: 'DATABASE_URL is not configured; using local dev file persistence',
     },
   });
 
@@ -353,6 +378,7 @@ async function runJobPostingPersistenceDiagnosticContract() {
     mode: 'auto',
     databaseUrlConfigured: true,
     runtimeProvider: 'memory',
+    devFilePersistenceEnabled: false,
     prismaSeamProvider: 'prisma',
     productionReady: false,
     reason: 'Prisma repository seam is available; synchronous job runtime still uses memory until async UOW cutover',
@@ -364,13 +390,14 @@ async function runJobPostingPersistenceDiagnosticContract() {
       mode: 'auto',
       databaseUrlConfigured: true,
       runtimeProvider: 'memory',
+      devFilePersistenceEnabled: false,
       prismaSeamProvider: 'prisma',
       productionReady: false,
       reason: 'Prisma repository seam is available; synchronous job runtime still uses memory until async UOW cutover',
     },
   });
 
-  assertNoForbiddenDiagnosticText([memoryItem, prismaSeamItem], [
+  assertNoForbiddenDiagnosticText([memoryItem, devFileItem, prismaSeamItem], [
     'postgresql://',
     'DATABASE_URL=',
     'routeKey',
@@ -1889,6 +1916,7 @@ async function runMaterialAccessHealthSmokeContract() {
       mode: 'auto',
       databaseUrlConfigured: false,
       runtimeProvider: 'memory',
+      devFilePersistenceEnabled: false,
       prismaSeamProvider: 'none',
       productionReady: false,
       reason: 'DATABASE_URL is not configured',
@@ -1912,6 +1940,7 @@ async function runMaterialAccessHealthSmokeContract() {
       mode: 'auto',
       databaseUrlConfigured: false,
       runtimeProvider: 'memory',
+      devFilePersistenceEnabled: false,
       prismaSeamProvider: 'none',
       productionReady: false,
       reason: 'DATABASE_URL is not configured',

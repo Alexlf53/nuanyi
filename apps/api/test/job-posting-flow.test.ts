@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { JobStatus } from '@nuanyi/shared-kernel';
 import { JobPostingDomainService } from '../src/modules/domain/jobs/job-posting.domain-service';
 import { JobPostingErrorCode } from '../src/modules/domain/jobs/job-posting.errors';
@@ -1144,6 +1147,104 @@ function runEnterprisePublishedJobVisibleToMiniappApplicationService() {
   assert.equal(detail.status, JobStatus.Published);
 }
 
+function runRepositoryFilePersistenceReloadContract() {
+  const storageFilePath = join(mkdtempSync(join(tmpdir(), 'nuanyi-job-posting-reload-')), 'jobs.json');
+  const repository = new JobPostingRepository({ storageFilePath });
+  const service = new JobPostingDomainService(repository);
+  const draft = service.saveDraft({
+    ...baseInput,
+    companyId: 'company-reload-a',
+    title: '重启后仍可见职位',
+  });
+  const pending = service.submitForAudit(draft.jobId, {
+    companyId: 'company-reload-a',
+    accountId: baseInput.accountId,
+  });
+  const approved = service.review({
+    auditTaskId: pending.auditTaskId ?? '',
+    result: 'approved',
+    reviewerId: 'admin-job-reviewer',
+  });
+  const published = service.publish(approved.jobId, {
+    companyId: 'company-reload-a',
+    accountId: baseInput.accountId,
+  });
+
+  const reloadedRepository = new JobPostingRepository({ storageFilePath });
+  assert.equal(reloadedRepository.findById(published.jobId)?.title, '重启后仍可见职位');
+  assert.equal(reloadedRepository.listByCompany('company-reload-a').some((job) => job.jobId === published.jobId), true);
+  assert.equal(reloadedRepository.listPublished().some((job) => job.jobId === published.jobId), true);
+  assert.equal(reloadedRepository.findCurrentByAuditTaskId(pending.auditTaskId ?? '')?.jobId, published.jobId);
+  assert.equal(reloadedRepository.listAuditHistoryByJobId(published.jobId).at(-1)?.operation, '企业上架职位');
+
+  const next = reloadedRepository.save({
+    ...baseInput,
+    companyId: 'company-reload-a',
+    status: JobStatus.Draft,
+    rejectReason: null,
+    publisherAccountId: baseInput.accountId,
+    createdAt: '2026-07-07T10:00:00.000Z',
+    updatedAt: '2026-07-07T10:00:00.000Z',
+    latestUpdatedAt: '2026-07-07T10:00:00.000Z',
+  });
+  assert.notEqual(next.jobId, published.jobId);
+  assert.match(next.jobId, /^job-\d+$/);
+}
+
+function runMiniappPublicJobsCanonicalRanking() {
+  const repository = new JobPostingRepository();
+  const domainService = new JobPostingDomainService(repository);
+  const miniappService = new MiniappJobPostingApplicationService(domainService);
+  const samePublishedAt = '2026-07-07T12:00:00.000Z';
+  const olderPublishedAt = '2026-07-07T11:00:00.000Z';
+
+  const older = repository.save({
+    ...baseInput,
+    title: '排序较早职位',
+    companyId: 'company-z',
+    status: JobStatus.Published,
+    rejectReason: null,
+    publisherAccountId: baseInput.accountId,
+    createdAt: olderPublishedAt,
+    updatedAt: olderPublishedAt,
+    latestUpdatedAt: olderPublishedAt,
+    publishedAt: olderPublishedAt,
+  });
+  const sameA = repository.save({
+    ...baseInput,
+    title: '排序同时间 A',
+    companyId: 'company-a',
+    status: JobStatus.Published,
+    rejectReason: null,
+    publisherAccountId: baseInput.accountId,
+    createdAt: samePublishedAt,
+    updatedAt: samePublishedAt,
+    latestUpdatedAt: samePublishedAt,
+    publishedAt: samePublishedAt,
+  });
+  const sameB = repository.save({
+    ...baseInput,
+    title: '排序同时间 B',
+    companyId: 'company-b',
+    status: JobStatus.Published,
+    rejectReason: null,
+    publisherAccountId: baseInput.accountId,
+    createdAt: samePublishedAt,
+    updatedAt: samePublishedAt,
+    latestUpdatedAt: samePublishedAt,
+    publishedAt: samePublishedAt,
+  });
+
+  assert.deepEqual(
+    repository.listPublished().slice(0, 3).map((job) => job.jobId),
+    [sameB.jobId, sameA.jobId, older.jobId],
+  );
+  assert.deepEqual(
+    miniappService.list({ page: '1', pageSize: '3', city: baseInput.city }).items.map((job) => job.jobId),
+    [sameB.jobId, sameA.jobId, older.jobId],
+  );
+}
+
 function runRepositoryPortRegression() {
   const repository = new SpyJobPostingRepository();
   const service = new JobPostingDomainService(repository);
@@ -1353,18 +1454,31 @@ async function runPrismaRepositorySeamContract() {
 
 function runJobPostingPersistenceDecisionContract() {
   const memoryDecision = createJobPostingPersistenceDecision(undefined, {
-    NUNYI_API_PERSISTENCE_MODE: 'auto',
+    NUNYI_API_PERSISTENCE_MODE: 'memory',
   });
   assert.equal(memoryDecision.runtimeRepository instanceof JobPostingRepository, true);
   assert.equal(memoryDecision.prismaRepository, null);
   assert.deepEqual(memoryDecision.diagnostic, {
-    mode: 'auto',
+    mode: 'memory',
     databaseUrlConfigured: false,
     runtimeProvider: 'memory',
+    devFilePersistenceEnabled: false,
     prismaSeamProvider: 'none',
     productionReady: false,
-    reason: 'DATABASE_URL is not configured',
+    reason: 'persistence mode forces memory',
   });
+
+  const devFileDecision = createJobPostingPersistenceDecision(undefined, {
+    NUNYI_API_PERSISTENCE_MODE: 'auto',
+  });
+  assert.equal(devFileDecision.prismaRepository, null);
+  assert.equal(devFileDecision.diagnostic.runtimeProvider, 'devFile');
+  assert.equal(devFileDecision.diagnostic.devFilePersistenceEnabled, true);
+  assert.equal(devFileDecision.diagnostic.productionReady, false);
+  assert.equal(
+    devFileDecision.diagnostic.reason,
+    'DATABASE_URL is not configured; using local dev file persistence',
+  );
 
   const prismaDecision = createJobPostingPersistenceDecision(createPrismaDouble(), {
     NUNYI_API_PERSISTENCE_MODE: 'auto',
@@ -1373,12 +1487,13 @@ function runJobPostingPersistenceDecisionContract() {
   assert.equal(prismaDecision.runtimeRepository instanceof JobPostingRepository, true);
   assert.equal(prismaDecision.prismaRepository instanceof JobPostingPrismaRepository, true);
   assert.equal(prismaDecision.diagnostic.databaseUrlConfigured, true);
-  assert.equal(prismaDecision.diagnostic.runtimeProvider, 'memory');
+  assert.equal(prismaDecision.diagnostic.runtimeProvider, 'devFile');
+  assert.equal(prismaDecision.diagnostic.devFilePersistenceEnabled, true);
   assert.equal(prismaDecision.diagnostic.prismaSeamProvider, 'prisma');
   assert.equal(prismaDecision.diagnostic.productionReady, false);
   assert.equal(
     prismaDecision.diagnostic.reason,
-    'Prisma repository seam is available; synchronous job runtime still uses memory until async UOW cutover',
+    'Prisma repository seam is available; synchronous job runtime still uses local dev file persistence until async UOW cutover',
   );
   assert.equal(JSON.stringify(prismaDecision.diagnostic).includes('routeKey'), false);
   assert.equal(String(JOB_POSTING_PRISMA_REPOSITORY).includes('permission'), false);
@@ -1400,6 +1515,8 @@ void (async () => {
   runDeleteRules();
   runMiniappPublicJobs();
   runEnterprisePublishedJobVisibleToMiniappApplicationService();
+  runRepositoryFilePersistenceReloadContract();
+  runMiniappPublicJobsCanonicalRanking();
   runRepositoryPortRegression();
   runPrismaMapperRegression();
   runPrismaSalaryMonthsMapperRegression();

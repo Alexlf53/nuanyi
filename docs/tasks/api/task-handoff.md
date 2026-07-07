@@ -13,9 +13,83 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | API job Prisma persistence diagnostic health |
-| 当前任务 | API-JOB-PRISMA-PERSISTENCE-DIAGNOSTIC-HEALTH-01 |
-| 任务状态 | 已完成职位持久化 health diagnostic 验收前置自检；同步职位 runtime 仍默认 in-memory，用户确认与生产 DB/事务/审计仍待后续 |
+| 当前主线 | API job persistence miniapp ranking |
+| 当前任务 | API-JOB-PERSISTENCE-MINIAPP-RANKING-01 |
+| 任务状态 | 已完成职位 dev/file 持久化与小程序公开职位排序契约的验收前置自检；用户确认与生产 DB/事务/审计仍待后续 |
+
+## 本轮交接：job persistence miniapp ranking 01（2026-07-07）
+
+### 公共底座判断
+
+本包命中职位闭环持久化、职位状态历史和小程序公开列表排序契约。未新增职位状态、权限码、DTO、审计字段或 Prisma schema/migration；沿用公共底座既有职位状态口径：`approved/published` 对小程序公开可见，公开 DTO 仍统一投影 `status=published`。本包只把本地 dev runtime 从纯内存推进到 gitignored `tmp/` 文件持久化，并锁住 API canonical public list order；不声明生产持久化、用户验收或完整职位闭环完成。
+
+### 完成情况
+
+- `apps/api/src/modules/domain/jobs/job-posting.repository.ts`
+  - `JobPostingRepository` 新增可选 `storageFilePath`，支持 JSON snapshot 读写。
+  - 持久化覆盖 `jobs`、audit task 双向映射、audit history、`job/group/audit` sequence，避免 API 重启后企业新建/上架职位丢失和 ID 冲突。
+  - 缺文件时保持空 store；坏文件不抛 500，回退空 store。
+  - `listPublished()` 排序改为 API canonical order：`publishedAt` 倒序，若相同则 `companyId` 倒序。
+- `apps/api/src/modules/domain/jobs/job-posting.persistence.ts` / `jobs.module.ts`
+  - `JOB_POSTING_REPOSITORY` runtime provider 通过 persistence decision 创建。
+  - 无 `DATABASE_URL` 的默认本地 dev runtime 改为 `devFile`，默认文件路径在 gitignored `tmp/api-job-posting-store.json`；可用 `NUNYI_API_JOB_POSTING_STORE_FILE` 覆盖，或 `NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER=memory` 强制纯内存。
+  - Prisma seam 仍只是可替换证据；`productionReady=false` 不变，不接真实 DB migration/事务化 UOW。
+- `apps/api/src/app.diagnostics.ts`
+  - `jobPosting.persistence` details 增加 `devFilePersistenceEnabled`，不输出文件路径、DB URL、权限码、route key、session raw 或 backend 细节。
+  - 无 DB 默认预期：`runtimeProvider=devFile`、`devFilePersistenceEnabled=true`、`prismaSeamProvider=none`、`productionReady=false`。
+- `apps/api/test/job-posting-flow.test.ts`
+  - 新增 repository reload contract：保存草稿 -> 提审 -> 审核通过 -> 发布 -> 追加历史 -> 同一路径 new repository 后 company list/public list/audit mapping/history 均可读，后续 save 不复用旧 ID。
+  - 新增小程序公开列表排序 contract：同 `publishedAt` 时按 `companyId` 倒序；应用服务 list 继承 repository canonical order。
+- `apps/api/test/foundation-diagnostics-contract.test.ts`
+  - 锁住 `devFile` diagnostic 与显式 memory fallback，仍不把本地文件持久化或 Prisma seam 标成生产完成。
+
+### 给用户验收用的 API 检查清单
+
+这只是验收前置自检与可复现 smoke，最终结果仍待用户亲自确认。
+
+1. 合入主仓后重启 API 3001：
+   - `PORT=3001 pnpm --filter @nuanyi/api start:dev`
+2. 检查 health：
+   - `curl -s http://127.0.0.1:3001/api/v1/health`
+   - 预期：HTTP 200，`ok=true`。
+3. 检查职位持久化 diagnostic：
+   - `node -e "fetch('http://127.0.0.1:3001/api/v1/health').then(async r=>{const j=await r.json(); console.log(JSON.stringify(j.diagnostics.find(x=>x.key==='jobPosting.persistence'), null, 2));})"`
+   - 无 `DATABASE_URL` 预期：`status=degraded`、`details.runtimeProvider='devFile'`、`details.devFilePersistenceEnabled=true`、`details.prismaSeamProvider='none'`、`details.productionReady=false`。
+4. 可复现职位重启检查：
+   - 企业端/API 创建并上架一个唯一标题职位。
+   - 重启 API 3001。
+   - 请求 `GET /api/v1/miniapp/jobs?keyword=<唯一标题>`，预期列表仍有该职位。
+   - 请求 `GET /api/v1/miniapp/jobs/<jobId>`，预期 detail 可读且 `status=published`。
+5. 失败时先看：
+   - `/api/v1/health` 是否 200。
+   - `jobPosting.persistence` 是否存在且 `runtimeProvider=devFile`。
+   - API 是否重启到本 commit。
+   - 若设置了 `NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER=memory`，职位重启后丢失是预期 dev fallback，不是本包默认路径。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+已执行临时 health smoke 并停止临时服务：
+
+- 临时启动：`PORT=4316 pnpm --filter @nuanyi/api start:dev`
+- 请求：`http://127.0.0.1:4316/api/v1/health`
+- 结果：HTTP 200，`ok=true`，`jobPosting.persistence` 为 `status=degraded`，details 为 `mode=auto`、`databaseUrlConfigured=false`、`runtimeProvider=devFile`、`devFilePersistenceEnabled=true`、`prismaSeamProvider=none`、`productionReady=false`、`reason='DATABASE_URL is not configured; using local dev file persistence'`。
+
+### 风险与服务状态
+
+- 风险：这是 MVP/dev 轻量文件持久化，不是生产 DB 完成；真实 Postgres migration replay、职位写事务 UOW、生产 audit-log、真实 session/RBAC/data scope 仍未完成。
+- 风险：文件 snapshot 是单进程本地开发路径，不适合多实例并发或生产部署；生产仍应切到 Prisma/Postgres 事务化 repository。
+- 服务状态：本包改 API runtime provider 与 health diagnostics；合入主仓后需要重启 API 3001，再按上方检查清单做验收前置自检。
+- git：分支 `fix/api-job-persistence-miniapp-ranking-20260707`，验证通过后 commit、clean、不 push。
 
 ## 本轮交接：job Prisma persistence diagnostic health 01（2026-07-07）
 
