@@ -9,13 +9,74 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-JOB-DETAIL-FIELD-SAFE-COPY-01`，在已合入列表加载更多重试的主线 `a0f0cf0 docs(lead): record enterprise and mp merge status` 上补职位详情字段安全展示，并保留搜索/筛选 readiness polish。
+- 最新任务：`MP-JOB-LIST-REFRESH-FEEDBACK-SMOKE-02`，在已合入列表加载更多重试的主线 `a0f0cf0 docs(lead): record enterprise and mp merge status` 上补职位列表刷新反馈 source guard。
 - 当前主仓：本地 `main` 已到 `a0f0cf0 docs(lead): record enterprise and mp merge status`，包含 `6c4eceb merge: mp job list loadmore retry ux`。
-- 当前分支：`feat/mp-job-detail-field-safe-copy-20260707`。
-- 最近任务 1：`MP-JOB-FILTER-READINESS-POLISH-01`，城市/筛选/quick filter 点击后提示稍后开放且当前职位列表不会改变。
-- 最近任务 2：`MP-JOB-HOME-SEARCH-READINESS-POLISH-01`，职位首页搜索栏显示占位 `搜索职位、公司或关键词` 和右侧 `稍后开放`，点击只提示 `搜索职位功能稍后开放`，不做假搜索。
-- 当前状态：本轮从 `main@a0f0cf0` 新建分支，只补职位详情字段安全展示和 verify guard；`companyDescription:null` 继续显示 `企业说明待同步`，缺招聘人数显示 `招聘人数待同步`，缺详细地址显示 `详细地址待同步`，缺距离显示 `距离待同步`，不再把缺失人数伪成 `1 人` 或把城市/区当详细地址。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不恢复职位页求职期望 tab，不新增本地职位 mock。
+- 当前分支：`test/mp-job-list-refresh-feedback-smoke-20260707`。
+- 最近任务 1：`MP-JOB-DETAIL-FIELD-SAFE-COPY-01`，职位详情字段缺失时继续走 mapper/view model 安全占位，不显示 raw null/undefined，也不编造具体数据。
+- 最近任务 2：`MP-JOB-FILTER-READINESS-POLISH-01`，城市/筛选/quick filter 点击后提示稍后开放且当前职位列表不会改变。
+- 当前状态：本轮从 `main@a0f0cf0` 新建分支，只补 verify/source guard，不改运行时代码；锁住下拉刷新成功才显示 `职位已更新`，刷新失败进入 safe error/retry 且不替换 `homeData`，回 tab 静默刷新不显示成功槽，顶部反馈槽高度和文案不回退。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不恢复职位页求职期望 tab。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序职位列表刷新反馈 smoke
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在独立分支 `test/mp-job-list-refresh-feedback-smoke-20260707` 完成 `MP-JOB-LIST-REFRESH-FEEDBACK-SMOKE-02`：
+
+1. 锁住下拉刷新成功后显示 `职位已更新`，并短暂收回。
+2. 锁住刷新失败不清空旧列表，不 fallback mock。
+3. 锁住回 tab 静默刷新不显示成功反馈槽。
+4. 锁住顶部刷新反馈槽高度和文案不回退。
+
+### 2. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-job-api-source.ts`
+   - 新增 guard：`refreshJobs()` 成功分支才替换 `homeData`；catch 只收起反馈槽并 `setRuntimeState('error')`。
+   - 新增 guard：`showUpdatedRefreshFeedback()` 只在 pull-down 成功后调用，`show` 静默刷新不触发成功提示。
+2. `apps/mp/scripts/verify-miniapp-request-boundary.ts`
+   - 新增 guard：发布职位列表刷新失败时收起反馈槽并保留安全 error/retry，不清空旧卡片。
+3. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+   - 新增 guard：职位页仍包含 `职位已更新` 和 `92rpx` 顶部反馈槽。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+```
+
+结果：
+
+1. 定向 `job-api-source` / `request-boundary` / `job-api-mapper` / `accessibility-empty-state-source`：通过。
+2. 全量 `verify-miniapp-*`：通过。
+3. 真实 API preview smoke 同时通过，测试职位标题 `小程序预览联调职位 1783418563016`、职位 ID `job-22`、本机预览 API base `http://127.0.0.1:3001`。
+4. `pnpm --filter @nuanyi/mp typecheck`：通过。
+5. `pnpm --filter @nuanyi/mp lint`：通过。
+6. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍是既有非阻断。
+7. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-07 18:02:54 CST`。
+
+### 4. 风险与下一步
+
+1. 本轮只补 source guard，不改运行时代码；若后续刷新交互改动，应继续保持失败不清空旧列表、回 tab 静默刷新不展示成功槽。
+2. `127.0.0.1:3001` 只适用于本机预览；真机仍需 LAN `VITE_MP_API_BASE_URL`。
+3. Sass legacy JS API warning 仍是既有非阻断。
 
 ## 小程序职位详情字段安全展示
 
@@ -31,58 +92,25 @@
 
 ### 2. 实际改动
 
-1. `apps/mp/src/adapters/miniapp-job-mapper.ts`
-   - 新增 `formatHeadcount()`，缺失或非正数时显示 `招聘人数待同步`。
-   - 详细地址只取 `workAddress/address`，缺失显示 `详细地址待同步`，不再用城市/区兜成地址。
-   - 继续保留 `企业说明待同步`、`距离待同步`、`发布时间待同步`、薪资 `面议` 等安全占位。
-2. `apps/mp/src/types/models.ts`
-   - `JobSummary` 增加 `headcountText`，让页面消费安全展示文案。
-3. `apps/mp/src/pages/jobs/detail.vue`
-   - 招聘人数改渲染 `jobDetail.headcountText`。
-   - 地址距离改为 `workAddress · distanceCopy`，距离缺失时显示 `距离待同步`，不拼成 `距离约 距离待同步`。
-4. `apps/mp/src/adapters/application-adapter.ts`
-   - 投递前置 fallback job summary 同步 `headcountText`。
-5. verify
-   - `verify-miniapp-job-api-mapper.ts` 锁住缺失人数、详细地址、距离等安全占位。
-   - `verify-miniapp-job-api-source.ts` 锁住详情页消费 `headcountText` 与 `distanceCopy`。
+1. `apps/mp/src/adapters/miniapp-job-mapper.ts` 新增 `formatHeadcount()`，详细地址只取 `workAddress/address`，并保留企业说明、距离、发布时间、薪资等安全占位。
+2. `apps/mp/src/types/models.ts` 为 `JobSummary` 增加 `headcountText`。
+3. `apps/mp/src/pages/jobs/detail.vue` 渲染 `jobDetail.headcountText`，地址距离改为 `workAddress · distanceCopy`。
+4. `apps/mp/src/adapters/application-adapter.ts` 同步投递前置 fallback job summary 的 `headcountText`。
+5. `verify-miniapp-job-api-mapper.ts` 和 `verify-miniapp-job-api-source.ts` 锁住安全占位与页面消费字段。
 
 ### 3. 验证结果
-
-已执行：
-
-```bash
-node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
-node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
-node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
-pnpm --filter @nuanyi/mp typecheck
-for script in apps/mp/scripts/verify-miniapp-*.ts; do
-  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
-    node "$script"
-  else
-    node --experimental-strip-types "$script"
-  fi
-done
-pnpm --filter @nuanyi/mp lint
-pnpm --filter @nuanyi/mp build
-pnpm --filter @nuanyi/mp build:mp-weixin
-```
-
-结果：
 
 1. 定向 `job-api-source` / `request-boundary` / `job-api-mapper`：通过。
 2. `pnpm --filter @nuanyi/mp typecheck`：通过。
 3. 全量 `verify-miniapp-*`：通过。
-4. 真实 API preview smoke 同时通过，测试职位标题 `小程序预览联调职位 1783418385619`、职位 ID `job-21`、本机预览 API base `http://127.0.0.1:3001`。
-5. `pnpm --filter @nuanyi/mp lint`：通过。
-6. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍是既有非阻断。
-7. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-07 17:59:55 CST`。
+4. 真实 API preview smoke 同时通过，测试职位标题 `小程序预览联调职位 1783418385619`、职位 ID `job-21`。
+5. `pnpm --filter @nuanyi/mp lint/build/build:mp-weixin`：通过；预览目录时间 `2026-07-07 17:59:55 CST`。
 
 ### 4. 风险与下一步
 
 1. `salaryMonths` 仍未由 API 提供稳定字段，详情页继续显示 `薪资月数：以企业发布信息为准`。
 2. `workTime/benefits/companyDescription/publishedAt` 继续由 mapper/view model 提供安全占位，未接新增 API 字段契约。
-3. `127.0.0.1:3001` 只适用于本机预览；真机仍需 LAN `VITE_MP_API_BASE_URL`。
-4. Sass legacy JS API warning 仍是既有非阻断。
+3. 真机仍需 LAN `VITE_MP_API_BASE_URL`。
 
 ## 小程序职位首页筛选 readiness polish
 
@@ -90,60 +118,25 @@ pnpm --filter @nuanyi/mp build:mp-weixin
 
 ### 1. 本轮目标
 
-在独立分支 `feat/mp-job-filter-readiness-polish-20260707` 完成 `MP-JOB-FILTER-READINESS-POLISH-01`：
-
-1. 城市、筛选、quick filter 点击后都给出明确 readiness 提示。
-2. 文案明确 `当前职位列表不会改变`，避免演示时误认为筛选已生效。
-3. 不改 API、不改职位列表 query、不恢复求职期望 tab。
+在独立分支 `feat/mp-job-filter-readiness-polish-20260707` 完成 `MP-JOB-FILTER-READINESS-POLISH-01`：城市、筛选、quick filter 点击后都给出明确 readiness 提示，并说明当前职位列表不会改变。
 
 ### 2. 实际改动
 
-1. `apps/mp/src/pages/jobs/job-view.ts`
-   - `getQuickFilterToast()` 改为 `${filter}筛选稍后开放，当前职位列表不会改变`。
-2. `apps/mp/src/components/jobs/JobHomeFilters.vue`
-   - 城市按钮 toast 改为 `城市切换稍后开放，当前职位列表不会改变`。
-   - 筛选按钮 toast 改为 `筛选稍后开放，当前职位列表不会改变`。
-3. verify
-   - `verify-miniapp-job-api-source.ts` 锁住 quick filter readiness 文案，并继续锁住搜索栏 `稍后开放` readiness 文案。
-   - `verify-miniapp-accessibility-empty-state-source.ts` 锁住城市/筛选 readiness 文案，避免写成已生效过滤，并保留搜索栏 aria label 和 `稍后开放` guard。
+1. `apps/mp/src/pages/jobs/job-view.ts` 的 `getQuickFilterToast()` 改为 `${filter}筛选稍后开放，当前职位列表不会改变`。
+2. `apps/mp/src/components/jobs/JobHomeFilters.vue` 的城市/筛选按钮 toast 改为不会改变列表的 readiness 文案。
+3. `verify-miniapp-job-api-source.ts` 与 `verify-miniapp-accessibility-empty-state-source.ts` 锁住该口径，并保留搜索栏 readiness guard。
 
 ### 3. 验证结果
 
-已执行：
-
-```bash
-node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
-node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
-node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
-node --experimental-strip-types apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts
-for script in apps/mp/scripts/verify-miniapp-*.ts; do
-  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
-    node "$script"
-  else
-    node --experimental-strip-types "$script"
-  fi
-done
-pnpm --filter @nuanyi/mp typecheck
-pnpm --filter @nuanyi/mp lint
-pnpm --filter @nuanyi/mp build
-pnpm --filter @nuanyi/mp build:mp-weixin
-```
-
-结果：
-
 1. 定向 `job-api-source` / `request-boundary` / `job-api-mapper` / `accessibility-empty-state-source`：通过。
 2. 全量 `verify-miniapp-*`：通过。
-3. 真实 API preview smoke 同时通过，测试职位标题 `小程序预览联调职位 1783418118417`、职位 ID `job-20`、本机预览 API base `http://127.0.0.1:3001`。
-4. `pnpm --filter @nuanyi/mp typecheck`：通过。
-5. `pnpm --filter @nuanyi/mp lint`：通过。
-6. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍是既有非阻断。
-7. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-07 17:55:30 CST`。
+3. 真实 API preview smoke 同时通过，测试职位标题 `小程序预览联调职位 1783418118417`、职位 ID `job-20`。
+4. `pnpm --filter @nuanyi/mp typecheck/lint/build/build:mp-weixin`：通过；预览目录时间 `2026-07-07 17:55:30 CST`。
 
 ### 4. 风险与下一步
 
-1. 本轮不接真实城市/筛选 API，不改变职位列表 query；后续真实筛选应进入 adapter/query seam，避免页面直连 API。
-2. `127.0.0.1:3001` 只适用于本机预览；真机仍需 LAN `VITE_MP_API_BASE_URL`。
-3. Sass legacy JS API warning 仍是既有非阻断。
+1. 本轮不接真实城市/筛选 API，不改变职位列表 query；后续真实筛选应进入 adapter/query seam。
+2. 真机仍需 LAN `VITE_MP_API_BASE_URL`。
 
 ## 小程序职位首页搜索栏 readiness polish
 
@@ -151,59 +144,24 @@ pnpm --filter @nuanyi/mp build:mp-weixin
 
 ### 1. 本轮目标
 
-在独立分支 `feat/mp-job-home-search-readiness-polish-20260707` 完成 `MP-JOB-HOME-SEARCH-READINESS-POLISH-01`：
-
-1. 搜索栏继续位于 `全部/附近/最新` quick filter 下方。
-2. 搜索栏看起来像可点击搜索入口，但明确表达当前是 readiness，不做假搜索。
-3. 点击搜索栏只给出安全中文提示，不改 API、不请求列表、不更改筛选结果。
+在独立分支 `feat/mp-job-home-search-readiness-polish-20260707` 完成 `MP-JOB-HOME-SEARCH-READINESS-POLISH-01`：搜索栏继续位于 quick filter 下方，显示 readiness，不做假搜索。
 
 ### 2. 实际改动
 
-1. `apps/mp/src/components/jobs/JobHomeFilters.vue`
-   - 搜索栏右侧新增 `稍后开放` readiness 文案。
-   - 搜索栏点击 toast 改为 `搜索职位功能稍后开放`。
-   - 保持原 placeholder `搜索职位、公司或关键词`、搜索图标和位置不变。
-2. verify
-   - `verify-miniapp-job-api-source.ts` 锁住搜索栏在 quick filter 下方、可见 readiness 文案和不伪造搜索。
-   - `verify-miniapp-accessibility-empty-state-source.ts` 锁住搜索栏 aria label、toast 文案与 `稍后开放` 可见文案。
+1. `apps/mp/src/components/jobs/JobHomeFilters.vue` 搜索栏右侧新增 `稍后开放`，点击 toast 改为 `搜索职位功能稍后开放`。
+2. `verify-miniapp-job-api-source.ts` 和 `verify-miniapp-accessibility-empty-state-source.ts` 锁住搜索栏位置、文案和不伪造搜索。
 
 ### 3. 验证结果
 
-已执行：
-
-```bash
-node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
-node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
-node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
-node --experimental-strip-types apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts
-for script in apps/mp/scripts/verify-miniapp-*.ts; do
-  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
-    node "$script"
-  else
-    node --experimental-strip-types "$script"
-  fi
-done
-pnpm --filter @nuanyi/mp typecheck
-pnpm --filter @nuanyi/mp lint
-pnpm --filter @nuanyi/mp build
-pnpm --filter @nuanyi/mp build:mp-weixin
-```
-
-结果：
-
 1. 定向 `job-api-source` / `request-boundary` / `job-api-mapper` / `accessibility-empty-state-source`：通过。
 2. 全量 `verify-miniapp-*`：通过。
-3. 真实 API preview smoke 同时通过，测试职位标题 `小程序预览联调职位 1783417963317`、职位 ID `job-19`、本机预览 API base `http://127.0.0.1:3001`。
-4. `pnpm --filter @nuanyi/mp typecheck`：通过。
-5. `pnpm --filter @nuanyi/mp lint`：通过。
-6. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍是既有非阻断。
-7. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-07 17:52:55 CST`。
+3. 真实 API preview smoke 同时通过，测试职位标题 `小程序预览联调职位 1783417963317`、职位 ID `job-19`。
+4. `pnpm --filter @nuanyi/mp typecheck/lint/build/build:mp-weixin`：通过；预览目录时间 `2026-07-07 17:52:55 CST`。
 
 ### 4. 风险与下一步
 
-1. 本轮不接真实搜索 API，也不改变职位列表 query；后续真实搜索应进入 adapter/query seam，避免页面直连 API。
-2. `127.0.0.1:3001` 只适用于本机预览；真机仍需 LAN `VITE_MP_API_BASE_URL`。
-3. Sass legacy JS API warning 仍是既有非阻断。
+1. 本轮不接真实搜索 API，也不改变职位列表 query；后续真实搜索应进入 adapter/query seam。
+2. 真机仍需 LAN `VITE_MP_API_BASE_URL`。
 
 ## 小程序职位列表加载更多失败重试
 
