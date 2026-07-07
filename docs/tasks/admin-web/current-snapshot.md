@@ -11,14 +11,14 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | job audit rbac action viewmodel guard |
-| 当前任务 | `ADMIN-JOB-AUDIT-RBAC-ACTION-VIEWMODEL-02` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单仍按既有 runtime 接线运行；本轮继续不改职位审核 runtime，只补 `/audit/job-postings` 动作按钮、失败提示、刷新行为的 source/typecheck guard，锁住页面继续消费 adapter/model 安全字段 |
-| readiness/guard | 职位审核页面继续只消费 adapter/model 输出的安全字段与安全中文错误；本轮把通过/驳回、日志加载、失败提示与刷新行为进一步锁到 `canApproveJob/canRejectJob`、`getReviewErrorMessage/getListErrorMessage/getLogErrorMessage` 与 `jobAuditApi` adapter 结果，不允许页面 TSX 直读 raw diagnostics/RBAC/statusCode/permissionCode/policySource/session raw，也不在 TSX 里用 raw 审核/上架状态字符串推断审核成功或上架成功 |
+| 当前主线 | disability audit session header regression fix |
+| 当前任务 | `FIX-ADMIN-DISABILITY-AUDIT-SESSION-HEADER-REGRESSION-20260707` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单仍按既有 runtime 接线运行；本轮在当前运行分支最小修复残疾证审核 read client，list/detail/logs/statusHistory 通过 shared `requestAdminJson` 自动带 `x-admin-session-account-id` |
+| readiness/guard | 残疾证审核页面继续只消费 adapter/model 输出的安全字段与安全中文错误；本轮补 `includeAdminSessionHeader: true` 与 admin API client source guard，锁住 disability audit read client 不能再丢 admin session header；这只是会话头回归修复，不代表 RBAC production ready |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
 | 后续债务 | 职位审核动作结果还未统一收口成 `actionExecuted/safeMessage/disabledReason/refreshNeeded` view model；正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座 |
 
-当前验证：`pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build` 与 `git diff --check` 已通过。单文件 guard 直跑 `node --experimental-strip-types apps/admin-web/src/features/platform-pages/audit/job-audit-safe-consumption.typecheck.ts` 仍受仓库当前 ESM 相对导入解析限制，返回 `ERR_MODULE_NOT_FOUND`，因此继续以三件套和 diff check 作为主验证证据。本次切片只改 source/typecheck guard 与平台端 handoff/current-snapshot，不改 `/audit/job-postings` 运行时代码，因此按 handoff 协议无需重启或重新探活；既有平台服务地址仍为 `http://127.0.0.1:3003`，上一轮 `/audit/job-postings` 探活 HTTP 200 仍作为运行态基线。当前交付口径是“平台端安全消费 guard 收紧 / 待老梁 CR/合入”，不是“RBAC production ready”或“职位审核生产闭环完成”。
+当前验证：`node apps/admin-web/scripts/verify-disability-certification-audit-read-smoke.mjs` 已通过，带 `x-admin-session-account-id: platform-auditor-demo` 返回 `200` 且命中 `disability-certification-audit-1`，不带 header 返回 `401 AUTH_ADMIN_SESSION_REQUIRED`；`pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build` 与 `git diff --check` 已通过。已重启当前 worktree admin-web 到 `http://127.0.0.1:3003`，PID `31167`，`/audit/disability-certifications` HTTP 200；带 header 的直接 API smoke 不再返回 `AUTH_ADMIN_SESSION_REQUIRED`。当前交付口径是“会话头回归修复 / 待老梁 CR/合入”，不是“RBAC production ready”或“残疾证审核生产闭环完成”。
 
 ## 2. 硬规则
 

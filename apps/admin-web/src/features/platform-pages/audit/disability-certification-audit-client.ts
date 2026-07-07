@@ -36,6 +36,7 @@ export class DisabilityCertificationAuditApiError extends Error {
 export async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   return requestAdminJson<T>(path, {
     init,
+    includeAdminSessionHeader: true,
     createError: (message, status) => new DisabilityCertificationAuditApiError(message, status),
   });
 }

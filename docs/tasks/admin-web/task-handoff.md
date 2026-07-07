@@ -13,10 +13,56 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | job audit rbac action viewmodel guard |
-| 当前任务 | ADMIN-JOB-AUDIT-RBAC-ACTION-VIEWMODEL-02 |
-| 任务状态 | ADMIN-JOB-AUDIT-RBAC-ACTION-VIEWMODEL-02 已完成：`/audit/job-postings` 动作按钮、失败提示、刷新行为的安全消费 guard 已收紧；本轮只改 source/typecheck guard 与文档，`typecheck/lint/build/diff check` 已通过，无需重启或重新探活，待老梁 CR/合入 |
-| 当前风险 | 本轮只收紧平台端职位审核动作/RBAC 安全消费 guard 与文档，不改 API/企业端/小程序，不引端内权限系统，也不代表 RBAC production ready 或职位审核生产闭环完成 |
+| 当前主线 | disability audit session header regression fix |
+| 当前任务 | FIX-ADMIN-DISABILITY-AUDIT-SESSION-HEADER-REGRESSION-20260707 |
+| 任务状态 | FIX-ADMIN-DISABILITY-AUDIT-SESSION-HEADER-REGRESSION-20260707 已完成：残疾证审核 read client 已恢复通过 shared `requestAdminJson` 自动带 admin session header；read smoke、typecheck/lint/build、diff check 与 3003 页面探活已通过，待老梁 CR/合入 |
+| 当前风险 | 本轮只修平台端残疾证审核会话头回归、source guard、read smoke 与文档，不改 API/企业端/小程序，不代表 RBAC production ready 或残疾证审核生产闭环完成 |
+
+## FIX-ADMIN-DISABILITY-AUDIT-SESSION-HEADER-REGRESSION-20260707
+
+任务：高优先级插单修复平台端 `http://127.0.0.1:3003/audit/disability-certifications` 仍 toast “残疾证审核加载失败”的回归。用户复现的 Network 错误为 `success:false`、`error.code=AUTH_ADMIN_SESSION_REQUIRED`、`message=平台登录状态必填`。
+
+根因：
+
+1. 当前运行分支 `refactor/admin-job-audit-rbac-action-viewmodel-20260707` 中，`disability-certification-audit-client.ts` 的 `requestJson()` 调用 shared `requestAdminJson()` 时没有传 `includeAdminSessionHeader: true`。
+2. API 3001 对照结果明确：同一路径不带 `x-admin-session-account-id` 返回 `401 AUTH_ADMIN_SESSION_REQUIRED`；带 `x-admin-session-account-id: platform-auditor-demo` 返回 `200` 且有 `disability-certification-audit-1`。
+3. 因此这次是平台端 read client 丢失 admin session header 的回归，不是 API 路径、DTO mapper 或页面错误文案问题。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-client.ts`
+   - 在 shared `requestAdminJson` 调用处补 `includeAdminSessionHeader: true`。
+   - 覆盖 list/detail/logs/statusHistory 等 read 请求；review 写请求仍沿用 `buildReviewRequestInit()` 显式 header。
+2. `apps/admin-web/src/features/platform-pages/shared/admin-api-client.typecheck.ts`
+   - 增加 guard，要求 disability audit client 保留 `includeAdminSessionHeader: true`。
+3. `apps/admin-web/scripts/verify-disability-certification-audit-read-smoke.mjs`
+   - 新增 read smoke：带 header 必须 `200` 并命中真实任务；不带 header 必须 `401 AUTH_ADMIN_SESSION_REQUIRED`，作为回归定位和修复证据。
+4. `docs/tasks/admin-web/current-snapshot.md`、`docs/tasks/admin-web/task-handoff.md`
+   - 记录本轮会话头回归修复、验证、服务重启和风险口径。
+
+验证结果：
+
+1. `node apps/admin-web/scripts/verify-disability-certification-audit-read-smoke.mjs`：通过。
+   - with header: `200`，`totalItems=1`，`firstAuditTaskId=disability-certification-audit-1`
+   - without header: `401 AUTH_ADMIN_SESSION_REQUIRED`
+2. `pnpm --filter @nuanyi/admin-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/admin-web lint`：通过。
+4. `pnpm --filter @nuanyi/admin-web build`：通过。
+5. `git diff --check`：通过。
+6. 直接 API smoke：带 `x-admin-session-account-id: platform-auditor-demo` 请求 `/api/v1/admin/disability-certification-audit-tasks?status=platform_pending&page=1&pageSize=20` 返回 `success:true`，包含 `disability-certification-audit-1`，不再是 `AUTH_ADMIN_SESSION_REQUIRED`。
+
+服务状态：
+
+1. 已停止旧 3003 dev server PID `62523`。
+2. 已从当前 worktree 重启 admin-web：`http://127.0.0.1:3003`，当前 PID `31167`。
+3. `curl -I --max-time 10 http://127.0.0.1:3003/audit/disability-certifications` 返回 HTTP 200。
+4. 依赖 API 仍为 `http://127.0.0.1:3001`；本轮未改 API。
+
+风险/后续：
+
+1. 本轮只修 admin session header 注入回归，不改真实 session/RBAC/permission backend/data scope。
+2. 若后续把 dev header 替换为真实 session source，应继续在 shared admin client 或 session seam 统一处理，不能回到页面 TSX 手写 header。
+3. 这不代表残疾证审核生产闭环或 RBAC production ready。
 
 ## ADMIN-JOB-AUDIT-RBAC-ACTION-VIEWMODEL-02
 
