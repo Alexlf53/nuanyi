@@ -17,6 +17,18 @@ import {
   isVisiblePrismaJobRow,
   mapPrismaJobRowToJobPostingRecord,
 } from '../src/modules/domain/jobs/job-posting.prisma-mapper';
+import {
+  createJobPostingPersistenceDecision,
+  createJobPostingPrismaRepositoryProviderForMode,
+} from '../src/modules/domain/jobs/job-posting.persistence';
+import {
+  JOB_POSTING_PRISMA_REPOSITORY,
+  JobPostingPrismaClient,
+  JobPostingPrismaRepository,
+  PrismaJobAuditHistoryRowLike,
+  PrismaJobAuditTaskRowLike,
+  PrismaJobRowLike,
+} from '../src/modules/domain/jobs/job-posting.prisma-repository';
 
 const baseInput: SubmitJobPostingInput = {
   companyId: 'company-job-flow',
@@ -114,6 +126,146 @@ class SpyJobPostingRepository implements JobPostingRepositoryPort {
     this.calls.push('delete');
     this.inner.delete(jobId);
   }
+}
+
+function createPrismaJobRow(overrides: Partial<PrismaJobRowLike> = {}): PrismaJobRowLike {
+  const now = new Date('2026-07-01T10:00:00.000Z');
+
+  return {
+    id: 'job-prisma-seam',
+    jobGroupId: 'job-group-prisma-seam',
+    companyId: baseInput.companyId,
+    companyName: baseInput.companyName,
+    publisherAccountId: baseInput.accountId,
+    title: baseInput.title,
+    salaryMode: 'range',
+    salaryMin: 5000,
+    salaryMax: 8000,
+    salaryMonths: 13,
+    headcount: baseInput.headcount,
+    experienceRequirement: baseInput.experienceRequirement,
+    educationRequirement: baseInput.educationRequirement,
+    tags: baseInput.tags,
+    accessibilityTags: baseInput.accessibilityTags,
+    description: baseInput.description,
+    workTime: null,
+    benefits: baseInput.benefits,
+    province: baseInput.province,
+    city: baseInput.city,
+    district: baseInput.district ?? null,
+    address: baseInput.address,
+    latitude: baseInput.latitude,
+    longitude: baseInput.longitude,
+    status: JobStatus.Published,
+    rejectReason: null,
+    submittedAt: now,
+    reviewedAt: now,
+    publishedAt: now,
+    offlineAt: null,
+    currentAuditTaskId: 'job-posting-audit-prisma-seam',
+    latestUpdatedAt: now,
+    deletedAt: null,
+    archivedAt: null,
+    createdAt: now,
+    updatedAt: now,
+    ...overrides,
+  };
+}
+
+function createPrismaAuditTaskRow(overrides: Partial<PrismaJobAuditTaskRowLike> = {}): PrismaJobAuditTaskRowLike {
+  const now = new Date('2026-07-01T10:00:00.000Z');
+
+  return {
+    id: 'job-posting-audit-prisma-seam',
+    auditType: 'job_posting',
+    jobId: 'job-prisma-seam',
+    jobGroupId: 'job-group-prisma-seam',
+    companyId: baseInput.companyId,
+    companyName: baseInput.companyName,
+    title: baseInput.title,
+    status: JobStatus.Published,
+    rejectReason: null,
+    submittedAt: now,
+    reviewedAt: now,
+    reviewerId: null,
+    latestUpdatedAt: now,
+    createdAt: now,
+    updatedAt: now,
+    ...overrides,
+  };
+}
+
+function createPrismaHistoryRow(overrides: Partial<PrismaJobAuditHistoryRowLike> = {}): PrismaJobAuditHistoryRowLike {
+  return {
+    auditTaskId: 'job-posting-audit-prisma-seam',
+    jobId: 'job-prisma-seam',
+    fromStatus: JobStatus.Approved,
+    toStatus: JobStatus.Published,
+    operation: '企业上架职位',
+    operatorId: baseInput.accountId,
+    remark: null,
+    createdAt: new Date('2026-07-01T10:00:00.000Z'),
+    ...overrides,
+  };
+}
+
+function createPrismaDouble(): JobPostingPrismaClient & { calls: string[] } {
+  const calls: string[] = [];
+  const row = createPrismaJobRow();
+  const auditTaskRow = createPrismaAuditTaskRow();
+  const historyRow = createPrismaHistoryRow();
+
+  const client = {
+    calls,
+    job: {
+      async create(args: Record<string, unknown>) {
+        calls.push(`job.create:${JSON.stringify(args).includes('routeKey')}`);
+        return row;
+      },
+      async update(args: Record<string, unknown>) {
+        calls.push(`job.update:${JSON.stringify(args).includes('routeKey')}`);
+        return row;
+      },
+      async findFirst(args: Record<string, unknown>) {
+        calls.push(`job.findFirst:${JSON.stringify(args).includes('routeKey')}`);
+        return row;
+      },
+      async findMany(args: Record<string, unknown>) {
+        calls.push(`job.findMany:${JSON.stringify(args).includes('routeKey')}`);
+        return [row];
+      },
+    },
+    jobAuditTask: {
+      async create(args: Record<string, unknown>) {
+        calls.push(`jobAuditTask.create:${JSON.stringify(args).includes('routeKey')}`);
+        return auditTaskRow;
+      },
+      async findFirst(args: Record<string, unknown>) {
+        calls.push(`jobAuditTask.findFirst:${JSON.stringify(args).includes('routeKey')}`);
+        return auditTaskRow;
+      },
+      async findMany(args: Record<string, unknown>) {
+        calls.push(`jobAuditTask.findMany:${JSON.stringify(args).includes('routeKey')}`);
+        return [auditTaskRow];
+      },
+    },
+    jobAuditHistory: {
+      async create(args: Record<string, unknown>) {
+        calls.push(`jobAuditHistory.create:${JSON.stringify(args).includes('routeKey')}`);
+        return historyRow;
+      },
+      async findMany(args: Record<string, unknown>) {
+        calls.push(`jobAuditHistory.findMany:${JSON.stringify(args).includes('routeKey')}`);
+        return [historyRow];
+      },
+    },
+    async $transaction<T>(callback: (tx: JobPostingPrismaClient) => Promise<T>) {
+      calls.push('transaction');
+      return callback(client);
+    },
+  };
+
+  return client;
 }
 
 function assertDomainError(error: unknown, code: JobPostingErrorCode) {
@@ -1132,23 +1284,127 @@ function runPrismaSalaryMonthsMapperRegression() {
   assert.deepEqual(legacyMapped.salaryRange, { min: 5000, max: 8000, months: 12 });
 }
 
-runJobPostingReviewFlow();
-runRejectedFlow();
-runSalaryModeValidation();
-runCompanyAuthGuard();
-runCompanyAuthHeaderBoundary();
-runLegacyNegotiablePayloadCompatibility();
-runEnterpriseSalaryRangePayloadBoundary();
-runEncodedCompanyNameHeaderCompatibility();
-runSaveDraftWithJobIdUpdatesCurrentJob();
-runApprovedJobEditGuard();
-runCurrentAuditTaskAndJobLogAggregation();
-runStaleAuditTaskReviewGuard();
-runDeleteRules();
-runMiniappPublicJobs();
-runEnterprisePublishedJobVisibleToMiniappApplicationService();
-runRepositoryPortRegression();
-runPrismaMapperRegression();
-runPrismaSalaryMonthsMapperRegression();
+async function runPrismaRepositorySeamContract() {
+  const prisma = createPrismaDouble();
+  const repository = createJobPostingPrismaRepositoryProviderForMode(prisma, {
+    NUNYI_API_PERSISTENCE_MODE: 'auto',
+    DATABASE_URL: 'postgresql://nuanyi:nuanyi@localhost:5432/nuanyi',
+  });
 
-console.log('job posting flow regression passed');
+  assert.equal(repository instanceof JobPostingPrismaRepository, true);
+  assert.equal(repository?.productionReady, false);
+  assert.equal(repository?.auditTrailMode, 'seam');
+
+  assert.equal(
+    createJobPostingPrismaRepositoryProviderForMode(prisma, {
+      NUNYI_API_PERSISTENCE_MODE: 'auto',
+    }),
+    null,
+  );
+  assert.throws(
+    () =>
+      createJobPostingPrismaRepositoryProviderForMode(undefined, {
+        NUNYI_API_PERSISTENCE_MODE: 'prisma',
+        DATABASE_URL: 'postgresql://nuanyi:nuanyi@localhost:5432/nuanyi',
+      }),
+    /Job posting Prisma delegates are incomplete/,
+  );
+
+  const saved = await repository?.save({
+    ...baseInput,
+    status: JobStatus.Draft,
+    rejectReason: null,
+    publisherAccountId: baseInput.accountId,
+    createdAt: '2026-07-01T10:00:00.000Z',
+    updatedAt: '2026-07-01T10:00:00.000Z',
+    latestUpdatedAt: '2026-07-01T10:00:00.000Z',
+  });
+  assert.equal(saved?.jobId, 'job-prisma-seam');
+  assert.equal(saved?.title, baseInput.title);
+  assert.equal(saved?.companyId, baseInput.companyId);
+  assert.equal(saved?.status, JobStatus.Published);
+  assert.deepEqual(saved?.salaryRange, { min: 5000, max: 8000, months: 13 });
+
+  await repository?.update(saved as JobPostingRecord);
+  await repository?.findById('job-prisma-seam');
+  await repository?.listByCompany(baseInput.companyId);
+  await repository?.listPublished();
+  await repository?.createAuditTask(saved as JobPostingRecord);
+  await repository?.appendAuditHistory({
+    auditTaskId: 'job-posting-audit-prisma-seam',
+    jobId: 'job-prisma-seam',
+    fromStatus: JobStatus.Approved,
+    toStatus: JobStatus.Published,
+    operation: '企业上架职位',
+    operatorId: baseInput.accountId,
+    remark: null,
+    time: '2026-07-01T10:00:00.000Z',
+  });
+  const histories = await repository?.listAuditHistoryByJobId('job-prisma-seam');
+  assert.equal(histories?.[0]?.operation, '企业上架职位');
+
+  assert.deepEqual(
+    prisma.calls.filter((call) => call.endsWith(':true')),
+    [],
+    'job Prisma seam must not pass route keys or permission internals into persistence calls',
+  );
+  assert.equal(prisma.calls.includes('transaction'), true);
+}
+
+function runJobPostingPersistenceDecisionContract() {
+  const memoryDecision = createJobPostingPersistenceDecision(undefined, {
+    NUNYI_API_PERSISTENCE_MODE: 'auto',
+  });
+  assert.equal(memoryDecision.runtimeRepository instanceof JobPostingRepository, true);
+  assert.equal(memoryDecision.prismaRepository, null);
+  assert.deepEqual(memoryDecision.diagnostic, {
+    mode: 'auto',
+    databaseUrlConfigured: false,
+    runtimeProvider: 'memory',
+    prismaSeamProvider: 'none',
+    productionReady: false,
+    reason: 'DATABASE_URL is not configured',
+  });
+
+  const prismaDecision = createJobPostingPersistenceDecision(createPrismaDouble(), {
+    NUNYI_API_PERSISTENCE_MODE: 'auto',
+    DATABASE_URL: 'postgresql://nuanyi:nuanyi@localhost:5432/nuanyi',
+  });
+  assert.equal(prismaDecision.runtimeRepository instanceof JobPostingRepository, true);
+  assert.equal(prismaDecision.prismaRepository instanceof JobPostingPrismaRepository, true);
+  assert.equal(prismaDecision.diagnostic.databaseUrlConfigured, true);
+  assert.equal(prismaDecision.diagnostic.runtimeProvider, 'memory');
+  assert.equal(prismaDecision.diagnostic.prismaSeamProvider, 'prisma');
+  assert.equal(prismaDecision.diagnostic.productionReady, false);
+  assert.equal(
+    prismaDecision.diagnostic.reason,
+    'Prisma repository seam is available; synchronous job runtime still uses memory until async UOW cutover',
+  );
+  assert.equal(JSON.stringify(prismaDecision.diagnostic).includes('routeKey'), false);
+  assert.equal(String(JOB_POSTING_PRISMA_REPOSITORY).includes('permission'), false);
+}
+
+void (async () => {
+  runJobPostingReviewFlow();
+  runRejectedFlow();
+  runSalaryModeValidation();
+  runCompanyAuthGuard();
+  runCompanyAuthHeaderBoundary();
+  runLegacyNegotiablePayloadCompatibility();
+  runEnterpriseSalaryRangePayloadBoundary();
+  runEncodedCompanyNameHeaderCompatibility();
+  runSaveDraftWithJobIdUpdatesCurrentJob();
+  runApprovedJobEditGuard();
+  runCurrentAuditTaskAndJobLogAggregation();
+  runStaleAuditTaskReviewGuard();
+  runDeleteRules();
+  runMiniappPublicJobs();
+  runEnterprisePublishedJobVisibleToMiniappApplicationService();
+  runRepositoryPortRegression();
+  runPrismaMapperRegression();
+  runPrismaSalaryMonthsMapperRegression();
+  await runPrismaRepositorySeamContract();
+  runJobPostingPersistenceDecisionContract();
+
+  console.log('job posting flow regression passed');
+})();

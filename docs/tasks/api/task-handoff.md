@@ -13,9 +13,54 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | API public job list/detail HTTP contract |
-| 当前任务 | API-PUBLIC-JOB-LIST-DETAIL-HTTP-CONTRACT-02 |
-| 任务状态 | 已完成职位闭环 HTTP list/detail contract；仅修复小程序职位 detail 缺失时 500 -> 404，不声明生产持久化/RBAC/审计完成 |
+| 当前主线 | API job Prisma repository seam |
+| 当前任务 | API-JOB-PRISMA-REPOSITORY-SEAM-01 |
+| 任务状态 | 已完成职位 Prisma repository seam 与 provider/diagnostic contract；同步职位 runtime 仍默认 in-memory，不声明生产 DB/事务/审计完成 |
+
+## 本轮交接：job Prisma repository seam 01（2026-07-07）
+
+### 公共底座判断
+
+本包命中职位闭环持久化边界，但不新增职位状态、权限码、DTO、审计字段或 Prisma schema/migration。沿用既有公共底座职位状态口径：`approved/published` 都是小程序公开可见，公开 DTO 统一投影 `published`。本轮只补 API domain jobs 的 Prisma repository seam 和 source/contract guard，不把真实 Postgres replay、事务化 UOW、生产审计历史写成完成。
+
+### 完成情况
+
+- 新增 `apps/api/src/modules/domain/jobs/job-posting.prisma-repository.ts`：
+  - 定义 `JOB_POSTING_PRISMA_REPOSITORY`、`JobPostingPrismaClient`、`JobPostingPrismaRepositoryPort`。
+  - 复用既有 `job-posting.prisma-mapper.ts`，覆盖 async seam：`save/update/createAuditTask/findById/findByAuditTaskId/findCurrentByAuditTaskId/listByCompany/listPublished/listAuditTasks/appendAuditHistory/listAuditHistory/listAuditHistoryByJobId`。
+  - public list 继续用 `Approved/Published` 可见口径，查询过滤 `deletedAt/archivedAt=null`。
+  - `productionReady=false`、`auditTrailMode='seam'` 明确这只是可替换 repository seam；audit task/history 是最小接入口，不冒充生产事务/审计完成。
+- 新增 `apps/api/src/modules/domain/jobs/job-posting.persistence.ts`：
+  - `createJobPostingPersistenceDecision()` 区分 no `DATABASE_URL`、forced memory、Prisma delegates incomplete、Prisma seam available。
+  - 当前 `runtimeProvider` 固定为 `memory`，避免把同步职位 domain service 半切到 async Prisma。
+  - `prismaSeamProvider='prisma'` 只代表 `DATABASE_URL` + delegates 完整时 seam 可用，`productionReady=false` 保持。
+- `jobs.module.ts`：
+  - 保持 `JOB_POSTING_REPOSITORY -> JobPostingRepository` 不变，现有 HTTP/job flow runtime 行为不变。
+  - 额外导出 `JOB_POSTING_PRISMA_REPOSITORY` 与 `JOB_POSTING_PERSISTENCE_DIAGNOSTIC`，供后续 async UOW/production persistence cut 接入。
+- `apps/api/test/job-posting-flow.test.ts`：
+  - 补 Prisma seam double，锁住无 `DATABASE_URL` 时不启用 Prisma seam，有 `DATABASE_URL` 且 delegate 完整时可拿到 `JobPostingPrismaRepository`。
+  - 断言 mapper round-trip 关键字段不丢：`jobId/title/companyId/status/salaryRange`。
+  - 断言 persistence diagnostic 不输出 route key/permission internals，且不把 seam 标成 `productionReady=true`。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+本包改了 API domain/module runtime provider wiring，但没有改变现有业务 runtime provider 的默认路径，也没有改变 health diagnostics 输出；未启动临时 health smoke。合入主仓后如需要验证 Nest DI 导出，可重启 API 3001 后跑既有职位 HTTP smoke。
+
+### 风险与服务状态
+
+- 风险：这是 repository seam，不是生产 DB 完成。现有职位闭环仍由同步 in-memory repository 承载；Prisma seam 是 async 可替换入口，后续需要单独任务推进 domain/app service async UOW cutover。
+- 后续缺口：真实 Postgres migration replay、事务化 save/submit/review/publish/offline UOW、audit task/history/operation log 完整生产写入、生产审计日志、真实 session/RBAC/data scope。
+- 未改企业端/平台端/小程序页面；未改 shared-kernel；未改 Prisma schema/migration；未 push。
+- git：分支 `feat/api-job-prisma-repository-seam-20260707`，完成后 commit、clean、不 push。
 
 ## 本轮交接：public job list/detail HTTP contract 02（2026-07-07）
 

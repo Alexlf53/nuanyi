@@ -1,0 +1,326 @@
+import { randomUUID } from 'node:crypto';
+import { AuditType, JobStatus } from '@nuanyi/shared-kernel';
+import {
+  JobPostingAuditHistoryEntry,
+  JobPostingAuditTask,
+  JobPostingRecord,
+} from './job-posting.contracts';
+import {
+  createJobPrismaData,
+  mapPrismaJobRowToJobPostingRecord,
+  PrismaJobRowLike,
+} from './job-posting.prisma-mapper';
+
+export const JOB_POSTING_PRISMA_REPOSITORY = Symbol('JOB_POSTING_PRISMA_REPOSITORY');
+
+export interface PrismaJobAuditTaskRowLike {
+  id: string;
+  auditType: string;
+  jobId: string;
+  jobGroupId: string;
+  companyId: string;
+  companyName: string;
+  title: string;
+  status: string;
+  rejectReason: string | null;
+  submittedAt: Date;
+  reviewedAt: Date | null;
+  reviewerId: string | null;
+  latestUpdatedAt: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface PrismaJobAuditHistoryRowLike {
+  auditTaskId: string;
+  jobId: string;
+  fromStatus: string | null;
+  toStatus: string;
+  operation: string;
+  operatorId: string | null;
+  remark: string | null;
+  createdAt: Date;
+}
+
+export interface JobPostingPrismaTransaction {
+  job: {
+    create(args: Record<string, unknown>): Promise<PrismaJobRowLike>;
+    update(args: Record<string, unknown>): Promise<PrismaJobRowLike>;
+  };
+  jobAuditTask: {
+    create(args: Record<string, unknown>): Promise<PrismaJobAuditTaskRowLike>;
+  };
+  jobAuditHistory: {
+    create(args: Record<string, unknown>): Promise<unknown>;
+  };
+}
+
+export interface JobPostingPrismaClient extends JobPostingPrismaTransaction {
+  job: JobPostingPrismaTransaction['job'] & {
+    findFirst(args: Record<string, unknown>): Promise<PrismaJobRowLike | null>;
+    findMany(args: Record<string, unknown>): Promise<PrismaJobRowLike[]>;
+  };
+  jobAuditTask: JobPostingPrismaTransaction['jobAuditTask'] & {
+    findFirst(args: Record<string, unknown>): Promise<PrismaJobAuditTaskRowLike | null>;
+    findMany(args: Record<string, unknown>): Promise<PrismaJobAuditTaskRowLike[]>;
+  };
+  jobAuditHistory: JobPostingPrismaTransaction['jobAuditHistory'] & {
+    findMany(args: Record<string, unknown>): Promise<PrismaJobAuditHistoryRowLike[]>;
+  };
+  $transaction<T>(callback: (tx: JobPostingPrismaTransaction) => Promise<T>): Promise<T>;
+}
+
+export interface JobPostingPrismaRepositoryPort {
+  readonly productionReady: false;
+  readonly auditTrailMode: 'seam';
+  save(job: Omit<JobPostingRecord, 'jobId' | 'jobGroupId'>): Promise<JobPostingRecord>;
+  update(job: JobPostingRecord): Promise<JobPostingRecord>;
+  createAuditTask(job: JobPostingRecord): Promise<JobPostingRecord>;
+  findById(jobId: string): Promise<JobPostingRecord | null>;
+  findByAuditTaskId(auditTaskId: string): Promise<JobPostingRecord | null>;
+  findCurrentByAuditTaskId(auditTaskId: string): Promise<JobPostingRecord | null>;
+  listByCompany(companyId: string): Promise<JobPostingRecord[]>;
+  listPublished(): Promise<JobPostingRecord[]>;
+  listAuditTasks(status?: JobStatus): Promise<JobPostingAuditTask[]>;
+  appendAuditHistory(entry: JobPostingAuditHistoryEntry): Promise<void>;
+  listAuditHistory(auditTaskId: string): Promise<JobPostingAuditHistoryEntry[]>;
+  listAuditHistoryByJobId(jobId: string): Promise<JobPostingAuditHistoryEntry[]>;
+}
+
+export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPort {
+  readonly productionReady = false;
+  readonly auditTrailMode = 'seam';
+
+  constructor(private readonly prisma: JobPostingPrismaClient) {}
+
+  async save(job: Omit<JobPostingRecord, 'jobId' | 'jobGroupId'>): Promise<JobPostingRecord> {
+    const row = await this.prisma.job.create({
+      data: createJobPrismaData({
+        ...job,
+        jobGroupId: `job-group-${randomUUID()}`,
+      }),
+    });
+
+    return mapPrismaJobRowToJobPostingRecord(row);
+  }
+
+  async update(job: JobPostingRecord): Promise<JobPostingRecord> {
+    const row = await this.prisma.job.update({
+      where: { id: job.jobId },
+      data: createJobPrismaData(job),
+    });
+
+    return mapPrismaJobRowToJobPostingRecord(row);
+  }
+
+  async createAuditTask(job: JobPostingRecord): Promise<JobPostingRecord> {
+    const auditTaskId = `job-posting-audit-${randomUUID()}`;
+    const jobWithAuditTask: JobPostingRecord = {
+      ...job,
+      auditTaskId,
+      auditType: AuditType.JobPosting,
+    };
+
+    const row = await this.prisma.$transaction(async (tx) => {
+      await tx.jobAuditTask.create({
+        data: toAuditTaskCreateData(jobWithAuditTask),
+      });
+
+      return tx.job.update({
+        where: { id: job.jobId },
+        data: createJobPrismaData(jobWithAuditTask),
+      });
+    });
+
+    return mapPrismaJobRowToJobPostingRecord(row);
+  }
+
+  async findById(jobId: string): Promise<JobPostingRecord | null> {
+    const row = await this.prisma.job.findFirst({
+      where: visibleJobWhere({ id: jobId }),
+    });
+
+    return row ? mapPrismaJobRowToJobPostingRecord(row) : null;
+  }
+
+  async findByAuditTaskId(auditTaskId: string): Promise<JobPostingRecord | null> {
+    const row = await this.prisma.job.findFirst({
+      where: visibleJobWhere({ currentAuditTaskId: auditTaskId }),
+    });
+
+    return row ? mapPrismaJobRowToJobPostingRecord(row) : null;
+  }
+
+  async findCurrentByAuditTaskId(auditTaskId: string): Promise<JobPostingRecord | null> {
+    return this.findByAuditTaskId(auditTaskId);
+  }
+
+  async listByCompany(companyId: string): Promise<JobPostingRecord[]> {
+    const rows = await this.prisma.job.findMany({
+      where: visibleJobWhere({ companyId }),
+      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+    });
+
+    return rows.map(mapPrismaJobRowToJobPostingRecord);
+  }
+
+  async listPublished(): Promise<JobPostingRecord[]> {
+    const rows = await this.prisma.job.findMany({
+      where: visibleJobWhere({
+        status: { in: [JobStatus.Approved, JobStatus.Published] },
+      }),
+      orderBy: [{ publishedAt: 'desc' }, { latestUpdatedAt: 'desc' }, { id: 'desc' }],
+    });
+
+    return rows.map(mapPrismaJobRowToJobPostingRecord);
+  }
+
+  async listAuditTasks(status?: JobStatus): Promise<JobPostingAuditTask[]> {
+    const rows = await this.prisma.jobAuditTask.findMany({
+      where: {
+        auditType: AuditType.JobPosting,
+        ...(status ? { status } : {}),
+      },
+      orderBy: [{ latestUpdatedAt: 'desc' }, { id: 'desc' }],
+    });
+
+    return rows.map(mapPrismaAuditTaskRow);
+  }
+
+  async appendAuditHistory(entry: JobPostingAuditHistoryEntry): Promise<void> {
+    await this.prisma.jobAuditHistory.create({
+      data: {
+        auditTaskId: entry.auditTaskId,
+        jobId: entry.jobId,
+        fromStatus: entry.fromStatus,
+        toStatus: entry.toStatus,
+        operation: entry.operation,
+        operatorId: entry.operatorId,
+        remark: entry.remark,
+        createdAt: new Date(entry.time),
+      },
+    });
+  }
+
+  async listAuditHistory(auditTaskId: string): Promise<JobPostingAuditHistoryEntry[]> {
+    const rows = await this.prisma.jobAuditHistory.findMany({
+      where: { auditTaskId },
+      orderBy: [{ createdAt: 'asc' }, { jobId: 'asc' }],
+    });
+
+    return rows.map(mapPrismaAuditHistoryRow);
+  }
+
+  async listAuditHistoryByJobId(jobId: string): Promise<JobPostingAuditHistoryEntry[]> {
+    const rows = await this.prisma.jobAuditHistory.findMany({
+      where: { jobId },
+      orderBy: [{ createdAt: 'asc' }, { auditTaskId: 'asc' }],
+    });
+
+    return rows.map(mapPrismaAuditHistoryRow);
+  }
+}
+
+export function createJobPostingPrismaRepositoryProvider(
+  prisma: JobPostingPrismaClient | undefined,
+): JobPostingPrismaRepositoryPort | null {
+  return prisma ? new JobPostingPrismaRepository(prisma) : null;
+}
+
+export function createJobPostingPrismaRepositoryProviderFromUnknown(
+  prisma: unknown,
+): JobPostingPrismaRepositoryPort | null {
+  return isJobPostingPrismaClient(prisma) ? createJobPostingPrismaRepositoryProvider(prisma) : null;
+}
+
+function toAuditTaskCreateData(job: JobPostingRecord) {
+  return {
+    id: job.auditTaskId,
+    auditType: AuditType.JobPosting,
+    jobId: job.jobId,
+    jobGroupId: job.jobGroupId,
+    companyId: job.companyId,
+    companyName: job.companyName,
+    title: job.title,
+    status: job.status,
+    rejectReason: job.rejectReason ?? null,
+    submittedAt: toRequiredDate(job.submittedAt ?? job.updatedAt),
+    reviewedAt: toDateOrNull(job.reviewedAt),
+    reviewerId: null,
+    latestUpdatedAt: toRequiredDate(job.latestUpdatedAt),
+    createdAt: toRequiredDate(job.updatedAt),
+    updatedAt: toRequiredDate(job.updatedAt),
+  };
+}
+
+function mapPrismaAuditTaskRow(row: PrismaJobAuditTaskRowLike): JobPostingAuditTask {
+  return {
+    auditTaskId: row.id,
+    auditType: AuditType.JobPosting,
+    jobId: row.jobId,
+    jobGroupId: row.jobGroupId,
+    companyId: row.companyId,
+    companyName: row.companyName,
+    title: row.title,
+    salaryMode: 'range',
+    salaryRange: null,
+    salaryMin: null,
+    salaryMax: null,
+    salaryMonths: null,
+    status: row.status as JobPostingAuditTask['status'],
+    submittedAt: row.submittedAt.toISOString(),
+    latestUpdatedAt: row.latestUpdatedAt.toISOString(),
+    reviewedAt: row.reviewedAt?.toISOString(),
+    rejectReason: row.rejectReason,
+  };
+}
+
+function mapPrismaAuditHistoryRow(row: PrismaJobAuditHistoryRowLike): JobPostingAuditHistoryEntry {
+  return {
+    auditTaskId: row.auditTaskId,
+    jobId: row.jobId,
+    fromStatus: row.fromStatus as JobStatus | null,
+    toStatus: row.toStatus as JobStatus,
+    operation: row.operation as JobPostingAuditHistoryEntry['operation'],
+    operatorId: row.operatorId,
+    remark: row.remark,
+    time: row.createdAt.toISOString(),
+  };
+}
+
+function visibleJobWhere(where: Record<string, unknown>): Record<string, unknown> {
+  return {
+    ...where,
+    deletedAt: null,
+    archivedAt: null,
+  };
+}
+
+function toDateOrNull(value: string | undefined): Date | null {
+  return value ? new Date(value) : null;
+}
+
+function toRequiredDate(value: string): Date {
+  return new Date(value);
+}
+
+function isJobPostingPrismaClient(value: unknown): value is JobPostingPrismaClient {
+  const candidate = value as Partial<JobPostingPrismaClient> | undefined;
+
+  return Boolean(
+    candidate &&
+      typeof candidate.$transaction === 'function' &&
+      candidate.job &&
+      typeof candidate.job.create === 'function' &&
+      typeof candidate.job.update === 'function' &&
+      typeof candidate.job.findFirst === 'function' &&
+      typeof candidate.job.findMany === 'function' &&
+      candidate.jobAuditTask &&
+      typeof candidate.jobAuditTask.create === 'function' &&
+      typeof candidate.jobAuditTask.findFirst === 'function' &&
+      typeof candidate.jobAuditTask.findMany === 'function' &&
+      candidate.jobAuditHistory &&
+      typeof candidate.jobAuditHistory.create === 'function' &&
+      typeof candidate.jobAuditHistory.findMany === 'function',
+  );
+}
