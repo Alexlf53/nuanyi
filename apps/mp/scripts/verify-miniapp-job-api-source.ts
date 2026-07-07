@@ -82,6 +82,7 @@ assert.match(jobListSectionSource, /loadMoreRetry[\s\S]*重试加载更多职位
 assert.match(jobListSource, /--jobs-list-top-gap:\s*12rpx/, 'job list page must tighten the idle gap between the search bar and the first job card');
 assert.doesNotMatch(jobListSource, /:expectations=|@open-expectations|openJobExpectations|activeExpectation|expectation-scroll|getExpectationAriaLabel/, 'job home page must not render or drive published job list tabs from job expectations');
 assert.doesNotMatch(jobHomeFiltersSource, /openExpectations|管理求职期望|求职期望|expectation-scroll|getExpectationAriaLabel/, 'job home filters must not expose the job expectation entry; that feature belongs under profile/my');
+assert.match(readSource('src/pages/jobs/job-view.ts'), /getQuickFilterToast[\s\S]*筛选稍后开放，当前职位列表不会改变/, 'job quick filters must explain readiness without pretending the list was filtered or sorted');
 assert.match(jobHomeFiltersSource, /job-home-filters__search-bar[\s\S]*搜索职位、公司或关键词/, 'job home filters must render a full search bar below the quick-filter tabs');
 assert.match(jobHomeFiltersSource, /job-home-filters__filters[\s\S]*job-home-filters__quick[\s\S]*job-home-filters__search-row[\s\S]*job-home-filters__search-bar/, 'job search bar must sit below the 全部/附近/最新 quick-filter row');
 assert.match(jobListSectionSource, /<RuntimeState v-if="runtimeCopy"[\s\S]*<template v-else>[\s\S]*<JobCard v-for="job in jobs"/, 'job list section must render runtime state instead of job cards when API empty or error state is active');
