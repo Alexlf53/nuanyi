@@ -156,6 +156,23 @@
 1. 详情页主按钮仍只进入投递前置校验，真实投递创建继续以后续 `/pages/applications/check` 的 create API 结果表达。
 2. 真机预览仍不能使用 `127.0.0.1:3001`，需要 LAN `VITE_MP_API_BASE_URL`。
 
+2026-07-07 平台端 dev watcher source guard 瘦身受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小毛 | `ADMIN-DEV-WATCHER-HIGH-CPU-SLIM-01` | 已合入 `c8cbb1b`：8 个非 runtime source guard 从 `apps/admin-web/src/features/platform-pages/shared/` 迁到 `apps/admin-web/scripts/source-guards/`，新增 `verify:source-guards` runner；`src/**/*.typecheck.ts` 数量从 41 降到 33，不改 runtime/UI。 |
+
+本批合后验证：
+
+1. 候选分支 `git diff --check main...HEAD` 通过；diff 只覆盖 source guard、runner、package script 和平台端 docs。
+2. 主仓 `pnpm --filter @nuanyi/admin-web verify:source-guards`、`typecheck`、`lint`、`build` 均通过。
+3. 主仓 `git diff --check` 通过。
+
+本批风险口径：
+
+1. `verify:source-guards` 运行时仍会出现既有 `MODULE_TYPELESS_PACKAGE_JSON` warning，但 8 个 guard 已显式执行通过，不构成 blocker。
+2. 本包只降低 `src` watcher 压力，不代表 Next 16/Turbopack 高 CPU 现象已根治；主仓 3003 后续仍建议优先用 `pnpm exec next dev --webpack --hostname 127.0.0.1 --port 3003` 启动。
+
 2026-07-07 API 小程序职位详情字段契约受控合入：
 
 | 负责人 | 已合入任务 | 验收点 |
