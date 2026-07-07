@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-06 20:12 CST
+更新日期：2026-07-07 10:15 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,83 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f01da-b4b3-7fd2-8eb4-3190e3f3510e` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin interview operations seam pack |
-| 当前任务 | ADMIN-INTERVIEW-OPERATIONS-SEAM-PACK-02 |
-| 任务状态 | ADMIN-INTERVIEW-OPERATIONS-SEAM-PACK-02 已完成；runtime/guard/docs `36aaf4d` 已提交，worktree clean |
-| 当前风险 | `/interviews` 仅为面试模块页面壳、运营筛选/分组 seam 和安全摘要位，不接真实面试 API、不新增状态/权限/DTO、不伪造生产面试闭环；正式 RBAC/dataScope/foundation audit-log 尚未接完 |
+| 当前主线 | admin interview shell slim |
+| 当前任务 | ADMIN-INTERVIEW-SHELL-SLIM-01 |
+| 任务状态 | ADMIN-INTERVIEW-SHELL-SLIM-01 已完成；本轮改动已提交 `de00abc`，验证与服务探活完成，worktree clean |
+| 当前风险 | `/interviews` 仍仅为面试模块页面壳、adapter seam、筛选/详情安全摘要与 guard；不接真实面试 API、不新增状态/权限/DTO、不伪造生产面试闭环；正式 RBAC/dataScope/foundation audit-log 尚未接完 |
+
+## ADMIN-INTERVIEW-SHELL-SLIM-01
+
+任务：平台面试页面壳瘦身维护包。本轮只改 `apps/admin-web/src/features/platform-pages/interviews/*`、必要 typecheck guard 与平台端 handoff/current-snapshot；不改 API/shared-kernel/企业端/小程序，不接新 API，不新增状态机，不伪造动作成功。
+
+本包盘点：
+
+1. 页面壳收缩
+   - 保留列表、详情 Drawer、筛选、readiness、安全摘要与未来动作占位。
+   - 将重复的 readiness 面板、后续接入说明、详情字段区改成配置驱动，收缩重复 JSX 和重复文案。
+   - 不改变 `/interviews` 用户可见业务行为，不开放任何真实面试动作。
+2. adapter seam / fixture 边界收口
+   - `interview-module-api.ts` 集中 readiness 文案、待 API 返回占位词、fixture source 文案与 row mapper。
+   - fixture 仍只留在 adapter seam，不下沉到页面 TSX。
+   - 页面继续只消费 adapter/view model，不直读 mock/raw backend/RBAC/diagnostics。
+3. typecheck + handoff
+   - `interview-module-foundation.typecheck.ts` 对齐新的配置映射结构，继续守住“fixture 只在 adapter、页面不直读 raw 字段、不伪造成功/刷新”的边界。
+   - `docs/lead/code-thickness-prevention.md` 在当前仓库未找到；本轮按现有 AGENTS/handoff/public-foundation 规则收口，并在 handoff 记录该缺口。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/interviews/interview-module-api.ts`
+   - 提炼 `INTERVIEW_READINESS_MESSAGE`、`INTERVIEW_ACTION_DISABLED_REASON`、`INTERVIEW_API_PENDING_PREFIX`、`INTERVIEW_FIXTURE_SOURCE_LABEL` 常量。
+   - 新增 `buildPendingApiLabel()` 和 `toInterviewRowViewModel()`，收缩重复 fixture 文案和 row 映射。
+2. `apps/admin-web/src/features/platform-pages/interviews/interviews-page.tsx`
+   - 新增 `readinessPanelItems`、`interviewNextStepItems`、`detailFieldSections`、`detailSummaryTitle` 与 `getInterviewDetailValue()`。
+   - 将面试接入边界、后续接入清单、详情字段渲染改成配置映射，保留列表/详情/筛选/readiness/安全摘要。
+3. `apps/admin-web/src/features/platform-pages/interviews/interview-module-foundation.typecheck.ts`
+   - 增加 `assertContains()` / `assertNotContains()` helper，统一断言。
+   - 更新 guard 以匹配页面配置映射结构，继续禁止页面直读 mock/raw backend/RBAC/diagnostics 和假成功/假刷新。
+4. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部切换为本轮 shell slim 当前事实。
+5. `docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要改成本轮状态，并记录验证、服务、风险与缺失文档情况。
+
+行为保持点：
+
+1. 不新增 shared-kernel 状态、权限码、DTO 或跨端契约。
+2. 不接真实面试后端，不接真实 permission backend/config source、data scope enforcement 或 foundation audit-log writer。
+3. 不改变审核中心、线索池、settings、risk 既有运行链路。
+4. 未来真实面试 action result/RBAC/dataScope/auditEvidence 字段只进 adapter/facade/view model，不进页面 TSX。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `admin-web typecheck`：通过。
+2. `admin-web lint`：通过。
+3. `admin-web build`：通过。
+4. `git diff --check`：已通过；本次 docs 返修只补 handoff 事实，无需重跑 typecheck/lint/build。
+
+服务状态：
+
+1. 本轮改动 `interview-module-api.ts` 和 `interviews-page.tsx` 运行时代码，已按 handoff 协议启动当前 worktree admin-web。
+2. 服务地址：`http://127.0.0.1:3314`。
+3. 服务 PID：`92074`。
+4. 探活结果：`curl -I http://127.0.0.1:3314/interviews` 返回 HTTP 200。
+
+风险/后续：
+
+1. `/interviews` 仍是页面壳、adapter seam、筛选/详情安全摘要和 guard，不等于面试生产闭环。
+2. 面试动作只预留安全 view model，不能执行取消、改期、到面、完成、结果记录或再次邀约。
+3. `docs/lead/code-thickness-prevention.md` 当前仓库缺失，如后续需要专项规则需由组长补齐或指定替代文档。
+4. foundation audit-log writer、完整 data scope enforcement 和真实 RBAC 仍未生产完成。
+
+Git 状态：当前分支 `refactor/admin-interview-shell-slim-20260707` 的 shell slim 主提交为 `de00abc`；截至本次返修前 worktree clean。本次只修正 handoff/current-snapshot 顶部事实，不改运行时代码，不改原验证结论。
 
 ## ADMIN-INTERVIEW-OPERATIONS-SEAM-PACK-02
 

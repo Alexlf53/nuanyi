@@ -87,13 +87,20 @@ export type AdminInterviewListViewModel = {
   readinessMessage: string;
 };
 
-const disabledReason = '面试真实动作契约未稳定，暂不可在平台端直接执行';
+const INTERVIEW_READINESS_MESSAGE = '面试真实 API 字段未稳定，当前仅提供平台端页面壳、adapter seam 和安全动作消费位。';
+const INTERVIEW_ACTION_DISABLED_REASON = '面试真实动作契约未稳定，暂不可在平台端直接执行';
+const INTERVIEW_API_PENDING_PREFIX = '待 API 返回';
+const INTERVIEW_FIXTURE_SOURCE_LABEL = '平台代录 readiness fixture';
+
+function buildPendingApiLabel(label: string): string {
+  return `${INTERVIEW_API_PENDING_PREFIX}${label}`;
+}
 
 function buildInterviewActionViewModel(): AdminInterviewActionViewModel {
   return {
     ...buildAdminRealActionResultViewModel({
       actionExecuted: false,
-      disabledReason,
+      disabledReason: INTERVIEW_ACTION_DISABLED_REASON,
       refreshNeeded: false,
       safeMessage: null,
       auditEvidenceSummary: null,
@@ -104,6 +111,30 @@ function buildInterviewActionViewModel(): AdminInterviewActionViewModel {
     canComplete: false,
     canRecordResult: false,
     canReinvite: false,
+  };
+}
+
+function toInterviewRowViewModel(detail: AdminInterviewDetailViewModel): AdminInterviewRowViewModel {
+  return {
+    key: detail.key,
+    interviewId: detail.interviewId,
+    deliveryId: detail.deliveryId,
+    candidateName: detail.candidateName,
+    candidateSummary: detail.candidateSummary,
+    jobTitle: detail.jobTitle,
+    companyName: detail.companyName,
+    cityLabel: detail.cityLabel,
+    handlerName: detail.handlerName,
+    sourceLabel: detail.sourceLabel,
+    scheduledAtLabel: detail.scheduledAtLabel,
+    interviewModeLabel: detail.interviewModeLabel,
+    locationLabel: detail.locationLabel,
+    contactName: detail.contactName,
+    contactMobile: detail.contactMobile,
+    status: detail.status,
+    statusBadge: detail.statusBadge,
+    actionViewModel: detail.actionViewModel,
+    auditEvidenceSummary: detail.auditEvidenceSummary,
   };
 }
 
@@ -127,13 +158,13 @@ const devFixtureRows: AdminInterviewDetailViewModel[] = [
     jobTitle: '前端运营助理',
     companyName: '云舟科技',
     cityLabel: '杭州',
-    handlerName: '运营客服待 API 返回',
-    sourceLabel: '平台代录 readiness fixture',
-    scheduledAtLabel: '待 API 返回面试时间',
-    interviewModeLabel: '待 API 返回面试方式',
-    locationLabel: '待 API 返回地点或会议链接',
-    contactName: '待 API 返回联系人',
-    contactMobile: '待 API 返回联系电话',
+    handlerName: `运营客服${INTERVIEW_API_PENDING_PREFIX}`,
+    sourceLabel: INTERVIEW_FIXTURE_SOURCE_LABEL,
+    scheduledAtLabel: buildPendingApiLabel('面试时间'),
+    interviewModeLabel: buildPendingApiLabel('面试方式'),
+    locationLabel: buildPendingApiLabel('地点或会议链接'),
+    contactName: buildPendingApiLabel('联系人'),
+    contactMobile: buildPendingApiLabel('联系电话'),
     status: InterviewStatus.PendingConfirmation,
     statusBadge: getInterviewStatusBadge(InterviewStatus.PendingConfirmation),
     actionViewModel: buildInterviewActionViewModel(),
@@ -141,23 +172,23 @@ const devFixtureRows: AdminInterviewDetailViewModel[] = [
     roundLabel: '第 1 轮',
     note: '真实面试列表/详情 API 未稳定，本页只保留字段口径和安全动作消费位。',
     deliverySummary: {
-      applicationStatusLabel: '待 API 返回投递状态',
-      leadStatusLabel: '待 API 返回线索状态',
-      submittedAtLabel: '待 API 返回投递/邀约时间',
+      applicationStatusLabel: buildPendingApiLabel('投递状态'),
+      leadStatusLabel: buildPendingApiLabel('线索状态'),
+      submittedAtLabel: buildPendingApiLabel('投递/邀约时间'),
     },
     candidateMaterialSummary: {
-      resumeSnapshotLabel: '待 API 返回简历快照安全入口',
-      attachmentResumeLabel: '待 API 返回附件简历安全摘要',
-      disabilityCertificationLabel: '待 API 返回残疾证审核安全摘要',
+      resumeSnapshotLabel: buildPendingApiLabel('简历快照安全入口'),
+      attachmentResumeLabel: buildPendingApiLabel('附件简历安全摘要'),
+      disabilityCertificationLabel: buildPendingApiLabel('残疾证审核安全摘要'),
     },
     accessibilitySummary: {
-      needs: ['待 API 返回无障碍支持需求'],
+      needs: [buildPendingApiLabel('无障碍支持需求')],
       supportNote: '无障碍支持字段需等待 API 稳定后由 adapter 收敛。',
     },
     timeline: [
       {
         key: 'interview-dev-1-t1',
-        time: '待 API 返回',
+        time: INTERVIEW_API_PENDING_PREFIX,
         title: '面试邀约待确认',
         summary: '后续由 API/foundation audit-log 返回安全摘要后展示。',
       },
@@ -169,27 +200,7 @@ export async function listAdminInterviews(): Promise<AdminInterviewListViewModel
   const detailsById = Object.fromEntries(devFixtureRows.map((row) => [row.interviewId, row]));
 
   return {
-    rows: devFixtureRows.map((row) => ({
-      key: row.key,
-      interviewId: row.interviewId,
-      deliveryId: row.deliveryId,
-      candidateName: row.candidateName,
-      candidateSummary: row.candidateSummary,
-      jobTitle: row.jobTitle,
-      companyName: row.companyName,
-      cityLabel: row.cityLabel,
-      handlerName: row.handlerName,
-      sourceLabel: row.sourceLabel,
-      scheduledAtLabel: row.scheduledAtLabel,
-      interviewModeLabel: row.interviewModeLabel,
-      locationLabel: row.locationLabel,
-      contactName: row.contactName,
-      contactMobile: row.contactMobile,
-      status: row.status,
-      statusBadge: row.statusBadge,
-      actionViewModel: row.actionViewModel,
-      auditEvidenceSummary: row.auditEvidenceSummary,
-    })),
+    rows: devFixtureRows.map(toInterviewRowViewModel),
     detailsById,
     filterOptions: {
       statuses: [
@@ -202,8 +213,8 @@ export async function listAdminInterviews(): Promise<AdminInterviewListViewModel
       companies: [{ value: 'yunzhou', label: '云舟科技' }],
       jobs: [{ value: 'frontend-ops', label: '前端运营助理' }],
       cities: [{ value: 'hangzhou', label: '杭州' }],
-      handlers: [{ value: 'pending-api', label: '运营客服待 API 返回' }],
-      sources: [{ value: 'platform-record', label: '平台代录 readiness fixture' }],
+      handlers: [{ value: 'pending-api', label: `运营客服${INTERVIEW_API_PENDING_PREFIX}` }],
+      sources: [{ value: 'platform-record', label: INTERVIEW_FIXTURE_SOURCE_LABEL }],
     },
     groupSummary: [
       {
@@ -225,6 +236,6 @@ export async function listAdminInterviews(): Promise<AdminInterviewListViewModel
         description: '面试结果记录动作等待 API action result 后开放。',
       },
     ],
-    readinessMessage: '面试真实 API 字段未稳定，当前仅提供平台端页面壳、adapter seam 和安全动作消费位。',
+    readinessMessage: INTERVIEW_READINESS_MESSAGE,
   };
 }
