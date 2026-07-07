@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 job real api smoke guard |
-| 待集成提交 | `ENTERPRISE-JOB-REAL-API-SMOKE-GUARD-01` 已完成验收前置自检和 guard 收口，待用户手动验收；当前分支提交待老梁合入 |
-| 服务门禁补充 | 本轮优先只改 jobs scripts/source guard 与 docs；默认不改页面 runtime。用户手动验收地址继续使用主仓 `http://127.0.0.1:3002/jobs`，API base 为 `http://127.0.0.1:3001/api/v1` |
+| 当前主线 | 企业端 job publish visibility smoke ready |
+| 待集成提交 | `ENTERPRISE-JOB-PUBLISH-VISIBILITY-SMOKE-READY-01` 已完成企业端验收前置自检与 source guard 收口；当前分支待老梁合入 |
+| 服务门禁补充 | 本轮只改 jobs scripts/source guard 与 docs，不改页面 runtime。用户手动验收地址继续使用主仓 `http://127.0.0.1:3002/jobs`，API base 为 `http://127.0.0.1:3001/api/v1` |
 
 ## 2. 硬规则
 
@@ -94,6 +94,9 @@
 28. jobs real api smoke：企业端当前新增真实 API 前置自检脚本，直接打 `http://127.0.0.1:3001/api/v1` 的企业职位保存草稿、提交审核、平台通过、企业发布链路；脚本成功只代表“验收前置自检通过”，不代表用户页面验收完成。
 29. jobs real api smoke：待用户手动验收时，应在主仓企业端 `http://127.0.0.1:3002/jobs` 查看测试职位，确认页面没有出现 mock/fallback 列表、没有吞掉真实 API 错误，也没有出现“用户验收完成/生产闭环完成”口径。
 30. jobs real api smoke：当前最新前置自检样本为 `smokeTitle="企业端职位 API 自检 1783403584429"`、`jobId="job-3"`、`auditTaskId="job-posting-audit-2"`；用户验收时可优先在 `/jobs` 搜索该标题，确认页面展示与脚本结果一致。
+31. jobs publish visibility smoke ready：企业端 `/jobs` create/edit/publish adapter 已确认在 API 模式下分别走 `/enterprise/jobs/drafts`、`/enterprise/jobs/:jobId/submit`、`/enterprise/jobs/:jobId/publish`，不在页面本地伪造上架成功，也不把真实 API 4xx/5xx 吞成 mock 列表。
+32. jobs publish visibility smoke ready：企业端默认开发会话仍是 `company-1/account-hr`，jobs adapter 继续从 `session.company.id/session.account.id` 生成 `x-enterprise-session-company-id/x-enterprise-session-account-id` 请求头；当前未发现企业端把职位写到错误 company 的端内问题。
+33. jobs publish visibility smoke ready：等待 API 的事项仍是 dev seed / 持久化与跨端公开链路事实。企业端已证明“请求发出与错误边界正确”，但“小程序是否看得到”仍需 API 数据落库、公开 DTO 和小程序页面联动共同成立，不能由企业端单侧宣称完成。
 
 ## 7. 恢复阅读顺序
 

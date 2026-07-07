@@ -4,6 +4,7 @@ import path from 'node:path';
 const workspaceRoot = process.cwd();
 
 const files = {
+  enterpriseSession: 'src/features/enterprise-session/enterprise-session.ts',
   accountsBoard: 'src/features/enterprise-pages/accounts-management-board.tsx',
   rolesBoard: 'src/features/enterprise-pages/roles-management-board.tsx',
   companyPage: 'src/app/company/page.tsx',
@@ -16,6 +17,8 @@ const files = {
   jobsConfig: 'src/features/enterprise-pages/jobs-management-board.config.tsx',
   jobsDialogs: 'src/features/enterprise-pages/jobs-management-board.dialogs.tsx',
   jobsAdapter: 'src/features/enterprise-pages/jobs/job-management-adapter.ts',
+  jobsApiClient: 'src/features/enterprise-pages/jobs/job-api-client.ts',
+  jobsActions: 'src/features/enterprise-pages/jobs/job-actions.ts',
   jobsMapper: 'src/features/enterprise-pages/jobs/job-mapper.ts',
   publishPage: 'src/features/enterprise-pages/jobs/job-publish-page.tsx',
   addressPicker: 'src/features/enterprise-pages/jobs/job-address-picker.tsx',
@@ -195,6 +198,16 @@ for (const forbiddenToken of [
 }
 
 for (const requiredToken of [
+  "id: 'company-1'",
+  "id: 'account-hr'",
+  'authStatus: CompanyAuthStatus.Approved',
+]) {
+  if (!source.enterpriseSession.includes(requiredToken)) {
+    violations.push(`enterprise-session.ts must keep default enterprise dev session token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
   "approved: { auditStatus: 'approved', publishStatus: 'not_published' }",
   "published: { auditStatus: 'approved', publishStatus: 'published' }",
   "if (job.auditStatus === 'approved' && job.publishStatus !== 'published') {",
@@ -215,6 +228,9 @@ for (const requiredToken of [
   "message.includes('failed to fetch')",
   "message.includes('econnrefused')",
   "message.includes('invalid url')",
+  'companyId: session.company.id',
+  'accountId: session.account.id',
+  'companyAuthStatus: session.company.authStatus',
 ]) {
   if (!source.jobsAdapter.includes(requiredToken)) {
     violations.push(`job-management-adapter.ts must keep mock publish visibility boundary "${requiredToken}".`);
@@ -230,6 +246,45 @@ for (const forbiddenToken of [
 ]) {
   if (source.jobsAdapter.includes(forbiddenToken)) {
     violations.push(`job-management-adapter.ts must not fallback to mock jobs for real API errors via "${forbiddenToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  "if (getJobApiSource() === 'api') {",
+  'return saveEnterpriseJobDraftFromApi(input, sessionContext);',
+  'return submitEnterpriseJobForReviewFromApi(jobId, sessionContext);',
+  'return publishEnterpriseJobFromApi(jobId, sessionContext);',
+  'return unpublishEnterpriseJobFromApi(jobId, sessionContext);',
+]) {
+  if (!source.jobsAdapter.includes(requiredToken)) {
+    violations.push(`job-management-adapter.ts must keep real API write seam token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  'export function buildEnterpriseJobDraftSaveRequest',
+  "path: '/enterprise/jobs/drafts'",
+  "submit_for_review: 'submit'",
+  "publish: 'publish'",
+  "unpublish: 'offline'",
+  'return executeEnterpriseJobRecordAction(jobId, \'publish\', sessionContext);',
+]) {
+  if (!source.jobsActions.includes(requiredToken)) {
+    violations.push(`job-actions.ts must keep job action contract token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  "companyId: 'x-enterprise-session-company-id'",
+  "accountId: 'x-enterprise-session-account-id'",
+  "companyAuthStatus: 'x-enterprise-session-company-auth-status'",
+  '!sessionContext.companyId',
+  '!sessionContext.accountId',
+  '[enterpriseSessionHeaders.companyId]: sessionContext.companyId',
+  '[enterpriseSessionHeaders.accountId]: sessionContext.accountId',
+]) {
+  if (!source.jobsApiClient.includes(requiredToken)) {
+    violations.push(`job-api-client.ts must keep enterprise session header token "${requiredToken}".`);
   }
 }
 
