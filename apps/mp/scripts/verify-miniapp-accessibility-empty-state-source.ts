@@ -211,7 +211,7 @@ assert.match(applicationInterviewSectionSource, /当前状态不需要你确认�
 assert.match(disabilityCertificationPageSource, /ny-large-text[\s\S]*SafeMaterialPreview[\s\S]*CertificationCapabilityGaps/, 'certification page must keep large-text class and user-facing pending sections');
 assert.match(safeMaterialPreviewSource, /待上传材料|title/, 'safe material preview must keep a user-facing pending material section title');
 assert.match(certificationCapabilityGapsSource, /后续能力[\s\S]*privacyHint/, 'certification capability component must keep user-facing pending capability copy');
-assert.match(jobHomeFiltersSource, /aria-label="搜索职位、公司或关键词"[\s\S]*搜索职位功能准备中/, 'job filters must keep an accessible full-width search bar with user-facing pending copy');
+assert.match(jobHomeFiltersSource, /aria-label="搜索职位、公司或关键词"[\s\S]*搜索职位功能稍后开放[\s\S]*job-home-filters__search-readiness[\s\S]*稍后开放/, 'job filters must keep an accessible full-width search bar with user-facing pending copy');
 assert.match(jobHomeFiltersSource, /城市切换功能准备中[\s\S]*筛选功能准备中/, 'job filters must retain user-facing pending copy for city and filter actions');
 assert.doesNotMatch(jobHomeFiltersSource, /openExpectations|管理求职期望|求职期望/, 'job filters must not expose job expectation management outside the profile/my entry');
 assert.doesNotMatch(jobHomeFiltersSource, /expectation-scroll|getExpectationAriaLabel|v-for="\(item, index\) in expectations"/, 'job filters must not render job list display tabs from job expectation state');
