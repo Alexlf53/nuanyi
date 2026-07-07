@@ -118,6 +118,25 @@
 1. 本包只锁企业端详情/编辑/发布链路继续消费真实 seam，不代表跨端最终可见性或用户手动验收完成。
 2. API 公开 list/detail、持久化、真实 session/RBAC/data scope 与小程序展示仍是跨端事实来源，继续留在对应队列。
 
+2026-07-07 小程序职位详情收尾（分页后）受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小邓 | `MP-JOB-DETAIL-CLOSEOUT-REBASE-AFTER-PAGINATION-01` | 已合入 `6032f4b`：在 `c98d3b4` 刷新/分页主线上重放职位详情收尾，详情直达继续按 `id/jobId` 拉真实 miniapp detail API，不依赖列表缓存；同时保留 `fetchMiniappJobPage`、`hasMore`、`JOB_LIST_PAGE_SIZE=20`、`jobListRequestVersion`、下拉刷新、回 tab 静默刷新、loadMore 和顶部刷新反馈槽。 |
+
+本批合后验证：
+
+1. 候选分支 `main...HEAD` 复核通过：diff 只覆盖详情页、job mapper/view model、一个 application adapter 安全字段、对应 verify 与 `docs/tasks/mp/*`，没有回退职位列表刷新/分页主线文件。
+2. 主仓定向 verify：`node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts`、`verify-miniapp-request-boundary.ts`、`verify-miniapp-job-api-mapper.ts` 均通过。
+3. 主仓全量 `apps/mp/scripts/verify-miniapp-*` 全部通过；preview smoke 新样本返回 `title="小程序预览联调职位 1783415490880"`、`jobId="job-12"`、`listCount=1`、`detailId="job-12"`，API base 仍是本机预览 `http://127.0.0.1:3001`。
+4. 主仓 `pnpm --filter @nuanyi/mp typecheck`、`lint`、`build`、`build:mp-weixin` 均通过；Sass legacy JS API warning 仍是既有非阻断。
+5. 主仓 `git diff --check` 通过；主仓预览目录 `/Users/hada6/Desktop/工作/暖益/MVP/apps/mp/dist/build/mp-weixin` 当前时间 `2026-07-07 17:12:12 CST`。
+
+本批风险口径：
+
+1. 详情页薪资月数目前仍只展示“以企业发布信息为准”的安全说明；后续若 API 提供稳定字段，应继续只在 mapper/view model 接入。
+2. 真机预览仍不能使用 `127.0.0.1:3001`，后续实机验收需要局域网 `VITE_MP_API_BASE_URL`。
+
 2026-07-07 API 职位审核任务已通过计数修复受控合入：
 
 | 负责人 | 已合入任务 | 验收点 |
