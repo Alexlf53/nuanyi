@@ -36,7 +36,10 @@ import {
   buildEnterpriseActionStateKey,
   isEnterpriseActionStateRunning,
 } from './action-state-key';
-import { resolveEnterpriseJobActionPermission } from './enterprise-action-permission-facade';
+import {
+  type EnterpriseActionPermissionDecision,
+  resolveEnterpriseJobActionPermission,
+} from './enterprise-action-permission-facade';
 
 export const auditStatusMeta: Record<EnterpriseJobAuditStatus, { label: string; color: string }> = {
   draft: { label: '草稿', color: '#8c8c8c' },
@@ -365,23 +368,16 @@ export function canRunJobAction(job: EnterpriseJobRecord, action: EnterpriseJobA
 }
 
 export function getDisabledActionTip(job: EnterpriseJobRecord, action: EnterpriseJobAction): string | undefined {
-  if (action === 'edit' && job.publishStatus === 'published') {
-    return '需要先下架，才可编辑';
-  }
-  if (action === 'submit_for_review' && !canRunJobAction(job, action)) {
-    return '仅草稿或审核驳回职位可提审';
-  }
-  if (action === 'publish' && !canRunJobAction(job, action)) {
-    return '仅审核通过且待上架/已下架职位可上架';
-  }
-  if (action === 'unpublish' && !canRunJobAction(job, action)) {
-    return '仅已上架职位可下架';
-  }
-  if (action === 'delete' && !canRunJobAction(job, action)) {
-    return '待审核或已上架职位不可删除';
-  }
+  return resolveEnterpriseJobActionPermission({ job, action }).disabledReason;
+}
 
-  return undefined;
+export type JobActionViewModel = EnterpriseActionPermissionDecision;
+
+export function resolveJobActionViewModel(
+  job: EnterpriseJobRecord,
+  action: EnterpriseJobAction,
+): JobActionViewModel {
+  return resolveEnterpriseJobActionPermission({ job, action });
 }
 
 export function renderJobFilterForm(input: {
@@ -529,11 +525,11 @@ export function createJobColumns(input: {
       fixed: 'right',
       width: 148,
       render: (_: unknown, row: EnterpriseJobRecord) => {
-        const canEdit = canRunJobAction(row, 'edit') && row.publishStatus !== 'published';
-        const canSubmit = canRunJobAction(row, 'submit_for_review');
-        const canPublish = canRunJobAction(row, 'publish');
-        const canUnpublish = canRunJobAction(row, 'unpublish');
-        const canDelete = canRunJobAction(row, 'delete');
+        const editAction = resolveJobActionViewModel(row, 'edit');
+        const submitAction = resolveJobActionViewModel(row, 'submit_for_review');
+        const publishAction = resolveJobActionViewModel(row, 'publish');
+        const unpublishAction = resolveJobActionViewModel(row, 'unpublish');
+        const deleteAction = resolveJobActionViewModel(row, 'delete');
 
         return (
           <Space direction="vertical" size={2} className="enterprise-job-actions">
@@ -541,11 +537,11 @@ export function createJobColumns(input: {
               <Button type="link" onClick={() => void input.onAction('view', row)}>
                 查看
               </Button>
-              <Tooltip title={getDisabledActionTip(row, 'edit')}>
+              <Tooltip title={editAction.disabledReason}>
                 <span>
                   <Button
                     type="link"
-                    disabled={!canEdit || isJobActionBusy(input.runningActionKey, row.jobId)}
+                    disabled={!editAction.enabled || isJobActionBusy(input.runningActionKey, row.jobId)}
                     loading={isJobActionBusy(input.runningActionKey, row.jobId, 'edit')}
                     onClick={() => void input.onAction('edit', row)}
                   >
@@ -555,11 +551,11 @@ export function createJobColumns(input: {
               </Tooltip>
             </Space>
             <Space size={0} wrap={false} className="enterprise-job-action-row">
-              <Tooltip title={getDisabledActionTip(row, 'submit_for_review')}>
+              <Tooltip title={submitAction.disabledReason}>
                 <span>
                   <Button
                     type="link"
-                    disabled={!canSubmit || isJobActionBusy(input.runningActionKey, row.jobId)}
+                    disabled={!submitAction.enabled || isJobActionBusy(input.runningActionKey, row.jobId)}
                     loading={isJobActionBusy(input.runningActionKey, row.jobId, 'submit_for_review')}
                     onClick={() => void input.onAction('submit_for_review', row)}
                   >
@@ -567,11 +563,11 @@ export function createJobColumns(input: {
                   </Button>
                 </span>
               </Tooltip>
-              <Tooltip title={getDisabledActionTip(row, 'publish')}>
+              <Tooltip title={publishAction.disabledReason}>
                 <span>
                   <Button
                     type="link"
-                    disabled={!canPublish || isJobActionBusy(input.runningActionKey, row.jobId)}
+                    disabled={!publishAction.enabled || isJobActionBusy(input.runningActionKey, row.jobId)}
                     loading={isJobActionBusy(input.runningActionKey, row.jobId, 'publish')}
                     onClick={() => void input.onAction('publish', row)}
                   >
@@ -581,19 +577,19 @@ export function createJobColumns(input: {
               </Tooltip>
             </Space>
             <Space size={0} wrap={false} className="enterprise-job-action-row">
-              <Tooltip title={getDisabledActionTip(row, 'unpublish')}>
+              <Tooltip title={unpublishAction.disabledReason}>
                 <span>
                   <Popconfirm
                     title="确认下架该职位？"
                     description="下架后小程序端将不再展示该职位。"
                     okText="确认下架"
                     cancelText="取消"
-                    disabled={!canUnpublish || isJobActionBusy(input.runningActionKey, row.jobId)}
+                    disabled={!unpublishAction.enabled || isJobActionBusy(input.runningActionKey, row.jobId)}
                     onConfirm={() => void input.onAction('unpublish', row)}
                   >
                     <Button
                       type="link"
-                      disabled={!canUnpublish || isJobActionBusy(input.runningActionKey, row.jobId)}
+                      disabled={!unpublishAction.enabled || isJobActionBusy(input.runningActionKey, row.jobId)}
                       loading={isJobActionBusy(input.runningActionKey, row.jobId, 'unpublish')}
                     >
                       下架
@@ -601,20 +597,20 @@ export function createJobColumns(input: {
                   </Popconfirm>
                 </span>
               </Tooltip>
-              <Tooltip title={getDisabledActionTip(row, 'delete')}>
+              <Tooltip title={deleteAction.disabledReason}>
                 <span>
                   <Popconfirm
                     title="确认删除该职位？"
                     description="删除后将从职位列表移除，待审核或已上架职位不可删除。"
                     okText="确认删除"
                     cancelText="取消"
-                    disabled={!canDelete || isJobActionBusy(input.runningActionKey, row.jobId)}
+                    disabled={!deleteAction.enabled || isJobActionBusy(input.runningActionKey, row.jobId)}
                     onConfirm={() => void input.onAction('delete', row)}
                   >
                     <Button
                       type="link"
                       danger
-                      disabled={!canDelete || isJobActionBusy(input.runningActionKey, row.jobId)}
+                      disabled={!deleteAction.enabled || isJobActionBusy(input.runningActionKey, row.jobId)}
                       loading={isJobActionBusy(input.runningActionKey, row.jobId, 'delete')}
                     >
                       删除

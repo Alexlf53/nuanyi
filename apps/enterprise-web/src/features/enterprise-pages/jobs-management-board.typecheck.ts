@@ -21,6 +21,9 @@ import {
   buildEnterpriseJobEditRoute,
   ENTERPRISE_JOB_CREATE_ROUTE,
 } from './jobs/job-publish-routing';
+import {
+  resolveJobActionViewModel,
+} from './jobs-management-board.config';
 
 if (JOB_DESCRIPTION_MAX_LENGTH !== 5000) {
   throw new Error('Enterprise job description max length must stay aligned to 5000.');
@@ -195,4 +198,46 @@ if (
   || canDeleteEnterpriseJobRecord(publishedRecord)
 ) {
   throw new Error('Enterprise jobs mock draft/pending jobs must not imply miniapp visibility through delete/publish shortcuts.');
+}
+
+const publishedActionViewModel = resolveJobActionViewModel(
+  {
+    jobId: 'job-published',
+    title: '客服专员',
+    city: '杭州',
+    salaryText: '6 - 8K',
+    workAddress: '杭州市西湖区文三路 90 号',
+    description: '负责客服工作',
+    applications: 0,
+    updatedAt: '2026-07-07 10:00:00',
+    availableActions: ['view', 'edit', 'unpublish'],
+    auditStatus: 'approved',
+    publishStatus: 'published',
+  },
+  'edit',
+);
+
+if (publishedActionViewModel.enabled || publishedActionViewModel.disabledReason !== '需要先下架，才可编辑') {
+  throw new Error('Enterprise jobs action view model must disable published job editing with a safe reason.');
+}
+
+const approvedActionViewModel = resolveJobActionViewModel(
+  {
+    jobId: 'job-approved',
+    title: '客服专员',
+    city: '杭州',
+    salaryText: '6 - 8K',
+    workAddress: '杭州市西湖区文三路 90 号',
+    description: '负责客服工作',
+    applications: 0,
+    updatedAt: '2026-07-07 10:00:00',
+    availableActions: ['view', 'edit', 'publish'],
+    auditStatus: 'approved',
+    publishStatus: 'not_published',
+  },
+  'publish',
+);
+
+if (!approvedActionViewModel.enabled || approvedActionViewModel.disabledReason !== undefined) {
+  throw new Error('Enterprise jobs action view model must allow adapter-backed approved job publishing.');
 }
