@@ -23,6 +23,7 @@ const files = {
   addressDialogs: 'src/features/enterprise-pages/jobs-management-board.addresses.tsx',
   globalsCss: 'src/app/globals.css',
   typecheck: 'src/features/enterprise-pages/jobs-management-board.typecheck.ts',
+  realApiSmoke: 'scripts/verify-job-real-api-smoke.mjs',
 };
 
 const source = Object.fromEntries(
@@ -163,6 +164,33 @@ for (const forbiddenToken of [
     if (content.includes(forbiddenToken)) {
       violations.push(`${name} must not combine mock/fallback job copy with misleading miniapp visibility token "${forbiddenToken}".`);
     }
+  }
+}
+
+for (const requiredToken of [
+  "const apiBase = process.env.ENTERPRISE_JOB_REAL_API_BASE ?? 'http://127.0.0.1:3001/api/v1';",
+  "const acceptanceUrl = process.env.ENTERPRISE_JOB_ACCEPTANCE_URL ?? 'http://127.0.0.1:3002/jobs';",
+  '/enterprise/jobs/drafts',
+  '/enterprise/jobs?page=1&pageSize=20',
+  '/admin/job-posting-audit-tasks/',
+  '/publish',
+  '/health',
+  'API 3001 不可达，企业端真实 smoke 未执行',
+  'process.exitCode = 1;',
+  'mock fallback.',
+]) {
+  if (!source.realApiSmoke.includes(requiredToken)) {
+    violations.push(`verify-job-real-api-smoke.mjs must keep real API smoke token "${requiredToken}".`);
+  }
+}
+
+for (const forbiddenToken of [
+  'mockJobs',
+  'shouldFallbackToMockJobs(',
+  'Enterprise job real API smoke passed.\\nDone',
+]) {
+  if (source.realApiSmoke.includes(forbiddenToken)) {
+    violations.push(`verify-job-real-api-smoke.mjs must not rely on mock fallback or completion-only shortcuts via "${forbiddenToken}".`);
   }
 }
 
