@@ -7,6 +7,7 @@ const files = {
   enterpriseSession: 'src/features/enterprise-session/enterprise-session.ts',
   accountsBoard: 'src/features/enterprise-pages/accounts-management-board.tsx',
   rolesBoard: 'src/features/enterprise-pages/roles-management-board.tsx',
+  jobsPageRoute: 'src/app/jobs/page.tsx',
   companyPage: 'src/app/company/page.tsx',
   companyBoard: 'src/features/enterprise-pages/company-profile-board.tsx',
   companyAuditFlags: 'src/features/enterprise-pages/company/company-onboarding-audit-flags.ts',
@@ -501,6 +502,39 @@ for (const [name, content] of [
   ]) {
     if (!content.includes(requiredToken)) {
       violations.push(`${name} must keep protected enterprise job publish/edit route token "${requiredToken}".`);
+    }
+  }
+}
+
+for (const requiredToken of [
+  'ProtectedEnterprisePage',
+  'activeHref="/jobs"',
+  'requiredPermission={EnterprisePermissionCode.JobView}',
+  'JobsManagementBoard',
+]) {
+  if (!source.jobsPageRoute.includes(requiredToken)) {
+    violations.push(`src/app/jobs/page.tsx must keep jobs list route readiness token "${requiredToken}".`);
+  }
+}
+
+for (const [name, content] of [
+  ['src/app/jobs/page.tsx', source.jobsPageRoute],
+  ['src/app/jobs/new/page.tsx', source.jobCreateRoute],
+  ['src/app/jobs/[jobId]/edit/page.tsx', source.jobEditRoute],
+]) {
+  for (const forbiddenToken of [
+    'fetch(',
+    'mockJobs',
+    'shouldFallbackToMockJobs(',
+    'listEnterpriseJobs(',
+    'getEnterpriseJob(',
+    '小程序一定可见',
+    '用户已验收',
+    '验收完成',
+    '生产闭环完成',
+  ]) {
+    if (content.includes(forbiddenToken)) {
+      violations.push(`${name} must not pull jobs data/mock fallback/cross-end completion copy directly via "${forbiddenToken}".`);
     }
   }
 }
