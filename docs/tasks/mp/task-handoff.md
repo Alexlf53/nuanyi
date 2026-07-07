@@ -10,13 +10,70 @@
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
 - 当前主仓：`main` 已合入小程序职位可见性修复与 status adapter boundary slim 两个切片。
-- 当前分支：`fix/mp-job-ranking-no-expectation-tabs-20260707`。
-- 最近任务 1：`MP-ENTERPRISE-PUBLISHED-JOBS-VISIBILITY-01`，修复小程序职位页 API 加载失败被静默显示成空列表的问题，并补企业端上架职位小程序可见回归守卫。
-- 最近任务 2：`MP-STATUS-ADAPTER-BOUNDARY-SLIM-01`，为小程序状态展示/adapter 边界做第一刀小切片，收回 `我的` 页认证 badge tone 的页面硬编码。
-- 最近任务 3：`MP-JOB-APPLY-ENTRY-READINESS-GUARD-02`，补职位详情到投递入口的 source guard，锁住 readiness 缺失、API failure 或 fallback/mock 文案不得误导成投递成功或可投递完成态。
-- 最近任务 4：`MP-PUBLISHED-JOB-LIST-SOURCE-GUARD-01`，补职位列表/详情 source guard，锁住本地 mock、fallback、API failure 或 publicationState 本地判断不得误导成企业端已上架真实职位。
-- 当前状态：前六个切片均已完成并通过验证；当前进入 `MP-JOB-RANKING-NO-EXPECTATION-TABS-01`，把职位首页从“按求职期望 tab 展示/筛职位”改为直接展示公开职位排序结果，同时保留求职期望页面、入口和编辑逻辑。职位可见性修复已让职位列表失败时进入错误态并支持重试，不再伪装成“暂无匹配职位”；status adapter 切片让 profile badge tone 统一由 `ProfileOverview` view model 提供；本轮不改 API/shared-kernel，不恢复 mock，不把求职期望页面逻辑删掉。
-- 预览目录：`apps/mp/dist/build/mp-weixin`。
+- 当前分支：`fix/mp-job-home-search-bar-no-expectation-entry-20260707`。
+- 最近任务 1：`MP-JOB-HOME-SEARCH-BAR-NO-EXPECTATION-ENTRY-01`，职位页彻底移除“求职期望”入口，只保留“我的”里的求职期望功能；把搜索图标改成位于 `全部/附近/最新` 下方的完整搜索栏。
+- 最近任务 2：同一切片补职位 tab `onShow` 刷新，修复企业端新建、平台审核通过、企业上架后，小程序已停留过职位页时仍显示旧空列表的问题。
+- 当前状态：本地 API `http://127.0.0.1:3001/api/v1/miniapp/jobs?page=1&pageSize=50` 已返回用户新建职位 `萨达`（`job-2`，`published`）；本轮小程序预览包已重建，职位页生成包含 `onShow` 刷新和搜索栏，不含职位页“求职期望”入口。求职期望页面、adapter、`我的`入口保留。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO。
+- 预览目录：`/Users/hada6/.codex/worktrees/mp-job-home-search-bar-no-expectation-entry-20260707/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-07 15:00:02 CST`。
+
+## 小程序职位页搜索栏与上架后刷新修复
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在独立分支 `fix/mp-job-home-search-bar-no-expectation-entry-20260707` 完成 `MP-JOB-HOME-SEARCH-BAR-NO-EXPECTATION-ENTRY-01`：
+
+1. 职位页不再展示“求职期望”入口；求职期望只保留在“我的”入口和原页面逻辑里。
+2. 职位页搜索从右上角图标按钮改成完整搜索栏，位置在 `全部/附近/最新` quick filter 行下方。
+3. 职位 tab 回到前台时重新加载公开职位，避免企业上架后小程序仍停留在旧空列表。
+
+### 2. 根因与实际改动
+
+1. 根因：本地 API 已返回新职位，但职位页只在 `onLoad` 拉取一次；如果用户已经打开过职位 tab，再从企业端/平台端完成审核上架后切回小程序，页面不会触发刷新，容易继续显示旧的空列表。
+2. `apps/mp/src/pages/jobs/index.vue`
+   - 新增 `onShow` 刷新；首次 `onLoad` 完成后，后续回到职位 tab 会再次 `refreshJobs()`。
+   - 移除职位页 `openJobExpectations()` 和 `@open-expectations` 绑定。
+3. `apps/mp/src/components/jobs/JobHomeFilters.vue`
+   - 移除“求职期望”管理按钮和 `openExpectations` emit。
+   - 保留 `全部/附近/最新` quick filter、城市、筛选入口。
+   - 在 quick filter 下方新增完整搜索栏，文案与无障碍标签均为 `搜索职位、公司或关键词`。
+4. `apps/mp/scripts/verify-miniapp-job-api-source.ts`
+   - 锁住职位 tab 必须 `onShow` 刷新。
+   - 锁住职位页和 filters 不得再出现 `求职期望/openExpectations` 入口。
+   - 锁住搜索栏必须位于 quick filter 下方。
+5. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+   - 把旧的“管理求职期望 + 搜索图标”无障碍断言更新为“搜索栏 + 城市/筛选 pending copy + 不暴露求职期望入口”。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build:mp-weixin
+curl -sS 'http://127.0.0.1:3001/api/v1/miniapp/jobs?page=1&pageSize=50'
+```
+
+结果：
+
+1. 小程序 source/request/accessibility/mapper 验证均通过。
+2. `@nuanyi/mp typecheck` 通过。
+3. `@nuanyi/mp lint` 通过。
+4. `@nuanyi/mp build:mp-weixin` 通过；Sass legacy JS API warning 为既有非阻断警告。
+5. 本地 API 3001 返回 `萨达`：`jobId=job-2`、`status=published`、`publishedAt=2026-07-07T06:51:53.800Z`。
+6. 生成包反查：`pages/jobs/index.js` 含 `onShow` 刷新；`components/jobs/JobHomeFilters.wxml` 含搜索栏 `搜索职位、公司或关键词`；职位页生成包不含 `管理求职期望/openExpectations`。
+
+### 4. 风险与下一步
+
+1. 搜索栏当前仍是 readiness 入口，点击提示“搜索职位功能准备中”，本轮不接真实搜索查询。
+2. 如果用户在微信开发者工具仍看不到 `萨达`，优先确认导入目录是否为本轮预览目录，并重新编译/清缓存；API 当前已确认能返回该职位。
+3. 真机预览不能用 `127.0.0.1:3001`，需要后续改为局域网可访问 API base。
 
 ## 小程序微信开发者工具预览配置修复
 
