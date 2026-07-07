@@ -9,12 +9,83 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
+- 最新修复：`MP-JOB-LIST-UNDEFINED-FILTER-QUERY-01`，小程序职位列表请求不再把未选择的 `keyword/city/experienceRequirement/educationRequirement` 作为 `undefined` 传给 `GET /api/v1/miniapp/jobs`，避免 API 把 `"undefined"` 当成真实筛选条件导致已上架职位被过滤为空。
 - 当前主仓：`main` 已合入小程序职位可见性修复与 status adapter boundary slim 两个切片。
 - 当前分支：`fix/mp-job-home-search-bar-no-expectation-entry-20260707`。
 - 最近任务 1：`MP-WEIXIN-PREVIEW-DEVTOOLS-SUBPACKAGES-COMPAT-01`，修复微信开发者工具热更新/启动链路仍报 `Cannot read property 'subPackages' of undefined` 的预览配置兼容问题。
 - 最近任务 2：`MP-JOB-HOME-SEARCH-BAR-NO-EXPECTATION-ENTRY-01`，职位页彻底移除“求职期望”入口，只保留“我的”里的求职期望功能；把搜索图标改成位于 `全部/附近/最新` 下方的完整搜索栏，并补职位 tab `onShow` 刷新。
 - 当前状态：本地 API `http://127.0.0.1:3001/api/v1/miniapp/jobs?page=1&pageSize=50` 已返回用户新建职位 `萨达`（`job-2`，`published`）；本轮继续修预览配置 normalize/verify：`app.json` 同时生成 `subPackages: []` 与 `subpackages: []`，`project.config.json` / `project.private.config.json` 均生成默认启动页 `pages/jobs/index`，避免 DevTools hot reload 读取 `undefined.subPackages`。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO。
 - 预览目录：`/Users/hada6/.codex/worktrees/mp-weixin-preview-devtools-subpackages-20260707/apps/mp/dist/build/mp-weixin`。
+
+## 小程序职位列表 undefined 筛选修复
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在独立分支 `fix/mp-job-runtime-diagnostics-20260707` 修复用户反馈“小程序还是看不到职位”：
+
+1. 已确认 API `GET http://127.0.0.1:3001/api/v1/miniapp/jobs?page=1&pageSize=20` 返回用户新建职位 `萨达`，`jobId=job-2`，`status=published`。
+2. 小程序页面显示空态 `暂无匹配职位`，说明运行时拿到了空列表而不是网络错误。
+3. 本轮只修小程序职位列表请求参数，不改 API、shared-kernel、企业端、平台端，不恢复职位页求职期望入口。
+
+### 2. 根因与实际改动
+
+根因：`fetchMiniappJobs()` 把未选择的可选筛选项直接放进 `uni.request` 的 `data`：
+
+```ts
+keyword: query.keyword,
+city: query.city,
+experienceRequirement: query.experienceRequirement,
+educationRequirement: query.educationRequirement
+```
+
+在微信小程序 GET 请求链路中，这类 `undefined` 可选字段可能被序列化为字符串筛选值。已用本地 API 复现：
+
+```bash
+curl -sS 'http://127.0.0.1:3001/api/v1/miniapp/jobs?page=1&pageSize=20&keyword=undefined&city=undefined'
+```
+
+结果为 `success=true` 但 `items=[]`，因此页面显示普通空态，用户已上架职位被过滤掉。
+
+实际改动：
+
+1. 新增 `apps/mp/src/adapters/miniapp-job-list-query.ts`。
+2. `buildMiniappJobListRequestData()` 默认只发送 `page/pageSize`。
+3. `keyword/city/experienceRequirement/educationRequirement` 只有在 trim 后有真实值时才追加到请求数据。
+4. `apps/mp/src/adapters/miniapp-job-api.ts` 改为通过该 builder 生成职位列表请求参数。
+5. `apps/mp/scripts/verify-miniapp-job-api-mapper.ts` 增加参数构造断言。
+6. `apps/mp/scripts/verify-miniapp-job-api-source.ts` 增加 source guard，防止未来再次把可选筛选字段直传给 `uni.request`。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build:mp-weixin
+curl -sS 'http://127.0.0.1:3001/api/v1/miniapp/jobs?page=1&pageSize=20'
+curl -sS 'http://127.0.0.1:3001/api/v1/miniapp/jobs?page=1&pageSize=20&keyword=undefined&city=undefined'
+```
+
+结果：
+
+1. 小程序 job API source/mapper/request boundary 验证均通过。
+2. `@nuanyi/mp typecheck` 通过。
+3. `@nuanyi/mp lint` 通过。
+4. `@nuanyi/mp build:mp-weixin` 通过；Sass legacy JS API warning 为既有非阻断警告。
+5. 不带 undefined 筛选的 API 返回 `萨达`：`jobId=job-2`、`status=published`。
+6. 带 `keyword=undefined&city=undefined` 的 API 返回 `items=[]`，已验证空态根因。
+
+### 4. 风险与下一步
+
+1. 微信开发者工具需要重新编译或重新导入最新 `apps/mp/dist/build/mp-weixin`，否则仍可能运行旧包。
+2. 真机预览仍不能用 `127.0.0.1:3001`，后续真机验收需要局域网可访问的 `VITE_MP_API_BASE_URL`。
+3. 本轮没有接真实搜索功能；搜索栏仍是 readiness 入口，不会主动附加 keyword。
 
 ## 小程序微信开发者工具 subPackages 热更新兼容修复
 

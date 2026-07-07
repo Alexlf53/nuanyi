@@ -5,6 +5,20 @@ import {
   mapMiniappJobListResponse,
   type MiniappJobDto
 } from '../src/adapters/miniapp-job-mapper.ts';
+import { buildMiniappJobListRequestData } from '../src/adapters/miniapp-job-list-query.ts';
+
+const defaultListRequestData = buildMiniappJobListRequestData();
+assert.deepEqual(defaultListRequestData, { page: 1, pageSize: 20 });
+assert.equal('keyword' in defaultListRequestData, false);
+assert.equal('city' in defaultListRequestData, false);
+assert.equal('experienceRequirement' in defaultListRequestData, false);
+assert.equal('educationRequirement' in defaultListRequestData, false);
+
+assert.deepEqual(buildMiniappJobListRequestData({ keyword: ' 萨达 ', city: '', page: 2 }), {
+  page: 2,
+  pageSize: 20,
+  keyword: '萨达'
+});
 
 const negotiableJob: MiniappJobDto = {
   jobId: 'job-api-negotiable',
