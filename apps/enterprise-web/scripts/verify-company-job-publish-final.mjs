@@ -118,6 +118,26 @@ if (source.jobsBoard.includes('setEditorOpen(') || source.jobsBoard.includes('<J
 }
 
 for (const requiredToken of [
+  'options: { showErrorMessage?: boolean } = {}',
+  'return true;',
+  'return false;',
+  'const refreshed = await loadJobs(queryForm.getFieldsValue(true), { showErrorMessage: false });',
+  "messageApi.warning('操作已执行，列表刷新失败，请稍后重试')",
+  "messageApi.success(action === 'delete' ? '职位已删除' : `${actionLabelMap[action]}成功`)",
+]) {
+  if (!source.jobsBoard.includes(requiredToken)) {
+    violations.push(`jobs-management-board.tsx must keep action refresh feedback token "${requiredToken}".`);
+  }
+}
+
+if (
+  source.jobsBoard.indexOf('const refreshed = await loadJobs(queryForm.getFieldsValue(true), { showErrorMessage: false });')
+  > source.jobsBoard.indexOf("messageApi.success(action === 'delete' ? '职位已删除' : `${actionLabelMap[action]}成功`)")
+) {
+  violations.push('jobs-management-board.tsx must refresh jobs before showing action success feedback.');
+}
+
+for (const requiredToken of [
   "not_published: { label: '待上架'",
   "published: { label: '已上架'",
   "offline: { label: '已下架'",

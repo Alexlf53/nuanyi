@@ -90,7 +90,10 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     [jobs, submittedFilters],
   );
 
-  async function loadJobs(query: JobQueryFormValues = initialQuery) {
+  async function loadJobs(
+    query: JobQueryFormValues = initialQuery,
+    options: { showErrorMessage?: boolean } = {},
+  ): Promise<boolean> {
     setSubmittedFilters(query);
     setLoading(true);
     setHasLoadError(false);
@@ -98,11 +101,15 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       const result = await listEnterpriseJobs(normalizeJobQuery(query), sessionContext);
       setJobs(result.items);
       setApiReady(result.apiReady);
+      return true;
     } catch {
       setJobs([]);
       setApiReady(false);
       setHasLoadError(true);
-      messageApi.error({ key: 'jobs-load-error', content: '加载失败' });
+      if (options.showErrorMessage !== false) {
+        messageApi.error({ key: 'jobs-load-error', content: '加载失败' });
+      }
+      return false;
     } finally {
       setLoading(false);
     }
@@ -230,7 +237,12 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
         await deleteEnterpriseJob(job.jobId, sessionContext);
       }
 
-      await loadJobs(queryForm.getFieldsValue(true));
+      const refreshed = await loadJobs(queryForm.getFieldsValue(true), { showErrorMessage: false });
+      if (!refreshed) {
+        messageApi.warning('操作已执行，列表刷新失败，请稍后重试');
+        return;
+      }
+
       messageApi.success(action === 'delete' ? '职位已删除' : `${actionLabelMap[action]}成功`);
     } catch (error) {
       messageApi.warning(error instanceof Error ? error.message : '职位操作暂不可用');

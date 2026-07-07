@@ -13,9 +13,64 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 job detail closeout smoke |
-| 当前任务 | `ENTERPRISE-JOB-DETAIL-CLOSEOUT-SMOKE-01` |
-| 任务状态 | 已完成 `/jobs` 详情/编辑/发布链路验收前置 guard，待老梁合入；当前分支不改 API/shared-kernel/平台端/小程序 |
+| 当前主线 | 企业端 job edit/detail UX closeout |
+| 当前任务 | `ENTERPRISE-JOB-EDIT-DETAIL-UX-CLOSEOUT-01` |
+| 任务状态 | 已完成 `/jobs` 动作后刷新反馈收口，待老梁合入；当前分支不改 API/shared-kernel/平台端/小程序 |
+
+## 2026-07-07 企业端 job edit/detail UX closeout
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-job-edit-detail-ux-closeout-20260707` 已完成 `ENTERPRISE-JOB-EDIT-DETAIL-UX-CLOSEOUT-01`。本轮范围限制在 `apps/enterprise-web` jobs runtime/source guard 与企业端 docs，不改 API/shared-kernel/平台端/小程序，不 push。
+
+公共底座判断：
+
+1. 本轮未新增共享状态、权限码、DTO、字段语义或后端契约，只收口企业端 `/jobs` 写动作后的刷新反馈体验。
+2. 职位状态、审核状态、公开可见性、真实发布结果仍以 shared-kernel/API/小程序联动为准；企业端只消费 adapter 返回的 read model。
+3. 本轮不扩 RBAC，不引 CASL/Casbin，不声明用户验收完成、跨端生产闭环完成或小程序真实可见性完成。
+
+任务 1：盘点 `/jobs` 详情/编辑/发布用户可见链路：
+
+1. `/jobs` 列表动作按钮继续消费 `resolveJobActionViewModel(...)` 输出的 `enabled/disabledReason`，不可执行动作置灰并给出提示。
+2. `/jobs/new` 和 `/jobs/[jobId]/edit` 保存草稿/提交审核成功后仍返回列表，并只展示企业本侧文案 `草稿已保存`、`已提交平台审核`。
+3. 发布/上架/下架/删除成功文案仍只表达企业端动作结果，不写“小程序可见/公开列表可见/用户验收完成”。
+
+任务 2：动作后刷新反馈收口：
+
+1. `JobsManagementBoard.loadJobs(...)` 改为返回刷新是否成功，普通查询/重置/Tab 切换仍保留原有加载失败提示。
+2. 提审、上架、下架、删除等写动作成功后，页面先调用 `loadJobs(..., { showErrorMessage: false })` 刷新列表 read model。
+3. 刷新成功后才展示 `职位已删除` 或 `${actionLabelMap[action]}成功`；如果动作已执行但列表刷新失败，改为安全中文 `操作已执行，列表刷新失败，请稍后重试`，不再只 toast 成功造成旧列表不确定感。
+
+任务 3：source guard / handoff：
+
+1. `verify-company-job-publish-final.mjs` 新增 action refresh feedback guard，锁住：
+   - `loadJobs(...)` 返回 boolean；
+   - 写动作成功后必须先拿 `refreshed`，再决定 success/warning；
+   - 成功 toast 不得出现在刷新之前；
+   - 刷新失败文案只保留安全中文。
+2. `current-snapshot.md` 与本 handoff 已回填本轮检查结论。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/jobs` runtime 与 source guard/docs。
+2. 已复用当前 worktree enterprise-web 探活 `http://127.0.0.1:3316/jobs`，PID `30454`，cwd `/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`，HTTP 200。
+3. 主仓合入后建议重启企业端 3002，确保用户验收服务拿到刷新反馈修正。
+
+企业端职位详情/发布链路端内阻塞：
+
+1. 当前未发现新的企业端端内阻塞。
+2. 本轮修正了“写动作已执行但列表刷新失败仍继续 success toast”的用户可见不确定感。
+
+等待 API/小程序事项：
+
+1. API 公开 list/detail、持久化、真实 session/RBAC/data scope 仍是跨端事实来源。
+2. 小程序最终能否看到已上架职位仍需 API 公开 DTO、小程序页面和用户手动验收共同确认，企业端本轮不单侧宣称完成。
 
 ## 2026-07-07 企业端 job detail closeout smoke
 
