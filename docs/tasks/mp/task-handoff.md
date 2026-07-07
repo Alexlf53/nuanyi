@@ -9,13 +9,74 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-JOB-HOME-SEARCH-READINESS-POLISH-01`，在已合入列表加载更多重试的主线 `a0f0cf0 docs(lead): record enterprise and mp merge status` 上补职位首页搜索栏 readiness polish。
+- 最新任务：`MP-JOB-FILTER-READINESS-POLISH-01`，在已合入列表加载更多重试的主线 `a0f0cf0 docs(lead): record enterprise and mp merge status` 上补职位首页城市/筛选/quick filter readiness polish，并保留上一包搜索栏 readiness polish。
 - 当前主仓：本地 `main` 已到 `a0f0cf0 docs(lead): record enterprise and mp merge status`，包含 `6c4eceb merge: mp job list loadmore retry ux`。
-- 当前分支：`feat/mp-job-home-search-readiness-polish-20260707`。
-- 最近任务 1：`MP-JOB-LIST-LOADMORE-RETRY-UX-01`，职位列表 loadMore 失败后保留已加载职位，底部显示安全失败文案和 `重试加载更多`，重试同一下一页。
-- 最近任务 2：`MP-JOB-DETAIL-ACTION-FEEDBACK-SMOKE-01`，职位详情投递前置入口增加安全 toast、导航中禁用与防重复点击 guard，不伪造投递成功。
-- 当前状态：本轮从 `main@a0f0cf0` 新建分支，只补职位首页搜索栏 readiness polish 和 verify guard；搜索栏仍位于 `全部/附近/最新` quick filter 下方，显示占位 `搜索职位、公司或关键词` 和右侧 `稍后开放`，点击只提示 `搜索职位功能稍后开放`。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不恢复职位页求职期望 tab，不新增本地职位 mock，不做假搜索。
+- 当前分支：`feat/mp-job-filter-readiness-polish-20260707`。
+- 最近任务 1：`MP-JOB-HOME-SEARCH-READINESS-POLISH-01`，职位首页搜索栏显示占位 `搜索职位、公司或关键词` 和右侧 `稍后开放`，点击只提示 `搜索职位功能稍后开放`，不做假搜索。
+- 最近任务 2：`MP-JOB-LIST-LOADMORE-RETRY-UX-01`，职位列表 loadMore 失败后保留已加载职位，底部显示安全失败文案和 `重试加载更多`，重试同一下一页。
+- 当前状态：本轮从 `main@a0f0cf0` 新建分支，只补职位首页城市/筛选/quick filter readiness 文案和 verify guard；点击城市显示 `城市切换稍后开放，当前职位列表不会改变`，点击筛选显示 `筛选稍后开放，当前职位列表不会改变`，点击 `附近/最新` quick filter 显示同口径 readiness，不改变职位列表 query，不让用户误以为过滤已生效。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不恢复职位页求职期望 tab，不新增本地职位 mock。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序职位首页筛选 readiness polish
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在独立分支 `feat/mp-job-filter-readiness-polish-20260707` 完成 `MP-JOB-FILTER-READINESS-POLISH-01`：
+
+1. 城市、筛选、quick filter 点击后都给出明确 readiness 提示。
+2. 文案明确 `当前职位列表不会改变`，避免演示时误认为筛选已生效。
+3. 不改 API、不改职位列表 query、不恢复求职期望 tab。
+
+### 2. 实际改动
+
+1. `apps/mp/src/pages/jobs/job-view.ts`
+   - `getQuickFilterToast()` 改为 `${filter}筛选稍后开放，当前职位列表不会改变`。
+2. `apps/mp/src/components/jobs/JobHomeFilters.vue`
+   - 城市按钮 toast 改为 `城市切换稍后开放，当前职位列表不会改变`。
+   - 筛选按钮 toast 改为 `筛选稍后开放，当前职位列表不会改变`。
+3. verify
+   - `verify-miniapp-job-api-source.ts` 锁住 quick filter readiness 文案，并继续锁住搜索栏 `稍后开放` readiness 文案。
+   - `verify-miniapp-accessibility-empty-state-source.ts` 锁住城市/筛选 readiness 文案，避免写成已生效过滤，并保留搜索栏 aria label 和 `稍后开放` guard。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+```
+
+结果：
+
+1. 定向 `job-api-source` / `request-boundary` / `job-api-mapper` / `accessibility-empty-state-source`：通过。
+2. 全量 `verify-miniapp-*`：通过。
+3. 真实 API preview smoke 同时通过，测试职位标题 `小程序预览联调职位 1783418118417`、职位 ID `job-20`、本机预览 API base `http://127.0.0.1:3001`。
+4. `pnpm --filter @nuanyi/mp typecheck`：通过。
+5. `pnpm --filter @nuanyi/mp lint`：通过。
+6. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍是既有非阻断。
+7. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-07 17:55:30 CST`。
+
+### 4. 风险与下一步
+
+1. 本轮不接真实城市/筛选 API，不改变职位列表 query；后续真实筛选应进入 adapter/query seam，避免页面直连 API。
+2. `127.0.0.1:3001` 只适用于本机预览；真机仍需 LAN `VITE_MP_API_BASE_URL`。
+3. Sass legacy JS API warning 仍是既有非阻断。
 
 ## 小程序职位首页搜索栏 readiness polish
 
