@@ -13,9 +13,63 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 job management RBAC action view model |
-| 当前任务 | `ENTERPRISE-JOB-MANAGEMENT-RBAC-ACTION-VIEWMODEL-02` |
-| 任务状态 | 已完成 `/jobs` 操作按钮安全 view model 收口，待老梁合入；当前分支不改 API/shared-kernel/平台端/小程序 |
+| 当前主线 | 企业端 job detail closeout smoke |
+| 当前任务 | `ENTERPRISE-JOB-DETAIL-CLOSEOUT-SMOKE-01` |
+| 任务状态 | 已完成 `/jobs` 详情/编辑/发布链路验收前置 guard，待老梁合入；当前分支不改 API/shared-kernel/平台端/小程序 |
+
+## 2026-07-07 企业端 job detail closeout smoke
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `test/enterprise-job-detail-closeout-smoke-20260707` 已完成 `ENTERPRISE-JOB-DETAIL-CLOSEOUT-SMOKE-01`。本轮范围限制在 `apps/enterprise-web` jobs source guard 与企业端 docs，不改页面 runtime、API/shared-kernel/平台端/小程序，不 push。
+
+公共底座判断：
+
+1. 本轮未新增共享状态、权限码、DTO、字段语义或后端契约，只为企业端职位详情/编辑/发布链路补验收前置 source guard。
+2. 职位状态、审核状态、公开可见性、真实发布结果仍以 shared-kernel/API/小程序联动为准；企业端不成为跨端可见性真相源。
+3. 本轮不扩 RBAC，不引 CASL/Casbin，不声明用户验收完成、跨端生产闭环完成或小程序真实可见性完成。
+
+任务 1：盘点 `/jobs` 列表 -> 详情/编辑/发布/下架链路：
+
+1. `/jobs` 列表详情 Drawer 继续通过 `getEnterpriseJob(job.jobId, sessionContext)` 从 adapter 获取详情，失败时只展示安全中文 `职位详情暂不可用` 或 adapter 返回的安全错误。
+2. 编辑页 `/jobs/[jobId]/edit` 和新建页 `/jobs/new` 继续复用 `EnterpriseJobPublishPage`，并由 `ProtectedEnterprisePage` 挂在 `/jobs` 权限/导航上下文下。
+3. 编辑表单回填继续通过 `getEnterpriseJob(input.jobId, sessionContext)`、`buildEnterpriseJobAddressFromRecord(job)`、`editorForm.setFieldsValue(...)`，不在页面散落 mock 或直连 API。
+
+任务 2：真实 API seam / 错误边界：
+
+1. `job-management-adapter.ts` 在 API 模式下继续把详情、保存草稿、提审、上架、下架、删除分别转给 `job-api-client.ts` / `job-actions.ts`，真实 API 4xx/5xx/业务错误不 fallback mock、不只改本地状态。
+2. `job-actions.ts` 继续保留 `/enterprise/jobs/drafts`、`/enterprise/jobs/:jobId/submit`、`/enterprise/jobs/:jobId/publish`、`/enterprise/jobs/:jobId/offline` 等 action seam。
+3. 发布/保存成功提示只表达企业端动作结果：`草稿已保存`、`已提交平台审核`、`上架成功/下架成功`；不写“小程序可见/公开列表可见/用户验收完成”。
+
+任务 3：source guard / handoff：
+
+1. `verify-company-job-publish-final.mjs` 新增 jobs detail closeout guard，锁住：
+   - 详情/编辑必须通过 adapter 的 `getEnterpriseJob(...)`；
+   - 新建/编辑路由必须继续复用 `EnterpriseJobPublishPage`；
+   - 保存/提审/发布/下架/删除在 API 模式下继续走真实 API seam；
+   - 禁止恢复跨端承诺文案和 mock/fallback 可见性误导。
+2. `current-snapshot.md` 与本 handoff 已回填本轮检查结论。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 jobs source guard 与 docs，不改 runtime 页面、路由实现、样式、构建配置或代理配置。
+2. 按 handoff 协议判断无需重启/探活当前 worktree enterprise-web；用户手动验收地址仍是主仓企业端 `http://127.0.0.1:3002/jobs`，依赖 API base `http://127.0.0.1:3001/api/v1`。
+
+企业端职位详情/发布链路端内阻塞：
+
+1. 当前未发现新的企业端端内阻塞。
+2. 已确认详情/编辑使用 adapter/API seam，不 mock 假成功，不吞真实 API 4xx/5xx，不只改本地状态。
+
+等待 API/小程序事项：
+
+1. API 公开 list/detail、持久化、真实 session/RBAC/data scope 仍是跨端事实来源。
+2. 小程序最终能否看到已上架职位仍需 API 公开 DTO、小程序页面和用户手动验收共同确认，企业端本轮不单侧宣称完成。
 
 ## 2026-07-07 企业端 job management RBAC action view model
 

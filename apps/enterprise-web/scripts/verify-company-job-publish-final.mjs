@@ -22,6 +22,9 @@ const files = {
   jobsActions: 'src/features/enterprise-pages/jobs/job-actions.ts',
   jobsMapper: 'src/features/enterprise-pages/jobs/job-mapper.ts',
   publishPage: 'src/features/enterprise-pages/jobs/job-publish-page.tsx',
+  publishRouting: 'src/features/enterprise-pages/jobs/job-publish-routing.ts',
+  jobCreateRoute: 'src/app/jobs/new/page.tsx',
+  jobEditRoute: 'src/app/jobs/[jobId]/edit/page.tsx',
   addressPicker: 'src/features/enterprise-pages/jobs/job-address-picker.tsx',
   salaryRange: 'src/features/enterprise-pages/jobs/job-salary-range-fields.tsx',
   addressDialogs: 'src/features/enterprise-pages/jobs-management-board.addresses.tsx',
@@ -290,10 +293,12 @@ for (const forbiddenToken of [
 
 for (const requiredToken of [
   "if (getJobApiSource() === 'api') {",
+  'return await getEnterpriseJobFromApi(jobId, sessionContext);',
   'return saveEnterpriseJobDraftFromApi(input, sessionContext);',
   'return submitEnterpriseJobForReviewFromApi(jobId, sessionContext);',
   'return publishEnterpriseJobFromApi(jobId, sessionContext);',
   'return unpublishEnterpriseJobFromApi(jobId, sessionContext);',
+  'await deleteEnterpriseJobFromApi(jobId, sessionContext);',
 ]) {
   if (!source.jobsAdapter.includes(requiredToken)) {
     violations.push(`job-management-adapter.ts must keep real API write seam token "${requiredToken}".`);
@@ -303,6 +308,7 @@ for (const requiredToken of [
 for (const requiredToken of [
   'export function buildEnterpriseJobDraftSaveRequest',
   "path: '/enterprise/jobs/drafts'",
+  'export function buildEnterpriseJobActionRequest',
   "submit_for_review: 'submit'",
   "publish: 'publish'",
   "unpublish: 'offline'",
@@ -325,6 +331,51 @@ for (const requiredToken of [
   if (!source.jobsApiClient.includes(requiredToken)) {
     violations.push(`job-api-client.ts must keep enterprise session header token "${requiredToken}".`);
   }
+}
+
+for (const requiredToken of [
+  'getEnterpriseJob(input.jobId, sessionContext)',
+  'setEditingJob(job)',
+  'buildEnterpriseJobAddressFromRecord(job)',
+  'editorForm.setFieldsValue({',
+  'await saveEnterpriseJobDraft(toJobDraftInput(draftValues, editingJob?.jobId), sessionContext)',
+  'await submitEnterpriseJobForReview(savedJob.jobId, sessionContext)',
+  "messageApi.success('草稿已保存')",
+  "messageApi.success('已提交平台审核')",
+  "setLoadErrorMessage(error instanceof Error ? error.message : '职位详情暂不可用')",
+]) {
+  if (!source.publishPage.includes(requiredToken)) {
+    violations.push(`job-publish-page.tsx must keep detail/edit closeout seam token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  "export const ENTERPRISE_JOB_CREATE_ROUTE = '/jobs/new';",
+  'return `/jobs/${jobId}/edit`;',
+]) {
+  if (!source.publishRouting.includes(requiredToken)) {
+    violations.push(`job-publish-routing.ts must keep create/edit route token "${requiredToken}".`);
+  }
+}
+
+for (const [name, content] of [
+  ['src/app/jobs/new/page.tsx', source.jobCreateRoute],
+  ['src/app/jobs/[jobId]/edit/page.tsx', source.jobEditRoute],
+]) {
+  for (const requiredToken of [
+    'ProtectedEnterprisePage',
+    'activeHref="/jobs"',
+    'requiredPermission={EnterprisePermissionCode.JobView}',
+    'EnterpriseJobPublishPage',
+  ]) {
+    if (!content.includes(requiredToken)) {
+      violations.push(`${name} must keep protected enterprise job publish/edit route token "${requiredToken}".`);
+    }
+  }
+}
+
+if (!source.jobCreateRoute.includes('mode="create"') || !source.jobEditRoute.includes('mode="edit"')) {
+  violations.push('job create/edit routes must keep EnterpriseJobPublishPage mode separation.');
 }
 
 for (const requiredToken of [
