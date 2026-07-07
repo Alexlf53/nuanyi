@@ -23,6 +23,101 @@ const futureActionLabels = [
   '再次邀约',
 ] as const;
 
+const readinessPanelItems = [
+  {
+    key: 'interview-readiness-a',
+    title: '当前状态',
+    tagColor: 'gold',
+    tagLabel: 'readiness',
+  },
+  {
+    key: 'interview-readiness-b',
+    title: '状态口径',
+    detail: '面试状态展示复用 shared-kernel InterviewStatus meta，不在页面新增状态机。',
+    tagColor: 'blue',
+    tagLabel: '公共底座',
+  },
+  {
+    key: 'interview-readiness-c',
+    title: '动作边界',
+    detail: '取消、改期、到面、完成、结果记录、再次邀约等待 API action result 后再开放。',
+    tagColor: undefined,
+    tagLabel: 'seam',
+  },
+] as const;
+
+const interviewNextStepItems = [
+  {
+    key: 'interview-next-a',
+    title: '列表 / 详情',
+    detail: '等待 API 返回面试列表、详情、轮次、时间、方式、地点和联系人。',
+    tagColor: undefined,
+    tagLabel: 'API',
+  },
+  {
+    key: 'interview-next-b',
+    title: '动作结果',
+    detail: '页面只消费 adapter/view model 的安全 action result，不本地伪造成功。',
+    tagColor: 'blue',
+    tagLabel: '安全',
+  },
+  {
+    key: 'interview-next-c',
+    title: '审计摘要',
+    detail: 'audit evidence 只能展示安全摘要，不代表 foundation audit-log 生产查询。',
+    tagColor: 'gold',
+    tagLabel: '日志',
+  },
+] as const;
+
+const detailFieldSections = [
+  {
+    title: undefined,
+    fields: [
+      ['求职者', 'candidateName'],
+      ['求职者摘要', 'candidateSummary'],
+      ['职位', 'jobTitle'],
+      ['企业', 'companyName'],
+      ['城市', 'cityLabel'],
+      ['投递 ID', 'deliveryId'],
+      ['来源', 'sourceLabel'],
+      ['处理人', 'handlerName'],
+      ['轮次', 'roundLabel'],
+      ['面试时间', 'scheduledAtLabel'],
+      ['面试方式', 'interviewModeLabel'],
+      ['地点或链接', 'locationLabel'],
+      ['联系人', 'contactName'],
+      ['联系电话', 'contactMobile'],
+      ['备注', 'note'],
+    ] as const,
+  },
+  {
+    title: '投递 / 候选人安全摘要',
+    fields: [
+      ['投递状态', ['deliverySummary', 'applicationStatusLabel']],
+      ['线索状态', ['deliverySummary', 'leadStatusLabel']],
+      ['投递/邀约时间', ['deliverySummary', 'submittedAtLabel']],
+      ['简历快照', ['candidateMaterialSummary', 'resumeSnapshotLabel']],
+      ['附件简历', ['candidateMaterialSummary', 'attachmentResumeLabel']],
+      ['残疾证审核', ['candidateMaterialSummary', 'disabilityCertificationLabel']],
+    ] as const,
+  },
+] as const;
+
+const detailSummaryTitle = '投递 / 候选人安全摘要';
+
+function getInterviewDetailValue(
+  detail: AdminInterviewDetailViewModel,
+  path: string | readonly [string, string],
+): string {
+  if (typeof path === 'string') {
+    return detail[path as keyof AdminInterviewDetailViewModel] as string;
+  }
+
+  const [parent, child] = path;
+  return (detail[parent as keyof AdminInterviewDetailViewModel] as Record<string, string>)[child];
+}
+
 export function InterviewsPage() {
   const [rows, setRows] = useState<AdminInterviewRowViewModel[]>([]);
   const [detailsById, setDetailsById] = useState<Record<string, AdminInterviewDetailViewModel>>({});
@@ -95,11 +190,11 @@ export function InterviewsPage() {
         title: '操作',
         key: 'action',
         render: (_, row) => (
-            <AdminTableActionRow>
-              <AdminTableActionButton onClick={() => setSelectedInterviewId(row.interviewId)}>查看详情</AdminTableActionButton>
+          <AdminTableActionRow>
+            <AdminTableActionButton onClick={() => setSelectedInterviewId(row.interviewId)}>查看详情</AdminTableActionButton>
             <AdminTableActionButton disabled>改期</AdminTableActionButton>
             <AdminTableActionButton disabled>结果记录</AdminTableActionButton>
-            </AdminTableActionRow>
+          </AdminTableActionRow>
         ),
       },
     ],
@@ -111,26 +206,12 @@ export function InterviewsPage() {
       <InfoPanel
         title="面试模块接入边界"
         icon={<CalendarOutlined />}
-        items={[
-          {
-            key: 'interview-readiness-a',
-            title: '当前状态',
-            detail: readinessMessage || '面试真实 API 字段未稳定，当前仅保留页面壳和 adapter seam。',
-            tag: <Tag color="gold">readiness</Tag>,
-          },
-          {
-            key: 'interview-readiness-b',
-            title: '状态口径',
-            detail: '面试状态展示复用 shared-kernel InterviewStatus meta，不在页面新增状态机。',
-            tag: <Tag color="blue">公共底座</Tag>,
-          },
-          {
-            key: 'interview-readiness-c',
-            title: '动作边界',
-            detail: '取消、改期、到面、完成、结果记录、再次邀约等待 API action result 后再开放。',
-            tag: <Tag>seam</Tag>,
-          },
-        ]}
+        items={readinessPanelItems.map((item) => ({
+          key: item.key,
+          title: item.title,
+          detail: item.key === 'interview-readiness-a' ? readinessMessage || '面试真实 API 字段未稳定，当前仅保留页面壳和 adapter seam。' : item.detail,
+          tag: <Tag color={item.tagColor}>{item.tagLabel}</Tag>,
+        }))}
       />
       <FilterCard>
         <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="求职者 / 职位 / 企业" /></Form.Item>
@@ -173,11 +254,12 @@ export function InterviewsPage() {
           <InfoPanel
             title="后续接入清单"
             icon={<CalendarOutlined />}
-            items={[
-              { key: 'interview-next-a', title: '列表 / 详情', detail: '等待 API 返回面试列表、详情、轮次、时间、方式、地点和联系人。', tag: <Tag>API</Tag> },
-              { key: 'interview-next-b', title: '动作结果', detail: '页面只消费 adapter/view model 的安全 action result，不本地伪造成功。', tag: <Tag color="blue">安全</Tag> },
-              { key: 'interview-next-c', title: '审计摘要', detail: 'audit evidence 只能展示安全摘要，不代表 foundation audit-log 生产查询。', tag: <Tag color="gold">日志</Tag> },
-            ]}
+            items={interviewNextStepItems.map((item) => ({
+              key: item.key,
+              title: item.title,
+              detail: item.detail,
+              tag: <Tag color={item.tagColor}>{item.tagLabel}</Tag>,
+            }))}
           />
         </Col>
       </Row>
@@ -189,31 +271,19 @@ export function InterviewsPage() {
       >
         {selectedDetail ? (
           <Space orientation="vertical" size={16} className="admin-page-stack">
-            <Descriptions column={1} bordered size="small">
-              <Descriptions.Item label="求职者">{selectedDetail.candidateName}</Descriptions.Item>
-              <Descriptions.Item label="求职者摘要">{selectedDetail.candidateSummary}</Descriptions.Item>
-              <Descriptions.Item label="职位">{selectedDetail.jobTitle}</Descriptions.Item>
-              <Descriptions.Item label="企业">{selectedDetail.companyName}</Descriptions.Item>
-              <Descriptions.Item label="城市">{selectedDetail.cityLabel}</Descriptions.Item>
-              <Descriptions.Item label="投递 ID">{selectedDetail.deliveryId}</Descriptions.Item>
-              <Descriptions.Item label="来源">{selectedDetail.sourceLabel}</Descriptions.Item>
-              <Descriptions.Item label="处理人">{selectedDetail.handlerName}</Descriptions.Item>
-              <Descriptions.Item label="轮次">{selectedDetail.roundLabel}</Descriptions.Item>
-              <Descriptions.Item label="状态"><AdminStatusBadge {...selectedDetail.statusBadge} /></Descriptions.Item>
-              <Descriptions.Item label="面试时间">{selectedDetail.scheduledAtLabel}</Descriptions.Item>
-              <Descriptions.Item label="面试方式">{selectedDetail.interviewModeLabel}</Descriptions.Item>
-              <Descriptions.Item label="地点或链接">{selectedDetail.locationLabel}</Descriptions.Item>
-              <Descriptions.Item label="联系人">{selectedDetail.contactName}</Descriptions.Item>
-              <Descriptions.Item label="联系电话">{selectedDetail.contactMobile}</Descriptions.Item>
-              <Descriptions.Item label="备注">{selectedDetail.note}</Descriptions.Item>
-            </Descriptions>
-            <Descriptions title="投递 / 候选人安全摘要" column={1} bordered size="small">
-              <Descriptions.Item label="投递状态">{selectedDetail.deliverySummary.applicationStatusLabel}</Descriptions.Item>
-              <Descriptions.Item label="线索状态">{selectedDetail.deliverySummary.leadStatusLabel}</Descriptions.Item>
-              <Descriptions.Item label="投递/邀约时间">{selectedDetail.deliverySummary.submittedAtLabel}</Descriptions.Item>
-              <Descriptions.Item label="简历快照">{selectedDetail.candidateMaterialSummary.resumeSnapshotLabel}</Descriptions.Item>
-              <Descriptions.Item label="附件简历">{selectedDetail.candidateMaterialSummary.attachmentResumeLabel}</Descriptions.Item>
-              <Descriptions.Item label="残疾证审核">{selectedDetail.candidateMaterialSummary.disabilityCertificationLabel}</Descriptions.Item>
+            {detailFieldSections.map((section, index) => (
+              <Descriptions key={section.title ?? `interview-detail-section-${index}`} title={section.title} column={1} bordered size="small">
+                {index === 0 ? (
+                  <Descriptions.Item label="状态"><AdminStatusBadge {...selectedDetail.statusBadge} /></Descriptions.Item>
+                ) : null}
+                {section.fields.map(([label, path]) => (
+                  <Descriptions.Item key={label} label={label}>
+                    {getInterviewDetailValue(selectedDetail, path)}
+                  </Descriptions.Item>
+                ))}
+              </Descriptions>
+            ))}
+            <Descriptions title={detailSummaryTitle} column={1} bordered size="small">
               <Descriptions.Item label="无障碍支持">
                 <Space wrap>
                   {selectedDetail.accessibilitySummary.needs.map((need) => <Tag key={need}>{need}</Tag>)}

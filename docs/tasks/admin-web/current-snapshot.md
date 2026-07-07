@@ -1,6 +1,6 @@
 # 平台端当前上下文快照
 
-更新日期：2026-07-06
+更新日期：2026-07-07
 
 用途：小毛/平台端会话恢复时优先读本文件。完整 `task-handoff.md` 只用于追溯历史任务流水。
 
@@ -11,12 +11,14 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f1ce4-b308-79d0-93c1-93fc57844c6b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | admin interview operations seam pack |
-| 当前任务 | `ADMIN-INTERVIEW-OPERATIONS-SEAM-PACK-02` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单仍按既有 runtime 接线运行；`/interviews` 已有页面壳、运营筛选/分组 view model 和详情安全摘要位，但不接真实面试 API |
-| readiness/guard | 面试状态展示复用 shared-kernel `InterviewStatus` meta；面试动作只预留 `actionExecuted/safeMessage/disabledReason/refreshNeeded/auditEvidenceSummary/canXxx` 安全 view model，筛选/分组/材料摘要只由 adapter seam 提供，页面 TSX 不直读 raw RBAC/diagnostics |
+| 当前主线 | admin interview shell slim |
+| 当前任务 | `ADMIN-INTERVIEW-SHELL-SLIM-01` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单仍按既有 runtime 接线运行；`/interviews` 保留页面壳、筛选、详情、安全摘要与未来动作占位，但不接真实面试 API |
+| readiness/guard | 面试状态展示复用 shared-kernel `InterviewStatus` meta；面试动作只预留 `actionExecuted/safeMessage/disabledReason/refreshNeeded/auditEvidenceSummary/canXxx` 安全 view model；fixture、待 API 返回占位词、row mapper 只留在 adapter seam；页面 TSX 不直读 mock/raw backend/RBAC/diagnostics |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
 | 后续债务 | 正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座 |
+
+当前验证：`pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build` 已通过；当前 worktree admin-web 已启动在 `http://127.0.0.1:3314`，`/interviews` HTTP 200。`docs/lead/code-thickness-prevention.md` 当前仓库未找到，本轮按现有 AGENTS/handoff/public-foundation 规则执行。
 
 ## 2. 硬规则
 
@@ -44,10 +46,11 @@
 ## 5. 当前风险 / 待办
 
 1. `/leads` 分配、跟进、完单是投递线索池写动作 runtime，不代表投递/面试模块完整闭环完成。
-2. 当前 `/interviews` 只是面试模块页面壳、运营筛选/分组 seam 和详情安全摘要位，不等于面试生产闭环；`auditEvidenceSummary` 只是未来安全摘要消费位，`/settings/logs` 仍不能当真实审计查询能力。
+2. 当前 `/interviews` 只是面试模块页面壳、筛选/详情安全摘要和 adapter seam，不等于面试生产闭环；`auditEvidenceSummary` 只是未来安全摘要消费位，`/settings/logs` 仍不能当真实审计查询能力。
 3. 三审核页、线索池、settings、risk 页面不得宣称“生产闭环/全量完成/生产 RBAC 已完成/权限已全量启用/生产审计日志已完成”等完成度文案。
 4. 页面 TSX 禁止用 diagnostics、permissions、roles、dataScope、reviewerScope、auditLogEvidence、availableActions、disabledReason、runtimeEnforced、productionReady、policySource 控制按钮或列表。
 5. 后续仍需 API/session 提供投递处理、面试列表/详情/动作、真实 RBAC/policy source、data scope、真实日志/配置/风控契约和安全中文错误文案。
+6. `docs/lead/code-thickness-prevention.md` 当前仓库未找到；本轮页面壳瘦身仅按现有 AGENTS、handoff 协议和公共底座规则执行。
 
 ## 6. 恢复阅读顺序
 

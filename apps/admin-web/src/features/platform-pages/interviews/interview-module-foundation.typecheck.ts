@@ -23,6 +23,18 @@ const sources = Object.fromEntries(
   Object.entries(sourceFiles).map(([key, file]) => [key, readFileSync(join(projectRoot, file), 'utf8')]),
 ) as Record<keyof typeof sourceFiles, string>;
 
+function assertContains(label: string, source: string, requiredToken: string): void {
+  if (!source.includes(requiredToken)) {
+    throw new Error(`${label} must keep interview module foundation boundary: ${requiredToken}`);
+  }
+}
+
+function assertNotContains(label: string, source: string, forbiddenToken: string): void {
+  if (source.includes(forbiddenToken)) {
+    throw new Error(`${label} must not include forbidden token: ${forbiddenToken}`);
+  }
+}
+
 const requiredInterviewRoutes = [
   ['shell route', sources.shell, "path: '/interviews'"],
   ['shell title', sources.shell, "title: '面试管理'"],
@@ -34,25 +46,29 @@ const requiredInterviewRoutes = [
 ] as const;
 
 requiredInterviewRoutes.forEach(([label, source, requiredToken]) => {
-  if (!source.includes(requiredToken)) {
-    throw new Error(`${label} must expose the admin interview route seam: ${requiredToken}`);
-  }
+  assertContains(`${label} must expose the admin interview route seam`, source, requiredToken);
 });
 
 [
   ['page consumes adapter seam', sources.page, 'listAdminInterviews'],
   ['page consumes status badge', sources.page, 'AdminStatusBadge'],
-  ['page consumes action view model', sources.page, 'row.actionViewModel.disabledReason'],
+  ['page consumes action view model', sources.page, 'selectedDetail.actionViewModel.disabledReason'],
   ['page consumes filter options', sources.page, 'filterOptions.statuses'],
   ['page consumes group summary', sources.page, 'groupSummary.map'],
-  ['page consumes delivery summary', sources.page, 'selectedDetail.deliverySummary.applicationStatusLabel'],
-  ['page consumes material summary', sources.page, 'selectedDetail.candidateMaterialSummary.resumeSnapshotLabel'],
+  ['page consumes readiness panel config', sources.page, 'readinessPanelItems.map'],
+  ['page consumes next step config', sources.page, 'interviewNextStepItems.map'],
+  ['page consumes detail field config', sources.page, 'detailFieldSections.map'],
+  ['page consumes detail helper', sources.page, 'getInterviewDetailValue'],
+  ['page consumes detail summary title', sources.page, 'detailSummaryTitle'],
   ['page consumes accessibility summary', sources.page, 'selectedDetail.accessibilitySummary.needs'],
   ['page detail drawer', sources.page, 'Drawer'],
   ['page no fake action success copy', sources.page, '真实 action result 未稳定前不执行动作、不刷新列表、不展示成功提示'],
   ['adapter uses shared interview status', sources.api, 'InterviewStatus.PendingConfirmation'],
   ['adapter uses shared status meta', sources.api, 'interviewStatusMeta'],
   ['adapter builds safe action result', sources.api, 'buildAdminRealActionResultViewModel'],
+  ['adapter keeps readiness copy centralized', sources.api, 'INTERVIEW_READINESS_MESSAGE'],
+  ['adapter keeps pending label helper', sources.api, 'buildPendingApiLabel'],
+  ['adapter keeps row mapper in seam', sources.api, 'toInterviewRowViewModel'],
   ['adapter exposes audit evidence summary seam', sources.api, 'auditEvidenceSummary'],
   ['adapter exposes operation filters', sources.api, 'filterOptions'],
   ['adapter exposes operation group summary', sources.api, 'groupSummary'],
@@ -61,9 +77,7 @@ requiredInterviewRoutes.forEach(([label, source, requiredToken]) => {
   ['adapter exposes accessibility summary', sources.api, 'accessibilitySummary'],
   ['adapter keeps fixture in seam', sources.api, 'devFixtureRows'],
 ].forEach(([label, source, requiredToken]) => {
-  if (!source.includes(requiredToken)) {
-    throw new Error(`${label} must keep interview module foundation boundary: ${requiredToken}`);
-  }
+  assertContains(label, source, requiredToken);
 });
 
 [
@@ -72,9 +86,7 @@ requiredInterviewRoutes.forEach(([label, source, requiredToken]) => {
   'interviewStatusMeta',
   'buildAdminRealActionResultViewModel',
 ].forEach((adapterOnlyToken) => {
-  if (sources.page.includes(adapterOnlyToken)) {
-    throw new Error(`Interview page must not scatter adapter fixture/status machinery: ${adapterOnlyToken}`);
-  }
+  assertNotContains('Interview page', sources.page, adapterOnlyToken);
 });
 
 [
@@ -93,9 +105,7 @@ requiredInterviewRoutes.forEach(([label, source, requiredToken]) => {
   'session.permissions',
   'roles.includes',
 ].forEach((forbiddenToken) => {
-  if (sources.page.includes(forbiddenToken)) {
-    throw new Error(`Interview page must not directly consume raw RBAC/API fields: ${forbiddenToken}`);
-  }
+  assertNotContains('Interview page', sources.page, forbiddenToken);
 });
 
 [
@@ -105,9 +115,7 @@ requiredInterviewRoutes.forEach(([label, source, requiredToken]) => {
   'refreshNeeded: true',
   'actionExecuted: true',
 ].forEach((forbiddenToken) => {
-  if (sources.page.includes(forbiddenToken)) {
-    throw new Error(`Interview page must not fake action success or refresh: ${forbiddenToken}`);
-  }
+  assertNotContains('Interview page', sources.page, forbiddenToken);
 });
 
 [
@@ -117,9 +125,7 @@ requiredInterviewRoutes.forEach(([label, source, requiredToken]) => {
   'productionReady=true',
 ].forEach((forbiddenCopy) => {
   [sources.page, sources.logsPage, sources.configsPage, sources.riskPage].forEach((source) => {
-    if (source.includes(forbiddenCopy)) {
-      throw new Error(`Admin pages must not overstate interview/RBAC production readiness: ${forbiddenCopy}`);
-    }
+    assertNotContains('Admin pages', source, forbiddenCopy);
   });
 });
 
@@ -131,9 +137,7 @@ requiredInterviewRoutes.forEach(([label, source, requiredToken]) => {
   ['risk page', sources.riskPage, '风控能力后续接入前不伪造验收数据'],
   ['risk page', sources.riskPage, '暂不代表真实风险复核数据'],
 ].forEach(([label, source, requiredToken]) => {
-  if (!source.includes(requiredToken)) {
-    throw new Error(`${label} must keep production truth boundary while adding interviews: ${requiredToken}`);
-  }
+  assertContains(`${label} must keep production truth boundary while adding interviews`, source, requiredToken);
 });
 
 const allowedActionFields = [
@@ -151,9 +155,7 @@ const allowedActionFields = [
 ] as const;
 
 allowedActionFields.forEach((field) => {
-  if (!sources.api.includes(field)) {
-    throw new Error(`Interview action view model must expose safe field: ${field}`);
-  }
+  assertContains('Interview action view model', sources.api, field);
 });
 
 void InterviewStatus.PendingConfirmation;
