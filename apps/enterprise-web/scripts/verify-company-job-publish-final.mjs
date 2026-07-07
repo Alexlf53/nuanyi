@@ -34,13 +34,23 @@ const source = Object.fromEntries(
 
 const violations = [];
 
-function pushForbiddenTokenViolations(entries, forbiddenTokens, messageBuilder) {
+function assertEntryPairs(entries, helperName) {
+  if (!Array.isArray(entries) || !entries.every((entry) => Array.isArray(entry) && entry.length === 2)) {
+    throw new Error(`${helperName} expects [name, content] entry pairs.`);
+  }
+}
+
+function pushForbiddenTokenViolations(violationsList, entries, forbiddenTokens, messageBuilder) {
+  assertEntryPairs(entries, 'pushForbiddenTokenViolations');
+  if (!Array.isArray(violationsList)) {
+    throw new Error('pushForbiddenTokenViolations expects a mutable violations array as the first argument.');
+  }
   for (const forbiddenToken of forbiddenTokens) {
     for (const [name, content] of entries) {
       if (content.includes(forbiddenToken)) {
         const violation = messageBuilder(name, forbiddenToken, content);
         if (violation) {
-          violations.push(violation);
+          violationsList.push(violation);
         }
       }
     }

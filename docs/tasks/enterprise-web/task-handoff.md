@@ -53,6 +53,13 @@
 4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
 5. `git diff --check`：通过。
 
+CR 修复补充：
+
+1. 修正 `verify-company-job-publish-final.mjs` 里 `pushForbiddenTokenViolations(...)` 的签名与调用对齐问题，避免 `小程序可见 / 公开列表可见 / 上架成功 / 公开可见` 相关 forbidden copy 检查因参数错位空跑。
+2. 新增 helper 自检：若未来传入的 entries 不是 `[name, content]` 二元组，或第一参不是 `violations` 数组，脚本会直接抛错，避免 guard 静默失效。
+3. 本次 CR 修复仍只改 jobs guard/docs，不改 runtime 页面、adapter、路由、样式或跨端契约。
+4. CR 修复复验：`node ./scripts/verify-company-job-publish-final.mjs`、`pnpm --filter @nuanyi/enterprise-web typecheck`、`pnpm --filter @nuanyi/enterprise-web lint`、`pnpm --filter @nuanyi/enterprise-web build`、`git diff --check` 均已通过。
+
 服务状态：
 
 1. 本轮只改 jobs verify/typecheck/source guard 与 docs，不改 runtime 页面、adapter、路由、样式、构建配置或代理配置。
