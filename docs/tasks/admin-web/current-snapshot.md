@@ -11,14 +11,14 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | audit center shell slim |
-| 当前任务 | `COMPONENTIZATION-AUDIT-CENTER-SHELL-SLIM-01` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单仍按既有 runtime 接线运行；本轮只收薄审核中心状态 tabs 壳，不改审核 API、动作链路或业务字段 |
-| readiness/guard | 审核中心状态 tabs 继续只消费共享 items/counts 输入；职位审核、残疾证审核改走共享 `AdminCountedTabs` 壳，页面不散落重复 `Tabs + buildCountedAdminTabItems(...)` 组合，也不直读 raw backend/RBAC/diagnostics |
+| 当前主线 | job audit permission safe consumption guard |
+| 当前任务 | `ADMIN-JOB-AUDIT-PERMISSION-SAFE-CONSUMPTION-GUARD-01` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单仍按既有 runtime 接线运行；本轮不改职位审核 runtime，只补 source/typecheck guard |
+| readiness/guard | 职位审核页面继续只消费 adapter/model 输出的安全字段与安全中文错误；新增 job audit safe consumption guard，锁住页面不直读 raw diagnostics/RBAC/statusCode/permissionCode/policySource/session raw，也不在 TSX 里用 raw 审核/上架状态字符串推断审核成功或上架成功 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
-| 后续债务 | 审核中心详情 Drawer、日志入口、动作区仍保留各自业务差异；正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座 |
+| 后续债务 | 职位审核动作结果还未统一收口成 `actionExecuted/safeMessage/disabledReason/refreshNeeded` view model；正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座 |
 
-当前验证：`pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build` 已通过；`git diff --check` 已通过。当前 worktree admin-web 复用 `http://127.0.0.1:3317`（PID `59705`），`/audit/job-postings` 与 `/audit/disability-certifications` 均返回 HTTP 200；本轮无需额外重启服务。
+当前验证：`pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build` 与 `git diff --check` 已通过。单文件 guard 直跑尝试因当前仓库 ESM 相对导入解析限制触发 `ERR_MODULE_NOT_FOUND`，已按 handoff 如实记录，并以三件套通过作为主证据。本轮只改 guard/docs，无需额外重启或探活 admin-web。
 
 ## 2. 硬规则
 
@@ -48,7 +48,7 @@
 1. `/leads` 分配、跟进、完单是投递线索池写动作 runtime，不代表投递/面试模块完整闭环完成。
 2. 当前 `/interviews` 只是面试模块页面壳、筛选/详情安全摘要和 adapter seam，不等于面试生产闭环；`auditEvidenceSummary` 只是未来安全摘要消费位，`/settings/logs` 仍不能当真实审计查询能力。
 3. 三审核页、线索池、settings、risk 页面不得宣称“生产闭环/全量完成/生产 RBAC 已完成/权限已全量启用/生产审计日志已完成”等完成度文案。
-4. 页面 TSX 禁止用 diagnostics、permissions、roles、dataScope、reviewerScope、auditLogEvidence、availableActions、disabledReason、runtimeEnforced、productionReady、policySource 控制按钮或列表。
+4. 页面 TSX 禁止用 diagnostics、permissions、roles、dataScope、reviewerScope、auditLogEvidence、availableActions、disabledReason、runtimeEnforced、productionReady、policySource 控制按钮或列表；职位审核页面也不得直接用 raw 审核状态或上架状态字符串推断审核成功/上架成功。
 5. 后续仍需 API/session 提供投递处理、面试列表/详情/动作、真实 RBAC/policy source、data scope、真实日志/配置/风控契约和安全中文错误文案。
 6. `docs/lead/code-thickness-prevention.md` 当前仓库未找到；本轮页面壳瘦身仅按现有 AGENTS、handoff 协议和公共底座规则执行。
 

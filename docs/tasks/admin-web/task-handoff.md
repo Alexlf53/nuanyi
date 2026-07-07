@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-07 10:15 CST
+更新日期：2026-07-07 11:48 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,75 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | audit center shell slim |
-| 当前任务 | COMPONENTIZATION-AUDIT-CENTER-SHELL-SLIM-01 |
-| 任务状态 | COMPONENTIZATION-AUDIT-CENTER-SHELL-SLIM-01 已完成收口；共享审核 counted tabs 壳、guard、handoff/current-snapshot 已更新，验证与审核页探活完成，待提交后 worktree 应保持 clean |
-| 当前风险 | 本轮只做审核中心最薄壳切片：职位审核/残疾证审核状态 tabs 改走共享 `AdminCountedTabs`；不改审核 API、DTO、权限、动作成功语义，不把三审核页误写成生产闭环或统一契约 |
+| 当前主线 | job audit permission safe consumption guard |
+| 当前任务 | ADMIN-JOB-AUDIT-PERMISSION-SAFE-CONSUMPTION-GUARD-01 |
+| 任务状态 | ADMIN-JOB-AUDIT-PERMISSION-SAFE-CONSUMPTION-GUARD-01 已完成收口：职位审核安全消费 guard 与文档已更新，验证通过，待提交后 worktree 应保持 clean |
+| 当前风险 | 本轮只补前端安全消费 guard，不改职位审核 runtime、不接新后端，不代表职位审核生产闭环或 RBAC production ready |
+
+## ADMIN-JOB-AUDIT-PERMISSION-SAFE-CONSUMPTION-GUARD-01
+
+任务：平台端职位审核页面的 RBAC/审核动作安全消费边界收口。本轮只改 `apps/admin-web` 职位审核相关 source/typecheck guard、共享 typecheck 断言 helper 与平台端 handoff/current-snapshot；不改 API/shared-kernel/企业端/小程序，不接新后端，不改运行时业务行为。
+
+本轮切片：
+
+1. 职位审核安全消费 guard
+   - 新增 `job-audit-safe-consumption.typecheck.ts`，专门锁住 `/audit/job-postings` 页面、表格和日志 Drawer。
+   - 页面不得直读 raw diagnostics/RBAC/statusCode/permissionCode/policySource/session raw/role map。
+   - 页面不得本地硬编码 raw 审核状态/发布状态字符串去推断审核成功或上架成功；职位审核动作结果继续只由 adapter promise 成功 + 安全文案表达。
+2. 共享 typecheck 断言 helper
+   - 补 `shared/typecheck-source-assertions.ts`，提供 `readSource/assertContains/assertNotContains/assertForbiddenPatterns`。
+   - 本轮职位审核 guard 统一复用这组 helper，避免继续散落第三套 source guard 写法。
+3. truth guard / 文档口径
+   - handoff/current-snapshot 明确：这是前端安全消费 guard，不代表职位审核生产闭环、职位发布生产闭环或 RBAC production ready。
+   - 本轮预计只改 guard/docs，默认无需重启或探活。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/typecheck-source-assertions.ts`
+   - 新增共享 source/typecheck helper，统一读取源码与禁止字段断言。
+2. `apps/admin-web/src/features/platform-pages/audit/job-audit-safe-consumption.typecheck.ts`
+   - 新增职位审核安全消费 guard，锁住页面不直读 raw 审核/权限字段，也不使用 raw 审核状态/上架状态字符串推断动作成功。
+3. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部摘要切换到本轮职位审核安全消费 guard 事实。
+4. `docs/tasks/admin-web/task-handoff.md`
+   - 记录本轮范围、验证、无需重启原因与风险。
+
+行为保持点：
+
+1. 不改职位审核列表、详情、通过/驳回、日志、筛选、错误提示和刷新链路的运行时行为。
+2. 不新增状态、权限码、DTO，不引 CASL/Casbin，不新建权限框架。
+3. 职位审核页面继续只消费 adapter/model 输出的安全展示字段、状态 meta 和安全中文错误文案。
+4. settings/logs/configs/risk 仍是 readiness/骨架，不代表生产审计、生产配置中心或风控闭环。
+
+验证计划：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `pnpm --filter @nuanyi/admin-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/admin-web lint`：通过。
+3. `pnpm --filter @nuanyi/admin-web build`：通过。
+4. `git diff --check`：通过。
+5. 单文件 guard 直跑尝试：`pnpm --filter @nuanyi/admin-web exec node --experimental-strip-types src/features/platform-pages/audit/job-audit-safe-consumption.typecheck.ts` 因当前仓库 ESM 相对导入解析限制返回 `ERR_MODULE_NOT_FOUND`；已按任务要求如实记录，并以三件套通过作为主验证证据。
+
+服务状态：
+
+1. 本轮只改 guard/docs，不改职位审核 runtime 页面、路由、adapter 或构建配置。
+2. 因未改运行时代码，无需重启 admin-web，也无需额外探活。
+
+风险/后续：
+
+1. 当前职位审核页面仍未直接消费统一的 `actionExecuted/safeMessage/disabledReason/refreshNeeded` view model；本轮只是先锁住页面不越过 adapter/model 层读取 raw 字段。
+2. 职位审核真实 RBAC/data scope/policy source 和生产 audit-log 闭环仍依赖 API/session/公共底座后续稳定字段。
+3. 若未来把职位审核动作结果统一收口到 facade/view model，应继续复用本轮 helper，不要新增第四种 source guard 写法。
+
+Git 状态：当前分支 `refactor/admin-job-audit-permission-safe-consumption-20260707` 已完成本轮 guard/docs 收口；提交前 `git diff --check` 通过。提交后需保持 worktree clean，不 push。
 
 ## COMPONENTIZATION-AUDIT-CENTER-SHELL-SLIM-01
 
