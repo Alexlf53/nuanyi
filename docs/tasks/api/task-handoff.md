@@ -13,9 +13,48 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | API/shared-kernel field dictionary source foundation |
-| 当前任务 | COMPONENTIZATION-FIELD-DICTIONARY-FOUNDATION-01 |
-| 任务状态 | 已完成字段字典/枚举选项源第一刀；不改业务运行语义、不新增业务状态、不声明字段字典生产全量完成 |
+| 当前主线 | API public job list/detail HTTP contract |
+| 当前任务 | API-PUBLIC-JOB-LIST-DETAIL-HTTP-CONTRACT-02 |
+| 任务状态 | 已完成职位闭环 HTTP list/detail contract；仅修复小程序职位 detail 缺失时 500 -> 404，不声明生产持久化/RBAC/审计完成 |
+
+## 本轮交接：public job list/detail HTTP contract 02（2026-07-07）
+
+### 公共底座判断
+
+本包命中职位状态和跨端公开 DTO 验收边界，但没有新增状态、权限码、审计字段或 Prisma schema/migration。沿用既有公共底座口径：企业提交审核、平台审核通过后，公开职位流把 `approved/published` 都视为可见，小程序公开 DTO 统一投影 `status=published`；企业 `/publish` 保留为兼容动作。
+
+### 完成情况
+
+- 新增 `apps/api/test/job-posting-http-contract.test.ts`：
+  - 启动真实 Nest `AppModule`，设置 `api/v1` global prefix，使用随机本地端口，不依赖外部服务。
+  - 通过 HTTP 顺序执行：企业保存草稿 -> 企业提交审核 -> 平台审核通过 -> 企业发布 -> 小程序公开 list -> 小程序公开 detail。
+  - 用唯一职位标题和城市过滤公开 list，确认不是默认 dev seed/mock，也不是空列表吞错。
+  - 断言 list/detail 是同一 `jobId`，状态均为 `published`，薪资 range 保持，公开 detail 不暴露 `auditTaskId/rejectReason`。
+  - 断言空查询返回空分页，缺失 detail 返回 HTTP 404 且不伪成功。
+- 最小 runtime 修复：
+  - `MiniappJobPostingApplicationService.get()` 复用既有 `mapJobPostingDomainError()`，把 domain `JobNotFound` 从未映射导致的 HTTP 500 收口为 HTTP 404。
+  - 成功路径 DTO、职位状态口径、公开 list/detail 语义不变。
+- 未改企业端/平台端/小程序页面；未改 shared-kernel；未改 Prisma schema/migration；未接真实登录/RBAC；未把职位生产持久化、审计日志或完整生产闭环写成完成。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+`@nuanyi/api test` 当前未串入新增 HTTP contract，因此本包单独列出并执行了 `test/job-posting-http-contract.test.ts`。
+
+### 风险与服务状态
+
+- 风险：职位链路仍是 dev/in-memory provider；后续 Prisma repository/adapter 仍需保持 `approved/published` 公开可见口径与 missing detail 404 口径。真实 production persistence、真实登录/RBAC、production audit-log 未完成。
+- 服务状态：本包改了 API runtime application service；合入主仓后需要重启 API 3001，再用 `/api/v1/health` 和职位 HTTP list/detail smoke 验新行为。
+- git：分支 `fix/api-public-job-list-detail-http-contract-20260707`，完成后 commit、clean、不 push。
 
 ## 本轮交接：field dictionary source foundation 01（2026-07-07）
 

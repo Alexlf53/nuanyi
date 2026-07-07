@@ -1,0 +1,230 @@
+import 'reflect-metadata';
+
+import assert from 'node:assert/strict';
+import { INestApplication } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { JobStatus } from '@nuanyi/shared-kernel';
+
+import { AppModule } from '../src/app.module';
+
+interface ApiSuccess<T> {
+  success: true;
+  data: T;
+}
+
+interface ApiFailure {
+  success?: false;
+  statusCode?: number;
+  error: {
+    code?: string;
+    message: string;
+  } | string;
+  message?: string;
+}
+
+interface PageResponse<T> {
+  items: T[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+}
+
+interface JobPostingDto {
+  jobId: string;
+  auditTaskId?: string;
+  title: string;
+  companyId: string;
+  companyName: string;
+  status: string;
+  city: string;
+  salaryMode: string;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  salaryMonths?: number | null;
+  salaryRange?: { min: number; max: number; months: number } | null;
+  rejectReason?: string | null;
+}
+
+const companyHeaders = {
+  'content-type': 'application/json',
+  'x-enterprise-session-company-id': 'company-http-contract',
+  'x-enterprise-session-account-id': 'enterprise-http-contract',
+  'x-enterprise-session-company-name': encodeURIComponent('HTTP 合同企业'),
+  'x-enterprise-session-company-auth-status': 'approved',
+};
+
+const enterpriseActionHeaders = {
+  'x-enterprise-session-company-id': companyHeaders['x-enterprise-session-company-id'],
+  'x-enterprise-session-account-id': companyHeaders['x-enterprise-session-account-id'],
+};
+
+async function createHttpContractApp(): Promise<{ app: INestApplication; baseUrl: string }> {
+  const app = await NestFactory.create(AppModule, { logger: false });
+  app.setGlobalPrefix('api/v1');
+  await app.listen(0, '127.0.0.1');
+
+  return { app, baseUrl: await app.getUrl() };
+}
+
+async function requestJson<T>(
+  baseUrl: string,
+  path: string,
+  init?: RequestInit,
+): Promise<{ status: number; body: T }> {
+  const response = await fetch(`${baseUrl}${path}`, init);
+  const body = await response.json() as T;
+
+  return { status: response.status, body };
+}
+
+function assertSuccess<T>({ status, body }: { status: number; body: ApiSuccess<T> | ApiFailure }): T {
+  assert.equal(status >= 200 && status < 300, true, `expected 2xx response, got ${status}`);
+  assert.equal(body.success, true);
+
+  return (body as ApiSuccess<T>).data;
+}
+
+function createJobPayload(uniqueTitle: string) {
+  return {
+    title: uniqueTitle,
+    salaryMode: 'range',
+    salaryRange: {
+      min: 6100,
+      max: 8800,
+      months: 13,
+    },
+    headcount: 2,
+    experienceRequirement: '1-3年',
+    educationRequirement: '大专',
+    tags: ['HTTP合同'],
+    accessibilityTags: ['可远程'],
+    description: '用于锁定企业发布到小程序公开列表和详情的 HTTP 合同。',
+    province: '浙江省',
+    city: '杭州市',
+    district: '西湖区',
+    address: 'HTTP 合同路 7 号',
+    latitude: 30.223344,
+    longitude: 120.223344,
+  };
+}
+
+async function runEnterpriseToMiniappPublicJobHttpContract() {
+  const { app, baseUrl } = await createHttpContractApp();
+
+  try {
+    const uniqueTitle = `HTTP 职位闭环 ${Date.now()}`;
+    const draft = assertSuccess<JobPostingDto>(
+      await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+        baseUrl,
+        '/api/v1/enterprise/jobs/drafts',
+        {
+          method: 'POST',
+          headers: companyHeaders,
+          body: JSON.stringify(createJobPayload(uniqueTitle)),
+        },
+      ),
+    );
+    assert.equal(draft.title, uniqueTitle);
+    assert.equal(draft.status, JobStatus.Draft);
+    assert.notEqual(draft.jobId, 'job-acceptance-default');
+
+    const pending = assertSuccess<JobPostingDto>(
+      await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+        baseUrl,
+        `/api/v1/enterprise/jobs/${draft.jobId}/submit`,
+        {
+          method: 'POST',
+          headers: enterpriseActionHeaders,
+        },
+      ),
+    );
+    assert.equal(pending.status, JobStatus.PendingAudit);
+    assert.equal(typeof pending.auditTaskId, 'string');
+    assert.notEqual(pending.auditTaskId, '');
+
+    const approved = assertSuccess<JobPostingDto>(
+      await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+        baseUrl,
+        `/api/v1/admin/job-posting-audit-tasks/${pending.auditTaskId}/reviews`,
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-admin-session-account-id': 'admin-http-contract-reviewer',
+          },
+          body: JSON.stringify({
+            result: 'approved',
+            reviewerId: 'admin-http-contract-reviewer',
+          }),
+        },
+      ),
+    );
+    assert.equal(approved.status, JobStatus.Approved);
+
+    const published = assertSuccess<JobPostingDto>(
+      await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+        baseUrl,
+        `/api/v1/enterprise/jobs/${draft.jobId}/publish`,
+        {
+          method: 'POST',
+          headers: enterpriseActionHeaders,
+        },
+      ),
+    );
+    assert.equal(published.jobId, draft.jobId);
+    assert.equal(published.status, JobStatus.Published);
+
+    const list = assertSuccess<PageResponse<JobPostingDto>>(
+      await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+        baseUrl,
+        `/api/v1/miniapp/jobs?keyword=${encodeURIComponent(uniqueTitle)}&city=${encodeURIComponent('杭州市')}`,
+      ),
+    );
+    assert.equal(list.pagination.totalItems, 1);
+    assert.equal(list.items.length, 1);
+    const listed = list.items[0];
+    assert.equal(listed?.jobId, published.jobId);
+    assert.equal(listed?.title, uniqueTitle);
+    assert.equal(listed?.status, JobStatus.Published);
+    assert.equal(listed?.salaryMode, 'range');
+    assert.deepEqual(listed?.salaryRange, { min: 6100, max: 8800, months: 13 });
+
+    const detail = assertSuccess<JobPostingDto>(
+      await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+        baseUrl,
+        `/api/v1/miniapp/jobs/${published.jobId}`,
+      ),
+    );
+    assert.equal(detail.jobId, listed?.jobId);
+    assert.equal(detail.title, uniqueTitle);
+    assert.equal(detail.status, JobStatus.Published);
+    assert.equal('auditTaskId' in detail, false);
+    assert.equal('rejectReason' in detail, false);
+
+    const emptyList = assertSuccess<PageResponse<JobPostingDto>>(
+      await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+        baseUrl,
+        `/api/v1/miniapp/jobs?keyword=${encodeURIComponent(`${uniqueTitle}-missing`)}`,
+      ),
+    );
+    assert.equal(emptyList.items.length, 0);
+    assert.equal(emptyList.pagination.totalItems, 0);
+
+    const missingDetail = await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      '/api/v1/miniapp/jobs/job-http-contract-missing',
+    );
+    assert.equal(missingDetail.status, 404);
+    assert.notEqual(missingDetail.body.success, true);
+    assert.equal(JSON.stringify(missingDetail.body).includes('职位不存在'), true);
+  } finally {
+    await app.close();
+  }
+}
+
+void runEnterpriseToMiniappPublicJobHttpContract().then(() => {
+  console.log('job posting public HTTP contract passed');
+});
