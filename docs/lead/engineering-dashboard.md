@@ -192,6 +192,25 @@
 1. 本包只是演示 smoke/runbook，不代表生产化闭环完成。
 2. 若后续底层职位闭环、audit task list 或 miniapp public DTO 被改坏，smoke 会报错，但不会自动修复底层问题。
 
+2026-07-07 API 职位驳回编辑重提演示 contract 受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小习 | `API-JOB-REJECT-EDIT-RESUBMIT-DEMO-CONTRACT-01` | 已合入 `fc47ad1`：补 `job-posting-http-contract.test.ts`，锁住平台驳回后企业可读 `rejectReason`、同 `jobId` 保存编辑稿、再次提交生成新 `auditTaskId`、旧 `auditTaskId` 再审 404、再通过后 miniapp public list/detail 仍可见且不暴露 `rejectReason`；不改 `apps/api/src` runtime。 |
+
+本批合后验证：
+
+1. 候选分支 `git diff --check main...HEAD` 通过；diff 只覆盖 `apps/api/test/job-posting-http-contract.test.ts` 与 API handoff/current-snapshot。
+2. 主仓 `pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts` 通过。
+3. 主仓 `pnpm --filter @nuanyi/api test`、`typecheck`、`lint`、`build` 均通过。
+4. 主仓 `git diff --check` 通过。
+5. 本包只改 test/docs，不要求因本包单独重启 3001。
+
+本批风险口径：
+
+1. 本包只补演示 contract，不新增一键 smoke；若后续要让组长/用户一条命令重放驳回重提链路，仍需在 `job-demo-closeout-smoke.ts` 上继续扩场景。
+2. 现有企业侧重提仍沿用“同 `jobId` 保存草稿后再提交”的 runtime 口径，本包只锁行为，不改 API 语义。
+
 2026-07-07 企业端职位演示 checklist guard 受控合入：
 
 | 负责人 | 已合入任务 | 验收点 |
@@ -209,6 +228,30 @@
 
 1. 本包只锁企业端演示路径的 source guard/checklist，不证明 API 持久化、小程序公开展示或用户最终验收结果。
 2. 若后续同时合入企业端 runtime 包，再由组长按主仓实际 diff 判断是否需要重启 3002。
+
+2026-07-07 企业端职位驳回编辑重提 UX 受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小蒋 | `ENTERPRISE-JOB-REJECT-EDIT-RESUBMIT-UX-01` | 已合入 `569f898`：`/jobs` 列表与详情 Drawer 在 `auditStatus='rejected'` 且有 `rejectReason` 时显式展示安全驳回原因；驳回职位继续通过 action view model 保持 `edit/submit_for_review` 可用，重提后由 adapter seam 清空旧 `rejectReason`。 |
+
+本批合后验证：
+
+1. 候选分支 `git diff --check main...HEAD` 通过；diff 只覆盖企业端 `/jobs` 列表/详情 reject feedback、typecheck/guard 与 `docs/tasks/enterprise-web/*`。
+2. 主仓企业端 guard：`node ./scripts/verify-company-job-publish-final.mjs` 在 `apps/enterprise-web` 目录执行通过。
+3. 主仓 `pnpm --filter @nuanyi/enterprise-web typecheck`、`lint`、`build` 均通过。
+4. 主仓已重启企业端 3002；`http://127.0.0.1:3002/jobs` HTTP 200。
+5. 主仓 `git diff --check` 通过。
+
+本批风险口径：
+
+1. 本包只补企业端对 API/adapter 已有 `rejectReason` 的安全展示，不证明平台复审、小程序公开展示或用户最终验收完成。
+2. 驳回后再次提交仍沿用既有 adapter/action seam；若后续要做更显式的编辑引导，应继续在企业端页面层收口，不改 API 状态语义。
+
+2026-07-07 企业端职位上架/下架详情刷新 UX 暂停：
+
+1. `ENTERPRISE-JOB-OFFLINE-REPUBLISH-UX-01` 与已合入的 `ENTERPRISE-JOB-REJECT-EDIT-RESUBMIT-UX-01` 在 `apps/enterprise-web/scripts/verify-company-job-publish-final.mjs`、`docs/tasks/enterprise-web/current-snapshot.md`、`docs/tasks/enterprise-web/task-handoff.md` 上发生顺序冲突。
+2. 当前冲突是候选间叠加冲突，不是主仓 dirty；按门禁本轮未硬合，待小蒋基于最新主仓重放或整理 handoff/guard 后再进下一轮受控合入。
 
 2026-07-07 小程序职位列表 loadMore 失败重试 UX 受控合入：
 
