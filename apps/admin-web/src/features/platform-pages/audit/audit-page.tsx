@@ -177,7 +177,7 @@ export function AuditPage() {
 
       setListErrorMessage(errorMessage);
       if (showMessage) {
-        messageApi.error('加载失败');
+        messageApi.error(errorMessage);
       }
     }
   }, [getListErrorMessage, loadRows, messageApi]);
@@ -192,7 +192,7 @@ export function AuditPage() {
 
   useEffect(() => {
     if (isLogDrawerOpen && logErrorMessage) {
-      messageApi.error('加载失败');
+      messageApi.error(logErrorMessage);
     }
   }, [isLogDrawerOpen, logErrorMessage, messageApi]);
 

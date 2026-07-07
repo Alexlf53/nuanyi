@@ -1,0 +1,42 @@
+import { readFileSync } from 'node:fs';
+
+const companyAuditPageSource = readFileSync(new URL('./audit-page.tsx', import.meta.url), 'utf8');
+const companyAuditApiSource = readFileSync(new URL('./company-onboarding-api.ts', import.meta.url), 'utf8');
+const jobAuditPageSource = readFileSync(new URL('./job-audit-page.tsx', import.meta.url), 'utf8');
+const sharedAdminClientSource = readFileSync(new URL('../shared/admin-api-client.ts', import.meta.url), 'utf8');
+const nextConfigSource = readFileSync(new URL('../../../../next.config.ts', import.meta.url), 'utf8');
+
+[
+  ['company audit error state copy', companyAuditPageSource, '<Text type="secondary">审核任务加载失败</Text>'],
+  ['company audit empty state copy', companyAuditPageSource, '暂无符合条件的企业入驻审核任务'],
+  ['company audit retry action', companyAuditPageSource, '重新拉取'],
+  ['job audit error state copy', jobAuditPageSource, '<Text type="secondary">{listErrorMessage}</Text>'],
+  ['job audit empty state copy', jobAuditPageSource, '暂无职位发布审核任务'],
+  ['job audit retry action', jobAuditPageSource, '重新拉取'],
+  ['company audit shared admin request', companyAuditApiSource, 'requestAdminJson<T>('],
+  ['company audit safe error toast', companyAuditPageSource, 'messageApi.error(errorMessage)'],
+  ['job audit safe error toast', jobAuditPageSource, 'messageApi.error(errorMessage)'],
+  ['job audit safe detail failure toast', jobAuditPageSource, 'messageApi.error(getListErrorMessage(error))'],
+  ['job audit safe log failure toast', jobAuditPageSource, 'messageApi.error(getLogErrorMessage(error))'],
+  ['shared admin client relative base helper', sharedAdminClientSource, 'buildAdminApiUrl'],
+  ['next same-origin proxy rewrite', nextConfigSource, "source: '/api/:path*'"],
+  ['next proxy destination', nextConfigSource, "destination: 'http://127.0.0.1:3001/api/:path*'"],
+].forEach(([label, source, requiredToken]) => {
+  if (!(source as string).includes(requiredToken as string)) {
+    throw new Error(`Audit demo empty/error guard missing token: ${label} -> ${requiredToken}`);
+  }
+});
+
+[
+  '职位审核接口未返回可展示任务',
+  'fetch(buildApiUrl(',
+  'function buildApiUrl',
+  'function getApiBaseUrl',
+  'http://127.0.0.1:3001/api/v1/admin',
+].forEach((forbiddenToken) => {
+  [companyAuditApiSource, jobAuditPageSource].forEach((source) => {
+    if (source.includes(forbiddenToken)) {
+      throw new Error(`Audit demo empty/error guard must not keep misleading empty/error or direct 3001 browser fetch token: ${forbiddenToken}`);
+    }
+  });
+});

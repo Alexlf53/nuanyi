@@ -57,6 +57,10 @@ const disabilityCertificationAuditFixtureSource = readFileSync(
   new URL('../audit/disability-certification-audit-fixture.ts', import.meta.url),
   'utf8',
 );
+const auditDemoEmptyErrorGuardSource = readFileSync(
+  new URL('../audit/audit-demo-empty-error-state-guard.typecheck.ts', import.meta.url),
+  'utf8',
+);
 const companyOnboardingDemoChecklistSource = readFileSync(
   new URL('../audit/company-onboarding-demo-checklist.typecheck.ts', import.meta.url),
   'utf8',
@@ -334,6 +338,18 @@ if (DISABILITY_CERTIFICATION_AUDIT_SOURCE !== 'api') {
 ].forEach((requiredToken) => {
   if (!companyOnboardingDemoChecklistSource.includes(requiredToken)) {
     throw new Error(`Acceptance guard: company onboarding demo checklist token is missing: ${requiredToken}`);
+  }
+});
+
+[
+  '审核任务加载失败',
+  '暂无符合条件的企业入驻审核任务',
+  '暂无职位发布审核任务',
+  'requestAdminJson<T>(',
+  "source: '/api/:path*'",
+].forEach((requiredToken) => {
+  if (!auditDemoEmptyErrorGuardSource.includes(requiredToken)) {
+    throw new Error(`Acceptance guard: audit demo empty/error state token is missing: ${requiredToken}`);
   }
 });
 

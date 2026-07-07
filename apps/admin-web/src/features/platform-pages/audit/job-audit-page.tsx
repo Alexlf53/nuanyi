@@ -228,7 +228,7 @@ export function JobAuditPage() {
       setRows([]);
       setListErrorMessage(errorMessage);
       if (showMessage) {
-        messageApi.error('加载失败');
+        messageApi.error(errorMessage);
       }
     } finally {
       setIsLoading(false);
@@ -285,7 +285,7 @@ export function JobAuditPage() {
       setDetail(nextDetail);
     } catch (error) {
       setDetailErrorMessage(getListErrorMessage(error));
-      messageApi.error('加载失败');
+      messageApi.error(getListErrorMessage(error));
     } finally {
       setIsDetailLoading(false);
     }
@@ -303,7 +303,7 @@ export function JobAuditPage() {
       setLogDetail(nextLogDetail);
     } catch (error) {
       setLogErrorMessage(getLogErrorMessage(error));
-      messageApi.error('加载失败');
+      messageApi.error(getLogErrorMessage(error));
     } finally {
       setIsLogLoading(false);
     }
@@ -322,7 +322,7 @@ export function JobAuditPage() {
       setLogDetail(nextLogDetail);
     } catch (error) {
       setLogErrorMessage(getLogErrorMessage(error));
-      messageApi.error('加载失败');
+      messageApi.error(getLogErrorMessage(error));
     } finally {
       setIsLogLoading(false);
     }
@@ -434,7 +434,7 @@ export function JobAuditPage() {
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
                 description={
                   <Space direction="vertical" size={8}>
-                    <Text type="secondary">职位审核接口未返回可展示任务</Text>
+                    <Text type="secondary">{listErrorMessage}</Text>
                     <Button onClick={() => void refreshRows()}>重新拉取</Button>
                   </Space>
                 }
