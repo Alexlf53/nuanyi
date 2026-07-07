@@ -13,9 +13,105 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp public job DTO contract |
-| 当前任务 | API-MINIAPP-JOB-DETAIL-FIELDS-CONTRACT-01 |
-| 任务状态 | 已补 miniapp 公开职位 list/detail 关键字段契约；待组长合入主仓并重启 API 3001 验收 |
+| 当前主线 | job demo closeout smoke runbook |
+| 当前任务 | API-JOB-DEMO-CLOSEOUT-SMOKE-RUNBOOK-01 |
+| 任务状态 | 已补职位闭环演示 smoke 脚本、runner contract 与 runbook；待组长合入主仓并按 runbook 做演示前置自检 |
+
+## 本轮交接：job demo closeout smoke runbook 01（2026-07-07）
+
+### 公共底座判断
+
+本包命中跨端职位闭环演示链路，但没有新增职位状态、权限码、共享 DTO、Prisma schema/migration、shared-kernel 枚举命名或前端页面逻辑。改动限定在 API test/script/docs：复用既有职位 HTTP contract、dev-file persistence、公开 miniapp DTO 和 admin audit task list 口径，补一个可重复执行的本地演示 smoke 与 runbook，帮助组长和用户在正式验收前做 API 自检。
+
+### 完成情况
+
+- `apps/api/scripts/job-demo-closeout-smoke.ts`
+  - 新增本地演示 smoke runner，默认打 `http://127.0.0.1:3001`。
+  - 顺序覆盖：
+    1. health
+    2. 企业创建草稿
+    3. 企业提交审核
+    4. 平台审核通过
+    5. 企业发布职位
+    6. 平台审核任务列表 `all`
+    7. 平台审核任务列表 `status=approved`
+    8. 小程序公开职位列表
+    9. 小程序公开职位详情
+  - 成功时输出每一步 `ok` 和最终 `职位闭环演示 smoke 自检通过`，并显式声明“这是演示 smoke，不代表生产化闭环”。
+  - 默认只复用 dev header/session，不接真实登录、RBAC、外部服务。
+- `apps/api/test/job-demo-closeout-smoke-runner-contract.test.ts`
+  - 新增 smoke runner contract，锁住 smoke 步骤名、命令入口、文案口径和 runbook 引用。
+  - 明确不允许把本包表述成“生产化闭环”。
+- `apps/api/package.json`
+  - 新增 `smoke:job-demo-closeout` 命令。
+  - `pnpm --filter @nuanyi/api test` 现在包含 `job-demo-closeout-smoke-runner-contract.test.ts`，避免后续 smoke/runbook 入口漂移。
+- `docs/tasks/api/job-demo-closeout-smoke.md`
+  - 新增职位闭环演示 runbook，写清：
+    - 一条命令怎么跑
+    - 预期检查点
+    - 失败时先查哪些接口
+    - 当前默认 dev session/header 假设
+    - 剩余生产化债务
+
+### Smoke / runbook 如何跑
+
+默认命令：
+
+- `pnpm --filter @nuanyi/api smoke:job-demo-closeout`
+
+等价命令：
+
+- `pnpm --filter @nuanyi/api exec tsx scripts/job-demo-closeout-smoke.ts`
+
+默认 base URL：
+
+- `http://127.0.0.1:3001`
+
+默认 smoke 成功后应看到：
+
+1. admin audit task `all` 非空并包含当前职位
+2. admin audit task `status=approved` 包含同一职位
+3. miniapp list 按唯一标题能查到同一 `jobId`
+4. miniapp detail 返回同一 `jobId` 和公开 DTO 核心字段
+
+### 给用户验收用的 API 检查清单
+
+这只是验收前置自检与可复现演示包，最终结果仍待用户亲自确认。
+
+1. 启动 API 3001：
+   - `PORT=3001 pnpm --filter @nuanyi/api start:dev`
+2. 运行演示 smoke：
+   - `pnpm --filter @nuanyi/api smoke:job-demo-closeout`
+3. 预期：
+   - health 为 200
+   - 平台审核任务列表 `all/approved` 均能查到本次职位
+   - 小程序 list/detail 都能返回同一 `jobId`
+4. 失败时优先看：
+   - `/api/v1/health`
+   - `/api/v1/admin/job-posting-audit-tasks?page=1&pageSize=20`
+   - `/api/v1/admin/job-posting-audit-tasks?status=approved&page=1&pageSize=20`
+   - `/api/v1/miniapp/jobs?keyword=<uniqueTitle>&city=杭州市`
+   - `/api/v1/miniapp/jobs/:jobId`
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-demo-closeout-smoke-runner-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+### 风险与服务状态
+
+- 风险：本包没有新增运行时业务能力，只是把已有职位闭环、自检命令和检查路径收口成演示 smoke/runbook。若底层职位闭环、audit task list 或 miniapp public DTO 后续被改坏，smoke 会报错，但不会自动修复底层问题。
+- 风险：当前 smoke 依赖 dev header/session 和本地 API 可写状态；不适用于真实生产认证/RBAC 路径。
+- 风险：本包不等于生产化完成。真实 Postgres/正式登录/RBAC/data scope/audit-log/OSS 仍是后续债务。
+- 服务状态：本包只改 test/script/docs，不改 API runtime 业务语义；合入主仓后如 3001 已运行旧代码，建议按 runbook 使用当前代码启动的 API 做演示前置自检。
+- git：分支 `test/api-job-demo-closeout-smoke-runbook-20260707`，完成后应 commit、clean、不 push。
 
 ## 本轮交接：miniapp job detail fields contract 01（2026-07-07）
 
