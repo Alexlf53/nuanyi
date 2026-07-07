@@ -9,13 +9,87 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-JOB-LIST-REFRESH-PAGINATION-01`，职位页支持下拉刷新、回到职位 tab 自动刷新第 1 页、20 条分页追加，并补“刷新中 / 职位已更新”的顶部反馈槽。
-- 当前主仓：本地 `main` 已到 `496642a merge: mp job list empty filter fix`，包含 `09dbad8 fix(mp): omit empty job list filters`。
-- 当前分支：`feat/mp-job-list-refresh-pagination-20260707`。
-- 最近任务 1：`MP-WEIXIN-PREVIEW-DEVTOOLS-SUBPACKAGES-COMPAT-01`，修复微信开发者工具热更新/启动链路仍报 `Cannot read property 'subPackages' of undefined` 的预览配置兼容问题。
-- 最近任务 2：`MP-JOB-HOME-SEARCH-BAR-NO-EXPECTATION-ENTRY-01`，职位页彻底移除“求职期望”入口，只保留“我的”里的求职期望功能；把搜索栏改成位于 `全部/附近/最新` 下方的完整搜索栏，并补职位 tab `onShow` 刷新。
-- 当前状态：本轮已完成职位页刷新/分页与顶部反馈槽收口，并追加 CR 竞态修复。职位页静止态缩小了搜索栏到首张卡片之间的灰色间距；下拉刷新时显示青绿色 loading 槽，刷新成功后显示 `职位已更新` 约 1000ms，再自动收回；切回职位 tab 时静默刷新第 1 页，但不再额外显示成功提示。分页固定每页 20 条，loadMore 失败只给安全 toast，不清空已有列表。CR 修复后，refresh 会递增职位列表请求版本，旧 loadMore/refresh 响应返回时会被判废，不能把过期第 2 页追加到新第 1 页。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不恢复求职期望 tab，不新增本地职位 mock。
+- 最新任务：`MP-JOB-DETAIL-CLOSEOUT-REBASE-AFTER-PAGINATION-01`，在已合入刷新/分页的主线 `c98d3b4 merge: mp job list refresh pagination` 上重放职位详情页收尾。
+- 当前主仓：本地 `main` 已到 `c98d3b4 merge: mp job list refresh pagination`。
+- 当前分支：`feat/mp-job-detail-closeout-after-pagination-20260707`。
+- 最近任务 1：`MP-JOB-LIST-REFRESH-PAGINATION-01`，职位页支持下拉刷新、回到职位 tab 自动刷新第 1 页、20 条分页追加、顶部刷新反馈槽，并补 `jobListRequestVersion` 防旧 loadMore/refresh 响应污染新列表。
+- 最近任务 2：`MP-WEIXIN-PREVIEW-DEVTOOLS-SUBPACKAGES-COMPAT-01`，修复微信开发者工具热更新/启动链路仍报 `Cannot read property 'subPackages' of undefined` 的预览配置兼容问题。
+- 当前状态：本轮从 `main@c98d3b4` 新建分支，未 cherry-pick 旧详情分支，按最小 patch 重放详情页 runtime/view model/verify/docs；保留刷新分页主线的 `fetchMiniappJobPage`、`mapMiniappJobListPageResponse`、`JOB_LIST_PAGE_SIZE=20`、`onPullDownRefresh/onReachBottom`、顶部刷新反馈槽和 `jobListRequestVersion` guard。详情页继续按真实 `/api/v1/miniapp/jobs/:jobId` 拉取，不依赖列表缓存；字段缺失走安全占位；API 404/下架/网络失败走安全 `RuntimeState`；底部按钮为 `查看投递条件` + `返回职位首页`。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不恢复求职期望 tab，不新增本地职位 mock。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序职位详情收尾重放（分页后）
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在独立分支 `feat/mp-job-detail-closeout-after-pagination-20260707` 完成 `MP-JOB-DETAIL-CLOSEOUT-REBASE-AFTER-PAGINATION-01`：
+
+1. 基于 `main@c98d3b4` 重放详情页收尾，避免旧详情分支覆盖刷新/分页主线。
+2. 保留职位页下拉刷新、回 tab 静默刷新、20 条分页追加、顶部刷新反馈槽和 `jobListRequestVersion` 竞态判废。
+3. 详情直达支持 `id/jobId`，按真实 miniapp detail API 拉取，不依赖列表缓存。
+4. 详情页展示职位名、企业名、薪资、薪资月数安全说明、城市/地址、经验/学历、标签/福利、职位描述、企业说明、发布时间、上架状态说明。
+5. 字段缺失时由 mapper/view model 提供安全占位，不展示 raw `undefined/null`；API 失败/404/下架不 fallback mock。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/miniapp-job-mapper.ts`
+   - 保留分页主线的 `mapMiniappJobListPageResponse()` 与 `extractPagination()`。
+   - 为详情 view model 增加 `companyDescription/statusDescription/publishedAtText`。
+   - `companyDescription` 支持 `companyDescription/companyIntro/companyIntroduction/businessDescription` 多种来源，缺失显示 `企业说明待同步`。
+   - `publishedAtText` 格式化为 `YYYY-MM-DD 发布`，缺失或不可解析显示 `发布时间待同步`。
+   - `distanceText` 缺失显示 `距离待同步`。
+2. `apps/mp/src/pages/jobs/detail.vue`
+   - `onLoad` 同时接受 `id` 与 `jobId` query。
+   - 补岗位标签、无障碍标签、福利缺省、薪资月数安全说明、发布时间、企业说明、状态说明。
+   - 地图按钮显示 `地图查看能力准备中` readiness toast。
+   - 底部操作改为 `查看投递条件` + `返回职位首页`，主按钮进入投递前置校验，不在详情页伪造投递成功。
+3. `apps/mp/src/adapters/application-adapter.ts`
+   - 同步 `missingJobSummary` 的新增安全字段，避免投递前置页 fallback 缺字段。
+4. verify
+   - `verify-miniapp-job-api-source.ts` 同时锁住分页主线 guard 和详情页新 guard：分页 API/page seam、`jobListRequestVersion`、详情 `id/jobId` 直达、核心字段展示、无 raw `undefined/null/statusCode/token/session`。
+   - `verify-miniapp-job-api-mapper.ts` 同时保留分页 mapper 断言，并新增详情安全占位和发布时间断言。
+   - `verify-miniapp-bottom-action-bar-source.ts` 更新详情底栏预期为 `查看投递条件`，防止误写为详情页本地投递成功。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `job-api-source` / `request-boundary` / `job-api-mapper`：通过。
+2. 全量 `verify-miniapp-*`：通过。
+3. 真实 API preview smoke 同时通过，测试职位标题 `小程序预览联调职位 1783413344950`、职位 ID `job-11`、本机预览 API base `http://127.0.0.1:3001`。
+4. `pnpm --filter @nuanyi/mp typecheck`：通过。
+5. `pnpm --filter @nuanyi/mp lint`：通过。
+6. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍是既有非阻断。
+7. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-07 16:35:56 CST`。
+8. `git diff --check`：通过。
+
+### 4. 风险与下一步
+
+1. 薪资月数目前 API 未给稳定字段，本轮只展示 `以企业发布信息为准` 的安全说明；后续如 API 提供 `salaryMonths` 或等价字段，应只在 mapper/view model 接入。
+2. 地图查看仍是 readiness toast，未接真实地图定位/导航。
+3. 详情页投递入口仍进入投递前置校验；真实投递成功只由 `applications/check` 的 create API 结果表达。
+4. 真机预览不能使用 `127.0.0.1:3001`，需要 LAN `VITE_MP_API_BASE_URL`。
 
 ## 小程序职位列表刷新 / 分页 / 顶部反馈槽
 

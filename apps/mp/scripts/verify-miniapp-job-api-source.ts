@@ -58,6 +58,7 @@ assert.match(jobApiSource, /fetchMiniappJobDetail[\s\S]*path:\s*`\/api\/v1\/mini
 assert.match(jobMapperSource, /mapMiniappJobListResponse[\s\S]*extractItems\(response\)\.filter\(isPublished\)\.map\(mapMiniappJob\)/, 'published job filtering must stay inside the API mapper instead of page-local logic');
 assert.match(jobMapperSource, /extractPagination[\s\S]*hasMore:\s*page < totalPages[\s\S]*mapMiniappJobListPageResponse[\s\S]*pagination:\s*extractPagination\(response,\s*items\.length\)/, 'job list mapper must preserve pagination metadata so the page seam can stop load-more safely');
 assert.match(jobMapperSource, /statusText:\s*['"]已上架，可投递['"]/, 'published-job status copy must stay in the API mapper view model');
+assert.match(jobMapperSource, /companyDescription[\s\S]*企业说明待同步[\s\S]*statusDescription:\s*['"]职位状态以企业发布和平台审核结果为准。['"][\s\S]*publishedAtText:\s*formatPublishedAt\(publishedAt\)/, 'job detail mapper must provide safe company, status, and published-at display copy for the detail page');
 assert.match(adapterSource, /JOB_LIST_PAGE_SIZE\s*=\s*20/, 'job list adapter must lock the miniapp pagination page size to 20');
 assert.match(adapterSource, /parsePublishedTimestamp[\s\S]*Date\.parse[\s\S]*sortRankedJobs[\s\S]*publishedAt[\s\S]*companyId\.localeCompare[\s\S]*items:\s*sortedJobItems/, 'job adapter must apply a stable publishedAt-desc and companyId-desc ranking fallback before rendering the published job list');
 assert.match(adapterSource, /loadJobHomePageData[\s\S]*fetchMiniappJobPage[\s\S]*page:\s*options\.page\s*\?\?\s*1[\s\S]*pageSize:\s*options\.pageSize\s*\?\?\s*JOB_LIST_PAGE_SIZE/, 'job adapter must expose a paged home-data seam that fixes page size at 20');
@@ -87,9 +88,28 @@ assert.match(adapterSource, /const jobDetailUnavailableRuntimeCopy: RuntimeState
 assert.match(adapterSource, /catch\s*\(error\)[\s\S]*source:\s*['"]error['"][\s\S]*createJobDetailErrorRuntimeCopy\([\s\S]*error instanceof Error \? error\.message : ['"]职位详情加载失败['"][\s\S]*actionKind:\s*['"]retry['"]/, 'job detail API failure must map into a safe retryable runtime state instead of being swallowed into undefined');
 assert.match(adapterSource, /export async function loadJobDetail\(jobId\?: string\): Promise<JobSummary \| undefined> \{[\s\S]*loadJobDetailWithState\(jobId\)\)\.data/, 'job detail compatibility wrapper must read from the new stateful adapter seam');
 assert.match(jobDetailSource, /const runtimeCopy = ref<RuntimeStateCopy \| undefined>\(\)[\s\S]*const runtimeActionKind = ref<['"]back['"] \| ['"]retry['"]>\(['"]back['"]\)/, 'job detail page must track safe runtime copy and action kind from the adapter seam');
+assert.match(jobDetailSource, /jobId\.value = typeof query\?\.id === ['"]string['"][\s\S]*typeof query\?\.jobId === ['"]string['"] \? query\.jobId : undefined/, 'job detail page must support direct navigation by stable id or jobId query parameter without relying on list cache');
 assert.match(jobDetailSource, /const result = await loadJobDetailWithState\(jobId\.value\)[\s\S]*runtimeCopy\.value = result\.source === ['"]api['"] \? undefined : result\.runtimeCopy[\s\S]*runtimeActionKind\.value = result\.actionKind \?\? ['"]back['"]/, 'job detail page must consume safe runtime state from the adapter seam');
 assert.match(jobDetailSource, /function handleRuntimeAction\(\) \{[\s\S]*runtimeActionKind\.value === ['"]retry['"][\s\S]*refreshJobDetail\(\)[\s\S]*goJobs\(\)/, 'job detail runtime state must keep retry and back-home actions explicit');
+for (const detailField of [
+  'jobDetail.title',
+  'jobDetail.salaryRange',
+  'jobDetail.companyName',
+  'jobDetail.workDistrict',
+  'jobDetail.experienceRequirement',
+  'jobDetail.educationRequirement',
+  'visibleTags',
+  'jobDetail.detail',
+  'jobDetail.companyDescription',
+  'jobDetail.publishedAtText',
+  '薪资月数：以企业发布信息为准',
+]) {
+  assert.match(jobDetailSource, new RegExp(detailField.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), `job detail page must render ${detailField} from the adapter view model`);
+}
+assert.match(jobDetailSource, /primary-text=['"]查看投递条件['"][\s\S]*secondary-text=['"]返回职位首页['"][\s\S]*@primary=['"]goCheck['"]/, 'job detail primary action must remain a precheck/readiness entry instead of claiming local application success');
+assert.match(jobDetailSource, /showMapReadiness[\s\S]*地图查看能力准备中/, 'job detail unfinished map action must show readiness copy instead of pretending production map support');
 assert.doesNotMatch(adapterSource, /catch\s*\{[^}]*return undefined/s, 'job detail API failure must not silently collapse to undefined');
+assert.doesNotMatch(jobDetailSource.replace(/<script[\s\S]*?<\/script>/g, ''), /undefined|null|raw backend|statusCode|token|session/i, 'job detail visible template must not expose raw undefined, null, backend, status, token, or session copy');
 assert.doesNotMatch(jobListSource, /已上架，可投递|真实职位已接入|企业已上架职位|mock 职位|fallback 职位|兜底职位|模拟职位/i, 'job list page must not hardcode published-job source or fallback-as-real-job copy');
 assert.doesNotMatch(jobDetailSource, /已上架，可投递|真实职位已接入|企业已上架职位|mock 职位|fallback 职位|兜底职位|模拟职位/i, 'job detail page must not hardcode published-job source or fallback-as-real-job copy');
 assert.doesNotMatch(jobCardSource, /已上架，可投递|真实职位已接入|企业已上架职位|mock 职位|fallback 职位|兜底职位|模拟职位/i, 'job card must not hardcode published-job source or fallback-as-real-job copy');

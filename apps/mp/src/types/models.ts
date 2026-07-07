@@ -57,6 +57,7 @@ export interface JobSummary {
   companyScale: string;
   companyIndustry: string;
   companyCertified: boolean;
+  companyDescription: string;
   tags: string[];
   accessibilityTags: string[];
   workDistrict: string;
@@ -69,7 +70,9 @@ export interface JobSummary {
   workTime: string;
   benefits: string[];
   statusText: string;
+  statusDescription: string;
   publishedAt: string;
+  publishedAtText: string;
 }
 
 export interface ApplicationCheckItem {

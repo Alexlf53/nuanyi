@@ -15,6 +15,9 @@ const runtimeCopy = ref<RuntimeStateCopy | undefined>();
 const runtimeActionKind = ref<'back' | 'retry'>('back');
 const jobDetail = computed(() => job.value);
 const logoText = computed(() => job.value?.companyName.slice(0, 4) ?? '');
+const visibleTags = computed(() => job.value?.tags.length ? job.value.tags : ['岗位标签待同步']);
+const visibleAccessibilityTags = computed(() => job.value?.accessibilityTags.length ? job.value.accessibilityTags : ['无障碍信息待同步']);
+const benefitText = computed(() => job.value?.benefits.length ? job.value.benefits.join('、') : '福利待遇待同步');
 const { largeTextEnabled } = useLargeText();
 const loadingStateCopy: RuntimeStateCopy = {
   state: 'loading',
@@ -23,7 +26,7 @@ const loadingStateCopy: RuntimeStateCopy = {
 };
 
 onLoad((query) => {
-  jobId.value = typeof query?.id === 'string' ? query.id : undefined;
+  jobId.value = typeof query?.id === 'string' ? query.id : typeof query?.jobId === 'string' ? query.jobId : undefined;
   void refreshJobDetail();
 });
 
@@ -49,6 +52,10 @@ function goJobs() {
   uni.switchTab({ url: '/pages/jobs/index' });
 }
 
+function showMapReadiness() {
+  uni.showToast({ title: '地图查看能力准备中', icon: 'none' });
+}
+
 function handleRuntimeAction() {
   if (runtimeActionKind.value === 'retry') {
     void refreshJobDetail();
@@ -72,7 +79,9 @@ function handleRuntimeAction() {
           <text class="job-detail__salary">{{ jobDetail.salaryRange }}</text>
         </view>
         <text class="job-detail__meta">{{ jobDetail.companyName }} · {{ jobDetail.workDistrict }} · {{ jobDetail.experienceRequirement }} · {{ jobDetail.educationRequirement }}</text>
+        <text class="job-detail__meta">薪资以企业发布信息为准 · {{ jobDetail.publishedAtText }}</text>
         <StatusBadge :text="jobDetail.statusText" tone="success" />
+        <text class="job-detail__status-copy">{{ jobDetail.statusDescription }}</text>
       </view>
 
       <view class="job-detail__section ny-card">
@@ -81,6 +90,10 @@ function handleRuntimeAction() {
           <text>招聘人数：{{ jobDetail.headcount }} 人</text>
           <text>经验要求：{{ jobDetail.experienceRequirement }}</text>
           <text>学历要求：{{ jobDetail.educationRequirement }}</text>
+          <text>工作城市：{{ jobDetail.workDistrict }}</text>
+        </view>
+        <view class="job-detail__tags">
+          <text v-for="tag in visibleTags" :key="tag" class="job-detail__tag">{{ tag }}</text>
         </view>
         <text class="job-detail__body">{{ jobDetail.detail }}</text>
       </view>
@@ -88,7 +101,7 @@ function handleRuntimeAction() {
       <view class="job-detail__section ny-card">
         <text class="ny-section-title">无障碍适配</text>
         <view class="job-detail__tags">
-          <text v-for="tag in jobDetail.accessibilityTags" :key="tag" class="job-detail__tag">{{ tag }}</text>
+          <text v-for="tag in visibleAccessibilityTags" :key="tag" class="job-detail__tag">{{ tag }}</text>
         </view>
         <text class="job-detail__body">状态均以文字展示，投递前会一次性提示需要补齐的资料。</text>
       </view>
@@ -97,7 +110,9 @@ function handleRuntimeAction() {
         <text class="ny-section-title">工作信息</text>
         <view class="job-detail__facts">
           <text>工作时间：{{ jobDetail.workTime }}</text>
-          <text>福利待遇：{{ jobDetail.benefits.join('、') }}</text>
+          <text>薪资月数：以企业发布信息为准</text>
+          <text>福利待遇：{{ benefitText }}</text>
+          <text>发布时间：{{ jobDetail.publishedAtText }}</text>
         </view>
       </view>
 
@@ -110,15 +125,16 @@ function handleRuntimeAction() {
             <text class="job-detail__meta">{{ jobDetail.companyCertified ? '已认证' : '未展示认证' }} · {{ jobDetail.companyScale }} · {{ jobDetail.companyIndustry }}</text>
           </view>
         </view>
+        <text class="job-detail__body">{{ jobDetail.companyDescription }}</text>
       </view>
 
       <view class="job-detail__section ny-card">
         <text class="ny-section-title">工作地址</text>
         <text class="job-detail__body">{{ jobDetail.workAddress }} · 距离约 {{ jobDetail.distanceText }}</text>
-        <button class="job-detail__map ny-plain-button">查看地图</button>
+        <button class="job-detail__map ny-plain-button" @tap="showMapReadiness">查看地图</button>
       </view>
 
-      <BottomActionBar aria-label="职位详情操作" primary-text="立即投递" @primary="goCheck" />
+      <BottomActionBar aria-label="职位详情操作" primary-text="查看投递条件" secondary-text="返回职位首页" layout="row" @primary="goCheck" @secondary="goJobs" />
     </template>
   </view>
 </template>
@@ -163,10 +179,15 @@ function handleRuntimeAction() {
 
 .job-detail__meta,
 .job-detail__body,
-.job-detail__facts {
+.job-detail__facts,
+.job-detail__status-copy {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-secondary-size);
   line-height: var(--ny-font-secondary-line);
+}
+
+.job-detail__status-copy {
+  color: var(--ny-color-text-muted);
 }
 
 .job-detail__facts {
