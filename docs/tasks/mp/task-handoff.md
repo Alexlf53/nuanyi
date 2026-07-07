@@ -10,11 +10,12 @@
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
 - 当前主仓：`main` 已合入小程序职位可见性修复与 status adapter boundary slim 两个切片。
+- 当前分支：`fix/mp-job-detail-error-runtime-state-20260707`。
 - 最近任务 1：`MP-ENTERPRISE-PUBLISHED-JOBS-VISIBILITY-01`，修复小程序职位页 API 加载失败被静默显示成空列表的问题，并补企业端上架职位小程序可见回归守卫。
 - 最近任务 2：`MP-STATUS-ADAPTER-BOUNDARY-SLIM-01`，为小程序状态展示/adapter 边界做第一刀小切片，收回 `我的` 页认证 badge tone 的页面硬编码。
 - 最近任务 3：`MP-JOB-APPLY-ENTRY-READINESS-GUARD-02`，补职位详情到投递入口的 source guard，锁住 readiness 缺失、API failure 或 fallback/mock 文案不得误导成投递成功或可投递完成态。
 - 最近任务 4：`MP-PUBLISHED-JOB-LIST-SOURCE-GUARD-01`，补职位列表/详情 source guard，锁住本地 mock、fallback、API failure 或 publicationState 本地判断不得误导成企业端已上架真实职位。
-- 当前状态：四个切片均已完成并通过验证；职位可见性修复让小程序职位页失败时进入错误态并支持重试，不再伪装成“暂无匹配职位”；status adapter 切片让 profile badge tone 统一由 `ProfileOverview` view model 提供；职位投递入口和已上架职位两刀都只收紧 verify/docs 边界，不改 runtime 页面和 adapter 行为。
+- 当前状态：前四个切片均已完成并通过验证；当前正在收口 `MP-JOB-DETAIL-ERROR-RUNTIME-STATE-01`，把职位详情页从“catch 后静默成 `undefined`”收紧为 adapter 提供的 `api / unavailable / error` 三态安全 seam。职位可见性修复已让职位列表失败时进入错误态并支持重试，不再伪装成“暂无匹配职位”；status adapter 切片让 profile badge tone 统一由 `ProfileOverview` view model 提供；职位投递入口和已上架职位两刀都只收紧 verify/docs 边界，不改 runtime 页面和 adapter 行为。
 - 预览目录：`apps/mp/dist/build/mp-weixin`。
 
 ## 当前边界
@@ -28,6 +29,84 @@
 3. mock 数据集中在小程序 adapter，不散落页面。
 4. 行业、学历、经验、残疾类别、职位状态、投递状态等公共字典不得页面硬编码。
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
+
+## 小程序职位详情错误运行态收口
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在当前分支 `fix/mp-job-detail-error-runtime-state-20260707` 完成 `MP-JOB-DETAIL-ERROR-RUNTIME-STATE-01`：
+
+1. 盘点 `loadJobDetail()` 在 detail API 失败时 catch 后回落成 `undefined` 的旧行为。
+2. 让职位详情页区分 `loading / unavailable / error` 三种安全运行态，不再把 404 或网络失败静默成普通“无职位”。
+3. 补 verify/source guard，锁住错误态必须继续走 adapter/runtime copy，不暴露 raw backend、statusCode、token、session 等工程字段。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/job-adapter.ts`
+   - 新增 `LoadableJobDetailViewModel` 与 `loadJobDetailWithState()`，把职位详情读取统一收口为 `api / unavailable / error` 三态。
+   - 新增 `jobDetailUnavailableRuntimeCopy`，用于职位不存在、未发布、下线或当前不可达时的安全中文不可用态。
+   - 新增 `createJobDetailErrorRuntimeCopy()`，用于请求失败时的安全中文重试态。
+   - 保留 `loadJobDetail()` 兼容层，但它现在只从 `loadJobDetailWithState()` 取 `data`，不再在 catch 后直接吞成 `undefined`。
+2. `apps/mp/src/pages/jobs/detail.vue`
+   - 页面改为消费 `loadJobDetailWithState()`，通过 `runtimeCopy` 与 `runtimeActionKind` 显式区分加载、不可用、错误三个运行态。
+   - `RuntimeState` 继续作为唯一的 loading/error/unavailable 展示壳；详情页不回退本地 mock，也不直接渲染 raw error。
+   - 不可用态提供“返回职位首页”，错误态提供“重试”，都由 adapter seam 提供安全 copy。
+3. `apps/mp/src/adapters/mp-adapter.ts`
+   - 透传 `loadJobDetailWithState` 与 `LoadableJobDetailViewModel`，保持小程序 adapter facade 一致。
+4. `apps/mp/scripts/verify-miniapp-job-api-source.ts`
+   - 锁住职位详情 adapter 必须继续保留 unavailable/error 两条安全 runtime seam。
+   - 锁住 detail 页必须消费 `loadJobDetailWithState()`，并显式区分 retry/back 动作。
+   - 锁住 detail failure 不得再 `catch { return undefined }`。
+5. `apps/mp/scripts/verify-miniapp-request-boundary.ts`
+   - 锁住职位详情错误运行态继续停留在 adapter seam，不能暴露 `statusCode/raw backend/token/session/header/permissionCode/stack`。
+6. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+   - 同步更新可访问性/空态断言：职位详情页继续使用共享 `RuntimeState`，但不可用/错误 copy 改由 adapter 提供，而不是页面本地 `unavailableStateCopy`。
+
+### 3. 行为边界
+
+1. 本轮只改小程序 jobs detail adapter/page 与 verify/docs；不改 API、shared-kernel、平台端、企业端。
+2. 不新增 DTO、状态、权限码，不接真实微信/OSS，不伪造投递成功。
+3. 这包不是职位/投递生产闭环，只是把真实 jobs detail API 的失败态做成候选人可理解、可重试的安全运行态。
+
+### 4. 验证结果
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `verify-miniapp-job-api-source.ts`：通过。
+2. 定向 `verify-miniapp-request-boundary.ts`：通过。
+3. 定向 `verify-miniapp-accessibility-empty-state-source.ts`：通过。
+4. 全量 `verify-miniapp-*`：通过。
+5. `pnpm --filter @nuanyi/mp typecheck`：通过。
+6. `pnpm --filter @nuanyi/mp lint`：通过。
+7. `pnpm --filter @nuanyi/mp build`：通过；先执行 `build:preflight`，显式构建 `@nuanyi/shared-kernel`，Sass legacy JS API warning 仍是既有非阻断。
+8. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；先执行 `build:preflight`，Sass legacy JS API warning 仍是既有非阻断。
+9. `git diff --check`：通过。
+10. 预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-07 13:36:56 CST`。
+
+### 5. 风险与下一步
+
+1. 当前错误态 description 仍来自 request seam 的安全中文 message；如果后续要区分 404、网络异常、接口不可用的更细文案，优先继续放在 adapter/request provider，不在页面里自行拼装。
+2. `loadJobDetail()` 兼容层仍返回 `JobSummary | undefined`，因此旧调用方如果绕过新 seam，仍拿不到结构化错误态；当前 detail 页已切到新 seam，后续若有其他消费位应优先接 `loadJobDetailWithState()`。
+3. 本轮仍不引入本地职位 fallback，不把 `127.0.0.1` 或真机 LAN API base 写成生产方案。
 
 ## 小程序已上架职位 source guard
 

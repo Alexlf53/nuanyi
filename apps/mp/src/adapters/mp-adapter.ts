@@ -23,7 +23,9 @@ export {
   getJobDetail,
   getJobHomeData,
   loadJobDetail,
+  loadJobDetailWithState,
   loadJobHomeData,
+  type LoadableJobDetailViewModel,
   type JobHomeViewModel
 } from './job-adapter';
 export {
