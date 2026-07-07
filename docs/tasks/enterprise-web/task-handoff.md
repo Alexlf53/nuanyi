@@ -13,9 +13,73 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 job real api smoke guard |
-| 当前任务 | `ENTERPRISE-JOB-REAL-API-SMOKE-GUARD-01` |
-| 任务状态 | 已完成验收前置自检和 guard 收口，待用户手动验收；当前分支默认不改页面 runtime、API/shared-kernel/平台端/小程序 |
+| 当前主线 | 企业端 job publish visibility smoke ready |
+| 当前任务 | `ENTERPRISE-JOB-PUBLISH-VISIBILITY-SMOKE-READY-01` |
+| 任务状态 | 已完成企业端验收前置自检和 source guard 收口，待老梁合入；当前分支默认不改页面 runtime、API/shared-kernel/平台端/小程序 |
+
+## 2026-07-07 企业端 job publish visibility smoke ready
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `test/enterprise-job-publish-visibility-smoke-20260707` 已完成 `ENTERPRISE-JOB-PUBLISH-VISIBILITY-SMOKE-READY-01`。本轮只改 jobs scripts/source guard 与 docs，不改 runtime 页面、路由、样式、API/shared-kernel/平台端/小程序，不 push。
+
+公共底座判断：
+
+1. 本轮未新增共享状态、权限码、DTO、跨端字段语义或后端契约，只把企业端 `/jobs` “创建/提审/发布不会伪成功、不会发错 company”的验收前置自检收敛进 source guard。
+2. 职位保存草稿、提交审核、企业发布仍以 API 现有 HTTP contract 和 shared-kernel 状态语义为准；企业端不成为“小程序可见”真相源。
+3. 本轮口径只到“企业端验收前置自检/待用户验收”，不写“用户验收完成/验收通过/生产闭环完成”。
+
+任务 1：检查企业端 job create/edit/publish adapter 是否走真实 API：
+
+1. 复核 `job-management-adapter.ts`、`job-actions.ts`、`job-api-client.ts`，确认 API 模式下：
+   - 保存/编辑草稿走 `/enterprise/jobs/drafts`
+   - 提交审核走 `/enterprise/jobs/:jobId/submit`
+   - 企业发布走 `/enterprise/jobs/:jobId/publish`
+2. 复核 `shouldFallbackToMockJobs(error)`，确认只在本地开发连通性/URL 配置错误时 fallback mock；真实 API 4xx/5xx、业务错误继续走安全错误态，不会静默伪成功。
+3. 结论：当前企业端 `/jobs` 没有“只改本地状态就显示已上架”或“吞掉真实 API 错误再展示 mock 职位”的端内问题。
+
+任务 2：检查企业默认 session companyId/accountId 与 API 默认开发账号约定：
+
+1. 复核 `src/features/enterprise-session/enterprise-session.ts`，默认开发会话仍是：
+   - `company.id = company-1`
+   - `account.id = account-hr`
+   - `company.authStatus = approved`
+2. 复核 `createEnterpriseJobSessionContext(session)`，确认 jobs adapter 继续从当前登录 session 透传：
+   - `session.company.id -> x-enterprise-session-company-id`
+   - `session.account.id -> x-enterprise-session-account-id`
+   - `session.company.authStatus -> x-enterprise-session-company-auth-status`
+3. 结合 API 侧历史 handoff 事实：dev/in-memory 模式默认 seed 仍以 `company-1` 为企业验收 company。当前未发现企业端把职位发到另一个 company 导致小程序看不到的端内问题。
+
+任务 3：补最小 source guard + handoff：
+
+1. `verify-company-job-publish-final.mjs` 新增两类断言：
+   - jobs API mode 写链路必须继续保留真实 `/drafts`、`/submit`、`/publish` action seam；
+   - 企业默认开发 session 和 jobs API client 请求头必须继续保留 `company-1/account-hr` 与 `x-enterprise-session-company-id/account-id` 安全透传边界。
+2. `current-snapshot.md` 与本 handoff 回填这次检查结论，明确企业端没有新增阻断小程序可见性的端内问题；等待 API 的事项仍是 dev seed/持久化和跨端公开链路事实。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 jobs scripts/source guard 与 docs，不改 runtime 页面、路由、样式、构建配置或代理配置。
+2. 按 handoff 协议判断当前无需重启 worktree enterprise-web；用户手动验收地址仍是主仓企业端 `http://127.0.0.1:3002/jobs`，依赖 API base `http://127.0.0.1:3001/api/v1`。
+
+企业端是否存在阻断小程序可见性的端内问题：
+
+1. 当前未发现新的端内阻断。
+2. 企业端 `/jobs` 已确认：
+   - 写动作走真实 API seam，不是页面本地状态机；
+   - 真实 API 错误不被 mock fallback 吞掉；
+   - 默认开发会话 company/account 与现有 API dev seed 口径一致。
+
+等待 API 的事项：
+
+1. API dev/in-memory seed 与持久化仍是外部事实来源；服务重启后如果 `company-1` 已认证资料或公开职位 seed 不存在，小程序可见性不能仅靠企业端单侧保证。
+2. “小程序最终能看见已上架职位”仍依赖 API 公开 list/detail、公开状态投影和小程序页面联动共同成立；企业端本轮只证明“请求与错误边界没阻断”。
 
 ## 2026-07-07 企业端 job real api smoke guard
 
