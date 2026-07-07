@@ -1095,7 +1095,11 @@ function runMiniappPublicJobs() {
   const detail = miniappService.get(approved.jobId);
   assert.equal(detail.jobId, approved.jobId);
   assert.equal(detail.status, JobStatus.Published);
+  assert.equal(detail.headcount, baseInput.headcount);
   assert.deepEqual(detail.salaryRange, { min: 5000, max: 8000, months: 13 });
+  assert.equal(detail.workTime ?? null, null);
+  assert.deepEqual(detail.benefits, []);
+  assert.equal(detail.companyDescription ?? null, null);
   assert.equal('auditTaskId' in detail, false);
   assert.equal('rejectReason' in detail, false);
 
@@ -1154,6 +1158,10 @@ function runEnterprisePublishedJobVisibleToMiniappApplicationService() {
   const detail = miniappService.get(published.jobId);
   assert.equal(detail.jobId, published.jobId);
   assert.equal(detail.status, JobStatus.Published);
+  assert.equal(detail.headcount, baseInput.headcount);
+  assert.equal(detail.workTime ?? null, null);
+  assert.deepEqual(detail.benefits, []);
+  assert.equal(detail.companyDescription ?? null, null);
 }
 
 function runRepositoryFilePersistenceReloadContract() {
