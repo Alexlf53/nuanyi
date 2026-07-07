@@ -13,10 +13,118 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | job audit permission safe consumption guard |
-| 当前任务 | ADMIN-JOB-AUDIT-PERMISSION-SAFE-CONSUMPTION-GUARD-01 |
-| 任务状态 | ADMIN-JOB-AUDIT-PERMISSION-SAFE-CONSUMPTION-GUARD-01 已完成收口：职位审核安全消费 guard 与文档已更新，验证通过，待提交后 worktree 应保持 clean |
-| 当前风险 | 本轮只补前端安全消费 guard，不改职位审核 runtime、不接新后端，不代表职位审核生产闭环或 RBAC production ready |
+| 当前主线 | job audit real api smoke guard |
+| 当前任务 | ADMIN-JOB-AUDIT-REAL-API-SMOKE-GUARD-01 |
+| 任务状态 | ADMIN-JOB-AUDIT-REAL-API-SMOKE-GUARD-01 已完成验收前置自检：真实 API smoke、职位审核 guard 与文档已更新；当前交付为待用户验收包，不宣称用户验收完成/生产闭环完成 |
+| 当前风险 | 本轮只补平台端真实 API smoke/script、source guard 与文档，不改职位审核 runtime、不接新后端，不代表职位审核生产闭环或 RBAC production ready |
+
+## ADMIN-JOB-AUDIT-REAL-API-SMOKE-GUARD-01
+
+任务：平台端职位审核真实 API smoke/guard 小包。本轮只改 `apps/admin-web` 职位审核 typecheck/source guard、真实 API smoke script 与平台端 handoff/current-snapshot；不改 API/shared-kernel/企业端/小程序，不改职位审核 runtime 页面，不新增状态、权限码、DTO，不宣称用户验收完成。
+
+本轮切片：
+
+1. 真实 API smoke
+   - 新增 `apps/admin-web/scripts/verify-job-audit-real-api-smoke.mjs`，直接打 API `3001` 完成企业创建职位草稿、提交审核、平台审核通过、审核列表/详情/日志读取。
+   - smoke 不依赖平台页面 mock，也不依赖页面伪成功；直接验证 `/api/v1/admin/job-posting-audit-tasks` 这条平台端实际消费链可读到真实审核任务和真实审核结果。
+   - smoke 同时校验响应中不暴露 `diagnostics/policySource/runtimeEnforced/productionReady/permissionCode/permissions/roles/sessionRaw`。
+2. 职位审核安全消费 guard 补强
+   - 扩展 `job-audit-safe-consumption.typecheck.ts`。
+   - 继续锁住 `/audit/job-postings` 页面、表格、日志 Drawer 不直读 raw diagnostics/RBAC/statusCode/policySource/session raw。
+   - 继续锁住职位审核 client 不把 `reviewerId` 写回 request body 覆盖真实 header session，不在页面/客户端链路里混入 mock/fixture/fallback。
+3. 待用户验收包
+   - handoff/current-snapshot 明确这只是平台端验收前置自检，不代表用户验收完成、职位审核生产闭环完成或 RBAC production ready。
+   - 输出平台端服务地址、API 3001 smoke 证据、测试职位/审核任务 ID、手动操作路径、预期页面现象与失败态安全文案。
+
+本轮改动：
+
+1. `apps/admin-web/scripts/verify-job-audit-real-api-smoke.mjs`
+   - 新增职位审核真实 API smoke 脚本。
+   - 以企业 header 创建唯一职位、提交审核，再以平台 header 审核通过，验证列表/详情/日志全链路。
+   - 输出 smoke 证据 JSON，供 handoff 和用户手动验收包引用。
+2. `apps/admin-web/src/features/platform-pages/audit/job-audit-safe-consumption.typecheck.ts`
+   - 补强职位审核 source/typecheck guard，继续锁住页面与 client 的安全消费边界。
+3. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部摘要切换到本轮真实 API smoke/guard 事实，并写入待用户验收口径。
+4. `docs/tasks/admin-web/task-handoff.md`
+   - 记录本轮范围、smoke 证据、无需重启原因、待用户验收步骤、风险与 git 要求。
+
+API 3001 smoke 证据：
+
+1. API 基址：`http://127.0.0.1:3001`
+2. 平台页面地址：`http://127.0.0.1:3003/audit/job-postings`
+3. smoke 审核账号：`platform-auditor-demo`
+4. smoke 企业 companyId：`company-admin-job-audit-smoke-1783404031500`
+5. smoke 企业 accountId：`enterprise-admin-job-audit-smoke-1783404031500`
+6. smoke 职位标题：`平台职位审核 Smoke 1783404031500`
+7. smoke jobId：`job-8`
+8. smoke auditTaskId：`job-posting-audit-7`
+9. 真实 API 结果：
+   - 审核列表 pending 命中同一 `auditTaskId`，`status=pending_audit`
+   - 审核详情 pending 命中同一 `jobId`
+   - 平台审核通过接口返回 `status=approved`
+   - 审核详情 approved 与审核列表 approved 都命中同一 `auditTaskId`
+   - 审核日志包含 `企业提交职位审核`、`平台审核通过`
+
+给用户的手动验收步骤（待用户验收）：
+
+1. 前置：
+   - 平台服务地址：`http://127.0.0.1:3003`
+   - 目标页面：`http://127.0.0.1:3003/audit/job-postings`
+   - 依赖 API：`http://127.0.0.1:3001/api/v1/health` 当前 HTTP 200
+   - 当前平台运行口径仍使用 demo admin session header；若本地 env 覆盖了 `NEXT_PUBLIC_ADMIN_SESSION_ACCOUNT_ID`，应保证该账号具备职位审核读/审权限。默认 smoke 使用 `platform-auditor-demo`
+2. 页面路径：
+   - 打开 `/audit/job-postings`
+   - 搜索 `平台职位审核 Smoke 1783404031500`
+   - 优先在“已通过”页签查找；如需对照前置链路，可在“全部”页签确认同一任务已从待审核流转到已通过
+3. 预期页面现象：
+   - 列表中能看到同一职位标题和企业名称
+   - 打开详情 Drawer，可见职位基础信息、地址、职位内容等 adapter 映射后的安全展示字段
+   - 打开日志 Drawer，可见 `企业提交职位审核`、`平台审核通过`
+   - 页面不应暴露 raw backend/RBAC/diagnostics/statusCode/policySource/session raw
+4. 失败态/安全文案预期：
+   - 列表/详情失败：`加载失败`
+   - 通过/驳回失败：`操作失败`、`任务不存在`、`状态已变化`
+   - 日志失败：`日志加载失败`
+   - 页面不应直接把 raw error/status/debug 文本抛给用户
+
+行为保持点：
+
+1. 不改 `/audit/job-postings` 列表、详情、通过/驳回、日志、筛选、错误提示和刷新链路的运行时行为。
+2. 不新增状态、权限码、DTO，不引 CASL/Casbin，不新建权限框架。
+3. 职位审核页面继续只消费 adapter/model 输出的安全展示字段与安全中文错误文案。
+4. 当前交付是平台端验收前置自检和用户验收包，不宣称用户验收完成，不宣称职位审核生产闭环完成。
+
+验证计划：
+
+```bash
+node apps/admin-web/scripts/verify-job-audit-real-api-smoke.mjs
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+结果摘要：
+
+1. `node apps/admin-web/scripts/verify-job-audit-real-api-smoke.mjs`：通过，输出见上方 smoke 证据。
+2. 受影响单文件 guard 直跑若继续受 ESM 相对导入限制，以 `typecheck/lint/build` 为主证据。
+3. 本轮最终结论只写“验收前置自检通过 / 待用户验收”，不写“用户验收通过”。
+
+服务状态：
+
+1. 本轮只改 script/guard/docs，不改职位审核 runtime 页面、路由、adapter 或构建配置。
+2. 无需重启 admin-web；沿用现有平台服务地址 `http://127.0.0.1:3003`。
+3. 路由探活：`curl -I --max-time 5 http://127.0.0.1:3003/audit/job-postings` 返回 HTTP 200。
+
+风险/后续：
+
+1. 本轮 smoke 直接打通的是当前 dev/header session + in-memory/API 进程事实，不等于生产 session、生产 RBAC、真实 data scope 或 foundation audit-log writer 已完成。
+2. 页面成功提示仍是现有 runtime 文案 `${job.jobTitle} 已通过` / `${rejectingJob.jobTitle} 已驳回`；本轮没有把动作结果统一收口成 `actionExecuted/safeMessage/disabledReason/refreshNeeded` 新 view model。
+3. 若 API 进程重启或内存数据重置，上述 smoke `jobId/auditTaskId` 只作为本轮验收前置证据，不保证长期存在；用户手动验收前可按同脚本再生成一条新任务。
+4. `settings/logs` 仍不是 foundation audit-log 生产查询；本轮日志验证仅覆盖职位审核任务日志接口，不代表生产审计闭环。
+
+Git 状态：当前分支 `test/admin-job-audit-real-api-smoke-guard-20260707` 负责本轮真实 API smoke/guard/docs；最终要求是提交后 worktree clean，不 push。
 
 ## ADMIN-JOB-AUDIT-PERMISSION-SAFE-CONSUMPTION-GUARD-01
 
