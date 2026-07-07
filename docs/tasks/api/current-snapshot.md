@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `feat/api-job-prisma-repository-seam-20260707` |
-| 当前主线 | API job Prisma repository seam |
+| 当前有效提交 | `feat/api-job-prisma-persistence-diagnostic-health-20260707` |
+| 当前主线 | API job Prisma persistence diagnostic health |
 
 ## 2. 硬规则
 
@@ -77,6 +77,7 @@
 32. `COMPONENTIZATION-FIELD-DICTIONARY-FOUNDATION-01` 是字段字典/枚举源头第一刀：`packages/shared-kernel/src/enums/company.ts` 成为企业性质/行业选项源；`packages/shared-kernel/src/contracts/index.ts` 保留兼容导出；API `company-onboarding.contracts.ts` 不再维护第二份数组，只从 shared-kernel re-export。新增 `apps/api/test/field-dictionary-source-guard.test.ts` 锁住简历学历/经验、企业性质/行业和审核/投递/面试/线索/职位状态 meta 必须从 shared-kernel 出口消费。未改 API 用户可见行为、未新增业务状态、未接 runtime dictionary endpoint；残疾类别/等级当前仍是业务输入/seed/test 字符串，未在本刀强行收口为稳定字典，后续需独立字段字典任务处理。
 33. `API-PUBLIC-JOB-LIST-DETAIL-HTTP-CONTRACT-02` 补职位闭环 HTTP contract：真实 Nest `AppModule` 启动后，经企业 HTTP 保存草稿/提交审核、平台 HTTP 审核通过、企业 HTTP 发布，再用小程序公开 HTTP list/detail 验证同一 `jobId` 可见且统一投影 `status=published`。contract 用唯一标题过滤，锁住不是默认 seed/mock、不是空列表吞错；missing detail 必须返回 HTTP 404 且不伪成功。本包只做最小 runtime 修复：`MiniappJobPostingApplicationService.get()` 复用既有 job posting domain error mapper，把不存在职位从 500 收口为 404；未新增状态/权限码/审计字段，未改 Prisma schema/migration，未接真实登录/RBAC/production persistence。
 34. `API-JOB-PRISMA-REPOSITORY-SEAM-01` 补职位 Prisma repository seam：新增 `JobPostingPrismaRepository` / `JOB_POSTING_PRISMA_REPOSITORY` 和 `JOB_POSTING_PERSISTENCE_DIAGNOSTIC`，复用 `job-posting.prisma-mapper.ts`，覆盖 async seam `save/update/findById/listByCompany/listPublished/createAuditTask/auditHistory` 等最小入口。`jobs.module.ts` 仍保持 `JOB_POSTING_REPOSITORY` 默认绑定 in-memory `JobPostingRepository`，避免把现有同步 domain/app/controller 半切到 async Prisma；`DATABASE_URL` + delegate 完整时只暴露可替换 Prisma seam，diagnostic 显示 `runtimeProvider=memory`、`prismaSeamProvider=prisma`、`productionReady=false`。无 `DATABASE_URL` 或 forced memory 时继续无 Prisma seam。该刀不改 Prisma schema/migration、不新增状态/DTO/权限码/审计字段，不代表真实 Postgres replay、事务化职位 UOW、production audit history 或生产持久化完成；后续要单独推进 async UOW cutover，并继续保持 `approved/published` 公开可见口径。
+35. `API-JOB-PRISMA-PERSISTENCE-DIAGNOSTIC-HEALTH-01` 把职位持久化 readiness 暴露进 `/api/v1/health` diagnostics，新增 key `jobPosting.persistence`。无 `DATABASE_URL` 时预期 `status=degraded`、`runtimeProvider=memory`、`prismaSeamProvider=none`、`productionReady=false`、`reason='DATABASE_URL is not configured'`；有 Prisma seam evidence 时也只能显示 `prismaSeamProvider=prisma` 与 `productionReady=false`，不代表真实 Postgres replay 或职位事务化写入完成。diagnostic 只输出 mode/boolean/provider/reason，不输出 DB URL、权限码、route key、session raw 或 backend 细节。本刀只是验收前置自检/可复现 smoke 证据，最终结果仍待用户亲自确认；handoff 已附用户检查清单：curl `/api/v1/health`，查 `diagnostics.find(x => x.key === 'jobPosting.persistence')`，失败时检查 API 是否重启到当前 commit。
 
 ## 6. 恢复阅读顺序
 
