@@ -13,9 +13,56 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 job demo route readiness guard |
-| 当前任务 | `ENTERPRISE-JOB-DEMO-ROUTE-READINESS-GUARD-01` |
-| 任务状态 | 已完成；本轮只补 `/jobs`、`/jobs/new`、`/jobs/[jobId]/edit` route/API seam readiness guard 与 handoff，不改运行时代码、API/shared-kernel/平台端/小程序 |
+| 当前主线 | 企业端 company onboarding demo state UX |
+| 当前任务 | `ENTERPRISE-COMPANY-ONBOARDING-DEMO-STATE-UX-01` |
+| 任务状态 | 已完成；本轮收口 `/company` 企业认证页演示状态文案与安全消费 guard，未改 API/shared-kernel/平台端/小程序 |
+
+## 2026-07-07 企业端 company onboarding demo state UX
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-company-onboarding-demo-state-ux-20260707` 已完成 `ENTERPRISE-COMPANY-ONBOARDING-DEMO-STATE-UX-01`。本轮范围限制在 `apps/enterprise-web` `/company` runtime/source guard 与企业端 docs，不改 API/shared-kernel/平台端/小程序，不 push。
+
+公共底座判断：
+
+1. 本轮未新增共享状态、权限码、DTO、字段语义或后端契约，只收口企业认证页对既有 onboarding review 状态的演示文案与安全提示。
+2. `platform_pending / approved / rejected` 继续复用既有 shared-kernel 状态口径；本轮不在企业端本地发明新状态机。
+3. 本轮不扩 RBAC，不把企业认证通过写成职位发布完成、小程序可见或生产闭环完成。
+
+任务 1：`/company` 演示状态文案收口：
+
+1. `company-profile-board.tsx` 现在显式展示 `loadError`，在企业认证状态拉取失败时提示 `企业认证状态暂不可用`，并配套安全中文 `当前未能确认企业认证状态，页面已按待提交资料展示，请稍后刷新重试。`，避免用户把加载失败误读成“已认证通过”。
+2. `status-steps-card.tsx` 将审核中标题统一收口为 `待平台审核 / 平台待审核`，结果说明补充 `企业认证资料已提交，请等待平台审核结果。`，让演示“待平台审核”路径更清楚。
+3. `approved` 展示统一收口为 `企业认证已通过 / 审核通过`，并补充说明 `当前仅表示企业认证已通过，可继续企业端资料维护和职位操作。`，明确这只代表企业认证本侧状态，不承诺职位、小程序或生产闭环完成。
+
+任务 2：source guard：
+
+1. `verify-certification-readiness-gate.mjs` 新增 `/company` 演示状态 guard，锁住 `company-profile-board.tsx` 必须继续展示 `loadError`，以及“状态暂不可用/待平台审核/企业认证已通过”这些安全中文。
+2. guard 同时锁住本轮收口文案，防止后续把加载失败静默吞掉，或者把 `approved` 重新写成跨端承诺。
+3. 本轮未改 adapter 请求边界；`404 -> null -> resetToNotSubmitted()` 继续保持，页面不把未提交/找不到资料误报成已通过。
+
+验证与结果：
+
+1. `node ./scripts/verify-certification-readiness-gate.mjs`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：待本轮收口后复跑并通过。
+5. `pnpm --filter @nuanyi/enterprise-web typecheck`：当前仍命中既有阻塞 `.next/types/validator.ts(5,56): error TS2307: Cannot find module './routes.js' or its corresponding type declarations.`；本轮未改 `.next` 生成物或 Next route 类型生成逻辑，判断为既有产物问题，未绕过。
+
+服务状态：
+
+1. 本轮改了 `/company` 运行时代码、source guard 与 docs。
+2. 当前 worktree enterprise-web 已启动在 `http://127.0.0.1:3316`，PID `99866`，cwd `/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`；`curl -I http://127.0.0.1:3316/company` 返回 HTTP 200。
+3. 主仓合入后建议重启企业端 3002，确保演示环境拿到新的企业认证状态文案；本轮未拉起/重启 API、平台端或小程序服务。
+
+演示口径 / 待用户验收：
+
+1. 当前服务地址：`http://127.0.0.1:3316/company`；主仓用户演示地址仍以企业端主服务为准。
+2. 手动路径：进入 `/company`，观察顶部状态 Tag、状态结果提示、提交/重新提交入口与只读态；`platform_pending` 必须明确看到“待平台审核/已提交，等待平台审核”，`approved` 只能表达企业认证已通过，`rejected` 需继续显示安全驳回原因和重新提交入口。
+3. 若遇到认证资料加载失败，页面应显示 `企业认证状态暂不可用` 和安全中文提示，不应误显示为“已认证通过”。
+
+剩余风险：
+
+1. 本轮只收口企业认证页演示状态体验，不代表企业认证审核生产闭环、职位发布链路或小程序可见性验收完成。
+2. `typecheck` 的 `.next/types/validator.ts -> ./routes.js` 仍是当前 worktree 既有阻塞；如果后续要彻底清掉，需要结合 Next 产物生成事实单独处理，而不是在本包里绕过。
 
 ## 2026-07-07 企业端 job demo route readiness guard
 

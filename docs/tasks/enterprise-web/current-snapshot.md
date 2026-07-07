@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 job demo route readiness guard |
-| 待集成提交 | `ENTERPRISE-JOB-DEMO-ROUTE-READINESS-GUARD-01` 已在当前独立分支完成；本轮只补 `/jobs`、`/jobs/new`、`/jobs/[jobId]/edit` route/API seam guard，不改运行时代码、API/shared-kernel/平台端/小程序 |
-| 服务门禁补充 | 本轮只改 jobs guard/typecheck/docs，不改页面 runtime、路由实现、样式、构建配置或代理配置；按 handoff 协议无需重启/探活当前 worktree。用户手动演示地址继续使用主仓企业端 `http://127.0.0.1:3002/jobs`，API base 为 `http://127.0.0.1:3001/api/v1` |
+| 当前主线 | 企业端 company onboarding demo state UX |
+| 待集成提交 | `ENTERPRISE-COMPANY-ONBOARDING-DEMO-STATE-UX-01` 已在当前独立分支完成；本轮收口 `/company` 企业认证页的待审核/已通过/加载失败演示状态文案与安全消费 guard，不改 API/shared-kernel/平台端/小程序 |
+| 服务门禁补充 | 本轮改了 `/company` runtime、guard 与 docs；当前 worktree enterprise-web 已在 `http://127.0.0.1:3316/company` 探活 HTTP 200，PID `99866`，主仓合入后建议重启企业端 3002 |
 
 ## 2. 硬规则
 
@@ -114,6 +114,9 @@
 48. jobs list empty/loading/error polish：当筛选条件或发布 Tab 生效且结果为空时，列表空态改为“暂无符合条件的职位”；无筛选空态继续展示“暂无职位数据”。
 49. jobs demo route readiness guard：`/jobs`、`/jobs/new`、`/jobs/[jobId]/edit` route 层必须继续只做 `ProtectedEnterprisePage + page component` 包装，不得在 route/page 层直读 API、回退 mock 或散落跨端承诺文案。
 50. jobs demo route readiness guard：jobs route/readiness 的真实数据来源、fallback 边界和写动作仍由 `JobsManagementBoard`、`EnterpriseJobPublishPage` 与 adapter seam 承接；本轮只把 guard/typecheck 锁得更严。
+51. company onboarding demo state UX：`/company` 的 `platform_pending` 必须明确展示“待平台审核/已提交，等待平台审核”口径；`approved` 只表示企业认证已通过，可继续企业端资料维护和职位操作，不承诺职位、小程序或生产闭环完成。
+52. company onboarding demo state UX：当企业认证 read model 加载失败时，页面必须显示 `企业认证状态暂不可用` 和安全中文 `当前未能确认企业认证状态，页面已按待提交资料展示，请稍后刷新重试。`；页面不得把 API 404/请求失败/未提交误报成“已认证通过”。
+53. company onboarding demo state UX：本轮只收口企业认证页演示状态体验和 source guard，不改 API/shared-kernel/平台端/小程序，不扩 RBAC；后续用户验收仍需人工确认 `/company` 页面状态流转。
 
 ## 7. 恢复阅读顺序
 

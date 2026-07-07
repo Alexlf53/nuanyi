@@ -85,12 +85,12 @@ export function useCompanyOnboardingFlow({
           return;
         }
         resetToNotSubmitted();
-      } catch (error) {
+      } catch {
         if (ignore) {
           return;
         }
         resetToNotSubmitted();
-        setLoadError(error instanceof Error ? error.message : '企业入驻资料加载失败');
+        setLoadError(toSafeCompanyOnboardingLoadError());
       } finally {
         if (!ignore) {
           setLoading(false);
@@ -221,4 +221,8 @@ function resolveUiModeFromStatus(status: CompanyAuthStatus): CompanyOnboardingUi
   }
 
   return 'reviewing';
+}
+
+function toSafeCompanyOnboardingLoadError(): string {
+  return '当前未能确认企业认证状态，页面已按待提交资料展示，请稍后刷新重试。';
 }

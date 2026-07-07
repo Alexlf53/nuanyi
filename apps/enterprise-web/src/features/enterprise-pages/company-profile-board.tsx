@@ -31,6 +31,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
     isReadOnly,
     isSubmitSuccess,
     licenseUploaded,
+    loadError,
     loading,
     logoUploaded,
     refreshingReview,
@@ -68,6 +69,14 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
     >
       {loading ? (
         <Spin tip="正在加载企业入驻资料..." />
+      ) : null}
+      {loadError ? (
+        <Alert
+          type="warning"
+          showIcon
+          title="企业认证状态暂不可用"
+          description={loadError}
+        />
       ) : null}
       {submitError ? (
         <Alert
