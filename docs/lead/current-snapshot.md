@@ -17,7 +17,7 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前主仓路径仍是 `/Users/hada6/Desktop/工作/暖益/MVP`，分支 `main`，`git status` clean；当前 `main` 与 `origin/main` 同步，最近提交为 `a5b7202 docs(lead): refresh merge dashboard after interview seams`、`5d82473 fix(mp): keep expectation readiness actions tappable`、`7abced0 merge: mp job expectation edit guards`、`b94139e merge: admin interview operations seams`、`e90aae2 merge: enterprise interview operations seams`。原组长长线程 `019f3117-5de5-7ba0-ac11-f4358bb38e36` 已再次卡在 `active/inProgress`，后续由当前组长线程直接巡查、CR、状态同步与受控集成。
+3. 当前主仓路径仍是 `/Users/hada6/Desktop/工作/暖益/MVP`，分支 `main`，`git status` clean；当前本地 `main` 已完成 2026-07-07 可维护性三包受控集成：`f42de32 merge: api diagnostics test helper slim`、`57b51eb merge: enterprise interview mock shell slim`、`a1c11df merge: admin interview shell slim`，并有组长状态同步 `f55aedf docs(lead): sync maintainability integration status`。主仓当前 `main...origin/main [ahead 9]`，未 push。原组长长线程 `019f3117-5de5-7ba0-ac11-f4358bb38e36` 已再次卡在 `active/inProgress`，后续由当前组长线程直接巡查、CR、状态同步与受控集成。
 4. 残疾人认证 MVP 真实链路已收口并推送：
    - API：`2045176 merge: api disability certification closeout`，已补小程序 current/resubmit、`canResubmit/resubmitMessage`、材料受控访问 dev safe URL provider、upload preparation 与 dev upload endpoint。
    - 小程序：`0e4ad92 merge: mp disability certification real flow`，已接 upload preparation/dev upload seam、`canResubmit` mapper、安全材料摘要与受控材料查看 request。
@@ -173,9 +173,9 @@
 
 | 角色 | 线程 ID | cwd | 当前有效状态 |
 | --- | --- | --- | --- |
-| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | 线程 `idle`，当前分支 `refactor/api-test-helper-slim-20260707`，worktree clean；已提交 `b27fc78 refactor(api): slim diagnostics test helpers`，handoff 已更新，可进入组长 CR。 |
-| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | 线程 `idle`，当前分支 `refactor/enterprise-interview-mock-shell-slim-20260707`，worktree clean；已提交 `227d5f9 refactor(enterprise-web): slim interview mock shell`，handoff 已更新，可进入组长 CR。 |
-| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | 线程 `idle`，当前分支 `refactor/admin-interview-shell-slim-20260707`，worktree clean；代码提交 `de00abc`、handoff 返修提交 `9558121` 已完成，当前文档与 git 事实一致，可进入组长 CR。 |
+| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | 线程 `idle`，当前分支 `refactor/api-test-helper-slim-20260707`，worktree clean；`b27fc78` 已合入主仓 `f42de32`。 |
+| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | 线程 `idle`，当前分支 `refactor/enterprise-interview-mock-shell-slim-20260707`，worktree clean；`227d5f9` 已合入主仓 `57b51eb`。 |
+| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | 线程 `idle`，当前分支 `refactor/admin-interview-shell-slim-20260707`，worktree clean；`de00abc` + `9558121` 已合入主仓 `a1c11df`。 |
 | 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | 线程 `idle`，当前分支 `refactor/mp-job-expectation-shell-slim-20260707`，worktree clean；已提交 `65cc2cd refactor(mp): slim job expectation shell`，handoff 已更新，但 `@nuanyi/mp build` 与 `build:mp-weixin` 失败，暂不进入可合集合。 |
 
 2026-07-06 11:52 CST 第七批合入后巡检：
@@ -209,10 +209,10 @@
 
 ## 6. 当前待回收 / 下一步
 
-1. 当前 4 个长期工位都不是卡死：线程状态均为 `idle`，且各自 worktree clean；现场更像“已收口待组长处理”，不是“半途停住”。
-2. 当前待组长优先回收的 clean commit 有 3 组：API `b27fc78`、企业端 `227d5f9`、平台端 `de00abc + 9558121`；三端线程都 idle、worktree clean，且 handoff 已与 git 现场对齐。
-3. 小程序 `65cc2cd` 虽已 commit 且 worktree clean，但 handoff 已记录 `@nuanyi/mp build` 与 `build:mp-weixin` 失败，错误集中在 `@nuanyi/shared-kernel` 入口解析；在构建恢复前不进入可合集合。
-4. 当前组长线程第一优先级是：完成 API / 企业端 / 平台端三包 CR 与候选合入判断，再决定是否进入主集成；不直接派新业务任务。
+1. 2026-07-07 可维护性三包已合入主仓：API `f42de32`、企业端 `57b51eb`、平台端 `a1c11df`；组长状态同步为 `f55aedf`。
+2. 合后验证已通过：API 三个目标 contract、`@nuanyi/api test/typecheck/lint`；企业端 `verify-interview-status-align`、`@nuanyi/enterprise-web typecheck/lint/build`；平台端 `@nuanyi/admin-web typecheck/lint/build`；最终 `git diff --check`。
+3. 合后服务已刷新：企业端 `http://127.0.0.1:3002/interviews` HTTP 200，PID `74301`；平台端 `http://127.0.0.1:3003/interviews` HTTP 200，PID `74780`。
+4. 小程序 `65cc2cd` 虽已 commit 且 worktree clean，但 handoff 已记录 `@nuanyi/mp build` 与 `build:mp-weixin` 失败，错误集中在 `@nuanyi/shared-kernel` 入口解析；在构建恢复前不进入可合集合。
 5. 当前 RBAC 合后事实仍是：`productionReady=false`、`runtimeEnforcedCounts.total=4/64`、`registryOnly=60`；`realPermissionSource`、`completeDataScopeEnforcement`、`foundationAuditLog` 仍是硬 blocker，不能报生产级 RBAC 完成。
 6. 低优组件化路线继续保留：字段字典/枚举选项源、Web 筛选区、Web Tabs、跨端状态展示；不要在本轮混进业务功能分支。
 7. API migration 后续风险：本地已用合同测试覆盖 migration 顺序，但尚未在真实 Postgres 空库执行完整 `prisma migrate deploy` 重放；有 Postgres/CI 后需要补一次真实迁移验证。目标库如已手工存在 jobs 相关表但 Prisma migration history 未记录，仍需按目标库实际状态制定 baseline/resolved 策略。

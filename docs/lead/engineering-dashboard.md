@@ -29,9 +29,9 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 线程 `idle`；当前分支 `refactor/enterprise-interview-mock-shell-slim-20260707`，已提交 `227d5f9`，worktree clean，候选进入主集成。 |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 线程 `idle`；当前分支 `refactor/admin-interview-shell-slim-20260707`，代码提交 `de00abc`、docs 返修提交 `9558121` 已完成，worktree clean，候选进入主集成。 |
-| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 线程 `idle`；当前分支 `refactor/api-test-helper-slim-20260707`，已提交 `b27fc78`，worktree clean，候选进入主集成。 |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 线程 `idle`；当前分支 `refactor/enterprise-interview-mock-shell-slim-20260707`，已提交 `227d5f9`，worktree clean；已合入主仓 `57b51eb`。 |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 线程 `idle`；当前分支 `refactor/admin-interview-shell-slim-20260707`，代码提交 `de00abc`、docs 返修提交 `9558121` 已完成，worktree clean；已合入主仓 `a1c11df`。 |
+| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 线程 `idle`；当前分支 `refactor/api-test-helper-slim-20260707`，已提交 `b27fc78`，worktree clean；已合入主仓 `f42de32`。 |
 | 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 线程 `idle`；当前分支 `refactor/mp-job-expectation-shell-slim-20260707`，已提交 `65cc2cd`，worktree clean；构建被 `@nuanyi/shared-kernel` 入口解析问题阻断。 |
 
 2026-07-07 组长接手巡检结论：
@@ -42,6 +42,22 @@
 | 小蒋 | `227d5f9 refactor(enterprise-web): slim interview mock shell` | handoff 已更新、关键验证 fresh 复跑通过、`/interviews` HTTP 200、worktree clean；可进入受控集成。 |
 | 小毛 | `de00abc refactor: slim admin interview shell` + `9558121 docs: align admin interview shell handoff status` | handoff 返修已完成，当前文档与 git 事实一致；可进入受控集成。 |
 | 小邓 | `65cc2cd refactor(mp): slim job expectation shell` | handoff 已更新且 worktree clean，但 `@nuanyi/mp build` / `build:mp-weixin` 失败；先不进候选合入。 |
+
+2026-07-07 可维护性三包受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小习 | `API-MAINTAINABILITY-TEST-HELPER-SLIM-02` | 已合入 `f42de32`：抽 API diagnostics test-only helper，收敛 foundation diagnostics / RBAC session 测试重复断言；不改 `apps/api/src` runtime、Prisma 或 shared-kernel。 |
+| 小蒋 | `ENTERPRISE-INTERVIEW-MOCK-SHELL-SLIM-01` | 已合入 `57b51eb`：企业端面试 mock 缩到代表性 fixture，收缩 policy/action 重复传递层；不改 `/jobs`、`/applications`、`/settings` 主链路。 |
+| 小毛 | `ADMIN-INTERVIEW-SHELL-SLIM-01` | 已合入 `a1c11df`：平台 `/interviews` 页面壳收缩重复 JSX/readiness 文案，guard 与 handoff 已对齐；不接新 API、不新增状态机、不伪造成功。 |
+
+本批合后验证：
+
+1. API：`foundation-diagnostics-contract`、`rbac-session-seam-contract`、`disability-certification-production-guard`、`@nuanyi/api test/typecheck/lint` 均通过。
+2. 企业端：`node apps/enterprise-web/scripts/verify-interview-status-align.mjs`、`@nuanyi/enterprise-web typecheck/lint/build` 均通过。
+3. 平台端：`@nuanyi/admin-web typecheck/lint/build` 均通过。
+4. `git diff --check` 通过；主仓当前 `main...origin/main [ahead 9]`，未 push。
+5. 主仓服务已刷新：企业端 `http://127.0.0.1:3002/interviews` HTTP 200，PID `74301`；平台端 `http://127.0.0.1:3003/interviews` HTTP 200，PID `74780`。
 
 2026-07-06 20:10 CST 最新合入：
 
