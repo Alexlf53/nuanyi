@@ -41,6 +41,9 @@ assert.doesNotMatch(adapterSource, /publishedJobs/, 'job adapter must not keep a
 assert.doesNotMatch(adapterSource, /filterPublishedJobs|publicationState\s*===\s*['"]published['"]/, 'job adapter must not re-filter API-mapped jobs with a page-local publication state rule');
 assert.match(adapterSource, /items:\s*jobItems/, 'job adapter must trust miniapp job mapper output as the displayable job list');
 assert.doesNotMatch(adapterSource, /catch\s*\{[^}]*getJobHomeData\s*\(/s, 'job list API failure must not fallback to local job data');
+assert.doesNotMatch(adapterSource, /catch\s*\{[^}]*createJobHomeData\s*\(\s*emptyJobItems\s*\)/s, 'job list API failure must not be converted into the normal empty job state');
+assert.match(pagesSource, /catch\s*\{[\s\S]*setRuntimeState\(['"]error['"]\)/, 'job list page must expose API load failures as the error runtime state');
+assert.match(pagesSource, /async function refreshJobs\(\)/, 'job list page must keep a reusable refresh function for initial load and retry');
 assert.doesNotMatch(adapterSource, /catch\s*\{[^}]*getJobDetail\s*\(/s, 'job detail API failure must not fallback to local job data');
 assert.doesNotMatch(pagesSource, /uni\.request/, 'job pages must keep requests behind the adapter layer');
 

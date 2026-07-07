@@ -945,6 +945,53 @@ function runMiniappPublicJobs() {
   );
 }
 
+function runEnterprisePublishedJobVisibleToMiniappApplicationService() {
+  const domainService = createService();
+  const enterpriseService = new EnterpriseJobPostingApplicationService(
+    domainService,
+    new EnterpriseSessionService(),
+  );
+  const miniappService = new MiniappJobPostingApplicationService(domainService);
+  const headers = {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+    companyName: encodeURIComponent(baseInput.companyName),
+    companyAuthStatus: 'approved',
+  };
+  const draft = enterpriseService.saveDraft(headers, {
+    ...baseInput,
+    title: '企业端上架后小程序可见',
+  });
+  const pending = enterpriseService.submit(draft.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+  domainService.review({
+    auditTaskId: pending.auditTaskId ?? '',
+    result: 'approved',
+    reviewerId: 'admin-job-reviewer',
+  });
+  const published = enterpriseService.publish(draft.jobId, {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+  });
+
+  assert.equal(published.status, JobStatus.Published);
+
+  const list = miniappService.list({
+    page: '1',
+    pageSize: '20',
+    city: baseInput.city,
+  });
+  const listed = list.items.find((job) => job.jobId === published.jobId);
+  assert.equal(listed?.title, '企业端上架后小程序可见');
+  assert.equal(listed?.status, JobStatus.Published);
+
+  const detail = miniappService.get(published.jobId);
+  assert.equal(detail.jobId, published.jobId);
+  assert.equal(detail.status, JobStatus.Published);
+}
+
 function runRepositoryPortRegression() {
   const repository = new SpyJobPostingRepository();
   const service = new JobPostingDomainService(repository);
@@ -1099,6 +1146,7 @@ runCurrentAuditTaskAndJobLogAggregation();
 runStaleAuditTaskReviewGuard();
 runDeleteRules();
 runMiniappPublicJobs();
+runEnterprisePublishedJobVisibleToMiniappApplicationService();
 runRepositoryPortRegression();
 runPrismaMapperRegression();
 runPrismaSalaryMonthsMapperRegression();

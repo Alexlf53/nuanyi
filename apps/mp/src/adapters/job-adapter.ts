@@ -40,11 +40,7 @@ export async function loadJobHomeData(query?: MiniappJobListQuery): Promise<JobH
     return getJobHomeData();
   }
 
-  try {
-    return createJobHomeData(await fetchMiniappJobs(query));
-  } catch {
-    return createJobHomeData(emptyJobItems);
-  }
+  return createJobHomeData(await fetchMiniappJobs(query));
 }
 
 export function getJobDetail(): JobSummary | undefined {

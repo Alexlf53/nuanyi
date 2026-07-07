@@ -9,14 +9,14 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`refactor/mp-job-expectation-shell-slim-20260707`。
-- 当前任务：`MP-BUILD-SHARED-KERNEL-PREFLIGHT-01`，修复小程序 `build` / `build:mp-weixin` 对未跟踪 `packages/shared-kernel/dist` 残留的隐式依赖。
-- 当前状态：已完成；本轮只改 `apps/mp/package.json` 与 `docs/tasks/mp/*`，不改小程序运行时页面/adapter/业务逻辑，不改 API/shared-kernel/平台/企业。已在清空本地 `packages/shared-kernel/dist` 入口文件后复跑全量验证，确认 mp 构建不再依赖未跟踪产物残留。
-- 预览目录：`apps/mp/dist/build/mp-weixin`，本轮生成时间 `2026-07-07 11:04:37 CST`。
+- 当前分支：`feat/mp-enterprise-published-jobs-visibility-20260707`；独立 worktree：`/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/mp-enterprise-published-jobs-visibility-20260707`。
+- 当前任务：`MP-ENTERPRISE-PUBLISHED-JOBS-VISIBILITY-01`，修复小程序职位页 API 加载失败被静默显示成空列表的问题，并补企业端上架职位小程序可见回归守卫。
+- 当前状态：已完成待提交；真实 HTTP smoke 证明 3001 API 企业建岗/提审/平台审核/企业上架后，小程序公开职位接口能返回同一职位。本轮让小程序职位页失败时进入错误态并支持重试，不再伪装成“暂无匹配职位”。
+- 预览目录：`apps/mp/dist/build/mp-weixin`，本轮生成时间 `2026-07-07 11:32:42 CST`。
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。本轮只做小程序构建前置修复和对应文档；不改运行时页面/adapter/业务逻辑，不改 shared-kernel 契约/状态/DTO/权限码，不提交 `packages/shared-kernel/dist` 产物。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。组长本轮独立 worktree 补职位可见性纵向守卫和小程序职位页错误态；不改 shared-kernel 契约/状态/DTO/权限码，不新增小程序本地职位 fixture。
 
 小程序后续继续遵守：
 
@@ -27,6 +27,69 @@
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
 
 ## 最近负责人交接摘要
+
+## 小程序企业端上架职位可见性修复
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在独立 worktree `feat/mp-enterprise-published-jobs-visibility-20260707` 完成 `MP-ENTERPRISE-PUBLISHED-JOBS-VISIBILITY-01`：
+
+1. 排查“小程序看不到企业端上架职位”的真实断点。
+2. 补企业端职位上架后小程序可见的 API 应用层回归守卫。
+3. 修复小程序职位页 API 加载失败时静默变成普通空态的问题，让联调失败可见、可重试。
+
+### 2. 根因与修复
+
+1. 真实 HTTP smoke 已通过：企业端保存草稿、提交审核、平台审核通过、企业上架后，`/api/v1/miniapp/jobs?city=杭州市` 能返回同一职位。
+2. 现有 API domain/service 已支持 `approved/published` 进入小程序公开职位流，并统一投影为 `published`。
+3. 小程序 `loadJobHomeData()` 之前会 catch 职位列表 API 错误并返回空列表，页面因此展示“暂无匹配职位”，用户无法判断是 API/base/预览目录问题还是确实没有职位。
+4. 本轮移除 job adapter 对列表 API 错误的静默兜底；`pages/jobs/index.vue` 新增 `refreshJobs()`，初次加载和错误态重试共用同一路径，失败时显式 `setRuntimeState('error')`。
+
+### 3. 实际改动
+
+1. `apps/api/test/job-posting-flow.test.ts`
+   - 新增 `runEnterprisePublishedJobVisibleToMiniappApplicationService()`，覆盖企业 service 保存草稿、提交审核、domain 平台审核、企业上架后，小程序 service list/detail 均可见。
+2. `apps/mp/src/adapters/job-adapter.ts`
+   - `loadJobHomeData()` 不再把 API 异常转换成 `createJobHomeData(emptyJobItems)`。
+3. `apps/mp/src/pages/jobs/index.vue`
+   - 新增 `refreshJobs()`，加载失败进入 error runtime state。
+   - 错误态按钮复用 `refreshJobs()` 真实重试，不再只是 toast。
+4. `apps/mp/scripts/verify-miniapp-job-api-source.ts`
+   - source guard 锁住职位 API 失败不得被转成普通空态，职位页必须保留错误态和重试入口。
+
+### 4. 验证结果
+
+已执行并通过：
+
+```bash
+node # 真实 HTTP smoke: enterprise draft -> submit -> admin approve -> enterprise publish -> miniapp list
+pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts
+pnpm --filter @nuanyi/api typecheck
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. HTTP smoke：通过，新增职位 `链路可见性测试-*` 在小程序公开列表中返回，状态 `published`。
+2. API job-posting flow：通过。
+3. 小程序 request/job API source/job mapper guard：通过。
+4. `@nuanyi/mp typecheck/lint/build/build:mp-weixin`：通过；build 先执行 `@nuanyi/shared-kernel build`，Sass legacy JS API warning 仍为既有非阻断。
+5. 预览目录 `apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-07 11:32:42 CST`。
+
+### 5. 风险与下一步
+
+1. 本轮修的是“请求失败不再伪装成空列表”和可见性回归守卫；如果微信开发者工具仍看不到职位，优先确认导入目录是否是本轮 `apps/mp/dist/build/mp-weixin`，以及小程序运行时能否访问 `http://127.0.0.1:3001`。
+2. 小程序仍默认 `VITE_MP_API_BASE_URL ?? 'http://127.0.0.1:3001'`；真机/非本机调试需要配置可访问的局域网 API base。
+3. 本轮不新增本地职位 mock，不改状态机，不声明职位/投递完整生产闭环。
 
 ## 小程序 build shared-kernel preflight
 

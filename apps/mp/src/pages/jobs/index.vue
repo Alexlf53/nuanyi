@@ -18,11 +18,19 @@ const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoad
   getEmpty: () => homeData.value.jobListScene.items.length === 0
 });
 
-onLoad(async () => {
-  showLoading();
-  homeData.value = await loadJobHomeData();
-  setRuntimeState('ready');
+onLoad(() => {
+  void refreshJobs();
 });
+
+async function refreshJobs() {
+  showLoading();
+  try {
+    homeData.value = await loadJobHomeData();
+    setRuntimeState('ready');
+  } catch {
+    setRuntimeState('error');
+  }
+}
 
 function openJob(jobId: string) {
   uni.navigateTo({ url: `/pages/jobs/detail?id=${jobId}` });
@@ -39,8 +47,7 @@ function handleRuntimeAction() {
   }
 
   if (runtimeState.value === 'error') {
-    showLoading();
-    showMockToast('正在重新加载职位');
+    void refreshJobs();
   }
 }
 </script>

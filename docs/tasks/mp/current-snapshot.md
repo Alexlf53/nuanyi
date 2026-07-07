@@ -2,9 +2,9 @@
 
 更新日期：2026-07-07
 
-- 当前分支：`refactor/mp-job-expectation-shell-slim-20260707`；本轮范围只含 `apps/mp/package.json`、相关 `verify-miniapp-*` 与 `docs/tasks/mp/*`。
-- 当前任务：`MP-BUILD-SHARED-KERNEL-PREFLIGHT-01`；修复小程序 `build` / `build:mp-weixin` 对未跟踪 `packages/shared-kernel/dist` 残留的隐式依赖。
-- 根因：`@nuanyi/shared-kernel` 的 workspace runtime 入口指向 `packages/shared-kernel/dist/index.js`，但该 `dist` 是 `.gitignore` 忽略的本地构建产物；主仓能通过 `pnpm --filter @nuanyi/mp build` 只是因为本地残留了未跟踪 `dist`，干净 worktree 中执行 `uni build -p h5` / `uni build -p mp-weixin` 会报 `[commonjs--resolver] Failed to resolve entry for package "@nuanyi/shared-kernel"`。
-- 本轮修复：在 `apps/mp/package.json` 新增 `build:preflight`，于 `build` / `build:mp-weixin` 前显式执行 `pnpm --filter @nuanyi/shared-kernel build`；不提交 `packages/shared-kernel/dist`，只让其作为本地构建前置产物。
-- 行为边界：不改小程序运行时页面、adapter、业务逻辑；不改 shared-kernel 契约/状态/DTO/权限码；不改 API/平台/企业；只修复构建前置和相关文档。
-- 验证结果：已在清空 `packages/shared-kernel/dist/index.js`、`index.d.ts`、`index.d.ts.map` 后复跑定向 `verify-miniapp-request-boundary.ts`、`verify-miniapp-accessibility-empty-state-source.ts`、全量 `verify-miniapp-*`、`pnpm --filter @nuanyi/mp typecheck`、`pnpm --filter @nuanyi/mp lint`、`pnpm --filter @nuanyi/mp build`、`pnpm --filter @nuanyi/mp build:mp-weixin`、`git diff --check`，全部通过；`build` / `build:mp-weixin` 会先显式执行 `pnpm --filter @nuanyi/shared-kernel build`，随后完成小程序构建。`apps/mp/dist/build/mp-weixin` 最新生成时间为 `2026-07-07 11:04:37 CST`；Sass legacy JS API warning 仍是既有非阻断。
+- 当前分支：`feat/mp-enterprise-published-jobs-visibility-20260707`；独立 worktree：`/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/mp-enterprise-published-jobs-visibility-20260707`。
+- 当前任务：`MP-ENTERPRISE-PUBLISHED-JOBS-VISIBILITY-01`；修复小程序职位页把 API 加载失败静默降级成空列表的问题，并补企业端职位上架后小程序可见的 API 应用层回归守卫。
+- 根因判断：API 纵向 HTTP smoke 已证明企业保存草稿、提交审核、平台审核通过、企业上架后，`/api/v1/miniapp/jobs?city=杭州市` 能返回同一个职位；用户看到“小程序没有企业上架职位”更可能来自小程序运行态请求失败时被 `loadJobHomeData()` 吞掉并显示普通空态，无法区分“真无职位”和“API/预览/API base 失败”。
+- 本轮修复：`loadJobHomeData()` 不再 catch 后返回空列表；`pages/jobs/index.vue` 新增 `refreshJobs()`，初次加载和错误态重试共用同一路径，失败时显式进入 `error` runtime state。
+- 行为边界：不改 shared-kernel 状态/DTO/权限码，不改企业端/平台端页面，不新增小程序本地职位 fixture，不绕过 adapter 直接请求 API。
+- 验证结果：真实 HTTP smoke 通过；`job-posting-flow` 新增企业端 service 到小程序 service 可见性回归并通过；小程序 job API source/mapper/request guards、`@nuanyi/mp typecheck/lint/build/build:mp-weixin`、`@nuanyi/api typecheck`、`git diff --check` 均通过。`apps/mp/dist/build/mp-weixin` 生成时间为 `2026-07-07 11:32:42 CST`；Sass legacy JS API warning 仍是既有非阻断。
