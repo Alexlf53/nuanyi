@@ -42,7 +42,7 @@ assert.match(applicationCheckSource, /calc\(252rpx \+ env\(safe-area-inset-botto
 assert.match(applicationCheckSource, /calc\(280rpx \+ env\(safe-area-inset-bottom\)\)/, 'application check large-text mode must reserve bottom padding for stacked actions');
 
 assert.match(certificationPageSource, /import BottomActionBar from ['"]@\/components\/BottomActionBar\.vue['"]/, 'certification page must import shared BottomActionBar');
-assert.match(certificationPageSource, /<BottomActionBar[\s\S]*aria-label="残疾人认证操作"[\s\S]*:primary-disabled="view\.actionDisabled"/, 'certification page must render shared fixed action bar');
+assert.match(certificationPageSource, /<BottomActionBar[\s\S]*aria-label="残疾人认证操作"[\s\S]*primary-text="提交审核"/, 'certification page must render shared fixed submit-review action bar');
 assert.match(certificationPageSource, /calc\(160rpx \+ env\(safe-area-inset-bottom\)\)/, 'certification page must reserve enough bottom padding for shared action bar');
 assert.match(certificationPageSource, /calc\(176rpx \+ env\(safe-area-inset-bottom\)\)/, 'certification large-text mode must reserve bottom padding for shared action bar');
 assert.match(certificationPageSource, /ny-large-text[\s\S]*calc\(176rpx \+ env\(safe-area-inset-bottom\)\)/, 'certification large-text mode must reserve bottom safe space for fixed actions');

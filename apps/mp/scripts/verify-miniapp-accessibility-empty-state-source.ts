@@ -217,7 +217,8 @@ assert.match(applicationDetailSource, /面试详情暂时没有同步成功/, 'a
 assert.match(applicationInterviewSectionSource, /暂未收到面试安排[\s\S]*不会展示平台线索处理状态/, 'application interview section must keep empty state and lead-pool boundary copy');
 assert.match(applicationDetailSource, /正在同步面试进展[\s\S]*正在读取这次投递关联的面试安排/, 'application detail must keep readable interview loading copy');
 assert.match(applicationInterviewSectionSource, /当前状态不需要你确认操作/, 'non-pending interview states must keep readable explanatory copy');
-assert.match(disabilityCertificationPageSource, /ny-large-text[\s\S]*SafeMaterialPreview[\s\S]*CertificationCapabilityGaps/, 'certification page must keep large-text class and user-facing pending sections');
+assert.match(disabilityCertificationPageSource, /ny-large-text[\s\S]*残疾证上传[\s\S]*残疾证正面[\s\S]*残疾证反面[\s\S]*残疾人姓名[\s\S]*证件号[\s\S]*提交审核/, 'certification page must keep a readable large-text-friendly certification form');
+assert.doesNotMatch(disabilityCertificationPageSource, /账号资质|认证进度|暂不能提交认证资料|后续能力|待上传材料|SafeMaterialPreview|CertificationCapabilityGaps/, 'certification page must not render removed pending/progress/future capability cards');
 assert.match(safeMaterialPreviewSource, /待上传材料|title/, 'safe material preview must keep a user-facing pending material section title');
 assert.match(certificationCapabilityGapsSource, /后续能力[\s\S]*privacyHint/, 'certification capability component must keep user-facing pending capability copy');
 assert.match(jobHomeFiltersSource, /aria-label="搜索职位、公司或关键词"[\s\S]*搜索职位功能稍后开放[\s\S]*job-home-filters__search-readiness[\s\S]*稍后开放/, 'job filters must keep an accessible full-width search bar with user-facing pending copy');

@@ -2,23 +2,19 @@
 import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import BottomActionBar from '@/components/BottomActionBar.vue';
-import CertificationCapabilityGaps from '@/components/certification/CertificationCapabilityGaps.vue';
-import CertificationProgressPanel from '@/components/certification/CertificationProgressPanel.vue';
-import CertificationStatusHero from '@/components/certification/CertificationStatusHero.vue';
-import SafeMaterialPreview from '@/components/certification/SafeMaterialPreview.vue';
-import RuntimeState from '@/components/RuntimeState.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
 import {
-  getDisabilityCertificationStateActionFeedback,
   getDisabilityCertificationPendingView,
-  handleDisabilityCertificationMaterialAction,
-  loadDisabilityCertificationView,
-  type DisabilityCertificationMaterialActionFeedback
+  loadDisabilityCertificationView
 } from '@/adapters/disability-certification-adapter';
 import { useLargeText } from '@/composables/useLargeText';
-import type { DisabilityCertificationPendingViewModel } from '@/types/models';
 
 const view = ref(getDisabilityCertificationPendingView());
 const loading = ref(true);
+const certificateFrontImage = ref('');
+const certificateBackImage = ref('');
+const holderName = ref('李明');
+const certificateNumber = ref('330000000000000000');
 const { largeTextEnabled } = useLargeText();
 
 async function refreshCertificationView() {
@@ -32,86 +28,119 @@ onLoad(async () => {
 });
 
 async function handleSubmit() {
-  uni.showToast({ title: view.value.submitUnavailableText, icon: 'none' });
-}
-
-function handleStatePrimary(stateId: string) {
-  const feedback = getDisabilityCertificationStateActionFeedback(stateId, 'primary', view.value);
-
-  if (feedback.type === 'refresh') {
-    void refreshCertificationView();
+  if (!certificateFrontImage.value || !certificateBackImage.value) {
+    uni.showToast({ title: '请先上传残疾证正反面', icon: 'none' });
     return;
   }
 
-  uni.showToast({ title: feedback.title, icon: 'none' });
-}
-
-function handleStateSecondary(stateId: string) {
-  const feedback = getDisabilityCertificationStateActionFeedback(stateId, 'secondary', view.value);
-
-  if (feedback.type === 'refresh') {
-    void refreshCertificationView();
+  if (!holderName.value.trim() || !certificateNumber.value.trim()) {
+    uni.showToast({ title: '请补全姓名和证件号', icon: 'none' });
     return;
   }
 
-  uni.showToast({ title: feedback.title, icon: 'none' });
+  uni.showToast({ title: '提交审核能力准备中', icon: 'none' });
 }
 
-function applyMaterialFeedback(feedback: DisabilityCertificationMaterialActionFeedback) {
-  if (feedback.type === 'view-material') {
-    uni.downloadFile({
-      url: feedback.request.url,
-      header: feedback.request.header,
-      success: ({ tempFilePath }) => {
-        uni.openDocument({ filePath: tempFilePath });
-      },
-      fail: () => {
-        uni.showToast({ title: '材料查看暂不可用', icon: 'none' });
+function chooseCertificateImage(side: 'front' | 'back') {
+  uni.chooseImage({
+    count: 1,
+    sizeType: ['compressed'],
+    sourceType: ['album', 'camera'],
+    success: ({ tempFilePaths }) => {
+      const [imagePath] = tempFilePaths;
+
+      if (!imagePath) {
+        return;
       }
-    });
+
+      if (side === 'front') {
+        certificateFrontImage.value = imagePath;
+      } else {
+        certificateBackImage.value = imagePath;
+      }
+
+      uni.showToast({ title: '已选择图片，可修改识别信息', icon: 'none' });
+    },
+    fail: () => {
+      uni.showToast({ title: '暂未选择图片', icon: 'none' });
+    }
+  });
+}
+
+function previewCertificateImage(imagePath: string) {
+  if (!imagePath) {
     return;
   }
 
-  if (feedback.type === 'material-prepared') {
-    view.value = {
-      ...view.value,
-      requiredMaterials: view.value.requiredMaterials.map((item) => (item.id === feedback.view.id ? feedback.view : item)),
-      submitUnavailableText: '待补齐资料'
-    };
-  }
-
-  uni.showToast({ title: feedback.title, icon: 'none' });
-}
-
-async function handleMaterialAction(material: DisabilityCertificationPendingViewModel['requiredMaterials'][number]) {
-  applyMaterialFeedback(await handleDisabilityCertificationMaterialAction(material));
+  uni.previewImage({
+    current: imagePath,
+    urls: [imagePath]
+  });
 }
 </script>
 
 <template>
   <view class="ny-page disability-cert-page" :class="{ 'ny-large-text': largeTextEnabled }">
-    <CertificationStatusHero :view="view" />
+    <view class="disability-cert-page__header">
+      <view class="disability-cert-page__title-row">
+        <text class="disability-cert-page__title">残疾人认证</text>
+        <StatusBadge :text="loading ? '同步中' : view.status.label" :tone="loading ? 'info' : view.status.tone" />
+      </view>
+    </view>
 
-    <RuntimeState v-if="loading" :copy="{ state: 'loading', title: '正在读取认证信息', description: '正在同步最新认证状态和材料摘要。' }" />
+    <view class="disability-cert-page__form-card">
+      <view class="disability-cert-page__section-head">
+        <text class="disability-cert-page__section-title">残疾证上传</text>
+      </view>
 
-    <CertificationProgressPanel :panels="view.statePanels" @primary="handleStatePrimary" @secondary="handleStateSecondary" />
+      <view class="disability-cert-page__upload-grid">
+        <button class="disability-cert-page__upload" aria-label="上传残疾证正面" @tap="chooseCertificateImage('front')">
+          <image
+            v-if="certificateFrontImage"
+            class="disability-cert-page__upload-image"
+            mode="aspectFill"
+            :src="certificateFrontImage"
+            @tap.stop="previewCertificateImage(certificateFrontImage)"
+          />
+          <template v-else>
+            <text class="disability-cert-page__upload-plus">+</text>
+            <text class="disability-cert-page__upload-title">残疾证正面</text>
+            <text class="disability-cert-page__upload-hint">上传图片</text>
+          </template>
+        </button>
 
-    <RuntimeState :copy="view.pendingNotice" @action="handleSubmit" />
+        <button class="disability-cert-page__upload" aria-label="上传残疾证反面" @tap="chooseCertificateImage('back')">
+          <image
+            v-if="certificateBackImage"
+            class="disability-cert-page__upload-image"
+            mode="aspectFill"
+            :src="certificateBackImage"
+            @tap.stop="previewCertificateImage(certificateBackImage)"
+          />
+          <template v-else>
+            <text class="disability-cert-page__upload-plus">+</text>
+            <text class="disability-cert-page__upload-title">残疾证反面</text>
+            <text class="disability-cert-page__upload-hint">上传图片</text>
+          </template>
+        </button>
+      </view>
 
-    <SafeMaterialPreview
-      description="上传准备中，当前仅展示后续需要准备的材料，不会提交空材料。"
-      :hint="view.materialHint"
-      :materials="view.requiredMaterials"
-      title="待上传材料"
-      @material-action="handleMaterialAction"
-    />
+      <view class="disability-cert-page__field-list">
+        <label class="disability-cert-page__field">
+          <text class="disability-cert-page__label">残疾人姓名</text>
+          <input v-model="holderName" class="disability-cert-page__input" placeholder="请填写残疾人姓名" />
+        </label>
 
-    <CertificationCapabilityGaps :gaps="view.contractGaps" :privacy-hint="view.privacyHint" />
+        <label class="disability-cert-page__field">
+          <text class="disability-cert-page__label">证件号</text>
+          <input v-model="certificateNumber" class="disability-cert-page__input" placeholder="请填写残疾证证件号" />
+        </label>
+      </view>
+    </view>
 
     <BottomActionBar
       aria-label="残疾人认证操作"
-      :primary-disabled="view.actionDisabled"
-      :primary-text="view.actionDisabled ? view.submitUnavailableText : view.actionText"
+      primary-text="提交审核"
       @primary="handleSubmit"
     />
   </view>
@@ -125,9 +154,162 @@ async function handleMaterialAction(material: DisabilityCertificationPendingView
   padding: 20rpx var(--ny-page-padding-x) calc(160rpx + env(safe-area-inset-bottom));
 }
 
+.disability-cert-page__header,
+.disability-cert-page__form-card {
+  border: 1rpx solid var(--ny-color-border);
+  border-radius: var(--ny-radius-card);
+  background: var(--ny-color-card-bg);
+  padding: 32rpx;
+}
+
+.disability-cert-page__title-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24rpx;
+}
+
+.disability-cert-page__title {
+  min-width: 0;
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-title-size);
+  font-weight: 900;
+  line-height: var(--ny-font-title-line);
+  overflow-wrap: anywhere;
+}
+
+.disability-cert-page__form-card {
+  display: flex;
+  flex-direction: column;
+  gap: 32rpx;
+}
+
+.disability-cert-page__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.disability-cert-page__section-title {
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-section-size);
+  font-weight: 800;
+  line-height: var(--ny-font-section-line);
+}
+
+.disability-cert-page__upload-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20rpx;
+}
+
+.disability-cert-page__upload {
+  display: flex;
+  min-width: 0;
+  min-height: 220rpx;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8rpx;
+  border: 2rpx dashed var(--ny-color-border-strong);
+  border-radius: var(--ny-radius-card);
+  background: var(--ny-color-filter-bg);
+  color: var(--ny-color-text-secondary);
+  padding: 20rpx;
+  overflow: hidden;
+}
+
+.disability-cert-page__upload::after {
+  border: 0;
+}
+
+.disability-cert-page__upload-image {
+  width: 100%;
+  height: 180rpx;
+  border-radius: var(--ny-radius-control);
+}
+
+.disability-cert-page__upload-plus {
+  color: var(--ny-color-primary);
+  font-size: 52rpx;
+  font-weight: 700;
+  line-height: 60rpx;
+}
+
+.disability-cert-page__upload-title {
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-secondary-size);
+  font-weight: 800;
+  line-height: var(--ny-font-secondary-line);
+  text-align: center;
+}
+
+.disability-cert-page__upload-hint {
+  color: var(--ny-color-text-muted);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+  text-align: center;
+}
+
+.disability-cert-page__field-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+.disability-cert-page__field {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.disability-cert-page__label {
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-secondary-size);
+  font-weight: 700;
+  line-height: var(--ny-font-secondary-line);
+}
+
+.disability-cert-page__input {
+  min-height: 88rpx;
+  border: 1rpx solid var(--ny-color-border);
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-color-card-bg);
+  color: var(--ny-color-text-primary);
+  font-size: var(--ny-font-body-size);
+  line-height: var(--ny-font-body-line);
+  padding: 0 24rpx;
+}
+
 .ny-large-text.disability-cert-page {
   gap: 32rpx;
   padding: 24rpx 32rpx calc(176rpx + env(safe-area-inset-bottom));
+}
+
+.ny-large-text.disability-cert-page .disability-cert-page__header,
+.ny-large-text.disability-cert-page .disability-cert-page__form-card {
+  padding: 36rpx;
+}
+
+.ny-large-text.disability-cert-page .disability-cert-page__title {
+  font-size: 44rpx;
+  line-height: 64rpx;
+}
+
+.ny-large-text.disability-cert-page .disability-cert-page__upload-grid {
+  grid-template-columns: 1fr;
+}
+
+.ny-large-text.disability-cert-page .disability-cert-page__upload {
+  min-height: 240rpx;
+}
+
+.ny-large-text.disability-cert-page .disability-cert-page__input {
+  min-height: 96rpx;
+  font-size: 36rpx;
+  line-height: 54rpx;
 }
 
 </style>
