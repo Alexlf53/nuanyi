@@ -100,6 +100,24 @@
 2. 真实 permission source、完整 data scope/action scope、audit-log、公开职位 list/detail 和小程序最终展示仍依赖 API / 小程序后续收口。
 3. push 门禁仍未解除：主仓当前相对 `origin/main` 存在大量既有未推送历史，本轮不能安全声称“只 push 本次企业端 merge 增量”。
 
+2026-07-07 企业端 `/jobs` detail closeout smoke 受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小蒋 | `ENTERPRISE-JOB-DETAIL-CLOSEOUT-SMOKE-01` | 已合入 `77ed786`：`/jobs` 详情 Drawer、`/jobs/[jobId]/edit`、`/jobs/new` 继续走真实 adapter/action seam；API 模式下不 mock 假成功、不吞真实 API 4xx/5xx、不写“小程序可见/用户验收完成”跨端承诺。 |
+
+本批合后验证：
+
+1. 候选分支 `git diff --check main...HEAD` 通过，diff 只覆盖 `verify-company-job-publish-final.mjs` 与企业端 handoff/current-snapshot。
+2. 候选分支 fresh verify：`node ./scripts/verify-company-job-publish-final.mjs`、`pnpm --filter @nuanyi/enterprise-web typecheck`、`lint`、`build` 均通过。
+3. 主仓 merge 后复跑：`node ./apps/enterprise-web/scripts/verify-company-job-publish-final.mjs`、`pnpm --filter @nuanyi/enterprise-web typecheck`、`lint`、`build` 均通过。
+4. 主仓最终 `git diff --check` 通过。
+
+本批风险口径：
+
+1. 本包只锁企业端详情/编辑/发布链路继续消费真实 seam，不代表跨端最终可见性或用户手动验收完成。
+2. API 公开 list/detail、持久化、真实 session/RBAC/data scope 与小程序展示仍是跨端事实来源，继续留在对应队列。
+
 2026-07-07 API 职位审核任务已通过计数修复受控合入：
 
 | 负责人 | 已合入任务 | 验收点 |
@@ -111,8 +129,9 @@
 1. 候选分支 `git diff --check main...HEAD` 通过。
 2. API fresh 目标 contracts：`pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`、`pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts` 均通过。
 3. API fresh 全量：`pnpm --filter @nuanyi/api test`、`typecheck`、`lint`、`build` 均通过。
-4. 只读 smoke 与主仓合前确认：带 `x-admin-session-account-id: admin-1` 访问 `/api/v1/admin/job-posting-audit-tasks?page=1&pageSize=20` 与 `?status=approved&page=1&pageSize=20`，当前 dev data 都返回 `job-posting-audit-7`，状态为 `approved`，说明平台“已通过 0”在当前数据下是 API 口径问题且已被修复。
-5. 合入主仓后需重启 API 3001 到最新 `main` 再复测；若旧 `tmp/api-job-posting-store.json` 里存在没有 `auditTaskId` 的历史职位，仍属于旧 dev 数据问题，不是本包回归。
+4. 合入主仓后已从主仓 `main` 重启 API 3001，并复测 `/api/v1/health` 为 HTTP 200；`jobPosting.persistence` 仍是 `runtimeProvider=devFile`、`productionReady=false` 的本地开发口径。
+5. 重启后带 `x-admin-session-account-id: admin-1` 访问 `/api/v1/admin/job-posting-audit-tasks?page=1&pageSize=20` 与 `?status=approved&page=1&pageSize=20`，当前 dev data 均返回非空 `approved` 列表（含 `job-posting-audit-11` 至 `job-posting-audit-2`，以及 `job-posting-audit-7`），说明平台“已通过 0”在当前主仓进程和当前数据下已不再是空口径。
+6. 若旧 `tmp/api-job-posting-store.json` 里存在没有 `auditTaskId` 的历史职位，仍属于旧 dev 数据问题，不是本包回归。
 
 本批风险口径：
 
