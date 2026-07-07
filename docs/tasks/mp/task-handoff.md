@@ -18,6 +18,51 @@
 - 当前状态：前五个切片均已完成并通过验证；当前进入 `MP-JOB-REAL-API-PREVIEW-SMOKE-01`，补小程序本机预览条件下的真实 API 验收前置自检与用户验收包。职位可见性修复已让职位列表失败时进入错误态并支持重试，不再伪装成“暂无匹配职位”；status adapter 切片让 profile badge tone 统一由 `ProfileOverview` view model 提供；职位投递入口和已上架职位两刀都只收紧 verify/docs 边界，不改 runtime 页面和 adapter 行为；本轮不声明用户验收完成，只交本机预览 smoke、自检结果和待用户验收步骤。
 - 预览目录：`apps/mp/dist/build/mp-weixin`。
 
+## 小程序微信开发者工具预览配置修复
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在独立分支 `fix/mp-weixin-preview-subpackages-config-20260707` 处理微信开发者工具导入 `mp-weixin` 后模拟器启动失败的问题：
+
+1. 复核截图错误 `Cannot read property 'subPackages' of undefined` 与当前构建产物。
+2. 不改业务页面、不改职位接口、不新增 mock/fallback，只修构建产物预览配置。
+3. 给 `build:mp-weixin` 增加产物自检，防止后续再次生成缺少 `subPackages` 的 `app.json`。
+
+### 2. 根因与实际改动
+
+1. 当前 `apps/mp/dist/build/mp-weixin/app.json` 是合法 JSON，但缺少 `subPackages` 字段；微信开发者工具当前版本在预览启动链路读取该字段时崩溃。
+2. 新增 `apps/mp/scripts/normalize-miniapp-weixin-preview-config.mjs`：构建后读取 `dist/build/mp-weixin/app.json`，如果没有 `subPackages`，补为 `[]`。
+3. 新增 `apps/mp/scripts/verify-miniapp-weixin-preview-config.mjs`：校验 `app.json` 存在且 `subPackages` 是数组。
+4. `apps/mp/package.json` 的 `build:mp-weixin` 串联 `uni build -p mp-weixin`、normalize、verify，确保每次生成的预览目录都带兼容字段。
+
+### 3. 行为边界
+
+1. 本轮只影响小程序微信预览产物配置，不改变 H5 构建、页面运行态、API base、职位列表/详情业务逻辑。
+2. 不新增分包、不移动页面、不改变 `pages.json` 路由结构；`subPackages: []` 只是显式声明当前没有分包。
+3. 这只是用户验收前置自检修复；最终能否在用户本机微信开发者工具启动成功，仍以用户重新导入/编译结果为准。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+pnpm --filter @nuanyi/mp build:mp-weixin
+node apps/mp/scripts/verify-miniapp-weixin-preview-config.mjs
+```
+
+结果：
+
+1. 修复前：`verify-miniapp-weixin-preview-config.mjs` 失败，原因是 `app.json` 没有 `subPackages` 数组。
+2. 修复后：`build:mp-weixin` 通过，并输出 `normalized mp-weixin preview app.json` 与 `miniapp weixin preview config verification passed`。
+3. 修复后产物 `apps/mp/dist/build/mp-weixin/app.json` 包含 `"subPackages": []`。
+
+### 5. 风险与下一步
+
+1. 如果用户仍无法预览，下一步优先排查导入目录是否为最新主仓 `/Users/hada6/Desktop/工作/暖益/MVP/apps/mp/dist/build/mp-weixin`，以及微信开发者工具缓存/项目私有配置。
+2. Sass legacy JS API warning 仍是既有非阻断警告，本轮不处理。
+
 ## 当前边界
 
 小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。职位可见性切片不改 shared-kernel 契约/状态/DTO/权限码，不新增小程序本地职位 fixture；status adapter 切片不接真实微信/OSS，不改变用户可见业务行为，只把既有状态展示 tone 决策从页面组件收回到 adapter/view model。

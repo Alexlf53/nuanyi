@@ -8,7 +8,7 @@
     "dev:mp-weixin": "uni -p mp-weixin",
     "build:preflight": "pnpm --filter @nuanyi/shared-kernel build",
     "build": "pnpm run build:preflight && uni build -p h5",
-    "build:mp-weixin": "pnpm run build:preflight && uni build -p mp-weixin",
+    "build:mp-weixin": "pnpm run build:preflight && uni build -p mp-weixin && node scripts/normalize-miniapp-weixin-preview-config.mjs && node scripts/verify-miniapp-weixin-preview-config.mjs",
     "typecheck": "vue-tsc --noEmit",
     "lint": "ESLINT_USE_FLAT_CONFIG=false eslint . --ext .ts,.vue"
   },

@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 job api fallback boundary |
-| 待集成提交 | `ENTERPRISE-JOB-API-FALLBACK-BOUNDARY-01` 已完成，当前分支提交待老梁合入 |
-| 服务门禁补充 | 本轮只改 jobs adapter/source guard 与 docs；不改页面 runtime、路由、样式或构建配置，无需重启 enterprise-web 或探活页面 |
+| 当前主线 | 企业端 job real api smoke guard |
+| 待集成提交 | `ENTERPRISE-JOB-REAL-API-SMOKE-GUARD-01` 已完成验收前置自检和 guard 收口，待用户手动验收；当前分支提交待老梁合入 |
+| 服务门禁补充 | 本轮优先只改 jobs scripts/source guard 与 docs；默认不改页面 runtime。用户手动验收地址继续使用主仓 `http://127.0.0.1:3002/jobs`，API base 为 `http://127.0.0.1:3001/api/v1` |
 
 ## 2. 硬规则
 
@@ -91,6 +91,9 @@
 25. jobs mp visibility guard：这只是企业端发布可见性消费 guard，不代表 API 公开职位 list/detail 或小程序真实展示链路已在本分支完成；API 和小程序仍由各自工位收口。
 26. jobs api fallback boundary：当 `getJobApiSource() === 'api'` 时，`/jobs` 只允许“本地开发未配网/连不上 API/URL 配置错误”进入 mock fallback；真实 API 4xx/5xx、业务错误、已连通但返回错误必须继续走 adapter 安全错误态。
 27. jobs api fallback boundary：页面和列表结果不得因为错误 message 含 `/api/v1/enterprise/jobs` 就静默回退 mock；后续 API 若继续补充错误文案，也应保持只有连通性/配置错误才 fallback。
+28. jobs real api smoke：企业端当前新增真实 API 前置自检脚本，直接打 `http://127.0.0.1:3001/api/v1` 的企业职位保存草稿、提交审核、平台通过、企业发布链路；脚本成功只代表“验收前置自检通过”，不代表用户页面验收完成。
+29. jobs real api smoke：待用户手动验收时，应在主仓企业端 `http://127.0.0.1:3002/jobs` 查看测试职位，确认页面没有出现 mock/fallback 列表、没有吞掉真实 API 错误，也没有出现“用户验收完成/生产闭环完成”口径。
+30. jobs real api smoke：当前最新前置自检样本为 `smokeTitle="企业端职位 API 自检 1783403584429"`、`jobId="job-3"`、`auditTaskId="job-posting-audit-2"`；用户验收时可优先在 `/jobs` 搜索该标题，确认页面展示与脚本结果一致。
 
 ## 7. 恢复阅读顺序
 
