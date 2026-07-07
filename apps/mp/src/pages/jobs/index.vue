@@ -184,6 +184,14 @@ function handleRuntimeAction() {
     void refreshJobs({ source: 'retry' });
   }
 }
+
+function retryLoadMoreJobs() {
+  if (!loadMoreFailed.value) {
+    return;
+  }
+
+  void loadMoreJobs();
+}
 </script>
 
 <template>
@@ -218,6 +226,7 @@ function handleRuntimeAction() {
       :load-more-failed="loadMoreFailed"
       :runtime-copy="runtimeCopy"
       @job-tap="openJob"
+      @load-more-retry="retryLoadMoreJobs"
       @runtime-action="handleRuntimeAction"
     />
 

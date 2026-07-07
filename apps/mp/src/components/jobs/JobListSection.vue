@@ -13,6 +13,7 @@ defineProps<{
 
 defineEmits<{
   jobTap: [jobId: string];
+  loadMoreRetry: [];
   runtimeAction: [];
 }>();
 </script>
@@ -27,7 +28,10 @@ defineEmits<{
           <view class="job-list-section__spinner" />
           <text class="job-list-section__footer-text">正在加载更多职位</text>
         </view>
-        <text v-else class="job-list-section__footer-text">更多职位加载失败，请稍后重试</text>
+        <view v-else class="job-list-section__failure">
+          <text class="job-list-section__footer-text">更多职位加载失败，请稍后重试</text>
+          <button class="ny-plain-button job-list-section__retry" aria-label="重试加载更多职位" @tap="$emit('loadMoreRetry')">重试加载更多</button>
+        </view>
       </view>
     </template>
   </view>
@@ -43,7 +47,8 @@ defineEmits<{
 }
 
 .job-list-section__footer,
-.job-list-section__loading {
+.job-list-section__loading,
+.job-list-section__failure {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -70,6 +75,22 @@ defineEmits<{
   line-height: var(--ny-font-assist-line);
 }
 
+.job-list-section__failure {
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.job-list-section__retry {
+  min-height: 88rpx;
+  border: 1rpx solid var(--ny-color-primary);
+  border-radius: var(--ny-radius-control);
+  color: var(--ny-color-primary);
+  font-size: var(--ny-font-secondary-size);
+  font-weight: 700;
+  line-height: var(--ny-font-secondary-line);
+  padding: 0 28rpx;
+}
+
 .job-list-section__footer.is-large {
   min-height: 88rpx;
 }
@@ -92,6 +113,12 @@ defineEmits<{
 :global(.ny-large-text.jobs-page) .job-list-section__footer-text {
   font-size: 30rpx;
   line-height: 44rpx;
+}
+
+:global(.ny-large-text.jobs-page) .job-list-section__retry {
+  min-height: 96rpx;
+  font-size: 32rpx;
+  line-height: 48rpx;
 }
 
 @keyframes job-list-section-spin {
