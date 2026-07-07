@@ -13,9 +13,60 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 job edit/detail UX closeout |
-| 当前任务 | `ENTERPRISE-JOB-EDIT-DETAIL-UX-CLOSEOUT-01` |
-| 任务状态 | 已完成 `/jobs` 动作后刷新反馈收口，待老梁合入；当前分支不改 API/shared-kernel/平台端/小程序 |
+| 当前主线 | 企业端 job demo closeout checklist |
+| 当前任务 | `ENTERPRISE-JOB-DEMO-CLOSEOUT-CHECKLIST-01` |
+| 任务状态 | 已完成；本轮只补 `/jobs` 演示路径 source guard/checklist 与 handoff，不改 API/shared-kernel/平台端/小程序 |
+
+## 2026-07-07 企业端 job demo closeout checklist
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `test/enterprise-job-demo-closeout-checklist-20260707` 已完成 `ENTERPRISE-JOB-DEMO-CLOSEOUT-CHECKLIST-01`。本轮范围限制在 `apps/enterprise-web` jobs source guard 与企业端 docs，不改运行时页面、路由、样式、API/shared-kernel/平台端/小程序，不 push。
+
+公共底座判断：
+
+1. 本轮未新增共享状态、权限码、DTO、字段语义、后端契约或跨端流程，只为企业端职位演示路径补 source guard/checklist。
+2. 职位审核状态、上下架状态、小程序公开可见性和真实持久化仍以 shared-kernel/API/小程序联动为准；企业端不成为跨端可见性真相源。
+3. 本轮不扩 RBAC，不引 CASL/Casbin，不声明用户验收完成、跨端生产闭环完成或小程序一定可见。
+
+任务 1：盘点 `/jobs`、`/jobs/new`、`/jobs/[jobId]/edit` 和详情 Drawer 演示路径：
+
+1. `/jobs` 列表保留“发布职位”入口，认证未满足时只展示 `请先完成企业认证`，通过后跳转 `/jobs/new`。
+2. 详情 Drawer 继续通过 `getEnterpriseJob(job.jobId, sessionContext)` 获取详情，标题为 `职位详情`，失败时只展示安全中文 `职位详情暂不可用` 或 adapter 返回的安全错误。
+3. `/jobs/new` 与 `/jobs/[jobId]/edit` 继续复用 `EnterpriseJobPublishPage`；创建/编辑表单保留“保存草稿”“提交审核”“返回职位列表”“请选择工作地址”等演示路径关键反馈。
+
+任务 2：演示路径 guard：
+
+1. `verify-company-job-publish-final.mjs` 新增 demo closeout checklist guard，锁住：
+   - 列表发布入口、详情 Drawer、创建/编辑路由和表单反馈仍存在；
+   - 加载失败、操作失败、刷新失败只展示安全中文；
+   - 职位详情/表单 section 继续覆盖基础信息、薪资信息、地点信息、详情信息；
+   - 运行时不得出现 `小程序一定可见 / 用户已验收 / 验收通过 / 验收完成 / 生产闭环完成` 等跨端或生产化完成承诺。
+2. 本轮未发现必须立即修的 runtime 小缺口；不改变用户可见业务行为，不新增状态/权限码。
+
+任务 3：演示已可验 vs 生产化债务：
+
+1. 演示已可验：企业端本侧可按 `/jobs` -> 发布职位 -> 保存草稿/提交审核 -> 列表查看状态 -> 查看详情/编辑入口 -> 审核后上架/下架 的路径做用户手动验收前置自检。
+2. 生产化债务：真实 session/RBAC/data scope、API 持久化与公开 list/detail、小程序最终展示和用户手动验收仍由 API/小程序/主集成服务共同确认；企业端本轮不单侧宣称完成。
+3. 用户演示地址继续使用主仓企业端 `http://127.0.0.1:3002/jobs`，依赖 API base `http://127.0.0.1:3001/api/v1`；本分支只交 guard/docs commit。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 jobs source guard 与 docs，不改 runtime 页面、路由、样式、构建配置或代理配置。
+2. 按 handoff 协议判断当前 worktree 无需重启/探活；主仓合入后如只合本提交，也不需要因为本轮 guard/docs 单独重启 3002。
+3. 若后续合并时同时包含运行时代码改动，应由组长按主仓实际 diff 决定是否重启企业端 3002。
+
+剩余风险：
+
+1. 企业端本轮只证明演示路径消费边界和文案 guard，没有证明 API 持久化、小程序公开展示或用户验收结果。
+2. API 3001 不可达、默认开发 session/seed 被改、或小程序公开 DTO 尚未刷新时，用户演示仍可能失败；这些不由本分支伪装成功。
+3. 未来如把真实 `canXxx/safeMessage/refreshNeeded` 字段接入企业端，仍必须进入 adapter/facade/action helper，不得让页面直读 raw backend/RBAC/statusCode。
 
 ## 2026-07-07 企业端 job edit/detail UX closeout
 
