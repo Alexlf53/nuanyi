@@ -18,7 +18,7 @@
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
 | 后续债务 | 正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座 |
 
-当前验证：`pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build` 已通过；当前 worktree admin-web 已启动在 `http://127.0.0.1:3314`，`/interviews` HTTP 200。`docs/lead/code-thickness-prevention.md` 当前仓库未找到，本轮按现有 AGENTS/handoff/public-foundation 规则执行。
+当前验证：`pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build` 与 `git diff --check` 已通过；shell slim 主提交已落在 `de00abc`，当前 worktree clean。当前 worktree admin-web 已启动在 `http://127.0.0.1:3314`，`/interviews` HTTP 200。`docs/lead/code-thickness-prevention.md` 当前仓库未找到，本轮按现有 AGENTS/handoff/public-foundation 规则执行。
 
 ## 2. 硬规则
 

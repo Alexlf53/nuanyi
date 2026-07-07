@@ -15,7 +15,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | admin interview shell slim |
 | 当前任务 | ADMIN-INTERVIEW-SHELL-SLIM-01 |
-| 任务状态 | ADMIN-INTERVIEW-SHELL-SLIM-01 已完成收尾；本轮改动已完成验证、服务探活，待提交并清理 worktree |
+| 任务状态 | ADMIN-INTERVIEW-SHELL-SLIM-01 已完成；本轮改动已提交 `de00abc`，验证与服务探活完成，worktree clean |
 | 当前风险 | `/interviews` 仍仅为面试模块页面壳、adapter seam、筛选/详情安全摘要与 guard；不接真实面试 API、不新增状态/权限/DTO、不伪造生产面试闭环；正式 RBAC/dataScope/foundation audit-log 尚未接完 |
 
 ## ADMIN-INTERVIEW-SHELL-SLIM-01
@@ -73,7 +73,7 @@ git diff --check
 1. `admin-web typecheck`：通过。
 2. `admin-web lint`：通过。
 3. `admin-web build`：通过。
-4. `git diff --check`：待本轮提交前最终复跑。
+4. `git diff --check`：已通过；本次 docs 返修只补 handoff 事实，无需重跑 typecheck/lint/build。
 
 服务状态：
 
@@ -89,7 +89,7 @@ git diff --check
 3. `docs/lead/code-thickness-prevention.md` 当前仓库缺失，如后续需要专项规则需由组长补齐或指定替代文档。
 4. foundation audit-log writer、完整 data scope enforcement 和真实 RBAC 仍未生产完成。
 
-Git 状态：当前分支 `refactor/admin-interview-shell-slim-20260707` 尚未提交本轮改动；提交前只剩最终 `git diff --check` 与 commit。
+Git 状态：当前分支 `refactor/admin-interview-shell-slim-20260707` 的 shell slim 主提交为 `de00abc`；截至本次返修前 worktree clean。本次只修正 handoff/current-snapshot 顶部事实，不改运行时代码，不改原验证结论。
 
 ## ADMIN-INTERVIEW-OPERATIONS-SEAM-PACK-02
 
