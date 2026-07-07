@@ -159,6 +159,16 @@ const mvpRuntimeBoundarySource = [
   materialUploadAdapterSource,
   materialViewSource,
 ].join('\n');
+const publishedJobSource = [
+  readSource('src/pages/jobs/index.vue'),
+  readSource('src/pages/jobs/detail.vue'),
+  readSource('src/components/jobs/JobListSection.vue'),
+  readSource('src/components/JobCard.vue'),
+  readSource('src/adapters/job-adapter.ts'),
+  readSource('src/adapters/miniapp-job-api.ts'),
+  readSource('src/adapters/miniapp-job-mapper.ts'),
+  readSource('src/adapters/fixtures/job-flow.fixture.ts'),
+].join('\n');
 
 const defaultTitle = resolveMpRequestErrorTitle();
 assert.equal(defaultTitle, MP_REQUEST_DEFAULT_ERROR_TITLE);
@@ -266,6 +276,10 @@ assert.doesNotMatch(displayUserCopy, /session|header|userId|token|raw backend|ba
 assert.doesNotMatch(displayUserCopy, /uploadToken|upload token|OSS|ossSecret|accessKey|accessSecret|secretKey|上传令牌|上传密钥|材料上传成功|生产完成|正式上传已接入/i, 'miniapp user-facing copy must not expose upload tokens, OSS secrets, fake material success, or production completion wording');
 assert.doesNotMatch(displayUserCopy, /dev upload|dev session|fallback|真实微信登录已接入|正式登录已接入|真实材料服务已接入|OSS 已接入|生产上传成功/i, 'miniapp user-facing copy must not present dev seams, fallback, real login, or material provider readiness as production completion');
 assert.doesNotMatch(displayUserCopy, /智能推荐|推荐算法|生产求职期望闭环|求职期望已完成|全量匹配已完成|保存成功|提交成功/i, 'job expectation user-facing copy must not claim recommendation, production closeout, or fake save success');
+assert.doesNotMatch(publishedJobSource, /mock[\s\S]{0,16}(已上架|已发布|真实职位)|fallback[\s\S]{0,16}(已上架|已发布|真实职位)|兜底[\s\S]{0,16}(已上架|已发布|真实职位)|模拟[\s\S]{0,16}(已上架|已发布|真实职位)/i, 'published job list/detail seams must not present mock or fallback copy as enterprise-published real jobs');
+assert.doesNotMatch(publishedJobSource, /publicationState[\s\S]{0,48}(已上架|已发布|可投递)|approved[\s\S]{0,48}(已上架|已发布|可投递)|offline[\s\S]{0,48}(已上架|已发布|可投递)/i, 'published job list/detail seams must not infer published-job success copy directly from local publication-state fields');
+assert.match(publishedJobSource, /RuntimeState v-if="runtimeCopy"[\s\S]*<JobCard v-for="job in jobs" v-else/, 'job list runtime handling must keep runtime state and job cards mutually exclusive');
+assert.doesNotMatch(publishedJobSource, /职位列表暂时加载失败[\s\S]{0,120}(已上架|已发布|可投递)|职位信息暂不可用[\s\S]{0,120}(已上架|已发布|可投递)/i, 'job runtime error or unavailable branches must not render real-job success cues');
 assert.doesNotMatch(displayUserCopy, /会话过期|登录过期|401|403|statusCode|raw backend|audit-log|auditLog|diagnostics|policySource|dataScope|availableActions|disabledReason/i, 'miniapp visible auth and material failure copy must stay safe Chinese without status, backend, RBAC, or audit diagnostics wording');
 assert.doesNotMatch(displayUserCopy, /请提供 token|登录 token|session 失效|header 缺失|用户 ID|openId|unionId|sessionKey|接口返回|后端异常|堆栈|权限不足|无权限访问/i, 'candidate session failed UX smoke must not expose login provider, request metadata, backend, or permission engineering wording in visible copy');
 assert.match(authErrorVisibleCopy, /网络异常，请稍后重试[\s\S]*请重新进入小程序后再试[\s\S]*当前账号暂不能进行此操作/, 'candidate session failed UX smoke must keep default, expired-session, and forbidden copy candidate-facing');
