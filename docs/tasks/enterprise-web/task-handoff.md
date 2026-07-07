@@ -13,9 +13,57 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 job form demo validation copy |
-| 当前任务 | `ENTERPRISE-JOB-FORM-DEMO-VALIDATION-COPY-01` |
-| 任务状态 | 已完成；本轮只改职位表单演示校验文案、source guard 与 handoff，不改 API/shared-kernel/平台端/小程序 |
+| 当前主线 | 企业端 job list empty loading error polish |
+| 当前任务 | `ENTERPRISE-JOB-LIST-EMPTY-LOADING-ERROR-POLISH-01` |
+| 任务状态 | 已完成；本轮只收口 `/jobs` 列表空态、加载态和 API 错误态消费位，并同步 source guard 与 handoff，不改 API/shared-kernel/平台端/小程序 |
+
+## 2026-07-07 企业端 job list empty loading error polish
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-job-list-empty-error-polish-20260707` 已完成 `ENTERPRISE-JOB-LIST-EMPTY-LOADING-ERROR-POLISH-01`。本轮范围限制在 `apps/enterprise-web` jobs 列表 runtime/source guard 与企业端 docs，不改 API/shared-kernel/平台端/小程序，不 push。
+
+公共底座判断：
+
+1. 本轮未新增共享状态、权限码、DTO、字段语义或后端契约，只收口企业端 `/jobs` 列表空态/错误态安全中文。
+2. 职位真实发布、公开可见性、session/RBAC/data scope 仍以 adapter/API/小程序联动为准，企业端不单侧宣称跨端完成。
+3. 本轮不扩 RBAC，不伪造 API 成功，不把 API 失败误说成“暂无职位”。
+
+任务 1：`/jobs` 空态/错误态收口：
+
+1. `jobs-management-board.tsx` 在列表加载失败时改用 `getReadableJobsBoardError(...)` 归一化错误文案，默认安全提示为 `职位列表暂不可用，请稍后重试`。
+2. `jobs-management-board.config.tsx` 的 `renderJobsTableEmpty(...)` 现在区分三种场景：
+   - 列表错误：展示安全中文错误文案 + `重新加载` 按钮；
+   - 已提交筛选或切换发布 Tab 且没有结果：展示 `暂无符合条件的职位`；
+   - 无筛选空态：继续展示 `暂无职位数据`。
+3. 本轮不改 `job-management-adapter.ts` 的真实 API seam/fallback 边界，不吞 API 4xx/5xx，不改页面按钮结果。
+
+任务 2：source guard / handoff：
+
+1. `verify-company-job-publish-final.mjs` 新增 jobs list empty/error polish 断言，锁住：
+   - board 继续通过 `getReadableJobsBoardError(...)` 输出安全中文；
+   - config 继续提供 `重新加载` 按钮；
+   - 页面不得把接口失败直接说成“暂无职位数据”。
+2. `verify-resume-jobs-acceptance.mjs` 同步更新为新消费边界，确保 jobs 验收 guard 识别错误 fallback 文案在 board、空态/重试入口在 config。
+3. `current-snapshot.md` 与本 handoff 已回填本轮检查结论。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`：通过。
+2. `node ./scripts/verify-resume-jobs-acceptance.mjs`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+5. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+6. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/jobs` runtime 列表空态/错误态、source guard 与 docs。
+2. 当前 worktree enterprise-web 已启动在 `http://127.0.0.1:3316`，PID `40259`，cwd `/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`；`curl -I http://127.0.0.1:3316/jobs` 返回 HTTP 200。
+3. 主仓合入后建议重启企业端 3002，确保用户演示服务拿到新的 jobs 列表空态/错误态文案；本轮未重启主仓 3002。
+
+剩余风险：
+
+1. 企业端本轮只收口 `/jobs` 列表空态/错误态，不代表跨端职位公开可见性、自检脚本或用户手动验收完成。
+2. 如果 API 返回新的非中文业务错误，当前仍会通过 `getReadableJobsBoardError(...)` 收口为安全 fallback；更细错误语义后续仍应由 adapter/API 稳定后接入。
 
 ## 2026-07-07 企业端 job form demo validation copy
 

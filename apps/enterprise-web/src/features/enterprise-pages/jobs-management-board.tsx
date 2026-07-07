@@ -44,6 +44,7 @@ import {
   buildJobActionKey,
   buildPublishTabItems,
   createJobColumns,
+  getReadableJobsBoardError,
   getVisibleJobs,
   initialQuery,
   JobAuditStatusText,
@@ -70,7 +71,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   const [jobs, setJobs] = useState<EnterpriseJobRecord[]>([]);
   const [apiReady, setApiReady] = useState(true);
   const [loading, setLoading] = useState(true);
-  const [hasLoadError, setHasLoadError] = useState(false);
+  const [listErrorMessage, setListErrorMessage] = useState<string>();
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailJob, setDetailJob] = useState<EnterpriseJobRecord>();
   const [detailLoading, setDetailLoading] = useState(false);
@@ -96,18 +97,19 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   ): Promise<boolean> {
     setSubmittedFilters(query);
     setLoading(true);
-    setHasLoadError(false);
+    setListErrorMessage(undefined);
     try {
       const result = await listEnterpriseJobs(normalizeJobQuery(query), sessionContext);
       setJobs(result.items);
       setApiReady(result.apiReady);
       return true;
-    } catch {
+    } catch (error) {
+      const readableError = getReadableJobsBoardError(error, '职位列表暂不可用，请稍后重试');
       setJobs([]);
       setApiReady(false);
-      setHasLoadError(true);
+      setListErrorMessage(readableError);
       if (options.showErrorMessage !== false) {
-        messageApi.error({ key: 'jobs-load-error', content: '加载失败' });
+        messageApi.error({ key: 'jobs-load-error', content: readableError });
       }
       return false;
     } finally {
@@ -125,16 +127,17 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
         }
         setJobs(result.items);
         setApiReady(result.apiReady);
-        setHasLoadError(false);
+        setListErrorMessage(undefined);
       })
-      .catch(() => {
+      .catch((error) => {
         if (ignore) {
           return;
         }
+        const readableError = getReadableJobsBoardError(error, '职位列表暂不可用，请稍后重试');
         setJobs([]);
         setApiReady(false);
-        setHasLoadError(true);
-        messageApi.error({ key: 'jobs-load-error', content: '加载失败' });
+        setListErrorMessage(readableError);
+        messageApi.error({ key: 'jobs-load-error', content: readableError });
       })
       .finally(() => {
         if (!ignore) {
@@ -301,7 +304,14 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                 dataSource={filteredJobs}
                 loading={loading}
                 locale={{
-                  emptyText: renderJobsTableEmpty({ hasLoadError }),
+                  emptyText: renderJobsTableEmpty({
+                    activePublishTab,
+                    listErrorMessage,
+                    onReload: () => {
+                      void loadJobs({ ...initialQuery, ...queryForm.getFieldsValue(true) });
+                    },
+                    submittedFilters,
+                  }),
                 }}
                 pagination={{ pageSize: initialQuery.pageSize, total: filteredJobs.length, showSizeChanger: false }}
                 scroll={{ x: 1336 }}

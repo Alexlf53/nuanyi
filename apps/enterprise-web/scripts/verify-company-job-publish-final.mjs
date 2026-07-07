@@ -418,17 +418,34 @@ for (const requiredToken of [
   'title="职位详情"',
   '<JobDetailDrawerContent detailJob={detailJob} />',
   "messageApi.warning(error instanceof Error ? error.message : '职位操作暂不可用')",
-  "messageApi.error({ key: 'jobs-load-error', content: '加载失败' })",
-  "description={input.hasLoadError ? '请稍后重试' : '暂无职位数据'}",
+  "const readableError = getReadableJobsBoardError(error, '职位列表暂不可用，请稍后重试');",
+  "messageApi.error({ key: 'jobs-load-error', content: readableError })",
 ]) {
-  const content = requiredToken.startsWith('description=')
+  const content = requiredToken.startsWith('const readableError')
+    || requiredToken.startsWith("messageApi.error({ key: 'jobs-load-error'")
+    ? source.jobsBoard
+    : requiredToken.startsWith('description=')
     ? source.jobsConfig
     : source.jobsBoard;
-  const name = requiredToken.startsWith('description=')
+  const name = requiredToken.startsWith('const readableError')
+    || requiredToken.startsWith("messageApi.error({ key: 'jobs-load-error'")
+    ? 'jobs-management-board.tsx'
+    : requiredToken.startsWith('description=')
     ? 'jobs-management-board.config.tsx'
     : 'jobs-management-board.tsx';
   if (!content.includes(requiredToken)) {
     violations.push(`${name} must keep demo closeout checklist token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  'export function getReadableJobsBoardError(error: unknown, fallback: string)',
+  "description={input.listErrorMessage ?? (hasSubmittedFilters ? '暂无符合条件的职位' : '暂无职位数据')}",
+  '<Button icon={<ReloadOutlined />} onClick={input.onReload}>',
+  '重新加载',
+]) {
+  if (!source.jobsConfig.includes(requiredToken)) {
+    violations.push(`jobs-management-board.config.tsx must keep jobs list empty/error polish token "${requiredToken}".`);
   }
 }
 
