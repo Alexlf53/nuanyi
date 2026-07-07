@@ -227,6 +227,24 @@ export function normalizeJobQuery(query: JobQueryFormValues): EnterpriseJobListQ
   return nextQuery;
 }
 
+export function getReadableJobsBoardError(error: unknown, fallback: string) {
+  if (!(error instanceof Error)) {
+    return fallback;
+  }
+
+  const messageText = error.message.trim();
+  if (
+    !messageText
+    || messageText === '加载失败'
+    || messageText === '系统错误'
+    || !/[\u4e00-\u9fff]/.test(messageText)
+  ) {
+    return fallback;
+  }
+
+  return messageText;
+}
+
 export function matchesPublishTab(job: EnterpriseJobRecord, tab: JobPublishTabKey): boolean {
   if (tab === 'all') {
     return true;
@@ -437,13 +455,30 @@ export function renderJobFilterForm(input: {
 }
 
 export function renderJobsTableEmpty(input: {
-  hasLoadError: boolean;
+  activePublishTab: JobPublishTabKey;
+  listErrorMessage?: string;
+  onReload: () => void;
+  submittedFilters: JobQueryFormValues;
 }) {
+  const hasSubmittedFilters = Boolean(
+    input.submittedFilters.keyword?.trim()
+    || (input.submittedFilters.auditStatus && input.submittedFilters.auditStatus !== 'all')
+    || (input.submittedFilters.experienceRequirement && input.submittedFilters.experienceRequirement !== 'all')
+    || (input.submittedFilters.educationRequirement && input.submittedFilters.educationRequirement !== 'all')
+    || input.activePublishTab !== 'all',
+  );
+
   return (
     <Empty
       image={Empty.PRESENTED_IMAGE_SIMPLE}
-      description={input.hasLoadError ? '请稍后重试' : '暂无职位数据'}
-    />
+      description={input.listErrorMessage ?? (hasSubmittedFilters ? '暂无符合条件的职位' : '暂无职位数据')}
+    >
+      {input.listErrorMessage ? (
+        <Button icon={<ReloadOutlined />} onClick={input.onReload}>
+          重新加载
+        </Button>
+      ) : null}
+    </Empty>
   );
 }
 

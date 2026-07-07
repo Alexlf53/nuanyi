@@ -110,13 +110,21 @@ for (const requiredToken of [
   "fixed: 'right'",
   'renderJobsTableEmpty',
   '暂无职位数据',
-  '请稍后重试',
+  '重新加载',
   'isJobActionBusy(input.runningActionKey, row.jobId)',
+]) {
+  if (!source.jobsConfig.includes(requiredToken)) {
+    violations.push(`jobs acceptance surface must include "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  '请稍后重试',
+  '职位列表暂不可用，请稍后重试',
   'ENTERPRISE_TAB_ACTION_BAR_CLASS_NAME',
   'ENTERPRISE_TAB_ACTION_PRIMARY_CLASS_NAME',
 ]) {
-  const content = requiredToken.startsWith('ENTERPRISE_TAB') ? source.jobsBoard : source.jobsConfig;
-  if (!content.includes(requiredToken)) {
+  if (!source.jobsBoard.includes(requiredToken)) {
     violations.push(`jobs acceptance surface must include "${requiredToken}".`);
   }
 }
