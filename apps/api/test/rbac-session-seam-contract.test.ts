@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { ExecutionContext, ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import {
   EnterprisePermissionCode,
   PlatformRoleCode,
@@ -14,6 +15,11 @@ import {
   AuthorizationPolicyService,
   createPermissionDeniedException,
 } from '../src/modules/foundation/auth/authorization-policy';
+import {
+  REQUIRE_ROUTE_PERMISSION_METADATA_KEY,
+  RequireRoutePermission,
+} from '../src/modules/foundation/auth/route-permission.decorator';
+import { RoutePermissionGuard } from '../src/modules/foundation/auth/route-permission.guard';
 import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
 import {
   LocalDataScopeRuntimeEvidence,
@@ -121,6 +127,34 @@ class DenyMaterialReviewerScope implements MaterialReviewerScopePort {
   canReviewMaterial() {
     return false;
   }
+}
+
+class SpyAuthorizationPolicyService extends AuthorizationPolicyService {
+  readonly routePermissionCalls: Array<{ contextSource: string; routeKey: string }> = [];
+
+  override assertRoutePermission(
+    context: Parameters<AuthorizationPolicyService['assertRoutePermission']>[0],
+    routeKey: Parameters<AuthorizationPolicyService['assertRoutePermission']>[1],
+  ): void {
+    this.routePermissionCalls.push({ contextSource: context.source, routeKey });
+    super.assertRoutePermission(context, routeKey);
+  }
+}
+
+function createHttpExecutionContext(input: {
+  handler: () => void;
+  target?: Function;
+  request?: Record<string, unknown>;
+}): ExecutionContext {
+  return {
+    getClass: () => input.target ?? class TestController {},
+    getHandler: () => input.handler,
+    switchToHttp: () => ({
+      getRequest: () => input.request ?? {},
+      getResponse: () => ({}),
+      getNext: () => undefined,
+    }),
+  } as unknown as ExecutionContext;
 }
 
 function runAuthErrorShapeContract() {
@@ -1327,6 +1361,98 @@ function runAuthorizationPolicyContract() {
   });
 }
 
+function runRoutePermissionDecoratorGuardThinSeamContract() {
+  class TestController {
+    @RequireRoutePermission('admin.companyOnboarding.review')
+    review() {}
+  }
+  const reflector = new Reflector();
+  const policy = new SpyAuthorizationPolicyService();
+  const guard = new RoutePermissionGuard(reflector, policy);
+  const handler = TestController.prototype.review;
+  const adminSession = new AdminSessionService(new HeaderSessionAdapter()).resolve({ accountId: 'admin-rbac-guard' });
+
+  assert.equal(
+    reflector.get(REQUIRE_ROUTE_PERMISSION_METADATA_KEY, handler),
+    'admin.companyOnboarding.review',
+    'RequireRoutePermission should only write route-key metadata',
+  );
+  assert.equal(
+    guard.canActivate(createHttpExecutionContext({
+      handler,
+      target: TestController,
+      request: { requestContext: adminSession.requestContext },
+    })),
+    true,
+  );
+  assert.deepEqual(policy.routePermissionCalls, [
+    { contextSource: 'admin', routeKey: 'admin.companyOnboarding.review' },
+  ]);
+
+  assert.equal(
+    guard.canActivate(createHttpExecutionContext({
+      handler() {},
+      request: {},
+    })),
+    true,
+    'RoutePermissionGuard should be a no-op when route metadata is absent',
+  );
+
+  assert.throws(
+    () =>
+      guard.canActivate(createHttpExecutionContext({
+        handler,
+        target: TestController,
+        request: {},
+      })),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: UnauthorizedException,
+        code: 'AUTH_REQUEST_CONTEXT_REQUIRED',
+        message: '登录状态已失效',
+      });
+      assertNoSensitiveAuthErrorLeak((error as UnauthorizedException).getResponse());
+
+      return true;
+    },
+  );
+
+  const staffSession = new AdminSessionService(new HeaderSessionAdapter()).resolve({
+    accountId: 'admin-rbac-staff',
+    roleCode: PlatformRoleCode.ServiceStaff,
+  });
+  assert.throws(
+    () =>
+      guard.canActivate(createHttpExecutionContext({
+        handler,
+        target: TestController,
+        request: { requestContext: staffSession.requestContext },
+      })),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: ForbiddenException,
+        code: 'AUTH_PERMISSION_DENIED',
+        message: '没有操作权限',
+      });
+      const text = JSON.stringify((error as ForbiddenException).getResponse());
+
+      for (const forbidden of [
+        PlatformPermissionCode.AuditReview,
+        'platform_admin',
+        'enterprise_admin',
+        'roles',
+        'permissions',
+        'session',
+        'routeKey',
+      ]) {
+        assert.equal(text.includes(forbidden), false, `route permission guard error must not leak ${forbidden}`);
+      }
+
+      return true;
+    },
+  );
+}
+
 async function runAdminWriteAuthorizationWiringContract() {
   const policy = new AuthorizationPolicyService();
   const deniedReviewService = new AdminDisabilityCertificationApplicationService(
@@ -1685,6 +1811,12 @@ function runSourceBoundaryGuard() {
   const miniappSessionSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/miniapp-session.service.ts');
   const authorizationPolicySource = readWorkspaceFile('apps/api/src/modules/foundation/auth/authorization-policy.ts');
   const routeRegistrySource = readWorkspaceFile('apps/api/src/modules/foundation/auth/route-permission-registry.ts');
+  const routePermissionDecoratorSource = readWorkspaceFile(
+    'apps/api/src/modules/foundation/auth/route-permission.decorator.ts',
+  );
+  const routePermissionGuardSource = readWorkspaceFile(
+    'apps/api/src/modules/foundation/auth/route-permission.guard.ts',
+  );
 
   assert.equal(
     miniappServiceSource.includes('MiniappSessionService'),
@@ -1740,6 +1872,11 @@ function runSourceBoundaryGuard() {
     'AuthModule should expose the authorization policy seam without changing controller runtime behavior',
   );
   assert.equal(
+    authModuleSource.includes('RoutePermissionGuard'),
+    true,
+    'AuthModule should expose the route permission guard seam without globally registering it',
+  );
+  assert.equal(
     authorizationPolicySource.includes('getRequiredRoutePermissions'),
     true,
     'Authorization policy should resolve route permissions through the registry instead of inline mappings',
@@ -1760,6 +1897,29 @@ function runSourceBoundaryGuard() {
     true,
     'RBAC-P0 route registry should include admin and enterprise settings/account seams',
   );
+  assert.equal(routePermissionDecoratorSource.includes('SetMetadata'), true);
+  assert.equal(routePermissionDecoratorSource.includes('REQUIRE_ROUTE_PERMISSION_METADATA_KEY'), true);
+  assert.equal(routePermissionGuardSource.includes('AuthorizationPolicyService'), true);
+  assert.equal(routePermissionGuardSource.includes('assertRoutePermission'), true);
+  assert.equal(routePermissionGuardSource.includes('request.requestContext'), true);
+  assert.equal(routePermissionGuardSource.includes('createAuthHttpException'), true);
+  assert.equal(routePermissionGuardSource.includes('AUTH_REQUEST_CONTEXT_REQUIRED'), true);
+  for (const forbidden of [
+    'new UnauthorizedException(',
+    'new ForbiddenException(',
+    'platform:',
+    'enterprise.',
+    'PermissionCode',
+    'RoleCode',
+    'casl',
+    'casbin',
+  ]) {
+    assert.equal(
+      routePermissionGuardSource.includes(forbidden),
+      false,
+      `RoutePermissionGuard must stay a thin policy seam and must not contain ${forbidden}`,
+    );
+  }
   assert.equal(
     disabilityCertificationApplicationServiceSource.includes('AuthorizationPolicyService') &&
       disabilityCertificationApplicationServiceSource.includes("'admin.disabilityCertification.review'"),
@@ -1901,6 +2061,7 @@ async function main() {
   runSessionSourceModeContract();
   runRoutePermissionRegistryContract();
   runAuthorizationPolicyContract();
+  runRoutePermissionDecoratorGuardThinSeamContract();
   await runAdminWriteAuthorizationWiringContract();
   await runAdminLeadAssignAuthorizationWiringContract();
   await runAdminLeadFollowAuthorizationWiringContract();
