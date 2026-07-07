@@ -13,10 +13,51 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | job audit real api smoke guard |
-| 当前任务 | ADMIN-JOB-AUDIT-REAL-API-SMOKE-GUARD-01 |
-| 任务状态 | ADMIN-JOB-AUDIT-REAL-API-SMOKE-GUARD-01 已完成验收前置自检：真实 API smoke、职位审核 guard 与文档已更新；当前交付为待用户验收包，不宣称用户验收完成/生产闭环完成 |
-| 当前风险 | 本轮只补平台端真实 API smoke/script、source guard 与文档，不改职位审核 runtime、不接新后端，不代表职位审核生产闭环或 RBAC production ready |
+| 当前主线 | job audit rbac action viewmodel guard |
+| 当前任务 | ADMIN-JOB-AUDIT-RBAC-ACTION-VIEWMODEL-02 |
+| 任务状态 | ADMIN-JOB-AUDIT-RBAC-ACTION-VIEWMODEL-02 已完成：`/audit/job-postings` 动作按钮、失败提示、刷新行为的安全消费 guard 已收紧；本轮只改 source/typecheck guard 与文档，`typecheck/lint/build/diff check` 已通过，无需重启或重新探活，待老梁 CR/合入 |
+| 当前风险 | 本轮只收紧平台端职位审核动作/RBAC 安全消费 guard 与文档，不改 API/企业端/小程序，不引端内权限系统，也不代表 RBAC production ready 或职位审核生产闭环完成 |
+
+## ADMIN-JOB-AUDIT-RBAC-ACTION-VIEWMODEL-02
+
+任务：平台端继续职位审核收尾/RBAC 消费边界小包。本轮优先只改 `apps/admin-web` `/audit/job-postings` 相关 source/typecheck guard 与平台端 handoff/current-snapshot；不改 API/shared-kernel/企业端/小程序，不接新后端，不引 CASL/Casbin，不新造端内权限系统。
+
+本轮目标：
+
+1. 盘点 `/audit/job-postings` 页面、adapter、client、已有 typecheck/source guard。
+2. 继续锁住职位审核按钮、失败提示、刷新行为只能来自 `jobAuditApi` adapter 结果和 `canApproveJob/canRejectJob`、`getReviewErrorMessage/getListErrorMessage/getLogErrorMessage` 这些安全 helper。
+3. 页面 TSX 不得直读 raw role、raw permissionCode、raw statusCode、raw 审核/上架状态字符串，也不得把真实 API 错误吞成成功 toast。
+4. handoff 明确：这是平台端安全消费与职位审核收尾，不代表 RBAC production ready，也不代表 API 真实 permission backend 已完成。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-safe-consumption.typecheck.ts`
+   - 追加 guard，锁住职位审核页成功/失败提示、approve/reject 刷新行为、日志失败态和 adapter 调用边界。
+   - 继续禁止页面 TSX 直接消费 raw diagnostics/RBAC/statusCode/permissionCode/policySource/session raw/raw 审核状态字符串。
+2. `docs/tasks/admin-web/current-snapshot.md`
+   - 顶部摘要切到本轮职位审核 action/viewmodel guard 事实，并写明默认无需重启/探活的原因。
+3. `docs/tasks/admin-web/task-handoff.md`
+   - 记录本轮范围、验证、风险和最终 git 状态。
+
+验证结果：
+
+1. `pnpm --filter @nuanyi/admin-web typecheck`：通过。
+2. `pnpm --filter @nuanyi/admin-web lint`：通过。
+3. `pnpm --filter @nuanyi/admin-web build`：通过。
+4. `git diff --check`：通过。
+5. 单文件 guard 直跑 `node --experimental-strip-types apps/admin-web/src/features/platform-pages/audit/job-audit-safe-consumption.typecheck.ts`：因仓库当前 ESM 相对导入解析限制返回 `ERR_MODULE_NOT_FOUND`，已如实记录，并继续以三件套和 diff check 作为主验证证据。
+
+服务状态：
+
+1. 本轮只改 `job-audit-safe-consumption.typecheck.ts` 与平台端 handoff/current-snapshot，不改 `/audit/job-postings` 运行时代码、路由、adapter 或构建配置。
+2. 按 handoff 协议，本轮无需重启或重新探活 admin-web。
+3. 既有平台服务基线保持 `http://127.0.0.1:3003`，上一轮 `/audit/job-postings` HTTP 200 继续作为运行态基线。
+
+风险/后续：
+
+1. 本轮锁住的是页面安全消费边界，不是新 action result/view model runtime 接入；`actionExecuted/safeMessage/disabledReason/refreshNeeded` 仍待未来 API/adapter 稳定字段落地后统一收口。
+2. 本轮不改 API session、permission backend、policy source、data scope 或 foundation audit-log，不能据此宣称 RBAC production ready。
+3. 若后续要把动作结果真正收敛为 view model，应继续落在 adapter/facade seam，而不是回到页面 TSX 散判断。
 
 ## ADMIN-JOB-AUDIT-REAL-API-SMOKE-GUARD-01
 

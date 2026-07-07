@@ -48,9 +48,13 @@ guardedPageSources.forEach(([label, source]) => {
 [
   ['job audit page', jobAuditPageSource, 'getReviewErrorMessage(error)'],
   ['job audit page', jobAuditPageSource, 'getListErrorMessage(error)'],
+  ['job audit page', jobAuditPageSource, 'getLogErrorMessage(error)'],
   ['job audit page', jobAuditPageSource, 'messageApi.success(`${job.jobTitle} 已通过`)'],
   ['job audit page', jobAuditPageSource, 'messageApi.warning(`${rejectingJob.jobTitle} 已驳回`)'],
   ['job audit page', jobAuditPageSource, 'await refreshRows()'],
+  ['job audit page', jobAuditPageSource, 'void refreshRows(false)'],
+  ['job audit page', jobAuditPageSource, 'await jobAuditApi.approve(job.auditTaskId)'],
+  ['job audit page', jobAuditPageSource, 'await jobAuditApi.reject(rejectingJob.auditTaskId, values.reason)'],
   ['job audit page', jobAuditPageSource, 'jobAuditApi.logDetail'],
   ['job audit table', jobAuditTableSource, 'canApproveJob(record.auditStatus)'],
   ['job audit table', jobAuditTableSource, 'canRejectJob(record.auditStatus)'],
@@ -64,6 +68,20 @@ guardedPageSources.forEach(([label, source]) => {
   ['job audit client', jobAuditClientSource, 'buildReviewRequestInit(result: \'approved\' | \'rejected\', rejectReason?: string)'],
   ['job audit client', jobAuditClientSource, 'body: JSON.stringify({ result, ...(rejectReason ? { rejectReason } : {}) })'],
   ['job audit client', jobAuditClientSource, 'requestJson<JobPostingAuditTaskDto>('],
+].forEach(([label, source, requiredToken]) => {
+  assertContains(label, source, requiredToken);
+});
+
+[
+  ['job audit page success copy', jobAuditPageSource, 'messageApi.success(`${job.jobTitle} 已通过`)'],
+  ['job audit page reject copy', jobAuditPageSource, 'messageApi.warning(`${rejectingJob.jobTitle} 已驳回`)'],
+  ['job audit page review failure copy', jobAuditPageSource, 'messageApi.error(getReviewErrorMessage(error))'],
+  ['job audit page list failure copy', jobAuditPageSource, "messageApi.error('加载失败')"],
+  ['job audit page log failure copy', jobAuditPageSource, "messageApi.error('加载失败')"],
+  ['job audit page refresh after approve', jobAuditPageSource, 'await refreshRows()'],
+  ['job audit page refresh after reject', jobAuditPageSource, 'await refreshRows()'],
+  ['job audit page refresh after failed approve', jobAuditPageSource, 'void refreshRows(false)'],
+  ['job audit page refresh after failed reject', jobAuditPageSource, 'void refreshRows(false)'],
 ].forEach(([label, source, requiredToken]) => {
   assertContains(label, source, requiredToken);
 });
@@ -100,10 +118,29 @@ guardedPageSources.forEach(([label, source]) => {
   'audit_rejected',
   'published',
   'offline',
+  'approved',
 ].forEach((rawStatusToken) => {
   assertNotContains(
     'job audit page must not infer approve/reject/listing success from raw backend status strings',
     jobAuditPageSource,
     rawStatusToken,
+  );
+});
+
+[
+  'error.message',
+  'error?.message',
+  'String(error)',
+  'raw backend',
+  'permissions.includes',
+  'session.permissions',
+  'session.roles',
+  'permissionCode',
+  'role map',
+].forEach((forbiddenToken) => {
+  assertNotContains(
+    'job audit page must not build user-facing review state from raw error or permission fields',
+    jobAuditPageSource,
+    forbiddenToken,
   );
 });

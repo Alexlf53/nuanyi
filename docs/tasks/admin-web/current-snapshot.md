@@ -11,14 +11,14 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | job audit real api smoke guard |
-| 当前任务 | `ADMIN-JOB-AUDIT-REAL-API-SMOKE-GUARD-01` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单仍按既有 runtime 接线运行；本轮不改职位审核 runtime，只补真实 API smoke/script 与 source/typecheck guard |
-| readiness/guard | 职位审核页面继续只消费 adapter/model 输出的安全字段与安全中文错误；本轮新增真实 API smoke，确认 API `3001` 上企业创建/提交审核后的职位任务可被平台审核列表、详情、通过、日志接口消费；同时继续锁住页面与 client 不直读 raw diagnostics/RBAC/statusCode/permissionCode/policySource/session raw，也不在 TSX 里用 raw 审核/上架状态字符串推断审核成功或上架成功 |
+| 当前主线 | job audit rbac action viewmodel guard |
+| 当前任务 | `ADMIN-JOB-AUDIT-RBAC-ACTION-VIEWMODEL-02` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单仍按既有 runtime 接线运行；本轮继续不改职位审核 runtime，只补 `/audit/job-postings` 动作按钮、失败提示、刷新行为的 source/typecheck guard，锁住页面继续消费 adapter/model 安全字段 |
+| readiness/guard | 职位审核页面继续只消费 adapter/model 输出的安全字段与安全中文错误；本轮把通过/驳回、日志加载、失败提示与刷新行为进一步锁到 `canApproveJob/canRejectJob`、`getReviewErrorMessage/getListErrorMessage/getLogErrorMessage` 与 `jobAuditApi` adapter 结果，不允许页面 TSX 直读 raw diagnostics/RBAC/statusCode/permissionCode/policySource/session raw，也不在 TSX 里用 raw 审核/上架状态字符串推断审核成功或上架成功 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
 | 后续债务 | 职位审核动作结果还未统一收口成 `actionExecuted/safeMessage/disabledReason/refreshNeeded` view model；正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座 |
 
-当前验证：`node apps/admin-web/scripts/verify-job-audit-real-api-smoke.mjs` 已通过，最终一轮生成 smoke 职位 `平台职位审核 Smoke 1783404031500`、`jobId=job-8`、`auditTaskId=job-posting-audit-7`，验证了 pending list/detail -> approved review/detail/list -> logs 的真实 API 链路；并确认日志包含 `企业提交职位审核`、`平台审核通过`。平台服务地址保持 `http://127.0.0.1:3003`，`/audit/job-postings` 已探活 HTTP 200。当前交付口径是“验收前置自检通过 / 待用户验收”，不是“用户验收通过”或“生产闭环完成”。
+当前验证：`pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build` 与 `git diff --check` 已通过。单文件 guard 直跑 `node --experimental-strip-types apps/admin-web/src/features/platform-pages/audit/job-audit-safe-consumption.typecheck.ts` 仍受仓库当前 ESM 相对导入解析限制，返回 `ERR_MODULE_NOT_FOUND`，因此继续以三件套和 diff check 作为主验证证据。本次切片只改 source/typecheck guard 与平台端 handoff/current-snapshot，不改 `/audit/job-postings` 运行时代码，因此按 handoff 协议无需重启或重新探活；既有平台服务地址仍为 `http://127.0.0.1:3003`，上一轮 `/audit/job-postings` 探活 HTTP 200 仍作为运行态基线。当前交付口径是“平台端安全消费 guard 收紧 / 待老梁 CR/合入”，不是“RBAC production ready”或“职位审核生产闭环完成”。
 
 ## 2. 硬规则
 
