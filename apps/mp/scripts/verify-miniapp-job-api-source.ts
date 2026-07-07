@@ -81,6 +81,7 @@ assert.match(jobListSource, /showMockToast\(['"]更多职位加载失败，请�
 assert.match(jobListSectionSource, /loadMoreRetry[\s\S]*重试加载更多职位[\s\S]*@tap="\$emit\('loadMoreRetry'\)"[\s\S]*重试加载更多/, 'job list section must expose a visible and accessible retry action after load-more fails');
 assert.match(jobListSource, /--jobs-list-top-gap:\s*12rpx/, 'job list page must tighten the idle gap between the search bar and the first job card');
 assert.doesNotMatch(jobListSource, /:expectations=|@open-expectations|openJobExpectations|activeExpectation|expectation-scroll|getExpectationAriaLabel/, 'job home page must not render or drive published job list tabs from job expectations');
+assert.doesNotMatch(jobListSource, /jobExpectations|求职期望|管理求职期望/, 'job home page must not keep a job expectation entry on the jobs tab');
 assert.doesNotMatch(jobHomeFiltersSource, /openExpectations|管理求职期望|求职期望|expectation-scroll|getExpectationAriaLabel/, 'job home filters must not expose the job expectation entry; that feature belongs under profile/my');
 assert.match(jobHomeFiltersSource, /job-home-filters__search-bar[\s\S]*搜索职位、公司或关键词/, 'job home filters must render a full search bar below the quick-filter tabs');
 assert.match(jobHomeFiltersSource, /job-home-filters__filters[\s\S]*job-home-filters__quick[\s\S]*job-home-filters__search-row[\s\S]*job-home-filters__search-bar/, 'job search bar must sit below the 全部/附近/最新 quick-filter row');

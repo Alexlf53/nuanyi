@@ -9,13 +9,85 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-JOB-LIST-LOADMORE-RETRY-UX-01`，在已合入详情投递入口反馈的主线 `484f9d6 merge: mp job detail action feedback` 上补职位列表分页失败重试体验。
-- 当前主仓：本地 `main` 已到 `484f9d6 merge: mp job detail action feedback`。
-- 当前分支：`feat/mp-job-list-loadmore-retry-ux-20260707`。
-- 最近任务 1：`MP-JOB-DETAIL-ACTION-FEEDBACK-SMOKE-01`，职位详情投递前置入口增加安全 toast、导航中禁用与防重复点击 guard，不伪造投递成功。
-- 最近任务 2：`MP-JOB-DETAIL-CLOSEOUT-REBASE-AFTER-PAGINATION-01`，职位详情支持 `id/jobId` 直达真实 detail API，展示核心字段、安全占位和 API 失败 RuntimeState。
-- 当前状态：本轮从 `main@484f9d6` 新建分支，只补职位列表 loadMore 失败后的用户可见重试动作和 verify guard；保留刷新分页主线的 `fetchMiniappJobPage`、`mapMiniappJobListPageResponse`、`JOB_LIST_PAGE_SIZE=20`、`onPullDownRefresh/onReachBottom`、顶部刷新反馈槽和 `jobListRequestVersion` guard。下一页加载失败后不清空已加载职位，底部显示 `更多职位加载失败，请稍后重试` 和 `重试加载更多`，点击后复用原 `loadMoreJobs()`，继续请求同一下一页，不重置到第一页。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不恢复求职期望 tab，不新增本地职位 mock，不暴露 raw error/statusCode/session/token。
+- 最新任务：`MP-MY-JOB-EXPECTATION-ENTRY-GUARD-01`，只补 source guard，锁住求职期望入口只在“我的”页保留，不回到职位 tab。
+- 当前主仓：本地 `main` 已包含 `6c4eceb merge: mp job list loadmore retry ux`。
+- 当前分支：`test/mp-my-job-expectation-entry-guard-20260707`。
+- 最近任务 1：`MP-JOB-LIST-LOADMORE-RETRY-UX-01`，职位列表下一页加载失败后保留已加载列表，并提供 `重试加载更多`。
+- 最近任务 2：`MP-JOB-HOME-SEARCH-BAR-NO-EXPECTATION-ENTRY-01`，职位页去掉求职期望入口，搜索栏位于 quick filter 下方。
+- 当前状态：本轮从最新 `main` 新建分支，只改 verify guard 和 docs。`profile.fixture` 仍保留“我的”常用功能 `求职期望`，通过 `mp-navigation` 的 `jobExpectations` facade 跳转 `/pages/jobs/expectations`；职位 tab 和 `JobHomeFilters` 不得出现求职期望 tab、管理入口或路由入口。本轮不改运行时页面，不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不新增本地职位 mock，不暴露 raw error/statusCode/session/token。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序我的页求职期望入口 guard
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在独立分支 `test/mp-my-job-expectation-entry-guard-20260707` 完成 `MP-MY-JOB-EXPECTATION-ENTRY-GUARD-01`：
+
+1. 锁住求职期望入口只保留在“我的”页常用功能。
+2. 锁住职位 tab / `JobHomeFilters` 不再出现求职期望 tab、管理入口或路由入口。
+3. 保留求职期望页面、adapter、编辑 readiness 文案和保存不可用逻辑，不删除功能本身。
+
+### 2. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+   - 新增 `ProfileActionGrid`、`mp-navigation`、职位首页 source 读取。
+   - 断言 `profile.fixture` 中 `id: 'expectations'` / `label: '求职期望'` 仍通过 `target: { type: 'jobExpectations' }` 暴露。
+   - 断言“我的”页 `ProfileActionGrid` 通过 `runMockNavigation(item.target)` 走统一 navigation facade。
+   - 断言 `mp-navigation` 的 `jobExpectations` 只跳转 `/pages/jobs/expectations`。
+   - 断言职位首页 source 不含 `jobExpectations`、`求职期望`、`管理求职期望`、`openExpectations`、`:expectations`。
+2. `apps/mp/scripts/verify-miniapp-job-api-source.ts`
+   - 加强职位首页 guard：职位 tab 不得保留求职期望入口文案或 navigation target。
+3. `apps/mp/scripts/verify-miniapp-coverage-source.ts`
+   - 纳入“我的页保留唯一求职期望入口”的 coverage guard。
+
+### 3. 验证结果
+
+本轮已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-coverage-source.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 job API/source、request-boundary、mapper、accessibility、coverage guard 均通过。
+2. 全量 `apps/mp/scripts/verify-miniapp-*` 通过；真实 API preview smoke 通过，测试职位标题 `小程序预览联调职位 1783419188384`、职位 ID `job-24`，本机 API base `http://127.0.0.1:3001`。
+3. `@nuanyi/mp typecheck`、`lint`、`build`、`build:mp-weixin` 均通过。
+4. `git diff --check` 通过。
+5. `build` / `build:mp-weixin` 仍有 Sass legacy JS API warning，为既有非阻断提示。
+
+预览目录：
+
+```text
+/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin
+```
+
+预览目录生成时间：`2026-07-07 18:13:22 CST`。
+
+### 4. 风险与边界
+
+1. 本轮是 guard/docs 小包，不改变运行时用户可见业务行为。
+2. 求职期望仍是 readiness/页面 seam，不代表真实保存 API、推荐算法或生产闭环完成。
+3. 不恢复职位页求职期望 tab；若后续要让求职期望影响职位流，应由正式算法/API 契约进入。
+4. 真机预览仍不能使用 `127.0.0.1:3001`，需要 LAN `VITE_MP_API_BASE_URL`。
 
 ## 小程序职位列表加载更多失败重试
 
