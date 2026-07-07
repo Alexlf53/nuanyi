@@ -1,19 +1,34 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-const sharedClientSource = readFileSync(new URL('./admin-api-client.ts', import.meta.url), 'utf8');
+const projectRoot = process.cwd();
+
+const sharedClientSource = readFileSync(join(projectRoot, 'src/features/platform-pages/shared/admin-api-client.ts'), 'utf8');
 const disabilityClientSource = readFileSync(
-  new URL('../audit/disability-certification-audit-client.ts', import.meta.url),
+  join(projectRoot, 'src/features/platform-pages/audit/disability-certification-audit-client.ts'),
   'utf8',
 );
-const leadPoolClientSource = readFileSync(new URL('../leads/lead-pool-api-client.ts', import.meta.url), 'utf8');
-const jobAuditClientSource = readFileSync(new URL('../audit/job-audit-client.ts', import.meta.url), 'utf8');
-const leadPoolActionApiSource = readFileSync(new URL('../leads/lead-pool-action-api.ts', import.meta.url), 'utf8');
+const leadPoolClientSource = readFileSync(
+  join(projectRoot, 'src/features/platform-pages/leads/lead-pool-api-client.ts'),
+  'utf8',
+);
+const jobAuditClientSource = readFileSync(
+  join(projectRoot, 'src/features/platform-pages/audit/job-audit-client.ts'),
+  'utf8',
+);
+const leadPoolActionApiSource = readFileSync(
+  join(projectRoot, 'src/features/platform-pages/leads/lead-pool-action-api.ts'),
+  'utf8',
+);
 const disabilityPageSource = readFileSync(
-  new URL('../audit/disability-certification-audit-page.tsx', import.meta.url),
+  join(projectRoot, 'src/features/platform-pages/audit/disability-certification-audit-page.tsx'),
   'utf8',
 );
-const leadsPageSource = readFileSync(new URL('../leads/leads-page.tsx', import.meta.url), 'utf8');
-const jobAuditPageSource = readFileSync(new URL('../audit/job-audit-page.tsx', import.meta.url), 'utf8');
+const leadsPageSource = readFileSync(join(projectRoot, 'src/features/platform-pages/leads/leads-page.tsx'), 'utf8');
+const jobAuditPageSource = readFileSync(
+  join(projectRoot, 'src/features/platform-pages/audit/job-audit-page.tsx'),
+  'utf8',
+);
 
 [
   'export function getAdminApiBaseUrl',

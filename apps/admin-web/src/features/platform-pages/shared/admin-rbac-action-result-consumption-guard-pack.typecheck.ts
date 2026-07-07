@@ -41,7 +41,7 @@ const supportSourceFiles = {
   leadWriteActionGuard: 'src/features/platform-pages/leads/lead-write-action-consumption.typecheck.ts',
   leadSmokeAuditGuard: 'src/features/platform-pages/leads/lead-uow-smoke-audit-gap.typecheck.ts',
   actionResultGuard: 'src/features/platform-pages/shared/admin-rbac-action-result-viewmodel-pack.typecheck.ts',
-  moduleStatusMatrixGuard: 'src/features/platform-pages/shared/admin-mvp-module-status-matrix.typecheck.ts',
+  moduleStatusMatrixGuard: 'scripts/source-guards/admin-mvp-module-status-matrix.typecheck.ts',
 } as const;
 
 const pageSources = Object.fromEntries(

@@ -1,0 +1,22 @@
+import { execFileSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const guardDir = join(process.cwd(), 'scripts/source-guards');
+const guardFiles = readdirSync(guardDir)
+  .filter((file) => file.endsWith('.typecheck.ts'))
+  .sort();
+
+if (guardFiles.length === 0) {
+  throw new Error('No admin-web source guard files found in scripts/source-guards.');
+}
+
+for (const file of guardFiles) {
+  const guardPath = join(guardDir, file);
+  execFileSync('node', ['--experimental-strip-types', guardPath], {
+    stdio: 'inherit',
+    cwd: process.cwd(),
+  });
+}
+
+console.log(`admin-web source guards passed: ${guardFiles.length}`);

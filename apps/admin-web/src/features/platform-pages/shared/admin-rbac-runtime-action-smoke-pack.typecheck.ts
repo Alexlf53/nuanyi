@@ -38,7 +38,7 @@ const supportSourceFiles = {
   leadActionApi: 'src/features/platform-pages/leads/lead-pool-action-api.ts',
   leadPolicy: 'src/features/platform-pages/leads/lead-pool-policy.ts',
   leadSmokeAuditGuard: 'src/features/platform-pages/leads/lead-uow-smoke-audit-gap.typecheck.ts',
-  moduleMatrixGuard: 'src/features/platform-pages/shared/admin-mvp-module-status-matrix.typecheck.ts',
+  moduleMatrixGuard: 'scripts/source-guards/admin-mvp-module-status-matrix.typecheck.ts',
 } as const;
 
 const pageSources = Object.fromEntries(

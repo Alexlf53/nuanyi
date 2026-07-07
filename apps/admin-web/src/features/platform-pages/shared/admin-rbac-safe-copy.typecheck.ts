@@ -18,7 +18,7 @@ const pageSourceFiles = {
 } as const;
 
 const supportSourceFiles = {
-  auditRbacSmoke: 'src/features/platform-pages/shared/admin-audit-rbac-smoke.typecheck.ts',
+  auditRbacSmoke: 'scripts/source-guards/admin-audit-rbac-smoke.typecheck.ts',
   settingsGuard: 'src/features/platform-pages/shared/admin-settings-permission-guard.typecheck.ts',
   leadRbacGuard: 'src/features/platform-pages/leads/lead-pool-rbac-readiness.typecheck.ts',
   leadPolicy: 'src/features/platform-pages/leads/lead-pool-policy.ts',

@@ -13,10 +13,76 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | disability audit session header regression fix |
-| 当前任务 | FIX-ADMIN-DISABILITY-AUDIT-SESSION-HEADER-REGRESSION-20260707 |
-| 任务状态 | FIX-ADMIN-DISABILITY-AUDIT-SESSION-HEADER-REGRESSION-20260707 已完成：残疾证审核 read client 已恢复通过 shared `requestAdminJson` 自动带 admin session header；read smoke、typecheck/lint/build、diff check 与 3003 页面探活已通过，待老梁 CR/合入 |
-| 当前风险 | 本轮只修平台端残疾证审核会话头回归、source guard、read smoke 与文档，不改 API/企业端/小程序，不代表 RBAC production ready 或残疾证审核生产闭环完成 |
+| 当前主线 | admin dev watcher high cpu slim |
+| 当前任务 | ADMIN-DEV-WATCHER-HIGH-CPU-SLIM-01 |
+| 任务状态 | ADMIN-DEV-WATCHER-HIGH-CPU-SLIM-01 已完成：平台端非 runtime source guard 已最小迁移出 `apps/admin-web/src`，新增 `verify:source-guards` runner 并通过验证；本轮不改业务 runtime/UI，待老梁 CR/合入 |
+| 当前风险 | 本轮只降低平台端 dev watcher 对 `src/**/*.typecheck.ts` 的追踪压力，不宣称 Turbopack CPU 问题已根治；主仓 3003 仍建议优先使用 `pnpm exec next dev --webpack --hostname 127.0.0.1 --port 3003` 启动 |
+
+## ADMIN-DEV-WATCHER-HIGH-CPU-SLIM-01
+
+任务：平台端 dev watcher 高 CPU/风扇噪音瘦身小包。目标是在不改业务 runtime/UI 的前提下，把一部分明显非 runtime 的 `*.typecheck.ts` source guard 从 `apps/admin-web/src` 迁出，降低 Next 16/Turbopack 对 `src` 的 watcher 压力。
+
+根因/判断：
+
+1. `apps/admin-web/tsconfig.json` 会把 `apps/admin-web` 下 `**/*.ts` / `**/*.tsx` 一起纳入 TypeScript 程序。
+2. 平台端此前有 41 个 `apps/admin-web/src/**/*.typecheck.ts`，其中不少是只做 source guard 的非 runtime 文件。
+3. 老梁现场对照已确认：同一份代码用默认 `next dev` / Turbopack 时空闲 CPU 可持续 `400%+`；改为 `pnpm exec next dev --webpack --hostname 127.0.0.1 --port 3003` 后空闲可降到约 `0%~2%`。
+4. 因此本轮优先做低风险收缩：把明确非 runtime 的 shared/source guard 迁出 `src`，保留断言语义，不碰页面、adapter、路由和 UI。
+
+本轮改动：
+
+1. 新增 `apps/admin-web/scripts/verify-source-guards.mjs`
+   - 显式执行迁移后的 source guard。
+   - 通过 `node --experimental-strip-types` 逐个跑 `apps/admin-web/scripts/source-guards/*.typecheck.ts`。
+2. `apps/admin-web/package.json`
+   - 新增 `verify:source-guards` script，避免这些 guard 只能“被编译到”，而没有显式 runner。
+3. 迁移 8 个 shared/source guard 到 `apps/admin-web/scripts/source-guards/`
+   - `admin-api-client.typecheck.ts`
+   - `admin-audit-rbac-smoke.typecheck.ts`
+   - `admin-leads-risk-settings.typecheck.ts`
+   - `admin-mvp-module-status-matrix.typecheck.ts`
+   - `admin-rbac-action-datascope-smoke-pack.typecheck.ts`
+   - `admin-rbac-audit-datascope-consumption-pack.typecheck.ts`
+   - `admin-rbac-permission-source-smoke-matrix.typecheck.ts`
+   - `admin-rbac-production-readiness-pack.typecheck.ts`
+4. 更新仍留在 `src` 内的若干 guard 引用路径
+   - 让 `lead-uow-*`、`admin-rbac-*` 等现有 guard 继续引用迁移后的脚本路径。
+   - 仅改 source guard 之间的引用，不改任何 runtime 页面/adapter。
+5. 处理迁移过程中暴露的旧断言
+   - `admin-global-ui.typecheck.ts` 单独执行时暴露历史旧语义问题，本轮不扩大修复范围，已保留在 `src`，未纳入本轮 runner。
+   - 对 `admin-mvp-module-status-matrix.typecheck.ts` 与 `admin-rbac-production-readiness-pack.typecheck.ts` 做最小断言校准，使其对齐当前真实 guard 文案，而不是继续依赖过时 token。
+
+数量变化：
+
+1. `apps/admin-web/src/**/*.typecheck.ts`：`41 -> 33`
+2. `apps/admin-web/scripts/source-guards/*.typecheck.ts`：`0 -> 8`
+
+预期影响：
+
+1. Next/Turbopack 对 `apps/admin-web/src` 的 watcher 目标减少 8 个非 runtime source guard 文件。
+2. 这会降低平台端 dev watcher 的追踪和增量分析压力，但不等于已经彻底修复 Next 16/Turbopack 的高 CPU 问题。
+3. 在主仓进一步收敛前，3003 本地开发仍建议优先使用 `pnpm exec next dev --webpack --hostname 127.0.0.1 --port 3003`。
+
+验证结果：
+
+1. `pnpm --filter @nuanyi/admin-web verify:source-guards`：通过，8 个迁移后的 guard 全部显式执行通过。
+2. `pnpm --filter @nuanyi/admin-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/admin-web lint`：通过。
+4. `pnpm --filter @nuanyi/admin-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 source guard、runner、package script 与文档，不改页面/adapter/runtime。
+2. 按 handoff 协议，本轮无需重启 admin-web，也无需重启 API/企业端/小程序。
+3. 如主仓需要继续验证 CPU 体感，建议在合入后单独用 `pnpm exec next dev --webpack --hostname 127.0.0.1 --port 3003` 启动 3003，再观察空闲 CPU。
+
+风险/后续：
+
+1. `verify:source-guards` 目前通过 `node --experimental-strip-types` 运行 `.typecheck.ts`，Node 会输出 `MODULE_TYPELESS_PACKAGE_JSON` warning；不影响本轮验证结果，但后续若继续扩大 runner，可再统一处理模块类型口径。
+2. 仍有 33 个 `src/**/*.typecheck.ts` 留在 `apps/admin-web/src`，本轮只收第一刀，不做大迁移或大重构。
+3. `admin-global-ui.typecheck.ts` 保持在 `src`，因为它单独执行暴露的是历史旧断言问题，不适合在本轮 watcher 瘦身包里顺手扩修。
+4. 本轮交付口径仅为“dev watcher 压力降低 / 待老梁 CR”，不宣称生产性能问题已修复。
 
 ## FIX-ADMIN-DISABILITY-AUDIT-SESSION-HEADER-REGRESSION-20260707
 

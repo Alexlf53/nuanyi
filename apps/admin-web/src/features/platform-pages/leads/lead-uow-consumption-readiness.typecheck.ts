@@ -21,7 +21,7 @@ const sourceFiles = {
   mapper: 'src/features/platform-pages/leads/lead-pool-mapper.ts',
   meta: 'src/features/platform-pages/leads/lead-pool-meta.ts',
   policy: 'src/features/platform-pages/leads/lead-pool-policy.ts',
-  moduleStatusMatrix: 'src/features/platform-pages/shared/admin-mvp-module-status-matrix.typecheck.ts',
+  moduleStatusMatrix: 'scripts/source-guards/admin-mvp-module-status-matrix.typecheck.ts',
   rbacReadinessGuard: 'src/features/platform-pages/shared/admin-rbac-consumption-readiness.typecheck.ts',
 } as const;
 

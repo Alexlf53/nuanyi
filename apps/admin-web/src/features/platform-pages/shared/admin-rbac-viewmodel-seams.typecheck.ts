@@ -31,8 +31,8 @@ const pageSourceFiles = {
 
 const supportSourceFiles = {
   seam: 'src/features/platform-pages/shared/admin-rbac-viewmodel-seams.ts',
-  auditConsumptionGuard: 'src/features/platform-pages/shared/admin-rbac-audit-datascope-consumption-pack.typecheck.ts',
-  actionDataScopeGuard: 'src/features/platform-pages/shared/admin-rbac-action-datascope-smoke-pack.typecheck.ts',
+  auditConsumptionGuard: 'scripts/source-guards/admin-rbac-audit-datascope-consumption-pack.typecheck.ts',
+  actionDataScopeGuard: 'scripts/source-guards/admin-rbac-action-datascope-smoke-pack.typecheck.ts',
   permissionFacade: 'src/features/platform-pages/shared/admin-permission-facade.ts',
   companyPolicy: 'src/features/platform-pages/audit/audit.model.tsx',
   jobPolicy: 'src/features/platform-pages/audit/job-audit-api.ts',
