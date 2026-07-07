@@ -1072,3 +1072,32 @@ API 数据重置事实：
 1. 本轮是演示优先 UI 精简，不代表真实 OCR、真实材料上传、真实提交审核或认证生产闭环完成。
 2. 页面只使用 `uni.chooseImage` / `uni.previewImage` 做本地图片选择和预览，不接 `uploadFile`、不直连 API、不展示 objectKey/signedUrl/bucket/internalPath/auditLog 等 provider 内部字段。
 3. 完整填写后仍提示 `提交审核能力准备中`，不伪造提交成功。
+
+2026-07-07 API 演示空数据开关与 3001 重置：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小习 | `API-DEMO-DISABLE-DEFAULT-SEED-TOGGLE-01` | 已合入 `67d76a73`：新增 `NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1`，用于本地/dev 演示前关闭默认企业/职位 seed 和残疾证内存 demo seed；默认不设置时行为不变。 |
+
+本批合后验证：
+
+1. 候选分支 `fix/api-demo-disable-seed-toggle-20260707` 已更新 API handoff/current-snapshot 并提交 `47f4784a`。
+2. 候选分支完整 API 验证通过：`pnpm --filter @nuanyi/api test`、`typecheck`、`lint`、`build`、`git diff --check`。
+3. 主仓合入后复跑通过：`default-dev-acceptance-seed.test.ts`、`disability-certification-audit-contract.test.ts`、`@nuanyi/api typecheck/lint/build`、`git diff --check`。
+
+API 3001 当前演示空数据运行态：
+
+1. 已停止旧 3001 watcher，并从主仓 `/Users/hada6/Desktop/工作/暖益/MVP/apps/api` 重启。
+2. 当前启动环境：`PORT=3001`、`NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1`、`NUNYI_API_JOB_POSTING_STORE_FILE=/Users/hada6/Desktop/工作/暖益/MVP/tmp/job-demo-snapshots/job-demo-empty-20260707-200109.json`。
+3. `/api/v1/health` 返回 HTTP 200，`jobPosting.persistence` 为 `runtimeProvider=devFile`、`devFilePersistenceEnabled=true`、`productionReady=false`。
+4. 演示入口初始数据已确认全空：
+   - 企业认证审核 `/api/v1/admin/audit-tasks?page=1&pageSize=20`：`totalItems=0`
+   - 职位审核 `/api/v1/admin/job-posting-audit-tasks?page=1&pageSize=20`：`totalItems=0`
+   - 小程序职位 `/api/v1/miniapp/jobs?page=1&pageSize=20`：`totalItems=0`
+   - 残疾证审核 `/api/v1/admin/disability-certification-audit-tasks?page=1&pageSize=20`：`totalItems=0`
+
+本批风险口径：
+
+1. 这是本地/dev 演示空数据开关，不是生产清库能力。
+2. 没有删除旧职位 store 或 snapshot；旧数据仍可通过旧 store 路径回看。
+3. 若后续重启 API 时漏掉 `NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1`，默认 seed 会再次出现。
