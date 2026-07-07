@@ -1053,3 +1053,22 @@ API 数据重置事实：
 
 1. 旧职位 store 文件没有删除，当前运行态只是切到新 store 文件；如需物理清理旧 snapshot，必须用户单独确认后逐个明确文件处理。
 2. 当前 API 没有禁用默认 dev seed 的开关；若演示要求小程序职位列表完全 0 条，需要后续单独做一个小包加安全开关，而不能靠删除文件实现。
+
+2026-07-07 小程序残疾人认证页精简表单受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小邓 | `MP-DISABILITY-CERTIFICATION-SIMPLE-FORM-UX-01` | 已合入 `7a3489e6`：按截图反馈精简残疾人认证页，只保留顶部 `残疾人认证` 标题与状态标签、残疾证正反面本地选择/预览卡片、残疾人姓名和证件号输入框、底部 `提交审核`。 |
+
+本批合后验证：
+
+1. 分支从最新 `main` 创建，worktree clean，handoff 已由小邓更新；diff 只覆盖 `apps/mp` 认证页、相关 source guard 与 `docs/tasks/mp/*`。
+2. 主仓全量 `apps/mp/scripts/verify-miniapp-*` 通过；真实 API preview smoke 使用 `http://127.0.0.1:3001` 通过，样本 `title="小程序预览联调职位 1783424938008"`、`jobId="job-4"`。
+3. 主仓 `pnpm --filter @nuanyi/mp typecheck`、`lint`、`build`、`build:mp-weixin` 均通过；Sass legacy JS API warning 仍是既有非阻断。
+4. 主仓 `git diff --check` 通过；小程序预览目录 `/Users/hada6/Desktop/工作/暖益/MVP/apps/mp/dist/build/mp-weixin` 当前时间 `2026-07-07 19:49:25 CST`。
+
+本批风险口径：
+
+1. 本轮是演示优先 UI 精简，不代表真实 OCR、真实材料上传、真实提交审核或认证生产闭环完成。
+2. 页面只使用 `uni.chooseImage` / `uni.previewImage` 做本地图片选择和预览，不接 `uploadFile`、不直连 API、不展示 objectKey/signedUrl/bucket/internalPath/auditLog 等 provider 内部字段。
+3. 完整填写后仍提示 `提交审核能力准备中`，不伪造提交成功。
