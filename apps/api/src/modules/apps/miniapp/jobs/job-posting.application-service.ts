@@ -3,6 +3,7 @@ import { JobStatus } from '@nuanyi/shared-kernel';
 import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
 import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain-service';
 import { JobPostingRecord } from '../../../domain/jobs/job-posting.contracts';
+import { mapJobPostingDomainError } from '../../job-posting-error.mapper';
 import { MiniappJobPostingDto, MiniappJobPostingQueryDto } from './job-posting.dto';
 
 @Injectable()
@@ -28,13 +29,17 @@ export class MiniappJobPostingApplicationService {
   }
 
   get(jobId: string): MiniappJobPostingDto {
-    const job = this.domainService.getById(jobId);
+    try {
+      const job = this.domainService.getById(jobId);
 
-    if (![JobStatus.Approved, JobStatus.Published].includes(job.status)) {
-      throw new NotFoundException('职位不存在');
+      if (![JobStatus.Approved, JobStatus.Published].includes(job.status)) {
+        throw new NotFoundException('职位不存在');
+      }
+
+      return this.toPublicDto(job);
+    } catch (error) {
+      mapJobPostingDomainError(error);
     }
-
-    return this.toPublicDto(job);
   }
 
   private matchesQuery(job: JobPostingRecord, query: MiniappJobPostingQueryDto): boolean {
