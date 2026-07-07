@@ -13,9 +13,68 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | job demo closeout smoke runbook |
-| 当前任务 | API-JOB-DEMO-CLOSEOUT-SMOKE-RUNBOOK-01 |
-| 任务状态 | 已补职位闭环演示 smoke 脚本、runner contract 与 runbook；待组长合入主仓并按 runbook 做演示前置自检 |
+| 当前主线 | job reject edit resubmit demo contract |
+| 当前任务 | API-JOB-REJECT-EDIT-RESUBMIT-DEMO-CONTRACT-01 |
+| 任务状态 | 已补职位驳回-编辑-重提-再审核通过 HTTP 演示 contract；待组长合入主仓后按 contract 回归 |
+
+## 本轮交接：job reject edit resubmit demo contract 01（2026-07-07）
+
+### 公共底座判断
+
+本包命中职位审核状态流转与公开职位可见性，但没有新增或修改职位状态、权限码、共享 DTO、Prisma schema/migration，也没有改 shared-kernel。现有 domain/app/runtime 已支持 `draft -> pending_audit -> audit_rejected -> draft(edit) -> pending_audit -> approved -> published` 这条链路，因此本包只补 API HTTP contract 与 handoff，锁住演示行为，不改前端与运行时主链路。
+
+### 完成情况
+
+- `apps/api/test/job-posting-http-contract.test.ts`
+  - 新增 reject/edit/resubmit/re-approve HTTP contract，覆盖：
+    1. 企业创建职位草稿
+    2. 企业提交审核
+    3. 平台驳回并返回安全 `rejectReason`
+    4. 企业读取当前职位，确认驳回原因可见
+    5. 企业以同一 `jobId` 保存编辑后的草稿
+    6. 企业再次提交审核，生成新的 `auditTaskId`
+    7. 平台 `status=pending_audit` 能看到当前新任务
+    8. 旧 `auditTaskId` 再审核会返回 404，不会误审旧任务
+    9. 平台审核通过后，`status=approved` 能看到当前任务
+    10. 小程序公开 list/detail 仍能看到同一职位，且读取的是编辑后的公开字段
+  - contract 同时锁住：
+    - 企业侧 `rejectReason` 只在企业职位详情安全返回
+    - miniapp public detail 仍不暴露 `rejectReason`
+    - public list/detail 继续投影 `status=published`
+    - 重新提交后 current audit task 只保留最新任务
+- 未改 `apps/api/src` 运行时代码；这说明现有 job domain/app 链路已经满足本包演示口径，当前只需要 test contract 固化。
+
+### 行为契约结果
+
+1. 驳回原因：
+   - 平台驳回后，企业 `GET /api/v1/enterprise/jobs/:jobId` 可看到安全 `rejectReason`
+   - 小程序公开 `GET /api/v1/miniapp/jobs/:jobId` 仍不暴露 `rejectReason`
+2. 重提链路：
+   - 驳回后的职位可通过 `POST /api/v1/enterprise/jobs/drafts` 携带同一 `jobId` 保存编辑稿
+   - 再次 `POST /submit` 后状态回到 `pending_audit`
+   - 新任务会生成新的 `auditTaskId`
+   - 旧任务不再允许继续审核
+3. 再通过后公开可见：
+   - 平台重新审核通过后，public list/detail 仍能查到同一职位
+   - public 字段以编辑后的标题、描述、福利、工作时间为准
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+### 风险与服务状态
+
+- 风险：本包只补 HTTP contract，不补新的演示脚本；当前 reject/resubmit 链路仍主要通过 contract 证明。若后续需要组长/用户一条命令直接演示这条驳回重提链路，可在后续基于 `job-demo-closeout-smoke.ts` 再扩一个 smoke 场景。
+- 风险：企业侧当前通过“保存草稿同一 `jobId`”完成驳回后编辑，不额外新增专门的 resubmit/edit endpoint；这和现有 runtime 口径一致，但前端后续若想做更显式的 UX，可再补页面层引导，不应改 API 状态语义。
+- 服务状态：本包只改 test/docs，不改 API runtime 行为；合入主仓后无需因本包单独重启 3001。
+- git：分支 `test/api-job-reject-resubmit-demo-contract-20260707`，完成后应 commit、clean、不 push。
 
 ## 本轮交接：job demo closeout smoke runbook 01（2026-07-07）
 

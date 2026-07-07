@@ -127,6 +127,197 @@ function createJobPayload(uniqueTitle: string) {
   };
 }
 
+async function runRejectedEditResubmitHttpContract(baseUrl: string) {
+  const uniqueTitle = `HTTP 驳回重提 ${Date.now()}`;
+  const draft = assertSuccess<JobPostingDto>(
+    await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      '/api/v1/enterprise/jobs/drafts',
+      {
+        method: 'POST',
+        headers: companyHeaders,
+        body: JSON.stringify(createJobPayload(uniqueTitle)),
+      },
+    ),
+  );
+  assert.equal(draft.status, JobStatus.Draft);
+
+  const firstPending = assertSuccess<JobPostingDto>(
+    await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      `/api/v1/enterprise/jobs/${draft.jobId}/submit`,
+      {
+        method: 'POST',
+        headers: enterpriseActionHeaders,
+      },
+    ),
+  );
+  assert.equal(firstPending.status, JobStatus.PendingAudit);
+  assert.equal(typeof firstPending.auditTaskId, 'string');
+
+  const rejected = assertSuccess<JobPostingDto>(
+    await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      `/api/v1/admin/job-posting-audit-tasks/${firstPending.auditTaskId}/reviews`,
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-admin-session-account-id': 'admin-http-contract-reviewer',
+        },
+        body: JSON.stringify({
+          result: 'rejected',
+          reviewerId: 'admin-http-contract-reviewer',
+          rejectReason: '职位描述需要补充服务对象和工作时间',
+        }),
+      },
+    ),
+  );
+  assert.equal(rejected.status, JobStatus.AuditRejected);
+  assert.equal(rejected.rejectReason, '职位描述需要补充服务对象和工作时间');
+
+  const rejectedEnterpriseDetail = assertSuccess<JobPostingDto>(
+    await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      `/api/v1/enterprise/jobs/${draft.jobId}`,
+      {
+        headers: enterpriseActionHeaders,
+      },
+    ),
+  );
+  assert.equal(rejectedEnterpriseDetail.status, JobStatus.AuditRejected);
+  assert.equal(rejectedEnterpriseDetail.rejectReason, '职位描述需要补充服务对象和工作时间');
+
+  const editedDraft = assertSuccess<JobPostingDto>(
+    await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      '/api/v1/enterprise/jobs/drafts',
+      {
+        method: 'POST',
+        headers: companyHeaders,
+        body: JSON.stringify({
+          ...createJobPayload(`${uniqueTitle}（已补充）`),
+          jobId: draft.jobId,
+          description: '补充了服务对象、排班方式和岗位职责，用于驳回后重新提交演示合同。',
+          workTime: '周二至周六 10:00-19:00',
+          benefits: ['五险一金', '年度体检', '节日福利'],
+        }),
+      },
+    ),
+  );
+  assert.equal(editedDraft.jobId, draft.jobId);
+  assert.equal(editedDraft.status, JobStatus.Draft);
+  assert.equal(editedDraft.title, `${uniqueTitle}（已补充）`);
+  assert.equal(editedDraft.rejectReason ?? null, null);
+
+  const secondPending = assertSuccess<JobPostingDto>(
+    await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      `/api/v1/enterprise/jobs/${draft.jobId}/submit`,
+      {
+        method: 'POST',
+        headers: enterpriseActionHeaders,
+      },
+    ),
+  );
+  assert.equal(secondPending.status, JobStatus.PendingAudit);
+  assert.equal(typeof secondPending.auditTaskId, 'string');
+  assert.notEqual(secondPending.auditTaskId, firstPending.auditTaskId);
+
+  const adminPendingAuditTasks = assertSuccess<PageResponse<JobPostingDto>>(
+    await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+      baseUrl,
+      '/api/v1/admin/job-posting-audit-tasks?status=pending_audit&page=1&pageSize=20',
+      {
+        headers: {
+          'x-admin-session-account-id': 'admin-http-contract-reviewer',
+        },
+      },
+    ),
+  );
+  const currentPendingTask = adminPendingAuditTasks.items.find((item) => item.jobId === draft.jobId);
+  assert.equal(currentPendingTask?.auditTaskId, secondPending.auditTaskId);
+  assert.equal(currentPendingTask?.status, JobStatus.PendingAudit);
+
+  const staleReviewAttempt = await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+    baseUrl,
+    `/api/v1/admin/job-posting-audit-tasks/${firstPending.auditTaskId}/reviews`,
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-admin-session-account-id': 'admin-http-contract-reviewer',
+      },
+      body: JSON.stringify({
+        result: 'approved',
+        reviewerId: 'admin-http-contract-reviewer',
+      }),
+    },
+  );
+  assert.equal(staleReviewAttempt.status, 404);
+  assert.notEqual(staleReviewAttempt.body.success, true);
+  assert.equal(JSON.stringify(staleReviewAttempt.body).includes('职位审核任务不存在'), true);
+
+  const approved = assertSuccess<JobPostingDto>(
+    await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      `/api/v1/admin/job-posting-audit-tasks/${secondPending.auditTaskId}/reviews`,
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-admin-session-account-id': 'admin-http-contract-reviewer',
+        },
+        body: JSON.stringify({
+          result: 'approved',
+          reviewerId: 'admin-http-contract-reviewer',
+        }),
+      },
+    ),
+  );
+  assert.equal(approved.status, JobStatus.Approved);
+  assert.equal(approved.rejectReason ?? null, null);
+
+  const adminApprovedAuditTasks = assertSuccess<PageResponse<JobPostingDto>>(
+    await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+      baseUrl,
+      '/api/v1/admin/job-posting-audit-tasks?status=approved&page=1&pageSize=20',
+      {
+        headers: {
+          'x-admin-session-account-id': 'admin-http-contract-reviewer',
+        },
+      },
+    ),
+  );
+  const approvedTask = adminApprovedAuditTasks.items.find((item) => item.jobId === draft.jobId);
+  assert.equal(approvedTask?.auditTaskId, secondPending.auditTaskId);
+  assert.equal(approvedTask?.status, JobStatus.Approved);
+
+  const list = assertSuccess<PageResponse<JobPostingDto>>(
+    await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+      baseUrl,
+      `/api/v1/miniapp/jobs?keyword=${encodeURIComponent(`${uniqueTitle}（已补充）`)}&city=${encodeURIComponent('杭州市')}`,
+    ),
+  );
+  const listed = list.items.find((item) => item.jobId === draft.jobId);
+  assert.equal(listed?.status, JobStatus.Published);
+  assert.equal(listed?.title, `${uniqueTitle}（已补充）`);
+  assert.deepEqual(listed?.benefits, ['五险一金', '年度体检', '节日福利']);
+  assert.equal(listed?.workTime, '周二至周六 10:00-19:00');
+
+  const detail = assertSuccess<JobPostingDto>(
+    await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      `/api/v1/miniapp/jobs/${draft.jobId}`,
+    ),
+  );
+  assert.equal(detail.jobId, draft.jobId);
+  assert.equal(detail.status, JobStatus.Published);
+  assert.equal(detail.title, `${uniqueTitle}（已补充）`);
+  assert.equal(detail.description, '补充了服务对象、排班方式和岗位职责，用于驳回后重新提交演示合同。');
+  assert.equal('rejectReason' in detail, false);
+}
+
 async function runEnterpriseToMiniappPublicJobHttpContract() {
   const { app, baseUrl } = await createHttpContractApp();
 
@@ -287,6 +478,8 @@ async function runEnterpriseToMiniappPublicJobHttpContract() {
     assert.equal(missingDetail.status, 404);
     assert.notEqual(missingDetail.body.success, true);
     assert.equal(JSON.stringify(missingDetail.body).includes('职位不存在'), true);
+
+    await runRejectedEditResubmitHttpContract(baseUrl);
   } finally {
     await app.close();
   }
