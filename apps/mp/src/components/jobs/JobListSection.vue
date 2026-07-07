@@ -7,6 +7,8 @@ defineProps<{
   jobs: JobSummary[];
   large: boolean;
   runtimeCopy?: RuntimeStateCopy;
+  loadingMore?: boolean;
+  loadMoreFailed?: boolean;
 }>();
 
 defineEmits<{
@@ -18,7 +20,16 @@ defineEmits<{
 <template>
   <view class="job-list-section">
     <RuntimeState v-if="runtimeCopy" :copy="runtimeCopy" @action="$emit('runtimeAction')" />
-    <JobCard v-for="job in jobs" v-else :key="job.id" :job="job" :large="large" @tap="$emit('jobTap', $event)" />
+    <template v-else>
+      <JobCard v-for="job in jobs" :key="job.id" :job="job" :large="large" @tap="$emit('jobTap', $event)" />
+      <view v-if="loadingMore || loadMoreFailed" class="job-list-section__footer" :class="{ 'is-large': large }">
+        <view v-if="loadingMore" class="job-list-section__loading">
+          <view class="job-list-section__spinner" />
+          <text class="job-list-section__footer-text">正在加载更多职位</text>
+        </view>
+        <text v-else class="job-list-section__footer-text">更多职位加载失败，请稍后重试</text>
+      </view>
+    </template>
   </view>
 </template>
 
@@ -31,8 +42,65 @@ defineEmits<{
   padding: var(--jobs-list-top-gap) var(--ny-page-padding-x) 0;
 }
 
+.job-list-section__footer,
+.job-list-section__loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+}
+
+.job-list-section__footer {
+  min-height: 72rpx;
+  padding: 8rpx 0 12rpx;
+}
+
+.job-list-section__spinner {
+  width: 28rpx;
+  height: 28rpx;
+  border: 4rpx solid rgba(16, 167, 163, 0.2);
+  border-top-color: var(--ny-color-primary);
+  border-radius: 999rpx;
+  animation: job-list-section-spin 0.8s linear infinite;
+}
+
+.job-list-section__footer-text {
+  color: var(--ny-color-text-muted);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
+.job-list-section__footer.is-large {
+  min-height: 88rpx;
+}
+
 :global(.ny-large-text.jobs-page) .job-list-section {
   gap: 24rpx;
-  padding: 24rpx 24rpx 0;
+  padding: 20rpx 24rpx 0;
+}
+
+:global(.ny-large-text.jobs-page) .job-list-section__footer {
+  min-height: 100rpx;
+  padding: 12rpx 0 20rpx;
+}
+
+:global(.ny-large-text.jobs-page) .job-list-section__spinner {
+  width: 36rpx;
+  height: 36rpx;
+}
+
+:global(.ny-large-text.jobs-page) .job-list-section__footer-text {
+  font-size: 30rpx;
+  line-height: 44rpx;
+}
+
+@keyframes job-list-section-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 </style>

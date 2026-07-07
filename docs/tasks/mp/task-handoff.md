@@ -9,13 +9,116 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新修复：`MP-JOB-LIST-UNDEFINED-FILTER-QUERY-01`，小程序职位列表请求不再把未选择的 `keyword/city/experienceRequirement/educationRequirement` 作为 `undefined` 传给 `GET /api/v1/miniapp/jobs`，避免 API 把 `"undefined"` 当成真实筛选条件导致已上架职位被过滤为空。
-- 当前主仓：`main` 已合入小程序职位可见性修复与 status adapter boundary slim 两个切片。
-- 当前分支：`fix/mp-job-home-search-bar-no-expectation-entry-20260707`。
+- 最新任务：`MP-JOB-LIST-REFRESH-PAGINATION-01`，职位页支持下拉刷新、回到职位 tab 自动刷新第 1 页、20 条分页追加，并补“刷新中 / 职位已更新”的顶部反馈槽。
+- 当前主仓：本地 `main` 已到 `496642a merge: mp job list empty filter fix`，包含 `09dbad8 fix(mp): omit empty job list filters`。
+- 当前分支：`feat/mp-job-list-refresh-pagination-20260707`。
 - 最近任务 1：`MP-WEIXIN-PREVIEW-DEVTOOLS-SUBPACKAGES-COMPAT-01`，修复微信开发者工具热更新/启动链路仍报 `Cannot read property 'subPackages' of undefined` 的预览配置兼容问题。
-- 最近任务 2：`MP-JOB-HOME-SEARCH-BAR-NO-EXPECTATION-ENTRY-01`，职位页彻底移除“求职期望”入口，只保留“我的”里的求职期望功能；把搜索图标改成位于 `全部/附近/最新` 下方的完整搜索栏，并补职位 tab `onShow` 刷新。
-- 当前状态：本地 API `http://127.0.0.1:3001/api/v1/miniapp/jobs?page=1&pageSize=50` 已返回用户新建职位 `萨达`（`job-2`，`published`）；本轮继续修预览配置 normalize/verify：`app.json` 同时生成 `subPackages: []` 与 `subpackages: []`，`project.config.json` / `project.private.config.json` 均生成默认启动页 `pages/jobs/index`，避免 DevTools hot reload 读取 `undefined.subPackages`。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO。
-- 预览目录：`/Users/hada6/.codex/worktrees/mp-weixin-preview-devtools-subpackages-20260707/apps/mp/dist/build/mp-weixin`。
+- 最近任务 2：`MP-JOB-HOME-SEARCH-BAR-NO-EXPECTATION-ENTRY-01`，职位页彻底移除“求职期望”入口，只保留“我的”里的求职期望功能；把搜索栏改成位于 `全部/附近/最新` 下方的完整搜索栏，并补职位 tab `onShow` 刷新。
+- 当前状态：本轮已完成职位页刷新/分页与顶部反馈槽收口，并追加 CR 竞态修复。职位页静止态缩小了搜索栏到首张卡片之间的灰色间距；下拉刷新时显示青绿色 loading 槽，刷新成功后显示 `职位已更新` 约 1000ms，再自动收回；切回职位 tab 时静默刷新第 1 页，但不再额外显示成功提示。分页固定每页 20 条，loadMore 失败只给安全 toast，不清空已有列表。CR 修复后，refresh 会递增职位列表请求版本，旧 loadMore/refresh 响应返回时会被判废，不能把过期第 2 页追加到新第 1 页。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不恢复求职期望 tab，不新增本地职位 mock。
+- 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序职位列表刷新 / 分页 / 顶部反馈槽
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在当前分支 `feat/mp-job-list-refresh-pagination-20260707` 完成 `MP-JOB-LIST-REFRESH-PAGINATION-01`：
+
+1. 职位页支持下拉刷新，刷新时重新请求第 1 页并替换当前列表。
+2. 从其他底部 tab 切回职位页时，静默刷新第 1 页，避免企业新上架职位不可见，同时规避 `onLoad` 和首次 `onShow` 双请求。
+3. 职位页支持 20 条分页追加；首屏 20 条，触底后请求下一页并追加，不清空既有列表。
+4. 缩小搜索栏和首个 JobCard 之间的灰色空隙，并补一个克制的顶部刷新反馈槽：刷新中显示青绿色 spinner，刷新成功后短暂显示 `职位已更新`。
+
+### 2. 实际改动
+
+1. `apps/mp/src/adapters/miniapp-job-mapper.ts`
+   - 保留原 `mapMiniappJobListResponse()` 兼容返回数组。
+   - 新增 `mapMiniappJobListPageResponse()`，把 `pagination.page/pageSize/totalItems/totalPages` 保留下来，并计算 `hasMore`。
+2. `apps/mp/src/adapters/miniapp-job-api.ts`
+   - 新增 `fetchMiniappJobPage()`，让职位页分页 seam 直接消费分页 view model。
+   - 兼容 `fetchMiniappJobs()` 仍可返回纯数组给旧调用方。
+3. `apps/mp/src/adapters/job-adapter.ts`
+   - 新增 `JOB_LIST_PAGE_SIZE = 20` 常量。
+   - 新增 `loadJobHomePageData({ page, pageSize })`，让页面只消费 `items/page/pageSize/hasMore` 的安全 view model。
+   - 排序兜底仍保留 `publishedAt desc`、同时间 `companyId desc`。
+4. `apps/mp/src/pages/jobs/index.vue`
+   - 接入 `onPullDownRefresh`、`onReachBottom`、`onShow`。
+   - 首次 `onShow` 只做一次跳过，避免和 `onLoad` 重复；后续回到职位页静默刷新第 1 页。
+   - 下拉刷新和回 tab 刷新都走同一个 `refreshJobs()` seam；loadMore 走 `loadMoreJobs()` seam。
+   - 刷新中不重复刷新；loadMore 中不重复加载；刷新时重置 `loadMoreFailed`。
+   - 下拉刷新成功后才显示 `职位已更新`，展示约 `1000ms` 后自动收回；失败时不显示成功文案。
+   - 使用 `onHide` + `onBeforeUnmount` 清理 timer，避免页面切走后顶部提示残留。
+5. `apps/mp/src/components/jobs/JobListSection.vue`
+   - 追加页脚反馈：加载更多时显示小型 spinner + `正在加载更多职位`，加载更多失败时显示 `更多职位加载失败，请稍后重试`。
+   - 失败态不清空已有职位卡。
+   - 大字模式和普通模式都收紧了静止态列表顶部间距，避免形成整块灰色留白。
+6. `apps/mp/src/pages.json`
+   - 为 `pages/jobs/index` 开启 `enablePullDownRefresh`。
+7. CR 竞态修复
+   - `apps/mp/src/pages/jobs/index.vue` 新增 `jobListRequestVersion` 轻量请求版本号。
+   - `refreshJobs()` 开始时递增版本，并在成功、失败和 finally 阶段确认版本仍有效；旧 refresh 返回后不能覆盖更新后的列表状态。
+   - `loadMoreJobs()` 捕获当前版本，若刷新已开始导致版本变化，则丢弃旧 loadMore 响应，不再追加过期页、重复页或错序职位。
+8. verify
+   - `verify-miniapp-job-api-source.ts`：新增 `onPullDownRefresh / uni.stopPullDownRefresh() / onReachBottom / pageSize 20 / refreshFeedbackState / 职位已更新 / loadMore append / 间距收紧` 断言。
+   - `verify-miniapp-job-api-source.ts`：追加 CR guard，锁住 refresh 递增请求版本、loadMore 只在版本仍有效时追加、旧 refresh 响应会被判废。
+   - `verify-miniapp-request-boundary.ts`：锁住分页 page seam、下拉刷新 stop、loadMore safe toast、静默回 tab 刷新。
+   - `verify-miniapp-request-boundary.ts`：追加 guard，锁住职位列表 refresh/loadMore 重叠时旧响应失效。
+   - `verify-miniapp-job-api-mapper.ts`：补分页 mapper 的 `hasMore`/fallback 断言。
+   - `verify-miniapp-accessibility-empty-state-source.ts`：补 loadMore feedback 与顶部间距 source guard。
+
+### 3. 视觉 / 交互口径
+
+1. 静止态
+   - 搜索栏下方到首张卡片顶部的默认间距收紧到 `12rpx`。
+   - 大字模式对应顶部间距收紧到 `16rpx`，不再保留一整块灰色空隙。
+2. 下拉刷新反馈槽
+   - 默认高度为 0。
+   - 下拉刷新开始后扩展为可见区域，展示青绿色 spinner。
+   - 刷新成功后切换为文字 `职位已更新`，约 `1000ms` 后收回。
+   - 回到职位 tab 的自动刷新是静默刷新，不弹成功提示。
+3. 已知限制
+   - 当前没有伪装“真实拖拽距离进度”；因为 uni 生命周期拿不到稳定拖拽距离，本轮只实现“刷新中 / 刷新完成”反馈槽。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `job-api-source` / `request-boundary` / `job-api-mapper`：通过。
+2. 全量 `verify-miniapp-*`：通过。
+3. 真实 API preview smoke 同时通过，测试职位标题 `小程序预览联调职位 1783411336733`、职位 ID `job-6`、本机预览 API base `http://127.0.0.1:3001`。
+4. `pnpm --filter @nuanyi/mp typecheck`：通过。
+5. `pnpm --filter @nuanyi/mp lint`：通过。
+6. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍是既有非阻断。
+7. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-07 16:02:29 CST`。
+8. `git diff --check`：通过。
+
+### 5. 风险与下一步
+
+1. 本轮分页停止条件依赖 API 分页响应里的 `pagination.totalPages`；如果后续 API 改分页口径，需要优先在 adapter seam 收口，不把 response shape 散到页面。
+2. loadMore 失败当前只保留安全 toast 和列表底部失败文案，不提供单独“重试加载更多”按钮；如果用户反馈需要更强恢复动作，可在下一刀补独立按钮。
+3. 回到职位 tab 的刷新目前是静默刷新，不显示成功提示；这是为了避免频繁切 tab 时顶部提示干扰阅读。
+4. CR 已补 refresh/loadMore 请求版本判废，避免旧 loadMore 在新 refresh 成功后继续追加过期页；后续如果改成可取消请求，也应保留 adapter/page 层的失效保护。
 
 ## 小程序职位列表 undefined 筛选修复
 

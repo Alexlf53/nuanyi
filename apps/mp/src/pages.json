@@ -6,7 +6,8 @@
         "navigationBarTitleText": "职位",
         "navigationBarBackgroundColor": "#FFFFFF",
         "navigationBarTextStyle": "black",
-        "backgroundColor": "#F4F5F5"
+        "backgroundColor": "#F4F5F5",
+        "enablePullDownRefresh": true
       }
     },
     {
