@@ -13,6 +13,7 @@ const configSource = readSource('src/adapters/mp-config.ts');
 const adapterSource = readSource('src/adapters/job-adapter.ts');
 const fixtureIndexSource = readSource('src/adapters/mp-fixture.ts');
 const jobApiSource = readSource('src/adapters/miniapp-job-api.ts');
+const jobListQuerySource = readSource('src/adapters/miniapp-job-list-query.ts');
 const jobMapperSource = readSource('src/adapters/miniapp-job-mapper.ts');
 const jobRuntimeFixtureSource = readSource('src/adapters/fixtures/job-flow.fixture.ts');
 const jobListSectionSource = readSource('src/components/jobs/JobListSection.vue');
@@ -49,6 +50,9 @@ assert.doesNotMatch(adapterSource, /publishedJobs/, 'job adapter must not keep a
 assert.doesNotMatch(adapterSource, /filterPublishedJobs|publicationState\s*===\s*['"]published['"]/, 'job adapter must not re-filter API-mapped jobs with a page-local publication state rule');
 assert.doesNotMatch(adapterSource, /expectations|activeExpectation/, 'job adapter must not drive published job ordering from expectation tab state');
 assert.match(jobApiSource, /fetchMiniappJobs[\s\S]*path:\s*['"]\/api\/v1\/miniapp\/jobs['"][\s\S]*errorTitle:\s*['"]职位加载失败['"]/, 'job list seam must read published jobs from the miniapp jobs API with safe error copy');
+assert.match(jobApiSource, /data:\s*buildMiniappJobListRequestData\(query\)/, 'job list seam must sanitize optional filters before sending a WeChat GET request');
+assert.match(jobListQuerySource, /normalizeQueryText[\s\S]*trim[\s\S]*keyword[\s\S]*data\.keyword = keyword[\s\S]*city[\s\S]*data\.city = city[\s\S]*experienceRequirement[\s\S]*data\.experienceRequirement = experienceRequirement[\s\S]*educationRequirement[\s\S]*data\.educationRequirement = educationRequirement/, 'job list request query must omit undefined or blank optional filters so the API does not treat them as literal filters');
+assert.doesNotMatch(jobApiSource, /keyword:\s*query\.keyword|city:\s*query\.city|experienceRequirement:\s*query\.experienceRequirement|educationRequirement:\s*query\.educationRequirement/, 'job list seam must not pass undefined optional filters directly into uni.request data');
 assert.match(jobApiSource, /fetchMiniappJobDetail[\s\S]*path:\s*`\/api\/v1\/miniapp\/jobs\/\$\{encodeURIComponent\(jobId\)\}`[\s\S]*errorTitle:\s*['"]职位详情加载失败['"]/, 'job detail seam must read published job detail from the miniapp jobs API with safe error copy');
 assert.match(jobMapperSource, /mapMiniappJobListResponse[\s\S]*extractItems\(response\)\.filter\(isPublished\)\.map\(mapMiniappJob\)/, 'published job filtering must stay inside the API mapper instead of page-local logic');
 assert.match(jobMapperSource, /statusText:\s*['"]已上架，可投递['"]/, 'published-job status copy must stay in the API mapper view model');

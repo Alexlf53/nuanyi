@@ -5,16 +5,8 @@ import {
   type MiniappJobDto,
   type MiniappJobListResponse
 } from './miniapp-job-mapper';
+import { buildMiniappJobListRequestData, type MiniappJobListQuery } from './miniapp-job-list-query';
 import { mpRequest } from './mp-request';
-
-export interface MiniappJobListQuery {
-  page?: number;
-  pageSize?: number;
-  keyword?: string;
-  city?: string;
-  experienceRequirement?: string;
-  educationRequirement?: string;
-}
 
 export {
   mapMiniappJob,
@@ -24,18 +16,12 @@ export {
   type MiniappJobDto,
   type MiniappJobListResponse
 } from './miniapp-job-mapper';
+export type { MiniappJobListQuery } from './miniapp-job-list-query';
 
 export async function fetchMiniappJobs(query: MiniappJobListQuery = {}) {
   const response = await mpRequest<MiniappJobListResponse>({
     path: '/api/v1/miniapp/jobs',
-    data: {
-      page: query.page ?? 1,
-      pageSize: query.pageSize ?? 20,
-      keyword: query.keyword,
-      city: query.city,
-      experienceRequirement: query.experienceRequirement,
-      educationRequirement: query.educationRequirement
-    },
+    data: buildMiniappJobListRequestData(query),
     errorTitle: '职位加载失败'
   });
 
