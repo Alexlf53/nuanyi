@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `feat/api-miniapp-job-detail-fields-contract-20260707` |
-| 当前主线 | miniapp job detail fields contract |
+| 当前有效提交 | `test/api-job-demo-closeout-smoke-runbook-20260707` |
+| 当前主线 | job demo closeout smoke runbook |
 
 ## 2. 硬规则
 
@@ -82,6 +82,7 @@
 37. `API-RBAC-THIN-SEAM-MAINLINE-READY-02` 补最薄 Nest route permission decorator/guard seam：`@RequireRoutePermission(routeKey)` 只写 metadata，`RoutePermissionGuard` 只读取 metadata + `request.requestContext` 并委托 `AuthorizationPolicyService.assertRoutePermission()`。缺 context 返回结构化 401 `AUTH_REQUEST_CONTEXT_REQUIRED` / `登录状态已失效`；权限不足仍是既有 `AUTH_PERMISSION_DENIED` 403，错误不泄露权限码、角色、session raw、routeKey 或 policy source。本包只注册/导出 guard seam，不全局注册、不套 controller、不改 route registry、不提升 `runtimeEnforced`、不改 `productionReady`、不引 CASL/Casbin。下一步是 route-by-route 接入，并配套真实 session/permission backend/data scope contract。
 38. `API-JOB-AUDIT-TASK-LIST-APPROVED-COUNT-FIX-01` 修复平台职位审核任务列表“全部/已通过计数为 0”的 API 口径：`JobPostingDomainService.listAuditTasks()` 不再把 `published` 状态审核任务从 admin audit list 中直接丢弃，而是把 `published` 视为审核历史中的可见任务，并对 admin audit task 输出统一投影为 `approved`。这样企业/小程序公开职位仍保持 `published` 公开态，小程序公开 list/detail 行为不变；平台 `/api/v1/admin/job-posting-audit-tasks` 的“全部”和 `status=approved` 都能继续查到已审核通过后又被企业上架的同一条审核任务。当前修复只覆盖新链路和 repository 当前 reload 口径，不做历史 dev-file 缺失 auditTask 的迁移补数；若旧本地文件里职位记录先前就没有 `auditTaskId`，平台列表仍看不到，需要后续单独处理数据修复或重建链路。合入主仓后需要重启 API 3001 才能让平台端实际拿到新口径。
 39. `API-MINIAPP-JOB-DETAIL-FIELDS-CONTRACT-01` 锁住 miniapp 公开职位 list/detail DTO 字段：`/api/v1/miniapp/jobs` 与 `/api/v1/miniapp/jobs/:jobId` 现在明确公开 `headcount`、`benefits`、`workTime`，并保持既有 `title/companyName/salary/city/address/experienceRequirement/educationRequirement/tags/accessibilityTags/description/publishedAt/status=published`。`companyDescription` 当前没有真实后端来源，本包明确以安全 `null` 暴露，而不是前端猜值或后端硬造文案。未改 shared-kernel 枚举命名，原因是这些字段已在 `JobPostingDto` / domain record 中存在，本包只补 miniapp public DTO 投影。合入主仓后需要重启 API 3001，平台/企业/小程序代码无需同步改动即可消费新字段。
+40. `API-JOB-DEMO-CLOSEOUT-SMOKE-RUNBOOK-01` 为“企业新建职位 -> 平台审核通过 -> 企业发布 -> 平台审核任务列表可见 -> 小程序公开 list/detail 可见”补了一个演示优先的 API 自检包。新增 `apps/api/scripts/job-demo-closeout-smoke.ts`、`apps/api/test/job-demo-closeout-smoke-runner-contract.test.ts` 和 `docs/tasks/api/job-demo-closeout-smoke.md`，并在 `package.json` 增加 `smoke:job-demo-closeout`。这个 smoke 默认打本地 `http://127.0.0.1:3001`，复用现有 dev header/session、job HTTP contract、admin audit list 修复和 miniapp public DTO 契约，按顺序执行 health、企业创建/提交、平台审核、企业发布、admin audit list `all/approved`、miniapp list/detail，成功时输出“演示 smoke 自检通过”，并明确“演示 smoke，不代表生产化闭环”。本包不改 API runtime 业务语义、不改 shared-kernel/Prisma schema/migration/前端；主要价值是让组长和用户在正式验收前有一条命令和一份 runbook 可复现检查 API 演示链路。剩余生产化债务仍包括正式 Postgres、真实登录/RBAC/data scope、foundation audit-log writer、OSS/上传链路。
 
 ## 6. 恢复阅读顺序
 
