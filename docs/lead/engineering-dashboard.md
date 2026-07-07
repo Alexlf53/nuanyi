@@ -1026,3 +1026,30 @@ API 合后验证：
 1. 本批只收口小程序职位演示 UX/guard，不代表生产搜索/筛选 API、生产 RBAC 或真机 LAN API 配置完成。
 2. 真机预览仍不能使用 `127.0.0.1:3001`，需要 LAN `VITE_MP_API_BASE_URL`。
 3. 搜索/筛选仍是 readiness，不改变职位列表 query；后续接真实搜索/筛选必须进入 adapter/query seam。
+
+2026-07-07 API / 平台演示前置包受控合入与 API 数据重置：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小习 | `API-DEMO-DATA-RESET-RUNBOOK-01` | 已合入 `f0e17494`：新增职位 dev-file 演示数据 reset/snapshot runbook 与 contract，明确通过 `NUNYI_API_JOB_POSTING_STORE_FILE` 切新 store 文件实现安全 reset，不删除旧 store。 |
+| 小毛 | `ADMIN-COMPANY-AUDIT-DEMO-CHECKLIST-01` | 已合入 `7c00f37b`：企业认证审核日志失败态改走安全中文文案，新增 demo checklist guard，锁住 `/audit/company-onboarding` 列表/详情/日志/通过/驳回的安全消费边界。 |
+
+本批合后验证：
+
+1. API：`pnpm --filter @nuanyi/api exec tsx test/job-demo-data-reset-runbook-contract.test.ts`、`test`、`typecheck`、`lint`、`build` 均通过。
+2. 平台端：`pnpm --filter @nuanyi/admin-web exec node --experimental-strip-types src/features/platform-pages/audit/company-onboarding-demo-checklist.typecheck.ts`、`verify:source-guards`、`typecheck`、`lint`、`build` 均通过；`verify:source-guards` 仍有既有 `MODULE_TYPELESS_PACKAGE_JSON` warning，不阻断。
+3. 主仓 `git diff --check` 通过；合并后本地 `main...origin/main [ahead 132]`，未 push。
+
+API 数据重置事实：
+
+1. 已停止旧 API 3001 watcher PID `47734`，并从主仓 `/Users/hada6/Desktop/工作/暖益/MVP/apps/api` 重新启动 3001。
+2. 新 API 启动环境：`PORT=3001`，`NUNYI_API_JOB_POSTING_STORE_FILE=/Users/hada6/Desktop/工作/暖益/MVP/tmp/job-demo-snapshots/job-demo-fresh-20260707-192529.json`。
+3. `/api/v1/health` 返回 HTTP 200，`jobPosting.persistence` 为 `runtimeProvider=devFile`、`devFilePersistenceEnabled=true`、`productionReady=false`。
+4. 新 store 文件已生成；当前默认 dev seed 会自动保留 `company-1 / 暖益科技有限公司 / 产品经理` 这一套基础演示数据，因此这次 reset 的含义是隔离旧手工测试数据，不是让职位/企业认证列表物理变成 0 条。
+5. 正确企业认证审核列表接口 `/api/v1/admin/audit-tasks?page=1&pageSize=20` 当前仅返回默认 seed 的 `company-onboarding-audit-1`；职位审核列表 `/api/v1/admin/job-posting-audit-tasks?page=1&pageSize=20` 当前仅返回默认 seed 的 `job-posting-audit-1`。
+6. 平台页面 `http://127.0.0.1:3003/audit/company-onboarding` 返回 HTTP 200。
+
+本批风险口径：
+
+1. 旧职位 store 文件没有删除，当前运行态只是切到新 store 文件；如需物理清理旧 snapshot，必须用户单独确认后逐个明确文件处理。
+2. 当前 API 没有禁用默认 dev seed 的开关；若演示要求小程序职位列表完全 0 条，需要后续单独做一个小包加安全开关，而不能靠删除文件实现。
