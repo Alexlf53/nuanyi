@@ -1,6 +1,6 @@
 # 暖益工程组长控制台
 
-更新日期：2026-07-06
+更新日期：2026-07-07
 
 上下文优化说明：组长线程恢复时优先读取 `docs/lead/current-snapshot.md`。本文件保留历史状态、旧 worktree 台账和较长上下文，用于追溯，不再作为默认全文灌入上下文。
 
@@ -29,10 +29,19 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | `ENTERPRISE-INTERVIEW-OPERATIONS-SEAM-PACK-02` 已合入本地 `main` 为 `e90aae2`；主仓验证通过，下一包转入面试动作表单 seam。 |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | `ADMIN-INTERVIEW-OPERATIONS-SEAM-PACK-02` 已合入本地 `main` 为 `b94139e`；主仓验证通过，下一包转入平台面试动作/结果消费位。 |
-| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | `API-RBAC-REAL-ENFORCEMENT-NEXT-CUT-02` 进行中；继续当前包收口，不叠新 API 包。 |
-| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | `MP-JOB-EXPECTATION-EDIT-GUARD-PACK-02` 已合入本地 `main` 为 `7abced0`；主仓预览已刷新，下一包转入保存 action seam/readiness。 |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 线程 `idle`；当前分支 `refactor/enterprise-interview-mock-shell-slim-20260707`，已提交 `227d5f9`，worktree clean，候选进入主集成。 |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 线程 `idle`；当前分支 `refactor/admin-interview-shell-slim-20260707`，代码提交 `de00abc`、docs 返修提交 `9558121` 已完成，worktree clean，候选进入主集成。 |
+| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 线程 `idle`；当前分支 `refactor/api-test-helper-slim-20260707`，已提交 `b27fc78`，worktree clean，候选进入主集成。 |
+| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 线程 `idle`；当前分支 `refactor/mp-job-expectation-shell-slim-20260707`，已提交 `65cc2cd`，worktree clean；构建被 `@nuanyi/shared-kernel` 入口解析问题阻断。 |
+
+2026-07-07 组长接手巡检结论：
+
+| 负责人 | 当前提交 | 结论 |
+| --- | --- | --- |
+| 小习 | `b27fc78 refactor(api): slim diagnostics test helpers` | handoff 已更新、关键验证 fresh 复跑通过、worktree clean；可进入受控集成。 |
+| 小蒋 | `227d5f9 refactor(enterprise-web): slim interview mock shell` | handoff 已更新、关键验证 fresh 复跑通过、`/interviews` HTTP 200、worktree clean；可进入受控集成。 |
+| 小毛 | `de00abc refactor: slim admin interview shell` + `9558121 docs: align admin interview shell handoff status` | handoff 返修已完成，当前文档与 git 事实一致；可进入受控集成。 |
+| 小邓 | `65cc2cd refactor(mp): slim job expectation shell` | handoff 已更新且 worktree clean，但 `@nuanyi/mp build` / `build:mp-weixin` 失败；先不进候选合入。 |
 
 2026-07-06 20:10 CST 最新合入：
 
