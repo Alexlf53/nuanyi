@@ -26,7 +26,7 @@ defineEmits<{
         <view class="profile-large-mode__avatar" :aria-label="`${profile.name}头像`">{{ profile.avatarText }}</view>
         <view class="profile-large-mode__account-copy">
           <text class="profile-large-mode__name">{{ profile.name }}</text>
-          <StatusBadge :text="profile.disabilityAuthStatus" tone="warning" />
+          <StatusBadge :text="profile.disabilityAuthStatus" :tone="profile.disabilityAuthStatusTone" />
         </view>
       </view>
       <view class="profile-large-mode__progress-row">

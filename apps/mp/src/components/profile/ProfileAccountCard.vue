@@ -13,8 +13,8 @@ defineProps<{
     <view class="profile-account-card__copy">
       <text class="profile-account-card__name">{{ profile.name }}</text>
       <view class="profile-account-card__badges">
-        <StatusBadge :text="profile.realNameAuthStatus" tone="warning" />
-        <StatusBadge :text="profile.disabilityAuthStatus" tone="warning" />
+        <StatusBadge :text="profile.realNameAuthStatus" :tone="profile.realNameAuthStatusTone" />
+        <StatusBadge :text="profile.disabilityAuthStatus" :tone="profile.disabilityAuthStatusTone" />
       </view>
     </view>
   </view>

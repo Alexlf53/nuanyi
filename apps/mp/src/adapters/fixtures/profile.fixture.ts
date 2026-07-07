@@ -5,7 +5,9 @@ export const profileOverview: ProfileOverview = {
   name: '李明',
   avatarText: '明',
   realNameAuthStatus: '未实名',
+  realNameAuthStatusTone: 'warning',
   disabilityAuthStatus: '认证资料待完善',
+  disabilityAuthStatusTone: 'warning',
   disabilityCertificationEntry: {
     title: '残疾人认证',
     description: '用于后续投递前置校验和平台材料核验；当前只展示入口说明，不上传材料。',

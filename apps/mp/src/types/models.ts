@@ -155,7 +155,9 @@ export interface ProfileOverview {
   name: string;
   avatarText: string;
   realNameAuthStatus: string;
+  realNameAuthStatusTone: ApplicationStatusTone;
   disabilityAuthStatus: string;
+  disabilityAuthStatusTone: ApplicationStatusTone;
   disabilityCertificationEntry: {
     title: string;
     description: string;

@@ -11,15 +11,18 @@ function toProfileCertificationStatus(tone: ApplicationStatusTone) {
 }
 
 function mergeCertificationStatus(profile: ProfileOverview, certification: Awaited<ReturnType<typeof loadDisabilityCertificationView>>): ProfileOverview {
+  const certificationTone = toProfileCertificationStatus(certification.status.tone);
+
   return {
     ...profile,
     disabilityAuthStatus: certification.status.label,
+    disabilityAuthStatusTone: certificationTone,
     disabilityCertificationEntry: {
       ...profile.disabilityCertificationEntry,
       description: certification.status.description,
       pendingCopy: certification.pendingNotice.description,
       actionText: certification.status.key === 'not_submitted' ? '去认证' : '查看认证',
-      statusTone: toProfileCertificationStatus(certification.status.tone)
+      statusTone: certificationTone
     }
   };
 }
@@ -46,6 +49,7 @@ export async function loadProfileOverviewWithCertificationStatus(): Promise<Prof
     const fallbackProfile: ProfileOverview = {
       ...overview.profile,
       disabilityAuthStatus: '去认证',
+      disabilityAuthStatusTone: 'warning',
       disabilityCertificationEntry: {
         ...overview.profile.disabilityCertificationEntry,
         pendingCopy: '认证状态暂未同步，可进入认证页查看',

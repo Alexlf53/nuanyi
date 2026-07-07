@@ -9,14 +9,15 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 当前分支：`feat/mp-enterprise-published-jobs-visibility-20260707`；独立 worktree：`/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/mp-enterprise-published-jobs-visibility-20260707`。
-- 当前任务：`MP-ENTERPRISE-PUBLISHED-JOBS-VISIBILITY-01`，修复小程序职位页 API 加载失败被静默显示成空列表的问题，并补企业端上架职位小程序可见回归守卫。
-- 当前状态：已完成待提交；真实 HTTP smoke 证明 3001 API 企业建岗/提审/平台审核/企业上架后，小程序公开职位接口能返回同一职位。本轮让小程序职位页失败时进入错误态并支持重试，不再伪装成“暂无匹配职位”。
-- 预览目录：`apps/mp/dist/build/mp-weixin`，本轮生成时间 `2026-07-07 11:32:42 CST`。
+- 当前主仓：`main` 已合入小程序职位可见性修复与 status adapter boundary slim 两个切片。
+- 最近任务 1：`MP-ENTERPRISE-PUBLISHED-JOBS-VISIBILITY-01`，修复小程序职位页 API 加载失败被静默显示成空列表的问题，并补企业端上架职位小程序可见回归守卫。
+- 最近任务 2：`MP-STATUS-ADAPTER-BOUNDARY-SLIM-01`，为小程序状态展示/adapter 边界做第一刀小切片，收回 `我的` 页认证 badge tone 的页面硬编码。
+- 当前状态：两个切片均已完成并通过验证；职位可见性修复让小程序职位页失败时进入错误态并支持重试，不再伪装成“暂无匹配职位”；status adapter 切片让 profile badge tone 统一由 `ProfileOverview` view model 提供。
+- 预览目录：`apps/mp/dist/build/mp-weixin`。
 
 ## 当前边界
 
-小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。组长本轮独立 worktree 补职位可见性纵向守卫和小程序职位页错误态；不改 shared-kernel 契约/状态/DTO/权限码，不新增小程序本地职位 fixture。
+小邓负责 `apps/mp`，不改企业端、平台端、API 或公共底座。职位可见性切片不改 shared-kernel 契约/状态/DTO/权限码，不新增小程序本地职位 fixture；status adapter 切片不接真实微信/OSS，不改变用户可见业务行为，只把既有状态展示 tone 决策从页面组件收回到 adapter/view model。
 
 小程序后续继续遵守：
 
@@ -90,6 +91,87 @@ git diff --check
 1. 本轮修的是“请求失败不再伪装成空列表”和可见性回归守卫；如果微信开发者工具仍看不到职位，优先确认导入目录是否是本轮 `apps/mp/dist/build/mp-weixin`，以及小程序运行时能否访问 `http://127.0.0.1:3001`。
 2. 小程序仍默认 `VITE_MP_API_BASE_URL ?? 'http://127.0.0.1:3001'`；真机/非本机调试需要配置可访问的局域网 API base。
 3. 本轮不新增本地职位 mock，不改状态机，不声明职位/投递完整生产闭环。
+
+## 小程序 status adapter boundary slim
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在当前分支 `refactor/mp-status-adapter-boundary-slim-20260707` 完成 `MP-STATUS-ADAPTER-BOUNDARY-SLIM-01`：
+
+1. 盘点小程序状态展示散点，选择一个小而稳的状态边界切口。
+2. 让状态展示规则从页面组件回收到 adapter/view model，不在页面里继续硬编码状态 tone。
+3. 跑全量 miniapp 验证、回填 handoff/current-snapshot，并在半小时内交一个小 commit。
+
+### 2. 本轮切口与原因
+
+1. 本轮没有碰职位、投递、面试、残疾人认证和求职期望的主流程状态机，也不改用户可见业务结果。
+2. 选择的最小切口是 `我的` 页两个展示面：
+   - `ProfileAccountCard`
+   - `ProfileLargeModeView`
+3. 这两个组件此前都把认证 badge tone 直接写成 `warning`，导致状态展示规则仍散落在页面组件里；本轮将其收回到 `ProfileOverview` view model，由 `profile.fixture.ts` / `profile-adapter.ts` 统一提供。
+
+### 3. 实际改动
+
+1. `apps/mp/src/types/models.ts`
+   - 为 `ProfileOverview` 新增 `realNameAuthStatusTone`、`disabilityAuthStatusTone`。
+2. `apps/mp/src/adapters/fixtures/profile.fixture.ts`
+   - 为 profile fixture 补齐上述两个 tone 字段，保持当前视觉结果不变。
+3. `apps/mp/src/adapters/profile-adapter.ts`
+   - 将残疾人认证 tone 映射结果同时写入 `disabilityAuthStatusTone` 与 `disabilityCertificationEntry.statusTone`。
+   - fallback 场景继续回退到 `warning`，保持可读中文状态降级不变。
+4. `apps/mp/src/components/profile/ProfileAccountCard.vue`
+   - 去掉写死的 `tone="warning"`，改为消费 `profile.realNameAuthStatusTone` / `profile.disabilityAuthStatusTone`。
+5. `apps/mp/src/components/profile/ProfileLargeModeView.vue`
+   - 去掉写死的 `tone="warning"`，改为消费 `profile.disabilityAuthStatusTone`。
+6. `apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts`
+   - 新增 guard：profile 相关 badge tone 必须来自 profile view model，不允许组件重新硬编码 `tone="warning"`。
+
+### 4. 行为边界
+
+1. 认证 badge 的可见中文文案、颜色结果和交互都保持不变。
+2. 不新增状态、权限、DTO，不接真实微信/OSS，不碰 API/shared-kernel/平台/企业。
+3. 只是把“状态展示用什么 tone”的决定位置从页面组件收回到 adapter/view model。
+
+### 5. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-adapter-facade-source.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `verify-miniapp-accessibility-empty-state-source.ts`：通过。
+2. 定向 `verify-miniapp-adapter-facade-source.ts`：通过。
+3. 全量 `verify-miniapp-*`：通过。
+4. `pnpm --filter @nuanyi/mp typecheck`：通过。
+5. `pnpm --filter @nuanyi/mp lint`：通过。
+6. `pnpm --filter @nuanyi/mp build`：通过；仍有既有 Sass legacy JS API warning，非本轮阻断。
+7. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；仍有既有 Sass legacy JS API warning，非本轮阻断。
+8. `git diff --check`：通过。
+9. 预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-07 11:32:43 CST`。
+
+### 6. 风险与下一步
+
+1. 本轮只切到 `我的` 页认证 badge tone 边界，职位、投递、面试、残疾人认证主页面和求职期望里的状态展示仍有后续瘦身空间。
+2. 这次没有引入新的 shared-kernel 状态 meta 依赖，只是把既有状态展示规则收回到小程序 adapter/view model；后续若继续扩到更多状态展示面，仍要避免在页面里重新散落 tone/label 决策。
+3. Sass legacy JS API warning 仍是仓库既有非阻断项，本轮未处理。
 
 ## 小程序 build shared-kernel preflight
 
