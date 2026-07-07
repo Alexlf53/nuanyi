@@ -33,11 +33,12 @@ const missingJobSummary: JobSummary = {
   companyScale: '规模待同步',
   companyIndustry: '行业待同步',
   companyCertified: false,
+  companyDescription: '企业说明待同步',
   tags: [],
   accessibilityTags: [],
   workDistrict: '地区待同步',
   workAddress: '地址待同步',
-  distanceText: '',
+  distanceText: '距离待同步',
   experienceRequirement: '经验待同步',
   educationRequirement: '学历待同步',
   detail: '职位信息暂未同步，请返回列表重新进入。',
@@ -45,7 +46,9 @@ const missingJobSummary: JobSummary = {
   workTime: '工作时间待同步',
   benefits: [],
   statusText: '职位信息待同步',
-  publishedAt: ''
+  statusDescription: '职位状态以企业发布和平台审核结果为准。',
+  publishedAt: '',
+  publishedAtText: '发布时间待同步'
 };
 
 export function getApplicationCheckData(jobId?: string) {

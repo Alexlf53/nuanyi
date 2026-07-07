@@ -63,6 +63,9 @@ assert.equal(negotiableViewModel.experienceRequirement, '不限');
 assert.equal(negotiableViewModel.educationRequirement, '大专');
 assert.deepEqual(negotiableViewModel.accessibilityTags, ['可远程']);
 assert.equal(negotiableViewModel.detail, '负责线上客户咨询和回访。');
+assert.equal(negotiableViewModel.companyDescription, '企业说明待同步');
+assert.equal(negotiableViewModel.statusDescription, '职位状态以企业发布和平台审核结果为准。');
+assert.equal(negotiableViewModel.publishedAtText, '2026-06-30 发布');
 
 const rangeViewModel = mapMiniappJob(rangeJob);
 assert.equal(rangeViewModel.salaryRange, '5000-8000K');
@@ -166,7 +169,10 @@ assert.equal(fallbackViewModel.experienceRequirement, '经验不限');
 assert.equal(fallbackViewModel.educationRequirement, '学历不限');
 assert.deepEqual(fallbackViewModel.accessibilityTags, []);
 assert.equal(fallbackViewModel.detail, '职位详情待同步');
+assert.equal(fallbackViewModel.companyDescription, '企业说明待同步');
+assert.equal(fallbackViewModel.distanceText, '距离待同步');
 assert.equal(fallbackViewModel.salaryRange, '面议');
+assert.equal(fallbackViewModel.publishedAtText, '发布时间待同步');
 
 const failedDetailViewModel = mapMiniappJobDetailResponse({
   success: false,

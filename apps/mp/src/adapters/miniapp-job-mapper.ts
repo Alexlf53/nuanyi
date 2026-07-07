@@ -56,6 +56,10 @@ export interface MiniappJobDto {
   companyIndustry?: string | null;
   industryText?: string | null;
   companyCertified?: boolean | null;
+  companyDescription?: string | null;
+  companyIntro?: string | null;
+  companyIntroduction?: string | null;
+  businessDescription?: string | null;
   province?: string | null;
   city?: string | null;
   district?: string | null;
@@ -169,6 +173,24 @@ function formatSalary(job: MiniappJobDto) {
   return '面议';
 }
 
+function formatPublishedAt(value?: string | null) {
+  if (!value) {
+    return '发布时间待同步';
+  }
+
+  const timestamp = Date.parse(value);
+  if (Number.isNaN(timestamp)) {
+    return '发布时间待同步';
+  }
+
+  const date = new Date(timestamp);
+  const year = date.getFullYear();
+  const month = `${date.getMonth() + 1}`.padStart(2, '0');
+  const day = `${date.getDate()}`.padStart(2, '0');
+
+  return `${year}-${month}-${day} 发布`;
+}
+
 function isPublished(dto: MiniappJobDto) {
   const state = firstText(dto.publicationState, dto.status);
   return !state || state.toLowerCase() === 'published' || state === '已发布';
@@ -219,6 +241,7 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
   const company = dto.company;
   const district = firstText(dto.workDistrict, dto.district, dto.city) ?? '地区待同步';
   const address = firstText(dto.workAddress, dto.address, dto.district, dto.city, dto.province) ?? district;
+  const publishedAt = firstText(dto.publishedAt, dto.updatedAt) ?? '';
 
   return {
     id: firstText(dto.id, dto.jobId) ?? 'job-id-pending',
@@ -230,11 +253,12 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
     companyScale: firstText(dto.companyScale, dto.companyScaleText, company?.scaleText) ?? '规模待同步',
     companyIndustry: firstText(dto.companyIndustry, dto.industryText, company?.industryText) ?? '行业待同步',
     companyCertified: dto.companyCertified ?? company?.certified ?? false,
+    companyDescription: firstText(dto.companyDescription, dto.companyIntro, dto.companyIntroduction, dto.businessDescription) ?? '企业说明待同步',
     tags: normalizeTexts(dto.tags).concat(accessibilityTags, welfareTags).slice(0, 3),
     accessibilityTags,
     workDistrict: district,
     workAddress: address,
-    distanceText: firstText(dto.distanceText) ?? '',
+    distanceText: firstText(dto.distanceText) ?? '距离待同步',
     experienceRequirement: firstText(dto.experienceRequirement) ?? '经验不限',
     educationRequirement: firstText(dto.educationRequirement) ?? '学历不限',
     detail: firstText(dto.detail, dto.description) ?? '职位详情待同步',
@@ -242,7 +266,9 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
     workTime: firstText(dto.workTime) ?? '工作时间待同步',
     benefits: welfareTags,
     statusText: '已上架，可投递',
-    publishedAt: firstText(dto.publishedAt, dto.updatedAt) ?? ''
+    statusDescription: '职位状态以企业发布和平台审核结果为准。',
+    publishedAt,
+    publishedAtText: formatPublishedAt(publishedAt)
   };
 }
 
