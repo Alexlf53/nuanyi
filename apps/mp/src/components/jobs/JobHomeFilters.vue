@@ -33,12 +33,13 @@ defineEmits<{
     </view>
 
     <view class="job-home-filters__search-row">
-      <button class="job-home-filters__search-bar" aria-label="搜索职位、公司或关键词" @tap="$emit('toast', '搜索职位功能准备中')">
+      <button class="job-home-filters__search-bar" aria-label="搜索职位、公司或关键词" @tap="$emit('toast', '搜索职位功能稍后开放')">
         <view class="job-home-filters__icon job-home-filters__icon--search" aria-hidden="true">
           <view class="job-home-filters__search-ring" />
           <view class="job-home-filters__search-handle" />
         </view>
         <text class="job-home-filters__search-placeholder">搜索职位、公司或关键词</text>
+        <text class="job-home-filters__search-readiness">稍后开放</text>
       </button>
     </view>
   </view>
@@ -160,10 +161,20 @@ defineEmits<{
 }
 
 .job-home-filters__search-placeholder {
+  flex: 1;
   color: var(--ny-color-text-muted);
   font-size: var(--ny-font-secondary-size);
   font-weight: 500;
   line-height: var(--ny-font-secondary-line);
+  text-align: left;
+}
+
+.job-home-filters__search-readiness {
+  flex-shrink: 0;
+  color: var(--ny-color-primary);
+  font-size: var(--ny-font-assist-size);
+  font-weight: 700;
+  line-height: var(--ny-font-assist-line);
 }
 
 :global(.ny-large-text.jobs-page) .job-home-filters__filters {
@@ -225,5 +236,10 @@ defineEmits<{
 :global(.ny-large-text.jobs-page) .job-home-filters__search-placeholder {
   font-size: 34rpx;
   line-height: 48rpx;
+}
+
+:global(.ny-large-text.jobs-page) .job-home-filters__search-readiness {
+  font-size: 30rpx;
+  line-height: 44rpx;
 }
 </style>
