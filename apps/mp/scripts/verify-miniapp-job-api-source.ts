@@ -106,8 +106,10 @@ for (const detailField of [
 ]) {
   assert.match(jobDetailSource, new RegExp(detailField.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), `job detail page must render ${detailField} from the adapter view model`);
 }
-assert.match(jobDetailSource, /primary-text=['"]查看投递条件['"][\s\S]*secondary-text=['"]返回职位首页['"][\s\S]*@primary=['"]goCheck['"]/, 'job detail primary action must remain a precheck/readiness entry instead of claiming local application success');
+assert.match(jobDetailSource, /primaryActionText[\s\S]*查看投递条件[\s\S]*:primary-text=['"]primaryActionText['"][\s\S]*secondary-text=['"]返回职位首页['"][\s\S]*@primary=['"]goCheck['"]/, 'job detail primary action must remain a precheck/readiness entry instead of claiming local application success');
 assert.match(jobDetailSource, /showMapReadiness[\s\S]*地图查看能力准备中/, 'job detail unfinished map action must show readiness copy instead of pretending production map support');
+assert.match(jobDetailSource, /openingCheck[\s\S]*primaryActionText[\s\S]*正在打开[\s\S]*goCheck\(\)[\s\S]*正在打开投递条件[\s\S]*complete:\s*\(\)\s*=>\s*\{[\s\S]*openingCheck\.value = false/, 'job detail precheck entry must show safe opening feedback and prevent duplicate navigation');
+assert.match(jobDetailSource, /进入投递前会先校验简历和认证资料，当前页面不会直接提交投递。/, 'job detail page must explain that the precheck entry does not directly submit an application');
 assert.doesNotMatch(adapterSource, /catch\s*\{[^}]*return undefined/s, 'job detail API failure must not silently collapse to undefined');
 assert.doesNotMatch(jobDetailSource.replace(/<script[\s\S]*?<\/script>/g, ''), /undefined|null|raw backend|statusCode|token|session/i, 'job detail visible template must not expose raw undefined, null, backend, status, token, or session copy');
 assert.doesNotMatch(jobListSource, /已上架，可投递|真实职位已接入|企业已上架职位|mock 职位|fallback 职位|兜底职位|模拟职位/i, 'job list page must not hardcode published-job source or fallback-as-real-job copy');
