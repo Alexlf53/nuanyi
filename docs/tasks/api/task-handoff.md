@@ -13,9 +13,73 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | job reject edit resubmit demo contract |
-| 当前任务 | API-JOB-REJECT-EDIT-RESUBMIT-DEMO-CONTRACT-01 |
-| 任务状态 | 已补职位驳回-编辑-重提-再审核通过 HTTP 演示 contract；待组长合入主仓后按 contract 回归 |
+| 当前主线 | demo data reset runbook |
+| 当前任务 | API-DEMO-DATA-RESET-RUNBOOK-01 |
+| 任务状态 | 已补本地 dev-file 演示数据 reset/snapshot runbook 与 contract；使用 store 文件切换替代删除重置 |
+
+## 本轮交接：demo data reset runbook 01（2026-07-07）
+
+### 公共底座判断
+
+本包命中职位演示数据准备、dev-file persistence 使用边界和验收前置自检口径，但没有新增或修改职位状态、共享 DTO、权限码、Prisma schema/migration，也没有改 shared-kernel 或 API runtime。由于任务明确禁止批量删除，且当前职位 dev persistence 已支持 `NUNYI_API_JOB_POSTING_STORE_FILE` 覆盖文件路径，因此本包选择最小且可回退的 docs/test-only 方案：通过“切换新的 store 文件路径”实现安全 reset，通过 `cp` 保留 snapshot，不写任何删除脚本。
+
+### 完成情况
+
+- 新增 `docs/tasks/api/job-demo-data-reset-runbook.md`
+  - 写清当前默认 store：
+    - `tmp/api-job-posting-store.json`
+  - 写清安全 snapshot 做法：
+    - `mkdir -p tmp/job-demo-snapshots`
+    - `cp tmp/api-job-posting-store.json tmp/job-demo-snapshots/...`
+  - 写清安全 reset 做法：
+    - 启动 API 时通过 `NUNYI_API_JOB_POSTING_STORE_FILE` 指向一个新的 store 文件
+    - 依靠默认 dev seed 自动生成 `company-1` 和基础职位
+    - 再跑 `pnpm --filter @nuanyi/api smoke:job-demo-closeout` 补齐完整演示数据
+  - 写清如何回到旧 snapshot：
+    - 继续通过环境变量切回旧文件，不覆盖、不删除
+  - 写清限制：
+    - 这是本地单机 dev-file 演示方案，不是生产 reset/恢复方案
+- 新增 `apps/api/test/job-demo-data-reset-runbook-contract.test.ts`
+  - 锁住职位持久化 seam 继续支持：
+    - `NUNYI_API_JOB_POSTING_STORE_FILE`
+    - 默认 `tmp/api-job-posting-store.json`
+  - 锁住默认 dev seed 仍在无 DB 时为 fresh store 提供可演示基础数据
+  - 锁住 runbook 使用的是非破坏性 store switch / snapshot 方案，且文档中不允许出现 `rm -rf` 或 `Remove-Item -Recurse`
+- 未改 `apps/api/src` 运行时代码；说明当前 seam 已足够支撑演示 reset/runbook，本包只做合同与文档收口。
+
+### Runbook 结论
+
+1. 安全 reset 的最小方案不是“清空文件”，而是“切到新的 store 文件路径”
+2. 当前 fresh store 可用，原因是：
+   - `JobPostingRepository` 已支持文件路径覆盖
+   - `DefaultDevAcceptanceSeedService` 会在无 `DATABASE_URL` 时补基础演示数据
+3. 演示前推荐顺序：
+   - snapshot 当前 store
+   - 用新的 `NUNYI_API_JOB_POSTING_STORE_FILE` 启动 API
+   - 查 `/api/v1/health`
+   - 跑 `pnpm --filter @nuanyi/api smoke:job-demo-closeout`
+4. 回退方式：
+   - 重新指向旧 snapshot 文件
+   - 不做覆盖写回，不做删除清理
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-demo-data-reset-runbook-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+### 风险与服务状态
+
+- 风险：本包没有提供自动删除/清空脚本；如果演示同学坚持要物理删除旧文件，必须走人工确认，不能由 agent 自动做。
+- 风险：当前 runbook 依赖 `DefaultDevAcceptanceSeedService` 在无 DB 模式下生效；若后续 seed 口径改动，需同步更新 runbook 和 contract。
+- 风险：这是本地演示便利性方案，不是生产数据恢复或正式环境 reset 方案。
+- 服务状态：本包只改 test/docs，不改 API runtime 行为；合入主仓后无需因本包单独重启 3001。
+- git：分支 `docs/api-demo-data-reset-runbook-20260707`，完成后应 commit、clean、不 push。
 
 ## 本轮交接：job reject edit resubmit demo contract 01（2026-07-07）
 

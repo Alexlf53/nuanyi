@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `test/api-job-reject-resubmit-demo-contract-20260707` |
-| 当前主线 | job reject edit resubmit demo contract |
+| 当前有效提交 | `docs/api-demo-data-reset-runbook-20260707` |
+| 当前主线 | demo data reset runbook |
 
 ## 2. 硬规则
 
@@ -84,6 +84,7 @@
 39. `API-MINIAPP-JOB-DETAIL-FIELDS-CONTRACT-01` 锁住 miniapp 公开职位 list/detail DTO 字段：`/api/v1/miniapp/jobs` 与 `/api/v1/miniapp/jobs/:jobId` 现在明确公开 `headcount`、`benefits`、`workTime`，并保持既有 `title/companyName/salary/city/address/experienceRequirement/educationRequirement/tags/accessibilityTags/description/publishedAt/status=published`。`companyDescription` 当前没有真实后端来源，本包明确以安全 `null` 暴露，而不是前端猜值或后端硬造文案。未改 shared-kernel 枚举命名，原因是这些字段已在 `JobPostingDto` / domain record 中存在，本包只补 miniapp public DTO 投影。合入主仓后需要重启 API 3001，平台/企业/小程序代码无需同步改动即可消费新字段。
 40. `API-JOB-DEMO-CLOSEOUT-SMOKE-RUNBOOK-01` 为“企业新建职位 -> 平台审核通过 -> 企业发布 -> 平台审核任务列表可见 -> 小程序公开 list/detail 可见”补了一个演示优先的 API 自检包。新增 `apps/api/scripts/job-demo-closeout-smoke.ts`、`apps/api/test/job-demo-closeout-smoke-runner-contract.test.ts` 和 `docs/tasks/api/job-demo-closeout-smoke.md`，并在 `package.json` 增加 `smoke:job-demo-closeout`。这个 smoke 默认打本地 `http://127.0.0.1:3001`，复用现有 dev header/session、job HTTP contract、admin audit list 修复和 miniapp public DTO 契约，按顺序执行 health、企业创建/提交、平台审核、企业发布、admin audit list `all/approved`、miniapp list/detail，成功时输出“演示 smoke 自检通过”，并明确“演示 smoke，不代表生产化闭环”。本包不改 API runtime 业务语义、不改 shared-kernel/Prisma schema/migration/前端；主要价值是让组长和用户在正式验收前有一条命令和一份 runbook 可复现检查 API 演示链路。剩余生产化债务仍包括正式 Postgres、真实登录/RBAC/data scope、foundation audit-log writer、OSS/上传链路。
 41. `API-JOB-REJECT-EDIT-RESUBMIT-DEMO-CONTRACT-01` 为职位演示闭环补了“平台驳回 -> 企业编辑 -> 重新提交 -> 平台再通过 -> 小程序公开 list/detail 仍可见”的 HTTP contract。改动只在 `apps/api/test/job-posting-http-contract.test.ts` 和 API handoff/current-snapshot，未改 `apps/api/src` 运行时代码，说明现有 runtime 已支持这条链路。contract 锁住：企业可安全读取 `rejectReason`；驳回后用同一 `jobId` 保存编辑稿并再次提交；再次提交会生成新的 `auditTaskId`；旧任务再审核返回 404；平台 `status=pending_audit` / `status=approved` 只看当前任务；最终 miniapp public list/detail 返回编辑后的公开字段，同时继续不暴露 `rejectReason`。本包仍是演示优先 contract，不代表生产化审核闭环完成。
+42. `API-DEMO-DATA-RESET-RUNBOOK-01` 为本地职位 dev-file 演示链路补了安全 reset/snapshot runbook。新增 `docs/tasks/api/job-demo-data-reset-runbook.md` 和 `apps/api/test/job-demo-data-reset-runbook-contract.test.ts`，明确当前应通过 `NUNYI_API_JOB_POSTING_STORE_FILE` 切换到新的 store 文件来做“reset”，通过 `cp` 保存旧 snapshot，而不是删除 `tmp/api-job-posting-store.json`。contract 锁住三点：职位持久化 seam 继续支持 store 文件覆盖；默认 dev seed 仍能让 fresh store 自动生成基础演示数据；runbook 不得引入 `rm -rf` 或其他破坏性清理命令。本包不改 runtime、不改 shared-kernel/Prisma schema/migration；这是演示便利性方案，不是生产数据恢复方案。
 
 ## 6. 恢复阅读顺序
 
