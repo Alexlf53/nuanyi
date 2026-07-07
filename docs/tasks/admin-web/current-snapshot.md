@@ -11,14 +11,14 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | job audit permission safe consumption guard |
-| 当前任务 | `ADMIN-JOB-AUDIT-PERMISSION-SAFE-CONSUMPTION-GUARD-01` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单仍按既有 runtime 接线运行；本轮不改职位审核 runtime，只补 source/typecheck guard |
-| readiness/guard | 职位审核页面继续只消费 adapter/model 输出的安全字段与安全中文错误；新增 job audit safe consumption guard，锁住页面不直读 raw diagnostics/RBAC/statusCode/permissionCode/policySource/session raw，也不在 TSX 里用 raw 审核/上架状态字符串推断审核成功或上架成功 |
+| 当前主线 | job audit real api smoke guard |
+| 当前任务 | `ADMIN-JOB-AUDIT-REAL-API-SMOKE-GUARD-01` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单仍按既有 runtime 接线运行；本轮不改职位审核 runtime，只补真实 API smoke/script 与 source/typecheck guard |
+| readiness/guard | 职位审核页面继续只消费 adapter/model 输出的安全字段与安全中文错误；本轮新增真实 API smoke，确认 API `3001` 上企业创建/提交审核后的职位任务可被平台审核列表、详情、通过、日志接口消费；同时继续锁住页面与 client 不直读 raw diagnostics/RBAC/statusCode/permissionCode/policySource/session raw，也不在 TSX 里用 raw 审核/上架状态字符串推断审核成功或上架成功 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
 | 后续债务 | 职位审核动作结果还未统一收口成 `actionExecuted/safeMessage/disabledReason/refreshNeeded` view model；正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座 |
 
-当前验证：`pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build` 与 `git diff --check` 已通过。单文件 guard 直跑尝试因当前仓库 ESM 相对导入解析限制触发 `ERR_MODULE_NOT_FOUND`，已按 handoff 如实记录，并以三件套通过作为主证据。本轮只改 guard/docs，无需额外重启或探活 admin-web。
+当前验证：`node apps/admin-web/scripts/verify-job-audit-real-api-smoke.mjs` 已通过，最终一轮生成 smoke 职位 `平台职位审核 Smoke 1783404031500`、`jobId=job-8`、`auditTaskId=job-posting-audit-7`，验证了 pending list/detail -> approved review/detail/list -> logs 的真实 API 链路；并确认日志包含 `企业提交职位审核`、`平台审核通过`。平台服务地址保持 `http://127.0.0.1:3003`，`/audit/job-postings` 已探活 HTTP 200。当前交付口径是“验收前置自检通过 / 待用户验收”，不是“用户验收通过”或“生产闭环完成”。
 
 ## 2. 硬规则
 
@@ -51,6 +51,7 @@
 4. 页面 TSX 禁止用 diagnostics、permissions、roles、dataScope、reviewerScope、auditLogEvidence、availableActions、disabledReason、runtimeEnforced、productionReady、policySource 控制按钮或列表；职位审核页面也不得直接用 raw 审核状态或上架状态字符串推断审核成功/上架成功。
 5. 后续仍需 API/session 提供投递处理、面试列表/详情/动作、真实 RBAC/policy source、data scope、真实日志/配置/风控契约和安全中文错误文案。
 6. `docs/lead/code-thickness-prevention.md` 当前仓库未找到；本轮页面壳瘦身仅按现有 AGENTS、handoff 协议和公共底座规则执行。
+7. 本轮职位审核 smoke 使用的 dev/header session 与 in-memory/API 进程事实只适合作为平台端验收前置证据，不代表生产 session、生产 RBAC、完整 data scope 或 foundation audit-log writer 已完成。
 
 ## 6. 恢复阅读顺序
 

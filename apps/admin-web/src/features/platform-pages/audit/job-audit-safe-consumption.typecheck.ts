@@ -9,6 +9,7 @@ const jobAuditPageSource = readSource('../audit/job-audit-page.tsx');
 const jobAuditTableSource = readSource('../audit/job-audit-table.tsx');
 const jobAuditLogDrawerSource = readSource('../audit/job-audit-log-drawer.tsx');
 const jobAuditApiSource = readSource('../audit/job-audit-api.ts');
+const jobAuditClientSource = readSource('../audit/job-audit-client.ts');
 
 const guardedPageSources = [
   ['job audit page', jobAuditPageSource],
@@ -38,6 +39,12 @@ guardedPageSources.forEach(([label, source]) => {
   assertForbiddenPatterns(label, source, rawPermissionForbiddenPatterns);
 });
 
+guardedPageSources.forEach(([label, source]) => {
+  ['mock', 'fixture', 'fallback'].forEach((forbiddenToken) => {
+    assertNotContains(label, source, forbiddenToken);
+  });
+});
+
 [
   ['job audit page', jobAuditPageSource, 'getReviewErrorMessage(error)'],
   ['job audit page', jobAuditPageSource, 'getListErrorMessage(error)'],
@@ -54,8 +61,25 @@ guardedPageSources.forEach(([label, source]) => {
   ['job audit api', jobAuditApiSource, 'mapJobPostingAuditDetailForDisplay('],
   ['job audit api', jobAuditApiSource, 'mapJobPostingAuditLogForDisplay('],
   ['job audit api', jobAuditApiSource, 'canUseAuditReviewPermission(session)'],
+  ['job audit client', jobAuditClientSource, 'buildReviewRequestInit(result: \'approved\' | \'rejected\', rejectReason?: string)'],
+  ['job audit client', jobAuditClientSource, 'body: JSON.stringify({ result, ...(rejectReason ? { rejectReason } : {}) })'],
+  ['job audit client', jobAuditClientSource, 'requestJson<JobPostingAuditTaskDto>('],
 ].forEach(([label, source, requiredToken]) => {
   assertContains(label, source, requiredToken);
+});
+
+[
+  'reviewerId:',
+  'reviewerId ',
+  'mock',
+  'fixture',
+  'fallback',
+].forEach((forbiddenToken) => {
+  assertNotContains(
+    'job audit client must not hide real review result behind reviewer body override or local fallback',
+    jobAuditClientSource,
+    forbiddenToken,
+  );
 });
 
 [
