@@ -13,9 +13,64 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 job publish visibility smoke ready |
-| 当前任务 | `ENTERPRISE-JOB-PUBLISH-VISIBILITY-SMOKE-READY-01` |
-| 任务状态 | 已完成企业端验收前置自检和 source guard 收口，待老梁合入；当前分支默认不改页面 runtime、API/shared-kernel/平台端/小程序 |
+| 当前主线 | 企业端 job management RBAC action view model |
+| 当前任务 | `ENTERPRISE-JOB-MANAGEMENT-RBAC-ACTION-VIEWMODEL-02` |
+| 任务状态 | 已完成 `/jobs` 操作按钮安全 view model 收口，待老梁合入；当前分支不改 API/shared-kernel/平台端/小程序 |
+
+## 2026-07-07 企业端 job management RBAC action view model
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `refactor/enterprise-job-management-rbac-action-viewmodel-20260707` 已完成 `ENTERPRISE-JOB-MANAGEMENT-RBAC-ACTION-VIEWMODEL-02`。本轮范围限制在 `apps/enterprise-web` jobs action facade/config/source guard/typecheck 与企业端 docs，不改 API/shared-kernel/平台端/小程序，不 push。
+
+公共底座判断：
+
+1. 本轮未新增共享状态、权限码、DTO 或后端契约，只把企业端 `/jobs` 操作按钮的可点性与禁用原因集中到端内安全 action view model。
+2. 职位状态、审核状态、真实权限、data scope/action scope 和 audit-log 仍以 shared-kernel/API 后续稳定契约为准；企业端不复制后端 RBAC 结构，不引 CASL/Casbin。
+3. 本轮不声明 RBAC production ready，不声明小程序用户验收完成，也不把“已上架”写成“小程序可见/公开可见”。
+
+任务 1：盘点 `/jobs` 页面 / adapter / actions / guard：
+
+1. `/jobs` 页面 TSX 没有直接读取 raw role、raw permissionCode、raw statusCode、401/403、diagnostics、dataScope、runtimeEnforced、productionReady 或 raw backend。
+2. `job-management-adapter.ts` 在 API 模式下继续走 `job-actions.ts` / `job-api-client.ts`，真实 API 4xx/5xx/业务错误不会 fallback mock。
+3. `jobs-management-board.config.tsx` 原先按钮区还局部组合 `canRunJobAction(...)` 与 `row.publishStatus !== 'published'`；本轮收敛到安全 action decision。
+
+任务 2：安全 action view model 收口：
+
+1. `enterprise-action-permission-facade.ts` 中 `resolveEnterpriseJobActionPermission(...)` 现在接收 job 的 `availableActions/auditStatus/publishStatus` view model 输入，并统一输出：
+   - `enabled`
+   - `disabledReason`
+   - 预留的 `safeMessage/refreshNeeded/auditEvidenceSummary`
+2. `jobs-management-board.config.tsx` 新增 `resolveJobActionViewModel(...)`，表格按钮只消费 `enabled/disabledReason`，不再在按钮渲染处拼 raw 状态判断。
+3. `jobs-management-board.typecheck.ts` 增加 action view model 断言，覆盖已上架职位禁用编辑、审核通过待上架职位允许发布。
+4. `verify-company-job-publish-final.mjs` 增加 source guard，锁住：
+   - jobs config 必须保留 `resolveJobActionViewModel(...)`；
+   - 表格按钮不得恢复 `const canEdit = canRunJobAction(...) && row.publishStatus !== 'published'` 这类散判断；
+   - facade 必须保留 jobs action safe decision 和安全禁用文案。
+
+任务 3：文案和边界：
+
+1. 发布成功提示仍沿用企业端动作结果，不写“小程序可见/公开可见/用户验收完成”。
+2. 下架确认里的“小程序端将不再展示该职位”保留为唯一跨端可见性提醒，仍不代表小程序真实展示链路由企业端完成。
+3. settings/accounts、settings/roles、真实 RBAC、data scope/action scope、audit-log 均不在本轮生产化完成。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`：通过。
+2. `node ./scripts/verify-disability-rbac-readiness-cr.mjs`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+5. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+6. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 jobs action facade/config 运行时代码和 source guard/docs。
+2. 已复用当前 worktree enterprise-web 服务探活 `http://127.0.0.1:3316/jobs`，PID `46236`，HTTP 200；本轮未改路由、环境变量、代理或构建配置。
+
+风险和下一步：
+
+1. 这是企业端职位管理安全消费边界，不代表 RBAC production ready。
+2. API 真实 permission source、完整 data scope/action scope、audit-log、公开职位 list/detail 和小程序真实展示仍由对应工位继续收口。
+3. 如果后续 API 输出更细 `canXxx/disabledReason/safeMessage/refreshNeeded` 字段，企业端应继续只替换 adapter/facade 输入，不把 raw 权限或状态码下沉到页面。
 
 ## 2026-07-07 企业端 job publish visibility smoke ready
 

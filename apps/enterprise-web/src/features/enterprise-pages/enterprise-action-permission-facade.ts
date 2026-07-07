@@ -20,12 +20,44 @@ interface EnterpriseActionPermissionReadinessInput {
 export function resolveEnterpriseJobActionPermission(input: {
   action: EnterpriseJobAction;
   disabledReason?: string;
-  job: Pick<EnterpriseJobRecord, 'availableActions'>;
+  job: Pick<EnterpriseJobRecord, 'auditStatus' | 'availableActions' | 'publishStatus'>;
 } & EnterpriseActionPermissionReadinessInput): EnterpriseActionPermissionDecision {
+  const enabled = input.job.availableActions.includes(input.action) && !isEnterpriseJobActionHardDisabled(input);
+
   return {
-    disabledReason: input.disabledReason,
-    enabled: input.job.availableActions.includes(input.action),
+    disabledReason: enabled ? undefined : input.disabledReason ?? resolveEnterpriseJobDisabledReason(input),
+    enabled,
   };
+}
+
+function isEnterpriseJobActionHardDisabled(input: {
+  action: EnterpriseJobAction;
+  job: Pick<EnterpriseJobRecord, 'publishStatus'>;
+}): boolean {
+  return input.action === 'edit' && input.job.publishStatus === 'published';
+}
+
+function resolveEnterpriseJobDisabledReason(input: {
+  action: EnterpriseJobAction;
+  job: Pick<EnterpriseJobRecord, 'auditStatus' | 'publishStatus'>;
+}): string | undefined {
+  if (input.action === 'edit' && input.job.publishStatus === 'published') {
+    return '需要先下架，才可编辑';
+  }
+  if (input.action === 'submit_for_review') {
+    return '仅草稿或审核驳回职位可提审';
+  }
+  if (input.action === 'publish') {
+    return '仅审核通过且待上架/已下架职位可上架';
+  }
+  if (input.action === 'unpublish') {
+    return '仅已上架职位可下架';
+  }
+  if (input.action === 'delete') {
+    return '待审核或已上架职位不可删除';
+  }
+
+  return undefined;
 }
 
 export function resolveEnterpriseApplicationActionPermission(

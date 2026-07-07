@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 job publish visibility smoke ready |
-| 待集成提交 | `ENTERPRISE-JOB-PUBLISH-VISIBILITY-SMOKE-READY-01` 已完成企业端验收前置自检与 source guard 收口；当前分支待老梁合入 |
-| 服务门禁补充 | 本轮只改 jobs scripts/source guard 与 docs，不改页面 runtime。用户手动验收地址继续使用主仓 `http://127.0.0.1:3002/jobs`，API base 为 `http://127.0.0.1:3001/api/v1` |
+| 当前主线 | 企业端 job management RBAC action view model |
+| 待集成提交 | `ENTERPRISE-JOB-MANAGEMENT-RBAC-ACTION-VIEWMODEL-02` 已完成 `/jobs` 操作按钮安全 view model 收口；当前分支待老梁合入 |
+| 服务门禁补充 | 本轮改了 jobs action facade/config/source guard/docs；已复用当前 worktree enterprise-web `http://127.0.0.1:3316/jobs`，PID `46236`，HTTP 200。用户手动验收地址继续使用主仓 `http://127.0.0.1:3002/jobs`，API base 为 `http://127.0.0.1:3001/api/v1` |
 
 ## 2. 硬规则
 
@@ -64,7 +64,7 @@
 
 ## 6. 当前风险 / 待办
 
-1. `/jobs`：未来 session/RBAC/data scope/action scope 只能进入 adapter/mapper/facade，页面继续消费 `canRunJobAction(...)`、`getDisabledActionTip(...)`、`resolveEnterpriseJobActionPermission(...)`。
+1. `/jobs`：未来 session/RBAC/data scope/action scope 只能进入 adapter/mapper/facade，页面继续消费 `resolveJobActionViewModel(...)` / `resolveEnterpriseJobActionPermission(...)` 输出的 `enabled/disabledReason/safeMessage/refreshNeeded` 等安全字段。
 2. `/applications`：合适、不合适、邀约只消费 delivery mapper/action row/action helper 的 `disabledReason/safeMessage/actionExecuted`；真实 API result 且 `actionExecuted: true` 后才能 success + refresh。
 3. `/interviews`：再次邀约、取消、待面试、完成、通过、暂未通过只消费 policy/action row/action helper 的 `disabledReason/actionExecuted/safeMessage`；不得直读 reviewer scope、状态码或原始后端错误。
 4. `/settings/accounts`、`/settings/roles`：正常业务“权限/角色/数据范围”展示保留；settings 操作继续走 `resolveEnterpriseSettingsActionPermission` no-op seam，仍是业务骨架/readiness，不代表生产 RBAC 全量完成。
@@ -97,6 +97,9 @@
 31. jobs publish visibility smoke ready：企业端 `/jobs` create/edit/publish adapter 已确认在 API 模式下分别走 `/enterprise/jobs/drafts`、`/enterprise/jobs/:jobId/submit`、`/enterprise/jobs/:jobId/publish`，不在页面本地伪造上架成功，也不把真实 API 4xx/5xx 吞成 mock 列表。
 32. jobs publish visibility smoke ready：企业端默认开发会话仍是 `company-1/account-hr`，jobs adapter 继续从 `session.company.id/session.account.id` 生成 `x-enterprise-session-company-id/x-enterprise-session-account-id` 请求头；当前未发现企业端把职位写到错误 company 的端内问题。
 33. jobs publish visibility smoke ready：等待 API 的事项仍是 dev seed / 持久化与跨端公开链路事实。企业端已证明“请求发出与错误边界正确”，但“小程序是否看得到”仍需 API 数据落库、公开 DTO 和小程序页面联动共同成立，不能由企业端单侧宣称完成。
+34. jobs management RBAC action view model：`/jobs` 创建、编辑、提审、上架、下架、删除的可点性和禁用原因已收敛到 `resolveEnterpriseJobActionPermission` / `resolveJobActionViewModel`，页面配置只消费 `enabled/disabledReason`，不在表格按钮里散落 raw permission、raw statusCode 或额外状态推断。
+35. jobs management RBAC action view model：发布/下架成功仍只表达企业端动作结果；保留“小程序端将不再展示该职位”仅作为下架确认提醒，不把“已上架”写成“小程序可见/公开可见/用户验收完成”。
+36. jobs management RBAC action view model：本轮仍不是生产 RBAC 完成。真实 permission source、完整 data scope/action scope、audit-log 以及小程序最终可见性仍由 API/小程序对应任务验证。
 
 ## 7. 恢复阅读顺序
 

@@ -13,6 +13,7 @@ const files = {
   companyAdapter: 'src/features/enterprise-pages/company/company-onboarding-adapter.ts',
   companyApiAdapter: 'src/features/enterprise-pages/company/company-onboarding-api-adapter.ts',
   navigation: 'src/features/navigation/enterprise-navigation.ts',
+  actionPermissionFacade: 'src/features/enterprise-pages/enterprise-action-permission-facade.ts',
   jobsBoard: 'src/features/enterprise-pages/jobs-management-board.tsx',
   jobsConfig: 'src/features/enterprise-pages/jobs-management-board.config.tsx',
   jobsDialogs: 'src/features/enterprise-pages/jobs-management-board.dialogs.tsx',
@@ -219,6 +220,33 @@ for (const requiredToken of [
 }
 
 for (const requiredToken of [
+  'export function resolveJobActionViewModel',
+  'type EnterpriseActionPermissionDecision',
+  'resolveEnterpriseJobActionPermission({ job, action })',
+  'const editAction = resolveJobActionViewModel(row, \'edit\');',
+  'const submitAction = resolveJobActionViewModel(row, \'submit_for_review\');',
+  'const publishAction = resolveJobActionViewModel(row, \'publish\');',
+  'const unpublishAction = resolveJobActionViewModel(row, \'unpublish\');',
+  'const deleteAction = resolveJobActionViewModel(row, \'delete\');',
+]) {
+  if (!source.jobsConfig.includes(requiredToken)) {
+    violations.push(`jobs-management-board.config.tsx must keep safe job action view model token "${requiredToken}".`);
+  }
+}
+
+for (const forbiddenToken of [
+  "const canEdit = canRunJobAction(row, 'edit') && row.publishStatus !== 'published';",
+  "const canSubmit = canRunJobAction(row, 'submit_for_review');",
+  "const canPublish = canRunJobAction(row, 'publish');",
+  "const canUnpublish = canRunJobAction(row, 'unpublish');",
+  "const canDelete = canRunJobAction(row, 'delete');",
+]) {
+  if (source.jobsConfig.includes(forbiddenToken)) {
+    violations.push(`jobs-management-board.config.tsx must not derive job action button state outside the action view model via "${forbiddenToken}".`);
+  }
+}
+
+for (const requiredToken of [
   "auditStatus: 'platform_pending',",
   "publishStatus: 'not_published',",
   "if (mockJobs[jobIndex].auditStatus !== 'approved') {",
@@ -234,6 +262,17 @@ for (const requiredToken of [
 ]) {
   if (!source.jobsAdapter.includes(requiredToken)) {
     violations.push(`job-management-adapter.ts must keep mock publish visibility boundary "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  "job: Pick<EnterpriseJobRecord, 'auditStatus' | 'availableActions' | 'publishStatus'>",
+  'enabled ? undefined : input.disabledReason ?? resolveEnterpriseJobDisabledReason(input)',
+  "input.action === 'edit' && input.job.publishStatus === 'published'",
+  '仅审核通过且待上架/已下架职位可上架',
+]) {
+  if (!source.actionPermissionFacade?.includes(requiredToken)) {
+    violations.push(`enterprise-action-permission-facade.ts must keep job action safe decision token "${requiredToken}".`);
   }
 }
 
