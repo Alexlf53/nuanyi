@@ -211,8 +211,9 @@ assert.match(applicationInterviewSectionSource, /当前状态不需要你确认�
 assert.match(disabilityCertificationPageSource, /ny-large-text[\s\S]*SafeMaterialPreview[\s\S]*CertificationCapabilityGaps/, 'certification page must keep large-text class and user-facing pending sections');
 assert.match(safeMaterialPreviewSource, /待上传材料|title/, 'safe material preview must keep a user-facing pending material section title');
 assert.match(certificationCapabilityGapsSource, /后续能力[\s\S]*privacyHint/, 'certification capability component must keep user-facing pending capability copy');
-assert.match(jobHomeFiltersSource, /aria-label="新增求职期望"[\s\S]*aria-label="搜索职位"/, 'job filters must keep icon button accessible labels');
-assert.match(jobHomeFiltersSource, /openExpectations[\s\S]*搜索职位功能准备中[\s\S]*城市切换功能准备中[\s\S]*筛选功能准备中/, 'job filters must route expectation management through a page seam and keep remaining pending copy user-facing');
+assert.match(jobHomeFiltersSource, /aria-label="管理求职期望"[\s\S]*aria-label="搜索职位"/, 'job filters must keep accessible labels for expectation management and search entry buttons');
+assert.match(jobHomeFiltersSource, /openExpectations[\s\S]*求职期望[\s\S]*搜索职位功能准备中[\s\S]*城市切换功能准备中[\s\S]*筛选功能准备中/, 'job filters must keep expectation management as a separate entry and retain user-facing pending copy');
+assert.doesNotMatch(jobHomeFiltersSource, /expectation-scroll|getExpectationAriaLabel|v-for="\(item, index\) in expectations"/, 'job filters must not render job list display tabs from job expectation state');
 assert.match(jobListSectionSource, /RuntimeState/, 'job list section must render runtime state component');
 assert.match(applicationCheckSource, /正在读取投递前置结果[\s\S]*完整度和缺失项以平台同步结果为准/, 'application check page must keep user-facing precheck copy');
 assert.match(applicationCheckSource, /资料准备[\s\S]*data\.items[\s\S]*application-check__item-action/, 'application check page must keep the preparation section and action affordance');

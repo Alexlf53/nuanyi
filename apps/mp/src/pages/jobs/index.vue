@@ -56,7 +56,6 @@ function handleRuntimeAction() {
   <view class="ny-page jobs-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <JobHomeFilters
       :current-city="homeData.currentCity"
-      :expectations="homeData.expectations"
       :selected-filter-count="homeData.selectedFilterCount"
       :selected-quick-filter="homeData.selectedQuickFilter"
       @open-expectations="openJobExpectations"

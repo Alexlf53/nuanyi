@@ -1,14 +1,9 @@
-import {
-  expectations,
-  jobHomeRuntimeCopy,
-} from './mp-fixture';
+import { jobHomeRuntimeCopy } from './mp-fixture';
 import { isJobApiEnabled } from './mp-config';
 import { fetchMiniappJobDetail, fetchMiniappJobs, type MiniappJobListQuery } from './miniapp-job-api';
 import type { JobSummary, ListScene, RuntimeStateCopy } from '@/types/models';
 
 export interface JobHomeViewModel {
-  expectations: typeof expectations;
-  activeExpectation: (typeof expectations)[number];
   jobListScene: ListScene<JobSummary>;
   selectedQuickFilter: string;
   currentCity: string;
@@ -30,12 +25,28 @@ const jobDetailUnavailableRuntimeCopy: RuntimeStateCopy = {
   actionText: '返回职位首页'
 };
 
+function parsePublishedTimestamp(value: string) {
+  const timestamp = Date.parse(value);
+  return Number.isNaN(timestamp) ? 0 : timestamp;
+}
+
+function sortRankedJobs(jobItems: JobSummary[]) {
+  return [...jobItems].sort((left, right) => {
+    const publishedAtDiff = parsePublishedTimestamp(right.publishedAt) - parsePublishedTimestamp(left.publishedAt);
+    if (publishedAtDiff !== 0) {
+      return publishedAtDiff;
+    }
+
+    return right.companyId.localeCompare(left.companyId);
+  });
+}
+
 function createJobHomeData(jobItems: JobSummary[]): JobHomeViewModel {
+  const sortedJobItems = sortRankedJobs(jobItems);
+
   return {
-    expectations,
-    activeExpectation: expectations.find((item) => item.isCurrent) ?? expectations[0],
     jobListScene: {
-      items: jobItems,
+      items: sortedJobItems,
       runtimeCopy: jobHomeRuntimeCopy
     },
     selectedQuickFilter: '全部',
