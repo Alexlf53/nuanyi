@@ -10,12 +10,12 @@
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
 - 当前主仓：`main` 已合入小程序职位可见性修复与 status adapter boundary slim 两个切片。
-- 当前分支：`fix/mp-job-detail-error-runtime-state-20260707`。
+- 当前分支：`test/mp-job-real-api-preview-smoke-20260707`。
 - 最近任务 1：`MP-ENTERPRISE-PUBLISHED-JOBS-VISIBILITY-01`，修复小程序职位页 API 加载失败被静默显示成空列表的问题，并补企业端上架职位小程序可见回归守卫。
 - 最近任务 2：`MP-STATUS-ADAPTER-BOUNDARY-SLIM-01`，为小程序状态展示/adapter 边界做第一刀小切片，收回 `我的` 页认证 badge tone 的页面硬编码。
 - 最近任务 3：`MP-JOB-APPLY-ENTRY-READINESS-GUARD-02`，补职位详情到投递入口的 source guard，锁住 readiness 缺失、API failure 或 fallback/mock 文案不得误导成投递成功或可投递完成态。
 - 最近任务 4：`MP-PUBLISHED-JOB-LIST-SOURCE-GUARD-01`，补职位列表/详情 source guard，锁住本地 mock、fallback、API failure 或 publicationState 本地判断不得误导成企业端已上架真实职位。
-- 当前状态：前四个切片均已完成并通过验证；当前正在收口 `MP-JOB-DETAIL-ERROR-RUNTIME-STATE-01`，把职位详情页从“catch 后静默成 `undefined`”收紧为 adapter 提供的 `api / unavailable / error` 三态安全 seam。职位可见性修复已让职位列表失败时进入错误态并支持重试，不再伪装成“暂无匹配职位”；status adapter 切片让 profile badge tone 统一由 `ProfileOverview` view model 提供；职位投递入口和已上架职位两刀都只收紧 verify/docs 边界，不改 runtime 页面和 adapter 行为。
+- 当前状态：前五个切片均已完成并通过验证；当前进入 `MP-JOB-REAL-API-PREVIEW-SMOKE-01`，补小程序本机预览条件下的真实 API 验收前置自检与用户验收包。职位可见性修复已让职位列表失败时进入错误态并支持重试，不再伪装成“暂无匹配职位”；status adapter 切片让 profile badge tone 统一由 `ProfileOverview` view model 提供；职位投递入口和已上架职位两刀都只收紧 verify/docs 边界，不改 runtime 页面和 adapter 行为；本轮不声明用户验收完成，只交本机预览 smoke、自检结果和待用户验收步骤。
 - 预览目录：`apps/mp/dist/build/mp-weixin`。
 
 ## 小程序微信开发者工具预览配置修复
@@ -74,6 +74,103 @@ node apps/mp/scripts/verify-miniapp-weixin-preview-config.mjs
 3. mock 数据集中在小程序 adapter，不散落页面。
 4. 行业、学历、经验、残疾类别、职位状态、投递状态等公共字典不得页面硬编码。
 5. 表单和状态必须有文字说明，不能只靠颜色表达。
+
+## 小程序真实 API 预览 smoke / 用户验收包
+
+更新日期：2026-07-07
+
+### 1. 本轮目标
+
+在当前分支 `test/mp-job-real-api-preview-smoke-20260707` 完成 `MP-JOB-REAL-API-PREVIEW-SMOKE-01`：
+
+1. 盘点 `verify-miniapp-job-api-source.ts`、`verify-miniapp-request-boundary.ts`、`miniapp-job-api.ts`、`mp-config.ts` 的真实 API 预览边界。
+2. 补一条本机 `VITE_MP_JOB_DATA_SOURCE=api`、`VITE_MP_API_BASE_URL=http://127.0.0.1:3001` 条件下的真实 API 验收前置自检脚本。
+3. 交付“待用户验收”步骤：微信开发者工具里的列表/详情/错误态/重试态手动路径、应见现象、以及本机预览与真机 LAN API base 的边界说明。
+
+### 2. 实际改动
+
+1. `apps/mp/scripts/verify-miniapp-job-real-api-preview-smoke.ts`
+   - 新增本机真实 API 预览 smoke：先检查 `http://127.0.0.1:3001/api/v1/health` 返回 HTTP 200 且 `ok=true`。
+   - 通过 enterprise/admin/public HTTP 路径真实创建、提审、审核通过并发布一个唯一职位，再用小程序公开 `/api/v1/miniapp/jobs` 与 `/api/v1/miniapp/jobs/:id` 读取。
+   - 读取结果继续通过 `mapMiniappJobListResponse()`、`mapMiniappJobDetailResponse()` 校验，确认小程序 list/detail seam 能消费真实已发布职位。
+   - 输出测试职位标题、职位 ID、API base 和“`127.0.0.1:3001` 仅适用于本机预览，真机需 LAN API base”提示。
+   - 缺失详情继续要求保持 HTTP 404，不把失败态伪装成 mock/fallback 或成功职位。
+2. 现有 `verify-miniapp-job-api-source.ts` / `verify-miniapp-request-boundary.ts`
+   - 本轮仅复用现有 source guard，不新增 runtime 页面逻辑。
+3. 文档
+   - 本轮 handoff/current-snapshot 改成交付“验收前置自检通过 / 待用户验收”，不写“用户验收完成/验收通过/生产闭环完成”。
+
+### 3. 行为边界
+
+1. 本轮只改小程序 scripts/docs，不改 API、shared-kernel、企业端、平台端。
+2. 不新增 DTO、状态、权限码，不接真实微信/OSS，不伪造投递成功。
+3. 真实 API smoke 只覆盖本机预览契约：`127.0.0.1:3001` 适合本机开发者工具预览，不是手机真机方案；真机仍需把 `VITE_MP_API_BASE_URL` 指向可访问的 LAN 地址。
+
+### 4. 待用户验收
+
+验收前置自检通过后，用户在微信开发者工具中可按下面步骤手动确认：
+
+1. 导入目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+2. 预览环境：
+   - `VITE_MP_JOB_DATA_SOURCE=api`
+   - `VITE_MP_API_BASE_URL=http://127.0.0.1:3001`
+   - 说明：`127.0.0.1:3001` 只适合本机开发者工具预览；真机需要改成局域网可访问的 API base。
+3. 打开路径：
+   - 底部 tab 进入“职位”页。
+   - 在职位列表中查找本轮 smoke 生成的测试职位标题。
+   - 点击职位卡进入 `/pages/jobs/detail?id=<jobId>`。
+4. 预期现象：
+   - 列表页可看到真实 API 返回的职位卡，不显示 mock/fallback/模拟成功文案。
+   - 卡片点击后进入详情页，标题、薪资、公司、地址等信息与列表一致。
+   - 详情页不暴露 `statusCode/raw backend/token/session` 等工程字段。
+5. 错误态/重试态预期：
+   - 若列表接口失败，职位页进入“职位列表暂时加载失败 / 请检查网络或稍后重试 / 重试”这一类错误态，而不是普通空列表。
+   - 若详情接口失败，详情页进入“职位详情加载失败 / 重试”。
+   - 若职位 ID 不存在或职位不可见，详情页进入“职位信息暂不可用 / 该职位可能未发布、已下线，或当前网络暂时不可用 / 返回职位首页”。
+
+本轮自检生成的测试职位标题、职位 ID、预览目录时间与验证结果在本节验证完成后回填。
+
+- 测试职位标题：`小程序预览联调职位 1783403690949`
+- 测试职位 ID：`job-6`
+- 本机预览 API base：`http://127.0.0.1:3001`
+- 说明：上面这组数据来自本轮 `verify-miniapp-job-real-api-preview-smoke.ts` 的真实 API 验收前置自检；它证明本机预览条件下 list/detail seam 能消费 API 3001 的已发布职位，但不等于“用户验收完成”。
+
+### 5. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-real-api-preview-smoke.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do
+  if [ "$(basename "$script")" = "verify-miniapp-application-record-source.ts" ]; then
+    node "$script"
+  else
+    node --experimental-strip-types "$script"
+  fi
+done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. `verify-miniapp-job-real-api-preview-smoke.ts`：通过；本机 API 3001 health 200，真实创建/提审/审核通过/发布后，小程序公开 list/detail seam 成功消费测试职位 `小程序预览联调职位 1783403690949`（`job-6`）。
+2. 全量 `verify-miniapp-*`：通过；其中包含新的真实 API 预览 smoke，自检结果仍保持本机预览口径。
+3. `pnpm --filter @nuanyi/mp typecheck`：通过。
+4. `pnpm --filter @nuanyi/mp lint`：通过。
+5. `pnpm --filter @nuanyi/mp build`：通过；先执行 `build:preflight`，显式构建 `@nuanyi/shared-kernel`，Sass legacy JS API warning 仍是既有非阻断。
+6. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；先执行 `build:preflight`，Sass legacy JS API warning 仍是既有非阻断。
+7. `git diff --check`：通过。
+8. 预览目录 `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`，生成时间 `2026-07-07 13:55:18 CST`。
+
+### 6. 风险与下一步
+
+1. 本轮是真实 API 的本机预览 smoke，不是真机验收；`http://127.0.0.1:3001` 只适用于当前机器上的微信开发者工具，真机或他人机器必须换成局域网可达的 `VITE_MP_API_BASE_URL`。
+2. 全量 verify 也会再次运行这条真实 API smoke，所以测试职位标题/ID 每次都会刷新；交付给用户验收时，应以 handoff 中最后一次 fresh 验证记录的职位标题/ID 为准。
+3. 当前仍不改小程序 runtime 页面逻辑、不引入 mock/fallback 兜底成功态；若用户手动预览时仍看不到职位，优先排查开发者工具环境变量、导入目录是否是本轮 `dist/build/mp-weixin`、以及本机 API 3001 是否仍然 health 200。
 
 ## 小程序职位详情错误运行态收口
 
