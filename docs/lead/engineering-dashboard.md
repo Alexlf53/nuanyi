@@ -999,3 +999,30 @@ API 合后验证：
 
 1. 本批只收口企业端职位演示 UX/guard，不代表跨端职位闭环、用户手动验收、生产 RBAC 或小程序最终可见性完成。
 2. 前两个包改了企业端运行时代码，主仓企业端 3002 后续给用户演示前应重启并探活；route readiness guard 包本身不要求单独重启。
+
+2026-07-07 小程序职位收尾六包冲突接管合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小邓 | `MP-JOB-HOME-SEARCH-READINESS-POLISH-01` | 已合入 `b2670547`：职位首页搜索栏保留在 quick filter 下方，展示 `稍后开放` readiness，点击只提示 `搜索职位功能稍后开放`，不做假搜索。 |
+| 小邓 | `MP-JOB-FILTER-READINESS-POLISH-01` | 已合入 `0a4cdbd7`：城市、筛选、附近/最新 quick filter 点击后提示稍后开放且当前职位列表不会改变，不让用户误以为过滤已生效。 |
+| 小邓 | `MP-JOB-DETAIL-FIELD-SAFE-COPY-01` | 已合入 `74e13591`：职位详情缺失招聘人数、详细地址、距离、企业说明等字段时走 mapper/view model 安全占位，不显示 raw null/undefined，不编造数据。 |
+| 小邓 | `MP-JOB-LIST-REFRESH-FEEDBACK-SMOKE-02` | 已合入 `0da1dd1d`：source guard 锁住下拉刷新成功 `职位已更新`、刷新失败不清空旧列表、回 tab 静默刷新不展示成功槽。 |
+| 小邓 | `MP-JOB-CARD-DENSE-SPACING-POLISH-01` | 已合入 `599aed4f`：职位首页搜索栏到首张卡片的静止间距收紧，普通模式 `8rpx`、大字模式 `12rpx`，保留刷新反馈槽和分页/loadMore retry。 |
+| 小邓 | `MP-MY-JOB-EXPECTATION-ENTRY-GUARD-01` | 已合入 `a5dfdabf`：guard 锁住求职期望入口只保留在“我的”页常用功能和统一 navigation facade，职位 tab / `JobHomeFilters` 不回归求职期望入口。 |
+
+本批冲突处理与验证：
+
+1. merge 阻塞由本组长会话接管处理；实际冲突主要集中在 `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`，以及少量 source guard 断言顺序冲突。运行时代码冲突均可判定保留两侧语义。
+2. 冲突处理规则：每条最新任务置顶，前序搜索/筛选/详情/刷新/间距/我的页入口历史压缩保留；source guard 中搜索 readiness、筛选 readiness、详情安全字段、刷新反馈槽、卡片间距和“我的”页求职期望入口 guard 均保留。
+3. 主仓定向 verify 通过：`verify-miniapp-job-api-source.ts`、`verify-miniapp-request-boundary.ts`、`verify-miniapp-job-api-mapper.ts`、`verify-miniapp-accessibility-empty-state-source.ts`、`verify-miniapp-coverage-source.ts`。
+4. 主仓全量 `apps/mp/scripts/verify-miniapp-*` 中 source guards 均通过；首次 preview smoke 因 3001 未启动报 `ECONNREFUSED 127.0.0.1:3001`，组长随后从主仓启动 API 3001，`/api/v1/health` 返回 200 后重跑 `verify-miniapp-job-real-api-preview-smoke.ts` 通过，样本 `title="小程序预览联调职位 1783423107920"`、`jobId="job-27"`。
+5. 主仓 `pnpm --filter @nuanyi/mp typecheck`、`lint`、`build`、`build:mp-weixin` 均通过；Sass legacy JS API warning 仍是既有非阻断。
+6. 主仓 `git diff --check` 通过；小程序预览目录 `/Users/hada6/Desktop/工作/暖益/MVP/apps/mp/dist/build/mp-weixin` 当前时间 `2026-07-07 19:19:11 CST`。
+7. 为补 preview smoke，API 3001 已从主仓 `apps/api` 启动，进程日志显示 Nest application successfully started；未重启企业端/平台端/小程序 dev 服务。
+
+本批风险口径：
+
+1. 本批只收口小程序职位演示 UX/guard，不代表生产搜索/筛选 API、生产 RBAC 或真机 LAN API 配置完成。
+2. 真机预览仍不能使用 `127.0.0.1:3001`，需要 LAN `VITE_MP_API_BASE_URL`。
+3. 搜索/筛选仍是 readiness，不改变职位列表 query；后续接真实搜索/筛选必须进入 adapter/query seam。
