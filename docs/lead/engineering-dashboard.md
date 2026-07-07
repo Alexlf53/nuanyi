@@ -192,6 +192,43 @@
 1. 本包只是演示 smoke/runbook，不代表生产化闭环完成。
 2. 若后续底层职位闭环、audit task list 或 miniapp public DTO 被改坏，smoke 会报错，但不会自动修复底层问题。
 
+2026-07-07 企业端职位演示 checklist guard 受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小蒋 | `ENTERPRISE-JOB-DEMO-CLOSEOUT-CHECKLIST-01` | 已合入 `5b88d01`：扩展 `verify-company-job-publish-final.mjs`，锁住 `/jobs`、`/jobs/new`、`/jobs/[jobId]/edit`、详情 Drawer 的演示路径入口/反馈/安全文案，禁止“小程序一定可见/用户已验收/生产闭环完成”等跨端承诺；只改 guard/docs。 |
+
+本批合后验证：
+
+1. 候选分支 `git diff --check main...HEAD` 通过；diff 只覆盖企业端 guard 与 `docs/tasks/enterprise-web/*`。
+2. 主仓 `node ./apps/enterprise-web/scripts/verify-company-job-publish-final.mjs`、`pnpm --filter @nuanyi/enterprise-web typecheck`、`lint`、`build` 均通过。
+3. 主仓 `git diff --check` 通过。
+4. 本包只改 guard/docs，不要求重启 3002。
+
+本批风险口径：
+
+1. 本包只锁企业端演示路径的 source guard/checklist，不证明 API 持久化、小程序公开展示或用户最终验收结果。
+2. 若后续同时合入企业端 runtime 包，再由组长按主仓实际 diff 判断是否需要重启 3002。
+
+2026-07-07 小程序职位列表 loadMore 失败重试 UX 受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小邓 | `MP-JOB-LIST-LOADMORE-RETRY-UX-01` | 已合入 `6c4eceb`：职位列表 `loadMore` 失败时保留已加载职位，显示 `更多职位加载失败，请稍后重试` 与 `重试加载更多`；重试继续复用原 `loadMoreJobs()` seam 请求同一下一页，并保留 `jobListRequestVersion` 竞态保护。 |
+
+本批合后验证：
+
+1. 候选分支 `git diff --check main...HEAD` 通过；diff 范围只覆盖小程序职位列表 loadMore UI、定向 verify 脚本与 `docs/tasks/mp/*`。
+2. 主仓定向 verify：`node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts`、`node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts` 均通过。
+3. 主仓全量 `apps/mp/scripts/verify-miniapp-*` 通过；preview smoke 样本返回 `title="小程序预览联调职位 1783417524045"`、`jobId="job-18"`、`listCount=1`、`detailId="job-18"`。
+4. 主仓 `pnpm --filter @nuanyi/mp typecheck`、`lint`、`build`、`build:mp-weixin` 均通过；Sass legacy JS API warning 仍是既有非阻断。
+5. 主仓 `git diff --check` 通过；主仓预览目录 `/Users/hada6/Desktop/工作/暖益/MVP/apps/mp/dist/build/mp-weixin` 当前时间 `2026-07-07 17:45:45 CST`。
+
+本批风险口径：
+
+1. 本包只补小程序职位列表加载更多失败反馈，不改变 API/shared-kernel/企业端/平台端契约。
+2. 真机预览若继续使用 `127.0.0.1:3001` 仍不可达；需要 LAN `VITE_MP_API_BASE_URL` 才能连到本机 API。
+
 2026-07-07 API 小程序职位详情字段契约受控合入：
 
 | 负责人 | 已合入任务 | 验收点 |
