@@ -174,6 +174,18 @@ if (!mapperFileContent.includes("findMockInterviewDetail(interviewId)")) {
   violations.push('src/features/enterprise-pages/interviews/interview-mapper.ts: mock detail fallback must stay inside mapper for API field gaps.');
 }
 
+const mockFixtureCount = (mockFileContent.match(/interviewId:\s*'interview-/g) ?? []).length;
+if (mockFixtureCount < 2 || mockFixtureCount > 3) {
+  violations.push('src/features/enterprise-pages/interviews/interview-mock.ts: mock shell must stay within 2-3 representative fixtures.');
+}
+
+if (
+  !mockFileContent.includes('Exit path: once enterprise interview list/detail API stabilizes owner/round/location/latest-note')
+  || !mockFileContent.includes('interview-mapper.ts only.')
+) {
+  violations.push('src/features/enterprise-pages/interviews/interview-mock.ts: mock file must record the runtime exit path back to real API plus mapper-only fallback.');
+}
+
 if (violations.length > 0) {
   console.error('Enterprise interview status alignment violations found:');
   for (const violation of violations) {

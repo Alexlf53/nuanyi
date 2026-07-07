@@ -21,8 +21,6 @@ import {
   getInterviewReadSource,
   listInterviewRecordsFromApi,
 } from './interview-api-client';
-import {
-} from './interview-actions';
 
 export type {
   EnterpriseInterviewSessionContext,

@@ -1,6 +1,6 @@
 # 企业端当前上下文快照
 
-更新日期：2026-07-06
+更新日期：2026-07-07
 
 用途：小蒋/企业端会话恢复时优先读本文件。完整 `task-handoff.md` 只用于追溯历史任务流水。
 
@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端面试运营字段 seam pack |
-| 待集成提交 | `ENTERPRISE-INTERVIEW-OPERATIONS-SEAM-PACK-02` 当前分支提交待老梁合入 |
-| 服务门禁补充 | 本轮改企业端 `/interviews` 列表 view model/列配置和 source guard/docs；需按 handoff 协议探活 `/interviews` |
+| 当前主线 | 企业端 interview mock shell slim pack |
+| 待集成提交 | `ENTERPRISE-INTERVIEW-MOCK-SHELL-SLIM-01` 当前分支提交待老梁合入 |
+| 服务门禁补充 | 本轮改 `/interviews` mock/policy/action/adapter 与企业端 docs；需按 handoff 协议记录 `/interviews` 探活 |
 
 ## 2. 硬规则
 
@@ -82,6 +82,10 @@
 16. 真相口径：企业端面试模块当前是页面/adapter/action helper/read-write seam 和 guard，不代表投递/面试完整生产闭环，也不代表生产 RBAC 全量完成。
 17. 面试运营字段：`/interviews` 列表展示候选人、岗位、面试时间、方式、地点/链接摘要、状态、最近动作；字段由 adapter/mapper/dev fixture 层归一化，不在页面散落 mock 或直连 API。
 18. 服务判断：本轮触碰 `/interviews` 运行时列配置和 view model，完成前需记录当前 worktree `/interviews` HTTP 探活；若启动受限，需在 handoff 写清失败原因。
+19. interview mock shell slim：`interview-mock.ts` 只保留 3 条代表性 fixtures，覆盖待确认、已完成、暂未通过三类展示壳；不再把 mock 扩成半套面试系统。
+20. interview mock shell slim：`interviewRecentTimelineItems` 改为从保留的 mock 详情派生最近 3 条动态，真实 API 稳定 owner/round/location/latest-note 后，mock 退出点只保留到 `interview-mapper.ts` 的字段缺口 fallback。
+21. interview mock shell slim：`interview-policy.ts` 收敛重复 action descriptor 样板；`interview-actions.ts` 收敛重复空 body 返回与无效结果分支；`interview-management-adapter.ts` 去掉空导入，继续保留页面只走 adapter/action helper 的边界。
+22. 服务判断：本轮改了 `/interviews` 运行时代码；当前 worktree enterprise-web 仍在 `http://127.0.0.1:3316` 提供服务，`/interviews` HTTP 200，可继续验收。
 
 ## 7. 恢复阅读顺序
 
