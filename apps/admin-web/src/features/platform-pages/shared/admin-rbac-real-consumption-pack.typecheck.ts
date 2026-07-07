@@ -41,9 +41,9 @@ const supportSourceFiles = {
   actionResultConsumptionGuard: 'src/features/platform-pages/shared/admin-rbac-action-result-consumption-guard-pack.typecheck.ts',
   productionDeltaGuard: 'src/features/platform-pages/shared/admin-rbac-production-readiness-delta-pack.typecheck.ts',
   runtimeSmokeGuard: 'src/features/platform-pages/shared/admin-rbac-runtime-action-smoke-pack.typecheck.ts',
-  moduleStatusMatrixGuard: 'src/features/platform-pages/shared/admin-mvp-module-status-matrix.typecheck.ts',
+  moduleStatusMatrixGuard: 'scripts/source-guards/admin-mvp-module-status-matrix.typecheck.ts',
   leadSmokeAuditGuard: 'src/features/platform-pages/leads/lead-uow-smoke-audit-gap.typecheck.ts',
-  leadsRiskSettingsGuard: 'src/features/platform-pages/shared/admin-leads-risk-settings.typecheck.ts',
+  leadsRiskSettingsGuard: 'scripts/source-guards/admin-leads-risk-settings.typecheck.ts',
 } as const;
 
 const pageSources = Object.fromEntries(

@@ -34,7 +34,7 @@ const supportSourceFiles = {
   seam: 'src/features/platform-pages/shared/admin-rbac-viewmodel-seams.ts',
   actionConsumptionGuard: 'src/features/platform-pages/shared/admin-rbac-action-result-consumption-guard-pack.typecheck.ts',
   runtimeSmokeGuard: 'src/features/platform-pages/shared/admin-rbac-runtime-action-smoke-pack.typecheck.ts',
-  productionReadinessGuard: 'src/features/platform-pages/shared/admin-rbac-production-readiness-pack.typecheck.ts',
+  productionReadinessGuard: 'scripts/source-guards/admin-rbac-production-readiness-pack.typecheck.ts',
   companyHook: 'src/features/platform-pages/audit/use-company-onboarding-audit.ts',
   companyApi: 'src/features/platform-pages/audit/company-onboarding-api.ts',
   companyPolicy: 'src/features/platform-pages/audit/audit.model.tsx',
@@ -45,8 +45,8 @@ const supportSourceFiles = {
   leadActionApi: 'src/features/platform-pages/leads/lead-pool-action-api.ts',
   leadPolicy: 'src/features/platform-pages/leads/lead-pool-policy.ts',
   leadSmokeAuditGuard: 'src/features/platform-pages/leads/lead-uow-smoke-audit-gap.typecheck.ts',
-  moduleStatusMatrixGuard: 'src/features/platform-pages/shared/admin-mvp-module-status-matrix.typecheck.ts',
-  leadsRiskSettingsGuard: 'src/features/platform-pages/shared/admin-leads-risk-settings.typecheck.ts',
+  moduleStatusMatrixGuard: 'scripts/source-guards/admin-mvp-module-status-matrix.typecheck.ts',
+  leadsRiskSettingsGuard: 'scripts/source-guards/admin-leads-risk-settings.typecheck.ts',
 } as const;
 
 const pageSources = Object.fromEntries(

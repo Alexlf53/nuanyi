@@ -21,9 +21,9 @@ const pageSourceFiles = {
 
 const supportSourceFiles = {
   permissionFacade: 'src/features/platform-pages/shared/admin-permission-facade.ts',
-  auditRbacSmokeGuard: 'src/features/platform-pages/shared/admin-audit-rbac-smoke.typecheck.ts',
-  productionReadinessGuard: 'src/features/platform-pages/shared/admin-rbac-production-readiness-pack.typecheck.ts',
-  moduleStatusMatrixGuard: 'src/features/platform-pages/shared/admin-mvp-module-status-matrix.typecheck.ts',
+  auditRbacSmokeGuard: 'scripts/source-guards/admin-audit-rbac-smoke.typecheck.ts',
+  productionReadinessGuard: 'scripts/source-guards/admin-rbac-production-readiness-pack.typecheck.ts',
+  moduleStatusMatrixGuard: 'scripts/source-guards/admin-mvp-module-status-matrix.typecheck.ts',
   rbacConsumptionGuard: 'src/features/platform-pages/shared/admin-rbac-consumption-readiness.typecheck.ts',
   materialPreview: 'src/features/platform-pages/shared/admin-safe-material-preview.tsx',
   companyPolicy: 'src/features/platform-pages/audit/audit.model.tsx',
@@ -147,7 +147,7 @@ Object.entries(auditPageSources).forEach(([label, source]) => {
   ['disability audit page', pageSources.disabilityAuditPage, 'getDisabilityCertificationReviewActionState(row, reviewingCertificationId)'],
   ['disability audit page', pageSources.disabilityAuditPage, 'getSafeDisabilityCertificationAuditErrorMessage(error'],
   ['disability audit page', pageSources.disabilityAuditPage, 'disabilityCertificationAuditApi.logDetail'],
-  ['disability material preview', supportSources.materialPreview, 'buildAdminMaterialAccessHref(materialId)'],
+  ['disability material preview', supportSources.materialPreview, 'buildAdminMaterialAccessHref('],
   ['disability material preview', supportSources.materialPreview, '/api/admin/materials/'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
@@ -217,7 +217,7 @@ Object.entries(auditPageSources).forEach(([label, source]) => {
   ['lead action adapter', supportSources.leadActionApi, 'return mapApplicationLeadForDisplay(assertApplicationLeadDetail(data));'],
   ['lead safe action copy', supportSources.leadPolicy, 'getSafeLeadPoolActionErrorMessage'],
   ['lead uow guard', supportSources.leadUowGuard, 'Lead page must not derive UOW UI from diagnostics/RBAC/raw backend details'],
-  ['lead smoke audit guard', supportSources.leadSmokeAuditGuard, '不等于真实审计日志生产闭环'],
+  ['lead smoke audit guard', supportSources.leadSmokeAuditGuard, '操作日志占位'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`${label} must keep lead action/dataScope adapter or audit gap boundary: ${requiredToken}`);

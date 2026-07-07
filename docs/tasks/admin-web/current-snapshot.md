@@ -11,14 +11,14 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | disability audit session header regression fix |
-| 当前任务 | `FIX-ADMIN-DISABILITY-AUDIT-SESSION-HEADER-REGRESSION-20260707` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单仍按既有 runtime 接线运行；本轮在当前运行分支最小修复残疾证审核 read client，list/detail/logs/statusHistory 通过 shared `requestAdminJson` 自动带 `x-admin-session-account-id` |
-| readiness/guard | 残疾证审核页面继续只消费 adapter/model 输出的安全字段与安全中文错误；本轮补 `includeAdminSessionHeader: true` 与 admin API client source guard，锁住 disability audit read client 不能再丢 admin session header；这只是会话头回归修复，不代表 RBAC production ready |
+| 当前主线 | admin dev watcher high cpu slim |
+| 当前任务 | `ADMIN-DEV-WATCHER-HIGH-CPU-SLIM-01` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮不改页面、adapter、路由或 UI，只迁移非 runtime source guard |
+| readiness/guard | 平台端新增 `verify:source-guards` runner，并把 8 个 shared/source guard 从 `apps/admin-web/src` 迁到 `apps/admin-web/scripts/source-guards`；`src/**/*.typecheck.ts` 数量从 `41` 降到 `33`，用于降低 Next/Turbopack 对 `src` 的 watcher 压力，不代表生产性能问题已修复 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
-| 后续债务 | 职位审核动作结果还未统一收口成 `actionExecuted/safeMessage/disabledReason/refreshNeeded` view model；正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座 |
+| 后续债务 | 职位审核动作结果还未统一收口成 `actionExecuted/safeMessage/disabledReason/refreshNeeded` view model；正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座；`src` 下仍有 33 个 typecheck/source guard，后续如继续瘦身需再分包推进 |
 
-当前验证：`node apps/admin-web/scripts/verify-disability-certification-audit-read-smoke.mjs` 已通过，带 `x-admin-session-account-id: platform-auditor-demo` 返回 `200` 且命中 `disability-certification-audit-1`，不带 header 返回 `401 AUTH_ADMIN_SESSION_REQUIRED`；`pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build` 与 `git diff --check` 已通过。已重启当前 worktree admin-web 到 `http://127.0.0.1:3003`，PID `31167`，`/audit/disability-certifications` HTTP 200；带 header 的直接 API smoke 不再返回 `AUTH_ADMIN_SESSION_REQUIRED`。当前交付口径是“会话头回归修复 / 待老梁 CR/合入”，不是“RBAC production ready”或“残疾证审核生产闭环完成”。
+当前验证：`pnpm --filter @nuanyi/admin-web verify:source-guards` 已通过，显式跑通 8 个迁移后的 guard；`pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build` 与 `git diff --check` 已通过。因本轮只改 source guard/runner/docs，无需重启平台端服务；若主仓继续观察 3003 空闲 CPU，仍建议优先使用 `pnpm exec next dev --webpack --hostname 127.0.0.1 --port 3003`。当前交付口径是“dev watcher 压力降低 / 待老梁 CR/合入”，不是“性能问题彻底解决”。
 
 ## 2. 硬规则
 
@@ -26,7 +26,7 @@
 2. 页面只调用 adapter，不在 TSX 里直接 `fetch` API。
 3. 涉及状态、DTO、权限、日志、流程、字段字典，先走公共底座。
 4. 完成前必须更新 `docs/tasks/admin-web/task-handoff.md`。
-5. 改运行时代码、路由、样式、adapter、构建配置或代理配置后，完成前必须重启或明确确认 admin-web 服务已重启到当前 worktree，并记录地址、HTTP 200、依赖 API 状态。只写 `curl 200` 不等于已重启。
+5. 改运行时代码、路由、样式、adapter、构建配置或代理配置后，完成前必须重启或明确确认 admin-web 服务已重启到当前 worktree，并记录地址、HTTP 200、依赖 API 状态。只写 `curl 200` 不等于已重启。纯 source guard/runner/docs 变更可不重启，但要在 handoff 写清原因。
 
 ## 3. 当前业务口径
 
@@ -51,7 +51,7 @@
 4. 页面 TSX 禁止用 diagnostics、permissions、roles、dataScope、reviewerScope、auditLogEvidence、availableActions、disabledReason、runtimeEnforced、productionReady、policySource 控制按钮或列表；职位审核页面也不得直接用 raw 审核状态或上架状态字符串推断审核成功/上架成功。
 5. 后续仍需 API/session 提供投递处理、面试列表/详情/动作、真实 RBAC/policy source、data scope、真实日志/配置/风控契约和安全中文错误文案。
 6. `docs/lead/code-thickness-prevention.md` 当前仓库未找到；本轮页面壳瘦身仅按现有 AGENTS、handoff 协议和公共底座规则执行。
-7. 本轮职位审核 smoke 使用的 dev/header session 与 in-memory/API 进程事实只适合作为平台端验收前置证据，不代表生产 session、生产 RBAC、完整 data scope 或 foundation audit-log writer 已完成。
+7. 本轮 watcher 瘦身只减少 `src` 内非 runtime typecheck/source guard 数量，不代表 Next 16/Turbopack watcher 行为已完全稳定；主仓 3003 仍建议优先使用 `--webpack` 启动。
 
 ## 6. 恢复阅读顺序
 

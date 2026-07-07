@@ -34,7 +34,7 @@ const supportSourceFiles = {
   leadPolicy: 'src/features/platform-pages/leads/lead-pool-policy.ts',
   leadUowGuard: 'src/features/platform-pages/leads/lead-uow-consumption-readiness.typecheck.ts',
   leadSmokeAuditGuard: 'src/features/platform-pages/leads/lead-uow-smoke-audit-gap.typecheck.ts',
-  auditConsumptionGuard: 'src/features/platform-pages/shared/admin-rbac-audit-datascope-consumption-pack.typecheck.ts',
+  auditConsumptionGuard: 'scripts/source-guards/admin-rbac-audit-datascope-consumption-pack.typecheck.ts',
 } as const;
 
 const pageSources = Object.fromEntries(

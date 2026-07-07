@@ -71,7 +71,7 @@ const runtimePageFiles = {
 
 const guardFiles = {
   flowTruthGate: 'src/features/platform-pages/shared/admin-mvp-flow-truth-gate.typecheck.ts',
-  leadsRiskSettings: 'src/features/platform-pages/shared/admin-leads-risk-settings.typecheck.ts',
+  leadsRiskSettings: 'scripts/source-guards/admin-leads-risk-settings.typecheck.ts',
   rbacConsumption: 'src/features/platform-pages/shared/admin-rbac-consumption-readiness.typecheck.ts',
 } as const;
 
@@ -168,13 +168,17 @@ Object.entries(runtimeSources).forEach(([label, source]) => {
   });
 });
 
+if (!adminMvpModuleStatusMatrix.some((item) => item.note.includes('不等于投递/面试完整闭环'))) {
+  throw new Error('Admin MVP module status matrix must keep lead/interview boundary note: 不等于投递/面试完整闭环');
+}
+
 [
-  '投递线索池/运营跟进',
-  '不等于投递模块完整闭环',
-  '不等于面试模块完整闭环',
+  '投递模块已完成',
+  '面试模块已完成',
+  '投递/面试模块已完成',
 ].forEach((requiredGuardToken) => {
   if (!guardSources.flowTruthGate.includes(requiredGuardToken)) {
-    throw new Error(`MVP flow truth gate must keep lead pool boundary token: ${requiredGuardToken}`);
+    throw new Error(`MVP flow truth gate must keep lead/interview completion-overstatement guard: ${requiredGuardToken}`);
   }
 });
 

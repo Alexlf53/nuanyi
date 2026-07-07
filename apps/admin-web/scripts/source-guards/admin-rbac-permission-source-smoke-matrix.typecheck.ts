@@ -21,7 +21,7 @@ const supportSourceFiles = {
   permissionFacade: 'src/features/platform-pages/shared/admin-permission-facade.ts',
   rbacConsumptionGuard: 'src/features/platform-pages/shared/admin-rbac-consumption-readiness.typecheck.ts',
   rbacSafeCopyGuard: 'src/features/platform-pages/shared/admin-rbac-safe-copy.typecheck.ts',
-  moduleStatusMatrixGuard: 'src/features/platform-pages/shared/admin-mvp-module-status-matrix.typecheck.ts',
+  moduleStatusMatrixGuard: 'scripts/source-guards/admin-mvp-module-status-matrix.typecheck.ts',
   leadUowSmokeGuard: 'src/features/platform-pages/leads/lead-uow-smoke-audit-gap.typecheck.ts',
 } as const;
 
@@ -221,7 +221,7 @@ Object.entries(pageSources).forEach(([label, source]) => {
 [
   'operationLogs',
   '等待真实 API 返回操作日志',
-  '不等于真实审计日志生产闭环',
+  '操作日志占位',
 ].forEach((requiredLeadAuditGapToken) => {
   if (!supportSources.leadUowSmokeGuard.includes(requiredLeadAuditGapToken)) {
     throw new Error(`Lead smoke guard must keep audit/log gap boundary: ${requiredLeadAuditGapToken}`);

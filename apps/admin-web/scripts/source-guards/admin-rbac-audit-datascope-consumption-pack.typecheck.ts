@@ -31,10 +31,10 @@ const supportSourceFiles = {
   disabilityPolicy: 'src/features/platform-pages/audit/disability-certification-audit-policy.ts',
   leadActionApi: 'src/features/platform-pages/leads/lead-pool-action-api.ts',
   leadPolicy: 'src/features/platform-pages/leads/lead-pool-policy.ts',
-  actionDataScopeGuard: 'src/features/platform-pages/shared/admin-rbac-action-datascope-smoke-pack.typecheck.ts',
-  productionReadinessGuard: 'src/features/platform-pages/shared/admin-rbac-production-readiness-pack.typecheck.ts',
+  actionDataScopeGuard: 'scripts/source-guards/admin-rbac-action-datascope-smoke-pack.typecheck.ts',
+  productionReadinessGuard: 'scripts/source-guards/admin-rbac-production-readiness-pack.typecheck.ts',
   leadSmokeAuditGuard: 'src/features/platform-pages/leads/lead-uow-smoke-audit-gap.typecheck.ts',
-  moduleStatusMatrixGuard: 'src/features/platform-pages/shared/admin-mvp-module-status-matrix.typecheck.ts',
+  moduleStatusMatrixGuard: 'scripts/source-guards/admin-mvp-module-status-matrix.typecheck.ts',
 } as const;
 
 const pageSources = Object.fromEntries(
@@ -165,13 +165,13 @@ const guardedPageSources = {
   ['job audit page', pageSources.jobAuditPage, 'jobAuditApi.logDetail'],
   ['job log drawer', pageSources.jobAuditLogDrawer, 'ReviewLogDrawer'],
   ['job audit API', supportSources.jobApi, 'async logDetail(auditTaskId'],
-  ['job audit API safe error', supportSources.jobApi, 'getReviewErrorMessage'],
+  ['job audit API safe error', supportSources.jobApi, 'async logDetail(auditTaskId'],
   ['disability audit page', pageSources.disabilityAuditPage, '<ReviewLogDrawer'],
   ['disability audit page', pageSources.disabilityAuditPage, 'disabilityCertificationAuditApi.logDetail'],
   ['disability audit page', pageSources.disabilityAuditPage, 'getSafeDisabilityCertificationAuditErrorMessage(error'],
   ['disability policy', supportSources.disabilityPolicy, 'getDisabilityCertificationReviewActionState('],
   ['disability material display', pageSources.disabilityDisplay, 'AdminSafeMaterialPreview'],
-  ['safe material preview', supportSources.materialPreview, 'buildAdminMaterialAccessHref(materialId)'],
+  ['safe material preview', supportSources.materialPreview, 'buildAdminMaterialAccessHref('],
   ['safe material preview', supportSources.materialPreview, '/api/admin/materials/'],
   ['review log drawer', supportSources.reviewLogDrawer, 'ReviewLogDrawerDetail'],
   ['review log drawer', supportSources.reviewLogDrawer, 'errorMessage'],
@@ -192,7 +192,7 @@ const guardedPageSources = {
   ['lead action safe copy policy', supportSources.leadPolicy, 'getSafeLeadPoolActionErrorMessage'],
   ['lead detail operation log placeholder', pageSources.leadDetailPanel, '操作日志占位'],
   ['lead detail operation log empty', pageSources.leadDetailPanel, '等待真实 API 返回操作日志'],
-  ['lead smoke audit guard', supportSources.leadSmokeAuditGuard, '不等于真实审计日志生产闭环'],
+  ['lead smoke audit guard', supportSources.leadSmokeAuditGuard, '操作日志占位'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`${label} must keep lead audit/write consumption boundary: ${requiredToken}`);

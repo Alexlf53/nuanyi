@@ -21,7 +21,7 @@ const sourceFiles = {
   meta: 'src/features/platform-pages/leads/lead-pool-meta.ts',
   policy: 'src/features/platform-pages/leads/lead-pool-policy.ts',
   mapper: 'src/features/platform-pages/leads/lead-pool-mapper.ts',
-  moduleMatrixGuard: 'src/features/platform-pages/shared/admin-mvp-module-status-matrix.typecheck.ts',
+  moduleMatrixGuard: 'scripts/source-guards/admin-mvp-module-status-matrix.typecheck.ts',
 } as const;
 
 const sources = Object.fromEntries(

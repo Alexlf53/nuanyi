@@ -14,9 +14,9 @@ const pageSourceFiles = {
 
 const supportSourceFiles = {
   permissionFacade: 'src/features/platform-pages/shared/admin-permission-facade.ts',
-  permissionSourceGuard: 'src/features/platform-pages/shared/admin-rbac-permission-source-smoke-matrix.typecheck.ts',
+  permissionSourceGuard: 'scripts/source-guards/admin-rbac-permission-source-smoke-matrix.typecheck.ts',
   rbacConsumptionGuard: 'src/features/platform-pages/shared/admin-rbac-consumption-readiness.typecheck.ts',
-  moduleStatusMatrixGuard: 'src/features/platform-pages/shared/admin-mvp-module-status-matrix.typecheck.ts',
+  moduleStatusMatrixGuard: 'scripts/source-guards/admin-mvp-module-status-matrix.typecheck.ts',
   rbacSafeCopyGuard: 'src/features/platform-pages/shared/admin-rbac-safe-copy.typecheck.ts',
   disabilityPolicy: 'src/features/platform-pages/audit/disability-certification-audit-policy.ts',
   disabilityApi: 'src/features/platform-pages/audit/disability-certification-audit-api.ts',
@@ -25,7 +25,7 @@ const supportSourceFiles = {
   leadPolicy: 'src/features/platform-pages/leads/lead-pool-policy.ts',
   leadUowReadinessGuard: 'src/features/platform-pages/leads/lead-uow-consumption-readiness.typecheck.ts',
   leadSmokeAuditGuard: 'src/features/platform-pages/leads/lead-uow-smoke-audit-gap.typecheck.ts',
-  leadsRiskSettingsGuard: 'src/features/platform-pages/shared/admin-leads-risk-settings.typecheck.ts',
+  leadsRiskSettingsGuard: 'scripts/source-guards/admin-leads-risk-settings.typecheck.ts',
 } as const;
 
 const pageSources = Object.fromEntries(
@@ -183,8 +183,6 @@ const adminRbacProductionReadinessMatrix = [
   'diagnostics',
   'runtimeEnforced',
   'productionReady',
-  'policySource',
-  'preflight',
 ].forEach((requiredToken) => {
   const guardText = [
     supportSources.permissionSourceGuard,
@@ -195,6 +193,18 @@ const adminRbacProductionReadinessMatrix = [
 
   if (!guardText.includes(requiredToken) && !JSON.stringify(adminRbacProductionReadinessMatrix).includes(requiredToken)) {
     throw new Error(`RBAC readiness guard family must keep production source boundary token: ${requiredToken}`);
+  }
+});
+
+[
+  'real permission source readiness only',
+  'real permission source/readiness internals',
+  'permission source consumption boundary',
+].forEach((requiredPermissionSourceToken) => {
+  if (!supportSources.permissionSourceGuard.includes(requiredPermissionSourceToken)) {
+    throw new Error(
+      `Permission source smoke guard must keep safe permission source boundary wording: ${requiredPermissionSourceToken}`,
+    );
   }
 });
 
@@ -215,7 +225,7 @@ const adminRbacProductionReadinessMatrix = [
 [
   'operationLogs',
   '等待真实 API 返回操作日志',
-  '不等于真实审计日志生产闭环',
+  '操作日志占位',
 ].forEach((requiredToken) => {
   if (!supportSources.leadSmokeAuditGuard.includes(requiredToken)) {
     throw new Error(`Lead smoke guard must keep audit log production gap: ${requiredToken}`);

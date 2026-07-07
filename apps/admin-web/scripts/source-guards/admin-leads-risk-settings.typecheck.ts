@@ -1,9 +1,15 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-const riskPageSource = readFileSync(new URL('../risk/risk-page.tsx', import.meta.url), 'utf8');
-const rolesPageSource = readFileSync(new URL('../settings/roles-page.tsx', import.meta.url), 'utf8');
-const logsPageSource = readFileSync(new URL('../settings/logs-page.tsx', import.meta.url), 'utf8');
-const configsPageSource = readFileSync(new URL('../settings/configs-page.tsx', import.meta.url), 'utf8');
+const projectRoot = process.cwd();
+
+const riskPageSource = readFileSync(join(projectRoot, 'src/features/platform-pages/risk/risk-page.tsx'), 'utf8');
+const rolesPageSource = readFileSync(join(projectRoot, 'src/features/platform-pages/settings/roles-page.tsx'), 'utf8');
+const logsPageSource = readFileSync(join(projectRoot, 'src/features/platform-pages/settings/logs-page.tsx'), 'utf8');
+const configsPageSource = readFileSync(
+  join(projectRoot, 'src/features/platform-pages/settings/configs-page.tsx'),
+  'utf8',
+);
 
 [
   ['risk-page.tsx', riskPageSource],

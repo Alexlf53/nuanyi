@@ -20,8 +20,8 @@ const sourceFiles = {
   mapper: 'src/features/platform-pages/leads/lead-pool-mapper.ts',
   writeActionGuard: 'src/features/platform-pages/leads/lead-write-action-consumption.typecheck.ts',
   uowGuard: 'src/features/platform-pages/leads/lead-uow-consumption-readiness.typecheck.ts',
-  moduleMatrixGuard: 'src/features/platform-pages/shared/admin-mvp-module-status-matrix.typecheck.ts',
-  leadsRiskSettingsGuard: 'src/features/platform-pages/shared/admin-leads-risk-settings.typecheck.ts',
+  moduleMatrixGuard: 'scripts/source-guards/admin-mvp-module-status-matrix.typecheck.ts',
+  leadsRiskSettingsGuard: 'scripts/source-guards/admin-leads-risk-settings.typecheck.ts',
 } as const;
 
 const sources = Object.fromEntries(
