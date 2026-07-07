@@ -97,7 +97,7 @@ defineEmits<{
 
 :global(.ny-large-text.jobs-page) .job-list-section {
   gap: 24rpx;
-  padding: 20rpx 24rpx 0;
+  padding: 12rpx 24rpx 0;
 }
 
 :global(.ny-large-text.jobs-page) .job-list-section__footer {

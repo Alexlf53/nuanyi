@@ -79,7 +79,9 @@ assert.match(jobListSource, /showUpdatedRefreshFeedback[\s\S]*refreshFeedbackSta
 assert.doesNotMatch(jobListSource, /options\.source === ['"]show['"][\s\S]*showUpdatedRefreshFeedback/, 'job list page must not show the refreshed-success slot for silent tab-return refreshes');
 assert.match(jobListSource, /showMockToast\(['"]更多职位加载失败，请稍后重试['"]\)/, 'job list page must keep a safe toast when load-more fails without clearing existing jobs');
 assert.match(jobListSectionSource, /loadMoreRetry[\s\S]*重试加载更多职位[\s\S]*@tap="\$emit\('loadMoreRetry'\)"[\s\S]*重试加载更多/, 'job list section must expose a visible and accessible retry action after load-more fails');
-assert.match(jobListSource, /--jobs-list-top-gap:\s*12rpx/, 'job list page must tighten the idle gap between the search bar and the first job card');
+assert.match(jobListSource, /--jobs-list-top-gap:\s*8rpx/, 'job list page must keep the idle gap between the search bar and the first job card dense');
+assert.match(jobListSource, /ny-large-text\.jobs-page[\s\S]*--jobs-list-top-gap:\s*12rpx/, 'job list page must keep the large-text top gap compact without forming a gray block');
+assert.match(jobListSource, /jobs-page__refresh-feedback\.is-visible\s*\{[\s\S]*height:\s*92rpx/, 'job list refresh feedback slot must still expand during pull-down refresh');
 assert.doesNotMatch(jobListSource, /:expectations=|@open-expectations|openJobExpectations|activeExpectation|expectation-scroll|getExpectationAriaLabel/, 'job home page must not render or drive published job list tabs from job expectations');
 assert.doesNotMatch(jobHomeFiltersSource, /openExpectations|管理求职期望|求职期望|expectation-scroll|getExpectationAriaLabel/, 'job home filters must not expose the job expectation entry; that feature belongs under profile/my');
 assert.match(jobHomeFiltersSource, /job-home-filters__search-bar[\s\S]*搜索职位、公司或关键词/, 'job home filters must render a full search bar below the quick-filter tabs');
