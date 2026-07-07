@@ -6,6 +6,7 @@ import {
   JobStatus,
 } from '@nuanyi/shared-kernel';
 import {
+  JobPostingAuditTask,
   JobPostingAuditLogsResult,
   JOB_POSTING_REPOSITORY,
   JobPostingLogOperations,
@@ -33,6 +34,7 @@ type NormalizedSalary =
       salaryMax: null;
       salaryMonths: null;
     };
+type JobPostingAuditListStatus = JobPostingAuditTask['status'] | JobStatus.Published;
 
 @Injectable()
 export class JobPostingDomainService {
@@ -225,13 +227,39 @@ export class JobPostingDomainService {
   }
 
   listAuditTasks(query: { status?: JobStatus }) {
-    const status = query.status;
-    const auditStatuses = [JobStatus.PendingAudit, JobStatus.AuditRejected, JobStatus.Approved];
+    const requestedStatus = query.status;
+    const rawTasks = this.repository.listAuditTasks() as Array<
+      ReturnType<JobPostingRepositoryPort['listAuditTasks']>[number] & {
+        status: JobStatus;
+      }
+    >;
+    const matchedStatuses =
+      requestedStatus === JobStatus.Approved
+        ? [JobStatus.Approved, JobStatus.Published]
+        : requestedStatus
+          ? [requestedStatus]
+          : undefined;
+    const auditStatuses: JobPostingAuditListStatus[] = [
+      JobStatus.PendingAudit,
+      JobStatus.AuditRejected,
+      JobStatus.Approved,
+      JobStatus.Published,
+    ];
+    const normalizeAuditTaskStatus = (
+      status: JobPostingAuditListStatus,
+    ): JobPostingAuditTask['status'] =>
+      status === JobStatus.Published ? JobStatus.Approved : status;
+    const isVisibleAuditTaskStatus = (status: JobStatus): status is JobPostingAuditListStatus =>
+      auditStatuses.includes(status as JobPostingAuditListStatus);
 
     return {
-      items: this.repository
-        .listAuditTasks(status)
-        .filter((task) => auditStatuses.includes(task.status)),
+      items: rawTasks
+        .filter((task) => !matchedStatuses || matchedStatuses.includes(task.status))
+        .filter((task) => isVisibleAuditTaskStatus(task.status))
+        .map<JobPostingAuditTask>((task) => ({
+          ...task,
+          status: normalizeAuditTaskStatus(task.status),
+        })),
     };
   }
 

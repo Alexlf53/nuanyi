@@ -329,6 +329,15 @@ function runJobPostingReviewFlow() {
     accountId: baseInput.accountId,
   });
   assert.equal(published.status, JobStatus.Published);
+  const currentAuditTasks = service.listAuditTasks({}).items.filter((task) => task.jobId === published.jobId);
+  assert.equal(currentAuditTasks.length, 1);
+  assert.equal(currentAuditTasks[0]?.auditTaskId, pending.auditTaskId);
+  assert.equal(currentAuditTasks[0]?.status, JobStatus.Approved);
+  const approvedAuditTasks = service.listAuditTasks({ status: JobStatus.Approved }).items.filter(
+    (task) => task.jobId === published.jobId,
+  );
+  assert.equal(approvedAuditTasks.length, 1);
+  assert.equal(approvedAuditTasks[0]?.status, JobStatus.Approved);
   assert.throws(
     () => service.publish(published.jobId, { companyId: baseInput.companyId, accountId: baseInput.accountId }),
     (error) => {

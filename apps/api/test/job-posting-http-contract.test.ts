@@ -177,6 +177,34 @@ async function runEnterpriseToMiniappPublicJobHttpContract() {
     assert.equal(published.jobId, draft.jobId);
     assert.equal(published.status, JobStatus.Published);
 
+    const adminAllAuditTasks = assertSuccess<PageResponse<JobPostingDto>>(
+      await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+        baseUrl,
+        '/api/v1/admin/job-posting-audit-tasks?page=1&pageSize=20',
+        {
+          headers: {
+            'x-admin-session-account-id': 'admin-http-contract-reviewer',
+          },
+        },
+      ),
+    );
+    const adminPublishedTask = adminAllAuditTasks.items.find((item) => item.jobId === published.jobId);
+    assert.equal(adminPublishedTask?.auditTaskId, pending.auditTaskId);
+    assert.equal(adminPublishedTask?.status, JobStatus.Approved);
+
+    const adminApprovedAuditTasks = assertSuccess<PageResponse<JobPostingDto>>(
+      await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+        baseUrl,
+        '/api/v1/admin/job-posting-audit-tasks?status=approved&page=1&pageSize=20',
+        {
+          headers: {
+            'x-admin-session-account-id': 'admin-http-contract-reviewer',
+          },
+        },
+      ),
+    );
+    assert.equal(adminApprovedAuditTasks.items.some((item) => item.jobId === published.jobId), true);
+
     const list = assertSuccess<PageResponse<JobPostingDto>>(
       await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
         baseUrl,
