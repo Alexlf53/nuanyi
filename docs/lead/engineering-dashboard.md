@@ -137,6 +137,25 @@
 1. 详情页薪资月数目前仍只展示“以企业发布信息为准”的安全说明；后续若 API 提供稳定字段，应继续只在 mapper/view model 接入。
 2. 真机预览仍不能使用 `127.0.0.1:3001`，后续实机验收需要局域网 `VITE_MP_API_BASE_URL`。
 
+2026-07-07 小程序职位详情投递前置反馈受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小邓 | `MP-JOB-DETAIL-ACTION-FEEDBACK-SMOKE-01` | 已合入 `484f9d6`：职位详情页 `查看投递条件` 增加防重复点击、导航中 `正在打开` 状态、安全 toast 和“当前页面不会直接提交投递”说明；无详情时提示安全中文并返回职位首页，不伪造投递成功。 |
+
+本批合后验证：
+
+1. 候选分支 `git diff --check main...HEAD` 通过；diff 只覆盖 `apps/mp/src/pages/jobs/detail.vue`、两个 verify 和 `docs/tasks/mp/*`，没有回退职位列表刷新/分页主线，也没有恢复职位页求职期望 tab。
+2. 候选分支 fresh verify：全量 `apps/mp/scripts/verify-miniapp-*` 和 `pnpm --filter @nuanyi/mp typecheck` 通过；preview smoke 新样本返回 `title="小程序预览联调职位 1783416382283"`、`jobId="job-15"`。
+3. 主仓全量 `apps/mp/scripts/verify-miniapp-*` 通过；merge 后 preview smoke 样本返回 `title="小程序预览联调职位 1783416453437"`、`jobId="job-16"`、`listCount=1`、`detailId="job-16"`。
+4. 主仓 `pnpm --filter @nuanyi/mp typecheck`、`lint`、`build`、`build:mp-weixin` 均通过；Sass legacy JS API warning 仍是既有非阻断。
+5. 主仓 `git diff --check` 通过；主仓预览目录 `/Users/hada6/Desktop/工作/暖益/MVP/apps/mp/dist/build/mp-weixin` 当前时间 `2026-07-07 17:27:48 CST`。
+
+本批风险口径：
+
+1. 详情页主按钮仍只进入投递前置校验，真实投递创建继续以后续 `/pages/applications/check` 的 create API 结果表达。
+2. 真机预览仍不能使用 `127.0.0.1:3001`，需要 LAN `VITE_MP_API_BASE_URL`。
+
 2026-07-07 API 小程序职位详情字段契约受控合入：
 
 | 负责人 | 已合入任务 | 验收点 |
