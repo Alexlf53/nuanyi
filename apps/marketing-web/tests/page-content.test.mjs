@@ -9,6 +9,7 @@ test("Nuanyi hero includes required video, brand, copy, and CTA", () => {
 
   assert.match(source, /暖益科技/);
   assert.match(source, /hf_20260328_105406_16f4600d-7a92-4292-b96e-b19156c7830a\.mp4/);
+  assert.match(source, /hf_20260703_053131_1ec3dd1c-d627-44fb-ab20-6e1fce41b0d5\.mp4/);
   assert.match(source, /服务残障就业与包容招聘/);
   assert.match(source, /企业端、平台端、微信小程序，一起服务残障就业/);
   assert.match(source, /真实可达\./);
@@ -34,4 +35,16 @@ test("Nuanyi hero includes required video, brand, copy, and CTA", () => {
   assert.match(source, /残障求职者/);
   assert.match(source, /把岗位和反馈都留住/);
   assert.match(source, /岗位、投递、跟进，都留在暖益/);
+});
+
+test("Nuanyi marketing page keeps the original style and adds a separate liquid variant", () => {
+  const source = readFileSync(pagePath, "utf8");
+
+  assert.match(source, /function LiquidVariant/);
+  assert.match(source, /window\.location\.pathname === "\/liquid"/);
+  assert.match(source, /window\.location\.search\.includes\("style=liquid"\)/);
+  assert.match(source, /font-helvetica-now/);
+  assert.match(source, /liquid-glass/);
+  assert.match(source, /查看原版/);
+  assert.match(source, /让招聘\s*<br \/>[\s\S]*真实可达/);
 });

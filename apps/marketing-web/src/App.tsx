@@ -1,9 +1,11 @@
 import { motion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
 import { useState } from "react";
 
 const VIDEO_URL =
   "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260328_105406_16f4600d-7a92-4292-b96e-b19156c7830a.mp4";
+const LIQUID_VIDEO_URL =
+  "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260703_053131_1ec3dd1c-d627-44fb-ab20-6e1fce41b0d5.mp4";
 
 const navItems = ["首页", "业务", "企业服务", "平台服务", "求职服务", "案例"];
 
@@ -20,6 +22,13 @@ const loginLinks = [
   { label: "小程序", href: "#miniapp", external: false },
   { label: "企业端", href: "http://127.0.0.1:3002", external: true },
   { label: "平台端", href: "http://127.0.0.1:3003", external: true },
+];
+
+const liquidNavItems = [
+  { label: "业务", href: "#services", children: ["企业服务", "平台审核", "小程序投递"] },
+  { label: "方案", href: "#cases", children: ["残障用工", "灵活任务", "客服跟进"] },
+  { label: "公司", href: "#contact", children: ["暖益科技", "服务入口", "联系我们"] },
+  { label: "案例", href: "#cases", children: [] },
 ];
 
 const businessCards = [
@@ -248,7 +257,278 @@ function Navbar() {
   );
 }
 
+function LiquidLogo() {
+  return (
+    <a className="flex items-center gap-3 text-white" href="/liquid">
+      <svg aria-hidden="true" className="h-7 w-7" fill="none" viewBox="0 0 28 28">
+        <path d="M14 2.5 25.5 14 14 25.5 2.5 14 14 2.5Z" fill="white" opacity="0.9" />
+        <path d="M14 7.5 20.5 14 14 20.5 7.5 14 14 7.5Z" fill="white" opacity="0.5" />
+      </svg>
+      <span className="text-lg font-medium tracking-tight sm:text-xl">暖益科技</span>
+    </a>
+  );
+}
+
+function LiquidNavbar() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeMenu, setActiveMenu] = useState<string | null>(null);
+
+  return (
+    <header className="relative z-20 w-full px-5 py-4 sm:px-6 sm:py-5 md:px-12 lg:px-16">
+      <div className="mx-auto flex max-w-7xl items-center justify-between">
+        <LiquidLogo />
+
+        <nav className="hidden items-center gap-8 lg:flex">
+          {liquidNavItems.map((item) => (
+            <div
+              className="relative"
+              key={item.label}
+              onMouseEnter={() => setActiveMenu(item.label)}
+              onMouseLeave={() => setActiveMenu(null)}
+            >
+              <a
+                className="flex items-center gap-1.5 text-sm font-medium text-white/90 transition-colors duration-200 hover:text-white"
+                href={item.href}
+              >
+                {item.label}
+                {item.children.length > 0 ? (
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform duration-200 ${activeMenu === item.label ? "rotate-180" : ""}`}
+                  />
+                ) : null}
+              </a>
+
+              {item.children.length > 0 && activeMenu === item.label ? (
+                <div className="liquid-glass !absolute left-0 top-full z-30 mt-3 min-w-[160px] rounded-xl px-2 py-3 shadow-xl animate-dropdown">
+                  {item.children.map((child) => (
+                    <a
+                      className="block rounded-lg px-3 py-2 text-sm font-medium text-white/80 transition-colors duration-200 hover:bg-white/5 hover:text-white"
+                      href={item.href}
+                      key={child}
+                    >
+                      {child}
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </nav>
+
+        <div className="hidden items-center gap-5 lg:flex">
+          <div
+            className="relative"
+            onMouseEnter={() => setActiveMenu("登录")}
+            onMouseLeave={() => setActiveMenu(null)}
+          >
+            <button className="flex items-center gap-1.5 text-sm font-medium text-white/90 transition-colors duration-200 hover:text-white" type="button">
+              登录
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform duration-200 ${activeMenu === "登录" ? "rotate-180" : ""}`}
+              />
+            </button>
+            {activeMenu === "登录" ? (
+              <div className="liquid-glass !absolute right-0 top-full z-30 mt-3 min-w-[108px] rounded-xl px-2 py-3 shadow-xl animate-dropdown">
+                {loginLinks.map((link) => (
+                  <a
+                    className="block rounded-lg px-3 py-2 text-sm font-medium text-white/80 transition-colors duration-200 hover:bg-white/5 hover:text-white"
+                    href={link.href}
+                    key={link.label}
+                    rel={link.external ? "noreferrer" : undefined}
+                    target={link.external ? "_blank" : undefined}
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <a className="liquid-glass rounded-full px-5 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-white/10" href="/">
+            查看原版
+          </a>
+        </div>
+
+        <button
+          aria-expanded={mobileOpen}
+          aria-label={mobileOpen ? "关闭菜单" : "打开菜单"}
+          className="relative flex h-10 w-10 items-center justify-center text-white lg:hidden"
+          type="button"
+          onClick={() => setMobileOpen((current) => !current)}
+        >
+          <Menu className={`absolute h-6 w-6 transition-all duration-300 ${mobileOpen ? "rotate-90 scale-75 opacity-0" : "rotate-0 scale-100 opacity-100"}`} />
+          <X className={`absolute h-6 w-6 transition-all duration-300 ${mobileOpen ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-75 opacity-0"}`} />
+        </button>
+      </div>
+
+      <div
+        className={`absolute left-5 right-5 top-[72px] z-30 rounded-2xl bg-[#2C221C]/95 p-6 shadow-2xl backdrop-blur-xl transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] sm:left-6 sm:right-6 md:left-12 md:right-12 lg:hidden ${
+          mobileOpen ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-4 opacity-0"
+        }`}
+      >
+        <nav className="grid gap-5">
+          {liquidNavItems.map((item) => (
+            <div key={item.label}>
+              <a className="text-base font-medium text-white" href={item.href} onClick={() => setMobileOpen(false)}>
+                {item.label}
+              </a>
+              {item.children.length > 0 ? (
+                <div className="mt-2 grid gap-2 pl-4">
+                  {item.children.map((child) => (
+                    <a className="text-sm font-medium text-white/65" href={item.href} key={child} onClick={() => setMobileOpen(false)}>
+                      {child}
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ))}
+
+          <div className="border-t border-white/15 pt-5">
+            <p className="mb-3 text-xs font-semibold text-white/45">登录</p>
+            <div className="grid gap-2">
+              {loginLinks.map((link) => (
+                <a
+                  className="text-sm font-medium text-white/80"
+                  href={link.href}
+                  key={link.label}
+                  rel={link.external ? "noreferrer" : undefined}
+                  target={link.external ? "_blank" : undefined}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+            <a className="liquid-glass mt-5 inline-flex rounded-full px-5 py-2 text-sm font-medium text-white" href="/" onClick={() => setMobileOpen(false)}>
+              查看原版
+            </a>
+          </div>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+function LiquidVariant() {
+  return (
+    <main className="font-helvetica-now min-h-screen bg-black text-white">
+      <section className="relative flex h-screen w-full flex-col overflow-hidden">
+        <video
+          autoPlay
+          className="absolute inset-0 h-full w-full object-cover"
+          loop
+          muted
+          playsInline
+          src={LIQUID_VIDEO_URL}
+        />
+        <div className="absolute inset-0 bg-black/10" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/5 to-black/35" />
+
+        <LiquidNavbar />
+
+        <div className="relative z-10 flex flex-1 items-start justify-center px-5 pt-16 sm:px-6 sm:pt-20 md:px-12 md:pt-24 lg:px-16">
+          <div className="max-w-3xl text-center">
+            <p className="mb-5 text-xs font-medium tracking-[0.2em] text-white/80 md:text-sm">
+              服务残障就业与包容招聘
+            </p>
+            <h1 className="text-3xl leading-[1.05] tracking-[-0.02em] text-white sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl">
+              让招聘
+              <br />
+              真实可达 <span className="text-white/60">让匹配</span>
+              <br />
+              <span className="text-white/60">更有回音</span>
+            </h1>
+            <p className="mx-auto mt-6 max-w-md text-sm leading-relaxed text-white/80 sm:mt-8 sm:text-base md:text-lg">
+              企业端、平台端、微信小程序，一起服务残障就业。岗位、投递、跟进，都留在暖益。
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:mt-8 sm:gap-4">
+              <a
+                className="rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-gray-900 transition-colors duration-200 hover:bg-white/90 sm:px-6 sm:py-3"
+                href="#services"
+              >
+                开始了解
+              </a>
+              <a
+                className="liquid-glass rounded-full px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-white/10 sm:px-6 sm:py-3"
+                href="#cases"
+              >
+                查看案例
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-black px-5 py-20 sm:px-6 md:px-12 lg:px-16" id="services">
+        <div className="mx-auto grid max-w-7xl gap-4 md:grid-cols-3">
+          {businessCards.map((card) => (
+            <article className="liquid-glass rounded-2xl p-6" id={card.id} key={card.title}>
+              <p className="text-xs font-semibold text-white/45">{card.eyebrow}</p>
+              <h2 className="mt-8 text-2xl font-medium leading-tight text-white">{card.title}</h2>
+              <p className="mt-5 text-sm leading-7 text-white/65">{card.body}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="bg-black px-5 pb-24 sm:px-6 md:px-12 lg:px-16" id="cases">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-10">
+            <p className="mb-4 text-xs font-semibold text-white/45">场景案例</p>
+            <h2 className="text-4xl font-medium leading-none tracking-[-0.02em] text-white md:text-6xl">
+              残障用工
+              <br />
+              <span className="text-white/60">匹配更加精准</span>
+            </h2>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {caseCards.map((caseItem) => (
+              <article className="liquid-glass grid overflow-hidden rounded-2xl md:grid-cols-[0.95fr_1fr]" key={caseItem.title}>
+                <div className="h-56 md:h-full">
+                  <img alt={caseItem.title} className="h-full w-full object-cover opacity-90" src={caseItem.image} />
+                </div>
+                <div className="p-6">
+                  <p className="w-fit rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white/65">
+                    {caseItem.tag}
+                  </p>
+                  <h3 className="mt-8 text-2xl font-medium text-white">{caseItem.title}</h3>
+                  <p className="mt-5 text-sm leading-7 text-white/65">{caseItem.body}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="liquid-glass mt-4 rounded-2xl p-6" id="contact">
+            <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
+              <div>
+                <h3 className="text-2xl font-medium text-white">把岗位和反馈都留住</h3>
+                <p className="mt-3 max-w-xl text-sm leading-7 text-white/65">
+                  岗位、投递、跟进，都留在暖益。下一次匹配，不用从头问起。
+                </p>
+              </div>
+              <a
+                className="inline-flex items-center justify-center rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-gray-900 transition-colors duration-200 hover:bg-white/90 sm:px-6 sm:py-3"
+                href="mailto:hello@nuanyi.example"
+              >
+                联系暖益客服
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}
+
 export default function App() {
+  const isLiquidVariant =
+    typeof window !== "undefined" &&
+    (window.location.pathname === "/liquid" || window.location.search.includes("style=liquid"));
+
+  if (isLiquidVariant) {
+    return <LiquidVariant />;
+  }
+
   return (
     <main className="min-h-screen bg-black font-sans text-white">
       <section className="relative h-screen overflow-hidden" id="home">

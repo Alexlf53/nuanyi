@@ -37,6 +37,7 @@
 | 当前 PR | 无 |
 | 开发端口 | `3008` |
 | 当前测试地址 | `http://127.0.0.1:3008/` |
+| 新版视觉测试地址 | `http://127.0.0.1:3008/liquid` |
 | 企业端入口 | `http://127.0.0.1:3002`，新窗口打开 |
 | 平台端入口 | `http://127.0.0.1:3003`，新窗口打开 |
 | 小程序入口 | 当前先锚定到官网 `#miniapp` 求职服务说明 |
@@ -65,6 +66,11 @@
    - 平台端：`http://127.0.0.1:3003`
 7. 下拉列表已去掉每项右侧箭头，并收紧多余空白。
 8. 页面文案已按用户反馈多轮精简，当前语气偏克制、直接，不做公益煽情。
+9. 新增一套独立新版视觉入口：
+   - 原版官网保持在 `http://127.0.0.1:3008/`。
+   - 新版 Liquid Glass 风格在 `http://127.0.0.1:3008/liquid`。
+   - 也可通过 `http://127.0.0.1:3008/?style=liquid` 访问新版。
+   - 新版只替换视觉样式和首屏视频，不改变暖益官网内容、案例、三端入口和跳转地址。
 
 ## 4. 验证结果
 
@@ -92,6 +98,8 @@ curl -I http://127.0.0.1:3008/
 2. `ShinyText` 使用 Framer Motion，并包含指定蓝色和白色渐变色值。
 3. 导航包含官网主要区块和登录入口。
 4. 页面内容包含暖益品牌、三端说明、企业端/平台端本地地址、案例图和关键文案。
+5. 原版视频和新版 Liquid Glass 视频同时保留，避免新版覆盖原版。
+6. 新版入口 `/liquid` 和 `?style=liquid` 有源码测试保护。
 
 ## 5. 资料与素材
 
@@ -117,9 +125,13 @@ curl -I http://127.0.0.1:3008/
    - `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260328_105406_16f4600d-7a92-4292-b96e-b19156c7830a.mp4`
    - 用途：官网首屏背景视频。
    - 未下载进仓库。
-2. 案例图片来源页：
+2. 新版视觉 Hero 视频：
+   - `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260703_053131_1ec3dd1c-d627-44fb-ab20-6e1fce41b0d5.mp4`
+   - 用途：新版 Liquid Glass 风格首屏背景视频。
+   - 未下载进仓库。
+3. 案例图片来源页：
    - `https://www.55yisheng.com/product/disabled/service#lhjy`
-3. 案例图片：
+4. 案例图片：
    - `https://kcdn.yishengdaojia.cn/20220902_service-jy-1.png`
    - `https://kcdn.yishengdaojia.cn/20220902_service-jy-2.png`
    - `https://kcdn.yishengdaojia.cn/20220902_service-jy-3.png`
