@@ -116,6 +116,7 @@ const recordsPageSource = readSource('src/pages/records/index.vue');
 const recordNoticeSource = readSource('src/components/records/RecordNotice.vue');
 const recordCardSource = readSource('src/components/records/RecordCard.vue');
 const jobDetailSource = readSource('src/pages/jobs/detail.vue');
+const jobAdapterSource = readSource('src/adapters/job-adapter.ts');
 const jobExpectationPageSource = readSource('src/pages/jobs/expectations.vue');
 const jobExpectationAdapterSource = readSource('src/adapters/job-expectation-adapter.ts');
 const resumePageSource = readSource('src/pages/resume/index.vue');
@@ -185,7 +186,7 @@ assert.match(recordsPageSource, /不会展示平台线索处理状态/, 'records
 assert.match(recordNoticeSource, /lines/, 'record notice component must render caller-provided explanatory lines');
 assert.match(recordCardSource, /statusView\.description/, 'record cards must render status text beyond badge color');
 
-assert.match(jobDetailSource, /RuntimeState[\s\S]*loadingStateCopy[\s\S]*unavailableStateCopy/, 'job detail must use shared RuntimeState for loading and unavailable states');
+assert.match(jobDetailSource, /RuntimeState v-if="loading" :copy="loadingStateCopy"[\s\S]*RuntimeState v-else-if="runtimeCopy" :copy="runtimeCopy" @action="handleRuntimeAction"/, 'job detail must use shared RuntimeState for loading and adapter-provided unavailable or error states');
 assert.match(jobExpectationPageSource, /createJobExpectationEditorViewModel[\s\S]*cloneJobExpectationFormFields[\s\S]*viewModel\.saveAction\.disabled[\s\S]*showUnavailableToast/, 'job expectation page must consume the adapter view model and avoid local save success state');
 assert.match(jobExpectationPageSource, /field\.label[\s\S]*field\.required[\s\S]*field\.placeholder/, 'job expectation page must render documented field labels from the adapter view model');
 assert.match(jobExpectationAdapterSource, /工作城市[\s\S]*期望职位[\s\S]*其他感兴趣城市[\s\S]*薪资要求[\s\S]*期望行业/, 'job expectation adapter must provide the documented MVP fields');
@@ -195,7 +196,8 @@ assert.match(jobExpectationAdapterSource, /其他感兴趣城市[\s\S]*多个城
 assert.match(jobExpectationAdapterSource, /保存能力正在接入，当前不会改动账号资料/, 'job expectation adapter must keep unavailable save copy from faking persistence success');
 assert.match(jobExpectationPageSource, /viewModel\.addAction[\s\S]*item\.editAction[\s\S]*item\.deleteAction[\s\S]*viewModel\.salaryMode[\s\S]*viewModel\.boundaryRules/, 'job expectation page must render add, edit, delete, salary mode, and boundary rule seams from the adapter');
 assert.match(jobDetailSource, /正在加载职位信息，请稍候。/, 'job detail loading copy must be user-facing instead of engineering-facing');
-assert.match(jobDetailSource, /职位信息暂不可用[\s\S]*当前网络暂时不可用/, 'job detail must keep Chinese unavailable state explanation');
+assert.match(jobAdapterSource, /jobDetailUnavailableRuntimeCopy[\s\S]*职位信息暂不可用[\s\S]*当前网络暂时不可用/, 'job detail adapter must keep Chinese unavailable state explanation');
+assert.match(jobAdapterSource, /createJobDetailErrorRuntimeCopy[\s\S]*职位详情加载失败[\s\S]*actionText:\s*['"]重试['"]/, 'job detail adapter must keep retryable Chinese error copy');
 assert.doesNotMatch(jobDetailSource, /job-detail__empty/, 'job detail must not reintroduce page-local empty state layout');
 assert.match(resumePageSource, /RuntimeState[\s\S]*loadingStateCopy[\s\S]*unavailableStateCopy/, 'resume center must use shared RuntimeState for loading and unavailable states');
 assert.match(resumePageSource, /简历暂不可用[\s\S]*当前网络或账号状态无法读取简历/, 'resume page must keep Chinese unavailable state explanation without session engineering wording');

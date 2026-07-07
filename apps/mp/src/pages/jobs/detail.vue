@@ -4,12 +4,16 @@ import { onLoad } from '@dcloudio/uni-app';
 import BottomActionBar from '@/components/BottomActionBar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { getJobDetail, loadJobDetail } from '@/adapters/job-adapter';
+import { getJobDetail, loadJobDetailWithState } from '@/adapters/job-adapter';
 import { useLargeText } from '@/composables/useLargeText';
 import type { JobSummary, RuntimeStateCopy } from '@/types/models';
 
 const job = ref<JobSummary | undefined>(getJobDetail());
+const jobId = ref<string>();
 const loading = ref(true);
+const runtimeCopy = ref<RuntimeStateCopy | undefined>();
+const runtimeActionKind = ref<'back' | 'retry'>('back');
+const jobDetail = computed(() => job.value);
 const logoText = computed(() => job.value?.companyName.slice(0, 4) ?? '');
 const { largeTextEnabled } = useLargeText();
 const loadingStateCopy: RuntimeStateCopy = {
@@ -17,18 +21,20 @@ const loadingStateCopy: RuntimeStateCopy = {
   title: '正在加载职位',
   description: '正在加载职位信息，请稍候。'
 };
-const unavailableStateCopy: RuntimeStateCopy = {
-  state: 'error',
-  title: '职位信息暂不可用',
-  description: '该职位可能未发布、已下线，或当前网络暂时不可用。',
-  actionText: '返回职位首页'
-};
 
-onLoad(async (query) => {
-  loading.value = true;
-  job.value = await loadJobDetail(query?.id);
-  loading.value = false;
+onLoad((query) => {
+  jobId.value = typeof query?.id === 'string' ? query.id : undefined;
+  void refreshJobDetail();
 });
+
+async function refreshJobDetail() {
+  loading.value = true;
+  const result = await loadJobDetailWithState(jobId.value);
+  job.value = result.data;
+  runtimeCopy.value = result.source === 'api' ? undefined : result.runtimeCopy;
+  runtimeActionKind.value = result.actionKind ?? 'back';
+  loading.value = false;
+}
 
 function goCheck() {
   if (!job.value) {
@@ -42,38 +48,47 @@ function goCheck() {
 function goJobs() {
   uni.switchTab({ url: '/pages/jobs/index' });
 }
+
+function handleRuntimeAction() {
+  if (runtimeActionKind.value === 'retry') {
+    void refreshJobDetail();
+    return;
+  }
+
+  goJobs();
+}
 </script>
 
 <template>
   <view class="ny-page job-detail" :class="{ 'ny-large-text': largeTextEnabled }">
     <RuntimeState v-if="loading" :copy="loadingStateCopy" />
 
-    <RuntimeState v-else-if="!job" :copy="unavailableStateCopy" @action="goJobs" />
+    <RuntimeState v-else-if="runtimeCopy" :copy="runtimeCopy" @action="handleRuntimeAction" />
 
-    <template v-else>
+    <template v-else-if="jobDetail">
       <view class="job-detail__hero ny-card">
         <view class="job-detail__headline">
-          <text class="job-detail__title">{{ job.title }}</text>
-          <text class="job-detail__salary">{{ job.salaryRange }}</text>
+          <text class="job-detail__title">{{ jobDetail.title }}</text>
+          <text class="job-detail__salary">{{ jobDetail.salaryRange }}</text>
         </view>
-        <text class="job-detail__meta">{{ job.companyName }} · {{ job.workDistrict }} · {{ job.experienceRequirement }} · {{ job.educationRequirement }}</text>
-        <StatusBadge :text="job.statusText" tone="success" />
+        <text class="job-detail__meta">{{ jobDetail.companyName }} · {{ jobDetail.workDistrict }} · {{ jobDetail.experienceRequirement }} · {{ jobDetail.educationRequirement }}</text>
+        <StatusBadge :text="jobDetail.statusText" tone="success" />
       </view>
 
       <view class="job-detail__section ny-card">
         <text class="ny-section-title">岗位信息</text>
         <view class="job-detail__facts">
-          <text>招聘人数：{{ job.headcount }} 人</text>
-          <text>经验要求：{{ job.experienceRequirement }}</text>
-          <text>学历要求：{{ job.educationRequirement }}</text>
+          <text>招聘人数：{{ jobDetail.headcount }} 人</text>
+          <text>经验要求：{{ jobDetail.experienceRequirement }}</text>
+          <text>学历要求：{{ jobDetail.educationRequirement }}</text>
         </view>
-        <text class="job-detail__body">{{ job.detail }}</text>
+        <text class="job-detail__body">{{ jobDetail.detail }}</text>
       </view>
 
       <view class="job-detail__section ny-card">
         <text class="ny-section-title">无障碍适配</text>
         <view class="job-detail__tags">
-          <text v-for="tag in job.accessibilityTags" :key="tag" class="job-detail__tag">{{ tag }}</text>
+          <text v-for="tag in jobDetail.accessibilityTags" :key="tag" class="job-detail__tag">{{ tag }}</text>
         </view>
         <text class="job-detail__body">状态均以文字展示，投递前会一次性提示需要补齐的资料。</text>
       </view>
@@ -81,25 +96,25 @@ function goJobs() {
       <view class="job-detail__section ny-card">
         <text class="ny-section-title">工作信息</text>
         <view class="job-detail__facts">
-          <text>工作时间：{{ job.workTime }}</text>
-          <text>福利待遇：{{ job.benefits.join('、') }}</text>
+          <text>工作时间：{{ jobDetail.workTime }}</text>
+          <text>福利待遇：{{ jobDetail.benefits.join('、') }}</text>
         </view>
       </view>
 
       <view class="job-detail__section ny-card">
         <text class="ny-section-title">公司信息</text>
         <view class="job-detail__company">
-          <view class="job-detail__logo" :aria-label="`${job.companyName} logo`">{{ logoText }}</view>
+          <view class="job-detail__logo" :aria-label="`${jobDetail.companyName} logo`">{{ logoText }}</view>
           <view class="job-detail__company-copy">
-            <text class="job-detail__company-name">{{ job.companyName }}</text>
-            <text class="job-detail__meta">{{ job.companyCertified ? '已认证' : '未展示认证' }} · {{ job.companyScale }} · {{ job.companyIndustry }}</text>
+            <text class="job-detail__company-name">{{ jobDetail.companyName }}</text>
+            <text class="job-detail__meta">{{ jobDetail.companyCertified ? '已认证' : '未展示认证' }} · {{ jobDetail.companyScale }} · {{ jobDetail.companyIndustry }}</text>
           </view>
         </view>
       </view>
 
       <view class="job-detail__section ny-card">
         <text class="ny-section-title">工作地址</text>
-        <text class="job-detail__body">{{ job.workAddress }} · 距离约 {{ job.distanceText }}</text>
+        <text class="job-detail__body">{{ jobDetail.workAddress }} · 距离约 {{ jobDetail.distanceText }}</text>
         <button class="job-detail__map ny-plain-button">查看地图</button>
       </view>
 
