@@ -10,11 +10,15 @@ export interface MiniappJobPostingDto {
   salaryMin?: number | null;
   salaryMax?: number | null;
   salaryMonths?: number | null;
+  headcount: number;
   experienceRequirement: string;
   educationRequirement: string;
   tags: string[];
   accessibilityTags: string[];
+  benefits: string[];
   description: string;
+  workTime?: string | null;
+  companyDescription?: string | null;
   province: string;
   city: string;
   district?: string;

@@ -13,9 +13,96 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | API RBAC thin seam mainline ready |
-| 当前任务 | API-JOB-AUDIT-TASK-LIST-APPROVED-COUNT-FIX-01 |
-| 任务状态 | 已修复 admin 职位审核任务列表对 published 职位的已通过历史可见性；待组长合入主仓并重启 API 3001 验收 |
+| 当前主线 | miniapp public job DTO contract |
+| 当前任务 | API-MINIAPP-JOB-DETAIL-FIELDS-CONTRACT-01 |
+| 任务状态 | 已补 miniapp 公开职位 list/detail 关键字段契约；待组长合入主仓并重启 API 3001 验收 |
+
+## 本轮交接：miniapp job detail fields contract 01（2026-07-07）
+
+### 公共底座判断
+
+本包命中跨端公开职位 DTO 字段语义，但没有新增职位状态、权限码、枚举命名、Prisma schema/migration，也没有改 shared-kernel。原因是本轮所需字段 `headcount/workTime/benefits/description` 已存在于 shared `JobPostingDto` 和 API domain record；缺口只在 miniapp public DTO 投影层，所以修复限定在 `apps/api/src/modules/apps/miniapp/jobs/*` 与对应 contract 测试。
+
+### 完成情况
+
+- `apps/api/src/modules/apps/miniapp/jobs/job-posting.dto.ts`
+  - miniapp public DTO 明确补齐：
+    - `headcount`
+    - `benefits`
+    - `workTime`
+    - `companyDescription`
+  - 保持既有 `title/companyName/salary/city/address/experienceRequirement/educationRequirement/tags/accessibilityTags/description/publishedAt/status=published` 契约不变。
+- `apps/api/src/modules/apps/miniapp/jobs/job-posting.application-service.ts`
+  - `toPublicDto()` 现在公开透传 domain 中已存在的 `headcount`、`benefits`、`workTime`。
+  - `companyDescription` 目前没有真实后端来源，明确返回安全 `null`，避免前端猜值或 API 伪造企业介绍。
+  - 公开职位 list/detail 仍只返回 `approved/published` 可见职位，并继续统一投影 `status=published`；排序仍保持 canonical order，不恢复求职期望过滤。
+- `apps/api/test/job-posting-flow.test.ts`
+  - 新增 miniapp application-service contract，锁住公开 detail 至少带 `headcount`，默认无 `workTime/benefits/companyDescription` 时分别表现为 `null / [] / null`，且不泄露 `auditTaskId/rejectReason`。
+- `apps/api/test/job-posting-http-contract.test.ts`
+  - 新增 HTTP contract，锁住企业草稿/提交审核/平台审核通过/企业发布后，小程序公开 list/detail 可直接拿到：
+    - `headcount`
+    - `city/province/district/address`
+    - `experienceRequirement/educationRequirement`
+    - `tags/accessibilityTags`
+    - `benefits`
+    - `workTime`
+    - `description`
+    - `companyDescription=null`
+    - `publishedAt/updatedAt`
+
+### 字段契约结果
+
+- 已稳定公开：
+  - `title`
+  - `companyId`
+  - `companyName`
+  - `salaryMode`
+  - `salaryRange`
+  - `salaryMin`
+  - `salaryMax`
+  - `salaryMonths`
+  - `headcount`
+  - `experienceRequirement`
+  - `educationRequirement`
+  - `tags`
+  - `accessibilityTags`
+  - `benefits`
+  - `description`
+  - `workTime`
+  - `province`
+  - `city`
+  - `district`
+  - `address`
+  - `latitude`
+  - `longitude`
+  - `status`（继续投影为 `published`）
+  - `publishedAt`
+  - `updatedAt`
+- 当前安全空值：
+  - `companyDescription: null`
+- 继续不公开：
+  - `auditTaskId`
+  - `rejectReason`
+  - raw diagnostics/session/permission/source
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+### 风险与服务状态
+
+- 风险：`companyDescription` 当前仍无真实后端来源，本包只把它锁成安全 `null`。如果后续要展示企业介绍，应优先从企业资料/公司信息的真实公共底座来源接入，不应在职位接口里临时拼文案。
+- 风险：本包没有改小程序端 adapter/source guard；当前前端是否立刻消费 `headcount/workTime/benefits/companyDescription` 取决于后续前端任务，但 API 契约已经锁住。
+- 服务状态：本包改了 API miniapp jobs runtime DTO 投影。合入主仓后需要重启 API 3001，再由组长或小程序工位复测 `/api/v1/miniapp/jobs` 与 `/api/v1/miniapp/jobs/:jobId`。
+- git：分支 `feat/api-miniapp-job-detail-fields-contract-20260707`，完成后应 commit、clean、不 push。
 
 ## 本轮交接：job audit task list approved count fix 01（2026-07-07）
 

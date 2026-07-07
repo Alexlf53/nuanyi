@@ -39,12 +39,26 @@ interface JobPostingDto {
   companyId: string;
   companyName: string;
   status: string;
+  headcount?: number;
   city: string;
+  province?: string;
+  district?: string;
+  address?: string;
   salaryMode: string;
   salaryMin?: number | null;
   salaryMax?: number | null;
   salaryMonths?: number | null;
   salaryRange?: { min: number; max: number; months: number } | null;
+  experienceRequirement?: string;
+  educationRequirement?: string;
+  tags?: string[];
+  accessibilityTags?: string[];
+  benefits?: string[];
+  workTime?: string | null;
+  description?: string;
+  companyDescription?: string | null;
+  publishedAt?: string;
+  updatedAt?: string;
   rejectReason?: string | null;
 }
 
@@ -102,6 +116,8 @@ function createJobPayload(uniqueTitle: string) {
     tags: ['HTTP合同'],
     accessibilityTags: ['可远程'],
     description: '用于锁定企业发布到小程序公开列表和详情的 HTTP 合同。',
+    workTime: '周一至周五 09:30-18:30',
+    benefits: ['五险一金', '年度体检'],
     province: '浙江省',
     city: '杭州市',
     district: '西湖区',
@@ -219,6 +235,14 @@ async function runEnterpriseToMiniappPublicJobHttpContract() {
     assert.equal(listed?.status, JobStatus.Published);
     assert.equal(listed?.salaryMode, 'range');
     assert.deepEqual(listed?.salaryRange, { min: 6100, max: 8800, months: 13 });
+    assert.equal(listed?.city, '杭州市');
+    assert.equal(listed?.address, 'HTTP 合同路 7 号');
+    assert.equal(listed?.experienceRequirement, '1-3年');
+    assert.equal(listed?.educationRequirement, '大专');
+    assert.deepEqual(listed?.benefits, ['五险一金', '年度体检']);
+    assert.equal(listed?.workTime, '周一至周五 09:30-18:30');
+    assert.equal(listed?.companyDescription ?? null, null);
+    assert.equal(typeof listed?.publishedAt, 'string');
 
     const detail = assertSuccess<JobPostingDto>(
       await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
@@ -229,6 +253,21 @@ async function runEnterpriseToMiniappPublicJobHttpContract() {
     assert.equal(detail.jobId, listed?.jobId);
     assert.equal(detail.title, uniqueTitle);
     assert.equal(detail.status, JobStatus.Published);
+    assert.equal(detail.headcount, 2);
+    assert.equal(detail.city, '杭州市');
+    assert.equal(detail.province, '浙江省');
+    assert.equal(detail.district, '西湖区');
+    assert.equal(detail.address, 'HTTP 合同路 7 号');
+    assert.equal(detail.experienceRequirement, '1-3年');
+    assert.equal(detail.educationRequirement, '大专');
+    assert.deepEqual(detail.tags, ['HTTP合同']);
+    assert.deepEqual(detail.accessibilityTags, ['可远程']);
+    assert.deepEqual(detail.benefits, ['五险一金', '年度体检']);
+    assert.equal(detail.workTime, '周一至周五 09:30-18:30');
+    assert.equal(detail.description, '用于锁定企业发布到小程序公开列表和详情的 HTTP 合同。');
+    assert.equal(detail.companyDescription ?? null, null);
+    assert.equal(typeof detail.publishedAt, 'string');
+    assert.equal(typeof detail.updatedAt, 'string');
     assert.equal('auditTaskId' in detail, false);
     assert.equal('rejectReason' in detail, false);
 
