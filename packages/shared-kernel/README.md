@@ -84,7 +84,7 @@ packages/shared-kernel/
 6. 通用 API 响应、错误响应、分页查询、日期范围、分页列表响应契约。
 7. 简历、小程序投递创建/前置校验、企业投递列表/详情、平台投递线索列表/详情 DTO 与查询契约。
 8. 投递线索池 MVP 主状态：`pending_assignment` 待分配、`pending_follow` 待跟进、`following` 跟进中、`completed` 已完单。旧联系、超时、催办、风控状态仅保留 legacy 兼容，不作为新写入主状态。
-9. 求职者简历字典：`resumeEducationOptions` / `ResumeEducation`、`resumeWorkYearsOptions` / `ResumeWorkYears`、`resumeFieldLabels`。简历筛选的“全部”只能通过空 query 表达；“不限”不属于求职者简历学历或工作年限枚举。
+9. 字段字典源头：`resumeEducationOptions` / `ResumeEducation`、`resumeWorkYearsOptions` / `ResumeWorkYears`、`resumeFieldLabels`、`companyNatureOptions` / `CompanyNature`、`companyIndustryOptions` / `CompanyIndustry`。简历筛选的“全部”只能通过空 query 表达；“不限”不属于求职者简历学历或工作年限枚举。企业性质/行业从 shared-kernel 字典源消费，API 只保留兼容 re-export，不再维护第二份数组。
 10. 面试状态机第一刀契约：`getInterviewTransitionTargets`、`canTransitionInterviewStatus`、`canReinviteFromInterviewStatus` 只表达共享 policy；真实写入仍由 API domain 层负责。
 11. 职位薪资共享契约：非面议职位优先使用 `salaryRange: { min, max, months }`，`months` 允许 12-24，旧 `salaryMin` / `salaryMax` 仅作读兼容；面议职位 `salaryMode='negotiable'` 时不得携带薪资范围或月数。
 12. 残疾证审核 MVP 契约：复用 `AuditType.DisabilityCertificate` 与 `AuditStatus.PlatformPending/Approved/Rejected`，新增平台审核列表/详情/材料/状态历史/日志/审核动作 DTO；平台接口只返回材料元数据和 URL 占位，不暴露对象存储密钥。

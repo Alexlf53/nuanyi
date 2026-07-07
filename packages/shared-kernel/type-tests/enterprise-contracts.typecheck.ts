@@ -1,6 +1,8 @@
 import {
   accessibilityTagOptions,
   CompanyAuthStatus,
+  type CompanyIndustry,
+  type CompanyNature,
   companyIndustryOptions,
   companyNatureOptions,
   EnterpriseDataScope,
@@ -16,6 +18,9 @@ import {
   type SubmitJobPostingRequestDto,
   type SubmitCompanyOnboardingRequestDto,
 } from '../src';
+
+const companyNature: CompanyNature = companyNatureOptions[0];
+const companyIndustry: CompanyIndustry = companyIndustryOptions[0];
 
 const adminSession: EnterpriseSession = {
   account: {
@@ -54,8 +59,8 @@ const onboardingInput: SubmitCompanyOnboardingRequestDto = {
   companyShortName: '暖益科技',
   unifiedSocialCreditCode: '91330100MA2NUANYI01',
   legalPersonName: '周益明',
-  companyNature: companyNatureOptions[0],
-  industry: companyIndustryOptions[0],
+  companyNature,
+  industry: companyIndustry,
   registeredAddress: '浙江省杭州市西湖区暖益路 88 号',
   accessibilityTags: [accessibilityTagOptions[0], accessibilityTagOptions[1]],
   recruitmentContactName: '企业 HR',

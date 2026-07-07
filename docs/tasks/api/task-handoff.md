@@ -13,9 +13,50 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | API test/diagnostics guard maintainability |
-| 当前任务 | API-MAINTAINABILITY-TEST-HELPER-SLIM-02 |
-| 任务状态 | 已继续瘦 API 厚测试 helper；不改 API runtime、不改 health diagnostics 输出、不改业务主链路 |
+| 当前主线 | API/shared-kernel field dictionary source foundation |
+| 当前任务 | COMPONENTIZATION-FIELD-DICTIONARY-FOUNDATION-01 |
+| 任务状态 | 已完成字段字典/枚举选项源第一刀；不改业务运行语义、不新增业务状态、不声明字段字典生产全量完成 |
+
+## 本轮交接：field dictionary source foundation 01（2026-07-07）
+
+### 公共底座判断
+
+本包命中公共底座字段字典/枚举选项源边界。只做 shared-kernel/API 最小源头切片：企业性质/行业从 shared-kernel `enums/company` 消费，API 保留兼容 re-export；新增 source guard 锁住后续平台/企业筛选项和状态展示不能再在 API 侧私造第二份稳定字典。未改 Prisma schema/migration，未改前端/小程序/企业端/平台端页面，未新增业务状态、权限码、日志字段或生产 RBAC/审计口径。
+
+### 完成情况
+
+- 新增 `packages/shared-kernel/src/enums/company.ts`：
+  - `companyNatureOptions` / `CompanyNature`
+  - `companyIndustryOptions` / `CompanyIndustry`
+- `packages/shared-kernel/src/enums/index.ts` 导出 company 字典；`packages/shared-kernel/src/contracts/index.ts` 保留原 `companyNatureOptions/companyIndustryOptions` 兼容导出，避免破坏企业端/平台端既有 import。
+- `apps/api/src/modules/domain/company-onboarding/company-onboarding.contracts.ts` 删除本地企业性质/行业数组定义，改为从 `@nuanyi/shared-kernel` re-export；domain service 既有校验仍消费同名导出，运行语义不变。
+- 新增 `apps/api/test/field-dictionary-source-guard.test.ts` 并接入 `@nuanyi/api test`，锁住：
+  - 简历学历/经验字典源来自 shared-kernel，且不包含“不限”。
+  - 企业性质/行业字典源来自 shared-kernel。
+  - 审核、投递、面试、职位、线索状态 meta 均有 shared-kernel 出口。
+  - API company onboarding contract 不得再次定义第二份 company nature/industry 数组。
+- `packages/shared-kernel/type-tests/enterprise-contracts.typecheck.ts` 补 `CompanyNature/CompanyIndustry` 类型样例；`packages/shared-kernel/README.md` 补字段字典源头说明。
+- 本刀没有建立 runtime 字典 endpoint；没有把残疾类别/等级强行写成稳定字典。残疾类别/等级目前仍散在残疾证业务输入、seed 和 contract 测试中，后续需要独立任务按字段字典协议收口。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/field-dictionary-source-guard.test.ts`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/shared-kernel typecheck`
+- `pnpm --filter @nuanyi/shared-kernel lint`
+- `pnpm --filter @nuanyi/shared-kernel build`
+- `git diff --check`
+
+本包未改 API controller/route/DTO runtime 输出、未改 health diagnostics、未改 Prisma schema/migration，因此无需临时 health smoke 或重启 3001。API build 未跑：本刀 API 侧只有 source guard、package test script 和 company onboarding contract import/re-export 调整，已由 API typecheck/lint 和目标 guard 覆盖；shared-kernel 因源码新增已跑 typecheck/lint/build。
+
+### 风险与服务状态
+
+- 风险：这是字段字典源头第一刀，不是字段字典/枚举选项全量完成；残疾类别/等级、职位要求选项、更多行业细分和 runtime 字典接口仍未收口。后续端侧筛选项应从 shared-kernel/API/adapter 出口消费，不应在页面私造常量。
+- 服务状态：不改 API 用户可见行为、不改 health diagnostics 输出、不影响当前验收服务；无需重启 API。
+- git：分支 `refactor/api-field-dictionary-source-slim-20260707`，完成后 commit、clean、不 push。
 
 ## 本轮交接：API test helper slim 02（2026-07-07）
 
