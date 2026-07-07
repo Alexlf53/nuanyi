@@ -100,6 +100,25 @@
 2. 真实 permission source、完整 data scope/action scope、audit-log、公开职位 list/detail 和小程序最终展示仍依赖 API / 小程序后续收口。
 3. push 门禁仍未解除：主仓当前相对 `origin/main` 存在大量既有未推送历史，本轮不能安全声称“只 push 本次企业端 merge 增量”。
 
+2026-07-07 API 职位审核任务已通过计数修复受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小习 | `API-JOB-AUDIT-TASK-LIST-APPROVED-COUNT-FIX-01` | 已合入 `eed8c6e`：admin audit task list 不再把内部 `published` 任务从平台审核历史里过滤掉，并对平台输出统一投影为 `approved`；不改小程序公开职位链路、不改 shared-kernel、不改平台端。 |
+
+本批合后验证：
+
+1. 候选分支 `git diff --check main...HEAD` 通过。
+2. API fresh 目标 contracts：`pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`、`pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts` 均通过。
+3. API fresh 全量：`pnpm --filter @nuanyi/api test`、`typecheck`、`lint`、`build` 均通过。
+4. 只读 smoke 与主仓合前确认：带 `x-admin-session-account-id: admin-1` 访问 `/api/v1/admin/job-posting-audit-tasks?page=1&pageSize=20` 与 `?status=approved&page=1&pageSize=20`，当前 dev data 都返回 `job-posting-audit-7`，状态为 `approved`，说明平台“已通过 0”在当前数据下是 API 口径问题且已被修复。
+5. 合入主仓后需重启 API 3001 到最新 `main` 再复测；若旧 `tmp/api-job-posting-store.json` 里存在没有 `auditTaskId` 的历史职位，仍属于旧 dev 数据问题，不是本包回归。
+
+本批风险口径：
+
+1. 修复覆盖的是已有 `auditTaskId` 映射的新链路和当前 repository reload 口径，不做旧 dev-file 历史数据补数。
+2. 平台“全部/已通过 0”在当前 dev data 下理论上已修复；若重启后某台本地实例仍为 0，应先区分是旧 API 进程未切主仓，还是旧本地数据缺少 `auditTaskId`。
+
 2026-07-06 20:10 CST 最新合入：
 
 | 负责人 | 已合入任务 | 验收点 |
