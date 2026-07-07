@@ -14,8 +14,53 @@
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
 | 当前主线 | API RBAC thin seam mainline ready |
-| 当前任务 | API-RBAC-THIN-SEAM-MAINLINE-READY-02 |
-| 任务状态 | 已完成最薄 route permission decorator/guard seam；未全局注册、未套 controller、未提升 runtimeEnforced/productionReady |
+| 当前任务 | API-JOB-AUDIT-TASK-LIST-APPROVED-COUNT-FIX-01 |
+| 任务状态 | 已修复 admin 职位审核任务列表对 published 职位的已通过历史可见性；待组长合入主仓并重启 API 3001 验收 |
+
+## 本轮交接：job audit task list approved count fix 01（2026-07-07）
+
+### 公共底座判断
+
+本包命中职位状态和平台审核任务共享响应语义，但没有新增职位状态、权限码、DTO、审计字段、Prisma schema/migration，也没有改 shared-kernel。修复仅落在 API job domain/admin audit task 查询口径：公开职位仍保持 `published`，平台审核任务历史继续以 `approved` 被识别，不让公开职位链路和审核任务链路的数据源错位。
+
+### 完成情况
+
+- `apps/api/src/modules/domain/jobs/job-posting.domain-service.ts`
+  - `listAuditTasks()` 不再把 repository 中已变为 `published` 的职位审核任务直接过滤掉。
+  - `status=approved` 查询现在会同时匹配内部 `approved` 与 `published` 任务。
+  - admin audit task 输出对 `published` 统一投影为 `approved`，让平台端现有 tab / adapter 能继续识别为“已通过”。
+- `apps/api/test/job-posting-flow.test.ts`
+  - 新增 domain contract：企业提交审核 -> 平台审核通过 -> 企业发布后，`listAuditTasks({})` 和 `listAuditTasks({ status: JobStatus.Approved })` 仍包含同一条审核任务，且对外状态为 `approved`。
+- `apps/api/test/job-posting-http-contract.test.ts`
+  - 新增 HTTP contract：企业草稿/提交审核/平台审核通过/企业发布后，`GET /api/v1/admin/job-posting-audit-tasks` 与 `GET /api/v1/admin/job-posting-audit-tasks?status=approved` 都能查到这条任务，`auditTaskId` 与提审时一致，状态为 `approved`。
+- 未改小程序公开职位 list/detail 行为；公开链路仍只返回 `status=published` 的用户态投影，并保持 canonical order。
+- 未改 RBAC/session/auth/Prisma schema/shared-kernel/前端。
+
+### 验证
+
+已执行并通过：
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+补充只读 smoke 证据：
+
+- `curl -sS -H 'x-admin-session-account-id: admin-1' 'http://127.0.0.1:3001/api/v1/admin/job-posting-audit-tasks?page=1&pageSize=20'`
+- `curl -sS -H 'x-admin-session-account-id: admin-1' 'http://127.0.0.1:3001/api/v1/admin/job-posting-audit-tasks?status=approved&page=1&pageSize=20'`
+
+当前 3001 现网返回都包含 `job-7 / job-posting-audit-7`，`status='approved'`，说明平台“全部/已通过 0”根因确实在 API 审核任务列表口径，而不是小程序公开职位链路。
+
+### 风险与服务状态
+
+- 风险：本包不做历史 dev-file 数据迁移。如果旧本地 `tmp/api-job-posting-store.json` 中已有 `published` 职位但早期链路没有写 `auditTaskId`，这类旧数据仍不会凭空出现在平台审核任务列表里；当前修复覆盖的是新链路和已有 auditTask 映射的 reload 口径。
+- 风险：平台端 tab 计数是否立刻恢复，取决于平台页面是否直接以 API items/pagination 统计；就 API 侧看，“全部”和 `status=approved` 已能返回任务，不需要平台端为“published 兼容 approved”再补额外逻辑。
+- 服务状态：本包改了 API runtime domain query 行为。当前 worktree 尚未重启 3001；合入主仓后需要重启 API 3001，再由平台端或组长复测 `/api/v1/admin/job-posting-audit-tasks`。
+- git：分支 `fix/api-job-audit-task-list-approved-count-20260707`，完成后应 commit、clean、不 push。
 
 ## 本轮交接：RBAC thin seam mainline ready 02（2026-07-07）
 
