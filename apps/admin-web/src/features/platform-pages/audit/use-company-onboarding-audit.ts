@@ -6,7 +6,10 @@ import {
   canApproveCompany,
 } from './audit.model';
 import type { CompanyOnboardingReviewRow } from './audit.model';
-import { companyOnboardingApi } from './company-onboarding-api';
+import {
+  companyOnboardingApi,
+  getSafeCompanyOnboardingAuditErrorMessage,
+} from './company-onboarding-api';
 import type { CompanyOnboardingAuditLogDetail } from './company-onboarding-api';
 
 // 真实接口 hook 只通过 company-onboarding-api.ts 访问后端；
@@ -58,8 +61,7 @@ export function useCompanyOnboardingAudit() {
       const detail = await companyOnboardingApi.logDetail(companyKey, { page: 1, pageSize: 10 });
       setSelectedLogDetail(detail);
     } catch (error) {
-      const message = error instanceof Error ? error.message : '审核日志加载失败，请稍后重试';
-      setLogErrorMessage(message);
+      setLogErrorMessage(getSafeCompanyOnboardingAuditErrorMessage(error, '审核日志加载失败，请稍后重试'));
     } finally {
       setIsLogLoading(false);
     }
@@ -77,8 +79,7 @@ export function useCompanyOnboardingAudit() {
       const detail = await companyOnboardingApi.logDetail(selectedLogCompanyKey, { page, pageSize });
       setSelectedLogDetail(detail);
     } catch (error) {
-      const message = error instanceof Error ? error.message : '审核日志加载失败，请稍后重试';
-      setLogErrorMessage(message);
+      setLogErrorMessage(getSafeCompanyOnboardingAuditErrorMessage(error, '审核日志加载失败，请稍后重试'));
     } finally {
       setIsLogLoading(false);
     }
