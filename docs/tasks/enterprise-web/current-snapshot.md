@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 filter/tab/status slim pack |
-| 待集成提交 | `COMPONENTIZATION-ENTERPRISE-WEB-FILTER-TAB-STATUS-SLIM-01` 当前分支提交待老梁合入 |
-| 服务门禁补充 | 本轮改 `/jobs` 筛选区 / Tabs / 状态展示消费位；需按 handoff 协议记录当前 worktree `/jobs` 探活 |
+| 当前主线 | 企业端 job publish mp visibility guard |
+| 待集成提交 | `ENTERPRISE-JOB-PUBLISH-MP-VISIBILITY-GUARD-01` 当前分支提交待老梁合入 |
+| 服务门禁补充 | 本轮只改 jobs verify/typecheck/source guard 与 docs，不改 runtime 页面、adapter 或路由；无需重启 enterprise-web 或探活页面 |
 
 ## 2. 硬规则
 
@@ -86,6 +86,9 @@
 20. filter/tab/status slim：页面继续只消费 `auditStatusMeta`、`publishStatusMeta`、adapter/view model 和现有 `EnterpriseCountTabs`，不新增状态、权限、DTO，也不直读 raw backend、RBAC、diagnostics 或状态码。
 21. filter/tab/status slim：本轮只做企业端端内轻量组件化消费位切片，不抽跨端 UI 包，不改变查询、Tabs、状态文案、按钮结果或 adapter 行为；后续若扩到 `/applications`、`/interviews`，仍应先在端内 helper/config 稳定。
 22. 服务判断：本轮改了 `/jobs` 运行时代码；当前 worktree enterprise-web 仍在 `http://127.0.0.1:3316` 提供服务，PID `7336`，`/jobs` HTTP 200，可继续验收。
+23. jobs mp visibility guard：企业端 `/jobs` 不得把 `draft / platform_pending / approved + not_published` 直接写成“小程序可见 / 已上架成功 / 公开列表可见”；只有 `publishStatus === 'published'` 才能代表公开可见。
+24. jobs mp visibility guard：mock/fallback 职位数据只能表达开发态/验收态，不得和“小程序可见 / 上架成功 / 公开可见”组合成误导文案；下架确认里的“小程序端将不再展示该职位”是唯一允许的显式跨端可见性提醒。
+25. jobs mp visibility guard：这只是企业端发布可见性消费 guard，不代表 API 公开职位 list/detail 或小程序真实展示链路已在本分支完成；API 和小程序仍由各自工位收口。
 
 ## 7. 恢复阅读顺序
 

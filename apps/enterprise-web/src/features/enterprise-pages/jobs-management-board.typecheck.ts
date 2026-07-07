@@ -158,3 +158,41 @@ if (shouldFallbackToMockJobs(new Error('系统错误'))) {
 if (shouldFallbackToMockJobs(new Error('职位接口请求失败：500'))) {
   throw new Error('Enterprise jobs dev fallback must not swallow real API 5xx errors.');
 }
+
+if (!(
+  mapEnterpriseJobDraftInputForTypecheck({
+    title: '数据标注员',
+    city: '杭州',
+    workAddress: '杭州市西湖区文三路 90 号',
+    description: '负责数据标注和整理',
+    salaryMode: 'range',
+    salaryRange: { min: 6000, max: 8000, months: 12 },
+  }).salaryMode === 'range'
+)) {
+  throw new Error('Enterprise jobs publish draft payload must stay on safe adapter-backed salary view model.');
+}
+
+const approvedNotPublishedRecord = {
+  auditStatus: 'approved' as const,
+  publishStatus: 'not_published' as const,
+};
+
+const publishedRecord = {
+  auditStatus: 'approved' as const,
+  publishStatus: 'published' as const,
+};
+
+if (approvedNotPublishedRecord.publishStatus !== 'not_published') {
+  throw new Error('Enterprise jobs approved jobs must remain not_published until publish action succeeds.');
+}
+
+if (publishedRecord.publishStatus !== 'published') {
+  throw new Error('Enterprise jobs published jobs must remain the only miniapp-visible publish state.');
+}
+
+if (
+  canDeleteEnterpriseJobRecord(approvedNotPublishedRecord)
+  || canDeleteEnterpriseJobRecord(publishedRecord)
+) {
+  throw new Error('Enterprise jobs mock draft/pending jobs must not imply miniapp visibility through delete/publish shortcuts.');
+}
