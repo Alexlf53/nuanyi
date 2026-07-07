@@ -137,6 +137,45 @@
 1. 详情页薪资月数目前仍只展示“以企业发布信息为准”的安全说明；后续若 API 提供稳定字段，应继续只在 mapper/view model 接入。
 2. 真机预览仍不能使用 `127.0.0.1:3001`，后续实机验收需要局域网 `VITE_MP_API_BASE_URL`。
 
+2026-07-07 API 小程序职位详情字段契约受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小习 | `API-MINIAPP-JOB-DETAIL-FIELDS-CONTRACT-01` | 已合入 `35cd1c6`：miniapp public jobs list/detail DTO 透出 domain 里已有的 `headcount / benefits / workTime`，并补 `companyDescription: null` 的安全空值契约；不改 shared-kernel、不改平台/企业/小程序页面。 |
+
+本批合后验证：
+
+1. 候选分支 `git diff --check main...HEAD` 通过；diff 范围只覆盖 miniapp jobs application service / DTO、两个 job posting contract test 和 API docs。
+2. 主仓 API 目标 contracts：`pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`、`pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts` 均通过。
+3. 主仓 API 全量：`pnpm --filter @nuanyi/api test`、`typecheck`、`lint`、`build` 均通过。
+4. 合后已从主仓重启 API 3001；`/api/v1/health` HTTP 200。
+5. miniapp jobs smoke：`GET /api/v1/miniapp/jobs?page=1&pageSize=20` 样本 `job-14` 返回 `headcount=2`、`benefits=['五险一金','年度体检']`、`workTime='周一至周五 09:30-18:30'`、`companyDescription=null`；随后 `GET /api/v1/miniapp/jobs/job-14` detail 返回同样字段，`description` 仍为安全公开文案。
+6. 主仓 `git diff --check` 通过。
+
+本批风险口径：
+
+1. `companyDescription` 当前明确是安全空值契约，不代表 API 已接企业介绍真实公开来源。
+2. 本包只扩 miniapp public DTO，不变更 shared-kernel 或三端页面消费；后续若补企业介绍真实来源，应继续在 API/public mapper seam 收口。
+
+2026-07-07 企业端职位详情/编辑反馈 UX 受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小蒋 | `ENTERPRISE-JOB-EDIT-DETAIL-UX-CLOSEOUT-01` | 已合入 `6f5998f`：`/jobs` 提审、上架、下架、删除等写动作成功后先刷新列表 read model，再展示 success toast；若动作已执行但列表刷新失败，则提示 `操作已执行，列表刷新失败，请稍后重试`，避免 success 但列表仍旧。 |
+
+本批合后验证：
+
+1. 候选分支 `git diff --check main...HEAD` 通过；diff 范围只覆盖 `jobs-management-board.tsx`、`verify-company-job-publish-final.mjs` 与企业端 docs。
+2. 候选分支 fresh verify：`node ./scripts/verify-company-job-publish-final.mjs`、`pnpm --filter @nuanyi/enterprise-web typecheck`、`lint`、`build` 均通过；worktree `http://127.0.0.1:3316/jobs` HTTP 200。
+3. 主仓 merge 后复跑：`node ./apps/enterprise-web/scripts/verify-company-job-publish-final.mjs`、`pnpm --filter @nuanyi/enterprise-web typecheck`、`lint`、`build` 均通过。
+4. 合后已从主仓重启企业端 3002；`http://127.0.0.1:3002/jobs` HTTP 200。
+5. 主仓 `git diff --check` 通过。
+
+本批风险口径：
+
+1. 本包只修企业端写动作后的列表刷新反馈 UX，不改变 API/shared-kernel/小程序的跨端事实来源。
+2. 若后续 API 写动作返回更细刷新提示或 read model 版本号，企业端仍应只在 adapter / action helper seam 收口，不把原始后端结果散到页面。
+
 2026-07-07 API 职位审核任务已通过计数修复受控合入：
 
 | 负责人 | 已合入任务 | 验收点 |
