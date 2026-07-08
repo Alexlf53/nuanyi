@@ -519,6 +519,8 @@ export interface JobPostingAuditTaskDto {
   companyId: string;
   companyName: string;
   title: string;
+  standardJobCode?: string;
+  standardJobName?: string;
   salaryMode: JobSalaryMode;
   salaryRange?: JobSalaryRangeDto | null;
   salaryMin?: number | null;

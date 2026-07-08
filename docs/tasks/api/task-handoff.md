@@ -13,9 +13,45 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | standard job code prisma readback seam |
-| 当前任务 | API-STANDARD-JOB-CODE-PRISMA-READBACK-03 |
-| 任务状态 | 已完成：`standardJobCode` / `standardJobName` 的 Prisma migration、repository、mapper、readback 合同测试已补完整 |
+| 当前主线 | standard job field read contract second cut |
+| 当前任务 | 标准岗位字段 API 展示链第二刀 |
+| 任务状态 | 进行中：补 enterprise/admin 四条读链路的 `standardJobCode` / `standardJobName` 显式 endpoint 合同 |
+
+## 本轮交接：standard job field read contract second cut（2026-07-08）
+
+### 公共底座判断
+
+本包只补 enterprise/admin 展示读链路的 `standardJobCode` / `standardJobName` 稳定透出，不扩到 miniapp public query、搜索、匹配或统计。
+
+### 实际收口
+
+- enterprise 读链路显式锁定字段
+  - 企业职位列表 response contract 现在直接断言 `standardJobCode` / `standardJobName`
+  - 企业职位详情 response contract 现在直接断言 `standardJobCode` / `standardJobName`
+- admin 审核读链路补齐字段透出
+  - `JobPostingAuditTaskDto` 新增 `standardJobCode` / `standardJobName`
+  - 平台职位审核列表 response contract 现在直接断言这两个字段
+  - 平台职位审核详情 response contract 现在直接断言这两个字段
+- stop line
+  - 不扩 miniapp public query
+  - 不扩搜索 / 匹配 / 统计
+  - 不加 docs-only guard
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包包含 shared contract 字段扩展但不改 API runtime 业务逻辑，当前 API 3001 无需额外重启。
+
+### 风险与下一步
+
+- 风险：本包只覆盖 enterprise/admin 四条展示读链路，不代表 miniapp 或后续搜索/匹配链路启用标准岗位字段。
+- 服务状态：本包不改 API runtime 业务逻辑，当前 API 3001 无需额外重启。
 
 ## 本轮交接：standard job code prisma readback seam 03（2026-07-08）
 
