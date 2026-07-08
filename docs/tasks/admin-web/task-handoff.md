@@ -13,10 +13,54 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin source guard location slim |
-| 当前任务 | ADMIN-PONYTAIL-SOURCE-GUARD-LOCATION-SLIM-02 |
-| 任务状态 | ADMIN-PONYTAIL-SOURCE-GUARD-LOCATION-SLIM-02 已完成盘点与验证，待老梁 CR/合入：按 ponytail full 只做 docs-only 收口，不硬迁 `time-filter.typecheck.ts`；原因是该 guard 一旦迁入 `verify:source-guards` runner，会立即暴露 `audit-page.tsx` 仍直用 `DatePicker/RangePicker` 的历史事实，继续收会扩大成 runtime 整改 |
-| 当前风险 | 本轮没有安全可落地的单文件迁移；`src/**/*.typecheck.ts` 仍有 35 个历史存量。下一刀若要继续迁 `time-filter.typecheck.ts`，必须先单开包收掉 `audit-page.tsx` 等页面对共享时间筛选组件的 runtime 替换 |
+| 当前主线 | admin time filter runtime consumption slim |
+| 当前任务 | ADMIN-TIME-FILTER-RUNTIME-CONSUMPTION-SLIM-01 |
+| 任务状态 | ADMIN-TIME-FILTER-RUNTIME-CONSUMPTION-SLIM-01 已完成复核与验证，待老梁 CR/合入：按 ponytail full 只检查 `audit-page.tsx` 的真实时间筛选消费位，确认当前源码已经使用 `AdminTimeRangeFilter`，因此本轮收口为 docs-only，不新增 runtime 改动 |
+| 当前风险 | 本轮未产生新的 runtime diff；`time-filter.typecheck.ts` 仍留在 `src`，后续若要继续迁入 `scripts/source-guards`，还需要再单独审查其他页面和最小 diff，不在本包硬做 |
+
+## ADMIN-TIME-FILTER-RUNTIME-CONSUMPTION-SLIM-01
+
+任务：平台审核页时间筛选消费瘦身。目标是只检查 `apps/admin-web/src/features/platform-pages/audit/audit-page.tsx` 与现有共享 time filter 组件/工具，若已有共享组件就复用，若无就收口为最小结论。
+
+本轮判断：
+
+1. 上一包的 docs-only 结论建立在“把 `time-filter.typecheck.ts` 迁进 `verify:source-guards` 时，会命中 `audit-page.tsx` 仍直用 `DatePicker/RangePicker`”这个现场上。
+2. 这轮复核当前主仓 `main@21d797fd` 后，`audit-page.tsx` 已经：
+   - 引入 `AdminTimeRangeFilter`
+   - 在“提交时间”筛选位实际使用 `<AdminTimeRangeFilter />`
+   - 没有直接从 `antd` 引入或消费 `DatePicker/RangePicker`
+3. 因此这包没有新的 runtime 缺口可修，最短路径是不再改代码，只把“当前真实消费位已经收口”的事实写回 handoff/snapshot。
+4. `time-filter.typecheck.ts` 仍然停在 `src`；是否迁入 `scripts/source-guards` 还需要单独评估其它页面与 diff 大小，不在这包顺手扩。
+
+本轮改动：
+
+1. 未改 `apps/admin-web` runtime / shared time filter 组件 / typecheck 文件。
+2. `docs/tasks/admin-web/current-snapshot.md`、`docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要切到本轮时间筛选 runtime consumption slim 事实。
+   - 明确记录 `audit-page.tsx` 当前已复用 `AdminTimeRangeFilter`，不再把它视为直接阻塞点。
+
+净变化：
+
+1. runtime 代码净变化：`0`。
+2. `src/**/*.typecheck.ts` 数量：本轮前后均为 `35`。
+3. 本轮净效果：消除上一包“`audit-page.tsx` 仍直用 `DatePicker/RangePicker`”这一过期判断。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web verify:source-guards
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+以上命令本轮均已通过。
+
+服务状态：
+
+1. 本轮只改 docs，不改 runtime、路由、代理、样式或 package script。
+2. 按 handoff 协议，本轮无需重启 3003。
 
 ## ADMIN-PONYTAIL-SOURCE-GUARD-LOCATION-SLIM-02
 
