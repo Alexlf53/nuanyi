@@ -162,6 +162,75 @@ async function runStandardJobCatalogPublishPayloadContract(baseUrl: string) {
   assert.equal(JSON.stringify(draft).includes(catalogItem.code), false);
 }
 
+async function runMiniappPublicListVisibilitySeamContract(baseUrl: string) {
+  const catalogItem = standardJobCatalogItems.find((item) => item.code === 'OCC-CS-001') ?? standardJobCatalogItems[0];
+  assert.ok(catalogItem, 'expected shared standard job catalog seed');
+
+  const draft = assertSuccess<JobPostingDto>(
+    await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      '/api/v1/enterprise/jobs/drafts',
+      {
+        method: 'POST',
+        headers: companyHeaders,
+        body: JSON.stringify(createJobPayload(catalogItem.name)),
+      },
+    ),
+  );
+
+  const pending = assertSuccess<JobPostingDto>(
+    await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      `/api/v1/enterprise/jobs/${draft.jobId}/submit`,
+      {
+        method: 'POST',
+        headers: enterpriseActionHeaders,
+      },
+    ),
+  );
+
+  assertSuccess<JobPostingDto>(
+    await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      `/api/v1/admin/job-posting-audit-tasks/${pending.auditTaskId}/reviews`,
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-admin-session-account-id': 'admin-http-contract-reviewer',
+        },
+        body: JSON.stringify({
+          result: 'approved',
+          reviewerId: 'admin-http-contract-reviewer',
+        }),
+      },
+    ),
+  );
+
+  const published = assertSuccess<JobPostingDto>(
+    await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      `/api/v1/enterprise/jobs/${draft.jobId}/publish`,
+      {
+        method: 'POST',
+        headers: enterpriseActionHeaders,
+      },
+    ),
+  );
+
+  const publicList = assertSuccess<PageResponse<JobPostingDto>>(
+    await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+      baseUrl,
+      `/api/v1/miniapp/jobs?keyword=${encodeURIComponent(catalogItem.name)}`,
+    ),
+  );
+
+  const listed = publicList.items.find((item) => item.jobId === published.jobId);
+  assert.equal(listed?.title, catalogItem.name);
+  assert.equal(listed?.status, JobStatus.Published);
+  assert.equal(publicList.pagination.totalItems >= 1, true);
+}
+
 function createPublishedJobRecord(index: number, overrides: Partial<JobPostingRecord> = {}): Omit<JobPostingRecord, 'jobId' | 'jobGroupId'> {
   const publishedAt = overrides.publishedAt ?? `2026-07-08T10:${String(index).padStart(2, '0')}:00.000Z`;
   const companyId = overrides.companyId ?? `company-pagination-${String(index).padStart(2, '0')}`;
@@ -477,6 +546,7 @@ async function runEnterpriseToMiniappPublicJobHttpContract() {
   try {
     await runMiniappPublicListPaginationContract(app, baseUrl);
     await runStandardJobCatalogPublishPayloadContract(baseUrl);
+    await runMiniappPublicListVisibilitySeamContract(baseUrl);
 
     const uniqueTitle = `HTTP 职位闭环 ${Date.now()}`;
     const draft = assertSuccess<JobPostingDto>(

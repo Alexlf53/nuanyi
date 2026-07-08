@@ -13,9 +13,60 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | standard job catalog publish payload seam |
-| 当前任务 | API-STANDARD-JOB-CATALOG-PUBLISH-PAYLOAD-SEAM-01 |
-| 任务状态 | 已完成：锁企业职位发布 payload 与标准岗位 catalog 的最小接缝，运行时未改 |
+| 当前主线 | standard job catalog public list visibility seam |
+| 当前任务 | API-STANDARD-JOB-CATALOG-PUBLIC-LIST-VISIBILITY-SEAM-01 |
+| 任务状态 | 已完成：锁 miniapp 公开职位列表不会被标准岗位/求职期望隐式过滤，运行时未改 |
+
+## 本轮交接：standard job catalog public list visibility seam 01（2026-07-08）
+
+### 公共底座判断
+
+本包继续命中字典枚举、跨端共享 DTO 和公开职位列表查询契约，但只做最小 contract/source guard，不扩 miniapp query DTO、不改 runtime、不改 shared-kernel。
+
+- `packages/shared-kernel`：继续只提供标准岗位 catalog 源
+- `apps/api`：继续使用现有 miniapp 公开职位列表查询参数
+
+本包不改 endpoint、不改职位发布 DTO、不接 Prisma migration、不改 RBAC，也不在端内新增标准岗位或求职期望过滤。
+
+### 实际收口
+
+- 保持运行时不变
+  - `GET /api/v1/miniapp/jobs` 当前 query 仍只有：
+    - `page`
+    - `pageSize`
+    - `keyword`
+    - `city`
+    - `experienceRequirement`
+    - `educationRequirement`
+  - 当前没有 `standardJobCode` / `category` / `expectation` 过滤参数
+  - `MiniappJobPostingApplicationService.list()` 仍从 `domainService.listPublished()` 起步，只叠加现有 keyword/city/experience/education 过滤
+- 加强 `apps/api/test/job-posting-http-contract.test.ts`
+  - 补“public list visibility seam” contract
+  - 用标准岗位 catalog 的 `name` 作为职位 `title` 创建、提审、审核通过并发布
+  - 直接请求 `/api/v1/miniapp/jobs`，不带 `standardJobCode/category/expectation` 参数，也能查到该已上架职位
+- 加强 `apps/api/test/field-dictionary-source-guard.test.ts`
+  - 锁住 miniapp public job query DTO 没有 `standardJobCode`
+  - 锁住 miniapp public job query DTO 没有 `category`
+  - 锁住 miniapp public job query DTO 没有 `expectation/jobExpectation`
+  - 锁住公开列表仍从 `listPublished()` 起步，而不是先按标准岗位或求职期望做隐式裁剪
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/field-dictionary-source-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；当前收口目标是 test/docs-only，不需要 API 3001 重启。
+
+### 风险与下一步
+
+- 风险：当前 miniapp 公开列表仍然只认现有 keyword/city/experience/education 过滤；如果后续真要加标准岗位 code/category 或求职期望过滤，必须先做 shared-kernel/API/端侧同步契约设计，不能单端偷偷加 query。
+- 风险：这包锁的是“默认可见性不被额外过滤挡掉”，不是新增标准岗位检索能力。
+- 服务状态：这包不改 runtime，无需重启当前 API 3001。
 
 ## 本轮交接：standard job catalog publish payload seam 01（2026-07-08）
 
