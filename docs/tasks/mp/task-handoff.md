@@ -9,13 +9,156 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：标准岗位编码主线配套巡检；小程序端只读消费排查。
-- 当前主仓：本地 `main` 已到 `66a0c8cb merge: standard job code draft seam`。
-- 当前分支：`test/mp-standard-job-code-read-consumption-guard-20260708`。
+- 最新任务：职位详情页“岗位信息”弱信息位补一条真实稳定字段展示。
+- 当前主仓：本地 `main` 已到 `d672321e merge: mp standard job code docs audit`。
+- 当前分支：`docs/mp-standard-job-code-display-audit-20260708`。
 - 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
 - 最近任务 2：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 当前状态：本轮按 ponytail full 做小程序标准岗位编码只读消费巡检；当前职位列表/详情/投递链路不展示 `standardJobCode` / `standardJobName`，也不把它们当筛选或可见性条件。
+- 当前状态：本轮按 ponytail full 做真实小缺口修补；只复用现成稳定字段 `workTime`，把它挪到职位详情“岗位信息”区块作为弱信息位，不碰标准岗位字段、不进列表和投递确认。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序职位详情岗位信息弱展示补位
+
+更新日期：2026-07-08
+
+本轮为“盘一下职位详情页当前岗位信息区块，只挑一个现成稳定字段补最轻展示”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 盘点与改动
+
+1. 盘点结果
+   - `workTime` 已在 `apps/mp/src/adapters/miniapp-job-mapper.ts` 通过 `mapMiniappJob()` 稳定落入 `JobSummary.workTime`。
+   - 该字段已有安全占位 `工作时间待同步`，不需要新增契约、adapter 字段或页面兜底逻辑。
+   - 职位详情页“岗位信息”区块已有稳定 facts 展示位，适合补这一条弱信息。
+2. 本轮实际改动
+   - `apps/mp/src/pages/jobs/detail.vue`
+     - 在“岗位信息”区块新增 `工作时间：{{ jobDetail.workTime }}`。
+     - 同时从“工作信息”区块移除重复的 `工作时间`，避免页面重复展示同一字段。
+   - `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+     - 同步记录本轮 runtime 小修、验证和边界。
+3. 本轮未改
+   - 不碰 `standardJobCode/standardJobName`。
+   - 不改职位列表、不改投递确认页、不改本地筛选/可见性/投递判断。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+git diff --check
+```
+
+结果：
+
+1. `pnpm --filter @nuanyi/mp typecheck`：通过。
+2. `pnpm --filter @nuanyi/mp build`：通过；Sass legacy JS API warning 仍为既有非阻断。
+3. `git diff --check`：通过。
+
+### 3. 风险与边界
+
+1. 本轮只调整已有字段展示位置，不新增任何新的职位详情契约。
+2. `薪资月数` 仍未有稳定字段来源，因此继续保留“以企业发布信息为准”，不本地猜字段。
+
+## 小程序标准岗位名称详情弱展示预检
+
+更新日期：2026-07-08
+
+本轮为“小程序标准岗位展示第一刀，只做详情弱展示，仍不碰 code”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 盘点结论
+
+1. 当前拿不到可安全展示的 `standardJobName`：
+   - `apps/mp/src/adapters/miniapp-job-mapper.ts` 里的 `MiniappJobDto` 仍未声明 `standardJobName`。
+   - `apps/mp/src/types/models.ts` 里的 `JobSummary` 也未预留该字段。
+   - `mapMiniappJob()` / `mapMiniappJobDetailResponse()` 未把该字段映射到详情 view model。
+   - `apps/mp/src/pages/jobs/detail.vue` 当前只消费 `JobSummary`，没有可复用的 `standardJobName` 展示来源。
+2. 因此本轮不做 runtime：
+   - 不在页面模板里直接猜 API 字段名。
+   - 不绕过 adapter/view model 本地透传。
+   - 不展示 `standardJobCode`。
+3. 后续若补齐字段，最轻展示位仍是职位详情页“岗位信息”区块里的弱补充信息；不进职位列表，不进投递确认页，也不能拿它做本地筛选、可见性或投递判断。
+
+### 2. 本轮实际改动
+
+1. 仅更新 `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`。
+2. 未改 runtime UI、adapter、verify、API、shared-kernel、企业端或平台端。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+git diff --check
+```
+
+结果：
+
+1. `git diff --check`：通过。
+2. 本轮为 docs-only 预检，未重跑 `typecheck/lint/build/build:mp-weixin`。
+
+### 4. 风险与缺口
+
+1. 当前缺口不在页面，而在 adapter/view model 尚未接到 `standardJobName`。
+2. 若后续要真正落“详情弱展示”，必须先单开任务，把字段通过 adapter/new contract 接进 `MiniappJobDto -> JobSummary -> detail.vue` 这条链路，再决定具体 copy。
+
+## 小程序标准岗位字段展示位建议
+
+更新日期：2026-07-08
+
+本轮为“标准岗位编码主线配套巡检下一刀预备，不直接改 runtime”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 0. 本轮补充结论
+
+1. 若后续只想最轻量地展示 `standardJobName`，建议只放在职位详情页“岗位信息”区块内，作为弱补充信息。
+2. 不建议放进职位列表卡片、详情主标题或投递确认页，避免把补充字段抬成求职主判断信息。
+3. `standardJobCode` 继续不建议对用户可见。
+4. `standardJobCode` / `standardJobName` 仍不能作为本地筛选或职位可见性条件；若未来接入，必须单开任务，通过 adapter/新契约接入。
+
+### 1. 建议展示位
+
+1. 职位详情页：
+   - 若后续要接 `standardJobName`，最合适的位置是“岗位信息”区块里的弱信息位，作为职位名称的补充说明，而不是 headline 主标题。
+   - 原因：详情页信息密度高，用户已经进入单职位阅读，放弱信息位不会打断当前“职位名 + 薪资 + 公司”的主判断链路。
+2. 职位详情页不建议展示 `standardJobCode`：
+   - 编码更偏内部识别，不是求职者决策信息；若未来确有运营/客服定位需求，也应走隐藏或开发态信息，不应直接给用户看。
+
+### 2. 不建议展示位
+
+1. 职位列表页：
+   - 不建议展示 `standardJobName` 或 `standardJobCode`，避免把列表卡片从“职位标题/薪资/公司/地点”的求职者心智拖成目录感或后台字段感。
+2. 投递确认页：
+   - 不建议展示 `standardJobName` / `standardJobCode`。该页目标是校验是否可投递，继续聚焦职位标题、公司、薪资和资料状态即可。
+3. 本地筛选/可见性：
+   - 不能拿 `standardJobCode` / `standardJobName` 做本地筛选或职位可见性条件。
+   - 原因：这两个字段是补充契约，不是求职者侧发布真相；职位是否可见仍应由公开职位 API 返回结果和现有发布状态边界决定，不能在小程序端再做一层目录白名单判断。
+
+### 3. 后续接入边界
+
+1. 当前先有字段、当前不用，继续停留在 docs。
+2. 后续若要真正展示或消费，只能单开任务，通过 adapter/新契约接入；不能直接把字段散落进页面模板或本地筛选逻辑。
+3. 若未来要接 `standardJobName`，优先顺序应是：
+   - 先在 adapter/view model 明确字段语义和兜底 copy。
+   - 再决定详情页弱信息位是否展示。
+   - 最后再讨论是否需要跨端统一展示口径。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+git diff --check
+```
+
+结果：
+
+1. `git diff --check`：通过。
+2. 本轮为 docs-only，未重跑 `typecheck/lint/build/build:mp-weixin`。
+
+### 5. 风险与边界
+
+1. 本轮只是展示位建议，不代表小程序已经接入标准岗位字段。
+2. 若企业端/API 后续把 `standardJobName` 当成用户可见字段推进，小程序仍需通过独立任务评估是否会挤占现有职位标题心智。
 
 ## 小程序标准岗位编码只读消费巡检
 

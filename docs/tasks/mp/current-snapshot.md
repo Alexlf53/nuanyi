@@ -2,10 +2,10 @@
 
 更新日期：2026-07-08
 
-- 当前主仓：本地 `main` 已到 `66a0c8cb merge: standard job code draft seam`。
-- 当前分支：`test/mp-standard-job-code-read-consumption-guard-20260708`。
-- 当前任务：标准岗位编码主线配套巡检；小程序端只读消费排查。
-- 盘点结果：API 已新增 `standardJobCode` / `standardJobName`，但 `apps/mp` 当前没有展示或消费这两个字段；职位列表/详情/投递校验仍只消费既有职位 view model，也不把它们当本地筛选或可见性条件。
-- 本轮改动：docs-only，记录小程序当前“不展示、不消费、不本地筛选”的结论；后续若要展示或消费，只能单开任务，通过 adapter/新契约接入。
+- 当前主仓：本地 `main` 已到 `d672321e merge: mp standard job code docs audit`。
+- 当前分支：`docs/mp-standard-job-code-display-audit-20260708`。
+- 当前任务：职位详情页“岗位信息”弱信息位补一条真实稳定字段展示。
+- 盘点结果：`workTime` 已由 `MiniappJobDto -> mapMiniappJob() -> JobSummary -> detail.vue` 稳定贯通，且已有安全占位 `工作时间待同步`，适合放入职位详情“岗位信息”区块作为一条轻量补充信息；本轮不碰 `standardJobCode/standardJobName`，也不改列表、投递确认或本地筛选判断。
+- 本轮改动：runtime 小修，把 `工作时间` 从“工作信息”区块上移到“岗位信息”区块，作为现成稳定字段的弱展示；同步更新 mp handoff/current-snapshot。
 - 边界：不改 API/shared-kernel/企业端/平台端；保留 `canApply` 后才 create、create 失败释放 `submitting` 且不假成功、不新增职位 tab、不碰“我的”求职期望入口。
-- 验证结果：`git diff --check` 通过；本轮为 docs-only，未重跑 typecheck/lint/build/build:mp-weixin；沿用上一轮预览目录 `apps/mp/dist/build/mp-weixin`，最近生成时间 `2026-07-08 16:08:12 CST`。
+- 验证结果：`pnpm --filter @nuanyi/mp typecheck`、`pnpm --filter @nuanyi/mp build`、`git diff --check` 通过；本轮未新增 guard，未重跑列表/投递链路定向 verify。
