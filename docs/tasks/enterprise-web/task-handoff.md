@@ -13,9 +13,45 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | verify cwd 鲁棒性收尾 |
-| 当前任务 | `ENTERPRISE-VERIFY-CWD-RUNNER-SLIM-01` |
-| 任务状态 | 已完成；只修 `verify-company-job-publish-final.mjs` 的 cwd 定位，不改 runtime |
+| 当前主线 | company demo state mainline smoke |
+| 当前任务 | `ENTERPRISE-COMPANY-DEMO-STATE-MAINLINE-SMOKE-01` |
+| 任务状态 | 已完成；确认现有认证 guard 已覆盖 mainline smoke，docs-only 收口 |
+
+## 2026-07-08 企业端 company demo state mainline smoke 01
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `test/enterprise-company-demo-state-mainline-smoke-20260708` 已完成 `ENTERPRISE-COMPANY-DEMO-STATE-MAINLINE-SMOKE-01`。
+
+本轮实际确认：
+
+1. 现有 `verify-certification-readiness-gate.mjs` 已覆盖这包 mainline smoke 需要的核心边界，无需新增 runtime 或第二个认证 smoke 脚本。
+2. `/company` 的 `platform_pending` 继续只表达企业认证待平台审核，现有 guard 锁定：
+   `待平台审核 / `
+   `企业认证资料已提交，请等待平台审核结果。`
+3. `/company` 的 `approved` 继续只表达企业认证已通过，现有 guard 锁定：
+   `企业认证已通过 / `
+   `当前仅表示企业认证已通过，可继续企业端资料维护和职位操作。`
+4. 加载失败继续只展示安全中文，现有 guard 锁定：
+   `企业认证状态暂不可用`
+   `当前未能确认企业认证状态，页面已按待提交资料展示，请稍后刷新重试。`
+5. 认证 adapter 失败兜底继续锁为安全中文 `企业认证暂不可用，请稍后重试 / 请重新登录后再试`；页面不直连 API，不展示 raw backend/statusCode/debug/token。
+6. 本轮没有发现必须新增的 source guard 缺口，因此只更新 docs 记录“现有 guard 已足够覆盖 mainline smoke”。
+
+验证与结果：
+
+1. `node ./scripts/verify-certification-readiness-gate.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 docs，不改 runtime、adapter、路由、样式或构建配置。
+2. 无需为本包重启 enterprise-web 3002。
+
+剩余风险：
+
+1. 这包只确认主仓认证 demo state 的 source guard/mainline 口径，不替代用户对 `/company` 页面真实交互的最终验收。
+2. 若后续再改 `/company` 运行时代码，仍需重新判断是否要补页面探活或新增更贴近 runtime 的 smoke。
 
 ## 2026-07-08 企业端 verify cwd runner slim 01
 
