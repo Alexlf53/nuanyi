@@ -327,6 +327,7 @@ async function resolveApiErrorMessage(response: Response): Promise<string> {
 }
 
 function toReadableCompanyOnboardingApiError(message: string): string {
+  const trimmedMessage = message.trim();
   const normalizedMessage = message.toLowerCase();
 
   if (message.includes('unifiedSocialCreditCode')) {
@@ -350,12 +351,16 @@ function toReadableCompanyOnboardingApiError(message: string): string {
   if (
     normalizedMessage.includes('internal server error')
     || normalizedMessage.includes('failed to fetch')
+    || normalizedMessage.includes('request failed')
+    || normalizedMessage.includes('request error')
+    || normalizedMessage.includes('response status')
     || message.includes('500')
     || message.includes('status')
     || message.includes('接口')
+    || /\b\d{3}\b/.test(trimmedMessage)
   ) {
     return '企业认证暂不可用，请稍后重试';
   }
 
-  return message.trim() || '企业认证暂不可用，请稍后重试';
+  return trimmedMessage || '企业认证暂不可用，请稍后重试';
 }
