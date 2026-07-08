@@ -45,7 +45,7 @@ export function LeadPoolActionRenderer({
         if (action === 'assign' || action === 'reassign') {
           return (
             <AdminTableActionButton key={action} disabled={isSubmitting} onClick={() => onAssign(row)}>
-              {action === 'assign' ? '分配' : '再次分配'}
+              {action === 'assign' ? '分配跟进人' : '重新分配'}
             </AdminTableActionButton>
           );
         }
@@ -53,7 +53,7 @@ export function LeadPoolActionRenderer({
         if (action === 'followup') {
           return (
             <AdminTableActionButton key="followup" disabled={isSubmitting} onClick={() => onFollowup(row)}>
-              {row.leadStatus === 'following' ? '继续跟进' : '跟进'}
+              {row.leadStatus === 'following' ? '记录跟进' : '开始跟进'}
             </AdminTableActionButton>
           );
         }
