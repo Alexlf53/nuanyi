@@ -13,9 +13,57 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 company onboarding demo state UX |
-| 当前任务 | `ENTERPRISE-COMPANY-ONBOARDING-DEMO-STATE-UX-01` |
-| 任务状态 | 已完成；本轮收口 `/company` 企业认证页演示状态文案与安全消费 guard，未改 API/shared-kernel/平台端/小程序 |
+| 当前主线 | 企业端 company approved job publish guide |
+| 当前任务 | `ENTERPRISE-COMPANY-APPROVED-JOB-PUBLISH-GUIDE-01` |
+| 任务状态 | 已完成；本轮收口 `/company` 认证通过后前往职位发布的演示引导与 `/jobs` 安全承接说明，未改 API/shared-kernel/平台端/小程序 |
+
+## 2026-07-08 企业端 company approved job publish guide
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-company-approved-job-publish-guide-20260708` 已完成 `ENTERPRISE-COMPANY-APPROVED-JOB-PUBLISH-GUIDE-01`。本轮范围限制在 `apps/enterprise-web` `/company`、`/jobs` runtime/source guard 与企业端 docs，不改 API/shared-kernel/平台端/小程序，不 push。
+
+公共底座判断：
+
+1. 本轮未新增共享状态、权限码、DTO、字段语义或后端契约，只补企业端已认证通过后的演示引导文案与入口。
+2. 企业认证状态继续复用现有 shared-kernel/onboarding review 口径；职位发布准入仍复用既有 `resolveEnterpriseJobCertificationGate(...)`。
+3. 本轮不扩 RBAC，不把“去发布职位”写成平台审核通过、小程序可见、用户已验收或生产闭环完成。
+
+任务 1：`/company` approved 态发布引导：
+
+1. `status-steps-card.tsx` 在 `approved` 状态下新增安全 CTA `去发布职位`，直接指向 `/jobs/new`，与保留的 `编辑资料` 并列，帮助演示从企业认证通过继续进入职位发布路径。
+2. approved 状态说明文案从“资料维护和职位操作”进一步收口为 `当前仅表示企业认证已通过，可继续企业端职位发布、提审和资料维护。`
+3. 同一区域补充 `下一步可前往职位管理新建职位，并在企业端继续提交平台审核。`，明确这是企业端下一步动作，不承诺审核结果或跨端可见性。
+
+任务 2：`/jobs` 承接说明与 guard：
+
+1. `jobs-management-board.tsx` 在“发布职位”入口下新增安全说明：`企业认证通过后，可在这里继续新建职位并提交平台审核；是否上架仍以后续审核结果为准。`
+2. 既有认证未通过拦截保持不变：`openPublishPage()`、提审、上架仍通过 `resolveEnterpriseJobCertificationGate(...)` 和 `enterpriseJobCertificationRequiredMessage` 安全拦截。
+3. `verify-certification-readiness-gate.mjs` 与 `verify-company-job-publish-final.mjs` 已同步锁住 approved 引导 CTA、approved 说明文案和 `/jobs` 承接说明，防止后续回退或误写成跨端承诺。
+
+验证与结果：
+
+1. `node ./scripts/verify-certification-readiness-gate.mjs`：通过。
+2. `node ./scripts/verify-company-job-publish-final.mjs`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过；本轮复跑 `pnpm --filter @nuanyi/enterprise-web typecheck; echo EXIT:$?` 返回 `EXIT:0`。
+4. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+5. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+6. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/company`、`/jobs` 运行时代码、source guard 与 docs。
+2. 当前 worktree enterprise-web 已启动在 `http://127.0.0.1:3316`，PID `33172`，cwd `/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`；`curl -I http://127.0.0.1:3316/company` 与 `curl -I http://127.0.0.1:3316/jobs` 均返回 HTTP 200。
+3. 主仓合入后建议重启企业端 3002，确保演示环境拿到新的 `/company` approved 引导 CTA 和 `/jobs` 承接说明；本轮未拉起/重启 API、平台端或小程序服务。
+
+演示口径 / 待用户验收：
+
+1. 手动路径：先进入 `/company`，在 `企业认证已通过 / 审核通过` 状态下看到 `去发布职位` CTA，再跳转 `/jobs/new` 或返回 `/jobs` 通过“发布职位”继续新建职位。
+2. `/company` 只能表达“企业认证已通过，可继续企业端职位发布、提审和资料维护”，不得写成“小程序已可见”“用户已验收”或“生产闭环完成”。
+3. `/jobs` 说明文案只能表达“可继续新建职位并提交平台审核；是否上架仍以后续审核结果为准”，认证未通过时仍需继续拦截。
+
+剩余风险：
+
+1. 本轮只收口企业认证通过后的演示引导，不代表平台审核结果、职位公开可见性或小程序链路验收完成。
+2. 运行时引导和说明文案只覆盖企业端当前演示路径；如果后续需要增加“去职位管理”而非“去发布职位”的双入口，仍应保持不承诺跨端结果的 guard 口径。
 
 ## 2026-07-07 企业端 company onboarding demo state UX
 
