@@ -521,10 +521,9 @@ function LiquidVariant() {
 }
 
 const careNavItems = [
-  { label: "我们的服务", href: "#care-services" },
-  { label: "面向企业・机构", href: "#care-enterprise" },
-  { label: "网点一览", href: "#care-contact" },
-  { label: "招聘信息", href: "#care-cases" },
+  { label: "首页", href: "#care-home" },
+  { label: "业务简介", href: "#care-services" },
+  { label: "求职案例", href: "#care-cases" },
   { label: "联系我们", href: "#care-contact" },
 ];
 
@@ -533,27 +532,6 @@ const careServices = businessCards.map((card, index) => ({
   number: `0${index + 1}`,
   barColor: ["#F46F45", "#8BC34A", "#64CFC8"][index],
 }));
-
-const careFeatures = [
-  {
-    title: "一人一岗地看清楚，匹配才更稳",
-    highlight: "匹配才更稳",
-    body: "暖益把岗位要求、工作环境、沟通记录放在一条线上。企业知道候选人进展，平台也能看到哪些环节需要继续跟进。",
-    icon: "岗",
-  },
-  {
-    title: "从发布到反馈，少一点来回问",
-    highlight: "少一点来回问",
-    body: "企业发布岗位，平台审核上架，求职者在小程序里投递。每一步都有记录，下一次沟通不用从头开始。",
-    icon: "审",
-  },
-  {
-    title: "残障用工，匹配更加精准",
-    highlight: "匹配更加精准",
-    body: "居家客服、在线接待、资料录入、材料整理等任务可以拆得更清楚。合适的人做合适的事，企业也更容易持续协作。",
-    icon: "合",
-  },
-];
 
 function CareImagePlaceholder({
   className = "",
@@ -596,6 +574,7 @@ function CareLogo() {
 
 function CareHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#EFECE4] bg-white/95 backdrop-blur-sm">
@@ -611,13 +590,35 @@ function CareHeader() {
               {item.label}
             </a>
           ))}
+          <div className="relative">
+            <button
+              aria-expanded={loginOpen}
+              className="text-sm font-bold text-[#46564F] transition-colors duration-200 hover:text-[#F46F45]"
+              type="button"
+              onClick={() => setLoginOpen((current) => !current)}
+            >
+              登录
+            </button>
+            <div
+              className={`absolute right-0 top-9 z-50 min-w-[112px] rounded-2xl bg-white p-2 shadow-[0_18px_34px_rgba(70,90,80,0.14)] transition-all duration-200 ${
+                loginOpen ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"
+              }`}
+            >
+              {loginLinks.map((link) => (
+                <a
+                  className="block rounded-xl px-3 py-2 text-sm font-bold text-[#46564F] hover:bg-[#FAFAF7]"
+                  href={link.href}
+                  key={link.label}
+                  rel={link.external ? "noreferrer" : undefined}
+                  target={link.external ? "_blank" : undefined}
+                  onClick={() => setLoginOpen(false)}
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+          </div>
         </nav>
-        <a
-          className="hidden rounded-full bg-[#8BC34A] px-6 py-3 text-sm font-black text-white shadow-[0_10px_22px_rgba(139,195,74,0.22)] transition-colors duration-200 hover:bg-[#7BAE42] lg:inline-flex"
-          href="#care-contact"
-        >
-          联系我们
-        </a>
         <button
           aria-expanded={mobileOpen}
           aria-label={mobileOpen ? "关闭菜单" : "打开菜单"}
@@ -644,6 +645,7 @@ function CareHeader() {
               {item.label}
             </a>
           ))}
+          <p className="px-4 pt-3 text-xs font-black text-[#93A29A]">登录</p>
           <div className="mt-2 grid gap-1 border-t border-[#EFECE4] pt-2">
             {loginLinks.map((link) => (
               <a
@@ -680,22 +682,6 @@ function CareHero() {
               服务残障就业与包容招聘
             </p>
           </div>
-          <a
-            className="absolute right-7 top-1/2 flex h-32 w-32 -translate-y-1/2 items-center justify-center rounded-full bg-[#64CFC8] text-center text-sm font-black leading-6 text-white shadow-[0_16px_32px_rgba(100,207,200,0.34)] transition-transform duration-200 hover:scale-105 md:right-14 md:h-40 md:w-40 md:text-base"
-            href="#care-contact"
-          >
-            参观・咨询
-            <br />
-            报名入口
-            <br />
-            →
-          </a>
-          <div className="absolute bottom-7 right-7 max-w-xs rounded-2xl bg-white p-5 shadow-[0_12px_28px_rgba(80,95,86,0.14)] md:right-12">
-            <p className="text-xs font-black text-[#93A29A]">2026.07.08</p>
-            <p className="mt-2 text-sm font-bold leading-6 text-[#46564F]">
-              暖益官网第三套公共服务视觉已开放预览
-            </p>
-          </div>
         </div>
       </div>
     </section>
@@ -722,7 +708,7 @@ function CareIntro() {
             className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#F46F45] px-6 py-3 text-sm font-black text-white shadow-[0_12px_24px_rgba(244,111,69,0.22)] transition-colors duration-200 hover:bg-[#E45F39]"
             href="#care-services"
           >
-            我们的服务
+            业务简介
             <ArrowRight className="h-4 w-4" />
           </a>
         </div>
@@ -739,12 +725,17 @@ function CareIntro() {
   );
 }
 
-function CareServices() {
+function CareBusinessOverview() {
   return (
     <section className="relative overflow-hidden bg-[#FAFAF7] px-5 py-20 sm:px-8 lg:px-10" id="care-services">
       <div className="care-dots absolute left-8 top-24 h-64 w-64 opacity-50" />
       <div className="mx-auto max-w-7xl">
-        <h2 className="text-center text-3xl font-black tracking-[0.18em] text-[#F46F45] md:text-4xl">我们的服务</h2>
+        <div className="mx-auto max-w-3xl text-center">
+          <h2 className="text-3xl font-black tracking-[0.12em] text-[#F46F45] md:text-4xl">业务简介</h2>
+          <p className="mt-6 text-sm leading-8 text-[#5A6A63] md:text-base">
+            企业端、平台端、微信小程序，一起服务残障就业。岗位、投递、跟进，都留在暖益。
+          </p>
+        </div>
         <div className="mt-16 grid gap-7 md:grid-cols-3">
           {careServices.map((service, index) => (
             <article
@@ -776,75 +767,186 @@ function CareServices() {
   );
 }
 
-function CareFeatureBlock({ feature, index }: { feature: (typeof careFeatures)[number]; index: number }) {
-  const reverse = index % 2 === 1;
-
-  return (
-    <article className={`relative grid gap-10 lg:grid-cols-2 lg:items-center ${reverse ? "lg:[&>*:first-child]:order-2" : ""}`}>
-      <div className="relative mx-auto h-80 w-80 max-w-full md:h-[420px] md:w-[420px]">
-        <div className="absolute inset-0 rounded-full bg-white shadow-[0_18px_42px_rgba(80,95,86,0.12)]" />
-        <CareImagePlaceholder
-          className="absolute inset-4 h-[calc(100%-2rem)] w-[calc(100%-2rem)] rounded-full"
-          label={`${feature.title}插图占位`}
-        />
-        <span className="absolute bottom-8 right-10 flex h-20 w-20 items-center justify-center rounded-full bg-white text-xl font-black text-[#F46F45] shadow-[0_12px_24px_rgba(80,95,86,0.14)]">
-          {feature.icon}
-        </span>
-      </div>
-      <div>
-        <h3 className="text-3xl font-black leading-[1.25] tracking-[-0.02em] text-[#1F2F2A] md:text-4xl">
-          {feature.title.split(feature.highlight)[0]}
-          <span className="text-[#F46F45]">{feature.highlight}</span>
-        </h3>
-        <p className="mt-6 max-w-xl text-sm leading-8 text-[#5A6A63] md:text-base">{feature.body}</p>
-      </div>
-    </article>
-  );
-}
-
-function CareFeatures() {
+function CareCases() {
   return (
     <section className="relative overflow-hidden bg-white px-5 py-20 sm:px-8 lg:px-10" id="care-cases">
       <div className="absolute left-8 top-20 h-20 w-20 rounded-full bg-[#F46F45]/18" />
       <div className="absolute bottom-24 right-12 h-24 w-24 rounded-full bg-[#A98BD2]/35" />
       <div className="care-dots absolute bottom-16 left-12 h-72 w-72 opacity-40" />
-      <div className="mx-auto grid max-w-6xl gap-24">
-        {careFeatures.map((feature, index) => (
-          <CareFeatureBlock feature={feature} index={index} key={feature.title} />
-        ))}
+      <div className="mx-auto max-w-7xl">
+        <h2 className="text-center text-3xl font-black tracking-[0.12em] text-[#F46F45] md:text-4xl">求职案例</h2>
+        <div className="mt-14 grid gap-6 lg:grid-cols-2">
+          {caseCards.map((caseItem, index) => (
+            <article className="grid overflow-hidden rounded-2xl bg-white shadow-[0_16px_34px_rgba(80,95,86,0.10)] md:grid-cols-[0.9fr_1.1fr]" key={caseItem.title}>
+              <div className="h-64 overflow-hidden md:h-full">
+                <CareImagePlaceholder className="h-full w-full" label={`${caseItem.title}插图占位`} />
+              </div>
+              <div className="relative p-6">
+                <span
+                  className="absolute right-6 top-6 h-5 w-5 rounded-full"
+                  style={{ backgroundColor: ["#64CFC8", "#F46F45", "#8BC34A", "#A98BD2"][index] }}
+                />
+                <p className="w-fit rounded-full bg-[#FAFAF7] px-3 py-1 text-xs font-bold text-[#7C8D83]">
+                  {caseItem.tag}
+                </p>
+                <h3 className="mt-8 text-2xl font-black leading-tight text-[#1F2F2A]">{caseItem.title}</h3>
+                <p className="mt-5 text-sm leading-7 text-[#5A6A63]">{caseItem.body}</p>
+              </div>
+            </article>
+          ))}
+        </div>
       </div>
     </section>
   );
 }
 
 function CareContact() {
+  const [identity, setIdentity] = useState<"enterprise" | "jobseeker">("enterprise");
+  const [submitted, setSubmitted] = useState(false);
+
   return (
-    <section className="bg-[#FAFAF7] px-5 py-20 sm:px-8 lg:px-10" id="care-contact">
-      <div className="mx-auto max-w-6xl rounded-2xl bg-white p-8 shadow-[0_16px_34px_rgba(80,95,86,0.10)] md:p-12">
-        <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
-          <div>
-            <p className="text-sm font-black text-[#8BC34A]">杭州暖益科技有限公司</p>
-            <h2 className="mt-4 text-3xl font-black leading-tight text-[#1F2F2A] md:text-5xl">把岗位和反馈都留住</h2>
-            <p className="mt-5 max-w-2xl text-sm leading-8 text-[#5A6A63] md:text-base">
-              岗位、投递、跟进，都留在暖益。下一次匹配，不用从头问起。
-            </p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-3 lg:min-w-[360px] lg:grid-cols-1">
-            {loginLinks.map((link) => (
-              <a
-                className="rounded-full bg-[#F5F3ED] px-6 py-3 text-center text-sm font-black text-[#2E4039] transition-colors duration-200 hover:bg-[#EDE8DE]"
-                href={link.href}
-                key={link.label}
-                rel={link.external ? "noreferrer" : undefined}
-                target={link.external ? "_blank" : undefined}
+    <section className="relative overflow-hidden bg-[#FAFAF7] px-5 py-20 sm:px-8 lg:px-10" id="care-contact">
+      <div className="care-dots absolute right-10 top-16 h-56 w-56 opacity-35" />
+      <div className="absolute left-8 top-24 h-24 w-24 rounded-full bg-[#F46F45]/12" />
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-10 text-center">
+          <h2 className="text-3xl font-black tracking-[0.12em] text-[#F46F45] md:text-4xl">联系我们</h2>
+          <p className="mt-4 text-sm font-bold text-[#5A6A63]">填写信息后，我们会协助您对接合适机会</p>
+        </div>
+        <form
+          className="rounded-2xl bg-white p-6 shadow-[0_16px_34px_rgba(80,95,86,0.10)] md:p-8"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setSubmitted(true);
+          }}
+        >
+          <div className="mx-auto mb-8 grid max-w-md grid-cols-2 rounded-full bg-[#F0EEE8] p-1">
+            {[
+              { value: "enterprise", label: "企业" },
+              { value: "jobseeker", label: "求职者" },
+            ].map((item) => (
+              <button
+                className={`rounded-full px-5 py-3 text-sm font-black transition-colors duration-200 ${
+                  identity === item.value ? "bg-[#F46F45] text-white" : "text-[#5A6A63]"
+                }`}
+                key={item.value}
+                type="button"
+                onClick={() => {
+                  setIdentity(item.value as "enterprise" | "jobseeker");
+                  setSubmitted(false);
+                }}
               >
-                {link.label}
-              </a>
+                {item.label}
+              </button>
             ))}
           </div>
-        </div>
+
+          {identity === "enterprise" ? (
+            <div className="grid gap-5 md:grid-cols-2">
+              <CareField label="公司名称" name="companyName" placeholder="请输入公司名称" required />
+              <CareField label="联系人姓名" name="contactName" placeholder="请输入联系人姓名" required />
+              <CareField label="职位" name="position" placeholder="请输入职位" />
+              <CareField label="联系电话" name="phone" placeholder="请输入联系电话" required type="tel" />
+            </div>
+          ) : (
+            <div className="grid gap-5 md:grid-cols-2">
+              <CareField label="联系人姓名" name="jobseekerName" placeholder="请输入联系人姓名" required />
+              <CareField label="联系电话" name="jobseekerPhone" placeholder="请输入联系电话" required type="tel" />
+              <CareSelect label="是否本人求职" name="selfJobSeeking" options={["是", "否"]} required />
+              <CareSelect label="残障类别" name="disabilityType" options={["请选择残障类别", "视力", "听力", "言语", "肢体", "智力", "精神", "多重"]} />
+              <CareSelect label="残障等级" name="disabilityLevel" options={["请选择残障等级", "一级", "二级", "三级", "四级"]} />
+              <CareRadio label="有无残疾证" name="hasCertificate" options={["有", "无"]} />
+            </div>
+          )}
+
+          <div className="mt-8 text-center">
+            <button className="rounded-full bg-[#F46F45] px-16 py-3 text-sm font-black text-white shadow-[0_12px_24px_rgba(244,111,69,0.22)] transition-colors duration-200 hover:bg-[#E45F39]" type="submit">
+              提交咨询
+            </button>
+            {submitted ? <p className="mt-4 text-sm font-bold text-[#8BC34A]">信息已记录，我们会尽快联系您。</p> : null}
+            <p className="mt-4 text-xs font-bold text-[#8D9B94]">标注为必填项，请如实填写，方便我们更好地为您提供支持。</p>
+          </div>
+        </form>
       </div>
     </section>
+  );
+}
+
+function CareField({
+  label,
+  name,
+  placeholder,
+  required = false,
+  type = "text",
+}: {
+  label: string;
+  name: string;
+  placeholder: string;
+  required?: boolean;
+  type?: string;
+}) {
+  return (
+    <label className="grid gap-2 text-sm font-black text-[#46564F]">
+      <span>
+        {required ? <span className="mr-1 text-[#F46F45]">*</span> : null}
+        {label}
+      </span>
+      <input
+        className="h-11 rounded-xl border border-[#E1DED6] bg-white px-4 text-sm font-bold text-[#1F2F2A] outline-none transition-colors duration-200 placeholder:text-[#B1B8B3] focus:border-[#F46F45]"
+        name={name}
+        placeholder={placeholder}
+        required={required}
+        type={type}
+      />
+    </label>
+  );
+}
+
+function CareSelect({
+  label,
+  name,
+  options,
+  required = false,
+}: {
+  label: string;
+  name: string;
+  options: string[];
+  required?: boolean;
+}) {
+  return (
+    <label className="grid gap-2 text-sm font-black text-[#46564F]">
+      <span>
+        {required ? <span className="mr-1 text-[#F46F45]">*</span> : null}
+        {label}
+      </span>
+      <select
+        className="h-11 rounded-xl border border-[#E1DED6] bg-white px-4 text-sm font-bold text-[#1F2F2A] outline-none transition-colors duration-200 focus:border-[#F46F45]"
+        name={name}
+        required={required}
+      >
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function CareRadio({ label, name, options }: { label: string; name: string; options: string[] }) {
+  return (
+    <fieldset className="grid gap-3 text-sm font-black text-[#46564F]">
+      <legend>{label}</legend>
+      <div className="flex h-11 items-center gap-6 rounded-xl border border-[#E1DED6] bg-white px-4">
+        {options.map((option) => (
+          <label className="flex items-center gap-2 text-sm font-bold text-[#46564F]" key={option}>
+            <input className="accent-[#F46F45]" name={name} type="radio" value={option} />
+            {option}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -854,8 +956,8 @@ function CareVariant() {
       <CareHeader />
       <CareHero />
       <CareIntro />
-      <CareServices />
-      <CareFeatures />
+      <CareBusinessOverview />
+      <CareCases />
       <CareContact />
     </main>
   );
