@@ -27,6 +27,13 @@ const pagesSource = [
   jobDetailSource,
   applicationCheckSource
 ].join('\n');
+const jobVisibilitySource = [
+  adapterSource,
+  jobApiSource,
+  jobMapperSource,
+  jobListSource,
+  jobHomeFiltersSource
+].join('\n');
 
 assert.match(
   configSource,
@@ -89,6 +96,7 @@ assert.match(jobListSource, /jobs-page__refresh-feedback\.is-visible\s*\{[\s\S]*
 assert.doesNotMatch(jobListSource, /:expectations=|@open-expectations|openJobExpectations|activeExpectation|expectation-scroll|getExpectationAriaLabel/, 'job home page must not render or drive published job list tabs from job expectations');
 assert.doesNotMatch(jobListSource, /jobExpectations|求职期望|管理求职期望/, 'job home page must not keep a job expectation entry on the jobs tab');
 assert.doesNotMatch(jobHomeFiltersSource, /openExpectations|管理求职期望|求职期望|expectation-scroll|getExpectationAriaLabel/, 'job home filters must not expose the job expectation entry; that feature belongs under profile/my');
+assert.doesNotMatch(jobVisibilitySource, /standardJob|standard[-_]job|jobCatalog|job[-_]catalog|standardCatalog|标准岗位|岗位目录|jobCode|allowedJobCodes|visibleJobCodes|catalog\.includes|includes\([^)]*jobCode/i, 'miniapp published job visibility must not depend on local standard job catalog enums or whitelists');
 assert.match(jobHomeFiltersSource, /job-home-filters__search-bar[\s\S]*搜索职位功能稍后开放[\s\S]*搜索职位、公司或关键词/, 'job home filters must render a full search bar below the quick-filter tabs without faking search');
 assert.match(jobHomeFiltersSource, /job-home-filters__search-readiness[\s\S]*稍后开放/, 'job home filters must show visible search readiness copy');
 assert.match(readSource('src/pages/jobs/job-view.ts'), /getQuickFilterToast[\s\S]*筛选稍后开放，当前职位列表不会改变/, 'job quick filters must explain readiness without pretending the list was filtered or sorted');
