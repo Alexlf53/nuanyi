@@ -13,10 +13,56 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin leads operator ownership pass 20260708 |
-| 当前任务 | ADMIN-LEADS-OPERATOR-OWNERSHIP-PASS-01 |
-| 任务状态 | ADMIN-LEADS-OPERATOR-OWNERSHIP-PASS-01 已围绕“归属与时效更好扫一眼”完成 3 个相关小改动：列表归属层级、详情归属确认、动作文案一致性收紧，待老梁 CR/合入 |
-| 当前风险 | 当前这轮只收紧了 `/leads` 运营判断体验，没有改 API 或动作结果机制；后续若再扩，应继续围绕归属/时效/动作反馈，不要回到散补字段或散改文案 |
+| 当前主线 | admin job audit review scan pass 20260708 |
+| 当前任务 | ADMIN-JOB-AUDIT-REVIEW-SCAN-PASS-01 |
+| 任务状态 | ADMIN-JOB-AUDIT-REVIEW-SCAN-PASS-01 已围绕“审核状态更容易扫读”完成 3 个相关小改动：列表识别层级、详情风控层级、审核动作文案一致性收紧，待老梁 CR/合入 |
+| 当前风险 | 当前这轮只收紧了职位审核的扫读体验，没有改 API 或审核动作机制；后续若再扩，应继续围绕审核判断主线，不要回到散补信息格或散改文案 |
+
+## ADMIN-JOB-AUDIT-REVIEW-SCAN-PASS-01
+
+主题：审核状态更容易扫读
+
+本轮结论：
+
+1. 职位审核这一页最常见的运营判断，其实是三步连着看：
+   - 这是哪条职位
+   - 风控先给了什么结论
+   - 我要点的动作是不是审核动作
+2. 这些信息都已经稳定存在于现有 adapter/view model，不需要改 API，也不需要新状态或 guard。
+3. 因此本轮围绕一个主题收 3 个小口，而不是继续单点补字段。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-table.tsx`
+   - 把列表“企业”列收成“企业 / 职位编号”，同一格内先看企业，再看 `jobId`
+2. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - 把详情 Drawer 的 `风控结果` 前置到“审核信息”区，先于上架状态/时间展示
+3. `apps/admin-web/src/features/platform-pages/audit/job-audit-table.tsx`
+   - 动作文案统一成审核口径：`查看详情`、`审核通过`、`审核驳回`
+4. `apps/admin-web/src/features/platform-pages/audit/job-audit-safe-consumption.typecheck.ts`
+   - 补对应现有 guard 断言，锁住这轮列表/详情/动作文案收口
+5. `docs/tasks/admin-web/current-snapshot.md`
+6. `docs/tasks/admin-web/task-handoff.md`
+
+净变化：
+
+1. runtime 展示/文案收口：`3`
+2. adapter/view model 新逻辑：`0`
+3. 状态、权限码、审核流程改动：`0`
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+服务状态：
+
+1. 本轮改了 runtime，但不是马上验收，不强制重启 3003。
+2. 若后续要现场验收 `/audit/job-postings`，再按协议重启当前 worktree 的 admin-web 并做 HTTP 200 检查。
 
 ## ADMIN-LEADS-OPERATOR-OWNERSHIP-PASS-01
 

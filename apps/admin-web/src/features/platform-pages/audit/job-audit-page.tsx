@@ -58,10 +58,10 @@ const jobDetailSections: JobDetailSection[] = [
     title: '审核信息',
     fields: [
       { key: 'auditStatus', label: '审核状态' },
+      { key: 'riskResult', label: '风控结果', span: 2 },
       { key: 'listingStatus', label: '上架状态' },
       { key: 'submittedAt', label: '提交时间' },
       { key: 'latestUpdatedAt', label: '最近更新' },
-      { key: 'riskResult', label: '风控结果', span: 2 },
       { key: 'rejectReason', label: '驳回原因', span: 2, type: 'optional' },
     ],
   },
