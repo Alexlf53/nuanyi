@@ -9,13 +9,64 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：标准岗位编码主线配套巡检；小程序端只读消费排查。
-- 当前主仓：本地 `main` 已到 `66a0c8cb merge: standard job code draft seam`。
-- 当前分支：`test/mp-standard-job-code-read-consumption-guard-20260708`。
+- 最新任务：标准岗位编码主线配套巡检下一刀预备；小程序端展示位建议盘点。
+- 当前主仓：本地 `main` 已到 `d672321e merge: mp standard job code docs audit`。
+- 当前分支：`docs/mp-standard-job-code-display-audit-20260708`。
 - 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
 - 最近任务 2：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 当前状态：本轮按 ponytail full 做小程序标准岗位编码只读消费巡检；当前职位列表/详情/投递链路不展示 `standardJobCode` / `standardJobName`，也不把它们当筛选或可见性条件。
+- 当前状态：本轮按 ponytail full 做 docs-only 展示位盘点；当前不改 runtime，只记录哪些位置值得展示、哪些位置不该展示，以及为什么不能拿标准岗位字段做本地筛选或可见性条件。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序标准岗位字段展示位建议
+
+更新日期：2026-07-08
+
+本轮为“标准岗位编码主线配套巡检下一刀预备，不直接改 runtime”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 建议展示位
+
+1. 职位详情页：
+   - 若后续要接 `standardJobName`，最合适的位置是“岗位信息”区块里的弱信息位，作为职位名称的补充说明，而不是 headline 主标题。
+   - 原因：详情页信息密度高，用户已经进入单职位阅读，放弱信息位不会打断当前“职位名 + 薪资 + 公司”的主判断链路。
+2. 职位详情页不建议展示 `standardJobCode`：
+   - 编码更偏内部识别，不是求职者决策信息；若未来确有运营/客服定位需求，也应走隐藏或开发态信息，不应直接给用户看。
+
+### 2. 不建议展示位
+
+1. 职位列表页：
+   - 不建议展示 `standardJobName` 或 `standardJobCode`，避免把列表卡片从“职位标题/薪资/公司/地点”的求职者心智拖成目录感或后台字段感。
+2. 投递确认页：
+   - 不建议展示 `standardJobName` / `standardJobCode`。该页目标是校验是否可投递，继续聚焦职位标题、公司、薪资和资料状态即可。
+3. 本地筛选/可见性：
+   - 不能拿 `standardJobCode` / `standardJobName` 做本地筛选或职位可见性条件。
+   - 原因：这两个字段是补充契约，不是求职者侧发布真相；职位是否可见仍应由公开职位 API 返回结果和现有发布状态边界决定，不能在小程序端再做一层目录白名单判断。
+
+### 3. 后续接入边界
+
+1. 当前先有字段、当前不用，继续停留在 docs。
+2. 后续若要真正展示或消费，只能单开任务，通过 adapter/新契约接入；不能直接把字段散落进页面模板或本地筛选逻辑。
+3. 若未来要接 `standardJobName`，优先顺序应是：
+   - 先在 adapter/view model 明确字段语义和兜底 copy。
+   - 再决定详情页弱信息位是否展示。
+   - 最后再讨论是否需要跨端统一展示口径。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+git diff --check
+```
+
+结果：
+
+1. `git diff --check`：通过。
+2. 本轮为 docs-only，未重跑 `typecheck/lint/build/build:mp-weixin`。
+
+### 5. 风险与边界
+
+1. 本轮只是展示位建议，不代表小程序已经接入标准岗位字段。
+2. 若企业端/API 后续把 `standardJobName` 当成用户可见字段推进，小程序仍需通过独立任务评估是否会挤占现有职位标题心智。
 
 ## 小程序标准岗位编码只读消费巡检
 
