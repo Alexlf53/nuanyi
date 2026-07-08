@@ -13,10 +13,58 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin typecheck next routes instant state investigate 01 |
-| 当前任务 | ADMIN-TYPECHECK-NEXT-ROUTES-INSTANT-STATE-INVESTIGATE-01 |
-| 任务状态 | ADMIN-TYPECHECK-NEXT-ROUTES-INSTANT-STATE-INVESTIGATE-01 已完成调查与验证，待老梁 CR/合入：按 ponytail full 只给出 docs-only 结论，不改 runtime / Next 配置 / package script |
-| 当前风险 | 本轮只把 `.next/types` 瞬时态的验证顺序写清，不代表彻底修掉 Next 生成机制；后续若要消除首次 typecheck 偶发失败，仍需单开包评估是否接受调整 package script 或等待上游生成行为更稳定 |
+| 当前主线 | admin typecheck stable sequence script preflight 01 |
+| 当前任务 | ADMIN-TYPECHECK-STABLE-SEQUENCE-SCRIPT-PREFLIGHT-01 |
+| 任务状态 | ADMIN-TYPECHECK-STABLE-SEQUENCE-SCRIPT-PREFLIGHT-01 已完成最小脚本收口与验证，待老梁 CR/合入：按 ponytail full 只新增显式 `typecheck:stable`，不改原 `typecheck` 语义、不改 runtime |
+| 当前风险 | 本轮只把稳定顺序显式化，不代表彻底修掉 Next `.next/types` 生成机制；若后续想让裸 `typecheck` 永久无偶发态，仍需单开包评估是否接受调整默认脚本语义 |
+
+## ADMIN-TYPECHECK-STABLE-SEQUENCE-SCRIPT-PREFLIGHT-01
+
+任务：评估是否需要一个最小 npm script，把 admin-web `build` 后 `typecheck` 的稳定验证顺序显式化，减少 handoff 反复解释。
+
+本轮判断：
+
+1. 现有 `apps/admin-web/package.json` 没有能明确表达“先 build，再 typecheck”的脚本。
+2. 上一包已经确认裸 `typecheck` 的偶发问题来自 Next `.next/types` 生成顺序，不是业务源码错误。
+3. 为了不让普通 `typecheck` 悄悄变慢或语义变化，本轮不改原 `typecheck`，只新增一个显式稳定顺序脚本最合适。
+4. 最短路径就是新增：
+   - `typecheck:stable`: `pnpm build && pnpm typecheck`
+
+本轮改动：
+
+1. `apps/admin-web/package.json`
+   - 新增 `typecheck:stable`，复用现有 `build` 与 `typecheck`。
+   - 保持原 `typecheck` 为 `tsc --noEmit`，不改变现有调用语义。
+2. `docs/tasks/admin-web/current-snapshot.md`、`docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要切到本轮 stable sequence script preflight 事实。
+   - 明确记录推荐使用 `typecheck:stable` 作为显式稳定顺序入口。
+
+净变化：
+
+1. runtime 代码净变化：`0`
+2. 验证脚本/配置净变化：`1` 条 npm script 新增
+3. 本轮无需重启 3003
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web build
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web typecheck:stable
+pnpm --filter @nuanyi/admin-web verify:source-guards
+pnpm --filter @nuanyi/admin-web lint
+git diff --check
+```
+
+说明：
+
+1. `typecheck:stable` 只是把已有稳定顺序显式化，不隐藏失败；build 失败或后续 `typecheck` 失败都会照常暴露。
+2. 原 `typecheck` 保持不变，避免影响已有快速检查习惯。
+
+服务状态：
+
+1. 本轮只改 npm script 与 docs，不改 runtime、页面、route、proxy、API、shared-kernel、lockfile。
+2. 按 handoff 协议，本轮无需重启 3003。
 
 ## ADMIN-TYPECHECK-NEXT-ROUTES-INSTANT-STATE-INVESTIGATE-01
 

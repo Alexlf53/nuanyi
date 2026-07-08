@@ -8,7 +8,8 @@
     "start": "next start",
     "verify:source-guards": "node scripts/verify-source-guards.mjs",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "typecheck:stable": "pnpm build && pnpm typecheck"
   },
   "dependencies": {
     "@ant-design/icons": "^6.2.5",
