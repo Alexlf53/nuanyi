@@ -56,20 +56,40 @@ function assertApiDoesNotOwnStandardJobCatalogArray() {
 
 function assertEnterpriseWebDoesNotOwnStandardJobCatalogArray() {
   const enterpriseWebRoot = readWorkspaceDirectory('apps/enterprise-web/src');
+  const previewFixturePath = 'apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.typecheck.ts';
 
   for (const filePath of listTypeScriptFiles(enterpriseWebRoot)) {
     const source = readWorkspaceFile(filePath);
+    const allowsSinglePreviewFixture = filePath.endsWith('jobs-management-board.typecheck.ts');
+
     assert.equal(
       source.includes('const standardJobCatalogItems = ['),
       false,
       `enterprise-web should not define a second standard job catalog array: ${filePath}`,
     );
     assert.equal(
-      source.includes("code: 'OCC-CS-001'"),
+      source.includes('const standardJobCatalogPreview: StandardJobCatalogItemDto = {'),
+      allowsSinglePreviewFixture,
+      `enterprise-web typecheck preview allowance drifted unexpectedly: ${filePath}`,
+    );
+    assert.equal(
+      source.includes("code: 'OCC-CS-001'") && source.includes("name: '售后客服专员'") && source.includes("category: '客服'"),
+      allowsSinglePreviewFixture,
+      `enterprise-web should not embed standard job catalog entry literals outside the single typecheck preview: ${filePath}`,
+    );
+    assert.equal(
+      source.includes("code: 'OCC-WY-001'"),
       false,
-      `enterprise-web should consume shared catalog source instead of embedding OCC-CS-001: ${filePath}`,
+      `enterprise-web should not hand-maintain multiple standard job catalog entries: ${filePath}`,
     );
   }
+
+  const previewFixtureSource = readWorkspaceFile(previewFixturePath);
+  assert.equal(
+    previewFixtureSource.includes('const standardJobCatalogPreview: StandardJobCatalogItemDto = {'),
+    true,
+    'enterprise-web shared catalog preview fixture should stay singular and type-only',
+  );
 }
 
 function assertApiDoesNotOwnSharedCompanyDictionaryArrays() {
@@ -118,6 +138,40 @@ function assertEnterpriseJobPublishPayloadStaysTitleOnly() {
   );
 }
 
+function assertMiniappPublicListVisibilityStaysStandardCatalogAgnostic() {
+  const dtoSource = readWorkspaceFile('apps/api/src/modules/apps/miniapp/jobs/job-posting.dto.ts');
+  const applicationSource = readWorkspaceFile('apps/api/src/modules/apps/miniapp/jobs/job-posting.application-service.ts');
+
+  for (const forbidden of ['standardJobCode', 'category?: string', 'expectation', 'jobExpectation']) {
+    assert.equal(
+      dtoSource.includes(forbidden),
+      false,
+      `miniapp public job query DTO should not add ${forbidden} filtering by default`,
+    );
+  }
+
+  assert.equal(
+    applicationSource.includes('this.domainService\n      .listPublished()'),
+    true,
+    'miniapp public job list should keep starting from published jobs before optional query filters',
+  );
+  assert.equal(
+    applicationSource.includes('query.experienceRequirement'),
+    true,
+    'miniapp public job list may keep existing experience filter',
+  );
+  assert.equal(
+    applicationSource.includes('query.educationRequirement'),
+    true,
+    'miniapp public job list may keep existing education filter',
+  );
+  assert.equal(
+    applicationSource.includes('query.city'),
+    true,
+    'miniapp public job list may keep existing city filter',
+  );
+}
+
 function runFieldDictionarySourceGuard() {
   assertSharedDictionarySourcesAreExported();
   assertStatusMetaSourcesAreExported();
@@ -125,6 +179,7 @@ function runFieldDictionarySourceGuard() {
   assertApiDoesNotOwnStandardJobCatalogArray();
   assertEnterpriseWebDoesNotOwnStandardJobCatalogArray();
   assertEnterpriseJobPublishPayloadStaysTitleOnly();
+  assertMiniappPublicListVisibilityStaysStandardCatalogAgnostic();
 }
 
 runFieldDictionarySourceGuard();
