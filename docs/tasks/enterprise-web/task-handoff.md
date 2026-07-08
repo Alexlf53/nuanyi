@@ -13,9 +13,45 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 company/jobs guard 瘦身 |
-| 当前任务 | `ENTERPRISE-PONYTAIL-COMPANY-JOBS-GUARD-SLIM-01` |
-| 任务状态 | 进行中；本轮只做 company/jobs 相关 guard 去重瘦身，不改 runtime UI、API/shared-kernel/平台端/小程序 |
+| 当前主线 | 企业端职位详情演示收尾 |
+| 当前任务 | `ENTERPRISE-JOB-DETAIL-DEMO-READINESS-SLIM-01` |
+| 任务状态 | 已完成；本轮确认 `/jobs` 详情 Drawer 和 `/jobs/[jobId]/edit` 已满足演示最小详情集，无需新增 runtime UI 或 guard |
+
+## 2026-07-08 企业端 job detail demo readiness slim
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-job-detail-demo-readiness-slim-20260708` 已完成 `ENTERPRISE-JOB-DETAIL-DEMO-READINESS-SLIM-01`。本轮只盘点并确认 jobs 详情/编辑演示 readiness，未改 runtime UI、未扩 guard、未改 API/shared-kernel/平台端/小程序，不 push。
+
+确认结论：
+
+1. `/jobs` 详情 Drawer 已能稳定展示演示最小详情集：职位名称、经验要求、学历要求、薪资范围/是否面议、工作城市、详细地址、无障碍适配、职位详情。
+2. 详情 Drawer 顶部已通过 `JobAuditStatusText` 和 `JobPublishStatusText` 展示审核状态与上下架状态；当 `auditStatus === 'rejected' && rejectReason` 时，已展示 `审核驳回说明 / 驳回原因`。
+3. `/jobs/[jobId]/edit` 继续通过 `getEnterpriseJob(...) -> editorForm.setFieldsValue(...)` 复用真实 adapter seam 回填详情，不是本地假成功或新造页面。
+4. “招聘人数 / 福利标签” 当前仍是 API/view model 契约缺口；现有 `verify-company-job-publish-final.mjs` 已锁住页面不得提前新增 `headcount/benefits` 字段，本轮不硬造展示位。
+
+本轮改动：
+
+1. 未改 runtime。
+2. 未改 guard。
+3. 只更新企业端 handoff/snapshot，记录“当前已满足演示最小详情集，无需再补 UI”。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+5. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+6. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 docs，不改 runtime、路由、adapter、样式或构建配置。
+2. 按 handoff 协议判断无需重启或额外探活 enterprise-web 服务；主仓合后也无需因本包单独重启 3002。
+
+剩余风险：
+
+1. 企业端详情演示当前不展示“招聘人数 / 福利标签”，这是稳定字段契约未落地，不是本包遗漏；后续要展示时必须先由 API/view model 稳定。
+2. 本轮只确认企业端详情/编辑演示 readiness，不代表跨端职位公开展示、小程序可见性或用户最终验收完成。
 
 ## 2026-07-08 企业端 ponytail company/jobs guard slim
 
