@@ -13,9 +13,37 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | standard job code publish seam |
-| 当前任务 | 标准岗位 `standardJobCode/standardJobName` 企业端第二刀 |
-| 任务状态 | 已完成；企业端 create/edit/load/clear seam 与最小 guard 已补齐 |
+| 当前主线 | company onboarding error copy safe closeout |
+| 当前任务 | 企业认证失败路径工程口径安全中文修复 |
+| 任务状态 | 进行中；已在 `/company` adapter 收紧真实用户可见错误口径，等待验证与提交 |
+
+## 2026-07-08 企业端 company onboarding error copy safe closeout
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `fix/enterprise-company-error-copy-safe-20260708` 已完成企业认证失败路径工程口径安全中文修复。
+
+本轮实际改动：
+
+1. 只修 `/company` 企业认证真实用户可见错误口径，不扩别的页面，不改 API/shared-kernel/平台端/小程序。
+2. 在 `company-onboarding-api-adapter.ts` 的错误口径归一化里补齐 `request failed`、`request error`、`response status` 和纯状态码风格消息兜底，避免把“企业入驻接口请求失败：状态码”一类工程词带到页面。
+3. 保留原有业务字段校验口径和登录态安全口径；本轮不改状态机、不改接口契约、不新增 guard-only 收紧。
+
+验证与结果：
+
+1. `node ./scripts/verify-certification-readiness-gate.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/company` adapter 运行时代码，已重启当前 worktree enterprise-web 3002 并完成探活。
+2. 服务地址：`http://127.0.0.1:3002/company`
+3. `/company` HTTP 200 已确认；当前 3002 监听 PID `48605`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
+
+剩余风险：
+
+1. 本轮只修企业认证失败路径的工程词外露，不代表 `/company` 状态流或其他页面错误文案已做新一轮产品收口。
+2. 若 API 后续新增新的英文错误消息模式，仍需继续在 adapter/facade 层统一收口，页面不要直出原始后端文案。
 
 ## 2026-07-08 企业端 standard job code publish seam 02
 
