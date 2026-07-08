@@ -9,13 +9,73 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-JOB-DETAIL-APPLY-READINESS-PONYTAIL-CLOSEOUT-02`，职位详情页申请入口真实收尾。
-- 当前主仓：本地 `main` 已到 `83878498 merge: mp job certification guard slim`。
-- 当前分支：`fix/mp-job-detail-apply-readiness-closeout-20260708`。
-- 最近任务 1：`MP-PONYTAIL-JOB-CERT-GUARD-SLIM-02`，小程序职位/认证/空态 source guard 二次瘦身。
-- 最近任务 2：`MP-PONYTAIL-DEMO-GUARD-SLIM-01`，小程序 demo/认证/职位 source guard 瘦身。
-- 当前状态：详情页申请入口 runtime 已满足真实收尾：详情页按钮为 `查看投递条件`，带 adapter job id 进入 `/pages/applications/check?jobId=...`；校验页用同一 `jobId` 做详情读取、precheck 和正式 create seam。本轮按 ponytail full 不改页面，只补最小 source guard。
+- 最新任务：`MP-DISABILITY-CERTIFICATION-UPLOAD-READINESS-SEAM-02`，残疾人认证上传准备/真实提交前置 seam 收尾。
+- 当前主仓：本地 `main` 已到 `39d2d7f8 merge: mp job detail apply readiness guard`。
+- 当前分支：`test/mp-disability-certification-upload-readiness-seam-20260708`。
+- 最近任务 1：`MP-JOB-DETAIL-APPLY-READINESS-PONYTAIL-CLOSEOUT-02`，职位详情页申请入口真实收尾。
+- 最近任务 2：`MP-PONYTAIL-JOB-CERT-GUARD-SLIM-02`，小程序职位/认证/空态 source guard 二次瘦身。
+- 当前状态：认证 upload-preparations/API client、上传准备 flow、submit material readiness guard 已存在；精简页仍只做本地选图和 readiness toast，没有正式材料 payload。本轮按 ponytail full 不改 runtime，只补最小 source guard 和文档。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序残疾人认证上传准备 seam 收尾
+
+更新日期：2026-07-08
+
+本轮为 `MP-DISABILITY-CERTIFICATION-UPLOAD-READINESS-SEAM-02`，在独立分支 `test/mp-disability-certification-upload-readiness-seam-20260708` 完成。
+
+### 1. 盘点与改动
+
+1. 上传准备 seam 现状
+   - `apps/mp/src/adapters/miniapp-disability-certification-api.ts` 已有三个正式认证 client seam：`current`、`submissions`、`upload-preparations`。
+   - `apps/mp/src/adapters/disability-certification-upload-flow.ts` 已有 `prepareDisabilityCertificationMaterialUpload()`，会先走上传准备，再走 dev upload handoff，最后生成可提交材料 view。
+   - `apps/mp/src/adapters/disability-certification-upload-adapter.ts` 已有 `hasSubmittableDisabilityCertificationMaterials()`，要求材料具备候选人可见的 `fileName` / `fileUrl` 后才允许提交。
+   - `apps/mp/src/adapters/disability-certification-adapter.ts` 的 `submitDisabilityCertification()` 已先检查 material readiness，不满足时返回 `material_upload_pending`，不会直接提交空材料。
+2. 精简页现状
+   - `apps/mp/src/pages/certification/disability.vue` 仍只做本地 `uni.chooseImage` / `uni.previewImage` 和 `提交审核能力准备中` readiness toast。
+   - 页面没有正式材料 payload，没有调用 submit seam，没有调用 material action 或 upload preparation seam。
+   - 因页面当前没有正式材料 payload，本轮不接 submit、不改 API、不改 shared-kernel、不改 DTO。
+3. 本轮实际改动
+   - `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+     - 收紧已有认证页 guard：认证精简页不得直接调用 `submitDisabilityCertification`、`handleDisabilityCertificationMaterialAction`、`prepareDisabilityCertificationMaterialUpload`。
+     - 同一条 guard 锁住页面不得本地拼 `materials` payload，不能读取 `fileUrl/objectKey/bucket/signedUrl/internalPath` 等材料内部字段。
+   - 未改 runtime UI、adapter、API、shared-kernel、企业端或平台端。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-demo-empty-state-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do ...; done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 认证相关 `verify-miniapp-disability-cert-entry-source.ts`、`verify-miniapp-demo-empty-state-source.ts`、`verify-miniapp-request-boundary.ts`、`verify-miniapp-accessibility-empty-state-source.ts`：通过。
+2. 全量 `apps/mp/scripts/verify-miniapp-*`：首次普通严格循环到真实 API preview smoke 时被沙箱拦截本机 `127.0.0.1:3001`，报 `EPERM`；提权重跑同一全量命令通过。真实 API preview smoke 使用本机 `http://127.0.0.1:3001`，测试职位标题 `小程序预览联调职位 1783480518988`，职位 ID `job-4`。`127.0.0.1:3001` 仅适用于本机预览，真机仍需 LAN `VITE_MP_API_BASE_URL`。
+3. `pnpm --filter @nuanyi/mp typecheck`：通过。
+4. `pnpm --filter @nuanyi/mp lint`：通过。
+5. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍为既有非阻断。
+6. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
+7. `git diff --check`：通过。
+
+预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+预览目录生成时间：`2026-07-08 11:16:09 CST`。
+
+### 3. 风险与边界
+
+1. 本轮不改运行时代码，不改 API/shared-kernel/企业端/平台端，不新增跨端状态、DTO 或权限码。
+2. 认证精简页目前仍不提交正式材料，只给本地选图与 readiness 反馈；真实材料 payload 接入需要 API/shared-kernel 契约确认后另开任务。
+3. API dev server 为验证真实 preview smoke 临时启动在 `127.0.0.1:3001`；本轮代码不依赖新增服务状态。
+4. 未重启小程序服务：本轮只改 verify/docs，不改运行时页面、接口、路由、环境变量或构建配置；无需刷新小程序验收服务。
 
 ## 小程序职位详情申请入口 ponytail 收尾
 
