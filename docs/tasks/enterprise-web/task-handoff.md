@@ -1,6 +1,6 @@
 # 企业端开发交接
 
-更新日期：2026-07-07
+更新日期：2026-07-08
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小蒋声明任务完成。企业端最终完成状态仍以小蒋更新本文件后的 handoff 为准。
 
@@ -13,9 +13,37 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 company onboarding demo state UX |
-| 当前任务 | `ENTERPRISE-COMPANY-ONBOARDING-DEMO-STATE-UX-01` |
-| 任务状态 | 已完成；本轮收口 `/company` 企业认证页演示状态文案与安全消费 guard，未改 API/shared-kernel/平台端/小程序 |
+| 当前主线 | 企业端 company/jobs guard 瘦身 |
+| 当前任务 | `ENTERPRISE-PONYTAIL-COMPANY-JOBS-GUARD-SLIM-01` |
+| 任务状态 | 进行中；本轮只做 company/jobs 相关 guard 去重瘦身，不改 runtime UI、API/shared-kernel/平台端/小程序 |
+
+## 2026-07-08 企业端 ponytail company/jobs guard slim
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `refactor/enterprise-ponytail-company-jobs-guard-slim-20260708` 已完成 `ENTERPRISE-PONYTAIL-COMPANY-JOBS-GUARD-SLIM-01`。本轮范围限制在 `apps/enterprise-web/scripts/*company*|*job*|*certification*` 与企业端 docs，不改 runtime UI，不 push。
+
+本轮减法：
+
+1. `verify-certification-readiness-gate.mjs` 删除与 `/jobs` 发布入口认证拦截重复的断言和文件读取，收回到只守 `/company` 企业认证状态展示与安全消费边界。
+2. `/jobs` 的“请先完成企业认证”、发布入口拦截、发布页认证 gate 等边界继续由 `verify-company-job-publish-final.mjs` 和 `verify-job-publish-page-auth-address-ux.mjs` 负责，不在 company readiness guard 重复锁同一件事。
+3. 本轮目标是净减代码，不新增 guard 语义、不新增 helper 框架、不改 jobs/company 运行时表现。
+
+验证与结果：
+
+1. `node ./scripts/verify-certification-readiness-gate.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
+4. `pnpm --filter @nuanyi/enterprise-web lint`：通过；lint 链内已再次串跑上述 guard 与其余既有 verify。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 guard/docs，不改 runtime UI、路由、adapter、样式或构建配置。
+2. 按 handoff 协议判断无需重启或探活 enterprise-web 服务。
+
+剩余风险：
+
+1. 这次只删除 `/company` guard 中对 `/jobs` 认证拦截的重复断言；如果后续又把 jobs 认证边界挪位，仍需同步更新 `verify-company-job-publish-final.mjs` 或 `verify-job-publish-page-auth-address-ux.mjs`。
+2. 为保持最小改动，本轮未继续碰 `verify-code-optimization-closeout.mjs` / `verify-final-health-gate.mjs` 等更广泛脚本，后续如要继续瘦身，建议逐个任务单独收。
 
 ## 2026-07-08 企业端工位现场恢复记录
 

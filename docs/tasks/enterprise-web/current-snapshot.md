@@ -1,6 +1,6 @@
 # 企业端当前上下文快照
 
-更新日期：2026-07-07
+更新日期：2026-07-08
 
 用途：小蒋/企业端会话恢复时优先读本文件。完整 `task-handoff.md` 只用于追溯历史任务流水。
 
@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 company onboarding demo state UX |
-| 待集成提交 | `ENTERPRISE-COMPANY-ONBOARDING-DEMO-STATE-UX-01` 已在当前独立分支完成；本轮收口 `/company` 企业认证页的待审核/已通过/加载失败演示状态文案与安全消费 guard，不改 API/shared-kernel/平台端/小程序 |
-| 服务门禁补充 | 本轮改了 `/company` runtime、guard 与 docs；当前 worktree enterprise-web 已在 `http://127.0.0.1:3316/company` 探活 HTTP 200，PID `99866`，主仓合入后建议重启企业端 3002 |
+| 当前主线 | 企业端 company/jobs guard 瘦身 |
+| 待集成提交 | `ENTERPRISE-PONYTAIL-COMPANY-JOBS-GUARD-SLIM-01` 已完成；本轮只删 company/jobs 相关 guard 重复断言，保持 `/company` 与 `/jobs` 现有安全消费边界，不改 runtime UI、API/shared-kernel/平台端/小程序 |
+| 服务门禁补充 | 本轮只改 guard/docs，无需重启 enterprise-web 服务 |
 
 ## 2. 硬规则
 
@@ -117,6 +117,7 @@
 51. company onboarding demo state UX：`/company` 的 `platform_pending` 必须明确展示“待平台审核/已提交，等待平台审核”口径；`approved` 只表示企业认证已通过，可继续企业端资料维护和职位操作，不承诺职位、小程序或生产闭环完成。
 52. company onboarding demo state UX：当企业认证 read model 加载失败时，页面必须显示 `企业认证状态暂不可用` 和安全中文 `当前未能确认企业认证状态，页面已按待提交资料展示，请稍后刷新重试。`；页面不得把 API 404/请求失败/未提交误报成“已认证通过”。
 53. company onboarding demo state UX：本轮只收口企业认证页演示状态体验和 source guard，不改 API/shared-kernel/平台端/小程序，不扩 RBAC；后续用户验收仍需人工确认 `/company` 页面状态流转。
+54. ponytail company/jobs guard slim：`verify-certification-readiness-gate.mjs` 只保留 `/company` 企业认证状态与安全文案断言；`/jobs` 发布入口认证拦截和发布页认证 gate 继续由 `verify-company-job-publish-final.mjs`、`verify-job-publish-page-auth-address-ux.mjs` 负责，避免多个脚本重复锁同一件事。
 
 ## 7. 恢复阅读顺序
 
