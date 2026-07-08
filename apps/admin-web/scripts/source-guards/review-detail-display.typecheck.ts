@@ -1,20 +1,21 @@
 import { readFileSync } from 'node:fs';
-import { REVIEW_DETAIL_DISPLAY_COMPONENT } from './review-detail-display';
+import { join } from 'node:path';
 
+const projectRoot = process.cwd();
 const companyDetailPageSource = readFileSync(
-  new URL('../audit/company-detail-page.tsx', import.meta.url),
+  join(projectRoot, 'src/features/platform-pages/audit/company-detail-page.tsx'),
   'utf8',
 );
 const jobAuditPageSource = readFileSync(
-  new URL('../audit/job-audit-page.tsx', import.meta.url),
+  join(projectRoot, 'src/features/platform-pages/audit/job-audit-page.tsx'),
   'utf8',
 );
 const disabilityCertificationAuditPageSource = readFileSync(
-  new URL('../audit/disability-certification-audit-page.tsx', import.meta.url),
+  join(projectRoot, 'src/features/platform-pages/audit/disability-certification-audit-page.tsx'),
   'utf8',
 );
 const sharedReviewDetailSource = readFileSync(
-  new URL('./review-detail-display.tsx', import.meta.url),
+  join(projectRoot, 'src/features/platform-pages/shared/review-detail-display.tsx'),
   'utf8',
 );
 
@@ -32,14 +33,12 @@ const sharedReviewDetailSource = readFileSync(
   }
 });
 
-if (!sharedReviewDetailSource.includes('data-review-detail-component={REVIEW_DETAIL_DISPLAY_COMPONENT}')) {
-  throw new Error('ReviewDetailSections must keep a stable data marker for UI guard and debugging.');
-}
-
-if (REVIEW_DETAIL_DISPLAY_COMPONENT !== 'ReviewDetailSections') {
-  throw new Error('ReviewDetailSections marker must stay stable.');
-}
-
-if (!sharedReviewDetailSource.includes('admin-detail-text-prewrap')) {
-  throw new Error('Review detail display must provide shared long-text pre-wrap rendering.');
-}
+[
+  "data-review-detail-component={REVIEW_DETAIL_DISPLAY_COMPONENT}",
+  "export const REVIEW_DETAIL_DISPLAY_COMPONENT = 'ReviewDetailSections' as const;",
+  'admin-detail-text-prewrap',
+].forEach((requiredToken) => {
+  if (!sharedReviewDetailSource.includes(requiredToken)) {
+    throw new Error(`ReviewDetailSections must keep shared ${requiredToken} support.`);
+  }
+});
