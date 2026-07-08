@@ -9,13 +9,63 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-JOB-DETAIL-APPLY-READINESS-CLOSEOUT-01`，职位详情真实功能收尾与申请入口 readiness guard。
+- 最新任务：`MP-PONYTAIL-JOB-CERT-GUARD-SLIM-02`，小程序职位/认证/空态 source guard 二次瘦身。
 - 当前主仓：本地 `main` 已到 `0ebbc751 merge: mp demo guard slim`。
-- 当前分支：`feat/mp-job-detail-apply-readiness-closeout-20260708`。
+- 当前分支：`refactor/mp-ponytail-job-cert-guard-slim-20260708`。
 - 最近任务 1：`MP-PONYTAIL-DEMO-GUARD-SLIM-01`，小程序 demo/认证/职位 source guard 瘦身。
 - 最近任务 2：`MP-DEMO-JOB-CERTIFICATION-EMPTY-STATE-GUARD-01`，空态与认证入口 guard。
-- 当前状态：详情页 runtime 已具备真实详情拉取、安全字段占位、404/网络失败 runtime state、`查看投递条件` readiness 入口。本轮按 ponytail full 不重写页面、不接投递 API，只补最小 source guard 锁住详情字段展示和不伪申请/沟通成功。职位详情不依赖求职期望过滤，求职期望入口仍只保留在“我的”。
+- 当前状态：本轮按 ponytail full 只削重复 guard，不改 runtime。`verify-miniapp-demo-empty-state-source.ts` 删除已由职位/请求/无障碍专项 guard 覆盖的职位 API fallback、刷新/分页、求职期望入口重复断言；保留职位空态安全文案与认证精简页不回旧卡/不伪成功 smoke。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序职位/认证 guard 二次瘦身
+
+更新日期：2026-07-08
+
+本轮为 `MP-PONYTAIL-JOB-CERT-GUARD-SLIM-02`，在独立分支 `refactor/mp-ponytail-job-cert-guard-slim-20260708` 完成。
+
+### 1. 改动
+
+1. `apps/mp/scripts/verify-miniapp-demo-empty-state-source.ts`
+   - 删除 4 个重复源码读取：`job-adapter.ts`、`jobs/index.vue`、`JobHomeFilters.vue`、`profile.fixture.ts`。
+   - 删除已由 `verify-miniapp-job-api-source.ts` / `verify-miniapp-request-boundary.ts` 覆盖的职位列表本地 fallback、API 失败不转空态、刷新失败、loadMore 失败、`jobListRequestVersion` 竞态保护重复断言。
+   - 删除已由 `verify-miniapp-job-api-source.ts` / `verify-miniapp-accessibility-empty-state-source.ts` 覆盖的职位 tab 不展示求职期望入口、“我的”保留求职期望入口重复断言。
+   - 保留最小 smoke：职位空态安全中文文案、残疾人认证精简表单结构、旧认证卡片不回流、不直连上传/提交、不伪成功。
+2. 净减少
+   - 重点 5 个 guard 文件总行数：`1166 -> 1121`，净减少 45 行。
+   - 本轮没有继续删除 `verify-miniapp-disability-cert-entry-source.ts` 的材料 provider、提交 readiness、共享 DTO 边界断言；这些仍是认证主门禁，硬删会削弱关键边界。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-demo-empty-state-source.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do ...; done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `verify-miniapp-demo-empty-state-source.ts`：通过。
+2. 全量 `apps/mp/scripts/verify-miniapp-*`：通过；真实 API preview smoke 使用本机 `http://127.0.0.1:3001` 通过，测试职位标题 `小程序预览联调职位 1783479175943`，职位 ID `job-33`。`127.0.0.1:3001` 仅适用于本机预览，真机仍需 LAN `VITE_MP_API_BASE_URL`。
+3. `pnpm --filter @nuanyi/mp typecheck`：通过。
+4. `pnpm --filter @nuanyi/mp lint`：通过。
+5. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍为既有非阻断。
+6. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
+7. `git diff --check`：通过。
+
+预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+预览目录生成时间：`2026-07-08 10:54:21 CST`。
+
+### 3. 风险与边界
+
+1. 本轮是 verify guard 瘦身，不改小程序 runtime UI，不改 API/shared-kernel/企业端/平台端。
+2. 关键边界仍保留在更贴近职责的脚本：职位 API/source/分页/详情在 `verify-miniapp-job-api-source.ts`，请求和 fake success 边界在 `verify-miniapp-request-boundary.ts`，求职期望“我的”入口与全局可见文案在 `verify-miniapp-accessibility-empty-state-source.ts`，认证提交/材料边界在 `verify-miniapp-disability-cert-entry-source.ts`。
+3. 未重启服务：本轮只改 verify/docs，不改运行时页面、接口、路由、环境变量或构建配置；无需刷新本地验收服务。
 
 ## 小程序职位详情申请 readiness 收尾
 
