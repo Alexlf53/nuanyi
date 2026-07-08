@@ -779,7 +779,7 @@ function CareCases() {
           {caseCards.map((caseItem, index) => (
             <article className="grid overflow-hidden rounded-2xl bg-white shadow-[0_16px_34px_rgba(80,95,86,0.10)] md:grid-cols-[0.9fr_1.1fr]" key={caseItem.title}>
               <div className="h-64 overflow-hidden md:h-full">
-                <CareImagePlaceholder className="h-full w-full" label={`${caseItem.title}插图占位`} />
+                <img alt={caseItem.title} className="h-full w-full object-cover" src={caseItem.image} />
               </div>
               <div className="relative p-6">
                 <span
