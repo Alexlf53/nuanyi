@@ -13,9 +13,46 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | ponytail job/application contract guard slim |
-| 当前任务 | API-PONYTAIL-JOB-CONTRACT-GUARD-SLIM-03 |
-| 任务状态 | 已完成：合并 miniapp jobs/application 重复断言 helper，运行时未改 |
+| 当前主线 | rbac route guard ponytail slim |
+| 当前任务 | API-RBAC-ROUTE-GUARD-PONYTAIL-SLIM-01 |
+| 任务状态 | 已完成：合并 RBAC permission denied 重复断言 helper，运行时未改 |
+
+## 本轮交接：rbac route guard ponytail slim 01（2026-07-08）
+
+### 公共底座判断
+
+本包只瘦身 RBAC route/source guard contract 的重复断言，不新增共享 DTO、权限码或角色模型，不改 shared-kernel、不改 runtime。
+
+- `apps/api/test/rbac-session-seam-contract.test.ts`：只合并重复的 forbidden response 泄露检查
+- `apps/api/test` 文档：同步记录这是 test/docs-only 收口
+
+本包不接生产权限源，不新增 guard 海，也不复制外部 RBAC user/role/menu 结构。
+
+### 实际收口
+
+- 保持运行时不变
+  - 不改 `apps/api/src/modules/foundation/auth/*`
+  - 不改 route registry、PermissionCode、RoleCode、diagnostics shape
+- 瘦身 `apps/api/test/rbac-session-seam-contract.test.ts`
+  - 新增 test-local helper `assertPermissionDeniedResponseDoesNotLeak()`
+  - 合并 route permission guard、admin disability review、lead assign/follow/complete 等多处重复的 forbidden token loop
+  - 保留原有 `AUTH_PERMISSION_DENIED` 结构化错误 shape、敏感字段禁止泄露和 route/source guard 语义
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包为 test/docs-only/refactor，无需重启当前 API 3001。
+
+### 风险与下一步
+
+- 风险：这包只收 RBAC forbidden response 的重复断言；foundation diagnostics 或 material access 里的相似模式暂未继续抽。
+- 服务状态：这包不改 runtime，无需重启当前 API 3001。
 
 ## 本轮交接：ponytail job/application contract guard slim 03（2026-07-08）
 
