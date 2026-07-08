@@ -13,383 +13,44 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | applications small gap stop line |
-| 当前任务 | `/applications` 小缺口复核 stop line |
-| 任务状态 | 已完成；无比 stop line 更白的小信息位，本轮 docs-only 收口 |
+| 当前主线 | applications action feedback ux closeout |
+| 当前任务 | `/applications` 动作反馈文案一致性收口 |
+| 任务状态 | 已完成；围绕同一条动作反馈链路做 3 处相关小改动 |
 
-## 2026-07-08 企业端 jobs detail drawer small info closeout 03
+## 2026-07-08 企业端 applications action feedback ux closeout
 
-任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-jobs-detail-drawer-small-info-03-20260708` 已完成 `/jobs` 详情 Drawer 第三处小信息位复核，并明确 stop line。
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-applications-ux-closeout-20260708` 已完成 `/applications` 动作反馈文案一致性收口。
 
-本轮实际结论：
-
-1. 继续沿现有 adapter/view model 复核后，当前 `EnterpriseJobRecord` 稳定字段只剩：
-   `jobId / title / city / province / district / salary* / workAddress / description / experienceRequirement / educationRequirement / accessibilityTags / applications / auditStatus / publishStatus / updatedAt / availableActions / rejectReason`
-2. 其中对企业判断有帮助、且还未在详情 Drawer 展示的小信息位，前两轮已经补完：
-   `updatedAt` -> 最后更新
-   `applications` -> 收到简历
-3. 本轮明确没有第三个安全候选：
-   `headcountText / benefits / 发布时间` 当前都不在 jobs adapter/view model 的稳定字段里
-   `availableActions / jobId` 属于实现或操作辅助信息，不适合作为这轮用户可见详情补位
-   因此本轮 stop line，不硬上 runtime
-
-验证与结果：
-
-1. `git diff --check`：通过。
-2. `git status --short --branch`：通过；仅本轮 docs 变更。
-
-服务状态：
-
-1. 本轮只改 docs，不改 `/jobs` runtime。
-2. 无需为本包重启 enterprise-web 3002。
-
-剩余风险：
-
-1. 若后续 API/shared-kernel 确认 `headcountText / benefits / 发布时间` 等稳定消费字段，可再回到 Drawer 做最轻展示。
-2. 在那之前，企业端继续不要为补信息位去散读原始 DTO 或本地猜字段。
-
-## 2026-07-08 企业端 jobs detail drawer small info closeout 02
-
-任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-jobs-detail-drawer-small-info-02-20260708` 已补 `/jobs` 详情 Drawer 的“收到简历”展示。
+本轮主题：动作反馈文案一致性
 
 本轮实际改动：
 
-1. 继续沿详情 Drawer 只补 1 处现成稳定字段展示：`EnterpriseJobRecord.applications` 已由 adapter/view model 稳定提供，此前未在 Drawer 明示。
-2. 在“职位基础信息”区新增 `收到简历`，用 `x 份` 帮企业快速判断当前职位活跃度，不改列表主列。
-3. 本轮复核了 `headcountText / benefits / 发布时间`：
-   当前 jobs adapter/view model 没有这些稳定字段落点，本轮不硬上，继续 stop line。
+1. 统一准备态 / 未接入态文案：
+   `delivery-actions.ts` 的 prepare-only 与 runtime-unavailable 提示统一为同一套“功能准备中，请稍后再试。”口径，不再一处写“功能准备中”、一处写“暂未接入”。
+2. 统一列表按钮 tooltip / 详情抽屉按钮 tooltip：
+   `applications-management-board.config.tsx` 里 `copy.invite / markSuitable / markNotSuitable` 同步改成和 action helper 一致的安全中文，避免同一动作在列表和详情各说各话。
+3. 统一成功 / 兜底失败反馈：
+   成功提示改成更完整且更贴近后续流转的口径：
+   `已标记为合适，请继续跟进后续安排。`
+   `已标记为暂不合适。`
+   `已发起面试邀约，请到面试模块继续跟进。`
+   非 Error 兜底失败提示收为 `操作失败，请稍后重试。`
 
 验证与结果：
 
-1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
-2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
-3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
-4. `git diff --check`：通过。
+1. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+3. `git diff --check`：通过。
 
 服务状态：
 
-1. 本轮改了 `/jobs` 详情 Drawer runtime，已重启当前 worktree enterprise-web 3002 并完成探活。
-2. 服务地址：`http://127.0.0.1:3002/jobs`
-3. `/jobs` HTTP 200 已确认；当前 3002 监听 PID `44740`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
+1. 本轮只改 `/applications` 反馈文案，不涉及马上验收页面确认。
+2. 按本轮任务要求无需强制重启 enterprise-web 3002。
 
 剩余风险：
 
-1. `headcountText / benefits / 发布时间` 仍不是当前 jobs adapter/view model 的稳定字段，本轮明确不展示，避免页面散读原始 DTO。
-2. 若后续 API/shared-kernel 给出这些字段的稳定落点，再按同一路径补最轻展示即可。
-
-## 2026-07-08 企业端 jobs detail drawer small info closeout
-
-任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-jobs-detail-drawer-small-info-20260708` 已补 `/jobs` 详情 Drawer 的“最后更新”展示。
-
-本轮实际改动：
-
-1. 只补 1 处现成稳定字段展示：`EnterpriseJobRecord.updatedAt` 已由 adapter/view model 归一化成可读时间，但此前详情 Drawer 未展示。
-2. 在 `/jobs` 详情 Drawer 的“职位基础信息”区新增 `最后更新`，帮助企业自己判断当前看到的是新近调整版本还是旧版本。
-3. 不改列表主列、不改搜索筛选、不改发布流程，不在页面散读原始 DTO。
-
-验证与结果：
-
-1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
-2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
-3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
-4. `git diff --check`：通过。
-
-服务状态：
-
-1. 本轮改了 `/jobs` 详情 Drawer runtime，已重启当前 worktree enterprise-web 3002 并完成探活。
-2. 服务地址：`http://127.0.0.1:3002/jobs`
-3. `/jobs` HTTP 200 已确认；当前 3002 监听 PID `16301`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
-
-剩余风险：
-
-1. 本轮只补一处轻量展示；`headcount/benefits` 等未稳定字段仍继续不展示、不硬造。
-2. 若后续再补详情信息，应继续优先复用现有 `EnterpriseJobRecord` 稳定字段，避免把 Drawer 做重。
-
-任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-standard-job-code-publish-seam-02-20260708` 已补标准岗位 `standardJobCode/standardJobName` 的 create/edit/load/clear 一致性。
-
-本轮实际改动：
-
-1. 标准岗位入口继续只在企业端消费现有字段 `standardJobCode/standardJobName`，不引入 legacy `occupationCode`，不新增本地岗位枚举。
-2. 发布/编辑表单补了隐藏字段注册，确保 `standardJobCode/standardJobName` 在 create/edit/save/load/clear 时都稳定进入同一条表单提交链路。
-3. 当编辑页已回显 `standardJobCode/standardJobName` 但 catalog 还未加载完成时，表单会先注入一个“已选标准岗位”兜底选项，避免选中项短暂丢失或误报异常。
-4. source guard 继续锁：
-   清空标准岗位选择会清 `standardJobCode/standardJobName`
-   重新选择会回填 `standardJobCode/standardJobName`
-   runtime 不得回退引用 legacy `occupationCode`
-
-验证与结果：
-
-1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
-2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
-3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
-4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
-5. `git diff --check`：通过。
-
-服务状态：
-
-1. 本轮改了 `/jobs/new`、`/jobs/[jobId]/edit` 运行时代码，已重启当前 worktree enterprise-web 3002 并完成探活。
-2. 服务地址：`http://127.0.0.1:3002/jobs/new`
-3. `/jobs/new` HTTP 200 已确认；当前 3002 监听 PID `47664`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
-
-剩余风险：
-
-1. 当前只补企业端 code/name seam；真正的筛选、匹配、统计仍不在本轮范围。
-2. 如果 API 后续再扩 occupation 结构，仍应以 shared-kernel/API 契约为准，不在企业端单侧继续发散字段。
-3. 这次只把 `standardJobCode/standardJobName` 带到企业端职位发布/编辑链路，不代表平台端、小程序端或其他职位展示位已经同步消费这两个字段。
-
-## 2026-07-08 企业端 standard job catalog docs closeout 07
-
-任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `docs/enterprise-standard-job-catalog-docs-closeout-07-20260708` 已完成 `ENTERPRISE-STANDARD-JOB-CATALOG-DOCS-CLOSEOUT-07`。
-
-本轮实际改动：
-
-1. 只更新企业端 `task-handoff.md` 与 `current-snapshot.md`，不改 runtime、adapter、API、shared-kernel、DTO 或落库。
-2. 汇总标准岗位入口当前已收口的用户可见边界：
-   搜索 placeholder 已明确“输入关键词搜索标准岗位，未命中也可手动填写标题”
-   空结果态已明确“未找到符合条件的标准岗位，可继续手动填写职位标题”
-   清空选择提示已明确“仅移除当前选择，不会改动已填写的职位标题”
-3. 明确下一步停点：
-   当前标准岗位入口仍只辅助填 `title`
-   当前不提交 `occupationCode/standardJobCode`
-   occupation 入库与 payload 扩展明确等待 API/shared-kernel DTO 契约下一刀
-
-验证与结果：
-
-1. `git diff --check`：通过。
-2. `git status --short --branch`：通过；仅本轮 docs 变更。
-
-服务状态：
-
-1. 本轮只改 docs，不改 runtime。
-2. 无需重启 enterprise-web 3002。
-
-剩余风险：
-
-1. 文档已把标准岗位入口当前边界写清，但真实 occupation 入库仍依赖后续 API/shared-kernel 契约推进。
-2. 若后续继续改标准岗位入口 runtime，应重新判断是否需要新的 copy/guard 收口，而不是继续堆 docs。
-
-## 2026-07-08 企业端 standard job catalog clear copy 06
-
-任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-standard-job-catalog-clear-copy-06-20260708` 已完成 `ENTERPRISE-STANDARD-JOB-CATALOG-CLEAR-COPY-06`。
-
-本轮实际改动：
-
-1. 标准岗位入口继续保持最小边界：只辅助填 `title`，不提交 `occupationCode/standardJobCode`，不改 API/shared-kernel/DTO/落库。
-2. 本轮只收紧“清空标准岗位选择”附近的提示文案：
-   清空后的 toast 改为 `已清空标准岗位选择，仅移除当前选择，不会改动已填写的职位标题。`
-   表单辅助文案同步明确“清空标准岗位选择只会移除当前选择，不会改动已填写的职位标题”
-3. 本轮不新增状态机，不改搜索协议，不写跨端承诺。
-
-验证与结果：
-
-1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
-2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
-3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
-4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
-5. `git diff --check`：通过。
-
-服务状态：
-
-1. 本轮改了 `/jobs/new`、`/jobs/[jobId]/edit` 运行时代码，已重启当前 worktree enterprise-web 服务。
-2. 服务地址：`http://127.0.0.1:3002/jobs/new`
-3. `/jobs/new` HTTP 200 已确认；当前 3002 监听 PID `94756`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
-
-剩余风险：
-
-1. 当前标准岗位入口仍只辅助填 `title`；正式 occupation 入库仍等待后续 API/DTO 契约。
-2. 本轮只补清空提示文案，不引入额外标题来源状态机。
-
-## 2026-07-08 企业端 standard job catalog search placeholder 05
-
-任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-standard-job-catalog-search-placeholder-05-20260708` 已完成 `ENTERPRISE-STANDARD-JOB-CATALOG-SEARCH-PLACEHOLDER-05`。
-
-本轮实际改动：
-
-1. 标准岗位入口继续保持最小边界：只辅助填 `title`，不提交 `occupationCode/standardJobCode`，不改 API/shared-kernel/DTO/落库。
-2. 本轮只收紧标准岗位搜索框 placeholder：
-   从“可先选择标准岗位，再补充职位标题”改为“输入关键词搜索标准岗位，未命中也可手动填写标题”
-   让用户更明确知道既可搜索标准岗位，也不会被未命中结果阻塞
-3. 本轮不新增本地岗位枚举，不改搜索协议，不写跨端承诺。
-
-验证与结果：
-
-1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
-2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
-3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
-4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
-5. `git diff --check`：通过。
-
-服务状态：
-
-1. 本轮改了 `/jobs/new`、`/jobs/[jobId]/edit` 运行时代码，已重启当前 worktree enterprise-web 服务。
-2. 服务地址：`http://127.0.0.1:3002/jobs/new`
-3. `/jobs/new` HTTP 200 已确认；当前 3002 监听 PID `73006`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
-
-剩余风险：
-
-1. 当前标准岗位入口仍只辅助填 `title`；正式 occupation 入库仍等待后续 API/DTO 契约。
-2. 本轮只补 placeholder 文案，不改变搜索方式或标准岗位数据来源。
-
-## 2026-07-08 企业端 standard job catalog empty state copy 04
-
-任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-standard-job-catalog-empty-state-copy-04-20260708` 已完成 `ENTERPRISE-STANDARD-JOB-CATALOG-EMPTY-STATE-COPY-04`。
-
-本轮实际改动：
-
-1. 标准岗位入口继续保持最小边界：只辅助填 `title`，不提交 `occupationCode/standardJobCode`，不改 API/shared-kernel/DTO/落库。
-2. 本轮只收紧 catalog 空结果态文案：
-   空结果态从“未找到符合条件的标准岗位”改为“未找到符合条件的标准岗位，可继续手动填写职位标题”
-   让用户明确这是正常空结果，不是页面异常，也不阻塞继续发布职位
-3. 本轮不新增本地岗位枚举，不改搜索协议，不写跨端承诺。
-
-验证与结果：
-
-1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
-2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
-3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
-4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
-5. `git diff --check`：通过。
-
-服务状态：
-
-1. 本轮改了 `/jobs/new`、`/jobs/[jobId]/edit` 运行时代码，已重启当前 worktree enterprise-web 服务。
-2. 服务地址：`http://127.0.0.1:3002/jobs/new`
-3. `/jobs/new` HTTP 200 已确认；当前 3002 监听 PID `47205`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
-
-剩余风险：
-
-1. 当前标准岗位入口仍只辅助填 `title`；正式 occupation 入库仍等待后续 API/DTO 契约。
-2. 本轮只补空结果提示，不改变搜索方式或标准岗位数据来源。
-
-## 2026-07-08 企业端 standard job catalog title sync 03
-
-任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-standard-job-catalog-title-sync-03-20260708` 已完成 `ENTERPRISE-STANDARD-JOB-CATALOG-TITLE-SYNC-03`。
-
-本轮实际改动：
-
-1. 标准岗位入口继续保持最小边界：只辅助填 `title`，不提交 `occupationCode/standardJobCode`，不改 API/shared-kernel/DTO/落库。
-2. 本轮选择的真实 UX 收口是“清空标准岗位选择后的标题同步提示更清楚”：
-   清空标准岗位选择时不再让用户猜测是否会回滚标题
-   页面提示 `已清空标准岗位选择，当前职位标题保持不变。`
-   表单辅助说明同步明确“清空标准岗位选择时不会改动当前标题”
-3. 本轮不新增本地岗位枚举，不改搜索协议，不写跨端承诺。
-
-验证与结果：
-
-1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
-2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
-3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
-4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
-5. `git diff --check`：通过。
-
-服务状态：
-
-1. 本轮改了 `/jobs/new`、`/jobs/[jobId]/edit` 运行时代码，已重启当前 worktree enterprise-web 服务。
-2. 服务地址：`http://127.0.0.1:3002/jobs/new`
-3. `/jobs/new` HTTP 200 已确认；当前 3002 监听 PID `22442`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
-
-剩余风险：
-
-1. 当前标准岗位入口仍只辅助填 `title`；正式 occupation 入库仍等待后续 API/DTO 契约。
-2. 本轮只补清空提示，不引入完整标题来源状态机，后续若要更细颗粒的“自动带入/手动覆盖”追踪，再单独扩展。
-
-## 2026-07-08 企业端 standard job catalog search entry 01
-
-任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-standard-job-catalog-search-entry-20260708` 已完成 `ENTERPRISE-STANDARD-JOB-CATALOG-SEARCH-ENTRY-01`。
-
-本轮实际改动：
-
-1. 标准岗位入口继续保持最小边界：只把 catalog 作为职位标题辅助选择源，不提交 `occupationCode / standardJobCode`，不改 shared-kernel/API DTO，不改落库。
-2. 本轮选择的真实 runtime 改进是“catalog 加载失败时的降级入口更明确”：
-   保留既有安全中文 `标准岗位选项暂不可用，请先手动填写职位标题`
-   在错误提示旁新增 `重试加载标准岗位` 入口
-   重试继续复用现有 `listEnterpriseStandardJobCatalogFromApi(...)`，不引入第二套 client，不改请求协议
-3. 没有新增本地岗位枚举，没有改搜索协议或 payload，也没有写跨端承诺。
-4. `verify-company-job-publish-final.mjs` 同步补了一条很薄的 source guard，锁住 `重试加载标准岗位` 用户入口不会被后续误删。
-
-验证与结果：
-
-1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
-2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
-3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
-4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
-5. `git diff --check`：通过。
-
-服务状态：
-
-1. 本轮改了 `/jobs/new`、`/jobs/[jobId]/edit` 运行时代码，已重启当前 worktree enterprise-web 服务。
-2. 服务地址：`http://127.0.0.1:3002/jobs/new`
-3. `/jobs/new` HTTP 200 已确认；本轮依赖 API 3001 主仓 runtime 提供标准岗位目录接口。
-
-剩余风险：
-
-1. 当前标准岗位入口仍是“先加载 catalog，再本地搜索/选择”；如果后续 catalog 体量明显增大，再考虑关键词请求或防抖，不在这包提前抽象。
-2. 当前仍只辅助填 `title`；正式 occupation 入库仍等待后续 API/DTO 契约。
-
-## 2026-07-08 企业端 company demo state mainline smoke 01
-
-任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `test/enterprise-company-demo-state-mainline-smoke-20260708` 已完成 `ENTERPRISE-COMPANY-DEMO-STATE-MAINLINE-SMOKE-01`。
-
-本轮实际确认：
-
-1. 现有 `verify-certification-readiness-gate.mjs` 已覆盖这包 mainline smoke 需要的核心边界，无需新增 runtime 或第二个认证 smoke 脚本。
-2. `/company` 的 `platform_pending` 继续只表达企业认证待平台审核，现有 guard 锁定：
-   `待平台审核 / `
-   `企业认证资料已提交，请等待平台审核结果。`
-3. `/company` 的 `approved` 继续只表达企业认证已通过，现有 guard 锁定：
-   `企业认证已通过 / `
-   `当前仅表示企业认证已通过，可继续企业端资料维护和职位操作。`
-4. 加载失败继续只展示安全中文，现有 guard 锁定：
-   `企业认证状态暂不可用`
-   `当前未能确认企业认证状态，页面已按待提交资料展示，请稍后刷新重试。`
-5. 认证 adapter 失败兜底继续锁为安全中文 `企业认证暂不可用，请稍后重试 / 请重新登录后再试`；页面不直连 API，不展示 raw backend/statusCode/debug/token。
-6. 本轮没有发现必须新增的 source guard 缺口，因此只更新 docs 记录“现有 guard 已足够覆盖 mainline smoke”。
-
-验证与结果：
-
-1. `node ./scripts/verify-certification-readiness-gate.mjs`（cwd=`apps/enterprise-web`）：通过。
-2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
-3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
-4. `git diff --check`：通过。
-
-服务状态：
-
-1. 本轮只改 docs，不改 runtime、adapter、路由、样式或构建配置。
-2. 无需为本包重启 enterprise-web 3002。
-
-剩余风险：
-
-1. 这包只确认主仓认证 demo state 的 source guard/mainline 口径，不替代用户对 `/company` 页面真实交互的最终验收。
-2. 若后续再改 `/company` 运行时代码，仍需重新判断是否要补页面探活或新增更贴近 runtime 的 smoke。
-## 2026-07-08 企业端 applications small gap stop line
-
-任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-applications-small-gap-20260708` 已完成 `/applications` 列表、详情和动作链路的小缺口复核，并明确 stop line。
-
-本轮实际结论：
-
-1. 当前 `DeliveryRecord` 稳定字段已经覆盖了企业判断最需要的轻量信息：
-   列表已有 `candidateName / maskedMobile / jobTitle / city / resumeEducation / resumeExperience / submittedAt / status / updatedAt`
-   详情已有 `statusSource / statusNote / expected* / educationSummary / workSummary / accessibilityTags / attachmentResumeName / jobTitle / jobCity / jobSalary / submittedAt / updatedAt / owner / contactVisibilityNote / latestNote`
-2. 本轮没有找到比 stop line 更白的小信息位：
-   `statusSource` 已在详情展示，若搬到列表会挤占现有列密度
-   `jobCity / jobSalary / certificationStatus / disabilityInfo / contactVisibilityNote / latestNote` 也都已有稳定展示位
-   其余信息要么已经展示，要么只是内部动作/状态辅助，不适合再补一个“为了做而做”的入口
-3. 因此本轮 stop line，不改 runtime，不新增 guard、不新增断言、不散读原始 DTO。
-
-验证与结果：
-
-1. `git diff --check`：通过。
-2. `git status --short --branch`：通过；仅本轮 docs 变更。
-
-服务状态：
-
-1. 本轮只改 docs，不改 `/applications` runtime。
-2. 无需为本包重启 enterprise-web 3002。
-
-剩余风险：
-
-1. 若后续 API/shared-kernel 给 `/applications` 新增更稳定、确有判断价值且当前未展示的字段，再回到列表或详情做最轻补位。
-2. 在那之前，企业端继续不要为了补信息位去扩列、加新筛选或散读原始 DTO。
+1. 当前 `/applications` 写动作仍受 API source / env readiness 约束；本轮只统一企业端反馈文案，不改变动作可执行边界。
+2. 若后续真实 API 返回更细粒度业务失败原因，仍应优先经 action helper / adapter 安全归一化，而不是让页面直接分流原始错误。
 
 ## 2026-07-08 企业端 verify cwd runner slim 01
 

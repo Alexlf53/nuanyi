@@ -31,21 +31,21 @@ const deliveryActionEndpointMap: Record<DeliveryActionType, string> = {
 };
 
 const deliveryActionPrepareOnlyMessageMap: Record<DeliveryActionType, string> = {
-  mark_suitable: '标记合适功能准备中，请稍后再试',
-  mark_not_suitable: '标记不合适功能准备中，请稍后再试',
-  invite_interview: '邀约面试功能准备中，请稍后再试',
+  mark_suitable: '标记合适功能准备中，请稍后再试。',
+  mark_not_suitable: '标记不合适功能准备中，请稍后再试。',
+  invite_interview: '邀约面试功能准备中，请稍后再试。',
 };
 
 const deliveryActionRuntimeUnavailableMessageMap: Record<DeliveryActionType, string> = {
-  mark_suitable: '标记合适暂未接入，请稍后再试',
-  mark_not_suitable: '标记暂不合适暂未接入，请稍后再试',
-  invite_interview: '邀约面试暂未接入，请稍后再试',
+  mark_suitable: '标记合适功能准备中，请稍后再试。',
+  mark_not_suitable: '标记不合适功能准备中，请稍后再试。',
+  invite_interview: '邀约面试功能准备中，请稍后再试。',
 };
 
 const deliveryActionSuccessMessageMap: Record<DeliveryActionType, string> = {
-  mark_suitable: '已标记为合适',
-  mark_not_suitable: '已标记为暂不合适',
-  invite_interview: '已发起面试邀约',
+  mark_suitable: '已标记为合适，请继续跟进后续安排。',
+  mark_not_suitable: '已标记为暂不合适。',
+  invite_interview: '已发起面试邀约，请到面试模块继续跟进。',
 };
 
 export const deliveryActionEnabledEnvKey = 'NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED';
@@ -141,7 +141,7 @@ export async function prepareEnterpriseDeliveryAction(
       actionType,
       ok: false,
       actionExecuted: false,
-      message: error instanceof Error ? toReadableEnterpriseDeliveryApiError(error.message) : '操作失败',
+      message: error instanceof Error ? toReadableEnterpriseDeliveryApiError(error.message) : '操作失败，请稍后重试。',
     };
   }
 }

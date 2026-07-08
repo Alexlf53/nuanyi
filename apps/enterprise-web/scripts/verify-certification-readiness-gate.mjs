@@ -160,8 +160,14 @@ if (!source.deliveryPolicy.includes('等待系统返回可执行操作')) {
   violations.push('delivery-policy.ts must keep productized disabled copy for pending action readiness.');
 }
 
-if (!source.applicationsConfig.includes('面试邀约功能准备中') || !source.applicationsConfig.includes('状态处理功能准备中')) {
-  violations.push('applications-management-board.config.tsx must keep productized application action readiness copy.');
+for (const token of [
+  '邀约面试功能准备中，请稍后再试。',
+  '标记合适功能准备中，请稍后再试。',
+  '标记不合适功能准备中，请稍后再试。',
+]) {
+  if (!source.applicationsConfig.includes(token)) {
+    violations.push(`applications-management-board.config.tsx must keep productized application action readiness copy "${token}".`);
+  }
 }
 
 if (violations.length > 0) {

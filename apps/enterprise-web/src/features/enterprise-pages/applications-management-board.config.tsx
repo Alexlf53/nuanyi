@@ -304,9 +304,9 @@ export function createApplicationsColumns(input: {
           <ApplicationActionRow
             actions={buildApplicationActionRowItems({
               copy: {
-                invite: '面试邀约功能准备中',
-                markNotSuitable: '状态处理功能准备中',
-                markSuitable: '状态处理功能准备中',
+                invite: '邀约面试功能准备中，请稍后再试。',
+                markNotSuitable: '标记不合适功能准备中，请稍后再试。',
+                markSuitable: '标记合适功能准备中，请稍后再试。',
               },
               delivery: row,
               isBusy: (deliveryId, actionType) => isDeliveryActionBusy(input.runningActionKey, deliveryId, actionType),
@@ -448,9 +448,9 @@ export function renderDeliveryDetailContent(input: {
           { label: '关闭', onClick: input.onClose, type: 'default' },
           ...buildApplicationActionRowItems({
             copy: {
-              invite: '面试邀约功能准备中',
-              markNotSuitable: '状态处理功能准备中',
-              markSuitable: '状态处理功能准备中',
+              invite: '邀约面试功能准备中，请稍后再试。',
+              markNotSuitable: '标记不合适功能准备中，请稍后再试。',
+              markSuitable: '标记合适功能准备中，请稍后再试。',
             },
             delivery: detailDelivery,
             isBusy: (deliveryId, actionType) => isDeliveryActionBusy(input.runningActionKey, deliveryId, actionType),

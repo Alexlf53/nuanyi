@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | applications small gap stop line |
-| 待集成提交 | `/applications` 列表/详情/动作链路已复核，无比 stop line 更白的小信息位，本轮 docs-only 收口 |
-| 服务门禁补充 | 本轮只更新 docs，不改 runtime；无需为本包重启 enterprise-web 3002 |
+| 当前主线 | applications action feedback ux closeout |
+| 待集成提交 | `/applications` 动作反馈文案已做一轮同主题收口，待完成本轮提交 |
+| 服务门禁补充 | 本轮只改 `/applications` 文案与反馈消费，不涉及马上验收；无需为本包强制重启 enterprise-web 3002 |
 
 ## 2. 硬规则
 
@@ -128,10 +128,6 @@
 62. standard job catalog publish entry v2：本轮只把标准岗位作为职位发布/编辑表单的辅助选择源；选择后自动填充 `title`，当前不把 `occupationCode` 写入草稿/提审 payload，正式 occupation 入库待后续 API/DTO 下一刀。
 63. jobs detail drawer copy closeout：`/jobs` 列表、详情 Drawer、编辑入口和发布动作文案已再次复核；当前未出现“小程序可见 / 公开列表可见 / 用户验收完成”这类跨端承诺，`已上架 / 待上架 / 已下架` 继续只表示企业端状态。
 64. jobs detail drawer copy closeout：详情 Drawer 继续只展示 `审核驳回说明 / 驳回原因` 和职位安全 view model；下架确认里的“下架后小程序端将不再展示该职位。”仍是当前唯一保留的跨端提醒，其余路径不新增跨端可见性承诺。
-65. standard job catalog docs closeout：`/jobs/new`、`/jobs/[jobId]/edit` 的标准岗位入口当前只消费 API catalog 作为 `title` 辅助来源；搜索 placeholder、空结果态、清空选择提示都已收口到“可搜索、未命中可手填、清空不改标题”的口径。
-66. standard job catalog docs closeout：企业端当前不提交 `occupationCode/standardJobCode`，也不自建本地岗位枚举；下一步明确停在 API/shared-kernel DTO 契约补齐后，再决定 occupation 入库与 payload 扩展，不在企业端继续单侧推进。
-67. standard job code publish seam：企业端当前已切到 `standardJobCode/standardJobName` seam，create/edit/load/clear 都围绕这两个字段收敛；source/typecheck guard 继续锁“清空会清 code/name、回填会带 code/name、不得回退到 legacy occupationCode”。
-68. standard job code publish seam：这次只把 code/name 带到企业端职位发布/编辑链路，不代表平台端、小程序端或其他职位展示位已经消费这两个字段。
 
 ## 7. 恢复阅读顺序
 
