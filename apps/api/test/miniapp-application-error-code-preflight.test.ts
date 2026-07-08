@@ -51,6 +51,7 @@ function main() {
   }
 
   for (const forbidden of [
+    'error.message',
     "'Job not found'",
     "'Job is not published'",
     "'Resume is incomplete'",

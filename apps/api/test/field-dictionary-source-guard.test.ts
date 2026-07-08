@@ -240,7 +240,7 @@ function assertMiniappApplicationCreateResponseStaysSafe() {
   );
   assertSourceExcludes(
     errorMapperSource,
-    ['debug', 'mock', 'fallback', 'token', 'statusCode', "'Job not found'", "'Job is not published'", "'Resume is incomplete'", "'Duplicate application'"],
+    ['debug', 'mock', 'fallback', 'token', 'statusCode', 'error.message', "'Job not found'", "'Job is not published'", "'Resume is incomplete'", "'Duplicate application'"],
     'miniapp application error mapper',
   );
   assertSourceExcludes(
