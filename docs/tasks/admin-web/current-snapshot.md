@@ -11,12 +11,12 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | admin source guard safe move 05 |
-| 当前任务 | `ADMIN-PONYTAIL-SOURCE-GUARD-SAFE-MOVE-05` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮不改 runtime，只盘点下一刀 source guard 候选并记录最小安全结论 |
-| readiness/guard | 继续复用既有 `verify:source-guards` runner；本轮按 ponytail full 先验证 `admin-status-badge.typecheck.ts` 迁移可行性，但因该 guard 一旦进入 runner 就暴露 `leads-page.tsx` 未满足 `AdminStatusBadge` 断言，因此收口为 docs-only，不硬迁、不新增 guard pack |
+| 当前主线 | admin source guard safe move 06b |
+| 当前任务 | `ADMIN-PONYTAIL-SOURCE-GUARD-SAFE-MOVE-06` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮不改 runtime，只继续盘点下一刀 source guard 候选并记录最小安全结论 |
+| readiness/guard | 继续复用既有 `verify:source-guards` runner；本轮按 ponytail full 先验证 `admin-global-ui.typecheck.ts` 迁移可行性，但因该 guard 一旦进入 runner 就暴露 `job-audit-page.tsx` 未满足 `SearchCard`/共享筛选行断言，因此收口为 docs-only，不硬迁、不新增 guard pack |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
-| 后续债务 | `apps/admin-web/src` 下 `.typecheck.ts` 仍为 33 个；`admin-status-badge.typecheck.ts` 仍留在 `src`，因为一旦迁入 `verify:source-guards` runner 就会暴露 `leads-page.tsx` 未满足 `AdminStatusBadge` 断言的旧事实。`time-filter.typecheck.ts`、`admin-shell.route-matrix.typecheck.ts`、若干 RBAC/leads pack 仍需继续审查引用关系和最小 diff。正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座 |
+| 后续债务 | `apps/admin-web/src` 下 `.typecheck.ts` 仍为 33 个；`admin-status-badge.typecheck.ts` 仍留在 `src`，因为一旦迁入 `verify:source-guards` runner 就会暴露 `leads-page.tsx` 未满足 `AdminStatusBadge` 断言的旧事实；`admin-global-ui.typecheck.ts` 也仍留在 `src`，因为一旦迁入 runner 就会暴露 `job-audit-page.tsx` 未满足 `SearchCard`/共享筛选行断言的旧事实。`time-filter.typecheck.ts`、`admin-shell.route-matrix.typecheck.ts`、若干 RBAC/leads pack 仍需继续审查引用关系和最小 diff。正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座 |
 
 当前验证：本轮目标验证为 `pnpm --filter @nuanyi/admin-web verify:source-guards`、`typecheck`、`lint`、`build`、`git diff --check`。因只改 source guard/docs，不涉及 runtime、路由、代理或样式，完成后如验证通过可明确记为无需重启 3003。
 
