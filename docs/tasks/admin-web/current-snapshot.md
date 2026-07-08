@@ -11,14 +11,14 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | admin ponytail service cpu slim |
-| 当前任务 | `ADMIN-PONYTAIL-AUDIT-SERVICE-CPU-SLIM-01` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮只做平台端 dev server CPU 巡检与最小收口，不改审核页面业务行为，只把 `@nuanyi/admin-web` 默认 `dev` 命令收口到老梁已验证过的 `next dev --webpack --hostname 127.0.0.1 --port 3003` |
-| readiness/guard | 巡检未发现审核页 runtime 误 import source guard、明显无限轮询或浏览器直连 typecheck/source-guards 的低级问题；最明确的 CPU 热点仍是默认 `next dev` 走 Turbopack。故本轮不新增 guard、不改 runtime 逻辑，只把默认开发入口对齐到低 CPU 启动命令 |
+| 当前主线 | admin certification audit closeout |
+| 当前任务 | `ADMIN-CERTIFICATION-AUDIT-CLOSEOUT-01` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮复盘企业入驻/企业认证审核与残疾证审核两个真实入口，确认列表筛选、详情、通过/驳回、失败提示、刷新后状态与同源 `/api/...` 边界当前都已具备，无需再改 runtime |
+| readiness/guard | 继续复用既有 `company-onboarding-demo-checklist.typecheck.ts`、`disability-certification-audit.typecheck.ts`、`audit-demo-empty-error-state-guard.typecheck.ts` 与 shared `requestAdminJson` 口径；本轮不新增 guard，只记录真实收尾结论：企业入驻审核与残疾证审核当前平台源码已满足真实页面可用性收尾范围 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
 | 后续债务 | 职位审核动作结果还未统一收口成 `actionExecuted/safeMessage/disabledReason/refreshNeeded` view model；正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座；残疾证审核的演示 checklist/guard 仍在后续队列中 |
 
-当前验证：`pnpm --filter @nuanyi/admin-web verify:source-guards`、`typecheck`、`lint`、`build`、`git diff --check` 已通过。本轮只改 package script 与 docs，不改审核 runtime，按 handoff 协议无需为了页面验收重启 admin-web；后续本地开发统一优先 `pnpm --filter @nuanyi/admin-web dev`，其默认已收口到 `--webpack --hostname 127.0.0.1 --port 3003`。
+当前验证：`pnpm --filter @nuanyi/admin-web verify:source-guards`、`typecheck`、`lint`、`build`、`git diff --check` 已通过。本轮只改 docs，不改审核 runtime、adapter、路由或代理配置，按 handoff 协议无需重启或探活企业入驻/残疾证审核页；本轮结论以现有 source guard、runtime 源码巡检与构建通过为主证据。
 
 ## 2. 硬规则
 
@@ -51,7 +51,7 @@
 4. 页面 TSX 禁止用 diagnostics、permissions、roles、dataScope、reviewerScope、auditLogEvidence、availableActions、disabledReason、runtimeEnforced、productionReady、policySource 控制按钮或列表；职位审核页面也不得直接用 raw 审核状态或上架状态字符串推断审核成功/上架成功。
 5. 后续仍需 API/session 提供投递处理、面试列表/详情/动作、真实 RBAC/policy source、data scope、真实日志/配置/风控契约和安全中文错误文案。
 6. `docs/lead/code-thickness-prevention.md` 当前仓库未找到；本轮页面壳瘦身仅按现有 AGENTS、handoff 协议和公共底座规则执行。
-7. 本轮 CPU 巡检只处理 dev server 默认入口，不代表已经根治 Next 16/Turbopack 的所有性能问题；若后续仍有高 CPU，需要再看 Node profile、watch 数量和外部文件变更风暴，而不是先怀疑审核页 runtime 逻辑。
+7. 本轮真实收尾只确认企业入驻审核与残疾证审核当前平台端源码已满足页面可用性范围，不代表审核生产闭环、RBAC ready 或 API 永远稳定；如后续发现真实联调缺口，优先补现有 adapter/checklist，而不是叠新的 guard pack。
 
 ## 6. 恢复阅读顺序
 
