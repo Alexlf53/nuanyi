@@ -17,7 +17,7 @@
 - 当前状态：本轮按 ponytail full 做小程序标准岗位编码只读消费巡检；当前职位列表/详情/投递链路不展示 `standardJobCode` / `standardJobName`，也不把它们当筛选或可见性条件。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
 
-## 小程序标准岗位编码只读消费 guard
+## 小程序标准岗位编码只读消费巡检
 
 更新日期：2026-07-08
 
@@ -26,45 +26,32 @@
 ### 1. 盘点与改动
 
 1. 盘点结果
-   - `apps/mp` 中仅现有职位可见性 guard 提到本地标准岗位白名单禁词；运行时代码未直接引用 `standardJobCode` / `standardJobName`。
-   - `miniapp-job-mapper.ts` 当前 `MiniappJobDto` 未显式接这两个字段，职位列表/详情仍只映射既有 `JobSummary` 字段，因此不会直接暴露新 API 字段。
+   - API 已新增 `standardJobCode` / `standardJobName`，但 `apps/mp` 运行时代码未直接引用这两个字段。
+   - `miniapp-job-mapper.ts` 当前 `MiniappJobDto` 未显式接这两个字段，职位列表/详情仍只映射既有 `JobSummary` 字段，因此当前不会直接暴露新 API 字段。
    - `job-adapter.ts`、`pages/jobs/index.vue`、`pages/jobs/detail.vue`、`pages/applications/check.vue` 都未把标准岗位编码/名称当成展示、筛选或可见性条件。
 2. 本轮实际改动
-   - `apps/mp/scripts/verify-miniapp-job-api-source.ts`
-     - 增加 1 条 source guard：职位 mapper/adapter、职位列表/详情、投递校验 runtime 路径不得直接暴露或消费 `standardJobCode` / `standardJobName`。
    - `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
-     - 记录本轮只读巡检结论与 guard 收口。
-   - 未改 runtime UI、adapter 行为、API、shared-kernel、企业端或平台端。
+     - 记录本轮只读巡检结论：小程序当前不展示、不消费，也不用这两个字段做本地筛选/可见性。
+     - 明确后续若要展示或消费，只能单开任务，通过 adapter/新契约接入。
+   - 未改 runtime UI、adapter 行为、verify、API、shared-kernel、企业端或平台端。
 
 ### 2. 验证结果
 
 已执行：
 
 ```bash
-node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
-pnpm --filter @nuanyi/mp typecheck
-pnpm --filter @nuanyi/mp lint
-pnpm --filter @nuanyi/mp build
-pnpm --filter @nuanyi/mp build:mp-weixin
 git diff --check
 ```
 
 结果：
 
-1. `node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts`：通过。
-2. `pnpm --filter @nuanyi/mp typecheck`：通过。
-3. `pnpm --filter @nuanyi/mp lint`：通过。
-4. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍为既有非阻断。
-5. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
-6. `git diff --check`：通过。
-
-预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
-预览目录生成时间：`2026-07-08 16:08:12 CST`。
+1. `git diff --check`：通过。
+2. 本轮为 docs-only，未重跑 `typecheck/lint/build/build:mp-weixin`；沿用上一轮预览目录时间 `2026-07-08 16:08:12 CST`。
 
 ### 3. 风险与边界
 
 1. 当前小程序只是“不消费这两个字段”，不是“接入标准岗位展示”；后续如果要展示标准岗位名称，应先明确三端展示口径。
-2. `MiniappJobDto` 暂未显式声明这两个字段；这能避免当前端内 type drift，但如果后续要正式消费，需按公共契约统一接入。
+2. 若后续要正式消费 `standardJobCode` / `standardJobName`，必须单开任务，通过 adapter/新契约统一接入，不能直接散落进页面。
 
 ## 小程序投递 create 失败 UX 文档收口
 
