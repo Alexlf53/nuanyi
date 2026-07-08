@@ -1,4 +1,4 @@
-import { EditOutlined, PlusOutlined } from '@ant-design/icons';
+import { EditOutlined } from '@ant-design/icons';
 import { getCompanyAuthStatusMeta } from '@nuanyi/shared-kernel';
 import { Alert, Button, Card, Flex, Result, Space, Steps, Tag } from 'antd';
 import { useState } from 'react';
@@ -12,7 +12,6 @@ import {
   toAntdAlertType,
   toAntdTagColor,
 } from './company-onboarding-helpers';
-import { ENTERPRISE_JOB_CREATE_ROUTE } from '../jobs/job-publish-routing';
 import type {
   CompanyOnboardingReview,
   CompanyOnboardingUiMode,
@@ -47,14 +46,9 @@ export function CompanyOnboardingSteps({
           <Space align="center" wrap className="enterprise-steps-actions">
             {showStatusTag ? <CompanyAuthStatusTag mode={mode} review={review} /> : null}
             {mode === 'approved' ? (
-              <>
-                <Button type="primary" icon={<PlusOutlined />} href={ENTERPRISE_JOB_CREATE_ROUTE}>
-                  去发布职位
-                </Button>
-                <Button icon={<EditOutlined />} onClick={onApprovedEdit}>
-                  编辑资料
-                </Button>
-              </>
+              <Button type="primary" icon={<EditOutlined />} onClick={onApprovedEdit}>
+                编辑资料
+              </Button>
             ) : null}
           </Space>
         ) : null}
@@ -151,8 +145,7 @@ function CompanyAuthResultDescription({
   return (
     <Space className="enterprise-auth-result-description" direction="vertical" size={4}>
       {mode === 'reviewing' ? <span>企业认证资料已提交，请等待平台审核结果。</span> : null}
-      {mode === 'approved' ? <span>当前仅表示企业认证已通过，可继续企业端职位发布、提审和资料维护。</span> : null}
-      {mode === 'approved' ? <span>下一步可前往职位管理新建职位，并在企业端继续提交平台审核。</span> : null}
+      {mode === 'approved' ? <span>当前仅表示企业认证已通过，可继续企业端资料维护和职位操作。</span> : null}
       {submittedAt ? <span>提交时间：{submittedAt}</span> : null}
       {reviewedAt ? <span>审核时间：{reviewedAt}</span> : null}
       {hasRejectReason ? (
