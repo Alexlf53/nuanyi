@@ -13,10 +13,50 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin source guard safe move candidate 05 |
-| 当前任务 | ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-05 |
-| 任务状态 | ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-05 已完成单文件安全迁移：只迁 `company-onboarding-demo-checklist.typecheck.ts` 到 `scripts/source-guards`，不改 runtime，待老梁 CR/合入 |
-| 当前风险 | watcher/high CPU 问题仍未真正修复；当前只多迁了 1 个纯文本 guard，没有新的性能基准证据 |
+| 当前主线 | admin source guard safe move candidate 06 |
+| 当前任务 | ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-06 |
+| 任务状态 | ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-06 已完成 docs-only stop-line 结论：当前剩余候选已不再是同级别纯文本白样本，本轮不迁 guard，待老梁 CR/合入 |
+| 当前风险 | watcher/high CPU 问题仍未真正修复；当前只有 stop-line 结论，没有新增迁移动作或性能改善证据 |
+
+## ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-06
+
+任务：再找 1 个和上一包同级别的纯文本 guard 候选；如果足够白，就迁 1 个；不够白就 docs-only 记录候选和阻塞。
+
+本轮结论：
+
+1. 本轮不迁文件，按 docs-only 收口。
+2. 上一包之后，剩余 `src/**/*.typecheck.ts` 已经没有和 `audit-demo-empty-error-state-guard.typecheck.ts`、`company-onboarding-demo-checklist.typecheck.ts` 同级别的白样本。
+3. 当前看到的几个代表性阻塞很明确：
+   - `job-audit.typecheck.ts`：直接 import `job-audit-api`、`job-audit-page`、`job-audit-table`，不再是纯文本 guard
+   - `admin-global-ui.typecheck.ts`：跨很多页面/样式文件，引用面太宽
+   - `admin-acceptance-guard.typecheck.ts`：跨 leads / audit 多模块 import，已经是聚合 pack，不适合单文件外迁样本
+4. 因此当前 stop line 很明确：不要为了“继续迁”而硬搬剩余 guard。
+5. 后续如果还要推进，只能走两条更慢但更安全的路：
+   - 再找新的纯文本单文件候选
+   - 或者先拆掉某个 guard 的 runtime import / guard-to-guard 依赖，再考虑迁移
+
+本轮改动：
+
+1. `docs/tasks/admin-web/current-snapshot.md`
+2. `docs/tasks/admin-web/task-handoff.md`
+
+本轮未改：
+
+1. `apps/admin-web` runtime 代码
+2. `apps/admin-web` source guard 文件
+3. `apps/admin-web/package.json` 或任何 script
+
+验证结果：
+
+```bash
+git diff --check
+git status --short --branch
+```
+
+服务状态：
+
+1. 本轮只改 docs，不改 runtime、route、proxy、样式、API 契约或 package script。
+2. 按 handoff 协议，本轮无需重启 3003。
 
 ## ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-05
 
