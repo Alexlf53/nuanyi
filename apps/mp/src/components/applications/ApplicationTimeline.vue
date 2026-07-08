@@ -9,6 +9,7 @@ defineProps<{
 <template>
   <view class="application-timeline ny-card">
     <text class="ny-section-title">进度时间线</text>
+    <text v-if="timeline.length" class="application-timeline__summary">当前状态：{{ timeline[0].statusText }}</text>
     <view v-for="item in timeline" :key="item.id" class="application-timeline__item">
       <view class="application-timeline__dot" />
       <view class="application-timeline__copy">
@@ -55,6 +56,13 @@ defineProps<{
   font-size: var(--ny-font-secondary-size);
   font-weight: 800;
   line-height: var(--ny-font-secondary-line);
+}
+
+.application-timeline__summary {
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-assist-size);
+  font-weight: 800;
+  line-height: var(--ny-font-assist-line);
 }
 
 .application-timeline__meta,
