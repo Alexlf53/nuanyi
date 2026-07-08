@@ -118,8 +118,8 @@ for (const requiredToken of [
   'return true;',
   'return false;',
   'const refreshed = await loadJobs(queryForm.getFieldsValue(true), { showErrorMessage: false });',
-  "messageApi.warning('操作已执行，列表刷新失败，请稍后重试')",
-  "messageApi.success(action === 'delete' ? '职位已删除' : `${actionLabelMap[action]}成功`)",
+  'messageApi.warning(getJobActionRefreshWarning(action))',
+  'messageApi.success(getJobActionSuccessMessage(action))',
 ]) {
   if (!source.jobsBoard.includes(requiredToken)) {
     violations.push(`jobs-management-board.tsx must keep action refresh feedback token "${requiredToken}".`);
@@ -128,7 +128,7 @@ for (const requiredToken of [
 
 if (
   source.jobsBoard.indexOf('const refreshed = await loadJobs(queryForm.getFieldsValue(true), { showErrorMessage: false });')
-  > source.jobsBoard.indexOf("messageApi.success(action === 'delete' ? '职位已删除' : `${actionLabelMap[action]}成功`)")
+  > source.jobsBoard.indexOf('messageApi.success(getJobActionSuccessMessage(action))')
 ) {
   violations.push('jobs-management-board.tsx must refresh jobs before showing action success feedback.');
 }

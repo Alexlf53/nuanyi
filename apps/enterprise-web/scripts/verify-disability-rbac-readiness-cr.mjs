@@ -1257,7 +1257,7 @@ const realConsumptionSmokePackContracts = [
       'publishAction.disabledReason',
       'unpublishAction.disabledReason',
       'deleteAction.disabledReason',
-      "messageApi.success(action === 'delete' ? '职位已删除' : `${actionLabelMap[action]}成功`)",
+      'messageApi.success(getJobActionSuccessMessage(action))',
       "messageApi.warning(error instanceof Error ? error.message : '职位操作暂不可用')",
       'auditEvidenceSummary?: string',
     ],
