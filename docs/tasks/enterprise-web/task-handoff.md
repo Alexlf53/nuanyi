@@ -13,9 +13,39 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业认证 guard 瘦身 |
-| 当前任务 | `ENTERPRISE-PONYTAIL-CERTIFICATION-GUARD-SLIM-03` |
-| 任务状态 | 已完成；只删企业认证 guard 重复断言，不改 runtime |
+| 当前主线 | jobs 标准岗位 guard 瘦身 |
+| 当前任务 | `ENTERPRISE-JOBS-FORM-STANDARD-CATALOG-GUARD-SLIM-04` |
+| 任务状态 | 已完成；只删标准岗位/职位发布表单重复 guard，不改 runtime |
+
+## 2026-07-08 企业端 jobs form standard catalog guard slim 04
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `refactor/enterprise-jobs-form-standard-catalog-guard-slim-04-20260708-v2` 已完成 `ENTERPRISE-JOBS-FORM-STANDARD-CATALOG-GUARD-SLIM-04`。
+
+本轮实际减法：
+
+1. `verify-company-job-publish-final.mjs` 删除了对 `jobs-management-board.typecheck.ts` 的 guard-of-guard 断言，不再让 final verify 反向要求 typecheck 文件必须包含某句 occupation 文案。
+2. 标准岗位入口关键边界保持不变：
+   `verify-company-job-publish-final.mjs` 继续守标准岗位入口、安全中文文案、payload 不扩 occupation 字段、无多余 detail 请求。
+   `jobs-management-board.typecheck.ts` 继续直接守“标准岗位只辅助填 `title`、不提交 `occupationCode`”。
+3. 本轮只删重复脚本约束，不改 runtime、payload、API 或 shared-kernel。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 verify/docs，不改 runtime、adapter、路由、样式或构建配置。
+2. 无需为本包重启 enterprise-web 3002。
+
+剩余风险：
+
+1. `verify-company-job-publish-final.mjs` 仍偏大；后续若继续瘦身，应继续优先删除“脚本盯脚本”的重复，而不是新增新的 guard 层。
+2. 当前标准岗位入口仍只辅助填充 `title`，不提交 `occupationCode`；正式 occupation 入库仍等待后续 API/DTO 契约。
 
 ## 2026-07-08 企业端 ponytail certification guard slim 03
 

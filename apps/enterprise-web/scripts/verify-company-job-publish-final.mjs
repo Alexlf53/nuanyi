@@ -277,10 +277,6 @@ for (const requiredToken of [
   }
 }
 
-if (!source.typecheck.includes('must not submit occupationCode before API/DTO contract lands')) {
-  violations.push('jobs-management-board.typecheck.ts must guard that standard job assist does not submit occupationCode yet.');
-}
-
 for (const forbiddenToken of [
   "const canEdit = canRunJobAction(row, 'edit') && row.publishStatus !== 'published';",
   "const canSubmit = canRunJobAction(row, 'submit_for_review');",
