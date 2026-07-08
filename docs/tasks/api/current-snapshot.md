@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `test/api-miniapp-public-job-detail-contract-20260708` |
-| 当前主线 | miniapp public job detail contract closeout |
+| 当前有效提交 | `test/api-miniapp-application-create-contract-20260708` |
+| 当前主线 | miniapp application create contract closeout |
 
 ## 2. 硬规则
 
@@ -98,6 +98,7 @@
 53. `API-STANDARD-JOB-CATALOG-PUBLIC-LIST-VISIBILITY-SEAM-01` 锁 miniapp 公开职位列表不会被标准岗位 catalog 或求职期望隐式过滤，保持运行时不变，只补 contract/source guard 与文档。当前 `/api/v1/miniapp/jobs` query 仍只有 `page/pageSize/keyword/city/experienceRequirement/educationRequirement`，没有 `standardJobCode/category/expectation`；`MiniappJobPostingApplicationService.list()` 仍从 `listPublished()` 起步，再叠加现有显式过滤。`apps/api/test/job-posting-http-contract.test.ts` 新增一条 visibility seam contract：用标准岗位 catalog 的 `name` 作为职位标题创建并发布后，直接请求 `/api/v1/miniapp/jobs` 不带额外标准岗位/求职期望参数，也能查到该职位。`apps/api/test/field-dictionary-source-guard.test.ts` 同时锁住 miniapp public query DTO 尚未扩出这些过滤项。后续如果真要新增标准岗位 code/category 或求职期望过滤，必须先做 shared/API/端侧同步契约设计，不能单端偷偷加 query。
 54. `API-MINIAPP-PUBLIC-JOB-LIST-SORT-CONTRACT-CLOSEOUT-01` 锁 miniapp 公开职位列表排序和分页边界，保持运行时不变，只补 contract/source guard 与文档。当前排序落点已经在 `JobPostingRepository.comparePublicJobPostingRecords()`：先按 `publishedAt desc`，同时间再按 `companyId desc`；miniapp application service 继续在这组公开职位上分页。`apps/api/test/job-posting-http-contract.test.ts` 现有分页 contract 进一步锁住默认页和窄页的前 3 条顺序必须是 `[sameB, sameA, job-19]`，把“上架时间倒序，同时间企业 id 倒序”直接钉到 HTTP 层；`apps/api/test/field-dictionary-source-guard.test.ts` 同时锁住 repository 源码仍以 `publishedAt` 为第一排序键、`companyId` 为 tie-breaker。后续若切到 Prisma async path，也必须继续满足这个口径，不能悄悄改成 `updatedAt/latestUpdatedAt/id`。
 55. `API-MINIAPP-PUBLIC-JOB-DETAIL-CONTRACT-CLOSEOUT-01` 锁 miniapp 公开职位详情可见性和安全响应，保持运行时不变，只补 contract/source guard 与文档。当前 `MiniappJobPostingApplicationService.get()` 已经按现有口径只允许 `Approved/Published` 可见，`Draft/PendingAudit/Offline` 都返回安全 404 `职位不存在`。`apps/api/test/job-posting-http-contract.test.ts` 现在进一步锁住：草稿详情 404、待审核详情 404、审核通过详情可见且统一投影 `status=published`、下架后再次 404、未知 id 不 500，并且公开详情不回显 `auditTaskId/rejectReason`。`apps/api/test/field-dictionary-source-guard.test.ts` 同时锁住 miniapp public job DTO 不暴露 `auditTaskId/rejectReason/debug/mock/fallback/token` 等字段或工程词。后续如果公开可见状态再扩，必须同步更新 list/detail contract，不要只改一边。
+56. `API-MINIAPP-APPLICATION-CREATE-CONTRACT-CLOSEOUT-01` 锁 miniapp 正式投递 create contract，保持运行时不变，只补 contract/source guard 与文档。当前 `MiniappApplicationApplicationService.create()` 已复用现有 domain create 结果，运行时已满足“未发布/不存在职位不可投递、重复投递返回结构化错误、不改状态枚举”的口径，所以本轮只把成功返回和安全边界钉死：`apps/api/test/resume-lead-miniapp-application-contract.test.ts` 现在额外锁住 create success response 只含 `applicationId/leadId/status/leadStatus/submittedAt/job/company/resumeSnapshot` 这组稳定字段，并确认 `applicationId/leadId` 形状、`jobGroupId/companyName/resumeSnapshotId` 一致性，以及 response JSON 不泄露 `debug/mock/fallback/token/dto` 等工程词；`apps/api/test/field-dictionary-source-guard.test.ts` 同时锁住 miniapp application create 继续委托 `createWrite() -> domainService.createMiniappApplication()`，safe response mapping 只回 shared-kernel 既有最小字段。后续如果 create success shape 或错误包络要扩字段，必须同步更新 shared-kernel contract 与 closeout contract，不能只改 controller/app service。
 
 ## 6. 恢复阅读顺序
 

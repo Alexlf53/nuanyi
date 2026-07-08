@@ -190,6 +190,56 @@ function assertMiniappPublicListVisibilityStaysStandardCatalogAgnostic() {
   }
 }
 
+function assertMiniappApplicationCreateResponseStaysSafe() {
+  const dtoSource = readWorkspaceFile('apps/api/src/modules/apps/miniapp/applications/application.dto.ts');
+  const applicationSource = readWorkspaceFile('apps/api/src/modules/apps/miniapp/applications/application.application-service.ts');
+
+  assert.equal(
+    dtoSource.includes('MiniappApplicationCreateResultDto'),
+    true,
+    'miniapp application DTO should keep create result contract sourced from shared-kernel',
+  );
+  assert.equal(
+    applicationSource.includes('return this.createWrite(scope, body);'),
+    true,
+    'miniapp application create should keep delegating to the write path seam',
+  );
+  assert.equal(
+    applicationSource.includes('const { application, lead } = await this.domainService.createMiniappApplication(scope, body);'),
+    true,
+    'miniapp application create should stay delegated to domain create',
+  );
+
+  for (const allowed of [
+    'applicationId: application.applicationId',
+    'leadId: lead.leadId',
+    'status: ApplicationStatus.Submitted',
+    'leadStatus: DeliveryLeadStatus.PendingAssignment',
+    'submittedAt: application.submittedAt',
+    'jobId: application.jobId',
+    'jobGroupId: application.jobGroupId',
+    'title: application.jobTitle',
+    'companyId: application.companyId',
+    'companyName: application.companyName',
+    'resumeSnapshotId: application.resumeSnapshotId',
+    'resumeId: application.resumeSnapshot.resumeId',
+  ]) {
+    assert.equal(
+      applicationSource.includes(allowed),
+      true,
+      `miniapp application create should keep ${allowed} in its safe response mapping`,
+    );
+  }
+
+  for (const forbidden of ['debug', 'mock', 'fallback', 'token']) {
+    assert.equal(
+      applicationSource.includes(forbidden),
+      false,
+      `miniapp application create should not leak ${forbidden}`,
+    );
+  }
+}
+
 function runFieldDictionarySourceGuard() {
   assertSharedDictionarySourcesAreExported();
   assertStatusMetaSourcesAreExported();
@@ -198,6 +248,7 @@ function runFieldDictionarySourceGuard() {
   assertEnterpriseWebDoesNotOwnStandardJobCatalogArray();
   assertEnterpriseJobPublishPayloadStaysTitleOnly();
   assertMiniappPublicListVisibilityStaysStandardCatalogAgnostic();
+  assertMiniappApplicationCreateResponseStaysSafe();
 }
 
 runFieldDictionarySourceGuard();

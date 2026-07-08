@@ -13,9 +13,70 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp public job detail contract closeout |
-| 当前任务 | API-MINIAPP-PUBLIC-JOB-DETAIL-CONTRACT-CLOSEOUT-01 |
-| 任务状态 | 已完成：锁 miniapp 公开职位详情可见性与安全响应，运行时未改 |
+| 当前主线 | miniapp application create contract closeout |
+| 当前任务 | API-MINIAPP-APPLICATION-CREATE-CONTRACT-CLOSEOUT-01 |
+| 任务状态 | 已完成：锁 miniapp 正式投递 create 安全 contract，运行时未改 |
+
+## 本轮交接：miniapp application create contract closeout 01（2026-07-08）
+
+### 公共底座判断
+
+本包只收 miniapp 正式投递 create 现有共享 contract 和安全响应口径，不新增共享 DTO、状态或权限，不改 shared-kernel、不改 runtime。
+
+- `packages/shared-kernel`：继续作为 miniapp application create result contract 唯一来源
+- `apps/api`：继续使用现有 miniapp application create domain/app service 链路
+
+本包不改 endpoint、不改 Prisma migration、不改 RBAC，也不新增状态枚举或新的公开调试字段。
+
+### 实际收口
+
+- 保持运行时不变
+  - `MiniappApplicationApplicationService.create()` 继续委托 `createWrite()`
+  - `createWrite()` 继续委托 `domainService.createMiniappApplication()`
+  - 现有 domain 口径继续覆盖：
+    - 职位不存在 -> 抛 `Job not found`
+    - 职位未发布 -> 抛 `Job is not published`
+    - 重复投递 -> 抛 `Duplicate application`
+    - 成功投递 -> 返回既有 `submitted/pending_assignment` 结果
+- 加强 `apps/api/test/resume-lead-miniapp-application-contract.test.ts`
+  - 新增统一的 safe create shape 断言
+  - 锁住 create 成功返回只包含：
+    - `applicationId`
+    - `leadId`
+    - `status`
+    - `leadStatus`
+    - `submittedAt`
+    - `job`
+    - `company`
+    - `resumeSnapshot`
+  - 额外确认：
+    - `applicationId` 维持 `application-` 前缀
+    - `leadId` 维持 `lead-` 前缀
+    - `submittedAt` 是稳定 ISO 时间串
+    - `jobGroupId/companyName/resumeSnapshotId` 与当前 domain 记录一致
+    - response JSON 不包含 `debug/mock/fallback/token/dto`
+- 加强 `apps/api/test/field-dictionary-source-guard.test.ts`
+  - 锁住 miniapp application create 继续走 `createWrite()` seam
+  - 锁住 application service 继续委托 `domainService.createMiniappApplication()`
+  - 锁住 safe response mapping 只保留当前 shared-kernel 既有最小字段，不额外泄露 `debug/mock/fallback/token`
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-miniapp-application-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/field-dictionary-source-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；当前收口目标是 test/docs-only，不需要 API 3001 重启。
+
+### 风险与下一步
+
+- 风险：当前 create contract 锁的是现有 success shape 和 domain 抛错文案；如果后续 create error 要升级成统一结构化包络，需要同步更新 closeout contract。
+- 风险：这包不扩 precheck 新 block reason，也不改正式投递后的后续线索/面试流程。
+- 服务状态：这包不改 runtime，无需重启当前 API 3001。
 
 ## 本轮交接：miniapp public job detail contract closeout 01（2026-07-08）
 
