@@ -39,7 +39,8 @@
 
 1. `docs/tasks/enterprise-web/task-handoff.md` 现在是短索引，不再堆长正文。
 2. 企业端每轮任务正文写入独立文件 `docs/tasks/enterprise-web/handoffs/<date>-<task>.md`。
-3. 历史归档文件默认不再编辑，避免多人同时改同一大文件反复冲突。
+3. `docs/tasks/enterprise-web/current-snapshot.md` 只保留稳定恢复信息：负责人、线程、长期 cwd、模块范围、长期口径、恢复阅读顺序；不要写“当前主线 / 待集成提交 / 本轮临时状态”这类每包都会变的字段。
+4. 历史归档文件默认不再编辑，避免多人同时改同一大文件反复冲突。
 
 ## 3.1 跨端字段语义交接
 

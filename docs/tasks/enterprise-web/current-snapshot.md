@@ -11,9 +11,10 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | interviews feedback closeout |
-| 待集成提交 | `/interviews` 动作后反馈文案已做一轮同主题收口，待完成本轮提交 |
-| 服务门禁补充 | 本轮改 `/interviews` runtime，但不是马上验收任务；按本轮要求未强制重启 enterprise-web 3002 |
+| 当前范围 | `apps/enterprise-web` 企业端长期工位 |
+| 当前关注模块 | `/jobs`、`/applications`、`/interviews`、`/company` |
+| 当前文档模式 | 单包正文写入 `docs/tasks/enterprise-web/handoffs/`；`task-handoff.md` 只保留摘要与索引 |
+| 服务门禁补充 | 是否重启服务按 handoff 协议逐包判断；不要在这里记录某一包的临时验收状态 |
 
 ## 2. 硬规则
 

@@ -33,7 +33,7 @@
 
 1. 新任务完成后，不再把完整正文直接堆进本文件。
 2. 每轮只做两件事：
-   - 更新 `docs/tasks/enterprise-web/current-snapshot.md` 顶部事实。
+   - 只在 `docs/tasks/enterprise-web/current-snapshot.md` 保留稳定恢复事实，不写“本轮待集成提交 / 当前任务细节 / 临时验收状态”这类高频变化项。
    - 新增一个独立任务文件到 `docs/tasks/enterprise-web/handoffs/`。
 3. 本文件只在顶部插入最新一条索引，不回写历史正文。
 4. 如果只是文档/验证小修，也照样新增独立任务文件，不再改旧任务正文。
