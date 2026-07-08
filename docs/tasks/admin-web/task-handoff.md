@@ -13,10 +13,83 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin company audit demo checklist |
-| 当前任务 | ADMIN-COMPANY-AUDIT-DEMO-CHECKLIST-01 |
-| 任务状态 | ADMIN-COMPANY-AUDIT-DEMO-CHECKLIST-01 已完成收口与验证：只补企业认证审核日志失败态安全文案和 demo checklist/source guard，锁住 `/audit/company-onboarding` 的演示前置边界；不改 API/企业端/小程序/shared-kernel，不扩 RBAC，不宣称生产闭环，待老梁 CR/合入 |
-| 当前风险 | 当前 worktree 3003 已确认 `/audit/company-onboarding` HTTP 200，但同次 probe 仍抓到 API 3001 `ECONNREFUSED`；因此页面壳和 guard 已到位，真实数据联调与演示仍依赖 API 恢复 |
+| 当前主线 | admin audit demo empty error state guard |
+| 当前任务 | ADMIN-AUDIT-DEMO-EMPTY-ERROR-STATE-GUARD-01 |
+| 任务状态 | ADMIN-AUDIT-DEMO-EMPTY-ERROR-STATE-GUARD-01 已完成验收前置自检：企业入驻审核读链路已切回 shared `requestAdminJson` 同源代理，企业入驻审核/职位审核的空态、错误态与安全 toast 已收口；验证、3003 当前 worktree 探活与 handoff 已完成，待老梁 CR/合入，不改 API/企业端/小程序/shared-kernel，不扩 RBAC，不宣称验收完成或生产闭环 |
+| 当前风险 | 本轮只锁前端演示空态/错误态与同源代理边界，不代表审核生产闭环或 RBAC ready；主仓合入后需重启平台 3003 才会带上这轮运行时代码 |
+
+## ADMIN-AUDIT-DEMO-EMPTY-ERROR-STATE-GUARD-01
+
+任务：平台端审核中心演示复盘小包。目标是锁住 `/audit/company-onboarding`、`/audit/job-postings` 在空数据、真实失败、CORS 风险下的安全表现；优先补同源代理/source guard 和安全错误态，不改 API/企业端/小程序/shared-kernel，不扩 RBAC，不宣称验收完成。
+
+本轮判断：
+
+1. 企业入驻审核此前仍保留本地 `buildApiUrl/getApiBaseUrl/fetch(buildApiUrl(...))` 读链路，浏览器端存在绕过 3003 同源 `/api/...` 代理直连 3001 的风险，这正是演示前出现 CORS/加载失败的高风险点。
+2. 企业入驻审核页面本身已经区分“空列表”和“加载失败”，但 toast 仍然用泛化 `加载失败`，会把真实失败上下文抹平。
+3. 职位审核页的失败态文案此前写成“职位审核接口未返回可展示任务”，这会把真实接口失败误导成空数据；同时列表/详情/日志失败 toast 也都还是泛化 `加载失败`。
+4. 本轮不新增状态机、不伪造空数据；只把“空态”和“错误态”分开、把企业入驻审核 client 收口回 shared admin client，并用 source guard 锁住这个边界。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/company-onboarding-api.ts`
+   - 企业入驻审核读请求统一改走 shared `requestAdminJson`。
+   - 删除本地 `buildApiUrl/getApiBaseUrl/fetch(buildApiUrl(...))` 读链路，浏览器端不再保留直连 3001 的同类入口。
+2. `apps/admin-web/src/features/platform-pages/audit/audit-page.tsx`
+   - 列表失败 toast 改为 `messageApi.error(errorMessage)`。
+   - 日志失败 toast 改为 `messageApi.error(logErrorMessage)`。
+   - 保持错误态 `审核任务加载失败 + 重新拉取` 与空态 `暂无符合条件的企业入驻审核任务` 的分流。
+3. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - 列表/详情/日志失败 toast 改为使用安全 helper 生成的错误文案。
+   - 失败态文案改为展示 `listErrorMessage`，不再把失败写成“职位审核接口未返回可展示任务”。
+   - 保留真实空态 `暂无职位发布审核任务` 与重试入口。
+4. `apps/admin-web/src/features/platform-pages/audit/company-onboarding-demo-checklist.typecheck.ts`
+   - 增加对企业入驻审核空态/错误态分流、shared admin client 与 direct 3001 fetch 禁止项的断言。
+5. `apps/admin-web/src/features/platform-pages/audit/job-audit-safe-consumption.typecheck.ts`
+   - 增加对职位审核错误 toast、失败态文案和真实空态分流的断言。
+6. `apps/admin-web/src/features/platform-pages/audit/audit-demo-empty-error-state-guard.typecheck.ts`
+   - 新增审核中心演示 guard，统一锁住企业入驻审核/职位审核的空态、错误态、重试入口、同源 `/api/...` 代理与 direct 3001 fetch 禁止项。
+7. `apps/admin-web/src/features/platform-pages/shared/admin-acceptance-guard.typecheck.ts`
+   - 接入上述新 guard，避免只被编译到而无人显式校验。
+8. `docs/tasks/admin-web/current-snapshot.md`、`docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要改为本轮演示空态/错误态/同源代理 guard 事实。
+
+验证计划：
+
+```bash
+pnpm --filter @nuanyi/admin-web exec node --experimental-strip-types src/features/platform-pages/audit/audit-demo-empty-error-state-guard.typecheck.ts
+pnpm --filter @nuanyi/admin-web exec node --experimental-strip-types src/features/platform-pages/audit/company-onboarding-demo-checklist.typecheck.ts
+pnpm --filter @nuanyi/admin-web verify:source-guards
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+验证结果：
+
+1. `pnpm --filter @nuanyi/admin-web exec node --experimental-strip-types src/features/platform-pages/audit/audit-demo-empty-error-state-guard.typecheck.ts`：通过。
+2. `pnpm --filter @nuanyi/admin-web exec node --experimental-strip-types src/features/platform-pages/audit/company-onboarding-demo-checklist.typecheck.ts`：通过。
+3. `pnpm --filter @nuanyi/admin-web verify:source-guards`：通过。
+4. `pnpm --filter @nuanyi/admin-web typecheck`：通过。
+5. `pnpm --filter @nuanyi/admin-web lint`：通过。
+6. `pnpm --filter @nuanyi/admin-web build`：通过。
+7. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了企业入驻审核与职位审核 runtime 页面/读 client，因此已按 handoff 协议重启当前 worktree admin-web。
+2. 启动命令：`pnpm exec next dev --webpack --hostname 127.0.0.1 --port 3003`
+3. 当前监听 PID：`64434`，cwd：`/Users/hada6/.codex/worktrees/d9da/MVP/apps/admin-web`
+4. `curl -I --max-time 10 http://127.0.0.1:3003/audit/company-onboarding`：HTTP 200。
+5. `curl -I --max-time 10 http://127.0.0.1:3003/audit/job-postings`：HTTP 200。
+6. `curl -I --max-time 10 http://127.0.0.1:3001/api/v1/health`：HTTP 200。
+7. 主仓合入后需要重启平台 3003，避免继续复用旧进程/旧代码。
+
+风险/后续：
+
+1. 本轮只补平台端演示空态/错误态与同源代理消费 guard，不把企业入驻审核、职位审核、审计日志或 RBAC 写成 production ready。
+2. 企业入驻审核和职位审核仍依赖 API 3001 的真实数据与错误文案；若 API 返回 4xx/5xx，页面应继续展示安全错误态而不是空态。
+3. 新增 guard 与现有 source-guards runner 当前仍会输出 `MODULE_TYPELESS_PACKAGE_JSON` warning；不影响本轮验证结果，后续如继续扩大 guard runner，可再统一模块类型口径。
 
 ## ADMIN-DEV-WATCHER-HIGH-CPU-SLIM-01
 

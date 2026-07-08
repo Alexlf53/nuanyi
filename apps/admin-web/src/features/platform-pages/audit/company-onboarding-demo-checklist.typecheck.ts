@@ -9,11 +9,16 @@ const logDrawerSource = readFileSync(new URL('./company-audit-log-drawer.tsx', i
 
 [
   ['company audit list page safe review failure', auditPageSource, 'messageApi.error(getReviewErrorMessage(error))'],
-  ['company audit list page safe list failure', auditPageSource, "messageApi.error('加载失败')"],
+  ['company audit list page safe list failure', auditPageSource, 'messageApi.error(errorMessage)'],
   ['company audit detail page safe review failure', detailPageSource, 'messageApi.error(getReviewErrorMessage(error))'],
   ['company audit detail page safe detail failure', detailPageSource, "messageApi.error('加载失败')"],
+  ['company audit list error empty state copy', auditPageSource, '<Text type="secondary">审核任务加载失败</Text>'],
+  ['company audit empty state copy', auditPageSource, '暂无符合条件的企业入驻审核任务'],
   ['company log hook safe fallback helper', hookSource, "getSafeCompanyOnboardingAuditErrorMessage(error, '审核日志加载失败，请稍后重试')"],
+  ['company log safe error toast', auditPageSource, 'messageApi.error(logErrorMessage)'],
   ['company API safe error helper', apiSource, 'export function getSafeCompanyOnboardingAuditErrorMessage('],
+  ['company API shared proxy client', apiSource, 'requestAdminJson<T>('],
+  ['company API shared admin base url', apiSource, 'getAdminSessionAccountId'],
   ['company review log drawer shared boundary', logDrawerSource, 'ReviewLogDrawer'],
   ['company audit policy summary field', modelSource, 'auditPolicySummary'],
   ['company third-party flag seam', modelSource, 'enableThirdPartyVerification'],
@@ -25,7 +30,7 @@ const logDrawerSource = readFileSync(new URL('./company-audit-log-drawer.tsx', i
 });
 
 [
-  'messageApi.error(error',
+  'messageApi.error(error)',
   'messageApi.error(String(',
   'messageApi.error(error?.message',
   'messageApi.error(raw',
@@ -37,8 +42,11 @@ const logDrawerSource = readFileSync(new URL('./company-audit-log-drawer.tsx', i
   'session.permissions',
   'session.roles',
   'role map',
+  'function buildApiUrl',
+  'function getApiBaseUrl',
+  'fetch(buildApiUrl(',
 ].forEach((forbiddenToken) => {
-  [auditPageSource, detailPageSource, hookSource].forEach((source) => {
+  [auditPageSource, detailPageSource, hookSource, apiSource].forEach((source) => {
     if (source.includes(forbiddenToken)) {
       throw new Error(`Company onboarding demo checklist must not expose raw audit/RBAC/error tokens: ${forbiddenToken}`);
     }
@@ -56,4 +64,3 @@ if (!apiSource.includes("return '请重新登录';")) {
 if (!apiSource.includes("return '状态已变化';")) {
   throw new Error('Company onboarding safe audit error helper must keep safe 409 copy.');
 }
-

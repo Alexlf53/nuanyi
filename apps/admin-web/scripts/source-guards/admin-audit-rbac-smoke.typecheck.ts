@@ -197,7 +197,7 @@ auditActionEntrypoints.forEach(({ label, pageSources: actionPageSources, policyS
   /permissions\.includes/u,
   /AUTH_PERMISSION_DENIED/u,
   /raw\s*(Error|Message|Backend)/u,
-  /messageApi\.error\(error/u,
+  /messageApi\.error\(error(?:\s*[),])/u,
   /messageApi\.error\(String\(/u,
   /messageApi\.error\(error\?\.message/u,
   /messageApi\.error\(raw/u,
