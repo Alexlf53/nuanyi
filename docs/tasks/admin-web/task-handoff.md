@@ -13,10 +13,55 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin time filter runtime consumption slim |
-| 当前任务 | ADMIN-TIME-FILTER-RUNTIME-CONSUMPTION-SLIM-01 |
-| 任务状态 | ADMIN-TIME-FILTER-RUNTIME-CONSUMPTION-SLIM-01 已完成复核与验证，待老梁 CR/合入：按 ponytail full 只检查 `audit-page.tsx` 的真实时间筛选消费位，确认当前源码已经使用 `AdminTimeRangeFilter`，因此本轮收口为 docs-only，不新增 runtime 改动 |
-| 当前风险 | 本轮未产生新的 runtime diff；`time-filter.typecheck.ts` 仍留在 `src`，后续若要继续迁入 `scripts/source-guards`，还需要再单独审查其他页面和最小 diff，不在本包硬做 |
+| 当前主线 | admin source guard safe move |
+| 当前任务 | ADMIN-PONYTAIL-SOURCE-GUARD-SAFE-MOVE-03 |
+| 任务状态 | ADMIN-PONYTAIL-SOURCE-GUARD-SAFE-MOVE-03 已完成瘦身与验证，待老梁 CR/合入：按 ponytail full 只迁移 `review-log-drawer.typecheck.ts` 这一个更安全的纯文本 source guard，从 `src` 挪到 `scripts/source-guards`，不改 runtime、不新增 guard pack |
+| 当前风险 | 本轮只处理 1 个最独立 guard；`time-filter.typecheck.ts`、`admin-shell.route-matrix.typecheck.ts`、若干 RBAC/leads pack 仍有引用或潜在 runtime 耦合，先不硬搬 |
+
+## ADMIN-PONYTAIL-SOURCE-GUARD-SAFE-MOVE-03
+
+任务：平台 `src/**/*.typecheck.ts` 再降一个真实安全存量。目标是全局找一个纯文本 source guard、无 runtime import、无其它 guard 直接引用的最安全候选，只迁移或删除 1 个文件。
+
+本轮判断：
+
+1. `time-filter.typecheck.ts` 仍需继续审其它页面，不适合本轮继续盯死。
+2. `admin-shell.route-matrix.typecheck.ts` 仍被 `interview-module-foundation.typecheck.ts` 直接引用，不够独立。
+3. `admin-shell-breadcrumb.typecheck.ts` 仍直接 import `./admin-shell` runtime 导出，不是最安全的一刀。
+4. `src/features/platform-pages/shared/review-log-drawer.typecheck.ts`：
+   - 没有被其它 guard pack 直接引用
+   - 只做 `ReviewLogDrawer` 共享消费与 markup/source token 检查
+   - 可以改成纯文本 marker/source 校验后安全迁入 `scripts/source-guards`
+
+本轮改动：
+
+1. 删除 `apps/admin-web/src/features/platform-pages/shared/review-log-drawer.typecheck.ts`。
+2. 新增 `apps/admin-web/scripts/source-guards/review-log-drawer.typecheck.ts`
+   - 保留原有 guard 语义：企业入驻/职位/残疾证审核日志入口必须消费共享 `ReviewLogDrawer`，不能手写日志抽屉 markup，不能在页面直连 API。
+   - 去掉对 runtime 常量 `REVIEW_LOG_DRAWER_COMPONENT` 的直接 import，改为纯文本校验共享组件源码里的 marker 常量与 data attribute。
+3. `docs/tasks/admin-web/current-snapshot.md`、`docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要切到本轮 safe move 事实。
+
+数量变化：
+
+1. `apps/admin-web/src/**/*.typecheck.ts`：`35 -> 34`。
+2. 本轮净效果：从 `src` 编译面移出 `review-log-drawer.typecheck.ts` 1 个文件。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web verify:source-guards
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+以上命令本轮均已通过；`verify:source-guards` 计数从 `8 -> 9`，说明新迁移的 `review-log-drawer.typecheck.ts` 已进入现有 runner。
+
+服务状态：
+
+1. 本轮只改 source guard 与 docs，不改 runtime、路由、代理、样式或 package script。
+2. 按 handoff 协议，本轮若验证通过可记为无需重启 3003。
 
 ## ADMIN-TIME-FILTER-RUNTIME-CONSUMPTION-SLIM-01
 
