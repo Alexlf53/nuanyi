@@ -13,9 +13,40 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | standard job catalog clear copy |
-| 当前任务 | `ENTERPRISE-STANDARD-JOB-CATALOG-CLEAR-COPY-06` |
-| 任务状态 | 已完成；补清空选择“只移除当前选择、不改标题”提示，不改 DTO/落库 |
+| 当前主线 | standard job catalog docs closeout |
+| 当前任务 | `ENTERPRISE-STANDARD-JOB-CATALOG-DOCS-CLOSEOUT-07` |
+| 任务状态 | 已完成；docs-only 收口，明确标准岗位入口当前停在 `title` 辅助填写 |
+
+## 2026-07-08 企业端 standard job catalog docs closeout 07
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `docs/enterprise-standard-job-catalog-docs-closeout-07-20260708` 已完成 `ENTERPRISE-STANDARD-JOB-CATALOG-DOCS-CLOSEOUT-07`。
+
+本轮实际改动：
+
+1. 只更新企业端 `task-handoff.md` 与 `current-snapshot.md`，不改 runtime、adapter、API、shared-kernel、DTO 或落库。
+2. 汇总标准岗位入口当前已收口的用户可见边界：
+   搜索 placeholder 已明确“输入关键词搜索标准岗位，未命中也可手动填写标题”
+   空结果态已明确“未找到符合条件的标准岗位，可继续手动填写职位标题”
+   清空选择提示已明确“仅移除当前选择，不会改动已填写的职位标题”
+3. 明确下一步停点：
+   当前标准岗位入口仍只辅助填 `title`
+   当前不提交 `occupationCode/standardJobCode`
+   occupation 入库与 payload 扩展明确等待 API/shared-kernel DTO 契约下一刀
+
+验证与结果：
+
+1. `git diff --check`：通过。
+2. `git status --short --branch`：通过；仅本轮 docs 变更。
+
+服务状态：
+
+1. 本轮只改 docs，不改 runtime。
+2. 无需重启 enterprise-web 3002。
+
+剩余风险：
+
+1. 文档已把标准岗位入口当前边界写清，但真实 occupation 入库仍依赖后续 API/shared-kernel 契约推进。
+2. 若后续继续改标准岗位入口 runtime，应重新判断是否需要新的 copy/guard 收口，而不是继续堆 docs。
 
 ## 2026-07-08 企业端 standard job catalog clear copy 06
 
