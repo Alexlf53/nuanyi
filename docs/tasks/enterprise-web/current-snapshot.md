@@ -11,8 +11,8 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | jobs detail drawer small info closeout 03 |
-| 待集成提交 | `/jobs` 详情 Drawer 第三处小信息位无安全候选，本轮 stop line 已写入 docs，待完成提交 |
+| 当前主线 | applications small gap stop line |
+| 待集成提交 | `/applications` 列表/详情/动作链路已复核，无比 stop line 更白的小信息位，本轮 docs-only 收口 |
 | 服务门禁补充 | 本轮只更新 docs，不改 runtime；无需为本包重启 enterprise-web 3002 |
 
 ## 2. 硬规则
