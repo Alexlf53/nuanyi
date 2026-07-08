@@ -73,9 +73,9 @@ export function LeadPoolDetailPanel({ detail }: { detail: LeadPoolDetail }) {
         <Descriptions column={2} size="small">
           <Descriptions.Item label="职位">{detail.jobTitle}</Descriptions.Item>
           <Descriptions.Item label="企业">{detail.companyName}</Descriptions.Item>
-          <Descriptions.Item label="线索状态">{leadStatusLabelMap[detail.leadStatus]}</Descriptions.Item>
           <Descriptions.Item label="当前跟进人">{detail.currentStaff}</Descriptions.Item>
-          <Descriptions.Item label="简历匹配状态">{deliveryStatusLabelMap[detail.applicationStatus]}</Descriptions.Item>
+          <Descriptions.Item label="当前进展">{deliveryStatusLabelMap[detail.applicationStatus]}</Descriptions.Item>
+          <Descriptions.Item label="线索状态">{leadStatusLabelMap[detail.leadStatus]}</Descriptions.Item>
           <Descriptions.Item label="状态持续时间">
             <Text type={detail.isResumeSlaOverdue ? 'danger' : undefined}>{detail.statusDurationLabel}</Text>
           </Descriptions.Item>

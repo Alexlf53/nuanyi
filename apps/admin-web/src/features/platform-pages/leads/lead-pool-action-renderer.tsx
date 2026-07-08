@@ -37,7 +37,7 @@ export function LeadPoolActionRenderer({
         if (action === 'view') {
           return (
             <AdminTableActionButton key="view" onClick={() => onView(row)}>
-              查看
+              查看详情
             </AdminTableActionButton>
           );
         }
@@ -60,7 +60,7 @@ export function LeadPoolActionRenderer({
 
         return (
           <AdminTableActionButton key="complete" danger disabled={isSubmitting} onClick={() => onComplete(row)}>
-            完单
+            标记完单
           </AdminTableActionButton>
         );
       })}

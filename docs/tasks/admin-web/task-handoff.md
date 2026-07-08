@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-08 18:46 CST
+更新日期：2026-07-08 19:00 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,56 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin company onboarding review scan pass 20260708 |
-| 当前任务 | ADMIN-COMPANY-ONBOARDING-REVIEW-SCAN-PASS-01 |
-| 任务状态 | ADMIN-COMPANY-ONBOARDING-REVIEW-SCAN-PASS-01 已围绕“审核判断更容易扫读”完成 3 个相关小改动：列表审核策略口径、详情审核信息层级、审核动作文案一致性收紧，待老梁 CR/合入 |
-| 当前风险 | 当前这轮只收紧了企业入驻审核的扫读体验，没有改 API 或审核动作机制；后续若再扩，应继续围绕审核判断主线，不要回到散补信息格或散改文案 |
+| 当前主线 | admin leads ownership progress pass 20260708 |
+| 当前任务 | ADMIN-LEADS-OWNERSHIP-PROGRESS-PASS-02 |
+| 任务状态 | ADMIN-LEADS-OWNERSHIP-PROGRESS-PASS-02 已围绕“归属与下一步更容易扫一眼”完成 3 个相关小改动：列表进展层级、详情判断层级、动作文案一致性收紧，待老梁 CR/合入 |
+| 当前风险 | 当前这轮只收紧了线索池的扫读体验，没有改 API 或写动作机制；后续若再扩，应继续围绕运营判断主线，不要回到散补信息格或散改文案 |
+
+## ADMIN-LEADS-OWNERSHIP-PROGRESS-PASS-02
+
+主题：归属与下一步更容易扫一眼
+
+本轮结论：
+
+1. `/leads` 这条链路里，运营最常见的连续判断还是三步：
+   - 这条线索现在谁在跟
+   - 当前推进到了哪一步、卡了多久
+   - 我要点的动作到底是查看还是收尾
+2. 这些信息都已经稳定存在于现有 `LeadPoolRow` / `LeadPoolDetail` view model，不需要改 API，也不需要新状态或 guard。
+3. 因此本轮围绕一个主题收 3 个小口，而不是继续单点补字段。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-page-config.tsx`
+   - 列表把 `applicationStatus + statusDurationLabel` 收成“当前进展 / 持续时间”，先看进展，再看持续时间
+2. `apps/admin-web/src/features/platform-pages/leads/lead-pool-detail-panel.tsx`
+   - 详情把 `当前跟进人 / 当前进展 / 线索状态 / 状态持续时间` 放到同一判断层，先看归属和下一步，再看其他信息
+3. `apps/admin-web/src/features/platform-pages/leads/lead-pool-action-renderer.tsx`
+   - 动作文案统一收成 `查看详情`、`标记完单`
+4. `apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`
+   - 同步现有 copy token，保持这轮动作文案收口可验证
+5. `docs/tasks/admin-web/current-snapshot.md`
+6. `docs/tasks/admin-web/task-handoff.md`
+
+净变化：
+
+1. runtime 展示/文案收口：`3`
+2. adapter/view model 新逻辑：`0`
+3. 状态、权限码、动作流程改动：`0`
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+服务状态：
+
+1. 本轮改了 runtime，但不是马上验收，不强制重启 3003。
+2. 若后续要现场验收 `/leads`，再按协议重启当前 worktree 的 admin-web 并做 HTTP 200 检查。
 
 ## ADMIN-COMPANY-ONBOARDING-REVIEW-SCAN-PASS-01
 
