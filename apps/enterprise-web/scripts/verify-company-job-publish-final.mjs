@@ -1,7 +1,9 @@
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-const workspaceRoot = process.cwd();
+const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+const workspaceRoot = path.resolve(scriptDir, '..');
 
 const files = {
   enterpriseSession: 'src/features/enterprise-session/enterprise-session.ts',
