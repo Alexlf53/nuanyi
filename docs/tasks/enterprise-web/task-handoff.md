@@ -13,9 +13,52 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端职位详情演示收尾 |
-| 当前任务 | `ENTERPRISE-JOB-DETAIL-DEMO-READINESS-SLIM-01` |
-| 任务状态 | 已完成；本轮确认 `/jobs` 详情 Drawer 和 `/jobs/[jobId]/edit` 已满足演示最小详情集，无需新增 runtime UI 或 guard |
+| 当前主线 | 企业端真实职位管理收尾 |
+| 当前任务 | `ENTERPRISE-JOB-MANAGEMENT-REAL-CLOSEOUT-01` |
+| 任务状态 | 已完成；本轮确认企业端职位列表/详情/编辑/提审/上架入口的真实可用性已满足收尾，无需新增 runtime UI 或 guard |
+
+## 2026-07-08 企业端 job management real closeout
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-job-management-real-closeout-20260708` 已完成 `ENTERPRISE-JOB-MANAGEMENT-REAL-CLOSEOUT-01`。本轮只盘点并确认 jobs 真实管理链路收尾，未改 runtime UI、未扩 guard、未改 API/shared-kernel/平台端/小程序，不 push。
+
+前置说明：
+
+1. `ENTERPRISE-STANDARD-JOB-CATALOG-PUBLISH-ENTRY-01` 已按规则暂挂：仓库当前只有 [docs/superpowers/specs/2026-07-07-暖益标准职位库设计.md](/Users/hada6/.codex/worktrees/dcf0/MVP/docs/superpowers/specs/2026-07-07-暖益标准职位库设计.md) 设计文档，没有 shared-kernel/API 可复用运行时 occupation 契约。
+2. 企业端现有职位契约仍只有 `title` 等自由文本字段；如果继续做标准职位库接入，将越过“若需共享 DTO/API 契约则先停下报告”的边界，所以本轮不继续该项。
+
+确认结论：
+
+1. `/jobs` 列表加载失败时已统一落到 `getReadableJobsBoardError(...)`，展示 `职位列表暂不可用，请稍后重试` 和 `重新加载` 入口，不会把真实接口失败误说成“暂无职位数据”。
+2. 列表已明确展示审核状态、上架状态、更新时间；`rejected + rejectReason` 时会直接在职位名称下方显示 `审核驳回原因：...`。
+3. 详情 Drawer 顶部已通过 `JobAuditStatusText` 和 `JobPublishStatusText` 展示审核/上下架状态；驳回职位在详情内继续展示 `审核驳回说明 / 驳回原因`。
+4. 编辑入口不会误导：已上架职位的编辑按钮继续由 `resolveEnterpriseJobActionPermission(...)` 禁用，并通过 `disabledReason='需要先下架，才可编辑'` 给出安全提示。
+5. 提审/上架/下架/删除按钮继续只消费 `resolveJobActionViewModel(...)` 的安全结果；按钮可点性和禁用原因都来自现有 view model，不在页面散落 raw statusCode 或额外状态机。
+6. 写动作成功后继续先刷新列表，再提示 `${actionLabelMap[action]}成功`；如果动作已执行但刷新失败，仍只提示 `操作已执行，列表刷新失败，请稍后重试`，不伪造成功态。
+
+本轮改动：
+
+1. 未改 runtime。
+2. 未改 guard。
+3. 只更新企业端 handoff/snapshot，记录“标准职位库暂挂”和“真实职位管理收尾已确认”。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `pnpm --filter @nuanyi/enterprise-web typecheck`：未通过；仍命中既有 `.next/types/validator.ts(5,56): error TS2307: Cannot find module './routes.js' or its corresponding type declarations.`。本轮仅 docs-only 改动，未改 Next 路由产物或类型生成逻辑，判断为当前 worktree 既有产物问题。
+4. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+5. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+6. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 docs，不改 runtime、路由、adapter、样式或构建配置。
+2. 按 handoff 协议判断无需重启或额外探活 enterprise-web 服务；主仓合后也无需因本包单独重启 3002。
+
+剩余风险：
+
+1. 标准职位库接入仍等待 shared-kernel/API 最小 occupation 契约；企业端当前继续使用自由文本 `title`，这是已知产品债务，不在本包内越界解决。
+2. 本轮只确认企业端真实职位管理链路收尾，不代表跨端公开展示、小程序可见性或用户最终验收完成。
 
 ## 2026-07-08 企业端 job detail demo readiness slim
 
