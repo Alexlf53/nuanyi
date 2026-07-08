@@ -9,13 +9,71 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-PONYTAIL-JOB-CERT-GUARD-SLIM-02`，小程序职位/认证/空态 source guard 二次瘦身。
-- 当前主仓：本地 `main` 已到 `0ebbc751 merge: mp demo guard slim`。
-- 当前分支：`refactor/mp-ponytail-job-cert-guard-slim-20260708`。
-- 最近任务 1：`MP-PONYTAIL-DEMO-GUARD-SLIM-01`，小程序 demo/认证/职位 source guard 瘦身。
-- 最近任务 2：`MP-DEMO-JOB-CERTIFICATION-EMPTY-STATE-GUARD-01`，空态与认证入口 guard。
-- 当前状态：本轮按 ponytail full 只削重复 guard，不改 runtime。`verify-miniapp-demo-empty-state-source.ts` 删除已由职位/请求/无障碍专项 guard 覆盖的职位 API fallback、刷新/分页、求职期望入口重复断言；保留职位空态安全文案与认证精简页不回旧卡/不伪成功 smoke。
+- 最新任务：`MP-JOB-DETAIL-APPLY-READINESS-PONYTAIL-CLOSEOUT-02`，职位详情页申请入口真实收尾。
+- 当前主仓：本地 `main` 已到 `83878498 merge: mp job certification guard slim`。
+- 当前分支：`fix/mp-job-detail-apply-readiness-closeout-20260708`。
+- 最近任务 1：`MP-PONYTAIL-JOB-CERT-GUARD-SLIM-02`，小程序职位/认证/空态 source guard 二次瘦身。
+- 最近任务 2：`MP-PONYTAIL-DEMO-GUARD-SLIM-01`，小程序 demo/认证/职位 source guard 瘦身。
+- 当前状态：详情页申请入口 runtime 已满足真实收尾：详情页按钮为 `查看投递条件`，带 adapter job id 进入 `/pages/applications/check?jobId=...`；校验页用同一 `jobId` 做详情读取、precheck 和正式 create seam。本轮按 ponytail full 不改页面，只补最小 source guard。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序职位详情申请入口 ponytail 收尾
+
+更新日期：2026-07-08
+
+本轮为 `MP-JOB-DETAIL-APPLY-READINESS-PONYTAIL-CLOSEOUT-02`，在独立分支 `fix/mp-job-detail-apply-readiness-closeout-20260708` 完成。
+
+### 1. 盘点与改动
+
+1. 运行时盘点
+   - `apps/mp/src/pages/jobs/detail.vue` 已展示 `查看投递条件`，并有说明 `进入投递前会先校验简历和认证资料，当前页面不会直接提交投递。`
+   - 详情页未出现 `立即投递`、`立即申请`、`申请成功`、`投递成功`、`已提交投递`、`沟通成功` 等假成功文案。
+   - 点击申请入口时，详情页先判断 `job.value`，再用 `job.value.id` 跳转 `/pages/applications/check?jobId=...`，不会在无职位数据时打开校验页。
+   - `apps/mp/src/pages/applications/check.vue` 读取 route `jobId` 后，用同一 `jobId` 执行 `loadApplicationCheckData()`、`precheckApplication()` 和 `createApplication()`。
+   - `createApplication(jobId)` 已经通过 `miniapp-application-api.ts` 调用正式 `/api/v1/miniapp/applications` seam；校验页的 `投递成功` 只在 API create 返回 `created.value` 后显示，不是详情页本地伪成功。
+2. 本轮实际改动
+   - `apps/mp/scripts/verify-miniapp-job-api-source.ts`
+     - 复用已有 `applicationCheckSource` 读取，避免重复 `readSource()`。
+     - 新增详情页申请入口 guard：必须用 adapter job id 跳转校验页，且缺少职位数据时显示安全不可用提示。
+     - 新增校验页 jobId guard：route `jobId` 必须贯穿详情读取、precheck、正式 create seam。
+   - 未改 runtime UI、adapter、API、shared-kernel、企业端或平台端。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-source.ts
+node apps/mp/scripts/verify-miniapp-application-record-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do ...; done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `verify-miniapp-job-api-source.ts`、`verify-miniapp-application-api-source.ts`、`verify-miniapp-application-record-source.ts`、`verify-miniapp-request-boundary.ts`：通过。
+2. 全量 `apps/mp/scripts/verify-miniapp-*`：通过；真实 API preview smoke 使用本机 `http://127.0.0.1:3001` 通过，测试职位标题 `小程序预览联调职位 1783479698584`，职位 ID `job-34`。`127.0.0.1:3001` 仅适用于本机预览，真机仍需 LAN `VITE_MP_API_BASE_URL`。
+3. `pnpm --filter @nuanyi/mp typecheck`：通过。
+4. `pnpm --filter @nuanyi/mp lint`：通过。
+5. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍为既有非阻断。
+6. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
+7. `git diff --check`：通过。
+
+预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+预览目录生成时间：`2026-07-08 11:02:12 CST`。
+
+### 3. 风险与边界
+
+1. 本轮不改运行时代码，不改 API/shared-kernel/企业端/平台端，不新增跨端状态、DTO 或权限码。
+2. 详情页仍只是申请前置入口；正式投递发生在投递校验页并依赖 miniapp application API create seam。
+3. 若后续产品要把详情页主按钮改成直接投递，需要先确认正式投递 UX、重复投递、失败态和简历/认证阻断规则，不能在详情页本地伪成功。
+4. 未重启服务：本轮只改 verify/docs，不改运行时页面、接口、路由、环境变量或构建配置；无需刷新本地验收服务。
 
 ## 小程序职位/认证 guard 二次瘦身
 
