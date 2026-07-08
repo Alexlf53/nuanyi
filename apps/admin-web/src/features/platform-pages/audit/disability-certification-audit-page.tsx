@@ -206,8 +206,17 @@ export function DisabilityCertificationAuditPage() {
     },
     { title: '证件号', dataIndex: 'maskedCertificateNumber', width: 190 },
     { title: '残疾类别', dataIndex: 'disabilityCategory', width: 130 },
-    { title: '残疾等级', dataIndex: 'disabilityLevel', width: 110 },
-    { title: '证件有效期', dataIndex: 'certificateValidUntil', width: 140 },
+    {
+      title: '残疾等级 / 有效期',
+      dataIndex: 'disabilityLevel',
+      width: 170,
+      render: (disabilityLevel: string, row) => (
+        <Space orientation="vertical" size={0}>
+          <Text>{disabilityLevel}</Text>
+          <Text type="secondary">{row.certificateValidUntil}</Text>
+        </Space>
+      ),
+    },
     { title: '提交时间', dataIndex: 'submittedAt', width: 170 },
     {
       title: '审核状态',
@@ -225,24 +234,24 @@ export function DisabilityCertificationAuditPage() {
         return (
           <AdminTableActionRow>
             <AdminTableActionButton onClick={() => void openDetail(row)}>
-              查看
+              查看详情
             </AdminTableActionButton>
             <AdminTableActionButton onClick={() => void openLog(row)}>
-              日志
+              审核日志
             </AdminTableActionButton>
             <AdminTableActionButton
               disabled={actionState.disabled}
               loading={actionState.loading}
               onClick={() => void runReviewAction(row, 'approve')}
             >
-              通过
+              审核通过
             </AdminTableActionButton>
             <AdminTableActionButton
               danger
               disabled={actionState.disabled}
               onClick={() => void runReviewAction(row, 'reject')}
             >
-              驳回
+              审核驳回
             </AdminTableActionButton>
           </AdminTableActionRow>
         );
@@ -323,7 +332,7 @@ export function DisabilityCertificationAuditPage() {
             actions={[
               {
                 key: 'approve',
-                label: '通过',
+                label: '审核通过',
                 type: 'primary',
                 disabled: detailActionState.disabled,
                 loading: detailActionState.loading,
@@ -331,7 +340,7 @@ export function DisabilityCertificationAuditPage() {
               },
               {
                 key: 'reject',
-                label: '驳回',
+                label: '审核驳回',
                 danger: true,
                 disabled: detailActionState.disabled,
                 loading: detailActionState.loading,
