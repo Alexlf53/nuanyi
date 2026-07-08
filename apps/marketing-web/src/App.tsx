@@ -657,7 +657,7 @@ function CareHero() {
             src="/care-hero-banner.png"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-white/92 via-white/45 to-white/5" />
-          <div className="absolute left-6 top-10 flex items-start gap-5 md:left-12 md:top-16">
+          <div className="absolute left-6 top-10 flex items-start gap-5 rounded-2xl border border-white/45 bg-white/58 px-4 py-5 shadow-[0_16px_32px_rgba(80,95,86,0.14)] backdrop-blur-sm md:left-12 md:top-16 md:px-5 md:py-6">
             <p className="vertical-rl text-3xl font-black leading-[1.45] tracking-[0.12em] text-[#1F2F2A] md:text-5xl">
               让招聘
               <span className="text-[#F46F45]">真实可达</span>
