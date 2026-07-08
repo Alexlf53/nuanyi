@@ -50,20 +50,11 @@ function main() {
     );
   }
 
-  for (const forbidden of [
-    'error.message',
-    "'Job not found'",
-    "'Job is not published'",
-    "'Resume is incomplete'",
-    "'Duplicate application'",
-    "'Candidate scope is required'",
-  ]) {
-    assert.equal(
-      mapperSource.includes(forbidden),
-      false,
-      `miniapp application error mapper should stop depending on message literal ${forbidden}`,
-    );
-  }
+  assert.equal(
+    mapperSource.includes('error.message'),
+    false,
+    'miniapp application error mapper should not fall back to message-based branching',
+  );
 }
 
 main();

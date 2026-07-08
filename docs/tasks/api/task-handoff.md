@@ -13,9 +13,50 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | standard job field read contract second cut |
-| 当前任务 | 标准岗位字段 API 展示链第二刀 |
-| 任务状态 | 进行中：补 enterprise/admin 四条读链路的 `standardJobCode` / `standardJobName` 显式 endpoint 合同 |
+| 当前主线 | miniapp application error code closeout |
+| 当前任务 | miniapp application error code seam closeout |
+| 任务状态 | 已完成：确认 create 链四类阻塞的 domain code 与 HTTP error shape 已对齐，删掉一处重复 message-literal preflight 断言 |
+
+## 本轮交接：miniapp application error code seam closeout（2026-07-08）
+
+### 公共底座判断
+
+本包只收 miniapp application create 这条 error seam，不扩到别的 resume-lead 子流程、不扩共享错误码、不改 precheck 的 `201 + success/canApply/blockReasons`。
+
+### 实际收口
+
+- 复核四类阻塞已齐
+  - `job_not_found`
+  - `job_not_published`
+  - `resume_incomplete`
+  - `duplicate_application`
+- closeout 到“一致性已锁住”
+  - `miniapp-application-http-error-shape-contract` 继续锁 HTTP 4xx shape
+  - `miniapp-application-error-code-preflight` 继续锁 domain code seam 存在
+  - 删掉一处已经没有新增价值的 message-literal 重复断言，保留 `error.message` fallback 边界检查
+- stop line
+  - 不改 runtime
+  - 不扩 enterprise application
+  - 不扩其他 resume-lead 子流程
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/miniapp-application-error-code-preflight.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/miniapp-application-http-error-shape-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/field-dictionary-source-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包为 test/docs-only closeout，不改 runtime，当前 API 3001 无需额外重启。
+
+### 风险与下一步
+
+- 风险：本包只做 create 链 closeout，不新增运行时保护。
+- 风险：未知 error 继续透传的兼容边界不变；如果后续要统一跨模块错误码，需要另开任务。
+- 服务状态：本包不改 runtime，当前 API 3001 无需额外重启。
 
 ## 本轮交接：standard job field read contract second cut（2026-07-08）
 
