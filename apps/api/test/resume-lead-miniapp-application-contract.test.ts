@@ -240,6 +240,10 @@ async function runMiniappApplicationCreateContract() {
   assert.equal(created.resumeSnapshot.resumeId, 'resume-apply-ready');
   assert.equal(created.resumeSnapshot.completion.score, 100);
   assert.deepEqual(created.resumeSnapshot.completion.missingItems, []);
+  assert.equal(created.job.jobId, precheck.jobId);
+  assert.equal(created.job.title, precheck.jobTitle);
+  assert.equal(created.company.companyId, precheck.companyId);
+  assert.equal(created.company.companyName, precheck.companyName);
 
   const duplicatePrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
   assertSafePrecheckShape(duplicatePrecheck);
@@ -247,6 +251,10 @@ async function runMiniappApplicationCreateContract() {
   assert.equal(duplicatePrecheck.canApply, false);
   assert.deepEqual(duplicatePrecheck.blockReasons, ['duplicate_application']);
   assert.equal(duplicatePrecheck.existingApplicationId, created.applicationId);
+  assert.equal(duplicatePrecheck.jobId, created.job.jobId);
+  assert.equal(duplicatePrecheck.jobTitle, created.job.title);
+  assert.equal(duplicatePrecheck.companyId, created.company.companyId);
+  assert.equal(duplicatePrecheck.companyName, created.company.companyName);
   await assertCreateErrorShape(
     applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' }),
     { exception: ConflictException, status: 409, code: 'MINIAPP_APPLICATION_DUPLICATE', message: '请勿重复投递同一职位' },
