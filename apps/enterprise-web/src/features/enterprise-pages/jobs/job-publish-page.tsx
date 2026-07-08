@@ -80,6 +80,20 @@ export function EnterpriseJobPublishPage(input: {
   const [selectedStandardJobCode, setSelectedStandardJobCode] = useState<string>();
   const standardJobCatalogLoading = canManageJobs && !standardJobCatalogLoaded && !standardJobCatalogError;
 
+  async function loadStandardJobCatalog() {
+    try {
+      setStandardJobCatalogLoaded(false);
+      const items = await listEnterpriseStandardJobCatalogFromApi(undefined, sessionContext);
+      setStandardJobCatalogOptions(items);
+      setStandardJobCatalogError(undefined);
+    } catch (error) {
+      setStandardJobCatalogOptions([]);
+      setStandardJobCatalogError(error instanceof Error ? error.message : '标准岗位选项暂不可用，请先手动填写职位标题');
+    } finally {
+      setStandardJobCatalogLoaded(true);
+    }
+  }
+
   useEffect(() => {
     let ignore = false;
 
@@ -198,32 +212,21 @@ export function EnterpriseJobPublishPage(input: {
       return;
     }
 
-    let ignore = false;
-
-    void listEnterpriseStandardJobCatalogFromApi(undefined, sessionContext)
-      .then((items) => {
-        if (ignore) {
-          return;
-        }
+    async function loadCatalogOnReady() {
+      try {
+        setStandardJobCatalogLoaded(false);
+        const items = await listEnterpriseStandardJobCatalogFromApi(undefined, sessionContext);
         setStandardJobCatalogOptions(items);
         setStandardJobCatalogError(undefined);
-      })
-      .catch((error) => {
-        if (ignore) {
-          return;
-        }
+      } catch (error) {
         setStandardJobCatalogOptions([]);
         setStandardJobCatalogError(error instanceof Error ? error.message : '标准岗位选项暂不可用，请先手动填写职位标题');
-      })
-      .finally(() => {
-        if (!ignore) {
-          setStandardJobCatalogLoaded(true);
-        }
-      });
+      } finally {
+        setStandardJobCatalogLoaded(true);
+      }
+    }
 
-    return () => {
-      ignore = true;
-    };
+    void loadCatalogOnReady();
   }, [canManageJobs, certificationGateLoading, sessionContext]);
 
   function applyAddress(address: EnterpriseJobAddressOption) {
@@ -408,6 +411,7 @@ export function EnterpriseJobPublishPage(input: {
                 editorForm={editorForm}
                 onInsertTemplate={insertDescriptionTemplate}
                 onOpenAddressSelector={() => setAddressSelectorOpen(true)}
+                onRetryStandardJobsLoad={() => void loadStandardJobCatalog()}
                 onSelectStandardJob={(code) => void handleSelectStandardJob(code)}
                 salaryNegotiable={salaryNegotiable}
                 selectedAddressRegionText={getEnterpriseJobAddressDetailText(selectedAddress)}

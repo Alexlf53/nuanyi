@@ -48,6 +48,7 @@ export function JobEditorFormContent(input: {
   addressValidationMessage?: string;
   editorForm: FormInstance<JobEditorValues>;
   onSelectStandardJob?: (code: string | undefined) => void;
+  onRetryStandardJobsLoad?: () => void;
   onOpenAddressSelector?: () => void;
   salaryNegotiable: boolean | undefined;
   selectedAddressRegionText?: string;
@@ -90,9 +91,14 @@ export function JobEditorFormContent(input: {
               选择后会自动带入职位标题，后续仍可手动修改。
             </Typography.Text>
             {input.standardJobCatalogError ? (
-              <Typography.Text type="danger">
-                {input.standardJobCatalogError}
-              </Typography.Text>
+              <Space size={8} wrap>
+                <Typography.Text type="danger">
+                  {input.standardJobCatalogError}
+                </Typography.Text>
+                <Button size="small" type="link" onClick={input.onRetryStandardJobsLoad}>
+                  重试加载标准岗位
+                </Button>
+              </Space>
             ) : null}
           </Space>
         </Form.Item>
