@@ -13,9 +13,38 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp application error code test slim |
-| 当前任务 | API-MINIAPP-APPLICATION-ERROR-CODE-TEST-SLIM-06 |
-| 任务状态 | 已完成：miniapp application create 的 error seam 测试删掉一处重复 `throw error;` 断言 |
+| 当前主线 | miniapp application error code stop line |
+| 当前任务 | API-MINIAPP-APPLICATION-ERROR-CODE-STOP-LINE-07 |
+| 任务状态 | 已完成：miniapp application create 的 error seam 已记 stop line，暂不继续扩到其他 resume-lead 子流程，也不再拆更细收紧包 |
+
+## 本轮交接：miniapp application error code stop line 07（2026-07-08）
+
+### 公共底座判断
+
+本包是 docs-only stop line，只更新 miniapp application create 这条链的 handoff/snapshot，不改 shared-kernel、不改 runtime、不扩到其他模块。
+
+### 实际收口
+
+- 保持运行时不变
+  - 不改 `apps/api/src`
+  - 不改 `precheck` 的 `201 + success/canApply/blockReasons`
+- 文档明确 stop line
+  - miniapp application create 当前边界继续保持为“已知 code 映射 + 未知 error 透传”
+  - 这条链暂不继续扩到其他 resume-lead 子流程
+  - 也不再继续拆更细的 error code 收紧包，除非后续出现真实回归或跨模块公共错误码需求
+
+### 验证
+
+- `git diff --check`
+- `git status --short --branch`
+
+结果：docs-only 变更已通过 diff/status 自检；本包无需重启当前 API 3001。
+
+### 风险与下一步
+
+- 风险：本包只做 stop line 文档收口，没有新增运行时保护。
+- 风险：其他 resume-lead 子流程依旧维持现状，后续若要统一错误码，需要另开任务，不沿这条 closeout 链继续叠。
+- 服务状态：本包不改 runtime，无需重启当前 API 3001。
 
 ## 本轮交接：miniapp application error code test slim 06（2026-07-08）
 
