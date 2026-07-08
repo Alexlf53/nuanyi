@@ -13,10 +13,53 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin source guard safe move 05 |
-| 当前任务 | ADMIN-PONYTAIL-SOURCE-GUARD-SAFE-MOVE-05 |
-| 任务状态 | ADMIN-PONYTAIL-SOURCE-GUARD-SAFE-MOVE-05 已完成盘点与验证，待老梁 CR/合入：按 ponytail full 只做 docs-only 收口，不硬迁 `admin-status-badge.typecheck.ts`；原因是该 guard 一旦迁入 `verify:source-guards` runner，就会立即暴露 `leads-page.tsx` 未满足 `AdminStatusBadge` 断言的旧事实，继续收会扩大成 runtime/guard 语义整改 |
-| 当前风险 | 本轮没有安全可落地的单文件迁移；`src/**/*.typecheck.ts` 仍有 33 个历史存量。下一刀若要继续迁 `admin-status-badge.typecheck.ts`，必须先单开包确认 leads 页面是否要切到 `AdminStatusBadge`，或先收掉过严/过期断言 |
+| 当前主线 | admin source guard safe move 06b |
+| 当前任务 | ADMIN-PONYTAIL-SOURCE-GUARD-SAFE-MOVE-06 |
+| 任务状态 | ADMIN-PONYTAIL-SOURCE-GUARD-SAFE-MOVE-06 已完成盘点与验证，待老梁 CR/合入：按 ponytail full 只做 docs-only 收口，不硬迁 `admin-global-ui.typecheck.ts`；原因是该 guard 一旦迁入 `verify:source-guards` runner，就会立即暴露 `job-audit-page.tsx` 未满足 `SearchCard`/共享筛选行断言的旧事实，继续收会扩大成 runtime/guard 语义整改 |
+| 当前风险 | 本轮没有安全可落地的单文件迁移；`src/**/*.typecheck.ts` 仍有 33 个历史存量。下一刀若要继续迁 `admin-global-ui.typecheck.ts`，必须先单开包确认职位审核页是否已完整切到 `SearchCard`/共享筛选行，或先收掉过严/过期断言 |
+
+## ADMIN-PONYTAIL-SOURCE-GUARD-SAFE-MOVE-06
+
+任务：平台 `src/**/*.typecheck.ts` 再找 1 个真实安全候选。目标是继续全局盘点后，只迁移或删除 1 个纯文本 source guard、无 runtime import、无其它 guard 直接引用的最安全文件。
+
+本轮判断：
+
+1. 继续避开上一包已证明不安全的 `admin-status-badge.typecheck.ts`，改看其它共享层纯文本 guard。
+2. `admin-tabs.typecheck.ts`、`audit-shell-componentization-boundary.typecheck.ts` 仍直接 import runtime 导出，不是本轮最安全的一刀。
+3. `src/features/platform-pages/shared/admin-global-ui.typecheck.ts`：
+   - 没有被其它 guard pack 直接引用
+   - 只做全局 UI source token / CSS / shared component 消费约束
+   - 表面上符合“纯文本、独立候选”的条件
+4. 但把它临时迁进 `scripts/source-guards/` 并纳入 `verify:source-guards` 后，立即命中 `job-audit-page.tsx` 未满足 `SearchCard`/共享筛选行断言；这说明它和前两刀安全迁移不同，不是“已满足但还没迁”的 guard，而是一个此前没被 runner 真正执行到的旧断言。
+
+本轮改动：
+
+1. 本轮未迁移任何 `src` guard，保留 `src/features/platform-pages/shared/admin-global-ui.typecheck.ts` 原位。
+2. `docs/tasks/admin-web/current-snapshot.md`、`docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要切到本轮 safe move 06 事实。
+   - 明确记录 `admin-global-ui.typecheck.ts` 当前不是安全的单文件迁移候选，避免下一轮重复踩坑。
+
+数量变化：
+
+1. `apps/admin-web/src/**/*.typecheck.ts`：本轮前后均为 `33`。
+2. 本轮净效果：无代码迁移；新增的是一条明确结论，避免在不改 runtime/guard 语义的前提下误把 `admin-global-ui.typecheck.ts` 挪进 runner。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web verify:source-guards
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+本轮先做过一次临时迁移验证；`verify:source-guards` 立即暴露 `job-audit-page.tsx` 未满足 `SearchCard`/共享筛选行断言，因此已按任务要求立刻回退迁移并转为 docs-only。以下最终提交以 docs-only 形态重跑/复核验证为准；若 `typecheck` 再次出现 `.next/types/validator.ts -> ./routes.js` 找不到的瞬时生成态错误，仍按近期同类瞬时态处理：在 `build` 完成后单独重跑 `pnpm --filter @nuanyi/admin-web typecheck` 作为最终证据，不扩大源码修复范围。
+
+服务状态：
+
+1. 本轮只改 docs，不改 runtime、路由、代理、样式或 package script。
+2. 按 handoff 协议，本轮若验证通过可记为无需重启 3003。
 
 ## ADMIN-PONYTAIL-SOURCE-GUARD-SAFE-MOVE-05
 
