@@ -2,10 +2,31 @@
 
 更新日期：2026-07-08
 
-- 当前主仓：本地 `main` 已到 `c333723e merge: api miniapp public jobs query boundaries`。
-- 当前分支：`docs/mp-standard-job-code-display-audit-20260708`。
-- 当前任务：`我的` 页面做一轮模块级收口。
-- 盘点结果：这轮主题定为“先讲清求职准备度，再引导补资料”。现有“我的”页已经有稳定的完整度、认证入口和投递记录入口，但对“先看什么、先补什么”说得还不够顺。
-- 本轮改动：围绕“求职状态理解 + 资料完成度提示 + 弱提示口径”做 3 个相关小改动：准备度卡片改名并补摘要、大字模式同步准备度提示与投递记录说明、页面级轻提示统一阅读顺序；同步更新 mp handoff/current-snapshot。
-- 边界：不改 API/shared-kernel/企业端/平台端；不新增 tab、不扩状态机、不堆 guard、不假成功，不碰职位详情和我的投递主链路。
-- 验证结果：待执行 `pnpm --filter @nuanyi/mp typecheck`、`pnpm --filter @nuanyi/mp build`、`git diff --check`；本轮为非马上验收场景，除非构建失败，不计划额外重启服务。
+用途：小邓/小程序会话恢复时优先读本文件。完整任务正文去 `handoffs/`，本文件只保留稳定恢复信息。
+
+## 1. 当前状态
+
+| 项目 | 状态 |
+| --- | --- |
+| 负责人 | 小邓 |
+| 线程 ID | `019f1ce4-f224-7732-8032-6c25adce874c` |
+| 长期 cwd | `/Users/hada6/.codex/worktrees/44ee/MVP` |
+| 当前范围 | `apps/mp` 小程序长期工位 |
+| 当前关注模块 | `公开职位列表`、`职位详情`、`我的投递`、`面试详情`、`我的` |
+| 当前文档模式 | 单包正文写入 `docs/tasks/mp/handoffs/`；`task-handoff.md` 只保留摘要与索引 |
+| 预览目录 | `/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin` |
+
+## 2. 硬规则
+
+1. 只在小程序长期 cwd 内切新分支，不复用别的会话分支或 worktree。
+2. 涉及共享状态、DTO、权限、日志、流程、字段字典，先走公共底座。
+3. 完成前必须更新 `docs/tasks/mp/task-handoff.md`，并新增当轮 `handoffs/*.md`。
+4. 未消费字段先写文档 stop line，不默认补 guard。
+5. 是否重建或重启服务，按 handoff 协议逐包判断，不在这里记录临时验收状态。
+
+## 3. 恢复阅读顺序
+
+1. `AGENTS.md`
+2. `docs/lead/handoff-protocol.md`
+3. `docs/tasks/mp/current-snapshot.md`
+4. `docs/tasks/mp/task-handoff.md`

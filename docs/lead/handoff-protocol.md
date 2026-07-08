@@ -15,9 +15,9 @@
 | 负责人 | 范围 | 必须更新的 handoff |
 | --- | --- | --- |
 | 小蒋 | 企业端 `apps/enterprise-web` | `docs/tasks/enterprise-web/task-handoff.md`；并为每轮任务新增 `docs/tasks/enterprise-web/handoffs/<date>-<task>.md`。旧 worktree 若仍使用 `docs/tasks/EW-B02/task-handoff.md`，必须同步说明路径差异。 |
-| 小毛 | 平台端 `apps/admin-web` | `docs/tasks/admin-web/task-handoff.md` |
-| 小邓 | 小程序端 `apps/mp` | `docs/tasks/mp/task-handoff.md` |
-| 小习 | API 侧 `apps/api` | `docs/tasks/api/task-handoff.md` |
+| 小毛 | 平台端 `apps/admin-web` | `docs/tasks/admin-web/task-handoff.md`；并为每轮任务新增 `docs/tasks/admin-web/handoffs/<date>-<task>.md`。 |
+| 小邓 | 小程序端 `apps/mp` | `docs/tasks/mp/task-handoff.md`；并为每轮任务新增 `docs/tasks/mp/handoffs/<date>-<task>.md`。 |
+| 小习 | API 侧 `apps/api` | `docs/tasks/api/task-handoff.md`；并为每轮任务新增 `docs/tasks/api/handoffs/<date>-<task>.md`。 |
 | 老梁 | 总控、巡检、集成 | `docs/lead/engineering-dashboard.md` |
 
 ## 3. 完成前自检清单
@@ -41,6 +41,13 @@
 2. 企业端每轮任务正文写入独立文件 `docs/tasks/enterprise-web/handoffs/<date>-<task>.md`。
 3. `docs/tasks/enterprise-web/current-snapshot.md` 只保留稳定恢复信息：负责人、线程、长期 cwd、模块范围、长期口径、恢复阅读顺序；不要写“当前主线 / 待集成提交 / 本轮临时状态”这类每包都会变的字段。
 4. 历史归档文件默认不再编辑，避免多人同时改同一大文件反复冲突。
+
+多端统一补充：
+
+1. `docs/tasks/<端>/task-handoff.md` 默认应收紧为“摘要 + 索引页”，不再承载每包长正文。
+2. `docs/tasks/<端>/current-snapshot.md` 默认只保留稳定恢复信息，不再作为每包必改的记账位。
+3. `docs/tasks/<端>/handoffs/<date>-<task>.md` 应成为每包唯一必改正文。
+4. 如果某一端暂时还没建 `handoffs/` 目录，下一轮先补目录和索引，再继续写包正文。
 
 ## 3.1 跨端字段语义交接
 
