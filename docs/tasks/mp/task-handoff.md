@@ -9,13 +9,70 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-JOB-LIST-STANDARD-CATALOG-VISIBILITY-GUARD-01`，小程序职位列表标准岗位 catalog 可见性边界 guard。
-- 当前主仓：本地 `main` 已到 `ad0e1d72 merge: mp disability upload readiness seam`，并包含 `cba9caf7 merge: enterprise standard job catalog publish entry`。
-- 当前分支：`test/mp-job-list-standard-catalog-visibility-guard-20260708`。
-- 最近任务 1：`MP-DISABILITY-CERTIFICATION-UPLOAD-READINESS-SEAM-02`，残疾人认证上传准备/真实提交前置 seam 收尾。
-- 最近任务 2：`MP-JOB-DETAIL-APPLY-READINESS-PONYTAIL-CLOSEOUT-02`，职位详情页申请入口真实收尾。
-- 当前状态：企业端标准岗位 catalog 只用于企业发布时辅助岗位标题；小程序职位列表仍直接消费公开 jobs API/mapper，不按求职期望或本地标准岗位枚举过滤。本轮按 ponytail full 不改 runtime，只补最小 source guard 和文档。
+- 最新任务：`MP-JOB-LIST-REFRESH-PAGINATION-CLOSEOUT-02`，小程序职位列表刷新/分页体验收尾。
+- 当前主仓：本地 `main` 已到 `669efdc3 merge: mp job list catalog visibility guard`，并包含 API `a203515f`、平台 `596caeab`、企业 `8c411da1`。
+- 当前分支：`fix/mp-job-list-refresh-pagination-closeout-20260708`。
+- 最近任务 1：`MP-JOB-LIST-STANDARD-CATALOG-VISIBILITY-GUARD-01`，小程序职位列表标准岗位 catalog 可见性边界 guard。
+- 最近任务 2：`MP-DISABILITY-CERTIFICATION-UPLOAD-READINESS-SEAM-02`，残疾人认证上传准备/真实提交前置 seam 收尾。
+- 当前状态：职位页 runtime 已支持下拉刷新、回 tab 刷新、触底加载更多、每页 20 条、重复请求拦截、旧请求判废、loadMore 失败保留列表。本轮按 ponytail full 不改 runtime，只补最小 source guard 和文档。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序职位列表刷新分页体验收尾
+
+更新日期：2026-07-08
+
+本轮为 `MP-JOB-LIST-REFRESH-PAGINATION-CLOSEOUT-02`，在独立分支 `fix/mp-job-list-refresh-pagination-closeout-20260708` 完成。
+
+### 1. 盘点与改动
+
+1. 盘点结果
+   - `apps/mp/src/pages/jobs/index.vue` 已用 `onLoad` 首屏加载第 1 页。
+   - `onShow` 在首次展示后、且已有首屏数据时刷新第 1 页，避免 `onLoad` 和首次 `onShow` 双请求。
+   - `onPullDownRefresh` 刷新第 1 页，并在 finally 调用 `uni.stopPullDownRefresh()`；刷新成功后显示 `职位已更新`。
+   - `onReachBottom` 触发 `loadMoreJobs()`，按 `homeData.value.page + 1` 追加下一页。
+   - `JOB_LIST_PAGE_SIZE = 20` 仍由 `job-adapter.ts` 统一导出，页面请求继续传 `pageSize: JOB_LIST_PAGE_SIZE`。
+   - `isRefreshing/isLoadingMore` 已拦截重复刷新和重复加载；`jobListRequestVersion` 已判废旧 refresh/loadMore 响应。
+   - 刷新失败进入安全错误态；loadMore 失败保留已有列表、展示安全 toast 和 `重试加载更多`。
+   - 职位列表仍不按求职期望或标准岗位本地枚举过滤；搜索栏位置和现有视觉未改。
+2. 本轮实际改动
+   - `apps/mp/scripts/verify-miniapp-job-api-source.ts`
+     - 新增 1 条 guard：职位页必须拦截重复 refresh/loadMore，请求被挡时不能让原生下拉刷新挂住。
+   - 未改 runtime UI、adapter、API、shared-kernel、企业端或平台端。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do ...; done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `verify-miniapp-job-api-source.ts`、`verify-miniapp-request-boundary.ts`、`verify-miniapp-job-api-mapper.ts`：通过。
+2. 全量 `apps/mp/scripts/verify-miniapp-*`：普通严格循环因沙箱拦截本机 `127.0.0.1:3001` preview smoke 报 `EPERM`；提权重跑时发现 3001 未启动，报 `ECONNREFUSED`；启动本机 API 后，提权重跑同一严格全量命令通过。真实 API preview smoke 使用本机 `http://127.0.0.1:3001`，测试职位标题 `小程序预览联调职位 1783482148760`，职位 ID `job-6`。`127.0.0.1:3001` 仅适用于本机预览，真机仍需 LAN `VITE_MP_API_BASE_URL`。
+3. `pnpm --filter @nuanyi/mp typecheck`：通过。
+4. `pnpm --filter @nuanyi/mp lint`：通过。
+5. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍为既有非阻断。
+6. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
+7. `git diff --check`：通过。
+
+预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+预览目录生成时间：`2026-07-08 11:43:25 CST`。
+
+### 3. 风险与边界
+
+1. 本轮是 test/docs-only，不改运行时代码，不新增职位过滤逻辑。
+2. 职位分页仍依赖 miniapp jobs API 返回分页信息；前端只按现有 `pagination.hasMore` 判断是否继续加载。
+3. 真实 API preview smoke 的 `127.0.0.1:3001` 仅适用于本机预览，真机仍需 LAN `VITE_MP_API_BASE_URL`。
 
 ## 小程序职位列表标准岗位 catalog 可见性 guard
 
