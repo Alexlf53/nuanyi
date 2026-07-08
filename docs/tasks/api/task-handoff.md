@@ -13,9 +13,49 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp public jobs boundary closeout |
-| 当前任务 | miniapp public jobs 一轮读链合同收口 |
-| 任务状态 | 进行中：围绕 miniapp public jobs 的分页与公开字段边界收 2-3 个相关切口 |
+| 当前主线 | miniapp applications contract closeout |
+| 当前任务 | miniapp applications 一轮合同收口 |
+| 任务状态 | 进行中：围绕 miniapp applications 的 precheck/create 外部字段与错误边界收 2-3 个相关切口 |
+
+## 本轮交接：miniapp applications contract closeout（2026-07-08）
+
+### 公共底座判断
+
+本包只围绕 miniapp applications 的 `precheck/create` 公开 contract 收口，不扩 shared-kernel，不新增状态/权限码，不扩其他 resume-lead 子流程，也不跨到 enterprise/admin 页面。
+
+### 实际收口
+
+- 主题
+  - miniapp applications 的 `precheck/create` 字段与错误边界一致性
+- 收口子项
+  - `apps/api/test/resume-lead-miniapp-application-contract.test.ts`
+    - 补齐成功 `precheck -> create -> duplicate precheck` 三段核心字段一致性断言，明确 `jobId/jobTitle/companyId/companyName` 在三段公开 contract 中对齐
+  - `apps/api/test/miniapp-application-http-error-shape-contract.test.ts`
+    - 补齐 HTTP 层 duplicate precheck 合同，锁住 `existingApplicationId` 会与成功 create 的 `applicationId` 对齐，同时不泄露工程词
+  - docs/handoff
+    - 明确 miniapp applications 当前公开链只到 `precheck + create`
+    - 当前没有单独的 miniapp application `record` 读 endpoint，本轮记为 stop line，不硬扩新接口
+- 形式
+  - 只补既有 contract/test 与 handoff
+  - 不改 runtime
+  - 不新增框架或额外 guard
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-miniapp-application-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/miniapp-application-http-error-shape-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包为 test/docs-only，当前 API 3001 无需额外重启。
+
+### 风险与下一步
+
+- 风险：本包只收 `precheck/create` 对外 contract；miniapp application 目前没有独立 `record` 读接口，本轮不扩新 endpoint。
+- 服务状态：本包为 test/docs-only，当前 API 3001 无需额外重启。
 
 ## 本轮交接：miniapp public jobs boundary closeout（2026-07-08）
 

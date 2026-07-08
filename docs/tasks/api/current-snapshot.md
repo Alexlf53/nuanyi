@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `fix/api-miniapp-public-jobs-boundary-closeout-20260708` |
-| 当前主线 | miniapp public jobs boundary closeout |
+| 当前有效提交 | `fix/api-miniapp-applications-contract-closeout-20260708` |
+| 当前主线 | miniapp applications contract closeout |
 
 ## 2. 硬规则
 
@@ -116,6 +116,7 @@
 71. `API-ENUM-VALIDATION-01` 选了当前最白的一刀：`GET /api/v1/admin/job-posting-audit-tasks` 的 `status` query。此前 `AdminJobPostingApplicationService.list()` 对非法 `status` 会静默当成 `undefined`，等于悄悄退回“不过滤”，很容易让前端传错时误以为接口生效。当前只在 application 边界补了本地 `normalizeStatus()`：合法 `JobStatus` 继续透传，非法值直接返回结构化 `400` 和安全中文 `职位审核状态无效`。`job-posting-http-contract.test.ts` 也补了对应负例，锁住这条 query 枚举不再静默吞错。stop line 保持最小：不扩 shared-kernel、不加大校验框架、不顺手改别的 query/input 口。
 72. `admin audit queries boundary closeout` 把 admin 审核列表 query 的静默吞错收成同一主题的一轮边界一致性，不再只补单点。当前收口集中在两个 admin audit list：`AdminJobPostingApplicationService.list()` 现在除了已有 `status` 校验，还补了 `auditType` 和 `page/pageSize` 的本地校验；`AdminCompanyOnboardingApplicationService.list()` 则同步补了 `auditType` 和 `page/pageSize`。这几处此前要么静默退回空列表，要么静默吃掉非法分页；现在都统一收成结构化 `400` 与安全中文文案。合同层面，`job-posting-http-contract.test.ts` 锁 job posting audit list 的 `status/auditType/page` 负例，`company-onboarding-http-error-contract.test.ts` 锁 company onboarding audit list 的 `auditType/page` 负例。stop line 保持最小：不扩 shared-kernel，不抽公共校验框架，不顺手改 admin 审核详情/日志或别的模块。
 73. `miniapp public jobs boundary closeout` 围绕 miniapp public jobs 的 list/detail 读链，再收一轮分页与公开字段边界一致性。当前收口集中在 3 个相关点：第一，`MiniappJobPostingApplicationService.list()` 的 `page/pageSize` 以前传错会静默回退默认值，现在统一改成结构化 `400` + `公开职位分页参数 {field} 不合法`；第二，`job-posting-http-contract.test.ts` 明确锁住 miniapp public jobs list/detail 继续允许公开 `standardJobName`，同时不公开 `standardJobCode`；第三，handoff/current-snapshot 文档口径同步收成“name 可见、code 不公开、搜索/匹配/统计不扩”。stop line 保持最小：不扩 shared-kernel，不新增状态/权限码，不把这轮顺手扩到 enterprise/admin。
+74. `miniapp applications contract closeout` 围绕小程序投递的 `precheck/create` 公开链再收一轮字段与错误边界一致性，但不扩成新框架。当前收口集中在 3 个相关点：第一，`resume-lead-miniapp-application-contract.test.ts` 直接锁住成功 `precheck -> create -> duplicate precheck` 三段公开字段对齐，明确 `jobId/jobTitle/companyId/companyName` 在可投递、投递成功、重复投递阻塞之间保持一致；第二，`miniapp-application-http-error-shape-contract.test.ts` 补齐 HTTP 层 duplicate precheck 合同，确认 `existingApplicationId` 会对齐成功 create 的 `applicationId`，同时继续不泄露 `debug/mock/fallback/token/dto/statusCode`；第三，handoff/current-snapshot 文档明确 miniapp applications 当前公开链只到 `precheck + create`，暂时没有独立 `record` 读 endpoint，本轮将其记为 stop line。因为这包只改 test/docs，不改 runtime，当前 API 3001 无需额外重启。
 
 ## 6. 恢复阅读顺序
 
