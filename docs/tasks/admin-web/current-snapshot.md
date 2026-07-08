@@ -11,14 +11,14 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | admin source guard safe move candidate 06 |
-| 当前任务 | `ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-06` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮只做 docs-only stop-line 结论，不改 runtime |
-| readiness/guard | 已完成两次“纯文本 guard 外迁”样本验证后，当前剩余 `src/**/*.typecheck.ts` 已明显变脏：要么带 runtime import，要么被其它 guard 直接引用，要么跨模块依赖更宽；本轮不再为迁而迁 |
+| 当前主线 | admin standard job code consumption guard 20260708 |
+| 当前任务 | `STANDARD-JOB-CODE-ADMIN-CONSUMPTION-AUDIT` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮只做职位审核只读消费排查与薄 guard，不改 UI |
+| readiness/guard | 已确认平台端职位审核列表/详情当前不展示 `standardJobCode` / `standardJobName`；本轮在 `job-audit-safe-consumption.typecheck.ts` 加一层 guard，锁住页面层不得直出这两个字段，后续如要展示也只能先进 adapter/view model 再消费 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
-| 后续债务 | watcher/high CPU 问题仍未真正修复；本轮确认的 stop line 是：剩余 `src/**/*.typecheck.ts` 先不要为了外迁而外迁。若后续还要继续，只能优先找新的纯文本单文件候选，或先拆掉 runtime import / guard-to-guard 引用，再迁移。当前像 `job-audit.typecheck.ts`、`admin-global-ui.typecheck.ts`、`admin-acceptance-guard.typecheck.ts` 这类文件都不适合直接搬。 |
+| 后续债务 | 平台端当前只锁“不展示、不能页面直出”这一层，不代表标准岗位编码展示方案已定；若后续真要展示 `standardJobCode` / `standardJobName`，必须先在 adapter/view model 明确新增安全显示字段，再补页面文案和 guard，不能在 TSX 里散落判断或直吃工程字段。 |
 
-当前验证：本轮只跑 `git diff --check`，并确认 `git status --short --branch` clean after commit。因只改 docs，不涉及 runtime、路由、代理或样式，完成后可明确记为无需重启 3003。
+当前验证：本轮目标验证为受影响 source guard、`git diff --check`。因只改 guard/docs，不涉及 runtime、路由、代理或样式，完成后可明确记为无需重启 3003。
 
 ## 2. 硬规则
 

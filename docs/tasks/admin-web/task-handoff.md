@@ -13,10 +13,53 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin source guard safe move candidate 06 |
-| 当前任务 | ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-06 |
-| 任务状态 | ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-06 已完成 docs-only stop-line 结论：当前剩余候选已不再是同级别纯文本白样本，本轮不迁 guard，待老梁 CR/合入 |
-| 当前风险 | watcher/high CPU 问题仍未真正修复；当前只有 stop-line 结论，没有新增迁移动作或性能改善证据 |
+| 当前主线 | admin standard job code consumption guard 20260708 |
+| 当前任务 | STANDARD-JOB-CODE-ADMIN-CONSUMPTION-AUDIT |
+| 任务状态 | STANDARD-JOB-CODE-ADMIN-CONSUMPTION-AUDIT 已完成职位审核只读消费排查与薄 guard：当前不展示 `standardJobCode` / `standardJobName`，并锁住后续只能走 adapter/view model，不改 runtime，待老梁 CR/合入 |
+| 当前风险 | 当前只锁“不直出、不页面散判断”；若后续要展示标准岗位编码/名称，仍需单开包明确 adapter/view model 字段和页面文案方案 |
+
+## STANDARD-JOB-CODE-ADMIN-CONSUMPTION-AUDIT
+
+任务：巡检平台端职位审核/详情相关页面，确认不会因为 API 新增 `standardJobCode` / `standardJobName` 字段而出现 type drift、直出工程字段或误展示；补最小 source guard / docs，锁住当前不展示这两个字段，且后续如展示也只能走 adapter/view model。
+
+本轮结论：
+
+1. 平台端职位审核当前仍只消费既有安全字段：
+   - 列表：`jobTitle` / `companyName` / `auditStatus`
+   - 详情：`jobTitle` / `jobContent` / `workAddress` 等 view model 字段
+   - 日志抽屉：`detail.profile.jobTitle`
+2. 当前页面层、表格层、日志抽屉层都没有直接消费 `standardJobCode` / `standardJobName`，也没有把它们拼进用户可见文案。
+3. `job-audit-api.ts` 目前也没有把 `standardJobCode` / `standardJobName` 显式映射进 `JobAuditRow` / `JobAuditDetail`，因此暂不存在 type drift 或直出工程字段。
+4. 为避免后续有人直接在 TSX 页面层散判断或直吃新字段，本轮只补一张薄 guard：
+   - 页面/表格/日志抽屉禁止出现 `standardJobCode` / `standardJobName`
+   - adapter 当前继续只输出既有安全显示字段
+   - 后续若真要展示，只能先在 adapter/view model 明确新增安全显示字段，再进页面消费
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-safe-consumption.typecheck.ts`
+   - 新增对 `standardJobCode` / `standardJobName` 的页面层禁止断言
+   - 新增 adapter 当前只消费既有 `jobTitle` / `jobContent` / `workAddress` 安全字段的断言
+2. `docs/tasks/admin-web/current-snapshot.md`
+3. `docs/tasks/admin-web/task-handoff.md`
+
+本轮未改：
+
+1. `apps/admin-web` runtime 代码
+2. 页面 UI / table columns / detail sections
+3. API / route / proxy / package script
+
+验证结果：
+
+```bash
+node --experimental-strip-types apps/admin-web/src/features/platform-pages/audit/job-audit-safe-consumption.typecheck.ts
+git diff --check
+```
+
+服务状态：
+
+1. 本轮只改 source guard 与 docs，不改 runtime、route、proxy、样式、API 契约或 package script。
+2. 按 handoff 协议，本轮无需重启 3003。
 
 ## ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-06
 

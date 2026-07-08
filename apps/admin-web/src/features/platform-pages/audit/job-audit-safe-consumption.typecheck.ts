@@ -77,6 +77,8 @@ guardedPageSources.forEach(([label, source]) => {
   ['job audit api', jobAuditApiSource, 'mapJobPostingAuditDetailForDisplay('],
   ['job audit api', jobAuditApiSource, 'mapJobPostingAuditLogForDisplay('],
   ['job audit api', jobAuditApiSource, 'canUseAuditReviewPermission(session)'],
+  ['job audit api current standard job field isolation', jobAuditApiSource, 'export function mapJobPostingAuditTaskForDisplay(task: JobPostingAuditTaskDto): JobAuditRow'],
+  ['job audit api current standard job field isolation', jobAuditApiSource, 'export function mapJobPostingAuditDetailForDisplay(task: JobPostingAuditTaskDetailDto): JobAuditDetail'],
   ['job audit client', jobAuditClientSource, 'buildReviewRequestInit(result: \'approved\' | \'rejected\', rejectReason?: string)'],
   ['job audit client', jobAuditClientSource, 'body: JSON.stringify({ result, ...(rejectReason ? { rejectReason } : {}) })'],
   ['job audit client', jobAuditClientSource, 'requestJson<JobPostingAuditTaskDto>('],
@@ -161,6 +163,56 @@ guardedPageSources.forEach(([label, source]) => {
   assertNotContains(
     'job audit page must not build user-facing review state from raw error or permission fields',
     jobAuditPageSource,
+    forbiddenToken,
+  );
+});
+
+[
+  'standardJobCode',
+  'standardJobName',
+].forEach((forbiddenToken) => {
+  guardedPageSources.forEach(([label, source]) => {
+    assertNotContains(
+      `${label} must keep standard job catalog fields out of direct page consumption until adapter/view model adds a safe display field`,
+      source,
+      forbiddenToken,
+    );
+  });
+});
+
+[
+  'jobTitle: task.title ?? task.jobTitle ?? \'未命名职位\'',
+  'jobContent: task.description ?? task.jobDescription ?? task.job_description',
+  'workAddress: task.address ?? task.workAddress ?? task.work_address',
+].forEach((requiredToken) => {
+  assertContains(
+    'job audit adapter must keep current detail/list display fields sourced from safe mapped view model keys only',
+    jobAuditApiSource,
+    requiredToken,
+  );
+});
+
+[
+  'job.standardJobCode',
+  'job.standardJobName',
+  'task.standardJobCode',
+  'task.standardJobName',
+  'detail.standardJobCode',
+  'detail.standardJobName',
+].forEach((forbiddenToken) => {
+  assertNotContains(
+    'job audit adapter must not directly surface standard job catalog fields into the current page model before an explicit view-model field is added',
+    jobAuditPageSource,
+    forbiddenToken,
+  );
+  assertNotContains(
+    'job audit table must not directly surface standard job catalog fields into current columns before an explicit view-model field is added',
+    jobAuditTableSource,
+    forbiddenToken,
+  );
+  assertNotContains(
+    'job audit log drawer must not directly surface standard job catalog fields into current detail summary before an explicit view-model field is added',
+    jobAuditLogDrawerSource,
     forbiddenToken,
   );
 });
