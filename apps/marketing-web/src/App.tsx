@@ -531,6 +531,7 @@ const careServices = businessCards.map((card, index) => ({
   ...card,
   number: `0${index + 1}`,
   barColor: ["#F46F45", "#8BC34A", "#64CFC8"][index],
+  image: ["/care-service-enterprise.png", "/care-service-platform.png", "/care-service-miniapp.png"][index],
 }));
 
 function CareImagePlaceholder({
@@ -744,7 +745,7 @@ function CareBusinessOverview() {
               key={service.title}
             >
               <div className="relative h-72 overflow-hidden">
-                <CareImagePlaceholder className="h-full w-full" label={`${service.title}插图占位`} />
+                <img alt={service.title} className="h-full w-full object-cover" src={service.image} />
                 <span className="absolute right-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-black text-[#46564F]">
                   {service.number}
                 </span>
