@@ -181,6 +181,13 @@ function assertMiniappPublicListVisibilityStaysStandardCatalogAgnostic() {
     true,
     'miniapp public job list sort should keep companyId descending as the tiebreaker',
   );
+  for (const forbidden of ['auditTaskId', 'rejectReason', 'debug', 'mock', 'fallback', 'token']) {
+    assert.equal(
+      dtoSource.includes(forbidden),
+      false,
+      `miniapp public job DTO should not expose ${forbidden}`,
+    );
+  }
 }
 
 function runFieldDictionarySourceGuard() {
