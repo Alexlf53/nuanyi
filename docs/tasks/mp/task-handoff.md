@@ -9,13 +9,52 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：小程序开始吃标准岗位名，但只做职位详情一处弱展示。
+- 最新任务：职位详情继续补 1 个最小真实改动，但优先确认标准岗位名是否终于可用。
 - 当前主仓：本地 `main` 已到 `d672321e merge: mp standard job code docs audit`。
 - 当前分支：`docs/mp-standard-job-code-display-audit-20260708`。
 - 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
 - 最近任务 2：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 当前状态：本轮按 ponytail full 做标准岗位名接入预检；先确认职位详情 adapter/view model 是否已稳定拿到 `standardJobName`。结论是当前仍拿不到，因此停在缺口说明，不绕过 adapter 直接在页面猜字段。
+- 当前状态：本轮按 ponytail full 先确认 `standardJobName` 是否终于可用。结论是当前仍拿不到；回退到已有稳定字段后，优先候选 `headcountText` 已经在“岗位信息”区块，因此没有新的同级最小优化点，本轮 stop line。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序职位详情标准岗位名与最小补位 stop line
+
+更新日期：2026-07-08
+
+本轮为“职位详情继续补 1 个最小真实改动，但优先确认标准岗位名是否终于可用”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 盘点结论
+
+1. `standardJobName` 当前仍未进入职位详情稳定链路：
+   - `MiniappJobDto` 未声明。
+   - `JobSummary` 未接入。
+   - `mapMiniappJob()` / `mapMiniappJobDetailResponse()` 未映射。
+   - `detail.vue` 仍无稳定消费来源。
+2. 回退到已有稳定字段后，优先候选 `headcountText` 已经在“岗位信息”区块展示。
+3. 在不硬接字段、不重复搬已有信息、不新增 guard-only 的约束下，本轮没有新的同级最小 runtime 改动，故 stop line。
+
+### 2. 本轮实际改动
+
+1. 仅更新 `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`。
+2. 未改 runtime UI、adapter、verify、API、shared-kernel、企业端或平台端。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+git diff --check
+```
+
+结果：
+
+1. `git diff --check`：通过。
+2. 本轮为 stop-line docs-only，未重跑 `typecheck/build`。
+
+### 4. 风险与边界
+
+1. 当前缺口仍在 adapter/view model，不在职位详情展示位。
+2. 若后续要继续做“标准岗位名弱展示”，必须先把字段通过 adapter/new contract 接入；若继续做详情小修，也应先避免重复搬动已在位字段。
 
 ## 小程序标准岗位名称详情弱展示再检查
 
