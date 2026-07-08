@@ -9,13 +9,55 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：职位详情页继续补 1 个真实稳定小信息位。
+- 最新任务：小程序开始吃标准岗位名，但只做职位详情一处弱展示。
 - 当前主仓：本地 `main` 已到 `d672321e merge: mp standard job code docs audit`。
 - 当前分支：`docs/mp-standard-job-code-display-audit-20260708`。
 - 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
 - 最近任务 2：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 当前状态：本轮按 ponytail full 做真实小缺口修补；只复用现成稳定字段 `benefits`，把它前置到职位详情“岗位信息”区块作为弱信息位，不碰标准岗位字段、不进列表和投递确认。
+- 当前状态：本轮按 ponytail full 做标准岗位名接入预检；先确认职位详情 adapter/view model 是否已稳定拿到 `standardJobName`。结论是当前仍拿不到，因此停在缺口说明，不绕过 adapter 直接在页面猜字段。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序标准岗位名称详情弱展示再检查
+
+更新日期：2026-07-08
+
+本轮为“小程序开始吃刚补上的标准岗位名，但只做职位详情一处弱展示”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 盘点结论
+
+1. 当前职位详情链路仍拿不到可安全展示的 `standardJobName`：
+   - `apps/mp/src/adapters/miniapp-job-mapper.ts` 里的 `MiniappJobDto` 仍未声明 `standardJobName`。
+   - `apps/mp/src/types/models.ts` 里的 `JobSummary` 仍未接入该字段。
+   - `mapMiniappJob()` / `mapMiniappJobDetailResponse()` 未把该字段映射到详情 view model。
+   - `apps/mp/src/pages/jobs/detail.vue` 当前只消费 `JobSummary`，没有可复用的 `standardJobName` 展示来源。
+2. 因此本轮不做 runtime：
+   - 不在页面模板里直接猜 API 字段名。
+   - 不绕过 adapter/view model 本地透传。
+   - 不展示 `standardJobCode`。
+3. 后续若要真正落详情弱展示，必须先把字段通过 adapter/new contract 接进 `MiniappJobDto -> JobSummary -> detail.vue` 这条链路，再决定具体 copy。
+
+### 2. 本轮实际改动
+
+1. 仅更新 `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`。
+2. 未改 runtime UI、adapter、verify、API、shared-kernel、企业端或平台端。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+git diff --check
+```
+
+结果：
+
+1. `git diff --check`：通过。
+2. 本轮为 docs-only，未重跑 `typecheck/build`。
+
+### 4. 风险与缺口
+
+1. 当前缺口仍在 adapter/view model，不在页面展示位本身。
+2. 在 shared/API 契约真正进入小程序前，不应让页面本地猜测 `standardJobName` 或把它用于筛选、可见性、投递判断。
 
 ## 小程序职位详情福利待遇弱展示补位
 
