@@ -9,12 +9,12 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：标准岗位编码主线配套巡检下一刀预备；小程序端展示位建议盘点。
+- 最新任务：标准岗位字段消费预备；小程序端 `standardJobName` 展示位建议盘点。
 - 当前主仓：本地 `main` 已到 `d672321e merge: mp standard job code docs audit`。
 - 当前分支：`docs/mp-standard-job-code-display-audit-20260708`。
 - 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
 - 最近任务 2：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 当前状态：本轮按 ponytail full 做 docs-only 展示位盘点；当前不改 runtime，只记录哪些位置值得展示、哪些位置不该展示，以及为什么不能拿标准岗位字段做本地筛选或可见性条件。
+- 当前状态：本轮按 ponytail full 做 docs-only 展示位盘点；当前不改 runtime，只补 `standardJobName` 后续若接入时的最轻展示位建议，并继续明确不能拿标准岗位字段做本地筛选或可见性条件。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
 
 ## 小程序标准岗位字段展示位建议
@@ -22,6 +22,13 @@
 更新日期：2026-07-08
 
 本轮为“标准岗位编码主线配套巡检下一刀预备，不直接改 runtime”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 0. 本轮补充结论
+
+1. 若后续只想最轻量地展示 `standardJobName`，建议只放在职位详情页“岗位信息”区块内，作为弱补充信息。
+2. 不建议放进职位列表卡片、详情主标题或投递确认页，避免把补充字段抬成求职主判断信息。
+3. `standardJobCode` 继续不建议对用户可见。
+4. `standardJobCode` / `standardJobName` 仍不能作为本地筛选或职位可见性条件；若未来接入，必须单开任务，通过 adapter/新契约接入。
 
 ### 1. 建议展示位
 
