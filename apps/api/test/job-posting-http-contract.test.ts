@@ -995,6 +995,22 @@ async function runEnterpriseToMiniappPublicJobHttpContract() {
     assert.notEqual(invalidPage.body.success, true);
     assert.equal(JSON.stringify(invalidPage.body).includes('公开职位分页参数 page 不合法'), true);
 
+    const invalidExperienceRequirement = await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+      baseUrl,
+      `/api/v1/miniapp/jobs?keyword=${encodeURIComponent(uniqueTitle)}&experienceRequirement=${encodeURIComponent('火箭队长')}`,
+    );
+    assert.equal(invalidExperienceRequirement.status, 400);
+    assert.notEqual(invalidExperienceRequirement.body.success, true);
+    assert.equal(JSON.stringify(invalidExperienceRequirement.body).includes('公开职位经验要求无效'), true);
+
+    const invalidEducationRequirement = await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+      baseUrl,
+      `/api/v1/miniapp/jobs?keyword=${encodeURIComponent(uniqueTitle)}&educationRequirement=${encodeURIComponent('银河博士后')}`,
+    );
+    assert.equal(invalidEducationRequirement.status, 400);
+    assert.notEqual(invalidEducationRequirement.body.success, true);
+    assert.equal(JSON.stringify(invalidEducationRequirement.body).includes('公开职位学历要求无效'), true);
+
     const missingDetail = await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
       baseUrl,
       '/api/v1/miniapp/jobs/job-http-contract-missing',

@@ -13,9 +13,47 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | admin audit queries boundary closeout |
-| 当前任务 | admin audit queries 再一轮模块级边界收口 |
-| 任务状态 | 进行中：围绕 admin audit logs/list 的分页与枚举边界再收 2-3 个相关切口 |
+| 当前主线 | miniapp public jobs query boundary closeout |
+| 当前任务 | miniapp public jobs 再一轮模块级边界收口 |
+| 任务状态 | 进行中：围绕 miniapp public jobs 的 query/404/分页边界再收 2-3 个相关切口 |
+
+## 本轮交接：miniapp public jobs query boundary closeout（2026-07-08）
+
+### 公共底座判断
+
+本包只围绕 miniapp public jobs 的 list/detail 读链收口，不扩 shared-kernel，不新增状态/权限码，不扩搜索/匹配/统计，也不跨到 enterprise/admin 页面。
+
+### 实际收口
+
+- 主题
+  - miniapp public jobs 的 query 与分页边界一致性
+- 收口子项
+  - `GET /api/v1/miniapp/jobs`
+    - `experienceRequirement` 非法值不再静默当成空结果，统一返回 `400` + `公开职位经验要求无效`
+    - `educationRequirement` 非法值不再静默当成空结果，统一返回 `400` + `公开职位学历要求无效`
+    - 保留既有 `page/pageSize` 非正整数 `400` + `公开职位分页参数 {field} 不合法`
+  - docs/handoff
+    - 明确这轮只收 miniapp public jobs 的 query 边界，不扩 detail 字段、不扩搜索/匹配/统计
+- 形式
+  - 复用 shared-kernel 既有 `resumeWorkYearsOptions` / `resumeEducationOptions`
+  - 校验留在 miniapp jobs application 边界
+  - 合同继续落在既有 `job-posting-http-contract.test.ts`
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包改了 API runtime，但当前非马上验收，本轮不强制额外重启 3001。
+
+### 风险与下一步
+
+- 风险：本包只收 miniapp public jobs 的 `experienceRequirement/educationRequirement/page/pageSize`，`city/keyword` 仍保持现状。
+- 服务状态：本包改了 API runtime，但当前非马上验收，本轮不强制额外重启 3001。
 
 ## 本轮交接：admin audit queries boundary closeout（2026-07-08）
 
