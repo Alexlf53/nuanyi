@@ -6,6 +6,7 @@ import type {
   EnterpriseJobRecord,
   EnterpriseJobSessionContext,
 } from './job-contract';
+import type { StandardJobCatalogItemDto } from '@nuanyi/shared-kernel';
 import type {
   EnterpriseJobApiListData,
   EnterpriseJobApiRecord,
@@ -86,6 +87,41 @@ export async function getEnterpriseJobFromApi(
     sessionContext,
   });
   return fromEnterpriseJobApiRecord(record);
+}
+
+export async function listEnterpriseStandardJobCatalogFromApi(
+  keyword: string | undefined,
+  sessionContext: EnterpriseJobSessionContext,
+): Promise<StandardJobCatalogItemDto[]> {
+  const queryParams = new URLSearchParams();
+  if (keyword?.trim()) {
+    queryParams.set('keyword', keyword.trim());
+  }
+
+  const data = await requestEnterpriseJobApi<{ items?: StandardJobCatalogItemDto[] }>(
+    `/enterprise/standard-job-catalog${queryParams.size > 0 ? `?${queryParams.toString()}` : ''}`,
+    {
+      method: 'GET',
+      cache: 'no-store',
+      sessionContext,
+    },
+  );
+
+  return data.items ?? [];
+}
+
+export async function getEnterpriseStandardJobCatalogItemFromApi(
+  code: string,
+  sessionContext: EnterpriseJobSessionContext,
+): Promise<StandardJobCatalogItemDto> {
+  return requestEnterpriseJobApi<StandardJobCatalogItemDto>(
+    `/enterprise/standard-job-catalog/${encodeURIComponent(code)}`,
+    {
+      method: 'GET',
+      cache: 'no-store',
+      sessionContext,
+    },
+  );
 }
 
 export function buildEnterpriseJobApiListQuery(query: EnterpriseJobListQuery): URLSearchParams {

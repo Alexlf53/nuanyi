@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 job/cert guard 瘦身 |
-| 待集成提交 | `ENTERPRISE-PONYTAIL-JOB-CERT-GUARD-SLIM-02` 已完成；本轮只删企业端 `/jobs` 认证/发布相关 guard 的重复断言，不改 runtime UI |
-| 服务门禁补充 | 本轮只改 guard/docs，无需重启 enterprise-web 服务 |
+| 当前主线 | 企业端标准岗位发布入口最小接入 |
+| 待集成提交 | `ENTERPRISE-STANDARD-JOB-CATALOG-PUBLISH-ENTRY-02` 已完成；职位发布/编辑表单增加标准岗位辅助选择，只自动填充 `title` |
+| 服务门禁补充 | 本轮已重启当前 worktree enterprise-web 到 `http://127.0.0.1:3002`，`/jobs/new` HTTP 200 |
 
 ## 2. 硬规则
 
@@ -124,6 +124,8 @@
 58. job management real closeout：`/jobs` 列表空态/错误态、审核状态/上架状态、驳回原因、详情 Drawer、编辑入口禁用原因和提审/上架按钮安全可点性已由现有 adapter/view model 收口，当前无需新增 runtime UI。
 59. ponytail job cert guard slim：`verify-job-publish-page-auth-address-ux.mjs` 已删除被 `verify-company-job-publish-final.mjs` 覆盖的认证 gate / 薪资提示重复断言，继续只守 jobs 路由壳、地址选择器和发布表单壳。
 60. ponytail job cert guard slim：标准职位库接入仍等待 shared-kernel/API 最小 occupation 契约合入主仓；企业端当前不在脚本或页面层绕过公共契约。
+61. standard job catalog publish entry v2：主仓已合入 `6092e3ef merge: api standard job catalog minimal contract`；企业端当前恢复标准岗位入口任务，直接消费 `GET /api/v1/enterprise/standard-job-catalog` 与 `GET /api/v1/enterprise/standard-job-catalog/:code`，不自建岗位枚举。
+62. standard job catalog publish entry v2：本轮只把标准岗位作为职位发布/编辑表单的辅助选择源；选择后自动填充 `title`，当前不把 `occupationCode` 写入草稿/提审 payload，正式 occupation 入库待后续 API/DTO 下一刀。
 
 ## 7. 恢复阅读顺序
 

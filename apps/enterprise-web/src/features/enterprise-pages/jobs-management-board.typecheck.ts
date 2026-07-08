@@ -1,6 +1,7 @@
 import {
   CompanyAuthStatus,
   JOB_DESCRIPTION_MAX_LENGTH,
+  type StandardJobCatalogItemDto,
 } from '@nuanyi/shared-kernel';
 
 import {
@@ -217,6 +218,31 @@ if (approvedNotPublishedRecord.publishStatus !== 'not_published') {
 
 if (publishedRecord.publishStatus !== 'published') {
   throw new Error('Enterprise jobs published jobs must remain the only miniapp-visible publish state.');
+}
+
+const standardJobCatalogPreview: StandardJobCatalogItemDto = {
+  code: 'OCC-CS-001',
+  name: '售后客服专员',
+  category: '客服',
+};
+
+if (
+  standardJobCatalogPreview.code !== 'OCC-CS-001'
+  || standardJobCatalogPreview.name !== '售后客服专员'
+  || standardJobCatalogPreview.category !== '客服'
+) {
+  throw new Error('Enterprise standard job catalog entry must keep shared-kernel code/name/category contract.');
+}
+
+if ('occupationCode' in mapEnterpriseJobDraftInputForTypecheck({
+  title: standardJobCatalogPreview.name,
+  city: '杭州',
+  workAddress: '杭州市西湖区文三路 90 号',
+  description: '负责客户服务',
+  salaryMode: 'range',
+  salaryRange: { min: 5000, max: 7000, months: 12 },
+})) {
+  throw new Error('Enterprise job draft payload must not submit occupationCode before API/DTO contract lands.');
 }
 
 if (

@@ -33,6 +33,7 @@ const files = {
   globalsCss: 'src/app/globals.css',
   typecheck: 'src/features/enterprise-pages/jobs-management-board.typecheck.ts',
   realApiSmoke: 'scripts/verify-job-real-api-smoke.mjs',
+  sharedStandardJobCatalog: '../../packages/shared-kernel/src/enums/standard-job-catalog.ts',
 };
 
 const source = Object.fromEntries(
@@ -257,6 +258,40 @@ for (const requiredToken of [
   if (!source.jobsConfig.includes(requiredToken)) {
     violations.push(`jobs-management-board.config.tsx must keep safe job action view model token "${requiredToken}".`);
   }
+}
+
+for (const requiredToken of [
+  'listEnterpriseStandardJobCatalogFromApi',
+  'getEnterpriseStandardJobCatalogItemFromApi',
+  '/enterprise/standard-job-catalog',
+  '标准岗位选项暂不可用，请先手动填写职位标题',
+]) {
+  if (!source.publishPage.includes(requiredToken) && !source.jobsApiClient.includes(requiredToken)) {
+    violations.push(`standard job catalog runtime must keep token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  'label="标准岗位"',
+  'placeholder="可先选择标准岗位，再补充职位标题"',
+  '选择后会自动带入职位标题，后续仍可手动修改。',
+]) {
+  if (!source.jobsDialogs.includes(requiredToken)) {
+    violations.push(`jobs-management-board.dialogs.tsx must include standard job catalog assist token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  'export interface StandardJobCatalogItemDto',
+  "code: 'OCC-CS-001'",
+]) {
+  if (!source.sharedStandardJobCatalog.includes(requiredToken)) {
+    violations.push(`shared standard job catalog contract must include "${requiredToken}".`);
+  }
+}
+
+if (!source.typecheck.includes('must not submit occupationCode before API/DTO contract lands')) {
+  violations.push('jobs-management-board.typecheck.ts must guard that standard job assist does not submit occupationCode yet.');
 }
 
 for (const forbiddenToken of [
