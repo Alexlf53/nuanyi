@@ -13,10 +13,43 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin source guard out of src preflight 01 |
-| 当前任务 | ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-01 |
-| 任务状态 | ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-01 进行最小 preflight：只试迁 1 个纯 source guard 出 `src` 并补验证，不改 runtime，待老梁 CR/合入 |
-| 当前风险 | 本轮只是试迁 1 个安全样本，不代表 dev watcher/high CPU 已彻底修复；剩余 `src/**/*.typecheck.ts` 仍需逐个按引用关系审查 |
+| 当前主线 | admin source guard out of src preflight 03 |
+| 当前任务 | ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-03 |
+| 任务状态 | ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-03 已完成 docs-only preflight 结论收口：只记录可迁样本存在与后续单文件迁移策略，不改 runtime、不改 guard 文件，待老梁 CR/合入 |
+| 当前风险 | watcher/high CPU 问题仍未真正修复；当前只有 preflight 结论，没有新增迁移动作或 CPU 改善证据 |
+
+## ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-03
+
+任务：只做 docs-only，记录平台端 source guard 迁出 `src` 的已确认 preflight 事实，不迁文件、不改 runtime、不改 script。
+
+本轮结论：
+
+1. 已确认平台端存在可迁出的纯文本 guard 样本，说明“把非 runtime source guard 迁出 `src`”这条路是可行的。
+2. 后续安全策略必须坚持“一刀一文件迁移 + 单独验证”；不要一口气搬多文件，也不要顺手扩到 RBAC、审核页面逻辑或其它 source guard pack。
+3. watcher/high CPU 问题仍未真正修复；这次只形成 preflight 结论，不代表 dev 编译链路已经降载完成。
+
+本轮改动：
+
+1. `docs/tasks/admin-web/current-snapshot.md`
+2. `docs/tasks/admin-web/task-handoff.md`
+
+本轮未改：
+
+1. `apps/admin-web` runtime 代码
+2. `apps/admin-web` source guard 文件
+3. `apps/admin-web/package.json` 或任何 script
+
+验证结果：
+
+```bash
+git diff --check
+git status --short --branch
+```
+
+服务状态：
+
+1. 本轮只改 docs，不改 runtime、route、proxy、样式、API 契约或 package script。
+2. 按 handoff 协议，本轮无需重启 3003。
 
 ## ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-01
 
