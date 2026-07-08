@@ -9,13 +9,66 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-APPLICATION-HTTP-ERROR-COPY-CONSUMPTION-GUARD-01`，小程序投递 create 结构化错误消费边界 guard。
-- 当前主仓：本地 `main` 已到 `4cd9058a docs(lead): record enterprise admin api merge batch`，并包含 API miniapp application create 结构化错误包络。
-- 当前分支：`test/mp-application-http-error-copy-consumption-guard-20260708`。
+- 最新任务：`MP-APPLICATION-CREATE-FAILURE-UX-SMOKE-01`，小程序投递 create 失败 UX smoke/guard。
+- 当前主仓：本地 `main` 已到 `d9ed9f2c docs(lead): record api admin mp merge batch`，并包含 API miniapp application create 结构化错误包络消费 guard。
+- 当前分支：`test/mp-application-create-failure-ux-smoke-20260708`。
 - 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
 - 最近任务 2：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 当前状态：本轮按 ponytail full 不改 runtime，只补投递 create 错误包络消费 source guard；页面不展示 raw code/status/debug，不把 create 失败伪造成成功。
+- 当前状态：本轮按 ponytail full 不改 runtime，只补投递 create 失败 UX smoke guard；页面不展示 raw code/status/debug，不把 create 失败伪造成成功，不在失败后跳详情或记录。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序投递 create 失败 UX smoke guard
+
+更新日期：2026-07-08
+
+本轮为 `MP-APPLICATION-CREATE-FAILURE-UX-SMOKE-01`，在独立分支 `test/mp-application-create-failure-ux-smoke-20260708` 完成。
+
+### 1. 盘点与改动
+
+1. 盘点结果
+   - `miniapp-application-mapper.ts` 继续把 `{ success:false, error:{ code,message } }` 解包为 `undefined`，不会生成投递成功 view model。
+   - `pages/applications/check.vue` 继续只在 `canApply` 后调用 create；`finally` 释放 `submitting`；只在 `created.value` 后展示 `投递成功`。
+   - `application-adapter.ts` 继续只在 create 返回数据后 `rememberCreatedApplicationRecord()`，失败不会写入本地投递记录。
+2. 本轮实际改动
+   - `apps/mp/scripts/verify-miniapp-application-api-source.ts`
+     - 增加 1 条更贴近失败 UX 的 source guard：投递 create 失败不能被 `catch` 转成成功态、投递详情跳转或投递记录页跳转。
+   - 未改 runtime UI、adapter、API、shared-kernel、企业端或平台端。
+3. 预览重建
+   - 本轮为 verify/docs-only，仍按门禁执行 `build:mp-weixin` 重建预览目录。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-source.ts
+node apps/mp/scripts/verify-miniapp-application-record-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do ...; done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `verify-miniapp-application-api-source.ts`、`verify-miniapp-application-record-source.ts`、`verify-miniapp-request-boundary.ts`：通过。
+2. 全量 `apps/mp/scripts/verify-miniapp-*`：首次因本机 API 3001 未启动，真实 API preview smoke 报 `ECONNREFUSED`；启动本机 API 后重跑通过。测试职位标题 `小程序预览联调职位 1783493684150`，职位 ID `job-15`。`127.0.0.1:3001` 仅适用于本机预览，真机仍需 LAN `VITE_MP_API_BASE_URL`。
+3. `pnpm --filter @nuanyi/mp typecheck`：通过。
+4. `pnpm --filter @nuanyi/mp lint`：通过。
+5. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍为既有非阻断。
+6. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
+7. `git diff --check`：通过。
+
+预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+预览目录生成时间：`2026-07-08 14:55:07 CST`。
+
+### 3. 风险与边界
+
+1. 本轮不改 runtime；失败 toast 仍由 `mpRequest` 的安全中文标题承接。
+2. 如果后续产品要在页面内展示更细的失败原因，应由 adapter 提供安全中文 copy，页面不能直接展示 raw code/status/debug。
 
 ## 小程序投递 HTTP 错误安全文案消费 guard
 
