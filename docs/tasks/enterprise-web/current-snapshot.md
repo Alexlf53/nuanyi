@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 company/jobs guard 瘦身 |
-| 待集成提交 | `ENTERPRISE-PONYTAIL-COMPANY-JOBS-GUARD-SLIM-01` 已完成；本轮只删 company/jobs 相关 guard 重复断言，保持 `/company` 与 `/jobs` 现有安全消费边界，不改 runtime UI、API/shared-kernel/平台端/小程序 |
-| 服务门禁补充 | 本轮只改 guard/docs，无需重启 enterprise-web 服务 |
+| 当前主线 | 企业端职位详情演示收尾 |
+| 待集成提交 | `ENTERPRISE-JOB-DETAIL-DEMO-READINESS-SLIM-01` 已完成；本轮确认 `/jobs` 详情 Drawer 与 `/jobs/[jobId]/edit` 已满足演示最小详情集，无需新增 runtime UI 或 guard |
+| 服务门禁补充 | 本轮只改 docs，无需重启 enterprise-web 服务 |
 
 ## 2. 硬规则
 
@@ -118,6 +118,8 @@
 52. company onboarding demo state UX：当企业认证 read model 加载失败时，页面必须显示 `企业认证状态暂不可用` 和安全中文 `当前未能确认企业认证状态，页面已按待提交资料展示，请稍后刷新重试。`；页面不得把 API 404/请求失败/未提交误报成“已认证通过”。
 53. company onboarding demo state UX：本轮只收口企业认证页演示状态体验和 source guard，不改 API/shared-kernel/平台端/小程序，不扩 RBAC；后续用户验收仍需人工确认 `/company` 页面状态流转。
 54. ponytail company/jobs guard slim：`verify-certification-readiness-gate.mjs` 只保留 `/company` 企业认证状态与安全文案断言；`/jobs` 发布入口认证拦截和发布页认证 gate 继续由 `verify-company-job-publish-final.mjs`、`verify-job-publish-page-auth-address-ux.mjs` 负责，避免多个脚本重复锁同一件事。
+55. job detail demo readiness slim：当前 `/jobs` 详情 Drawer 已覆盖职位名称、薪资范围、工作城市/详细地址、无障碍适配、职位详情、审核状态、上下架状态与驳回原因；`/jobs/[jobId]/edit` 继续通过 adapter seam 回填，演示最小详情集已满足。
+56. job detail demo readiness slim：“招聘人数 / 福利标签” 仍是 API/view model 未稳定字段，企业端继续不展示、不硬造；现有 guard 已锁住页面不得提前新增 `headcount/benefits` 字段。
 
 ## 7. 恢复阅读顺序
 
