@@ -210,7 +210,15 @@ async function runStandardJobCatalogPublishPayloadContract(baseUrl: string) {
       `/api/v1/miniapp/jobs/${draft.jobId}`,
     ),
   );
+  const list = assertSuccess<PageResponse<JobPostingDto>>(
+    await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+      baseUrl,
+      `/api/v1/miniapp/jobs?keyword=${encodeURIComponent(catalogItem.name)}`,
+    ),
+  );
   assert.equal(detail.standardJobName, catalogItem.name);
+  const listed = list.items.find((item) => item.jobId === draft.jobId);
+  assert.equal(listed?.standardJobName, catalogItem.name);
 }
 
 async function runMiniappPublicJobDetailVisibilityContract(baseUrl: string) {
