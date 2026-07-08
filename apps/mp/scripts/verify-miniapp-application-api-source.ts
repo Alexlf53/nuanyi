@@ -19,6 +19,7 @@ assert.match(applicationApiSource, /\/api\/v1\/miniapp\/applications\/precheck/,
 assert.match(applicationApiSource, /\/api\/v1\/miniapp\/applications/, 'application adapter must call create API');
 assert.match(applicationApiSource, /method:\s*['"]POST['"]/, 'application adapter must use POST');
 assert.match(applicationApiSource, /createMiniappApplication[\s\S]*errorTitle:\s*['"]投递失败['"]/, 'application create request must keep safe failure copy instead of success-like wording');
+assert.doesNotMatch(applicationApiSource, /errorTitle:\s*['"][^'"]*(投递成功|已投递)[^'"]*['"]/, 'application create request failure title must not drift into success-like wording');
 assert.match(applicationMapperSource, /resumeCompletion/, 'application mapper must consume API resumeCompletion');
 assert.match(applicationMapperSource, /existingApplicationId/, 'application mapper must preserve duplicate application id');
 assert.match(applicationMapperSource, /success['"]?\s+in[\s\S]*success === false[\s\S]*return undefined[\s\S]*mapMiniappApplicationCreateResponse[\s\S]*if \(!dto\)[\s\S]*return undefined/, 'application create mapper must turn structured API failure envelopes into undefined instead of success state');
