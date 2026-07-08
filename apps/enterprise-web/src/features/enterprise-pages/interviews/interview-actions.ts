@@ -54,13 +54,35 @@ const interviewActionSuccessMessageMap: Record<ExecutableInterviewActionKey, str
   reinvite: '已再次发起面试邀约',
 };
 
+const interviewActionRefreshWarningMessageMap: Record<ExecutableInterviewActionKey, string> = {
+  cancel_invitation: '已取消邀约，但列表刷新失败，请稍后重试',
+  mark_pending_interview: '已转为待面试，但列表刷新失败，请稍后重试',
+  mark_completed: '已标记为已完成，但列表刷新失败，请稍后重试',
+  mark_passed: '已记录为面试通过，但列表刷新失败，请稍后重试',
+  mark_not_passed: '已记录为暂未通过，但列表刷新失败，请稍后重试',
+  reinvite: '已再次发起面试邀约，但列表刷新失败，请稍后重试',
+};
+
 export const interviewActionEnabledEnvKey = 'NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED';
+
+export const interviewActionReadinessCopy = {
+  pending: '当前状态暂不可执行该操作',
+  waiting: '等待求职者确认',
+} as const;
 
 export function getInterviewActionRequestPath(
   interviewId: string,
   actionKey: ExecutableInterviewActionKey,
 ): string {
   return `/enterprise/interviews/${interviewId}/actions/${interviewActionEndpointMap[actionKey]}`;
+}
+
+export function getInterviewActionSuccessMessage(actionKey: ExecutableInterviewActionKey) {
+  return interviewActionSuccessMessageMap[actionKey];
+}
+
+export function getInterviewActionRefreshWarningMessage(actionKey: ExecutableInterviewActionKey) {
+  return interviewActionRefreshWarningMessageMap[actionKey];
 }
 
 export function buildInterviewActionRequest(

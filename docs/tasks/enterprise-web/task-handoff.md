@@ -13,13 +13,41 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | applications feedback closeout |
-| 当前任务 | `/applications` 动作后反馈文案一致性收口 |
-| 任务状态 | 已完成；围绕同一条收到简历链路做 3 处相关小改动 |
+| 当前主线 | interviews feedback closeout |
+| 当前任务 | `/interviews` 动作后反馈文案一致性收口 |
+| 任务状态 | 已完成；围绕同一条面试管理链路做 3 处相关小改动 |
 
 ## 最新 handoff 索引
 
 1. [2026-07-08 ENTERPRISE-APPLICATIONS-FEEDBACK-CLOSEOUT-01](./handoffs/2026-07-08-enterprise-applications-feedback-closeout.md)
+2. [2026-07-08 ENTERPRISE-INTERVIEWS-FEEDBACK-CLOSEOUT-01](./handoffs/2026-07-08-enterprise-interviews-feedback-closeout.md)
+
+## 2026-07-08 企业端 interviews feedback closeout
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-interviews-closeout-20260708` 已完成 `/interviews` 模块同主题收口。
+
+本轮主题：动作后反馈文案一致性
+
+本轮实际改动：
+
+1. `/interviews` 取消邀约、转待面试、标记完成、通过、暂未通过、再次邀约成功提示统一改成动作 helper 的动作语义文案。
+2. 写动作执行成功后改为先刷新列表/详情；若刷新失败，则提示对应动作的安全中文“已执行但列表刷新失败”，和企业端其它写动作页保持一致。
+3. 面试动作 readiness 文案收成单一常量，并补最小 typecheck，减少同模块内重复 copy。
+
+验证与结果：
+
+1. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+2. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改的是 `/interviews` runtime 与 docs。
+2. 当前不是马上验收任务，按任务要求未强制重启 enterprise-web 3002。
+
+剩余风险：
+
+1. `/interviews` 写动作是否真正成功仍取决于真实 API 和 action helper；本轮只统一企业端页面反馈，不改变动作契约。
+2. 当前模块仍是企业端切片，不声明面试链路已完整收口或生产闭环完成。
 
 ## 2026-07-08 企业端 applications feedback closeout
 
