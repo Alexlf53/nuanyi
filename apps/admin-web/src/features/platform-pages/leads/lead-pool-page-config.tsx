@@ -103,10 +103,15 @@ export function buildLeadPoolColumns(renderLeadActions: (row: LeadPoolRow) => Re
       ),
     },
     {
-      title: '来源',
-      dataIndex: 'source',
-      width: 110,
-      render: (source) => leadSourceLabelMap[source as keyof typeof leadSourceLabelMap],
+      title: '当前跟进人 / 来源',
+      dataIndex: 'currentStaff',
+      width: 160,
+      render: (currentStaff: string, row) => (
+        <Space orientation="vertical" size={0}>
+          <Text>{currentStaff}</Text>
+          <Text type="secondary">{leadSourceLabelMap[row.source]}</Text>
+        </Space>
+      ),
     },
     { title: '投递时间', dataIndex: 'appliedAt', width: 160 },
     { title: '最近更新时间', dataIndex: 'updatedAt', width: 160 },

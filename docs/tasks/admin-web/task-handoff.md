@@ -13,10 +13,96 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin leads current staff detail closeout 20260708 |
-| 当前任务 | ADMIN-LEADS-CURRENT-STAFF-DETAIL-CLOSEOUT-01 |
-| 任务状态 | ADMIN-LEADS-CURRENT-STAFF-DETAIL-CLOSEOUT-01 已在线索池详情补 1 个稳定信息位 `当前跟进人`：只消费既有 adapter/view model 字段，不改列表主列、搜索筛选或动作流程，待老梁 CR/合入 |
-| 当前风险 | 当前只补了 1 处详情展示；如果后续还想继续补字段，仍应先确认字段已经稳定存在于 adapter/view model 且真能帮助运营判断，不要顺手把详情页做成字段清单 |
+| 当前主线 | admin leads operator ownership pass 20260708 |
+| 当前任务 | ADMIN-LEADS-OPERATOR-OWNERSHIP-PASS-01 |
+| 任务状态 | ADMIN-LEADS-OPERATOR-OWNERSHIP-PASS-01 已围绕“归属与时效更好扫一眼”完成 3 个相关小改动：列表归属层级、详情归属确认、动作文案一致性收紧，待老梁 CR/合入 |
+| 当前风险 | 当前这轮只收紧了 `/leads` 运营判断体验，没有改 API 或动作结果机制；后续若再扩，应继续围绕归属/时效/动作反馈，不要回到散补字段或散改文案 |
+
+## ADMIN-LEADS-OPERATOR-OWNERSHIP-PASS-01
+
+主题：归属与时效更好扫一眼
+
+本轮结论：
+
+1. `/leads` 这条链路里，运营判断最常见的三个问题其实连在一起：
+   - 这条线索现在归谁跟
+   - 这条线索从哪来
+   - 当前按钮到底是在“开始跟进”还是“记录跟进”
+2. 这些信息都已经稳定存在于现有 adapter/view model，不需要改 API，也不需要新状态或 guard。
+3. 因此本轮围绕一个主题收 3 个小口，而不是继续单点补字段。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-page-config.tsx`
+   - 把列表“来源”列收成“当前跟进人 / 来源”，同一格内先看归属，再看来源
+2. `apps/admin-web/src/features/platform-pages/leads/lead-pool-detail-panel.tsx`
+   - 保留上一轮新增的 `当前跟进人`，作为详情里的归属确认位
+3. `apps/admin-web/src/features/platform-pages/leads/lead-pool-action-renderer.tsx`
+   - `分配` -> `分配跟进人`
+   - `再次分配` -> `重新分配`
+   - `跟进` / `继续跟进` -> `开始跟进` / `记录跟进`
+4. `docs/tasks/admin-web/current-snapshot.md`
+5. `docs/tasks/admin-web/task-handoff.md`
+
+净变化：
+
+1. runtime 展示/文案收口：`3`
+2. adapter/view model 新逻辑：`0`
+3. 状态、权限码、动作流程改动：`0`
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+服务状态：
+
+1. 本轮改了 runtime，但不是马上验收，不强制重启 3003。
+2. 若后续要现场验收 `/leads`，再按协议重启当前 worktree 的 admin-web 并做 HTTP 200 检查。
+
+## ADMIN-INTERVIEWS-STOP-LINE-01
+
+任务：盘平台面试列表/详情壳和当前 adapter/view model 消费位，优先找 1 个已经稳定存在、还能明显帮助运营判断的轻量信息位；如果没有足够白的候选，就 stop line。
+
+本轮结论：
+
+1. `/interviews` 现在仍是 readiness 页面壳，不是稳定的真实面试详情页。
+2. 当前页面已经消费了能直接帮助运营判断的现有稳定字段：
+   - 列表：`candidateName`、`jobTitle`、`companyName`、`cityLabel`、`scheduledAtLabel`、`interviewModeLabel`、`locationLabel`、`handlerName`、`sourceLabel`、`statusBadge`
+   - 详情：`handlerName`、`contactName`、`contactMobile`、`deliverySummary`、`candidateMaterialSummary`、`accessibilitySummary`、`timeline`
+3. 剩余字段大多还是 fixture/readiness 占位，例如：
+   - `scheduledAtLabel`: `待 API 返回面试时间`
+   - `contactName`: `待 API 返回联系人`
+   - `contactMobile`: `待 API 返回联系电话`
+   - `deliverySummary.*`: `待 API 返回...`
+4. 继续补这些占位字段，不会带来新的运营判断价值，只会把 readiness 壳做得更像完整产品。
+5. 因此本轮不改 runtime，只把 stop line 结论写回 handoff/current-snapshot。
+
+本轮改动：
+
+1. `docs/tasks/admin-web/current-snapshot.md`
+2. `docs/tasks/admin-web/task-handoff.md`
+
+净变化：
+
+1. runtime 展示位新增：`0`
+2. adapter/view model 新逻辑：`0`
+3. docs stop-line 结论：`1`
+
+验证结果：
+
+```bash
+git diff --check
+```
+
+服务状态：
+
+1. 本轮只改 docs，不改 runtime、route、proxy、样式、API 契约或 source guard。
+2. 按 handoff 协议，本轮无需重启 3003。
 
 ## ADMIN-LEADS-CURRENT-STAFF-DETAIL-CLOSEOUT-01
 

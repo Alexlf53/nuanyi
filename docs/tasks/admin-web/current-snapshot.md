@@ -11,14 +11,14 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | admin leads current staff detail closeout 20260708 |
-| 当前任务 | `ADMIN-LEADS-CURRENT-STAFF-DETAIL-CLOSEOUT-01` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮只在线索池详情补 1 个已存在于 view model 的稳定信息位 `当前跟进人` |
-| readiness/guard | `currentStaff` 已长期存在于 `LeadPoolRow` / `LeadPoolDetail` view model，本轮只在 `/leads` 详情卡片消费该字段，不改列表主列、动作流程或搜索筛选 |
+| 当前主线 | admin leads operator ownership pass 20260708 |
+| 当前任务 | `ADMIN-LEADS-OPERATOR-OWNERSHIP-PASS-01` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、`/interviews` 壳页面等既有 runtime 保持不变；本轮围绕 `/leads` 做一组“归属与时效更好扫一眼”的轻量收口 |
+| readiness/guard | 继续只消费现有 `LeadPoolRow` / `LeadPoolDetail` view model：列表把 `currentStaff` 与 `source` 合成一列展示，详情保留 `当前跟进人`，动作文案改成更贴近运营判断的说法，不改状态/权限/流程 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
-| 后续债务 | 当前 `/leads` 详情把“当前跟进人”补进投递与职位信息区后，分配/跟进判断已更直接；后续若继续补信息位，仍应优先挑现有 adapter/view model 中能明显帮助运营判断的稳定字段，而不是把详情页做成字段清单。 |
+| 后续债务 | 当前 `/leads` 已把“谁在跟 / 从哪来 / 下一步动作叫什么”收紧了一轮；后续若继续补，应优先围绕归属、时效、动作反馈这条运营主线，而不是散着补字段。 |
 
-当前验证：本轮目标验证为 `pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build`、`git diff --check`，并确认当前 worktree 的 `http://127.0.0.1:3003/leads` 返回 HTTP 200。因改了 runtime 详情消费位，完成后需确认 3003 已加载当前代码。
+当前验证：本轮目标验证为 `pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build`、`git diff --check`。本轮不是马上验收，不强制重启 3003。
 
 ## 2. 硬规则
 
