@@ -14,6 +14,7 @@ defineProps<{
       <text class="application-summary-card__salary">{{ application.job.salaryRange }}</text>
     </view>
     <text class="application-summary-card__meta">{{ application.job.companyName }} · {{ application.job.workDistrict }}</text>
+    <text class="application-summary-card__summary">当前进度：{{ application.statusText }}</text>
     <view class="application-summary-card__status">
       <StatusBadge :text="application.statusText" :tone="application.statusTone" />
       <text class="application-summary-card__time">投递于 {{ application.submittedAt }} · 更新于 {{ application.updatedAt }}</text>
@@ -54,10 +55,16 @@ defineProps<{
 }
 
 .application-summary-card__meta,
+.application-summary-card__summary,
 .application-summary-card__time {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
+}
+
+.application-summary-card__summary {
+  color: var(--ny-color-title);
+  font-weight: 800;
 }
 
 .application-summary-card__time {
