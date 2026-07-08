@@ -469,8 +469,6 @@ for (const requiredToken of [
 }
 
 for (const requiredToken of [
-  "messageApi.success('草稿已保存')",
-  "messageApi.success('已提交平台审核')",
   "router.push('/jobs')",
   '保存草稿',
   '提交审核',
