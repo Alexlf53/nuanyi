@@ -67,8 +67,8 @@ export class AdminCompanyOnboardingApplicationService {
   getLogs(auditTaskId: string, query: { page?: string; pageSize?: string }): AdminAuditTaskLogsDto {
     try {
       const result = this.domainService.getLogsByAuditTaskId(auditTaskId);
-      const page = Number(query.page ?? 1);
-      const pageSize = Number(query.pageSize ?? 10);
+      const page = this.normalizePositiveInteger(query.page, 1, 'page');
+      const pageSize = this.normalizePositiveInteger(query.pageSize, 10, 'pageSize');
       const start = (page - 1) * pageSize;
 
       return {

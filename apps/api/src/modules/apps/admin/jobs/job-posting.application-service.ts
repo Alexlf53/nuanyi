@@ -97,9 +97,12 @@ export class AdminJobPostingApplicationService {
 
   getLogs(auditTaskId: string, query: { page?: string; pageSize?: string }): AdminJobPostingLogsDto {
     try {
+      const page = this.normalizePositiveInteger(query.page, 1, 'page');
+      const pageSize = this.normalizePositiveInteger(query.pageSize, 10, 'pageSize');
+
       return this.domainService.getLogs(auditTaskId, {
-        page: Number(query.page ?? 1),
-        pageSize: Number(query.pageSize ?? 10),
+        page,
+        pageSize,
       });
     } catch (error) {
       mapJobPostingDomainError(error);

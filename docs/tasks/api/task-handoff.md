@@ -13,9 +13,48 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp applications contract closeout |
-| 当前任务 | miniapp applications 一轮合同收口 |
-| 任务状态 | 进行中：围绕 miniapp applications 的 precheck/create 外部字段与错误边界收 2-3 个相关切口 |
+| 当前主线 | admin audit queries boundary closeout |
+| 当前任务 | admin audit queries 再一轮模块级边界收口 |
+| 任务状态 | 进行中：围绕 admin audit logs/list 的分页与枚举边界再收 2-3 个相关切口 |
+
+## 本轮交接：admin audit queries boundary closeout（2026-07-08）
+
+### 公共底座判断
+
+本包只围绕 admin audit queries 的 logs/list input 边界收口，不扩 shared-kernel，不新增状态/权限码，不抽公共校验框架，也不跨到 enterprise/miniapp 页面。
+
+### 实际收口
+
+- 主题
+  - admin audit queries 的 logs/list 分页边界一致性
+- 收口子项
+  - `GET /api/v1/admin/job-posting-audit-tasks/:auditTaskId/logs`
+    - `page/pageSize` 非正整数不再静默传给 domain，统一返回 `400` + `职位审核分页参数 {field} 不合法`
+  - `GET /api/v1/admin/audit-tasks/:auditTaskId/logs`
+    - `page/pageSize` 非正整数不再静默切日志数组，统一返回 `400` + `企业入驻审核分页参数 {field} 不合法`
+  - docs/handoff
+    - 明确这轮只收 admin audit logs/list 的分页边界，不扩详情、review 或别的模块
+- 形式
+  - 复用两侧已有 `normalizePositiveInteger()`
+  - 不抽新 helper
+  - 合同继续落在既有 HTTP contract
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/company-onboarding-http-error-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包改了 API runtime，但当前非马上验收，本轮不强制额外重启 3001。
+
+### 风险与下一步
+
+- 风险：本包只收 admin audit logs/list 的 `page/pageSize`，其他 admin query 仍保持现状。
+- 服务状态：本包改了 API runtime，但当前非马上验收，本轮不强制额外重启 3001。
 
 ## 本轮交接：miniapp applications contract closeout（2026-07-08）
 

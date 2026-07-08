@@ -382,6 +382,56 @@ async function runMiniappPublicListVisibilitySeamContract(baseUrl: string) {
   assert.equal(publicList.pagination.totalItems >= 1, true);
 }
 
+async function runAdminJobPostingAuditLogsQueryBoundaryContract(baseUrl: string) {
+  const draft = assertSuccess<JobPostingDto>(
+    await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      '/api/v1/enterprise/jobs/drafts',
+      {
+        method: 'POST',
+        headers: companyHeaders,
+        body: JSON.stringify(createJobPayload(`HTTP 审核日志分页 ${Date.now()}`)),
+      },
+    ),
+  );
+  const pending = assertSuccess<JobPostingDto>(
+    await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      `/api/v1/enterprise/jobs/${draft.jobId}/submit`,
+      {
+        method: 'POST',
+        headers: enterpriseActionHeaders,
+      },
+    ),
+  );
+
+  const invalidLogsPage = await requestJson<ApiFailure>(
+    baseUrl,
+    `/api/v1/admin/job-posting-audit-tasks/${pending.auditTaskId}/logs?page=0&pageSize=10`,
+    {
+      headers: {
+        'x-admin-session-account-id': 'admin-http-contract-reviewer',
+      },
+    },
+  );
+  assert.equal(invalidLogsPage.status, 400);
+  assert.notEqual(invalidLogsPage.body.success, true);
+  assert.equal(JSON.stringify(invalidLogsPage.body).includes('职位审核分页参数 page 不合法'), true);
+
+  const invalidLogsPageSize = await requestJson<ApiFailure>(
+    baseUrl,
+    `/api/v1/admin/job-posting-audit-tasks/${pending.auditTaskId}/logs?page=1&pageSize=0`,
+    {
+      headers: {
+        'x-admin-session-account-id': 'admin-http-contract-reviewer',
+      },
+    },
+  );
+  assert.equal(invalidLogsPageSize.status, 400);
+  assert.notEqual(invalidLogsPageSize.body.success, true);
+  assert.equal(JSON.stringify(invalidLogsPageSize.body).includes('职位审核分页参数 pageSize 不合法'), true);
+}
+
 function createPublishedJobRecord(index: number, overrides: Partial<JobPostingRecord> = {}): Omit<JobPostingRecord, 'jobId' | 'jobGroupId'> {
   const publishedAt = overrides.publishedAt ?? `2026-07-08T10:${String(index).padStart(2, '0')}:00.000Z`;
   const companyId = overrides.companyId ?? `company-pagination-${String(index).padStart(2, '0')}`;
@@ -738,6 +788,7 @@ async function runEnterpriseToMiniappPublicJobHttpContract() {
     await runStandardJobCatalogPublishPayloadContract(baseUrl);
     await runMiniappPublicListVisibilitySeamContract(baseUrl);
     await runMiniappPublicJobDetailVisibilityContract(baseUrl);
+    await runAdminJobPostingAuditLogsQueryBoundaryContract(baseUrl);
 
     const uniqueTitle = `HTTP 职位闭环 ${Date.now()}`;
     const draft = assertSuccess<JobPostingDto>(
