@@ -13,9 +13,51 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp application domain error code closeout |
-| 当前任务 | API-MINIAPP-APPLICATION-DOMAIN-ERROR-CODE-CLOSEOUT-03 |
-| 任务状态 | 已完成：miniapp application create 的 code mapping closeout 再收紧一层，source guard 明确不再回看 `error.message` |
+| 当前主线 | miniapp application domain error code runtime guard |
+| 当前任务 | API-MINIAPP-APPLICATION-DOMAIN-ERROR-CODE-RUNTIME-GUARD-04 |
+| 任务状态 | 已完成：miniapp application create 的 mapper fallback 边界已补最小 guard，已知 code 走映射、未知错误仍原样抛出 |
+
+## 本轮交接：miniapp application domain error code runtime guard 04（2026-07-08）
+
+### 公共底座判断
+
+本包仍只围绕 miniapp application create 的 domain error code seam 做最小 closeout，不新增 shared-kernel 契约，不扩到 precheck、company onboarding 或 disability certification。
+
+- `apps/api/test/*miniapp-application*`：补 mapper fallback 边界 guard
+- `docs/tasks/api/*`：同步刷新当前主线与停手结论
+
+本包不改前端、不改 shared-kernel、不改 Prisma、不改 API runtime。
+
+### 实际收口
+
+- 保持运行时不变
+  - 不改 `apps/api/src`
+  - 不改 `precheck` 的 `201 + success/canApply/blockReasons`
+- 补 mapper runtime fallback 的最小证据
+  - `apps/api/test/miniapp-application-error-code-preflight.test.ts` 现在额外锁住 `application-error.mapper.ts` 仍保留 `throw error;`
+  - `apps/api/test/field-dictionary-source-guard.test.ts` 同步锁住 mapper 只对已知 domain code 做映射，未知错误继续原样抛出
+- 文档收口
+  - 当前任务切到 `API-MINIAPP-APPLICATION-DOMAIN-ERROR-CODE-RUNTIME-GUARD-04`
+  - 结论是这条链路当前 runtime 已够窄，后续应停在这里，除非真的要引入跨模块公共错误码
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/miniapp-application-error-code-preflight.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/miniapp-application-http-error-shape-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/field-dictionary-source-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包为 test/docs-only，无需重启当前 API 3001。
+
+### 风险与下一步
+
+- 风险：本包只锁住 miniapp application create 的 mapper fallback 边界；其他 resume-lead 子流程仍不在这个 seam 里。
+- 风险：未知错误继续 `throw error;` 是刻意保留的兼容边界，不等于全局错误体系完成。
+- 服务状态：本包不改 runtime，无需重启当前 API 3001。
 
 ## 本轮交接：miniapp application domain error code closeout 03（2026-07-08）
 

@@ -42,6 +42,7 @@ function main() {
     'MiniappApplicationErrorCode.ResumeIncomplete',
     'MiniappApplicationErrorCode.DuplicateApplication',
     'MiniappApplicationErrorCode.ScopeRequired',
+    'throw error;',
   ]) {
     assert.equal(
       mapperSource.includes(expected),
