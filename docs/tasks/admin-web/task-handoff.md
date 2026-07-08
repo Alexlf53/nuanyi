@@ -13,10 +13,49 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin source guard safe move candidate 06 |
-| 当前任务 | ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-06 |
-| 任务状态 | ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-06 已完成 docs-only stop-line 结论：当前剩余候选已不再是同级别纯文本白样本，本轮不迁 guard，待老梁 CR/合入 |
-| 当前风险 | watcher/high CPU 问题仍未真正修复；当前只有 stop-line 结论，没有新增迁移动作或性能改善证据 |
+| 当前主线 | admin standard job code consumption guard 20260708 |
+| 当前任务 | STANDARD-JOB-CODE-ADMIN-CONSUMPTION-AUDIT |
+| 任务状态 | STANDARD-JOB-CODE-ADMIN-CONSUMPTION-AUDIT 已完成职位审核只读消费排查与 docs 记录：当前不展示、不消费 `standardJobCode` / `standardJobName`，后续如要展示必须单开任务走 adapter/view model，不改 runtime，待老梁 CR/合入 |
+| 当前风险 | 当前仅完成 docs-only 巡检结论；若后续要展示标准岗位编码/名称，仍需单开包明确 adapter/view model 字段和页面文案方案 |
+
+## STANDARD-JOB-CODE-ADMIN-CONSUMPTION-AUDIT
+
+任务：巡检平台端职位审核/详情相关页面，确认不会因为 API 新增 `standardJobCode` / `standardJobName` 字段而出现 type drift、直出工程字段或误展示；只做 docs-only 记录当前不展示、不消费，且后续如展示只能单开任务走 adapter/view model。
+
+本轮结论：
+
+1. 平台端职位审核当前仍只消费既有安全字段：
+   - 列表：`jobTitle` / `companyName` / `auditStatus`
+   - 详情：`jobTitle` / `jobContent` / `workAddress` 等 view model 字段
+   - 日志抽屉：`detail.profile.jobTitle`
+2. 当前页面层、表格层、日志抽屉层都没有直接消费 `standardJobCode` / `standardJobName`，也没有把它们拼进用户可见文案。
+3. `job-audit-api.ts` 目前也没有把 `standardJobCode` / `standardJobName` 显式映射进 `JobAuditRow` / `JobAuditDetail`，因此暂不存在 type drift 或直出工程字段。
+4. 本轮不新增 source guard；只记录当前事实和后续接入边界：
+   - 当前不展示、不消费 `standardJobCode` / `standardJobName`
+   - 后续若真要展示，只能单开任务，先在 adapter/view model 明确新增安全显示字段，再进页面消费
+
+本轮改动：
+
+1. `docs/tasks/admin-web/current-snapshot.md`
+2. `docs/tasks/admin-web/task-handoff.md`
+
+本轮未改：
+
+1. `apps/admin-web` runtime 代码
+2. 页面 UI / table columns / detail sections
+3. source guard / typecheck 文件
+4. API / route / proxy / package script
+
+验证结果：
+
+```bash
+git diff --check
+```
+
+服务状态：
+
+1. 本轮只改 docs，不改 runtime、route、proxy、样式、API 契约或 package script。
+2. 按 handoff 协议，本轮无需重启 3003。
 
 ## ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-06
 
