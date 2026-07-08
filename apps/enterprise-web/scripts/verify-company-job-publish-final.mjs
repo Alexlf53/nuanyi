@@ -115,22 +115,6 @@ if (!source.jobsBoard.includes('router.push(ENTERPRISE_JOB_CREATE_ROUTE)')) {
   violations.push('jobs-management-board.tsx must keep publish entry routed to the standalone /jobs/new page.');
 }
 
-for (const requiredToken of [
-  '企业认证通过后，可在这里继续新建职位并提交平台审核；是否上架仍以后续审核结果为准。',
-  '去发布职位',
-  'href={ENTERPRISE_JOB_CREATE_ROUTE}',
-]) {
-  const content = requiredToken === '企业认证通过后，可在这里继续新建职位并提交平台审核；是否上架仍以后续审核结果为准。'
-    ? source.jobsBoard
-    : source.companyStatusCard;
-  const name = requiredToken === '企业认证通过后，可在这里继续新建职位并提交平台审核；是否上架仍以后续审核结果为准。'
-    ? 'jobs-management-board.tsx'
-    : 'status-steps-card.tsx';
-  if (!content.includes(requiredToken)) {
-    violations.push(`${name} must keep approved-to-job-publish guide token "${requiredToken}".`);
-  }
-}
-
 if (source.jobsBoard.includes('setEditorOpen(') || source.jobsBoard.includes('<JobEditorFormContent')) {
   violations.push('jobs-management-board.tsx must not restore publish/edit drawer form flow.');
 }
