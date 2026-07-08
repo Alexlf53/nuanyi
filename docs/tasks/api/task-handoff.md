@@ -13,9 +13,51 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp application http error shape mainline reconcile |
-| 当前任务 | API-MINIAPP-APPLICATION-HTTP-ERROR-SHAPE-MAINLINE-RECONCILE-01 |
-| 任务状态 | 已完成：重提 mainline 缺失的 miniapp application create 错误映射 seam，修正文档领先主仓代码的不一致 |
+| 当前主线 | miniapp application error code stabilize preflight |
+| 当前任务 | API-MINIAPP-APPLICATION-ERROR-CODE-STABILIZE-PREFLIGHT-01 |
+| 任务状态 | 已完成：补充 preflight，锁住当前仍是 message mapping，明确下一步应落 domain error code seam |
+
+## 本轮交接：miniapp application error code stabilize preflight 01（2026-07-08）
+
+### 公共底座判断
+
+本包只补 miniapp application create error shape 的 preflight/test/docs，不新增共享 DTO、状态、权限或 shared-kernel 错误码，不改 runtime。
+
+- `apps/api/test/miniapp-application-error-code-preflight.test.ts`：锁住当前仍是 message mapping，且 domain error code seam 尚未落地
+- `docs/tasks/api/*`：记录下一步最小落点应在 `apps/api/src/modules/domain/applications`
+
+当前不硬迁 domain 错误体系，避免把一刀 preflight 扩成全链路 error architecture 改造。
+
+### 实际收口
+
+- 保持运行时不变
+  - 不改 `apps/api/src`
+  - 不改 shared-kernel、Prisma、前端
+- 新增 `apps/api/test/miniapp-application-error-code-preflight.test.ts`
+  - 锁住当前 `resume-lead.application-domain-service.ts` 仍通过 `throw new Error(toApplicationCreateErrorMessage(blockingReason))` 抬出 create 阻塞
+  - 锁住 `application-error.mapper.ts` 仍按 `Job not found / Job is not published / Resume is incomplete / Duplicate application` 英文 message 映射
+  - 锁住 `apps/api/src/modules/domain/applications/resume-lead.errors.ts` 当前不存在，避免文档误报“已有 domain error code seam”
+- 保留现有 `miniapp application http error shape` runtime/contract
+  - `create` 继续结构化 4xx
+  - `precheck` 继续 `201 + success/canApply/blockReasons`
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/miniapp-application-http-error-shape-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/miniapp-application-error-code-preflight.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包为 test/docs-only，无需重启当前 API 3001。
+
+### 风险与下一步
+
+- 风险：当前 `create` 错误码仍依赖英文 message 字面量；domain message 一旦漂移，HTTP error shape 仍会漂。
+- 下一步最小落点：在 `apps/api/src/modules/domain/applications` 新增稳定 `DomainError + ErrorCode` seam，再让 `application-error.mapper.ts` 从 message mapping 切到 code mapping。
+- 服务状态：本包不改 runtime，无需重启当前 API 3001。
 
 ## 本轮交接：miniapp application http error shape mainline reconcile 01（2026-07-08）
 

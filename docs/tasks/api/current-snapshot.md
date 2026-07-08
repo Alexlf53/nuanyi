@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `fix/api-miniapp-application-http-error-shape-mainline-20260708` |
-| 当前主线 | miniapp application http error shape mainline reconcile |
+| 当前有效提交 | `test/api-miniapp-application-error-code-stabilize-preflight-20260708` |
+| 当前主线 | miniapp application error code stabilize preflight |
 
 ## 2. 硬规则
 
@@ -106,6 +106,7 @@
 61. `API-RBAC-ROUTE-GUARD-PONYTAIL-SLIM-01` 对 RBAC route/source guard contract 做最小删重，不改 runtime、不扩权限模型。当前最稳定的重复点集中在 `apps/api/test/rbac-session-seam-contract.test.ts` 里多处 `AUTH_PERMISSION_DENIED` 响应泄露检查：同一套 `JSON.stringify(response)` + forbidden token loop 在 route permission guard、admin disability review、lead assign/follow/complete 等分支反复出现。本包抽出 test-local helper `assertPermissionDeniedResponseDoesNotLeak()`，把这些重复循环收成单点复用，保留原有 `PermissionCode/RoleCode`、结构化错误 shape 和 source guard 语义不变。因为这包只改测试与文档，不改 foundation auth runtime，合主仓后无需重启 API 3001。
 62. `API-PONYTAIL-FORBIDDEN-RESPONSE-HELPER-SLIM-02` 对 API forbidden response / 工程词泄露 source guard 再做一刀最小删重，不改 runtime。当前最稳的重复点在 `apps/api/test/field-dictionary-source-guard.test.ts`：miniapp application precheck/create 各自手写了一遍 `forbidden of ['debug', 'mock', 'fallback', 'token']` 循环。本包不再新造 helper，直接复用现有 `apps/api/test/support/source-test-support.ts` 里的 `assertSourceExcludes()`，把两段重复 loop 收成两次 helper 调用，保持 precheck/create source guard 语义不变。因为这包只改测试与文档，不改 API runtime，合主仓后无需重启 API 3001。
 63. `API-MINIAPP-APPLICATION-HTTP-ERROR-SHAPE-MAINLINE-RECONCILE-01` 修正主仓代码与 API handoff/current-snapshot 的不一致：文档里之前记载过的 miniapp application HTTP error shape seam，并不在当前 `main` 上。当前已在新分支上按最小方式重提缺失的 runtime/test/doc 变更，而不是盲 cherry-pick 旧提交：新增 `application-error-response.ts` 与 `application-error.mapper.ts`，并在 `MiniappApplicationApplicationService.createWrite()` 上用 `try/catch` 包住 `domainService.createMiniappApplication()`，把既有 domain 文案 `Job not found / Job is not published / Resume is incomplete / Duplicate application / Candidate scope is required` 映射成结构化 400/404/409；`precheck` 刻意保持现有 `201 + success/canApply/blockReasons` 口径，不走 HTTP 4xx。新增 `apps/api/test/miniapp-application-http-error-shape-contract.test.ts` 先证明当前 main 的 create missing job 仍是 500，再锁住重提后 `create` 已知错误不再冒 500，且错误 body 统一为 `{ success: false, error: { code, message } }`，不泄露 `debug/mock/fallback/token/dto/statusCode`。`field-dictionary-source-guard.test.ts` 也同步锁住 error mapper/response 文件存在且不回退到裸 Error。因为这包改了 API runtime，合主仓后需要重启 API 3001 才能让小程序/验收链路拿到新错误包络。
+64. `API-MINIAPP-APPLICATION-ERROR-CODE-STABILIZE-PREFLIGHT-01` 只做下一步稳定 error code 的 preflight/test/docs，不改 runtime。当前已确认：company onboarding、job posting、disability certification 都已有 `DomainError + ErrorCode` seam，但 miniapp application create 仍没有；`resume-lead.application-domain-service.ts` 现在还是 `throw new Error(toApplicationCreateErrorMessage(blockingReason))`，`application-error.mapper.ts` 仍按 `Job not found / Job is not published / Resume is incomplete / Duplicate application` 英文 message 做映射。新增 `apps/api/test/miniapp-application-error-code-preflight.test.ts` 把这个缺口钉住：锁 `apps/api/src/modules/domain/applications/resume-lead.errors.ts` 当前不存在、domain 仍抛 message-based Error、mapper 仍靠 message mapping，避免后续 handoff/文档误报“已有稳定 domain error code seam”。这包同时保留 `miniapp-application-http-error-shape-contract` 为绿灯，确认 `create` 的结构化 4xx 没回退、`precheck` 仍是 `201 + success/canApply/blockReasons`。因为这包不改 runtime，合主仓后无需为当前 API 3001 单独重启。
 
 ## 6. 恢复阅读顺序
 
