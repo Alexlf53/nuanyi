@@ -11,14 +11,14 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | admin job audit drawer info closeout 03 20260708 |
-| 当前任务 | `ADMIN-JOB-AUDIT-DRAWER-INFO-CLOSEOUT-03` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮只在职位审核详情 Drawer 新增 1 个已存在于 view model 的稳定信息位 `职位编号` |
-| readiness/guard | `jobId` 已长期存在于 `JobAuditDetail` view model，本轮只在 Drawer 的“职位基础信息”区消费该字段，不在页面散读原始 DTO，也不改列表主列、搜索筛选或审核流程 |
+| 当前主线 | admin job audit drawer stop line 20260708 |
+| 当前任务 | `ADMIN-JOB-AUDIT-DRAWER-STOP-LINE-01` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮不再继续给职位审核详情 Drawer 补展示位，只做 stop line 结论 |
+| readiness/guard | 现有 Drawer 已展示 `submittedAt`、`latestUpdatedAt`、`jobId`、标准岗位字段、审核状态、上架状态、风控结果、驳回原因、职位基础信息、地址和职位内容；再往下的稳定字段大多只是更细描述，不再明显提升审核判断 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
-| 后续债务 | 当前职位审核详情已把“审核状态 / 上架状态 / 提交时间 / 最近更新 / 风控结果 / 驳回原因 / 职位编号”收进详情区；若后续还想继续补字段，仍应优先挑已有 adapter/view model 稳定字段，不要在页面散读原始 DTO。 |
+| 后续债务 | 当前职位审核详情已经过 stop line：后续除非 API/adapter 新增明确能帮助审核判断的稳定字段，否则不建议继续往 Drawer 堆信息位，避免把详情页变成字段清单。 |
 
-当前验证：本轮目标验证为 `pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build`、`git diff --check`，并确认当前 worktree 的 `http://127.0.0.1:3003/audit/job-postings` 返回 HTTP 200。因改了 runtime 页面消费位，完成后需确认 3003 已加载当前代码。
+当前验证：本轮只跑 `git diff --check`。因本轮是 docs-only stop line，不改 runtime、route、proxy、样式或 source guard，完成后无需重启 3003。
 
 ## 2. 硬规则
 
