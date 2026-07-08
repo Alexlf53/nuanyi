@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { JobStatus } from '@nuanyi/shared-kernel';
+import { JobStatus, standardJobCatalogItems } from '@nuanyi/shared-kernel';
 
 import { AppModule } from '../src/app.module';
 import { JOB_POSTING_REPOSITORY, JobPostingRecord, JobPostingRepositoryPort } from '../src/modules/domain/jobs/job-posting.contracts';
@@ -134,6 +134,32 @@ function createJobPayload(uniqueTitle: string) {
     latitude: 30.223344,
     longitude: 120.223344,
   };
+}
+
+async function runStandardJobCatalogPublishPayloadContract(baseUrl: string) {
+  const catalogItem = standardJobCatalogItems.find((item) => item.code === 'OCC-CS-001') ?? standardJobCatalogItems[0];
+  assert.ok(catalogItem, 'expected shared standard job catalog seed');
+
+  const draft = assertSuccess<JobPostingDto>(
+    await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      '/api/v1/enterprise/jobs/drafts',
+      {
+        method: 'POST',
+        headers: companyHeaders,
+        body: JSON.stringify({
+          ...createJobPayload(catalogItem.name),
+          standardJobCode: catalogItem.code,
+          standardJobName: catalogItem.name,
+          standardJob: catalogItem,
+        }),
+      },
+    ),
+  );
+
+  assert.equal(draft.title, catalogItem.name);
+  assert.equal(draft.status, JobStatus.Draft);
+  assert.equal(JSON.stringify(draft).includes(catalogItem.code), false);
 }
 
 function createPublishedJobRecord(index: number, overrides: Partial<JobPostingRecord> = {}): Omit<JobPostingRecord, 'jobId' | 'jobGroupId'> {
@@ -450,6 +476,7 @@ async function runEnterpriseToMiniappPublicJobHttpContract() {
 
   try {
     await runMiniappPublicListPaginationContract(app, baseUrl);
+    await runStandardJobCatalogPublishPayloadContract(baseUrl);
 
     const uniqueTitle = `HTTP 职位闭环 ${Date.now()}`;
     const draft = assertSuccess<JobPostingDto>(
