@@ -11,12 +11,12 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | admin source guard out of src preflight 03 |
-| 当前任务 | `ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-03` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮只做 docs-only preflight 结论，不改 runtime |
-| readiness/guard | 已确认平台端存在可迁出 `src` 的纯文本 source guard 样本；后续安全策略必须保持“一刀一文件迁移 + 单独验证”，不要一口气搬多文件或顺手扩到 runtime/guard 体系 |
+| 当前主线 | admin source guard out of src preflight 04 |
+| 当前任务 | `ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-04` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮只做 docs-only 候选盘点，不改 runtime |
+| readiness/guard | 已确认下一候选优先看 `apps/admin-web/src/features/platform-pages/audit/company-onboarding-demo-checklist.typecheck.ts`：它只做 `readFileSync(new URL(...))` 纯文本断言、无 runtime import、暂无其它 guard 直接引用；后续若动，仍必须保持“一刀一文件迁移 + 单独验证” |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
-| 后续债务 | watcher/high CPU 问题仍未真正修复；当前只确认“存在可迁样本”和“迁移必须单文件逐刀验证”的 preflight 结论。RBAC/data scope/真实发布闭环仍待 API/session/公共底座；`apps/admin-web/src` 下其余 `.typecheck.ts` 仍需继续按引用关系挑单文件候选，不要批量搬迁。 |
+| 后续债务 | watcher/high CPU 问题仍未真正修复；当前只确认“存在可迁样本”和“迁移必须单文件逐刀验证”的 preflight 结论。下一候选暂定 `company-onboarding-demo-checklist.typecheck.ts`，因为它比 `admin-shell-breadcrumb.typecheck.ts`、`admin-shell.route-matrix.typecheck.ts`、`admin-tabs.typecheck.ts` 这类带 runtime import 或跨页共享依赖的 guard 更安全。RBAC/data scope/真实发布闭环仍待 API/session/公共底座，其余 `.typecheck.ts` 仍需继续按引用关系挑单文件候选。 |
 
 当前验证：本轮只跑 `git diff --check`，并确认 `git status --short --branch` clean after commit。因只改 docs，不涉及 runtime、路由、代理或样式，完成后可明确记为无需重启 3003。
 
