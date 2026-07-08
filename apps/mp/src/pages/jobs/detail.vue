@@ -20,6 +20,13 @@ const visibleTags = computed(() => job.value?.tags.length ? job.value.tags : ['�
 const visibleAccessibilityTags = computed(() => job.value?.accessibilityTags.length ? job.value.accessibilityTags : ['无障碍信息待同步']);
 const benefitText = computed(() => job.value?.benefits.length ? job.value.benefits.join('、') : '福利待遇待同步');
 const distanceCopy = computed(() => job.value?.distanceText && job.value.distanceText !== '距离待同步' ? `距离约 ${job.value.distanceText}` : '距离待同步');
+const jobInfoSummary = computed(() => {
+  if (!job.value) {
+    return '岗位要求和工作安排以企业发布信息为准。';
+  }
+
+  return `${job.value.workDistrict} · ${job.value.experienceRequirement} · ${job.value.educationRequirement} · ${job.value.headcountText}`;
+});
 const primaryActionText = computed(() => openingCheck.value ? '正在打开' : '查看投递条件');
 const { largeTextEnabled } = useLargeText();
 const loadingStateCopy: RuntimeStateCopy = {
@@ -101,8 +108,8 @@ function handleRuntimeAction() {
 
       <view class="job-detail__section ny-card">
         <text class="ny-section-title">岗位信息</text>
+        <text class="job-detail__summary">{{ jobInfoSummary }}</text>
         <view class="job-detail__facts">
-          <text>招聘人数：{{ jobDetail.headcountText }}</text>
           <text>经验要求：{{ jobDetail.experienceRequirement }}</text>
           <text>学历要求：{{ jobDetail.educationRequirement }}</text>
           <text>工作城市：{{ jobDetail.workDistrict }}</text>
@@ -127,6 +134,7 @@ function handleRuntimeAction() {
       <view class="job-detail__section ny-card">
         <text class="ny-section-title">工作信息</text>
         <view class="job-detail__facts">
+          <text>招聘人数：{{ jobDetail.headcountText }}</text>
           <text>薪资月数：以企业发布信息为准</text>
         </view>
       </view>
@@ -150,7 +158,7 @@ function handleRuntimeAction() {
       </view>
 
       <view class="job-detail__action-note ny-card">
-        <text>进入投递前会先校验简历和认证资料，当前页面不会直接提交投递。</text>
+        <text>进入投递前会先校验简历、认证资料和当前岗位要求，当前页面不会直接提交投递。</text>
       </view>
 
       <BottomActionBar
@@ -208,11 +216,17 @@ function handleRuntimeAction() {
 .job-detail__meta,
 .job-detail__body,
 .job-detail__facts,
+.job-detail__summary,
 .job-detail__status-copy,
 .job-detail__action-note {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-secondary-size);
   line-height: var(--ny-font-secondary-line);
+}
+
+.job-detail__summary {
+  color: var(--ny-color-title);
+  font-weight: 800;
 }
 
 .job-detail__status-copy {
