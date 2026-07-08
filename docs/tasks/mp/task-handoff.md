@@ -9,13 +9,56 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：职位详情继续补 1 个最小真实改动，但优先确认标准岗位名是否终于可用。
+- 最新任务：小程序改“我的投递”或职位详情相邻链路，只做一个最小真缺口。
 - 当前主仓：本地 `main` 已到 `d672321e merge: mp standard job code docs audit`。
 - 当前分支：`docs/mp-standard-job-code-display-audit-20260708`。
 - 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
 - 最近任务 2：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 当前状态：本轮按 ponytail full 先确认 `standardJobName` 是否终于可用。结论是当前仍拿不到；回退到已有稳定字段后，优先候选 `headcountText` 已经在“岗位信息”区块，因此没有新的同级最小优化点，本轮 stop line。
+- 当前状态：本轮按 ponytail full 先盘“我的投递”链路，找到比继续碰职位详情更白的轻量收口点：投递详情摘要卡已稳定拿到 `submittedAt` 和 `updatedAt`，当前只展示“更新于”，容易弱化求职者最关心的首次投递时间；因此只补这一处可见文案。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序我的投递摘要时间文案收口
+
+更新日期：2026-07-08
+
+本轮为“小程序改我的投递或职位详情相邻链路，只做一个最小真缺口”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 盘点与改动
+
+1. 盘点结果
+   - `ApplicationRecord.submittedAt` 与 `ApplicationRecord.updatedAt` 已在现有 runtime/adapter 稳定存在。
+   - `apps/mp/src/components/applications/ApplicationSummaryCard.vue` 当前只展示“更新于 {{ application.updatedAt }}”，对求职者来说首次投递时间不够直观。
+   - 相比继续碰职位详情或扩更多状态，这是一处更白、更轻、能直接减少误解的小收口。
+2. 本轮实际改动
+   - `apps/mp/src/components/applications/ApplicationSummaryCard.vue`
+     - 将摘要时间文案从“更新于 {{ application.updatedAt }}”调整为“投递于 {{ application.submittedAt }} · 更新于 {{ application.updatedAt }}”。
+   - `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+     - 同步记录本轮 runtime 小修、验证和边界。
+3. 本轮未改
+   - 不改 API/shared-kernel/企业端/平台端。
+   - 不新增 tab、不扩状态机、不堆 guard、不假成功。
+   - 不碰职位列表筛选、标准岗位字段或投递判断逻辑。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. `pnpm --filter @nuanyi/mp typecheck`：通过。
+2. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
+3. `git diff --check`：通过。
+
+### 3. 风险与边界
+
+1. 本轮只收口现有稳定时间文案，不改变投递详情数据来源和状态含义。
+2. 本轮为 runtime 改动，但只影响小程序构建产物；已执行 `build:mp-weixin` 重建预览目录 `apps/mp/dist/build/mp-weixin`，无需额外 dev server 重启。
 
 ## 小程序职位详情标准岗位名与最小补位 stop line
 
