@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button, Card, Empty, Flex, Form, Result, Space, Typography, message } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
-import type { EnterpriseSession } from '@nuanyi/shared-kernel';
+import type { EnterpriseSession, StandardJobCatalogItemDto } from '@nuanyi/shared-kernel';
 
 import {
   createEnterpriseJobSessionContext,
@@ -14,6 +14,10 @@ import {
   submitEnterpriseJobForReview,
   type EnterpriseJobRecord,
 } from './job-management-adapter';
+import {
+  getEnterpriseStandardJobCatalogItemFromApi,
+  listEnterpriseStandardJobCatalogFromApi,
+} from './job-api-client';
 import { JobAddressPickerDialogs } from './job-address-picker';
 import {
   createDefaultEnterpriseJobAddress,
@@ -71,6 +75,11 @@ export function EnterpriseJobPublishPage(input: {
   const [selectedAddress, setSelectedAddress] = useState<EnterpriseJobAddressOption | undefined>(
     createDefaultEnterpriseJobAddress(),
   );
+  const [standardJobCatalogLoaded, setStandardJobCatalogLoaded] = useState(false);
+  const [standardJobCatalogError, setStandardJobCatalogError] = useState<string>();
+  const [standardJobCatalogOptions, setStandardJobCatalogOptions] = useState<StandardJobCatalogItemDto[]>([]);
+  const [selectedStandardJobCode, setSelectedStandardJobCode] = useState<string>();
+  const standardJobCatalogLoading = canManageJobs && !standardJobCatalogLoaded && !standardJobCatalogError;
 
   useEffect(() => {
     let ignore = false;
@@ -185,6 +194,39 @@ export function EnterpriseJobPublishPage(input: {
     };
   }, [canManageJobs, certificationGateLoading, editorForm, input.jobId, input.mode, sessionContext]);
 
+  useEffect(() => {
+    if (certificationGateLoading || !canManageJobs) {
+      return;
+    }
+
+    let ignore = false;
+
+    void listEnterpriseStandardJobCatalogFromApi(undefined, sessionContext)
+      .then((items) => {
+        if (ignore) {
+          return;
+        }
+        setStandardJobCatalogOptions(items);
+        setStandardJobCatalogError(undefined);
+      })
+      .catch((error) => {
+        if (ignore) {
+          return;
+        }
+        setStandardJobCatalogOptions([]);
+        setStandardJobCatalogError(error instanceof Error ? error.message : '标准岗位选项暂不可用，请先手动填写职位标题');
+      })
+      .finally(() => {
+        if (!ignore) {
+          setStandardJobCatalogLoaded(true);
+        }
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [canManageJobs, certificationGateLoading, sessionContext]);
+
   function applyAddress(address: EnterpriseJobAddressOption) {
     setSelectedAddress(address);
     setAddressValidationMessage(undefined);
@@ -197,6 +239,24 @@ export function EnterpriseJobPublishPage(input: {
   function insertDescriptionTemplate(template: string) {
     const currentValue = editorForm.getFieldValue('description')?.trim();
     editorForm.setFieldValue('description', currentValue ? `${currentValue}\n${template}` : template);
+  }
+
+  async function handleSelectStandardJob(code: string | undefined) {
+    setSelectedStandardJobCode(code);
+
+    if (!code) {
+      return;
+    }
+
+    try {
+      const item = await getEnterpriseStandardJobCatalogItemFromApi(code, sessionContext);
+      editorForm.setFieldValue('title', item.name);
+      setStandardJobCatalogError(undefined);
+    } catch (error) {
+      setStandardJobCatalogError(
+        error instanceof Error ? error.message : '标准岗位详情暂不可用，请先手动填写职位标题',
+      );
+    }
   }
 
   function validateSalaryValue(label: string, value: number | undefined): Promise<void> {
@@ -350,9 +410,14 @@ export function EnterpriseJobPublishPage(input: {
                 editorForm={editorForm}
                 onInsertTemplate={insertDescriptionTemplate}
                 onOpenAddressSelector={() => setAddressSelectorOpen(true)}
+                onSelectStandardJob={(code) => void handleSelectStandardJob(code)}
                 salaryNegotiable={salaryNegotiable}
                 selectedAddressRegionText={getEnterpriseJobAddressDetailText(selectedAddress)}
                 selectedAddressSummary={getEnterpriseJobAddressSummary(selectedAddress)}
+                standardJobCatalogError={standardJobCatalogError}
+                standardJobCatalogLoading={standardJobCatalogLoading}
+                standardJobCatalogOptions={standardJobCatalogOptions}
+                standardJobSelectionCode={selectedStandardJobCode}
                 validateSalaryValue={validateSalaryValue}
                 validateSalaryRangeMax={validateSalaryRangeMax}
               />

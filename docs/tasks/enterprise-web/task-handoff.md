@@ -13,9 +13,44 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 job/cert guard 瘦身 |
-| 当前任务 | `ENTERPRISE-PONYTAIL-JOB-CERT-GUARD-SLIM-02` |
-| 任务状态 | 已完成；本轮只删企业端 `/jobs` 认证/发布相关 guard 的重复断言，不改 runtime UI |
+| 当前主线 | 企业端标准岗位入口接入 |
+| 当前任务 | `ENTERPRISE-STANDARD-JOB-CATALOG-PUBLISH-ENTRY-02` |
+| 任务状态 | 已完成；职位发布/编辑表单已接标准岗位辅助选择，只自动填充职位标题，不改提交 payload |
+
+## 2026-07-08 企业端 standard job catalog publish entry
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-standard-job-catalog-publish-entry-20260708-v2` 已完成 `ENTERPRISE-STANDARD-JOB-CATALOG-PUBLISH-ENTRY-02`。本轮范围限制在 enterprise-web jobs 发布/编辑入口、相关 verify 与企业端 docs，不改 API/shared-kernel/平台端/小程序，不 push。
+
+当前已落下的最小接入：
+
+1. 复用现有 `job-api-client.ts` 的 `requestEnterpriseJobApi(...)`，新增标准岗位目录读取：
+   `GET /api/v1/enterprise/standard-job-catalog`
+   `GET /api/v1/enterprise/standard-job-catalog/:code`
+2. 在职位发布/编辑表单“职位基础信息”里新增一个轻量“标准岗位”选择入口，使用共享契约 `code/name/category` 作为辅助来源。
+3. 用户选择标准岗位后，只自动带入 `title`；后续仍可手动修改标题。
+4. 当前不向职位草稿/提审 payload 写入 `occupationCode`；这包只做受控岗位源辅助填写，正式 occupation 入库仍等待后续 API/DTO 下一刀。
+5. 如果标准岗位目录加载失败，页面只展示安全中文提示“标准岗位选项暂不可用，请先手动填写职位标题”，不暴露 token、statusCode、DTO、mock、fallback 等工程词。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `pnpm --filter @nuanyi/enterprise-web typecheck`：未通过；仍命中既有 `.next/types/validator.ts(5,56): error TS2307: Cannot find module './routes.js' or its corresponding type declarations.`。本轮标准岗位接入新增的类型错误已修正，当前残留失败与既有 Next 产物问题一致。
+4. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+5. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+6. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/jobs/new`、`/jobs/[jobId]/edit` 运行时代码，因此已重启当前 worktree enterprise-web 服务。
+2. 当前地址：`http://127.0.0.1:3002`。
+3. `/jobs/new` 探活：`curl -I --connect-timeout 5 http://127.0.0.1:3002/jobs/new` 返回 `HTTP/1.1 200 OK`。
+4. 监听进程：`lsof -iTCP:3002 -sTCP:LISTEN -n -P` 显示当前有 node 进程监听 `3002`。
+
+剩余风险：
+
+1. 当前标准岗位入口仍只辅助填充 `title`，未把 `occupationCode` 写入职位草稿/提审 payload；正式 occupation 入库仍等待后续 API/DTO 下一刀。
+2. 标准岗位目录当前是轻量同步加载入口；若后续岗位量继续增大，可能需要再补服务端分页或关键词查询联动，但本包不提前过度实现。
 
 ## 2026-07-08 企业端 ponytail job cert guard slim
 

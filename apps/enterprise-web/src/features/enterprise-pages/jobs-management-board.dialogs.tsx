@@ -10,6 +10,7 @@ import {
   Typography,
   type FormInstance,
 } from 'antd';
+import type { StandardJobCatalogItemDto } from '@nuanyi/shared-kernel';
 import type { ReactNode } from 'react';
 
 import type { EnterpriseJobRecord } from './jobs/job-management-adapter';
@@ -46,10 +47,15 @@ function JobEditorSection({ children, title }: { children: ReactNode; title: str
 export function JobEditorFormContent(input: {
   addressValidationMessage?: string;
   editorForm: FormInstance<JobEditorValues>;
+  onSelectStandardJob?: (code: string | undefined) => void;
   onOpenAddressSelector?: () => void;
   salaryNegotiable: boolean | undefined;
   selectedAddressRegionText?: string;
   selectedAddressSummary: string;
+  standardJobCatalogError?: string;
+  standardJobCatalogLoading?: boolean;
+  standardJobCatalogOptions?: StandardJobCatalogItemDto[];
+  standardJobSelectionCode?: string;
   onInsertTemplate: (template: string) => void;
   validateSalaryValue: (label: string, value: number | undefined) => Promise<void>;
   validateSalaryRangeMax: (value: number | undefined) => Promise<void>;
@@ -60,6 +66,31 @@ export function JobEditorFormContent(input: {
         <Input />
       </Form.Item>
       <JobEditorSection title="职位基础信息">
+        <Form.Item label="标准岗位">
+          <Space direction="vertical" size={4} style={{ width: '100%' }}>
+            <Select
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              placeholder="可先选择标准岗位，再补充职位标题"
+              loading={input.standardJobCatalogLoading}
+              value={input.standardJobSelectionCode}
+              options={input.standardJobCatalogOptions?.map((item) => ({
+                label: `${item.name} · ${item.category}`,
+                value: item.code,
+              }))}
+              onChange={(value) => input.onSelectStandardJob?.(value)}
+            />
+            <Typography.Text type="secondary">
+              选择后会自动带入职位标题，后续仍可手动修改。
+            </Typography.Text>
+            {input.standardJobCatalogError ? (
+              <Typography.Text type="danger">
+                {input.standardJobCatalogError}
+              </Typography.Text>
+            ) : null}
+          </Space>
+        </Form.Item>
         <Form.Item
           label="职位标题"
           name="title"
