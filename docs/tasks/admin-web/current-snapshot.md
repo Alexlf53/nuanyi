@@ -11,14 +11,14 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | admin job audit real closeout |
-| 当前任务 | `ADMIN-JOB-AUDIT-REAL-CLOSEOUT-01` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮收口职位审核真实链路，已补齐通过/驳回后列表与 tab 计数同步刷新，以及驳回提交 loading/防重复提交，不改 API/企业/小程序/shared-kernel |
-| readiness/guard | 继续复用既有 `job-audit-safe-consumption.typecheck.ts`、`job-audit.typecheck.ts` 与 shared `requestAdminJson` 口径；本轮不新增 guard pack，只把职位审核真实小缺口收口到现有 runtime 和现有 guard：通过/驳回后刷新列表与计数一致、驳回提交具备 loading/防重复提交、空白驳回原因仍由表单校验拦住 |
+| 当前主线 | admin ponytail dev compile slim |
+| 当前任务 | `ADMIN-PONYTAIL-DEV-COMPILE-SLIM-01` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮不改 runtime，只做 admin-web dev compile/source guard 瘦身 |
+| readiness/guard | 继续复用既有 `verify:source-guards` 与 shared guard 口径；本轮按 ponytail full 仅删除 `admin-mvp-flow-truth-gate.typecheck.ts` 对其他 guard 文本的二次断言，不新增 guard pack、不迁移大批文件 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
-| 后续债务 | 职位审核动作结果还未统一收口成 `actionExecuted/safeMessage/disabledReason/refreshNeeded` view model；正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座；残疾证审核的演示 checklist/guard 仍在后续队列中 |
+| 后续债务 | `apps/admin-web/src` 下仍有 35 个 `.typecheck.ts`，本轮只删一层最明显的 guard-of-guard 耦合；正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座 |
 
-当前验证：`pnpm --filter @nuanyi/admin-web verify:source-guards`、`typecheck`、`lint`、`build`、`git diff --check` 已通过。`http://127.0.0.1:3003/audit/job-postings` 当前 HTTP 200，但现有监听进程 PID `73367` 的 `cwd` 是主仓 `/Users/hada6/Desktop/工作/暖益/MVP/apps/admin-web`，不是本 worktree；因此主仓合入后仍需重启 3003，才能带上本轮职位审核 runtime 改动。
+当前验证：本轮目标验证为 `pnpm --filter @nuanyi/admin-web verify:source-guards`、`typecheck`、`lint`、`build`、`git diff --check`。因只改 source guard/docs，不涉及 runtime、路由、代理或样式，完成后如验证通过可明确记为无需重启 3003；`.next/dev` 与历史 Turbopack cache 体积过大只记录为手动清理建议，不在本包执行。
 
 ## 2. 硬规则
 

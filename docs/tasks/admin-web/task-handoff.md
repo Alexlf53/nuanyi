@@ -13,10 +13,57 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin job audit real closeout |
-| 当前任务 | ADMIN-JOB-AUDIT-REAL-CLOSEOUT-01 |
-| 任务状态 | ADMIN-JOB-AUDIT-REAL-CLOSEOUT-01 已完成真实收尾与验证：按 ponytail full 只补两个真实小缺口，职位审核通过/驳回后改为同步刷新列表与 tab 计数，驳回提交补 loading/防重复提交；其余列表/详情/失败提示/同源 `/api/...`/驳回原因表单校验维持现状，不改 API/企业/小程序/shared-kernel，不扩 RBAC |
-| 当前风险 | 本轮只改职位审核页面本身，不改 API/企业/小程序/shared-kernel，不扩 RBAC；若后续发现还涉及共享 DTO/状态，需要停下另报，不在本包继续扩 |
+| 当前主线 | admin ponytail dev compile slim |
+| 当前任务 | ADMIN-PONYTAIL-DEV-COMPILE-SLIM-01 |
+| 任务状态 | ADMIN-PONYTAIL-DEV-COMPILE-SLIM-01 已完成瘦身与验证，待老梁 CR/合入：按 ponytail full 仅删除 `admin-mvp-flow-truth-gate.typecheck.ts` 对其他 guard 文本的重复依赖与断言，保留 runtime 不动，不新增 guard pack |
+| 当前风险 | 本轮目标只在 admin-web source guard/docs 内收窄 dev compile 噪音；`src/**/*.typecheck.ts` 仍有历史存量，若继续迁移会扩大 diff，因此先停在一层 shared guard-of-guard 删除，不碰 API/企业/小程序/shared-kernel |
+
+## ADMIN-PONYTAIL-DEV-COMPILE-SLIM-01
+
+任务：平台端 dev compile/source guard 瘦身。目标是在不动 runtime 的前提下，优先删除会被 Next/TS 开发链路反复编译但没有新增保护价值的重复 guard 耦合，降低维护噪音与潜在 watcher 压力。
+
+本轮判断：
+
+1. `apps/admin-web/package.json` 的默认 `dev` 已是 `next dev --webpack --hostname 127.0.0.1 --port 3003`，本轮无需再改启动命令。
+2. `apps/admin-web/src/features/platform-pages/shared/admin-mvp-flow-truth-gate.typecheck.ts` 仍在读取：
+   - `admin-acceptance-guard.typecheck.ts`
+   - `admin-rbac-consumption-readiness.typecheck.ts`
+   - 一个已不存在的 `admin-real-session-rbac-readiness.typecheck.ts`
+3. 这类“guard 读 guard 文本再断言 token”没有直接保护 runtime，只增加 source guard 之间的耦合和维护成本，属于本轮最安全的减法点。
+4. `apps/admin-web/src` 下 `.typecheck.ts` 仍有 `35` 个；本轮先删最明显的 shared guard-of-guard 链路，不扩大成批量迁移。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-mvp-flow-truth-gate.typecheck.ts`
+   - 删除对 `admin-acceptance-guard.typecheck.ts`、`admin-rbac-consumption-readiness.typecheck.ts` 和历史残留 `admin-real-session-rbac-readiness.typecheck.ts` 的读取。
+   - 删除两段只用于检查其他 guard 文本 token 的重复断言。
+   - 保留对 leads runtime/source 与完成度文案边界的直接断言，不动 runtime 页面。
+2. `docs/tasks/admin-web/current-snapshot.md`、`docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要切到本轮 dev compile/source guard 瘦身事实。
+
+数量变化：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-mvp-flow-truth-gate.typecheck.ts`：`162 -> 137` 行。
+2. 本轮当前净减少：`25` 行。
+3. `apps/admin-web/src/**/*.typecheck.ts` 数量：本轮前后均为 `35`；本次先减耦合，不冒进做大搬家。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web verify:source-guards
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+以上命令本轮均已通过。
+
+服务状态：
+
+1. 本轮只改 source guard 与 docs，不改 runtime、路由、代理配置、样式或 package script。
+2. 按 handoff 协议，本轮若验证通过可记为无需重启 3003。
+3. `.next/dev` 与历史 Turbopack cache 体积过大仅作为手动清理建议记录，不在本包执行，避免触发禁止批量删除规则。
 
 ## ADMIN-JOB-AUDIT-REAL-CLOSEOUT-01
 
