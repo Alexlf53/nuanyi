@@ -13,9 +13,63 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp application error code stabilize preflight |
-| 当前任务 | API-MINIAPP-APPLICATION-ERROR-CODE-STABILIZE-PREFLIGHT-01 |
-| 任务状态 | 已完成：补充 preflight，锁住当前仍是 message mapping，明确下一步应落 domain error code seam |
+| 当前主线 | miniapp application domain error code seam |
+| 当前任务 | API-MINIAPP-APPLICATION-DOMAIN-ERROR-CODE-SEAM-01 |
+| 任务状态 | 已完成：miniapp application create 已从 message mapping 升级到最小 domain error code seam |
+
+## 本轮交接：miniapp application domain error code seam 01（2026-07-08）
+
+### 公共底座判断
+
+本包只收 miniapp application create 的最小 `DomainError + ErrorCode` seam，不新增 shared-kernel 契约，不扩到 company onboarding、job posting、disability certification 之外的模块。
+
+- `apps/api/src/modules/domain/applications/*`：新增 miniapp application domain error code seam
+- `apps/api/src/modules/apps/miniapp/applications/*`：mapper 从 message mapping 切到 code mapping
+- `apps/api/test/*miniapp-application*`：补 seam contract/source guard
+
+本包不改 precheck 的 `201 + success/canApply/blockReasons` 口径，不改前端、不改 shared-kernel、不改 Prisma。
+
+### 实际收口
+
+- 新增 `apps/api/src/modules/domain/applications/resume-lead.errors.ts`
+  - `MiniappApplicationErrorCode`
+  - `MiniappApplicationDomainError`
+- 修改 `apps/api/src/modules/domain/applications/resume-lead.application-domain-service.ts`
+  - `prepareMiniappApplication()` 不再 `throw new Error(...)`
+  - 改为 `throw new MiniappApplicationDomainError(...)`
+  - 仅覆盖这条链路需要的 5 个 code：
+    - `ScopeRequired`
+    - `JobNotFound`
+    - `JobNotPublished`
+    - `ResumeIncomplete`
+    - `DuplicateApplication`
+- 修改 `apps/api/src/modules/apps/miniapp/applications/application-error.mapper.ts`
+  - 从 message mapping 改为 `MiniappApplicationDomainError.code` mapping
+  - 保持对外 HTTP error shape 与文案不变
+- 更新测试
+  - `apps/api/test/miniapp-application-error-code-preflight.test.ts` 从“缺口存在”翻成“seam 已落地”
+  - `apps/api/test/field-dictionary-source-guard.test.ts` 现在锁 domain error file、domain throw 点和 mapper code mapping
+  - `apps/api/test/miniapp-application-http-error-shape-contract.test.ts` 继续证明 HTTP 4xx 包络未回退
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/miniapp-application-error-code-preflight.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/miniapp-application-http-error-shape-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-miniapp-application-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/field-dictionary-source-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包改了 API runtime，合主仓后需要重启当前 API 3001，并验证 `/api/v1/miniapp/applications` 与 `/api/v1/health`。
+
+### 风险与下一步
+
+- 风险：这包只收 miniapp application create 这条错误链；enterprise application 的 `Application not found` 等其他 resume-lead 子流程仍沿用旧 Error 口径，刻意未扩。
+- 风险：目前 error code 仍留在 API domain 内，未提升为 shared-kernel 公共错误码；如果后续三端都要复用，再做公共契约判断。
+- 服务状态：本包改 runtime，合主仓后需要重启 API 3001。
 
 ## 本轮交接：miniapp application error code stabilize preflight 01（2026-07-08）
 

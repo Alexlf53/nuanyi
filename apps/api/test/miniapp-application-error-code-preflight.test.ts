@@ -8,41 +8,61 @@ function main() {
   const domainSource = readWorkspaceFile('apps/api/src/modules/domain/applications/resume-lead.application-domain-service.ts');
   const mapperSource = readWorkspaceFile('apps/api/src/modules/apps/miniapp/applications/application-error.mapper.ts');
   const errorsPath = resolve(process.cwd(), 'src/modules/domain/applications/resume-lead.errors.ts');
+  const errorsSource = readWorkspaceFile('apps/api/src/modules/domain/applications/resume-lead.errors.ts');
 
   assert.equal(
     existsSync(errorsPath),
-    false,
-    'miniapp application domain error code seam is still missing; add it before removing mapper message mapping',
+    true,
+    'miniapp application domain error code seam must exist before removing mapper message mapping',
+  );
+  assert.equal(
+    errorsSource.includes('export enum MiniappApplicationErrorCode'),
+    true,
+    'miniapp application domain error code enum must be defined',
+  );
+  assert.equal(
+    errorsSource.includes('export class MiniappApplicationDomainError extends Error'),
+    true,
+    'miniapp application domain error class must be defined',
+  );
+  assert.equal(
+    domainSource.includes('throw new MiniappApplicationDomainError('),
+    true,
+    'miniapp application create should raise domain error code instead of message-based Error',
   );
   assert.equal(
     domainSource.includes('throw new Error(toApplicationCreateErrorMessage(blockingReason));'),
-    true,
-    'miniapp application create still escalates blocking reasons through message-based Error',
-  );
-  assert.equal(
-    domainSource.includes('function toApplicationCreateErrorMessage(reason: MiniappApplicationPrecheckBlockReason): string {'),
-    true,
-    'miniapp application create should keep its current message mapping preflight visible until domain error code seam lands',
+    false,
+    'miniapp application create should stop escalating blocking reasons through message-based Error',
   );
 
   for (const expected of [
-    "'Job not found'",
-    "'Job is not published'",
-    "'Resume is incomplete'",
-    "'Duplicate application'",
+    'MiniappApplicationErrorCode.JobNotFound',
+    'MiniappApplicationErrorCode.JobNotPublished',
+    'MiniappApplicationErrorCode.ResumeIncomplete',
+    'MiniappApplicationErrorCode.DuplicateApplication',
+    'MiniappApplicationErrorCode.ScopeRequired',
   ]) {
     assert.equal(
       mapperSource.includes(expected),
       true,
-      `miniapp application error mapper should still document current message mapping risk for ${expected}`,
+      `miniapp application error mapper should map domain code ${expected}`,
     );
   }
 
-  assert.equal(
-    mapperSource.includes('MiniappApplicationDomainError'),
-    false,
-    'miniapp application mapper should not claim a domain error code seam before it exists',
-  );
+  for (const forbidden of [
+    "'Job not found'",
+    "'Job is not published'",
+    "'Resume is incomplete'",
+    "'Duplicate application'",
+    "'Candidate scope is required'",
+  ]) {
+    assert.equal(
+      mapperSource.includes(forbidden),
+      false,
+      `miniapp application error mapper should stop depending on message literal ${forbidden}`,
+    );
+  }
 }
 
 main();

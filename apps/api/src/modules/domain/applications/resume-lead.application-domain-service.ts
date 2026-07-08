@@ -22,6 +22,7 @@ import {
   ResumeLeadRepositoryPort,
   ResumeRecord,
 } from './resume-lead.contracts';
+import { MiniappApplicationDomainError, MiniappApplicationErrorCode } from './resume-lead.errors';
 import { ResumeLeadPrismaReadRepositoryPort } from './resume-lead.prisma-read-repository';
 import { ResumeLeadPrismaWriteRepositoryPort } from './resume-lead.prisma-write-repository';
 
@@ -218,7 +219,10 @@ export class ResumeLeadApplicationDomainService {
     const blockingReason = precheck.blockReasons[0];
 
     if (blockingReason) {
-      throw new Error(toApplicationCreateErrorMessage(blockingReason));
+      throw new MiniappApplicationDomainError(
+        toMiniappApplicationErrorCode(blockingReason),
+        toApplicationCreateErrorMessage(blockingReason),
+      );
     }
 
     const job = precheck.job as ApplicationJobRecord;
@@ -415,6 +419,17 @@ function toApplicationCreateErrorMessage(reason: MiniappApplicationPrecheckBlock
   } satisfies Record<MiniappApplicationPrecheckBlockReason, string>;
 
   return messageByReason[reason];
+}
+
+function toMiniappApplicationErrorCode(reason: MiniappApplicationPrecheckBlockReason): MiniappApplicationErrorCode {
+  const codeByReason = {
+    job_not_found: MiniappApplicationErrorCode.JobNotFound,
+    job_not_published: MiniappApplicationErrorCode.JobNotPublished,
+    resume_incomplete: MiniappApplicationErrorCode.ResumeIncomplete,
+    duplicate_application: MiniappApplicationErrorCode.DuplicateApplication,
+  } satisfies Record<MiniappApplicationPrecheckBlockReason, MiniappApplicationErrorCode>;
+
+  return codeByReason[reason];
 }
 
 function cloneResume(resume: ResumeRecord): ResumeRecord {
