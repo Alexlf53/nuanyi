@@ -13,9 +13,38 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业认证 guard 瘦身 |
-| 当前任务 | `ENTERPRISE-PONYTAIL-CERTIFICATION-GUARD-SLIM-03` |
-| 任务状态 | 已完成；只删企业认证 guard 重复断言，不改 runtime |
+| 当前主线 | jobs 详情文案收尾 |
+| 当前任务 | `ENTERPRISE-JOBS-DETAIL-DRAWER-COPY-CLOSEOUT-01` |
+| 任务状态 | 进行中；复核 `/jobs` 详情 Drawer / 编辑入口 / 发布动作安全中文文案 |
+
+## 2026-07-08 企业端 jobs detail drawer copy closeout
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `fix/enterprise-jobs-detail-drawer-copy-closeout-20260708` 已完成 `ENTERPRISE-JOBS-DETAIL-DRAWER-COPY-CLOSEOUT-01`。
+
+本轮实际确认：
+
+1. `/jobs` 列表、详情 Drawer、编辑入口和发布动作相关中文文案已复核，当前没有把“已上架”夸大成“小程序可见 / 公开列表可见 / 用户验收完成”等跨端承诺。
+2. 详情 Drawer 继续只展示企业端安全字段：`审核驳回说明`、`驳回原因`、职位基础信息、薪资信息、地点信息和详情信息；未暴露 raw statusCode、raw permission、RBAC 或工程词。
+3. 下架确认仍只保留既有提醒 `下架后小程序端将不再展示该职位。`；这是当前唯一保留的跨端可见性提醒，未新增其它跨端承诺文案。
+4. 本轮未发现必须修的 runtime 文案缺口，因此只更新 docs，不改 runtime、adapter、route、API 或 shared-kernel。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 docs，不改 runtime、adapter、路由、样式或构建配置。
+2. 无需为本包重启 enterprise-web 3002。
+
+剩余风险：
+
+1. jobs 相关文案边界目前主要由 `verify-company-job-publish-final.mjs` 守护；后续若继续瘦身，应优先删重复断言，不要再把同一条跨端承诺规则分散到多个脚本。
+2. 本轮只确认企业端文案安全，不代表 API 公开链路、小程序展示或用户最终验收完成。
 
 ## 2026-07-08 企业端 ponytail certification guard slim 03
 
