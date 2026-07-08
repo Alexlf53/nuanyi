@@ -59,6 +59,7 @@ export class MiniappJobPostingApplicationService {
     return {
       jobId: job.jobId,
       title: job.title,
+      standardJobName: job.standardJobName,
       companyId: job.companyId,
       companyName: job.companyName,
       salaryMode: job.salaryMode,
