@@ -21,17 +21,25 @@ export class AdminJobPostingApplicationService {
   ) {}
 
   list(query: { auditType?: string; type?: string; status?: string; page?: string; pageSize?: string }): PageResponseDto<AdminJobPostingAuditTaskDto> {
-    const page = Number(query.page ?? 1);
-    const pageSize = Number(query.pageSize ?? 20);
-    const auditType = query.auditType ?? query.type;
+    const page = this.normalizePositiveInteger(query.page, 1, 'page');
+    const pageSize = this.normalizePositiveInteger(query.pageSize, 20, 'pageSize');
+    this.normalizeAuditType(query.auditType ?? query.type);
     const status = this.normalizeStatus(query.status);
-    const items = auditType && auditType !== 'job_posting' ? [] : this.domainService.listAuditTasks({ status }).items;
+    const items = this.domainService.listAuditTasks({ status }).items;
     const start = (page - 1) * pageSize;
 
     return {
       items: items.slice(start, start + pageSize),
       pagination: toPageMeta(page, pageSize, items.length),
     };
+  }
+
+  private normalizeAuditType(auditType?: string): void {
+    if (!auditType || auditType === 'job_posting') {
+      return;
+    }
+
+    throw new BadRequestException('职位审核类型无效');
   }
 
   private normalizeStatus(status?: string): JobStatus | undefined {
@@ -44,6 +52,19 @@ export class AdminJobPostingApplicationService {
     }
 
     throw new BadRequestException('职位审核状态无效');
+  }
+
+  private normalizePositiveInteger(value: string | undefined, fallback: number, field: 'page' | 'pageSize'): number {
+    if (value === undefined) {
+      return fallback;
+    }
+
+    const parsed = Number(value);
+    if (Number.isInteger(parsed) && parsed > 0) {
+      return parsed;
+    }
+
+    throw new BadRequestException(`职位审核分页参数 ${field} 不合法`);
   }
 
   get(auditTaskId: string): AdminJobPostingDetailDto {

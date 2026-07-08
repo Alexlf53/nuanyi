@@ -602,6 +602,32 @@ async function runRejectedEditResubmitHttpContract(baseUrl: string) {
   assert.notEqual(invalidStatusQuery.body.success, true);
   assert.equal(JSON.stringify(invalidStatusQuery.body).includes('职位审核状态无效'), true);
 
+  const invalidAuditTypeQuery = await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+    baseUrl,
+    '/api/v1/admin/job-posting-audit-tasks?auditType=not-a-real-audit-type&page=1&pageSize=20',
+    {
+      headers: {
+        'x-admin-session-account-id': 'admin-http-contract-reviewer',
+      },
+    },
+  );
+  assert.equal(invalidAuditTypeQuery.status, 400);
+  assert.notEqual(invalidAuditTypeQuery.body.success, true);
+  assert.equal(JSON.stringify(invalidAuditTypeQuery.body).includes('职位审核类型无效'), true);
+
+  const invalidPageQuery = await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+    baseUrl,
+    '/api/v1/admin/job-posting-audit-tasks?status=approved&page=0&pageSize=20',
+    {
+      headers: {
+        'x-admin-session-account-id': 'admin-http-contract-reviewer',
+      },
+    },
+  );
+  assert.equal(invalidPageQuery.status, 400);
+  assert.notEqual(invalidPageQuery.body.success, true);
+  assert.equal(JSON.stringify(invalidPageQuery.body).includes('职位审核分页参数 page 不合法'), true);
+
   const list = assertSuccess<PageResponse<JobPostingDto>>(
     await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
       baseUrl,
