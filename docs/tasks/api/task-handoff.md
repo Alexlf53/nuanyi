@@ -13,9 +13,38 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp application domain error code runtime guard |
-| 当前任务 | API-MINIAPP-APPLICATION-DOMAIN-ERROR-CODE-RUNTIME-GUARD-04 |
-| 任务状态 | 已完成：miniapp application create 的 mapper fallback 边界已补最小 guard，已知 code 走映射、未知错误仍原样抛出 |
+| 当前主线 | miniapp application error code closeout docs |
+| 当前任务 | API-MINIAPP-APPLICATION-ERROR-CODE-CLOSEOUT-DOCS-05 |
+| 任务状态 | 已完成：miniapp application create 的 error seam 当前边界已文档收口为“已知 code 映射 + 未知 error 透传” |
+
+## 本轮交接：miniapp application error code closeout docs 05（2026-07-08）
+
+### 公共底座判断
+
+本包是 docs-only 收口，只更新 miniapp application create 这条链的 handoff/snapshot，不改 shared-kernel、不改 runtime、不扩到其他模块。
+
+### 实际收口
+
+- 保持运行时不变
+  - 不改 `apps/api/src`
+  - 不改 `precheck` 的 `201 + success/canApply/blockReasons`
+- 文档明确当前 create error seam 的停点
+  - 已知 `MiniappApplicationDomainError.code` 继续走结构化映射
+  - 未知 error 继续 `throw error;`，作为当前兼容边界保留
+  - 这条链在不引入跨模块公共错误码前，先停在这里
+
+### 验证
+
+- `git diff --check`
+- `git status --short --branch`
+
+结果：docs-only 变更已通过 diff/status 自检；本包无需重启当前 API 3001。
+
+### 风险与下一步
+
+- 风险：本包只做文档收口，没有新增运行时保护。
+- 风险：其他 resume-lead 子流程仍不在 miniapp application create 这条 error seam 范围内。
+- 服务状态：本包不改 runtime，无需重启当前 API 3001。
 
 ## 本轮交接：miniapp application domain error code runtime guard 04（2026-07-08）
 
