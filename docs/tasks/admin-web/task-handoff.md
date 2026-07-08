@@ -13,10 +13,61 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin source guard safe move 06b |
-| 当前任务 | ADMIN-PONYTAIL-SOURCE-GUARD-SAFE-MOVE-06 |
-| 任务状态 | ADMIN-PONYTAIL-SOURCE-GUARD-SAFE-MOVE-06 已完成盘点与验证，待老梁 CR/合入：按 ponytail full 只做 docs-only 收口，不硬迁 `admin-global-ui.typecheck.ts`；原因是该 guard 一旦迁入 `verify:source-guards` runner，就会立即暴露 `job-audit-page.tsx` 未满足 `SearchCard`/共享筛选行断言的旧事实，继续收会扩大成 runtime/guard 语义整改 |
-| 当前风险 | 本轮没有安全可落地的单文件迁移；`src/**/*.typecheck.ts` 仍有 33 个历史存量。下一刀若要继续迁 `admin-global-ui.typecheck.ts`，必须先单开包确认职位审核页是否已完整切到 `SearchCard`/共享筛选行，或先收掉过严/过期断言 |
+| 当前主线 | job audit detail safe copy closeout 01 |
+| 当前任务 | ADMIN-JOB-AUDIT-DETAIL-SAFE-COPY-CLOSEOUT-01 |
+| 任务状态 | ADMIN-JOB-AUDIT-DETAIL-SAFE-COPY-CLOSEOUT-01 已完成 guard 收尾与验证，待老梁 CR/合入：按 ponytail full 只补职位审核详情错误态与驳回文案断言，不改 runtime |
+| 当前风险 | 本轮只锁职位审核列表/详情/审核动作安全中文与非工程词，不代表职位审核生产 RBAC/data scope/真实发布闭环完成；后续真实收尾仍依赖 API/session/公共底座 |
+
+## ADMIN-JOB-AUDIT-DETAIL-SAFE-COPY-CLOSEOUT-01
+
+任务：平台职位审核详情/列表的错误、空态、审核动作文案收尾。目标是确认加载失败可重试；审核通过/驳回不伪成功；不出现 raw backend/statusCode/session/permission 工程词。
+
+本轮判断：
+
+1. `job-audit-safe-consumption.typecheck.ts` 已经覆盖 raw permission/statusCode/session 工程词禁区、列表空态/错误态、通过/驳回 toast、安全刷新和 action helper 边界。
+2. 当前 runtime 页面 `job-audit-page.tsx` 已具备：
+   - 列表错误态“重新拉取”
+   - 详情错误态“重新拉取”
+   - 驳回弹窗标题
+   - 驳回原因必填/长度中文提示
+3. 现有 guard 还没把详情错误态和驳回表单中文文案锁进去。
+4. 最短路径是不改 runtime，只补 guard。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-safe-consumption.typecheck.ts`
+   - 新增详情错误态 `detailErrorMessage` / “重新拉取”断言。
+   - 新增驳回弹窗标题“驳回职位发布审核”断言。
+   - 新增驳回原因必填/长度安全中文文案断言。
+2. `docs/tasks/admin-web/current-snapshot.md`、`docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要切到本轮职位审核文案收尾事实。
+
+净变化：
+
+1. runtime 代码净变化：`0`。
+2. source guard：在既有 `job-audit-safe-consumption.typecheck.ts` 上补 4 条详情/驳回文案断言。
+3. 本轮无需重启 3003。
+
+验证结果：
+
+```bash
+node --experimental-strip-types apps/admin-web/src/features/platform-pages/audit/job-audit-safe-consumption.typecheck.ts
+pnpm --filter @nuanyi/admin-web verify:source-guards
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+说明：
+
+1. 单文件 guard 直跑命中了仓库既有 ESM 相对导入限制：`job-audit-safe-consumption.typecheck.ts` 通过 `../shared/typecheck-source-assertions` 无扩展名导入，`node --experimental-strip-types` 直跑时报 `ERR_MODULE_NOT_FOUND`；这属于仓库当前执行方式限制，不是本轮新增回归。
+2. 最终以 `verify:source-guards`、`typecheck`、`lint`、`build`、`git diff --check` 通过作为主证据。
+
+服务状态：
+
+1. 本轮只改 source guard 与 docs，不改 runtime、路由、代理、样式或 package script。
+2. 按 handoff 协议，本轮无需重启 3003。
 
 ## ADMIN-PONYTAIL-SOURCE-GUARD-SAFE-MOVE-06
 
