@@ -13,10 +13,51 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin ponytail dev compile slim |
-| 当前任务 | ADMIN-PONYTAIL-DEV-COMPILE-SLIM-01 |
-| 任务状态 | ADMIN-PONYTAIL-DEV-COMPILE-SLIM-01 已完成瘦身与验证，待老梁 CR/合入：按 ponytail full 仅删除 `admin-mvp-flow-truth-gate.typecheck.ts` 对其他 guard 文本的重复依赖与断言，保留 runtime 不动，不新增 guard pack |
-| 当前风险 | 本轮目标只在 admin-web source guard/docs 内收窄 dev compile 噪音；`src/**/*.typecheck.ts` 仍有历史存量，若继续迁移会扩大 diff，因此先停在一层 shared guard-of-guard 删除，不碰 API/企业/小程序/shared-kernel |
+| 当前主线 | admin source guard location slim |
+| 当前任务 | ADMIN-PONYTAIL-SOURCE-GUARD-LOCATION-SLIM-02 |
+| 任务状态 | ADMIN-PONYTAIL-SOURCE-GUARD-LOCATION-SLIM-02 已完成盘点与验证，待老梁 CR/合入：按 ponytail full 只做 docs-only 收口，不硬迁 `time-filter.typecheck.ts`；原因是该 guard 一旦迁入 `verify:source-guards` runner，会立即暴露 `audit-page.tsx` 仍直用 `DatePicker/RangePicker` 的历史事实，继续收会扩大成 runtime 整改 |
+| 当前风险 | 本轮没有安全可落地的单文件迁移；`src/**/*.typecheck.ts` 仍有 35 个历史存量。下一刀若要继续迁 `time-filter.typecheck.ts`，必须先单开包收掉 `audit-page.tsx` 等页面对共享时间筛选组件的 runtime 替换 |
+
+## ADMIN-PONYTAIL-SOURCE-GUARD-LOCATION-SLIM-02
+
+任务：平台 source guard 位置/重复瘦身。目标是在不动 runtime 的前提下，只迁移或删除 1 个最安全、最独立的 source guard，减少 `src` 里的 `.typecheck.ts` 存量。
+
+本轮判断：
+
+1. `apps/admin-web/src/**/*.typecheck.ts` 起始仍有 `35` 个。
+2. `admin-shell.route-matrix.typecheck.ts` 虽然位置合适，但已被 `interview-module-foundation.typecheck.ts` 直接引用；迁它会连带改更多引用，不够懒。
+3. `admin-shell-breadcrumb.typecheck.ts` 直接 import `./admin-shell` runtime 导出，不适合作为本轮最安全迁移目标。
+4. `src/features/platform-pages/shared/time-filter.typecheck.ts` 没有被其他 guard pack 直接引用，只负责扫描 `src` 里的 DatePicker/RangePicker 使用边界，表面上是本轮最独立的候选。
+5. 但把它迁进 `scripts/source-guards/` 并纳入 `verify:source-guards` 后，立即命中现有 `src/features/platform-pages/audit/audit-page.tsx` 仍直接使用 `DatePicker/RangePicker` 的旧事实；这会把本轮从“guard 位置瘦身”扩大成 runtime 组件替换，不符合本包边界。
+
+本轮改动：
+
+1. 本轮未迁移任何 `src` guard，保留 `src/features/platform-pages/shared/time-filter.typecheck.ts` 原位。
+2. `docs/tasks/admin-web/current-snapshot.md`、`docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要切到本轮 source guard location slim 的 docs-only 结论。
+   - 明确记录 `time-filter.typecheck.ts` 当前不是安全的单文件迁移候选，避免下一轮重复踩坑。
+
+数量变化：
+
+1. `apps/admin-web/src/**/*.typecheck.ts`：本轮前后均为 `35`。
+2. 本轮净效果：无代码迁移；新增的是一条明确结论，避免在不改 runtime 的前提下误把 `time-filter.typecheck.ts` 挪进 runner。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web verify:source-guards
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+以上命令本轮均已通过；本轮最终以 docs-only 形态收口，无 runtime / source guard 文件改动落地。
+
+服务状态：
+
+1. 本轮只改 source guard 与 docs，不改 runtime、路由、代理、样式或 package script。
+2. 按 handoff 协议，本轮若验证通过可记为无需重启 3003。
 
 ## ADMIN-PONYTAIL-DEV-COMPILE-SLIM-01
 
