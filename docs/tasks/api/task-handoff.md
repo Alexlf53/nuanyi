@@ -13,9 +13,59 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | ponytail smoke script slim |
-| 当前任务 | API-PONYTAIL-SMOKE-SCRIPT-SLIM-01 |
-| 任务状态 | 已完成：合并两份 demo smoke 脚本重复运行底座，保持命令行为不变 |
+| 当前主线 | demo flow seed free stability slim |
+| 当前任务 | API-DEMO-FLOW-SEED-FREE-STABILITY-SLIM-01 |
+| 任务状态 | 已完成：补最小 seed-free 空态前置检查与 step 级失败定位 |
+
+## 本轮交接：demo flow seed free stability slim 01（2026-07-08）
+
+### 公共底座判断
+
+本包只命中演示 smoke 的本地稳定性，不新增共享状态、权限、DTO、Prisma schema/migration，也不改 API runtime 业务行为。目标是让 `smoke:demo-flow-after-empty-reset` 更明确证明“不依赖默认 seed”，并在失败时更快定位步骤，因此范围只落在 `apps/api/scripts`、对应 contract 和 API docs。
+
+### 完成情况
+
+- 更新 `apps/api/scripts/demo-flow-after-empty-reset-smoke.ts`
+  - 在真正写企业认证和职位前，补了 3 个空态前置 step：
+    1. `admin job audit list empty`
+    2. `admin disability audit list empty`
+    3. `miniapp public jobs list empty`
+  - 这样 flow smoke 现在不只验证“企业认证列表为空”，还会先验证默认职位、默认残疾证和公开职位列表都为空，再继续主链路。
+- 更新 `apps/api/scripts/demo-smoke-support.ts`
+  - `runStep()` 现在会把步骤断言异常统一包成：
+    - `<step name> assertion failed: <original message>`
+  - 失败时不用反查堆栈，直接能知道卡在哪一步。
+- 更新 `apps/api/test/demo-flow-after-empty-reset-smoke-runner-contract.test.ts`
+  - 补步骤顺序 contract，锁住新增的 3 个空态前置 step
+  - 把 `assertion failed` 哨兵改到 shared support 源码检查，和当前实现位置一致
+
+### 为什么这包没有继续减行
+
+- 这次不是再做抽象瘦身，而是补演示稳定性证据。
+- diff 小幅增加约 57 行，主要是：
+  - 3 个空态前置 step
+  - 1 个共享错误包装
+  - 对应 contract 更新
+- 这是最短路径；如果不加这些检查，flow smoke 仍然可能在已有 seed 漂移时晚报错，或者只能从堆栈猜是哪一步失败。
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/demo-flow-after-empty-reset-smoke-runner-contract.test.ts`
+- `pnpm --filter @nuanyi/api smoke:demo-flow-after-empty-reset`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过。`smoke:demo-flow-after-empty-reset` 现在输出 15 个通过步骤，先过空态，再走企业认证/职位审核/公开可见主链路。
+
+### 风险与服务状态
+
+- 风险：这仍是演示 smoke，不是生产 reset，不会清理旧本地数据；它只是用 fresh store + disable seed 更早验证空态。
+- 风险：失败定位现在对 step 断言更友好，但 HTTP 非 2xx 仍保留原有 `failed with HTTP ...` 口径，属于有意保持简单。
+- 服务状态：仅改 script/test/docs，不影响当前 API 3001 运行实例，无需重启现有验收服务。
+- git：分支 `test/api-demo-flow-seed-free-stability-slim-20260708`，本轮完成后应 commit、clean、不 push。
 
 ## 本轮交接：ponytail smoke script slim 01（2026-07-08）
 
