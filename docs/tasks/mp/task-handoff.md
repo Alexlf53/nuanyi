@@ -9,13 +9,63 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-APPLICATION-CREATE-FAILURE-COPY-GUARD-04`，小程序投递 create 失败文案 guard。
-- 当前主仓：本地 `main` 已到 `4ea71a64 Merge branch 'test/mp-application-create-retry-ux-smoke-03-20260708'`。
-- 当前分支：`test/mp-application-create-failure-copy-guard-04-20260708`。
+- 最新任务：`MP-APPLICATION-CREATE-FAILURE-TOAST-COPY-05`，小程序投递 create 失败 toast 文案 guard。
+- 当前主仓：本地 `main` 已到 `0acbc6ab Merge branch 'test/mp-application-create-failure-copy-guard-04-20260708'`。
+- 当前分支：`test/mp-application-create-failure-toast-copy-05-20260708`。
 - 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
 - 最近任务 2：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 当前状态：本轮按 ponytail full 不改 runtime，只补投递 create 失败文案 guard；页面不展示 raw code/status/debug，不把 create 失败伪造成成功，create request 失败标题保持安全中文。
+- 当前状态：本轮按 ponytail full 不改 runtime，只补投递 create 失败 toast 文案 guard；页面不展示 raw code/status/debug，不把 create 失败伪造成成功，create request 失败标题不含成功词。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序投递 create 失败 toast 文案 guard
+
+更新日期：2026-07-08
+
+本轮为 `MP-APPLICATION-CREATE-FAILURE-TOAST-COPY-05`，在独立分支 `test/mp-application-create-failure-toast-copy-05-20260708` 完成。
+
+### 1. 盘点与改动
+
+1. 盘点结果
+   - create 失败时最接近真实用户看到的错误文案锚点仍在 `miniapp-application-api.ts` 的 `errorTitle`。
+   - `pages/applications/check.vue` 里的 `投递成功` 仍只在 `created.value` 成功分支出现。
+   - 因此只要 request failure title 不带成功词，就能锁住失败 toast 不误带“已投递/投递成功”。
+2. 本轮实际改动
+   - `apps/mp/scripts/verify-miniapp-application-api-source.ts`
+     - 增加 1 条 source guard：create request 的失败标题不得出现“投递成功/已投递”类成功词。
+   - 未改 runtime UI、adapter、API、shared-kernel、企业端或平台端。
+3. 预览重建
+   - 本轮为 verify/docs-only，仍按门禁执行 `build:mp-weixin` 重建预览目录。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-source.ts
+node apps/mp/scripts/verify-miniapp-application-record-source.ts
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `verify-miniapp-application-api-source.ts`、`verify-miniapp-application-record-source.ts`：通过。
+2. `pnpm --filter @nuanyi/mp typecheck`：通过。
+3. `pnpm --filter @nuanyi/mp lint`：通过。
+4. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍为既有非阻断。
+5. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
+6. `git diff --check`：通过。
+
+预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+预览目录生成时间：`2026-07-08 15:36:35 CST`。
+
+### 3. 风险与边界
+
+1. 本轮不改 runtime；失败提示仍主要依赖 `mpRequest` 的安全中文标题。
+2. 若后续要消费结构化错误 message，本轮 guard 仍只能锁标题不漂移，不能替代更细的 adapter 中文映射。
 
 ## 小程序投递 create 失败文案 guard
 
