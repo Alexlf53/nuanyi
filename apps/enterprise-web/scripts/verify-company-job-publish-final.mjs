@@ -262,13 +262,16 @@ for (const requiredToken of [
 
 for (const requiredToken of [
   'listEnterpriseStandardJobCatalogFromApi',
-  'getEnterpriseStandardJobCatalogItemFromApi',
   '/enterprise/standard-job-catalog',
   '标准岗位选项暂不可用，请先手动填写职位标题',
 ]) {
   if (!source.publishPage.includes(requiredToken) && !source.jobsApiClient.includes(requiredToken)) {
     violations.push(`standard job catalog runtime must keep token "${requiredToken}".`);
   }
+}
+
+if (source.publishPage.includes('getEnterpriseStandardJobCatalogItemFromApi')) {
+  violations.push('job-publish-page.tsx must not issue a second standard job catalog detail request when list data already includes name.');
 }
 
 for (const requiredToken of [

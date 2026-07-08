@@ -110,20 +110,6 @@ export async function listEnterpriseStandardJobCatalogFromApi(
   return data.items ?? [];
 }
 
-export async function getEnterpriseStandardJobCatalogItemFromApi(
-  code: string,
-  sessionContext: EnterpriseJobSessionContext,
-): Promise<StandardJobCatalogItemDto> {
-  return requestEnterpriseJobApi<StandardJobCatalogItemDto>(
-    `/enterprise/standard-job-catalog/${encodeURIComponent(code)}`,
-    {
-      method: 'GET',
-      cache: 'no-store',
-      sessionContext,
-    },
-  );
-}
-
 export function buildEnterpriseJobApiListQuery(query: EnterpriseJobListQuery): URLSearchParams {
   const queryParams = new URLSearchParams({
     page: String(query.page),

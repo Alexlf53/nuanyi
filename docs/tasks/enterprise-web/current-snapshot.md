@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端标准岗位发布入口最小接入 |
-| 待集成提交 | `ENTERPRISE-STANDARD-JOB-CATALOG-PUBLISH-ENTRY-02` 已完成；职位发布/编辑表单增加标准岗位辅助选择，只自动填充 `title` |
-| 服务门禁补充 | 本轮已重启当前 worktree enterprise-web 到 `http://127.0.0.1:3002`，`/jobs/new` HTTP 200 |
+| 当前主线 | 企业端标准岗位发布入口瘦身 |
+| 待集成提交 | `ENTERPRISE-STANDARD-JOB-CATALOG-PUBLISH-ENTRY-SLIM-02` 已完成；已删除标准岗位选择里的多余 detail 请求 |
+| 服务门禁补充 | 本轮改了 runtime；主仓合后如需验收标准岗位入口，建议重启 enterprise-web 3002 |
 
 ## 2. 硬规则
 

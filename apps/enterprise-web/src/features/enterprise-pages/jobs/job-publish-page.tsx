@@ -15,7 +15,6 @@ import {
   type EnterpriseJobRecord,
 } from './job-management-adapter';
 import {
-  getEnterpriseStandardJobCatalogItemFromApi,
   listEnterpriseStandardJobCatalogFromApi,
 } from './job-api-client';
 import { JobAddressPickerDialogs } from './job-address-picker';
@@ -241,22 +240,21 @@ export function EnterpriseJobPublishPage(input: {
     editorForm.setFieldValue('description', currentValue ? `${currentValue}\n${template}` : template);
   }
 
-  async function handleSelectStandardJob(code: string | undefined) {
+  function handleSelectStandardJob(code: string | undefined) {
     setSelectedStandardJobCode(code);
 
     if (!code) {
       return;
     }
 
-    try {
-      const item = await getEnterpriseStandardJobCatalogItemFromApi(code, sessionContext);
+    const item = standardJobCatalogOptions.find((option) => option.code === code);
+    if (item) {
       editorForm.setFieldValue('title', item.name);
       setStandardJobCatalogError(undefined);
-    } catch (error) {
-      setStandardJobCatalogError(
-        error instanceof Error ? error.message : '标准岗位详情暂不可用，请先手动填写职位标题',
-      );
+      return;
     }
+
+    setStandardJobCatalogError('标准岗位选项暂不可用，请先手动填写职位标题');
   }
 
   function validateSalaryValue(label: string, value: number | undefined): Promise<void> {

@@ -13,9 +13,43 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端标准岗位入口接入 |
-| 当前任务 | `ENTERPRISE-STANDARD-JOB-CATALOG-PUBLISH-ENTRY-02` |
-| 任务状态 | 已完成；职位发布/编辑表单已接标准岗位辅助选择，只自动填充职位标题，不改提交 payload |
+| 当前主线 | 企业端标准岗位入口瘦身 |
+| 当前任务 | `ENTERPRISE-STANDARD-JOB-CATALOG-PUBLISH-ENTRY-SLIM-02` |
+| 任务状态 | 已完成；已删除标准岗位选择入口里的多余 detail 请求，不改功能边界 |
+
+## 2026-07-08 企业端 standard job catalog publish entry slim
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `refactor/enterprise-standard-job-catalog-publish-entry-slim-20260708` 已完成 `ENTERPRISE-STANDARD-JOB-CATALOG-PUBLISH-ENTRY-SLIM-02`。
+
+当前收口方向：
+
+1. 上一包标准岗位 list 已返回 `code/name/category`，足够支撑“选择后带入 title”。
+2. 本轮优先删除 `/:code` detail 二次请求，避免为同一条岗位选择多打一跳 API。
+3. 不改职位提交 payload，不新增 `occupationCode`，不复制岗位数组。
+
+本轮实际减法：
+
+1. 删除 `job-api-client.ts` 里只被标准岗位入口单独使用的 `getEnterpriseStandardJobCatalogItemFromApi(...)`。
+2. `job-publish-page.tsx` 改为直接从已加载的标准岗位 list 里按 `code` 找到选项并填充 `title`，不再为同一选择额外请求 `GET /enterprise/standard-job-catalog/:code`。
+3. 保留原有安全中文错误口径，缺选项时继续只提示“标准岗位选项暂不可用，请先手动填写职位标题”。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/jobs/new`、`/jobs/[jobId]/edit` 运行时代码，但只是删除多余 catalog detail 请求；当前不强制在本分支再次长期占用 3002。
+2. 主仓合后如需验收标准岗位入口，建议重启 enterprise-web 3002 以加载这轮运行时代码。
+
+剩余风险：
+
+1. 当前标准岗位入口仍只辅助填充 `title`，未提交 `occupationCode`；正式 occupation 入库仍等待后续 API/DTO 下一刀。
+2. 这轮删除 detail 请求的前提是当前 list 契约继续稳定提供 `name`；若后续共享契约改为 list/detail 字段不一致，再考虑恢复 detail seam。
 
 ## 2026-07-08 企业端 standard job catalog publish entry
 
