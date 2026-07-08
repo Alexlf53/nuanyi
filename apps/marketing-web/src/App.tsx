@@ -758,9 +758,35 @@ function CareBusinessOverview() {
                 </div>
                 <h3 className="mt-6 text-2xl font-black leading-tight text-[#1F2F2A]">{service.title}</h3>
                 <p className="mt-4 text-sm leading-7 text-[#5A6A63]">{service.body}</p>
+                <ul className="mt-7 grid gap-3 text-sm font-bold text-[#46564F]">
+                  {service.points.map((point) => (
+                    <li className="flex items-center gap-3" key={point}>
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#64CFC8]" />
+                      {point}
+                    </li>
+                  ))}
+                </ul>
               </div>
             </article>
           ))}
+        </div>
+        <div className="mt-8 grid gap-5 md:grid-cols-3">
+          {audienceCards.map((card) => (
+            <article className="rounded-2xl bg-white p-6 shadow-[0_12px_26px_rgba(80,95,86,0.08)]" key={card.title}>
+              <h3 className="text-xl font-black text-[#1F2F2A]">{card.title}</h3>
+              <p className="mt-4 text-sm leading-7 text-[#5A6A63]">{card.body}</p>
+            </article>
+          ))}
+        </div>
+        <div className="mt-8 overflow-hidden rounded-2xl bg-white shadow-[0_12px_26px_rgba(80,95,86,0.08)]">
+          <div className="grid md:grid-cols-5">
+            {workflowSteps.map((step, index) => (
+              <div className="border-[#EEEAE1] p-5 md:border-r md:last:border-r-0" key={step}>
+                <span className="text-xs font-black text-[#9AA69F]">0{index + 1}</span>
+                <p className="mt-3 text-lg font-black leading-snug text-[#1F2F2A]">{step}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>
