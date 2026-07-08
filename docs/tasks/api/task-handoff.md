@@ -13,9 +13,48 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | admin audit queries boundary closeout |
-| 当前任务 | admin audit queries 一轮边界收口 |
-| 任务状态 | 进行中：围绕 admin audit query 输入边界收 2-3 个结构化 400 切口 |
+| 当前主线 | miniapp public jobs boundary closeout |
+| 当前任务 | miniapp public jobs 一轮读链合同收口 |
+| 任务状态 | 进行中：围绕 miniapp public jobs 的分页与公开字段边界收 2-3 个相关切口 |
+
+## 本轮交接：miniapp public jobs boundary closeout（2026-07-08）
+
+### 公共底座判断
+
+本包只围绕 miniapp public jobs 的 list/detail 读链收口，不扩 shared-kernel，不扩搜索/匹配/统计，不碰 enterprise/admin 页面。
+
+### 实际收口
+
+- 主题
+  - miniapp public jobs 的分页与公开字段边界一致性
+- 收口子项
+  - `GET /api/v1/miniapp/jobs`
+    - `page/pageSize` 非正整数不再静默回退默认值，改为 `400` + `公开职位分页参数 {field} 不合法`
+  - `GET /api/v1/miniapp/jobs` 与 `GET /api/v1/miniapp/jobs/:id`
+    - 继续允许公开 `standardJobName`
+    - 显式锁住不公开 `standardJobCode`
+  - docs/handoff
+    - 明确 miniapp public jobs 当前公开口径是 `standardJobName` 可见、`standardJobCode` 不公开
+- 形式
+  - 只在 miniapp jobs application 边界补本地分页校验
+  - 不抽公共校验框架
+  - 合同继续放在既有 `job-posting-http-contract.test.ts`
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包改了 runtime，但当前非马上验收，本轮未额外重启 3001。
+
+### 风险与下一步
+
+- 风险：本包只收 miniapp public jobs 的分页与公开字段边界，不扩搜索/匹配/统计。
+- 服务状态：本包改了 runtime，但当前非马上验收，本轮未额外重启 3001；下次做运行时联调前再重启即可。
 
 ## 本轮交接：admin audit queries boundary closeout（2026-07-08）
 

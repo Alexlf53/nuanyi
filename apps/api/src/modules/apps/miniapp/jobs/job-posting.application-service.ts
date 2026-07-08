@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { JobStatus } from '@nuanyi/shared-kernel';
 import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
 import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain-service';
@@ -14,8 +14,8 @@ export class MiniappJobPostingApplicationService {
   ) {}
 
   list(query: MiniappJobPostingQueryDto): PageResponseDto<MiniappJobPostingDto> {
-    const page = this.toPositiveInt(query.page, 1);
-    const pageSize = this.toPositiveInt(query.pageSize, 20);
+    const page = this.toPositiveInt(query.page, 1, 'page');
+    const pageSize = this.toPositiveInt(query.pageSize, 20, 'pageSize');
     const items = this.domainService
       .listPublished()
       .filter((job) => this.matchesQuery(job, query))
@@ -88,9 +88,16 @@ export class MiniappJobPostingApplicationService {
     };
   }
 
-  private toPositiveInt(value: string | undefined, fallback: number): number {
-    const parsed = Number(value ?? fallback);
+  private toPositiveInt(value: string | undefined, fallback: number, field: 'page' | 'pageSize' = 'page'): number {
+    if (value === undefined) {
+      return fallback;
+    }
 
-    return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+    const parsed = Number(value);
+    if (Number.isInteger(parsed) && parsed > 0) {
+      return parsed;
+    }
+
+    throw new BadRequestException(`公开职位分页参数 ${field} 不合法`);
   }
 }
