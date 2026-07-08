@@ -13,10 +13,49 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin source guard out of src preflight 03 |
-| 当前任务 | ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-03 |
-| 任务状态 | ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-03 已完成 docs-only preflight 结论收口：只记录可迁样本存在与后续单文件迁移策略，不改 runtime、不改 guard 文件，待老梁 CR/合入 |
+| 当前主线 | admin source guard out of src preflight 04 |
+| 当前任务 | ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-04 |
+| 任务状态 | ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-04 已完成 docs-only 候选盘点：只记录下一候选和为什么它更安全，不改 runtime、不改 guard 文件，待老梁 CR/合入 |
 | 当前风险 | watcher/high CPU 问题仍未真正修复；当前只有 preflight 结论，没有新增迁移动作或 CPU 改善证据 |
+
+## ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-04
+
+任务：继续平台端下一刀，但仍然最小；若没有绝对安全样本，就只做 docs-only，明确下一个候选文件名和它为何比别的更安全。
+
+本轮结论：
+
+1. 本轮不迁文件。现阶段最省事也最稳的做法仍是 docs-only，因为已有结论已经证明“可迁路径存在”，这一刀只需要把下一候选说清楚。
+2. 下一候选优先选择 `apps/admin-web/src/features/platform-pages/audit/company-onboarding-demo-checklist.typecheck.ts`。
+3. 选择它的原因很简单：
+   - 只依赖 `node:fs`
+   - 通过 `readFileSync(new URL(...))` 读取同目录页面/API 文本
+   - 没有 runtime import
+   - 当前未发现其它 guard 直接引用它
+4. 相比之下，`admin-shell-breadcrumb.typecheck.ts`、`admin-shell.route-matrix.typecheck.ts`、`admin-tabs.typecheck.ts` 这类 guard 带 runtime import、跨页共享依赖或更宽的引用面，不适合做“下一刀最小样本”。
+5. watcher/high CPU 问题仍未真正修复；这次仍只是 preflight 盘点结论，不代表 dev watcher 压力已经下降。
+
+本轮改动：
+
+1. `docs/tasks/admin-web/current-snapshot.md`
+2. `docs/tasks/admin-web/task-handoff.md`
+
+本轮未改：
+
+1. `apps/admin-web` runtime 代码
+2. `apps/admin-web` source guard 文件
+3. `apps/admin-web/package.json` 或任何 script
+
+验证结果：
+
+```bash
+git diff --check
+git status --short --branch
+```
+
+服务状态：
+
+1. 本轮只改 docs，不改 runtime、route、proxy、样式、API 契约或 package script。
+2. 按 handoff 协议，本轮无需重启 3003。
 
 ## ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-03
 
