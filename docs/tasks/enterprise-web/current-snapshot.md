@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业认证 guard 瘦身 |
-| 待集成提交 | `ENTERPRISE-PONYTAIL-CERTIFICATION-GUARD-SLIM-03` 已完成；只删企业认证 guard 重复断言，不改 runtime |
-| 服务门禁补充 | 本轮只改 verify/docs，无需为本包重启 enterprise-web 3002；上一包企业认证 adapter runtime 文案已合，验收 `/company` 前仍建议重启 3002 |
+| 当前主线 | jobs 详情文案收尾 |
+| 待集成提交 | `ENTERPRISE-JOBS-DETAIL-DRAWER-COPY-CLOSEOUT-01` 已完成；复核 `/jobs` 详情 Drawer / 编辑入口 / 发布动作安全中文文案后确认无需 runtime 改动 |
+| 服务门禁补充 | 本轮只改 docs，无需为本包重启 enterprise-web 3002；上一包企业认证 adapter runtime 文案已合，验收 `/company` 前仍建议重启 3002 |
 
 ## 2. 硬规则
 
@@ -126,6 +126,8 @@
 60. ponytail job cert guard slim：标准职位库接入仍等待 shared-kernel/API 最小 occupation 契约合入主仓；企业端当前不在脚本或页面层绕过公共契约。
 61. standard job catalog publish entry v2：主仓已合入 `6092e3ef merge: api standard job catalog minimal contract`；企业端当前恢复标准岗位入口任务，直接消费 `GET /api/v1/enterprise/standard-job-catalog` 与 `GET /api/v1/enterprise/standard-job-catalog/:code`，不自建岗位枚举。
 62. standard job catalog publish entry v2：本轮只把标准岗位作为职位发布/编辑表单的辅助选择源；选择后自动填充 `title`，当前不把 `occupationCode` 写入草稿/提审 payload，正式 occupation 入库待后续 API/DTO 下一刀。
+63. jobs detail drawer copy closeout：`/jobs` 列表、详情 Drawer、编辑入口和发布动作文案已再次复核；当前未出现“小程序可见 / 公开列表可见 / 用户验收完成”这类跨端承诺，`已上架 / 待上架 / 已下架` 继续只表示企业端状态。
+64. jobs detail drawer copy closeout：详情 Drawer 继续只展示 `审核驳回说明 / 驳回原因` 和职位安全 view model；下架确认里的“下架后小程序端将不再展示该职位。”仍是当前唯一保留的跨端提醒，其余路径不新增跨端可见性承诺。
 
 ## 7. 恢复阅读顺序
 
