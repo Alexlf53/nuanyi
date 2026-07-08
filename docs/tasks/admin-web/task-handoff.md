@@ -13,10 +13,47 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin job audit drawer info closeout 03 20260708 |
-| 当前任务 | ADMIN-JOB-AUDIT-DRAWER-INFO-CLOSEOUT-03 |
-| 任务状态 | ADMIN-JOB-AUDIT-DRAWER-INFO-CLOSEOUT-03 已在职位审核详情 Drawer 补 1 个稳定信息位 `职位编号`：只消费既有 adapter/view model 字段，不改列表主列、搜索或审核流程，待老梁 CR/合入 |
-| 当前风险 | 当前只补了 1 处详情展示；如果后续还想继续补字段，仍应先确认字段已经稳定存在于 adapter/view model，不要在页面散读原始 DTO 或顺手扩成列表/筛选改动 |
+| 当前主线 | admin job audit drawer stop line 20260708 |
+| 当前任务 | ADMIN-JOB-AUDIT-DRAWER-STOP-LINE-01 |
+| 任务状态 | ADMIN-JOB-AUDIT-DRAWER-STOP-LINE-01 已按 stop line 收口：当前职位审核详情 Drawer 暂不继续补字段，只更新结论文档，待老梁 CR/合入 |
+| 当前风险 | 当前不是功能缺失，而是继续补字段的收益已经变低；如果后续没有新的稳定审核判断字段，再往 Drawer 加内容只会让详情变厚，不会明显提升审核效率 |
+
+## ADMIN-JOB-AUDIT-DRAWER-STOP-LINE-01
+
+任务：继续盘职位审核详情 Drawer，但优先做 stop-line 判断；若没有足够白的候选，就不要为了补而补。
+
+本轮结论：
+
+1. 现有 Drawer 已经覆盖了最有审核判断价值的稳定字段：
+   - 审核态：`auditStatus`、`listingStatus`、`submittedAt`、`latestUpdatedAt`、`riskResult`、`rejectReason`
+   - 基础识别：`companyName`、`jobTitle`、`jobId`
+   - 基础判断：`experienceRequirement`、`educationRequirement`、`salaryNegotiable`、`salaryMin`、`salaryMax`
+   - 位置与内容：`workCityDisplay`、`workAddress`、`accessibilityTags`、`jobContent`
+2. 剩余还稳定存在于当前 adapter/view model 的字段，基本都是这些信息的细化或拆分，不再属于“再补 1 个就能明显帮助审核判断”的白样本。
+3. 继续往下补，很容易把 Drawer 从审核详情变成字段堆叠；这轮 stop line 比硬加一格更对。
+4. 因此本轮不改 runtime，只把“为什么现在不该继续补”写回 handoff/current-snapshot。
+
+本轮改动：
+
+1. `docs/tasks/admin-web/current-snapshot.md`
+2. `docs/tasks/admin-web/task-handoff.md`
+
+净变化：
+
+1. runtime 展示位新增：`0`
+2. adapter/view model 新逻辑：`0`
+3. docs stop-line 结论：`1`
+
+验证结果：
+
+```bash
+git diff --check
+```
+
+服务状态：
+
+1. 本轮只改 docs，不改 runtime、route、proxy、样式、API 契约或 source guard。
+2. 按 handoff 协议，本轮无需重启 3003。
 
 ## ADMIN-JOB-AUDIT-DRAWER-INFO-CLOSEOUT-03
 
