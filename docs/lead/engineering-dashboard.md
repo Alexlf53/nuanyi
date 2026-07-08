@@ -34,6 +34,28 @@
 | API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 线程 `idle`；`4ca9d3fa refactor: slim forbidden response source guard` 已合入主仓 `68dc70fb`，worktree clean；可派下一包。 |
 | 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 线程 `idle`；`22ddf1f9 refactor(mp): slim job verify guards again` 已合入主仓 `b1b1dfec`，worktree clean；可派下一包。 |
 
+2026-07-08 enterprise / admin / API 受控合入补记：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小蒋 | `ENTERPRISE-VERIFY-CWD-RUNNER-SLIM-01` | 已合入 `a7973b8d`：`verify-company-job-publish-final.mjs` 改为从脚本目录定位 `apps/enterprise-web`，不再依赖 `process.cwd()` 恰好等于企业端根目录；repo root 和 `apps/enterprise-web` 两种 cwd 调用都通过。 |
+| 小毛 | `ADMIN-TYPECHECK-NEXT-ROUTES-INSTANT-STATE-INVESTIGATE-01` | 已合入 `b5893b46`：docs-only 调查 admin-web 首次 `typecheck` 偶发 `.next/types/validator.ts -> ./routes.js` 瞬时态，当前稳定门禁仍记录为先 `build` 再 `typecheck`；`verify:source-guards` 既有 `MODULE_TYPELESS_PACKAGE_JSON` warning 继续视为非阻断。 |
+| 小习 | `API-MINIAPP-APPLICATION-HTTP-ERROR-SHAPE-MAINLINE-RECONCILE-01` | 已合入 `ec687dd9`：补回 main 缺失的 miniapp application create error seam，`createWrite()` 用 `try/catch` 包裹 domain create，把已知 domain 英文 message 收口为结构化 `400/404/409`；`precheck` 继续保持 `201 + success/canApply/blockReasons`。 |
+
+本批合后验证：
+
+1. 企业端：`node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）、`node ./apps/enterprise-web/scripts/verify-company-job-publish-final.mjs`（cwd=`repo root`）、`node ./scripts/verify-job-publish-page-auth-address-ux.mjs`、`pnpm --filter @nuanyi/enterprise-web lint`、`build` 均通过。
+2. 平台端：`pnpm --filter @nuanyi/admin-web build`、build 后 `typecheck`、`verify:source-guards`、`lint` 均通过；既有 `MODULE_TYPELESS_PACKAGE_JSON` warning 不阻断。
+3. API：`pnpm --filter @nuanyi/api exec tsx test/miniapp-application-http-error-shape-contract.test.ts`、`pnpm --filter @nuanyi/api exec tsx test/field-dictionary-source-guard.test.ts`、`pnpm --filter @nuanyi/api test`、`typecheck`、`lint`、`build` 均通过。
+4. API 3001 已从主仓重启，`/api/v1/health` 返回 HTTP 200；`POST /api/v1/miniapp/applications` with `jobId=missing-job` 现返回 `{"success":false,"error":{"code":"MINIAPP_APPLICATION_JOB_NOT_FOUND","message":"职位不存在"}}`，确认新错误包络已进入运行态。
+5. 主仓 `git diff --check` 通过；本批不 push。
+
+本批风险口径：
+
+1. 企业端与平台端本批分别是 verify script / docs-only 收口，不需要单独重启 3002 / 3003。
+2. API create error mapper 目前仍依赖 domain 既有英文 message；若后续 domain message 漂移，应升级为稳定 domain error code，而不是继续靠 message 匹配。
+3. 本批只补 miniapp application create 的 HTTP 错误包络，`precheck` 继续保持现有成功包络兼容口径。
+
 2026-07-08 组长巡检与受控合入补记：
 
 | 负责人 | 巡检结果 | 处理 |
