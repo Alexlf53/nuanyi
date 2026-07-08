@@ -13,9 +13,40 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 jobs guard 瘦身 |
-| 当前任务 | `ENTERPRISE-PONYTAIL-JOBS-GUARD-SLIM-03` |
-| 任务状态 | 已完成；只删 jobs guard 重复断言，不改 runtime |
+| 当前主线 | 企业认证 guard 瘦身 |
+| 当前任务 | `ENTERPRISE-PONYTAIL-CERTIFICATION-GUARD-SLIM-03` |
+| 任务状态 | 已完成；只删企业认证 guard 重复断言，不改 runtime |
+
+## 2026-07-08 企业端 ponytail certification guard slim 03
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `refactor/enterprise-ponytail-certification-guard-slim-03-20260708` 已完成 `ENTERPRISE-PONYTAIL-CERTIFICATION-GUARD-SLIM-03`。
+
+本轮实际减法：
+
+1. `verify-code-optimization-closeout.mjs` 删除了已被 `verify-certification-readiness-gate.mjs` 专门覆盖的企业认证 guard：
+   `company-profile-board.tsx must import the neutral company onboarding flow facade`
+   `use-company-onboarding-mock-flow.ts` 文件名 guard
+   对 `companyFlow/companyBoard` 的工程词 copy 扫描
+2. 认证相关专门边界继续只由 `verify-certification-readiness-gate.mjs` 持有，避免同一件事在“总 guard”和“认证 guard”里双重维护。
+3. 本轮只删 verify 重复，不改 runtime。
+
+验证与结果：
+
+1. `node ./scripts/verify-certification-readiness-gate.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-code-optimization-closeout.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 verify/docs，不改 runtime、adapter、路由、样式或构建配置。
+2. 无需为本包重启 enterprise-web 3002。
+
+剩余风险：
+
+1. `verify-certification-readiness-gate.mjs` 现在承担更多认证边界；后续若继续瘦身，仍应先看是否存在“更专门脚本已覆盖”的重复，再决定是否继续删。
+2. 本轮没有触碰认证页运行时代码，`/company` 验收所需的 3002 重启判断仍以前一包 runtime 改动为准，不由本包新增。
 
 ## 2026-07-08 企业端 ponytail jobs guard slim 03
 
