@@ -64,6 +64,7 @@ import {
   RecordingReadRepository,
   RecordingWriteRepository,
 } from './support/resume-lead-test-support';
+import { assertSerializedExcludes } from './support/source-test-support';
 function runMiniappResumeContract() {
   const service = new MiniappResumeApplicationService(createDomain());
 
@@ -123,8 +124,11 @@ async function runMiniappApplicationCreateContract() {
   const applicationService = new MiniappApplicationApplicationService(domain);
   const enterpriseService = new EnterpriseApplicationApplicationService(domain);
   const adminService = new AdminApplicationLeadApplicationService(domain);
+  const assertNoEngineeringLeak = (value: unknown, label: string) =>
+    assertSerializedExcludes(value, ['debug', 'mock', 'fallback', 'token', 'dto'], label);
 
   const incompletePrecheck = applicationService.precheck({ userId: 'user-new-query' }, { jobId: 'job-demo-1' });
+  assertNoEngineeringLeak(incompletePrecheck, 'miniapp application precheck');
   assert.equal(incompletePrecheck.canApply, false);
   assert.deepEqual(incompletePrecheck.blockReasons, [
     'resume_incomplete',
@@ -139,6 +143,7 @@ async function runMiniappApplicationCreateContract() {
   ]);
 
   const missingJobPrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'missing-job' });
+  assertNoEngineeringLeak(missingJobPrecheck, 'miniapp application precheck');
   assert.equal(missingJobPrecheck.canApply, false);
   assert.deepEqual(missingJobPrecheck.blockReasons, ['job_not_found']);
   await assert.rejects(
@@ -147,6 +152,7 @@ async function runMiniappApplicationCreateContract() {
   );
 
   const offlineJobPrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-offline' });
+  assertNoEngineeringLeak(offlineJobPrecheck, 'miniapp application precheck');
   assert.equal(offlineJobPrecheck.canApply, false);
   assert.deepEqual(offlineJobPrecheck.blockReasons, ['job_not_published']);
   await assert.rejects(
@@ -155,6 +161,7 @@ async function runMiniappApplicationCreateContract() {
   );
 
   const precheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
+  assertNoEngineeringLeak(precheck, 'miniapp application precheck');
   assert.equal(precheck.canApply, true);
   assert.equal(precheck.jobId, 'job-demo-1');
   assert.equal(precheck.jobTitle, '客服专员');
@@ -164,6 +171,7 @@ async function runMiniappApplicationCreateContract() {
   assert.deepEqual(precheck.blockReasons, []);
 
   const created = await applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
+  assertNoEngineeringLeak(created, 'miniapp application create');
   assert.equal(created.status, 'submitted');
   assert.equal(created.leadStatus, 'pending_assignment');
   assert.equal(created.job.jobId, 'job-demo-1');
@@ -173,6 +181,7 @@ async function runMiniappApplicationCreateContract() {
   assert.equal(created.resumeSnapshot.completion.score, 100);
 
   const duplicatePrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
+  assertNoEngineeringLeak(duplicatePrecheck, 'miniapp application precheck');
   assert.equal(duplicatePrecheck.canApply, false);
   assert.deepEqual(duplicatePrecheck.blockReasons, ['duplicate_application']);
   assert.equal(duplicatePrecheck.existingApplicationId, created.applicationId);
