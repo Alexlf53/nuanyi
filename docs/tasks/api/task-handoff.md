@@ -13,9 +13,65 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | demo flow smoke after empty reset |
-| 当前任务 | API-DEMO-FLOW-SMOKE-AFTER-EMPTY-RESET-01 |
-| 任务状态 | 已完成：在 empty-reset 空态 smoke 之上补演示主链路可重放自检 |
+| 当前主线 | ponytail smoke script slim |
+| 当前任务 | API-PONYTAIL-SMOKE-SCRIPT-SLIM-01 |
+| 任务状态 | 已完成：合并两份 demo smoke 脚本重复运行底座，保持命令行为不变 |
+
+## 本轮交接：ponytail smoke script slim 01（2026-07-08）
+
+### 公共底座判断
+
+本包是 `apps/api/scripts` 和 test-only contract 的维护性瘦身，不新增共享状态、权限、DTO、Prisma schema/migration，也不改 API runtime 业务语义。目标是按 ponytail 原则压低 demo smoke 脚本复杂度，因此只在 API script/test/docs 范围内做最小复用，不碰 shared-kernel、前端和运行时主链路。
+
+### 实际收缩点
+
+- 新增 `apps/api/scripts/demo-smoke-support.ts`
+  - 合并两份隔离 smoke 里重复的最小底座：
+    - `startIsolatedApiServer()`
+    - `waitForHealth()`
+    - `runStep()`
+    - `stopServer()`
+    - `buildBaseUrl()`
+    - `unwrapSuccessData()`
+    - `assertPageIsEmpty()`
+    - `assertRecord()` / `isRecord()`
+- 收缩 `apps/api/scripts/demo-empty-reset-smoke.ts`
+  - 删掉脚本内重复运行器实现，改为复用 `demo-smoke-support.ts`
+  - 删掉没参与断言的局部 DTO 细节类型，列表断言直接回到 `PageResponse<unknown>`
+- 收缩 `apps/api/scripts/demo-flow-after-empty-reset-smoke.ts`
+  - 删掉脚本内重复运行器实现，改为复用同一个 support helper
+  - 收窄若干 DTO 到实际断言字段，保留步骤定义、环境变量字面量、公开 DTO 不暴露 `rejectReason` 的断言不变
+- 收缩 `apps/api/test/demo-flow-after-empty-reset-smoke-runner-contract.test.ts`
+  - 增加对 `createDemoFlowAfterEmptyResetSmokeSteps()` 步骤顺序的直接 contract
+  - 保留最小源码字符串哨兵，继续锁住关键 env、store file 和提示文案
+
+### 净变化
+
+- `apps/api/scripts/demo-empty-reset-smoke.ts`：337 -> 168 行
+- `apps/api/scripts/demo-flow-after-empty-reset-smoke.ts`：526 -> 367 行
+- 新增 `apps/api/scripts/demo-smoke-support.ts`：145 行
+- 两份原脚本合计 863 -> 680 行，净减少约 183 行
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/demo-empty-reset-smoke-runner-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/demo-flow-after-empty-reset-smoke-runner-contract.test.ts`
+- `pnpm --filter @nuanyi/api smoke:demo-empty-reset`
+- `pnpm --filter @nuanyi/api smoke:demo-flow-after-empty-reset`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过。两条 smoke 继续分别输出空态 6 步通过和主链路 12 步通过，命令名与行为未变化。
+
+### 风险与服务状态
+
+- 风险：这是脚本瘦身，不是新能力；若后续再往 support helper 塞业务步骤判断，容易把脚本重新抽胖，建议继续只放运行底座。
+- 风险：runner contract 仍保留部分源码字符串哨兵，是为了继续锁住关键 env 和提示文案；本包没有再扩大 guard 面。
+- 服务状态：仅改 script/test/docs，不影响 API 3001 运行实例，无需重启现有验收服务。
+- git：分支 `refactor/api-ponytail-smoke-script-slim-20260708`，本轮完成后应 commit、clean、不 push。
 
 ## 本轮交接：demo flow smoke after empty reset 01（2026-07-08）
 

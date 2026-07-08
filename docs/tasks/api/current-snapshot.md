@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `test/api-demo-flow-smoke-after-empty-reset-20260708` |
-| 当前主线 | demo flow smoke after empty reset |
+| 当前有效提交 | `refactor/api-ponytail-smoke-script-slim-20260708` |
+| 当前主线 | ponytail smoke script slim |
 
 ## 2. 硬规则
 
@@ -88,6 +88,7 @@
 43. `API-DEMO-DISABLE-DEFAULT-SEED-TOGGLE-01` 为演示前“真正空数据”准备补最小 runtime 开关：`NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1`。默认不设置时行为不变，仍自动生成 `company-1 / 产品经理` 和残疾证内存 demo seed；显式设置后，`DefaultDevAcceptanceSeedService` 不再种企业/职位默认数据，`DisabilityCertificationRepository` 不再种内存残疾证 demo 记录。该开关只用于本地/dev 演示 reset，不删除旧 store，不改 Prisma schema/migration，不代表生产数据清理能力。
 44. `API-DEMO-EMPTY-RESET-SMOKE-COVERAGE-01` 为“空数据演示起点”补了可重复的 API smoke。新增 `apps/api/scripts/demo-empty-reset-smoke.ts`、`apps/api/test/demo-empty-reset-smoke-runner-contract.test.ts`，并在 `apps/api/package.json` 增加 `smoke:demo-empty-reset`。这个 smoke 会自行拉起一个隔离 API 进程，显式带 `NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1`、`NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION=0`、新的 `NUNYI_API_JOB_POSTING_STORE_FILE` 和 `devFile` runtime，然后验证以下接口都返回 200 且空态：平台企业入驻审核列表、平台职位审核列表、小程序公开职位列表、平台残疾证审核列表、企业职位列表；health 仍应显示 `jobPosting.persistence.runtimeProvider=devFile`、`prismaSeamProvider=none`、`productionReady=false`。这包优先落在 script/test/docs，不做前端/shared-kernel/Prisma migration；失败时表明 seed 开关或 empty-state 口径漂移，需要先修 API 自检而不是靠人工清数据。
 45. `API-DEMO-FLOW-SMOKE-AFTER-EMPTY-RESET-01` 在 empty-reset 空态 smoke 之上补了演示主链路可重放自检。新增 `apps/api/scripts/demo-flow-after-empty-reset-smoke.ts`、`apps/api/test/demo-flow-after-empty-reset-smoke-runner-contract.test.ts`，并在 `apps/api/package.json` 增加 `smoke:demo-flow-after-empty-reset`。新 smoke 会拉起隔离 API 进程，显式带 `NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1`、`NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION=0` 和 fresh `NUNYI_API_JOB_POSTING_STORE_FILE`，先验证空态 200，再重放“企业提交认证 -> 平台审核通过企业认证 -> 企业创建职位并提交审核 -> 平台审核通过职位 -> 小程序公开 list/detail 可见”这条演示主链路。miniapp public DTO smoke 明确锁住不读取、不暴露 `rejectReason` 等审核内字段；这包仍是演示优先 smoke，不代表生产化闭环。
+46. `API-PONYTAIL-SMOKE-SCRIPT-SLIM-01` 对 `demo-empty-reset-smoke.ts` 和 `demo-flow-after-empty-reset-smoke.ts` 做了 ponytail 式瘦身，不新增能力也不改命令行为。新增 test-only `apps/api/scripts/demo-smoke-support.ts`，把两份脚本重复的“拉起隔离 API / 等 health / 跑 step / stop server / unwrap success / 空分页断言”底座合并；原脚本保留各自的步骤定义、文案、环境变量字面量和业务断言。顺手删掉两份脚本里一批没被实际断言用到的 DTO 细节类型，并把 demo-flow runner contract 从纯源码字符串扫描补成“步骤名列表 + 最小源码哨兵”混合校验。结果是两份脚本总行数从 863 行降到 680 行，净减少约 183 行，两个 smoke 命令行为保持不变。
 
 ## 6. 恢复阅读顺序
 
