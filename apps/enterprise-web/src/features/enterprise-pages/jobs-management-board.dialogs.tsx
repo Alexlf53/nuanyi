@@ -77,7 +77,7 @@ export function JobEditorFormContent(input: {
               allowClear
               showSearch
               optionFilterProp="label"
-              placeholder="可先选择标准岗位，再补充职位标题"
+              placeholder="输入关键词搜索标准岗位，未命中也可手动填写标题"
               loading={input.standardJobCatalogLoading}
               notFoundContent={standardJobCatalogEmptyText}
               value={input.standardJobSelectionCode}
