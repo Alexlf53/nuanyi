@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `fix/api-demo-disable-seed-toggle-20260707` |
-| 当前主线 | demo seed disable toggle |
+| 当前有效提交 | `test/api-demo-empty-reset-smoke-coverage-20260707` |
+| 当前主线 | demo empty reset smoke coverage |
 
 ## 2. 硬规则
 
@@ -86,6 +86,7 @@
 41. `API-JOB-REJECT-EDIT-RESUBMIT-DEMO-CONTRACT-01` 为职位演示闭环补了“平台驳回 -> 企业编辑 -> 重新提交 -> 平台再通过 -> 小程序公开 list/detail 仍可见”的 HTTP contract。改动只在 `apps/api/test/job-posting-http-contract.test.ts` 和 API handoff/current-snapshot，未改 `apps/api/src` 运行时代码，说明现有 runtime 已支持这条链路。contract 锁住：企业可安全读取 `rejectReason`；驳回后用同一 `jobId` 保存编辑稿并再次提交；再次提交会生成新的 `auditTaskId`；旧任务再审核返回 404；平台 `status=pending_audit` / `status=approved` 只看当前任务；最终 miniapp public list/detail 返回编辑后的公开字段，同时继续不暴露 `rejectReason`。本包仍是演示优先 contract，不代表生产化审核闭环完成。
 42. `API-DEMO-DATA-RESET-RUNBOOK-01` 为本地职位 dev-file 演示链路补了安全 reset/snapshot runbook。新增 `docs/tasks/api/job-demo-data-reset-runbook.md` 和 `apps/api/test/job-demo-data-reset-runbook-contract.test.ts`，明确当前应通过 `NUNYI_API_JOB_POSTING_STORE_FILE` 切换到新的 store 文件来做“reset”，通过 `cp` 保存旧 snapshot，而不是删除 `tmp/api-job-posting-store.json`。contract 锁住三点：职位持久化 seam 继续支持 store 文件覆盖；默认 dev seed 仍能让 fresh store 自动生成基础演示数据；runbook 不得引入 `rm -rf` 或其他破坏性清理命令。本包不改 runtime、不改 shared-kernel/Prisma schema/migration；这是演示便利性方案，不是生产数据恢复方案。
 43. `API-DEMO-DISABLE-DEFAULT-SEED-TOGGLE-01` 为演示前“真正空数据”准备补最小 runtime 开关：`NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1`。默认不设置时行为不变，仍自动生成 `company-1 / 产品经理` 和残疾证内存 demo seed；显式设置后，`DefaultDevAcceptanceSeedService` 不再种企业/职位默认数据，`DisabilityCertificationRepository` 不再种内存残疾证 demo 记录。该开关只用于本地/dev 演示 reset，不删除旧 store，不改 Prisma schema/migration，不代表生产数据清理能力。
+44. `API-DEMO-EMPTY-RESET-SMOKE-COVERAGE-01` 为“空数据演示起点”补了可重复的 API smoke。新增 `apps/api/scripts/demo-empty-reset-smoke.ts`、`apps/api/test/demo-empty-reset-smoke-runner-contract.test.ts`，并在 `apps/api/package.json` 增加 `smoke:demo-empty-reset`。这个 smoke 会自行拉起一个隔离 API 进程，显式带 `NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1`、`NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION=0`、新的 `NUNYI_API_JOB_POSTING_STORE_FILE` 和 `devFile` runtime，然后验证以下接口都返回 200 且空态：平台企业入驻审核列表、平台职位审核列表、小程序公开职位列表、平台残疾证审核列表、企业职位列表；health 仍应显示 `jobPosting.persistence.runtimeProvider=devFile`、`prismaSeamProvider=none`、`productionReady=false`。这包优先落在 script/test/docs，不做前端/shared-kernel/Prisma migration；失败时表明 seed 开关或 empty-state 口径漂移，需要先修 API 自检而不是靠人工清数据。
 
 ## 6. 恢复阅读顺序
 

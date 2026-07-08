@@ -13,9 +13,72 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | demo seed disable toggle |
-| 当前任务 | API-DEMO-DISABLE-DEFAULT-SEED-TOGGLE-01 |
-| 任务状态 | 已补本地/dev 演示空数据开关：`NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1` 可关闭默认企业/职位 seed 与残疾证内存 demo seed；默认行为不变，待老梁 CR/合入 |
+| 当前主线 | demo empty reset smoke coverage |
+| 当前任务 | API-DEMO-EMPTY-RESET-SMOKE-COVERAGE-01 |
+| 任务状态 | 已完成：补空态起点 smoke/contract，锁住禁默认 seed + fresh store 的可重复自检 |
+
+## 本轮交接：demo empty reset smoke coverage 01（2026-07-07）
+
+### 公共底座判断
+
+本包命中本地演示起点、自检口径和 dev seed/持久化使用边界，但没有新增或修改共享业务状态、权限码、共享 DTO、Prisma schema/migration，也没有改 shared-kernel。任务重点是避免下次演示前靠人工猜“到底还有没有默认 seed / smoke 写回数据”，因此优先选择 API script/test/docs 方案：新增一个可重复的空态 smoke，自行拉起带 `NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1` 的隔离 API 进程，再检查多个列表接口都为空且仍返回 200。
+
+### 完成情况
+
+- 新增 `apps/api/scripts/demo-empty-reset-smoke.ts`
+  - 启动隔离 API 进程，显式设置：
+    - `NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1`
+    - `NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION=0`
+    - `NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER=devFile`
+    - `NUNYI_API_JOB_POSTING_STORE_FILE=<tmp 临时文件>`
+  - smoke 启动后顺序检查：
+    1. `GET /api/v1/health`
+    2. `GET /api/v1/admin/audit-tasks?page=1&pageSize=20`
+    3. `GET /api/v1/admin/job-posting-audit-tasks?page=1&pageSize=20`
+    4. `GET /api/v1/miniapp/jobs?page=1&pageSize=20`
+    5. `GET /api/v1/admin/disability-certification-audit-tasks?page=1&pageSize=20`
+    6. `GET /api/v1/enterprise/jobs?page=1&pageSize=20`
+  - 锁住这些接口在空态下都必须返回 200 + 空数组/空分页，而不是 500、假数据或默认种子。
+- 新增 `apps/api/test/demo-empty-reset-smoke-runner-contract.test.ts`
+  - 锁住 smoke step 名称、GET-only 结构、关键环境变量和 `smoke:demo-empty-reset` 命令入口。
+- 更新 `apps/api/package.json`
+  - 新增 `smoke:demo-empty-reset`
+- 更新 `docs/tasks/api/current-snapshot.md`
+  - 记录这包的空态起点 smoke 目的和覆盖范围。
+
+### 预期自检口径
+
+运行：
+
+- `pnpm --filter @nuanyi/api smoke:demo-empty-reset`
+
+通过时应证明：
+
+1. 平台企业入驻审核列表为空但 200
+2. 平台职位审核列表为空但 200
+3. 小程序公开职位列表为空但 200
+4. 平台残疾证审核列表为空但 200
+5. 企业职位列表为空但 200
+6. 不自动写入默认职位、默认企业认证、默认残疾证 seed
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/demo-empty-reset-smoke-runner-contract.test.ts`
+- `pnpm --filter @nuanyi/api smoke:demo-empty-reset`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过。
+
+### 风险与服务状态
+
+- 风险：当前 smoke 依赖本地能额外拉起一个隔离 API 端口；如果 3217 被占用，需要通过 `NUNYI_API_EMPTY_RESET_SMOKE_PORT` 覆盖。
+- 风险：这包是演示前置空态自检，不是生产数据 reset，也不是正式 DB 清理能力。
+- 服务状态：本包新增 script/test，若后续不改 runtime，可不要求合主仓后额外重启 API 3001；如 smoke 跑通仅影响隔离自检进程。
+- git：分支 `test/api-demo-empty-reset-smoke-coverage-20260707`，待本轮 commit 后应为 clean、不 push。
 
 ## 本轮交接：demo disable default seed toggle 01（2026-07-07）
 
