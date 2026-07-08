@@ -16,7 +16,7 @@ defineProps<{
     <text class="application-summary-card__meta">{{ application.job.companyName }} · {{ application.job.workDistrict }}</text>
     <view class="application-summary-card__status">
       <StatusBadge :text="application.statusText" :tone="application.statusTone" />
-      <text class="application-summary-card__time">更新于 {{ application.updatedAt }}</text>
+      <text class="application-summary-card__time">投递于 {{ application.submittedAt }} · 更新于 {{ application.updatedAt }}</text>
     </view>
   </view>
 </template>
