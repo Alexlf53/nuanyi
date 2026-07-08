@@ -36,7 +36,6 @@ const applicationAndInterviewRuntimeSource = [
 
 assert.match(checkSource, /openCreatedApplicationDetail/, 'application success page must offer detail navigation');
 assert.match(checkSource, /if \(created\.value\)[\s\S]*uni\.showToast\(\{ title: ['"]投递成功['"][\s\S]*function openCreatedApplicationDetail\(\)[\s\S]*created\.value\?\.applicationId[\s\S]*uni\.navigateTo/, 'application create success must offer detail navigation only from the API-created application id');
-assert.match(recordsSource, /onShow/, 'records page must refresh from adapter when shown');
 assert.match(recordsSource, /onShow\(async \(\) => \{[\s\S]*recordData\.value = getRecordData\(\)[\s\S]*await refreshRecordData\(\)/, 'records page must refresh application and interview data on show after actions');
 assert.match(recordsSource, /同步完成后会更新投递记录和面试 tab/, 'records page must explain refresh scope while loading');
 assert.match(recordsSource, /不会伪造接受或拒绝结果/, 'records page must explain safe fallback on refresh failure');
@@ -51,7 +50,6 @@ assert.match(storeSource, /\.\.\.apiInterviewRecords[\s\S]*\.\.\.createdApplicat
 assert.match(mapperSource, /statusText:\s*['"]已投递['"]/, 'created record must use seeker-side submitted status');
 assert.match(modelSource, /status:\s*InterviewStatus/, 'application interview model must carry shared-kernel-compatible interview status');
 assert.match(interviewStatusSource, /pending_confirmation[\s\S]*accepted[\s\S]*rejected[\s\S]*cancelled[\s\S]*expired[\s\S]*pending_interview[\s\S]*completed[\s\S]*passed[\s\S]*not_passed/, 'interview status helper must cover the shared-kernel nine-state display set');
-assert.match(mapperSource, /statusText:\s*['"]已投递['"]/, 'record mapper must keep candidate-facing submitted status');
 assert.match(mapperSource, /投递成功，已生成求职者侧投递记录/, 'record mapper must keep candidate-facing submitted timeline copy');
 assert.match(mapperSource, /statusText:\s*['"]简历快照已生成['"]/, 'record mapper must keep candidate-facing resume snapshot progress');
 assert.match(applicationAdapterSource, /createApplication[\s\S]*createMiniappApplication[\s\S]*if \(created\)[\s\S]*rememberCreatedApplicationRecord\(created, job\)/, 'application create success must only come from the API create result before adding a local record');
