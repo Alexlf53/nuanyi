@@ -111,14 +111,19 @@ for (const detailField of [
   'visibleTags',
   'jobDetail.detail',
   'jobDetail.companyDescription',
+  'jobDetail.statusText',
   'jobDetail.publishedAtText',
   'jobDetail.headcountText',
+  'jobDetail.workTime',
+  'benefitText',
+  'jobDetail.workAddress',
   'distanceCopy',
   '薪资月数：以企业发布信息为准',
 ]) {
   assert.match(jobDetailSource, new RegExp(detailField.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), `job detail page must render ${detailField} from the adapter view model`);
 }
 assert.match(jobDetailSource, /primaryActionText[\s\S]*查看投递条件[\s\S]*:primary-text=['"]primaryActionText['"][\s\S]*secondary-text=['"]返回职位首页['"][\s\S]*@primary=['"]goCheck['"]/, 'job detail primary action must remain a precheck/readiness entry instead of claiming local application success');
+assert.doesNotMatch(jobDetailSource, /立即投递|立即申请|申请成功|投递成功|已提交投递|沟通成功/, 'job detail page must not claim application or communication success before the official application API is wired');
 assert.match(jobDetailSource, /showMapReadiness[\s\S]*地图查看能力准备中/, 'job detail unfinished map action must show readiness copy instead of pretending production map support');
 assert.match(jobDetailSource, /openingCheck[\s\S]*primaryActionText[\s\S]*正在打开[\s\S]*goCheck\(\)[\s\S]*正在打开投递条件[\s\S]*complete:\s*\(\)\s*=>\s*\{[\s\S]*openingCheck\.value = false/, 'job detail precheck entry must show safe opening feedback and prevent duplicate navigation');
 assert.match(jobDetailSource, /进入投递前会先校验简历和认证资料，当前页面不会直接提交投递。/, 'job detail page must explain that the precheck entry does not directly submit an application');
