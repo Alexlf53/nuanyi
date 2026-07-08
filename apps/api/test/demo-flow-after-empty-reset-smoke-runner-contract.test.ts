@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { createDemoFlowAfterEmptyResetSmokeSteps } from '../scripts/demo-flow-after-empty-reset-smoke';
-import { readWorkspaceFile as readScriptFile } from './support/source-test-support';
-import { readWorkspaceFile } from './support/source-test-support';
+import {
+  assertPackageScriptEntry,
+  assertSourceIncludes,
+  readWorkspaceFile,
+} from './support/source-test-support';
 
 function runSmokeRunnerContract() {
   const steps = createDemoFlowAfterEmptyResetSmokeSteps();
   const smokeSource = readWorkspaceFile('apps/api/scripts/demo-flow-after-empty-reset-smoke.ts');
-  const supportSource = readScriptFile('apps/api/scripts/demo-smoke-support.ts');
+  const supportSource = readWorkspaceFile('apps/api/scripts/demo-smoke-support.ts');
 
   assert.deepEqual(
     steps.map((step) => step.name),
@@ -29,18 +32,20 @@ function runSmokeRunnerContract() {
     ],
   );
 
-  for (const snippet of [
-    "NUNYI_API_DISABLE_DEFAULT_DEV_SEED: '1'",
-    "NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER: 'devFile'",
-    'NUNYI_API_JOB_POSTING_STORE_FILE',
-    "NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION: '0'",
-    'admin disability audit list empty',
-    'miniapp public jobs list empty',
-    'rejectReason',
-    '注意：这是演示主链路 smoke，不代表生产化闭环。',
-  ]) {
-    assert.equal(smokeSource.includes(snippet), true, `flow smoke source must include ${snippet}`);
-  }
+  assertSourceIncludes(
+    smokeSource,
+    [
+      "NUNYI_API_DISABLE_DEFAULT_DEV_SEED: '1'",
+      "NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER: 'devFile'",
+      'NUNYI_API_JOB_POSTING_STORE_FILE',
+      "NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION: '0'",
+      'admin disability audit list empty',
+      'miniapp public jobs list empty',
+      'rejectReason',
+      '注意：这是演示主链路 smoke，不代表生产化闭环。',
+    ],
+    'demo flow smoke source',
+  );
 
   assert.equal(
     supportSource.includes('assertion failed'),
@@ -58,9 +63,10 @@ function runSmokeRunnerContract() {
 function runPackageScriptContract() {
   const packageJson = readWorkspaceFile('apps/api/package.json');
 
-  assert.equal(
-    packageJson.includes('"smoke:demo-flow-after-empty-reset": "tsx scripts/demo-flow-after-empty-reset-smoke.ts"'),
-    true,
+  assertPackageScriptEntry(
+    packageJson,
+    'smoke:demo-flow-after-empty-reset',
+    'tsx scripts/demo-flow-after-empty-reset-smoke.ts',
   );
 }
 

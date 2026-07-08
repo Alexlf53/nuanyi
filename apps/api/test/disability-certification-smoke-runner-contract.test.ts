@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { createSmokeSteps } from '../scripts/disability-certification-smoke';
-import { readWorkspaceFile } from './support/resume-lead-test-support';
+import {
+  assertSourceIncludes,
+  readWorkspaceFile,
+} from './support/source-test-support';
 
 function runSmokeRunnerContract() {
   const steps = createSmokeSteps({
@@ -38,11 +41,17 @@ function runSmokeRunnerContract() {
   assert.equal(reviewSteps.filter((step) => step.method === 'POST').length, 1);
 
   const smokeSource = readWorkspaceFile('apps/api/scripts/disability-certification-smoke.ts');
-  assert.equal(smokeSource.includes("process.argv.includes('--review')"), true);
+  assertSourceIncludes(
+    smokeSource,
+    ["process.argv.includes('--review')", 'unwrapSuccessData', 'assertRecord'],
+    'disability certification smoke source',
+  );
   assert.equal(smokeSource.includes('NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION'), false);
-  for (const forbidden of ['objectKey', 'storageRef', 'signature', 'secret', 'oss://']) {
-    assert.equal(smokeSource.includes(`'${forbidden}'`), true);
-  }
+  assertSourceIncludes(
+    smokeSource,
+    ["'objectKey'", "'storageRef'", "'signature'", "'secret'", "'oss://'"],
+    'disability certification smoke forbidden leak list',
+  );
 }
 
 function runSmokeDocReferencesRunner() {

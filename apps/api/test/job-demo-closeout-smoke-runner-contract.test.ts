@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { createDemoCloseoutSmokeSteps } from '../scripts/job-demo-closeout-smoke';
-import { readWorkspaceFile } from './support/resume-lead-test-support';
+import {
+  assertPackageScriptEntry,
+  assertSourceIncludes,
+  readWorkspaceFile,
+} from './support/source-test-support';
 
 function runSmokeRunnerContract() {
   const steps = createDemoCloseoutSmokeSteps({
@@ -27,9 +31,16 @@ function runSmokeRunnerContract() {
   assert.equal(steps.some((step) => step.method === 'GET'), true);
 
   const smokeSource = readWorkspaceFile('apps/api/scripts/job-demo-closeout-smoke.ts');
-  assert.equal(smokeSource.includes("process.env.NUNYI_API_SMOKE_BASE_URL ?? 'http://127.0.0.1:3001'"), true);
-  assert.equal(smokeSource.includes('演示 smoke 自检通过'), true);
-  assert.equal(smokeSource.includes('不代表生产化闭环'), true);
+  assertSourceIncludes(
+    smokeSource,
+    [
+      "process.env.NUNYI_API_SMOKE_BASE_URL ?? 'http://127.0.0.1:3001'",
+      '演示 smoke 自检通过',
+      '不代表生产化闭环',
+      'runStep(',
+    ],
+    'job demo closeout smoke source',
+  );
 }
 
 function runSmokeDocReferencesContract() {
@@ -42,9 +53,16 @@ function runSmokeDocReferencesContract() {
   assert.equal(smokeDoc.includes('/api/v1/miniapp/jobs/:jobId'), true);
 }
 
+function runPackageScriptContract() {
+  const packageJson = readWorkspaceFile('apps/api/package.json');
+
+  assertPackageScriptEntry(packageJson, 'smoke:job-demo-closeout', 'tsx scripts/job-demo-closeout-smoke.ts');
+}
+
 function main() {
   runSmokeRunnerContract();
   runSmokeDocReferencesContract();
+  runPackageScriptContract();
   console.log('job demo closeout smoke runner contract passed');
 }
 

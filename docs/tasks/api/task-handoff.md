@@ -13,9 +13,73 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | job public list pagination contract |
-| 当前任务 | API-JOB-PUBLIC-LIST-PAGINATION-CONTRACT-01 |
-| 任务状态 | 已完成：锁住 miniapp 公开职位列表默认 20 条、可继续加载和稳定排序的真实 HTTP contract |
+| 当前主线 | ponytail contract guard slim |
+| 当前任务 | API-PONYTAIL-CONTRACT-GUARD-SLIM-02 |
+| 任务状态 | 已完成：合并 smoke/runner/source guard 重复 helper，不改 API runtime 业务 |
+
+## 本轮交接：ponytail contract guard slim 02（2026-07-08）
+
+### 公共底座判断
+
+本包只命中 API test/script/source guard 的维护性收缩，不新增共享状态、DTO、权限、日志，也不改 shared-kernel 业务契约和 API runtime。目标是按 ponytail 原则删重复 helper、删重复源码字符串断言，保持最小可执行 contract。
+
+### 实际收缩点
+
+- 收缩 `apps/api/scripts/job-demo-closeout-smoke.ts`
+  - 删除本地 `SmokeMethod`、`PageResponse`、`runStep()`、`unwrapSuccessData()` 重复实现
+  - 改为复用现有 `apps/api/scripts/demo-smoke-support.ts` 的：
+    - `SmokeMethod`
+    - `SmokeStep`
+    - `PageResponse`
+    - `runStep()`
+    - `unwrapSuccessData()`
+- 收缩 `apps/api/scripts/disability-certification-smoke.ts`
+  - 删除本地 `SmokeMethod`、`unwrapSuccessData()`、`assertRecord()` 重复实现
+  - 改为复用 `demo-smoke-support.ts` 的 `SmokeMethod`、`unwrapSuccessData()`、`assertRecord()`
+- 收缩 `apps/api/test/support/source-test-support.ts`
+  - 新增两个 test-only 小 helper：
+    - `assertSourceIncludes()`
+    - `assertPackageScriptEntry()`
+  - 让 smoke runner contract 不再各自手写一段相同的 `source.includes(...)` / `packageJson.includes(...)`
+- 收缩 4 个 smoke runner contract
+  - `demo-empty-reset-smoke-runner-contract.test.ts`
+  - `demo-flow-after-empty-reset-smoke-runner-contract.test.ts`
+  - `job-demo-closeout-smoke-runner-contract.test.ts`
+  - `disability-certification-smoke-runner-contract.test.ts`
+  - 共同改为复用 `source-test-support.ts` 的统一断言 helper
+
+### 为什么这次没有做到净删行
+
+- 当前 diff 约 `+100/-86`，净增加约 14 行。
+- 增量主要来自：
+  - 抽出可复用的 test helper 名字
+  - `job-demo-closeout-smoke-runner-contract.test.ts` 补齐了之前缺的 package script 断言
+  - `disability-certification-smoke-runner-contract.test.ts` 迁移到统一 helper 后保留了原有泄露哨兵检查
+- 这次虽然不是净减，但确实把两份脚本的重复运行底座、四份 runner contract 的重复字符串断言收进了已有 support，没有再长出第二套 helper。
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-demo-closeout-smoke-runner-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/demo-empty-reset-smoke-runner-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/demo-flow-after-empty-reset-smoke-runner-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/disability-certification-smoke-runner-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过。
+
+补充说明：
+
+- 单独运行 `pnpm --filter @nuanyi/api exec tsx scripts/disability-certification-smoke.ts` 时，在当前本地数据下会因为默认 `auditTaskId=disability-certification-audit-dev-pending` 不存在而在 `admin detail` 步骤返回 404。这是本地 seed/数据口径问题，不是这次删重引入的新运行时回归；本包按任务要求仍以相关 contract/test + 全量 test/typecheck/lint/build 为主门禁。
+
+### 风险与服务状态
+
+- 风险：这包只合并 helper 和重复断言意图，不新增新能力；如果后续继续往 `source-test-support.ts` 或 `demo-smoke-support.ts` 塞业务逻辑，容易把 support 再次抽胖。
+- 风险：`disability-certification-smoke.ts` 仍然依赖当前本地存在对应 audit task 才能跑到尾；如果后续要把它也做成更稳的演示 smoke，应单独做数据准备，不应在本包顺手扩 scope。
+- 服务状态：仅改 script/test/docs，不影响当前 API 3001 运行实例，无需重启现有验收服务。
 
 ## 本轮交接：job public list pagination contract 01（2026-07-08）
 

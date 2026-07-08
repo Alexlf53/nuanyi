@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { createDemoEmptyResetSmokeSteps } from '../scripts/demo-empty-reset-smoke';
-import { readWorkspaceFile } from './support/source-test-support';
+import {
+  assertPackageScriptEntry,
+  assertSourceIncludes,
+  readWorkspaceFile,
+} from './support/source-test-support';
 
 function runSmokeRunnerContract() {
   const steps = createDemoEmptyResetSmokeSteps();
@@ -22,7 +26,9 @@ function runSmokeRunnerContract() {
 function runSmokeSourceContract() {
   const smokeSource = readWorkspaceFile('apps/api/scripts/demo-empty-reset-smoke.ts');
 
-  for (const snippet of [
+  assertSourceIncludes(
+    smokeSource,
+    [
     "NUNYI_API_DISABLE_DEFAULT_DEV_SEED: '1'",
     "NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER: 'devFile'",
     "NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION: '0'",
@@ -31,9 +37,9 @@ function runSmokeSourceContract() {
     'admin/disability-certification-audit-tasks?page=1&pageSize=20',
     'enterprise/jobs?page=1&pageSize=20',
     '注意：这是演示空态 smoke，不代表生产化闭环。',
-  ]) {
-    assert.equal(smokeSource.includes(snippet), true, `smoke source must include ${snippet}`);
-  }
+    ],
+    'demo empty reset smoke source',
+  );
 
   assert.equal(smokeSource.includes('rm -rf'), false);
 }
@@ -41,7 +47,7 @@ function runSmokeSourceContract() {
 function runRunbookDocContract() {
   const packageJson = readWorkspaceFile('apps/api/package.json');
 
-  assert.equal(packageJson.includes('"smoke:demo-empty-reset": "tsx scripts/demo-empty-reset-smoke.ts"'), true);
+  assertPackageScriptEntry(packageJson, 'smoke:demo-empty-reset', 'tsx scripts/demo-empty-reset-smoke.ts');
 }
 
 function main() {
