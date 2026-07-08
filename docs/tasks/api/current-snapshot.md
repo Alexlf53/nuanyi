@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `test/api-demo-flow-seed-free-stability-slim-20260708` |
-| 当前主线 | demo flow seed free stability slim |
+| 当前有效提交 | `test/api-job-public-list-pagination-contract-20260708` |
+| 当前主线 | job public list pagination contract |
 
 ## 2. 硬规则
 
@@ -90,6 +90,7 @@
 45. `API-DEMO-FLOW-SMOKE-AFTER-EMPTY-RESET-01` 在 empty-reset 空态 smoke 之上补了演示主链路可重放自检。新增 `apps/api/scripts/demo-flow-after-empty-reset-smoke.ts`、`apps/api/test/demo-flow-after-empty-reset-smoke-runner-contract.test.ts`，并在 `apps/api/package.json` 增加 `smoke:demo-flow-after-empty-reset`。新 smoke 会拉起隔离 API 进程，显式带 `NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1`、`NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION=0` 和 fresh `NUNYI_API_JOB_POSTING_STORE_FILE`，先验证空态 200，再重放“企业提交认证 -> 平台审核通过企业认证 -> 企业创建职位并提交审核 -> 平台审核通过职位 -> 小程序公开 list/detail 可见”这条演示主链路。miniapp public DTO smoke 明确锁住不读取、不暴露 `rejectReason` 等审核内字段；这包仍是演示优先 smoke，不代表生产化闭环。
 46. `API-PONYTAIL-SMOKE-SCRIPT-SLIM-01` 对 `demo-empty-reset-smoke.ts` 和 `demo-flow-after-empty-reset-smoke.ts` 做了 ponytail 式瘦身，不新增能力也不改命令行为。新增 test-only `apps/api/scripts/demo-smoke-support.ts`，把两份脚本重复的“拉起隔离 API / 等 health / 跑 step / stop server / unwrap success / 空分页断言”底座合并；原脚本保留各自的步骤定义、文案、环境变量字面量和业务断言。顺手删掉两份脚本里一批没被实际断言用到的 DTO 细节类型，并把 demo-flow runner contract 从纯源码字符串扫描补成“步骤名列表 + 最小源码哨兵”混合校验。结果是两份脚本总行数从 863 行降到 680 行，净减少约 183 行，两个 smoke 命令行为保持不变。
 47. `API-DEMO-FLOW-SEED-FREE-STABILITY-SLIM-01` 在瘦身后的 `smoke:demo-flow-after-empty-reset` 上补了最小稳定性收尾，不新增新 smoke、不改 runtime。主链路 flow smoke 现在在真正写企业认证/职位前，先显式验证三类空态：平台职位审核列表为空、平台残疾证审核列表为空、小程序公开职位列表为空；这样能更直接证明它不依赖默认企业认证/默认职位/残疾证 seed。另一个小修是 `demo-smoke-support.ts` 现在把 step 断言异常统一包装成 `<step> assertion failed: ...`，失败时更容易直接看出卡在哪一步。对应 runner contract 也补了这些空态前置步骤和 shared support 的错误文案哨兵。本包为了稳定性小幅增量约 57 行，原因是多了 3 个空态检查和一步共享错误包装；换来的是演示 smoke 在 seed 漂移时会更早、更准地报错。
+48. `API-JOB-PUBLIC-LIST-PAGINATION-CONTRACT-01` 为 miniapp 公开职位列表补了真实分页 HTTP contract，口径收口到“小程序一次 20 条、可继续加载、排序稳定”。本包只改 `apps/api/test/job-posting-http-contract.test.ts` 和 API handoff/current-snapshot，未改 `apps/api/src` 运行时代码，也未碰 shared-kernel/Prisma schema。新增 contract 会在隔离的 fresh dev-file store 上启动 HTTP app，显式关闭默认 seed 和残疾证 demo seed，再直接通过 repository 写入 21 条 published 职位，锁住三件事：`/api/v1/miniapp/jobs` 默认 `page=1/pageSize=20`、第二页还能拿到剩余 1 条、`pageSize=5` 时分页元数据稳定；同时同一 `publishedAt` 下继续按 `companyId desc` 排序，确保 list 顶部顺序稳定。由于本包保持 test/docs-only，合主仓后无需为当前 3001 验收服务单独重启。
 
 ## 6. 恢复阅读顺序
 

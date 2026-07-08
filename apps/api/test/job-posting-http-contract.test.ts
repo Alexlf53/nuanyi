@@ -1,11 +1,15 @@
 import 'reflect-metadata';
 
 import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { JobStatus } from '@nuanyi/shared-kernel';
 
 import { AppModule } from '../src/app.module';
+import { JOB_POSTING_REPOSITORY, JobPostingRecord, JobPostingRepositoryPort } from '../src/modules/domain/jobs/job-posting.contracts';
 
 interface ApiSuccess<T> {
   success: true;
@@ -76,6 +80,11 @@ const enterpriseActionHeaders = {
 };
 
 async function createHttpContractApp(): Promise<{ app: INestApplication; baseUrl: string }> {
+  const storeDir = mkdtempSync(join(tmpdir(), 'nuanyi-api-job-http-contract-'));
+  process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
+  process.env.NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION = '0';
+  process.env.NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER = 'devFile';
+  process.env.NUNYI_API_JOB_POSTING_STORE_FILE = join(storeDir, 'job-posting-store.json');
   const app = await NestFactory.create(AppModule, { logger: false });
   app.setGlobalPrefix('api/v1');
   await app.listen(0, '127.0.0.1');
@@ -124,6 +133,47 @@ function createJobPayload(uniqueTitle: string) {
     address: 'HTTP 合同路 7 号',
     latitude: 30.223344,
     longitude: 120.223344,
+  };
+}
+
+function createPublishedJobRecord(index: number, overrides: Partial<JobPostingRecord> = {}): Omit<JobPostingRecord, 'jobId' | 'jobGroupId'> {
+  const publishedAt = overrides.publishedAt ?? `2026-07-08T10:${String(index).padStart(2, '0')}:00.000Z`;
+  const companyId = overrides.companyId ?? `company-pagination-${String(index).padStart(2, '0')}`;
+
+  return {
+    title: overrides.title ?? `分页合同职位 ${String(index).padStart(2, '0')}`,
+    companyId,
+    companyName: overrides.companyName ?? `分页合同企业 ${String(index).padStart(2, '0')}`,
+    status: overrides.status ?? JobStatus.Published,
+    rejectReason: overrides.rejectReason ?? null,
+    publisherAccountId: overrides.publisherAccountId ?? 'enterprise-pagination-contract',
+    createdAt: overrides.createdAt ?? publishedAt,
+    updatedAt: overrides.updatedAt ?? publishedAt,
+    latestUpdatedAt: overrides.latestUpdatedAt ?? publishedAt,
+    publishedAt,
+    reviewedAt: overrides.reviewedAt ?? publishedAt,
+    salaryMode: overrides.salaryMode ?? 'range',
+    salaryRange: overrides.salaryRange ?? { min: 6000 + index, max: 9000 + index, months: 13 },
+    salaryMin: overrides.salaryMin ?? 6000 + index,
+    salaryMax: overrides.salaryMax ?? 9000 + index,
+    salaryMonths: overrides.salaryMonths ?? 13,
+    headcount: overrides.headcount ?? 1,
+    experienceRequirement: overrides.experienceRequirement ?? '1-3年',
+    educationRequirement: overrides.educationRequirement ?? '大专',
+    tags: overrides.tags ?? ['分页合同'],
+    accessibilityTags: overrides.accessibilityTags ?? ['公开可见'],
+    benefits: overrides.benefits ?? ['五险一金'],
+    description: overrides.description ?? '用于锁定小程序公开职位分页契约。',
+    workTime: overrides.workTime ?? '周一至周五 09:30-18:30',
+    province: overrides.province ?? '浙江省',
+    city: overrides.city ?? '杭州市',
+    district: overrides.district ?? '西湖区',
+    address: overrides.address ?? `分页合同路 ${index} 号`,
+    latitude: overrides.latitude ?? 30.2 + index / 1000,
+    longitude: overrides.longitude ?? 120.2 + index / 1000,
+    auditTaskId: overrides.auditTaskId,
+    auditType: overrides.auditType,
+    offlineAt: overrides.offlineAt,
   };
 }
 
@@ -318,10 +368,89 @@ async function runRejectedEditResubmitHttpContract(baseUrl: string) {
   assert.equal('rejectReason' in detail, false);
 }
 
+async function runMiniappPublicListPaginationContract(app: INestApplication, baseUrl: string) {
+  const repository = app.get<JobPostingRepositoryPort>(JOB_POSTING_REPOSITORY);
+  const samePublishedAt = '2026-07-08T12:00:00.000Z';
+
+  for (let index = 0; index < 19; index += 1) {
+    repository.save(createPublishedJobRecord(index));
+  }
+
+  const sameA = repository.save(
+    createPublishedJobRecord(19, {
+      title: '分页合同同时间 A',
+      companyId: 'company-a',
+      publishedAt: samePublishedAt,
+      createdAt: samePublishedAt,
+      updatedAt: samePublishedAt,
+      latestUpdatedAt: samePublishedAt,
+      reviewedAt: samePublishedAt,
+    }),
+  );
+  const sameB = repository.save(
+    createPublishedJobRecord(20, {
+      title: '分页合同同时间 B',
+      companyId: 'company-b',
+      publishedAt: samePublishedAt,
+      createdAt: samePublishedAt,
+      updatedAt: samePublishedAt,
+      latestUpdatedAt: samePublishedAt,
+      reviewedAt: samePublishedAt,
+    }),
+  );
+
+  const defaultPage = assertSuccess<PageResponse<JobPostingDto>>(
+    await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+      baseUrl,
+      `/api/v1/miniapp/jobs?keyword=${encodeURIComponent('分页合同')}`,
+    ),
+  );
+  assert.equal(defaultPage.pagination.page, 1);
+  assert.equal(defaultPage.pagination.pageSize, 20);
+  assert.equal(defaultPage.pagination.totalItems, 21);
+  assert.equal(defaultPage.pagination.totalPages, 2);
+  assert.equal(defaultPage.items.length, 20);
+  assert.deepEqual(
+    defaultPage.items.slice(0, 2).map((item) => item.jobId),
+    [sameB.jobId, sameA.jobId],
+  );
+
+  const secondPage = assertSuccess<PageResponse<JobPostingDto>>(
+    await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+      baseUrl,
+      `/api/v1/miniapp/jobs?keyword=${encodeURIComponent('分页合同')}&page=2&pageSize=20`,
+    ),
+  );
+  assert.equal(secondPage.pagination.page, 2);
+  assert.equal(secondPage.pagination.pageSize, 20);
+  assert.equal(secondPage.pagination.totalItems, 21);
+  assert.equal(secondPage.pagination.totalPages, 2);
+  assert.equal(secondPage.items.length, 1);
+  assert.equal(secondPage.items[0]?.title, '分页合同职位 00');
+
+  const narrowPage = assertSuccess<PageResponse<JobPostingDto>>(
+    await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+      baseUrl,
+      `/api/v1/miniapp/jobs?keyword=${encodeURIComponent('分页合同')}&page=1&pageSize=5`,
+    ),
+  );
+  assert.equal(narrowPage.pagination.page, 1);
+  assert.equal(narrowPage.pagination.pageSize, 5);
+  assert.equal(narrowPage.pagination.totalItems, 21);
+  assert.equal(narrowPage.pagination.totalPages, 5);
+  assert.equal(narrowPage.items.length, 5);
+  assert.deepEqual(
+    narrowPage.items.slice(0, 2).map((item) => item.jobId),
+    [sameB.jobId, sameA.jobId],
+  );
+}
+
 async function runEnterpriseToMiniappPublicJobHttpContract() {
   const { app, baseUrl } = await createHttpContractApp();
 
   try {
+    await runMiniappPublicListPaginationContract(app, baseUrl);
+
     const uniqueTitle = `HTTP 职位闭环 ${Date.now()}`;
     const draft = assertSuccess<JobPostingDto>(
       await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
