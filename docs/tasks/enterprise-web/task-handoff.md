@@ -13,9 +13,40 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | standard job catalog search placeholder |
-| 当前任务 | `ENTERPRISE-STANDARD-JOB-CATALOG-SEARCH-PLACEHOLDER-05` |
-| 任务状态 | 已完成；补搜索 placeholder“可搜也可手填标题”提示，不改 DTO/落库 |
+| 当前主线 | standard job catalog clear copy |
+| 当前任务 | `ENTERPRISE-STANDARD-JOB-CATALOG-CLEAR-COPY-06` |
+| 任务状态 | 已完成；补清空选择“只移除当前选择、不改标题”提示，不改 DTO/落库 |
+
+## 2026-07-08 企业端 standard job catalog clear copy 06
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-standard-job-catalog-clear-copy-06-20260708` 已完成 `ENTERPRISE-STANDARD-JOB-CATALOG-CLEAR-COPY-06`。
+
+本轮实际改动：
+
+1. 标准岗位入口继续保持最小边界：只辅助填 `title`，不提交 `occupationCode/standardJobCode`，不改 API/shared-kernel/DTO/落库。
+2. 本轮只收紧“清空标准岗位选择”附近的提示文案：
+   清空后的 toast 改为 `已清空标准岗位选择，仅移除当前选择，不会改动已填写的职位标题。`
+   表单辅助文案同步明确“清空标准岗位选择只会移除当前选择，不会改动已填写的职位标题”
+3. 本轮不新增状态机，不改搜索协议，不写跨端承诺。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/jobs/new`、`/jobs/[jobId]/edit` 运行时代码，已重启当前 worktree enterprise-web 服务。
+2. 服务地址：`http://127.0.0.1:3002/jobs/new`
+3. `/jobs/new` HTTP 200 已确认；当前 3002 监听 PID `94756`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
+
+剩余风险：
+
+1. 当前标准岗位入口仍只辅助填 `title`；正式 occupation 入库仍等待后续 API/DTO 契约。
+2. 本轮只补清空提示文案，不引入额外标题来源状态机。
 
 ## 2026-07-08 企业端 standard job catalog search placeholder 05
 
