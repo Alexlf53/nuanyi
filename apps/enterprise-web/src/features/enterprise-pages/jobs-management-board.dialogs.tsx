@@ -88,7 +88,7 @@ export function JobEditorFormContent(input: {
               onChange={(value) => input.onSelectStandardJob?.(value)}
             />
             <Typography.Text type="secondary">
-              选择后会自动带入职位标题，后续仍可手动修改；清空标准岗位选择时不会改动当前标题。
+              选择后会自动带入职位标题，后续仍可手动修改；清空标准岗位选择只会移除当前选择，不会改动已填写的职位标题。
             </Typography.Text>
             {input.standardJobCatalogError ? (
               <Space size={8} wrap>

@@ -257,7 +257,7 @@ for (const requiredToken of [
   'listEnterpriseStandardJobCatalogFromApi',
   '/enterprise/standard-job-catalog',
   '标准岗位选项暂不可用，请先手动填写职位标题',
-  '已清空标准岗位选择，当前职位标题保持不变。',
+  '已清空标准岗位选择，仅移除当前选择，不会改动已填写的职位标题。',
 ]) {
   if (!source.publishPage.includes(requiredToken) && !source.jobsApiClient.includes(requiredToken)) {
     violations.push(`standard job catalog runtime must keep token "${requiredToken}".`);
@@ -271,7 +271,7 @@ if (source.publishPage.includes('getEnterpriseStandardJobCatalogItemFromApi')) {
 for (const requiredToken of [
   'label="标准岗位"',
   'placeholder="输入关键词搜索标准岗位，未命中也可手动填写标题"',
-  '选择后会自动带入职位标题，后续仍可手动修改；清空标准岗位选择时不会改动当前标题。',
+  '选择后会自动带入职位标题，后续仍可手动修改；清空标准岗位选择只会移除当前选择，不会改动已填写的职位标题。',
   '标准岗位加载中...',
   '未找到符合条件的标准岗位，可继续手动填写职位标题',
   '重试加载标准岗位',
