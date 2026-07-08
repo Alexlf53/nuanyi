@@ -528,13 +528,9 @@ const careNavItems = [
   { label: "联系我们", href: "#care-contact" },
 ];
 
-const careHeroImage = "https://kcdn.yishengdaojia.cn/20220902_service-jy-2.png";
-const careIntroImage = "https://kcdn.yishengdaojia.cn/20220902_service-jy-1.png";
-
 const careServices = businessCards.map((card, index) => ({
   ...card,
   number: `0${index + 1}`,
-  image: caseCards[index]?.image ?? careIntroImage,
   barColor: ["#F46F45", "#8BC34A", "#64CFC8"][index],
 }));
 
@@ -543,24 +539,42 @@ const careFeatures = [
     title: "一人一岗地看清楚，匹配才更稳",
     highlight: "匹配才更稳",
     body: "暖益把岗位要求、工作环境、沟通记录放在一条线上。企业知道候选人进展，平台也能看到哪些环节需要继续跟进。",
-    image: caseCards[0].image,
     icon: "岗",
   },
   {
     title: "从发布到反馈，少一点来回问",
     highlight: "少一点来回问",
     body: "企业发布岗位，平台审核上架，求职者在小程序里投递。每一步都有记录，下一次沟通不用从头开始。",
-    image: caseCards[1].image,
     icon: "审",
   },
   {
     title: "残障用工，匹配更加精准",
     highlight: "匹配更加精准",
     body: "居家客服、在线接待、资料录入、材料整理等任务可以拆得更清楚。合适的人做合适的事，企业也更容易持续协作。",
-    image: caseCards[2].image,
     icon: "合",
   },
 ];
+
+function CareImagePlaceholder({
+  className = "",
+  label = "插图占位",
+}: {
+  className?: string;
+  label?: string;
+}) {
+  return (
+    <div
+      aria-label={label}
+      className={`relative flex items-center justify-center overflow-hidden bg-[#F2F0EA] ${className}`}
+      role="img"
+    >
+      <div className="care-dots absolute inset-0 opacity-45" />
+      <div className="absolute left-8 top-8 h-16 w-16 rounded-full bg-[#8BC34A]/30" />
+      <div className="absolute bottom-8 right-8 h-20 w-20 rounded-full bg-[#64CFC8]/30" />
+      <div className="absolute right-1/3 top-1/3 h-10 w-10 rounded-full bg-[#F46F45]/25" />
+    </div>
+  );
+}
 
 function CareLogo() {
   return (
@@ -655,11 +669,7 @@ function CareHero() {
     <section className="bg-[#FAFAF7] px-4 pb-16 pt-5 sm:px-6 lg:px-8" id="care-home">
       <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[28px] bg-white shadow-[0_20px_48px_rgba(80,95,86,0.12)]">
         <div className="relative h-[560px] overflow-hidden md:h-[660px]">
-          <img
-            alt="暖益包容招聘服务场景"
-            className="h-full w-full object-cover"
-            src={careHeroImage}
-          />
+          <CareImagePlaceholder className="h-full w-full" label="首屏插图占位" />
           <div className="absolute inset-0 bg-gradient-to-r from-white/92 via-white/45 to-white/5" />
           <div className="absolute left-6 top-10 flex items-start gap-5 md:left-12 md:top-16">
             <p className="vertical-rl text-3xl font-black leading-[1.45] tracking-[0.12em] text-[#1F2F2A] md:text-5xl">
@@ -719,10 +729,9 @@ function CareIntro() {
         <div className="relative">
           <div className="absolute -bottom-8 -left-8 h-24 w-24 rounded-full bg-[#8BC34A]" />
           <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-[#64CFC8]/45" />
-          <img
-            alt="暖益就业服务介绍"
-            className="relative h-[420px] w-full rounded-2xl object-cover shadow-[0_18px_40px_rgba(80,95,86,0.12)]"
-            src={careIntroImage}
+          <CareImagePlaceholder
+            className="relative h-[420px] w-full rounded-2xl shadow-[0_18px_40px_rgba(80,95,86,0.12)]"
+            label="介绍区插图占位"
           />
         </div>
       </div>
@@ -744,7 +753,7 @@ function CareServices() {
               key={service.title}
             >
               <div className="relative h-72 overflow-hidden">
-                <img alt={service.title} className="h-full w-full object-cover" src={service.image} />
+                <CareImagePlaceholder className="h-full w-full" label={`${service.title}插图占位`} />
                 <span className="absolute right-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-black text-[#46564F]">
                   {service.number}
                 </span>
@@ -774,7 +783,10 @@ function CareFeatureBlock({ feature, index }: { feature: (typeof careFeatures)[n
     <article className={`relative grid gap-10 lg:grid-cols-2 lg:items-center ${reverse ? "lg:[&>*:first-child]:order-2" : ""}`}>
       <div className="relative mx-auto h-80 w-80 max-w-full md:h-[420px] md:w-[420px]">
         <div className="absolute inset-0 rounded-full bg-white shadow-[0_18px_42px_rgba(80,95,86,0.12)]" />
-        <img alt={feature.title} className="absolute inset-4 h-[calc(100%-2rem)] w-[calc(100%-2rem)] rounded-full object-cover" src={feature.image} />
+        <CareImagePlaceholder
+          className="absolute inset-4 h-[calc(100%-2rem)] w-[calc(100%-2rem)] rounded-full"
+          label={`${feature.title}插图占位`}
+        />
         <span className="absolute bottom-8 right-10 flex h-20 w-20 items-center justify-center rounded-full bg-white text-xl font-black text-[#F46F45] shadow-[0_12px_24px_rgba(80,95,86,0.14)]">
           {feature.icon}
         </span>
