@@ -92,6 +92,7 @@ test("Nuanyi marketing page adds a separate care-style variant without replacing
   assert.match(source, /残障类别/);
   assert.match(source, /有无残疾证/);
   assert.match(source, /src=\{caseItem\.image\}/);
+  assert.match(source, /care-intro-consulting\.png/);
   assert.match(source, /care-service-enterprise\.png/);
   assert.match(source, /care-service-platform\.png/);
   assert.match(source, /care-service-miniapp\.png/);

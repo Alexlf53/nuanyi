@@ -716,9 +716,10 @@ function CareIntro() {
         <div className="relative">
           <div className="absolute -bottom-8 -left-8 h-24 w-24 rounded-full bg-[#8BC34A]" />
           <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-[#64CFC8]/45" />
-          <CareImagePlaceholder
-            className="relative h-[420px] w-full rounded-2xl shadow-[0_18px_40px_rgba(80,95,86,0.12)]"
-            label="介绍区插图占位"
+          <img
+            alt="暖益就业顾问与求职者沟通"
+            className="relative h-[420px] w-full rounded-2xl object-cover shadow-[0_18px_40px_rgba(80,95,86,0.12)]"
+            src="/care-intro-consulting.png"
           />
         </div>
       </div>
