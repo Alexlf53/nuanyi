@@ -97,18 +97,18 @@ function assertApiDoesNotOwnSharedCompanyDictionaryArrays() {
   );
 }
 
-function assertEnterpriseJobPublishPayloadStaysTitleOnly() {
+function assertEnterpriseJobPublishPayloadCarriesStandardJobSeam() {
   const dtoSource = readWorkspaceFile('apps/api/src/modules/apps/enterprise/jobs/job-posting.dto.ts');
   const applicationSource = readWorkspaceFile('apps/api/src/modules/apps/enterprise/jobs/job-posting.application-service.ts');
 
-  assertSourceExcludes(
+  assertSourceIncludes(
     dtoSource,
-    ['standardJobCode', 'standardJobName', 'standardJob?:'],
+    ['standardJobCode?: string;', 'standardJobName?: string;'],
     'enterprise job publish DTO',
   );
   assertSourceIncludes(
     applicationSource,
-    ['title: raw.title ??'],
+    ['title: raw.title ??', 'standardJobCode: raw.standardJobCode?.trim() || undefined', 'standardJobName: raw.standardJobName?.trim() || undefined'],
     'enterprise job publish application service',
   );
 }
@@ -289,7 +289,7 @@ function runFieldDictionarySourceGuard() {
   assertApiDoesNotOwnSharedCompanyDictionaryArrays();
   assertApiDoesNotOwnStandardJobCatalogArray();
   assertEnterpriseWebDoesNotOwnStandardJobCatalogArray();
-  assertEnterpriseJobPublishPayloadStaysTitleOnly();
+  assertEnterpriseJobPublishPayloadCarriesStandardJobSeam();
   assertMiniappPublicListVisibilityStaysStandardCatalogAgnostic();
   assertMiniappApplicationPrecheckResponseStaysSafe();
   assertMiniappApplicationCreateResponseStaysSafe();

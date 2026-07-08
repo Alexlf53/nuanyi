@@ -10,6 +10,8 @@ export type EnterpriseJobPostingDto = JobPostingDto;
 export interface SaveEnterpriseJobDraftRequestDto {
   jobId?: string;
   title?: string;
+  standardJobCode?: string;
+  standardJobName?: string;
   salaryMode?: JobSalaryMode;
   salaryRange?: JobSalaryRangeDto | null;
   salaryMin?: number;

@@ -40,6 +40,8 @@ interface JobPostingDto {
   jobId: string;
   auditTaskId?: string;
   title: string;
+  standardJobCode?: string;
+  standardJobName?: string;
   companyId: string;
   companyName: string;
   status: string;
@@ -159,7 +161,8 @@ async function runStandardJobCatalogPublishPayloadContract(baseUrl: string) {
 
   assert.equal(draft.title, catalogItem.name);
   assert.equal(draft.status, JobStatus.Draft);
-  assert.equal(JSON.stringify(draft).includes(catalogItem.code), false);
+  assert.equal(draft.standardJobCode, catalogItem.code);
+  assert.equal(draft.standardJobName, catalogItem.name);
 }
 
 async function runMiniappPublicJobDetailVisibilityContract(baseUrl: string) {

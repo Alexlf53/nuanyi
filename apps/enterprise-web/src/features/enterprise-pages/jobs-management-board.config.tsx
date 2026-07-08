@@ -89,6 +89,8 @@ export type JobEditorValues = Pick<
   EnterpriseJobRecord,
   | 'jobId'
   | 'title'
+  | 'standardJobCode'
+  | 'standardJobName'
   | 'salaryMode'
   | 'salaryRange'
   | 'salaryMin'

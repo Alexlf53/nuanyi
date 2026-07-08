@@ -368,6 +368,8 @@ export class JobPostingDomainService {
       companyId: input.companyId,
       companyName: input.companyName,
       title: input.title.trim(),
+      standardJobCode: input.standardJobCode?.trim() || undefined,
+      standardJobName: input.standardJobName?.trim() || undefined,
       salaryMode: salary.salaryMode,
       salaryRange: salary.salaryRange,
       salaryMin: salary.salaryMin,

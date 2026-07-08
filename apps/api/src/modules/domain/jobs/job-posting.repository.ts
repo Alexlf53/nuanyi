@@ -265,6 +265,8 @@ function isJobPostingRecord(value: unknown): value is JobPostingRecord {
       typeof (value as JobPostingRecord).jobGroupId === 'string' &&
       typeof (value as JobPostingRecord).companyId === 'string' &&
       typeof (value as JobPostingRecord).title === 'string' &&
+      ('standardJobCode' in (value as JobPostingRecord) ? typeof (value as JobPostingRecord).standardJobCode === 'string' || typeof (value as JobPostingRecord).standardJobCode === 'undefined' : true) &&
+      ('standardJobName' in (value as JobPostingRecord) ? typeof (value as JobPostingRecord).standardJobName === 'string' || typeof (value as JobPostingRecord).standardJobName === 'undefined' : true) &&
       typeof (value as JobPostingRecord).status === 'string',
   );
 }

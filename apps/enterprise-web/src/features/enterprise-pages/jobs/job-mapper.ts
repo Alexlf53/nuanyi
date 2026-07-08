@@ -14,6 +14,8 @@ export interface EnterpriseJobApiRecord {
   jobId?: string;
   id?: string;
   title?: string;
+  standardJobCode?: string;
+  standardJobName?: string;
   city?: string;
   salaryMode?: EnterpriseJobApiSalaryMode;
   salaryText?: string;
@@ -45,6 +47,8 @@ export interface EnterpriseJobApiListData {
 export interface EnterpriseJobApiDraftInput {
   jobId?: string;
   title: string;
+  standardJobCode?: string;
+  standardJobName?: string;
   city: string;
   salaryMode: EnterpriseJobApiSalaryMode;
   salaryRange?: EnterpriseJobSalaryRange;
@@ -125,6 +129,8 @@ export function toEnterpriseJobApiDraftInput(input: EnterpriseJobDraftInput): En
   return {
     jobId: input.jobId,
     title: input.title.trim(),
+    standardJobCode: input.standardJobCode?.trim() || undefined,
+    standardJobName: input.standardJobName?.trim() || undefined,
     city: input.city.trim(),
     salaryMode,
     salaryRange: salaryMode === 'range' ? salaryRange : undefined,
@@ -160,6 +166,8 @@ export function fromEnterpriseJobApiRecord(record: EnterpriseJobApiRecord): Ente
   return normalizeEnterpriseJobActions({
     jobId,
     title: record.title ?? '未命名职位',
+    standardJobCode: record.standardJobCode,
+    standardJobName: record.standardJobName,
     province: record.province,
     city: record.city ?? '待填写',
     district: record.district,
