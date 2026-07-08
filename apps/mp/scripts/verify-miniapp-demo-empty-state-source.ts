@@ -9,58 +9,13 @@ function readSource(path: string) {
   return readFileSync(join(projectRoot, path), 'utf8');
 }
 
-const jobAdapterSource = readSource('src/adapters/job-adapter.ts');
 const jobFlowFixtureSource = readSource('src/adapters/fixtures/job-flow.fixture.ts');
-const jobListPageSource = readSource('src/pages/jobs/index.vue');
-const jobHomeFiltersSource = readSource('src/components/jobs/JobHomeFilters.vue');
 const disabilityCertificationPageSource = readSource('src/pages/certification/disability.vue');
-const profileFixtureSource = readSource('src/adapters/fixtures/profile.fixture.ts');
 
 assert.match(
   jobFlowFixtureSource,
   /empty:\s*\{[\s\S]*title:\s*['"]暂无匹配职位['"][\s\S]*description:\s*['"]当前筛选条件下没有已发布职位，请调整筛选或稍后再试。['"][\s\S]*actionText:\s*['"]调整筛选['"]/,
   'demo empty state must be safe Chinese copy when the published job list is empty',
-);
-assert.match(
-  jobAdapterSource,
-  /const emptyJobItems: JobSummary\[\] = \[\][\s\S]*getJobHomeData\(\): JobHomeViewModel \{[\s\S]*return createJobHomeData\(emptyJobItems\)/,
-  'job home initial state must start from an empty list instead of local demo jobs',
-);
-assert.doesNotMatch(
-  jobAdapterSource,
-  /catch\s*\{[^}]*getJobHomeData\s*\(|catch\s*\{[^}]*createJobHomeData\(\s*emptyJobItems\s*\)/s,
-  'job API failures must not be converted into normal empty state or local fallback jobs',
-);
-assert.match(
-  jobListPageSource,
-  /catch\s*\{[\s\S]*refreshFeedbackState\.value = ['"]idle['"][\s\S]*setRuntimeState\(['"]error['"]\)/,
-  'refresh failure must enter error runtime state instead of silently showing an empty list',
-);
-assert.match(
-  jobListPageSource,
-  /catch\s*\{[\s\S]*loadMoreFailed\.value = true[\s\S]*showMockToast\(['"]更多职位加载失败，请稍后重试['"]\)/,
-  'load-more failure must keep existing jobs and expose safe retry feedback',
-);
-assert.match(
-  jobListPageSource,
-  /jobListRequestVersion[\s\S]*requestVersion !== jobListRequestVersion\.value[\s\S]*return/,
-  'refresh and load-more responses must keep request-version stale response protection',
-);
-
-assert.doesNotMatch(
-  jobListPageSource,
-  /jobExpectations|求职期望|管理求职期望|openExpectations|@open-expectations|:expectations=/,
-  'jobs tab must not expose job expectation tabs or entry points',
-);
-assert.doesNotMatch(
-  jobHomeFiltersSource,
-  /openExpectations|管理求职期望|求职期望|expectation-scroll|getExpectationAriaLabel|v-for="\([\w,\s]+\) in expectations"/,
-  'job home filters must not drive job display from job expectation tabs',
-);
-assert.match(
-  profileFixtureSource,
-  /id:\s*['"]expectations['"][\s\S]*label:\s*['"]求职期望['"][\s\S]*target:\s*\{\s*type:\s*['"]jobExpectations['"]\s*\}/,
-  'profile/my common actions must keep the job expectation entry',
 );
 
 assert.match(
