@@ -13,12 +13,12 @@
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
 | 当前主线 | admin standard job code consumption guard 20260708 |
 | 当前任务 | `STANDARD-JOB-CODE-ADMIN-CONSUMPTION-AUDIT` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮只做职位审核只读消费排查与薄 guard，不改 UI |
-| readiness/guard | 已确认平台端职位审核列表/详情当前不展示 `standardJobCode` / `standardJobName`；本轮在 `job-audit-safe-consumption.typecheck.ts` 加一层 guard，锁住页面层不得直出这两个字段，后续如要展示也只能先进 adapter/view model 再消费 |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮只做职位审核只读消费排查与 docs 记录，不改 UI |
+| readiness/guard | 已确认 API 已新增 `standardJobCode` / `standardJobName`，但平台端职位审核列表/详情当前不展示、不消费这两个字段；后续如要展示，只能单开任务经 adapter/view model 接入 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
-| 后续债务 | 平台端当前只锁“不展示、不能页面直出”这一层，不代表标准岗位编码展示方案已定；若后续真要展示 `standardJobCode` / `standardJobName`，必须先在 adapter/view model 明确新增安全显示字段，再补页面文案和 guard，不能在 TSX 里散落判断或直吃工程字段。 |
+| 后续债务 | 平台端当前仅完成“新增字段已存在，但不展示、不消费”的只读巡检，不代表标准岗位编码展示方案已定；若后续真要展示 `standardJobCode` / `standardJobName`，必须先单开任务，在 adapter/view model 明确新增安全显示字段，再补页面文案和 guard。 |
 
-当前验证：本轮目标验证为受影响 source guard、`git diff --check`。因只改 guard/docs，不涉及 runtime、路由、代理或样式，完成后可明确记为无需重启 3003。
+当前验证：本轮只跑 `git diff --check`。因只改 docs，不涉及 runtime、路由、代理或样式，完成后可明确记为无需重启 3003。
 
 ## 2. 硬规则
 
