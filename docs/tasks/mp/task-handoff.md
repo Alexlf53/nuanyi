@@ -1,6 +1,6 @@
 # 小程序端开发交接
 
-更新日期：2026-07-07
+更新日期：2026-07-08
 
 维护说明：本文保留历史交接；顶部短快照是恢复入口，小程序最终完成状态以小邓更新本文件后的 handoff 为准。
 
@@ -9,13 +9,66 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-DISABILITY-CERTIFICATION-SIMPLE-FORM-UX-01`，按用户截图反馈精简残疾人认证页。
+- 最新任务：`MP-DEMO-JOB-CERTIFICATION-EMPTY-STATE-GUARD-01`，演示复盘空态/入口 source guard 小包。
 - 当前主仓：本地 `main` 已到 `a0073cbf docs(lead): record api admin merge and demo reset`，包含 `a5dfdabf merge: mp my job expectation entry guard`。
-- 当前分支：`feat/mp-disability-certification-simple-form-20260707`。
-- 最近任务 1：`MP-MY-JOB-EXPECTATION-ENTRY-GUARD-01`，求职期望入口只保留在“我的”页。
-- 最近任务 2：`MP-JOB-CARD-DENSE-SPACING-POLISH-01`，压缩职位首页搜索栏与首张卡片之间的静止灰色空隙。
-- 当前状态：本轮从最新 `main` 新建分支，只改小程序残疾人认证页 UI、相关 source guard 和 docs。页面不再展示账号资质说明、认证进度、暂不能提交认证资料、后续能力、待上传材料清单；只保留顶部 `残疾人认证` 标题与状态标签、残疾证正反面本地选择/预览卡片、残疾人姓名和证件号输入框、底部 `提交审核`。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不接真实上传/OSS，不伪造提交成功或认证成功。定向 guard、全量 `verify-miniapp-*`、`@nuanyi/mp typecheck/lint/build/build:mp-weixin` 已通过，预览目录生成时间 `2026-07-07 19:44:38 CST`。
+- 当前分支：`test/mp-demo-job-certification-empty-state-guard-20260707`。
+- 最近任务 1：`MP-DISABILITY-CERTIFICATION-SIMPLE-FORM-UX-01`，精简残疾人认证页。
+- 最近任务 2：`MP-MY-JOB-EXPECTATION-ENTRY-GUARD-01`，求职期望入口只保留在“我的”页。
+- 当前状态：本轮从最新 `main` 新建分支，只新增演示复盘 source guard 和更新 docs，不改运行时页面。新 guard 锁住职位列表空态/失败态不误导、不回退 mock/fallback 职位；loadMore 失败保留旧列表和重试；职位 tab 不出现求职期望入口，“我的”仍保留求职期望入口；残疾人认证页不回流认证进度、后续能力、待上传材料、暂不能提交资料或账号资质。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不接真实上传/提交，不伪造提交成功或职位数据。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序演示空态与关键入口 guard
+
+更新日期：2026-07-08
+
+本轮为 `MP-DEMO-JOB-CERTIFICATION-EMPTY-STATE-GUARD-01`，在独立分支 `test/mp-demo-job-certification-empty-state-guard-20260707` 完成。
+
+### 1. 改动
+
+1. `apps/mp/scripts/verify-miniapp-demo-empty-state-source.ts`
+   - 新增演示复盘聚合 guard，只读源码，不改运行时 UI。
+   - 锁住职位首页空态：清空职位数据后必须显示 `暂无匹配职位` 等安全中文，不出现 raw null/undefined、statusCode、token/session，也不把 mock/fallback 职位伪装成真实上架职位。
+   - 锁住职位首页失败态：refresh 失败进入 error runtime，loadMore 失败保留已加载列表并显示 `更多职位加载失败，请稍后重试` / `重试加载更多`，继续保留 `jobListRequestVersion` 竞态保护。
+   - 锁住求职期望入口：职位 tab / `JobHomeFilters` 不出现求职期望 tab 或入口，“我的”常用功能仍通过 navigation facade 保留 `求职期望` 入口。
+   - 锁住残疾人认证页：只保留 `残疾人认证` 标题/状态、残疾证正反面上传、残疾人姓名、证件号和 `提交审核`，不回流 `账号资质`、`认证进度`、`暂不能提交认证资料`、`后续能力`、`待上传材料` 等旧卡片。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-demo-empty-state-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-accessibility-empty-state-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do ...; done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `verify-miniapp-demo-empty-state-source.ts`：通过。
+2. 相邻 `verify-miniapp-job-api-source.ts`、`verify-miniapp-accessibility-empty-state-source.ts`、`verify-miniapp-disability-cert-entry-source.ts`、`verify-miniapp-request-boundary.ts`：通过。
+3. 全量 `apps/mp/scripts/verify-miniapp-*`：通过。首次全量循环中 `verify-miniapp-job-real-api-preview-smoke.ts` 因本机 API 3001 未监听失败；随后启动 `pnpm dev:api`，`/api/v1/health` 返回 200 后重跑单独 preview smoke 和带 `set -e` 的全量 verify，全部通过。真实 API preview smoke 使用本机 `http://127.0.0.1:3001`，测试职位标题 `小程序预览联调职位 1783474112364`，职位 ID `job-3`。`127.0.0.1:3001` 仅适用于本机预览，真机仍需 LAN `VITE_MP_API_BASE_URL`。
+4. `pnpm --filter @nuanyi/mp typecheck`：通过。
+5. `pnpm --filter @nuanyi/mp lint`：通过。
+6. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍为既有非阻断。
+7. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
+8. `git diff --check`：通过。
+
+预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+预览目录生成时间：`2026-07-08 09:29:20 CST`。
+
+### 3. 风险与边界
+
+1. 本轮是 guard/docs 小包，不改变用户可见运行时 UI。
+2. 不改 API/shared-kernel/企业端/平台端，不新增跨端状态、DTO、权限码。
+3. 真实材料上传、真实 OCR、真实提交审核仍未接入；职位真实 API 本机预览仍依赖 `http://127.0.0.1:3001`，真机需要 LAN `VITE_MP_API_BASE_URL`。
 
 ## 小程序残疾人认证页精简表单
 
