@@ -13,9 +13,53 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | demo flow seed free stability slim |
-| 当前任务 | API-DEMO-FLOW-SEED-FREE-STABILITY-SLIM-01 |
-| 任务状态 | 已完成：补最小 seed-free 空态前置检查与 step 级失败定位 |
+| 当前主线 | job public list pagination contract |
+| 当前任务 | API-JOB-PUBLIC-LIST-PAGINATION-CONTRACT-01 |
+| 任务状态 | 已完成：锁住 miniapp 公开职位列表默认 20 条、可继续加载和稳定排序的真实 HTTP contract |
+
+## 本轮交接：job public list pagination contract 01（2026-07-08）
+
+### 公共底座判断
+
+本包只锁 miniapp 公开职位列表现有 API 的分页与排序契约，不新增共享状态、DTO、权限、日志、Prisma schema/migration，也不改 shared-kernel。范围只落在 `apps/api/test/job-posting-http-contract.test.ts` 与 API handoff/current-snapshot，属于真实职位列表分页收尾，不是新的演示 smoke。
+
+### 完成情况
+
+- 更新 `apps/api/test/job-posting-http-contract.test.ts`
+  - `createHttpContractApp()` 现在为 HTTP contract 启动隔离 fresh store：
+    - `NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1`
+    - `NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION=0`
+    - `NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER=devFile`
+    - `NUNYI_API_JOB_POSTING_STORE_FILE=<tmp 临时文件>`
+  - 新增 `runMiniappPublicListPaginationContract()`
+    - 直接通过 `JOB_POSTING_REPOSITORY` 写入 21 条 `published` 职位
+    - 其中 2 条使用相同 `publishedAt`、不同 `companyId`，锁住 tie-break 仍按 `companyId desc`
+  - 新增 HTTP contract 断言：
+    - `/api/v1/miniapp/jobs?keyword=分页合同` 默认返回 `page=1`、`pageSize=20`、`totalItems=21`、`totalPages=2`、`items.length=20`
+    - 同查询下 `page=2&pageSize=20` 还能继续加载到剩余 1 条
+    - 同查询下 `page=1&pageSize=5` 返回 `pageSize=5`、`totalPages=5`
+    - 顶部顺序保持同时间 `company-b` 在 `company-a` 前
+- 运行时未改
+  - 没有改 miniapp controller/application service/domain/repository 的现有行为
+  - 这包只是把“默认 20 条、可继续加载、排序稳定”收成真实 HTTP contract
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过。
+
+### 风险与服务状态
+
+- 风险：contract 目前通过隔离 fresh dev-file store 控制数据面，避免被本地已有职位持久化污染；这能稳定锁住分页语义，但不等于生产 DB 分页压测。
+- 风险：本包未触碰 Prisma repository。若后续 miniapp 公开列表切到 Prisma provider，需要单独补一刀，确认其排序也继续满足 `publishedAt desc, companyId desc`。
+- 服务状态：仅改 test/docs，不影响当前 API 3001 运行实例，无需重启现有验收服务。
+- git：分支 `test/api-job-public-list-pagination-contract-20260708`，本轮完成后应 commit、clean、不 push。
 
 ## 本轮交接：demo flow seed free stability slim 01（2026-07-08）
 
