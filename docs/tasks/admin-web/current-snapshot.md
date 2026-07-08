@@ -11,12 +11,12 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | admin time filter runtime consumption slim |
-| 当前任务 | `ADMIN-TIME-FILTER-RUNTIME-CONSUMPTION-SLIM-01` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮复核企业入驻审核页时间筛选消费位，确认 `audit-page.tsx` 已复用 `AdminTimeRangeFilter`，无需新增 runtime 改动 |
-| readiness/guard | 继续复用既有 `verify:source-guards` runner 与 `time-filter.typecheck.ts`；本轮按 ponytail full 只确认真实 runtime 消费位已收口，`time-filter.typecheck.ts` 暂仍留在 `src`，不新增 guard pack、不做额外迁移 |
+| 当前主线 | admin source guard safe move |
+| 当前任务 | `ADMIN-PONYTAIL-SOURCE-GUARD-SAFE-MOVE-03` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮不改 runtime，只把一个更安全的纯文本 source guard 从 `src` 挪到 `scripts/source-guards` |
+| readiness/guard | 继续复用既有 `verify:source-guards` runner；本轮按 ponytail full 迁移 `review-log-drawer.typecheck.ts`，改成纯文本 marker/source 校验，不再从 `src` guard 直接 import runtime 常量 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
-| 后续债务 | `apps/admin-web/src` 下 `.typecheck.ts` 仍有 35 个历史存量；`audit-page.tsx` 当前已不再是时间筛选共享消费的阻塞点，但 `time-filter.typecheck.ts` 是否迁入 `scripts/source-guards` 仍需单独再看其它页面和最小 diff。正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座 |
+| 后续债务 | `apps/admin-web/src` 下 `.typecheck.ts` 已降到 34 个；`time-filter.typecheck.ts`、`admin-shell.route-matrix.typecheck.ts`、若干 RBAC/leads pack 仍需继续审查引用关系和最小 diff。正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座 |
 
 当前验证：本轮目标验证为 `pnpm --filter @nuanyi/admin-web verify:source-guards`、`typecheck`、`lint`、`build`、`git diff --check`。因只改 source guard/docs，不涉及 runtime、路由、代理或样式，完成后如验证通过可明确记为无需重启 3003。
 

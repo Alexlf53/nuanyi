@@ -1,20 +1,21 @@
 import { readFileSync } from 'node:fs';
-import { REVIEW_LOG_DRAWER_COMPONENT } from './review-log-drawer';
+import { join } from 'node:path';
 
+const projectRoot = process.cwd();
 const companyLogDrawerSource = readFileSync(
-  new URL('../audit/company-audit-log-drawer.tsx', import.meta.url),
+  join(projectRoot, 'src/features/platform-pages/audit/company-audit-log-drawer.tsx'),
   'utf8',
 );
 const jobLogDrawerSource = readFileSync(
-  new URL('../audit/job-audit-log-drawer.tsx', import.meta.url),
+  join(projectRoot, 'src/features/platform-pages/audit/job-audit-log-drawer.tsx'),
   'utf8',
 );
 const disabilityCertificationAuditPageSource = readFileSync(
-  new URL('../audit/disability-certification-audit-page.tsx', import.meta.url),
+  join(projectRoot, 'src/features/platform-pages/audit/disability-certification-audit-page.tsx'),
   'utf8',
 );
 const sharedReviewLogSource = readFileSync(
-  new URL('./review-log-drawer.tsx', import.meta.url),
+  join(projectRoot, 'src/features/platform-pages/shared/review-log-drawer.tsx'),
   'utf8',
 );
 
@@ -50,16 +51,10 @@ const sharedReviewLogSource = readFileSync(
   'admin-log-list',
   'admin-log-pagination',
   '日志加载失败',
+  "data-review-log-component={REVIEW_LOG_DRAWER_COMPONENT}",
+  "export const REVIEW_LOG_DRAWER_COMPONENT = 'ReviewLogDrawer' as const;",
 ].forEach((requiredToken) => {
   if (!sharedReviewLogSource.includes(requiredToken)) {
     throw new Error(`ReviewLogDrawer must keep shared ${requiredToken} support.`);
   }
 });
-
-if (!sharedReviewLogSource.includes('data-review-log-component={REVIEW_LOG_DRAWER_COMPONENT}')) {
-  throw new Error('ReviewLogDrawer must keep a stable data marker for UI guard and debugging.');
-}
-
-if (REVIEW_LOG_DRAWER_COMPONENT !== 'ReviewLogDrawer') {
-  throw new Error('ReviewLogDrawer marker must stay stable.');
-}
