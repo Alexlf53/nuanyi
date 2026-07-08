@@ -13,10 +13,67 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin rbac source guard slim 01 |
-| 当前任务 | ADMIN-SOURCE-GUARD-SAFE-MOVE-07 |
-| 任务状态 | ADMIN-SOURCE-GUARD-SAFE-MOVE-07 已完成 guard 瘦身与验证，待老梁 CR/合入：按 ponytail full 只删 `admin-rbac-production-readiness-pack.typecheck.ts` 里对权限源边界文案的重复复查，不改 runtime |
-| 当前风险 | 本轮只删 RBAC/source guard 的重复 token 复查，不代表生产 RBAC/data scope 完成；后续真实 RBAC 仍依赖 API/session/公共底座 |
+| 当前主线 | admin typecheck next routes instant state investigate 01 |
+| 当前任务 | ADMIN-TYPECHECK-NEXT-ROUTES-INSTANT-STATE-INVESTIGATE-01 |
+| 任务状态 | ADMIN-TYPECHECK-NEXT-ROUTES-INSTANT-STATE-INVESTIGATE-01 已完成调查与验证，待老梁 CR/合入：按 ponytail full 只给出 docs-only 结论，不改 runtime / Next 配置 / package script |
+| 当前风险 | 本轮只把 `.next/types` 瞬时态的验证顺序写清，不代表彻底修掉 Next 生成机制；后续若要消除首次 typecheck 偶发失败，仍需单开包评估是否接受调整 package script 或等待上游生成行为更稳定 |
+
+## ADMIN-TYPECHECK-NEXT-ROUTES-INSTANT-STATE-INVESTIGATE-01
+
+任务：调查平台端 `pnpm --filter @nuanyi/admin-web typecheck` 首次偶发命中 `.next/types/validator.ts -> ./routes.js` / `./routes.js` 瞬时态的原因，并给出最小修正或 docs-only 结论。
+
+本轮调查：
+
+1. 当前 `apps/admin-web/package.json` 的 `typecheck` 只是 `tsc --noEmit`，不会主动生成 `.next/types`。
+2. `apps/admin-web/next-env.d.ts` 直接 import `./.next/types/routes.d.ts`。
+3. `apps/admin-web/.next/types/validator.ts` 是 Next 生成文件，内部直接 `import type ... from "./routes.js"`。
+4. 因此当 `tsc --noEmit` 先于 `.next/types` 稳定生成或刷新时，就可能触发：
+   - `.next/types/validator.ts` 找不到 `./routes.js`
+   - 或 related `routes.js` / `routes.d.ts` 瞬时态
+5. 本轮 clean 分支复查后，现象仍符合“生成顺序/瞬时态”，不是页面 runtime、adapter、API 契约或 source guard 本身的问题。
+
+本轮结论：
+
+1. 这是 Next `.next/types` 生成顺序与裸 `tsc --noEmit` 的组合问题。
+2. 本轮不改 `next.config.ts`、不改页面 runtime、也不在 `package.json` 里强塞额外 build 链路，避免把每次 typecheck 永久膨胀成重复构建。
+3. 现阶段最小、最稳的团队口径仍是：
+   - 先跑 `pnpm --filter @nuanyi/admin-web build`
+   - 再跑 `pnpm --filter @nuanyi/admin-web typecheck`
+   - 以后者作为最终通过证据
+
+本轮改动：
+
+1. `docs/tasks/admin-web/current-snapshot.md`、`docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要切到本轮调查事实。
+   - 明确记录 `.next/types` / `routes.js` 瞬时态属于 Next 生成顺序问题，当前以 build 后 typecheck 作为稳定证据。
+
+净变化：
+
+1. runtime 代码净变化：`0`
+2. 验证脚本/配置净变化：`0`
+3. docs-only 调查结论包
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web build
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web verify:source-guards
+pnpm --filter @nuanyi/admin-web lint
+git diff --check
+```
+
+说明：
+
+1. 首次 `typecheck` 在 clean 分支下属于瞬时态复现点，是否当场失败并不稳定；但代码与生成物关系已明确：`next-env.d.ts` 依赖 `.next/types/routes.d.ts`，而 `validator.ts` 再指向 `./routes.js`。
+2. `build` 完成后，`.next/types/cache-life.d.ts`、`.next/types/routes.d.ts`、`.next/types/validator.ts` 均已生成，随后 `typecheck` 可作为稳定证据。
+3. `verify:source-guards` 与 `lint` 仅出现既有 `MODULE_TYPELESS_PACKAGE_JSON` 警告，无新增失败。
+
+服务状态：
+
+1. 本轮只改 docs，不改 runtime、route、proxy、样式、API 契约或 package script。
+2. 按 handoff 协议，本轮无需重启 3003。
 
 ## ADMIN-SOURCE-GUARD-SAFE-MOVE-07
 
