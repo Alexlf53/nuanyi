@@ -59,7 +59,7 @@
 - `pnpm --filter @nuanyi/api build`
 - `git diff --check`
 
-结果：待本轮执行；当前收口目标是 test/docs-only，不需要 API 3001 重启。
+结果：以上命令均已通过；当前收口目标是 test/docs-only，不需要 API 3001 重启。
 
 ### 风险与下一步
 
