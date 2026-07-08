@@ -13,9 +13,39 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | verify cwd 鲁棒性收尾 |
-| 当前任务 | `ENTERPRISE-VERIFY-CWD-RUNNER-SLIM-01` |
-| 任务状态 | 已完成；只修 `verify-company-job-publish-final.mjs` 的 cwd 定位，不改 runtime |
+| 当前主线 | applications small gap stop line |
+| 当前任务 | `/applications` 小缺口复核 stop line |
+| 任务状态 | 已完成；无比 stop line 更白的小信息位，本轮 docs-only 收口 |
+
+## 2026-07-08 企业端 applications small gap stop line
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-applications-small-gap-20260708` 已完成 `/applications` 列表、详情和动作链路的小缺口复核，并明确 stop line。
+
+本轮实际结论：
+
+1. 当前 `DeliveryRecord` 稳定字段已经覆盖了企业判断最需要的轻量信息：
+   列表已有 `candidateName / maskedMobile / jobTitle / city / resumeEducation / resumeExperience / submittedAt / status / updatedAt`
+   详情已有 `statusSource / statusNote / expected* / educationSummary / workSummary / accessibilityTags / attachmentResumeName / jobTitle / jobCity / jobSalary / submittedAt / updatedAt / owner / contactVisibilityNote / latestNote`
+2. 本轮没有找到比 stop line 更白的小信息位：
+   `statusSource` 已在详情展示，若搬到列表会挤占现有列密度
+   `jobCity / jobSalary / certificationStatus / disabilityInfo / contactVisibilityNote / latestNote` 也都已有稳定展示位
+   其余信息要么已经展示，要么只是内部动作/状态辅助，不适合再补一个“为了做而做”的入口
+3. 因此本轮 stop line，不改 runtime，不新增 guard、不新增断言、不散读原始 DTO。
+
+验证与结果：
+
+1. `git diff --check`：通过。
+2. `git status --short --branch`：通过；仅本轮 docs 变更。
+
+服务状态：
+
+1. 本轮只改 docs，不改 `/applications` runtime。
+2. 无需为本包重启 enterprise-web 3002。
+
+剩余风险：
+
+1. 若后续 API/shared-kernel 给 `/applications` 新增更稳定、确有判断价值且当前未展示的字段，再回到列表或详情做最轻补位。
+2. 在那之前，企业端继续不要为了补信息位去扩列、加新筛选或散读原始 DTO。
 
 ## 2026-07-08 企业端 verify cwd runner slim 01
 
