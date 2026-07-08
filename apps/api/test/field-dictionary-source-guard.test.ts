@@ -220,6 +220,7 @@ function assertMiniappApplicationCreateResponseStaysSafe() {
       'MiniappApplicationErrorCode.DuplicateApplication',
       'MiniappApplicationErrorCode.ScopeRequired',
       'createMiniappApplicationHttpException',
+      'throw error;',
     ],
     'miniapp application error mapper',
   );
