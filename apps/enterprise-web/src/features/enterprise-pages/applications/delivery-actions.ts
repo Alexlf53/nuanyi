@@ -48,10 +48,30 @@ const deliveryActionSuccessMessageMap: Record<DeliveryActionType, string> = {
   invite_interview: '已发起面试邀约',
 };
 
+const deliveryActionRefreshWarningMessageMap: Record<DeliveryActionType, string> = {
+  mark_suitable: '已标记为合适，但列表刷新失败，请稍后重试',
+  mark_not_suitable: '已标记为暂不合适，但列表刷新失败，请稍后重试',
+  invite_interview: '已发起面试邀约，但列表刷新失败，请稍后重试',
+};
+
 export const deliveryActionEnabledEnvKey = 'NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED';
+
+export const deliveryActionReadinessCopy = {
+  invite: '面试邀约功能准备中',
+  markNotSuitable: '状态处理功能准备中',
+  markSuitable: '状态处理功能准备中',
+} as const;
 
 export function getDeliveryActionRequestPath(deliveryId: string, actionType: DeliveryActionType): string {
   return `/enterprise/applications/${deliveryId}/actions/${deliveryActionEndpointMap[actionType]}`;
+}
+
+export function getDeliveryActionSuccessMessage(actionType: DeliveryActionType) {
+  return deliveryActionSuccessMessageMap[actionType];
+}
+
+export function getDeliveryActionRefreshWarningMessage(actionType: DeliveryActionType) {
+  return deliveryActionRefreshWarningMessageMap[actionType];
 }
 
 export function buildDeliveryActionRequest(

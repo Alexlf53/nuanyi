@@ -36,6 +36,10 @@ import {
   DeliveryStatusText,
   type DeliveryQueryFormValues,
 } from './applications-management-board.config';
+import {
+  getDeliveryActionRefreshWarningMessage,
+  getDeliveryActionSuccessMessage,
+} from './applications/delivery-management-adapter';
 
 export function ApplicationsManagementBoard({ session }: { session: EnterpriseSession }) {
   const [messageApi, messageContextHolder] = message.useMessage();
@@ -131,20 +135,36 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
     setRunningActionKey(actionKey);
     try {
       const feedback = await prepareEnterpriseDeliveryAction(record, actionType, sessionContext);
-      if (feedback.ok) {
-        messageApi.success(feedback.message);
-      } else if (shouldShowDeliveryActionInfo(feedback.message)) {
-        messageApi.info(feedback.message);
+      if (!feedback.ok) {
+        if (shouldShowDeliveryActionInfo(feedback.message)) {
+          messageApi.info(feedback.message);
+        } else {
+          messageApi.warning(feedback.message);
+        }
       } else {
-        messageApi.warning(feedback.message);
-      }
+        try {
+          await loadDeliveries(submittedFilters);
+        } catch {
+          messageApi.warning(getDeliveryActionRefreshWarningMessage(actionType));
+          return;
+        }
 
-      if (feedback.actionExecuted) {
-        await loadDeliveries(submittedFilters);
         if (detailOpen && activeDeliveryId === record.deliveryId) {
           setDetailErrorMessage(undefined);
           setDetailDelivery(feedback.detail ?? await getEnterpriseDelivery(record.deliveryId, sessionContext));
         }
+
+        messageApi.success(getDeliveryActionSuccessMessage(actionType));
+      }
+
+      if (feedback.actionExecuted) {
+        return;
+      }
+
+      if (shouldShowDeliveryActionInfo(feedback.message)) {
+        messageApi.info(feedback.message);
+      } else {
+        messageApi.warning(feedback.message);
       }
     } finally {
       setRunningActionKey(undefined);

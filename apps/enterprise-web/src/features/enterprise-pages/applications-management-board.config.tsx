@@ -27,6 +27,7 @@ import type { ReactNode } from 'react';
 import { ApplicationStatus } from '@nuanyi/shared-kernel';
 
 import {
+  deliveryActionReadinessCopy,
   deliveryHighestEducationOptions,
   deliveryResumeFieldLabels,
   deliveryStatusMeta,
@@ -57,6 +58,7 @@ export type DeliveryQueryFormValues = Omit<DeliveryListQuery, 'status'> & {
 };
 
 export const initialDeliveryQuery: DeliveryQueryFormValues = {};
+export const deliveryDetailFallbackMessage = '当前仅展示企业可见的简历匹配进度。';
 
 export const deliveryStatusOptions = [
   { label: '全部', value: 'all' },
@@ -304,9 +306,7 @@ export function createApplicationsColumns(input: {
           <ApplicationActionRow
             actions={buildApplicationActionRowItems({
               copy: {
-                invite: '面试邀约功能准备中',
-                markNotSuitable: '状态处理功能准备中',
-                markSuitable: '状态处理功能准备中',
+                ...deliveryActionReadinessCopy,
               },
               delivery: row,
               isBusy: (deliveryId, actionType) => isDeliveryActionBusy(input.runningActionKey, deliveryId, actionType),
@@ -390,7 +390,7 @@ export function renderDeliveryDetailContent(input: {
             {detailDelivery.interviewState?.label ?? '未进入面试流程'}
           </Descriptions.Item>
           <Descriptions.Item label="状态说明" span={2}>
-            {detailDelivery.statusNote ?? '当前仅展示企业可见的简历匹配进度。'}
+            {detailDelivery.statusNote ?? deliveryDetailFallbackMessage}
           </Descriptions.Item>
         </Descriptions>
       </DeliveryDetailSection>
@@ -448,9 +448,7 @@ export function renderDeliveryDetailContent(input: {
           { label: '关闭', onClick: input.onClose, type: 'default' },
           ...buildApplicationActionRowItems({
             copy: {
-              invite: '面试邀约功能准备中',
-              markNotSuitable: '状态处理功能准备中',
-              markSuitable: '状态处理功能准备中',
+              ...deliveryActionReadinessCopy,
             },
             delivery: detailDelivery,
             isBusy: (deliveryId, actionType) => isDeliveryActionBusy(input.runningActionKey, deliveryId, actionType),

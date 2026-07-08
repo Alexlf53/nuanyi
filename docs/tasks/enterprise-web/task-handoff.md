@@ -13,9 +13,43 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | jobs publish feedback ux closeout |
-| 当前任务 | `/jobs` 发布后反馈文案一致性收口 |
-| 任务状态 | 已完成；围绕同一条发布与管理反馈链路做 3 处相关小改动 |
+| 当前主线 | applications feedback closeout |
+| 当前任务 | `/applications` 动作后反馈文案一致性收口 |
+| 任务状态 | 已完成；围绕同一条收到简历链路做 3 处相关小改动 |
+
+## 最新 handoff 索引
+
+1. [2026-07-08 ENTERPRISE-APPLICATIONS-FEEDBACK-CLOSEOUT-01](./handoffs/2026-07-08-enterprise-applications-feedback-closeout.md)
+
+## 2026-07-08 企业端 applications feedback closeout
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-applications-closeout-20260708` 已完成 `/applications` 模块同主题收口。
+
+本轮主题：动作后反馈文案一致性
+
+本轮实际改动：
+
+1. `/applications` 写动作成功提示统一走 action helper 的动作成功文案，避免列表页直接散用返回 message。
+2. `mark_suitable / mark_not_suitable / invite_interview` 成功后改为先刷新列表；若刷新失败，则提示对应动作的安全中文“已执行但列表刷新失败”，和 `/jobs` 现有语义保持一致。
+3. 列表操作列与详情 Drawer 的 readiness 占位文案复用同一份常量；详情 Drawer 的默认状态说明也收成单一常量，减少模块内重复 copy。
+
+验证与结果：
+
+1. `node ./scripts/verify-application-action-row.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-applications-interviews-e2e-ux-polish.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改的是 `/applications` runtime 与 docs。
+2. 当前不是马上验收任务，按任务要求未强制重启 enterprise-web 3002。
+
+剩余风险：
+
+1. `/applications` 写动作是否真正成功仍取决于真实 API 和 action helper；本轮只统一企业端页面反馈，不改变动作契约。
+2. 当前模块仍是企业端切片，不声明投递链路已完整收口或生产闭环完成。
 
 ## 2026-07-08 企业端 jobs publish feedback ux closeout
 

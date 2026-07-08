@@ -159,7 +159,7 @@ if (!source.deliveryPolicy.includes('等待系统返回可执行操作')) {
   violations.push('delivery-policy.ts must keep productized disabled copy for pending action readiness.');
 }
 
-if (!source.applicationsConfig.includes('面试邀约功能准备中') || !source.applicationsConfig.includes('状态处理功能准备中')) {
+if (!source.applicationsConfig.includes('deliveryActionReadinessCopy')) {
   violations.push('applications-management-board.config.tsx must keep productized application action readiness copy.');
 }
 
