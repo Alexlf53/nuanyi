@@ -147,8 +147,9 @@ export function CompanyDetailPage() {
       setCompany(detail);
     } catch (error) {
       setCompany(null);
-      setErrorMessage(getDetailErrorMessage(error));
-      messageApi.error('加载失败');
+      const nextErrorMessage = getDetailErrorMessage(error);
+      setErrorMessage(nextErrorMessage);
+      messageApi.error(nextErrorMessage);
     } finally {
       setIsLoading(false);
     }

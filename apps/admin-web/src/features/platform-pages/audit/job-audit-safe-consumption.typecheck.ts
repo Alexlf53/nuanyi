@@ -56,6 +56,8 @@ guardedPageSources.forEach(([label, source]) => {
   ['job audit page', jobAuditPageSource, 'messageApi.error(getLogErrorMessage(error))'],
   ['job audit page', jobAuditPageSource, 'await refreshRows()'],
   ['job audit page', jobAuditPageSource, 'void refreshRows(false)'],
+  ['job audit page approve confirm', jobAuditPageSource, "title: '确认通过职位发布审核？'"],
+  ['job audit page reject modal title', jobAuditPageSource, 'title=\"驳回职位发布审核\"'],
   ['job audit page', jobAuditPageSource, 'await jobAuditApi.approve(job.auditTaskId)'],
   ['job audit page', jobAuditPageSource, 'await jobAuditApi.reject(rejectingJob.auditTaskId, values.reason)'],
   ['job audit page', jobAuditPageSource, 'jobAuditApi.logDetail'],
@@ -87,6 +89,8 @@ guardedPageSources.forEach(([label, source]) => {
   ['job audit page refresh after reject', jobAuditPageSource, 'await refreshRows()'],
   ['job audit page refresh after failed approve', jobAuditPageSource, 'void refreshRows(false)'],
   ['job audit page refresh after failed reject', jobAuditPageSource, 'void refreshRows(false)'],
+  ['job audit page close detail after approve', jobAuditPageSource, 'setIsDetailOpen(false)'],
+  ['job audit page close detail after reject', jobAuditPageSource, 'setIsDetailOpen(false)'],
 ].forEach(([label, source, requiredToken]) => {
   assertContains(label, source, requiredToken);
 });
