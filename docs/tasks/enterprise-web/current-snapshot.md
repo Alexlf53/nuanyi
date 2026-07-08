@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | company demo state mainline smoke |
-| 待集成提交 | `ENTERPRISE-COMPANY-DEMO-STATE-MAINLINE-SMOKE-01` 已完成；确认现有认证 guard 已覆盖 mainline smoke，docs-only 收口 |
-| 服务门禁补充 | 本轮只改 docs，无需为本包重启 enterprise-web 3002；上一包企业认证 adapter runtime 文案已合，验收 `/company` 前仍建议重启 3002 |
+| 当前主线 | standard job catalog search entry |
+| 待集成提交 | `ENTERPRISE-STANDARD-JOB-CATALOG-SEARCH-ENTRY-01` 已完成；补标准岗位加载失败重试入口，保持只辅助填 title 的最小边界 |
+| 服务门禁补充 | 本轮改了 `/jobs/new`、`/jobs/[jobId]/edit` runtime，已重启 enterprise-web 3002 并确认 `/jobs/new` HTTP 200 |
 
 ## 2. 硬规则
 

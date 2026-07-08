@@ -13,9 +13,42 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | company demo state mainline smoke |
-| 当前任务 | `ENTERPRISE-COMPANY-DEMO-STATE-MAINLINE-SMOKE-01` |
-| 任务状态 | 已完成；确认现有认证 guard 已覆盖 mainline smoke，docs-only 收口 |
+| 当前主线 | standard job catalog search entry |
+| 当前任务 | `ENTERPRISE-STANDARD-JOB-CATALOG-SEARCH-ENTRY-01` |
+| 任务状态 | 已完成；补标准岗位加载失败重试入口，保持只辅助填 title 的最小边界 |
+
+## 2026-07-08 企业端 standard job catalog search entry 01
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-standard-job-catalog-search-entry-20260708` 已完成 `ENTERPRISE-STANDARD-JOB-CATALOG-SEARCH-ENTRY-01`。
+
+本轮实际改动：
+
+1. 标准岗位入口继续保持最小边界：只把 catalog 作为职位标题辅助选择源，不提交 `occupationCode / standardJobCode`，不改 shared-kernel/API DTO，不改落库。
+2. 本轮选择的真实 runtime 改进是“catalog 加载失败时的降级入口更明确”：
+   保留既有安全中文 `标准岗位选项暂不可用，请先手动填写职位标题`
+   在错误提示旁新增 `重试加载标准岗位` 入口
+   重试继续复用现有 `listEnterpriseStandardJobCatalogFromApi(...)`，不引入第二套 client，不改请求协议
+3. 没有新增本地岗位枚举，没有改搜索协议或 payload，也没有写跨端承诺。
+4. `verify-company-job-publish-final.mjs` 同步补了一条很薄的 source guard，锁住 `重试加载标准岗位` 用户入口不会被后续误删。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/jobs/new`、`/jobs/[jobId]/edit` 运行时代码，已重启当前 worktree enterprise-web 服务。
+2. 服务地址：`http://127.0.0.1:3002/jobs/new`
+3. `/jobs/new` HTTP 200 已确认；本轮依赖 API 3001 主仓 runtime 提供标准岗位目录接口。
+
+剩余风险：
+
+1. 当前标准岗位入口仍是“先加载 catalog，再本地搜索/选择”；如果后续 catalog 体量明显增大，再考虑关键词请求或防抖，不在这包提前抽象。
+2. 当前仍只辅助填 `title`；正式 occupation 入库仍等待后续 API/DTO 契约。
 
 ## 2026-07-08 企业端 company demo state mainline smoke 01
 
