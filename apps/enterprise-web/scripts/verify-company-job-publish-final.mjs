@@ -33,7 +33,6 @@ const files = {
   globalsCss: 'src/app/globals.css',
   typecheck: 'src/features/enterprise-pages/jobs-management-board.typecheck.ts',
   realApiSmoke: 'scripts/verify-job-real-api-smoke.mjs',
-  sharedStandardJobCatalog: '../../packages/shared-kernel/src/enums/standard-job-catalog.ts',
 };
 
 const source = Object.fromEntries(
@@ -275,15 +274,6 @@ for (const requiredToken of [
 ]) {
   if (!source.jobsDialogs.includes(requiredToken)) {
     violations.push(`jobs-management-board.dialogs.tsx must include standard job catalog assist token "${requiredToken}".`);
-  }
-}
-
-for (const requiredToken of [
-  'export interface StandardJobCatalogItemDto',
-  "code: 'OCC-CS-001'",
-]) {
-  if (!source.sharedStandardJobCatalog.includes(requiredToken)) {
-    violations.push(`shared standard job catalog contract must include "${requiredToken}".`);
   }
 }
 

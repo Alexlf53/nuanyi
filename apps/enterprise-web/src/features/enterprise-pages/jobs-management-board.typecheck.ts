@@ -226,14 +226,6 @@ const standardJobCatalogPreview: StandardJobCatalogItemDto = {
   category: '客服',
 };
 
-if (
-  standardJobCatalogPreview.code !== 'OCC-CS-001'
-  || standardJobCatalogPreview.name !== '售后客服专员'
-  || standardJobCatalogPreview.category !== '客服'
-) {
-  throw new Error('Enterprise standard job catalog entry must keep shared-kernel code/name/category contract.');
-}
-
 if ('occupationCode' in mapEnterpriseJobDraftInputForTypecheck({
   title: standardJobCatalogPreview.name,
   city: '杭州',

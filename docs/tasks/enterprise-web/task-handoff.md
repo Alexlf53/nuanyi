@@ -13,9 +13,37 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端 jobs guard 瘦身 |
-| 当前任务 | `ENTERPRISE-PONYTAIL-JOBS-GUARD-SLIM-03` |
-| 任务状态 | 已完成；只删 jobs guard 重复断言，不改 runtime |
+| 当前主线 | 企业端标准岗位入口 typecheck/guard 瘦身 |
+| 当前任务 | `ENTERPRISE-JOB-PUBLISH-STANDARD-CATALOG-TYPECHECK-GUARD-SLIM-01` |
+| 任务状态 | 已完成；只删标准岗位入口相关 typecheck/guard 重复，不改 runtime |
+
+## 2026-07-08 企业端 standard job catalog typecheck guard slim
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `refactor/enterprise-job-publish-standard-catalog-typecheck-guard-slim-20260708` 已完成 `ENTERPRISE-JOB-PUBLISH-STANDARD-CATALOG-TYPECHECK-GUARD-SLIM-01`。
+
+本轮实际减法：
+
+1. `verify-company-job-publish-final.mjs` 删除 shared-kernel 标准岗位契约的重复源码读取与两条重复断言，不再替 shared-kernel 做 guard-of-guard。
+2. `jobs-management-board.typecheck.ts` 删除标准岗位预览对象 `code/name/category` 的值级重复断言，只保留真正有边界价值的“标准岗位只填 title、不提交 occupationCode”断言。
+3. 保留关键边界：标准岗位只填 `title`、不改 payload、不复制 catalog、安全中文文案。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 typecheck/verify/docs，不改 runtime、adapter、路由、样式或构建配置。
+2. 无需为本包重启 enterprise-web 3002。
+
+剩余风险：
+
+1. 当前标准岗位入口的关键边界仍主要集中在 `verify-company-job-publish-final.mjs` 与 `verify-job-publish-page-auth-address-ux.mjs`；后续若继续瘦身，应继续遵守“一条边界一个主守卫”。
+2. 本轮只删重复守卫，不改变标准岗位入口真实行为；occupationCode 入库仍待后续 API/DTO 契约。
 
 ## 2026-07-08 企业端 ponytail jobs guard slim 03
 
