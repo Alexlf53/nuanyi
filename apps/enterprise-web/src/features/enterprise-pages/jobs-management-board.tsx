@@ -242,11 +242,11 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
 
       const refreshed = await loadJobs(queryForm.getFieldsValue(true), { showErrorMessage: false });
       if (!refreshed) {
-        messageApi.warning('操作已执行，列表刷新失败，请稍后重试');
+        messageApi.warning(getJobActionRefreshWarning(action));
         return;
       }
 
-      messageApi.success(action === 'delete' ? '职位已删除' : `${actionLabelMap[action]}成功`);
+      messageApi.success(getJobActionSuccessMessage(action));
     } catch (error) {
       messageApi.warning(error instanceof Error ? error.message : '职位操作暂不可用');
     } finally {
@@ -340,4 +340,34 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       </Drawer>
     </Space>
   );
+}
+
+function getJobActionSuccessMessage(action: EnterpriseJobAction) {
+  switch (action) {
+    case 'submit_for_review':
+      return '已提交平台审核，请等待审核结果。';
+    case 'publish':
+      return '职位已上架，可继续在企业端查看和管理。';
+    case 'unpublish':
+      return '职位已下架，可继续修改后再上架。';
+    case 'delete':
+      return '职位已删除。';
+    default:
+      return `${actionLabelMap[action]}成功`;
+  }
+}
+
+function getJobActionRefreshWarning(action: EnterpriseJobAction) {
+  switch (action) {
+    case 'submit_for_review':
+      return '已提交平台审核，但列表刷新失败，请稍后重试。';
+    case 'publish':
+      return '职位已上架，但列表刷新失败，请稍后重试。';
+    case 'unpublish':
+      return '职位已下架，但列表刷新失败，请稍后重试。';
+    case 'delete':
+      return '职位已删除，但列表刷新失败，请稍后重试。';
+    default:
+      return '操作已执行，列表刷新失败，请稍后重试。';
+  }
 }

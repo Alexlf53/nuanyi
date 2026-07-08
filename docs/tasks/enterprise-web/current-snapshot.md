@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | applications action feedback ux closeout |
-| 待集成提交 | `/applications` 动作反馈文案已做一轮同主题收口，待完成本轮提交 |
-| 服务门禁补充 | 本轮只改 `/applications` 文案与反馈消费，不涉及马上验收；无需为本包强制重启 enterprise-web 3002 |
+| 当前主线 | jobs publish feedback ux closeout |
+| 待集成提交 | `/jobs` 发布后反馈文案已做一轮同主题收口，待完成本轮提交 |
+| 服务门禁补充 | 本轮只改 `/jobs` 反馈文案，不涉及马上验收；无需为本包强制重启 enterprise-web 3002 |
 
 ## 2. 硬规则
 
