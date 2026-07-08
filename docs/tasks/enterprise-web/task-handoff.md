@@ -13,9 +13,37 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | jobs 标准岗位 guard 瘦身 |
-| 当前任务 | `ENTERPRISE-JOBS-FORM-STANDARD-CATALOG-GUARD-SLIM-04` |
-| 任务状态 | 已完成；只删标准岗位/职位发布表单重复 guard，不改 runtime |
+| 当前主线 | 企业认证 adapter guard 瘦身 |
+| 当前任务 | `ENTERPRISE-CERTIFICATION-ADAPTER-ERROR-GUARD-SLIM-04` |
+| 任务状态 | 已完成；只删认证错误文案相关重复 guard，不改 runtime |
+
+## 2026-07-08 企业端 certification adapter error guard slim 04
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `refactor/enterprise-certification-adapter-error-guard-slim-04-20260708` 已完成 `ENTERPRISE-CERTIFICATION-ADAPTER-ERROR-GUARD-SLIM-04`。
+
+本轮实际减法：
+
+1. `verify-code-optimization-closeout.mjs` 删除了对 `company-profile-board.tsx` 的认证旧状态词重复扫描。
+2. 认证页 `/company` 的工程词、安全中文、adapter 错误文案和状态展示边界继续由更专门的 `verify-certification-readiness-gate.mjs` 负责，避免“总 guard”和“认证 guard”重复维护同一条规则。
+3. 本轮只删重复 guard，不改 runtime、adapter、API 或 shared-kernel。
+
+验证与结果：
+
+1. `node ./scripts/verify-certification-readiness-gate.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-code-optimization-closeout.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 verify/docs，不改 runtime、adapter、路由、样式或构建配置。
+2. 无需为本包重启 enterprise-web 3002。
+
+剩余风险：
+
+1. 认证安全文案边界进一步集中到 `verify-certification-readiness-gate.mjs`；后续若继续瘦身，仍应先确认是否已有更专门脚本覆盖，再删总 guard。
+2. 本轮没有触碰认证页运行时代码，`/company` 页面的 runtime 验收前置条件仍以前一包 adapter 文案改动为准。
 
 ## 2026-07-08 企业端 jobs form standard catalog guard slim 04
 
