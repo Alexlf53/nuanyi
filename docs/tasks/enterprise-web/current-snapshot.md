@@ -11,8 +11,8 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端职位详情演示收尾 |
-| 待集成提交 | `ENTERPRISE-JOB-DETAIL-DEMO-READINESS-SLIM-01` 已完成；本轮确认 `/jobs` 详情 Drawer 与 `/jobs/[jobId]/edit` 已满足演示最小详情集，无需新增 runtime UI 或 guard |
+| 当前主线 | 企业端真实职位管理收尾 |
+| 待集成提交 | `ENTERPRISE-JOB-MANAGEMENT-REAL-CLOSEOUT-01` 已完成；本轮确认职位列表/详情/编辑/提审/上架入口的真实可用性已满足收尾，无需新增 runtime UI 或 guard |
 | 服务门禁补充 | 本轮只改 docs，无需重启 enterprise-web 服务 |
 
 ## 2. 硬规则
@@ -120,6 +120,8 @@
 54. ponytail company/jobs guard slim：`verify-certification-readiness-gate.mjs` 只保留 `/company` 企业认证状态与安全文案断言；`/jobs` 发布入口认证拦截和发布页认证 gate 继续由 `verify-company-job-publish-final.mjs`、`verify-job-publish-page-auth-address-ux.mjs` 负责，避免多个脚本重复锁同一件事。
 55. job detail demo readiness slim：当前 `/jobs` 详情 Drawer 已覆盖职位名称、薪资范围、工作城市/详细地址、无障碍适配、职位详情、审核状态、上下架状态与驳回原因；`/jobs/[jobId]/edit` 继续通过 adapter seam 回填，演示最小详情集已满足。
 56. job detail demo readiness slim：“招聘人数 / 福利标签” 仍是 API/view model 未稳定字段，企业端继续不展示、不硬造；现有 guard 已锁住页面不得提前新增 `headcount/benefits` 字段。
+57. standard job catalog publish entry：当前仓库只有标准职位库设计文档，没有 shared-kernel/API 可复用 occupation 运行时契约；企业端不得单侧硬造标准职位枚举或本地词典。
+58. job management real closeout：`/jobs` 列表空态/错误态、审核状态/上架状态、驳回原因、详情 Drawer、编辑入口禁用原因和提审/上架按钮安全可点性已由现有 adapter/view model 收口，当前无需新增 runtime UI。
 
 ## 7. 恢复阅读顺序
 
