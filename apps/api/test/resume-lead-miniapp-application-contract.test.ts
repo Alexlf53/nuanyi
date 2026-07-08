@@ -142,6 +142,24 @@ async function runMiniappApplicationCreateContract() {
     }
   };
 
+  const assertSafeCreateShape = (value: Awaited<ReturnType<MiniappApplicationApplicationService['create']>>) => {
+    assert.deepEqual(Object.keys(value).sort(), [
+      'applicationId',
+      'company',
+      'job',
+      'leadId',
+      'leadStatus',
+      'resumeSnapshot',
+      'status',
+      'submittedAt',
+    ].sort());
+
+    const text = JSON.stringify(value).toLowerCase();
+    for (const forbidden of ['debug', 'mock', 'fallback', 'token', 'dto']) {
+      assert.equal(text.includes(forbidden), false, `miniapp application create should not leak ${forbidden}`);
+    }
+  };
+
   const incompletePrecheck = applicationService.precheck({ userId: 'user-new-query' }, { jobId: 'job-demo-1' });
   assertSafePrecheckShape(incompletePrecheck);
   assert.equal(incompletePrecheck.canApply, false);
@@ -186,13 +204,21 @@ async function runMiniappApplicationCreateContract() {
   assert.deepEqual(precheck.blockReasons, []);
 
   const created = await applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
+  assertSafeCreateShape(created);
+  assert.match(created.applicationId, /^application-/);
+  assert.match(created.leadId, /^lead-/);
+  assert.match(created.submittedAt, /^\d{4}-\d{2}-\d{2}T/);
   assert.equal(created.status, 'submitted');
   assert.equal(created.leadStatus, 'pending_assignment');
   assert.equal(created.job.jobId, 'job-demo-1');
+  assert.equal(created.job.jobGroupId, 'job-group-demo-1');
   assert.equal(created.job.title, '客服专员');
   assert.equal(created.company.companyId, 'company-demo-1');
+  assert.equal(created.company.companyName, '暖益科技有限公司');
+  assert.equal(created.resumeSnapshot.resumeSnapshotId, `resume-snapshot-${created.applicationId}`);
   assert.equal(created.resumeSnapshot.resumeId, 'resume-apply-ready');
   assert.equal(created.resumeSnapshot.completion.score, 100);
+  assert.deepEqual(created.resumeSnapshot.completion.missingItems, []);
 
   const duplicatePrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
   assertSafePrecheckShape(duplicatePrecheck);
