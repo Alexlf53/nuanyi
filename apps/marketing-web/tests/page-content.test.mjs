@@ -97,7 +97,8 @@ test("Nuanyi marketing page adds a separate care-style variant without replacing
   assert.match(source, /care-service-platform\.png/);
   assert.match(source, /care-service-miniapp\.png/);
   assert.match(source, /care-dot-mark/);
-  assert.match(source, /让招聘\s*<br \/>[\s\S]*真实可达/);
+  assert.match(source, /贴近工作这一希望/);
+  assert.match(source, /成为连接彼此的地方/);
   assert.match(source, /http:\/\/127\.0\.0\.1:3002/);
   assert.match(source, /http:\/\/127\.0\.0\.1:3003/);
   assert.doesNotMatch(source, /参观・咨询/);

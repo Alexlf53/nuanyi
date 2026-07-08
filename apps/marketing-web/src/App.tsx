@@ -657,13 +657,12 @@ function CareHero() {
             src="/care-hero-banner.png"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-white/92 via-white/45 to-white/5" />
-          <div className="absolute left-6 top-10 z-10 flex items-start gap-5 rounded-[30%_18%_28%_16%/12%_28%_14%_24%] border border-white/65 bg-white/78 px-4 py-5 shadow-[0_18px_38px_rgba(80,95,86,0.18)] backdrop-blur-md before:absolute before:-bottom-2 before:-left-2 before:-right-1 before:top-2 before:-z-10 before:rotate-[-2deg] before:rounded-[18%_32%_16%_28%/24%_14%_30%_12%] before:bg-[#FAFAF7]/72 md:left-12 md:top-16 md:px-5 md:py-6">
-            <p className="vertical-rl text-3xl font-black leading-[1.45] tracking-[0.12em] text-[#1F2F2A] md:text-5xl">
-              让招聘
-              <span className="text-[#F46F45]">真实可达</span>
+          <div className="absolute left-8 top-10 z-10 flex items-start gap-2 bg-[#E8E1D6]/76 px-3 py-6 backdrop-blur-[2px] md:left-12 md:top-16 md:px-3.5 md:py-7">
+            <p className="vertical-rl text-sm font-semibold leading-6 tracking-[0.18em] text-[#25302C] md:text-base">
+              贴近工作这一希望
             </p>
-            <p className="vertical-rl pt-1 text-base font-bold leading-8 tracking-[0.2em] text-[#51645C] md:text-xl">
-              服务残障就业与包容招聘
+            <p className="vertical-rl text-sm font-semibold leading-6 tracking-[0.18em] text-[#25302C] md:text-base">
+              成为连接彼此的地方
             </p>
           </div>
         </div>
