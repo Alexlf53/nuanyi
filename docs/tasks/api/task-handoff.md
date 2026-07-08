@@ -13,9 +13,57 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | forbidden response helper slim |
-| 当前任务 | API-PONYTAIL-FORBIDDEN-RESPONSE-HELPER-SLIM-02 |
-| 任务状态 | 已完成：复用现有 source guard helper 合并 miniapp application forbidden token 重复断言，运行时未改 |
+| 当前主线 | miniapp application http error shape mainline reconcile |
+| 当前任务 | API-MINIAPP-APPLICATION-HTTP-ERROR-SHAPE-MAINLINE-RECONCILE-01 |
+| 任务状态 | 已完成：重提 mainline 缺失的 miniapp application create 错误映射 seam，修正文档领先主仓代码的不一致 |
+
+## 本轮交接：miniapp application http error shape mainline reconcile 01（2026-07-08）
+
+### 公共底座判断
+
+本包只修正 API 主仓与 handoff/current-snapshot 的不一致：重提 miniapp application create 的 HTTP 错误映射 seam，不新增共享 DTO、状态、权限或 Prisma 口径，不改 shared-kernel。
+
+- `apps/api/src/modules/apps/miniapp/applications/*`：补最小 create error mapper/response seam
+- `apps/api/test`：补 HTTP contract 与 source guard，证明 `precheck` 继续走成功包络，`create` 已知 domain 错误不再冒 500
+- `docs/tasks/api/*`：明确这是 mainline reconcile / 重提，不是继续 slim
+
+本包不改前端、不改 shared-kernel、不改 Prisma migration、不扩 DTO/状态机/权限模型。
+
+### 实际收口
+
+- 重提主仓缺失的运行时文件
+  - 新增 `apps/api/src/modules/apps/miniapp/applications/application-error-response.ts`
+  - 新增 `apps/api/src/modules/apps/miniapp/applications/application-error.mapper.ts`
+- 最小修正 `apps/api/src/modules/apps/miniapp/applications/application.application-service.ts`
+  - `createWrite()` 改为 `try/catch` 包裹 `domainService.createMiniappApplication()`
+  - 已知 domain 文案映射为结构化 4xx：
+    - `Job not found` -> `404 MINIAPP_APPLICATION_JOB_NOT_FOUND / 职位不存在`
+    - `Job is not published` -> `409 MINIAPP_APPLICATION_JOB_NOT_PUBLISHED / 职位尚未开放投递`
+    - `Resume is incomplete` -> `400 MINIAPP_APPLICATION_RESUME_INCOMPLETE / 请先完善简历后再投递`
+    - `Duplicate application` -> `409 MINIAPP_APPLICATION_DUPLICATE / 请勿重复投递同一职位`
+    - `Candidate scope is required` -> `400 MINIAPP_APPLICATION_SCOPE_REQUIRED / 请先登录后再投递`
+  - `precheck` 保持现有 `201 + success/canApply/blockReasons` 口径，不改成 HTTP 4xx
+- 补测试
+  - 新增 `apps/api/test/miniapp-application-http-error-shape-contract.test.ts`
+  - 扩 `apps/api/test/field-dictionary-source-guard.test.ts`，锁住 create error seam、错误码映射和安全错误 body
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/miniapp-application-http-error-shape-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/field-dictionary-source-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包改了 API runtime，合主仓后需要重启当前 API 3001 才能让小程序/验收链路拿到新的结构化错误包络。
+
+### 风险与下一步
+
+- 风险：当前映射仍依赖 domain 既有英文错误文案；如果后续 domain 改错误消息字符串而不改 mapper，create error shape 会漂移。更彻底的收口应在后续把这些错误提升成稳定 domain error code，而不是继续靠 message 匹配。
+- 风险：本包只修 `create` 的 HTTP 错误包络；`precheck` 仍按现有成功包络表达业务阻塞，这是刻意保留的兼容口径。
+- 服务状态：本包改 runtime，合主仓后需要重启 API 3001，并验证 `/api/v1/miniapp/applications` 错误响应与 `/api/v1/health`。
 
 ## 本轮交接：forbidden response helper slim 02（2026-07-08）
 

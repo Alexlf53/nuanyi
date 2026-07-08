@@ -7,6 +7,7 @@ import {
   MiniappApplicationPrecheckRequestDto,
   MiniappApplicationPrecheckResultDto,
 } from './application.dto';
+import { mapMiniappApplicationError } from './application-error.mapper';
 
 @Injectable()
 export class MiniappApplicationApplicationService {
@@ -48,31 +49,35 @@ export class MiniappApplicationApplicationService {
     scope: { userId: string | undefined },
     body: MiniappApplicationCreateRequestDto,
   ): Promise<MiniappApplicationCreateResultDto> {
-    const { application, lead } = await this.domainService.createMiniappApplication(scope, body);
+    try {
+      const { application, lead } = await this.domainService.createMiniappApplication(scope, body);
 
-    return {
-      applicationId: application.applicationId,
-      leadId: lead.leadId,
-      status: ApplicationStatus.Submitted,
-      leadStatus: DeliveryLeadStatus.PendingAssignment,
-      submittedAt: application.submittedAt,
-      job: {
-        jobId: application.jobId,
-        jobGroupId: application.jobGroupId,
-        title: application.jobTitle,
-      },
-      company: {
-        companyId: application.companyId,
-        companyName: application.companyName,
-      },
-      resumeSnapshot: {
-        resumeSnapshotId: application.resumeSnapshotId,
-        resumeId: application.resumeSnapshot.resumeId,
-        completion: {
-          score: application.resumeSnapshot.completenessScore,
-          missingItems: application.resumeSnapshot.missingRequiredFields,
+      return {
+        applicationId: application.applicationId,
+        leadId: lead.leadId,
+        status: ApplicationStatus.Submitted,
+        leadStatus: DeliveryLeadStatus.PendingAssignment,
+        submittedAt: application.submittedAt,
+        job: {
+          jobId: application.jobId,
+          jobGroupId: application.jobGroupId,
+          title: application.jobTitle,
         },
-      },
-    };
+        company: {
+          companyId: application.companyId,
+          companyName: application.companyName,
+        },
+        resumeSnapshot: {
+          resumeSnapshotId: application.resumeSnapshotId,
+          resumeId: application.resumeSnapshot.resumeId,
+          completion: {
+            score: application.resumeSnapshot.completenessScore,
+            missingItems: application.resumeSnapshot.missingRequiredFields,
+          },
+        },
+      };
+    } catch (error) {
+      mapMiniappApplicationError(error);
+    }
   }
 }

@@ -53,7 +53,7 @@ import {
   ResumeLeadPrismaWriteRepository,
 } from '../src/modules/domain/applications/resume-lead.prisma-write-repository';
 import { ApplicationStatus, DeliveryLeadStatus, InterviewStatus } from '@nuanyi/shared-kernel';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 
 import {
   assertModelContains,
@@ -153,6 +153,28 @@ async function runMiniappApplicationCreateContract() {
 
   const assertNoEngineeringLeak = (value: unknown, label: string) =>
     assertSerializedExcludes(value, ['debug', 'mock', 'fallback', 'token', 'dto'], label);
+  const assertCreateErrorShape = async (
+    action: Promise<unknown>,
+    expected: { exception: typeof BadRequestException | typeof NotFoundException | typeof ConflictException; status: number; code: string; message: string },
+  ) => {
+    await assert.rejects(
+      () => action,
+      (error: unknown) => {
+        assert.equal(error instanceof expected.exception, true);
+        assert.equal((error as { getStatus?: () => number }).getStatus?.(), expected.status);
+        assert.deepEqual((error as { getResponse?: () => unknown }).getResponse?.(), {
+          success: false,
+          error: {
+            code: expected.code,
+            message: expected.message,
+          },
+        });
+        assertSerializedExcludes(error, ['debug', 'mock', 'fallback', 'token', 'dto', 'statuscode'], 'miniapp application create error');
+
+        return true;
+      },
+    );
+  };
 
   const incompletePrecheck = applicationService.precheck({ userId: 'user-new-query' }, { jobId: 'job-demo-1' });
   assertSafePrecheckShape(incompletePrecheck);
@@ -175,9 +197,9 @@ async function runMiniappApplicationCreateContract() {
   assertNoEngineeringLeak(missingJobPrecheck, 'miniapp application precheck');
   assert.equal(missingJobPrecheck.canApply, false);
   assert.deepEqual(missingJobPrecheck.blockReasons, ['job_not_found']);
-  await assert.rejects(
-    () => applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'missing-job' }),
-    /Job not found/,
+  await assertCreateErrorShape(
+    applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'missing-job' }),
+    { exception: NotFoundException, status: 404, code: 'MINIAPP_APPLICATION_JOB_NOT_FOUND', message: '职位不存在' },
   );
 
   const offlineJobPrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-offline' });
@@ -185,9 +207,9 @@ async function runMiniappApplicationCreateContract() {
   assertNoEngineeringLeak(offlineJobPrecheck, 'miniapp application precheck');
   assert.equal(offlineJobPrecheck.canApply, false);
   assert.deepEqual(offlineJobPrecheck.blockReasons, ['job_not_published']);
-  await assert.rejects(
-    () => applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-offline' }),
-    /Job is not published/,
+  await assertCreateErrorShape(
+    applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-offline' }),
+    { exception: ConflictException, status: 409, code: 'MINIAPP_APPLICATION_JOB_NOT_PUBLISHED', message: '职位尚未开放投递' },
   );
 
   const precheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
@@ -225,9 +247,9 @@ async function runMiniappApplicationCreateContract() {
   assert.equal(duplicatePrecheck.canApply, false);
   assert.deepEqual(duplicatePrecheck.blockReasons, ['duplicate_application']);
   assert.equal(duplicatePrecheck.existingApplicationId, created.applicationId);
-  await assert.rejects(
-    () => applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' }),
-    /Duplicate application/,
+  await assertCreateErrorShape(
+    applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' }),
+    { exception: ConflictException, status: 409, code: 'MINIAPP_APPLICATION_DUPLICATE', message: '请勿重复投递同一职位' },
   );
 
   const enterpriseList = await enterpriseService.list(

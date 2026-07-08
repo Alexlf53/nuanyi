@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `refactor/api-forbidden-response-helper-slim-20260708` |
-| 当前主线 | forbidden response helper slim |
+| 当前有效提交 | `fix/api-miniapp-application-http-error-shape-mainline-20260708` |
+| 当前主线 | miniapp application http error shape mainline reconcile |
 
 ## 2. 硬规则
 
@@ -105,6 +105,7 @@
 60. `API-JOB-DEMO-FLOW-SMOKE-PONYTAIL-SLIM-02` 对职位演示 smoke/contract 做最小删重，不改 runtime。当前确认最安全的重复点就在 `apps/api/scripts/job-demo-closeout-smoke.ts`：脚本已经从 `demo-smoke-support.ts` 引入了泛型 `SmokeStep` 和 `assertRecord`，却仍本地重写了一套同名接口和对象断言函数。本包直接删掉本地 `SmokeStep` 接口与 `assertRecord()` 实现，改为复用 support 里的既有导出，并把返回类型收成 `Array<SmokeStep<SmokeState>>`。这让职位演示 smoke 继续保留“企业创建职位 -> 平台审核 -> 小程序可见”的既有步骤与证据，同时少一层重复 helper；净结果约 `+2/-16`，净减 14 行。因为这包不改 runtime，合主仓后无需为当前 API 3001 单独重启。
 61. `API-RBAC-ROUTE-GUARD-PONYTAIL-SLIM-01` 对 RBAC route/source guard contract 做最小删重，不改 runtime、不扩权限模型。当前最稳定的重复点集中在 `apps/api/test/rbac-session-seam-contract.test.ts` 里多处 `AUTH_PERMISSION_DENIED` 响应泄露检查：同一套 `JSON.stringify(response)` + forbidden token loop 在 route permission guard、admin disability review、lead assign/follow/complete 等分支反复出现。本包抽出 test-local helper `assertPermissionDeniedResponseDoesNotLeak()`，把这些重复循环收成单点复用，保留原有 `PermissionCode/RoleCode`、结构化错误 shape 和 source guard 语义不变。因为这包只改测试与文档，不改 foundation auth runtime，合主仓后无需重启 API 3001。
 62. `API-PONYTAIL-FORBIDDEN-RESPONSE-HELPER-SLIM-02` 对 API forbidden response / 工程词泄露 source guard 再做一刀最小删重，不改 runtime。当前最稳的重复点在 `apps/api/test/field-dictionary-source-guard.test.ts`：miniapp application precheck/create 各自手写了一遍 `forbidden of ['debug', 'mock', 'fallback', 'token']` 循环。本包不再新造 helper，直接复用现有 `apps/api/test/support/source-test-support.ts` 里的 `assertSourceExcludes()`，把两段重复 loop 收成两次 helper 调用，保持 precheck/create source guard 语义不变。因为这包只改测试与文档，不改 API runtime，合主仓后无需重启 API 3001。
+63. `API-MINIAPP-APPLICATION-HTTP-ERROR-SHAPE-MAINLINE-RECONCILE-01` 修正主仓代码与 API handoff/current-snapshot 的不一致：文档里之前记载过的 miniapp application HTTP error shape seam，并不在当前 `main` 上。当前已在新分支上按最小方式重提缺失的 runtime/test/doc 变更，而不是盲 cherry-pick 旧提交：新增 `application-error-response.ts` 与 `application-error.mapper.ts`，并在 `MiniappApplicationApplicationService.createWrite()` 上用 `try/catch` 包住 `domainService.createMiniappApplication()`，把既有 domain 文案 `Job not found / Job is not published / Resume is incomplete / Duplicate application / Candidate scope is required` 映射成结构化 400/404/409；`precheck` 刻意保持现有 `201 + success/canApply/blockReasons` 口径，不走 HTTP 4xx。新增 `apps/api/test/miniapp-application-http-error-shape-contract.test.ts` 先证明当前 main 的 create missing job 仍是 500，再锁住重提后 `create` 已知错误不再冒 500，且错误 body 统一为 `{ success: false, error: { code, message } }`，不泄露 `debug/mock/fallback/token/dto/statusCode`。`field-dictionary-source-guard.test.ts` 也同步锁住 error mapper/response 文件存在且不回退到裸 Error。因为这包改了 API runtime，合主仓后需要重启 API 3001 才能让小程序/验收链路拿到新错误包络。
 
 ## 6. 恢复阅读顺序
 
