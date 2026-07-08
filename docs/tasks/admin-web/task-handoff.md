@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-08 19:12 CST
+更新日期：2026-07-08 19:23 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,52 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin disability audit review scan pass 20260708 |
-| 当前任务 | ADMIN-DISABILITY-AUDIT-REVIEW-SCAN-PASS-01 |
-| 任务状态 | ADMIN-DISABILITY-AUDIT-REVIEW-SCAN-PASS-01 已围绕“先看审核判断，再看材料明细”完成 3 个相关小改动：列表判断层级、详情审核信息层级、审核动作文案一致性收紧，待老梁 CR/合入 |
-| 当前风险 | 当前这轮只收紧了残疾证审核的扫读体验，没有改 API 或审核动作机制；后续若再扩，应继续围绕审核判断主线，不要回到散补信息格或散改文案 |
+| 当前主线 | admin logs query scan pass 20260708 |
+| 当前任务 | ADMIN-LOGS-QUERY-SCAN-PASS-01 |
+| 任务状态 | ADMIN-LOGS-QUERY-SCAN-PASS-01 已围绕“查询结果更好理解”完成 3 个相关小改动：列表信息层级、筛选/工具栏口径、空态提示文案收紧，待老梁 CR/合入 |
+| 当前风险 | 当前这轮只收紧了操作日志展示壳的扫读体验，没有改真实查询、导出或审计能力；后续若再扩，应继续围绕真实日志能力主线，不要回到散补字段或散改提示词 |
+
+## ADMIN-LOGS-QUERY-SCAN-PASS-01
+
+主题：查询结果更好理解
+
+本轮结论：
+
+1. `/settings/logs` 这条链路当前还是页面壳，最容易让人误解的不是少一个字段，而是：
+   - 筛选到底在筛什么
+   - 列表主次信息该先看哪一列
+   - 没结果时是没数据，还是该调整筛选
+2. 这些问题都可以在现有静态页面壳里直接收紧，不需要改 API，也不需要新状态、权限或 guard。
+3. 因此本轮围绕一个主题收 3 个小口，而不是继续补单个展示位。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/settings/logs-page.tsx`
+   - 列表把 `actor + module` 收成“操作者 / 模块”，把 `action + target` 收成“操作 / 对象”，主次信息更清楚
+   - 工具栏与筛选口径统一成“导出当前结果”“重新拉取”“按操作者、操作或对象筛选”
+   - 列表上方补充当前展示说明，空态改成“调整筛选后重试”的理解口径
+2. `docs/tasks/admin-web/current-snapshot.md`
+3. `docs/tasks/admin-web/task-handoff.md`
+
+净变化：
+
+1. runtime 展示/文案收口：`3`
+2. adapter/view model 新逻辑：`0`
+3. 状态、权限码、查询流程改动：`0`
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+服务状态：
+
+1. 本轮改了 runtime，但不是马上验收，不强制重启 3003。
+2. 若后续要现场验收 `/settings/logs`，再按协议重启当前 worktree 的 admin-web 并做 HTTP 200 检查。
 
 ## ADMIN-DISABILITY-AUDIT-REVIEW-SCAN-PASS-01
 

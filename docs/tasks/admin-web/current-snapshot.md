@@ -11,12 +11,12 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | admin disability audit review scan pass 20260708 |
-| 当前任务 | `ADMIN-DISABILITY-AUDIT-REVIEW-SCAN-PASS-01` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、`/leads`、`/interviews` 等既有 runtime 保持不变；本轮围绕 `/audit/disability-certifications` 做一组“先看审核判断，再看材料明细”的轻量收口 |
-| readiness/guard | 继续只消费现有 `DisabilityCertificationAuditRow` / `DisabilityCertificationAuditDetail` view model：列表把 `disabilityLevel + certificateValidUntil` 收成同一列、详情把 `submittedChannel + reviewRemark` 前置到“审核信息”区、动作按钮改成 `查看详情 / 审核日志 / 审核通过 / 审核驳回` 口径，不改状态/权限/流程 |
+| 当前主线 | admin logs query scan pass 20260708 |
+| 当前任务 | `ADMIN-LOGS-QUERY-SCAN-PASS-01` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、`/leads`、`/interviews` 等既有 runtime 保持不变；本轮围绕 `/settings/logs` 做一组“查询结果更好理解”的轻量收口 |
+| readiness/guard | 继续只消费现有日志壳数据：列表把 `actor + module`、`action + target` 收成两组主次信息，筛选/工具栏口径统一为“当前结果 / 重新拉取”，空态改成“调整筛选后重试”，不改权限/状态/查询逻辑 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
-| 后续债务 | 当前残疾证审核已把“先看什么审核结论 / 再看哪些材料 / 动作叫什么”收紧了一轮；后续若继续补，应优先围绕审核判断主线，而不是继续散补字段清单。 |
+| 后续债务 | 当前操作日志壳已把“筛什么 / 现在看的是啥 / 没结果时怎么理解”收紧了一轮；后续若继续补，应优先围绕真实查询与审计能力，而不是继续堆展示壳文案。 |
 
 当前验证：本轮目标验证为 `pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build`、`git diff --check`。本轮不是马上验收，不强制重启 3003。
 
@@ -51,7 +51,7 @@
 4. 页面 TSX 禁止用 diagnostics、permissions、roles、dataScope、reviewerScope、auditLogEvidence、availableActions、disabledReason、runtimeEnforced、productionReady、policySource 控制按钮或列表；职位审核页面也不得直接用 raw 审核状态或上架状态字符串推断审核成功/上架成功。
 5. 后续仍需 API/session 提供投递处理、面试列表/详情/动作、真实 RBAC/policy source、data scope、真实日志/配置/风控契约和安全中文错误文案。
 6. `docs/lead/code-thickness-prevention.md` 当前仓库未找到；本轮页面壳瘦身仅按现有 AGENTS、handoff 协议和公共底座规则执行。
-7. 本轮残疾证审核模块收口只补真实小缺口，不代表审核闭环、RBAC ready 或 API 永远稳定；如后续再有真实联调缺口，优先继续沿现有 adapter/runtime/checklist 修小口，不要叠新的 guard 海。
+7. 本轮操作日志模块收口只补真实小缺口，不代表真实审计检索、导出或 RBAC ready；如后续再有真实联调缺口，优先继续沿现有 adapter/runtime/checklist 修小口，不要叠新的 guard 海。
 
 ## 6. 恢复阅读顺序
 
