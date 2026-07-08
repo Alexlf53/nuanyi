@@ -22,6 +22,8 @@ model Job {
   companyName           String
   publisherAccountId    String?
   title                 String
+  standardJobCode       String?
+  standardJobName       String?
   salaryMode            String
   salaryMin             Int?
   salaryMax             Int?

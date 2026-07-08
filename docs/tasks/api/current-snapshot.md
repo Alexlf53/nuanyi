@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `test/api-miniapp-application-error-code-stop-line-07-20260708` |
-| 当前主线 | miniapp application error code stop line |
+| 当前有效提交 | `feat/api-standard-job-code-prisma-readback-20260708` |
+| 当前主线 | standard job code prisma readback seam |
 
 ## 2. 硬规则
 
