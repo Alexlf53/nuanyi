@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import assert from 'node:assert/strict';
 
 export function readWorkspaceFile(relativePath: string): string {
   const filePath = resolveWorkspacePath(relativePath);
@@ -23,6 +24,20 @@ export function listTypeScriptFiles(directoryPath: string): string[] {
 
 export function countLines(source: string): number {
   return source.split('\n').length;
+}
+
+export function assertSourceIncludes(source: string, snippets: string[], label: string): void {
+  for (const snippet of snippets) {
+    assert.equal(source.includes(snippet), true, `${label} must include ${snippet}`);
+  }
+}
+
+export function assertPackageScriptEntry(packageJsonSource: string, scriptName: string, command: string): void {
+  assert.equal(
+    packageJsonSource.includes(`"${scriptName}": "${command}"`),
+    true,
+    `package.json must include script ${scriptName}`,
+  );
 }
 
 function resolveWorkspacePath(relativePath: string): string {

@@ -1,4 +1,8 @@
-type SmokeMethod = 'GET' | 'POST';
+import {
+  assertRecord,
+  type SmokeMethod,
+  unwrapSuccessData,
+} from './demo-smoke-support';
 
 interface SmokeStep {
   name: string;
@@ -174,19 +178,6 @@ async function runStep(baseUrl: string, step: SmokeStep): Promise<void> {
 
   step.assert(payload);
   console.log(`ok ${step.name}`);
-}
-
-function unwrapSuccessData(payload: unknown, name: string): unknown {
-  assertRecord(payload, `${name} payload`);
-  assertEqual(payload.success, true, `${name}.success`);
-
-  return payload.data;
-}
-
-function assertRecord(value: unknown, name: string): asserts value is Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`${name} must be an object`);
-  }
 }
 
 function assertArray(value: unknown, name: string): asserts value is unknown[] {

@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { JobStatus } from '@nuanyi/shared-kernel';
-
-type SmokeMethod = 'GET' | 'POST';
+import {
+  type PageResponse,
+  runStep,
+  type SmokeMethod,
+  type SmokeStep,
+  unwrapSuccessData,
+} from './demo-smoke-support';
 
 interface ApiSuccess<T> {
   success: true;
@@ -16,16 +21,6 @@ interface ApiFailure {
     message?: string;
   } | string;
   message?: string;
-}
-
-interface PageResponse<T> {
-  items: T[];
-  pagination: {
-    page: number;
-    pageSize: number;
-    totalItems: number;
-    totalPages: number;
-  };
 }
 
 interface JobPostingDto {
@@ -97,7 +92,7 @@ const adminHeaders = {
 
 export function createDemoCloseoutSmokeSteps(
   options: DemoCloseoutSmokeOptions = DEFAULT_OPTIONS,
-): SmokeStep[] {
+): SmokeStep<SmokeState>[] {
   return [
     {
       name: 'health',
@@ -240,32 +235,6 @@ async function main() {
     `职位闭环演示 smoke 自检通过 (${steps.length} steps, jobId=${state.jobId}, auditTaskId=${state.auditTaskId})`,
   );
   console.log('注意：这是演示 smoke，不代表生产化闭环。');
-}
-
-async function runStep(baseUrl: string, step: SmokeStep, state: SmokeState): Promise<void> {
-  const response = await fetch(new URL(step.path(state), baseUrl), {
-    method: step.method,
-    headers: {
-      ...(step.body ? { 'content-type': 'application/json' } : {}),
-      ...step.headers,
-    },
-    body: step.body ? JSON.stringify(step.body(state)) : undefined,
-  });
-  const payload = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    throw new Error(`${step.name} failed with HTTP ${response.status}: ${JSON.stringify(payload)}`);
-  }
-
-  step.assert(payload, state);
-  console.log(`ok ${step.name}`);
-}
-
-function unwrapSuccessData<T>(payload: unknown, stepName: string): T {
-  assertRecord(payload, `${stepName} payload`);
-  assert.equal(payload.success, true, `${stepName} must return success=true`);
-
-  return payload.data as T;
 }
 
 function assertRecord(value: unknown, name: string): asserts value is Record<string, unknown> {
