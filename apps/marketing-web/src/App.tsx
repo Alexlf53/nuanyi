@@ -963,9 +963,9 @@ function CareVariant() {
     <main className="min-h-screen bg-[#FAFAF7] font-sans text-[#1F2F2A]">
       <CareHeader />
       <CareHero />
-      <CareIntro />
-      <CareBusinessOverview />
       <CareCases />
+      <CareBusinessOverview />
+      <CareIntro />
       <CareContact />
     </main>
   );
