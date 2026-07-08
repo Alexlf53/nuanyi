@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `fix/api-miniapp-application-domain-error-code-seam-20260708` |
-| 当前主线 | miniapp application domain error code seam |
+| 当前有效提交 | `test/api-miniapp-application-domain-error-code-closeout-03-20260708` |
+| 当前主线 | miniapp application domain error code closeout |
 
 ## 2. 硬规则
 

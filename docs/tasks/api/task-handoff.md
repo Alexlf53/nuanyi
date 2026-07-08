@@ -13,9 +13,51 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp application domain error code seam |
-| 当前任务 | API-MINIAPP-APPLICATION-DOMAIN-ERROR-CODE-SEAM-01 |
-| 任务状态 | 已完成：miniapp application create 已从 message mapping 升级到最小 domain error code seam |
+| 当前主线 | miniapp application domain error code closeout |
+| 当前任务 | API-MINIAPP-APPLICATION-DOMAIN-ERROR-CODE-CLOSEOUT-03 |
+| 任务状态 | 已完成：miniapp application create 的 code mapping closeout 再收紧一层，source guard 明确不再回看 `error.message` |
+
+## 本轮交接：miniapp application domain error code closeout 03（2026-07-08）
+
+### 公共底座判断
+
+本包只继续收 miniapp application create 的 domain error code seam，不新增 shared-kernel 契约，不扩到 precheck、company onboarding 或 disability certification。
+
+- `apps/api/test/*miniapp-application*`：补一条更窄的 source guard
+- `docs/tasks/api/*`：同步刷新当前任务与 closeout 结论
+
+本包不改前端、不改 shared-kernel、不改 Prisma、不改 API runtime。
+
+### 实际收口
+
+- 保持运行时不变
+  - 不改 `apps/api/src`
+  - 不改 `precheck` 的 `201 + success/canApply/blockReasons`
+- 清掉 create 相关 source guard 里的残留 message-based 假设
+  - `apps/api/test/miniapp-application-error-code-preflight.test.ts` 额外锁住 `application-error.mapper.ts` 不得读取 `error.message`
+  - `apps/api/test/field-dictionary-source-guard.test.ts` 同步锁住 mapper 源码不出现 `error.message`
+- 文档收口
+  - 当前任务切到 `API-MINIAPP-APPLICATION-DOMAIN-ERROR-CODE-CLOSEOUT-03`
+  - 明确这是 closeout 续刀，不是新一轮 runtime 扩展
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/miniapp-application-error-code-preflight.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/miniapp-application-http-error-shape-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/field-dictionary-source-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包为 test/docs-only，无需重启当前 API 3001。
+
+### 风险与下一步
+
+- 风险：本包仍只覆盖 miniapp application create；其他 resume-lead 子流程没有跟进 domain error code seam。
+- 风险：当前 closeout 主要靠 contract/source guard 防回退，不是跨模块公共错误码方案。
+- 服务状态：本包不改 runtime，无需重启当前 API 3001。
 
 ## 本轮交接：miniapp application domain error code seam 01（2026-07-08）
 
