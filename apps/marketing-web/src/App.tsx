@@ -522,8 +522,8 @@ function LiquidVariant() {
 
 const careNavItems = [
   { label: "首页", href: "#care-home" },
-  { label: "业务简介", href: "#care-services" },
   { label: "求职案例", href: "#care-cases" },
+  { label: "业务简介", href: "#care-services" },
   { label: "联系我们", href: "#care-contact" },
 ];
 
