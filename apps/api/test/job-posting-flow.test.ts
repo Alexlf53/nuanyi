@@ -141,6 +141,8 @@ function createPrismaJobRow(overrides: Partial<PrismaJobRowLike> = {}): PrismaJo
     companyName: baseInput.companyName,
     publisherAccountId: baseInput.accountId,
     title: baseInput.title,
+    standardJobCode: 'OCC-CS-001',
+    standardJobName: '售后客服专员',
     salaryMode: 'range',
     salaryMin: 5000,
     salaryMax: 8000,
@@ -1297,6 +1299,8 @@ function runPrismaMapperRegression() {
     publisherAccountId: baseInput.accountId,
     status: JobStatus.Published,
     rejectReason: null,
+    standardJobCode: 'OCC-CS-001',
+    standardJobName: '售后客服专员',
     auditTaskId: 'job-posting-audit-current',
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),
@@ -1311,6 +1315,8 @@ function runPrismaMapperRegression() {
   assert.equal(createData.salaryMax, null);
   assert.equal(createData.salaryMonths, null);
   assert.equal(createData.currentAuditTaskId, 'job-posting-audit-current');
+  assert.equal(createData.standardJobCode, 'OCC-CS-001');
+  assert.equal(createData.standardJobName, '售后客服专员');
   assert.equal(createData.createdAt.getTime(), now.getTime());
   assert.equal(createData.updatedAt.getTime(), now.getTime());
 
@@ -1331,6 +1337,8 @@ function runPrismaMapperRegression() {
 
   assert.equal(mapped.jobId, negotiableRecord.jobId);
   assert.equal(mapped.auditTaskId, 'job-posting-audit-current');
+  assert.equal(mapped.standardJobCode, 'OCC-CS-001');
+  assert.equal(mapped.standardJobName, '售后客服专员');
   assert.equal(mapped.salaryMode, 'negotiable');
   assert.equal(mapped.salaryMin, null);
   assert.equal(mapped.salaryMax, null);
@@ -1353,6 +1361,8 @@ function runPrismaSalaryMonthsMapperRegression() {
     publisherAccountId: baseInput.accountId,
     status: JobStatus.Published,
     rejectReason: null,
+    standardJobCode: 'OCC-CS-001',
+    standardJobName: '售后客服专员',
     auditTaskId: 'job-posting-audit-current',
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),
@@ -1362,6 +1372,8 @@ function runPrismaSalaryMonthsMapperRegression() {
   };
   const createData = createJobPrismaData(rangeRecord);
   assert.equal(createData.salaryMode, 'range');
+  assert.equal(createData.standardJobCode, 'OCC-CS-001');
+  assert.equal(createData.standardJobName, '售后客服专员');
   assert.equal(createData.salaryMin, 5000);
   assert.equal(createData.salaryMax, 8000);
   assert.equal(createData.salaryMonths, 13);
@@ -1381,6 +1393,8 @@ function runPrismaSalaryMonthsMapperRegression() {
     archivedAt: null,
   });
   assert.equal(mapped.salaryMonths, 13);
+  assert.equal(mapped.standardJobCode, 'OCC-CS-001');
+  assert.equal(mapped.standardJobName, '售后客服专员');
   assert.deepEqual(mapped.salaryRange, { min: 5000, max: 8000, months: 13 });
 
   const legacyMapped = mapPrismaJobRowToJobPostingRecord({
@@ -1441,12 +1455,20 @@ async function runPrismaRepositorySeamContract() {
   assert.equal(saved?.title, baseInput.title);
   assert.equal(saved?.companyId, baseInput.companyId);
   assert.equal(saved?.status, JobStatus.Published);
+  assert.equal(saved?.standardJobCode, 'OCC-CS-001');
+  assert.equal(saved?.standardJobName, '售后客服专员');
   assert.deepEqual(saved?.salaryRange, { min: 5000, max: 8000, months: 13 });
 
   await repository?.update(saved as JobPostingRecord);
-  await repository?.findById('job-prisma-seam');
-  await repository?.listByCompany(baseInput.companyId);
-  await repository?.listPublished();
+  const found = await repository?.findById('job-prisma-seam');
+  assert.equal(found?.standardJobCode, 'OCC-CS-001');
+  assert.equal(found?.standardJobName, '售后客服专员');
+  const companyJobs = await repository?.listByCompany(baseInput.companyId);
+  assert.equal(companyJobs?.[0]?.standardJobCode, 'OCC-CS-001');
+  assert.equal(companyJobs?.[0]?.standardJobName, '售后客服专员');
+  const publishedJobs = await repository?.listPublished();
+  assert.equal(publishedJobs?.[0]?.standardJobCode, 'OCC-CS-001');
+  assert.equal(publishedJobs?.[0]?.standardJobName, '售后客服专员');
   await repository?.createAuditTask(saved as JobPostingRecord);
   await repository?.appendAuditHistory({
     auditTaskId: 'job-posting-audit-prisma-seam',

@@ -13,9 +13,45 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp application error code stop line |
-| 当前任务 | API-MINIAPP-APPLICATION-ERROR-CODE-STOP-LINE-07 |
-| 任务状态 | 已完成：miniapp application create 的 error seam 已记 stop line，暂不继续扩到其他 resume-lead 子流程，也不再拆更细收紧包 |
+| 当前主线 | standard job code prisma readback seam |
+| 当前任务 | API-STANDARD-JOB-CODE-PRISMA-READBACK-03 |
+| 任务状态 | 已完成：`standardJobCode` / `standardJobName` 的 Prisma migration、repository、mapper、readback 合同测试已补完整 |
+
+## 本轮交接：standard job code prisma readback seam 03（2026-07-08）
+
+### 公共底座判断
+
+本包只补 `standardJobCode` / `standardJobName` 在 jobs Prisma persistence seam 的 readback 合同，不扩到搜索、匹配、统计或 miniapp query。
+
+### 实际收口
+
+- 保持范围只在 jobs 主线
+  - 不改 miniapp query
+  - 不改匹配 / 搜索 / 统计
+- Prisma persistence/readback 合同补完整
+  - migration 已落 `jobs.standardJobCode` / `jobs.standardJobName`
+  - mapper / repository 已接通写入与回读
+  - `apps/api/test/job-posting-flow.test.ts` 现在锁 `save/findById/listByCompany/listPublished` 都能回显这两个字段
+- 文档明确边界
+  - 当前只代表职位 draft/detail/list/readback 主线完成
+  - 不代表后续公开消费链路已启用
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-flow.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包改了 schema 与 API runtime，主仓合入后需要先执行 Prisma migration，再重启 API 3001。
+
+### 风险与下一步
+
+- 风险：当前只是职位 draft/detail/list/readback 主线完成，不代表后续公开消费链路已启用。
+- 风险：本包不扩到匹配、搜索、统计和 miniapp query。
+- 服务状态：本包改 runtime，合主仓后需要重启 API 3001。
 
 ## 本轮交接：miniapp application error code stop line 07（2026-07-08）
 
