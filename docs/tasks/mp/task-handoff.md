@@ -9,13 +9,63 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`职位详情` 一轮体验收口。
+- 最新任务：`面试详情/面试通知` 一轮模块收口。
 - 当前主仓：本地 `main` 已到 `d672321e merge: mp standard job code docs audit`。
 - 当前分支：`docs/mp-standard-job-code-display-audit-20260708`。
 - 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
 - 最近任务 2：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 当前状态：本轮按 ponytail full 把“职位详情”收成一个小主题：围绕“投递前一眼看懂岗位核心条件”做 2-3 个相关小改动，集中收紧岗位信息层级、工作信息可扫读性和投递前弱提示口径。
+- 当前状态：本轮按 ponytail full 把“面试详情”收成一个小主题：围绕“面试安排一眼看懂”做 2-3 个相关小改动，集中收紧当前进展、时间地点理解和弱提示口径。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序面试安排可扫读性收口
+
+更新日期：2026-07-08
+
+本轮为“面试详情/面试通知一轮模块收口”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 主题
+
+1. 主题：`面试安排一眼看懂`
+2. 目标：围绕“当前面试进展 / 时间地点理解 / 弱提示文案”，把求职者看面试详情时最先要确认的信息收紧一轮，不扩状态机、不改 API。
+
+### 2. 改动点
+
+1. 面试总览摘要：
+   - `apps/mp/src/components/applications/ApplicationInterviewSection.vue`
+   - 在面试卡顶部补一行总览：`第 N 轮 · 方式 · 时间`，让用户先扫一行就能抓住这次邀约的核心安排。
+2. 事实区聚焦地点与联络：
+   - `apps/mp/src/components/applications/ApplicationInterviewSection.vue`
+   - 将事实区从“轮次/方式/地点/联系人/备注”收紧为“地点/链接、联系人、备注”，避免和上方总览重复。
+3. 弱提示口径统一：
+   - `apps/mp/src/pages/applications/detail.vue`
+   - fallback 描述、提交后 notice 文案统一成“面试安排和进展”，避免一处讲“安排”、一处只讲“进展”。
+
+### 3. 本轮未改
+
+1. 不改 API/shared-kernel/企业端/平台端。
+2. 不新增 tab、不扩状态机、不堆 guard、不假成功。
+3. 不跨到职位详情主链路、求职期望或投递主链路。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+git diff --check
+```
+
+结果：
+
+1. `pnpm --filter @nuanyi/mp typecheck`：通过。
+2. `pnpm --filter @nuanyi/mp build`：通过；Sass legacy JS API warning 仍为既有非阻断。
+3. `git diff --check`：通过。
+
+### 5. 风险与边界
+
+1. 本轮只重排现有稳定字段和弱提示文案，不改变面试详情数据来源和状态含义。
+2. 本轮不是马上验收场景；已用 `pnpm --filter @nuanyi/mp build` 做本地构建确认，无需额外 dev server 重启。
 
 ## 小程序职位详情核心条件可扫读性收口
 
