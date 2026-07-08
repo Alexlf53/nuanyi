@@ -13,9 +13,91 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | demo flow seed free stability slim |
-| 当前任务 | API-DEMO-FLOW-SEED-FREE-STABILITY-SLIM-01 |
-| 任务状态 | 已完成：补最小 seed-free 空态前置检查与 step 级失败定位 |
+| 当前主线 | standard job catalog minimal contract |
+| 当前任务 | API-STANDARD-JOB-CATALOG-MINIMAL-CONTRACT-01 |
+| 任务状态 | 已完成：补 shared-kernel 标准岗位源与 enterprise 只读 catalog API 最小契约 |
+
+## 本轮交接：standard job catalog minimal contract 01（2026-07-08）
+
+### 公共底座判断
+
+本包命中字典枚举、跨端共享 DTO 和复用规则，必须走公共底座。按最小方案落点如下：
+
+- `packages/shared-kernel`：稳定导出标准岗位 catalog 源和只读 DTO
+- `apps/api`：只暴露 enterprise 侧只读查询接口
+
+本包不改职位发布 DTO、不接数据库、不做 Prisma migration、不做 RBAC，也不在前端散落第二套岗位常量。
+
+### 完成情况
+
+- 更新 `packages/shared-kernel`
+  - 新增 `src/enums/standard-job-catalog.ts`
+  - 导出：
+    - `standardJobCatalogItems`
+    - `StandardJobCatalogItemDto`
+    - `StandardJobCatalogListDto`
+  - 首批最小覆盖 15 个大类：
+    - 客服、文员、行政、人事、财务、运营、销售、仓储、物流、生产、质检、保洁、餐饮、零售、互联网基础岗位
+  - 当前每条岗位只稳定提供 `code/name/category`，避免过早把 alias、searchTerms、functionCode 一次抬进运行时
+- 更新 `apps/api`
+  - 新增 `GET /api/v1/enterprise/standard-job-catalog`
+    - 支持 `keyword`、`category`
+    - 返回 `{ success: true, data: { items: [{ code, name, category }] } }`
+  - 新增 `GET /api/v1/enterprise/standard-job-catalog/:code`
+    - 返回单条 `{ code, name, category }`
+    - 不存在时返回 404 `标准岗位不存在`
+  - API application service 直接消费 `@nuanyi/shared-kernel` 导出的 `standardJobCatalogItems`，没有在 API 内复制第二份数组
+- 更新测试
+  - 新增 `apps/api/test/standard-job-catalog-contract.test.ts`
+  - 扩展 `apps/api/test/field-dictionary-source-guard.test.ts`
+  - 新增 `packages/shared-kernel/type-tests/standard-job-catalog.typecheck.ts`
+
+### Endpoint / DTO
+
+- `GET /api/v1/enterprise/standard-job-catalog`
+  - query:
+    - `keyword?: string`
+    - `category?: string`
+  - response:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "items": [
+          { "code": "OCC-CS-001", "name": "售后客服专员", "category": "客服" }
+        ]
+      }
+    }
+    ```
+- `GET /api/v1/enterprise/standard-job-catalog/:code`
+  - response:
+    ```json
+    {
+      "success": true,
+      "data": { "code": "OCC-CS-001", "name": "售后客服专员", "category": "客服" }
+    }
+    ```
+
+### 验证
+
+- `pnpm --filter @nuanyi/shared-kernel typecheck`
+- `pnpm --filter @nuanyi/shared-kernel lint`
+- `pnpm --filter @nuanyi/shared-kernel build`
+- `pnpm --filter @nuanyi/api exec tsx test/field-dictionary-source-guard.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/standard-job-catalog-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过。
+
+### 风险与服务状态
+
+- 风险：当前只稳定 `code/name/category`，还没把 `occupation` 接到职位发布 DTO、职位落库或求职期望。企业端可以先用这个 catalog 做统一选择源，但提交时仍只能保留现有 `title` 文本链路。
+- 风险：catalog 现在是 shared-kernel 静态受控源，不是平台可配置词典后台；后续如果要扩 alias、搜索词、functionCode，应继续在 shared-kernel/API 集中扩，不要回到前端硬编码。
+- 服务状态：本包改了 API controller/module/application service，合入主仓后需要重启 API 3001，再验证新 endpoint 返回 200。
 
 ## 本轮交接：demo flow seed free stability slim 01（2026-07-08）
 

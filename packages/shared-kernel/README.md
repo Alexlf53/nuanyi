@@ -89,6 +89,7 @@ packages/shared-kernel/
 11. 职位薪资共享契约：非面议职位优先使用 `salaryRange: { min, max, months }`，`months` 允许 12-24，旧 `salaryMin` / `salaryMax` 仅作读兼容；面议职位 `salaryMode='negotiable'` 时不得携带薪资范围或月数。
 12. 残疾证审核 MVP 契约：复用 `AuditType.DisabilityCertificate` 与 `AuditStatus.PlatformPending/Approved/Rejected`，新增平台审核列表/详情/材料/状态历史/日志/审核动作 DTO；平台接口只返回材料元数据和 URL 占位，不暴露对象存储密钥。
 13. 小程序残疾证认证契约：`MiniappDisabilityCertificationCurrentDto` 使用 `not_submitted` 作为求职者侧无记录视图态，提交/重提后仍进入平台审核三态中的 `platform_pending`；材料仍只返回元数据和安全 URL，不暴露 object key、签名或密钥。
+14. 标准岗位最小只读契约：`standardJobCatalogItems`、`StandardJobCatalogItemDto`、`StandardJobCatalogListDto` 已进入 shared-kernel，首批覆盖客服、文员、行政、人事、财务、运营、销售、仓储、物流、生产、质检、保洁、餐饮、零售、互联网基础岗位。当前先稳定导出 `code/name/category`，供 API 和企业端共用一个受控岗位源；尚未把 `occupation` 写回职位发布 DTO 或数据库。
 
 
 ## 7. 简历/投递/线索隐私契约
