@@ -13,9 +13,40 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | jobs detail drawer small info closeout 02 |
-| 当前任务 | `/jobs` 详情 Drawer 补第二处稳定小信息位 |
-| 任务状态 | 已完成；只补“收到简历”展示，不改列表主列、筛选或发布流程 |
+| 当前主线 | jobs detail drawer small info closeout 03 |
+| 当前任务 | `/jobs` 详情 Drawer 第三处小信息位 stop line |
+| 任务状态 | 已完成；无安全候选，本轮 docs-only 记录 stop line |
+
+## 2026-07-08 企业端 jobs detail drawer small info closeout 03
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-jobs-detail-drawer-small-info-03-20260708` 已完成 `/jobs` 详情 Drawer 第三处小信息位复核，并明确 stop line。
+
+本轮实际结论：
+
+1. 继续沿现有 adapter/view model 复核后，当前 `EnterpriseJobRecord` 稳定字段只剩：
+   `jobId / title / city / province / district / salary* / workAddress / description / experienceRequirement / educationRequirement / accessibilityTags / applications / auditStatus / publishStatus / updatedAt / availableActions / rejectReason`
+2. 其中对企业判断有帮助、且还未在详情 Drawer 展示的小信息位，前两轮已经补完：
+   `updatedAt` -> 最后更新
+   `applications` -> 收到简历
+3. 本轮明确没有第三个安全候选：
+   `headcountText / benefits / 发布时间` 当前都不在 jobs adapter/view model 的稳定字段里
+   `availableActions / jobId` 属于实现或操作辅助信息，不适合作为这轮用户可见详情补位
+   因此本轮 stop line，不硬上 runtime
+
+验证与结果：
+
+1. `git diff --check`：通过。
+2. `git status --short --branch`：通过；仅本轮 docs 变更。
+
+服务状态：
+
+1. 本轮只改 docs，不改 `/jobs` runtime。
+2. 无需为本包重启 enterprise-web 3002。
+
+剩余风险：
+
+1. 若后续 API/shared-kernel 确认 `headcountText / benefits / 发布时间` 等稳定消费字段，可再回到 Drawer 做最轻展示。
+2. 在那之前，企业端继续不要为补信息位去散读原始 DTO 或本地猜字段。
 
 ## 2026-07-08 企业端 jobs detail drawer small info closeout 02
 
@@ -330,21 +361,6 @@
 
 1. 这包只确认主仓认证 demo state 的 source guard/mainline 口径，不替代用户对 `/company` 页面真实交互的最终验收。
 2. 若后续再改 `/company` 运行时代码，仍需重新判断是否要补页面探活或新增更贴近 runtime 的 smoke。
-=======
-1. 本轮改了 `/company` runtime，已重启当前 worktree enterprise-web 3002 并完成探活。
-2. 服务地址：`http://127.0.0.1:3002/company`
-3. `/company` HTTP 200 已确认；当前 3002 监听 PID `82547`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
-
-剩余风险：
-
-1. 本轮只补加载失败后的重试入口，不扩企业认证更多状态流或提交后交互。
-3. `/jobs` HTTP 200 已确认；当前 3002 监听 PID `44740`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
-
-剩余风险：
-
-1. `headcountText / benefits / 发布时间` 仍不是当前 jobs adapter/view model 的稳定字段，本轮明确不展示，避免页面散读原始 DTO。
-2. 若后续 API/shared-kernel 给出这些字段的稳定落点，再按同一路径补最轻展示即可。
-
 ## 2026-07-08 企业端 verify cwd runner slim 01
 
 任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `fix/enterprise-verify-company-job-publish-cwd-20260708` 已完成 `ENTERPRISE-VERIFY-CWD-RUNNER-SLIM-01`。

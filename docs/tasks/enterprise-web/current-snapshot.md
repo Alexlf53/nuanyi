@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | jobs detail drawer small info closeout 02 |
-| 待集成提交 | `/jobs` 详情 Drawer 已补“收到简历”展示，待完成本轮提交 |
-| 服务门禁补充 | 本轮改了 `/jobs` 详情 Drawer runtime；完成前需重启 enterprise-web 3002 并确认 `/jobs` HTTP 200 |
+| 当前主线 | jobs detail drawer small info closeout 03 |
+| 待集成提交 | `/jobs` 详情 Drawer 第三处小信息位无安全候选，本轮 stop line 已写入 docs，待完成提交 |
+| 服务门禁补充 | 本轮只更新 docs，不改 runtime；无需为本包重启 enterprise-web 3002 |
 
 ## 2. 硬规则
 
