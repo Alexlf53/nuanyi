@@ -63,6 +63,7 @@ guardedPageSources.forEach(([label, source]) => {
   ['job audit page approve confirm', jobAuditPageSource, "title: '确认通过职位发布审核？'"],
   ['job audit page drawer submitted time', jobAuditPageSource, "{ key: 'submittedAt', label: '提交时间' }"],
   ['job audit page drawer updated time', jobAuditPageSource, "{ key: 'latestUpdatedAt', label: '最近更新' }"],
+  ['job audit page drawer job id', jobAuditPageSource, "{ key: 'jobId', label: '职位编号' }"],
   ['job audit page reject modal title', jobAuditPageSource, 'title=\"驳回职位发布审核\"'],
   ['job audit page reject required copy', jobAuditPageSource, "message: '请填写驳回原因'"],
   ['job audit page reject max copy', jobAuditPageSource, "message: '驳回原因不能超过 100 字'"],
