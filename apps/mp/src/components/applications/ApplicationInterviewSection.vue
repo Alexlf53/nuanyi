@@ -37,11 +37,22 @@ const interviewActionHint = computed(() => {
 
   return '当前状态不需要你确认操作，请按面试安排准备或留意后续通知。';
 });
+
+const interviewSummary = computed(() => {
+  const interview = props.application.interview;
+
+  if (!interview) {
+    return '';
+  }
+
+  return `第 ${interview.roundIndex} 轮 · ${interview.method} · ${interview.time}`;
+});
 </script>
 
 <template>
   <view v-if="application.interview" class="application-interview-section ny-card" :class="{ 'application-interview-section--focused': focused }">
     <text v-if="focused" class="application-interview-section__focus-copy">已从面试通知进入，下面是这次邀约的当前安排。</text>
+    <text class="application-interview-section__summary">{{ interviewSummary }}</text>
     <RecordStatusSection
       title="面试进展"
       :action-hint="interviewActionHint"
@@ -51,8 +62,6 @@ const interviewActionHint = computed(() => {
       :tone="application.interview.statusView.tone"
     />
     <view class="application-interview-section__facts">
-      <text>轮次：第 {{ application.interview.roundIndex }} 轮</text>
-      <text>方式：{{ application.interview.method }}</text>
       <text>地点/链接：{{ application.interview.addressOrLink }}</text>
       <text>联系人：{{ application.interview.contactName }} {{ application.interview.contactPhone }}</text>
       <text>备注：{{ application.interview.remark }}</text>
@@ -106,10 +115,16 @@ const interviewActionHint = computed(() => {
 }
 
 .application-interview-section__body,
+.application-interview-section__summary,
 .application-interview-section__facts {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
+}
+
+.application-interview-section__summary {
+  color: var(--ny-color-title);
+  font-weight: 800;
 }
 
 .application-interview-section__focus-copy {
