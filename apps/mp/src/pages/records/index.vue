@@ -81,12 +81,12 @@ async function refreshRecordData() {
 
     <RecordNotice
       v-if="recordLoading"
-      :lines="['正在同步面试进展，请稍候。', '同步完成后会更新投递记录和面试 tab，不展示平台线索处理状态。']"
+      :lines="['正在同步投递和面试进展，请稍候。', '同步完成后会更新投递记录和面试 tab，不展示平台线索处理状态。']"
     />
     <RecordNotice
       v-else-if="recordNotice"
       action-text="重试刷新"
-      :lines="[recordNotice, '当前先保留本地可用记录，不会伪造接受或拒绝结果。']"
+      :lines="[recordNotice, '当前先保留本地可用记录，不会伪造投递结果或面试确认结果。']"
       @action="refreshRecordData"
     />
 
