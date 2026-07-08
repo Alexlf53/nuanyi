@@ -9,13 +9,55 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：标准岗位字段消费预备；小程序端 `standardJobName` 展示位建议盘点。
+- 最新任务：标准岗位展示第一刀预检；确认职位详情 `standardJobName` 弱展示接入条件。
 - 当前主仓：本地 `main` 已到 `d672321e merge: mp standard job code docs audit`。
 - 当前分支：`docs/mp-standard-job-code-display-audit-20260708`。
 - 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
 - 最近任务 2：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 当前状态：本轮按 ponytail full 做 docs-only 展示位盘点；当前不改 runtime，只补 `standardJobName` 后续若接入时的最轻展示位建议，并继续明确不能拿标准岗位字段做本地筛选或可见性条件。
+- 当前状态：本轮按 ponytail full 做 docs-only 预检；当前不改 runtime，先确认 adapter/view model 是否已拿到 `standardJobName`。结论是现在还拿不到，因此停在接入缺口说明，不绕过 adapter 直接在页面猜字段。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序标准岗位名称详情弱展示预检
+
+更新日期：2026-07-08
+
+本轮为“小程序标准岗位展示第一刀，只做详情弱展示，仍不碰 code”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 盘点结论
+
+1. 当前拿不到可安全展示的 `standardJobName`：
+   - `apps/mp/src/adapters/miniapp-job-mapper.ts` 里的 `MiniappJobDto` 仍未声明 `standardJobName`。
+   - `apps/mp/src/types/models.ts` 里的 `JobSummary` 也未预留该字段。
+   - `mapMiniappJob()` / `mapMiniappJobDetailResponse()` 未把该字段映射到详情 view model。
+   - `apps/mp/src/pages/jobs/detail.vue` 当前只消费 `JobSummary`，没有可复用的 `standardJobName` 展示来源。
+2. 因此本轮不做 runtime：
+   - 不在页面模板里直接猜 API 字段名。
+   - 不绕过 adapter/view model 本地透传。
+   - 不展示 `standardJobCode`。
+3. 后续若补齐字段，最轻展示位仍是职位详情页“岗位信息”区块里的弱补充信息；不进职位列表，不进投递确认页，也不能拿它做本地筛选、可见性或投递判断。
+
+### 2. 本轮实际改动
+
+1. 仅更新 `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`。
+2. 未改 runtime UI、adapter、verify、API、shared-kernel、企业端或平台端。
+
+### 3. 验证结果
+
+已执行：
+
+```bash
+git diff --check
+```
+
+结果：
+
+1. `git diff --check`：通过。
+2. 本轮为 docs-only 预检，未重跑 `typecheck/lint/build/build:mp-weixin`。
+
+### 4. 风险与缺口
+
+1. 当前缺口不在页面，而在 adapter/view model 尚未接到 `standardJobName`。
+2. 若后续要真正落“详情弱展示”，必须先单开任务，把字段通过 adapter/new contract 接进 `MiniappJobDto -> JobSummary -> detail.vue` 这条链路，再决定具体 copy。
 
 ## 小程序标准岗位字段展示位建议
 
