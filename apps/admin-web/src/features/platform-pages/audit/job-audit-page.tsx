@@ -249,6 +249,16 @@ export function JobAuditPage() {
     }
   }, []);
 
+  const refreshAuditState = useCallback(
+    async (showMessage = true, tab: JobAuditTabKey = activeTabKey) => {
+      await Promise.all([
+        refreshRows(showMessage, tab),
+        refreshTabCounts(),
+      ]);
+    },
+    [activeTabKey, refreshRows, refreshTabCounts],
+  );
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void refreshRows();
@@ -338,10 +348,10 @@ export function JobAuditPage() {
       await jobAuditApi.approve(job.auditTaskId);
       messageApi.success(`${job.jobTitle} 已通过`);
       setIsDetailOpen(false);
-      await refreshRows();
+      await refreshAuditState();
     } catch (error) {
       messageApi.error(getReviewErrorMessage(error));
-      void refreshRows(false);
+      void refreshAuditState(false);
     } finally {
       setReviewingJobAuditTaskId(null);
     }
@@ -369,18 +379,24 @@ export function JobAuditPage() {
           return;
         }
 
-        await jobAuditApi.reject(rejectingJob.auditTaskId, values.reason);
-        messageApi.warning(`${rejectingJob.jobTitle} 已驳回`);
-        setRejectingJob(null);
-        setIsDetailOpen(false);
-        rejectForm.resetFields();
-        await refreshRows();
-      })
-      .catch((error: unknown) => {
-        if (error instanceof JobAuditApiError) {
-          messageApi.error(getReviewErrorMessage(error));
-          void refreshRows(false);
+        setReviewingJobAuditTaskId(rejectingJob.auditTaskId);
+        try {
+          await jobAuditApi.reject(rejectingJob.auditTaskId, values.reason);
+          messageApi.warning(`${rejectingJob.jobTitle} 已驳回`);
+          setRejectingJob(null);
+          setIsDetailOpen(false);
+          rejectForm.resetFields();
+          await refreshAuditState();
+        } catch (error) {
+          if (error instanceof JobAuditApiError) {
+            messageApi.error(getReviewErrorMessage(error));
+            void refreshAuditState(false);
+          }
+        } finally {
+          setReviewingJobAuditTaskId(null);
         }
+      })
+      .catch(() => {
         // 表单校验失败由 AntD 展示字段错误；API 失败才进入上方提示和刷新逻辑。
       });
   };
@@ -505,6 +521,7 @@ export function JobAuditPage() {
         open={Boolean(rejectingJob)}
         okText="提交驳回"
         cancelText="取消"
+        confirmLoading={rejectingJob ? reviewingJobAuditTaskId === rejectingJob.auditTaskId : false}
         onCancel={() => setRejectingJob(null)}
         onOk={handleReject}
       >

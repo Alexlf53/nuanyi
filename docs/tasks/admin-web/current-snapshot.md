@@ -11,14 +11,14 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | admin ponytail service cpu slim |
-| 当前任务 | `ADMIN-PONYTAIL-AUDIT-SERVICE-CPU-SLIM-01` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮只做平台端 dev server CPU 巡检与最小收口，不改审核页面业务行为，只把 `@nuanyi/admin-web` 默认 `dev` 命令收口到老梁已验证过的 `next dev --webpack --hostname 127.0.0.1 --port 3003` |
-| readiness/guard | 巡检未发现审核页 runtime 误 import source guard、明显无限轮询或浏览器直连 typecheck/source-guards 的低级问题；最明确的 CPU 热点仍是默认 `next dev` 走 Turbopack。故本轮不新增 guard、不改 runtime 逻辑，只把默认开发入口对齐到低 CPU 启动命令 |
+| 当前主线 | admin job audit real closeout |
+| 当前任务 | `ADMIN-JOB-AUDIT-REAL-CLOSEOUT-01` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮收口职位审核真实链路，已补齐通过/驳回后列表与 tab 计数同步刷新，以及驳回提交 loading/防重复提交，不改 API/企业/小程序/shared-kernel |
+| readiness/guard | 继续复用既有 `job-audit-safe-consumption.typecheck.ts`、`job-audit.typecheck.ts` 与 shared `requestAdminJson` 口径；本轮不新增 guard pack，只把职位审核真实小缺口收口到现有 runtime 和现有 guard：通过/驳回后刷新列表与计数一致、驳回提交具备 loading/防重复提交、空白驳回原因仍由表单校验拦住 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
 | 后续债务 | 职位审核动作结果还未统一收口成 `actionExecuted/safeMessage/disabledReason/refreshNeeded` view model；正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座；残疾证审核的演示 checklist/guard 仍在后续队列中 |
 
-当前验证：`pnpm --filter @nuanyi/admin-web verify:source-guards`、`typecheck`、`lint`、`build`、`git diff --check` 已通过。本轮只改 package script 与 docs，不改审核 runtime，按 handoff 协议无需为了页面验收重启 admin-web；后续本地开发统一优先 `pnpm --filter @nuanyi/admin-web dev`，其默认已收口到 `--webpack --hostname 127.0.0.1 --port 3003`。
+当前验证：`pnpm --filter @nuanyi/admin-web verify:source-guards`、`typecheck`、`lint`、`build`、`git diff --check` 已通过。`http://127.0.0.1:3003/audit/job-postings` 当前 HTTP 200，但现有监听进程 PID `73367` 的 `cwd` 是主仓 `/Users/hada6/Desktop/工作/暖益/MVP/apps/admin-web`，不是本 worktree；因此主仓合入后仍需重启 3003，才能带上本轮职位审核 runtime 改动。
 
 ## 2. 硬规则
 
@@ -51,7 +51,7 @@
 4. 页面 TSX 禁止用 diagnostics、permissions、roles、dataScope、reviewerScope、auditLogEvidence、availableActions、disabledReason、runtimeEnforced、productionReady、policySource 控制按钮或列表；职位审核页面也不得直接用 raw 审核状态或上架状态字符串推断审核成功/上架成功。
 5. 后续仍需 API/session 提供投递处理、面试列表/详情/动作、真实 RBAC/policy source、data scope、真实日志/配置/风控契约和安全中文错误文案。
 6. `docs/lead/code-thickness-prevention.md` 当前仓库未找到；本轮页面壳瘦身仅按现有 AGENTS、handoff 协议和公共底座规则执行。
-7. 本轮 CPU 巡检只处理 dev server 默认入口，不代表已经根治 Next 16/Turbopack 的所有性能问题；若后续仍有高 CPU，需要再看 Node profile、watch 数量和外部文件变更风暴，而不是先怀疑审核页 runtime 逻辑。
+7. 本轮职位审核真实收尾只补真实小缺口，不代表审核生产闭环、RBAC ready 或 API 永远稳定；如后续再有真实联调缺口，优先继续沿现有 adapter/runtime/checklist 修小口，不要叠新的 guard 海。
 
 ## 6. 恢复阅读顺序
 
