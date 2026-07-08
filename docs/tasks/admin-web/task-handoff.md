@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-08 19:00 CST
+更新日期：2026-07-08 19:12 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,54 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin leads ownership progress pass 20260708 |
-| 当前任务 | ADMIN-LEADS-OWNERSHIP-PROGRESS-PASS-02 |
-| 任务状态 | ADMIN-LEADS-OWNERSHIP-PROGRESS-PASS-02 已围绕“归属与下一步更容易扫一眼”完成 3 个相关小改动：列表进展层级、详情判断层级、动作文案一致性收紧，待老梁 CR/合入 |
-| 当前风险 | 当前这轮只收紧了线索池的扫读体验，没有改 API 或写动作机制；后续若再扩，应继续围绕运营判断主线，不要回到散补信息格或散改文案 |
+| 当前主线 | admin disability audit review scan pass 20260708 |
+| 当前任务 | ADMIN-DISABILITY-AUDIT-REVIEW-SCAN-PASS-01 |
+| 任务状态 | ADMIN-DISABILITY-AUDIT-REVIEW-SCAN-PASS-01 已围绕“先看审核判断，再看材料明细”完成 3 个相关小改动：列表判断层级、详情审核信息层级、审核动作文案一致性收紧，待老梁 CR/合入 |
+| 当前风险 | 当前这轮只收紧了残疾证审核的扫读体验，没有改 API 或审核动作机制；后续若再扩，应继续围绕审核判断主线，不要回到散补信息格或散改文案 |
+
+## ADMIN-DISABILITY-AUDIT-REVIEW-SCAN-PASS-01
+
+主题：先看审核判断，再看材料明细
+
+本轮结论：
+
+1. 残疾证审核这一页最常见的判断顺序，其实也是三步连着看：
+   - 这条认证当前审核要点是什么
+   - 证件级别和有效期是否需要一起看
+   - 我要点的按钮是不是审核动作
+2. 这些信息都已经稳定存在于现有 `DisabilityCertificationAuditRow` / `DisabilityCertificationAuditDetail` view model，不需要改 API，也不需要新状态或 guard。
+3. 因此本轮围绕一个主题收 3 个小口，而不是继续单点补字段。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-page.tsx`
+   - 列表把 `disabilityLevel + certificateValidUntil` 收成“残疾等级 / 有效期”，先看等级，再看有效期
+   - 动作文案统一成审核口径：`查看详情`、`审核日志`、`审核通过`、`审核驳回`
+2. `apps/admin-web/src/features/platform-pages/audit/disability-certification-audit-display.tsx`
+   - 详情新增前置的“审核信息”区，先展示 `submittedChannel` 和 `reviewRemark`
+   - 原“提交与审核备注”区收成“提交与材料说明”，避免审核要点埋在材料说明后面
+3. `docs/tasks/admin-web/current-snapshot.md`
+4. `docs/tasks/admin-web/task-handoff.md`
+
+净变化：
+
+1. runtime 展示/文案收口：`3`
+2. adapter/view model 新逻辑：`0`
+3. 状态、权限码、审核流程改动：`0`
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+服务状态：
+
+1. 本轮改了 runtime，但不是马上验收，不强制重启 3003。
+2. 若后续要现场验收 `/audit/disability-certifications`，再按协议重启当前 worktree 的 admin-web 并做 HTTP 200 检查。
 
 ## ADMIN-LEADS-OWNERSHIP-PROGRESS-PASS-02
 
