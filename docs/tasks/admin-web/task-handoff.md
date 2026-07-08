@@ -13,10 +13,54 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin source guard out of src preflight 04 |
-| 当前任务 | ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-04 |
-| 任务状态 | ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-04 已完成 docs-only 候选盘点：只记录下一候选和为什么它更安全，不改 runtime、不改 guard 文件，待老梁 CR/合入 |
-| 当前风险 | watcher/high CPU 问题仍未真正修复；当前只有 preflight 结论，没有新增迁移动作或 CPU 改善证据 |
+| 当前主线 | admin source guard safe move candidate 05 |
+| 当前任务 | ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-05 |
+| 任务状态 | ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-05 已完成单文件安全迁移：只迁 `company-onboarding-demo-checklist.typecheck.ts` 到 `scripts/source-guards`，不改 runtime，待老梁 CR/合入 |
+| 当前风险 | watcher/high CPU 问题仍未真正修复；当前只多迁了 1 个纯文本 guard，没有新的性能基准证据 |
+
+## ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-05
+
+任务：沿着已确认的候选再往前走一刀；只在能证明绝对安全时迁 1 个纯文本 guard，否则 docs-only。
+
+本轮判断：
+
+1. `apps/admin-web/src/features/platform-pages/audit/company-onboarding-demo-checklist.typecheck.ts` 满足这轮“绝对安全样本”的最小条件：
+   - 只依赖 `node:fs`
+   - 只读同目录页面/API 文本
+   - 没有 runtime import
+   - 当前未发现其它 guard 直接引用
+2. 现有 `verify:source-guards` runner 只跑 `apps/admin-web/scripts/source-guards/*.typecheck.ts`；把它迁进去正好验证“脱离 src 后仍能直接执行”。
+3. 因此本轮不做 docs-only，直接做这一个文件的最小迁移，不扩到其它 guard。
+
+本轮改动：
+
+1. 删除 `apps/admin-web/src/features/platform-pages/audit/company-onboarding-demo-checklist.typecheck.ts`
+2. 新增 `apps/admin-web/scripts/source-guards/company-onboarding-demo-checklist.typecheck.ts`
+   - 改为通过 `process.cwd()` + `src/...` 绝对定位读取页面/API 文本
+   - 保持原有企业入驻审核 demo checklist 断言不变
+3. 更新 `docs/tasks/admin-web/current-snapshot.md`
+4. 更新 `docs/tasks/admin-web/task-handoff.md`
+
+净变化：
+
+1. runtime 代码净变化：`0`
+2. source guard 迁移：`1` 个文件从 `src` 迁到 `scripts/source-guards`
+3. 本轮无需重启 3003
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web verify:source-guards
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+服务状态：
+
+1. 本轮只改 source guard 与 docs，不改 runtime、route、proxy、样式、API 契约或 package script。
+2. 按 handoff 协议，本轮无需重启 3003。
 
 ## ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-04
 

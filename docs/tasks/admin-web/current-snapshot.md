@@ -11,14 +11,14 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | admin source guard out of src preflight 04 |
-| 当前任务 | `ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-04` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮只做 docs-only 候选盘点，不改 runtime |
-| readiness/guard | 已确认下一候选优先看 `apps/admin-web/src/features/platform-pages/audit/company-onboarding-demo-checklist.typecheck.ts`：它只做 `readFileSync(new URL(...))` 纯文本断言、无 runtime import、暂无其它 guard 直接引用；后续若动，仍必须保持“一刀一文件迁移 + 单独验证” |
+| 当前主线 | admin source guard safe move candidate 05 |
+| 当前任务 | `ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-05` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮只迁 1 个纯文本 source guard，不改 runtime |
+| readiness/guard | 本轮已把 `apps/admin-web/src/features/platform-pages/audit/company-onboarding-demo-checklist.typecheck.ts` 迁到 `apps/admin-web/scripts/source-guards/`，保持原有断言不变，并通过 `verify:source-guards` 纳入现有 runner；后续仍必须坚持“一刀一文件迁移 + 单独验证” |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
-| 后续债务 | watcher/high CPU 问题仍未真正修复；当前只确认“存在可迁样本”和“迁移必须单文件逐刀验证”的 preflight 结论。下一候选暂定 `company-onboarding-demo-checklist.typecheck.ts`，因为它比 `admin-shell-breadcrumb.typecheck.ts`、`admin-shell.route-matrix.typecheck.ts`、`admin-tabs.typecheck.ts` 这类带 runtime import 或跨页共享依赖的 guard 更安全。RBAC/data scope/真实发布闭环仍待 API/session/公共底座，其余 `.typecheck.ts` 仍需继续按引用关系挑单文件候选。 |
+| 后续债务 | watcher/high CPU 问题仍未真正修复；本轮只再迁 1 个纯文本 guard，不代表 dev watcher 压力已明显下降。`apps/admin-web/src` 下其余 `.typecheck.ts` 仍需继续按引用关系挑单文件候选，优先避开带 runtime import、跨页共享依赖或被其它 guard 直接引用的文件。 |
 
-当前验证：本轮只跑 `git diff --check`，并确认 `git status --short --branch` clean after commit。因只改 docs，不涉及 runtime、路由、代理或样式，完成后可明确记为无需重启 3003。
+当前验证：本轮目标验证为 `pnpm --filter @nuanyi/admin-web verify:source-guards`、`typecheck`、`lint`、`build`、`git diff --check`。因只改 source guard/docs，不涉及 runtime、路由、代理或样式，完成后可明确记为无需重启 3003。
 
 ## 2. 硬规则
 
