@@ -70,6 +70,7 @@ const jobDetailSections: JobDetailSection[] = [
     fields: [
       { key: 'companyName', label: '企业名称' },
       { key: 'jobTitle', label: '职位名称' },
+      { key: 'jobId', label: '职位编号' },
       { key: 'experienceRequirement', label: '经验要求' },
       { key: 'educationRequirement', label: '学历要求' },
       { key: 'salaryNegotiable', label: '是否薪资面议' },
