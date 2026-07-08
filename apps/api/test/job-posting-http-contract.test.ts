@@ -886,6 +886,7 @@ async function runEnterpriseToMiniappPublicJobHttpContract() {
     const listed = list.items[0];
     assert.equal(listed?.jobId, published.jobId);
     assert.equal(listed?.title, uniqueTitle);
+    assert.equal('standardJobCode' in (listed ?? {}), false);
     assert.equal(listed?.status, JobStatus.Published);
     assert.equal(listed?.salaryMode, 'range');
     assert.deepEqual(listed?.salaryRange, { min: 6100, max: 8800, months: 13 });
@@ -906,6 +907,7 @@ async function runEnterpriseToMiniappPublicJobHttpContract() {
     );
     assert.equal(detail.jobId, listed?.jobId);
     assert.equal(detail.title, uniqueTitle);
+    assert.equal('standardJobCode' in detail, false);
     assert.equal(detail.status, JobStatus.Published);
     assert.equal(detail.headcount, 2);
     assert.equal(detail.city, '杭州市');
@@ -933,6 +935,14 @@ async function runEnterpriseToMiniappPublicJobHttpContract() {
     );
     assert.equal(emptyList.items.length, 0);
     assert.equal(emptyList.pagination.totalItems, 0);
+
+    const invalidPage = await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+      baseUrl,
+      `/api/v1/miniapp/jobs?keyword=${encodeURIComponent(uniqueTitle)}&page=0&pageSize=20`,
+    );
+    assert.equal(invalidPage.status, 400);
+    assert.notEqual(invalidPage.body.success, true);
+    assert.equal(JSON.stringify(invalidPage.body).includes('公开职位分页参数 page 不合法'), true);
 
     const missingDetail = await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
       baseUrl,
