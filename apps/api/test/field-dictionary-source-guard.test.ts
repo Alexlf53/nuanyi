@@ -190,6 +190,48 @@ function assertMiniappPublicListVisibilityStaysStandardCatalogAgnostic() {
   }
 }
 
+function assertMiniappApplicationPrecheckResponseStaysSafe() {
+  const dtoSource = readWorkspaceFile('apps/api/src/modules/apps/miniapp/applications/application.dto.ts');
+  const applicationSource = readWorkspaceFile('apps/api/src/modules/apps/miniapp/applications/application.application-service.ts');
+
+  assert.equal(
+    dtoSource.includes('export type {\n  MiniappApplicationCreateRequestDto,\n  MiniappApplicationCreateResultDto,\n  MiniappApplicationPrecheckRequestDto,\n  MiniappApplicationPrecheckResultDto,\n} from \'@nuanyi/shared-kernel\';'),
+    true,
+    'miniapp application DTO should keep precheck/create contracts sourced from shared-kernel',
+  );
+  assert.equal(
+    applicationSource.includes('const result = this.domainService.precheckMiniappApplication(scope, body);'),
+    true,
+    'miniapp application precheck should stay delegated to domain precheck',
+  );
+
+  for (const allowed of [
+    'canApply: result.canApply',
+    'jobId: body.jobId',
+    'jobTitle: result.job?.title',
+    'companyId: result.job?.companyId',
+    'companyName: result.job?.companyName',
+    'resumeId: result.resume.resumeId',
+    'resumeCompletion:',
+    'blockReasons: result.blockReasons',
+    'existingApplicationId: result.existingApplication?.applicationId',
+  ]) {
+    assert.equal(
+      applicationSource.includes(allowed),
+      true,
+      `miniapp application precheck should keep ${allowed} in its safe response mapping`,
+    );
+  }
+
+  for (const forbidden of ['debug', 'mock', 'fallback', 'token']) {
+    assert.equal(
+      applicationSource.includes(forbidden),
+      false,
+      `miniapp application precheck should not leak ${forbidden}`,
+    );
+  }
+}
+
 function runFieldDictionarySourceGuard() {
   assertSharedDictionarySourcesAreExported();
   assertStatusMetaSourcesAreExported();
@@ -198,6 +240,7 @@ function runFieldDictionarySourceGuard() {
   assertEnterpriseWebDoesNotOwnStandardJobCatalogArray();
   assertEnterpriseJobPublishPayloadStaysTitleOnly();
   assertMiniappPublicListVisibilityStaysStandardCatalogAgnostic();
+  assertMiniappApplicationPrecheckResponseStaysSafe();
 }
 
 runFieldDictionarySourceGuard();

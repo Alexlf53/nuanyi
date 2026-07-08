@@ -123,8 +123,27 @@ async function runMiniappApplicationCreateContract() {
   const applicationService = new MiniappApplicationApplicationService(domain);
   const enterpriseService = new EnterpriseApplicationApplicationService(domain);
   const adminService = new AdminApplicationLeadApplicationService(domain);
+  const assertSafePrecheckShape = (value: ReturnType<MiniappApplicationApplicationService['precheck']>) => {
+    assert.deepEqual(Object.keys(value).sort(), [
+      'blockReasons',
+      'canApply',
+      'companyId',
+      'companyName',
+      'existingApplicationId',
+      'jobId',
+      'jobTitle',
+      'resumeCompletion',
+      'resumeId',
+    ].sort());
+
+    const text = JSON.stringify(value).toLowerCase();
+    for (const forbidden of ['debug', 'mock', 'fallback', 'token', 'dto']) {
+      assert.equal(text.includes(forbidden), false, `miniapp application precheck should not leak ${forbidden}`);
+    }
+  };
 
   const incompletePrecheck = applicationService.precheck({ userId: 'user-new-query' }, { jobId: 'job-demo-1' });
+  assertSafePrecheckShape(incompletePrecheck);
   assert.equal(incompletePrecheck.canApply, false);
   assert.deepEqual(incompletePrecheck.blockReasons, [
     'resume_incomplete',
@@ -139,6 +158,7 @@ async function runMiniappApplicationCreateContract() {
   ]);
 
   const missingJobPrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'missing-job' });
+  assertSafePrecheckShape(missingJobPrecheck);
   assert.equal(missingJobPrecheck.canApply, false);
   assert.deepEqual(missingJobPrecheck.blockReasons, ['job_not_found']);
   await assert.rejects(
@@ -147,6 +167,7 @@ async function runMiniappApplicationCreateContract() {
   );
 
   const offlineJobPrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-offline' });
+  assertSafePrecheckShape(offlineJobPrecheck);
   assert.equal(offlineJobPrecheck.canApply, false);
   assert.deepEqual(offlineJobPrecheck.blockReasons, ['job_not_published']);
   await assert.rejects(
@@ -155,6 +176,7 @@ async function runMiniappApplicationCreateContract() {
   );
 
   const precheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
+  assertSafePrecheckShape(precheck);
   assert.equal(precheck.canApply, true);
   assert.equal(precheck.jobId, 'job-demo-1');
   assert.equal(precheck.jobTitle, '客服专员');
@@ -173,6 +195,7 @@ async function runMiniappApplicationCreateContract() {
   assert.equal(created.resumeSnapshot.completion.score, 100);
 
   const duplicatePrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
+  assertSafePrecheckShape(duplicatePrecheck);
   assert.equal(duplicatePrecheck.canApply, false);
   assert.deepEqual(duplicatePrecheck.blockReasons, ['duplicate_application']);
   assert.equal(duplicatePrecheck.existingApplicationId, created.applicationId);
