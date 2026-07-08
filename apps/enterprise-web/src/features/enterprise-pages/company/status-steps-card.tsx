@@ -4,7 +4,9 @@ import { Alert, Button, Card, Flex, Result, Space, Steps, Tag } from 'antd';
 import { useState } from 'react';
 
 import {
+  getCompanyOnboardingApprovedHint,
   getCompanyOnboardingStepItems,
+  getCompanyOnboardingReviewingHint,
   getCompanyOnboardingSubmitSuccessSubtitle,
   type CompanyOnboardingAuditFlags,
 } from './company-onboarding-audit-flags';
@@ -144,8 +146,8 @@ function CompanyAuthResultDescription({
 
   return (
     <Space className="enterprise-auth-result-description" direction="vertical" size={4}>
-      {mode === 'reviewing' ? <span>企业认证资料已提交，请等待平台审核结果。</span> : null}
-      {mode === 'approved' ? <span>当前仅表示企业认证已通过，可继续企业端资料维护和职位操作。</span> : null}
+      {mode === 'reviewing' ? <span>{getCompanyOnboardingReviewingHint()}</span> : null}
+      {mode === 'approved' ? <span>{getCompanyOnboardingApprovedHint()}</span> : null}
       {submittedAt ? <span>提交时间：{submittedAt}</span> : null}
       {reviewedAt ? <span>审核时间：{reviewedAt}</span> : null}
       {hasRejectReason ? (
@@ -188,7 +190,7 @@ export function SubmitSuccessResult({
       <Result
         status="success"
         title="提交成功"
-        subTitle={getCompanyOnboardingSubmitSuccessSubtitle(auditFlags)}
+        subTitle={`${getCompanyOnboardingSubmitSuccessSubtitle(auditFlags)} 确认后可返回查看当前认证状态。`}
         extra={[
           <Button key="confirm" type="primary" size="large" loading={confirming} onClick={onConfirm}>
             确定

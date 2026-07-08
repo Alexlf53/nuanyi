@@ -24,10 +24,10 @@
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | interviews feedback closeout |
-| 当前任务 | `/interviews` 动作后反馈文案一致性收口 |
-| 任务状态 | 已完成；围绕同一条面试管理链路做 3 处相关小改动 |
-| 上一任务 | `/applications` 动作后反馈文案一致性收口已完成并归档 |
+| 当前主线 | company feedback closeout |
+| 当前任务 | `/company` 提交/待审核/失败弱提示文案一致性收口 |
+| 任务状态 | 已完成；围绕同一条企业认证资料链路做 3 处相关小改动 |
+| 上一任务 | `/interviews` 动作后反馈文案一致性收口已完成并归档 |
 
 ## 交接写法
 
@@ -40,13 +40,14 @@
 
 ## 最近任务索引
 
-1. `2026-07-08-enterprise-interviews-feedback-closeout.md`
-2. `2026-07-08-enterprise-applications-feedback-closeout.md`
-3. `2026-07-08-jobs-publish-feedback-ux-closeout.md`
-4. `2026-07-08-verify-cwd-runner-slim-01.md`
-5. `2026-07-08-jobs-publish-guard-ponytail-slim-06.md`
-6. `2026-07-08-jobs-publish-guard-ponytail-slim-05.md`
-7. `2026-07-08-jobs-publish-demo-flow-closeout-02.md`
+1. `2026-07-08-enterprise-company-feedback-closeout.md`
+2. `2026-07-08-enterprise-interviews-feedback-closeout.md`
+3. `2026-07-08-enterprise-applications-feedback-closeout.md`
+4. `2026-07-08-jobs-publish-feedback-ux-closeout.md`
+5. `2026-07-08-verify-cwd-runner-slim-01.md`
+6. `2026-07-08-jobs-publish-guard-ponytail-slim-06.md`
+7. `2026-07-08-jobs-publish-guard-ponytail-slim-05.md`
+8. `2026-07-08-jobs-publish-demo-flow-closeout-02.md`
 
 ## 本轮固定提醒
 

@@ -3,7 +3,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CompanyAuthStatus, type EnterpriseSession } from '@nuanyi/shared-kernel';
 import type { FormInstance, FormProps } from 'antd';
 
-import { defaultCompanyOnboardingAuditFlags, getCompanyOnboardingReviewStatusForDisplay } from './company-onboarding-audit-flags';
+import {
+  defaultCompanyOnboardingAuditFlags,
+  getCompanyOnboardingReviewStatusForDisplay,
+  getCompanyOnboardingSubmitErrorMessage,
+} from './company-onboarding-audit-flags';
 import { initialCompanyOnboardingState } from './company-onboarding-adapter';
 import {
   createCompanyOnboardingSessionContext,
@@ -119,7 +123,7 @@ export function useCompanyOnboardingFlow({
       setOnboardingState(nextState);
       setUiMode('success');
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : '提交审核失败，请稍后重试');
+      setSubmitError(getCompanyOnboardingSubmitErrorMessage(error));
     } finally {
       setSubmitting(false);
     }
@@ -156,7 +160,7 @@ export function useCompanyOnboardingFlow({
       }
       setUiMode('reviewing');
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : '审核进度刷新失败，请稍后重试');
+      setSubmitError(getCompanyOnboardingSubmitErrorMessage(error));
     } finally {
       setRefreshingReview(false);
     }
