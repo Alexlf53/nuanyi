@@ -4,8 +4,8 @@
 
 - 当前主仓：本地 `main` 已到 `d672321e merge: mp standard job code docs audit`。
 - 当前分支：`docs/mp-standard-job-code-display-audit-20260708`。
-- 当前任务：小程序继续改“我的投递”，只做一个最小真缺口。
-- 盘点结果：`我的投递` 详情时间线已有稳定 `timeline[0].statusText`，但卡片当前只有“进度时间线”标题，求职者需要先扫第一条事件才能知道当前状态；补一行“当前状态”是更白的轻量收口点。
-- 本轮改动：runtime 小修，在投递详情时间线标题下补 `当前状态：{{ timeline[0].statusText }}`；同步更新 mp handoff/current-snapshot。
+- 当前任务：`我的投递` 一轮体验收口。
+- 盘点结果：这轮主题定为“投递进度一眼看懂”。现有链路里，投递列表卡只显示状态 badge + `投递：时间`，但缺一行直接的当前进度摘要；记录页加载/失败提示又只提“面试”或“接受/拒绝”，对“我的投递”主视角不够统一。
+- 本轮改动：围绕“时间与状态可扫读性”做 3 个相关小改动：投递列表卡补“当前进度”摘要、`投递：` 收口为 `投递于：`、记录页加载/失败提示统一成“投递和面试进展”口径；同步更新 mp handoff/current-snapshot。
 - 边界：不改 API/shared-kernel/企业端/平台端；保留 `canApply` 后才 create、create 失败释放 `submitting` 且不假成功、不新增职位 tab、不碰“我的”求职期望入口。
-- 验证结果：`pnpm --filter @nuanyi/mp typecheck`、`pnpm --filter @nuanyi/mp build:mp-weixin`、`git diff --check` 通过；本轮已重建微信预览目录，无需额外服务重启。
+- 验证结果：`pnpm --filter @nuanyi/mp typecheck`、`pnpm --filter @nuanyi/mp build`、`git diff --check` 通过；本轮为非马上验收场景，仅做本地构建确认，未额外重启服务。

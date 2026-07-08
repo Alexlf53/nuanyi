@@ -9,13 +9,64 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：小程序继续改“我的投递”，只做一个最小真缺口。
+- 最新任务：`我的投递` 一轮体验收口。
 - 当前主仓：本地 `main` 已到 `d672321e merge: mp standard job code docs audit`。
 - 当前分支：`docs/mp-standard-job-code-display-audit-20260708`。
 - 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
 - 最近任务 2：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 当前状态：本轮按 ponytail full 继续盘“我的投递”链路，找到一处更白的小收口：投递详情时间线已稳定拿到 `timeline[0].statusText`，但当前只有“进度时间线”标题，求职者需要先扫第一条事件才能知道当前状态；因此只补一行当前状态概览。
+- 当前状态：本轮按 ponytail full 把“我的投递”收成一个小主题：围绕“进度一眼看懂”做 2-3 个相关小改动，集中收紧列表/详情的时间与状态表达，以及记录页弱提示口径。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序我的投递进度可扫读性收口
+
+更新日期：2026-07-08
+
+本轮为“我的投递一轮体验收口”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 主题
+
+1. 主题：`投递进度一眼看懂`
+2. 目标：围绕“我的投递”列表/详情/弱提示，把求职者对当前进度、关键时间、刷新提示的理解收紧一轮，不扩状态机、不改 API。
+
+### 2. 改动点
+
+1. 投递列表卡：
+   - `apps/mp/src/components/records/RecordCard.vue`
+   - 在投递模式下新增一行 `当前进度：{{ item.statusText }}`，让用户不用只看 badge 或再进详情，也能先扫到当前投递状态。
+2. 投递列表时间文案：
+   - `apps/mp/src/components/records/RecordCard.vue`
+   - 将 `投递：${item.submittedAt}` 收口为 `投递于：${item.submittedAt}`，与详情页“投递于 … · 更新于 …”保持同一时间表达口径。
+3. 记录页加载/失败提示：
+   - `apps/mp/src/pages/records/index.vue`
+   - 加载提示从“正在同步面试进展”改为“正在同步投递和面试进展”。
+   - 失败弱提示从“不伪造接受或拒绝结果”改为“不伪造投递结果或面试确认结果”，让“我的投递”主视角更完整。
+
+### 3. 本轮未改
+
+1. 不改 API/shared-kernel/企业端/平台端。
+2. 不新增 tab、不扩状态机、不堆 guard、不假成功。
+3. 不碰职位详情主链路、求职期望、标准岗位字段。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+git diff --check
+```
+
+结果：
+
+1. `pnpm --filter @nuanyi/mp typecheck`：通过。
+2. `pnpm --filter @nuanyi/mp build`：通过；Sass legacy JS API warning 仍为既有非阻断。
+3. `git diff --check`：通过。
+
+### 5. 风险与边界
+
+1. 本轮只收口现有 runtime 已稳定存在的状态和时间文案，不改变投递数据来源。
+2. 本轮不是马上验收场景；已用 `pnpm --filter @nuanyi/mp build` 做本地构建确认，无需额外 dev server 重启。
 
 ## 小程序我的投递时间线当前状态收口
 

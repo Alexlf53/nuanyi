@@ -49,11 +49,12 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
       </template>
       <template v-else>
         <text class="record-card__meta">{{ item.job.companyName }} · {{ item.job.workDistrict }}</text>
+        <text class="record-card__summary">当前进度：{{ item.statusText }}</text>
         <RecordStatusSection
           compact
           description="投递状态来自求职者侧记录，面试进展会在企业反馈后同步。"
           :status-text="item.statusText"
-          :time-label="`投递：${item.submittedAt}`"
+          :time-label="`投递于：${item.submittedAt}`"
           :tone="item.statusTone"
         />
         <RecordStatusSection
@@ -106,6 +107,13 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
 .record-card__meta {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
+.record-card__summary {
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-assist-size);
+  font-weight: 800;
   line-height: var(--ny-font-assist-line);
 }
 
