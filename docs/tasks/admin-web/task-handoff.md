@@ -13,10 +13,56 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin standard job code consumption guard 20260708 |
-| 当前任务 | STANDARD-JOB-CODE-ADMIN-CONSUMPTION-AUDIT |
-| 任务状态 | STANDARD-JOB-CODE-ADMIN-CONSUMPTION-AUDIT 已完成职位审核只读消费排查与 docs 记录：当前不展示、不消费 `standardJobCode` / `standardJobName`，后续如要展示必须单开任务走 adapter/view model，不改 runtime，待老梁 CR/合入 |
-| 当前风险 | 当前仅完成 docs-only 巡检结论；若后续要展示标准岗位编码/名称，仍需单开包明确 adapter/view model 字段和页面文案方案 |
+| 当前主线 | admin dev watcher high cpu slim 20260708 |
+| 当前任务 | ADMIN-DEV-WATCHER-HIGH-CPU-SLIM-01 |
+| 任务状态 | ADMIN-DEV-WATCHER-HIGH-CPU-SLIM-01 以 docs-only blocker 结论收口：`job-audit-safe-consumption.typecheck.ts` 试迁会暴露既有 guard 断言缺口，已按 stop line 回退，不改 runtime，待老梁 CR/合入 |
+| 当前风险 | 当前 CPU/watcher 问题仍未真正修复；这包只确认了又一个“看起来白、实际不白”的候选，后续继续减压仍需单文件试迁并准备随时回退，不能把减压包扩成旧 guard 语义修复 |
+
+## ADMIN-DEV-WATCHER-HIGH-CPU-SLIM-01
+
+任务：盘点 `apps/admin-web/src` 下可安全迁出的纯文本 `*.typecheck.ts` / source guard，只迁最白样本到 `apps/admin-web/scripts/source-guards`，不改业务 runtime，目标只是降低 Next dev watcher 压力。
+
+本轮结论：
+
+1. 现存 `src/**/*.typecheck.ts` 里，大多数候选已经不白：
+   - 带 runtime import，例如 `job-audit.typecheck.ts`、`admin-shell-breadcrumb.typecheck.ts`
+   - 带跨 guard / 聚合 pack 依赖，例如 `admin-acceptance-guard.typecheck.ts`、多份 RBAC pack
+2. `apps/admin-web/src/features/platform-pages/audit/job-audit-safe-consumption.typecheck.ts` 表面上满足这轮候选条件：
+   - 只复用文本断言 helper `typecheck-source-assertions.ts`
+   - 只读取职位审核页面/表格/日志/API client 源码文本
+   - 不 import 运行时页面模块或 adapter 运行时值
+3. 但一旦把它迁入 `apps/admin-web/scripts/source-guards/` 并进入 `verify:source-guards`，会立即失败：
+   - `job audit page must not match forbidden pattern: /messageApi\.error\(error/u`
+   - 说明这个 guard 在 `src` 中历史上并未被现有 runner 真正执行，直接迁移会把本包扩大成旧 guard 断言语义修复
+4. 按本包边界，不能顺手去修职位审核页面或重写 guard 语义，所以本轮已回退迁移，改成 docs-only blocker 结论。
+5. 这次仍只是 watcher 压力盘点，不代表 Next dev high CPU 已根治。
+
+本轮改动：
+
+1. 更新 `docs/tasks/admin-web/current-snapshot.md`
+2. 更新 `docs/tasks/admin-web/task-handoff.md`
+
+净变化：
+
+1. runtime 代码净变化：`0`
+2. source guard 落地迁移：`0`
+3. `apps/admin-web/src/**/*.typecheck.ts` 存量：保持不变
+
+验证结果：
+
+```bash
+git diff --check
+```
+
+试迁记录：
+
+1. 本轮曾临时验证把 `job-audit-safe-consumption.typecheck.ts` 迁入 `scripts/source-guards` 的可行性。
+2. 该试迁在 `verify:source-guards` 下立即暴露既有 guard 断言缺口，因此已全部回退，不把失败态留在分支里。
+
+服务状态：
+
+1. 本轮最终只改 docs，不改 runtime、route、proxy、样式、API 契约、package script 或 source guard 落地文件。
+2. 按 handoff 协议，本轮无需重启 3003。
 
 ## STANDARD-JOB-CODE-ADMIN-CONSUMPTION-AUDIT
 

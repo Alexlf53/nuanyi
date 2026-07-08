@@ -11,14 +11,14 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | admin standard job code consumption guard 20260708 |
-| 当前任务 | `STANDARD-JOB-CODE-ADMIN-CONSUMPTION-AUDIT` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮只做职位审核只读消费排查与 docs 记录，不改 UI |
-| readiness/guard | 已确认 API 已新增 `standardJobCode` / `standardJobName`，但平台端职位审核列表/详情当前不展示、不消费这两个字段；后续如要展示，只能单开任务经 adapter/view model 接入 |
+| 当前主线 | admin dev watcher high cpu slim 20260708 |
+| 当前任务 | `ADMIN-DEV-WATCHER-HIGH-CPU-SLIM-01` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮不改业务 runtime，只补 watcher 盘点 blocker 结论 |
+| readiness/guard | 已确认 `job-audit-safe-consumption.typecheck.ts` 看起来像白样本，但一旦迁入 `scripts/source-guards` 并进入 `verify:source-guards`，会立刻暴露既有 forbidden-pattern 断言与当前页面源码不一致；因此本轮按 stop line 回退迁移，只留 docs 结论 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
-| 后续债务 | 平台端当前仅完成“新增字段已存在，但不展示、不消费”的只读巡检，不代表标准岗位编码展示方案已定；若后续真要展示 `standardJobCode` / `standardJobName`，必须先单开任务，在 adapter/view model 明确新增安全显示字段，再补页面文案和 guard。 |
+| 后续债务 | 当前 watcher/high CPU 仍未真正修复；后续若继续减压，仍应坚持“一刀一文件”盘点，并优先挑不会在 `verify:source-guards` 暴露旧断言缺口的纯文本 guard，避免把减压包扩成 guard 语义修复。 |
 
-当前验证：本轮只跑 `git diff --check`。因只改 docs，不涉及 runtime、路由、代理或样式，完成后可明确记为无需重启 3003。
+当前验证：本轮只跑 `git diff --check`。因最终回退为 docs-only，不涉及 runtime、路由、代理、样式或 source guard 落地变更，完成后可明确记为无需重启 3003。
 
 ## 2. 硬规则
 
