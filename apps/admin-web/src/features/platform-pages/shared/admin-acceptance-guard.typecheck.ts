@@ -347,6 +347,8 @@ if (DISABILITY_CERTIFICATION_AUDIT_SOURCE !== 'api') {
   '暂无职位发布审核任务',
   'requestAdminJson<T>(',
   "source: '/api/:path*'",
+  '确认批量通过企业入驻审核？',
+  '确认通过职位发布审核？',
 ].forEach((requiredToken) => {
   if (!auditDemoEmptyErrorGuardSource.includes(requiredToken)) {
     throw new Error(`Acceptance guard: audit demo empty/error state token is missing: ${requiredToken}`);

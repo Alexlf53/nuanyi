@@ -230,6 +230,21 @@ export function AuditPage() {
     }
   };
 
+  const openBatchApproveConfirm = () => {
+    if (selectedApprovableCount === 0) {
+      return;
+    }
+
+    modalApi.confirm({
+      title: '确认批量通过企业入驻审核？',
+      content: `通过后，所选 ${selectedApprovableCount} 家企业将进入后续入驻流程。`,
+      okText: '批量通过',
+      cancelText: '取消',
+      centered: true,
+      onOk: handleBatchApprove,
+    });
+  };
+
   const handleRejectCompany = () => {
     rejectForm
       .validateFields()
@@ -355,7 +370,7 @@ export function AuditPage() {
                 <Button
                   icon={<SafetyCertificateOutlined />}
                   disabled={selectedApprovableCount === 0}
-                  onClick={handleBatchApprove}
+                  onClick={openBatchApproveConfirm}
                 >
                   批量通过{selectedApprovableCount ? `（${selectedApprovableCount}）` : ''}
                 </Button>

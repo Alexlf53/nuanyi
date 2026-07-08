@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-07 11:48 CST
+更新日期：2026-07-08 09:35 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,66 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin audit demo empty error state guard |
-| 当前任务 | ADMIN-AUDIT-DEMO-EMPTY-ERROR-STATE-GUARD-01 |
-| 任务状态 | ADMIN-AUDIT-DEMO-EMPTY-ERROR-STATE-GUARD-01 已完成验收前置自检：企业入驻审核读链路已切回 shared `requestAdminJson` 同源代理，企业入驻审核/职位审核的空态、错误态与安全 toast 已收口；验证、3003 当前 worktree 探活与 handoff 已完成，待老梁 CR/合入，不改 API/企业端/小程序/shared-kernel，不扩 RBAC，不宣称验收完成或生产闭环 |
-| 当前风险 | 本轮只锁前端演示空态/错误态与同源代理边界，不代表审核生产闭环或 RBAC ready；主仓合入后需重启平台 3003 才会带上这轮运行时代码 |
+| 当前主线 | admin demo audit approval confirmation guard |
+| 当前任务 | ADMIN-DEMO-AUDIT-APPROVAL-CONFIRMATION-GUARD-01 |
+| 任务状态 | ADMIN-DEMO-AUDIT-APPROVAL-CONFIRMATION-GUARD-01 已完成验收前置自检：企业/职位审核的通过确认、驳回提交、成功后 refresh/返回与失败安全反馈边界已收紧；企业入驻审核补了批量通过确认框，企业详情失败 toast 已改走安全中文，验证与 3003 当前 worktree 探活已完成，待老梁 CR/合入，不改 API/企业端/小程序/shared-kernel，不扩 RBAC，不宣称验收完成或生产闭环 |
+| 当前风险 | 本轮仍只处理平台端演示确认/反馈边界，不代表审核生产闭环或 RBAC ready；当前探活时 API 3001 不可达，说明真实接口演示仍受外部依赖影响；主仓合入后需重启平台 3003 才会带上这轮运行时代码 |
+
+## ADMIN-DEMO-AUDIT-APPROVAL-CONFIRMATION-GUARD-01
+
+任务：平台端审核演示主链路收尾小包。目标是锁住企业入驻审核和职位审核的通过/驳回/重试/刷新后状态边界：必须有明确确认或安全反馈，成功后 refresh/reload 对应列表或详情，失败后展示安全中文，不伪造成功，也不绕过同源 `/api/...` 代理。
+
+本轮判断：
+
+1. 企业入驻审核列表页原本已有单条通过确认框、驳回表单和成功后 `refreshRows()`，但“批量通过”缺少确认框，演示时操作反馈不够稳。
+2. 企业入驻审核详情页原本已有通过确认框、驳回表单和成功后返回列表，但详情加载失败 toast 仍然是泛化 `加载失败`，和演示空态/错误态口径不一致。
+3. 职位审核页原本已有通过确认框、驳回表单、成功后 `await refreshRows()`、失败后 `void refreshRows(false)`；更适合补 guard，而不是再扩 runtime。
+4. 本轮不新增权限码/状态码，不改 API/企业端/小程序/shared-kernel；浏览器端仍继续走同源 `/api/...` 代理。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/audit-page.tsx`
+   - 为企业入驻审核“批量通过”补 `modalApi.confirm`。
+   - 通过按钮从直接执行改为先确认，再走既有 `handleBatchApprove` 和成功 toast。
+2. `apps/admin-web/src/features/platform-pages/audit/company-detail-page.tsx`
+   - 详情加载失败时改为 `messageApi.error(nextErrorMessage)`，不再泛化成 `加载失败`。
+3. `apps/admin-web/src/features/platform-pages/audit/company-onboarding-demo-checklist.typecheck.ts`
+   - 补企业入驻审核批量通过确认框、详情通过确认、详情失败安全 toast、成功后返回列表等断言。
+4. `apps/admin-web/src/features/platform-pages/audit/job-audit-safe-consumption.typecheck.ts`
+   - 补职位审核通过确认框、驳回弹窗标题、成功后关闭详情并刷新、失败后安全提示与保留刷新链路的断言。
+5. `apps/admin-web/src/features/platform-pages/audit/audit-demo-empty-error-state-guard.typecheck.ts`
+   - 接入企业单条/批量通过确认与职位通过确认断言，继续锁住同源 `/api/...` 代理边界。
+6. `apps/admin-web/src/features/platform-pages/shared/admin-acceptance-guard.typecheck.ts`
+   - 接入上述新 confirmation guard token，避免只被局部 typecheck 校验。
+7. `docs/tasks/admin-web/current-snapshot.md`、`docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要切到本轮 approval confirmation guard 事实。
+
+验证结果：
+
+1. `pnpm --filter @nuanyi/admin-web exec node --experimental-strip-types src/features/platform-pages/audit/company-onboarding-demo-checklist.typecheck.ts`：通过。
+2. `pnpm --filter @nuanyi/admin-web exec node --experimental-strip-types src/features/platform-pages/audit/audit-demo-empty-error-state-guard.typecheck.ts`：通过。
+3. `pnpm --filter @nuanyi/admin-web verify:source-guards`：通过。
+4. `pnpm --filter @nuanyi/admin-web typecheck`：通过。
+5. `pnpm --filter @nuanyi/admin-web lint`：通过。
+6. `pnpm --filter @nuanyi/admin-web build`：通过。
+7. `git diff --check`：通过。
+8. `pnpm --filter @nuanyi/admin-web exec node --experimental-strip-types src/features/platform-pages/audit/job-audit-safe-consumption.typecheck.ts`：仍受既有 ESM 相对导入限制返回 `ERR_MODULE_NOT_FOUND`；未新增此问题，继续以 `verify:source-guards + typecheck/lint/build` 作为主验证证据。
+
+服务状态：
+
+1. 本轮改了企业入驻审核列表页与企业详情页 runtime，因此已按 handoff 协议重启当前 worktree admin-web。
+2. 启动命令：`pnpm exec next dev --webpack --hostname 127.0.0.1 --port 3003`
+3. 当前监听 PID：`33094`
+4. `curl -I --max-time 10 http://127.0.0.1:3003/audit/company-onboarding`：HTTP 200。
+5. `curl -I --max-time 10 http://127.0.0.1:3003/audit/job-postings`：HTTP 200。
+6. `curl -I --max-time 10 http://127.0.0.1:3001/api/v1/health`：连接失败，说明当前平台页壳可达，但真实 API 依赖暂时阻塞。
+7. 主仓合入后需要重启平台 3003，避免继续复用旧进程/旧代码。
+
+风险/后续：
+
+1. 本轮只补平台端演示确认/反馈边界，不把企业入驻审核、职位审核、审计日志或 RBAC 写成 production ready。
+2. 企业入驻审核详情的安全错误 toast 现已和页面错误态口径对齐，但真实详情/列表/动作结果仍依赖 API 3001 恢复。
+3. 新增 guard 与现有 source-guards runner 当前仍会输出 `MODULE_TYPELESS_PACKAGE_JSON` warning；不影响本轮验证结果，后续如继续扩大 guard runner，可再统一模块类型口径。
 
 ## ADMIN-AUDIT-DEMO-EMPTY-ERROR-STATE-GUARD-01
 
