@@ -9,13 +9,66 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-PONYTAIL-DEMO-GUARD-SLIM-01`，pony tail full 模式瘦身小程序 demo/认证/职位 source guard。
-- 当前主仓：本地 `main` 已到 `b399ad4f merge: admin audit guard slim`。
-- 当前分支：`refactor/mp-ponytail-demo-guard-slim-20260708`。
-- 最近任务 1：`MP-DEMO-JOB-CERTIFICATION-EMPTY-STATE-GUARD-01`，演示空态与认证入口 guard。
-- 最近任务 2：`MP-DISABILITY-CERTIFICATION-SIMPLE-FORM-UX-01`，精简残疾人认证页。
-- 当前状态：本轮只改小程序 verify 脚本和 handoff，不改运行时页面。重点 4 个 guard 文件从 878 行降到 843 行，净减少 35 行；删除 `verify-miniapp-demo-empty-state-source.ts` 中被 job API/accessibility/certification guard 覆盖的重复读取和重复断言，删除 `verify-miniapp-disability-cert-entry-source.ts` 中 2 条完全重复/宽断言已覆盖的检查。保留职位空态不 mock、失败不清旧列表、求职期望只在“我的”、残疾人认证精简表单旧卡片不回流等关键边界。
+- 最新任务：`MP-JOB-LIST-PAGINATION-REFRESH-FINAL-01`，职位列表刷新分页功能收尾。
+- 当前主仓：本地 `main` 已到 `0ebbc751 merge: mp demo guard slim`。
+- 当前分支：`feat/mp-job-list-pagination-refresh-final-20260708`。
+- 最近任务 1：`MP-PONYTAIL-DEMO-GUARD-SLIM-01`，小程序 demo/认证/职位 source guard 瘦身。
+- 最近任务 2：`MP-DEMO-JOB-CERTIFICATION-EMPTY-STATE-GUARD-01`，空态与认证入口 guard。
+- 当前状态：职位页已有首屏第 1 页加载、回到底部职位 tab 自动刷新第 1 页、下拉刷新第 1 页、下滑加载更多追加下一页、每页 20 条、loadMore 失败保留旧列表、`jobListRequestVersion` 判废旧响应。本轮按 ponytail full 不重写运行时，只补 1 条 source guard 锁住 `onLoad` 首屏加载第 1 页。职位展示不按求职期望过滤，求职期望入口仍只保留在“我的”。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序职位列表刷新分页功能收尾
+
+更新日期：2026-07-08
+
+本轮为 `MP-JOB-LIST-PAGINATION-REFRESH-FINAL-01`，在独立分支 `feat/mp-job-list-pagination-refresh-final-20260708` 完成。
+
+### 1. 盘点与改动
+
+1. 运行时盘点
+   - `apps/mp/src/pages/jobs/index.vue` 已支持 `onLoad` 首屏请求第 1 页、`onShow` 回到底部职位 tab 后刷新第 1 页、`onPullDownRefresh` 下拉刷新第 1 页、`onReachBottom` 下滑加载下一页。
+   - `refreshJobs()` 使用 `loadJobHomePageData({ page: 1, pageSize: JOB_LIST_PAGE_SIZE })` 替换当前列表；下拉刷新 finally 调用 `uni.stopPullDownRefresh()`。
+   - `loadMoreJobs()` 使用 `page: homeData.value.page + 1` 和 `pageSize: JOB_LIST_PAGE_SIZE` 加载下一页并追加，失败时保留已有列表并显示安全重试。
+   - `jobListRequestVersion` 继续判废旧 refresh/loadMore 响应，避免旧请求污染新列表。
+   - `JOB_LIST_PAGE_SIZE = 20` 仍由 `job-adapter.ts` 统一导出，页面不散落魔法数字。
+2. 本轮改动
+   - `apps/mp/scripts/verify-miniapp-job-api-source.ts` 增加 1 条最小 guard：锁住职位页 `onLoad` 必须触发 `refreshJobs({ source: 'initial' })`，确保首屏走真实职位列表第 1 页加载。
+   - 未改运行时页面；现有运行时已满足本轮真实职位列表刷新分页功能收尾要求。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do ...; done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `verify-miniapp-job-api-source.ts`、`verify-miniapp-request-boundary.ts`、`verify-miniapp-job-api-mapper.ts`：通过。
+2. 全量 `apps/mp/scripts/verify-miniapp-*`：通过；真实 API preview smoke 使用本机 `http://127.0.0.1:3001` 通过，测试职位标题 `小程序预览联调职位 1783476942722`，职位 ID `job-30`。`127.0.0.1:3001` 仅适用于本机预览，真机仍需 LAN `VITE_MP_API_BASE_URL`。
+3. `pnpm --filter @nuanyi/mp typecheck`：通过。
+4. `pnpm --filter @nuanyi/mp lint`：通过。
+5. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍为既有非阻断。
+6. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
+7. `git diff --check`：通过。
+
+预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+预览目录生成时间：`2026-07-08 10:17:33 CST`。
+
+### 3. 风险与边界
+
+1. 本轮不改 API/shared-kernel/企业端/平台端，不新增跨端状态、DTO、权限码。
+2. 职位列表分页依赖当前 `/api/v1/miniapp/jobs` 返回 pagination；若后续 API 分页字段变化，需要同步更新 `miniapp-job-mapper.ts` 的分页解析。
+3. 职位展示不按求职期望过滤；求职期望功能仍保留在“我的”入口。
 
 ## 小程序 demo guard ponytail 瘦身
 
