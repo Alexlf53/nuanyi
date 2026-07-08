@@ -62,7 +62,6 @@ test("Nuanyi marketing page adds a separate care-style variant without replacing
   assert.match(source, /function CareField/);
   assert.match(source, /function CareSelect/);
   assert.match(source, /function CareRadio/);
-  assert.match(source, /function CareImagePlaceholder/);
   assert.match(source, /window\.location\.pathname === "\/care"/);
   assert.match(source, /window\.location\.search\.includes\("style=care"\)/);
   assert.match(source, /#F46F45/);
@@ -92,6 +91,7 @@ test("Nuanyi marketing page adds a separate care-style variant without replacing
   assert.match(source, /残障类别/);
   assert.match(source, /有无残疾证/);
   assert.match(source, /src=\{caseItem\.image\}/);
+  assert.match(source, /care-hero-banner\.png/);
   assert.match(source, /care-intro-consulting\.png/);
   assert.match(source, /care-service-enterprise\.png/);
   assert.match(source, /care-service-platform\.png/);

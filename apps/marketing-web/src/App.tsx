@@ -534,27 +534,6 @@ const careServices = businessCards.map((card, index) => ({
   image: ["/care-service-enterprise.png", "/care-service-platform.png", "/care-service-miniapp.png"][index],
 }));
 
-function CareImagePlaceholder({
-  className = "",
-  label = "插图占位",
-}: {
-  className?: string;
-  label?: string;
-}) {
-  return (
-    <div
-      aria-label={label}
-      className={`relative flex items-center justify-center overflow-hidden bg-[#F2F0EA] ${className}`}
-      role="img"
-    >
-      <div className="care-dots absolute inset-0 opacity-45" />
-      <div className="absolute left-8 top-8 h-16 w-16 rounded-full bg-[#8BC34A]/30" />
-      <div className="absolute bottom-8 right-8 h-20 w-20 rounded-full bg-[#64CFC8]/30" />
-      <div className="absolute right-1/3 top-1/3 h-10 w-10 rounded-full bg-[#F46F45]/25" />
-    </div>
-  );
-}
-
 function CareLogo() {
   return (
     <a className="flex items-center gap-3" href="/care">
@@ -672,7 +651,11 @@ function CareHero() {
     <section className="bg-[#FAFAF7] px-4 pb-16 pt-5 sm:px-6 lg:px-8" id="care-home">
       <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[28px] bg-white shadow-[0_20px_48px_rgba(80,95,86,0.12)]">
         <div className="relative h-[560px] overflow-hidden md:h-[660px]">
-          <CareImagePlaceholder className="h-full w-full" label="首屏插图占位" />
+          <img
+            alt="暖益包容招聘服务沟通场景"
+            className="h-full w-full object-cover"
+            src="/care-hero-banner.png"
+          />
           <div className="absolute inset-0 bg-gradient-to-r from-white/92 via-white/45 to-white/5" />
           <div className="absolute left-6 top-10 flex items-start gap-5 md:left-12 md:top-16">
             <p className="vertical-rl text-3xl font-black leading-[1.45] tracking-[0.12em] text-[#1F2F2A] md:text-5xl">

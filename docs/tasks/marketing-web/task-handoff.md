@@ -77,8 +77,7 @@
    - 也可通过 `http://127.0.0.1:3008/?style=care` 访问。
    - 色调参考用户最新提示词：`#FAFAF7` 暖白底、`#F46F45` 橙色、`#8BC34A` 草绿色、`#64CFC8` 青绿色。
    - 排版按 Header、Hero、Intro、Services、FeatureBlock 组织，保留原版暖益内容，不覆盖原版和 Liquid Glass 版本。
-   - 介绍区右侧图片、业务简介三张服务卡片已按用户提供图片填充本地图片。
-   - Banner 图片当前仍为空占位，等待用户后续提供正式插图。
+   - Banner、介绍区右侧图片、业务简介三张服务卡片已按用户提供图片填充本地图片。
    - 求职案例区当前复用原版案例图片。
    - 当前导航为：首页、业务简介、求职案例、联系我们、登录。
    - 登录为下拉入口，展示小程序、企业端、平台端。
@@ -156,9 +155,9 @@ curl -I http://127.0.0.1:3008/
    - 未下载进仓库。
 5. 公共服务风第三套图片：
    - 当前状态：`/care` 求职案例区复用原版案例图片。
-   - 本地图片：`apps/marketing-web/public/care-intro-consulting.png`、`apps/marketing-web/public/care-service-enterprise.png`、`apps/marketing-web/public/care-service-platform.png`、`apps/marketing-web/public/care-service-miniapp.png`。
-   - 用途：填充 `/care` 介绍区右侧图片和业务简介三张服务卡片顶部图片区。
-   - 当前占位：Banner 图片仍为空占位。
+   - 本地图片：`apps/marketing-web/public/care-hero-banner.png`、`apps/marketing-web/public/care-intro-consulting.png`、`apps/marketing-web/public/care-service-enterprise.png`、`apps/marketing-web/public/care-service-platform.png`、`apps/marketing-web/public/care-service-miniapp.png`。
+   - 用途：填充 `/care` Banner、介绍区右侧图片和业务简介三张服务卡片顶部图片区。
+   - 当前占位：无。
    - 后续替换：等待用户提供正式插图后再接入占位区域。
 
 ## 6. 公共底座影响
