@@ -163,6 +163,54 @@ async function runStandardJobCatalogPublishPayloadContract(baseUrl: string) {
   assert.equal(draft.status, JobStatus.Draft);
   assert.equal(draft.standardJobCode, catalogItem.code);
   assert.equal(draft.standardJobName, catalogItem.name);
+
+  const pending = assertSuccess<JobPostingDto>(
+    await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      `/api/v1/enterprise/jobs/${draft.jobId}/submit`,
+      {
+        method: 'POST',
+        headers: enterpriseActionHeaders,
+      },
+    ),
+  );
+  const approved = assertSuccess<JobPostingDto>(
+    await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      `/api/v1/admin/job-posting-audit-tasks/${pending.auditTaskId}/reviews`,
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-admin-session-account-id': 'admin-http-contract-reviewer',
+        },
+        body: JSON.stringify({
+          result: 'approved',
+          reviewerId: 'admin-http-contract-reviewer',
+        }),
+      },
+    ),
+  );
+  const published = assertSuccess<JobPostingDto>(
+    await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      `/api/v1/enterprise/jobs/${draft.jobId}/publish`,
+      {
+        method: 'POST',
+        headers: enterpriseActionHeaders,
+      },
+    ),
+  );
+  assert.equal(approved.status, JobStatus.Approved);
+  assert.equal(published.status, JobStatus.Published);
+
+  const detail = assertSuccess<JobPostingDto>(
+    await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+      baseUrl,
+      `/api/v1/miniapp/jobs/${draft.jobId}`,
+    ),
+  );
+  assert.equal(detail.standardJobName, catalogItem.name);
 }
 
 async function runMiniappPublicJobDetailVisibilityContract(baseUrl: string) {

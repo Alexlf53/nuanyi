@@ -13,9 +13,45 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp application error code closeout |
-| 当前任务 | miniapp application error code seam closeout |
-| 任务状态 | 已完成：确认 create 链四类阻塞的 domain code 与 HTTP error shape 已对齐，删掉一处重复 message-literal preflight 断言 |
+| 当前主线 | miniapp public job detail standard job name seam |
+| 当前任务 | miniapp 职位详情标准岗位名称展示读链 |
+| 任务状态 | 进行中：只给 miniapp public job detail 补 `standardJobName` 透出与 HTTP 合同 |
+
+## 本轮交接：miniapp public job detail standard job name seam（2026-07-08）
+
+### 公共底座判断
+
+本包只补 miniapp public job detail 这一条展示读链的 `standardJobName`，不扩 `standardJobCode`，不扩 list/search/match/statistics，也不回头改 enterprise/admin 已有链路。
+
+### 实际收口
+
+- 盘点结果
+  - domain job record 已天然具备 `standardJobName`
+  - miniapp detail 当前缺口只在 `MiniappJobPostingDto` 与 `toPublicDto()` 映射
+- 最小补齐
+  - miniapp job detail DTO 新增可选 `standardJobName`
+  - miniapp public job detail mapping 透出 `job.standardJobName`
+  - HTTP contract 直接锁住 `/api/v1/miniapp/jobs/:id` detail 能拿到 `standardJobName`
+- stop line
+  - 不补 `standardJobCode`
+  - 不扩 miniapp list
+  - 不扩 search / match / statistics
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包改了 miniapp jobs detail runtime 映射，主仓合入后需要重启 API 3001 后再验 detail 接口。
+
+### 风险与下一步
+
+- 风险：本包只补 miniapp detail 的展示字段，不代表 miniapp list 或后续搜索链路会带标准岗位名。
+- 服务状态：本包改了 miniapp jobs detail runtime 映射；主仓合入后需要重启 API 3001 后再验 detail 接口。
 
 ## 本轮交接：miniapp application error code seam closeout（2026-07-08）
 

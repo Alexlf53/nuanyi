@@ -3,6 +3,7 @@ import { type JobSalaryMode, type JobSalaryRangeDto, type JobStatus } from '@nua
 export interface MiniappJobPostingDto {
   jobId: string;
   title: string;
+  standardJobName?: string;
   companyId: string;
   companyName: string;
   salaryMode: JobSalaryMode;
