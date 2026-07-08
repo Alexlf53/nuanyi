@@ -13,10 +13,57 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin typecheck stable sequence script preflight 01 |
-| 当前任务 | ADMIN-TYPECHECK-STABLE-SEQUENCE-SCRIPT-PREFLIGHT-01 |
-| 任务状态 | ADMIN-TYPECHECK-STABLE-SEQUENCE-SCRIPT-PREFLIGHT-01 已完成最小脚本收口与验证，待老梁 CR/合入：按 ponytail full 只新增显式 `typecheck:stable`，不改原 `typecheck` 语义、不改 runtime |
-| 当前风险 | 本轮只把稳定顺序显式化，不代表彻底修掉 Next `.next/types` 生成机制；若后续想让裸 `typecheck` 永久无偶发态，仍需单开包评估是否接受调整默认脚本语义 |
+| 当前主线 | admin source guard out of src preflight 01 |
+| 当前任务 | ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-01 |
+| 任务状态 | ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-01 进行最小 preflight：只试迁 1 个纯 source guard 出 `src` 并补验证，不改 runtime，待老梁 CR/合入 |
+| 当前风险 | 本轮只是试迁 1 个安全样本，不代表 dev watcher/high CPU 已彻底修复；剩余 `src/**/*.typecheck.ts` 仍需逐个按引用关系审查 |
+
+## ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-01
+
+任务：继续平台端下一轮 dev watcher/high CPU preflight，确认哪些 `src/**/*.typecheck.ts` 可以安全迁出 `src` 而不影响现有 verify/readiness；优先迁 1 个安全样本，否则 docs-only。
+
+本轮判断：
+
+1. `apps/admin-web/src/features/platform-pages/audit/audit-demo-empty-error-state-guard.typecheck.ts` 是纯文本 source guard，只依赖 `node:fs`，不 import runtime 模块，也没有其它 guard 直接引用。
+2. 现有 `verify:source-guards` 只执行 `apps/admin-web/scripts/source-guards/*.typecheck.ts`；把这个 guard 迁进去，刚好能验证“脱离 src 后仍可直接执行”。
+3. 其它候选如 `admin-shell-breadcrumb.typecheck.ts`、`admin-shell.route-matrix.typecheck.ts` 仍带 runtime import 或更复杂引用关系，不适合这包顺手硬迁。
+4. 因此本轮只迁 1 个最安全样本，不扩到 RBAC、审核 runtime 或批量搬家。
+
+本轮改动：
+
+1. 删除 `apps/admin-web/src/features/platform-pages/audit/audit-demo-empty-error-state-guard.typecheck.ts`
+2. 新增 `apps/admin-web/scripts/source-guards/audit-demo-empty-error-state-guard.typecheck.ts`
+   - 改为通过 `process.cwd()` + `src/...` 绝对定位读取页面/API client/`next.config.ts`
+   - 保持原有空态/错误态/同源代理断言不变
+3. 更新 `docs/tasks/admin-web/current-snapshot.md`、`docs/tasks/admin-web/task-handoff.md`
+   - 标明这是 preflight/试迁，不是 CPU 问题彻底修复
+
+净变化：
+
+1. runtime 代码净变化：`0`
+2. source guard 迁移：`1` 个文件从 `src` 迁到 `scripts/source-guards`
+3. `apps/admin-web/src/**/*.typecheck.ts` 存量：`33 -> 32`
+4. 本轮无需重启 3003
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web verify:source-guards
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+说明：
+
+1. 本轮只验证单文件安全迁出 `src` 后，现有 `verify:source-guards` runner 仍可直接执行。
+2. 未顺手迁移带 runtime import 或被其它 guard 直接引用的候选，避免把 preflight 扩成大搬家。
+
+服务状态：
+
+1. 本轮只改 source guard 与 docs，不改 runtime、route、proxy、样式、API 契约或 package script。
+2. 按 handoff 协议，本轮无需重启 3003。
 
 ## ADMIN-TYPECHECK-STABLE-SEQUENCE-SCRIPT-PREFLIGHT-01
 

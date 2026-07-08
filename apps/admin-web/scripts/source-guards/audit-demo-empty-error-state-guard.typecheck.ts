@@ -1,10 +1,24 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-const companyAuditPageSource = readFileSync(new URL('./audit-page.tsx', import.meta.url), 'utf8');
-const companyAuditApiSource = readFileSync(new URL('./company-onboarding-api.ts', import.meta.url), 'utf8');
-const jobAuditPageSource = readFileSync(new URL('./job-audit-page.tsx', import.meta.url), 'utf8');
-const sharedAdminClientSource = readFileSync(new URL('../shared/admin-api-client.ts', import.meta.url), 'utf8');
-const nextConfigSource = readFileSync(new URL('../../../../next.config.ts', import.meta.url), 'utf8');
+const adminSrcRoot = join(process.cwd(), 'src');
+const companyAuditPageSource = readFileSync(
+  join(adminSrcRoot, 'features/platform-pages/audit/audit-page.tsx'),
+  'utf8',
+);
+const companyAuditApiSource = readFileSync(
+  join(adminSrcRoot, 'features/platform-pages/audit/company-onboarding-api.ts'),
+  'utf8',
+);
+const jobAuditPageSource = readFileSync(
+  join(adminSrcRoot, 'features/platform-pages/audit/job-audit-page.tsx'),
+  'utf8',
+);
+const sharedAdminClientSource = readFileSync(
+  join(adminSrcRoot, 'features/platform-pages/shared/admin-api-client.ts'),
+  'utf8',
+);
+const nextConfigSource = readFileSync(join(process.cwd(), 'next.config.ts'), 'utf8');
 
 [
   ['company audit error state copy', companyAuditPageSource, '<Text type="secondary">审核任务加载失败</Text>'],
