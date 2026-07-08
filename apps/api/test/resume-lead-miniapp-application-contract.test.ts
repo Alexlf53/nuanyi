@@ -64,6 +64,7 @@ import {
   RecordingReadRepository,
   RecordingWriteRepository,
 } from './support/resume-lead-test-support';
+import { assertSerializedExcludes } from './support/source-test-support';
 function runMiniappResumeContract() {
   const service = new MiniappResumeApplicationService(createDomain());
 
@@ -135,11 +136,6 @@ async function runMiniappApplicationCreateContract() {
       'resumeCompletion',
       'resumeId',
     ].sort());
-
-    const text = JSON.stringify(value).toLowerCase();
-    for (const forbidden of ['debug', 'mock', 'fallback', 'token', 'dto']) {
-      assert.equal(text.includes(forbidden), false, `miniapp application precheck should not leak ${forbidden}`);
-    }
   };
 
   const assertSafeCreateShape = (value: Awaited<ReturnType<MiniappApplicationApplicationService['create']>>) => {
@@ -153,15 +149,14 @@ async function runMiniappApplicationCreateContract() {
       'status',
       'submittedAt',
     ].sort());
-
-    const text = JSON.stringify(value).toLowerCase();
-    for (const forbidden of ['debug', 'mock', 'fallback', 'token', 'dto']) {
-      assert.equal(text.includes(forbidden), false, `miniapp application create should not leak ${forbidden}`);
-    }
   };
+
+  const assertNoEngineeringLeak = (value: unknown, label: string) =>
+    assertSerializedExcludes(value, ['debug', 'mock', 'fallback', 'token', 'dto'], label);
 
   const incompletePrecheck = applicationService.precheck({ userId: 'user-new-query' }, { jobId: 'job-demo-1' });
   assertSafePrecheckShape(incompletePrecheck);
+  assertNoEngineeringLeak(incompletePrecheck, 'miniapp application precheck');
   assert.equal(incompletePrecheck.canApply, false);
   assert.deepEqual(incompletePrecheck.blockReasons, [
     'resume_incomplete',
@@ -177,6 +172,7 @@ async function runMiniappApplicationCreateContract() {
 
   const missingJobPrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'missing-job' });
   assertSafePrecheckShape(missingJobPrecheck);
+  assertNoEngineeringLeak(missingJobPrecheck, 'miniapp application precheck');
   assert.equal(missingJobPrecheck.canApply, false);
   assert.deepEqual(missingJobPrecheck.blockReasons, ['job_not_found']);
   await assert.rejects(
@@ -186,6 +182,7 @@ async function runMiniappApplicationCreateContract() {
 
   const offlineJobPrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-offline' });
   assertSafePrecheckShape(offlineJobPrecheck);
+  assertNoEngineeringLeak(offlineJobPrecheck, 'miniapp application precheck');
   assert.equal(offlineJobPrecheck.canApply, false);
   assert.deepEqual(offlineJobPrecheck.blockReasons, ['job_not_published']);
   await assert.rejects(
@@ -195,6 +192,7 @@ async function runMiniappApplicationCreateContract() {
 
   const precheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
   assertSafePrecheckShape(precheck);
+  assertNoEngineeringLeak(precheck, 'miniapp application precheck');
   assert.equal(precheck.canApply, true);
   assert.equal(precheck.jobId, 'job-demo-1');
   assert.equal(precheck.jobTitle, '客服专员');
@@ -205,6 +203,7 @@ async function runMiniappApplicationCreateContract() {
 
   const created = await applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
   assertSafeCreateShape(created);
+  assertNoEngineeringLeak(created, 'miniapp application create');
   assert.match(created.applicationId, /^application-/);
   assert.match(created.leadId, /^lead-/);
   assert.match(created.submittedAt, /^\d{4}-\d{2}-\d{2}T/);
@@ -222,6 +221,7 @@ async function runMiniappApplicationCreateContract() {
 
   const duplicatePrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
   assertSafePrecheckShape(duplicatePrecheck);
+  assertNoEngineeringLeak(duplicatePrecheck, 'miniapp application precheck');
   assert.equal(duplicatePrecheck.canApply, false);
   assert.deepEqual(duplicatePrecheck.blockReasons, ['duplicate_application']);
   assert.equal(duplicatePrecheck.existingApplicationId, created.applicationId);

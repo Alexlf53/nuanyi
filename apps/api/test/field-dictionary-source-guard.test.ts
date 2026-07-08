@@ -12,6 +12,8 @@ import {
   standardJobCatalogItems,
 } from '@nuanyi/shared-kernel';
 import {
+  assertSourceExcludes,
+  assertSourceIncludes,
   listTypeScriptFiles,
   readWorkspaceDirectory,
   readWorkspaceFile,
@@ -42,16 +44,8 @@ function assertStatusMetaSourcesAreExported() {
 function assertApiDoesNotOwnStandardJobCatalogArray() {
   const source = readWorkspaceFile('apps/api/src/modules/apps/enterprise/standard-job-catalog/standard-job-catalog.application-service.ts');
 
-  assert.equal(
-    source.includes("from '@nuanyi/shared-kernel'"),
-    true,
-    'standard job catalog application service should consume shared-kernel source',
-  );
-  assert.equal(
-    source.includes('const standardJobCatalogItems = ['),
-    false,
-    'API should not define a second standard job catalog array',
-  );
+  assertSourceIncludes(source, ["from '@nuanyi/shared-kernel'"], 'standard job catalog application service');
+  assertSourceExcludes(source, ['const standardJobCatalogItems = ['], 'standard job catalog application service');
 }
 
 function assertEnterpriseWebDoesNotOwnStandardJobCatalogArray() {
@@ -95,20 +89,11 @@ function assertEnterpriseWebDoesNotOwnStandardJobCatalogArray() {
 function assertApiDoesNotOwnSharedCompanyDictionaryArrays() {
   const source = readWorkspaceFile('apps/api/src/modules/domain/company-onboarding/company-onboarding.contracts.ts');
 
-  assert.equal(
-    source.includes("from '@nuanyi/shared-kernel'"),
-    true,
-    'company onboarding contracts should consume shared-kernel dictionary source',
-  );
-  assert.equal(
-    source.includes('export const companyNatureOptions = ['),
-    false,
-    'API should not define a second company nature option array',
-  );
-  assert.equal(
-    source.includes('export const companyIndustryOptions = ['),
-    false,
-    'API should not define a second company industry option array',
+  assertSourceIncludes(source, ["from '@nuanyi/shared-kernel'"], 'company onboarding contracts');
+  assertSourceExcludes(
+    source,
+    ['export const companyNatureOptions = [', 'export const companyIndustryOptions = ['],
+    'company onboarding contracts',
   );
 }
 
@@ -116,25 +101,15 @@ function assertEnterpriseJobPublishPayloadStaysTitleOnly() {
   const dtoSource = readWorkspaceFile('apps/api/src/modules/apps/enterprise/jobs/job-posting.dto.ts');
   const applicationSource = readWorkspaceFile('apps/api/src/modules/apps/enterprise/jobs/job-posting.application-service.ts');
 
-  assert.equal(
-    dtoSource.includes('standardJobCode'),
-    false,
-    'enterprise job publish DTO should not require standardJobCode before shared DTO design lands',
+  assertSourceExcludes(
+    dtoSource,
+    ['standardJobCode', 'standardJobName', 'standardJob?:'],
+    'enterprise job publish DTO',
   );
-  assert.equal(
-    dtoSource.includes('standardJobName'),
-    false,
-    'enterprise job publish DTO should not require standardJobName before shared DTO design lands',
-  );
-  assert.equal(
-    dtoSource.includes('standardJob?:'),
-    false,
-    'enterprise job publish DTO should not require nested standard job payload',
-  );
-  assert.equal(
-    applicationSource.includes('title: raw.title ??'),
-    true,
-    'enterprise job publish seam should keep using title as the minimal catalog handoff',
+  assertSourceIncludes(
+    applicationSource,
+    ['title: raw.title ??'],
+    'enterprise job publish application service',
   );
 }
 
@@ -144,50 +119,27 @@ function assertMiniappPublicListVisibilityStaysStandardCatalogAgnostic() {
   const repositorySource = readWorkspaceFile('apps/api/src/modules/domain/jobs/job-posting.repository.ts');
 
   for (const forbidden of ['standardJobCode', 'category?: string', 'expectation', 'jobExpectation']) {
-    assert.equal(
-      dtoSource.includes(forbidden),
-      false,
-      `miniapp public job query DTO should not add ${forbidden} filtering by default`,
-    );
+    assertSourceExcludes(dtoSource, [forbidden], 'miniapp public job query DTO');
   }
 
-  assert.equal(
-    applicationSource.includes('this.domainService\n      .listPublished()'),
-    true,
-    'miniapp public job list should keep starting from published jobs before optional query filters',
+  assertSourceIncludes(
+    applicationSource,
+    ['this.domainService\n      .listPublished()', 'query.experienceRequirement', 'query.educationRequirement', 'query.city'],
+    'miniapp public job list application service',
   );
-  assert.equal(
-    applicationSource.includes('query.experienceRequirement'),
-    true,
-    'miniapp public job list may keep existing experience filter',
+  assertSourceIncludes(
+    repositorySource,
+    [
+      "const publishedCompare = (right.publishedAt ?? '').localeCompare(left.publishedAt ?? '');",
+      'return right.companyId.localeCompare(left.companyId);',
+    ],
+    'job posting repository public sort',
   );
-  assert.equal(
-    applicationSource.includes('query.educationRequirement'),
-    true,
-    'miniapp public job list may keep existing education filter',
+  assertSourceExcludes(
+    dtoSource,
+    ['auditTaskId', 'rejectReason', 'debug', 'mock', 'fallback', 'token'],
+    'miniapp public job DTO',
   );
-  assert.equal(
-    applicationSource.includes('query.city'),
-    true,
-    'miniapp public job list may keep existing city filter',
-  );
-  assert.equal(
-    repositorySource.includes("const publishedCompare = (right.publishedAt ?? '').localeCompare(left.publishedAt ?? '');"),
-    true,
-    'miniapp public job list sort should keep publishedAt descending as the first key',
-  );
-  assert.equal(
-    repositorySource.includes('return right.companyId.localeCompare(left.companyId);'),
-    true,
-    'miniapp public job list sort should keep companyId descending as the tiebreaker',
-  );
-  for (const forbidden of ['auditTaskId', 'rejectReason', 'debug', 'mock', 'fallback', 'token']) {
-    assert.equal(
-      dtoSource.includes(forbidden),
-      false,
-      `miniapp public job DTO should not expose ${forbidden}`,
-    );
-  }
 }
 
 function assertMiniappApplicationPrecheckResponseStaysSafe() {

@@ -32,6 +32,20 @@ export function assertSourceIncludes(source: string, snippets: string[], label: 
   }
 }
 
+export function assertSourceExcludes(source: string, snippets: string[], label: string): void {
+  for (const snippet of snippets) {
+    assert.equal(source.includes(snippet), false, `${label} must not include ${snippet}`);
+  }
+}
+
+export function assertSerializedExcludes(value: unknown, snippets: string[], label: string): void {
+  const text = JSON.stringify(value).toLowerCase();
+
+  for (const snippet of snippets) {
+    assert.equal(text.includes(snippet.toLowerCase()), false, `${label} must not include ${snippet}`);
+  }
+}
+
 export function assertPackageScriptEntry(packageJsonSource: string, scriptName: string, command: string): void {
   assert.equal(
     packageJsonSource.includes(`"${scriptName}": "${command}"`),

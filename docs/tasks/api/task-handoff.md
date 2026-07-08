@@ -13,9 +13,53 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp application create contract closeout |
-| 当前任务 | API-MINIAPP-APPLICATION-CREATE-CONTRACT-CLOSEOUT-01 |
-| 任务状态 | 已完成：锁 miniapp 正式投递 create 安全 contract，运行时未改 |
+| 当前主线 | ponytail job/application contract guard slim |
+| 当前任务 | API-PONYTAIL-JOB-CONTRACT-GUARD-SLIM-03 |
+| 任务状态 | 已完成：合并 miniapp jobs/application 重复断言 helper，运行时未改 |
+
+## 本轮交接：ponytail job/application contract guard slim 03（2026-07-08）
+
+### 公共底座判断
+
+本包只瘦身 API test/source guard 的重复断言，不新增共享 DTO、状态或权限，不改 shared-kernel、不改 runtime。
+
+- `apps/api/test/support`：新增 jobs/application 可共用的 test helper
+- `apps/api/test`：复用 helper 替换重复的字符串泄露断言和 source includes/excludes 断言
+
+本包不改 endpoint、不改 Prisma migration、不改 RBAC，也不改 miniapp jobs/application 的实际 contract 口径。
+
+### 实际收口
+
+- 保持运行时不变
+  - 不改 `apps/api/src`
+  - 不改 miniapp jobs/application controller/app service/domain/repository
+- 收缩 `apps/api/test/support/source-test-support.ts`
+  - 新增 `assertSourceExcludes()`
+  - 新增 `assertSerializedExcludes()`
+- 瘦身 `apps/api/test/field-dictionary-source-guard.test.ts`
+  - 用 helper 合并多段 `source.includes(...) === true/false` 重复断言
+  - 保留原有 standard job catalog、company dictionary、miniapp public jobs 可见性/source guard 语义
+- 瘦身 `apps/api/test/resume-lead-miniapp-application-contract.test.ts`
+  - 用 `assertSerializedExcludes()` 统一 precheck/create 的工程词泄露检查
+  - 保留原有 precheck/create 正向/负向 contract 行为
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-miniapp-application-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/field-dictionary-source-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包为 test/docs-only/refactor，无需重启当前 API 3001。
+
+### 风险与下一步
+
+- 风险：本包只合并 helper，不扩大测试覆盖面；如果后续某个 source guard 需要更细粒度的错误文案，仍应单独写断言，不要把所有语义都抽成黑箱 helper。
+- 风险：当前只收 miniapp jobs/application 相关重复断言，其他 disability/RBAC/foundation 合同里的类似模式暂未动。
+- 服务状态：这包不改 runtime，无需重启当前 API 3001。
 
 ## 本轮交接：miniapp application create contract closeout 01（2026-07-08）
 
