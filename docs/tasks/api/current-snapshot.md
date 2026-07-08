@@ -12,7 +12,7 @@
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
 | 当前有效提交 | `test/api-miniapp-public-job-standard-job-name-closeout-20260708` |
-| 当前主线 | miniapp public jobs standard job name closeout |
+| 当前主线 | enum validation closeout |
 
 ## 2. 硬规则
 
@@ -113,6 +113,7 @@
 68. `miniapp public job detail standard job name seam` 只补小程序职位详情这一条真实展示读链的 `standardJobName`，不扩 `standardJobCode`，不碰 miniapp list/search/match/statistics。当前 domain job record 和 persistence 已天然具备 `standardJobName`，缺口只在 miniapp jobs app 层：`MiniappJobPostingDto` 之前没有这个字段，`MiniappJobPostingApplicationService.toPublicDto()` 也没往外映射。这包只在 detail/list共用 DTO 映射层补 `standardJobName`，并用 `job-posting-http-contract.test.ts` 直接锁 `/api/v1/miniapp/jobs/:id` detail response 能拿到标准岗位名称。stop line 保持在 detail 展示链，不把 `standardJobCode` 或更多字段继续往外散。
 69. `miniapp public job list standard job name seam` 继续沿同一个 miniapp public jobs DTO 收一刀，但这次只锁 list。盘点结果是：上一包补 detail 时，`MiniappJobPostingDto` 和 `MiniappJobPostingApplicationService.toPublicDto()` 已经把 `standardJobName` 带进 list/detail 共用读模型，所以这包不需要再改 runtime；只在 `job-posting-http-contract.test.ts` 给 `/api/v1/miniapp/jobs` list item 补一条 `standardJobName` 断言，并把 handoff/current-snapshot 明确成 test/docs-only 收口。stop line 仍然不补 `standardJobCode`，也不扩搜索、匹配、统计。
 70. `miniapp public jobs standard job name closeout` 只做 miniapp public jobs 这条读链的 docs/contract 收口，不再新增实现。当前 `job-posting-http-contract.test.ts` 已经同时锁住：标准岗位造数后，`/api/v1/miniapp/jobs/:id` detail 能拿到 `standardJobName`，`/api/v1/miniapp/jobs` list item 也能拿到 `standardJobName`；`MiniappJobPostingDto` 和 `MiniappJobPostingApplicationService.toPublicDto()` 已满足这两条链路。当前公开口径明确停在“公开 `standardJobName`，不公开 `standardJobCode`”，并继续不扩搜索、匹配、统计。
+71. `API-ENUM-VALIDATION-01` 选了当前最白的一刀：`GET /api/v1/admin/job-posting-audit-tasks` 的 `status` query。此前 `AdminJobPostingApplicationService.list()` 对非法 `status` 会静默当成 `undefined`，等于悄悄退回“不过滤”，很容易让前端传错时误以为接口生效。当前只在 application 边界补了本地 `normalizeStatus()`：合法 `JobStatus` 继续透传，非法值直接返回结构化 `400` 和安全中文 `职位审核状态无效`。`job-posting-http-contract.test.ts` 也补了对应负例，锁住这条 query 枚举不再静默吞错。stop line 保持最小：不扩 shared-kernel、不加大校验框架、不顺手改别的 query/input 口。
 
 ## 6. 恢复阅读顺序
 

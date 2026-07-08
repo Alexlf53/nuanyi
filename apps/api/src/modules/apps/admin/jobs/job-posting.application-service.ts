@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { JobStatus } from '@nuanyi/shared-kernel';
 import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
@@ -24,7 +24,7 @@ export class AdminJobPostingApplicationService {
     const page = Number(query.page ?? 1);
     const pageSize = Number(query.pageSize ?? 20);
     const auditType = query.auditType ?? query.type;
-    const status = Object.values(JobStatus).includes(query.status as JobStatus) ? (query.status as JobStatus) : undefined;
+    const status = this.normalizeStatus(query.status);
     const items = auditType && auditType !== 'job_posting' ? [] : this.domainService.listAuditTasks({ status }).items;
     const start = (page - 1) * pageSize;
 
@@ -32,6 +32,18 @@ export class AdminJobPostingApplicationService {
       items: items.slice(start, start + pageSize),
       pagination: toPageMeta(page, pageSize, items.length),
     };
+  }
+
+  private normalizeStatus(status?: string): JobStatus | undefined {
+    if (!status) {
+      return undefined;
+    }
+
+    if (Object.values(JobStatus).includes(status as JobStatus)) {
+      return status as JobStatus;
+    }
+
+    throw new BadRequestException('职位审核状态无效');
   }
 
   get(auditTaskId: string): AdminJobPostingDetailDto {

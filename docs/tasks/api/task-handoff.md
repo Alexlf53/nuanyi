@@ -13,9 +13,45 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp public jobs standard job name closeout |
-| 当前任务 | miniapp public jobs 标准岗位名称读链收口 |
-| 任务状态 | 已完成：确认 miniapp public job detail + list 都已稳定带 `standardJobName`，并明确 `standardJobCode` 继续不公开 |
+| 当前主线 | enum validation closeout |
+| 当前任务 | API-ENUM-VALIDATION-01 |
+| 任务状态 | 进行中：给 admin job audit list 的 `status` query 补结构化 400 枚举校验 |
+
+## 本轮交接：enum validation closeout 01（2026-07-08）
+
+### 公共底座判断
+
+本包不扩 shared-kernel、不新增状态/权限码，只在现有 controller/application 边界收一刀最小 query 枚举校验。
+
+### 实际收口
+
+- 选择的最小切口
+  - `GET /api/v1/admin/job-posting-audit-tasks`
+  - `status` query 之前传错会静默退回“不过滤”
+- 最小修正
+  - `AdminJobPostingApplicationService.list()` 新增本地 `normalizeStatus()`
+  - 合法 `JobStatus` 继续透传
+  - 非法值返回结构化 `400` + 安全中文 `职位审核状态无效`
+- stop line
+  - 不改 enterprise/admin/miniapp 页面
+  - 不加大校验框架
+  - 不扩别的枚举口
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包改了 API runtime，主仓合入后需要重启 API 3001，再验目标接口或 `/api/v1/health`。
+
+### 风险与下一步
+
+- 风险：本包只收 admin job audit list 的 `status` query，其他静默吞非法枚举的入口仍保持现状。
+- 服务状态：本包改了 API runtime；主仓合入后需要重启 API 3001，再验目标接口或 `/api/v1/health`。
 
 ## 本轮交接：miniapp public jobs standard job name closeout（2026-07-08）
 
