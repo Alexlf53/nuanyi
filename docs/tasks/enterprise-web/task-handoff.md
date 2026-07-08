@@ -14,8 +14,39 @@
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | jobs publish guard 瘦身 |
-| 当前任务 | `ENTERPRISE-JOBS-PUBLISH-GUARD-PONYTAIL-SLIM-05` |
-| 任务状态 | 已完成；只删 jobs 发布 guard 重复断言，不改 runtime |
+| 当前任务 | `ENTERPRISE-JOBS-PUBLISH-GUARD-PONYTAIL-SLIM-06` |
+| 任务状态 | 已完成；只删一组已被专门脚本覆盖的 jobs publish guard 重复断言，不改 runtime |
+
+## 2026-07-08 企业端 jobs publish guard ponytail slim 06
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `refactor/enterprise-jobs-publish-guard-slim-06-20260708` 已完成 `ENTERPRISE-JOBS-PUBLISH-GUARD-PONYTAIL-SLIM-06`。
+
+本轮实际减法：
+
+1. `verify-company-job-publish-final.mjs` 删除了 `src/app/jobs/new/page.tsx` 与 `src/app/jobs/[jobId]/edit/page.tsx` 的 `ProtectedEnterprisePage / activeHref / requiredPermission / EnterpriseJobPublishPage` 重复断言。
+2. 这组路由壳边界继续由更专门的 `verify-job-publish-page-auth-address-ux.mjs` 负责：
+   `jobs new/edit routes must render EnterpriseJobPublishPage.`
+   `jobs-management-board.typecheck.ts must guard "ENTERPRISE_JOB_CREATE_ROUTE" / "buildEnterpriseJobEditRoute".`
+3. 保留关键边界不变：发布/编辑/提审动作安全中文、标准岗位只填 `title` 不提交 `occupationCode`、加载/空态/失败安全中文、不做跨端可见性承诺。
+4. 本轮只删 verify 重复，不改 runtime、adapter、route、样式、API 或 shared-kernel。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 verify/docs，不改 runtime、adapter、路由、样式或构建配置。
+2. 无需为本包重启 enterprise-web 3002。
+
+剩余风险：
+
+1. `verify-company-job-publish-final.mjs` 仍然偏大，但这轮再继续删会开始碰到唯一边界，当前没有更安全的减法。
+2. 本轮没有运行时代码改动，不涉及新的用户可见变化。
 
 ## 2026-07-08 企业端 jobs publish guard ponytail slim 05
 
