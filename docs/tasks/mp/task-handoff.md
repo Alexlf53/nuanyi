@@ -9,13 +9,69 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-PONYTAIL-DEMO-GUARD-SLIM-01`，pony tail full 模式瘦身小程序 demo/认证/职位 source guard。
-- 当前主仓：本地 `main` 已到 `b399ad4f merge: admin audit guard slim`。
-- 当前分支：`refactor/mp-ponytail-demo-guard-slim-20260708`。
-- 最近任务 1：`MP-DEMO-JOB-CERTIFICATION-EMPTY-STATE-GUARD-01`，演示空态与认证入口 guard。
-- 最近任务 2：`MP-DISABILITY-CERTIFICATION-SIMPLE-FORM-UX-01`，精简残疾人认证页。
-- 当前状态：本轮只改小程序 verify 脚本和 handoff，不改运行时页面。重点 4 个 guard 文件从 878 行降到 843 行，净减少 35 行；删除 `verify-miniapp-demo-empty-state-source.ts` 中被 job API/accessibility/certification guard 覆盖的重复读取和重复断言，删除 `verify-miniapp-disability-cert-entry-source.ts` 中 2 条完全重复/宽断言已覆盖的检查。保留职位空态不 mock、失败不清旧列表、求职期望只在“我的”、残疾人认证精简表单旧卡片不回流等关键边界。
+- 最新任务：`MP-JOB-DETAIL-APPLY-READINESS-CLOSEOUT-01`，职位详情真实功能收尾与申请入口 readiness guard。
+- 当前主仓：本地 `main` 已到 `0ebbc751 merge: mp demo guard slim`。
+- 当前分支：`feat/mp-job-detail-apply-readiness-closeout-20260708`。
+- 最近任务 1：`MP-PONYTAIL-DEMO-GUARD-SLIM-01`，小程序 demo/认证/职位 source guard 瘦身。
+- 最近任务 2：`MP-DEMO-JOB-CERTIFICATION-EMPTY-STATE-GUARD-01`，空态与认证入口 guard。
+- 当前状态：详情页 runtime 已具备真实详情拉取、安全字段占位、404/网络失败 runtime state、`查看投递条件` readiness 入口。本轮按 ponytail full 不重写页面、不接投递 API，只补最小 source guard 锁住详情字段展示和不伪申请/沟通成功。职位详情不依赖求职期望过滤，求职期望入口仍只保留在“我的”。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序职位详情申请 readiness 收尾
+
+更新日期：2026-07-08
+
+本轮为 `MP-JOB-DETAIL-APPLY-READINESS-CLOSEOUT-01`，在独立分支 `feat/mp-job-detail-apply-readiness-closeout-20260708` 完成。
+
+### 1. 盘点与改动
+
+1. 详情页字段与状态盘点
+   - `apps/mp/src/pages/jobs/detail.vue` 已通过 `loadJobDetailWithState(jobId)` 从 adapter 拉取真实职位详情，支持列表进入的 `id` 和直达 `jobId`，不依赖列表缓存。
+   - mapper 已为职位名称、企业名称、薪资、城市/地址、经验/学历、标签/福利、职位描述、企业说明、发布时间、上架状态、招聘人数、工作时间、距离等字段提供安全占位。
+   - 404/下架/网络失败走 adapter 提供的 `RuntimeState`：不可用态返回职位首页，错误态可重试；页面不展示 raw undefined/null/statusCode/token/session。
+2. 申请入口盘点
+   - 底部主按钮仍是 `查看投递条件`，点击进入 `/pages/applications/check?jobId=...` 做投递前置校验。
+   - 页面已有说明：`进入投递前会先校验简历和认证资料，当前页面不会直接提交投递。`
+   - 当前未接正式投递 API；本轮不伪造投递、申请或沟通成功。
+3. 本轮实际改动
+   - `apps/mp/scripts/verify-miniapp-job-api-source.ts`
+     - 扩展详情页字段 guard：锁住 `jobDetail.statusText`、`jobDetail.workTime`、`benefitText`、`jobDetail.workAddress` 继续从 adapter view model 展示。
+     - 新增反向 guard：详情页不得出现 `立即投递`、`立即申请`、`申请成功`、`投递成功`、`已提交投递`、`沟通成功` 等伪成功文案。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do ...; done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `verify-miniapp-job-api-source.ts`、`verify-miniapp-request-boundary.ts`、`verify-miniapp-job-api-mapper.ts`：通过。
+2. 全量 `apps/mp/scripts/verify-miniapp-*`：通过；真实 API preview smoke 使用本机 `http://127.0.0.1:3001` 通过，测试职位标题 `小程序预览联调职位 1783477433032`，职位 ID `job-31`。`127.0.0.1:3001` 仅适用于本机预览，真机仍需 LAN `VITE_MP_API_BASE_URL`。
+3. `pnpm --filter @nuanyi/mp typecheck`：通过。
+4. `pnpm --filter @nuanyi/mp lint`：通过。
+5. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍为既有非阻断。
+6. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
+7. `git diff --check`：通过。
+
+预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+预览目录生成时间：`2026-07-08 10:24:18 CST`。
+
+### 3. 风险与边界
+
+1. 本轮不改 API/shared-kernel/企业端/平台端，不新增跨端状态、DTO、权限码。
+2. 正式投递/立即沟通 API 仍未在详情页接入；当前详情页只进入投递条件校验，不直接提交投递。
+3. 若后续 API 补充薪资月数、工作时间结构化字段、企业认证展示细则或正式投递动作，需要在 adapter/mapper 层接入，不应散落到页面。
 
 ## 小程序 demo guard ponytail 瘦身
 
