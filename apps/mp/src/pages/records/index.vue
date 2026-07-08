@@ -86,7 +86,7 @@ async function refreshRecordData() {
     <RecordNotice
       v-else-if="recordNotice"
       action-text="重试刷新"
-      :lines="[recordNotice, '当前先保留本地可用记录，不会伪造投递结果或面试确认结果。']"
+      :lines="[recordNotice, '当前先保留本地可用记录，投递状态与关键时间不会被伪造。']"
       @action="refreshRecordData"
     />
 

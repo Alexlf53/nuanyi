@@ -9,13 +9,63 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`面试详情/面试通知` 一轮模块收口。
+- 最新任务：`我的投递` 再做一轮模块级收口。
 - 当前主仓：本地 `main` 已到 `d672321e merge: mp standard job code docs audit`。
 - 当前分支：`docs/mp-standard-job-code-display-audit-20260708`。
 - 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
 - 最近任务 2：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 当前状态：本轮按 ponytail full 把“面试详情”收成一个小主题：围绕“面试安排一眼看懂”做 2-3 个相关小改动，集中收紧当前进展、时间地点理解和弱提示口径。
+- 当前状态：本轮按 ponytail full 把“我的投递”再收成一个小主题：围绕“投递状态不用猜”做 2-3 个相关小改动，集中收紧列表/详情的状态摘要、时间理解和失败弱提示口径。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序我的投递状态与时间口径收口
+
+更新日期：2026-07-08
+
+本轮为“我的投递再做一轮模块级收口”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 主题
+
+1. 主题：`投递状态不用猜`
+2. 目标：围绕“当前进度判断 / 关键时间理解 / 弱提示文案”，把列表和详情里的状态、时间表达再对齐一轮，不扩状态机、不改 API。
+
+### 2. 改动点
+
+1. 详情摘要卡：
+   - `apps/mp/src/components/applications/ApplicationSummaryCard.vue`
+   - 在职位名/公司信息下新增一行 `当前进度：{{ application.statusText }}`，让详情首屏先把状态说清，不只靠 badge。
+2. 时间线摘要口径统一：
+   - `apps/mp/src/components/applications/ApplicationTimeline.vue`
+   - 将 `当前状态：...` 收口为 `当前进度：...`，与记录列表、详情摘要使用同一套进度表达。
+3. 失败弱提示补齐“状态和时间”边界：
+   - `apps/mp/src/pages/records/index.vue`
+   - 将失败提示从“不伪造投递结果或面试确认结果”收口为“投递状态与关键时间不会被伪造”，把用户最关心的两类信息说完整。
+
+### 3. 本轮未改
+
+1. 不改 API/shared-kernel/企业端/平台端。
+2. 不新增 tab、不扩状态机、不堆 guard、不假成功。
+3. 不碰职位详情主链路、求职期望、标准岗位字段。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+git diff --check
+```
+
+结果：
+
+1. `pnpm --filter @nuanyi/mp typecheck`：通过。
+2. `pnpm --filter @nuanyi/mp build`：通过；Sass legacy JS API warning 仍为既有非阻断。
+3. `git diff --check`：通过。
+
+### 5. 风险与边界
+
+1. 本轮只收口现有 runtime 已稳定存在的状态和时间文案，不改变投递数据来源。
+2. 本轮不是马上验收场景；已用 `pnpm --filter @nuanyi/mp build` 做本地构建确认，无需额外 dev server 重启。
 
 ## 小程序面试安排可扫读性收口
 

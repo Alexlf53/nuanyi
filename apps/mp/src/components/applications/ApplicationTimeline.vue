@@ -9,7 +9,7 @@ defineProps<{
 <template>
   <view class="application-timeline ny-card">
     <text class="ny-section-title">进度时间线</text>
-    <text v-if="timeline.length" class="application-timeline__summary">当前状态：{{ timeline[0].statusText }}</text>
+    <text v-if="timeline.length" class="application-timeline__summary">当前进度：{{ timeline[0].statusText }}</text>
     <view v-for="item in timeline" :key="item.id" class="application-timeline__item">
       <view class="application-timeline__dot" />
       <view class="application-timeline__copy">
