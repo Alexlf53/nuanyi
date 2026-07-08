@@ -9,13 +9,56 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：标准岗位展示第一刀预检；确认职位详情 `standardJobName` 弱展示接入条件。
+- 最新任务：职位详情页“岗位信息”弱信息位补一条真实稳定字段展示。
 - 当前主仓：本地 `main` 已到 `d672321e merge: mp standard job code docs audit`。
 - 当前分支：`docs/mp-standard-job-code-display-audit-20260708`。
 - 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
 - 最近任务 2：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 当前状态：本轮按 ponytail full 做 docs-only 预检；当前不改 runtime，先确认 adapter/view model 是否已拿到 `standardJobName`。结论是现在还拿不到，因此停在接入缺口说明，不绕过 adapter 直接在页面猜字段。
+- 当前状态：本轮按 ponytail full 做真实小缺口修补；只复用现成稳定字段 `workTime`，把它挪到职位详情“岗位信息”区块作为弱信息位，不碰标准岗位字段、不进列表和投递确认。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序职位详情岗位信息弱展示补位
+
+更新日期：2026-07-08
+
+本轮为“盘一下职位详情页当前岗位信息区块，只挑一个现成稳定字段补最轻展示”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 盘点与改动
+
+1. 盘点结果
+   - `workTime` 已在 `apps/mp/src/adapters/miniapp-job-mapper.ts` 通过 `mapMiniappJob()` 稳定落入 `JobSummary.workTime`。
+   - 该字段已有安全占位 `工作时间待同步`，不需要新增契约、adapter 字段或页面兜底逻辑。
+   - 职位详情页“岗位信息”区块已有稳定 facts 展示位，适合补这一条弱信息。
+2. 本轮实际改动
+   - `apps/mp/src/pages/jobs/detail.vue`
+     - 在“岗位信息”区块新增 `工作时间：{{ jobDetail.workTime }}`。
+     - 同时从“工作信息”区块移除重复的 `工作时间`，避免页面重复展示同一字段。
+   - `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+     - 同步记录本轮 runtime 小修、验证和边界。
+3. 本轮未改
+   - 不碰 `standardJobCode/standardJobName`。
+   - 不改职位列表、不改投递确认页、不改本地筛选/可见性/投递判断。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+git diff --check
+```
+
+结果：
+
+1. `pnpm --filter @nuanyi/mp typecheck`：通过。
+2. `pnpm --filter @nuanyi/mp build`：通过；Sass legacy JS API warning 仍为既有非阻断。
+3. `git diff --check`：通过。
+
+### 3. 风险与边界
+
+1. 本轮只调整已有字段展示位置，不新增任何新的职位详情契约。
+2. `薪资月数` 仍未有稳定字段来源，因此继续保留“以企业发布信息为准”，不本地猜字段。
 
 ## 小程序标准岗位名称详情弱展示预检
 
