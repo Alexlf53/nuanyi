@@ -13,9 +13,59 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | standard job catalog minimal contract |
-| 当前任务 | API-STANDARD-JOB-CATALOG-MINIMAL-CONTRACT-01 |
-| 任务状态 | 已完成：补 shared-kernel 标准岗位源与 enterprise 只读 catalog API 最小契约 |
+| 当前主线 | standard job catalog enterprise ready seam |
+| 当前任务 | API-STANDARD-JOB-CATALOG-ENTERPRISE-READY-SEAM-02 |
+| 任务状态 | 已完成：补 enterprise catalog list/detail contract 与 shared source guard 收口，运行时未改 |
+
+## 本轮交接：standard job catalog enterprise ready seam 02（2026-07-08）
+
+### 公共底座判断
+
+本包继续命中字典枚举、跨端共享 DTO 和复用规则，仍按上一包公共底座落点执行：
+
+- `packages/shared-kernel`：继续作为唯一标准岗位源
+- `apps/api`：继续只暴露 enterprise 侧只读查询接口
+
+这包不改职位发布 DTO、不接数据库、不做 Prisma migration、不做 RBAC，也不在 enterprise-web 或其他单端复制岗位数组。
+
+### 实际收口
+
+- 保持运行时不变
+  - `GET /api/v1/enterprise/standard-job-catalog`
+  - `GET /api/v1/enterprise/standard-job-catalog/:code`
+  - 现有 runtime 已满足本包要求，因此本轮只补 contract/source guard 和文档
+- 加强 `apps/api/test/standard-job-catalog-contract.test.ts`
+  - 锁住空 `keyword` 只会 trim 后按全量 list 返回
+  - 锁住中文 `keyword` 搜索与 `category=客服` 过滤
+  - 锁住 list item 只包含 `code/name/category`
+  - 锁住 code 查询也能命中 `keyword`
+  - 锁住 detail 不存在时返回安全 404：
+    - `statusCode=404`
+    - `message='标准岗位不存在'`
+    - `error='Not Found'`
+- 加强 `apps/api/test/field-dictionary-source-guard.test.ts`
+  - 保留 API application service 必须消费 `@nuanyi/shared-kernel`
+  - 补企业端 source guard：当前不允许在单端 app shell 内再定义第二份 `standardJobCatalogItems` 数组
+
+### 验证
+
+- `pnpm --filter @nuanyi/shared-kernel typecheck`
+- `pnpm --filter @nuanyi/shared-kernel lint`
+- `pnpm --filter @nuanyi/shared-kernel build`
+- `pnpm --filter @nuanyi/api exec tsx test/standard-job-catalog-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；当前收口目标是 test/docs-only，不需要 API 3001 重启。
+
+### 风险与下一步
+
+- 风险：当前 source guard 只锁“不得复制第二份数组”的最小证据，还没把企业端真实接线 contract 一并拉进 API 仓；企业端下一刀应直接消费 `/api/v1/enterprise/standard-job-catalog` 与 `/:code`，不要自建数组。
+- 风险：detail 404 目前沿用 Nest 默认错误 shape；后续若 API 统一错误包络升级，需要一起更新这个 contract，而不是在企业端吞掉 404。
+- 服务状态：这包不改 runtime，无需重启当前 API 3001。
 
 ## 本轮交接：standard job catalog minimal contract 01（2026-07-08）
 

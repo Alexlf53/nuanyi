@@ -21,6 +21,12 @@ interface StandardJobCatalogListDto {
   items: StandardJobCatalogItemDto[];
 }
 
+interface ApiErrorShape {
+  statusCode: number;
+  message: string;
+  error: string;
+}
+
 async function createApp(): Promise<{ app: INestApplication; baseUrl: string }> {
   const app = await NestFactory.create(AppModule, { logger: false });
   app.setGlobalPrefix('api/v1');
@@ -83,6 +89,44 @@ async function runStandardJobCatalogContract() {
       true,
     );
 
+    const blankKeywordResponse = await requestJson<ApiSuccess<StandardJobCatalogListDto>>(
+      baseUrl,
+      `/api/v1/enterprise/standard-job-catalog?keyword=${encodeURIComponent('   ')}`,
+    );
+    assert.equal(blankKeywordResponse.status, 200);
+    assert.equal(blankKeywordResponse.body.success, true);
+    assert.deepEqual(blankKeywordResponse.body.data, listResponse.body.data);
+
+    const categoryResponse = await requestJson<ApiSuccess<StandardJobCatalogListDto>>(
+      baseUrl,
+      `/api/v1/enterprise/standard-job-catalog?category=${encodeURIComponent('客服')}`,
+    );
+    assert.equal(categoryResponse.status, 200);
+    assert.equal(categoryResponse.body.success, true);
+    assert.equal(categoryResponse.body.data.items.length > 0, true);
+    assert.equal(
+      categoryResponse.body.data.items.every((item) => item.category === '客服'),
+      true,
+    );
+
+    for (const item of categoryResponse.body.data.items) {
+      assert.deepEqual(Object.keys(item).sort(), ['category', 'code', 'name']);
+    }
+
+    const codeSearchResponse = await requestJson<ApiSuccess<StandardJobCatalogListDto>>(
+      baseUrl,
+      `/api/v1/enterprise/standard-job-catalog?keyword=${encodeURIComponent('OCC-CS-001')}`,
+    );
+    assert.equal(codeSearchResponse.status, 200);
+    assert.equal(codeSearchResponse.body.success, true);
+    assert.deepEqual(codeSearchResponse.body.data.items, [
+      {
+        code: 'OCC-CS-001',
+        name: '售后客服专员',
+        category: '客服',
+      },
+    ]);
+
     const detailResponse = await requestJson<ApiSuccess<StandardJobCatalogItemDto>>(
       baseUrl,
       '/api/v1/enterprise/standard-job-catalog/OCC-CS-001',
@@ -93,6 +137,17 @@ async function runStandardJobCatalogContract() {
       code: 'OCC-CS-001',
       name: '售后客服专员',
       category: '客服',
+    });
+
+    const missingDetailResponse = await requestJson<ApiErrorShape>(
+      baseUrl,
+      '/api/v1/enterprise/standard-job-catalog/OCC-MISSING-001',
+    );
+    assert.equal(missingDetailResponse.status, 404);
+    assert.deepEqual(missingDetailResponse.body, {
+      statusCode: 404,
+      message: '标准岗位不存在',
+      error: 'Not Found',
     });
   } finally {
     await app.close();
