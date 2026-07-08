@@ -28,10 +28,6 @@ const source = Object.fromEntries(
 
 const violations = [];
 
-if (!source.jobsBoard.includes('请先完成企业认证') && !source.jobsBoard.includes('enterpriseJobCertificationRequiredMessage')) {
-  violations.push('jobs-management-board.tsx must keep the auth interception copy "请先完成企业认证".');
-}
-
 for (const forbiddenToken of [
   'setEditorOpen(',
   'openCreateDrawer',
@@ -56,8 +52,6 @@ if (!source.jobsBoard.includes('router.push(buildEnterpriseJobEditRoute(job.jobI
 for (const requiredToken of [
   'JobAddressPickerDialogs',
   '请选择工作地址',
-  'enterpriseJobCertificationRequiredMessage',
-  'resolveEnterpriseJobCertificationGate',
   'Result',
 ]) {
   if (!source.publishPage.includes(requiredToken)) {
@@ -117,10 +111,6 @@ if (!source.salaryRange.includes('label: `${value}薪`')) {
   violations.push('job-salary-range-fields.tsx must keep salary months options inside salary range with "薪" wording.');
 }
 
-if (!source.salaryRange.includes('请选择薪资薪数')) {
-  violations.push('job-salary-range-fields.tsx must keep the refined salary months validation copy "请选择薪资薪数".');
-}
-
 if (!source.jobsConfig.includes('formatEnterpriseJobSalaryText')) {
   violations.push('jobs-management-board.config.tsx must use formatEnterpriseJobSalaryText for months-aware salary display.');
 }
@@ -144,10 +134,6 @@ for (const requiredToken of [
   if (!source.typecheck.includes(requiredToken)) {
     violations.push(`jobs-management-board.typecheck.ts must guard "${requiredToken}".`);
   }
-}
-
-if (!source.typecheck.includes('请先完成企业认证')) {
-  violations.push('jobs-management-board.typecheck.ts must guard the auth interception copy.');
 }
 
 if (violations.length > 0) {

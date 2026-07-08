@@ -13,9 +13,40 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端真实职位管理收尾 |
-| 当前任务 | `ENTERPRISE-JOB-MANAGEMENT-REAL-CLOSEOUT-01` |
-| 任务状态 | 已完成；本轮确认企业端职位列表/详情/编辑/提审/上架入口的真实可用性已满足收尾，无需新增 runtime UI 或 guard |
+| 当前主线 | 企业端 job/cert guard 瘦身 |
+| 当前任务 | `ENTERPRISE-PONYTAIL-JOB-CERT-GUARD-SLIM-02` |
+| 任务状态 | 已完成；本轮只删企业端 `/jobs` 认证/发布相关 guard 的重复断言，不改 runtime UI |
+
+## 2026-07-08 企业端 ponytail job cert guard slim
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `refactor/enterprise-ponytail-job-cert-guard-slim-20260708` 已完成 `ENTERPRISE-PONYTAIL-JOB-CERT-GUARD-SLIM-02`。本轮范围限制在 `apps/enterprise-web/scripts/*company*|*job*|*certification*` 与企业端 docs，不改 runtime UI，不 push。
+
+本轮减法：
+
+1. `verify-job-publish-page-auth-address-ux.mjs` 删除已被 `verify-company-job-publish-final.mjs` 覆盖的重复认证 gate / 薪资校验文案断言：
+   `请先完成企业认证`、`enterpriseJobCertificationRequiredMessage`、`resolveEnterpriseJobCertificationGate`、`请选择薪资薪数`、`typecheck` 中对认证拦截 copy 的重复锁定。
+2. 该脚本收回到只守它更独特的范围：`/jobs/new` 与 `/jobs/[jobId]/edit` 路由壳、地址选择器/新增地址交互壳、薪资月份选项结构、详情/编辑页壳与样式壳。
+3. 标准职位库接入继续等待 shared-kernel/API 最小 occupation 契约；本包不绕过公共契约。
+
+验证与结果：
+
+1. `node ./scripts/verify-certification-readiness-gate.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
+4. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+5. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+6. `git diff --check`：通过。
+7. `pnpm --filter @nuanyi/enterprise-web typecheck`：本轮未单独执行；任务要求允许如仍命中既有 `.next/types/validator.ts -> ./routes.js` 问题则如实记录，本轮不为产物问题绕大弯。
+
+服务状态：
+
+1. 本轮只改 guard/docs，不改 runtime、路由、adapter、样式或构建配置。
+2. 按 handoff 协议判断无需重启或探活 enterprise-web 服务。
+
+剩余风险：
+
+1. `verify-company-job-publish-final.mjs` 仍较大，后续若继续瘦身，建议再单拆一包，只删被 `verify-final-health-gate.mjs` / `verify-final-acceptance-smoke.mjs` 覆盖的 token。
+2. 标准职位库接入仍等待主仓 occupation 契约，不在企业端脚本层绕过。
 
 ## 2026-07-08 企业端 job management real closeout
 
