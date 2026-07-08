@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `feat/api-standard-job-catalog-minimal-contract-20260708` |
-| 当前主线 | standard job catalog minimal contract |
+| 当前有效提交 | `test/api-standard-job-catalog-enterprise-ready-seam-20260708` |
+| 当前主线 | standard job catalog enterprise ready seam |
 
 ## 2. 硬规则
 
@@ -93,6 +93,7 @@
 48. `API-JOB-PUBLIC-LIST-PAGINATION-CONTRACT-01` 为 miniapp 公开职位列表补了真实分页 HTTP contract，口径收口到“小程序一次 20 条、可继续加载、排序稳定”。本包只改 `apps/api/test/job-posting-http-contract.test.ts` 和 API handoff/current-snapshot，未改 `apps/api/src` 运行时代码，也未碰 shared-kernel/Prisma schema。新增 contract 会在隔离的 fresh dev-file store 上启动 HTTP app，显式关闭默认 seed 和残疾证 demo seed，再直接通过 repository 写入 21 条 published 职位，锁住三件事：`/api/v1/miniapp/jobs` 默认 `page=1/pageSize=20`、第二页还能拿到剩余 1 条、`pageSize=5` 时分页元数据稳定；同时同一 `publishedAt` 下继续按 `companyId desc` 排序，确保 list 顶部顺序稳定。由于本包保持 test/docs-only，合主仓后无需为当前 3001 验收服务单独重启。
 49. `API-PONYTAIL-CONTRACT-GUARD-SLIM-02` 对 API smoke/contract/source guard 做了最小删重，不改运行时业务。主要收缩点有两类：一是 `job-demo-closeout-smoke.ts` 和 `disability-certification-smoke.ts` 不再各自维护一套本地 `unwrapSuccessData/assertRecord/SmokeMethod`，改为复用现有 `apps/api/scripts/demo-smoke-support.ts`；二是 `demo-empty-reset-smoke-runner-contract.test.ts`、`demo-flow-after-empty-reset-smoke-runner-contract.test.ts`、`job-demo-closeout-smoke-runner-contract.test.ts`、`disability-certification-smoke-runner-contract.test.ts` 里重复的源码字符串断言和 package script 断言，改为复用 `apps/api/test/support/source-test-support.ts` 新增的小 helper。当前 diff 约 `+100/-86`，净增加 14 行；虽然没做到净删行，但把重复 helper 和重复断言意图合并到了已有 support 上，没再造第二套 support。单独执行 `tsx scripts/disability-certification-smoke.ts` 在当前本地数据下会因默认 `auditTaskId` 不存在而 404，这属于本地 seed/数据口径，不是本次瘦身回归；runner contract、`pnpm --filter @nuanyi/api test/typecheck/lint/build` 与 `git diff --check` 仍全部通过。
 50. `API-STANDARD-JOB-CATALOG-MINIMAL-CONTRACT-01` 为企业端标准岗位选择补了最小公共契约。`packages/shared-kernel` 新增 `standardJobCatalogItems`、`StandardJobCatalogItemDto`、`StandardJobCatalogListDto`，先稳定导出 `code/name/category`；首批覆盖客服、文员、行政、人事、财务、运营、销售、仓储、物流、生产、质检、保洁、餐饮、零售、互联网基础岗位。API 新增只读接口 `GET /api/v1/enterprise/standard-job-catalog` 和 `GET /api/v1/enterprise/standard-job-catalog/:code`，支持按 `keyword/category` 过滤，给企业端下一刀直接消费统一 catalog 源。本包不改职位发布 DTO、不接落库、不做 Prisma migration/RBAC，风险边界也保持清晰：当前只是统一选择源，不是职位 occupation 正式入库完成。合入主仓后需要重启 API 3001 验证新 endpoint。
+51. `API-STANDARD-JOB-CATALOG-ENTERPRISE-READY-SEAM-02` 对上一包标准岗位只读接口做 enterprise-ready 收口，保持运行时不变，只补 contract/source guard 与文档。`apps/api/test/standard-job-catalog-contract.test.ts` 现在额外锁住空 `keyword` 会 trim 后回到全量 list、`category=客服` 过滤、code 关键字搜索、list item 只含 `code/name/category`，以及 detail 不存在时返回安全 404 `statusCode/message/error`。`apps/api/test/field-dictionary-source-guard.test.ts` 继续锁 API 必须从 `@nuanyi/shared-kernel` 取 catalog 源，并补“企业端 app shell 不得自带第二份标准岗位数组”的最小证据。因为本包没有改 runtime，合主仓后无需为当前 API 3001 单独重启；企业端下一刀应直接消费现有 catalog endpoint，而不是复制岗位数组。
 
 ## 6. 恢复阅读顺序
 

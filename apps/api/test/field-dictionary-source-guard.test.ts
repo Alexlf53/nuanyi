@@ -11,7 +11,11 @@ import {
   resumeWorkYearsOptions,
   standardJobCatalogItems,
 } from '@nuanyi/shared-kernel';
-import { readWorkspaceFile } from './support/source-test-support';
+import {
+  listTypeScriptFiles,
+  readWorkspaceDirectory,
+  readWorkspaceFile,
+} from './support/source-test-support';
 
 function assertSharedDictionarySourcesAreExported() {
   assert.equal(resumeEducationOptions.length > 0, true);
@@ -50,6 +54,24 @@ function assertApiDoesNotOwnStandardJobCatalogArray() {
   );
 }
 
+function assertEnterpriseWebDoesNotOwnStandardJobCatalogArray() {
+  const enterpriseWebRoot = readWorkspaceDirectory('apps/enterprise-web/src');
+
+  for (const filePath of listTypeScriptFiles(enterpriseWebRoot)) {
+    const source = readWorkspaceFile(filePath);
+    assert.equal(
+      source.includes('const standardJobCatalogItems = ['),
+      false,
+      `enterprise-web should not define a second standard job catalog array: ${filePath}`,
+    );
+    assert.equal(
+      source.includes("code: 'OCC-CS-001'"),
+      false,
+      `enterprise-web should consume shared catalog source instead of embedding OCC-CS-001: ${filePath}`,
+    );
+  }
+}
+
 function assertApiDoesNotOwnSharedCompanyDictionaryArrays() {
   const source = readWorkspaceFile('apps/api/src/modules/domain/company-onboarding/company-onboarding.contracts.ts');
 
@@ -75,6 +97,7 @@ function runFieldDictionarySourceGuard() {
   assertStatusMetaSourcesAreExported();
   assertApiDoesNotOwnSharedCompanyDictionaryArrays();
   assertApiDoesNotOwnStandardJobCatalogArray();
+  assertEnterpriseWebDoesNotOwnStandardJobCatalogArray();
 }
 
 runFieldDictionarySourceGuard();
