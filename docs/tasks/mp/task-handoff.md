@@ -9,13 +9,70 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-APPLICATION-CHECK-UX-CLOSEOUT-01`，小程序投递校验页真实投递前置体验收尾。
+- 最新任务：`MP-PONYTAIL-JOB-APPLICATION-GUARD-SLIM-03`，小程序 job/application verify 重复 guard 瘦身。
 - 当前主仓：本地 `main` 已到 `a39cf3e8 merge: mp job list refresh pagination guard`。
-- 当前分支：`test/mp-application-check-ux-closeout-20260708`。
-- 最近任务 1：`MP-JOB-DETAIL-VISIBILITY-CONTRACT-GUARD-01`，小程序职位详情页可见性与安全文案 guard 收尾。
-- 最近任务 2：`MP-JOB-LIST-REFRESH-PAGINATION-CLOSEOUT-02`，小程序职位列表刷新/分页体验收尾。
-- 当前状态：投递校验页已保持 precheck -> create 顺序，详情页不直接假投递。本轮只补一个失败释放小修和最小 source guard。
+- 当前分支：`refactor/mp-ponytail-job-application-guard-slim-20260708`。
+- 最近任务 1：`MP-APPLICATION-CHECK-UX-CLOSEOUT-01`，小程序投递校验页真实投递前置体验收尾。
+- 最近任务 2：`MP-JOB-DETAIL-VISIBILITY-CONTRACT-GUARD-01`，小程序职位详情页可见性与安全文案 guard 收尾。
+- 当前状态：本轮按 ponytail full 不改 runtime，删除 application API source guard 中已被更专门 guard 覆盖的重复页面断言，同时保留投递 create/finally 安全 guard。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序 job/application guard 瘦身 03
+
+更新日期：2026-07-08
+
+本轮为 `MP-PONYTAIL-JOB-APPLICATION-GUARD-SLIM-03`，在独立分支 `refactor/mp-ponytail-job-application-guard-slim-20260708` 完成。
+
+### 1. 盘点与改动
+
+1. 盘点结果
+   - `verify-miniapp-application-api-source.ts` 负责 miniapp application API seam 与 mapper 最小检查。
+   - 页面不直连 `uni.request` 已在 `verify-miniapp-application-record-source.ts`、`verify-miniapp-request-boundary.ts` 和其他页面级 guard 中覆盖。
+   - 平台线索池状态不外露已在 application record、accessibility/request boundary 等更宽范围 guard 中覆盖。
+2. 本轮实际改动
+   - `apps/mp/scripts/verify-miniapp-application-api-source.ts`
+     - 删除 `jobDetailSource` 重复源码读取。
+     - 删除 3 个重复页面断言：application check 不直连 request、job detail 不直连 request、application check 不展示平台线索池状态。
+     - 保留 precheck/create API path、POST、`resumeCompletion`、`existingApplicationId` 核心 seam 检查。
+     - 保留第 2 包新增的 canApply/create/finally 安全 guard，确保投递失败可重试且不伪成功。
+   - 未改 runtime UI、adapter、API、shared-kernel、企业端或平台端。
+3. 净减少
+   - 重点 job/application guard 文件保持净减；因合并第 2 包后保留安全 guard，实际净减少于原分支独立统计。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-coverage-source.ts
+node apps/mp/scripts/verify-miniapp-application-record-source.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do ...; done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `verify-miniapp-application-api-source.ts`、`verify-miniapp-coverage-source.ts`、`verify-miniapp-application-record-source.ts`：通过。
+2. 全量 `apps/mp/scripts/verify-miniapp-*`：通过。真实 API preview smoke 使用本机 `http://127.0.0.1:3001`，测试职位标题 `小程序预览联调职位 1783483567081`，职位 ID `job-9`。`127.0.0.1:3001` 仅适用于本机预览，真机仍需 LAN `VITE_MP_API_BASE_URL`。
+3. `pnpm --filter @nuanyi/mp typecheck`：通过。
+4. `pnpm --filter @nuanyi/mp lint`：通过。
+5. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍为既有非阻断。
+6. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
+7. `git diff --check`：通过。
+
+预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+预览目录生成时间：`2026-07-08 12:07:10 CST`。
+
+### 3. 风险与边界
+
+1. 本轮不改 runtime，不改 API/shared-kernel/企业端/平台端，不新增状态、DTO 或权限码。
+2. 投递成功仍由 API create 结果驱动；投递失败后的可重试按钮释放 guard 已保留。
+3. 后续继续瘦身时，不要删除 canApply/create/finally 这条与真实用户体验相关的安全 guard。
 
 ## 小程序投递校验页 UX 收尾
 
