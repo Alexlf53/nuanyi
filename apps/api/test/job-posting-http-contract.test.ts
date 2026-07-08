@@ -673,6 +673,33 @@ async function runEnterpriseToMiniappPublicJobHttpContract() {
     assert.equal(pending.status, JobStatus.PendingAudit);
     assert.equal(typeof pending.auditTaskId, 'string');
     assert.notEqual(pending.auditTaskId, '');
+    assert.equal(pending.standardJobCode, draft.standardJobCode);
+    assert.equal(pending.standardJobName, draft.standardJobName);
+
+    const enterpriseList = assertSuccess<PageResponse<JobPostingDto>>(
+      await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+        baseUrl,
+        '/api/v1/enterprise/jobs?page=1&pageSize=20',
+        {
+          headers: companyHeaders,
+        },
+      ),
+    );
+    const enterpriseListItem = enterpriseList.items.find((item) => item.jobId === draft.jobId);
+    assert.equal(enterpriseListItem?.standardJobCode, draft.standardJobCode);
+    assert.equal(enterpriseListItem?.standardJobName, draft.standardJobName);
+
+    const enterpriseDetail = assertSuccess<JobPostingDto>(
+      await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+        baseUrl,
+        `/api/v1/enterprise/jobs/${draft.jobId}`,
+        {
+          headers: companyHeaders,
+        },
+      ),
+    );
+    assert.equal(enterpriseDetail.standardJobCode, draft.standardJobCode);
+    assert.equal(enterpriseDetail.standardJobName, draft.standardJobName);
 
     const approved = assertSuccess<JobPostingDto>(
       await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
@@ -720,6 +747,8 @@ async function runEnterpriseToMiniappPublicJobHttpContract() {
     const adminPublishedTask = adminAllAuditTasks.items.find((item) => item.jobId === published.jobId);
     assert.equal(adminPublishedTask?.auditTaskId, pending.auditTaskId);
     assert.equal(adminPublishedTask?.status, JobStatus.Approved);
+    assert.equal(adminPublishedTask?.standardJobCode, draft.standardJobCode);
+    assert.equal(adminPublishedTask?.standardJobName, draft.standardJobName);
 
     const adminApprovedAuditTasks = assertSuccess<PageResponse<JobPostingDto>>(
       await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
@@ -732,7 +761,24 @@ async function runEnterpriseToMiniappPublicJobHttpContract() {
         },
       ),
     );
-    assert.equal(adminApprovedAuditTasks.items.some((item) => item.jobId === published.jobId), true);
+    const adminApprovedTask = adminApprovedAuditTasks.items.find((item) => item.jobId === published.jobId);
+    assert.equal(Boolean(adminApprovedTask), true);
+    assert.equal(adminApprovedTask?.standardJobCode, draft.standardJobCode);
+    assert.equal(adminApprovedTask?.standardJobName, draft.standardJobName);
+
+    const adminDetail = assertSuccess<JobPostingDto>(
+      await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
+        baseUrl,
+        `/api/v1/admin/job-posting-audit-tasks/${pending.auditTaskId}`,
+        {
+          headers: {
+            'x-admin-session-account-id': 'admin-http-contract-reviewer',
+          },
+        },
+      ),
+    );
+    assert.equal(adminDetail.standardJobCode, draft.standardJobCode);
+    assert.equal(adminDetail.standardJobName, draft.standardJobName);
 
     const list = assertSuccess<PageResponse<JobPostingDto>>(
       await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
