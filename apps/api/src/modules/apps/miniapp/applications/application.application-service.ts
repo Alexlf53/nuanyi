@@ -1,5 +1,5 @@
 import { ApplicationStatus, DeliveryLeadStatus } from '@nuanyi/shared-kernel';
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import {
   MiniappApplicationCreateRequestDto,
@@ -20,11 +20,12 @@ export class MiniappApplicationApplicationService {
     scope: { userId: string | undefined },
     body: MiniappApplicationPrecheckRequestDto,
   ): MiniappApplicationPrecheckResultDto {
+    const jobId = this.normalizeJobId(body.jobId);
     const result = this.domainService.precheckMiniappApplication(scope, body);
 
     return {
       canApply: result.canApply,
-      jobId: body.jobId,
+      jobId,
       jobTitle: result.job?.title,
       companyId: result.job?.companyId,
       companyName: result.job?.companyName,
@@ -49,6 +50,8 @@ export class MiniappApplicationApplicationService {
     scope: { userId: string | undefined },
     body: MiniappApplicationCreateRequestDto,
   ): Promise<MiniappApplicationCreateResultDto> {
+    this.normalizeJobId(body.jobId);
+
     try {
       const { application, lead } = await this.domainService.createMiniappApplication(scope, body);
 
@@ -79,5 +82,20 @@ export class MiniappApplicationApplicationService {
     } catch (error) {
       mapMiniappApplicationError(error);
     }
+  }
+
+  private normalizeJobId(jobId: string): string {
+    const normalized = jobId?.trim();
+    if (normalized) {
+      return normalized;
+    }
+
+    throw new BadRequestException({
+      success: false,
+      error: {
+        code: 'MINIAPP_APPLICATION_JOB_ID_REQUIRED',
+        message: '职位标识不能为空',
+      },
+    });
   }
 }

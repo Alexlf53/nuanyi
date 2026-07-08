@@ -115,6 +115,42 @@ async function main() {
       message: '职位不存在',
     });
 
+    const precheckMissingJobId = await requestJson<ApiErrorBody | ApiSuccess<MiniappApplicationPrecheckResultDto>>(
+      baseUrl,
+      '/api/v1/miniapp/applications/precheck',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-miniapp-session-user-id': 'user-apply-ready',
+        },
+        body: JSON.stringify({ jobId: '   ' }),
+      },
+    );
+    assertSafeHttpError(precheckMissingJobId as { status: number; body: ApiErrorBody }, {
+      status: 400,
+      code: 'MINIAPP_APPLICATION_JOB_ID_REQUIRED',
+      message: '职位标识不能为空',
+    });
+
+    const createMissingJobId = await requestJson<ApiErrorBody | ApiSuccess<MiniappApplicationCreateResultDto>>(
+      baseUrl,
+      '/api/v1/miniapp/applications',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-miniapp-session-user-id': 'user-apply-ready',
+        },
+        body: JSON.stringify({ jobId: '   ' }),
+      },
+    );
+    assertSafeHttpError(createMissingJobId as { status: number; body: ApiErrorBody }, {
+      status: 400,
+      code: 'MINIAPP_APPLICATION_JOB_ID_REQUIRED',
+      message: '职位标识不能为空',
+    });
+
     const createOffline = await requestJson<ApiErrorBody | ApiSuccess<MiniappApplicationCreateResultDto>>(
       baseUrl,
       '/api/v1/miniapp/applications',
