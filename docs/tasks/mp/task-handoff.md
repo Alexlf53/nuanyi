@@ -9,13 +9,66 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-JOB-LIST-REFRESH-PAGINATION-CLOSEOUT-02`，小程序职位列表刷新/分页体验收尾。
-- 当前主仓：本地 `main` 已到 `669efdc3 merge: mp job list catalog visibility guard`，并包含 API `a203515f`、平台 `596caeab`、企业 `8c411da1`。
-- 当前分支：`fix/mp-job-list-refresh-pagination-closeout-20260708`。
-- 最近任务 1：`MP-JOB-LIST-STANDARD-CATALOG-VISIBILITY-GUARD-01`，小程序职位列表标准岗位 catalog 可见性边界 guard。
-- 最近任务 2：`MP-DISABILITY-CERTIFICATION-UPLOAD-READINESS-SEAM-02`，残疾人认证上传准备/真实提交前置 seam 收尾。
-- 当前状态：职位页 runtime 已支持下拉刷新、回 tab 刷新、触底加载更多、每页 20 条、重复请求拦截、旧请求判废、loadMore 失败保留列表。本轮按 ponytail full 不改 runtime，只补最小 source guard 和文档。
+- 最新任务：`MP-JOB-DETAIL-VISIBILITY-CONTRACT-GUARD-01`，小程序职位详情页可见性与安全文案 guard 收尾。
+- 当前主仓：本地 `main` 已到 `a39cf3e8 merge: mp job list refresh pagination guard`。
+- 当前分支：`test/mp-job-detail-visibility-contract-guard-20260708`。
+- 最近任务 1：`MP-JOB-LIST-REFRESH-PAGINATION-CLOSEOUT-02`，小程序职位列表刷新/分页体验收尾。
+- 最近任务 2：`MP-JOB-LIST-STANDARD-CATALOG-VISIBILITY-GUARD-01`，小程序职位列表标准岗位 catalog 可见性边界 guard。
+- 当前状态：职位详情页已通过 adapter/runtime state 处理未发布、下架、404、网络失败；页面可见文案保持安全中文。本轮按 ponytail full 不改 runtime，只补最小 detail visibility source guard 和文档。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序职位详情可见性契约 guard
+
+更新日期：2026-07-08
+
+本轮为 `MP-JOB-DETAIL-VISIBILITY-CONTRACT-GUARD-01`，在独立分支 `test/mp-job-detail-visibility-contract-guard-20260708` 完成。
+
+### 1. 盘点与改动
+
+1. 盘点结果
+   - `apps/mp/src/pages/jobs/detail.vue` 只通过 `loadJobDetailWithState(jobId)` 消费职位详情 adapter，不直接请求 API，也不读取 raw DTO。
+   - `apps/mp/src/adapters/job-adapter.ts` 对缺少 jobId、未发布/下架、404/空响应走 `职位信息暂不可用`，网络/API 失败走 `职位详情加载失败` + 重试。
+   - `apps/mp/src/adapters/miniapp-job-mapper.ts` 的 `mapMiniappJobDetailResponse()` 已在生成 view model 前检查 `isPublished(dto)`；未发布/下架 DTO 会变成 `undefined`，再由 adapter 转成安全不可用态。
+   - 详情页可见模板不暴露 `API/DTO/mock/fallback/token/statusCode/raw backend/undefined/null`，也不新增 tab、不触碰“我的”求职期望。
+2. 本轮实际改动
+   - `apps/mp/scripts/verify-miniapp-job-api-source.ts`
+     - 新增 1 条 guard：详情 mapper 必须先用 `isPublished(dto)` 过滤未发布/下架职位，再给详情页 view model。
+   - 未改 runtime UI、adapter、API、shared-kernel、企业端或平台端。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do ...; done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `verify-miniapp-job-api-source.ts`、`verify-miniapp-request-boundary.ts`、`verify-miniapp-job-api-mapper.ts`：通过。
+2. 全量 `apps/mp/scripts/verify-miniapp-*`：普通严格循环因沙箱拦截本机 `127.0.0.1:3001` preview smoke 报 `EPERM`；提权重跑时发现 3001 未启动，报 `ECONNREFUSED`；启动本机 API 后，提权重跑同一严格全量命令通过。真实 API preview smoke 使用本机 `http://127.0.0.1:3001`，测试职位标题 `小程序预览联调职位 1783482832179`，职位 ID `job-7`。`127.0.0.1:3001` 仅适用于本机预览，真机仍需 LAN `VITE_MP_API_BASE_URL`。
+3. `pnpm --filter @nuanyi/mp typecheck`：通过。
+4. `pnpm --filter @nuanyi/mp lint`：通过。
+5. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍为既有非阻断。
+6. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
+7. `git diff --check`：通过。
+
+预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+预览目录生成时间：`2026-07-08 11:55:15 CST`。
+
+### 3. 风险与边界
+
+1. 本轮是 test/docs-only，不改运行时代码。
+2. 详情页“已上架，可投递”仍来自 mapper 的已发布 view model；未发布/下架状态不会进入详情成功态。
+3. 若后续 API 增加更细的下架原因或审核状态文案，应在 mapper/adapter 层转成候选人安全中文，不应让页面读取 raw status/statusCode。
 
 ## 小程序职位列表刷新分页体验收尾
 
