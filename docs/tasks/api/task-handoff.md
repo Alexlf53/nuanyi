@@ -13,9 +13,45 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp application error code closeout docs |
-| 当前任务 | API-MINIAPP-APPLICATION-ERROR-CODE-CLOSEOUT-DOCS-05 |
-| 任务状态 | 已完成：miniapp application create 的 error seam 当前边界已文档收口为“已知 code 映射 + 未知 error 透传” |
+| 当前主线 | miniapp application error code test slim |
+| 当前任务 | API-MINIAPP-APPLICATION-ERROR-CODE-TEST-SLIM-06 |
+| 任务状态 | 已完成：miniapp application create 的 error seam 测试删掉一处重复 `throw error;` 断言 |
+
+## 本轮交接：miniapp application error code test slim 06（2026-07-08）
+
+### 公共底座判断
+
+本包只做 miniapp application create error seam 的 test/docs-only 减法，不改 shared-kernel、不改 runtime、不扩到其他模块。
+
+### 实际收口
+
+- 保持运行时不变
+  - 不改 `apps/api/src`
+  - 不改 `precheck` 的 `201 + success/canApply/blockReasons`
+- 删一处重复断言
+  - `apps/api/test/miniapp-application-error-code-preflight.test.ts` 不再重复检查 `throw error;`
+  - `apps/api/test/field-dictionary-source-guard.test.ts` 继续保留这条 fallback 边界断言
+- 文档同步
+  - 当前任务切到 `API-MINIAPP-APPLICATION-ERROR-CODE-TEST-SLIM-06`
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/miniapp-application-error-code-preflight.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/miniapp-application-http-error-shape-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/field-dictionary-source-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包为 test/docs-only，无需重启当前 API 3001。
+
+### 风险与下一步
+
+- 风险：本包只删测试重复，不新增运行时保护。
+- 风险：fallback 边界现在只由 source guard 保留一处断言；如后续 mapper 结构变化，需要一起更新。
+- 服务状态：本包不改 runtime，无需重启当前 API 3001。
 
 ## 本轮交接：miniapp application error code closeout docs 05（2026-07-08）
 
