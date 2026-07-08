@@ -9,13 +9,67 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-DISABILITY-CERTIFICATION-UPLOAD-READINESS-SEAM-02`，残疾人认证上传准备/真实提交前置 seam 收尾。
-- 当前主仓：本地 `main` 已到 `39d2d7f8 merge: mp job detail apply readiness guard`。
-- 当前分支：`test/mp-disability-certification-upload-readiness-seam-20260708`。
-- 最近任务 1：`MP-JOB-DETAIL-APPLY-READINESS-PONYTAIL-CLOSEOUT-02`，职位详情页申请入口真实收尾。
-- 最近任务 2：`MP-PONYTAIL-JOB-CERT-GUARD-SLIM-02`，小程序职位/认证/空态 source guard 二次瘦身。
-- 当前状态：认证 upload-preparations/API client、上传准备 flow、submit material readiness guard 已存在；精简页仍只做本地选图和 readiness toast，没有正式材料 payload。本轮按 ponytail full 不改 runtime，只补最小 source guard 和文档。
+- 最新任务：`MP-JOB-LIST-STANDARD-CATALOG-VISIBILITY-GUARD-01`，小程序职位列表标准岗位 catalog 可见性边界 guard。
+- 当前主仓：本地 `main` 已到 `ad0e1d72 merge: mp disability upload readiness seam`，并包含 `cba9caf7 merge: enterprise standard job catalog publish entry`。
+- 当前分支：`test/mp-job-list-standard-catalog-visibility-guard-20260708`。
+- 最近任务 1：`MP-DISABILITY-CERTIFICATION-UPLOAD-READINESS-SEAM-02`，残疾人认证上传准备/真实提交前置 seam 收尾。
+- 最近任务 2：`MP-JOB-DETAIL-APPLY-READINESS-PONYTAIL-CLOSEOUT-02`，职位详情页申请入口真实收尾。
+- 当前状态：企业端标准岗位 catalog 只用于企业发布时辅助岗位标题；小程序职位列表仍直接消费公开 jobs API/mapper，不按求职期望或本地标准岗位枚举过滤。本轮按 ponytail full 不改 runtime，只补最小 source guard 和文档。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序职位列表标准岗位 catalog 可见性 guard
+
+更新日期：2026-07-08
+
+本轮为 `MP-JOB-LIST-STANDARD-CATALOG-VISIBILITY-GUARD-01`，在独立分支 `test/mp-job-list-standard-catalog-visibility-guard-20260708` 完成。
+
+### 1. 盘点与改动
+
+1. 盘点结果
+   - `apps/mp/src/adapters/miniapp-job-api.ts` 的职位列表/详情仍读取 `/api/v1/miniapp/jobs` 和 `/api/v1/miniapp/jobs/:jobId`。
+   - `apps/mp/src/adapters/miniapp-job-mapper.ts` 只保留 API 返回的已发布职位映射，不读取求职期望或标准岗位 catalog。
+   - `apps/mp/src/adapters/job-adapter.ts` 只保留 `publishedAt desc`、同时间 `companyId desc` 的排序兜底，不按求职期望或岗位枚举过滤。
+   - 职位 tab 未恢复求职期望 tab/入口；“我的”里的求职期望逻辑保持不变。
+2. 本轮实际改动
+   - `apps/mp/scripts/verify-miniapp-job-api-source.ts`
+     - 新增 `jobVisibilitySource` 聚合，只覆盖职位 adapter/API/mapper/page/filter 源码。
+     - 新增 1 条 guard：小程序公开职位可见性不得依赖本地 `standardJob/jobCatalog/standardCatalog/标准岗位/岗位目录/jobCode` 等 catalog 枚举或白名单。
+   - 未改 runtime UI、adapter、API、shared-kernel、企业端或平台端。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-mapper.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do ...; done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `verify-miniapp-job-api-source.ts`、`verify-miniapp-request-boundary.ts`、`verify-miniapp-job-api-mapper.ts`：通过。
+2. 全量 `apps/mp/scripts/verify-miniapp-*`：第一次普通循环因 `127.0.0.1:3001` 未启动，真实 API preview smoke 报 `ECONNREFUSED`；启动本机 API 后，严格全量循环被沙箱拦截本机 `127.0.0.1:3001`，报 `EPERM`；提权重跑同一严格全量命令通过。真实 API preview smoke 使用本机 `http://127.0.0.1:3001`，测试职位标题 `小程序预览联调职位 1783481211783`，职位 ID `job-5`。`127.0.0.1:3001` 仅适用于本机预览，真机仍需 LAN `VITE_MP_API_BASE_URL`。
+3. `pnpm --filter @nuanyi/mp typecheck`：通过。
+4. `pnpm --filter @nuanyi/mp lint`：通过。
+5. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍为既有非阻断。
+6. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
+7. `git diff --check`：通过。
+
+预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+预览目录生成时间：`2026-07-08 11:27:21 CST`。
+
+### 3. 风险与边界
+
+1. 本轮是 test/docs-only，不新增职位过滤逻辑，不改 API/shared-kernel/企业端/平台端。
+2. 企业端标准岗位 catalog 可以继续辅助企业发布职位标题；小程序端必须展示公开职位 API 返回结果，不能复制 catalog 数组或用岗位枚举隐藏公开职位。
+3. 若后续产品要基于标准岗位做搜索/筛选，需要另开任务并先确认 API 契约；不得在小程序页面本地维护岗位白名单。
 
 ## 小程序残疾人认证上传准备 seam 收尾
 
