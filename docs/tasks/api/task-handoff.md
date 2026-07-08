@@ -13,9 +13,66 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp public job detail contract closeout |
-| 当前任务 | API-MINIAPP-PUBLIC-JOB-DETAIL-CONTRACT-CLOSEOUT-01 |
-| 任务状态 | 已完成：锁 miniapp 公开职位详情可见性与安全响应，运行时未改 |
+| 当前主线 | miniapp application precheck contract closeout |
+| 当前任务 | API-MINIAPP-APPLICATION-PRECHECK-CONTRACT-CLOSEOUT-01 |
+| 任务状态 | 已完成：锁 miniapp 投递 precheck 安全 contract，运行时未改 |
+
+## 本轮交接：miniapp application precheck contract closeout 01（2026-07-08）
+
+### 公共底座判断
+
+本包只收 miniapp 投递 precheck 现有共享 contract 和安全响应口径，不新增共享 DTO、状态或权限，不改 shared-kernel、不改 runtime。
+
+- `packages/shared-kernel`：继续作为 miniapp application precheck/create contract 唯一来源
+- `apps/api`：继续使用现有 miniapp application precheck domain/app service 链路
+
+本包不改 endpoint、不改 Prisma migration、不改 RBAC，也不新增前端要求提交的调试字段或额外公开字段。
+
+### 实际收口
+
+- 保持运行时不变
+  - `MiniappApplicationApplicationService.precheck()` 继续委托 `domainService.precheckMiniappApplication()`
+  - 现有 domain 口径继续覆盖：
+    - 职位不存在 -> `job_not_found`
+    - 职位未发布 -> `job_not_published`
+    - 简历资料缺失 -> `resume_incomplete`
+    - 重复投递 -> `duplicate_application`
+    - 满足条件 -> `canApply=true`
+- 加强 `apps/api/test/resume-lead-miniapp-application-contract.test.ts`
+  - 新增统一的 safe precheck shape 断言
+  - 锁住 precheck 返回只包含：
+    - `canApply`
+    - `jobId`
+    - `jobTitle`
+    - `companyId`
+    - `companyName`
+    - `resumeId`
+    - `resumeCompletion`
+    - `blockReasons`
+    - `existingApplicationId`
+  - 在 `resume_incomplete`、`job_not_found`、`job_not_published`、`duplicate_application` 和可投递场景都确认 response JSON 不包含 `debug/mock/fallback/token/dto`
+- 加强 `apps/api/test/field-dictionary-source-guard.test.ts`
+  - 锁住 miniapp application DTO 继续直接 re-export shared-kernel precheck/create contract
+  - 锁住 application service 继续使用 `domainService.precheckMiniappApplication()`
+  - 锁住 safe response mapping 只保留当前最小字段，不额外泄露 `debug/mock/fallback/token`
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-miniapp-application-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/field-dictionary-source-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；当前收口目标是 test/docs-only，不需要 API 3001 重启。
+
+### 风险与下一步
+
+- 风险：当前 precheck contract 锁的是现有 `job_not_found/job_not_published/resume_incomplete/duplicate_application` 四类 block reason；如果后续要新增公开 block reason，必须同步更新 shared-kernel contract 和 closeout 测试。
+- 风险：这包不扩正式投递 create contract；下一包再收 create 的重复投递/稳定返回口径。
+- 服务状态：这包不改 runtime，无需重启当前 API 3001。
 
 ## 本轮交接：miniapp public job detail contract closeout 01（2026-07-08）
 
