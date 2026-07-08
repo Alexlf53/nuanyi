@@ -11,14 +11,14 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | admin source guard safe move candidate 05 |
-| 当前任务 | `ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-05` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮只迁 1 个纯文本 source guard，不改 runtime |
-| readiness/guard | 本轮已把 `apps/admin-web/src/features/platform-pages/audit/company-onboarding-demo-checklist.typecheck.ts` 迁到 `apps/admin-web/scripts/source-guards/`，保持原有断言不变，并通过 `verify:source-guards` 纳入现有 runner；后续仍必须坚持“一刀一文件迁移 + 单独验证” |
+| 当前主线 | admin source guard safe move candidate 06 |
+| 当前任务 | `ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-06` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮只做 docs-only stop-line 结论，不改 runtime |
+| readiness/guard | 已完成两次“纯文本 guard 外迁”样本验证后，当前剩余 `src/**/*.typecheck.ts` 已明显变脏：要么带 runtime import，要么被其它 guard 直接引用，要么跨模块依赖更宽；本轮不再为迁而迁 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
-| 后续债务 | watcher/high CPU 问题仍未真正修复；本轮只再迁 1 个纯文本 guard，不代表 dev watcher 压力已明显下降。`apps/admin-web/src` 下其余 `.typecheck.ts` 仍需继续按引用关系挑单文件候选，优先避开带 runtime import、跨页共享依赖或被其它 guard 直接引用的文件。 |
+| 后续债务 | watcher/high CPU 问题仍未真正修复；本轮确认的 stop line 是：剩余 `src/**/*.typecheck.ts` 先不要为了外迁而外迁。若后续还要继续，只能优先找新的纯文本单文件候选，或先拆掉 runtime import / guard-to-guard 引用，再迁移。当前像 `job-audit.typecheck.ts`、`admin-global-ui.typecheck.ts`、`admin-acceptance-guard.typecheck.ts` 这类文件都不适合直接搬。 |
 
-当前验证：本轮目标验证为 `pnpm --filter @nuanyi/admin-web verify:source-guards`、`typecheck`、`lint`、`build`、`git diff --check`。因只改 source guard/docs，不涉及 runtime、路由、代理或样式，完成后可明确记为无需重启 3003。
+当前验证：本轮只跑 `git diff --check`，并确认 `git status --short --branch` clean after commit。因只改 docs，不涉及 runtime、路由、代理或样式，完成后可明确记为无需重启 3003。
 
 ## 2. 硬规则
 
