@@ -89,4 +89,25 @@
   .duration-400 {
     transition-duration: 400ms;
   }
+
+  .care-dot-mark {
+    width: 48px;
+    height: 48px;
+    background-image:
+      radial-gradient(circle, #7cc7c0 0 3px, transparent 4px),
+      radial-gradient(circle, #e7834b 0 3px, transparent 4px),
+      radial-gradient(circle, #8dbe43 0 3px, transparent 4px),
+      radial-gradient(circle, #a98bd2 0 3px, transparent 4px);
+    background-position:
+      0 0,
+      16px 8px,
+      8px 24px,
+      30px 28px;
+    background-repeat: no-repeat;
+  }
+
+  .care-dots {
+    background-image: radial-gradient(circle, rgba(75, 98, 93, 0.2) 1px, transparent 1px);
+    background-size: 12px 12px;
+  }
 }

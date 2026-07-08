@@ -48,3 +48,17 @@ test("Nuanyi marketing page keeps the original style and adds a separate liquid 
   assert.match(source, /查看原版/);
   assert.match(source, /让招聘\s*<br \/>[\s\S]*真实可达/);
 });
+
+test("Nuanyi marketing page adds a separate care-style variant without replacing existing content", () => {
+  const source = readFileSync(pagePath, "utf8");
+
+  assert.match(source, /function CareVariant/);
+  assert.match(source, /window\.location\.pathname === "\/care"/);
+  assert.match(source, /window\.location\.search\.includes\("style=care"\)/);
+  assert.match(source, /CareHeroIllustration/);
+  assert.match(source, /care-dot-mark/);
+  assert.match(source, /杭州暖益科技有限公司/);
+  assert.match(source, /让招聘\s*<br \/>[\s\S]*真实可达/);
+  assert.match(source, /http:\/\/127\.0\.0\.1:3002/);
+  assert.match(source, /http:\/\/127\.0\.0\.1:3003/);
+});
