@@ -13,9 +13,56 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | standard job catalog public list visibility seam |
-| 当前任务 | API-STANDARD-JOB-CATALOG-PUBLIC-LIST-VISIBILITY-SEAM-01 |
-| 任务状态 | 已完成：锁 miniapp 公开职位列表不会被标准岗位/求职期望隐式过滤，运行时未改 |
+| 当前主线 | miniapp public job list sort contract closeout |
+| 当前任务 | API-MINIAPP-PUBLIC-JOB-LIST-SORT-CONTRACT-CLOSEOUT-01 |
+| 任务状态 | 已完成：锁 miniapp 公开职位列表排序与分页边界，运行时未改 |
+
+## 本轮交接：miniapp public job list sort contract closeout 01（2026-07-08）
+
+### 公共底座判断
+
+本包只收 miniapp 公开职位列表现有排序与分页契约，不新增共享 DTO、过滤参数或状态，不改 shared-kernel、不改 runtime。
+
+- `apps/api`：继续使用现有 miniapp list query 和 domain repository 排序
+
+本包不改 endpoint、不改职位发布 DTO、不改 Prisma migration、不改 RBAC，也不新增标准岗位/求职期望过滤。
+
+### 实际收口
+
+- 保持运行时不变
+  - `JobPostingRepository.listPublished()` 继续走 `comparePublicJobPostingRecords()`
+  - 当前排序键就是：
+    - `publishedAt` 倒序
+    - 同时间 `companyId` 倒序
+  - miniapp application service 继续在排序完成后的公开职位集合上做分页
+- 加强 `apps/api/test/job-posting-http-contract.test.ts`
+  - 在现有分页 contract 上，把默认页和窄页的排序断言从前 2 条补到前 3 条
+  - 明确锁住：
+    - 同一 `publishedAt` 时 `company-b` 在 `company-a` 前
+    - 再下一条是更早上架的 `job-19`
+  - 这样把“上架时间倒序，同时间企业 id 倒序”直接钉在 HTTP contract 上
+- 加强 `apps/api/test/field-dictionary-source-guard.test.ts`
+  - 锁住 repository 源码仍先按 `publishedAt` 倒序比较
+  - 锁住 tie-breaker 仍为 `companyId` 倒序
+  - 保持 miniapp public query 不新增标准岗位或求职期望过滤项
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/field-dictionary-source-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；当前收口目标是 test/docs-only，不需要 API 3001 重启。
+
+### 风险与下一步
+
+- 风险：当前 contract 锁的是现有内存/dev-file runtime 排序口径；后续若 miniapp public list 走 Prisma async path，也必须继续满足同一排序，不要偷偷换成 `latestUpdatedAt` 或 `id`。
+- 风险：这包不新增标准岗位检索能力，也不新增求职期望过滤。
+- 服务状态：这包不改 runtime，无需重启当前 API 3001。
 
 ## 本轮交接：standard job catalog public list visibility seam 01（2026-07-08）
 
