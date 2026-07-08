@@ -13,9 +13,37 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业认证 adapter guard 瘦身 |
-| 当前任务 | `ENTERPRISE-CERTIFICATION-ADAPTER-ERROR-GUARD-SLIM-04` |
-| 任务状态 | 已完成；只删认证错误文案相关重复 guard，不改 runtime |
+| 当前主线 | jobs 发布链路收尾 |
+| 当前任务 | `ENTERPRISE-JOBS-PUBLISH-DEMO-FLOW-CLOSEOUT-02` |
+| 任务状态 | 已完成；复核发布链路后只删重复 guard，不改 runtime |
+
+## 2026-07-08 企业端 jobs publish demo flow closeout 02
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `fix/enterprise-jobs-publish-demo-flow-closeout-02-20260708` 已完成 `ENTERPRISE-JOBS-PUBLISH-DEMO-FLOW-CLOSEOUT-02`。
+
+本轮实际确认与减法：
+
+1. `/jobs` 列表动作链路继续满足安全边界：提审/上架/下架/删除都先走真实 action，再刷新列表；刷新失败时继续只提示 `操作已执行，列表刷新失败，请稍后重试`。
+2. `/jobs/new`、`/jobs/[jobId]/edit` 继续只显示企业端成功提示 `草稿已保存` / `已提交平台审核`，未出现“小程序已可见 / 用户验收完成”等跨端承诺。
+3. 本轮未发现必须修的 runtime 缺口，只删除 `verify-company-job-publish-final.mjs` 里对发布页成功提示的两条重复断言，保留其余发布页路由、按钮和返回列表边界。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 verify/docs，不改 runtime、adapter、路由、样式或构建配置。
+2. 无需为本包重启 enterprise-web 3002。
+
+剩余风险：
+
+1. 发布链路的关键 guard 仍主要集中在 `verify-company-job-publish-final.mjs`；后续若继续瘦身，应继续删重复断言，不要把成功/失败语义分散到更多脚本。
+2. 本轮只确认企业端发布链路本侧行为，不代表小程序真实可见或用户最终验收完成。
 
 ## 2026-07-08 企业端 certification adapter error guard slim 04
 
