@@ -29,10 +29,118 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 线程 `idle`；`912c7668 refactor(enterprise-web): slim jobs publish guard overlap again` 已合入主仓 `1d2bcfc5`，worktree clean；可派下一包。 |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 线程 `idle`；`90c3c721 refactor(admin-web): slim rbac production readiness guard` 已合入主仓 `a50a23ad`，worktree clean；可派下一包。 |
-| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 线程 `idle`；`4ca9d3fa refactor: slim forbidden response source guard` 已合入主仓 `68dc70fb`，worktree clean；可派下一包。 |
-| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 线程 `idle`；`22ddf1f9 refactor(mp): slim job verify guards again` 已合入主仓 `b1b1dfec`，worktree clean；可派下一包。 |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 线程 `idle`；最后尾包 `d01180ab docs(enterprise-web): close out standard job catalog copy` 已合入主仓 `d7e2ab95`；本轮收紧结束。 |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 线程 `idle`；`ADMIN-SOURCE-GUARD-VERIFY-SLIM-08` 已明确跳过，stop line 固化；本轮收紧结束。 |
+| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 线程 `idle`；最后尾包 `f0bc75ff docs(api): record miniapp application error seam stop line` 已合入主仓 `5a671bd6`；本轮收紧结束。 |
+| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 线程 `idle`；`MP-APPLICATION-CREATE-FAILURE-GUARD-SLIM-07` 已明确跳过，docs closeout 已足够；本轮收紧结束。 |
+
+2026-07-08 收紧任务最终收尾：
+
+| 负责人 | 最终收口 | 结论 |
+| --- | --- | --- |
+| 小蒋 | `ENTERPRISE-STANDARD-JOB-CATALOG-DOCS-CLOSEOUT-07` | 已合入 `d7e2ab95`：标准岗位 catalog 当前只辅助 `title`，搜索/清空/空结果态文案已收清；下一步明确停在 API/DTO。 |
+| 小习 | `API-MINIAPP-APPLICATION-ERROR-CODE-STOP-LINE-07` | 已合入 `5a671bd6`：miniapp application create 的 error seam 先停在当前边界，不继续扩到其他 resume-lead 子流程。 |
+| 小邓 | `MP-APPLICATION-CREATE-FAILURE-GUARD-SLIM-07` | 已明确跳过：剩余两条失败标题相关断言覆盖面不完全等价，再删会让 guard 变窄。 |
+| 小毛 | `ADMIN-SOURCE-GUARD-VERIFY-SLIM-08` | 已明确跳过：`verify-source-guards.mjs` 已是最薄 runner，没有安全可删的重复路径收集/断言。 |
+
+本轮最终状态：
+
+1. 企业端、API 两个 docs 尾包已受控合入主仓。
+2. 小程序、平台端都进入“明确跳过”的 stop line，不再继续派活。
+3. 这波收紧任务整体结束，后续不再建议继续拆同类瘦身包。
+4. 当前主仓 `main...origin/main [ahead 54]`，未 push。
+
+2026-07-08 四端尾声收口再合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小蒋 | `ENTERPRISE-STANDARD-JOB-CATALOG-CLEAR-COPY-06` | 已合入 `1fd8246f`：清空标准岗位选择附近的辅助提示继续强调“只清空选择，不改当前标题”。 |
+| 小习 | `API-MINIAPP-APPLICATION-ERROR-CODE-TEST-SLIM-06` | 已合入 `5d842a69`：删掉 create error preflight 里一处重复的 `throw error;` 断言，把 fallback 证据保留在 source guard 单点。 |
+| 小邓 | `MP-APPLICATION-CREATE-FAILURE-DOCS-CLOSEOUT-06` | 已合入 `be9757d1`：docs-only 收口当前失败 UX 已覆盖失败标题、安全中文、submitting 释放、可重试、toast 不误带成功词。 |
+| 小毛 | `ADMIN-SOURCE-GUARD-VERIFY-SLIM-08` | 已明确跳过：runner 已是最薄执行器，没有安全可删的重复路径收集/断言；保持 stop line 不动。 |
+
+本批合后验证：
+
+1. 企业端：工位已跑 `verify-company-job-publish-final.mjs`、`verify-job-publish-page-auth-address-ux.mjs`、`pnpm --filter @nuanyi/enterprise-web lint`、`build`，并重启 3002 验到 `http://127.0.0.1:3002/jobs/new` HTTP 200。
+2. API：工位已跑 `miniapp-application-error-code-preflight.test.ts`、`miniapp-application-http-error-shape-contract.test.ts`、`field-dictionary-source-guard.test.ts`、`pnpm --filter @nuanyi/api test/typecheck/lint/build`、`git diff --check`，均通过。
+3. 小程序：工位 docs-only，自检 `git diff --check` 通过，worktree clean；沿用上一包预览目录时间 `2026-07-08 15:36:35 CST`。
+4. 平台端：本轮跳过，不改代码。
+5. 组长主仓受控合入后，当前 `main...origin/main [ahead 50]`，未 push。
+
+本批风险口径：
+
+1. 平台端 source guard 外迁主线已到明确 stop line，继续做很容易为了瘦身而瘦身。
+2. 企业端只剩 docs closeout；真正的标准岗位编码入 payload 仍是后续 API/DTO 范围。
+3. API、小程序都进入尾声，剩余只适合再做 docs stop-line 或 1 处极小重复断言减法。
+
+2026-07-08 四端收紧续包再合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小蒋 | `ENTERPRISE-STANDARD-JOB-CATALOG-SEARCH-PLACEHOLDER-05` | 已合入 `7f56c855`：标准岗位搜索 placeholder 收紧为“可搜也可手填标题”，继续保持 catalog 仅辅助填写 `title`。 |
+| 小习 | `API-MINIAPP-APPLICATION-ERROR-CODE-CLOSEOUT-DOCS-05` | 已合入 `51ef68a1`：docs-only 收口 miniapp application create 当前 stop line，明确“已知 code 映射 + 未知 error 透传”就是当前边界。 |
+| 小邓 | `MP-APPLICATION-CREATE-FAILURE-TOAST-COPY-05` | 已合入 `f63879be`：补 1 条 guard，锁住投递失败 toast 不得出现“投递成功/已投递”类成功词。 |
+| 小毛 | `ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-06` | 已合入 `3836a702`：docs-only 记录 source guard 外迁 stop line，明确剩余候选已不够“白”，不要为了迁而迁。 |
+
+本批合后验证：
+
+1. 企业端：工位已跑 `verify-company-job-publish-final.mjs`、`verify-job-publish-page-auth-address-ux.mjs`、`pnpm --filter @nuanyi/enterprise-web lint`、`build`，并重启 3002 验到 `http://127.0.0.1:3002/jobs/new` HTTP 200。
+2. API：工位 docs-only，自检 `git diff --check`、`git status --short --branch` clean。
+3. 小程序：工位已跑 `verify-miniapp-application-api-source.ts`、`verify-miniapp-application-record-source.ts`、`pnpm --filter @nuanyi/mp typecheck/lint/build/build:mp-weixin`、`git diff --check`，均通过，预览目录时间 `2026-07-08 15:36:35 CST`。
+4. 平台端：工位 docs-only，自检 `git diff --check`、`git status --short --branch` clean。
+5. 组长主仓受控合入四个分支后，当前 `main...origin/main [ahead 44]`，未 push。
+
+本批风险口径：
+
+1. API、平台端两包都是 docs-only，小程序是一条 guard，三者都不要求额外重启运行态。
+2. 企业端仍在文案/提示收口阶段，没有把标准岗位编码真正推进到 API/DTO。
+3. 平台端已经明确 stop line，后续若继续外迁 guard，风险会明显上升，不该强推。
+
+2026-07-08 四端继续收口受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小蒋 | `ENTERPRISE-STANDARD-JOB-CATALOG-EMPTY-STATE-COPY-04` | 已合入 `17be5bbd`：标准岗位空结果态文案明确“可继续手动填写职位标题”，继续保持 catalog 仅辅助填写 `title`。 |
+| 小习 | `API-MINIAPP-APPLICATION-DOMAIN-ERROR-CODE-RUNTIME-GUARD-04` | 已合入 `5189278b`：补最小 source guard/contract 证据，锁住 mapper 对已知 domain code 做映射、未知错误继续 `throw error;`；不改 runtime。 |
+| 小邓 | `MP-APPLICATION-CREATE-FAILURE-COPY-GUARD-04` | 已合入 `0acbc6ab`：补 1 条 guard，锁住 `createMiniappApplication()` 的失败标题必须保持 `投递失败`；不改 runtime。 |
+| 小毛 | `ADMIN-SOURCE-GUARD-SAFE-MOVE-CANDIDATE-05` | 已合入 `bdfe6b90`：安全迁出 `company-onboarding-demo-checklist.typecheck.ts` 到 `scripts/source-guards`，不改 runtime。 |
+
+本批合后验证：
+
+1. 企业端：工位已跑 `verify-company-job-publish-final.mjs`、`verify-job-publish-page-auth-address-ux.mjs`、`pnpm --filter @nuanyi/enterprise-web lint`、`build`，并重启 3002 验到 `http://127.0.0.1:3002/jobs/new` HTTP 200。
+2. API：工位已跑 `miniapp-application-error-code-preflight.test.ts`、`miniapp-application-http-error-shape-contract.test.ts`、`field-dictionary-source-guard.test.ts`、`pnpm --filter @nuanyi/api test/typecheck/lint/build`、`git diff --check`，均通过。
+3. 小程序：工位已跑 `verify-miniapp-application-api-source.ts`、`verify-miniapp-application-record-source.ts`、`pnpm --filter @nuanyi/mp typecheck/lint/build/build:mp-weixin`、`git diff --check`，均通过，预览目录时间 `2026-07-08 15:27:45 CST`。
+4. 平台端：工位已跑 `pnpm --filter @nuanyi/admin-web verify:source-guards`、`typecheck`、`lint`、`build`、`git diff --check`，均通过。
+5. 组长主仓受控合入四个分支后，当前 `main...origin/main [ahead 36]`，未 push。
+
+本批风险口径：
+
+1. API、小程序两包仍是 test/guard/docs-only，不要求额外重启 3001 或重建小程序运行态。
+2. 企业端这包还是 copy 收口，`occupationCode/standardJobCode` 仍未进入 payload。
+3. 平台端虽然迁出 1 个 guard，但 watcher/high CPU 问题仍未被彻底验证为已解决。
+
+2026-07-08 四端续包受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小蒋 | `ENTERPRISE-STANDARD-JOB-CATALOG-TITLE-SYNC-03` | 已合入 `d17d07e8`：标准岗位清空选择后明确提示“不改当前标题”，继续保持 catalog 仅辅助填写 `title`，不提交 `occupationCode/standardJobCode`。 |
+| 小习 | `API-MINIAPP-APPLICATION-DOMAIN-ERROR-CODE-CLOSEOUT-03` | 已合入 `a7c7fc1c`：补 contract/source guard 证据，锁住 miniapp application create mapper 优先看 domain code，不再回看 `error.message`；不改 runtime。 |
+| 小邓 | `MP-APPLICATION-CREATE-RETRY-UX-SMOKE-03` | 已合入 `4ea71a64`：补 source guard，锁住投递 create 失败后主按钮会解除 disabled，用户可继续重试；不改 runtime。 |
+| 小毛 | `ADMIN-SOURCE-GUARD-OUT-OF-SRC-PREFLIGHT-04` | 已合入 `80e1abaa`：docs-only 记录下一个最安全候选 `company-onboarding-demo-checklist.typecheck.ts`，继续坚持“一刀一文件迁移 + 单独验证”。 |
+
+本批合后验证：
+
+1. 企业端：工位已跑 `verify-company-job-publish-final.mjs`、`verify-job-publish-page-auth-address-ux.mjs`、`pnpm --filter @nuanyi/enterprise-web lint`、`build`，并重启 3002 验到 `http://127.0.0.1:3002/jobs/new` HTTP 200。
+2. API：工位已跑 `miniapp-application-error-code-preflight.test.ts`、`miniapp-application-http-error-shape-contract.test.ts`、`field-dictionary-source-guard.test.ts`、`pnpm --filter @nuanyi/api test/typecheck/lint/build`、`git diff --check`，均通过。
+3. 小程序：工位已跑 `verify-miniapp-application-api-source.ts`、`verify-miniapp-application-record-source.ts`、`pnpm --filter @nuanyi/mp typecheck/lint/build/build:mp-weixin`、`git diff --check`，均通过，预览目录时间 `2026-07-08 15:21:21 CST`。
+4. 平台端：工位已跑 `git diff --check`、`git status --short --branch`，docs-only clean 收口。
+5. 组长主仓受控合入四个分支后，`git status --short --branch` clean，当前 `main...origin/main [ahead 24]`，未 push。
+
+本批风险口径：
+
+1. API、小程序、平台端三包均为 test/guard/docs-only，不要求额外重启 3001 / 3003 或重建小程序运行态。
+2. 企业端这包是轻量 UX 收口，仍未把 `occupationCode/standardJobCode` 送入 payload，后续还需 API/DTO 主线继续推进。
+3. 平台端仍停在 preflight 结论，watcher/high CPU 问题还没被真正修复。
 
 2026-07-08 enterprise / admin / API 受控合入补记：
 
