@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `test/api-miniapp-job-list-standard-job-name-20260708` |
-| 当前主线 | miniapp public job list standard job name seam |
+| 当前有效提交 | `test/api-miniapp-public-job-standard-job-name-closeout-20260708` |
+| 当前主线 | miniapp public jobs standard job name closeout |
 
 ## 2. 硬规则
 
@@ -112,6 +112,7 @@
 67. `miniapp application error code seam closeout` 只做 create 链的 test/docs 收口，不重复实现 seam。当前已复核 `job_not_found / job_not_published / resume_incomplete / duplicate_application` 四类阻塞都已经走 `MiniappApplicationDomainError.code -> application-error.mapper.ts -> 结构化 HTTP 4xx` 这条链；`miniapp-application-http-error-shape-contract.test.ts` 继续锁住对外错误包络，`field-dictionary-source-guard.test.ts` 继续锁住 mapper 不回退到 message literal。这个 closeout 包只删掉 `miniapp-application-error-code-preflight.test.ts` 里一处已经与 source guard 重复的 message-literal 禁止断言，保留 `error.message` fallback 边界检查。stop line 不变：不扩 enterprise application，不扩其他 resume-lead 子流程，不继续拆更细 error code 包。
 68. `miniapp public job detail standard job name seam` 只补小程序职位详情这一条真实展示读链的 `standardJobName`，不扩 `standardJobCode`，不碰 miniapp list/search/match/statistics。当前 domain job record 和 persistence 已天然具备 `standardJobName`，缺口只在 miniapp jobs app 层：`MiniappJobPostingDto` 之前没有这个字段，`MiniappJobPostingApplicationService.toPublicDto()` 也没往外映射。这包只在 detail/list共用 DTO 映射层补 `standardJobName`，并用 `job-posting-http-contract.test.ts` 直接锁 `/api/v1/miniapp/jobs/:id` detail response 能拿到标准岗位名称。stop line 保持在 detail 展示链，不把 `standardJobCode` 或更多字段继续往外散。
 69. `miniapp public job list standard job name seam` 继续沿同一个 miniapp public jobs DTO 收一刀，但这次只锁 list。盘点结果是：上一包补 detail 时，`MiniappJobPostingDto` 和 `MiniappJobPostingApplicationService.toPublicDto()` 已经把 `standardJobName` 带进 list/detail 共用读模型，所以这包不需要再改 runtime；只在 `job-posting-http-contract.test.ts` 给 `/api/v1/miniapp/jobs` list item 补一条 `standardJobName` 断言，并把 handoff/current-snapshot 明确成 test/docs-only 收口。stop line 仍然不补 `standardJobCode`，也不扩搜索、匹配、统计。
+70. `miniapp public jobs standard job name closeout` 只做 miniapp public jobs 这条读链的 docs/contract 收口，不再新增实现。当前 `job-posting-http-contract.test.ts` 已经同时锁住：标准岗位造数后，`/api/v1/miniapp/jobs/:id` detail 能拿到 `standardJobName`，`/api/v1/miniapp/jobs` list item 也能拿到 `standardJobName`；`MiniappJobPostingDto` 和 `MiniappJobPostingApplicationService.toPublicDto()` 已满足这两条链路。当前公开口径明确停在“公开 `standardJobName`，不公开 `standardJobCode`”，并继续不扩搜索、匹配、统计。
 
 ## 6. 恢复阅读顺序
 
