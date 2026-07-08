@@ -175,13 +175,11 @@ function assertMiniappApplicationPrecheckResponseStaysSafe() {
     );
   }
 
-  for (const forbidden of ['debug', 'mock', 'fallback', 'token']) {
-    assert.equal(
-      applicationSource.includes(forbidden),
-      false,
-      `miniapp application precheck should not leak ${forbidden}`,
-    );
-  }
+  assertSourceExcludes(
+    applicationSource,
+    ['debug', 'mock', 'fallback', 'token'],
+    'miniapp application precheck',
+  );
 }
 
 function assertMiniappApplicationCreateResponseStaysSafe() {
@@ -225,13 +223,11 @@ function assertMiniappApplicationCreateResponseStaysSafe() {
     );
   }
 
-  for (const forbidden of ['debug', 'mock', 'fallback', 'token']) {
-    assert.equal(
-      applicationSource.includes(forbidden),
-      false,
-      `miniapp application create should not leak ${forbidden}`,
-    );
-  }
+  assertSourceExcludes(
+    applicationSource,
+    ['debug', 'mock', 'fallback', 'token'],
+    'miniapp application create',
+  );
 }
 
 function runFieldDictionarySourceGuard() {

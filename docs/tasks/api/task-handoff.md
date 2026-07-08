@@ -13,9 +13,47 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | rbac route guard ponytail slim |
-| 当前任务 | API-RBAC-ROUTE-GUARD-PONYTAIL-SLIM-01 |
-| 任务状态 | 已完成：合并 RBAC permission denied 重复断言 helper，运行时未改 |
+| 当前主线 | forbidden response helper slim |
+| 当前任务 | API-PONYTAIL-FORBIDDEN-RESPONSE-HELPER-SLIM-02 |
+| 任务状态 | 已完成：复用现有 source guard helper 合并 miniapp application forbidden token 重复断言，运行时未改 |
+
+## 本轮交接：forbidden response helper slim 02（2026-07-08）
+
+### 公共底座判断
+
+本包只瘦身 API test/docs-only 的 forbidden response / 工程词泄露重复断言，不新增共享 DTO、状态或权限，不改 shared-kernel、不改 runtime。
+
+- `apps/api/test/field-dictionary-source-guard.test.ts`：复用已有 helper 合并 miniapp application source excludes 重复断言
+- `docs/tasks/api/*`：同步记录这是 test/docs-only 收口
+
+本包不改 controller/application/domain，不扩 foundation diagnostics/material access/RBAC 行为。
+
+### 实际收口
+
+- 保持运行时不变
+  - 不改 `apps/api/src`
+  - 不改 shared-kernel、Prisma migration、其他端
+- 瘦身 `apps/api/test/field-dictionary-source-guard.test.ts`
+  - `assertMiniappApplicationPrecheckResponseStaysSafe()` 改为复用现有 `assertSourceExcludes()`
+  - `assertMiniappApplicationCreateResponseStaysSafe()` 改为复用现有 `assertSourceExcludes()`
+  - 删除两段重复的 `forbidden of ['debug', 'mock', 'fallback', 'token']` loop
+  - 保留原有 miniapp application precheck/create source guard 语义不变
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/field-dictionary-source-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包为 test/docs-only/refactor，无需重启当前 API 3001。
+
+### 风险与下一步
+
+- 风险：这包只收 miniapp application source guard 的一处重复禁词断言；foundation diagnostics、material access、RBAC 里的相似模式仍按原样保留。
+- 服务状态：这包不改 runtime，无需重启当前 API 3001。
 
 ## 本轮交接：rbac route guard ponytail slim 01（2026-07-08）
 

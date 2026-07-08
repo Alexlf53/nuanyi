@@ -11,8 +11,8 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
-| 当前有效提交 | `refactor/api-rbac-route-guard-ponytail-slim-01-20260708` |
-| 当前主线 | rbac route guard ponytail slim |
+| 当前有效提交 | `refactor/api-forbidden-response-helper-slim-20260708` |
+| 当前主线 | forbidden response helper slim |
 
 ## 2. 硬规则
 
@@ -104,6 +104,7 @@
 59. `API-MINIAPP-APPLICATION-HTTP-ERROR-SHAPE-CLOSEOUT-01` 锁 miniapp 投递 precheck/create 的 HTTP 错误包络与安全文案。`precheck` 继续维持现有 201 + `success: true` + `canApply/blockReasons` 口径，不靠 HTTP 4xx 表达业务阻塞；真正的 runtime 缺口在 `create`，原先 domain 抛普通 `Error` 会冒成 500。当前已在 `apps/api/src/modules/apps/miniapp/applications/` 下补最小 `application-error-response.ts` 和 `application-error.mapper.ts`，并在 `MiniappApplicationApplicationService` 的 `precheck/createWrite` 外层统一映射已知 domain 文案：`Job not found -> 404 MINIAPP_APPLICATION_JOB_NOT_FOUND/职位不存在`，`Job is not published -> 409 MINIAPP_APPLICATION_JOB_NOT_PUBLISHED/职位尚未开放投递`，`Resume is incomplete -> 400 MINIAPP_APPLICATION_RESUME_INCOMPLETE/请先完善简历后再投递`，`Duplicate application -> 409 MINIAPP_APPLICATION_DUPLICATE/请勿重复投递同一职位`，缺登录 scope 也会收成结构化 400。新增 `apps/api/test/miniapp-application-http-error-shape-contract.test.ts` 锁住这些 4xx response body 统一为 `{ success: false, error: { code, message } }`，不泄露 `debug/mock/fallback/token/dto/statusCode`；`apps/api/test/field-dictionary-source-guard.test.ts` 同时锁住 app service 继续走 domain precheck/create seam，并复用新的 miniapp application error mapper，而不是再退回裸 `Error`。这包改了 runtime，主仓合入后需要重启 API 3001 才能让小程序/验收真正拿到新错误包络。
 60. `API-JOB-DEMO-FLOW-SMOKE-PONYTAIL-SLIM-02` 对职位演示 smoke/contract 做最小删重，不改 runtime。当前确认最安全的重复点就在 `apps/api/scripts/job-demo-closeout-smoke.ts`：脚本已经从 `demo-smoke-support.ts` 引入了泛型 `SmokeStep` 和 `assertRecord`，却仍本地重写了一套同名接口和对象断言函数。本包直接删掉本地 `SmokeStep` 接口与 `assertRecord()` 实现，改为复用 support 里的既有导出，并把返回类型收成 `Array<SmokeStep<SmokeState>>`。这让职位演示 smoke 继续保留“企业创建职位 -> 平台审核 -> 小程序可见”的既有步骤与证据，同时少一层重复 helper；净结果约 `+2/-16`，净减 14 行。因为这包不改 runtime，合主仓后无需为当前 API 3001 单独重启。
 61. `API-RBAC-ROUTE-GUARD-PONYTAIL-SLIM-01` 对 RBAC route/source guard contract 做最小删重，不改 runtime、不扩权限模型。当前最稳定的重复点集中在 `apps/api/test/rbac-session-seam-contract.test.ts` 里多处 `AUTH_PERMISSION_DENIED` 响应泄露检查：同一套 `JSON.stringify(response)` + forbidden token loop 在 route permission guard、admin disability review、lead assign/follow/complete 等分支反复出现。本包抽出 test-local helper `assertPermissionDeniedResponseDoesNotLeak()`，把这些重复循环收成单点复用，保留原有 `PermissionCode/RoleCode`、结构化错误 shape 和 source guard 语义不变。因为这包只改测试与文档，不改 foundation auth runtime，合主仓后无需重启 API 3001。
+62. `API-PONYTAIL-FORBIDDEN-RESPONSE-HELPER-SLIM-02` 对 API forbidden response / 工程词泄露 source guard 再做一刀最小删重，不改 runtime。当前最稳的重复点在 `apps/api/test/field-dictionary-source-guard.test.ts`：miniapp application precheck/create 各自手写了一遍 `forbidden of ['debug', 'mock', 'fallback', 'token']` 循环。本包不再新造 helper，直接复用现有 `apps/api/test/support/source-test-support.ts` 里的 `assertSourceExcludes()`，把两段重复 loop 收成两次 helper 调用，保持 precheck/create source guard 语义不变。因为这包只改测试与文档，不改 API runtime，合主仓后无需重启 API 3001。
 
 ## 6. 恢复阅读顺序
 
