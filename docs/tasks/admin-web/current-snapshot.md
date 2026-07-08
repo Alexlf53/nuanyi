@@ -11,12 +11,12 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | admin job audit review scan pass 20260708 |
-| 当前任务 | `ADMIN-JOB-AUDIT-REVIEW-SCAN-PASS-01` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、`/leads`、`/interviews` 等既有 runtime 保持不变；本轮围绕 `/audit/job-postings` 做一组“审核状态更容易扫读”的轻量收口 |
-| readiness/guard | 继续只消费现有 `JobAuditRow` / `JobAuditDetail` view model：列表把 `companyName + jobId` 合成一格、详情把 `riskResult` 前置到审核信息区、动作按钮改成更一致的审核口径，不改状态/权限/流程 |
+| 当前主线 | admin company onboarding review scan pass 20260708 |
+| 当前任务 | `ADMIN-COMPANY-ONBOARDING-REVIEW-SCAN-PASS-01` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、`/leads`、`/interviews` 等既有 runtime 保持不变；本轮围绕 `/audit/company-onboarding` 做一组“审核判断更容易扫读”的轻量收口 |
+| readiness/guard | 继续只消费现有 `CompanyOnboardingReviewRow` view model：列表把 `auditPolicySummary` 统一为“审核策略”口径、动作按钮改成审核语义、详情把 `riskResult + auditPolicySummary` 前置到“审核信息”区，不改状态/权限/流程 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
-| 后续债务 | 当前职位审核已把“看哪条 / 风控先看什么 / 动作叫什么”收紧了一轮；后续若继续补，应优先围绕审核判断主线，而不是继续散补信息格。 |
+| 后续债务 | 当前企业入驻审核已把“先看什么 / 点什么动作 / 审核策略怎么读”收紧了一轮；后续若继续补，应优先围绕审核判断主线，而不是继续散补字段清单。 |
 
 当前验证：本轮目标验证为 `pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build`、`git diff --check`。本轮不是马上验收，不强制重启 3003。
 
@@ -51,7 +51,7 @@
 4. 页面 TSX 禁止用 diagnostics、permissions、roles、dataScope、reviewerScope、auditLogEvidence、availableActions、disabledReason、runtimeEnforced、productionReady、policySource 控制按钮或列表；职位审核页面也不得直接用 raw 审核状态或上架状态字符串推断审核成功/上架成功。
 5. 后续仍需 API/session 提供投递处理、面试列表/详情/动作、真实 RBAC/policy source、data scope、真实日志/配置/风控契约和安全中文错误文案。
 6. `docs/lead/code-thickness-prevention.md` 当前仓库未找到；本轮页面壳瘦身仅按现有 AGENTS、handoff 协议和公共底座规则执行。
-7. 本轮职位审核真实收尾只补真实小缺口，不代表审核生产闭环、RBAC ready 或 API 永远稳定；如后续再有真实联调缺口，优先继续沿现有 adapter/runtime/checklist 修小口，不要叠新的 guard 海。
+7. 本轮企业入驻审核模块收口只补真实小缺口，不代表审核生产闭环、RBAC ready 或 API 永远稳定；如后续再有真实联调缺口，优先继续沿现有 adapter/runtime/checklist 修小口，不要叠新的 guard 海。
 
 ## 6. 恢复阅读顺序
 
