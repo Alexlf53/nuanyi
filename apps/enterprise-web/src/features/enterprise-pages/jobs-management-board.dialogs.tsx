@@ -60,6 +60,10 @@ export function JobEditorFormContent(input: {
   validateSalaryValue: (label: string, value: number | undefined) => Promise<void>;
   validateSalaryRangeMax: (value: number | undefined) => Promise<void>;
 }) {
+  const standardJobCatalogEmptyText = input.standardJobCatalogLoading
+    ? '标准岗位加载中...'
+    : '未找到符合条件的标准岗位';
+
   return (
     <Form form={input.editorForm} layout="vertical" requiredMark={false}>
       <Form.Item name="jobId" hidden>
@@ -74,6 +78,7 @@ export function JobEditorFormContent(input: {
               optionFilterProp="label"
               placeholder="可先选择标准岗位，再补充职位标题"
               loading={input.standardJobCatalogLoading}
+              notFoundContent={standardJobCatalogEmptyText}
               value={input.standardJobSelectionCode}
               options={input.standardJobCatalogOptions?.map((item) => ({
                 label: `${item.name} · ${item.category}`,

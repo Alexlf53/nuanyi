@@ -278,6 +278,8 @@ for (const requiredToken of [
   'label="标准岗位"',
   'placeholder="可先选择标准岗位，再补充职位标题"',
   '选择后会自动带入职位标题，后续仍可手动修改。',
+  '标准岗位加载中...',
+  '未找到符合条件的标准岗位',
 ]) {
   if (!source.jobsDialogs.includes(requiredToken)) {
     violations.push(`jobs-management-board.dialogs.tsx must include standard job catalog assist token "${requiredToken}".`);
