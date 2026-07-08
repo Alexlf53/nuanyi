@@ -185,6 +185,8 @@ function assertMiniappApplicationPrecheckResponseStaysSafe() {
 function assertMiniappApplicationCreateResponseStaysSafe() {
   const dtoSource = readWorkspaceFile('apps/api/src/modules/apps/miniapp/applications/application.dto.ts');
   const applicationSource = readWorkspaceFile('apps/api/src/modules/apps/miniapp/applications/application.application-service.ts');
+  const errorMapperSource = readWorkspaceFile('apps/api/src/modules/apps/miniapp/applications/application-error.mapper.ts');
+  const errorResponseSource = readWorkspaceFile('apps/api/src/modules/apps/miniapp/applications/application-error-response.ts');
 
   assert.equal(
     dtoSource.includes('MiniappApplicationCreateResultDto'),
@@ -200,6 +202,37 @@ function assertMiniappApplicationCreateResponseStaysSafe() {
     applicationSource.includes('const { application, lead } = await this.domainService.createMiniappApplication(scope, body);'),
     true,
     'miniapp application create should stay delegated to domain create',
+  );
+  assertSourceIncludes(
+    applicationSource,
+    ['mapMiniappApplicationError(error);'],
+    'miniapp application create error seam',
+  );
+  assertSourceIncludes(
+    errorMapperSource,
+    [
+      "code: 'MINIAPP_APPLICATION_JOB_NOT_FOUND'",
+      "code: 'MINIAPP_APPLICATION_JOB_NOT_PUBLISHED'",
+      "code: 'MINIAPP_APPLICATION_RESUME_INCOMPLETE'",
+      "code: 'MINIAPP_APPLICATION_DUPLICATE'",
+      'createMiniappApplicationHttpException',
+    ],
+    'miniapp application error mapper',
+  );
+  assertSourceIncludes(
+    errorResponseSource,
+    ['success: false', 'error: {', 'new BadRequestException(shape)', 'new NotFoundException(shape)', 'new ConflictException(shape)'],
+    'miniapp application error response',
+  );
+  assertSourceExcludes(
+    errorMapperSource,
+    ['debug', 'mock', 'fallback', 'token', 'statusCode'],
+    'miniapp application error mapper',
+  );
+  assertSourceExcludes(
+    errorResponseSource,
+    ['debug', 'mock', 'fallback', 'token', 'statusCode'],
+    'miniapp application error response',
   );
 
   for (const allowed of [
