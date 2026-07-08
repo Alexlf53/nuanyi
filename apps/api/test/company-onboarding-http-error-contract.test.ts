@@ -32,6 +32,23 @@ async function main() {
   const { app, baseUrl } = await createApp();
 
   try {
+    const list = await requestJson<{
+      success?: true;
+      data?: {
+        items?: Array<{ auditTaskId: string }>;
+      };
+    }>(
+      baseUrl,
+      '/api/v1/admin/audit-tasks?auditType=company_onboarding&page=1&pageSize=20',
+      {
+        headers: {
+          'x-admin-session-account-id': 'admin-http-contract-reviewer',
+        },
+      },
+    );
+    const auditTaskId = list.body.data?.items?.[0]?.auditTaskId;
+    assert.equal(typeof auditTaskId, 'string');
+
     const invalidAuditType = await requestJson<ApiFailure>(
       baseUrl,
       '/api/v1/admin/audit-tasks?auditType=not-a-real-audit-type&page=1&pageSize=20',
@@ -59,6 +76,34 @@ async function main() {
     assert.equal(invalidPage.status, 400);
     assert.notEqual(invalidPage.body.success, true);
     assert.equal(JSON.stringify(invalidPage.body).includes('企业入驻审核分页参数 page 不合法'), true);
+
+    const invalidLogsPage = await requestJson<ApiFailure>(
+      baseUrl,
+      `/api/v1/admin/audit-tasks/${auditTaskId}/logs?page=0&pageSize=10`,
+      {
+        headers: {
+          'x-admin-session-account-id': 'admin-http-contract-reviewer',
+        },
+      },
+    );
+
+    assert.equal(invalidLogsPage.status, 400);
+    assert.notEqual(invalidLogsPage.body.success, true);
+    assert.equal(JSON.stringify(invalidLogsPage.body).includes('企业入驻审核分页参数 page 不合法'), true);
+
+    const invalidLogsPageSize = await requestJson<ApiFailure>(
+      baseUrl,
+      `/api/v1/admin/audit-tasks/${auditTaskId}/logs?page=1&pageSize=0`,
+      {
+        headers: {
+          'x-admin-session-account-id': 'admin-http-contract-reviewer',
+        },
+      },
+    );
+
+    assert.equal(invalidLogsPageSize.status, 400);
+    assert.notEqual(invalidLogsPageSize.body.success, true);
+    assert.equal(JSON.stringify(invalidLogsPageSize.body).includes('企业入驻审核分页参数 pageSize 不合法'), true);
   } finally {
     await app.close();
   }
