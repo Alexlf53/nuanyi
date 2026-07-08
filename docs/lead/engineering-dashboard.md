@@ -29,10 +29,48 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 线程 `idle`；`5cf3d7a7 feat: clarify enterprise company onboarding demo states` 已合入主仓 `11de8837`，worktree clean；可派下一包。 |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 线程 `idle`；`4dc4a339 test: guard admin audit demo empty error states` 已合入主仓 `88f5a504`，worktree clean；可派下一包。 |
-| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 线程 `idle`；`d28c12f6 test: add api demo empty reset smoke coverage` 已合入主仓 `8c3d63a2`，worktree clean；可派下一包。 |
-| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 当前 `test/mp-demo-job-certification-empty-state-guard-20260707` dirty，仅有未提交 `apps/mp/scripts/verify-miniapp-demo-empty-state-source.ts`；已打回继续当前分支收尾，不派新活。 |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 线程 `idle`；`912c7668 refactor(enterprise-web): slim jobs publish guard overlap again` 已合入主仓 `1d2bcfc5`，worktree clean；可派下一包。 |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 线程 `idle`；`90c3c721 refactor(admin-web): slim rbac production readiness guard` 已合入主仓 `a50a23ad`，worktree clean；可派下一包。 |
+| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 线程 `idle`；`4ca9d3fa refactor: slim forbidden response source guard` 已合入主仓 `68dc70fb`，worktree clean；可派下一包。 |
+| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 线程 `idle`；`22ddf1f9 refactor(mp): slim job verify guards again` 已合入主仓 `b1b1dfec`，worktree clean；可派下一包。 |
+
+2026-07-08 组长巡检与受控合入补记：
+
+| 负责人 | 巡检结果 | 处理 |
+| --- | --- | --- |
+| 小习 | 当前 worktree `/Users/hada6/.codex/worktrees/8cb4/MVP` clean；`refactor/api-application-http-error-mapper-slim-20260708` 分支已被主仓包含，无待合 diff。 | 不重复合并；可直接派下一包。 |
+| 小毛 | 当前 worktree `/Users/hada6/.codex/worktrees/d9da/MVP` clean；`test/admin-job-audit-detail-safe-copy-closeout-20260708` 已在主仓 `33608751 merge: admin job audit safe copy guard` 中。 | 不重复合并；可直接派下一包。 |
+| 小蒋 | `refactor/enterprise-jobs-publish-guard-slim-05-20260708` 仅改 `verify-company-job-publish-final.mjs` 与企业端 handoff/current-snapshot，fresh `verify-company-job-publish-final.mjs`、`verify-job-publish-page-auth-address-ux.mjs`、`lint`、`build` 通过，`git diff --check` 通过。 | 已受控合入主仓 `087fa6e4 merge: enterprise jobs publish guard slim`。 |
+| 小邓 | `refactor/mp-job-verify-slim-05-20260708` 仅改 `verify-miniapp-application-record-source.ts` 与小程序 handoff/current-snapshot，fresh 定向 verify、`typecheck`、`lint`、`build`、`build:mp-weixin` 通过，`git diff --check` 通过。 | 已受控合入主仓 `f681b813 merge: mp job verify ponytail slim`。 |
+
+本轮合后事实：
+
+1. 主仓 `git diff --check` 通过，当前 `main...origin/main [ahead 267]`，未 push。
+2. 企业端、小程序本轮均为 verify/docs-only，不要求主仓 3002/小程序运行态额外重启。
+3. 组长在主仓直接执行 `node ./apps/enterprise-web/scripts/verify-company-job-publish-final.mjs` 会因脚本使用仓库根相对路径失败；正确执行位置仍是 `apps/enterprise-web/`。该问题是既有脚本执行 cwd 约束，不是本轮新回归。
+
+2026-07-08 guard 瘦身四包受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小蒋 | `ENTERPRISE-JOBS-PUBLISH-GUARD-PONYTAIL-SLIM-06` | 已合入 `1d2bcfc5`：`verify-company-job-publish-final.mjs` 删除 new/edit 路由壳重复断言，路由边界继续由 `verify-job-publish-page-auth-address-ux.mjs` 负责；不改 runtime。 |
+| 小习 | `API-PONYTAIL-FORBIDDEN-RESPONSE-HELPER-SLIM-02` | 已合入 `68dc70fb`：`field-dictionary-source-guard.test.ts` 复用 `assertSourceExcludes()` 收掉 miniapp application precheck/create forbidden token 重复循环；不改 runtime。 |
+| 小毛 | `ADMIN-SOURCE-GUARD-SAFE-MOVE-07` | 已合入 `a50a23ad`：`admin-rbac-production-readiness-pack.typecheck.ts` 删除对 permission source smoke matrix 已覆盖文案 token 的重复复查；不改 runtime。 |
+| 小邓 | `MP-JOB-VERIFY-PONYTAIL-SLIM-06` | 已合入 `b1b1dfec`：`verify-miniapp-application-record-source.ts` 删除 `<RecordCard>` 与 `submitInterviewAction` 两条弱重复断言；保留职位可见性、canApply/create/finally、标准岗位 catalog 边界。 |
+
+本批合后验证：
+
+1. 企业端：`node ./scripts/verify-company-job-publish-final.mjs`、`node ./scripts/verify-job-publish-page-auth-address-ux.mjs`、`pnpm --filter @nuanyi/enterprise-web lint`、`build` 均通过。
+2. API：`pnpm --filter @nuanyi/api exec tsx test/field-dictionary-source-guard.test.ts` 通过。
+3. 平台端：`pnpm --filter @nuanyi/admin-web verify:source-guards` 通过；仍有既有 `MODULE_TYPELESS_PACKAGE_JSON` warning。
+4. 小程序：`verify-miniapp-job-api-source.ts`、`verify-miniapp-application-api-source.ts`、`verify-miniapp-application-record-source.ts` 均通过。
+5. 主仓 `git diff --check` 通过，当前 `main...origin/main [ahead 275]`，未 push。
+
+本批风险口径：
+
+1. 四包均为 verify/source guard/docs-only，不要求重启 3001/3002/3003 或重建小程序预览。
+2. 平台端这包只删 RBAC guard 重复复查，不代表生产 RBAC/data scope 完成。
+3. 小程序继续瘦身空间很少，后续再删需逐条确认不会碰职位可见性和投递安全门禁。
 
 2026-07-08 演示复盘三包受控合入：
 
