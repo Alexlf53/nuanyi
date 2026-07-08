@@ -58,6 +58,8 @@ function handleSettingTap(item: (typeof settings)[number]) {
       <ProfileAccountCard :profile="profile" />
       <ProfileResumeCard :completeness="profile.resumeCompleteness" />
 
+      <text class="profile-page__module-tip">先看求职准备度，再补齐认证和简历资料，后续查看投递进度会更清楚。</text>
+
       <ProfileCertificationEntry
         :entry="profile.disabilityCertificationEntry"
         :status-text="profile.disabilityAuthStatus"
@@ -104,6 +106,12 @@ function handleSettingTap(item: (typeof settings)[number]) {
   flex: 1;
   flex-direction: column;
   gap: 18rpx;
+}
+
+.profile-page__module-tip {
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
 }
 
 .ny-large-text.profile-page {
