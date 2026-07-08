@@ -287,11 +287,11 @@ async function requestCompanyOnboarding<T>(
   const payload = await response.json() as CompanyOnboardingApiResponse<T>;
 
   if (!payload.success) {
-    throw new Error(payload.error?.message ?? '企业入驻接口返回失败');
+    throw new Error(toReadableCompanyOnboardingApiError(payload.error?.message ?? '企业认证暂不可用，请稍后重试'));
   }
 
   if (payload.data === undefined) {
-    throw new Error('企业入驻接口缺少 data 字段');
+    throw new Error('企业认证暂不可用，请稍后重试');
   }
 
   return payload.data;
@@ -319,14 +319,16 @@ async function resolveApiErrorMessage(response: Response): Promise<string> {
   try {
     const payload = await response.json() as { message?: string; error?: { message?: string } };
     return toReadableCompanyOnboardingApiError(
-      payload.error?.message ?? payload.message ?? `企业入驻接口请求失败：${response.status}`,
+      payload.error?.message ?? payload.message ?? '企业认证暂不可用，请稍后重试',
     );
   } catch {
-    return `企业入驻接口请求失败：${response.status}`;
+    return '企业认证暂不可用，请稍后重试';
   }
 }
 
 function toReadableCompanyOnboardingApiError(message: string): string {
+  const normalizedMessage = message.toLowerCase();
+
   if (message.includes('unifiedSocialCreditCode')) {
     return '统一社会信用代码需为18位英文或数字';
   }
@@ -335,5 +337,25 @@ function toReadableCompanyOnboardingApiError(message: string): string {
     return '招聘联系人手机号格式不正确';
   }
 
-  return message;
+  if (
+    normalizedMessage.includes('unauthorized')
+    || normalizedMessage.includes('forbidden')
+    || message.includes('401')
+    || message.includes('403')
+    || message.includes('登录态')
+  ) {
+    return '请重新登录后再试';
+  }
+
+  if (
+    normalizedMessage.includes('internal server error')
+    || normalizedMessage.includes('failed to fetch')
+    || message.includes('500')
+    || message.includes('status')
+    || message.includes('接口')
+  ) {
+    return '企业认证暂不可用，请稍后重试';
+  }
+
+  return message.trim() || '企业认证暂不可用，请稍后重试';
 }

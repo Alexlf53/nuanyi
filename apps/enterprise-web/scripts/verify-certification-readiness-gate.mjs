@@ -7,6 +7,7 @@ const files = {
   protectedPage: 'src/features/enterprise-shell/protected-page.tsx',
   companyBoard: 'src/features/enterprise-pages/company-profile-board.tsx',
   companyFlow: 'src/features/enterprise-pages/company/use-company-onboarding-flow.ts',
+  companyApiAdapter: 'src/features/enterprise-pages/company/company-onboarding-api-adapter.ts',
   companyStatusCard: 'src/features/enterprise-pages/company/status-steps-card.tsx',
   applicationsBoard: 'src/features/enterprise-pages/applications-management-board.tsx',
   applicationsConfig: 'src/features/enterprise-pages/applications-management-board.config.tsx',
@@ -75,6 +76,25 @@ for (const token of [
 ]) {
   if (!source.companyBoard.includes(token) && !source.companyFlow.includes(token)) {
     violations.push(`Company onboarding load failure must keep safe copy "${token}".`);
+  }
+}
+
+for (const token of [
+  '企业认证暂不可用，请稍后重试',
+  '请重新登录后再试',
+]) {
+  if (!source.companyApiAdapter.includes(token)) {
+    violations.push(`company-onboarding-api-adapter.ts must keep safe certification error copy "${token}".`);
+  }
+}
+
+for (const forbiddenToken of [
+  '企业入驻接口返回失败',
+  '企业入驻接口缺少 data 字段',
+  '企业入驻接口请求失败：',
+]) {
+  if (source.companyApiAdapter.includes(forbiddenToken)) {
+    violations.push(`company-onboarding-api-adapter.ts must not expose engineering error copy "${forbiddenToken}".`);
   }
 }
 
