@@ -11,14 +11,14 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | admin demo audit approval confirmation guard |
-| 当前任务 | `ADMIN-DEMO-AUDIT-APPROVAL-CONFIRMATION-GUARD-01` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮聚焦 `/audit/company-onboarding`、`/audit/job-postings` 的演示操作确认链：企业入驻审核补批量通过确认框，企业详情失败 toast 改走安全中文；企业/职位审核的通过/驳回成功反馈、失败反馈、刷新/返回链路继续复用既有 adapter/runtime，不扩 RBAC、不改 API |
-| readiness/guard | 审核中心新增 approval confirmation/source guard，锁住企业入驻审核与职位审核的通过确认、驳回提交、成功后 refresh/返回、失败后安全中文反馈，以及浏览器继续只走同源 `/api/...` 代理；`enableThirdPartyVerification` / `enablePlatformAudit` 仍只允许留在 adapter/model seam 和 `auditPolicySummary` 展示位，不代表审核生产闭环或 RBAC production ready |
+| 当前主线 | admin ponytail audit guard slim |
+| 当前任务 | `ADMIN-PONYTAIL-AUDIT-GUARD-SLIM-01` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮不改审核 runtime，只瘦身审核相关 source guard，删除 `admin-acceptance-guard.typecheck.ts` 里对 `audit-demo-empty-error-state-guard.typecheck.ts` 与 `company-onboarding-demo-checklist.typecheck.ts` 的重复 guard-of-guard 断言 |
+| readiness/guard | 审核中心空态/错误态、企业入驻审核 checklist、职位审核 safe consumption 等 guard 继续保留；本轮只删除 `admin-acceptance-guard.typecheck.ts` 中已被局部 guard 自身覆盖的重复 token 检查，避免同一批断言在 acceptance guard 再跑一遍，不新增新 guard，不改同源 `/api/...`、安全中文或审核动作边界口径 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
 | 后续债务 | 职位审核动作结果还未统一收口成 `actionExecuted/safeMessage/disabledReason/refreshNeeded` view model；正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座；残疾证审核的演示 checklist/guard 仍在后续队列中 |
 
-当前验证：`pnpm --filter @nuanyi/admin-web exec node --experimental-strip-types src/features/platform-pages/audit/company-onboarding-demo-checklist.typecheck.ts`、`pnpm --filter @nuanyi/admin-web exec node --experimental-strip-types src/features/platform-pages/audit/audit-demo-empty-error-state-guard.typecheck.ts`、`pnpm --filter @nuanyi/admin-web verify:source-guards`、`typecheck`、`lint`、`build`、`git diff --check` 已通过。`job-audit-safe-consumption.typecheck.ts` 单文件直跑仍受既有 ESM 相对导入限制影响，继续以 `verify:source-guards + typecheck/lint/build` 作为主证据。本轮已从当前 worktree 重启 admin-web：`pnpm exec next dev --webpack --hostname 127.0.0.1 --port 3003`，监听 PID `33094`；`http://127.0.0.1:3003/audit/company-onboarding`、`http://127.0.0.1:3003/audit/job-postings` 均 HTTP 200。当前探活时 API `http://127.0.0.1:3001/api/v1/health` 连接失败，说明平台页壳可达，但真实接口链路仍依赖 API 恢复。主仓合入后需重启 3003 才能带上这轮运行时代码。
+当前验证：`pnpm --filter @nuanyi/admin-web verify:source-guards`、`typecheck`、`lint`、`build`、`git diff --check` 已通过。本轮只改 source guard 与 docs，不改审核 runtime，按 handoff 协议无需重启 admin-web；平台本地开发仍建议优先使用 `pnpm exec next dev --webpack --hostname 127.0.0.1 --port 3003`，避免回到高 CPU 默认 Turbopack。
 
 ## 2. 硬规则
 
@@ -51,7 +51,7 @@
 4. 页面 TSX 禁止用 diagnostics、permissions、roles、dataScope、reviewerScope、auditLogEvidence、availableActions、disabledReason、runtimeEnforced、productionReady、policySource 控制按钮或列表；职位审核页面也不得直接用 raw 审核状态或上架状态字符串推断审核成功/上架成功。
 5. 后续仍需 API/session 提供投递处理、面试列表/详情/动作、真实 RBAC/policy source、data scope、真实日志/配置/风控契约和安全中文错误文案。
 6. `docs/lead/code-thickness-prevention.md` 当前仓库未找到；本轮页面壳瘦身仅按现有 AGENTS、handoff 协议和公共底座规则执行。
-7. 本轮审核中心演示 guard 只覆盖企业入驻审核与职位审核的通过确认、驳回提交、刷新/返回与安全反馈边界，不新增权限系统、不扩 RBAC，不代表审核生产闭环完成；当前 API 3001 探活失败也说明真实数据演示仍受外部依赖影响。
+7. 本轮 ponytail 瘦身只删除审核相关 guard 的重复断言，不新增新 guard、不扩 RBAC，不代表审核生产闭环完成；如后续再瘦身，应优先继续删 acceptance guard 或 verify:source-guards 已覆盖的重复 token 检查，而不是再叠新的 pack。
 
 ## 6. 恢复阅读顺序
 

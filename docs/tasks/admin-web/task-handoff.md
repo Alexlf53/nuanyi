@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-08 09:35 CST
+更新日期：2026-07-08 09:55 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,58 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin demo audit approval confirmation guard |
-| 当前任务 | ADMIN-DEMO-AUDIT-APPROVAL-CONFIRMATION-GUARD-01 |
-| 任务状态 | ADMIN-DEMO-AUDIT-APPROVAL-CONFIRMATION-GUARD-01 已完成验收前置自检：企业/职位审核的通过确认、驳回提交、成功后 refresh/返回与失败安全反馈边界已收紧；企业入驻审核补了批量通过确认框，企业详情失败 toast 已改走安全中文，验证与 3003 当前 worktree 探活已完成，待老梁 CR/合入，不改 API/企业端/小程序/shared-kernel，不扩 RBAC，不宣称验收完成或生产闭环 |
-| 当前风险 | 本轮仍只处理平台端演示确认/反馈边界，不代表审核生产闭环或 RBAC ready；当前探活时 API 3001 不可达，说明真实接口演示仍受外部依赖影响；主仓合入后需重启平台 3003 才会带上这轮运行时代码 |
+| 当前主线 | admin ponytail audit guard slim |
+| 当前任务 | ADMIN-PONYTAIL-AUDIT-GUARD-SLIM-01 |
+| 任务状态 | ADMIN-PONYTAIL-AUDIT-GUARD-SLIM-01 已完成瘦身与验证：按 ponytail full 删除 `admin-acceptance-guard.typecheck.ts` 中对 `audit-demo-empty-error-state-guard.typecheck.ts` 与 `company-onboarding-demo-checklist.typecheck.ts` 的重复 guard-of-guard 断言，净减 34 行，不改 API/企业端/小程序/shared-kernel，不改审核 runtime，不新增新 guard；待老梁 CR/合入 |
+| 当前风险 | 本轮只删重复断言，不代表审核生产闭环或 RBAC ready；若 `verify:source-guards` 还隐式依赖 acceptance guard 重复 token，则需要继续缩小范围而不是补新 guard；因未改 runtime，本轮无需重启平台 3003 |
+
+## ADMIN-PONYTAIL-AUDIT-GUARD-SLIM-01
+
+任务：按 ponytail full 模式瘦身平台端审核相关 source guard，重点删重复、合并相近检查，不新增新 guard，不改审核业务 runtime。
+
+本轮判断：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-acceptance-guard.typecheck.ts` 同时读取并检查 `audit-demo-empty-error-state-guard.typecheck.ts`、`company-onboarding-demo-checklist.typecheck.ts`，属于明显的 guard-of-guard 重复。
+2. 这些 token 已由各自 guard 直接约束对应 runtime/source 文件，再由 acceptance guard 重跑一遍没有新增保护，只增加维护噪音。
+3. 这类重复比继续抽 helper 更适合直接删除，符合 ponytail “deletion over addition”。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-acceptance-guard.typecheck.ts`
+   - 删除对 `audit-demo-empty-error-state-guard.typecheck.ts` 和 `company-onboarding-demo-checklist.typecheck.ts` 的文件读取。
+   - 删除两组重复 token 断言：
+     - 企业入驻审核 checklist token：`getSafeCompanyOnboardingAuditErrorMessage`、`审核日志加载失败，请稍后重试`、`enableThirdPartyVerification`、`enablePlatformAudit`
+     - 审核中心空态/错误态 token：`审核任务加载失败`、`暂无符合条件的企业入驻审核任务`、`暂无职位发布审核任务`、`requestAdminJson<T>(`、`source: '/api/:path*'`、`确认批量通过企业入驻审核？`、`确认通过职位发布审核？`
+   - 保留对真实页面/table/boundary source 的 acceptance 检查，不删业务边界断言。
+2. `docs/tasks/admin-web/current-snapshot.md`、`docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要切到本轮 ponytail guard 瘦身事实。
+
+数量变化：
+
+1. `apps/admin-web/src/features/platform-pages/shared/admin-acceptance-guard.typecheck.ts`：`403 -> 369` 行。
+2. 本轮净减少：`34` 行。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web verify:source-guards
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+以上命令本轮均已通过。
+
+服务状态：
+
+1. 本轮只改 source guard 与 docs，不改审核 runtime、adapter、路由、样式或代理配置。
+2. 按 handoff 协议，本轮无需重启 admin-web；平台本地开发仍建议优先 `pnpm exec next dev --webpack --hostname 127.0.0.1 --port 3003`。
+
+风险/后续：
+
+1. 本轮只删 acceptance guard 中最明显的重复断言，未继续合并 `audit-demo-empty-error-state-guard.typecheck.ts`、`company-onboarding-demo-checklist.typecheck.ts`、`job-audit-safe-consumption.typecheck.ts` 之间的轻度重叠，避免把瘦身包扩大成 guard 重构。
+2. 如果后续还要继续瘦身，优先再查 `verify:source-guards` 已直接覆盖的 guard 是否仍被其他 pack 间接重复检查。
 
 ## ADMIN-DEMO-AUDIT-APPROVAL-CONFIRMATION-GUARD-01
 
