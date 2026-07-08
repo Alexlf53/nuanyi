@@ -9,13 +9,65 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 当前主仓：本地 `main` 已到 `f681b813 merge: mp job verify ponytail slim`。
-- 当前分支：`refactor/mp-job-verify-slim-06-20260708`。
-- 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 最近任务 2：`MP-PONYTAIL-JOB-VERIFY-SLIM-04`，小程序 job/application verify 重复 guard 瘦身。
-- 当前状态：本轮按 ponytail full 不改 runtime，只删 `verify-miniapp-application-record-source.ts` 中 2 条弱重复断言；保留职位可见性、canApply/create/finally 和标准岗位 catalog 边界。
+- 最新任务：`MP-APPLICATION-HTTP-ERROR-COPY-CONSUMPTION-GUARD-01`，小程序投递 create 结构化错误消费边界 guard。
+- 当前主仓：本地 `main` 已到 `4cd9058a docs(lead): record enterprise admin api merge batch`，并包含 API miniapp application create 结构化错误包络。
+- 当前分支：`test/mp-application-http-error-copy-consumption-guard-20260708`。
+- 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
+- 最近任务 2：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
+- 当前状态：本轮按 ponytail full 不改 runtime，只补投递 create 错误包络消费 source guard；页面不展示 raw code/status/debug，不把 create 失败伪造成成功。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序投递 HTTP 错误安全文案消费 guard
+
+更新日期：2026-07-08
+
+本轮为 `MP-APPLICATION-HTTP-ERROR-COPY-CONSUMPTION-GUARD-01`，在独立分支 `test/mp-application-http-error-copy-consumption-guard-20260708` 完成。
+
+### 1. 盘点与改动
+
+1. 盘点结果
+   - `miniapp-application-api.ts` 继续通过 `mpRequest` 调 `/api/v1/miniapp/applications`，非 2xx toast 使用 `投递失败` 等安全中文标题。
+   - `miniapp-application-mapper.ts` 的 `unwrapResponse()` 已把 `{ success:false, error:{ code,message } }` 解包为 `undefined`。
+   - `pages/applications/check.vue` 仅在 `created.value` 后展示 `投递成功`；`finally` 会释放 `submitting`，create 失败不会进入成功态。
+2. 本轮实际改动
+   - `apps/mp/scripts/verify-miniapp-application-api-source.ts`
+     - 增加 guard：create mapper 必须把结构化 API 失败包络转成 `undefined`，不能生成成功 view model。
+     - 增加 guard：投递校验/记录/详情页不得展示 `MINIAPP_APPLICATION_*`、`statusCode`、`debug/token/dto` 等工程词。
+   - 未改 runtime UI、adapter、API、shared-kernel、企业端或平台端。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-source.ts
+node apps/mp/scripts/verify-miniapp-application-record-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do ...; done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `verify-miniapp-application-api-source.ts`、`verify-miniapp-application-record-source.ts`、`verify-miniapp-job-api-source.ts`：通过。
+2. 全量 `apps/mp/scripts/verify-miniapp-*`：通过。真实 API preview smoke 使用本机 `http://127.0.0.1:3001`，测试职位标题 `小程序预览联调职位 1783491702171`，职位 ID `job-35`。`127.0.0.1:3001` 仅适用于本机预览，真机仍需 LAN `VITE_MP_API_BASE_URL`。
+3. `pnpm --filter @nuanyi/mp typecheck`：通过。
+4. `pnpm --filter @nuanyi/mp lint`：通过。
+5. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍为既有非阻断。
+6. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
+7. `git diff --check`：通过。
+
+预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+预览目录生成时间：`2026-07-08 14:22:46 CST`。
+
+### 3. 风险与边界
+
+1. 本轮是 verify/docs-only，不改 runtime。
+2. 如果 API 后续把 create 失败改成非 2xx 或其他包络，仍应通过 `mpRequest`/mapper seam 映射为安全中文，不让页面消费 raw code/status/debug。
 
 ## 小程序 job verify ponytail 瘦身 06
 
