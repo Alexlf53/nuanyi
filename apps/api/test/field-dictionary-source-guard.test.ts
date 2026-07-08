@@ -92,12 +92,39 @@ function assertApiDoesNotOwnSharedCompanyDictionaryArrays() {
   );
 }
 
+function assertEnterpriseJobPublishPayloadStaysTitleOnly() {
+  const dtoSource = readWorkspaceFile('apps/api/src/modules/apps/enterprise/jobs/job-posting.dto.ts');
+  const applicationSource = readWorkspaceFile('apps/api/src/modules/apps/enterprise/jobs/job-posting.application-service.ts');
+
+  assert.equal(
+    dtoSource.includes('standardJobCode'),
+    false,
+    'enterprise job publish DTO should not require standardJobCode before shared DTO design lands',
+  );
+  assert.equal(
+    dtoSource.includes('standardJobName'),
+    false,
+    'enterprise job publish DTO should not require standardJobName before shared DTO design lands',
+  );
+  assert.equal(
+    dtoSource.includes('standardJob?:'),
+    false,
+    'enterprise job publish DTO should not require nested standard job payload',
+  );
+  assert.equal(
+    applicationSource.includes('title: raw.title ??'),
+    true,
+    'enterprise job publish seam should keep using title as the minimal catalog handoff',
+  );
+}
+
 function runFieldDictionarySourceGuard() {
   assertSharedDictionarySourcesAreExported();
   assertStatusMetaSourcesAreExported();
   assertApiDoesNotOwnSharedCompanyDictionaryArrays();
   assertApiDoesNotOwnStandardJobCatalogArray();
   assertEnterpriseWebDoesNotOwnStandardJobCatalogArray();
+  assertEnterpriseJobPublishPayloadStaysTitleOnly();
 }
 
 runFieldDictionarySourceGuard();

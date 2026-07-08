@@ -13,9 +13,55 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | standard job catalog enterprise ready seam |
-| 当前任务 | API-STANDARD-JOB-CATALOG-ENTERPRISE-READY-SEAM-02 |
-| 任务状态 | 已完成：补 enterprise catalog list/detail contract 与 shared source guard 收口，运行时未改 |
+| 当前主线 | standard job catalog publish payload seam |
+| 当前任务 | API-STANDARD-JOB-CATALOG-PUBLISH-PAYLOAD-SEAM-01 |
+| 任务状态 | 已完成：锁企业职位发布 payload 与标准岗位 catalog 的最小接缝，运行时未改 |
+
+## 本轮交接：standard job catalog publish payload seam 01（2026-07-08）
+
+### 公共底座判断
+
+本包继续命中字典枚举、跨端共享 DTO 和复用规则，先按最小公共底座边界收口，不直接把标准岗位 code 扩进职位发布 DTO。
+
+- `packages/shared-kernel`：继续提供唯一标准岗位 catalog 源
+- `apps/api`：继续接受现有职位发布 `title` 文本链路
+
+本包不改 shared-kernel 职位 DTO、不改 API runtime、不接数据库/Prisma migration、不改企业端/平台端/小程序，也不宣称标准岗位 code 已落库。
+
+### 实际收口
+
+- 保持运行时不变
+  - 企业职位保存草稿/提交审核现有 payload 仍只有 `title`
+  - 当前没有 `standardJobCode` / `standardJobName` / `standardJob` DTO 落点
+  - 因此本轮不扩 DTO，只补 contract/source guard 和文档
+- 加强 `apps/api/test/job-posting-http-contract.test.ts`
+  - 补“标准岗位 catalog 发布 payload seam” contract
+  - 用 shared-kernel `standardJobCatalogItems` 的岗位 `name` 直接填 `title` 保存草稿
+  - 即使请求里带上 `standardJobCode` / `standardJobName` / `standardJob`，当前 API 也只按现有 `title` 链路保存，不要求前端提交整份岗位对象
+  - 返回 DTO 不回显岗位 code，避免误导为“已正式支持 code 落库”
+- 加强 `apps/api/test/field-dictionary-source-guard.test.ts`
+  - 锁住 enterprise job publish DTO 目前没有 `standardJobCode`
+  - 锁住 enterprise job publish DTO 目前没有 `standardJobName`
+  - 锁住 enterprise job publish DTO 目前没有嵌套 `standardJob` 对象要求
+  - 锁住 application service 仍走 `title: raw.title ?? ''` 最小接缝
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/field-dictionary-source-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；当前收口目标是 test/docs-only，不需要 API 3001 重启。
+
+### 风险与下一步
+
+- 风险：当前企业端仍只能把标准岗位 catalog 的 `name` 映射到职位 `title`，还没有稳定 `standardJobCode` 存储或展示链路。
+- 风险：如果后续真要把 code 落库，必须同步设计 shared-kernel 职位 DTO、API request/response、enterprise adapter 与数据迁移口径，不能在单端偷偷加字段。
+- 服务状态：这包不改 runtime，无需重启当前 API 3001。
 
 ## 本轮交接：standard job catalog enterprise ready seam 02（2026-07-08）
 
