@@ -58,6 +58,29 @@
 2. API create error mapper 目前仍依赖 domain 既有英文 message；若后续 domain message 漂移，应升级为稳定 domain error code，而不是继续靠 message 匹配。
 3. 本批只补 miniapp application create 的 HTTP 错误包络，`precheck` 继续保持现有成功包络兼容口径。
 
+2026-07-08 API / admin / mp 受控合入补记：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小习 | `API-MINIAPP-APPLICATION-ERROR-CODE-STABILIZE-PREFLIGHT-01` | 已合入 `725fae91`：新增 `miniapp-application-error-code-preflight.test.ts`，明确 miniapp application create 当前仍是 message mapping，下一步稳定落点应在 domain error code seam；不改 runtime。 |
+| 小毛 | `ADMIN-TYPECHECK-STABLE-SEQUENCE-SCRIPT-PREFLIGHT-01` | 已合入 `02e882e5`：`apps/admin-web/package.json` 新增显式 `typecheck:stable`，把 `build -> typecheck` 的稳定顺序固化成脚本，不改原 `typecheck` 语义和 runtime。 |
+| 小邓 | `MP-APPLICATION-HTTP-ERROR-COPY-CONSUMPTION-GUARD-01` | 已合入 `67f49020`：`verify-miniapp-application-api-source.ts` 补 guard，锁住 create 结构化失败包络必须映射成 `undefined`，投递相关页面不得展示 `MINIAPP_APPLICATION_*`、`statusCode`、`debug/token/dto` 等工程词。 |
+
+本批合后验证：
+
+1. API：`pnpm --filter @nuanyi/api exec tsx test/miniapp-application-http-error-shape-contract.test.ts`、`pnpm --filter @nuanyi/api exec tsx test/miniapp-application-error-code-preflight.test.ts`、`pnpm --filter @nuanyi/api test`、`typecheck`、`lint`、`build` 均通过。
+2. 平台端：`pnpm --filter @nuanyi/admin-web build`、`typecheck`、`typecheck:stable`、`verify:source-guards`、`lint` 均通过；`verify:source-guards` 仍有既有 `MODULE_TYPELESS_PACKAGE_JSON` warning，不阻断。
+3. 小程序：定向 `verify-miniapp-application-api-source.ts`、`verify-miniapp-application-record-source.ts`、`verify-miniapp-job-api-source.ts` 通过；全量 `apps/mp/scripts/verify-miniapp-*` 通过，preview smoke 样本 `title="小程序预览联调职位 1783492464907"`、`jobId="job-36"`、`detailId="job-36"`。
+4. 小程序：`pnpm --filter @nuanyi/mp typecheck`、`lint`、`build`、`build:mp-weixin` 均通过；Sass legacy JS API warning 仍为既有非阻断；主仓预览目录 `apps/mp/dist/build/mp-weixin` 时间 `2026-07-08 14:34:30 CST`。
+5. 主仓 `git diff --check` 通过；本批不 push。
+
+本批风险口径：
+
+1. 三条都属于 test/guard/docs-only 收口，不需要额外重启 3001 / 3003 或小程序运行服务。
+2. API miniapp application create 的稳定 error code seam 仍未落地；当前只是把“还没落”的事实钉住，避免 handoff 误报。
+3. 平台端 `typecheck:stable` 只是显式稳定顺序入口，不是对 Next `.next/types` 生成瞬时态的根治。
+4. 小程序这条只保证错误包络消费为安全中文和非成功态，不代表投递全链路新增 runtime 行为。
+
 2026-07-08 组长巡检与受控合入补记：
 
 | 负责人 | 巡检结果 | 处理 |
