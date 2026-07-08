@@ -13,10 +13,51 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin job audit drawer stop line 20260708 |
-| 当前任务 | ADMIN-JOB-AUDIT-DRAWER-STOP-LINE-01 |
-| 任务状态 | ADMIN-JOB-AUDIT-DRAWER-STOP-LINE-01 已按 stop line 收口：当前职位审核详情 Drawer 暂不继续补字段，只更新结论文档，待老梁 CR/合入 |
-| 当前风险 | 当前不是功能缺失，而是继续补字段的收益已经变低；如果后续没有新的稳定审核判断字段，再往 Drawer 加内容只会让详情变厚，不会明显提升审核效率 |
+| 当前主线 | admin leads current staff detail closeout 20260708 |
+| 当前任务 | ADMIN-LEADS-CURRENT-STAFF-DETAIL-CLOSEOUT-01 |
+| 任务状态 | ADMIN-LEADS-CURRENT-STAFF-DETAIL-CLOSEOUT-01 已在线索池详情补 1 个稳定信息位 `当前跟进人`：只消费既有 adapter/view model 字段，不改列表主列、搜索筛选或动作流程，待老梁 CR/合入 |
+| 当前风险 | 当前只补了 1 处详情展示；如果后续还想继续补字段，仍应先确认字段已经稳定存在于 adapter/view model 且真能帮助运营判断，不要顺手把详情页做成字段清单 |
+
+## ADMIN-LEADS-CURRENT-STAFF-DETAIL-CLOSEOUT-01
+
+任务：盘平台线索池列表/详情/动作区，优先找 1 个已经在 adapter/view model 稳定存在、还能明显帮助分配/跟进判断的轻量信息位；没有白样本才 stop line。
+
+本轮结论：
+
+1. `currentStaff` 已经稳定存在于 `LeadPoolRow` / `LeadPoolDetail` view model，并且 mapper 已统一把空值兜成 `待分配`。
+2. 它对运营判断最直接：
+   - 一眼能看出当前是谁在接这条线索
+   - 分配后复查不用只靠动作区按钮猜当前归属
+   - 跟进/完单前也能先确认自己看的是否是当前责任人那条线索
+3. 这比继续补更多简历或职位描述字段更白，所以本轮只补这一处。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/leads/lead-pool-detail-panel.tsx`
+   - 在“投递与职位信息”卡片新增 `当前跟进人`
+2. `docs/tasks/admin-web/current-snapshot.md`
+3. `docs/tasks/admin-web/task-handoff.md`
+
+净变化：
+
+1. runtime 展示位新增：`1`
+2. adapter/view model 新逻辑：`0`
+3. 列表主列、搜索、筛选、动作流程改动：`0`
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I http://127.0.0.1:3003/leads
+```
+
+服务状态：
+
+1. 本轮改了 runtime 详情消费位，需确认当前 worktree 的 3003 已加载最新代码。
+2. 验证目标是 `/leads` HTTP 200；不要求改 API、不要求改筛选或动作流程。
 
 ## ADMIN-JOB-AUDIT-DRAWER-STOP-LINE-01
 
