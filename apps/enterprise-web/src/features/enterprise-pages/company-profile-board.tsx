@@ -26,6 +26,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
     handleConfirmSubmitSuccess,
     handleLicenseRemove,
     handleLicenseUpload,
+    handleReloadCurrentOnboarding,
     handleSubmit,
     handleSubmitFailed,
     isReadOnly,
@@ -76,6 +77,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
           showIcon
           title="企业认证状态暂不可用"
           description={loadError}
+          action={<Button size="small" onClick={handleReloadCurrentOnboarding}>重新加载</Button>}
         />
       ) : null}
       {submitError ? (

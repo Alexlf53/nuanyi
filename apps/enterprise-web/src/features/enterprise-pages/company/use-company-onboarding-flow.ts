@@ -38,6 +38,7 @@ export function useCompanyOnboardingFlow({
   const [submitError, setSubmitError] = useState<string>();
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string>();
+  const [reloadTick, setReloadTick] = useState(0);
 
   const auditFlags = onboardingState.auditFlags ?? defaultCompanyOnboardingAuditFlags;
   const visibleReview = getVisibleReview(uiMode, onboardingState.review, auditFlags);
@@ -72,9 +73,7 @@ export function useCompanyOnboardingFlow({
   useEffect(() => {
     let ignore = false;
 
-    async function loadCurrentOnboarding() {
-      setLoading(true);
-      setLoadError(undefined);
+    async function run() {
       try {
         const nextState = await getCurrentCompanyOnboarding(sessionContext);
         if (ignore) {
@@ -98,12 +97,12 @@ export function useCompanyOnboardingFlow({
       }
     }
 
-    void loadCurrentOnboarding();
+    void run();
 
     return () => {
       ignore = true;
     };
-  }, [applyLoadedState, resetToNotSubmitted, sessionContext]);
+  }, [applyLoadedState, reloadTick, resetToNotSubmitted, sessionContext]);
 
   async function handleSubmit(values: CompanyOnboardingFormValues) {
     setSubmitting(true);
@@ -163,6 +162,12 @@ export function useCompanyOnboardingFlow({
     }
   }
 
+  async function handleReloadCurrentOnboarding() {
+    setLoading(true);
+    setLoadError(undefined);
+    setReloadTick((value) => value + 1);
+  }
+
   function handleLicenseUpload() {
     setLicenseUploaded(true);
     setSubmitError(undefined);
@@ -193,6 +198,7 @@ export function useCompanyOnboardingFlow({
     handleConfirmSubmitSuccess,
     handleLicenseRemove,
     handleLicenseUpload,
+    handleReloadCurrentOnboarding,
     handleSubmit,
     handleSubmitFailed,
     isReadOnly,

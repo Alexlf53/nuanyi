@@ -73,6 +73,7 @@ if (!source.companyBoard.includes('loadError')) {
 for (const token of [
   '企业认证状态暂不可用',
   '当前未能确认企业认证状态，页面已按待提交资料展示，请稍后刷新重试。',
+  '重新加载',
 ]) {
   if (!source.companyBoard.includes(token) && !source.companyFlow.includes(token)) {
     violations.push(`Company onboarding load failure must keep safe copy "${token}".`);

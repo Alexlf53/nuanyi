@@ -13,9 +13,37 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | company onboarding error copy safe closeout |
-| 当前任务 | 企业认证失败路径工程口径安全中文修复 |
-| 任务状态 | 进行中；已在 `/company` adapter 收紧真实用户可见错误口径，等待验证与提交 |
+| 当前主线 | company onboarding retry entry closeout |
+| 当前任务 | `/company` 认证状态加载失败重试入口补齐 |
+| 任务状态 | 已完成；只补一处真实用户可见缺口，不改 API 契约或状态机 |
+
+## 2026-07-08 企业端 company onboarding retry entry closeout
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `fix/enterprise-company-page-ux-gap-20260708` 已补 `/company` 认证状态加载失败时的重试入口。
+
+本轮实际改动：
+
+1. 只修 `/company` 现有真实小缺口：认证状态加载失败时原先只有 warning 提示，没有明确重试入口。
+2. `company-profile-board.tsx` 在“企业认证状态暂不可用”警告上增加 `重新加载` 按钮，继续复用现有 flow，不改 API、状态机或其他页面。
+3. `use-company-onboarding-flow.ts` 增加最小 reload 触发，让用户在加载失败后可以原地重试；`verify-certification-readiness-gate.mjs` 同步锁住这条安全入口文案。
+
+验证与结果：
+
+1. `node ./scripts/verify-certification-readiness-gate.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/company` 运行时代码，已重启当前 worktree enterprise-web 3002 并完成探活。
+2. 服务地址：`http://127.0.0.1:3002/company`
+3. `/company` HTTP 200 已确认；当前 3002 监听 PID `82547`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
+
+剩余风险：
+
+1. 本轮只补加载失败后的重试入口，不扩企业认证更多状态流或提交后交互。
+2. 若后续要补更细的自动重试、骨架屏或提交失败 CTA，仍应继续复用现有 flow，不另起状态机。
 
 ## 2026-07-08 企业端 company onboarding error copy safe closeout
 
@@ -303,6 +331,16 @@
 
 1. 这包只确认主仓认证 demo state 的 source guard/mainline 口径，不替代用户对 `/company` 页面真实交互的最终验收。
 2. 若后续再改 `/company` 运行时代码，仍需重新判断是否要补页面探活或新增更贴近 runtime 的 smoke。
+=======
+1. 本轮改了 `/company` runtime，已重启当前 worktree enterprise-web 3002 并完成探活。
+2. 服务地址：`http://127.0.0.1:3002/company`
+3. `/company` HTTP 200 已确认；当前 3002 监听 PID `82547`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
+
+剩余风险：
+
+1. 本轮只补加载失败后的重试入口，不扩企业认证更多状态流或提交后交互。
+2. 若后续要补更细的自动重试、骨架屏或提交失败 CTA，仍应继续复用现有 flow，不另起状态机。
+>>>>>>> e9399469
 
 ## 2026-07-08 企业端 verify cwd runner slim 01
 

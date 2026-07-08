@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | company onboarding error copy safe closeout |
-| 待集成提交 | 企业认证失败路径工程口径已在 adapter 收成安全中文，待完成本轮验证与提交 |
-| 服务门禁补充 | 本轮改了 `/company` adapter 错误文案消费边界；完成前需重启 enterprise-web 3002 并确认 `/company` HTTP 200 |
+| 当前主线 | company onboarding retry entry closeout |
+| 待集成提交 | `/company` 认证状态加载失败已补“重新加载”入口，待完成本轮提交 |
+| 服务门禁补充 | 本轮改了 `/company` runtime 与认证 readiness verify；已重启 enterprise-web 3002 并确认 `/company` HTTP 200 后再交付 |
 
 ## 2. 硬规则
 
