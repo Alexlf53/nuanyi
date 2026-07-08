@@ -520,109 +520,109 @@ function LiquidVariant() {
   );
 }
 
+const careNavItems = [
+  { label: "我们的服务", href: "#care-services" },
+  { label: "面向企业・机构", href: "#care-enterprise" },
+  { label: "网点一览", href: "#care-contact" },
+  { label: "招聘信息", href: "#care-cases" },
+  { label: "联系我们", href: "#care-contact" },
+];
+
+const careHeroImage = "https://kcdn.yishengdaojia.cn/20220902_service-jy-2.png";
+const careIntroImage = "https://kcdn.yishengdaojia.cn/20220902_service-jy-1.png";
+
+const careServices = businessCards.map((card, index) => ({
+  ...card,
+  number: `0${index + 1}`,
+  image: caseCards[index]?.image ?? careIntroImage,
+  barColor: ["#F46F45", "#8BC34A", "#64CFC8"][index],
+}));
+
+const careFeatures = [
+  {
+    title: "一人一岗地看清楚，匹配才更稳",
+    highlight: "匹配才更稳",
+    body: "暖益把岗位要求、工作环境、沟通记录放在一条线上。企业知道候选人进展，平台也能看到哪些环节需要继续跟进。",
+    image: caseCards[0].image,
+    icon: "岗",
+  },
+  {
+    title: "从发布到反馈，少一点来回问",
+    highlight: "少一点来回问",
+    body: "企业发布岗位，平台审核上架，求职者在小程序里投递。每一步都有记录，下一次沟通不用从头开始。",
+    image: caseCards[1].image,
+    icon: "审",
+  },
+  {
+    title: "残障用工，匹配更加精准",
+    highlight: "匹配更加精准",
+    body: "居家客服、在线接待、资料录入、材料整理等任务可以拆得更清楚。合适的人做合适的事，企业也更容易持续协作。",
+    image: caseCards[2].image,
+    icon: "合",
+  },
+];
+
 function CareLogo() {
   return (
     <a className="flex items-center gap-3" href="/care">
-      <span className="grid h-8 w-8 grid-cols-3 gap-0.5" aria-hidden="true">
-        {["#7CC7C0", "#F19A63", "#A6C84C", "#E9C84E", "#A98BD2", "#75B7E8", "#F2B3B0", "#8EC66F", "#63BFB8"].map(
-          (color) => (
-            <span className="h-1.5 w-1.5 rounded-full" key={color} style={{ backgroundColor: color }} />
+      <span className="grid h-9 w-9 grid-cols-3 gap-0.5 rounded-full bg-white p-1 shadow-[0_8px_18px_rgba(70,90,80,0.08)]" aria-hidden="true">
+        {["#F46F45", "#8BC34A", "#64CFC8", "#F5BE4E", "#A98BD2", "#64CFC8", "#F46F45", "#8BC34A", "#F5BE4E"].map(
+          (color, index) => (
+            <span className="h-1.5 w-1.5 rounded-full" key={`${color}-${index}`} style={{ backgroundColor: color }} />
           ),
         )}
       </span>
       <span>
-        <span className="block text-sm font-bold tracking-[0.18em] text-[#2F4946]">暖益科技</span>
-        <span className="block text-[10px] font-semibold text-[#8A9A88]">包容招聘服务</span>
+        <span className="block text-sm font-black tracking-[0.16em] text-[#2E4039]">暖益科技</span>
+        <span className="block text-[10px] font-bold text-[#7C8D83]">包容招聘服务平台</span>
       </span>
     </a>
   );
 }
 
-function CareLoginDropdown() {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <div className="relative">
-      <button
-        aria-expanded={open}
-        className="inline-flex items-center rounded-full bg-[#8DBE43] px-5 py-2.5 text-sm font-bold text-white shadow-[0_12px_28px_rgba(141,190,67,0.24)] transition-colors duration-200 hover:bg-[#7EA93E]"
-        type="button"
-        onClick={() => setOpen((current) => !current)}
-      >
-        登录
-      </button>
-      <div
-        className={`absolute right-0 top-12 z-30 min-w-[112px] rounded-2xl bg-white p-2 shadow-[0_18px_40px_rgba(73,92,80,0.16)] ring-1 ring-[#E7E1D7] transition-all duration-200 ${
-          open ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"
-        }`}
-      >
-        {loginLinks.map((link) => (
-          <a
-            className="block rounded-xl px-3 py-2 text-sm font-bold text-[#4B625D] transition-colors duration-200 hover:bg-[#F4F1EA] hover:text-[#2F4946]"
-            href={link.href}
-            key={link.label}
-            rel={link.external ? "noreferrer" : undefined}
-            target={link.external ? "_blank" : undefined}
-            onClick={() => setOpen(false)}
-          >
-            {link.label}
-          </a>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function CareNav() {
+function CareHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const nav = [
-    { label: "首页", href: "#care-home" },
-    { label: "业务", href: "#care-services" },
-    { label: "案例", href: "#care-cases" },
-    { label: "联系", href: "#care-contact" },
-  ];
 
   return (
-    <header className="relative z-20 mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8 lg:px-10">
-      <CareLogo />
-      <nav className="hidden items-center gap-9 lg:flex">
-        {nav.map((item) => (
-          <a
-            className="text-sm font-bold text-[#4B625D] transition-colors duration-200 hover:text-[#E7834B]"
-            href={item.href}
-            key={item.label}
-          >
-            {item.label}
-          </a>
-        ))}
-      </nav>
-      <div className="hidden items-center gap-3 lg:flex">
+    <header className="sticky top-0 z-40 border-b border-[#EFECE4] bg-white/95 backdrop-blur-sm">
+      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-10">
+        <CareLogo />
+        <nav className="hidden items-center gap-8 lg:flex">
+          {careNavItems.map((item) => (
+            <a
+              className="text-sm font-bold text-[#46564F] transition-colors duration-200 hover:text-[#F46F45]"
+              href={item.href}
+              key={item.label}
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
         <a
-          className="rounded-full border border-[#E7E1D7] bg-white px-5 py-2.5 text-sm font-bold text-[#4B625D] transition-colors duration-200 hover:bg-[#F4F1EA]"
-          href="/"
+          className="hidden rounded-full bg-[#8BC34A] px-6 py-3 text-sm font-black text-white shadow-[0_10px_22px_rgba(139,195,74,0.22)] transition-colors duration-200 hover:bg-[#7BAE42] lg:inline-flex"
+          href="#care-contact"
         >
-          原版
+          联系我们
         </a>
-        <CareLoginDropdown />
+        <button
+          aria-expanded={mobileOpen}
+          aria-label={mobileOpen ? "关闭菜单" : "打开菜单"}
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F5F3ED] text-[#2E4039] lg:hidden"
+          type="button"
+          onClick={() => setMobileOpen((current) => !current)}
+        >
+          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
       </div>
-      <button
-        aria-expanded={mobileOpen}
-        aria-label={mobileOpen ? "关闭菜单" : "打开菜单"}
-        className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F4F1EA] text-[#2F4946] lg:hidden"
-        type="button"
-        onClick={() => setMobileOpen((current) => !current)}
-      >
-        {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-      </button>
       <div
-        className={`absolute left-5 right-5 top-20 rounded-3xl bg-white p-5 shadow-[0_18px_40px_rgba(73,92,80,0.16)] ring-1 ring-[#E7E1D7] transition-all duration-200 lg:hidden ${
+        className={`absolute left-5 right-5 top-[78px] rounded-2xl bg-white p-4 shadow-[0_18px_34px_rgba(70,90,80,0.14)] transition-all duration-200 lg:hidden ${
           mobileOpen ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-3 opacity-0"
         }`}
       >
-        <div className="grid gap-2">
-          {nav.map((item) => (
+        <div className="grid gap-1">
+          {careNavItems.map((item) => (
             <a
-              className="rounded-2xl px-4 py-3 text-sm font-bold text-[#4B625D] hover:bg-[#F4F1EA]"
+              className="rounded-xl px-4 py-3 text-sm font-bold text-[#46564F] hover:bg-[#FAFAF7]"
               href={item.href}
               key={item.label}
               onClick={() => setMobileOpen(false)}
@@ -630,10 +630,10 @@ function CareNav() {
               {item.label}
             </a>
           ))}
-          <div className="mt-3 border-t border-[#E7E1D7] pt-3">
+          <div className="mt-2 grid gap-1 border-t border-[#EFECE4] pt-2">
             {loginLinks.map((link) => (
               <a
-                className="block rounded-2xl px-4 py-3 text-sm font-bold text-[#4B625D] hover:bg-[#F4F1EA]"
+                className="rounded-xl px-4 py-3 text-sm font-bold text-[#46564F] hover:bg-[#FAFAF7]"
                 href={link.href}
                 key={link.label}
                 rel={link.external ? "noreferrer" : undefined}
@@ -650,225 +650,201 @@ function CareNav() {
   );
 }
 
-function CareHeroIllustration() {
+function CareHero() {
   return (
-    <svg className="h-full w-full" role="img" viewBox="0 0 720 540" aria-label="暖益包容招聘插图">
-      <defs>
-        <linearGradient id="careHeroBg" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0%" stopColor="#F8FCF4" />
-          <stop offset="100%" stopColor="#DDF1E9" />
-        </linearGradient>
-      </defs>
-      <rect width="720" height="540" rx="32" fill="url(#careHeroBg)" />
-      <circle cx="558" cy="116" r="72" fill="#B9DDD5" opacity="0.7" />
-      <circle cx="132" cy="426" r="52" fill="#F7CCB4" opacity="0.75" />
-      <path d="M84 184c96-64 178-70 246-18 68 53 142 56 222 8 41-25 74-23 100 6v254H84V184Z" fill="#E9F4DE" />
-      <path d="M426 210c40-8 76 17 83 57l18 105H391l16-105c4-29 8-49 19-57Z" fill="#7CC7C0" />
-      <circle cx="454" cy="160" r="42" fill="#F6C7A7" />
-      <path d="M419 151c15-42 75-47 94-3-14-3-26-10-36-22-14 19-33 26-58 25Z" fill="#3F5652" />
-      <path d="M224 238c44 0 80 36 80 80s-36 80-80 80-80-36-80-80 36-80 80-80Z" fill="#FFFFFF" />
-      <path d="M221 275h58v36h-58z" fill="#75B7E8" />
-      <path d="M195 310h108v18H195z" fill="#2F4946" />
-      <circle cx="205" cy="360" r="43" fill="none" stroke="#2F4946" strokeWidth="16" />
-      <circle cx="302" cy="360" r="43" fill="none" stroke="#2F4946" strokeWidth="16" />
-      <path d="M300 286c55 8 94 35 116 82" stroke="#E7834B" strokeLinecap="round" strokeWidth="18" />
-      <path d="M444 266c-22 33-58 56-108 68" stroke="#F6C7A7" strokeLinecap="round" strokeWidth="24" />
-      <circle cx="466" cy="386" r="58" fill="#FFFFFF" />
-      <path d="M435 387h62M466 356v62" stroke="#8DBE43" strokeLinecap="round" strokeWidth="14" />
-      {[
-        { cx: 106, cy: 92, fill: "#E7834B" },
-        { cx: 142, cy: 86, fill: "#8DBE43" },
-        { cx: 122, cy: 122, fill: "#75B7E8" },
-        { cx: 594, cy: 392, fill: "#A98BD2" },
-        { cx: 626, cy: 424, fill: "#E9C84E" },
-        { cx: 586, cy: 448, fill: "#7CC7C0" },
-      ].map((dot) => (
-        <circle cx={dot.cx} cy={dot.cy} fill={dot.fill} key={`${dot.cx}-${dot.cy}`} r="9" />
-      ))}
-    </svg>
+    <section className="bg-[#FAFAF7] px-4 pb-16 pt-5 sm:px-6 lg:px-8" id="care-home">
+      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[28px] bg-white shadow-[0_20px_48px_rgba(80,95,86,0.12)]">
+        <div className="relative h-[560px] overflow-hidden md:h-[660px]">
+          <img
+            alt="暖益包容招聘服务场景"
+            className="h-full w-full object-cover"
+            src={careHeroImage}
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-white/92 via-white/45 to-white/5" />
+          <div className="absolute left-6 top-10 flex items-start gap-5 md:left-12 md:top-16">
+            <p className="vertical-rl text-3xl font-black leading-[1.45] tracking-[0.12em] text-[#1F2F2A] md:text-5xl">
+              让招聘
+              <span className="text-[#F46F45]">真实可达</span>
+            </p>
+            <p className="vertical-rl pt-1 text-base font-bold leading-8 tracking-[0.2em] text-[#51645C] md:text-xl">
+              服务残障就业与包容招聘
+            </p>
+          </div>
+          <a
+            className="absolute right-7 top-1/2 flex h-32 w-32 -translate-y-1/2 items-center justify-center rounded-full bg-[#64CFC8] text-center text-sm font-black leading-6 text-white shadow-[0_16px_32px_rgba(100,207,200,0.34)] transition-transform duration-200 hover:scale-105 md:right-14 md:h-40 md:w-40 md:text-base"
+            href="#care-contact"
+          >
+            参观・咨询
+            <br />
+            报名入口
+            <br />
+            →
+          </a>
+          <div className="absolute bottom-7 right-7 max-w-xs rounded-2xl bg-white p-5 shadow-[0_12px_28px_rgba(80,95,86,0.14)] md:right-12">
+            <p className="text-xs font-black text-[#93A29A]">2026.07.08</p>
+            <p className="mt-2 text-sm font-bold leading-6 text-[#46564F]">
+              暖益官网第三套公共服务视觉已开放预览
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
-function CareCaseIllustration({ index }: { index: number }) {
-  const palettes = [
-    ["#DDF1E9", "#7CC7C0", "#E7834B"],
-    ["#F7E7DA", "#F19A63", "#8DBE43"],
-    ["#EAF1D7", "#A6C84C", "#75B7E8"],
-    ["#EFE8F6", "#A98BD2", "#E9C84E"],
-  ];
-  const palette = palettes[index % palettes.length];
+function CareIntro() {
+  return (
+    <section className="bg-white px-5 py-20 sm:px-8 lg:px-10" id="care-enterprise">
+      <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+        <div>
+          <span className="care-dot-mark mb-8 block" />
+          <h2 className="text-4xl font-black leading-[1.2] tracking-[-0.02em] text-[#1F2F2A] md:text-5xl">
+            招聘这件事
+            <br />
+            <span className="text-[#F46F45]">不能只停在发岗位</span>
+          </h2>
+          <p className="mt-7 max-w-xl text-sm leading-8 text-[#5A6A63] md:text-base">
+            企业要招人，平台要审核，求职者要等反馈。
+            <br />
+            暖益把这些动作放在同一条线上，少一点来回问，多一点确定的下一步。
+          </p>
+          <a
+            className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#F46F45] px-6 py-3 text-sm font-black text-white shadow-[0_12px_24px_rgba(244,111,69,0.22)] transition-colors duration-200 hover:bg-[#E45F39]"
+            href="#care-services"
+          >
+            我们的服务
+            <ArrowRight className="h-4 w-4" />
+          </a>
+        </div>
+        <div className="relative">
+          <div className="absolute -bottom-8 -left-8 h-24 w-24 rounded-full bg-[#8BC34A]" />
+          <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-[#64CFC8]/45" />
+          <img
+            alt="暖益就业服务介绍"
+            className="relative h-[420px] w-full rounded-2xl object-cover shadow-[0_18px_40px_rgba(80,95,86,0.12)]"
+            src={careIntroImage}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function CareServices() {
+  return (
+    <section className="relative overflow-hidden bg-[#FAFAF7] px-5 py-20 sm:px-8 lg:px-10" id="care-services">
+      <div className="care-dots absolute left-8 top-24 h-64 w-64 opacity-50" />
+      <div className="mx-auto max-w-7xl">
+        <h2 className="text-center text-3xl font-black tracking-[0.18em] text-[#F46F45] md:text-4xl">我们的服务</h2>
+        <div className="mt-16 grid gap-7 md:grid-cols-3">
+          {careServices.map((service, index) => (
+            <article
+              className={`overflow-hidden rounded-2xl bg-white shadow-[0_16px_34px_rgba(80,95,86,0.10)] ${index === 1 ? "md:mt-12" : ""} ${index === 2 ? "md:mt-5" : ""}`}
+              id={`care-${service.id}`}
+              key={service.title}
+            >
+              <div className="relative h-72 overflow-hidden">
+                <img alt={service.title} className="h-full w-full object-cover" src={service.image} />
+                <span className="absolute right-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-black text-[#46564F]">
+                  {service.number}
+                </span>
+              </div>
+              <div className="px-5 pb-6">
+                <div
+                  className="relative -mt-7 w-fit rounded-sm px-4 py-2 text-sm font-black text-white"
+                  style={{ backgroundColor: service.barColor }}
+                >
+                  {service.eyebrow}
+                </div>
+                <h3 className="mt-6 text-2xl font-black leading-tight text-[#1F2F2A]">{service.title}</h3>
+                <p className="mt-4 text-sm leading-7 text-[#5A6A63]">{service.body}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function CareFeatureBlock({ feature, index }: { feature: (typeof careFeatures)[number]; index: number }) {
+  const reverse = index % 2 === 1;
 
   return (
-    <svg className="h-full w-full" role="img" viewBox="0 0 320 240" aria-label="暖益案例插图">
-      <rect width="320" height="240" rx="28" fill={palette[0]} />
-      <circle cx="244" cy="58" r="34" fill={palette[2]} opacity="0.38" />
-      <circle cx="82" cy="176" r="44" fill="#FFFFFF" opacity="0.72" />
-      <rect x="88" y="74" width="144" height="86" rx="18" fill="#FFFFFF" />
-      <path d="M110 103h100M110 128h66" stroke={palette[1]} strokeLinecap="round" strokeWidth="12" />
-      <circle cx="96" cy="104" r="18" fill={palette[2]} />
-      <circle cx="222" cy="154" r="28" fill={palette[1]} />
-      <path d="M211 154h22M222 143v22" stroke="#FFFFFF" strokeLinecap="round" strokeWidth="7" />
-    </svg>
+    <article className={`relative grid gap-10 lg:grid-cols-2 lg:items-center ${reverse ? "lg:[&>*:first-child]:order-2" : ""}`}>
+      <div className="relative mx-auto h-80 w-80 max-w-full md:h-[420px] md:w-[420px]">
+        <div className="absolute inset-0 rounded-full bg-white shadow-[0_18px_42px_rgba(80,95,86,0.12)]" />
+        <img alt={feature.title} className="absolute inset-4 h-[calc(100%-2rem)] w-[calc(100%-2rem)] rounded-full object-cover" src={feature.image} />
+        <span className="absolute bottom-8 right-10 flex h-20 w-20 items-center justify-center rounded-full bg-white text-xl font-black text-[#F46F45] shadow-[0_12px_24px_rgba(80,95,86,0.14)]">
+          {feature.icon}
+        </span>
+      </div>
+      <div>
+        <h3 className="text-3xl font-black leading-[1.25] tracking-[-0.02em] text-[#1F2F2A] md:text-4xl">
+          {feature.title.split(feature.highlight)[0]}
+          <span className="text-[#F46F45]">{feature.highlight}</span>
+        </h3>
+        <p className="mt-6 max-w-xl text-sm leading-8 text-[#5A6A63] md:text-base">{feature.body}</p>
+      </div>
+    </article>
+  );
+}
+
+function CareFeatures() {
+  return (
+    <section className="relative overflow-hidden bg-white px-5 py-20 sm:px-8 lg:px-10" id="care-cases">
+      <div className="absolute left-8 top-20 h-20 w-20 rounded-full bg-[#F46F45]/18" />
+      <div className="absolute bottom-24 right-12 h-24 w-24 rounded-full bg-[#A98BD2]/35" />
+      <div className="care-dots absolute bottom-16 left-12 h-72 w-72 opacity-40" />
+      <div className="mx-auto grid max-w-6xl gap-24">
+        {careFeatures.map((feature, index) => (
+          <CareFeatureBlock feature={feature} index={index} key={feature.title} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function CareContact() {
+  return (
+    <section className="bg-[#FAFAF7] px-5 py-20 sm:px-8 lg:px-10" id="care-contact">
+      <div className="mx-auto max-w-6xl rounded-2xl bg-white p-8 shadow-[0_16px_34px_rgba(80,95,86,0.10)] md:p-12">
+        <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
+          <div>
+            <p className="text-sm font-black text-[#8BC34A]">杭州暖益科技有限公司</p>
+            <h2 className="mt-4 text-3xl font-black leading-tight text-[#1F2F2A] md:text-5xl">把岗位和反馈都留住</h2>
+            <p className="mt-5 max-w-2xl text-sm leading-8 text-[#5A6A63] md:text-base">
+              岗位、投递、跟进，都留在暖益。下一次匹配，不用从头问起。
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3 lg:min-w-[360px] lg:grid-cols-1">
+            {loginLinks.map((link) => (
+              <a
+                className="rounded-full bg-[#F5F3ED] px-6 py-3 text-center text-sm font-black text-[#2E4039] transition-colors duration-200 hover:bg-[#EDE8DE]"
+                href={link.href}
+                key={link.label}
+                rel={link.external ? "noreferrer" : undefined}
+                target={link.external ? "_blank" : undefined}
+              >
+                {link.label}
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
 function CareVariant() {
   return (
-    <main className="min-h-screen bg-[#FBFAF5] font-sans text-[#2F4946]">
-      <section className="relative overflow-hidden" id="care-home">
-        <div className="absolute left-0 top-0 h-[520px] w-[62%] rounded-br-[80px] bg-[#EEF6E8]" />
-        <div className="absolute right-12 top-36 hidden h-28 w-28 rounded-full bg-[#B9DDD5] opacity-70 lg:block" />
-        <CareNav />
-        <div className="relative mx-auto grid max-w-7xl gap-10 px-5 pb-20 pt-8 sm:px-8 lg:grid-cols-[0.78fr_1.22fr] lg:items-center lg:px-10 lg:pb-28 lg:pt-12">
-          <div className="z-10">
-            <p className="mb-5 inline-flex rounded-full bg-[#FFF0E4] px-4 py-2 text-xs font-bold text-[#E7834B]">
-              服务残障就业与包容招聘
-            </p>
-            <h1 className="text-[clamp(3.2rem,8vw,6rem)] font-black leading-[0.98] tracking-[-0.03em] text-[#2F4946]">
-              让招聘
-              <br />
-              真实可达
-            </h1>
-            <p className="mt-7 max-w-lg text-base leading-8 text-[#5E716D]">
-              企业端、平台端、微信小程序，一起服务残障就业。岗位、投递、跟进，都留在暖益。
-            </p>
-            <div className="mt-9 flex flex-wrap items-center gap-3">
-              <a
-                className="rounded-full bg-[#E7834B] px-6 py-3 text-sm font-bold text-white shadow-[0_14px_30px_rgba(231,131,75,0.25)] transition-colors duration-200 hover:bg-[#D9753E]"
-                href="#care-contact"
-              >
-                联系暖益客服
-              </a>
-              <a
-                className="rounded-full border border-[#D9E4D7] bg-white px-6 py-3 text-sm font-bold text-[#4B625D] transition-colors duration-200 hover:bg-[#F4F1EA]"
-                href="#care-services"
-              >
-                了解业务
-              </a>
-            </div>
-          </div>
-          <div className="relative min-h-[360px] overflow-hidden rounded-[2rem] bg-white p-3 shadow-[0_24px_70px_rgba(73,92,80,0.12)]">
-            <CareHeroIllustration />
-            <div className="absolute bottom-8 right-8 rounded-full bg-[#7CC7C0] px-5 py-4 text-sm font-bold leading-5 text-white shadow-[0_12px_26px_rgba(124,199,192,0.3)]">
-              三端协同
-              <br />
-              招聘闭环
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="px-5 py-20 sm:px-8 lg:px-10" id="care-services">
-        <div className="mx-auto max-w-7xl">
-          <div className="grid gap-10 lg:grid-cols-[0.86fr_1.14fr] lg:items-end">
-            <div>
-              <span className="care-dot-mark mb-7 block" />
-              <h2 className="text-4xl font-black leading-[1.12] tracking-[-0.02em] text-[#2F4946] md:text-6xl">
-                招聘这件事
-                <br />
-                不能只停在发岗位
-              </h2>
-            </div>
-            <p className="max-w-2xl text-sm leading-8 text-[#5E716D] md:text-base">
-              企业要招人，平台要审核，求职者要等反馈
-              <br />
-              暖益把这些动作放在同一条线上，少一点来回问，多一点确定的下一步
-            </p>
-          </div>
-
-          <div className="mt-14 grid gap-6 md:grid-cols-3">
-            {businessCards.map((card, index) => (
-              <article
-                className="relative overflow-hidden rounded-[1.75rem] bg-white p-6 shadow-[0_18px_45px_rgba(73,92,80,0.09)] ring-1 ring-[#ECE6DA]"
-                id={`care-${card.id}`}
-                key={card.title}
-              >
-                <div className="mb-7 h-36 overflow-hidden rounded-[1.25rem]">
-                  <CareCaseIllustration index={index} />
-                </div>
-                <p className="w-fit rounded-full bg-[#EEF6E8] px-3 py-1 text-xs font-bold text-[#719D3A]">
-                  {card.eyebrow}
-                </p>
-                <h3 className="mt-5 text-2xl font-black leading-tight text-[#2F4946]">{card.title}</h3>
-                <p className="mt-4 text-sm leading-7 text-[#5E716D]">{card.body}</p>
-              </article>
-            ))}
-          </div>
-
-          <div className="mt-8 overflow-hidden rounded-[2rem] bg-[#F4F1EA] p-4">
-            <div className="grid gap-3 md:grid-cols-5">
-              {workflowSteps.map((step, index) => (
-                <div className="rounded-[1.5rem] bg-white p-5" key={step}>
-                  <span className="text-xs font-black text-[#E7834B]">0{index + 1}</span>
-                  <p className="mt-3 text-base font-black leading-snug text-[#2F4946]">{step}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="relative overflow-hidden bg-[#F4F1EA] px-5 py-20 sm:px-8 lg:px-10" id="care-cases">
-        <div className="care-dots absolute right-12 top-16 h-72 w-72 opacity-45" />
-        <div className="mx-auto max-w-7xl">
-          <div className="text-center">
-            <h2 className="text-4xl font-black leading-[1.12] tracking-[-0.02em] text-[#2F4946] md:text-6xl">
-              残障用工
-              <br />
-              <span className="text-[#E7834B]">匹配更加精准</span>
-            </h2>
-          </div>
-          <div className="mt-14 grid gap-6 lg:grid-cols-2">
-            {caseCards.map((caseItem, index) => (
-              <article className="grid overflow-hidden rounded-[2rem] bg-white shadow-[0_18px_45px_rgba(73,92,80,0.08)] md:grid-cols-[0.9fr_1.1fr]" key={caseItem.title}>
-                <div className="h-64 overflow-hidden md:h-full">
-                  <img alt={caseItem.title} className="h-full w-full object-cover" src={caseItem.image} />
-                </div>
-                <div className="relative p-6">
-                  <span
-                    className="absolute right-6 top-6 h-5 w-5 rounded-full"
-                    style={{ backgroundColor: ["#7CC7C0", "#E7834B", "#8DBE43", "#A98BD2"][index] }}
-                  />
-                  <p className="w-fit rounded-full bg-[#FBFAF5] px-3 py-1 text-xs font-bold text-[#8A9A88]">
-                    {caseItem.tag}
-                  </p>
-                  <h3 className="mt-8 text-2xl font-black leading-tight text-[#2F4946]">{caseItem.title}</h3>
-                  <p className="mt-5 text-sm leading-7 text-[#5E716D]">{caseItem.body}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="px-5 py-20 sm:px-8 lg:px-10" id="care-contact">
-        <div className="mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-[#DDF1E9] p-8 md:p-12">
-          <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
-            <div>
-              <p className="text-sm font-bold text-[#719D3A]">杭州暖益科技有限公司</p>
-              <h2 className="mt-4 text-3xl font-black leading-tight text-[#2F4946] md:text-5xl">
-                把岗位和反馈都留住
-              </h2>
-              <p className="mt-5 max-w-2xl text-sm leading-8 text-[#5E716D] md:text-base">
-                岗位、投递、跟进，都留在暖益。下一次匹配，不用从头问起。
-              </p>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-3 lg:min-w-[360px] lg:grid-cols-1">
-              {loginLinks.map((link) => (
-                <a
-                  className="rounded-full bg-white px-6 py-3 text-center text-sm font-black text-[#2F4946] shadow-[0_12px_26px_rgba(73,92,80,0.08)] transition-colors duration-200 hover:bg-[#FBFAF5]"
-                  href={link.href}
-                  key={link.label}
-                  rel={link.external ? "noreferrer" : undefined}
-                  target={link.external ? "_blank" : undefined}
-                >
-                  {link.label}
-                </a>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
+    <main className="min-h-screen bg-[#FAFAF7] font-sans text-[#1F2F2A]">
+      <CareHeader />
+      <CareHero />
+      <CareIntro />
+      <CareServices />
+      <CareFeatures />
+      <CareContact />
     </main>
   );
 }
