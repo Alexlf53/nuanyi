@@ -258,6 +258,10 @@ for (const requiredToken of [
   '/enterprise/standard-job-catalog',
   '标准岗位选项暂不可用，请先手动填写职位标题',
   '已清空标准岗位选择，仅移除当前选择，不会改动已填写的职位标题。',
+  'standardJobCode: undefined',
+  'standardJobName: undefined',
+  'standardJobCode: item.code',
+  'standardJobName: item.name',
 ]) {
   if (!source.publishPage.includes(requiredToken) && !source.jobsApiClient.includes(requiredToken)) {
     violations.push(`standard job catalog runtime must keep token "${requiredToken}".`);
@@ -275,10 +279,17 @@ for (const requiredToken of [
   '标准岗位加载中...',
   '未找到符合条件的标准岗位，可继续手动填写职位标题',
   '重试加载标准岗位',
+  'name="standardJobCode"',
+  'name="standardJobName"',
+  '已选标准岗位',
 ]) {
   if (!source.jobsDialogs.includes(requiredToken)) {
     violations.push(`jobs-management-board.dialogs.tsx must include standard job catalog assist token "${requiredToken}".`);
   }
+}
+
+if (source.publishPage.includes('occupationCode') || source.jobsDialogs.includes('occupationCode')) {
+  violations.push('enterprise standard job publish runtime must not reference legacy occupationCode.');
 }
 
 for (const forbiddenToken of [

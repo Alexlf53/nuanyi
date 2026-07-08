@@ -64,10 +64,33 @@ export function JobEditorFormContent(input: {
   const standardJobCatalogEmptyText = input.standardJobCatalogLoading
     ? '标准岗位加载中...'
     : '未找到符合条件的标准岗位，可继续手动填写职位标题';
+  const currentStandardJobCode = input.editorForm.getFieldValue('standardJobCode') as string | undefined;
+  const currentStandardJobName = input.editorForm.getFieldValue('standardJobName') as string | undefined;
+  const standardJobCatalogOptions = input.standardJobCatalogOptions?.map((item) => ({
+    label: `${item.name} · ${item.category}`,
+    value: item.code,
+  })) ?? [];
+
+  if (
+    currentStandardJobCode
+    && currentStandardJobName
+    && !standardJobCatalogOptions.some((item) => item.value === currentStandardJobCode)
+  ) {
+    standardJobCatalogOptions.unshift({
+      label: `${currentStandardJobName} · 已选标准岗位`,
+      value: currentStandardJobCode,
+    });
+  }
 
   return (
     <Form form={input.editorForm} layout="vertical" requiredMark={false}>
       <Form.Item name="jobId" hidden>
+        <Input />
+      </Form.Item>
+      <Form.Item name="standardJobCode" hidden>
+        <Input />
+      </Form.Item>
+      <Form.Item name="standardJobName" hidden>
         <Input />
       </Form.Item>
       <JobEditorSection title="职位基础信息">
@@ -81,10 +104,7 @@ export function JobEditorFormContent(input: {
               loading={input.standardJobCatalogLoading}
               notFoundContent={standardJobCatalogEmptyText}
               value={input.standardJobSelectionCode}
-              options={input.standardJobCatalogOptions?.map((item) => ({
-                label: `${item.name} · ${item.category}`,
-                value: item.code,
-              }))}
+              options={standardJobCatalogOptions}
               onChange={(value) => input.onSelectStandardJob?.(value)}
             />
             <Typography.Text type="secondary">

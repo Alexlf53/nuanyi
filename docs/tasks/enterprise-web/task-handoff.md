@@ -13,9 +13,43 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | standard job catalog docs closeout |
-| 当前任务 | `ENTERPRISE-STANDARD-JOB-CATALOG-DOCS-CLOSEOUT-07` |
-| 任务状态 | 已完成；docs-only 收口，明确标准岗位入口当前停在 `title` 辅助填写 |
+| 当前主线 | standard job code publish seam |
+| 当前任务 | 标准岗位 `standardJobCode/standardJobName` 企业端第二刀 |
+| 任务状态 | 已完成；企业端 create/edit/load/clear seam 与最小 guard 已补齐 |
+
+## 2026-07-08 企业端 standard job code publish seam 02
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-standard-job-code-publish-seam-02-20260708` 已补标准岗位 `standardJobCode/standardJobName` 的 create/edit/load/clear 一致性。
+
+本轮实际改动：
+
+1. 标准岗位入口继续只在企业端消费现有字段 `standardJobCode/standardJobName`，不引入 legacy `occupationCode`，不新增本地岗位枚举。
+2. 发布/编辑表单补了隐藏字段注册，确保 `standardJobCode/standardJobName` 在 create/edit/save/load/clear 时都稳定进入同一条表单提交链路。
+3. 当编辑页已回显 `standardJobCode/standardJobName` 但 catalog 还未加载完成时，表单会先注入一个“已选标准岗位”兜底选项，避免选中项短暂丢失或误报异常。
+4. source guard 继续锁：
+   清空标准岗位选择会清 `standardJobCode/standardJobName`
+   重新选择会回填 `standardJobCode/standardJobName`
+   runtime 不得回退引用 legacy `occupationCode`
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/jobs/new`、`/jobs/[jobId]/edit` 运行时代码，已重启当前 worktree enterprise-web 3002 并完成探活。
+2. 服务地址：`http://127.0.0.1:3002/jobs/new`
+3. `/jobs/new` HTTP 200 已确认；当前 3002 监听 PID `47664`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
+
+剩余风险：
+
+1. 当前只补企业端 code/name seam；真正的筛选、匹配、统计仍不在本轮范围。
+2. 如果 API 后续再扩 occupation 结构，仍应以 shared-kernel/API 契约为准，不在企业端单侧继续发散字段。
+3. 这次只把 `standardJobCode/standardJobName` 带到企业端职位发布/编辑链路，不代表平台端、小程序端或其他职位展示位已经同步消费这两个字段。
 
 ## 2026-07-08 企业端 standard job catalog docs closeout 07
 
