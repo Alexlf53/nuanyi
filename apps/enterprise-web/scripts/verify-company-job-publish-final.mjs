@@ -273,7 +273,7 @@ for (const requiredToken of [
   'placeholder="可先选择标准岗位，再补充职位标题"',
   '选择后会自动带入职位标题，后续仍可手动修改；清空标准岗位选择时不会改动当前标题。',
   '标准岗位加载中...',
-  '未找到符合条件的标准岗位',
+  '未找到符合条件的标准岗位，可继续手动填写职位标题',
   '重试加载标准岗位',
 ]) {
   if (!source.jobsDialogs.includes(requiredToken)) {

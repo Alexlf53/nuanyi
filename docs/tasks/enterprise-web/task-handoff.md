@@ -13,9 +13,40 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | standard job catalog title sync |
-| 当前任务 | `ENTERPRISE-STANDARD-JOB-CATALOG-TITLE-SYNC-03` |
-| 任务状态 | 已完成；补清空标准岗位选择后的标题保持提示，不改 DTO/落库 |
+| 当前主线 | standard job catalog empty state copy |
+| 当前任务 | `ENTERPRISE-STANDARD-JOB-CATALOG-EMPTY-STATE-COPY-04` |
+| 任务状态 | 已完成；补空结果态“可继续手动填写职位标题”提示，不改 DTO/落库 |
+
+## 2026-07-08 企业端 standard job catalog empty state copy 04
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-standard-job-catalog-empty-state-copy-04-20260708` 已完成 `ENTERPRISE-STANDARD-JOB-CATALOG-EMPTY-STATE-COPY-04`。
+
+本轮实际改动：
+
+1. 标准岗位入口继续保持最小边界：只辅助填 `title`，不提交 `occupationCode/standardJobCode`，不改 API/shared-kernel/DTO/落库。
+2. 本轮只收紧 catalog 空结果态文案：
+   空结果态从“未找到符合条件的标准岗位”改为“未找到符合条件的标准岗位，可继续手动填写职位标题”
+   让用户明确这是正常空结果，不是页面异常，也不阻塞继续发布职位
+3. 本轮不新增本地岗位枚举，不改搜索协议，不写跨端承诺。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/jobs/new`、`/jobs/[jobId]/edit` 运行时代码，已重启当前 worktree enterprise-web 服务。
+2. 服务地址：`http://127.0.0.1:3002/jobs/new`
+3. `/jobs/new` HTTP 200 已确认；当前 3002 监听 PID `47205`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
+
+剩余风险：
+
+1. 当前标准岗位入口仍只辅助填 `title`；正式 occupation 入库仍等待后续 API/DTO 契约。
+2. 本轮只补空结果提示，不改变搜索方式或标准岗位数据来源。
 
 ## 2026-07-08 企业端 standard job catalog title sync 03
 

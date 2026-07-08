@@ -63,7 +63,7 @@ export function JobEditorFormContent(input: {
 }) {
   const standardJobCatalogEmptyText = input.standardJobCatalogLoading
     ? '标准岗位加载中...'
-    : '未找到符合条件的标准岗位';
+    : '未找到符合条件的标准岗位，可继续手动填写职位标题';
 
   return (
     <Form form={input.editorForm} layout="vertical" requiredMark={false}>
