@@ -580,7 +580,7 @@ function CareHeader() {
               登录
             </button>
             <div
-              className={`absolute right-0 top-9 z-50 min-w-[112px] rounded-2xl bg-white p-2 shadow-[0_18px_34px_rgba(70,90,80,0.14)] transition-all duration-200 ${
+              className={`absolute left-0 top-9 z-50 min-w-[112px] rounded-2xl bg-white p-2 shadow-[0_18px_34px_rgba(70,90,80,0.14)] transition-all duration-200 ${
                 loginOpen ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"
               }`}
             >
