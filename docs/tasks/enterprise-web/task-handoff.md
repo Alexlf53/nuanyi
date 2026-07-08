@@ -13,9 +13,37 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | company onboarding retry entry closeout |
-| 当前任务 | `/company` 认证状态加载失败重试入口补齐 |
-| 任务状态 | 已完成；只补一处真实用户可见缺口，不改 API 契约或状态机 |
+| 当前主线 | jobs detail drawer small info closeout |
+| 当前任务 | `/jobs` 详情 Drawer 补一处稳定小信息位 |
+| 任务状态 | 已完成；只补“最后更新”展示，不改列表主列、筛选或发布流程 |
+
+## 2026-07-08 企业端 jobs detail drawer small info closeout
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-jobs-detail-drawer-small-info-20260708` 已补 `/jobs` 详情 Drawer 的“最后更新”展示。
+
+本轮实际改动：
+
+1. 只补 1 处现成稳定字段展示：`EnterpriseJobRecord.updatedAt` 已由 adapter/view model 归一化成可读时间，但此前详情 Drawer 未展示。
+2. 在 `/jobs` 详情 Drawer 的“职位基础信息”区新增 `最后更新`，帮助企业自己判断当前看到的是新近调整版本还是旧版本。
+3. 不改列表主列、不改搜索筛选、不改发布流程，不在页面散读原始 DTO。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/jobs` 详情 Drawer runtime，已重启当前 worktree enterprise-web 3002 并完成探活。
+2. 服务地址：`http://127.0.0.1:3002/jobs`
+3. `/jobs` HTTP 200 已确认；当前 3002 监听 PID `16301`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
+
+剩余风险：
+
+1. 本轮只补一处轻量展示；`headcount/benefits` 等未稳定字段仍继续不展示、不硬造。
+2. 若后续再补详情信息，应继续优先复用现有 `EnterpriseJobRecord` 稳定字段，避免把 Drawer 做重。
 
 ## 2026-07-08 企业端 company onboarding retry entry closeout
 
@@ -341,6 +369,16 @@
 1. 本轮只补加载失败后的重试入口，不扩企业认证更多状态流或提交后交互。
 2. 若后续要补更细的自动重试、骨架屏或提交失败 CTA，仍应继续复用现有 flow，不另起状态机。
 >>>>>>> e9399469
+=======
+1. 本轮改了 `/jobs` 详情 Drawer runtime，已重启当前 worktree enterprise-web 3002 并完成探活。
+2. 服务地址：`http://127.0.0.1:3002/jobs`
+3. `/jobs` HTTP 200 已确认；当前 3002 监听 PID `16301`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
+
+剩余风险：
+
+1. 本轮只补一处轻量展示；`headcount/benefits` 等未稳定字段仍继续不展示、不硬造。
+2. 若后续再补详情信息，应继续优先复用现有 `EnterpriseJobRecord` 稳定字段，避免把 Drawer 做重。
+>>>>>>> a78a80179fabd03c0cb0e8c058b6099fd5010822
 
 ## 2026-07-08 企业端 verify cwd runner slim 01
 
