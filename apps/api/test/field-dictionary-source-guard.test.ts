@@ -159,7 +159,8 @@ function assertMiniappApplicationPrecheckResponseStaysSafe() {
 
   for (const allowed of [
     'canApply: result.canApply',
-    'jobId: body.jobId',
+    'const jobId = this.normalizeJobId(body.jobId);',
+    'jobId,',
     'jobTitle: result.job?.title',
     'companyId: result.job?.companyId',
     'companyName: result.job?.companyName',
@@ -179,6 +180,15 @@ function assertMiniappApplicationPrecheckResponseStaysSafe() {
     applicationSource,
     ['debug', 'mock', 'fallback', 'token'],
     'miniapp application precheck',
+  );
+  assertSourceIncludes(
+    applicationSource,
+    [
+      'this.normalizeJobId(body.jobId);',
+      "code: 'MINIAPP_APPLICATION_JOB_ID_REQUIRED'",
+      "message: '职位标识不能为空'",
+    ],
+    'miniapp application input boundary',
   );
 }
 

@@ -13,9 +13,48 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp public jobs query boundary closeout |
-| 当前任务 | miniapp public jobs 再一轮模块级边界收口 |
-| 任务状态 | 进行中：围绕 miniapp public jobs 的 query/404/分页边界再收 2-3 个相关切口 |
+| 当前主线 | miniapp applications input boundary closeout |
+| 当前任务 | miniapp applications 再一轮模块级边界收口 |
+| 任务状态 | 进行中：围绕 miniapp applications 的 input/4xx/字段边界再收 2-3 个相关切口 |
+
+## 本轮交接：miniapp applications input boundary closeout（2026-07-08）
+
+### 公共底座判断
+
+本包只围绕 miniapp applications 的 `precheck/create` 公开链收口，不扩 shared-kernel，不新增状态/权限码，不扩 record 或其他 resume-lead 子流程，也不跨到 enterprise/admin 页面。
+
+### 实际收口
+
+- 主题
+  - miniapp applications 的 `jobId` 输入与 4xx 边界一致性
+- 收口子项
+  - `POST /api/v1/miniapp/applications/precheck`
+    - `jobId` 为空串或纯空白时不再静默透传 domain，统一返回 `400` + `MINIAPP_APPLICATION_JOB_ID_REQUIRED/职位标识不能为空`
+  - `POST /api/v1/miniapp/applications`
+    - `jobId` 为空串或纯空白时同样统一返回 `400` + `MINIAPP_APPLICATION_JOB_ID_REQUIRED/职位标识不能为空`
+  - docs/handoff
+    - 明确这轮只收 `jobId` 输入边界，不扩 record、不扩其他 resume-lead 子流程
+- 形式
+  - 校验留在 miniapp applications application 边界
+  - 不抽新框架
+  - 合同继续落在既有 miniapp application contract/http error test
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/resume-lead-miniapp-application-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/miniapp-application-http-error-shape-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包改了 API runtime，但当前非马上验收，本轮不强制额外重启 3001。
+
+### 风险与下一步
+
+- 风险：本包只收 `jobId` 输入边界，其他 create/precheck 输入仍保持现状。
+- 服务状态：本包改了 API runtime，但当前非马上验收，本轮不强制额外重启 3001。
 
 ## 本轮交接：miniapp public jobs query boundary closeout（2026-07-08）
 
