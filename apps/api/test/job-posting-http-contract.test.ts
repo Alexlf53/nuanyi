@@ -589,6 +589,19 @@ async function runRejectedEditResubmitHttpContract(baseUrl: string) {
   assert.equal(approvedTask?.auditTaskId, secondPending.auditTaskId);
   assert.equal(approvedTask?.status, JobStatus.Approved);
 
+  const invalidStatusQuery = await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+    baseUrl,
+    '/api/v1/admin/job-posting-audit-tasks?status=not-a-real-status&page=1&pageSize=20',
+    {
+      headers: {
+        'x-admin-session-account-id': 'admin-http-contract-reviewer',
+      },
+    },
+  );
+  assert.equal(invalidStatusQuery.status, 400);
+  assert.notEqual(invalidStatusQuery.body.success, true);
+  assert.equal(JSON.stringify(invalidStatusQuery.body).includes('职位审核状态无效'), true);
+
   const list = assertSuccess<PageResponse<JobPostingDto>>(
     await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
       baseUrl,
