@@ -9,13 +9,62 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-APPLICATION-CREATE-FAILURE-DOCS-CLOSEOUT-06`，小程序投递 create 失败 UX 文档收口。
-- 当前主仓：本地 `main` 已到 `f63879be Merge branch 'test/mp-application-create-failure-toast-copy-05-20260708'`。
-- 当前分支：`docs/mp-application-create-failure-docs-closeout-06-20260708`。
+- 最新任务：标准岗位编码主线配套巡检；小程序端只读消费排查。
+- 当前主仓：本地 `main` 已到 `66a0c8cb merge: standard job code draft seam`。
+- 当前分支：`test/mp-standard-job-code-read-consumption-guard-20260708`。
 - 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
 - 最近任务 2：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 当前状态：本轮按 ponytail full docs-only 收口；当前失败 UX 已覆盖失败标题、安全中文、submitting 释放、可重试、toast 不误带成功词。
+- 当前状态：本轮按 ponytail full 做小程序标准岗位编码只读消费巡检；当前职位列表/详情/投递链路不展示 `standardJobCode` / `standardJobName`，也不把它们当筛选或可见性条件。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序标准岗位编码只读消费 guard
+
+更新日期：2026-07-08
+
+本轮为“标准岗位编码主线配套巡检，只做小程序端只读消费排查”，在独立分支 `test/mp-standard-job-code-read-consumption-guard-20260708` 完成。
+
+### 1. 盘点与改动
+
+1. 盘点结果
+   - `apps/mp` 中仅现有职位可见性 guard 提到本地标准岗位白名单禁词；运行时代码未直接引用 `standardJobCode` / `standardJobName`。
+   - `miniapp-job-mapper.ts` 当前 `MiniappJobDto` 未显式接这两个字段，职位列表/详情仍只映射既有 `JobSummary` 字段，因此不会直接暴露新 API 字段。
+   - `job-adapter.ts`、`pages/jobs/index.vue`、`pages/jobs/detail.vue`、`pages/applications/check.vue` 都未把标准岗位编码/名称当成展示、筛选或可见性条件。
+2. 本轮实际改动
+   - `apps/mp/scripts/verify-miniapp-job-api-source.ts`
+     - 增加 1 条 source guard：职位 mapper/adapter、职位列表/详情、投递校验 runtime 路径不得直接暴露或消费 `standardJobCode` / `standardJobName`。
+   - `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+     - 记录本轮只读巡检结论与 guard 收口。
+   - 未改 runtime UI、adapter 行为、API、shared-kernel、企业端或平台端。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. `node --experimental-strip-types apps/mp/scripts/verify-miniapp-job-api-source.ts`：通过。
+2. `pnpm --filter @nuanyi/mp typecheck`：通过。
+3. `pnpm --filter @nuanyi/mp lint`：通过。
+4. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍为既有非阻断。
+5. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
+6. `git diff --check`：通过。
+
+预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+预览目录生成时间：`2026-07-08 16:08:12 CST`。
+
+### 3. 风险与边界
+
+1. 当前小程序只是“不消费这两个字段”，不是“接入标准岗位展示”；后续如果要展示标准岗位名称，应先明确三端展示口径。
+2. `MiniappJobDto` 暂未显式声明这两个字段；这能避免当前端内 type drift，但如果后续要正式消费，需按公共契约统一接入。
 
 ## 小程序投递 create 失败 UX 文档收口
 
