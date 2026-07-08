@@ -114,7 +114,9 @@ for (const token of [
   '待平台审核 / ',
   '企业认证已通过 / ',
   '企业认证资料已提交，请等待平台审核结果。',
-  '当前仅表示企业认证已通过，可继续企业端资料维护和职位操作。',
+  '当前仅表示企业认证已通过，可继续企业端职位发布、提审和资料维护。',
+  '下一步可前往职位管理新建职位，并在企业端继续提交平台审核。',
+  '去发布职位',
 ]) {
   if (!source.companyStatusCard.includes(token)) {
     violations.push(`status-steps-card.tsx must keep demo-safe company onboarding copy "${token}".`);

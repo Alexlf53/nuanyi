@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端 company onboarding demo state UX |
-| 待集成提交 | `ENTERPRISE-COMPANY-ONBOARDING-DEMO-STATE-UX-01` 已在当前独立分支完成；本轮收口 `/company` 企业认证页的待审核/已通过/加载失败演示状态文案与安全消费 guard，不改 API/shared-kernel/平台端/小程序 |
-| 服务门禁补充 | 本轮改了 `/company` runtime、guard 与 docs；当前 worktree enterprise-web 已在 `http://127.0.0.1:3316/company` 探活 HTTP 200，PID `99866`，主仓合入后建议重启企业端 3002 |
+| 当前主线 | 企业端 company approved job publish guide |
+| 待集成提交 | `ENTERPRISE-COMPANY-APPROVED-JOB-PUBLISH-GUIDE-01` 已在当前独立分支完成；本轮补 `/company` approved 态前往 `/jobs/new` 的安全 CTA 与 `/jobs` 发布入口承接说明，不改 API/shared-kernel/平台端/小程序 |
+| 服务门禁补充 | 本轮改了 `/company`、`/jobs` runtime、guard 与 docs；完成前需以当前 worktree enterprise-web 重新探活 `http://127.0.0.1:3316/company` 与 `/jobs`，主仓合入后建议重启企业端 3002 |
 
 ## 2. 硬规则
 
@@ -117,6 +117,8 @@
 51. company onboarding demo state UX：`/company` 的 `platform_pending` 必须明确展示“待平台审核/已提交，等待平台审核”口径；`approved` 只表示企业认证已通过，可继续企业端资料维护和职位操作，不承诺职位、小程序或生产闭环完成。
 52. company onboarding demo state UX：当企业认证 read model 加载失败时，页面必须显示 `企业认证状态暂不可用` 和安全中文 `当前未能确认企业认证状态，页面已按待提交资料展示，请稍后刷新重试。`；页面不得把 API 404/请求失败/未提交误报成“已认证通过”。
 53. company onboarding demo state UX：本轮只收口企业认证页演示状态体验和 source guard，不改 API/shared-kernel/平台端/小程序，不扩 RBAC；后续用户验收仍需人工确认 `/company` 页面状态流转。
+54. company approved job publish guide：`/company` 在 `approved` 状态下可给出 `去发布职位` CTA，目标只允许是 `/jobs/new` 或职位管理承接位；文案只能表达“可继续企业端职位发布、提审和资料维护”，不能承诺平台审核、小程序可见或用户已验收。
+55. company approved job publish guide：`/jobs` 发布入口在企业认证通过后可继续展示说明性引导，但认证未通过拦截逻辑保持不变；说明文案只能写“继续新建职位并提交平台审核，是否上架以后续审核结果为准”。
 
 ## 7. 恢复阅读顺序
 

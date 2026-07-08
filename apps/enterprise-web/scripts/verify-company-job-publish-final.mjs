@@ -10,6 +10,7 @@ const files = {
   jobsPageRoute: 'src/app/jobs/page.tsx',
   companyPage: 'src/app/company/page.tsx',
   companyBoard: 'src/features/enterprise-pages/company-profile-board.tsx',
+  companyStatusCard: 'src/features/enterprise-pages/company/status-steps-card.tsx',
   companyAuditFlags: 'src/features/enterprise-pages/company/company-onboarding-audit-flags.ts',
   companyAdapter: 'src/features/enterprise-pages/company/company-onboarding-adapter.ts',
   companyApiAdapter: 'src/features/enterprise-pages/company/company-onboarding-api-adapter.ts',
@@ -112,6 +113,22 @@ if (!source.jobsBoard.includes('messageApi.warning(enterpriseJobCertificationReq
 
 if (!source.jobsBoard.includes('router.push(ENTERPRISE_JOB_CREATE_ROUTE)')) {
   violations.push('jobs-management-board.tsx must keep publish entry routed to the standalone /jobs/new page.');
+}
+
+for (const requiredToken of [
+  '企业认证通过后，可在这里继续新建职位并提交平台审核；是否上架仍以后续审核结果为准。',
+  '去发布职位',
+  'href={ENTERPRISE_JOB_CREATE_ROUTE}',
+]) {
+  const content = requiredToken === '企业认证通过后，可在这里继续新建职位并提交平台审核；是否上架仍以后续审核结果为准。'
+    ? source.jobsBoard
+    : source.companyStatusCard;
+  const name = requiredToken === '企业认证通过后，可在这里继续新建职位并提交平台审核；是否上架仍以后续审核结果为准。'
+    ? 'jobs-management-board.tsx'
+    : 'status-steps-card.tsx';
+  if (!content.includes(requiredToken)) {
+    violations.push(`${name} must keep approved-to-job-publish guide token "${requiredToken}".`);
+  }
 }
 
 if (source.jobsBoard.includes('setEditorOpen(') || source.jobsBoard.includes('<JobEditorFormContent')) {

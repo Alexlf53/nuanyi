@@ -298,6 +298,9 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                   发布职位
                 </Button>
               </div>
+              <Typography.Text type="secondary">
+                企业认证通过后，可在这里继续新建职位并提交平台审核；是否上架仍以后续审核结果为准。
+              </Typography.Text>
               <Table
                 rowKey="jobId"
                 columns={jobColumns}
