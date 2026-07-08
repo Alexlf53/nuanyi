@@ -13,10 +13,50 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin job audit drawer info closeout 20260708 |
-| 当前任务 | ADMIN-JOB-AUDIT-DRAWER-INFO-CLOSEOUT-01 |
-| 任务状态 | ADMIN-JOB-AUDIT-DRAWER-INFO-CLOSEOUT-01 已在职位审核详情 Drawer 补 1 个稳定信息位 `提交时间`：只消费既有 adapter/view model 字段，不改列表主列、搜索或审核流程，待老梁 CR/合入 |
+| 当前主线 | admin job audit drawer info closeout 02 20260708 |
+| 当前任务 | ADMIN-JOB-AUDIT-DRAWER-INFO-CLOSEOUT-02 |
+| 任务状态 | ADMIN-JOB-AUDIT-DRAWER-INFO-CLOSEOUT-02 已在职位审核详情 Drawer 补 1 个稳定信息位 `最近更新`：只消费既有 adapter/view model 字段，不改列表主列、搜索或审核流程，待老梁 CR/合入 |
 | 当前风险 | 当前只补了 1 处详情展示；如果后续还想继续补字段，仍应先确认字段已经稳定存在于 adapter/view model，不要在页面散读原始 DTO 或顺手扩成列表/筛选改动 |
+
+## ADMIN-JOB-AUDIT-DRAWER-INFO-CLOSEOUT-02
+
+任务：继续盘职位审核详情 Drawer，在 `submittedAt` 和标准岗位字段之外，再补 1 个已经存在于 adapter/view model、对审核判断有帮助、但当前没展示的小字段。
+
+本轮结论：
+
+1. `latestUpdatedAt` 已经稳定存在于 `JobAuditRow` / `JobAuditDetail` view model，且与 `submittedAt` 一样由 `mapJobPostingAuditTaskForDisplay()` 统一格式化为业务时间。
+2. 它能帮助审核人快速判断这条审核任务最近有没有被更新过，比继续补更多业务字段更轻。
+3. 本轮只在 Drawer 的“审核信息”区补 `最近更新` 这一处，不改列表主列、搜索筛选、审核按钮或动作流程。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - 在 `jobDetailSections` 的“审核信息”区新增 `{ key: 'latestUpdatedAt', label: '最近更新' }`
+2. `apps/admin-web/src/features/platform-pages/audit/job-audit-safe-consumption.typecheck.ts`
+   - 补 1 条现有 guard 断言，锁住 Drawer 继续展示该信息位
+3. `docs/tasks/admin-web/current-snapshot.md`
+4. `docs/tasks/admin-web/task-handoff.md`
+
+净变化：
+
+1. runtime 展示位新增：`1`
+2. adapter/view model 新逻辑：`0`
+3. 列表主列、搜索、筛选、审核动作流程改动：`0`
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I http://127.0.0.1:3003/audit/job-postings
+```
+
+服务状态：
+
+1. 本轮改了 runtime 页面消费位，需确认当前 worktree 的 3003 已加载最新代码。
+2. 验证目标是 `/audit/job-postings` HTTP 200；不要求改 API、不要求改筛选或审核流程。
 
 ## ADMIN-JOB-AUDIT-DRAWER-INFO-CLOSEOUT-01
 
