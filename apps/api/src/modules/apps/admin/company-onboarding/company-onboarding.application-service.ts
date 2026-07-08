@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { CompanyOnboardingAuditTask } from '../../../domain/company-onboarding/company-onboarding.contracts';
 import { CompanyOnboardingDomainService } from '../../../domain/company-onboarding/company-onboarding.domain-service';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
@@ -22,12 +22,10 @@ export class AdminCompanyOnboardingApplicationService {
   ) {}
 
   list(query: { auditType?: string; type?: string; status?: string; page?: string; pageSize?: string }): PageResponseDto<AdminAuditTaskListItemDto> {
-    const page = Number(query.page ?? 1);
-    const pageSize = Number(query.pageSize ?? 20);
-    const auditType = query.auditType ?? query.type;
-    const companyOnboardingTasks = auditType && auditType !== 'company_onboarding'
-      ? []
-      : this.domainService.list(query.status);
+    const page = this.normalizePositiveInteger(query.page, 1, 'page');
+    const pageSize = this.normalizePositiveInteger(query.pageSize, 20, 'pageSize');
+    this.normalizeAuditType(query.auditType ?? query.type);
+    const companyOnboardingTasks = this.domainService.list(query.status);
     const start = (page - 1) * pageSize;
     const items = companyOnboardingTasks.slice(start, start + pageSize).map((task) => this.toListItem(task));
 
@@ -35,6 +33,27 @@ export class AdminCompanyOnboardingApplicationService {
       items,
       pagination: toPageMeta(page, pageSize, companyOnboardingTasks.length)
     };
+  }
+
+  private normalizeAuditType(auditType?: string): void {
+    if (!auditType || auditType === 'company_onboarding') {
+      return;
+    }
+
+    throw new BadRequestException('企业入驻审核类型无效');
+  }
+
+  private normalizePositiveInteger(value: string | undefined, fallback: number, field: 'page' | 'pageSize'): number {
+    if (value === undefined) {
+      return fallback;
+    }
+
+    const parsed = Number(value);
+    if (Number.isInteger(parsed) && parsed > 0) {
+      return parsed;
+    }
+
+    throw new BadRequestException(`企业入驻审核分页参数 ${field} 不合法`);
   }
 
   get(auditTaskId: string): AdminAuditTaskDetailDto {

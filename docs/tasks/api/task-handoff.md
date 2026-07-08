@@ -13,9 +13,49 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | enum validation closeout |
-| 当前任务 | API-ENUM-VALIDATION-01 |
-| 任务状态 | 进行中：给 admin job audit list 的 `status` query 补结构化 400 枚举校验 |
+| 当前主线 | admin audit queries boundary closeout |
+| 当前任务 | admin audit queries 一轮边界收口 |
+| 任务状态 | 进行中：围绕 admin audit query 输入边界收 2-3 个结构化 400 切口 |
+
+## 本轮交接：admin audit queries boundary closeout（2026-07-08）
+
+### 公共底座判断
+
+本包只围绕 admin 审核列表 query/input 做同主题收口，不扩 shared-kernel、不新增状态/权限码、不引入新框架。
+
+### 实际收口
+
+- 主题
+  - admin audit queries 的 query 边界一致性
+- 收口子项
+  - `GET /api/v1/admin/job-posting-audit-tasks`
+    - `auditType` 非法值不再静默退回空列表，改为 `400` + `职位审核类型无效`
+    - `page/pageSize` 非正整数不再静默吞错，改为 `400` + `职位审核分页参数 {field} 不合法`
+    - 保留上一轮已收好的 `status` 非法值 `400` + `职位审核状态无效`
+  - `GET /api/v1/admin/audit-tasks`
+    - `auditType` 非法值不再静默退回空列表，改为 `400` + `企业入驻审核类型无效`
+    - `page/pageSize` 非正整数不再静默吞错，改为 `400` + `企业入驻审核分页参数 {field} 不合法`
+- 形式
+  - 都留在 application 边界本地 helper
+  - 不抽公共校验框架
+  - 新增最小 HTTP contract 锁负例
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/company-onboarding-http-error-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包改了 API runtime，但本轮不要求立即验收，未额外重启 3001。
+
+### 风险与下一步
+
+- 风险：本包只收 admin audit queries 的 `auditType/page/pageSize`，其他模块的 query/input 仍保持现状。
+- 服务状态：本包改了 runtime，但因当前非马上验收，本轮未额外重启 3001；下次做运行时联调前再重启并验接口。
 
 ## 本轮交接：enum validation closeout 01（2026-07-08）
 
