@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端标准岗位发布入口 UX 收尾 |
-| 待集成提交 | `ENTERPRISE-JOB-PUBLISH-STANDARD-CATALOG-UX-CLOSEOUT-01` 已完成；补齐标准岗位选择的安全中文加载/空结果文案 |
-| 服务门禁补充 | 本轮改了 runtime；主仓合后验收标准岗位入口前建议重启 enterprise-web 3002 |
+| 当前主线 | 企业端 jobs guard 瘦身 |
+| 待集成提交 | `ENTERPRISE-PONYTAIL-JOBS-GUARD-SLIM-03` 已完成；只删 jobs guard 重复断言，不改 runtime |
+| 服务门禁补充 | 本轮只改 verify/docs，无需重启 enterprise-web 3002 |
 
 ## 2. 硬规则
 

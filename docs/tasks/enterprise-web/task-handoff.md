@@ -13,9 +13,47 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端标准岗位入口 UX 收尾 |
-| 当前任务 | `ENTERPRISE-JOB-PUBLISH-STANDARD-CATALOG-UX-CLOSEOUT-01` |
-| 任务状态 | 已完成；补齐标准岗位选择入口的安全中文空态/加载态，不改 payload |
+| 当前主线 | 企业端 jobs guard 瘦身 |
+| 当前任务 | `ENTERPRISE-PONYTAIL-JOBS-GUARD-SLIM-03` |
+| 任务状态 | 已完成；只删 jobs guard 重复断言，不改 runtime |
+
+## 2026-07-08 企业端 ponytail jobs guard slim 03
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `refactor/enterprise-jobs-guard-slim-03-20260708` 已完成 `ENTERPRISE-PONYTAIL-JOBS-GUARD-SLIM-03`。
+
+本轮实际减法：
+
+1. `verify-company-job-publish-final.mjs` 删除了已被 `verify-job-publish-page-auth-address-ux.mjs` 专门覆盖的重复断言：
+   `router.push(ENTERPRISE_JOB_CREATE_ROUTE)`
+   `setEditorOpen(` / `<JobEditorFormContent`
+   发布页里的 `请选择工作地址`
+   `JobAddressPickerDialogs`
+2. 保留更适合放在总 guard 的关键边界：
+   发布页认证 gate
+   薪资月份与校验文案
+   标准岗位只填 `title` 不改 payload
+   标准岗位安全中文错误/加载/空结果文案
+3. 本轮只删 guard-of-guard，不改 runtime，不改 API/shared-kernel/平台/小程序。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `node ./scripts/verify-jobs-board-cleanup.mjs`（cwd=`apps/enterprise-web`）：通过。
+4. `node ./scripts/verify-jobs-applications-structure.mjs`（cwd=`apps/enterprise-web`）：通过。
+5. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+6. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+7. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 verify/docs，不改 runtime、路由、adapter、样式或构建配置。
+2. 无需为本包重启 enterprise-web 3002。
+
+剩余风险：
+
+1. `verify-company-job-publish-final.mjs` 仍然偏大；后续若继续瘦身，可再拆包，只删被更专门脚本或 final health/acceptance guard 覆盖的断言。
+2. 本轮没有改动标准岗位入口或职位发布运行时代码；主仓验收 3002 重启需求仍以上一包 runtime 改动为准，不由本包新增。
 
 ## 2026-07-08 企业端 job publish standard catalog UX closeout
 

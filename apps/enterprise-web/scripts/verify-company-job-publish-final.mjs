@@ -112,14 +112,6 @@ if (!source.jobsBoard.includes('messageApi.warning(enterpriseJobCertificationReq
   violations.push('jobs-management-board.tsx must keep publish entry auth interception copy "请先完成企业认证".');
 }
 
-if (!source.jobsBoard.includes('router.push(ENTERPRISE_JOB_CREATE_ROUTE)')) {
-  violations.push('jobs-management-board.tsx must keep publish entry routed to the standalone /jobs/new page.');
-}
-
-if (source.jobsBoard.includes('setEditorOpen(') || source.jobsBoard.includes('<JobEditorFormContent')) {
-  violations.push('jobs-management-board.tsx must not restore publish/edit drawer form flow.');
-}
-
 for (const requiredToken of [
   'options: { showErrorMessage?: boolean } = {}',
   'return true;',
@@ -454,7 +446,6 @@ for (const requiredToken of [
 
 for (const requiredToken of [
   'openPublishPage',
-  'router.push(ENTERPRISE_JOB_CREATE_ROUTE)',
   'openDetailDrawer',
   'getEnterpriseJob(job.jobId, sessionContext)',
   'title="职位详情"',
@@ -498,7 +489,6 @@ for (const requiredToken of [
   '保存草稿',
   '提交审核',
   '返回职位列表',
-  '请选择工作地址',
   "messageApi.warning(error.message)",
 ]) {
   if (!source.publishPage.includes(requiredToken)) {
@@ -602,8 +592,6 @@ for (const requiredToken of [
   'Result',
   'title={enterpriseJobCertificationRequiredMessage}',
   '<Link href="/company">去企业认证</Link>',
-  'JobAddressPickerDialogs',
-  '请选择工作地址',
   '请输入${label}，或勾选薪资面议',
   'salaryNegotiable',
   "{ name: ['salaryRange', 'months'], errors: [] }",
