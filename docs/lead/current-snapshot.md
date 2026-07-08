@@ -1,6 +1,6 @@
 # 老梁当前上下文快照
 
-更新日期：2026-07-07
+更新日期：2026-07-08
 
 用途：组长线程恢复上下文时优先读本文件。这里只放当前有效事实、风险和下一步；历史流水看 git log、各端 handoff 或 `docs/lead/engineering-dashboard.md` 的历史段落。
 
@@ -17,7 +17,7 @@
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。
-3. 当前主仓路径仍是 `/Users/hada6/Desktop/工作/暖益/MVP`，分支 `main`，`git status` clean；当前本地 `main` 已完成 2026-07-07 可维护性三包受控集成：`f42de32 merge: api diagnostics test helper slim`、`57b51eb merge: enterprise interview mock shell slim`、`a1c11df merge: admin interview shell slim`，并有组长状态同步 `f55aedf docs(lead): sync maintainability integration status`。主仓当前 `main...origin/main [ahead 9]`，未 push。原组长长线程 `019f3117-5de5-7ba0-ac11-f4358bb38e36` 已再次卡在 `active/inProgress`，后续由当前组长线程直接巡查、CR、状态同步与受控集成。
+3. 当前主仓路径仍是 `/Users/hada6/Desktop/工作/暖益/MVP`，分支 `main`，`git status` clean；2026-07-08 本轮已受控合入 `8c3d63a2 merge: api demo empty reset smoke coverage`、`88f5a504 merge: admin audit demo empty error state guard`、`11de8837 merge: enterprise company onboarding demo state ux`。合后最小门禁已通过：API `demo-empty-reset-smoke-runner-contract`、平台 `audit-demo-empty-error-state-guard.typecheck.ts`、企业 `verify-certification-readiness-gate.mjs`。主仓当前 `main...origin/main [ahead 145]`，未 push；push 仍需用户明确确认如何处理既有大量未推送历史。
 4. 残疾人认证 MVP 真实链路已收口并推送：
    - API：`2045176 merge: api disability certification closeout`，已补小程序 current/resubmit、`canResubmit/resubmitMessage`、材料受控访问 dev safe URL provider、upload preparation 与 dev upload endpoint。
    - 小程序：`0e4ad92 merge: mp disability certification real flow`，已接 upload preparation/dev upload seam、`canResubmit` mapper、安全材料摘要与受控材料查看 request。
@@ -173,10 +173,10 @@
 
 | 角色 | 线程 ID | cwd | 当前有效状态 |
 | --- | --- | --- | --- |
-| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | 线程 `idle`，当前分支 `refactor/api-test-helper-slim-20260707`，worktree clean；`b27fc78` 已合入主仓 `f42de32`。 |
-| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | 线程 `idle`，当前分支 `refactor/enterprise-interview-mock-shell-slim-20260707`，worktree clean；`227d5f9` 已合入主仓 `57b51eb`。 |
-| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | 线程 `idle`，当前分支 `refactor/admin-interview-shell-slim-20260707`，worktree clean；`de00abc` + `9558121` 已合入主仓 `a1c11df`。 |
-| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | 线程 `idle`，当前分支 `refactor/mp-job-expectation-shell-slim-20260707`，worktree clean；已提交 `65cc2cd refactor(mp): slim job expectation shell`，handoff 已更新，但 `@nuanyi/mp build` 与 `build:mp-weixin` 失败，暂不进入可合集合。 |
+| 小习 API | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | 线程 `idle`；`test/api-demo-empty-reset-smoke-coverage-20260707` 已提交 `d28c12f6` 并合入主仓 `8c3d63a2`，worktree clean；可派下一包。 |
+| 小蒋 企业端 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | 线程 `idle`；`feat/enterprise-company-onboarding-demo-state-ux-20260707` 已提交 `5cf3d7a7` 并合入主仓 `11de8837`，worktree clean；合后建议主仓 3002 重启。 |
+| 小毛 平台端 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | 线程 `idle`；`test/admin-audit-demo-empty-error-state-guard-20260707` 已提交 `4dc4a339` 并合入主仓 `88f5a504`，worktree clean；合后建议主仓 3003 继续用 webpack 模式重启。 |
+| 小邓 小程序 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | 当前 `test/mp-demo-job-certification-empty-state-guard-20260707` 仍 dirty，仅有未提交 `apps/mp/scripts/verify-miniapp-demo-empty-state-source.ts`；已打回继续当前分支收尾，未完成前不派新活、不合并。 |
 
 2026-07-06 11:52 CST 第七批合入后巡检：
 

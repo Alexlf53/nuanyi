@@ -1,6 +1,6 @@
 # 暖益工程组长控制台
 
-更新日期：2026-07-07
+更新日期：2026-07-08
 
 上下文优化说明：组长线程恢复时优先读取 `docs/lead/current-snapshot.md`。本文件保留历史状态、旧 worktree 台账和较长上下文，用于追溯，不再作为默认全文灌入上下文。
 
@@ -29,10 +29,31 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 线程 `idle`；当前分支 `refactor/enterprise-interview-mock-shell-slim-20260707`，已提交 `227d5f9`，worktree clean；已合入主仓 `57b51eb`。 |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 线程 `idle`；当前分支 `refactor/admin-interview-shell-slim-20260707`，代码提交 `de00abc`、docs 返修提交 `9558121` 已完成，worktree clean；已合入主仓 `a1c11df`。 |
-| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 线程 `idle`；当前分支 `refactor/api-test-helper-slim-20260707`，已提交 `b27fc78`，worktree clean；已合入主仓 `f42de32`。 |
-| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 线程 `idle`；当前分支 `refactor/mp-job-expectation-shell-slim-20260707`，已提交 `65cc2cd`，worktree clean；构建被 `@nuanyi/shared-kernel` 入口解析问题阻断。 |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 线程 `idle`；`5cf3d7a7 feat: clarify enterprise company onboarding demo states` 已合入主仓 `11de8837`，worktree clean；可派下一包。 |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 线程 `idle`；`4dc4a339 test: guard admin audit demo empty error states` 已合入主仓 `88f5a504`，worktree clean；可派下一包。 |
+| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 线程 `idle`；`d28c12f6 test: add api demo empty reset smoke coverage` 已合入主仓 `8c3d63a2`，worktree clean；可派下一包。 |
+| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 当前 `test/mp-demo-job-certification-empty-state-guard-20260707` dirty，仅有未提交 `apps/mp/scripts/verify-miniapp-demo-empty-state-source.ts`；已打回继续当前分支收尾，不派新活。 |
+
+2026-07-08 演示复盘三包受控合入：
+
+| 负责人 | 已合入任务 | 验收点 |
+| --- | --- | --- |
+| 小习 | `API-DEMO-EMPTY-RESET-SMOKE-COVERAGE-01` | 已合入 `8c3d63a2`：新增 `smoke:demo-empty-reset` 与 runner contract，锁住禁默认 seed + fresh job store 下企业入驻审核、职位审核、小程序公开职位、残疾证审核、企业职位列表均为空且 200；不做生产 reset。 |
+| 小毛 | `ADMIN-AUDIT-DEMO-EMPTY-ERROR-STATE-GUARD-01` | 已合入 `88f5a504`：企业入驻审核读链路切回 shared admin client / 3003 同源代理，企业入驻审核与职位审核空态、错误态、重试入口和安全 toast 分流；不改 API。 |
+| 小蒋 | `ENTERPRISE-COMPANY-ONBOARDING-DEMO-STATE-UX-01` | 已合入 `11de8837`：`/company` 企业认证状态加载失败显示安全提示，`platform_pending`/`approved` 文案只表达企业认证本侧状态，不承诺职位或小程序闭环。 |
+
+本批合后验证：
+
+1. `pnpm --filter @nuanyi/api exec tsx test/demo-empty-reset-smoke-runner-contract.test.ts` 通过。
+2. `pnpm --filter @nuanyi/admin-web exec node --experimental-strip-types src/features/platform-pages/audit/audit-demo-empty-error-state-guard.typecheck.ts` 通过；仍有既有 `MODULE_TYPELESS_PACKAGE_JSON` warning。
+3. `pnpm --filter @nuanyi/enterprise-web exec node ./scripts/verify-certification-readiness-gate.mjs` 通过。
+4. 主仓 `git status --short --branch` clean，当前 `main...origin/main [ahead 145]`，未 push。
+
+本批风险口径：
+
+1. 企业端本包 handoff 记录过 `@nuanyi/enterprise-web typecheck` 曾命中既有 `.next/types/validator.ts -> ./routes.js` 阻塞；本轮合后只跑了 readiness guard，没有把企业端全量 typecheck 宣称为通过。
+2. 平台端/企业端均有运行时代码合入，主仓 3002/3003 需重启后用户才能看到新代码。
+3. 小程序 `MP-DEMO-JOB-CERTIFICATION-EMPTY-STATE-GUARD-01` 未完成，当前 dirty，已要求小邓继续当前分支收尾。
 
 2026-07-07 组长接手巡检结论：
 
