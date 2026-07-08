@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | standard job catalog clear copy |
-| 待集成提交 | `ENTERPRISE-STANDARD-JOB-CATALOG-CLEAR-COPY-06` 已完成；补清空选择“只移除当前选择、不改标题”提示，不改 DTO/落库 |
-| 服务门禁补充 | 本轮改了 `/jobs/new`、`/jobs/[jobId]/edit` runtime，已重启 enterprise-web 3002 并确认 `/jobs/new` HTTP 200；PID `94756`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web` |
+| 当前主线 | standard job catalog docs closeout |
+| 待集成提交 | `ENTERPRISE-STANDARD-JOB-CATALOG-DOCS-CLOSEOUT-07` 已完成；只补 docs 收口，明确标准岗位入口当前停在 `title` 辅助填写 |
+| 服务门禁补充 | 本轮只改企业端 handoff/current-snapshot，不改 runtime，无需重启 3002 |
 
 ## 2. 硬规则
 
@@ -128,6 +128,8 @@
 62. standard job catalog publish entry v2：本轮只把标准岗位作为职位发布/编辑表单的辅助选择源；选择后自动填充 `title`，当前不把 `occupationCode` 写入草稿/提审 payload，正式 occupation 入库待后续 API/DTO 下一刀。
 63. jobs detail drawer copy closeout：`/jobs` 列表、详情 Drawer、编辑入口和发布动作文案已再次复核；当前未出现“小程序可见 / 公开列表可见 / 用户验收完成”这类跨端承诺，`已上架 / 待上架 / 已下架` 继续只表示企业端状态。
 64. jobs detail drawer copy closeout：详情 Drawer 继续只展示 `审核驳回说明 / 驳回原因` 和职位安全 view model；下架确认里的“下架后小程序端将不再展示该职位。”仍是当前唯一保留的跨端提醒，其余路径不新增跨端可见性承诺。
+65. standard job catalog docs closeout：`/jobs/new`、`/jobs/[jobId]/edit` 的标准岗位入口当前只消费 API catalog 作为 `title` 辅助来源；搜索 placeholder、空结果态、清空选择提示都已收口到“可搜索、未命中可手填、清空不改标题”的口径。
+66. standard job catalog docs closeout：企业端当前不提交 `occupationCode/standardJobCode`，也不自建本地岗位枚举；下一步明确停在 API/shared-kernel DTO 契约补齐后，再决定 occupation 入库与 payload 扩展，不在企业端继续单侧推进。
 
 ## 7. 恢复阅读顺序
 
