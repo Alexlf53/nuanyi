@@ -496,15 +496,6 @@ for (const requiredToken of [
   }
 }
 
-for (const requiredToken of [
-  "export const ENTERPRISE_JOB_CREATE_ROUTE = '/jobs/new';",
-  'return `/jobs/${jobId}/edit`;',
-]) {
-  if (!source.publishRouting.includes(requiredToken)) {
-    violations.push(`job-publish-routing.ts must keep create/edit route token "${requiredToken}".`);
-  }
-}
-
 for (const [name, content] of [
   ['src/app/jobs/new/page.tsx', source.jobCreateRoute],
   ['src/app/jobs/[jobId]/edit/page.tsx', source.jobEditRoute],
@@ -573,7 +564,6 @@ pushForbiddenTokenViolations(
 );
 
 for (const requiredToken of [
-  'Result',
   'title={enterpriseJobCertificationRequiredMessage}',
   '<Link href="/company">去企业认证</Link>',
   '请输入${label}，或勾选薪资面议',

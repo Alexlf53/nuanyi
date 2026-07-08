@@ -11,8 +11,8 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | jobs 发布链路收尾 |
-| 待集成提交 | `ENTERPRISE-JOBS-PUBLISH-DEMO-FLOW-CLOSEOUT-02` 已完成；复核发布链路后只删重复 guard，不改 runtime |
+| 当前主线 | jobs publish guard 瘦身 |
+| 待集成提交 | `ENTERPRISE-JOBS-PUBLISH-GUARD-PONYTAIL-SLIM-05` 已完成；只删 jobs 发布 guard 重复断言，不改 runtime |
 | 服务门禁补充 | 本轮只改 verify/docs，无需为本包重启 enterprise-web 3002；上一包企业认证 adapter runtime 文案已合，验收 `/company` 前仍建议重启 3002 |
 
 ## 2. 硬规则
