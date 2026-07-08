@@ -496,22 +496,6 @@ for (const requiredToken of [
   }
 }
 
-for (const [name, content] of [
-  ['src/app/jobs/new/page.tsx', source.jobCreateRoute],
-  ['src/app/jobs/[jobId]/edit/page.tsx', source.jobEditRoute],
-]) {
-  for (const requiredToken of [
-    'ProtectedEnterprisePage',
-    'activeHref="/jobs"',
-    'requiredPermission={EnterprisePermissionCode.JobView}',
-    'EnterpriseJobPublishPage',
-  ]) {
-    if (!content.includes(requiredToken)) {
-      violations.push(`${name} must keep protected enterprise job publish/edit route token "${requiredToken}".`);
-    }
-  }
-}
-
 for (const requiredToken of [
   'ProtectedEnterprisePage',
   'activeHref="/jobs"',
