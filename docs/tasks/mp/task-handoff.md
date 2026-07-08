@@ -9,13 +9,50 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-APPLICATION-CREATE-FAILURE-TOAST-COPY-05`，小程序投递 create 失败 toast 文案 guard。
-- 当前主仓：本地 `main` 已到 `0acbc6ab Merge branch 'test/mp-application-create-failure-copy-guard-04-20260708'`。
-- 当前分支：`test/mp-application-create-failure-toast-copy-05-20260708`。
+- 最新任务：`MP-APPLICATION-CREATE-FAILURE-DOCS-CLOSEOUT-06`，小程序投递 create 失败 UX 文档收口。
+- 当前主仓：本地 `main` 已到 `f63879be Merge branch 'test/mp-application-create-failure-toast-copy-05-20260708'`。
+- 当前分支：`docs/mp-application-create-failure-docs-closeout-06-20260708`。
 - 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
 - 最近任务 2：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 当前状态：本轮按 ponytail full 不改 runtime，只补投递 create 失败 toast 文案 guard；页面不展示 raw code/status/debug，不把 create 失败伪造成成功，create request 失败标题不含成功词。
+- 当前状态：本轮按 ponytail full docs-only 收口；当前失败 UX 已覆盖失败标题、安全中文、submitting 释放、可重试、toast 不误带成功词。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序投递 create 失败 UX 文档收口
+
+更新日期：2026-07-08
+
+本轮为 `MP-APPLICATION-CREATE-FAILURE-DOCS-CLOSEOUT-06`，在独立分支 `docs/mp-application-create-failure-docs-closeout-06-20260708` 完成。
+
+### 1. 收口结论
+
+1. 当前失败 UX 已覆盖：
+   - 失败标题：`miniapp-application-api.ts` 的 create request `errorTitle` 固定为 `投递失败`。
+   - 安全文案：页面与 request seam 都不展示 raw `statusCode/debug/token/dto/error.code`。
+   - 状态释放：`pages/applications/check.vue` 在 `finally` 里释放 `submitting`。
+   - 可重试：主按钮文案回到 `确认投递`，disabled 条件解除后可继续点击。
+   - 成功词隔离：失败标题 guard 已锁住不得出现“投递成功/已投递”类成功词。
+2. 本轮实际改动
+   - 仅更新 `docs/tasks/mp/current-snapshot.md` 与 `docs/tasks/mp/task-handoff.md`，不改 runtime、不改 verify。
+3. 预览重建
+   - 本轮为 docs-only，不重建预览；沿用上一包生成的微信预览目录时间。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+git diff --check
+```
+
+结果：
+
+1. `git diff --check`：通过。
+2. 本轮为 docs-only，未重跑 `typecheck/lint/build/build:mp-weixin`；沿用上一包 `MP-APPLICATION-CREATE-FAILURE-TOAST-COPY-05` 的验证结论与预览目录时间 `2026-07-08 15:36:35 CST`。
+
+### 3. 风险与边界
+
+1. 本轮只是文档收口，不新增运行时提示。
+2. 如果后续要把结构化错误 `message` 映射成更细失败原因，仍需 adapter 提供统一中文 copy。
 
 ## 小程序投递 create 失败 toast 文案 guard
 
