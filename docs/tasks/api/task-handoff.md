@@ -13,9 +13,56 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp public job list sort contract closeout |
-| 当前任务 | API-MINIAPP-PUBLIC-JOB-LIST-SORT-CONTRACT-CLOSEOUT-01 |
-| 任务状态 | 已完成：锁 miniapp 公开职位列表排序与分页边界，运行时未改 |
+| 当前主线 | miniapp public job detail contract closeout |
+| 当前任务 | API-MINIAPP-PUBLIC-JOB-DETAIL-CONTRACT-CLOSEOUT-01 |
+| 任务状态 | 已完成：锁 miniapp 公开职位详情可见性与安全响应，运行时未改 |
+
+## 本轮交接：miniapp public job detail contract closeout 01（2026-07-08）
+
+### 公共底座判断
+
+本包只收 miniapp 公开职位详情现有可见性和安全响应契约，不新增共享 DTO、过滤参数或状态，不改 shared-kernel、不改 runtime。
+
+- `apps/api`：继续使用现有 miniapp public job detail 查询逻辑
+
+本包不改 endpoint、不改职位发布 DTO、不改 Prisma migration、不改 RBAC，也不新增标准岗位/求职期望参数。
+
+### 实际收口
+
+- 保持运行时不变
+  - `MiniappJobPostingApplicationService.get()` 仍只允许 `Approved` / `Published` 详情可见
+  - `Draft` / `PendingAudit` / `Offline` 仍返回安全 404 `职位不存在`
+  - 未知 id 继续返回安全 404，不返回 500
+- 加强 `apps/api/test/job-posting-http-contract.test.ts`
+  - 补“public job detail visibility” contract
+  - 锁住：
+    - 草稿详情 404
+    - 待审核详情 404
+    - 审核通过详情可见，且对外统一投影 `status=published`
+    - 下架后详情再次 404
+    - 公开详情不回显 `auditTaskId/rejectReason`
+- 加强 `apps/api/test/field-dictionary-source-guard.test.ts`
+  - 锁住 miniapp public job DTO 不暴露 `auditTaskId`
+  - 不暴露 `rejectReason`
+  - 不暴露 `debug/mock/fallback/token` 等工程词
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/field-dictionary-source-guard.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；当前收口目标是 test/docs-only，不需要 API 3001 重启。
+
+### 风险与下一步
+
+- 风险：当前公开详情 contract 锁的是现有 `Approved/Published 可见、其他状态 404` 口径；如果后续公开可见状态再扩，必须同步更新 list/detail contract。
+- 风险：这包不新增标准岗位字段展示，也不新增求职期望参数。
+- 服务状态：这包不改 runtime，无需重启当前 API 3001。
 
 ## 本轮交接：miniapp public job list sort contract closeout 01（2026-07-08）
 
