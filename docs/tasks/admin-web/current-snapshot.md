@@ -11,12 +11,12 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | admin leads operator ownership pass 20260708 |
-| 当前任务 | `ADMIN-LEADS-OPERATOR-OWNERSHIP-PASS-01` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、`/interviews` 壳页面等既有 runtime 保持不变；本轮围绕 `/leads` 做一组“归属与时效更好扫一眼”的轻量收口 |
-| readiness/guard | 继续只消费现有 `LeadPoolRow` / `LeadPoolDetail` view model：列表把 `currentStaff` 与 `source` 合成一列展示，详情保留 `当前跟进人`，动作文案改成更贴近运营判断的说法，不改状态/权限/流程 |
+| 当前主线 | admin job audit review scan pass 20260708 |
+| 当前任务 | `ADMIN-JOB-AUDIT-REVIEW-SCAN-PASS-01` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、`/leads`、`/interviews` 等既有 runtime 保持不变；本轮围绕 `/audit/job-postings` 做一组“审核状态更容易扫读”的轻量收口 |
+| readiness/guard | 继续只消费现有 `JobAuditRow` / `JobAuditDetail` view model：列表把 `companyName + jobId` 合成一格、详情把 `riskResult` 前置到审核信息区、动作按钮改成更一致的审核口径，不改状态/权限/流程 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
-| 后续债务 | 当前 `/leads` 已把“谁在跟 / 从哪来 / 下一步动作叫什么”收紧了一轮；后续若继续补，应优先围绕归属、时效、动作反馈这条运营主线，而不是散着补字段。 |
+| 后续债务 | 当前职位审核已把“看哪条 / 风控先看什么 / 动作叫什么”收紧了一轮；后续若继续补，应优先围绕审核判断主线，而不是继续散补信息格。 |
 
 当前验证：本轮目标验证为 `pnpm --filter @nuanyi/admin-web typecheck`、`lint`、`build`、`git diff --check`。本轮不是马上验收，不强制重启 3003。
 

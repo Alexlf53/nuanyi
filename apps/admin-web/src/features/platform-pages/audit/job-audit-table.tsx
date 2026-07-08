@@ -1,6 +1,6 @@
 'use client';
 
-import { Empty, Table, Typography } from 'antd';
+import { Empty, Space, Table, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { ReactNode } from 'react';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
@@ -51,10 +51,15 @@ export function JobAuditTable({
       ),
     },
     {
-      title: '企业',
+      title: '企业 / 职位编号',
       dataIndex: 'companyName',
-      width: 220,
-      ellipsis: true,
+      width: 240,
+      render: (companyName: string, record) => (
+        <Space direction="vertical" size={0}>
+          <Text ellipsis={{ tooltip: companyName }}>{companyName}</Text>
+          <Text type="secondary">{record.jobId}</Text>
+        </Space>
+      ),
     },
     {
       title: '审核状态',
@@ -70,7 +75,7 @@ export function JobAuditTable({
       render: (_, record) => (
         <AdminTableActionRow>
           <AdminTableActionButton onClick={() => onDetail(record)}>
-            查看
+            查看详情
           </AdminTableActionButton>
           <AdminTableActionButton onClick={() => onLog(record)}>
             日志
@@ -79,14 +84,14 @@ export function JobAuditTable({
             disabled={!canApproveJob(record.auditStatus)}
             onClick={() => onApprove(record)}
           >
-            通过
+            审核通过
           </AdminTableActionButton>
           <AdminTableActionButton
             danger
             disabled={!canRejectJob(record.auditStatus)}
             onClick={() => onReject(record.auditTaskId)}
           >
-            驳回
+            审核驳回
           </AdminTableActionButton>
         </AdminTableActionRow>
       ),
