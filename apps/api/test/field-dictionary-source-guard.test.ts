@@ -187,6 +187,8 @@ function assertMiniappApplicationCreateResponseStaysSafe() {
   const applicationSource = readWorkspaceFile('apps/api/src/modules/apps/miniapp/applications/application.application-service.ts');
   const errorMapperSource = readWorkspaceFile('apps/api/src/modules/apps/miniapp/applications/application-error.mapper.ts');
   const errorResponseSource = readWorkspaceFile('apps/api/src/modules/apps/miniapp/applications/application-error-response.ts');
+  const domainErrorSource = readWorkspaceFile('apps/api/src/modules/domain/applications/resume-lead.errors.ts');
+  const domainSource = readWorkspaceFile('apps/api/src/modules/domain/applications/resume-lead.application-domain-service.ts');
 
   assert.equal(
     dtoSource.includes('MiniappApplicationCreateResultDto'),
@@ -211,13 +213,25 @@ function assertMiniappApplicationCreateResponseStaysSafe() {
   assertSourceIncludes(
     errorMapperSource,
     [
-      "code: 'MINIAPP_APPLICATION_JOB_NOT_FOUND'",
-      "code: 'MINIAPP_APPLICATION_JOB_NOT_PUBLISHED'",
-      "code: 'MINIAPP_APPLICATION_RESUME_INCOMPLETE'",
-      "code: 'MINIAPP_APPLICATION_DUPLICATE'",
+      'MiniappApplicationDomainError',
+      'MiniappApplicationErrorCode.JobNotFound',
+      'MiniappApplicationErrorCode.JobNotPublished',
+      'MiniappApplicationErrorCode.ResumeIncomplete',
+      'MiniappApplicationErrorCode.DuplicateApplication',
+      'MiniappApplicationErrorCode.ScopeRequired',
       'createMiniappApplicationHttpException',
     ],
     'miniapp application error mapper',
+  );
+  assertSourceIncludes(
+    domainErrorSource,
+    ['export enum MiniappApplicationErrorCode', 'export class MiniappApplicationDomainError extends Error'],
+    'miniapp application domain error seam',
+  );
+  assertSourceIncludes(
+    domainSource,
+    ['throw new MiniappApplicationDomainError(', 'toMiniappApplicationErrorCode(blockingReason)'],
+    'miniapp application domain create error seam',
   );
   assertSourceIncludes(
     errorResponseSource,
@@ -226,13 +240,18 @@ function assertMiniappApplicationCreateResponseStaysSafe() {
   );
   assertSourceExcludes(
     errorMapperSource,
-    ['debug', 'mock', 'fallback', 'token', 'statusCode'],
+    ['debug', 'mock', 'fallback', 'token', 'statusCode', "'Job not found'", "'Job is not published'", "'Resume is incomplete'", "'Duplicate application'"],
     'miniapp application error mapper',
   );
   assertSourceExcludes(
     errorResponseSource,
     ['debug', 'mock', 'fallback', 'token', 'statusCode'],
     'miniapp application error response',
+  );
+  assertSourceExcludes(
+    domainSource,
+    ['throw new Error(toApplicationCreateErrorMessage(blockingReason));'],
+    'miniapp application domain create error seam',
   );
 
   for (const allowed of [
