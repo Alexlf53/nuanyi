@@ -570,7 +570,7 @@ function CareHeader() {
               {item.label}
             </a>
           ))}
-          <div className="relative">
+          <div className="relative inline-flex">
             <button
               aria-expanded={loginOpen}
               className="text-sm font-bold text-[#46564F] transition-colors duration-200 hover:text-[#F46F45]"
@@ -580,13 +580,13 @@ function CareHeader() {
               登录
             </button>
             <div
-              className={`absolute left-0 top-9 z-50 min-w-[112px] rounded-2xl bg-white p-2 shadow-[0_18px_34px_rgba(70,90,80,0.14)] transition-all duration-200 ${
+              className={`absolute left-1/2 top-9 z-50 w-max -translate-x-1/2 rounded-2xl bg-white p-2 shadow-[0_18px_34px_rgba(70,90,80,0.14)] transition-all duration-200 ${
                 loginOpen ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"
               }`}
             >
               {loginLinks.map((link) => (
                 <a
-                  className="block rounded-xl px-3 py-2 text-sm font-bold text-[#46564F] hover:bg-[#FAFAF7]"
+                  className="block rounded-xl px-3 py-2 text-sm font-bold whitespace-nowrap text-[#46564F] hover:bg-[#FAFAF7]"
                   href={link.href}
                   key={link.label}
                   rel={link.external ? "noreferrer" : undefined}
