@@ -9,13 +9,56 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：职位详情页继续补一个真实稳定小信息位。
+- 最新任务：职位详情页继续补 1 个真实稳定小信息位。
 - 当前主仓：本地 `main` 已到 `d672321e merge: mp standard job code docs audit`。
 - 当前分支：`docs/mp-standard-job-code-display-audit-20260708`。
 - 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
 - 最近任务 2：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 当前状态：本轮按 ponytail full 做真实小缺口修补；只复用现成稳定字段 `publishedAtText`，把它前置到职位详情“岗位信息”区块作为弱信息位，不碰标准岗位字段、不进列表和投递确认。
+- 当前状态：本轮按 ponytail full 做真实小缺口修补；只复用现成稳定字段 `benefits`，把它前置到职位详情“岗位信息”区块作为弱信息位，不碰标准岗位字段、不进列表和投递确认。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序职位详情福利待遇弱展示补位
+
+更新日期：2026-07-08
+
+本轮为“继续沿职位详情岗位信息/工作信息区块，只挑 1 个现成稳定字段做最轻优化”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 盘点与改动
+
+1. 盘点结果
+   - `benefits` 已在 `apps/mp/src/adapters/miniapp-job-mapper.ts` 通过 `mapMiniappJob()` 稳定落入 `JobSummary.benefits`。
+   - 页面层已有 `benefitText` 计算属性，且带安全兜底 `福利待遇待同步`，不需要新增契约、adapter 字段或页面兜底逻辑。
+   - 放在“岗位信息”区块更顺手，用户在看岗位基础信息时就能直接看到福利，不必再往下扫到“工作信息”。
+2. 本轮实际改动
+   - `apps/mp/src/pages/jobs/detail.vue`
+     - 在“岗位信息”区块新增 `福利待遇：{{ benefitText }}`。
+     - 同时从“工作信息”区块移除重复的 `福利待遇`，避免页面重复展示同一字段。
+   - `docs/tasks/mp/current-snapshot.md`、`docs/tasks/mp/task-handoff.md`
+     - 同步记录本轮 runtime 小修、验证和边界。
+3. 本轮未改
+   - 不碰 `standardJobCode/standardJobName`。
+   - 不改职位列表、不改投递确认页、不改本地筛选/可见性/投递判断。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+git diff --check
+```
+
+结果：
+
+1. `pnpm --filter @nuanyi/mp typecheck`：通过。
+2. `pnpm --filter @nuanyi/mp build`：通过；Sass legacy JS API warning 仍为既有非阻断。
+3. `git diff --check`：通过。
+
+### 3. 风险与边界
+
+1. 本轮只调整已有字段展示位置，不新增任何新的职位详情契约。
+2. `headcountText` 已经在“岗位信息”区块，不再重复搬动。
 
 ## 小程序职位详情发布时间弱展示补位
 
