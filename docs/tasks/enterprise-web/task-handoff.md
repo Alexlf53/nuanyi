@@ -13,9 +13,38 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | jobs detail drawer small info closeout |
-| 当前任务 | `/jobs` 详情 Drawer 补一处稳定小信息位 |
-| 任务状态 | 已完成；只补“最后更新”展示，不改列表主列、筛选或发布流程 |
+| 当前主线 | jobs detail drawer small info closeout 02 |
+| 当前任务 | `/jobs` 详情 Drawer 补第二处稳定小信息位 |
+| 任务状态 | 已完成；只补“收到简历”展示，不改列表主列、筛选或发布流程 |
+
+## 2026-07-08 企业端 jobs detail drawer small info closeout 02
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-jobs-detail-drawer-small-info-02-20260708` 已补 `/jobs` 详情 Drawer 的“收到简历”展示。
+
+本轮实际改动：
+
+1. 继续沿详情 Drawer 只补 1 处现成稳定字段展示：`EnterpriseJobRecord.applications` 已由 adapter/view model 稳定提供，此前未在 Drawer 明示。
+2. 在“职位基础信息”区新增 `收到简历`，用 `x 份` 帮企业快速判断当前职位活跃度，不改列表主列。
+3. 本轮复核了 `headcountText / benefits / 发布时间`：
+   当前 jobs adapter/view model 没有这些稳定字段落点，本轮不硬上，继续 stop line。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/jobs` 详情 Drawer runtime，已重启当前 worktree enterprise-web 3002 并完成探活。
+2. 服务地址：`http://127.0.0.1:3002/jobs`
+3. `/jobs` HTTP 200 已确认；当前 3002 监听 PID `44740`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
+
+剩余风险：
+
+1. `headcountText / benefits / 发布时间` 仍不是当前 jobs adapter/view model 的稳定字段，本轮明确不展示，避免页面散读原始 DTO。
+2. 若后续 API/shared-kernel 给出这些字段的稳定落点，再按同一路径补最轻展示即可。
 
 ## 2026-07-08 企业端 jobs detail drawer small info closeout
 
@@ -44,64 +73,6 @@
 
 1. 本轮只补一处轻量展示；`headcount/benefits` 等未稳定字段仍继续不展示、不硬造。
 2. 若后续再补详情信息，应继续优先复用现有 `EnterpriseJobRecord` 稳定字段，避免把 Drawer 做重。
-
-## 2026-07-08 企业端 company onboarding retry entry closeout
-
-任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `fix/enterprise-company-page-ux-gap-20260708` 已补 `/company` 认证状态加载失败时的重试入口。
-
-本轮实际改动：
-
-1. 只修 `/company` 现有真实小缺口：认证状态加载失败时原先只有 warning 提示，没有明确重试入口。
-2. `company-profile-board.tsx` 在“企业认证状态暂不可用”警告上增加 `重新加载` 按钮，继续复用现有 flow，不改 API、状态机或其他页面。
-3. `use-company-onboarding-flow.ts` 增加最小 reload 触发，让用户在加载失败后可以原地重试；`verify-certification-readiness-gate.mjs` 同步锁住这条安全入口文案。
-
-验证与结果：
-
-1. `node ./scripts/verify-certification-readiness-gate.mjs`（cwd=`apps/enterprise-web`）：通过。
-2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
-3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
-4. `git diff --check`：通过。
-
-服务状态：
-
-1. 本轮改了 `/company` 运行时代码，已重启当前 worktree enterprise-web 3002 并完成探活。
-2. 服务地址：`http://127.0.0.1:3002/company`
-3. `/company` HTTP 200 已确认；当前 3002 监听 PID `82547`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
-
-剩余风险：
-
-1. 本轮只补加载失败后的重试入口，不扩企业认证更多状态流或提交后交互。
-2. 若后续要补更细的自动重试、骨架屏或提交失败 CTA，仍应继续复用现有 flow，不另起状态机。
-
-## 2026-07-08 企业端 company onboarding error copy safe closeout
-
-任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `fix/enterprise-company-error-copy-safe-20260708` 已完成企业认证失败路径工程口径安全中文修复。
-
-本轮实际改动：
-
-1. 只修 `/company` 企业认证真实用户可见错误口径，不扩别的页面，不改 API/shared-kernel/平台端/小程序。
-2. 在 `company-onboarding-api-adapter.ts` 的错误口径归一化里补齐 `request failed`、`request error`、`response status` 和纯状态码风格消息兜底，避免把“企业入驻接口请求失败：状态码”一类工程词带到页面。
-3. 保留原有业务字段校验口径和登录态安全口径；本轮不改状态机、不改接口契约、不新增 guard-only 收紧。
-
-验证与结果：
-
-1. `node ./scripts/verify-certification-readiness-gate.mjs`（cwd=`apps/enterprise-web`）：通过。
-2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
-3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
-4. `git diff --check`：通过。
-
-服务状态：
-
-1. 本轮改了 `/company` adapter 运行时代码，已重启当前 worktree enterprise-web 3002 并完成探活。
-2. 服务地址：`http://127.0.0.1:3002/company`
-3. `/company` HTTP 200 已确认；当前 3002 监听 PID `48605`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
-
-剩余风险：
-
-1. 本轮只修企业认证失败路径的工程词外露，不代表 `/company` 状态流或其他页面错误文案已做新一轮产品收口。
-2. 若 API 后续新增新的英文错误消息模式，仍需继续在 adapter/facade 层统一收口，页面不要直出原始后端文案。
-
-## 2026-07-08 企业端 standard job code publish seam 02
 
 任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-standard-job-code-publish-seam-02-20260708` 已补标准岗位 `standardJobCode/standardJobName` 的 create/edit/load/clear 一致性。
 
@@ -367,18 +338,12 @@
 剩余风险：
 
 1. 本轮只补加载失败后的重试入口，不扩企业认证更多状态流或提交后交互。
-2. 若后续要补更细的自动重试、骨架屏或提交失败 CTA，仍应继续复用现有 flow，不另起状态机。
->>>>>>> e9399469
-=======
-1. 本轮改了 `/jobs` 详情 Drawer runtime，已重启当前 worktree enterprise-web 3002 并完成探活。
-2. 服务地址：`http://127.0.0.1:3002/jobs`
-3. `/jobs` HTTP 200 已确认；当前 3002 监听 PID `16301`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
+3. `/jobs` HTTP 200 已确认；当前 3002 监听 PID `44740`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
 
 剩余风险：
 
-1. 本轮只补一处轻量展示；`headcount/benefits` 等未稳定字段仍继续不展示、不硬造。
-2. 若后续再补详情信息，应继续优先复用现有 `EnterpriseJobRecord` 稳定字段，避免把 Drawer 做重。
->>>>>>> a78a80179fabd03c0cb0e8c058b6099fd5010822
+1. `headcountText / benefits / 发布时间` 仍不是当前 jobs adapter/view model 的稳定字段，本轮明确不展示，避免页面散读原始 DTO。
+2. 若后续 API/shared-kernel 给出这些字段的稳定落点，再按同一路径补最轻展示即可。
 
 ## 2026-07-08 企业端 verify cwd runner slim 01
 
