@@ -57,8 +57,11 @@ async function submitApplication() {
   }
 
   submitting.value = true;
-  created.value = await createApplication(jobId.value);
-  submitting.value = false;
+  try {
+    created.value = await createApplication(jobId.value);
+  } finally {
+    submitting.value = false;
+  }
 
   if (created.value) {
     uni.showToast({ title: '投递成功', icon: 'none' });
