@@ -24,8 +24,8 @@
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | jobs publish feedback ux closeout |
-| 当前任务 | `/jobs` 发布后反馈文案一致性收口 |
+| 当前主线 | applications feedback closeout |
+| 当前任务 | `/applications` 动作后反馈文案一致性收口 |
 | 任务状态 | 已完成，待组长按 commit 集成 |
 
 ## 交接写法
@@ -39,7 +39,8 @@
 
 ## 最近任务索引
 
-1. `2026-07-08-jobs-publish-feedback-ux-closeout.md`
+1. `2026-07-08-enterprise-applications-feedback-closeout.md`
+2. `2026-07-08-jobs-publish-feedback-ux-closeout.md`
 2. `2026-07-08-verify-cwd-runner-slim-01.md`
 3. `2026-07-08-jobs-publish-guard-ponytail-slim-06.md`
 4. `2026-07-08-jobs-publish-guard-ponytail-slim-05.md`
