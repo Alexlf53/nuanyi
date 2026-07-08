@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | 企业端真实职位管理收尾 |
-| 待集成提交 | `ENTERPRISE-JOB-MANAGEMENT-REAL-CLOSEOUT-01` 已完成；本轮确认职位列表/详情/编辑/提审/上架入口的真实可用性已满足收尾，无需新增 runtime UI 或 guard |
-| 服务门禁补充 | 本轮只改 docs，无需重启 enterprise-web 服务 |
+| 当前主线 | 企业端 job/cert guard 瘦身 |
+| 待集成提交 | `ENTERPRISE-PONYTAIL-JOB-CERT-GUARD-SLIM-02` 已完成；本轮只删企业端 `/jobs` 认证/发布相关 guard 的重复断言，不改 runtime UI |
+| 服务门禁补充 | 本轮只改 guard/docs，无需重启 enterprise-web 服务 |
 
 ## 2. 硬规则
 
@@ -122,6 +122,8 @@
 56. job detail demo readiness slim：“招聘人数 / 福利标签” 仍是 API/view model 未稳定字段，企业端继续不展示、不硬造；现有 guard 已锁住页面不得提前新增 `headcount/benefits` 字段。
 57. standard job catalog publish entry：当前仓库只有标准职位库设计文档，没有 shared-kernel/API 可复用 occupation 运行时契约；企业端不得单侧硬造标准职位枚举或本地词典。
 58. job management real closeout：`/jobs` 列表空态/错误态、审核状态/上架状态、驳回原因、详情 Drawer、编辑入口禁用原因和提审/上架按钮安全可点性已由现有 adapter/view model 收口，当前无需新增 runtime UI。
+59. ponytail job cert guard slim：`verify-job-publish-page-auth-address-ux.mjs` 已删除被 `verify-company-job-publish-final.mjs` 覆盖的认证 gate / 薪资提示重复断言，继续只守 jobs 路由壳、地址选择器和发布表单壳。
+60. ponytail job cert guard slim：标准职位库接入仍等待 shared-kernel/API 最小 occupation 契约合入主仓；企业端当前不在脚本或页面层绕过公共契约。
 
 ## 7. 恢复阅读顺序
 
