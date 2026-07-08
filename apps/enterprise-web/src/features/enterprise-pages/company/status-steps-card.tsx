@@ -75,11 +75,11 @@ function CompanyAuthStatusTag({
   }
 
   const meta = getCompanyAuthStatusMeta(review.status);
-  const prefix = mode === 'reviewing' ? '认证中 / ' : mode === 'rejected' ? '认证未通过 / ' : '认证通过 / ';
+  const label = getCompanyAuthReadableTitle(mode, meta.label);
 
   return (
     <Tag className={tagClassName} color={toAntdTagColor(meta.tone)}>
-      {`${prefix}${meta.label}`}
+      {label}
     </Tag>
   );
 }
@@ -103,14 +103,9 @@ export function CompanyAuthResultAlert({
   }
 
   const meta = getCompanyAuthStatusMeta(review.status);
-  const readableTitle =
-    mode === 'reviewing'
-      ? `认证中 / ${meta.label}`
-      : mode === 'rejected'
-        ? `认证未通过 / ${meta.label}`
-        : `认证通过 / ${meta.label}`;
   const description = (
     <CompanyAuthResultDescription
+      mode={mode}
       submittedAt={review.submittedAt}
       reviewedAt={review.reviewedAt}
       rejectReason={review.rejectReason}
@@ -121,17 +116,19 @@ export function CompanyAuthResultAlert({
     <Alert
       type={toAntdAlertType(meta.tone)}
       showIcon
-      title={readableTitle}
+      title={getCompanyAuthReadableTitle(mode, meta.label)}
       description={description}
     />
   );
 }
 
 function CompanyAuthResultDescription({
+  mode,
   submittedAt,
   reviewedAt,
   rejectReason,
 }: {
+  mode: CompanyOnboardingUiMode;
   submittedAt?: string;
   reviewedAt?: string;
   rejectReason?: string;
@@ -147,6 +144,8 @@ function CompanyAuthResultDescription({
 
   return (
     <Space className="enterprise-auth-result-description" direction="vertical" size={4}>
+      {mode === 'reviewing' ? <span>企业认证资料已提交，请等待平台审核结果。</span> : null}
+      {mode === 'approved' ? <span>当前仅表示企业认证已通过，可继续企业端资料维护和职位操作。</span> : null}
       {submittedAt ? <span>提交时间：{submittedAt}</span> : null}
       {reviewedAt ? <span>审核时间：{reviewedAt}</span> : null}
       {hasRejectReason ? (
@@ -161,6 +160,18 @@ function CompanyAuthResultDescription({
       ) : null}
     </Space>
   );
+}
+
+function getCompanyAuthReadableTitle(mode: CompanyOnboardingUiMode, statusLabel: string) {
+  if (mode === 'reviewing') {
+    return `待平台审核 / ${statusLabel}`;
+  }
+
+  if (mode === 'rejected') {
+    return `认证未通过 / ${statusLabel}`;
+  }
+
+  return `企业认证已通过 / ${statusLabel}`;
 }
 
 export function SubmitSuccessResult({

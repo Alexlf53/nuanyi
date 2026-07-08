@@ -7,6 +7,7 @@ const files = {
   protectedPage: 'src/features/enterprise-shell/protected-page.tsx',
   companyBoard: 'src/features/enterprise-pages/company-profile-board.tsx',
   companyFlow: 'src/features/enterprise-pages/company/use-company-onboarding-flow.ts',
+  companyStatusCard: 'src/features/enterprise-pages/company/status-steps-card.tsx',
   jobsBoard: 'src/features/enterprise-pages/jobs-management-board.tsx',
   publishPage: 'src/features/enterprise-pages/jobs/job-publish-page.tsx',
   applicationsBoard: 'src/features/enterprise-pages/applications-management-board.tsx',
@@ -94,6 +95,30 @@ for (const [name, content] of [
 
 if (!source.companyBoard.includes("from './company/use-company-onboarding-flow'")) {
   violations.push('company-profile-board.tsx must import the neutral company onboarding flow facade.');
+}
+
+if (!source.companyBoard.includes('loadError')) {
+  violations.push('company-profile-board.tsx must surface onboarding loadError instead of silently looking approved.');
+}
+
+for (const token of [
+  '企业认证状态暂不可用',
+  '当前未能确认企业认证状态，页面已按待提交资料展示，请稍后刷新重试。',
+]) {
+  if (!source.companyBoard.includes(token) && !source.companyFlow.includes(token)) {
+    violations.push(`Company onboarding load failure must keep safe copy "${token}".`);
+  }
+}
+
+for (const token of [
+  '待平台审核 / ',
+  '企业认证已通过 / ',
+  '企业认证资料已提交，请等待平台审核结果。',
+  '当前仅表示企业认证已通过，可继续企业端资料维护和职位操作。',
+]) {
+  if (!source.companyStatusCard.includes(token)) {
+    violations.push(`status-steps-card.tsx must keep demo-safe company onboarding copy "${token}".`);
+  }
 }
 
 if (fs.existsSync(path.join(workspaceRoot, 'src/features/enterprise-pages/company/use-company-onboarding-mock-flow.ts'))) {
