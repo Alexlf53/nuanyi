@@ -22,5 +22,6 @@ assert.match(applicationMapperSource, /existingApplicationId/, 'application mapp
 assert.doesNotMatch(applicationCheckSource, /uni\.request/, 'application check page must not call uni.request directly');
 assert.doesNotMatch(jobDetailSource, /uni\.request/, 'job detail page must not call uni.request directly');
 assert.doesNotMatch(applicationCheckSource, /pending_assignment|pending_follow|following|completed|待分配|待跟进|跟进中|已完单/, 'application page must not display platform lead pool states');
+assert.match(applicationCheckSource, /if \(!jobId\.value \|\| submitting\.value \|\| !canApply\.value\)[\s\S]*created\.value = await createApplication\(jobId\.value\)[\s\S]*finally\s*\{[\s\S]*submitting\.value = false[\s\S]*if \(created\.value\)[\s\S]*投递成功/, 'application check page must only create when precheck allows it, release submitting on failure, and show success only after API create returns data');
 
 console.info('miniapp application api source verification passed');

@@ -2,10 +2,10 @@
 
 更新日期：2026-07-08
 
-- 当前主仓：本地 `main` 已到 `669efdc3 merge: mp job list catalog visibility guard`，并包含 API `a203515f`、平台 `596caeab`、企业 `8c411da1`。
-- 当前分支：`fix/mp-job-list-refresh-pagination-closeout-20260708`。
-- 当前任务：`MP-JOB-LIST-REFRESH-PAGINATION-CLOSEOUT-02`；小程序职位列表刷新/分页体验收尾。
-- 盘点结果：职位页已有 `onLoad` 首屏加载第 1 页、`onShow` 回到底部职位 tab 后刷新第 1 页、`onPullDownRefresh` 下拉刷新第 1 页、`onReachBottom` 加载下一页；`JOB_LIST_PAGE_SIZE = 20`；`isRefreshing/isLoadingMore` 防重复请求；`jobListRequestVersion` 判废旧 refresh/loadMore；刷新失败进入安全错误态，loadMore 失败保留已有列表并展示重试。
-- 本轮改动：不改 runtime，只在 `verify-miniapp-job-api-source.ts` 增加 1 条 source guard，锁住重复 refresh/loadMore 拦截与下拉刷新及时 stop。
-- 边界：不改 API/shared-kernel/企业端/平台端，不新增职位过滤逻辑；职位列表仍不按求职期望或标准岗位本地枚举过滤，搜索栏位置和现有视觉不变。
-- 验证结果：定向 `verify-miniapp-job-api-source.ts`、`verify-miniapp-request-boundary.ts`、`verify-miniapp-job-api-mapper.ts` 通过；全量 `apps/mp/scripts/verify-miniapp-*` 通过，其中普通严格全量因沙箱拦截本机 `127.0.0.1:3001` preview smoke 报 `EPERM`，启动本机 API 并提权后通过，测试职位 `小程序预览联调职位 1783482148760` / `job-6`；`pnpm --filter @nuanyi/mp typecheck`、`lint`、`build`、`build:mp-weixin` 通过；`git diff --check` 通过；Sass legacy JS API warning 仍为既有非阻断；预览目录 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-08 11:43:25 CST`。
+- 当前主仓：本地 `main` 已到 `a39cf3e8 merge: mp job list refresh pagination guard`。
+- 当前分支：`test/mp-application-check-ux-closeout-20260708`。
+- 当前任务：`MP-APPLICATION-CHECK-UX-CLOSEOUT-01`；小程序投递校验页真实投递前置体验收尾。
+- 盘点结果：详情页仍只跳 `/pages/applications/check?jobId=...`；投递校验页先读 jobId、load detail、precheck，只有 `canApply` 时才调用 `createApplication(jobId)`；重复投递走 `existingApplicationId` 查看记录；未满足条件展示安全阻断文案，不伪成功。
+- 本轮改动：`check.vue` 用 `try/finally` 包住 create，确保 create 失败时释放 `submitting`、不显示“投递成功”；`verify-miniapp-application-api-source.ts` 增加 1 条 guard 锁住 canApply gate、失败释放、成功文案只在 API create 返回后出现。
+- 边界：不改 API/shared-kernel/企业端/平台端；不新增状态/DTO/权限；不碰“我的”求职期望逻辑。
+- 验证结果：定向 `verify-miniapp-application-api-source.ts`、`verify-miniapp-application-api-mapper.ts`、`verify-miniapp-application-record-source.ts`、`verify-miniapp-request-boundary.ts` 通过；全量 `apps/mp/scripts/verify-miniapp-*` 通过，测试职位 `小程序预览联调职位 1783483293694` / `job-8`；`pnpm --filter @nuanyi/mp typecheck`、`lint`、`build`、`build:mp-weixin` 通过；`git diff --check` 通过；Sass legacy JS API warning 仍为既有非阻断；预览目录 `apps/mp/dist/build/mp-weixin` 生成时间 `2026-07-08 12:02:29 CST`。

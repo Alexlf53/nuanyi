@@ -9,13 +9,68 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-JOB-LIST-REFRESH-PAGINATION-CLOSEOUT-02`，小程序职位列表刷新/分页体验收尾。
-- 当前主仓：本地 `main` 已到 `669efdc3 merge: mp job list catalog visibility guard`，并包含 API `a203515f`、平台 `596caeab`、企业 `8c411da1`。
-- 当前分支：`fix/mp-job-list-refresh-pagination-closeout-20260708`。
-- 最近任务 1：`MP-JOB-LIST-STANDARD-CATALOG-VISIBILITY-GUARD-01`，小程序职位列表标准岗位 catalog 可见性边界 guard。
-- 最近任务 2：`MP-DISABILITY-CERTIFICATION-UPLOAD-READINESS-SEAM-02`，残疾人认证上传准备/真实提交前置 seam 收尾。
-- 当前状态：职位页 runtime 已支持下拉刷新、回 tab 刷新、触底加载更多、每页 20 条、重复请求拦截、旧请求判废、loadMore 失败保留列表。本轮按 ponytail full 不改 runtime，只补最小 source guard 和文档。
+- 最新任务：`MP-APPLICATION-CHECK-UX-CLOSEOUT-01`，小程序投递校验页真实投递前置体验收尾。
+- 当前主仓：本地 `main` 已到 `a39cf3e8 merge: mp job list refresh pagination guard`。
+- 当前分支：`test/mp-application-check-ux-closeout-20260708`。
+- 最近任务 1：`MP-JOB-DETAIL-VISIBILITY-CONTRACT-GUARD-01`，小程序职位详情页可见性与安全文案 guard 收尾。
+- 最近任务 2：`MP-JOB-LIST-REFRESH-PAGINATION-CLOSEOUT-02`，小程序职位列表刷新/分页体验收尾。
+- 当前状态：投递校验页已保持 precheck -> create 顺序，详情页不直接假投递。本轮只补一个失败释放小修和最小 source guard。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序投递校验页 UX 收尾
+
+更新日期：2026-07-08
+
+本轮为 `MP-APPLICATION-CHECK-UX-CLOSEOUT-01`，在独立分支 `test/mp-application-check-ux-closeout-20260708` 完成。
+
+### 1. 盘点与改动
+
+1. 盘点结果
+   - 职位详情页主按钮仍是 `查看投递条件`，只跳转 `/pages/applications/check?jobId=...`，不直接提交投递。
+   - 投递校验页进入后先读取 `jobId`，加载职位展示数据，再调用 `precheckApplication(jobId)`。
+   - `primaryActionDisabled` 已在 loading/submitting/`!canApply` 时禁用确认投递；简历不完整走完善简历，重复投递走已投递记录。
+   - `submitApplication()` 已有 `!jobId || submitting || !canApply` gate，只有 precheck 允许时才调用 `createApplication(jobId)`。
+2. 本轮实际改动
+   - `apps/mp/src/pages/applications/check.vue`
+     - 用 `try/finally` 包住 `createApplication(jobId)`，create 失败时释放 `submitting`，不显示 `投递成功`。
+   - `apps/mp/scripts/verify-miniapp-application-api-source.ts`
+     - 新增 1 条 guard：校验页必须只在 `canApply` 后 create，失败释放 submitting，且成功文案只在 create 返回数据后展示。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-application-api-mapper.ts
+node apps/mp/scripts/verify-miniapp-application-record-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do ...; done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `verify-miniapp-application-api-source.ts`、`verify-miniapp-application-api-mapper.ts`、`verify-miniapp-application-record-source.ts`、`verify-miniapp-request-boundary.ts`：通过。
+2. 全量 `apps/mp/scripts/verify-miniapp-*`：通过。真实 API preview smoke 使用本机 `http://127.0.0.1:3001`，测试职位标题 `小程序预览联调职位 1783483293694`，职位 ID `job-8`。`127.0.0.1:3001` 仅适用于本机预览，真机仍需 LAN `VITE_MP_API_BASE_URL`。
+3. `pnpm --filter @nuanyi/mp typecheck`：通过。
+4. `pnpm --filter @nuanyi/mp lint`：通过。
+5. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍为既有非阻断。
+6. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
+7. `git diff --check`：通过。
+
+预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+预览目录生成时间：`2026-07-08 12:02:29 CST`。
+
+### 3. 风险与边界
+
+1. 本轮不改 API/shared-kernel/企业端/平台端，不新增状态、DTO 或权限码。
+2. 正式投递成功仍依赖 `/api/v1/miniapp/applications` create seam 返回数据；失败只保留请求层安全 toast 和按钮可重试，不伪成功。
+3. 重复投递策略仍依赖 precheck 返回 `existingApplicationId`。
 
 ## 小程序职位列表刷新分页体验收尾
 
