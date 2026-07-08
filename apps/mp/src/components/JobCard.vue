@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { JobSummary } from '@/types/models';
 
-defineProps<{
+const props = defineProps<{
   job: JobSummary;
   compact?: boolean;
   large?: boolean;
@@ -10,6 +11,8 @@ defineProps<{
 const emit = defineEmits<{
   tap: [jobId: string];
 }>();
+
+const jobRequirementSummary = computed(() => `${props.job.experienceRequirement} · ${props.job.educationRequirement}`);
 </script>
 
 <template>
@@ -31,6 +34,7 @@ const emit = defineEmits<{
       <text>{{ job.companyScale }}</text>
       <text v-if="!compact"> · {{ job.companyIndustry }}</text>
     </view>
+    <text class="job-card__summary">{{ jobRequirementSummary }}</text>
     <view v-if="!compact" class="job-card__tags">
       <text v-for="tag in job.tags.slice(0, 3)" :key="tag" class="job-card__tag">{{ tag }}</text>
     </view>
@@ -86,6 +90,13 @@ const emit = defineEmits<{
   font-size: var(--ny-font-secondary-size);
   font-weight: 500;
   line-height: var(--ny-font-secondary-line);
+}
+
+.job-card__summary {
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-assist-size);
+  font-weight: 800;
+  line-height: var(--ny-font-assist-line);
 }
 
 .job-card__tags {

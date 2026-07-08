@@ -9,13 +9,63 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`我的投递` 再做一轮模块级收口。
+- 最新任务：`公开职位列表` 做一轮模块级收口。
 - 当前主仓：本地 `main` 已到 `d672321e merge: mp standard job code docs audit`。
 - 当前分支：`docs/mp-standard-job-code-display-audit-20260708`。
 - 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
 - 最近任务 2：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 当前状态：本轮按 ponytail full 把“我的投递”再收成一个小主题：围绕“投递状态不用猜”做 2-3 个相关小改动，集中收紧列表/详情的状态摘要、时间理解和失败弱提示口径。
+- 当前状态：本轮按 ponytail full 把“公开职位列表”收成一个小主题：围绕“列表卡先帮你做第一轮判断”做 2-3 个相关小改动，集中收紧列表卡信息层级、投递前理解和空态提示口径。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序公开职位列表第一轮判断收口
+
+更新日期：2026-07-08
+
+本轮为“公开职位列表做一轮模块级收口”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 主题
+
+1. 主题：`列表卡先帮你做第一轮判断`
+2. 目标：围绕“岗位信息扫读 / 投递前理解 / 弱提示文案”，把求职者在职位列表首屏能做的第一轮判断再收紧一轮，不扩状态机、不改 API。
+
+### 2. 改动点
+
+1. 职位卡岗位要求摘要：
+   - `apps/mp/src/components/JobCard.vue`
+   - 在公司信息下新增一行 `经验要求 · 学历要求`，让用户在列表页不进详情也能先扫到岗位门槛。
+2. 列表页投递前理解提示：
+   - `apps/mp/src/pages/jobs/index.vue`
+   - 在刷新反馈槽下补一行说明：先看岗位要求和工作地点，投递前会在详情页继续校验资料与岗位条件。
+3. 空态 action 口径：
+   - `apps/mp/src/pages/jobs/index.vue`
+   - 将 empty 态 action 从“筛选联动功能准备中”收口为“当前没有符合条件的职位，稍后下拉刷新再试”，改成求职者视角。
+
+### 3. 本轮未改
+
+1. 不改 API/shared-kernel/企业端/平台端。
+2. 不新增 tab、不扩状态机、不堆 guard、不假成功。
+3. 不跨到职位详情主链路、我的投递、求职期望或标准岗位字段。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+git diff --check
+```
+
+结果：
+
+1. `pnpm --filter @nuanyi/mp typecheck`：通过。
+2. `pnpm --filter @nuanyi/mp build`：通过；Sass legacy JS API warning 仍为既有非阻断。
+3. `git diff --check`：通过。
+
+### 5. 风险与边界
+
+1. 本轮只收口现有 runtime 已稳定存在的职位字段和弱提示文案，不改变职位列表数据来源。
+2. 本轮不是马上验收场景；已用 `pnpm --filter @nuanyi/mp build` 做本地构建确认，无需额外 dev server 重启。
 
 ## 小程序我的投递状态与时间口径收口
 
