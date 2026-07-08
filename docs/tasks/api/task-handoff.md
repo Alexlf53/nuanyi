@@ -13,9 +13,91 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | ponytail contract guard slim |
-| 当前任务 | API-PONYTAIL-CONTRACT-GUARD-SLIM-02 |
-| 任务状态 | 已完成：合并 smoke/runner/source guard 重复 helper，不改 API runtime 业务 |
+| 当前主线 | standard job catalog minimal contract |
+| 当前任务 | API-STANDARD-JOB-CATALOG-MINIMAL-CONTRACT-01 |
+| 任务状态 | 已完成：补 shared-kernel 标准岗位源与 enterprise 只读 catalog API 最小契约 |
+
+## 本轮交接：standard job catalog minimal contract 01（2026-07-08）
+
+### 公共底座判断
+
+本包命中字典枚举、跨端共享 DTO 和复用规则，必须走公共底座。按最小方案落点如下：
+
+- `packages/shared-kernel`：稳定导出标准岗位 catalog 源和只读 DTO
+- `apps/api`：只暴露 enterprise 侧只读查询接口
+
+本包不改职位发布 DTO、不接数据库、不做 Prisma migration、不做 RBAC，也不在前端散落第二套岗位常量。
+
+### 完成情况
+
+- 更新 `packages/shared-kernel`
+  - 新增 `src/enums/standard-job-catalog.ts`
+  - 导出：
+    - `standardJobCatalogItems`
+    - `StandardJobCatalogItemDto`
+    - `StandardJobCatalogListDto`
+  - 首批最小覆盖 15 个大类：
+    - 客服、文员、行政、人事、财务、运营、销售、仓储、物流、生产、质检、保洁、餐饮、零售、互联网基础岗位
+  - 当前每条岗位只稳定提供 `code/name/category`，避免过早把 alias、searchTerms、functionCode 一次抬进运行时
+- 更新 `apps/api`
+  - 新增 `GET /api/v1/enterprise/standard-job-catalog`
+    - 支持 `keyword`、`category`
+    - 返回 `{ success: true, data: { items: [{ code, name, category }] } }`
+  - 新增 `GET /api/v1/enterprise/standard-job-catalog/:code`
+    - 返回单条 `{ code, name, category }`
+    - 不存在时返回 404 `标准岗位不存在`
+  - API application service 直接消费 `@nuanyi/shared-kernel` 导出的 `standardJobCatalogItems`，没有在 API 内复制第二份数组
+- 更新测试
+  - 新增 `apps/api/test/standard-job-catalog-contract.test.ts`
+  - 扩展 `apps/api/test/field-dictionary-source-guard.test.ts`
+  - 新增 `packages/shared-kernel/type-tests/standard-job-catalog.typecheck.ts`
+
+### Endpoint / DTO
+
+- `GET /api/v1/enterprise/standard-job-catalog`
+  - query:
+    - `keyword?: string`
+    - `category?: string`
+  - response:
+    ```json
+    {
+      "success": true,
+      "data": {
+        "items": [
+          { "code": "OCC-CS-001", "name": "售后客服专员", "category": "客服" }
+        ]
+      }
+    }
+    ```
+- `GET /api/v1/enterprise/standard-job-catalog/:code`
+  - response:
+    ```json
+    {
+      "success": true,
+      "data": { "code": "OCC-CS-001", "name": "售后客服专员", "category": "客服" }
+    }
+    ```
+
+### 验证
+
+- `pnpm --filter @nuanyi/shared-kernel typecheck`
+- `pnpm --filter @nuanyi/shared-kernel lint`
+- `pnpm --filter @nuanyi/shared-kernel build`
+- `pnpm --filter @nuanyi/api exec tsx test/field-dictionary-source-guard.test.ts`
+- `pnpm --filter @nuanyi/api exec tsx test/standard-job-catalog-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过。
+
+### 风险与服务状态
+
+- 风险：当前只稳定 `code/name/category`，还没把 `occupation` 接到职位发布 DTO、职位落库或求职期望。企业端可以先用这个 catalog 做统一选择源，但提交时仍只能保留现有 `title` 文本链路。
+- 风险：catalog 现在是 shared-kernel 静态受控源，不是平台可配置词典后台；后续如果要扩 alias、搜索词、functionCode，应继续在 shared-kernel/API 集中扩，不要回到前端硬编码。
+- 服务状态：本包改了 API controller/module/application service，合入主仓后需要重启 API 3001，再验证新 endpoint 返回 200。
 
 ## 本轮交接：ponytail contract guard slim 02（2026-07-08）
 
@@ -27,35 +109,18 @@
 
 - 收缩 `apps/api/scripts/job-demo-closeout-smoke.ts`
   - 删除本地 `SmokeMethod`、`PageResponse`、`runStep()`、`unwrapSuccessData()` 重复实现
-  - 改为复用现有 `apps/api/scripts/demo-smoke-support.ts` 的：
-    - `SmokeMethod`
-    - `SmokeStep`
-    - `PageResponse`
-    - `runStep()`
-    - `unwrapSuccessData()`
+  - 改为复用现有 `apps/api/scripts/demo-smoke-support.ts`
 - 收缩 `apps/api/scripts/disability-certification-smoke.ts`
   - 删除本地 `SmokeMethod`、`unwrapSuccessData()`、`assertRecord()` 重复实现
-  - 改为复用 `demo-smoke-support.ts` 的 `SmokeMethod`、`unwrapSuccessData()`、`assertRecord()`
+  - 改为复用 `demo-smoke-support.ts`
 - 收缩 `apps/api/test/support/source-test-support.ts`
-  - 新增两个 test-only 小 helper：
-    - `assertSourceIncludes()`
-    - `assertPackageScriptEntry()`
-  - 让 smoke runner contract 不再各自手写一段相同的 `source.includes(...)` / `packageJson.includes(...)`
+  - 新增 `assertSourceIncludes()` 和 `assertPackageScriptEntry()` 两个 test-only helper
+  - 让 smoke runner contract 不再各自手写相同的源码和 package script 字符串断言
 - 收缩 4 个 smoke runner contract
   - `demo-empty-reset-smoke-runner-contract.test.ts`
   - `demo-flow-after-empty-reset-smoke-runner-contract.test.ts`
   - `job-demo-closeout-smoke-runner-contract.test.ts`
   - `disability-certification-smoke-runner-contract.test.ts`
-  - 共同改为复用 `source-test-support.ts` 的统一断言 helper
-
-### 为什么这次没有做到净删行
-
-- 当前 diff 约 `+100/-86`，净增加约 14 行。
-- 增量主要来自：
-  - 抽出可复用的 test helper 名字
-  - `job-demo-closeout-smoke-runner-contract.test.ts` 补齐了之前缺的 package script 断言
-  - `disability-certification-smoke-runner-contract.test.ts` 迁移到统一 helper 后保留了原有泄露哨兵检查
-- 这次虽然不是净减，但确实把两份脚本的重复运行底座、四份 runner contract 的重复字符串断言收进了已有 support，没有再长出第二套 helper。
 
 ### 验证
 
@@ -71,15 +136,7 @@
 
 结果：以上命令均已通过。
 
-补充说明：
-
-- 单独运行 `pnpm --filter @nuanyi/api exec tsx scripts/disability-certification-smoke.ts` 时，在当前本地数据下会因为默认 `auditTaskId=disability-certification-audit-dev-pending` 不存在而在 `admin detail` 步骤返回 404。这是本地 seed/数据口径问题，不是这次删重引入的新运行时回归；本包按任务要求仍以相关 contract/test + 全量 test/typecheck/lint/build 为主门禁。
-
-### 风险与服务状态
-
-- 风险：这包只合并 helper 和重复断言意图，不新增新能力；如果后续继续往 `source-test-support.ts` 或 `demo-smoke-support.ts` 塞业务逻辑，容易把 support 再次抽胖。
-- 风险：`disability-certification-smoke.ts` 仍然依赖当前本地存在对应 audit task 才能跑到尾；如果后续要把它也做成更稳的演示 smoke，应单独做数据准备，不应在本包顺手扩 scope。
-- 服务状态：仅改 script/test/docs，不影响当前 API 3001 运行实例，无需重启现有验收服务。
+风险：本包只合并 helper 和重复断言意图，不新增新能力；`disability-certification-smoke.ts` 仍然依赖当前本地存在对应 audit task 才能单独跑到尾。
 
 ## 本轮交接：job public list pagination contract 01（2026-07-08）
 
@@ -90,19 +147,9 @@
 ### 完成情况
 
 - 更新 `apps/api/test/job-posting-http-contract.test.ts`
-  - `createHttpContractApp()` 现在为 HTTP contract 启动隔离 fresh store：
-    - `NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1`
-    - `NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION=0`
-    - `NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER=devFile`
-    - `NUNYI_API_JOB_POSTING_STORE_FILE=<tmp 临时文件>`
+  - `createHttpContractApp()` 现在为 HTTP contract 启动隔离 fresh store
   - 新增 `runMiniappPublicListPaginationContract()`
-    - 直接通过 `JOB_POSTING_REPOSITORY` 写入 21 条 `published` 职位
-    - 其中 2 条使用相同 `publishedAt`、不同 `companyId`，锁住 tie-break 仍按 `companyId desc`
-  - 新增 HTTP contract 断言：
-    - `/api/v1/miniapp/jobs?keyword=分页合同` 默认返回 `page=1`、`pageSize=20`、`totalItems=21`、`totalPages=2`、`items.length=20`
-    - 同查询下 `page=2&pageSize=20` 还能继续加载到剩余 1 条
-    - 同查询下 `page=1&pageSize=5` 返回 `pageSize=5`、`totalPages=5`
-    - 顶部顺序保持同时间 `company-b` 在 `company-a` 前
+  - 锁住 `/api/v1/miniapp/jobs` 默认 `page=1/pageSize=20`、第二页继续加载、`pageSize=5` 分页元数据稳定，以及同一 `publishedAt` 下按 `companyId desc` 排序
 - 运行时未改
   - 没有改 miniapp controller/application service/domain/repository 的现有行为
   - 这包只是把“默认 20 条、可继续加载、排序稳定”收成真实 HTTP contract
@@ -118,12 +165,7 @@
 
 结果：以上命令均已通过。
 
-### 风险与服务状态
-
-- 风险：contract 目前通过隔离 fresh dev-file store 控制数据面，避免被本地已有职位持久化污染；这能稳定锁住分页语义，但不等于生产 DB 分页压测。
-- 风险：本包未触碰 Prisma repository。若后续 miniapp 公开列表切到 Prisma provider，需要单独补一刀，确认其排序也继续满足 `publishedAt desc, companyId desc`。
-- 服务状态：仅改 test/docs，不影响当前 API 3001 运行实例，无需重启现有验收服务。
-- git：分支 `test/api-job-public-list-pagination-contract-20260708`，本轮完成后应 commit、clean、不 push。
+风险：contract 目前通过隔离 fresh dev-file store 控制数据面；若后续 miniapp 公开列表切到 Prisma provider，需要单独补一刀确认排序继续满足 `publishedAt desc, companyId desc`。
 
 ## 本轮交接：demo flow seed free stability slim 01（2026-07-08）
 

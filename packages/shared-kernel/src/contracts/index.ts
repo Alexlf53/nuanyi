@@ -20,6 +20,8 @@ import {
 } from '../status';
 
 export { companyIndustryOptions, companyNatureOptions } from '../enums';
+export { standardJobCatalogItems } from '../enums';
+export type { StandardJobCatalogItemDto, StandardJobCatalogListDto } from '../enums';
 
 export interface ApiResponse<T> {
   success: boolean;
