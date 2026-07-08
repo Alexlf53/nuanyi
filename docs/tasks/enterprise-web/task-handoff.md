@@ -13,9 +13,37 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端标准岗位入口瘦身 |
-| 当前任务 | `ENTERPRISE-STANDARD-JOB-CATALOG-PUBLISH-ENTRY-SLIM-02` |
-| 任务状态 | 已完成；已删除标准岗位选择入口里的多余 detail 请求，不改功能边界 |
+| 当前主线 | 企业端标准岗位入口 UX 收尾 |
+| 当前任务 | `ENTERPRISE-JOB-PUBLISH-STANDARD-CATALOG-UX-CLOSEOUT-01` |
+| 任务状态 | 已完成；补齐标准岗位选择入口的安全中文空态/加载态，不改 payload |
+
+## 2026-07-08 企业端 job publish standard catalog UX closeout
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `fix/enterprise-job-publish-standard-catalog-ux-closeout-20260708` 已完成 `ENTERPRISE-JOB-PUBLISH-STANDARD-CATALOG-UX-CLOSEOUT-01`。
+
+当前确认与最小修正：
+
+1. 标准岗位选择入口现状已满足“选择后填 `title`、后续仍可手动修改标题、payload 不新增 `occupationCode`”。
+2. 本轮发现的真实小缺口是下拉“加载中/空搜索无结果”未显式锁成安全中文，存在回落到组件默认空态文案的风险。
+3. 本轮只补最小 runtime 文案：加载中显示“标准岗位加载中...”，空搜索/无结果显示“未找到符合条件的标准岗位”。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/jobs/new` 相关 runtime 文案，但不需要在本分支长期占用 3002。
+2. 主仓合后如需验收标准岗位入口，建议重启 enterprise-web 3002，以加载这轮运行时代码。
+
+剩余风险：
+
+1. 当前标准岗位入口仍只辅助填充 `title`，未提交 `occupationCode`；正式 occupation 入库仍等待后续 API/DTO 下一刀。
+2. 本轮只补了安全中文加载/空结果文案，没有扩搜索协议、分页或 payload，避免越界到 API/shared-kernel。
 
 ## 2026-07-08 企业端 standard job catalog publish entry slim
 
