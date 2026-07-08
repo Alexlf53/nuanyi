@@ -11,12 +11,12 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前主线 | job audit detail safe copy closeout 01 |
-| 当前任务 | `ADMIN-JOB-AUDIT-DETAIL-SAFE-COPY-CLOSEOUT-01` |
-| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮不改 runtime，只补职位审核列表/详情安全文案 guard |
-| readiness/guard | 继续复用既有职位审核 safe consumption guard；本轮仅给 `job-audit-safe-consumption.typecheck.ts` 补上详情错误态“重新拉取”、驳回弹窗标题、驳回原因必填/长度中文文案断言，锁住列表/详情/审核动作安全中文与非工程词边界 |
+| 当前主线 | admin rbac source guard slim 01 |
+| 当前任务 | `ADMIN-SOURCE-GUARD-SAFE-MOVE-07` |
+| 已接 runtime | 三审核页通过/驳回、残疾证材料受控入口、线索池分配/跟进/完单、`/interviews` 壳页面等既有 runtime 保持不变；本轮不改 runtime，只删一段平台 RBAC source guard 重复复查 |
+| readiness/guard | 继续复用既有 RBAC source guard family；本轮按 ponytail full 仅删除 `admin-rbac-production-readiness-pack.typecheck.ts` 中对 `admin-rbac-permission-source-smoke-matrix.typecheck.ts` 已直接覆盖的 3 条权限源边界文案重复复查，不动权限码边界、session header 边界和安全中文文案 |
 | 页面壳/占位 | `/dashboard` 是 P0 后台骨架；`/interviews` 是面试模块 readiness 页面壳；`/settings/logs`、`/settings/configs`、`/risk` 是展示骨架或占位，不代表生产能力 |
-| 后续债务 | 职位审核本轮只收口列表/详情/审核动作安全中文，不代表生产 RBAC/data scope/真实发布闭环完成；`apps/admin-web/src` 下 `.typecheck.ts` 仍为 33 个，`admin-status-badge.typecheck.ts`、`admin-global-ui.typecheck.ts` 仍因旧断言缺口留在 `src`。`time-filter.typecheck.ts`、`admin-shell.route-matrix.typecheck.ts`、若干 RBAC/leads pack 仍需继续审查引用关系和最小 diff。正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座 |
+| 后续债务 | 本轮只删 RBAC source guard 里的重复文案复查，不代表生产 RBAC/data scope/真实发布闭环完成；`apps/admin-web/src` 下 `.typecheck.ts` 仍为 33 个，`admin-status-badge.typecheck.ts`、`admin-global-ui.typecheck.ts` 仍因旧断言缺口留在 `src`。`time-filter.typecheck.ts`、`admin-shell.route-matrix.typecheck.ts`、若干 RBAC/leads pack 仍需继续审查引用关系和最小 diff。正式 RBAC/policy source/permission source、data scope、settings accounts、真实面试列表/详情/动作 API、真实日志查询、生产配置中心、真实风控复核、投递/面试完整闭环仍待 API/session/公共底座 |
 
 当前验证：本轮目标验证为 `pnpm --filter @nuanyi/admin-web verify:source-guards`、`typecheck`、`lint`、`build`、`git diff --check`。因只改 source guard/docs，不涉及 runtime、路由、代理或样式，完成后如验证通过可明确记为无需重启 3003。
 

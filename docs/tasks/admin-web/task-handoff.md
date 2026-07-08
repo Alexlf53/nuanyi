@@ -13,10 +13,55 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | job audit detail safe copy closeout 01 |
-| 当前任务 | ADMIN-JOB-AUDIT-DETAIL-SAFE-COPY-CLOSEOUT-01 |
-| 任务状态 | ADMIN-JOB-AUDIT-DETAIL-SAFE-COPY-CLOSEOUT-01 已完成 guard 收尾与验证，待老梁 CR/合入：按 ponytail full 只补职位审核详情错误态与驳回文案断言，不改 runtime |
-| 当前风险 | 本轮只锁职位审核列表/详情/审核动作安全中文与非工程词，不代表职位审核生产 RBAC/data scope/真实发布闭环完成；后续真实收尾仍依赖 API/session/公共底座 |
+| 当前主线 | admin rbac source guard slim 01 |
+| 当前任务 | ADMIN-SOURCE-GUARD-SAFE-MOVE-07 |
+| 任务状态 | ADMIN-SOURCE-GUARD-SAFE-MOVE-07 已完成 guard 瘦身与验证，待老梁 CR/合入：按 ponytail full 只删 `admin-rbac-production-readiness-pack.typecheck.ts` 里对权限源边界文案的重复复查，不改 runtime |
+| 当前风险 | 本轮只删 RBAC/source guard 的重复 token 复查，不代表生产 RBAC/data scope 完成；后续真实 RBAC 仍依赖 API/session/公共底座 |
+
+## ADMIN-SOURCE-GUARD-SAFE-MOVE-07
+
+任务：平台端 source-guard/docs-only 收口，再找 1 个真实安全候选；若下一候选证明不安全，则 docs-only 记录结论，避免重复踩坑。
+
+本轮判断：
+
+1. 这一刀改成从 RBAC/source guard 重复处下手，比继续硬找 `src/**/*.typecheck.ts` 迁移候选更稳。
+2. `apps/admin-web/scripts/source-guards/admin-rbac-production-readiness-pack.typecheck.ts` 中有一段对 `admin-rbac-permission-source-smoke-matrix.typecheck.ts` 已直接守住的 3 条权限源边界文案再次复查：
+   - `real permission source readiness only`
+   - `real permission source/readiness internals`
+   - `permission source consumption boundary`
+3. 这段复查不守运行时，不守 session header，不守安全中文 toast，只是重复确认另一个 guard 已经确认过的文案 token，属于最安全的重复 guard-of-guard。
+4. 因此本轮不迁文件，不碰 runtime，只删这 12 行重复复查。
+
+本轮改动：
+
+1. `apps/admin-web/scripts/source-guards/admin-rbac-production-readiness-pack.typecheck.ts`
+   - 删除 1 组对 `admin-rbac-permission-source-smoke-matrix.typecheck.ts` 的重复文案 token 复查。
+   - 保留现有权限码消费边界、session/permission 禁区、安全中文文案和 module matrix / lead audit gap 边界。
+2. `docs/tasks/admin-web/current-snapshot.md`、`docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要切到本轮 source guard slim 事实。
+
+净变化：
+
+1. runtime 代码净变化：`0`。
+2. source guard 代码净变化：`12` 行删除。
+3. 本轮无需重启 3003。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web verify:source-guards
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+以上命令本轮通过；仅有既有 `MODULE_TYPELESS_PACKAGE_JSON` 警告，无新增失败。
+
+服务状态：
+
+1. 本轮只改 source guard 与 docs，不改 runtime、route、proxy、样式或 API 契约。
+2. 按 handoff 协议，本轮无需重启 3003。
 
 ## ADMIN-JOB-AUDIT-DETAIL-SAFE-COPY-CLOSEOUT-01
 
