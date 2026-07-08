@@ -506,8 +506,8 @@ async function runMiniappPublicListPaginationContract(app: INestApplication, bas
   assert.equal(defaultPage.pagination.totalPages, 2);
   assert.equal(defaultPage.items.length, 20);
   assert.deepEqual(
-    defaultPage.items.slice(0, 2).map((item) => item.jobId),
-    [sameB.jobId, sameA.jobId],
+    defaultPage.items.slice(0, 3).map((item) => item.jobId),
+    [sameB.jobId, sameA.jobId, 'job-19'],
   );
 
   const secondPage = assertSuccess<PageResponse<JobPostingDto>>(
@@ -535,8 +535,8 @@ async function runMiniappPublicListPaginationContract(app: INestApplication, bas
   assert.equal(narrowPage.pagination.totalPages, 5);
   assert.equal(narrowPage.items.length, 5);
   assert.deepEqual(
-    narrowPage.items.slice(0, 2).map((item) => item.jobId),
-    [sameB.jobId, sameA.jobId],
+    narrowPage.items.slice(0, 3).map((item) => item.jobId),
+    [sameB.jobId, sameA.jobId, 'job-19'],
   );
 }
 

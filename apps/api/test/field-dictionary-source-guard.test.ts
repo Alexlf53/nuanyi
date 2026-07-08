@@ -141,6 +141,7 @@ function assertEnterpriseJobPublishPayloadStaysTitleOnly() {
 function assertMiniappPublicListVisibilityStaysStandardCatalogAgnostic() {
   const dtoSource = readWorkspaceFile('apps/api/src/modules/apps/miniapp/jobs/job-posting.dto.ts');
   const applicationSource = readWorkspaceFile('apps/api/src/modules/apps/miniapp/jobs/job-posting.application-service.ts');
+  const repositorySource = readWorkspaceFile('apps/api/src/modules/domain/jobs/job-posting.repository.ts');
 
   for (const forbidden of ['standardJobCode', 'category?: string', 'expectation', 'jobExpectation']) {
     assert.equal(
@@ -169,6 +170,16 @@ function assertMiniappPublicListVisibilityStaysStandardCatalogAgnostic() {
     applicationSource.includes('query.city'),
     true,
     'miniapp public job list may keep existing city filter',
+  );
+  assert.equal(
+    repositorySource.includes("const publishedCompare = (right.publishedAt ?? '').localeCompare(left.publishedAt ?? '');"),
+    true,
+    'miniapp public job list sort should keep publishedAt descending as the first key',
+  );
+  assert.equal(
+    repositorySource.includes('return right.companyId.localeCompare(left.companyId);'),
+    true,
+    'miniapp public job list sort should keep companyId descending as the tiebreaker',
   );
 }
 
