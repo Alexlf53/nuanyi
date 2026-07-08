@@ -100,6 +100,18 @@ function assertAuthErrorShape(error: unknown, expected: {
   assertNoSensitiveAuthErrorLeak(response);
 }
 
+function assertPermissionDeniedResponseDoesNotLeak(
+  response: unknown,
+  forbiddenValues: string[],
+  label: string,
+) {
+  const text = JSON.stringify(response);
+
+  for (const forbidden of forbiddenValues) {
+    assert.equal(text.includes(forbidden), false, `${label} must not leak ${forbidden}`);
+  }
+}
+
 class LimitedAdminSessionAdapter extends HeaderSessionAdapter implements SessionAdapterPort {
   constructor(private readonly permissions: PlatformPermissionCode[]) {
     super();
@@ -1434,9 +1446,7 @@ function runRoutePermissionDecoratorGuardThinSeamContract() {
         code: 'AUTH_PERMISSION_DENIED',
         message: '没有操作权限',
       });
-      const text = JSON.stringify((error as ForbiddenException).getResponse());
-
-      for (const forbidden of [
+      assertPermissionDeniedResponseDoesNotLeak((error as ForbiddenException).getResponse(), [
         PlatformPermissionCode.AuditReview,
         'platform_admin',
         'enterprise_admin',
@@ -1444,9 +1454,7 @@ function runRoutePermissionDecoratorGuardThinSeamContract() {
         'permissions',
         'session',
         'routeKey',
-      ]) {
-        assert.equal(text.includes(forbidden), false, `route permission guard error must not leak ${forbidden}`);
-      }
+      ], 'route permission guard error');
 
       return true;
     },
@@ -1472,19 +1480,14 @@ async function runAdminWriteAuthorizationWiringContract() {
         code: 'AUTH_PERMISSION_DENIED',
         message: '没有操作权限',
       });
-      assertNoSensitiveAuthErrorLeak((error as ForbiddenException).getResponse());
-      const text = JSON.stringify((error as ForbiddenException).getResponse());
-
-      for (const forbidden of [
+      assertPermissionDeniedResponseDoesNotLeak((error as ForbiddenException).getResponse(), [
         PlatformPermissionCode.AuditReview,
         'platform_admin',
         'enterprise_admin',
         'enterprise_hr',
         'permissions',
         'roles',
-      ]) {
-        assert.equal(text.includes(forbidden), false, `permission denied response must not leak ${forbidden}`);
-      }
+      ], 'permission denied response');
 
       return true;
     },
@@ -1508,17 +1511,13 @@ async function runAdminWriteAuthorizationWiringContract() {
         code: 'AUTH_PERMISSION_DENIED',
         message: '没有操作权限',
       });
-      const text = JSON.stringify((error as ForbiddenException).getResponse());
-
-      for (const forbidden of [
+      assertPermissionDeniedResponseDoesNotLeak((error as ForbiddenException).getResponse(), [
         PlatformPermissionCode.AuditReview,
         'platform_admin',
         'roles',
         'permissions',
         'session',
-      ]) {
-        assert.equal(text.includes(forbidden), false, `permission denied response must not leak ${forbidden}`);
-      }
+      ], 'permission denied response');
 
       return true;
     },
@@ -1546,9 +1545,7 @@ async function runAdminLeadAssignAuthorizationWiringContract() {
         code: 'AUTH_PERMISSION_DENIED',
         message: '没有操作权限',
       });
-      const text = JSON.stringify((error as ForbiddenException).getResponse());
-
-      for (const forbidden of [
+      assertPermissionDeniedResponseDoesNotLeak((error as ForbiddenException).getResponse(), [
         PlatformPermissionCode.LeadAssign,
         'service_supervisor',
         'service_staff',
@@ -1556,9 +1553,7 @@ async function runAdminLeadAssignAuthorizationWiringContract() {
         'roles',
         'permissions',
         'session',
-      ]) {
-        assert.equal(text.includes(forbidden), false, `permission denied response must not leak ${forbidden}`);
-      }
+      ], 'permission denied response');
 
       return true;
     },
@@ -1617,9 +1612,7 @@ async function runAdminLeadFollowAuthorizationWiringContract() {
         code: 'AUTH_PERMISSION_DENIED',
         message: '没有操作权限',
       });
-      const text = JSON.stringify((error as ForbiddenException).getResponse());
-
-      for (const forbidden of [
+      assertPermissionDeniedResponseDoesNotLeak((error as ForbiddenException).getResponse(), [
         PlatformPermissionCode.LeadFollow,
         'service_supervisor',
         'service_staff',
@@ -1627,9 +1620,7 @@ async function runAdminLeadFollowAuthorizationWiringContract() {
         'roles',
         'permissions',
         'session',
-      ]) {
-        assert.equal(text.includes(forbidden), false, `permission denied response must not leak ${forbidden}`);
-      }
+      ], 'permission denied response');
 
       return true;
     },
@@ -1712,9 +1703,7 @@ async function runAdminLeadCompleteAuthorizationWiringContract() {
         code: 'AUTH_PERMISSION_DENIED',
         message: '没有操作权限',
       });
-      const text = JSON.stringify((error as ForbiddenException).getResponse());
-
-      for (const forbidden of [
+      assertPermissionDeniedResponseDoesNotLeak((error as ForbiddenException).getResponse(), [
         PlatformPermissionCode.LeadFollow,
         'service_supervisor',
         'service_staff',
@@ -1722,9 +1711,7 @@ async function runAdminLeadCompleteAuthorizationWiringContract() {
         'roles',
         'permissions',
         'session',
-      ]) {
-        assert.equal(text.includes(forbidden), false, `permission denied response must not leak ${forbidden}`);
-      }
+      ], 'permission denied response');
 
       return true;
     },
