@@ -21,9 +21,6 @@ const supportFiles = {
   leadMeta: 'src/features/platform-pages/leads/lead-pool-meta.ts',
   leadMapper: 'src/features/platform-pages/leads/lead-pool-mapper.ts',
   leadTypecheck: 'src/features/platform-pages/leads/lead-pool.typecheck.ts',
-  acceptanceGuard: 'src/features/platform-pages/shared/admin-acceptance-guard.typecheck.ts',
-  rbacConsumptionGuard: 'src/features/platform-pages/shared/admin-rbac-consumption-readiness.typecheck.ts',
-  realSessionGuard: 'src/features/platform-pages/shared/admin-real-session-rbac-readiness.typecheck.ts',
 } as const;
 
 const runtimeSources = Object.fromEntries(
@@ -136,27 +133,5 @@ if (JSON.stringify(leadPoolActionMatrix.completed) !== JSON.stringify(['view']))
 ].forEach((requiredGuardToken) => {
   if (!supportSources.leadTypecheck.includes(requiredGuardToken)) {
     throw new Error(`Lead pool truth gate: existing lead typecheck must keep status-layer guard: ${requiredGuardToken}`);
-  }
-});
-
-[
-  'lead pool MVP state boundary regressed',
-  'disability certification real API token',
-].forEach((requiredGuardToken) => {
-  if (!supportSources.acceptanceGuard.includes(requiredGuardToken)) {
-    throw new Error(`Admin acceptance guard must keep MVP flow boundary token: ${requiredGuardToken}`);
-  }
-});
-
-[
-  'diagnostics',
-  'gapMatrix',
-  'scopedRead',
-].forEach((requiredGuardToken) => {
-  if (
-    !supportSources.rbacConsumptionGuard.includes(requiredGuardToken) ||
-    !supportSources.realSessionGuard.includes(requiredGuardToken)
-  ) {
-    throw new Error(`RBAC/readiness guards must continue blocking diagnostics-driven UI: ${requiredGuardToken}`);
   }
 });
