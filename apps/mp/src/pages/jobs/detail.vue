@@ -107,6 +107,7 @@ function handleRuntimeAction() {
           <text>学历要求：{{ jobDetail.educationRequirement }}</text>
           <text>工作城市：{{ jobDetail.workDistrict }}</text>
           <text>工作时间：{{ jobDetail.workTime }}</text>
+          <text>发布时间：{{ jobDetail.publishedAtText }}</text>
         </view>
         <view class="job-detail__tags">
           <text v-for="tag in visibleTags" :key="tag" class="job-detail__tag">{{ tag }}</text>
@@ -127,7 +128,6 @@ function handleRuntimeAction() {
         <view class="job-detail__facts">
           <text>薪资月数：以企业发布信息为准</text>
           <text>福利待遇：{{ benefitText }}</text>
-          <text>发布时间：{{ jobDetail.publishedAtText }}</text>
         </view>
       </view>
 
