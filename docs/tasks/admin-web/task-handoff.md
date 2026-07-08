@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-08 09:55 CST
+更新日期：2026-07-08 10:07 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,53 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin ponytail audit guard slim |
-| 当前任务 | ADMIN-PONYTAIL-AUDIT-GUARD-SLIM-01 |
-| 任务状态 | ADMIN-PONYTAIL-AUDIT-GUARD-SLIM-01 已完成瘦身与验证：按 ponytail full 删除 `admin-acceptance-guard.typecheck.ts` 中对 `audit-demo-empty-error-state-guard.typecheck.ts` 与 `company-onboarding-demo-checklist.typecheck.ts` 的重复 guard-of-guard 断言，净减 34 行，不改 API/企业端/小程序/shared-kernel，不改审核 runtime，不新增新 guard；待老梁 CR/合入 |
-| 当前风险 | 本轮只删重复断言，不代表审核生产闭环或 RBAC ready；若 `verify:source-guards` 还隐式依赖 acceptance guard 重复 token，则需要继续缩小范围而不是补新 guard；因未改 runtime，本轮无需重启平台 3003 |
+| 当前主线 | admin ponytail service cpu slim |
+| 当前任务 | ADMIN-PONYTAIL-AUDIT-SERVICE-CPU-SLIM-01 |
+| 任务状态 | ADMIN-PONYTAIL-AUDIT-SERVICE-CPU-SLIM-01 已完成巡检与验证：未发现审核页 runtime 误引 source guard、明显无限请求或页面侧低级循环；已将 `@nuanyi/admin-web` 默认 `dev` 命令从高 CPU 的 `next dev` 收口到老梁已验证过的 `next dev --webpack --hostname 127.0.0.1 --port 3003`，待老梁 CR/合入 |
+| 当前风险 | 本轮只做最小 dev 命令收口，不代表已经根治 Next 16/Turbopack 的所有性能问题；若仍高 CPU，后续应继续看 Node profile、watch 文件数量与外部文件变更风暴，而不是先怀疑审核页 runtime 业务逻辑 |
+
+## ADMIN-PONYTAIL-AUDIT-SERVICE-CPU-SLIM-01
+
+任务：平台端 dev server CPU/风扇异常最小巡检包。目标是优先排除 watcher/interval/retry/source guard 混入 runtime、页面无限请求、dev 命令误用等低级原因；如果没有明显源码型热点，就给出最短可执行收口。
+
+本轮判断：
+
+1. `apps/admin-web/package.json` 默认 `dev` 仍是 `next dev`，会直接走老梁现场已确认高 CPU 的 Turbopack 路径。
+2. `next.config.ts` 只包含 `allowedDevOrigins`、`devIndicators: false` 和同源 `/api/:path*` rewrite，没有额外 watcher/webpack 插件噪音。
+3. 审核页与面试页存在的 `useEffect + setTimeout(..., 0)` 只是首屏一次性触发 `refreshRows/loadRows`，依赖项稳定，未见 `setInterval`、递归 retry、requestAnimationFrame 或 effect 依赖抖动造成的明显无限拉取。
+4. source guard / `scripts/source-guards` 只出现在 typecheck/verify 链路与 `.typecheck.ts` 文件内部，没有被 runtime 页面、路由或 adapter 误 import。
+5. 因此当前最小且有确定收益的收口，就是把默认开发入口直接改成低 CPU 的 `--webpack + 127.0.0.1:3003`，避免开发者继续无意走回高 CPU 命令。
+
+本轮改动：
+
+1. `apps/admin-web/package.json`
+   - `dev` 从 `next dev` 改为 `next dev --webpack --hostname 127.0.0.1 --port 3003`。
+   - 不新增脚本、不引依赖、不改 runtime 页面/adapter。
+2. `docs/tasks/admin-web/current-snapshot.md`、`docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要切到本轮 CPU 巡检与默认 dev 命令收口事实。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web verify:source-guards
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+以上命令本轮均已通过。
+
+服务状态：
+
+1. 本轮只改 package script 与 docs，不改页面 runtime、adapter、路由、rewrites 或样式。
+2. 按 handoff 协议，本轮无需为了页面验收重启 admin-web。
+3. 若后续要本地验证 CPU 体感，统一优先 `pnpm --filter @nuanyi/admin-web dev`，其默认已收口到 `--webpack --hostname 127.0.0.1 --port 3003`。
+
+风险/后续：
+
+1. 本轮未发现源码型“页面无限请求/guard 混入 runtime”热点，但这不等于 Next 16/Turbopack 本身没有性能问题。
+2. 若用户仍反馈高 CPU，下一步应优先做运行时 profile 或 watcher 数量审计，而不是继续给审核页堆 guard 或做大范围重构。
 
 ## ADMIN-PONYTAIL-AUDIT-GUARD-SLIM-01
 
