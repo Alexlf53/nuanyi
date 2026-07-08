@@ -13,9 +13,38 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业端标准岗位入口 typecheck/guard 瘦身 |
-| 当前任务 | `ENTERPRISE-JOB-PUBLISH-STANDARD-CATALOG-TYPECHECK-GUARD-SLIM-01` |
-| 任务状态 | 已完成；只删标准岗位入口相关 typecheck/guard 重复，不改 runtime |
+| 当前主线 | 企业认证文案安全收尾 |
+| 当前任务 | `ENTERPRISE-CERTIFICATION-COPY-SAFE-CLOSEOUT-01` |
+| 任务状态 | 已完成；补企业认证失败态安全中文，不扩流程或契约 |
+
+## 2026-07-08 企业端 certification copy safe closeout
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `fix/enterprise-certification-copy-safe-closeout-20260708` 已完成 `ENTERPRISE-CERTIFICATION-COPY-SAFE-CLOSEOUT-01`。
+
+当前确认与最小修正：
+
+1. 企业认证页展示层现有“待平台审核 / 认证通过 / 驳回原因 / 重新提交”文案整体已是安全中文。
+2. 本轮发现的真实小缺口在 `company-onboarding-api-adapter.ts`：部分失败路径仍可能把“企业入驻接口请求失败：状态码”这类工程口径带到页面。
+3. 本轮只做最小 runtime 收口：把认证接口兜底失败、缺失 data、401/403、5xx/连接失败统一映射成安全中文：
+   `企业认证暂不可用，请稍后重试`
+   `请重新登录后再试`
+
+验证与结果：
+
+1. `node ./scripts/verify-certification-readiness-gate.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了企业认证 runtime adapter 错误映射。
+2. 主仓合后如需验收 `/company` 页面，建议重启 enterprise-web 3002。
+
+剩余风险：
+
+1. 本轮只收口企业认证错误文案，不改审核流程、状态机、DTO 或上传契约。
+2. 认证提交与刷新失败的最终用户体验仍依赖 API 返回的字段级校验 message；当前只把工程口径和状态码类兜底错误收成安全中文。
 
 ## 2026-07-08 企业端 standard job catalog typecheck guard slim
 
