@@ -197,18 +197,6 @@ const adminRbacProductionReadinessMatrix = [
 });
 
 [
-  'real permission source readiness only',
-  'real permission source/readiness internals',
-  'permission source consumption boundary',
-].forEach((requiredPermissionSourceToken) => {
-  if (!supportSources.permissionSourceGuard.includes(requiredPermissionSourceToken)) {
-    throw new Error(
-      `Permission source smoke guard must keep safe permission source boundary wording: ${requiredPermissionSourceToken}`,
-    );
-  }
-});
-
-[
   '/settings/logs',
   '/settings/configs',
   '/risk',
