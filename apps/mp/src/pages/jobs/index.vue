@@ -176,7 +176,7 @@ function openJob(jobId: string) {
 
 function handleRuntimeAction() {
   if (runtimeState.value === 'empty') {
-    showMockToast('筛选联动功能准备中');
+    showMockToast('当前没有符合条件的职位，稍后下拉刷新再试');
     return;
   }
 
@@ -216,6 +216,8 @@ function retryLoadMoreJobs() {
       </view>
       <text v-else-if="refreshFeedbackState === 'updated'" class="jobs-page__refresh-text">职位已更新</text>
     </view>
+
+    <text v-if="!runtimeCopy" class="jobs-page__hint">先看岗位要求和工作地点，投递前会在详情页继续校验资料与岗位条件。</text>
 
     <RuntimeMockPanel class="jobs-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="职位列表" @change="setRuntimeState" />
 
@@ -277,6 +279,14 @@ function retryLoadMoreJobs() {
   font-size: var(--ny-font-secondary-size);
   font-weight: 700;
   line-height: var(--ny-font-secondary-line);
+}
+
+.jobs-page__hint {
+  display: block;
+  padding: 0 var(--ny-page-padding-x);
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
 }
 
 .jobs-page__runtime-panel {
