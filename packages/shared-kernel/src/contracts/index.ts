@@ -452,6 +452,8 @@ export const JOB_DESCRIPTION_MAX_LENGTH = 5000;
 
 export interface BaseJobPostingRequestDto {
   title: string;
+  standardJobCode?: string;
+  standardJobName?: string;
   headcount: number;
   experienceRequirement: string;
   educationRequirement: string;

@@ -226,15 +226,27 @@ const standardJobCatalogPreview: StandardJobCatalogItemDto = {
   category: '客服',
 };
 
-if ('occupationCode' in mapEnterpriseJobDraftInputForTypecheck({
+const standardJobDraftPayload = mapEnterpriseJobDraftInputForTypecheck({
   title: standardJobCatalogPreview.name,
+  standardJobCode: standardJobCatalogPreview.code,
+  standardJobName: standardJobCatalogPreview.name,
   city: '杭州',
   workAddress: '杭州市西湖区文三路 90 号',
   description: '负责客户服务',
   salaryMode: 'range',
   salaryRange: { min: 5000, max: 7000, months: 12 },
-})) {
-  throw new Error('Enterprise job draft payload must not submit occupationCode before API/DTO contract lands.');
+});
+
+if (standardJobDraftPayload.standardJobCode !== standardJobCatalogPreview.code) {
+  throw new Error('Enterprise job draft payload must carry standardJobCode once API/DTO contract lands.');
+}
+
+if (standardJobDraftPayload.standardJobName !== standardJobCatalogPreview.name) {
+  throw new Error('Enterprise job draft payload must carry standardJobName once API/DTO contract lands.');
+}
+
+if ('occupationCode' in standardJobDraftPayload) {
+  throw new Error('Enterprise job draft payload must not submit legacy occupationCode.');
 }
 
 if (

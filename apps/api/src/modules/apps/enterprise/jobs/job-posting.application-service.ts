@@ -138,6 +138,8 @@ export class EnterpriseJobPostingApplicationService {
     const base = {
       jobId: raw.jobId,
       title: raw.title ?? '',
+      standardJobCode: raw.standardJobCode?.trim() || undefined,
+      standardJobName: raw.standardJobName?.trim() || undefined,
       headcount: this.numberOrDefault(raw.headcount, 1),
       experienceRequirement: raw.experienceRequirement ?? '',
       educationRequirement: raw.educationRequirement ?? '',

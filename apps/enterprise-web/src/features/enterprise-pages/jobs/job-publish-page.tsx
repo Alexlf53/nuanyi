@@ -172,6 +172,8 @@ export function EnterpriseJobPublishPage(input: {
         editorForm.setFieldsValue({
           jobId: job.jobId,
           title: job.title,
+          standardJobCode: job.standardJobCode,
+          standardJobName: job.standardJobName,
           regionPath: [job.province, job.city, job.district].filter(Boolean) as string[],
           salaryMode: job.salaryMode,
           salaryRange: job.salaryRange ?? (
@@ -188,6 +190,7 @@ export function EnterpriseJobPublishPage(input: {
           educationRequirement: job.educationRequirement,
           accessibilityTags: job.accessibilityTags,
         });
+        setSelectedStandardJobCode(job.standardJobCode);
         setLoadErrorMessage(undefined);
       })
       .catch((error) => {
@@ -247,13 +250,21 @@ export function EnterpriseJobPublishPage(input: {
     setSelectedStandardJobCode(code);
 
     if (!code) {
+      editorForm.setFieldsValue({
+        standardJobCode: undefined,
+        standardJobName: undefined,
+      });
       messageApi.info('已清空标准岗位选择，仅移除当前选择，不会改动已填写的职位标题。');
       return;
     }
 
     const item = standardJobCatalogOptions.find((option) => option.code === code);
     if (item) {
-      editorForm.setFieldValue('title', item.name);
+      editorForm.setFieldsValue({
+        title: item.name,
+        standardJobCode: item.code,
+        standardJobName: item.name,
+      });
       setStandardJobCatalogError(undefined);
       return;
     }
