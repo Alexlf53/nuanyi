@@ -66,6 +66,7 @@ assert.doesNotMatch(adapterSource, /catch\s*\{[^}]*getJobHomeData\s*\(/s, 'job l
 assert.doesNotMatch(adapterSource, /catch\s*\{[^}]*createJobHomeData\s*\(\s*emptyJobItems\s*\)/s, 'job list API failure must not be converted into the normal empty job state');
 assert.match(pagesSource, /catch\s*\{[\s\S]*setRuntimeState\(['"]error['"]\)/, 'job list page must expose API load failures as the error runtime state');
 assert.match(jobListSource, /refreshFeedbackState[\s\S]*职位已更新/, 'job list page must keep a visible refresh feedback state and success copy');
+assert.match(jobListSource, /onLoad\(\(\)\s*=>\s*\{[\s\S]*void refreshJobs\(\{\s*source:\s*['"]initial['"]\s*\}\)/, 'job list page must load page 1 from the API when the jobs tab first opens');
 assert.match(jobListSource, /onPullDownRefresh\(\(\)\s*=>\s*\{[\s\S]*void refreshJobs\(\{\s*source:\s*['"]pull-down['"]\s*\}\)/, 'job list page must refresh page 1 when the user pulls down on the jobs tab');
 assert.match(jobListSource, /finally\s*\{[\s\S]*options\.source === ['"]pull-down['"][\s\S]*uni\.stopPullDownRefresh\(\)/, 'job list page must always stop the native pull-down refresh in finally');
 assert.match(jobListSource, /onReachBottom\(\(\)\s*=>\s*\{[\s\S]*void loadMoreJobs\(\)/, 'job list page must load the next page when the list reaches the bottom');
