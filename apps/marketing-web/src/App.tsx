@@ -733,9 +733,14 @@ function CareBusinessOverview() {
       <div className="mx-auto max-w-7xl">
         <div className="mx-auto max-w-3xl text-center">
           <h2 className="text-3xl font-black tracking-[0.12em] text-[#F46F45] md:text-4xl">业务简介</h2>
-          <p className="mt-6 text-sm leading-8 text-[#5A6A63] md:text-base">
-            企业端、平台端、微信小程序，一起服务残障就业。岗位、投递、跟进，都留在暖益。
-          </p>
+        </div>
+        <div className="mt-12 grid gap-5 md:grid-cols-3">
+          {audienceCards.map((card) => (
+            <article className="rounded-2xl bg-white p-6 shadow-[0_12px_26px_rgba(80,95,86,0.08)]" key={card.title}>
+              <h3 className="text-xl font-black text-[#1F2F2A]">{card.title}</h3>
+              <p className="mt-4 text-sm leading-7 text-[#5A6A63]">{card.body}</p>
+            </article>
+          ))}
         </div>
         <div className="mt-16 grid gap-7 md:grid-cols-3">
           {careServices.map((service, index) => (
@@ -768,14 +773,6 @@ function CareBusinessOverview() {
                   ))}
                 </ul>
               </div>
-            </article>
-          ))}
-        </div>
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
-          {audienceCards.map((card) => (
-            <article className="rounded-2xl bg-white p-6 shadow-[0_12px_26px_rgba(80,95,86,0.08)]" key={card.title}>
-              <h3 className="text-xl font-black text-[#1F2F2A]">{card.title}</h3>
-              <p className="mt-4 text-sm leading-7 text-[#5A6A63]">{card.body}</p>
             </article>
           ))}
         </div>
