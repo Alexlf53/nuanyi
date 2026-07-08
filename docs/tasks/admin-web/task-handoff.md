@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-08 10:07 CST
+更新日期：2026-07-08 10:25 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,67 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin ponytail service cpu slim |
-| 当前任务 | ADMIN-PONYTAIL-AUDIT-SERVICE-CPU-SLIM-01 |
-| 任务状态 | ADMIN-PONYTAIL-AUDIT-SERVICE-CPU-SLIM-01 已完成巡检与验证：未发现审核页 runtime 误引 source guard、明显无限请求或页面侧低级循环；已将 `@nuanyi/admin-web` 默认 `dev` 命令从高 CPU 的 `next dev` 收口到老梁已验证过的 `next dev --webpack --hostname 127.0.0.1 --port 3003`，待老梁 CR/合入 |
-| 当前风险 | 本轮只做最小 dev 命令收口，不代表已经根治 Next 16/Turbopack 的所有性能问题；若仍高 CPU，后续应继续看 Node profile、watch 文件数量与外部文件变更风暴，而不是先怀疑审核页 runtime 业务逻辑 |
+| 当前主线 | admin certification audit closeout |
+| 当前任务 | ADMIN-CERTIFICATION-AUDIT-CLOSEOUT-01 |
+| 任务状态 | ADMIN-CERTIFICATION-AUDIT-CLOSEOUT-01 已完成收尾盘点与验证：企业入驻/企业认证审核和残疾证审核两个真实入口的列表筛选、详情、通过/驳回、失败提示、刷新后状态与同源 `/api/...` 边界当前已具备；本轮未发现必须追加的 runtime 缺口，因此只做 docs 结论，不改 API/企业/小程序/shared-kernel，不扩 RBAC |
+| 当前风险 | 本轮基线使用当前本地 `main@0ebbc751`，而不是消息里提到的 `c64b83c4`；两者关系已核对为 `0ebbc751` 在其后，未见平台端回退迹象。本轮真实收尾只确认当前平台源码状态，不代表审核生产闭环或 RBAC ready |
+
+## ADMIN-CERTIFICATION-AUDIT-CLOSEOUT-01
+
+任务：平台端认证审核真实收尾。目标是不再做演示 smoke，而是确认企业入驻/企业认证审核、残疾证审核两个真实入口的页面可用性是否已经具备；若已具备，可 docs-only 收口。
+
+本轮判断：
+
+1. 企业入驻/企业认证审核链已具备：
+   - 列表筛选、Tab 切换与刷新
+   - 单条通过确认、批量通过确认
+   - 驳回表单必填/长度校验
+   - 成功后 `refreshRows()` 或返回列表
+   - 失败后安全中文提示
+   - 错误态/空态分流
+   - 同源 `/api/...` + shared `requestAdminJson`，无浏览器直连 3001
+2. 残疾证审核链已具备：
+   - 列表筛选（关键词/类别/等级/时间）
+   - `AdminCountedTabs` 计数展示
+   - 详情 Drawer、日志 Drawer
+   - 通过/驳回动作与刷新后状态
+   - 失败后安全中文提示
+   - 同源 `/api/...` + shared `requestAdminJson` + admin session header
+3. 现有 source guard 已覆盖上述关键边界：
+   - `company-onboarding-demo-checklist.typecheck.ts`
+   - `audit-demo-empty-error-state-guard.typecheck.ts`
+   - `disability-certification-audit.typecheck.ts`
+4. 本轮未发现需要新增 runtime 修正的小缺口，因此 ponytail 最短路径是不改 runtime，只记录真实收尾结论。
+
+本轮改动：
+
+1. `docs/tasks/admin-web/current-snapshot.md`、`docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要切到本轮认证审核真实收尾事实。
+   - 记录企业入驻/企业认证审核与残疾证审核当前已满足的平台端页面可用性范围。
+2. 未改 `apps/admin-web` runtime / adapter / route / proxy 配置。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web verify:source-guards
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+以上命令本轮均已通过。中途曾出现一次 `typecheck` 报 `.next/types/validator.ts -> ./routes.js` 找不到的瞬时错误；同一 worktree 随后单独重跑 `typecheck` 已通过，未见对应源码改动需求，故按瞬时生成态记录，不扩大修复范围。
+
+服务状态：
+
+1. 本轮只改 docs，不改企业入驻/残疾证审核 runtime、adapter、路由、代理配置或样式。
+2. 按 handoff 协议，本轮无需重启 admin-web，也无需额外探活页面。
+3. 当前收尾结论以现有 source guard、runtime 源码巡检与构建通过为主证据。
+
+风险/后续：
+
+1. 本轮只确认“当前平台源码已经满足真实页面可用性收尾范围”，不宣称审核生产闭环完成。
+2. 若后续真实联调仍出现 API 行为波动，优先在现有 adapter / checklist 上补最小修正，不要新增新的 guard pack 或扩 RBAC。
 
 ## ADMIN-PONYTAIL-AUDIT-SERVICE-CPU-SLIM-01
 
