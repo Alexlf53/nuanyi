@@ -1,11 +1,22 @@
 import assert from 'node:assert/strict';
-import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { JobStatus } from '@nuanyi/shared-kernel';
-
-type SmokeMethod = 'GET' | 'POST';
+import {
+  assertPageIsEmpty,
+  assertRecord,
+  buildBaseUrl,
+  type IsolatedApiState,
+  isRecord,
+  type PageResponse,
+  runStep,
+  startIsolatedApiServer,
+  stopServer,
+  type SmokeStep,
+  unwrapSuccessData,
+  waitForHealth,
+} from './demo-smoke-support';
 
 interface DiagnosticItem {
   key: string;
@@ -13,101 +24,38 @@ interface DiagnosticItem {
   details?: Record<string, unknown>;
 }
 
-interface PageResponse<T> {
-  items: T[];
-  pagination: {
-    page: number;
-    pageSize: number;
-    totalItems: number;
-    totalPages: number;
-  };
-}
-
 interface CompanyOnboardingListItemDto {
   auditTaskId: string;
-  auditType: 'company_onboarding';
-  status: string;
   authStatus?: string;
-  companyId: string;
-  companyName: string;
 }
 
 interface EnterpriseCompanyOnboardingDto {
   auditTaskId: string;
-  auditType: 'company_onboarding';
   authStatus: string;
   rejectReason: string | null;
   company: {
     companyId: string;
-    companyName: string;
-    companyShortName: string;
-    unifiedSocialCreditCode: string;
-    legalPersonName: string;
-    companyNature: string;
-    industry: string;
-    registeredAddress: string;
-    accessibilityTags: string[];
-    recruitmentContactName: string;
-    recruitmentContactMobile: string;
-    landlinePhone: string | null;
-    wechatId: string | null;
-    contactEmail: string | null;
-    businessLicenseFile: {
-      fileId: string;
-      fileName: string;
-      fileUrl: string;
-      mimeType?: string;
-    };
   };
 }
 
 interface AuditReviewResultDto {
-  auditTaskId: string;
-  auditType: 'company_onboarding';
   result: 'approved' | 'rejected';
   authStatus: string;
-  rejectReason: string | null;
-  reviewedAt: string | null;
-  reviewerId: string | null;
 }
 
 interface JobPostingDto {
   jobId: string;
   auditTaskId?: string;
   title: string;
-  companyId: string;
-  companyName: string;
   status: string;
-  city: string;
-  address?: string;
-  salaryMode: string;
-  salaryRange?: { min: number; max: number; months: number } | null;
-  experienceRequirement?: string;
-  educationRequirement?: string;
-  benefits?: string[];
-  workTime?: string | null;
-  description?: string;
-  companyDescription?: string | null;
   rejectReason?: string | null;
-  publishedAt?: string;
 }
 
-interface FlowSmokeState {
-  isolatedPort: number;
-  storeFilePath: string;
+interface FlowSmokeState extends IsolatedApiState {
   onboardingAuditTaskId?: string;
   jobId?: string;
   jobAuditTaskId?: string;
   uniqueJobTitle: string;
-}
-
-interface SmokeStep {
-  name: string;
-  method: SmokeMethod;
-  path: (state: FlowSmokeState) => string;
-  headers?: Record<string, string>;
-  body?: (state: FlowSmokeState) => unknown;
-  assert: (payload: unknown, state: FlowSmokeState) => void;
 }
 
 interface DemoFlowSmokeOptions {
@@ -145,7 +93,7 @@ const enterpriseActionHeaders = {
   'x-enterprise-session-account-id': enterpriseHeaders['x-enterprise-session-account-id'],
 };
 
-export function createDemoFlowAfterEmptyResetSmokeSteps(): SmokeStep[] {
+export function createDemoFlowAfterEmptyResetSmokeSteps(): SmokeStep<FlowSmokeState>[] {
   return [
     {
       name: 'health',
@@ -324,22 +272,24 @@ export async function runDemoFlowAfterEmptyResetSmoke(
   options: DemoFlowSmokeOptions = DEFAULT_OPTIONS,
 ): Promise<void> {
   const tempDir = mkdtempSync(join(tmpdir(), 'nuanyi-api-demo-flow-'));
+  const steps = createDemoFlowAfterEmptyResetSmokeSteps();
   const state: FlowSmokeState = {
     isolatedPort: options.port,
     storeFilePath: join(tempDir, 'job-posting-demo-flow-store.json'),
     uniqueJobTitle: `${options.titlePrefix} ${Date.now()}`,
   };
-  const server = startIsolatedApiServer(state);
+  const baseUrl = buildBaseUrl(options.host, state.isolatedPort);
+  const server = startDemoFlowApiServer(state);
 
   try {
-    await waitForHealth(options, state);
+    await waitForHealth(baseUrl);
 
-    for (const step of createDemoFlowAfterEmptyResetSmokeSteps()) {
-      await runStep(buildBaseUrl(options, state), step, state);
+    for (const step of steps) {
+      await runStep(baseUrl, step, state);
     }
 
     console.log(
-      `API 演示主链路 smoke 自检通过 (${createDemoFlowAfterEmptyResetSmokeSteps().length} steps, port=${state.isolatedPort}, jobId=${state.jobId})`,
+      `API 演示主链路 smoke 自检通过 (${steps.length} steps, port=${state.isolatedPort}, jobId=${state.jobId})`,
     );
     console.log('注意：这是演示主链路 smoke，不代表生产化闭环。');
   } finally {
@@ -347,94 +297,13 @@ export async function runDemoFlowAfterEmptyResetSmoke(
   }
 }
 
-function startIsolatedApiServer(state: FlowSmokeState): ChildProcess {
-  const child = spawn('pnpm', ['--filter', '@nuanyi/api', 'exec', 'tsx', 'src/main.ts'], {
-    cwd: process.cwd(),
-    env: {
-      ...process.env,
-      PORT: String(state.isolatedPort),
-      DATABASE_URL: '',
-      NUNYI_API_DISABLE_DEFAULT_DEV_SEED: '1',
-      NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER: 'devFile',
-      NUNYI_API_JOB_POSTING_STORE_FILE: state.storeFilePath,
-      NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION: '0',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
+function startDemoFlowApiServer(state: FlowSmokeState) {
+  return startIsolatedApiServer(state, 'demo-flow-api', {
+    NUNYI_API_DISABLE_DEFAULT_DEV_SEED: '1',
+    NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER: 'devFile',
+    NUNYI_API_JOB_POSTING_STORE_FILE: state.storeFilePath,
+    NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION: '0',
   });
-
-  child.stdout?.on('data', (chunk) => {
-    process.stdout.write(`[demo-flow-api] ${chunk}`);
-  });
-  child.stderr?.on('data', (chunk) => {
-    process.stderr.write(`[demo-flow-api] ${chunk}`);
-  });
-
-  return child;
-}
-
-async function waitForHealth(options: DemoFlowSmokeOptions, state: FlowSmokeState): Promise<void> {
-  const baseUrl = buildBaseUrl(options, state);
-  const deadline = Date.now() + 45_000;
-  let lastError: unknown = null;
-
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(new URL('/api/v1/health', baseUrl));
-
-      if (response.ok) {
-        return;
-      }
-
-      lastError = new Error(`health returned HTTP ${response.status}`);
-    } catch (error) {
-      lastError = error;
-    }
-
-    await sleep(500);
-  }
-
-  throw new Error(`Timed out waiting for isolated API health: ${String(lastError)}`);
-}
-
-async function runStep(baseUrl: string, step: SmokeStep, state: FlowSmokeState): Promise<void> {
-  const response = await fetch(new URL(step.path(state), baseUrl), {
-    method: step.method,
-    headers: step.headers,
-    body: step.body ? JSON.stringify(step.body(state)) : undefined,
-  });
-  const payload = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    throw new Error(`${step.name} failed with HTTP ${response.status}: ${JSON.stringify(payload)}`);
-  }
-
-  step.assert(payload, state);
-  console.log(`ok ${step.name}`);
-}
-
-async function stopServer(server: ChildProcess): Promise<void> {
-  if (server.exitCode !== null || server.killed) {
-    return;
-  }
-
-  await new Promise<void>((resolve) => {
-    const timeout = setTimeout(() => {
-      if (server.exitCode === null) {
-        server.kill('SIGKILL');
-      }
-    }, 5_000);
-
-    server.once('exit', () => {
-      clearTimeout(timeout);
-      resolve();
-    });
-
-    server.kill('SIGTERM');
-  });
-}
-
-function buildBaseUrl(options: DemoFlowSmokeOptions, state: FlowSmokeState): string {
-  return `http://${options.host}:${state.isolatedPort}`;
 }
 
 function createCompanyOnboardingPayload() {
@@ -486,21 +355,6 @@ function createJobPayload(uniqueTitle: string) {
   };
 }
 
-function unwrapSuccessData<T>(payload: unknown, context: string): T {
-  assertRecord(payload, `${context} payload`);
-  assert.equal(payload.success, true, `${context} must return success=true`);
-
-  return payload.data as T;
-}
-
-function assertPageIsEmpty(page: PageResponse<unknown>, context: string): void {
-  assert.equal(Array.isArray(page.items), true, `${context} items must be an array`);
-  assert.equal(page.items.length, 0, `${context} items must be empty`);
-  assert.equal(page.pagination.page, 1, `${context} page must default to 1`);
-  assert.equal(page.pagination.pageSize, 20, `${context} pageSize must default to 20`);
-  assert.equal(page.pagination.totalItems, 0, `${context} totalItems must be 0`);
-}
-
 function requireState(value: string | undefined, name: string): string {
   if (!value) {
     throw new Error(`missing smoke state: ${name}`);
@@ -508,19 +362,6 @@ function requireState(value: string | undefined, name: string): string {
 
   return value;
 }
-
-function assertRecord(value: unknown, label: string): asserts value is Record<string, any> {
-  assert.equal(isRecord(value), true, `${label} must be a record`);
-}
-
-function isRecord(value: unknown): value is Record<string, any> {
-  return typeof value === 'object' && value !== null;
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 if (process.argv[1]?.endsWith('demo-flow-after-empty-reset-smoke.ts')) {
   void runDemoFlowAfterEmptyResetSmoke();
 }
