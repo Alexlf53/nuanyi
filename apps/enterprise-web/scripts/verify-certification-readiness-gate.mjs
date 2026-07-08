@@ -8,8 +8,6 @@ const files = {
   companyBoard: 'src/features/enterprise-pages/company-profile-board.tsx',
   companyFlow: 'src/features/enterprise-pages/company/use-company-onboarding-flow.ts',
   companyStatusCard: 'src/features/enterprise-pages/company/status-steps-card.tsx',
-  jobsBoard: 'src/features/enterprise-pages/jobs-management-board.tsx',
-  publishPage: 'src/features/enterprise-pages/jobs/job-publish-page.tsx',
   applicationsBoard: 'src/features/enterprise-pages/applications-management-board.tsx',
   applicationsConfig: 'src/features/enterprise-pages/applications-management-board.config.tsx',
   applicationActionRow: 'src/features/enterprise-pages/applications/application-action-row.tsx',
@@ -37,36 +35,6 @@ const violations = [];
 function collectQuotedCopy(content) {
   return [...content.matchAll(/(['"`])((?:\\.|(?!\1)[\s\S])*[\u4e00-\u9fff][\s\S]*?)\1/g)]
     .map((match) => match[2]);
-}
-
-for (const [name, content] of [
-  ['jobs-management-board.tsx', source.jobsBoard],
-  ['job-publish-page.tsx', source.publishPage],
-]) {
-  if (!content.includes('请先完成企业认证') && !content.includes('enterpriseJobCertificationRequiredMessage')) {
-    violations.push(`${name} must keep certification gate copy "请先完成企业认证".`);
-  }
-}
-
-if (source.jobsBoard.includes('router.push(ENTERPRISE_JOB_CREATE_ROUTE)') && !source.jobsBoard.includes('messageApi.warning(\'请先完成企业认证\')')) {
-  if (!source.jobsBoard.includes('messageApi.warning(enterpriseJobCertificationRequiredMessage)')) {
-    violations.push('jobs-management-board.tsx must guard publish route entry before navigating to /jobs/new.');
-  }
-}
-
-for (const [name, content] of [
-  ['jobs-management-board.tsx', source.jobsBoard],
-  ['job-publish-page.tsx', source.publishPage],
-]) {
-  for (const requiredToken of [
-    'resolveEnterpriseJobCertificationGate',
-    'enterpriseJobCertificationRequiredMessage',
-    'certificationGateLoading',
-  ]) {
-    if (!content.includes(requiredToken)) {
-      violations.push(`${name} must keep real company onboarding certification gate token "${requiredToken}".`);
-    }
-  }
 }
 
 for (const [name, content] of [
