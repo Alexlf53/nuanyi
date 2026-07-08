@@ -29,6 +29,12 @@ interface CompanyOnboardingListItemDto {
   authStatus?: string;
 }
 
+interface DisabilityAuditListDto {
+  items: unknown[];
+  pagination: PageResponse<unknown>['pagination'];
+  statusCounts: Record<string, number>;
+}
+
 interface EnterpriseCompanyOnboardingDto {
   auditTaskId: string;
   authStatus: string;
@@ -125,6 +131,38 @@ export function createDemoFlowAfterEmptyResetSmokeSteps(): SmokeStep<FlowSmokeSt
           'admin company onboarding list empty',
         );
         assertPageIsEmpty(list, 'admin company onboarding list empty');
+      },
+    },
+    {
+      name: 'admin job audit list empty',
+      method: 'GET',
+      path: () => '/api/v1/admin/job-posting-audit-tasks?page=1&pageSize=20',
+      headers: adminHeaders,
+      assert: (payload) => {
+        const list = unwrapSuccessData<PageResponse<unknown>>(payload, 'admin job audit list empty');
+        assertPageIsEmpty(list, 'admin job audit list empty');
+      },
+    },
+    {
+      name: 'admin disability audit list empty',
+      method: 'GET',
+      path: () => '/api/v1/admin/disability-certification-audit-tasks?page=1&pageSize=20',
+      headers: adminHeaders,
+      assert: (payload) => {
+        const list = unwrapSuccessData<DisabilityAuditListDto>(payload, 'admin disability audit list empty');
+        assert.equal(Array.isArray(list.items), true);
+        assert.equal(list.items.length, 0);
+        assert.equal(list.pagination.totalItems, 0);
+        assert.equal(list.statusCounts.total, 0);
+      },
+    },
+    {
+      name: 'miniapp public jobs list empty',
+      method: 'GET',
+      path: () => '/api/v1/miniapp/jobs?page=1&pageSize=20',
+      assert: (payload) => {
+        const list = unwrapSuccessData<PageResponse<unknown>>(payload, 'miniapp public jobs list empty');
+        assertPageIsEmpty(list, 'miniapp public jobs list empty');
       },
     },
     {

@@ -88,7 +88,12 @@ export async function runStep<TState>(baseUrl: string, step: SmokeStep<TState>, 
     throw new Error(`${step.name} failed with HTTP ${response.status}: ${JSON.stringify(payload)}`);
   }
 
-  step.assert(payload, state);
+  try {
+    step.assert(payload, state);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`${step.name} assertion failed: ${message}`);
+  }
   console.log(`ok ${step.name}`);
 }
 
