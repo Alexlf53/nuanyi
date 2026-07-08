@@ -130,3 +130,17 @@ Remove-Item "C:\path\to\file.txt"
 1. 对应端 `task-handoff.md` 是否已由负责人本人更新。
 2. handoff 是否和实际 git diff 一致。
 3. handoff 是否记录验证命令、风险、未完成事项和下一步。
+
+## 7. Merge Cadence
+
+Merge less often.
+
+Prefer merging a small reviewable functional slice over many tiny packages.
+
+Rules:
+
+1. Merge runtime work that clearly advances the mainline.
+2. Batch docs-only changes until the end of the same mainline stage when possible.
+3. Do not create frequent merge-only packages for docs, guard, typecheck, or assertion changes unless they directly support a runtime change in the same slice.
+4. Avoid splitting one narrow topic into separate docs-only, guard-only, typecheck-only, and tiny runtime merges unless there is a real integration reason.
+5. If a change does not clearly move the mainline forward, it usually should not become its own merge.
