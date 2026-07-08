@@ -13,9 +13,44 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | verify cwd 鲁棒性收尾 |
-| 当前任务 | `ENTERPRISE-VERIFY-CWD-RUNNER-SLIM-01` |
-| 任务状态 | 已完成；只修 `verify-company-job-publish-final.mjs` 的 cwd 定位，不改 runtime |
+| 当前主线 | applications action feedback ux closeout |
+| 当前任务 | `/applications` 动作反馈文案一致性收口 |
+| 任务状态 | 已完成；围绕同一条动作反馈链路做 3 处相关小改动 |
+
+## 2026-07-08 企业端 applications action feedback ux closeout
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-applications-ux-closeout-20260708` 已完成 `/applications` 动作反馈文案一致性收口。
+
+本轮主题：动作反馈文案一致性
+
+本轮实际改动：
+
+1. 统一准备态 / 未接入态文案：
+   `delivery-actions.ts` 的 prepare-only 与 runtime-unavailable 提示统一为同一套“功能准备中，请稍后再试。”口径，不再一处写“功能准备中”、一处写“暂未接入”。
+2. 统一列表按钮 tooltip / 详情抽屉按钮 tooltip：
+   `applications-management-board.config.tsx` 里 `copy.invite / markSuitable / markNotSuitable` 同步改成和 action helper 一致的安全中文，避免同一动作在列表和详情各说各话。
+3. 统一成功 / 兜底失败反馈：
+   成功提示改成更完整且更贴近后续流转的口径：
+   `已标记为合适，请继续跟进后续安排。`
+   `已标记为暂不合适。`
+   `已发起面试邀约，请到面试模块继续跟进。`
+   非 Error 兜底失败提示收为 `操作失败，请稍后重试。`
+
+验证与结果：
+
+1. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+2. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+3. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮只改 `/applications` 反馈文案，不涉及马上验收页面确认。
+2. 按本轮任务要求无需强制重启 enterprise-web 3002。
+
+剩余风险：
+
+1. 当前 `/applications` 写动作仍受 API source / env readiness 约束；本轮只统一企业端反馈文案，不改变动作可执行边界。
+2. 若后续真实 API 返回更细粒度业务失败原因，仍应优先经 action helper / adapter 安全归一化，而不是让页面直接分流原始错误。
 
 ## 2026-07-08 企业端 verify cwd runner slim 01
 
