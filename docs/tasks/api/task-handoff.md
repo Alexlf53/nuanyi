@@ -13,9 +13,44 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp public job detail standard job name seam |
-| 当前任务 | miniapp 职位详情标准岗位名称展示读链 |
-| 任务状态 | 进行中：只给 miniapp public job detail 补 `standardJobName` 透出与 HTTP 合同 |
+| 当前主线 | miniapp public job list standard job name seam |
+| 当前任务 | miniapp 职位列表标准岗位名称展示读链 |
+| 任务状态 | 进行中：只给 miniapp public job list 补 `standardJobName` HTTP 合同 |
+
+## 本轮交接：miniapp public job list standard job name seam（2026-07-08）
+
+### 公共底座判断
+
+本包只补 miniapp public job list 这一条展示读链的 `standardJobName` 合同，不扩 `standardJobCode`，不扩搜索、匹配、统计，也不回头改别的端链路。
+
+### 实际收口
+
+- 盘点结果
+  - miniapp list 与 detail 共用 `MiniappJobPostingDto` 和 `toPublicDto()`
+  - 上一包补 detail 时，runtime 实际已经天然具备 list 的 `standardJobName` 透出条件
+- 最小补齐
+  - 不再改 runtime
+  - HTTP contract 直接锁住 `/api/v1/miniapp/jobs` list item 能拿到 `standardJobName`
+- stop line
+  - 不补 `standardJobCode`
+  - 不扩 search / match / statistics
+  - 不扩 enterprise/admin/detail 以外其他链路
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/job-posting-http-contract.test.ts`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过；本包为 test/docs-only，无 runtime 改动，当前 API 3001 无需额外重启。
+
+### 风险与下一步
+
+- 风险：本包只补 miniapp list 的合同，不新增 runtime 保护。
+- 服务状态：本包为 test/docs-only，当前 API 3001 无需额外重启。
 
 ## 本轮交接：miniapp public job detail standard job name seam（2026-07-08）
 
