@@ -297,7 +297,6 @@ assert.doesNotMatch(candidateVisibleCertificationSources, /statusCounts|material
 assert.match(disabilityCertificationFixtureSource, /认证资料提交和审核功能正在准备中/, 'pending fixture must clearly explain certification capability readiness without engineering jargon');
 assert.match(disabilityCertificationFixtureSource, /待上传材料包含证件号[\s\S]*不会展示内部文件路径/, 'pending fixture must present material upload as pending preparation, not a system fault');
 assert.match(disabilityCertificationFixtureSource, /证件号[\s\S]*残疾类别[\s\S]*残疾等级[\s\S]*证件照片\/材料/, 'pending fixture must list future material categories without enabling upload');
-assert.match(disabilityCertificationFixtureSource, /证件号[\s\S]*残疾类别[\s\S]*残疾等级[\s\S]*证件照片\/材料/, 'pending fixture must keep the material categories visible before upload UI lands');
 assert.match(disabilityCertificationPageSource, /getDisabilityCertificationPendingView[\s\S]*loadDisabilityCertificationView/, 'certification page must consume adapter view model status copy');
 assert.doesNotMatch(disabilityCertificationPageSource, /miniapp-disability-certification-api|fetchMiniappDisabilityCertification|submitMiniappDisabilityCertification/, 'certification page must not import or call miniapp certification API seam directly');
 assert.doesNotMatch(disabilityCertificationPageSource, /miniapp-disability-certification-mapper|mapMiniappDisabilityCertificationResponse/, 'certification page must not import mapper directly');
@@ -313,7 +312,6 @@ assert.match(certificationCapabilityGapsSource, /gaps: string\[\][\s\S]*privacyH
 assert.match(disabilityCertificationMapperSource, /sourceText: ['"]平台同步['"]/, 'mapper must mark real status display as platform sourced');
 assert.match(disabilityCertificationMapperSource, /canResubmit[\s\S]*resubmitMessage[\s\S]*actionText[\s\S]*submitUnavailableText/, 'mapper must consume canResubmit and resubmitMessage into adapter view model copy');
 assert.doesNotMatch(disabilityCertificationPageSource, /canResubmit|resubmitMessage|AuditStatus\.Rejected/, 'certification page must not infer rejected resubmit eligibility locally');
-assert.doesNotMatch(disabilityCertificationPageSource, /认证进度/, 'certification page must remove the progress card requested by the user');
 assert.match(disabilityCertificationFixtureSource, /title: ['"]未提交['"][\s\S]*title: ['"]待审核['"][\s\S]*title: ['"]已通过['"][\s\S]*title: ['"]已驳回['"]/, 'fixture must keep the four acceptance state containers');
 assert.match(disabilityCertificationMapperSource, /id: ['"]not_submitted['"][\s\S]*id: ['"]pending_review['"][\s\S]*id: ['"]approved['"][\s\S]*id: ['"]rejected['"]/, 'mapper must keep the four acceptance state containers');
 assert.match(disabilityCertificationMapperSource, /primaryActionText[\s\S]*secondaryActionText/, 'mapper must provide primary and secondary action copy for certification states');

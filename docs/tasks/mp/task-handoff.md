@@ -9,13 +9,68 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`MP-DEMO-JOB-CERTIFICATION-EMPTY-STATE-GUARD-01`，演示复盘空态/入口 source guard 小包。
-- 当前主仓：本地 `main` 已到 `a0073cbf docs(lead): record api admin merge and demo reset`，包含 `a5dfdabf merge: mp my job expectation entry guard`。
-- 当前分支：`test/mp-demo-job-certification-empty-state-guard-20260707`。
-- 最近任务 1：`MP-DISABILITY-CERTIFICATION-SIMPLE-FORM-UX-01`，精简残疾人认证页。
-- 最近任务 2：`MP-MY-JOB-EXPECTATION-ENTRY-GUARD-01`，求职期望入口只保留在“我的”页。
-- 当前状态：本轮从最新 `main` 新建分支，只新增演示复盘 source guard 和更新 docs，不改运行时页面。新 guard 锁住职位列表空态/失败态不误导、不回退 mock/fallback 职位；loadMore 失败保留旧列表和重试；职位 tab 不出现求职期望入口，“我的”仍保留求职期望入口；残疾人认证页不回流认证进度、后续能力、待上传材料、暂不能提交资料或账号资质。本轮不改 API/shared-kernel/企业端/平台端，不新增状态/权限/DTO，不接真实上传/提交，不伪造提交成功或职位数据。
+- 最新任务：`MP-PONYTAIL-DEMO-GUARD-SLIM-01`，pony tail full 模式瘦身小程序 demo/认证/职位 source guard。
+- 当前主仓：本地 `main` 已到 `b399ad4f merge: admin audit guard slim`。
+- 当前分支：`refactor/mp-ponytail-demo-guard-slim-20260708`。
+- 最近任务 1：`MP-DEMO-JOB-CERTIFICATION-EMPTY-STATE-GUARD-01`，演示空态与认证入口 guard。
+- 最近任务 2：`MP-DISABILITY-CERTIFICATION-SIMPLE-FORM-UX-01`，精简残疾人认证页。
+- 当前状态：本轮只改小程序 verify 脚本和 handoff，不改运行时页面。重点 4 个 guard 文件从 878 行降到 843 行，净减少 35 行；删除 `verify-miniapp-demo-empty-state-source.ts` 中被 job API/accessibility/certification guard 覆盖的重复读取和重复断言，删除 `verify-miniapp-disability-cert-entry-source.ts` 中 2 条完全重复/宽断言已覆盖的检查。保留职位空态不 mock、失败不清旧列表、求职期望只在“我的”、残疾人认证精简表单旧卡片不回流等关键边界。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序 demo guard ponytail 瘦身
+
+更新日期：2026-07-08
+
+本轮为 `MP-PONYTAIL-DEMO-GUARD-SLIM-01`，在独立分支 `refactor/mp-ponytail-demo-guard-slim-20260708` 完成。
+
+### 1. 改动
+
+1. `apps/mp/scripts/verify-miniapp-demo-empty-state-source.ts`
+   - 删除 3 个重复源码读取：`JobListSection.vue`、`profile/index.vue`、`mp-navigation.ts`。
+   - 删除已由 `verify-miniapp-job-api-source.ts` 覆盖的 RuntimeState、raw backend/fallback/mock、jobList 失败态重复断言。
+   - 删除已由 `verify-miniapp-accessibility-empty-state-source.ts` 覆盖的“我的”页 action grid/navigation facade 重复断言。
+   - 删除已由认证专项 guard 覆盖的本地 chooseImage/previewImage 细节断言，仅保留精简表单和不伪成功/不直连 API 的关键边界。
+2. `apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts`
+   - 删除 1 条与上一行完全相同的材料类别 fixture 断言。
+   - 删除 1 条已由更宽旧卡片文案断言覆盖的 `认证进度` 单项断言。
+3. 净减少
+   - 四个重点 guard 文件总行数：878 -> 843，净减少 35 行。
+   - 没有继续删除 `verify-miniapp-job-api-source.ts` 和 `verify-miniapp-accessibility-empty-state-source.ts` 的主断言，因为它们分别承接职位 API/分页/详情和全局空态/入口边界；硬删会削弱合并门禁。
+
+### 2. 验证结果
+
+已执行：
+
+```bash
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-demo-empty-state-source.ts
+node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-cert-entry-source.ts
+for script in apps/mp/scripts/verify-miniapp-*.ts; do ...; done
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp lint
+pnpm --filter @nuanyi/mp build
+pnpm --filter @nuanyi/mp build:mp-weixin
+git diff --check
+```
+
+结果：
+
+1. 定向 `verify-miniapp-demo-empty-state-source.ts`：通过。
+2. 定向 `verify-miniapp-disability-cert-entry-source.ts`：通过。
+3. 全量 `apps/mp/scripts/verify-miniapp-*`：通过；真实 API preview smoke 使用本机 `http://127.0.0.1:3001` 通过，测试职位标题 `小程序预览联调职位 1783476322645`，职位 ID `job-29`。`127.0.0.1:3001` 仅适用于本机预览，真机仍需 LAN `VITE_MP_API_BASE_URL`。
+4. `pnpm --filter @nuanyi/mp typecheck`：通过。
+5. `pnpm --filter @nuanyi/mp lint`：通过。
+6. `pnpm --filter @nuanyi/mp build`：通过；`build:preflight` 正常构建 `@nuanyi/shared-kernel`；Sass legacy JS API warning 仍为既有非阻断。
+7. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
+8. `git diff --check`：通过。
+
+预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+预览目录生成时间：`2026-07-08 10:06:27 CST`。
+
+### 3. 风险与边界
+
+1. 本轮是 verify guard 瘦身，不改小程序 runtime UI，不改 API/shared-kernel/企业端/平台端。
+2. 关键检查仍保留在更贴近职责的脚本里：职位 API/source 在 `verify-miniapp-job-api-source.ts`，全局空态/入口在 `verify-miniapp-accessibility-empty-state-source.ts`，认证页主边界在 `verify-miniapp-disability-cert-entry-source.ts`。
+3. 未继续合并大型 guard 文件，避免在演示前把职位分页、详情、认证上传边界门禁剪弱。
 
 ## 小程序演示空态与关键入口 guard
 
