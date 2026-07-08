@@ -13,10 +13,55 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin dev watcher high cpu slim 20260708 |
-| 当前任务 | ADMIN-DEV-WATCHER-HIGH-CPU-SLIM-01 |
-| 任务状态 | ADMIN-DEV-WATCHER-HIGH-CPU-SLIM-01 以 docs-only blocker 结论收口：`job-audit-safe-consumption.typecheck.ts` 试迁会暴露既有 guard 断言缺口，已按 stop line 回退，不改 runtime，待老梁 CR/合入 |
-| 当前风险 | 当前 CPU/watcher 问题仍未真正修复；这包只确认了又一个“看起来白、实际不白”的候选，后续继续减压仍需单文件试迁并准备随时回退，不能把减压包扩成旧 guard 语义修复 |
+| 当前主线 | admin job audit drawer info closeout 20260708 |
+| 当前任务 | ADMIN-JOB-AUDIT-DRAWER-INFO-CLOSEOUT-01 |
+| 任务状态 | ADMIN-JOB-AUDIT-DRAWER-INFO-CLOSEOUT-01 已在职位审核详情 Drawer 补 1 个稳定信息位 `提交时间`：只消费既有 adapter/view model 字段，不改列表主列、搜索或审核流程，待老梁 CR/合入 |
+| 当前风险 | 当前只补了 1 处详情展示；如果后续还想继续补字段，仍应先确认字段已经稳定存在于 adapter/view model，不要在页面散读原始 DTO 或顺手扩成列表/筛选改动 |
+
+## ADMIN-JOB-AUDIT-DRAWER-INFO-CLOSEOUT-01
+
+任务：回到职位审核页，盘点详情 Drawer 里除标准岗位字段外，是否还有一个已经存在于 adapter/view model 但当前没展示、且对审核判断有帮助的小信息位；只补 1 处最轻展示。
+
+本轮结论：
+
+1. `submittedAt` 已经稳定存在于 `JobAuditRow` / `JobAuditDetail` view model，且由 `mapJobPostingAuditTaskForDisplay()` 统一格式化为业务时间。
+2. 这个字段对审核判断有帮助，能直接告诉审核人“这条职位是什么时候提交上来的”，但当前 Drawer 没展示。
+3. 它比继续补更多职位业务字段更白：
+   - 不是新字段
+   - 不需要新增 adapter 逻辑
+   - 不需要改列表主列
+   - 不影响审核按钮、搜索、筛选和流程
+4. 因此本轮只在 Drawer 的“审核信息”区补 `提交时间` 这一处。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - 在 `jobDetailSections` 的“审核信息”区新增 `{ key: 'submittedAt', label: '提交时间' }`
+2. `apps/admin-web/src/features/platform-pages/audit/job-audit-safe-consumption.typecheck.ts`
+   - 补 1 条现有 guard 断言，锁住 Drawer 继续展示该信息位
+3. `docs/tasks/admin-web/current-snapshot.md`
+4. `docs/tasks/admin-web/task-handoff.md`
+
+净变化：
+
+1. runtime 展示位新增：`1`
+2. adapter/view model 新逻辑：`0`
+3. 列表主列、搜索、筛选、审核动作流程改动：`0`
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+curl -I http://127.0.0.1:3003/audit/job-postings
+```
+
+服务状态：
+
+1. 本轮改了 runtime 页面消费位，需确认当前 worktree 的 3003 已加载最新代码。
+2. 验证目标是 `/audit/job-postings` HTTP 200；不要求改 API、不要求改筛选或审核流程。
 
 ## ADMIN-DEV-WATCHER-HIGH-CPU-SLIM-01
 
