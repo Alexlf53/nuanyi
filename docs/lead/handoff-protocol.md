@@ -14,7 +14,7 @@
 
 | 负责人 | 范围 | 必须更新的 handoff |
 | --- | --- | --- |
-| 小蒋 | 企业端 `apps/enterprise-web` | `docs/tasks/enterprise-web/task-handoff.md`；旧 worktree 若仍使用 `docs/tasks/EW-B02/task-handoff.md`，必须同步说明路径差异。 |
+| 小蒋 | 企业端 `apps/enterprise-web` | `docs/tasks/enterprise-web/task-handoff.md`；并为每轮任务新增 `docs/tasks/enterprise-web/handoffs/<date>-<task>.md`。旧 worktree 若仍使用 `docs/tasks/EW-B02/task-handoff.md`，必须同步说明路径差异。 |
 | 小毛 | 平台端 `apps/admin-web` | `docs/tasks/admin-web/task-handoff.md` |
 | 小邓 | 小程序端 `apps/mp` | `docs/tasks/mp/task-handoff.md` |
 | 小习 | API 侧 `apps/api` | `docs/tasks/api/task-handoff.md` |
@@ -34,6 +34,12 @@
 8. 如果存在 mock 数据，必须说明为什么是 mock、真实来源应迁往哪里、哪个后续任务处理。
 9. 如果改了跨端字段语义，必须写清新字段、旧字段兼容策略、各端展示规则和结构化错误处理。
 10. UI 任务必须列出配套样式、静态资源、adapter、typecheck 文件是否一起修改；组长集成时按这些文件成套比对，避免只合 TSX 导致样式回退。
+
+企业端补充：
+
+1. `docs/tasks/enterprise-web/task-handoff.md` 现在是短索引，不再堆长正文。
+2. 企业端每轮任务正文写入独立文件 `docs/tasks/enterprise-web/handoffs/<date>-<task>.md`。
+3. 历史归档文件默认不再编辑，避免多人同时改同一大文件反复冲突。
 
 ## 3.1 跨端字段语义交接
 

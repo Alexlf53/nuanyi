@@ -1190,6 +1190,7 @@ API 合后验证：
 
 1. `engineering-dashboard.md` 只保留当前有效状态，不再记录长巡检流水。
 2. 四端 `task-handoff.md` 已完成第一轮瘦身：顶部保留当前摘要、任务、风险和完成门禁。
+3. 企业端 handoff 已进一步拆成“短索引 + 独立任务文件”，后续企业端会话不再把长正文反复追加到同一个 `task-handoff.md`。
 3. `docs/tasks/EW-B02`、`docs/tasks/ADMIN-PREP`、`docs/tasks/enterprise-web-prep` 是归档候选，需用户确认后逐个移动。
 4. 不批量删除文件或目录；归档只能一次处理明确路径。
 
