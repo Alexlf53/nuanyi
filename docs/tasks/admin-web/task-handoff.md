@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-08 10:25 CST
+更新日期：2026-07-08 10:39 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,63 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin certification audit closeout |
-| 当前任务 | ADMIN-CERTIFICATION-AUDIT-CLOSEOUT-01 |
-| 任务状态 | ADMIN-CERTIFICATION-AUDIT-CLOSEOUT-01 已完成收尾盘点与验证：企业入驻/企业认证审核和残疾证审核两个真实入口的列表筛选、详情、通过/驳回、失败提示、刷新后状态与同源 `/api/...` 边界当前已具备；本轮未发现必须追加的 runtime 缺口，因此只做 docs 结论，不改 API/企业/小程序/shared-kernel，不扩 RBAC |
-| 当前风险 | 本轮基线使用当前本地 `main@0ebbc751`，而不是消息里提到的 `c64b83c4`；两者关系已核对为 `0ebbc751` 在其后，未见平台端回退迹象。本轮真实收尾只确认当前平台源码状态，不代表审核生产闭环或 RBAC ready |
+| 当前主线 | admin job audit real closeout |
+| 当前任务 | ADMIN-JOB-AUDIT-REAL-CLOSEOUT-01 |
+| 任务状态 | ADMIN-JOB-AUDIT-REAL-CLOSEOUT-01 已完成真实收尾与验证：按 ponytail full 只补两个真实小缺口，职位审核通过/驳回后改为同步刷新列表与 tab 计数，驳回提交补 loading/防重复提交；其余列表/详情/失败提示/同源 `/api/...`/驳回原因表单校验维持现状，不改 API/企业/小程序/shared-kernel，不扩 RBAC |
+| 当前风险 | 本轮只改职位审核页面本身，不改 API/企业/小程序/shared-kernel，不扩 RBAC；若后续发现还涉及共享 DTO/状态，需要停下另报，不在本包继续扩 |
+
+## ADMIN-JOB-AUDIT-REAL-CLOSEOUT-01
+
+任务：平台端职位审核真实收尾。目标是确认职位审核列表、详情/抽屉、通过/驳回、失败提示、刷新后状态、同源 `/api/...`、按钮 loading/防重复提交、空白驳回原因是否已经具备；若只有小缺口，只做最小 runtime 修正。
+
+本轮判断：
+
+1. 现有职位审核链大部分已具备：
+   - 列表、详情抽屉、日志抽屉
+   - 通过确认、驳回表单必填/长度校验
+   - 失败提示、空态/错误态分流
+   - shared `requestAdminJson`，无浏览器直连 3001
+   - 通过动作已有 loading/防重复提交
+2. 真实小缺口有两个：
+   - 通过/驳回后原本只刷新列表，`AdminCountedTabs` 计数依赖单独 `refreshTabCounts()`，可能出现列表状态已变但 tab 数量滞后的短暂不一致
+   - 驳回提交流程原本没有和“通过”同等级的 `reviewingJobAuditTaskId` loading/防重复提交保护
+3. 这两个缺口都可以在页面本地最小修，不需要动 API、DTO、shared-kernel 或新增 guard pack。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/job-audit-page.tsx`
+   - 新增局部 `refreshAuditState()`，把 `refreshRows()` 与 `refreshTabCounts()` 合并为同一收口点。
+   - 通过成功/失败后改为同步刷新列表与 tab 计数。
+   - 驳回提交接入 `reviewingJobAuditTaskId`，补 `confirmLoading` 和防重复提交。
+   - 保留原有空白驳回原因与长度校验，不扩业务行为。
+2. `apps/admin-web/src/features/platform-pages/audit/job-audit-safe-consumption.typecheck.ts`
+   - 补本轮真实收尾的最小断言：`refreshAuditState()`、刷新计数链路、驳回 modal loading。
+3. `docs/tasks/admin-web/current-snapshot.md`、`docs/tasks/admin-web/task-handoff.md`
+   - 顶部摘要切到本轮职位审核真实收尾事实。
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web verify:source-guards
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+以上命令本轮均已通过。
+
+服务状态：
+
+1. 本轮改了职位审核 runtime 页面，因此补做了 `/audit/job-postings` 探活。
+2. `curl -I --max-time 10 http://127.0.0.1:3003/audit/job-postings`：HTTP 200。
+3. 当前 3003 监听进程 PID：`73367`，其 `cwd` 为主仓 `/Users/hada6/Desktop/工作/暖益/MVP/apps/admin-web`，不是本 worktree。
+4. 因此当前页面地址可达，但主仓合入后仍需重启 3003，才能带上本轮职位审核 runtime 改动。
+
+风险/后续：
+
+1. 本轮只补职位审核真实链路的小缺口，不宣称审核生产闭环完成。
+2. 若后续还要收口动作结果 view model，可在独立包继续，不和本轮真实收尾混做。
 
 ## ADMIN-CERTIFICATION-AUDIT-CLOSEOUT-01
 
