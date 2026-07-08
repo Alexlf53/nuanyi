@@ -1,6 +1,6 @@
 # API 侧开发交接
 
-更新日期：2026-07-07
+更新日期：2026-07-08
 
 维护说明：本文由小习按 handoff 协议刷新；API 最终完成状态以本文档、git diff 与验证结果一致为准。
 
@@ -13,9 +13,79 @@
 | 负责人 | 小习 |
 | 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
 | 主目录 | `apps/api` |
-| 当前主线 | demo empty reset smoke coverage |
-| 当前任务 | API-DEMO-EMPTY-RESET-SMOKE-COVERAGE-01 |
-| 任务状态 | 已完成：补空态起点 smoke/contract，锁住禁默认 seed + fresh store 的可重复自检 |
+| 当前主线 | demo flow smoke after empty reset |
+| 当前任务 | API-DEMO-FLOW-SMOKE-AFTER-EMPTY-RESET-01 |
+| 任务状态 | 已完成：在 empty-reset 空态 smoke 之上补演示主链路可重放自检 |
+
+## 本轮交接：demo flow smoke after empty reset 01（2026-07-08）
+
+### 公共底座判断
+
+本包命中本地演示主链路的可重放自检，但没有新增或修改共享业务状态、权限码、共享 DTO、Prisma schema/migration，也没有改 shared-kernel。任务核心是把“empty-reset 后从空态开始重放企业认证 -> 平台审核 -> 企业发职位 -> 平台审核 -> 小程序可见”做成一条一键 smoke，因此优先落在 API script/test/docs 与 package script，不改企业端、平台端、小程序或共享契约。
+
+### 完成情况
+
+- 新增 `apps/api/scripts/demo-flow-after-empty-reset-smoke.ts`
+  - 启动隔离 API 进程，显式设置：
+    - `NUNYI_API_DISABLE_DEFAULT_DEV_SEED=1`
+    - `NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION=0`
+    - `NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER=devFile`
+    - `NUNYI_API_JOB_POSTING_STORE_FILE=<tmp 临时文件>`
+  - smoke 顺序覆盖：
+    1. 空态 health 200
+    2. 平台企业入驻审核列表为空
+    3. 企业提交认证
+    4. 平台企业审核列表出现待审核
+    5. 平台审核通过企业认证
+    6. 企业当前认证状态变为 approved
+    7. 企业创建职位草稿
+    8. 企业提交职位审核
+    9. 平台职位审核列表出现待审核
+    10. 平台审核通过职位
+    11. 小程序公开职位列表可见
+    12. 小程序公开职位详情可见
+  - miniapp public list/detail 断言明确锁住不读取、不暴露 `rejectReason` 等审核内字段。
+- 新增 `apps/api/test/demo-flow-after-empty-reset-smoke-runner-contract.test.ts`
+  - 锁住新 smoke 的步骤名、关键环境变量、`smoke:demo-flow-after-empty-reset` 入口和“演示主链路 smoke，不代表生产化闭环”文案。
+- 更新 `apps/api/package.json`
+  - 新增 `smoke:demo-flow-after-empty-reset`
+  - 将 `demo-flow-after-empty-reset-smoke-runner-contract.test.ts` 纳入 `pnpm --filter @nuanyi/api test`
+- 更新 `docs/tasks/api/current-snapshot.md`
+  - 记录 empty-reset 后演示主链路自检已具备。
+
+### 预期自检口径
+
+运行：
+
+- `pnpm --filter @nuanyi/api smoke:demo-flow-after-empty-reset`
+
+通过时应证明：
+
+1. 禁默认 seed 启动后空态 200
+2. 企业提交认证后平台企业审核列表出现待审核
+3. 平台通过企业认证后企业当前态为 approved
+4. 企业创建职位并提交审核后平台职位审核列表出现待审核
+5. 平台通过职位后小程序公开职位 list/detail 可见
+6. 小程序公开 DTO 不暴露审核内部字段或 `rejectReason`
+
+### 验证
+
+- `pnpm --filter @nuanyi/api exec tsx test/demo-flow-after-empty-reset-smoke-runner-contract.test.ts`
+- `pnpm --filter @nuanyi/api smoke:demo-flow-after-empty-reset`
+- `pnpm --filter @nuanyi/api test`
+- `pnpm --filter @nuanyi/api typecheck`
+- `pnpm --filter @nuanyi/api lint`
+- `pnpm --filter @nuanyi/api build`
+- `git diff --check`
+
+结果：以上命令均已通过。`smoke:demo-flow-after-empty-reset` 成功输出 `API 演示主链路 smoke 自检通过 (12 steps, port=3218, jobId=job-1)`，并附带提示“注意：这是演示主链路 smoke，不代表生产化闭环。”
+
+### 风险与服务状态
+
+- 风险：当前 smoke 依赖本地可拉起额外隔离端口，默认 `3218`；若被占用，可用 `NUNYI_API_DEMO_FLOW_SMOKE_PORT` 覆盖。
+- 风险：这是演示主链路自检，不是生产 reset、正式 DB 清理或正式环境验收。
+- 服务状态：本包新增 script/test/docs；如仅使用隔离 smoke，不影响当前 API 3001 运行实例。
+- git：分支 `test/api-demo-flow-smoke-after-empty-reset-20260708`，本轮完成后应 commit、clean、不 push。
 
 ## 本轮交接：demo empty reset smoke coverage 01（2026-07-07）
 
