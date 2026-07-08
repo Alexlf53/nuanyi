@@ -13,14 +13,42 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | interviews feedback closeout |
-| 当前任务 | `/interviews` 动作后反馈文案一致性收口 |
-| 任务状态 | 已完成；围绕同一条面试管理链路做 3 处相关小改动 |
+| 当前主线 | company feedback closeout |
+| 当前任务 | `/company` 提交/待审核/失败弱提示文案一致性收口 |
+| 任务状态 | 已完成；围绕同一条企业认证资料链路做 3 处相关小改动 |
 
 ## 最新 handoff 索引
 
 1. [2026-07-08 ENTERPRISE-APPLICATIONS-FEEDBACK-CLOSEOUT-01](./handoffs/2026-07-08-enterprise-applications-feedback-closeout.md)
 2. [2026-07-08 ENTERPRISE-INTERVIEWS-FEEDBACK-CLOSEOUT-01](./handoffs/2026-07-08-enterprise-interviews-feedback-closeout.md)
+3. [2026-07-08 ENTERPRISE-COMPANY-FEEDBACK-CLOSEOUT-01](./handoffs/2026-07-08-enterprise-company-feedback-closeout.md)
+
+## 2026-07-08 企业端 company feedback closeout
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-company-closeout-20260708` 已完成 `/company` 模块同主题收口。
+
+本轮主题：提交/待审核/失败弱提示文案一致性
+
+本轮实际改动：
+
+1. 企业认证 `reviewing / approved` 的摘要提示统一改成 helper 输出，减少状态卡里重复 copy。
+2. 提交成功副标题补一刀“确认后可返回查看当前认证状态”，让提交后的下一步更清楚。
+3. 提交失败和审核进度刷新失败统一收成同一安全错误 helper，避免页面分叉出两套近似文案。
+
+验证与结果：
+
+1. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+2. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改的是 `/company` runtime 与 docs。
+2. 当前不是马上验收任务，按任务要求未强制重启 enterprise-web 3002。
+
+剩余风险：
+
+1. `/company` 当前仍只收企业端本侧状态与弱提示，不声明跨端闭环完成。
+2. 若后续 API 补更细提交失败原因，仍应继续经 adapter/helper 归一化。
 
 ## 2026-07-08 企业端 interviews feedback closeout
 
