@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-const auditPageSource = readFileSync(new URL('./audit-page.tsx', import.meta.url), 'utf8');
-const detailPageSource = readFileSync(new URL('./company-detail-page.tsx', import.meta.url), 'utf8');
-const hookSource = readFileSync(new URL('./use-company-onboarding-audit.ts', import.meta.url), 'utf8');
-const apiSource = readFileSync(new URL('./company-onboarding-api.ts', import.meta.url), 'utf8');
-const modelSource = readFileSync(new URL('./audit.model.tsx', import.meta.url), 'utf8');
-const logDrawerSource = readFileSync(new URL('./company-audit-log-drawer.tsx', import.meta.url), 'utf8');
+const adminSrcRoot = join(process.cwd(), 'src');
+const auditPageSource = readFileSync(join(adminSrcRoot, 'features/platform-pages/audit/audit-page.tsx'), 'utf8');
+const detailPageSource = readFileSync(join(adminSrcRoot, 'features/platform-pages/audit/company-detail-page.tsx'), 'utf8');
+const hookSource = readFileSync(join(adminSrcRoot, 'features/platform-pages/audit/use-company-onboarding-audit.ts'), 'utf8');
+const apiSource = readFileSync(join(adminSrcRoot, 'features/platform-pages/audit/company-onboarding-api.ts'), 'utf8');
+const modelSource = readFileSync(join(adminSrcRoot, 'features/platform-pages/audit/audit.model.tsx'), 'utf8');
+const logDrawerSource = readFileSync(join(adminSrcRoot, 'features/platform-pages/audit/company-audit-log-drawer.tsx'), 'utf8');
 
 [
   ['company audit list page safe review failure', auditPageSource, 'messageApi.error(getReviewErrorMessage(error))'],
