@@ -11,9 +11,9 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
-| 当前主线 | standard job catalog search entry |
-| 待集成提交 | `ENTERPRISE-STANDARD-JOB-CATALOG-SEARCH-ENTRY-01` 已完成；补标准岗位加载失败重试入口，保持只辅助填 title 的最小边界 |
-| 服务门禁补充 | 本轮改了 `/jobs/new`、`/jobs/[jobId]/edit` runtime，已重启 enterprise-web 3002 并确认 `/jobs/new` HTTP 200 |
+| 当前主线 | standard job catalog title sync |
+| 待集成提交 | `ENTERPRISE-STANDARD-JOB-CATALOG-TITLE-SYNC-03` 已完成；补清空标准岗位选择后的标题保持提示，不改 DTO/落库 |
+| 服务门禁补充 | 本轮改了 `/jobs/new`、`/jobs/[jobId]/edit` runtime，已重启 enterprise-web 3002 并确认 `/jobs/new` HTTP 200；PID `22442`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web` |
 
 ## 2. 硬规则
 

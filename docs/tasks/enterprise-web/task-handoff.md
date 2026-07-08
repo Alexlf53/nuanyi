@@ -13,9 +13,41 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | standard job catalog search entry |
-| 当前任务 | `ENTERPRISE-STANDARD-JOB-CATALOG-SEARCH-ENTRY-01` |
-| 任务状态 | 已完成；补标准岗位加载失败重试入口，保持只辅助填 title 的最小边界 |
+| 当前主线 | standard job catalog title sync |
+| 当前任务 | `ENTERPRISE-STANDARD-JOB-CATALOG-TITLE-SYNC-03` |
+| 任务状态 | 已完成；补清空标准岗位选择后的标题保持提示，不改 DTO/落库 |
+
+## 2026-07-08 企业端 standard job catalog title sync 03
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-standard-job-catalog-title-sync-03-20260708` 已完成 `ENTERPRISE-STANDARD-JOB-CATALOG-TITLE-SYNC-03`。
+
+本轮实际改动：
+
+1. 标准岗位入口继续保持最小边界：只辅助填 `title`，不提交 `occupationCode/standardJobCode`，不改 API/shared-kernel/DTO/落库。
+2. 本轮选择的真实 UX 收口是“清空标准岗位选择后的标题同步提示更清楚”：
+   清空标准岗位选择时不再让用户猜测是否会回滚标题
+   页面提示 `已清空标准岗位选择，当前职位标题保持不变。`
+   表单辅助说明同步明确“清空标准岗位选择时不会改动当前标题”
+3. 本轮不新增本地岗位枚举，不改搜索协议，不写跨端承诺。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
+3. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+4. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+5. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/jobs/new`、`/jobs/[jobId]/edit` 运行时代码，已重启当前 worktree enterprise-web 服务。
+2. 服务地址：`http://127.0.0.1:3002/jobs/new`
+3. `/jobs/new` HTTP 200 已确认；当前 3002 监听 PID `22442`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
+
+剩余风险：
+
+1. 当前标准岗位入口仍只辅助填 `title`；正式 occupation 入库仍等待后续 API/DTO 契约。
+2. 本轮只补清空提示，不引入完整标题来源状态机，后续若要更细颗粒的“自动带入/手动覆盖”追踪，再单独扩展。
 
 ## 2026-07-08 企业端 standard job catalog search entry 01
 

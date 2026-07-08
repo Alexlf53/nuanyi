@@ -247,6 +247,7 @@ export function EnterpriseJobPublishPage(input: {
     setSelectedStandardJobCode(code);
 
     if (!code) {
+      messageApi.info('已清空标准岗位选择，当前职位标题保持不变。');
       return;
     }
 
