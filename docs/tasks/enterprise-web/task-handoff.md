@@ -13,9 +13,41 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | jobs publish guard 瘦身 |
-| 当前任务 | `ENTERPRISE-JOBS-PUBLISH-GUARD-PONYTAIL-SLIM-06` |
-| 任务状态 | 已完成；只删一组已被专门脚本覆盖的 jobs publish guard 重复断言，不改 runtime |
+| 当前主线 | verify cwd 鲁棒性收尾 |
+| 当前任务 | `ENTERPRISE-VERIFY-CWD-RUNNER-SLIM-01` |
+| 任务状态 | 已完成；只修 `verify-company-job-publish-final.mjs` 的 cwd 定位，不改 runtime |
+
+## 2026-07-08 企业端 verify cwd runner slim 01
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `fix/enterprise-verify-company-job-publish-cwd-20260708` 已完成 `ENTERPRISE-VERIFY-CWD-RUNNER-SLIM-01`。
+
+本轮实际修正：
+
+1. `verify-company-job-publish-final.mjs` 不再依赖 `process.cwd()` 作为企业端根目录。
+2. 改为用 `import.meta.url + fileURLToPath + path.dirname` 锁定脚本目录，再向上一层定位 `apps/enterprise-web` 根目录。
+3. 修复后该脚本可同时在以下两种 cwd 运行：
+   仓库根：`node ./apps/enterprise-web/scripts/verify-company-job-publish-final.mjs`
+   企业端目录：`node ./scripts/verify-company-job-publish-final.mjs`
+4. 本轮只修这一个脚本的 cwd 鲁棒性，不扩成 verify 框架重构，不改 runtime、adapter、route、样式、API 或 shared-kernel。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `node ./apps/enterprise-web/scripts/verify-company-job-publish-final.mjs`（cwd=`repo root`）：通过。
+3. `node ./scripts/verify-job-publish-page-auth-address-ux.mjs`（cwd=`apps/enterprise-web`）：通过。
+4. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+5. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+6. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改的是 verify 脚本和 docs，不改 runtime、adapter、路由、样式或构建配置。
+2. 无需为本包重启 enterprise-web 3002。
+
+剩余风险：
+
+1. 这次只修了 `verify-company-job-publish-final.mjs`；其他 verify 若也存在 cwd 假设，应单独按需修，不在这包扩成统一 runner。
+2. 本轮不改业务代码，因此不涉及新的用户可见行为变化。
 
 ## 2026-07-08 企业端 jobs publish guard ponytail slim 06
 
