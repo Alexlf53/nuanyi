@@ -658,11 +658,12 @@ function CareHero() {
           />
           <div className="absolute inset-0 bg-gradient-to-r from-white/92 via-white/45 to-white/5" />
           <div className="absolute left-8 top-10 z-10 flex items-start gap-2 bg-[#E8E1D6]/76 px-3 py-6 backdrop-blur-[2px] md:left-12 md:top-16 md:px-3.5 md:py-7">
-            <p className="vertical-rl text-sm font-semibold leading-6 tracking-[0.18em] text-[#25302C] md:text-base">
-              贴近工作这一希望
+            <p className="vertical-rl text-3xl font-black leading-[1.45] tracking-[0.12em] text-[#1F2F2A] md:text-5xl">
+              让招聘
+              <span className="text-[#F46F45]">真实可达</span>
             </p>
-            <p className="vertical-rl text-sm font-semibold leading-6 tracking-[0.18em] text-[#25302C] md:text-base">
-              成为连接彼此的地方
+            <p className="vertical-rl pt-1 text-base font-bold leading-8 tracking-[0.2em] text-[#51645C] md:text-xl">
+              服务残障就业与包容招聘
             </p>
           </div>
         </div>
