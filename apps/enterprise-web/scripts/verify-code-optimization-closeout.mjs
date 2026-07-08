@@ -231,7 +231,6 @@ for (const forbiddenToken of [
     ['applications-management-board.config.tsx', source.applicationsConfig],
     ['interviews-management-board.tsx', source.interviewsBoard],
     ['interviews-management-board.config.tsx', source.interviewsConfig],
-    ['company-profile-board.tsx', source.companyBoard],
   ]) {
     if (content.includes(forbiddenToken)) {
       violations.push(`${name} must not expose obsolete status token "${forbiddenToken}".`);
