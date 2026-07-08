@@ -13,9 +13,38 @@
 | 负责人 | 小蒋 |
 | 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | verify cwd 鲁棒性收尾 |
-| 当前任务 | `ENTERPRISE-VERIFY-CWD-RUNNER-SLIM-01` |
-| 任务状态 | 已完成；只修 `verify-company-job-publish-final.mjs` 的 cwd 定位，不改 runtime |
+| 当前主线 | jobs detail drawer small info closeout 02 |
+| 当前任务 | `/jobs` 详情 Drawer 补第二处稳定小信息位 |
+| 任务状态 | 已完成；只补“收到简历”展示，不改列表主列、筛选或发布流程 |
+
+## 2026-07-08 企业端 jobs detail drawer small info closeout 02
+
+任务状态：已完成；企业端固定工位 `/Users/hada6/.codex/worktrees/dcf0/MVP` 当前分支 `feat/enterprise-jobs-detail-drawer-small-info-02-20260708` 已补 `/jobs` 详情 Drawer 的“收到简历”展示。
+
+本轮实际改动：
+
+1. 继续沿详情 Drawer 只补 1 处现成稳定字段展示：`EnterpriseJobRecord.applications` 已由 adapter/view model 稳定提供，此前未在 Drawer 明示。
+2. 在“职位基础信息”区新增 `收到简历`，用 `x 份` 帮企业快速判断当前职位活跃度，不改列表主列。
+3. 本轮复核了 `headcountText / benefits / 发布时间`：
+   当前 jobs adapter/view model 没有这些稳定字段落点，本轮不硬上，继续 stop line。
+
+验证与结果：
+
+1. `node ./scripts/verify-company-job-publish-final.mjs`（cwd=`apps/enterprise-web`）：通过。
+2. `pnpm --filter @nuanyi/enterprise-web lint`：通过。
+3. `pnpm --filter @nuanyi/enterprise-web build`：通过。
+4. `git diff --check`：通过。
+
+服务状态：
+
+1. 本轮改了 `/jobs` 详情 Drawer runtime，已重启当前 worktree enterprise-web 3002 并完成探活。
+2. 服务地址：`http://127.0.0.1:3002/jobs`
+3. `/jobs` HTTP 200 已确认；当前 3002 监听 PID `44740`，cwd=`/Users/hada6/.codex/worktrees/dcf0/MVP/apps/enterprise-web`。
+
+剩余风险：
+
+1. `headcountText / benefits / 发布时间` 仍不是当前 jobs adapter/view model 的稳定字段，本轮明确不展示，避免页面散读原始 DTO。
+2. 若后续 API/shared-kernel 给出这些字段的稳定落点，再按同一路径补最轻展示即可。
 
 ## 2026-07-08 企业端 verify cwd runner slim 01
 
