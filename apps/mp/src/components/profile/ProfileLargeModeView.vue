@@ -29,18 +29,19 @@ defineEmits<{
           <StatusBadge :text="profile.disabilityAuthStatus" :tone="profile.disabilityAuthStatusTone" />
         </view>
       </view>
-      <view class="profile-large-mode__progress-row">
-        <text class="profile-large-mode__progress-label">简历完整度 {{ profile.resumeCompleteness }}%</text>
+    <view class="profile-large-mode__progress-row">
+        <text class="profile-large-mode__progress-label">求职准备度 {{ profile.resumeCompleteness }}%</text>
         <view class="profile-large-mode__progress">
           <view class="profile-large-mode__progress-fill" :style="{ width: `${profile.resumeCompleteness}%` }" />
         </view>
       </view>
+      <text class="profile-large-mode__progress-hint">先补齐资料，再去看投递记录和认证入口，会更容易判断下一步。</text>
     </view>
 
     <view class="profile-large-mode__shortcut ny-card" @tap="$emit('actionTap', { type: 'records', tab: '投递' })">
       <view class="profile-large-mode__shortcut-copy">
         <text class="profile-large-mode__shortcut-title">投递记录</text>
-        <text class="profile-large-mode__shortcut-desc">查看最近进度和企业反馈</text>
+        <text class="profile-large-mode__shortcut-desc">查看最近进度，并确认哪些岗位还需要先补资料</text>
       </view>
       <text class="profile-large-mode__link">查看</text>
     </view>
@@ -152,6 +153,12 @@ defineEmits<{
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-secondary-size);
   line-height: var(--ny-font-secondary-line);
+}
+
+.profile-large-mode__progress-hint {
+  color: var(--ny-color-text-muted);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
 }
 
 .profile-large-mode__progress {

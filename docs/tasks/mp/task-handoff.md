@@ -9,13 +9,63 @@
 ## 当前短快照
 
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
-- 最新任务：`公开职位列表` 做一轮模块级收口。
-- 当前主仓：本地 `main` 已到 `d672321e merge: mp standard job code docs audit`。
+- 最新任务：`我的` 页面做一轮模块级收口。
+- 当前主仓：本地 `main` 已到 `c333723e merge: api miniapp public jobs query boundaries`。
 - 当前分支：`docs/mp-standard-job-code-display-audit-20260708`。
 - 最近任务 1：`MP-JOB-VERIFY-PONYTAIL-SLIM-06`，小程序 job/application 三个 verify 文件重复断言瘦身。
 - 最近任务 2：`MP-JOB-VERIFY-PONYTAIL-SLIM-05`，小程序 job/application 三个 verify 文件重复断言瘦身。
-- 当前状态：本轮按 ponytail full 把“公开职位列表”收成一个小主题：围绕“列表卡先帮你做第一轮判断”做 2-3 个相关小改动，集中收紧列表卡信息层级、投递前理解和空态提示口径。
+- 当前状态：本轮按 ponytail full 把“我的”页收成一个小主题：围绕“先讲清求职准备度，再引导补资料”做 3 个相关小改动，集中收紧求职状态理解、资料完成度提示和弱提示口径。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
+
+## 小程序我的页求职准备度收口
+
+更新日期：2026-07-08
+
+本轮为“我的 页面做一轮模块级收口”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 主题
+
+1. 主题：`先讲清求职准备度，再引导补资料`
+2. 目标：围绕“求职状态理解 / 资料完成度提示 / 弱提示文案”，把求职者进入“我的”页后的第一步判断收紧一轮，不扩状态机、不改 API。
+
+### 2. 改动点
+
+1. 准备度卡片改名并补摘要：
+   - `apps/mp/src/components/profile/ProfileResumeCard.vue`
+   - 将“简历完整度”收口为“求职准备度”，并补一行摘要，先把当前完成度和“补齐后再投递更稳妥”说清楚。
+2. 大字模式进度提示统一：
+   - `apps/mp/src/components/profile/ProfileLargeModeView.vue`
+   - 将大字模式里的“简历完整度”同步收口为“求职准备度”，并补一条资料补齐提示；投递记录入口说明改为“查看最近进度，并确认哪些岗位还需要先补资料”。
+3. 页面级弱提示补齐：
+   - `apps/mp/src/pages/profile/index.vue`
+   - 在准备度卡与认证入口之间补一条轻提示，统一“先看准备度，再补认证和简历资料”的阅读顺序。
+
+### 3. 本轮未改
+
+1. 不改 API/shared-kernel/企业端/平台端。
+2. 不新增 tab、不扩状态机、不堆 guard、不假成功。
+3. 不碰职位详情、我的投递主链路，也不动会暗示实时数量的入口逻辑。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+git diff --check
+```
+
+结果：
+
+1. `pnpm --filter @nuanyi/mp typecheck`：通过。
+2. `pnpm --filter @nuanyi/mp build`：通过；Sass legacy JS API warning 仍为既有非阻断。
+3. `git diff --check`：通过。
+
+### 5. 风险与边界
+
+1. 本轮只重排现有稳定字段和弱提示文案，不改变“我的”页数据来源。
+2. 本轮不是马上验收场景；若最终仅通过本地构建确认，无需额外 dev server 重启。
 
 ## 小程序公开职位列表第一轮判断收口
 
