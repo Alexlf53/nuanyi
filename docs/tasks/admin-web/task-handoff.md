@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-08 10:39 CST
+更新日期：2026-07-08 18:46 CST
 
 维护说明：本文经老梁做上下文瘦身，只保留当前有效摘要和完成门禁；不替小毛声明任务完成。平台端最终完成状态仍以小毛更新本文件后的 handoff 为准。
 
@@ -13,10 +13,54 @@
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | admin job audit review scan pass 20260708 |
-| 当前任务 | ADMIN-JOB-AUDIT-REVIEW-SCAN-PASS-01 |
-| 任务状态 | ADMIN-JOB-AUDIT-REVIEW-SCAN-PASS-01 已围绕“审核状态更容易扫读”完成 3 个相关小改动：列表识别层级、详情风控层级、审核动作文案一致性收紧，待老梁 CR/合入 |
-| 当前风险 | 当前这轮只收紧了职位审核的扫读体验，没有改 API 或审核动作机制；后续若再扩，应继续围绕审核判断主线，不要回到散补信息格或散改文案 |
+| 当前主线 | admin company onboarding review scan pass 20260708 |
+| 当前任务 | ADMIN-COMPANY-ONBOARDING-REVIEW-SCAN-PASS-01 |
+| 任务状态 | ADMIN-COMPANY-ONBOARDING-REVIEW-SCAN-PASS-01 已围绕“审核判断更容易扫读”完成 3 个相关小改动：列表审核策略口径、详情审核信息层级、审核动作文案一致性收紧，待老梁 CR/合入 |
+| 当前风险 | 当前这轮只收紧了企业入驻审核的扫读体验，没有改 API 或审核动作机制；后续若再扩，应继续围绕审核判断主线，不要回到散补信息格或散改文案 |
+
+## ADMIN-COMPANY-ONBOARDING-REVIEW-SCAN-PASS-01
+
+主题：审核判断更容易扫读
+
+本轮结论：
+
+1. 企业入驻审核这一页最常见的运营判断，也是三步连着看：
+   - 这条企业当前按什么审核策略在走
+   - 风控/第三方结论该先看哪里
+   - 我要点的动作是不是审核动作
+2. 这些信息都已经稳定存在于现有 `CompanyOnboardingReviewRow` view model，不需要改 API，也不需要新状态或 guard。
+3. 因此本轮围绕一个主题收 3 个小口，而不是继续单点补字段。
+
+本轮改动：
+
+1. `apps/admin-web/src/features/platform-pages/audit/company-audit-table.tsx`
+   - 列表把 `auditPolicySummary` 列标题从“审核开关”统一为“审核策略”
+   - 动作文案统一成审核口径：`查看详情`、`审核日志`、`审核通过`、`审核驳回`
+2. `apps/admin-web/src/features/platform-pages/audit/audit.model.tsx`
+   - 详情新增前置的“审核信息”区，先展示 `riskResult` 和 `auditPolicySummary`
+   - “基本信息”区不再重复挂同一条审核策略文案
+3. `docs/tasks/admin-web/current-snapshot.md`
+4. `docs/tasks/admin-web/task-handoff.md`
+
+净变化：
+
+1. runtime 展示/文案收口：`3`
+2. adapter/view model 新逻辑：`0`
+3. 状态、权限码、审核流程改动：`0`
+
+验证结果：
+
+```bash
+pnpm --filter @nuanyi/admin-web typecheck
+pnpm --filter @nuanyi/admin-web lint
+pnpm --filter @nuanyi/admin-web build
+git diff --check
+```
+
+服务状态：
+
+1. 本轮改了 runtime，但不是马上验收，不强制重启 3003。
+2. 若后续要现场验收 `/audit/company-onboarding`，再按协议重启当前 worktree 的 admin-web 并做 HTTP 200 检查。
 
 ## ADMIN-JOB-AUDIT-REVIEW-SCAN-PASS-01
 
