@@ -41,13 +41,13 @@
 | 小毛 | `7194412d feat: tighten admin interview detail followup flow` 已完成且 clean。 | 已 cherry-pick 合入主仓 `82615a1b`；验证 `admin-web typecheck/build` 通过。 |
 | 小蒋 | `ccb55c23 feat: wire enterprise interview mainline mock flow` 已完成且 clean。 | 已 cherry-pick 合入主仓 `063c1bd5`；验证 `enterprise-web typecheck/build` 通过。 |
 | 小邓 | `08f3c610 feat: sync mp interview action status` 已完成且 clean。 | 已 cherry-pick 合入主仓 `81d376e4`；验证 `mp typecheck/build` 通过。 |
-| 小习 | API 面试状态机与三端动作主链路仍在进行中，worktree 有未提交改动。 | 暂不合并；等小习收口 commit 后再 CR/验证/合入。 |
+| 小习 | `cbb9bca9 feat: close out interview mainline actions` 已完成且 clean。 | 已 cherry-pick 合入主仓 `80022679`；另补合启动修复 `11f4fc1b`；验证 `api target contract/typecheck/build/health` 通过。 |
 
 本轮合后主仓：
 
 1. `git diff --check` 通过。
 2. 仍有三份既有 PRD 未提交改动，组长未触碰。
-3. 下一轮派工不再拆 guard/docs 小包，继续围绕完整 MVP 链路推进；API 继续面试状态机，三端做独立可推进的 UI/adapter 主流程。
+3. 下一轮派工不再拆 guard/docs 小包，继续围绕完整 MVP 链路推进。
 
 2026-07-08 收紧任务最终收尾：
 
