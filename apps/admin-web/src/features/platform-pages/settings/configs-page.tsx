@@ -46,7 +46,7 @@ const configRows: ConfigRow[] = [
 
 const configColumns: ColumnsType<ConfigRow> = [
   {
-    title: '配置项',
+    title: '配置项 / 模块',
     dataIndex: 'name',
     render: (name, record) => (
       <Space orientation="vertical" size={0}>
@@ -55,7 +55,7 @@ const configColumns: ColumnsType<ConfigRow> = [
       </Space>
     ),
   },
-  { title: '当前值', dataIndex: 'value' },
+  { title: '当前值 / 说明', dataIndex: 'value' },
   { title: '负责人', dataIndex: 'owner' },
   {
     title: '状态',
@@ -78,21 +78,22 @@ export function ConfigsPage() {
   return (
     <AdminPageShell>
       <Space size={8} wrap>
-        <Button icon={<ExportOutlined />}>导出配置</Button>
-        <Button type="primary" icon={<SettingOutlined />}>新增配置</Button>
+        <Button icon={<ExportOutlined />}>导出当前结果</Button>
+        <Button type="primary" icon={<SettingOutlined />}>新增配置项</Button>
       </Space>
       <FilterCard>
-        <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="配置项 / 模块 / 负责人" /></Form.Item>
+        <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="配置项 / 模块 / 负责人 / 当前值" /></Form.Item>
         <Form.Item label="模块"><Select placeholder="全部模块" options={[{ value: 'all', label: '全部模块' }, { value: 'audit', label: '审核中心' }, { value: 'risk', label: '风控中心' }, { value: 'security', label: '系统安全' }]} /></Form.Item>
         <Form.Item className="admin-filter-actions"><Button type="primary" icon={<SearchOutlined />}>查询</Button></Form.Item>
       </FilterCard>
       <Row gutter={[16, 16]} className="admin-page-fill">
         <Col xs={24} xl={17}>
           <Card title="配置列表" className="admin-fill-card">
+            <Text type="secondary">当前展示的是平台侧可见配置样例，真实启用与生效边界以后端配置契约为准。</Text>
             <Table
               columns={configColumns}
               dataSource={configRows}
-              locale={{ emptyText: '暂无系统配置' }}
+              locale={{ emptyText: '当前筛选下暂无系统配置，可调整关键词或模块后重试。' }}
               pagination={false}
               size="middle"
             />
@@ -103,10 +104,10 @@ export function ConfigsPage() {
             title="配置检查清单"
             icon={<SettingOutlined />}
             items={[
-              { key: 'cfg-a', title: '上线前确认', detail: '影响审核、风控、导出的配置需双人确认。', tag: <Tag color="red">高危</Tag> },
-              { key: 'cfg-b', title: '模板巡检', detail: '通知模板要避免歧义和内部术语。', tag: <Tag color="blue">文案</Tag> },
-              { key: 'cfg-c', title: '默认值', detail: '默认配置应跟随后端基础模块沉淀。', tag: <Tag color="gold">底座</Tag> },
-              { key: 'cfg-d', title: '回滚记录', detail: '配置修改需要保留前后值。', tag: <Tag>日志</Tag> },
+              { key: 'cfg-a', title: '影响范围', detail: '影响审核、风控、导出的配置优先先看当前值说明。', tag: <Tag color="red">高危</Tag> },
+              { key: 'cfg-b', title: '说明口径', detail: '当前值应优先解释是否启用，而不是堆实现细节。', tag: <Tag color="blue">文案</Tag> },
+              { key: 'cfg-c', title: '默认边界', detail: '默认配置应跟随后端基础模块沉淀。', tag: <Tag color="gold">底座</Tag> },
+              { key: 'cfg-d', title: '变更留痕', detail: '配置修改需要保留前后值。', tag: <Tag>日志</Tag> },
             ]}
           />
         </Col>
