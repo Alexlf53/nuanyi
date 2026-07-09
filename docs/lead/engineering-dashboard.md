@@ -41,7 +41,7 @@
 | 小习 | `5c45d7f5 test: harden admin interview runtime smoke` 已完成且 clean。 | 已 cherry-pick 合入主仓 `e640ac75`；验证 admin interview contract、API typecheck/build 通过。 |
 | 小毛 | `93fa0e74 feat: switch admin interviews to real api` 已完成且 clean。 | 已 cherry-pick 合入主仓 `b1800cb2`；验证 admin-web typecheck/build 通过。 |
 | 小邓 | `fc59aca5 feat: align mp resume readiness flow` 已完成且 clean。 | 已 cherry-pick 合入主仓 `5830ecdc`；验证 mp typecheck/build 通过。 |
-| 小蒋 | `67ad64c4 feat: add enterprise candidate search entry` 已完成但 CR 发现假附件下载 URL。 | 暂不合 main；已打回修复 `/mock-resumes/...pdf` 伪下载，修后再合。 |
+| 小蒋 | `67ad64c4 feat: add enterprise candidate search entry` + `f46a27cf fix: remove fake candidate resume download` 已完成且 clean。 | 已 cherry-pick 合入主仓 `664f2cc8`、`774ea97c`；验证 enterprise-web typecheck/build 通过。 |
 
 本轮合后主仓：
 
