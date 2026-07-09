@@ -1,10 +1,10 @@
 import { MP_API_BASE_URL } from './mp-config';
 import { mpRequest } from './mp-request';
 
-const MINIAPP_AUTH_SMS_SEND_PATH = '/mp/auth/sms/send';
-const MINIAPP_AUTH_SMS_LOGIN_PATH = '/mp/auth/sms/login';
-const MINIAPP_AUTH_PASSWORD_LOGIN_PATH = '/mp/auth/password/login';
-const MINIAPP_AUTH_PASSWORD_RESET_PATH = '/mp/auth/password/reset';
+const MINIAPP_AUTH_SMS_SEND_PATH = '/api/v1/miniapp/auth/send-sms-code';
+const MINIAPP_AUTH_SMS_LOGIN_PATH = '/api/v1/miniapp/auth/login/sms';
+const MINIAPP_AUTH_PASSWORD_LOGIN_PATH = '/api/v1/miniapp/auth/login/password';
+const MINIAPP_AUTH_PASSWORD_RESET_PATH = '/api/v1/miniapp/auth/reset-password';
 
 interface MiniappApiResponse<T> {
   success?: boolean;
@@ -47,7 +47,7 @@ export async function sendMiniappSmsCodeByApi(mobile: string) {
     throw new Error('当前仍使用演示验证码流程');
   }
 
-  await postAuth<void>(MINIAPP_AUTH_SMS_SEND_PATH, { mobile }, '验证码发送失败');
+  await postAuth<void>(MINIAPP_AUTH_SMS_SEND_PATH, { phone: mobile, scene: 'login' }, '验证码发送失败');
 }
 
 export async function loginMiniappByPasswordApi(mobile: string, password: string) {
@@ -55,7 +55,11 @@ export async function loginMiniappByPasswordApi(mobile: string, password: string
     throw new Error('当前仍使用演示密码登录流程');
   }
 
-  return postAuth<MiniappAuthSessionDto>(MINIAPP_AUTH_PASSWORD_LOGIN_PATH, { mobile, password }, '登录失败');
+  return postAuth<MiniappAuthSessionDto>(
+    MINIAPP_AUTH_PASSWORD_LOGIN_PATH,
+    { phone: mobile, password },
+    '登录失败',
+  );
 }
 
 export async function loginMiniappBySmsApi(mobile: string, smsCode: string) {
@@ -63,7 +67,11 @@ export async function loginMiniappBySmsApi(mobile: string, smsCode: string) {
     throw new Error('当前仍使用演示验证码登录流程');
   }
 
-  return postAuth<MiniappAuthSessionDto>(MINIAPP_AUTH_SMS_LOGIN_PATH, { mobile, smsCode }, '登录失败');
+  return postAuth<MiniappAuthSessionDto>(
+    MINIAPP_AUTH_SMS_LOGIN_PATH,
+    { phone: mobile, code: smsCode },
+    '登录失败',
+  );
 }
 
 export async function resetMiniappPasswordByApi(mobile: string, smsCode: string, newPassword: string) {
@@ -71,5 +79,9 @@ export async function resetMiniappPasswordByApi(mobile: string, smsCode: string,
     throw new Error('当前仍使用演示密码重置流程');
   }
 
-  await postAuth<void>(MINIAPP_AUTH_PASSWORD_RESET_PATH, { mobile, smsCode, newPassword }, '密码重置失败');
+  await postAuth<void>(
+    MINIAPP_AUTH_PASSWORD_RESET_PATH,
+    { phone: mobile, code: smsCode, nextPassword: newPassword },
+    '密码重置失败',
+  );
 }
