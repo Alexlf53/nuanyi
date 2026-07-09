@@ -3,56 +3,15 @@
 import { ExportOutlined, SaveOutlined, SearchOutlined, UserSwitchOutlined } from '@ant-design/icons';
 import { Button, Card, Checkbox, Col, Empty, Form, Input, Row, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PlatformPermissionCode, platformPermissionDefinitions } from '@nuanyi/shared-kernel';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS } from '../shared/admin-permission-facade';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
+import { adminRbacClient, adminRbacEndpoints, AdminRbacApiError, getSafeAdminRbacErrorMessage, type AdminRoleViewModel } from './admin-rbac-client';
 
 const { Paragraph, Text } = Typography;
-
-type RoleRow = {
-  key: string;
-  role: string;
-  users: number;
-  scope: string;
-  permissionCodes: PlatformPermissionCode[];
-  updatedAt: string;
-};
-
-const roleRows: RoleRow[] = [
-  {
-    key: 'p-1',
-    role: '平台管理员',
-    users: 3,
-    scope: '全局管理',
-    permissionCodes: Object.values(PlatformPermissionCode),
-    updatedAt: '今天 10:12',
-  },
-  {
-    key: 'p-2',
-    role: '审核主管',
-    users: 6,
-    scope: '审核中心',
-    permissionCodes: [PlatformPermissionCode.DashboardRead, PlatformPermissionCode.AuditRead, PlatformPermissionCode.AuditReview],
-    updatedAt: '昨天 18:20',
-  },
-  {
-    key: 'p-3',
-    role: '运营客服',
-    users: 18,
-    scope: '线索管理',
-    permissionCodes: [
-      PlatformPermissionCode.DashboardRead,
-      PlatformPermissionCode.LeadRead,
-      PlatformPermissionCode.LeadAssign,
-      PlatformPermissionCode.LeadFollow,
-      PlatformPermissionCode.ApplicationOverrideStatus,
-    ],
-    updatedAt: '周三 16:45',
-  },
-];
 
 const permissionGroups = [
   {
@@ -79,7 +38,7 @@ const permissionGroups = [
   },
 ] as const;
 
-const roleColumns: ColumnsType<RoleRow> = [
+const roleColumns: ColumnsType<AdminRoleViewModel> = [
   {
     title: '角色',
     dataIndex: 'role',
@@ -105,12 +64,32 @@ const roleColumns: ColumnsType<RoleRow> = [
 ];
 
 export function RolesPage() {
-  const [selectedRoleKey, setSelectedRoleKey] = useState<string>(roleRows[0].key);
+  const [roleRows, setRoleRows] = useState<AdminRoleViewModel[]>([]);
+  const [selectedRoleKey, setSelectedRoleKey] = useState<string>('');
   const [keyword, setKeyword] = useState('');
-  const [draftPermissions, setDraftPermissions] = useState<Record<string, PlatformPermissionCode[]>>(
-    Object.fromEntries(roleRows.map((role) => [role.key, role.permissionCodes])),
-  );
+  const [draftPermissions, setDraftPermissions] = useState<Record<string, PlatformPermissionCode[]>>({});
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [messageApi, contextHolder] = message.useMessage();
+
+  const loadRoles = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const rows = await adminRbacClient.list();
+      setRoleRows(rows);
+      setDraftPermissions(Object.fromEntries(rows.map((role) => [role.key, role.permissionCodes])));
+      setSelectedRoleKey((current) => current || rows[0]?.key || '');
+    } catch (error) {
+      setRoleRows([]);
+      messageApi.error(getSafeAdminRbacErrorMessage(error));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [messageApi]);
+
+  useEffect(() => {
+    void loadRoles();
+  }, [loadRoles]);
 
   const visibleRows = useMemo(() => {
     const lowered = keyword.trim().toLowerCase();
@@ -125,7 +104,37 @@ export function RolesPage() {
   }, [keyword]);
 
   const selectedRole = visibleRows.find((row) => row.key === selectedRoleKey) ?? roleRows.find((row) => row.key === selectedRoleKey) ?? roleRows[0];
+  if (!selectedRole) {
+    return (
+      <AdminPageShell>
+        {contextHolder}
+        <Card>
+          <Empty description="暂无角色配置" />
+        </Card>
+      </AdminPageShell>
+    );
+  }
   const selectedPermissions = draftPermissions[selectedRole.key] ?? selectedRole.permissionCodes;
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      await adminRbacClient.save({
+        roleId: selectedRole.key,
+        permissionCodes: selectedPermissions,
+      });
+      messageApi.success('角色权限已保存');
+      await loadRoles();
+    } catch (error) {
+      messageApi.info(
+        error instanceof AdminRbacApiError
+          ? error.message
+          : '角色保存待 API admin.settings.roles.write 接口开放后接入。',
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <AdminPageShell>
@@ -135,7 +144,8 @@ export function RolesPage() {
         <Button
           type="primary"
           icon={<SaveOutlined />}
-          onClick={() => messageApi.info('角色保存待 API admin.settings.roles.write 接口开放后接入。')}
+          loading={isSaving}
+          onClick={handleSave}
         >
           保存角色
         </Button>
@@ -172,6 +182,7 @@ export function RolesPage() {
                 },
               ]}
               dataSource={visibleRows}
+              loading={isLoading}
               locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无角色配置" /> }}
               pagination={false}
               rowKey="key"
@@ -223,7 +234,7 @@ export function RolesPage() {
                   </div>
                 ))}
                 <Paragraph type="secondary" className="admin-inline-help">
-                  当前仅完成平台端角色查看与编辑准备态；真实保存等待 {ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS.roles.futureWritePermission} 对应 API。
+                  当前页面已接入 admin RBAC client；真实保存等待 {adminRbacEndpoints.save} 落地，权限写入仍以 {ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS.roles.futureWritePermission} 为边界。
                 </Paragraph>
               </Space>
             </Card>

@@ -6,17 +6,12 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import {
-  getAdminDemoSmsCode,
-  loginAdminByPassword,
-  loginAdminBySms,
-  resetAdminPassword,
-  sendAdminSmsCode,
-  type AdminLoginMode,
-} from '../../features/admin-auth/admin-auth';
 import { SmsCodeField } from '../../features/admin-auth/sms-code-field';
+import { AdminAuthApiError, adminAuthClient } from '../../features/platform-pages/shared/admin-auth-client';
 
 const { Title } = Typography;
+
+type LoginMode = 'password' | 'sms';
 
 type LoginFormValues = {
   account: string;
@@ -42,63 +37,87 @@ function getSafeRedirectTarget(value: string | null) {
   return value.startsWith('/') && !value.startsWith('//') ? value : defaultAdminRedirect;
 }
 
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof AdminAuthApiError || error instanceof Error ? error.message : fallback;
+}
+
 export default function AdminLoginPage() {
   const router = useRouter();
   const [form] = Form.useForm<LoginFormValues>();
   const [resetForm] = Form.useForm<ResetPasswordFormValues>();
-  const [loginMode, setLoginMode] = useState<AdminLoginMode>('password');
+  const [loginMode, setLoginMode] = useState<LoginMode>('password');
   const [error, setError] = useState('');
   const [resetOpen, setResetOpen] = useState(false);
   const [resetError, setResetError] = useState('');
   const [resetTip, setResetTip] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const pushRedirect = () => {
+    const redirect = new URLSearchParams(window.location.search).get('redirect');
+    router.push(getSafeRedirectTarget(redirect));
+  };
 
   const handleLogin = async (values: LoginFormValues) => {
     setError('');
+    setSubmitting(true);
 
     try {
       if (loginMode === 'sms') {
-        await loginAdminBySms({ mobile: values.mobile, smsCode: values.smsCode });
+        await adminAuthClient.loginBySms({ mobile: values.mobile.trim(), code: values.smsCode.trim() });
       } else {
-        await loginAdminByPassword({ account: values.account, password: values.password });
+        await adminAuthClient.loginByPassword({ account: values.account.trim(), password: values.password });
       }
 
-      const redirect = new URLSearchParams(window.location.search).get('redirect');
-      router.push(getSafeRedirectTarget(redirect));
+      pushRedirect();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : '登录失败，请稍后重试');
+      setError(getErrorMessage(caught, '登录失败，请稍后重试'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleSendLoginSms = async () => {
     const mobile = form.getFieldValue('mobile');
+    setError('');
+
     try {
-      await sendAdminSmsCode(mobile);
-      setError(`演示验证码：${getAdminDemoSmsCode()}`);
+      await adminAuthClient.sendSmsCode({ mobile });
+      setError('验证码已发送');
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : '验证码发送失败');
+      setError(getErrorMessage(caught, '验证码发送失败'));
     }
   };
 
   const handleSendResetSms = async () => {
     const mobile = resetForm.getFieldValue('mobile');
     setResetError('');
+    setResetTip('');
+
     try {
-      await sendAdminSmsCode(mobile);
-      setResetTip(`演示验证码：${getAdminDemoSmsCode()}`);
+      await adminAuthClient.sendSmsCode({ mobile });
+      setResetTip('验证码已发送');
     } catch (caught) {
-      setResetError(caught instanceof Error ? caught.message : '验证码发送失败');
+      setResetError(getErrorMessage(caught, '验证码发送失败'));
     }
   };
 
   const handleResetPassword = async (values: ResetPasswordFormValues) => {
     setResetError('');
+    setSubmitting(true);
+
     try {
-      await resetAdminPassword(values);
+      await adminAuthClient.resetPassword({
+        account: values.mobile.trim(),
+        code: values.smsCode.trim(),
+        nextPassword: values.newPassword,
+      });
       setResetOpen(false);
       resetForm.resetFields();
       setError('密码已重置，请使用新密码登录');
     } catch (caught) {
-      setResetError(caught instanceof Error ? caught.message : '密码重置失败');
+      setResetError(getErrorMessage(caught, '密码重置失败'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -156,39 +175,44 @@ export default function AdminLoginPage() {
                     value={loginMode}
                     onChange={(value) => {
                       setError('');
-                      setLoginMode(value as AdminLoginMode);
+                      setLoginMode(value as LoginMode);
                     }}
                   />
                 </Form.Item>
                 {error ? (
-                  <Alert type={error.includes('演示验证码') || error.includes('重置') ? 'success' : 'error'} showIcon title={error} style={{ marginBottom: 16 }} />
+                  <Alert
+                    type={error.includes('已发送') || error.includes('重置') ? 'success' : 'error'}
+                    showIcon
+                    title={error}
+                    style={{ marginBottom: 16 }}
+                  />
                 ) : null}
                 {loginMode === 'password' ? (
                   <>
-                <Form.Item
-                  label="账号"
-                  name="account"
-                  rules={[{ required: true, message: '请输入账号' }]}
-                >
-                  <Input
-                    autoComplete="username"
-                    prefix={<UserOutlined />}
-                    placeholder="请输入账号"
-                    size="large"
-                  />
-                </Form.Item>
-                <Form.Item
-                  label="密码"
-                  name="password"
-                  rules={[{ required: true, message: '请输入密码' }]}
-                >
-                  <Input.Password
-                    autoComplete="current-password"
-                    prefix={<LockOutlined />}
-                    placeholder="请输入密码"
-                    size="large"
-                  />
-                </Form.Item>
+                    <Form.Item
+                      label="账号"
+                      name="account"
+                      rules={[{ required: true, message: '请输入账号' }]}
+                    >
+                      <Input
+                        autoComplete="username"
+                        prefix={<UserOutlined />}
+                        placeholder="请输入账号"
+                        size="large"
+                      />
+                    </Form.Item>
+                    <Form.Item
+                      label="密码"
+                      name="password"
+                      rules={[{ required: true, message: '请输入密码' }]}
+                    >
+                      <Input.Password
+                        autoComplete="current-password"
+                        prefix={<LockOutlined />}
+                        placeholder="请输入密码"
+                        size="large"
+                      />
+                    </Form.Item>
                   </>
                 ) : (
                   <>
@@ -218,6 +242,7 @@ export default function AdminLoginPage() {
                   block
                   className="admin-login-submit"
                   htmlType="submit"
+                  loading={submitting}
                   size="large"
                   type="primary"
                 >
@@ -230,14 +255,9 @@ export default function AdminLoginPage() {
                 </Button>
               </div>
               <div className="admin-login-direct-link">
-                直接查看工作台：
-                <Button
-                  type="link"
-                  onClick={() => {
-                    router.push(defaultAdminRedirect);
-                  }}
-                >
-                  进入平台端
+                演示入口：
+                <Button type="link" onClick={pushRedirect}>
+                  直接进入平台端
                 </Button>
               </div>
             </Card>
@@ -249,12 +269,13 @@ export default function AdminLoginPage() {
         open={resetOpen}
         okText="确认重置"
         cancelText="取消"
+        confirmLoading={submitting}
         onCancel={() => setResetOpen(false)}
         onOk={() => resetForm.submit()}
       >
         <Space direction="vertical" size={12} style={{ width: '100%' }}>
           <Typography.Text type="secondary">
-            当前为演示验证码流程，真实短信与密码策略由后续 API/auth 接管。
+            真实短信与密码策略由 API auth 接口处理；演示入口仅用于本地开发。
           </Typography.Text>
           {resetTip ? <Alert type="success" showIcon title={resetTip} /> : null}
           {resetError ? <Alert type="error" showIcon title={resetError} /> : null}
