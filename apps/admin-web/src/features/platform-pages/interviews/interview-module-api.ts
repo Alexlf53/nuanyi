@@ -3,12 +3,14 @@ import {
   listAdminInterviewsFromDataSource,
   recordAdminInterviewFollowupFromDataSource,
   recordAdminInterviewResultFromDataSource,
+  recordAdminInterviewStatusFromDataSource,
 } from './interview-admin-adapter';
 import type {
   AdminInterviewDetailViewModel,
   AdminInterviewListViewModel,
   AdminInterviewRecordResultPayload,
   AdminInterviewFollowupPayload,
+  AdminInterviewSetStatusPayload,
 } from './interview-admin-contract';
 
 export type {
@@ -19,6 +21,7 @@ export type {
   AdminInterviewListViewModel,
   AdminInterviewRecordResultPayload,
   AdminInterviewFollowupPayload,
+  AdminInterviewSetStatusPayload,
   AdminInterviewRowViewModel,
 } from './interview-admin-contract';
 export {
@@ -50,4 +53,10 @@ export async function recordAdminInterviewFollowup(
   payload: AdminInterviewFollowupPayload,
 ): Promise<AdminInterviewDetailViewModel> {
   return recordAdminInterviewFollowupFromDataSource(payload);
+}
+
+export async function recordAdminInterviewStatus(
+  payload: AdminInterviewSetStatusPayload,
+): Promise<AdminInterviewDetailViewModel> {
+  return recordAdminInterviewStatusFromDataSource(payload);
 }

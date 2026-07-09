@@ -9,6 +9,7 @@ export const interviewAdminActionEndpoints = {
   followup: (interviewId: string) => `/admin/interviews/${encodeURIComponent(interviewId)}/follow-records`,
   markPassed: (interviewId: string) => `/admin/interviews/${encodeURIComponent(interviewId)}/mark-passed`,
   markNotPassed: (interviewId: string) => `/admin/interviews/${encodeURIComponent(interviewId)}/mark-not-passed`,
+  setStatus: (interviewId: string) => `/admin/interviews/${encodeURIComponent(interviewId)}/set-status`,
 } as const;
 
 export const INTERVIEW_READINESS_MESSAGE = '平台端面试默认走真实 admin API，接口失败时才回退到本地 fallback。';

@@ -3,6 +3,7 @@ import type {
   AdminInterviewDetailViewModel,
   AdminInterviewFollowupPayload,
   AdminInterviewRecordResultPayload,
+  AdminInterviewSetStatusPayload,
 } from './interview-admin-contract';
 import {
   buildFallbackInterviewApiRow,
@@ -79,6 +80,43 @@ export async function recordFallbackAdminInterviewFollowup(payload: AdminIntervi
         time: nextTime,
         title: '记录跟进',
         summary: payload.note,
+      },
+      ...current.timeline,
+    ],
+  };
+
+  fallbackDetails = fallbackDetails.map((row) => (row.interviewId === payload.interviewId ? updated : row));
+  return updated;
+}
+
+export async function recordFallbackAdminInterviewStatus(payload: AdminInterviewSetStatusPayload) {
+  const current = fallbackDetails.find((row) => row.interviewId === payload.interviewId);
+  if (!current) {
+    throw new Error('面试记录不存在');
+  }
+
+  const nextTime = '2026-07-09 16:10';
+  const nextLabel = getInterviewStatusBadge(payload.status).label;
+  const updated: AdminInterviewDetailViewModel = {
+    ...current,
+    status: payload.status,
+    displayStatus: toDisplayStatus(payload.status),
+    statusBadge: getInterviewStatusBadge(payload.status),
+    note: payload.remark ?? current.note,
+    actionViewModel: {
+      ...buildInterviewActionViewModel(payload.status),
+      actionExecuted: true,
+      refreshNeeded: true,
+      safeMessage: `${nextLabel}已更新`,
+      auditEvidenceSummary: `${nextTime} 平台更新面试状态：${nextLabel}`,
+    },
+    auditEvidenceSummary: `${nextTime} 平台更新面试状态：${nextLabel}`,
+    timeline: [
+      {
+        key: `${payload.interviewId}-status-${Date.now()}`,
+        time: nextTime,
+        title: `更新状态：${nextLabel}`,
+        summary: payload.remark ?? '平台更新了面试状态',
       },
       ...current.timeline,
     ],

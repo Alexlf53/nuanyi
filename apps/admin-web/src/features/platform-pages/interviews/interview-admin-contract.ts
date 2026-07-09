@@ -99,3 +99,15 @@ export type AdminInterviewFollowupPayload = {
   interviewId: string;
   note: string;
 };
+
+export type AdminInterviewSetStatusPayload = {
+  interviewId: string;
+  status:
+    | InterviewStatus.PendingInterview
+    | InterviewStatus.Passed
+    | InterviewStatus.NotPassed
+    | InterviewStatus.Rejected
+    | InterviewStatus.Cancelled
+    | InterviewStatus.Expired;
+  remark?: string;
+};

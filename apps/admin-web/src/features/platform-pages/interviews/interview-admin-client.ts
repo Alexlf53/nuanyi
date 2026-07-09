@@ -54,6 +54,11 @@ export type AdminInterviewResultRequestDto = {
   note: string;
 };
 
+export type AdminInterviewSetStatusRequestDto = {
+  status: string;
+  remark?: string;
+};
+
 export async function requestAdminInterviewList() {
   return requestAdminJson<AdminInterviewApiListItemDto[]>(interviewAdminApiEndpoints.list, {
     basePath: interviewAdminApiBasePath,
@@ -96,6 +101,18 @@ export async function requestAdminInterviewPassed(interviewId: string, payload: 
 
 export async function requestAdminInterviewNotPassed(interviewId: string, payload: AdminInterviewResultRequestDto) {
   return requestAdminJson<AdminInterviewApiDetailDto>(interviewAdminActionEndpoints.markNotPassed(interviewId), {
+    basePath: interviewAdminApiBasePath,
+    includeAdminSessionHeader: true,
+    init: {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+    createError: (message, status) => new Error(`${status}:${message}`),
+  });
+}
+
+export async function requestAdminInterviewSetStatus(interviewId: string, payload: AdminInterviewSetStatusRequestDto) {
+  return requestAdminJson<AdminInterviewApiDetailDto>(interviewAdminActionEndpoints.setStatus(interviewId), {
     basePath: interviewAdminApiBasePath,
     includeAdminSessionHeader: true,
     init: {

@@ -2,6 +2,7 @@ import type {
   AdminInterviewListViewModel,
   AdminInterviewRecordResultPayload,
   AdminInterviewFollowupPayload,
+  AdminInterviewSetStatusPayload,
 } from './interview-admin-contract';
 import {
   requestAdminInterviewDetail,
@@ -9,12 +10,14 @@ import {
   requestAdminInterviewList,
   requestAdminInterviewNotPassed,
   requestAdminInterviewPassed,
+  requestAdminInterviewSetStatus,
 } from './interview-admin-client';
 import { buildInterviewListViewModel, toInterviewDetailViewModel } from './interview-admin-mapper';
 import {
   listFallbackAdminInterviews,
   recordFallbackAdminInterviewFollowup,
   recordFallbackAdminInterviewResult,
+  recordFallbackAdminInterviewStatus,
 } from './interview-admin-fallback';
 
 async function readAdminInterviewDetailsFromApi() {
@@ -61,5 +64,18 @@ export async function recordAdminInterviewResultFromDataSource(payload: AdminInt
     );
   } catch {
     return recordFallbackAdminInterviewResult(payload);
+  }
+}
+
+export async function recordAdminInterviewStatusFromDataSource(payload: AdminInterviewSetStatusPayload) {
+  try {
+    return toInterviewDetailViewModel(
+      await requestAdminInterviewSetStatus(payload.interviewId, {
+        status: payload.status,
+        remark: payload.remark,
+      }),
+    );
+  } catch {
+    return recordFallbackAdminInterviewStatus(payload);
   }
 }

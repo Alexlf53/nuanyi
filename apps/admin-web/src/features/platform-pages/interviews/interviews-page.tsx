@@ -9,10 +9,9 @@ import { AdminStatusBadge } from '../shared/admin-status-badge';
 import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
-import { listAdminInterviews, recordAdminInterviewFollowup, recordAdminInterviewResult } from './interview-module-api';
+import { listAdminInterviews, recordAdminInterviewFollowup, recordAdminInterviewResult, recordAdminInterviewStatus } from './interview-module-api';
 import type { AdminInterviewDetailViewModel, AdminInterviewDisplayTab, AdminInterviewRowViewModel } from './interview-module-api';
 import { InterviewStatus } from '@nuanyi/shared-kernel';
-import { INTERVIEW_EXCEPTION_ACTION_PENDING_REASON } from './interview-module-api';
 
 const { Paragraph, Text } = Typography;
 
@@ -23,6 +22,15 @@ type InterviewResultFormValues = {
 
 type InterviewFollowupFormValues = {
   note: string;
+};
+
+type InterviewStatusFormValues = {
+  status:
+    | InterviewStatus.PendingInterview
+    | InterviewStatus.Rejected
+    | InterviewStatus.Cancelled
+    | InterviewStatus.Expired;
+  remark?: string;
 };
 
 const readinessPanelItems = [
@@ -59,7 +67,7 @@ const interviewNextStepItems = [
   {
     key: 'interview-next-b',
     title: '动作结果',
-    detail: '跟进备注走 follow-records，结果记录按通过/未通过分别调用 mark-passed / mark-not-passed；失败直接展示接口返回错误。',
+    detail: '跟进备注走 follow-records；通过/未通过继续走 mark-passed / mark-not-passed；待面试/已拒绝/已取消/已超时走 set-status。',
     tagColor: 'blue',
     tagLabel: '安全',
   },
@@ -137,9 +145,11 @@ export function InterviewsPage() {
   const [activeStatusTab, setActiveStatusTab] = useState<AdminInterviewDisplayTab | 'all'>('pending_confirmation');
   const [isResultModalOpen, setIsResultModalOpen] = useState(false);
   const [isFollowupModalOpen, setIsFollowupModalOpen] = useState(false);
+  const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
   const [isSubmittingResult, setIsSubmittingResult] = useState(false);
   const [resultForm] = Form.useForm<InterviewResultFormValues>();
   const [followupForm] = Form.useForm<InterviewFollowupFormValues>();
+  const [statusForm] = Form.useForm<InterviewStatusFormValues>();
   const [messageApi, contextHolder] = message.useMessage();
 
   const refreshViewModel = async (selectedId?: string | null) => {
@@ -234,14 +244,20 @@ export function InterviewsPage() {
             >
               结果记录
             </AdminTableActionButton>
-            <Button disabled title={INTERVIEW_EXCEPTION_ACTION_PENDING_REASON} type="link">
-              异常状态待接入
-            </Button>
+            <AdminTableActionButton
+              onClick={() => {
+                statusForm.resetFields();
+                setSelectedInterviewId(row.interviewId);
+                setIsStatusModalOpen(true);
+              }}
+            >
+              改状态
+            </AdminTableActionButton>
           </AdminTableActionRow>
         ),
       },
     ],
-    [detailsById, followupForm, isSubmittingResult, resultForm],
+    [detailsById, followupForm, isSubmittingResult, resultForm, statusForm],
   );
 
   return (
@@ -381,11 +397,18 @@ export function InterviewsPage() {
                 >
                   结果记录
                 </Button>
-                <Button disabled title={INTERVIEW_EXCEPTION_ACTION_PENDING_REASON}>标记异常待接入</Button>
+                <Button
+                  onClick={() => {
+                    statusForm.resetFields();
+                    setIsStatusModalOpen(true);
+                  }}
+                >
+                  改状态
+                </Button>
                 <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>再次邀约</Button>
               </Space>
               <Paragraph type="secondary" className="admin-inline-help">
-                当前统一走真实 admin interview adapter；已拒绝、已取消、已超时的平台直改动作等待 API admin set-status endpoint。
+                当前统一走真实 admin interview adapter；待面试、已拒绝、已取消、已超时已接入 set-status。
               </Paragraph>
             </Card>
             <Card title="安全摘要 / 操作时间线" size="small">
@@ -444,6 +467,56 @@ export function InterviewsPage() {
         </Form>
       </Modal>
       <Modal
+        title="更新面试状态"
+        open={isStatusModalOpen}
+        okText="提交"
+        cancelText="取消"
+        confirmLoading={isSubmittingResult}
+        onCancel={() => setIsStatusModalOpen(false)}
+        onOk={() => {
+          void statusForm.validateFields().then(async (values) => {
+            if (!selectedInterviewId) {
+              return;
+            }
+            setIsSubmittingResult(true);
+            try {
+              const updated = await recordAdminInterviewStatus({
+                interviewId: selectedInterviewId,
+                status: values.status,
+                remark: values.remark,
+              });
+              await refreshViewModel(updated.interviewId);
+              setIsStatusModalOpen(false);
+              messageApi.success(updated.actionViewModel.safeMessage ?? '面试状态已更新');
+            } catch (error) {
+              messageApi.error(error instanceof Error ? error.message : '面试状态更新失败，请稍后重试');
+            } finally {
+              setIsSubmittingResult(false);
+            }
+          });
+        }}
+      >
+        <Form form={statusForm} layout="vertical">
+          <Form.Item
+            label="状态"
+            name="status"
+            rules={[{ required: true, message: '请选择目标状态' }]}
+          >
+            <Select
+              options={[
+                { value: InterviewStatus.PendingInterview, label: '待面试' },
+                { value: InterviewStatus.Rejected, label: '已拒绝' },
+                { value: InterviewStatus.Cancelled, label: '已取消' },
+                { value: InterviewStatus.Expired, label: '已超时' },
+              ]}
+            />
+          </Form.Item>
+          <Form.Item label="备注" name="remark">
+            <Input.TextArea rows={4} maxLength={200} showCount placeholder="记录本次状态变更原因" />
+          </Form.Item>
+        </Form>
+      </Modal>
+      <Modal
         title="记录面试结果"
         open={isResultModalOpen}
         okText="提交"
@@ -485,9 +558,6 @@ export function InterviewsPage() {
                 { value: InterviewStatus.NotPassed, label: '面试未通过' },
               ]}
             />
-          </Form.Item>
-          <Form.Item label="暂不支持">
-            <Input value="已拒绝 / 已取消 / 已超时待 API 开放平台直改动作" disabled />
           </Form.Item>
           <Form.Item
             label="跟进记录"
