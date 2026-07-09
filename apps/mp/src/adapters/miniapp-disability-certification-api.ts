@@ -168,7 +168,7 @@ export async function uploadPreparedDisabilityCertificationFile(
   const material = await uploadPreparedDisabilityCertificationMaterial(prepared, data);
 
   return mapMiniappFileUploadResult({
-    fileId: '',
+    fileId: material.materialId ?? '',
     fileName: material.fileName,
     fileUrl: material.fileUrl,
     mimeType: material.mimeType ?? '',
