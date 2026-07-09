@@ -173,8 +173,8 @@ export const disabilityCertificationAuditApi: DisabilityCertificationAuditAdapte
     return mapDetailForDisplay(result.auditTask);
   },
 
-  async reject(certificationId) {
-    const result = await disabilityCertificationAuditClient.review(certificationId, 'reject');
+  async reject(certificationId, rejectReason) {
+    const result = await disabilityCertificationAuditClient.review(certificationId, 'reject', rejectReason);
 
     return mapDetailForDisplay(result.auditTask);
   },

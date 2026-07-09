@@ -93,7 +93,8 @@ export function useCompanyOnboardingAudit() {
 
   const approveCompany = async (company: CompanyOnboardingReviewRow) => {
     const result = await companyOnboardingApi.approve({ reviewId: company.key });
-
+    await loadRows();
+    setRejectingCompany(null);
     setSelectedRowKeys((keys) => keys.filter((key) => key !== company.key));
 
     return { ...company, status: result.status, rejectReason: result.rejectReason };
@@ -123,6 +124,7 @@ export function useCompanyOnboardingAudit() {
       reason,
     });
 
+    await loadRows();
     setSelectedRowKeys((keys) => keys.filter((key) => key !== rejectingCompany.key));
     setRejectingCompany(null);
 
