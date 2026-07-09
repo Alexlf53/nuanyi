@@ -286,16 +286,28 @@ if (getInterviewStatusLabelForDisplay(ApplicationStatus.InterviewPendingUser) !=
   throw new Error('InterviewPendingUser should be displayed via interview status label, not legacy application status label.');
 }
 
-if (getInterviewStatusLabelForDisplay(ApplicationStatus.InterviewAccepted) !== '已接受') {
-  throw new Error('InterviewAccepted should be displayed via interview status label.');
+if (getInterviewStatusLabelForDisplay(ApplicationStatus.InterviewAccepted) !== '待面试') {
+  throw new Error('InterviewAccepted should be grouped into 待面试 on enterprise applications.');
 }
 
-if (getInterviewStatusLabelForDisplay(ApplicationStatus.InterviewCompleted) !== '已完成') {
-  throw new Error('InterviewCompleted should be displayed via interview status label.');
+if (getInterviewStatusLabelForDisplay(ApplicationStatus.InterviewCompleted) !== '待面试') {
+  throw new Error('InterviewCompleted should be grouped into 待面试 on enterprise applications until result is written back.');
 }
 
 if (getInterviewStatusLabelForDisplay(InterviewStatus.PendingInterview) !== '待面试') {
-  throw new Error('PendingInterview should keep shared-kernel interview status label.');
+  throw new Error('PendingInterview should stay within 待面试 group on enterprise applications.');
+}
+
+if (getInterviewStatusLabelForDisplay(InterviewStatus.Passed) !== '通过') {
+  throw new Error('Passed interviews must show as 通过 on enterprise applications.');
+}
+
+if (getInterviewStatusLabelForDisplay(InterviewStatus.NotPassed) !== '未通过') {
+  throw new Error('NotPassed interviews must show as 未通过 on enterprise applications.');
+}
+
+if (getInterviewStatusLabelForDisplay(InterviewStatus.Cancelled) !== '异常') {
+  throw new Error('Cancelled interviews must show as 异常 on enterprise applications.');
 }
 
 const visibleDeliveryStatuses = getVisibleDeliveryStatuses();

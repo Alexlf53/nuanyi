@@ -2,7 +2,6 @@ import {
   ApplicationStatus,
   applicationStatusMeta,
   InterviewStatus,
-  interviewStatusLabelMap,
 } from '@nuanyi/shared-kernel';
 
 import type {
@@ -163,15 +162,29 @@ export function getDeliveryActionAvailability(
 export function getInterviewStatusLabelForDisplay(status: ApplicationStatus | InterviewStatus): string {
   switch (status) {
     case ApplicationStatus.InterviewPendingUser:
-      return interviewStatusLabelMap[InterviewStatus.PendingConfirmation];
+      return '待确认';
     case ApplicationStatus.InterviewAccepted:
-      return interviewStatusLabelMap[InterviewStatus.Accepted];
+      return '待面试';
     case ApplicationStatus.InterviewRejected:
-      return interviewStatusLabelMap[InterviewStatus.Rejected];
+      return '异常';
     case ApplicationStatus.InterviewCompleted:
-      return interviewStatusLabelMap[InterviewStatus.Completed];
+      return '待面试';
+    case InterviewStatus.PendingConfirmation:
+      return '待确认';
+    case InterviewStatus.Accepted:
+    case InterviewStatus.PendingInterview:
+    case InterviewStatus.Completed:
+      return '待面试';
+    case InterviewStatus.Passed:
+      return '通过';
+    case InterviewStatus.NotPassed:
+      return '未通过';
+    case InterviewStatus.Rejected:
+    case InterviewStatus.Cancelled:
+    case InterviewStatus.Expired:
+      return '异常';
     default:
-      return interviewStatusLabelMap[status as InterviewStatus];
+      return '待 API 返回';
   }
 }
 
