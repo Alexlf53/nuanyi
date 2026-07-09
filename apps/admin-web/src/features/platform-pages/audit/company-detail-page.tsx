@@ -8,12 +8,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
 import {
-  ReviewDetailLinkStack,
   ReviewDetailSections,
   ReviewDetailTags,
   renderReviewDetailEmpty,
   type ReviewDetailSection,
 } from '../shared/review-detail-display';
+import { AdminSafeMaterialPreview } from '../shared/admin-safe-material-preview';
 import {
   canApproveCompany,
   canRejectCompany,
@@ -45,20 +45,24 @@ function renderCompanyDetailValue(
 
   if (field.type === 'logo') {
     return (
-      <ReviewDetailLinkStack
-        title={String(value)}
-        href={company.logoUrl}
-        linkText="查看企业 Logo 文件"
+      <AdminSafeMaterialPreview
+        material={{
+          materialId: company.logoMaterialId,
+          fileName: String(value),
+          accessStatus: company.logoMaterialId ? 'available' : 'pending_api',
+        }}
       />
     );
   }
 
   if (field.type === 'file') {
     return (
-      <ReviewDetailLinkStack
-        title={String(value)}
-        href={company.businessLicenseFileUrl}
-        linkText="查看营业执照文件"
+      <AdminSafeMaterialPreview
+        material={{
+          materialId: company.businessLicenseMaterialId,
+          fileName: String(value),
+          accessStatus: company.businessLicenseMaterialId ? 'available' : 'pending_api',
+        }}
       />
     );
   }

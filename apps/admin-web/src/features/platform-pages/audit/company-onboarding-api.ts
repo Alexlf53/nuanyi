@@ -302,6 +302,10 @@ function getFileUrl(file: FileAssetDto | undefined) {
   return file?.fileUrl ?? '';
 }
 
+function getFileMaterialId(file: FileAssetDto | undefined) {
+  return file?.fileId;
+}
+
 function getAuditStatus(
   task: CompanyOnboardingAuditTaskDto,
   policy: CompanyOnboardingAuditPolicy,
@@ -355,7 +359,7 @@ function toCompanyOnboardingRow(task: CompanyOnboardingAuditTaskDto): CompanyOnb
     companyShortName: task.companyShortName,
     creditCode: task.unifiedSocialCreditCode,
     logoFileName: getFileName(task.logoFile, '未上传企业 Logo'),
-    logoUrl: getFileUrl(task.logoFile),
+    logoMaterialId: getFileMaterialId(task.logoFile),
     industry: task.industry ? getCompanyIndustry(task.industry) : '其他',
     companyNature: task.companyNature ? getCompanyNature(task.companyNature) : '其他',
     registeredAddress: fallback,
@@ -370,7 +374,7 @@ function toCompanyOnboardingRow(task: CompanyOnboardingAuditTaskDto): CompanyOnb
     status: getAuditStatus(task, auditPolicy),
     legalPerson: fallback,
     businessLicenseFileName: fallback,
-    businessLicenseFileUrl: '',
+    businessLicenseMaterialId: undefined,
     auditPolicy,
     auditPolicySummary: getCompanyOnboardingAuditPolicySummary(auditPolicy),
     thirdPartyResult: getThirdPartyResult(task, auditPolicy),
@@ -389,7 +393,7 @@ function toCompanyOnboardingDetail(task: CompanyOnboardingAuditTaskDetailDto): C
     companyShortName: company.companyShortName,
     creditCode: company.unifiedSocialCreditCode,
     logoFileName: getFileName(company.logoFile, '未上传企业 Logo'),
-    logoUrl: getFileUrl(company.logoFile),
+    logoMaterialId: getFileMaterialId(company.logoFile),
     industry: getCompanyIndustry(company.industry),
     companyNature: getCompanyNature(company.companyNature),
     registeredAddress: company.registeredAddress,
@@ -404,7 +408,7 @@ function toCompanyOnboardingDetail(task: CompanyOnboardingAuditTaskDetailDto): C
     status: getAuditStatus(task, auditPolicy),
     legalPerson: company.legalPersonName,
     businessLicenseFileName: getFileName(company.businessLicenseFile, '未上传营业执照'),
-    businessLicenseFileUrl: getFileUrl(company.businessLicenseFile),
+    businessLicenseMaterialId: getFileMaterialId(company.businessLicenseFile),
     auditPolicy,
     auditPolicySummary: getCompanyOnboardingAuditPolicySummary(auditPolicy),
     thirdPartyResult: getThirdPartyResult(task, auditPolicy),

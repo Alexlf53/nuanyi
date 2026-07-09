@@ -105,7 +105,7 @@ export type CompanyOnboardingReviewRow = {
   legalPerson: string;
   creditCode: string;
   logoFileName: string;
-  logoUrl: string;
+  logoMaterialId?: string;
   industry: CompanyIndustry;
   companyNature: CompanyNature;
   registeredAddress: string;
@@ -119,7 +119,7 @@ export type CompanyOnboardingReviewRow = {
   submittedDate: string;
   status: CompanyOnboardingReviewStatus;
   businessLicenseFileName: string;
-  businessLicenseFileUrl: string;
+  businessLicenseMaterialId?: string;
   auditPolicy: CompanyOnboardingAuditPolicy;
   auditPolicySummary: string;
   thirdPartyResult: string;

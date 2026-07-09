@@ -2,6 +2,7 @@
 
 import { Descriptions, Drawer, Space, Spin, Tag, Typography } from 'antd';
 import { AuditReviewFooter } from '../shared/audit-review-footer';
+import { AdminSafeMaterialPreview } from '../shared/admin-safe-material-preview';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
 import {
   canApproveCompany,
@@ -11,7 +12,7 @@ import {
 } from './audit.model';
 import type { CompanyOnboardingDetailField, CompanyOnboardingReviewRow } from './audit.model';
 
-const { Link, Text } = Typography;
+const { Text } = Typography;
 
 type CompanyDetailDrawerProps = {
   company: CompanyOnboardingReviewRow | null;
@@ -43,23 +44,25 @@ function renderDetailValue(
 
   if (field.type === 'logo') {
     return (
-      <Space orientation="vertical" size={2}>
-        <Text strong>{String(value)}</Text>
-        <Link href={company.logoUrl} target="_blank">
-          查看企业 Logo 文件
-        </Link>
-      </Space>
+      <AdminSafeMaterialPreview
+        material={{
+          materialId: company.logoMaterialId,
+          fileName: String(value),
+          accessStatus: company.logoMaterialId ? 'available' : 'pending_api',
+        }}
+      />
     );
   }
 
   if (field.type === 'file') {
     return (
-      <Space orientation="vertical" size={2}>
-        <Text strong>{String(value)}</Text>
-        <Link href={company.businessLicenseFileUrl} target="_blank">
-          查看营业执照文件
-        </Link>
-      </Space>
+      <AdminSafeMaterialPreview
+        material={{
+          materialId: company.businessLicenseMaterialId,
+          fileName: String(value),
+          accessStatus: company.businessLicenseMaterialId ? 'available' : 'pending_api',
+        }}
+      />
     );
   }
 

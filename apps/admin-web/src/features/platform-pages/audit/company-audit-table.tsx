@@ -58,7 +58,6 @@ export function CompanyAuditTable({
             className="admin-company-logo"
             shape="square"
             size={32}
-            src={record.logoUrl || undefined}
           >
             {getLogoFallback(companyName)}
           </Avatar>
