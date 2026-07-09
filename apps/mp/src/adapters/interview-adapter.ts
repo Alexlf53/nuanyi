@@ -33,8 +33,8 @@ async function submitInterviewAction(
     return {
       data: getApplicationDetail(applicationId),
       source: 'fixture',
-      message: '操作暂不可用',
-      notice: '当前先展示可用面试信息，接受或拒绝操作请稍后再试。'
+      message: '当前环境未连接面试服务',
+      notice: '当前环境还没有连到面试服务，请切到 API 数据源后再接受或拒绝面试。'
     };
   }
 

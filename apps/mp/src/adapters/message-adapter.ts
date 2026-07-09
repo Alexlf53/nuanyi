@@ -43,7 +43,7 @@ export async function loadMessagesWithState(): Promise<LoadableViewModel<Message
     return {
       data: getMessages(),
       source: 'fixture',
-      notice: '当前先展示可用消息，新的面试通知同步功能准备中。'
+      notice: '当前环境还没有连到面试服务，先展示本地消息；切到 API 数据源后会同步真实面试通知。'
     };
   }
 
