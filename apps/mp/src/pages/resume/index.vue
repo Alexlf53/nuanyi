@@ -49,7 +49,7 @@ const attachmentMeta = computed(() => {
     return '支持 pdf / doc / docx，大小不超过 10MB；真实文件链路按当前 API 仅同步 metadata。';
   }
 
-  return '已通过附件上传接口同步文件信息；文件二进制上传与下载链路待后续 material/file seam 收口。';
+  return '已上传附件 metadata；文件二进制上传与下载链路待后续 material/file seam 收口，当前不展示可下载。';
 });
 
 async function loadResume() {

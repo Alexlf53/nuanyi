@@ -92,6 +92,13 @@ function openExistingApplication() {
 }
 
 function handleCheckItemAction(item: ApplicationCheckItem) {
+  if (['basic', 'expectation', 'education', 'work', 'attachment'].includes(item.id)) {
+    const action = item.id === 'education' || item.id === 'work'
+      ? (item.complete ? 'edit' : 'add')
+      : 'edit';
+    uni.navigateTo({ url: `/pages/resume/edit?section=${item.id}&action=${action}` });
+    return;
+  }
   runMockNavigation(item.mockAction);
 }
 

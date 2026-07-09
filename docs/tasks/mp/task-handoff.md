@@ -1,3 +1,4 @@
+- [2026-07-09 投递前简历完整度与附件状态收口](./handoffs/2026-07-09-resume-readiness-apply-closeout.md)
 - [2026-07-09 面试详情与消息端到端验收收口](./handoffs/2026-07-09-interview-detail-message-e2e-closeout.md)
 - [2026-07-09 面试确认动作切真实 API 收口](./handoffs/2026-07-09-interview-action-real-api-closeout.md)
 - [2026-07-09 面试确认真实动作主链路](./handoffs/2026-07-09-interview-action-main-flow.md)

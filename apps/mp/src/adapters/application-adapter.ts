@@ -2,6 +2,7 @@ import { applicationCheckItems, applicationRecords } from './mp-fixture';
 import { isJobApiEnabled } from './mp-config';
 import { loadDisabilityCertificationView } from './disability-certification-adapter';
 import { createMiniappApplication, precheckMiniappApplication } from './miniapp-application-api';
+import { createResumeReadinessItems, loadCurrentResume } from './resume-adapter';
 import {
   getApplicationRecordData,
   getApplicationRecordDetail,
@@ -58,25 +59,39 @@ export function getApplicationCheckData(jobId?: string) {
     job: getJobDetail() ?? { ...missingJobSummary, id: jobId ?? missingJobSummary.id },
     fallbackApplicationId: applicationRecords[0].id,
     items: applicationCheckItems,
-    resumeMissingFields: ['教育经历或工作经历']
+    resumeMissingFields: ['基础信息、求职期望、教育经历、工作经历或附件简历']
   };
 }
 
 export async function loadApplicationCheckData(jobId?: string) {
   const job = (await loadJobDetail(jobId)) ?? { ...missingJobSummary, id: jobId ?? missingJobSummary.id };
   const certification = await loadDisabilityCertificationView();
+  const resume = await loadCurrentResume();
+  const readinessItems = createResumeReadinessItems(resume);
+  const resumeMissingFields = readinessItems.filter((item) => !item.complete).map((item) => item.title);
 
   return {
     ...getApplicationCheckData(jobId),
     job,
-    items: applicationCheckItems.map((item) => item.id === 'disability-auth'
-      ? {
-          ...item,
-          statusText: certification.status.label,
-          actionText: certification.status.key === 'not_submitted' ? '去认证' : '查看认证',
-          complete: certification.status.tone === 'success'
-        }
-      : item)
+    items: [
+      ...readinessItems.map((item) => ({
+        id: item.id,
+        title: item.title,
+        statusText: item.statusText,
+        actionText: item.complete ? '查看' : '去完善',
+        complete: item.complete,
+        mockAction: { type: 'resume' as const }
+      })),
+      ...applicationCheckItems.map((item) => item.id === 'disability-auth'
+        ? {
+            ...item,
+            statusText: certification.status.label,
+            actionText: certification.status.key === 'not_submitted' ? '去认证' : '查看认证',
+            complete: certification.status.tone === 'success'
+          }
+        : item)
+    ],
+    resumeMissingFields
   };
 }
 
