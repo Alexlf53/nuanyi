@@ -261,11 +261,17 @@ export function EnterpriseJobPublishPage(input: {
 
     const item = standardJobCatalogOptions.find((option) => option.code === code);
     if (item) {
+      const currentTitle = editorForm.getFieldValue('title') as string | undefined;
+      const currentStandardJobName = editorForm.getFieldValue('standardJobName') as string | undefined;
+      const shouldSyncTitle = !currentTitle?.trim() || currentTitle === currentStandardJobName;
       editorForm.setFieldsValue({
-        title: item.name,
+        title: shouldSyncTitle ? item.name : currentTitle,
         standardJobCode: item.code,
         standardJobName: item.name,
       });
+      if (!shouldSyncTitle) {
+        messageApi.info('已更新标准岗位选择，当前职位标题保持您手动填写的内容。');
+      }
       setStandardJobCatalogError(undefined);
       return;
     }
