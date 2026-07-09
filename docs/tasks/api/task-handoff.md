@@ -38,6 +38,7 @@
 
 1. `handoffs/2026-07-09-enterprise-jobs-boundary-closeout.md`
 2. `handoffs/2026-07-09-application-records-read-mainline.md`
+3. `handoffs/2026-07-09-marketing-contact-leads-mainline.md`
 3. `archive-task-handoff-history-before-slim-2026-07-08.md`
 
 ## 本轮固定提醒
