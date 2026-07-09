@@ -95,18 +95,18 @@ export function buildLeadPoolColumns(renderLeadActions: (row: LeadPoolRow) => Re
       render: (applicationStatus) => deliveryStatusLabelMap[applicationStatus as keyof typeof deliveryStatusLabelMap],
     },
     {
-      title: '当前进展 / 持续时间',
+      title: '当前状态持续时间',
       dataIndex: 'statusDurationLabel',
       width: 180,
       render: (statusDurationLabel: string, row) => (
         <Space orientation="vertical" size={0}>
-          <Text>{deliveryStatusLabelMap[row.applicationStatus]}</Text>
+          <Text>{leadStatusLabelMap[row.leadStatus]}</Text>
           <Text type={row.isResumeSlaOverdue ? 'danger' : 'secondary'}>{statusDurationLabel}</Text>
         </Space>
       ),
     },
     {
-      title: '当前跟进人 / 来源',
+      title: '客服 / 最近跟进',
       dataIndex: 'currentStaff',
       width: 160,
       render: (currentStaff: string, row) => (
@@ -115,6 +115,12 @@ export function buildLeadPoolColumns(renderLeadActions: (row: LeadPoolRow) => Re
           <Text type="secondary">{leadSourceLabelMap[row.source]}</Text>
         </Space>
       ),
+    },
+    {
+      title: '完单原因',
+      dataIndex: 'completionReason',
+      width: 160,
+      render: (completionReason?: string) => completionReason || '-',
     },
     { title: '投递时间', dataIndex: 'appliedAt', width: 160 },
     { title: '最近更新时间', dataIndex: 'updatedAt', width: 160 },

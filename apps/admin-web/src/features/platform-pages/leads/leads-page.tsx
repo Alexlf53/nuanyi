@@ -34,7 +34,7 @@ import {
 } from './lead-pool-page-config';
 
 function shouldKeepActionDetailAfterRefresh() {
-  return LEAD_POOL_API_SOURCE !== 'api';
+  return false;
 }
 
 export function LeadsPage() {

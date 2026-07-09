@@ -74,9 +74,9 @@ export function LeadPoolDetailPanel({ detail }: { detail: LeadPoolDetail }) {
           <Descriptions.Item label="职位">{detail.jobTitle}</Descriptions.Item>
           <Descriptions.Item label="企业">{detail.companyName}</Descriptions.Item>
           <Descriptions.Item label="当前跟进人">{detail.currentStaff}</Descriptions.Item>
-          <Descriptions.Item label="当前进展">{deliveryStatusLabelMap[detail.applicationStatus]}</Descriptions.Item>
+          <Descriptions.Item label="简历匹配状态">{deliveryStatusLabelMap[detail.applicationStatus]}</Descriptions.Item>
           <Descriptions.Item label="线索状态">{leadStatusLabelMap[detail.leadStatus]}</Descriptions.Item>
-          <Descriptions.Item label="状态持续时间">
+          <Descriptions.Item label="当前状态持续时间">
             <Text type={detail.isResumeSlaOverdue ? 'danger' : undefined}>{detail.statusDurationLabel}</Text>
           </Descriptions.Item>
           <Descriptions.Item label="面试状态">
@@ -94,7 +94,7 @@ export function LeadPoolDetailPanel({ detail }: { detail: LeadPoolDetail }) {
       <Card size="small" title="跟进记录占位">
         {renderTimeline(detail.followRecords, '暂无跟进记录')}
       </Card>
-      <Card size="small" title="操作日志占位">
+      <Card size="small" title="操作记录">
         {renderTimeline(detail.operationLogs, '暂无操作记录')}
       </Card>
     </Space>
