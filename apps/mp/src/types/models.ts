@@ -226,7 +226,9 @@ export type MockNavigationTarget =
   | { type: 'disabilityCertification' }
   | { type: 'jobDetail'; jobId: string }
   | { type: 'jobExpectations' }
+  | { type: 'login' }
   | { type: 'resume' }
+  | { type: 'resetPassword' }
   | { type: 'records'; tab?: '我看过' | '投递' | '面试' }
   | { type: 'messages' }
   | { type: 'toast'; title: string };

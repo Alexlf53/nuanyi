@@ -833,6 +833,18 @@ nextjs-portal,
   border-color: #0f8f8c;
 }
 
+.enterprise-login-auth-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: -8px 0 12px;
+}
+
+.enterprise-login-auth-actions .ant-btn-link {
+  color: #0f766e;
+  height: auto;
+  padding: 0;
+}
+
 @media (max-width: 1599px) {
   .enterprise-login-shell {
     padding: 80px 96px 64px 96px;

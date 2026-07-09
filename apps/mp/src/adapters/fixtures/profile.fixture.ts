@@ -27,6 +27,7 @@ export const profileCommonActions: ProfileAction[] = [
 ];
 
 export const profileSettings: ProfileAction[] = [
+  { id: 'reset-password', label: '重置密码', target: { type: 'resetPassword' } },
   { id: 'large-text', label: '大字模式', target: { type: 'toast', title: '大字模式当前为页面预览状态' } },
   { id: 'notifications', label: '通知设置', target: { type: 'messages' } },
   { id: 'privacy', label: '隐私授权', target: { type: 'toast', title: '隐私授权说明准备中' } },

@@ -29,6 +29,24 @@
       }
     },
     {
+      "path": "pages/auth/login",
+      "style": {
+        "navigationBarTitleText": "登录",
+        "navigationBarBackgroundColor": "#FFFFFF",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F4F5F5"
+      }
+    },
+    {
+      "path": "pages/auth/reset-password",
+      "style": {
+        "navigationBarTitleText": "重置密码",
+        "navigationBarBackgroundColor": "#FFFFFF",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F4F5F5"
+      }
+    },
+    {
       "path": "pages/jobs/detail",
       "style": {
         "navigationBarTitleText": "职位详情",

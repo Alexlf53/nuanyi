@@ -1,10 +1,32 @@
 import { MP_MINIAPP_SESSION_USER_ID } from './mp-config';
 
 export const MINIAPP_SESSION_USER_ID_HEADER = 'x-miniapp-session-user-id';
+export const MINIAPP_DEMO_MOBILE = '13800000000';
+
+const demoPassword = 'nuanyi-demo';
+const demoSmsCode = '123456';
 
 export interface MiniappSessionContext {
   userId: string;
   header: Record<string, string>;
+}
+
+export type MiniappLoginMode = 'password' | 'sms';
+
+export interface MiniappPasswordLoginInput {
+  mobile: string;
+  password: string;
+}
+
+export interface MiniappSmsLoginInput {
+  mobile: string;
+  smsCode: string;
+}
+
+export interface MiniappResetPasswordInput {
+  mobile: string;
+  smsCode: string;
+  newPassword: string;
 }
 
 export interface MiniappWechatLoginProviderResult {
@@ -45,4 +67,64 @@ export function getMiniappSessionContext(): MiniappSessionContext {
 
 export function createMiniappSessionHeader() {
   return getMiniappSessionContext().header;
+}
+
+export async function sendMiniappSmsCode(mobile: string): Promise<void> {
+  await waitForMockLatency();
+
+  if (!isMobile(mobile)) {
+    throw new Error('请输入正确手机号');
+  }
+}
+
+export async function loginMiniappByPassword(
+  input: MiniappPasswordLoginInput,
+): Promise<MiniappSessionContext> {
+  await waitForMockLatency();
+
+  if (input.mobile.trim() !== MINIAPP_DEMO_MOBILE || input.password !== demoPassword) {
+    throw new Error('手机号或密码不正确');
+  }
+
+  return getMiniappSessionContext();
+}
+
+export async function loginMiniappBySms(input: MiniappSmsLoginInput): Promise<MiniappSessionContext> {
+  await waitForMockLatency();
+
+  if (input.mobile.trim() !== MINIAPP_DEMO_MOBILE || input.smsCode.trim() !== demoSmsCode) {
+    throw new Error('手机号或验证码不正确');
+  }
+
+  return getMiniappSessionContext();
+}
+
+export async function resetMiniappPassword(input: MiniappResetPasswordInput): Promise<void> {
+  await waitForMockLatency();
+
+  if (!isMobile(input.mobile)) {
+    throw new Error('请输入正确手机号');
+  }
+
+  if (input.smsCode.trim() !== demoSmsCode) {
+    throw new Error('验证码不正确');
+  }
+
+  if (input.newPassword.length < 6) {
+    throw new Error('新密码至少 6 位');
+  }
+}
+
+export function getMiniappDemoSmsCode() {
+  return demoSmsCode;
+}
+
+function isMobile(value: string) {
+  return /^1\d{10}$/.test(value.trim());
+}
+
+function waitForMockLatency(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, 120);
+  });
 }

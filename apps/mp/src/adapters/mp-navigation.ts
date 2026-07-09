@@ -16,8 +16,14 @@ export function runMockNavigation(target: MockNavigationTarget) {
     case 'jobExpectations':
       uni.navigateTo({ url: '/pages/jobs/expectations' });
       return;
+    case 'login':
+      uni.navigateTo({ url: '/pages/auth/login' });
+      return;
     case 'resume':
       uni.navigateTo({ url: '/pages/resume/index' });
+      return;
+    case 'resetPassword':
+      uni.navigateTo({ url: '/pages/auth/reset-password?scene=reset' });
       return;
     case 'records':
       uni.switchTab({ url: '/pages/records/index' });

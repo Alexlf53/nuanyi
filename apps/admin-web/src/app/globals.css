@@ -909,6 +909,18 @@ nextjs-static-indicator-toast-wrapper {
   padding: 0;
 }
 
+.admin-login-auth-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.admin-login-auth-actions .ant-btn-link {
+  color: #0f766e;
+  height: auto;
+  padding: 0;
+}
+
 @media (max-width: 1599px) {
   .admin-login-shell {
     padding: 80px 96px 64px 96px;

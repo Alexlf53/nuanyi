@@ -1,0 +1,195 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import SmsCodeInput from '@/components/SmsCodeInput.vue';
+import {
+  MINIAPP_DEMO_MOBILE,
+  getMiniappDemoSmsCode,
+  loginMiniappByPassword,
+  loginMiniappBySms,
+  sendMiniappSmsCode,
+  type MiniappLoginMode
+} from '@/adapters/miniapp-session';
+
+const mode = ref<MiniappLoginMode>('password');
+const mobile = ref(MINIAPP_DEMO_MOBILE);
+const password = ref('nuanyi-demo');
+const smsCode = ref('123456');
+const captcha = ref('');
+
+function switchMode(nextMode: MiniappLoginMode) {
+  mode.value = nextMode;
+}
+
+async function sendCode() {
+  try {
+    await sendMiniappSmsCode(mobile.value);
+    uni.showToast({ title: `演示验证码：${getMiniappDemoSmsCode()}`, icon: 'none' });
+  } catch (caught) {
+    uni.showToast({ title: caught instanceof Error ? caught.message : '验证码发送失败', icon: 'none' });
+  }
+}
+
+async function submitLogin() {
+  try {
+    if (mode.value === 'sms') {
+      await loginMiniappBySms({ mobile: mobile.value, smsCode: smsCode.value });
+    } else {
+      await loginMiniappByPassword({ mobile: mobile.value, password: password.value });
+    }
+
+    uni.showToast({ title: '登录成功', icon: 'none' });
+    uni.switchTab({ url: '/pages/profile/index' });
+  } catch (caught) {
+    uni.showToast({ title: caught instanceof Error ? caught.message : '登录失败', icon: 'none' });
+  }
+}
+
+function openForgotPassword() {
+  uni.navigateTo({ url: '/pages/auth/reset-password?scene=forgot' });
+}
+</script>
+
+<template>
+  <view class="auth-page">
+    <view class="auth-page__hero">
+      <text class="auth-page__eyebrow">暖益求职者端</text>
+      <text class="auth-page__title">手机号登录</text>
+      <text class="auth-page__desc">支持密码登录和短信验证码登录，当前验证码为演示流程。</text>
+    </view>
+
+    <view class="auth-page__card ny-card">
+      <view class="auth-page__tabs">
+        <button class="auth-page__tab" :class="{ 'is-active': mode === 'password' }" @tap="switchMode('password')">密码登录</button>
+        <button class="auth-page__tab" :class="{ 'is-active': mode === 'sms' }" @tap="switchMode('sms')">验证码登录</button>
+      </view>
+
+      <label class="auth-page__field">
+        <text class="auth-page__label">手机号</text>
+        <input v-model="mobile" class="auth-page__input" type="number" maxlength="11" placeholder="请输入手机号" />
+      </label>
+
+      <label v-if="mode === 'password'" class="auth-page__field">
+        <text class="auth-page__label">密码</text>
+        <input v-model="password" class="auth-page__input" password placeholder="请输入密码" />
+      </label>
+
+      <view v-else class="auth-page__field">
+        <text class="auth-page__label">验证码</text>
+        <SmsCodeInput v-model:code="smsCode" v-model:captcha="captcha" require-captcha @send="sendCode" />
+      </view>
+
+      <button class="auth-page__submit" @tap="submitLogin">登录</button>
+      <button class="auth-page__link ny-plain-button" @tap="openForgotPassword">忘记密码</button>
+    </view>
+  </view>
+</template>
+
+<style scoped lang="scss">
+.auth-page {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  gap: 28rpx;
+  padding: 44rpx var(--ny-page-padding-x);
+  background: linear-gradient(180deg, rgba(16, 167, 163, 0.12), rgba(244, 245, 245, 0) 360rpx);
+}
+
+.auth-page__hero {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  padding: 24rpx 8rpx;
+}
+
+.auth-page__eyebrow,
+.auth-page__desc {
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
+.auth-page__title {
+  color: var(--ny-color-text);
+  font-size: 48rpx;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.auth-page__card {
+  display: flex;
+  flex-direction: column;
+  gap: 26rpx;
+  padding: 32rpx;
+}
+
+.auth-page__tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12rpx;
+  border-radius: 20rpx;
+  background: #f4f5f5;
+  padding: 8rpx;
+}
+
+.auth-page__tab {
+  border: 0;
+  border-radius: 16rpx;
+  background: transparent;
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+  padding: 18rpx 0;
+}
+
+.auth-page__tab::after,
+.auth-page__submit::after,
+.auth-page__link::after {
+  border: 0;
+}
+
+.auth-page__tab.is-active {
+  background: #ffffff;
+  color: var(--ny-color-primary);
+  font-weight: 700;
+}
+
+.auth-page__field {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.auth-page__label {
+  color: var(--ny-color-text);
+  font-size: var(--ny-font-assist-size);
+  font-weight: 700;
+  line-height: var(--ny-font-assist-line);
+}
+
+.auth-page__input {
+  border: 1rpx solid var(--ny-color-border);
+  border-radius: 18rpx;
+  background: #ffffff;
+  padding: 22rpx 24rpx;
+  color: var(--ny-color-text);
+  font-size: var(--ny-font-body-size);
+  line-height: var(--ny-font-body-line);
+}
+
+.auth-page__submit {
+  border: 0;
+  border-radius: 22rpx;
+  background: var(--ny-color-primary);
+  color: #ffffff;
+  font-size: var(--ny-font-body-size);
+  font-weight: 800;
+  line-height: var(--ny-font-body-line);
+  padding: 24rpx;
+}
+
+.auth-page__link {
+  color: var(--ny-color-primary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+</style>

@@ -13,6 +13,17 @@ export interface EnterpriseLoginInput {
   password: string;
 }
 
+export interface EnterpriseSmsLoginInput {
+  phone: string;
+  smsCode: string;
+}
+
+export interface EnterpriseResetPasswordInput {
+  phone: string;
+  smsCode: string;
+  newPassword: string;
+}
+
 export interface EnterpriseLoginResult {
   token: string;
   session: EnterpriseSession;
@@ -57,9 +68,14 @@ const hrSession: EnterpriseSession = {
 
 export const enterpriseAuthEndpoints = {
   login: '/api/v1/enterprise/auth/login',
+  loginBySms: '/api/v1/enterprise/auth/login/sms',
+  sendSmsCode: '/api/v1/enterprise/auth/sms-code',
+  resetPassword: '/api/v1/enterprise/auth/password/reset',
   session: '/api/v1/enterprise/auth/session',
   logout: '/api/v1/enterprise/auth/logout',
 } as const;
+
+const demoSmsCode = '123456';
 
 export async function loginEnterpriseAccount(
   input: EnterpriseLoginInput,
@@ -89,6 +105,46 @@ export async function loginEnterpriseAccount(
   throw new Error('账号或密码不正确');
 }
 
+export async function sendEnterpriseSmsCode(phone: string): Promise<void> {
+  await waitForMockLatency();
+
+  if (!isMobile(phone)) {
+    throw new Error('请输入正确手机号');
+  }
+}
+
+export async function loginEnterpriseBySms(
+  input: EnterpriseSmsLoginInput,
+): Promise<EnterpriseLoginResult> {
+  await waitForMockLatency();
+
+  if (input.smsCode.trim() !== demoSmsCode) {
+    throw new Error('验证码不正确');
+  }
+
+  return resolveSessionByPhone(input.phone);
+}
+
+export async function resetEnterprisePassword(input: EnterpriseResetPasswordInput): Promise<void> {
+  await waitForMockLatency();
+
+  if (!isMobile(input.phone)) {
+    throw new Error('请输入正确手机号');
+  }
+
+  if (input.smsCode.trim() !== demoSmsCode) {
+    throw new Error('验证码不正确');
+  }
+
+  if (input.newPassword.length < 6) {
+    throw new Error('新密码至少 6 位');
+  }
+}
+
+export function getEnterpriseDemoSmsCode() {
+  return demoSmsCode;
+}
+
 export type EnterpriseMockRole = 'admin' | 'hr';
 
 export function getMockRoleFromPhone(phone: string): EnterpriseMockRole {
@@ -114,4 +170,28 @@ function waitForMockLatency(): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, 120);
   });
+}
+
+function isMobile(value: string) {
+  return /^1\d{10}$/.test(value.trim());
+}
+
+function resolveSessionByPhone(phone: string): EnterpriseLoginResult {
+  const normalizedPhone = phone.trim();
+
+  if (normalizedPhone === hrSession.account.phone) {
+    return {
+      token: 'mock-enterprise-hr-token',
+      session: hrSession,
+    };
+  }
+
+  if (normalizedPhone === adminSession.account.phone) {
+    return {
+      token: 'mock-enterprise-admin-token',
+      session: adminSession,
+    };
+  }
+
+  throw new Error('账号或密码不正确');
 }
