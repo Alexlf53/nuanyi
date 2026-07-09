@@ -32,6 +32,27 @@ class LimitedAdminSessionAdapter extends HeaderSessionAdapter {
   }
 }
 
+function assertHttpErrorShape(
+  error: unknown,
+  expectedCode: string,
+  expectedMessage: string,
+  expectedStatus: number,
+) {
+  assert.equal(error instanceof BadRequestException || error instanceof NotFoundException, true);
+  assert.equal((error as BadRequestException | NotFoundException).getStatus(), expectedStatus);
+  assert.deepEqual((error as BadRequestException | NotFoundException).getResponse(), {
+    success: false,
+    error: {
+      code: expectedCode,
+      message: expectedMessage,
+    },
+  });
+  const text = JSON.stringify((error as BadRequestException | NotFoundException).getResponse()).toLowerCase();
+  for (const forbidden of ['stack', 'domain', 'raw']) {
+    assert.equal(text.includes(forbidden), false);
+  }
+}
+
 async function runAdminInterviewContract() {
   const domain = createDomain();
   const enterpriseApplicationService = new EnterpriseApplicationApplicationService(domain);
@@ -114,15 +135,57 @@ async function runAdminInterviewContract() {
 
   await assert.rejects(
     () => adminController.markPassed('missing-interview', 'admin-demo-1', 'supervisor', { remark: '缺失' }),
-    NotFoundException,
+    (error) => {
+      assertHttpErrorShape(error, 'ADMIN_INTERVIEW_NOT_FOUND', '面试不存在', 404);
+      return true;
+    },
   );
   await assert.rejects(
     () => adminController.follow(interviewId, 'admin-demo-1', 'supervisor', { note: ' ' }),
-    BadRequestException,
+    (error) => {
+      assertHttpErrorShape(error, 'ADMIN_INTERVIEW_FOLLOW_NOTE_REQUIRED', '请先填写跟进备注', 400);
+      return true;
+    },
   );
   await assert.rejects(
     () => adminController.markNotPassed(interviewId, 'admin-demo-1', 'supervisor', { remark: '重复记录' }),
-    BadRequestException,
+    (error) => {
+      assertHttpErrorShape(error, 'ADMIN_INTERVIEW_RESULT_STATUS_INVALID', '仅待面试状态可记录结果', 400);
+      return true;
+    },
+  );
+
+  const pendingConfirmationDomain = createDomain();
+  const pendingConfirmationEnterpriseService = new EnterpriseApplicationApplicationService(pendingConfirmationDomain);
+  const pendingConfirmationAdminController = new AdminInterviewController(
+    new AdminInterviewApplicationService(
+      pendingConfirmationDomain,
+      new AdminSessionService(
+        new LimitedAdminSessionAdapter([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
+      ),
+      new AuthorizationPolicyService(),
+    ),
+  );
+  await pendingConfirmationEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', {
+    remark: '准备 pending confirmation 错误形态',
+  });
+  const pendingConfirmationInvite = await pendingConfirmationEnterpriseService.inviteInterview(
+    enterpriseScope,
+    'application-demo-1',
+    {},
+  );
+  await assert.rejects(
+    () =>
+      pendingConfirmationAdminController.markPassed(
+        pendingConfirmationInvite.interview?.interviewId as string,
+        'admin-demo-1',
+        'supervisor',
+        { remark: '越权记录结果' },
+      ),
+    (error) => {
+      assertHttpErrorShape(error, 'ADMIN_INTERVIEW_RESULT_STATUS_INVALID', '仅待面试状态可记录结果', 400);
+      return true;
+    },
   );
 }
 

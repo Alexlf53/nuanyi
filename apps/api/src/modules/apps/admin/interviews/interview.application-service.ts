@@ -1,4 +1,4 @@
-import { BadRequestException, HttpException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { InterviewStatus, PageResponseDto } from '@nuanyi/shared-kernel';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
@@ -11,6 +11,7 @@ import {
   AdminInterviewResultRequestDto,
   FollowAdminInterviewRequestDto,
 } from './interview.dto';
+import { mapAdminInterviewError } from './interview-error.mapper';
 
 @Injectable()
 export class AdminInterviewApplicationService {
@@ -95,18 +96,4 @@ export class AdminInterviewApplicationService {
       mapAdminInterviewError(error);
     }
   }
-}
-
-function mapAdminInterviewError(error: unknown): never {
-  if (error instanceof HttpException) {
-    throw error;
-  }
-
-  const message = error instanceof Error ? error.message : 'Admin interview failed';
-
-  if (message === 'Interview not found' || message === 'Application not found') {
-    throw new NotFoundException(message);
-  }
-
-  throw new BadRequestException(message);
 }
