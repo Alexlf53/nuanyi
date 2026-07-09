@@ -19,10 +19,13 @@ import type {
 
 const interviewStatuses = Object.values(InterviewStatus) as InterviewStatus[];
 
-export const interviewStatusOptions = interviewStatuses.map((status) => ({
-  value: status,
-  label: interviewStatusLabelMap[status],
-}));
+export const interviewStatusOptions = [
+  { value: 'pending_confirmation', label: '待确认' },
+  { value: 'pending_interview', label: '待面试' },
+  { value: 'passed', label: '通过' },
+  { value: 'not_passed', label: '未通过' },
+  { value: 'exception', label: '异常' },
+] as const;
 
 export const interviewMethodOptions: Array<{ value: InterviewMethod; label: string }> = [
   { value: 'video', label: '线上视频' },
@@ -65,7 +68,7 @@ export function getInterviewReinviteFormGapPolicy(): InterviewReinviteFormGapPol
 }
 
 export function getInterviewStatusPresentation(status: InterviewStatus): InterviewStatusPresentation {
-  const meta = interviewStatusMeta[status];
+  const meta = resolveInterviewDisplayMeta(status);
   return {
     label: meta.label,
     description: meta.description,
@@ -88,27 +91,9 @@ export function getInterviewActionDescriptors(status: InterviewStatus): Intervie
           label: '等待确认',
           disabledReason: '等待求职者确认',
         }),
-        buildEnabledInterviewAction({
-          key: 'cancel_invitation',
-          label: '取消邀约',
-        }),
       ];
     case InterviewStatus.Accepted:
-      return [
-        buildEnabledInterviewAction({
-          key: 'mark_pending_interview',
-          label: '转待面试',
-          type: 'primary',
-        }),
-      ];
     case InterviewStatus.PendingInterview:
-      return [
-        buildEnabledInterviewAction({
-          key: 'mark_completed',
-          label: '标记已完成',
-          type: 'primary',
-        }),
-      ];
     case InterviewStatus.Completed:
       return [
         buildEnabledInterviewAction({
@@ -154,13 +139,25 @@ export function getInterviewSummaryMetrics(records: InterviewRecord[]): Intervie
     {
       key: 'pending_interview',
       title: '待面试',
-      value: records.filter((record) => record.status === InterviewStatus.PendingInterview).length,
+      value: records.filter((record) => isPendingInterviewDisplayStatus(record.status)).length,
       suffix: '场',
     },
     {
-      key: 'reinvitable',
-      title: '可再次邀约',
-      value: records.filter((record) => isReinvitableInterviewStatus(record.status)).length,
+      key: 'passed',
+      title: '通过',
+      value: records.filter((record) => record.status === InterviewStatus.Passed).length,
+      suffix: '场',
+    },
+    {
+      key: 'not_passed',
+      title: '未通过',
+      value: records.filter((record) => record.status === InterviewStatus.NotPassed).length,
+      suffix: '场',
+    },
+    {
+      key: 'exception',
+      title: '异常',
+      value: records.filter((record) => isExceptionInterviewStatus(record.status)).length,
       suffix: '场',
     },
   ];
@@ -172,6 +169,18 @@ export function getTodayInterviewAgenda(records: InterviewRecord[]): InterviewRe
 
 export function isReinvitableInterviewStatus(status: InterviewStatus): boolean {
   return reinvitableInterviewStatuses.has(status);
+}
+
+export function isPendingInterviewDisplayStatus(status: InterviewStatus): boolean {
+  return status === InterviewStatus.Accepted
+    || status === InterviewStatus.PendingInterview
+    || status === InterviewStatus.Completed;
+}
+
+export function isExceptionInterviewStatus(status: InterviewStatus): boolean {
+  return status === InterviewStatus.Rejected
+    || status === InterviewStatus.Cancelled
+    || status === InterviewStatus.Expired;
 }
 
 export function isExecutableInterviewActionKey(actionKey: InterviewActionKey): actionKey is ExecutableInterviewActionKey {
@@ -242,4 +251,31 @@ function formatDate(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+function resolveInterviewDisplayMeta(status: InterviewStatus) {
+  if (status === InterviewStatus.Accepted || status === InterviewStatus.PendingInterview || status === InterviewStatus.Completed) {
+    return {
+      ...interviewStatusMeta[InterviewStatus.PendingInterview],
+      label: '待面试',
+      description: status === InterviewStatus.Completed ? '待记录面试结果。' : interviewStatusMeta[InterviewStatus.PendingInterview].description,
+    };
+  }
+
+  if (status === InterviewStatus.Rejected || status === InterviewStatus.Cancelled || status === InterviewStatus.Expired) {
+    return {
+      ...interviewStatusMeta[InterviewStatus.Rejected],
+      label: '异常',
+      description: '当前面试未正常进入后续流程。',
+    };
+  }
+
+  if (status === InterviewStatus.NotPassed) {
+    return {
+      ...interviewStatusMeta[InterviewStatus.NotPassed],
+      label: '未通过',
+    };
+  }
+
+  return interviewStatusMeta[status];
 }

@@ -30,7 +30,7 @@ function getInterviewTimelineIcon(status: InterviewTimelineItem['status']) {
     return <ClockCircleOutlined />;
   }
 
-  if (status === 'pending_interview') {
+  if (status === 'accepted' || status === 'pending_interview' || status === 'completed') {
     return <CalendarOutlined />;
   }
 

@@ -9,7 +9,7 @@ export interface EnterpriseInterviewSessionContext {
 
 export interface InterviewListQuery {
   keyword?: string;
-  status?: InterviewStatus | 'all';
+  status?: InterviewStatus | 'all' | 'pending_confirmation' | 'pending_interview' | 'passed' | 'not_passed' | 'exception';
   method?: InterviewMethod | 'all';
 }
 
@@ -78,7 +78,7 @@ export interface InterviewStatusPresentation {
 }
 
 export interface InterviewSummaryMetric {
-  key: 'today' | 'pending_confirmation' | 'pending_interview' | 'reinvitable';
+  key: 'today' | 'pending_confirmation' | 'pending_interview' | 'passed' | 'not_passed' | 'exception';
   title: string;
   value: number;
   suffix: string;

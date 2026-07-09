@@ -25,7 +25,9 @@ const summaryIconMap = {
   today: <CalendarOutlined />,
   pending_confirmation: <ClockCircleOutlined />,
   pending_interview: <TeamOutlined />,
-  reinvitable: <CheckCircleOutlined />,
+  passed: <CheckCircleOutlined />,
+  not_passed: <CheckCircleOutlined />,
+  exception: <ClockCircleOutlined />,
 } as const;
 
 export const interviewInitialQuery: InterviewListQuery = {
@@ -34,7 +36,7 @@ export const interviewInitialQuery: InterviewListQuery = {
 };
 
 export function renderInterviewSummaryCards(
-  interviewSummaries: Array<{ key: 'today' | 'pending_confirmation' | 'pending_interview' | 'reinvitable'; title: string; value: number; suffix: string }>,
+  interviewSummaries: Array<{ key: 'today' | 'pending_confirmation' | 'pending_interview' | 'passed' | 'not_passed' | 'exception'; title: string; value: number; suffix: string }>,
 ) {
   return (
     <Row gutter={[16, 16]}>

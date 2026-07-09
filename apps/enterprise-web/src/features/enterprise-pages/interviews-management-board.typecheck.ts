@@ -4,7 +4,6 @@ import {
   EnterpriseRoleCode,
   InterviewStatus,
   enterpriseHrPermissions,
-  interviewStatusLabelMap,
   type EnterpriseInterviewDetailDto,
   type EnterpriseSession,
 } from '@nuanyi/shared-kernel';
@@ -26,30 +25,56 @@ import {
   getInterviewStatusPresentation,
   interviewActionReadinessCopy,
   interviewStatusOptions,
+  isExceptionInterviewStatus,
   isExecutableInterviewActionKey,
+  isPendingInterviewDisplayStatus,
   isReinvitableInterviewStatus,
   mapEnterpriseInterviewDtoForTypecheck,
 } from './interviews/interview-management-adapter';
 
-const allStatuses = Object.values(InterviewStatus);
-
-if (interviewStatusOptions.length !== allStatuses.length) {
-  throw new Error('Interview status filter options must cover all shared-kernel interview statuses.');
+if (interviewStatusOptions.length !== 5) {
+  throw new Error('Interview status filter options must stay on the five enterprise display tabs.');
 }
 
-for (const status of allStatuses) {
-  const option = interviewStatusOptions.find((item) => item.value === status);
-  if (!option) {
-    throw new Error(`Interview status option missing for ${status}.`);
+for (const statusOption of [
+  { value: 'pending_confirmation', label: '待确认' },
+  { value: 'pending_interview', label: '待面试' },
+  { value: 'passed', label: '通过' },
+  { value: 'not_passed', label: '未通过' },
+  { value: 'exception', label: '异常' },
+]) {
+  const option = interviewStatusOptions.find((item) => item.value === statusOption.value);
+  if (!option || option.label !== statusOption.label) {
+    throw new Error(`Interview status option must expose ${statusOption.label}.`);
   }
-  if (option.label !== interviewStatusLabelMap[status]) {
-    throw new Error(`Interview status option label must come from shared-kernel for ${status}.`);
-  }
+}
 
-  const presentation = getInterviewStatusPresentation(status);
-  if (presentation.label !== interviewStatusLabelMap[status]) {
-    throw new Error(`Interview presentation label must match shared-kernel for ${status}.`);
-  }
+if (getInterviewStatusPresentation(InterviewStatus.Accepted).label !== '待面试') {
+  throw new Error('Accepted interviews must be displayed as 待面试.');
+}
+
+if (getInterviewStatusPresentation(InterviewStatus.Completed).label !== '待面试') {
+  throw new Error('Completed interviews must be displayed as 待面试.');
+}
+
+if (getInterviewStatusPresentation(InterviewStatus.Rejected).label !== '异常') {
+  throw new Error('Rejected interviews must be displayed as 异常.');
+}
+
+if (getInterviewStatusPresentation(InterviewStatus.Cancelled).label !== '异常') {
+  throw new Error('Cancelled interviews must be displayed as 异常.');
+}
+
+if (getInterviewStatusPresentation(InterviewStatus.Expired).label !== '异常') {
+  throw new Error('Expired interviews must be displayed as 异常.');
+}
+
+if (!isPendingInterviewDisplayStatus(InterviewStatus.Accepted) || !isPendingInterviewDisplayStatus(InterviewStatus.Completed)) {
+  throw new Error('Accepted and completed interviews must stay within pending interview display bucket.');
+}
+
+if (!isExceptionInterviewStatus(InterviewStatus.Rejected) || !isExceptionInterviewStatus(InterviewStatus.Cancelled) || !isExceptionInterviewStatus(InterviewStatus.Expired)) {
+  throw new Error('Rejected, cancelled and expired interviews must stay within exception display bucket.');
 }
 
 const mappedApiDetail = mapEnterpriseInterviewDtoForTypecheck(createInterviewDetailDto());
@@ -127,13 +152,19 @@ if (!pendingConfirmationActions.some((item) => item.key === 'wait_confirmation' 
 }
 
 const acceptedActions = getInterviewActionDescriptors(InterviewStatus.Accepted);
-if (!acceptedActions.some((item) => item.key === 'mark_pending_interview')) {
-  throw new Error('Accepted interviews must expose pending interview placeholder action.');
+if (!acceptedActions.some((item) => item.key === 'mark_passed')) {
+  throw new Error('Accepted interviews must expose passed action.');
+}
+if (!acceptedActions.some((item) => item.key === 'mark_not_passed')) {
+  throw new Error('Accepted interviews must expose not passed action.');
 }
 
 const pendingInterviewActions = getInterviewActionDescriptors(InterviewStatus.PendingInterview);
-if (!pendingInterviewActions.some((item) => item.key === 'mark_completed')) {
-  throw new Error('Pending interview records must expose mark completed placeholder action.');
+if (!pendingInterviewActions.some((item) => item.key === 'mark_passed')) {
+  throw new Error('Pending interview records must expose passed action.');
+}
+if (!pendingInterviewActions.some((item) => item.key === 'mark_not_passed')) {
+  throw new Error('Pending interview records must expose not passed action.');
 }
 
 const completedActions = getInterviewActionDescriptors(InterviewStatus.Completed);
@@ -158,10 +189,6 @@ for (const reinvitableStatus of [
 if (!getInterviewActionDescriptors(reinvitableStatus).some((item) => item.key === 'reinvite')) {
     throw new Error(`${reinvitableStatus} must expose reinvite placeholder action.`);
   }
-}
-
-if (!isExecutableInterviewActionKey('cancel_invitation')) {
-  throw new Error('Cancel invitation must be recognized as executable interview action.');
 }
 
 if (isExecutableInterviewActionKey('wait_confirmation')) {

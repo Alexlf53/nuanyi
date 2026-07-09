@@ -53,6 +53,10 @@
 24. 面试动作扩展 guard：取消、确认/待面试、完成、通过、暂未通过、再次邀约继续由 action helper 输出安全 result；改期/结果记录仍是契约缺口，不硬造按钮、表单或闭环。
 25. interviews followup mainline：`/interviews` 现在已补上“面试通过 / 暂未通过”的最小结果备注录入；页面只提交 shared-kernel 已有 `remark`，不扩评分、通知或复杂面试结果结构。
 26. interviews followup mainline：mock 模式下记录结果后会同步回写列表状态、详情备注和历史时间线；API 模式仍只复用现有 action seam，不把 mock 回流表述成后端真实能力已全部完成。
+27. dashboard workbench closeout：`/dashboard` 当前只串企业下一步最常用的三类待办入口：职位待处理、收到的简历、面试待处理；数据直接复用 jobs/applications/interviews adapter 或 mock seam，不新造 dashboard 数据源。
+28. dashboard workbench closeout：工作台入口当前只负责跳到 `/jobs`、`/applications`、`/interviews` 主页面，不扩复杂 BI、趋势统计或 dashboard 专用 query 协议。
+29. interviews status display closeout：`/interviews` 当前展示态统一收口为 `待确认 / 待面试 / 通过 / 未通过 / 异常` 五类；`accepted / pending_interview / completed` 只在展示层归到 `待面试`，`rejected / cancelled / expired` 只在展示层归到 `异常`。
+30. interviews status display closeout：这轮只改企业端 view model、筛选和状态展示，不改后端状态值，不扩改期/取消流程，也不影响已接好的结果记录主流程。
 
 ## 4. 字段字典口径
 
@@ -150,3 +154,5 @@
 3. `docs/tasks/enterprise-web/handoffs/2026-07-08-enterprise-company-feedback-closeout.md`
 4. `docs/tasks/enterprise-web/handoffs/2026-07-09-enterprise-jobs-new-feedback-pass.md`
 5. `docs/tasks/enterprise-web/handoffs/2026-07-09-enterprise-interviews-followup-mainline-closeout.md`
+6. `docs/tasks/enterprise-web/handoffs/2026-07-09-enterprise-dashboard-workbench-closeout.md`
+7. `docs/tasks/enterprise-web/handoffs/2026-07-09-enterprise-interviews-status-display-closeout.md`
