@@ -4,6 +4,8 @@ import {
   EnterpriseApplicationQuery,
   ResumeLeadDomainService,
 } from '../../../domain/applications/resume-lead.domain-service';
+import { RESUME_LEAD_PRISMA_READ_REPOSITORY, ResumeLeadPrismaReadRepositoryPort } from '../../../domain/applications/resume-lead.prisma-read-repository';
+import { MaterialAccessService } from '../../../foundation/files/material-access.service';
 import {
   toEnterpriseApplicationActionResult,
   toEnterpriseApplicationDetail,
@@ -23,6 +25,10 @@ export class EnterpriseApplicationApplicationService {
   constructor(
     @Inject(ResumeLeadDomainService)
     private readonly domainService: ResumeLeadDomainService,
+    @Inject(RESUME_LEAD_PRISMA_READ_REPOSITORY)
+    private readonly readRepository: ResumeLeadPrismaReadRepositoryPort | null = null,
+    @Inject(MaterialAccessService)
+    private readonly materialAccessService: MaterialAccessService,
   ) {}
 
   list(
@@ -130,6 +136,33 @@ export class EnterpriseApplicationApplicationService {
     } catch (error) {
       mapEnterpriseApplicationActionError(error);
     }
+  }
+
+  async getResumeAttachmentDownloadUrl(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    attachmentId: string,
+  ): Promise<{ attachmentId: string; downloadUrl: string }> {
+    const companyId = scope.companyId?.trim();
+    if (!companyId) {
+      throw new BadRequestException('企业登录状态必填');
+    }
+    const normalizedAttachmentId = attachmentId.trim();
+    if (!normalizedAttachmentId) {
+      throw new BadRequestException('简历附件不存在');
+    }
+    const attachment = await this.readRepository?.getEnterpriseResumeAttachment(companyId, normalizedAttachmentId);
+    if (!attachment) {
+      throw new NotFoundException('简历附件不存在');
+    }
+    return {
+      attachmentId: attachment.attachmentId,
+      downloadUrl: this.materialAccessService.createDevUploadResult({
+        userId: attachment.userId,
+        fileName: attachment.fileName,
+        mimeType: attachment.fileType,
+        fileSize: attachment.fileSize,
+      }).fileUrl,
+    };
   }
 }
 

@@ -42,6 +42,7 @@ export function toPublicResume(resume: ResumeRecord) {
       fileType: attachment.fileType,
       fileSize: attachment.fileSize,
       uploadedAt: attachment.uploadedAt,
+      downloadUrl: attachment.downloadUrl,
     })),
     completion: {
       score: resume.completenessScore,
@@ -107,13 +108,28 @@ export function toEnterpriseApplicationListItem(application: ApplicationRecord) 
 }
 
 export function toEnterpriseApplicationDetail(application: ApplicationRecord) {
+  const masked = toMaskedResumeSnapshot(application.resumeSnapshot);
   return {
     ...toEnterpriseApplicationListItem(application),
     company: {
       companyId: application.companyId,
       companyName: application.companyName,
     },
-    resumeSnapshot: toMaskedResumeSnapshot(application.resumeSnapshot),
+    resumeSnapshot: {
+      ...masked,
+      basicInfo: {
+        ...masked.basicInfo,
+        mobile: application.resumeSnapshot.basicInfo.mobile,
+      },
+      attachments: application.resumeSnapshot.attachments.map((attachment) => ({
+        attachmentId: attachment.attachmentId,
+        fileName: attachment.fileName,
+        fileType: attachment.fileType,
+        fileSize: attachment.fileSize,
+        uploadedAt: attachment.uploadedAt,
+        downloadUrl: attachment.downloadUrl,
+      })),
+    },
     statusHistory: application.statusHistory,
     viewedAt: application.viewedAt,
   };

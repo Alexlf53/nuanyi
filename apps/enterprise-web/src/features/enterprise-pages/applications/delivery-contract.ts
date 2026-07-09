@@ -4,6 +4,8 @@ export type DeliveryStatus = ApplicationStatus;
 
 export type DeliveryActionType = 'mark_suitable' | 'mark_not_suitable' | 'invite_interview';
 
+export type DeliveryInterviewMethod = 'online' | 'onsite' | 'phone';
+
 export interface DeliveryActionState {
   enabled: boolean;
   reason?: string;
@@ -12,6 +14,13 @@ export interface DeliveryActionState {
 export interface DeliveryRecordInterviewState {
   label: string;
   source: 'application' | 'interview';
+}
+
+export interface DeliveryInterviewInviteFormValues {
+  interviewTime: string;
+  interviewMethod: DeliveryInterviewMethod;
+  interviewAddress: string;
+  remark?: string;
 }
 
 export interface EnterpriseDeliverySessionContext {
@@ -63,6 +72,7 @@ export interface DeliveryRecord {
   contactVisibilityNote: string;
   latestNote: string;
   statusNote?: string;
+  latestInterviewRemark?: string;
 }
 
 export interface DeliveryListResult {

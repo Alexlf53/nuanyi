@@ -20,6 +20,7 @@ import {
   EnterpriseApplicationScope,
   ResumeLeadRepositoryPort,
   ResumeRecord,
+  SaveResumeAttachmentInput,
   SaveResumeInput,
 } from './resume-lead.contracts';
 import { ResumeLeadApplicationDomainService } from './resume-lead.application-domain-service';
@@ -92,6 +93,11 @@ export class ResumeLeadDomainService {
       completenessScore: completeness.score,
       missingRequiredFields: completeness.missingRequiredFields,
     });
+  }
+
+  saveCurrentResumeAttachment(scope: CandidateScope, input: SaveResumeAttachmentInput): ResumeRecord {
+    const userId = this.requireUserScope(scope);
+    return this.repository.saveResumeAttachment(userId, input);
   }
 
   precheckMiniappApplication(scope: CandidateScope, input: { jobId: string }) {

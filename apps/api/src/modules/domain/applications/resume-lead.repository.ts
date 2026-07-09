@@ -14,6 +14,7 @@ import {
   InterviewReadModel,
   ResumeLeadRepositoryPort,
   ResumeRecord,
+  SaveResumeAttachmentInput,
 } from './resume-lead.contracts';
 
 const now = '2026-07-01T09:00:00.000Z';
@@ -67,6 +68,7 @@ function createDemoResume(input: {
         fileType: 'application/pdf',
         fileSize: 204800,
         storageUrl: 'oss://private/resumes/demo.pdf',
+        downloadUrl: '/materials/dev/user-demo-1/demo.pdf',
         uploadedAt: '2026-06-30T10:00:00.000Z',
       },
     ],
@@ -303,6 +305,32 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
   saveResume(resume: ResumeRecord): ResumeRecord {
     this.resumes.set(resume.userId, resume);
     return resume;
+  }
+
+  saveResumeAttachment(userId: string, input: SaveResumeAttachmentInput): ResumeRecord {
+    const current = this.getResumeByUserId(userId);
+    if (!current) {
+      throw new Error('Resume not found');
+    }
+
+    const updated: ResumeRecord = {
+      ...current,
+      attachments: [
+        {
+          attachmentId: `attachment-${Date.now()}`,
+          fileName: input.fileName,
+          fileType: input.fileType,
+          fileSize: input.fileSize,
+          storageUrl: input.fileUrl,
+          uploadedAt: new Date().toISOString(),
+        },
+        ...current.attachments,
+      ],
+      updatedAt: new Date().toISOString(),
+    };
+
+    this.resumes.set(userId, updated);
+    return updated;
   }
 
   getApplicationJobById(jobId: string): ApplicationJobRecord | null {
