@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Card, Drawer, Empty, Form, Input, Select, Space, Table, Typography, message } from 'antd';
+import { Button, Card, Drawer, Empty, Form, Input, Modal, Select, Space, Table, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
 import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
@@ -39,6 +39,10 @@ type DisabilityCertificationFilterValues = {
   dateRange?: [{ format: (template: string) => string }, { format: (template: string) => string }] | null;
 };
 
+type RejectFormValues = {
+  reason: string;
+};
+
 function toListQuery(values: DisabilityCertificationFilterValues): DisabilityCertificationAuditListQuery {
   const dateRange = values.dateRange
     ? [values.dateRange[0].format('YYYY-MM-DD'), values.dateRange[1].format('YYYY-MM-DD')] as [string, string]
@@ -61,13 +65,16 @@ export function DisabilityCertificationAuditPage() {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [reviewingCertificationId, setReviewingCertificationId] = useState<string | null>(null);
+  const [rejectingRow, setRejectingRow] = useState<DisabilityCertificationAuditRow | DisabilityCertificationAuditDetail | null>(null);
   const [logDetail, setLogDetail] = useState<ReviewLogDrawerDetail | null>(null);
   const [isLogOpen, setIsLogOpen] = useState(false);
   const [isLogLoading, setIsLogLoading] = useState(false);
   const [logErrorMessage, setLogErrorMessage] = useState<string | null>(null);
   const [submittedQuery, setSubmittedQuery] = useState<DisabilityCertificationAuditListQuery>({ status: 'pending' });
   const [form] = Form.useForm<DisabilityCertificationFilterValues>();
+  const [rejectForm] = Form.useForm<RejectFormValues>();
   const [messageApi, contextHolder] = message.useMessage();
+  const [modalApi, modalContextHolder] = Modal.useModal();
 
   const loadRows = async (query: DisabilityCertificationAuditListQuery = submittedQuery) => {
     setIsLoading(true);
@@ -136,9 +143,16 @@ export function DisabilityCertificationAuditPage() {
     }
   };
 
+  const closeAfterReview = () => {
+    setIsDetailOpen(false);
+    setRejectingRow(null);
+    rejectForm.resetFields();
+  };
+
   const runReviewAction = async (
     row: DisabilityCertificationAuditRow | DisabilityCertificationAuditDetail,
     action: DisabilityCertificationAuditReviewAction,
+    rejectReason?: string,
   ) => {
     if (getDisabilityCertificationReviewActionState(row, reviewingCertificationId).disabled) {
       return;
@@ -148,15 +162,45 @@ export function DisabilityCertificationAuditPage() {
     try {
       const updatedDetail = action === 'approve'
         ? await disabilityCertificationAuditApi.approve(row.key)
-        : await disabilityCertificationAuditApi.reject(row.key);
+        : await disabilityCertificationAuditApi.reject(row.key, rejectReason ?? '');
 
-      messageApi.success(action === 'approve' ? '已通过' : '已驳回');
+      messageApi.success(action === 'approve' ? '已通过，可回列表继续处理下一条' : '已驳回，可回列表继续处理下一条');
       await refreshAfterReview(updatedDetail);
+      closeAfterReview();
     } catch (error) {
       messageApi.error(getSafeDisabilityCertificationAuditErrorMessage(error, '审核操作失败，请稍后重试'));
     } finally {
       setReviewingCertificationId(null);
     }
+  };
+
+  const openApproveConfirm = (row: DisabilityCertificationAuditRow | DisabilityCertificationAuditDetail) => {
+    modalApi.confirm({
+      title: '确认通过残疾人认证审核？',
+      content: `通过后，${row.applicantName} 将回到列表继续处理下一条认证。`,
+      okText: '审核通过',
+      cancelText: '取消',
+      centered: true,
+      okButtonProps: {
+        loading: reviewingCertificationId === row.key,
+      },
+      onOk: () => runReviewAction(row, 'approve'),
+    });
+  };
+
+  const handleReject = () => {
+    rejectForm
+      .validateFields()
+      .then(async (values) => {
+        if (!rejectingRow) {
+          return;
+        }
+
+        await runReviewAction(rejectingRow, 'reject', values.reason);
+      })
+      .catch(() => {
+        // 表单校验失败由 AntD 展示。
+      });
   };
 
   const openDetail = async (row: DisabilityCertificationAuditRow) => {
@@ -242,14 +286,17 @@ export function DisabilityCertificationAuditPage() {
             <AdminTableActionButton
               disabled={actionState.disabled}
               loading={actionState.loading}
-              onClick={() => void runReviewAction(row, 'approve')}
+              onClick={() => openApproveConfirm(row)}
             >
               审核通过
             </AdminTableActionButton>
             <AdminTableActionButton
               danger
               disabled={actionState.disabled}
-              onClick={() => void runReviewAction(row, 'reject')}
+              onClick={() => {
+                rejectForm.resetFields();
+                setRejectingRow(row);
+              }}
             >
               审核驳回
             </AdminTableActionButton>
@@ -263,6 +310,7 @@ export function DisabilityCertificationAuditPage() {
   return (
     <AdminPageShell>
       {contextHolder}
+      {modalContextHolder}
       <SearchCard formProps={{ form }}>
         <Form.Item label="姓名/手机号/证件号" name="keyword">
           <Input
@@ -312,7 +360,7 @@ export function DisabilityCertificationAuditPage() {
           dataSource={rows}
           loading={isLoading}
           locale={{
-            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无残疾证审核记录" />,
+            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无残疾人认证审核记录" />,
           }}
           pagination={{ pageSize: 10, showSizeChanger: false }}
           rowKey="key"
@@ -336,7 +384,7 @@ export function DisabilityCertificationAuditPage() {
                 type: 'primary',
                 disabled: detailActionState.disabled,
                 loading: detailActionState.loading,
-                onClick: () => detail ? void runReviewAction(detail, 'approve') : undefined,
+                onClick: () => detail ? openApproveConfirm(detail) : undefined,
               },
               {
                 key: 'reject',
@@ -344,7 +392,10 @@ export function DisabilityCertificationAuditPage() {
                 danger: true,
                 disabled: detailActionState.disabled,
                 loading: detailActionState.loading,
-                onClick: () => detail ? void runReviewAction(detail, 'reject') : undefined,
+                onClick: () => {
+                  rejectForm.resetFields();
+                  setRejectingRow(detail);
+                },
               },
             ]}
           />
@@ -374,6 +425,28 @@ export function DisabilityCertificationAuditPage() {
         onPageChange={() => undefined}
         detail={logDetail}
       />
+      <Modal
+        title="驳回残疾人认证审核"
+        open={Boolean(rejectingRow)}
+        okText="提交驳回"
+        cancelText="取消"
+        confirmLoading={rejectingRow ? reviewingCertificationId === rejectingRow.key : false}
+        onCancel={() => setRejectingRow(null)}
+        onOk={handleReject}
+      >
+        <Form form={rejectForm} layout="vertical" className="admin-reject-form">
+          <Form.Item
+            label="驳回原因"
+            name="reason"
+            rules={[
+              { required: true, message: '请填写驳回原因' },
+              { max: 100, message: '驳回原因不能超过 100 字' },
+            ]}
+          >
+            <Input.TextArea rows={4} maxLength={100} showCount placeholder="请填写 100 字以内的驳回原因" />
+          </Form.Item>
+        </Form>
+      </Modal>
     </AdminPageShell>
   );
 }
