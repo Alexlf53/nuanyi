@@ -4,6 +4,7 @@ import { MaterialAccessService } from '../../../foundation/files/material-access
 import { toPublicResume } from '../../resume-lead.mapper';
 import {
   CreateMiniappResumeAttachmentRequestDto,
+  PrepareMiniappResumeAttachmentUploadResultDto,
   MiniappResumeAttachmentUploadResultDto,
   MiniappResumeDto,
   SaveMiniappResumeRequestDto,
@@ -24,6 +25,25 @@ export class MiniappResumeApplicationService {
 
   saveCurrent(scope: { userId: string | undefined }, body: SaveMiniappResumeRequestDto): MiniappResumeDto {
     return toPublicResume(this.domainService.saveCurrentResume(scope, body));
+  }
+
+  prepareUploadAttachment(
+    scope: { userId: string | undefined },
+    body: CreateMiniappResumeAttachmentRequestDto,
+  ): PrepareMiniappResumeAttachmentUploadResultDto {
+    const userId = requireUserId(scope.userId);
+    const fileName = normalizeAttachmentFileName(body.fileName);
+    const fileType = normalizeAttachmentMimeType(body.fileType);
+    const fileSize = normalizeAttachmentFileSize(body.fileSize);
+    return {
+      ...this.materialAccessService.createDevUploadPreparation({ userId, fileName, mimeType: fileType, fileSize }),
+      allowedMimeTypes: [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      ],
+      note: '开发态简历附件上传准备口仅用于当前前端接线。',
+    };
   }
 
   uploadAttachment(

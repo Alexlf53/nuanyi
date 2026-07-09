@@ -13,6 +13,7 @@ import {
   DisabilityCertificationDomainError,
   DisabilityCertificationErrorCode,
 } from '../../../domain/disability-certification/disability-certification.errors';
+import { MaterialAccessService } from '../../../foundation/files/material-access.service';
 import {
   MiniappDisabilityCertificationCurrentResponseDto,
   MiniappDisabilityCertificationSubmissionResponseDto,
@@ -28,6 +29,8 @@ export class MiniappDisabilityCertificationApplicationService {
     private readonly domainService: DisabilityCertificationDomainService,
     @Inject(MiniappSessionService)
     private readonly miniappSessionService: MiniappSessionService,
+    @Inject(MaterialAccessService)
+    private readonly materialAccessService: MaterialAccessService,
   ) {}
 
   async getCurrent(scope: { userId: string | undefined }): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
@@ -75,19 +78,13 @@ export class MiniappDisabilityCertificationApplicationService {
           '上传文件名必填',
         );
       }
-
-      const now = Date.now();
-
       return {
-        mode: 'dev',
-        uploadToken: `disability-upload-${session.userId}-${now}`,
-        uploadMethod: 'POST',
-        uploadUrl: `/api/v1/materials/uploads/dev/${encodeURIComponent(session.userId)}/${encodeURIComponent(fileName)}`,
-        expiresAt: new Date(now + 15 * 60 * 1000).toISOString(),
-        headers: {
-          'x-upload-mode': 'dev',
-        },
-        maxFileSizeBytes: 10 * 1024 * 1024,
+        ...this.materialAccessService.createDevUploadPreparation({
+          userId: session.userId,
+          fileName,
+          mimeType: body.mimeType,
+          fileSize: body.fileSize,
+        }),
         allowedMimeTypes: ['image/jpeg', 'image/png', 'application/pdf'],
         note: '开发态上传准备口仅用于前端接线，正式 OSS 上传将替换当前 token/url 语义。',
       } satisfies MiniappDisabilityCertificationUploadPreparationDto;

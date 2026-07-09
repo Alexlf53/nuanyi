@@ -259,6 +259,11 @@ const miniappDisabilitySubmission: MiniappDisabilityCertificationSubmissionResul
 };
 const miniappDisabilityUploadPreparation: MiniappDisabilityCertificationUploadPreparationDto = {
   mode: 'dev',
+  fileId: 'file-user-1-1800000000000',
+  fileName: 'disability-certificate.png',
+  fileUrl: '/materials/dev/user-1/disability-certificate.png',
+  mimeType: 'image/png',
+  fileSize: 1024,
   uploadToken: 'disability-upload-user-1-1800000000000',
   uploadMethod: 'POST',
   uploadUrl: '/api/v1/materials/uploads/dev/user-1/disability-certificate.png',

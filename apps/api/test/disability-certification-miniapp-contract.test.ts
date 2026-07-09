@@ -16,6 +16,7 @@ function createService() {
   return new MiniappDisabilityCertificationApplicationService(
     new DisabilityCertificationDomainService(new DisabilityCertificationRepository()),
     new MiniappSessionService(),
+    new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
   );
 }
 
@@ -24,7 +25,11 @@ function createServiceWithDomain() {
 
   return {
     domain,
-    service: new MiniappDisabilityCertificationApplicationService(domain, new MiniappSessionService()),
+    service: new MiniappDisabilityCertificationApplicationService(
+      domain,
+      new MiniappSessionService(),
+      new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
+    ),
   };
 }
 
@@ -51,7 +56,6 @@ function assertNoSensitiveLeak(value: unknown) {
   const text = JSON.stringify(value);
 
   assert.equal(text.includes('330106199001011234'), false);
-  assert.equal(text.includes('fileUrl'), false);
   assert.equal(text.includes('objectKey'), false);
   assert.equal(text.includes('bucket'), false);
   assert.equal(text.includes('signedUrl'), false);
@@ -169,9 +173,12 @@ async function runPrepareUploadContract() {
   );
 
   assert.equal(prepared.mode, 'dev');
-  assert.equal(prepared.uploadToken.startsWith('disability-upload-user-upload-1-'), true);
+  assert.equal(prepared.fileId.startsWith('file-user-upload-1-'), true);
+  assert.equal(prepared.uploadToken.startsWith('upload-user-upload-1-'), true);
   assert.equal(prepared.uploadMethod, 'POST');
+  assert.equal(prepared.fileUrl, '/materials/dev/user-upload-1/disability-certificate.png');
   assert.equal(prepared.uploadUrl.includes('/api/v1/materials/uploads/dev/user-upload-1/disability-certificate.png'), true);
+  assert.equal(prepared.fileName, 'disability-certificate.png');
   assert.equal(prepared.allowedMimeTypes.includes('image/png'), true);
   assert.equal(prepared.maxFileSizeBytes, 10 * 1024 * 1024);
   assert.equal(prepared.note.includes('开发态上传准备口'), true);

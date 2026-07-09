@@ -415,8 +415,13 @@ export interface PrepareMiniappDisabilityCertificationUploadRequestDto {
   fileSize?: number;
 }
 
-export interface MiniappDisabilityCertificationUploadPreparationDto {
+export interface DevMaterialUploadPreparationDto {
   mode: 'dev';
+  fileId: string;
+  fileName: string;
+  fileUrl: string;
+  mimeType?: string;
+  fileSize?: number;
   uploadToken: string;
   uploadMethod: 'POST';
   uploadUrl: string;
@@ -426,6 +431,8 @@ export interface MiniappDisabilityCertificationUploadPreparationDto {
   allowedMimeTypes: string[];
   note: string;
 }
+
+export type MiniappDisabilityCertificationUploadPreparationDto = DevMaterialUploadPreparationDto;
 
 export interface MiniappDisabilityCertificationSubmissionResultDto {
   certification: MiniappDisabilityCertificationCurrentDto;

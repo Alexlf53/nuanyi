@@ -6,6 +6,23 @@ export interface CreateMiniappResumeAttachmentRequestDto {
   fileSize?: number;
 }
 
+export interface PrepareMiniappResumeAttachmentUploadResultDto {
+  mode: 'dev';
+  fileId: string;
+  fileName: string;
+  fileUrl: string;
+  mimeType?: string;
+  fileSize?: number;
+  uploadToken: string;
+  uploadMethod: 'POST';
+  uploadUrl: string;
+  expiresAt: string;
+  headers: Record<string, string>;
+  maxFileSizeBytes: number;
+  allowedMimeTypes: string[];
+  note: string;
+}
+
 export interface MiniappResumeAttachmentUploadResultDto {
   attachmentId: string;
   fileName: string;

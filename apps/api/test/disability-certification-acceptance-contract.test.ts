@@ -17,7 +17,11 @@ function createHarness() {
 
   return {
     admin: new AdminDisabilityCertificationApplicationService(domain, new AdminSessionService()),
-    miniapp: new MiniappDisabilityCertificationApplicationService(domain, new MiniappSessionService()),
+    miniapp: new MiniappDisabilityCertificationApplicationService(
+      domain,
+      new MiniappSessionService(),
+      new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
+    ),
   };
 }
 
@@ -44,7 +48,6 @@ function assertNoSensitiveLeak(value: unknown) {
   const text = JSON.stringify(value);
 
   assert.equal(text.includes('330106199005055678'), false);
-  assert.equal(text.includes('fileUrl'), false);
   assert.equal(text.includes('objectKey'), false);
   assert.equal(text.includes('bucket'), false);
   assert.equal(text.includes('signedUrl'), false);
@@ -232,7 +235,10 @@ async function runErrorAcceptanceContract() {
     },
   );
   assert.equal(uploadPreparation.mode, 'dev');
+  assert.equal(uploadPreparation.fileId.startsWith('file-user-upload-acceptance-'), true);
   assert.equal(uploadPreparation.uploadMethod, 'POST');
+  assert.equal(uploadPreparation.fileName, 'disability-certificate.png');
+  assert.equal(uploadPreparation.fileUrl, '/materials/dev/user-upload-acceptance/disability-certificate.png');
   assert.equal(uploadPreparation.uploadUrl.includes('/api/v1/materials/uploads/dev/user-upload-acceptance/'), true);
   assertNoSensitiveLeak(uploadPreparation);
 

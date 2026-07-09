@@ -3,6 +3,7 @@ import { createAuthHttpException } from '../auth/auth-error-response';
 import {
   DevMaterialUploadRequest,
   DevMaterialUploadResult,
+  DevMaterialUploadPreparation,
   MaterialAccessResolvedRoute,
   MaterialAccessRouteRequest,
 } from './material-access';
@@ -60,6 +61,24 @@ export class MaterialAccessService {
       mimeType: request.mimeType,
       fileSize: request.fileSize,
       note: '开发态上传接收口不写入真实存储；返回值仅用于当前 submit 临时 fileUrl 兼容输入。',
+    };
+  }
+
+  createDevUploadPreparation(request: DevMaterialUploadRequest): DevMaterialUploadPreparation {
+    const upload = this.createDevUploadResult(request);
+    const now = Date.now();
+    return {
+      ...upload,
+      fileId: `file-${request.userId}-${now}`,
+      uploadToken: `upload-${request.userId}-${now}`,
+      uploadMethod: 'POST',
+      uploadUrl: `/api/v1/materials/uploads/dev/${encodeURIComponent(request.userId)}/${encodeURIComponent(request.fileName.trim())}`,
+      expiresAt: new Date(now + 15 * 60 * 1000).toISOString(),
+      headers: {
+        'x-upload-mode': 'dev',
+      },
+      maxFileSizeBytes: 10 * 1024 * 1024,
+      allowedMimeTypes: request.mimeType ? [request.mimeType] : [],
     };
   }
 }

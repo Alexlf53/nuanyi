@@ -32,6 +32,17 @@ export interface DevMaterialUploadResult {
   note: string;
 }
 
+export interface DevMaterialUploadPreparation extends DevMaterialUploadResult {
+  fileId: string;
+  uploadToken: string;
+  uploadMethod: 'POST';
+  uploadUrl: string;
+  expiresAt: string;
+  headers: Record<string, string>;
+  maxFileSizeBytes: number;
+  allowedMimeTypes: string[];
+}
+
 export interface MaterialAccessRouteProviderDiagnostic {
   provider: MaterialAccessProvider;
   controlledRouteConfigured: boolean;
