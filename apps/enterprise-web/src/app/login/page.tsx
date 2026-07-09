@@ -10,6 +10,8 @@ import { SmsCodeField } from '../../features/enterprise-auth/sms-code-field';
 import {
   enterpriseAuthActionEndpoints,
   getEnterpriseAuthFallbackHint,
+} from '../../features/enterprise-session/enterprise-auth-client';
+import {
   getEnterpriseDemoSmsCode,
   getMockRoleFromPhone,
   loginEnterpriseBySms,
