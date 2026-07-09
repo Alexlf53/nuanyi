@@ -410,13 +410,7 @@ async function handleSave() {
     if (!validateAdvantage()) {
       return;
     }
-    const workExperiences = buildWorkPayload();
-    if (workExperiences.length) {
-      workExperiences[0] = { ...workExperiences[0], description: advantageForm.value.trim() };
-    } else {
-      workExperiences.unshift({ company: '个人优势', description: advantageForm.value.trim() });
-    }
-    await submitSave({ workExperiences }, '个人优势已保存');
+    showError('个人优势保存等待 API 字段接入');
     return;
   }
 
