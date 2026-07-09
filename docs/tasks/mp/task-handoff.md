@@ -432,6 +432,56 @@ git diff --check
 1. 本轮只复用现有时间线首条状态文案，不改变投递详情数据来源和状态含义。
 2. 本轮为 runtime 改动，但只影响小程序构建产物；已执行 `build:mp-weixin` 重建预览目录 `apps/mp/dist/build/mp-weixin`，无需额外 dev server 重启。
 
+## 小程序职位详情岗位信息与工作安排收口
+
+更新日期：2026-07-09
+
+本轮为“职位详情再做一轮模块级收口”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 主题
+
+1. 主题：`先看岗位信息，再看工作安排`
+2. 目标：围绕“岗位信息判断 / 工作信息扫读 / 投递前弱提示”，把求职者看职位详情这条链路再收紧一轮，不扩状态机、不改 API。
+
+### 2. 改动点
+
+1. 岗位信息先聚焦判断条件：
+   - `apps/mp/src/pages/jobs/detail.vue`
+   - 将岗位信息的默认判断口径收成“先看岗位要求，再看工作安排”，避免空状态下只剩企业视角表述。
+2. 工作信息承接时间维度：
+   - `apps/mp/src/pages/jobs/detail.vue`
+   - 将 `工作时间`、`发布时间` 移入“工作信息”区块，让“岗位信息”更聚焦判断条件，“工作信息”承接执行层事实。
+3. 投递前弱提示统一：
+   - `apps/mp/src/pages/jobs/detail.vue`
+   - 底部提示统一成“先看岗位信息和工作安排，再进入投递条件校验”，和页面上层阅读顺序对齐。
+
+### 3. 本轮未改
+
+1. 不改 API/shared-kernel/企业端/平台端。
+2. 不新增 tab、不扩状态机、不堆 guard、不假成功。
+3. 不跨到我的投递、简历编辑或求职期望入口。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+git diff --check
+```
+
+结果：
+
+1. `pnpm --filter @nuanyi/mp typecheck`：通过。
+2. `pnpm --filter @nuanyi/mp build`：通过；Sass legacy JS API warning 仍为既有非阻断。
+3. `git diff --check`：通过。
+
+### 5. 风险与边界
+
+1. 本轮只重排现有稳定字段和弱提示文案，不改变职位详情数据来源。
+2. 本轮不是马上验收场景；已用 `pnpm --filter @nuanyi/mp build` 做本地构建确认，无需额外 dev server 重启。
+
 ## 小程序我的投递摘要时间文案收口
 
 更新日期：2026-07-08
