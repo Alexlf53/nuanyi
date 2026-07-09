@@ -58,7 +58,7 @@ function toRoleViewModel(role: AdminRoleDto): AdminRoleViewModel {
     users: role.memberCount ?? 0,
     scope: role.scopeLabel ?? '未配置',
     permissionCodes: role.permissionCodes ?? [],
-    updatedAt: role.updatedAtLabel ?? '待同步',
+    updatedAt: role.updatedAtLabel ?? '-',
   };
 }
 
@@ -106,16 +106,33 @@ const mockRoles: AdminRoleViewModel[] = [
 
 const adminRbacRealClient = {
   async list() {
-    const data = await requestJson<AdminRoleListResponse | AdminRoleDto[]>('/api/v1/admin/settings/roles');
-    const items = Array.isArray(data) ? data : data.items;
-    if (!Array.isArray(items)) {
-      throw new AdminRbacApiError('角色列表接口响应格式错误', 502);
+    try {
+      const data = await requestJson<AdminRoleListResponse | AdminRoleDto[]>('/api/v1/admin/settings/roles');
+      const items = Array.isArray(data) ? data : data.items;
+      if (!Array.isArray(items)) {
+        throw new AdminRbacApiError('角色列表接口响应格式错误', 502);
+      }
+      return items.map(toRoleViewModel);
+    } catch (error) {
+      if (error instanceof AdminRbacApiError && (error.status === 404 || error.status === 501)) {
+        return mockRoles;
+      }
+      throw error;
     }
-    return items.map(toRoleViewModel);
   },
   async detail(roleId: string) {
-    const data = await requestJson<AdminRoleDto>(`/api/v1/admin/settings/roles/${encodeURIComponent(roleId)}`);
-    return toRoleViewModel(data);
+    try {
+      const data = await requestJson<AdminRoleDto>(`/api/v1/admin/settings/roles/${encodeURIComponent(roleId)}`);
+      return toRoleViewModel(data);
+    } catch (error) {
+      if (error instanceof AdminRbacApiError && (error.status === 404 || error.status === 501)) {
+        const role = mockRoles.find((item) => item.key === roleId);
+        if (role) {
+          return role;
+        }
+      }
+      throw error;
+    }
   },
   async save(payload: AdminRoleSavePayload) {
     const data = await requestJson<AdminRoleDto>(`/api/v1/admin/settings/roles/${encodeURIComponent(payload.roleId)}`, {

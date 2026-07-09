@@ -9,7 +9,7 @@ import { AdminPageShell } from '../shared/admin-page-shell';
 import { ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS } from '../shared/admin-permission-facade';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
-import { adminRbacClient, adminRbacEndpoints, AdminRbacApiError, getSafeAdminRbacErrorMessage, type AdminRoleViewModel } from './admin-rbac-client';
+import { adminRbacClient, AdminRbacApiError, getSafeAdminRbacErrorMessage, type AdminRoleViewModel } from './admin-rbac-client';
 
 const { Paragraph, Text } = Typography;
 
@@ -234,7 +234,7 @@ export function RolesPage() {
                   </div>
                 ))}
                 <Paragraph type="secondary" className="admin-inline-help">
-                  可查看角色权限并提交当前修改。
+                  勾选后可直接保存当前角色权限。
                 </Paragraph>
               </Space>
             </Card>
