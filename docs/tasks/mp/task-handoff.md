@@ -1,3 +1,4 @@
+- [2026-07-09 投递前校验回跳简历编辑闭环](./handoffs/2026-07-09-application-check-resume-return-closeout.md)
 - [2026-07-09 在线简历分段保存体验收口](./handoffs/2026-07-09-resume-segment-save-closeout.md)
 - [2026-07-09 投递前简历完整度与附件状态收口](./handoffs/2026-07-09-resume-readiness-apply-closeout.md)
 - [2026-07-09 面试详情与消息端到端验收收口](./handoffs/2026-07-09-interview-detail-message-e2e-closeout.md)

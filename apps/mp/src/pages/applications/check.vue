@@ -96,7 +96,7 @@ function handleCheckItemAction(item: ApplicationCheckItem) {
     const action = item.id === 'education' || item.id === 'work'
       ? (item.complete ? 'edit' : 'add')
       : 'edit';
-    uni.navigateTo({ url: `/pages/resume/edit?section=${item.id}&action=${action}` });
+    uni.navigateTo({ url: `/pages/resume/edit?section=${item.id}&action=${action}&returnTo=application-check&jobId=${encodeURIComponent(jobId.value)}` });
     return;
   }
   runMockNavigation(item.mockAction);
