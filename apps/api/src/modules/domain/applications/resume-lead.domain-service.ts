@@ -1,8 +1,10 @@
 import {
+  ApplicationStatus,
   AdminInterviewQueryDto,
   AdminApplicationLeadQueryDto,
   EnterpriseCandidateQueryDto,
   DeliveryLeadStatus,
+  InterviewStatus,
   InviteEnterpriseApplicationInterviewRequestDto,
   EnterpriseApplicationQueryDto,
   MarkEnterpriseApplicationNotSuitableRequestDto,
@@ -578,6 +580,95 @@ export class ResumeLeadDomainService {
     return this.persistAdminLeadUpdate({ lead: updated, application });
   }
 
+  async overrideAdminApplicationStatus(
+    scope: AdminLeadScope,
+    leadId: string,
+    input: {
+      targetStatus: string;
+      reason: string;
+      operatorName: string;
+      interviewStatus?: string;
+      interviewInfo?: {
+        interviewTime?: string;
+        interviewMethod?: string;
+        interviewAddress?: string;
+        contactName?: string;
+        contactMobile?: string;
+        remark?: string;
+      };
+    },
+  ): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord; interview?: ApplicationInterviewRecord }> {
+    const operatorId = this.requireAdminScope(scope);
+    const { lead, application } = await this.getAdminLeadForWrite(scope, leadId);
+    const remark = `${input.operatorName}：${input.reason}`;
+
+    if (input.targetStatus === ApplicationStatus.InterviewInvited) {
+      const invited = await this.applicationService.inviteEnterpriseApplicationInterview(
+        { companyId: application.companyId, accountId: operatorId },
+        application.applicationId,
+        {
+          interviewTime: input.interviewInfo?.interviewTime,
+          interviewMethod: input.interviewInfo?.interviewMethod,
+          interviewAddress: input.interviewInfo?.interviewAddress,
+          contactName: input.interviewInfo?.contactName,
+          contactMobile: input.interviewInfo?.contactMobile,
+          remark: input.interviewInfo?.remark ?? remark,
+        },
+      );
+      return {
+        lead: this.repository.getLeadById(leadId) ?? lead,
+        application: invited.application,
+        interview: invited.interview,
+      };
+    }
+
+    const targetInterviewStatus = resolveOverrideInterviewStatus(input.targetStatus, input.interviewStatus);
+    if (targetInterviewStatus) {
+      const interviewModel = this.listAdminInterviews(scope, { page: 1, pageSize: 50 }).items.find(
+        (item) => item.application.applicationId === application.applicationId,
+      );
+      if (!interviewModel) {
+        throw new Error('当前投递暂无可代录的面试记录');
+      }
+      const interview = await this.interviewService.transitionAdminInterview(scope, interviewModel.interview.interviewId, {
+        status: targetInterviewStatus,
+        remark,
+      });
+      return {
+        lead: this.repository.getLeadById(leadId) ?? lead,
+        application: this.repository.getApplicationById(application.applicationId) ?? application,
+        interview,
+      };
+    }
+
+    const now = new Date().toISOString();
+    const updatedApplication: ApplicationRecord = {
+      ...application,
+      status: input.targetStatus as ApplicationStatus,
+      statusSource: 'platform',
+      sourceOperator: operatorId,
+      updatedAt: now,
+      statusHistory: [
+        ...application.statusHistory,
+        {
+          historyId: `application-history-${safeIdPart(application.applicationId)}-${Date.parse(now)}`,
+          fromStatus: application.status,
+          toStatus: input.targetStatus as ApplicationStatus,
+          sourceType: 'platform',
+          operatorId,
+          remark,
+          createdAt: now,
+        },
+      ],
+    };
+
+    const persistedApplication = await this.applicationService.updateApplicationStatus(updatedApplication);
+    return {
+      lead: this.repository.getLeadById(leadId) ?? lead,
+      application: persistedApplication,
+    };
+  }
+
   private requireUserScope(scope: CandidateScope): string {
     const userId = scope.userId?.trim();
 
@@ -713,6 +804,24 @@ function createEmptyResume(userId: string): ResumeRecord {
 
 function safeIdPart(value: string): string {
   return value.trim().replace(/[^a-zA-Z0-9_-]/g, '-');
+}
+
+function resolveOverrideInterviewStatus(targetStatus: string, interviewStatus: string | undefined): InterviewStatus | null {
+  const status = (interviewStatus ?? targetStatus).trim();
+
+  if (status === InterviewStatus.Passed || status === 'interview_passed') {
+    return InterviewStatus.Passed;
+  }
+
+  if (status === InterviewStatus.NotPassed || status === 'interview_not_passed' || status === 'interview_failed') {
+    return InterviewStatus.NotPassed;
+  }
+
+  if (Object.values(InterviewStatus).includes(status as InterviewStatus)) {
+    return status as InterviewStatus;
+  }
+
+  return null;
 }
 
 function calculateCompleteness(resume: ResumeRecord): { score: number; missingRequiredFields: string[] } {

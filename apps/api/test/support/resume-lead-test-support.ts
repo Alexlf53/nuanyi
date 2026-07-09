@@ -11,9 +11,10 @@ import { ResumeLeadDomainService } from '../../src/modules/domain/applications/r
 import { ResumeLeadPrismaReadRepositoryPort } from '../../src/modules/domain/applications/resume-lead.prisma-read-repository';
 import { ResumeLeadPrismaWriteRepositoryPort } from '../../src/modules/domain/applications/resume-lead.prisma-write-repository';
 import { ResumeLeadRepository } from '../../src/modules/domain/applications/resume-lead.repository';
+import { InProcessAuditLogWriter } from '../../src/modules/foundation/audit-log/audit-log-writer';
 
 export function createDomain() {
-  return new ResumeLeadDomainService(new ResumeLeadRepository());
+  return new ResumeLeadDomainService(new ResumeLeadRepository(), null, null, new InProcessAuditLogWriter());
 }
 
 export function readWorkspaceFile(relativePath: string): string {

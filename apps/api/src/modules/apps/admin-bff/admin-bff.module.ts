@@ -21,12 +21,16 @@ import { CompanyOnboardingDomainModule } from '../../domain/company-onboarding/c
 import { DisabilityCertificationDomainModule } from '../../domain/disability-certification/disability-certification.module';
 import { JobsDomainModule } from '../../domain/jobs/jobs.module';
 import { MarketingContactLeadsDomainModule } from '../../domain/marketing-contact-leads/marketing-contact-leads.module';
+import { AuditLogModule } from '../../foundation/audit-log/audit-log.module';
 import { AuthModule } from '../../foundation/auth/auth.module';
+import { StationMessageModule } from '../../foundation/messages/station-message.module';
 
 @Module({
   imports: [
     AuthModule,
     MinimalAuthDomainModule,
+    AuditLogModule,
+    StationMessageModule,
     CompanyOnboardingDomainModule,
     JobsDomainModule,
     ApplicationsDomainModule,

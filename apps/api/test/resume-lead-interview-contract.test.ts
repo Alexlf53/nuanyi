@@ -14,6 +14,8 @@ import {
   InterviewReadModel,
 } from '../src/modules/domain/applications/resume-lead.contracts';
 import { ResumeLeadDomainService } from '../src/modules/domain/applications/resume-lead.domain-service';
+import { StationMessageRepository } from '../src/modules/foundation/messages/station-message.repository';
+import { StationMessageService } from '../src/modules/foundation/messages/station-message.service';
 import {
   createResumeLeadPersistenceDiagnostic,
   createResumeLeadReadRepositoryProviderForMode,
@@ -173,10 +175,11 @@ async function runInterviewStateMachineContract() {
 
 async function runInterviewActionsHttpContract() {
   const domain = createDomain();
+  const messageService = new StationMessageService(new StationMessageRepository());
   const enterpriseApplicationService = new EnterpriseApplicationApplicationService(domain);
-  const enterpriseInterviewService = new EnterpriseInterviewApplicationService(domain);
+  const enterpriseInterviewService = new EnterpriseInterviewApplicationService(domain, messageService);
   const enterpriseController = new EnterpriseInterviewController(enterpriseInterviewService);
-  const miniappInterviewService = new MiniappInterviewApplicationService(domain);
+  const miniappInterviewService = new MiniappInterviewApplicationService(domain, messageService);
   const miniappController = new MiniappInterviewController(miniappInterviewService);
   const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
@@ -235,8 +238,9 @@ async function runInterviewActionsHttpContract() {
   );
 
   const rejectDomain = createDomain();
+  const rejectMessageService = new StationMessageService(new StationMessageRepository());
   const rejectEnterpriseService = new EnterpriseApplicationApplicationService(rejectDomain);
-  const rejectMiniappController = new MiniappInterviewController(new MiniappInterviewApplicationService(rejectDomain));
+  const rejectMiniappController = new MiniappInterviewController(new MiniappInterviewApplicationService(rejectDomain, rejectMessageService));
   await rejectEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备拒绝入口' });
   const rejectInvite = await rejectEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
   const rejected = await rejectMiniappController.reject(
@@ -247,8 +251,9 @@ async function runInterviewActionsHttpContract() {
   assert.equal(rejected.data.interview.status, InterviewStatus.Rejected);
 
   const notPassedDomain = createDomain();
+  const notPassedMessageService = new StationMessageService(new StationMessageRepository());
   const notPassedEnterpriseService = new EnterpriseApplicationApplicationService(notPassedDomain);
-  const notPassedController = new EnterpriseInterviewController(new EnterpriseInterviewApplicationService(notPassedDomain));
+  const notPassedController = new EnterpriseInterviewController(new EnterpriseInterviewApplicationService(notPassedDomain, notPassedMessageService));
   await notPassedEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备暂未通过入口' });
   const notPassedInvite = await notPassedEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
   const notPassedInterviewId = notPassedInvite.interview?.interviewId as string;
@@ -264,12 +269,13 @@ async function runInterviewActionsHttpContract() {
 
 async function runInterviewE2ESmokeContract() {
   const domain = createDomain();
+  const messageService = new StationMessageService(new StationMessageRepository());
   const enterpriseApplicationService = new EnterpriseApplicationApplicationService(domain);
   const enterpriseInterviewController = new EnterpriseInterviewController(
-    new EnterpriseInterviewApplicationService(domain),
+    new EnterpriseInterviewApplicationService(domain, messageService),
   );
   const miniappInterviewController = new MiniappInterviewController(
-    new MiniappInterviewApplicationService(domain),
+    new MiniappInterviewApplicationService(domain, messageService),
   );
   const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
@@ -303,12 +309,13 @@ async function runInterviewE2ESmokeContract() {
   assert.equal(miniappPassedDetail.data.statusHistory.at(-1)?.sourceType, 'enterprise');
 
   const rejectedDomain = createDomain();
+  const rejectedMessageService = new StationMessageService(new StationMessageRepository());
   const rejectedEnterpriseApplicationService = new EnterpriseApplicationApplicationService(rejectedDomain);
   const rejectedEnterpriseInterviewController = new EnterpriseInterviewController(
-    new EnterpriseInterviewApplicationService(rejectedDomain),
+    new EnterpriseInterviewApplicationService(rejectedDomain, rejectedMessageService),
   );
   const rejectedMiniappInterviewController = new MiniappInterviewController(
-    new MiniappInterviewApplicationService(rejectedDomain),
+    new MiniappInterviewApplicationService(rejectedDomain, rejectedMessageService),
   );
   await rejectedEnterpriseApplicationService.markSuitable(enterpriseScope, 'application-demo-1', {
     remark: '准备拒绝主链路 smoke',
@@ -331,12 +338,13 @@ async function runInterviewE2ESmokeContract() {
   assert.equal(enterpriseRejectedDetail.data.status, InterviewStatus.Rejected);
 
   const notPassedDomain = createDomain();
+  const notPassedMessageService = new StationMessageService(new StationMessageRepository());
   const notPassedEnterpriseApplicationService = new EnterpriseApplicationApplicationService(notPassedDomain);
   const notPassedEnterpriseInterviewController = new EnterpriseInterviewController(
-    new EnterpriseInterviewApplicationService(notPassedDomain),
+    new EnterpriseInterviewApplicationService(notPassedDomain, notPassedMessageService),
   );
   const notPassedMiniappInterviewController = new MiniappInterviewController(
-    new MiniappInterviewApplicationService(notPassedDomain),
+    new MiniappInterviewApplicationService(notPassedDomain, notPassedMessageService),
   );
   await notPassedEnterpriseApplicationService.markSuitable(enterpriseScope, 'application-demo-1', {
     remark: '准备未通过主链路 smoke',
@@ -361,10 +369,11 @@ async function runInterviewE2ESmokeContract() {
 
 async function runInterviewReadHttpContract() {
   const domain = createDomain();
+  const messageService = new StationMessageService(new StationMessageRepository());
   const enterpriseApplicationService = new EnterpriseApplicationApplicationService(domain);
-  const enterpriseInterviewService = new EnterpriseInterviewApplicationService(domain);
+  const enterpriseInterviewService = new EnterpriseInterviewApplicationService(domain, messageService);
   const enterpriseController = new EnterpriseInterviewController(enterpriseInterviewService);
-  const miniappInterviewService = new MiniappInterviewApplicationService(domain);
+  const miniappInterviewService = new MiniappInterviewApplicationService(domain, messageService);
   const miniappController = new MiniappInterviewController(miniappInterviewService);
   const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 

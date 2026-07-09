@@ -5,3 +5,24 @@ export type {
   CompleteApplicationLeadRequestDto,
   FollowApplicationLeadRequestDto,
 } from '@nuanyi/shared-kernel';
+
+export interface OverrideApplicationLeadStatusRequestDto {
+  targetStatus?: string;
+  applicationStatus?: string;
+  reason?: string;
+  note?: string;
+  operatorName?: string;
+  contactTarget?: 'candidate' | 'enterprise';
+  interviewStatus?: string;
+  interviewAt?: string;
+  interviewMode?: string;
+  interviewLocation?: string;
+  interviewInfo?: {
+    interviewTime?: string;
+    interviewMethod?: string;
+    interviewAddress?: string;
+    contactName?: string;
+    contactMobile?: string;
+    remark?: string;
+  };
+}

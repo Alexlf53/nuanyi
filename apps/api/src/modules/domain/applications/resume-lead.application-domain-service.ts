@@ -233,6 +233,16 @@ export class ResumeLeadApplicationDomainService {
     });
   }
 
+  async updateApplicationStatus(application: ApplicationRecord): Promise<ApplicationRecord> {
+    if (this.writeRepository) {
+      return this.writeRepository.updateApplicationStatus({ application });
+    }
+
+    const saved = this.repository.saveApplication(application);
+    this.syncLeadApplicationStatus(saved);
+    return saved;
+  }
+
   private prepareMiniappApplication(scope: CandidateScope, input: { jobId: string }) {
     const precheck = this.precheckMiniappApplication(scope, input);
     const blockingReason = precheck.blockReasons[0];

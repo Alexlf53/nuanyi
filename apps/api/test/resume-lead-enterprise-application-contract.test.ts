@@ -55,6 +55,8 @@ import {
 import { ApplicationStatus, DeliveryLeadStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
+import { StationMessageRepository } from '../src/modules/foundation/messages/station-message.repository';
+import { StationMessageService } from '../src/modules/foundation/messages/station-message.service';
 
 import {
   assertModelContains,
@@ -181,8 +183,9 @@ async function runEnterpriseAttachmentDownloadContract() {
 async function runEnterpriseApplicationActionsContract() {
   const domain = createDomain();
   const service = new EnterpriseApplicationApplicationService(domain);
-  const interviewController = new EnterpriseInterviewController(new EnterpriseInterviewApplicationService(domain));
-  const miniappInterviewController = new MiniappInterviewController(new MiniappInterviewApplicationService(domain));
+  const messageService = new StationMessageService(new StationMessageRepository());
+  const interviewController = new EnterpriseInterviewController(new EnterpriseInterviewApplicationService(domain, messageService));
+  const miniappInterviewController = new MiniappInterviewController(new MiniappInterviewApplicationService(domain, messageService));
   const scope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
   const suitable = await service.markSuitable(scope, 'application-demo-1', { remark: '候选人与岗位匹配' });

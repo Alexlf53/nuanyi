@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../foundation/audit-log/audit-log-writer';
+import { AuditLogModule } from '../../foundation/audit-log/audit-log.module';
 import { PrismaService } from '../../foundation/database/prisma.service';
 import { ResumeLeadDomainService } from './resume-lead.domain-service';
 import {
@@ -19,6 +21,7 @@ import {
 import { ResumeLeadRepository } from './resume-lead.repository';
 
 @Module({
+  imports: [AuditLogModule],
   providers: [
     ResumeLeadRepository,
     {
@@ -42,12 +45,18 @@ import { ResumeLeadRepository } from './resume-lead.repository';
     },
     {
       provide: ResumeLeadDomainService,
-      inject: [ResumeLeadRepository, RESUME_LEAD_PRISMA_READ_REPOSITORY, RESUME_LEAD_PRISMA_WRITE_REPOSITORY],
+      inject: [
+        ResumeLeadRepository,
+        RESUME_LEAD_PRISMA_READ_REPOSITORY,
+        RESUME_LEAD_PRISMA_WRITE_REPOSITORY,
+        AUDIT_LOG_WRITER,
+      ],
       useFactory: (
         repository: ResumeLeadRepository,
         readRepository: ResumeLeadPrismaReadRepositoryPort | null,
         writeRepository: ResumeLeadPrismaWriteRepositoryPort | null,
-      ) => new ResumeLeadDomainService(repository, readRepository, writeRepository),
+        auditLogWriter: AuditLogWriterPort,
+      ) => new ResumeLeadDomainService(repository, readRepository, writeRepository, auditLogWriter),
     },
   ],
   exports: [

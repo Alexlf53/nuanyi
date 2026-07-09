@@ -9,6 +9,7 @@ import {
   AssignApplicationLeadRequestDto,
   CompleteApplicationLeadRequestDto,
   FollowApplicationLeadRequestDto,
+  OverrideApplicationLeadStatusRequestDto,
 } from './application-lead.dto';
 
 @Controller('admin/application-leads')
@@ -62,5 +63,15 @@ export class AdminApplicationLeadController {
     @Body() body: CompleteApplicationLeadRequestDto,
   ): Promise<ApiResponseDto<AdminApplicationLeadDetailDto>> {
     return ok(await this.applicationService.complete({ accountId, roleCode }, leadId, body));
+  }
+
+  @Post(':leadId/override-status')
+  async overrideStatus(
+    @Param('leadId') leadId: string,
+    @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Headers('x-admin-session-role-code') roleCode: string | undefined,
+    @Body() body: OverrideApplicationLeadStatusRequestDto,
+  ): Promise<ApiResponseDto<AdminApplicationLeadDetailDto>> {
+    return ok(await this.applicationService.overrideStatus({ accountId, roleCode }, leadId, body));
   }
 }

@@ -54,6 +54,9 @@ import {
 } from '../src/modules/domain/applications/resume-lead.prisma-write-repository';
 import { ApplicationStatus, DeliveryLeadStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { StationMessageRepository } from '../src/modules/foundation/messages/station-message.repository';
+import { StationMessageService } from '../src/modules/foundation/messages/station-message.service';
+import { InProcessAuditLogWriter } from '../src/modules/foundation/audit-log/audit-log-writer';
 
 import {
   assertModelContains,
@@ -159,9 +162,59 @@ async function runAdminLeadStateMachineContract() {
   assert.equal(completed.followUpRecords.length, 2);
 }
 
+async function runAdminLeadOverrideContract() {
+  const domain = createDomain();
+  const service = new AdminApplicationLeadApplicationService(
+    domain,
+    new InProcessAuditLogWriter(),
+    new StationMessageService(new StationMessageRepository()),
+  );
+  const scope = { accountId: 'admin-demo-1' };
+  const enterpriseService = new EnterpriseApplicationApplicationService(domain);
+  await enterpriseService.markSuitable(
+    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
+    'application-demo-1',
+    { remark: '平台代录前先进入待邀约' },
+  );
+
+  const invited = await service.overrideStatus(scope, 'lead-demo-1', {
+    targetStatus: 'interview_invited',
+    reason: '平台电话代录面试邀约',
+    operatorName: '客服小王',
+    interviewInfo: {
+      interviewTime: '2026-07-12T10:00:00.000Z',
+      interviewMethod: 'online',
+      interviewAddress: 'https://meeting.example.com/override',
+      contactName: '企业HR',
+      contactMobile: '13900002222',
+    },
+  });
+  assert.equal(invited.applicationStatus, 'interview_invited');
+  assert.equal(invited.statusHistory.at(-1)?.toStatus, 'interview_invited');
+
+  const interviewId = domain.listCandidateInterviews({ userId: 'user-demo-1' }, {}).items[0]?.interview.interviewId;
+  assert.ok(interviewId);
+  await domain.transitionCandidateInterview({ userId: 'user-demo-1' }, interviewId, {
+    status: InterviewStatus.PendingInterview,
+    remark: '候选人接受面试',
+  });
+
+  const passed = await service.overrideStatus(scope, 'lead-demo-1', {
+    targetStatus: 'interview_passed',
+    reason: '平台回访确认面试通过',
+    operatorName: '客服小王',
+  });
+  assert.equal(passed.applicationStatus, 'interview_invited');
+  assert.equal(passed.followRecords.length, 0);
+
+  const detail = await service.getDetail(scope, 'lead-demo-1');
+  assert.equal(detail.applicationStatus, 'interview_invited');
+}
+
 export async function runResumeLeadAdminLeadsContract() {
   await runAdminApplicationLeadsContract();
   await runAdminLeadStateMachineContract();
+  await runAdminLeadOverrideContract();
 }
 
 if (process.argv[1]?.endsWith('resume-lead-admin-leads-contract.test.ts')) {

@@ -12,6 +12,8 @@ import { MiniappInterviewController } from '../src/modules/apps/miniapp/intervie
 import { createDomain } from './support/resume-lead-test-support';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
 import { HeaderSessionAdapter } from '../src/modules/foundation/auth/session-adapter';
+import { StationMessageRepository } from '../src/modules/foundation/messages/station-message.repository';
+import { StationMessageService } from '../src/modules/foundation/messages/station-message.service';
 
 class LimitedAdminSessionAdapter extends HeaderSessionAdapter {
   constructor(private readonly permissions: PlatformPermissionCode[]) {
@@ -57,8 +59,9 @@ function assertHttpErrorShape(
 
 async function runAdminInterviewContract() {
   const domain = createDomain();
+  const messageService = new StationMessageService(new StationMessageRepository());
   const enterpriseApplicationService = new EnterpriseApplicationApplicationService(domain);
-  const miniappInterviewController = new MiniappInterviewController(new MiniappInterviewApplicationService(domain));
+  const miniappInterviewController = new MiniappInterviewController(new MiniappInterviewApplicationService(domain, messageService));
   const adminController = new AdminInterviewController(
     new AdminInterviewApplicationService(
       domain,
@@ -117,8 +120,9 @@ async function runAdminInterviewContract() {
   assert.equal(passedDetail.data.status, InterviewStatus.Passed);
 
   const rejectDomain = createDomain();
+  const rejectMessageService = new StationMessageService(new StationMessageRepository());
   const rejectEnterpriseService = new EnterpriseApplicationApplicationService(rejectDomain);
-  const rejectMiniappController = new MiniappInterviewController(new MiniappInterviewApplicationService(rejectDomain));
+  const rejectMiniappController = new MiniappInterviewController(new MiniappInterviewApplicationService(rejectDomain, rejectMessageService));
   const rejectAdminController = new AdminInterviewController(
     new AdminInterviewApplicationService(
       rejectDomain,
@@ -195,7 +199,7 @@ async function runAdminInterviewContract() {
   const cancelledDomain = createDomain();
   const cancelledEnterpriseService = new EnterpriseApplicationApplicationService(cancelledDomain);
   const cancelledEnterpriseInterviewController = new EnterpriseInterviewController(
-    new EnterpriseInterviewApplicationService(cancelledDomain),
+    new EnterpriseInterviewApplicationService(cancelledDomain, new StationMessageService(new StationMessageRepository())),
   );
   const cancelledAdminController = new AdminInterviewController(
     new AdminInterviewApplicationService(
