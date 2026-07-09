@@ -136,3 +136,11 @@ shared-kernel -> 无业务运行时依赖
 4. 当前任务的 `task-spec.md` 和 `task-handoff.md`
 
 如果只是实现细节变化，不需要重写架构文档；如果状态、权限、依赖方向或模块边界变化，必须更新。
+
+## 9. A04 文件上传底座当前决策
+
+2026-07-09 确认：
+
+1. 先落 `files` 元数据表，字段口径为 `id`、`fileName`、`mimeType`、`fileSize`、`publicUrl`、`ownerType`、`ownerId`、`purpose`、`createdAt`。
+2. 企业证照和 logo 归属口径为 `ownerType=company`、`ownerId=companyId`，`purpose` 分别为 `business_license`、`company_logo`。
+3. dev 阶段允许继续使用本地生成的 `publicUrl`；真实 OSS 后续只替换 provider，不改前端接口。

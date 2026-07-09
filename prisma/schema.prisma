@@ -179,6 +179,35 @@ model ResumeAttachment {
   @@map("resume_attachments")
 }
 
+enum FileOwnerType {
+  company
+  user
+  platform
+}
+
+enum FilePurpose {
+  business_license
+  company_logo
+  disability_certificate
+  resume_attachment
+}
+
+model File {
+  id        String        @id
+  fileName  String
+  mimeType  String?
+  fileSize  Int?
+  publicUrl String
+  ownerType FileOwnerType
+  ownerId   String
+  purpose   FilePurpose
+  createdAt DateTime      @default(now())
+
+  @@index([ownerType, ownerId, createdAt(sort: Desc)])
+  @@index([purpose, createdAt(sort: Desc)])
+  @@map("files")
+}
+
 model ApplicationStatusHistory {
   id            String      @id @default(cuid())
   applicationId String

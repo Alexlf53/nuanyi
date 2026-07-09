@@ -24,10 +24,10 @@ export class CompanyOnboardingDomainService {
     private readonly repository: CompanyOnboardingRepository
   ) {}
 
-  submit(
+  async submit(
     input: SubmitCompanyOnboardingInput,
     config: CompanyOnboardingAuditConfig = defaultCompanyOnboardingAuditConfig
-  ): CompanyOnboardingAuditTask {
+  ): Promise<CompanyOnboardingAuditTask> {
     this.validateSubmission(input);
 
     const now = new Date().toISOString();
@@ -104,7 +104,7 @@ export class CompanyOnboardingDomainService {
     return task;
   }
 
-  review(input: ReviewCompanyOnboardingInput): CompanyOnboardingAuditTask {
+  async review(input: ReviewCompanyOnboardingInput): Promise<CompanyOnboardingAuditTask> {
     const result = input.result as string;
 
     if (result !== 'approved' && result !== 'rejected') {
@@ -186,7 +186,7 @@ export class CompanyOnboardingDomainService {
     return this.repository.saveReview(reviewedTask);
   }
 
-  applyThirdPartyVerificationResult(input: ApplyThirdPartyCompanyOnboardingResultInput): CompanyOnboardingAuditTask {
+  async applyThirdPartyVerificationResult(input: ApplyThirdPartyCompanyOnboardingResultInput): Promise<CompanyOnboardingAuditTask> {
     const config = input.config ?? defaultCompanyOnboardingAuditConfig;
     const task = this.getById(input.auditTaskId);
     const latestTask = this.repository.findLatestByUniqueKey(task.uniqueKey);

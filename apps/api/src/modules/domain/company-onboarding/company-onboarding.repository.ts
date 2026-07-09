@@ -18,7 +18,7 @@ export class CompanyOnboardingRepository {
   private sequence = 1;
 
   // 当前入驻审核联调用内存态打通三端闭环；生产化前必须迁到 Prisma 事务、真实 session/RBAC 与文件归属校验。
-  savePending(task: Omit<CompanyOnboardingAuditTask, 'auditTaskId'>): CompanyOnboardingAuditTask {
+  async savePending(task: Omit<CompanyOnboardingAuditTask, 'auditTaskId'>): Promise<CompanyOnboardingAuditTask> {
     const auditTaskId = `company-onboarding-audit-${this.sequence}`;
     this.sequence += 1;
 
@@ -88,7 +88,7 @@ export class CompanyOnboardingRepository {
       });
   }
 
-  saveReview(task: CompanyOnboardingAuditTask): CompanyOnboardingAuditTask {
+  async saveReview(task: CompanyOnboardingAuditTask): Promise<CompanyOnboardingAuditTask> {
     this.auditTasks.set(task.auditTaskId, task);
     // 审核结果会被企业端当前查询和平台当前态列表同时读取，必须同步公司维度和唯一键维度当前索引，避免两端状态漂移。
     this.latestAuditTaskIdByCompanyId.set(task.company.companyId, task.auditTaskId);

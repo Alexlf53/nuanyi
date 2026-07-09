@@ -87,17 +87,17 @@ export class AdminCompanyOnboardingApplicationService {
     }
   }
 
-  review(
+  async review(
     auditTaskId: string,
     sessionHeaders: { accountId?: string },
     body: ReviewAuditTaskRequestDto
-  ): AuditReviewResultDto {
-    const reviewedTask = (() => {
+  ): Promise<AuditReviewResultDto> {
+    const reviewedTask = await (async () => {
       try {
         const session = this.adminSessionService.resolve(sessionHeaders);
         this.adminSessionService.assertReviewerScope(session, body.reviewerId);
 
-        return this.domainService.review({
+        return await this.domainService.review({
           auditTaskId,
           result: body.result,
           rejectReason: body.rejectReason,

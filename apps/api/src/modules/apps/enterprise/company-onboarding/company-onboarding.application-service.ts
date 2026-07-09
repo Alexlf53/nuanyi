@@ -26,16 +26,16 @@ export class EnterpriseCompanyOnboardingApplicationService {
     private readonly configService: AppConfigService
   ) {}
 
-  submit(
+  async submit(
     sessionHeaders: { companyId?: string; accountId?: string },
     input: SubmitCompanyOnboardingRequestDto
-  ): EnterpriseCompanyOnboardingDto {
+  ): Promise<EnterpriseCompanyOnboardingDto> {
     try {
       const session = this.enterpriseSessionService.resolve(sessionHeaders);
       this.enterpriseSessionService.assertCompanyScope(session, input.companyId);
 
       return this.toDto(
-        this.domainService.submit(this.toDomainInput(session.companyId, session.accountId ?? '', input), {
+        await this.domainService.submit(this.toDomainInput(session.companyId, session.accountId ?? '', input), {
           enableThirdPartyVerification: this.configService.enableCompanyOnboardingThirdPartyVerification,
           enablePlatformAudit: this.configService.enableCompanyOnboardingPlatformAudit
         })
