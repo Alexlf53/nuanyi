@@ -33,6 +33,7 @@ export interface DeliveryListQuery {
 export interface DeliveryRecord {
   deliveryId: string;
   candidateName: string;
+  mobile: string;
   maskedMobile: string;
   city: string;
   resumeEducation: string;
@@ -58,6 +59,7 @@ export interface DeliveryRecord {
   educationSummary: string;
   workSummary: string;
   attachmentResumeName?: string;
+  attachmentResumeUrl?: string;
   contactVisibilityNote: string;
   latestNote: string;
   statusNote?: string;
