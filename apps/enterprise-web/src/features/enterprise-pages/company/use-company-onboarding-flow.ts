@@ -128,9 +128,13 @@ export function useCompanyOnboardingFlow({
         logoFileName: currentValues.logoFileName,
         logoFileRef: currentValues.logoFileRef,
       };
-      const nextState = await submitCompanyOnboarding(toCompanyOnboardingApiSubmitInput(submitValues, sessionContext), sessionContext);
-      setOnboardingState(nextState);
-      setUiMode('success');
+      await submitCompanyOnboarding(toCompanyOnboardingApiSubmitInput(submitValues, sessionContext), sessionContext);
+      const refreshedState = await getCurrentCompanyOnboarding(sessionContext);
+      if (!refreshedState) {
+        throw new Error('保存成功后暂未读回企业资料，请稍后刷新重试');
+      }
+      applyLoadedState(refreshedState);
+      messageApi.success('企业资料已保存并更新到当前页面。');
     } catch (error) {
       setSubmitError(getCompanyOnboardingSubmitErrorMessage(error));
     } finally {
@@ -208,6 +212,7 @@ export function useCompanyOnboardingFlow({
     clearRejectedLicenseFields();
     form.setFieldsValue({
       ...getEditableInitialValues(form.getFieldsValue(true), false, logoUploaded),
+      licenseName: undefined,
       licenseFileRef: undefined,
     });
   }
@@ -246,7 +251,6 @@ export function useCompanyOnboardingFlow({
     displayValues,
     editableInitialValues,
     handleApprovedEdit,
-    handleConfirmSubmitSuccess,
     handleLicenseRemove,
     handleLicenseUpload,
     handleLogoUpload,
@@ -260,7 +264,6 @@ export function useCompanyOnboardingFlow({
     loading,
     logoUploaded,
     messageContextHolder,
-    refreshingReview,
     setLogoUploaded,
     submitError,
     submitting,

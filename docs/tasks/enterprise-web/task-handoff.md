@@ -24,9 +24,9 @@
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | company file prepare wiring |
-| 当前任务 | ENTERPRISE-A04-COMPANY-FILE-PREPARE-WIRING-01 |
-| 任务状态 | 已完成；logo / 营业执照 prepare endpoint 已接线，提交继续带回文件引用 |
+| 当前主线 | company profile maintenance real api |
+| 当前任务 | ENTERPRISE-C05-COMPANY-PROFILE-MAINTENANCE-REAL-API-01 |
+| 任务状态 | 已完成；企业资料保存后会刷新并回显最新资料 |
 | 上一任务 | 企业端人才搜索简历查看入口首轮已完成并提交 |
 
 ## 交接写法
@@ -40,10 +40,11 @@
 
 ## 最近任务索引
 
-1. `2026-07-09-enterprise-login-reset-modal-closeout.md`
-2. `2026-07-09-enterprise-company-file-upload-seam-closeout.md`
-3. `2026-07-09-enterprise-auth-rbac-client-seam-closeout.md`
-4. `2026-07-09-enterprise-rbac-mainline-closeout.md`
+1. `2026-07-09-enterprise-company-profile-maintenance-real-api-closeout.md`
+2. `2026-07-09-enterprise-login-reset-modal-closeout.md`
+3. `2026-07-09-enterprise-company-file-upload-seam-closeout.md`
+4. `2026-07-09-enterprise-auth-rbac-client-seam-closeout.md`
+5. `2026-07-09-enterprise-rbac-mainline-closeout.md`
 4. `2026-07-09-enterprise-applications-interview-result-closeout.md`
 5. `2026-07-09-enterprise-interview-detail-copy-closeout.md`
 6. `2026-07-09-enterprise-interview-readback-closeout.md`
