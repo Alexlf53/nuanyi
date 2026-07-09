@@ -378,7 +378,7 @@ export function renderDeliveryDetailContent(input: {
       <DeliveryDetailSection title="基础信息">
         <Descriptions column={2} size="small">
           <Descriptions.Item label="姓名">{detailDelivery.candidateName}</Descriptions.Item>
-          <Descriptions.Item label="手机号">{detailDelivery.maskedMobile}</Descriptions.Item>
+          <Descriptions.Item label="手机号">{detailDelivery.mobile}</Descriptions.Item>
           <Descriptions.Item label="所在城市">{detailDelivery.city}</Descriptions.Item>
           <Descriptions.Item label="认证状态">{detailDelivery.certificationStatus}</Descriptions.Item>
           <Descriptions.Item label="残疾信息">{detailDelivery.disabilityInfo}</Descriptions.Item>
@@ -404,15 +404,30 @@ export function renderDeliveryDetailContent(input: {
         </Descriptions>
       </DeliveryDetailSection>
 
-      <DeliveryDetailSection title="经历摘要">
+      <DeliveryDetailSection title="教育经历">
         <Descriptions column={1} size="small">
           <Descriptions.Item label="教育经历">{detailDelivery.educationSummary}</Descriptions.Item>
+        </Descriptions>
+      </DeliveryDetailSection>
+
+      <DeliveryDetailSection title="工作经历">
+        <Descriptions column={1} size="small">
           <Descriptions.Item label="工作经历">{detailDelivery.workSummary}</Descriptions.Item>
         </Descriptions>
       </DeliveryDetailSection>
 
-      <DeliveryDetailSection title="无障碍适配">
-        <Typography.Text>{detailDelivery.accessibilityTags.join('、') || '暂无'}</Typography.Text>
+      <DeliveryDetailSection title="技能 / 个人优势">
+        <Descriptions column={1} size="small">
+          <Descriptions.Item label="技能 / 个人优势">{detailDelivery.skills.join('、') || '暂无'}</Descriptions.Item>
+        </Descriptions>
+      </DeliveryDetailSection>
+
+      <DeliveryDetailSection title="无障碍 / 残障信息">
+        <Descriptions column={1} size="small">
+          <Descriptions.Item label="无障碍适配">{detailDelivery.accessibilityTags.join('、') || '暂无'}</Descriptions.Item>
+          <Descriptions.Item label="残障信息">{detailDelivery.disabilityInfo}</Descriptions.Item>
+          <Descriptions.Item label="认证状态">{detailDelivery.certificationStatus}</Descriptions.Item>
+        </Descriptions>
       </DeliveryDetailSection>
 
       <DeliveryDetailSection title="附件简历">
@@ -421,7 +436,15 @@ export function renderDeliveryDetailContent(input: {
             <FileDoneOutlined />
             <Typography.Text>{detailDelivery.attachmentResumeName ?? '暂无附件简历'}</Typography.Text>
           </Space>
-          <Button disabled icon={<EyeOutlined />}>预览待接入</Button>
+          <Button
+            disabled={!detailDelivery.attachmentResumeUrl}
+            href={detailDelivery.attachmentResumeUrl}
+            target="_blank"
+            rel="noreferrer"
+            icon={<EyeOutlined />}
+          >
+            {detailDelivery.attachmentResumeUrl ? '下载附件简历' : '等待 API 下载地址'}
+          </Button>
         </Flex>
       </DeliveryDetailSection>
 
