@@ -18,6 +18,7 @@ import {
   canManageEnterpriseJobsFromOnboardingState,
   enterpriseJobCertificationRequiredMessage,
 } from './jobs/job-management-auth';
+import { buildEnterpriseJobApiListQuery } from './jobs/job-api-client';
 import { emptyCompanyOnboardingFormValues } from './company/company-onboarding-constants';
 import {
   buildEnterpriseJobEditRoute,
@@ -96,6 +97,30 @@ if (ENTERPRISE_JOB_CREATE_ROUTE !== '/jobs/new') {
 
 if (buildEnterpriseJobEditRoute('job-1') !== '/jobs/job-1/edit') {
   throw new Error('Enterprise job edit route builder must stay aligned to /jobs/[jobId]/edit.');
+}
+
+if (buildEnterpriseJobApiListQuery({
+  page: 1,
+  pageSize: 10,
+  publishStatus: 'not_published',
+}).get('status') !== null) {
+  throw new Error('Enterprise jobs not_published list slice must stay client-side until API supports the full status group.');
+}
+
+if (buildEnterpriseJobApiListQuery({
+  page: 1,
+  pageSize: 10,
+  publishStatus: 'published',
+}).get('status') !== 'published') {
+  throw new Error('Enterprise jobs published list slice must keep using published API status.');
+}
+
+if (buildEnterpriseJobApiListQuery({
+  page: 1,
+  pageSize: 10,
+  publishStatus: 'offline',
+}).get('status') !== 'offline') {
+  throw new Error('Enterprise jobs offline list slice must keep using offline API status.');
 }
 
 const jobsRouteSafetyChecklist = {

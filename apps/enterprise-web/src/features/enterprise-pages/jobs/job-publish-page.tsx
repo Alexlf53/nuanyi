@@ -45,6 +45,7 @@ import {
   type JobEditorValues,
 } from '../jobs-management-board.config';
 
+const standardJobCatalogUnavailableMessage = '标准岗位选项暂不可用，请先手动填写职位标题。';
 export function EnterpriseJobPublishPage(input: {
   mode: 'create' | 'edit';
   jobId?: string;
@@ -223,7 +224,7 @@ export function EnterpriseJobPublishPage(input: {
         setStandardJobCatalogError(undefined);
       } catch (error) {
         setStandardJobCatalogOptions([]);
-        setStandardJobCatalogError(error instanceof Error ? error.message : '标准岗位选项暂不可用，请先手动填写职位标题');
+        setStandardJobCatalogError(error instanceof Error ? error.message : standardJobCatalogUnavailableMessage);
       } finally {
         setStandardJobCatalogLoaded(true);
       }
@@ -260,16 +261,22 @@ export function EnterpriseJobPublishPage(input: {
 
     const item = standardJobCatalogOptions.find((option) => option.code === code);
     if (item) {
+      const currentTitle = editorForm.getFieldValue('title') as string | undefined;
+      const currentStandardJobName = editorForm.getFieldValue('standardJobName') as string | undefined;
+      const shouldSyncTitle = !currentTitle?.trim() || currentTitle === currentStandardJobName;
       editorForm.setFieldsValue({
-        title: item.name,
+        title: shouldSyncTitle ? item.name : currentTitle,
         standardJobCode: item.code,
         standardJobName: item.name,
       });
+      if (!shouldSyncTitle) {
+        messageApi.info('已更新标准岗位选择，当前职位标题保持您手动填写的内容。');
+      }
       setStandardJobCatalogError(undefined);
       return;
     }
 
-    setStandardJobCatalogError('标准岗位选项暂不可用，请先手动填写职位标题');
+    setStandardJobCatalogError(standardJobCatalogUnavailableMessage);
   }
 
   function validateSalaryValue(label: string, value: number | undefined): Promise<void> {
