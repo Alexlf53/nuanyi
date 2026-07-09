@@ -33,6 +33,7 @@
 6. 官网联系线索当前走独立 Prisma 表：`marketing_contact_leads` / `marketing_contact_lead_follow_records`，不混入 `application_leads` 投递线索池；官网提交入口为 `POST /api/v1/marketing/contact-leads`，平台后续处理入口为 `/api/v1/admin/marketing/contact-leads*`。
 7. 简历附件当前已落独立 Prisma 表 `resume_attachments`；小程序上传入口为 `POST /api/v1/miniapp/resume/attachments`，企业下载入口为 `GET /api/v1/enterprise/applications/attachments/:attachmentId/download`，当前仍复用 dev material upload/download seam。
 8. 文件上传底座当前统一由 `MaterialAccessService.createDevUploadPreparation/createDevUploadResult` 提供开发态 contract；残疾证材料上传准备与小程序简历附件上传准备已复用，企业证照/logo 仍待独立接线。
+9. A04 后续落库决策已确认：先落 `files` 元数据表，字段为 `id/fileName/mimeType/fileSize/publicUrl/ownerType/ownerId/purpose/createdAt`；企业证照/logo 使用 `ownerType=company`、`ownerId=companyId`、`purpose=business_license | company_logo`；dev 阶段继续允许本地生成 `publicUrl`，真实 OSS 后续只替换 provider，不改前端接口。
 
 ## 4. Handoffs 索引
 
