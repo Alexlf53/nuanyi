@@ -19,6 +19,14 @@
 
 2026-07-09 最新集成事实：
 
+1. 主仓已受控合入三包：
+   - API：`e640ac75 test: harden admin interview runtime smoke`
+   - 平台端：`b1800cb2 feat: switch admin interviews to real api`
+   - 小程序：`5830ecdc feat: align mp resume readiness flow`
+2. 合后验证通过：`admin-interview-contract`、API `typecheck/build`、平台端 `typecheck/build`、小程序 `typecheck/build`、`git diff --check`。
+3. 企业端人才搜索入口包 `67ad64c4` 暂不合入：CR 发现 mock 里有 `/mock-resumes/...pdf` 假附件下载 URL，已打回小蒋修复；修后再合。
+4. 当前主仓仍有三份既有 PRD 未提交改动，组长未触碰。
+
 1. 主仓已受控合入 admin interview seam 与三端收口：
    - API：`acdf2eae feat: add admin interview aggregation seam`
    - 平台端：`7a87a48b feat: prewire admin interview api adapter`

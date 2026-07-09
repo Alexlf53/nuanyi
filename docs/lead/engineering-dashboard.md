@@ -38,6 +38,21 @@
 
 | 负责人 | 当前结果 | 处理 |
 | --- | --- | --- |
+| 小习 | `5c45d7f5 test: harden admin interview runtime smoke` 已完成且 clean。 | 已 cherry-pick 合入主仓 `e640ac75`；验证 admin interview contract、API typecheck/build 通过。 |
+| 小毛 | `93fa0e74 feat: switch admin interviews to real api` 已完成且 clean。 | 已 cherry-pick 合入主仓 `b1800cb2`；验证 admin-web typecheck/build 通过。 |
+| 小邓 | `fc59aca5 feat: align mp resume readiness flow` 已完成且 clean。 | 已 cherry-pick 合入主仓 `5830ecdc`；验证 mp typecheck/build 通过。 |
+| 小蒋 | `67ad64c4 feat: add enterprise candidate search entry` 已完成但 CR 发现假附件下载 URL。 | 暂不合 main；已打回修复 `/mock-resumes/...pdf` 伪下载，修后再合。 |
+
+本轮合后主仓：
+
+1. `git diff --check` 通过。
+2. 仍有三份既有 PRD 未提交改动，组长未触碰。
+3. 下一步主线转向人才搜索真实 API seam、平台人才池/线索联动、小程序简历分段保存继续收口。
+
+2026-07-09 面试主链与简历 readiness 巡检：
+
+| 负责人 | 当前结果 | 处理 |
+| --- | --- | --- |
 | 小毛 | `7194412d feat: tighten admin interview detail followup flow` 已完成且 clean。 | 已 cherry-pick 合入主仓 `82615a1b`；验证 `admin-web typecheck/build` 通过。 |
 | 小蒋 | `ccb55c23 feat: wire enterprise interview mainline mock flow` 已完成且 clean。 | 已 cherry-pick 合入主仓 `063c1bd5`；验证 `enterprise-web typecheck/build` 通过。 |
 | 小邓 | `08f3c610 feat: sync mp interview action status` 已完成且 clean。 | 已 cherry-pick 合入主仓 `81d376e4`；验证 `mp typecheck/build` 通过。 |
