@@ -62,6 +62,7 @@
 33. interview result api mainline closeout：企业端记录结果的真实主路径继续是 `mark-passed` / `mark-not-passed`；`complete` 只保留兼容入口，不作为企业端新主路径提示。
 34. interview real readback closeout：企业端当前真实 API 主链路已明确为 applications invite 写、interviews list/detail 读、interviews result 写；mock 只保留在显式 source/env fallback 下，不伪装成真实主路径。
 35. candidate search entry closeout：企业端新增 `/candidates` 首轮入口；列表场景手机号继续脱敏，详情场景展示完整手机号，附件有 URL 直接下载、无 URL 明确等待 API。
+36. candidate api seam closeout：`/candidates` 当前已切到 API-first seam；页面继续只消费 `CandidateRecord`，list/detail DTO 与 fallback 统一收口在 candidates adapter/api-client/mapper 中。
 
 ## 4. 字段字典口径
 
@@ -165,3 +166,4 @@
 9. `docs/tasks/enterprise-web/handoffs/2026-07-09-enterprise-interview-result-api-mainline-closeout.md`
 10. `docs/tasks/enterprise-web/handoffs/2026-07-09-enterprise-interview-real-readback-closeout.md`
 11. `docs/tasks/enterprise-web/handoffs/2026-07-09-enterprise-candidate-search-entry-closeout.md`
+12. `docs/tasks/enterprise-web/handoffs/2026-07-09-enterprise-candidate-api-seam-closeout.md`

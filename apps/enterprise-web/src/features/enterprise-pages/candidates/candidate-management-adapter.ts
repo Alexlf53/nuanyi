@@ -1,4 +1,9 @@
 import type { CandidateListQuery, CandidateRecord } from './candidate-contract';
+import {
+  getCandidateApiSource,
+  getEnterpriseCandidateFromApi,
+  listEnterpriseCandidatesFromApi,
+} from './candidate-api-client';
 
 const mockCandidates: CandidateRecord[] = [
   {
@@ -46,6 +51,14 @@ const mockCandidates: CandidateRecord[] = [
 ];
 
 export async function listEnterpriseCandidates(query: CandidateListQuery = {}): Promise<CandidateRecord[]> {
+  if (getCandidateApiSource() === 'api') {
+    try {
+      return await listEnterpriseCandidatesFromApi(query);
+    } catch {
+      // ponytail: keep mock fallback until API seam lands fully; remove when read API is stable in all envs.
+    }
+  }
+
   await waitForMockLatency();
   const keyword = query.keyword?.trim();
   if (!keyword) {
@@ -60,6 +73,14 @@ export async function listEnterpriseCandidates(query: CandidateListQuery = {}): 
 }
 
 export async function getEnterpriseCandidate(candidateId: string): Promise<CandidateRecord> {
+  if (getCandidateApiSource() === 'api') {
+    try {
+      return await getEnterpriseCandidateFromApi(candidateId);
+    } catch {
+      // ponytail: keep mock fallback until detail API and attachment URL are stable; remove when API is ready.
+    }
+  }
+
   await waitForMockLatency();
   const candidate = mockCandidates.find((item) => item.candidateId === candidateId);
   if (!candidate) {
