@@ -682,6 +682,56 @@ git diff --check
 1. 本轮复用现有材料准备和提交 seam，但“我的”页/投递前校验的回流仍依赖它们下次重新读取认证状态。
 2. 本轮不是马上验收场景；已用 `pnpm --filter @nuanyi/mp build` 做本地构建确认，无需额外 dev server 重启。
 
+## 小程序认证状态回流到投递校验
+
+更新日期：2026-07-09
+
+本轮继续推进“残疾人认证主链路”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 主题
+
+1. 主题：`认证提交后投递校验能看到同一状态`
+2. 目标：把认证页提交后的状态回流接到投递前校验链路，不再让投递校验里的认证项固定停在旧 fixture。
+
+### 2. 改动点
+
+1. 投递校验接入认证真实状态：
+   - `apps/mp/src/adapters/application-adapter.ts`
+   - `loadApplicationCheckData` 读取认证 view，并把“残疾人认证”校验项改成基于同一份认证状态生成。
+2. 校验动作跟随认证状态：
+   - `apps/mp/src/adapters/application-adapter.ts`
+   - 未提交时保留“去认证”，已提交/已通过时切到“查看认证”，避免投递页继续停留在旧动作。
+3. 校验完成标记同步：
+   - `apps/mp/src/adapters/application-adapter.ts`
+   - 认证状态为 success 时将该项标记为 complete，让投递前校验和认证页看到的是同一判断结果。
+
+### 3. 本轮未改
+
+1. 不改 API/shared-kernel/企业端/平台端。
+2. 不新增 tab、不扩状态机、不堆 guard、不假成功。
+3. 不跨到职位详情、我的投递、简历编辑或求职期望入口。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+git diff --check
+```
+
+结果：
+
+1. `pnpm --filter @nuanyi/mp typecheck`：通过。
+2. `pnpm --filter @nuanyi/mp build`：通过；Sass legacy JS API warning 仍为既有非阻断。
+3. `git diff --check`：通过。
+
+### 5. 风险与边界
+
+1. 本轮只把投递校验接到认证真实状态读取，不改变投递 precheck API 契约。
+2. 本轮不是马上验收场景；已用 `pnpm --filter @nuanyi/mp build` 做本地构建确认，无需额外 dev server 重启。
+
 ## 小程序我的投递摘要时间文案收口
 
 更新日期：2026-07-08
