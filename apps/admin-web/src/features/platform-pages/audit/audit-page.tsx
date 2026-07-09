@@ -215,7 +215,7 @@ export function AuditPage() {
   const openApproveConfirm = (company: CompanyOnboardingReviewRow) => {
     modalApi.confirm({
       title: '确认通过企业入驻审核？',
-      content: `通过后，企业「${company.companyShortName}」将进入后续入驻流程。`,
+      content: `通过后，企业「${company.companyShortName}」将回到列表继续处理已通过任务。`,
       okText: '通过',
       cancelText: '取消',
       centered: true,
@@ -241,7 +241,7 @@ export function AuditPage() {
 
     modalApi.confirm({
       title: '确认批量通过企业入驻审核？',
-      content: `通过后，所选 ${selectedApprovableCount} 家企业将进入后续入驻流程。`,
+      content: `通过后，所选 ${selectedApprovableCount} 家企业将回到列表继续处理已通过任务。`,
       okText: '批量通过',
       cancelText: '取消',
       centered: true,
@@ -406,7 +406,7 @@ export function AuditPage() {
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
                 description={
                   <Space direction="vertical" size={8}>
-                    <Text type="secondary">审核任务加载失败，可重新拉取后再看。</Text>
+                    <Text type="secondary">审核任务加载失败，可重新拉取后再看企业审核主链路。</Text>
                     <Button onClick={() => void refreshRows()}>重新拉取</Button>
                   </Space>
                 }
