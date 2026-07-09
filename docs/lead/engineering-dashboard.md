@@ -29,10 +29,10 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 线程 `idle`；人才搜索 API-first adapter 与字段映射修复已合入主仓 `248a1a02`、`b5697c3a`；可继续做真实 API 联调与体验收口。 |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 线程 `idle`；`ADMIN-SOURCE-GUARD-VERIFY-SLIM-08` 已明确跳过，stop line 固化；本轮收紧结束。 |
-| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 线程 `idle`；企业人才搜索 read seam 已合入主仓 `ad861b8e`；当前工位 patch 与 main 等价，无需重复合，可继续做平台候选人池 admin read seam。 |
-| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 线程 `idle`；`MP-APPLICATION-CREATE-FAILURE-GUARD-SLIM-07` 已明确跳过，docs closeout 已足够；本轮收紧结束。 |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 线程 `idle`；站内信/代录读回相关包已合入；下一轮做企业端平台代录状态读回收口。 |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 线程 `idle`；投递线索池主流程已合入；下一轮做平台客服代录入口与动作接线。 |
+| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 线程 `idle`；小程序站内信 API 已合入主仓 `a4ad9bd0` + `8fbfc655`；下一轮做平台客服代录写接口和消息/历史闭环。 |
+| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 线程 `idle`；站内信面板与 `/api/v1/miniapp/messages` contract 已合入；下一轮做投递记录读回平台代录状态来源。 |
 
 2026-07-09 当前巡检：
 

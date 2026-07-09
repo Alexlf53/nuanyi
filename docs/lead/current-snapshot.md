@@ -19,6 +19,15 @@
 
 2026-07-09 最新集成事实：
 
+1. 主仓已受控合入小程序站内信 API 与小程序 contract 对齐：
+   - `a4ad9bd0 feat: add miniapp station messages mvp`
+   - `8fbfc655 fix: remove station message constructor fallbacks`
+   - `638d7bee fix: align mp station messages api contract`
+2. 合后验证通过：API `miniapp-station-messages-contract/typecheck/build`，小程序 `typecheck/build`，`git diff --check`。
+3. 站内信当前口径：小程序走 `/api/v1/miniapp/messages`、`/unread-count`、`:messageId/read`、`read-all`；API 暂为最小 in-memory/dev repo，覆盖投递、残疾证审核及部分面试/企业查看消息种子，生产持久化后续再做。
+4. 下一轮主模块：平台客服代录投递状态闭环。目标是平台线索池能代录投递/面试相关状态，API 写状态历史/操作日志/站内消息，企业端与小程序能读回状态来源和历史。
+5. 暂不继续拆 guard/docs/typecheck 小任务；模块完成后由组长做 CR、合并和必要修复。
+
 1. 主仓已受控合入企业人才搜索 API 与企业端 API-first adapter：
    - `ad861b8e feat: add enterprise candidate read seam`
    - `248a1a02 feat: add enterprise candidate api seam`
