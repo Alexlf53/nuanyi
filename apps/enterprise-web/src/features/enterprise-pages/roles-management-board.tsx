@@ -40,6 +40,8 @@ import {
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 import { resolveEnterpriseSettingsActionPermission } from './enterprise-action-permission-facade';
 
+const settingsWriteActionPendingMessage = '待 API 接入';
+
 interface RoleRow {
   key: string;
   name: string;
@@ -111,9 +113,9 @@ const roleStatusColorMap: Record<string, string> = {
   草稿: 'processing',
 };
 
-const roleEditPermission = resolveEnterpriseSettingsActionPermission();
-const roleAssignPermission = resolveEnterpriseSettingsActionPermission();
-const roleDisablePermission = resolveEnterpriseSettingsActionPermission();
+const roleEditPermission = resolveEnterpriseSettingsActionPermission({ disabledReason: settingsWriteActionPendingMessage });
+const roleAssignPermission = resolveEnterpriseSettingsActionPermission({ disabledReason: settingsWriteActionPendingMessage });
+const roleDisablePermission = resolveEnterpriseSettingsActionPermission({ disabledReason: settingsWriteActionPendingMessage });
 
 const roleColumns: TableProps<RoleRow>['columns'] = [
   {
@@ -146,11 +148,11 @@ const roleColumns: TableProps<RoleRow>['columns'] = [
     render: () => (
       <Space direction="vertical" size={2} className="enterprise-settings-action-stack">
         <Space size={0} wrap={false} className="enterprise-settings-action-row">
-          <Button type="link" disabled={!roleEditPermission.enabled}>编辑</Button>
-          <Button type="link" disabled={!roleAssignPermission.enabled}>分配权限</Button>
+          <Button type="link" disabled title={roleEditPermission.disabledReason}>编辑</Button>
+          <Button type="link" disabled title={roleAssignPermission.disabledReason}>分配权限</Button>
         </Space>
         <Space size={0} wrap={false} className="enterprise-settings-action-row">
-          <Button type="link" danger disabled={!roleDisablePermission.enabled}>停用</Button>
+          <Button type="link" danger disabled title={roleDisablePermission.disabledReason}>停用</Button>
         </Space>
       </Space>
     ),

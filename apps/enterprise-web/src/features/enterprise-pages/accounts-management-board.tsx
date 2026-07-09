@@ -39,6 +39,8 @@ import {
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 import { resolveEnterpriseSettingsActionPermission } from './enterprise-action-permission-facade';
 
+const settingsWriteActionPendingMessage = '待 API 接入';
+
 interface AccountRow {
   key: string;
   name: string;
@@ -110,9 +112,9 @@ const accountStatusColorMap: Record<string, string> = {
   停用: 'default',
 };
 
-const accountEditPermission = resolveEnterpriseSettingsActionPermission();
-const accountResetPasswordPermission = resolveEnterpriseSettingsActionPermission();
-const accountDisablePermission = resolveEnterpriseSettingsActionPermission();
+const accountEditPermission = resolveEnterpriseSettingsActionPermission({ disabledReason: settingsWriteActionPendingMessage });
+const accountResetPasswordPermission = resolveEnterpriseSettingsActionPermission({ disabledReason: settingsWriteActionPendingMessage });
+const accountDisablePermission = resolveEnterpriseSettingsActionPermission({ disabledReason: settingsWriteActionPendingMessage });
 
 const accountColumns: TableProps<AccountRow>['columns'] = [
   {
@@ -145,11 +147,11 @@ const accountColumns: TableProps<AccountRow>['columns'] = [
     render: () => (
       <Space direction="vertical" size={2} className="enterprise-settings-action-stack">
         <Space size={0} wrap={false} className="enterprise-settings-action-row">
-          <Button type="link" disabled={!accountEditPermission.enabled}>编辑</Button>
-          <Button type="link" disabled={!accountResetPasswordPermission.enabled}>重置密码</Button>
+          <Button type="link" disabled title={accountEditPermission.disabledReason}>编辑</Button>
+          <Button type="link" disabled title={accountResetPasswordPermission.disabledReason}>重置密码</Button>
         </Space>
         <Space size={0} wrap={false} className="enterprise-settings-action-row">
-          <Button type="link" danger disabled={!accountDisablePermission.enabled}>停用</Button>
+          <Button type="link" danger disabled title={accountDisablePermission.disabledReason}>停用</Button>
         </Space>
       </Space>
     ),
