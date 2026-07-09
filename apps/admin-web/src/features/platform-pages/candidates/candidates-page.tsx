@@ -1,42 +1,98 @@
 'use client';
 
 import { UserOutlined } from '@ant-design/icons';
-import { Card, Descriptions, Drawer, Empty, Space, Table, Tag, Typography, message } from 'antd';
+import { Button, Card, Descriptions, Drawer, Empty, Form, Input, Select, Space, Spin, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { SearchCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
-import { listCandidatePool, type CandidatePoolDetail, type CandidatePoolRow } from './candidate-pool-api';
+import { getCandidatePoolDetail, listCandidatePool, type CandidatePoolDetail, type CandidatePoolRow } from './candidate-pool-api';
 
 const { Text } = Typography;
+
+type CandidateFilterValues = {
+  keyword?: string;
+  disabilityCertificationStatus?: string;
+  attachmentStatus?: string;
+};
 
 export function CandidatesPage() {
   const [rows, setRows] = useState<CandidatePoolRow[]>([]);
   const [detailsById, setDetailsById] = useState<Record<string, CandidatePoolDetail>>({});
   const [readinessMessage, setReadinessMessage] = useState('');
+  const [filterOptions, setFilterOptions] = useState({
+    disabilityCertificationStatuses: [] as string[],
+    attachmentStatuses: [] as string[],
+  });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDetailLoading, setIsDetailLoading] = useState(false);
+  const [detailLoadFailed, setDetailLoadFailed] = useState(false);
+  const [selectedDetail, setSelectedDetail] = useState<CandidatePoolDetail | null>(null);
+  const [form] = Form.useForm<CandidateFilterValues>();
   const [messageApi, contextHolder] = message.useMessage();
 
+  const loadList = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const viewModel = await listCandidatePool();
+      setRows(viewModel.rows);
+      setDetailsById(viewModel.detailsById);
+      setReadinessMessage(viewModel.readinessMessage);
+      setFilterOptions(viewModel.filterOptions);
+    } catch {
+      messageApi.error('候选人池加载失败，请稍后重试');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [messageApi]);
+
   useEffect(() => {
-    const timer = window.setTimeout(async () => {
-      setIsLoading(true);
-      try {
-        const viewModel = await listCandidatePool();
-        setRows(viewModel.rows);
-        setDetailsById(viewModel.detailsById);
-        setReadinessMessage(viewModel.readinessMessage);
-      } catch {
-        messageApi.error('候选人池加载失败，请稍后重试');
-      } finally {
-        setIsLoading(false);
-      }
+    const timer = window.setTimeout(() => {
+      void loadList();
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, [messageApi]);
+  }, [loadList]);
 
-  const selectedDetail = selectedId ? detailsById[selectedId] : null;
+  const openDetail = useCallback(async (candidateId: string) => {
+    setSelectedId(candidateId);
+    setIsDetailLoading(true);
+    setDetailLoadFailed(false);
+    try {
+      const detail = await getCandidatePoolDetail(candidateId, detailsById[candidateId] ?? null);
+      setSelectedDetail(detail);
+      setDetailsById((current) => ({ ...current, [candidateId]: detail }));
+    } catch {
+      setSelectedDetail(null);
+      setDetailLoadFailed(true);
+      messageApi.error('候选人详情加载失败，请稍后重试');
+    } finally {
+      setIsDetailLoading(false);
+    }
+  }, [detailsById, messageApi]);
+
+  const filteredRows = useMemo(() => {
+    const values = form.getFieldsValue();
+    const keyword = values.keyword?.trim().toLowerCase();
+
+    return rows.filter((row) => {
+      if (keyword) {
+        const haystack = [row.name, row.maskedMobile, row.city, row.jobIntention, row.source].join(' ').toLowerCase();
+        if (!haystack.includes(keyword)) {
+          return false;
+        }
+      }
+      if (values.disabilityCertificationStatus && row.disabilityCertificationStatus !== values.disabilityCertificationStatus) {
+        return false;
+      }
+      if (values.attachmentStatus && row.attachmentStatus !== values.attachmentStatus) {
+        return false;
+      }
+      return true;
+    });
+  }, [form, rows]);
 
   const columns = useMemo<ColumnsType<CandidatePoolRow>>(
     () => [
@@ -62,10 +118,10 @@ export function CandidatesPage() {
         title: '操作',
         key: 'action',
         width: 120,
-        render: (_, row) => <a onClick={() => setSelectedId(row.candidateId)}>查看详情</a>,
+        render: (_, row) => <a onClick={() => void openDetail(row.candidateId)}>查看详情</a>,
       },
     ],
-    [],
+    [openDetail],
   );
 
   return (
@@ -89,10 +145,35 @@ export function CandidatesPage() {
           },
         ]}
       />
+      <SearchCard formProps={{ form }}>
+        <Form.Item label="关键词" name="keyword">
+          <Input allowClear placeholder="姓名 / 手机号 / 城市 / 求职意向 / 来源" />
+        </Form.Item>
+        <Form.Item label="残障认证状态" name="disabilityCertificationStatus">
+          <Select
+            allowClear
+            placeholder="全部认证状态"
+            options={filterOptions.disabilityCertificationStatuses.map((value) => ({ value, label: value }))}
+          />
+        </Form.Item>
+        <Form.Item label="附件状态" name="attachmentStatus">
+          <Select
+            allowClear
+            placeholder="全部附件状态"
+            options={filterOptions.attachmentStatuses.map((value) => ({ value, label: value }))}
+          />
+        </Form.Item>
+        <Space.Compact className="admin-filter-actions">
+          <Button type="primary" onClick={() => form.submit()}>
+            查询
+          </Button>
+          <Button onClick={() => form.resetFields()}>重置</Button>
+        </Space.Compact>
+      </SearchCard>
       <Card title="候选人池" className="admin-page-fill">
         <Table
           columns={columns}
-          dataSource={rows}
+          dataSource={filteredRows}
           loading={isLoading}
           rowKey="candidateId"
           pagination={{ pageSize: 10, showSizeChanger: false }}
@@ -100,8 +181,25 @@ export function CandidatesPage() {
           scroll={{ x: 1300 }}
         />
       </Card>
-      <Drawer title="候选人详情" width={640} open={Boolean(selectedDetail)} onClose={() => setSelectedId(null)}>
-        {selectedDetail ? (
+      <Drawer
+        title="候选人详情"
+        width={640}
+        open={Boolean(selectedId)}
+        onClose={() => {
+          setSelectedId(null);
+          setSelectedDetail(null);
+          setDetailLoadFailed(false);
+        }}
+      >
+        {isDetailLoading ? <Spin /> : null}
+        {!isDetailLoading && detailLoadFailed ? (
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="候选人详情加载失败">
+            <Button type="primary" onClick={() => (selectedId ? void openDetail(selectedId) : undefined)}>
+              重试
+            </Button>
+          </Empty>
+        ) : null}
+        {!isDetailLoading && !detailLoadFailed && selectedDetail ? (
           <Space direction="vertical" size={16} className="admin-page-stack">
             <Card size="small" title="基础信息">
               <Descriptions column={1} size="small" bordered>

@@ -53,6 +53,10 @@ export type CandidatePoolListViewModel = {
   rows: CandidatePoolRow[];
   detailsById: Record<string, CandidatePoolDetail>;
   readinessMessage: string;
+  filterOptions: {
+    disabilityCertificationStatuses: string[];
+    attachmentStatuses: string[];
+  };
 };
 
 const CANDIDATE_API_BASE_PATH = '/api/v1';
@@ -120,6 +124,28 @@ async function requestCandidateDetail(candidateId: string) {
   });
 }
 
+function buildRows(details: CandidatePoolDetail[]): CandidatePoolRow[] {
+  return details.map((detail) => ({
+    candidateId: detail.candidateId,
+    name: detail.name,
+    maskedMobile: detail.maskedMobile,
+    city: detail.city,
+    disabilityCertificationStatus: detail.disabilityCertificationStatus,
+    jobIntention: detail.jobIntention,
+    resumeCompleteness: detail.resumeCompleteness,
+    attachmentStatus: detail.attachmentStatus,
+    latestUpdatedAt: detail.latestUpdatedAt,
+    source: detail.source,
+  }));
+}
+
+function buildFilterOptions(rows: CandidatePoolRow[]) {
+  return {
+    disabilityCertificationStatuses: Array.from(new Set(rows.map((row) => row.disabilityCertificationStatus))),
+    attachmentStatuses: Array.from(new Set(rows.map((row) => row.attachmentStatus))),
+  };
+}
+
 export async function listCandidatePool(): Promise<CandidatePoolListViewModel> {
   try {
     const rows = await requestCandidateList();
@@ -133,38 +159,33 @@ export async function listCandidatePool(): Promise<CandidatePoolListViewModel> {
       }),
     );
 
+    const candidateRows = buildRows(details);
+
     return {
-      rows: details.map((detail) => ({
-        candidateId: detail.candidateId,
-        name: detail.name,
-        maskedMobile: detail.maskedMobile,
-        city: detail.city,
-        disabilityCertificationStatus: detail.disabilityCertificationStatus,
-        jobIntention: detail.jobIntention,
-        resumeCompleteness: detail.resumeCompleteness,
-        attachmentStatus: detail.attachmentStatus,
-        latestUpdatedAt: detail.latestUpdatedAt,
-        source: detail.source,
-      })),
+      rows: candidateRows,
       detailsById: Object.fromEntries(details.map((detail) => [detail.candidateId, detail])),
       readinessMessage: '平台候选人池默认走真实 admin candidates API；接口未就绪时回退本地 fallback。',
+      filterOptions: buildFilterOptions(candidateRows),
     };
   } catch {
+    const candidateRows = buildRows(fallbackRows);
+
     return {
-      rows: fallbackRows.map((detail) => ({
-        candidateId: detail.candidateId,
-        name: detail.name,
-        maskedMobile: detail.maskedMobile,
-        city: detail.city,
-        disabilityCertificationStatus: detail.disabilityCertificationStatus,
-        jobIntention: detail.jobIntention,
-        resumeCompleteness: detail.resumeCompleteness,
-        attachmentStatus: detail.attachmentStatus,
-        latestUpdatedAt: detail.latestUpdatedAt,
-        source: detail.source,
-      })),
+      rows: candidateRows,
       detailsById: Object.fromEntries(fallbackRows.map((detail) => [detail.candidateId, detail])),
-      readinessMessage: '平台候选人池真实 API 尚未就绪，当前展示 fallback 页面壳，不伪造附件下载。'
+      readinessMessage: '平台候选人池真实 API 尚未就绪，当前展示 fallback 页面壳，不伪造附件下载。',
+      filterOptions: buildFilterOptions(candidateRows),
     };
+  }
+}
+
+export async function getCandidatePoolDetail(candidateId: string, fallbackDetail?: CandidatePoolDetail | null) {
+  try {
+    return await requestCandidateDetail(candidateId);
+  } catch {
+    if (fallbackDetail) {
+      return fallbackDetail;
+    }
+    throw new Error('候选人详情加载失败');
   }
 }
