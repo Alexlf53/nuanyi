@@ -67,7 +67,7 @@ const resume: MiniappResumeDto = {
     skills: ['普通话'],
   },
   accessibilityTags: ['无障碍办公'],
-  attachments: [{ attachmentId: 'attachment-1', fileName: 'resume.pdf', fileType: 'application/pdf', fileSize: 1, uploadedAt: '2026-07-01T00:00:00.000Z' }],
+  attachments: [{ attachmentId: 'attachment-1', fileName: 'resume.pdf', fileType: 'application/pdf', fileSize: 1, uploadedAt: '2026-07-01T00:00:00.000Z', downloadUrl: '/materials/dev/user-1/resume.pdf' }],
   completion: { score: 100, missingItems: [] },
   completenessScore: 100,
   missingRequiredFields: [],
@@ -137,16 +137,22 @@ const enterpriseDetail: EnterpriseApplicationDetailDto = {
     userId: 'user-1',
     name: '林小暖',
     mobileMasked: '138****5678',
-    basicInfo: { name: '林小暖', mobileMasked: '138****5678' },
+    basicInfo: { name: '林小暖', mobileMasked: '138****5678', mobile: '13812345678' },
     disabilityInfo: { disabilityType: '肢体残疾', disabilityAuthStatus: 'approved' },
     jobExpectations: resume.jobExpectations,
     experienceSummary: resume.experienceSummary,
     accessibilityTags: resume.accessibilityTags,
+    attachments: resume.attachments,
     completenessScore: 100,
     missingRequiredFields: [],
     updatedAt: '2026-07-01T00:00:00.000Z',
   },
   statusHistory: [{ historyId: 'history-1', toStatus: ApplicationStatus.Submitted, sourceType: 'system', createdAt: '2026-07-01T00:00:00.000Z' }],
+};
+
+const enterpriseAttachmentDownload = {
+  attachmentId: 'attachment-1',
+  downloadUrl: '/materials/dev/user-1/resume.pdf',
 };
 
 const markSuitableRequest: MarkEnterpriseApplicationSuitableRequestDto = {

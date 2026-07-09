@@ -31,12 +31,14 @@
 4. 企业职位/投递/面试已有部分 Prisma write UOW seam；未配置 Prisma write repo 时仍保留 in-memory fallback，属于 dev/readiness degraded。
 5. RBAC、真实 session、完整 data scope、foundation audit-log、真实 OSS safe URL 仍是生产化缺口；health/readiness 不能标成生产完成。
 6. 官网联系线索当前走独立 Prisma 表：`marketing_contact_leads` / `marketing_contact_lead_follow_records`，不混入 `application_leads` 投递线索池；官网提交入口为 `POST /api/v1/marketing/contact-leads`，平台后续处理入口为 `/api/v1/admin/marketing/contact-leads*`。
+7. 简历附件当前已落独立 Prisma 表 `resume_attachments`；小程序上传入口为 `POST /api/v1/miniapp/resume/attachments`，企业下载入口为 `GET /api/v1/enterprise/applications/attachments/:attachmentId/download`，当前仍复用 dev material upload/download seam。
 
 ## 4. Handoffs 索引
 
 1. `docs/tasks/api/handoffs/2026-07-09-enterprise-jobs-boundary-closeout.md`
 2. `docs/tasks/api/handoffs/2026-07-09-application-records-read-mainline.md`
 3. `docs/tasks/api/handoffs/2026-07-09-marketing-contact-leads-mainline.md`
+4. `docs/tasks/api/handoffs/2026-07-09-resume-attachment-upload-download-mainline.md`
 
 ## 5. 恢复阅读顺序
 
