@@ -1,7 +1,7 @@
 'use client';
 
 import { CalendarOutlined, SearchOutlined } from '@ant-design/icons';
-import { Button, Card, Col, Descriptions, Drawer, Form, Input, Row, Select, Space, Table, Tag, Timeline, Typography } from 'antd';
+import { Button, Card, Col, Descriptions, Drawer, Form, Input, Modal, Row, Select, Space, Table, Tag, Timeline, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useMemo, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
@@ -9,19 +9,16 @@ import { AdminStatusBadge } from '../shared/admin-status-badge';
 import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
-import { listAdminInterviews } from './interview-module-api';
+import { listAdminInterviews, recordAdminInterviewResult } from './interview-module-api';
 import type { AdminInterviewDetailViewModel, AdminInterviewRowViewModel } from './interview-module-api';
+import { InterviewStatus } from '@nuanyi/shared-kernel';
 
 const { Paragraph, Text } = Typography;
 
-const futureActionLabels = [
-  '取消',
-  '改期',
-  '标记到面',
-  '完成',
-  '结果记录',
-  '再次邀约',
-] as const;
+type InterviewResultFormValues = {
+  result: InterviewStatus.Passed | InterviewStatus.NotPassed;
+  note: string;
+};
 
 const readinessPanelItems = [
   {
@@ -132,15 +129,29 @@ export function InterviewsPage() {
   const [groupSummary, setGroupSummary] = useState<Awaited<ReturnType<typeof listAdminInterviews>>['groupSummary']>([]);
   const [readinessMessage, setReadinessMessage] = useState('');
   const [selectedInterviewId, setSelectedInterviewId] = useState<string | null>(null);
+  const [isResultModalOpen, setIsResultModalOpen] = useState(false);
+  const [isSubmittingResult, setIsSubmittingResult] = useState(false);
+  const [resultForm] = Form.useForm<InterviewResultFormValues>();
+  const [messageApi, contextHolder] = message.useMessage();
+
+  const refreshViewModel = async (selectedId?: string | null) => {
+    const viewModel = await listAdminInterviews();
+    setRows(viewModel.rows);
+    setDetailsById(viewModel.detailsById);
+    setFilterOptions(viewModel.filterOptions);
+    setGroupSummary(viewModel.groupSummary);
+    setReadinessMessage(viewModel.readinessMessage);
+    if (selectedId) {
+      setSelectedInterviewId(selectedId);
+    }
+  };
 
   useEffect(() => {
-    void listAdminInterviews().then((viewModel) => {
-      setRows(viewModel.rows);
-      setDetailsById(viewModel.detailsById);
-      setFilterOptions(viewModel.filterOptions);
-      setGroupSummary(viewModel.groupSummary);
-      setReadinessMessage(viewModel.readinessMessage);
-    });
+    const timer = window.setTimeout(() => {
+      void refreshViewModel();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, []);
 
   const selectedDetail = selectedInterviewId ? detailsById[selectedInterviewId] : null;
@@ -193,16 +204,26 @@ export function InterviewsPage() {
           <AdminTableActionRow>
             <AdminTableActionButton onClick={() => setSelectedInterviewId(row.interviewId)}>查看详情</AdminTableActionButton>
             <AdminTableActionButton disabled>改期</AdminTableActionButton>
-            <AdminTableActionButton disabled>结果记录</AdminTableActionButton>
+            <AdminTableActionButton
+              disabled={!row.actionViewModel.canRecordResult || isSubmittingResult}
+              onClick={() => {
+                resultForm.resetFields();
+                setSelectedInterviewId(row.interviewId);
+                setIsResultModalOpen(true);
+              }}
+            >
+              结果记录
+            </AdminTableActionButton>
           </AdminTableActionRow>
         ),
       },
     ],
-    [],
+    [isSubmittingResult, resultForm],
   );
 
   return (
     <AdminPageShell>
+      {contextHolder}
       <InfoPanel
         title="面试模块接入边界"
         icon={<CalendarOutlined />}
@@ -301,14 +322,24 @@ export function InterviewsPage() {
             </Descriptions>
             <Card title="未来动作入口" size="small">
               <Space wrap>
-                {futureActionLabels.map((label) => (
-                  <Button key={label} disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>
-                    {label}
-                  </Button>
-                ))}
+                <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>取消</Button>
+                <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>改期</Button>
+                <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>标记到面</Button>
+                <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>完成</Button>
+                <Button
+                  type="primary"
+                  disabled={!selectedDetail.actionViewModel.canRecordResult || isSubmittingResult}
+                  onClick={() => {
+                    resultForm.resetFields();
+                    setIsResultModalOpen(true);
+                  }}
+                >
+                  结果记录
+                </Button>
+                <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>再次邀约</Button>
               </Space>
               <Paragraph type="secondary" className="admin-inline-help">
-                真实 action result 未稳定前不执行动作、不刷新列表、不展示成功提示。
+                当前先走本地 adapter 双态记录结果，并把状态回流到列表和详情；真实 API action result 接入后切换。
               </Paragraph>
             </Card>
             <Card title="安全摘要 / 操作时间线" size="small">
@@ -327,6 +358,58 @@ export function InterviewsPage() {
           </Space>
         ) : null}
       </Drawer>
+      <Modal
+        title="记录面试结果"
+        open={isResultModalOpen}
+        okText="提交"
+        cancelText="取消"
+        confirmLoading={isSubmittingResult}
+        onCancel={() => setIsResultModalOpen(false)}
+        onOk={() => {
+          void resultForm.validateFields().then(async (values) => {
+            if (!selectedInterviewId) {
+              return;
+            }
+            setIsSubmittingResult(true);
+            try {
+              const updated = await recordAdminInterviewResult({
+                interviewId: selectedInterviewId,
+                result: values.result,
+                note: values.note,
+              });
+              await refreshViewModel(updated.interviewId);
+              setIsResultModalOpen(false);
+              messageApi.success(updated.actionViewModel.safeMessage ?? '面试结果已记录');
+            } catch {
+              messageApi.error('面试结果记录失败，请稍后重试');
+            } finally {
+              setIsSubmittingResult(false);
+            }
+          });
+        }}
+      >
+        <Form form={resultForm} layout="vertical">
+          <Form.Item
+            label="结果"
+            name="result"
+            rules={[{ required: true, message: '请选择面试结果' }]}
+          >
+            <Select
+              options={[
+                { value: InterviewStatus.Passed, label: '面试通过' },
+                { value: InterviewStatus.NotPassed, label: '面试未通过' },
+              ]}
+            />
+          </Form.Item>
+          <Form.Item
+            label="跟进记录"
+            name="note"
+            rules={[{ required: true, message: '请填写面试跟进记录' }]}
+          >
+            <Input.TextArea rows={4} maxLength={200} showCount placeholder="记录本次面试结果和后续处理建议" />
+          </Form.Item>
+        </Form>
+      </Modal>
     </AdminPageShell>
   );
 }

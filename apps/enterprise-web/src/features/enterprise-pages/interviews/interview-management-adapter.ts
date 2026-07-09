@@ -11,6 +11,7 @@ import type {
   InterviewDetail,
   InterviewListQuery,
   InterviewRecord,
+  InterviewResultFormValues,
 } from './interview-contract';
 import {
   matchesInterviewQuery,
@@ -33,6 +34,7 @@ export type {
   InterviewListQuery,
   InterviewMethod,
   InterviewRecord,
+  InterviewResultFormValues,
   InterviewReinviteFormGapPolicy,
   InterviewStatusPresentation,
   InterviewSummaryMetric,

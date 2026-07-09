@@ -87,8 +87,14 @@ export type AdminInterviewListViewModel = {
   readinessMessage: string;
 };
 
-const INTERVIEW_READINESS_MESSAGE = '面试真实 API 字段未稳定，当前仅提供平台端页面壳、adapter seam 和安全动作消费位。';
-const INTERVIEW_ACTION_DISABLED_REASON = '面试真实动作契约未稳定，暂不可在平台端直接执行';
+export type AdminInterviewRecordResultPayload = {
+  interviewId: string;
+  result: InterviewStatus.Passed | InterviewStatus.NotPassed;
+  note: string;
+};
+
+const INTERVIEW_READINESS_MESSAGE = '面试真实 API 字段未稳定，当前先提供平台端 mock/adapter 双态主链路。';
+const INTERVIEW_ACTION_DISABLED_REASON = '当前动作仅在本地 adapter 双态下可用，待真实 API action result 接入。';
 const INTERVIEW_API_PENDING_PREFIX = '待 API 返回';
 const INTERVIEW_FIXTURE_SOURCE_LABEL = '平台代录 readiness fixture';
 
@@ -96,11 +102,13 @@ function buildPendingApiLabel(label: string): string {
   return `${INTERVIEW_API_PENDING_PREFIX}${label}`;
 }
 
-function buildInterviewActionViewModel(): AdminInterviewActionViewModel {
+function buildInterviewActionViewModel(status: InterviewStatus): AdminInterviewActionViewModel {
+  const canRecordResult = status === InterviewStatus.Completed;
+  const canComplete = status === InterviewStatus.PendingInterview || status === InterviewStatus.Accepted;
   return {
     ...buildAdminRealActionResultViewModel({
       actionExecuted: false,
-      disabledReason: INTERVIEW_ACTION_DISABLED_REASON,
+      disabledReason: canRecordResult || canComplete ? null : INTERVIEW_ACTION_DISABLED_REASON,
       refreshNeeded: false,
       safeMessage: null,
       auditEvidenceSummary: null,
@@ -108,8 +116,8 @@ function buildInterviewActionViewModel(): AdminInterviewActionViewModel {
     canCancel: false,
     canReschedule: false,
     canMarkArrived: false,
-    canComplete: false,
-    canRecordResult: false,
+    canComplete,
+    canRecordResult,
     canReinvite: false,
   };
 }
@@ -167,40 +175,48 @@ const devFixtureRows: AdminInterviewDetailViewModel[] = [
     contactMobile: buildPendingApiLabel('联系电话'),
     status: InterviewStatus.PendingConfirmation,
     statusBadge: getInterviewStatusBadge(InterviewStatus.PendingConfirmation),
-    actionViewModel: buildInterviewActionViewModel(),
+    actionViewModel: buildInterviewActionViewModel(InterviewStatus.Completed),
     auditEvidenceSummary: null,
     roundLabel: '第 1 轮',
-    note: '真实面试列表/详情 API 未稳定，本页只保留字段口径和安全动作消费位。',
+    note: '真实面试列表/详情 API 未稳定，当前先走平台端 mock/adapter 双态面试跟进主链路。',
     deliverySummary: {
-      applicationStatusLabel: buildPendingApiLabel('投递状态'),
-      leadStatusLabel: buildPendingApiLabel('线索状态'),
-      submittedAtLabel: buildPendingApiLabel('投递/邀约时间'),
+      applicationStatusLabel: '已投递',
+      leadStatusLabel: '跟进中',
+      submittedAtLabel: '2026-07-08 14:20',
     },
     candidateMaterialSummary: {
-      resumeSnapshotLabel: buildPendingApiLabel('简历快照安全入口'),
-      attachmentResumeLabel: buildPendingApiLabel('附件简历安全摘要'),
-      disabilityCertificationLabel: buildPendingApiLabel('残疾证审核安全摘要'),
+      resumeSnapshotLabel: '已同步简历快照',
+      attachmentResumeLabel: '附件简历已上传',
+      disabilityCertificationLabel: '残疾证审核已完成',
     },
     accessibilitySummary: {
-      needs: [buildPendingApiLabel('无障碍支持需求')],
-      supportNote: '无障碍支持字段需等待 API 稳定后由 adapter 收敛。',
+      needs: ['视频面试字幕支持'],
+      supportNote: '候选人希望先记录面试结果，再安排下一轮沟通。',
     },
     timeline: [
       {
+        key: 'interview-dev-1-t0',
+        time: '2026-07-09 09:00',
+        title: '进入待记录结果',
+        summary: '本轮面试已结束，等待平台记录结果并回到列表继续处理。',
+      },
+      {
         key: 'interview-dev-1-t1',
-        time: INTERVIEW_API_PENDING_PREFIX,
-        title: '面试邀约待确认',
-        summary: '后续由 API/foundation audit-log 返回安全摘要后展示。',
+        time: '2026-07-08 15:30',
+        title: '完成面试',
+        summary: '企业反馈候选人沟通顺畅，等待记录最终结果。',
       },
     ],
   },
 ];
 
+let devInterviewRows = [...devFixtureRows];
+
 export async function listAdminInterviews(): Promise<AdminInterviewListViewModel> {
-  const detailsById = Object.fromEntries(devFixtureRows.map((row) => [row.interviewId, row]));
+  const detailsById = Object.fromEntries(devInterviewRows.map((row) => [row.interviewId, row]));
 
   return {
-    rows: devFixtureRows.map(toInterviewRowViewModel),
+    rows: devInterviewRows.map(toInterviewRowViewModel),
     detailsById,
     filterOptions: {
       statuses: [
@@ -220,22 +236,63 @@ export async function listAdminInterviews(): Promise<AdminInterviewListViewModel
       {
         key: 'pendingConfirmation',
         label: interviewStatusMeta[InterviewStatus.PendingConfirmation].label,
-        count: devFixtureRows.filter((row) => row.status === InterviewStatus.PendingConfirmation).length,
+        count: devInterviewRows.filter((row) => row.status === InterviewStatus.PendingConfirmation).length,
         description: '等待求职者确认的面试记录，真实数量以后端返回为准。',
       },
       {
         key: 'today',
         label: '今日面试',
-        count: 0,
-        description: '今日面试统计等待 API 日期字段后接入。',
+        count: devInterviewRows.filter((row) => row.status === InterviewStatus.PendingInterview || row.status === InterviewStatus.Completed).length,
+        description: '当前双态 fixture 中需要平台继续处理的面试记录。',
       },
       {
         key: 'needsResult',
         label: '待记录结果',
-        count: 0,
-        description: '面试结果记录动作等待 API action result 后开放。',
+        count: devInterviewRows.filter((row) => row.status === InterviewStatus.Completed).length,
+        description: '当前可直接在平台端记录结果的面试记录。',
       },
     ],
     readinessMessage: INTERVIEW_READINESS_MESSAGE,
   };
+}
+
+export async function recordAdminInterviewResult(
+  payload: AdminInterviewRecordResultPayload,
+): Promise<AdminInterviewDetailViewModel> {
+  const current = devInterviewRows.find((row) => row.interviewId === payload.interviewId);
+
+  if (!current) {
+    throw new Error('面试记录不存在');
+  }
+
+  const nextStatus = payload.result;
+  const nextTime = '2026-07-09 15:00';
+  const nextLabel = nextStatus === InterviewStatus.Passed ? '面试通过' : '面试未通过';
+  const nextSummary = payload.note;
+  const updated: AdminInterviewDetailViewModel = {
+    ...current,
+    status: nextStatus,
+    statusBadge: getInterviewStatusBadge(nextStatus),
+    note: payload.note,
+    actionViewModel: {
+      ...buildInterviewActionViewModel(nextStatus),
+      actionExecuted: true,
+      refreshNeeded: true,
+      safeMessage: `${nextLabel}已记录`,
+      auditEvidenceSummary: `${nextTime} 平台记录面试结果：${nextLabel}`,
+    },
+    auditEvidenceSummary: `${nextTime} 平台记录面试结果：${nextLabel}`,
+    timeline: [
+      {
+        key: `${payload.interviewId}-result-${Date.now()}`,
+        time: nextTime,
+        title: nextLabel,
+        summary: nextSummary,
+      },
+      ...current.timeline,
+    ],
+  };
+
+  devInterviewRows = devInterviewRows.map((row) => (row.interviewId === payload.interviewId ? updated : row));
+  return updated;
 }

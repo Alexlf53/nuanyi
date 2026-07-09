@@ -1,5 +1,6 @@
 export type {
   EnterpriseApplicationActionResultDto,
+  EnterpriseApplicationAttachmentDownloadDto,
   EnterpriseApplicationDetailDto,
   EnterpriseApplicationListItemDto,
   InviteEnterpriseApplicationInterviewRequestDto,

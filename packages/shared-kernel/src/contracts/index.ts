@@ -620,6 +620,7 @@ export interface ResumeAttachmentViewDto {
   fileType: string;
   fileSize: number;
   uploadedAt: string;
+  downloadUrl?: string;
 }
 
 export interface MiniappResumeDto {
@@ -914,11 +915,12 @@ export interface MaskedResumeSnapshotDto {
   userId: string;
   name?: string;
   mobileMasked?: string;
-  basicInfo: Omit<ResumeBasicInfoDto, 'mobile'>;
+  basicInfo: Omit<ResumeBasicInfoDto, 'mobile'> & { mobile?: string };
   disabilityInfo: ResumeDisabilityInfoDto;
   jobExpectations: ResumeJobExpectationDto[];
   experienceSummary: ResumeExperienceSummaryDto;
   accessibilityTags: string[];
+  attachments?: ResumeAttachmentViewDto[];
   completenessScore: number;
   missingRequiredFields: string[];
   updatedAt: string;
@@ -1008,6 +1010,11 @@ export interface InterviewActionResultDto {
 
 export interface EnterpriseApplicationActionResultDto extends EnterpriseApplicationDetailDto {
   interview?: EnterpriseApplicationInterviewDto;
+}
+
+export interface EnterpriseApplicationAttachmentDownloadDto {
+  attachmentId: string;
+  downloadUrl: string;
 }
 
 export interface AdminApplicationLeadQueryDto {

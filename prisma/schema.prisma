@@ -150,6 +150,7 @@ model Application {
   statusHistory    ApplicationStatusHistory[]
   interviews       Interview[]
   lead             ApplicationLead?
+  resumeAttachments ResumeAttachment[]
 
   @@unique([userId, jobGroupId])
   @@index([companyId, status, updatedAt(sort: Desc)])
@@ -157,6 +158,25 @@ model Application {
   @@index([userId, submittedAt(sort: Desc)])
   @@index([jobId])
   @@map("applications")
+}
+
+model ResumeAttachment {
+  id            String       @id @default(cuid())
+  resumeId      String
+  userId        String
+  applicationId String?
+  fileName      String
+  fileType      String
+  fileSize      Int
+  fileUrl       String
+  uploadedAt    DateTime
+  createdAt     DateTime     @default(now())
+  application   Application? @relation(fields: [applicationId], references: [id])
+
+  @@index([resumeId, uploadedAt(sort: Desc)])
+  @@index([applicationId, uploadedAt(sort: Desc)])
+  @@index([userId, uploadedAt(sort: Desc)])
+  @@map("resume_attachments")
 }
 
 model ApplicationStatusHistory {

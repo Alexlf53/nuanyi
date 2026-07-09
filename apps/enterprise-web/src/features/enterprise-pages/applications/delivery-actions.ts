@@ -5,11 +5,12 @@ import type {
 
 import type {
   DeliveryActionFeedback,
+  DeliveryInterviewInviteFormValues,
   DeliveryActionType,
   DeliveryRecord,
   EnterpriseDeliverySessionContext,
 } from './delivery-contract';
-import { waitForMockLatency } from './delivery-mock';
+import { inviteMockDeliveryToInterview, waitForMockLatency } from './delivery-mock';
 import { fromEnterpriseApplicationActionResultDto } from './delivery-mapper';
 import { getDeliveryActionAvailability } from './delivery-policy';
 import {
@@ -110,6 +111,7 @@ export async function prepareEnterpriseDeliveryAction(
   delivery: Pick<DeliveryRecord, 'deliveryId' | 'status' | 'availableActions'>,
   actionType: DeliveryActionType,
   sessionContext?: EnterpriseDeliverySessionContext,
+  formValues?: DeliveryInterviewInviteFormValues,
 ): Promise<DeliveryActionFeedback> {
   const actionState = delivery.availableActions?.[actionType] ?? getDeliveryActionAvailability(delivery.status)[actionType];
   if (!actionState.enabled) {
@@ -123,12 +125,7 @@ export async function prepareEnterpriseDeliveryAction(
 
   if (getDeliveryApiSource() !== 'api') {
     await waitForMockLatency();
-    return {
-      actionType,
-      ok: false,
-      actionExecuted: false,
-      message: deliveryActionPrepareOnlyMessageMap[actionType],
-    };
+    return buildMockDeliveryActionFeedback(delivery, actionType, formValues);
   }
 
   if (process.env.NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED !== 'true') {
@@ -143,6 +140,9 @@ export async function prepareEnterpriseDeliveryAction(
   try {
     ensureEnterpriseDeliverySessionContext(sessionContext);
     const request = buildDeliveryActionRequest(delivery.deliveryId, actionType);
+    if (actionType === 'invite_interview') {
+      request.body = buildInviteInterviewRequestBody(formValues);
+    }
     const result = await requestEnterpriseDeliveryApi<EnterpriseApplicationActionResultDto>(request.path, {
       method: request.method,
       body: JSON.stringify(request.body),
@@ -177,4 +177,49 @@ function buildDeliveryActionRequestBody(actionType: DeliveryActionType): MarkEnt
     default:
       return {};
   }
+}
+
+function buildInviteInterviewRequestBody(
+  formValues: DeliveryInterviewInviteFormValues | undefined,
+): InviteEnterpriseApplicationInterviewRequestDto {
+  if (!formValues) {
+    throw new Error('请先填写面试时间、面试方式和地点或链接');
+  }
+
+  return {
+    interviewTime: formValues.interviewTime,
+    interviewMethod: formValues.interviewMethod,
+    interviewAddress: formValues.interviewAddress,
+    remark: formValues.remark?.trim() || undefined,
+  };
+}
+
+function buildMockDeliveryActionFeedback(
+  delivery: Pick<DeliveryRecord, 'deliveryId' | 'status' | 'availableActions'>,
+  actionType: DeliveryActionType,
+  formValues: DeliveryInterviewInviteFormValues | undefined,
+): Promise<DeliveryActionFeedback> {
+  if (actionType !== 'invite_interview') {
+    return Promise.resolve({
+      actionType,
+      ok: false,
+      actionExecuted: false,
+      message: deliveryActionPrepareOnlyMessageMap[actionType],
+    });
+  }
+
+  const inviteRequest = buildInviteInterviewRequestBody(formValues);
+  return inviteMockDeliveryToInterview(delivery.deliveryId, {
+    interviewTime: inviteRequest.interviewTime ?? '',
+    interviewMethod: (inviteRequest.interviewMethod as DeliveryInterviewInviteFormValues['interviewMethod']) ?? 'online',
+    interviewAddress: inviteRequest.interviewAddress ?? '',
+    remark: inviteRequest.remark,
+  })
+    .then((detail) => ({
+      actionType,
+      ok: true,
+      actionExecuted: true,
+      message: deliveryActionSuccessMessageMap[actionType],
+      detail,
+    }));
 }
