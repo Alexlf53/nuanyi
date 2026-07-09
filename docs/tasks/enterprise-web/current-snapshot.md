@@ -60,6 +60,7 @@
 31. interview mainline runtime closeout：mock 邀约动作现在会同步写入 `/interviews` mock 列表与详情；企业端从 `/applications` 发起邀约后，能立刻在 `/interviews` 看到待确认记录，并继续记录通过/未通过。
 32. interview mainline runtime closeout：这轮继续只复用现有 applications/interviews action helper 和 mock seam；真实 API 侧仍需保证 invite 写接口与 interview 列表/详情回读一致。
 33. interview result api mainline closeout：企业端记录结果的真实主路径继续是 `mark-passed` / `mark-not-passed`；`complete` 只保留兼容入口，不作为企业端新主路径提示。
+34. interview real readback closeout：企业端当前真实 API 主链路已明确为 applications invite 写、interviews list/detail 读、interviews result 写；mock 只保留在显式 source/env fallback 下，不伪装成真实主路径。
 
 ## 4. 字段字典口径
 
@@ -161,3 +162,4 @@
 7. `docs/tasks/enterprise-web/handoffs/2026-07-09-enterprise-interviews-status-display-closeout.md`
 8. `docs/tasks/enterprise-web/handoffs/2026-07-09-enterprise-interview-mainline-runtime-closeout.md`
 9. `docs/tasks/enterprise-web/handoffs/2026-07-09-enterprise-interview-result-api-mainline-closeout.md`
+10. `docs/tasks/enterprise-web/handoffs/2026-07-09-enterprise-interview-real-readback-closeout.md`

@@ -24,10 +24,10 @@
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | interview result api mainline closeout |
-| 当前任务 | 企业端面试结果动作切真实 API |
-| 任务状态 | 已完成；明确结果记录主路径为 mark-passed / mark-not-passed |
-| 上一任务 | 企业端面试主链路接真实动作已完成并提交 |
+| 当前主线 | interview real readback closeout |
+| 当前任务 | 企业端面试真实读回验收收口 |
+| 任务状态 | 已完成；明确真实 API 读写点与 fallback 保留边界 |
+| 上一任务 | 企业端面试结果动作切真实 API 已完成并提交 |
 
 ## 交接写法
 
@@ -40,17 +40,17 @@
 
 ## 最近任务索引
 
-1. `2026-07-09-enterprise-interview-result-api-mainline-closeout.md`
-2. `2026-07-09-enterprise-interview-mainline-runtime-closeout.md`
-3. `2026-07-09-enterprise-interviews-status-display-closeout.md`
-4. `2026-07-09-enterprise-dashboard-workbench-closeout.md`
-5. `2026-07-09-enterprise-applications-invite-mainline-closeout.md`
-6. `2026-07-09-enterprise-interviews-followup-mainline-closeout.md`
-7. `2026-07-09-enterprise-applications-mainline-closeout.md`
-8. `2026-07-09-enterprise-jobs-new-feedback-pass.md`
-9. `2026-07-08-enterprise-company-feedback-closeout.md`
-10. `2026-07-08-enterprise-interviews-feedback-closeout.md`
-11. `2026-07-08-enterprise-applications-feedback-closeout.md`
+1. `2026-07-09-enterprise-interview-real-readback-closeout.md`
+2. `2026-07-09-enterprise-interview-result-api-mainline-closeout.md`
+3. `2026-07-09-enterprise-interview-mainline-runtime-closeout.md`
+4. `2026-07-09-enterprise-interviews-status-display-closeout.md`
+5. `2026-07-09-enterprise-dashboard-workbench-closeout.md`
+6. `2026-07-09-enterprise-applications-invite-mainline-closeout.md`
+7. `2026-07-09-enterprise-interviews-followup-mainline-closeout.md`
+8. `2026-07-09-enterprise-applications-mainline-closeout.md`
+9. `2026-07-09-enterprise-jobs-new-feedback-pass.md`
+10. `2026-07-08-enterprise-company-feedback-closeout.md`
+11. `2026-07-08-enterprise-interviews-feedback-closeout.md`
 
 ## 本轮固定提醒
 
