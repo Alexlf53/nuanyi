@@ -13,6 +13,7 @@ const emit = defineEmits<{
 }>();
 
 const jobRequirementSummary = computed(() => `${props.job.experienceRequirement} · ${props.job.educationRequirement}`);
+const jobWorkSummary = computed(() => `${props.job.workDistrict}${props.compact ? '' : ` · ${props.job.workAddress.replace(props.job.workDistrict, '')}`}`);
 </script>
 
 <template>
@@ -39,7 +40,7 @@ const jobRequirementSummary = computed(() => `${props.job.experienceRequirement}
       <text v-for="tag in job.tags.slice(0, 3)" :key="tag" class="job-card__tag">{{ tag }}</text>
     </view>
     <view class="job-card__place">
-      <text>{{ job.workDistrict }}{{ compact ? '' : job.workAddress.replace(job.workDistrict, '') }}</text>
+      <text>{{ jobWorkSummary }}</text>
       <text v-if="job.distanceText"> · {{ job.distanceText }}</text>
     </view>
   </view>

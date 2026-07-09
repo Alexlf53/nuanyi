@@ -482,6 +482,56 @@ git diff --check
 1. 本轮只重排现有稳定字段和弱提示文案，不改变职位详情数据来源。
 2. 本轮不是马上验收场景；已用 `pnpm --filter @nuanyi/mp build` 做本地构建确认，无需额外 dev server 重启。
 
+## 小程序公开职位列表主次信息收口
+
+更新日期：2026-07-09
+
+本轮为“公开职位列表再做一轮模块级收口”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 主题
+
+1. 主题：`先看主次信息，再看条件和失败口径`
+2. 目标：围绕“快速判断 / 条件理解 / 列表弱提示”，把求职者看职位列表这条链路再收紧一轮，不扩状态机、不改 API。
+
+### 2. 改动点
+
+1. 列表主次信息：
+   - `apps/mp/src/components/JobCard.vue`
+   - 将位置展示收成一行，减少主次信息拆散造成的扫读负担。
+2. 条件理解口径：
+   - `apps/mp/src/pages/jobs/index.vue`
+   - 将列表页弱提示收成“先看岗位要求和工作地点，再决定要不要继续投递”，让用户先判断再动作。
+3. 失败口径统一：
+   - `apps/mp/src/components/jobs/JobListSection.vue`
+   - 更多职位加载失败时保留当前列表，并明确告诉用户稍后重试即可。
+
+### 3. 本轮未改
+
+1. 不改 API/shared-kernel/企业端/平台端。
+2. 不新增 tab、不扩状态机、不堆 guard、不假成功。
+3. 不跨到职位详情、我的投递、简历编辑或求职期望入口。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+git diff --check
+```
+
+结果：
+
+1. `pnpm --filter @nuanyi/mp typecheck`：通过。
+2. `pnpm --filter @nuanyi/mp build`：通过；Sass legacy JS API warning 仍为既有非阻断。
+3. `git diff --check`：通过。
+
+### 5. 风险与边界
+
+1. 本轮只重排现有稳定字段和弱提示文案，不改变职位列表数据来源。
+2. 本轮不是马上验收场景；已用 `pnpm --filter @nuanyi/mp build` 做本地构建确认，无需额外 dev server 重启。
+
 ## 小程序我的投递摘要时间文案收口
 
 更新日期：2026-07-08
