@@ -12,7 +12,7 @@
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 当前范围 | `apps/enterprise-web` 企业端长期工位 |
-| 当前关注模块 | `/applications` |
+| 当前关注模块 | `/applications`、`/interviews` |
 | 当前文档模式 | 单包正文写入 `docs/tasks/enterprise-web/handoffs/`；`task-handoff.md` 只保留摘要与索引 |
 | 服务门禁补充 | 是否重启服务按 handoff 协议逐包判断；不要在这里记录某一包的临时验收状态 |
 
@@ -29,27 +29,28 @@
 1. 企业端 `/applications` 目前是页面/adapter/action seam 切片，不得表述为“投递模块已完整收口”或“生产闭环”。
 2. 企业端 `/interviews` 目前是页面/adapter/action seam 切片，不得表述为“面试模块已完整收口”或“生产闭环”。
 3. 企业端职位管理主链路当前重点是 `/jobs` 列表与 `/jobs/new`、`/jobs/[jobId]/edit` 的往返管理语义一致；API 模式下 `not_published` 继续保留为企业端本地聚合视图，不再错误映射成仅 `draft`。
-4. 企业端“收到的简历”当前支持在线简历详情可读与附件简历直接下载；完整手机号与附件下载地址只按 DTO 实际返回能力展示，不伪造。
-5. 企业端“收到的简历”只展示企业可见简历匹配状态：
+4. 企业端“收到的简历”当前支持在线简历详情可读、附件简历直接下载，以及最小面试邀约表单提交；完整手机号与附件下载地址只按 DTO 实际返回能力展示，不伪造。
+5. applications 邀约当前只接最小字段：面试时间、面试方式、地点或链接、备注；复杂日程、联系人和通知系统仍不在本轮范围。
+6. 企业端“收到的简历”只展示企业可见简历匹配状态：
    `submitted`、`viewed`、`suitable_pending_invite`、`not_suitable`、`cancelled`、`interview_invited`。
-6. 平台线索池状态 `待分配/待跟进/跟进中/已完单` 不进入企业端状态机或用户可见说明。
-7. 邀约之后的待确认、已接受、已拒绝、已取消、已超时、待面试、已完成、面试通过、暂未通过属于面试状态，不混进 `applications.status`。
-8. 合适/不合适/邀约、再次邀约、取消、转待面试、完成、通过/暂未通过只有在 action helper 消费真实 API result 并返回 `actionExecuted: true` 时才能展示成功提示；准备态、未启用、disabledReason、pending 只能提示，不得伪成功。
-9. 成功提示后必须刷新列表/详情；刷新失败只能展示安全中文提示，不允许“写成功但页面旧数据装作成功”。
-10. 真实 data scope、action scope、policy source、audit-log、session/RBAC 字段只能进入 adapter/facade/action helper/view model，不进页面散判断。
-11. `safeMessage/actionExecuted/canXxx/disabledReason/refreshNeeded/auditEvidence` 等稳定字段只能作为 helper/facade/view model 输出；当前不返回假 refresh 或假 audit evidence。
-12. `refreshNeeded` 只表示“需要刷新 read model”，不能表示后端审计完成、权限生产可用或完整生产闭环。
-13. runtime action feedback smoke：jobs 发布/上下架/删除、applications 合适/不合适/邀约、interviews 取消/待面试/完成/通过/暂未通过/再次邀约继续只消费 facade/action helper 输出；成功提示和刷新只能跟随 `actionExecuted: true`。
-14. settings/accounts、settings/roles 仍是业务骨架/readiness；正常业务“权限/角色/数据范围”展示保留，不代表生产 RBAC 全量完成，真实 data scope 后续也只能进入 adapter/facade/action helper。
-15. production readiness delta：真实 action result、data scope、action scope、auditEvidence、session/RBAC 仍是生产差距；页面只消费 `actionExecuted/safeMessage/disabledReason/refreshNeeded/canXxx`，不直读后端诊断或原始字段。
-16. real consumption seam：未来审计证据只能由 adapter/facade/action helper 转成 `auditEvidenceSummary` 安全摘要；页面不得展示原始 `auditEvidence` 或把摘要当作生产审计完成态。
-17. real consumption smoke：jobs/applications/interviews 成功提示、失败提示和刷新继续由 helper/facade 安全字段驱动；失败不得伪造成 `actionExecuted`，不得触发假 refresh。
-18. runtime enforcement readiness：API 后续将 route family 推进 runtime enforced 时，企业端页面仍只消费 adapter/facade/action helper 安全 view model，不读取 `runtimeEnforced/productionReady` 或后端原始字段。
-19. interview module foundation：`/interviews` 已有列表、筛选、汇总卡、日程、详情抽屉、状态历史、adapter/API/dev fixture seam 和 action helper；本轮只补 guard/docs，不新增状态、DTO、权限码或页面 mock。
-20. 面试动作边界：取消、转待面试、完成、通过、暂未通过、再次邀约只能通过 `executeEnterpriseInterviewAction(...)` 返回的 `actionExecuted/safeMessage/disabledReason/refreshNeeded/canXxx/auditEvidenceSummary` 等安全 view model；失败不得 success，不得假刷新。
-21. 改期和更细结果记录当前仍是后续 API/session/写事务契约缺口；不得在页面硬编码新状态机、散落 mock、直连 API，或把面试模块描述成完整生产闭环。
-22. interview operations seam：`/interviews` 列表运营字段新增端内 view model `locationSummary/latestActionSummary`，由 mapper/mock 填充，页面只消费稳定字段，不新增 shared-kernel DTO/状态。
-23. 面试动作扩展 guard：取消、确认/待面试、完成、通过、暂未通过、再次邀约继续由 action helper 输出安全 result；改期/结果记录仍是契约缺口，不硬造按钮、表单或闭环。
+7. 平台线索池状态 `待分配/待跟进/跟进中/已完单` 不进入企业端状态机或用户可见说明。
+8. 邀约之后的待确认、已接受、已拒绝、已取消、已超时、待面试、已完成、面试通过、暂未通过属于面试状态，不混进 `applications.status`。
+9. 合适/不合适/邀约、再次邀约、取消、转待面试、完成、通过/暂未通过只有在 action helper 消费真实 API result 并返回 `actionExecuted: true` 时才能展示成功提示；准备态、未启用、disabledReason、pending 只能提示，不得伪成功。
+10. 成功提示后必须刷新列表/详情；刷新失败只能展示安全中文提示，不允许“写成功但页面旧数据装作成功”。
+11. 真实 data scope、action scope、policy source、audit-log、session/RBAC 字段只能进入 adapter/facade/action helper/view model，不进页面散判断。
+12. `safeMessage/actionExecuted/canXxx/disabledReason/refreshNeeded/auditEvidence` 等稳定字段只能作为 helper/facade/view model 输出；当前不返回假 refresh 或假 audit evidence。
+13. `refreshNeeded` 只表示“需要刷新 read model”，不能表示后端审计完成、权限生产可用或完整生产闭环。
+14. runtime action feedback smoke：jobs 发布/上下架/删除、applications 合适/不合适/邀约、interviews 取消/待面试/完成/通过/暂未通过/再次邀约继续只消费 facade/action helper 输出；成功提示和刷新只能跟随 `actionExecuted: true`。
+15. settings/accounts、settings/roles 仍是业务骨架/readiness；正常业务“权限/角色/数据范围”展示保留，不代表生产 RBAC 全量完成，真实 data scope 后续也只能进入 adapter/facade/action helper。
+16. production readiness delta：真实 action result、data scope、action scope、auditEvidence、session/RBAC 仍是生产差距；页面只消费 `actionExecuted/safeMessage/disabledReason/refreshNeeded/canXxx`，不直读后端诊断或原始字段。
+17. real consumption seam：未来审计证据只能由 adapter/facade/action helper 转成 `auditEvidenceSummary` 安全摘要；页面不得展示原始 `auditEvidence` 或把摘要当作生产审计完成态。
+18. real consumption smoke：jobs/applications/interviews 成功提示、失败提示和刷新继续由 helper/facade 安全字段驱动；失败不得伪造成 `actionExecuted`，不得触发假 refresh。
+19. runtime enforcement readiness：API 后续将 route family 推进 runtime enforced 时，企业端页面仍只消费 adapter/facade/action helper 安全 view model，不读取 `runtimeEnforced/productionReady` 或后端原始字段。
+20. interview module foundation：`/interviews` 已有列表、筛选、汇总卡、日程、详情抽屉、状态历史、adapter/API/dev fixture seam 和 action helper；本轮只补 guard/docs，不新增状态、DTO、权限码或页面 mock。
+21. 面试动作边界：取消、转待面试、完成、通过、暂未通过、再次邀约只能通过 `executeEnterpriseInterviewAction(...)` 返回的 `actionExecuted/safeMessage/disabledReason/refreshNeeded/canXxx/auditEvidenceSummary` 等安全 view model；失败不得 success，不得假刷新。
+22. 改期和更细结果记录当前仍是后续 API/session/写事务契约缺口；不得在页面硬编码新状态机、散落 mock、直连 API，或把面试模块描述成完整生产闭环。
+23. interview operations seam：`/interviews` 列表运营字段新增端内 view model `locationSummary/latestActionSummary`，由 mapper/mock 填充，页面只消费稳定字段，不新增 shared-kernel DTO/状态。
+24. 面试动作扩展 guard：取消、确认/待面试、完成、通过、暂未通过、再次邀约继续由 action helper 输出安全 result；改期/结果记录仍是契约缺口，不硬造按钮、表单或闭环。
 
 ## 4. 字段字典口径
 
