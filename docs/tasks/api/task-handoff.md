@@ -36,6 +36,7 @@
 
 ## 最近任务索引
 
+1. `handoffs/2026-07-09-api-interview-e2e-smoke-closeout.md`
 1. `handoffs/2026-07-09-api-interview-mainline-closeout.md`
 1. `handoffs/2026-07-09-enterprise-jobs-boundary-closeout.md`
 2. `handoffs/2026-07-09-application-records-read-mainline.md`
