@@ -45,17 +45,17 @@ function assertDomainError(error: unknown, code: CompanyOnboardingErrorCode) {
   assert.equal((error as { code?: string }).code, code);
 }
 
-function runCurrentGuardRegression() {
+async function runCurrentGuardRegression() {
   const service = createService();
 
-  const firstTask = service.submit(basePayload);
-  const secondTask = service.submit({
+  const firstTask = await service.submit(basePayload);
+  const secondTask = await service.submit({
     ...basePayload,
     companyShortName: '门禁新',
     registeredAddress: '上海市暖益路 2 号'
   });
 
-  assert.throws(
+  await assert.rejects(
     () => service.review({ auditTaskId: firstTask.auditTaskId, result: 'approved', reviewerId: 'admin-stale' }),
     (error) => {
       assertDomainError(error, CompanyOnboardingErrorCode.StaleAuditTask);
@@ -64,7 +64,7 @@ function runCurrentGuardRegression() {
     }
   );
 
-  const approvedTask = service.review({
+  const approvedTask = await service.review({
     auditTaskId: secondTask.auditTaskId,
     result: 'approved',
     reviewerId: 'admin-current'
@@ -83,9 +83,9 @@ function runCurrentGuardRegression() {
   assert.equal(matchingItems[0]?.status, 'approved');
 }
 
-function runRejectedLatestCanBeApprovedRegression() {
+async function runRejectedLatestCanBeApprovedRegression() {
   const service = createService();
-  const task = service.submit({
+  const task = await service.submit({
     ...basePayload,
     companyId: 'company-rejected-current-guard',
     adminMobile: '13900008888',
@@ -94,14 +94,14 @@ function runRejectedLatestCanBeApprovedRegression() {
     unifiedSocialCreditCode: '91310000MA1GUARD02'
   });
 
-  service.review({
+  await service.review({
     auditTaskId: task.auditTaskId,
     result: 'rejected',
     rejectReason: '资料需要复核',
     reviewerId: 'admin-reject'
   });
 
-  const approvedTask = service.review({
+  const approvedTask = await service.review({
     auditTaskId: task.auditTaskId,
     result: 'approved',
     reviewerId: 'admin-approve'
@@ -111,7 +111,7 @@ function runRejectedLatestCanBeApprovedRegression() {
   assert.equal(approvedTask.rejectReason, null);
 }
 
-function runAuditFlagSubmissionRegression() {
+async function runAuditFlagSubmissionRegression() {
   const cases: Array<{
     name: string;
     config: CompanyOnboardingAuditConfig;
@@ -142,7 +142,7 @@ function runAuditFlagSubmissionRegression() {
   for (const item of cases) {
     const service = createService();
     const index = cases.indexOf(item);
-    const task = service.submit(
+    const task = await service.submit(
       {
         ...basePayload,
         companyId: `company-flags-${index}`,
@@ -158,9 +158,9 @@ function runAuditFlagSubmissionRegression() {
   }
 }
 
-function runThirdPartyResultRegression() {
+async function runThirdPartyResultRegression() {
   const service = createService();
-  const pendingPlatformTask = service.submit(
+  const pendingPlatformTask = await service.submit(
     {
       ...basePayload,
       companyId: 'company-third-party-platform-pass',
@@ -170,7 +170,7 @@ function runThirdPartyResultRegression() {
     { enableThirdPartyVerification: true, enablePlatformAudit: true }
   );
 
-  const platformPendingTask = service.applyThirdPartyVerificationResult({
+  const platformPendingTask = await service.applyThirdPartyVerificationResult({
     auditTaskId: pendingPlatformTask.auditTaskId,
     result: 'passed',
     reason: '第三方认证通过',
@@ -180,7 +180,7 @@ function runThirdPartyResultRegression() {
   assert.equal(platformPendingTask.status, 'platform_pending');
   assert.equal(platformPendingTask.rejectReason, null);
 
-  const directApprovedTask = service.submit(
+  const directApprovedTask = await service.submit(
     {
       ...basePayload,
       companyId: 'company-third-party-direct-pass',
@@ -190,7 +190,7 @@ function runThirdPartyResultRegression() {
     { enableThirdPartyVerification: true, enablePlatformAudit: false }
   );
 
-  const approvedTask = service.applyThirdPartyVerificationResult({
+  const approvedTask = await service.applyThirdPartyVerificationResult({
     auditTaskId: directApprovedTask.auditTaskId,
     result: 'passed',
     config: { enableThirdPartyVerification: true, enablePlatformAudit: false }
@@ -198,7 +198,7 @@ function runThirdPartyResultRegression() {
 
   assert.equal(approvedTask.status, 'approved');
 
-  const rejectedTask = service.submit(
+  const rejectedTask = await service.submit(
     {
       ...basePayload,
       companyId: 'company-third-party-fail',
@@ -208,7 +208,7 @@ function runThirdPartyResultRegression() {
     { enableThirdPartyVerification: true, enablePlatformAudit: false }
   );
 
-  const failedTask = service.applyThirdPartyVerificationResult({
+  const failedTask = await service.applyThirdPartyVerificationResult({
     auditTaskId: rejectedTask.auditTaskId,
     result: 'failed',
     reason: '第三方认证失败',
@@ -219,7 +219,7 @@ function runThirdPartyResultRegression() {
   assert.equal(failedTask.rejectReason, '第三方认证失败');
 }
 
-function runApplicationConfigRegression() {
+async function runApplicationConfigRegression() {
   const previousThirdParty = process.env.ENABLE_COMPANY_ONBOARDING_THIRD_PARTY_VERIFICATION;
   const previousPlatformAudit = process.env.ENABLE_COMPANY_ONBOARDING_PLATFORM_AUDIT;
 
@@ -232,7 +232,7 @@ function runApplicationConfigRegression() {
       new EnterpriseSessionService(),
       new AppConfigService()
     );
-    const result = service.submit(
+    const result = await service.submit(
       { companyId: 'company-app-config', accountId: '13900007777' },
       {
         ...basePayload,
@@ -258,10 +258,11 @@ function runApplicationConfigRegression() {
   }
 }
 
-runCurrentGuardRegression();
-runRejectedLatestCanBeApprovedRegression();
-runAuditFlagSubmissionRegression();
-runThirdPartyResultRegression();
-runApplicationConfigRegression();
-
-console.log('company onboarding current guard regression passed');
+void (async () => {
+  await runCurrentGuardRegression();
+  await runRejectedLatestCanBeApprovedRegression();
+  await runAuditFlagSubmissionRegression();
+  await runThirdPartyResultRegression();
+  await runApplicationConfigRegression();
+  console.log('company onboarding current guard regression passed');
+})();

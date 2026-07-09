@@ -14,21 +14,21 @@ export class EnterpriseCompanyOnboardingController {
   ) {}
 
   @Post('company-onboarding-submissions')
-  submit(
+  async submit(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
     @Body() body: SubmitCompanyOnboardingRequestDto
-  ): ApiResponseDto<EnterpriseCompanyOnboardingDto> {
-    return ok(this.applicationService.submit({ companyId, accountId }, body));
+  ): Promise<ApiResponseDto<EnterpriseCompanyOnboardingDto>> {
+    return ok(await this.applicationService.submit({ companyId, accountId }, body));
   }
 
   @Put('company/onboarding')
-  upsertCompanyOnboarding(
+  async upsertCompanyOnboarding(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
     @Body() body: SubmitCompanyOnboardingRequestDto
-  ): ApiResponseDto<EnterpriseCompanyOnboardingDto> {
-    return ok(this.applicationService.submit({ companyId, accountId }, body));
+  ): Promise<ApiResponseDto<EnterpriseCompanyOnboardingDto>> {
+    return ok(await this.applicationService.submit({ companyId, accountId }, body));
   }
 
   @Get('company-onboarding')

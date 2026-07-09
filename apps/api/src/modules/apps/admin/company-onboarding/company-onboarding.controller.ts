@@ -38,11 +38,11 @@ export class AdminCompanyOnboardingController {
   }
 
   @Post('audit-tasks/:auditTaskId/reviews')
-  review(
+  async review(
     @Param('auditTaskId') auditTaskId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
     @Body() body: ReviewAuditTaskRequestDto
-  ): ApiResponseDto<AuditReviewResultDto> {
-    return ok(this.applicationService.review(auditTaskId, { accountId }, body));
+  ): Promise<ApiResponseDto<AuditReviewResultDto>> {
+    return ok(await this.applicationService.review(auditTaskId, { accountId }, body));
   }
 }
