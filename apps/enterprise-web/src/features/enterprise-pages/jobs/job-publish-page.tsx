@@ -45,6 +45,7 @@ import {
   type JobEditorValues,
 } from '../jobs-management-board.config';
 
+const standardJobCatalogUnavailableMessage = '标准岗位选项暂不可用，请先手动填写职位标题。';
 export function EnterpriseJobPublishPage(input: {
   mode: 'create' | 'edit';
   jobId?: string;
@@ -223,7 +224,7 @@ export function EnterpriseJobPublishPage(input: {
         setStandardJobCatalogError(undefined);
       } catch (error) {
         setStandardJobCatalogOptions([]);
-        setStandardJobCatalogError(error instanceof Error ? error.message : '标准岗位选项暂不可用，请先手动填写职位标题');
+        setStandardJobCatalogError(error instanceof Error ? error.message : standardJobCatalogUnavailableMessage);
       } finally {
         setStandardJobCatalogLoaded(true);
       }
@@ -269,7 +270,7 @@ export function EnterpriseJobPublishPage(input: {
       return;
     }
 
-    setStandardJobCatalogError('标准岗位选项暂不可用，请先手动填写职位标题');
+    setStandardJobCatalogError(standardJobCatalogUnavailableMessage);
   }
 
   function validateSalaryValue(label: string, value: number | undefined): Promise<void> {
