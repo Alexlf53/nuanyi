@@ -60,6 +60,20 @@ export interface ResumeLeadPrismaReadClient {
     findMany(args: Record<string, unknown>): Promise<PrismaApplicationLeadReadRowLike[]>;
     findFirst(args: Record<string, unknown>): Promise<PrismaApplicationLeadReadRowLike | null>;
   };
+  resumeAttachment?: {
+    findFirst(args: Record<string, unknown>): Promise<{
+      id: string;
+      userId: string;
+      fileName: string;
+      fileType: string;
+      fileSize: number;
+      fileUrl: string;
+      uploadedAt: string | Date;
+      application: {
+        companyId: string;
+      } | null;
+    } | null>;
+  };
 }
 
 export interface ResumeLeadPrismaReadRepositoryPort {
@@ -73,6 +87,15 @@ export interface ResumeLeadPrismaReadRepositoryPort {
     filter: AdminApplicationLeadQueryDto,
   ): Promise<Array<{ lead: ApplicationLeadRecord; application: ApplicationRecord }>>;
   getAdminLeadReadModel(leadId: string): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord } | null>;
+  getEnterpriseResumeAttachment(companyId: string, attachmentId: string): Promise<{
+    attachmentId: string;
+    userId: string;
+    fileName: string;
+    fileType: string;
+    fileSize: number;
+    fileUrl: string;
+    uploadedAt: string;
+  } | null>;
 }
 
 export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepositoryPort {
@@ -160,6 +183,29 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
     });
 
     return row ? mapPrismaApplicationLeadReadRowToReadModel(row) : null;
+  }
+
+  async getEnterpriseResumeAttachment(companyId: string, attachmentId: string) {
+    const row = await this.prisma.resumeAttachment?.findFirst({
+      where: {
+        id: attachmentId,
+        application: {
+          companyId,
+        },
+      },
+    });
+
+    return row
+      ? {
+          attachmentId: row.id,
+          userId: row.userId,
+          fileName: row.fileName,
+          fileType: row.fileType,
+          fileSize: row.fileSize,
+          fileUrl: row.fileUrl,
+          uploadedAt: row.uploadedAt instanceof Date ? row.uploadedAt.toISOString() : row.uploadedAt,
+        }
+      : null;
   }
 }
 

@@ -4,6 +4,7 @@ import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { EnterpriseApplicationQuery } from '../../../domain/applications/resume-lead.domain-service';
 import { EnterpriseApplicationApplicationService } from './application.application-service';
 import {
+  EnterpriseApplicationAttachmentDownloadDto,
   EnterpriseApplicationActionResultDto,
   EnterpriseApplicationDetailDto,
   EnterpriseApplicationListItemDto,
@@ -35,6 +36,15 @@ export class EnterpriseApplicationController {
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
   ): Promise<ApiResponseDto<EnterpriseApplicationDetailDto>> {
     return ok(await this.applicationService.getDetail({ companyId, accountId }, applicationId));
+  }
+
+  @Get('attachments/:attachmentId/download')
+  async downloadAttachment(
+    @Param('attachmentId') attachmentId: string,
+    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
+    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+  ): Promise<ApiResponseDto<EnterpriseApplicationAttachmentDownloadDto>> {
+    return ok(await this.applicationService.getResumeAttachmentDownloadUrl({ companyId, accountId }, attachmentId));
   }
 
   @Post(':applicationId/actions/mark-suitable')

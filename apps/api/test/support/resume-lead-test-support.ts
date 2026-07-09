@@ -130,6 +130,20 @@ export class RecordingReadRepository implements ResumeLeadPrismaReadRepositoryPo
 
     return leadId === 'missing-lead' ? null : this.fixtures.leadModel;
   }
+
+  async getEnterpriseResumeAttachment(companyId: string, attachmentId: string) {
+    this.calls.push(`getEnterpriseResumeAttachment:${companyId}:${attachmentId}`);
+
+    return {
+      attachmentId,
+      userId: this.fixtures.application.userId,
+      fileName: 'resume.pdf',
+      fileType: 'application/pdf',
+      fileSize: 1024,
+      fileUrl: '/materials/dev/user-demo-1/resume.pdf',
+      uploadedAt: '2026-07-01T00:00:00.000Z',
+    };
+  }
 }
 
 export class RecordingWriteRepository implements ResumeLeadPrismaWriteRepositoryPort {

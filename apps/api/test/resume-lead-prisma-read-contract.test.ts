@@ -759,7 +759,7 @@ async function runInterviewPrismaReadAdapterContract() {
     followRecords: true,
   });
   assert.deepEqual(applicationLeadReadPrismaOrderBy, { updatedAt: 'desc' });
-  assert.deepEqual(applicationReadPrismaInclude, { statusHistory: true });
+  assert.deepEqual(applicationReadPrismaInclude, { resumeAttachments: true, statusHistory: true });
   assert.deepEqual(applicationReadPrismaOrderBy, { updatedAt: 'desc' });
   assert.deepEqual(createResumeLeadReadPaginationPlan({ page: 3, pageSize: 20 }), {
     skip: 40,
