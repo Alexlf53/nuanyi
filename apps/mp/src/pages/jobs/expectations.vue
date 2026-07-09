@@ -1,18 +1,69 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import {
-  cloneJobExpectationFormFields,
-  createJobExpectationEditorViewModel,
-  type JobExpectationEditAction
-} from '@/adapters/job-expectation-adapter';
+  createJobExpectationPageViewModel,
+  listStoredJobExpectations,
+  markCurrentJobExpectation,
+  removeStoredJobExpectation,
+  saveStoredJobExpectation,
+  type JobExpectationFormValues
+} from '@/adapters/job-expectation-store';
 import { useLargeText } from '@/composables/useLargeText';
 
-const viewModel = createJobExpectationEditorViewModel();
-const formFields = ref(cloneJobExpectationFormFields(viewModel.formFields));
+const editingId = ref<string | undefined>();
+const viewModel = ref(createJobExpectationPageViewModel());
+const formFields = ref(viewModel.value.formFields.map((field) => ({ ...field })));
 const { largeTextEnabled } = useLargeText();
 
-function showUnavailableToast(action: Pick<JobExpectationEditAction, 'unavailableText'>) {
-  uni.showToast({ title: action.unavailableText, icon: 'none' });
+function sync(nextEditingId?: string) {
+  editingId.value = nextEditingId;
+  viewModel.value = createJobExpectationPageViewModel(nextEditingId);
+  formFields.value = viewModel.value.formFields.map((field: (typeof viewModel.value.formFields)[number]) => ({ ...field }));
+}
+
+function startAdd() {
+  if (listStoredJobExpectations().length >= 3) {
+    uni.showToast({ title: '最多添加 3 条求职期望', icon: 'none' });
+    return;
+  }
+
+  editingId.value = undefined;
+  formFields.value = viewModel.value.formFields.map((field: (typeof viewModel.value.formFields)[number]) => ({ ...field, value: '' }));
+}
+
+function startEdit(expectationId: string) {
+  sync(expectationId);
+}
+
+function submit() {
+  try {
+    const payload = formFields.value.reduce((result, field) => {
+      result[field.id] = field.value;
+      return result;
+    }, {} as Record<keyof JobExpectationFormValues, string>) as JobExpectationFormValues;
+
+    saveStoredJobExpectation(payload, editingId.value);
+    uni.showToast({ title: editingId.value ? '期望已更新' : '期望已保存', icon: 'none' });
+    sync(editingId.value);
+  } catch (error) {
+    uni.showToast({ title: error instanceof Error ? error.message : '保存失败', icon: 'none' });
+  }
+}
+
+function removeExpectation(expectationId: string) {
+  try {
+    removeStoredJobExpectation(expectationId);
+    uni.showToast({ title: '期望已删除', icon: 'none' });
+    sync();
+  } catch (error) {
+    uni.showToast({ title: error instanceof Error ? error.message : '删除失败', icon: 'none' });
+  }
+}
+
+function makeCurrent(expectationId: string) {
+  markCurrentJobExpectation(expectationId);
+  uni.showToast({ title: '已设为当前期望', icon: 'none' });
+  sync(expectationId);
 }
 </script>
 
@@ -29,7 +80,7 @@ function showUnavailableToast(action: Pick<JobExpectationEditAction, 'unavailabl
         <text class="ny-section-title">{{ viewModel.currentSectionTitle }}</text>
         <text class="job-expectations-page__section-note">{{ viewModel.jobSeekingStatus.label }}：{{ viewModel.jobSeekingStatus.selected }}</text>
       </view>
-      <button class="job-expectations-page__add is-disabled" @tap="showUnavailableToast(viewModel.addAction)">
+      <button class="job-expectations-page__add" :class="{ 'is-disabled': viewModel.addAction.disabled }" @tap="startAdd">
         {{ viewModel.addAction.text }}
       </button>
       <view class="job-expectations-page__expectation-list">
@@ -50,16 +101,23 @@ function showUnavailableToast(action: Pick<JobExpectationEditAction, 'unavailabl
               <button
                 class="job-expectations-page__small-action"
                 :class="{ 'is-disabled': item.editAction.disabled }"
-                @tap="showUnavailableToast(item.editAction)"
+                @tap="startEdit(item.id)"
               >
                 {{ item.editAction.text }}
               </button>
               <button
                 class="job-expectations-page__small-action is-danger"
                 :class="{ 'is-disabled': item.deleteAction.disabled }"
-                @tap="showUnavailableToast(item.deleteAction)"
+                @tap="item.deleteAction.disabled ? undefined : removeExpectation(item.id)"
               >
                 {{ item.deleteAction.text }}
+              </button>
+              <button
+                class="job-expectations-page__small-action"
+                :class="{ 'is-disabled': item.setCurrentAction.disabled }"
+                @tap="item.setCurrentAction.disabled ? undefined : makeCurrent(item.id)"
+              >
+                {{ item.setCurrentAction.text }}
               </button>
             </view>
           </view>
@@ -129,10 +187,10 @@ function showUnavailableToast(action: Pick<JobExpectationEditAction, 'unavailabl
     </view>
 
     <view class="job-expectations-page__bottom">
-      <button class="job-expectations-page__save" :class="{ 'is-disabled': viewModel.saveAction.disabled }" @tap="showUnavailableToast(viewModel.saveAction)">
+      <button class="job-expectations-page__save" :class="{ 'is-disabled': viewModel.saveAction.disabled }" @tap="submit">
         {{ viewModel.saveAction.text }}
       </button>
-      <text class="job-expectations-page__save-note">{{ viewModel.saveAction.unavailableText }}</text>
+      <text class="job-expectations-page__save-note">最多 3 条，始终保留 1 条当前期望。</text>
     </view>
   </view>
 </template>

@@ -101,6 +101,15 @@
       }
     },
     {
+      "path": "pages/profile/address",
+      "style": {
+        "navigationBarTitleText": "住址管理",
+        "navigationBarBackgroundColor": "#FFFFFF",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F4F5F5"
+      }
+    },
+    {
       "path": "pages/certification/disability",
       "style": {
         "navigationBarTitleText": "残疾人认证",

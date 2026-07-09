@@ -44,6 +44,7 @@ export interface JobExpectation {
   salaryRange: string;
   industry: string;
   isCurrent: boolean;
+  otherCities?: string[];
 }
 
 export interface JobSummary {
@@ -226,6 +227,7 @@ export type MockNavigationTarget =
   | { type: 'disabilityCertification' }
   | { type: 'jobDetail'; jobId: string }
   | { type: 'jobExpectations' }
+  | { type: 'address' }
   | { type: 'login' }
   | { type: 'resume' }
   | { type: 'resetPassword' }

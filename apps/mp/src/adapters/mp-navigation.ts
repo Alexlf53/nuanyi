@@ -16,6 +16,9 @@ export function runMockNavigation(target: MockNavigationTarget) {
     case 'jobExpectations':
       uni.navigateTo({ url: '/pages/jobs/expectations' });
       return;
+    case 'address':
+      uni.navigateTo({ url: '/pages/profile/address' });
+      return;
     case 'login':
       uni.navigateTo({ url: '/pages/auth/login' });
       return;

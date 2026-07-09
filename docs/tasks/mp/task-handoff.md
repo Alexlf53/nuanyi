@@ -4,6 +4,7 @@
 - [2026-07-09 文件上传入口统一底座接入](./handoffs/2026-07-09-file-upload-foundation-seam.md)
 - [2026-07-09 文件 metadata seam 收口](./handoffs/2026-07-09-file-metadata-seam-closeout.md)
 - [2026-07-09 登录重置密码弹层收口](./handoffs/2026-07-09-auth-reset-password-modal-closeout.md)
+- [2026-07-09 求职期望与住址主流程收口](./handoffs/2026-07-09-expectation-address-mainline-closeout.md)
 - [2026-07-09 登录重置 API adapter 预接入](./handoffs/2026-07-09-auth-api-adapter-closeout.md)
 - [2026-07-09 简历附件与投递校验体验收口](./handoffs/2026-07-09-resume-attachment-readiness-closeout.md)
 - [2026-07-09 投递记录展示面试结果回流](./handoffs/2026-07-09-application-interview-result-rollup.md)
