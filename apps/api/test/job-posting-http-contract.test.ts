@@ -569,6 +569,12 @@ async function runRejectedEditResubmitHttpContract(baseUrl: string) {
   assert.equal(secondPending.status, JobStatus.PendingAudit);
   assert.equal(typeof secondPending.auditTaskId, 'string');
   assert.notEqual(secondPending.auditTaskId, firstPending.auditTaskId);
+  assert.equal(secondPending.jobId, draft.jobId);
+  assert.equal(secondPending.title, `${uniqueTitle}（已补充）`);
+  assert.equal(secondPending.standardJobCode, draft.standardJobCode);
+  assert.equal(secondPending.standardJobName, draft.standardJobName);
+  assert.equal(secondPending.companyId, draft.companyId);
+  assert.equal(secondPending.companyName, draft.companyName);
 
   const adminPendingAuditTasks = assertSuccess<PageResponse<JobPostingDto>>(
     await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
@@ -584,6 +590,9 @@ async function runRejectedEditResubmitHttpContract(baseUrl: string) {
   const currentPendingTask = adminPendingAuditTasks.items.find((item) => item.jobId === draft.jobId);
   assert.equal(currentPendingTask?.auditTaskId, secondPending.auditTaskId);
   assert.equal(currentPendingTask?.status, JobStatus.PendingAudit);
+  assert.equal(currentPendingTask?.title, `${uniqueTitle}（已补充）`);
+  assert.equal(currentPendingTask?.standardJobCode, draft.standardJobCode);
+  assert.equal(currentPendingTask?.standardJobName, draft.standardJobName);
 
   const staleReviewAttempt = await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
     baseUrl,
@@ -623,6 +632,10 @@ async function runRejectedEditResubmitHttpContract(baseUrl: string) {
   );
   assert.equal(approved.status, JobStatus.Approved);
   assert.equal(approved.rejectReason ?? null, null);
+  assert.equal(approved.jobId, draft.jobId);
+  assert.equal(approved.title, `${uniqueTitle}（已补充）`);
+  assert.equal(approved.standardJobCode, draft.standardJobCode);
+  assert.equal(approved.standardJobName, draft.standardJobName);
 
   const adminApprovedAuditTasks = assertSuccess<PageResponse<JobPostingDto>>(
     await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
@@ -638,6 +651,9 @@ async function runRejectedEditResubmitHttpContract(baseUrl: string) {
   const approvedTask = adminApprovedAuditTasks.items.find((item) => item.jobId === draft.jobId);
   assert.equal(approvedTask?.auditTaskId, secondPending.auditTaskId);
   assert.equal(approvedTask?.status, JobStatus.Approved);
+  assert.equal(approvedTask?.title, `${uniqueTitle}（已补充）`);
+  assert.equal(approvedTask?.standardJobCode, draft.standardJobCode);
+  assert.equal(approvedTask?.standardJobName, draft.standardJobName);
 
   const invalidStatusQuery = await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
     baseUrl,
@@ -689,6 +705,8 @@ async function runRejectedEditResubmitHttpContract(baseUrl: string) {
   assert.equal(listed?.title, `${uniqueTitle}（已补充）`);
   assert.deepEqual(listed?.benefits, ['五险一金', '年度体检', '节日福利']);
   assert.equal(listed?.workTime, '周二至周六 10:00-19:00');
+  assert.equal(listed?.standardJobCode, draft.standardJobCode);
+  assert.equal(listed?.standardJobName, draft.standardJobName);
 
   const detail = assertSuccess<JobPostingDto>(
     await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
@@ -700,6 +718,8 @@ async function runRejectedEditResubmitHttpContract(baseUrl: string) {
   assert.equal(detail.status, JobStatus.Published);
   assert.equal(detail.title, `${uniqueTitle}（已补充）`);
   assert.equal(detail.description, '补充了服务对象、排班方式和岗位职责，用于驳回后重新提交演示合同。');
+  assert.equal(detail.standardJobCode, draft.standardJobCode);
+  assert.equal(detail.standardJobName, draft.standardJobName);
   assert.equal('rejectReason' in detail, false);
 }
 

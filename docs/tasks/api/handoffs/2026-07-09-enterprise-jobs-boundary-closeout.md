@@ -13,8 +13,10 @@ enterprise jobs 的 `create/update/publish` 最小输入与 4xx 边界一致性�
    - `submit/publish/offline/delete/get` 统一对空白 `jobId` 返回结构化 `400`
 2. `apps/api/test/job-posting-http-contract.test.ts`
    - 补 enterprise jobs 的 `title/jobId/page/status` 负例合同
+   - 锁驳回后再次编辑、重新提审、审核通过、小程序公开读链上的关键字段回读一致性，避免 `title/company/standardJob*` 在主流程中丢失
 3. `apps/api/test/job-posting-flow.test.ts`
    - 补 enterprise jobs service 层边界断言
+   - 锁再次编辑时 `standardJobCode/standardJobName` 不会在草稿更新时丢失
 
 ## 验证
 

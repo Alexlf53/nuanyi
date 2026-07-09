@@ -770,6 +770,8 @@ function runSaveDraftWithJobIdUpdatesCurrentJob() {
   assert.equal(updated.title, '更新后的职位');
   assert.equal(updated.city, '宁波市');
   assert.equal(updated.address, '暖益路 99 号');
+  assert.equal(updated.standardJobCode, draft.standardJobCode);
+  assert.equal(updated.standardJobName, draft.standardJobName);
   assert.equal(domainService.listByCompany(baseInput.companyId).length, 1);
 }
 
