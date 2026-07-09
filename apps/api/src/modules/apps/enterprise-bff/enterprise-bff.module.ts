@@ -11,6 +11,8 @@ import { EnterpriseInterviewApplicationService } from '../enterprise/interviews/
 import { EnterpriseInterviewController } from '../enterprise/interviews/interview.controller';
 import { EnterpriseJobPostingApplicationService } from '../enterprise/jobs/job-posting.application-service';
 import { EnterpriseJobPostingController } from '../enterprise/jobs/job-posting.controller';
+import { EnterpriseRbacApplicationService } from '../enterprise/rbac/rbac.application-service';
+import { EnterpriseRbacController } from '../enterprise/rbac/rbac.controller';
 import { EnterpriseStandardJobCatalogApplicationService } from '../enterprise/standard-job-catalog/standard-job-catalog.application-service';
 import { EnterpriseStandardJobCatalogController } from '../enterprise/standard-job-catalog/standard-job-catalog.controller';
 import { CompanyOnboardingDomainModule } from '../../domain/company-onboarding/company-onboarding.module';
@@ -29,6 +31,7 @@ import { MaterialAccessModule } from '../../foundation/files/material-access.mod
     EnterpriseCandidateController,
     EnterpriseInterviewController,
     EnterpriseStandardJobCatalogController,
+    EnterpriseRbacController,
   ],
   providers: [
     EnterpriseCompanyOnboardingApplicationService,
@@ -37,6 +40,7 @@ import { MaterialAccessModule } from '../../foundation/files/material-access.mod
     EnterpriseCandidateApplicationService,
     EnterpriseInterviewApplicationService,
     EnterpriseStandardJobCatalogApplicationService,
+    EnterpriseRbacApplicationService,
   ],
 })
 export class EnterpriseBffModule {}

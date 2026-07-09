@@ -7,6 +7,8 @@ import { AdminInterviewController } from '../admin/interviews/interview.controll
 import { AdminAuthController } from '../admin/auth/auth.controller';
 import { AdminMarketingContactLeadApplicationService } from '../admin/marketing-contact-leads/marketing-contact-lead.application-service';
 import { AdminMarketingContactLeadController } from '../admin/marketing-contact-leads/marketing-contact-lead.controller';
+import { AdminRbacApplicationService } from '../admin/rbac/rbac.application-service';
+import { AdminRbacController } from '../admin/rbac/rbac.controller';
 import { AdminCompanyOnboardingApplicationService } from '../admin/company-onboarding/company-onboarding.application-service';
 import { AdminCompanyOnboardingController } from '../admin/company-onboarding/company-onboarding.controller';
 import { AdminDisabilityCertificationApplicationService } from '../admin/disability-certifications/disability-certification.application-service';
@@ -35,6 +37,7 @@ import { AuthModule } from '../../foundation/auth/auth.module';
     AdminApplicationLeadController,
     AdminInterviewController,
     AdminAuthController,
+    AdminRbacController,
     AdminDisabilityCertificationController,
     AdminMarketingContactLeadController,
   ],
@@ -43,6 +46,7 @@ import { AuthModule } from '../../foundation/auth/auth.module';
     AdminJobPostingApplicationService,
     AdminApplicationLeadApplicationService,
     AdminInterviewApplicationService,
+    AdminRbacApplicationService,
     AdminDisabilityCertificationApplicationService,
     AdminMarketingContactLeadApplicationService,
   ],
