@@ -3,9 +3,10 @@ import { computed, reactive, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import BottomActionBar from '@/components/BottomActionBar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
-import { loadCurrentResume, saveCurrentResume } from '@/adapters/resume-adapter';
+import { createResumeAttachment, loadCurrentResume, saveCurrentResume } from '@/adapters/resume-adapter';
 import type { ResumeCenterViewModel } from '@/types/models';
 import type {
+  ResumeAttachmentViewModel,
   ResumeBasicInfoDto,
   ResumeJobExpectationDto,
   ResumeExperienceSummaryDto,
@@ -21,9 +22,11 @@ import {
 
 type ExperienceMode = 'list' | 'edit';
 type AttachmentDraft = {
+  attachmentId?: string;
   name: string;
   sizeText: string;
   statusText: string;
+  downloadUrl?: string;
 };
 
 type ExperienceDraft = {
@@ -423,7 +426,7 @@ async function handleSave() {
   }
 
   if (section.value === 'attachment') {
-    handleSelectAttachment();
+    await handleSelectAttachment();
   }
 }
 
@@ -449,7 +452,7 @@ async function handleDeleteExperience(target: 'work' | 'education', index: numbe
   await submitSave({ educationExperiences }, '已删除');
 }
 
-function handleSelectAttachment() {
+async function handleSelectAttachment() {
   const chooseFile = uni.chooseMessageFile as undefined | ((options: {
     count: number;
     type: 'file';
@@ -463,31 +466,61 @@ function handleSelectAttachment() {
     return;
   }
 
-  chooseFile({
-    count: 1,
-    type: 'file',
-    extension: ['pdf', 'doc', 'docx'],
-    success: ({ tempFiles }) => {
-      const file = tempFiles[0];
-      if (!file) {
-        return;
-      }
-      const extension = file.name.split('.').pop()?.toLowerCase();
-      if (!extension || !['pdf', 'doc', 'docx'].includes(extension)) {
-        showError('附件仅支持 pdf、doc、docx');
-        return;
-      }
-      if (file.size > 10 * 1024 * 1024) {
-        showError('附件大小不能超过 10MB');
-        return;
-      }
-      attachmentDraft.value = {
-        name: file.name,
-        sizeText: `${(file.size / 1024 / 1024).toFixed(1)}MB`,
-        statusText: '文件已选好，等待上传地址接入后再提交。'
-      };
-    }
+  const file = await new Promise<{ name: string; size: number } | undefined>((resolve) => {
+    chooseFile({
+      count: 1,
+      type: 'file',
+      extension: ['pdf', 'doc', 'docx'],
+      success: ({ tempFiles }) => resolve(tempFiles[0]),
+      fail: () => resolve(undefined)
+    });
   });
+
+  if (!file) {
+    return;
+  }
+
+  const extension = file.name.split('.').pop()?.toLowerCase();
+  if (!extension || !['pdf', 'doc', 'docx'].includes(extension)) {
+    showError('附件仅支持 pdf、doc、docx');
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    showError('附件大小不能超过 10MB');
+    return;
+  }
+
+  saving.value = true;
+  try {
+    const attachment = await createResumeAttachment({
+      fileName: file.name,
+      fileType: extension,
+      fileSize: file.size
+    });
+    attachmentDraft.value = toAttachmentDraft(attachment);
+    uni.showToast({ title: '附件信息已上传', icon: 'none' });
+    await loadResume();
+  } catch (error) {
+    console.error(error);
+    attachmentDraft.value = {
+      name: file.name,
+      sizeText: `${(file.size / 1024 / 1024).toFixed(1)}MB`,
+      statusText: '上传失败，请稍后重试。'
+    };
+    showError('附件上传失败，请重试');
+  } finally {
+    saving.value = false;
+  }
+}
+
+function toAttachmentDraft(attachment: ResumeAttachmentViewModel): AttachmentDraft {
+  return {
+    attachmentId: attachment.attachmentId,
+    name: attachment.fileName,
+    sizeText: attachment.fileSizeText,
+    statusText: attachment.downloadUrl ? '附件信息已同步到在线简历。' : '附件信息已提交，文件下载地址待后续材料链路补齐。',
+    downloadUrl: attachment.downloadUrl
+  };
 }
 </script>
 

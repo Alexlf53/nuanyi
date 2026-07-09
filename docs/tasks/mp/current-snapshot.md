@@ -37,3 +37,5 @@
 2. `docs/lead/handoff-protocol.md`
 3. `docs/tasks/mp/current-snapshot.md`
 4. `docs/tasks/mp/task-handoff.md`
+
+- 最近完成：在线简历完整编辑主链路已切到真实分段保存；附件简历已接 metadata 上传 API，并回流显示上传数量；真实二进制上传与下载仍待后续 material/file seam。

@@ -43,6 +43,14 @@ const attachmentText = computed(() => {
   const count = resume.value?.summary.attachmentCount ?? 0;
   return count > 0 ? `已上传 ${count} 份附件简历` : '暂未上传附件简历';
 });
+const attachmentMeta = computed(() => {
+  const count = resume.value?.summary.attachmentCount ?? 0;
+  if (!count) {
+    return '支持 pdf / doc / docx，大小不超过 10MB；真实文件链路按当前 API 仅同步 metadata。';
+  }
+
+  return '已通过附件上传接口同步文件信息；文件二进制上传与下载链路待后续 material/file seam 收口。';
+});
 
 async function loadResume() {
   loading.value = true;
@@ -163,7 +171,7 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
           <button class="resume-page__text-button" aria-label="选择附件简历" @tap.stop="openResumeEditor('attachment')">上传入口</button>
         </view>
         <text class="resume-page__body">{{ attachmentText }}</text>
-        <text class="resume-page__meta">支持 pdf / doc / docx，大小不超过 10MB；真实上传地址待后端补齐。</text>
+        <text class="resume-page__meta">{{ attachmentMeta }}</text>
       </view>
     </template>
   </view>
