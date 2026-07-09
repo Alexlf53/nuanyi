@@ -48,18 +48,22 @@ export async function loadMessagesWithState(): Promise<LoadableViewModel<Message
   }
 
   try {
+    const storeMessages = getMessages();
     const interviewMessages = (await fetchMiniappInterviews()).map(createInterviewMessageFromApi);
+    const mergedInterviewMessages = interviewMessages.map((message) => (
+      storeMessages.items.find((item) => item.id === message.id) ?? message
+    ));
 
     return {
       data: {
         items: [
-          ...interviewMessages,
-          ...messages.filter((item) => item.type !== '面试通知' && !interviewMessages.some((message) => message.id === item.id))
+          ...mergedInterviewMessages,
+          ...storeMessages.items.filter((item) => item.type !== '面试通知' && !mergedInterviewMessages.some((message) => message.id === item.id))
         ],
         runtimeCopy: messageRuntimeCopy
       },
       source: 'api',
-      notice: interviewMessages.length === 0 ? '暂未同步到新的面试通知，系统消息和投递消息仍可查看。' : undefined
+      notice: mergedInterviewMessages.length === 0 ? '暂未同步到新的面试通知，系统消息和投递消息仍可查看。' : undefined
     };
   } catch {
     return {

@@ -77,7 +77,7 @@ async function submitInterviewAction(action: InterviewAction) {
 
   if (result.source === 'api') {
     showMockToast(result.message);
-    await refreshApplicationDetail(action === 'accept' ? '已确认参加面试，最新状态已同步为待面试。' : '已拒绝面试邀约，最新状态已同步到异常。');
+    detailNotice.value = action === 'accept' ? '已确认参加面试，最新状态已同步为待面试。' : '已拒绝面试邀约，最新状态已同步到异常。';
     actionSubmitting.value = '';
     return;
   }
