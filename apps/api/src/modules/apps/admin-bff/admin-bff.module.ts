@@ -16,6 +16,7 @@ import { AdminDisabilityCertificationController } from '../admin/disability-cert
 import { AdminJobPostingApplicationService } from '../admin/jobs/job-posting.application-service';
 import { AdminJobPostingController } from '../admin/jobs/job-posting.controller';
 import { ApplicationsDomainModule } from '../../domain/applications/applications.module';
+import { MinimalAuthDomainModule } from '../../domain/auth/auth.module';
 import { CompanyOnboardingDomainModule } from '../../domain/company-onboarding/company-onboarding.module';
 import { DisabilityCertificationDomainModule } from '../../domain/disability-certification/disability-certification.module';
 import { JobsDomainModule } from '../../domain/jobs/jobs.module';
@@ -25,6 +26,7 @@ import { AuthModule } from '../../foundation/auth/auth.module';
 @Module({
   imports: [
     AuthModule,
+    MinimalAuthDomainModule,
     CompanyOnboardingDomainModule,
     JobsDomainModule,
     ApplicationsDomainModule,

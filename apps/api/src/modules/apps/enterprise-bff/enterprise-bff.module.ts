@@ -17,12 +17,13 @@ import { EnterpriseStandardJobCatalogApplicationService } from '../enterprise/st
 import { EnterpriseStandardJobCatalogController } from '../enterprise/standard-job-catalog/standard-job-catalog.controller';
 import { CompanyOnboardingDomainModule } from '../../domain/company-onboarding/company-onboarding.module';
 import { ApplicationsDomainModule } from '../../domain/applications/applications.module';
+import { MinimalAuthDomainModule } from '../../domain/auth/auth.module';
 import { JobsDomainModule } from '../../domain/jobs/jobs.module';
 import { AuthModule } from '../../foundation/auth/auth.module';
 import { MaterialAccessModule } from '../../foundation/files/material-access.module';
 
 @Module({
-  imports: [AuthModule, CompanyOnboardingDomainModule, JobsDomainModule, ApplicationsDomainModule, MaterialAccessModule],
+  imports: [AuthModule, MinimalAuthDomainModule, CompanyOnboardingDomainModule, JobsDomainModule, ApplicationsDomainModule, MaterialAccessModule],
   controllers: [
     EnterpriseCompanyOnboardingController,
     EnterpriseJobPostingController,
