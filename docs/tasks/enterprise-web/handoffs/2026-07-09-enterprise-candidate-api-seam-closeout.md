@@ -11,6 +11,7 @@ API seam / mapper：
    - `GET /enterprise/candidates/:candidateId`
 2. 新增 `candidate-mapper.ts`，把 API list/detail DTO 统一映射为页面继续消费的 `CandidateRecord`。
 3. `CandidatesManagementBoard` 仍只消费 `CandidateRecord`，页面不直接拼 API DTO。
+4. CR 修复：mapper 已按 API 实际字段改读 `candidateName / maskedMobile / certificationStatus`，并把 `disabilityInfo` object、`educationSummary/workSummary` string[] 转成页面 string。
 
 fallback 保留点：
 
