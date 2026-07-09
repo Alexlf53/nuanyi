@@ -1,6 +1,6 @@
 # 老梁当前上下文快照
 
-更新日期：2026-07-08
+更新日期：2026-07-09
 
 用途：组长线程恢复上下文时优先读本文件。这里只放当前有效事实、风险和下一步；历史流水看 git log、各端 handoff 或 `docs/lead/engineering-dashboard.md` 的历史段落。
 
@@ -16,6 +16,16 @@
 8. 只有存在真实运行时风险、历史反复误改或会导致错误字段直出/错误状态判断时，才补 guard；单纯“先不用”“后续别乱接”优先写文档。
 
 ## 2. 当前主集成
+
+2026-07-09 最新集成事实：
+
+1. 主仓已受控合入三端面试主链路包：
+   - 平台端：`82615a1b feat: tighten admin interview detail followup flow`
+   - 企业端：`063c1bd5 feat: wire enterprise interview mainline mock flow`
+   - 小程序：`81d376e4 feat: sync mp interview action status`
+2. 合后验证通过：`@nuanyi/admin-web typecheck/build`、`@nuanyi/enterprise-web typecheck/build`、`@nuanyi/mp typecheck/build`、`git diff --check`。
+3. API 面试状态机与三端动作主链路仍在小习线程进行中，当前未 commit，不合入 main。
+4. 主仓仍有三份既有 PRD 未提交改动，组长本轮不触碰：企业端 PRD、小程序端 PRD、平台端 PRD。
 
 1. 主仓路径：`/Users/hada6/Desktop/工作/暖益/MVP`。
 2. 当前本地分支：`main`。

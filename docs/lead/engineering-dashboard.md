@@ -1,6 +1,6 @@
 # 暖益工程组长控制台
 
-更新日期：2026-07-08
+更新日期：2026-07-09
 
 上下文优化说明：组长线程恢复时优先读取 `docs/lead/current-snapshot.md`。本文件保留历史状态、旧 worktree 台账和较长上下文，用于追溯，不再作为默认全文灌入上下文。
 
@@ -33,6 +33,21 @@
 | 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 线程 `idle`；`ADMIN-SOURCE-GUARD-VERIFY-SLIM-08` 已明确跳过，stop line 固化；本轮收紧结束。 |
 | API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 线程 `idle`；最后尾包 `f0bc75ff docs(api): record miniapp application error seam stop line` 已合入主仓 `5a671bd6`；本轮收紧结束。 |
 | 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 线程 `idle`；`MP-APPLICATION-CREATE-FAILURE-GUARD-SLIM-07` 已明确跳过，docs closeout 已足够；本轮收紧结束。 |
+
+2026-07-09 当前巡检：
+
+| 负责人 | 当前结果 | 处理 |
+| --- | --- | --- |
+| 小毛 | `7194412d feat: tighten admin interview detail followup flow` 已完成且 clean。 | 已 cherry-pick 合入主仓 `82615a1b`；验证 `admin-web typecheck/build` 通过。 |
+| 小蒋 | `ccb55c23 feat: wire enterprise interview mainline mock flow` 已完成且 clean。 | 已 cherry-pick 合入主仓 `063c1bd5`；验证 `enterprise-web typecheck/build` 通过。 |
+| 小邓 | `08f3c610 feat: sync mp interview action status` 已完成且 clean。 | 已 cherry-pick 合入主仓 `81d376e4`；验证 `mp typecheck/build` 通过。 |
+| 小习 | API 面试状态机与三端动作主链路仍在进行中，worktree 有未提交改动。 | 暂不合并；等小习收口 commit 后再 CR/验证/合入。 |
+
+本轮合后主仓：
+
+1. `git diff --check` 通过。
+2. 仍有三份既有 PRD 未提交改动，组长未触碰。
+3. 下一轮派工不再拆 guard/docs 小包，继续围绕完整 MVP 链路推进；API 继续面试状态机，三端做独立可推进的 UI/adapter 主流程。
 
 2026-07-08 收紧任务最终收尾：
 
