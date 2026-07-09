@@ -21,6 +21,7 @@ import {
   Row,
   Select,
   Space,
+  Timeline,
   Typography,
   type FormInstance,
 } from 'antd';
@@ -467,6 +468,26 @@ export function renderDeliveryDetailContent(input: {
           <Descriptions.Item label="联系方式">{detailDelivery.contactVisibilityNote}</Descriptions.Item>
           <Descriptions.Item label="最近备注">{detailDelivery.latestNote}</Descriptions.Item>
         </Descriptions>
+      </DeliveryDetailSection>
+
+      <DeliveryDetailSection title="状态来源与处理历史">
+        {detailDelivery.statusHistorySummary.length > 0 ? (
+          <Timeline
+            items={detailDelivery.statusHistorySummary.map((item) => ({
+              key: item.historyId,
+              children: (
+                <Space direction="vertical" size={2}>
+                  <Typography.Text strong>{item.source}</Typography.Text>
+                  <Typography.Text>{`${item.fromStatus} -> ${item.toStatus}`}</Typography.Text>
+                  <Typography.Text type="secondary">{`操作人：${item.operator} | 时间：${item.createdAt}`}</Typography.Text>
+                  <Typography.Text type="secondary">{`备注：${item.remark}`}</Typography.Text>
+                </Space>
+              ),
+            }))}
+          />
+        ) : (
+          <Typography.Text type="secondary">暂无平台客服代录或状态处理历史。</Typography.Text>
+        )}
       </DeliveryDetailSection>
 
       <ApplicationActionRow

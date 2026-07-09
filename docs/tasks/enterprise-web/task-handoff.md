@@ -24,9 +24,9 @@
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | rbac real api mainline |
-| 当前任务 | ENTERPRISE-C06-RBAC-REAL-API-MAINLINE-01 |
-| 任务状态 | 已完成；角色列表/权限保存已接真实 API，账号页优先读 API 并保留安全失败态 |
+| 当前主线 | platform override readback mvp |
+| 当前任务 | ENTERPRISE-PLATFORM-OVERRIDE-READBACK-MVP-01 |
+| 任务状态 | 已完成；申请详情已补平台客服代录状态来源与处理历史读回 |
 | 上一任务 | 企业端人才搜索简历查看入口首轮已完成并提交 |
 
 ## 交接写法
@@ -40,12 +40,13 @@
 
 ## 最近任务索引
 
-1. `2026-07-09-enterprise-rbac-real-api-mainline-closeout.md`
-2. `2026-07-09-enterprise-company-profile-maintenance-real-api-closeout.md`
-3. `2026-07-09-enterprise-login-reset-modal-closeout.md`
-4. `2026-07-09-enterprise-company-file-upload-seam-closeout.md`
-5. `2026-07-09-enterprise-auth-rbac-client-seam-closeout.md`
-6. `2026-07-09-enterprise-rbac-mainline-closeout.md`
+1. `2026-07-09-enterprise-platform-override-readback-mvp-closeout.md`
+2. `2026-07-09-enterprise-rbac-real-api-mainline-closeout.md`
+3. `2026-07-09-enterprise-company-profile-maintenance-real-api-closeout.md`
+4. `2026-07-09-enterprise-login-reset-modal-closeout.md`
+5. `2026-07-09-enterprise-company-file-upload-seam-closeout.md`
+6. `2026-07-09-enterprise-auth-rbac-client-seam-closeout.md`
+7. `2026-07-09-enterprise-rbac-mainline-closeout.md`
 4. `2026-07-09-enterprise-applications-interview-result-closeout.md`
 5. `2026-07-09-enterprise-interview-detail-copy-closeout.md`
 6. `2026-07-09-enterprise-interview-readback-closeout.md`

@@ -266,12 +266,12 @@ if (
   throw new Error('Enterprise delivery action execution canExecute must require both API mode and action API gate.');
 }
 
-if (deliveryActionReadinessCopy.invite !== '面试邀约功能准备中') {
-  throw new Error('Enterprise delivery action readiness copy must keep invite placeholder aligned.');
+if (deliveryActionReadinessCopy.invite !== '当前暂不能发起面试邀约') {
+  throw new Error('Enterprise delivery action readiness copy must stay aligned with the current safe invite wording.');
 }
 
-if (deliveryActionReadinessCopy.markSuitable !== '状态处理功能准备中') {
-  throw new Error('Enterprise delivery action readiness copy must keep mark suitable placeholder aligned.');
+if (deliveryActionReadinessCopy.markSuitable !== '当前暂不能处理该状态') {
+  throw new Error('Enterprise delivery action readiness copy must stay aligned with the current safe status wording.');
 }
 
 if (getDeliveryActionSuccessMessage('mark_suitable') !== '已标记为合适') {

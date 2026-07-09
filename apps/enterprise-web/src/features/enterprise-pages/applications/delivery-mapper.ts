@@ -222,6 +222,7 @@ export function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto
     contactVisibilityNote: '联系方式按授权脱敏展示。',
     latestNote: '真实状态历史同步后展示。',
     statusNote: getDeliveryStatusNote(rawStatus),
+    statusHistorySummary: [],
   };
 }
 
@@ -259,6 +260,15 @@ export function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): D
     latestNote: latestHistory?.remark ?? '暂无最新备注。',
     latestInterviewRemark: dto.interviewStatus ? latestHistory?.remark : undefined,
     statusNote: getDeliveryStatusNote(dto.status ?? ApplicationStatus.Submitted),
+    statusHistorySummary: (dto.statusHistory ?? []).map((item) => ({
+      historyId: item.historyId ?? `${item.createdAt ?? 'history'}-${item.toStatus ?? 'status'}`,
+      fromStatus: item.fromStatus ? getReadableDeliveryStatus(item.fromStatus) : '初始状态',
+      toStatus: item.toStatus ? getReadableDeliveryStatus(item.toStatus) : '未记录',
+      source: formatStatusSource(item.sourceType),
+      operator: item.operatorId ?? '系统记录',
+      remark: item.remark ?? '暂无备注',
+      createdAt: formatDeliveryTime(item.createdAt),
+    })),
   };
 }
 
@@ -323,6 +333,20 @@ function createDisabledDeliveryActions(
 
 function formatStatusSource(source: DeliveryApiStatusSource | undefined): string {
   return source ? statusSourceLabelMap[source] : '系统';
+}
+
+function getReadableDeliveryStatus(status: ApplicationStatus): string {
+  return getDeliveryDisplayStatus(status) === ApplicationStatus.InterviewInvited
+    ? '已邀约面试'
+    : getDeliveryDisplayStatus(status) === ApplicationStatus.SuitablePendingInvite
+      ? '合适待邀约'
+      : getDeliveryDisplayStatus(status) === ApplicationStatus.NotSuitable
+        ? '暂不合适'
+        : getDeliveryDisplayStatus(status) === ApplicationStatus.Cancelled
+          ? '已取消'
+          : getDeliveryDisplayStatus(status) === ApplicationStatus.Submitted
+            ? '已投递'
+            : '已查看';
 }
 
 function formatEducationSummary(experiences: DeliveryApiEducationExperience[] | undefined): string {

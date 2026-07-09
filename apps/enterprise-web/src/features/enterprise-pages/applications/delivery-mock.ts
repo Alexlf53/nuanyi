@@ -40,6 +40,7 @@ export const mockDeliveryRecords: DeliveryRecord[] = [
     attachmentResumeUrl: '/mock-resumes/delivery-20260701-001.pdf',
     contactVisibilityNote: '已投递到本企业职位，当前按投递授权展示手机号；不展示敏感证件信息。',
     latestNote: '新投递，等待企业查看在线简历快照。',
+    statusHistorySummary: [],
   },
   {
     deliveryId: 'delivery-20260701-002',
@@ -71,6 +72,7 @@ export const mockDeliveryRecords: DeliveryRecord[] = [
     attachmentResumeUrl: '/mock-resumes/delivery-20260701-002.docx',
     contactVisibilityNote: '已投递到本企业职位，当前按投递授权展示手机号；不展示敏感证件信息。',
     latestNote: '企业已查看，尚未给出反馈。',
+    statusHistorySummary: [],
   },
   {
     deliveryId: 'delivery-20260630-003',
@@ -100,6 +102,7 @@ export const mockDeliveryRecords: DeliveryRecord[] = [
     workSummary: '短期数据录入项目经验，熟悉基础办公软件。',
     contactVisibilityNote: '已投递到本企业职位，当前按 DTO 能力仅能展示脱敏手机号；不展示敏感证件信息。',
     latestNote: '企业已完成评估，当前标记为暂不合适。',
+    statusHistorySummary: [],
   },
   {
     deliveryId: 'delivery-20260629-004',
@@ -130,6 +133,7 @@ export const mockDeliveryRecords: DeliveryRecord[] = [
     attachmentResumeName: '陈雨-行政助理.pdf',
     contactVisibilityNote: '已投递到本企业职位，当前按投递授权展示手机号；不展示敏感证件信息。',
     latestNote: '企业标记较匹配，后续应发起面试邀约。',
+    statusHistorySummary: [],
   },
   {
     deliveryId: 'delivery-20260628-005',
@@ -159,6 +163,7 @@ export const mockDeliveryRecords: DeliveryRecord[] = [
     workSummary: '多年门店服务经验，偏好稳定排班。',
     contactVisibilityNote: '已投递到本企业职位，当前按 DTO 能力仅能展示脱敏手机号。',
     latestNote: '企业已反馈不合适，后续真实流程需写入状态历史。',
+    statusHistorySummary: [],
   },
 ];
 

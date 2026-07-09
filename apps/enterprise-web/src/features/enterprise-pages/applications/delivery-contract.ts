@@ -75,6 +75,17 @@ export interface DeliveryRecord {
   latestNote: string;
   statusNote?: string;
   latestInterviewRemark?: string;
+  interviewScheduledAt?: string;
+  interviewResultAt?: string;
+  statusHistorySummary: Array<{
+    historyId: string;
+    fromStatus: string;
+    toStatus: string;
+    source: string;
+    operator: string;
+    remark: string;
+    createdAt: string;
+  }>;
 }
 
 export interface DeliveryListResult {

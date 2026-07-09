@@ -32,15 +32,15 @@ const deliveryActionEndpointMap: Record<DeliveryActionType, string> = {
 };
 
 const deliveryActionPrepareOnlyMessageMap: Record<DeliveryActionType, string> = {
-  mark_suitable: '标记合适功能准备中，请稍后再试。',
-  mark_not_suitable: '标记不合适功能准备中，请稍后再试。',
-  invite_interview: '邀约面试功能准备中，请稍后再试。',
+  mark_suitable: '当前暂不能标记为合适，请稍后再试。',
+  mark_not_suitable: '当前暂不能标记为不合适，请稍后再试。',
+  invite_interview: '当前暂不能发起面试邀约，请稍后再试。',
 };
 
 const deliveryActionRuntimeUnavailableMessageMap: Record<DeliveryActionType, string> = {
-  mark_suitable: '标记合适功能准备中，请稍后再试。',
-  mark_not_suitable: '标记不合适功能准备中，请稍后再试。',
-  invite_interview: '邀约面试功能准备中，请稍后再试。',
+  mark_suitable: '当前暂不能标记为合适，请稍后再试。',
+  mark_not_suitable: '当前暂不能标记为不合适，请稍后再试。',
+  invite_interview: '当前暂不能发起面试邀约，请稍后再试。',
 };
 
 const deliveryActionSuccessMessageMap: Record<DeliveryActionType, string> = {
@@ -58,9 +58,9 @@ const deliveryActionRefreshWarningMessageMap: Record<DeliveryActionType, string>
 export const deliveryActionEnabledEnvKey = 'NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED';
 
 export const deliveryActionReadinessCopy = {
-  invite: '面试邀约功能准备中',
-  markNotSuitable: '状态处理功能准备中',
-  markSuitable: '状态处理功能准备中',
+  invite: '当前暂不能发起面试邀约',
+  markNotSuitable: '当前暂不能处理该状态',
+  markSuitable: '当前暂不能处理该状态',
 } as const;
 
 export function getDeliveryActionRequestPath(deliveryId: string, actionType: DeliveryActionType): string {
