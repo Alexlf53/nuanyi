@@ -81,12 +81,12 @@ async function refreshRecordData() {
 
     <RecordNotice
       v-if="recordLoading"
-      :lines="['正在同步投递和面试进展，请稍候。', '同步完成后会更新投递记录和面试 tab，不展示平台线索处理状态。']"
+      :lines="['正在同步投递和面试进展，请稍候。', '同步完成后会先更新最新进度和时间，不展示平台线索处理状态。']"
     />
     <RecordNotice
       v-else-if="recordNotice"
       action-text="重试刷新"
-      :lines="[recordNotice, '当前先保留本地可用记录，投递状态与关键时间不会被伪造。']"
+      :lines="[recordNotice, '当前先保留本地可用记录，最新进度和关键时间不会被伪造。']"
       @action="refreshRecordData"
     />
 
@@ -112,7 +112,7 @@ async function refreshRecordData() {
       <text class="records-page__date-title">面试进展</text>
       <view v-if="recordData.interviewScene.items.length === 0" class="records-page__empty ny-card">
         <text class="records-page__empty-title">暂未收到面试安排</text>
-        <text class="records-page__empty-meta">企业发起邀约后，这里会展示状态、时间、方式和地点；不会展示平台线索处理状态。</text>
+        <text class="records-page__empty-meta">企业发起邀约后，这里会先展示状态与时间，再补方式和地点；不会展示平台线索处理状态。</text>
       </view>
       <RecordCard v-for="item in recordData.interviewScene.items" :key="item.id" :item="item" mode="interview" @tap="openDetail(item.id, 'interview')" />
     </view>

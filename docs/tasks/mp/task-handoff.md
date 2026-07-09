@@ -1,6 +1,6 @@
 # 小程序端开发交接
 
-更新日期：2026-07-08
+更新日期：2026-07-09
 
 维护说明：本文件只保留当前有效摘要、交接规则和最近任务索引。单包长正文统一写入 `docs/tasks/mp/handoffs/`，避免多人持续改同一大文件。
 
@@ -24,9 +24,9 @@
 | 线程 ID | `019f1ce4-f224-7732-8032-6c25adce874c` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/44ee/MVP` |
 | 主目录 | `apps/mp` |
-| 当前主线 | 我的页求职准备度收口 |
-| 当前任务 | 围绕“先讲清求职准备度，再引导补资料”做模块级收口 |
-| 任务状态 | 已完成，等待老梁按需集成；本轮只改现有展示与弱提示文案，不改 API 或状态机 |
+| 当前主线 | 我的投递最新状态与时间提示收口 |
+| 当前任务 | 围绕“记录一眼看懂最新状态”做模块级收口 |
+| 任务状态 | 已完成；本轮只收紧投递记录列表、详情时间和弱提示文案，不改 API 或状态机 |
 
 ## 交接写法
 
@@ -37,8 +37,9 @@
 
 ## 最近任务索引
 
-1. `2026-07-08-mp-mine-readiness-feedback-closeout.md`
-2. `archive-task-handoff-history-before-slim-2026-07-08.md`
+1. `2026-07-09-mp-application-record-copy-closeout.md`
+2. `2026-07-08-mp-mine-readiness-feedback-closeout.md`
+3. `archive-task-handoff-history-before-slim-2026-07-08.md`
 
 ## 本轮固定提醒
 
