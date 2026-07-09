@@ -33,7 +33,7 @@ export class AdminDisabilityCertificationApplicationService {
     @Inject(AdminSessionService)
     private readonly adminSessionService: AdminSessionService,
     @Inject(StationMessageService)
-    private readonly stationMessageService: StationMessageService = new StationMessageService(new (require('../../../foundation/messages/station-message.repository').StationMessageRepository)()),
+    private readonly stationMessageService: StationMessageService,
     @Inject(AuthorizationPolicyService)
     private readonly authorizationPolicy: AuthorizationPolicyService = new AuthorizationPolicyService(),
   ) {}

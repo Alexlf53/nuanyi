@@ -19,6 +19,7 @@
    - `GET /api/v1/miniapp/messages/unread-count`
    - `POST /api/v1/miniapp/messages/:messageId/read`
    - `POST /api/v1/miniapp/messages/read-all`
+   - 小程序后续需从旧 notifications 本地读口径切到 `messages` API
 3. 接入最小消息生成
    - 小程序投递成功：写 `delivery_progress`
    - 残疾证审核通过/驳回：写 `system`

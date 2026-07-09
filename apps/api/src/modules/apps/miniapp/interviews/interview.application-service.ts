@@ -22,7 +22,7 @@ export class MiniappInterviewApplicationService {
     @Inject(ResumeLeadDomainService)
     private readonly domainService: ResumeLeadDomainService,
     @Inject(StationMessageService)
-    private readonly stationMessageService: StationMessageService = new StationMessageService(new (require('../../../foundation/messages/station-message.repository').StationMessageRepository)()),
+    private readonly stationMessageService: StationMessageService,
   ) {}
 
   list(
