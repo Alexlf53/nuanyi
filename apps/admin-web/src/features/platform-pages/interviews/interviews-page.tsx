@@ -41,7 +41,7 @@ const readinessPanelItems = [
   {
     key: 'interview-readiness-c',
     title: '动作边界',
-    detail: '取消、改期、到面、完成、结果记录、再次邀约等待 API action result 后再开放，当前只保留弱提示。',
+    detail: '列表、详情、跟进、结果记录都先走 admin interview adapter；真实接口未齐时仅回退到本地 fallback，不穿透别端接口。',
     tagColor: undefined,
     tagLabel: 'seam',
   },
@@ -51,14 +51,14 @@ const interviewNextStepItems = [
   {
     key: 'interview-next-a',
     title: '列表 / 详情',
-    detail: '当前主仓未见 admin interview 专属读取接口，列表/详情继续走本地 adapter 双态。',
+    detail: '已集中预留 admin interview list/detail request seam，后续 endpoint 定名变化只改 adapter。',
     tagColor: undefined,
     tagLabel: 'API',
   },
   {
     key: 'interview-next-b',
     title: '动作结果',
-    detail: '企业端和小程序端已有动作接口，但平台端不复用跨端写接口；当前动作继续 fallback，不伪造成功。',
+    detail: '已集中预留 followup/result request seam；接口不可用时保留 fallback，但不伪装成企业端或小程序端写入。',
     tagColor: 'blue',
     tagLabel: '安全',
   },
@@ -380,7 +380,7 @@ export function InterviewsPage() {
                 <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>再次邀约</Button>
               </Space>
               <Paragraph type="secondary" className="admin-inline-help">
-                当前先走本地 adapter 双态记录结果，并把状态回流到列表和详情；真实 API action result 接入后切换。
+                当前统一走 admin interview adapter；真实接口可用时直接切换 request seam，不改页面消费层。
               </Paragraph>
             </Card>
             <Card title="安全摘要 / 操作时间线" size="small">
