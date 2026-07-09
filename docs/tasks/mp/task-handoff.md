@@ -632,6 +632,56 @@ git diff --check
 1. 本轮只调整投递主流程里已存在的成功态和主动作，不改变投递 API 契约。
 2. 本轮不是马上验收场景；已用 `pnpm --filter @nuanyi/mp build` 做本地构建确认，无需额外 dev server 重启。
 
+## 小程序残疾人认证主链路推进
+
+更新日期：2026-07-09
+
+本轮为“残疾人认证主链路”继续推进，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 主题
+
+1. 主题：`提交后立刻回流认证状态`
+2. 目标：围绕“进入认证页 -> 提交认证资料 -> 看到提交结果/当前状态 -> 回到我的页或投递前校验”主链路，补最影响可用性的断点，让认证提交真正走到状态回流。
+
+### 2. 改动点
+
+1. 认证页接入材料准备：
+   - `apps/mp/src/pages/certification/disability.vue`
+   - 本地选图后不再只停在页面本地状态，而是调用已有材料准备 adapter，把图片转成可提交材料。
+2. 认证提交接入现有提交 seam：
+   - `apps/mp/src/pages/certification/disability.vue`
+   - 表单补齐且材料准备完成后，直接调用现有 `submitDisabilityCertification`，不再停留在“准备中”假动作。
+3. 提交后刷新认证状态：
+   - `apps/mp/src/pages/certification/disability.vue`
+   - 提交完成后立即刷新认证 view，让认证页状态和后续从“我的”页重新进入时看到的状态保持一致。
+
+### 3. 本轮未改
+
+1. 不改 API/shared-kernel/企业端/平台端。
+2. 不新增 tab、不扩状态机、不堆 guard、不假成功。
+3. 不跨到职位详情、我的投递、简历编辑或求职期望入口。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+git diff --check
+```
+
+结果：
+
+1. `pnpm --filter @nuanyi/mp typecheck`：通过。
+2. `pnpm --filter @nuanyi/mp build`：通过；Sass legacy JS API warning 仍为既有非阻断。
+3. `git diff --check`：通过。
+
+### 5. 风险与边界
+
+1. 本轮复用现有材料准备和提交 seam，但“我的”页/投递前校验的回流仍依赖它们下次重新读取认证状态。
+2. 本轮不是马上验收场景；已用 `pnpm --filter @nuanyi/mp build` 做本地构建确认，无需额外 dev server 重启。
+
 ## 小程序我的投递摘要时间文案收口
 
 更新日期：2026-07-08
