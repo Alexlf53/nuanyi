@@ -7,7 +7,8 @@ import {
   requestAdminInterviewDetail,
   requestAdminInterviewFollowup,
   requestAdminInterviewList,
-  requestAdminInterviewResult,
+  requestAdminInterviewNotPassed,
+  requestAdminInterviewPassed,
 } from './interview-admin-client';
 import { buildInterviewListViewModel, toInterviewDetailViewModel } from './interview-admin-mapper';
 import {
@@ -50,11 +51,13 @@ export async function recordAdminInterviewFollowupFromDataSource(payload: AdminI
 
 export async function recordAdminInterviewResultFromDataSource(payload: AdminInterviewRecordResultPayload) {
   try {
+    const requestResult =
+      payload.result === 'passed'
+        ? requestAdminInterviewPassed(payload.interviewId, { note: payload.note })
+        : requestAdminInterviewNotPassed(payload.interviewId, { note: payload.note });
+
     return toInterviewDetailViewModel(
-      await requestAdminInterviewResult(payload.interviewId, {
-        result: payload.result,
-        note: payload.note,
-      }),
+      await requestResult,
     );
   } catch {
     return recordFallbackAdminInterviewResult(payload);

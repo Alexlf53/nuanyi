@@ -41,7 +41,7 @@ const readinessPanelItems = [
   {
     key: 'interview-readiness-c',
     title: '动作边界',
-    detail: '列表、详情、跟进、结果记录都先走 admin interview adapter；真实接口未齐时仅回退到本地 fallback，不穿透别端接口。',
+    detail: '列表、详情、跟进、结果记录默认走真实 admin interview API；只有接口失败时才回退到本地 fallback。',
     tagColor: undefined,
     tagLabel: 'seam',
   },
@@ -58,7 +58,7 @@ const interviewNextStepItems = [
   {
     key: 'interview-next-b',
     title: '动作结果',
-    detail: '已集中预留 followup/result request seam；接口不可用时保留 fallback，但不伪装成企业端或小程序端写入。',
+    detail: '跟进备注走 follow-records，结果记录按通过/未通过分别调用 mark-passed / mark-not-passed；失败只报中文错误，不假刷新。',
     tagColor: 'blue',
     tagLabel: '安全',
   },
@@ -380,7 +380,7 @@ export function InterviewsPage() {
                 <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>再次邀约</Button>
               </Space>
               <Paragraph type="secondary" className="admin-inline-help">
-                当前统一走 admin interview adapter；真实接口可用时直接切换 request seam，不改页面消费层。
+                当前统一走真实 admin interview adapter；接口失败时才回退本地 fallback，页面消费层不改。
               </Paragraph>
             </Card>
             <Card title="安全摘要 / 操作时间线" size="small">

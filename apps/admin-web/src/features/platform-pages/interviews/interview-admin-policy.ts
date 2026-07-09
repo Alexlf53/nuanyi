@@ -7,11 +7,12 @@ export const interviewAdminApiEndpoints = {
 
 export const interviewAdminActionEndpoints = {
   followup: (interviewId: string) => `/admin/interviews/${encodeURIComponent(interviewId)}/follow-records`,
-  result: (interviewId: string) => `/admin/interviews/${encodeURIComponent(interviewId)}/result`,
+  markPassed: (interviewId: string) => `/admin/interviews/${encodeURIComponent(interviewId)}/mark-passed`,
+  markNotPassed: (interviewId: string) => `/admin/interviews/${encodeURIComponent(interviewId)}/mark-not-passed`,
 } as const;
 
-export const INTERVIEW_READINESS_MESSAGE = '平台端 admin interview API adapter 已预接入，真实接口未齐时继续走本地 fallback。';
-export const INTERVIEW_ACTION_DISABLED_REASON = '平台端 admin interview 动作接口未开放，当前只保留本地 fallback，不穿透企业端或小程序端接口。';
+export const INTERVIEW_READINESS_MESSAGE = '平台端面试默认走真实 admin API，接口失败时才回退到本地 fallback。';
+export const INTERVIEW_ACTION_DISABLED_REASON = '平台端未开放改期、取消、代确认等动作；当前只保留跟进和结果记录。';
 export const INTERVIEW_API_PENDING_PREFIX = '待 API 返回';
 export const INTERVIEW_FIXTURE_SOURCE_LABEL = '平台代录 readiness fixture';
 
