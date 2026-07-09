@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import {
   AuditOutlined,
   CheckCircleOutlined,
@@ -39,7 +40,7 @@ import {
 } from './filters/enterprise-filter-layout';
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 import { resolveEnterpriseSettingsActionPermission } from './enterprise-action-permission-facade';
-import { getEnterpriseRbacPendingMessage } from './enterprise-rbac-client';
+import { getEnterpriseRbacPendingMessage, listEnterpriseRolesFromApi } from './enterprise-rbac-client';
 
 interface RoleRow {
   key: string;
@@ -159,6 +160,26 @@ const roleColumns: TableProps<RoleRow>['columns'] = [
 ];
 
 export function RolesManagementBoard() {
+  const [rows, setRows] = useState<RoleRow[]>(roleRows);
+
+  useEffect(() => {
+    void listEnterpriseRolesFromApi()
+      .then((items) => {
+        if (items.length > 0) {
+          setRows(items.map((item) => ({
+            key: item.roleId,
+            name: item.roleName,
+            users: item.memberCount,
+            menuScope: item.menuScopeLabel,
+            dataScope: item.dataScopeLabel,
+            status: item.statusLabel,
+            updatedAt: item.updatedAtLabel,
+          })));
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
   return (
     <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
       <PageSection
@@ -230,7 +251,7 @@ export function RolesManagementBoard() {
               <Table
                 rowKey="key"
                 columns={roleColumns}
-                dataSource={roleRows}
+                dataSource={rows}
                 pagination={{ pageSize: 5, showSizeChanger: false }}
                 scroll={{ x: 1058 }}
               />

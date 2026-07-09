@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import {
   FileSearchOutlined,
   LockOutlined,
@@ -38,7 +39,7 @@ import {
 } from './filters/enterprise-filter-layout';
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 import { resolveEnterpriseSettingsActionPermission } from './enterprise-action-permission-facade';
-import { getEnterpriseRbacPendingMessage } from './enterprise-rbac-client';
+import { getEnterpriseRbacPendingMessage, listEnterpriseAccountsFromApi } from './enterprise-rbac-client';
 
 interface AccountRow {
   key: string;
@@ -158,6 +159,26 @@ const accountColumns: TableProps<AccountRow>['columns'] = [
 ];
 
 export function AccountsManagementBoard() {
+  const [rows, setRows] = useState<AccountRow[]>(accountRows);
+
+  useEffect(() => {
+    void listEnterpriseAccountsFromApi()
+      .then((items) => {
+        if (items.length > 0) {
+          setRows(items.map((item) => ({
+            key: item.accountId,
+            name: item.name,
+            phone: item.phone,
+            role: item.roleName,
+            scope: item.scopeLabel,
+            status: item.statusLabel,
+            lastActiveAt: item.lastActiveAtLabel,
+          })));
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
   return (
     <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
       <PageSection
@@ -228,7 +249,7 @@ export function AccountsManagementBoard() {
               <Table
                 rowKey="key"
                 columns={accountColumns}
-                dataSource={accountRows}
+                dataSource={rows}
                 pagination={{ pageSize: 5, showSizeChanger: false }}
                 scroll={{ x: 980 }}
               />
