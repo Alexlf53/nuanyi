@@ -532,6 +532,56 @@ git diff --check
 1. 本轮只重排现有稳定字段和弱提示文案，不改变职位列表数据来源。
 2. 本轮不是马上验收场景；已用 `pnpm --filter @nuanyi/mp build` 做本地构建确认，无需额外 dev server 重启。
 
+## 小程序求职者投递主流程收口
+
+更新日期：2026-07-09
+
+本轮为“求职者投递主流程”继续做真正功能，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 主题
+
+1. 主题：`投递后直接看结果详情`
+2. 目标：围绕“公开职位列表 -> 职位详情 -> 投递条件 -> 发起投递”主链路，补最影响可用性的断点，让投递成功后能稳定进入结果详情，并保留回记录入口。
+
+### 2. 改动点
+
+1. 投递成功后主动作回详情：
+   - `apps/mp/src/pages/applications/check.vue`
+   - 投递完成后主按钮保持“查看投递详情”，避免停留在前置校验页让用户猜下一步。
+2. 投递结果状态口径：
+   - `apps/mp/src/adapters/miniapp-application-mapper.ts`
+   - 投递创建结果状态文案收口为“已投递”，和记录页里当前进度口径一致。
+3. 投递结果页标题：
+   - `apps/mp/src/pages/applications/check.vue`
+   - 成功态标题改为“投递已完成”，避免把校验页和记录页混成两层成功感。
+
+### 3. 本轮未改
+
+1. 不改 API/shared-kernel/企业端/平台端。
+2. 不新增 tab、不扩状态机、不堆 guard、不假成功。
+3. 不跨到职位详情、简历编辑或求职期望入口。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+git diff --check
+```
+
+结果：
+
+1. `pnpm --filter @nuanyi/mp typecheck`：通过。
+2. `pnpm --filter @nuanyi/mp build`：通过；Sass legacy JS API warning 仍为既有非阻断。
+3. `git diff --check`：通过。
+
+### 5. 风险与边界
+
+1. 本轮只调整投递主流程里已存在的成功态和主动作，不改变投递 API 契约。
+2. 本轮不是马上验收场景；已用 `pnpm --filter @nuanyi/mp build` 做本地构建确认，无需额外 dev server 重启。
+
 ## 小程序我的投递摘要时间文案收口
 
 更新日期：2026-07-08

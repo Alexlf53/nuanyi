@@ -164,7 +164,7 @@ export function mapMiniappApplicationCreateResponse(
 
   return {
     applicationId: dto.applicationId,
-    statusText: '投递成功',
+    statusText: '已投递',
     submittedAt: firstText(dto.submittedAt) ?? '',
     jobId: dto.job.jobId,
     jobTitle: firstText(dto.job.title) ?? '职位信息待同步',
