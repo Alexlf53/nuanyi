@@ -19,13 +19,13 @@ import type {
 
 const interviewStatuses = Object.values(InterviewStatus) as InterviewStatus[];
 
-export const interviewStatusOptions = [
+export const interviewStatusOptions: Array<{ value: 'pending_confirmation' | 'pending_interview' | 'passed' | 'not_passed' | 'exception'; label: string }> = [
   { value: 'pending_confirmation', label: '待确认' },
   { value: 'pending_interview', label: '待面试' },
   { value: 'passed', label: '通过' },
   { value: 'not_passed', label: '未通过' },
   { value: 'exception', label: '异常' },
-] as const;
+];
 
 export const interviewMethodOptions: Array<{ value: InterviewMethod; label: string }> = [
   { value: 'video', label: '线上视频' },
