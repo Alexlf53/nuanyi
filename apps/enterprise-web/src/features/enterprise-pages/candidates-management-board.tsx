@@ -1,0 +1,133 @@
+'use client';
+
+import type { EnterpriseSession } from '@nuanyi/shared-kernel';
+import { Card, Drawer, Form, Space, Table, Typography, message } from 'antd';
+import { useEffect, useState } from 'react';
+
+import type { CandidateListQuery, CandidateRecord } from './candidates/candidate-contract';
+import { getEnterpriseCandidate, listEnterpriseCandidates } from './candidates/candidate-management-adapter';
+import {
+  createCandidateColumns,
+  getReadableCandidateBoardError,
+  initialCandidateQuery,
+  renderCandidateDetailContent,
+  renderCandidateFilterForm,
+  renderCandidateTableEmpty,
+  type CandidateQueryFormValues,
+} from './candidates-management-board.config';
+
+export function CandidatesManagementBoard({ session: _session }: { session: EnterpriseSession }) {
+  const [messageApi, messageContextHolder] = message.useMessage();
+  const [queryForm] = Form.useForm<CandidateQueryFormValues>();
+  const [candidates, setCandidates] = useState<CandidateRecord[]>([]);
+  const [submittedFilters, setSubmittedFilters] = useState<CandidateQueryFormValues>(initialCandidateQuery);
+  const [loading, setLoading] = useState(true);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailCandidate, setDetailCandidate] = useState<CandidateRecord>();
+  const [listErrorMessage, setListErrorMessage] = useState<string>();
+  const [detailErrorMessage, setDetailErrorMessage] = useState<string>();
+  const [activeCandidateId, setActiveCandidateId] = useState<string>();
+
+  async function loadCandidates(query: CandidateListQuery = initialCandidateQuery) {
+    setSubmittedFilters(query);
+    setLoading(true);
+    setListErrorMessage(undefined);
+    try {
+      setCandidates(await listEnterpriseCandidates(query));
+    } catch (error) {
+      const readableError = getReadableCandidateBoardError(error, '人才列表暂不可用，请稍后重试');
+      setCandidates([]);
+      setListErrorMessage(readableError);
+      messageApi.error(readableError);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadCandidates(initialCandidateQuery);
+  }, []);
+
+  async function openDetailDrawer(candidate: CandidateRecord) {
+    setActiveCandidateId(candidate.candidateId);
+    setDetailOpen(true);
+    setDetailLoading(true);
+    setDetailCandidate(undefined);
+    setDetailErrorMessage(undefined);
+    try {
+      setDetailCandidate(await getEnterpriseCandidate(candidate.candidateId));
+    } catch (error) {
+      const readableError = getReadableCandidateBoardError(error, '简历详情暂不可用，请稍后重试');
+      setDetailErrorMessage(readableError);
+      messageApi.error(readableError);
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+
+  const columns = createCandidateColumns({
+    onOpenDetail: openDetailDrawer,
+  });
+
+  return (
+    <>
+      {messageContextHolder}
+      <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
+        {renderCandidateFilterForm({
+          queryForm,
+          onSearch: (values) => void loadCandidates(values),
+          onReset: () => {
+            queryForm.resetFields();
+            void loadCandidates(initialCandidateQuery);
+          },
+        })}
+
+        <Card title="人才搜索">
+          <Table
+            rowKey="candidateId"
+            columns={columns}
+            dataSource={candidates}
+            loading={loading}
+            locale={{
+              emptyText: renderCandidateTableEmpty({
+                listErrorMessage,
+                submittedFilters,
+                onReload: () => void loadCandidates(submittedFilters),
+              }),
+            }}
+            pagination={{ pageSize: 10, showSizeChanger: false }}
+            scroll={{ x: 1120 }}
+          />
+        </Card>
+      </Space>
+
+      <Drawer
+        title={<Typography.Text strong>简历详情</Typography.Text>}
+        open={detailOpen}
+        width={760}
+        destroyOnHidden
+        loading={detailLoading}
+        onClose={() => setDetailOpen(false)}
+      >
+        {renderCandidateDetailContent({
+          detailCandidate,
+          detailErrorMessage,
+          detailLoading,
+          activeCandidateId,
+          onReloadDetail: async (candidateId) => {
+            setDetailLoading(true);
+            try {
+              setDetailCandidate(await getEnterpriseCandidate(candidateId));
+              setDetailErrorMessage(undefined);
+            } catch (error) {
+              setDetailErrorMessage(getReadableCandidateBoardError(error, '简历详情暂不可用，请稍后重试'));
+            } finally {
+              setDetailLoading(false);
+            }
+          },
+        })}
+      </Drawer>
+    </>
+  );
+}

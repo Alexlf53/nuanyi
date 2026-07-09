@@ -196,6 +196,7 @@ const enterpriseMenuIconMap: Record<string, ReactNode> = {
   '/company': <AuditOutlined />,
   '/jobs': <FileSearchOutlined />,
   '/applications': <TeamOutlined />,
+  '/candidates': <TeamOutlined />,
   '/interviews': <CalendarOutlined />,
   '/settings/accounts': <UserOutlined />,
   '/settings/roles': <SettingOutlined />,
