@@ -101,8 +101,8 @@ export type AdminInterviewFollowupPayload = {
   note: string;
 };
 
-const INTERVIEW_READINESS_MESSAGE = '面试真实 API 字段未稳定，当前先提供平台端 mock/adapter 双态主链路。';
-const INTERVIEW_ACTION_DISABLED_REASON = '当前动作仅在本地 adapter 双态下可用，待真实 API action result 接入。';
+const INTERVIEW_READINESS_MESSAGE = '平台端暂未拿到 admin 专属 interview 读写接口，当前继续走本地 mock/adapter 双态主链路。';
+const INTERVIEW_ACTION_DISABLED_REASON = '平台端 admin interview 动作接口未开放，当前只保留本地 fallback，不穿透企业端或小程序端接口。';
 const INTERVIEW_API_PENDING_PREFIX = '待 API 返回';
 const INTERVIEW_FIXTURE_SOURCE_LABEL = '平台代录 readiness fixture';
 const interviewDisplayStatusLabelMap: Record<AdminInterviewDisplayTab, string> = {

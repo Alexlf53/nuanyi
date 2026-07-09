@@ -51,14 +51,14 @@ const interviewNextStepItems = [
   {
     key: 'interview-next-a',
     title: '列表 / 详情',
-    detail: '等待 API 返回面试列表、详情、轮次、时间、方式、地点和联系人，当前只保留字段口径和安全摘要。',
+    detail: '当前主仓未见 admin interview 专属读取接口，列表/详情继续走本地 adapter 双态。',
     tagColor: undefined,
     tagLabel: 'API',
   },
   {
     key: 'interview-next-b',
     title: '动作结果',
-    detail: '页面只消费 adapter/view model 的安全 action result，不本地伪造成功。',
+    detail: '企业端和小程序端已有动作接口，但平台端不复用跨端写接口；当前动作继续 fallback，不伪造成功。',
     tagColor: 'blue',
     tagLabel: '安全',
   },
