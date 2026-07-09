@@ -1,39 +1,90 @@
 'use client';
 
-import { ExportOutlined, PlusOutlined, SearchOutlined, UserSwitchOutlined } from '@ant-design/icons';
-import { Button, Card, Col, Form, Input, Row, Select, Space, Table, Tag, Typography } from 'antd';
+import { ExportOutlined, SaveOutlined, SearchOutlined, UserSwitchOutlined } from '@ant-design/icons';
+import { Button, Card, Checkbox, Col, Empty, Form, Input, Row, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
+import { useMemo, useState } from 'react';
+import { PlatformPermissionCode, platformPermissionDefinitions } from '@nuanyi/shared-kernel';
 import { AdminPageShell } from '../shared/admin-page-shell';
-import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
+import { ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS } from '../shared/admin-permission-facade';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
 
-const { Text } = Typography;
+const { Paragraph, Text } = Typography;
 
 type RoleRow = {
   key: string;
   role: string;
   users: number;
   scope: string;
-  permissions: string[];
+  permissionCodes: PlatformPermissionCode[];
   updatedAt: string;
 };
 
-// 角色和权限摘要只是后台骨架 mock；真实权限码、角色预设和数据范围不得在页面内新增。
 const roleRows: RoleRow[] = [
-  { key: 'p-1', role: '平台管理员', users: 3, scope: '全局管理', permissions: ['审核', '风控', '配置'], updatedAt: '今天 10:12' },
-  { key: 'p-2', role: '审核主管', users: 6, scope: '审核中心', permissions: ['审核', '分配'], updatedAt: '昨天 18:20' },
-  { key: 'p-3', role: '运营客服', users: 18, scope: '线索管理', permissions: ['线索', '催办'], updatedAt: '周三 16:45' },
-  { key: 'p-4', role: '风控专员', users: 5, scope: '风控中心', permissions: ['复核', '导出'], updatedAt: '周二 11:08' },
-  { key: 'p-5', role: '只读观察员', users: 4, scope: '报表查看', permissions: ['查看'], updatedAt: '周一 09:00' },
+  {
+    key: 'p-1',
+    role: '平台管理员',
+    users: 3,
+    scope: '全局管理',
+    permissionCodes: Object.values(PlatformPermissionCode),
+    updatedAt: '今天 10:12',
+  },
+  {
+    key: 'p-2',
+    role: '审核主管',
+    users: 6,
+    scope: '审核中心',
+    permissionCodes: [PlatformPermissionCode.DashboardRead, PlatformPermissionCode.AuditRead, PlatformPermissionCode.AuditReview],
+    updatedAt: '昨天 18:20',
+  },
+  {
+    key: 'p-3',
+    role: '运营客服',
+    users: 18,
+    scope: '线索管理',
+    permissionCodes: [
+      PlatformPermissionCode.DashboardRead,
+      PlatformPermissionCode.LeadRead,
+      PlatformPermissionCode.LeadAssign,
+      PlatformPermissionCode.LeadFollow,
+      PlatformPermissionCode.ApplicationOverrideStatus,
+    ],
+    updatedAt: '周三 16:45',
+  },
 ];
+
+const permissionGroups = [
+  {
+    title: '菜单权限',
+    codes: [
+      PlatformPermissionCode.DashboardRead,
+      PlatformPermissionCode.AuditRead,
+      PlatformPermissionCode.LeadRead,
+      PlatformPermissionCode.RiskRead,
+      PlatformPermissionCode.OperationLogRead,
+    ],
+  },
+  {
+    title: '操作权限',
+    codes: [
+      PlatformPermissionCode.AuditReview,
+      PlatformPermissionCode.LeadAssign,
+      PlatformPermissionCode.LeadFollow,
+      PlatformPermissionCode.ApplicationOverrideStatus,
+      PlatformPermissionCode.RiskWrite,
+      PlatformPermissionCode.AccountWrite,
+      PlatformPermissionCode.RoleWrite,
+    ],
+  },
+] as const;
 
 const roleColumns: ColumnsType<RoleRow> = [
   {
     title: '角色',
     dataIndex: 'role',
     render: (role, record) => (
-      <Space orientation="vertical" size={0}>
+      <Space direction="vertical" size={0}>
         <Text strong>{role}</Text>
         <Text type="secondary">{record.scope}</Text>
       </Space>
@@ -42,57 +93,150 @@ const roleColumns: ColumnsType<RoleRow> = [
   { title: '成员数', dataIndex: 'users', render: (users) => `${users} 人` },
   {
     title: '权限摘要',
-    dataIndex: 'permissions',
-    render: (permissions: string[]) => <Space wrap>{permissions.map((item) => <Tag key={item}>{item}</Tag>)}</Space>,
-  },
-  { title: '最近调整', dataIndex: 'updatedAt' },
-  {
-    title: '操作',
-    key: 'action',
-    render: () => (
-      <AdminTableActionRow>
-        <AdminTableActionButton>查看</AdminTableActionButton>
-        <AdminTableActionButton>配置</AdminTableActionButton>
-      </AdminTableActionRow>
+    dataIndex: 'permissionCodes',
+    render: (permissionCodes: PlatformPermissionCode[]) => (
+      <Space wrap>
+        {permissionCodes.slice(0, 3).map((code) => <Tag key={code}>{platformPermissionDefinitions[code].name}</Tag>)}
+        {permissionCodes.length > 3 ? <Tag>+{permissionCodes.length - 3}</Tag> : null}
+      </Space>
     ),
   },
+  { title: '最近调整', dataIndex: 'updatedAt' },
 ];
 
 export function RolesPage() {
+  const [selectedRoleKey, setSelectedRoleKey] = useState<string>(roleRows[0].key);
+  const [keyword, setKeyword] = useState('');
+  const [draftPermissions, setDraftPermissions] = useState<Record<string, PlatformPermissionCode[]>>(
+    Object.fromEntries(roleRows.map((role) => [role.key, role.permissionCodes])),
+  );
+  const [messageApi, contextHolder] = message.useMessage();
+
+  const visibleRows = useMemo(() => {
+    const lowered = keyword.trim().toLowerCase();
+    if (!lowered) {
+      return roleRows;
+    }
+
+    return roleRows.filter((row) => {
+      const haystack = [row.role, row.scope, ...row.permissionCodes.map((code) => platformPermissionDefinitions[code].name)].join(' ').toLowerCase();
+      return haystack.includes(lowered);
+    });
+  }, [keyword]);
+
+  const selectedRole = visibleRows.find((row) => row.key === selectedRoleKey) ?? roleRows.find((row) => row.key === selectedRoleKey) ?? roleRows[0];
+  const selectedPermissions = draftPermissions[selectedRole.key] ?? selectedRole.permissionCodes;
+
   return (
     <AdminPageShell>
+      {contextHolder}
       <Space size={8} wrap>
         <Button icon={<ExportOutlined />}>导出配置</Button>
-        <Button type="primary" icon={<PlusOutlined />}>新建角色</Button>
+        <Button
+          type="primary"
+          icon={<SaveOutlined />}
+          onClick={() => messageApi.info('角色保存待 API admin.settings.roles.write 接口开放后接入。')}
+        >
+          保存角色
+        </Button>
       </Space>
       <FilterCard>
-        <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="角色 / 成员 / 权限" /></Form.Item>
-        <Form.Item label="范围"><Select placeholder="全部范围" options={[{ value: 'all', label: '全部范围' }, { value: 'audit', label: '审核中心' }, { value: 'risk', label: '风控中心' }]} /></Form.Item>
-        <Form.Item className="admin-filter-actions"><Button type="primary" icon={<SearchOutlined />}>查询</Button></Form.Item>
+        <Form.Item label="关键词">
+          <Input
+            prefix={<SearchOutlined />}
+            placeholder="角色 / 权限"
+            value={keyword}
+            onChange={(event) => setKeyword(event.target.value)}
+          />
+        </Form.Item>
+        <Form.Item className="admin-filter-actions">
+          <Button type="primary" icon={<SearchOutlined />} onClick={() => undefined}>
+            查询
+          </Button>
+        </Form.Item>
       </FilterCard>
       <Row gutter={[16, 16]} className="admin-page-fill">
-        <Col xs={24} xl={17}>
+        <Col xs={24} xl={15}>
           <Card title="角色列表" className="admin-fill-card">
             <Table
-              columns={roleColumns}
-              dataSource={roleRows}
-              locale={{ emptyText: '暂无角色配置' }}
+              columns={[
+                ...roleColumns,
+                {
+                  title: '操作',
+                  key: 'action',
+                  render: (_, row) => (
+                    <Button type="link" onClick={() => setSelectedRoleKey(row.key)}>
+                      查看权限
+                    </Button>
+                  ),
+                },
+              ]}
+              dataSource={visibleRows}
+              locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无角色配置" /> }}
               pagination={false}
+              rowKey="key"
               size="middle"
             />
           </Card>
         </Col>
-        <Col xs={24} xl={7}>
-          <InfoPanel
-            title="权限检查清单"
-            icon={<UserSwitchOutlined />}
-            items={[
-              { key: 'role-a', title: '最小权限', detail: '角色默认权限应按岗位职责收敛。', tag: <Tag color="blue">原则</Tag> },
-              { key: 'role-b', title: '高危操作', detail: '导出、配置、权限调整需要单独确认。', tag: <Tag color="red">高危</Tag> },
-              { key: 'role-c', title: '变更留痕', detail: '每次调整都需要写入操作日志。', tag: <Tag>日志</Tag> },
-              { key: 'role-d', title: '契约边界', detail: '正式权限码应走公共底座，不在页面新增。', tag: <Tag color="gold">底座</Tag> },
-            ]}
-          />
+        <Col xs={24} xl={9}>
+          <Space direction="vertical" size={16} className="admin-page-stack">
+            <Card title={selectedRole.role} className="admin-fill-card">
+              <Space direction="vertical" size={16} className="admin-page-stack">
+                <div>
+                  <Text type="secondary">范围</Text>
+                  <br />
+                  <Text strong>{selectedRole.scope}</Text>
+                </div>
+                <div>
+                  <Text type="secondary">最近调整</Text>
+                  <br />
+                  <Text strong>{selectedRole.updatedAt}</Text>
+                </div>
+                {permissionGroups.map((group) => (
+                  <div key={group.title}>
+                    <Text strong>{group.title}</Text>
+                    <div className="admin-page-stack">
+                      {group.codes.map((code) => (
+                        <Checkbox
+                          key={code}
+                          checked={selectedPermissions.includes(code)}
+                          onChange={(event) => {
+                            setDraftPermissions((current) => {
+                              const next = new Set(current[selectedRole.key] ?? selectedRole.permissionCodes);
+                              if (event.target.checked) {
+                                next.add(code);
+                              } else {
+                                next.delete(code);
+                              }
+                              return { ...current, [selectedRole.key]: [...next] };
+                            });
+                          }}
+                        >
+                          <Space direction="vertical" size={0}>
+                            <Text>{platformPermissionDefinitions[code].name}</Text>
+                            <Text type="secondary">{platformPermissionDefinitions[code].description}</Text>
+                          </Space>
+                        </Checkbox>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <Paragraph type="secondary" className="admin-inline-help">
+                  当前仅完成平台端角色查看与编辑准备态；真实保存等待 {ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS.roles.futureWritePermission} 对应 API。
+                </Paragraph>
+              </Space>
+            </Card>
+            <InfoPanel
+              title="权限检查清单"
+              icon={<UserSwitchOutlined />}
+              items={[
+                { key: 'role-a', title: '主流程范围', detail: '当前只收口角色列表、权限查看和保存准备态，不扩用户账号或组织架构。', tag: <Tag color="blue">MVP</Tag> },
+                { key: 'role-b', title: '保存边界', detail: '保存按钮只提示待接 API，不伪造成功回流。', tag: <Tag color="gold">准备态</Tag> },
+                { key: 'role-c', title: '权限来源', detail: '权限名称与说明复用 shared-kernel platformPermissionDefinitions。', tag: <Tag>shared-kernel</Tag> },
+              ]}
+            />
+          </Space>
         </Col>
       </Row>
     </AdminPageShell>

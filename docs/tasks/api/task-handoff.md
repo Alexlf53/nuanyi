@@ -36,6 +36,7 @@
 
 ## 最近任务索引
 
+1. `handoffs/2026-07-09-api-minimal-auth-mainline.md`
 1. `handoffs/2026-07-09-api-interview-result-application-readback.md`
 1. `handoffs/2026-07-09-api-interview-admin-set-status-closeout.md`
 1. `handoffs/2026-07-09-api-interview-mainline-contract-closeout.md`

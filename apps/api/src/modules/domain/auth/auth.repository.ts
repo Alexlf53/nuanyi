@@ -1,0 +1,134 @@
+import { randomUUID, scryptSync } from 'node:crypto';
+import { AuthAccountRecord, AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface, AuthVerificationCodeRecord } from './auth.contracts';
+
+function hashPassword(password: string, salt: string) {
+  return scryptSync(password, salt, 64).toString('hex');
+}
+
+export class AuthRepository implements AuthRepositoryPort {
+  private readonly accounts = new Map<string, AuthAccountRecord>();
+  private readonly sessions = new Map<string, AuthSessionRecord>();
+  private readonly codes = new Map<string, AuthVerificationCodeRecord>();
+
+  constructor() {
+    this.seed();
+  }
+
+  async findAccountByPhone(surface: AuthSurface, phone: string) {
+    return [...this.accounts.values()].find((item) => item.surface === surface && item.phone === phone) ?? null;
+  }
+
+  async findAdminAccountByCredential(credential: string) {
+    return [...this.accounts.values()].find(
+      (item) => item.surface === 'admin' && (item.phone === credential || item.accountKey === credential),
+    ) ?? null;
+  }
+
+  async saveVerificationCode(code: AuthVerificationCodeRecord) {
+    this.codes.set(code.id, code);
+    return code;
+  }
+
+  async getLatestVerificationCode(surface: AuthSurface, scene: AuthScene, phone: string) {
+    return [...this.codes.values()]
+      .filter((item) => item.surface === surface && item.scene === scene && item.phone === phone)
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt))[0] ?? null;
+  }
+
+  async consumeVerificationCode(id: string, consumedAt: string) {
+    const current = this.codes.get(id);
+    if (current) {
+      this.codes.set(id, { ...current, consumedAt });
+    }
+  }
+
+  async updatePassword(accountId: string, passwordHash: string, passwordSalt: string) {
+    const current = this.accounts.get(accountId);
+    if (current) {
+      this.accounts.set(accountId, { ...current, passwordHash, passwordSalt });
+    }
+  }
+
+  async saveSession(session: AuthSessionRecord) {
+    this.sessions.set(session.token, session);
+  }
+
+  async getSession(token: string) {
+    return this.sessions.get(token) ?? null;
+  }
+
+  getSessionSync(token: string) {
+    return this.sessions.get(token) ?? null;
+  }
+
+  private seed() {
+    const seedAccount = (input: Omit<AuthAccountRecord, 'id' | 'passwordHash' | 'passwordSalt'> & { password: string }) => {
+      const salt = `${input.surface}-salt`;
+      const id = `${input.surface}-account-${input.accountKey}`;
+      this.accounts.set(id, {
+        id,
+        surface: input.surface,
+        accountKey: input.accountKey,
+        phone: input.phone,
+        passwordHash: hashPassword(input.password, salt),
+        passwordSalt: salt,
+        status: input.status,
+        companyId: input.companyId,
+        userId: input.userId,
+        displayName: input.displayName,
+      });
+    };
+
+    seedAccount({
+      surface: 'enterprise',
+      accountKey: 'enterprise-demo-1',
+      phone: '13812345678',
+      password: '123456',
+      status: 'active',
+      companyId: 'company-demo-1',
+      displayName: '企业演示账号',
+    });
+    seedAccount({
+      surface: 'admin',
+      accountKey: 'admin-demo-1',
+      phone: '13912345678',
+      password: '123456',
+      status: 'active',
+      displayName: '平台演示账号',
+    });
+    seedAccount({
+      surface: 'miniapp',
+      accountKey: 'miniapp-user-demo-1',
+      phone: '13712345678',
+      password: '123456',
+      status: 'active',
+      userId: 'user-demo-1',
+      displayName: '小程序演示账号',
+    });
+  }
+}
+
+export function createVerificationCodeRecord(surface: AuthSurface, scene: AuthScene, phone: string, code: string): AuthVerificationCodeRecord {
+  const createdAt = new Date().toISOString();
+  return {
+    id: randomUUID(),
+    surface,
+    scene,
+    phone,
+    code,
+    createdAt,
+    expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+  };
+}
+
+export function createPasswordHash(password: string) {
+  const salt = randomUUID();
+  return {
+    passwordSalt: salt,
+    passwordHash: hashPassword(password, salt),
+  };
+}
+
+export function verifyPassword(password: string, account: AuthAccountRecord) {
+  return hashPassword(password, account.passwordSalt) === account.passwordHash;
+}

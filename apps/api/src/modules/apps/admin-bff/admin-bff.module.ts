@@ -4,6 +4,7 @@ import { AdminApplicationLeadApplicationService } from '../admin/application-lea
 import { AdminApplicationLeadController } from '../admin/application-leads/application-lead.controller';
 import { AdminInterviewApplicationService } from '../admin/interviews/interview.application-service';
 import { AdminInterviewController } from '../admin/interviews/interview.controller';
+import { AdminAuthController } from '../admin/auth/auth.controller';
 import { AdminMarketingContactLeadApplicationService } from '../admin/marketing-contact-leads/marketing-contact-lead.application-service';
 import { AdminMarketingContactLeadController } from '../admin/marketing-contact-leads/marketing-contact-lead.controller';
 import { AdminCompanyOnboardingApplicationService } from '../admin/company-onboarding/company-onboarding.application-service';
@@ -33,6 +34,7 @@ import { AuthModule } from '../../foundation/auth/auth.module';
     AdminJobPostingController,
     AdminApplicationLeadController,
     AdminInterviewController,
+    AdminAuthController,
     AdminDisabilityCertificationController,
     AdminMarketingContactLeadController,
   ],

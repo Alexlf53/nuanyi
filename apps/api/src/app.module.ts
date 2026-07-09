@@ -22,6 +22,7 @@ import { DisabilityCertificationMaterialAccessLookup } from './modules/domain/di
 import { HealthController } from './modules/foundation/health/health.controller';
 import { ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY } from './app.diagnostics';
 import { DefaultDevAcceptanceSeedService } from './modules/dev/default-dev-acceptance-seed';
+import { MinimalAuthDomainModule } from './modules/domain/auth/auth.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { DefaultDevAcceptanceSeedService } from './modules/dev/default-dev-accep
     DatabaseModule,
     DiagnosticsModule,
     CompanyOnboardingDomainModule,
+    MinimalAuthDomainModule,
     JobsDomainModule,
     ApplicationsDomainModule,
     DisabilityCertificationDomainModule,

@@ -6,6 +6,7 @@ import {
   enterpriseAdminPermissions,
   PLATFORM_ROLE_PERMISSION_PRESETS,
 } from '@nuanyi/shared-kernel';
+import { AuthRepository } from '../../domain/auth/auth.repository';
 import { createAuthHttpException } from './auth-error-response';
 import { RequestActor, RequestContext, createRequestContext } from './request-context';
 
@@ -237,9 +238,87 @@ export class HeaderSessionAdapter implements SessionAdapterPort {
 }
 
 export function createRealSessionSource(): RealSessionSourcePort {
-  const source = EnvRealSessionSource.fromEnv();
+  const source = RuntimeAuthSessionSource.instance ?? EnvRealSessionSource.fromEnv();
 
   return source ?? new UnconfiguredRealSessionSource();
+}
+
+export class RuntimeAuthSessionSource implements RealSessionSourcePort {
+  static instance: RuntimeAuthSessionSource | null = null;
+
+  constructor(private readonly authRepository: AuthRepository) {
+    RuntimeAuthSessionSource.instance = this;
+  }
+
+  resolveAdmin(headers: SessionHeaderInput): AdminSessionRecord | null {
+    const session = this.resolveSession(headers);
+    if (!session || session.surface !== 'admin') return null;
+    const role = PlatformRoleCode.PlatformAdmin;
+    const actor: RequestActor = {
+      actorId: session.accountId,
+      actorType: 'platform_admin',
+      accountId: session.accountId,
+    };
+    const roles = [role];
+    const permissions = [...PLATFORM_ROLE_PERMISSION_PRESETS[role]];
+    return {
+      accountId: session.accountId,
+      actor,
+      roles,
+      permissions,
+      requestContext: createRequestContext({ actor, source: 'admin', roles, permissions }),
+    };
+  }
+
+  resolveEnterprise(headers: SessionHeaderInput): EnterpriseSessionRecord | null {
+    const session = this.resolveSession(headers);
+    if (!session || session.surface !== 'enterprise' || !session.companyId) return null;
+    const actor: RequestActor = {
+      actorId: session.accountId,
+      actorType: 'enterprise_account',
+      accountId: session.accountId,
+      companyId: session.companyId,
+    };
+    const roles = [EnterpriseRoleCode.Admin];
+    const permissions = [...enterpriseAdminPermissions];
+    return {
+      companyId: session.companyId,
+      accountId: session.accountId,
+      actor,
+      roles,
+      permissions,
+      requestContext: createRequestContext({ actor, source: 'enterprise', roles, permissions }),
+    };
+  }
+
+  resolveMiniapp(headers: SessionHeaderInput): MiniappSessionRecord | null {
+    const session = this.resolveSession(headers);
+    if (!session || session.surface !== 'miniapp' || !session.userId) return null;
+    const actor: RequestActor = {
+      actorId: session.userId,
+      actorType: 'miniapp_user',
+      userId: session.userId,
+    };
+    return {
+      userId: session.userId,
+      actor,
+      requestContext: createRequestContext({ actor, source: 'miniapp' }),
+    };
+  }
+
+  getDiagnostic(): RealSessionSourceDiagnostic {
+    return {
+      configured: true,
+      source: 'signed_session',
+    };
+  }
+
+  requireConfigured(): void {}
+
+  private resolveSession(headers: SessionHeaderInput) {
+    const credential = extractSessionCredential(headers);
+    return credential ? this.authRepository.getSessionSync(credential) : null;
+  }
 }
 
 export class UnconfiguredRealSessionSource implements RealSessionSourcePort {

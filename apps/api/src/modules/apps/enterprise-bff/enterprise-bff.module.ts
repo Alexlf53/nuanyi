@@ -4,6 +4,7 @@ import { EnterpriseCompanyOnboardingApplicationService } from '../enterprise/com
 import { EnterpriseCompanyOnboardingController } from '../enterprise/company-onboarding/company-onboarding.controller';
 import { EnterpriseApplicationApplicationService } from '../enterprise/applications/application.application-service';
 import { EnterpriseApplicationController } from '../enterprise/applications/application.controller';
+import { EnterpriseAuthController } from '../enterprise/auth/auth.controller';
 import { EnterpriseCandidateApplicationService } from '../enterprise/candidates/candidate.application-service';
 import { EnterpriseCandidateController } from '../enterprise/candidates/candidate.controller';
 import { EnterpriseInterviewApplicationService } from '../enterprise/interviews/interview.application-service';
@@ -24,6 +25,7 @@ import { MaterialAccessModule } from '../../foundation/files/material-access.mod
     EnterpriseCompanyOnboardingController,
     EnterpriseJobPostingController,
     EnterpriseApplicationController,
+    EnterpriseAuthController,
     EnterpriseCandidateController,
     EnterpriseInterviewController,
     EnterpriseStandardJobCatalogController,

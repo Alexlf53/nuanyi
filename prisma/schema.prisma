@@ -408,3 +408,35 @@ model DisabilityCertificationOperationLog {
   @@index([operatorId, createdAt(sort: Desc)])
   @@map("disability_certification_operation_logs")
 }
+
+model AuthAccount {
+  id           String   @id @default(cuid())
+  surface      String
+  accountKey   String   @unique
+  phone        String
+  passwordHash String
+  passwordSalt String
+  status       String
+  companyId    String?
+  userId       String?
+  displayName  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([surface, phone])
+  @@map("auth_accounts")
+}
+
+model AuthVerificationCode {
+  id         String   @id @default(cuid())
+  surface    String
+  scene      String
+  phone      String
+  code       String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime @default(now())
+
+  @@index([surface, scene, phone, createdAt(sort: Desc)])
+  @@map("auth_verification_codes")
+}

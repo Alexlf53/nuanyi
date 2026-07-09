@@ -6,6 +6,7 @@ import { AuthModule } from '../../foundation/auth/auth.module';
 import { MaterialAccessModule } from '../../foundation/files/material-access.module';
 import { MiniappApplicationApplicationService } from '../miniapp/applications/application.application-service';
 import { MiniappApplicationController } from '../miniapp/applications/application.controller';
+import { MiniappAuthController } from '../miniapp/auth/auth.controller';
 import { MiniappDisabilityCertificationApplicationService } from '../miniapp/disability-certification/disability-certification.application-service';
 import { MiniappDisabilityCertificationController } from '../miniapp/disability-certification/disability-certification.controller';
 import { MiniappInterviewApplicationService } from '../miniapp/interviews/interview.application-service';
@@ -21,6 +22,7 @@ import { MiniappResumeController } from '../miniapp/resume/resume.controller';
     MiniappJobPostingController,
     MiniappResumeController,
     MiniappApplicationController,
+    MiniappAuthController,
     MiniappInterviewController,
     MiniappDisabilityCertificationController,
   ],

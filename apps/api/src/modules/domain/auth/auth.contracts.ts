@@ -1,0 +1,46 @@
+export type AuthSurface = 'admin' | 'enterprise' | 'miniapp';
+export type AuthScene = 'login' | 'reset';
+
+export interface AuthAccountRecord {
+  id: string;
+  surface: AuthSurface;
+  accountKey: string;
+  phone: string;
+  passwordHash: string;
+  passwordSalt: string;
+  status: 'active' | 'disabled';
+  companyId?: string;
+  userId?: string;
+  displayName?: string;
+}
+
+export interface AuthVerificationCodeRecord {
+  id: string;
+  surface: AuthSurface;
+  scene: AuthScene;
+  phone: string;
+  code: string;
+  expiresAt: string;
+  consumedAt?: string;
+  createdAt: string;
+}
+
+export interface AuthSessionRecord {
+  token: string;
+  surface: AuthSurface;
+  accountId: string;
+  companyId?: string;
+  userId?: string;
+  roleCode?: string;
+}
+
+export interface AuthRepositoryPort {
+  findAccountByPhone(surface: AuthSurface, phone: string): Promise<AuthAccountRecord | null>;
+  findAdminAccountByCredential(credential: string): Promise<AuthAccountRecord | null>;
+  saveVerificationCode(code: AuthVerificationCodeRecord): Promise<AuthVerificationCodeRecord>;
+  getLatestVerificationCode(surface: AuthSurface, scene: AuthScene, phone: string): Promise<AuthVerificationCodeRecord | null>;
+  consumeVerificationCode(id: string, consumedAt: string): Promise<void>;
+  updatePassword(accountId: string, passwordHash: string, passwordSalt: string): Promise<void>;
+  saveSession(session: AuthSessionRecord): Promise<void>;
+  getSession(token: string): Promise<AuthSessionRecord | null>;
+}

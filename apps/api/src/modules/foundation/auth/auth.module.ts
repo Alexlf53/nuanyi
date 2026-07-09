@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AdminSessionService } from './admin-session.service';
+import { AuthRepository } from '../../domain/auth/auth.repository';
 import { AuthorizationPolicyService } from './authorization-policy';
 import { EnterpriseSessionService } from './enterprise-session.service';
 import { MiniappSessionService } from './miniapp-session.service';
@@ -15,6 +16,7 @@ import {
   createProductionPolicySource,
 } from './production-policy-source';
 import {
+  RuntimeAuthSessionSource,
   SESSION_ADAPTER,
   SESSION_SOURCE_DIAGNOSTIC,
   createSessionAdapterForMode,
@@ -26,11 +28,13 @@ import {
   providers: [
     {
       provide: SESSION_ADAPTER,
-      useFactory: () => {
+      useFactory: (authRepository: AuthRepository) => {
+        new RuntimeAuthSessionSource(authRepository);
         const mode = resolveSessionSourceMode();
 
         return createSessionAdapterForMode(mode);
       },
+      inject: [AuthRepository],
     },
     {
       provide: SESSION_SOURCE_DIAGNOSTIC,
@@ -53,6 +57,7 @@ import {
       useFactory: () => new LocalDataScopeRuntimeEvidence().getDiagnostic(),
     },
     AdminSessionService,
+    AuthRepository,
     AuthorizationPolicyService,
     EnterpriseSessionService,
     MiniappSessionService,
