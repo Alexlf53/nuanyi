@@ -10,12 +10,14 @@ import {
 import {
   Button,
   Card,
+  DatePicker,
   Col,
   Descriptions,
   Empty,
   Flex,
   Form,
   Input,
+  Modal,
   Row,
   Select,
   Space,
@@ -35,6 +37,7 @@ import {
   getVisibleDeliveryStatuses,
   resolveDeliveryStatusMeta,
   type DeliveryActionType,
+  type DeliveryInterviewInviteFormValues,
   type DeliveryListQuery,
   type DeliveryRecord,
   type DeliveryStatus,
@@ -481,5 +484,63 @@ export function renderDeliveryDetailContent(input: {
         variant="drawer"
       />
     </Space>
+  );
+}
+
+export function renderInviteInterviewModal(input: {
+  form: FormInstance<DeliveryInterviewInviteFormValues>;
+  open: boolean;
+  submitting: boolean;
+  onCancel: () => void;
+  onSubmit: () => void;
+}) {
+  return (
+    <Modal
+      title="发起面试邀约"
+      open={input.open}
+      okText="发送邀约"
+      cancelText="取消"
+      confirmLoading={input.submitting}
+      onCancel={input.onCancel}
+      onOk={input.onSubmit}
+      destroyOnHidden
+    >
+      <Form form={input.form} layout="vertical" requiredMark={false}>
+        <Form.Item
+          label="面试时间"
+          name="interviewTime"
+          rules={[{ required: true, message: '请选择面试时间' }]}
+        >
+          <DatePicker showTime style={{ width: '100%' }} placeholder="请选择面试时间" />
+        </Form.Item>
+        <Form.Item
+          label="面试方式"
+          name="interviewMethod"
+          rules={[{ required: true, message: '请选择面试方式' }]}
+        >
+          <Select
+            options={[
+              { label: '线上面试', value: 'online' },
+              { label: '现场面试', value: 'onsite' },
+              { label: '电话沟通', value: 'phone' },
+            ]}
+            placeholder="请选择面试方式"
+          />
+        </Form.Item>
+        <Form.Item
+          label="地点或链接"
+          name="interviewAddress"
+          rules={[{ required: true, message: '请输入面试地点或链接' }]}
+        >
+          <Input placeholder="请输入面试地点或会议链接" />
+        </Form.Item>
+        <Form.Item
+          label="备注"
+          name="remark"
+        >
+          <Input.TextArea rows={3} maxLength={120} placeholder="可补充入场提醒或准备信息" />
+        </Form.Item>
+      </Form>
+    </Modal>
   );
 }
