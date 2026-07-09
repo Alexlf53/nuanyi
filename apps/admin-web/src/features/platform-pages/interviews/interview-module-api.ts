@@ -96,6 +96,11 @@ export type AdminInterviewRecordResultPayload = {
   note: string;
 };
 
+export type AdminInterviewFollowupPayload = {
+  interviewId: string;
+  note: string;
+};
+
 const INTERVIEW_READINESS_MESSAGE = '面试真实 API 字段未稳定，当前先提供平台端 mock/adapter 双态主链路。';
 const INTERVIEW_ACTION_DISABLED_REASON = '当前动作仅在本地 adapter 双态下可用，待真实 API action result 接入。';
 const INTERVIEW_API_PENDING_PREFIX = '待 API 返回';
@@ -357,6 +362,42 @@ export async function recordAdminInterviewResult(
         time: nextTime,
         title: nextLabel,
         summary: nextSummary,
+      },
+      ...current.timeline,
+    ],
+  };
+
+  devInterviewRows = devInterviewRows.map((row) => (row.interviewId === payload.interviewId ? updated : row));
+  return updated;
+}
+
+export async function recordAdminInterviewFollowup(
+  payload: AdminInterviewFollowupPayload,
+): Promise<AdminInterviewDetailViewModel> {
+  const current = devInterviewRows.find((row) => row.interviewId === payload.interviewId);
+
+  if (!current) {
+    throw new Error('面试记录不存在');
+  }
+
+  const nextTime = '2026-07-09 14:30';
+  const updated: AdminInterviewDetailViewModel = {
+    ...current,
+    note: payload.note,
+    actionViewModel: {
+      ...current.actionViewModel,
+      actionExecuted: true,
+      refreshNeeded: true,
+      safeMessage: '跟进备注已记录',
+      auditEvidenceSummary: `${nextTime} 平台记录面试跟进备注`,
+    },
+    auditEvidenceSummary: `${nextTime} 平台记录面试跟进备注`,
+    timeline: [
+      {
+        key: `${payload.interviewId}-followup-${Date.now()}`,
+        time: nextTime,
+        title: '记录跟进',
+        summary: payload.note,
       },
       ...current.timeline,
     ],

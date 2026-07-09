@@ -9,7 +9,7 @@ import { AdminStatusBadge } from '../shared/admin-status-badge';
 import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
-import { listAdminInterviews, recordAdminInterviewResult } from './interview-module-api';
+import { listAdminInterviews, recordAdminInterviewFollowup, recordAdminInterviewResult } from './interview-module-api';
 import type { AdminInterviewDetailViewModel, AdminInterviewDisplayTab, AdminInterviewRowViewModel } from './interview-module-api';
 import { InterviewStatus } from '@nuanyi/shared-kernel';
 
@@ -17,6 +17,10 @@ const { Paragraph, Text } = Typography;
 
 type InterviewResultFormValues = {
   result: InterviewStatus.Passed | InterviewStatus.NotPassed;
+  note: string;
+};
+
+type InterviewFollowupFormValues = {
   note: string;
 };
 
@@ -131,8 +135,10 @@ export function InterviewsPage() {
   const [selectedInterviewId, setSelectedInterviewId] = useState<string | null>(null);
   const [activeStatusTab, setActiveStatusTab] = useState<AdminInterviewDisplayTab | 'all'>('pending_confirmation');
   const [isResultModalOpen, setIsResultModalOpen] = useState(false);
+  const [isFollowupModalOpen, setIsFollowupModalOpen] = useState(false);
   const [isSubmittingResult, setIsSubmittingResult] = useState(false);
   const [resultForm] = Form.useForm<InterviewResultFormValues>();
+  const [followupForm] = Form.useForm<InterviewFollowupFormValues>();
   const [messageApi, contextHolder] = message.useMessage();
 
   const refreshViewModel = async (selectedId?: string | null) => {
@@ -208,7 +214,15 @@ export function InterviewsPage() {
         render: (_, row) => (
           <AdminTableActionRow>
             <AdminTableActionButton onClick={() => setSelectedInterviewId(row.interviewId)}>查看详情</AdminTableActionButton>
-            <AdminTableActionButton disabled>改期</AdminTableActionButton>
+            <AdminTableActionButton
+              onClick={() => {
+                followupForm.setFieldsValue({ note: detailsById[row.interviewId]?.note ?? '' });
+                setSelectedInterviewId(row.interviewId);
+                setIsFollowupModalOpen(true);
+              }}
+            >
+              记录跟进
+            </AdminTableActionButton>
             <AdminTableActionButton
               disabled={!row.actionViewModel.canRecordResult || isSubmittingResult}
               onClick={() => {
@@ -223,7 +237,7 @@ export function InterviewsPage() {
         ),
       },
     ],
-    [isSubmittingResult, resultForm],
+    [detailsById, followupForm, isSubmittingResult, resultForm],
   );
 
   return (
@@ -338,10 +352,18 @@ export function InterviewsPage() {
                 </Space>
               </Descriptions.Item>
               <Descriptions.Item label="支持备注">{selectedDetail.accessibilitySummary.supportNote}</Descriptions.Item>
+              <Descriptions.Item label="最近跟进 / 备注">{selectedDetail.note}</Descriptions.Item>
             </Descriptions>
             <Card title="未来动作入口" size="small">
               <Space wrap>
-                <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>取消</Button>
+                <Button
+                  onClick={() => {
+                    followupForm.setFieldsValue({ note: selectedDetail.note });
+                    setIsFollowupModalOpen(true);
+                  }}
+                >
+                  记录跟进
+                </Button>
                 <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>改期</Button>
                 <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>标记到面</Button>
                 <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>完成</Button>
@@ -377,6 +399,45 @@ export function InterviewsPage() {
           </Space>
         ) : null}
       </Drawer>
+      <Modal
+        title="记录面试跟进"
+        open={isFollowupModalOpen}
+        okText="提交"
+        cancelText="取消"
+        confirmLoading={isSubmittingResult}
+        onCancel={() => setIsFollowupModalOpen(false)}
+        onOk={() => {
+          void followupForm.validateFields().then(async (values) => {
+            if (!selectedInterviewId) {
+              return;
+            }
+            setIsSubmittingResult(true);
+            try {
+              const updated = await recordAdminInterviewFollowup({
+                interviewId: selectedInterviewId,
+                note: values.note,
+              });
+              await refreshViewModel(updated.interviewId);
+              setIsFollowupModalOpen(false);
+              messageApi.success(updated.actionViewModel.safeMessage ?? '跟进备注已记录');
+            } catch {
+              messageApi.error('面试跟进记录失败，请稍后重试');
+            } finally {
+              setIsSubmittingResult(false);
+            }
+          });
+        }}
+      >
+        <Form form={followupForm} layout="vertical">
+          <Form.Item
+            label="跟进备注"
+            name="note"
+            rules={[{ required: true, message: '请填写面试跟进备注' }]}
+          >
+            <Input.TextArea rows={4} maxLength={200} showCount placeholder="记录最新沟通情况和后续安排" />
+          </Form.Item>
+        </Form>
+      </Modal>
       <Modal
         title="记录面试结果"
         open={isResultModalOpen}
