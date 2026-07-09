@@ -1,6 +1,7 @@
 - [2026-07-09 投递前校验回跳简历编辑闭环](./handoffs/2026-07-09-application-check-resume-return-closeout.md)
 - [2026-07-09 在线简历分段保存体验收口](./handoffs/2026-07-09-resume-segment-save-closeout.md)
 - [2026-07-09 投递前简历完整度与附件状态收口](./handoffs/2026-07-09-resume-readiness-apply-closeout.md)
+- [2026-07-09 登录重置 API adapter 预接入](./handoffs/2026-07-09-auth-api-adapter-closeout.md)
 - [2026-07-09 简历附件与投递校验体验收口](./handoffs/2026-07-09-resume-attachment-readiness-closeout.md)
 - [2026-07-09 投递记录展示面试结果回流](./handoffs/2026-07-09-application-interview-result-rollup.md)
 - [2026-07-09 面试中心确认闭环收口](./handoffs/2026-07-09-interview-center-confirmation-closeout.md)

@@ -29,7 +29,7 @@ onLoad((query) => {
 async function sendCode() {
   try {
     await sendMiniappSmsCode(mobile.value);
-    uni.showToast({ title: `演示验证码：${getMiniappDemoSmsCode()}`, icon: 'none' });
+    uni.showToast({ title: mobile.value === MINIAPP_DEMO_MOBILE ? `演示验证码：${getMiniappDemoSmsCode()}` : '验证码已发送', icon: 'none' });
   } catch (caught) {
     uni.showToast({ title: caught instanceof Error ? caught.message : '验证码发送失败', icon: 'none' });
   }

@@ -1,4 +1,10 @@
 import { MP_MINIAPP_SESSION_USER_ID } from './mp-config';
+import {
+  loginMiniappByPasswordApi,
+  loginMiniappBySmsApi,
+  resetMiniappPasswordByApi,
+  sendMiniappSmsCodeByApi
+} from './miniapp-auth-client';
 
 export const MINIAPP_SESSION_USER_ID_HEADER = 'x-miniapp-session-user-id';
 export const MINIAPP_DEMO_MOBILE = '13800000000';
@@ -70,16 +76,39 @@ export function createMiniappSessionHeader() {
 }
 
 export async function sendMiniappSmsCode(mobile: string): Promise<void> {
-  await waitForMockLatency();
-
   if (!isMobile(mobile)) {
     throw new Error('请输入正确手机号');
   }
+
+  try {
+    await sendMiniappSmsCodeByApi(mobile.trim());
+    return;
+  } catch (error) {
+    if (!shouldFallbackToDemo(error)) {
+      throw error;
+    }
+  }
+
+  await waitForMockLatency();
 }
 
 export async function loginMiniappByPassword(
   input: MiniappPasswordLoginInput,
 ): Promise<MiniappSessionContext> {
+  try {
+    const session = await loginMiniappByPasswordApi(input.mobile.trim(), input.password);
+    return {
+      userId: session.userId || MP_MINIAPP_SESSION_USER_ID,
+      header: {
+        [MINIAPP_SESSION_USER_ID_HEADER]: session.userId || MP_MINIAPP_SESSION_USER_ID,
+      },
+    };
+  } catch (error) {
+    if (!shouldFallbackToDemo(error)) {
+      throw error;
+    }
+  }
+
   await waitForMockLatency();
 
   if (input.mobile.trim() !== MINIAPP_DEMO_MOBILE || input.password !== demoPassword) {
@@ -90,6 +119,20 @@ export async function loginMiniappByPassword(
 }
 
 export async function loginMiniappBySms(input: MiniappSmsLoginInput): Promise<MiniappSessionContext> {
+  try {
+    const session = await loginMiniappBySmsApi(input.mobile.trim(), input.smsCode.trim());
+    return {
+      userId: session.userId || MP_MINIAPP_SESSION_USER_ID,
+      header: {
+        [MINIAPP_SESSION_USER_ID_HEADER]: session.userId || MP_MINIAPP_SESSION_USER_ID,
+      },
+    };
+  } catch (error) {
+    if (!shouldFallbackToDemo(error)) {
+      throw error;
+    }
+  }
+
   await waitForMockLatency();
 
   if (input.mobile.trim() !== MINIAPP_DEMO_MOBILE || input.smsCode.trim() !== demoSmsCode) {
@@ -100,11 +143,20 @@ export async function loginMiniappBySms(input: MiniappSmsLoginInput): Promise<Mi
 }
 
 export async function resetMiniappPassword(input: MiniappResetPasswordInput): Promise<void> {
-  await waitForMockLatency();
-
   if (!isMobile(input.mobile)) {
     throw new Error('请输入正确手机号');
   }
+
+  try {
+    await resetMiniappPasswordByApi(input.mobile.trim(), input.smsCode.trim(), input.newPassword);
+    return;
+  } catch (error) {
+    if (!shouldFallbackToDemo(error)) {
+      throw error;
+    }
+  }
+
+  await waitForMockLatency();
 
   if (input.smsCode.trim() !== demoSmsCode) {
     throw new Error('验证码不正确');
@@ -127,4 +179,8 @@ function waitForMockLatency(): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, 120);
   });
+}
+
+function shouldFallbackToDemo(error: unknown) {
+  return error instanceof Error && error.message.includes('当前仍使用演示');
 }
