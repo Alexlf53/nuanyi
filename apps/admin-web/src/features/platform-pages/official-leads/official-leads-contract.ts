@@ -41,6 +41,7 @@ export type DisabilityRegistrationOfficialLeadRow = OfficialLeadBase & {
 
 export type CompanyOnboardingOfficialLeadDetail = CompanyOnboardingOfficialLeadRow & {
   timeline: Array<{
+    key: string;
     time: string;
     title: string;
     remark: string;
@@ -49,6 +50,7 @@ export type CompanyOnboardingOfficialLeadDetail = CompanyOnboardingOfficialLeadR
 
 export type DisabilityRegistrationOfficialLeadDetail = DisabilityRegistrationOfficialLeadRow & {
   timeline: Array<{
+    key: string;
     time: string;
     title: string;
     remark: string;
@@ -69,7 +71,7 @@ export type OfficialLeadAssignPayload = {
 export type OfficialLeadFollowupPayload = {
   leadId: string;
   note: string;
-  contactTarget: OfficialLeadFollowTarget;
+  contactTarget: 'enterprise' | 'jobseeker';
   nextFollowAt?: string;
 };
 
@@ -84,4 +86,37 @@ export type OfficialLeadApi<TListRow, TDetail extends TListRow> = {
   assign(payload: OfficialLeadAssignPayload): Promise<TDetail>;
   followup(payload: OfficialLeadFollowupPayload): Promise<TDetail>;
   complete(payload: OfficialLeadCompletePayload): Promise<TDetail>;
+};
+
+export type AdminMarketingContactLeadListItemDto = {
+  leadId: string;
+  identity: 'enterprise' | 'jobseeker';
+  status: OfficialLeadStatus;
+  phone: string;
+  companyName?: string;
+  contactName?: string;
+  position?: string;
+  jobseekerName?: string;
+  createdAt: string;
+  latestUpdatedAt: string;
+};
+
+export type AdminMarketingContactLeadDetailDto = AdminMarketingContactLeadListItemDto & {
+  selfJobSeeking?: string;
+  disabilityType?: string;
+  disabilityLevel?: string;
+  hasCertificate?: boolean;
+  assignedTo?: string;
+  assignedStaffId?: string;
+  latestRemark?: string;
+  completionReason?: string;
+  followRecords: Array<{
+    followId: string;
+    contactTarget: 'enterprise' | 'jobseeker';
+    contactResult: string;
+    note?: string;
+    nextFollowAt?: string;
+    operatorId: string;
+    createdAt: string;
+  }>;
 };

@@ -16,7 +16,7 @@ export type OfficialLeadAssignFormValues = {
 
 export type OfficialLeadFollowupFormValues = {
   note: string;
-  contactTarget: 'contact';
+  contactTarget: 'enterprise' | 'jobseeker';
   nextFollowAt?: string;
 };
 
@@ -121,7 +121,7 @@ export function OfficialLeadActionDialogs({
       >
         <Form form={followupForm} layout="vertical">
           <Form.Item label="跟进对象" name="contactTarget" rules={[{ required: true, message: '请选择跟进对象' }]}>
-            <Select options={[{ label: '提交联系人', value: 'contact' }]} />
+            <Select options={[{ label: '提交联系人', value: actionLead?.kind === 'company_onboarding' ? 'enterprise' : 'jobseeker' }]} />
           </Form.Item>
           <Form.Item label="跟进内容" name="note" rules={[{ required: true, message: '请录入跟进内容' }]}>
             <Input.TextArea rows={5} placeholder="记录本次联系情况和下一步安排" maxLength={500} showCount />

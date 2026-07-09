@@ -36,6 +36,7 @@ type OfficialLeadsPageProps = {
   title: string;
   emptyText: string;
   keywordPlaceholder: string;
+  kind: 'company_onboarding' | 'disability_registration';
   api: OfficialLeadApi<OfficialLeadRow, OfficialLeadDetail>;
 };
 
@@ -99,6 +100,7 @@ export function OfficialLeadsPage({
   title,
   emptyText,
   keywordPlaceholder,
+  kind,
   api,
 }: OfficialLeadsPageProps) {
   const [rows, setRows] = useState<OfficialLeadRow[]>([]);
@@ -186,7 +188,16 @@ export function OfficialLeadsPage({
 
   const submitFollowup = async (values: OfficialLeadFollowupFormValues) => {
     if (!actionLead) return;
-    const updatedLead = await runAction(() => api.followup({ leadId: actionLead.leadId, ...values }), '跟进已记录');
+    const updatedLead = await runAction(
+      () =>
+        api.followup({
+          leadId: actionLead.leadId,
+          note: values.note,
+          nextFollowAt: values.nextFollowAt,
+          contactTarget: kind === 'company_onboarding' ? 'enterprise' : 'jobseeker',
+        }),
+      '跟进已记录',
+    );
     if (updatedLead) {
       setIsFollowupOpen(false);
       setActionLead(null);
