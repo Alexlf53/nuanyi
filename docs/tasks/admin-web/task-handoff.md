@@ -25,7 +25,7 @@
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
 | 主目录 | `apps/admin-web` |
 | 文档模式 | 单包正文写入 `docs/tasks/admin-web/handoffs/`，本文件只保留摘要与索引 |
-| 最近完成包 | `2026-07-09-admin-company-onboarding-scan-pass-01.md` |
+| 最近完成包 | `2026-07-09-admin-company-onboarding-scan-pass-02.md` |
 
 ## 交接写法
 
@@ -36,12 +36,13 @@
 
 ## 最近任务索引
 
-1. `2026-07-09-admin-company-onboarding-scan-pass-01.md`
-2. `2026-07-09-admin-risk-scan-pass-01.md`
-3. `2026-07-09-admin-configs-scan-pass-01.md`
-4. `2026-07-09-admin-interviews-scan-pass-01.md`
-5. `2026-07-08-admin-logs-query-scan-pass-01.md`
-6. `archive-task-handoff-history-before-slim-2026-07-08.md`
+1. `2026-07-09-admin-company-onboarding-scan-pass-02.md`
+2. `2026-07-09-admin-company-onboarding-scan-pass-01.md`
+3. `2026-07-09-admin-risk-scan-pass-01.md`
+4. `2026-07-09-admin-configs-scan-pass-01.md`
+5. `2026-07-09-admin-interviews-scan-pass-01.md`
+6. `2026-07-08-admin-logs-query-scan-pass-01.md`
+7. `archive-task-handoff-history-before-slim-2026-07-08.md`
 
 ## 本轮固定提醒
 
