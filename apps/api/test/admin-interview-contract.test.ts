@@ -94,6 +94,8 @@ async function runAdminInterviewContract() {
   assert.equal(detail.data.interviewId, interviewId);
   assert.equal(detail.data.status, InterviewStatus.PendingConfirmation);
   assert.equal(detail.data.followRecords.length, 0);
+  assert.equal(detail.data.addressOrLink, 'https://meeting.example.com/nuanyi');
+  assert.equal(detail.data.contactMethod, 'online');
 
   const followed = await adminController.follow(
     interviewId,
@@ -152,7 +154,7 @@ async function runAdminInterviewContract() {
   await assert.rejects(
     () => adminController.markNotPassed(interviewId, 'admin-demo-1', 'supervisor', { remark: '重复记录' }),
     (error) => {
-      assertHttpErrorShape(error, 'ADMIN_INTERVIEW_RESULT_STATUS_INVALID', '仅待面试状态可记录结果', 400);
+      assertHttpErrorShape(error, 'ADMIN_INTERVIEW_SET_STATUS_INVALID', '平台不可变更到目标面试状态', 400);
       return true;
     },
   );
@@ -185,7 +187,7 @@ async function runAdminInterviewContract() {
         { remark: '越权记录结果' },
       ),
     (error) => {
-      assertHttpErrorShape(error, 'ADMIN_INTERVIEW_RESULT_STATUS_INVALID', '仅待面试状态可记录结果', 400);
+      assertHttpErrorShape(error, 'ADMIN_INTERVIEW_SET_STATUS_INVALID', '平台不可变更到目标面试状态', 400);
       return true;
     },
   );
@@ -226,10 +228,55 @@ async function runAdminInterviewContract() {
   const cancelledDetail = await cancelledAdminController.get(cancelledInterviewId, 'admin-demo-1');
   assert.equal(cancelledDetail.data.status, InterviewStatus.Cancelled);
 
+  const platformRejectDomain = createDomain();
+  const platformRejectEnterpriseService = new EnterpriseApplicationApplicationService(platformRejectDomain);
+  const platformRejectAdminController = new AdminInterviewController(
+    new AdminInterviewApplicationService(
+      platformRejectDomain,
+      new AdminSessionService(
+        new LimitedAdminSessionAdapter([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
+      ),
+      new AuthorizationPolicyService(),
+    ),
+  );
+  await platformRejectEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备平台改拒绝态' });
+  const platformRejectInvite = await platformRejectEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
+  const platformRejectInterviewId = platformRejectInvite.interview?.interviewId as string;
+  const rejectedByPlatform = await platformRejectAdminController.setStatus(
+    platformRejectInterviewId,
+    'admin-demo-1',
+    'supervisor',
+    {
+      status: InterviewStatus.Rejected,
+      remark: '平台记录候选人拒绝',
+    },
+  );
+  assert.equal(rejectedByPlatform.data.interview.status, InterviewStatus.Rejected);
+
+  const rejectedList = await platformRejectAdminController.list('admin-demo-1', {
+    status: InterviewStatus.Rejected,
+    page: 1,
+    pageSize: 10,
+  });
+  assert.equal(rejectedList.data.items.some((item) => item.interviewId === platformRejectInterviewId), true);
+
   await assert.rejects(
-    () => cancelledAdminController.markPassed(cancelledInterviewId, 'admin-demo-1', 'supervisor', { remark: '取消后误记通过' }),
+    () => platformRejectAdminController.setStatus(platformRejectInterviewId, 'admin-demo-1', 'supervisor', {
+      status: InterviewStatus.Passed,
+      remark: '拒绝后误记通过',
+    }),
     (error) => {
-      assertHttpErrorShape(error, 'ADMIN_INTERVIEW_RESULT_STATUS_INVALID', '仅待面试状态可记录结果', 400);
+      assertHttpErrorShape(error, 'ADMIN_INTERVIEW_SET_STATUS_INVALID', '平台不可变更到目标面试状态', 400);
+      return true;
+    },
+  );
+
+  await assert.rejects(
+    () => platformRejectAdminController.setStatus(platformRejectInterviewId, 'admin-demo-1', 'supervisor', {
+      remark: '缺少目标状态',
+    }),
+    (error) => {
+      assertHttpErrorShape(error, 'ADMIN_INTERVIEW_SET_STATUS_REQUIRED', '平台改状态目标不能为空', 400);
       return true;
     },
   );

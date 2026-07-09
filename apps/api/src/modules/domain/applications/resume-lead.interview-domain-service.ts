@@ -297,13 +297,11 @@ export class ResumeLeadInterviewDomainService {
     if (!interview) {
       throw new Error('Interview not found');
     }
-    if (interview.status !== InterviewStatus.PendingInterview) {
-      throw new Error('仅待面试状态可记录结果');
+    const nextStatus = normalizeAdminInterviewStatus(input.status);
+    if (!canTransitionInterviewStatus(interview.status, nextStatus)) {
+      throw new Error('平台不可变更到目标面试状态');
     }
-    if (![InterviewStatus.Passed, InterviewStatus.NotPassed].includes(input.status)) {
-      throw new Error('仅支持记录通过或未通过');
-    }
-    return this.saveInterviewTransition(interview, input.status, {
+    return this.saveInterviewTransition(interview, nextStatus, {
       sourceType: 'platform',
       operatorId,
       remark: input.remark,
@@ -618,4 +616,27 @@ function normalizeEnterpriseInterviewStatus(status: InterviewStatus): InterviewS
   }
 
   return status;
+}
+
+function normalizeAdminInterviewStatus(
+  status: InterviewStatus,
+):
+  | InterviewStatus.PendingInterview
+  | InterviewStatus.Rejected
+  | InterviewStatus.Cancelled
+  | InterviewStatus.Expired
+  | InterviewStatus.Passed
+  | InterviewStatus.NotPassed {
+  if (
+    status === InterviewStatus.PendingInterview ||
+    status === InterviewStatus.Rejected ||
+    status === InterviewStatus.Cancelled ||
+    status === InterviewStatus.Expired ||
+    status === InterviewStatus.Passed ||
+    status === InterviewStatus.NotPassed
+  ) {
+    return status;
+  }
+
+  throw new Error('平台不可变更到目标面试状态');
 }

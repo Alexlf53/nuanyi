@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
+import { InterviewStatus } from '@nuanyi/shared-kernel';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { AdminInterviewApplicationService } from './interview.application-service';
@@ -61,5 +62,15 @@ export class AdminInterviewController {
     @Body() body: AdminInterviewResultRequestDto,
   ) {
     return ok(await this.interviewService.markNotPassed({ accountId, roleCode }, interviewId, body));
+  }
+
+  @Post(':interviewId/set-status')
+  async setStatus(
+    @Param('interviewId') interviewId: string,
+    @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Headers('x-admin-session-role-code') roleCode: string | undefined,
+    @Body() body: AdminInterviewResultRequestDto & { status?: InterviewStatus },
+  ) {
+    return ok(await this.interviewService.setStatus({ accountId, roleCode }, interviewId, body));
   }
 }

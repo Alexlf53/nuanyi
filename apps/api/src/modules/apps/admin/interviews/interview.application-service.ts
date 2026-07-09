@@ -77,6 +77,28 @@ export class AdminInterviewApplicationService {
     return this.transition(scope, interviewId, InterviewStatus.NotPassed, body);
   }
 
+  async setStatus(
+    scope: { accountId: string | undefined; roleCode?: string | undefined },
+    interviewId: string,
+    body: AdminInterviewResultRequestDto & { status?: InterviewStatus },
+  ) {
+    try {
+      const session = this.adminSessionService.resolve(scope);
+      this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.complete');
+      if (!body.status) {
+        throw new Error('平台改状态目标不能为空');
+      }
+      return toInterviewActionResult(
+        await this.domainService.transitionAdminInterview(scope, interviewId, {
+          status: body.status,
+          remark: body.remark,
+        }),
+      );
+    } catch (error) {
+      mapAdminInterviewError(error);
+    }
+  }
+
   private async transition(
     scope: { accountId: string | undefined; roleCode?: string | undefined },
     interviewId: string,
