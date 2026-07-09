@@ -28,6 +28,7 @@ pnpm-debug.log*
 tmp/
 temp/
 .cache/
+.codex/*.png
 .worktrees/
 worktrees/
 
