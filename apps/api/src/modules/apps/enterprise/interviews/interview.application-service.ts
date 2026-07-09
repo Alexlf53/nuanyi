@@ -81,14 +81,6 @@ export class EnterpriseInterviewApplicationService {
     return this.transition(scope, interviewId, InterviewStatus.PendingInterview, body);
   }
 
-  async complete(
-    scope: { companyId: string | undefined; accountId: string | undefined },
-    interviewId: string,
-    body: InterviewActionRequestDto | undefined,
-  ): Promise<InterviewActionResultDto> {
-    return this.transition(scope, interviewId, InterviewStatus.Completed, body);
-  }
-
   async markPassed(
     scope: { companyId: string | undefined; accountId: string | undefined },
     interviewId: string,
@@ -103,6 +95,14 @@ export class EnterpriseInterviewApplicationService {
     body: InterviewActionRequestDto | undefined,
   ): Promise<InterviewActionResultDto> {
     return this.transition(scope, interviewId, InterviewStatus.NotPassed, body);
+  }
+
+  async complete(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    interviewId: string,
+    body: InterviewActionRequestDto | undefined,
+  ): Promise<InterviewActionResultDto> {
+    return this.markPassed(scope, interviewId, body);
   }
 
   async reinvite(

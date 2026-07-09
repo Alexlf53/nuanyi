@@ -39,11 +39,13 @@ export class ResumeLeadInterviewDomainService {
     const operatorId = this.requireEnterpriseOperator(scope);
     const interview = await this.getEnterpriseInterviewForWrite(scope, interviewId);
 
-    if (!canTransitionInterviewStatus(interview.status, input.status)) {
+    const nextStatus = normalizeEnterpriseInterviewStatus(input.status);
+
+    if (!canTransitionInterviewStatus(interview.status, nextStatus)) {
       throw new Error('Interview transition is not available');
     }
 
-    return this.saveInterviewTransition(interview, input.status, {
+    return this.saveInterviewTransition(interview, nextStatus, {
       sourceType: 'enterprise',
       operatorId,
       remark: input.remark,
@@ -58,11 +60,13 @@ export class ResumeLeadInterviewDomainService {
     const userId = this.requireUserScope(scope);
     const interview = await this.getCandidateInterviewForWrite(userId, interviewId);
 
-    if (!canTransitionInterviewStatus(interview.status, input.status)) {
+    const nextStatus = normalizeCandidateInterviewStatus(input.status);
+
+    if (!canTransitionInterviewStatus(interview.status, nextStatus)) {
       throw new Error('Interview transition is not available');
     }
 
-    return this.saveInterviewTransition(interview, input.status, {
+    return this.saveInterviewTransition(interview, nextStatus, {
       sourceType: 'candidate',
       operatorId: userId,
       remark: input.remark,
@@ -471,4 +475,16 @@ function toInterviewReadFilter(query: EnterpriseInterviewQuery | MiniappIntervie
 
 function normalizeKeyword(value: string | undefined): string {
   return value?.trim().toLowerCase() ?? '';
+}
+
+function normalizeCandidateInterviewStatus(status: InterviewStatus): InterviewStatus {
+  return status === InterviewStatus.Accepted ? InterviewStatus.PendingInterview : status;
+}
+
+function normalizeEnterpriseInterviewStatus(status: InterviewStatus): InterviewStatus {
+  if (status === InterviewStatus.Completed) {
+    throw new Error('Interview transition is not available');
+  }
+
+  return status;
 }

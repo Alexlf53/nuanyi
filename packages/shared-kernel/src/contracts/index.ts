@@ -806,7 +806,7 @@ export interface InviteEnterpriseApplicationInterviewRequestDto {
 
 export const interviewTransitionTargets = {
   [InterviewStatus.PendingConfirmation]: [
-    InterviewStatus.Accepted,
+    InterviewStatus.PendingInterview,
     InterviewStatus.Rejected,
     InterviewStatus.Expired,
     InterviewStatus.Cancelled,
@@ -816,8 +816,9 @@ export const interviewTransitionTargets = {
     InterviewStatus.Cancelled,
   ],
   [InterviewStatus.PendingInterview]: [
-    InterviewStatus.Completed,
     InterviewStatus.Cancelled,
+    InterviewStatus.Passed,
+    InterviewStatus.NotPassed,
   ],
   [InterviewStatus.Completed]: [
     InterviewStatus.Passed,

@@ -79,24 +79,12 @@ async function runInterviewStateMachineContract() {
   assert.equal(interview.statusHistory.at(-1)?.toStatus, InterviewStatus.PendingConfirmation);
 
   const accepted = await domain.transitionInterview(scope, interview.interviewId, {
-    status: InterviewStatus.Accepted,
+    status: InterviewStatus.PendingInterview,
     remark: '求职者接受邀约',
   });
-  assert.equal(accepted.status, InterviewStatus.Accepted);
+  assert.equal(accepted.status, InterviewStatus.PendingInterview);
   assert.equal(accepted.statusHistory.at(-1)?.fromStatus, InterviewStatus.PendingConfirmation);
-  assert.equal(accepted.statusHistory.at(-1)?.toStatus, InterviewStatus.Accepted);
-
-  const pendingInterview = await domain.transitionInterview(scope, interview.interviewId, {
-    status: InterviewStatus.PendingInterview,
-    remark: '到达面试日',
-  });
-  assert.equal(pendingInterview.status, InterviewStatus.PendingInterview);
-
-  const completed = await domain.transitionInterview(scope, interview.interviewId, {
-    status: InterviewStatus.Completed,
-    remark: '面试已完成',
-  });
-  assert.equal(completed.status, InterviewStatus.Completed);
+  assert.equal(accepted.statusHistory.at(-1)?.toStatus, InterviewStatus.PendingInterview);
 
   const passed = await domain.transitionInterview(scope, interview.interviewId, {
     status: InterviewStatus.Passed,
@@ -132,9 +120,7 @@ async function runInterviewStateMachineContract() {
     const { nextDomain, pendingInterview: nextInterview } = await createPendingInterview();
 
     if (status === InterviewStatus.NotPassed) {
-      await nextDomain.transitionInterview(scope, nextInterview.interviewId, { status: InterviewStatus.Accepted });
       await nextDomain.transitionInterview(scope, nextInterview.interviewId, { status: InterviewStatus.PendingInterview });
-      await nextDomain.transitionInterview(scope, nextInterview.interviewId, { status: InterviewStatus.Completed });
     }
 
     const terminal = await nextDomain.transitionInterview(scope, nextInterview.interviewId, { status });
@@ -172,23 +158,13 @@ async function runInterviewStateMachineContract() {
   await notPassedPathDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备暂未通过路径' });
   const { interview: notPassedInterview } = await notPassedPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
   await notPassedPathDomain.transitionInterview(scope, notPassedInterview.interviewId, {
-    status: InterviewStatus.Accepted,
-  });
-  await notPassedPathDomain.transitionInterview(scope, notPassedInterview.interviewId, {
     status: InterviewStatus.PendingInterview,
-  });
-  await notPassedPathDomain.transitionInterview(scope, notPassedInterview.interviewId, {
-    status: InterviewStatus.Completed,
   });
   const notPassed = await notPassedPathDomain.transitionInterview(scope, notPassedInterview.interviewId, {
     status: InterviewStatus.NotPassed,
   });
   assert.equal(notPassed.status, InterviewStatus.NotPassed);
 
-  await assert.rejects(
-    async () => domain.transitionInterview(scope, reinvited.interview.interviewId, { status: InterviewStatus.Completed }),
-    /Interview transition is not available/,
-  );
   await assert.rejects(
     () => domain.reinviteEnterpriseApplicationInterview(scope, reinvited.interview.interviewId, {}),
     /Interview reinvite is not available/,
@@ -217,16 +193,8 @@ async function runInterviewActionsHttpContract() {
     { remark: '求职者接受' },
   );
   assert.equal(accepted.success, true);
-  assert.equal(accepted.data.interview.status, InterviewStatus.Accepted);
+  assert.equal(accepted.data.interview.status, InterviewStatus.PendingInterview);
   assert.equal(accepted.data.interview.statusHistory.at(-1)?.sourceType, 'candidate');
-
-  const pending = await enterpriseController.markPendingInterview(
-    interviewId,
-    'company-demo-1',
-    'enterprise-account-1',
-    { remark: '进入待面试' },
-  );
-  assert.equal(pending.data.interview.status, InterviewStatus.PendingInterview);
 
   const completed = await enterpriseController.complete(
     interviewId,
@@ -234,15 +202,7 @@ async function runInterviewActionsHttpContract() {
     'enterprise-account-1',
     { remark: '面试结束' },
   );
-  assert.equal(completed.data.interview.status, InterviewStatus.Completed);
-
-  const passed = await enterpriseController.markPassed(
-    interviewId,
-    'company-demo-1',
-    'enterprise-account-1',
-    { remark: '通过' },
-  );
-  assert.equal(passed.data.interview.status, InterviewStatus.Passed);
+  assert.equal(completed.data.interview.status, InterviewStatus.Passed);
 
   const reinvited = await enterpriseController.reinvite(
     interviewId,
@@ -292,9 +252,7 @@ async function runInterviewActionsHttpContract() {
   await notPassedEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备暂未通过入口' });
   const notPassedInvite = await notPassedEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
   const notPassedInterviewId = notPassedInvite.interview?.interviewId as string;
-  await notPassedDomain.transitionInterview(enterpriseScope, notPassedInterviewId, { status: InterviewStatus.Accepted });
   await notPassedDomain.transitionInterview(enterpriseScope, notPassedInterviewId, { status: InterviewStatus.PendingInterview });
-  await notPassedDomain.transitionInterview(enterpriseScope, notPassedInterviewId, { status: InterviewStatus.Completed });
   const notPassed = await notPassedController.markNotPassed(
     notPassedInterviewId,
     'company-demo-1',

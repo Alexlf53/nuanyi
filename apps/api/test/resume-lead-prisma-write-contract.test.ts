@@ -189,7 +189,7 @@ async function runApplicationPrismaWriteUowContract() {
   const interviewTransition = await inviteDomain.transitionInterview(
     enterpriseScope,
     invited.interview.interviewId,
-    { status: InterviewStatus.Accepted, remark: '候选人接受面试' },
+    { status: InterviewStatus.PendingInterview, remark: '候选人接受面试' },
   );
   await repository.updateInterviewStatus({ interview: interviewTransition });
   assert.deepEqual(transactionCalls, ['begin', 'commit']);
@@ -198,9 +198,9 @@ async function runApplicationPrismaWriteUowContract() {
     ['interview.update', 'interviewStatusHistory.create'],
   );
   assert.deepEqual((operations[0]?.args.where as Record<string, unknown>).id, interviewTransition.interviewId);
-  assert.deepEqual((operations[0]?.args.data as Record<string, unknown>).status, InterviewStatus.Accepted);
+  assert.deepEqual((operations[0]?.args.data as Record<string, unknown>).status, InterviewStatus.PendingInterview);
   assert.deepEqual((operations[1]?.args.data as Record<string, unknown>).interviewId, interviewTransition.interviewId);
-  assert.deepEqual((operations[1]?.args.data as Record<string, unknown>).toStatus, InterviewStatus.Accepted);
+  assert.deepEqual((operations[1]?.args.data as Record<string, unknown>).toStatus, InterviewStatus.PendingInterview);
 
   const leadDomain = createDomain();
   const assigned = await leadDomain.assignAdminLead(
@@ -384,11 +384,11 @@ async function runApplicationPrismaWriteWiringContract() {
   const accepted = await interviewWriteDomain.transitionInterview(
     enterpriseScope,
     interviewCreated.interview.interviewId,
-    { status: InterviewStatus.Accepted, remark: '候选人接受面试' },
+    { status: InterviewStatus.PendingInterview, remark: '候选人接受面试' },
   );
   assert.equal(interviewWriteRepository.calls.at(-1)?.action, 'updateInterviewStatus');
   assert.equal(interviewWriteRepository.calls.at(-1)?.interview?.interviewId, accepted.interviewId);
-  assert.equal(interviewWriteRepository.calls.at(-1)?.interview?.status, InterviewStatus.Accepted);
+  assert.equal(interviewWriteRepository.calls.at(-1)?.interview?.status, InterviewStatus.PendingInterview);
   assert.equal(interviewWriteDomain.listEnterpriseInterviews(enterpriseScope, {}).pagination.totalItems, 0);
 
   const passedInterview = {
@@ -503,7 +503,7 @@ async function runApplicationPrismaWriteWiringContract() {
     () => failingInterviewDomain.transitionInterview(
       enterpriseScope,
       failingInterviewCreated.interview.interviewId,
-      { status: InterviewStatus.Accepted },
+      { status: InterviewStatus.PendingInterview },
     ),
     /interview transaction failed/,
   );

@@ -288,11 +288,11 @@ function runInterviewPrismaMapperContract() {
       companyId: 'company-prisma-1',
     },
   });
-  assert.deepEqual(buildEnterpriseInterviewReadWhere('company-prisma-1', { status: InterviewStatus.Accepted }), {
+  assert.deepEqual(buildEnterpriseInterviewReadWhere('company-prisma-1', { status: InterviewStatus.PendingInterview }), {
     application: {
       companyId: 'company-prisma-1',
     },
-    status: InterviewStatus.Accepted,
+    status: InterviewStatus.PendingInterview,
   });
   assert.deepEqual(buildCandidateInterviewReadDetailWhere('user-prisma-1', 'interview-prisma-1'), {
     id: 'interview-prisma-1',

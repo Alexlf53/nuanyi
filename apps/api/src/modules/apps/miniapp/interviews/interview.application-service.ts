@@ -68,7 +68,7 @@ export class MiniappInterviewApplicationService {
     interviewId: string,
     body: InterviewActionRequestDto | undefined,
   ): Promise<InterviewActionResultDto> {
-    return this.transition(scope, interviewId, InterviewStatus.Accepted, body);
+    return this.transition(scope, interviewId, InterviewStatus.PendingInterview, body);
   }
 
   async reject(
@@ -82,7 +82,7 @@ export class MiniappInterviewApplicationService {
   private async transition(
     scope: { userId: string | undefined },
     interviewId: string,
-    status: InterviewStatus.Accepted | InterviewStatus.Rejected,
+    status: InterviewStatus.PendingInterview | InterviewStatus.Rejected,
     body: InterviewActionRequestDto | undefined,
   ): Promise<InterviewActionResultDto> {
     try {

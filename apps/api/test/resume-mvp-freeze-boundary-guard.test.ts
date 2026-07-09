@@ -78,6 +78,16 @@ function runResumeMvpFreezeBoundaryGuard() {
   assert.equal(resumeWorkYearsOptions.includes('不限'), false);
 
   assert.deepEqual(Object.values(InterviewStatus), resumeMvpInterviewStatuses);
+  assert.equal(
+    applicationStatusMeta[ApplicationStatus.InterviewAccepted].description.includes('历史兼容'),
+    true,
+    'interview_accepted must remain a legacy compatibility status, not a current write target',
+  );
+  assert.equal(
+    applicationStatusMeta[ApplicationStatus.InterviewCompleted].description.includes('历史兼容'),
+    true,
+    'interview_completed must remain a legacy compatibility status, not a current write target',
+  );
   assert.equal(Object.values(InterviewStatus).includes('no_show' as InterviewStatus), false);
   assert.equal(JSON.stringify(Object.values(InterviewStatus)).includes('爽约'), false);
 
