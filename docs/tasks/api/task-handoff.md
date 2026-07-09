@@ -1,8 +1,8 @@
 # API 侧开发交接
 
-更新日期：2026-07-08
+更新日期：2026-07-09
 
-维护说明：本文件只保留当前有效摘要、交接规则和最近任务索引。单包长正文统一写入 `docs/tasks/api/handoffs/`，避免多人持续改同一大文件。
+维护说明：本文件只保留当前有效摘要、交接规则和最近任务索引。单包长正文统一写入 `docs/tasks/api/handoffs/`，避免多人持续改同一热点文件。
 
 历史归档：
 
@@ -24,9 +24,8 @@
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
 | 主目录 | `apps/api` |
-| 当前主线 | miniapp applications input boundary closeout |
-| 当前任务 | miniapp applications `jobId` 输入与 4xx 边界一致性 |
-| 任务状态 | 已完成；本轮只收 `precheck/create` 的 `jobId` 输入边界，不扩其他子流程 |
+| 当前主线 | enterprise jobs boundary closeout + miniapp application records read mainline |
+| 任务状态 | 已完成；详见最近 handoff 索引 |
 
 ## 交接写法
 
@@ -37,12 +36,13 @@
 
 ## 最近任务索引
 
-1. `2026-07-08-api-miniapp-applications-input-boundary-closeout.md`
-2. `archive-task-handoff-history-before-slim-2026-07-08.md`
+1. `handoffs/2026-07-09-enterprise-jobs-boundary-closeout.md`
+2. `handoffs/2026-07-09-application-records-read-mainline.md`
+3. `archive-task-handoff-history-before-slim-2026-07-08.md`
 
 ## 本轮固定提醒
 
-1. 完成前必须更新 `docs/tasks/api/current-snapshot.md`。
+1. 完成前必须更新 `docs/tasks/api/task-handoff.md`。
 2. 完成前必须新增当轮 `docs/tasks/api/handoffs/<date>-<task>.md`。
 3. 不要再把整包正文直接追加进本文件。
 4. 改 API runtime、DTO、mapper、controller、domain 或配置后，再按协议判断是否需要重启服务。

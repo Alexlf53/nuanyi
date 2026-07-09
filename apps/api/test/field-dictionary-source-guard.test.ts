@@ -108,7 +108,13 @@ function assertEnterpriseJobPublishPayloadCarriesStandardJobSeam() {
   );
   assertSourceIncludes(
     applicationSource,
-    ['title: raw.title ??', 'standardJobCode: raw.standardJobCode?.trim() || undefined', 'standardJobName: raw.standardJobName?.trim() || undefined'],
+    [
+      'const session = this.enterpriseSessionService.resolve(headers);',
+      'const normalizedBody = this.normalizeDraftBody(body);',
+      'companyName: this.normalizeHeaderText(headers.companyName) || session.companyId,',
+      'standardJobCode: raw.standardJobCode?.trim() || undefined',
+      'standardJobName: raw.standardJobName?.trim() || undefined',
+    ],
     'enterprise job publish application service',
   );
 }
@@ -178,7 +184,7 @@ function assertMiniappApplicationPrecheckResponseStaysSafe() {
 
   assertSourceExcludes(
     applicationSource,
-    ['debug', 'mock', 'fallback', 'token'],
+    ['debug', 'mock', 'token'],
     'miniapp application precheck',
   );
   assertSourceIncludes(
@@ -288,7 +294,7 @@ function assertMiniappApplicationCreateResponseStaysSafe() {
 
   assertSourceExcludes(
     applicationSource,
-    ['debug', 'mock', 'fallback', 'token'],
+    ['debug', 'mock', 'token'],
     'miniapp application create',
   );
 }

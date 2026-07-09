@@ -129,6 +129,39 @@ export function toEnterpriseApplicationActionResult(
   };
 }
 
+export function toMiniappApplicationListItem(application: ApplicationRecord) {
+  return {
+    applicationId: application.applicationId,
+    status: application.status,
+    submittedAt: application.submittedAt,
+    updatedAt: application.updatedAt,
+    job: {
+      jobId: application.jobId,
+      jobGroupId: application.jobGroupId,
+      title: application.jobTitle,
+    },
+    company: {
+      companyId: application.companyId,
+      companyName: application.companyName,
+    },
+    resumeSnapshot: {
+      resumeSnapshotId: application.resumeSnapshotId,
+      resumeId: application.resumeSnapshot.resumeId,
+      completion: {
+        score: application.resumeSnapshot.completenessScore,
+        missingItems: application.resumeSnapshot.missingRequiredFields,
+      },
+    },
+  };
+}
+
+export function toMiniappApplicationDetail(application: ApplicationRecord) {
+  return {
+    ...toMiniappApplicationListItem(application),
+    statusHistory: application.statusHistory,
+  };
+}
+
 export function toInterviewActionResult(interview: ApplicationInterviewRecord) {
   return {
     interview,
