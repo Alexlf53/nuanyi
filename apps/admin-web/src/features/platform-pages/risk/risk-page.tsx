@@ -29,7 +29,7 @@ const riskRows: RiskRow[] = [];
 
 const riskColumns: ColumnsType<RiskRow> = [
   {
-    title: '风险对象',
+    title: '风险对象 / 场景',
     dataIndex: 'target',
     render: (target, record) => (
       <Space orientation="vertical" size={0}>
@@ -38,13 +38,13 @@ const riskColumns: ColumnsType<RiskRow> = [
       </Space>
     ),
   },
-  { title: '触发原因', dataIndex: 'trigger' },
+  { title: '触发原因 / 说明', dataIndex: 'trigger' },
   {
-    title: '等级',
+    title: '风险等级',
     dataIndex: 'level',
     render: (level) => <Tag color={level === '高' ? 'red' : level === '中' ? 'gold' : 'green'}>{level}风险</Tag>,
   },
-  { title: '处理组', dataIndex: 'owner' },
+  { title: '处理组 / 负责人', dataIndex: 'owner' },
   {
     title: '状态',
     dataIndex: 'status',
@@ -99,7 +99,7 @@ export function RiskPage() {
   return (
     <AdminPageShell>
       <Space size={8} wrap>
-        <Button icon={<ExportOutlined />}>导出事件</Button>
+        <Button icon={<ExportOutlined />}>导出当前结果</Button>
         <Button type="primary" icon={<SafetyCertificateOutlined />}>规则配置</Button>
       </Space>
       <InfoPanel
@@ -107,7 +107,7 @@ export function RiskPage() {
         icon={<SafetyCertificateOutlined />}
         items={[
           { key: 'risk-empty-a', title: '当前状态', detail: '风控中心仅保留页面结构和筛选入口，暂不代表真实风险复核数据。', tag: <Tag color="gold">待接入</Tag> },
-          { key: 'risk-empty-b', title: '流程边界', detail: '风控结论不会反向写入企业入驻主状态机。', tag: <Tag color="blue">独立模块</Tag> },
+          { key: 'risk-empty-b', title: '判断口径', detail: '当前列表只展示样例，不反向推断企业或职位的真实风控结论。', tag: <Tag color="blue">独立模块</Tag> },
           { key: 'risk-empty-c', title: '后续来源', detail: '真实风险事件、等级、处置记录需等待公共底座/API 契约。', tag: <Tag>契约</Tag> },
         ]}
       />
@@ -121,7 +121,7 @@ export function RiskPage() {
         <Form.Item label="风险等级"><Select placeholder="全部等级" options={[{ value: 'all', label: '全部等级' }, { value: 'high', label: '高风险' }, { value: 'mid', label: '中风险' }]} /></Form.Item>
         <Form.Item className="admin-filter-actions">
           <Space.Compact>
-            <Button icon={<FilterOutlined />}>筛选</Button>
+            <Button icon={<FilterOutlined />}>筛选结果</Button>
             <Button type="primary" icon={<SearchOutlined />}>查询</Button>
           </Space.Compact>
         </Form.Item>
@@ -129,10 +129,11 @@ export function RiskPage() {
       <Row gutter={[16, 16]} className="admin-page-fill">
         <Col xs={24} xl={17}>
           <Card title="风险事件" className="admin-fill-card">
+            <Text type="secondary">当前页面仍为风控展示壳，后续真实事件、等级和处置记录以后端契约接入为准。</Text>
             <Table
               columns={riskColumns}
               dataSource={visibleRows}
-              locale={{ emptyText: '风控能力后续接入，当前暂无真实风险事件' }}
+              locale={{ emptyText: '当前筛选下暂无真实风险事件，可调整关键词或等级后重试。' }}
               pagination={false}
               size="middle"
             />
