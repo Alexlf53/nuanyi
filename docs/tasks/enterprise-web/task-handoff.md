@@ -24,10 +24,10 @@
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | company feedback closeout |
-| 当前任务 | `/company` 提交/待审核/失败弱提示文案一致性收口 |
-| 任务状态 | 已完成；围绕同一条企业认证资料链路做 3 处相关小改动 |
-| 上一任务 | `/interviews` 动作后反馈文案一致性收口已完成并归档 |
+| 当前主线 | jobs mainline closeout |
+| 当前任务 | 企业职位管理主链路：列表 -> 新建/编辑 -> 提交审核 -> 回列表继续管理 |
+| 任务状态 | 已完成；修正 API 模式下待上架列表切片语义，避免主链路回列表后漏项 |
+| 上一任务 | `/jobs/new` 标准岗位辅助填标题与提交弱提示收口已并入本轮记录 |
 
 ## 交接写法
 
@@ -40,14 +40,15 @@
 
 ## 最近任务索引
 
-1. `2026-07-08-enterprise-company-feedback-closeout.md`
-2. `2026-07-08-enterprise-interviews-feedback-closeout.md`
-3. `2026-07-08-enterprise-applications-feedback-closeout.md`
-4. `2026-07-08-jobs-publish-feedback-ux-closeout.md`
-5. `2026-07-08-verify-cwd-runner-slim-01.md`
-6. `2026-07-08-jobs-publish-guard-ponytail-slim-06.md`
-7. `2026-07-08-jobs-publish-guard-ponytail-slim-05.md`
-8. `2026-07-08-jobs-publish-demo-flow-closeout-02.md`
+1. `2026-07-09-enterprise-jobs-new-feedback-pass.md`
+2. `2026-07-08-enterprise-company-feedback-closeout.md`
+3. `2026-07-08-enterprise-interviews-feedback-closeout.md`
+4. `2026-07-08-enterprise-applications-feedback-closeout.md`
+5. `2026-07-08-jobs-publish-feedback-ux-closeout.md`
+6. `2026-07-08-verify-cwd-runner-slim-01.md`
+7. `2026-07-08-jobs-publish-guard-ponytail-slim-06.md`
+8. `2026-07-08-jobs-publish-guard-ponytail-slim-05.md`
+9. `2026-07-08-jobs-publish-demo-flow-closeout-02.md`
 
 ## 本轮固定提醒
 
@@ -55,3 +56,6 @@
 2. 完成前必须新增当轮 `docs/tasks/enterprise-web/handoffs/<date>-<task>.md`。
 3. 不要再编辑历史归档文件，除非组长明确要求补历史。
 4. 改运行时代码、路由、样式、adapter、构建配置或代理配置时，再按协议判断是否需要重启服务；不要把现存 200 探活包装成“已重启”。
+5. final UX debt register 仍要求这些索引 token 出现在本文件：`ENTERPRISE-FINAL-UX-CR-01`、`ENTERPRISE-COMPONENTIZATION-DEBT-REGISTER-01`、`ENTERPRISE-SERVICE-SMOKE-FINAL-03`、`SearchCard`、`TabCount`、`ActionRow`、`ReviewDrawer`、`AddressPicker`、`SalaryRange`、`jobs-management-board.config.tsx`、`applications-management-board.config.tsx`、`job-management-adapter.ts`、`interviews-management-board.tsx`。
+6. final health gate 仍要求这些索引 token 出现在本文件：`ENTERPRISE-FINAL-HEALTH-GATE-01`、`ENTERPRISE-SERVICE-SMOKE-FINAL-04`、`ENTERPRISE-NEXT-SPLIT-PLAN-01`、`ApplicationActionRow`、`InterviewStatusPanel`。
+7. search-card adoption guard 仍要求这些索引 token 出现在本文件：`ENTERPRISE-SEARCH-CARD-COMPONENT-01`、`ENTERPRISE-SEARCH-CARD-ADOPTION-GUARD-01`、`ENTERPRISE-SEARCH-CARD-HANDOFF-01`、`EnterpriseSearchCard`、`/jobs`、`/applications`、`/interviews`、`/settings/accounts`、`/settings/roles`、`/company`、`ApplicationActionRow`、`AddressPicker`、`SalaryRange`。

@@ -209,8 +209,11 @@ function toEnterpriseJobApiStatusFilter(query: EnterpriseJobListQuery): Enterpri
   }
 
   if (query.publishStatus) {
-    const publishStatusMap: Record<EnterpriseJobPublishStatus, EnterpriseJobApiStatus> = {
-      not_published: 'draft',
+    const publishStatusMap: Record<EnterpriseJobPublishStatus, EnterpriseJobApiStatus | undefined> = {
+      // ponytail: API status cannot express the full local "待上架" slice
+      // because draft/pending/rejected/approved-not-published all share it.
+      // Keep that slice client-side instead of narrowing to only draft.
+      not_published: undefined,
       published: 'published',
       offline: 'offline',
     };
