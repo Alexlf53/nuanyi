@@ -139,6 +139,25 @@ export class ResumeLeadApplicationDomainService {
     return this.getEnterpriseApplication(scope, applicationId);
   }
 
+  listCandidateApplications(scope: CandidateScope) {
+    const userId = this.requireUserScope(scope);
+
+    return this.repository
+      .listApplications()
+      .filter((application) => application.userId === userId);
+  }
+
+  getCandidateApplication(scope: CandidateScope, applicationId: string): ApplicationRecord {
+    const userId = this.requireUserScope(scope);
+    const application = this.repository.getApplicationById(applicationId);
+
+    if (!application || application.userId !== userId) {
+      throw new Error('Application not found');
+    }
+
+    return application;
+  }
+
   async markEnterpriseApplicationSuitable(
     scope: EnterpriseApplicationScope,
     applicationId: string,

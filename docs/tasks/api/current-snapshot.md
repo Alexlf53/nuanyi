@@ -121,6 +121,7 @@
 ## 6. Handoffs 索引
 
 1. `docs/tasks/api/handoffs/2026-07-09-enterprise-jobs-boundary-closeout.md`
+2. `docs/tasks/api/handoffs/2026-07-09-application-records-read-mainline.md`
 
 ## 7. 恢复阅读顺序
 

@@ -11454,3 +11454,4 @@ API 不允许为了页面临时新增另一套状态、DTO、错误码或日志�
 ## Handoffs 索引
 
 1. `docs/tasks/api/handoffs/2026-07-09-enterprise-jobs-boundary-closeout.md`
+2. `docs/tasks/api/handoffs/2026-07-09-application-records-read-mainline.md`
