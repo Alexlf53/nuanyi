@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { AdminBffModule } from './modules/apps/admin-bff/admin-bff.module';
 import { EnterpriseBffModule } from './modules/apps/enterprise-bff/enterprise-bff.module';
+import { MarketingBffModule } from './modules/apps/marketing-bff/marketing-bff.module';
 import { MiniappBffModule } from './modules/apps/miniapp-bff/miniapp-bff.module';
 import { ApplicationsDomainModule } from './modules/domain/applications/applications.module';
 import { AuditCenterDomainModule } from './modules/domain/audit-center/audit-center.module';
@@ -42,7 +43,8 @@ import { DefaultDevAcceptanceSeedService } from './modules/dev/default-dev-accep
     LeadsDomainModule,
     MiniappBffModule,
     EnterpriseBffModule,
-    AdminBffModule
+    AdminBffModule,
+    MarketingBffModule
   ],
   controllers: [HealthController],
   providers: [ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY, DefaultDevAcceptanceSeedService]
