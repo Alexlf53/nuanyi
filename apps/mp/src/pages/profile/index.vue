@@ -60,6 +60,11 @@ function handleSettingTap(item: (typeof settings)[number]) {
 
       <text class="profile-page__module-tip">先看求职准备度，再补齐认证和简历资料，后续查看投递进度会更清楚。</text>
 
+      <view class="profile-page__section profile-page__interview-entry ny-card" @tap="runMockNavigation({ type: 'records', tab: '面试' })">
+        <text class="ny-section-title">面试安排</text>
+        <text class="profile-page__entry-copy">去记录里的面试分组查看待确认、待面试和结果状态。</text>
+      </view>
+
       <ProfileCertificationEntry
         :entry="profile.disabilityCertificationEntry"
         :status-text="profile.disabilityAuthStatus"
@@ -109,6 +114,16 @@ function handleSettingTap(item: (typeof settings)[number]) {
 }
 
 .profile-page__module-tip {
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
+.profile-page__interview-entry {
+  gap: 12rpx;
+}
+
+.profile-page__entry-copy {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);

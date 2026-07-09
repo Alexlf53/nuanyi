@@ -32,9 +32,11 @@ const interviewActionHint = computed(() => {
   }
 
   if (interview.statusView.isTerminal) {
-    return interview.statusView.label === '异常'
-      ? '当前邀约已进入异常状态，请留意企业是否重新发起安排。'
-      : '当前面试已给出最终结果，请留意后续记录和消息。';
+    return interview.status === 'rejected'
+      ? '你已拒绝本次面试邀约，当前详情仅保留结果记录。'
+      : interview.statusView.label === '异常'
+        ? '当前邀约已结束，当前详情仅保留结果记录。'
+        : '当前面试已给出最终结果，当前详情仅保留结果记录。';
   }
 
   return '当前状态不需要你确认操作，请按面试安排准备或留意后续通知。';
