@@ -23,7 +23,7 @@ const companyLeads: CompanyOnboardingOfficialLeadDetail[] = [
     leadStatus: 'pending_assignment',
     currentStaff: '待分配',
     latestRemark: '官网提交企业入驻咨询，待首次联系。',
-    timeline: [{ time: '2026-07-08 10:15', title: '提交线索', remark: '官网联系我们表单创建企业入驻线索。' }],
+    timeline: [{ key: 'official-company-lead-1-created', time: '2026-07-08 10:15', title: '提交线索', remark: '官网联系我们表单创建企业入驻线索。' }],
   },
   {
     key: 'official-company-lead-2',
@@ -40,8 +40,8 @@ const companyLeads: CompanyOnboardingOfficialLeadDetail[] = [
     currentStaff: 'platform-ops-demo',
     latestRemark: '已确认企业有残障岗位招聘需求，待补充营业信息。',
     timeline: [
-      { time: '2026-07-08 14:20', title: '提交线索', remark: '官网联系我们表单创建企业入驻线索。' },
-      { time: '2026-07-09 09:10', title: '电话跟进', remark: '确认企业本周补充基础资料。' },
+      { key: 'official-company-lead-2-created', time: '2026-07-08 14:20', title: '提交线索', remark: '官网联系我们表单创建企业入驻线索。' },
+      { key: 'official-company-lead-2-follow', time: '2026-07-09 09:10', title: '电话跟进', remark: '确认企业本周补充基础资料。' },
     ],
   },
 ];
@@ -65,8 +65,8 @@ const disabilityLeads: DisabilityRegistrationOfficialLeadDetail[] = [
     currentStaff: 'platform-ops-demo',
     latestRemark: '已分配，待首次回访确认求职诉求。',
     timeline: [
-      { time: '2026-07-08 11:40', title: '提交线索', remark: '官网联系我们表单创建残障注册线索。' },
-      { time: '2026-07-08 16:00', title: '完成分配', remark: '已分配给运营跟进。' },
+      { key: 'official-disability-lead-1-created', time: '2026-07-08 11:40', title: '提交线索', remark: '官网联系我们表单创建残障注册线索。' },
+      { key: 'official-disability-lead-1-assigned', time: '2026-07-08 16:00', title: '完成分配', remark: '已分配给运营跟进。' },
     ],
   },
   {
@@ -86,7 +86,7 @@ const disabilityLeads: DisabilityRegistrationOfficialLeadDetail[] = [
     leadStatus: 'pending_assignment',
     currentStaff: '待分配',
     latestRemark: '官网提交注册咨询，待分配。',
-    timeline: [{ time: '2026-07-09 09:05', title: '提交线索', remark: '官网联系我们表单创建残障注册线索。' }],
+    timeline: [{ key: 'official-disability-lead-2-created', time: '2026-07-09 09:05', title: '提交线索', remark: '官网联系我们表单创建残障注册线索。' }],
   },
 ];
 
@@ -149,7 +149,7 @@ export const officialCompanyLeadMockApi = {
       leadStatus: 'pending_follow' as const,
       updatedAt: '2026-07-09 11:00',
       latestRemark: `已分配给 ${assignedTo}，待首次跟进。`,
-      timeline: [{ time: '2026-07-09 11:00', title: '完成分配', remark: `已分配给 ${assignedTo}。` }, ...row.timeline],
+      timeline: [{ key: `${leadId}-assign`, time: '2026-07-09 11:00', title: '完成分配', remark: `已分配给 ${assignedTo}。` }, ...row.timeline],
     }));
   },
   async followup({ leadId, note, nextFollowAt }: OfficialLeadFollowupPayload) {
@@ -158,7 +158,7 @@ export const officialCompanyLeadMockApi = {
       leadStatus: 'following' as const,
       updatedAt: '2026-07-09 11:10',
       latestRemark: nextFollowAt ? `${note} 下次跟进：${nextFollowAt}` : note,
-      timeline: [{ time: '2026-07-09 11:10', title: '记录跟进', remark: nextFollowAt ? `${note} 下次跟进：${nextFollowAt}` : note }, ...row.timeline],
+      timeline: [{ key: `${leadId}-follow`, time: '2026-07-09 11:10', title: '记录跟进', remark: nextFollowAt ? `${note} 下次跟进：${nextFollowAt}` : note }, ...row.timeline],
     }));
   },
   async complete({ leadId, reason }: OfficialLeadCompletePayload) {
@@ -168,7 +168,7 @@ export const officialCompanyLeadMockApi = {
       completionReason: reason,
       updatedAt: '2026-07-09 11:20',
       latestRemark: '已完成官网企业入驻线索处理。',
-      timeline: [{ time: '2026-07-09 11:20', title: '标记完单', remark: '已完成官网企业入驻线索处理。' }, ...row.timeline],
+      timeline: [{ key: `${leadId}-complete`, time: '2026-07-09 11:20', title: '标记完单', remark: '已完成官网企业入驻线索处理。' }, ...row.timeline],
     }));
   },
 };
@@ -189,7 +189,7 @@ export const officialDisabilityLeadMockApi = {
       leadStatus: 'pending_follow' as const,
       updatedAt: '2026-07-09 11:00',
       latestRemark: `已分配给 ${assignedTo}，待首次跟进。`,
-      timeline: [{ time: '2026-07-09 11:00', title: '完成分配', remark: `已分配给 ${assignedTo}。` }, ...row.timeline],
+      timeline: [{ key: `${leadId}-assign`, time: '2026-07-09 11:00', title: '完成分配', remark: `已分配给 ${assignedTo}。` }, ...row.timeline],
     }));
   },
   async followup({ leadId, note, nextFollowAt }: OfficialLeadFollowupPayload) {
@@ -198,7 +198,7 @@ export const officialDisabilityLeadMockApi = {
       leadStatus: 'following' as const,
       updatedAt: '2026-07-09 11:10',
       latestRemark: nextFollowAt ? `${note} 下次跟进：${nextFollowAt}` : note,
-      timeline: [{ time: '2026-07-09 11:10', title: '记录跟进', remark: nextFollowAt ? `${note} 下次跟进：${nextFollowAt}` : note }, ...row.timeline],
+      timeline: [{ key: `${leadId}-follow`, time: '2026-07-09 11:10', title: '记录跟进', remark: nextFollowAt ? `${note} 下次跟进：${nextFollowAt}` : note }, ...row.timeline],
     }));
   },
   async complete({ leadId, reason }: OfficialLeadCompletePayload) {
@@ -208,7 +208,7 @@ export const officialDisabilityLeadMockApi = {
       completionReason: reason,
       updatedAt: '2026-07-09 11:20',
       latestRemark: '已完成官网残障注册线索处理。',
-      timeline: [{ time: '2026-07-09 11:20', title: '标记完单', remark: '已完成官网残障注册线索处理。' }, ...row.timeline],
+      timeline: [{ key: `${leadId}-complete`, time: '2026-07-09 11:20', title: '标记完单', remark: '已完成官网残障注册线索处理。' }, ...row.timeline],
     }));
   },
 };
