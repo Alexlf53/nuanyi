@@ -165,7 +165,7 @@ function hydrateForms(currentResume: ResumeCenterViewModel | undefined) {
 
   advantageForm.value = normalizeAdvantage(currentResume?.personalAdvantage);
   skillsForm.value = (currentResume?.skills ?? []).join('\n');
-  attachmentDraft.value = undefined;
+  attachmentDraft.value = currentResume?.latestAttachment ? toAttachmentDraft(currentResume.latestAttachment) : undefined;
   resetExperienceEditor('work');
   resetExperienceEditor('education');
 
@@ -541,7 +541,9 @@ function toAttachmentDraft(attachment: ResumeAttachmentViewModel): AttachmentDra
     attachmentId: attachment.attachmentId,
     name: attachment.fileName,
     sizeText: attachment.fileSizeText,
-    statusText: attachment.downloadUrl ? '附件信息已同步到在线简历。' : '附件信息已提交，文件下载地址待后续材料链路补齐。',
+    statusText: attachment.downloadUrl
+      ? `附件信息已同步，更新于 ${attachment.uploadedAt || '刚刚'}。`
+      : `附件信息已同步，更新于 ${attachment.uploadedAt || '刚刚'}；当前还不能直接下载。`,
     downloadUrl: attachment.downloadUrl
   };
 }
@@ -674,7 +676,7 @@ function toAttachmentDraft(attachment: ResumeAttachmentViewModel): AttachmentDra
       </template>
 
       <view v-else-if="section === 'attachment'" class="resume-edit-page__card resume-edit-page__form-card">
-        <text class="resume-edit-page__body">先选择附件简历文件，当前已接好格式和大小校验，真实上传地址待后端补齐后再接。</text>
+        <text class="resume-edit-page__body">先选择附件简历文件；上传成功后会同步回简历首页和投递校验，当前只展示附件信息，不提供下载。</text>
         <view class="resume-edit-page__attachment-box">
           <text class="resume-edit-page__experience-title">{{ attachmentDraft?.name || '未选择附件简历' }}</text>
           <text class="resume-edit-page__hint">{{ attachmentDraft?.sizeText || '支持 pdf / doc / docx，大小不超过 10MB' }}</text>

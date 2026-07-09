@@ -266,6 +266,15 @@ export interface ResumeCenterViewModel {
     salaryExpectation: string;
     industries: string[];
   };
+  latestAttachment?: {
+    attachmentId: string;
+    fileName: string;
+    fileType: string;
+    fileSize: number;
+    fileSizeText: string;
+    uploadedAt: string;
+    downloadUrl?: string;
+  };
   summary: {
     educationCount: number;
     workCount: number;

@@ -170,6 +170,7 @@ export function mapMiniappResumeResponse(response: MiniappResumeResponse): Resum
   const expectation = dto.jobExpectations?.[0];
   const educationExperiences = dto.experienceSummary?.educationExperiences ?? [];
   const workExperiences = dto.experienceSummary?.workExperiences ?? [];
+  const attachments = (dto.attachments ?? []).map(mapResumeAttachmentViewModel);
   const educationCount = educationExperiences.length;
   const workCount = workExperiences.length;
   const skills = normalizeTexts(dto.experienceSummary?.skills);
@@ -217,11 +218,12 @@ export function mapMiniappResumeResponse(response: MiniappResumeResponse): Resum
           industries: normalizeTexts(expectation.industries)
         }
       : undefined,
+    latestAttachment: attachments[0],
     summary: {
       educationCount,
       workCount,
       skills,
-      attachmentCount: dto.attachments?.length ?? 0
+      attachmentCount: attachments.length
     },
     accessibilityTags: normalizeTexts(dto.accessibilityTags),
     completion: {

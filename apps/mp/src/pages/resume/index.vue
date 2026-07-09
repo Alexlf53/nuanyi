@@ -40,16 +40,20 @@ const expectationMeta = computed(() => {
   return [expectation.title, expectation.cities[0], expectation.salaryExpectation].filter(Boolean).join(' | ');
 });
 const attachmentText = computed(() => {
-  const count = resume.value?.summary.attachmentCount ?? 0;
-  return count > 0 ? `已上传 ${count} 份附件简历` : '暂未上传附件简历';
-});
-const attachmentMeta = computed(() => {
-  const count = resume.value?.summary.attachmentCount ?? 0;
-  if (!count) {
-    return '支持 pdf / doc / docx，大小不超过 10MB；真实文件链路按当前 API 仅同步 metadata。';
+  const attachment = resume.value?.latestAttachment;
+  if (!attachment) {
+    return '暂未上传附件简历';
   }
 
-  return '已上传附件 metadata；文件二进制上传与下载链路待后续 material/file seam 收口，当前不展示可下载。';
+  return attachment.fileName;
+});
+const attachmentMeta = computed(() => {
+  const attachment = resume.value?.latestAttachment;
+  if (!attachment) {
+    return '支持 pdf / doc / docx，大小不超过 10MB；上传后会在投递校验里同步附件状态。 ';
+  }
+
+  return `最近更新于 ${attachment.uploadedAt || '刚刚'} · 当前仅展示附件信息，真实下载链路待后续接入。`;
 });
 
 async function loadResume() {

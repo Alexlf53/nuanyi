@@ -21,6 +21,9 @@ export function createResumeReadinessItems(resume?: ResumeCenterViewModel): Resu
   const educationComplete = Boolean(resume?.educationExperiences.length);
   const workComplete = Boolean(resume?.workExperiences.length);
   const attachmentComplete = (resume?.summary.attachmentCount ?? 0) > 0;
+  const latestAttachmentStatus = resume?.latestAttachment
+    ? `${resume.latestAttachment.fileName} · ${resume.latestAttachment.uploadedAt || '刚刚更新'}`
+    : '附件简历待上传';
 
   return [
     {
@@ -54,7 +57,7 @@ export function createResumeReadinessItems(resume?: ResumeCenterViewModel): Resu
     {
       id: 'attachment',
       title: '附件简历',
-      statusText: attachmentComplete ? '已上传附件 metadata' : '附件简历待上传',
+      statusText: attachmentComplete ? latestAttachmentStatus : '附件简历待上传',
       complete: attachmentComplete,
       target: { section: 'attachment' }
     }
