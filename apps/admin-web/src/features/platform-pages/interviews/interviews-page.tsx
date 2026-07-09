@@ -12,6 +12,7 @@ import { InfoPanel } from '../shared/info-panel';
 import { listAdminInterviews, recordAdminInterviewFollowup, recordAdminInterviewResult } from './interview-module-api';
 import type { AdminInterviewDetailViewModel, AdminInterviewDisplayTab, AdminInterviewRowViewModel } from './interview-module-api';
 import { InterviewStatus } from '@nuanyi/shared-kernel';
+import { INTERVIEW_EXCEPTION_ACTION_PENDING_REASON } from './interview-module-api';
 
 const { Paragraph, Text } = Typography;
 
@@ -58,7 +59,7 @@ const interviewNextStepItems = [
   {
     key: 'interview-next-b',
     title: '动作结果',
-    detail: '跟进备注走 follow-records，结果记录按通过/未通过分别调用 mark-passed / mark-not-passed；失败只报中文错误，不假刷新。',
+    detail: '跟进备注走 follow-records，结果记录按通过/未通过分别调用 mark-passed / mark-not-passed；失败直接展示接口返回错误。',
     tagColor: 'blue',
     tagLabel: '安全',
   },
@@ -233,6 +234,9 @@ export function InterviewsPage() {
             >
               结果记录
             </AdminTableActionButton>
+            <Button disabled title={INTERVIEW_EXCEPTION_ACTION_PENDING_REASON} type="link">
+              异常状态待接入
+            </Button>
           </AdminTableActionRow>
         ),
       },
@@ -377,10 +381,11 @@ export function InterviewsPage() {
                 >
                   结果记录
                 </Button>
+                <Button disabled title={INTERVIEW_EXCEPTION_ACTION_PENDING_REASON}>标记异常待接入</Button>
                 <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>再次邀约</Button>
               </Space>
               <Paragraph type="secondary" className="admin-inline-help">
-                当前统一走真实 admin interview adapter；接口失败时才回退本地 fallback，页面消费层不改。
+                当前统一走真实 admin interview adapter；已拒绝、已取消、已超时的平台直改动作等待 API admin set-status endpoint。
               </Paragraph>
             </Card>
             <Card title="安全摘要 / 操作时间线" size="small">
@@ -420,8 +425,8 @@ export function InterviewsPage() {
               await refreshViewModel(updated.interviewId);
               setIsFollowupModalOpen(false);
               messageApi.success(updated.actionViewModel.safeMessage ?? '跟进备注已记录');
-            } catch {
-              messageApi.error('面试跟进记录失败，请稍后重试');
+            } catch (error) {
+              messageApi.error(error instanceof Error ? error.message : '面试跟进记录失败，请稍后重试');
             } finally {
               setIsSubmittingResult(false);
             }
@@ -460,8 +465,8 @@ export function InterviewsPage() {
               await refreshViewModel(updated.interviewId);
               setIsResultModalOpen(false);
               messageApi.success(updated.actionViewModel.safeMessage ?? '面试结果已记录');
-            } catch {
-              messageApi.error('面试结果记录失败，请稍后重试');
+            } catch (error) {
+              messageApi.error(error instanceof Error ? error.message : '面试结果记录失败，请稍后重试');
             } finally {
               setIsSubmittingResult(false);
             }
@@ -480,6 +485,9 @@ export function InterviewsPage() {
                 { value: InterviewStatus.NotPassed, label: '面试未通过' },
               ]}
             />
+          </Form.Item>
+          <Form.Item label="暂不支持">
+            <Input value="已拒绝 / 已取消 / 已超时待 API 开放平台直改动作" disabled />
           </Form.Item>
           <Form.Item
             label="跟进记录"
