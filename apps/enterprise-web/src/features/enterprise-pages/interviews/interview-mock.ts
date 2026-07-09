@@ -4,6 +4,7 @@ import type {
   InterviewDetail,
   InterviewListQuery,
   InterviewRecord,
+  InterviewResultFormValues,
   InterviewTimelineItem,
 } from './interview-contract';
 
@@ -158,10 +159,65 @@ export function waitForMockLatency(): Promise<void> {
   });
 }
 
+export async function executeMockInterviewAction(
+  interviewId: string,
+  actionKey: 'mark_completed' | 'mark_passed' | 'mark_not_passed',
+  formValues?: InterviewResultFormValues,
+): Promise<InterviewDetail> {
+  await waitForMockLatency();
+
+  const detail = findMockInterviewDetail(interviewId);
+  if (!detail) {
+    throw new Error('面试详情不存在');
+  }
+
+  if (actionKey === 'mark_completed') {
+    detail.status = InterviewStatus.Completed;
+    detail.statusDescription = interviewStatusMeta[InterviewStatus.Completed].description;
+    detail.latestNote = '面试已完成，等待企业录入通过或暂未通过结果。';
+    pushMockHistory(detail, InterviewStatus.Completed, formValues?.remark?.trim() || '本轮面试已完成，等待录入结果。');
+    if (formValues?.remark?.trim()) {
+      detail.remark = formValues.remark.trim();
+    }
+    return detail;
+  }
+
+  const nextStatus = actionKey === 'mark_passed' ? InterviewStatus.Passed : InterviewStatus.NotPassed;
+  const nextRemark = formValues?.remark?.trim()
+    || (nextStatus === InterviewStatus.Passed ? '企业已记录本轮面试通过。' : '企业已记录本轮面试暂未通过。');
+
+  detail.status = nextStatus;
+  detail.statusDescription = interviewStatusMeta[nextStatus].description;
+  detail.remark = nextRemark;
+  detail.latestNote = nextStatus === InterviewStatus.Passed ? '面试结果已记录为通过。' : '面试结果已记录为暂未通过，可再次邀约。';
+  pushMockHistory(detail, nextStatus, nextRemark);
+
+  return detail;
+}
+
+function pushMockHistory(detail: InterviewDetail, status: InterviewStatus, content: string) {
+  detail.history = [
+    ...detail.history,
+    {
+      key: `${detail.interviewId}-history-${detail.history.length + 1}`,
+      status,
+      occurredAt: formatMockInterviewDate(0, formatNowTime()),
+      content,
+    },
+  ];
+}
+
 function formatMockInterviewDate(dayOffset: number, time: string): string {
   const date = new Date();
   date.setDate(date.getDate() + dayOffset);
   return `${formatDate(date)} ${time}`;
+}
+
+function formatNowTime(): string {
+  const now = new Date();
+  const hours = String(now.getHours()).padStart(2, '0');
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  return `${hours}:${minutes}`;
 }
 
 function formatDate(date: Date): string {

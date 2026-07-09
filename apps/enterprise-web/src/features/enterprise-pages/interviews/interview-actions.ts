@@ -9,8 +9,9 @@ import type {
   ExecutableInterviewActionKey,
   InterviewActionFeedback,
   InterviewRecord,
+  InterviewResultFormValues,
 } from './interview-contract';
-import { waitForMockLatency } from './interview-mock';
+import { executeMockInterviewAction, waitForMockLatency } from './interview-mock';
 import { getInterviewActionDescriptors } from './interview-policy';
 import {
   ensureEnterpriseInterviewSessionContext,
@@ -88,6 +89,7 @@ export function getInterviewActionRefreshWarningMessage(actionKey: ExecutableInt
 export function buildInterviewActionRequest(
   interviewId: string,
   actionKey: ExecutableInterviewActionKey,
+  formValues?: InterviewResultFormValues,
 ): {
   path: string;
   method: 'POST';
@@ -96,7 +98,7 @@ export function buildInterviewActionRequest(
   return {
     path: getInterviewActionRequestPath(interviewId, actionKey),
     method: 'POST',
-    body: buildInterviewActionRequestBody(actionKey),
+    body: buildInterviewActionRequestBody(actionKey, formValues),
   };
 }
 
@@ -121,6 +123,7 @@ export async function executeEnterpriseInterviewAction(
   interview: Pick<InterviewRecord, 'interviewId' | 'status'>,
   actionKey: ExecutableInterviewActionKey,
   sessionContext?: EnterpriseInterviewSessionContext,
+  formValues?: InterviewResultFormValues,
 ): Promise<InterviewActionFeedback> {
   const actionDescriptor = getInterviewActionDescriptors(interview.status).find((item) => item.key === actionKey);
   if (!actionDescriptor) {
@@ -142,6 +145,18 @@ export async function executeEnterpriseInterviewAction(
   }
 
   if (getInterviewReadSource() !== 'api') {
+    if (actionKey === 'mark_completed' || actionKey === 'mark_passed' || actionKey === 'mark_not_passed') {
+      const nextInterview = await executeMockInterviewAction(interview.interviewId, actionKey, formValues);
+      return {
+        actionKey,
+        ok: true,
+        actionExecuted: true,
+        message: interviewActionSuccessMessageMap[actionKey],
+        nextInterviewId: nextInterview.interviewId,
+        interviewStatus: nextInterview.status,
+      };
+    }
+
     await waitForMockLatency();
     return {
       actionKey,
@@ -162,7 +177,7 @@ export async function executeEnterpriseInterviewAction(
 
   try {
     ensureEnterpriseInterviewSessionContext(sessionContext);
-    const request = buildInterviewActionRequest(interview.interviewId, actionKey);
+    const request = buildInterviewActionRequest(interview.interviewId, actionKey, formValues);
     const result = actionKey === 'reinvite'
       ? await requestEnterpriseInterviewApi<ReinviteEnterpriseApplicationInterviewResultDto>(request.path, {
         method: request.method,
@@ -232,7 +247,15 @@ function resolveInterviewActionResult(
   return 'previousInterview' in result ? result.interview : result.interview;
 }
 
-function buildInterviewActionRequestBody(actionKey: ExecutableInterviewActionKey): InterviewActionRequestDto {
-  void actionKey;
+function buildInterviewActionRequestBody(
+  actionKey: ExecutableInterviewActionKey,
+  formValues?: InterviewResultFormValues,
+): InterviewActionRequestDto {
+  if (actionKey === 'mark_passed' || actionKey === 'mark_not_passed' || actionKey === 'mark_completed') {
+    return {
+      remark: formValues?.remark?.trim() || undefined,
+    };
+  }
+
   return {};
 }

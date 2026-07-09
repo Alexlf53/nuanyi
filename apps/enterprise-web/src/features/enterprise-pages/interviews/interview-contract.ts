@@ -59,6 +59,10 @@ export interface InterviewActionFeedback {
   interviewStatus?: InterviewStatus;
 }
 
+export interface InterviewResultFormValues {
+  remark?: string;
+}
+
 export interface InterviewReinviteFormGapPolicy {
   mode: 'minimal_api_compatible';
   summary: string;

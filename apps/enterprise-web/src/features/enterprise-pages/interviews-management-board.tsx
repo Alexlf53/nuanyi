@@ -12,6 +12,8 @@ import {
   Drawer,
   Flex,
   Form,
+  Input,
+  Modal,
   Row,
   Space,
   Table,
@@ -39,6 +41,7 @@ import {
   type InterviewDetail,
   type InterviewListQuery,
   type InterviewRecord,
+  type InterviewResultFormValues,
 } from './interviews/interview-management-adapter';
 import {
   createInterviewColumns,
@@ -83,6 +86,7 @@ function shouldShowInterviewActionInfo(messageText: string) {
 export function InterviewsManagementBoard({ session }: { session: EnterpriseSession }) {
   const [messageApi, messageContextHolder] = message.useMessage();
   const [queryForm] = Form.useForm<InterviewListQuery>();
+  const [resultForm] = Form.useForm<InterviewResultFormValues>();
   const sessionContext = useMemo(() => createEnterpriseInterviewSessionContext(session), [session]);
   const fieldGapPolicy = useMemo(() => getInterviewApiFieldGapPolicy(), []);
   const reinviteFormGapPolicy = useMemo(() => getInterviewReinviteFormGapPolicy(), []);
@@ -95,6 +99,10 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   const [detailErrorMessage, setDetailErrorMessage] = useState<string>();
   const [activeInterviewId, setActiveInterviewId] = useState<string>();
   const [runningActionKey, setRunningActionKey] = useState<string>();
+  const [pendingResultAction, setPendingResultAction] = useState<{
+    interviewId: string;
+    action: InterviewActionDescriptor;
+  }>();
   const actionExecutionReadiness = useMemo(() => getInterviewActionExecutionReadiness(), []);
 
   const interviewSummaries = useMemo(() => getInterviewSummaryMetrics(interviewRows), [interviewRows]);
@@ -204,6 +212,12 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
       return;
     }
 
+    if (action.key === 'mark_passed' || action.key === 'mark_not_passed') {
+      resultForm.resetFields();
+      setPendingResultAction({ interviewId, action });
+      return;
+    }
+
     if (!isExecutableInterviewActionKey(action.key)) {
       messageApi.info(action.disabledReason);
       return;
@@ -241,6 +255,49 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
         return;
       }
 
+      messageApi.success(getInterviewActionSuccessMessage(action.key));
+    } finally {
+      setRunningActionKey(undefined);
+    }
+  }
+
+  async function handleSubmitInterviewResult() {
+    if (!pendingResultAction || runningActionKey) {
+      return;
+    }
+
+    const values = await resultForm.validateFields();
+    const { interviewId, action } = pendingResultAction;
+    const interview =
+      interviewRows.find((item) => item.interviewId === interviewId)
+      ?? (detailInterview && detailInterview.interviewId === interviewId
+        ? { interviewId: detailInterview.interviewId, status: detailInterview.status }
+        : undefined);
+
+    if (!interview || !isExecutableInterviewActionKey(action.key)) {
+      messageApi.error('面试记录暂不可用');
+      return;
+    }
+
+    const actionStateKey = buildInterviewActionStateKey(interviewId, action);
+    setRunningActionKey(actionStateKey);
+
+    try {
+      const feedback = await executeEnterpriseInterviewAction(interview, action.key, sessionContext, values);
+      if (!feedback.ok) {
+        messageApi.warning(shouldShowInterviewActionInfo(feedback.message) ? feedback.message : feedback.message);
+        return;
+      }
+
+      try {
+        await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId);
+      } catch {
+        messageApi.warning(getInterviewActionRefreshWarningMessage(action.key));
+        return;
+      }
+
+      setPendingResultAction(undefined);
+      resultForm.resetFields();
       messageApi.success(getInterviewActionSuccessMessage(action.key));
     } finally {
       setRunningActionKey(undefined);
@@ -363,6 +420,38 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
           ) : null}
         </InterviewDetailStateShell>
       </Drawer>
+
+      <Modal
+        title={pendingResultAction?.action.label}
+        open={Boolean(pendingResultAction)}
+        confirmLoading={Boolean(runningActionKey && pendingResultAction)}
+        okText="提交结果"
+        cancelText="取消"
+        destroyOnHidden
+        onOk={() => void handleSubmitInterviewResult()}
+        onCancel={() => {
+          if (runningActionKey) {
+            return;
+          }
+          setPendingResultAction(undefined);
+          resultForm.resetFields();
+        }}
+      >
+        <Form form={resultForm} layout="vertical">
+          <Form.Item
+            label="结果备注"
+            name="remark"
+            rules={[{ max: 200, message: '备注请控制在 200 字以内' }]}
+          >
+            <Input.TextArea
+              rows={4}
+              placeholder="可补充面试判断，未填写时将仅记录结果。"
+              showCount
+              maxLength={200}
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
     </>
   );
 }

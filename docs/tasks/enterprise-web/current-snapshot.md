@@ -12,7 +12,7 @@
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 当前范围 | `apps/enterprise-web` 企业端长期工位 |
-| 当前关注模块 | `/applications`、`/interviews` |
+| 当前关注模块 | `/interviews`、`/applications` |
 | 当前文档模式 | 单包正文写入 `docs/tasks/enterprise-web/handoffs/`；`task-handoff.md` 只保留摘要与索引 |
 | 服务门禁补充 | 是否重启服务按 handoff 协议逐包判断；不要在这里记录某一包的临时验收状态 |
 
@@ -51,6 +51,8 @@
 22. 改期和更细结果记录当前仍是后续 API/session/写事务契约缺口；不得在页面硬编码新状态机、散落 mock、直连 API，或把面试模块描述成完整生产闭环。
 23. interview operations seam：`/interviews` 列表运营字段新增端内 view model `locationSummary/latestActionSummary`，由 mapper/mock 填充，页面只消费稳定字段，不新增 shared-kernel DTO/状态。
 24. 面试动作扩展 guard：取消、确认/待面试、完成、通过、暂未通过、再次邀约继续由 action helper 输出安全 result；改期/结果记录仍是契约缺口，不硬造按钮、表单或闭环。
+25. interviews followup mainline：`/interviews` 现在已补上“面试通过 / 暂未通过”的最小结果备注录入；页面只提交 shared-kernel 已有 `remark`，不扩评分、通知或复杂面试结果结构。
+26. interviews followup mainline：mock 模式下记录结果后会同步回写列表状态、详情备注和历史时间线；API 模式仍只复用现有 action seam，不把 mock 回流表述成后端真实能力已全部完成。
 
 ## 4. 字段字典口径
 
@@ -147,4 +149,4 @@
 2. `docs/tasks/enterprise-web/handoffs/2026-07-08-enterprise-interviews-feedback-closeout.md`
 3. `docs/tasks/enterprise-web/handoffs/2026-07-08-enterprise-company-feedback-closeout.md`
 4. `docs/tasks/enterprise-web/handoffs/2026-07-09-enterprise-jobs-new-feedback-pass.md`
-3. `docs/tasks/enterprise-web/handoffs/2026-07-08-enterprise-company-feedback-closeout.md`
+5. `docs/tasks/enterprise-web/handoffs/2026-07-09-enterprise-interviews-followup-mainline-closeout.md`
