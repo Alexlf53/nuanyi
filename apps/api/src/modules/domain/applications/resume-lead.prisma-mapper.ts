@@ -54,6 +54,16 @@ export interface PrismaApplicationReadRowLike {
   viewedAt: PrismaDateLike | null;
   updatedAt: PrismaDateLike;
   statusHistory: PrismaApplicationStatusHistoryRowLike[];
+  resumeAttachments?: Array<{
+    id: string;
+    resumeId: string;
+    userId: string;
+    fileName: string;
+    fileType: string;
+    fileSize: number;
+    fileUrl: string;
+    uploadedAt: PrismaDateLike;
+  }>;
 }
 
 export interface PrismaInterviewReadRowLike {
@@ -137,6 +147,7 @@ export const applicationLeadReadPrismaInclude = {
 export const applicationLeadReadPrismaOrderBy = { updatedAt: 'desc' } as const;
 
 export const applicationReadPrismaInclude = {
+  resumeAttachments: true,
   statusHistory: true,
 };
 
@@ -449,7 +460,18 @@ function mapApplicationReadRow(row: PrismaApplicationReadRowLike): ApplicationRe
     jobGroupId: row.jobGroupId,
     jobTitle: row.jobTitle,
     resumeSnapshotId: row.resumeSnapshotId,
-    resumeSnapshot: row.resumeSnapshot,
+    resumeSnapshot: {
+      ...row.resumeSnapshot,
+      attachments:
+        row.resumeAttachments?.map((attachment) => ({
+          attachmentId: attachment.id,
+          fileName: attachment.fileName,
+          fileType: attachment.fileType,
+          fileSize: attachment.fileSize,
+          storageUrl: attachment.fileUrl,
+          uploadedAt: toIsoString(attachment.uploadedAt),
+        })) ?? row.resumeSnapshot.attachments,
+    },
     status: row.status as ApplicationStatus,
     statusSource: row.statusSource,
     sourceOperator: row.sourceOperator ?? undefined,

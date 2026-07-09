@@ -1,7 +1,12 @@
-import { Body, Controller, Get, Headers, Inject, Put } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Inject, Post, Put } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { MiniappResumeApplicationService } from './resume.application-service';
-import { MiniappResumeDto, SaveMiniappResumeRequestDto } from './resume.dto';
+import {
+  CreateMiniappResumeAttachmentRequestDto,
+  MiniappResumeAttachmentUploadResultDto,
+  MiniappResumeDto,
+  SaveMiniappResumeRequestDto,
+} from './resume.dto';
 
 @Controller('miniapp/resume')
 export class MiniappResumeController {
@@ -23,5 +28,13 @@ export class MiniappResumeController {
     @Body() body: SaveMiniappResumeRequestDto,
   ): ApiResponseDto<MiniappResumeDto> {
     return ok(this.applicationService.saveCurrent({ userId }, body));
+  }
+
+  @Post('attachments')
+  uploadAttachment(
+    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Body() body: CreateMiniappResumeAttachmentRequestDto,
+  ): ApiResponseDto<MiniappResumeAttachmentUploadResultDto> {
+    return ok(this.applicationService.uploadAttachment({ userId }, body));
   }
 }

@@ -54,6 +54,7 @@ import {
 } from '../src/modules/domain/applications/resume-lead.prisma-write-repository';
 import { ApplicationStatus, DeliveryLeadStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
 
 import {
   assertModelContains,
@@ -66,7 +67,7 @@ import {
 } from './support/resume-lead-test-support';
 async function runEnterpriseApplicationsContract() {
   const domain = createDomain();
-  const service = new EnterpriseApplicationApplicationService(domain);
+  const service = new EnterpriseApplicationApplicationService(domain, null, new MaterialAccessService(undefined as never, undefined as never));
 
   await assert.rejects(
     () => service.list({ companyId: '', accountId: 'enterprise-account-1' }, {}),
@@ -128,8 +129,10 @@ async function runEnterpriseApplicationsContract() {
     'application-demo-1',
   );
   assert.equal(detail.resumeSnapshot.basicInfo.mobileMasked, '138****5678');
-  assert.equal(detail.resumeSnapshot.basicInfo.mobile, undefined);
+  assert.equal(detail.resumeSnapshot.basicInfo.mobile, '13812345678');
   assert.equal(detail.resumeSnapshot.disabilityInfo.disabilityCertificateNumber, undefined);
+  assert.equal(detail.resumeSnapshot.attachments?.length, 1);
+  assert.equal(typeof detail.resumeSnapshot.attachments?.[0]?.downloadUrl, 'string');
   assert.equal(detail.statusHistory.length >= 1, true);
   assert.equal(detail.availableActions.find((action) => action.action === 'mark_suitable')?.enabled, true);
 
@@ -137,6 +140,42 @@ async function runEnterpriseApplicationsContract() {
     () => service.getDetail({ companyId: 'company-other', accountId: 'enterprise-account-2' }, 'application-demo-1'),
     /Application not found/,
   );
+}
+
+async function runEnterpriseAttachmentDownloadContract() {
+  const domain = createDomain();
+  const application = domain.getEnterpriseApplication(
+    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
+    'application-demo-1',
+  );
+  const leadModel = domain.getAdminLead({ accountId: 'admin-demo-1' }, 'lead-demo-1');
+  const readRepository = new RecordingReadRepository({
+    application,
+    interviewModel: {
+      interview: {
+        interviewId: 'interview-demo',
+        applicationId: application.applicationId,
+        status: InterviewStatus.PendingConfirmation,
+        statusHistory: [],
+        createdAt: '2026-07-01T00:00:00.000Z',
+        updatedAt: '2026-07-01T00:00:00.000Z',
+      },
+      application,
+    },
+    leadModel,
+  });
+  const service = new EnterpriseApplicationApplicationService(
+    domain,
+    readRepository,
+    new MaterialAccessService(undefined as never, undefined as never),
+  );
+
+  const download = await service.getResumeAttachmentDownloadUrl(
+    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
+    'attachment-demo-1',
+  );
+  assert.equal(download.attachmentId, 'attachment-demo-1');
+  assert.equal(download.downloadUrl.includes('/materials/dev/'), true);
 }
 
 async function runEnterpriseApplicationActionsContract() {
@@ -188,6 +227,7 @@ async function runEnterpriseApplicationActionsContract() {
 
 export async function runResumeLeadEnterpriseApplicationContract() {
   await runEnterpriseApplicationsContract();
+  await runEnterpriseAttachmentDownloadContract();
   await runEnterpriseApplicationActionsContract();
 }
 

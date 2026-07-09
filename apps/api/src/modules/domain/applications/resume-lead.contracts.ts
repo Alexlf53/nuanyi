@@ -27,6 +27,7 @@ export interface AdminLeadScope {
 export interface ResumeAttachment extends ResumeAttachmentViewDto {
   /** Private object storage URL; never expose in three-end view DTOs. */
   storageUrl?: string;
+  downloadUrl?: string;
 }
 
 export interface ResumeRecord {
@@ -51,6 +52,13 @@ export interface SaveResumeInput {
   workExperiences?: ResumeExperienceSummaryDto['workExperiences'];
   skills?: string[];
   accessibilityTags?: string[];
+}
+
+export interface SaveResumeAttachmentInput {
+  fileName: string;
+  fileType: string;
+  fileSize: number;
+  fileUrl: string;
 }
 
 export interface ApplicationStatusHistoryRecord {
@@ -164,6 +172,7 @@ export interface InterviewReadModel {
 export interface ResumeLeadRepositoryPort {
   getResumeByUserId(userId: string): ResumeRecord | null;
   saveResume(resume: ResumeRecord): ResumeRecord;
+  saveResumeAttachment(userId: string, input: SaveResumeAttachmentInput): ResumeRecord;
   getApplicationJobById(jobId: string): ApplicationJobRecord | null;
   findApplicationByUserAndJob(userId: string, jobId: string): ApplicationRecord | null;
   saveApplication(application: ApplicationRecord): ApplicationRecord;
