@@ -4,6 +4,8 @@ import { InterviewStatus, PlatformPermissionCode } from '@nuanyi/shared-kernel';
 import { AdminInterviewApplicationService } from '../src/modules/apps/admin/interviews/interview.application-service';
 import { AdminInterviewController } from '../src/modules/apps/admin/interviews/interview.controller';
 import { EnterpriseApplicationApplicationService } from '../src/modules/apps/enterprise/applications/application.application-service';
+import { EnterpriseInterviewApplicationService } from '../src/modules/apps/enterprise/interviews/interview.application-service';
+import { EnterpriseInterviewController } from '../src/modules/apps/enterprise/interviews/interview.controller';
 import { AuthorizationPolicyService } from '../src/modules/foundation/auth/authorization-policy';
 import { MiniappInterviewApplicationService } from '../src/modules/apps/miniapp/interviews/interview.application-service';
 import { MiniappInterviewController } from '../src/modules/apps/miniapp/interviews/interview.controller';
@@ -182,6 +184,50 @@ async function runAdminInterviewContract() {
         'supervisor',
         { remark: '越权记录结果' },
       ),
+    (error) => {
+      assertHttpErrorShape(error, 'ADMIN_INTERVIEW_RESULT_STATUS_INVALID', '仅待面试状态可记录结果', 400);
+      return true;
+    },
+  );
+
+  const cancelledDomain = createDomain();
+  const cancelledEnterpriseService = new EnterpriseApplicationApplicationService(cancelledDomain);
+  const cancelledEnterpriseInterviewController = new EnterpriseInterviewController(
+    new EnterpriseInterviewApplicationService(cancelledDomain),
+  );
+  const cancelledAdminController = new AdminInterviewController(
+    new AdminInterviewApplicationService(
+      cancelledDomain,
+      new AdminSessionService(
+        new LimitedAdminSessionAdapter([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
+      ),
+      new AuthorizationPolicyService(),
+    ),
+  );
+  await cancelledEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备取消态' });
+  const cancelledInvite = await cancelledEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
+  const cancelledInterviewId = cancelledInvite.interview?.interviewId as string;
+  const cancelled = await cancelledEnterpriseInterviewController.cancel(
+    cancelledInterviewId,
+    'company-demo-1',
+    'enterprise-account-1',
+    { remark: '候选人改约，先取消本次面试' },
+  );
+  assert.equal(cancelled.data.interview.status, InterviewStatus.Cancelled);
+
+  const cancelledList = await cancelledAdminController.list('admin-demo-1', {
+    status: InterviewStatus.Cancelled,
+    page: 1,
+    pageSize: 10,
+  });
+  assert.equal(cancelledList.data.items.length, 1);
+  assert.equal(cancelledList.data.items[0]?.interviewId, cancelledInterviewId);
+
+  const cancelledDetail = await cancelledAdminController.get(cancelledInterviewId, 'admin-demo-1');
+  assert.equal(cancelledDetail.data.status, InterviewStatus.Cancelled);
+
+  await assert.rejects(
+    () => cancelledAdminController.markPassed(cancelledInterviewId, 'admin-demo-1', 'supervisor', { remark: '取消后误记通过' }),
     (error) => {
       assertHttpErrorShape(error, 'ADMIN_INTERVIEW_RESULT_STATUS_INVALID', '仅待面试状态可记录结果', 400);
       return true;

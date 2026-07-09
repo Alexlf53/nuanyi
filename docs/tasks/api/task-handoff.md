@@ -36,6 +36,7 @@
 
 ## 最近任务索引
 
+1. `handoffs/2026-07-09-api-interview-mainline-contract-closeout.md`
 1. `handoffs/2026-07-09-api-application-interview-mainline-smoke.md`
 1. `handoffs/2026-07-09-api-enterprise-candidates-read-seam.md`
 1. `handoffs/2026-07-09-api-admin-interview-runtime-smoke-error-shape.md`
