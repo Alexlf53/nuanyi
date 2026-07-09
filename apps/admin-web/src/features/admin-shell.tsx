@@ -85,6 +85,14 @@ export const adminRouteMatrix = [
     menu: { section: 'leads', label: '残障注册线索' },
   },
   {
+    path: '/leads/interviews',
+    key: 'lead-interviews',
+    title: '面试记录池',
+    breadcrumb: [{ title: '线索管理', path: '/leads' }, { title: '面试记录池' }],
+    breadcrumbRule: 'section-page',
+    menu: { section: 'leads', label: '面试记录池' },
+  },
+  {
     path: '/leads',
     key: 'leads',
     title: '简历匹配线索',
@@ -92,13 +100,14 @@ export const adminRouteMatrix = [
     breadcrumbRule: 'section-page',
     menu: { section: 'leads', label: '简历匹配线索' },
   },
+  // ponytail: keep /interviews route alive for old bookmarks while product moves it under 线索管理.
   {
     path: '/interviews',
     key: 'interviews',
-    title: '面试管理',
-    breadcrumb: [{ title: '面试管理' }],
-    breadcrumbRule: 'single-level',
-    menu: { section: 'primary', label: '面试管理', icon: <ScheduleOutlined /> },
+    title: '面试记录池',
+    breadcrumb: [{ title: '线索管理', path: '/leads' }, { title: '面试记录池' }],
+    breadcrumbRule: 'section-page',
+    menu: null,
   },
   {
     path: '/risk',
@@ -249,7 +258,9 @@ function getOpenKeys(route: AdminRouteMeta) {
   if (
     route.key === 'company-onboarding-leads' ||
     route.key === 'disability-registration-leads' ||
-    route.key === 'leads'
+    route.key === 'lead-interviews' ||
+    route.key === 'leads' ||
+    route.key === 'interviews'
   ) {
     return ['lead-management'];
   }

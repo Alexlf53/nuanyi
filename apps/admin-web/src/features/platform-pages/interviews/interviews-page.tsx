@@ -244,7 +244,7 @@ export function InterviewsPage() {
     <AdminPageShell>
       {contextHolder}
       <InfoPanel
-        title="面试模块接入边界"
+        title="面试记录池接入边界"
         icon={<CalendarOutlined />}
         items={readinessPanelItems.map((item) => ({
           key: item.key,
@@ -297,7 +297,7 @@ export function InterviewsPage() {
             <Table
               columns={columns}
               dataSource={visibleRows}
-              locale={{ emptyText: '面试真实 API 未稳定，当前暂无生产面试数据' }}
+              locale={{ emptyText: '当前筛选条件下暂无面试记录，或真实 API 暂未返回数据' }}
               pagination={false}
               scroll={{ x: 1080 }}
               size="middle"
