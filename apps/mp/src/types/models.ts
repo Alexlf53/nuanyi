@@ -101,6 +101,9 @@ export interface ApplicationRecord {
   statusTone: ApplicationStatusTone;
   submittedAt: string;
   updatedAt: string;
+  statusSource?: 'enterprise' | 'platform' | 'system';
+  statusSourceText?: string;
+  latestRemark?: string;
   resumeSnapshotCompletion?: {
     score: number;
     missingItems: string[];

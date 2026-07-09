@@ -48,6 +48,9 @@ export function createApplicationRecordFromCreated(
     statusTone: 'info',
     submittedAt,
     updatedAt: submittedAt,
+    statusSource: 'system',
+    statusSourceText: '系统记录',
+    latestRemark: '投递成功，已生成求职者侧投递记录。',
     resumeSnapshotCompletion: created.resumeSnapshotCompletion,
     timeline: [
       {

@@ -24,6 +24,11 @@ function toMessageType(type: MiniappMessageDto['type']): MessageItem['type'] {
 
 function toMessageItem(input: MiniappMessageDto): MessageItem {
   const type = toMessageType(input.type);
+  const relatedObjectText = input.relatedType === 'interview'
+    ? '面试反馈'
+    : input.relatedType === 'application'
+      ? '投递反馈'
+      : '通知详情';
   return {
     id: input.messageId,
     type,
@@ -32,7 +37,7 @@ function toMessageItem(input: MiniappMessageDto): MessageItem {
     body: input.summary,
     createdAt: input.createdAt,
     unread: !input.readAt,
-    relatedObjectText: input.relatedId ?? '通知详情',
+    relatedObjectText,
     mockTarget: input.relatedId && (input.relatedType === 'application' || input.relatedType === 'interview')
       ? { type: 'applicationDetail', applicationId: input.relatedId, focus: input.relatedType === 'interview' ? 'interview' : undefined }
       : { type: 'messages' }

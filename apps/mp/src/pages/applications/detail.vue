@@ -92,6 +92,12 @@ async function submitInterviewAction(action: InterviewAction) {
 <template>
   <view class="ny-page application-detail" :class="{ 'ny-large-text': largeTextEnabled }">
     <ApplicationSummaryCard :application="application" />
+    <view class="application-detail__status-source ny-card">
+      <text class="application-detail__status-source-title">本次反馈</text>
+      <text class="application-detail__status-source-body">状态来源：{{ application.statusSourceText ?? '系统记录' }}</text>
+      <text v-if="application.latestRemark" class="application-detail__status-source-body">最新说明：{{ application.latestRemark }}</text>
+      <text class="application-detail__status-source-body">更新时间：{{ application.updatedAt }}</text>
+    </view>
     <ApplicationTimeline :timeline="application.timeline" />
 
     <RuntimeState v-if="loadingDetail" :copy="loadingCopy" compact />
@@ -129,6 +135,26 @@ async function submitInterviewAction(action: InterviewAction) {
   flex-direction: column;
   gap: 20rpx;
   padding: 32rpx;
+}
+
+.application-detail__status-source {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  padding: 32rpx;
+}
+
+.application-detail__status-source-title {
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-secondary-size);
+  font-weight: 800;
+  line-height: var(--ny-font-secondary-line);
+}
+
+.application-detail__status-source-body {
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
 }
 
 .application-detail__notice {

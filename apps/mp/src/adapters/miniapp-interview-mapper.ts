@@ -117,7 +117,7 @@ function sourceText(sourceType: MiniappInterviewStatusHistoryDto['sourceType']) 
   const sourceMap: Record<MiniappInterviewStatusHistoryDto['sourceType'], string> = {
     candidate: '求职者',
     enterprise: '企业反馈',
-    platform: '进度同步',
+    platform: '平台客服',
     system: '系统记录'
   };
 
@@ -174,6 +174,7 @@ export function mapMiniappInterviewActionResponse(response: MiniappInterviewActi
 }
 
 export function createApplicationRecordFromInterview(interview: MiniappInterviewViewModel): ApplicationRecord {
+  const latestHistory = interview.statusHistory[0];
   return {
     id: interview.applicationId,
     job: interview.job,
@@ -181,13 +182,16 @@ export function createApplicationRecordFromInterview(interview: MiniappInterview
     statusTone: interview.statusView.tone,
     submittedAt: interview.createdAt,
     updatedAt: interview.updatedAt,
+    statusSource: latestHistory?.sourceText === '平台客服' ? 'platform' : latestHistory?.sourceText === '企业反馈' ? 'enterprise' : 'system',
+    statusSourceText: latestHistory?.sourceText ?? '系统记录',
+    latestRemark: latestHistory?.remark ?? interview.remark,
     timeline: [
       {
         id: `${interview.interviewId}-status`,
         time: interview.time,
         statusText: interview.statusView.label,
-        sourceText: '企业反馈',
-        remark: interview.statusView.description
+        sourceText: latestHistory?.sourceText ?? '企业反馈',
+        remark: latestHistory?.remark ?? interview.statusView.description
       }
     ],
     interview: {
@@ -208,11 +212,15 @@ export function createApplicationRecordFromInterview(interview: MiniappInterview
 }
 
 export function mergeApplicationRecordWithInterview(record: ApplicationRecord, interview: MiniappInterviewViewModel): ApplicationRecord {
+  const latestHistory = interview.statusHistory[0];
   return {
     ...record,
     statusText: interview.statusView.label,
     statusTone: interview.statusView.tone,
     updatedAt: interview.updatedAt,
+    statusSource: latestHistory?.sourceText === '平台客服' ? 'platform' : latestHistory?.sourceText === '企业反馈' ? 'enterprise' : 'system',
+    statusSourceText: latestHistory?.sourceText ?? '系统记录',
+    latestRemark: latestHistory?.remark ?? interview.remark,
     timeline: interview.statusHistory.length > 0
       ? interview.statusHistory.map((item) => ({
         id: item.id,
