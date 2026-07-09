@@ -126,7 +126,6 @@ export function toCompanyOnboardingApiSubmitInput(
       ? {
           fileId: 'mock-logo-file',
           fileName: values.logoFileName ?? '企业logo-暖益科技.png',
-          fileUrl: '/enterprise-avatar.jpg',
           mimeType: 'image/jpeg',
         }
       : undefined,
@@ -134,7 +133,6 @@ export function toCompanyOnboardingApiSubmitInput(
       ? {
           fileId: 'mock-business-license-file',
           fileName: values.licenseName ?? '营业执照-暖益科技有限公司.pdf',
-          fileUrl: '/company-onboarding/business-license-example.png',
           mimeType: 'image/png',
         }
       : undefined,

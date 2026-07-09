@@ -26,6 +26,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
     handleConfirmSubmitSuccess,
     handleLicenseRemove,
     handleLicenseUpload,
+    handleLogoUpload,
     handleReloadCurrentOnboarding,
     handleSubmit,
     handleSubmitFailed,
@@ -35,6 +36,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
     loadError,
     loading,
     logoUploaded,
+    messageContextHolder,
     refreshingReview,
     setLogoUploaded,
     submitError,
@@ -68,6 +70,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
       size={16}
       style={{ width: '100%' }}
     >
+      {messageContextHolder}
       {loading ? (
         <Spin tip="正在加载企业入驻资料..." />
       ) : null}
@@ -118,7 +121,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
                 values={displayValues}
                 readOnly={isReadOnly}
                 logoUploaded={logoUploaded}
-                onLogoUpload={() => setLogoUploaded(true)}
+                onLogoUpload={handleLogoUpload}
                 onLogoRemove={() => setLogoUploaded(false)}
               />
               <ContactInfoCard values={displayValues} readOnly={isReadOnly} />
@@ -142,7 +145,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
                       values={displayValues}
                       readOnly={false}
                       logoUploaded={logoUploaded}
-                      onLogoUpload={() => setLogoUploaded(true)}
+                      onLogoUpload={handleLogoUpload}
                       onLogoRemove={() => setLogoUploaded(false)}
                     />
                     <ContactInfoCard values={displayValues} readOnly={false} />

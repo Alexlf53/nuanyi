@@ -1,11 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import Image from 'next/image';
 
 import {
   CheckCircleOutlined,
   DeleteOutlined,
-  EyeOutlined,
   InboxOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
@@ -19,7 +18,7 @@ export function LicenseInfoCard({
 }: {
   licenseUploaded: boolean;
   licenseName?: string;
-  onUpload: () => void;
+  onUpload: (fileName?: string) => void;
   onRemove: () => void;
 }) {
   return (
@@ -42,11 +41,23 @@ function LicenseUploadField({
 }: {
   uploaded: boolean;
   fileName?: string;
-  onUpload: () => void;
+  onUpload: (fileName?: string) => void;
   onRemove: () => void;
 }) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   return (
     <div className="enterprise-license-upload-field">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".jpg,.jpeg,.png,.pdf"
+        hidden
+        onChange={(event) => {
+          onUpload(event.target.files?.[0]?.name);
+          event.currentTarget.value = '';
+        }}
+      />
       <Typography.Text strong className="enterprise-license-upload-label">
         营业执照
       </Typography.Text>
@@ -61,14 +72,13 @@ function LicenseUploadField({
               </Space>
             </Space>
             <Space wrap>
-              <Button icon={<EyeOutlined />}>预览</Button>
               <Button danger icon={<DeleteOutlined />} onClick={onRemove}>
                 删除
               </Button>
             </Space>
           </Flex>
         ) : (
-          <Button className="enterprise-upload-action-button" type="primary" icon={<UploadOutlined />} onClick={onUpload}>
+          <Button className="enterprise-upload-action-button" type="primary" icon={<UploadOutlined />} onClick={() => fileInputRef.current?.click()}>
             上传营业执照
           </Button>
         )}

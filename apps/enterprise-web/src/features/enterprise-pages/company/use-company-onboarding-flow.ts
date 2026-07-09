@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { CompanyAuthStatus, type EnterpriseSession } from '@nuanyi/shared-kernel';
 import type { FormInstance, FormProps } from 'antd';
+import { message } from 'antd';
 
 import {
   defaultCompanyOnboardingAuditFlags,
@@ -24,6 +25,7 @@ import type {
   CompanyOnboardingState,
   CompanyOnboardingUiMode,
 } from './company-onboarding-model';
+import { getCompanyFilePendingMessage } from './company-file-client';
 
 export function useCompanyOnboardingFlow({
   form,
@@ -43,6 +45,7 @@ export function useCompanyOnboardingFlow({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string>();
   const [reloadTick, setReloadTick] = useState(0);
+  const [messageApi, messageContextHolder] = message.useMessage();
 
   const auditFlags = onboardingState.auditFlags ?? defaultCompanyOnboardingAuditFlags;
   const visibleReview = getVisibleReview(uiMode, onboardingState.review, auditFlags);
@@ -172,11 +175,15 @@ export function useCompanyOnboardingFlow({
     setReloadTick((value) => value + 1);
   }
 
-  function handleLicenseUpload() {
+  function handleLicenseUpload(fileName?: string) {
     setLicenseUploaded(true);
     setSubmitError(undefined);
     clearRejectedLicenseFields();
-    form.setFieldsValue(getEditableInitialValues(form.getFieldsValue(true), true, logoUploaded));
+    messageApi.info(getCompanyFilePendingMessage());
+    form.setFieldsValue({
+      ...getEditableInitialValues(form.getFieldsValue(true), true, logoUploaded),
+      licenseName: fileName ?? '营业执照-待文件 API 接入',
+    });
   }
 
   function handleLicenseRemove() {
@@ -195,6 +202,17 @@ export function useCompanyOnboardingFlow({
     ]);
   }
 
+  function handleLogoUpload(fileName?: string) {
+    setLogoUploaded(true);
+    setSubmitError(undefined);
+    messageApi.info(getCompanyFilePendingMessage());
+    form.setFieldsValue({
+      ...form.getFieldsValue(true),
+      logoUploaded: true,
+      logoFileName: fileName ?? '企业logo-待文件 API 接入',
+    });
+  }
+
   return {
     displayValues,
     editableInitialValues,
@@ -202,6 +220,7 @@ export function useCompanyOnboardingFlow({
     handleConfirmSubmitSuccess,
     handleLicenseRemove,
     handleLicenseUpload,
+    handleLogoUpload,
     handleReloadCurrentOnboarding,
     handleSubmit,
     handleSubmitFailed,
@@ -211,6 +230,7 @@ export function useCompanyOnboardingFlow({
     loadError,
     loading,
     logoUploaded,
+    messageContextHolder,
     refreshingReview,
     setLogoUploaded,
     submitError,

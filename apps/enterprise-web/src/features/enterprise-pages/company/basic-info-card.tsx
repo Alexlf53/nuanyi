@@ -1,10 +1,10 @@
 import {
   DeleteOutlined,
-  EyeOutlined,
   InboxOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
 import { Button, Card, Cascader, Col, Flex, Form, Input, Row, Select, Space, Tag, Typography } from 'antd';
+import { useRef } from 'react';
 
 import {
   accessibilityOptions,
@@ -184,27 +184,38 @@ function LogoUploadControl({
 }: {
   uploaded: boolean;
   fileName?: string;
-  onUpload: () => void;
+  onUpload: (fileName?: string) => void;
   onRemove: () => void;
 }) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   return (
     <Flex className="enterprise-logo-upload-control" align="center" gap={12} wrap>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".jpg,.jpeg,.png"
+        hidden
+        onChange={(event) => {
+          onUpload(event.target.files?.[0]?.name);
+          event.currentTarget.value = '';
+        }}
+      />
       {uploaded ? (
         <Space className="enterprise-logo-upload-file" size={8}>
           <InboxOutlined style={{ color: '#1677ff' }} />
           <Typography.Text strong>{fileName}</Typography.Text>
-          <Button size="small" icon={<EyeOutlined />}>预览</Button>
           <Button size="small" danger icon={<DeleteOutlined />} onClick={onRemove}>
             删除
           </Button>
         </Space>
       ) : (
-        <Button className="enterprise-upload-action-button" type="primary" icon={<UploadOutlined />} onClick={onUpload}>
+        <Button className="enterprise-upload-action-button" type="primary" icon={<UploadOutlined />} onClick={() => fileInputRef.current?.click()}>
           上传图片
         </Button>
       )}
       <Typography.Text type="secondary" className="enterprise-logo-upload-hint">
-        支持 JPG、PNG，单个文件不超过 2MB
+        支持 JPG、PNG，单个文件不超过 2MB；当前选择后将保留文件名，等待文件 API 接入。
       </Typography.Text>
     </Flex>
   );

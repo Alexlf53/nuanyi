@@ -24,9 +24,9 @@
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | auth rbac client seam closeout |
-| 当前任务 | 企业端登录与账号 RBAC API adapter 预接入 |
-| 任务状态 | 已完成；补齐 auth/rbac client seam 与页面接入边界 |
+| 当前主线 | company file upload seam closeout |
+| 当前任务 | 企业端企业资料证照/logo 上传入口收口 |
+| 任务状态 | 已完成；补齐文件选择入口与待文件 API 接入边界 |
 | 上一任务 | 企业端人才搜索简历查看入口首轮已完成并提交 |
 
 ## 交接写法
@@ -40,24 +40,25 @@
 
 ## 最近任务索引
 
-1. `2026-07-09-enterprise-auth-rbac-client-seam-closeout.md`
-2. `2026-07-09-enterprise-rbac-mainline-closeout.md`
-3. `2026-07-09-enterprise-applications-interview-result-closeout.md`
-4. `2026-07-09-enterprise-interview-detail-copy-closeout.md`
-5. `2026-07-09-enterprise-interview-readback-closeout.md`
-6. `2026-07-09-enterprise-interview-mainline-closeout.md`
-7. `2026-07-09-enterprise-applications-interviews-mainline-closeout.md`
-8. `2026-07-09-enterprise-candidate-api-seam-closeout.md`
-9. `2026-07-09-enterprise-candidate-search-entry-closeout.md`
-10. `2026-07-09-enterprise-interview-real-readback-closeout.md`
-11. `2026-07-09-enterprise-interview-result-api-mainline-closeout.md`
-12. `2026-07-09-enterprise-interview-mainline-runtime-closeout.md`
-13. `2026-07-09-enterprise-interviews-status-display-closeout.md`
-14. `2026-07-09-enterprise-dashboard-workbench-closeout.md`
-15. `2026-07-09-enterprise-applications-invite-mainline-closeout.md`
-16. `2026-07-09-enterprise-interviews-followup-mainline-closeout.md`
-17. `2026-07-09-enterprise-applications-mainline-closeout.md`
-18. `2026-07-09-enterprise-jobs-new-feedback-pass.md`
+1. `2026-07-09-enterprise-company-file-upload-seam-closeout.md`
+2. `2026-07-09-enterprise-auth-rbac-client-seam-closeout.md`
+3. `2026-07-09-enterprise-rbac-mainline-closeout.md`
+4. `2026-07-09-enterprise-applications-interview-result-closeout.md`
+5. `2026-07-09-enterprise-interview-detail-copy-closeout.md`
+6. `2026-07-09-enterprise-interview-readback-closeout.md`
+7. `2026-07-09-enterprise-interview-mainline-closeout.md`
+8. `2026-07-09-enterprise-applications-interviews-mainline-closeout.md`
+9. `2026-07-09-enterprise-candidate-api-seam-closeout.md`
+10. `2026-07-09-enterprise-candidate-search-entry-closeout.md`
+11. `2026-07-09-enterprise-interview-real-readback-closeout.md`
+12. `2026-07-09-enterprise-interview-result-api-mainline-closeout.md`
+13. `2026-07-09-enterprise-interview-mainline-runtime-closeout.md`
+14. `2026-07-09-enterprise-interviews-status-display-closeout.md`
+15. `2026-07-09-enterprise-dashboard-workbench-closeout.md`
+16. `2026-07-09-enterprise-applications-invite-mainline-closeout.md`
+17. `2026-07-09-enterprise-interviews-followup-mainline-closeout.md`
+18. `2026-07-09-enterprise-applications-mainline-closeout.md`
+19. `2026-07-09-enterprise-jobs-new-feedback-pass.md`
 
 ## 本轮固定提醒
 
