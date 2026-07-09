@@ -15,6 +15,11 @@ export class AdminAuthController {
     return this.auth.loginWithPassword('admin', body.credential, body.password);
   }
 
+  @Post('login')
+  login(@Body() body: { credential?: string; account?: string; password: string }) {
+    return this.auth.loginWithPassword('admin', body.credential ?? body.account ?? '', body.password);
+  }
+
   @Post('login/sms')
   loginWithSms(@Body() body: { phone: string; code: string }) {
     return this.auth.loginWithCode('admin', body.phone, body.code);

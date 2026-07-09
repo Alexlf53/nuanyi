@@ -15,6 +15,11 @@ export class MiniappAuthController {
     return this.auth.loginWithPassword('miniapp', body.phone, body.password);
   }
 
+  @Post('login')
+  login(@Body() body: { phone?: string; account?: string; password: string }) {
+    return this.auth.loginWithPassword('miniapp', body.phone ?? body.account ?? '', body.password);
+  }
+
   @Post('login/sms')
   loginWithSms(@Body() body: { phone: string; code: string }) {
     return this.auth.loginWithCode('miniapp', body.phone, body.code);

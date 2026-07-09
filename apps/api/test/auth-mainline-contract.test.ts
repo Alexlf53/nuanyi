@@ -20,6 +20,8 @@ async function runAuthMainlineContract() {
 
   const adminPasswordSession = await admin.loginWithPassword({ credential: 'admin-demo-1', password: '123456' });
   assert.equal(adminPasswordSession.surface, 'admin');
+  const adminLegacyLoginSession = await admin.login({ credential: 'admin-demo-1', password: '123456' });
+  assert.equal(adminLegacyLoginSession.surface, 'admin');
 
   const adminResetCode = await admin.sendCode({ phone: '13912345678', scene: 'reset' });
   await admin.resetPassword({ phone: '13912345678', code: adminResetCode.code, nextPassword: '654321' });

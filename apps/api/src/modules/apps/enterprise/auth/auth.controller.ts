@@ -15,6 +15,11 @@ export class EnterpriseAuthController {
     return this.auth.loginWithPassword('enterprise', body.phone, body.password);
   }
 
+  @Post('login')
+  login(@Body() body: { phone?: string; account?: string; password: string }) {
+    return this.auth.loginWithPassword('enterprise', body.phone ?? body.account ?? '', body.password);
+  }
+
   @Post('login/sms')
   loginWithSms(@Body() body: { phone: string; code: string }) {
     return this.auth.loginWithCode('enterprise', body.phone, body.code);
