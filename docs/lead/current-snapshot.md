@@ -12,7 +12,7 @@
 4. 任何端声明完成前，必须先更新自己的 `docs/tasks/*/task-handoff.md`。
 5. 端内改了运行时代码、路由、样式、adapter、代理、构建配置或会影响当前验收的页面/API，完成前必须重启或明确确认对应服务已重启到当前 worktree，并在 handoff 写清服务地址、HTTP 200/health、依赖 API 状态。只写 `curl 200` 不等于已重启。
 6. 用户验收只看主集成服务；子 worktree 只交 commit、handoff 和验证结果。
-7. 新字段或共享契约落地后，如果端侧当前不消费，默认先写 handoff/current-snapshot 边界说明，不默认补 source guard/typecheck guard。
+7. 新字段或共享契约落地后，如果端侧当前不消费，默认只写 handoff 边界说明；`current-snapshot` 只在恢复信息变化时低频更新，不默认补 source guard/typecheck guard。
 8. 只有存在真实运行时风险、历史反复误改或会导致错误字段直出/错误状态判断时，才补 guard；单纯“先不用”“后续别乱接”优先写文档。
 
 ## 2. 当前主集成

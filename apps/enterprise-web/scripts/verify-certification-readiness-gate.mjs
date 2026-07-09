@@ -73,6 +73,7 @@ if (!source.companyBoard.includes('loadError')) {
 for (const token of [
   '企业认证状态暂不可用',
   '当前未能确认企业认证状态，页面已按待提交资料展示，请稍后刷新重试。',
+  '重新加载',
 ]) {
   if (!source.companyBoard.includes(token) && !source.companyFlow.includes(token)) {
     violations.push(`Company onboarding load failure must keep safe copy "${token}".`);
@@ -101,8 +102,8 @@ for (const forbiddenToken of [
 for (const token of [
   '待平台审核 / ',
   '企业认证已通过 / ',
-  '企业认证资料已提交，请等待平台审核结果。',
-  '当前仅表示企业认证已通过，可继续企业端资料维护和职位操作。',
+  'getCompanyOnboardingReviewingHint',
+  'getCompanyOnboardingApprovedHint',
 ]) {
   if (!source.companyStatusCard.includes(token)) {
     violations.push(`status-steps-card.tsx must keep demo-safe company onboarding copy "${token}".`);
@@ -159,7 +160,7 @@ if (!source.deliveryPolicy.includes('等待系统返回可执行操作')) {
   violations.push('delivery-policy.ts must keep productized disabled copy for pending action readiness.');
 }
 
-if (!source.applicationsConfig.includes('面试邀约功能准备中') || !source.applicationsConfig.includes('状态处理功能准备中')) {
+if (!source.applicationsConfig.includes('deliveryActionReadinessCopy')) {
   violations.push('applications-management-board.config.tsx must keep productized application action readiness copy.');
 }
 

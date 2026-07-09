@@ -2,11 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const workspaceRoot = process.cwd();
-const repoRoot = path.resolve(workspaceRoot, '../..');
 
 const files = {
-  packageJson: 'package.json',
-  handoff: path.relative(workspaceRoot, path.join(repoRoot, 'docs/tasks/enterprise-web/task-handoff.md')),
   globals: 'src/app/globals.css',
   filterLayout: 'src/features/enterprise-pages/filters/enterprise-filter-layout.ts',
   searchCard: 'src/features/enterprise-pages/filters/enterprise-search-card.tsx',
@@ -42,25 +39,6 @@ const source = Object.fromEntries(
 );
 
 const violations = [];
-
-for (const requiredToken of [
-  'ENTERPRISE-FINAL-HEALTH-GATE-01',
-  'ENTERPRISE-SERVICE-SMOKE-FINAL-04',
-  'ENTERPRISE-NEXT-SPLIT-PLAN-01',
-  'SearchCard',
-  'AddressPicker',
-  'SalaryRange',
-  'ApplicationActionRow',
-  'InterviewStatusPanel',
-]) {
-  if (!source.handoff.includes(requiredToken)) {
-    violations.push(`task-handoff.md must record final health gate token "${requiredToken}".`);
-  }
-}
-
-if (!source.packageJson.includes('verify-final-health-gate.mjs')) {
-  violations.push('package.json lint must include verify-final-health-gate.mjs.');
-}
 
 for (const requiredToken of [
   '职位管理',

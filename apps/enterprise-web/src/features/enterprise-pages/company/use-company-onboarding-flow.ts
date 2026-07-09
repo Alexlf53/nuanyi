@@ -3,7 +3,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CompanyAuthStatus, type EnterpriseSession } from '@nuanyi/shared-kernel';
 import type { FormInstance, FormProps } from 'antd';
 
-import { defaultCompanyOnboardingAuditFlags, getCompanyOnboardingReviewStatusForDisplay } from './company-onboarding-audit-flags';
+import {
+  defaultCompanyOnboardingAuditFlags,
+  getCompanyOnboardingReviewStatusForDisplay,
+  getCompanyOnboardingSubmitErrorMessage,
+} from './company-onboarding-audit-flags';
 import { initialCompanyOnboardingState } from './company-onboarding-adapter';
 import {
   createCompanyOnboardingSessionContext,
@@ -38,6 +42,7 @@ export function useCompanyOnboardingFlow({
   const [submitError, setSubmitError] = useState<string>();
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string>();
+  const [reloadTick, setReloadTick] = useState(0);
 
   const auditFlags = onboardingState.auditFlags ?? defaultCompanyOnboardingAuditFlags;
   const visibleReview = getVisibleReview(uiMode, onboardingState.review, auditFlags);
@@ -72,9 +77,7 @@ export function useCompanyOnboardingFlow({
   useEffect(() => {
     let ignore = false;
 
-    async function loadCurrentOnboarding() {
-      setLoading(true);
-      setLoadError(undefined);
+    async function run() {
       try {
         const nextState = await getCurrentCompanyOnboarding(sessionContext);
         if (ignore) {
@@ -98,12 +101,12 @@ export function useCompanyOnboardingFlow({
       }
     }
 
-    void loadCurrentOnboarding();
+    void run();
 
     return () => {
       ignore = true;
     };
-  }, [applyLoadedState, resetToNotSubmitted, sessionContext]);
+  }, [applyLoadedState, reloadTick, resetToNotSubmitted, sessionContext]);
 
   async function handleSubmit(values: CompanyOnboardingFormValues) {
     setSubmitting(true);
@@ -120,7 +123,7 @@ export function useCompanyOnboardingFlow({
       setOnboardingState(nextState);
       setUiMode('success');
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : '提交审核失败，请稍后重试');
+      setSubmitError(getCompanyOnboardingSubmitErrorMessage(error));
     } finally {
       setSubmitting(false);
     }
@@ -157,10 +160,16 @@ export function useCompanyOnboardingFlow({
       }
       setUiMode('reviewing');
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : '审核进度刷新失败，请稍后重试');
+      setSubmitError(getCompanyOnboardingSubmitErrorMessage(error));
     } finally {
       setRefreshingReview(false);
     }
+  }
+
+  async function handleReloadCurrentOnboarding() {
+    setLoading(true);
+    setLoadError(undefined);
+    setReloadTick((value) => value + 1);
   }
 
   function handleLicenseUpload() {
@@ -193,6 +202,7 @@ export function useCompanyOnboardingFlow({
     handleConfirmSubmitSuccess,
     handleLicenseRemove,
     handleLicenseUpload,
+    handleReloadCurrentOnboarding,
     handleSubmit,
     handleSubmitFailed,
     isReadOnly,

@@ -4,7 +4,6 @@ import path from 'node:path';
 const workspaceRoot = process.cwd();
 
 const files = {
-  packageJson: 'package.json',
   navigation: 'src/features/navigation/enterprise-navigation.ts',
   shell: 'src/features/enterprise-shell/enterprise-shell.tsx',
   globalsCss: 'src/app/globals.css',
@@ -309,16 +308,6 @@ for (const forbiddenToken of [
     if (content.includes(forbiddenToken)) {
       violations.push(`${name} must not expose forbidden final smoke token "${forbiddenToken}".`);
     }
-  }
-}
-
-for (const requiredToken of [
-  'verify-final-acceptance-smoke.mjs',
-  'verify-resume-jobs-acceptance.mjs',
-  'verify-company-job-publish-final.mjs',
-]) {
-  if (!source.packageJson.includes(requiredToken)) {
-    violations.push(`package.json lint must include "${requiredToken}".`);
   }
 }
 

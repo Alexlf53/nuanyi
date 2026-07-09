@@ -26,21 +26,21 @@ const futureActionLabels = [
 const readinessPanelItems = [
   {
     key: 'interview-readiness-a',
-    title: '当前状态',
+    title: '当前判断',
     tagColor: 'gold',
     tagLabel: 'readiness',
   },
   {
     key: 'interview-readiness-b',
     title: '状态口径',
-    detail: '面试状态展示复用 shared-kernel InterviewStatus meta，不在页面新增状态机。',
+    detail: '面试状态展示复用 shared-kernel InterviewStatus meta，不在页面新增状态机，也不在页面散读原始字段推断状态。',
     tagColor: 'blue',
     tagLabel: '公共底座',
   },
   {
     key: 'interview-readiness-c',
     title: '动作边界',
-    detail: '取消、改期、到面、完成、结果记录、再次邀约等待 API action result 后再开放。',
+    detail: '取消、改期、到面、完成、结果记录、再次邀约等待 API action result 后再开放，当前只保留弱提示。',
     tagColor: undefined,
     tagLabel: 'seam',
   },
@@ -50,7 +50,7 @@ const interviewNextStepItems = [
   {
     key: 'interview-next-a',
     title: '列表 / 详情',
-    detail: '等待 API 返回面试列表、详情、轮次、时间、方式、地点和联系人。',
+    detail: '等待 API 返回面试列表、详情、轮次、时间、方式、地点和联系人，当前只保留字段口径和安全摘要。',
     tagColor: undefined,
     tagLabel: 'API',
   },
@@ -160,13 +160,13 @@ export function InterviewsPage() {
       },
       { title: '企业', dataIndex: 'companyName' },
       { title: '城市', dataIndex: 'cityLabel' },
-      { title: '面试时间', dataIndex: 'scheduledAtLabel' },
       {
-        title: '方式 / 地点',
-        dataIndex: 'interviewModeLabel',
+        title: '面试安排',
+        dataIndex: 'scheduledAtLabel',
         render: (_, row) => (
           <Space orientation="vertical" size={0}>
-            <Text>{row.interviewModeLabel}</Text>
+            <Text>{row.scheduledAtLabel}</Text>
+            <Text type="secondary">{row.interviewModeLabel}</Text>
             <Text type="secondary">{row.locationLabel}</Text>
           </Space>
         ),
@@ -284,6 +284,14 @@ export function InterviewsPage() {
               </Descriptions>
             ))}
             <Descriptions title={detailSummaryTitle} column={1} bordered size="small">
+              <Descriptions.Item label="当前进展">{selectedDetail.statusBadge.label}</Descriptions.Item>
+              <Descriptions.Item label="面试安排">
+                <Space orientation="vertical" size={0}>
+                  <Text>{selectedDetail.scheduledAtLabel}</Text>
+                  <Text type="secondary">{selectedDetail.interviewModeLabel}</Text>
+                  <Text type="secondary">{selectedDetail.locationLabel}</Text>
+                </Space>
+              </Descriptions.Item>
               <Descriptions.Item label="无障碍支持">
                 <Space wrap>
                   {selectedDetail.accessibilitySummary.needs.map((need) => <Tag key={need}>{need}</Tag>)}

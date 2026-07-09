@@ -141,6 +141,8 @@ function createPrismaJobRow(overrides: Partial<PrismaJobRowLike> = {}): PrismaJo
     companyName: baseInput.companyName,
     publisherAccountId: baseInput.accountId,
     title: baseInput.title,
+    standardJobCode: 'OCC-CS-001',
+    standardJobName: '售后客服专员',
     salaryMode: 'range',
     salaryMin: 5000,
     salaryMax: 8000,
@@ -768,7 +770,107 @@ function runSaveDraftWithJobIdUpdatesCurrentJob() {
   assert.equal(updated.title, '更新后的职位');
   assert.equal(updated.city, '宁波市');
   assert.equal(updated.address, '暖益路 99 号');
+  assert.equal(updated.standardJobCode, draft.standardJobCode);
+  assert.equal(updated.standardJobName, draft.standardJobName);
   assert.equal(domainService.listByCompany(baseInput.companyId).length, 1);
+}
+
+function runEnterpriseJobBoundaryValidation() {
+  const service = new EnterpriseJobPostingApplicationService(
+    createService(),
+    new EnterpriseSessionService(),
+  );
+  const headers = {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+    companyName: baseInput.companyName,
+    companyAuthStatus: 'approved',
+  };
+  const draft = service.saveDraft(headers, baseInput);
+
+  assert.throws(
+    () => service.list({ companyId: baseInput.companyId, accountId: baseInput.accountId }, { page: '0', pageSize: '20' }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.ok(error.message.includes('职位分页参数 page 不合法'));
+      return true;
+    },
+  );
+  assert.throws(
+    () => service.list({ companyId: baseInput.companyId, accountId: baseInput.accountId }, { page: '1', pageSize: '0' }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.ok(error.message.includes('职位分页参数 pageSize 不合法'));
+      return true;
+    },
+  );
+  assert.throws(
+    () =>
+      service.list(
+        { companyId: baseInput.companyId, accountId: baseInput.accountId },
+        { page: '1', pageSize: '20', status: 'not-a-real-status' },
+      ),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.ok(error.message.includes('职位状态无效'));
+      return true;
+    },
+  );
+
+  assert.throws(
+    () =>
+      service.saveDraft(headers, {
+        ...baseInput,
+        title: '   ',
+      }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.ok(error.message.includes('职位标题必填'));
+      return true;
+    },
+  );
+
+  assert.throws(
+    () => service.submit('   ', { companyId: baseInput.companyId, accountId: baseInput.accountId }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.ok(error.message.includes('职位标识不能为空'));
+      return true;
+    },
+  );
+  assert.throws(
+    () => service.publish('   ', { companyId: baseInput.companyId, accountId: baseInput.accountId }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.ok(error.message.includes('职位标识不能为空'));
+      return true;
+    },
+  );
+  assert.throws(
+    () => service.offline('   ', { companyId: baseInput.companyId, accountId: baseInput.accountId }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.ok(error.message.includes('职位标识不能为空'));
+      return true;
+    },
+  );
+  assert.throws(
+    () => service.delete('   ', { companyId: baseInput.companyId, accountId: baseInput.accountId }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.ok(error.message.includes('职位标识不能为空'));
+      return true;
+    },
+  );
+
+  assert.throws(
+    () => service.publish(draft.jobId, { companyId: baseInput.companyId, accountId: baseInput.accountId }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.ok(error.message.includes('仅审核通过和已下架职位可上架'));
+      return true;
+    },
+  );
 }
 
 function runApprovedJobEditGuard() {
@@ -1297,6 +1399,8 @@ function runPrismaMapperRegression() {
     publisherAccountId: baseInput.accountId,
     status: JobStatus.Published,
     rejectReason: null,
+    standardJobCode: 'OCC-CS-001',
+    standardJobName: '售后客服专员',
     auditTaskId: 'job-posting-audit-current',
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),
@@ -1311,6 +1415,8 @@ function runPrismaMapperRegression() {
   assert.equal(createData.salaryMax, null);
   assert.equal(createData.salaryMonths, null);
   assert.equal(createData.currentAuditTaskId, 'job-posting-audit-current');
+  assert.equal(createData.standardJobCode, 'OCC-CS-001');
+  assert.equal(createData.standardJobName, '售后客服专员');
   assert.equal(createData.createdAt.getTime(), now.getTime());
   assert.equal(createData.updatedAt.getTime(), now.getTime());
 
@@ -1331,6 +1437,8 @@ function runPrismaMapperRegression() {
 
   assert.equal(mapped.jobId, negotiableRecord.jobId);
   assert.equal(mapped.auditTaskId, 'job-posting-audit-current');
+  assert.equal(mapped.standardJobCode, 'OCC-CS-001');
+  assert.equal(mapped.standardJobName, '售后客服专员');
   assert.equal(mapped.salaryMode, 'negotiable');
   assert.equal(mapped.salaryMin, null);
   assert.equal(mapped.salaryMax, null);
@@ -1353,6 +1461,8 @@ function runPrismaSalaryMonthsMapperRegression() {
     publisherAccountId: baseInput.accountId,
     status: JobStatus.Published,
     rejectReason: null,
+    standardJobCode: 'OCC-CS-001',
+    standardJobName: '售后客服专员',
     auditTaskId: 'job-posting-audit-current',
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),
@@ -1362,6 +1472,8 @@ function runPrismaSalaryMonthsMapperRegression() {
   };
   const createData = createJobPrismaData(rangeRecord);
   assert.equal(createData.salaryMode, 'range');
+  assert.equal(createData.standardJobCode, 'OCC-CS-001');
+  assert.equal(createData.standardJobName, '售后客服专员');
   assert.equal(createData.salaryMin, 5000);
   assert.equal(createData.salaryMax, 8000);
   assert.equal(createData.salaryMonths, 13);
@@ -1381,6 +1493,8 @@ function runPrismaSalaryMonthsMapperRegression() {
     archivedAt: null,
   });
   assert.equal(mapped.salaryMonths, 13);
+  assert.equal(mapped.standardJobCode, 'OCC-CS-001');
+  assert.equal(mapped.standardJobName, '售后客服专员');
   assert.deepEqual(mapped.salaryRange, { min: 5000, max: 8000, months: 13 });
 
   const legacyMapped = mapPrismaJobRowToJobPostingRecord({
@@ -1441,12 +1555,20 @@ async function runPrismaRepositorySeamContract() {
   assert.equal(saved?.title, baseInput.title);
   assert.equal(saved?.companyId, baseInput.companyId);
   assert.equal(saved?.status, JobStatus.Published);
+  assert.equal(saved?.standardJobCode, 'OCC-CS-001');
+  assert.equal(saved?.standardJobName, '售后客服专员');
   assert.deepEqual(saved?.salaryRange, { min: 5000, max: 8000, months: 13 });
 
   await repository?.update(saved as JobPostingRecord);
-  await repository?.findById('job-prisma-seam');
-  await repository?.listByCompany(baseInput.companyId);
-  await repository?.listPublished();
+  const found = await repository?.findById('job-prisma-seam');
+  assert.equal(found?.standardJobCode, 'OCC-CS-001');
+  assert.equal(found?.standardJobName, '售后客服专员');
+  const companyJobs = await repository?.listByCompany(baseInput.companyId);
+  assert.equal(companyJobs?.[0]?.standardJobCode, 'OCC-CS-001');
+  assert.equal(companyJobs?.[0]?.standardJobName, '售后客服专员');
+  const publishedJobs = await repository?.listPublished();
+  assert.equal(publishedJobs?.[0]?.standardJobCode, 'OCC-CS-001');
+  assert.equal(publishedJobs?.[0]?.standardJobName, '售后客服专员');
   await repository?.createAuditTask(saved as JobPostingRecord);
   await repository?.appendAuditHistory({
     auditTaskId: 'job-posting-audit-prisma-seam',
@@ -1526,6 +1648,7 @@ void (async () => {
   runEnterpriseSalaryRangePayloadBoundary();
   runEncodedCompanyNameHeaderCompatibility();
   runSaveDraftWithJobIdUpdatesCurrentJob();
+  runEnterpriseJobBoundaryValidation();
   runApprovedJobEditGuard();
   runCurrentAuditTaskAndJobLogAggregation();
   runStaleAuditTaskReviewGuard();

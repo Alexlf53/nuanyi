@@ -1,5 +1,5 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { JobStatus } from '@nuanyi/shared-kernel';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { JobStatus, resumeEducationOptions, resumeWorkYearsOptions } from '@nuanyi/shared-kernel';
 import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
 import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain-service';
 import { JobPostingRecord } from '../../../domain/jobs/job-posting.contracts';
@@ -14,8 +14,10 @@ export class MiniappJobPostingApplicationService {
   ) {}
 
   list(query: MiniappJobPostingQueryDto): PageResponseDto<MiniappJobPostingDto> {
-    const page = this.toPositiveInt(query.page, 1);
-    const pageSize = this.toPositiveInt(query.pageSize, 20);
+    const page = this.toPositiveInt(query.page, 1, 'page');
+    const pageSize = this.toPositiveInt(query.pageSize, 20, 'pageSize');
+    this.normalizeExperienceRequirement(query.experienceRequirement);
+    this.normalizeEducationRequirement(query.educationRequirement);
     const items = this.domainService
       .listPublished()
       .filter((job) => this.matchesQuery(job, query))
@@ -59,6 +61,7 @@ export class MiniappJobPostingApplicationService {
     return {
       jobId: job.jobId,
       title: job.title,
+      standardJobName: job.standardJobName,
       companyId: job.companyId,
       companyName: job.companyName,
       salaryMode: job.salaryMode,
@@ -87,9 +90,40 @@ export class MiniappJobPostingApplicationService {
     };
   }
 
-  private toPositiveInt(value: string | undefined, fallback: number): number {
-    const parsed = Number(value ?? fallback);
+  private toPositiveInt(value: string | undefined, fallback: number, field: 'page' | 'pageSize' = 'page'): number {
+    if (value === undefined) {
+      return fallback;
+    }
 
-    return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+    const parsed = Number(value);
+    if (Number.isInteger(parsed) && parsed > 0) {
+      return parsed;
+    }
+
+    throw new BadRequestException(`公开职位分页参数 ${field} 不合法`);
+  }
+
+  private normalizeExperienceRequirement(value?: string): void {
+    if (!value?.trim()) {
+      return;
+    }
+
+    if (resumeWorkYearsOptions.includes(value.trim() as typeof resumeWorkYearsOptions[number])) {
+      return;
+    }
+
+    throw new BadRequestException('公开职位经验要求无效');
+  }
+
+  private normalizeEducationRequirement(value?: string): void {
+    if (!value?.trim()) {
+      return;
+    }
+
+    if (resumeEducationOptions.includes(value.trim() as typeof resumeEducationOptions[number])) {
+      return;
+    }
+
+    throw new BadRequestException('公开职位学历要求无效');
   }
 }

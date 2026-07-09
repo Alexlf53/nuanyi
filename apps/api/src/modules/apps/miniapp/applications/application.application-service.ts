@@ -1,13 +1,17 @@
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
 import { ApplicationStatus, DeliveryLeadStatus } from '@nuanyi/shared-kernel';
-import { Inject, Injectable } from '@nestjs/common';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import {
   MiniappApplicationCreateRequestDto,
   MiniappApplicationCreateResultDto,
+  MiniappApplicationRecordDetailDto,
+  MiniappApplicationRecordListItemDto,
   MiniappApplicationPrecheckRequestDto,
   MiniappApplicationPrecheckResultDto,
 } from './application.dto';
 import { mapMiniappApplicationError } from './application-error.mapper';
+import { toMiniappApplicationDetail, toMiniappApplicationListItem } from '../../resume-lead.mapper';
 
 @Injectable()
 export class MiniappApplicationApplicationService {
@@ -20,11 +24,12 @@ export class MiniappApplicationApplicationService {
     scope: { userId: string | undefined },
     body: MiniappApplicationPrecheckRequestDto,
   ): MiniappApplicationPrecheckResultDto {
+    const jobId = this.normalizeJobId(body.jobId);
     const result = this.domainService.precheckMiniappApplication(scope, body);
 
     return {
       canApply: result.canApply,
-      jobId: body.jobId,
+      jobId,
       jobTitle: result.job?.title,
       companyId: result.job?.companyId,
       companyName: result.job?.companyName,
@@ -45,10 +50,53 @@ export class MiniappApplicationApplicationService {
     return this.createWrite(scope, body);
   }
 
+  list(scope: { userId: string | undefined }, query: { page?: string; pageSize?: string }): PageResponseDto<MiniappApplicationRecordListItemDto> {
+    return this.listRead(scope, query);
+  }
+
+  listRead(
+    scope: { userId: string | undefined },
+    query: { page?: string; pageSize?: string },
+  ): PageResponseDto<MiniappApplicationRecordListItemDto> {
+    try {
+      const userId = this.requireUserId(scope.userId);
+      const page = this.normalizePositiveInteger(query.page, 1);
+      const pageSize = this.normalizePositiveInteger(query.pageSize, 20);
+      const items = this.domainService
+        .listCandidateApplications({ userId })
+        .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+      const start = (page - 1) * pageSize;
+
+      return {
+        items: items.slice(start, start + pageSize).map(toMiniappApplicationListItem),
+        pagination: toPageMeta(page, pageSize, items.length),
+      };
+    } catch (error) {
+      mapMiniappApplicationReadError(error);
+    }
+  }
+
+  getDetail(scope: { userId: string | undefined }, applicationId: string): MiniappApplicationRecordDetailDto {
+    return this.getDetailRead(scope, applicationId);
+  }
+
+  getDetailRead(scope: { userId: string | undefined }, applicationId: string): MiniappApplicationRecordDetailDto {
+    try {
+      const userId = this.requireUserId(scope.userId);
+      const application = this.domainService.getCandidateApplication({ userId }, applicationId);
+
+      return toMiniappApplicationDetail(application);
+    } catch (error) {
+      mapMiniappApplicationReadError(error);
+    }
+  }
+
   async createWrite(
     scope: { userId: string | undefined },
     body: MiniappApplicationCreateRequestDto,
   ): Promise<MiniappApplicationCreateResultDto> {
+    this.normalizeJobId(body.jobId);
+
     try {
       const { application, lead } = await this.domainService.createMiniappApplication(scope, body);
 
@@ -80,4 +128,52 @@ export class MiniappApplicationApplicationService {
       mapMiniappApplicationError(error);
     }
   }
+
+  private normalizeJobId(jobId: string): string {
+    const normalized = jobId?.trim();
+
+    if (normalized) {
+      return normalized;
+    }
+
+    throw new BadRequestException({
+      success: false,
+      error: {
+        code: 'MINIAPP_APPLICATION_JOB_ID_REQUIRED',
+        message: '职位标识不能为空',
+      },
+    });
+  }
+
+  private requireUserId(userId: string | undefined): string {
+    const normalized = userId?.trim();
+    if (normalized) {
+      return normalized;
+    }
+
+    throw new Error('Candidate scope is required');
+  }
+
+  private normalizePositiveInteger(value: string | undefined, fallback: number): number {
+    if (value === undefined) {
+      return fallback;
+    }
+
+    const parsed = Number(value);
+    if (Number.isInteger(parsed) && parsed > 0) {
+      return parsed;
+    }
+
+    throw new Error('Miniapp application pagination is invalid');
+  }
+}
+
+function mapMiniappApplicationReadError(error: unknown): never {
+  const message = error instanceof Error ? error.message : 'Miniapp application read failed';
+
+  if (message === 'Application not found') {
+    throw new NotFoundException(message);
+  }
+
+  throw new BadRequestException(message);
 }

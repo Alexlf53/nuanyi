@@ -139,6 +139,13 @@ export const companyOnboardingDetailSections: Array<{
   fields: CompanyOnboardingDetailField[];
 }> = [
   {
+    title: '审核信息',
+    fields: [
+      { label: '风控结果', key: 'riskResult', span: 2 },
+      { label: '审核策略', key: 'auditPolicySummary', span: 2 },
+    ],
+  },
+  {
     title: '基本信息',
     fields: [
       { label: '企业 Logo', key: 'logoFileName', span: 2, type: 'logo' },
@@ -150,7 +157,6 @@ export const companyOnboardingDetailSections: Array<{
       { label: '企业性质/形式', key: 'companyNature' },
       { label: '注册地址', key: 'registeredAddress' },
       { label: '无障碍办公标签', key: 'accessibilityTags', type: 'tags' },
-      { label: '审核开关', key: 'auditPolicySummary', span: 2 },
     ],
   },
   {

@@ -25,6 +25,8 @@ import {
   executeEnterpriseInterviewAction,
   getInterviewApiFieldGapPolicy,
   getInterviewActionExecutionReadiness,
+  getInterviewActionRefreshWarningMessage,
+  getInterviewActionSuccessMessage,
   getInterviewDetail,
   getInterviewReinviteFormGapPolicy,
   getInterviewReadSource,
@@ -232,8 +234,14 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
         return;
       }
 
-      messageApi.success(feedback.message);
-      await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId);
+      try {
+        await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId);
+      } catch {
+        messageApi.warning(getInterviewActionRefreshWarningMessage(action.key));
+        return;
+      }
+
+      messageApi.success(getInterviewActionSuccessMessage(action.key));
     } finally {
       setRunningActionKey(undefined);
     }

@@ -40,6 +40,18 @@ export function buildDisabilityCertificationDetailSections(
 ): ReviewDetailSection[] {
   return [
     {
+      title: '审核信息',
+      fields: [
+        { key: 'submittedChannel', label: '提交来源', value: detail.submittedChannel },
+        {
+          key: 'reviewRemark',
+          label: '审核备注',
+          value: <ReviewDetailText preserveLineBreaks>{detail.reviewRemark}</ReviewDetailText>,
+          span: 2,
+        },
+      ],
+    },
+    {
       title: '认证人信息',
       fields: [
         { key: 'applicantName', label: '姓名', value: detail.applicantName },
@@ -96,16 +108,9 @@ export function buildDisabilityCertificationDetailSections(
       ],
     },
     {
-      title: '提交与审核备注',
+      title: '提交与材料说明',
       fields: [
         { key: 'submittedAt', label: '提交时间', value: detail.submittedAt },
-        { key: 'submittedChannel', label: '提交来源', value: detail.submittedChannel },
-        {
-          key: 'reviewRemark',
-          label: '审核备注',
-          value: <ReviewDetailText preserveLineBreaks>{detail.reviewRemark}</ReviewDetailText>,
-          span: 2,
-        },
         {
           key: 'certificationNote',
           label: '材料说明',

@@ -27,6 +27,7 @@ import type { ReactNode } from 'react';
 import { ApplicationStatus } from '@nuanyi/shared-kernel';
 
 import {
+  deliveryActionReadinessCopy,
   deliveryHighestEducationOptions,
   deliveryResumeFieldLabels,
   deliveryStatusMeta,
@@ -57,6 +58,7 @@ export type DeliveryQueryFormValues = Omit<DeliveryListQuery, 'status'> & {
 };
 
 export const initialDeliveryQuery: DeliveryQueryFormValues = {};
+export const deliveryDetailFallbackMessage = '当前仅展示企业可见的简历匹配进度。';
 
 export const deliveryStatusOptions = [
   { label: '全部', value: 'all' },
@@ -304,9 +306,7 @@ export function createApplicationsColumns(input: {
           <ApplicationActionRow
             actions={buildApplicationActionRowItems({
               copy: {
-                invite: '面试邀约功能准备中',
-                markNotSuitable: '状态处理功能准备中',
-                markSuitable: '状态处理功能准备中',
+                ...deliveryActionReadinessCopy,
               },
               delivery: row,
               isBusy: (deliveryId, actionType) => isDeliveryActionBusy(input.runningActionKey, deliveryId, actionType),
@@ -378,7 +378,7 @@ export function renderDeliveryDetailContent(input: {
       <DeliveryDetailSection title="基础信息">
         <Descriptions column={2} size="small">
           <Descriptions.Item label="姓名">{detailDelivery.candidateName}</Descriptions.Item>
-          <Descriptions.Item label="手机号">{detailDelivery.maskedMobile}</Descriptions.Item>
+          <Descriptions.Item label="手机号">{detailDelivery.mobile}</Descriptions.Item>
           <Descriptions.Item label="所在城市">{detailDelivery.city}</Descriptions.Item>
           <Descriptions.Item label="认证状态">{detailDelivery.certificationStatus}</Descriptions.Item>
           <Descriptions.Item label="残疾信息">{detailDelivery.disabilityInfo}</Descriptions.Item>
@@ -390,7 +390,7 @@ export function renderDeliveryDetailContent(input: {
             {detailDelivery.interviewState?.label ?? '未进入面试流程'}
           </Descriptions.Item>
           <Descriptions.Item label="状态说明" span={2}>
-            {detailDelivery.statusNote ?? '当前仅展示企业可见的简历匹配进度。'}
+            {detailDelivery.statusNote ?? deliveryDetailFallbackMessage}
           </Descriptions.Item>
         </Descriptions>
       </DeliveryDetailSection>
@@ -404,15 +404,30 @@ export function renderDeliveryDetailContent(input: {
         </Descriptions>
       </DeliveryDetailSection>
 
-      <DeliveryDetailSection title="经历摘要">
+      <DeliveryDetailSection title="教育经历">
         <Descriptions column={1} size="small">
           <Descriptions.Item label="教育经历">{detailDelivery.educationSummary}</Descriptions.Item>
+        </Descriptions>
+      </DeliveryDetailSection>
+
+      <DeliveryDetailSection title="工作经历">
+        <Descriptions column={1} size="small">
           <Descriptions.Item label="工作经历">{detailDelivery.workSummary}</Descriptions.Item>
         </Descriptions>
       </DeliveryDetailSection>
 
-      <DeliveryDetailSection title="无障碍适配">
-        <Typography.Text>{detailDelivery.accessibilityTags.join('、') || '暂无'}</Typography.Text>
+      <DeliveryDetailSection title="技能 / 个人优势">
+        <Descriptions column={1} size="small">
+          <Descriptions.Item label="技能 / 个人优势">{detailDelivery.skills.join('、') || '暂无'}</Descriptions.Item>
+        </Descriptions>
+      </DeliveryDetailSection>
+
+      <DeliveryDetailSection title="无障碍 / 残障信息">
+        <Descriptions column={1} size="small">
+          <Descriptions.Item label="无障碍适配">{detailDelivery.accessibilityTags.join('、') || '暂无'}</Descriptions.Item>
+          <Descriptions.Item label="残障信息">{detailDelivery.disabilityInfo}</Descriptions.Item>
+          <Descriptions.Item label="认证状态">{detailDelivery.certificationStatus}</Descriptions.Item>
+        </Descriptions>
       </DeliveryDetailSection>
 
       <DeliveryDetailSection title="附件简历">
@@ -421,7 +436,15 @@ export function renderDeliveryDetailContent(input: {
             <FileDoneOutlined />
             <Typography.Text>{detailDelivery.attachmentResumeName ?? '暂无附件简历'}</Typography.Text>
           </Space>
-          <Button disabled icon={<EyeOutlined />}>预览待接入</Button>
+          <Button
+            disabled={!detailDelivery.attachmentResumeUrl}
+            href={detailDelivery.attachmentResumeUrl}
+            target="_blank"
+            rel="noreferrer"
+            icon={<EyeOutlined />}
+          >
+            {detailDelivery.attachmentResumeUrl ? '下载附件简历' : '等待 API 下载地址'}
+          </Button>
         </Flex>
       </DeliveryDetailSection>
 
@@ -448,9 +471,7 @@ export function renderDeliveryDetailContent(input: {
           { label: '关闭', onClick: input.onClose, type: 'default' },
           ...buildApplicationActionRowItems({
             copy: {
-              invite: '面试邀约功能准备中',
-              markNotSuitable: '状态处理功能准备中',
-              markSuitable: '状态处理功能准备中',
+              ...deliveryActionReadinessCopy,
             },
             delivery: detailDelivery,
             isBusy: (deliveryId, actionType) => isDeliveryActionBusy(input.runningActionKey, deliveryId, actionType),

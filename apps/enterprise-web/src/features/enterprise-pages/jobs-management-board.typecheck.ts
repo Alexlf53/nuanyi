@@ -18,6 +18,7 @@ import {
   canManageEnterpriseJobsFromOnboardingState,
   enterpriseJobCertificationRequiredMessage,
 } from './jobs/job-management-auth';
+import { buildEnterpriseJobApiListQuery } from './jobs/job-api-client';
 import { emptyCompanyOnboardingFormValues } from './company/company-onboarding-constants';
 import {
   buildEnterpriseJobEditRoute,
@@ -98,6 +99,30 @@ if (buildEnterpriseJobEditRoute('job-1') !== '/jobs/job-1/edit') {
   throw new Error('Enterprise job edit route builder must stay aligned to /jobs/[jobId]/edit.');
 }
 
+if (buildEnterpriseJobApiListQuery({
+  page: 1,
+  pageSize: 10,
+  publishStatus: 'not_published',
+}).get('status') !== null) {
+  throw new Error('Enterprise jobs not_published list slice must stay client-side until API supports the full status group.');
+}
+
+if (buildEnterpriseJobApiListQuery({
+  page: 1,
+  pageSize: 10,
+  publishStatus: 'published',
+}).get('status') !== 'published') {
+  throw new Error('Enterprise jobs published list slice must keep using published API status.');
+}
+
+if (buildEnterpriseJobApiListQuery({
+  page: 1,
+  pageSize: 10,
+  publishStatus: 'offline',
+}).get('status') !== 'offline') {
+  throw new Error('Enterprise jobs offline list slice must keep using offline API status.');
+}
+
 const jobsRouteSafetyChecklist = {
   jobsListRoute: 'src/app/jobs/page.tsx',
   jobsCreateRoute: 'src/app/jobs/new/page.tsx',
@@ -123,13 +148,13 @@ if (
   throw new Error('Enterprise jobs route readiness checklist must keep ProtectedEnterprisePage + page component guard documented in typecheck.');
 }
 
-const enterpriseJobAuthInterceptCopy = '请先完成企业认证';
+const enterpriseJobAuthInterceptCopy = '请先完成企业认证，认证通过后可继续发布和管理职位。';
 
 if (
-  enterpriseJobAuthInterceptCopy !== '请先完成企业认证'
-  || enterpriseJobCertificationRequiredMessage !== '请先完成企业认证'
+  enterpriseJobAuthInterceptCopy !== '请先完成企业认证，认证通过后可继续发布和管理职位。'
+  || enterpriseJobCertificationRequiredMessage !== '请先完成企业认证，认证通过后可继续发布和管理职位。'
 ) {
-  throw new Error('Enterprise job auth interception copy must stay as 请先完成企业认证.');
+  throw new Error('Enterprise job auth interception copy must stay aligned with the jobs publish/manage guidance copy.');
 }
 
 if (!canDeleteEnterpriseJobRecord({ auditStatus: 'draft', publishStatus: 'not_published' })) {

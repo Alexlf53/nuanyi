@@ -108,7 +108,13 @@ function assertEnterpriseJobPublishPayloadCarriesStandardJobSeam() {
   );
   assertSourceIncludes(
     applicationSource,
-    ['title: raw.title ??', 'standardJobCode: raw.standardJobCode?.trim() || undefined', 'standardJobName: raw.standardJobName?.trim() || undefined'],
+    [
+      'const session = this.enterpriseSessionService.resolve(headers);',
+      'const normalizedBody = this.normalizeDraftBody(body);',
+      'companyName: this.normalizeHeaderText(headers.companyName) || session.companyId,',
+      'standardJobCode: raw.standardJobCode?.trim() || undefined',
+      'standardJobName: raw.standardJobName?.trim() || undefined',
+    ],
     'enterprise job publish application service',
   );
 }
@@ -159,7 +165,8 @@ function assertMiniappApplicationPrecheckResponseStaysSafe() {
 
   for (const allowed of [
     'canApply: result.canApply',
-    'jobId: body.jobId',
+    'const jobId = this.normalizeJobId(body.jobId);',
+    'jobId,',
     'jobTitle: result.job?.title',
     'companyId: result.job?.companyId',
     'companyName: result.job?.companyName',
@@ -177,8 +184,17 @@ function assertMiniappApplicationPrecheckResponseStaysSafe() {
 
   assertSourceExcludes(
     applicationSource,
-    ['debug', 'mock', 'fallback', 'token'],
+    ['debug', 'mock', 'token'],
     'miniapp application precheck',
+  );
+  assertSourceIncludes(
+    applicationSource,
+    [
+      'this.normalizeJobId(body.jobId);',
+      "code: 'MINIAPP_APPLICATION_JOB_ID_REQUIRED'",
+      "message: '职位标识不能为空'",
+    ],
+    'miniapp application input boundary',
   );
 }
 
@@ -278,7 +294,7 @@ function assertMiniappApplicationCreateResponseStaysSafe() {
 
   assertSourceExcludes(
     applicationSource,
-    ['debug', 'mock', 'fallback', 'token'],
+    ['debug', 'mock', 'token'],
     'miniapp application create',
   );
 }

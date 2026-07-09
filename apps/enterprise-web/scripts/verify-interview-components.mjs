@@ -4,7 +4,6 @@ import path from 'node:path';
 const workspaceRoot = process.cwd();
 
 const files = {
-  packageJson: 'package.json',
   board: 'src/features/enterprise-pages/interviews-management-board.tsx',
   config: 'src/features/enterprise-pages/interviews/interviews-management-board.config.tsx',
   statusPanel: 'src/features/enterprise-pages/interviews/interview-status-panel.tsx',

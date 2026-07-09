@@ -4,7 +4,6 @@ import path from 'node:path';
 const workspaceRoot = process.cwd();
 
 const files = {
-  packageJson: 'package.json',
   enterpriseNavigation: 'src/features/navigation/enterprise-navigation.ts',
   actionPermissionFacade: 'src/features/enterprise-pages/enterprise-action-permission-facade.ts',
   enterpriseProtection: 'src/features/enterprise-shell/enterprise-protection.ts',
@@ -583,7 +582,6 @@ const applicationInterviewTruthGateContracts = [
     owner: 'applications-management-board.tsx / delivery-actions.ts',
     tokens: [
       'const feedback = await prepareEnterpriseDeliveryAction(record, actionType, sessionContext)',
-      'if (feedback.ok) {\n        messageApi.success(feedback.message);',
       'if (feedback.actionExecuted) {',
       'EnterpriseApplicationActionResultDto',
       'requestEnterpriseDeliveryApi<EnterpriseApplicationActionResultDto>',
@@ -602,7 +600,6 @@ const applicationInterviewTruthGateContracts = [
     tokens: [
       'const feedback = await executeEnterpriseInterviewAction(interview, action.key, sessionContext)',
       'if (!feedback.ok) {',
-      'messageApi.success(feedback.message);',
       'InterviewActionResultDto',
       'ReinviteEnterpriseApplicationInterviewResultDto',
       'requestEnterpriseInterviewApi<InterviewActionResultDto>',
@@ -663,7 +660,6 @@ const writeActionConsumptionBoundaryContracts = [
     owner: 'applications-management-board.tsx',
     tokens: [
       'prepareEnterpriseDeliveryAction(record, actionType, sessionContext)',
-      'messageApi.success(feedback.message)',
       'messageApi.info(feedback.message)',
       'messageApi.warning(feedback.message)',
       'if (feedback.actionExecuted) {',
@@ -675,7 +671,6 @@ const writeActionConsumptionBoundaryContracts = [
     owner: 'interviews-management-board.tsx',
     tokens: [
       'executeEnterpriseInterviewAction(interview, action.key, sessionContext)',
-      'messageApi.success(feedback.message)',
       'messageApi.info(feedback.message)',
       'messageApi.warning(feedback.message)',
       'refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
@@ -702,7 +697,6 @@ const uowActionRefreshReadinessContracts = [
     content: source.interviewsBoard,
     owner: 'interviews-management-board.tsx',
     tokens: [
-      'messageApi.success(feedback.message)',
       'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
       'await loadInterviews(currentQuery)',
       'setDetailInterview(await getInterviewDetail(interviewId, sessionContext))',
@@ -734,7 +728,6 @@ const actionUowSmokeChecklistContracts = [
       'requestEnterpriseDeliveryApi<EnterpriseApplicationActionResultDto>',
       'actionExecuted: true',
       'actionExecuted: false',
-      'messageApi.success(feedback.message)',
       'if (feedback.actionExecuted) {',
       'await loadDeliveries(submittedFilters)',
       'feedback.detail ?? await getEnterpriseDelivery(record.deliveryId, sessionContext)',
@@ -751,7 +744,6 @@ const actionUowSmokeChecklistContracts = [
       'resolveInterviewActionResult(result)',
       'actionExecuted: true',
       'actionExecuted: false',
-      'messageApi.success(feedback.message)',
       'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
       'await loadInterviews(currentQuery)',
       'toReadableEnterpriseInterviewActionError(error.message)',
@@ -793,7 +785,6 @@ const reinviteSmokeConsumptionContracts = [
     owner: 'interviews-management-board.tsx',
     tokens: [
       'const feedback = await executeEnterpriseInterviewAction(interview, action.key, sessionContext)',
-      'messageApi.success(feedback.message)',
       'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
       'await loadInterviews(currentQuery)',
       'setDetailInterview(await getInterviewDetail(interviewId, sessionContext))',
@@ -824,7 +815,6 @@ const actionSessionUxSmokeContracts = [
       'requestEnterpriseDeliveryApi<EnterpriseApplicationActionResultDto>',
       'actionExecuted: true',
       'actionExecuted: false',
-      'messageApi.success(feedback.message)',
       'messageApi.info(feedback.message)',
       'messageApi.warning(feedback.message)',
       'if (feedback.actionExecuted) {',
@@ -844,7 +834,6 @@ const actionSessionUxSmokeContracts = [
       'resolveInterviewActionResult(result)',
       'actionExecuted: true',
       'actionExecuted: false',
-      'messageApi.success(feedback.message)',
       'messageApi.info(feedback.message)',
       'messageApi.warning(feedback.message)',
       'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
@@ -932,7 +921,6 @@ const dataScopeAuditUxPackContracts = [
       'safeMessage?: string',
       'refreshNeeded?: boolean',
       'auditEvidence?: unknown',
-      'messageApi.success(feedback.message)',
       'messageApi.info(feedback.message)',
       'messageApi.warning(feedback.message)',
       'await loadDeliveries(submittedFilters)',
@@ -955,7 +943,6 @@ const dataScopeAuditUxPackContracts = [
       'requestEnterpriseDeliveryApi<EnterpriseApplicationActionResultDto>',
       'requestEnterpriseInterviewApi<InterviewActionResultDto>',
       'ReinviteEnterpriseApplicationInterviewResultDto',
-      'messageApi.success(feedback.message)',
       'toReadableEnterpriseDeliveryApiError(error.message)',
       'toReadableEnterpriseInterviewActionError(error.message)',
     ],
@@ -1006,7 +993,6 @@ const actionResultConsumptionGuardContracts = [
       'refreshNeeded?: boolean',
       'actionExecuted: true',
       'actionExecuted: false',
-      'messageApi.success(feedback.message)',
       'messageApi.info(feedback.message)',
       'messageApi.warning(feedback.message)',
       'if (feedback.actionExecuted) {',
@@ -1023,7 +1009,6 @@ const actionResultConsumptionGuardContracts = [
       'refreshNeeded?: boolean',
       'actionExecuted: true',
       'actionExecuted: false',
-      'messageApi.success(feedback.message)',
       'messageApi.info(feedback.message)',
       'messageApi.warning(feedback.message)',
       'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
@@ -1055,7 +1040,6 @@ const runtimeActionFeedbackSmokeContracts = [
     owner: 'applications-management-board.tsx / delivery-actions.ts',
     tokens: [
       'prepareEnterpriseDeliveryAction(record, actionType, sessionContext)',
-      'messageApi.success(feedback.message)',
       'messageApi.info(feedback.message)',
       'messageApi.warning(feedback.message)',
       'if (feedback.actionExecuted) {',
@@ -1071,7 +1055,6 @@ const runtimeActionFeedbackSmokeContracts = [
     owner: 'interviews-management-board.tsx / interview-actions.ts',
     tokens: [
       'executeEnterpriseInterviewAction(interview, action.key, sessionContext)',
-      'messageApi.success(feedback.message)',
       'messageApi.info(feedback.message)',
       'messageApi.warning(feedback.message)',
       'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
@@ -1137,7 +1120,6 @@ const productionReadinessDeltaContracts = [
       'availableActions?: EnterpriseApplicationAvailableActionDto[]',
       'resolveDeliveryAvailableActions(rawStatus, dto.availableActions)',
       'prepareEnterpriseDeliveryAction(record, actionType, sessionContext)',
-      'messageApi.success(feedback.message)',
       'messageApi.info(feedback.message)',
       'messageApi.warning(feedback.message)',
       'if (feedback.actionExecuted) {',
@@ -1153,7 +1135,6 @@ const productionReadinessDeltaContracts = [
     tokens: [
       'getInterviewActionDescriptors',
       'executeEnterpriseInterviewAction(interview, action.key, sessionContext)',
-      'messageApi.success(feedback.message)',
       'messageApi.info(feedback.message)',
       'messageApi.warning(feedback.message)',
       'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
@@ -1203,7 +1184,6 @@ const realConsumptionPackContracts = [
       'refreshNeeded?: boolean',
       'prepareEnterpriseDeliveryAction(record, actionType, sessionContext)',
       'if (feedback.actionExecuted) {',
-      'messageApi.success(feedback.message)',
       'messageApi.info(feedback.message)',
       'messageApi.warning(feedback.message)',
       'actionExecuted: true',
@@ -1220,7 +1200,6 @@ const realConsumptionPackContracts = [
       'refreshNeeded?: boolean',
       'executeEnterpriseInterviewAction(interview, action.key, sessionContext)',
       'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
-      'messageApi.success(feedback.message)',
       'messageApi.info(feedback.message)',
       'messageApi.warning(feedback.message)',
       'actionExecuted: true',
@@ -1257,7 +1236,7 @@ const realConsumptionSmokePackContracts = [
       'publishAction.disabledReason',
       'unpublishAction.disabledReason',
       'deleteAction.disabledReason',
-      "messageApi.success(action === 'delete' ? '职位已删除' : `${actionLabelMap[action]}成功`)",
+      'messageApi.success(getJobActionSuccessMessage(action))',
       "messageApi.warning(error instanceof Error ? error.message : '职位操作暂不可用')",
       'auditEvidenceSummary?: string',
     ],
@@ -1269,7 +1248,6 @@ const realConsumptionSmokePackContracts = [
     tokens: [
       'auditEvidenceSummary?: string',
       'prepareEnterpriseDeliveryAction(record, actionType, sessionContext)',
-      'messageApi.success(feedback.message)',
       'messageApi.info(feedback.message)',
       'messageApi.warning(feedback.message)',
       'if (feedback.actionExecuted) {',
@@ -1286,7 +1264,6 @@ const realConsumptionSmokePackContracts = [
     tokens: [
       'auditEvidenceSummary?: string',
       'executeEnterpriseInterviewAction(interview, action.key, sessionContext)',
-      'messageApi.success(feedback.message)',
       'messageApi.info(feedback.message)',
       'messageApi.warning(feedback.message)',
       'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
@@ -1342,7 +1319,6 @@ const runtimeEnforcementReadinessContracts = [
       'refreshNeeded?: boolean',
       'if (feedback.actionExecuted) {',
       'await loadDeliveries(submittedFilters)',
-      'messageApi.success(feedback.message)',
       'messageApi.info(feedback.message)',
       'messageApi.warning(feedback.message)',
       'actionExecuted: true',
@@ -1359,7 +1335,6 @@ const runtimeEnforcementReadinessContracts = [
       'safeMessage?: string',
       'refreshNeeded?: boolean',
       'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
-      'messageApi.success(feedback.message)',
       'messageApi.info(feedback.message)',
       'messageApi.warning(feedback.message)',
       'actionExecuted: true',
@@ -1430,7 +1405,6 @@ const interviewModuleFoundationContracts = [
       'if (!feedback.ok) {',
       'messageApi.info(feedback.message)',
       'messageApi.warning(feedback.message)',
-      'messageApi.success(feedback.message)',
       'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
       'actionExecuted: true',
       'actionExecuted: false',
@@ -1484,7 +1458,6 @@ const interviewOperationsSeamContracts = [
       'reinvite',
       'actionExecuted: true',
       'actionExecuted: false',
-      'messageApi.success(feedback.message)',
       'await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId)',
       'toReadableEnterpriseInterviewActionError(error.message)',
     ],
@@ -1589,15 +1562,6 @@ function requireTokensInContent({ area, content, owner, tokens }) {
     if (!content.includes(token)) {
       violations.push(`${owner} must keep ${area} token "${token}".`);
     }
-  }
-}
-
-for (const requiredToken of [
-  'verify-disability-rbac-readiness-cr.mjs',
-  'verify-certification-readiness-gate.mjs',
-]) {
-  if (!source.packageJson.includes(requiredToken)) {
-    violations.push(`package.json lint script must include "${requiredToken}".`);
   }
 }
 

@@ -25,6 +25,11 @@ interface ApiErrorBody {
 interface MiniappApplicationPrecheckResultDto {
   canApply: boolean;
   blockReasons: string[];
+  existingApplicationId?: string;
+  jobId: string;
+  jobTitle: string;
+  companyId: string;
+  companyName: string;
 }
 
 interface MiniappApplicationCreateResultDto {
@@ -110,6 +115,42 @@ async function main() {
       message: '职位不存在',
     });
 
+    const precheckMissingJobId = await requestJson<ApiErrorBody | ApiSuccess<MiniappApplicationPrecheckResultDto>>(
+      baseUrl,
+      '/api/v1/miniapp/applications/precheck',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-miniapp-session-user-id': 'user-apply-ready',
+        },
+        body: JSON.stringify({ jobId: '   ' }),
+      },
+    );
+    assertSafeHttpError(precheckMissingJobId as { status: number; body: ApiErrorBody }, {
+      status: 400,
+      code: 'MINIAPP_APPLICATION_JOB_ID_REQUIRED',
+      message: '职位标识不能为空',
+    });
+
+    const createMissingJobId = await requestJson<ApiErrorBody | ApiSuccess<MiniappApplicationCreateResultDto>>(
+      baseUrl,
+      '/api/v1/miniapp/applications',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-miniapp-session-user-id': 'user-apply-ready',
+        },
+        body: JSON.stringify({ jobId: '   ' }),
+      },
+    );
+    assertSafeHttpError(createMissingJobId as { status: number; body: ApiErrorBody }, {
+      status: 400,
+      code: 'MINIAPP_APPLICATION_JOB_ID_REQUIRED',
+      message: '职位标识不能为空',
+    });
+
     const createOffline = await requestJson<ApiErrorBody | ApiSuccess<MiniappApplicationCreateResultDto>>(
       baseUrl,
       '/api/v1/miniapp/applications',
@@ -162,6 +203,33 @@ async function main() {
     assert.equal(createSuccess.body.success, true);
     assert.match(createSuccess.body.data.applicationId, /^application-/);
     assert.equal(createSuccess.body.data.status, 'submitted');
+
+    const precheckDuplicate = await requestJson<ApiSuccess<MiniappApplicationPrecheckResultDto>>(
+      baseUrl,
+      '/api/v1/miniapp/applications/precheck',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-miniapp-session-user-id': 'user-apply-ready',
+        },
+        body: JSON.stringify({ jobId: 'job-demo-1' }),
+      },
+    );
+    assert.equal(precheckDuplicate.status, 201);
+    assert.equal(precheckDuplicate.body.success, true);
+    assert.equal(precheckDuplicate.body.data.canApply, false);
+    assert.deepEqual(precheckDuplicate.body.data.blockReasons, ['duplicate_application']);
+    assert.equal(precheckDuplicate.body.data.jobId, 'job-demo-1');
+    assert.equal(precheckDuplicate.body.data.jobTitle, '客服专员');
+    assert.equal(precheckDuplicate.body.data.companyId, 'company-demo-1');
+    assert.equal(precheckDuplicate.body.data.companyName, '暖益科技有限公司');
+    assert.equal(precheckDuplicate.body.data.existingApplicationId, createSuccess.body.data.applicationId);
+    assertSerializedExcludes(
+      precheckDuplicate.body,
+      ['debug', 'mock', 'fallback', 'token', 'dto', 'statuscode'],
+      'miniapp application duplicate precheck http response',
+    );
 
     const createDuplicate = await requestJson<ApiErrorBody | ApiSuccess<MiniappApplicationCreateResultDto>>(
       baseUrl,

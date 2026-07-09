@@ -95,7 +95,7 @@ export function CompanyAuditTable({
     { title: '招聘联系人手机号', dataIndex: 'recruitmentContactMobile', width: 140 },
     { title: '提交时间', dataIndex: 'submittedAt', width: 130 },
     {
-      title: '审核开关',
+      title: '审核策略',
       dataIndex: 'auditPolicySummary',
       width: 190,
       ellipsis: true,
@@ -113,23 +113,23 @@ export function CompanyAuditTable({
       render: (_, record) => (
         <AdminTableActionRow>
           <AdminTableActionButton href={`/audit/company-onboarding/${encodeURIComponent(record.key)}`}>
-            查看
+            查看详情
           </AdminTableActionButton>
           <AdminTableActionButton onClick={() => onLog(record)}>
-            日志
+            审核日志
           </AdminTableActionButton>
           <AdminTableActionButton
             disabled={!canApproveCompany(record.status)}
             onClick={() => onApprove(record)}
           >
-            通过
+            审核通过
           </AdminTableActionButton>
           <AdminTableActionButton
             danger
             disabled={!canRejectCompany(record.status)}
             onClick={() => onReject(record.key)}
           >
-            驳回
+            审核驳回
           </AdminTableActionButton>
         </AdminTableActionRow>
       ),

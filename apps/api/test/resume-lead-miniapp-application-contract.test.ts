@@ -176,6 +176,30 @@ async function runMiniappApplicationCreateContract() {
     );
   };
 
+  const missingJobIdPrecheck = () =>
+    applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: '   ' });
+  assert.throws(
+    missingJobIdPrecheck,
+    (error: unknown) => {
+      assert.equal(error instanceof BadRequestException, true);
+      assert.equal((error as { getStatus?: () => number }).getStatus?.(), 400);
+      assert.deepEqual((error as { getResponse?: () => unknown }).getResponse?.(), {
+        success: false,
+        error: {
+          code: 'MINIAPP_APPLICATION_JOB_ID_REQUIRED',
+          message: '职位标识不能为空',
+        },
+      });
+      assertSerializedExcludes(error, ['debug', 'mock', 'fallback', 'token', 'dto', 'statuscode'], 'miniapp application precheck error');
+
+      return true;
+    },
+  );
+  await assertCreateErrorShape(
+    applicationService.create({ userId: 'user-apply-ready' }, { jobId: '   ' }),
+    { exception: BadRequestException, status: 400, code: 'MINIAPP_APPLICATION_JOB_ID_REQUIRED', message: '职位标识不能为空' },
+  );
+
   const incompletePrecheck = applicationService.precheck({ userId: 'user-new-query' }, { jobId: 'job-demo-1' });
   assertSafePrecheckShape(incompletePrecheck);
   assertNoEngineeringLeak(incompletePrecheck, 'miniapp application precheck');
@@ -240,6 +264,10 @@ async function runMiniappApplicationCreateContract() {
   assert.equal(created.resumeSnapshot.resumeId, 'resume-apply-ready');
   assert.equal(created.resumeSnapshot.completion.score, 100);
   assert.deepEqual(created.resumeSnapshot.completion.missingItems, []);
+  assert.equal(created.job.jobId, precheck.jobId);
+  assert.equal(created.job.title, precheck.jobTitle);
+  assert.equal(created.company.companyId, precheck.companyId);
+  assert.equal(created.company.companyName, precheck.companyName);
 
   const duplicatePrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
   assertSafePrecheckShape(duplicatePrecheck);
@@ -247,9 +275,43 @@ async function runMiniappApplicationCreateContract() {
   assert.equal(duplicatePrecheck.canApply, false);
   assert.deepEqual(duplicatePrecheck.blockReasons, ['duplicate_application']);
   assert.equal(duplicatePrecheck.existingApplicationId, created.applicationId);
+  assert.equal(duplicatePrecheck.jobId, created.job.jobId);
+  assert.equal(duplicatePrecheck.jobTitle, created.job.title);
+  assert.equal(duplicatePrecheck.companyId, created.company.companyId);
+  assert.equal(duplicatePrecheck.companyName, created.company.companyName);
   await assertCreateErrorShape(
     applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' }),
     { exception: ConflictException, status: 409, code: 'MINIAPP_APPLICATION_DUPLICATE', message: '请勿重复投递同一职位' },
+  );
+
+  const miniappList = applicationService.list({ userId: 'user-apply-ready' }, { page: '1', pageSize: '10' });
+  assert.equal(miniappList.pagination.totalItems, 1);
+  assert.equal(miniappList.items[0]?.applicationId, created.applicationId);
+  assert.equal(miniappList.items[0]?.job.jobId, created.job.jobId);
+  assert.equal(miniappList.items[0]?.job.title, created.job.title);
+  assert.equal(miniappList.items[0]?.company.companyId, created.company.companyId);
+  assert.equal(miniappList.items[0]?.company.companyName, created.company.companyName);
+  assert.equal(miniappList.items[0]?.resumeSnapshot.resumeSnapshotId, created.resumeSnapshot.resumeSnapshotId);
+  assert.equal(miniappList.items[0]?.resumeSnapshot.resumeId, created.resumeSnapshot.resumeId);
+  assert.equal(miniappList.items[0]?.resumeSnapshot.completion.score, created.resumeSnapshot.completion.score);
+
+  const miniappDetail = applicationService.getDetail({ userId: 'user-apply-ready' }, created.applicationId);
+  assert.equal(miniappDetail.applicationId, created.applicationId);
+  assert.equal(miniappDetail.job.jobId, created.job.jobId);
+  assert.equal(miniappDetail.job.title, created.job.title);
+  assert.equal(miniappDetail.company.companyId, created.company.companyId);
+  assert.equal(miniappDetail.company.companyName, created.company.companyName);
+  assert.equal(miniappDetail.resumeSnapshot.resumeSnapshotId, created.resumeSnapshot.resumeSnapshotId);
+  assert.equal(miniappDetail.resumeSnapshot.resumeId, created.resumeSnapshot.resumeId);
+  assert.equal(miniappDetail.statusHistory.length >= 1, true);
+
+  assert.throws(
+    () => applicationService.getDetail({ userId: 'user-demo-1' }, created.applicationId),
+    (error: unknown) => {
+      assert.equal(error instanceof NotFoundException, true);
+      assert.equal((error as { getStatus?: () => number }).getStatus?.(), 404);
+      return true;
+    },
   );
 
   const enterpriseList = await enterpriseService.list(

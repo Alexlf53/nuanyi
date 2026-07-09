@@ -2,6 +2,29 @@
 
 更新日期：2026-06-30
 
+## 0. 当前执行口径：MVP 主流程优先
+
+当前阶段以“先把 MVP 主流程功能做通”为最高优先级。
+
+从现在起，以下事项默认降级，不应反过来阻断主流程功能包继续推进：
+
+1. docs token / handoff token / 索引 token 一类文档校验。
+2. 只为约束未来写法而存在、但不直接防真实运行时风险的 guard。
+3. 为了补齐说明文字而继续扩散的 docs-only 收口。
+4. 非主流程、非当前验收目标的分支场景穷举。
+
+执行原则：
+
+1. 优先完成主流程 runtime、接口、页面交互和最小必要验证。
+2. 如果 lint / verify 失败根因是仓库级 docs gate，而不是当前功能包 runtime 问题：
+   - 负责人在 handoff 里记 1 行即可；
+   - 本包按“功能完成、文档阻断不继续追”处理；
+   - 直接转下一包，不在当前会话无限补 token。
+3. 如果某个 guard 不防真实运行时风险，只防文案、索引、未来接入姿势，直接降级为文档，不再阻断提交。
+4. 派工优先模块主链路，不再优先派 docs-only、guard-only、typecheck-only 小包。
+
+一句话：先做通 MVP 主流程，次要约束后补；不要让文档和 guard 反过来接管开发节奏。
+
 ## 1. 核心规则
 
 任何端会话在声明“完成”“收口”“可集成”“等组长验收”前，必须先更新自己的 `task-handoff.md`。
@@ -14,10 +37,10 @@
 
 | 负责人 | 范围 | 必须更新的 handoff |
 | --- | --- | --- |
-| 小蒋 | 企业端 `apps/enterprise-web` | `docs/tasks/enterprise-web/task-handoff.md`；旧 worktree 若仍使用 `docs/tasks/EW-B02/task-handoff.md`，必须同步说明路径差异。 |
-| 小毛 | 平台端 `apps/admin-web` | `docs/tasks/admin-web/task-handoff.md` |
-| 小邓 | 小程序端 `apps/mp` | `docs/tasks/mp/task-handoff.md` |
-| 小习 | API 侧 `apps/api` | `docs/tasks/api/task-handoff.md` |
+| 小蒋 | 企业端 `apps/enterprise-web` | `docs/tasks/enterprise-web/task-handoff.md`；并为每轮任务新增 `docs/tasks/enterprise-web/handoffs/<date>-<task>.md`。旧 worktree 若仍使用 `docs/tasks/EW-B02/task-handoff.md`，必须同步说明路径差异。 |
+| 小毛 | 平台端 `apps/admin-web` | `docs/tasks/admin-web/task-handoff.md`；并为每轮任务新增 `docs/tasks/admin-web/handoffs/<date>-<task>.md`。 |
+| 小邓 | 小程序端 `apps/mp` | `docs/tasks/mp/task-handoff.md`；并为每轮任务新增 `docs/tasks/mp/handoffs/<date>-<task>.md`。 |
+| 小习 | API 侧 `apps/api` | `docs/tasks/api/task-handoff.md`；并为每轮任务新增 `docs/tasks/api/handoffs/<date>-<task>.md`。 |
 | 老梁 | 总控、巡检、集成 | `docs/lead/engineering-dashboard.md` |
 
 ## 3. 完成前自检清单
@@ -34,6 +57,20 @@
 8. 如果存在 mock 数据，必须说明为什么是 mock、真实来源应迁往哪里、哪个后续任务处理。
 9. 如果改了跨端字段语义，必须写清新字段、旧字段兼容策略、各端展示规则和结构化错误处理。
 10. UI 任务必须列出配套样式、静态资源、adapter、typecheck 文件是否一起修改；组长集成时按这些文件成套比对，避免只合 TSX 导致样式回退。
+
+企业端补充：
+
+1. `docs/tasks/enterprise-web/task-handoff.md` 现在是短索引，不再堆长正文。
+2. 企业端每轮任务正文写入独立文件 `docs/tasks/enterprise-web/handoffs/<date>-<task>.md`。
+3. `docs/tasks/enterprise-web/current-snapshot.md` 只保留稳定恢复信息：负责人、线程、长期 cwd、模块范围、长期口径、恢复阅读顺序；不要写“当前主线 / 待集成提交 / 本轮临时状态”这类每包都会变的字段。
+4. 历史归档文件默认不再编辑，避免多人同时改同一大文件反复冲突。
+
+多端统一补充：
+
+1. `docs/tasks/<端>/task-handoff.md` 默认应收紧为“摘要 + 索引页”，不再承载每包长正文。
+2. `docs/tasks/<端>/current-snapshot.md` 默认只保留稳定恢复信息，不再作为每包必改的记账位。
+3. `docs/tasks/<端>/handoffs/<date>-<task>.md` 应成为每包唯一必改正文。
+4. 如果某一端暂时还没建 `handoffs/` 目录，下一轮先补目录和索引，再继续写包正文。
 
 ## 3.1 跨端字段语义交接
 
@@ -59,7 +96,7 @@
 
 优先级：
 
-1. 先写 handoff / current-snapshot / lead 文档，明确“当前是否消费、是否展示、后续若接入应走哪一层”。
+1. 默认只写端内 handoff，明确“当前是否消费、是否展示、后续若接入应走哪一层”；`current-snapshot` 只在恢复信息变化时低频更新。
 2. 只有存在真实运行时风险时，才补 guard，例如：
    - 会导致错误字段直接展示给用户。
    - 会导致页面本地做错误权限判断、可见性判断或状态推进。
@@ -76,7 +113,7 @@
 如果确实需要补 guard，handoff 必须写清：
 
 1. 这个 guard 防的具体运行时风险是什么。
-2. 为什么单靠 handoff / current-snapshot / lead 文档不够。
+2. 为什么单靠 handoff 记录不够。
 3. 后续什么条件下可以删除或降级为文档。
 
 ## 4. 标准结尾格式

@@ -30,9 +30,18 @@ const logRows: LogRow[] = [
 ];
 
 const logColumns: ColumnsType<LogRow> = [
-  { title: '操作者', dataIndex: 'actor' },
   {
-    title: '操作',
+    title: '操作者 / 模块',
+    dataIndex: 'actor',
+    render: (actor, record) => (
+      <Space orientation="vertical" size={0}>
+        <Text strong>{actor}</Text>
+        <Text type="secondary">{record.module}</Text>
+      </Space>
+    ),
+  },
+  {
+    title: '操作 / 对象',
     dataIndex: 'action',
     render: (action, record) => (
       <Space orientation="vertical" size={0}>
@@ -41,7 +50,6 @@ const logColumns: ColumnsType<LogRow> = [
       </Space>
     ),
   },
-  { title: '模块', dataIndex: 'module' },
   {
     title: '结果',
     dataIndex: 'result',
@@ -63,11 +71,11 @@ export function LogsPage() {
   return (
     <AdminPageShell>
       <Space size={8} wrap>
-        <Button icon={<ExportOutlined />}>导出日志</Button>
-        <Button type="primary" icon={<ReloadOutlined />}>刷新</Button>
+        <Button icon={<ExportOutlined />}>导出当前结果</Button>
+        <Button type="primary" icon={<ReloadOutlined />}>重新拉取</Button>
       </Space>
       <FilterCard>
-        <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="操作者 / 对象 / 模块" /></Form.Item>
+        <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="按操作者、操作或对象筛选" /></Form.Item>
         <Form.Item label="模块"><Select placeholder="全部模块" options={[{ value: 'all', label: '全部模块' }, { value: 'audit', label: '审核中心' }, { value: 'lead', label: '线索管理' }, { value: 'risk', label: '风控中心' }]} /></Form.Item>
         <Form.Item label="结果"><Select placeholder="全部结果" options={[{ value: 'all', label: '全部结果' }, { value: 'success', label: '成功' }, { value: 'pending', label: '待确认' }]} /></Form.Item>
         <Form.Item className="admin-filter-actions"><Button type="primary" icon={<SearchOutlined />}>查询</Button></Form.Item>
@@ -75,10 +83,11 @@ export function LogsPage() {
       <Row gutter={[16, 16]} className="admin-page-fill">
         <Col xs={24} xl={17}>
           <Card title="日志列表" className="admin-fill-card">
+            <Text type="secondary">当前展示最近 5 条操作日志样例，正式查询范围与导出能力以后端审计能力为准。</Text>
             <Table
               columns={logColumns}
               dataSource={logRows}
-              locale={{ emptyText: '暂无操作日志' }}
+              locale={{ emptyText: '当前筛选下暂无操作日志，可调整关键词、模块或结果后重试。' }}
               pagination={false}
               size="middle"
             />

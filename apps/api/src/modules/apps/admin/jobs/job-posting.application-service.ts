@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { JobStatus } from '@nuanyi/shared-kernel';
 import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
@@ -21,17 +21,50 @@ export class AdminJobPostingApplicationService {
   ) {}
 
   list(query: { auditType?: string; type?: string; status?: string; page?: string; pageSize?: string }): PageResponseDto<AdminJobPostingAuditTaskDto> {
-    const page = Number(query.page ?? 1);
-    const pageSize = Number(query.pageSize ?? 20);
-    const auditType = query.auditType ?? query.type;
-    const status = Object.values(JobStatus).includes(query.status as JobStatus) ? (query.status as JobStatus) : undefined;
-    const items = auditType && auditType !== 'job_posting' ? [] : this.domainService.listAuditTasks({ status }).items;
+    const page = this.normalizePositiveInteger(query.page, 1, 'page');
+    const pageSize = this.normalizePositiveInteger(query.pageSize, 20, 'pageSize');
+    this.normalizeAuditType(query.auditType ?? query.type);
+    const status = this.normalizeStatus(query.status);
+    const items = this.domainService.listAuditTasks({ status }).items;
     const start = (page - 1) * pageSize;
 
     return {
       items: items.slice(start, start + pageSize),
       pagination: toPageMeta(page, pageSize, items.length),
     };
+  }
+
+  private normalizeAuditType(auditType?: string): void {
+    if (!auditType || auditType === 'job_posting') {
+      return;
+    }
+
+    throw new BadRequestException('职位审核类型无效');
+  }
+
+  private normalizeStatus(status?: string): JobStatus | undefined {
+    if (!status) {
+      return undefined;
+    }
+
+    if (Object.values(JobStatus).includes(status as JobStatus)) {
+      return status as JobStatus;
+    }
+
+    throw new BadRequestException('职位审核状态无效');
+  }
+
+  private normalizePositiveInteger(value: string | undefined, fallback: number, field: 'page' | 'pageSize'): number {
+    if (value === undefined) {
+      return fallback;
+    }
+
+    const parsed = Number(value);
+    if (Number.isInteger(parsed) && parsed > 0) {
+      return parsed;
+    }
+
+    throw new BadRequestException(`职位审核分页参数 ${field} 不合法`);
   }
 
   get(auditTaskId: string): AdminJobPostingDetailDto {
@@ -64,9 +97,12 @@ export class AdminJobPostingApplicationService {
 
   getLogs(auditTaskId: string, query: { page?: string; pageSize?: string }): AdminJobPostingLogsDto {
     try {
+      const page = this.normalizePositiveInteger(query.page, 1, 'page');
+      const pageSize = this.normalizePositiveInteger(query.pageSize, 10, 'pageSize');
+
       return this.domainService.getLogs(auditTaskId, {
-        page: Number(query.page ?? 1),
-        pageSize: Number(query.pageSize ?? 10),
+        page,
+        pageSize,
       });
     } catch (error) {
       mapJobPostingDomainError(error);

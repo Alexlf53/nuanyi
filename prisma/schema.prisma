@@ -22,6 +22,8 @@ model Job {
   companyName           String
   publisherAccountId    String?
   title                 String
+  standardJobCode       String?
+  standardJobName       String?
   salaryMode            String
   salaryMin             Int?
   salaryMax             Int?
@@ -263,6 +265,48 @@ model ApplicationLeadFollowRecord {
   @@index([leadId, createdAt(sort: Desc)])
   @@index([operatorId, createdAt(sort: Desc)])
   @@map("application_lead_follow_records")
+}
+
+model MarketingContactLead {
+  id               String                             @id @default(cuid())
+  identity         String
+  status           String
+  phone            String
+  companyName      String?
+  contactName      String?
+  position         String?
+  jobseekerName    String?
+  selfJobSeeking   String?
+  disabilityType   String?
+  disabilityLevel  String?
+  hasCertificate   Boolean?
+  assignedTo       String?
+  assignedStaffId  String?
+  latestRemark     String?
+  completionReason String?
+  statusStartedAt  DateTime
+  createdAt        DateTime                           @default(now())
+  updatedAt        DateTime                           @updatedAt
+  followRecords    MarketingContactLeadFollowRecord[]
+
+  @@index([identity, createdAt(sort: Desc)])
+  @@index([status, statusStartedAt(sort: Desc)])
+  @@map("marketing_contact_leads")
+}
+
+model MarketingContactLeadFollowRecord {
+  id            String               @id @default(cuid())
+  leadId        String
+  contactTarget String
+  contactResult String
+  note          String?
+  nextFollowAt  DateTime?
+  operatorId    String
+  createdAt     DateTime             @default(now())
+  lead          MarketingContactLead @relation(fields: [leadId], references: [id])
+
+  @@index([leadId, createdAt(sort: Desc)])
+  @@map("marketing_contact_lead_follow_records")
 }
 
 model DisabilityCertificationApplication {

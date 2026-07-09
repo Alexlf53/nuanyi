@@ -4,12 +4,15 @@ import {
   type DeliveryActionType,
   buildEnterpriseDeliveryApiListQuery,
   buildDeliveryActionRequest,
+  deliveryActionReadinessCopy,
   deliveryHighestEducationOptions,
   deliveryResumeFieldLabels,
   getDeliveryDisplayStatus,
   getDeliveryActionAvailability,
   getDeliveryActionExecutionReadiness,
+  getDeliveryActionRefreshWarningMessage,
   getDeliveryActionRequestPath,
+  getDeliveryActionSuccessMessage,
   getInterviewStatusLabelForDisplay,
   getVisibleDeliveryStatuses,
   deliveryWorkYearsOptions,
@@ -261,6 +264,22 @@ if (
   && (!actionExecutionReadiness.apiMode || !actionExecutionReadiness.actionApiEnabled)
 ) {
   throw new Error('Enterprise delivery action execution canExecute must require both API mode and action API gate.');
+}
+
+if (deliveryActionReadinessCopy.invite !== '面试邀约功能准备中') {
+  throw new Error('Enterprise delivery action readiness copy must keep invite placeholder aligned.');
+}
+
+if (deliveryActionReadinessCopy.markSuitable !== '状态处理功能准备中') {
+  throw new Error('Enterprise delivery action readiness copy must keep mark suitable placeholder aligned.');
+}
+
+if (getDeliveryActionSuccessMessage('mark_suitable') !== '已标记为合适') {
+  throw new Error('Enterprise delivery action success copy must keep mark_suitable feedback aligned.');
+}
+
+if (getDeliveryActionRefreshWarningMessage('invite_interview') !== '已发起面试邀约，但列表刷新失败，请稍后重试') {
+  throw new Error('Enterprise delivery action refresh warning copy must keep invite_interview feedback aligned.');
 }
 
 if (getInterviewStatusLabelForDisplay(ApplicationStatus.InterviewPendingUser) !== '待确认') {

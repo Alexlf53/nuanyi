@@ -18,10 +18,13 @@ import {
   getInterviewActionDescriptors,
   getInterviewActionExecutionReadiness,
   getInterviewActionRequestPath,
+  getInterviewActionRefreshWarningMessage,
+  getInterviewActionSuccessMessage,
   getInterviewDetail,
   getInterviewReinviteFormGapPolicy,
   getInterviewReadSource,
   getInterviewStatusPresentation,
+  interviewActionReadinessCopy,
   interviewStatusOptions,
   isExecutableInterviewActionKey,
   isReinvitableInterviewStatus,
@@ -190,6 +193,18 @@ if (
   && (!actionExecutionReadiness.apiMode || !actionExecutionReadiness.actionApiEnabled)
 ) {
   throw new Error('Enterprise interview action execution canExecute must require both API mode and action API gate.');
+}
+
+if (interviewActionReadinessCopy.waiting !== '等待求职者确认') {
+  throw new Error('Enterprise interview action readiness copy must keep waiting placeholder aligned.');
+}
+
+if (getInterviewActionSuccessMessage('mark_completed') !== '已标记为已完成') {
+  throw new Error('Enterprise interview action success copy must keep mark_completed feedback aligned.');
+}
+
+if (getInterviewActionRefreshWarningMessage('reinvite') !== '已再次发起面试邀约，但列表刷新失败，请稍后重试') {
+  throw new Error('Enterprise interview action refresh warning copy must keep reinvite feedback aligned.');
 }
 
 const actionPromise = executeEnterpriseInterviewAction(

@@ -16,6 +16,8 @@ export interface PrismaJobRowLike {
   companyName: string;
   publisherAccountId: string | null;
   title: string;
+  standardJobCode: string | null;
+  standardJobName: string | null;
   salaryMode: string;
   salaryMin: number | null;
   salaryMax: number | null;
@@ -57,6 +59,8 @@ export function createJobPrismaData(job: Omit<JobPostingRecord, 'jobId'> & { job
     companyName: job.companyName,
     publisherAccountId: job.publisherAccountId ?? null,
     title: job.title,
+    standardJobCode: job.standardJobCode ?? null,
+    standardJobName: job.standardJobName ?? null,
     salaryMode: job.salaryMode,
     salaryMin: job.salaryMode === 'negotiable' ? null : job.salaryMin ?? null,
     salaryMax: job.salaryMode === 'negotiable' ? null : job.salaryMax ?? null,
@@ -105,6 +109,8 @@ export function mapPrismaJobRowToJobPostingRecord(row: PrismaJobRowLike): JobPos
     companyName: row.companyName,
     publisherAccountId: row.publisherAccountId ?? undefined,
     title: row.title,
+    standardJobCode: row.standardJobCode ?? undefined,
+    standardJobName: row.standardJobName ?? undefined,
     salaryMode,
     salaryRange: salaryMode === 'negotiable' ? null : buildSalaryRange(salaryMin, salaryMax, salaryMonths),
     salaryMin,

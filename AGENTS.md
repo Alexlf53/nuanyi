@@ -2,6 +2,18 @@
 
 本文件是后续 Codex / Agent 会话进入本仓库时的硬入口。开始任何实现、规划或重构前，必须先读本文件，再按阅读顺序补齐上下文。
 
+## 0. 沟通默认规则
+
+默认直接开始做，不要求先回复 `Received` 或其他固定确认语。
+
+仅在以下情况额外说明：
+
+1. 用户主动提问。
+2. 被阻塞，需要用户决策。
+3. 存在明确风险，必须先确认。
+
+其余场景保持简短更新，不展示大段思考过程。
+
 ## 1. 禁止批量删除
 
 禁止批量删除文件或目录。
@@ -130,3 +142,17 @@ Remove-Item "C:\path\to\file.txt"
 1. 对应端 `task-handoff.md` 是否已由负责人本人更新。
 2. handoff 是否和实际 git diff 一致。
 3. handoff 是否记录验证命令、风险、未完成事项和下一步。
+
+## 7. Merge Cadence
+
+Merge less often.
+
+Prefer merging a small reviewable functional slice over many tiny packages.
+
+Rules:
+
+1. Merge runtime work that clearly advances the mainline.
+2. Batch docs-only changes until the end of the same mainline stage when possible.
+3. Do not create frequent merge-only packages for docs, guard, typecheck, or assertion changes unless they directly support a runtime change in the same slice.
+4. Avoid splitting one narrow topic into separate docs-only, guard-only, typecheck-only, and tiny runtime merges unless there is a real integration reason.
+5. If a change does not clearly move the mainline forward, it usually should not become its own merge.

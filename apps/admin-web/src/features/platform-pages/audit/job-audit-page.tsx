@@ -58,8 +58,10 @@ const jobDetailSections: JobDetailSection[] = [
     title: '审核信息',
     fields: [
       { key: 'auditStatus', label: '审核状态' },
-      { key: 'listingStatus', label: '上架状态' },
       { key: 'riskResult', label: '风控结果', span: 2 },
+      { key: 'listingStatus', label: '上架状态' },
+      { key: 'submittedAt', label: '提交时间' },
+      { key: 'latestUpdatedAt', label: '最近更新' },
       { key: 'rejectReason', label: '驳回原因', span: 2, type: 'optional' },
     ],
   },
@@ -68,6 +70,7 @@ const jobDetailSections: JobDetailSection[] = [
     fields: [
       { key: 'companyName', label: '企业名称' },
       { key: 'jobTitle', label: '职位名称' },
+      { key: 'jobId', label: '职位编号' },
       { key: 'experienceRequirement', label: '经验要求' },
       { key: 'educationRequirement', label: '学历要求' },
       { key: 'salaryNegotiable', label: '是否薪资面议' },

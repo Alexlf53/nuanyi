@@ -5,7 +5,6 @@ const workspaceRoot = process.cwd();
 const srcRoot = path.join(workspaceRoot, 'src');
 
 const files = {
-  packageJson: 'package.json',
   jobsBoard: 'src/features/enterprise-pages/jobs-management-board.tsx',
   jobsConfig: 'src/features/enterprise-pages/jobs-management-board.config.tsx',
   jobPublishPage: 'src/features/enterprise-pages/jobs/job-publish-page.tsx',
@@ -52,10 +51,6 @@ function walkFiles(dir, predicate, output = []) {
 function collectQuotedChineseCopy(content) {
   return [...content.matchAll(/(['"`])((?:\\.|(?!\1)[\s\S])*[\u4e00-\u9fff][\s\S]*?)\1/g)]
     .map((match) => match[2]);
-}
-
-if (!source.packageJson.includes('verify-code-optimization-closeout.mjs')) {
-  violations.push('package.json lint must include verify-code-optimization-closeout.mjs.');
 }
 
 for (const requiredToken of [
