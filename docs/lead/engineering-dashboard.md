@@ -38,6 +38,21 @@
 
 | 负责人 | 当前结果 | 处理 |
 | --- | --- | --- |
+| 小习 | `b1a92509 feat: add enterprise candidate read seam` 已完成且 clean。 | 已 cherry-pick 合入主仓 `ad861b8e`；验证 enterprise candidate contract、API typecheck/build 通过。 |
+| 小蒋 | `2e3dc1fb feat: add enterprise candidate api seam` 已完成但 CR 发现字段映射与 API DTO 不一致。 | 暂不合 main；已打回修 `candidateName/maskedMobile`、详情数组/object 映射。 |
+| 小毛 | 无新提交。 | 上轮候选人池页面壳已合。 |
+| 小邓 | 无新提交。 | 上轮简历分段保存已合。 |
+
+本轮合后主仓：
+
+1. `git diff --check` 通过。
+2. 仍有三份既有 PRD 未提交改动，组长未触碰。
+3. 等企业端字段映射 CR 修复后再合，不合半成品。
+
+2026-07-09 候选人 read seam 巡检：
+
+| 负责人 | 当前结果 | 处理 |
+| --- | --- | --- |
 | 小邓 | `510a1ba9 fix: smooth mp resume segment save flow` 已完成且 clean。 | 已 cherry-pick 合入主仓 `17f34638`；验证 mp typecheck/build 通过。 |
 | 小毛 | `46896960 feat: add admin candidates page shell` 已完成且 clean。 | 已 cherry-pick 合入主仓 `2d566e52`；验证 admin-web typecheck/build 通过。 |
 | 小习 | API 企业人才搜索 read seam 仍在 active 收尾。 | 暂不合半成品，等最终 commit 和 clean 状态。 |
