@@ -253,6 +253,47 @@ export function toAdminInterviewDetail(input: {
   };
 }
 
+export function toEnterpriseCandidateListItem(resume: ResumeRecord) {
+  const firstExpectation = resume.jobExpectations[0];
+  const attachment = resume.attachments.find((item) => item.fileName);
+  return {
+    candidateId: resume.userId,
+    candidateName: resume.basicInfo.name,
+    maskedMobile: maskMobile(resume.basicInfo.mobile),
+    city: firstExpectation?.cities[0],
+    highestEducation: resume.basicInfo.highestEducation,
+    workYears: resume.basicInfo.workYears,
+    expectedPosition: firstExpectation?.title,
+    expectedCity: firstExpectation?.cities[0],
+    expectedSalary: firstExpectation?.salaryExpectation,
+    certificationStatus: resume.disabilityInfo.disabilityAuthStatus,
+    attachmentResumeName: attachment?.fileName,
+  };
+}
+
+export function toEnterpriseCandidateDetail(resume: ResumeRecord) {
+  const attachment = resume.attachments.find((item) => item.downloadUrl);
+  return {
+    ...toEnterpriseCandidateListItem(resume),
+    mobile: resume.basicInfo.mobile,
+    disabilityInfo: {
+      disabilityType: resume.disabilityInfo.disabilityType,
+      disabilityLevel: resume.disabilityInfo.disabilityLevel,
+      disabilityAuthStatus: resume.disabilityInfo.disabilityAuthStatus,
+    },
+    accessibilityTags: resume.accessibilityTags,
+    skills: resume.experienceSummary.skills,
+    educationSummary: resume.experienceSummary.educationExperiences.map((item) =>
+      [item.school, item.degree, item.major].filter(Boolean).join(' / '),
+    ),
+    workSummary: resume.experienceSummary.workExperiences.map((item) =>
+      [item.company, item.title].filter(Boolean).join(' / '),
+    ),
+    detailContactNote: resume.disabilityInfo.disabilityAuthStatus ? '联系方式仅供企业沟通候选人使用' : undefined,
+    attachmentResumeUrl: attachment?.downloadUrl,
+  };
+}
+
 export function toAdminLeadListItem(lead: ApplicationLeadRecord) {
   return {
     leadId: lead.leadId,

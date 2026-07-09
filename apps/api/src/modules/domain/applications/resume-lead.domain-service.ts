@@ -1,6 +1,7 @@
 import {
   AdminInterviewQueryDto,
   AdminApplicationLeadQueryDto,
+  EnterpriseCandidateQueryDto,
   DeliveryLeadStatus,
   InviteEnterpriseApplicationInterviewRequestDto,
   EnterpriseApplicationQueryDto,
@@ -35,6 +36,7 @@ export type AdminLeadQuery = AdminApplicationLeadQueryDto;
 export type EnterpriseInterviewQuery = EnterpriseInterviewQueryDto;
 export type MiniappInterviewQuery = MiniappInterviewQueryDto;
 export type AdminInterviewQuery = AdminInterviewQueryDto;
+export type EnterpriseCandidateQuery = EnterpriseCandidateQueryDto;
 
 @Injectable()
 export class ResumeLeadDomainService {
@@ -242,6 +244,33 @@ export class ResumeLeadDomainService {
 
   transitionAdminInterview(scope: AdminLeadScope, interviewId: string, input: TransitionInterviewRequestDto) {
     return this.interviewService.transitionAdminInterview(scope, interviewId, input);
+  }
+
+  listEnterpriseCandidates(scope: EnterpriseApplicationScope, query: EnterpriseCandidateQuery) {
+    this.requireEnterpriseScope(scope);
+    const keyword = normalizeKeyword(query.keyword);
+    const seen = new Set<string>();
+    const items = this.repository
+      .listApplications()
+      .map((application) => application.resumeSnapshot)
+      .filter((resume) => {
+        if (seen.has(resume.userId)) {
+          return false;
+        }
+        seen.add(resume.userId);
+        return matchesEnterpriseCandidateQuery(resume, keyword);
+      });
+
+    return items;
+  }
+
+  getEnterpriseCandidate(scope: EnterpriseApplicationScope, candidateId: string) {
+    this.requireEnterpriseScope(scope);
+    const resume = this.repository.getResumeByUserId(candidateId);
+    if (!resume) {
+      throw new Error('Candidate not found');
+    }
+    return resume;
   }
 
   listAdminLeads(scope: AdminLeadScope, query: AdminLeadQuery) {
@@ -634,4 +663,14 @@ function matchesDateRange(value: string | undefined, from: string | undefined, t
   }
 
   return (!from || value >= from) && (!to || value <= to);
+}
+
+function matchesEnterpriseCandidateQuery(resume: ResumeRecord, keyword: string): boolean {
+  return matchesAny(keyword, [
+    resume.basicInfo.name,
+    resume.basicInfo.mobile,
+    resume.basicInfo.highestEducation,
+    resume.basicInfo.workYears,
+    ...resume.jobExpectations.flatMap((expectation) => [expectation.title, ...expectation.cities]),
+  ]);
 }

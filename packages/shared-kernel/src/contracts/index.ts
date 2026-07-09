@@ -1050,6 +1050,39 @@ export interface EnterpriseApplicationAttachmentDownloadDto {
   downloadUrl: string;
 }
 
+export interface EnterpriseCandidateQueryDto {
+  keyword?: string;
+}
+
+export interface EnterpriseCandidateListItemDto {
+  candidateId: string;
+  candidateName?: string;
+  maskedMobile?: string;
+  city?: string;
+  highestEducation?: string;
+  workYears?: string;
+  expectedPosition?: string;
+  expectedCity?: string;
+  expectedSalary?: string;
+  certificationStatus?: string;
+  attachmentResumeName?: string;
+}
+
+export interface EnterpriseCandidateDetailDto extends EnterpriseCandidateListItemDto {
+  mobile?: string;
+  disabilityInfo?: {
+    disabilityType?: string;
+    disabilityLevel?: string;
+    disabilityAuthStatus?: string;
+  };
+  accessibilityTags: string[];
+  skills: string[];
+  educationSummary: string[];
+  workSummary: string[];
+  detailContactNote?: string;
+  attachmentResumeUrl?: string;
+}
+
 export interface AdminApplicationLeadQueryDto {
   keyword?: string;
   candidateNameOrMobile?: string;
