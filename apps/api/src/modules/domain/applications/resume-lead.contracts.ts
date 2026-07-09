@@ -111,6 +111,12 @@ export interface ApplicationInterviewRecord {
   contactMobile?: string;
   remark?: string;
   statusHistory: InterviewStatusHistoryRecord[];
+  followRecords?: Array<{
+    followId: string;
+    note: string;
+    operatorId: string;
+    createdAt: string;
+  }>;
   createdAt: string;
   updatedAt: string;
 }

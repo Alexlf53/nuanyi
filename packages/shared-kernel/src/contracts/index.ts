@@ -1000,6 +1000,38 @@ export type MiniappInterviewListItemDto = InterviewReadBaseDto;
 
 export type MiniappInterviewDetailDto = MiniappInterviewListItemDto;
 
+export interface AdminInterviewQueryDto {
+  keyword?: string;
+  status?: InterviewStatus | string;
+  page?: number | string;
+  pageSize?: number | string;
+}
+
+export interface AdminInterviewListItemDto extends InterviewReadBaseDto {
+  candidate: InterviewCandidateSummaryDto;
+  latestRemark?: string;
+}
+
+export interface InterviewFollowRecordDto {
+  followId: string;
+  note: string;
+  operatorId: string;
+  createdAt: string;
+}
+
+export interface AdminInterviewDetailDto extends AdminInterviewListItemDto {
+  resumeSnapshot?: MaskedResumeSnapshotDto;
+  followRecords: InterviewFollowRecordDto[];
+}
+
+export interface FollowAdminInterviewRequestDto {
+  note?: string;
+}
+
+export interface AdminInterviewResultRequestDto {
+  remark?: string;
+}
+
 export interface ReinviteEnterpriseApplicationInterviewResultDto {
   previousInterview: EnterpriseApplicationInterviewDto;
   interview: EnterpriseApplicationInterviewDto;

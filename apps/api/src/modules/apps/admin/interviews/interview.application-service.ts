@@ -1,0 +1,112 @@
+import { BadRequestException, HttpException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { InterviewStatus, PageResponseDto } from '@nuanyi/shared-kernel';
+import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
+import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
+import { AuthorizationPolicyService } from '../../../foundation/auth/authorization-policy';
+import { toAdminInterviewDetail, toAdminInterviewListItem, toInterviewActionResult } from '../../resume-lead.mapper';
+import {
+  AdminInterviewDetailDto,
+  AdminInterviewListItemDto,
+  AdminInterviewQueryDto,
+  AdminInterviewResultRequestDto,
+  FollowAdminInterviewRequestDto,
+} from './interview.dto';
+
+@Injectable()
+export class AdminInterviewApplicationService {
+  constructor(
+    @Inject(ResumeLeadDomainService)
+    private readonly domainService: ResumeLeadDomainService,
+    @Inject(AdminSessionService)
+    private readonly adminSessionService: AdminSessionService = new AdminSessionService(),
+    @Inject(AuthorizationPolicyService)
+    private readonly authorizationPolicy: AuthorizationPolicyService = new AuthorizationPolicyService(),
+  ) {}
+
+  async list(
+    scope: { accountId: string | undefined },
+    query: AdminInterviewQueryDto,
+  ): Promise<PageResponseDto<AdminInterviewListItemDto>> {
+    try {
+      const page = this.domainService.listAdminInterviews(scope, query);
+      return {
+        items: page.items.map(toAdminInterviewListItem),
+        pagination: page.pagination,
+      };
+    } catch (error) {
+      mapAdminInterviewError(error);
+    }
+  }
+
+  async getDetail(scope: { accountId: string | undefined }, interviewId: string): Promise<AdminInterviewDetailDto> {
+    try {
+      return toAdminInterviewDetail(this.domainService.getAdminInterview(scope, interviewId));
+    } catch (error) {
+      mapAdminInterviewError(error);
+    }
+  }
+
+  async follow(
+    scope: { accountId: string | undefined; roleCode?: string | undefined },
+    interviewId: string,
+    body: FollowAdminInterviewRequestDto,
+  ): Promise<AdminInterviewDetailDto> {
+    try {
+      const session = this.adminSessionService.resolve(scope);
+      this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.follow');
+      return toAdminInterviewDetail(this.domainService.followAdminInterview(scope, interviewId, { note: body.note }));
+    } catch (error) {
+      mapAdminInterviewError(error);
+    }
+  }
+
+  async markPassed(
+    scope: { accountId: string | undefined; roleCode?: string | undefined },
+    interviewId: string,
+    body: AdminInterviewResultRequestDto,
+  ) {
+    return this.transition(scope, interviewId, InterviewStatus.Passed, body);
+  }
+
+  async markNotPassed(
+    scope: { accountId: string | undefined; roleCode?: string | undefined },
+    interviewId: string,
+    body: AdminInterviewResultRequestDto,
+  ) {
+    return this.transition(scope, interviewId, InterviewStatus.NotPassed, body);
+  }
+
+  private async transition(
+    scope: { accountId: string | undefined; roleCode?: string | undefined },
+    interviewId: string,
+    status: InterviewStatus.Passed | InterviewStatus.NotPassed,
+    body: AdminInterviewResultRequestDto,
+  ) {
+    try {
+      const session = this.adminSessionService.resolve(scope);
+      this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.complete');
+      return toInterviewActionResult(
+        await this.domainService.transitionAdminInterview(scope, interviewId, {
+          status,
+          remark: body.remark,
+        }),
+      );
+    } catch (error) {
+      mapAdminInterviewError(error);
+    }
+  }
+}
+
+function mapAdminInterviewError(error: unknown): never {
+  if (error instanceof HttpException) {
+    throw error;
+  }
+
+  const message = error instanceof Error ? error.message : 'Admin interview failed';
+
+  if (message === 'Interview not found' || message === 'Application not found') {
+    throw new NotFoundException(message);
+  }
+
+  throw new BadRequestException(message);
+}

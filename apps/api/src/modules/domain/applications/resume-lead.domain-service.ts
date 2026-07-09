@@ -1,4 +1,5 @@
 import {
+  AdminInterviewQueryDto,
   AdminApplicationLeadQueryDto,
   DeliveryLeadStatus,
   InviteEnterpriseApplicationInterviewRequestDto,
@@ -33,6 +34,7 @@ export type EnterpriseApplicationQuery = EnterpriseApplicationQueryDto;
 export type AdminLeadQuery = AdminApplicationLeadQueryDto;
 export type EnterpriseInterviewQuery = EnterpriseInterviewQueryDto;
 export type MiniappInterviewQuery = MiniappInterviewQueryDto;
+export type AdminInterviewQuery = AdminInterviewQueryDto;
 
 @Injectable()
 export class ResumeLeadDomainService {
@@ -222,6 +224,24 @@ export class ResumeLeadDomainService {
     interviewId: string,
   ): Promise<{ interview: ApplicationInterviewRecord; application: ApplicationRecord }> {
     return this.interviewService.getCandidateInterviewDetailRead(scope, interviewId);
+  }
+
+  listAdminInterviews(scope: AdminLeadScope, query: AdminInterviewQuery) {
+    this.requireAdminScope(scope);
+    return this.interviewService.listAdminInterviews(query);
+  }
+
+  getAdminInterview(scope: AdminLeadScope, interviewId: string) {
+    this.requireAdminScope(scope);
+    return this.interviewService.getAdminInterviewDetail(interviewId);
+  }
+
+  followAdminInterview(scope: AdminLeadScope, interviewId: string, input: { note: string | undefined }) {
+    return this.interviewService.followAdminInterview(scope, interviewId, input);
+  }
+
+  transitionAdminInterview(scope: AdminLeadScope, interviewId: string, input: TransitionInterviewRequestDto) {
+    return this.interviewService.transitionAdminInterview(scope, interviewId, input);
   }
 
   listAdminLeads(scope: AdminLeadScope, query: AdminLeadQuery) {

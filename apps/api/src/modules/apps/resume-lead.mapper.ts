@@ -232,6 +232,27 @@ export function toMiniappInterviewDetail(input: {
   return toMiniappInterviewListItem(input);
 }
 
+export function toAdminInterviewListItem(input: {
+  interview: ApplicationInterviewRecord;
+  application: ApplicationRecord;
+}) {
+  return {
+    ...toEnterpriseInterviewListItem(input),
+    latestRemark: input.interview.followRecords?.at(-1)?.note ?? input.interview.remark,
+  };
+}
+
+export function toAdminInterviewDetail(input: {
+  interview: ApplicationInterviewRecord;
+  application: ApplicationRecord;
+}) {
+  return {
+    ...toAdminInterviewListItem(input),
+    resumeSnapshot: toMaskedResumeSnapshot(input.application.resumeSnapshot),
+    followRecords: input.interview.followRecords ?? [],
+  };
+}
+
 export function toAdminLeadListItem(lead: ApplicationLeadRecord) {
   return {
     leadId: lead.leadId,

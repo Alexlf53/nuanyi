@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 
 import { AdminApplicationLeadApplicationService } from '../admin/application-leads/application-lead.application-service';
 import { AdminApplicationLeadController } from '../admin/application-leads/application-lead.controller';
+import { AdminInterviewApplicationService } from '../admin/interviews/interview.application-service';
+import { AdminInterviewController } from '../admin/interviews/interview.controller';
 import { AdminMarketingContactLeadApplicationService } from '../admin/marketing-contact-leads/marketing-contact-lead.application-service';
 import { AdminMarketingContactLeadController } from '../admin/marketing-contact-leads/marketing-contact-lead.controller';
 import { AdminCompanyOnboardingApplicationService } from '../admin/company-onboarding/company-onboarding.application-service';
@@ -30,6 +32,7 @@ import { AuthModule } from '../../foundation/auth/auth.module';
     AdminCompanyOnboardingController,
     AdminJobPostingController,
     AdminApplicationLeadController,
+    AdminInterviewController,
     AdminDisabilityCertificationController,
     AdminMarketingContactLeadController,
   ],
@@ -37,6 +40,7 @@ import { AuthModule } from '../../foundation/auth/auth.module';
     AdminCompanyOnboardingApplicationService,
     AdminJobPostingApplicationService,
     AdminApplicationLeadApplicationService,
+    AdminInterviewApplicationService,
     AdminDisabilityCertificationApplicationService,
     AdminMarketingContactLeadApplicationService,
   ],

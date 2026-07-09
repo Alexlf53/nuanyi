@@ -1,4 +1,5 @@
 import {
+  AdminInterviewQueryDto,
   canReinviteFromInterviewStatus,
   canTransitionInterviewStatus,
   EnterpriseInterviewQueryDto,
@@ -22,6 +23,7 @@ import { ResumeLeadPrismaWriteRepositoryPort } from './resume-lead.prisma-write-
 
 export type EnterpriseInterviewQuery = EnterpriseInterviewQueryDto;
 export type MiniappInterviewQuery = MiniappInterviewQueryDto;
+export type AdminInterviewQuery = AdminInterviewQueryDto;
 
 export class ResumeLeadInterviewDomainService {
   constructor(
@@ -223,6 +225,89 @@ export class ResumeLeadInterviewDomainService {
     }
 
     return this.listCandidateInterviews(scope, query);
+  }
+
+  listAdminInterviews(query: AdminInterviewQuery) {
+    const page = normalizePage(query.page);
+    const pageSize = normalizePageSize(query.pageSize);
+    const all = this.repository
+      .listInterviews()
+      .map((interview) => {
+        const application = this.repository.getApplicationById(interview.applicationId);
+        return application ? { interview, application } : null;
+      })
+      .filter((model): model is { interview: ApplicationInterviewRecord; application: ApplicationRecord } => Boolean(model))
+      .filter((model) => matchesAdminInterviewQuery(model.interview, model.application, query));
+
+    return {
+      items: pageItems(all, page, pageSize),
+      pagination: toPageMeta(page, pageSize, all.length),
+    };
+  }
+
+  getAdminInterviewDetail(interviewId: string): { interview: ApplicationInterviewRecord; application: ApplicationRecord } {
+    const interview = this.repository.getInterviewById(interviewId);
+    if (!interview) {
+      throw new Error('Interview not found');
+    }
+    const application = this.repository.getApplicationById(interview.applicationId);
+    if (!application) {
+      throw new Error('Application not found');
+    }
+    return { interview, application };
+  }
+
+  followAdminInterview(
+    scope: { accountId: string | undefined },
+    interviewId: string,
+    input: { note: string | undefined },
+  ): { interview: ApplicationInterviewRecord; application: ApplicationRecord } {
+    const operatorId = requireAdminScope(scope);
+    const note = requireFollowNote(input.note);
+    const { interview, application } = this.getAdminInterviewDetail(interviewId);
+    const now = new Date().toISOString();
+    const updated = {
+      ...interview,
+      remark: note,
+      updatedAt: now,
+      followRecords: [
+        ...(interview.followRecords ?? []),
+        {
+          followId: `interview-follow-${safeIdPart(interview.interviewId)}-${Date.parse(now)}`,
+          note,
+          operatorId,
+          createdAt: now,
+        },
+      ],
+    };
+
+    return {
+      interview: this.repository.saveInterview(updated),
+      application,
+    };
+  }
+
+  transitionAdminInterview(
+    scope: { accountId: string | undefined },
+    interviewId: string,
+    input: TransitionInterviewRequestDto,
+  ): Promise<ApplicationInterviewRecord> {
+    const operatorId = requireAdminScope(scope);
+    const interview = this.repository.getInterviewById(interviewId);
+    if (!interview) {
+      throw new Error('Interview not found');
+    }
+    if (interview.status !== InterviewStatus.PendingInterview) {
+      throw new Error('仅待面试状态可记录结果');
+    }
+    if (![InterviewStatus.Passed, InterviewStatus.NotPassed].includes(input.status)) {
+      throw new Error('仅支持记录通过或未通过');
+    }
+    return this.saveInterviewTransition(interview, input.status, {
+      sourceType: 'platform',
+      operatorId,
+      remark: input.remark,
+    });
   }
 
   getCandidateInterviewDetail(
@@ -475,6 +560,52 @@ function toInterviewReadFilter(query: EnterpriseInterviewQuery | MiniappIntervie
 
 function normalizeKeyword(value: string | undefined): string {
   return value?.trim().toLowerCase() ?? '';
+}
+
+function matchesAdminInterviewQuery(
+  interview: ApplicationInterviewRecord,
+  application: ApplicationRecord,
+  query: AdminInterviewQuery,
+): boolean {
+  const status = parseInterviewStatusQuery(query.status);
+  if (status && interview.status !== status) {
+    return false;
+  }
+
+  const keyword = normalizeKeyword(query.keyword);
+  if (!keyword) {
+    return true;
+  }
+
+  const haystack = [
+    application.companyName,
+    application.jobTitle,
+    application.resumeSnapshot.basicInfo.name,
+    interview.interviewMethod,
+    interview.interviewAddress,
+    interview.remark,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  return haystack.includes(keyword);
+}
+
+function requireAdminScope(scope: { accountId: string | undefined }): string {
+  const accountId = scope.accountId?.trim();
+  if (!accountId) {
+    throw new Error('Admin scope is required');
+  }
+  return accountId;
+}
+
+function requireFollowNote(note: string | undefined): string {
+  const normalized = note?.trim();
+  if (!normalized) {
+    throw new Error('Follow-up note is required');
+  }
+  return normalized;
 }
 
 function normalizeCandidateInterviewStatus(status: InterviewStatus): InterviewStatus {
