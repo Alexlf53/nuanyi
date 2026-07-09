@@ -14,9 +14,10 @@ import { CompanyOnboardingDomainModule } from '../../domain/company-onboarding/c
 import { ApplicationsDomainModule } from '../../domain/applications/applications.module';
 import { JobsDomainModule } from '../../domain/jobs/jobs.module';
 import { AuthModule } from '../../foundation/auth/auth.module';
+import { MaterialAccessModule } from '../../foundation/files/material-access.module';
 
 @Module({
-  imports: [AuthModule, CompanyOnboardingDomainModule, JobsDomainModule, ApplicationsDomainModule],
+  imports: [AuthModule, CompanyOnboardingDomainModule, JobsDomainModule, ApplicationsDomainModule, MaterialAccessModule],
   controllers: [
     EnterpriseCompanyOnboardingController,
     EnterpriseJobPostingController,
