@@ -1,4 +1,22 @@
 export type { MiniappResumeDto, SaveMiniappResumeRequestDto } from '@nuanyi/shared-kernel';
+import type { ResumeJobExpectationDto } from '@nuanyi/shared-kernel';
+
+export interface MiniappJobExpectationsDto {
+  items: Array<ResumeJobExpectationDto & { isCurrent: boolean }>;
+}
+
+export interface SaveMiniappJobExpectationRequestDto {
+  title: string;
+  cities: string[];
+  salaryExpectation?: string;
+  industries?: string[];
+}
+
+export interface MiniappAddressDto {
+  address: string;
+  longitude: number;
+  latitude: number;
+}
 
 export interface CreateMiniappResumeAttachmentRequestDto {
   fileName?: string;

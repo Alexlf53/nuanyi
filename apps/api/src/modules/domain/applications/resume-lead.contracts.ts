@@ -42,6 +42,11 @@ export interface ResumeRecord {
   completenessScore: number;
   missingRequiredFields: string[];
   updatedAt: string;
+  currentAddress?: {
+    address: string;
+    longitude: number;
+    latitude: number;
+  };
 }
 
 export interface SaveResumeInput {

@@ -36,6 +36,7 @@
 9. A04 `files` 元数据表已作为统一落库口径起步，字段为 `id/fileName/mimeType/fileSize/publicUrl/ownerType/ownerId/purpose/createdAt`；企业入驻归属口径为 `ownerType=company`、`ownerId=companyId`、`purpose=business_license | company_logo`。
 10. A04 当前四个入口口径已统一到 `files` / dev provider 主线：企业 logo prepare、企业营业执照 prepare、残疾证材料 Prisma submit、简历附件 Prisma write seam；仍未做真实 OSS 与删除生命周期。
 11. A05/A06 当前只做到最小可演示：平台/企业 RBAC 角色保存 + in-process audit-log envelope + 企业资料沿 company onboarding 主线保存；durable audit sink、复杂 data scope、miniapp 求职期望/住址主线仍待后续独立包。
+12. C03/C04 当前已走 miniapp resume current 主线提供期望管理和唯一住址接口；仍未拆独立 Prisma 表或地图服务。
 
 ## 4. Handoffs 索引
 

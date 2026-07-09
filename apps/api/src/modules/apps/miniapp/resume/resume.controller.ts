@@ -1,9 +1,12 @@
-import { Body, Controller, Get, Headers, Inject, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { MiniappResumeApplicationService } from './resume.application-service';
 import {
   CreateMiniappResumeAttachmentRequestDto,
+  MiniappAddressDto,
+  MiniappJobExpectationsDto,
   PrepareMiniappResumeAttachmentUploadResultDto,
+  SaveMiniappJobExpectationRequestDto,
   MiniappResumeAttachmentUploadResultDto,
   MiniappResumeDto,
   SaveMiniappResumeRequestDto,
@@ -29,6 +32,61 @@ export class MiniappResumeController {
     @Body() body: SaveMiniappResumeRequestDto,
   ): ApiResponseDto<MiniappResumeDto> {
     return ok(this.applicationService.saveCurrent({ userId }, body));
+  }
+
+  @Get('/../job-expectations')
+  listJobExpectations(
+    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+  ): ApiResponseDto<MiniappJobExpectationsDto> {
+    return ok(this.applicationService.listJobExpectations({ userId }));
+  }
+
+  @Post('/../job-expectations')
+  async createJobExpectation(
+    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Body() body: SaveMiniappJobExpectationRequestDto,
+  ): Promise<ApiResponseDto<MiniappJobExpectationsDto>> {
+    return ok(await this.applicationService.createJobExpectation({ userId }, body));
+  }
+
+  @Put('/../job-expectations/:expectationId')
+  async updateJobExpectation(
+    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Param('expectationId') expectationId: string,
+    @Body() body: SaveMiniappJobExpectationRequestDto,
+  ): Promise<ApiResponseDto<MiniappJobExpectationsDto>> {
+    return ok(await this.applicationService.updateJobExpectation({ userId }, expectationId, body));
+  }
+
+  @Delete('/../job-expectations/:expectationId')
+  async deleteJobExpectation(
+    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Param('expectationId') expectationId: string,
+  ): Promise<ApiResponseDto<MiniappJobExpectationsDto>> {
+    return ok(await this.applicationService.deleteJobExpectation({ userId }, expectationId));
+  }
+
+  @Post('/../job-expectations/:expectationId/current')
+  async setCurrentJobExpectation(
+    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Param('expectationId') expectationId: string,
+  ): Promise<ApiResponseDto<MiniappJobExpectationsDto>> {
+    return ok(await this.applicationService.setCurrentJobExpectation({ userId }, expectationId));
+  }
+
+  @Get('/../address')
+  getCurrentAddress(
+    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+  ): ApiResponseDto<MiniappAddressDto> {
+    return ok(this.applicationService.getCurrentAddress({ userId }));
+  }
+
+  @Put('/../address')
+  async saveCurrentAddress(
+    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Body() body: MiniappAddressDto,
+  ): Promise<ApiResponseDto<MiniappAddressDto>> {
+    return ok(await this.applicationService.saveCurrentAddress({ userId }, body));
   }
 
   @Post('attachments/prepare')

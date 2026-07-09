@@ -36,6 +36,7 @@
 
 ## 最近任务索引
 
+1. `handoffs/2026-07-09-api-c03-c04-expectation-address-mainline-01.md`
 1. `handoffs/2026-07-09-api-a05-a06-c05-mainline-01.md`
 1. `handoffs/2026-07-09-api-a04-file-metadata-endpoints-closeout-01.md`
 1. `handoffs/2026-07-09-api-file-metadata-foundation-a04.md`

@@ -4,7 +4,10 @@ import { MaterialAccessService } from '../../../foundation/files/material-access
 import { toPublicResume } from '../../resume-lead.mapper';
 import {
   CreateMiniappResumeAttachmentRequestDto,
+  MiniappAddressDto,
+  MiniappJobExpectationsDto,
   PrepareMiniappResumeAttachmentUploadResultDto,
+  SaveMiniappJobExpectationRequestDto,
   MiniappResumeAttachmentUploadResultDto,
   MiniappResumeDto,
   SaveMiniappResumeRequestDto,
@@ -25,6 +28,41 @@ export class MiniappResumeApplicationService {
 
   saveCurrent(scope: { userId: string | undefined }, body: SaveMiniappResumeRequestDto): MiniappResumeDto {
     return toPublicResume(this.domainService.saveCurrentResume(scope, body));
+  }
+
+  listJobExpectations(scope: { userId: string | undefined }): MiniappJobExpectationsDto {
+    return { items: this.domainService.listJobExpectations(scope) };
+  }
+
+  createJobExpectation(
+    scope: { userId: string | undefined },
+    body: SaveMiniappJobExpectationRequestDto,
+  ): Promise<MiniappJobExpectationsDto> {
+    return this.domainService.createJobExpectation(scope, body).then((items) => ({ items }));
+  }
+
+  updateJobExpectation(
+    scope: { userId: string | undefined },
+    expectationId: string,
+    body: SaveMiniappJobExpectationRequestDto,
+  ): Promise<MiniappJobExpectationsDto> {
+    return this.domainService.updateJobExpectation(scope, expectationId, body).then((items) => ({ items }));
+  }
+
+  deleteJobExpectation(scope: { userId: string | undefined }, expectationId: string): Promise<MiniappJobExpectationsDto> {
+    return this.domainService.deleteJobExpectation(scope, expectationId).then((items) => ({ items }));
+  }
+
+  setCurrentJobExpectation(scope: { userId: string | undefined }, expectationId: string): Promise<MiniappJobExpectationsDto> {
+    return this.domainService.setCurrentJobExpectation(scope, expectationId).then((items) => ({ items }));
+  }
+
+  getCurrentAddress(scope: { userId: string | undefined }): MiniappAddressDto {
+    return this.domainService.getCurrentAddress(scope);
+  }
+
+  saveCurrentAddress(scope: { userId: string | undefined }, body: MiniappAddressDto): Promise<MiniappAddressDto> {
+    return this.domainService.saveCurrentAddress(scope, body);
   }
 
   prepareUploadAttachment(

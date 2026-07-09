@@ -12,6 +12,8 @@ import {
   MiniappInterviewQueryDto,
 } from '@nuanyi/shared-kernel';
 import { Injectable } from '@nestjs/common';
+import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../foundation/audit-log/audit-log-writer';
+import { Inject } from '@nestjs/common';
 import { toPageMeta } from '../../../common/dto/pagination.dto';
 import {
   AdminLeadScope,
@@ -47,6 +49,8 @@ export class ResumeLeadDomainService {
     private readonly repository: ResumeLeadRepositoryPort = new ResumeLeadRepository(),
     private readonly readRepository: ResumeLeadPrismaReadRepositoryPort | null = null,
     private readonly writeRepository: ResumeLeadPrismaWriteRepositoryPort | null = null,
+    @Inject(AUDIT_LOG_WRITER)
+    private readonly auditLogWriter?: AuditLogWriterPort,
   ) {
     this.applicationService = new ResumeLeadApplicationDomainService(
       repository,
@@ -60,6 +64,121 @@ export class ResumeLeadDomainService {
       writeRepository,
       this.applicationService,
     );
+  }
+
+  listJobExpectations(scope: CandidateScope) {
+    const resume = this.getCurrentResume(scope);
+    return resume.jobExpectations.map((item, index) => ({ ...item, isCurrent: index === 0 }));
+  }
+
+  async createJobExpectation(
+    scope: CandidateScope,
+    input: { title: string; cities: string[]; salaryExpectation?: string; industries?: string[] },
+  ) {
+    const resume = this.getCurrentResume(scope);
+    if (resume.jobExpectations.length >= 3) {
+      throw new Error('求职期望最多 3 条');
+    }
+    const next = {
+      expectationId: `expectation-${Date.now()}`,
+      title: input.title,
+      cities: input.cities,
+      salaryExpectation: input.salaryExpectation,
+      industries: input.industries,
+    };
+    const saved = this.saveCurrentResume(scope, {
+      jobExpectations: [...resume.jobExpectations, next],
+    });
+    await this.auditLogWriter?.write({
+      category: 'leadWriteActions',
+      actorKind: 'miniapp',
+      resourceKind: 'application',
+      action: 'update',
+      outcome: 'accepted',
+      correlationId: `${saved.userId}:job-expectation:create`,
+    });
+    return saved.jobExpectations.map((item, index) => ({ ...item, isCurrent: index === 0 }));
+  }
+
+  async updateJobExpectation(
+    scope: CandidateScope,
+    expectationId: string,
+    input: { title: string; cities: string[]; salaryExpectation?: string; industries?: string[] },
+  ) {
+    const resume = this.getCurrentResume(scope);
+    const jobExpectations = resume.jobExpectations.map((item) =>
+      item.expectationId === expectationId ? { ...item, ...input } : item,
+    );
+    const saved = this.saveCurrentResume(scope, { jobExpectations });
+    await this.auditLogWriter?.write({
+      category: 'leadWriteActions',
+      actorKind: 'miniapp',
+      resourceKind: 'application',
+      action: 'update',
+      outcome: 'accepted',
+      correlationId: `${saved.userId}:job-expectation:update`,
+    });
+    return saved.jobExpectations.map((item, index) => ({ ...item, isCurrent: index === 0 }));
+  }
+
+  async deleteJobExpectation(scope: CandidateScope, expectationId: string) {
+    const resume = this.getCurrentResume(scope);
+    if (resume.jobExpectations.length <= 1) {
+      throw new Error('至少保留 1 条求职期望');
+    }
+    const next = resume.jobExpectations.filter((item) => item.expectationId !== expectationId);
+    const saved = this.saveCurrentResume(scope, { jobExpectations: next });
+    await this.auditLogWriter?.write({
+      category: 'leadWriteActions',
+      actorKind: 'miniapp',
+      resourceKind: 'application',
+      action: 'update',
+      outcome: 'accepted',
+      correlationId: `${saved.userId}:job-expectation:delete`,
+    });
+    return saved.jobExpectations.map((item, index) => ({ ...item, isCurrent: index === 0 }));
+  }
+
+  async setCurrentJobExpectation(scope: CandidateScope, expectationId: string) {
+    const resume = this.getCurrentResume(scope);
+    const current = resume.jobExpectations.find((item) => item.expectationId === expectationId);
+    if (!current) {
+      throw new Error('求职期望不存在');
+    }
+    const next = [current, ...resume.jobExpectations.filter((item) => item.expectationId !== expectationId)];
+    const saved = this.saveCurrentResume(scope, { jobExpectations: next });
+    await this.auditLogWriter?.write({
+      category: 'leadWriteActions',
+      actorKind: 'miniapp',
+      resourceKind: 'application',
+      action: 'update',
+      outcome: 'accepted',
+      correlationId: `${saved.userId}:job-expectation:current`,
+    });
+    return saved.jobExpectations.map((item, index) => ({ ...item, isCurrent: index === 0 }));
+  }
+
+  getCurrentAddress(scope: CandidateScope) {
+    const resume = this.getCurrentResume(scope);
+    return resume.currentAddress ?? { address: '', longitude: 0, latitude: 0 };
+  }
+
+  async saveCurrentAddress(scope: CandidateScope, input: { address: string; longitude: number; latitude: number }) {
+    const resume = this.getCurrentResume(scope);
+    const saved = this.repository.saveResume({
+      ...resume,
+      currentAddress: input,
+      updatedAt: new Date().toISOString(),
+    });
+    await this.auditLogWriter?.write({
+      category: 'leadWriteActions',
+      actorKind: 'miniapp',
+      resourceKind: 'application',
+      action: 'update',
+      outcome: 'accepted',
+      correlationId: `${saved.userId}:address:update`,
+    });
+    return saved.currentAddress!;
   }
 
   getCurrentResume(scope: CandidateScope): ResumeRecord {
