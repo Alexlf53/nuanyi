@@ -21,9 +21,10 @@ type LoginFormValues = {
 };
 
 type ResetPasswordFormValues = {
-  mobile: string;
-  smsCode: string;
-  newPassword: string;
+  account: string;
+  nextPassword: string;
+  confirmPassword: string;
+  code: string;
 };
 
 const platformHighlights = ['企业入驻审核', '平台代录', '风控复核', '线索分配', '操作留痕'];
@@ -51,6 +52,7 @@ export default function AdminLoginPage() {
   const [resetError, setResetError] = useState('');
   const [resetTip, setResetTip] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [sendingResetCode, setSendingResetCode] = useState(false);
 
   const pushRedirect = () => {
     const redirect = new URLSearchParams(window.location.search).get('redirect');
@@ -88,16 +90,26 @@ export default function AdminLoginPage() {
     }
   };
 
-  const handleSendResetSms = async () => {
-    const mobile = resetForm.getFieldValue('mobile');
+  const openResetModal = () => {
     setResetError('');
     setResetTip('');
+    resetForm.setFieldValue('account', form.getFieldValue('account') ?? '');
+    setResetOpen(true);
+  };
+
+  const handleSendResetSms = async () => {
+    const account = resetForm.getFieldValue('account');
+    setResetError('');
+    setResetTip('');
+    setSendingResetCode(true);
 
     try {
-      await adminAuthClient.sendSmsCode({ mobile });
+      await adminAuthClient.sendSmsCode({ mobile: account });
       setResetTip('验证码已发送');
     } catch (caught) {
       setResetError(getErrorMessage(caught, '验证码发送失败'));
+    } finally {
+      setSendingResetCode(false);
     }
   };
 
@@ -107,9 +119,9 @@ export default function AdminLoginPage() {
 
     try {
       await adminAuthClient.resetPassword({
-        account: values.mobile.trim(),
-        code: values.smsCode.trim(),
-        nextPassword: values.newPassword,
+        account: values.account.trim(),
+        code: values.code.trim(),
+        nextPassword: values.nextPassword,
       });
       setResetOpen(false);
       resetForm.resetFields();
@@ -189,11 +201,7 @@ export default function AdminLoginPage() {
                 ) : null}
                 {loginMode === 'password' ? (
                   <>
-                    <Form.Item
-                      label="账号"
-                      name="account"
-                      rules={[{ required: true, message: '请输入账号' }]}
-                    >
+                    <Form.Item label="账号" name="account" rules={[{ required: true, message: '请输入账号' }]}>
                       <Input
                         autoComplete="username"
                         prefix={<UserOutlined />}
@@ -201,11 +209,7 @@ export default function AdminLoginPage() {
                         size="large"
                       />
                     </Form.Item>
-                    <Form.Item
-                      label="密码"
-                      name="password"
-                      rules={[{ required: true, message: '请输入密码' }]}
-                    >
+                    <Form.Item label="密码" name="password" rules={[{ required: true, message: '请输入密码' }]}>
                       <Input.Password
                         autoComplete="current-password"
                         prefix={<LockOutlined />}
@@ -213,14 +217,15 @@ export default function AdminLoginPage() {
                         size="large"
                       />
                     </Form.Item>
+                    <div className="admin-login-forgot-password">
+                      <Button type="link" onClick={openResetModal}>
+                        忘记密码？
+                      </Button>
+                    </div>
                   </>
                 ) : (
                   <>
-                    <Form.Item
-                      label="手机号"
-                      name="mobile"
-                      rules={[{ required: true, message: '请输入手机号' }]}
-                    >
+                    <Form.Item label="手机号" name="mobile" rules={[{ required: true, message: '请输入手机号' }]}>
                       <Input
                         autoComplete="tel"
                         inputMode="tel"
@@ -229,11 +234,7 @@ export default function AdminLoginPage() {
                         size="large"
                       />
                     </Form.Item>
-                    <Form.Item
-                      label="验证码"
-                      name="smsCode"
-                      rules={[{ required: true, message: '请输入验证码' }]}
-                    >
+                    <Form.Item label="验证码" name="smsCode" rules={[{ required: true, message: '请输入验证码' }]}>
                       <SmsCodeField requireCaptcha onSendCode={handleSendLoginSms} />
                     </Form.Item>
                   </>
@@ -249,11 +250,6 @@ export default function AdminLoginPage() {
                   登录平台端
                 </Button>
               </Form>
-              <div className="admin-login-auth-actions">
-                <Button type="link" onClick={() => setResetOpen(true)}>
-                  忘记密码
-                </Button>
-              </div>
               <div className="admin-login-direct-link">
                 演示入口：
                 <Button type="link" onClick={pushRedirect}>
@@ -282,18 +278,42 @@ export default function AdminLoginPage() {
           <Form<ResetPasswordFormValues>
             form={resetForm}
             layout="vertical"
-            initialValues={{ mobile: '13800000000', smsCode: '123456' }}
+            initialValues={{ account: '13800000000', code: '123456' }}
             onFinish={handleResetPassword}
             requiredMark={false}
           >
-            <Form.Item label="手机号" name="mobile" rules={[{ required: true, message: '请输入手机号' }]}>
-              <Input inputMode="tel" autoComplete="tel" placeholder="请输入绑定手机号" />
+            <Form.Item label="账号" name="account" rules={[{ required: true, message: '请输入账号' }]}>
+              <Input autoComplete="username" placeholder="请输入账号或绑定手机号" />
             </Form.Item>
-            <Form.Item label="验证码" name="smsCode" rules={[{ required: true, message: '请输入验证码' }]}>
-              <SmsCodeField requireCaptcha onSendCode={handleSendResetSms} />
-            </Form.Item>
-            <Form.Item label="新密码" name="newPassword" rules={[{ required: true, message: '请输入新密码' }]}>
+            <Form.Item label="新密码" name="nextPassword" rules={[{ required: true, message: '请输入新密码' }]}>
               <Input.Password autoComplete="new-password" placeholder="至少 6 位" />
+            </Form.Item>
+            <Form.Item
+              label="确认新密码"
+              name="confirmPassword"
+              dependencies={['nextPassword']}
+              rules={[
+                { required: true, message: '请再次输入新密码' },
+                ({ getFieldValue }) => ({
+                  validator(_, value) {
+                    return !value || getFieldValue('nextPassword') === value
+                      ? Promise.resolve()
+                      : Promise.reject(new Error('两次输入的密码不一致'));
+                  },
+                }),
+              ]}
+            >
+              <Input.Password autoComplete="new-password" placeholder="请再次输入新密码" />
+            </Form.Item>
+            <Form.Item label="短信验证码" name="code" rules={[{ required: true, message: '请输入短信验证码' }]}>
+              <Input
+                placeholder="请输入短信验证码"
+                addonAfter={
+                  <Button type="link" size="small" loading={sendingResetCode} onClick={handleSendResetSms}>
+                    发送验证码
+                  </Button>
+                }
+              />
             </Form.Item>
           </Form>
         </Space>

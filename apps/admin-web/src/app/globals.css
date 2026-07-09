@@ -888,6 +888,18 @@ nextjs-static-indicator-toast-wrapper {
   border-color: #0f8f8c;
 }
 
+.admin-login-forgot-password {
+  display: flex;
+  justify-content: flex-end;
+  margin: -12px 0 16px;
+}
+
+.admin-login-forgot-password .ant-btn-link {
+  color: #0f766e;
+  height: auto;
+  padding: 0;
+}
+
 .admin-login-card .ant-input,
 .admin-login-card .ant-input-affix-wrapper,
 .admin-login-card .ant-btn {
