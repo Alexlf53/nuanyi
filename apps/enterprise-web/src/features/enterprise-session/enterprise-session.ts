@@ -67,10 +67,10 @@ const hrSession: EnterpriseSession = {
 };
 
 export const enterpriseAuthEndpoints = {
-  login: '/api/v1/enterprise/auth/login',
+  login: '/api/v1/enterprise/auth/login/password',
   loginBySms: '/api/v1/enterprise/auth/login/sms',
-  sendSmsCode: '/api/v1/enterprise/auth/sms-code',
-  resetPassword: '/api/v1/enterprise/auth/password/reset',
+  sendSmsCode: '/api/v1/enterprise/auth/send-sms-code',
+  resetPassword: '/api/v1/enterprise/auth/reset-password',
   session: '/api/v1/enterprise/auth/session',
   logout: '/api/v1/enterprise/auth/logout',
 } as const;

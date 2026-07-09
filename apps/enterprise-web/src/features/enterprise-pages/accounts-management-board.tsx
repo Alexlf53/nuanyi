@@ -38,8 +38,7 @@ import {
 } from './filters/enterprise-filter-layout';
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 import { resolveEnterpriseSettingsActionPermission } from './enterprise-action-permission-facade';
-
-const settingsWriteActionPendingMessage = '待 API 接入';
+import { getEnterpriseRbacPendingMessage } from './enterprise-rbac-client';
 
 interface AccountRow {
   key: string;
@@ -112,9 +111,9 @@ const accountStatusColorMap: Record<string, string> = {
   停用: 'default',
 };
 
-const accountEditPermission = resolveEnterpriseSettingsActionPermission({ disabledReason: settingsWriteActionPendingMessage });
-const accountResetPasswordPermission = resolveEnterpriseSettingsActionPermission({ disabledReason: settingsWriteActionPendingMessage });
-const accountDisablePermission = resolveEnterpriseSettingsActionPermission({ disabledReason: settingsWriteActionPendingMessage });
+const accountEditPermission = resolveEnterpriseSettingsActionPermission({ disabledReason: getEnterpriseRbacPendingMessage() });
+const accountResetPasswordPermission = resolveEnterpriseSettingsActionPermission({ disabledReason: getEnterpriseRbacPendingMessage() });
+const accountDisablePermission = resolveEnterpriseSettingsActionPermission({ disabledReason: getEnterpriseRbacPendingMessage() });
 
 const accountColumns: TableProps<AccountRow>['columns'] = [
   {

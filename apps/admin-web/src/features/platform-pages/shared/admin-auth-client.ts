@@ -44,9 +44,9 @@ export const ADMIN_AUTH_API_SOURCE =
   process.env.NEXT_PUBLIC_ADMIN_AUTH_API_SOURCE === 'mock' ? 'mock' : 'api';
 
 export const adminAuthEndpoints = {
-  loginByPassword: 'POST /api/v1/admin/auth/login',
-  loginBySms: 'POST /api/v1/admin/auth/sms-login',
-  sendSmsCode: 'POST /api/v1/admin/auth/sms-code',
+  loginByPassword: 'POST /api/v1/admin/auth/login/password',
+  loginBySms: 'POST /api/v1/admin/auth/login/sms',
+  sendSmsCode: 'POST /api/v1/admin/auth/send-sms-code',
   resetPassword: 'POST /api/v1/admin/auth/reset-password',
 } as const;
 
@@ -60,16 +60,29 @@ function requestJson<T>(path: string, body: unknown) {
 
 const adminAuthRealClient = {
   loginByPassword(payload: AdminPasswordLoginPayload) {
-    return requestJson<AdminAuthResult>('/api/v1/admin/auth/login', payload);
+    return requestJson<AdminAuthResult>('/api/v1/admin/auth/login/password', {
+      credential: payload.account,
+      password: payload.password,
+    });
   },
   loginBySms(payload: AdminSmsLoginPayload) {
-    return requestJson<AdminAuthResult>('/api/v1/admin/auth/sms-login', payload);
+    return requestJson<AdminAuthResult>('/api/v1/admin/auth/login/sms', {
+      phone: payload.mobile,
+      code: payload.code,
+    });
   },
   sendSmsCode(payload: AdminSendSmsCodePayload) {
-    return requestJson<AdminAuthResult>('/api/v1/admin/auth/sms-code', payload);
+    return requestJson<AdminAuthResult>('/api/v1/admin/auth/send-sms-code', {
+      phone: payload.mobile,
+      scene: 'login',
+    });
   },
   resetPassword(payload: AdminResetPasswordPayload) {
-    return requestJson<AdminAuthResult>('/api/v1/admin/auth/reset-password', payload);
+    return requestJson<AdminAuthResult>('/api/v1/admin/auth/reset-password', {
+      phone: payload.account,
+      code: payload.code,
+      nextPassword: payload.nextPassword,
+    });
   },
 };
 

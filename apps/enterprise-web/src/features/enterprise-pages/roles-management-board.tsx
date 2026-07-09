@@ -39,8 +39,7 @@ import {
 } from './filters/enterprise-filter-layout';
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 import { resolveEnterpriseSettingsActionPermission } from './enterprise-action-permission-facade';
-
-const settingsWriteActionPendingMessage = '待 API 接入';
+import { getEnterpriseRbacPendingMessage } from './enterprise-rbac-client';
 
 interface RoleRow {
   key: string;
@@ -113,9 +112,9 @@ const roleStatusColorMap: Record<string, string> = {
   草稿: 'processing',
 };
 
-const roleEditPermission = resolveEnterpriseSettingsActionPermission({ disabledReason: settingsWriteActionPendingMessage });
-const roleAssignPermission = resolveEnterpriseSettingsActionPermission({ disabledReason: settingsWriteActionPendingMessage });
-const roleDisablePermission = resolveEnterpriseSettingsActionPermission({ disabledReason: settingsWriteActionPendingMessage });
+const roleEditPermission = resolveEnterpriseSettingsActionPermission({ disabledReason: getEnterpriseRbacPendingMessage() });
+const roleAssignPermission = resolveEnterpriseSettingsActionPermission({ disabledReason: getEnterpriseRbacPendingMessage() });
+const roleDisablePermission = resolveEnterpriseSettingsActionPermission({ disabledReason: getEnterpriseRbacPendingMessage() });
 
 const roleColumns: TableProps<RoleRow>['columns'] = [
   {

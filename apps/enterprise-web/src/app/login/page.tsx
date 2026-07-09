@@ -6,7 +6,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Alert, Button, Card, Form, Input, Modal, Segmented, Space, Typography } from 'antd';
 
+import { SmsCodeField } from '../../features/enterprise-auth/sms-code-field';
 import {
+  enterpriseAuthActionEndpoints,
+  getEnterpriseAuthFallbackHint,
   getEnterpriseDemoSmsCode,
   getMockRoleFromPhone,
   loginEnterpriseBySms,
@@ -14,7 +17,6 @@ import {
   resetEnterprisePassword,
   sendEnterpriseSmsCode,
 } from '../../features/enterprise-session/enterprise-session';
-import { SmsCodeField } from '../../features/enterprise-auth/sms-code-field';
 
 type LoginMode = 'password' | 'sms';
 
@@ -126,6 +128,9 @@ export default function LoginPage() {
                 <Typography.Paragraph type="secondary" style={{ marginBottom: 18 }}>
                   请输入企业端账号信息。
                 </Typography.Paragraph>
+                <Typography.Text type="secondary">
+                  {getEnterpriseAuthFallbackHint()}
+                </Typography.Text>
               </Space>
 
             <Form<LoginFormValues>
@@ -210,6 +215,9 @@ export default function LoginPage() {
               直接查看工作台：
               <Link href="/dashboard">进入企业端</Link>
             </Typography.Text>
+            <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
+              预留接口：密码登录 `{enterpriseAuthActionEndpoints.passwordLogin}`，短信登录、发送验证码、忘记密码重置待 API 接入。
+            </Typography.Paragraph>
             </Card>
           </section>
         </div>
