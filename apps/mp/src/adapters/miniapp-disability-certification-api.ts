@@ -123,7 +123,7 @@ export async function prepareMiniappDisabilityCertificationFileUpload(
     fileId: '',
     fileName: data.fileName,
     fileUrl: '',
-    mimeType: data.mimeType,
+    mimeType: data.mimeType ?? '',
     fileSize: data.fileSize ?? 0,
     uploadUrl: prepared.uploadUrl,
     uploadToken: prepared.uploadToken ?? '',
@@ -171,7 +171,7 @@ export async function uploadPreparedDisabilityCertificationFile(
     fileId: '',
     fileName: material.fileName,
     fileUrl: material.fileUrl,
-    mimeType: material.mimeType,
+    mimeType: material.mimeType ?? '',
     fileSize: material.fileSize ?? 0,
     uploadUrl: prepared.uploadUrl,
     uploadToken: prepared.uploadToken ?? ''
