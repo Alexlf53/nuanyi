@@ -19,9 +19,8 @@ const mockCandidates: CandidateRecord[] = [
     educationSummary: '浙江工商大学 · 电子商务 · 本科',
     workSummary: '4 年客服与售后经验，熟悉工单系统和在线沟通。',
     attachmentResumeName: '林晓-客服专员.pdf',
-    attachmentResumeUrl: '/mock-resumes/candidate-search-001.pdf',
     detailContactNote: '人才搜索场景详情当前按产品口径展示完整手机号；不展示敏感证件信息。',
-    latestNote: '人才搜索首轮入口，当前仅支持查看详情与附件下载。',
+    latestNote: '附件下载地址仍等待 API 提供。',
   },
   {
     candidateId: 'candidate-search-002',
