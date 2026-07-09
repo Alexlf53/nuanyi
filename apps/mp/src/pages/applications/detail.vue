@@ -72,12 +72,12 @@ async function submitInterviewAction(action: InterviewAction) {
   detailNotice.value = result.source === 'api'
     ? action === 'accept'
       ? '已提交参加确认，状态会回流为待面试。'
-      : '已提交拒绝反馈，状态会回流到异常。'
+      : '已提交拒绝反馈，状态会回流为已拒绝。'
     : result.notice ?? '';
 
   if (result.source === 'api') {
     showMockToast(result.message);
-    detailNotice.value = action === 'accept' ? '已确认参加面试，最新状态已同步为待面试。' : '已拒绝面试邀约，最新状态已同步到异常。';
+    detailNotice.value = action === 'accept' ? '已确认参加面试，最新状态已同步为待面试。' : '已拒绝面试邀约，最新状态已同步为已拒绝。';
     actionSubmitting.value = '';
     return;
   }

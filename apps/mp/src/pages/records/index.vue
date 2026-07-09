@@ -22,6 +22,17 @@ const contactOpen = ref(false);
 const recordNotice = ref('');
 const recordLoading = ref(false);
 const { largeTextEnabled } = useLargeText();
+const interviewGroups = computed(() => {
+  const items = recordData.value.interviewScene.items;
+
+  return [
+    { key: 'pending-confirmation', title: '待确认', items: items.filter((item) => item.interview?.status === 'pending_confirmation') },
+    { key: 'pending-interview', title: '待面试', items: items.filter((item) => ['accepted', 'pending_interview', 'completed'].includes(item.interview?.status ?? '')) },
+    { key: 'passed', title: '通过', items: items.filter((item) => item.interview?.status === 'passed') },
+    { key: 'not-passed', title: '未通过', items: items.filter((item) => item.interview?.status === 'not_passed') },
+    { key: 'exception', title: '异常', items: items.filter((item) => ['rejected', 'cancelled', 'expired'].includes(item.interview?.status ?? '')) }
+  ].filter((group) => group.items.length > 0);
+});
 const activeScene = computed(() => {
   if (activeTab.value === '全部') {
     return {
@@ -114,7 +125,10 @@ async function refreshRecordData() {
         <text class="records-page__empty-title">暂未收到面试安排</text>
         <text class="records-page__empty-meta">企业发起邀约后，这里会先展示状态与时间，再补方式和地点；不会展示平台线索处理状态。</text>
       </view>
-      <RecordCard v-for="item in recordData.interviewScene.items" :key="item.id" :item="item" mode="interview" @tap="openDetail(item.id, 'interview')" />
+      <view v-for="group in interviewGroups" :key="group.key" class="records-page__interview-group">
+        <text class="records-page__date-title">{{ group.title }}</text>
+        <RecordCard v-for="item in group.items" :key="item.id" :item="item" mode="interview" @tap="openDetail(item.id, 'interview')" />
+      </view>
     </view>
 
     <MessageFab @tap="contactOpen = true" />
@@ -151,6 +165,12 @@ async function refreshRecordData() {
   flex-direction: column;
   gap: 20rpx;
   margin-top: 24rpx;
+}
+
+.records-page__interview-group {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
 }
 
 .records-page__date-title {
