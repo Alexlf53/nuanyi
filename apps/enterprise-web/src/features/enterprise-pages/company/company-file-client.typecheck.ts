@@ -1,5 +1,15 @@
-import { getCompanyFilePendingMessage } from './company-file-client';
+import type { CompanyOnboardingUploadRef } from './company-onboarding-model';
 import { toCompanyOnboardingApiSubmitInput } from './company-onboarding-api-adapter';
+
+const uploadRef: CompanyOnboardingUploadRef = {
+  fileId: 'file-1',
+  fileName: 'logo.png',
+  fileUrl: '/materials/dev/company-1/logo.png',
+  mimeType: 'image/png',
+  fileSize: 1024,
+  uploadToken: 'upload-token-1',
+  uploadUrl: '/api/v1/materials/uploads/dev/company-1/logo.png',
+};
 
 const submitInput = toCompanyOnboardingApiSubmitInput({
   companyName: '暖益科技有限公司',
@@ -18,22 +28,26 @@ const submitInput = toCompanyOnboardingApiSubmitInput({
   accessibilityTags: ['无障碍办公'],
   logoUploaded: true,
   logoFileName: 'logo.png',
+  logoFileRef: uploadRef,
   licenseUploaded: true,
   licenseName: 'license.pdf',
+  licenseFileRef: {
+    ...uploadRef,
+    fileId: 'file-2',
+    fileName: 'license.pdf',
+    fileUrl: '/materials/dev/company-1/license.pdf',
+    mimeType: 'application/pdf',
+  },
 }, {
   companyId: 'company-1',
   accountId: 'account-1',
   adminMobile: '13800000000',
 });
 
-if (submitInput.logoFile?.fileUrl !== undefined) {
-  throw new Error('Company logo upload seam must not fabricate fileUrl before file API lands.');
+if (submitInput.logoFile?.fileUrl !== '/materials/dev/company-1/logo.png') {
+  throw new Error('Company logo upload seam should submit prepared fileUrl.');
 }
 
-if (submitInput.businessLicenseFile?.fileUrl !== undefined) {
-  throw new Error('Company license upload seam must not fabricate fileUrl before file API lands.');
-}
-
-if (getCompanyFilePendingMessage() !== '待文件 API 接入') {
-  throw new Error('Company file upload pending copy must stay explicit.');
+if (submitInput.businessLicenseFile?.fileUrl !== '/materials/dev/company-1/license.pdf') {
+  throw new Error('Company license upload seam should submit prepared fileUrl.');
 }

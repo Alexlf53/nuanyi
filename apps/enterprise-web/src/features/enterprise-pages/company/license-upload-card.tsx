@@ -18,7 +18,7 @@ export function LicenseInfoCard({
 }: {
   licenseUploaded: boolean;
   licenseName?: string;
-  onUpload: (fileName?: string) => void;
+  onUpload: (file?: File) => void;
   onRemove: () => void;
 }) {
   return (
@@ -41,7 +41,7 @@ function LicenseUploadField({
 }: {
   uploaded: boolean;
   fileName?: string;
-  onUpload: (fileName?: string) => void;
+  onUpload: (file?: File) => void;
   onRemove: () => void;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -54,7 +54,7 @@ function LicenseUploadField({
         accept=".jpg,.jpeg,.png,.pdf"
         hidden
         onChange={(event) => {
-          onUpload(event.target.files?.[0]?.name);
+          onUpload(event.target.files?.[0]);
           event.currentTarget.value = '';
         }}
       />

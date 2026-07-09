@@ -24,9 +24,9 @@
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | login reset modal closeout |
-| 当前任务 | 企业端登录页忘记密码弹窗收口 |
-| 任务状态 | 已完成；密码登录模式只保留忘记密码入口，重置字段收进弹窗 |
+| 当前主线 | company file prepare wiring |
+| 当前任务 | ENTERPRISE-A04-COMPANY-FILE-PREPARE-WIRING-01 |
+| 任务状态 | 已完成；logo / 营业执照 prepare endpoint 已接线，提交继续带回文件引用 |
 | 上一任务 | 企业端人才搜索简历查看入口首轮已完成并提交 |
 
 ## 交接写法

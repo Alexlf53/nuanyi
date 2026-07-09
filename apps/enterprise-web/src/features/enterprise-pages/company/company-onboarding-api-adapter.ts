@@ -20,6 +20,7 @@ export interface CompanyOnboardingFileRef {
   fileName: string;
   fileUrl?: string;
   mimeType?: string;
+  fileSize?: number;
 }
 
 export interface CompanyOnboardingApiProfile {
@@ -123,18 +124,10 @@ export function toCompanyOnboardingApiSubmitInput(
     wechatId: values.wechatId || undefined,
     contactEmail: values.contactEmail || undefined,
     logoFile: values.logoUploaded
-      ? {
-          fileId: 'mock-logo-file',
-          fileName: values.logoFileName ?? '企业logo-暖益科技.png',
-          mimeType: 'image/jpeg',
-        }
+      ? values.logoFileRef
       : undefined,
     businessLicenseFile: values.licenseUploaded
-      ? {
-          fileId: 'mock-business-license-file',
-          fileName: values.licenseName ?? '营业执照-暖益科技有限公司.pdf',
-          mimeType: 'image/png',
-        }
+      ? values.licenseFileRef
       : undefined,
   };
 }
@@ -160,8 +153,30 @@ export function fromCompanyOnboardingApiProfile(profile: CompanyOnboardingApiAud
       accessibilityTags: companyProfile.accessibilityTags ?? [],
       logoUploaded: Boolean(companyProfile.logoFile),
       logoFileName: companyProfile.logoFile?.fileName,
+      logoFileRef: companyProfile.logoFile
+        ? {
+            fileId: companyProfile.logoFile.fileId ?? '',
+            fileName: companyProfile.logoFile.fileName,
+            fileUrl: companyProfile.logoFile.fileUrl ?? '',
+            mimeType: companyProfile.logoFile.mimeType,
+            fileSize: companyProfile.logoFile.fileSize,
+            uploadToken: '',
+            uploadUrl: '',
+          }
+        : undefined,
       licenseUploaded: Boolean(companyProfile.businessLicenseFile),
       licenseName: companyProfile.businessLicenseFile?.fileName,
+      licenseFileRef: companyProfile.businessLicenseFile
+        ? {
+            fileId: companyProfile.businessLicenseFile.fileId ?? '',
+            fileName: companyProfile.businessLicenseFile.fileName,
+            fileUrl: companyProfile.businessLicenseFile.fileUrl ?? '',
+            mimeType: companyProfile.businessLicenseFile.mimeType,
+            fileSize: companyProfile.businessLicenseFile.fileSize,
+            uploadToken: '',
+            uploadUrl: '',
+          }
+        : undefined,
     },
     review: {
       status: profile.authStatus,

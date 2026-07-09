@@ -29,7 +29,7 @@ export function CompanyInfoCard({
   values: CompanyOnboardingFormValues;
   readOnly: boolean;
   logoUploaded: boolean;
-  onLogoUpload: () => void;
+  onLogoUpload: (file?: File) => void;
   onLogoRemove: () => void;
 }) {
   if (readOnly) {
@@ -184,7 +184,7 @@ function LogoUploadControl({
 }: {
   uploaded: boolean;
   fileName?: string;
-  onUpload: (fileName?: string) => void;
+  onUpload: (file?: File) => void;
   onRemove: () => void;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -197,7 +197,7 @@ function LogoUploadControl({
         accept=".jpg,.jpeg,.png"
         hidden
         onChange={(event) => {
-          onUpload(event.target.files?.[0]?.name);
+          onUpload(event.target.files?.[0]);
           event.currentTarget.value = '';
         }}
       />
@@ -215,7 +215,7 @@ function LogoUploadControl({
         </Button>
       )}
       <Typography.Text type="secondary" className="enterprise-logo-upload-hint">
-        支持 JPG、PNG，单个文件不超过 2MB；当前选择后将保留文件名，等待文件 API 接入。
+        支持 JPG、PNG，单个文件不超过 2MB；当前仅登记文件信息，真实二进制上传仍走开发态文件链路。
       </Typography.Text>
     </Flex>
   );

@@ -25,8 +25,10 @@ export interface CompanyOnboardingFormValues {
   accessibilityTags: AccessibilityTag[];
   logoUploaded: boolean;
   logoFileName?: string;
+  logoFileRef?: CompanyOnboardingUploadRef;
   licenseUploaded: boolean;
   licenseName?: string;
+  licenseFileRef?: CompanyOnboardingUploadRef;
 }
 
 export interface CompanyOnboardingReview {
@@ -45,3 +47,13 @@ export interface CompanyOnboardingState {
 
 // UI modes are page-local display states and must not become shared review statuses.
 export type CompanyOnboardingUiMode = 'not_submitted' | 'editing' | 'success' | 'reviewing' | 'rejected' | 'approved';
+
+export interface CompanyOnboardingUploadRef {
+  fileId: string;
+  fileName: string;
+  fileUrl: string;
+  mimeType?: string;
+  fileSize?: number;
+  uploadToken: string;
+  uploadUrl: string;
+}

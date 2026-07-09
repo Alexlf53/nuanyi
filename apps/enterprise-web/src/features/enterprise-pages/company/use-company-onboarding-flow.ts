@@ -25,7 +25,10 @@ import type {
   CompanyOnboardingState,
   CompanyOnboardingUiMode,
 } from './company-onboarding-model';
-import { getCompanyFilePendingMessage } from './company-file-client';
+import {
+  prepareCompanyLicenseUpload,
+  prepareCompanyLogoUpload,
+} from './company-file-client';
 
 export function useCompanyOnboardingFlow({
   form,
@@ -115,12 +118,15 @@ export function useCompanyOnboardingFlow({
     setSubmitting(true);
     setSubmitError(undefined);
     try {
+      const currentValues = form.getFieldsValue(true);
       const submitValues = {
         ...values,
         licenseUploaded,
-        licenseName: licenseUploaded ? '营业执照-暖益科技有限公司.pdf' : undefined,
+        licenseName: currentValues.licenseName,
+        licenseFileRef: currentValues.licenseFileRef,
         logoUploaded,
-        logoFileName: logoUploaded ? '企业logo-暖益科技.png' : undefined,
+        logoFileName: currentValues.logoFileName,
+        logoFileRef: currentValues.logoFileRef,
       };
       const nextState = await submitCompanyOnboarding(toCompanyOnboardingApiSubmitInput(submitValues, sessionContext), sessionContext);
       setOnboardingState(nextState);
@@ -175,22 +181,35 @@ export function useCompanyOnboardingFlow({
     setReloadTick((value) => value + 1);
   }
 
-  function handleLicenseUpload(fileName?: string) {
-    setLicenseUploaded(true);
+  async function handleLicenseUpload(file?: File) {
+    if (!file) {
+      return;
+    }
+
     setSubmitError(undefined);
     clearRejectedLicenseFields();
-    messageApi.info(getCompanyFilePendingMessage());
+    const prepared = await prepareCompanyLicenseUpload({
+      fileName: file.name,
+      mimeType: file.type || undefined,
+      fileSize: file.size || undefined,
+    }, sessionContext);
+    setLicenseUploaded(true);
     form.setFieldsValue({
       ...getEditableInitialValues(form.getFieldsValue(true), true, logoUploaded),
-      licenseName: fileName ?? '营业执照-待文件 API 接入',
+      licenseName: prepared.fileName,
+      licenseFileRef: prepared,
     });
+    messageApi.success('营业执照文件信息已登记，可继续提交企业认证资料。');
   }
 
   function handleLicenseRemove() {
     setLicenseUploaded(false);
     setSubmitError(undefined);
     clearRejectedLicenseFields();
-    form.setFieldsValue(getEditableInitialValues(form.getFieldsValue(true), false, logoUploaded));
+    form.setFieldsValue({
+      ...getEditableInitialValues(form.getFieldsValue(true), false, logoUploaded),
+      licenseFileRef: undefined,
+    });
   }
 
   function clearRejectedLicenseFields() {
@@ -202,15 +221,25 @@ export function useCompanyOnboardingFlow({
     ]);
   }
 
-  function handleLogoUpload(fileName?: string) {
-    setLogoUploaded(true);
+  async function handleLogoUpload(file?: File) {
+    if (!file) {
+      return;
+    }
+
     setSubmitError(undefined);
-    messageApi.info(getCompanyFilePendingMessage());
+    const prepared = await prepareCompanyLogoUpload({
+      fileName: file.name,
+      mimeType: file.type || undefined,
+      fileSize: file.size || undefined,
+    }, sessionContext);
+    setLogoUploaded(true);
     form.setFieldsValue({
       ...form.getFieldsValue(true),
       logoUploaded: true,
-      logoFileName: fileName ?? '企业logo-待文件 API 接入',
+      logoFileName: prepared.fileName,
+      logoFileRef: prepared,
     });
+    messageApi.success('企业 Logo 文件信息已登记，可继续提交企业认证资料。');
   }
 
   return {
