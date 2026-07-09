@@ -1,8 +1,8 @@
-export const enterpriseRbacPendingMessage = '待 API 接入';
-
-const rbacApiBaseUrl = normalizeClientApiBaseUrl(
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
-);
+import {
+  EnterprisePermissionCode,
+  EnterpriseRoleCode,
+  PermissionType,
+} from '@nuanyi/shared-kernel';
 
 export const enterpriseRbacEndpoints = {
   accounts: '/api/v1/enterprise/accounts',
@@ -13,31 +13,26 @@ export const enterpriseRbacEndpoints = {
   resetPassword: '/api/v1/enterprise/accounts/:accountId/reset-password',
 } as const;
 
-export function getEnterpriseRbacPendingMessage() {
-  return enterpriseRbacPendingMessage;
+export interface EnterpriseRoleRecord {
+  roleId: string;
+  roleCode: EnterpriseRoleCode | string;
+  roleName: string;
+  status: 'enabled' | 'disabled';
+  permissions: EnterprisePermissionCode[];
+  updatedAt?: string;
+  memberCount?: number;
 }
 
-export interface EnterpriseAccountDto {
+export interface EnterpriseAccountRecord {
   accountId: string;
   name: string;
   phone: string;
   roleName: string;
-  scopeLabel: string;
-  statusLabel: string;
-  lastActiveAtLabel: string;
+  status: 'enabled' | 'disabled' | 'pending';
+  lastActiveAt?: string;
 }
 
-export interface EnterpriseRoleDto {
-  roleId: string;
-  roleName: string;
-  memberCount: number;
-  menuScopeLabel: string;
-  dataScopeLabel: string;
-  statusLabel: string;
-  updatedAtLabel: string;
-}
-
-interface ApiEnvelope<T> {
+interface EnterpriseRbacResponse<T> {
   success: boolean;
   data?: T;
   error?: {
@@ -45,28 +40,140 @@ interface ApiEnvelope<T> {
   };
 }
 
-export async function listEnterpriseAccountsFromApi() {
-  const data = await requestEnterpriseRbacApi<{ items?: EnterpriseAccountDto[] }>('/enterprise/accounts');
-  return data.items ?? [];
+interface EnterpriseRoleListPayload {
+  items?: EnterpriseRoleRecord[];
+  roles?: EnterpriseRoleRecord[];
 }
 
-export async function listEnterpriseRolesFromApi() {
-  const data = await requestEnterpriseRbacApi<{ items?: EnterpriseRoleDto[] }>('/enterprise/roles');
-  return data.items ?? [];
+const enterprisePermissionMeta: Record<EnterprisePermissionCode, { label: string; type: PermissionType }> = {
+  [EnterprisePermissionCode.DashboardView]: { label: '工作台查看', type: PermissionType.Menu },
+  [EnterprisePermissionCode.CompanyView]: { label: '企业资料查看', type: PermissionType.Menu },
+  [EnterprisePermissionCode.CompanyEdit]: { label: '企业资料编辑', type: PermissionType.Button },
+  [EnterprisePermissionCode.JobView]: { label: '职位查看', type: PermissionType.Menu },
+  [EnterprisePermissionCode.JobCreate]: { label: '职位创建', type: PermissionType.Button },
+  [EnterprisePermissionCode.JobEdit]: { label: '职位编辑', type: PermissionType.Button },
+  [EnterprisePermissionCode.JobPublish]: { label: '职位发布', type: PermissionType.Button },
+  [EnterprisePermissionCode.JobOffline]: { label: '职位下架', type: PermissionType.Button },
+  [EnterprisePermissionCode.ApplicationView]: { label: '简历查看', type: PermissionType.Menu },
+  [EnterprisePermissionCode.ApplicationUpdateStatus]: { label: '简历状态处理', type: PermissionType.Button },
+  [EnterprisePermissionCode.InterviewView]: { label: '面试查看', type: PermissionType.Menu },
+  [EnterprisePermissionCode.InterviewCreate]: { label: '面试邀约', type: PermissionType.Button },
+  [EnterprisePermissionCode.InterviewUpdate]: { label: '面试结果处理', type: PermissionType.Button },
+  [EnterprisePermissionCode.RbacManage]: { label: '账号与角色管理', type: PermissionType.Button },
+};
+
+const apiBaseUrl = normalizeClientApiBaseUrl(
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
+);
+
+const enterpriseSessionHeaders = {
+  companyId: 'x-enterprise-session-company-id',
+  accountId: 'x-enterprise-session-account-id',
+} as const;
+
+export function getEnterprisePermissionOptions() {
+  return Object.entries(enterprisePermissionMeta).map(([value, meta]) => ({
+    value,
+    label: meta.label,
+    type: meta.type,
+  }));
 }
 
-async function requestEnterpriseRbacApi<T>(path: string): Promise<T> {
-  const response = await fetch(resolveEnterpriseRbacApiUrl(path), { cache: 'no-store' });
+export function getEnterpriseRoleSaveErrorMessage(message?: string) {
+  return toReadableEnterpriseRbacError(message, '角色保存失败，请稍后重试');
+}
+
+export function getEnterpriseAccountLoadErrorMessage(message?: string) {
+  return toReadableEnterpriseRbacError(message, '账号列表暂时不可用，请稍后刷新重试');
+}
+
+export async function getEnterpriseRoles(session: { companyId: string; accountId: string }) {
+  const payload = await requestEnterpriseRbac<EnterpriseRoleListPayload | EnterpriseRoleRecord[]>(enterpriseRbacEndpoints.roles, {
+    session,
+  });
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+  return payload.items ?? payload.roles ?? [];
+}
+
+export async function saveEnterpriseRole(
+  role: Pick<EnterpriseRoleRecord, 'roleId' | 'roleCode' | 'roleName' | 'permissions' | 'status'>,
+  session: { companyId: string; accountId: string },
+) {
+  return requestEnterpriseRbac<EnterpriseRoleRecord>(`${enterpriseRbacEndpoints.roles}/${encodeURIComponent(role.roleId)}`, {
+    method: 'PUT',
+    body: JSON.stringify(role),
+    session,
+  });
+}
+
+export async function getEnterpriseAccounts(session: { companyId: string; accountId: string }) {
+  const payload = await requestEnterpriseRbac<{ items?: EnterpriseAccountRecord[] } | EnterpriseAccountRecord[]>(enterpriseRbacEndpoints.accounts, {
+    session,
+  });
+  return Array.isArray(payload) ? payload : payload.items ?? [];
+}
+
+async function requestEnterpriseRbac<T>(
+  path: string,
+  input: {
+    method?: string;
+    body?: string;
+    session: { companyId: string; accountId: string };
+  },
+): Promise<T> {
+  const response = await fetch(resolveApiUrl(path), {
+    method: input.method ?? 'GET',
+    headers: {
+      'content-type': 'application/json',
+      [enterpriseSessionHeaders.companyId]: input.session.companyId,
+      [enterpriseSessionHeaders.accountId]: input.session.accountId,
+    },
+    body: input.body,
+    cache: 'no-store',
+  });
+
   if (!response.ok) {
-    throw new Error(`RBAC 接口请求失败：${response.status}`);
+    throw new Error(await resolveEnterpriseRbacError(response));
   }
 
-  const payload = (await response.json()) as ApiEnvelope<T>;
+  const payload = await response.json() as EnterpriseRbacResponse<T>;
   if (!payload.success || payload.data === undefined) {
-    throw new Error(payload.error?.message ?? 'RBAC 接口返回失败');
+    throw new Error(toReadableEnterpriseRbacError(payload.error?.message));
   }
 
   return payload.data;
+}
+
+async function resolveEnterpriseRbacError(response: Response) {
+  try {
+    const payload = await response.json() as { message?: string; error?: { message?: string } };
+    return toReadableEnterpriseRbacError(payload.error?.message ?? payload.message);
+  } catch {
+    return '角色与账号服务暂时不可用，请稍后重试';
+  }
+}
+
+function toReadableEnterpriseRbacError(message?: string, fallback = '角色与账号服务暂时不可用，请稍后重试') {
+  const normalized = message?.toLowerCase() ?? '';
+  if (
+    normalized.includes('unauthorized')
+    || normalized.includes('forbidden')
+    || normalized.includes('401')
+    || normalized.includes('403')
+  ) {
+    return '请重新登录后再试';
+  }
+  if (
+    normalized.includes('failed to fetch')
+    || normalized.includes('internal server error')
+    || normalized.includes('request failed')
+    || normalized.includes('status')
+  ) {
+    return fallback;
+  }
+  return message?.trim() || fallback;
 }
 
 function normalizeClientApiBaseUrl(value: string | undefined): string {
@@ -82,7 +189,7 @@ function normalizeClientApiBaseUrl(value: string | undefined): string {
   return baseUrl.endsWith('/api') ? `${baseUrl}/v1` : `${baseUrl}/api/v1`;
 }
 
-function resolveEnterpriseRbacApiUrl(path: string): string {
+function resolveApiUrl(path: string): string {
   const apiPath = path.startsWith('/') ? path : `/${path}`;
-  return rbacApiBaseUrl ? `${rbacApiBaseUrl}${apiPath}` : `/api/v1${apiPath}`;
+  return apiBaseUrl ? `${apiBaseUrl}${apiPath}` : apiPath;
 }

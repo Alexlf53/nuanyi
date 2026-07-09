@@ -27,6 +27,7 @@ import {
   Tag,
   Timeline,
   Typography,
+  Alert,
   type TableProps,
 } from 'antd';
 
@@ -38,8 +39,12 @@ import {
   joinEnterpriseFilterClassNames,
 } from './filters/enterprise-filter-layout';
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
-import { resolveEnterpriseSettingsActionPermission } from './enterprise-action-permission-facade';
-import { getEnterpriseRbacPendingMessage, listEnterpriseAccountsFromApi } from './enterprise-rbac-client';
+import {
+  getEnterpriseAccountLoadErrorMessage,
+  getEnterpriseAccounts,
+  type EnterpriseAccountRecord,
+} from './enterprise-rbac-client';
+import { getEnterpriseSessionFromClient, getMockRoleFromPhone } from '../enterprise-session/enterprise-auth-client';
 
 interface AccountRow {
   key: string;
@@ -112,10 +117,6 @@ const accountStatusColorMap: Record<string, string> = {
   停用: 'default',
 };
 
-const accountEditPermission = resolveEnterpriseSettingsActionPermission({ disabledReason: getEnterpriseRbacPendingMessage() });
-const accountResetPasswordPermission = resolveEnterpriseSettingsActionPermission({ disabledReason: getEnterpriseRbacPendingMessage() });
-const accountDisablePermission = resolveEnterpriseSettingsActionPermission({ disabledReason: getEnterpriseRbacPendingMessage() });
-
 const accountColumns: TableProps<AccountRow>['columns'] = [
   {
     title: '账号',
@@ -147,11 +148,11 @@ const accountColumns: TableProps<AccountRow>['columns'] = [
     render: () => (
       <Space direction="vertical" size={2} className="enterprise-settings-action-stack">
         <Space size={0} wrap={false} className="enterprise-settings-action-row">
-          <Button type="link" disabled title={accountEditPermission.disabledReason}>编辑</Button>
-          <Button type="link" disabled title={accountResetPasswordPermission.disabledReason}>重置密码</Button>
+          <Button type="link" disabled>编辑</Button>
+          <Button type="link" disabled>重置密码</Button>
         </Space>
         <Space size={0} wrap={false} className="enterprise-settings-action-row">
-          <Button type="link" danger disabled title={accountDisablePermission.disabledReason}>停用</Button>
+          <Button type="link" danger disabled>停用</Button>
         </Space>
       </Space>
     ),
@@ -159,25 +160,28 @@ const accountColumns: TableProps<AccountRow>['columns'] = [
 ];
 
 export function AccountsManagementBoard() {
-  const [rows, setRows] = useState<AccountRow[]>(accountRows);
+  const [accounts, setAccounts] = useState<AccountRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string>();
 
   useEffect(() => {
-    void listEnterpriseAccountsFromApi()
-      .then((items) => {
-        if (items.length > 0) {
-          setRows(items.map((item) => ({
-            key: item.accountId,
-            name: item.name,
-            phone: item.phone,
-            role: item.roleName,
-            scope: item.scopeLabel,
-            status: item.statusLabel,
-            lastActiveAt: item.lastActiveAtLabel,
-          })));
-        }
-      })
-      .catch(() => undefined);
+    void loadAccounts();
   }, []);
+
+  async function loadAccounts() {
+    setLoading(true);
+    setError(undefined);
+    try {
+      const session = await getEnterpriseSessionFromClient(getMockRoleFromPhone('13800000000'));
+      const items = await getEnterpriseAccounts({ companyId: session.company.id, accountId: session.account.id });
+      setAccounts(items.map(toAccountRow));
+    } catch (caught) {
+      setAccounts(accountRows);
+      setError(getEnterpriseAccountLoadErrorMessage(caught instanceof Error ? caught.message : undefined));
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
@@ -185,7 +189,7 @@ export function AccountsManagementBoard() {
         title="账号管理"
         description="企业管理员维护招聘账号、角色分配和账号启停，HR 账号不具备此入口。"
         primaryAction={{ label: '新增账号', icon: <UserAddOutlined /> }}
-        secondaryAction={{ label: '查看登录记录', icon: <FileSearchOutlined /> }}
+        secondaryAction={{ label: '刷新列表', icon: <ReloadOutlined /> }}
       />
 
       <Row gutter={[16, 16]}>
@@ -246,10 +250,25 @@ export function AccountsManagementBoard() {
             </EnterpriseSearchCard>
 
             <Card title="账号列表">
+              {error ? (
+                <Alert
+                  type="warning"
+                  showIcon
+                  style={{ marginBottom: 16 }}
+                  message="账号列表暂不可用"
+                  description={error}
+                />
+              ) : null}
+              <Space style={{ marginBottom: 16 }}>
+                <Button icon={<ReloadOutlined />} onClick={() => void loadAccounts()}>
+                  刷新列表
+                </Button>
+              </Space>
               <Table
                 rowKey="key"
                 columns={accountColumns}
-                dataSource={rows}
+                dataSource={accounts}
+                loading={loading}
                 pagination={{ pageSize: 5, showSizeChanger: false }}
                 scroll={{ x: 980 }}
               />
@@ -290,4 +309,16 @@ export function AccountsManagementBoard() {
       </Row>
     </Space>
   );
+}
+
+function toAccountRow(account: EnterpriseAccountRecord): AccountRow {
+  return {
+    key: account.accountId,
+    name: account.name,
+    phone: account.phone,
+    role: account.roleName,
+    scope: '企业账号',
+    status: account.status === 'disabled' ? '停用' : account.status === 'pending' ? '待激活' : '启用',
+    lastActiveAt: account.lastActiveAt ?? '尚未登录',
+  };
 }

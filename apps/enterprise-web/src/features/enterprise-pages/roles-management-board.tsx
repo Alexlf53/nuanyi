@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AuditOutlined,
   CheckCircleOutlined,
@@ -28,8 +28,10 @@ import {
   Tag,
   Timeline,
   Typography,
+  message,
   type TableProps,
 } from 'antd';
+import { EnterprisePermissionCode, type EnterpriseSession } from '@nuanyi/shared-kernel';
 
 import { PageSection } from './page-section';
 import {
@@ -39,15 +41,21 @@ import {
   joinEnterpriseFilterClassNames,
 } from './filters/enterprise-filter-layout';
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
-import { resolveEnterpriseSettingsActionPermission } from './enterprise-action-permission-facade';
-import { getEnterpriseRbacPendingMessage, listEnterpriseRolesFromApi } from './enterprise-rbac-client';
+import {
+  getEnterprisePermissionOptions,
+  getEnterpriseRoles,
+  getEnterpriseRoleSaveErrorMessage,
+  saveEnterpriseRole,
+  type EnterpriseRoleRecord,
+} from './enterprise-rbac-client';
+import { getEnterpriseSessionFromClient, getMockRoleFromPhone } from '../enterprise-session/enterprise-auth-client';
 
 interface RoleRow {
   key: string;
   name: string;
+  roleCode: string;
   users: number;
-  menuScope: string;
-  dataScope: string;
+  permissions: EnterprisePermissionCode[];
   status: string;
   updatedAt: string;
 }
@@ -59,133 +67,120 @@ const roleSummaries = [
   { title: '待复核变更', value: 1, suffix: '项', icon: <AuditOutlined /> },
 ];
 
-const roleRows: RoleRow[] = [
-  {
-    key: 'role-1',
-    name: '企业管理员',
-    users: 2,
-    menuScope: '全部菜单',
-    dataScope: '企业全部数据',
-    status: '启用',
-    updatedAt: '2026-06-26 10:18',
-  },
-  {
-    key: 'role-2',
-    name: '招聘主管',
-    users: 1,
-    menuScope: '业务菜单 + 团队数据',
-    dataScope: '部门职位',
-    status: '启用',
-    updatedAt: '2026-06-25 18:20',
-  },
-  {
-    key: 'role-3',
-    name: '招聘专员',
-    users: 3,
-    menuScope: '职位/简历/面试',
-    dataScope: '本人负责职位',
-    status: '启用',
-    updatedAt: '2026-06-25 15:08',
-  },
-  {
-    key: 'role-4',
-    name: '只读观察员',
-    users: 0,
-    menuScope: '工作台/简历只读',
-    dataScope: '企业全部数据',
-    status: '停用',
-    updatedAt: '2026-06-18 14:10',
-  },
-  {
-    key: 'role-5',
-    name: '外部协作',
-    users: 0,
-    menuScope: '面试日程只读',
-    dataScope: '指定职位',
-    status: '草稿',
-    updatedAt: '2026-06-17 09:30',
-  },
-];
-
 const roleStatusColorMap: Record<string, string> = {
   启用: 'success',
   停用: 'default',
-  草稿: 'processing',
 };
 
-const roleEditPermission = resolveEnterpriseSettingsActionPermission({ disabledReason: getEnterpriseRbacPendingMessage() });
-const roleAssignPermission = resolveEnterpriseSettingsActionPermission({ disabledReason: getEnterpriseRbacPendingMessage() });
-const roleDisablePermission = resolveEnterpriseSettingsActionPermission({ disabledReason: getEnterpriseRbacPendingMessage() });
-
-const roleColumns: TableProps<RoleRow>['columns'] = [
-  {
-    title: '角色',
-    dataIndex: 'name',
-    key: 'name',
-    width: 168,
-    render: (name: string, row: RoleRow) => (
-      <Space orientation="vertical" size={2}>
-        <Typography.Text strong>{name}</Typography.Text>
-        <Typography.Text type="secondary">{row.users} 个账号</Typography.Text>
-      </Space>
-    ),
-  },
-  { title: '菜单范围', dataIndex: 'menuScope', key: 'menuScope', width: 210 },
-  { title: '数据范围', dataIndex: 'dataScope', key: 'dataScope', width: 180 },
-  {
-    title: '状态',
-    dataIndex: 'status',
-    key: 'status',
-    width: 112,
-    render: (status: string) => <Tag color={roleStatusColorMap[status]}>{status}</Tag>,
-  },
-  { title: '更新时间', dataIndex: 'updatedAt', key: 'updatedAt', width: 168 },
-  {
-    title: '操作',
-    key: 'actions',
-    fixed: 'right',
-    width: 148,
-    render: () => (
-      <Space direction="vertical" size={2} className="enterprise-settings-action-stack">
-        <Space size={0} wrap={false} className="enterprise-settings-action-row">
-          <Button type="link" disabled title={roleEditPermission.disabledReason}>编辑</Button>
-          <Button type="link" disabled title={roleAssignPermission.disabledReason}>分配权限</Button>
-        </Space>
-        <Space size={0} wrap={false} className="enterprise-settings-action-row">
-          <Button type="link" danger disabled title={roleDisablePermission.disabledReason}>停用</Button>
-        </Space>
-      </Space>
-    ),
-  },
-];
-
 export function RolesManagementBoard() {
-  const [rows, setRows] = useState<RoleRow[]>(roleRows);
+  const [messageApi, messageContextHolder] = message.useMessage();
+  const [roles, setRoles] = useState<RoleRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string>();
+  const [editingRoleId, setEditingRoleId] = useState<string>();
+  const [permissionValues, setPermissionValues] = useState<EnterprisePermissionCode[]>([]);
+  const permissionOptions = useMemo(() => getEnterprisePermissionOptions(), []);
 
   useEffect(() => {
-    void listEnterpriseRolesFromApi()
-      .then((items) => {
-        if (items.length > 0) {
-          setRows(items.map((item) => ({
-            key: item.roleId,
-            name: item.roleName,
-            users: item.memberCount,
-            menuScope: item.menuScopeLabel,
-            dataScope: item.dataScopeLabel,
-            status: item.statusLabel,
-            updatedAt: item.updatedAtLabel,
-          })));
-        }
-      })
-      .catch(() => undefined);
+    void loadRoles();
   }, []);
+
+  async function loadRoles() {
+    setLoading(true);
+    setError(undefined);
+    try {
+      const session = await getEnterpriseSessionFromClient(getMockRoleFromPhone('13800000000'));
+      const items = await getEnterpriseRoles({ companyId: session.company.id, accountId: session.account.id });
+      setRoles(items.map(toRoleRow));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : '角色列表暂时不可用，请稍后刷新重试');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleSaveRole() {
+    const role = roles.find((item) => item.key === editingRoleId);
+    if (!role) {
+      return;
+    }
+    setSaving(true);
+    try {
+      const session = await getEnterpriseSessionFromClient(getMockRoleFromPhone('13800000000'));
+      await saveEnterpriseRole({
+        roleId: role.key,
+        roleCode: role.roleCode,
+        roleName: role.name,
+        permissions: permissionValues,
+        status: role.status === '停用' ? 'disabled' : 'enabled',
+      }, { companyId: session.company.id, accountId: session.account.id });
+      await loadRoles();
+      setEditingRoleId(undefined);
+      messageApi.success('角色权限已保存。');
+    } catch (caught) {
+      messageApi.error(getEnterpriseRoleSaveErrorMessage(caught instanceof Error ? caught.message : undefined));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const roleColumns: TableProps<RoleRow>['columns'] = [
+    {
+      title: '角色',
+      dataIndex: 'name',
+      key: 'name',
+      width: 168,
+      render: (name: string, row: RoleRow) => (
+        <Space orientation="vertical" size={2}>
+          <Typography.Text strong>{name}</Typography.Text>
+          <Typography.Text type="secondary">{row.users} 个账号</Typography.Text>
+        </Space>
+      ),
+    },
+    {
+      title: '权限摘要',
+      dataIndex: 'permissions',
+      key: 'permissions',
+      width: 280,
+      render: (permissions: EnterprisePermissionCode[]) => permissions.length ? permissions.slice(0, 3).map((code) => (
+        <Tag key={code}>{permissionOptions.find((item) => item.value === code)?.label ?? code}</Tag>
+      )) : '未配置权限',
+    },
+    {
+      title: '状态',
+      dataIndex: 'status',
+      key: 'status',
+      width: 112,
+      render: (status: string) => <Tag color={roleStatusColorMap[status]}>{status}</Tag>,
+    },
+    { title: '更新时间', dataIndex: 'updatedAt', key: 'updatedAt', width: 168 },
+    {
+      title: '操作',
+      key: 'actions',
+      fixed: 'right',
+      width: 148,
+      render: (_, row) => (
+        <Button
+          type="link"
+          onClick={() => {
+            setEditingRoleId(row.key);
+            setPermissionValues(row.permissions);
+          }}
+        >
+          编辑权限
+        </Button>
+      ),
+    },
+  ];
 
   return (
     <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
+      {messageContextHolder}
       <PageSection
         title="角色管理"
-        description="维护企业端角色、菜单入口和数据范围配置，确保招聘协作按职责分工。"
-        primaryAction={{ label: '新增角色', icon: <PlusOutlined /> }}
+        description="维护企业端角色与权限配置，保存后会回到最新角色结果。"
+        primaryAction={{ label: '刷新角色', icon: <ReloadOutlined /> }}
         secondaryAction={{ label: '权限预览', icon: <FileSearchOutlined /> }}
       />
 
@@ -193,7 +188,7 @@ export function RolesManagementBoard() {
         {roleSummaries.map((item) => (
           <Col key={item.title} xs={24} md={12} xl={6}>
             <Card>
-              <Statistic title={item.title} value={item.value} suffix={item.suffix} prefix={item.icon} />
+              <Statistic title={item.title} value={item.title === '角色总数' ? roles.length : item.value} suffix={item.suffix} prefix={item.icon} />
             </Card>
           </Col>
         ))}
@@ -248,12 +243,19 @@ export function RolesManagementBoard() {
             </EnterpriseSearchCard>
 
             <Card title="角色列表">
+              {error ? <Typography.Text type="danger">{error}</Typography.Text> : null}
+              <Space style={{ marginBottom: 16 }}>
+                <Button icon={<ReloadOutlined />} onClick={() => void loadRoles()}>
+                  刷新角色
+                </Button>
+              </Space>
               <Table
                 rowKey="key"
                 columns={roleColumns}
-                dataSource={rows}
+                dataSource={roles}
+                loading={loading}
                 pagination={{ pageSize: 5, showSizeChanger: false }}
-                scroll={{ x: 1058 }}
+                scroll={{ x: 980 }}
               />
             </Card>
           </Space>
@@ -281,15 +283,56 @@ export function RolesManagementBoard() {
             <Card title="最近操作">
               <Timeline
                 items={[
-                  { color: 'green', icon: <CheckCircleOutlined />, content: '招聘专员角色已同步菜单权限。' },
-                  { color: 'blue', icon: <SafetyCertificateOutlined />, content: '招聘主管新增部门数据范围。' },
-                  { color: 'orange', icon: <LockOutlined />, content: '外部协作角色仍为草稿，未分配账号。' },
+                  { color: 'green', icon: <CheckCircleOutlined />, content: '角色权限保存后会自动刷新回显。' },
+                  { color: 'blue', icon: <SafetyCertificateOutlined />, content: '角色权限文案继续复用 shared-kernel。' },
+                  { color: 'orange', icon: <LockOutlined />, content: '账号启停与重置密码仍按后续 API 能力推进。' },
                 ]}
               />
             </Card>
           </Space>
         </Col>
       </Row>
+      <Card title="权限编辑">
+        <Space direction="vertical" size={12} style={{ width: '100%' }}>
+          <Typography.Text>
+            {editingRoleId ? `当前编辑：${roles.find((item) => item.key === editingRoleId)?.name ?? ''}` : '请选择一个角色进行权限编辑。'}
+          </Typography.Text>
+          <Select
+            mode="multiple"
+            value={permissionValues}
+            options={permissionOptions.map((item) => ({ value: item.value, label: item.label }))}
+            placeholder="请选择角色权限"
+            onChange={(values) => setPermissionValues(values)}
+            disabled={!editingRoleId}
+          />
+          <Space>
+            <Button type="primary" loading={saving} disabled={!editingRoleId} onClick={() => void handleSaveRole()}>
+              保存权限
+            </Button>
+            <Button
+              disabled={!editingRoleId}
+              onClick={() => {
+                setEditingRoleId(undefined);
+                setPermissionValues([]);
+              }}
+            >
+              取消
+            </Button>
+          </Space>
+        </Space>
+      </Card>
     </Space>
   );
+}
+
+function toRoleRow(role: EnterpriseRoleRecord): RoleRow {
+  return {
+    key: role.roleId,
+    roleCode: role.roleCode,
+    name: role.roleName,
+    users: role.memberCount ?? 0,
+    permissions: role.permissions,
+    status: role.status === 'disabled' ? '停用' : '启用',
+    updatedAt: role.updatedAt ?? '刚刚更新',
+  };
 }
