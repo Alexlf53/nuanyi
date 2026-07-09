@@ -375,6 +375,58 @@ git diff --check
 2. `pnpm --filter @nuanyi/mp build:mp-weixin`：通过；微信预览配置 normalize/verify 通过；Sass legacy JS API warning 仍为既有非阻断。
 3. `git diff --check`：通过。
 
+## 小程序我的投递记录最新状态收口
+
+更新日期：2026-07-09
+
+本轮为“我的投递再做一轮模块级收口”，在独立分支 `docs/mp-standard-job-code-display-audit-20260708` 完成。
+
+### 1. 主题
+
+1. 主题：`记录一眼看懂最新状态`
+2. 目标：围绕“列表/详情里的状态与时间层级 / 关键时间或下一步提示一致性 / 空态与失败态口径”，把求职者看投递记录这条链路再收紧一轮，不扩状态机、不改 API。
+
+### 2. 改动点
+
+1. 列表卡状态与时间：
+   - `apps/mp/src/components/records/RecordCard.vue`
+   - 把投递模式下的状态说明收成“先看当前进度和投递时间”，面试模式下把说明改成“当前面试进展：...”，让用户先扫到最关键的信息层。
+2. 详情摘要时间口径：
+   - `apps/mp/src/components/applications/ApplicationSummaryCard.vue`
+   - 将时间文案收成“最新同步 ... · 首次投递于 ...”，先把最新状态和首次投递时间讲清楚。
+3. 页面级弱提示与空态：
+   - `apps/mp/src/pages/records/index.vue`
+   - 加载、失败、空态口径统一成“先更新最新进度和时间”，避免只讲同步或只讲状态。
+   - `apps/mp/src/pages/applications/detail.vue`
+   - 面试详情 fallback 和提交后 notice 统一成“最新进度和时间”，和记录页的时间口径对齐。
+
+### 3. 本轮未改
+
+1. 不改 API/shared-kernel/企业端/平台端。
+2. 不新增 tab、不扩状态机、不堆 guard、不假成功。
+3. 不碰职位详情主链路、简历编辑或求职期望入口。
+
+### 4. 验证结果
+
+已执行：
+
+```bash
+pnpm --filter @nuanyi/mp typecheck
+pnpm --filter @nuanyi/mp build
+git diff --check
+```
+
+结果：
+
+1. `pnpm --filter @nuanyi/mp typecheck`：通过。
+2. `pnpm --filter @nuanyi/mp build`：通过；Sass legacy JS API warning 仍为既有非阻断。
+3. `git diff --check`：通过。
+
+### 5. 风险与边界
+
+1. 本轮只重排现有稳定字段和弱提示文案，不改变投递数据来源。
+2. 本轮不是马上验收场景；已用 `pnpm --filter @nuanyi/mp build` 做本地构建确认，无需额外 dev server 重启。
+
 ### 3. 风险与边界
 
 1. 本轮只复用现有时间线首条状态文案，不改变投递详情数据来源和状态含义。

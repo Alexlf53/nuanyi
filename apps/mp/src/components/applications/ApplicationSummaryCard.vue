@@ -17,7 +17,7 @@ defineProps<{
     <text class="application-summary-card__summary">当前进度：{{ application.statusText }}</text>
     <view class="application-summary-card__status">
       <StatusBadge :text="application.statusText" :tone="application.statusTone" />
-      <text class="application-summary-card__time">投递于 {{ application.submittedAt }} · 更新于 {{ application.updatedAt }}</text>
+      <text class="application-summary-card__time">最新同步 {{ application.updatedAt }} · 首次投递于 {{ application.submittedAt }}</text>
     </view>
   </view>
 </template>
