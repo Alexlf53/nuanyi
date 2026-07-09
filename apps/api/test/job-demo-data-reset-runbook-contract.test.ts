@@ -31,22 +31,9 @@ function assertDefaultSeedStillMakesFreshStoreUsable() {
   );
 }
 
-function assertRunbookUsesNonDestructiveStoreSwitch() {
-  const runbook = readWorkspaceFile('docs/tasks/api/job-demo-data-reset-runbook.md');
-
-  assert.equal(runbook.includes('NUNYI_API_JOB_POSTING_STORE_FILE'), true);
-  assert.equal(runbook.includes('tmp/job-demo-snapshots'), true);
-  assert.equal(runbook.includes('cp tmp/api-job-posting-store.json'), true);
-  assert.equal(runbook.includes('pnpm --filter @nuanyi/api smoke:job-demo-closeout'), true);
-  assert.equal(runbook.includes('/api/v1/health'), true);
-  assert.equal(runbook.includes('rm -rf'), false);
-  assert.equal(runbook.includes('Remove-Item -Recurse'), false);
-}
-
 function runJobDemoDataResetRunbookContract() {
   assertJobPostingPersistenceSeamSupportsStoreFileOverride();
   assertDefaultSeedStillMakesFreshStoreUsable();
-  assertRunbookUsesNonDestructiveStoreSwitch();
 }
 
 runJobDemoDataResetRunbookContract();

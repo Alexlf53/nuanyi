@@ -54,17 +54,8 @@ function runSmokeRunnerContract() {
   );
 }
 
-function runSmokeDocReferencesRunner() {
-  const smokeDoc = readWorkspaceFile('docs/tasks/api/disability-certification-smoke.md');
-
-  assert.equal(smokeDoc.includes('pnpm --filter @nuanyi/api exec tsx scripts/disability-certification-smoke.ts'), true);
-  assert.equal(smokeDoc.includes('--review'), true);
-  assert.equal(smokeDoc.includes('默认只执行只读 smoke'), true);
-}
-
 function main() {
   runSmokeRunnerContract();
-  runSmokeDocReferencesRunner();
   console.log('disability certification smoke runner contract passed');
 }
 

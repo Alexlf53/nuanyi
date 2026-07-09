@@ -34,7 +34,7 @@ const loadingCopy: RuntimeStateCopy = {
 const fallbackCopy: RuntimeStateCopy = {
   state: 'error',
   title: '面试详情暂时没有同步成功',
-  description: '已先展示本地投递详情和可用面试安排。你可以稍后重试刷新。',
+  description: '已先展示本地投递详情和可用面试安排，稍后重试会重新同步最新进度和时间。',
   actionText: '重试'
 };
 
@@ -69,11 +69,11 @@ async function submitInterviewAction(action: InterviewAction) {
     : await rejectInterviewInvitation(applicationId.value, application.value.interview.interviewId);
 
   application.value = result.data;
-  detailNotice.value = result.source === 'api' ? '已提交面试反馈，正在同步最新面试安排和进展。' : result.notice ?? '';
+  detailNotice.value = result.source === 'api' ? '已提交面试反馈，正在同步最新进度和时间。' : result.notice ?? '';
 
   if (result.source === 'api') {
     showMockToast(result.message);
-    await refreshApplicationDetail(`${result.message}，已同步最新面试安排和进展。`);
+    await refreshApplicationDetail(`${result.message}，已同步最新进度和时间。`);
     actionSubmitting.value = '';
     return;
   }

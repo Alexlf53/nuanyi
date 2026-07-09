@@ -52,7 +52,7 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
         <text class="record-card__summary">当前进度：{{ item.statusText }}</text>
         <RecordStatusSection
           compact
-          description="投递状态来自求职者侧记录，面试进展会在企业反馈后同步。"
+          description="先看当前进度和投递时间，面试进展会在企业反馈后同步。"
           :status-text="item.statusText"
           :time-label="`投递于：${item.submittedAt}`"
           :tone="item.statusTone"
@@ -60,7 +60,7 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
         <RecordStatusSection
           v-if="item.interview"
           compact
-          :description="item.interview.statusView.description"
+          :description="`当前面试进展：${item.interview.statusView.description}`"
           :status-text="item.interview.statusView.label"
           :tone="item.interview.statusView.tone"
         />

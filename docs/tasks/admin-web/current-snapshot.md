@@ -4,17 +4,16 @@
 
 用途：小毛/平台端会话恢复时优先读本文件。完整任务正文去 `handoffs/`，本文件只保留稳定恢复信息。
 
-## 1. 当前状态
+## 1. 稳定恢复信息
 
 | 项目 | 状态 |
 | --- | --- |
 | 负责人 | 小毛 |
 | 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
-| 当前范围 | `apps/admin-web` 平台端长期工位 |
-| 当前关注模块 | `/audit/*`、`/leads`、`/settings/logs`、`/settings/configs`、`/interviews` |
-| 当前文档模式 | 单包正文写入 `docs/tasks/admin-web/handoffs/`；`task-handoff.md` 只保留摘要与索引 |
-| 页面口径 | `/settings/logs`、`/settings/configs`、`/risk` 仍以展示壳或轻量收口为主，不代表生产能力 |
+| 平台范围 | `apps/admin-web` |
+| 文档模式 | 单包正文写入 `docs/tasks/admin-web/handoffs/`，本文件只保留稳定恢复信息 |
+| 页面口径 | `/settings/logs`、`/settings/configs`、`/risk`、`/interviews` 仍以展示壳或轻量收口为主，不代表生产能力 |
 
 ## 2. 硬规则
 

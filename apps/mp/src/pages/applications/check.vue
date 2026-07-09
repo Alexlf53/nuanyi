@@ -117,23 +117,23 @@ function handlePrimaryAction() {
 
 <template>
   <view class="ny-page application-check" :class="{ 'ny-large-text': largeTextEnabled }">
-    <view class="application-check__summary ny-card">
-      <text class="application-check__eyebrow">投递前置校验</text>
-      <text v-if="created" class="application-check__title">投递成功</text>
+  <view class="application-check__summary ny-card">
+    <text class="application-check__eyebrow">投递前置校验</text>
+      <text v-if="created" class="application-check__title">投递已完成</text>
       <text v-else-if="loading" class="application-check__title">正在校验投递条件</text>
       <text v-else-if="canApply" class="application-check__title">资料已满足投递要求</text>
       <text v-else class="application-check__title">暂时不能投递</text>
       <text class="application-check__desc">{{ data.job.title }} · {{ data.job.companyName }} · {{ data.job.salaryRange }}</text>
     </view>
 
-    <view v-if="created" class="application-check__list ny-card">
-      <text class="ny-section-title">投递结果</text>
-      <view class="application-check__result">
-        <text class="application-check__result-title">{{ created.statusText }}</text>
-        <text class="application-check__desc">{{ created.jobTitle }} · {{ created.companyName }}</text>
-        <text class="application-check__desc">简历快照完整度 {{ created.resumeSnapshotCompletion.score }}%</text>
+      <view v-if="created" class="application-check__list ny-card">
+        <text class="ny-section-title">投递结果</text>
+        <view class="application-check__result">
+          <text class="application-check__result-title">{{ created.statusText }}</text>
+          <text class="application-check__desc">{{ created.jobTitle }} · {{ created.companyName }}</text>
+          <text class="application-check__desc">简历快照完整度 {{ created.resumeSnapshotCompletion.score }}%</text>
+        </view>
       </view>
-    </view>
 
     <template v-else>
       <view class="application-check__list ny-card">

@@ -75,7 +75,7 @@ export type DisabilityCertificationAuditAdapter = {
   list(query?: DisabilityCertificationAuditListQuery): Promise<DisabilityCertificationAuditListResult>;
   detail(certificationId: string): Promise<DisabilityCertificationAuditDetail>;
   approve(certificationId: string): Promise<DisabilityCertificationAuditDetail>;
-  reject(certificationId: string): Promise<DisabilityCertificationAuditDetail>;
+  reject(certificationId: string, rejectReason: string): Promise<DisabilityCertificationAuditDetail>;
   logDetail(certificationId: string, query?: { page?: number; pageSize?: number }): Promise<ReviewLogDrawerDetail>;
 };
 

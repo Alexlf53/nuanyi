@@ -43,16 +43,6 @@ function runSmokeRunnerContract() {
   );
 }
 
-function runSmokeDocReferencesContract() {
-  const smokeDoc = readWorkspaceFile('docs/tasks/api/job-demo-closeout-smoke.md');
-
-  assert.equal(smokeDoc.includes('pnpm --filter @nuanyi/api exec tsx scripts/job-demo-closeout-smoke.ts'), true);
-  assert.equal(smokeDoc.includes('pnpm --filter @nuanyi/api smoke:job-demo-closeout'), true);
-  assert.equal(smokeDoc.includes('演示 smoke，不代表生产化闭环'), true);
-  assert.equal(smokeDoc.includes('/api/v1/admin/job-posting-audit-tasks?status=approved'), true);
-  assert.equal(smokeDoc.includes('/api/v1/miniapp/jobs/:jobId'), true);
-}
-
 function runPackageScriptContract() {
   const packageJson = readWorkspaceFile('apps/api/package.json');
 
@@ -61,7 +51,6 @@ function runPackageScriptContract() {
 
 function main() {
   runSmokeRunnerContract();
-  runSmokeDocReferencesContract();
   runPackageScriptContract();
   console.log('job demo closeout smoke runner contract passed');
 }

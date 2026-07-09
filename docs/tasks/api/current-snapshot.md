@@ -1,6 +1,6 @@
 # API 当前上下文快照
 
-更新日期：2026-07-08
+更新日期：2026-07-09
 
 用途：小习/API 会话恢复时优先读本文件。完整任务正文去 `handoffs/`，本文件只保留稳定恢复信息。
 
@@ -12,7 +12,7 @@
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
 | 当前范围 | `apps/api` API 长期工位 |
-| 当前关注模块 | `miniapp public jobs`、`miniapp applications`、`admin audit queries`、foundation auth/session/RBAC seam |
+| 当前关注模块 | `enterprise jobs`、`miniapp applications`、`miniapp public jobs`、foundation auth/session/RBAC seam |
 | 当前文档模式 | 单包正文写入 `docs/tasks/api/handoffs/`；`task-handoff.md` 只保留摘要与索引 |
 
 ## 2. 硬规则
@@ -20,10 +20,23 @@
 1. 只在 API 长期 cwd 内切新分支，不复用别的会话分支或 worktree。
 2. 涉及共享状态、DTO、权限、日志、流程、字段字典，先走公共底座。
 3. 完成前必须更新 `docs/tasks/api/task-handoff.md`，并新增当轮 `handoffs/*.md`。
-4. 改 API 运行时代码、DTO、mapper、controller、domain、环境变量或配置后，集成或验收前按协议重启并做 health/目标接口检查。
+4. 改 API runtime、DTO、mapper、controller、domain、环境变量或配置后，集成或验收前按协议重启并做 health/目标接口检查。
 5. 不在这里记录某一包的临时运行验证结果。
 
-## 3. 恢复阅读顺序
+## 3. 当前稳定口径
+
+1. 职位发布 MVP 口径是“审核通过即上架”：小程序公开职位列表/详情把 `approved` 和 `published` 都视为可见，并在公开 DTO 中统一投影 `status=published`。
+2. 小程序公开职位可展示 `standardJobName`，不公开 `standardJobCode`；搜索、匹配、统计不在当前链路扩展。
+3. 小程序投递当前公开链包含 `precheck/create` 和本轮新增的 application records 读链，错误包络继续保持结构化 4xx，不泄露工程词。
+4. 企业职位/投递/面试已有部分 Prisma write UOW seam；未配置 Prisma write repo 时仍保留 in-memory fallback，属于 dev/readiness degraded。
+5. RBAC、真实 session、完整 data scope、foundation audit-log、真实 OSS safe URL 仍是生产化缺口；health/readiness 不能标成生产完成。
+
+## 4. Handoffs 索引
+
+1. `docs/tasks/api/handoffs/2026-07-09-enterprise-jobs-boundary-closeout.md`
+2. `docs/tasks/api/handoffs/2026-07-09-application-records-read-mainline.md`
+
+## 5. 恢复阅读顺序
 
 1. `AGENTS.md`
 2. `docs/lead/handoff-protocol.md`

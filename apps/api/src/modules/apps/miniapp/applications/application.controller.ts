@@ -1,9 +1,12 @@
-import { Body, Controller, Headers, Inject, Post } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
+import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { MiniappApplicationApplicationService } from './application.application-service';
 import {
   MiniappApplicationCreateRequestDto,
   MiniappApplicationCreateResultDto,
+  MiniappApplicationRecordDetailDto,
+  MiniappApplicationRecordListItemDto,
   MiniappApplicationPrecheckRequestDto,
   MiniappApplicationPrecheckResultDto,
 } from './application.dto';
@@ -21,6 +24,22 @@ export class MiniappApplicationController {
     @Body() body: MiniappApplicationPrecheckRequestDto,
   ): ApiResponseDto<MiniappApplicationPrecheckResultDto> {
     return ok(this.applicationService.precheck({ userId }, body));
+  }
+
+  @Get()
+  list(
+    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Query() query: { page?: string; pageSize?: string },
+  ): ApiResponseDto<PageResponseDto<MiniappApplicationRecordListItemDto>> {
+    return ok(this.applicationService.list({ userId }, query));
+  }
+
+  @Get(':applicationId')
+  get(
+    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Param('applicationId') applicationId: string,
+  ): ApiResponseDto<MiniappApplicationRecordDetailDto> {
+    return ok(this.applicationService.getDetail({ userId }, applicationId));
   }
 
   @Post()

@@ -46,8 +46,9 @@ export class EnterpriseJobPostingApplicationService {
 
   submit(jobId: string, headers: { companyId?: string; accountId?: string }): EnterpriseJobPostingDto {
     try {
+      const normalizedJobId = this.normalizeJobId(jobId, true);
       const session = this.enterpriseSessionService.resolve(headers);
-      return this.domainService.submitForAudit(jobId, {
+      return this.domainService.submitForAudit(normalizedJobId, {
         companyId: session.companyId,
         accountId: session.accountId ?? '',
       });
@@ -60,24 +61,30 @@ export class EnterpriseJobPostingApplicationService {
     headers: { companyId?: string; accountId?: string },
     query: { page?: string; pageSize?: string; status?: string },
   ): PageResponseDto<EnterpriseJobPostingDto> {
-    const session = this.enterpriseSessionService.resolve(headers);
-    const page = Number(query.page ?? 1);
-    const pageSize = Number(query.pageSize ?? 20);
-    const jobs = this.domainService
-      .listByCompany(session.companyId)
-      .filter((job) => !query.status || job.status === query.status);
-    const start = (page - 1) * pageSize;
+    try {
+      const session = this.enterpriseSessionService.resolve(headers);
+      const page = this.normalizePositiveInteger(query.page, 1, 'page');
+      const pageSize = this.normalizePositiveInteger(query.pageSize, 20, 'pageSize');
+      const status = this.normalizeStatus(query.status);
+      const jobs = this.domainService
+        .listByCompany(session.companyId)
+        .filter((job) => !status || job.status === status);
+      const start = (page - 1) * pageSize;
 
-    return {
-      items: jobs.slice(start, start + pageSize),
-      pagination: toPageMeta(page, pageSize, jobs.length),
-    };
+      return {
+        items: jobs.slice(start, start + pageSize),
+        pagination: toPageMeta(page, pageSize, jobs.length),
+      };
+    } catch (error) {
+      mapJobPostingDomainError(error);
+    }
   }
 
   get(jobId: string, headers: { companyId?: string; accountId?: string }): EnterpriseJobPostingDto {
     try {
+      const normalizedJobId = this.normalizeJobId(jobId, true);
       const session = this.enterpriseSessionService.resolve(headers);
-      const job = this.domainService.getById(jobId);
+      const job = this.domainService.getById(normalizedJobId);
       if (job.companyId !== session.companyId) {
         throw new JobPostingDomainError(JobPostingErrorCode.ScopeMismatch, 'Enterprise job scope mismatch');
       }
@@ -90,8 +97,9 @@ export class EnterpriseJobPostingApplicationService {
 
   publish(jobId: string, headers: { companyId?: string; accountId?: string }): EnterpriseJobPostingDto {
     try {
+      const normalizedJobId = this.normalizeJobId(jobId, true);
       const session = this.enterpriseSessionService.resolve(headers);
-      return this.domainService.publish(jobId, {
+      return this.domainService.publish(normalizedJobId, {
         companyId: session.companyId,
         accountId: session.accountId ?? '',
       });
@@ -102,8 +110,9 @@ export class EnterpriseJobPostingApplicationService {
 
   offline(jobId: string, headers: { companyId?: string; accountId?: string }): EnterpriseJobPostingDto {
     try {
+      const normalizedJobId = this.normalizeJobId(jobId, true);
       const session = this.enterpriseSessionService.resolve(headers);
-      return this.domainService.offline(jobId, {
+      return this.domainService.offline(normalizedJobId, {
         companyId: session.companyId,
         accountId: session.accountId ?? '',
       });
@@ -114,8 +123,9 @@ export class EnterpriseJobPostingApplicationService {
 
   delete(jobId: string, headers: { companyId?: string; accountId?: string }): void {
     try {
+      const normalizedJobId = this.normalizeJobId(jobId, true);
       const session = this.enterpriseSessionService.resolve(headers);
-      this.domainService.delete(jobId, {
+      this.domainService.delete(normalizedJobId, {
         companyId: session.companyId,
         accountId: session.accountId ?? '',
       });
@@ -125,6 +135,46 @@ export class EnterpriseJobPostingApplicationService {
   }
 
   readonly statuses = JobStatus;
+
+  private normalizeJobId(jobId: string, required: true): string;
+  private normalizeJobId(jobId?: string, required?: false): string | undefined;
+  private normalizeJobId(jobId?: string, required = false): string | undefined {
+    const normalized = jobId?.trim();
+    if (normalized) {
+      return normalized;
+    }
+
+    if (!required) {
+      return undefined;
+    }
+
+    throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '职位标识不能为空');
+  }
+
+  private normalizeStatus(status?: string): JobStatus | undefined {
+    if (!status) {
+      return undefined;
+    }
+
+    if (Object.values(JobStatus).includes(status as JobStatus)) {
+      return status as JobStatus;
+    }
+
+    throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '职位状态无效');
+  }
+
+  private normalizePositiveInteger(value: string | undefined, fallback: number, field: 'page' | 'pageSize'): number {
+    if (value === undefined) {
+      return fallback;
+    }
+
+    const parsed = Number(value);
+    if (Number.isInteger(parsed) && parsed > 0) {
+      return parsed;
+    }
+
+    throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, `职位分页参数 ${field} 不合法`);
+  }
 
   private normalizeDraftBody(body: SaveEnterpriseJobDraftRequestDto): Omit<
     SubmitJobPostingInput,
@@ -136,24 +186,24 @@ export class EnterpriseJobPostingApplicationService {
       raw.salaryMode === undefined &&
       (raw.salaryNegotiable === true || raw.salaryText?.trim() === '面议');
     const base = {
-      jobId: raw.jobId,
-      title: raw.title ?? '',
+      jobId: this.normalizeJobId(raw.jobId) ?? undefined,
+      title: this.normalizeRequiredText(raw.title, '职位标题必填'),
       standardJobCode: raw.standardJobCode?.trim() || undefined,
       standardJobName: raw.standardJobName?.trim() || undefined,
-      headcount: this.numberOrDefault(raw.headcount, 1),
+      headcount: this.normalizePositiveIntegerValue(raw.headcount, 1, '招聘人数必须为正整数'),
       experienceRequirement: raw.experienceRequirement ?? '',
       educationRequirement: raw.educationRequirement ?? '',
       tags: raw.tags ?? [],
       accessibilityTags: this.normalizeAccessibilityTags(raw.accessibilityTags),
-      description: raw.description ?? '',
+      description: this.normalizeRequiredText(raw.description, '职位详情必填'),
       workTime: raw.workTime,
       benefits: raw.benefits ?? [],
       province: raw.province ?? '',
       city: raw.city ?? '',
       district: raw.district,
-      address,
-      latitude: this.numberOrDefault(raw.latitude, 0),
-      longitude: this.numberOrDefault(raw.longitude, 0),
+      address: this.normalizeRequiredText(address, '工作地址必填'),
+      latitude: this.normalizeNumberOrDefault(raw.latitude, 0),
+      longitude: this.normalizeNumberOrDefault(raw.longitude, 0),
     };
 
     if (isLegacyNegotiable) {
@@ -202,7 +252,29 @@ export class EnterpriseJobPostingApplicationService {
     };
   }
 
-  private numberOrDefault(value: unknown, fallback: number): number {
+  private normalizeRequiredText(value: unknown, message: string): string {
+    const text = typeof value === 'string' ? value.trim() : '';
+    if (text) {
+      return text;
+    }
+
+    throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, message);
+  }
+
+  private normalizePositiveIntegerValue(value: unknown, fallback: number, message: string): number {
+    if (value === undefined || value === null) {
+      return fallback;
+    }
+
+    const parsed = typeof value === 'number' ? value : Number(value);
+    if (Number.isInteger(parsed) && parsed > 0) {
+      return parsed;
+    }
+
+    throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, message);
+  }
+
+  private normalizeNumberOrDefault(value: unknown, fallback: number): number {
     return typeof value === 'number' && !Number.isNaN(value) ? value : fallback;
   }
 

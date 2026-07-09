@@ -217,7 +217,7 @@ function retryLoadMoreJobs() {
       <text v-else-if="refreshFeedbackState === 'updated'" class="jobs-page__refresh-text">职位已更新</text>
     </view>
 
-    <text v-if="!runtimeCopy" class="jobs-page__hint">先看岗位要求和工作地点，投递前会在详情页继续校验资料与岗位条件。</text>
+    <text v-if="!runtimeCopy" class="jobs-page__hint">先看岗位要求和工作地点，再决定要不要继续投递。</text>
 
     <RuntimeMockPanel class="jobs-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="职位列表" @change="setRuntimeState" />
 

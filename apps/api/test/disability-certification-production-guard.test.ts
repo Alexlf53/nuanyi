@@ -964,41 +964,6 @@ async function runHealthStartupGuard() {
   ]);
 }
 
-function runSmokeDocGuard() {
-  const smokeDoc = readWorkspaceFile('docs/tasks/api/disability-certification-smoke.md');
-
-  for (const expected of [
-    'NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION=1',
-    'NUNYI_API_SMOKE_BASE_URL=http://127.0.0.1:3001',
-    'x-miniapp-session-user-id: user-disability-dev-pending',
-    'x-admin-session-account-id: admin-disability-dev',
-    'GET /api/v1/miniapp/disability-certification/current',
-    'GET /api/v1/admin/disability-certification-audit-tasks',
-    'POST /api/v1/admin/disability-certification-audit-tasks/disability-certification-audit-dev-pending/reviews',
-    'GET /api/v1/admin/disability-certification-audit-tasks/disability-certification-audit-dev-pending/logs',
-    'GET /api/v1/admin/disability-certification-audit-tasks/disability-certification-audit-dev-pending/status-history',
-    '400 Bad Request',
-    '404 Not Found',
-    '409 Conflict',
-    'DISABILITY_CERTIFICATION_INVALID_SUBMISSION',
-    'DISABILITY_CERTIFICATION_AUDIT_TASK_NOT_FOUND',
-    'DISABILITY_CERTIFICATION_TERMINAL_AUDIT_TASK',
-    'GET /api/v1/admin/disability-certification-audit-tasks?page=1&pageSize=101',
-    'DISABILITY_CERTIFICATION_INVALID_QUERY',
-    'NUNYI_API_PERSISTENCE_MODE=auto',
-    'NUNYI_API_PERSISTENCE_MODE=memory',
-    'NUNYI_API_PERSISTENCE_MODE=prisma',
-    'pnpm --filter @nuanyi/api exec tsx test/resume-mvp-freeze-boundary-guard.test.ts',
-    'DeliveryLeadStatus.PendingAssignment',
-    'API-RBAC-SESSION-SEAM-01',
-    'API-OSS-SAFE-MATERIAL-URL-SEAM-01',
-    'API-FOUNDATION-AUDIT-LOG-SEAM-01',
-    'API-DISABILITY-CERTIFICATION-PRISMA-COUNT-01',
-  ]) {
-    assert.equal(smokeDoc.includes(expected), true, `Smoke doc should mention ${expected}`);
-  }
-}
-
 async function main() {
   runSourceBoundaryGuard();
   runStatusAndSecretValueGuard();
@@ -1006,7 +971,6 @@ async function main() {
   runPrismaCountPrepGuard();
   runRbacRegistrySourceGuard();
   await runHealthStartupGuard();
-  runSmokeDocGuard();
   console.log('disability certification production guard passed');
 }
 

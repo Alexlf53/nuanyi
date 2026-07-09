@@ -41,13 +41,19 @@ export async function requestJson<T>(path: string, init?: RequestInit): Promise<
   });
 }
 
-export function buildReviewRequestInit(action: DisabilityCertificationAuditReviewAction): RequestInit {
+export function buildReviewRequestInit(
+  action: DisabilityCertificationAuditReviewAction,
+  rejectReason?: string,
+): RequestInit {
   return {
     method: 'POST',
     headers: {
       [ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId(),
     },
-    body: JSON.stringify({ result: toSharedReviewResult(action) }),
+    body: JSON.stringify({
+      result: toSharedReviewResult(action),
+      ...(rejectReason ? { rejectReason } : {}),
+    }),
   };
 }
 
@@ -60,10 +66,10 @@ export const disabilityCertificationAuditClient = {
       `/api/v1/admin/disability-certification-audit-tasks/${encodeURIComponent(certificationId)}`,
     );
   },
-  review(certificationId: string, action: DisabilityCertificationAuditReviewAction) {
+  review(certificationId: string, action: DisabilityCertificationAuditReviewAction, rejectReason?: string) {
     return requestJson<DisabilityCertificationAuditActionResultDto>(
       `/api/v1/admin/disability-certification-audit-tasks/${encodeURIComponent(certificationId)}/reviews`,
-      buildReviewRequestInit(action),
+      buildReviewRequestInit(action, rejectReason),
     );
   },
   logs(certificationId: string, page: number, pageSize: number) {

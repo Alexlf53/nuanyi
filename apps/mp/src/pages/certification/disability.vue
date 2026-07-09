@@ -4,17 +4,22 @@ import { onLoad } from '@dcloudio/uni-app';
 import BottomActionBar from '@/components/BottomActionBar.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import {
+  handleDisabilityCertificationMaterialAction,
   getDisabilityCertificationPendingView,
-  loadDisabilityCertificationView
+  loadDisabilityCertificationView,
+  submitDisabilityCertification
 } from '@/adapters/disability-certification-adapter';
 import { useLargeText } from '@/composables/useLargeText';
+import type { SubmitMiniappDisabilityCertificationRequestDto } from '@/adapters/miniapp-disability-certification-api';
 
 const view = ref(getDisabilityCertificationPendingView());
 const loading = ref(true);
+const submitting = ref(false);
 const certificateFrontImage = ref('');
 const certificateBackImage = ref('');
 const holderName = ref('李明');
 const certificateNumber = ref('330000000000000000');
+const preparedMaterials = ref<SubmitMiniappDisabilityCertificationRequestDto['materials']>([]);
 const { largeTextEnabled } = useLargeText();
 
 async function refreshCertificationView() {
@@ -28,6 +33,10 @@ onLoad(async () => {
 });
 
 async function handleSubmit() {
+  if (submitting.value) {
+    return;
+  }
+
   if (!certificateFrontImage.value || !certificateBackImage.value) {
     uni.showToast({ title: '请先上传残疾证正反面', icon: 'none' });
     return;
@@ -38,7 +47,48 @@ async function handleSubmit() {
     return;
   }
 
-  uni.showToast({ title: '提交审核能力准备中', icon: 'none' });
+  if (preparedMaterials.value.length < 2) {
+    uni.showToast({ title: '请先等待材料准备完成', icon: 'none' });
+    return;
+  }
+
+  submitting.value = true;
+  try {
+    view.value = await submitDisabilityCertification({
+      certificateNumber: certificateNumber.value.trim(),
+      disabilityType: holderName.value.trim(),
+      materials: preparedMaterials.value
+    });
+    uni.showToast({ title: '资料已提交，请等待审核结果同步', icon: 'none' });
+    await refreshCertificationView();
+  } finally {
+    submitting.value = false;
+  }
+}
+
+async function prepareCertificateMaterial(side: 'front' | 'back') {
+  const materialView = view.value.requiredMaterials.find((item) => item.id === 'certificate-material');
+  if (!materialView) {
+    uni.showToast({ title: '材料准备暂不可用', icon: 'none' });
+    return;
+  }
+
+  const result = await handleDisabilityCertificationMaterialAction(materialView);
+  if (result.type === 'toast') {
+    uni.showToast({ title: result.title, icon: 'none' });
+    return;
+  }
+
+  if (result.type !== 'material-prepared') {
+    uni.showToast({ title: '材料准备暂不可用', icon: 'none' });
+    return;
+  }
+
+  if (side === 'front') {
+    preparedMaterials.value = [result.material, preparedMaterials.value[1]].filter(Boolean) as SubmitMiniappDisabilityCertificationRequestDto['materials'];
+  } else {
+    preparedMaterials.value = [preparedMaterials.value[0], result.material].filter(Boolean) as SubmitMiniappDisabilityCertificationRequestDto['materials'];
+  }
 }
 
 function chooseCertificateImage(side: 'front' | 'back') {
@@ -46,7 +96,7 @@ function chooseCertificateImage(side: 'front' | 'back') {
     count: 1,
     sizeType: ['compressed'],
     sourceType: ['album', 'camera'],
-    success: ({ tempFilePaths }) => {
+    success: async ({ tempFilePaths }) => {
       const [imagePath] = tempFilePaths;
 
       if (!imagePath) {
@@ -59,7 +109,8 @@ function chooseCertificateImage(side: 'front' | 'back') {
         certificateBackImage.value = imagePath;
       }
 
-      uni.showToast({ title: '已选择图片，可修改识别信息', icon: 'none' });
+      await prepareCertificateMaterial(side);
+      uni.showToast({ title: '已选择图片并完成材料准备', icon: 'none' });
     },
     fail: () => {
       uni.showToast({ title: '暂未选择图片', icon: 'none' });
@@ -140,7 +191,8 @@ function previewCertificateImage(imagePath: string) {
 
     <BottomActionBar
       aria-label="残疾人认证操作"
-      primary-text="提交审核"
+      :primary-disabled="submitting"
+      :primary-text="submitting ? '提交中' : '提交审核'"
       @primary="handleSubmit"
     />
   </view>

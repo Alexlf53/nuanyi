@@ -284,6 +284,36 @@ async function runMiniappApplicationCreateContract() {
     { exception: ConflictException, status: 409, code: 'MINIAPP_APPLICATION_DUPLICATE', message: '请勿重复投递同一职位' },
   );
 
+  const miniappList = applicationService.list({ userId: 'user-apply-ready' }, { page: '1', pageSize: '10' });
+  assert.equal(miniappList.pagination.totalItems, 1);
+  assert.equal(miniappList.items[0]?.applicationId, created.applicationId);
+  assert.equal(miniappList.items[0]?.job.jobId, created.job.jobId);
+  assert.equal(miniappList.items[0]?.job.title, created.job.title);
+  assert.equal(miniappList.items[0]?.company.companyId, created.company.companyId);
+  assert.equal(miniappList.items[0]?.company.companyName, created.company.companyName);
+  assert.equal(miniappList.items[0]?.resumeSnapshot.resumeSnapshotId, created.resumeSnapshot.resumeSnapshotId);
+  assert.equal(miniappList.items[0]?.resumeSnapshot.resumeId, created.resumeSnapshot.resumeId);
+  assert.equal(miniappList.items[0]?.resumeSnapshot.completion.score, created.resumeSnapshot.completion.score);
+
+  const miniappDetail = applicationService.getDetail({ userId: 'user-apply-ready' }, created.applicationId);
+  assert.equal(miniappDetail.applicationId, created.applicationId);
+  assert.equal(miniappDetail.job.jobId, created.job.jobId);
+  assert.equal(miniappDetail.job.title, created.job.title);
+  assert.equal(miniappDetail.company.companyId, created.company.companyId);
+  assert.equal(miniappDetail.company.companyName, created.company.companyName);
+  assert.equal(miniappDetail.resumeSnapshot.resumeSnapshotId, created.resumeSnapshot.resumeSnapshotId);
+  assert.equal(miniappDetail.resumeSnapshot.resumeId, created.resumeSnapshot.resumeId);
+  assert.equal(miniappDetail.statusHistory.length >= 1, true);
+
+  assert.throws(
+    () => applicationService.getDetail({ userId: 'user-demo-1' }, created.applicationId),
+    (error: unknown) => {
+      assert.equal(error instanceof NotFoundException, true);
+      assert.equal((error as { getStatus?: () => number }).getStatus?.(), 404);
+      return true;
+    },
+  );
+
   const enterpriseList = await enterpriseService.list(
     { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
     { candidateName: '许新暖', page: 1, pageSize: 10 },

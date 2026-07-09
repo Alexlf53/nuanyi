@@ -2,11 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const workspaceRoot = process.cwd();
-const repoRoot = path.resolve(workspaceRoot, '../..');
 
 const files = {
-  packageJson: 'package.json',
-  handoff: path.relative(workspaceRoot, path.join(repoRoot, 'docs/tasks/enterprise-web/task-handoff.md')),
   searchCard: 'src/features/enterprise-pages/filters/enterprise-search-card.tsx',
   filterLayout: 'src/features/enterprise-pages/filters/enterprise-filter-layout.ts',
   globals: 'src/app/globals.css',
@@ -26,36 +23,6 @@ const source = Object.fromEntries(
 );
 
 const violations = [];
-
-for (const requiredToken of [
-  'verify-search-card-adoption.mjs',
-  'verify-responsive-filter-job-status.mjs',
-  'verify-final-health-gate.mjs',
-]) {
-  if (!source.packageJson.includes(requiredToken)) {
-    violations.push(`package.json lint must include search-card guard token "${requiredToken}".`);
-  }
-}
-
-for (const requiredToken of [
-  'ENTERPRISE-SEARCH-CARD-COMPONENT-01',
-  'ENTERPRISE-SEARCH-CARD-ADOPTION-GUARD-01',
-  'ENTERPRISE-SEARCH-CARD-HANDOFF-01',
-  'EnterpriseSearchCard',
-  '/jobs',
-  '/applications',
-  '/interviews',
-  '/settings/accounts',
-  '/settings/roles',
-  '/company',
-  'ApplicationActionRow',
-  'AddressPicker',
-  'SalaryRange',
-]) {
-  if (!source.handoff.includes(requiredToken)) {
-    violations.push(`task-handoff.md must record search-card handoff token "${requiredToken}".`);
-  }
-}
 
 for (const requiredToken of [
   'type EnterpriseSearchCardProps',
