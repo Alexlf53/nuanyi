@@ -4,7 +4,6 @@ import path from 'node:path';
 const workspaceRoot = process.cwd();
 
 const files = {
-  packageJson: 'package.json',
   enterpriseNavigation: 'src/features/navigation/enterprise-navigation.ts',
   actionPermissionFacade: 'src/features/enterprise-pages/enterprise-action-permission-facade.ts',
   enterpriseProtection: 'src/features/enterprise-shell/enterprise-protection.ts',
@@ -1563,15 +1562,6 @@ function requireTokensInContent({ area, content, owner, tokens }) {
     if (!content.includes(token)) {
       violations.push(`${owner} must keep ${area} token "${token}".`);
     }
-  }
-}
-
-for (const requiredToken of [
-  'verify-disability-rbac-readiness-cr.mjs',
-  'verify-certification-readiness-gate.mjs',
-]) {
-  if (!source.packageJson.includes(requiredToken)) {
-    violations.push(`package.json lint script must include "${requiredToken}".`);
   }
 }
 

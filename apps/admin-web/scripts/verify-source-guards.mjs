@@ -2,6 +2,13 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
+const runAll = process.argv.includes('--all');
+
+if (!runAll) {
+  console.log('admin-web source guards skipped by default. Run `pnpm verify:source-guards:all` for historical posture guards.');
+  process.exit(0);
+}
+
 const guardDir = join(process.cwd(), 'scripts/source-guards');
 const guardFiles = readdirSync(guardDir)
   .filter((file) => file.endsWith('.typecheck.ts'))

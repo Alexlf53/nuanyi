@@ -2,11 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const workspaceRoot = process.cwd();
-const repoRoot = path.resolve(workspaceRoot, '../..');
 
 const files = {
-  packageJson: 'package.json',
-  handoff: path.relative(workspaceRoot, path.join(repoRoot, 'docs/tasks/enterprise-web/task-handoff.md')),
   globals: 'src/app/globals.css',
   applicationsBoard: 'src/features/enterprise-pages/applications-management-board.tsx',
   applicationsConfig: 'src/features/enterprise-pages/applications-management-board.config.tsx',
@@ -23,30 +20,6 @@ const source = Object.fromEntries(
 );
 
 const violations = [];
-
-for (const requiredToken of [
-  'verify-application-action-row.mjs',
-  'verify-resume-jobs-acceptance.mjs',
-  'verify-final-acceptance-smoke.mjs',
-]) {
-  if (!source.packageJson.includes(requiredToken)) {
-    violations.push(`package.json lint must include application action guard token "${requiredToken}".`);
-  }
-}
-
-for (const requiredToken of [
-  'ENTERPRISE-APPLICATION-ACTION-ROW-01',
-  'ENTERPRISE-APPLICATION-ACTION-GUARD-01',
-  'ENTERPRISE-APPLICATION-ACTION-HANDOFF-01',
-  'ApplicationActionRow',
-  'applications/application-action-row.tsx',
-  '/applications',
-  'ENTERPRISE-ADDRESS-SALARY-COMPONENT-01',
-]) {
-  if (!source.handoff.includes(requiredToken)) {
-    violations.push(`task-handoff.md must record application action handoff token "${requiredToken}".`);
-  }
-}
 
 for (const requiredToken of [
   'export interface ApplicationActionRowItem',

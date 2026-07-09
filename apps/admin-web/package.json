@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "verify:source-guards": "node scripts/verify-source-guards.mjs",
+    "verify:source-guards:all": "node scripts/verify-source-guards.mjs --all",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "typecheck:stable": "pnpm build && pnpm typecheck"
