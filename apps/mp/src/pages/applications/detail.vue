@@ -79,9 +79,11 @@ async function submitInterviewAction(action: InterviewAction) {
     showMockToast(result.message);
     detailNotice.value = action === 'accept' ? '已确认参加面试，最新状态已同步为待面试。' : '已拒绝面试邀约，最新状态已同步为已拒绝。';
     actionSubmitting.value = '';
+    await refreshApplicationDetail(detailNotice.value);
     return;
   }
 
+  detailError.value = result.notice ?? (action === 'accept' ? '接受面试暂时没有提交成功，请稍后重试。' : '拒绝面试暂时没有提交成功，请稍后重试。');
   actionSubmitting.value = '';
   showMockToast(result.message);
 }
@@ -93,7 +95,10 @@ async function submitInterviewAction(action: InterviewAction) {
     <ApplicationTimeline :timeline="application.timeline" />
 
     <RuntimeState v-if="loadingDetail" :copy="loadingCopy" compact />
-    <RuntimeState v-else-if="detailError" :copy="fallbackCopy" compact @action="refreshApplicationDetail" />
+    <view v-else-if="detailError" class="application-detail__notice ny-card application-detail__notice--error">
+      <text>{{ detailError }}</text>
+      <button class="ny-plain-button application-detail__retry" @tap="refreshApplicationDetail">重试刷新</button>
+    </view>
     <view v-else-if="detailNotice" class="application-detail__notice ny-card">
       <text>{{ detailNotice }}</text>
     </view>
@@ -130,5 +135,14 @@ async function submitInterviewAction(action: InterviewAction) {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
+}
+
+.application-detail__notice--error {
+  border: 2rpx solid var(--ny-color-warning);
+}
+
+.application-detail__retry {
+  align-self: flex-start;
+  padding: 0 24rpx;
 }
 </style>
