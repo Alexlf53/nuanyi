@@ -29,9 +29,10 @@ interface LoginFormValues {
 }
 
 interface ResetPasswordFormValues {
-  phone: string;
-  smsCode: string;
+  account: string;
   newPassword: string;
+  confirmPassword: string;
+  smsCode: string;
 }
 
 export default function LoginPage() {
@@ -71,10 +72,18 @@ export default function LoginPage() {
     }
   }
 
+  function openResetModal() {
+    setResetError('');
+    setResetTip('');
+    resetForm.setFieldsValue({ account: form.getFieldValue('phone') ?? '13800000000' });
+    setResetOpen(true);
+  }
+
   async function handleSendResetSms() {
     setResetError('');
+    setResetTip('');
     try {
-      await sendEnterpriseSmsCode(resetForm.getFieldValue('phone'));
+      await sendEnterpriseSmsCode(resetForm.getFieldValue('account'));
       setResetTip(`演示验证码：${getEnterpriseDemoSmsCode()}`);
     } catch (caught) {
       setResetError(caught instanceof Error ? caught.message : '验证码发送失败');
@@ -83,8 +92,17 @@ export default function LoginPage() {
 
   async function handleResetPassword(values: ResetPasswordFormValues) {
     setResetError('');
+    if (values.newPassword !== values.confirmPassword) {
+      setResetError('两次输入的密码不一致');
+      return;
+    }
+
     try {
-      await resetEnterprisePassword(values);
+      await resetEnterprisePassword({
+        phone: values.account,
+        smsCode: values.smsCode,
+        newPassword: values.newPassword,
+      });
       resetForm.resetFields();
       setResetOpen(false);
       setError('密码已重置，请使用新密码登录');
@@ -135,91 +153,85 @@ export default function LoginPage() {
                 </Typography.Text>
               </Space>
 
-            <Form<LoginFormValues>
-              form={form}
-              layout="vertical"
-              initialValues={{ phone: '13800000000', password: 'nuanyi-demo', smsCode: '123456' }}
-              onFinish={handleSubmit}
-              onFinishFailed={() => undefined}
-            >
-              <Form.Item>
-                <Segmented
-                  block
-                  options={[
-                    { label: '密码登录', value: 'password' },
-                    { label: '验证码登录', value: 'sms' },
-                  ]}
-                  value={loginMode}
-                  onChange={(value) => {
-                    setError('');
-                    setLoginMode(value as LoginMode);
-                  }}
-                />
-              </Form.Item>
-              {error ? (
-                <Alert type={error.includes('演示验证码') || error.includes('重置') ? 'success' : 'error'} showIcon title={error} style={{ marginBottom: 16 }} />
-              ) : null}
-
-              <Form.Item
-                label="手机号"
-                name="phone"
-                rules={[{ required: true, message: '请输入手机号' }]}
+              <Form<LoginFormValues>
+                form={form}
+                layout="vertical"
+                initialValues={{ phone: '13800000000', password: 'nuanyi-demo', smsCode: '123456' }}
+                onFinish={handleSubmit}
+                onFinishFailed={() => undefined}
               >
-                <Input inputMode="tel" autoComplete="username" placeholder="请输入手机号" />
-              </Form.Item>
-
-              {loginMode === 'password' ? (
-              <Form.Item
-                label="密码"
-                name="password"
-                rules={[{ required: true, message: '请输入密码' }]}
-              >
-                <Input.Password autoComplete="current-password" placeholder="请输入密码" />
-              </Form.Item>
-              ) : (
-                <Form.Item
-                  label="验证码"
-                  name="smsCode"
-                  rules={[{ required: true, message: '请输入验证码' }]}
-                >
-                  <SmsCodeField requireCaptcha onSendCode={handleSendLoginSms} />
+                <Form.Item>
+                  <Segmented
+                    block
+                    options={[
+                      { label: '密码登录', value: 'password' },
+                      { label: '验证码登录', value: 'sms' },
+                    ]}
+                    value={loginMode}
+                    onChange={(value) => {
+                      setError('');
+                      setLoginMode(value as LoginMode);
+                    }}
+                  />
                 </Form.Item>
-              )}
+                {error ? (
+                  <Alert
+                    type={error.includes('演示验证码') || error.includes('重置') ? 'success' : 'error'}
+                    showIcon
+                    title={error}
+                    style={{ marginBottom: 16 }}
+                  />
+                ) : null}
 
-              <Form.Item shouldUpdate>
-                {({ getFieldsError }) => {
-                  const hasErrors = getFieldsError().some(({ errors }) => errors.length > 0);
-                  return hasErrors ? (
-                    <Alert
-                      type="error"
-                      showIcon
-                      title="请先补齐登录信息"
-                      style={{ marginBottom: 16 }}
-                    />
-                  ) : null;
-                }}
-              </Form.Item>
+                <Form.Item label="手机号" name="phone" rules={[{ required: true, message: '请输入手机号' }]}>
+                  <Input inputMode="tel" autoComplete="username" placeholder="请输入手机号" />
+                </Form.Item>
 
-              <Form.Item>
-                <Button type="primary" htmlType="submit" block>
-                  登录企业端
-                </Button>
-              </Form.Item>
-            </Form>
+                {loginMode === 'password' ? (
+                  <>
+                    <Form.Item label="密码" name="password" rules={[{ required: true, message: '请输入密码' }]}>
+                      <Input.Password autoComplete="current-password" placeholder="请输入密码" />
+                    </Form.Item>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: -8, marginBottom: 16 }}>
+                      <Button type="link" size="small" style={{ paddingInline: 0 }} onClick={openResetModal}>
+                        忘记密码？
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <Form.Item label="验证码" name="smsCode" rules={[{ required: true, message: '请输入验证码' }]}>
+                    <SmsCodeField requireCaptcha onSendCode={handleSendLoginSms} />
+                  </Form.Item>
+                )}
 
-            <div className="enterprise-login-auth-actions">
-              <Button type="link" onClick={() => setResetOpen(true)}>
-                忘记密码
-              </Button>
-            </div>
+                <Form.Item shouldUpdate>
+                  {({ getFieldsError }) => {
+                    const hasErrors = getFieldsError().some(({ errors }) => errors.length > 0);
+                    return hasErrors ? (
+                      <Alert
+                        type="error"
+                        showIcon
+                        title="请先补齐登录信息"
+                        style={{ marginBottom: 16 }}
+                      />
+                    ) : null;
+                  }}
+                </Form.Item>
 
-            <Typography.Text type="secondary">
-              直接查看工作台：
-              <Link href="/dashboard">进入企业端</Link>
-            </Typography.Text>
-            <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
-              预留接口：密码登录 `{enterpriseAuthActionEndpoints.passwordLogin}`，短信登录、发送验证码、忘记密码重置待 API 接入。
-            </Typography.Paragraph>
+                <Form.Item>
+                  <Button type="primary" htmlType="submit" block>
+                    登录企业端
+                  </Button>
+                </Form.Item>
+              </Form>
+
+              <Typography.Text type="secondary">
+                直接查看工作台：
+                <Link href="/dashboard">进入企业端</Link>
+              </Typography.Text>
+              <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
+                预留接口：密码登录 `{enterpriseAuthActionEndpoints.passwordLogin}`，短信登录、发送验证码、忘记密码重置待 API 接入。
+              </Typography.Paragraph>
             </Card>
           </section>
         </div>
@@ -229,7 +241,11 @@ export default function LoginPage() {
         open={resetOpen}
         okText="确认重置"
         cancelText="取消"
-        onCancel={() => setResetOpen(false)}
+        onCancel={() => {
+          setResetOpen(false);
+          setResetError('');
+          setResetTip('');
+        }}
         onOk={() => resetForm.submit()}
       >
         <Space direction="vertical" size={12} style={{ width: '100%' }}>
@@ -241,17 +257,32 @@ export default function LoginPage() {
           <Form<ResetPasswordFormValues>
             form={resetForm}
             layout="vertical"
-            initialValues={{ phone: '13800000000', smsCode: '123456' }}
+            initialValues={{ account: '13800000000', smsCode: '123456' }}
             onFinish={handleResetPassword}
           >
-            <Form.Item label="手机号" name="phone" rules={[{ required: true, message: '请输入手机号' }]}>
-              <Input inputMode="tel" autoComplete="tel" placeholder="请输入绑定手机号" />
-            </Form.Item>
-            <Form.Item label="验证码" name="smsCode" rules={[{ required: true, message: '请输入验证码' }]}>
-              <SmsCodeField requireCaptcha onSendCode={handleSendResetSms} />
+            <Form.Item label="账号" name="account" rules={[{ required: true, message: '请输入账号' }]}>
+              <Input autoComplete="username" placeholder="请输入账号" />
             </Form.Item>
             <Form.Item label="新密码" name="newPassword" rules={[{ required: true, message: '请输入新密码' }]}>
-              <Input.Password autoComplete="new-password" placeholder="至少 6 位" />
+              <Input.Password autoComplete="new-password" placeholder="请输入新密码" />
+            </Form.Item>
+            <Form.Item
+              label="确认新密码"
+              name="confirmPassword"
+              rules={[{ required: true, message: '请再次输入新密码' }]}
+            >
+              <Input.Password autoComplete="new-password" placeholder="请再次输入新密码" />
+            </Form.Item>
+            <Form.Item label="短信验证码" name="smsCode" rules={[{ required: true, message: '请输入短信验证码' }]}>
+              <Input
+                inputMode="numeric"
+                placeholder="请输入短信验证码"
+                addonAfter={
+                  <Button type="link" size="small" onClick={handleSendResetSms}>
+                    发送验证码
+                  </Button>
+                }
+              />
             </Form.Item>
           </Form>
         </Space>
