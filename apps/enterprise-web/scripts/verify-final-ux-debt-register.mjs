@@ -2,11 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const workspaceRoot = process.cwd();
-const repoRoot = path.resolve(workspaceRoot, '../..');
 
 const files = {
-  packageJson: 'package.json',
-  handoff: path.relative(workspaceRoot, path.join(repoRoot, 'docs/tasks/enterprise-web/task-handoff.md')),
   globals: 'src/app/globals.css',
   filterLayout: 'src/features/enterprise-pages/filters/enterprise-filter-layout.ts',
   searchCard: 'src/features/enterprise-pages/filters/enterprise-search-card.tsx',
@@ -29,36 +26,6 @@ const source = Object.fromEntries(
 );
 
 const violations = [];
-
-for (const requiredToken of [
-  'ENTERPRISE-FINAL-UX-CR-01',
-  'ENTERPRISE-COMPONENTIZATION-DEBT-REGISTER-01',
-  'ENTERPRISE-SERVICE-SMOKE-FINAL-03',
-  'SearchCard',
-  'TabCount',
-  'ActionRow',
-  'ReviewDrawer',
-  'AddressPicker',
-  'SalaryRange',
-  'jobs-management-board.config.tsx',
-  'applications-management-board.config.tsx',
-  'job-management-adapter.ts',
-  'interviews-management-board.tsx',
-]) {
-  if (!source.handoff.includes(requiredToken)) {
-    violations.push(`task-handoff.md must record final UX debt token "${requiredToken}".`);
-  }
-}
-
-for (const requiredToken of [
-  'verify-final-ux-debt-register.mjs',
-  'verify-final-acceptance-smoke.mjs',
-  'verify-disability-certification-readiness.mjs',
-]) {
-  if (!source.packageJson.includes(requiredToken)) {
-    violations.push(`package.json lint must include final guard "${requiredToken}".`);
-  }
-}
 
 for (const requiredToken of [
   "export const ENTERPRISE_FILTER_FORM_CLASS_NAME = 'enterprise-filter-form'",

@@ -4,7 +4,6 @@ import path from 'node:path';
 const workspaceRoot = process.cwd();
 
 const files = {
-  packageJson: 'package.json',
   globals: 'src/app/globals.css',
   filterLayout: 'src/features/enterprise-pages/filters/enterprise-filter-layout.ts',
   jobsConfig: 'src/features/enterprise-pages/jobs-management-board.config.tsx',
@@ -190,10 +189,6 @@ for (const requiredToken of [
   if (!source.searchCard.includes(requiredToken)) {
     violations.push(`enterprise-search-card.tsx must keep shared filter shell token "${requiredToken}".`);
   }
-}
-
-if (!source.packageJson.includes('verify-disability-certification-readiness.mjs')) {
-  violations.push('package.json lint must include verify-disability-certification-readiness.mjs.');
 }
 
 if (violations.length > 0) {

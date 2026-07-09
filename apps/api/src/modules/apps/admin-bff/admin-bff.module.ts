@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 
 import { AdminApplicationLeadApplicationService } from '../admin/application-leads/application-lead.application-service';
 import { AdminApplicationLeadController } from '../admin/application-leads/application-lead.controller';
+import { AdminMarketingContactLeadApplicationService } from '../admin/marketing-contact-leads/marketing-contact-lead.application-service';
+import { AdminMarketingContactLeadController } from '../admin/marketing-contact-leads/marketing-contact-lead.controller';
 import { AdminCompanyOnboardingApplicationService } from '../admin/company-onboarding/company-onboarding.application-service';
 import { AdminCompanyOnboardingController } from '../admin/company-onboarding/company-onboarding.controller';
 import { AdminDisabilityCertificationApplicationService } from '../admin/disability-certifications/disability-certification.application-service';
@@ -12,6 +14,7 @@ import { ApplicationsDomainModule } from '../../domain/applications/applications
 import { CompanyOnboardingDomainModule } from '../../domain/company-onboarding/company-onboarding.module';
 import { DisabilityCertificationDomainModule } from '../../domain/disability-certification/disability-certification.module';
 import { JobsDomainModule } from '../../domain/jobs/jobs.module';
+import { MarketingContactLeadsDomainModule } from '../../domain/marketing-contact-leads/marketing-contact-leads.module';
 import { AuthModule } from '../../foundation/auth/auth.module';
 
 @Module({
@@ -21,18 +24,21 @@ import { AuthModule } from '../../foundation/auth/auth.module';
     JobsDomainModule,
     ApplicationsDomainModule,
     DisabilityCertificationDomainModule,
+    MarketingContactLeadsDomainModule,
   ],
   controllers: [
     AdminCompanyOnboardingController,
     AdminJobPostingController,
     AdminApplicationLeadController,
     AdminDisabilityCertificationController,
+    AdminMarketingContactLeadController,
   ],
   providers: [
     AdminCompanyOnboardingApplicationService,
     AdminJobPostingApplicationService,
     AdminApplicationLeadApplicationService,
     AdminDisabilityCertificationApplicationService,
+    AdminMarketingContactLeadApplicationService,
   ],
 })
 export class AdminBffModule {}

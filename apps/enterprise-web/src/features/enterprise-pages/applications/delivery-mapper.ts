@@ -70,6 +70,7 @@ export interface DeliveryApiDetailDto extends DeliveryApiListItemDto {
     mobileMasked?: string;
     basicInfo?: {
       name?: string;
+      mobile?: string;
       mobileMasked?: string;
       gender?: string;
       birthMonth?: string;
@@ -93,6 +94,11 @@ export interface DeliveryApiDetailDto extends DeliveryApiListItemDto {
       skills?: string[];
     };
     accessibilityTags?: string[];
+    attachments?: Array<{
+      attachmentId?: string;
+      fileName?: string;
+      downloadUrl?: string;
+    }>;
     completenessScore?: number;
     missingRequiredFields?: string[];
     updatedAt?: string;
@@ -188,6 +194,7 @@ export function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto
   return {
     deliveryId: applicationId,
     candidateName: resumeSummary.name ?? '未命名求职者',
+    mobile: resumeSummary.mobileMasked ?? '等待 API 完整手机号',
     maskedMobile: resumeSummary.mobileMasked ?? '联系方式未授权',
     city: expectedCities.join(' ') || '待填写',
     resumeEducation: normalizeDeliveryHighestEducation(resumeSummary.highestEducation),
@@ -232,6 +239,7 @@ export function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): D
   return {
     ...record,
     candidateName: snapshot?.name ?? basicInfo?.name ?? record.candidateName,
+    mobile: basicInfo?.mobile ?? snapshot?.mobileMasked ?? basicInfo?.mobileMasked ?? record.mobile,
     maskedMobile: snapshot?.mobileMasked ?? basicInfo?.mobileMasked ?? record.maskedMobile,
     city: expectation?.cities?.join(' ') || record.city,
     resumeEducation: normalizeDeliveryHighestEducation(basicInfo?.highestEducation) ?? record.resumeEducation,
@@ -245,6 +253,8 @@ export function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): D
     skills: experienceSummary?.skills ?? [],
     educationSummary,
     workSummary,
+    attachmentResumeName: snapshot?.attachments?.[0]?.fileName ?? record.attachmentResumeName,
+    attachmentResumeUrl: snapshot?.attachments?.[0]?.downloadUrl,
     contactVisibilityNote: '联系方式按授权脱敏展示；敏感证件信息不进入企业端展示模型。',
     latestNote: latestHistory?.remark ?? '暂无最新备注。',
     statusNote: getDeliveryStatusNote(dto.status ?? ApplicationStatus.Submitted),

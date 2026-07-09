@@ -22,7 +22,7 @@ const benefitText = computed(() => job.value?.benefits.length ? job.value.benefi
 const distanceCopy = computed(() => job.value?.distanceText && job.value.distanceText !== '距离待同步' ? `距离约 ${job.value.distanceText}` : '距离待同步');
 const jobInfoSummary = computed(() => {
   if (!job.value) {
-    return '岗位要求和工作安排以企业发布信息为准。';
+    return '先看岗位要求，再看工作安排。';
   }
 
   return `${job.value.workDistrict} · ${job.value.experienceRequirement} · ${job.value.educationRequirement} · ${job.value.headcountText}`;
@@ -113,8 +113,6 @@ function handleRuntimeAction() {
           <text>经验要求：{{ jobDetail.experienceRequirement }}</text>
           <text>学历要求：{{ jobDetail.educationRequirement }}</text>
           <text>工作城市：{{ jobDetail.workDistrict }}</text>
-          <text>工作时间：{{ jobDetail.workTime }}</text>
-          <text>发布时间：{{ jobDetail.publishedAtText }}</text>
           <text>福利待遇：{{ benefitText }}</text>
         </view>
         <view class="job-detail__tags">
@@ -135,6 +133,8 @@ function handleRuntimeAction() {
         <text class="ny-section-title">工作信息</text>
         <view class="job-detail__facts">
           <text>招聘人数：{{ jobDetail.headcountText }}</text>
+          <text>工作时间：{{ jobDetail.workTime }}</text>
+          <text>发布时间：{{ jobDetail.publishedAtText }}</text>
           <text>薪资月数：以企业发布信息为准</text>
         </view>
       </view>
@@ -158,7 +158,7 @@ function handleRuntimeAction() {
       </view>
 
       <view class="job-detail__action-note ny-card">
-        <text>进入投递前会先校验简历、认证资料和当前岗位要求，当前页面不会直接提交投递。</text>
+        <text>先看岗位信息和工作安排，再进入投递条件校验；当前页面不会直接提交投递。</text>
       </view>
 
       <BottomActionBar

@@ -1,5 +1,6 @@
 import { applicationCheckItems, applicationRecords } from './mp-fixture';
 import { isJobApiEnabled } from './mp-config';
+import { loadDisabilityCertificationView } from './disability-certification-adapter';
 import { createMiniappApplication, precheckMiniappApplication } from './miniapp-application-api';
 import {
   getApplicationRecordData,
@@ -63,10 +64,19 @@ export function getApplicationCheckData(jobId?: string) {
 
 export async function loadApplicationCheckData(jobId?: string) {
   const job = (await loadJobDetail(jobId)) ?? { ...missingJobSummary, id: jobId ?? missingJobSummary.id };
+  const certification = await loadDisabilityCertificationView();
 
   return {
     ...getApplicationCheckData(jobId),
-    job
+    job,
+    items: applicationCheckItems.map((item) => item.id === 'disability-auth'
+      ? {
+          ...item,
+          statusText: certification.status.label,
+          actionText: certification.status.key === 'not_submitted' ? '去认证' : '查看认证',
+          complete: certification.status.tone === 'success'
+        }
+      : item)
   };
 }
 

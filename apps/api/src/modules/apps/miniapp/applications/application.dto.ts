@@ -4,3 +4,39 @@ export type {
   MiniappApplicationPrecheckRequestDto,
   MiniappApplicationPrecheckResultDto,
 } from '@nuanyi/shared-kernel';
+
+export interface MiniappApplicationRecordListItemDto {
+  applicationId: string;
+  status: string;
+  submittedAt: string;
+  updatedAt: string;
+  job: {
+    jobId: string;
+    jobGroupId: string;
+    title: string;
+  };
+  company: {
+    companyId: string;
+    companyName: string;
+  };
+  resumeSnapshot: {
+    resumeSnapshotId: string;
+    resumeId: string;
+    completion: {
+      score: number;
+      missingItems: string[];
+    };
+  };
+}
+
+export interface MiniappApplicationRecordDetailDto extends MiniappApplicationRecordListItemDto {
+  statusHistory: Array<{
+    historyId: string;
+    fromStatus?: string;
+    toStatus: string;
+    sourceType: 'enterprise' | 'platform' | 'system';
+    operatorId?: string;
+    remark?: string;
+    createdAt: string;
+  }>;
+}
