@@ -29,7 +29,7 @@ defineEmits<{
           <text class="job-list-section__footer-text">正在加载更多职位</text>
         </view>
         <view v-else class="job-list-section__failure">
-          <text class="job-list-section__footer-text">更多职位加载失败，请稍后重试</text>
+          <text class="job-list-section__footer-text">更多职位加载失败，先保留当前列表，再稍后重试</text>
           <button class="ny-plain-button job-list-section__retry" aria-label="重试加载更多职位" @tap="$emit('loadMoreRetry')">重试加载更多</button>
         </view>
       </view>
