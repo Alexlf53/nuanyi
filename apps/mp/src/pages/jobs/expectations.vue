@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { onLoad } from '@dcloudio/uni-app';
 import {
   createJobExpectationPageViewModel,
+  loadJobExpectations,
   listStoredJobExpectations,
   markCurrentJobExpectation,
   removeStoredJobExpectation,
@@ -14,6 +16,15 @@ const editingId = ref<string | undefined>();
 const viewModel = ref(createJobExpectationPageViewModel());
 const formFields = ref(viewModel.value.formFields.map((field) => ({ ...field })));
 const { largeTextEnabled } = useLargeText();
+
+onLoad(() => {
+  void refresh();
+});
+
+async function refresh(nextEditingId?: string) {
+  await loadJobExpectations();
+  sync(nextEditingId);
+}
 
 function sync(nextEditingId?: string) {
   editingId.value = nextEditingId;
@@ -35,35 +46,39 @@ function startEdit(expectationId: string) {
   sync(expectationId);
 }
 
-function submit() {
+async function submit() {
   try {
     const payload = formFields.value.reduce((result, field) => {
       result[field.id] = field.value;
       return result;
     }, {} as Record<keyof JobExpectationFormValues, string>) as JobExpectationFormValues;
 
-    saveStoredJobExpectation(payload, editingId.value);
+    await saveStoredJobExpectation(payload, editingId.value);
     uni.showToast({ title: editingId.value ? '期望已更新' : '期望已保存', icon: 'none' });
-    sync(editingId.value);
+    await refresh(editingId.value);
   } catch (error) {
     uni.showToast({ title: error instanceof Error ? error.message : '保存失败', icon: 'none' });
   }
 }
 
-function removeExpectation(expectationId: string) {
+async function removeExpectation(expectationId: string) {
   try {
-    removeStoredJobExpectation(expectationId);
+    await removeStoredJobExpectation(expectationId);
     uni.showToast({ title: '期望已删除', icon: 'none' });
-    sync();
+    await refresh();
   } catch (error) {
     uni.showToast({ title: error instanceof Error ? error.message : '删除失败', icon: 'none' });
   }
 }
 
-function makeCurrent(expectationId: string) {
-  markCurrentJobExpectation(expectationId);
-  uni.showToast({ title: '已设为当前期望', icon: 'none' });
-  sync(expectationId);
+async function makeCurrent(expectationId: string) {
+  try {
+    await markCurrentJobExpectation(expectationId);
+    uni.showToast({ title: '已设为当前期望', icon: 'none' });
+    await refresh(expectationId);
+  } catch (error) {
+    uni.showToast({ title: error instanceof Error ? error.message : '设置失败', icon: 'none' });
+  }
 }
 </script>
 

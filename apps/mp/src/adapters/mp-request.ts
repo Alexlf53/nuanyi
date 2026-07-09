@@ -6,7 +6,7 @@ type MpRequestHeaders = Record<string, string>;
 
 interface MpRequestOptions {
   path: string;
-  method?: 'GET' | 'POST' | 'PUT';
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   data?: MpRequestPayload;
   header?: MpRequestHeaders;
   timeoutMs?: number;

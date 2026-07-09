@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
-import { loadPrimaryAddress, savePrimaryAddress } from '@/adapters/address-adapter';
+import { readPrimaryAddress, savePrimaryAddress } from '@/adapters/address-adapter';
 
 const form = reactive({
   addressText: '',
@@ -10,15 +10,22 @@ const form = reactive({
 });
 
 onLoad(() => {
-  const current = loadPrimaryAddress();
+  void hydrate();
+});
+
+async function hydrate() {
+  const current = await readPrimaryAddress();
   form.addressText = current.addressText;
   form.longitude = current.longitude;
   form.latitude = current.latitude;
-});
+}
 
-function submit() {
+async function submit() {
   try {
-    savePrimaryAddress(form);
+    const saved = await savePrimaryAddress(form);
+    form.addressText = saved.addressText;
+    form.longitude = saved.longitude;
+    form.latitude = saved.latitude;
     uni.showToast({ title: '住址已保存', icon: 'none' });
   } catch (error) {
     uni.showToast({ title: error instanceof Error ? error.message : '住址保存失败', icon: 'none' });
