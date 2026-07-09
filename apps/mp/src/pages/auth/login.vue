@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import SmsCodeInput from '@/components/SmsCodeInput.vue';
+import ResetPasswordForm from '@/components/ResetPasswordForm.vue';
 import {
   MINIAPP_DEMO_MOBILE,
   getMiniappDemoSmsCode,
@@ -15,6 +16,7 @@ const mobile = ref(MINIAPP_DEMO_MOBILE);
 const password = ref('nuanyi-demo');
 const smsCode = ref('123456');
 const captcha = ref('');
+const forgotPasswordOpen = ref(false);
 
 function switchMode(nextMode: MiniappLoginMode) {
   mode.value = nextMode;
@@ -45,7 +47,11 @@ async function submitLogin() {
 }
 
 function openForgotPassword() {
-  uni.navigateTo({ url: '/pages/auth/reset-password?scene=forgot' });
+  forgotPasswordOpen.value = true;
+}
+
+function closeForgotPassword() {
+  forgotPasswordOpen.value = false;
 }
 </script>
 
@@ -80,6 +86,20 @@ function openForgotPassword() {
 
       <button class="auth-page__submit" @tap="submitLogin">登录</button>
       <button class="auth-page__link ny-plain-button" @tap="openForgotPassword">忘记密码</button>
+    </view>
+
+    <view v-if="forgotPasswordOpen" class="auth-page__dialog" role="dialog" aria-label="忘记密码">
+      <view class="auth-page__mask" @tap="closeForgotPassword" />
+      <view class="auth-page__sheet ny-card">
+        <ResetPasswordForm
+          title="忘记密码"
+          helper="通过账号手机号获取验证码后，重新设置登录密码。"
+          :mobile="mobile"
+          submit-text="确认重置"
+          @success="closeForgotPassword"
+          @cancel="closeForgotPassword"
+        />
+      </view>
     </view>
   </view>
 </template>
@@ -191,5 +211,27 @@ function openForgotPassword() {
   color: var(--ny-color-primary);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
+}
+
+.auth-page__dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+
+.auth-page__mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.44);
+}
+
+.auth-page__sheet {
+  position: absolute;
+  right: 24rpx;
+  bottom: 24rpx;
+  left: 24rpx;
+  max-height: calc(100vh - 96rpx);
+  overflow: auto;
+  padding: 32rpx;
 }
 </style>

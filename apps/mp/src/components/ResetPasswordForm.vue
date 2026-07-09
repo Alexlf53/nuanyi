@@ -1,0 +1,181 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import SmsCodeInput from '@/components/SmsCodeInput.vue';
+import {
+  MINIAPP_DEMO_MOBILE,
+  getMiniappDemoSmsCode,
+  resetMiniappPassword,
+  sendMiniappSmsCode
+} from '@/adapters/miniapp-session';
+
+const props = withDefaults(defineProps<{
+  title?: string;
+  helper?: string;
+  mobile?: string;
+  submitText?: string;
+}>(), {
+  title: '重置密码',
+  helper: '通过账号获取验证码后，重新设置登录密码。',
+  mobile: MINIAPP_DEMO_MOBILE,
+  submitText: '确认重置'
+});
+
+const emit = defineEmits<{
+  success: [];
+  cancel: [];
+}>();
+
+const account = ref(props.mobile);
+const newPassword = ref('');
+const confirmPassword = ref('');
+const smsCode = ref('123456');
+const captcha = ref('');
+const submitting = ref(false);
+
+const canCancel = computed(() => Boolean(emit));
+
+async function sendCode() {
+  try {
+    await sendMiniappSmsCode(account.value);
+    uni.showToast({ title: account.value === MINIAPP_DEMO_MOBILE ? `演示验证码：${getMiniappDemoSmsCode()}` : '验证码已发送', icon: 'none' });
+  } catch (caught) {
+    uni.showToast({ title: caught instanceof Error ? caught.message : '验证码发送失败', icon: 'none' });
+  }
+}
+
+async function submitReset() {
+  if (newPassword.value !== confirmPassword.value) {
+    uni.showToast({ title: '两次输入的新密码不一致', icon: 'none' });
+    return;
+  }
+
+  submitting.value = true;
+  try {
+    await resetMiniappPassword({
+      mobile: account.value,
+      smsCode: smsCode.value,
+      newPassword: newPassword.value
+    });
+    uni.showToast({ title: '密码已重置', icon: 'none' });
+    emit('success');
+  } catch (caught) {
+    uni.showToast({ title: caught instanceof Error ? caught.message : '密码重置失败', icon: 'none' });
+  } finally {
+    submitting.value = false;
+  }
+}
+</script>
+
+<template>
+  <view class="reset-password-form">
+    <view class="reset-password-form__header">
+      <text class="reset-password-form__title">{{ title }}</text>
+      <text class="reset-password-form__desc">{{ helper }}</text>
+    </view>
+
+    <view class="reset-password-form__field">
+      <text class="reset-password-form__label">账号</text>
+      <input v-model="account" class="reset-password-form__input" type="number" maxlength="11" placeholder="请输入账号手机号" />
+    </view>
+
+    <view class="reset-password-form__field">
+      <text class="reset-password-form__label">新密码</text>
+      <input v-model="newPassword" class="reset-password-form__input" password placeholder="至少 6 位" />
+    </view>
+
+    <view class="reset-password-form__field">
+      <text class="reset-password-form__label">确认新密码</text>
+      <input v-model="confirmPassword" class="reset-password-form__input" password placeholder="请再次输入新密码" />
+    </view>
+
+    <view class="reset-password-form__field">
+      <text class="reset-password-form__label">短信验证码</text>
+      <SmsCodeInput v-model:code="smsCode" v-model:captcha="captcha" require-captcha @send="sendCode" />
+    </view>
+
+    <view class="reset-password-form__actions">
+      <button v-if="canCancel" class="reset-password-form__secondary" @tap="emit('cancel')">稍后再说</button>
+      <button class="reset-password-form__submit" @tap="submitReset">{{ submitting ? '提交中...' : submitText }}</button>
+    </view>
+  </view>
+</template>
+
+<style scoped lang="scss">
+.reset-password-form {
+  display: flex;
+  flex-direction: column;
+  gap: 26rpx;
+}
+
+.reset-password-form__header,
+.reset-password-form__field {
+  display: flex;
+  flex-direction: column;
+}
+
+.reset-password-form__header,
+.reset-password-form__field,
+.reset-password-form__actions {
+  gap: 12rpx;
+}
+
+.reset-password-form__title {
+  color: var(--ny-color-text);
+  font-size: 44rpx;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.reset-password-form__desc {
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
+.reset-password-form__label {
+  color: var(--ny-color-text);
+  font-size: var(--ny-font-assist-size);
+  font-weight: 700;
+  line-height: var(--ny-font-assist-line);
+}
+
+.reset-password-form__input {
+  border: 1rpx solid var(--ny-color-border);
+  border-radius: 18rpx;
+  background: #ffffff;
+  padding: 22rpx 24rpx;
+  color: var(--ny-color-text);
+  font-size: var(--ny-font-body-size);
+  line-height: var(--ny-font-body-line);
+}
+
+.reset-password-form__actions {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.reset-password-form__submit,
+.reset-password-form__secondary {
+  border: 0;
+  border-radius: 22rpx;
+  font-size: var(--ny-font-body-size);
+  line-height: var(--ny-font-body-line);
+  padding: 24rpx;
+}
+
+.reset-password-form__submit {
+  background: var(--ny-color-primary);
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.reset-password-form__secondary {
+  background: rgba(16, 167, 163, 0.1);
+  color: var(--ny-color-primary);
+}
+
+.reset-password-form__submit::after,
+.reset-password-form__secondary::after {
+  border: 0;
+}
+</style>
