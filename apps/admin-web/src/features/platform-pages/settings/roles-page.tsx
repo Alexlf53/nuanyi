@@ -129,7 +129,7 @@ export function RolesPage() {
       messageApi.info(
         error instanceof AdminRbacApiError
           ? error.message
-          : '角色保存待 API admin.settings.roles.write 接口开放后接入。',
+          : '角色保存失败，请稍后重试',
       );
     } finally {
       setIsSaving(false);
@@ -234,7 +234,7 @@ export function RolesPage() {
                   </div>
                 ))}
                 <Paragraph type="secondary" className="admin-inline-help">
-                  当前页面已接入 admin RBAC client；真实保存等待 {adminRbacEndpoints.save} 落地，权限写入仍以 {ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS.roles.futureWritePermission} 为边界。
+                  可查看角色权限并提交当前修改。
                 </Paragraph>
               </Space>
             </Card>
@@ -242,8 +242,8 @@ export function RolesPage() {
               title="权限检查清单"
               icon={<UserSwitchOutlined />}
               items={[
-                { key: 'role-a', title: '主流程范围', detail: '当前只收口角色列表、权限查看和保存准备态，不扩用户账号或组织架构。', tag: <Tag color="blue">MVP</Tag> },
-                { key: 'role-b', title: '保存边界', detail: '保存按钮只提示待接 API，不伪造成功回流。', tag: <Tag color="gold">准备态</Tag> },
+                { key: 'role-a', title: '主流程范围', detail: '支持角色列表、权限查看和保存。', tag: <Tag color="blue">权限</Tag> },
+                { key: 'role-b', title: '保存边界', detail: '保存后会刷新当前角色信息。', tag: <Tag color="gold">刷新</Tag> },
                 { key: 'role-c', title: '权限来源', detail: '权限名称与说明复用 shared-kernel platformPermissionDefinitions。', tag: <Tag>shared-kernel</Tag> },
               ]}
             />

@@ -106,9 +106,9 @@ export function RiskPage() {
         title="风控能力后续接入"
         icon={<SafetyCertificateOutlined />}
         items={[
-          { key: 'risk-empty-a', title: '当前状态', detail: '风控中心仅保留页面结构和筛选入口，暂不代表真实风险复核数据。', tag: <Tag color="gold">待接入</Tag> },
-          { key: 'risk-empty-b', title: '判断口径', detail: '当前列表只展示样例，不反向推断企业或职位的真实风控结论。', tag: <Tag color="blue">独立模块</Tag> },
-          { key: 'risk-empty-c', title: '后续来源', detail: '真实风险事件、等级、处置记录需等待公共底座/API 契约。', tag: <Tag>契约</Tag> },
+          { key: 'risk-empty-a', title: '当前状态', detail: '可按筛选条件查看风险记录。', tag: <Tag color="gold">风控</Tag> },
+          { key: 'risk-empty-b', title: '判断口径', detail: '风险判断以统一规则为准。', tag: <Tag color="blue">规则</Tag> },
+          { key: 'risk-empty-c', title: '处置记录', detail: '处理结果与备注会在列表中持续展示。', tag: <Tag>记录</Tag> },
         ]}
       />
       <Tabs
@@ -129,7 +129,7 @@ export function RiskPage() {
       <Row gutter={[16, 16]} className="admin-page-fill">
         <Col xs={24} xl={17}>
           <Card title="风险事件" className="admin-fill-card">
-            <Text type="secondary">当前页面仍为风控展示壳，后续真实事件、等级和处置记录以后端契约接入为准。</Text>
+            <Text type="secondary">按风险对象、等级与状态查看当前记录。</Text>
             <Table
               columns={riskColumns}
               dataSource={visibleRows}

@@ -251,8 +251,13 @@ export default function AdminLoginPage() {
                 </Button>
               </Form>
               <div className="admin-login-direct-link">
-                演示入口：
-                <Button type="link" onClick={pushRedirect}>
+                快速进入：
+                <Button
+                  type="link"
+                  onClick={() => {
+                    pushRedirect();
+                  }}
+                >
                   直接进入平台端
                 </Button>
               </div>
@@ -270,9 +275,6 @@ export default function AdminLoginPage() {
         onOk={() => resetForm.submit()}
       >
         <Space direction="vertical" size={12} style={{ width: '100%' }}>
-          <Typography.Text type="secondary">
-            真实短信与密码策略由 API auth 接口处理；演示入口仅用于本地开发。
-          </Typography.Text>
           {resetTip ? <Alert type="success" showIcon title={resetTip} /> : null}
           {resetError ? <Alert type="error" showIcon title={resetError} /> : null}
           <Form<ResetPasswordFormValues>

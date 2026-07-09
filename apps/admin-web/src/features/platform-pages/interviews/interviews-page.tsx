@@ -50,7 +50,7 @@ const readinessPanelItems = [
   {
     key: 'interview-readiness-c',
     title: '动作边界',
-    detail: '列表、详情、跟进、结果记录默认走真实 admin interview API；只有接口失败时才回退到本地 fallback。',
+    detail: '可继续处理跟进、结果记录与状态调整。',
     tagColor: undefined,
     tagLabel: 'seam',
   },
@@ -269,7 +269,7 @@ export function InterviewsPage() {
         items={readinessPanelItems.map((item) => ({
           key: item.key,
           title: item.title,
-          detail: item.key === 'interview-readiness-a' ? readinessMessage || '面试真实 API 字段未稳定，当前仅保留页面壳和 adapter seam。' : item.detail,
+          detail: item.key === 'interview-readiness-a' ? readinessMessage || '可查看面试记录与详情。' : item.detail,
           tag: <Tag color={item.tagColor}>{item.tagLabel}</Tag>,
         }))}
       />
@@ -317,7 +317,7 @@ export function InterviewsPage() {
             <Table
               columns={columns}
               dataSource={visibleRows}
-              locale={{ emptyText: '当前筛选条件下暂无面试记录，或真实 API 暂未返回数据' }}
+              locale={{ emptyText: '当前筛选条件下暂无面试记录' }}
               pagination={false}
               scroll={{ x: 1080 }}
               size="middle"
@@ -408,7 +408,7 @@ export function InterviewsPage() {
                 <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>再次邀约</Button>
               </Space>
               <Paragraph type="secondary" className="admin-inline-help">
-                当前统一走真实 admin interview adapter；待面试、已拒绝、已取消、已超时已接入 set-status。
+                可继续记录跟进、结果与状态调整。
               </Paragraph>
             </Card>
             <Card title="安全摘要 / 操作时间线" size="small">

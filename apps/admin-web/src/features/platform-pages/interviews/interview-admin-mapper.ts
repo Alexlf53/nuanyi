@@ -31,7 +31,7 @@ const fallbackDeliverySummary = {
 };
 
 const fallbackCandidateMaterialSummary = {
-  resumeSnapshotLabel: '已同步简历快照',
+  resumeSnapshotLabel: '简历快照',
   attachmentResumeLabel: '附件简历已上传',
   disabilityCertificationLabel: '残疾证审核已完成',
 };
@@ -128,7 +128,7 @@ export function buildInterviewActionViewModel(status: InterviewStatus): AdminInt
 
 export function toInterviewDetailViewModel(detail: AdminInterviewApiDetailDto): AdminInterviewDetailViewModel {
   const status = toInterviewStatus(detail.status);
-  const latestNote = detail.latestRemark ?? detail.latestFollowupSummary ?? '等待记录最新跟进';
+  const latestNote = detail.latestRemark ?? detail.latestFollowupSummary ?? '暂无最新跟进';
 
   return {
     key: detail.interviewId,
@@ -151,7 +151,7 @@ export function toInterviewDetailViewModel(detail: AdminInterviewApiDetailDto): 
     statusBadge: getInterviewStatusBadge(status),
     actionViewModel: buildInterviewActionViewModel(status),
     auditEvidenceSummary: detail.auditEvidenceSummary ?? null,
-    roundLabel: detail.roundLabel ?? '待 API 返回轮次',
+    roundLabel: detail.roundLabel ?? '轮次待补充',
     note: latestNote,
     deliverySummary: detail.deliverySummary ?? fallbackDeliverySummary,
     candidateMaterialSummary: detail.candidateMaterialSummary ?? fallbackCandidateMaterialSummary,
@@ -252,7 +252,7 @@ export function buildFallbackInterviewApiRow(detail: Partial<AdminInterviewApiLi
     interviewId: detail.interviewId ?? 'interview-dev-1',
     deliveryId: detail.deliveryId ?? 'delivery-dev-1',
     candidateName: detail.candidateName ?? '张小雨',
-    candidateSummary: detail.candidateSummary ?? '简历快照、联系方式与敏感材料等待 API 安全字段',
+    candidateSummary: detail.candidateSummary ?? '简历、联系方式与材料信息待补充',
     jobTitle: detail.jobTitle ?? '前端运营助理',
     companyName: detail.companyName ?? '云舟科技',
     cityLabel: detail.cityLabel ?? '杭州',
@@ -265,7 +265,7 @@ export function buildFallbackInterviewApiRow(detail: Partial<AdminInterviewApiLi
     contactMobile: detail.contactMobile ?? buildPendingApiLabel('联系电话'),
     status: detail.status ?? InterviewStatus.Completed,
     roundLabel: detail.roundLabel ?? '第 1 轮',
-    latestRemark: detail.latestRemark ?? '真实面试列表/详情 API 未稳定，当前先走平台端 mock/adapter 双态面试跟进主链路。',
+    latestRemark: detail.latestRemark ?? '暂无最新备注',
     latestFollowupSummary: detail.latestFollowupSummary ?? null,
     auditEvidenceSummary: detail.auditEvidenceSummary ?? null,
     deliverySummary: detail.deliverySummary,

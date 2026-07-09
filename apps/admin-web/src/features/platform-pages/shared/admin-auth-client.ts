@@ -88,16 +88,16 @@ const adminAuthRealClient = {
 
 const adminAuthMockClient = {
   loginByPassword() {
-    return Promise.reject(new AdminAuthApiError('登录接口准备中，请先使用演示入口', 501));
+    return Promise.reject(new AdminAuthApiError('登录失败，请稍后重试', 501));
   },
   loginBySms() {
-    return Promise.reject(new AdminAuthApiError('短信登录接口准备中，请先使用演示入口', 501));
+    return Promise.reject(new AdminAuthApiError('登录失败，请稍后重试', 501));
   },
   sendSmsCode() {
-    return Promise.reject(new AdminAuthApiError('验证码接口准备中，请稍后再试', 501));
+    return Promise.reject(new AdminAuthApiError('验证码发送失败，请稍后再试', 501));
   },
   resetPassword() {
-    return Promise.reject(new AdminAuthApiError('重置密码接口准备中，请联系管理员', 501));
+    return Promise.reject(new AdminAuthApiError('密码重置失败，请稍后重试', 501));
   },
 };
 

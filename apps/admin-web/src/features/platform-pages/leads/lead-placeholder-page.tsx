@@ -15,7 +15,7 @@ export function LeadPlaceholderPage({ description }: LeadPlaceholderPageProps) {
       <Card className="admin-page-fill">
         <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={description}>
           <Paragraph type="secondary">
-            真实线索列表、筛选和动作待 API 契约接入后开放。
+            暂无可展示内容。
           </Paragraph>
         </Empty>
       </Card>

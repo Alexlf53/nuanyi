@@ -18,7 +18,7 @@ type AdminSafeMaterialPreviewProps = {
 };
 
 export const ADMIN_SAFE_MATERIAL_PREVIEW_ACCESS_COPY =
-  '材料摘要已同步，安全预览待接入。' as const;
+  '暂不支持查看该材料。' as const;
 
 export function buildAdminMaterialAccessHref(materialId: string) {
   return `/api/admin/materials/${encodeURIComponent(materialId)}/open`;
@@ -41,16 +41,15 @@ export function AdminSafeMaterialPreview({ material }: AdminSafeMaterialPreviewP
     >
       <Space size={8} wrap>
         <Text strong>{material.fileName}</Text>
-        <Tag>材料元数据</Tag>
-        <Tag color={materialHref ? 'green' : 'gold'}>{materialHref ? '安全入口已接入' : '预览待接入'}</Tag>
+        <Tag>{materialHref ? '可查看' : '暂不可查看'}</Tag>
       </Space>
       {detailItems.length ? (
         <Text type="secondary">{detailItems.join(' / ')}</Text>
       ) : (
-        <Text type="secondary">类型、大小、上传时间待同步</Text>
+        <Text type="secondary">类型、大小、上传时间暂无</Text>
       )}
       <Text type="secondary">
-        {materialHref ? '材料摘要已同步，可通过安全入口查看。' : ADMIN_SAFE_MATERIAL_PREVIEW_ACCESS_COPY}
+        {materialHref ? '可通过受控入口查看材料。' : ADMIN_SAFE_MATERIAL_PREVIEW_ACCESS_COPY}
       </Text>
       <Button
         disabled={!materialHref}
@@ -59,7 +58,7 @@ export function AdminSafeMaterialPreview({ material }: AdminSafeMaterialPreviewP
         size="small"
         target="_blank"
       >
-        {materialHref ? '查看材料' : '安全预览待接入'}
+        {materialHref ? '查看材料' : '暂不可查看'}
       </Button>
     </Space>
   );
