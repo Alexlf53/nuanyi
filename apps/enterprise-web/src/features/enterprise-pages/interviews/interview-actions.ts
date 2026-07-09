@@ -31,7 +31,7 @@ const interviewActionEndpointMap: Record<ExecutableInterviewActionKey, string> =
 const interviewActionPrepareOnlyMessageMap: Record<ExecutableInterviewActionKey, string> = {
   cancel_invitation: '取消邀约功能准备中，请稍后再试',
   mark_pending_interview: '转待面试功能准备中，请稍后再试',
-  mark_completed: '标记已完成功能准备中，请稍后再试',
+  mark_completed: '兼容结果入口准备中，请稍后再试',
   mark_passed: '面试通过功能准备中，请稍后再试',
   mark_not_passed: '暂未通过功能准备中，请稍后再试',
   reinvite: '再次邀约功能准备中，请稍后再试',
@@ -40,7 +40,7 @@ const interviewActionPrepareOnlyMessageMap: Record<ExecutableInterviewActionKey,
 const interviewActionRuntimeUnavailableMessageMap: Record<ExecutableInterviewActionKey, string> = {
   cancel_invitation: '取消邀约暂未接入，请稍后再试',
   mark_pending_interview: '转待面试暂未接入，请稍后再试',
-  mark_completed: '标记已完成暂未接入，请稍后再试',
+  mark_completed: '兼容结果入口暂未接入，请稍后再试',
   mark_passed: '面试通过暂未接入，请稍后再试',
   mark_not_passed: '暂未通过暂未接入，请稍后再试',
   reinvite: '再次邀约暂未接入，请稍后再试',
@@ -49,7 +49,7 @@ const interviewActionRuntimeUnavailableMessageMap: Record<ExecutableInterviewAct
 const interviewActionSuccessMessageMap: Record<ExecutableInterviewActionKey, string> = {
   cancel_invitation: '已取消邀约',
   mark_pending_interview: '已转为待面试',
-  mark_completed: '已标记为已完成',
+  mark_completed: '已通过兼容结果入口完成记录',
   mark_passed: '已记录为面试通过',
   mark_not_passed: '已记录为暂未通过',
   reinvite: '已再次发起面试邀约',
@@ -58,7 +58,7 @@ const interviewActionSuccessMessageMap: Record<ExecutableInterviewActionKey, str
 const interviewActionRefreshWarningMessageMap: Record<ExecutableInterviewActionKey, string> = {
   cancel_invitation: '已取消邀约，但列表刷新失败，请稍后重试',
   mark_pending_interview: '已转为待面试，但列表刷新失败，请稍后重试',
-  mark_completed: '已标记为已完成，但列表刷新失败，请稍后重试',
+  mark_completed: '已通过兼容结果入口完成记录，但列表刷新失败，请稍后重试',
   mark_passed: '已记录为面试通过，但列表刷新失败，请稍后重试',
   mark_not_passed: '已记录为暂未通过，但列表刷新失败，请稍后重试',
   reinvite: '已再次发起面试邀约，但列表刷新失败，请稍后重试',

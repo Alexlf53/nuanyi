@@ -226,8 +226,8 @@ if (interviewActionReadinessCopy.waiting !== '等待求职者确认') {
   throw new Error('Enterprise interview action readiness copy must keep waiting placeholder aligned.');
 }
 
-if (getInterviewActionSuccessMessage('mark_completed') !== '已标记为已完成') {
-  throw new Error('Enterprise interview action success copy must keep mark_completed feedback aligned.');
+if (getInterviewActionSuccessMessage('mark_completed') !== '已通过兼容结果入口完成记录') {
+  throw new Error('Enterprise interview complete action must stay marked as compatibility-only feedback.');
 }
 
 if (getInterviewActionRefreshWarningMessage('reinvite') !== '已再次发起面试邀约，但列表刷新失败，请稍后重试') {
