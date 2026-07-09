@@ -105,6 +105,10 @@ export function AuditPage() {
     () => searchCompanyOnboardingRows(tabFilteredRows, keywordParam, submittedDateRange),
     [keywordParam, submittedDateRange, tabFilteredRows],
   );
+  const pendingCount = useMemo(
+    () => filterCompanyOnboardingRows(rows, 'pending').length,
+    [rows],
+  );
 
   const replaceListQuery = useCallback(
     (nextQuery: {
@@ -358,6 +362,11 @@ export function AuditPage() {
           <Button onClick={handleResetSearch}>重置</Button>
         </Space.Compact>
       </SearchCard>
+      <Card size="small" className="admin-page-fill">
+        <Text type="secondary">
+          当前展示 {visibleRows.length} 条企业入驻审核记录，待审核 {pendingCount} 条。
+        </Text>
+      </Card>
       <Card className="admin-page-fill">
         <div className="admin-list-toolbar">
           <div className="admin-list-toolbar-top">
@@ -397,13 +406,13 @@ export function AuditPage() {
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
                 description={
                   <Space direction="vertical" size={8}>
-                    <Text type="secondary">审核任务加载失败</Text>
+                    <Text type="secondary">审核任务加载失败，可重新拉取后再看。</Text>
                     <Button onClick={() => void refreshRows()}>重新拉取</Button>
                   </Space>
                 }
               />
             ) : (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无符合条件的企业入驻审核任务" />
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="当前筛选下暂无企业入驻审核任务，可调整关键词或日期后重试。" />
             )
           }
         />
