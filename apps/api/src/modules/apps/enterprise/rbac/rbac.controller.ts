@@ -1,6 +1,7 @@
-import { Controller, Get } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Param, Put } from '@nestjs/common';
 import { ok } from '../../../../common/dto/api-response.dto';
 import { EnterpriseRbacApplicationService } from './rbac.application-service';
+import type { EnterpriseRoleSaveDto } from './rbac.dto';
 
 @Controller('enterprise')
 export class EnterpriseRbacController {
@@ -14,5 +15,15 @@ export class EnterpriseRbacController {
   @Get('roles')
   listRoles() {
     return ok(this.applicationService.listRoles());
+  }
+
+  @Put('roles/:roleId')
+  async saveRole(
+    @Param('roleId') roleId: string,
+    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
+    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Body() body: EnterpriseRoleSaveDto,
+  ) {
+    return ok(await this.applicationService.saveRole(roleId, body.permissionCodes ?? [], { companyId, accountId }));
   }
 }

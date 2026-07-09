@@ -4,16 +4,22 @@ import { AdminRbacApplicationService } from '../src/modules/apps/admin/rbac/rbac
 import { AdminRbacController } from '../src/modules/apps/admin/rbac/rbac.controller';
 import { EnterpriseRbacApplicationService } from '../src/modules/apps/enterprise/rbac/rbac.application-service';
 import { EnterpriseRbacController } from '../src/modules/apps/enterprise/rbac/rbac.controller';
+import { InProcessAuditLogWriter } from '../src/modules/foundation/audit-log/audit-log-writer';
+import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
+import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
 
-function runRbacMainlineContract() {
-  const admin = new AdminRbacController(new AdminRbacApplicationService());
-  const enterprise = new EnterpriseRbacController(new EnterpriseRbacApplicationService());
+async function runRbacMainlineContract() {
+  const auditLog = new InProcessAuditLogWriter();
+  const admin = new AdminRbacController(new AdminRbacApplicationService(auditLog, new AdminSessionService()));
+  const enterprise = new EnterpriseRbacController(
+    new EnterpriseRbacApplicationService(auditLog, new EnterpriseSessionService()),
+  );
 
   const adminList = admin.list();
   assert.equal(adminList.success, true);
   assert.equal(adminList.data.items.some((role) => role.roleId === PlatformRoleCode.PlatformAdmin), true);
 
-  const saved = admin.save(PlatformRoleCode.ServiceStaff, {
+  const saved = await admin.save(PlatformRoleCode.ServiceStaff, 'admin-rbac-1', {
     permissionCodes: [PlatformPermissionCode.DashboardRead],
   });
   assert.deepEqual(saved.data.permissionCodes, [PlatformPermissionCode.DashboardRead]);
@@ -25,5 +31,6 @@ function runRbacMainlineContract() {
   assert.equal(enterpriseRoles.data.items.some((role) => role.roleId === 'enterprise_admin'), true);
 }
 
-runRbacMainlineContract();
-console.log('rbac mainline contract passed');
+void runRbacMainlineContract().then(() => {
+  console.log('rbac mainline contract passed');
+});

@@ -1,9 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   EnterprisePermissionCode,
   enterpriseAdminPermissions,
   enterpriseHrPermissions,
 } from '@nuanyi/shared-kernel';
+import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../../foundation/audit-log/audit-log-writer';
+import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 import type {
   EnterpriseAccountDto,
   EnterpriseAccountListDto,
@@ -67,11 +69,41 @@ const roles: EnterpriseRoleDto[] = [
 
 @Injectable()
 export class EnterpriseRbacApplicationService {
+  constructor(
+    @Inject(AUDIT_LOG_WRITER)
+    private readonly auditLogWriter: AuditLogWriterPort,
+    @Inject(EnterpriseSessionService)
+    private readonly enterpriseSessionService: EnterpriseSessionService,
+  ) {}
+
   listAccounts(): EnterpriseAccountListDto {
     return { items: accounts };
   }
 
   listRoles(): EnterpriseRoleListDto {
     return { items: roles };
+  }
+
+  async saveRole(
+    roleId: string,
+    permissionCodes: EnterprisePermissionCode[],
+    sessionHeaders: { companyId?: string; accountId?: string },
+  ): Promise<EnterpriseRoleDto> {
+    const session = this.enterpriseSessionService.resolve(sessionHeaders);
+    const role = roles.find((item) => item.roleId === roleId);
+    if (!role) {
+      throw new NotFoundException('角色不存在');
+    }
+    role.permissionCodes = [...permissionCodes];
+    role.updatedAtLabel = '刚刚';
+    await this.auditLogWriter.write({
+      category: 'leadWriteActions',
+      actorKind: 'enterprise',
+      resourceKind: 'application',
+      action: 'update',
+      outcome: 'accepted',
+      correlationId: `${session.companyId}:${roleId}`,
+    });
+    return role;
   }
 }

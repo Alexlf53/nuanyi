@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Put } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Param, Put } from '@nestjs/common';
 import { ok } from '../../../../common/dto/api-response.dto';
 import { AdminRbacApplicationService } from './rbac.application-service';
 import type { AdminRoleSaveDto } from './rbac.dto';
@@ -18,7 +18,11 @@ export class AdminRbacController {
   }
 
   @Put(':roleId')
-  save(@Param('roleId') roleId: string, @Body() body: AdminRoleSaveDto) {
-    return ok(this.applicationService.saveRole(roleId, body.permissionCodes ?? []));
+  async save(
+    @Param('roleId') roleId: string,
+    @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Body() body: AdminRoleSaveDto,
+  ) {
+    return ok(await this.applicationService.saveRole(roleId, body.permissionCodes ?? [], { accountId }));
   }
 }

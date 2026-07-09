@@ -10,6 +10,7 @@ import { CompanyOnboardingDomainService } from '../../../domain/company-onboardi
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 import { AppConfigService } from '../../../foundation/config/config.service';
 import { MaterialAccessService } from '../../../foundation/files/material-access.service';
+import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../../foundation/audit-log/audit-log-writer';
 import {
   EnterpriseCompanyOnboardingDto,
   PrepareEnterpriseCompanyFileUploadRequestDto,
@@ -29,6 +30,8 @@ export class EnterpriseCompanyOnboardingApplicationService {
     private readonly configService: AppConfigService,
     @Inject(MaterialAccessService)
     private readonly materialAccessService: MaterialAccessService,
+    @Inject(AUDIT_LOG_WRITER)
+    private readonly auditLogWriter: AuditLogWriterPort,
   ) {}
 
   async submit(
@@ -39,12 +42,19 @@ export class EnterpriseCompanyOnboardingApplicationService {
       const session = this.enterpriseSessionService.resolve(sessionHeaders);
       this.enterpriseSessionService.assertCompanyScope(session, input.companyId);
 
-      return this.toDto(
-        await this.domainService.submit(this.toDomainInput(session.companyId, session.accountId ?? '', input), {
+      const saved = await this.domainService.submit(this.toDomainInput(session.companyId, session.accountId ?? '', input), {
           enableThirdPartyVerification: this.configService.enableCompanyOnboardingThirdPartyVerification,
           enablePlatformAudit: this.configService.enableCompanyOnboardingPlatformAudit
-        })
-      );
+        });
+      await this.auditLogWriter.write({
+        category: 'leadWriteActions',
+        actorKind: 'enterprise',
+        resourceKind: 'application',
+        action: 'update',
+        outcome: 'accepted',
+        correlationId: `${session.companyId}:company-profile`,
+      });
+      return this.toDto(saved);
     } catch (error) {
       mapCompanyOnboardingDomainError(error);
     }

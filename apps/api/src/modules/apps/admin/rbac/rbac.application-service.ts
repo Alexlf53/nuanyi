@@ -1,5 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PLATFORM_ROLE_PERMISSION_PRESETS, PlatformPermissionCode, PlatformRoleCode } from '@nuanyi/shared-kernel';
+import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../../foundation/audit-log/audit-log-writer';
+import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
 import type { AdminRoleDto, AdminRoleListDto } from './rbac.dto';
 
 const roleRows: AdminRoleDto[] = [
@@ -39,6 +41,13 @@ const roleRows: AdminRoleDto[] = [
 
 @Injectable()
 export class AdminRbacApplicationService {
+  constructor(
+    @Inject(AUDIT_LOG_WRITER)
+    private readonly auditLogWriter: AuditLogWriterPort,
+    @Inject(AdminSessionService)
+    private readonly adminSessionService: AdminSessionService,
+  ) {}
+
   listRoles(): AdminRoleListDto {
     return { items: roleRows };
   }
@@ -47,10 +56,24 @@ export class AdminRbacApplicationService {
     return this.findRole(roleId);
   }
 
-  saveRole(roleId: string, permissionCodes: PlatformPermissionCode[]): AdminRoleDto {
+  async saveRole(
+    roleId: string,
+    permissionCodes: PlatformPermissionCode[],
+    sessionHeaders: { accountId?: string },
+  ): Promise<AdminRoleDto> {
+    const session = this.adminSessionService.resolve(sessionHeaders);
+    this.adminSessionService.assertPermission(session, PlatformPermissionCode.RoleWrite);
     const role = this.findRole(roleId);
     role.permissionCodes = [...permissionCodes];
     role.updatedAtLabel = '刚刚';
+    await this.auditLogWriter.write({
+      category: 'leadWriteActions',
+      actorKind: 'admin',
+      resourceKind: 'application',
+      action: 'update',
+      outcome: 'accepted',
+      correlationId: `${session.accountId}:${roleId}`,
+    });
     return role;
   }
 

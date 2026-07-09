@@ -28,3 +28,7 @@ export interface EnterpriseAccountListDto {
 export interface EnterpriseRoleListDto {
   items: EnterpriseRoleDto[];
 }
+
+export interface EnterpriseRoleSaveDto {
+  permissionCodes: EnterprisePermissionCode[];
+}
