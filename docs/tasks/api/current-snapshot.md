@@ -118,7 +118,11 @@
 73. `miniapp public jobs boundary closeout` 围绕 miniapp public jobs 的 list/detail 读链，再收一轮分页与公开字段边界一致性。当前收口集中在 3 个相关点：第一，`MiniappJobPostingApplicationService.list()` 的 `page/pageSize` 以前传错会静默回退默认值，现在统一改成结构化 `400` + `公开职位分页参数 {field} 不合法`；第二，`job-posting-http-contract.test.ts` 明确锁住 miniapp public jobs list/detail 继续允许公开 `standardJobName`，同时不公开 `standardJobCode`；第三，handoff/current-snapshot 文档口径同步收成“name 可见、code 不公开、搜索/匹配/统计不扩”。stop line 保持最小：不扩 shared-kernel，不新增状态/权限码，不把这轮顺手扩到 enterprise/admin。
 74. `miniapp applications contract closeout` 围绕小程序投递的 `precheck/create` 公开链再收一轮字段与错误边界一致性，但不扩成新框架。当前收口集中在 3 个相关点：第一，`resume-lead-miniapp-application-contract.test.ts` 直接锁住成功 `precheck -> create -> duplicate precheck` 三段公开字段对齐，明确 `jobId/jobTitle/companyId/companyName` 在可投递、投递成功、重复投递阻塞之间保持一致；第二，`miniapp-application-http-error-shape-contract.test.ts` 补齐 HTTP 层 duplicate precheck 合同，确认 `existingApplicationId` 会对齐成功 create 的 `applicationId`，同时继续不泄露 `debug/mock/fallback/token/dto/statusCode`；第三，handoff/current-snapshot 文档明确 miniapp applications 当前公开链只到 `precheck + create`，暂时没有独立 `record` 读 endpoint，本轮将其记为 stop line。因为这包只改 test/docs，不改 runtime，当前 API 3001 无需额外重启。
 
-## 6. 恢复阅读顺序
+## 6. Handoffs 索引
+
+1. `docs/tasks/api/handoffs/2026-07-09-enterprise-jobs-boundary-closeout.md`
+
+## 7. 恢复阅读顺序
 
 1. `AGENTS.md`
 2. `docs/lead/handoff-protocol.md`

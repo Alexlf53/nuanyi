@@ -11450,3 +11450,7 @@ API 不允许为了页面临时新增另一套状态、DTO、错误码或日志�
 5. 未完成事项、真实 session/RBAC/Prisma 替换点。
 
 给前端测试地址或接口前，必须确认 API 服务已启动、目标接口不是 404/500，并说明内存数据清理方式。
+
+## Handoffs 索引
+
+1. `docs/tasks/api/handoffs/2026-07-09-enterprise-jobs-boundary-closeout.md`

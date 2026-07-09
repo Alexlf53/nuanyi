@@ -773,6 +773,104 @@ function runSaveDraftWithJobIdUpdatesCurrentJob() {
   assert.equal(domainService.listByCompany(baseInput.companyId).length, 1);
 }
 
+function runEnterpriseJobBoundaryValidation() {
+  const service = new EnterpriseJobPostingApplicationService(
+    createService(),
+    new EnterpriseSessionService(),
+  );
+  const headers = {
+    companyId: baseInput.companyId,
+    accountId: baseInput.accountId,
+    companyName: baseInput.companyName,
+    companyAuthStatus: 'approved',
+  };
+  const draft = service.saveDraft(headers, baseInput);
+
+  assert.throws(
+    () => service.list({ companyId: baseInput.companyId, accountId: baseInput.accountId }, { page: '0', pageSize: '20' }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.ok(error.message.includes('职位分页参数 page 不合法'));
+      return true;
+    },
+  );
+  assert.throws(
+    () => service.list({ companyId: baseInput.companyId, accountId: baseInput.accountId }, { page: '1', pageSize: '0' }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.ok(error.message.includes('职位分页参数 pageSize 不合法'));
+      return true;
+    },
+  );
+  assert.throws(
+    () =>
+      service.list(
+        { companyId: baseInput.companyId, accountId: baseInput.accountId },
+        { page: '1', pageSize: '20', status: 'not-a-real-status' },
+      ),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.ok(error.message.includes('职位状态无效'));
+      return true;
+    },
+  );
+
+  assert.throws(
+    () =>
+      service.saveDraft(headers, {
+        ...baseInput,
+        title: '   ',
+      }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.ok(error.message.includes('职位标题必填'));
+      return true;
+    },
+  );
+
+  assert.throws(
+    () => service.submit('   ', { companyId: baseInput.companyId, accountId: baseInput.accountId }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.ok(error.message.includes('职位标识不能为空'));
+      return true;
+    },
+  );
+  assert.throws(
+    () => service.publish('   ', { companyId: baseInput.companyId, accountId: baseInput.accountId }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.ok(error.message.includes('职位标识不能为空'));
+      return true;
+    },
+  );
+  assert.throws(
+    () => service.offline('   ', { companyId: baseInput.companyId, accountId: baseInput.accountId }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.ok(error.message.includes('职位标识不能为空'));
+      return true;
+    },
+  );
+  assert.throws(
+    () => service.delete('   ', { companyId: baseInput.companyId, accountId: baseInput.accountId }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.ok(error.message.includes('职位标识不能为空'));
+      return true;
+    },
+  );
+
+  assert.throws(
+    () => service.publish(draft.jobId, { companyId: baseInput.companyId, accountId: baseInput.accountId }),
+    (error) => {
+      assert.ok(error instanceof Error);
+      assert.ok(error.message.includes('仅审核通过和已下架职位可上架'));
+      return true;
+    },
+  );
+}
+
 function runApprovedJobEditGuard() {
   const domainService = createService();
   const service = new EnterpriseJobPostingApplicationService(
@@ -1548,6 +1646,7 @@ void (async () => {
   runEnterpriseSalaryRangePayloadBoundary();
   runEncodedCompanyNameHeaderCompatibility();
   runSaveDraftWithJobIdUpdatesCurrentJob();
+  runEnterpriseJobBoundaryValidation();
   runApprovedJobEditGuard();
   runCurrentAuditTaskAndJobLogAggregation();
   runStaleAuditTaskReviewGuard();
