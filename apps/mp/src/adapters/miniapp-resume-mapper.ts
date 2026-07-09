@@ -48,6 +48,13 @@ export interface ResumeAttachmentViewDto {
   fileType: string;
   fileSize: number;
   uploadedAt: string;
+  downloadUrl?: string;
+}
+
+export interface CreateResumeAttachmentRequestDto {
+  fileName: string;
+  fileType: string;
+  fileSize: number;
 }
 
 export interface MiniappResumeDto {
@@ -75,6 +82,16 @@ export interface SaveMiniappResumeRequestDto {
   accessibilityTags?: string[];
 }
 
+export interface ResumeAttachmentViewModel {
+  attachmentId: string;
+  fileName: string;
+  fileType: string;
+  fileSize: number;
+  fileSizeText: string;
+  uploadedAt: string;
+  downloadUrl?: string;
+}
+
 export type MiniappResumeResponse = MiniappApiResponse<MiniappResumeDto> | MiniappResumeDto;
 
 function firstText(...values: Array<string | null | undefined>) {
@@ -91,6 +108,18 @@ function normalizeScore(score?: number) {
   }
 
   return Math.max(0, Math.min(100, Math.round(score)));
+}
+
+function formatFileSize(fileSize?: number) {
+  if (typeof fileSize !== 'number' || Number.isNaN(fileSize) || fileSize <= 0) {
+    return '大小待同步';
+  }
+
+  if (fileSize < 1024 * 1024) {
+    return `${Math.max(1, Math.round(fileSize / 1024))}KB`;
+  }
+
+  return `${(fileSize / 1024 / 1024).toFixed(1)}MB`;
 }
 
 function maskWechat(value?: string) {
@@ -200,6 +229,18 @@ export function mapMiniappResumeResponse(response: MiniappResumeResponse): Resum
       missingItems: normalizeTexts(completion.missingItems)
     },
     updatedAt: firstText(dto.updatedAt) ?? ''
+  };
+}
+
+export function mapResumeAttachmentViewModel(attachment: ResumeAttachmentViewDto): ResumeAttachmentViewModel {
+  return {
+    attachmentId: attachment.attachmentId,
+    fileName: attachment.fileName,
+    fileType: attachment.fileType,
+    fileSize: attachment.fileSize,
+    fileSizeText: formatFileSize(attachment.fileSize),
+    uploadedAt: attachment.uploadedAt,
+    downloadUrl: attachment.downloadUrl
   };
 }
 
