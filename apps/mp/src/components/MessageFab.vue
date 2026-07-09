@@ -1,12 +1,17 @@
 <script setup lang="ts">
+defineProps<{
+  unreadCount?: number;
+}>();
+
 const emit = defineEmits<{
   tap: [];
 }>();
 </script>
 
 <template>
-  <button class="message-fab" aria-label="客服与消息" @tap="emit('tap')">
-    <text class="message-fab__icon">☏</text>
+  <button class="message-fab" aria-label="站内消息" @tap="emit('tap')">
+    <text class="message-fab__icon">信</text>
+    <text v-if="unreadCount" class="message-fab__badge">{{ unreadCount > 99 ? '99+' : unreadCount }}</text>
   </button>
 </template>
 
@@ -28,8 +33,22 @@ const emit = defineEmits<{
 
 .message-fab__icon {
   color: var(--ny-color-on-primary);
-  font-size: 36rpx;
+  font-size: 30rpx;
   font-weight: 800;
   line-height: 1;
+}
+
+.message-fab__badge {
+  position: absolute;
+  top: -8rpx;
+  right: -8rpx;
+  min-width: 32rpx;
+  height: 32rpx;
+  border-radius: 999rpx;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 20rpx;
+  line-height: 32rpx;
+  padding: 0 8rpx;
 }
 </style>

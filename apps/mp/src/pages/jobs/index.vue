@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { onHide, onLoad, onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app';
 import ContactQrModal from '@/components/ContactQrModal.vue';
 import JobHomeFilters from '@/components/jobs/JobHomeFilters.vue';
 import JobListSection from '@/components/jobs/JobListSection.vue';
 import MessageFab from '@/components/MessageFab.vue';
+import MessagePanel from '@/components/MessagePanel.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
+import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
 import { JOB_LIST_PAGE_SIZE, getJobHomeData, loadJobHomePageData } from '@/adapters/job-adapter';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
@@ -13,6 +15,8 @@ import { useRuntimeMock } from '@/composables/useRuntimeMock';
 
 const homeData = ref(getJobHomeData());
 const contactOpen = ref(false);
+const messageOpen = ref(false);
+const messageData = ref(getMessages());
 const hasLoadedOnce = ref(false);
 const hasShownOnce = ref(false);
 const isRefreshing = ref(false);
@@ -22,11 +26,13 @@ const refreshFeedbackState = ref<'idle' | 'loading' | 'updated'>('idle');
 const jobListRequestVersion = ref(0);
 let refreshFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
 const { largeTextEnabled } = useLargeText();
+const unreadCount = computed(() => messageData.value.items.filter((item) => item.unread).length);
 const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoading } = useRuntimeMock(homeData.value.jobListScene.runtimeCopy, {
   getEmpty: () => homeData.value.jobListScene.items.length === 0
 });
 
 onLoad(() => {
+  void refreshMessages();
   void refreshJobs({ source: 'initial' });
 });
 
@@ -192,6 +198,36 @@ function retryLoadMoreJobs() {
 
   void loadMoreJobs();
 }
+
+async function refreshMessages() {
+  const result = await loadMessagesWithState();
+  messageData.value = result.data;
+}
+
+async function openMessage(item: (typeof messageData.value.items)[number]) {
+  messageData.value = {
+    ...messageData.value,
+    items: await readMessage(item.id)
+  };
+
+  if (item.mockTarget.type === 'messages') {
+    uni.showToast({ title: '暂未找到对应通知对象', icon: 'none' });
+    return;
+  }
+
+  messageOpen.value = false;
+  if (item.mockTarget.type === 'applicationDetail') {
+    uni.navigateTo({ url: `/pages/applications/detail?id=${item.mockTarget.applicationId}${item.mockTarget.focus === 'interview' ? '&focus=interview' : ''}` });
+    return;
+  }
+}
+
+async function markAllRead() {
+  messageData.value = {
+    ...messageData.value,
+    items: await readAllMessages()
+  };
+}
 </script>
 
 <template>
@@ -232,7 +268,8 @@ function retryLoadMoreJobs() {
       @runtime-action="handleRuntimeAction"
     />
 
-    <MessageFab @tap="contactOpen = true" />
+    <MessageFab :unread-count="unreadCount" @tap="messageOpen = true" />
+    <MessagePanel :open="messageOpen" :messages="messageData.items" @close="messageOpen = false" @mark-all-read="markAllRead" @open-message="openMessage" />
     <ContactQrModal :open="contactOpen" @close="contactOpen = false" />
   </view>
 </template>

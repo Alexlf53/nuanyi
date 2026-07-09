@@ -1,28 +1,37 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import ContactQrModal from '@/components/ContactQrModal.vue';
 import MessageFab from '@/components/MessageFab.vue';
+import MessagePanel from '@/components/MessagePanel.vue';
 import ProfileActionGrid from '@/components/profile/ProfileActionGrid.vue';
 import ProfileAccountCard from '@/components/profile/ProfileAccountCard.vue';
 import ProfileCertificationEntry from '@/components/profile/ProfileCertificationEntry.vue';
 import ProfileLargeModeView from '@/components/profile/ProfileLargeModeView.vue';
 import ProfileResumeCard from '@/components/profile/ProfileResumeCard.vue';
 import ProfileSettingsList from '@/components/profile/ProfileSettingsList.vue';
+import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
 import { getProfileOverview, loadProfileOverviewWithCertificationStatus } from '@/adapters/profile-adapter';
 import { runMockNavigation } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 
 const overview = getProfileOverview();
 const profile = ref(overview.profile);
+const messageData = ref(getMessages());
 const commonActions = overview.commonActions;
 const settings = overview.settings;
 const contactOpen = ref(false);
+const messageOpen = ref(false);
 const { largeTextEnabled, toggleLargeText } = useLargeText();
+const unreadCount = computed(() => messageData.value.items.filter((item) => item.unread).length);
 
 onLoad(async () => {
-  const nextOverview = await loadProfileOverviewWithCertificationStatus();
+  const [nextOverview, nextMessages] = await Promise.all([
+    loadProfileOverviewWithCertificationStatus(),
+    loadMessagesWithState()
+  ]);
   profile.value = nextOverview.profile;
+  messageData.value = nextMessages.data;
 });
 
 function toggleLargeTextMode() {
@@ -37,6 +46,28 @@ function handleSettingTap(item: (typeof settings)[number]) {
   }
 
   runMockNavigation(item.target);
+}
+
+async function openMessage(item: (typeof messageData.value.items)[number]) {
+  messageData.value = {
+    ...messageData.value,
+    items: await readMessage(item.id)
+  };
+
+  if (item.mockTarget.type === 'messages') {
+    uni.showToast({ title: '暂未找到对应通知对象', icon: 'none' });
+    return;
+  }
+
+  messageOpen.value = false;
+  runMockNavigation(item.mockTarget);
+}
+
+async function markAllRead() {
+  messageData.value = {
+    ...messageData.value,
+    items: await readAllMessages()
+  };
 }
 </script>
 
@@ -87,7 +118,8 @@ function handleSettingTap(item: (typeof settings)[number]) {
       </view>
     </template>
 
-    <MessageFab @tap="contactOpen = true" />
+    <MessageFab :unread-count="unreadCount" @tap="messageOpen = true" />
+    <MessagePanel :open="messageOpen" :messages="messageData.items" @close="messageOpen = false" @mark-all-read="markAllRead" @open-message="openMessage" />
     <ContactQrModal :open="contactOpen" @close="contactOpen = false" />
   </view>
 </template>

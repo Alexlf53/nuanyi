@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import ContactQrModal from '@/components/ContactQrModal.vue';
 import MessageFab from '@/components/MessageFab.vue';
+import MessagePanel from '@/components/MessagePanel.vue';
 import RecordCard from '@/components/records/RecordCard.vue';
 import RecordDateFilter from '@/components/records/RecordDateFilter.vue';
 import RecordNotice from '@/components/records/RecordNotice.vue';
@@ -10,6 +11,7 @@ import RecordTabs from '@/components/records/RecordTabs.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { getRecordData, loadRecordDataWithState } from '@/adapters/application-adapter';
+import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
@@ -19,9 +21,12 @@ const activeTab = ref<RecordTab>('投递');
 const tabs = recordTabs;
 const recordData = ref(getRecordData());
 const contactOpen = ref(false);
+const messageOpen = ref(false);
+const messageData = ref(getMessages());
 const recordNotice = ref('');
 const recordLoading = ref(false);
 const { largeTextEnabled } = useLargeText();
+const unreadCount = computed(() => messageData.value.items.filter((item) => item.unread).length);
 const interviewGroups = computed(() => {
   const items = recordData.value.interviewScene.items;
 
@@ -57,6 +62,8 @@ const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoad
 
 onShow(async () => {
   recordData.value = getRecordData();
+  const messageResult = await loadMessagesWithState();
+  messageData.value = messageResult.data;
   await refreshRecordData();
 });
 
@@ -80,6 +87,28 @@ async function refreshRecordData() {
   recordData.value = result.data;
   recordNotice.value = result.notice ?? '';
   recordLoading.value = false;
+}
+
+async function openStationMessage(item: (typeof messageData.value.items)[number]) {
+  messageData.value = {
+    ...messageData.value,
+    items: await readMessage(item.id)
+  };
+
+  if (item.mockTarget.type !== 'applicationDetail') {
+    uni.showToast({ title: '暂未找到对应通知对象', icon: 'none' });
+    return;
+  }
+
+  messageOpen.value = false;
+  openDetail(item.mockTarget.applicationId, item.mockTarget.focus);
+}
+
+async function markAllRead() {
+  messageData.value = {
+    ...messageData.value,
+    items: await readAllMessages()
+  };
 }
 </script>
 
@@ -131,7 +160,8 @@ async function refreshRecordData() {
       </view>
     </view>
 
-    <MessageFab @tap="contactOpen = true" />
+    <MessageFab :unread-count="unreadCount" @tap="messageOpen = true" />
+    <MessagePanel :open="messageOpen" :messages="messageData.items" @close="messageOpen = false" @mark-all-read="markAllRead" @open-message="openStationMessage" />
     <ContactQrModal :open="contactOpen" @close="contactOpen = false" />
   </view>
 </template>

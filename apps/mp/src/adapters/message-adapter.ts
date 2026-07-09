@@ -77,3 +77,12 @@ export async function loadMessagesWithState(): Promise<LoadableViewModel<Message
 export async function loadMessages(): Promise<MessageCenterViewModel> {
   return (await loadMessagesWithState()).data;
 }
+
+export async function readMessage(messageId: string) {
+  const next = getMessages().items.map((item) => item.id === messageId ? { ...item, unread: false } : item);
+  return next;
+}
+
+export async function readAllMessages() {
+  return getMessages().items.map((item) => ({ ...item, unread: false }));
+}

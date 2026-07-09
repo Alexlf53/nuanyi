@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import type { MessageItem } from '@/types/models';
 
-defineProps<{
+const props = defineProps<{
   open: boolean;
   messages: MessageItem[];
 }>();
@@ -14,6 +15,14 @@ const emit = defineEmits<{
 }>();
 
 const tabs = ['全部', '投递进度', '面试通知', '系统通知'];
+const activeTab = ref<(typeof tabs)[number]>('全部');
+const visibleMessages = computed(() => {
+  if (activeTab.value === '全部') {
+    return props.messages;
+  }
+
+  return props.messages.filter((item) => item.type === activeTab.value);
+});
 </script>
 
 <template>
@@ -25,10 +34,10 @@ const tabs = ['全部', '投递进度', '面试通知', '系统通知'];
         <button class="message-panel__close" aria-label="关闭消息面板" @tap="emit('close')">×</button>
       </view>
       <scroll-view class="message-panel__tabs" scroll-x>
-        <text v-for="tab in tabs" :key="tab" class="message-panel__tab" :class="{ 'is-active': tab === '全部' }">{{ tab }}</text>
+        <text v-for="tab in tabs" :key="tab" class="message-panel__tab" :class="{ 'is-active': tab === activeTab }" @tap="activeTab = tab">{{ tab }}</text>
       </scroll-view>
       <view class="message-panel__list">
-        <view v-for="item in messages" :key="item.id" class="message-panel__item" role="button" :aria-label="`${item.title}，${item.interviewStatusView ? '查看面试安排' : '查看相关进度'}`" @tap="emit('openMessage', item)">
+        <view v-for="item in visibleMessages" :key="item.id" class="message-panel__item" role="button" :aria-label="`${item.title}，${item.interviewStatusView ? '查看面试安排' : '查看相关进度'}`" @tap="emit('openMessage', item)">
           <view class="message-panel__item-head">
             <view class="message-panel__title-row">
               <text v-if="item.unread" class="message-panel__dot" aria-label="未读消息" />
@@ -38,6 +47,7 @@ const tabs = ['全部', '投递进度', '面试通知', '系统通知'];
             <text class="message-panel__time">{{ item.createdAt }}</text>
           </view>
           <text class="message-panel__summary">{{ item.summary }}</text>
+          <text v-if="item.body" class="message-panel__summary">{{ item.body }}</text>
           <text v-if="item.interviewStatusView" class="message-panel__status-copy">{{ item.interviewStatusView.description }}</text>
           <text class="message-panel__related">{{ item.type }} · {{ item.relatedObjectText }}{{ item.interviewStatusView ? ' · 点开查看面试安排' : '' }}</text>
         </view>

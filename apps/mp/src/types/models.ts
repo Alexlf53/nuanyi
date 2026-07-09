@@ -147,6 +147,7 @@ export interface MessageItem {
   type: '投递进度' | '面试通知' | '系统通知';
   title: string;
   summary: string;
+  body?: string;
   interviewStatus?: InterviewStatus;
   interviewStatusView?: InterviewStatusView;
   createdAt: string;
