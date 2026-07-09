@@ -335,6 +335,52 @@ async function runMiniappApplicationCreateContract() {
   assert.equal(typeof adminList.items[0]?.statusStartedAt, 'string');
   assert.equal(adminList.items[0]?.statusDurationDays, 0);
   assert.equal(JSON.stringify(adminList.items[0]).includes('13900001111'), false);
+
+  const enterpriseInterviewController = new EnterpriseInterviewController(
+    new EnterpriseInterviewApplicationService(domain),
+  );
+  const miniappInterviewController = new MiniappInterviewController(
+    new MiniappInterviewApplicationService(domain),
+  );
+  await enterpriseService.markSuitable(
+    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
+    created.applicationId,
+    { remark: '投递主链进入面试' },
+  );
+  const invited = await enterpriseService.inviteInterview(
+    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
+    created.applicationId,
+    { interviewTime: '2026-07-09T10:00:00.000Z', interviewMethod: 'online' },
+  );
+  const interviewId = invited.interview?.interviewId as string;
+  const invitedApplicationDetail = applicationService.getDetail({ userId: 'user-apply-ready' }, created.applicationId);
+  assert.equal(invitedApplicationDetail.status, ApplicationStatus.InterviewInvited);
+
+  const accepted = await miniappInterviewController.accept(interviewId, 'user-apply-ready', { remark: '接受邀约' });
+  assert.equal(accepted.data.interview.status, InterviewStatus.PendingInterview);
+
+  const enterpriseInterviewDetail = await enterpriseInterviewController.get(
+    interviewId,
+    'company-demo-1',
+    'enterprise-account-1',
+  );
+  assert.equal(enterpriseInterviewDetail.data.status, InterviewStatus.PendingInterview);
+  assert.equal(enterpriseInterviewDetail.data.applicationId, created.applicationId);
+
+  const passed = await enterpriseInterviewController.markPassed(
+    interviewId,
+    'company-demo-1',
+    'enterprise-account-1',
+    { remark: '面试通过' },
+  );
+  assert.equal(passed.data.interview.status, InterviewStatus.Passed);
+
+  const miniappInterviewDetail = await miniappInterviewController.get(interviewId, 'user-apply-ready');
+  assert.equal(miniappInterviewDetail.data.status, InterviewStatus.Passed);
+  assert.equal(miniappInterviewDetail.data.applicationId, created.applicationId);
+
+  const updatedApplicationDetail = applicationService.getDetail({ userId: 'user-apply-ready' }, created.applicationId);
+  assert.equal(updatedApplicationDetail.status, ApplicationStatus.InterviewInvited);
 }
 
 export async function runResumeLeadMiniappApplicationContract() {
