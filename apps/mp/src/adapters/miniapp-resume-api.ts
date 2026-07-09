@@ -6,6 +6,7 @@ import {
   type ResumeAttachmentViewDto,
   type SaveMiniappResumeRequestDto
 } from './miniapp-resume-mapper';
+import { mapMiniappFileUploadResult, type MiniappFileUploadResult } from './miniapp-file-upload';
 import { createMiniappSessionHeader } from './miniapp-session';
 import { mpRequest } from './mp-request';
 
@@ -54,4 +55,24 @@ export async function createMiniappResumeAttachment(data: CreateResumeAttachment
   });
 
   return mapResumeAttachmentViewModel(response);
+}
+
+export async function createMiniappResumeAttachmentUpload(data: CreateResumeAttachmentRequestDto): Promise<MiniappFileUploadResult> {
+  const response = await mpRequest<ResumeAttachmentViewDto>({
+    path: MINIAPP_RESUME_ATTACHMENTS_PATH,
+    method: 'POST',
+    data,
+    header: createMiniappSessionHeader(),
+    errorTitle: '附件上传失败'
+  });
+
+  return mapMiniappFileUploadResult({
+    fileId: response.attachmentId,
+    fileName: response.fileName,
+    fileUrl: response.downloadUrl ?? '',
+    mimeType: response.fileType,
+    fileSize: response.fileSize,
+    uploadUrl: '',
+    uploadToken: ''
+  });
 }

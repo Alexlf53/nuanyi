@@ -8,6 +8,7 @@ import {
   type SubmitMiniappDisabilityCertificationMaterialDto,
   type SubmitMiniappDisabilityCertificationRequestDto
 } from './miniapp-disability-certification-mapper';
+import { mapMiniappFileUploadPreparation, mapMiniappFileUploadResult, type MiniappFileUploadPreparation, type MiniappFileUploadResult } from './miniapp-file-upload';
 import { createMiniappSessionHeader } from './miniapp-session';
 import { mpRequest } from './mp-request';
 import type { DisabilityCertificationPendingViewModel } from '@/types/models';
@@ -113,6 +114,23 @@ export async function prepareMiniappDisabilityCertificationUpload(
   return 'data' in response && response.data ? response.data : response as MiniappDisabilityCertificationUploadPreparationDto;
 }
 
+export async function prepareMiniappDisabilityCertificationFileUpload(
+  data: PrepareMiniappDisabilityCertificationUploadRequestDto
+): Promise<MiniappFileUploadPreparation> {
+  const prepared = await prepareMiniappDisabilityCertificationUpload(data);
+
+  return mapMiniappFileUploadPreparation({
+    fileId: '',
+    fileName: data.fileName,
+    fileUrl: '',
+    mimeType: data.mimeType,
+    fileSize: data.fileSize ?? 0,
+    uploadUrl: prepared.uploadUrl,
+    uploadToken: prepared.uploadToken ?? '',
+    headers: prepared.headers
+  });
+}
+
 export async function uploadPreparedDisabilityCertificationMaterial(
   prepared: MiniappDisabilityCertificationUploadPreparationDto,
   data: PrepareMiniappDisabilityCertificationUploadRequestDto
@@ -141,6 +159,23 @@ export async function uploadPreparedDisabilityCertificationMaterial(
     mimeType: response.data.mimeType,
     fileSize: response.data.fileSize
   };
+}
+
+export async function uploadPreparedDisabilityCertificationFile(
+  prepared: MiniappDisabilityCertificationUploadPreparationDto,
+  data: PrepareMiniappDisabilityCertificationUploadRequestDto
+): Promise<MiniappFileUploadResult> {
+  const material = await uploadPreparedDisabilityCertificationMaterial(prepared, data);
+
+  return mapMiniappFileUploadResult({
+    fileId: '',
+    fileName: material.fileName,
+    fileUrl: material.fileUrl,
+    mimeType: material.mimeType,
+    fileSize: material.fileSize ?? 0,
+    uploadUrl: prepared.uploadUrl,
+    uploadToken: prepared.uploadToken ?? ''
+  });
 }
 
 export function createDisabilityCertificationSubmitUnavailableResult(): DisabilityCertificationSubmitUnavailableResult {
