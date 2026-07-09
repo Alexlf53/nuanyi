@@ -29,9 +29,9 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 线程 `idle`；最后尾包 `d01180ab docs(enterprise-web): close out standard job catalog copy` 已合入主仓 `d7e2ab95`；本轮收紧结束。 |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 线程 `idle`；人才搜索 API-first adapter 与字段映射修复已合入主仓 `248a1a02`、`b5697c3a`；可继续做真实 API 联调与体验收口。 |
 | 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 线程 `idle`；`ADMIN-SOURCE-GUARD-VERIFY-SLIM-08` 已明确跳过，stop line 固化；本轮收紧结束。 |
-| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 线程 `idle`；最后尾包 `f0bc75ff docs(api): record miniapp application error seam stop line` 已合入主仓 `5a671bd6`；本轮收紧结束。 |
+| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 线程 `idle`；企业人才搜索 read seam 已合入主仓 `ad861b8e`；当前工位 patch 与 main 等价，无需重复合，可继续做平台候选人池 admin read seam。 |
 | 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 线程 `idle`；`MP-APPLICATION-CREATE-FAILURE-GUARD-SLIM-07` 已明确跳过，docs closeout 已足够；本轮收紧结束。 |
 
 2026-07-09 当前巡检：
@@ -48,6 +48,19 @@
 1. `git diff --check` 通过。
 2. 仍有三份既有 PRD 未提交改动，组长未触碰。
 3. 等企业端字段映射 CR 修复后再合，不合半成品。
+
+2026-07-09 企业人才搜索 API adapter CR 修复合入：
+
+| 负责人 | 当前结果 | 处理 |
+| --- | --- | --- |
+| 小蒋 | `2e3dc1fb feat: add enterprise candidate api seam` + `330237c7 fix: align candidate api field mapping` 已完成且 clean。 | 已 cherry-pick 合入主仓 `248a1a02`、`b5697c3a`；验证 enterprise-web typecheck/build 与 `git diff --check` 通过。 |
+| 小习 | 当前工位 `b1a92509` 等 patch 与 main 已有等价提交。 | `git cherry -v main HEAD` 均为 `-`，不重复合并。 |
+
+本轮合后主仓：
+
+1. 企业端 `/candidates` 已接 API-first seam，mapper 对齐 API 字段 `candidateName/maskedMobile/certificationStatus`，详情数组/object 已转成页面 string。
+2. API 企业人才搜索 read seam 已在主仓，下一步可做平台候选人池 admin read seam。
+3. 仍有三份既有 PRD 未提交改动，组长未触碰。
 
 2026-07-09 候选人 read seam 巡检：
 

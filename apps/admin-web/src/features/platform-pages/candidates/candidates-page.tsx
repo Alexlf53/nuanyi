@@ -30,6 +30,7 @@ export function CandidatesPage() {
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [detailLoadFailed, setDetailLoadFailed] = useState(false);
   const [selectedDetail, setSelectedDetail] = useState<CandidatePoolDetail | null>(null);
+  const [activeFilters, setActiveFilters] = useState<CandidateFilterValues>({});
   const [form] = Form.useForm<CandidateFilterValues>();
   const [messageApi, contextHolder] = message.useMessage();
 
@@ -74,8 +75,7 @@ export function CandidatesPage() {
   }, [detailsById, messageApi]);
 
   const filteredRows = useMemo(() => {
-    const values = form.getFieldsValue();
-    const keyword = values.keyword?.trim().toLowerCase();
+    const keyword = activeFilters.keyword?.trim().toLowerCase();
 
     return rows.filter((row) => {
       if (keyword) {
@@ -84,15 +84,15 @@ export function CandidatesPage() {
           return false;
         }
       }
-      if (values.disabilityCertificationStatus && row.disabilityCertificationStatus !== values.disabilityCertificationStatus) {
+      if (activeFilters.disabilityCertificationStatus && row.disabilityCertificationStatus !== activeFilters.disabilityCertificationStatus) {
         return false;
       }
-      if (values.attachmentStatus && row.attachmentStatus !== values.attachmentStatus) {
+      if (activeFilters.attachmentStatus && row.attachmentStatus !== activeFilters.attachmentStatus) {
         return false;
       }
       return true;
     });
-  }, [form, rows]);
+  }, [activeFilters, rows]);
 
   const columns = useMemo<ColumnsType<CandidatePoolRow>>(
     () => [
@@ -145,7 +145,7 @@ export function CandidatesPage() {
           },
         ]}
       />
-      <SearchCard formProps={{ form }}>
+      <SearchCard formProps={{ form, onFinish: setActiveFilters }}>
         <Form.Item label="关键词" name="keyword">
           <Input allowClear placeholder="姓名 / 手机号 / 城市 / 求职意向 / 来源" />
         </Form.Item>
@@ -167,7 +167,14 @@ export function CandidatesPage() {
           <Button type="primary" onClick={() => form.submit()}>
             查询
           </Button>
-          <Button onClick={() => form.resetFields()}>重置</Button>
+          <Button
+            onClick={() => {
+              form.resetFields();
+              setActiveFilters({});
+            }}
+          >
+            重置
+          </Button>
         </Space.Compact>
       </SearchCard>
       <Card title="候选人池" className="admin-page-fill">

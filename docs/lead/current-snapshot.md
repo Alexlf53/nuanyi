@@ -19,10 +19,14 @@
 
 2026-07-09 最新集成事实：
 
-1. 主仓已受控合入 API 企业人才搜索 read seam：`ad861b8e feat: add enterprise candidate read seam`。
-2. 合后验证通过：`enterprise-candidate-contract`、API `typecheck/build`、`git diff --check`。
-3. 企业端 `2e3dc1fb feat: add enterprise candidate api seam` 暂不合入：CR 发现 mapper 读错 API 字段 `name/mobileMasked`，已打回修 `candidateName/maskedMobile` 等实际 DTO。
-4. 当前主仓仍有三份既有 PRD 未提交改动，组长未触碰。
+1. 主仓已受控合入企业人才搜索 API 与企业端 API-first adapter：
+   - `ad861b8e feat: add enterprise candidate read seam`
+   - `248a1a02 feat: add enterprise candidate api seam`
+   - `b5697c3a fix: align candidate api field mapping`
+2. 合后验证通过：API `enterprise-candidate-contract/typecheck/build`，企业端 `typecheck/build`，`git diff --check`。
+3. API 工位当前可见 `b1a92509` 等 patch 已在 main 有等价合入内容，`git cherry -v main HEAD` 均为 `-`，不需要重复合并。
+4. 下一轮建议：API 做平台候选人池 admin read seam；企业端做人才搜索真实 API 联调与体验收口。
+5. 当前主仓仍有三份既有 PRD 未提交改动，组长未触碰。
 
 1. 主仓已受控合入两包：
    - 小程序：`17f34638 fix: smooth mp resume segment save flow`
