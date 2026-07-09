@@ -197,3 +197,15 @@ export interface ResumeLeadRepositoryPort {
   listLeads(): ApplicationLeadRecord[];
   getLeadById(leadId: string): ApplicationLeadRecord | null;
 }
+
+export interface PersistResumeAttachmentInput {
+  attachmentId: string;
+  resumeId: string;
+  userId: string;
+  applicationId?: string;
+  fileName: string;
+  fileType: string;
+  fileSize: number;
+  fileUrl: string;
+  uploadedAt: string;
+}

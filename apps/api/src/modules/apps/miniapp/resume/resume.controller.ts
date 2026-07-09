@@ -40,10 +40,10 @@ export class MiniappResumeController {
   }
 
   @Post('attachments')
-  uploadAttachment(
+  async uploadAttachment(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
     @Body() body: CreateMiniappResumeAttachmentRequestDto,
-  ): ApiResponseDto<MiniappResumeAttachmentUploadResultDto> {
-    return ok(this.applicationService.uploadAttachment({ userId }, body));
+  ): Promise<ApiResponseDto<MiniappResumeAttachmentUploadResultDto>> {
+    return ok(await this.applicationService.uploadAttachment({ userId }, body));
   }
 }

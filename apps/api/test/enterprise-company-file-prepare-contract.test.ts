@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { EnterpriseCompanyOnboardingApplicationService } from '../src/modules/apps/enterprise/company-onboarding/company-onboarding.application-service';
+import { CompanyOnboardingDomainService } from '../src/modules/domain/company-onboarding/company-onboarding.domain-service';
+import { CompanyOnboardingRepository } from '../src/modules/domain/company-onboarding/company-onboarding.repository';
+import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
+import { AppConfigService } from '../src/modules/foundation/config/config.service';
+import { MaterialAccessPolicyService } from '../src/modules/foundation/files/material-access.policy';
+import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
+import { createSafeMaterialUrlProvider } from '../src/modules/foundation/files/material-safe-url.provider';
+
+function createService() {
+  return new EnterpriseCompanyOnboardingApplicationService(
+    new CompanyOnboardingDomainService(new CompanyOnboardingRepository()),
+    new EnterpriseSessionService(),
+    new AppConfigService(),
+    new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
+  );
+}
+
+function runEnterpriseCompanyFilePrepareContract() {
+  const service = createService();
+
+  const logo = service.prepareLogoUpload(
+    { companyId: 'company-prepare-1', accountId: 'account-1' },
+    { fileName: 'logo.png', mimeType: 'image/png', fileSize: 1024 },
+  );
+  assert.equal(logo.mode, 'dev');
+  assert.equal(logo.fileId.startsWith('file-company-prepare-1-'), true);
+  assert.equal(logo.fileName, 'logo.png');
+  assert.equal(logo.fileUrl, '/materials/dev/company-prepare-1/logo.png');
+  assert.equal(logo.uploadToken.startsWith('upload-company-prepare-1-'), true);
+  assert.equal(logo.uploadUrl.includes('/api/v1/materials/uploads/dev/company-prepare-1/logo.png'), true);
+
+  const license = service.prepareLicenseUpload(
+    { companyId: 'company-prepare-1', accountId: 'account-1' },
+    { fileName: 'license.pdf', mimeType: 'application/pdf', fileSize: 2048 },
+  );
+  assert.equal(license.mode, 'dev');
+  assert.equal(license.fileId.startsWith('file-company-prepare-1-'), true);
+  assert.equal(license.fileName, 'license.pdf');
+  assert.equal(license.fileUrl, '/materials/dev/company-prepare-1/license.pdf');
+  assert.equal(license.uploadToken.startsWith('upload-company-prepare-1-'), true);
+  assert.equal(license.uploadUrl.includes('/api/v1/materials/uploads/dev/company-prepare-1/license.pdf'), true);
+}
+
+runEnterpriseCompanyFilePrepareContract();
+console.log('enterprise company file prepare contract passed');

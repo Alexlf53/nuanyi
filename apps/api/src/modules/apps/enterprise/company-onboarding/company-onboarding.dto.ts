@@ -1,4 +1,5 @@
 import { FileAssetDto } from '../../../domain/company-onboarding/company-onboarding.contracts';
+import { DevMaterialUploadPreparation } from '../../../foundation/files/material-access';
 
 export interface SubmitCompanyOnboardingRequestDto {
   companyId?: string;
@@ -46,3 +47,11 @@ export interface EnterpriseCompanyOnboardingDto {
     businessLicenseFile: FileAssetDto;
   };
 }
+
+export interface PrepareEnterpriseCompanyFileUploadRequestDto {
+  fileName?: string;
+  mimeType?: string;
+  fileSize?: number;
+}
+
+export type PrepareEnterpriseCompanyFileUploadResultDto = DevMaterialUploadPreparation;

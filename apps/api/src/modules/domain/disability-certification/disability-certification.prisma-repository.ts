@@ -19,6 +19,7 @@ import {
   toLatestStatusHistoryCreateData,
   toMaterialCreateData,
 } from './disability-certification.prisma-write-data';
+import { toFileCreateData } from '../../foundation/files/file-metadata.prisma-write-data';
 
 export {
   createDisabilityCertificationPrismaRepositoryProvider,
@@ -187,6 +188,31 @@ export class DisabilityCertificationPrismaRepository implements DisabilityCertif
           toMaterialCreateData(taskWithLatestRecords.applicationId, material),
         ),
       });
+      for (const material of taskWithLatestRecords.materials) {
+        await tx.file?.upsert({
+          where: { id: material.materialId },
+          create: toFileCreateData({
+            id: material.materialId,
+            fileName: material.fileName,
+            mimeType: material.mimeType,
+            fileSize: material.fileSize,
+            publicUrl: material.fileUrl,
+            ownerType: 'user',
+            ownerId: task.applicant.userId,
+            purpose: 'disability_certificate',
+          }),
+          update: toFileCreateData({
+            id: material.materialId,
+            fileName: material.fileName,
+            mimeType: material.mimeType,
+            fileSize: material.fileSize,
+            publicUrl: material.fileUrl,
+            ownerType: 'user',
+            ownerId: task.applicant.userId,
+            purpose: 'disability_certificate',
+          }),
+        });
+      }
       await tx.disabilityCertificationStatusHistory.create({
         data: toLatestStatusHistoryCreateData(taskWithLatestRecords),
       });

@@ -9,8 +9,11 @@ import {
 import { CompanyOnboardingDomainService } from '../../../domain/company-onboarding/company-onboarding.domain-service';
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 import { AppConfigService } from '../../../foundation/config/config.service';
+import { MaterialAccessService } from '../../../foundation/files/material-access.service';
 import {
   EnterpriseCompanyOnboardingDto,
+  PrepareEnterpriseCompanyFileUploadRequestDto,
+  PrepareEnterpriseCompanyFileUploadResultDto,
   SubmitCompanyOnboardingRequestDto
 } from './company-onboarding.dto';
 import { mapCompanyOnboardingDomainError } from '../../company-onboarding-error.mapper';
@@ -23,7 +26,9 @@ export class EnterpriseCompanyOnboardingApplicationService {
     @Inject(EnterpriseSessionService)
     private readonly enterpriseSessionService: EnterpriseSessionService,
     @Inject(AppConfigService)
-    private readonly configService: AppConfigService
+    private readonly configService: AppConfigService,
+    @Inject(MaterialAccessService)
+    private readonly materialAccessService: MaterialAccessService,
   ) {}
 
   async submit(
@@ -53,6 +58,20 @@ export class EnterpriseCompanyOnboardingApplicationService {
     } catch (error) {
       mapCompanyOnboardingDomainError(error);
     }
+  }
+
+  prepareLogoUpload(
+    sessionHeaders: { companyId?: string; accountId?: string },
+    input: PrepareEnterpriseCompanyFileUploadRequestDto,
+  ): PrepareEnterpriseCompanyFileUploadResultDto {
+    return this.prepareCompanyFileUpload(sessionHeaders, input, 'company_logo');
+  }
+
+  prepareLicenseUpload(
+    sessionHeaders: { companyId?: string; accountId?: string },
+    input: PrepareEnterpriseCompanyFileUploadRequestDto,
+  ): PrepareEnterpriseCompanyFileUploadResultDto {
+    return this.prepareCompanyFileUpload(sessionHeaders, input, 'business_license');
   }
 
   private toDomainInput(
@@ -99,4 +118,55 @@ export class EnterpriseCompanyOnboardingApplicationService {
       }
     };
   }
+
+  private prepareCompanyFileUpload(
+    sessionHeaders: { companyId?: string; accountId?: string },
+    input: PrepareEnterpriseCompanyFileUploadRequestDto,
+    purpose: 'company_logo' | 'business_license',
+  ): PrepareEnterpriseCompanyFileUploadResultDto {
+    const session = this.enterpriseSessionService.resolve(sessionHeaders);
+    const fileName = normalizeEnterpriseCompanyFileName(input.fileName);
+    const mimeType = normalizeEnterpriseCompanyFileMimeType(input.mimeType, purpose);
+    const fileSize = normalizeEnterpriseCompanyFileSize(input.fileSize);
+    return {
+      ...this.materialAccessService.createDevUploadPreparation({
+        userId: session.companyId,
+        fileName,
+        mimeType,
+        fileSize,
+      }),
+      note: purpose === 'company_logo'
+        ? '开发态企业 logo 上传准备口仅用于当前前端接线。'
+        : '开发态企业营业执照上传准备口仅用于当前前端接线。',
+    };
+  }
+}
+
+function normalizeEnterpriseCompanyFileName(fileName: string | undefined): string {
+  const normalized = fileName?.trim() ?? '';
+  if (!normalized || normalized.includes('/') || normalized.includes('\\')) {
+    throw new Error('企业文件名无效');
+  }
+  return normalized;
+}
+
+function normalizeEnterpriseCompanyFileMimeType(
+  mimeType: string | undefined,
+  purpose: 'company_logo' | 'business_license',
+): string {
+  const normalized = mimeType?.trim() ?? '';
+  const allowed = purpose === 'company_logo'
+    ? ['image/png', 'image/jpeg']
+    : ['application/pdf', 'image/png', 'image/jpeg'];
+  if (!allowed.includes(normalized)) {
+    throw new Error(purpose === 'company_logo' ? '企业 logo 格式无效' : '企业营业执照格式无效');
+  }
+  return normalized;
+}
+
+function normalizeEnterpriseCompanyFileSize(fileSize: number | undefined): number {
+  if (!Number.isFinite(fileSize) || !fileSize || fileSize <= 0 || fileSize > 10 * 1024 * 1024) {
+    throw new Error('企业文件大小无效');
+  }
+  return Math.floor(fileSize);
 }

@@ -99,9 +99,23 @@ export class ResumeLeadDomainService {
     });
   }
 
-  saveCurrentResumeAttachment(scope: CandidateScope, input: SaveResumeAttachmentInput): ResumeRecord {
+  async saveCurrentResumeAttachment(scope: CandidateScope, input: SaveResumeAttachmentInput): Promise<ResumeRecord> {
     const userId = this.requireUserScope(scope);
-    return this.repository.saveResumeAttachment(userId, input);
+    const resume = this.repository.saveResumeAttachment(userId, input);
+    const attachment = resume.attachments[0];
+    if (attachment && this.writeRepository?.saveResumeAttachment) {
+      await this.writeRepository.saveResumeAttachment({
+        attachmentId: attachment.attachmentId,
+        resumeId: resume.resumeId,
+        userId,
+        fileName: attachment.fileName,
+        fileType: attachment.fileType,
+        fileSize: attachment.fileSize,
+        fileUrl: attachment.downloadUrl ?? attachment.storageUrl ?? input.fileUrl,
+        uploadedAt: attachment.uploadedAt,
+      });
+    }
+    return resume;
   }
 
   precheckMiniappApplication(scope: CandidateScope, input: { jobId: string }) {

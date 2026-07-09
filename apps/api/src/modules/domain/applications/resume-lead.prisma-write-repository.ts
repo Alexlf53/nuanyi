@@ -2,7 +2,9 @@ import {
   ApplicationInterviewRecord,
   ApplicationLeadRecord,
   ApplicationRecord,
+  PersistResumeAttachmentInput,
 } from './resume-lead.contracts';
+import { toFileCreateData } from '../../foundation/files/file-metadata.prisma-write-data';
 
 export const RESUME_LEAD_PRISMA_WRITE_REPOSITORY = Symbol('RESUME_LEAD_PRISMA_WRITE_REPOSITORY');
 
@@ -29,6 +31,12 @@ export interface ResumeLeadPrismaWriteTransaction {
   applicationLeadFollowRecord: {
     create(args: Record<string, unknown>): Promise<unknown>;
   };
+  resumeAttachment?: {
+    create(args: Record<string, unknown>): Promise<unknown>;
+  };
+  file?: {
+    upsert(args: Record<string, unknown>): Promise<unknown>;
+  };
 }
 
 export interface ResumeLeadPrismaWriteClient extends ResumeLeadPrismaWriteTransaction {
@@ -50,6 +58,7 @@ export interface ResumeLeadPrismaWriteRepositoryPort {
     lead: ApplicationLeadRecord;
     followRecord?: ApplicationLeadRecord['followRecords'][number];
   }): Promise<ApplicationLeadRecord>;
+  saveResumeAttachment(input: PersistResumeAttachmentInput): Promise<void>;
 }
 
 export class ResumeLeadPrismaWriteRepository implements ResumeLeadPrismaWriteRepositoryPort {
@@ -161,6 +170,47 @@ export class ResumeLeadPrismaWriteRepository implements ResumeLeadPrismaWriteRep
     });
 
     return input.lead;
+  }
+
+  async saveResumeAttachment(input: PersistResumeAttachmentInput): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.resumeAttachment?.create({
+        data: {
+          id: input.attachmentId,
+          resumeId: input.resumeId,
+          userId: input.userId,
+          applicationId: input.applicationId ?? null,
+          fileName: input.fileName,
+          fileType: input.fileType,
+          fileSize: input.fileSize,
+          fileUrl: input.fileUrl,
+          uploadedAt: input.uploadedAt,
+        },
+      });
+      await tx.file?.upsert({
+        where: { id: input.attachmentId },
+        create: toFileCreateData({
+          id: input.attachmentId,
+          fileName: input.fileName,
+          mimeType: input.fileType,
+          fileSize: input.fileSize,
+          publicUrl: input.fileUrl,
+          ownerType: 'user',
+          ownerId: input.userId,
+          purpose: 'resume_attachment',
+        }),
+        update: toFileCreateData({
+          id: input.attachmentId,
+          fileName: input.fileName,
+          mimeType: input.fileType,
+          fileSize: input.fileSize,
+          publicUrl: input.fileUrl,
+          ownerType: 'user',
+          ownerId: input.userId,
+          purpose: 'resume_attachment',
+        }),
+      });
+    });
   }
 }
 

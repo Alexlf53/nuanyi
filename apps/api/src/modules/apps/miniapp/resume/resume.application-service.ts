@@ -46,16 +46,16 @@ export class MiniappResumeApplicationService {
     };
   }
 
-  uploadAttachment(
+  async uploadAttachment(
     scope: { userId: string | undefined },
     body: CreateMiniappResumeAttachmentRequestDto,
-  ): MiniappResumeAttachmentUploadResultDto {
+  ): Promise<MiniappResumeAttachmentUploadResultDto> {
     const userId = requireUserId(scope.userId);
     const fileName = normalizeAttachmentFileName(body.fileName);
     const fileType = normalizeAttachmentMimeType(body.fileType);
     const fileSize = normalizeAttachmentFileSize(body.fileSize);
     const upload = this.materialAccessService.createDevUploadResult({ userId, fileName, mimeType: fileType, fileSize });
-    const resume = this.domainService.saveCurrentResumeAttachment(scope, {
+    const resume = await this.domainService.saveCurrentResumeAttachment(scope, {
       fileName,
       fileType,
       fileSize,

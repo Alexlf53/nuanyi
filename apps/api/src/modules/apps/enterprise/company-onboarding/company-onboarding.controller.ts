@@ -3,6 +3,8 @@ import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { EnterpriseCompanyOnboardingApplicationService } from './company-onboarding.application-service';
 import {
   EnterpriseCompanyOnboardingDto,
+  PrepareEnterpriseCompanyFileUploadRequestDto,
+  PrepareEnterpriseCompanyFileUploadResultDto,
   SubmitCompanyOnboardingRequestDto
 } from './company-onboarding.dto';
 
@@ -45,5 +47,23 @@ export class EnterpriseCompanyOnboardingController {
     @Headers('x-enterprise-session-account-id') accountId: string | undefined
   ): ApiResponseDto<EnterpriseCompanyOnboardingDto> {
     return ok(this.applicationService.getCurrent({ companyId, accountId }));
+  }
+
+  @Post('company/files/logo/prepare')
+  prepareLogoUpload(
+    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
+    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Body() body: PrepareEnterpriseCompanyFileUploadRequestDto,
+  ): ApiResponseDto<PrepareEnterpriseCompanyFileUploadResultDto> {
+    return ok(this.applicationService.prepareLogoUpload({ companyId, accountId }, body));
+  }
+
+  @Post('company/files/license/prepare')
+  prepareLicenseUpload(
+    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
+    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Body() body: PrepareEnterpriseCompanyFileUploadRequestDto,
+  ): ApiResponseDto<PrepareEnterpriseCompanyFileUploadResultDto> {
+    return ok(this.applicationService.prepareLicenseUpload({ companyId, accountId }, body));
   }
 }

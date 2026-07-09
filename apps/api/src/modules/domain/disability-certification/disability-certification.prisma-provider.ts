@@ -22,6 +22,9 @@ export interface DisabilityCertificationPrismaTransaction {
       };
     } | null>;
   };
+  file?: {
+    upsert(args: Record<string, unknown>): Promise<unknown>;
+  };
   disabilityCertificationStatusHistory: {
     create(args: Record<string, unknown>): Promise<unknown>;
   };
@@ -144,6 +147,8 @@ function isDisabilityCertificationPrismaClient(
       typeof candidate.disabilityCertificationMaterial.deleteMany === 'function' &&
       typeof candidate.disabilityCertificationMaterial.createMany === 'function' &&
       typeof candidate.disabilityCertificationMaterial.findFirst === 'function' &&
+      candidate.file &&
+      typeof candidate.file.upsert === 'function' &&
       candidate.disabilityCertificationStatusHistory &&
       typeof candidate.disabilityCertificationStatusHistory.create === 'function' &&
       candidate.disabilityCertificationOperationLog &&
