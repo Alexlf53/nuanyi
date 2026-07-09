@@ -102,12 +102,24 @@ export type LeadPoolAssignPayload = {
   assignedTo: string;
 };
 
+export type LeadPoolOverrideStatusPayload = {
+  leadId: string;
+  applicationStatus: DeliveryStatus;
+  contactTarget: 'candidate' | 'enterprise';
+  note: string;
+  interviewStatus?: LeadPoolInterviewStatus;
+  interviewAt?: string;
+  interviewMode?: string;
+  interviewLocation?: string;
+};
+
 export type LeadPoolApiAdapter = {
   list(query?: LeadPoolListQuery): Promise<LeadPoolRow[]>;
   detail(leadId: string): Promise<LeadPoolDetail>;
   followup(payload: LeadPoolFollowupPayload): Promise<LeadPoolDetail>;
   complete(payload: LeadPoolCompletePayload): Promise<LeadPoolDetail>;
   assign(payload: LeadPoolAssignPayload): Promise<LeadPoolDetail>;
+  overrideStatus(payload: LeadPoolOverrideStatusPayload): Promise<LeadPoolDetail>;
 };
 
 export type ApplicationLeadDto = {

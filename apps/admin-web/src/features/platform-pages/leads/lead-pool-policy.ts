@@ -10,6 +10,7 @@ export const leadPoolActionEndpoints = {
   followup: 'POST /api/v1/admin/application-leads/:leadId/follow-records',
   complete: 'POST /api/v1/admin/application-leads/:leadId/complete',
   assign: 'POST /api/v1/admin/application-leads/:leadId/assign',
+  overrideStatus: 'POST /api/v1/admin/application-leads/:leadId/override-status',
 } as const;
 export const LEAD_POOL_ACTION_REAL_API_POLICY = {
   source: 'api',

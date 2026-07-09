@@ -280,4 +280,5 @@ export const mockLeadPoolApi: LeadPoolApiAdapter = {
   followup: rejectUnavailableAction,
   complete: rejectUnavailableAction,
   assign: rejectUnavailableAction,
+  overrideStatus: rejectUnavailableAction,
 };

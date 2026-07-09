@@ -21,6 +21,7 @@ import {
   type LeadPoolAssignFormValues,
   type LeadPoolCompleteFormValues,
   type LeadPoolFollowupFormValues,
+  type LeadPoolOverrideStatusFormValues,
 } from './lead-pool-action-dialogs';
 import { LeadPoolActionRenderer } from './lead-pool-action-renderer';
 import { LeadPoolDetailDrawer } from './lead-pool-detail-drawer';
@@ -48,6 +49,7 @@ export function LeadsPage() {
   const [isAssignOpen, setIsAssignOpen] = useState(false);
   const [isFollowupOpen, setIsFollowupOpen] = useState(false);
   const [isCompleteOpen, setIsCompleteOpen] = useState(false);
+  const [isOverrideStatusOpen, setIsOverrideStatusOpen] = useState(false);
   const [activeStatusTab, setActiveStatusTab] = useState<LeadPoolStatus | 'all'>('all');
   const [submittedQuery, setSubmittedQuery] = useState<LeadPoolListQuery>(initialLeadPoolQuery);
   const [form] = Form.useForm<LeadPoolFilterValues>();
@@ -198,6 +200,11 @@ export function LeadsPage() {
     setIsCompleteOpen(true);
   };
 
+  const openOverrideStatus = (row: LeadPoolRow | LeadPoolDetail) => {
+    setActionLead(row);
+    setIsOverrideStatusOpen(true);
+  };
+
   const submitAssign = async (values: LeadPoolAssignFormValues) => {
     if (!actionLead) {
       return;
@@ -256,6 +263,32 @@ export function LeadsPage() {
     }
   };
 
+  const submitOverrideStatus = async (values: LeadPoolOverrideStatusFormValues) => {
+    if (!actionLead) {
+      return;
+    }
+
+    const updatedLead = await runLeadAction(
+      () =>
+        leadPoolApi.overrideStatus({
+          leadId: actionLead.leadId,
+          applicationStatus: values.applicationStatus,
+          contactTarget: values.contactTarget,
+          note: values.note,
+          interviewStatus: values.interviewStatus,
+          interviewAt: values.interviewAt,
+          interviewMode: values.interviewMode,
+          interviewLocation: values.interviewLocation,
+        }),
+      '状态已更新',
+    );
+
+    if (updatedLead) {
+      setIsOverrideStatusOpen(false);
+      setActionLead(null);
+    }
+  };
+
   const renderLeadActions = (row: LeadPoolRow | LeadPoolDetail) => (
     <LeadPoolActionRenderer
       row={row}
@@ -264,6 +297,7 @@ export function LeadsPage() {
       onAssign={openAssign}
       onFollowup={openFollowup}
       onComplete={openComplete}
+      onOverrideStatus={openOverrideStatus}
     />
   );
 
@@ -339,13 +373,16 @@ export function LeadsPage() {
         isAssignOpen={isAssignOpen}
         isFollowupOpen={isFollowupOpen}
         isCompleteOpen={isCompleteOpen}
+        isOverrideStatusOpen={isOverrideStatusOpen}
         isSubmitting={isActionSubmitting}
         onAssignCancel={() => setIsAssignOpen(false)}
         onFollowupCancel={() => setIsFollowupOpen(false)}
         onCompleteCancel={() => setIsCompleteOpen(false)}
+        onOverrideStatusCancel={() => setIsOverrideStatusOpen(false)}
         onAssignSubmit={(values) => void submitAssign(values)}
         onFollowupSubmit={(values) => void submitFollowup(values)}
         onCompleteSubmit={(values) => void submitComplete(values)}
+        onOverrideStatusSubmit={(values) => void submitOverrideStatus(values)}
       />
       <span hidden data-api-source={LEAD_POOL_API_SOURCE} data-search-trigger={LEAD_POOL_SEARCH_TRIGGER} />
     </AdminPageShell>
