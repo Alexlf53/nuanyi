@@ -102,6 +102,7 @@ export function toEnterpriseApplicationListItem(application: ApplicationRecord) 
     status: application.status,
     statusSource: application.statusSource,
     availableActions: getEnterpriseApplicationAvailableActions(application.status),
+    interviewResultSummary: toInterviewResultSummary(application.latestInterview),
     submittedAt: application.submittedAt,
     updatedAt: application.updatedAt,
   };
@@ -151,6 +152,7 @@ export function toMiniappApplicationListItem(application: ApplicationRecord) {
     status: application.status,
     submittedAt: application.submittedAt,
     updatedAt: application.updatedAt,
+    interviewResultSummary: toInterviewResultSummary(application.latestInterview),
     job: {
       jobId: application.jobId,
       jobGroupId: application.jobGroupId,
@@ -168,6 +170,19 @@ export function toMiniappApplicationListItem(application: ApplicationRecord) {
         missingItems: application.resumeSnapshot.missingRequiredFields,
       },
     },
+  };
+}
+
+function toInterviewResultSummary(interview: ApplicationInterviewRecord | undefined) {
+  if (!interview || (interview.status !== 'passed' && interview.status !== 'not_passed')) {
+    return undefined;
+  }
+
+  return {
+    interviewId: interview.interviewId,
+    status: interview.status,
+    concludedAt: interview.updatedAt,
+    remark: interview.remark,
   };
 }
 

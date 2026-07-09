@@ -10,6 +10,12 @@ export interface MiniappApplicationRecordListItemDto {
   status: string;
   submittedAt: string;
   updatedAt: string;
+  interviewResultSummary?: {
+    interviewId: string;
+    status: 'passed' | 'not_passed';
+    concludedAt: string;
+    remark?: string;
+  };
   job: {
     jobId: string;
     jobGroupId: string;

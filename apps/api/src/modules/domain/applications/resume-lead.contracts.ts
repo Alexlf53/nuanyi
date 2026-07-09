@@ -98,6 +98,7 @@ export interface ApplicationRecord {
   viewedAt?: string;
   updatedAt: string;
   statusHistory: ApplicationStatusHistoryRecord[];
+  latestInterview?: ApplicationInterviewRecord;
 }
 
 export interface ApplicationInterviewRecord {

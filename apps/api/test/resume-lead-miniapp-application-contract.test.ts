@@ -381,6 +381,11 @@ async function runMiniappApplicationCreateContract() {
 
   const updatedApplicationDetail = applicationService.getDetail({ userId: 'user-apply-ready' }, created.applicationId);
   assert.equal(updatedApplicationDetail.status, ApplicationStatus.InterviewInvited);
+  assert.equal(updatedApplicationDetail.interviewResultSummary?.interviewId, interviewId);
+  assert.equal(updatedApplicationDetail.interviewResultSummary?.status, InterviewStatus.Passed);
+
+  const updatedApplicationList = applicationService.list({ userId: 'user-apply-ready' }, { page: '1', pageSize: '10' });
+  assert.equal(updatedApplicationList.items[0]?.interviewResultSummary?.status, InterviewStatus.Passed);
 }
 
 export async function runResumeLeadMiniappApplicationContract() {

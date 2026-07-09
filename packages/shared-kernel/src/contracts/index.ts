@@ -896,6 +896,13 @@ export interface ResumeSummaryDto {
   cities: string[];
 }
 
+export interface ApplicationInterviewResultSummaryDto {
+  interviewId: string;
+  status: InterviewStatus.Passed | InterviewStatus.NotPassed;
+  concludedAt: string;
+  remark?: string;
+}
+
 export interface EnterpriseApplicationListItemDto {
   applicationId: string;
   job: {
@@ -907,6 +914,7 @@ export interface EnterpriseApplicationListItemDto {
   status: ApplicationStatus;
   statusSource: 'enterprise' | 'platform' | 'system';
   availableActions: EnterpriseApplicationAvailableActionDto[];
+  interviewResultSummary?: ApplicationInterviewResultSummaryDto;
   submittedAt: string;
   updatedAt: string;
 }

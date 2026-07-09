@@ -68,7 +68,7 @@ export class MiniappApplicationApplicationService {
       const start = (page - 1) * pageSize;
 
       return {
-        items: items.slice(start, start + pageSize).map(toMiniappApplicationListItem),
+        items: items.slice(start, start + pageSize).map((application) => toMiniappApplicationListItem(this.attachLatestInterview(application))),
         pagination: toPageMeta(page, pageSize, items.length),
       };
     } catch (error) {
@@ -85,7 +85,7 @@ export class MiniappApplicationApplicationService {
       const userId = this.requireUserId(scope.userId);
       const application = this.domainService.getCandidateApplication({ userId }, applicationId);
 
-      return toMiniappApplicationDetail(application);
+      return toMiniappApplicationDetail(this.attachLatestInterview(application));
     } catch (error) {
       mapMiniappApplicationReadError(error);
     }
@@ -165,6 +165,15 @@ export class MiniappApplicationApplicationService {
     }
 
     throw new Error('Miniapp application pagination is invalid');
+  }
+
+  private attachLatestInterview(application: any) {
+    const latestInterview = this.domainService
+      .listCandidateInterviews({ userId: application.userId }, {})
+      .items
+      .find((item) => item.application.applicationId === application.applicationId)?.interview;
+
+    return latestInterview ? { ...application, latestInterview } : application;
   }
 }
 

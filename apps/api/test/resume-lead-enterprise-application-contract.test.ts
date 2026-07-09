@@ -181,6 +181,8 @@ async function runEnterpriseAttachmentDownloadContract() {
 async function runEnterpriseApplicationActionsContract() {
   const domain = createDomain();
   const service = new EnterpriseApplicationApplicationService(domain);
+  const interviewController = new EnterpriseInterviewController(new EnterpriseInterviewApplicationService(domain));
+  const miniappInterviewController = new MiniappInterviewController(new MiniappInterviewApplicationService(domain));
   const scope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
   const suitable = await service.markSuitable(scope, 'application-demo-1', { remark: '候选人与岗位匹配' });
@@ -217,6 +219,21 @@ async function runEnterpriseApplicationActionsContract() {
   assert.equal(invited.statusHistory.at(-1)?.toStatus, ApplicationStatus.InterviewInvited);
   assert.equal(invited.interview?.applicationId, 'application-demo-2');
   assert.equal(invited.interview?.status, InterviewStatus.PendingConfirmation);
+
+  await miniappInterviewController.accept(invited.interview?.interviewId as string, 'user-demo-2', { remark: '接受面试' });
+  await interviewController.markNotPassed(
+    invited.interview?.interviewId as string,
+    'company-demo-1',
+    'enterprise-account-1',
+    { remark: '面试未通过' },
+  );
+
+  const detailAfterResult = await service.getDetail(scope, 'application-demo-2');
+  assert.equal(detailAfterResult.interviewResultSummary?.status, InterviewStatus.NotPassed);
+
+  const listAfterResult = await service.list(scope, { page: 1, pageSize: 10 });
+  const resultItem = listAfterResult.items.find((item) => item.applicationId === 'application-demo-2');
+  assert.equal(resultItem?.interviewResultSummary?.status, InterviewStatus.NotPassed);
 
   await assert.rejects(
     () => service.markSuitable(scope, 'application-demo-2', {}),

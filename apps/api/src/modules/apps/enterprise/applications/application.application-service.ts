@@ -45,7 +45,7 @@ export class EnterpriseApplicationApplicationService {
     const page = await this.domainService.listEnterpriseApplicationsRead(scope, query);
 
     return {
-      items: page.items.map(toEnterpriseApplicationListItem),
+      items: page.items.map((application) => toEnterpriseApplicationListItem(this.attachLatestInterview(scope, application))),
       pagination: page.pagination,
     };
   }
@@ -62,7 +62,9 @@ export class EnterpriseApplicationApplicationService {
     applicationId: string,
   ): Promise<EnterpriseApplicationDetailDto> {
     try {
-      return toEnterpriseApplicationDetail(await this.domainService.getEnterpriseApplicationRead(scope, applicationId));
+      return toEnterpriseApplicationDetail(
+        this.attachLatestInterview(scope, await this.domainService.getEnterpriseApplicationRead(scope, applicationId)),
+      );
     } catch (error) {
       mapEnterpriseApplicationActionError(error);
     }
@@ -163,6 +165,15 @@ export class EnterpriseApplicationApplicationService {
         fileSize: attachment.fileSize,
       }).fileUrl,
     };
+  }
+
+  private attachLatestInterview(scope: { companyId: string | undefined; accountId: string | undefined }, application: any) {
+    const latestInterview = this.domainService
+      .listEnterpriseInterviews(scope, {})
+      .items
+      .find((item) => item.application.applicationId === application.applicationId)?.interview;
+
+    return latestInterview ? { ...application, latestInterview } : application;
   }
 }
 
