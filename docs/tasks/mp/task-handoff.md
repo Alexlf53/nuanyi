@@ -24,7 +24,7 @@
 | 线程 ID | `019f1ce4-f224-7732-8032-6c25adce874c` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/44ee/MVP` |
 | 主目录 | `apps/mp` |
-| 当前主线 | 小程序投递、残疾证认证、职位列表/详情主流程收口 |
+| 当前主线 | 小程序简历编辑、投递、残疾证认证、职位列表/详情主流程收口 |
 | 任务状态 | 已完成；本轮正文不回灌本文件 |
 
 ## 交接写法
@@ -36,7 +36,8 @@
 
 ## 最近任务索引
 
-1. `archive-task-handoff-history-before-slim-2026-07-08.md`
+1. [2026-07-09 在线简历完整编辑主链路](./handoffs/2026-07-09-resume-edit-main-flow.md)
+2. `archive-task-handoff-history-before-slim-2026-07-08.md`
 
 ## 本轮固定提醒
 
