@@ -8,3 +8,5 @@
 - 当前主仓：本地 `main` 已到 `c333723e merge: api miniapp public jobs query boundaries`。
 - 预览目录：`/Users/hada6/.codex/worktrees/44ee/MVP/apps/mp/dist/build/mp-weixin`。
 - 恢复关注点：`apps/mp/src/pages/certification/disability.vue`、`apps/mp/src/adapters/disability-certification-adapter.ts`、`apps/mp/src/adapters/miniapp-disability-certification-api.ts`、`apps/mp/src/adapters/profile-adapter.ts`、`apps/mp/src/pages/applications/check.vue`、`apps/mp/src/pages/jobs/index.vue`、`apps/mp/src/components/JobCard.vue`、`apps/mp/src/components/jobs/JobListSection.vue`。
+
+- 最近完成：在线简历完整编辑主链路已切到真实分段保存；附件简历当前只接本地选文件与格式/大小校验，等待上传地址。

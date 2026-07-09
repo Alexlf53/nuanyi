@@ -8,6 +8,8 @@
 
 ## 当前短快照
 
+
+- [2026-07-09 在线简历完整编辑主链路](./handoffs/2026-07-09-resume-edit-main-flow.md)
 - 负责人：小邓；范围：`apps/mp` + 本 handoff；固定 worktree：`/Users/hada6/.codex/worktrees/44ee/MVP`。
 - 最新摘要：`我的` 页面、`公开职位列表`、`我的投递`、`面试详情`、`职位详情` 已完成最近几轮模块级收口。
 - 当前主仓：本地 `main` 已到 `c333723e merge: api miniapp public jobs query boundaries`。
