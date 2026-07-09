@@ -19,6 +19,14 @@
 
 2026-07-09 最新集成事实：
 
+1. 主仓已受控合入 admin interview seam 与三端收口：
+   - API：`acdf2eae feat: add admin interview aggregation seam`
+   - 平台端：`7a87a48b feat: prewire admin interview api adapter`
+   - 企业端：`95308733 docs: record enterprise interview real readback boundary`
+   - 小程序：`16a7eb0a fix: stabilize mp interview detail flow`
+2. 合后验证通过：API admin interview contract/typecheck/build/health，平台端 typecheck/build，企业端 typecheck/build，小程序 typecheck/build，`git diff --check`。
+3. 平台端已有 admin interview adapter 预接入层；下一轮应直接切到 API 小习新增的 `/api/v1/admin/interviews` 系列 endpoint，不再停在 stop line。
+
 1. 主仓已受控合入新一轮面试主链路收口：
    - API：`93493c4d test: add interview e2e smoke contract`
    - 企业端：`0704989f feat: align enterprise interview result api mainline`

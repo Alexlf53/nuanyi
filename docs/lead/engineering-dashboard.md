@@ -60,6 +60,17 @@
 
 结论：面试主链路 API/企业/小程序可继续沿真实动作推进；平台端不要再硬接企业端或小程序端接口，后续若要真实平台处理面试，先补 API admin interview aggregation/read/write seam。
 
+2026-07-09 admin interview seam 合入：
+
+| 负责人 | 当前结果 | 处理 |
+| --- | --- | --- |
+| 小习 | `d8944653 feat: add admin interview aggregation seam` 已完成且 clean。 | 已 cherry-pick 合入主仓 `acdf2eae`；验证 admin interview contract、API typecheck/build、health 通过。 |
+| 小毛 | `c939c2aa feat: prewire admin interview api adapter` 已完成且 clean。 | 已 cherry-pick 合入主仓 `7a87a48b`；验证 admin-web typecheck/build 通过。 |
+| 小蒋 | `1f949eb5 docs: record enterprise interview real readback boundary` 已完成且 clean。 | 已 cherry-pick 合入主仓 `95308733`；验证 enterprise-web typecheck/build 通过。 |
+| 小邓 | `cb6f9072 fix: stabilize mp interview detail flow` 已完成且 clean。 | 已 cherry-pick 合入主仓 `16a7eb0a`；验证 mp typecheck/build 通过。 |
+
+下一步：平台端应切真实 admin interview API；API 侧补 smoke/错误形态；企业和小程序面试链路暂收，转下一个 MVP 主模块。
+
 2026-07-08 收紧任务最终收尾：
 
 | 负责人 | 最终收口 | 结论 |
