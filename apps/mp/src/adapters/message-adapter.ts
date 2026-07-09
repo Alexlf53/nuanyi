@@ -1,6 +1,7 @@
 import { isJobApiEnabled } from './mp-config';
 import { createInterviewMessageFromApi, messageRuntimeCopy, messages } from './mp-fixture';
 import { fetchMiniappInterviews } from './miniapp-interview-api';
+import { getApplicationRecordData } from './miniapp-application-record-store';
 import type { ListScene, MessageItem } from '@/types/models';
 
 export type MessageCenterViewModel = ListScene<MessageItem>;
@@ -13,8 +14,26 @@ export interface LoadableViewModel<T> {
 }
 
 export function getMessages(): MessageCenterViewModel {
+  const interviewMessages = getApplicationRecordData().interviewScene.items
+    .filter((item) => item.interview)
+    .map((item) => ({
+      id: `interview-${item.interview!.interviewId ?? item.id}`,
+      type: '面试通知' as const,
+      title: `${item.job.companyName}更新了面试进展`,
+      summary: `${item.job.title}：${item.interview!.statusView.label}，请在投递详情查看安排。`,
+      interviewStatus: item.interview!.status,
+      interviewStatusView: item.interview!.statusView,
+      createdAt: item.interview!.updatedAt ?? item.updatedAt,
+      unread: false,
+      relatedObjectText: item.job.title,
+      mockTarget: { type: 'applicationDetail' as const, applicationId: item.id, focus: 'interview' as const }
+    }));
+
   return {
-    items: messages,
+    items: [
+      ...interviewMessages,
+      ...messages.filter((item) => item.type !== '面试通知' && !interviewMessages.some((message) => message.id === item.id))
+    ],
     runtimeCopy: messageRuntimeCopy
   };
 }

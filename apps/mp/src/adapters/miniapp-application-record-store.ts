@@ -71,6 +71,23 @@ export function mergeInterviewRecordsFromApi(interviews: MiniappInterviewViewMod
   return getApplicationRecordData();
 }
 
+export function upsertInterviewRecord(interview: MiniappInterviewViewModel) {
+  const currentData = getApplicationRecordData();
+  const existingRecord = currentData.applicationScene.items.find((item) => item.id === interview.applicationId);
+  const nextRecord = existingRecord
+    ? mergeApplicationRecordWithInterview(existingRecord, interview)
+    : createApplicationRecordFromInterview(interview);
+  const existingIndex = apiInterviewRecords.findIndex((item) => item.id === nextRecord.id);
+
+  if (existingIndex >= 0) {
+    apiInterviewRecords.splice(existingIndex, 1, nextRecord);
+  } else {
+    apiInterviewRecords.unshift(nextRecord);
+  }
+
+  return nextRecord;
+}
+
 export function resetCreatedApplicationRecordsForTest() {
   createdApplicationRecords.splice(0, createdApplicationRecords.length);
   apiInterviewRecords.splice(0, apiInterviewRecords.length);

@@ -1,6 +1,6 @@
 import { getApplicationDetail } from './application-adapter';
 import { isJobApiEnabled } from './mp-config';
-import { mergeInterviewRecordsFromApi } from './miniapp-application-record-store';
+import { mergeInterviewRecordsFromApi, upsertInterviewRecord } from './miniapp-application-record-store';
 import {
   acceptMiniappInterview,
   fetchMiniappInterviewDetail,
@@ -44,10 +44,10 @@ async function submitInterviewAction(
       : await rejectMiniappInterview(interviewId);
     const detailInterview = await fetchMiniappInterviewDetail(actionInterview.interviewId);
 
-    mergeInterviewRecordsFromApi([detailInterview]);
+    const nextRecord = upsertInterviewRecord(detailInterview);
 
     return {
-      data: getApplicationDetail(applicationId),
+      data: nextRecord,
       source: 'api',
       message: action === 'accept' ? '已确认参加面试' : '已拒绝面试邀约'
     };
