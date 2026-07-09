@@ -2,10 +2,28 @@ import { motion } from "framer-motion";
 import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
 import { useState } from "react";
 
+const MARKETING_CONTACT_ENDPOINT =
+  import.meta.env.VITE_MARKETING_CONTACT_API ?? "/api/v1/marketing/contact-leads";
 const VIDEO_URL =
   "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260328_105406_16f4600d-7a92-4292-b96e-b19156c7830a.mp4";
 const LIQUID_VIDEO_URL =
   "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260703_053131_1ec3dd1c-d627-44fb-ab20-6e1fce41b0d5.mp4";
+
+const SUCCESS_MESSAGE = "信息已记录，我们会尽快联系您。";
+const ERROR_MESSAGE = "提交失败，请稍后重试";
+
+function normalizePhone(value: string) {
+  return value.replace(/\D/g, "");
+}
+
+function isValidPhone(value: string) {
+  const phone = normalizePhone(value);
+  return phone.length >= 11 && phone.length <= 15;
+}
+
+function normalizeOptionalSelect(value: string) {
+  return value.startsWith("请选择") ? "" : value;
+}
 
 const navItems = ["首页", "业务", "企业服务", "平台服务", "求职服务", "案例"];
 
@@ -810,7 +828,9 @@ function CareCases() {
 
 function CareContact() {
   const [identity, setIdentity] = useState<"enterprise" | "jobseeker">("enterprise");
-  const [submitted, setSubmitted] = useState(false);
+  const [submitMessage, setSubmitMessage] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   return (
     <section className="relative overflow-hidden bg-[#FAFAF7] px-5 py-20 sm:px-8 lg:px-10" id="care-contact">
@@ -823,9 +843,91 @@ function CareContact() {
         </div>
         <form
           className="rounded-2xl bg-white p-6 shadow-[0_16px_34px_rgba(80,95,86,0.10)] md:p-8"
-          onSubmit={(event) => {
+          onSubmit={async (event) => {
             event.preventDefault();
-            setSubmitted(true);
+            setSubmitMessage("");
+            setSubmitError("");
+
+            const form = event.currentTarget;
+            const formData = new FormData(form);
+
+            if (identity === "enterprise") {
+              const phone = String(formData.get("phone") ?? "");
+
+              if (!isValidPhone(phone)) {
+                setSubmitError("请输入正确的联系电话");
+                return;
+              }
+
+              const payload = {
+                identity: "enterprise",
+                companyName: String(formData.get("companyName") ?? "").trim(),
+                contactName: String(formData.get("contactName") ?? "").trim(),
+                position: String(formData.get("position") ?? "").trim(),
+                phone: normalizePhone(phone),
+              };
+
+              setSubmitting(true);
+
+              try {
+                const response = await fetch(MARKETING_CONTACT_ENDPOINT, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(payload),
+                });
+
+                if (!response.ok) {
+                  throw new Error("request failed");
+                }
+
+                setSubmitMessage(SUCCESS_MESSAGE);
+                form.reset();
+              } catch {
+                setSubmitError(ERROR_MESSAGE);
+              } finally {
+                setSubmitting(false);
+              }
+
+              return;
+            }
+
+            const jobseekerPhone = String(formData.get("jobseekerPhone") ?? "");
+
+            if (!isValidPhone(jobseekerPhone)) {
+              setSubmitError("请输入正确的联系电话");
+              return;
+            }
+
+            const payload = {
+              identity: "jobseeker",
+              jobseekerName: String(formData.get("jobseekerName") ?? "").trim(),
+              jobseekerPhone: normalizePhone(jobseekerPhone),
+              selfJobSeeking: String(formData.get("selfJobSeeking") ?? "").trim(),
+              disabilityType: normalizeOptionalSelect(String(formData.get("disabilityType") ?? "").trim()),
+              disabilityLevel: normalizeOptionalSelect(String(formData.get("disabilityLevel") ?? "").trim()),
+              hasCertificate: String(formData.get("hasCertificate") ?? "").trim(),
+            };
+
+            setSubmitting(true);
+
+            try {
+              const response = await fetch(MARKETING_CONTACT_ENDPOINT, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+              });
+
+              if (!response.ok) {
+                throw new Error("request failed");
+              }
+
+              setSubmitMessage(SUCCESS_MESSAGE);
+              form.reset();
+            } catch {
+              setSubmitError(ERROR_MESSAGE);
+            } finally {
+              setSubmitting(false);
+            }
           }}
         >
           <div className="mx-auto mb-8 grid max-w-md grid-cols-2 rounded-full bg-[#F0EEE8] p-1">
@@ -841,7 +943,8 @@ function CareContact() {
                 type="button"
                 onClick={() => {
                   setIdentity(item.value as "enterprise" | "jobseeker");
-                  setSubmitted(false);
+                  setSubmitMessage("");
+                  setSubmitError("");
                 }}
               >
                 {item.label}
@@ -868,10 +971,15 @@ function CareContact() {
           )}
 
           <div className="mt-8 text-center">
-            <button className="rounded-full bg-[#F46F45] px-16 py-3 text-sm font-black text-white shadow-[0_12px_24px_rgba(244,111,69,0.22)] transition-colors duration-200 hover:bg-[#E45F39]" type="submit">
+            <button
+              className="rounded-full bg-[#F46F45] px-16 py-3 text-sm font-black text-white shadow-[0_12px_24px_rgba(244,111,69,0.22)] transition-colors duration-200 hover:bg-[#E45F39] disabled:cursor-not-allowed disabled:opacity-70"
+              disabled={submitting}
+              type="submit"
+            >
               提交咨询
             </button>
-            {submitted ? <p className="mt-4 text-sm font-bold text-[#8BC34A]">信息已记录，我们会尽快联系您。</p> : null}
+            {submitMessage ? <p className="mt-4 text-sm font-bold text-[#8BC34A]">{submitMessage}</p> : null}
+            {submitError ? <p className="mt-4 text-sm font-bold text-[#F46F45]">{submitError}</p> : null}
             <p className="mt-4 text-xs font-bold text-[#8D9B94]">标注为必填项，请如实填写，方便我们更好地为您提供支持。</p>
           </div>
         </form>

@@ -108,3 +108,29 @@ test("Nuanyi marketing page adds a separate care-style variant without replacing
   assert.doesNotMatch(source, /const careHeroImage/);
   assert.doesNotMatch(source, /const careIntroImage/);
 });
+
+test("Nuanyi marketing contact form submits to the marketing contact leads endpoint", () => {
+  const source = readFileSync(pagePath, "utf8");
+
+  assert.match(source, /VITE_MARKETING_CONTACT_API/);
+  assert.match(source, /\/api\/v1\/marketing\/contact-leads/);
+  assert.match(source, /fetch\(MARKETING_CONTACT_ENDPOINT/);
+  assert.match(source, /提交失败，请稍后重试/);
+  assert.match(source, /信息已记录，我们会尽快联系您。/);
+  assert.match(source, /identity:\s*"enterprise"/);
+  assert.match(source, /identity:\s*"jobseeker"/);
+  assert.match(source, /companyName/);
+  assert.match(source, /contactName/);
+  assert.match(source, /position/);
+  assert.match(source, /phone/);
+  assert.match(source, /jobseekerName/);
+  assert.match(source, /jobseekerPhone/);
+  assert.match(source, /selfJobSeeking/);
+  assert.match(source, /disabilityType/);
+  assert.match(source, /disabilityLevel/);
+  assert.match(source, /hasCertificate/);
+  assert.match(source, /请选择残障类别/);
+  assert.match(source, /请选择残障等级/);
+  assert.match(source, /replace\(/);
+  assert.match(source, /\\D/g);
+});
