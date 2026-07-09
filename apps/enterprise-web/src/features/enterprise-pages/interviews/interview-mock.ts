@@ -2,6 +2,7 @@ import { InterviewStatus, interviewStatusMeta } from '@nuanyi/shared-kernel';
 
 import type {
   InterviewDetail,
+  InterviewMethod,
   InterviewListQuery,
   InterviewRecord,
   InterviewResultFormValues,
@@ -192,6 +193,70 @@ export async function executeMockInterviewAction(
   detail.latestNote = nextStatus === InterviewStatus.Passed ? '面试结果已记录为通过。' : '面试结果已记录为暂未通过，可再次邀约。';
   pushMockHistory(detail, nextStatus, nextRemark);
 
+  return detail;
+}
+
+export function upsertMockInterviewFromInvitation(input: {
+  deliveryId: string;
+  candidateName: string;
+  jobTitle: string;
+  interviewerName: string;
+  interviewerMobile: string;
+  method: InterviewMethod;
+  scheduledAt: string;
+  locationLabel: string;
+  remark?: string;
+}): InterviewDetail {
+  const interviewId = `interview-${input.deliveryId}`;
+  const remark = input.remark?.trim() || '企业已发出面试邀约，等待求职者确认。';
+  const existing = findMockInterviewDetail(interviewId);
+
+  if (existing) {
+    existing.candidateName = input.candidateName;
+    existing.jobTitle = input.jobTitle;
+    existing.method = input.method;
+    existing.scheduledAt = input.scheduledAt;
+    existing.locationLabel = input.locationLabel;
+    existing.contactName = input.interviewerName;
+    existing.contactPhone = input.interviewerMobile;
+    existing.interviewerName = input.interviewerName;
+    existing.interviewerMobile = input.interviewerMobile;
+    existing.status = InterviewStatus.PendingConfirmation;
+    existing.statusDescription = interviewStatusMeta[InterviewStatus.PendingConfirmation].description;
+    existing.remark = remark;
+    existing.latestNote = '邀约已发出，等待求职者确认。';
+    pushMockHistory(existing, InterviewStatus.PendingConfirmation, remark);
+    return existing;
+  }
+
+  const detail: InterviewDetail = {
+    interviewId,
+    candidateName: input.candidateName,
+    jobTitle: input.jobTitle,
+    companyName: '暖益科技有限公司',
+    owner: '企业 HR',
+    interviewerName: input.interviewerName,
+    interviewerMobile: input.interviewerMobile,
+    method: input.method,
+    scheduledAt: input.scheduledAt,
+    status: InterviewStatus.PendingConfirmation,
+    round: '第一轮',
+    locationLabel: input.locationLabel,
+    contactName: input.interviewerName,
+    contactPhone: input.interviewerMobile,
+    remark,
+    statusDescription: interviewStatusMeta[InterviewStatus.PendingConfirmation].description,
+    latestNote: '邀约已发出，等待求职者确认。',
+    history: [
+      {
+        key: `${interviewId}-history-1`,
+        status: InterviewStatus.PendingConfirmation,
+        occurredAt: formatMockInterviewDate(0, formatNowTime()),
+        content: remark,
+      },
+    ],
+  };
+  mockInterviewDetails.unshift(detail);
   return detail;
 }
 

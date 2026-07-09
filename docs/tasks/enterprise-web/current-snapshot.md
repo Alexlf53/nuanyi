@@ -57,6 +57,8 @@
 28. dashboard workbench closeout：工作台入口当前只负责跳到 `/jobs`、`/applications`、`/interviews` 主页面，不扩复杂 BI、趋势统计或 dashboard 专用 query 协议。
 29. interviews status display closeout：`/interviews` 当前展示态统一收口为 `待确认 / 待面试 / 通过 / 未通过 / 异常` 五类；`accepted / pending_interview / completed` 只在展示层归到 `待面试`，`rejected / cancelled / expired` 只在展示层归到 `异常`。
 30. interviews status display closeout：这轮只改企业端 view model、筛选和状态展示，不改后端状态值，不扩改期/取消流程，也不影响已接好的结果记录主流程。
+31. interview mainline runtime closeout：mock 邀约动作现在会同步写入 `/interviews` mock 列表与详情；企业端从 `/applications` 发起邀约后，能立刻在 `/interviews` 看到待确认记录，并继续记录通过/未通过。
+32. interview mainline runtime closeout：这轮继续只复用现有 applications/interviews action helper 和 mock seam；真实 API 侧仍需保证 invite 写接口与 interview 列表/详情回读一致。
 
 ## 4. 字段字典口径
 
@@ -156,3 +158,4 @@
 5. `docs/tasks/enterprise-web/handoffs/2026-07-09-enterprise-interviews-followup-mainline-closeout.md`
 6. `docs/tasks/enterprise-web/handoffs/2026-07-09-enterprise-dashboard-workbench-closeout.md`
 7. `docs/tasks/enterprise-web/handoffs/2026-07-09-enterprise-interviews-status-display-closeout.md`
+8. `docs/tasks/enterprise-web/handoffs/2026-07-09-enterprise-interview-mainline-runtime-closeout.md`

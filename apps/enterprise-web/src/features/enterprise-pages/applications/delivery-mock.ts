@@ -7,6 +7,7 @@ import type {
   DeliveryRecord,
 } from './delivery-contract';
 import { getDeliveryActionAvailability } from './delivery-policy';
+import { upsertMockInterviewFromInvitation } from '../interviews/interview-mock';
 
 export const mockDeliveryRecords: DeliveryRecord[] = [
   {
@@ -202,6 +203,17 @@ export async function inviteMockDeliveryToInterview(
   record.updatedAt = formatMockNow();
   record.latestNote = formValues.remark?.trim() || '企业已发起面试邀约。';
   record.latestInterviewRemark = formValues.remark?.trim() || '企业已发起面试邀约。';
+  upsertMockInterviewFromInvitation({
+    deliveryId: record.deliveryId,
+    candidateName: record.candidateName,
+    jobTitle: record.jobTitle,
+    interviewerName: record.owner,
+    interviewerMobile: record.maskedMobile,
+    method: formValues.interviewMethod === 'online' ? 'video' : formValues.interviewMethod,
+    scheduledAt: formatInterviewSchedule(formValues.interviewTime),
+    locationLabel: formValues.interviewAddress,
+    remark: formValues.remark,
+  });
 
   return record;
 }
@@ -216,6 +228,10 @@ function formatMockNow(): string {
   const now = new Date();
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+}
+
+function formatInterviewSchedule(value: string): string {
+  return value.replace('T', ' ').replace(/\.\d{3}Z$/, '');
 }
 
 function matchesDeliveryQuery(record: DeliveryRecord, query: DeliveryListQuery): boolean {
