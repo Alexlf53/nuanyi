@@ -1,3 +1,4 @@
+- [2026-07-09 面试确认与 5-tab 展示收口](./handoffs/2026-07-09-interview-5tab-closeout.md)
 - [2026-07-09 附件简历真实上传接入](./handoffs/2026-07-09-resume-attachment-upload.md)
 # 小程序端开发交接
 

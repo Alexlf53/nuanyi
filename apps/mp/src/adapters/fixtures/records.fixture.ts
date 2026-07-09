@@ -75,7 +75,7 @@ export const applicationRecords: ApplicationRecord[] = [
   {
     id: 'app-3',
     job: recordJobSummaries[0],
-    statusText: '面试通过',
+    statusText: '通过',
     statusTone: 'success',
     submittedAt: '2026-06-20 13:12',
     updatedAt: '2026-06-27 17:20',
@@ -84,8 +84,8 @@ export const applicationRecords: ApplicationRecord[] = [
       missingItems: []
     },
     timeline: [
-      { id: 'tl-7', time: '06-27 17:20', statusText: '面试通过', sourceText: '企业反馈', remark: '企业反馈本轮面试通过，请等待后续联系。' },
-      { id: 'tl-8', time: '06-26 15:00', statusText: '已完成', sourceText: '企业反馈', remark: '本轮面试已完成。' },
+      { id: 'tl-7', time: '06-27 17:20', statusText: '通过', sourceText: '企业反馈', remark: '企业反馈本轮面试通过，请等待后续联系。' },
+      { id: 'tl-8', time: '06-26 15:00', statusText: '待面试', sourceText: '企业反馈', remark: '面试已结束，正在等待企业反馈最终结果。' },
       { id: 'tl-9', time: '06-20 13:12', statusText: '已投递', sourceText: '系统记录', remark: '投递成功，已生成投递记录。' }
     ],
     interview: {
