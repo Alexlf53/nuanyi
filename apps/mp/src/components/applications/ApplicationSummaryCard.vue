@@ -15,6 +15,9 @@ defineProps<{
     </view>
     <text class="application-summary-card__meta">{{ application.job.companyName }} · {{ application.job.workDistrict }}</text>
     <text class="application-summary-card__summary">当前进度：{{ application.statusText }}</text>
+    <text v-if="application.interview" class="application-summary-card__interview-summary">
+      面试结果：{{ application.interview.statusView.label }} · {{ application.interview.time }}
+    </text>
     <view class="application-summary-card__status">
       <StatusBadge :text="application.statusText" :tone="application.statusTone" />
       <text class="application-summary-card__time">最新同步 {{ application.updatedAt }} · 首次投递于 {{ application.submittedAt }}</text>
@@ -56,6 +59,7 @@ defineProps<{
 
 .application-summary-card__meta,
 .application-summary-card__summary,
+.application-summary-card__interview-summary,
 .application-summary-card__time {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
@@ -65,6 +69,10 @@ defineProps<{
 .application-summary-card__summary {
   color: var(--ny-color-title);
   font-weight: 800;
+}
+
+.application-summary-card__interview-summary {
+  color: var(--ny-color-text-primary);
 }
 
 .application-summary-card__time {

@@ -60,9 +60,10 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
         <RecordStatusSection
           v-if="item.interview"
           compact
-          :description="`当前面试进展：${item.interview.statusView.description}`"
-          :status-text="item.interview.statusView.label"
+          :description="`面试结果摘要：${item.interview.statusView.description}`"
+          :status-text="`面试${item.interview.statusView.label}`"
           :tone="item.interview.statusView.tone"
+          :time-label="`面试时间：${item.interview.time}`"
         />
       </template>
     </template>
