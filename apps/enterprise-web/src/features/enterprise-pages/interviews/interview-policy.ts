@@ -86,6 +86,11 @@ export function getInterviewActionDescriptors(status: InterviewStatus): Intervie
   switch (status) {
     case InterviewStatus.PendingConfirmation:
       return [
+        buildEnabledInterviewAction({
+          key: 'cancel_invitation',
+          label: '取消面试',
+          danger: true,
+        }),
         buildDisabledInterviewAction({
           key: 'wait_confirmation',
           label: '等待确认',
@@ -96,6 +101,11 @@ export function getInterviewActionDescriptors(status: InterviewStatus): Intervie
     case InterviewStatus.PendingInterview:
     case InterviewStatus.Completed:
       return [
+        buildEnabledInterviewAction({
+          key: 'cancel_invitation',
+          label: '取消面试',
+          danger: true,
+        }),
         buildEnabledInterviewAction({
           key: 'mark_passed',
           label: '面试通过',

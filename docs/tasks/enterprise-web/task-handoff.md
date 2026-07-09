@@ -24,9 +24,9 @@
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | applications interviews mainline closeout |
-| 当前任务 | 企业端收到简历-面试主链路验收收口 |
-| 任务状态 | 已完成；补齐邀约后刷新失败安全提示与详情回流保护 |
+| 当前主线 | interview mainline closeout |
+| 当前任务 | 企业端申请邀请面试 + 面试管理 + 结果处理主链路 |
+| 任务状态 | 已完成；补齐邀约联系人字段与企业取消面试动作 |
 | 上一任务 | 企业端人才搜索简历查看入口首轮已完成并提交 |
 
 ## 交接写法
@@ -40,18 +40,19 @@
 
 ## 最近任务索引
 
-1. `2026-07-09-enterprise-applications-interviews-mainline-closeout.md`
-2. `2026-07-09-enterprise-candidate-api-seam-closeout.md`
-3. `2026-07-09-enterprise-candidate-search-entry-closeout.md`
-4. `2026-07-09-enterprise-interview-real-readback-closeout.md`
-5. `2026-07-09-enterprise-interview-result-api-mainline-closeout.md`
-6. `2026-07-09-enterprise-interview-mainline-runtime-closeout.md`
-7. `2026-07-09-enterprise-interviews-status-display-closeout.md`
-8. `2026-07-09-enterprise-dashboard-workbench-closeout.md`
-9. `2026-07-09-enterprise-applications-invite-mainline-closeout.md`
-10. `2026-07-09-enterprise-interviews-followup-mainline-closeout.md`
-11. `2026-07-09-enterprise-applications-mainline-closeout.md`
-12. `2026-07-09-enterprise-jobs-new-feedback-pass.md`
+1. `2026-07-09-enterprise-interview-mainline-closeout.md`
+2. `2026-07-09-enterprise-applications-interviews-mainline-closeout.md`
+3. `2026-07-09-enterprise-candidate-api-seam-closeout.md`
+4. `2026-07-09-enterprise-candidate-search-entry-closeout.md`
+5. `2026-07-09-enterprise-interview-real-readback-closeout.md`
+6. `2026-07-09-enterprise-interview-result-api-mainline-closeout.md`
+7. `2026-07-09-enterprise-interview-mainline-runtime-closeout.md`
+8. `2026-07-09-enterprise-interviews-status-display-closeout.md`
+9. `2026-07-09-enterprise-dashboard-workbench-closeout.md`
+10. `2026-07-09-enterprise-applications-invite-mainline-closeout.md`
+11. `2026-07-09-enterprise-interviews-followup-mainline-closeout.md`
+12. `2026-07-09-enterprise-applications-mainline-closeout.md`
+13. `2026-07-09-enterprise-jobs-new-feedback-pass.md`
 
 ## 本轮固定提醒
 

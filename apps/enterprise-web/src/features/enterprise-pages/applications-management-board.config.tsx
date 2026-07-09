@@ -535,6 +535,20 @@ export function renderInviteInterviewModal(input: {
           <Input placeholder="请输入面试地点或会议链接" />
         </Form.Item>
         <Form.Item
+          label="联系人"
+          name="contactName"
+          rules={[{ required: true, message: '请输入联系人' }]}
+        >
+          <Input placeholder="请输入联系人姓名" />
+        </Form.Item>
+        <Form.Item
+          label="联系电话"
+          name="contactMobile"
+          rules={[{ required: true, message: '请输入联系电话' }]}
+        >
+          <Input placeholder="请输入联系电话" />
+        </Form.Item>
+        <Form.Item
           label="备注"
           name="remark"
         >

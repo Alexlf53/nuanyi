@@ -190,6 +190,8 @@ function buildInviteInterviewRequestBody(
     interviewTime: formValues.interviewTime,
     interviewMethod: formValues.interviewMethod,
     interviewAddress: formValues.interviewAddress,
+    contactName: formValues.contactName?.trim() || undefined,
+    contactMobile: formValues.contactMobile?.trim() || undefined,
     remark: formValues.remark?.trim() || undefined,
   };
 }

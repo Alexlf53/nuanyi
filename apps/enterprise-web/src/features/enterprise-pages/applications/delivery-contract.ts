@@ -20,6 +20,8 @@ export interface DeliveryInterviewInviteFormValues {
   interviewTime: string;
   interviewMethod: DeliveryInterviewMethod;
   interviewAddress: string;
+  contactName?: string;
+  contactMobile?: string;
   remark?: string;
 }
 

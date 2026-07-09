@@ -200,6 +200,14 @@ if (markPassedPath !== '/enterprise/interviews/interview-typecheck-1/actions/mar
   throw new Error('Interview action request path must stay under enterprise interview action contract.');
 }
 
+if (!getInterviewActionDescriptors(InterviewStatus.PendingConfirmation).some((item) => item.key === 'cancel_invitation' && item.disabled === false)) {
+  throw new Error('Pending confirmation interviews must allow enterprise cancellation.');
+}
+
+if (!getInterviewActionDescriptors(InterviewStatus.PendingInterview).some((item) => item.key === 'cancel_invitation' && item.disabled === false)) {
+  throw new Error('Pending interview records must allow enterprise cancellation.');
+}
+
 const reinviteRequest = buildInterviewActionRequest('interview-typecheck-1', 'reinvite');
 if (reinviteRequest.path !== '/enterprise/interviews/interview-typecheck-1/actions/reinvite') {
   throw new Error('Interview reinvite request builder must reuse the shared interview action path.');
