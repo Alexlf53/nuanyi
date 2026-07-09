@@ -299,6 +299,18 @@ export function createApplicationsColumns(input: {
       width: 150,
       render: (status: DeliveryStatus) => <DeliveryStatusText status={status} />,
     },
+    {
+      title: '状态来源',
+      dataIndex: 'statusSource',
+      key: 'statusSource',
+      width: 112,
+    },
+    {
+      title: '面试结果',
+      key: 'interviewState',
+      width: 168,
+      render: (_: unknown, row: DeliveryRecord) => row.interviewState?.label ?? '未进入面试流程',
+    },
     { title: '最近更新时间', dataIndex: 'updatedAt', key: 'updatedAt', width: 172 },
     {
       title: '操作',
@@ -486,7 +498,7 @@ export function renderDeliveryDetailContent(input: {
             }))}
           />
         ) : (
-          <Typography.Text type="secondary">暂无平台客服代录或状态处理历史。</Typography.Text>
+          <Typography.Text type="secondary">暂无状态处理历史。</Typography.Text>
         )}
       </DeliveryDetailSection>
 
