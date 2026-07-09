@@ -42,14 +42,14 @@ const reinvitableInterviewStatuses = new Set<InterviewStatus>([
 ]);
 
 const interviewApiFieldGapPolicy: InterviewApiFieldGapPolicy = {
-  roundLabelFallback: '待补充',
+  roundLabelFallback: '待 API 返回',
   ownerLabelFallback: '企业招聘负责人',
-  interviewerLabelFallback: '待补充',
-  interviewerPhoneFallback: '待补充',
-  companyLabelFallback: '企业信息待补充',
-  locationLabelFallback: '待补充',
-  contactLabelFallback: '待补充',
-  contactPhoneFallback: '待补充',
+  interviewerLabelFallback: '未填写',
+  interviewerPhoneFallback: '待 API 返回',
+  companyLabelFallback: '待 API 返回',
+  locationLabelFallback: '待 API 返回',
+  contactLabelFallback: '未填写',
+  contactPhoneFallback: '待 API 返回',
   methodFilterSource: 'adapter_post_filter',
 };
 

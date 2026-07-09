@@ -92,11 +92,20 @@ if (mappedApiDetail.method !== 'video') {
 if (!mappedApiDetail.history.length) {
   throw new Error('Interview API detail mapper must expose status history.');
 }
-if (fieldGapPolicy.roundLabelFallback !== '待补充') {
-  throw new Error('Interview round fallback label must stay low-noise and centralized in adapter.');
+if (fieldGapPolicy.roundLabelFallback !== '待 API 返回') {
+  throw new Error('Interview round fallback label must stay on safe API-waiting copy.');
 }
 if (fieldGapPolicy.ownerLabelFallback !== '企业招聘负责人') {
   throw new Error('Interview owner fallback label must stay centralized in adapter.');
+}
+if (fieldGapPolicy.locationLabelFallback !== '待 API 返回') {
+  throw new Error('Interview location fallback label must stay on safe API-waiting copy.');
+}
+if (fieldGapPolicy.contactLabelFallback !== '未填写') {
+  throw new Error('Interview contact fallback label must stay on safe empty-state copy.');
+}
+if (fieldGapPolicy.contactPhoneFallback !== '待 API 返回') {
+  throw new Error('Interview contact phone fallback label must stay on safe API-waiting copy.');
 }
 if (fieldGapPolicy.methodFilterSource !== 'adapter_post_filter') {
   throw new Error('Interview method filter gap must stay adapter-owned until API query support lands.');
