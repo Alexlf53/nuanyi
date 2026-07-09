@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { onLoad, onShow } from '@dcloudio/uni-app';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { loadCurrentResume } from '@/adapters/resume-adapter';
 import { useLargeText } from '@/composables/useLargeText';
@@ -27,11 +27,22 @@ const profileMeta = computed(() =>
     .filter((item) => item && !item.includes('待补充'))
     .join(' | ')
 );
-const skillList = computed(() => resume.value?.skills.length ? resume.value.skills : resume.value?.summary.skills ?? []);
+const skillList = computed(() => (resume.value?.skills.length ? resume.value.skills : resume.value?.summary.skills ?? []));
 const contactItems = computed(() => [
   { id: 'phone', icon: '▣', text: resume.value?.basicInfo.mobileMasked ?? '手机号待补充' },
   { id: 'wechat', icon: '☁', text: resume.value?.basicInfo.wechatMasked ?? '微信待补充' }
 ]);
+const expectationMeta = computed(() => {
+  const expectation = resume.value?.expectation;
+  if (!expectation) {
+    return '岗位、城市、薪资期望待补充';
+  }
+  return [expectation.title, expectation.cities[0], expectation.salaryExpectation].filter(Boolean).join(' | ');
+});
+const attachmentText = computed(() => {
+  const count = resume.value?.summary.attachmentCount ?? 0;
+  return count > 0 ? `已上传 ${count} 份附件简历` : '暂未上传附件简历';
+});
 
 async function loadResume() {
   loading.value = true;
@@ -40,6 +51,9 @@ async function loadResume() {
 }
 
 onLoad(loadResume);
+onShow(() => {
+  void loadResume();
+});
 
 function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
   uni.navigateTo({ url: `/pages/resume/edit?section=${section}&action=${action}` });
@@ -74,6 +88,14 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
         </view>
       </view>
 
+      <view class="resume-page__section ny-card" @tap="openResumeEditor('expectation')">
+        <view class="resume-page__section-head">
+          <text class="ny-section-title">求职期望</text>
+          <button class="resume-page__text-button" aria-label="编辑求职期望" @tap.stop="openResumeEditor('expectation')">编辑</button>
+        </view>
+        <text class="resume-page__body">{{ expectationMeta }}</text>
+      </view>
+
       <view class="resume-page__section ny-card" @tap="openResumeEditor('advantage')">
         <view class="resume-page__section-head">
           <text class="ny-section-title">个人优势</text>
@@ -89,7 +111,7 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
             <text class="resume-page__add-icon">+</text>
           </button>
         </view>
-        <view v-for="item in resume.workExperiences" :key="item.id" class="resume-page__experience-row" @tap="openResumeEditor('work')">
+        <view v-for="(item, index) in resume.workExperiences" :key="item.id" class="resume-page__experience-row" @tap="openResumeEditor('work', index === 0 ? 'edit' : 'edit')">
           <view class="resume-page__experience-copy">
             <text class="resume-page__experience-title">{{ item.organization }}</text>
             <text class="resume-page__meta">{{ item.title }} · {{ item.period }}</text>
@@ -133,6 +155,15 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
           <text v-for="skill in skillList" :key="skill" class="resume-page__tag">{{ skill }}</text>
         </view>
         <text v-else class="resume-page__body">技能待补充，点击编辑完善。</text>
+      </view>
+
+      <view class="resume-page__section ny-card" @tap="openResumeEditor('attachment')">
+        <view class="resume-page__section-head">
+          <text class="ny-section-title">附件简历</text>
+          <button class="resume-page__text-button" aria-label="选择附件简历" @tap.stop="openResumeEditor('attachment')">上传入口</button>
+        </view>
+        <text class="resume-page__body">{{ attachmentText }}</text>
+        <text class="resume-page__meta">支持 pdf / doc / docx，大小不超过 10MB；真实上传地址待后端补齐。</text>
       </view>
     </template>
   </view>

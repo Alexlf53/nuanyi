@@ -32,6 +32,7 @@ import {
   renderApplicationsFilterForm,
   renderApplicationsTableEmpty,
   renderDeliveryDetailContent,
+  renderInviteInterviewModal,
   shouldShowDeliveryActionInfo,
   DeliveryStatusText,
   type DeliveryQueryFormValues,
@@ -44,6 +45,7 @@ import {
 export function ApplicationsManagementBoard({ session }: { session: EnterpriseSession }) {
   const [messageApi, messageContextHolder] = message.useMessage();
   const [queryForm] = Form.useForm<DeliveryQueryFormValues>();
+  const [inviteInterviewForm] = Form.useForm();
   const sessionContext = useMemo(() => createEnterpriseDeliverySessionContext(session), [session]);
   const [deliveries, setDeliveries] = useState<DeliveryRecord[]>([]);
   const [submittedFilters, setSubmittedFilters] = useState<DeliveryQueryFormValues>(initialDeliveryQuery);
@@ -55,6 +57,8 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
   const [detailErrorMessage, setDetailErrorMessage] = useState<string>();
   const [activeDeliveryId, setActiveDeliveryId] = useState<string>();
   const [runningActionKey, setRunningActionKey] = useState<string>();
+  const [inviteModalOpen, setInviteModalOpen] = useState(false);
+  const [inviteTarget, setInviteTarget] = useState<DeliveryRecord>();
 
   async function loadDeliveries(query: DeliveryQueryFormValues = initialDeliveryQuery) {
     setSubmittedFilters(query);
@@ -131,6 +135,15 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
       return;
     }
 
+    if (actionType === 'invite_interview') {
+      setInviteTarget(record);
+      inviteInterviewForm.setFieldsValue({
+        interviewMethod: 'online',
+      });
+      setInviteModalOpen(true);
+      return;
+    }
+
     const actionKey = buildDeliveryActionKey(record.deliveryId, actionType);
     setRunningActionKey(actionKey);
     try {
@@ -166,6 +179,48 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
       } else {
         messageApi.warning(feedback.message);
       }
+    } finally {
+      setRunningActionKey(undefined);
+    }
+  }
+
+  async function handleSubmitInviteInterview() {
+    if (!inviteTarget || runningActionKey) {
+      return;
+    }
+
+    const actionKey = buildDeliveryActionKey(inviteTarget.deliveryId, 'invite_interview');
+    setRunningActionKey(actionKey);
+    try {
+      const values = await inviteInterviewForm.validateFields();
+      const interviewTime = values.interviewTime?.toISOString?.();
+      const feedback = await prepareEnterpriseDeliveryAction(
+        inviteTarget,
+        'invite_interview',
+        sessionContext,
+        {
+          interviewTime,
+          interviewMethod: values.interviewMethod,
+          interviewAddress: values.interviewAddress,
+          remark: values.remark,
+        },
+      );
+
+      if (!feedback.ok) {
+        messageApi.warning(feedback.message);
+        return;
+      }
+
+      await loadDeliveries(submittedFilters);
+      if (detailOpen && activeDeliveryId === inviteTarget.deliveryId) {
+        setDetailErrorMessage(undefined);
+        setDetailDelivery(feedback.detail ?? await getEnterpriseDelivery(inviteTarget.deliveryId, sessionContext));
+      }
+
+      inviteInterviewForm.resetFields();
+      setInviteTarget(undefined);
+      setInviteModalOpen(false);
+      messageApi.success(getDeliveryActionSuccessMessage('invite_interview'));
     } finally {
       setRunningActionKey(undefined);
     }
@@ -241,6 +296,18 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
           onAction: handleDeliveryAction,
         })}
       </Drawer>
+
+      {renderInviteInterviewModal({
+        form: inviteInterviewForm,
+        open: inviteModalOpen,
+        submitting: Boolean(runningActionKey && inviteTarget),
+        onCancel: () => {
+          inviteInterviewForm.resetFields();
+          setInviteTarget(undefined);
+          setInviteModalOpen(false);
+        },
+        onSubmit: () => void handleSubmitInviteInterview(),
+      })}
     </>
   );
 }

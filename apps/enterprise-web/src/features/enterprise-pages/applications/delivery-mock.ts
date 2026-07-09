@@ -1,6 +1,7 @@
 import { ApplicationStatus } from '@nuanyi/shared-kernel';
 
 import type {
+  DeliveryInterviewInviteFormValues,
   DeliveryListQuery,
   DeliveryListResult,
   DeliveryRecord,
@@ -181,10 +182,40 @@ export async function getMockDeliveryRecord(deliveryId: string): Promise<Deliver
   return record;
 }
 
+export async function inviteMockDeliveryToInterview(
+  deliveryId: string,
+  formValues: DeliveryInterviewInviteFormValues,
+): Promise<DeliveryRecord> {
+  await waitForMockLatency();
+
+  const record = mockDeliveryRecords.find((item) => item.deliveryId === deliveryId);
+  if (!record) {
+    throw new Error('简历记录不存在');
+  }
+
+  record.status = ApplicationStatus.InterviewInvited;
+  record.interviewState = {
+    label: '待求职者确认',
+    source: 'interview',
+  };
+  record.availableActions = getDeliveryActionAvailability(ApplicationStatus.InterviewInvited);
+  record.updatedAt = formatMockNow();
+  record.latestNote = formValues.remark?.trim() || '企业已发起面试邀约。';
+  record.latestInterviewRemark = formValues.remark?.trim() || '企业已发起面试邀约。';
+
+  return record;
+}
+
 export function waitForMockLatency(): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, 120);
   });
+}
+
+function formatMockNow(): string {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 }
 
 function matchesDeliveryQuery(record: DeliveryRecord, query: DeliveryListQuery): boolean {

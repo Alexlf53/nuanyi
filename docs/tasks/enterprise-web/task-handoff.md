@@ -24,10 +24,10 @@
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | applications mainline closeout |
-| 当前任务 | 企业端收到的简历：在线简历可读 + 附件简历直接下载 |
-| 任务状态 | 已完成；补齐企业查看已投递简历详情与附件下载主流程 |
-| 上一任务 | 企业职位管理主链路收口已完成并提交 |
+| 当前主线 | applications invite mainline closeout |
+| 当前任务 | 收到简历 -> 发起面试邀约 |
+| 任务状态 | 已完成；补齐 applications 邀约表单、提交与列表/详情回流 |
+| 上一任务 | 企业端收到的简历详情与附件下载主链路已完成并提交 |
 
 ## 交接写法
 
@@ -40,16 +40,17 @@
 
 ## 最近任务索引
 
-1. `2026-07-09-enterprise-applications-mainline-closeout.md`
-2. `2026-07-09-enterprise-jobs-new-feedback-pass.md`
-3. `2026-07-08-enterprise-company-feedback-closeout.md`
-4. `2026-07-08-enterprise-interviews-feedback-closeout.md`
-5. `2026-07-08-enterprise-applications-feedback-closeout.md`
-6. `2026-07-08-jobs-publish-feedback-ux-closeout.md`
-7. `2026-07-08-verify-cwd-runner-slim-01.md`
-8. `2026-07-08-jobs-publish-guard-ponytail-slim-06.md`
-9. `2026-07-08-jobs-publish-guard-ponytail-slim-05.md`
-10. `2026-07-08-jobs-publish-demo-flow-closeout-02.md`
+1. `2026-07-09-enterprise-applications-invite-mainline-closeout.md`
+2. `2026-07-09-enterprise-applications-mainline-closeout.md`
+3. `2026-07-09-enterprise-jobs-new-feedback-pass.md`
+4. `2026-07-08-enterprise-company-feedback-closeout.md`
+5. `2026-07-08-enterprise-interviews-feedback-closeout.md`
+6. `2026-07-08-enterprise-applications-feedback-closeout.md`
+7. `2026-07-08-jobs-publish-feedback-ux-closeout.md`
+8. `2026-07-08-verify-cwd-runner-slim-01.md`
+9. `2026-07-08-jobs-publish-guard-ponytail-slim-06.md`
+10. `2026-07-08-jobs-publish-guard-ponytail-slim-05.md`
+11. `2026-07-08-jobs-publish-demo-flow-closeout-02.md`
 
 ## 本轮固定提醒
 
