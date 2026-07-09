@@ -1,7 +1,7 @@
 'use client';
 
 import { CalendarOutlined, SearchOutlined } from '@ant-design/icons';
-import { Button, Card, Col, Descriptions, Drawer, Form, Input, Modal, Row, Select, Space, Table, Tag, Timeline, Typography, message } from 'antd';
+import { Button, Card, Col, Descriptions, Drawer, Form, Input, Modal, Row, Select, Space, Table, Tabs, Tag, Timeline, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useMemo, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
@@ -10,7 +10,7 @@ import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-tab
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
 import { listAdminInterviews, recordAdminInterviewResult } from './interview-module-api';
-import type { AdminInterviewDetailViewModel, AdminInterviewRowViewModel } from './interview-module-api';
+import type { AdminInterviewDetailViewModel, AdminInterviewDisplayTab, AdminInterviewRowViewModel } from './interview-module-api';
 import { InterviewStatus } from '@nuanyi/shared-kernel';
 
 const { Paragraph, Text } = Typography;
@@ -129,6 +129,7 @@ export function InterviewsPage() {
   const [groupSummary, setGroupSummary] = useState<Awaited<ReturnType<typeof listAdminInterviews>>['groupSummary']>([]);
   const [readinessMessage, setReadinessMessage] = useState('');
   const [selectedInterviewId, setSelectedInterviewId] = useState<string | null>(null);
+  const [activeStatusTab, setActiveStatusTab] = useState<AdminInterviewDisplayTab | 'all'>('pending_confirmation');
   const [isResultModalOpen, setIsResultModalOpen] = useState(false);
   const [isSubmittingResult, setIsSubmittingResult] = useState(false);
   const [resultForm] = Form.useForm<InterviewResultFormValues>();
@@ -155,6 +156,10 @@ export function InterviewsPage() {
   }, []);
 
   const selectedDetail = selectedInterviewId ? detailsById[selectedInterviewId] : null;
+  const visibleRows = useMemo(
+    () => rows.filter((row) => activeStatusTab === 'all' || row.displayStatus === activeStatusTab),
+    [activeStatusTab, rows],
+  );
 
   const columns = useMemo<ColumnsType<AdminInterviewRowViewModel>>(
     () => [
@@ -236,7 +241,13 @@ export function InterviewsPage() {
       />
       <FilterCard>
         <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="求职者 / 职位 / 企业" /></Form.Item>
-        <Form.Item label="面试状态"><Select placeholder="全部状态" options={filterOptions.statuses} /></Form.Item>
+        <Form.Item label="面试状态">
+          <Select
+            value={activeStatusTab}
+            options={filterOptions.statuses}
+            onChange={(value) => setActiveStatusTab(value as AdminInterviewDisplayTab | 'all')}
+          />
+        </Form.Item>
         <Form.Item label="企业"><Select placeholder="全部企业" options={[{ value: 'all', label: '全部企业' }, ...filterOptions.companies]} /></Form.Item>
         <Form.Item label="岗位"><Select placeholder="全部岗位" options={[{ value: 'all', label: '全部岗位' }, ...filterOptions.jobs]} /></Form.Item>
         <Form.Item label="城市"><Select placeholder="全部城市" options={[{ value: 'all', label: '全部城市' }, ...filterOptions.cities]} /></Form.Item>
@@ -261,9 +272,17 @@ export function InterviewsPage() {
       <Row gutter={[16, 16]} className="admin-page-fill">
         <Col xs={24} xl={17}>
           <Card title="面试列表" className="admin-fill-card">
+            <Tabs
+              activeKey={activeStatusTab}
+              items={filterOptions.statuses.filter((item) => item.value !== 'all').map((item) => ({
+                key: item.value,
+                label: item.label,
+              }))}
+              onChange={(key) => setActiveStatusTab(key as AdminInterviewDisplayTab)}
+            />
             <Table
               columns={columns}
-              dataSource={rows}
+              dataSource={visibleRows}
               locale={{ emptyText: '面试真实 API 未稳定，当前暂无生产面试数据' }}
               pagination={false}
               scroll={{ x: 1080 }}

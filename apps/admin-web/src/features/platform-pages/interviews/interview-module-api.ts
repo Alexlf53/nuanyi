@@ -3,6 +3,8 @@ import type { AdminActionResultViewModel } from '../shared/admin-rbac-viewmodel-
 import { buildAdminRealActionResultViewModel } from '../shared/admin-rbac-viewmodel-seams';
 import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
 
+export type AdminInterviewDisplayTab = 'pending_confirmation' | 'pending_interview' | 'passed' | 'not_passed' | 'exception';
+
 export type AdminInterviewActionKey =
   | 'cancel'
   | 'reschedule'
@@ -37,6 +39,7 @@ export type AdminInterviewRowViewModel = {
   contactName: string;
   contactMobile: string;
   status: InterviewStatus;
+  displayStatus: AdminInterviewDisplayTab;
   statusBadge: AdminStatusBadgeMeta;
   actionViewModel: AdminInterviewActionViewModel;
   auditEvidenceSummary: string | null;
@@ -71,7 +74,7 @@ export type AdminInterviewListViewModel = {
   rows: AdminInterviewRowViewModel[];
   detailsById: Record<string, AdminInterviewDetailViewModel>;
   filterOptions: {
-    statuses: Array<{ value: string; label: string }>;
+    statuses: Array<{ value: AdminInterviewDisplayTab | 'all'; label: string }>;
     companies: Array<{ value: string; label: string }>;
     jobs: Array<{ value: string; label: string }>;
     cities: Array<{ value: string; label: string }>;
@@ -97,9 +100,30 @@ const INTERVIEW_READINESS_MESSAGE = '面试真实 API 字段未稳定，当前�
 const INTERVIEW_ACTION_DISABLED_REASON = '当前动作仅在本地 adapter 双态下可用，待真实 API action result 接入。';
 const INTERVIEW_API_PENDING_PREFIX = '待 API 返回';
 const INTERVIEW_FIXTURE_SOURCE_LABEL = '平台代录 readiness fixture';
+const interviewDisplayStatusLabelMap: Record<AdminInterviewDisplayTab, string> = {
+  pending_confirmation: '待确认',
+  pending_interview: '待面试',
+  passed: '通过',
+  not_passed: '未通过',
+  exception: '异常',
+};
 
 function buildPendingApiLabel(label: string): string {
   return `${INTERVIEW_API_PENDING_PREFIX}${label}`;
+}
+
+function toDisplayStatus(status: InterviewStatus): AdminInterviewDisplayTab {
+  if (status === InterviewStatus.PendingConfirmation) return 'pending_confirmation';
+  if (
+    status === InterviewStatus.Accepted ||
+    status === InterviewStatus.PendingInterview ||
+    status === InterviewStatus.Completed
+  ) {
+    return 'pending_interview';
+  }
+  if (status === InterviewStatus.Passed) return 'passed';
+  if (status === InterviewStatus.NotPassed) return 'not_passed';
+  return 'exception';
 }
 
 function buildInterviewActionViewModel(status: InterviewStatus): AdminInterviewActionViewModel {
@@ -140,13 +164,43 @@ function toInterviewRowViewModel(detail: AdminInterviewDetailViewModel): AdminIn
     contactName: detail.contactName,
     contactMobile: detail.contactMobile,
     status: detail.status,
-    statusBadge: detail.statusBadge,
+    displayStatus: toDisplayStatus(detail.status),
+    statusBadge: getInterviewStatusBadge(detail.status),
     actionViewModel: detail.actionViewModel,
     auditEvidenceSummary: detail.auditEvidenceSummary,
   };
 }
 
 function getInterviewStatusBadge(status: InterviewStatus): AdminStatusBadgeMeta {
+  const displayStatus = toDisplayStatus(status);
+  if (displayStatus === 'pending_interview') {
+    return {
+      label: '待面试',
+      tone: 'info',
+      description: '已接受或已完成但待记录结果的面试统一归到待面试。',
+    };
+  }
+  if (displayStatus === 'passed') {
+    return {
+      label: '通过',
+      tone: 'success',
+      description: '本轮面试结果为通过。',
+    };
+  }
+  if (displayStatus === 'not_passed') {
+    return {
+      label: '未通过',
+      tone: 'muted',
+      description: '本轮面试结果为未通过。',
+    };
+  }
+  if (displayStatus === 'exception') {
+    return {
+      label: '异常',
+      tone: 'warning',
+      description: '已拒绝、已取消、已超时统一归为异常。',
+    };
+  }
   const meta = interviewStatusMeta[status];
 
   return {
@@ -174,6 +228,7 @@ const devFixtureRows: AdminInterviewDetailViewModel[] = [
     contactName: buildPendingApiLabel('联系人'),
     contactMobile: buildPendingApiLabel('联系电话'),
     status: InterviewStatus.PendingConfirmation,
+    displayStatus: toDisplayStatus(InterviewStatus.PendingConfirmation),
     statusBadge: getInterviewStatusBadge(InterviewStatus.PendingConfirmation),
     actionViewModel: buildInterviewActionViewModel(InterviewStatus.Completed),
     auditEvidenceSummary: null,
@@ -221,10 +276,11 @@ export async function listAdminInterviews(): Promise<AdminInterviewListViewModel
     filterOptions: {
       statuses: [
         { value: 'all', label: '全部状态' },
-        ...Object.values(InterviewStatus).map((status) => ({
-          value: status,
-          label: interviewStatusMeta[status].label,
-        })),
+        { value: 'pending_confirmation', label: '待确认' },
+        { value: 'pending_interview', label: '待面试' },
+        { value: 'passed', label: '通过' },
+        { value: 'not_passed', label: '未通过' },
+        { value: 'exception', label: '异常' },
       ],
       companies: [{ value: 'yunzhou', label: '云舟科技' }],
       jobs: [{ value: 'frontend-ops', label: '前端运营助理' }],
@@ -235,21 +291,33 @@ export async function listAdminInterviews(): Promise<AdminInterviewListViewModel
     groupSummary: [
       {
         key: 'pendingConfirmation',
-        label: interviewStatusMeta[InterviewStatus.PendingConfirmation].label,
-        count: devInterviewRows.filter((row) => row.status === InterviewStatus.PendingConfirmation).length,
-        description: '等待求职者确认的面试记录，真实数量以后端返回为准。',
+        label: interviewDisplayStatusLabelMap.pending_confirmation,
+        count: devInterviewRows.filter((row) => toDisplayStatus(row.status) === 'pending_confirmation').length,
+        description: '等待求职者确认的面试记录。',
       },
       {
-        key: 'today',
-        label: '今日面试',
-        count: devInterviewRows.filter((row) => row.status === InterviewStatus.PendingInterview || row.status === InterviewStatus.Completed).length,
-        description: '当前双态 fixture 中需要平台继续处理的面试记录。',
+        key: 'pendingInterview',
+        label: interviewDisplayStatusLabelMap.pending_interview,
+        count: devInterviewRows.filter((row) => toDisplayStatus(row.status) === 'pending_interview').length,
+        description: '已接受、待面试、待记录结果统一归到待面试。',
       },
       {
-        key: 'needsResult',
-        label: '待记录结果',
-        count: devInterviewRows.filter((row) => row.status === InterviewStatus.Completed).length,
-        description: '当前可直接在平台端记录结果的面试记录。',
+        key: 'passed',
+        label: interviewDisplayStatusLabelMap.passed,
+        count: devInterviewRows.filter((row) => toDisplayStatus(row.status) === 'passed').length,
+        description: '已记录通过结果的面试记录。',
+      },
+      {
+        key: 'notPassed',
+        label: interviewDisplayStatusLabelMap.not_passed,
+        count: devInterviewRows.filter((row) => toDisplayStatus(row.status) === 'not_passed').length,
+        description: '已记录未通过结果的面试记录。',
+      },
+      {
+        key: 'exception',
+        label: interviewDisplayStatusLabelMap.exception,
+        count: devInterviewRows.filter((row) => toDisplayStatus(row.status) === 'exception').length,
+        description: '已拒绝、已取消、已超时统一归为异常。',
       },
     ],
     readinessMessage: INTERVIEW_READINESS_MESSAGE,
@@ -272,6 +340,7 @@ export async function recordAdminInterviewResult(
   const updated: AdminInterviewDetailViewModel = {
     ...current,
     status: nextStatus,
+    displayStatus: toDisplayStatus(nextStatus),
     statusBadge: getInterviewStatusBadge(nextStatus),
     note: payload.note,
     actionViewModel: {
