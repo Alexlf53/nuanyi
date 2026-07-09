@@ -54,6 +54,8 @@ import {
 } from '../src/modules/domain/applications/resume-lead.prisma-write-repository';
 import { ApplicationStatus, DeliveryLeadStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { StationMessageService } from '../src/modules/foundation/messages/station-message.service';
+import { StationMessageRepository } from '../src/modules/foundation/messages/station-message.repository';
 
 import {
   assertModelContains,
@@ -121,7 +123,8 @@ function runMiniappResumeContract() {
 
 async function runMiniappApplicationCreateContract() {
   const domain = createDomain();
-  const applicationService = new MiniappApplicationApplicationService(domain);
+  const messageService = new StationMessageService(new StationMessageRepository());
+  const applicationService = new MiniappApplicationApplicationService(domain, messageService);
   const enterpriseService = new EnterpriseApplicationApplicationService(domain);
   const adminService = new AdminApplicationLeadApplicationService(domain);
   const assertSafePrecheckShape = (value: ReturnType<MiniappApplicationApplicationService['precheck']>) => {
@@ -337,10 +340,10 @@ async function runMiniappApplicationCreateContract() {
   assert.equal(JSON.stringify(adminList.items[0]).includes('13900001111'), false);
 
   const enterpriseInterviewController = new EnterpriseInterviewController(
-    new EnterpriseInterviewApplicationService(domain),
+    new EnterpriseInterviewApplicationService(domain, messageService),
   );
   const miniappInterviewController = new MiniappInterviewController(
-    new MiniappInterviewApplicationService(domain),
+    new MiniappInterviewApplicationService(domain, messageService),
   );
   await enterpriseService.markSuitable(
     { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },

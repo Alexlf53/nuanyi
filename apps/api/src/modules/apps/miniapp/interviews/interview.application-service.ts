@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from '@nes
 import { InterviewStatus } from '@nuanyi/shared-kernel';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
+import { StationMessageService } from '../../../foundation/messages/station-message.service';
 import {
   toInterviewActionResult,
   toMiniappInterviewDetail,
@@ -20,6 +21,8 @@ export class MiniappInterviewApplicationService {
   constructor(
     @Inject(ResumeLeadDomainService)
     private readonly domainService: ResumeLeadDomainService,
+    @Inject(StationMessageService)
+    private readonly stationMessageService: StationMessageService = new StationMessageService(new (require('../../../foundation/messages/station-message.repository').StationMessageRepository)()),
   ) {}
 
   list(
@@ -86,12 +89,20 @@ export class MiniappInterviewApplicationService {
     body: InterviewActionRequestDto | undefined,
   ): Promise<InterviewActionResultDto> {
     try {
-      return toInterviewActionResult(
-        await this.domainService.transitionCandidateInterview(scope, interviewId, {
-          status,
-          remark: body?.remark,
-        }),
-      );
+      const interview = await this.domainService.transitionCandidateInterview(scope, interviewId, {
+        status,
+        remark: body?.remark,
+      });
+      const detail = await this.domainService.getCandidateInterviewDetailRead(scope, interviewId);
+      this.stationMessageService.push({
+        userId: detail.application.userId,
+        type: 'interview',
+        title: status === InterviewStatus.PendingInterview ? '您已接受面试邀约' : '您已拒绝面试邀约',
+        summary: status === InterviewStatus.PendingInterview ? '面试状态已更新为待面试。' : '面试状态已更新为已拒绝。',
+        relatedType: 'interview',
+        relatedId: interview.interviewId,
+      });
+      return toInterviewActionResult(interview);
     } catch (error) {
       mapInterviewActionError(error);
     }

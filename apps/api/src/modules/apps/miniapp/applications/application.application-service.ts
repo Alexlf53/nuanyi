@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from '@nes
 import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
 import { ApplicationStatus, DeliveryLeadStatus } from '@nuanyi/shared-kernel';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
+import { StationMessageService } from '../../../foundation/messages/station-message.service';
 import {
   MiniappApplicationCreateRequestDto,
   MiniappApplicationCreateResultDto,
@@ -18,6 +19,8 @@ export class MiniappApplicationApplicationService {
   constructor(
     @Inject(ResumeLeadDomainService)
     private readonly domainService: ResumeLeadDomainService,
+    @Inject(StationMessageService)
+    private readonly stationMessageService: StationMessageService = new StationMessageService(new (require('../../../foundation/messages/station-message.repository').StationMessageRepository)()),
   ) {}
 
   precheck(
@@ -99,6 +102,14 @@ export class MiniappApplicationApplicationService {
 
     try {
       const { application, lead } = await this.domainService.createMiniappApplication(scope, body);
+      this.stationMessageService.push({
+        userId: application.userId,
+        type: 'delivery_progress',
+        title: '投递成功',
+        summary: `您已成功投递 ${application.companyName} 的 ${application.jobTitle} 职位。`,
+        relatedType: 'application',
+        relatedId: application.applicationId,
+      });
 
       return {
         applicationId: application.applicationId,

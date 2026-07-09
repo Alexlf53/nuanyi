@@ -5,6 +5,7 @@ import { DisabilityCertificationDomainModule } from '../../domain/disability-cer
 import { JobsDomainModule } from '../../domain/jobs/jobs.module';
 import { AuthModule } from '../../foundation/auth/auth.module';
 import { MaterialAccessModule } from '../../foundation/files/material-access.module';
+import { StationMessageModule } from '../../foundation/messages/station-message.module';
 import { MiniappApplicationApplicationService } from '../miniapp/applications/application.application-service';
 import { MiniappApplicationController } from '../miniapp/applications/application.controller';
 import { MiniappAuthController } from '../miniapp/auth/auth.controller';
@@ -14,11 +15,21 @@ import { MiniappInterviewApplicationService } from '../miniapp/interviews/interv
 import { MiniappInterviewController } from '../miniapp/interviews/interview.controller';
 import { MiniappJobPostingApplicationService } from '../miniapp/jobs/job-posting.application-service';
 import { MiniappJobPostingController } from '../miniapp/jobs/job-posting.controller';
+import { MiniappMessageApplicationService } from '../miniapp/messages/message.application-service';
+import { MiniappMessageController } from '../miniapp/messages/message.controller';
 import { MiniappResumeApplicationService } from '../miniapp/resume/resume.application-service';
 import { MiniappResumeController } from '../miniapp/resume/resume.controller';
 
 @Module({
-  imports: [AuthModule, MinimalAuthDomainModule, JobsDomainModule, ApplicationsDomainModule, DisabilityCertificationDomainModule, MaterialAccessModule],
+  imports: [
+    AuthModule,
+    MinimalAuthDomainModule,
+    JobsDomainModule,
+    ApplicationsDomainModule,
+    DisabilityCertificationDomainModule,
+    MaterialAccessModule,
+    StationMessageModule,
+  ],
   controllers: [
     MiniappJobPostingController,
     MiniappResumeController,
@@ -26,6 +37,7 @@ import { MiniappResumeController } from '../miniapp/resume/resume.controller';
     MiniappAuthController,
     MiniappInterviewController,
     MiniappDisabilityCertificationController,
+    MiniappMessageController,
   ],
   providers: [
     MiniappJobPostingApplicationService,
@@ -33,6 +45,7 @@ import { MiniappResumeController } from '../miniapp/resume/resume.controller';
     MiniappApplicationApplicationService,
     MiniappInterviewApplicationService,
     MiniappDisabilityCertificationApplicationService,
+    MiniappMessageApplicationService,
   ],
 })
 export class MiniappBffModule {}

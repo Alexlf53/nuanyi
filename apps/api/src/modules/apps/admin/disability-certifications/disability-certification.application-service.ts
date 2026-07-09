@@ -10,6 +10,7 @@ import {
 } from '../../../domain/disability-certification/disability-certification.errors';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
 import { AuthorizationPolicyService } from '../../../foundation/auth/authorization-policy';
+import { StationMessageService } from '../../../foundation/messages/station-message.service';
 import { SessionHeaderInput } from '../../../foundation/auth/session-adapter';
 import {
   AdminDisabilityCertificationAuditActionResultDto,
@@ -31,6 +32,8 @@ export class AdminDisabilityCertificationApplicationService {
     private readonly domainService: DisabilityCertificationDomainService,
     @Inject(AdminSessionService)
     private readonly adminSessionService: AdminSessionService,
+    @Inject(StationMessageService)
+    private readonly stationMessageService: StationMessageService = new StationMessageService(new (require('../../../foundation/messages/station-message.repository').StationMessageRepository)()),
     @Inject(AuthorizationPolicyService)
     private readonly authorizationPolicy: AuthorizationPolicyService = new AuthorizationPolicyService(),
   ) {}
@@ -89,6 +92,14 @@ export class AdminDisabilityCertificationApplicationService {
         result: body.result,
         rejectReason: body.rejectReason,
         reviewerId: session.accountId,
+      });
+      this.stationMessageService.push({
+        userId: auditTask.applicant.userId,
+        type: 'system',
+        title: body.result === 'approved' ? '残疾证审核已通过' : '残疾证审核未通过',
+        summary: body.result === 'approved' ? '您的残疾证认证审核已通过。' : `您的残疾证认证未通过：${body.rejectReason ?? '请补充材料后重试。'}`,
+        relatedType: 'disability_certification',
+        relatedId: auditTask.auditTaskId,
       });
 
       return { auditTask: await this.toDetail(auditTask) };

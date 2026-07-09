@@ -11,12 +11,15 @@ import { MaterialAccessController } from '../src/modules/foundation/files/materi
 import { MaterialAccessPolicyService } from '../src/modules/foundation/files/material-access.policy';
 import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
 import { createSafeMaterialUrlProvider } from '../src/modules/foundation/files/material-safe-url.provider';
+import { StationMessageRepository } from '../src/modules/foundation/messages/station-message.repository';
+import { StationMessageService } from '../src/modules/foundation/messages/station-message.service';
 
 function createHarness() {
   const domain = new DisabilityCertificationDomainService(new DisabilityCertificationRepository());
+  const messageService = new StationMessageService(new StationMessageRepository());
 
   return {
-    admin: new AdminDisabilityCertificationApplicationService(domain, new AdminSessionService()),
+    admin: new AdminDisabilityCertificationApplicationService(domain, new AdminSessionService(), messageService),
     miniapp: new MiniappDisabilityCertificationApplicationService(
       domain,
       new MiniappSessionService(),
