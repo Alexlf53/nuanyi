@@ -35,7 +35,7 @@ export class MarketingContactLeadApplicationService {
       selfJobSeeking: requireText(body.selfJobSeeking, '求职需求不能为空'),
       disabilityType: requireText(body.disabilityType, '残疾类型不能为空'),
       disabilityLevel: requireText(body.disabilityLevel, '残疾等级不能为空'),
-      hasCertificate: body.hasCertificate === true,
+      hasCertificate: normalizeCertificateFlag(body.hasCertificate),
     });
     return { leadId: lead.leadId, leadType: lead.identity };
   }
@@ -53,4 +53,10 @@ function normalizePhone(value: string | undefined): string {
     throw new BadRequestException('联系电话格式无效');
   }
   return normalized;
+}
+
+function normalizeCertificateFlag(value: boolean | string | undefined): boolean {
+  if (typeof value === 'boolean') return value;
+  const normalized = value?.trim();
+  return normalized === '有' || normalized === 'true';
 }

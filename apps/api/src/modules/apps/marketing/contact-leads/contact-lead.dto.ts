@@ -9,7 +9,7 @@ export interface CreateMarketingContactLeadRequestDto {
   selfJobSeeking?: string;
   disabilityType?: string;
   disabilityLevel?: string;
-  hasCertificate?: boolean;
+  hasCertificate?: boolean | string;
 }
 
 export interface CreateMarketingContactLeadResponseDto {

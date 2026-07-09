@@ -45,7 +45,7 @@ export async function runMarketingContactLeadHttpContract() {
       selfJobSeeking: '希望找客服工作',
       disabilityType: '肢体',
       disabilityLevel: '二级',
-      hasCertificate: true,
+      hasCertificate: '有',
     }),
   });
   assert.equal(jobseeker.status, 201);
