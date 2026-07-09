@@ -49,6 +49,17 @@
 2. 仍有三份既有 PRD 未提交改动，组长未触碰。
 3. 下一轮派工不再拆 guard/docs 小包，继续围绕完整 MVP 链路推进。
 
+2026-07-09 面试真实 API 收口再合入：
+
+| 负责人 | 当前结果 | 处理 |
+| --- | --- | --- |
+| 小习 | `bb868245 test: add interview e2e smoke contract` 已完成且 clean。 | 已 cherry-pick 合入主仓 `93493c4d`；验证 API 目标合同/typecheck/build/health 通过。 |
+| 小蒋 | `2814e4fe feat: align enterprise interview result api mainline` 已完成且 clean。 | 已 cherry-pick 合入主仓 `0704989f`；验证 enterprise-web typecheck/build 通过。 |
+| 小邓 | `c8f9cbca docs: clarify mp interview api path` 已完成且 clean。 | 已 cherry-pick 合入主仓 `097bcb6f`；验证 mp typecheck/build 通过。 |
+| 小毛 | `625f3293 docs: record admin interview api stop line` 已完成且 clean。 | 已 cherry-pick 合入主仓 `e2995346`；验证 admin-web typecheck/build 通过。 |
+
+结论：面试主链路 API/企业/小程序可继续沿真实动作推进；平台端不要再硬接企业端或小程序端接口，后续若要真实平台处理面试，先补 API admin interview aggregation/read/write seam。
+
 2026-07-08 收紧任务最终收尾：
 
 | 负责人 | 最终收口 | 结论 |

@@ -19,6 +19,14 @@
 
 2026-07-09 最新集成事实：
 
+1. 主仓已受控合入新一轮面试主链路收口：
+   - API：`93493c4d test: add interview e2e smoke contract`
+   - 企业端：`0704989f feat: align enterprise interview result api mainline`
+   - 小程序：`097bcb6f docs: clarify mp interview api path`
+   - 平台端：`e2995346 docs: record admin interview api stop line`
+2. 合后验证通过：API 面试合同/typecheck/build，企业端 typecheck/build，小程序 typecheck/build，平台端 typecheck/build，`git diff --check`，API health 200。
+3. 平台端面试真实 API 已到 stop line：当前没有 admin/platform interview 专属读写 endpoint，不复用企业/小程序接口，不伪成功；后续若要平台真实处理面试，需要先由 API 补 admin interview aggregation/read/write seam。
+
 1. 主仓已受控合入三端面试主链路包：
    - 平台端：`82615a1b feat: tighten admin interview detail followup flow`
    - 企业端：`063c1bd5 feat: wire enterprise interview mainline mock flow`
