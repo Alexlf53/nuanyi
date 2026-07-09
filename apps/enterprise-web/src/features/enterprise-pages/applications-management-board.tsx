@@ -211,10 +211,15 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
         return;
       }
 
-      await loadDeliveries(submittedFilters);
-      if (detailOpen && activeDeliveryId === inviteTarget.deliveryId) {
-        setDetailErrorMessage(undefined);
-        setDetailDelivery(feedback.detail ?? await getEnterpriseDelivery(inviteTarget.deliveryId, sessionContext));
+      try {
+        await loadDeliveries(submittedFilters);
+        if (detailOpen && activeDeliveryId === inviteTarget.deliveryId) {
+          setDetailErrorMessage(undefined);
+          setDetailDelivery(feedback.detail ?? await getEnterpriseDelivery(inviteTarget.deliveryId, sessionContext));
+        }
+      } catch {
+        messageApi.warning(getDeliveryActionRefreshWarningMessage('invite_interview'));
+        return;
       }
 
       inviteInterviewForm.resetFields();
