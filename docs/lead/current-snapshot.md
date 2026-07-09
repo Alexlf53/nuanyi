@@ -19,6 +19,12 @@
 
 2026-07-09 最新集成事实：
 
+1. 主仓已受控合入两包：
+   - 小程序：`17f34638 fix: smooth mp resume segment save flow`
+   - 平台端：`2d566e52 feat: add admin candidates page shell`
+2. 合后验证通过：小程序 `typecheck/build`、平台端 `typecheck/build`、`git diff --check`。API 企业人才搜索 read seam 仍在会话内收尾，暂未合。
+3. 当前主仓仍有三份既有 PRD 未提交改动，组长未触碰。
+
 1. 主仓已受控合入三包：
    - API：`e640ac75 test: harden admin interview runtime smoke`
    - 平台端：`b1800cb2 feat: switch admin interviews to real api`

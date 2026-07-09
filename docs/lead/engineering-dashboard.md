@@ -38,6 +38,20 @@
 
 | 负责人 | 当前结果 | 处理 |
 | --- | --- | --- |
+| 小邓 | `510a1ba9 fix: smooth mp resume segment save flow` 已完成且 clean。 | 已 cherry-pick 合入主仓 `17f34638`；验证 mp typecheck/build 通过。 |
+| 小毛 | `46896960 feat: add admin candidates page shell` 已完成且 clean。 | 已 cherry-pick 合入主仓 `2d566e52`；验证 admin-web typecheck/build 通过。 |
+| 小习 | API 企业人才搜索 read seam 仍在 active 收尾。 | 暂不合半成品，等最终 commit 和 clean 状态。 |
+
+本轮合后主仓：
+
+1. `git diff --check` 通过。
+2. 仍有三份既有 PRD 未提交改动，组长未触碰。
+3. 下一步等 API 完成后再合；企业端 adapter 包视 API 合入后再巡检。
+
+2026-07-09 人才搜索与简历编辑巡检：
+
+| 负责人 | 当前结果 | 处理 |
+| --- | --- | --- |
 | 小习 | `5c45d7f5 test: harden admin interview runtime smoke` 已完成且 clean。 | 已 cherry-pick 合入主仓 `e640ac75`；验证 admin interview contract、API typecheck/build 通过。 |
 | 小毛 | `93fa0e74 feat: switch admin interviews to real api` 已完成且 clean。 | 已 cherry-pick 合入主仓 `b1800cb2`；验证 admin-web typecheck/build 通过。 |
 | 小邓 | `fc59aca5 feat: align mp resume readiness flow` 已完成且 clean。 | 已 cherry-pick 合入主仓 `5830ecdc`；验证 mp typecheck/build 通过。 |
