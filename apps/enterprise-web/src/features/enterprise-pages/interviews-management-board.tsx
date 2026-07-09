@@ -58,6 +58,7 @@ import { InterviewDetailStateShell } from './interviews/interview-detail-state-s
 import { InterviewStatusPanel } from './interviews/interview-status-panel';
 import { InterviewTimelinePanel } from './interviews/interview-timeline-panel';
 import { PageSection } from './page-section';
+import { interviewStatusLabelMap, interviewStatusMeta } from '@nuanyi/shared-kernel';
 
 function getReadableBoardError(error: unknown, defaultMessage: string) {
   if (!(error instanceof Error)) {
@@ -81,6 +82,39 @@ function shouldShowInterviewActionInfo(messageText: string) {
   return messageText.includes('功能准备中')
     || messageText.includes('当前状态暂不可执行该操作')
     || messageText.includes('等待求职者确认');
+}
+
+function applyInterviewStatusFeedback(
+  rows: InterviewRecord[],
+  interviewId: string,
+  nextStatus: InterviewRecord['status'],
+) {
+  return rows.map((row) => (
+    row.interviewId === interviewId
+      ? {
+        ...row,
+        status: nextStatus,
+        latestActionSummary: interviewStatusMeta[nextStatus].description,
+      }
+      : row
+  ));
+}
+
+function applyInterviewDetailStatusFeedback(
+  detail: InterviewDetail | undefined,
+  interviewId: string,
+  nextStatus: InterviewRecord['status'],
+) {
+  if (!detail || detail.interviewId !== interviewId) {
+    return detail;
+  }
+
+  return {
+    ...detail,
+    status: nextStatus,
+    statusDescription: interviewStatusMeta[nextStatus].description,
+    latestNote: `面试状态已更新为${interviewStatusLabelMap[nextStatus]}。`,
+  };
 }
 
 export function InterviewsManagementBoard({ session }: { session: EnterpriseSession }) {
@@ -248,6 +282,11 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
         return;
       }
 
+      if (feedback.interviewStatus) {
+        setInterviewRows((currentRows) => applyInterviewStatusFeedback(currentRows, interviewId, feedback.interviewStatus!));
+        setDetailInterview((currentDetail) => applyInterviewDetailStatusFeedback(currentDetail, interviewId, feedback.interviewStatus!));
+      }
+
       try {
         await refreshInterviewsAndDetail(feedback.nextInterviewId ?? interviewId);
       } catch {
@@ -287,6 +326,11 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
       if (!feedback.ok) {
         messageApi.warning(shouldShowInterviewActionInfo(feedback.message) ? feedback.message : feedback.message);
         return;
+      }
+
+      if (feedback.interviewStatus) {
+        setInterviewRows((currentRows) => applyInterviewStatusFeedback(currentRows, interviewId, feedback.interviewStatus!));
+        setDetailInterview((currentDetail) => applyInterviewDetailStatusFeedback(currentDetail, interviewId, feedback.interviewStatus!));
       }
 
       try {
