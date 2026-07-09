@@ -12,7 +12,7 @@
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
 | 当前范围 | `apps/api` API 长期工位 |
-| 当前关注模块 | `enterprise jobs`、`miniapp applications`、`miniapp public jobs`、foundation auth/session/RBAC seam |
+| 当前关注模块 | `enterprise jobs`、`miniapp applications`、`miniapp public jobs`、`marketing contact leads`、foundation auth/session/RBAC seam |
 | 当前文档模式 | 单包正文写入 `docs/tasks/api/handoffs/`；`task-handoff.md` 只保留摘要与索引 |
 
 ## 2. 硬规则
@@ -30,11 +30,13 @@
 3. 小程序投递当前公开链包含 `precheck/create` 和本轮新增的 application records 读链，错误包络继续保持结构化 4xx，不泄露工程词。
 4. 企业职位/投递/面试已有部分 Prisma write UOW seam；未配置 Prisma write repo 时仍保留 in-memory fallback，属于 dev/readiness degraded。
 5. RBAC、真实 session、完整 data scope、foundation audit-log、真实 OSS safe URL 仍是生产化缺口；health/readiness 不能标成生产完成。
+6. 官网联系线索当前走独立 Prisma 表：`marketing_contact_leads` / `marketing_contact_lead_follow_records`，不混入 `application_leads` 投递线索池；官网提交入口为 `POST /api/v1/marketing/contact-leads`，平台后续处理入口为 `/api/v1/admin/marketing/contact-leads*`。
 
 ## 4. Handoffs 索引
 
 1. `docs/tasks/api/handoffs/2026-07-09-enterprise-jobs-boundary-closeout.md`
 2. `docs/tasks/api/handoffs/2026-07-09-application-records-read-mainline.md`
+3. `docs/tasks/api/handoffs/2026-07-09-marketing-contact-leads-mainline.md`
 
 ## 5. 恢复阅读顺序
 
