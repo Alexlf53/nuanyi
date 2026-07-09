@@ -43,6 +43,7 @@ const action = ref<ResumeEditAction>('edit');
 const resume = ref<ResumeCenterViewModel | undefined>();
 const loading = ref(false);
 const saving = ref(false);
+const saveSucceeded = ref(false);
 const experienceMode = ref<ExperienceMode>('list');
 const editingIndex = ref<number>(-1);
 const attachmentDraft = ref<AttachmentDraft | undefined>();
@@ -108,7 +109,11 @@ const saveButtonText = computed(() => {
   }
 
   if (section.value === 'attachment') {
-    return '选择附件简历';
+    return saveSucceeded.value ? '继续选择附件简历' : '选择附件简历';
+  }
+
+  if (saveSucceeded.value) {
+    return '继续完善当前分段';
   }
 
   return saving.value ? '保存中...' : '保存并返回';
@@ -116,6 +121,9 @@ const saveButtonText = computed(() => {
 const secondaryButtonText = computed(() => {
   if ((section.value === 'work' || section.value === 'education') && experienceMode.value === 'edit') {
     return '返回列表';
+  }
+  if (saveSucceeded.value) {
+    return '回到简历首页';
   }
   return '';
 });
@@ -136,6 +144,7 @@ onLoad((query) => {
 });
 
 function hydrateForms(currentResume: ResumeCenterViewModel | undefined) {
+  saveSucceeded.value = false;
   basicForm.name = normalizeText(currentResume?.basicInfo.name, '姓名待补充');
   basicForm.mobile = currentResume?.basicInfo.mobile ?? '';
   basicForm.gender = normalizeText(currentResume?.basicInfo.genderText, '性别待补充');
@@ -354,11 +363,9 @@ async function submitSave(payload: SaveMiniappResumeRequestDto, successText = '�
   saving.value = true;
   try {
     await saveCurrentResume(payload);
+    saveSucceeded.value = true;
     uni.showToast({ title: successText, icon: 'none' });
     await loadResume();
-    setTimeout(() => {
-      uni.navigateBack();
-    }, 250);
   } catch (error) {
     console.error(error);
     showError('保存失败，请稍后重试');
@@ -431,6 +438,10 @@ async function handleSave() {
 }
 
 function handleCancelExperienceEdit() {
+  if (saveSucceeded.value) {
+    uni.navigateBack();
+    return;
+  }
   if (section.value !== 'work' && section.value !== 'education') {
     return;
   }
@@ -497,6 +508,7 @@ async function handleSelectAttachment() {
       fileType: extension,
       fileSize: file.size
     });
+    saveSucceeded.value = true;
     attachmentDraft.value = toAttachmentDraft(attachment);
     uni.showToast({ title: '附件信息已上传', icon: 'none' });
     await loadResume();
