@@ -69,11 +69,15 @@ async function submitInterviewAction(action: InterviewAction) {
     : await rejectInterviewInvitation(applicationId.value, application.value.interview.interviewId);
 
   application.value = result.data;
-  detailNotice.value = result.source === 'api' ? '已提交面试反馈，正在同步最新进度和时间。' : result.notice ?? '';
+  detailNotice.value = result.source === 'api'
+    ? action === 'accept'
+      ? '已提交参加确认，状态会回流为待面试。'
+      : '已提交拒绝反馈，状态会回流到异常。'
+    : result.notice ?? '';
 
   if (result.source === 'api') {
     showMockToast(result.message);
-    await refreshApplicationDetail(`${result.message}，已同步最新进度和时间。`);
+    await refreshApplicationDetail(action === 'accept' ? '已确认参加面试，最新状态已同步为待面试。' : '已拒绝面试邀约，最新状态已同步到异常。');
     actionSubmitting.value = '';
     return;
   }

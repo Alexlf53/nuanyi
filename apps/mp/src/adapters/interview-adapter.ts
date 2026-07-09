@@ -49,7 +49,7 @@ async function submitInterviewAction(
     return {
       data: getApplicationDetail(applicationId),
       source: 'api',
-      message: action === 'accept' ? '已接受面试' : '已拒绝面试'
+      message: action === 'accept' ? '已确认参加面试' : '已拒绝面试邀约'
     };
   } catch {
     return {
