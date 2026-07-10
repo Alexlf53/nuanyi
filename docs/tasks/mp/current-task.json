@@ -1,7 +1,7 @@
 {
-  "id": "MP-B04-DISABILITY-CERTIFICATION-READBACK-UX-02",
-  "module": "disability-certification-readback",
-  "goal": "小程序认证页消费现有服务端认证读回，完整呈现求职者可见的认证状态、材料摘要与重新提交提示。",
+  "id": "MP-B04-DISABILITY-CERTIFICATION-RUNTIME-01",
+  "module": "disability-certification-runtime",
+  "goal": "使用本地 API/Prisma 验证认证未提交、待审核、通过、驳回、重提和多材料读回。",
   "scope": [
     "apps/mp",
     "docs/tasks/mp"
@@ -12,24 +12,25 @@
     "apps/mp/src/adapters/disability-certification-adapter.ts",
     "apps/mp/src/adapters/disability-certification-material-view.ts",
     "apps/mp/src/adapters/miniapp-disability-certification-mapper.ts",
-    "apps/mp/scripts/verify-miniapp-disability-certification-readback-source.ts"
+    "apps/mp/scripts/verify-miniapp-disability-certification-auth-readback-runtime.ts",
+    "apps/mp/scripts/verify-miniapp-disability-certification-runtime.ts"
   ],
   "acceptance": [
-    "未提交、待审核、通过、驳回均由现有认证读回模型呈现",
-    "驳回原因、重新提交提示和每份材料安全摘要只消费服务端返回字段",
-    "提交后重新读取服务端状态；读取、提交或服务端禁止写入时显示自然状态并禁用写入",
-    "完成源码检查、typecheck、H5 build 与 diff check",
+    "六种认证状态和多材料均通过本地 API/Prisma 读回验证",
+    "验证不暴露 OSS 或存储内部字段",
+    "完成源码边界检查、typecheck、H5 build 与 diff check",
     "不做页面状态机、mock 成功数据、真实二进制上传或 OSS 改动"
   ],
   "test": [
-    "node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-certification-readback-source.ts",
+    "node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-certification-auth-readback-runtime.ts",
+    "node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-certification-runtime.ts",
     "pnpm --filter @nuanyi/mp typecheck",
     "pnpm --filter @nuanyi/mp build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "复用现有 miniapp disability certification API 契约和认证展示组件",
-    "F04 消息 E2E 已合入 main，禁止重复实现"
+    "只消费现有认证 current/submissions/admin review 契约",
+    "不修改上传、OSS 或 API 代码"
   ]
 }

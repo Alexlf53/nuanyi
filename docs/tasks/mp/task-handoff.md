@@ -17,8 +17,8 @@
 | 长期 cwd | `/Users/hada6/.codex/worktrees/44ee/MVP` |
 | 主目录 | `apps/mp` |
 | 当前主线 | 小程序我的页、投递记录、面试记录、站内消息、残疾证认证、小程序职位流 |
-| 最近完成 | `2026-07-10-disability-certification-readback-ux-02.md` |
-| 当前派工 | `MP-B04-DISABILITY-CERTIFICATION-READBACK-UX-02` |
+| 最近完成 | `2026-07-10-disability-certification-runtime.md` |
+| 当前派工 | `MP-B04-DISABILITY-CERTIFICATION-RUNTIME-01` |
 
 ## 交接写法
 
@@ -29,7 +29,7 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-10-disability-certification-readback-ux-02.md`
+1. `handoffs/2026-07-10-disability-certification-runtime.md`
 2. `handoffs/2026-07-10-station-message-e2e-closeout.md`
 3. `handoffs/2026-07-10-sass-modern-api.md`
 4. `handoffs/2026-07-10-station-message-durable-readback.md`
