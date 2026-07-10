@@ -17,8 +17,8 @@
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | `/leads` 投递线索真实读回与重试收口 |
-| 最近完成 | `2026-07-10-admin-e12-application-lead-readback-retry-01.md` |
-| 当前派工 | `ADMIN-E12-APPLICATION-LEAD-READBACK-RETRY-01` |
+| 最近完成 | `2026-07-10-admin-e12-application-lead-runtime-readback-02.md` |
+| 当前派工 | `ADMIN-E12-APPLICATION-LEAD-RUNTIME-READBACK-02` |
 
 ## 交接写法
 
@@ -29,7 +29,7 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-10-admin-e12-application-lead-readback-retry-01.md`
+1. `handoffs/2026-07-10-admin-e12-application-lead-runtime-readback-02.md`
 2. `handoffs/2026-07-10-admin-e11-operation-log-e2e-closeout-02.md`
 3. `handoffs/2026-07-10-admin-e11-operation-log-runtime-smoke-01.md`
 4. `handoffs/2026-07-10-admin-e10-role-settings-runtime-closeout-01.md`

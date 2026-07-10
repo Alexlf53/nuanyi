@@ -1,30 +1,28 @@
 {
-  "id": "ADMIN-E12-APPLICATION-LEAD-READBACK-RETRY-01",
-  "module": "application-lead-runtime-readback",
-  "goal": "收口 `/leads` 对既有投递线索 API 的真实读回、错误态和重试。",
+  "id": "ADMIN-E12-APPLICATION-LEAD-RUNTIME-READBACK-02",
+  "module": "application-lead-runtime",
+  "goal": "为 /leads 新增可执行的列表与详情 readback 验收命令。",
   "scope": [
     "apps/admin-web",
     "docs/tasks/admin-web"
   ],
   "files_hint": [
-    "apps/admin-web/src/app/leads",
     "apps/admin-web/src/features/platform-pages/leads",
-    "apps/api/src/modules/apps/admin/application-leads"
+    "apps/admin-web/scripts/acceptance"
   ],
   "acceptance": [
-    "分配、跟进、完单和平台代录动作后重新请求列表与已打开详情",
-    "动作后不以 action response 写入详情状态，不造本地成功数据或假线索",
-    "列表与详情 API 读取失败均展示错误态并可重试",
-    "完成 typecheck/build 和 `/leads` HTTP 200，并记录服务地址与探活结果"
+    "线索存在时自动核对列表首条与详情 ID 一致",
+    "线索为空时明确输出 no-leads，不手工写库"
   ],
   "test": [
     "pnpm --filter @nuanyi/admin-web typecheck",
     "pnpm --filter @nuanyi/admin-web build",
+    "pnpm --filter @nuanyi/admin-web acceptance:lead-readback",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "既有 API 契约为 `/admin/application-leads` 及 assign/follow-records/complete/override-status；不改状态规则、DTO 或 API 领域逻辑",
-    "缺少可操作投递线索时不手工写库、不新增 seed；记录现场 smoke 阻断"
+    "不改状态规则、DTO 或 API 领域逻辑",
+    "缺少线索时等待 API 正常投递流程生成数据"
   ]
 }
