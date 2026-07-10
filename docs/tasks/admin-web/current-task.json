@@ -1,7 +1,7 @@
 {
-  "id": "ADMIN-E09-ENTITY-MANAGEMENT-UI-01",
+  "id": "ADMIN-E09-ENTITY-MANAGEMENT-SMOKE-01",
   "module": "admin-entity-management",
-  "goal": "平台端补 E09 管理入口：残疾人、企业、职位聚合列表和详情读回，支撑演示时按对象查信息。",
+  "goal": "平台端从最新 main 验证对象管理页面与 API E09 `/admin/entities/*` 真连接，修正合并后才暴露的读回/展示问题。",
   "scope": [
     "apps/admin-web",
     "docs/tasks/admin-web"
@@ -14,9 +14,10 @@
     "apps/admin-web/src/features/platform-pages/shared"
   ],
   "acceptance": [
-    "复用现有菜单或页面，不新增复杂一级菜单；优先补现有 candidates/company/job 页面读回能力",
-    "残疾人详情能看基础信息、认证状态、简历/投递摘要；企业详情能看入驻/审核/职位摘要；职位详情能看企业和审核状态",
-    "数据来自 API adapter；API 未合入时只写明确 stop line，不本地造成功数据",
+    "从最新 main 新分支启动，确认 API E09 和平台 E09 都在基线内",
+    "对象管理三类列表和详情请求均走 `/admin/entities/disabled-persons|companies|jobs`，不再请求旧 `/admin/entity-management/*`",
+    "残疾人详情能看认证摘要和投递摘要；企业详情能看入驻/审核/职位摘要；职位详情能看企业和审核状态",
+    "如发现合并后字段不匹配或页面空态错误，只做最小 runtime 修正；没有问题则只更新 handoff 记录 smoke 结果",
     "用户可见文案不出现 mock/fallback/seam/待接入/演示/准备态",
     "不做批量操作、导出、复杂权限配置或生产 data scope"
   ],
@@ -28,6 +29,6 @@
   "handoff_required": true,
   "notes": [
     "先 rg 定位 candidates/company/job 页面和 adapter，再读目标片段",
-    "如果 API E09 尚未在本地 main，先做 adapter 边界和 stop line，不要写静态假列表"
+    "本任务是合并后联调包，优先验证真实接口；不要新增新菜单或重做页面"
   ]
 }
