@@ -1,27 +1,28 @@
 {
-  "id": "API-A06-OPERATION-LOG-QUERY-01",
-  "module": "operation-log",
-  "goal": "提供平台端操作日志查询接口，支撑 `/settings/logs` 通过 API 展示关键操作留痕。",
+  "id": "API-A07-STATION-MESSAGE-PRISMA-PERSISTENCE-01",
+  "module": "station-message-persistence",
+  "goal": "将站内消息从 in-memory/dev repository 收口到 Prisma 持久化，保持小程序消息列表、未读数和已读动作契约不变。",
   "scope": [
     "apps/api",
     "packages/shared-kernel",
     "docs/tasks/api"
   ],
   "files_hint": [
-    "apps/api/src/modules/apps/admin",
-    "apps/api/src/modules/foundation/audit-log",
+    "apps/api/src/modules/foundation/messages",
+    "apps/api/src/modules/apps/miniapp",
+    "prisma",
     "packages/shared-kernel/src/contracts",
     "apps/api/test"
   ],
   "acceptance": [
-    "新增或确认 `GET /api/v1/admin/settings/operation-logs`",
-    "返回字段能支撑平台页展示：操作人、模块、动作、目标对象、前后状态、结果、时间",
-    "读取现有 in-process audit-log envelope，不做 durable production sink 或 Prisma 大迁移",
-    "补 contract/smoke 覆盖角色保存或审核动作写入后能查询到日志",
-    "不做复杂 RBAC/data scope、导出、批量查询或 guard-only"
+    "新增站内消息 Prisma 模型和最小迁移，字段覆盖收件人、标题、正文、来源、已读状态、创建时间",
+    "保留现有 miniapp messages list/detail/read-all 接口响应契约，不让前端感知 repository 替换",
+    "业务事件写入消息与列表读取使用同一持久化来源，重启 API 后消息仍可读",
+    "补 message persistence contract/smoke，覆盖列表、单条已读和全部已读",
+    "不做推送通知、复杂消息模板、消息反向驱动业务状态或完整生产消息中心"
   ],
   "test": [
-    "pnpm --filter @nuanyi/api exec tsx test/*operation*log*.test.ts",
+    "pnpm --filter @nuanyi/api exec tsx test/*message*.test.ts",
     "pnpm --filter @nuanyi/api typecheck",
     "pnpm --filter @nuanyi/api build",
     "git diff --check"
