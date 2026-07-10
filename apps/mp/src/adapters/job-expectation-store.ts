@@ -4,7 +4,8 @@ import {
   createMiniappJobExpectation,
   deleteMiniappJobExpectation,
   fetchMiniappJobExpectations,
-  setCurrentMiniappJobExpectation,
+  fetchMiniappProfileJobExpectation,
+  saveMiniappProfileJobExpectation,
   updateMiniappJobExpectation
 } from './miniapp-preference-api';
 
@@ -153,9 +154,37 @@ function toDto(input: JobExpectationFormValues, expectationId: string): ResumeJo
   };
 }
 
+function storedToDto(input: StoredJobExpectation): ResumeJobExpectationDto {
+  return {
+    expectationId: input.id,
+    title: input.title,
+    cities: [input.workCity, ...input.otherCities],
+    salaryExpectation: input.salaryRange,
+    industries: input.industry ? [input.industry] : []
+  };
+}
+
+function findReplacementExpectation(items: StoredJobExpectation[], expectationId: string) {
+  const replacement = items.find((item) => item.id !== expectationId);
+  if (!replacement) {
+    throw new Error('至少保留 1 条求职期望');
+  }
+
+  return replacement;
+}
+
 async function syncJobExpectationsFromApi(currentId = readCurrentExpectationId()) {
-  const items = await fetchMiniappJobExpectations();
-  const normalized = items.map((item, index) => toStoredExpectation(item, index, currentId));
+  const current = await fetchMiniappProfileJobExpectation();
+  let items: ResumeJobExpectationDto[];
+  try {
+    items = await fetchMiniappJobExpectations();
+  } catch {
+    items = [current];
+  }
+  const merged = items.some((item) => item.expectationId === current.expectationId)
+    ? items.map((item) => (item.expectationId === current.expectationId ? current : item))
+    : [current, ...items];
+  const normalized = merged.map((item, index) => toStoredExpectation(item, index, current.expectationId || currentId));
   writeStoredExpectations(normalized);
   writeCurrentExpectationId(normalized.find((item) => item.isCurrent)?.id);
   return normalizeStoredExpectations(normalized);
@@ -190,13 +219,24 @@ export async function saveStoredJobExpectation(input: JobExpectationFormValues, 
     throw new Error('最多添加 3 条求职期望');
   }
 
+  const currentId = readCurrentExpectationId() ?? current.find((item) => item.isCurrent)?.id;
+  if (editingId && editingId === currentId) {
+    await saveMiniappProfileJobExpectation(toDto(input, editingId));
+    return syncJobExpectationsFromApi(editingId);
+  }
+
   if (editingId) {
     await updateMiniappJobExpectation(editingId, toDto(input, editingId));
-    return syncJobExpectationsFromApi(readCurrentExpectationId());
+    return syncJobExpectationsFromApi(currentId);
+  }
+
+  if (!current.length) {
+    const saved = await saveMiniappProfileJobExpectation(toDto(input, `exp-${Date.now()}`));
+    return syncJobExpectationsFromApi(saved.expectationId);
   }
 
   const created = await createMiniappJobExpectation(toDto(input, `exp-${Date.now()}`));
-  return syncJobExpectationsFromApi(current.length === 0 ? created.expectationId : readCurrentExpectationId());
+  return syncJobExpectationsFromApi(created.expectationId === currentId ? created.expectationId : currentId);
 }
 
 export async function removeStoredJobExpectation(expectationId: string) {
@@ -205,13 +245,24 @@ export async function removeStoredJobExpectation(expectationId: string) {
     throw new Error('至少保留 1 条求职期望');
   }
 
+  const currentId = readCurrentExpectationId() ?? current.find((item) => item.isCurrent)?.id;
+  const nextCurrent = findReplacementExpectation(current, expectationId);
+  if (currentId === expectationId) {
+    await saveMiniappProfileJobExpectation(storedToDto(nextCurrent));
+    writeCurrentExpectationId(nextCurrent.id);
+  }
+
   await deleteMiniappJobExpectation(expectationId);
-  const currentId = readCurrentExpectationId();
   return syncJobExpectationsFromApi(currentId === expectationId ? undefined : currentId);
 }
 
 export async function markCurrentJobExpectation(expectationId: string) {
-  await setCurrentMiniappJobExpectation(expectationId);
+  const selected = readStoredExpectations().find((item) => item.id === expectationId);
+  if (!selected) {
+    throw new Error('未找到这条求职期望');
+  }
+
+  await saveMiniappProfileJobExpectation(storedToDto(selected));
   writeCurrentExpectationId(expectationId);
   return syncJobExpectationsFromApi(expectationId);
 }

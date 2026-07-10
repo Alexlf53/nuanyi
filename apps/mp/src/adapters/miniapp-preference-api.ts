@@ -3,7 +3,8 @@ import { createMiniappSessionHeader } from './miniapp-session';
 import { mpRequest } from './mp-request';
 
 const MINIAPP_JOB_EXPECTATIONS_PATH = '/api/v1/miniapp/job-expectations';
-const MINIAPP_CURRENT_ADDRESS_PATH = '/api/v1/miniapp/address';
+const MINIAPP_PROFILE_JOB_EXPECTATION_PATH = '/api/v1/miniapp/profile/job-expectation';
+const MINIAPP_PROFILE_ADDRESS_PATH = '/api/v1/miniapp/profile/address';
 
 interface MiniappApiEnvelope<T> {
   success?: boolean;
@@ -39,6 +40,28 @@ export async function fetchMiniappJobExpectations() {
   });
 
   return unwrap(response, '求职期望加载失败');
+}
+
+export async function fetchMiniappProfileJobExpectation() {
+  const response = await mpRequest<MiniappApiEnvelope<ResumeJobExpectationDto> | ResumeJobExpectationDto>({
+    path: MINIAPP_PROFILE_JOB_EXPECTATION_PATH,
+    header: createMiniappSessionHeader(),
+    errorTitle: '求职期望加载失败'
+  });
+
+  return unwrap(response, '求职期望加载失败');
+}
+
+export async function saveMiniappProfileJobExpectation(data: ResumeJobExpectationDto) {
+  const response = await mpRequest<MiniappApiEnvelope<ResumeJobExpectationDto> | ResumeJobExpectationDto>({
+    path: MINIAPP_PROFILE_JOB_EXPECTATION_PATH,
+    method: 'PUT',
+    data,
+    header: createMiniappSessionHeader(),
+    errorTitle: '求职期望保存失败'
+  });
+
+  return unwrap(response, '求职期望保存失败');
 }
 
 export async function createMiniappJobExpectation(data: ResumeJobExpectationDto) {
@@ -87,7 +110,7 @@ export async function setCurrentMiniappJobExpectation(expectationId: string) {
 
 export async function fetchMiniappAddress() {
   const response = await mpRequest<MiniappApiEnvelope<MiniappAddressDto> | MiniappAddressDto>({
-    path: MINIAPP_CURRENT_ADDRESS_PATH,
+    path: MINIAPP_PROFILE_ADDRESS_PATH,
     header: createMiniappSessionHeader(),
     errorTitle: '住址加载失败'
   });
@@ -97,7 +120,7 @@ export async function fetchMiniappAddress() {
 
 export async function saveMiniappAddress(data: MiniappAddressDto) {
   const response = await mpRequest<MiniappApiEnvelope<MiniappAddressDto> | MiniappAddressDto>({
-    path: MINIAPP_CURRENT_ADDRESS_PATH,
+    path: MINIAPP_PROFILE_ADDRESS_PATH,
     method: 'PUT',
     data,
     header: createMiniappSessionHeader(),
