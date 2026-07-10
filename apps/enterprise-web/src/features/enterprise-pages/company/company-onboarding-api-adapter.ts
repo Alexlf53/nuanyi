@@ -79,6 +79,7 @@ export type CompanyOnboardingApiSubmitInput = Omit<
 >;
 
 const companyOnboardingEndpoint = '/enterprise/company/onboarding';
+const companyProfileEndpoint = '/enterprise/company/profile';
 
 const apiBaseUrl = normalizeClientApiBaseUrl(
   process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
@@ -250,11 +251,34 @@ export async function getCurrentCompanyOnboarding(
   return profile ? fromCompanyOnboardingApiProfile(profile) : null;
 }
 
+export async function getCurrentCompanyProfile(
+  sessionContext: CompanyOnboardingSessionContext,
+): Promise<CompanyOnboardingState | null> {
+  const profile = await requestCompanyOnboarding<CompanyOnboardingApiAuditProfile | null>(getCompanyProfileEndpoint(), {
+    allowNotFound: true,
+    cache: 'no-store',
+    sessionContext,
+  });
+  return profile ? fromCompanyOnboardingApiProfile(profile) : null;
+}
+
 export async function submitCompanyOnboarding(
   input: CompanyOnboardingApiSubmitInput,
   sessionContext: CompanyOnboardingSessionContext,
 ): Promise<CompanyOnboardingState> {
   const profile = await requestCompanyOnboarding<CompanyOnboardingApiAuditProfile>(companyOnboardingEndpoint, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+    sessionContext,
+  });
+  return fromCompanyOnboardingApiProfile(profile);
+}
+
+export async function saveCompanyProfile(
+  input: CompanyOnboardingApiSubmitInput,
+  sessionContext: CompanyOnboardingSessionContext,
+): Promise<CompanyOnboardingState> {
+  const profile = await requestCompanyOnboarding<CompanyOnboardingApiAuditProfile>(companyProfileEndpoint, {
     method: 'PUT',
     body: JSON.stringify(input),
     sessionContext,
@@ -271,6 +295,10 @@ function normalizeCompanyOnboardingApiProfile(
 
 function getCompanyOnboardingEndpoint(): string {
   return `${companyOnboardingEndpoint}?_=${Date.now()}`;
+}
+
+function getCompanyProfileEndpoint(): string {
+  return `${companyProfileEndpoint}?_=${Date.now()}`;
 }
 
 async function requestCompanyOnboarding<T>(

@@ -12,8 +12,8 @@ import {
 import { initialCompanyOnboardingState } from './company-onboarding-adapter';
 import {
   createCompanyOnboardingSessionContext,
-  getCurrentCompanyOnboarding,
-  submitCompanyOnboarding,
+  getCurrentCompanyProfile,
+  saveCompanyProfile,
   toCompanyOnboardingApiSubmitInput,
 } from './company-onboarding-api-adapter';
 import {
@@ -85,7 +85,7 @@ export function useCompanyOnboardingFlow({
 
     async function run() {
       try {
-        const nextState = await getCurrentCompanyOnboarding(sessionContext);
+        const nextState = await getCurrentCompanyProfile(sessionContext);
         if (ignore) {
           return;
         }
@@ -128,8 +128,8 @@ export function useCompanyOnboardingFlow({
         logoFileName: currentValues.logoFileName,
         logoFileRef: currentValues.logoFileRef,
       };
-      await submitCompanyOnboarding(toCompanyOnboardingApiSubmitInput(submitValues, sessionContext), sessionContext);
-      const refreshedState = await getCurrentCompanyOnboarding(sessionContext);
+      await saveCompanyProfile(toCompanyOnboardingApiSubmitInput(submitValues, sessionContext), sessionContext);
+      const refreshedState = await getCurrentCompanyProfile(sessionContext);
       if (!refreshedState) {
         throw new Error('保存成功后暂未读回企业资料，请稍后刷新重试');
       }
@@ -169,7 +169,7 @@ export function useCompanyOnboardingFlow({
     setRefreshingReview(true);
     setSubmitError(undefined);
     try {
-      const nextState = await getCurrentCompanyOnboarding(sessionContext);
+      const nextState = await getCurrentCompanyProfile(sessionContext);
       if (nextState) {
         applyLoadedState(nextState);
         return;
