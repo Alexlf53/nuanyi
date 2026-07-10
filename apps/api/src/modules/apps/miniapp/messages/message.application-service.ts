@@ -9,19 +9,19 @@ export class MiniappMessageApplicationService {
     private readonly stationMessageService: StationMessageService,
   ) {}
 
-  list(scope: { userId: string | undefined }) {
-    return this.stationMessageService.list(this.requireUserId(scope.userId)).map(toDto);
+  async list(scope: { userId: string | undefined }) {
+    return (await this.stationMessageService.list(this.requireUserId(scope.userId))).map(toDto);
   }
 
-  unreadCount(scope: { userId: string | undefined }) {
+  async unreadCount(scope: { userId: string | undefined }) {
     return {
-      unreadCount: this.stationMessageService.unreadCount(this.requireUserId(scope.userId)),
+      unreadCount: await this.stationMessageService.unreadCount(this.requireUserId(scope.userId)),
     };
   }
 
-  markRead(scope: { userId: string | undefined }, messageId: string) {
+  async markRead(scope: { userId: string | undefined }, messageId: string) {
     try {
-      return toDto(this.stationMessageService.markRead(this.requireUserId(scope.userId), messageId));
+      return toDto(await this.stationMessageService.markRead(this.requireUserId(scope.userId), messageId));
     } catch (error) {
       if (error instanceof Error && error.message === 'Station message not found') {
         throw new NotFoundException('站内消息不存在');
@@ -30,9 +30,9 @@ export class MiniappMessageApplicationService {
     }
   }
 
-  markAllRead(scope: { userId: string | undefined }) {
+  async markAllRead(scope: { userId: string | undefined }) {
     return {
-      updatedCount: this.stationMessageService.markAllRead(this.requireUserId(scope.userId)),
+      updatedCount: await this.stationMessageService.markAllRead(this.requireUserId(scope.userId)),
     };
   }
 

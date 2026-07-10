@@ -13,7 +13,7 @@ export class MiniappOverviewController {
   @Get()
   overview(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
-  ): ApiResponseDto<MiniappOverviewSummaryDto> {
-    return ok(this.applicationService.getOverview({ userId }));
+  ): Promise<ApiResponseDto<MiniappOverviewSummaryDto>> {
+    return this.applicationService.getOverview({ userId }).then(ok);
   }
 }

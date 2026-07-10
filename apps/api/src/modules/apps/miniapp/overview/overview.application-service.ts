@@ -17,7 +17,7 @@ export class MiniappOverviewApplicationService {
     private readonly stationMessageService: StationMessageService,
   ) {}
 
-  getOverview(scope: { userId: string | undefined }): MiniappOverviewSummaryDto {
+  async getOverview(scope: { userId: string | undefined }): Promise<MiniappOverviewSummaryDto> {
     const resume = this.resumeLeadDomain.getCurrentResume(scope);
     const applications = this.resumeLeadDomain.listCandidateApplications(scope);
     const interviews = this.resumeLeadDomain.listCandidateInterviews(scope, {}).items;
@@ -30,7 +30,7 @@ export class MiniappOverviewApplicationService {
         pendingInterviewCount: interviews.filter((item) => item.interview.status === InterviewStatus.PendingInterview).length,
       },
       messages: {
-        unreadCount: this.stationMessageService.unreadCount(userId),
+        unreadCount: await this.stationMessageService.unreadCount(userId),
       },
       certification: {
         realnameStatus: resume.basicInfo.name ? 'verified' : 'missing',

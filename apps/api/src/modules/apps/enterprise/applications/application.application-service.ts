@@ -245,7 +245,7 @@ export class EnterpriseApplicationApplicationService {
     summary: string,
     type: 'delivery_progress' | 'interview' = 'delivery_progress',
   ) {
-    this.stationMessageService?.push({
+    return this.stationMessageService?.push({
       userId: application.userId,
       type,
       title,

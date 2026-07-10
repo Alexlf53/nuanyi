@@ -94,7 +94,7 @@ export class MiniappInterviewApplicationService {
         remark: body?.remark,
       });
       const detail = await this.domainService.getCandidateInterviewDetailRead(scope, interviewId);
-      this.stationMessageService.push({
+      await this.stationMessageService.push({
         userId: detail.application.userId,
         type: 'interview',
         title: status === InterviewStatus.PendingInterview ? '您已接受面试邀约' : '您已拒绝面试邀约',

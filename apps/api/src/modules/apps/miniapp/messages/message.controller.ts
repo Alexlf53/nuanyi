@@ -17,29 +17,29 @@ export class MiniappMessageController {
   @Get()
   list(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
-  ): ApiResponseDto<MiniappStationMessageDto[]> {
-    return ok(this.applicationService.list({ userId }));
+  ): Promise<ApiResponseDto<MiniappStationMessageDto[]>> {
+    return this.applicationService.list({ userId }).then(ok);
   }
 
   @Get('unread-count')
   unreadCount(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
-  ): ApiResponseDto<MiniappStationMessageUnreadCountDto> {
-    return ok(this.applicationService.unreadCount({ userId }));
+  ): Promise<ApiResponseDto<MiniappStationMessageUnreadCountDto>> {
+    return this.applicationService.unreadCount({ userId }).then(ok);
   }
 
   @Post(':messageId/read')
   markRead(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
     @Param('messageId') messageId: string,
-  ): ApiResponseDto<MiniappStationMessageDto> {
-    return ok(this.applicationService.markRead({ userId }, messageId));
+  ): Promise<ApiResponseDto<MiniappStationMessageDto>> {
+    return this.applicationService.markRead({ userId }, messageId).then(ok);
   }
 
   @Post('read-all')
   markAllRead(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
-  ): ApiResponseDto<MiniappStationMessageReadAllDto> {
-    return ok(this.applicationService.markAllRead({ userId }));
+  ): Promise<ApiResponseDto<MiniappStationMessageReadAllDto>> {
+    return this.applicationService.markAllRead({ userId }).then(ok);
   }
 }

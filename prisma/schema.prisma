@@ -15,6 +15,22 @@ model SystemHealthcheck {
   updatedAt DateTime @updatedAt
 }
 
+model StationMessage {
+  id          String    @id @default(cuid())
+  userId      String
+  type        String
+  title       String
+  summary     String
+  relatedType String
+  relatedId   String
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, readAt])
+  @@map("station_messages")
+}
+
 model Job {
   id                    String            @id @default(cuid())
   jobGroupId            String
