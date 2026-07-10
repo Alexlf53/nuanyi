@@ -1,7 +1,7 @@
 {
-  "id": "ADMIN-E12-APPLICATION-LEAD-RUNTIME-READBACK-02",
+  "id": "ADMIN-E12-APPLICATION-LEAD-E2E-01",
   "module": "application-lead-runtime",
-  "goal": "为 /leads 新增可执行的列表与详情 readback 验收命令。",
+  "goal": "使用真实 API 数据完成 /leads 投递线索分配、跟进、完单、代录 E2E，并逐步读回列表与详情。",
   "scope": [
     "apps/admin-web",
     "docs/tasks/admin-web"
@@ -11,18 +11,21 @@
     "apps/admin-web/scripts/acceptance"
   ],
   "acceptance": [
-    "线索存在时自动核对列表首条与详情 ID 一致",
-    "线索为空时明确输出 no-leads，不手工写库"
+    "通过 miniapp resume/application API 生成唯一投递线索，不手工写库",
+    "分配、跟进、完单、代录四个动作均调用真实 admin application-leads API",
+    "每个动作后都通过 GET 列表与 GET 详情读回断言，不用 action response 覆盖详情"
   ],
   "test": [
+    "ADMIN_LEAD_READBACK_API_BASE_URL=http://127.0.0.1:3010 pnpm --filter @nuanyi/admin-web acceptance:lead-action-e2e",
+    "ADMIN_LEAD_READBACK_API_BASE_URL=http://127.0.0.1:3010 pnpm --filter @nuanyi/admin-web acceptance:lead-readback",
     "pnpm --filter @nuanyi/admin-web typecheck",
     "pnpm --filter @nuanyi/admin-web build",
-    "pnpm --filter @nuanyi/admin-web acceptance:lead-readback",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
+    "API 集成服务地址为 http://127.0.0.1:3010",
     "不改状态规则、DTO 或 API 领域逻辑",
-    "缺少线索时等待 API 正常投递流程生成数据"
+    "禁止 mock 成功、手工写库或复制权限规则"
   ]
 }
