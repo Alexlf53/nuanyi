@@ -1,7 +1,7 @@
 {
-  "id": "MP-D09-INTERVIEW-RESPONSE-READBACK-01",
-  "module": "interview-flow",
-  "goal": "小程序在投递详情和面试记录中读回面试邀请，并支持接受/拒绝。",
+  "id": "MP-E06-PLATFORM-OVERRIDE-READBACK-01",
+  "module": "platform-lead-operations",
+  "goal": "小程序投递记录和面试记录读回平台客服代录后的最新状态、来源、备注和时间线。",
   "scope": [
     "apps/mp",
     "docs/tasks/mp"
@@ -14,11 +14,11 @@
     "apps/mp/src/adapters/miniapp-message-api.ts"
   ],
   "acceptance": [
-    "收到企业面试邀请后，投递详情展示待确认面试卡片",
-    "用户只能接受或拒绝；接受变 pending_interview，拒绝变 rejected",
-    "面试记录列表和详情展示待确认、待面试、通过、未通过、异常五类展示态",
-    "消息点击可跳到对应投递或面试详情",
-    "不做小程序推送通知、改期、复杂日程或本地造消息"
+    "投递记录列表/详情能展示平台代录后的最新 application 状态、来源=平台客服、备注和时间线",
+    "面试记录列表/详情能展示平台代录后的最新 interview 状态、来源=平台客服、备注和时间线",
+    "消息面板如收到平台代录相关消息，点击仍跳到对应投递或面试详情",
+    "不展示平台线索内部状态，不本地造消息，不做推送通知或复杂日程",
+    "类型不够时收紧 adapter 边界，不加内部防御性兜底"
   ],
   "test": [
     "pnpm --filter @nuanyi/mp typecheck",
@@ -27,7 +27,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "先用 rg 定位 interview、application detail、message target，再读目标片段",
-    "类型不够时收紧 adapter 类型，不加内部防御性兜底"
+    "先用 rg 定位 application/interview mapper、records page、message target，再读目标片段",
+    "E06 只做读回和展示，不新增小程序主动代录入口"
   ]
 }

@@ -1,7 +1,7 @@
 {
-  "id": "ENTERPRISE-D09-INTERVIEW-INVITE-READBACK-01",
-  "module": "interview-flow",
-  "goal": "企业端从投递详情发起面试邀请，并在 /interviews 列表和详情读回最新面试记录。",
+  "id": "ENTERPRISE-E06-PLATFORM-OVERRIDE-READBACK-01",
+  "module": "platform-lead-operations",
+  "goal": "企业端读回平台客服代录后的投递/面试状态，保持企业侧状态展示一致。",
   "scope": [
     "apps/enterprise-web",
     "docs/tasks/enterprise-web"
@@ -12,11 +12,11 @@
     "apps/enterprise-web/src/app/interviews"
   ],
   "acceptance": [
-    "只允许从已投递或已通过初筛的申请发起面试邀请",
-    "提交字段只包含面试时间、方式、地点或链接、备注",
-    "邀约成功后 applications 详情刷新，/interviews 可看到待确认记录",
-    "企业可取消面试并在面试后标记通过或未通过",
-    "不做人才搜索、VIP、复杂日程、联系人通讯录或通知推送"
+    "先完成 D09 CR 修正：Submitted 与 SuitablePendingInvite 都允许 invite_interview",
+    "投递详情和列表能读回平台代录后的 latest status、来源=平台客服、备注和时间线",
+    "/interviews 列表和详情能读回平台代录后的面试状态、来源和备注",
+    "企业端不展示平台线索内部状态，不新增企业侧代录入口",
+    "不做人才搜索、VIP、复杂权限、复杂日程或本地伪造历史"
   ],
   "test": [
     "pnpm --filter @nuanyi/enterprise-web typecheck",
@@ -25,7 +25,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "先用 rg 定位 applications invite、interviews adapter/action/test，再读目标片段",
-    "成功提示只能基于真实 action result，失败显示自然中文"
+    "先用 rg 定位 applications/interviews mapper、status source、timeline、typecheck，再读目标片段",
+    "D09 CR 修正未提交前，不开始 E06 runtime 扩展"
   ]
 }

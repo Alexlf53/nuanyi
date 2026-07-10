@@ -1,35 +1,38 @@
 {
-  "id": "API-D09-INTERVIEW-INVITE-RESPONSE-UOW-01",
-  "module": "interview-flow",
-  "goal": "打通面试邀请主流程：企业邀约生成 interview、状态历史和站内消息，小程序接受/拒绝后可读回，平台面试记录池可查看。",
+  "id": "API-E06-PLATFORM-OVERRIDE-STATUS-UOW-01",
+  "module": "platform-lead-operations",
+  "goal": "打通平台客服代录投递/面试状态：平台写入状态、原因和跟进记录后，小程序与企业端可读回最新状态历史。",
   "scope": [
     "apps/api",
     "packages/shared-kernel",
     "docs/tasks/api"
   ],
   "files_hint": [
-    "apps/api/src/modules/apps/enterprise/applications",
-    "apps/api/src/modules/apps/miniapp/interviews",
+    "apps/api/src/modules/apps/admin/application-leads",
     "apps/api/src/modules/apps/admin/interviews",
-    "apps/api/src/modules/domain/interviews",
+    "apps/api/src/modules/apps/miniapp/applications",
+    "apps/api/src/modules/apps/enterprise/applications",
+    "apps/api/src/modules/domain/applications",
     "apps/api/test"
   ],
   "acceptance": [
-    "企业只能从已投递或已通过初筛的 application 发起面试邀请",
-    "邀约成功后 interview 初始状态为 pending_confirmation，并写 application/history/message",
-    "小程序接受后状态变 pending_interview，拒绝后状态变 rejected",
-    "企业、平台、小程序均可通过 API 读回最新面试状态和时间线",
-    "不新增复杂排期、通知推送、收费、人才搜索或防未来写法的 guard"
+    "平台可对投递线索代录 application 状态，必须写入 statusHistory、lead follow record 和操作来源",
+    "平台可对面试记录代录 pending_interview/passed/not_passed/rejected/cancelled/expired，必须写入面试状态历史",
+    "代录必须要求原因或跟进内容；无权限或缺必要字段不能成功",
+    "小程序 applications/detail 与 interviews/detail 可读回平台代录状态、来源、备注和时间线",
+    "企业 applications/interviews 读模型可读回平台代录后的最新状态，不混入平台线索内部状态"
   ],
   "test": [
-    "pnpm --filter @nuanyi/api exec tsx test/*interview*.test.ts",
+    "pnpm --filter @nuanyi/api exec tsx test/resume-lead-admin-leads-contract.test.ts",
+    "pnpm --filter @nuanyi/api exec tsx test/admin-interview-contract.test.ts",
+    "pnpm --filter @nuanyi/api exec tsx test/resume-lead-miniapp-application-contract.test.ts",
     "pnpm --filter @nuanyi/api typecheck",
     "pnpm --filter @nuanyi/api build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "先用 rg 定位 interview controller/service/domain/test，再读目标片段",
-    "状态展示口径按待确认、待面试、通过、未通过、异常，不新增已接收/已完成 tab"
+    "先用 rg 定位 admin application lead action、admin interview action、domain transition、read mapper，再读目标片段",
+    "只做 E06 主流程；不做复杂工单、批量代录、收费、外呼系统或生产 data scope"
   ]
 }
