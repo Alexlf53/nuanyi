@@ -20,36 +20,36 @@
 | --- | --- |
 | 主仓 | `/Users/hada6/Desktop/工作/暖益/MVP` |
 | 分支 | `main` |
-| 当前状态 | E06 四端已合入本地 `main`；实时状态以 `git status --short --branch` 为准 |
-| 最近合入 | API/平台/企业/小程序平台客服代录状态写入与读回；平台端 CR 修复 `overrideStatus` 误渲染“标记完单” |
-| 最近验证 | API/admin-web/enterprise-web/mp typecheck + build；API 目标合同；`git diff --check` 全通过 |
+| 当前状态 | E07 工作台/待办聚合已合入本地 `main`；实时状态以 `git status --short --branch` 为准 |
+| 最近合入 | API/平台/企业/小程序工作台/我的待办聚合；平台、企业 dashboard 已接真实 summary adapter |
+| 最近验证 | API/admin-web/enterprise-web/mp typecheck + build；API workbench contract；`git diff --check` 全通过 |
 | 已知 warning | 小程序 Sass legacy JS API warning，既有非阻断 |
 
 最近主仓提交：
 
-1. `9804ecaf fix: split lead override status action rendering`
-2. `b7d01c00 feat: tighten admin platform override status ui`
-3. `77373a0a feat: show enterprise interview status source readback`
-4. `f817be4b feat: read back platform application overrides in miniapp`
-5. `31e942c3 feat: record platform override status followups`
+1. `931da851 feat: connect enterprise dashboard workbench summary`
+2. `175f82d6 fix: map dashboard workbench summary dto`
+3. `8e2c5a12 feat: connect admin dashboard workbench summary`
+4. `96aa0221 feat: add miniapp me overview todo summary`
+5. `1596ea68 feat: add workbench todo summaries`
 
 ## 3. 四端长期会话
 
 | 端 | 负责人 | 线程 ID | 长期 cwd | 当前派工 |
 | --- | --- | --- | --- | --- |
-| API | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-E07-WORKBENCH-TODO-SUMMARY-UOW-01` |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-E07-WORKBENCH-TODO-SUMMARY-UI-01` |
-| 小程序 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-E07-ME-OVERVIEW-TODO-SUMMARY-01` |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-E07-WORKBENCH-TODO-SUMMARY-UI-01` |
+| API | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-E09-ADMIN-ENTITY-AGGREGATION-01` |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-F01-AVATAR-LOGO-FALLBACK-01` |
+| 小程序 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-F01-AVATAR-LOGO-FALLBACK-01` |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-E09-ENTITY-MANAGEMENT-UI-01` |
 
 ## 4. 当前功能主线
 
-当前主线切到 E07 工作台/待办聚合：
+当前主线切到 E09/F01：
 
-1. E06 平台客服代录状态写入与三端读回已合入本地 `main`。
-2. 下一步不做 guard/typecheck 小包，进入企业端、平台端、小程序首页/工作台聚合。
-3. API 先提供或补齐 summary/overview 契约；前端只消费 adapter，不本地硬拼业务统计。
-4. E07 只聚合现有主链数据，不新增复杂状态机、生产 data scope、收费/VIP 或复杂图表。
+1. E07 工作台/待办聚合已合入本地 `main`。
+2. API/平台做 E09 平台用户、企业、职位聚合管理读回。
+3. 企业端/小程序做 F01 默认头像与企业 logo 兜底。
+4. 下一轮仍不做 guard/typecheck/docs-only 小包；必须服务可演示主流程或页面观感。
 
 ## 5. 当前生产化缺口
 

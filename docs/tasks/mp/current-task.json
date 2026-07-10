@@ -1,24 +1,23 @@
 {
-  "id": "MP-E07-ME-OVERVIEW-TODO-SUMMARY-01",
-  "module": "workbench-todo-summary",
-  "goal": "小程序我的/首页接入 API overview，展示投递、面试、消息、认证、简历完整度的可演示待办摘要。",
+  "id": "MP-F01-AVATAR-LOGO-FALLBACK-01",
+  "module": "default-avatar-logo",
+  "goal": "小程序统一用户头像和企业 logo 兜底展示：头像/logo 为空时用姓名或企业名文字兜底，提升演示观感。",
   "scope": [
     "apps/mp",
     "docs/tasks/mp"
   ],
   "files_hint": [
     "apps/mp/src/pages/profile",
-    "apps/mp/src/pages/index",
-    "apps/mp/src/adapters/profile-adapter.ts",
-    "apps/mp/src/adapters/application-adapter.ts",
-    "apps/mp/src/adapters/message-adapter.ts"
+    "apps/mp/src/pages/jobs",
+    "apps/mp/src/pages/applications",
+    "apps/mp/src/components"
   ],
   "acceptance": [
-    "我的/首页展示投递数量、待确认面试、待面试、未读消息、残疾证认证状态、简历完整度",
-    "数据来自 API overview 或现有真实 adapter 聚合，不本地造业务结果",
-    "待办入口点击跳现有投递记录、面试记录、消息、认证、简历编辑页面",
-    "接口失败显示自然错误态，不出现 mock/fallback/seam/待接入/演示/准备态",
-    "不做推送通知、复杂日程、人才搜索或 VIP"
+    "用户头像为空时按姓名长度规则显示文字头像",
+    "企业 logo 为空时按企业名前 4 个字或简称显示文字兜底",
+    "职位列表/详情、投递记录、我的页复用同一兜底规则或组件",
+    "有真实图片 URL 时正常展示图片，不改上传、认证或资料保存流程",
+    "不做复杂图片处理、OSS、缓存或新接口"
   ],
   "test": [
     "pnpm --filter @nuanyi/mp typecheck",
@@ -27,7 +26,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "先 rg 定位 profile/index/overview/message adapter，再读目标片段",
-    "API 缺 overview 时可先复用现有真实 adapter 聚合，但不要新增本地伪成功数据"
+    "先 rg 定位 avatar/logo/image/companyName/name，再读目标片段",
+    "只做展示兜底，不引入本地假业务数据"
   ]
 }

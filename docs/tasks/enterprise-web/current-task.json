@@ -1,23 +1,23 @@
 {
-  "id": "ENTERPRISE-E07-WORKBENCH-TODO-SUMMARY-UI-01",
-  "module": "workbench-todo-summary",
-  "goal": "企业端 /dashboard 接入 API 工作台聚合，形成职位、投递、面试、平台提醒的可演示首页。",
+  "id": "ENTERPRISE-F01-AVATAR-LOGO-FALLBACK-01",
+  "module": "default-avatar-logo",
+  "goal": "企业端统一企业 logo 兜底展示：logo 为空时按企业名生成文字头像，避免演示页面出现破图或空白。",
   "scope": [
     "apps/enterprise-web",
     "docs/tasks/enterprise-web"
   ],
   "files_hint": [
-    "apps/enterprise-web/src/app/dashboard",
-    "apps/enterprise-web/src/features/enterprise-pages/dashboard",
-    "apps/enterprise-web/src/features/enterprise-pages/applications",
-    "apps/enterprise-web/src/features/enterprise-pages/interviews"
+    "apps/enterprise-web/src/features/enterprise-shell",
+    "apps/enterprise-web/src/features/enterprise-pages/company",
+    "apps/enterprise-web/src/features/enterprise-pages/jobs",
+    "apps/enterprise-web/src/features/enterprise-pages/applications"
   ],
   "acceptance": [
-    "/dashboard 使用真实 adapter 读取企业工作台 summary，不本地伪造统计",
-    "展示待处理投递、待确认面试、待面试、今日面试、平台代录提醒、职位概览",
-    "待办卡片点击跳转到现有 applications/interviews/jobs 页面或带筛选参数的列表页",
-    "接口失败显示自然错误态，不出现 mock/fallback/seam/待接入/演示/准备态",
-    "不做人才搜索、VIP、复杂权限、复杂图表或复杂日程"
+    "企业 logo 为空时显示企业名前 4 个字或合理简称兜底",
+    "企业壳、公司资料、职位/投递相关企业展示复用同一兜底组件或 helper",
+    "有真实 logo URL 时正常展示图片，不改上传和资料保存流程",
+    "不新增复杂图片服务、OSS、缓存、权限或生产配置",
+    "页面用户可见文案自然，不出现工程词"
   ],
   "test": [
     "pnpm --filter @nuanyi/enterprise-web typecheck",
@@ -26,7 +26,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "先 rg 定位 dashboard、applications/interviews/jobs adapter，再读目标片段",
-    "只做首页聚合和跳转，不改变投递/面试状态机"
+    "先 rg 定位 Avatar/logo/companyLogo/companyName，再读目标片段",
+    "只做展示兜底，不碰真实 OSS 上传和文件元数据模型"
   ]
 }

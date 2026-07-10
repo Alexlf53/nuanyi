@@ -1,22 +1,24 @@
 {
-  "id": "ADMIN-E07-WORKBENCH-TODO-SUMMARY-UI-01",
-  "module": "workbench-todo-summary",
-  "goal": "平台端 /dashboard 接入 API 工作台聚合，展示审核待办、线索待办、面试待办和异常提醒入口。",
+  "id": "ADMIN-E09-ENTITY-MANAGEMENT-UI-01",
+  "module": "admin-entity-management",
+  "goal": "平台端补 E09 管理入口：残疾人、企业、职位聚合列表和详情读回，支撑演示时按对象查信息。",
   "scope": [
     "apps/admin-web",
     "docs/tasks/admin-web"
   ],
   "files_hint": [
-    "apps/admin-web/src/app/dashboard",
-    "apps/admin-web/src/features/platform-pages/dashboard",
-    "apps/admin-web/src/features/admin-shell.tsx"
+    "apps/admin-web/src/app/candidates",
+    "apps/admin-web/src/features/platform-pages/candidates",
+    "apps/admin-web/src/features/platform-pages/company-onboarding",
+    "apps/admin-web/src/features/platform-pages/job-postings",
+    "apps/admin-web/src/features/platform-pages/shared"
   ],
   "acceptance": [
-    "/dashboard 使用真实 adapter 读取平台工作台 summary，不本地伪造成功数据",
-    "展示入驻审核、残疾证审核、职位审核、投递线索、面试记录、异常状态等可点击待办卡片",
-    "点击待办跳到现有页面或带筛选参数的列表页，不新增新一级菜单",
-    "接口失败显示自然错误态，不出现 mock/fallback/seam/待接入/演示/准备态",
-    "不做复杂图表、导出、权限配置或生产 data scope"
+    "复用现有菜单或页面，不新增复杂一级菜单；优先补现有 candidates/company/job 页面读回能力",
+    "残疾人详情能看基础信息、认证状态、简历/投递摘要；企业详情能看入驻/审核/职位摘要；职位详情能看企业和审核状态",
+    "数据来自 API adapter；API 未合入时只写明确 stop line，不本地造成功数据",
+    "用户可见文案不出现 mock/fallback/seam/待接入/演示/准备态",
+    "不做批量操作、导出、复杂权限配置或生产 data scope"
   ],
   "test": [
     "pnpm --filter @nuanyi/admin-web typecheck",
@@ -25,7 +27,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "先 rg 定位 dashboard 页面、adapter、RuntimeState、现有 list route，再读目标片段",
-    "API 缺 summary shape 时写 stop line，不在页面硬拼业务统计"
+    "先 rg 定位 candidates/company/job 页面和 adapter，再读目标片段",
+    "如果 API E09 尚未在本地 main，先做 adapter 边界和 stop line，不要写静态假列表"
   ]
 }

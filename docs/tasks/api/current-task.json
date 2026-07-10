@@ -1,7 +1,7 @@
 {
-  "id": "API-E07-WORKBENCH-TODO-SUMMARY-UOW-01",
-  "module": "workbench-todo-summary",
-  "goal": "基于现有入驻、职位、投递、面试、线索数据，提供企业端、平台端、小程序可演示的首页/工作台待办聚合接口。",
+  "id": "API-E09-ADMIN-ENTITY-AGGREGATION-01",
+  "module": "admin-entity-management",
+  "goal": "提供平台端 E09 所需的残疾人、企业、职位聚合查询接口，支撑可演示的管理列表和详情读回。",
   "scope": [
     "apps/api",
     "packages/shared-kernel",
@@ -9,27 +9,26 @@
   ],
   "files_hint": [
     "apps/api/src/modules/apps/admin",
-    "apps/api/src/modules/apps/enterprise",
-    "apps/api/src/modules/apps/miniapp",
-    "apps/api/src/modules/domain/applications",
+    "apps/api/src/modules/domain",
+    "packages/shared-kernel/src/contracts",
     "apps/api/test"
   ],
   "acceptance": [
-    "新增或补齐企业工作台 summary 接口，返回待处理投递、待确认面试、待面试、今日面试、平台代录提醒、职位概览",
-    "新增或补齐平台工作台 summary 接口，返回入驻审核、残疾证审核、职位审核、投递线索、面试记录、异常状态数量",
-    "新增或补齐小程序我的/首页 overview 接口，返回投递数量、待确认面试、待面试、未读消息、认证状态、简历完整度",
-    "接口只聚合现有数据，不新增复杂状态机、生产 data scope、风控规则或收费/VIP",
-    "响应 DTO 进入 shared-kernel 或明确 apps DTO 边界，前端不需要本地拼业务统计"
+    "新增或补齐平台用户/企业/职位聚合 read DTO，字段只覆盖列表和详情演示所需信息",
+    "提供 admin 侧残疾人列表/详情、企业列表/详情、职位列表/详情查询入口，复用现有数据源",
+    "详情能读到审核状态、投递/职位关联摘要，不做复杂统计、导出、生产 data scope",
+    "接口失败返回现有统一错误结构，不新增本地假数据或新状态机",
+    "新增最小 contract test 覆盖 DTO shape 和关键路由"
   ],
   "test": [
-    "pnpm --filter @nuanyi/api exec tsx test/*workbench*.test.ts",
+    "pnpm --filter @nuanyi/api exec tsx test/*admin*entity*.test.ts",
     "pnpm --filter @nuanyi/api typecheck",
     "pnpm --filter @nuanyi/api build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "先 rg 定位已有 dashboard/workbench/overview/controller/mapper，再读目标片段",
-    "如果没有现成测试文件，可新增最小 contract test；不要做 guard-only 包"
+    "先 rg 定位已有 candidates/company/job/admin controller 和 DTO，再读目标片段",
+    "不要做 A05/A06 生产化、复杂权限、导出、风控或 guard-only"
   ]
 }
