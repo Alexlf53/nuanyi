@@ -16,9 +16,9 @@
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业资料文件 patch 保存与读回 |
-| 最近完成 | `2026-07-10-enterprise-f04-file-patch-readback.md` |
-| 当前派工 | `ENTERPRISE-F04-COMPANY-FILE-PATCH-READBACK-02` |
+| 当前主线 | 企业资料文件真实运行态读回 |
+| 最近完成 | `2026-07-10-enterprise-f06-company-profile-file-runtime-readback.md` |
+| 当前派工 | `ENTERPRISE-F06-COMPANY-PROFILE-FILE-RUNTIME-READBACK-01` |
 
 ## 交接写法
 
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-10-enterprise-f04-file-patch-readback.md`
-2. `handoffs/2026-07-10-enterprise-f01-shell-company-logo-readback.md`
-3. `handoffs/2026-07-10-enterprise-f04-company-file-readback.md`
-4. `handoffs/2026-07-10-enterprise-f03-error-empty-states.md`
-5. `handoffs/2026-07-10-enterprise-c05-company-profile-api-integration.md`
-6. `handoffs/2026-07-10-enterprise-c05-company-info-maintenance.md`
-7. `handoffs/2026-07-10-enterprise-f01-avatar-logo-fallback.md`
-8. `handoffs/2026-07-10-enterprise-e07-workbench-summary-runtime.md`
+1. `handoffs/2026-07-10-enterprise-f06-company-profile-file-runtime-readback.md`
+2. `handoffs/2026-07-10-enterprise-f04-file-patch-readback.md`
+3. `handoffs/2026-07-10-enterprise-f01-shell-company-logo-readback.md`
+4. `handoffs/2026-07-10-enterprise-f04-company-file-readback.md`
+5. `handoffs/2026-07-10-enterprise-f03-error-empty-states.md`
+6. `handoffs/2026-07-10-enterprise-c05-company-profile-api-integration.md`
+7. `handoffs/2026-07-10-enterprise-c05-company-info-maintenance.md`
+8. `handoffs/2026-07-10-enterprise-f01-avatar-logo-fallback.md`
 
 ## 恢复阅读顺序
 

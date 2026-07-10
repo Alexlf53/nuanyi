@@ -1,23 +1,21 @@
 {
-  "id": "ENTERPRISE-F01-SHELL-COMPANY-LOGO-READBACK-02",
-  "module": "company-logo-readback",
-  "goal": "让企业端壳层 Logo 消费企业资料 API 的真实 Logo 元数据，并保留企业名称文字头像兜底。",
+  "id": "ENTERPRISE-F06-COMPANY-PROFILE-FILE-RUNTIME-READBACK-01",
+  "module": "company-file-runtime-readback",
+  "goal": "验证企业资料文件 prepare、保存 patch、刷新读回和清除后的真实 API 闭环。",
   "scope": [
     "apps/enterprise-web",
     "docs/tasks/enterprise-web"
   ],
   "files_hint": [
-    "apps/enterprise-web/src/features/enterprise-shell",
-    "apps/enterprise-web/src/features/enterprise-pages/company/company-onboarding-api-adapter.ts",
-    "apps/enterprise-web/src/app",
-    "apps/enterprise-web/src/features/enterprise-pages/shared"
+    "apps/enterprise-web/src/features/enterprise-pages/company",
+    "docs/tasks/enterprise-web/handoffs",
+    "apps/api/src/modules/apps/enterprise/company-onboarding"
   ],
   "acceptance": [
-    "企业壳层从现有企业资料 API/adapter 读取 Logo URL，不新增页面直连 fetch",
-    "有有效 Logo URL 时侧栏展示真实图片，无 Logo 或读取失败时展示企业名称文字头像",
-    "路由切换与刷新后 Logo 状态稳定，不显示破图或工程态文案",
-    "不在 session 中硬编码 Logo，不复制企业资料 DTO 或文件状态机",
-    "完成 typecheck/build，并对 /dashboard 与 /company 做 HTTP 200 或浏览器验收"
+    "使用唯一企业标识完成 Logo 与营业执照 prepare、replace patch、刷新读回和 clear patch",
+    "清除后 GET 企业资料返回对应文件为 null，且不伪造旧文件 URL",
+    "不修改 API/shared 文件契约，不复制文件状态机或壳层 Logo 实现",
+    "完成企业端 typecheck/build、git diff --check 与 /company HTTP 200"
   ],
   "test": [
     "pnpm --filter @nuanyi/enterprise-web typecheck",
@@ -26,7 +24,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "复用 CompanyLogoAvatar 与现有 company profile adapter；不要修改 API/shared-kernel",
-    "失败态只做自然兜底，不伪造文件 URL"
+    "页面固定 mock session 仍指向 company-1；唯一企业标识的真实闭环通过企业资料 API 请求头验证",
+    "若 adapter/view 与 API 返回不一致，只修企业端明确缺陷"
   ]
 }
