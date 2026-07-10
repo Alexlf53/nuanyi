@@ -11,6 +11,7 @@ import {
   submitMiniappDisabilityCertification,
   type SubmitMiniappDisabilityCertificationRequestDto
 } from './miniapp-disability-certification-api';
+import type { DisabilityCertificationPendingViewModel } from '@/types/models';
 
 export type DisabilityCertificationStateActionFeedback =
   | { type: 'refresh' }
@@ -30,6 +31,22 @@ const secondaryStateActionToastById: Record<string, string> = {
 
 export function getDisabilityCertificationPendingView() {
   return disabilityCertificationPendingView;
+}
+
+export function getDisabilityCertificationSubmissionFailureView(
+  view: DisabilityCertificationPendingViewModel
+): DisabilityCertificationPendingViewModel {
+  return {
+    ...view,
+    pendingNotice: {
+      state: 'error',
+      title: '认证资料提交失败',
+      description: '当前网络或服务状态不稳定，认证资料暂未提交，请稍后重试。',
+      actionText: '重试'
+    },
+    actionDisabled: true,
+    submitUnavailableText: '暂不可提交'
+  };
 }
 
 export async function loadDisabilityCertificationView() {

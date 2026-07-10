@@ -1,34 +1,35 @@
 {
-  "id": "MP-F04-STATION-MESSAGE-E2E-CLOSEOUT-02",
-  "module": "station-message-runtime",
-  "goal": "完成 API 重启后的消息列表、未读数、单条已读和全部已读真实读回验收，关闭 F04 运行态缺口。",
+  "id": "MP-B04-DISABILITY-CERTIFICATION-READBACK-UX-02",
+  "module": "disability-certification-readback",
+  "goal": "小程序认证页消费现有服务端认证读回，完整呈现求职者可见的认证状态、材料摘要与重新提交提示。",
   "scope": [
     "apps/mp",
     "docs/tasks/mp"
   ],
   "files_hint": [
-    "apps/mp/src/adapters/miniapp-message-api.ts",
-    "apps/mp/src/adapters/notification-store.ts",
-    "apps/mp/src/pages/messages",
-    "apps/mp/src/components/MessagePanel.vue",
-    "apps/mp/scripts"
+    "apps/mp/src/pages/certification/disability.vue",
+    "apps/mp/src/components/certification",
+    "apps/mp/src/adapters/disability-certification-adapter.ts",
+    "apps/mp/src/adapters/disability-certification-material-view.ts",
+    "apps/mp/src/adapters/miniapp-disability-certification-mapper.ts",
+    "apps/mp/scripts/verify-miniapp-disability-certification-readback-source.ts"
   ],
   "acceptance": [
-    "使用隔离端口启动最新 main 的 API 与 H5，生成或读取一条真实持久化消息",
-    "API 重启后消息列表与未读数保持，单条已读和全部已读后重新读回一致",
-    "API 不可用和空数据时页面分别展示自然错误态与空态，不出现 fixture/storage 假消息",
-    "消息跳转继续只由 relatedType/relatedId 驱动，不恢复 mockTarget",
-    "完成源码边界检查、typecheck/build、消息页 HTTP 200 或浏览器验收并记录服务地址"
+    "未提交、待审核、通过、驳回均由现有认证读回模型呈现",
+    "驳回原因、重新提交提示和每份材料安全摘要只消费服务端返回字段",
+    "提交后重新读取服务端状态；读取、提交或服务端禁止写入时显示自然状态并禁用写入",
+    "完成源码检查、typecheck、H5 build 与 diff check",
+    "不做页面状态机、mock 成功数据、真实二进制上传或 OSS 改动"
   ],
   "test": [
-    "node --experimental-strip-types apps/mp/scripts/verify-miniapp-message-durable-readback-source.ts",
+    "node --experimental-strip-types apps/mp/scripts/verify-miniapp-disability-certification-readback-source.ts",
     "pnpm --filter @nuanyi/mp typecheck",
     "pnpm --filter @nuanyi/mp build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "依赖已合入 main 的 API-A07 Prisma 消息仓储；数据库不可用时先给出具体基础设施证据，再做可执行替代验证",
-    "本轮不做推送通知、消息模板重构或业务状态机改动"
+    "复用现有 miniapp disability certification API 契约和认证展示组件",
+    "F04 消息 E2E 已合入 main，禁止重复实现"
   ]
 }
