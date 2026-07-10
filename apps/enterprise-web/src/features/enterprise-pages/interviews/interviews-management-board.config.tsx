@@ -178,7 +178,11 @@ export function renderInterviewTableEmpty(input: {
         <Button onClick={input.onReload}>
           重新加载
         </Button>
-      ) : null}
+      ) : (
+        <Button type="primary" href="/applications">
+          从收到的简历发起邀约
+        </Button>
+      )}
     </Empty>
   );
 }

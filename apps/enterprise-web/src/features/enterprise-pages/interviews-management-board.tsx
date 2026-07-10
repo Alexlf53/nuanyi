@@ -10,6 +10,7 @@ import {
   Card,
   Col,
   Drawer,
+  Empty,
   Flex,
   Form,
   Input,
@@ -371,7 +372,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
           secondaryAction={{ label: '查看日程', icon: <CalendarOutlined /> }}
         />
 
-        {renderInterviewSummaryCards(interviewSummaries)}
+        {listErrorMessage ? null : renderInterviewSummaryCards(interviewSummaries)}
 
         <Row gutter={[16, 16]}>
           <Col xs={24} xl={18}>
@@ -406,13 +407,23 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
           </Col>
 
           <Col xs={24} xl={6}>
-            <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-              <InterviewAgendaPanel records={todayAgenda} />
-
-              <Card title="最近动态">
-                <InterviewTimelinePanel items={interviewRecentTimelineItems} />
+            {listErrorMessage ? (
+              <Card title="面试日程">
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="面试数据暂不可用，请重新加载后查看日程和动态">
+                  <Button onClick={() => void loadInterviews(interviewInitialQuery)}>
+                    重新加载
+                  </Button>
+                </Empty>
               </Card>
-            </Space>
+            ) : (
+              <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+                <InterviewAgendaPanel records={todayAgenda} />
+
+                <Card title="最近动态">
+                  <InterviewTimelinePanel items={interviewRecentTimelineItems} />
+                </Card>
+              </Space>
+            )}
           </Col>
         </Row>
       </Space>

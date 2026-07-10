@@ -31,6 +31,13 @@ const dashboardIconMap = {
   platform: <AuditOutlined />,
 } as const;
 
+const dashboardLoadingCards = [
+  { key: 'applications', title: '待处理投递', href: '/applications' },
+  { key: 'interviews', title: '面试待办', href: '/interviews' },
+  { key: 'jobs', title: '职位概览', href: '/jobs' },
+  { key: 'platform', title: '平台提醒', href: '/applications' },
+] as const;
+
 export function DashboardSummaryCards(input: {
   loading: boolean;
   errorMessage?: string;
@@ -53,6 +60,26 @@ export function DashboardSummaryCards(input: {
   }
 
   const summary = input.summary;
+  const cards = summary?.cards ?? dashboardLoadingCards.map((item) => ({
+    ...item,
+    value: undefined,
+    suffix: '',
+    note: '正在读取数据',
+  }));
+
+  if (!input.loading && !summary) {
+    return (
+      <Card>
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无工作台数据">
+          <Space wrap>
+            <Button type="primary" href="/jobs/new">发布职位</Button>
+            <Button href="/applications">查看收到的简历</Button>
+          </Space>
+        </Empty>
+      </Card>
+    );
+  }
+
   return (
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
       <Alert
@@ -67,12 +94,12 @@ export function DashboardSummaryCards(input: {
       />
 
       <Row gutter={[16, 16]}>
-        {(summary?.cards ?? []).map((item) => (
+        {cards.map((item) => (
           <Col key={item.key} xs={24} md={12} xl={6}>
             <Card loading={input.loading}>
               <Statistic
                 title={item.title}
-                value={item.value}
+                value={item.value ?? 0}
                 suffix={item.suffix}
                 prefix={dashboardIconMap[item.key]}
               />
@@ -92,7 +119,8 @@ export function DashboardSummaryCards(input: {
             loading={input.loading}
             extra={<Button icon={<ReloadOutlined />} onClick={input.onReload}>刷新</Button>}
           >
-            <Space orientation="vertical" size={0} style={{ width: '100%' }}>
+            {summary ? (
+              <Space orientation="vertical" size={0} style={{ width: '100%' }}>
               {(summary?.todoItems ?? []).map((item) => (
                 <Flex
                   key={item.key}
@@ -111,7 +139,10 @@ export function DashboardSummaryCards(input: {
                   <Link href={item.href}>去处理</Link>
                 </Flex>
               ))}
-            </Space>
+              </Space>
+            ) : (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="正在读取待办入口" />
+            )}
           </Card>
         </Col>
 

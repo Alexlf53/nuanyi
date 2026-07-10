@@ -16,9 +16,9 @@
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业资料 profile API 接入 |
-| 最近完成 | `2026-07-10-enterprise-c05-company-profile-api-integration.md` |
-| 当前派工 | `ENTERPRISE-C05-COMPANY-PROFILE-API-INTEGRATION-01` |
+| 当前主线 | 核心页面加载 / 空态 / 错误态 |
+| 最近完成 | `2026-07-10-enterprise-f03-error-empty-states.md` |
+| 当前派工 | `ENTERPRISE-F03-ERROR-EMPTY-STATES-01` |
 
 ## 交接写法
 
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-10-enterprise-c05-company-profile-api-integration.md`
-2. `handoffs/2026-07-10-enterprise-c05-company-info-maintenance.md`
-3. `handoffs/2026-07-10-enterprise-f01-avatar-logo-fallback.md`
-4. `handoffs/2026-07-10-enterprise-e07-workbench-summary-runtime.md`
-5. `handoffs/2026-07-10-enterprise-e06-platform-override-readback.md`
-6. `handoffs/2026-07-10-enterprise-d08-application-status-action-readback-closeout.md`
-7. `handoffs/2026-07-10-enterprise-d07-application-resume-snapshot-readback-closeout.md`
-8. `handoffs/2026-07-10-enterprise-application-override-readback-e2e-smoke-closeout.md`
+1. `handoffs/2026-07-10-enterprise-f03-error-empty-states.md`
+2. `handoffs/2026-07-10-enterprise-c05-company-profile-api-integration.md`
+3. `handoffs/2026-07-10-enterprise-c05-company-info-maintenance.md`
+4. `handoffs/2026-07-10-enterprise-f01-avatar-logo-fallback.md`
+5. `handoffs/2026-07-10-enterprise-e07-workbench-summary-runtime.md`
+6. `handoffs/2026-07-10-enterprise-e06-platform-override-readback.md`
+7. `handoffs/2026-07-10-enterprise-d08-application-status-action-readback-closeout.md`
+8. `handoffs/2026-07-10-enterprise-d07-application-resume-snapshot-readback-closeout.md`
 
 ## 恢复阅读顺序
 

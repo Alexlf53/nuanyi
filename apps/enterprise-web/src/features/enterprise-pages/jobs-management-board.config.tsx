@@ -479,7 +479,11 @@ export function renderJobsTableEmpty(input: {
         <Button icon={<ReloadOutlined />} onClick={input.onReload}>
           重新加载
         </Button>
-      ) : null}
+      ) : hasSubmittedFilters ? null : (
+        <Button type="primary" href="/jobs/new">
+          发布第一个职位
+        </Button>
+      )}
     </Empty>
   );
 }
