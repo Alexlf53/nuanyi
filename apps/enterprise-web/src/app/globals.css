@@ -69,6 +69,20 @@ a {
   font-size: 22px;
 }
 
+.enterprise-company-logo-avatar.ant-avatar {
+  flex: 0 0 auto;
+  border: 1px solid rgba(22, 119, 255, 0.16);
+  background: linear-gradient(135deg, #e6f4ff 0%, #f0f7ff 100%);
+  color: #0958d9;
+  font-weight: 700;
+}
+
+.enterprise-logo .enterprise-company-logo-avatar.ant-avatar {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(105, 177, 255, 0.16);
+  color: #d6e4ff;
+}
+
 .enterprise-logo-title {
   margin: 0;
   color: rgba(255, 255, 255, 0.92);
@@ -420,6 +434,10 @@ a {
 }
 
 .enterprise-readonly-upload-file {
+  width: 100%;
+}
+
+.enterprise-company-logo-readonly {
   width: 100%;
 }
 

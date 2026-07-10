@@ -18,6 +18,7 @@ import type {
   CompanyOnboardingFormValues,
 } from './company-onboarding-model';
 import { ReadOnlyInfoGrid, ReadOnlyUploadFile } from './readonly-profile-cards';
+import { CompanyLogoAvatar } from '../../enterprise-shell/company-logo-avatar';
 
 export function CompanyInfoCard({
   values,
@@ -40,11 +41,19 @@ export function CompanyInfoCard({
             {
               label: '企业 Logo',
               value: (
-                <ReadOnlyUploadFile
-                  uploaded={values.logoUploaded}
-                  fileName={values.logoFileName ?? '企业logo-暖益科技.png'}
-                  fileTypeText="企业 Logo"
-                />
+                <Space className="enterprise-company-logo-readonly" size={12} align="center">
+                  <CompanyLogoAvatar
+                    companyName={values.companyName}
+                    shortName={values.shortName}
+                    src={values.logoFileRef?.fileUrl}
+                    size={48}
+                  />
+                  <ReadOnlyUploadFile
+                    uploaded={values.logoUploaded}
+                    fileName={values.logoFileName ?? '企业logo-暖益科技.png'}
+                    fileTypeText="企业 Logo"
+                  />
+                </Space>
               ),
               span: 24,
             },
@@ -80,6 +89,9 @@ export function CompanyInfoCard({
             <LogoUploadControl
               uploaded={logoUploaded}
               fileName={logoUploaded ? values.logoFileName ?? '企业logo-暖益科技.png' : undefined}
+              companyName={values.companyName}
+              shortName={values.shortName}
+              logoUrl={values.logoFileRef?.fileUrl}
               onUpload={onLogoUpload}
               onRemove={onLogoRemove}
             />
@@ -179,11 +191,17 @@ export function CompanyInfoCard({
 function LogoUploadControl({
   uploaded,
   fileName,
+  companyName,
+  shortName,
+  logoUrl,
   onUpload,
   onRemove,
 }: {
   uploaded: boolean;
   fileName?: string;
+  companyName?: string;
+  shortName?: string;
+  logoUrl?: string;
   onUpload: (file?: File) => void;
   onRemove: () => void;
 }) {
@@ -201,19 +219,22 @@ function LogoUploadControl({
           event.currentTarget.value = '';
         }}
       />
-      {uploaded ? (
-        <Space className="enterprise-logo-upload-file" size={8}>
-          <InboxOutlined style={{ color: '#1677ff' }} />
-          <Typography.Text strong>{fileName}</Typography.Text>
-          <Button size="small" danger icon={<DeleteOutlined />} onClick={onRemove}>
-            删除
+      <CompanyLogoAvatar companyName={companyName} shortName={shortName} src={logoUrl} size={48} />
+      <Space className="enterprise-logo-upload-action" size={8} wrap>
+        {uploaded ? (
+          <Space className="enterprise-logo-upload-file" size={8}>
+            <InboxOutlined style={{ color: '#1677ff' }} />
+            <Typography.Text strong>{fileName}</Typography.Text>
+            <Button size="small" danger icon={<DeleteOutlined />} onClick={onRemove}>
+              删除
+            </Button>
+          </Space>
+        ) : (
+          <Button className="enterprise-upload-action-button" type="primary" icon={<UploadOutlined />} onClick={() => fileInputRef.current?.click()}>
+            上传图片
           </Button>
-        </Space>
-      ) : (
-        <Button className="enterprise-upload-action-button" type="primary" icon={<UploadOutlined />} onClick={() => fileInputRef.current?.click()}>
-          上传图片
-        </Button>
-      )}
+        )}
+      </Space>
       <Typography.Text type="secondary" className="enterprise-logo-upload-hint">
         支持 JPG、PNG，单个文件不超过 2MB；当前仅登记文件信息，真实二进制上传仍走开发态文件链路。
       </Typography.Text>

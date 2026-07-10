@@ -4,7 +4,6 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
   AuditOutlined,
-  BankOutlined,
   CalendarOutlined,
   DashboardOutlined,
   FileSearchOutlined,
@@ -37,6 +36,7 @@ import {
   getVisibleNavigationItems,
 } from '../navigation/enterprise-navigation';
 import { canManageEnterpriseRbac } from '../enterprise-session/enterprise-session';
+import { CompanyLogoAvatar } from './company-logo-avatar';
 
 const { Header, Sider, Content } = Layout;
 const { Text } = Typography;
@@ -93,7 +93,11 @@ export function EnterpriseShell({ session, activeHref, pageTitle, children }: En
         collapsedWidth={0}
       >
         <div className="enterprise-logo">
-          <BankOutlined className="enterprise-logo-mark" />
+          <CompanyLogoAvatar
+            companyName={session.company.name}
+            shortName={session.company.shortName}
+            size={32}
+          />
           <div>
             <p className="enterprise-logo-title">暖益企业端</p>
             <p className="enterprise-logo-subtitle">Enterprise Console</p>
