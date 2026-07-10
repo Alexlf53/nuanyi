@@ -1,4 +1,14 @@
 import type { MockNavigationTarget } from '@/types/models';
+import type { MessageItem } from '@/types/models';
+
+export function navigateMessage(item: MessageItem) {
+  if (item.relatedId && (item.relatedType === 'application' || item.relatedType === 'interview')) {
+    uni.navigateTo({ url: `/pages/applications/detail?id=${item.relatedId}${item.relatedType === 'interview' ? '&focus=interview' : ''}` });
+    return;
+  }
+
+  uni.navigateTo({ url: '/pages/messages/index' });
+}
 
 export function runMockNavigation(target: MockNavigationTarget) {
   switch (target.type) {

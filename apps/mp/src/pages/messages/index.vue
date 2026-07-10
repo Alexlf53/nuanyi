@@ -5,7 +5,7 @@ import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
-import { runMockNavigation, showMockToast } from '@/adapters/mp-navigation';
+import { navigateMessage, showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
 import type { MessageItem } from '@/types/models';
@@ -63,7 +63,7 @@ async function openMessage(item: MessageItem) {
     showMockToast(error instanceof Error ? error.message : '消息状态更新失败');
   }
 
-  runMockNavigation(item.mockTarget);
+  navigateMessage(item);
 }
 
 async function markAllRead() {

@@ -14,7 +14,7 @@ import ProfileTodoSummary from '@/components/profile/ProfileTodoSummary.vue';
 import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
 import { getProfileTodoSummary, loadProfileTodoSummary } from '@/adapters/me-overview-adapter';
 import { getProfileOverview, loadProfileOverviewWithCertificationStatus } from '@/adapters/profile-adapter';
-import { runMockNavigation } from '@/adapters/mp-navigation';
+import { navigateMessage, runMockNavigation } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 
 const overview = getProfileOverview();
@@ -59,13 +59,8 @@ async function openMessage(item: (typeof messageData.value.items)[number]) {
     items: await readMessage(item.id)
   };
 
-  if (item.mockTarget.type === 'messages') {
-    uni.showToast({ title: '暂未找到对应通知对象', icon: 'none' });
-    return;
-  }
-
   messageOpen.value = false;
-  runMockNavigation(item.mockTarget);
+  navigateMessage(item);
 }
 
 async function markAllRead() {

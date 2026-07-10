@@ -12,7 +12,7 @@ import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { getRecordData, loadRecordDataWithState } from '@/adapters/application-adapter';
 import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
-import { showMockToast } from '@/adapters/mp-navigation';
+import { navigateMessage, showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
 import { getApplicationDetailUrl, recordTabs, type RecordTab } from './record-view';
@@ -95,13 +95,8 @@ async function openStationMessage(item: (typeof messageData.value.items)[number]
     items: await readMessage(item.id)
   };
 
-  if (item.mockTarget.type !== 'applicationDetail') {
-    uni.showToast({ title: '暂未找到对应通知对象', icon: 'none' });
-    return;
-  }
-
   messageOpen.value = false;
-  openDetail(item.mockTarget.applicationId, item.mockTarget.focus);
+  navigateMessage(item);
 }
 
 async function markAllRead() {
