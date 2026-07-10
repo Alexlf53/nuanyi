@@ -1,38 +1,35 @@
 {
-  "id": "API-E06-PLATFORM-OVERRIDE-STATUS-UOW-01",
-  "module": "platform-lead-operations",
-  "goal": "打通平台客服代录投递/面试状态：平台写入状态、原因和跟进记录后，小程序与企业端可读回最新状态历史。",
+  "id": "API-E07-WORKBENCH-TODO-SUMMARY-UOW-01",
+  "module": "workbench-todo-summary",
+  "goal": "基于现有入驻、职位、投递、面试、线索数据，提供企业端、平台端、小程序可演示的首页/工作台待办聚合接口。",
   "scope": [
     "apps/api",
     "packages/shared-kernel",
     "docs/tasks/api"
   ],
   "files_hint": [
-    "apps/api/src/modules/apps/admin/application-leads",
-    "apps/api/src/modules/apps/admin/interviews",
-    "apps/api/src/modules/apps/miniapp/applications",
-    "apps/api/src/modules/apps/enterprise/applications",
+    "apps/api/src/modules/apps/admin",
+    "apps/api/src/modules/apps/enterprise",
+    "apps/api/src/modules/apps/miniapp",
     "apps/api/src/modules/domain/applications",
     "apps/api/test"
   ],
   "acceptance": [
-    "平台可对投递线索代录 application 状态，必须写入 statusHistory、lead follow record 和操作来源",
-    "平台可对面试记录代录 pending_interview/passed/not_passed/rejected/cancelled/expired，必须写入面试状态历史",
-    "代录必须要求原因或跟进内容；无权限或缺必要字段不能成功",
-    "小程序 applications/detail 与 interviews/detail 可读回平台代录状态、来源、备注和时间线",
-    "企业 applications/interviews 读模型可读回平台代录后的最新状态，不混入平台线索内部状态"
+    "新增或补齐企业工作台 summary 接口，返回待处理投递、待确认面试、待面试、今日面试、平台代录提醒、职位概览",
+    "新增或补齐平台工作台 summary 接口，返回入驻审核、残疾证审核、职位审核、投递线索、面试记录、异常状态数量",
+    "新增或补齐小程序我的/首页 overview 接口，返回投递数量、待确认面试、待面试、未读消息、认证状态、简历完整度",
+    "接口只聚合现有数据，不新增复杂状态机、生产 data scope、风控规则或收费/VIP",
+    "响应 DTO 进入 shared-kernel 或明确 apps DTO 边界，前端不需要本地拼业务统计"
   ],
   "test": [
-    "pnpm --filter @nuanyi/api exec tsx test/resume-lead-admin-leads-contract.test.ts",
-    "pnpm --filter @nuanyi/api exec tsx test/admin-interview-contract.test.ts",
-    "pnpm --filter @nuanyi/api exec tsx test/resume-lead-miniapp-application-contract.test.ts",
+    "pnpm --filter @nuanyi/api exec tsx test/*workbench*.test.ts",
     "pnpm --filter @nuanyi/api typecheck",
     "pnpm --filter @nuanyi/api build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "先用 rg 定位 admin application lead action、admin interview action、domain transition、read mapper，再读目标片段",
-    "只做 E06 主流程；不做复杂工单、批量代录、收费、外呼系统或生产 data scope"
+    "先 rg 定位已有 dashboard/workbench/overview/controller/mapper，再读目标片段",
+    "如果没有现成测试文件，可新增最小 contract test；不要做 guard-only 包"
   ]
 }

@@ -1,24 +1,24 @@
 {
-  "id": "MP-E06-PLATFORM-OVERRIDE-READBACK-01",
-  "module": "platform-lead-operations",
-  "goal": "小程序投递记录和面试记录读回平台客服代录后的最新状态、来源、备注和时间线。",
+  "id": "MP-E07-ME-OVERVIEW-TODO-SUMMARY-01",
+  "module": "workbench-todo-summary",
+  "goal": "小程序我的/首页接入 API overview，展示投递、面试、消息、认证、简历完整度的可演示待办摘要。",
   "scope": [
     "apps/mp",
     "docs/tasks/mp"
   ],
   "files_hint": [
-    "apps/mp/src/pages/applications",
-    "apps/mp/src/pages/records",
-    "apps/mp/src/adapters/interview-adapter.ts",
+    "apps/mp/src/pages/profile",
+    "apps/mp/src/pages/index",
+    "apps/mp/src/adapters/profile-adapter.ts",
     "apps/mp/src/adapters/application-adapter.ts",
-    "apps/mp/src/adapters/miniapp-message-api.ts"
+    "apps/mp/src/adapters/message-adapter.ts"
   ],
   "acceptance": [
-    "投递记录列表/详情能展示平台代录后的最新 application 状态、来源=平台客服、备注和时间线",
-    "面试记录列表/详情能展示平台代录后的最新 interview 状态、来源=平台客服、备注和时间线",
-    "消息面板如收到平台代录相关消息，点击仍跳到对应投递或面试详情",
-    "不展示平台线索内部状态，不本地造消息，不做推送通知或复杂日程",
-    "类型不够时收紧 adapter 边界，不加内部防御性兜底"
+    "我的/首页展示投递数量、待确认面试、待面试、未读消息、残疾证认证状态、简历完整度",
+    "数据来自 API overview 或现有真实 adapter 聚合，不本地造业务结果",
+    "待办入口点击跳现有投递记录、面试记录、消息、认证、简历编辑页面",
+    "接口失败显示自然错误态，不出现 mock/fallback/seam/待接入/演示/准备态",
+    "不做推送通知、复杂日程、人才搜索或 VIP"
   ],
   "test": [
     "pnpm --filter @nuanyi/mp typecheck",
@@ -27,7 +27,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "先用 rg 定位 application/interview mapper、records page、message target，再读目标片段",
-    "E06 只做读回和展示，不新增小程序主动代录入口"
+    "先 rg 定位 profile/index/overview/message adapter，再读目标片段",
+    "API 缺 overview 时可先复用现有真实 adapter 聚合，但不要新增本地伪成功数据"
   ]
 }

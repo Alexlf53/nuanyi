@@ -1,22 +1,23 @@
 {
-  "id": "ENTERPRISE-E06-PLATFORM-OVERRIDE-READBACK-01",
-  "module": "platform-lead-operations",
-  "goal": "企业端读回平台客服代录后的投递/面试状态，保持企业侧状态展示一致。",
+  "id": "ENTERPRISE-E07-WORKBENCH-TODO-SUMMARY-UI-01",
+  "module": "workbench-todo-summary",
+  "goal": "企业端 /dashboard 接入 API 工作台聚合，形成职位、投递、面试、平台提醒的可演示首页。",
   "scope": [
     "apps/enterprise-web",
     "docs/tasks/enterprise-web"
   ],
   "files_hint": [
+    "apps/enterprise-web/src/app/dashboard",
+    "apps/enterprise-web/src/features/enterprise-pages/dashboard",
     "apps/enterprise-web/src/features/enterprise-pages/applications",
-    "apps/enterprise-web/src/features/enterprise-pages/interviews",
-    "apps/enterprise-web/src/app/interviews"
+    "apps/enterprise-web/src/features/enterprise-pages/interviews"
   ],
   "acceptance": [
-    "先完成 D09 CR 修正：Submitted 与 SuitablePendingInvite 都允许 invite_interview",
-    "投递详情和列表能读回平台代录后的 latest status、来源=平台客服、备注和时间线",
-    "/interviews 列表和详情能读回平台代录后的面试状态、来源和备注",
-    "企业端不展示平台线索内部状态，不新增企业侧代录入口",
-    "不做人才搜索、VIP、复杂权限、复杂日程或本地伪造历史"
+    "/dashboard 使用真实 adapter 读取企业工作台 summary，不本地伪造统计",
+    "展示待处理投递、待确认面试、待面试、今日面试、平台代录提醒、职位概览",
+    "待办卡片点击跳转到现有 applications/interviews/jobs 页面或带筛选参数的列表页",
+    "接口失败显示自然错误态，不出现 mock/fallback/seam/待接入/演示/准备态",
+    "不做人才搜索、VIP、复杂权限、复杂图表或复杂日程"
   ],
   "test": [
     "pnpm --filter @nuanyi/enterprise-web typecheck",
@@ -25,7 +26,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "先用 rg 定位 applications/interviews mapper、status source、timeline、typecheck，再读目标片段",
-    "D09 CR 修正未提交前，不开始 E06 runtime 扩展"
+    "先 rg 定位 dashboard、applications/interviews/jobs adapter，再读目标片段",
+    "只做首页聚合和跳转，不改变投递/面试状态机"
   ]
 }
