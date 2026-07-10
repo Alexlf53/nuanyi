@@ -1,6 +1,7 @@
 'use client';
 
 import { Card, Flex, Space, Typography } from 'antd';
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 const { Text } = Typography;
@@ -9,6 +10,7 @@ type InfoPanelItem = {
   key: string;
   title: string;
   detail: string;
+  href?: string;
   tag?: ReactNode;
 };
 
@@ -26,7 +28,7 @@ export function InfoPanel({ title, icon, items }: InfoPanelProps) {
           <div className="admin-panel-item" key={item.key}>
             <Flex justify="space-between" align="start" gap={12}>
               <Space orientation="vertical" size={2}>
-                <Text strong>{item.title}</Text>
+                {item.href ? <Link href={item.href}><Text strong>{item.title}</Text></Link> : <Text strong>{item.title}</Text>}
                 <Text type="secondary">{item.detail}</Text>
               </Space>
               {item.tag}
