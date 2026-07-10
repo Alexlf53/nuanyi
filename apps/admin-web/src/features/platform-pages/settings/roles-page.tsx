@@ -1,6 +1,6 @@
 'use client';
 
-import { ExportOutlined, SaveOutlined, SearchOutlined, UserSwitchOutlined } from '@ant-design/icons';
+import { SaveOutlined, SearchOutlined, UserSwitchOutlined } from '@ant-design/icons';
 import { Button, Card, Checkbox, Col, Empty, Form, Input, Row, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -78,9 +78,10 @@ export function RolesPage() {
       const rows = await adminRbacClient.list();
       setRoleRows(rows);
       setDraftPermissions(Object.fromEntries(rows.map((role) => [role.key, role.permissionCodes])));
-      setSelectedRoleKey((current) => current || rows[0]?.key || '');
+      setSelectedRoleKey((current) => rows.some((role) => role.key === current) ? current : rows[0]?.key || '');
     } catch (error) {
       setRoleRows([]);
+      setSelectedRoleKey('');
       messageApi.error(getSafeAdminRbacErrorMessage(error));
     } finally {
       setIsLoading(false);
@@ -123,10 +124,13 @@ export function RolesPage() {
         roleId: selectedRole.key,
         permissionCodes: selectedPermissions,
       });
+      const refreshedRole = await adminRbacClient.detail(selectedRole.key);
+      setRoleRows((current) => current.map((role) => role.key === refreshedRole.key ? refreshedRole : role));
+      setDraftPermissions((current) => ({ ...current, [refreshedRole.key]: refreshedRole.permissionCodes }));
+      setSelectedRoleKey(refreshedRole.key);
       messageApi.success('角色权限已保存');
-      await loadRoles();
     } catch (error) {
-      messageApi.info(
+      messageApi.error(
         error instanceof AdminRbacApiError
           ? error.message
           : '角色保存失败，请稍后重试',
@@ -140,7 +144,6 @@ export function RolesPage() {
     <AdminPageShell>
       {contextHolder}
       <Space size={8} wrap>
-        <Button icon={<ExportOutlined />}>导出配置</Button>
         <Button
           type="primary"
           icon={<SaveOutlined />}
@@ -158,11 +161,6 @@ export function RolesPage() {
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
           />
-        </Form.Item>
-        <Form.Item className="admin-filter-actions">
-          <Button type="primary" icon={<SearchOutlined />} onClick={() => undefined}>
-            查询
-          </Button>
         </Form.Item>
       </FilterCard>
       <Row gutter={[16, 16]} className="admin-page-fill">
@@ -244,7 +242,7 @@ export function RolesPage() {
               items={[
                 { key: 'role-a', title: '主流程范围', detail: '支持角色列表、权限查看和保存。', tag: <Tag color="blue">权限</Tag> },
                 { key: 'role-b', title: '保存边界', detail: '保存后会刷新当前角色信息。', tag: <Tag color="gold">刷新</Tag> },
-                { key: 'role-c', title: '权限来源', detail: '权限名称与说明复用 shared-kernel platformPermissionDefinitions。', tag: <Tag>shared-kernel</Tag> },
+                { key: 'role-c', title: '权限来源', detail: '权限名称与说明使用统一权限定义。', tag: <Tag>统一定义</Tag> },
               ]}
             />
           </Space>
