@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
 
+const adminApiProxyTarget =
+  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '').replace(/\/api\/v1$/, '') ?? 'http://127.0.0.1:3001';
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: ['127.0.0.1'],
   devIndicators: false,
@@ -7,7 +10,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: '/api/:path*',
-        destination: 'http://127.0.0.1:3001/api/:path*',
+        destination: `${adminApiProxyTarget}/api/:path*`,
       },
     ];
   },

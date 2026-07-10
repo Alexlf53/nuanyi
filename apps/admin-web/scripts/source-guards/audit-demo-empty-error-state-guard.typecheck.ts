@@ -37,7 +37,8 @@ const nextConfigSource = readFileSync(join(process.cwd(), 'next.config.ts'), 'ut
   ['job audit safe log failure toast', jobAuditPageSource, 'messageApi.error(getLogErrorMessage(error))'],
   ['shared admin client relative base helper', sharedAdminClientSource, 'buildAdminApiUrl'],
   ['next same-origin proxy rewrite', nextConfigSource, "source: '/api/:path*'"],
-  ['next proxy destination', nextConfigSource, "destination: 'http://127.0.0.1:3001/api/:path*'"],
+  ['next proxy env target', nextConfigSource, 'const adminApiProxyTarget ='],
+  ['next proxy destination', nextConfigSource, "destination: `${adminApiProxyTarget}/api/:path*`"],
 ].forEach(([label, source, requiredToken]) => {
   if (!(source as string).includes(requiredToken as string)) {
     throw new Error(`Audit demo empty/error guard missing token: ${label} -> ${requiredToken}`);
