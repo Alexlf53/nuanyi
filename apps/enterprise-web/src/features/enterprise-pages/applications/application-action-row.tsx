@@ -5,12 +5,14 @@ import type { DeliveryActionType, DeliveryRecord } from './delivery-management-a
 import { resolveEnterpriseApplicationActionPermission } from '../enterprise-action-permission-facade';
 
 export const applicationActionRowLabels = {
+  cancelDetail: '取消投递',
   inviteDetail: '邀约面试',
   inviteList: '邀约',
   markNotSuitableDetail: '标记不合适',
   markNotSuitableList: '不合适',
   markSuitableDetail: '标记合适',
   markSuitableList: '合适',
+  markViewedDetail: '标记已查看',
   openDetail: '查看简历',
 } as const;
 
@@ -33,8 +35,10 @@ export function buildApplicationActionRowItems({
 }: {
   copy: {
     invite: string;
+    cancel: string;
     markNotSuitable: string;
     markSuitable: string;
+    markViewed: string;
   };
   delivery: DeliveryRecord;
   isBusy: (deliveryId: string, actionType?: DeliveryActionType) => boolean;
@@ -43,8 +47,10 @@ export function buildApplicationActionRowItems({
 }): ApplicationActionRowItem[] {
   const actionAvailability = delivery.availableActions;
   const deliveryBusy = isBusy(delivery.deliveryId);
+  const markViewedPermission = resolveEnterpriseApplicationActionPermission(actionAvailability.mark_viewed);
   const markSuitablePermission = resolveEnterpriseApplicationActionPermission(actionAvailability.mark_suitable);
   const markNotSuitablePermission = resolveEnterpriseApplicationActionPermission(actionAvailability.mark_not_suitable);
+  const cancelPermission = resolveEnterpriseApplicationActionPermission(actionAvailability.cancel);
   const inviteInterviewPermission = resolveEnterpriseApplicationActionPermission(actionAvailability.invite_interview);
   const actions: ApplicationActionRowItem[] = [];
 
@@ -52,6 +58,16 @@ export function buildApplicationActionRowItems({
     actions.push({
       label: applicationActionRowLabels.openDetail,
       onClick: () => void onOpenDetail(delivery),
+    });
+  }
+
+  if (!onOpenDetail) {
+    actions.push({
+      disabled: !markViewedPermission.enabled || deliveryBusy,
+      label: applicationActionRowLabels.markViewedDetail,
+      loading: isBusy(delivery.deliveryId, 'mark_viewed'),
+      onClick: () => void onAction(delivery, 'mark_viewed'),
+      title: markViewedPermission.disabledReason ?? copy.markViewed,
     });
   }
 
@@ -82,6 +98,17 @@ export function buildApplicationActionRowItems({
       type: onOpenDetail ? 'link' : 'primary',
     },
   );
+
+  if (!onOpenDetail) {
+    actions.push({
+      danger: true,
+      disabled: !cancelPermission.enabled || deliveryBusy,
+      label: applicationActionRowLabels.cancelDetail,
+      loading: isBusy(delivery.deliveryId, 'cancel'),
+      onClick: () => void onAction(delivery, 'cancel'),
+      title: cancelPermission.disabledReason ?? copy.cancel,
+    });
+  }
 
   return actions;
 }

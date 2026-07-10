@@ -240,7 +240,7 @@ if (interviewInvitedActions.invite_interview.enabled) {
   throw new Error('Interview invited deliveries must not expose invite_interview again before interview API is ready.');
 }
 
-const actionTypes: DeliveryActionType[] = ['mark_suitable', 'mark_not_suitable', 'invite_interview'];
+const actionTypes: DeliveryActionType[] = ['mark_viewed', 'mark_suitable', 'mark_not_suitable', 'cancel', 'invite_interview'];
 
 for (const actionType of actionTypes) {
   const requestPath = getDeliveryActionRequestPath('delivery-typecheck-1', actionType);
@@ -274,12 +274,28 @@ if (deliveryActionReadinessCopy.invite !== '当前暂不能发起面试邀约') 
   throw new Error('Enterprise delivery action readiness copy must stay aligned with the current safe invite wording.');
 }
 
+if (deliveryActionReadinessCopy.markViewed !== '当前暂不能标记为已查看') {
+  throw new Error('Enterprise delivery action readiness copy must stay aligned with the current viewed wording.');
+}
+
+if (deliveryActionReadinessCopy.cancel !== '当前暂不能取消该投递') {
+  throw new Error('Enterprise delivery action readiness copy must stay aligned with the current cancel wording.');
+}
+
 if (deliveryActionReadinessCopy.markSuitable !== '当前暂不能处理该状态') {
   throw new Error('Enterprise delivery action readiness copy must stay aligned with the current safe status wording.');
 }
 
-if (getDeliveryActionSuccessMessage('mark_suitable') !== '已标记为合适') {
+if (getDeliveryActionSuccessMessage('mark_suitable') !== '已标记为合适，请继续跟进后续安排。') {
   throw new Error('Enterprise delivery action success copy must keep mark_suitable feedback aligned.');
+}
+
+if (getDeliveryActionSuccessMessage('mark_viewed') !== '已标记为企业已查看。') {
+  throw new Error('Enterprise delivery action success copy must keep mark_viewed feedback aligned.');
+}
+
+if (getDeliveryActionSuccessMessage('cancel') !== '已取消该投递。') {
+  throw new Error('Enterprise delivery action success copy must keep cancel feedback aligned.');
 }
 
 if (getDeliveryActionRefreshWarningMessage('invite_interview') !== '已发起面试邀约，但列表刷新失败，请稍后重试') {

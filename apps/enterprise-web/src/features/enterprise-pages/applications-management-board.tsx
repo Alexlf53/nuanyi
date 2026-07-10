@@ -60,7 +60,11 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [inviteTarget, setInviteTarget] = useState<DeliveryRecord>();
 
-  async function loadDeliveries(query: DeliveryQueryFormValues = initialDeliveryQuery) {
+  async function loadDeliveries(
+    query: DeliveryQueryFormValues = initialDeliveryQuery,
+    options: { showErrorMessage?: boolean; throwOnError?: boolean } = {},
+  ) {
+    const showErrorMessage = options.showErrorMessage ?? true;
     setSubmittedFilters(query);
     setLoading(true);
     setListErrorMessage(undefined);
@@ -71,7 +75,12 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
       const readableError = getReadableBoardError(error, '简历列表暂不可用，请稍后重试');
       setDeliveries([]);
       setListErrorMessage(readableError);
-      messageApi.error(readableError);
+      if (showErrorMessage) {
+        messageApi.error(readableError);
+      }
+      if (options.throwOnError) {
+        throw error;
+      }
     } finally {
       setLoading(false);
     }
@@ -154,9 +163,10 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
         } else {
           messageApi.warning(feedback.message);
         }
+        return;
       } else {
         try {
-          await loadDeliveries(submittedFilters);
+          await loadDeliveries(submittedFilters, { showErrorMessage: false, throwOnError: true });
         } catch {
           messageApi.warning(getDeliveryActionRefreshWarningMessage(actionType));
           return;
@@ -168,16 +178,6 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
         }
 
         messageApi.success(getDeliveryActionSuccessMessage(actionType));
-      }
-
-      if (feedback.actionExecuted) {
-        return;
-      }
-
-      if (shouldShowDeliveryActionInfo(feedback.message)) {
-        messageApi.info(feedback.message);
-      } else {
-        messageApi.warning(feedback.message);
       }
     } finally {
       setRunningActionKey(undefined);
@@ -212,7 +212,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
       }
 
       try {
-        await loadDeliveries(submittedFilters);
+        await loadDeliveries(submittedFilters, { showErrorMessage: false, throwOnError: true });
         if (detailOpen && activeDeliveryId === inviteTarget.deliveryId) {
           setDetailErrorMessage(undefined);
           setDetailDelivery(feedback.detail ?? await getEnterpriseDelivery(inviteTarget.deliveryId, sessionContext));

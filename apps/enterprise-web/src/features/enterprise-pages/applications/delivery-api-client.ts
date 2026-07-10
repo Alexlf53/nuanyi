@@ -148,6 +148,10 @@ export function toReadableEnterpriseDeliveryApiError(message: string): string {
     return '简历不存在';
   }
 
+  if (/[\u4e00-\u9fff]/.test(message) && !message.includes('接口')) {
+    return message;
+  }
+
   return '加载失败';
 }
 

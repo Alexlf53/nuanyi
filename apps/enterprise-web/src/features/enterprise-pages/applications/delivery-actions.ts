@@ -26,41 +26,53 @@ type MarkEnterpriseDeliveryActionRequest =
   | InviteEnterpriseApplicationInterviewRequestDto;
 
 const deliveryActionEndpointMap: Record<DeliveryActionType, string> = {
+  mark_viewed: 'mark-viewed',
   mark_suitable: 'mark-suitable',
   mark_not_suitable: 'mark-not-suitable',
+  cancel: 'cancel',
   invite_interview: 'invite-interview',
 };
 
 const deliveryActionPrepareOnlyMessageMap: Record<DeliveryActionType, string> = {
+  mark_viewed: '当前暂不能标记为已查看，请稍后再试。',
   mark_suitable: '当前暂不能标记为合适，请稍后再试。',
   mark_not_suitable: '当前暂不能标记为不合适，请稍后再试。',
+  cancel: '当前暂不能取消该投递，请稍后再试。',
   invite_interview: '当前暂不能发起面试邀约，请稍后再试。',
 };
 
 const deliveryActionRuntimeUnavailableMessageMap: Record<DeliveryActionType, string> = {
+  mark_viewed: '当前暂不能标记为已查看，请稍后再试。',
   mark_suitable: '当前暂不能标记为合适，请稍后再试。',
   mark_not_suitable: '当前暂不能标记为不合适，请稍后再试。',
+  cancel: '当前暂不能取消该投递，请稍后再试。',
   invite_interview: '当前暂不能发起面试邀约，请稍后再试。',
 };
 
 const deliveryActionSuccessMessageMap: Record<DeliveryActionType, string> = {
+  mark_viewed: '已标记为企业已查看。',
   mark_suitable: '已标记为合适，请继续跟进后续安排。',
   mark_not_suitable: '已标记为暂不合适。',
+  cancel: '已取消该投递。',
   invite_interview: '已发起面试邀约，请到面试模块继续跟进。',
 };
 
 const deliveryActionRefreshWarningMessageMap: Record<DeliveryActionType, string> = {
+  mark_viewed: '已标记为企业已查看，但列表刷新失败，请稍后重试',
   mark_suitable: '已标记为合适，但列表刷新失败，请稍后重试',
   mark_not_suitable: '已标记为暂不合适，但列表刷新失败，请稍后重试',
+  cancel: '已取消该投递，但列表刷新失败，请稍后重试',
   invite_interview: '已发起面试邀约，但列表刷新失败，请稍后重试',
 };
 
 export const deliveryActionEnabledEnvKey = 'NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED';
 
 export const deliveryActionReadinessCopy = {
+  cancel: '当前暂不能取消该投递',
   invite: '当前暂不能发起面试邀约',
   markNotSuitable: '当前暂不能处理该状态',
   markSuitable: '当前暂不能处理该状态',
+  markViewed: '当前暂不能标记为已查看',
 } as const;
 
 export function getDeliveryActionRequestPath(deliveryId: string, actionType: DeliveryActionType): string {
@@ -171,6 +183,10 @@ function buildDeliveryActionRequestBody(actionType: DeliveryActionType): MarkEnt
     case 'mark_suitable':
       return {};
     case 'mark_not_suitable':
+      return {};
+    case 'mark_viewed':
+      return {};
+    case 'cancel':
       return {};
     case 'invite_interview':
       return {};

@@ -28,10 +28,10 @@
 
 1. `/applications` 列表消费 `EnterpriseApplicationListItemDto.resumeSummary`，详情消费 `EnterpriseApplicationDetailDto.resumeSnapshot`。
 2. API D06 已返回投递时简历快照；企业端不得用页面本地假字段拼接真实 API 数据。
-3. 企业端只展示企业可见简历匹配状态：`submitted`、`viewed`、`suitable_pending_invite`、`not_suitable`、`cancelled`、`interview_invited`。
-4. 平台线索池状态 `待分配/待跟进/跟进中/已完单` 不进入企业端状态机或用户可见说明。
-5. 邀约后的待确认、待面试、通过、未通过、异常属于面试展示口径，不混进 `applications.status`。
-6. 动作成功提示只能基于真实 API result 且 `actionExecuted: true`；成功后必须刷新列表/详情。
+3. `/applications` 详情动作区包含“标记已查看 / 标记合适 / 标记不合适 / 邀约面试 / 取消投递”；成功提示只能基于真实 API result 且 `actionExecuted: true`。
+4. 企业端只展示企业可见简历匹配状态：`submitted`、`viewed`、`suitable_pending_invite`、`not_suitable`、`cancelled`、`interview_invited`。
+5. 平台线索池状态 `待分配/待跟进/跟进中/已完单` 不进入企业端状态机或用户可见说明。
+6. 邀约后的待确认、待面试、通过、未通过、异常属于面试展示口径，不混进 `applications.status`。
 7. 真实 session/RBAC/data scope/audit-log 字段只能进入 adapter/facade/action helper/view model，不进页面散判断。
 8. 不得展示 mock/fallback/seam/待接入/演示/准备态等用户可见工程词。
 

@@ -29,6 +29,7 @@ export type DeliveryApiListItemDto = EnterpriseApplicationListItemDto & {
 export type DeliveryApiDetailDto = EnterpriseApplicationDetailDto & {
   interviewStatus?: InterviewStatus;
 };
+type DeliveryApiAvailableAction = EnterpriseApplicationAvailableActionDto;
 type DeliveryApiEducationExperience =
   EnterpriseApplicationDetailDto['resumeSnapshot']['experienceSummary']['educationExperiences'][number];
 type DeliveryApiWorkExperience =
@@ -206,7 +207,7 @@ export function fromEnterpriseApplicationActionResultDto(dto: EnterpriseApplicat
 
 function resolveDeliveryAvailableActions(
   status: DeliveryStatus,
-  availableActions: EnterpriseApplicationAvailableActionDto[] | undefined,
+  availableActions: DeliveryApiAvailableAction[] | undefined,
 ): Record<DeliveryActionType, DeliveryActionState> {
   if (!availableActions?.length) {
     return getDeliveryActionAvailability(status);
@@ -233,6 +234,8 @@ function normalizeDeliveryActionType(value: string | undefined): DeliveryActionT
   switch (value) {
     case 'mark_suitable':
     case 'mark_not_suitable':
+    case 'mark_viewed':
+    case 'cancel':
     case 'invite_interview':
       return value;
     default:
@@ -244,8 +247,10 @@ function createDisabledDeliveryActions(
   fallback: Record<DeliveryActionType, DeliveryActionState>,
 ): Record<DeliveryActionType, DeliveryActionState> {
   return {
+    mark_viewed: { enabled: false, reason: fallback.mark_viewed.reason ?? '当前状态暂不可执行该操作' },
     mark_suitable: { enabled: false, reason: fallback.mark_suitable.reason ?? '当前状态暂不可执行该操作' },
     mark_not_suitable: { enabled: false, reason: fallback.mark_not_suitable.reason ?? '当前状态暂不可执行该操作' },
+    cancel: { enabled: false, reason: fallback.cancel.reason ?? '当前状态暂不可执行该操作' },
     invite_interview: { enabled: false, reason: fallback.invite_interview.reason ?? '当前状态暂不可执行该操作' },
   };
 }
