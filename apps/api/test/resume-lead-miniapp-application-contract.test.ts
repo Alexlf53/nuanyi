@@ -208,6 +208,8 @@ async function runMiniappApplicationCreateContract() {
   assertNoEngineeringLeak(incompletePrecheck, 'miniapp application precheck');
   assert.equal(incompletePrecheck.canApply, false);
   assert.deepEqual(incompletePrecheck.blockReasons, [
+    'realname_required',
+    'disability_certification_required',
     'resume_incomplete',
   ]);
   assert.deepEqual(incompletePrecheck.resumeCompletion.missingItems, [
@@ -237,6 +239,32 @@ async function runMiniappApplicationCreateContract() {
   await assertCreateErrorShape(
     applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-offline' }),
     { exception: ConflictException, status: 409, code: 'MINIAPP_APPLICATION_JOB_NOT_PUBLISHED', message: '职位尚未开放投递' },
+  );
+
+  const realnameRequiredPrecheck = applicationService.precheck({ userId: 'user-realname-required' }, { jobId: 'job-demo-1' });
+  assertSafePrecheckShape(realnameRequiredPrecheck);
+  assert.equal(realnameRequiredPrecheck.canApply, false);
+  assert.deepEqual(realnameRequiredPrecheck.blockReasons, ['realname_required']);
+  await assertCreateErrorShape(
+    applicationService.create({ userId: 'user-realname-required' }, { jobId: 'job-demo-1' }),
+    { exception: BadRequestException, status: 400, code: 'MINIAPP_APPLICATION_REALNAME_REQUIRED', message: '请先完成实名认证后再投递' },
+  );
+
+  const disabilityRequiredPrecheck = applicationService.precheck(
+    { userId: 'user-disability-required' },
+    { jobId: 'job-demo-1' },
+  );
+  assertSafePrecheckShape(disabilityRequiredPrecheck);
+  assert.equal(disabilityRequiredPrecheck.canApply, false);
+  assert.deepEqual(disabilityRequiredPrecheck.blockReasons, ['disability_certification_required']);
+  await assertCreateErrorShape(
+    applicationService.create({ userId: 'user-disability-required' }, { jobId: 'job-demo-1' }),
+    {
+      exception: BadRequestException,
+      status: 400,
+      code: 'MINIAPP_APPLICATION_DISABILITY_CERTIFICATION_REQUIRED',
+      message: '请先完成残疾人认证后再投递',
+    },
   );
 
   const precheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });

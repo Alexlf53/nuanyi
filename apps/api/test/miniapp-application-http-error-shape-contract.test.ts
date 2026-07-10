@@ -169,6 +169,42 @@ async function main() {
       message: '职位尚未开放投递',
     });
 
+    const createRealnameRequired = await requestJson<ApiErrorBody | ApiSuccess<MiniappApplicationCreateResultDto>>(
+      baseUrl,
+      '/api/v1/miniapp/applications',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-miniapp-session-user-id': 'user-realname-required',
+        },
+        body: JSON.stringify({ jobId: 'job-demo-1' }),
+      },
+    );
+    assertSafeHttpError(createRealnameRequired as { status: number; body: ApiErrorBody }, {
+      status: 400,
+      code: 'MINIAPP_APPLICATION_REALNAME_REQUIRED',
+      message: '请先完成实名认证后再投递',
+    });
+
+    const createDisabilityRequired = await requestJson<ApiErrorBody | ApiSuccess<MiniappApplicationCreateResultDto>>(
+      baseUrl,
+      '/api/v1/miniapp/applications',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-miniapp-session-user-id': 'user-disability-required',
+        },
+        body: JSON.stringify({ jobId: 'job-demo-1' }),
+      },
+    );
+    assertSafeHttpError(createDisabilityRequired as { status: number; body: ApiErrorBody }, {
+      status: 400,
+      code: 'MINIAPP_APPLICATION_DISABILITY_CERTIFICATION_REQUIRED',
+      message: '请先完成残疾人认证后再投递',
+    });
+
     const createIncomplete = await requestJson<ApiErrorBody | ApiSuccess<MiniappApplicationCreateResultDto>>(
       baseUrl,
       '/api/v1/miniapp/applications',

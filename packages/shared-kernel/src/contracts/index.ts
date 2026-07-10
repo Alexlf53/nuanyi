@@ -660,6 +660,8 @@ export interface SaveMiniappResumeRequestDto {
 export type MiniappApplicationPrecheckBlockReason =
   | 'job_not_found'
   | 'job_not_published'
+  | 'realname_required'
+  | 'disability_certification_required'
   | 'resume_incomplete'
   | 'duplicate_application';
 

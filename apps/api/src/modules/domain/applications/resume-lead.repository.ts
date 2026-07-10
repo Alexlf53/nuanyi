@@ -216,6 +216,51 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
         lead: { leadId: 'lead-demo-1', leadStatus: DeliveryLeadStatus.PendingAssignment },
       },
       {
+        resume: {
+          ...createDemoResume({
+            resumeId: 'resume-realname-required',
+            userId: 'user-realname-required',
+            name: '待实名用户',
+            mobile: '13900002222',
+            highestEducation: '大专',
+            workYears: '1-3年',
+            expectationTitle: '客服专员',
+            city: '杭州市',
+          }),
+          basicInfo: {
+            mobile: '13900002222',
+            gender: '女',
+            birthMonth: '1992-02',
+            highestEducation: '大专',
+            workYears: '1-3年',
+          },
+          completenessScore: 100,
+          missingRequiredFields: [],
+        } satisfies ResumeRecord,
+      },
+      {
+        resume: {
+          ...createDemoResume({
+            resumeId: 'resume-disability-required',
+            userId: 'user-disability-required',
+            name: '待认证用户',
+            mobile: '13900003333',
+            highestEducation: '大专',
+            workYears: '1-3年',
+            expectationTitle: '客服专员',
+            city: '杭州市',
+          }),
+          completenessScore: 100,
+          missingRequiredFields: [],
+          disabilityInfo: {
+            disabilityType: '肢体残疾',
+            disabilityLevel: '三级',
+            disabilityAuthStatus: 'platform_pending',
+            disabilityCertificateNumber: '330106199202021234',
+          },
+        } satisfies ResumeRecord,
+      },
+      {
         resume: createDemoResume({
           resumeId: 'resume-demo-2',
           userId: 'user-demo-2',
@@ -287,20 +332,41 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
       completenessScore: 100,
       missingRequiredFields: [],
     };
+    const incompleteButAuthenticatedResume: ResumeRecord = {
+      ...completedApplyReadyResume,
+      userId: 'user-new-query',
+      resumeId: 'resume-new-query',
+      missingRequiredFields: ['name', 'mobile', 'jobExpectations', 'workCity', 'disabilityInfo', 'workExperienceOrEducation'],
+      completenessScore: 45,
+      basicInfo: {},
+      disabilityInfo: {},
+      jobExpectations: [],
+      experienceSummary: {
+        educationExperiences: [],
+        workExperiences: [],
+        skills: [],
+      },
+    };
 
     for (const job of jobs) {
       this.jobs.set(job.jobId, job);
     }
 
     for (const row of rows) {
+      this.resumes.set(row.resume.userId, row.resume);
+
+      if (!row.application || !row.lead) {
+        continue;
+      }
+
       const application = createDemoApplication(row.resume, row.application);
       const lead = createDemoLead(application, row.lead);
 
-      this.resumes.set(row.resume.userId, row.resume);
       this.applications.set(application.applicationId, application);
       this.leads.set(lead.leadId, lead);
     }
     this.resumes.set(completedApplyReadyResume.userId, completedApplyReadyResume);
+    this.resumes.set(incompleteButAuthenticatedResume.userId, incompleteButAuthenticatedResume);
   }
 
   getResumeByUserId(userId: string): ResumeRecord | null {

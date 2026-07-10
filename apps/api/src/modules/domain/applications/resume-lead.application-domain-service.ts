@@ -50,6 +50,14 @@ export class ResumeLeadApplicationDomainService {
       blockReasons.push('job_not_published');
     }
 
+    if (!hasRealname(resume)) {
+      blockReasons.push('realname_required');
+    }
+
+    if (!hasApprovedDisabilityCertification(resume)) {
+      blockReasons.push('disability_certification_required');
+    }
+
     if (resume.missingRequiredFields.length > 0) {
       blockReasons.push('resume_incomplete');
     }
@@ -443,6 +451,8 @@ function toApplicationCreateErrorMessage(reason: MiniappApplicationPrecheckBlock
   const messageByReason = {
     job_not_found: 'Job not found',
     job_not_published: 'Job is not published',
+    realname_required: 'Realname is required',
+    disability_certification_required: 'Disability certification is required',
     resume_incomplete: 'Resume is incomplete',
     duplicate_application: 'Duplicate application',
   } satisfies Record<MiniappApplicationPrecheckBlockReason, string>;
@@ -454,6 +464,8 @@ function toMiniappApplicationErrorCode(reason: MiniappApplicationPrecheckBlockRe
   const codeByReason = {
     job_not_found: MiniappApplicationErrorCode.JobNotFound,
     job_not_published: MiniappApplicationErrorCode.JobNotPublished,
+    realname_required: MiniappApplicationErrorCode.RealnameRequired,
+    disability_certification_required: MiniappApplicationErrorCode.DisabilityCertificationRequired,
     resume_incomplete: MiniappApplicationErrorCode.ResumeIncomplete,
     duplicate_application: MiniappApplicationErrorCode.DuplicateApplication,
   } satisfies Record<MiniappApplicationPrecheckBlockReason, MiniappApplicationErrorCode>;
@@ -480,6 +492,14 @@ function cloneResume(resume: ResumeRecord): ResumeRecord {
     attachments: resume.attachments.map((attachment) => ({ ...attachment })),
     missingRequiredFields: [...resume.missingRequiredFields],
   };
+}
+
+function hasRealname(resume: ResumeRecord): boolean {
+  return Boolean(resume.basicInfo.name?.trim());
+}
+
+function hasApprovedDisabilityCertification(resume: ResumeRecord): boolean {
+  return resume.disabilityInfo.disabilityAuthStatus === 'approved';
 }
 
 function createApplicationId(userId: string, jobId: string, submittedAt: string): string {

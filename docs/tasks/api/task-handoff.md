@@ -36,6 +36,7 @@
 
 ## 最近任务索引
 
+1. `handoffs/2026-07-10-b04-miniapp-application-precheck-auth-closeout.md`
 1. `handoffs/2026-07-09-api-platform-override-application-status-mainline-01.md`
 1. `handoffs/2026-07-09-api-mp-station-messages-mvp-01.md`
 1. `handoffs/2026-07-09-api-candidate-application-records-polish-01.md`

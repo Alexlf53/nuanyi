@@ -15,6 +15,10 @@ export function mapMiniappApplicationError(error: unknown): never {
         throw createMiniappApplicationHttpException(404, error.code, '职位不存在');
       case MiniappApplicationErrorCode.JobNotPublished:
         throw createMiniappApplicationHttpException(409, error.code, '职位尚未开放投递');
+      case MiniappApplicationErrorCode.RealnameRequired:
+        throw createMiniappApplicationHttpException(400, error.code, '请先完成实名认证后再投递');
+      case MiniappApplicationErrorCode.DisabilityCertificationRequired:
+        throw createMiniappApplicationHttpException(400, error.code, '请先完成残疾人认证后再投递');
       case MiniappApplicationErrorCode.ResumeIncomplete:
         throw createMiniappApplicationHttpException(400, error.code, '请先完善简历后再投递');
       case MiniappApplicationErrorCode.DuplicateApplication:
