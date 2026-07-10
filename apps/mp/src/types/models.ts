@@ -179,6 +179,23 @@ export interface ProfileOverview {
   largeTextEnabled: boolean;
 }
 
+export interface ProfileTodoSummaryItem {
+  id: 'applications' | 'interviews' | 'messages' | 'certification' | 'resume';
+  title: string;
+  value: string;
+  description: string;
+  tone: ApplicationStatusTone;
+  actionText: string;
+  target: MockNavigationTarget;
+}
+
+export interface ProfileTodoSummary {
+  title: string;
+  description: string;
+  items: ProfileTodoSummaryItem[];
+  notice?: string;
+}
+
 export interface DisabilityCertificationPendingViewModel {
   title: string;
   description: string;

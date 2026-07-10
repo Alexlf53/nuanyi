@@ -1,20 +1,23 @@
 <script setup lang="ts">
 import ProfileCertificationEntry from '@/components/profile/ProfileCertificationEntry.vue';
 import ProfileLargeTextSwitch from '@/components/profile/ProfileLargeTextSwitch.vue';
+import ProfileTodoSummary from '@/components/profile/ProfileTodoSummary.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
-import type { MockNavigationTarget, ProfileAction, ProfileOverview } from '@/types/models';
+import type { MockNavigationTarget, ProfileAction, ProfileOverview, ProfileTodoSummaryItem, ProfileTodoSummary as ProfileTodoSummaryViewModel } from '@/types/models';
 import { getLargeProfileActionValue } from '@/pages/profile/profile-view';
 
 defineProps<{
   largeTextEnabled: boolean;
   profile: ProfileOverview;
   commonActions: ProfileAction[];
+  todoSummary: ProfileTodoSummaryViewModel;
 }>();
 
 defineEmits<{
   actionTap: [target: MockNavigationTarget];
   certificationTap: [];
   largeTextTap: [];
+  todoTap: [item: ProfileTodoSummaryItem];
   toggleLargeText: [];
 }>();
 </script>
@@ -37,6 +40,8 @@ defineEmits<{
       </view>
       <text class="profile-large-mode__progress-hint">先补齐资料，再去看投递记录和认证入口，会更容易判断下一步。</text>
     </view>
+
+    <ProfileTodoSummary :summary="todoSummary" @item-tap="(item) => $emit('todoTap', item)" />
 
     <view class="profile-large-mode__shortcut ny-card" @tap="$emit('actionTap', { type: 'records', tab: '投递' })">
       <view class="profile-large-mode__shortcut-copy">

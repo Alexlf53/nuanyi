@@ -10,7 +10,9 @@ import ProfileCertificationEntry from '@/components/profile/ProfileCertification
 import ProfileLargeModeView from '@/components/profile/ProfileLargeModeView.vue';
 import ProfileResumeCard from '@/components/profile/ProfileResumeCard.vue';
 import ProfileSettingsList from '@/components/profile/ProfileSettingsList.vue';
+import ProfileTodoSummary from '@/components/profile/ProfileTodoSummary.vue';
 import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
+import { getProfileTodoSummary, loadProfileTodoSummary } from '@/adapters/me-overview-adapter';
 import { getProfileOverview, loadProfileOverviewWithCertificationStatus } from '@/adapters/profile-adapter';
 import { runMockNavigation } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
@@ -18,6 +20,7 @@ import { useLargeText } from '@/composables/useLargeText';
 const overview = getProfileOverview();
 const profile = ref(overview.profile);
 const messageData = ref(getMessages());
+const todoSummary = ref(getProfileTodoSummary());
 const commonActions = overview.commonActions;
 const settings = overview.settings;
 const contactOpen = ref(false);
@@ -26,12 +29,14 @@ const { largeTextEnabled, toggleLargeText } = useLargeText();
 const unreadCount = computed(() => messageData.value.items.filter((item) => item.unread).length);
 
 onLoad(async () => {
-  const [nextOverview, nextMessages] = await Promise.all([
+  const [nextOverview, nextMessages, nextTodoSummary] = await Promise.all([
     loadProfileOverviewWithCertificationStatus(),
-    loadMessagesWithState()
+    loadMessagesWithState(),
+    loadProfileTodoSummary()
   ]);
   profile.value = nextOverview.profile;
   messageData.value = nextMessages.data;
+  todoSummary.value = nextTodoSummary;
 });
 
 function toggleLargeTextMode() {
@@ -78,8 +83,10 @@ async function markAllRead() {
         :common-actions="commonActions"
         :large-text-enabled="largeTextEnabled"
         :profile="profile"
+        :todo-summary="todoSummary"
         @action-tap="runMockNavigation"
         @certification-tap="runMockNavigation(profile.disabilityCertificationEntry.target)"
+        @todo-tap="(item) => runMockNavigation(item.target)"
         @large-text-tap="handleSettingTap({ id: 'large-text', label: '大字模式', target: { type: 'toast', title: '' } })"
         @toggle-large-text="toggleLargeTextMode"
       />
@@ -88,6 +95,8 @@ async function markAllRead() {
     <template v-else>
       <ProfileAccountCard :profile="profile" />
       <ProfileResumeCard :completeness="profile.resumeCompleteness" />
+
+      <ProfileTodoSummary :summary="todoSummary" @item-tap="(item) => runMockNavigation(item.target)" />
 
       <text class="profile-page__module-tip">先看求职准备度，再补齐认证和简历资料，后续查看投递进度会更清楚。</text>
 
