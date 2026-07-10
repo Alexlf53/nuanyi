@@ -29,4 +29,7 @@
 
 ## Git
 
-待提交：`feat: persist station messages with prisma`
+已提交：`81310530 feat: persist station messages with prisma`
+分支：`feat/api-a07-station-message-persistence`
+独立工作树：`/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-a07-station-message-persistence`
+当前状态：代码提交已完成；本次 handoff 文档补充提交后工作树保持 clean。
