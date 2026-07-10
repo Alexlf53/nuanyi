@@ -21,7 +21,7 @@
 | 主仓 | `/Users/hada6/Desktop/工作/暖益/MVP` |
 | 分支 | `main` |
 | 当前状态 | 上次合入后 clean；实时状态以 `git status --short --branch` 为准 |
-| 最近合入 | D06 投递创建 UOW、平台线索 linkage、企业简历快照读回、小程序投递记录读回 |
+| 最近合入 | D08 企业处理投递状态、企业/小程序读回、平台 E04/E05 跟进 SLA |
 | 最近验证 | API 目标合同/typecheck/build；admin-web typecheck/build；enterprise-web typecheck/build；mp typecheck/build；`git diff --check` 全通过 |
 | 已知 warning | 小程序 Sass legacy JS API warning，既有非阻断 |
 
@@ -36,18 +36,19 @@
 
 | 端 | 负责人 | 线程 ID | 长期 cwd | 当前派工 |
 | --- | --- | --- | --- | --- |
-| API | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-D08-ENTERPRISE-APPLICATION-STATUS-UOW-01` |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-D08-APPLICATION-STATUS-ACTION-READBACK-01` |
-| 小程序 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-E01-E02-APPLICATION-STATUS-MESSAGE-READBACK-01` |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-E04-E05-LEAD-FOLLOWUP-SLA-CLOSEOUT-01` |
+| API | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-D09-INTERVIEW-INVITE-RESPONSE-UOW-01` |
+| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-D09-INTERVIEW-INVITE-READBACK-01` |
+| 小程序 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-D09-INTERVIEW-RESPONSE-READBACK-01` |
+| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-D09-INTERVIEW-RECORD-POOL-READBACK-01` |
 
 ## 4. 当前功能主线
 
-当前主线是投递后处理链路：
+当前主线是 D09 面试闭环：
 
-1. D06 已合：小程序投递成功后生成 application、resume snapshot、status history、application lead、站内消息，并支持三端读回。
-2. 下一步 D08：企业处理投递状态，API 写状态历史、线索同步、站内消息；企业端动作成功后刷新；小程序读回最新状态和消息；平台继续推进跟进记录与 SLA。
-3. E04/E05：平台线索池跟进记录、持续时间、SLA 标红、完单原因必填。
+1. 已合：投递创建、企业处理投递状态、小程序状态/消息读回、平台投递线索跟进与 SLA。
+2. 下一步：企业从已投递/已通过初筛申请发起面试邀请。
+3. 小程序接受/拒绝面试，接受后进入待面试，拒绝后进入已拒绝。
+4. 平台面试记录池作为线索管理二级菜单，展示全量面试、详情、跟进记录和状态筛选。
 
 ## 5. 当前生产化缺口
 

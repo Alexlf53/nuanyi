@@ -1,28 +1,31 @@
 {
-  "id": "ADMIN-E04-E05-LEAD-FOLLOWUP-SLA-CLOSEOUT-01",
-  "module": "lead-followup",
-  "goal": "平台端线索池完成跟进记录、持续时间、SLA 标红和完单原因主流程。",
+  "id": "ADMIN-D09-INTERVIEW-RECORD-POOL-READBACK-01",
+  "module": "interview-flow",
+  "goal": "平台端面试记录池读回全量面试列表、详情、跟进记录和状态筛选，并支持平台改状态。",
   "scope": [
     "apps/admin-web",
     "docs/tasks/admin-web"
   ],
   "files_hint": [
-    "apps/admin-web/app",
-    "apps/admin-web/src",
-    "apps/admin-web/components"
+    "apps/admin-web/src/features/platform-pages/interviews",
+    "apps/admin-web/src/app/leads/interviews",
+    "apps/admin-web/src/features/admin-shell.tsx"
   ],
   "acceptance": [
-    "线索池可展示跟进记录和持续时间",
-    "SLA 超时有明确标红或等价提示",
-    "完单时按当前 MVP 口径要求原因"
+    "/leads/interviews 作为线索管理二级菜单可演示",
+    "列表展示候选人、企业、职位、面试时间、方式、状态和来源",
+    "详情展示面试时间线、跟进记录，并可新增跟进记录",
+    "平台可改状态，筛选展示待确认、待面试、通过、未通过、异常",
+    "不做新一级菜单、批量操作、复杂权限或本地伪造历史"
   ],
   "test": [
     "pnpm --filter @nuanyi/admin-web typecheck",
-    "pnpm --filter @nuanyi/admin-web build"
+    "pnpm --filter @nuanyi/admin-web build",
+    "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "先用 rg 定位 leads 页面、adapter、status、test，再读目标片段",
-    "不要把投递线索池和其他独立线索池混在一起"
+    "先用 rg 定位 interview-admin adapter、mapper、page、typecheck，再读目标片段",
+    "如果 API 缺 list/detail/action shape，写 stop line，不在平台端硬拼成功"
   ]
 }

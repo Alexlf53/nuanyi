@@ -1,28 +1,31 @@
 {
-  "id": "ENTERPRISE-D08-APPLICATION-STATUS-ACTION-READBACK-01",
-  "module": "application-status",
-  "goal": "企业端完成投递状态操作后的列表和详情读回刷新。",
+  "id": "ENTERPRISE-D09-INTERVIEW-INVITE-READBACK-01",
+  "module": "interview-flow",
+  "goal": "企业端从投递详情发起面试邀请，并在 /interviews 列表和详情读回最新面试记录。",
   "scope": [
     "apps/enterprise-web",
     "docs/tasks/enterprise-web"
   ],
   "files_hint": [
-    "apps/enterprise-web/app",
-    "apps/enterprise-web/src",
-    "apps/enterprise-web/components"
+    "apps/enterprise-web/src/features/enterprise-pages/applications",
+    "apps/enterprise-web/src/features/enterprise-pages/interviews",
+    "apps/enterprise-web/src/app/interviews"
   ],
   "acceptance": [
-    "企业处理投递状态后，页面展示与 API 最新状态一致",
-    "列表、详情或抽屉不会保留旧状态",
-    "不新增冗余运行时断言或内部空值兜底"
+    "只允许从已投递或已通过初筛的申请发起面试邀请",
+    "提交字段只包含面试时间、方式、地点或链接、备注",
+    "邀约成功后 applications 详情刷新，/interviews 可看到待确认记录",
+    "企业可取消面试并在面试后标记通过或未通过",
+    "不做人才搜索、VIP、复杂日程、联系人通讯录或通知推送"
   ],
   "test": [
     "pnpm --filter @nuanyi/enterprise-web typecheck",
-    "pnpm --filter @nuanyi/enterprise-web build"
+    "pnpm --filter @nuanyi/enterprise-web build",
+    "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "先用 rg 定位 applications 页面、adapter、action、test，再读目标片段",
-    "完成后按服务刷新规则判断是否需要重启企业端"
+    "先用 rg 定位 applications invite、interviews adapter/action/test，再读目标片段",
+    "成功提示只能基于真实 action result，失败显示自然中文"
   ]
 }
