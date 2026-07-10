@@ -91,7 +91,7 @@ export function LeadPoolDetailPanel({ detail }: { detail: LeadPoolDetail }) {
       <Card size="small" title="投递记录">
         {renderTimeline(detail.deliveryRecord, '暂无投递记录')}
       </Card>
-      <Card size="small" title="跟进记录占位">
+      <Card size="small" title="跟进记录">
         {renderTimeline(detail.followRecords, '暂无跟进记录')}
       </Card>
       <Card size="small" title="操作记录">

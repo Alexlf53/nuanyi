@@ -174,7 +174,7 @@ if (leadPoolWorkflowStatuses.length !== 4) {
 });
 
 [
-  '跟进记录占位',
+  '跟进记录',
   '操作日志占位',
   '等待真实 API 返回跟进记录',
   '等待真实 API 返回操作日志',
