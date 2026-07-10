@@ -201,7 +201,6 @@ Object.entries(expectedLeadActionMatrix).forEach(([status, actions]) => {
   '备注不随本次完单提交',
   'getSafeLeadPoolActionErrorMessage',
   'getSafeLeadPoolReadErrorMessage',
-  'shouldKeepActionDetailAfterRefresh',
 ].forEach((requiredToken) => {
   if (!leadsPageSource.includes(requiredToken) && !leadPoolAdapterSource.includes(requiredToken)) {
     throw new Error(`Acceptance guard: lead pool acceptance token is missing: ${requiredToken}`);

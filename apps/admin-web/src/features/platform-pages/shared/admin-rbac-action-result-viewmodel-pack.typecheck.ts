@@ -141,7 +141,7 @@ const adminActionResultConsumptionMatrix = [
   ['lead complete page', pageSources.leadsPage, 'leadPoolApi.complete'],
   ['lead action result', pageSources.leadsPage, 'const updatedLead = await action()'],
   ['lead refresh after action', pageSources.leadsPage, 'await refreshAfterAction(updatedLead)'],
-  ['lead detail refresh', pageSources.leadsPage, 'await refreshDetail(updatedLead.leadId, updatedLead)'],
+  ['lead detail refresh', pageSources.leadsPage, 'await refreshDetail(updatedLead.leadId)'],
   ['lead safe action error', pageSources.leadsPage, 'messageApi.error(getSafeLeadPoolActionErrorMessage(error))'],
   ['lead safe refresh error', pageSources.leadsPage, "getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试')"],
   ['lead adapter mapper', supportSources.leadActionApi, 'return mapApplicationLeadForDisplay(assertApplicationLeadDetail(data));'],

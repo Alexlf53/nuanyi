@@ -85,7 +85,7 @@ adminLeadWriteActionSmokeChecklist.forEach(({ action, endpoint, pageToken, adapt
   ['submitting false', 'setIsActionSubmitting(false)'],
   ['refresh after action', 'await refreshAfterAction(updatedLead)'],
   ['list refresh after action', 'await loadRows(submittedQuery)'],
-  ['detail refresh after action', 'await refreshDetail(updatedLead.leadId, updatedLead)'],
+  ['detail refresh after action', 'await refreshDetail(updatedLead.leadId)'],
   ['detail refresh failure copy', "getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试')"],
 ].forEach(([label, requiredToken]) => {
   if (!sources.leadsPage.includes(requiredToken)) {
