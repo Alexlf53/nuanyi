@@ -12,12 +12,15 @@ defineEmits<{
 </script>
 
 <template>
-  <view class="record-tabs">
+  <view class="record-tabs" role="tablist" aria-label="记录分类">
     <button
       v-for="tab in tabs"
       :key="tab"
       class="record-tabs__tab"
       :class="{ 'is-active': activeTab === tab }"
+      role="tab"
+      :aria-label="`${tab}记录`"
+      :aria-selected="activeTab === tab"
       @tap="$emit('change', tab)"
     >
       {{ tab }}

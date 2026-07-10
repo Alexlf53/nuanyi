@@ -100,7 +100,13 @@ async function markAllRead() {
 
       <text class="profile-page__module-tip">先看求职准备度，再补齐认证和简历资料，后续查看投递进度会更清楚。</text>
 
-      <view class="profile-page__section profile-page__interview-entry ny-card" @tap="runMockNavigation({ type: 'records', tab: '面试' })">
+      <view
+        class="profile-page__section profile-page__interview-entry ny-card"
+        role="button"
+        tabindex="0"
+        aria-label="面试安排，查看待确认、待面试和结果状态"
+        @tap="runMockNavigation({ type: 'records', tab: '面试' })"
+      >
         <text class="ny-section-title">面试安排</text>
         <text class="profile-page__entry-copy">去记录里的面试分组查看待确认、待面试和结果状态。</text>
       </view>
@@ -174,5 +180,10 @@ async function markAllRead() {
   width: 100%;
   min-width: 0;
   padding: 24rpx 32rpx 0;
+}
+
+.ny-large-text.profile-page .profile-page__section {
+  border-radius: 36rpx;
+  padding: 40rpx 32rpx;
 }
 </style>

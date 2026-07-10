@@ -22,6 +22,7 @@ const jobWorkSummary = computed(() => `${props.job.workDistrict}${props.compact 
     class="job-card ny-card"
     :class="{ 'job-card--compact': compact, 'job-card--large': large }"
     role="button"
+    tabindex="0"
     :aria-label="`${job.title}，${job.salaryRange}，${job.companyName}，查看职位详情`"
     @tap="emit('tap', job.id)"
   >
@@ -156,7 +157,7 @@ const jobWorkSummary = computed(() => `${props.job.workDistrict}${props.compact 
 }
 
 .job-card--large .job-card__headline {
-  flex-direction: row;
+  flex-direction: column;
   align-items: flex-start;
   gap: 20rpx;
 }
@@ -167,10 +168,11 @@ const jobWorkSummary = computed(() => `${props.job.workDistrict}${props.compact 
 }
 
 .job-card--large .job-card__salary {
-  width: 184rpx;
-  flex: 0 0 184rpx;
+  width: auto;
+  max-width: 100%;
+  flex: none;
   margin-left: 0;
-  text-align: right;
+  text-align: left;
 }
 
 .job-card--large .job-card__tags {

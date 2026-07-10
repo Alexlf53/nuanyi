@@ -25,6 +25,9 @@ defineEmits<{
         v-for="item in summary.items"
         :key="item.id"
         class="profile-todo-summary__item"
+        role="button"
+        tabindex="0"
+        :aria-label="`${item.title}，${item.value}，${item.actionText}`"
         @tap="$emit('itemTap', item)"
       >
         <view class="profile-todo-summary__item-head">
@@ -128,5 +131,10 @@ defineEmits<{
 :global(.ny-large-text.profile-page) .profile-todo-summary__item {
   min-height: 180rpx;
   padding: 28rpx;
+}
+
+:global(.ny-large-text.profile-page) .profile-todo-summary__item-head {
+  align-items: flex-start;
+  flex-direction: column;
 }
 </style>

@@ -106,7 +106,7 @@ function handleRuntimeAction() {
         <text class="job-detail__status-copy">{{ jobDetail.statusDescription }}</text>
       </view>
 
-      <view class="job-detail__section ny-card">
+      <view class="job-detail__section ny-card" role="region" aria-label="岗位信息">
         <text class="ny-section-title">岗位信息</text>
         <text class="job-detail__summary">{{ jobInfoSummary }}</text>
         <view class="job-detail__facts">
@@ -121,7 +121,7 @@ function handleRuntimeAction() {
         <text class="job-detail__body">{{ jobDetail.detail }}</text>
       </view>
 
-      <view class="job-detail__section ny-card">
+      <view class="job-detail__section ny-card" role="region" aria-label="无障碍适配">
         <text class="ny-section-title">无障碍适配</text>
         <view class="job-detail__tags">
           <text v-for="tag in visibleAccessibilityTags" :key="tag" class="job-detail__tag">{{ tag }}</text>
@@ -129,7 +129,7 @@ function handleRuntimeAction() {
         <text class="job-detail__body">状态均以文字展示，投递前会一次性提示需要补齐的资料。</text>
       </view>
 
-      <view class="job-detail__section ny-card">
+      <view class="job-detail__section ny-card" role="region" aria-label="工作信息">
         <text class="ny-section-title">工作信息</text>
         <view class="job-detail__facts">
           <text>招聘人数：{{ jobDetail.headcountText }}</text>
@@ -139,7 +139,7 @@ function handleRuntimeAction() {
         </view>
       </view>
 
-      <view class="job-detail__section ny-card">
+      <view class="job-detail__section ny-card" role="region" aria-label="公司信息">
         <text class="ny-section-title">公司信息</text>
         <view class="job-detail__company">
           <EntityAvatar
@@ -157,10 +157,10 @@ function handleRuntimeAction() {
         <text class="job-detail__body">{{ jobDetail.companyDescription }}</text>
       </view>
 
-      <view class="job-detail__section ny-card">
+      <view class="job-detail__section ny-card" role="region" aria-label="工作地址">
         <text class="ny-section-title">工作地址</text>
         <text class="job-detail__body">{{ jobDetail.workAddress }} · {{ distanceCopy }}</text>
-        <button class="job-detail__map ny-plain-button" @tap="showMapReadiness">查看地图</button>
+        <button class="job-detail__map ny-plain-button" aria-label="查看工作地址地图" @tap="showMapReadiness">查看地图</button>
       </view>
 
       <view class="job-detail__action-note ny-card">
@@ -300,7 +300,7 @@ function handleRuntimeAction() {
 }
 
 .ny-large-text.job-detail .job-detail__headline {
-  flex-direction: row;
+  flex-direction: column;
   gap: 20rpx;
 }
 
@@ -312,11 +312,12 @@ function handleRuntimeAction() {
 }
 
 .ny-large-text.job-detail .job-detail__salary {
-  width: 184rpx;
-  flex: 0 0 184rpx;
+  width: auto;
+  max-width: 100%;
+  flex: none;
   font-size: 48rpx;
   line-height: 60rpx;
-  text-align: right;
+  text-align: left;
 }
 
 .ny-large-text.job-detail .job-detail__body {

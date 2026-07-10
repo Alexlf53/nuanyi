@@ -19,7 +19,13 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
 </script>
 
 <template>
-  <view class="record-card ny-card" @tap="$emit('tap')">
+  <view
+    class="record-card ny-card"
+    role="button"
+    tabindex="0"
+    :aria-label="`${item.job.title}，${item.job.companyName}，${mode === 'browse' ? '查看职位详情' : '查看投递详情'}`"
+    @tap="$emit('tap')"
+  >
     <view class="record-card__main">
       <EntityAvatar
         :image-url="item.job.companyLogoUrl"
@@ -143,9 +149,8 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
 }
 
 :global(.ny-large-text.records-page) .record-card__main {
-  flex-direction: row;
+  flex-direction: column;
   align-items: flex-start;
-  justify-content: space-between;
   gap: 20rpx;
 }
 
@@ -157,11 +162,12 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
 }
 
 :global(.ny-large-text.records-page) .record-card__salary {
-  width: 184rpx;
-  flex: 0 0 184rpx;
+  width: auto;
+  max-width: 100%;
+  flex: none;
   font-size: 44rpx;
   line-height: 56rpx;
-  text-align: right;
+  text-align: left;
 }
 
 </style>

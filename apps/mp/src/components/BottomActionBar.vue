@@ -101,6 +101,7 @@ const emit = defineEmits<{
 }
 
 :global(.ny-large-text) .bottom-action-bar {
+  flex-direction: column;
   gap: 16rpx;
   padding-top: 16rpx;
   padding-bottom: calc(16rpx + env(safe-area-inset-bottom));

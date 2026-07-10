@@ -19,16 +19,16 @@ defineEmits<{
 </script>
 
 <template>
-  <view class="job-list-section">
+  <view class="job-list-section" role="list" aria-label="职位列表">
     <RuntimeState v-if="runtimeCopy" :copy="runtimeCopy" @action="$emit('runtimeAction')" />
     <template v-else>
       <JobCard v-for="job in jobs" :key="job.id" :job="job" :large="large" @tap="$emit('jobTap', $event)" />
       <view v-if="loadingMore || loadMoreFailed" class="job-list-section__footer" :class="{ 'is-large': large }">
-        <view v-if="loadingMore" class="job-list-section__loading">
+        <view v-if="loadingMore" class="job-list-section__loading" role="status" aria-label="正在加载更多职位">
           <view class="job-list-section__spinner" />
           <text class="job-list-section__footer-text">正在加载更多职位</text>
         </view>
-        <view v-else class="job-list-section__failure">
+        <view v-else class="job-list-section__failure" role="status" aria-label="更多职位加载失败">
           <text class="job-list-section__footer-text">更多职位加载失败，先保留当前列表，再稍后重试</text>
           <button class="ny-plain-button job-list-section__retry" aria-label="重试加载更多职位" @tap="$emit('loadMoreRetry')">重试加载更多</button>
         </view>
@@ -78,6 +78,8 @@ defineEmits<{
 .job-list-section__failure {
   flex-direction: column;
   gap: 16rpx;
+  min-width: 0;
+  text-align: center;
 }
 
 .job-list-section__retry {
@@ -103,6 +105,12 @@ defineEmits<{
 :global(.ny-large-text.jobs-page) .job-list-section__footer {
   min-height: 100rpx;
   padding: 12rpx 0 20rpx;
+}
+
+:global(.ny-large-text.jobs-page) .job-list-section__loading,
+:global(.ny-large-text.jobs-page) .job-list-section__failure {
+  align-items: stretch;
+  flex-direction: column;
 }
 
 :global(.ny-large-text.jobs-page) .job-list-section__spinner {

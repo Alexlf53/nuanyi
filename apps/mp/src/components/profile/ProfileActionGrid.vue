@@ -199,6 +199,18 @@ defineEmits<{
   font-weight: 800;
   line-height: var(--ny-font-secondary-line);
   text-align: center;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  word-break: break-word;
+}
+
+:global(.ny-large-text.profile-page) .profile-action-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16rpx;
+}
+
+:global(.ny-large-text.profile-page) .profile-action-grid__item {
+  min-height: 156rpx;
+  padding: 12rpx;
 }
 </style>

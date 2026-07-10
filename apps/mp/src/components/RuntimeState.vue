@@ -12,7 +12,12 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <view class="runtime-state ny-card" :class="[`runtime-state--${copy.state}`, { 'runtime-state--compact': compact }]">
+  <view
+    class="runtime-state ny-card"
+    :class="[`runtime-state--${copy.state}`, { 'runtime-state--compact': compact }]"
+    role="status"
+    :aria-label="`${copy.title}，${copy.description}`"
+  >
     <view class="runtime-state__mark" aria-hidden="true">
       <text v-if="copy.state === 'loading'">...</text>
       <text v-else-if="copy.state === 'empty'">0</text>
@@ -22,7 +27,14 @@ const emit = defineEmits<{
       <text class="runtime-state__title">{{ copy.title }}</text>
       <text class="runtime-state__description">{{ copy.description }}</text>
     </view>
-    <button v-if="copy.actionText" class="runtime-state__action ny-plain-button" @tap="emit('action')">{{ copy.actionText }}</button>
+    <button
+      v-if="copy.actionText"
+      class="runtime-state__action ny-plain-button"
+      :aria-label="`${copy.title}，${copy.actionText}`"
+      @tap="emit('action')"
+    >
+      {{ copy.actionText }}
+    </button>
   </view>
 </template>
 

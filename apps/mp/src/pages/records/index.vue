@@ -132,25 +132,25 @@ async function markAllRead() {
 
     <RuntimeState v-if="runtimeCopy" class="records-page__state" :copy="runtimeCopy" @action="handleRuntimeAction" />
 
-    <view v-else-if="activeTab === '全部'" class="records-page__group">
+    <view v-else-if="activeTab === '全部'" class="records-page__group" role="list" aria-label="全部记录">
       <text class="records-page__date-title">全部记录</text>
       <RecordCard v-for="item in recordData.applicationScene.items" :key="`all-app-${item.id}`" :item="item" mode="application" @tap="openDetail(item.id)" />
       <RecordCard v-for="item in recordData.browseScene.items" :key="`all-browse-${item.id}`" :item="item" mode="browse" @tap="openJob(item.job.id)" />
     </view>
 
-    <view v-else-if="activeTab === '我看过'" class="records-page__group">
+    <view v-else-if="activeTab === '我看过'" class="records-page__group" role="list" aria-label="浏览记录">
       <text class="records-page__date-title">今天</text>
       <RecordCard v-for="item in recordData.browseScene.items" :key="item.id" :item="item" mode="browse" @tap="openJob(item.job.id)" />
     </view>
 
-    <view v-else-if="activeTab === '投递'" class="records-page__group">
+    <view v-else-if="activeTab === '投递'" class="records-page__group" role="list" aria-label="投递记录">
       <text class="records-page__date-title">2026-06</text>
       <RecordCard v-for="item in recordData.applicationScene.items" :key="item.id" :item="item" mode="application" @tap="openDetail(item.id)" />
     </view>
 
-    <view v-else class="records-page__group">
+    <view v-else class="records-page__group" role="list" aria-label="面试记录">
       <text class="records-page__date-title">面试进展</text>
-      <view v-if="recordData.interviewScene.items.length === 0" class="records-page__empty ny-card">
+      <view v-if="recordData.interviewScene.items.length === 0" class="records-page__empty ny-card" role="status" aria-label="暂无面试安排">
         <text class="records-page__empty-title">暂未收到面试安排</text>
         <text class="records-page__empty-meta">企业发起邀约后，这里会先展示状态与时间，再补方式和地点；不会展示平台线索处理状态。</text>
       </view>
@@ -225,6 +225,12 @@ async function markAllRead() {
 .ny-large-text.records-page .records-page__group {
   gap: 24rpx;
   margin-top: 28rpx;
+}
+
+.ny-large-text.records-page .records-page__empty {
+  gap: 20rpx;
+  border-radius: 36rpx;
+  padding: 36rpx 32rpx;
 }
 
 </style>

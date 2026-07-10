@@ -92,7 +92,7 @@ async function submitInterviewAction(action: InterviewAction) {
 <template>
   <view class="ny-page application-detail" :class="{ 'ny-large-text': largeTextEnabled }">
     <ApplicationSummaryCard :application="application" />
-    <view class="application-detail__status-source ny-card">
+    <view class="application-detail__status-source ny-card" role="region" aria-label="投递状态来源">
       <text class="application-detail__status-source-title">本次反馈</text>
       <text class="application-detail__status-source-body">状态来源：{{ application.statusSourceText ?? '系统记录' }}</text>
       <text v-if="application.latestRemark" class="application-detail__status-source-body">最新说明：{{ application.latestRemark }}</text>
@@ -101,11 +101,11 @@ async function submitInterviewAction(action: InterviewAction) {
     <ApplicationTimeline :timeline="application.timeline" />
 
     <RuntimeState v-if="loadingDetail" :copy="loadingCopy" compact />
-    <view v-else-if="detailError" class="application-detail__notice ny-card application-detail__notice--error">
+    <view v-else-if="detailError" class="application-detail__notice ny-card application-detail__notice--error" role="status" aria-label="投递详情同步失败">
       <text>{{ detailError }}</text>
-      <button class="ny-plain-button application-detail__retry" @tap="refreshApplicationDetail">重试刷新</button>
+      <button class="ny-plain-button application-detail__retry" aria-label="重新同步投递详情" @tap="refreshApplicationDetail">重试刷新</button>
     </view>
-    <view v-else-if="detailNotice" class="application-detail__notice ny-card">
+    <view v-else-if="detailNotice" class="application-detail__notice ny-card" role="status" aria-label="投递详情同步提示">
       <text>{{ detailNotice }}</text>
     </view>
 
@@ -170,5 +170,17 @@ async function submitInterviewAction(action: InterviewAction) {
 .application-detail__retry {
   align-self: flex-start;
   padding: 0 24rpx;
+}
+
+.ny-large-text.application-detail .application-detail__notice,
+.ny-large-text.application-detail .application-detail__status-source {
+  gap: 20rpx;
+  border-radius: 36rpx;
+  padding: 40rpx 32rpx;
+}
+
+.ny-large-text.application-detail .application-detail__retry {
+  width: 100%;
+  min-height: 96rpx;
 }
 </style>
