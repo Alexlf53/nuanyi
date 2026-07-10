@@ -1,0 +1,30 @@
+{
+  "id": "API-D08-ENTERPRISE-APPLICATION-STATUS-UOW-01",
+  "module": "application-status",
+  "goal": "企业处理投递状态时，API 完成状态历史、线索同步和站内消息的主流程读写闭环。",
+  "scope": [
+    "services/api",
+    "packages/shared-kernel",
+    "docs/tasks/api"
+  ],
+  "files_hint": [
+    "services/api/src/modules/apps",
+    "services/api/src/modules/domain",
+    "services/api/src/modules/foundation",
+    "packages/shared-kernel"
+  ],
+  "acceptance": [
+    "企业端对投递状态的主流程操作可通过 API 写入并读回",
+    "状态历史、线索状态和站内消息按当前 MVP 口径同步",
+    "不新增只防未来写法的 guard"
+  ],
+  "test": [
+    "pnpm --filter @nuanyi/api test",
+    "pnpm --filter @nuanyi/api typecheck"
+  ],
+  "handoff_required": true,
+  "notes": [
+    "先用 rg 定位 controller/service/domain/test，再读目标片段",
+    "若验证被 docs gate 阻断，只在 handoff 记录 1 行，不反复补文档"
+  ]
+}

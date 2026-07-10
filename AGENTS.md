@@ -95,8 +95,9 @@ Remove-Item "C:\path\to\file.txt"
 1. `README.md`
 2. `agent.md`
 3. 当前任务对应的短快照：`docs/lead/current-snapshot.md` 或 `docs/tasks/<端>/current-snapshot.md`
-4. 当前任务对应的 `task-handoff.md`
-5. 当前要改的源码、测试和最近一份相关 `handoffs/*.md`
+4. 当前任务对应的 `docs/tasks/<端>/current-task.json`
+5. 当前任务对应的 `task-handoff.md`
+6. 当前要改的源码、测试和最近一份相关 `handoffs/*.md`
 
 以下长文档只在任务确实涉及时按章节读取，不作为默认必读：
 
@@ -115,7 +116,30 @@ Remove-Item "C:\path\to\file.txt"
 3. 企业端或平台端页面：先读对应页面代码、adapter、类型、最近相关 handoff；涉及页面字段或视觉验收时，再读对应 PRD 章节、页面字段清单、UI 质量门禁。
 4. 小程序或视觉任务：先读目标页面、接口 adapter、最近相关 handoff；涉及视觉体系或全局交互时，再读 `PRODUCT.md`、`DESIGN.md`，并按需使用 `.agents/skills/impeccable`。
 
-## 5.2 Handoff 完成门禁
+## 5.2 任务通信和代码读取
+
+组长派活优先写入 `docs/tasks/<端>/current-task.json`，端会话按该 JSON 执行。自然语言只补充必要背景，不重复长需求。
+
+`current-task.json` 固定包含：
+
+1. `id`：任务编号。
+2. `module`：功能模块。
+3. `goal`：本轮目标。
+4. `scope`：允许修改范围。
+5. `files_hint`：优先查看的文件或目录。
+6. `acceptance`：验收标准。
+7. `test`：最小验证命令。
+8. `handoff_required`：是否必须更新 handoff。
+9. `notes`：约束或风险。
+
+读取代码时先搜索再打开：
+
+1. 先用 `rg` 找 symbol、route、component、test、DTO、adapter。
+2. 再只读命中的目标片段或相关小文件。
+3. 不要默认全文读取大文件、完整 PRD、完整技术方案、历史 dashboard 或旧归档。
+4. 找不到入口时再扩大搜索范围。
+
+## 5.3 Handoff 完成门禁
 
 任何端会话在声明“完成”“收口”“可集成”“等组长验收”前，必须先更新自己的 `task-handoff.md`，并按 `docs/lead/handoff-protocol.md` 写清楚本轮改动、验证、风险、未完成事项和 git 状态。
 
@@ -145,6 +169,7 @@ Remove-Item "C:\path\to\file.txt"
 1. 对应端 `task-handoff.md` 是否已由负责人本人更新。
 2. handoff 是否和实际 git diff 一致。
 3. handoff 是否记录验证命令、风险、未完成事项和下一步。
+4. 最终回复是否使用 `STATUS / FILES / TEST / NEXT / RISK` 短格式。
 
 ## 7. Merge Cadence
 

@@ -11,6 +11,8 @@
 3. `current-snapshot.md` 只保留稳定恢复信息，不写每包都会变化的“当前任务 / 待合提交 / 临时状态”。
 4. Guard 只防真实运行时风险。只防未来写法、文案口径、未消费字段或索引格式的 guard，不作为阻断项。
 5. 验证失败如果根因是仓库级 docs gate，而不是当前功能 runtime，handoff 记 1 行即可，不在当前会话反复补文档。
+6. 派工使用 `docs/tasks/<端>/current-task.json`，端会话按 JSON 执行，减少长自然语言上下文。
+7. 读取代码先 `rg` 定位 symbol、route、component、test、DTO、adapter，再读目标片段，不默认全文加载大文件。
 
 ## 2. 负责人和文件
 
@@ -38,10 +40,11 @@
 标准结尾：
 
 ```text
-Handoff 已更新：docs/tasks/<端>/task-handoff.md
-本轮任务：<任务名>
-验证：<命令和结果摘要>
-风险：<阻断/非阻断风险>
+STATUS: <done|blocked|needs-review>
+FILES: <关键文件，最多 5 个>
+TEST: <命令和结果摘要>
+NEXT: <下一步，没有写 none>
+RISK: <阻断/非阻断风险，没有写 none>
 ```
 
 如果无法更新 handoff，不能声明完成，必须说明原因和需要老梁处理的事项。
@@ -75,7 +78,8 @@ Commit 后主动判断是否需要重启服务：
 1. `AGENTS.md`
 2. `docs/lead/current-snapshot.md` 或本端 `current-snapshot.md`
 3. `docs/lead/handoff-protocol.md`
-4. 本端 `task-handoff.md`
-5. 当前任务源码、测试和最新相关 handoff
+4. 本端 `current-task.json`
+5. 本端 `task-handoff.md`
+6. 当前任务源码、测试和最新相关 handoff
 
 不要默认读取完整 PRD、技术方案、历史 dashboard 或旧归档；确需追历史时再按章节读取。

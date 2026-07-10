@@ -1,0 +1,28 @@
+{
+  "id": "ADMIN-E04-E05-LEAD-FOLLOWUP-SLA-CLOSEOUT-01",
+  "module": "lead-followup",
+  "goal": "平台端线索池完成跟进记录、持续时间、SLA 标红和完单原因主流程。",
+  "scope": [
+    "apps/admin-web",
+    "docs/tasks/admin-web"
+  ],
+  "files_hint": [
+    "apps/admin-web/app",
+    "apps/admin-web/src",
+    "apps/admin-web/components"
+  ],
+  "acceptance": [
+    "线索池可展示跟进记录和持续时间",
+    "SLA 超时有明确标红或等价提示",
+    "完单时按当前 MVP 口径要求原因"
+  ],
+  "test": [
+    "pnpm --filter @nuanyi/admin-web typecheck",
+    "pnpm --filter @nuanyi/admin-web build"
+  ],
+  "handoff_required": true,
+  "notes": [
+    "先用 rg 定位 leads 页面、adapter、status、test，再读目标片段",
+    "不要把投递线索池和其他独立线索池混在一起"
+  ]
+}

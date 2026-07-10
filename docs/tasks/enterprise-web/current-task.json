@@ -1,0 +1,28 @@
+{
+  "id": "ENTERPRISE-D08-APPLICATION-STATUS-ACTION-READBACK-01",
+  "module": "application-status",
+  "goal": "企业端完成投递状态操作后的列表和详情读回刷新。",
+  "scope": [
+    "apps/enterprise-web",
+    "docs/tasks/enterprise-web"
+  ],
+  "files_hint": [
+    "apps/enterprise-web/app",
+    "apps/enterprise-web/src",
+    "apps/enterprise-web/components"
+  ],
+  "acceptance": [
+    "企业处理投递状态后，页面展示与 API 最新状态一致",
+    "列表、详情或抽屉不会保留旧状态",
+    "不新增冗余运行时断言或内部空值兜底"
+  ],
+  "test": [
+    "pnpm --filter @nuanyi/enterprise-web typecheck",
+    "pnpm --filter @nuanyi/enterprise-web build"
+  ],
+  "handoff_required": true,
+  "notes": [
+    "先用 rg 定位 applications 页面、adapter、action、test，再读目标片段",
+    "完成后按服务刷新规则判断是否需要重启企业端"
+  ]
+}

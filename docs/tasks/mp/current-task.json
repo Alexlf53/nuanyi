@@ -1,0 +1,28 @@
+{
+  "id": "MP-E01-E02-APPLICATION-STATUS-MESSAGE-READBACK-01",
+  "module": "application-status-message",
+  "goal": "小程序读回投递最新状态和站内消息主流程。",
+  "scope": [
+    "apps/mp",
+    "docs/tasks/mp"
+  ],
+  "files_hint": [
+    "apps/mp/pages",
+    "apps/mp/src",
+    "apps/mp/services"
+  ],
+  "acceptance": [
+    "小程序投递记录可读回企业处理后的最新状态",
+    "站内消息列表或入口可展示本轮 API 返回的数据",
+    "编辑和展示逻辑不新增内部防御性兜底"
+  ],
+  "test": [
+    "pnpm --filter @nuanyi/mp typecheck",
+    "pnpm --filter @nuanyi/mp build"
+  ],
+  "handoff_required": true,
+  "notes": [
+    "先用 rg 定位 application、message、adapter、test，再读目标片段",
+    "小程序消息通知推送不在本轮范围"
+  ]
+}

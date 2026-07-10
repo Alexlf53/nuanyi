@@ -43,4 +43,5 @@
 1. `AGENTS.md`
 2. `docs/lead/handoff-protocol.md`
 3. `docs/tasks/enterprise-web/current-snapshot.md`
-4. 本文件
+4. `docs/tasks/enterprise-web/current-task.json`
+5. 本文件
