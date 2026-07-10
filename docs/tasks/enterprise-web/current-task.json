@@ -1,22 +1,23 @@
 {
-  "id": "ENTERPRISE-C05-COMPANY-PROFILE-API-INTEGRATION-01",
-  "module": "company-info-maintenance",
-  "goal": "企业端企业信息维护改接稳定 company profile API，完成保存后读回联调收口。",
+  "id": "ENTERPRISE-F03-ERROR-EMPTY-STATES-01",
+  "module": "error-empty-states",
+  "goal": "企业端核心页面统一加载、空态和错误态，保证 API 失败或无数据时可演示且不出现假成功。",
   "scope": [
     "apps/enterprise-web",
     "docs/tasks/enterprise-web"
   ],
   "files_hint": [
-    "apps/enterprise-web/src/features/enterprise-shell",
-    "apps/enterprise-web/src/features/enterprise-pages/company",
-    "apps/enterprise-web/src/features/enterprise-session",
-    "apps/enterprise-web/src/app/company"
+    "apps/enterprise-web/src/features/enterprise-pages/dashboard",
+    "apps/enterprise-web/src/features/enterprise-pages/applications",
+    "apps/enterprise-web/src/features/enterprise-pages/interviews",
+    "apps/enterprise-web/src/features/enterprise-pages/jobs",
+    "apps/enterprise-web/src/features/enterprise-pages/shared"
   ],
   "acceptance": [
-    "企业资料读取/保存优先走 `GET/PUT /api/v1/enterprise/company/profile`",
-    "保存成功后重新读 profile API 并更新只读卡片/编辑表单",
-    "保留入驻/审核入口不变，不修改企业入驻/审核状态机",
-    "API 缺口必须显示自然错误态或 stop line，不本地伪造保存成功",
+    "覆盖 `/dashboard`、`/applications`、`/interviews`、`/jobs` 的加载态、空态、错误态主流程",
+    "API 失败时显示自然错误态和重试入口，不本地伪造统计、投递、面试或职位",
+    "空列表文案能引导用户去已有主流程入口，如发布职位、查看投递、查看面试",
+    "不新增复杂设计系统、不改状态机、不做人才搜索/VIP",
     "页面用户可见文案自然，不出现 mock/fallback/seam/待接入/演示/准备态"
   ],
   "test": [
@@ -26,7 +27,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "先 rg 定位 company-onboarding-api-adapter/use-company-onboarding-flow，再读目标片段",
-    "只做 C05 profile API 接线，不碰职位、投递、面试或真实 OSS"
+    "先 rg 定位 dashboard/applications/interviews/jobs 的 loading/error/empty 分支，再读目标片段",
+    "优先复用现有组件和页面结构，别重做大版式"
   ]
 }

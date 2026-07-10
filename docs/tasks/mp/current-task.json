@@ -1,23 +1,24 @@
 {
-  "id": "MP-C03-C04-PROFILE-API-INTEGRATION-01",
-  "module": "profile-expectation-address",
-  "goal": "小程序求职期望和唯一住址改接稳定 profile API，完成保存后读回联调收口。",
+  "id": "MP-F02-F03-ACCESSIBLE-EMPTY-STATES-01",
+  "module": "accessibility-empty-states",
+  "goal": "小程序核心页面补无障碍语义、大字模式下的空态/错误态，提升演示稳定性。",
   "scope": [
     "apps/mp",
     "docs/tasks/mp"
   ],
   "files_hint": [
-    "apps/mp/src/pages/resume",
     "apps/mp/src/pages/profile",
-    "apps/mp/src/adapters",
+    "apps/mp/src/pages/jobs",
+    "apps/mp/src/pages/records",
+    "apps/mp/src/pages/applications",
     "apps/mp/src/components"
   ],
   "acceptance": [
-    "求职期望读取/保存改用 `GET/PUT /api/v1/miniapp/profile/job-expectation`，保存成功后重新读回",
-    "唯一住址读取/保存改用 `GET/PUT /api/v1/miniapp/profile/address`，保存成功后重新读回",
-    "保留现有列表/增删改查页可用，但当前期望/住址主入口优先走 profile API",
-    "API 不可用时显示自然错误态，不写本地成功结果",
-    "不做地图选点 SDK、复杂推荐算法、VIP、人才搜索或额外 guard/assertion"
+    "覆盖职位列表/详情、投递记录、投递详情、我的页关键按钮和空态的 aria-label/role",
+    "大字模式下关键卡片、按钮、状态标签不重叠、不溢出",
+    "API 失败或空数据时显示自然错误态/空态，不生成本地假职位、假投递、假消息",
+    "不做推送通知、地图、人才搜索、VIP、复杂推荐算法",
+    "不新增 guard-only/typecheck-only 任务；改动必须服务页面演示"
   ],
   "test": [
     "pnpm --filter @nuanyi/mp typecheck",
@@ -26,7 +27,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "先 rg 定位 miniapp-preference-api/address-adapter/job-expectation-store，再读目标片段",
-    "如 API 稳定路径未在基线内，写 stop line，不本地造成功"
+    "先 rg 定位 Empty、error、largeMode、aria-label、role，再读目标片段",
+    "优先小范围补齐用户可见页面，不改 API"
   ]
 }

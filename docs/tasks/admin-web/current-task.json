@@ -1,23 +1,23 @@
 {
-  "id": "ADMIN-A06-OPERATION-LOG-SMOKE-01",
-  "module": "operation-log",
-  "goal": "平台端核对操作日志页面是否具备 A06 演示能力，能展示关键操作日志；缺 API 时只做自然错误态和 stop line。",
+  "id": "ADMIN-E10-ROLE-SETTINGS-RUNTIME-CLOSEOUT-01",
+  "module": "settings-roles",
+  "goal": "平台端系统设置收口：角色权限页保留真实查询/保存，去掉无效导出/查询按钮，操作日志页保持真实 API 错误态。",
   "scope": [
     "apps/admin-web",
     "docs/tasks/admin-web"
   ],
   "files_hint": [
-    "apps/admin-web/src/app/settings/logs",
+    "apps/admin-web/src/app/settings/roles",
     "apps/admin-web/src/features/platform-pages/settings",
-    "apps/admin-web/src/features/platform-pages/logs",
     "apps/admin-web/src/features/platform-pages/shared"
   ],
   "acceptance": [
-    "确认 `/settings/logs` 页面可进入并能展示操作人、动作、目标对象、前后状态、时间",
-    "如果已有 API，接真实 adapter；如果 API 缺失，只保留自然错误态和 handoff stop line，不造成功日志",
-    "不新增复杂权限配置，不做审计日志底座后端，不做导出/批量操作",
+    "`/settings/roles` 角色列表读取和保存继续走真实 `/api/v1/admin/settings/roles`",
+    "移除或改实无效的“导出配置”和空 `onClick` 查询按钮，不保留假动作",
+    "保存角色后重新读回并更新权限明细；失败显示自然错误态",
+    "`/settings/logs` 不造本地成功日志；API 缺失时保持自然错误态",
     "用户可见文案不出现 mock/fallback/seam/待接入/演示/准备态",
-    "页面 runtime 有改动时补 `/settings/logs` HTTP 200"
+    "页面 runtime 有改动时补 `/settings/roles` 和 `/settings/logs` HTTP 200"
   ],
   "test": [
     "pnpm --filter @nuanyi/admin-web typecheck",
@@ -26,7 +26,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "先 rg 定位 settings/logs 页面和现有 admin API client，再读目标片段",
-    "只做平台端 smoke/轻量接线，不碰 API 后端"
+    "先 rg 定位 roles-page/admin-rbac-client/logs-page/operation-log-api，再读目标片段",
+    "只做平台端系统设置 runtime 收口，不碰 API 后端"
   ]
 }
