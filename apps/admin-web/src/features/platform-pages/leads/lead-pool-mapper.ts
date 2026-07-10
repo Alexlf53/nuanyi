@@ -17,6 +17,7 @@ export function toRow(detail: LeadPoolDetail): LeadPoolRow {
   return {
     key: detail.key,
     leadId: detail.leadId,
+    applicationId: detail.applicationId,
     candidateName: detail.candidateName,
     maskedMobile: detail.maskedMobile,
     jobTitle: detail.jobTitle,
@@ -214,6 +215,7 @@ export function mapApplicationLeadForDisplay(lead: ApplicationLeadDto): LeadPool
   return {
     key: lead.leadId,
     leadId: lead.leadId,
+    applicationId: lead.applicationId,
     candidateName: toNonEmptyText(lead.candidateName ?? candidate.name, '未命名求职者'),
     maskedMobile: maskMobile(
       lead.mobileMasked ??

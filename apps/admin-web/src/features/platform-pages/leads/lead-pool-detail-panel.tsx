@@ -4,6 +4,7 @@ import { Card, Descriptions, Empty, Space, Typography } from 'antd';
 import {
   deliveryStatusLabelMap,
   interviewStatusLabelMap,
+  leadSourceLabelMap,
   leadStatusLabelMap,
 } from './lead-pool-api';
 import type { LeadPoolDetail } from './lead-pool-api';
@@ -71,6 +72,8 @@ export function LeadPoolDetailPanel({ detail }: { detail: LeadPoolDetail }) {
       </Card>
       <Card size="small" title="投递与职位信息">
         <Descriptions column={2} size="small">
+          <Descriptions.Item label="投递编号">{detail.applicationId}</Descriptions.Item>
+          <Descriptions.Item label="线索来源">{leadSourceLabelMap[detail.source]}</Descriptions.Item>
           <Descriptions.Item label="职位">{detail.jobTitle}</Descriptions.Item>
           <Descriptions.Item label="企业">{detail.companyName}</Descriptions.Item>
           <Descriptions.Item label="当前跟进人">{detail.currentStaff}</Descriptions.Item>

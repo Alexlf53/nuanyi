@@ -16,6 +16,7 @@ const mockLeadDetails: LeadPoolDetail[] = [
   {
     key: 'lead-1001',
     leadId: 'lead-1001',
+    applicationId: 'application-1001',
     candidateName: '王明',
     maskedMobile: '138****2468',
     jobTitle: '行政文员',
@@ -59,6 +60,7 @@ const mockLeadDetails: LeadPoolDetail[] = [
   {
     key: 'lead-1002',
     leadId: 'lead-1002',
+    applicationId: 'application-1002',
     candidateName: '赵敏',
     maskedMobile: '136****9021',
     jobTitle: '客服专员',
@@ -103,6 +105,7 @@ const mockLeadDetails: LeadPoolDetail[] = [
   {
     key: 'lead-1003',
     leadId: 'lead-1003',
+    applicationId: 'application-1003',
     candidateName: '李晓华',
     maskedMobile: '139****7310',
     jobTitle: '仓储助理',
@@ -146,6 +149,7 @@ const mockLeadDetails: LeadPoolDetail[] = [
   {
     key: 'lead-1004',
     leadId: 'lead-1004',
+    applicationId: 'application-1004',
     candidateName: '陈峰',
     maskedMobile: '137****4426',
     jobTitle: '数据标注员',
@@ -186,6 +190,7 @@ const mockLeadDetails: LeadPoolDetail[] = [
   {
     key: 'lead-1005',
     leadId: 'lead-1005',
+    applicationId: 'application-1005',
     candidateName: '周宁',
     maskedMobile: '135****8088',
     jobTitle: '前台接待',

@@ -18,6 +18,7 @@ export type LeadPoolCompletionReason = 'candidate_not_interested' | 'company_not
 export type LeadPoolRow = {
   key: string;
   leadId: string;
+  applicationId: string;
   candidateName: string;
   maskedMobile: string;
   jobTitle: string;
@@ -124,7 +125,7 @@ export type LeadPoolApiAdapter = {
 
 export type ApplicationLeadDto = {
   leadId: string;
-  applicationId?: string;
+  applicationId: string;
   userId?: string;
   companyId?: string;
   jobId?: string;

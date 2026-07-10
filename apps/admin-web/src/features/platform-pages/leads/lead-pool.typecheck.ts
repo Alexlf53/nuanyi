@@ -692,6 +692,7 @@ const serializedMockDetails = JSON.stringify(mockDetails);
 
 const mappedApiLead = mapApplicationLeadForDisplay({
   leadId: 'api-lead-1',
+  applicationId: 'application-api-1',
   candidateName: '真实求职者',
   mobileMasked: '138****5678',
   idCardNumber: '310101199001010000',
@@ -803,6 +804,7 @@ if (JSON.stringify(mappedApiLead).includes(ApplicationStatus.ContinueProcessing)
 
 const mappedNewLeadStatus = mapApplicationLeadForDisplay({
   leadId: 'api-lead-new',
+  applicationId: 'application-api-new',
   leadStatus: 'new',
   applicationStatus: 'submitted',
 }).leadStatus;
