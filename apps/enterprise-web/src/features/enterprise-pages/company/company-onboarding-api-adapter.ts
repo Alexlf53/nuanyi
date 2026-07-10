@@ -1,4 +1,8 @@
-import type { CompanyAuthStatus, EnterpriseSession } from '@nuanyi/shared-kernel';
+import type {
+  CompanyAuthStatus,
+  EnterpriseSession,
+  FileAssetPatchDto,
+} from '@nuanyi/shared-kernel';
 
 import {
   resolveCompanyOnboardingAuditFlags,
@@ -76,7 +80,10 @@ type CompanyOnboardingRequestInit = RequestInit & {
 export type CompanyOnboardingApiSubmitInput = Omit<
   CompanyOnboardingApiAuditProfile,
   'companyId' | 'auditTaskId' | 'authStatus' | 'submittedAt' | 'reviewedAt' | 'rejectReason' | 'rejectedFields'
->;
+> & {
+  logoFilePatch?: FileAssetPatchDto;
+  businessLicenseFilePatch?: FileAssetPatchDto;
+};
 
 const companyOnboardingEndpoint = '/enterprise/company/onboarding';
 const companyProfileEndpoint = '/enterprise/company/profile';
@@ -108,6 +115,7 @@ export function createCompanyOnboardingSessionContext(session: EnterpriseSession
 export function toCompanyOnboardingApiSubmitInput(
   values: CompanyOnboardingFormValues,
   sessionContext: CompanyOnboardingSessionContext,
+  previousValues?: CompanyOnboardingFormValues,
 ): CompanyOnboardingApiSubmitInput {
   return {
     adminMobile: sessionContext.adminMobile,
@@ -124,13 +132,42 @@ export function toCompanyOnboardingApiSubmitInput(
     landlinePhone: values.landlinePhone || undefined,
     wechatId: values.wechatId || undefined,
     contactEmail: values.contactEmail || undefined,
-    logoFile: values.logoUploaded
-      ? values.logoFileRef
-      : undefined,
-    businessLicenseFile: values.licenseUploaded
-      ? values.licenseFileRef
-      : undefined,
+    logoFile: undefined,
+    businessLicenseFile: undefined,
+    logoFilePatch: toFileAssetPatch(
+      values.logoUploaded,
+      values.logoFileRef,
+      previousValues?.logoUploaded,
+      previousValues?.logoFileRef,
+    ),
+    businessLicenseFilePatch: toFileAssetPatch(
+      values.licenseUploaded,
+      values.licenseFileRef,
+      previousValues?.licenseUploaded,
+      previousValues?.licenseFileRef,
+    ),
   };
+}
+
+function toFileAssetPatch(
+  uploaded: boolean,
+  file: CompanyOnboardingFormValues['logoFileRef'],
+  previousUploaded: boolean | undefined,
+  previousFile: CompanyOnboardingFormValues['logoFileRef'] | undefined,
+): FileAssetPatchDto | undefined {
+  if (previousUploaded === undefined) {
+    return uploaded && file ? { action: 'replace', file } : undefined;
+  }
+
+  if (!uploaded) {
+    return previousUploaded ? { action: 'clear' } : undefined;
+  }
+
+  if (!file || !previousFile || file.fileId !== previousFile.fileId) {
+    return file ? { action: 'replace', file } : undefined;
+  }
+
+  return undefined;
 }
 
 export function fromCompanyOnboardingApiProfile(profile: CompanyOnboardingApiAuditProfile): CompanyOnboardingState {

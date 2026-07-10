@@ -2,7 +2,9 @@ import type {
   CompanyOnboardingFormValues,
   CompanyOnboardingUploadRef,
 } from './company-onboarding-model';
-import { toCompanyOnboardingApiSubmitInput } from './company-onboarding-api-adapter';
+import {
+  toCompanyOnboardingApiSubmitInput,
+} from './company-onboarding-api-adapter';
 
 const uploadRef: CompanyOnboardingUploadRef = {
   fileId: 'file-1',
@@ -49,12 +51,12 @@ const submitInput = toCompanyOnboardingApiSubmitInput(companyFormValues, {
   adminMobile: '13800000000',
 });
 
-if (submitInput.logoFile?.fileUrl !== '/materials/dev/company-1/logo.png') {
-  throw new Error('Company logo upload should submit prepared fileUrl.');
+if (submitInput.logoFilePatch?.action !== 'replace' || submitInput.logoFilePatch.file.fileUrl !== '/materials/dev/company-1/logo.png') {
+  throw new Error('Company logo upload should submit a replace patch.');
 }
 
-if (submitInput.businessLicenseFile?.fileUrl !== '/materials/dev/company-1/license.pdf') {
-  throw new Error('Company license upload should submit prepared fileUrl.');
+if (submitInput.businessLicenseFilePatch?.action !== 'replace' || submitInput.businessLicenseFilePatch.file.fileUrl !== '/materials/dev/company-1/license.pdf') {
+  throw new Error('Company license upload should submit a replace patch.');
 }
 
 const submitInputWithoutLogo = toCompanyOnboardingApiSubmitInput({
@@ -68,6 +70,31 @@ const submitInputWithoutLogo = toCompanyOnboardingApiSubmitInput({
   adminMobile: '13800000000',
 });
 
-if (submitInputWithoutLogo.logoFile !== undefined) {
-  throw new Error('Company profile save should remove logoFile when logoUploaded is false.');
+if (submitInputWithoutLogo.logoFilePatch !== undefined) {
+  throw new Error('Company profile save without previous file should not submit a logo patch.');
+}
+
+const submitInputAfterLogoClear = toCompanyOnboardingApiSubmitInput({
+  ...companyFormValues,
+  logoUploaded: false,
+  logoFileName: undefined,
+  logoFileRef: undefined,
+}, {
+  companyId: 'company-1',
+  accountId: 'account-1',
+  adminMobile: '13800000000',
+}, companyFormValues);
+
+if (submitInputAfterLogoClear.logoFilePatch?.action !== 'clear') {
+  throw new Error('Company profile save should submit a clear logo patch.');
+}
+
+const submitInputWithoutChanges = toCompanyOnboardingApiSubmitInput(companyFormValues, {
+  companyId: 'company-1',
+  accountId: 'account-1',
+  adminMobile: '13800000000',
+}, companyFormValues);
+
+if (submitInputWithoutChanges.logoFilePatch !== undefined || submitInputWithoutChanges.businessLicenseFilePatch !== undefined) {
+  throw new Error('Company profile save without file changes should not submit file patches.');
 }
