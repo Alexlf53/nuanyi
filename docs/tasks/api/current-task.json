@@ -1,36 +1,36 @@
 {
-  "id": "API-A04-COMPANY-FILE-CLEAR-LIFECYCLE-01",
-  "module": "company-file-lifecycle",
-  "goal": "补齐企业 Logo 与营业执照的显式清除、完整元数据和 Prisma 读回语义，解除企业端 F04 删除闭环阻断。",
+  "id": "API-A04-COMPANY-FILE-POSTGRES-RESTART-SMOKE-01",
+  "module": "company-file-postgres-restart-smoke",
+  "goal": "在真实 PostgreSQL 上验收企业文件首次保存、Logo 清除、营业执照替换及 API 重启后的持久化读回。",
   "scope": [
     "apps/api",
-    "packages/shared-kernel",
     "prisma",
     "docs/tasks/api"
   ],
   "files_hint": [
-    "packages/shared-kernel/src/contracts",
-    "apps/api/src/modules/apps/enterprise-bff/company-onboarding",
+    "apps/api/src/modules/apps/enterprise/company-onboarding",
     "apps/api/src/modules/domain/company-onboarding",
     "apps/api/src/modules/foundation/files",
     "apps/api/test"
   ],
   "acceptance": [
-    "保存契约能明确区分文件未修改与显式清除，不使用 undefined/null 混淆语义",
-    "Logo 或营业执照清除后 Prisma 关联被移除，再次读取不返回旧文件",
-    "FileAssetDto 读回包含 A04 需要的 fileId、fileName、fileUrl、mimeType、fileSize、createdAt",
-    "替换文件时只保留新关联，不误删其他 owner/purpose 的文件元数据",
-    "补 contract 覆盖未修改、清除、替换、重启后读回，并完成 API typecheck/build"
+    "真实 PostgreSQL 执行 migrate deploy 后，唯一测试企业可完成首次文件保存、Logo 清除和营业执照替换",
+    "API 重启后 /enterprise/company-onboarding、/enterprise/company/onboarding、/enterprise/company/profile 均从数据库读回清除态与新营业执照元数据",
+    "记录测试企业标识、服务端口、迁移、health 与 HTTP 验收结果",
+    "不修改 A04 实现、不清理旧文件元数据或测试企业数据"
   ],
   "test": [
-    "pnpm --filter @nuanyi/api exec tsx test/*company*file*.test.ts",
+    "DATABASE_URL=... pnpm exec prisma migrate deploy --schema prisma/schema.prisma",
+    "DATABASE_URL=... pnpm exec prisma migrate status --schema prisma/schema.prisma",
+    "PORT=4315 DATABASE_URL=... pnpm --filter @nuanyi/api start:dev",
+    "curl /api/v1/health and three enterprise company GET routes after restart",
     "pnpm --filter @nuanyi/api typecheck",
     "pnpm --filter @nuanyi/api build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "先检查 feat/api-file-delete-lifecycle-20260710 的历史提交，但从最新 main 新建自己的分支，不改旧 worktree",
-    "这是公共契约和存储边界任务，先读公共底座；不实现真实 OSS 删除"
+    "测试企业为 company-a04-pg-smoke-20260710，统一社会信用代码为 91330100SMOKE00001",
+    "真实 smoke 仅写入该唯一企业数据；禁止批量清理，保留数据用于追溯"
   ]
 }
