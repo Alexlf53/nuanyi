@@ -31,7 +31,6 @@ import {
   getInterviewActionSuccessMessage,
   getInterviewDetail,
   getInterviewReinviteFormGapPolicy,
-  getInterviewReadSource,
   getInterviewSummaryMetrics,
   getTodayInterviewAgenda,
   interviewRecentTimelineItems,
@@ -367,7 +366,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
       <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
         <PageSection
           title="面试邀请"
-          description={`按统一面试状态口径管理邀约、确认、待面试、完成和结果展示；当前面试记录${getInterviewReadSource() === 'api' ? '已同步最新数据' : '展示本地演示数据'}，处理动作${actionExecutionReadiness.canExecute ? '可正常使用' : '正在准备中'}。`}
+          description="按统一面试状态口径管理邀约、确认、待面试、完成和结果展示。"
           primaryAction={{ label: '新建邀约', icon: <PlusOutlined /> }}
           secondaryAction={{ label: '查看日程', icon: <CalendarOutlined /> }}
         />

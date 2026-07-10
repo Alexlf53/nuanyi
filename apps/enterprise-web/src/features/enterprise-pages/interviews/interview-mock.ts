@@ -35,6 +35,8 @@ export const mockInterviewDetails: InterviewDetail[] = [
       {
         key: 'interview-20260702-001-history-1',
         status: InterviewStatus.PendingConfirmation,
+        source: '企业',
+        operator: '企业 HR',
         occurredAt: formatMockInterviewDate(-1, '18:20'),
         content: '企业已发出面试邀约，等待求职者确认。',
       },
@@ -62,12 +64,17 @@ export const mockInterviewDetails: InterviewDetail[] = [
       {
         key: 'interview-20260702-004-history-1',
         status: InterviewStatus.PendingInterview,
+        source: '求职者',
+        operator: '求职者',
         occurredAt: formatMockInterviewDate(-2, '09:40'),
         content: '求职者已进入待面试状态。',
       },
       {
         key: 'interview-20260702-004-history-2',
+        fromStatus: InterviewStatus.PendingInterview,
         status: InterviewStatus.Completed,
+        source: '企业',
+        operator: '企业 HR',
         occurredAt: formatMockInterviewDate(-1, '16:10'),
         content: '本轮面试已完成，等待录入结果。',
       },
@@ -95,12 +102,17 @@ export const mockInterviewDetails: InterviewDetail[] = [
       {
         key: 'interview-20260702-009-history-1',
         status: InterviewStatus.Completed,
+        source: '企业',
+        operator: '企业 HR',
         occurredAt: formatMockInterviewDate(-4, '11:10'),
         content: '本轮面试已完成。',
       },
       {
         key: 'interview-20260702-009-history-2',
+        fromStatus: InterviewStatus.Completed,
         status: InterviewStatus.NotPassed,
+        source: '企业',
+        operator: '企业 HR',
         occurredAt: formatMockInterviewDate(-3, '10:00'),
         content: '企业已记录本轮面试暂未通过。',
       },
@@ -140,6 +152,7 @@ export function findMockInterviewDetail(interviewId: string): InterviewDetail | 
 }
 
 export function toInterviewRecord(detail: InterviewDetail): InterviewRecord {
+  const latestHistory = detail.history.at(-1);
   return {
     interviewId: detail.interviewId,
     candidateName: detail.candidateName,
@@ -148,6 +161,7 @@ export function toInterviewRecord(detail: InterviewDetail): InterviewRecord {
     scheduledAt: detail.scheduledAt,
     locationSummary: detail.locationLabel,
     status: detail.status,
+    statusSource: latestHistory?.source ?? '未记录',
     latestActionSummary: detail.latestNote,
     owner: detail.owner,
     round: detail.round,
@@ -251,6 +265,8 @@ export function upsertMockInterviewFromInvitation(input: {
       {
         key: `${interviewId}-history-1`,
         status: InterviewStatus.PendingConfirmation,
+        source: '企业',
+        operator: '企业 HR',
         occurredAt: formatMockInterviewDate(0, formatNowTime()),
         content: remark,
       },
@@ -265,7 +281,10 @@ function pushMockHistory(detail: InterviewDetail, status: InterviewStatus, conte
     ...detail.history,
     {
       key: `${detail.interviewId}-history-${detail.history.length + 1}`,
+      fromStatus: detail.history.at(-1)?.status,
       status,
+      source: '企业',
+      operator: '企业 HR',
       occurredAt: formatMockInterviewDate(0, formatNowTime()),
       content,
     },

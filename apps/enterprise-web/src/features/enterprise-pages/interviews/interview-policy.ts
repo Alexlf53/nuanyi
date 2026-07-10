@@ -42,20 +42,20 @@ const reinvitableInterviewStatuses = new Set<InterviewStatus>([
 ]);
 
 const interviewApiFieldGapPolicy: InterviewApiFieldGapPolicy = {
-  roundLabelFallback: '待 API 返回',
+  roundLabelFallback: '未填写',
   ownerLabelFallback: '企业招聘负责人',
   interviewerLabelFallback: '未填写',
-  interviewerPhoneFallback: '待 API 返回',
-  companyLabelFallback: '待 API 返回',
-  locationLabelFallback: '待 API 返回',
+  interviewerPhoneFallback: '未填写',
+  companyLabelFallback: '未填写',
+  locationLabelFallback: '未填写',
   contactLabelFallback: '未填写',
-  contactPhoneFallback: '待 API 返回',
+  contactPhoneFallback: '未填写',
   methodFilterSource: 'adapter_post_filter',
 };
 
 const interviewReinviteFormGapPolicy: InterviewReinviteFormGapPolicy = {
   mode: 'minimal_api_compatible',
-  summary: '再次邀约会沿用当前面试基础信息；如需重新填写面试安排，请等待后续功能开放。',
+  summary: '再次邀约会沿用当前面试基础信息；如需重新填写面试安排，请在新的邀约功能开放后处理。',
   specPath: 'docs/tasks/enterprise-web/interview-reinvite-form-gap-spec.md',
 };
 

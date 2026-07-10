@@ -33,6 +33,7 @@ export function fromEnterpriseInterviewListItemDto(dto: EnterpriseInterviewListI
 
   const detail = findMockInterviewDetail(interviewId);
   const fieldGapPolicy = getInterviewApiFieldGapPolicy();
+  const latestHistory = dto.statusHistory.at(-1);
   return {
     interviewId,
     candidateName: dto.candidate?.name ?? detail?.candidateName ?? '未命名求职者',
@@ -41,7 +42,8 @@ export function fromEnterpriseInterviewListItemDto(dto: EnterpriseInterviewListI
     scheduledAt: formatInterviewDateTime(dto.scheduledAt ?? detail?.scheduledAt),
     locationSummary: dto.addressOrLink ?? detail?.locationLabel ?? fieldGapPolicy.locationLabelFallback,
     status: dto.status,
-    latestActionSummary: resolveInterviewLatestActionSummary(dto.status, detail?.latestNote),
+    statusSource: formatInterviewStatusSource(latestHistory?.sourceType),
+    latestActionSummary: resolveInterviewLatestActionSummary(dto.status, latestHistory?.remark ?? detail?.latestNote),
     owner: detail?.owner ?? fieldGapPolicy.ownerLabelFallback,
     round: detail?.round ?? fieldGapPolicy.roundLabelFallback,
   };
@@ -142,10 +144,28 @@ export function normalizeInterviewMethod(value: string | InterviewMethod | undef
 function fromInterviewStatusHistoryDto(history: InterviewStatusHistoryDto): InterviewTimelineItem {
   return {
     key: history.historyId,
+    fromStatus: history.fromStatus,
     status: history.toStatus,
+    source: formatInterviewStatusSource(history.sourceType),
+    operator: history.operatorId ?? '系统记录',
     occurredAt: formatInterviewDateTime(history.createdAt),
     content: history.remark?.trim() || buildInterviewHistoryContent(history.toStatus),
   };
+}
+
+function formatInterviewStatusSource(sourceType: InterviewStatusHistoryDto['sourceType'] | undefined): string {
+  switch (sourceType) {
+    case 'enterprise':
+      return '企业';
+    case 'platform':
+      return '平台客服';
+    case 'candidate':
+      return '求职者';
+    case 'system':
+      return '系统';
+    default:
+      return '未记录';
+  }
 }
 
 function buildInterviewHistoryContent(status: InterviewStatus): string {

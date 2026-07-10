@@ -92,20 +92,29 @@ if (mappedApiDetail.method !== 'video') {
 if (!mappedApiDetail.history.length) {
   throw new Error('Interview API detail mapper must expose status history.');
 }
-if (fieldGapPolicy.roundLabelFallback !== '待 API 返回') {
-  throw new Error('Interview round fallback label must stay on safe API-waiting copy.');
+if (mappedApiDetail.history[0].source !== '平台客服') {
+  throw new Error('Interview status history mapper must expose platform customer service source.');
+}
+if (mappedApiDetail.history[0].operator !== 'platform-agent-1') {
+  throw new Error('Interview status history mapper must expose status history operator.');
+}
+if (mappedApiDetail.history[0].fromStatus !== InterviewStatus.PendingConfirmation) {
+  throw new Error('Interview status history mapper must preserve previous status.');
+}
+if (fieldGapPolicy.roundLabelFallback !== '未填写') {
+  throw new Error('Interview round fallback label must stay on natural empty-state copy.');
 }
 if (fieldGapPolicy.ownerLabelFallback !== '企业招聘负责人') {
   throw new Error('Interview owner fallback label must stay centralized in adapter.');
 }
-if (fieldGapPolicy.locationLabelFallback !== '待 API 返回') {
-  throw new Error('Interview location fallback label must stay on safe API-waiting copy.');
+if (fieldGapPolicy.locationLabelFallback !== '未填写') {
+  throw new Error('Interview location fallback label must stay on natural empty-state copy.');
 }
 if (fieldGapPolicy.contactLabelFallback !== '未填写') {
   throw new Error('Interview contact fallback label must stay on safe empty-state copy.');
 }
-if (fieldGapPolicy.contactPhoneFallback !== '待 API 返回') {
-  throw new Error('Interview contact phone fallback label must stay on safe API-waiting copy.');
+if (fieldGapPolicy.contactPhoneFallback !== '未填写') {
+  throw new Error('Interview contact phone fallback label must stay on natural empty-state copy.');
 }
 if (fieldGapPolicy.methodFilterSource !== 'adapter_post_filter') {
   throw new Error('Interview method filter gap must stay adapter-owned until API query support lands.');
@@ -113,8 +122,8 @@ if (fieldGapPolicy.methodFilterSource !== 'adapter_post_filter') {
 if (reinviteFormGapPolicy.mode !== 'minimal_api_compatible') {
   throw new Error('Interview reinvite form gap policy must remain explicit about minimal API compatibility before contract lands.');
 }
-if (!reinviteFormGapPolicy.summary.includes('最小 API 兼容')) {
-  throw new Error('Interview reinvite form gap policy must explain the current minimal API compatible boundary.');
+if (reinviteFormGapPolicy.summary.includes('API')) {
+  throw new Error('Interview reinvite form gap policy must not expose engineering wording to users.');
 }
 if (reinviteFormGapPolicy.specPath !== 'docs/tasks/enterprise-web/interview-reinvite-form-gap-spec.md') {
   throw new Error('Interview reinvite form gap policy must point to the tracked spec document.');
@@ -277,9 +286,11 @@ function createInterviewDetailDto(): EnterpriseInterviewDetailDto {
     statusHistory: [
       {
         historyId: 'history-1',
+        fromStatus: InterviewStatus.PendingConfirmation,
         toStatus: InterviewStatus.PendingConfirmation,
-        sourceType: 'enterprise',
-        remark: '企业已发出面试邀约。',
+        sourceType: 'platform',
+        operatorId: 'platform-agent-1',
+        remark: '平台客服协助确认面试状态。',
         createdAt: '2026-07-01T18:20:00.000Z',
       },
     ],

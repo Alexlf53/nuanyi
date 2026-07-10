@@ -132,6 +132,7 @@ export function createInterviewColumns(input: {
       width: 150,
       render: (status: InterviewRecord['status']) => <InterviewStatusPanel status={status} variant="compact" />,
     },
+    { title: '状态来源', dataIndex: 'statusSource', key: 'statusSource', width: 112 },
     {
       title: '最近动作',
       dataIndex: 'latestActionSummary',

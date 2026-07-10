@@ -21,6 +21,7 @@ export interface InterviewRecord {
   scheduledAt: string;
   locationSummary: string;
   status: InterviewStatus;
+  statusSource: string;
   latestActionSummary: string;
   owner: string;
   round: string;
@@ -86,7 +87,10 @@ export interface InterviewSummaryMetric {
 
 export interface InterviewTimelineItem {
   key: string;
+  fromStatus?: InterviewStatus;
   status: InterviewStatus;
+  source: string;
+  operator: string;
   content: string;
   occurredAt?: string;
 }

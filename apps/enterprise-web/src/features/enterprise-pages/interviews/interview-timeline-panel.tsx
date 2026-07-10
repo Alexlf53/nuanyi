@@ -1,5 +1,6 @@
 import { CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined } from '@ant-design/icons';
-import { Timeline } from 'antd';
+import { Space, Timeline, Typography } from 'antd';
+import { interviewStatusLabelMap } from '@nuanyi/shared-kernel';
 
 import {
   getInterviewStatusPresentation,
@@ -38,5 +39,18 @@ function getInterviewTimelineIcon(status: InterviewTimelineItem['status']) {
 }
 
 function getInterviewTimelineContent(item: InterviewTimelineItem) {
-  return item.occurredAt ? `${item.occurredAt} · ${item.content}` : item.content;
+  const statusChange = item.fromStatus
+    ? `从${interviewStatusLabelMap[item.fromStatus]}变更为${interviewStatusLabelMap[item.status]}`
+    : interviewStatusLabelMap[item.status];
+
+  return (
+    <Space direction="vertical" size={2}>
+      <Typography.Text>{item.content}</Typography.Text>
+      <Typography.Text type="secondary">{`状态：${statusChange}`}</Typography.Text>
+      <Typography.Text type="secondary">{`来源：${item.source} | 操作人：${item.operator}`}</Typography.Text>
+      {item.occurredAt ? (
+        <Typography.Text type="secondary">{`时间：${item.occurredAt}`}</Typography.Text>
+      ) : null}
+    </Space>
+  );
 }

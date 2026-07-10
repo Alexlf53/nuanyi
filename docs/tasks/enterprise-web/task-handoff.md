@@ -17,8 +17,8 @@
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | `/applications` 投递状态处理、简历快照读回、面试 |
-| 最近完成 | `2026-07-10-enterprise-d08-application-status-action-readback-closeout.md` |
-| 当前派工 | `ENTERPRISE-D08-APPLICATION-STATUS-ACTION-READBACK-01` |
+| 最近完成 | `2026-07-10-enterprise-e06-platform-override-readback.md` |
+| 当前派工 | `ENTERPRISE-E06-PLATFORM-OVERRIDE-READBACK-01` |
 
 ## 交接写法
 
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-10-enterprise-d08-application-status-action-readback-closeout.md`
-2. `handoffs/2026-07-10-enterprise-d07-application-resume-snapshot-readback-closeout.md`
-3. `handoffs/2026-07-10-enterprise-application-override-readback-e2e-smoke-closeout.md`
-4. `handoffs/2026-07-09-enterprise-platform-override-readback-closeout.md`
-5. `handoffs/2026-07-09-enterprise-company-profile-maintenance-real-api-closeout.md`
-6. `handoffs/2026-07-09-enterprise-applications-interview-result-closeout.md`
-7. `handoffs/2026-07-09-enterprise-interview-mainline-closeout.md`
-8. `archive/task-handoff-history-before-slim-2026-07-08.md`
+1. `handoffs/2026-07-10-enterprise-e06-platform-override-readback.md`
+2. `handoffs/2026-07-10-enterprise-d08-application-status-action-readback-closeout.md`
+3. `handoffs/2026-07-10-enterprise-d07-application-resume-snapshot-readback-closeout.md`
+4. `handoffs/2026-07-10-enterprise-application-override-readback-e2e-smoke-closeout.md`
+5. `handoffs/2026-07-09-enterprise-platform-override-readback-closeout.md`
+6. `handoffs/2026-07-09-enterprise-company-profile-maintenance-real-api-closeout.md`
+7. `handoffs/2026-07-09-enterprise-applications-interview-result-closeout.md`
+8. `handoffs/2026-07-09-enterprise-interview-mainline-closeout.md`
 
 ## 恢复阅读顺序
 
