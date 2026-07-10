@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import BottomActionBar from '@/components/BottomActionBar.vue';
+import EntityAvatar from '@/components/EntityAvatar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { getJobDetail, loadJobDetailWithState } from '@/adapters/job-adapter';
@@ -15,7 +16,6 @@ const openingCheck = ref(false);
 const runtimeCopy = ref<RuntimeStateCopy | undefined>();
 const runtimeActionKind = ref<'back' | 'retry'>('back');
 const jobDetail = computed(() => job.value);
-const logoText = computed(() => job.value?.companyName.slice(0, 4) ?? '');
 const visibleTags = computed(() => job.value?.tags.length ? job.value.tags : ['岗位标签待同步']);
 const visibleAccessibilityTags = computed(() => job.value?.accessibilityTags.length ? job.value.accessibilityTags : ['无障碍信息待同步']);
 const benefitText = computed(() => job.value?.benefits.length ? job.value.benefits.join('、') : '福利待遇待同步');
@@ -142,7 +142,13 @@ function handleRuntimeAction() {
       <view class="job-detail__section ny-card">
         <text class="ny-section-title">公司信息</text>
         <view class="job-detail__company">
-          <view class="job-detail__logo" :aria-label="`${jobDetail.companyName} logo`">{{ logoText }}</view>
+          <EntityAvatar
+            :image-url="jobDetail.companyLogoUrl"
+            kind="company"
+            :name="jobDetail.companyName"
+            shape="rounded"
+            size="medium"
+          />
           <view class="job-detail__company-copy">
             <text class="job-detail__company-name">{{ jobDetail.companyName }}</text>
             <text class="job-detail__meta">{{ jobDetail.companyCertified ? '已认证' : '未展示认证' }} · {{ jobDetail.companyScale }} · {{ jobDetail.companyIndustry }}</text>
@@ -258,21 +264,6 @@ function handleRuntimeAction() {
   display: flex;
   align-items: center;
   gap: 20rpx;
-}
-
-.job-detail__logo {
-  display: flex;
-  width: 88rpx;
-  height: 88rpx;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--ny-radius-control);
-  background: var(--ny-color-primary-light);
-  color: var(--ny-color-primary);
-  font-size: 24rpx;
-  font-weight: 800;
-  text-align: center;
 }
 
 .job-detail__company-copy {

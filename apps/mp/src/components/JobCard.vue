@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import EntityAvatar from '@/components/EntityAvatar.vue';
 import type { JobSummary } from '@/types/models';
 
 const props = defineProps<{
@@ -29,11 +30,21 @@ const jobWorkSummary = computed(() => `${props.job.workDistrict}${props.compact 
       <text class="job-card__salary">{{ job.salaryRange }}</text>
     </view>
     <view class="job-card__company">
-      <text>{{ job.companyName }}</text>
-      <text> · </text>
-      <text v-if="job.companyCertified">已认证 · </text>
-      <text>{{ job.companyScale }}</text>
-      <text v-if="!compact"> · {{ job.companyIndustry }}</text>
+      <EntityAvatar
+        :image-url="job.companyLogoUrl"
+        kind="company"
+        :name="job.companyName"
+        shape="rounded"
+        size="small"
+      />
+      <view class="job-card__company-copy">
+        <text>{{ job.companyName }}</text>
+        <text>
+          <text v-if="job.companyCertified">已认证 · </text>
+          <text>{{ job.companyScale }}</text>
+          <text v-if="!compact"> · {{ job.companyIndustry }}</text>
+        </text>
+      </view>
     </view>
     <text class="job-card__summary">{{ jobRequirementSummary }}</text>
     <view v-if="!compact" class="job-card__tags">
@@ -87,10 +98,21 @@ const jobWorkSummary = computed(() => `${props.job.workDistrict}${props.compact 
 }
 
 .job-card__company {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-secondary-size);
   font-weight: 500;
   line-height: var(--ny-font-secondary-line);
+}
+
+.job-card__company-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4rpx;
 }
 
 .job-card__summary {

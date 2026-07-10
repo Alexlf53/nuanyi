@@ -17,8 +17,8 @@
 | 长期 cwd | `/Users/hada6/.codex/worktrees/44ee/MVP` |
 | 主目录 | `apps/mp` |
 | 当前主线 | 小程序我的页、投递记录、面试记录、站内消息、残疾证认证、小程序职位流 |
-| 最近完成 | `2026-07-10-me-overview-todo-summary.md` |
-| 当前派工 | `MP-E07-ME-OVERVIEW-TODO-SUMMARY-01` |
+| 最近完成 | `2026-07-10-avatar-logo-fallback.md` |
+| 当前派工 | `MP-F01-AVATAR-LOGO-FALLBACK-01` |
 
 ## 交接写法
 
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-10-me-overview-todo-summary.md`
-2. `handoffs/2026-07-10-platform-override-readback.md`
-3. `handoffs/2026-07-10-interview-response-readback.md`
-4. `handoffs/2026-07-10-application-status-message-readback.md`
-5. `handoffs/2026-07-10-application-create-readback.md`
-6. `handoffs/2026-07-10-application-certification-e2e-smoke.md`
-7. `handoffs/2026-07-10-application-precheck-certification-closeout.md`
-8. `handoffs/2026-07-09-platform-override-application-readback.md`
+1. `handoffs/2026-07-10-avatar-logo-fallback.md`
+2. `handoffs/2026-07-10-me-overview-todo-summary.md`
+3. `handoffs/2026-07-10-platform-override-readback.md`
+4. `handoffs/2026-07-10-interview-response-readback.md`
+5. `handoffs/2026-07-10-application-status-message-readback.md`
+6. `handoffs/2026-07-10-application-create-readback.md`
+7. `handoffs/2026-07-10-application-certification-e2e-smoke.md`
+8. `handoffs/2026-07-10-application-precheck-certification-closeout.md`
 
 ## 恢复阅读顺序
 

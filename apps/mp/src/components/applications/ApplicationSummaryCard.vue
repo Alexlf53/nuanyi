@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EntityAvatar from '@/components/EntityAvatar.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import type { ApplicationRecord } from '@/types/models';
 
@@ -10,10 +11,19 @@ defineProps<{
 <template>
   <view class="application-summary-card ny-card">
     <view class="application-summary-card__headline">
-      <text class="application-summary-card__title">{{ application.job.title }}</text>
+      <EntityAvatar
+        :image-url="application.job.companyLogoUrl"
+        kind="company"
+        :name="application.job.companyName"
+        shape="rounded"
+        size="medium"
+      />
+      <view class="application-summary-card__title-group">
+        <text class="application-summary-card__title">{{ application.job.title }}</text>
+        <text class="application-summary-card__meta">{{ application.job.companyName }} · {{ application.job.workDistrict }}</text>
+      </view>
       <text class="application-summary-card__salary">{{ application.job.salaryRange }}</text>
     </view>
-    <text class="application-summary-card__meta">{{ application.job.companyName }} · {{ application.job.workDistrict }}</text>
     <text class="application-summary-card__summary">当前进度：{{ application.statusText }}</text>
     <text v-if="application.interview" class="application-summary-card__interview-summary">
       面试结果：{{ application.interview.statusView.label }} · {{ application.interview.time }}
@@ -42,11 +52,18 @@ defineProps<{
 }
 
 .application-summary-card__title {
-  flex: 1;
   color: var(--ny-color-title);
   font-size: var(--ny-font-title-size);
   font-weight: 900;
   line-height: var(--ny-font-title-line);
+}
+
+.application-summary-card__title-group {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 6rpx;
 }
 
 .application-summary-card__salary {

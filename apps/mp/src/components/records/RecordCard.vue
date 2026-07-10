@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EntityAvatar from '@/components/EntityAvatar.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import RecordStatusSection from './RecordStatusSection.vue';
 import type { ApplicationRecord, BrowseRecord } from '@/types/models';
@@ -20,6 +21,13 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
 <template>
   <view class="record-card ny-card" @tap="$emit('tap')">
     <view class="record-card__main">
+      <EntityAvatar
+        :image-url="item.job.companyLogoUrl"
+        kind="company"
+        :name="item.job.companyName"
+        shape="rounded"
+        size="small"
+      />
       <text class="record-card__job">{{ item.job.title }}</text>
       <StatusBadge
         v-if="mode === 'interview' && isApplicationRecord(item) && item.interview"
@@ -83,7 +91,7 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
 
 .record-card__main {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 20rpx;
 }
 

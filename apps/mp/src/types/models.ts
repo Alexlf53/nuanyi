@@ -55,6 +55,7 @@ export interface JobSummary {
   salaryRange: string;
   companyName: string;
   companyId: string;
+  companyLogoUrl?: string;
   companyScale: string;
   companyIndustry: string;
   companyCertified: boolean;
@@ -96,7 +97,7 @@ export interface ResumeExperienceSummary {
 
 export interface ApplicationRecord {
   id: string;
-  job: Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'workDistrict'>;
+  job: Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'companyLogoUrl' | 'workDistrict'>;
   statusText: string;
   statusTone: ApplicationStatusTone;
   submittedAt: string;
@@ -141,7 +142,7 @@ export interface ApplicationRecord {
 
 export interface BrowseRecord {
   id: string;
-  job: Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'workDistrict'>;
+  job: Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'companyLogoUrl' | 'workDistrict'>;
   browsedAt: string;
 }
 
@@ -162,6 +163,7 @@ export interface MessageItem {
 export interface ProfileOverview {
   id: string;
   name: string;
+  avatarUrl?: string;
   avatarText: string;
   realNameAuthStatus: string;
   realNameAuthStatusTone: ApplicationStatusTone;

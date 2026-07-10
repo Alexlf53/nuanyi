@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onLoad, onShow } from '@dcloudio/uni-app';
+import EntityAvatar from '@/components/EntityAvatar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { loadCurrentResume } from '@/adapters/resume-adapter';
 import { useLargeText } from '@/composables/useLargeText';
@@ -80,9 +81,7 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
 
     <template v-else>
       <view class="resume-page__profile ny-card">
-        <view class="resume-page__avatar" aria-label="求职者头像">
-          <text>{{ profileName.slice(0, 1) || '用' }}</text>
-        </view>
+        <EntityAvatar kind="user" :name="profileName" shape="circle" size="large" />
         <view class="resume-page__profile-main">
           <view class="resume-page__profile-head">
             <view class="resume-page__profile-copy">
@@ -201,21 +200,6 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
   flex-direction: row;
   align-items: flex-start;
   gap: 28rpx;
-}
-
-.resume-page__avatar {
-  display: flex;
-  width: 112rpx;
-  height: 112rpx;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  border-radius: var(--ny-radius-pill);
-  background: var(--ny-color-primary-light);
-  color: var(--ny-color-primary);
-  font-size: 40rpx;
-  font-weight: 900;
-  line-height: 48rpx;
 }
 
 .resume-page__profile-main,
@@ -393,13 +377,6 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
 
 .ny-large-text.resume-page .resume-page__profile {
   flex-direction: column;
-}
-
-.ny-large-text.resume-page .resume-page__avatar {
-  width: 124rpx;
-  height: 124rpx;
-  font-size: 44rpx;
-  line-height: 52rpx;
 }
 
 .ny-large-text.resume-page .resume-page__profile-name {

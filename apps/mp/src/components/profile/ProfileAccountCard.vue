@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EntityAvatar from '@/components/EntityAvatar.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import type { ProfileOverview } from '@/types/models';
 
@@ -9,7 +10,14 @@ defineProps<{
 
 <template>
   <view class="profile-account-card ny-card">
-    <view class="profile-account-card__avatar" :aria-label="`${profile.name}头像`">{{ profile.avatarText }}</view>
+    <EntityAvatar
+      :fallback-text="profile.avatarText"
+      :image-url="profile.avatarUrl"
+      kind="user"
+      :name="profile.name"
+      shape="circle"
+      size="large"
+    />
     <view class="profile-account-card__copy">
       <text class="profile-account-card__name">{{ profile.name }}</text>
       <view class="profile-account-card__badges">
@@ -26,19 +34,6 @@ defineProps<{
   align-items: center;
   gap: 24rpx;
   padding: 32rpx;
-}
-
-.profile-account-card__avatar {
-  display: flex;
-  width: 112rpx;
-  height: 112rpx;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--ny-radius-pill);
-  background: var(--ny-color-primary-light);
-  color: var(--ny-color-primary);
-  font-size: 44rpx;
-  font-weight: 900;
 }
 
 .profile-account-card__copy {

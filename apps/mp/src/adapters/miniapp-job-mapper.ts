@@ -28,6 +28,8 @@ export interface MiniappJobSalaryDto {
 export interface MiniappJobCompanyDto {
   id?: string | null;
   name?: string | null;
+  logoUrl?: string | null;
+  logo?: string | null;
   scaleText?: string | null;
   industryText?: string | null;
   certified?: boolean | null;
@@ -51,6 +53,8 @@ export interface MiniappJobDto {
   company?: MiniappJobCompanyDto | null;
   companyId?: string | null;
   companyName?: string | null;
+  companyLogoUrl?: string | null;
+  logoUrl?: string | null;
   companyScale?: string | null;
   companyScaleText?: string | null;
   companyIndustry?: string | null;
@@ -254,6 +258,7 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
     salaryRange: formatSalary(dto),
     companyName: firstText(dto.companyName, company?.name) ?? '企业名称待同步',
     companyId: firstText(dto.companyId, company?.id) ?? 'company-id-pending',
+    companyLogoUrl: firstText(dto.companyLogoUrl, dto.logoUrl, company?.logoUrl, company?.logo),
     companyScale: firstText(dto.companyScale, dto.companyScaleText, company?.scaleText) ?? '规模待同步',
     companyIndustry: firstText(dto.companyIndustry, dto.industryText, company?.industryText) ?? '行业待同步',
     companyCertified: dto.companyCertified ?? company?.certified ?? false,

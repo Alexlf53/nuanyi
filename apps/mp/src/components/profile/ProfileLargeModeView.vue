@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EntityAvatar from '@/components/EntityAvatar.vue';
 import ProfileCertificationEntry from '@/components/profile/ProfileCertificationEntry.vue';
 import ProfileLargeTextSwitch from '@/components/profile/ProfileLargeTextSwitch.vue';
 import ProfileTodoSummary from '@/components/profile/ProfileTodoSummary.vue';
@@ -26,7 +27,14 @@ defineEmits<{
   <view class="profile-large-mode">
     <view class="profile-large-mode__account ny-card">
       <view class="profile-large-mode__head">
-        <view class="profile-large-mode__avatar" :aria-label="`${profile.name}头像`">{{ profile.avatarText }}</view>
+        <EntityAvatar
+          :fallback-text="profile.avatarText"
+          :image-url="profile.avatarUrl"
+          kind="user"
+          :name="profile.name"
+          shape="circle"
+          size="large"
+        />
         <view class="profile-large-mode__account-copy">
           <text class="profile-large-mode__name">{{ profile.name }}</text>
           <StatusBadge :text="profile.disabilityAuthStatus" :tone="profile.disabilityAuthStatusTone" />
@@ -116,19 +124,6 @@ defineEmits<{
 
 .profile-large-mode__head {
   gap: 32rpx;
-}
-
-.profile-large-mode__avatar {
-  display: flex;
-  width: 112rpx;
-  height: 112rpx;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--ny-radius-pill);
-  background: var(--ny-color-primary);
-  color: var(--ny-color-on-primary);
-  font-size: 36rpx;
-  font-weight: 900;
 }
 
 .profile-large-mode__account-copy {

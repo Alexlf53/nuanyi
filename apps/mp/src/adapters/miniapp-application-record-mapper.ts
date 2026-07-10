@@ -1,7 +1,7 @@
 import { ApplicationStatus, applicationStatusMeta } from '@nuanyi/shared-kernel';
 import type { ApplicationCreateViewModel, ApplicationRecord, ApplicationStatusTone, JobSummary } from '@/types/models';
 
-type ApplicationRecordJob = Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'workDistrict'>;
+type ApplicationRecordJob = Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'companyLogoUrl' | 'workDistrict'>;
 type ApplicationSourceType = 'enterprise' | 'platform' | 'system';
 
 export interface MiniappApplicationRecordListItemDto {
@@ -25,6 +25,7 @@ export interface MiniappApplicationRecordListItemDto {
   company: {
     companyId: string;
     companyName: string;
+    companyLogoUrl?: string;
   };
   resumeSnapshot: {
     resumeSnapshotId: string;
@@ -76,6 +77,7 @@ function normalizeJob(created: ApplicationCreateViewModel, job?: ApplicationReco
     title: job?.title ?? created.jobTitle,
     salaryRange: job?.salaryRange ?? '薪资待同步',
     companyName: job?.companyName ?? created.companyName,
+    companyLogoUrl: job?.companyLogoUrl,
     workDistrict: job?.workDistrict ?? '地区待同步'
   };
 }
@@ -114,6 +116,7 @@ function normalizeApiJob(dto: MiniappApplicationRecordListItemDto): ApplicationR
     title: dto.job.title,
     salaryRange: '薪资见职位详情',
     companyName: dto.company.companyName,
+    companyLogoUrl: dto.company.companyLogoUrl,
     workDistrict: '地点见职位详情'
   };
 }

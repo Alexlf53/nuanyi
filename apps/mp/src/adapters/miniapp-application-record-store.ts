@@ -7,7 +7,7 @@ import {
 } from './miniapp-interview-mapper';
 import type { ApplicationCreateViewModel, ApplicationRecord, JobSummary } from '@/types/models';
 
-type ApplicationRecordJob = Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'workDistrict'>;
+type ApplicationRecordJob = Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'companyLogoUrl' | 'workDistrict'>;
 
 const createdApplicationRecords: ApplicationRecord[] = [];
 const apiApplicationRecords: ApplicationRecord[] = [];
