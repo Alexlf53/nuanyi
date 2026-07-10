@@ -49,10 +49,14 @@ export interface ResumeLeadPrismaWriteRepositoryPort {
     lead: ApplicationLeadRecord;
     afterPersist?: (result: { application: ApplicationRecord; lead: ApplicationLeadRecord }) => void;
   }): Promise<{ application: ApplicationRecord; lead: ApplicationLeadRecord }>;
-  updateApplicationStatus(input: { application: ApplicationRecord }): Promise<ApplicationRecord>;
+  updateApplicationStatus(input: {
+    application: ApplicationRecord;
+    afterPersist?: (result: { application: ApplicationRecord }) => void;
+  }): Promise<ApplicationRecord>;
   inviteEnterpriseApplicationInterview(input: {
     application: ApplicationRecord;
     interview: ApplicationInterviewRecord;
+    afterPersist?: (result: { application: ApplicationRecord; interview: ApplicationInterviewRecord }) => void;
   }): Promise<{ application: ApplicationRecord; interview: ApplicationInterviewRecord }>;
   updateInterviewStatus(input: { interview: ApplicationInterviewRecord }): Promise<ApplicationInterviewRecord>;
   updateAdminLead(input: {
@@ -100,7 +104,10 @@ export class ResumeLeadPrismaWriteRepository implements ResumeLeadPrismaWriteRep
     return input;
   }
 
-  async updateApplicationStatus(input: { application: ApplicationRecord }): Promise<ApplicationRecord> {
+  async updateApplicationStatus(input: {
+    application: ApplicationRecord;
+    afterPersist?: (result: { application: ApplicationRecord }) => void;
+  }): Promise<ApplicationRecord> {
     await this.prisma.$transaction(async (tx) => {
       await tx.application.update({
         where: { id: input.application.applicationId },
@@ -113,6 +120,7 @@ export class ResumeLeadPrismaWriteRepository implements ResumeLeadPrismaWriteRep
         where: { applicationId: input.application.applicationId },
         data: toApplicationLeadStatusUpdateData(input.application),
       });
+      input.afterPersist?.({ application: input.application });
     });
 
     return input.application;
@@ -121,6 +129,7 @@ export class ResumeLeadPrismaWriteRepository implements ResumeLeadPrismaWriteRep
   async inviteEnterpriseApplicationInterview(input: {
     application: ApplicationRecord;
     interview: ApplicationInterviewRecord;
+    afterPersist?: (result: { application: ApplicationRecord; interview: ApplicationInterviewRecord }) => void;
   }): Promise<{ application: ApplicationRecord; interview: ApplicationInterviewRecord }> {
     await this.prisma.$transaction(async (tx) => {
       await tx.application.update({
@@ -139,6 +148,10 @@ export class ResumeLeadPrismaWriteRepository implements ResumeLeadPrismaWriteRep
       });
       await tx.interviewStatusHistory.create({
         data: toLatestInterviewStatusHistoryCreateData(input.interview),
+      });
+      input.afterPersist?.({
+        application: input.application,
+        interview: input.interview,
       });
     });
 
@@ -290,8 +303,12 @@ function toApplicationStatusUpdateData(application: ApplicationRecord): Record<s
 }
 
 function toApplicationLeadStatusUpdateData(application: ApplicationRecord): Record<string, unknown> {
+  const history = application.statusHistory.at(-1);
+
   return {
     applicationStatus: application.status,
+    statusStartedAt: history?.createdAt ?? application.updatedAt,
+    latestRemark: history?.remark ?? null,
     updatedAt: application.updatedAt,
   };
 }

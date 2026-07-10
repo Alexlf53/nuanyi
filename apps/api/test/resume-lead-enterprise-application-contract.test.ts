@@ -55,6 +55,8 @@ import {
 import { ApplicationStatus, DeliveryLeadStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
+import { MaterialAccessPolicyService } from '../src/modules/foundation/files/material-access.policy';
+import { createSafeMaterialUrlProvider } from '../src/modules/foundation/files/material-safe-url.provider';
 import { StationMessageRepository } from '../src/modules/foundation/messages/station-message.repository';
 import { StationMessageService } from '../src/modules/foundation/messages/station-message.service';
 
@@ -69,7 +71,11 @@ import {
 } from './support/resume-lead-test-support';
 async function runEnterpriseApplicationsContract() {
   const domain = createDomain();
-  const service = new EnterpriseApplicationApplicationService(domain, null, new MaterialAccessService(undefined as never, undefined as never));
+  const service = new EnterpriseApplicationApplicationService(
+    domain,
+    null,
+    new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
+  );
 
   await assert.rejects(
     () => service.list({ companyId: '', accountId: 'enterprise-account-1' }, {}),
@@ -85,8 +91,10 @@ async function runEnterpriseApplicationsContract() {
   assert.deepEqual(
     list.items[0]?.availableActions.map((action) => [action.action, action.enabled]),
     [
+      ['mark_viewed', false],
       ['mark_suitable', true],
       ['mark_not_suitable', true],
+      ['cancel', true],
       ['invite_interview', false],
     ],
   );
@@ -182,16 +190,25 @@ async function runEnterpriseAttachmentDownloadContract() {
 
 async function runEnterpriseApplicationActionsContract() {
   const domain = createDomain();
-  const service = new EnterpriseApplicationApplicationService(domain);
   const messageService = new StationMessageService(new StationMessageRepository());
+  const service = new EnterpriseApplicationApplicationService(domain, null, undefined, messageService);
+  const miniappService = new MiniappApplicationApplicationService(domain, messageService);
+  const adminService = new AdminApplicationLeadApplicationService(domain);
   const interviewController = new EnterpriseInterviewController(new EnterpriseInterviewApplicationService(domain, messageService));
   const miniappInterviewController = new MiniappInterviewController(new MiniappInterviewApplicationService(domain, messageService));
   const scope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
+  const viewed = await service.markViewed(scope, 'application-demo-1', { remark: '企业查看简历' });
+  assert.equal(viewed.status, ApplicationStatus.Viewed);
+  assert.equal(viewed.viewedAt?.length > 0, true);
+  assert.equal(viewed.statusHistory.at(-1)?.fromStatus, ApplicationStatus.Submitted);
+  assert.equal(viewed.statusHistory.at(-1)?.toStatus, ApplicationStatus.Viewed);
+  assert.equal(messageService.list('user-demo-1').some((item) => item.title === '企业已查看您的简历'), true);
+
   const suitable = await service.markSuitable(scope, 'application-demo-1', { remark: '候选人与岗位匹配' });
   assert.equal(suitable.status, ApplicationStatus.SuitablePendingInvite);
   assert.equal(suitable.statusSource, 'enterprise');
-  assert.equal(suitable.statusHistory.at(-1)?.fromStatus, ApplicationStatus.Submitted);
+  assert.equal(suitable.statusHistory.at(-1)?.fromStatus, ApplicationStatus.Viewed);
   assert.equal(suitable.statusHistory.at(-1)?.toStatus, ApplicationStatus.SuitablePendingInvite);
   assert.equal(suitable.statusHistory.at(-1)?.operatorId, 'enterprise-account-1');
   assert.equal(suitable.availableActions.find((action) => action.action === 'invite_interview')?.enabled, true);
@@ -199,6 +216,19 @@ async function runEnterpriseApplicationActionsContract() {
     (await service.getDetail(scope, 'application-demo-1')).status,
     ApplicationStatus.SuitablePendingInvite,
   );
+  const miniappDetailAfterSuitable = await miniappService.getDetail({ userId: 'user-demo-1' }, 'application-demo-1');
+  assert.equal(miniappDetailAfterSuitable.status, ApplicationStatus.SuitablePendingInvite);
+  assert.equal(miniappDetailAfterSuitable.statusHistory.at(-1)?.sourceType, 'enterprise');
+  const adminDetailAfterSuitable = await adminService.getDetail({ accountId: 'admin-demo-1' }, 'lead-demo-1');
+  assert.equal(adminDetailAfterSuitable.applicationStatus, ApplicationStatus.SuitablePendingInvite);
+  assert.equal(adminDetailAfterSuitable.latestRemark, '候选人与岗位匹配');
+
+  const cancelled = await service.cancel(scope, 'application-demo-1', { reason: '企业取消处理' });
+  assert.equal(cancelled.status, ApplicationStatus.Cancelled);
+  assert.equal(cancelled.statusHistory.at(-1)?.fromStatus, ApplicationStatus.SuitablePendingInvite);
+  assert.equal(cancelled.statusHistory.at(-1)?.toStatus, ApplicationStatus.Cancelled);
+  assert.equal(cancelled.availableActions.every((action) => action.enabled === false), true);
+  assert.equal(messageService.list('user-demo-1').some((item) => item.summary === '企业已取消本次投递处理。'), true);
 
   const notSuitable = await service.markNotSuitable(scope, 'application-demo-3', { reason: '岗位经验不匹配' });
   assert.equal(notSuitable.status, ApplicationStatus.NotSuitable);
@@ -208,6 +238,7 @@ async function runEnterpriseApplicationActionsContract() {
     notSuitable.availableActions.every((action) => action.enabled === false && typeof action.disabledReason === 'string'),
     true,
   );
+  assert.equal(messageService.list('user-demo-3').some((item) => item.summary === '企业已反馈本次投递暂不匹配。'), true);
 
   const legacySuitable = await service.markSuitable(scope, 'application-demo-2', { remark: '旧状态迁移到合适待邀约' });
   assert.equal(legacySuitable.status, ApplicationStatus.SuitablePendingInvite);

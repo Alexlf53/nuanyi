@@ -2,11 +2,13 @@ import {
   ApplicationStatus,
   AdminInterviewQueryDto,
   AdminApplicationLeadQueryDto,
+  CancelEnterpriseApplicationRequestDto,
   EnterpriseCandidateQueryDto,
   DeliveryLeadStatus,
   InterviewStatus,
   InviteEnterpriseApplicationInterviewRequestDto,
   EnterpriseApplicationQueryDto,
+  MarkEnterpriseApplicationViewedRequestDto,
   MarkEnterpriseApplicationNotSuitableRequestDto,
   MarkEnterpriseApplicationSuitableRequestDto,
   TransitionInterviewRequestDto,
@@ -279,24 +281,45 @@ export class ResumeLeadDomainService {
     scope: EnterpriseApplicationScope,
     applicationId: string,
     input: MarkEnterpriseApplicationSuitableRequestDto,
+    afterPersist?: Parameters<ResumeLeadApplicationDomainService['markEnterpriseApplicationSuitable']>[3],
   ): Promise<ApplicationRecord> {
-    return this.applicationService.markEnterpriseApplicationSuitable(scope, applicationId, input);
+    return this.applicationService.markEnterpriseApplicationSuitable(scope, applicationId, input, afterPersist);
   }
 
   async markEnterpriseApplicationNotSuitable(
     scope: EnterpriseApplicationScope,
     applicationId: string,
     input: MarkEnterpriseApplicationNotSuitableRequestDto,
+    afterPersist?: Parameters<ResumeLeadApplicationDomainService['markEnterpriseApplicationNotSuitable']>[3],
   ): Promise<ApplicationRecord> {
-    return this.applicationService.markEnterpriseApplicationNotSuitable(scope, applicationId, input);
+    return this.applicationService.markEnterpriseApplicationNotSuitable(scope, applicationId, input, afterPersist);
+  }
+
+  async markEnterpriseApplicationViewed(
+    scope: EnterpriseApplicationScope,
+    applicationId: string,
+    input: MarkEnterpriseApplicationViewedRequestDto,
+    afterPersist?: Parameters<ResumeLeadApplicationDomainService['markEnterpriseApplicationViewed']>[3],
+  ): Promise<ApplicationRecord> {
+    return this.applicationService.markEnterpriseApplicationViewed(scope, applicationId, input, afterPersist);
+  }
+
+  async cancelEnterpriseApplication(
+    scope: EnterpriseApplicationScope,
+    applicationId: string,
+    input: CancelEnterpriseApplicationRequestDto,
+    afterPersist?: Parameters<ResumeLeadApplicationDomainService['cancelEnterpriseApplication']>[3],
+  ): Promise<ApplicationRecord> {
+    return this.applicationService.cancelEnterpriseApplication(scope, applicationId, input, afterPersist);
   }
 
   async inviteEnterpriseApplicationInterview(
     scope: EnterpriseApplicationScope,
     applicationId: string,
     input: InviteEnterpriseApplicationInterviewRequestDto,
+    afterPersist?: Parameters<ResumeLeadApplicationDomainService['inviteEnterpriseApplicationInterview']>[3],
   ): Promise<{ application: ApplicationRecord; interview: ApplicationInterviewRecord }> {
-    return this.applicationService.inviteEnterpriseApplicationInterview(scope, applicationId, input);
+    return this.applicationService.inviteEnterpriseApplicationInterview(scope, applicationId, input, afterPersist);
   }
 
   transitionInterview(

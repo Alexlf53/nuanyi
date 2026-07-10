@@ -4,11 +4,13 @@ import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { EnterpriseApplicationQuery } from '../../../domain/applications/resume-lead.domain-service';
 import { EnterpriseApplicationApplicationService } from './application.application-service';
 import {
+  CancelEnterpriseApplicationRequestDto,
   EnterpriseApplicationAttachmentDownloadDto,
   EnterpriseApplicationActionResultDto,
   EnterpriseApplicationDetailDto,
   EnterpriseApplicationListItemDto,
   InviteEnterpriseApplicationInterviewRequestDto,
+  MarkEnterpriseApplicationViewedRequestDto,
   MarkEnterpriseApplicationNotSuitableRequestDto,
   MarkEnterpriseApplicationSuitableRequestDto,
 } from './application.dto';
@@ -57,6 +59,16 @@ export class EnterpriseApplicationController {
     return ok(await this.applicationService.markSuitable({ companyId, accountId }, applicationId, body));
   }
 
+  @Post(':applicationId/actions/mark-viewed')
+  async markViewed(
+    @Param('applicationId') applicationId: string,
+    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
+    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Body() body: MarkEnterpriseApplicationViewedRequestDto,
+  ): Promise<ApiResponseDto<EnterpriseApplicationActionResultDto>> {
+    return ok(await this.applicationService.markViewed({ companyId, accountId }, applicationId, body));
+  }
+
   @Post(':applicationId/actions/mark-not-suitable')
   async markNotSuitable(
     @Param('applicationId') applicationId: string,
@@ -75,5 +87,15 @@ export class EnterpriseApplicationController {
     @Body() body: InviteEnterpriseApplicationInterviewRequestDto,
   ): Promise<ApiResponseDto<EnterpriseApplicationActionResultDto>> {
     return ok(await this.applicationService.inviteInterview({ companyId, accountId }, applicationId, body));
+  }
+
+  @Post(':applicationId/actions/cancel')
+  async cancel(
+    @Param('applicationId') applicationId: string,
+    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
+    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Body() body: CancelEnterpriseApplicationRequestDto,
+  ): Promise<ApiResponseDto<EnterpriseApplicationActionResultDto>> {
+    return ok(await this.applicationService.cancel({ companyId, accountId }, applicationId, body));
   }
 }

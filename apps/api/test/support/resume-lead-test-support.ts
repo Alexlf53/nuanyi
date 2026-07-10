@@ -164,14 +164,20 @@ export class RecordingWriteRepository implements ResumeLeadPrismaWriteRepository
   async createApplicationWithLead(input: {
     application: ApplicationRecord;
     lead: ApplicationLeadRecord;
+    afterPersist?: (result: { application: ApplicationRecord; lead: ApplicationLeadRecord }) => void;
   }): Promise<{ application: ApplicationRecord; lead: ApplicationLeadRecord }> {
     this.calls.push({ action: 'createApplicationWithLead', ...input });
+    input.afterPersist?.({ application: input.application, lead: input.lead });
 
     return input;
   }
 
-  async updateApplicationStatus(input: { application: ApplicationRecord }): Promise<ApplicationRecord> {
+  async updateApplicationStatus(input: {
+    application: ApplicationRecord;
+    afterPersist?: (result: { application: ApplicationRecord }) => void;
+  }): Promise<ApplicationRecord> {
     this.calls.push({ action: 'updateApplicationStatus', application: input.application });
+    input.afterPersist?.({ application: input.application });
 
     return input.application;
   }
@@ -179,12 +185,14 @@ export class RecordingWriteRepository implements ResumeLeadPrismaWriteRepository
   async inviteEnterpriseApplicationInterview(input: {
     application: ApplicationRecord;
     interview: ApplicationInterviewRecord;
+    afterPersist?: (result: { application: ApplicationRecord; interview: ApplicationInterviewRecord }) => void;
   }): Promise<{ application: ApplicationRecord; interview: ApplicationInterviewRecord }> {
     this.calls.push({
       action: 'inviteEnterpriseApplicationInterview',
       application: input.application,
       interview: input.interview,
     });
+    input.afterPersist?.({ application: input.application, interview: input.interview });
 
     return input;
   }

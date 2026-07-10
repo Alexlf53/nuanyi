@@ -25,7 +25,7 @@ function createMessageHarness() {
   const messageService = new StationMessageService(new StationMessageRepository());
   const resumeLeadDomain = new ResumeLeadDomainService(new ResumeLeadRepository());
   const miniappApplicationService = new MiniappApplicationApplicationService(resumeLeadDomain, messageService);
-  const enterpriseApplicationService = new EnterpriseApplicationApplicationService(resumeLeadDomain);
+  const enterpriseApplicationService = new EnterpriseApplicationApplicationService(resumeLeadDomain, null, undefined, messageService);
   const miniappInterviewController = new MiniappInterviewController(
     new MiniappInterviewApplicationService(resumeLeadDomain, messageService),
   );
@@ -99,15 +99,20 @@ async function runStationMessageContract() {
     created.applicationId,
     { remark: '进入面试' },
   );
+  let candidateMessages = miniappMessageController.list('user-apply-ready');
+  assert.equal(candidateMessages.data.some((item) => item.summary === '企业认为您的简历与岗位较匹配，可能会继续邀约面试。'), true);
+
   const invited = await enterpriseApplicationService.inviteInterview(
     { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
     created.applicationId,
     { interviewTime: '2026-07-10T10:00:00.000Z', interviewMethod: 'online' },
   );
   assert.ok(invited.interview?.interviewId);
+  candidateMessages = miniappMessageController.list('user-apply-ready');
+  assert.equal(candidateMessages.data.some((item) => item.title === '面试邀请'), true);
 
   await miniappInterviewController.accept(invited.interview!.interviewId, 'user-apply-ready', { remark: '接受面试' });
-  let candidateMessages = miniappMessageController.list('user-apply-ready');
+  candidateMessages = miniappMessageController.list('user-apply-ready');
   assert.equal(candidateMessages.data.some((item) => item.title === '投递成功'), true);
 
   await enterpriseInterviewController.markPassed(

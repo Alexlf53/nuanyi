@@ -719,8 +719,10 @@ export interface EnterpriseApplicationQueryDto {
 }
 
 export const enterpriseApplicationActionCodes = [
+  'mark_viewed',
   'mark_suitable',
   'mark_not_suitable',
+  'cancel',
   'invite_interview',
 ] as const;
 
@@ -748,7 +750,11 @@ export function isEnterpriseApplicationActionAvailable(
   }
 
   if (status === ApplicationStatus.SuitablePendingInvite) {
-    return action !== 'mark_suitable';
+    return action !== 'mark_suitable' && action !== 'mark_viewed';
+  }
+
+  if (action === 'mark_viewed') {
+    return status === ApplicationStatus.Submitted;
   }
 
   return action !== 'invite_interview';
@@ -760,6 +766,10 @@ export function getEnterpriseApplicationActionDisabledReason(
 ): string {
   if (status === ApplicationStatus.SuitablePendingInvite && action === 'mark_suitable') {
     return '简历已标记为合适待邀约';
+  }
+
+  if (action === 'mark_viewed') {
+    return '仅待查看投递可标记为已查看';
   }
 
   if (status === ApplicationStatus.NotSuitable) {
@@ -800,6 +810,15 @@ export interface MarkEnterpriseApplicationSuitableRequestDto {
 }
 
 export interface MarkEnterpriseApplicationNotSuitableRequestDto {
+  reason?: string;
+  remark?: string;
+}
+
+export interface MarkEnterpriseApplicationViewedRequestDto {
+  remark?: string;
+}
+
+export interface CancelEnterpriseApplicationRequestDto {
   reason?: string;
   remark?: string;
 }

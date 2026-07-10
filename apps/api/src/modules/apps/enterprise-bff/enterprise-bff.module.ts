@@ -21,9 +21,18 @@ import { MinimalAuthDomainModule } from '../../domain/auth/auth.module';
 import { JobsDomainModule } from '../../domain/jobs/jobs.module';
 import { AuthModule } from '../../foundation/auth/auth.module';
 import { MaterialAccessModule } from '../../foundation/files/material-access.module';
+import { StationMessageModule } from '../../foundation/messages/station-message.module';
 
 @Module({
-  imports: [AuthModule, MinimalAuthDomainModule, CompanyOnboardingDomainModule, JobsDomainModule, ApplicationsDomainModule, MaterialAccessModule],
+  imports: [
+    AuthModule,
+    MinimalAuthDomainModule,
+    CompanyOnboardingDomainModule,
+    JobsDomainModule,
+    ApplicationsDomainModule,
+    MaterialAccessModule,
+    StationMessageModule,
+  ],
   controllers: [
     EnterpriseCompanyOnboardingController,
     EnterpriseJobPostingController,

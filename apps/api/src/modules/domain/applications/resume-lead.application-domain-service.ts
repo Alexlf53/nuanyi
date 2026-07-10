@@ -1,11 +1,13 @@
 import {
   ApplicationStatus,
+  CancelEnterpriseApplicationRequestDto,
   DeliveryLeadStatus,
   EnterpriseApplicationActionCode,
   EnterpriseApplicationQueryDto,
   InviteEnterpriseApplicationInterviewRequestDto,
   InterviewStatus,
   isEnterpriseApplicationActionAvailable,
+  MarkEnterpriseApplicationViewedRequestDto,
   JobStatus,
   MarkEnterpriseApplicationNotSuitableRequestDto,
   MarkEnterpriseApplicationSuitableRequestDto,
@@ -177,36 +179,96 @@ export class ResumeLeadApplicationDomainService {
     scope: EnterpriseApplicationScope,
     applicationId: string,
     input: MarkEnterpriseApplicationSuitableRequestDto,
+    afterPersist?: (result: { application: ApplicationRecord }) => void,
   ): Promise<ApplicationRecord> {
     const operatorId = this.requireEnterpriseOperator(scope);
     const application = await this.getEnterpriseApplicationForWrite(scope, applicationId);
 
     this.assertEnterpriseApplicationActionAvailable(application, 'mark_suitable');
 
-    return this.transitionEnterpriseApplication(application, ApplicationStatus.SuitablePendingInvite, operatorId, {
-      remark: input.remark ?? '企业标记候选人合适，待邀约面试',
-    });
+    return this.transitionEnterpriseApplication(
+      application,
+      ApplicationStatus.SuitablePendingInvite,
+      operatorId,
+      {
+        remark: input.remark ?? '企业标记候选人合适，待邀约面试',
+      },
+      afterPersist,
+    );
   }
 
   async markEnterpriseApplicationNotSuitable(
     scope: EnterpriseApplicationScope,
     applicationId: string,
     input: MarkEnterpriseApplicationNotSuitableRequestDto,
+    afterPersist?: (result: { application: ApplicationRecord }) => void,
   ): Promise<ApplicationRecord> {
     const operatorId = this.requireEnterpriseOperator(scope);
     const application = await this.getEnterpriseApplicationForWrite(scope, applicationId);
 
     this.assertEnterpriseApplicationActionAvailable(application, 'mark_not_suitable');
 
-    return this.transitionEnterpriseApplication(application, ApplicationStatus.NotSuitable, operatorId, {
-      remark: input.reason ?? input.remark ?? '企业标记候选人不合适',
-    });
+    return this.transitionEnterpriseApplication(
+      application,
+      ApplicationStatus.NotSuitable,
+      operatorId,
+      {
+        remark: input.reason ?? input.remark ?? '企业标记候选人不合适',
+      },
+      afterPersist,
+    );
+  }
+
+  async markEnterpriseApplicationViewed(
+    scope: EnterpriseApplicationScope,
+    applicationId: string,
+    input: MarkEnterpriseApplicationViewedRequestDto,
+    afterPersist?: (result: { application: ApplicationRecord }) => void,
+  ): Promise<ApplicationRecord> {
+    const operatorId = this.requireEnterpriseOperator(scope);
+    const application = await this.getEnterpriseApplicationForWrite(scope, applicationId);
+
+    this.assertEnterpriseApplicationActionAvailable(application, 'mark_viewed');
+
+    return this.transitionEnterpriseApplication(
+      application,
+      ApplicationStatus.Viewed,
+      operatorId,
+      {
+        remark: input.remark ?? '企业已查看候选人简历',
+        viewedAt: new Date().toISOString(),
+      },
+      afterPersist,
+    );
+  }
+
+  async cancelEnterpriseApplication(
+    scope: EnterpriseApplicationScope,
+    applicationId: string,
+    input: CancelEnterpriseApplicationRequestDto,
+    afterPersist?: (result: { application: ApplicationRecord }) => void,
+  ): Promise<ApplicationRecord> {
+    const operatorId = this.requireEnterpriseOperator(scope);
+    const application = await this.getEnterpriseApplicationForWrite(scope, applicationId);
+
+    this.assertEnterpriseApplicationActionAvailable(application, 'cancel');
+
+    return this.transitionEnterpriseApplication(
+      application,
+      ApplicationStatus.Cancelled,
+      operatorId,
+      {
+        remark: input.reason ?? input.remark ?? '企业取消本次投递处理',
+      },
+      afterPersist,
+    );
   }
 
   async inviteEnterpriseApplicationInterview(
     scope: EnterpriseApplicationScope,
     applicationId: string,
     input: InviteEnterpriseApplicationInterviewRequestDto,
+    afterPersist?: (result: { application: ApplicationRecord; interview: ApplicationInterviewRecord }) => void,
   ): Promise<{ application: ApplicationRecord; interview: ApplicationInterviewRecord }> {
     const operatorId = this.requireEnterpriseOperator(scope);
     const application = await this.getEnterpriseApplicationForWrite(scope, applicationId);
@@ -228,9 +290,10 @@ export class ResumeLeadApplicationDomainService {
     });
 
     if (this.writeRepository) {
-      return this.writeRepository.inviteEnterpriseApplicationInterview({ application: updated, interview });
+      return this.writeRepository.inviteEnterpriseApplicationInterview({ application: updated, interview, afterPersist });
     }
 
+    afterPersist?.({ application: updated, interview });
     const savedApplication = this.repository.saveApplication(updated);
     this.syncLeadApplicationStatus(savedApplication);
     const savedInterview = this.repository.saveInterview(interview);
@@ -393,16 +456,23 @@ export class ResumeLeadApplicationDomainService {
 
   private async transitionEnterpriseApplication(
     application: ApplicationRecord,
-    status: ApplicationStatus.SuitablePendingInvite | ApplicationStatus.NotSuitable | ApplicationStatus.InterviewInvited,
+    status:
+      | ApplicationStatus.Viewed
+      | ApplicationStatus.SuitablePendingInvite
+      | ApplicationStatus.NotSuitable
+      | ApplicationStatus.Cancelled
+      | ApplicationStatus.InterviewInvited,
     operatorId: string,
-    input: { remark: string },
+    input: { remark: string; viewedAt?: string },
+    afterPersist?: (result: { application: ApplicationRecord }) => void,
   ): Promise<ApplicationRecord> {
     const updated = this.buildEnterpriseApplicationTransition(application, status, operatorId, input);
 
     if (this.writeRepository) {
-      return this.writeRepository.updateApplicationStatus({ application: updated });
+      return this.writeRepository.updateApplicationStatus({ application: updated, afterPersist });
     }
 
+    afterPersist?.({ application: updated });
     const saved = this.repository.saveApplication(updated);
 
     this.syncLeadApplicationStatus(saved);
@@ -412,9 +482,14 @@ export class ResumeLeadApplicationDomainService {
 
   private buildEnterpriseApplicationTransition(
     application: ApplicationRecord,
-    status: ApplicationStatus.SuitablePendingInvite | ApplicationStatus.NotSuitable | ApplicationStatus.InterviewInvited,
+    status:
+      | ApplicationStatus.Viewed
+      | ApplicationStatus.SuitablePendingInvite
+      | ApplicationStatus.NotSuitable
+      | ApplicationStatus.Cancelled
+      | ApplicationStatus.InterviewInvited,
     operatorId: string,
-    input: { remark: string },
+    input: { remark: string; viewedAt?: string },
   ): ApplicationRecord {
     const now = new Date().toISOString();
 
@@ -423,6 +498,7 @@ export class ResumeLeadApplicationDomainService {
       status,
       statusSource: 'enterprise',
       sourceOperator: operatorId,
+      viewedAt: input.viewedAt ?? application.viewedAt,
       updatedAt: now,
       statusHistory: [
         ...application.statusHistory,
@@ -449,6 +525,8 @@ export class ResumeLeadApplicationDomainService {
     this.repository.saveLead({
       ...lead,
       applicationStatus: application.status,
+      statusStartedAt: application.statusHistory.at(-1)?.createdAt ?? application.updatedAt,
+      latestRemark: application.statusHistory.at(-1)?.remark ?? lead.latestRemark,
       updatedAt: application.updatedAt,
     });
   }

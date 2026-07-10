@@ -6,16 +6,19 @@ import {
 } from '../../../domain/applications/resume-lead.domain-service';
 import { RESUME_LEAD_PRISMA_READ_REPOSITORY, ResumeLeadPrismaReadRepositoryPort } from '../../../domain/applications/resume-lead.prisma-read-repository';
 import { MaterialAccessService } from '../../../foundation/files/material-access.service';
+import { StationMessageService } from '../../../foundation/messages/station-message.service';
 import {
   toEnterpriseApplicationActionResult,
   toEnterpriseApplicationDetail,
   toEnterpriseApplicationListItem,
 } from '../../resume-lead.mapper';
 import {
+  CancelEnterpriseApplicationRequestDto,
   EnterpriseApplicationActionResultDto,
   EnterpriseApplicationDetailDto,
   EnterpriseApplicationListItemDto,
   InviteEnterpriseApplicationInterviewRequestDto,
+  MarkEnterpriseApplicationViewedRequestDto,
   MarkEnterpriseApplicationNotSuitableRequestDto,
   MarkEnterpriseApplicationSuitableRequestDto,
 } from './application.dto';
@@ -28,7 +31,9 @@ export class EnterpriseApplicationApplicationService {
     @Inject(RESUME_LEAD_PRISMA_READ_REPOSITORY)
     private readonly readRepository: ResumeLeadPrismaReadRepositoryPort | null = null,
     @Inject(MaterialAccessService)
-    private readonly materialAccessService: MaterialAccessService,
+    private readonly materialAccessService?: MaterialAccessService,
+    @Inject(StationMessageService)
+    private readonly stationMessageService?: StationMessageService,
   ) {}
 
   list(
@@ -85,7 +90,9 @@ export class EnterpriseApplicationApplicationService {
   ): Promise<EnterpriseApplicationActionResultDto> {
     try {
       return toEnterpriseApplicationActionResult(
-        await this.domainService.markEnterpriseApplicationSuitable(scope, applicationId, body ?? {}),
+        await this.domainService.markEnterpriseApplicationSuitable(scope, applicationId, body ?? {}, ({ application }) => {
+          this.pushApplicationStatusMessage(application, '投递状态更新', '企业认为您的简历与岗位较匹配，可能会继续邀约面试。');
+        }),
       );
     } catch (error) {
       mapEnterpriseApplicationActionError(error);
@@ -107,7 +114,9 @@ export class EnterpriseApplicationApplicationService {
   ): Promise<EnterpriseApplicationActionResultDto> {
     try {
       return toEnterpriseApplicationActionResult(
-        await this.domainService.markEnterpriseApplicationNotSuitable(scope, applicationId, body ?? {}),
+        await this.domainService.markEnterpriseApplicationNotSuitable(scope, applicationId, body ?? {}, ({ application }) => {
+          this.pushApplicationStatusMessage(application, '投递状态更新', '企业已反馈本次投递暂不匹配。');
+        }),
       );
     } catch (error) {
       mapEnterpriseApplicationActionError(error);
@@ -132,9 +141,60 @@ export class EnterpriseApplicationApplicationService {
         scope,
         applicationId,
         body ?? {},
+        ({ application }) => {
+          this.pushApplicationStatusMessage(application, '面试邀请', '企业已向您发起面试邀约，请在面试记录中查看。', 'interview');
+        },
       );
 
       return toEnterpriseApplicationActionResult(application, interview);
+    } catch (error) {
+      mapEnterpriseApplicationActionError(error);
+    }
+  }
+
+  markViewed(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    applicationId: string,
+    body: MarkEnterpriseApplicationViewedRequestDto | undefined,
+  ): Promise<EnterpriseApplicationActionResultDto> {
+    return this.markViewedWrite(scope, applicationId, body);
+  }
+
+  async markViewedWrite(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    applicationId: string,
+    body: MarkEnterpriseApplicationViewedRequestDto | undefined,
+  ): Promise<EnterpriseApplicationActionResultDto> {
+    try {
+      return toEnterpriseApplicationActionResult(
+        await this.domainService.markEnterpriseApplicationViewed(scope, applicationId, body ?? {}, ({ application }) => {
+          this.pushApplicationStatusMessage(application, '企业已查看您的简历', `${application.companyName} 已查看您投递的 ${application.jobTitle}。`);
+        }),
+      );
+    } catch (error) {
+      mapEnterpriseApplicationActionError(error);
+    }
+  }
+
+  cancel(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    applicationId: string,
+    body: CancelEnterpriseApplicationRequestDto | undefined,
+  ): Promise<EnterpriseApplicationActionResultDto> {
+    return this.cancelWrite(scope, applicationId, body);
+  }
+
+  async cancelWrite(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    applicationId: string,
+    body: CancelEnterpriseApplicationRequestDto | undefined,
+  ): Promise<EnterpriseApplicationActionResultDto> {
+    try {
+      return toEnterpriseApplicationActionResult(
+        await this.domainService.cancelEnterpriseApplication(scope, applicationId, body ?? {}, ({ application }) => {
+          this.pushApplicationStatusMessage(application, '投递状态更新', '企业已取消本次投递处理。');
+        }),
+      );
     } catch (error) {
       mapEnterpriseApplicationActionError(error);
     }
@@ -156,6 +216,9 @@ export class EnterpriseApplicationApplicationService {
     if (!attachment) {
       throw new NotFoundException('简历附件不存在');
     }
+    if (!this.materialAccessService) {
+      throw new BadRequestException('材料访问服务尚未配置');
+    }
     return {
       attachmentId: attachment.attachmentId,
       downloadUrl: this.materialAccessService.createDevUploadResult({
@@ -174,6 +237,22 @@ export class EnterpriseApplicationApplicationService {
       .find((item) => item.application.applicationId === application.applicationId)?.interview;
 
     return latestInterview ? { ...application, latestInterview } : application;
+  }
+
+  private pushApplicationStatusMessage(
+    application: { userId: string; applicationId: string; companyName: string; jobTitle: string },
+    title: string,
+    summary: string,
+    type: 'delivery_progress' | 'interview' = 'delivery_progress',
+  ) {
+    this.stationMessageService?.push({
+      userId: application.userId,
+      type,
+      title,
+      summary,
+      relatedType: 'application',
+      relatedId: application.applicationId,
+    });
   }
 }
 

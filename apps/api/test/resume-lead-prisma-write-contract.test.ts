@@ -145,6 +145,23 @@ async function runApplicationPrismaWriteUowContract() {
 
   operations.length = 0;
   transactionCalls.length = 0;
+  await assert.rejects(
+    () => repository.updateApplicationStatus({
+      application: suitableApplication,
+      afterPersist: () => {
+        throw new Error('station message write failed');
+      },
+    }),
+    /station message write failed/,
+  );
+  assert.deepEqual(transactionCalls, ['begin']);
+  assert.deepEqual(
+    operations.map((operation) => operation.delegate),
+    ['application.update', 'applicationStatusHistory.create', 'applicationLead.updateMany'],
+  );
+
+  operations.length = 0;
+  transactionCalls.length = 0;
   const notSuitableUpdate = await repository.updateApplicationStatus({ application: notSuitableApplication });
   assert.equal(notSuitableUpdate.status, ApplicationStatus.NotSuitable);
   assert.deepEqual(transactionCalls, ['begin', 'commit']);
@@ -187,6 +204,30 @@ async function runApplicationPrismaWriteUowContract() {
     (operations[4]?.args.data as Record<string, unknown>).toStatus,
     InterviewStatus.PendingConfirmation,
   );
+
+  operations.length = 0;
+  transactionCalls.length = 0;
+  await assert.rejects(
+    () => repository.inviteEnterpriseApplicationInterview({
+      ...invited,
+      afterPersist: () => {
+        throw new Error('station message write failed');
+      },
+    }),
+    /station message write failed/,
+  );
+  assert.deepEqual(transactionCalls, ['begin']);
+  assert.deepEqual(
+    operations.map((operation) => operation.delegate),
+    [
+      'application.update',
+      'applicationStatusHistory.create',
+      'applicationLead.updateMany',
+      'interview.create',
+      'interviewStatusHistory.create',
+    ],
+  );
+
   assert.equal(createResumeLeadWriteRepositoryProvider(prisma) instanceof ResumeLeadPrismaWriteRepository, true);
   assert.equal(createResumeLeadWriteRepositoryProviderFromUnknown(prisma) instanceof ResumeLeadPrismaWriteRepository, true);
   assert.equal(createResumeLeadWriteRepositoryProviderFromUnknown({}), null);
@@ -270,6 +311,8 @@ function assertLeadStatusSyncOperation(
   assert.deepEqual(operation?.args.where, { applicationId: application.applicationId });
   assert.deepEqual(operation?.args.data, {
     applicationStatus: application.status,
+    statusStartedAt: application.statusHistory.at(-1)?.createdAt ?? application.updatedAt,
+    latestRemark: application.statusHistory.at(-1)?.remark,
     updatedAt: application.updatedAt,
   });
   assert.equal(Object.hasOwn(operation?.args.data as Record<string, unknown>, 'leadStatus'), false);
