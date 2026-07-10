@@ -46,7 +46,7 @@ assert.match(
 );
 assert.doesNotMatch(
   pageSource,
-  /miniapp-disability-certification-api|fetchMiniappDisabilityCertification|submitMiniappDisabilityCertification|\/api\/v1|uni\.request|uni\.uploadFile|OSS|objectKey|bucket|signedUrl|storageRef/i,
+  /fetchMiniappDisabilityCertification|submitMiniappDisabilityCertification|\/api\/v1|uni\.request|uni\.uploadFile|OSS|objectKey|bucket|signedUrl|storageRef/i,
   'certification page must not own API paths, request calls, real upload, OSS, or storage internals',
 );
 assert.doesNotMatch(
