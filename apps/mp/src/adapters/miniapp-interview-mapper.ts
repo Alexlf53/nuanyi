@@ -126,6 +126,9 @@ function sourceText(sourceType: MiniappInterviewStatusHistoryDto['sourceType']) 
 
 export function mapMiniappInterview(input: MiniappInterviewDto): MiniappInterviewViewModel {
   const statusView = getInterviewStatusView(input.status);
+  const statusHistory = [...input.statusHistory].sort((left, right) => (
+    new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime()
+  ));
 
   return {
     interviewId: input.interviewId,
@@ -147,7 +150,7 @@ export function mapMiniappInterview(input: MiniappInterviewDto): MiniappIntervie
     remark: input.remark ?? statusView.description,
     createdAt: input.createdAt,
     updatedAt: input.updatedAt,
-    statusHistory: input.statusHistory.map((item) => ({
+    statusHistory: statusHistory.map((item) => ({
       id: item.historyId,
       fromStatus: item.fromStatus,
       toStatus: item.toStatus,
@@ -188,7 +191,7 @@ export function createApplicationRecordFromInterview(interview: MiniappInterview
     timeline: [
       {
         id: `${interview.interviewId}-status`,
-        time: interview.time,
+        time: latestHistory?.createdAt ?? formatDisplayTime(interview.updatedAt),
         statusText: interview.statusView.label,
         sourceText: latestHistory?.sourceText ?? '企业反馈',
         remark: latestHistory?.remark ?? interview.statusView.description
