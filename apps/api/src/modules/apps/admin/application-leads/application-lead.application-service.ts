@@ -4,6 +4,7 @@ import { AdminLeadQuery, ResumeLeadDomainService } from '../../../domain/applica
 import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../../foundation/audit-log/audit-log-writer';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
 import { AuthorizationPolicyService } from '../../../foundation/auth/authorization-policy';
+import { assertPlatformLeadWriteScope } from '../../../foundation/auth/data-scope-policy';
 import { StationMessageService } from '../../../foundation/messages/station-message.service';
 import { toAdminLeadDetail, toAdminLeadListItem } from '../../resume-lead.mapper';
 import {
@@ -91,6 +92,8 @@ export class AdminApplicationLeadApplicationService {
     try {
       const session = this.adminSessionService.resolve(scope);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.follow');
+      const current = await this.domainService.getAdminLeadRead(scope, leadId);
+      assertPlatformLeadWriteScope(session, current.lead);
       const { lead, application } = await this.domainService.followAdminLead(scope, leadId, body);
 
       return toAdminLeadDetail(lead, application);
@@ -107,6 +110,8 @@ export class AdminApplicationLeadApplicationService {
     try {
       const session = this.adminSessionService.resolve(scope);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.complete');
+      const current = await this.domainService.getAdminLeadRead(scope, leadId);
+      assertPlatformLeadWriteScope(session, current.lead);
       const { lead, application } = await this.domainService.completeAdminLead(scope, leadId, body);
 
       return toAdminLeadDetail(lead, application);

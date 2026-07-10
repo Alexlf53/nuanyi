@@ -1673,7 +1673,7 @@ async function runAdminLeadFollowAuthorizationWiringContract() {
     { assignedTo: 'service-staff-2' },
   );
   const followedByStaff = await staffFollowService.follow(
-    { accountId: 'admin-rbac-staff', roleCode: PlatformRoleCode.ServiceStaff },
+    { accountId: 'service-staff-2', roleCode: PlatformRoleCode.ServiceStaff },
     'lead-demo-2',
     { contactTarget: 'enterprise', note: '显式客服角色可写跟进记录' },
   );
@@ -1769,12 +1769,12 @@ async function runAdminLeadCompleteAuthorizationWiringContract() {
     { assignedTo: 'service-staff-2' },
   );
   await staffCompleteService.follow(
-    { accountId: 'admin-rbac-staff', roleCode: PlatformRoleCode.ServiceStaff },
+    { accountId: 'service-staff-2', roleCode: PlatformRoleCode.ServiceStaff },
     'lead-demo-2',
     { contactTarget: 'enterprise', note: '显式客服角色写入跟进记录' },
   );
   const completedByStaff = await staffCompleteService.complete(
-    { accountId: 'admin-rbac-staff', roleCode: PlatformRoleCode.ServiceStaff },
+    { accountId: 'service-staff-2', roleCode: PlatformRoleCode.ServiceStaff },
     'lead-demo-2',
     { completionReason: 'matched_success' },
   );
