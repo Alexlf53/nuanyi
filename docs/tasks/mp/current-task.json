@@ -1,24 +1,24 @@
 {
-  "id": "MP-F02-F03-ACCESSIBLE-EMPTY-STATES-01",
-  "module": "accessibility-empty-states",
-  "goal": "小程序核心页面补无障碍语义、大字模式下的空态/错误态，提升演示稳定性。",
+  "id": "MP-F04-STATION-MESSAGE-DURABLE-READBACK-01",
+  "module": "station-message-readback",
+  "goal": "小程序消息面板接入持久化消息读回，验证 API 重启后列表、未读数、单条已读和全部已读仍稳定。",
   "scope": [
     "apps/mp",
     "docs/tasks/mp"
   ],
   "files_hint": [
+    "apps/mp/src/adapters/message-adapter.ts",
+    "apps/mp/src/pages/messages",
     "apps/mp/src/pages/profile",
     "apps/mp/src/pages/jobs",
-    "apps/mp/src/pages/records",
-    "apps/mp/src/pages/applications",
     "apps/mp/src/components"
   ],
   "acceptance": [
-    "覆盖职位列表/详情、投递记录、投递详情、我的页关键按钮和空态的 aria-label/role",
-    "大字模式下关键卡片、按钮、状态标签不重叠、不溢出",
-    "API 失败或空数据时显示自然错误态/空态，不生成本地假职位、假投递、假消息",
-    "不做推送通知、地图、人才搜索、VIP、复杂推荐算法",
-    "不新增 guard-only/typecheck-only 任务；改动必须服务页面演示"
+    "消息列表和未读数只来自 API 持久化读回，不保留本地成功数据兜底",
+    "单条已读和全部已读成功后刷新当前列表与未读数",
+    "API 失败和空数据显示自然错误态/空态，不出现假消息",
+    "补小程序 typecheck/build，并完成可执行的消息页 HTTP 或预览验收",
+    "不做推送通知、消息模板重构、地图、人才搜索、VIP"
   ],
   "test": [
     "pnpm --filter @nuanyi/mp typecheck",
@@ -27,7 +27,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "先 rg 定位 Empty、error、largeMode、aria-label、role，再读目标片段",
-    "优先小范围补齐用户可见页面，不改 API"
+    "依赖 API-A07 的稳定契约；先检查 adapter 是否仍保留 mockTarget 或本地初始消息",
+    "优先复用现有 MessagePanel 和消息状态组件，不改业务状态机"
   ]
 }

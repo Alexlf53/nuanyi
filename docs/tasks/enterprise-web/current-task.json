@@ -1,24 +1,23 @@
 {
-  "id": "ENTERPRISE-F03-ERROR-EMPTY-STATES-01",
-  "module": "error-empty-states",
-  "goal": "企业端核心页面统一加载、空态和错误态，保证 API 失败或无数据时可演示且不出现假成功。",
+  "id": "ENTERPRISE-F04-COMPANY-FILE-READBACK-01",
+  "module": "company-file-readback",
+  "goal": "企业端收口企业 Logo 与营业执照文件材料的真实读回和删除后状态，保持统一文件底座契约。",
   "scope": [
     "apps/enterprise-web",
     "docs/tasks/enterprise-web"
   ],
   "files_hint": [
-    "apps/enterprise-web/src/features/enterprise-pages/dashboard",
-    "apps/enterprise-web/src/features/enterprise-pages/applications",
-    "apps/enterprise-web/src/features/enterprise-pages/interviews",
-    "apps/enterprise-web/src/features/enterprise-pages/jobs",
-    "apps/enterprise-web/src/features/enterprise-pages/shared"
+    "apps/enterprise-web/src/features/enterprise-pages/company",
+    "apps/enterprise-web/src/features/enterprise-pages/shared",
+    "apps/api/src/modules/foundation/files",
+    "packages/shared-kernel/src/contracts"
   ],
   "acceptance": [
-    "覆盖 `/dashboard`、`/applications`、`/interviews`、`/jobs` 的加载态、空态、错误态主流程",
-    "API 失败时显示自然错误态和重试入口，不本地伪造统计、投递、面试或职位",
-    "空列表文案能引导用户去已有主流程入口，如发布职位、查看投递、查看面试",
-    "不新增复杂设计系统、不改状态机、不做人才搜索/VIP",
-    "页面用户可见文案自然，不出现 mock/fallback/seam/待接入/演示/准备态"
+    "企业资料页读取 API 返回的 logo/business license 文件元数据并正确展示已上传状态",
+    "删除 Logo 或营业执照后，提交 payload 使用统一文件底座语义，读回后不残留旧文件状态",
+    "文件 API 失败时显示自然错误态，不伪造上传成功或文件 URL",
+    "补企业端 typecheck/build，并完成企业资料页 HTTP 200 或可执行页面验收",
+    "不在企业端实现 OSS、文件状态机或新的本地文件契约"
   ],
   "test": [
     "pnpm --filter @nuanyi/enterprise-web typecheck",
@@ -27,7 +26,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "先 rg 定位 dashboard/applications/interviews/jobs 的 loading/error/empty 分支，再读目标片段",
-    "优先复用现有组件和页面结构，别重做大版式"
+    "先 rg 定位 company onboarding/file client/prepare upload/readback/delete，再对照 A04 文件底座契约",
+    "优先复用现有企业资料页面和 adapter；若 API 契约不足，记录缺口并回派 API，不在页面造字段"
   ]
 }

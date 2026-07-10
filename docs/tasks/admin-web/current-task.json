@@ -1,23 +1,23 @@
 {
-  "id": "ADMIN-E10-ROLE-SETTINGS-RUNTIME-CLOSEOUT-01",
-  "module": "settings-roles",
-  "goal": "平台端系统设置收口：角色权限页保留真实查询/保存，去掉无效导出/查询按钮，操作日志页保持真实 API 错误态。",
+  "id": "ADMIN-E11-OPERATION-LOG-RUNTIME-SMOKE-01",
+  "module": "operation-log-runtime",
+  "goal": "平台端完成操作日志真实运行验收，确认角色保存日志能在 `/settings/logs` 查询、展示和刷新。",
   "scope": [
     "apps/admin-web",
     "docs/tasks/admin-web"
   ],
   "files_hint": [
-    "apps/admin-web/src/app/settings/roles",
+    "apps/admin-web/src/app/settings/logs",
     "apps/admin-web/src/features/platform-pages/settings",
-    "apps/admin-web/src/features/platform-pages/shared"
+    "apps/admin-web/src/features/platform-pages/shared",
+    "apps/api/test"
   ],
   "acceptance": [
-    "`/settings/roles` 角色列表读取和保存继续走真实 `/api/v1/admin/settings/roles`",
-    "移除或改实无效的“导出配置”和空 `onClick` 查询按钮，不保留假动作",
-    "保存角色后重新读回并更新权限明细；失败显示自然错误态",
-    "`/settings/logs` 不造本地成功日志；API 缺失时保持自然错误态",
-    "用户可见文案不出现 mock/fallback/seam/待接入/演示/准备态",
-    "页面 runtime 有改动时补 `/settings/roles` 和 `/settings/logs` HTTP 200"
+    "重启 API 后执行角色保存，再由 `/settings/logs` 读回对应操作日志",
+    "日志字段覆盖操作人、模块、动作、目标对象、前后状态、结果和时间",
+    "刷新日志页后仍只展示 API 返回，不造本地成功数据",
+    "API 不可用时页面保持自然错误态并提供重试入口",
+    "完成平台端 typecheck/build 和 `/settings/roles`、`/settings/logs` HTTP 200"
   ],
   "test": [
     "pnpm --filter @nuanyi/admin-web typecheck",
@@ -26,7 +26,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "先 rg 定位 roles-page/admin-rbac-client/logs-page/operation-log-api，再读目标片段",
-    "只做平台端系统设置 runtime 收口，不碰 API 后端"
+    "先确认 API-A06 已在当前 main，运行验收发现契约问题时只记录并回派 API，不在平台端复制业务规则",
+    "不做导出、复杂筛选、RBAC/data scope 或 guard-only"
   ]
 }

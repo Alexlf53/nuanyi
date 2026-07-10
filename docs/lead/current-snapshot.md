@@ -20,7 +20,7 @@
 | --- | --- |
 | 主仓 | `/Users/hada6/Desktop/工作/暖益/MVP` |
 | 分支 | `main` |
-| 当前状态 | E07 工作台/待办聚合已合入本地 `main`；实时状态以 `git status --short --branch` 为准 |
+| 当前状态 | E07 工作台/待办聚合、A06 操作日志查询、四端状态收口已合入本地 `main`；实时状态以 `git status --short --branch` 为准 |
 | 最近合入 | API/平台/企业/小程序工作台/我的待办聚合；平台、企业 dashboard 已接真实 summary adapter |
 | 最近验证 | API/admin-web/enterprise-web/mp typecheck + build；API workbench contract；`git diff --check` 全通过 |
 | 已知 warning | 小程序 Sass legacy JS API warning，既有非阻断 |
@@ -37,19 +37,19 @@
 
 | 端 | 负责人 | 线程 ID | 长期 cwd | 当前派工 |
 | --- | --- | --- | --- | --- |
-| API | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `API-E09-ADMIN-ENTITY-AGGREGATION-01` |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `/Users/hada6/.codex/worktrees/dcf0/MVP` | `ENTERPRISE-F01-AVATAR-LOGO-FALLBACK-01` |
-| 小程序 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `/Users/hada6/.codex/worktrees/44ee/MVP` | `MP-F01-AVATAR-LOGO-FALLBACK-01` |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `/Users/hada6/.codex/worktrees/d9da/MVP` | `ADMIN-E09-ENTITY-MANAGEMENT-UI-01` |
+| API | 小习 | `019f4aa9-d8ad-77e2-b1d9-d178d44c4309` | 以会话当前 worktree 为准 | `API-A07-STATION-MESSAGE-PRISMA-PERSISTENCE-01` |
+| 企业端 | 小蒋 | `019f4aa8-1185-7180-ba8c-0183fdcfa1ac` | 以会话当前 worktree 为准 | `ENTERPRISE-F04-COMPANY-FILE-READBACK-01` |
+| 小程序 | 小邓 | `019f4aa9-7460-7903-8791-2ec3010fcd91` | 以会话当前 worktree 为准 | `MP-F04-STATION-MESSAGE-DURABLE-READBACK-01` |
+| 平台端 | 小毛 | `019f4aa9-e415-7e42-9441-06fa29abea14` | 以会话当前 worktree 为准 | `ADMIN-E11-OPERATION-LOG-RUNTIME-SMOKE-01` |
 
 ## 4. 当前功能主线
 
-当前主线切到 E09/F01：
+当前主线切到 A07/F04，并并行完成 E11/F04：
 
-1. E07 工作台/待办聚合已合入本地 `main`。
-2. API/平台做 E09 平台用户、企业、职位聚合管理读回。
-3. 企业端/小程序做 F01 默认头像与企业 logo 兜底。
-4. 下一轮仍不做 guard/typecheck/docs-only 小包；必须服务可演示主流程或页面观感。
+1. A06 操作日志查询已合入本地 `main`，平台端进入真实 runtime smoke。
+2. API 开始 A07 站内消息 Prisma 持久化，小程序随后接持久化读回。
+3. 企业端收口 A04 文件底座下的企业 Logo / 营业执照读回和删除语义。
+4. 下一轮不做 guard/typecheck/docs-only 小包；必须服务可演示主流程或生产化缺口。
 
 ## 5. 当前生产化缺口
 
