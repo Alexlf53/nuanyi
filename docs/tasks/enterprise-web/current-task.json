@@ -1,7 +1,7 @@
 {
-  "id": "ENTERPRISE-C05-COMPANY-INFO-MAINTENANCE-01",
+  "id": "ENTERPRISE-C05-COMPANY-PROFILE-API-INTEGRATION-01",
   "module": "company-info-maintenance",
-  "goal": "企业端补企业信息维护主流程：企业资料可编辑、保存后通过 API 读回，支撑企业资料维护演示。",
+  "goal": "企业端企业信息维护改接稳定 company profile API，完成保存后读回联调收口。",
   "scope": [
     "apps/enterprise-web",
     "docs/tasks/enterprise-web"
@@ -13,9 +13,9 @@
     "apps/enterprise-web/src/app/company"
   ],
   "acceptance": [
-    "企业资料页可编辑企业简称、行业、规模、地址、联系人、联系电话、logo/file ref 等当前模型已有字段",
-    "保存走真实 API adapter，成功后重新读回并更新只读卡片/编辑表单",
-    "不修改企业入驻/审核状态机，不做真实 OSS 上传、文件元数据迁移、复杂权限或生产配置",
+    "企业资料读取/保存优先走 `GET/PUT /api/v1/enterprise/company/profile`",
+    "保存成功后重新读 profile API 并更新只读卡片/编辑表单",
+    "保留入驻/审核入口不变，不修改企业入驻/审核状态机",
     "API 缺口必须显示自然错误态或 stop line，不本地伪造保存成功",
     "页面用户可见文案自然，不出现 mock/fallback/seam/待接入/演示/准备态"
   ],
@@ -26,7 +26,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "先 rg 定位 company/basic-info/onboarding/profile adapter 和页面，再读目标片段",
-    "只做 C05 企业信息维护主流程，不碰职位、投递、面试或真实 OSS"
+    "先 rg 定位 company-onboarding-api-adapter/use-company-onboarding-flow，再读目标片段",
+    "只做 C05 profile API 接线，不碰职位、投递、面试或真实 OSS"
   ]
 }
