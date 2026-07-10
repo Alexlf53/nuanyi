@@ -55,14 +55,12 @@ requiredInterviewRoutes.forEach(([label, source, requiredToken]) => {
   ['page consumes action view model', sources.page, 'selectedDetail.actionViewModel.disabledReason'],
   ['page consumes filter options', sources.page, 'filterOptions.statuses'],
   ['page consumes group summary', sources.page, 'groupSummary.map'],
-  ['page consumes readiness panel config', sources.page, 'readinessPanelItems.map'],
-  ['page consumes next step config', sources.page, 'interviewNextStepItems.map'],
   ['page consumes detail field config', sources.page, 'detailFieldSections.map'],
   ['page consumes detail helper', sources.page, 'getInterviewDetailValue'],
   ['page consumes detail summary title', sources.page, 'detailSummaryTitle'],
+  ['page consumes follow records', sources.page, 'selectedDetail.followRecords'],
   ['page consumes accessibility summary', sources.page, 'selectedDetail.accessibilitySummary.needs'],
   ['page detail drawer', sources.page, 'Drawer'],
-  ['page no fake action success copy', sources.page, '真实 action result 未稳定前不执行动作、不刷新列表、不展示成功提示'],
   ['adapter uses shared interview status', sources.api, 'InterviewStatus.PendingConfirmation'],
   ['adapter uses shared status meta', sources.api, 'interviewStatusMeta'],
   ['adapter builds safe action result', sources.api, 'buildAdminRealActionResultViewModel'],
@@ -75,7 +73,6 @@ requiredInterviewRoutes.forEach(([label, source, requiredToken]) => {
   ['adapter exposes delivery summary', sources.api, 'deliverySummary'],
   ['adapter exposes material summary', sources.api, 'candidateMaterialSummary'],
   ['adapter exposes accessibility summary', sources.api, 'accessibilitySummary'],
-  ['adapter keeps fixture in seam', sources.api, 'devFixtureRows'],
 ].forEach(([label, source, requiredToken]) => {
   assertContains(label, source, requiredToken);
 });

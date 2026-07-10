@@ -47,6 +47,12 @@ export type AdminInterviewRowViewModel = {
 export type AdminInterviewDetailViewModel = AdminInterviewRowViewModel & {
   roundLabel: string;
   note: string;
+  followRecords: Array<{
+    key: string;
+    time: string;
+    operator: string;
+    note: string;
+  }>;
   deliverySummary: {
     applicationStatusLabel: string;
     leadStatusLabel: string;

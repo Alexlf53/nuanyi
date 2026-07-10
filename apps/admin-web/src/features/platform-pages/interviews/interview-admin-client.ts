@@ -5,20 +5,54 @@ import { interviewAdminActionEndpoints, interviewAdminApiBasePath, interviewAdmi
 
 export type AdminInterviewApiListItemDto = {
   interviewId: string;
-  deliveryId: string;
-  candidateName: string;
-  candidateSummary: string;
-  jobTitle: string;
-  companyName: string;
-  cityLabel: string;
-  handlerName: string;
-  sourceLabel: string;
-  scheduledAt: string;
-  interviewModeLabel: string;
-  locationLabel: string;
-  contactName: string;
-  contactMobile: string;
+  applicationId?: string;
+  deliveryId?: string;
   status: string;
+  interviewTime?: string;
+  interviewMethod?: string;
+  interviewAddress?: string;
+  scheduledAt?: string;
+  contactMethod?: string;
+  addressOrLink?: string;
+  contactName?: string;
+  contactMobile?: string;
+  contactPhone?: string;
+  remark?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  statusHistory?: Array<{
+    historyId: string;
+    fromStatus?: string;
+    toStatus: string;
+    sourceType: 'candidate' | 'enterprise' | 'platform' | 'system';
+    operatorId?: string;
+    remark?: string;
+    createdAt: string;
+  }>;
+  job?: {
+    jobId: string;
+    jobGroupId: string;
+    title: string;
+  };
+  company?: {
+    companyId: string;
+    companyName: string;
+  };
+  candidate?: {
+    userId: string;
+    name?: string;
+    mobileMasked?: string;
+  };
+  candidateName?: string;
+  candidateSummary?: string;
+  jobTitle?: string;
+  companyName?: string;
+  cityLabel?: string;
+  handlerName?: string;
+  sourceLabel?: string;
+  scheduledAtLabel?: string;
+  interviewModeLabel?: string;
+  locationLabel?: string;
   roundLabel?: string;
   latestRemark?: string | null;
   latestFollowupSummary?: string | null;
@@ -42,16 +76,30 @@ export type AdminInterviewApiListItemDto = {
     title: string;
     summary: string;
   }>;
+  followRecords?: Array<{
+    followId: string;
+    note: string;
+    operatorId: string;
+    createdAt: string;
+  }>;
 };
 
 export type AdminInterviewApiDetailDto = AdminInterviewApiListItemDto;
+
+export type AdminInterviewListPageDto = {
+  items: AdminInterviewApiListItemDto[];
+};
+
+export type AdminInterviewActionResultDto = {
+  interview: AdminInterviewApiDetailDto;
+};
 
 export type AdminInterviewFollowupRequestDto = {
   note: string;
 };
 
 export type AdminInterviewResultRequestDto = {
-  note: string;
+  remark: string;
 };
 
 export type AdminInterviewSetStatusRequestDto = {
@@ -60,7 +108,7 @@ export type AdminInterviewSetStatusRequestDto = {
 };
 
 export async function requestAdminInterviewList() {
-  return requestAdminJson<AdminInterviewApiListItemDto[]>(interviewAdminApiEndpoints.list, {
+  return requestAdminJson<AdminInterviewListPageDto>(interviewAdminApiEndpoints.list, {
     basePath: interviewAdminApiBasePath,
     includeAdminSessionHeader: true,
     createError: (message, status) => new Error(`${status}:${message}`),
@@ -88,7 +136,7 @@ export async function requestAdminInterviewFollowup(interviewId: string, payload
 }
 
 export async function requestAdminInterviewPassed(interviewId: string, payload: AdminInterviewResultRequestDto) {
-  return requestAdminJson<AdminInterviewApiDetailDto>(interviewAdminActionEndpoints.markPassed(interviewId), {
+  return requestAdminJson<AdminInterviewActionResultDto>(interviewAdminActionEndpoints.markPassed(interviewId), {
     basePath: interviewAdminApiBasePath,
     includeAdminSessionHeader: true,
     init: {
@@ -100,7 +148,7 @@ export async function requestAdminInterviewPassed(interviewId: string, payload: 
 }
 
 export async function requestAdminInterviewNotPassed(interviewId: string, payload: AdminInterviewResultRequestDto) {
-  return requestAdminJson<AdminInterviewApiDetailDto>(interviewAdminActionEndpoints.markNotPassed(interviewId), {
+  return requestAdminJson<AdminInterviewActionResultDto>(interviewAdminActionEndpoints.markNotPassed(interviewId), {
     basePath: interviewAdminApiBasePath,
     includeAdminSessionHeader: true,
     init: {
@@ -112,7 +160,7 @@ export async function requestAdminInterviewNotPassed(interviewId: string, payloa
 }
 
 export async function requestAdminInterviewSetStatus(interviewId: string, payload: AdminInterviewSetStatusRequestDto) {
-  return requestAdminJson<AdminInterviewApiDetailDto>(interviewAdminActionEndpoints.setStatus(interviewId), {
+  return requestAdminJson<AdminInterviewActionResultDto>(interviewAdminActionEndpoints.setStatus(interviewId), {
     basePath: interviewAdminApiBasePath,
     includeAdminSessionHeader: true,
     init: {

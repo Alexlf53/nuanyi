@@ -24,25 +24,73 @@ const interviewDisplayStatusLabelMap: Record<AdminInterviewDisplayTab, string> =
   exception: '异常',
 };
 
-const fallbackDeliverySummary = {
-  applicationStatusLabel: '已投递',
-  leadStatusLabel: '跟进中',
-  submittedAtLabel: '2026-07-08 14:20',
+const emptyDeliverySummary = {
+  applicationStatusLabel: '未提供',
+  leadStatusLabel: '未提供',
+  submittedAtLabel: '未提供',
 };
 
-const fallbackCandidateMaterialSummary = {
-  resumeSnapshotLabel: '简历快照',
-  attachmentResumeLabel: '附件简历已上传',
-  disabilityCertificationLabel: '残疾证审核已完成',
+const emptyCandidateMaterialSummary = {
+  resumeSnapshotLabel: '未提供',
+  attachmentResumeLabel: '未提供',
+  disabilityCertificationLabel: '未提供',
 };
 
-const fallbackAccessibilitySummary = {
-  needs: ['视频面试字幕支持'],
-  supportNote: '候选人希望先记录面试结果，再安排下一轮沟通。',
+const emptyAccessibilitySummary = {
+  needs: ['未提供'],
+  supportNote: '未提供',
 };
 
 export function buildPendingApiLabel(label: string): string {
   return `${INTERVIEW_API_PENDING_PREFIX}${label}`;
+}
+
+function toNonEmptyText(value: string | null | undefined, fallback = '未提供') {
+  return value?.trim() || fallback;
+}
+
+function toSourceLabel(value?: 'candidate' | 'enterprise' | 'platform' | 'system') {
+  if (value === 'candidate') return '求职者';
+  if (value === 'enterprise') return '企业';
+  if (value === 'platform') return '平台';
+  if (value === 'system') return '系统';
+  return '未提供';
+}
+
+function getLatestSourceLabel(detail: AdminInterviewApiDetailDto) {
+  return toSourceLabel(detail.statusHistory?.at(-1)?.sourceType);
+}
+
+function getCandidateSummary(detail: AdminInterviewApiDetailDto) {
+  const candidate = detail.candidate;
+  return [candidate?.mobileMasked, detail.candidateSummary].filter(Boolean).join(' / ') || '未提供';
+}
+
+function mapFollowRecords(detail: AdminInterviewApiDetailDto) {
+  return (detail.followRecords ?? []).map((record) => ({
+    key: record.followId,
+    time: record.createdAt,
+    operator: toNonEmptyText(record.operatorId, '平台'),
+    note: record.note,
+  }));
+}
+
+function mapTimeline(detail: AdminInterviewApiDetailDto) {
+  const statusTimeline = (detail.statusHistory ?? []).map((item) => ({
+    key: item.historyId,
+    time: item.createdAt,
+    title: `状态更新：${getInterviewStatusBadge(toInterviewStatus(item.toStatus)).label}`,
+    summary: [toSourceLabel(item.sourceType), item.remark].filter(Boolean).join(' / '),
+  }));
+
+  const customTimeline = (detail.timeline ?? []).map((item, index) => ({
+    key: `${detail.interviewId}-timeline-${index}`,
+    time: item.time,
+    title: item.title,
+    summary: item.summary,
+  }));
+
+  return [...statusTimeline, ...customTimeline];
 }
 
 export function toDisplayStatus(status: InterviewStatus): AdminInterviewDisplayTab {
@@ -64,7 +112,7 @@ export function toInterviewStatus(status: string): InterviewStatus {
   if (candidates.has(status as InterviewStatus)) {
     return status as InterviewStatus;
   }
-  return InterviewStatus.PendingConfirmation;
+  throw new Error(`暂不支持的面试状态：${status}`);
 }
 
 export function getInterviewStatusBadge(status: InterviewStatus): AdminStatusBadgeMeta {
@@ -128,40 +176,36 @@ export function buildInterviewActionViewModel(status: InterviewStatus): AdminInt
 
 export function toInterviewDetailViewModel(detail: AdminInterviewApiDetailDto): AdminInterviewDetailViewModel {
   const status = toInterviewStatus(detail.status);
-  const latestNote = detail.latestRemark ?? detail.latestFollowupSummary ?? '暂无最新跟进';
+  const latestNote = detail.latestRemark ?? detail.latestFollowupSummary ?? detail.remark ?? '暂无最新跟进';
 
   return {
     key: detail.interviewId,
     interviewId: detail.interviewId,
-    deliveryId: detail.deliveryId,
-    candidateName: detail.candidateName,
-    candidateSummary: detail.candidateSummary,
-    jobTitle: detail.jobTitle,
-    companyName: detail.companyName,
-    cityLabel: detail.cityLabel,
-    handlerName: detail.handlerName,
-    sourceLabel: detail.sourceLabel,
-    scheduledAtLabel: detail.scheduledAt,
-    interviewModeLabel: detail.interviewModeLabel,
-    locationLabel: detail.locationLabel,
-    contactName: detail.contactName,
-    contactMobile: detail.contactMobile,
+    deliveryId: detail.deliveryId ?? detail.applicationId ?? '未提供',
+    candidateName: toNonEmptyText(detail.candidate?.name ?? detail.candidateName),
+    candidateSummary: getCandidateSummary(detail),
+    jobTitle: toNonEmptyText(detail.job?.title ?? detail.jobTitle),
+    companyName: toNonEmptyText(detail.company?.companyName ?? detail.companyName),
+    cityLabel: toNonEmptyText(detail.cityLabel),
+    handlerName: toNonEmptyText(detail.handlerName, '平台'),
+    sourceLabel: detail.sourceLabel ?? getLatestSourceLabel(detail),
+    scheduledAtLabel: toNonEmptyText(detail.scheduledAt ?? detail.interviewTime ?? detail.scheduledAtLabel),
+    interviewModeLabel: toNonEmptyText(detail.contactMethod ?? detail.interviewMethod ?? detail.interviewModeLabel),
+    locationLabel: toNonEmptyText(detail.addressOrLink ?? detail.interviewAddress ?? detail.locationLabel),
+    contactName: toNonEmptyText(detail.contactName),
+    contactMobile: toNonEmptyText(detail.contactPhone ?? detail.contactMobile),
     status,
     displayStatus: toDisplayStatus(status),
     statusBadge: getInterviewStatusBadge(status),
     actionViewModel: buildInterviewActionViewModel(status),
     auditEvidenceSummary: detail.auditEvidenceSummary ?? null,
-    roundLabel: detail.roundLabel ?? '轮次待补充',
+    roundLabel: detail.roundLabel ?? '未提供',
     note: latestNote,
-    deliverySummary: detail.deliverySummary ?? fallbackDeliverySummary,
-    candidateMaterialSummary: detail.candidateMaterialSummary ?? fallbackCandidateMaterialSummary,
-    accessibilitySummary: detail.accessibilitySummary ?? fallbackAccessibilitySummary,
-    timeline: (detail.timeline ?? []).map((item, index) => ({
-      key: `${detail.interviewId}-timeline-${index}`,
-      time: item.time,
-      title: item.title,
-      summary: item.summary,
-    })),
+    followRecords: mapFollowRecords(detail),
+    deliverySummary: detail.deliverySummary ?? emptyDeliverySummary,
+    candidateMaterialSummary: detail.candidateMaterialSummary ?? emptyCandidateMaterialSummary,
+    accessibilitySummary: detail.accessibilitySummary ?? emptyAccessibilitySummary,
+    timeline: mapTimeline(detail),
   };
 }
 
@@ -252,7 +296,7 @@ export function buildFallbackInterviewApiRow(detail: Partial<AdminInterviewApiLi
     interviewId: detail.interviewId ?? 'interview-dev-1',
     deliveryId: detail.deliveryId ?? 'delivery-dev-1',
     candidateName: detail.candidateName ?? '张小雨',
-    candidateSummary: detail.candidateSummary ?? '简历、联系方式与材料信息待补充',
+    candidateSummary: detail.candidateSummary ?? '简历、联系方式与材料信息未提供',
     jobTitle: detail.jobTitle ?? '前端运营助理',
     companyName: detail.companyName ?? '云舟科技',
     cityLabel: detail.cityLabel ?? '杭州',

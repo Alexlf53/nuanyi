@@ -1,19 +1,18 @@
 'use client';
 
-import { CalendarOutlined, SearchOutlined } from '@ant-design/icons';
-import { Button, Card, Col, Descriptions, Drawer, Form, Input, Modal, Row, Select, Space, Table, Tabs, Tag, Timeline, Typography, message } from 'antd';
+import { SearchOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Col, Descriptions, Drawer, Form, Input, Modal, Row, Select, Space, Table, Tabs, Tag, Timeline, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useMemo, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
 import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
 import { FilterCard } from '../shared/filter-card';
-import { InfoPanel } from '../shared/info-panel';
 import { listAdminInterviews, recordAdminInterviewFollowup, recordAdminInterviewResult, recordAdminInterviewStatus } from './interview-module-api';
 import type { AdminInterviewDetailViewModel, AdminInterviewDisplayTab, AdminInterviewRowViewModel } from './interview-module-api';
 import { InterviewStatus } from '@nuanyi/shared-kernel';
 
-const { Paragraph, Text } = Typography;
+const { Text } = Typography;
 
 type InterviewResultFormValues = {
   result: InterviewStatus.Passed | InterviewStatus.NotPassed;
@@ -27,58 +26,13 @@ type InterviewFollowupFormValues = {
 type InterviewStatusFormValues = {
   status:
     | InterviewStatus.PendingInterview
+    | InterviewStatus.Passed
+    | InterviewStatus.NotPassed
     | InterviewStatus.Rejected
     | InterviewStatus.Cancelled
     | InterviewStatus.Expired;
   remark?: string;
 };
-
-const readinessPanelItems = [
-  {
-    key: 'interview-readiness-a',
-    title: '当前判断',
-    tagColor: 'gold',
-    tagLabel: 'readiness',
-  },
-  {
-    key: 'interview-readiness-b',
-    title: '状态口径',
-    detail: '面试状态展示复用 shared-kernel InterviewStatus meta，不在页面新增状态机，也不在页面散读原始字段推断状态。',
-    tagColor: 'blue',
-    tagLabel: '公共底座',
-  },
-  {
-    key: 'interview-readiness-c',
-    title: '动作边界',
-    detail: '可继续处理跟进、结果记录与状态调整。',
-    tagColor: undefined,
-    tagLabel: 'seam',
-  },
-] as const;
-
-const interviewNextStepItems = [
-  {
-    key: 'interview-next-a',
-    title: '列表 / 详情',
-    detail: '已集中预留 admin interview list/detail request seam，后续 endpoint 定名变化只改 adapter。',
-    tagColor: undefined,
-    tagLabel: 'API',
-  },
-  {
-    key: 'interview-next-b',
-    title: '动作结果',
-    detail: '跟进备注走 follow-records；通过/未通过继续走 mark-passed / mark-not-passed；待面试/已拒绝/已取消/已超时走 set-status。',
-    tagColor: 'blue',
-    tagLabel: '安全',
-  },
-  {
-    key: 'interview-next-c',
-    title: '审计摘要',
-    detail: 'audit evidence 只能展示安全摘要，不代表 foundation audit-log 生产查询。',
-    tagColor: 'gold',
-    tagLabel: '日志',
-  },
-] as const;
 
 const detailFieldSections = [
   {
@@ -140,7 +94,8 @@ export function InterviewsPage() {
     sources: [],
   });
   const [groupSummary, setGroupSummary] = useState<Awaited<ReturnType<typeof listAdminInterviews>>['groupSummary']>([]);
-  const [readinessMessage, setReadinessMessage] = useState('');
+  const [readError, setReadError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const [selectedInterviewId, setSelectedInterviewId] = useState<string | null>(null);
   const [activeStatusTab, setActiveStatusTab] = useState<AdminInterviewDisplayTab | 'all'>('pending_confirmation');
   const [isResultModalOpen, setIsResultModalOpen] = useState(false);
@@ -158,15 +113,28 @@ export function InterviewsPage() {
     setDetailsById(viewModel.detailsById);
     setFilterOptions(viewModel.filterOptions);
     setGroupSummary(viewModel.groupSummary);
-    setReadinessMessage(viewModel.readinessMessage);
+    setReadError('');
     if (selectedId) {
       setSelectedInterviewId(selectedId);
     }
   };
 
+  const loadViewModel = async () => {
+    setIsLoading(true);
+    try {
+      await refreshViewModel(selectedInterviewId);
+    } catch (error) {
+      setRows([]);
+      setDetailsById({});
+      setReadError(error instanceof Error ? error.message : '面试记录读取失败，请稍后重试');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void refreshViewModel();
+      void loadViewModel();
     }, 0);
 
     return () => window.clearTimeout(timer);
@@ -263,18 +231,16 @@ export function InterviewsPage() {
   return (
     <AdminPageShell>
       {contextHolder}
-      <InfoPanel
-        title="面试记录池接入边界"
-        icon={<CalendarOutlined />}
-        items={readinessPanelItems.map((item) => ({
-          key: item.key,
-          title: item.title,
-          detail: item.key === 'interview-readiness-a' ? readinessMessage || '可查看面试记录与详情。' : item.detail,
-          tag: <Tag color={item.tagColor}>{item.tagLabel}</Tag>,
-        }))}
-      />
+      {readError ? (
+        <Alert
+          type="error"
+          showIcon
+          message="面试记录读取失败"
+          description={readError}
+          action={<Button size="small" onClick={() => void loadViewModel()}>重试</Button>}
+        />
+      ) : null}
       <FilterCard>
-        <Form.Item label="关键词"><Input prefix={<SearchOutlined />} placeholder="求职者 / 职位 / 企业" /></Form.Item>
         <Form.Item label="面试状态">
           <Select
             value={activeStatusTab}
@@ -282,13 +248,9 @@ export function InterviewsPage() {
             onChange={(value) => setActiveStatusTab(value as AdminInterviewDisplayTab | 'all')}
           />
         </Form.Item>
-        <Form.Item label="企业"><Select placeholder="全部企业" options={[{ value: 'all', label: '全部企业' }, ...filterOptions.companies]} /></Form.Item>
-        <Form.Item label="岗位"><Select placeholder="全部岗位" options={[{ value: 'all', label: '全部岗位' }, ...filterOptions.jobs]} /></Form.Item>
-        <Form.Item label="城市"><Select placeholder="全部城市" options={[{ value: 'all', label: '全部城市' }, ...filterOptions.cities]} /></Form.Item>
-        <Form.Item label="面试日期"><Input placeholder="待日期筛选契约" disabled /></Form.Item>
-        <Form.Item label="处理人"><Select placeholder="全部处理人" options={[{ value: 'all', label: '全部处理人' }, ...filterOptions.handlers]} /></Form.Item>
-        <Form.Item label="来源"><Select placeholder="全部来源" options={[{ value: 'all', label: '全部来源' }, ...filterOptions.sources]} /></Form.Item>
-        <Form.Item className="admin-filter-actions"><Button type="primary" icon={<SearchOutlined />}>查询</Button></Form.Item>
+        <Form.Item className="admin-filter-actions">
+          <Button type="primary" icon={<SearchOutlined />} onClick={() => void loadViewModel()}>刷新</Button>
+        </Form.Item>
       </FilterCard>
       <Row gutter={[16, 16]}>
         {groupSummary.map((item) => (
@@ -304,7 +266,7 @@ export function InterviewsPage() {
         ))}
       </Row>
       <Row gutter={[16, 16]} className="admin-page-fill">
-        <Col xs={24} xl={17}>
+        <Col xs={24}>
           <Card title="面试列表" className="admin-fill-card">
             <Tabs
               activeKey={activeStatusTab}
@@ -317,24 +279,13 @@ export function InterviewsPage() {
             <Table
               columns={columns}
               dataSource={visibleRows}
+              loading={isLoading}
               locale={{ emptyText: '当前筛选条件下暂无面试记录' }}
               pagination={false}
               scroll={{ x: 1080 }}
               size="middle"
             />
           </Card>
-        </Col>
-        <Col xs={24} xl={7}>
-          <InfoPanel
-            title="后续接入清单"
-            icon={<CalendarOutlined />}
-            items={interviewNextStepItems.map((item) => ({
-              key: item.key,
-              title: item.title,
-              detail: item.detail,
-              tag: <Tag color={item.tagColor}>{item.tagLabel}</Tag>,
-            }))}
-          />
         </Col>
       </Row>
       <Drawer
@@ -374,7 +325,7 @@ export function InterviewsPage() {
               <Descriptions.Item label="支持备注">{selectedDetail.accessibilitySummary.supportNote}</Descriptions.Item>
               <Descriptions.Item label="最近跟进 / 备注">{selectedDetail.note}</Descriptions.Item>
             </Descriptions>
-            <Card title="未来动作入口" size="small">
+            <Card title="处理动作" size="small">
               <Space wrap>
                 <Button
                   onClick={() => {
@@ -407,11 +358,25 @@ export function InterviewsPage() {
                 </Button>
                 <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>再次邀约</Button>
               </Space>
-              <Paragraph type="secondary" className="admin-inline-help">
-                可继续记录跟进、结果与状态调整。
-              </Paragraph>
             </Card>
-            <Card title="安全摘要 / 操作时间线" size="small">
+            <Card title="跟进记录" size="small">
+              {selectedDetail.followRecords.length ? (
+                <Timeline
+                  items={selectedDetail.followRecords.map((item) => ({
+                    children: (
+                      <Space orientation="vertical" size={0}>
+                        <Text strong>{item.operator}</Text>
+                        <Text type="secondary">{item.time}</Text>
+                        <Text>{item.note}</Text>
+                      </Space>
+                    ),
+                  }))}
+                />
+              ) : (
+                <Text type="secondary">暂无跟进记录</Text>
+              )}
+            </Card>
+            <Card title="状态时间线" size="small">
               <Timeline
                 items={selectedDetail.timeline.map((item) => ({
                   children: (
@@ -505,6 +470,8 @@ export function InterviewsPage() {
             <Select
               options={[
                 { value: InterviewStatus.PendingInterview, label: '待面试' },
+                { value: InterviewStatus.Passed, label: '通过' },
+                { value: InterviewStatus.NotPassed, label: '未通过' },
                 { value: InterviewStatus.Rejected, label: '已拒绝' },
                 { value: InterviewStatus.Cancelled, label: '已取消' },
                 { value: InterviewStatus.Expired, label: '已超时' },
