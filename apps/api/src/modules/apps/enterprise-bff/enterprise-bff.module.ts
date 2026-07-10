@@ -15,6 +15,8 @@ import { EnterpriseRbacApplicationService } from '../enterprise/rbac/rbac.applic
 import { EnterpriseRbacController } from '../enterprise/rbac/rbac.controller';
 import { EnterpriseStandardJobCatalogApplicationService } from '../enterprise/standard-job-catalog/standard-job-catalog.application-service';
 import { EnterpriseStandardJobCatalogController } from '../enterprise/standard-job-catalog/standard-job-catalog.controller';
+import { EnterpriseWorkbenchApplicationService } from '../enterprise/workbench/workbench.application-service';
+import { EnterpriseWorkbenchController } from '../enterprise/workbench/workbench.controller';
 import { CompanyOnboardingDomainModule } from '../../domain/company-onboarding/company-onboarding.module';
 import { ApplicationsDomainModule } from '../../domain/applications/applications.module';
 import { MinimalAuthDomainModule } from '../../domain/auth/auth.module';
@@ -42,6 +44,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     EnterpriseInterviewController,
     EnterpriseStandardJobCatalogController,
     EnterpriseRbacController,
+    EnterpriseWorkbenchController,
   ],
   providers: [
     EnterpriseCompanyOnboardingApplicationService,
@@ -51,6 +54,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     EnterpriseInterviewApplicationService,
     EnterpriseStandardJobCatalogApplicationService,
     EnterpriseRbacApplicationService,
+    EnterpriseWorkbenchApplicationService,
   ],
 })
 export class EnterpriseBffModule {}

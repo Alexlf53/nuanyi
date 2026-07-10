@@ -1203,6 +1203,66 @@ export interface CompleteApplicationLeadRequestDto {
   completionReason: string;
 }
 
+export interface EnterpriseWorkbenchSummaryDto {
+  applications: {
+    pendingCount: number;
+    viewedCount: number;
+    suitablePendingInviteCount: number;
+  };
+  interviews: {
+    pendingConfirmationCount: number;
+    pendingInterviewCount: number;
+    todayCount: number;
+  };
+  platformOverrideReminderCount: number;
+  jobs: {
+    totalCount: number;
+    draftCount: number;
+    pendingAuditCount: number;
+    publishedCount: number;
+    offlineCount: number;
+  };
+}
+
+export interface AdminWorkbenchSummaryDto {
+  audits: {
+    companyOnboardingPendingCount: number;
+    disabilityCertificationPendingCount: number;
+    jobPostingPendingCount: number;
+  };
+  applicationLeads: {
+    totalCount: number;
+    pendingAssignmentCount: number;
+    pendingFollowCount: number;
+    followingCount: number;
+  };
+  interviews: {
+    totalCount: number;
+    pendingConfirmationCount: number;
+    pendingInterviewCount: number;
+  };
+  abnormalStatusCount: number;
+}
+
+export interface MiniappOverviewSummaryDto {
+  applications: {
+    totalCount: number;
+    pendingConfirmationInterviewCount: number;
+    pendingInterviewCount: number;
+  };
+  messages: {
+    unreadCount: number;
+  };
+  certification: {
+    realnameStatus: 'verified' | 'missing';
+    disabilityCertificationStatus: MiniappDisabilityCertificationStatus;
+  };
+  resume: {
+    completenessScore: number;
+    missingRequiredFields: string[];
+  };
+}
+
 export interface EnterpriseSessionAccount {
   id: string;
   name: string;

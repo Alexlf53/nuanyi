@@ -9,6 +9,8 @@ import { AdminMarketingContactLeadApplicationService } from '../admin/marketing-
 import { AdminMarketingContactLeadController } from '../admin/marketing-contact-leads/marketing-contact-lead.controller';
 import { AdminRbacApplicationService } from '../admin/rbac/rbac.application-service';
 import { AdminRbacController } from '../admin/rbac/rbac.controller';
+import { AdminWorkbenchApplicationService } from '../admin/workbench/workbench.application-service';
+import { AdminWorkbenchController } from '../admin/workbench/workbench.controller';
 import { AdminCompanyOnboardingApplicationService } from '../admin/company-onboarding/company-onboarding.application-service';
 import { AdminCompanyOnboardingController } from '../admin/company-onboarding/company-onboarding.controller';
 import { AdminDisabilityCertificationApplicationService } from '../admin/disability-certifications/disability-certification.application-service';
@@ -46,6 +48,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     AdminRbacController,
     AdminDisabilityCertificationController,
     AdminMarketingContactLeadController,
+    AdminWorkbenchController,
   ],
   providers: [
     AdminCompanyOnboardingApplicationService,
@@ -55,6 +58,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     AdminRbacApplicationService,
     AdminDisabilityCertificationApplicationService,
     AdminMarketingContactLeadApplicationService,
+    AdminWorkbenchApplicationService,
   ],
 })
 export class AdminBffModule {}

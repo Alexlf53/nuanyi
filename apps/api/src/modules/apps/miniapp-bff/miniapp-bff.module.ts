@@ -17,6 +17,8 @@ import { MiniappJobPostingApplicationService } from '../miniapp/jobs/job-posting
 import { MiniappJobPostingController } from '../miniapp/jobs/job-posting.controller';
 import { MiniappMessageApplicationService } from '../miniapp/messages/message.application-service';
 import { MiniappMessageController } from '../miniapp/messages/message.controller';
+import { MiniappOverviewApplicationService } from '../miniapp/overview/overview.application-service';
+import { MiniappOverviewController } from '../miniapp/overview/overview.controller';
 import { MiniappResumeApplicationService } from '../miniapp/resume/resume.application-service';
 import { MiniappResumeController } from '../miniapp/resume/resume.controller';
 
@@ -38,6 +40,7 @@ import { MiniappResumeController } from '../miniapp/resume/resume.controller';
     MiniappInterviewController,
     MiniappDisabilityCertificationController,
     MiniappMessageController,
+    MiniappOverviewController,
   ],
   providers: [
     MiniappJobPostingApplicationService,
@@ -46,6 +49,7 @@ import { MiniappResumeController } from '../miniapp/resume/resume.controller';
     MiniappInterviewApplicationService,
     MiniappDisabilityCertificationApplicationService,
     MiniappMessageApplicationService,
+    MiniappOverviewApplicationService,
   ],
 })
 export class MiniappBffModule {}
