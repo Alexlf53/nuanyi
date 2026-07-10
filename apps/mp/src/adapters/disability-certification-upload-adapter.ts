@@ -57,7 +57,7 @@ export function createSafeDisabilityCertificationMaterialViews(
 ): SafeDisabilityCertificationMaterialView[] {
   return mapSyncedMaterialToCertificateMaterialView(
     disabilityCertificationPendingView.requiredMaterials,
-    materials?.[0],
+    materials,
   );
 }
 

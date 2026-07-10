@@ -7,6 +7,7 @@ defineProps<{
   description: string;
   hint: string;
   materials: DisabilityCertificationPendingViewModel['requiredMaterials'];
+  showActions?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -28,7 +29,8 @@ function handleStatePanelAction(material: DisabilityCertificationPendingViewMode
           <text class="safe-material-preview__title">{{ item.label }}</text>
           <text class="safe-material-preview__desc">{{ item.description }}</text>
         </view>
-        <CertificationMaterialStatePanel :material="item" @action="handleStatePanelAction" />
+        <CertificationMaterialStatePanel v-if="showActions" :material="item" @action="handleStatePanelAction" />
+        <text v-else class="safe-material-preview__state">{{ item.stateText }}</text>
       </view>
     </view>
     <text class="safe-material-preview__hint">{{ hint }}</text>
@@ -90,6 +92,17 @@ function handleStatePanelAction(material: DisabilityCertificationPendingViewMode
   line-height: var(--ny-font-body-line);
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+.safe-material-preview__state {
+  flex-shrink: 0;
+  border-radius: var(--ny-radius-pill);
+  background: var(--ny-color-filter-bg);
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-tag-size);
+  font-weight: 800;
+  line-height: var(--ny-font-tag-line);
+  padding: 4rpx 16rpx;
 }
 
 :global(.ny-large-text.disability-cert-page) .safe-material-preview {

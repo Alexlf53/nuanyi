@@ -188,7 +188,7 @@ export function mapMiniappDisabilityCertificationResponse(
       message: resubmitMessage
     },
     contractGaps: ['真实上传接入', '安全材料查看', '重新提交结果同步'],
-    actionDisabled: true,
+    actionDisabled: status.key !== 'not_submitted' && !canResubmit,
     actionText: canResubmit ? '重新提交认证资料' : fallback.actionText,
     submitUnavailableText: canResubmit ? '待补齐材料' : hasSubmittedMaterials ? '等待平台同步' : '待上传材料'
   };
