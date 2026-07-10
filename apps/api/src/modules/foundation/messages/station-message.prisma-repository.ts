@@ -1,10 +1,10 @@
-import { Injectable } from '@nestjs/common';
-import type { PrismaService } from '../database/prisma.service';
+import { Inject, Injectable } from '@nestjs/common';
+import { PrismaService } from '../database/prisma.service';
 import type { StationMessageRecord, StationMessageRepositoryPort } from './station-message.contracts';
 
 @Injectable()
 export class StationMessagePrismaRepository implements StationMessageRepositoryPort {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async list(userId: string) {
     const rows = await this.prisma.stationMessage.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } });
