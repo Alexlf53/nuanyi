@@ -757,7 +757,11 @@ export function isEnterpriseApplicationActionAvailable(
     return status === ApplicationStatus.Submitted;
   }
 
-  return action !== 'invite_interview';
+  if (action === 'invite_interview') {
+    return status === ApplicationStatus.Submitted;
+  }
+
+  return true;
 }
 
 export function getEnterpriseApplicationActionDisabledReason(
@@ -785,7 +789,7 @@ export function getEnterpriseApplicationActionDisabledReason(
   }
 
   if (action === 'invite_interview') {
-    return '需先标记为合适待邀约';
+    return '仅已投递或已通过初筛可邀约面试';
   }
 
   return '当前状态不可执行该动作';

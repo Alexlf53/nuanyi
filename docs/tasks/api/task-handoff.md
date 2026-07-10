@@ -29,6 +29,7 @@
 
 ## 最近任务索引
 
+1. `handoffs/2026-07-10-api-d09-interview-invite-response-uow-01.md`
 1. `handoffs/2026-07-10-api-d08-enterprise-application-status-uow-01.md`
 1. `handoffs/2026-07-10-api-d06-application-create-uow-mainline-01.md`
 2. `handoffs/2026-07-10-b04-http-contract-closeout-01.md`
