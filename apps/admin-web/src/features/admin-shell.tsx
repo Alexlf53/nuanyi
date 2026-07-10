@@ -9,6 +9,7 @@ import {
   SettingOutlined,
   SafetyCertificateOutlined,
   TeamOutlined,
+  UserOutlined,
 } from '@ant-design/icons';
 import { Avatar, Badge, Breadcrumb, Button, Layout, Menu, Space, Tag } from 'antd';
 import Link from 'next/link';
@@ -116,6 +117,14 @@ export const adminRouteMatrix = [
     breadcrumb: [{ title: '风控中心' }],
     breadcrumbRule: 'single-level',
     menu: { section: 'primary', label: '风控中心', icon: <SafetyCertificateOutlined /> },
+  },
+  {
+    path: '/candidates',
+    key: 'candidates',
+    title: '对象管理',
+    breadcrumb: [{ title: '对象管理' }],
+    breadcrumbRule: 'single-level',
+    menu: { section: 'primary', label: '对象管理', icon: <UserOutlined /> },
   },
   {
     path: '/settings/roles',
