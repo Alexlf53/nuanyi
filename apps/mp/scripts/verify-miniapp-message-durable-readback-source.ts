@@ -23,4 +23,7 @@ if (!/markMiniappMessageRead[\s\S]*loadNotificationCenterWithState/.test(store))
 if (!/markAllMiniappMessagesRead[\s\S]*loadNotificationCenterWithState/.test(store)) {
   throw new Error('read all must refresh durable message readback');
 }
+if (!/return \(await loadNotificationCenterWithState\(\)\)\.data;/.test(store)) {
+  throw new Error('read actions must return full durable message state including unread count');
+}
 console.info('miniapp durable message readback source verification passed');
