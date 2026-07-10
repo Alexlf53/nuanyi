@@ -31,7 +31,7 @@ export class AdminRbacApplicationService {
   async saveRole(
     roleId: string,
     permissionCodes: PlatformPermissionCode[],
-    sessionHeaders: { accountId?: string },
+    sessionHeaders: { accountId?: string; roleCode?: string },
   ): Promise<AdminRoleDto> {
     const session = this.adminSessionService.resolve(sessionHeaders);
     this.adminSessionService.assertPermission(session, PlatformPermissionCode.RoleWrite);

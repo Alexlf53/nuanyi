@@ -19,7 +19,7 @@ async function runRbacMainlineContract() {
   assert.equal(adminList.success, true);
   assert.equal(adminList.data.items.some((role) => role.roleId === PlatformRoleCode.PlatformAdmin), true);
 
-  const saved = await admin.save(PlatformRoleCode.ServiceStaff, 'admin-rbac-1', {
+  const saved = await admin.save(PlatformRoleCode.ServiceStaff, 'admin-rbac-1', undefined, {
     permissionCodes: [PlatformPermissionCode.DashboardRead],
   });
   assert.deepEqual(saved.data.permissionCodes, [PlatformPermissionCode.DashboardRead]);

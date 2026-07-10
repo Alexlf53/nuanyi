@@ -24,8 +24,9 @@ export class AdminRbacController {
   async save(
     @Param('roleId') roleId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Headers('x-admin-session-role-code') roleCode: string | undefined,
     @Body() body: AdminRoleSaveDto,
   ) {
-    return ok(await this.applicationService.saveRole(roleId, body.permissionCodes ?? [], { accountId }));
+    return ok(await this.applicationService.saveRole(roleId, body.permissionCodes ?? [], { accountId, roleCode }));
   }
 }
