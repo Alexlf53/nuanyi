@@ -194,7 +194,7 @@ const enterpriseActionResult: EnterpriseApplicationActionResultDto = {
 };
 
 const interviewAcceptedTarget: InterviewTransitionTarget<InterviewStatus.PendingConfirmation> =
-  InterviewStatus.Accepted;
+  InterviewStatus.PendingInterview;
 const interviewStatusMustNotIncludeNoShow: Extract<InterviewStatus, 'no_show'> extends never ? true : never = true;
 const transitionInterviewRequest: TransitionInterviewRequestDto = {
   status: InterviewStatus.Accepted,
