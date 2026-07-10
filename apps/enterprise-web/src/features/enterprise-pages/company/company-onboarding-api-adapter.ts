@@ -262,6 +262,10 @@ export async function getCurrentCompanyProfile(
   return profile ? fromCompanyOnboardingApiProfile(profile) : null;
 }
 
+export function getCompanyProfileLogoUrl(state: CompanyOnboardingState | null): string | undefined {
+  return state?.formValues.logoFileRef?.fileUrl;
+}
+
 export async function submitCompanyOnboarding(
   input: CompanyOnboardingApiSubmitInput,
   sessionContext: CompanyOnboardingSessionContext,

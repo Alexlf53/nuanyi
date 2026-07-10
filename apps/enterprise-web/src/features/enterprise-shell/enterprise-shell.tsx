@@ -45,10 +45,11 @@ interface EnterpriseShellProps {
   session: EnterpriseSession;
   activeHref: string;
   pageTitle?: string;
+  companyLogoUrl?: string;
   children: ReactNode;
 }
 
-export function EnterpriseShell({ session, activeHref, pageTitle, children }: EnterpriseShellProps) {
+export function EnterpriseShell({ session, activeHref, pageTitle, companyLogoUrl, children }: EnterpriseShellProps) {
   const visibleItems = getVisibleNavigationItems(session);
   const canManageRbac = canManageEnterpriseRbac(session);
   const activeItem = getActiveNavigationLeafItem(session, activeHref);
@@ -96,6 +97,7 @@ export function EnterpriseShell({ session, activeHref, pageTitle, children }: En
           <CompanyLogoAvatar
             companyName={session.company.name}
             shortName={session.company.shortName}
+            src={companyLogoUrl}
             size={32}
           />
           <div>
