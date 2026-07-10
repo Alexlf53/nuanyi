@@ -113,10 +113,14 @@ if (
   }
 });
 
+if (!sources.actionRenderer.includes("if (action === 'overrideStatus')")) {
+  throw new Error('Lead action renderer must render overrideStatus independently from complete.');
+}
+
 [
   "assign' | 'reassign' | 'followup' | 'complete' | 'overrideStatus' | 'view'",
   'leadPoolActionMatrix',
-  "pending_assignment: ['assign', 'view']",
+  "pending_assignment: ['assign', 'overrideStatus', 'view']",
   "pending_follow: ['reassign', 'followup', 'overrideStatus', 'view']",
   "following: ['followup', 'complete', 'overrideStatus', 'view']",
   "completed: ['overrideStatus', 'view']",

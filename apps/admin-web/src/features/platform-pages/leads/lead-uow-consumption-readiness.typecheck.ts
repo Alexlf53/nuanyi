@@ -130,7 +130,7 @@ if (leadPoolWorkflowStatuses.length !== 4) {
 }
 
 [
-  ['pending assignment actions', leadPoolActionMatrix.pending_assignment, ['assign', 'view']],
+  ['pending assignment actions', leadPoolActionMatrix.pending_assignment, ['assign', 'overrideStatus', 'view']],
   ['pending follow actions', leadPoolActionMatrix.pending_follow, ['reassign', 'followup', 'overrideStatus', 'view']],
   ['following actions', leadPoolActionMatrix.following, ['followup', 'complete', 'overrideStatus', 'view']],
   ['completed actions', leadPoolActionMatrix.completed, ['overrideStatus', 'view']],

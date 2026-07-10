@@ -65,7 +65,7 @@ if (leadPoolWorkflowStatuses.length !== 4) {
 }
 
 const expectedActionMatrix = {
-  pending_assignment: ['assign', 'view'],
+  pending_assignment: ['assign', 'overrideStatus', 'view'],
   pending_follow: ['reassign', 'followup', 'overrideStatus', 'view'],
   following: ['followup', 'complete', 'overrideStatus', 'view'],
   completed: ['overrideStatus', 'view'],
@@ -145,6 +145,7 @@ Object.entries(expectedActionMatrix).forEach(([status, expectedActions]) => {
 [
   ['action renderer permission facade', sources.actionRenderer, 'canUseLeadActionPermission(action, permissionSession)'],
   ['action renderer state matrix', sources.actionRenderer, 'leadPoolActionMatrix[row.leadStatus].filter'],
+  ['action renderer override branch', sources.actionRenderer, "if (action === 'overrideStatus')"],
   ['action renderer submitting disabled', sources.actionRenderer, 'disabled={isSubmitting}'],
   ['action dialogs submitting loading', sources.actionDialogs, 'confirmLoading={isSubmitting}'],
   ['action dialogs cancel disabled', sources.actionDialogs, 'cancelButtonProps={{ disabled: isSubmitting }}'],

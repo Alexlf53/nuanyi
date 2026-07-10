@@ -45,37 +45,34 @@ export function LeadPoolActionRenderer({
         }
 
         if (action === 'assign' || action === 'reassign') {
-          return [
+          return (
             <AdminTableActionButton key={action} disabled={isSubmitting} onClick={() => onAssign(row)}>
               {action === 'assign' ? '分配跟进人' : '重新分配'}
-            </AdminTableActionButton>,
-            <AdminTableActionButton key="override-status" disabled={isSubmitting} onClick={() => onOverrideStatus(row)}>
-              代录状态
-            </AdminTableActionButton>,
-          ];
+            </AdminTableActionButton>
+          );
         }
 
         if (action === 'followup') {
           return (
-            <>
-              <AdminTableActionButton key="followup" disabled={isSubmitting} onClick={() => onFollowup(row)}>
-                {row.leadStatus === 'following' ? '记录跟进' : '开始跟进'}
-              </AdminTableActionButton>
-              <AdminTableActionButton key="override-status" disabled={isSubmitting} onClick={() => onOverrideStatus(row)}>
-                代录状态
-              </AdminTableActionButton>
-            </>
+            <AdminTableActionButton key="followup" disabled={isSubmitting} onClick={() => onFollowup(row)}>
+              {row.leadStatus === 'following' ? '记录跟进' : '开始跟进'}
+            </AdminTableActionButton>
           );
         }
 
-        return [
+        if (action === 'overrideStatus') {
+          return (
+            <AdminTableActionButton key="override-status" disabled={isSubmitting} onClick={() => onOverrideStatus(row)}>
+              代录状态
+            </AdminTableActionButton>
+          );
+        }
+
+        return (
           <AdminTableActionButton key="complete" danger disabled={isSubmitting} onClick={() => onComplete(row)}>
             标记完单
-          </AdminTableActionButton>,
-          <AdminTableActionButton key="override-status" disabled={isSubmitting} onClick={() => onOverrideStatus(row)}>
-            代录状态
-          </AdminTableActionButton>,
-        ];
+          </AdminTableActionButton>
+        );
       })}
     </AdminTableActionRow>
   );

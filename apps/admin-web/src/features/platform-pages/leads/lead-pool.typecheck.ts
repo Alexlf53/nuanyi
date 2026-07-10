@@ -608,7 +608,7 @@ requiredLeadStatuses.forEach((status) => {
 });
 
 const expectedActionMatrix = {
-  pending_assignment: ['assign', 'view'],
+  pending_assignment: ['assign', 'overrideStatus', 'view'],
   pending_follow: ['reassign', 'followup', 'overrideStatus', 'view'],
   following: ['followup', 'complete', 'overrideStatus', 'view'],
   completed: ['overrideStatus', 'view'],
