@@ -11,6 +11,11 @@
 - `apps/admin-web/src/features/platform-pages/dashboard/dashboard-page.tsx`：首屏读取真实 summary；待办卡片、待办表格和异常提醒只渲染接口返回数据，读取失败显示自然错误态。
 - `apps/admin-web/src/features/platform-pages/shared/info-panel.tsx`：支持提醒标题跳转到接口返回的现有页面入口。
 
+## CR 修正
+
+- `dashboard-contract.ts` 已改为真实 `AdminWorkbenchSummaryDto` 输入形状：`audits`、`applicationLeads`、`interviews`、`abnormalStatusCount`。
+- `dashboard-api.ts` 负责把真实 DTO 映射成页面 `DashboardSummary` 卡片数组；页面不直接消费 API DTO。
+
 ## 未触碰范围
 
 - 未新增一级菜单。
@@ -26,8 +31,7 @@
 
 ## Stop Line / 风险
 
-- 当前主仓 API 未看到 `admin/workbench/summary` controller；页面已接真实 adapter，但本地接口未合入时 `/dashboard` 会展示“工作台数据暂不可用，请稍后重试”。
-- 后续 API 需按前端契约返回：`auditTodos`、`leadTodos`、`interviewTodos`、`exceptionAlerts`、`updatedAt`，每个入口带 `href`，用于跳转现有列表页或筛选页。
+- 当前分支源码未看到 `admin/workbench/summary` controller；页面已按真实 `AdminWorkbenchSummaryDto` 映射，接口不可用时 `/dashboard` 会展示“工作台数据暂不可用，请稍后重试”。
 
 ## Git 状态
 
