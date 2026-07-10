@@ -24,7 +24,7 @@ export class EnterpriseJobPostingApplicationService {
   saveDraft(
     headers: { companyId?: string; accountId?: string; companyName?: string; companyAuthStatus?: string },
     body: SaveEnterpriseJobDraftRequestDto,
-  ): EnterpriseJobPostingDto {
+  ): EnterpriseJobPostingDto | Promise<EnterpriseJobPostingDto> {
     try {
       const session = this.enterpriseSessionService.resolve(headers);
 
@@ -38,20 +38,25 @@ export class EnterpriseJobPostingApplicationService {
         companyAuthStatus: headers.companyAuthStatus === 'approved' ? 'approved' : 'platform_pending',
       } as SubmitJobPostingInput;
 
-      return this.domainService.saveDraft(input);
+      return this.domainService.usesPrismaRuntime()
+        ? this.domainService.saveDraftRuntime(input).catch((error) => mapJobPostingDomainError(error))
+        : this.domainService.saveDraft(input);
     } catch (error) {
       mapJobPostingDomainError(error);
     }
   }
 
-  submit(jobId: string, headers: { companyId?: string; accountId?: string }): EnterpriseJobPostingDto {
+  submit(jobId: string, headers: { companyId?: string; accountId?: string }): EnterpriseJobPostingDto | Promise<EnterpriseJobPostingDto> {
     try {
       const normalizedJobId = this.normalizeJobId(jobId, true);
       const session = this.enterpriseSessionService.resolve(headers);
-      return this.domainService.submitForAudit(normalizedJobId, {
+      const scope = {
         companyId: session.companyId,
         accountId: session.accountId ?? '',
-      });
+      };
+      return this.domainService.usesPrismaRuntime()
+        ? this.domainService.submitForAuditRuntime(normalizedJobId, scope).catch((error) => mapJobPostingDomainError(error))
+        : this.domainService.submitForAudit(normalizedJobId, scope);
     } catch (error) {
       mapJobPostingDomainError(error);
     }
@@ -60,75 +65,93 @@ export class EnterpriseJobPostingApplicationService {
   list(
     headers: { companyId?: string; accountId?: string },
     query: { page?: string; pageSize?: string; status?: string },
-  ): PageResponseDto<EnterpriseJobPostingDto> {
+  ): PageResponseDto<EnterpriseJobPostingDto> | Promise<PageResponseDto<EnterpriseJobPostingDto>> {
     try {
       const session = this.enterpriseSessionService.resolve(headers);
       const page = this.normalizePositiveInteger(query.page, 1, 'page');
       const pageSize = this.normalizePositiveInteger(query.pageSize, 20, 'pageSize');
       const status = this.normalizeStatus(query.status);
-      const jobs = this.domainService
-        .listByCompany(session.companyId)
-        .filter((job) => !status || job.status === status);
-      const start = (page - 1) * pageSize;
+      const toPage = (jobs: EnterpriseJobPostingDto[]) => {
+        const filtered = jobs.filter((job) => !status || job.status === status);
+        const start = (page - 1) * pageSize;
 
-      return {
-        items: jobs.slice(start, start + pageSize),
-        pagination: toPageMeta(page, pageSize, jobs.length),
+        return {
+          items: filtered.slice(start, start + pageSize),
+          pagination: toPageMeta(page, pageSize, filtered.length),
+        };
       };
+
+      return this.domainService.usesPrismaRuntime()
+        ? this.domainService.listByCompanyRuntime(session.companyId).then(toPage).catch((error) => mapJobPostingDomainError(error))
+        : toPage(this.domainService.listByCompany(session.companyId));
     } catch (error) {
       mapJobPostingDomainError(error);
     }
   }
 
-  get(jobId: string, headers: { companyId?: string; accountId?: string }): EnterpriseJobPostingDto {
+  get(jobId: string, headers: { companyId?: string; accountId?: string }): EnterpriseJobPostingDto | Promise<EnterpriseJobPostingDto> {
     try {
       const normalizedJobId = this.normalizeJobId(jobId, true);
       const session = this.enterpriseSessionService.resolve(headers);
-      const job = this.domainService.getById(normalizedJobId);
-      if (job.companyId !== session.companyId) {
-        throw new JobPostingDomainError(JobPostingErrorCode.ScopeMismatch, 'Enterprise job scope mismatch');
-      }
+      const assertScope = (job: EnterpriseJobPostingDto) => {
+        if (job.companyId !== session.companyId) {
+          throw new JobPostingDomainError(JobPostingErrorCode.ScopeMismatch, 'Enterprise job scope mismatch');
+        }
 
-      return job;
+        return job;
+      };
+
+      return this.domainService.usesPrismaRuntime()
+        ? this.domainService.getByIdRuntime(normalizedJobId).then(assertScope).catch((error) => mapJobPostingDomainError(error))
+        : assertScope(this.domainService.getById(normalizedJobId));
     } catch (error) {
       mapJobPostingDomainError(error);
     }
   }
 
-  publish(jobId: string, headers: { companyId?: string; accountId?: string }): EnterpriseJobPostingDto {
+  publish(jobId: string, headers: { companyId?: string; accountId?: string }): EnterpriseJobPostingDto | Promise<EnterpriseJobPostingDto> {
     try {
       const normalizedJobId = this.normalizeJobId(jobId, true);
       const session = this.enterpriseSessionService.resolve(headers);
-      return this.domainService.publish(normalizedJobId, {
+      const scope = {
         companyId: session.companyId,
         accountId: session.accountId ?? '',
-      });
+      };
+      return this.domainService.usesPrismaRuntime()
+        ? this.domainService.publishRuntime(normalizedJobId, scope).catch((error) => mapJobPostingDomainError(error))
+        : this.domainService.publish(normalizedJobId, scope);
     } catch (error) {
       mapJobPostingDomainError(error);
     }
   }
 
-  offline(jobId: string, headers: { companyId?: string; accountId?: string }): EnterpriseJobPostingDto {
+  offline(jobId: string, headers: { companyId?: string; accountId?: string }): EnterpriseJobPostingDto | Promise<EnterpriseJobPostingDto> {
     try {
       const normalizedJobId = this.normalizeJobId(jobId, true);
       const session = this.enterpriseSessionService.resolve(headers);
-      return this.domainService.offline(normalizedJobId, {
+      const scope = {
         companyId: session.companyId,
         accountId: session.accountId ?? '',
-      });
+      };
+      return this.domainService.usesPrismaRuntime()
+        ? this.domainService.offlineRuntime(normalizedJobId, scope).catch((error) => mapJobPostingDomainError(error))
+        : this.domainService.offline(normalizedJobId, scope);
     } catch (error) {
       mapJobPostingDomainError(error);
     }
   }
 
-  delete(jobId: string, headers: { companyId?: string; accountId?: string }): void {
+  delete(jobId: string, headers: { companyId?: string; accountId?: string }): void | Promise<void> {
     try {
       const normalizedJobId = this.normalizeJobId(jobId, true);
       const session = this.enterpriseSessionService.resolve(headers);
-      this.domainService.delete(normalizedJobId, {
+      const scope = {
         companyId: session.companyId,
         accountId: session.accountId ?? '',
-      });
+      };
+      return this.domainService.usesPrismaRuntime()
+        ? this.domainService.deleteRuntime(normalizedJobId, scope).catch((error) => mapJobPostingDomainError(error))
+        : this.domainService.delete(normalizedJobId, scope);
     } catch (error) {
       mapJobPostingDomainError(error);
     }

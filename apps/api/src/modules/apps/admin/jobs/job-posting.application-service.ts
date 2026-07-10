@@ -20,18 +20,23 @@ export class AdminJobPostingApplicationService {
     private readonly adminSessionService: AdminSessionService,
   ) {}
 
-  list(query: { auditType?: string; type?: string; status?: string; page?: string; pageSize?: string }): PageResponseDto<AdminJobPostingAuditTaskDto> {
+  list(query: { auditType?: string; type?: string; status?: string; page?: string; pageSize?: string }): PageResponseDto<AdminJobPostingAuditTaskDto> | Promise<PageResponseDto<AdminJobPostingAuditTaskDto>> {
     const page = this.normalizePositiveInteger(query.page, 1, 'page');
     const pageSize = this.normalizePositiveInteger(query.pageSize, 20, 'pageSize');
     this.normalizeAuditType(query.auditType ?? query.type);
     const status = this.normalizeStatus(query.status);
-    const items = this.domainService.listAuditTasks({ status }).items;
-    const start = (page - 1) * pageSize;
+    const toPage = (items: AdminJobPostingAuditTaskDto[]) => {
+      const start = (page - 1) * pageSize;
 
-    return {
-      items: items.slice(start, start + pageSize),
-      pagination: toPageMeta(page, pageSize, items.length),
+      return {
+        items: items.slice(start, start + pageSize),
+        pagination: toPageMeta(page, pageSize, items.length),
+      };
     };
+
+    return this.domainService.usesPrismaRuntime()
+      ? this.domainService.listAuditTasksRuntime({ status }).then((result) => toPage(result.items))
+      : toPage(this.domainService.listAuditTasks({ status }).items);
   }
 
   private normalizeAuditType(auditType?: string): void {
@@ -67,9 +72,11 @@ export class AdminJobPostingApplicationService {
     throw new BadRequestException(`职位审核分页参数 ${field} 不合法`);
   }
 
-  get(auditTaskId: string): AdminJobPostingDetailDto {
+  get(auditTaskId: string): AdminJobPostingDetailDto | Promise<AdminJobPostingDetailDto> {
     try {
-      return this.domainService.getByAuditTaskId(auditTaskId);
+      return this.domainService.usesPrismaRuntime()
+        ? this.domainService.getByAuditTaskIdRuntime(auditTaskId).catch((error) => mapJobPostingDomainError(error))
+        : this.domainService.getByAuditTaskId(auditTaskId);
     } catch (error) {
       mapJobPostingDomainError(error);
     }
@@ -79,31 +86,37 @@ export class AdminJobPostingApplicationService {
     auditTaskId: string,
     headers: { accountId?: string },
     body: ReviewAdminJobPostingRequestDto,
-  ): AdminJobPostingDetailDto {
+  ): AdminJobPostingDetailDto | Promise<AdminJobPostingDetailDto> {
     try {
       const session = this.adminSessionService.resolve(headers);
       this.adminSessionService.assertReviewerScope(session, body.reviewerId);
 
-      return this.domainService.review({
+      const input = {
         auditTaskId,
         result: body.result,
         rejectReason: body.rejectReason,
         reviewerId: session.accountId,
-      });
+      };
+      return this.domainService.usesPrismaRuntime()
+        ? this.domainService.reviewRuntime(input).catch((error) => mapJobPostingDomainError(error))
+        : this.domainService.review(input);
     } catch (error) {
       mapJobPostingDomainError(error);
     }
   }
 
-  getLogs(auditTaskId: string, query: { page?: string; pageSize?: string }): AdminJobPostingLogsDto {
+  getLogs(auditTaskId: string, query: { page?: string; pageSize?: string }): AdminJobPostingLogsDto | Promise<AdminJobPostingLogsDto> {
     try {
       const page = this.normalizePositiveInteger(query.page, 1, 'page');
       const pageSize = this.normalizePositiveInteger(query.pageSize, 10, 'pageSize');
 
-      return this.domainService.getLogs(auditTaskId, {
+      const input = {
         page,
         pageSize,
-      });
+      };
+      return this.domainService.usesPrismaRuntime()
+        ? this.domainService.getLogsRuntime(auditTaskId, input).catch((error) => mapJobPostingDomainError(error))
+        : this.domainService.getLogs(auditTaskId, input);
     } catch (error) {
       mapJobPostingDomainError(error);
     }

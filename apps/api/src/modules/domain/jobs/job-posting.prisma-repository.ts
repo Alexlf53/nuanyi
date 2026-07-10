@@ -49,6 +49,7 @@ export interface JobPostingPrismaTransaction {
   };
   jobAuditTask: {
     create(args: Record<string, unknown>): Promise<PrismaJobAuditTaskRowLike>;
+    update(args: Record<string, unknown>): Promise<PrismaJobAuditTaskRowLike>;
   };
   jobAuditHistory: {
     create(args: Record<string, unknown>): Promise<unknown>;
@@ -75,7 +76,15 @@ export interface JobPostingPrismaRepositoryPort {
   readonly auditTrailMode: 'seam';
   save(job: Omit<JobPostingRecord, 'jobId' | 'jobGroupId'>): Promise<JobPostingRecord>;
   update(job: JobPostingRecord): Promise<JobPostingRecord>;
+  updateWithHistory(input: {
+    job: JobPostingRecord;
+    history: JobPostingAuditHistoryEntry;
+  }): Promise<JobPostingRecord>;
   createAuditTask(job: JobPostingRecord): Promise<JobPostingRecord>;
+  createAuditTaskWithHistory(input: {
+    job: JobPostingRecord;
+    history: Omit<JobPostingAuditHistoryEntry, 'auditTaskId' | 'jobId'>;
+  }): Promise<JobPostingRecord>;
   findById(jobId: string): Promise<JobPostingRecord | null>;
   findByAuditTaskId(auditTaskId: string): Promise<JobPostingRecord | null>;
   findCurrentByAuditTaskId(auditTaskId: string): Promise<JobPostingRecord | null>;
@@ -85,6 +94,7 @@ export interface JobPostingPrismaRepositoryPort {
   appendAuditHistory(entry: JobPostingAuditHistoryEntry): Promise<void>;
   listAuditHistory(auditTaskId: string): Promise<JobPostingAuditHistoryEntry[]>;
   listAuditHistoryByJobId(jobId: string): Promise<JobPostingAuditHistoryEntry[]>;
+  delete(jobId: string): Promise<void>;
 }
 
 export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPort {
@@ -113,6 +123,33 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
     return mapPrismaJobRowToJobPostingRecord(row);
   }
 
+  async updateWithHistory(input: {
+    job: JobPostingRecord;
+    history: JobPostingAuditHistoryEntry;
+  }): Promise<JobPostingRecord> {
+    const row = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.job.update({
+        where: { id: input.job.jobId },
+        data: createJobPrismaData(input.job),
+      });
+
+      if (input.job.auditTaskId) {
+        await tx.jobAuditTask.update({
+          where: { id: input.job.auditTaskId },
+          data: toAuditTaskUpdateData(input.job),
+        });
+      }
+
+      await tx.jobAuditHistory.create({
+        data: toAuditHistoryCreateData(input.history),
+      });
+
+      return updated;
+    });
+
+    return mapPrismaJobRowToJobPostingRecord(row);
+  }
+
   async createAuditTask(job: JobPostingRecord): Promise<JobPostingRecord> {
     const auditTaskId = `job-posting-audit-${randomUUID()}`;
     const jobWithAuditTask: JobPostingRecord = {
@@ -130,6 +167,39 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
         where: { id: job.jobId },
         data: createJobPrismaData(jobWithAuditTask),
       });
+    });
+
+    return mapPrismaJobRowToJobPostingRecord(row);
+  }
+
+  async createAuditTaskWithHistory(input: {
+    job: JobPostingRecord;
+    history: Omit<JobPostingAuditHistoryEntry, 'auditTaskId' | 'jobId'>;
+  }): Promise<JobPostingRecord> {
+    const auditTaskId = `job-posting-audit-${randomUUID()}`;
+    const jobWithAuditTask: JobPostingRecord = {
+      ...input.job,
+      auditTaskId,
+      auditType: AuditType.JobPosting,
+    };
+
+    const row = await this.prisma.$transaction(async (tx) => {
+      await tx.jobAuditTask.create({
+        data: toAuditTaskCreateData(jobWithAuditTask),
+      });
+      const updated = await tx.job.update({
+        where: { id: input.job.jobId },
+        data: createJobPrismaData(jobWithAuditTask),
+      });
+      await tx.jobAuditHistory.create({
+        data: toAuditHistoryCreateData({
+          ...input.history,
+          auditTaskId,
+          jobId: input.job.jobId,
+        }),
+      });
+
+      return updated;
     });
 
     return mapPrismaJobRowToJobPostingRecord(row);
@@ -189,16 +259,7 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
 
   async appendAuditHistory(entry: JobPostingAuditHistoryEntry): Promise<void> {
     await this.prisma.jobAuditHistory.create({
-      data: {
-        auditTaskId: entry.auditTaskId,
-        jobId: entry.jobId,
-        fromStatus: entry.fromStatus,
-        toStatus: entry.toStatus,
-        operation: entry.operation,
-        operatorId: entry.operatorId,
-        remark: entry.remark,
-        createdAt: new Date(entry.time),
-      },
+      data: toAuditHistoryCreateData(entry),
     });
   }
 
@@ -218,6 +279,15 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
     });
 
     return rows.map(mapPrismaAuditHistoryRow);
+  }
+
+  async delete(jobId: string): Promise<void> {
+    await this.prisma.job.update({
+      where: { id: jobId },
+      data: {
+        deletedAt: new Date(),
+      },
+    });
   }
 }
 
@@ -250,6 +320,33 @@ function toAuditTaskCreateData(job: JobPostingRecord) {
     latestUpdatedAt: toRequiredDate(job.latestUpdatedAt),
     createdAt: toRequiredDate(job.updatedAt),
     updatedAt: toRequiredDate(job.updatedAt),
+  };
+}
+
+function toAuditTaskUpdateData(job: JobPostingRecord) {
+  return {
+    status: job.status,
+    rejectReason: job.rejectReason ?? null,
+    submittedAt: toRequiredDate(job.submittedAt ?? job.updatedAt),
+    reviewedAt: toDateOrNull(job.reviewedAt),
+    reviewerId: job.status === JobStatus.Approved || job.status === JobStatus.AuditRejected
+      ? job.publisherAccountId ?? null
+      : null,
+    latestUpdatedAt: toRequiredDate(job.latestUpdatedAt),
+    updatedAt: toRequiredDate(job.updatedAt),
+  };
+}
+
+function toAuditHistoryCreateData(entry: JobPostingAuditHistoryEntry) {
+  return {
+    auditTaskId: entry.auditTaskId,
+    jobId: entry.jobId,
+    fromStatus: entry.fromStatus,
+    toStatus: entry.toStatus,
+    operation: entry.operation,
+    operatorId: entry.operatorId,
+    remark: entry.remark,
+    createdAt: new Date(entry.time),
   };
 }
 
@@ -317,6 +414,7 @@ function isJobPostingPrismaClient(value: unknown): value is JobPostingPrismaClie
       typeof candidate.job.findMany === 'function' &&
       candidate.jobAuditTask &&
       typeof candidate.jobAuditTask.create === 'function' &&
+      typeof candidate.jobAuditTask.update === 'function' &&
       typeof candidate.jobAuditTask.findFirst === 'function' &&
       typeof candidate.jobAuditTask.findMany === 'function' &&
       candidate.jobAuditHistory &&

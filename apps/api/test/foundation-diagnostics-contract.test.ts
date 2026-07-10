@@ -377,11 +377,11 @@ async function runJobPostingPersistenceDiagnosticContract() {
   const prismaSeamItem = await createJobPostingPersistenceDiagnosticProvider({
     mode: 'auto',
     databaseUrlConfigured: true,
-    runtimeProvider: 'memory',
+    runtimeProvider: 'prisma',
     devFilePersistenceEnabled: false,
     prismaSeamProvider: 'prisma',
     productionReady: false,
-    reason: 'Prisma repository seam is available; synchronous job runtime still uses memory until async UOW cutover',
+    reason: 'Prisma job runtime UOW is enabled; production readiness still requires full auth, audit, and operational hardening',
   }).collect();
   assertDiagnosticItemShape(prismaSeamItem, {
     key: JOB_POSTING_PERSISTENCE_DIAGNOSTIC_KEY,
@@ -389,11 +389,11 @@ async function runJobPostingPersistenceDiagnosticContract() {
     details: {
       mode: 'auto',
       databaseUrlConfigured: true,
-      runtimeProvider: 'memory',
+      runtimeProvider: 'prisma',
       devFilePersistenceEnabled: false,
       prismaSeamProvider: 'prisma',
       productionReady: false,
-      reason: 'Prisma repository seam is available; synchronous job runtime still uses memory until async UOW cutover',
+      reason: 'Prisma job runtime UOW is enabled; production readiness still requires full auth, audit, and operational hardening',
     },
   });
 

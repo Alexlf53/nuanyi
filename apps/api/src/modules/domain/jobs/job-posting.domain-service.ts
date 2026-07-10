@@ -17,6 +17,7 @@ import {
   SubmitJobPostingInput,
 } from './job-posting.contracts';
 import { JobPostingDomainError, JobPostingErrorCode } from './job-posting.errors';
+import { JobPostingPrismaRepositoryPort } from './job-posting.prisma-repository';
 
 const JOB_SALARY_MAX = 999999;
 type NormalizedSalary =
@@ -41,7 +42,12 @@ export class JobPostingDomainService {
   constructor(
     @Inject(JOB_POSTING_REPOSITORY)
     private readonly repository: JobPostingRepositoryPort,
+    private readonly prismaRepository: JobPostingPrismaRepositoryPort | null = null,
   ) {}
+
+  usesPrismaRuntime(): boolean {
+    return Boolean(this.prismaRepository);
+  }
 
   saveDraft(input: SubmitJobPostingInput): JobPostingRecord {
     this.validateCompanyApproved(input.companyAuthStatus);
@@ -84,6 +90,47 @@ export class JobPostingDomainService {
     return job;
   }
 
+  async saveDraftRuntime(input: SubmitJobPostingInput): Promise<JobPostingRecord> {
+    if (!this.prismaRepository) {
+      return this.saveDraft(input);
+    }
+
+    this.validateCompanyApproved(input.companyAuthStatus);
+    this.validateSubmission(input);
+
+    const now = new Date().toISOString();
+    const payload = this.toJobPayload(input);
+
+    if (input.jobId) {
+      const current = await this.getOwnedJobRuntime(input.jobId, input);
+
+      if ([JobStatus.PendingAudit, JobStatus.Approved, JobStatus.Published].includes(current.status)) {
+        throw new JobPostingDomainError(JobPostingErrorCode.InvalidTransition, '当前职位状态不能保存草稿');
+      }
+
+      return this.prismaRepository.update({
+        ...current,
+        ...payload,
+        status: JobStatus.Draft,
+        rejectReason: null,
+        reviewedAt: undefined,
+        updatedAt: now,
+        latestUpdatedAt: now,
+        publisherAccountId: input.accountId,
+      });
+    }
+
+    return this.prismaRepository.save({
+      ...payload,
+      status: JobStatus.Draft,
+      rejectReason: null,
+      createdAt: now,
+      updatedAt: now,
+      latestUpdatedAt: now,
+      publisherAccountId: input.accountId,
+    });
+  }
+
   submitForAudit(jobId: string, scope: JobPostingScope): JobPostingRecord {
     const job = this.getOwnedJob(jobId, scope);
 
@@ -104,6 +151,39 @@ export class JobPostingDomainService {
     this.appendHistory(pending, JobPostingLogOperations.SubmitAudit, job.status, JobStatus.PendingAudit, scope.accountId, null, now);
 
     return pending;
+  }
+
+  async submitForAuditRuntime(jobId: string, scope: JobPostingScope): Promise<JobPostingRecord> {
+    if (!this.prismaRepository) {
+      return this.submitForAudit(jobId, scope);
+    }
+
+    const job = await this.getOwnedJobRuntime(jobId, scope);
+
+    if (![JobStatus.Draft, JobStatus.AuditRejected, JobStatus.Offline].includes(job.status)) {
+      throw new JobPostingDomainError(JobPostingErrorCode.InvalidTransition, '当前职位状态不能提交审核');
+    }
+
+    const now = new Date().toISOString();
+    return this.prismaRepository.createAuditTaskWithHistory({
+      job: {
+        ...job,
+        status: JobStatus.PendingAudit,
+        rejectReason: null,
+        submittedAt: now,
+        updatedAt: now,
+        latestUpdatedAt: now,
+        publisherAccountId: scope.accountId,
+      },
+      history: {
+        operation: JobPostingLogOperations.SubmitAudit,
+        fromStatus: job.status,
+        toStatus: JobStatus.PendingAudit,
+        operatorId: scope.accountId,
+        remark: null,
+        time: now,
+      },
+    });
   }
 
   review(input: ReviewJobPostingInput): JobPostingRecord {
@@ -148,6 +228,53 @@ export class JobPostingDomainService {
     return reviewed;
   }
 
+  async reviewRuntime(input: ReviewJobPostingInput): Promise<JobPostingRecord> {
+    if (!this.prismaRepository) {
+      return this.review(input);
+    }
+
+    const job = await this.prismaRepository.findCurrentByAuditTaskId(input.auditTaskId);
+
+    if (!job) {
+      throw new JobPostingDomainError(JobPostingErrorCode.AuditTaskNotFound, '职位审核任务不存在');
+    }
+
+    if (job.status !== JobStatus.PendingAudit) {
+      throw new JobPostingDomainError(JobPostingErrorCode.InvalidTransition, '当前职位状态不能审核');
+    }
+
+    const rejectReason = input.rejectReason?.trim();
+    if (input.result === 'rejected' && !rejectReason) {
+      throw new JobPostingDomainError(JobPostingErrorCode.RejectReasonRequired, '驳回原因必填');
+    }
+    if (input.result === 'rejected' && rejectReason && rejectReason.length > 100) {
+      throw new JobPostingDomainError(JobPostingErrorCode.RejectReasonRequired, '驳回原因需在 100 字以内');
+    }
+
+    const now = new Date().toISOString();
+    const nextStatus = input.result === 'approved' ? JobStatus.Approved : JobStatus.AuditRejected;
+    return this.prismaRepository.updateWithHistory({
+      job: {
+        ...job,
+        status: nextStatus,
+        rejectReason: input.result === 'rejected' ? rejectReason ?? null : null,
+        reviewedAt: now,
+        updatedAt: now,
+        latestUpdatedAt: now,
+      },
+      history: {
+        auditTaskId: input.auditTaskId,
+        jobId: job.jobId,
+        operation: nextStatus === JobStatus.Approved ? JobPostingLogOperations.Approve : JobPostingLogOperations.Reject,
+        fromStatus: job.status,
+        toStatus: nextStatus,
+        operatorId: input.reviewerId,
+        remark: input.result === 'rejected' ? rejectReason ?? null : null,
+        time: now,
+      },
+    });
+  }
+
   publish(jobId: string, scope: JobPostingScope): JobPostingRecord {
     const job = this.getOwnedJob(jobId, scope);
 
@@ -166,6 +293,39 @@ export class JobPostingDomainService {
     this.appendHistory(published, JobPostingLogOperations.Publish, job.status, JobStatus.Published, scope.accountId, null, now);
 
     return published;
+  }
+
+  async publishRuntime(jobId: string, scope: JobPostingScope): Promise<JobPostingRecord> {
+    if (!this.prismaRepository) {
+      return this.publish(jobId, scope);
+    }
+
+    const job = await this.getOwnedJobRuntime(jobId, scope);
+
+    if (![JobStatus.Approved, JobStatus.Offline].includes(job.status)) {
+      throw new JobPostingDomainError(JobPostingErrorCode.InvalidTransition, '仅审核通过和已下架职位可上架');
+    }
+
+    const now = new Date().toISOString();
+    return this.prismaRepository.updateWithHistory({
+      job: {
+        ...job,
+        status: JobStatus.Published,
+        publishedAt: now,
+        updatedAt: now,
+        latestUpdatedAt: now,
+      },
+      history: {
+        auditTaskId: job.auditTaskId ?? '',
+        jobId: job.jobId,
+        operation: JobPostingLogOperations.Publish,
+        fromStatus: job.status,
+        toStatus: JobStatus.Published,
+        operatorId: scope.accountId,
+        remark: null,
+        time: now,
+      },
+    });
   }
 
   offline(jobId: string, scope: JobPostingScope): JobPostingRecord {
@@ -188,6 +348,39 @@ export class JobPostingDomainService {
     return offline;
   }
 
+  async offlineRuntime(jobId: string, scope: JobPostingScope): Promise<JobPostingRecord> {
+    if (!this.prismaRepository) {
+      return this.offline(jobId, scope);
+    }
+
+    const job = await this.getOwnedJobRuntime(jobId, scope);
+
+    if (![JobStatus.Approved, JobStatus.Published].includes(job.status)) {
+      throw new JobPostingDomainError(JobPostingErrorCode.InvalidTransition, '仅审核通过或已上架职位可下架');
+    }
+
+    const now = new Date().toISOString();
+    return this.prismaRepository.updateWithHistory({
+      job: {
+        ...job,
+        status: JobStatus.Offline,
+        offlineAt: now,
+        updatedAt: now,
+        latestUpdatedAt: now,
+      },
+      history: {
+        auditTaskId: job.auditTaskId ?? '',
+        jobId: job.jobId,
+        operation: JobPostingLogOperations.Offline,
+        fromStatus: job.status,
+        toStatus: JobStatus.Offline,
+        operatorId: scope.accountId,
+        remark: null,
+        time: now,
+      },
+    });
+  }
+
   delete(jobId: string, scope: JobPostingScope): void {
     const job = this.getOwnedJob(jobId, scope);
 
@@ -198,16 +391,53 @@ export class JobPostingDomainService {
     this.repository.delete(job.jobId);
   }
 
+  async deleteRuntime(jobId: string, scope: JobPostingScope): Promise<void> {
+    if (!this.prismaRepository) {
+      this.delete(jobId, scope);
+      return;
+    }
+
+    const job = await this.getOwnedJobRuntime(jobId, scope);
+
+    if ([JobStatus.PendingAudit, JobStatus.Approved, JobStatus.Published].includes(job.status)) {
+      throw new JobPostingDomainError(JobPostingErrorCode.InvalidTransition, '待审核、审核通过或已上架职位不可删除');
+    }
+
+    await this.prismaRepository.delete(job.jobId);
+  }
+
   listByCompany(companyId: string): JobPostingRecord[] {
     return this.repository.listByCompany(companyId);
+  }
+
+  async listByCompanyRuntime(companyId: string): Promise<JobPostingRecord[]> {
+    return this.prismaRepository ? this.prismaRepository.listByCompany(companyId) : this.listByCompany(companyId);
   }
 
   listPublished(): JobPostingRecord[] {
     return this.repository.listPublished();
   }
 
+  async listPublishedRuntime(): Promise<JobPostingRecord[]> {
+    return this.prismaRepository ? this.prismaRepository.listPublished() : this.listPublished();
+  }
+
   getById(jobId: string): JobPostingRecord {
     const job = this.repository.findById(jobId);
+
+    if (!job) {
+      throw new JobPostingDomainError(JobPostingErrorCode.JobNotFound, '职位不存在');
+    }
+
+    return job;
+  }
+
+  async getByIdRuntime(jobId: string): Promise<JobPostingRecord> {
+    if (!this.prismaRepository) {
+      return this.getById(jobId);
+    }
+
+    const job = await this.prismaRepository.findById(jobId);
 
     if (!job) {
       throw new JobPostingDomainError(JobPostingErrorCode.JobNotFound, '职位不存在');
@@ -226,10 +456,35 @@ export class JobPostingDomainService {
     return job;
   }
 
+  async getByAuditTaskIdRuntime(auditTaskId: string): Promise<JobPostingRecord> {
+    if (!this.prismaRepository) {
+      return this.getByAuditTaskId(auditTaskId);
+    }
+
+    const job = await this.prismaRepository.findByAuditTaskId(auditTaskId);
+
+    if (!job) {
+      throw new JobPostingDomainError(JobPostingErrorCode.AuditTaskNotFound, '职位审核任务不存在');
+    }
+
+    return job;
+  }
+
   listAuditTasks(query: { status?: JobStatus }) {
-    const requestedStatus = query.status;
-    const rawTasks = this.repository.listAuditTasks() as Array<
-      ReturnType<JobPostingRepositoryPort['listAuditTasks']>[number] & {
+    return this.toAuditTaskList(this.repository.listAuditTasks(), query.status);
+  }
+
+  async listAuditTasksRuntime(query: { status?: JobStatus }) {
+    if (!this.prismaRepository) {
+      return this.listAuditTasks(query);
+    }
+
+    return this.toAuditTaskList(await this.prismaRepository.listAuditTasks(), query.status);
+  }
+
+  private toAuditTaskList(rawTasksInput: JobPostingAuditTask[], requestedStatus?: JobStatus) {
+    const rawTasks = rawTasksInput as Array<
+      JobPostingAuditTask & {
         status: JobStatus;
       }
     >;
@@ -291,8 +546,49 @@ export class JobPostingDomainService {
     };
   }
 
+  async getLogsRuntime(auditTaskId: string, query: { page: number; pageSize: number }): Promise<JobPostingAuditLogsResult> {
+    if (!this.prismaRepository) {
+      return this.getLogs(auditTaskId, query);
+    }
+
+    const job = await this.getByAuditTaskIdRuntime(auditTaskId);
+    const allLogs = (await this.prismaRepository.listAuditHistoryByJobId(job.jobId)).map((entry) => ({
+      operation: entry.operation,
+      time: entry.time,
+      remark: entry.remark ?? null,
+    }));
+    const start = (query.page - 1) * query.pageSize;
+
+    return {
+      profile: {
+        jobId: job.jobId,
+        jobGroupId: job.jobGroupId,
+        companyId: job.companyId,
+        companyName: job.companyName,
+        title: job.title,
+      },
+      logs: allLogs.slice(start, start + query.pageSize),
+      pagination: {
+        page: query.page,
+        pageSize: query.pageSize,
+        totalItems: allLogs.length,
+        totalPages: Math.ceil(allLogs.length / query.pageSize),
+      },
+    };
+  }
+
   private getOwnedJob(jobId: string, scope: JobPostingScope): JobPostingRecord {
     const job = this.getById(jobId);
+
+    if (job.companyId !== scope.companyId) {
+      throw new JobPostingDomainError(JobPostingErrorCode.JobNotFound, '职位不存在');
+    }
+
+    return job;
+  }
+
+  private async getOwnedJobRuntime(jobId: string, scope: JobPostingScope): Promise<JobPostingRecord> {
+    const job = await this.getByIdRuntime(jobId);
 
     if (job.companyId !== scope.companyId) {
       throw new JobPostingDomainError(JobPostingErrorCode.JobNotFound, '职位不存在');

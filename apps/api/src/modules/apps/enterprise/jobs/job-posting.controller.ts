@@ -12,68 +12,68 @@ export class EnterpriseJobPostingController {
   ) {}
 
   @Post('drafts')
-  saveDraft(
+  async saveDraft(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
     @Headers('x-enterprise-session-company-name') companyName: string | undefined,
     @Headers('x-enterprise-session-company-auth-status') companyAuthStatus: string | undefined,
     @Body() body: SaveEnterpriseJobDraftRequestDto,
-  ): ApiResponseDto<EnterpriseJobPostingDto> {
-    return ok(this.applicationService.saveDraft({ companyId, accountId, companyName, companyAuthStatus }, body));
+  ): Promise<ApiResponseDto<EnterpriseJobPostingDto>> {
+    return ok(await this.applicationService.saveDraft({ companyId, accountId, companyName, companyAuthStatus }, body));
   }
 
   @Post(':jobId/submit')
-  submit(
+  async submit(
     @Param('jobId') jobId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
-  ): ApiResponseDto<EnterpriseJobPostingDto> {
-    return ok(this.applicationService.submit(jobId, { companyId, accountId }));
+  ): Promise<ApiResponseDto<EnterpriseJobPostingDto>> {
+    return ok(await this.applicationService.submit(jobId, { companyId, accountId }));
   }
 
   @Get()
-  list(
+  async list(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
     @Query() query: { page?: string; pageSize?: string; status?: string },
-  ): ApiResponseDto<PageResponseDto<EnterpriseJobPostingDto>> {
-    return ok(this.applicationService.list({ companyId, accountId }, query));
+  ): Promise<ApiResponseDto<PageResponseDto<EnterpriseJobPostingDto>>> {
+    return ok(await this.applicationService.list({ companyId, accountId }, query));
   }
 
   @Get(':jobId')
-  get(
+  async get(
     @Param('jobId') jobId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
-  ): ApiResponseDto<EnterpriseJobPostingDto> {
-    return ok(this.applicationService.get(jobId, { companyId, accountId }));
+  ): Promise<ApiResponseDto<EnterpriseJobPostingDto>> {
+    return ok(await this.applicationService.get(jobId, { companyId, accountId }));
   }
 
   @Post(':jobId/publish')
-  publish(
+  async publish(
     @Param('jobId') jobId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
-  ): ApiResponseDto<EnterpriseJobPostingDto> {
-    return ok(this.applicationService.publish(jobId, { companyId, accountId }));
+  ): Promise<ApiResponseDto<EnterpriseJobPostingDto>> {
+    return ok(await this.applicationService.publish(jobId, { companyId, accountId }));
   }
 
   @Post(':jobId/offline')
-  offline(
+  async offline(
     @Param('jobId') jobId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
-  ): ApiResponseDto<EnterpriseJobPostingDto> {
-    return ok(this.applicationService.offline(jobId, { companyId, accountId }));
+  ): Promise<ApiResponseDto<EnterpriseJobPostingDto>> {
+    return ok(await this.applicationService.offline(jobId, { companyId, accountId }));
   }
 
   @Delete(':jobId')
-  delete(
+  async delete(
     @Param('jobId') jobId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
-  ): ApiResponseDto<{ deleted: true }> {
-    this.applicationService.delete(jobId, { companyId, accountId });
+  ): Promise<ApiResponseDto<{ deleted: true }>> {
+    await this.applicationService.delete(jobId, { companyId, accountId });
 
     return ok({ deleted: true });
   }

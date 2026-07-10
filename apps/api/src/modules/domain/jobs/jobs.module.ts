@@ -9,10 +9,11 @@ import {
   JOB_POSTING_PERSISTENCE_DIAGNOSTIC,
 } from './job-posting.persistence';
 import { JOB_POSTING_PRISMA_REPOSITORY } from './job-posting.prisma-repository';
+import { JobPostingPrismaRepositoryPort } from './job-posting.prisma-repository';
+import { JobPostingRepository } from './job-posting.repository';
 
 @Module({
   providers: [
-    JobPostingDomainService,
     {
       provide: JOB_POSTING_REPOSITORY,
       inject: [PrismaService],
@@ -27,6 +28,14 @@ import { JOB_POSTING_PRISMA_REPOSITORY } from './job-posting.prisma-repository';
       provide: JOB_POSTING_PERSISTENCE_DIAGNOSTIC,
       inject: [PrismaService],
       useFactory: (prisma: PrismaService) => createJobPostingPersistenceDiagnostic({ prisma }),
+    },
+    {
+      provide: JobPostingDomainService,
+      inject: [JOB_POSTING_REPOSITORY, JOB_POSTING_PRISMA_REPOSITORY],
+      useFactory: (
+        repository: JobPostingRepository,
+        prismaRepository: JobPostingPrismaRepositoryPort | null,
+      ) => new JobPostingDomainService(repository, prismaRepository),
     },
   ],
   exports: [JobPostingDomainService, JOB_POSTING_PRISMA_REPOSITORY, JOB_POSTING_PERSISTENCE_DIAGNOSTIC],

@@ -12,14 +12,14 @@ export class MiniappJobPostingController {
   ) {}
 
   @Get()
-  list(
+  async list(
     @Query() query: MiniappJobPostingQueryDto,
-  ): ApiResponseDto<PageResponseDto<MiniappJobPostingDto>> {
-    return ok(this.applicationService.list(query));
+  ): Promise<ApiResponseDto<PageResponseDto<MiniappJobPostingDto>>> {
+    return ok(await this.applicationService.list(query));
   }
 
   @Get(':jobId')
-  get(@Param('jobId') jobId: string): ApiResponseDto<MiniappJobPostingDto> {
-    return ok(this.applicationService.get(jobId));
+  async get(@Param('jobId') jobId: string): Promise<ApiResponseDto<MiniappJobPostingDto>> {
+    return ok(await this.applicationService.get(jobId));
   }
 }

@@ -13,32 +13,41 @@ export class MiniappJobPostingApplicationService {
     private readonly domainService: JobPostingDomainService,
   ) {}
 
-  list(query: MiniappJobPostingQueryDto): PageResponseDto<MiniappJobPostingDto> {
+  list(query: MiniappJobPostingQueryDto): PageResponseDto<MiniappJobPostingDto> | Promise<PageResponseDto<MiniappJobPostingDto>> {
     const page = this.toPositiveInt(query.page, 1, 'page');
     const pageSize = this.toPositiveInt(query.pageSize, 20, 'pageSize');
     this.normalizeExperienceRequirement(query.experienceRequirement);
     this.normalizeEducationRequirement(query.educationRequirement);
-    const items = this.domainService
-      .listPublished()
-      .filter((job) => this.matchesQuery(job, query))
-      .map((job) => this.toPublicDto(job));
-    const start = (page - 1) * pageSize;
+    const toPage = (jobs: JobPostingRecord[]) => {
+      const items = jobs
+        .filter((job) => this.matchesQuery(job, query))
+        .map((job) => this.toPublicDto(job));
+      const start = (page - 1) * pageSize;
 
-    return {
-      items: items.slice(start, start + pageSize),
-      pagination: toPageMeta(page, pageSize, items.length),
+      return {
+        items: items.slice(start, start + pageSize),
+        pagination: toPageMeta(page, pageSize, items.length),
+      };
     };
+
+    return this.domainService.usesPrismaRuntime()
+      ? this.domainService.listPublishedRuntime().then(toPage).catch((error) => mapJobPostingDomainError(error))
+      : toPage(this.domainService.listPublished());
   }
 
-  get(jobId: string): MiniappJobPostingDto {
+  get(jobId: string): MiniappJobPostingDto | Promise<MiniappJobPostingDto> {
     try {
-      const job = this.domainService.getById(jobId);
+      const toVisibleDto = (job: JobPostingRecord) => {
+        if (![JobStatus.Approved, JobStatus.Published].includes(job.status)) {
+          throw new NotFoundException('职位不存在');
+        }
 
-      if (![JobStatus.Approved, JobStatus.Published].includes(job.status)) {
-        throw new NotFoundException('职位不存在');
-      }
+        return this.toPublicDto(job);
+      };
 
-      return this.toPublicDto(job);
+      return this.domainService.usesPrismaRuntime()
+        ? this.domainService.getByIdRuntime(jobId).then(toVisibleDto).catch((error) => mapJobPostingDomainError(error))
+        : toVisibleDto(this.domainService.getById(jobId));
     } catch (error) {
       mapJobPostingDomainError(error);
     }

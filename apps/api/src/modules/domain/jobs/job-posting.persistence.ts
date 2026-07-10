@@ -8,7 +8,7 @@ import { join } from 'node:path';
 export const JOB_POSTING_PERSISTENCE_DIAGNOSTIC = Symbol('JOB_POSTING_PERSISTENCE_DIAGNOSTIC');
 
 export type JobPostingPersistenceMode = 'auto' | 'memory' | 'prisma';
-export type JobPostingRuntimeProvider = 'memory' | 'devFile';
+export type JobPostingRuntimeProvider = 'memory' | 'devFile' | 'prisma';
 
 export interface JobPostingPersistenceDiagnostic {
   mode: JobPostingPersistenceMode;
@@ -70,14 +70,11 @@ export function createJobPostingPersistenceDecision(
       diagnostic: {
         mode,
         databaseUrlConfigured: true,
-        runtimeProvider,
-        devFilePersistenceEnabled: runtimeProvider === 'devFile',
+        runtimeProvider: 'prisma',
+        devFilePersistenceEnabled: false,
         prismaSeamProvider: 'prisma',
         productionReady: false,
-        reason:
-          runtimeProvider === 'devFile'
-            ? 'Prisma repository seam is available; synchronous job runtime still uses local dev file persistence until async UOW cutover'
-            : 'Prisma repository seam is available; synchronous job runtime still uses memory until async UOW cutover',
+        reason: 'Prisma job runtime UOW is enabled; production readiness still requires full auth, audit, and operational hardening',
       },
     };
   }

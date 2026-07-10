@@ -17,31 +17,31 @@ export class AdminJobPostingController {
   ) {}
 
   @Get()
-  list(
+  async list(
     @Query() query: { auditType?: string; type?: string; status?: string; page?: string; pageSize?: string },
-  ): ApiResponseDto<PageResponseDto<AdminJobPostingAuditTaskDto>> {
-    return ok(this.applicationService.list(query));
+  ): Promise<ApiResponseDto<PageResponseDto<AdminJobPostingAuditTaskDto>>> {
+    return ok(await this.applicationService.list(query));
   }
 
   @Get(':auditTaskId')
-  get(@Param('auditTaskId') auditTaskId: string): ApiResponseDto<AdminJobPostingDetailDto> {
-    return ok(this.applicationService.get(auditTaskId));
+  async get(@Param('auditTaskId') auditTaskId: string): Promise<ApiResponseDto<AdminJobPostingDetailDto>> {
+    return ok(await this.applicationService.get(auditTaskId));
   }
 
   @Post(':auditTaskId/reviews')
-  review(
+  async review(
     @Param('auditTaskId') auditTaskId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
     @Body() body: ReviewAdminJobPostingRequestDto,
-  ): ApiResponseDto<AdminJobPostingDetailDto> {
-    return ok(this.applicationService.review(auditTaskId, { accountId }, body));
+  ): Promise<ApiResponseDto<AdminJobPostingDetailDto>> {
+    return ok(await this.applicationService.review(auditTaskId, { accountId }, body));
   }
 
   @Get(':auditTaskId/logs')
-  getLogs(
+  async getLogs(
     @Param('auditTaskId') auditTaskId: string,
     @Query() query: { page?: string; pageSize?: string },
-  ): ApiResponseDto<AdminJobPostingLogsDto> {
-    return ok(this.applicationService.getLogs(auditTaskId, query));
+  ): Promise<ApiResponseDto<AdminJobPostingLogsDto>> {
+    return ok(await this.applicationService.getLogs(auditTaskId, query));
   }
 }

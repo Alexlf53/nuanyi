@@ -245,6 +245,10 @@ function createPrismaDouble(): JobPostingPrismaClient & { calls: string[] } {
         calls.push(`jobAuditTask.create:${JSON.stringify(args).includes('routeKey')}`);
         return auditTaskRow;
       },
+      async update(args: Record<string, unknown>) {
+        calls.push(`jobAuditTask.update:${JSON.stringify(args).includes('routeKey')}`);
+        return auditTaskRow;
+      },
       async findFirst(args: Record<string, unknown>) {
         calls.push(`jobAuditTask.findFirst:${JSON.stringify(args).includes('routeKey')}`);
         return auditTaskRow;
@@ -1626,13 +1630,13 @@ function runJobPostingPersistenceDecisionContract() {
   assert.equal(prismaDecision.runtimeRepository instanceof JobPostingRepository, true);
   assert.equal(prismaDecision.prismaRepository instanceof JobPostingPrismaRepository, true);
   assert.equal(prismaDecision.diagnostic.databaseUrlConfigured, true);
-  assert.equal(prismaDecision.diagnostic.runtimeProvider, 'devFile');
-  assert.equal(prismaDecision.diagnostic.devFilePersistenceEnabled, true);
+  assert.equal(prismaDecision.diagnostic.runtimeProvider, 'prisma');
+  assert.equal(prismaDecision.diagnostic.devFilePersistenceEnabled, false);
   assert.equal(prismaDecision.diagnostic.prismaSeamProvider, 'prisma');
   assert.equal(prismaDecision.diagnostic.productionReady, false);
   assert.equal(
     prismaDecision.diagnostic.reason,
-    'Prisma repository seam is available; synchronous job runtime still uses local dev file persistence until async UOW cutover',
+    'Prisma job runtime UOW is enabled; production readiness still requires full auth, audit, and operational hardening',
   );
   assert.equal(JSON.stringify(prismaDecision.diagnostic).includes('routeKey'), false);
   assert.equal(String(JOB_POSTING_PRISMA_REPOSITORY).includes('permission'), false);
