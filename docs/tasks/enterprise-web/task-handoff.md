@@ -24,9 +24,9 @@
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | platform override readback closeout |
-| 当前任务 | ENTERPRISE-PLATFORM-OVERRIDE-READBACK-CLOSEOUT-01 |
-| 任务状态 | 已完成；申请列表/详情都已补平台客服代录状态来源与处理历史读回 |
+| 当前主线 | application override readback e2e smoke |
+| 当前任务 | ENTERPRISE-APPLICATION-OVERRIDE-READBACK-E2E-SMOKE-01 |
+| 任务状态 | 已完成；平台客服代录状态读回已完成端到端验收收口 |
 | 上一任务 | 企业端人才搜索简历查看入口首轮已完成并提交 |
 
 ## 交接写法
@@ -40,16 +40,17 @@
 
 ## 最近任务索引
 
-1. `2026-07-09-enterprise-platform-override-readback-closeout.md`
-2. `2026-07-09-enterprise-platform-override-readback-mvp-closeout.md`
-3. `2026-07-09-enterprise-notification-center-mvp-closeout.md`
-4. `2026-07-09-enterprise-application-interview-result-polish-closeout.md`
-5. `2026-07-09-enterprise-rbac-real-api-mainline-closeout.md`
-6. `2026-07-09-enterprise-company-profile-maintenance-real-api-closeout.md`
-7. `2026-07-09-enterprise-login-reset-modal-closeout.md`
-8. `2026-07-09-enterprise-company-file-upload-seam-closeout.md`
-9. `2026-07-09-enterprise-auth-rbac-client-seam-closeout.md`
-10. `2026-07-09-enterprise-rbac-mainline-closeout.md`
+1. `2026-07-10-enterprise-application-override-readback-e2e-smoke-closeout.md`
+2. `2026-07-09-enterprise-platform-override-readback-closeout.md`
+3. `2026-07-09-enterprise-platform-override-readback-mvp-closeout.md`
+4. `2026-07-09-enterprise-notification-center-mvp-closeout.md`
+5. `2026-07-09-enterprise-application-interview-result-polish-closeout.md`
+6. `2026-07-09-enterprise-rbac-real-api-mainline-closeout.md`
+7. `2026-07-09-enterprise-company-profile-maintenance-real-api-closeout.md`
+8. `2026-07-09-enterprise-login-reset-modal-closeout.md`
+9. `2026-07-09-enterprise-company-file-upload-seam-closeout.md`
+10. `2026-07-09-enterprise-auth-rbac-client-seam-closeout.md`
+11. `2026-07-09-enterprise-rbac-mainline-closeout.md`
 4. `2026-07-09-enterprise-applications-interview-result-closeout.md`
 5. `2026-07-09-enterprise-interview-detail-copy-closeout.md`
 6. `2026-07-09-enterprise-interview-readback-closeout.md`
