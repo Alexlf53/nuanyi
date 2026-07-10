@@ -545,6 +545,7 @@ const expectedActionEndpoints = {
   followup: 'POST /api/v1/admin/application-leads/:leadId/follow-records',
   complete: 'POST /api/v1/admin/application-leads/:leadId/complete',
   assign: 'POST /api/v1/admin/application-leads/:leadId/assign',
+  overrideStatus: 'POST /api/v1/admin/application-leads/:leadId/override-status',
 } as const satisfies typeof leadPoolActionEndpoints;
 
 Object.entries(expectedActionEndpoints).forEach(([action, endpoint]) => {
@@ -563,6 +564,10 @@ if (buildLeadPoolActionPath('complete', 'lead/action-1') !== '/admin/application
 
 if (buildLeadPoolActionPath('assign', 'lead/action-1') !== '/admin/application-leads/lead%2Faction-1/assign') {
   throw new Error('Lead pool assign action path must point to the current API endpoint.');
+}
+
+if (buildLeadPoolActionPath('overrideStatus', 'lead/action-1') !== '/admin/application-leads/lead%2Faction-1/override-status') {
+  throw new Error('Lead pool override status path must point to the current API endpoint.');
 }
 
 const requiredLeadStatuses = [
@@ -604,9 +609,9 @@ requiredLeadStatuses.forEach((status) => {
 
 const expectedActionMatrix = {
   pending_assignment: ['assign', 'view'],
-  pending_follow: ['reassign', 'followup', 'view'],
-  following: ['followup', 'complete', 'view'],
-  completed: ['view'],
+  pending_follow: ['reassign', 'followup', 'overrideStatus', 'view'],
+  following: ['followup', 'complete', 'overrideStatus', 'view'],
+  completed: ['overrideStatus', 'view'],
 } as const satisfies typeof leadPoolActionMatrix;
 
 Object.entries(expectedActionMatrix).forEach(([status, actions]) => {
@@ -809,7 +814,7 @@ if (leadsPageSource.includes('runUnavailableAction') || leadsPageSource.includes
   throw new Error('Lead pool page must call API action endpoints instead of the unavailable placeholder.');
 }
 
-['分配成功', '跟进已记录', '已完单'].forEach((copy) => {
+['分配成功', '跟进已记录', '已完单', '状态已更新'].forEach((copy) => {
   if (!leadsPageSource.includes(copy)) {
     throw new Error(`Lead pool action UX copy is missing: ${copy}`);
   }
@@ -878,9 +883,11 @@ if (leadsPageSource.includes('messageApi.error(error') || leadsPageSource.includ
   'const submitAssign = async',
   'const submitFollowup = async',
   'const submitComplete = async',
+  'const submitOverrideStatus = async',
   'leadPoolApi.assign',
   'leadPoolApi.followup',
   'leadPoolApi.complete',
+  'leadPoolApi.overrideStatus',
 ].forEach((requiredToken) => {
   if (!leadsPageSource.includes(requiredToken)) {
     throw new Error(`Lead pool write actions must stay behind the safe action error adapter: ${requiredToken}`);

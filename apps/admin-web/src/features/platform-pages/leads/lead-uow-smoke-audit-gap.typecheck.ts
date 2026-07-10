@@ -50,6 +50,13 @@ const adminLeadWriteActionSmokeChecklist = [
     adapterToken: 'completionReason: payload.reason',
     successCopy: '已完单',
   },
+  {
+    action: 'overrideStatus',
+    endpoint: leadPoolActionEndpoints.overrideStatus,
+    pageToken: 'leadPoolApi.overrideStatus',
+    adapterToken: 'applicationStatus: payload.applicationStatus',
+    successCopy: '状态已更新',
+  },
 ] as const;
 
 adminLeadWriteActionSmokeChecklist.forEach(({ action, endpoint, pageToken, adapterToken, successCopy }) => {
@@ -132,9 +139,9 @@ if (leadPoolWorkflowStatuses.length !== 4) {
 
 [
   ['pending_assignment', leadPoolActionMatrix.pending_assignment, ['assign', 'view']],
-  ['pending_follow', leadPoolActionMatrix.pending_follow, ['reassign', 'followup', 'view']],
-  ['following', leadPoolActionMatrix.following, ['followup', 'complete', 'view']],
-  ['completed', leadPoolActionMatrix.completed, ['view']],
+  ['pending_follow', leadPoolActionMatrix.pending_follow, ['reassign', 'followup', 'overrideStatus', 'view']],
+  ['following', leadPoolActionMatrix.following, ['followup', 'complete', 'overrideStatus', 'view']],
+  ['completed', leadPoolActionMatrix.completed, ['overrideStatus', 'view']],
 ].forEach(([status, actual, expected]) => {
   if ((actual as readonly string[]).join('|') !== (expected as readonly string[]).join('|')) {
     throw new Error(`Lead smoke guard must keep action matrix for ${status}.`);

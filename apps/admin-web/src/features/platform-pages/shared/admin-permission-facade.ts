@@ -23,13 +23,14 @@ export function canUseAuditReviewPermission(session?: AdminPermissionSession | n
   return hasPlatformPermission(session, PlatformPermissionCode.AuditReview);
 }
 
-export type AdminLeadActionPermissionKey = 'assign' | 'reassign' | 'followup' | 'complete' | 'view';
+export type AdminLeadActionPermissionKey = 'assign' | 'reassign' | 'followup' | 'complete' | 'overrideStatus' | 'view';
 
 export const ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS = {
   assign: PlatformPermissionCode.LeadAssign,
   reassign: PlatformPermissionCode.LeadAssign,
   followup: PlatformPermissionCode.LeadFollow,
   complete: PlatformPermissionCode.LeadFollow,
+  overrideStatus: PlatformPermissionCode.ApplicationOverrideStatus,
   view: PlatformPermissionCode.LeadRead,
 } as const satisfies Record<AdminLeadActionPermissionKey, PlatformPermissionCode>;
 

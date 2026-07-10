@@ -32,6 +32,7 @@ const expectedActionEndpoints = {
   assign: 'POST /api/v1/admin/application-leads/:leadId/assign',
   followup: 'POST /api/v1/admin/application-leads/:leadId/follow-records',
   complete: 'POST /api/v1/admin/application-leads/:leadId/complete',
+  overrideStatus: 'POST /api/v1/admin/application-leads/:leadId/override-status',
 } as const;
 
 Object.entries(expectedActionEndpoints).forEach(([action, endpoint]) => {
@@ -65,9 +66,9 @@ if (leadPoolWorkflowStatuses.length !== 4) {
 
 const expectedActionMatrix = {
   pending_assignment: ['assign', 'view'],
-  pending_follow: ['reassign', 'followup', 'view'],
-  following: ['followup', 'complete', 'view'],
-  completed: ['view'],
+  pending_follow: ['reassign', 'followup', 'overrideStatus', 'view'],
+  following: ['followup', 'complete', 'overrideStatus', 'view'],
+  completed: ['overrideStatus', 'view'],
 } as const;
 
 Object.entries(expectedActionMatrix).forEach(([status, expectedActions]) => {
@@ -82,10 +83,12 @@ Object.entries(expectedActionMatrix).forEach(([status, expectedActions]) => {
   ['assign endpoint path', sources.actionApi, "buildLeadPoolActionPath('assign', payload.leadId)"],
   ['followup endpoint path', sources.actionApi, "buildLeadPoolActionPath('followup', payload.leadId)"],
   ['complete endpoint path', sources.actionApi, "buildLeadPoolActionPath('complete', payload.leadId)"],
+  ['override status endpoint path', sources.actionApi, "buildLeadPoolActionPath('overrideStatus', payload.leadId)"],
   ['assign request body', sources.actionApi, 'assignedTo: payload.assignedTo'],
   ['followup request body', sources.actionApi, 'contactTarget: payload.contactTarget ??'],
   ['followup note body', sources.actionApi, 'note: payload.note'],
   ['complete request body', sources.actionApi, 'completionReason: payload.reason'],
+  ['override status request body', sources.actionApi, 'applicationStatus: payload.applicationStatus'],
   ['action result mapper', sources.actionApi, 'return mapApplicationLeadForDisplay(assertApplicationLeadDetail(data));'],
   ['action detail assertion', sources.actionApi, 'assertApplicationLeadDetail'],
 ].forEach(([label, source, requiredToken]) => {
@@ -106,6 +109,7 @@ Object.entries(expectedActionMatrix).forEach(([status, expectedActions]) => {
   ['assign adapter call', 'leadPoolApi.assign'],
   ['followup adapter call', 'leadPoolApi.followup'],
   ['complete adapter call', 'leadPoolApi.complete'],
+  ['override status adapter call', 'leadPoolApi.overrideStatus'],
 ].forEach(([label, requiredToken]) => {
   if (!sources.leadsPage.includes(requiredToken)) {
     throw new Error(`Lead pool page must consume write action result through adapter/facade: ${label}`);
@@ -145,6 +149,7 @@ Object.entries(expectedActionMatrix).forEach(([status, expectedActions]) => {
   ['action dialogs submitting loading', sources.actionDialogs, 'confirmLoading={isSubmitting}'],
   ['action dialogs cancel disabled', sources.actionDialogs, 'cancelButtonProps={{ disabled: isSubmitting }}'],
   ['completion note boundary', sources.actionDialogs, '备注不随本次完单提交'],
+  ['override status modal title', sources.actionDialogs, 'title="代录状态"'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`Lead pool write action UI must keep ${label}: ${requiredToken}`);
@@ -155,6 +160,7 @@ Object.entries(expectedActionMatrix).forEach(([status, expectedActions]) => {
   ['contract adapter result', sources.contract, 'followup(payload: LeadPoolFollowupPayload): Promise<LeadPoolDetail>'],
   ['contract complete result', sources.contract, 'complete(payload: LeadPoolCompletePayload): Promise<LeadPoolDetail>'],
   ['contract assign result', sources.contract, 'assign(payload: LeadPoolAssignPayload): Promise<LeadPoolDetail>'],
+  ['contract override status result', sources.contract, 'overrideStatus(payload: LeadPoolOverrideStatusPayload): Promise<LeadPoolDetail>'],
   ['completion reason field', sources.contract, 'completionReason?: string'],
   ['mapper completion reason field', sources.mapper, 'completionReason: lead.completionReason'],
 ].forEach(([label, source, requiredToken]) => {

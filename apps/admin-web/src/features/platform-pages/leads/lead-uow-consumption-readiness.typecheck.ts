@@ -49,6 +49,7 @@ if (LEAD_POOL_ACTION_REAL_API_POLICY.refreshDetailSourceOfTruth !== 'backend_det
   ['assign endpoint', leadPoolActionEndpoints.assign, 'POST /api/v1/admin/application-leads/:leadId/assign'],
   ['follow endpoint', leadPoolActionEndpoints.followup, 'POST /api/v1/admin/application-leads/:leadId/follow-records'],
   ['complete endpoint', leadPoolActionEndpoints.complete, 'POST /api/v1/admin/application-leads/:leadId/complete'],
+  ['override status endpoint', leadPoolActionEndpoints.overrideStatus, 'POST /api/v1/admin/application-leads/:leadId/override-status'],
 ].forEach(([label, actual, expected]) => {
   if (actual !== expected) {
     throw new Error(`Lead UOW readiness must keep ${label}: ${expected}`);
@@ -62,6 +63,7 @@ if (LEAD_POOL_ACTION_REAL_API_POLICY.refreshDetailSourceOfTruth !== 'backend_det
   ['contract action result', sources.contract, 'assign(payload: LeadPoolAssignPayload): Promise<LeadPoolDetail>'],
   ['contract follow result', sources.contract, 'followup(payload: LeadPoolFollowupPayload): Promise<LeadPoolDetail>'],
   ['contract complete result', sources.contract, 'complete(payload: LeadPoolCompletePayload): Promise<LeadPoolDetail>'],
+  ['contract override status result', sources.contract, 'overrideStatus(payload: LeadPoolOverrideStatusPayload): Promise<LeadPoolDetail>'],
   ['mapper status normalization', sources.mapper, 'toLeadStatus'],
   ['mapper completion reason field', sources.mapper, 'completionReason: lead.completionReason'],
 ].forEach(([label, source, requiredToken]) => {
@@ -80,6 +82,8 @@ if (LEAD_POOL_ACTION_REAL_API_POLICY.refreshDetailSourceOfTruth !== 'backend_det
   ['detail reread', sources.leadsPage, 'await refreshDetail(updatedLead.leadId, updatedLead)'],
   ['refresh failure safe copy', sources.leadsPage, "getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试')"],
   ['action error safe copy', sources.leadsPage, 'messageApi.error(getSafeLeadPoolActionErrorMessage(error))'],
+  ['override status submit', sources.leadsPage, 'const submitOverrideStatus = async'],
+  ['override status adapter call', sources.leadsPage, 'leadPoolApi.overrideStatus'],
   ['submitting reset', sources.leadsPage, 'setIsActionSubmitting(false)'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
@@ -127,9 +131,9 @@ if (leadPoolWorkflowStatuses.length !== 4) {
 
 [
   ['pending assignment actions', leadPoolActionMatrix.pending_assignment, ['assign', 'view']],
-  ['pending follow actions', leadPoolActionMatrix.pending_follow, ['reassign', 'followup', 'view']],
-  ['following actions', leadPoolActionMatrix.following, ['followup', 'complete', 'view']],
-  ['completed actions', leadPoolActionMatrix.completed, ['view']],
+  ['pending follow actions', leadPoolActionMatrix.pending_follow, ['reassign', 'followup', 'overrideStatus', 'view']],
+  ['following actions', leadPoolActionMatrix.following, ['followup', 'complete', 'overrideStatus', 'view']],
+  ['completed actions', leadPoolActionMatrix.completed, ['overrideStatus', 'view']],
 ].forEach(([label, actual, expected]) => {
   if ((actual as readonly string[]).join('|') !== (expected as readonly string[]).join('|')) {
     throw new Error(`Lead UOW readiness must keep existing action matrix: ${label}`);

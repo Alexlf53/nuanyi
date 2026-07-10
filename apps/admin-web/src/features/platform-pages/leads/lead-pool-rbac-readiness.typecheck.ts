@@ -42,6 +42,10 @@ if (ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS.complete !== PlatformPermissionCode
   throw new Error('Lead complete action must reuse shared-kernel LeadFollow permission until a dedicated complete permission exists.');
 }
 
+if (ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS.overrideStatus !== PlatformPermissionCode.ApplicationOverrideStatus) {
+  throw new Error('Lead override status action must reuse shared-kernel ApplicationOverrideStatus permission.');
+}
+
 if (ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS.view !== PlatformPermissionCode.LeadRead) {
   throw new Error('Lead view action must reuse shared-kernel LeadRead permission.');
 }
@@ -66,6 +70,7 @@ if (
   ['reassign default', canUseLeadActionPermission('reassign')],
   ['followup default', canUseLeadActionPermission('followup')],
   ['complete default', canUseLeadActionPermission('complete')],
+  ['overrideStatus default', canUseLeadActionPermission('overrideStatus')],
   ['view default', canUseLeadActionPermission('view')],
 ].forEach(([label, allowed]) => {
   if (!allowed) {
@@ -76,6 +81,7 @@ if (
 [
   ['assign denied by follow-only', canUseLeadActionPermission('assign', { permissions: [PlatformPermissionCode.LeadFollow] })],
   ['complete denied by assign-only', canUseLeadActionPermission('complete', { permissions: [PlatformPermissionCode.LeadAssign] })],
+  ['overrideStatus denied by follow-only', canUseLeadActionPermission('overrideStatus', { permissions: [PlatformPermissionCode.LeadFollow] })],
   ['view denied by assign-only', canUseLeadActionPermission('view', { permissions: [PlatformPermissionCode.LeadAssign] })],
 ].forEach(([label, allowed]) => {
   if (allowed) {
@@ -87,6 +93,7 @@ if (
   'ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS',
   'PlatformPermissionCode.LeadAssign',
   'PlatformPermissionCode.LeadFollow',
+  'PlatformPermissionCode.ApplicationOverrideStatus',
   'PlatformPermissionCode.LeadRead',
   'canUseLeadActionPermission',
 ].forEach((requiredToken) => {
@@ -107,12 +114,12 @@ if (
 });
 
 [
-  "assign' | 'reassign' | 'followup' | 'complete' | 'view'",
+  "assign' | 'reassign' | 'followup' | 'complete' | 'overrideStatus' | 'view'",
   'leadPoolActionMatrix',
   "pending_assignment: ['assign', 'view']",
-  "pending_follow: ['reassign', 'followup', 'view']",
-  "following: ['followup', 'complete', 'view']",
-  "completed: ['view']",
+  "pending_follow: ['reassign', 'followup', 'overrideStatus', 'view']",
+  "following: ['followup', 'complete', 'overrideStatus', 'view']",
+  "completed: ['overrideStatus', 'view']",
 ].forEach((requiredToken) => {
   if (!sources.leadMeta.includes(requiredToken)) {
     throw new Error(`Lead action business-state matrix must stay in lead-pool-meta: ${requiredToken}`);
@@ -135,9 +142,11 @@ if (
   'const submitAssign = async',
   'const submitFollowup = async',
   'const submitComplete = async',
+  'const submitOverrideStatus = async',
   'leadPoolApi.assign',
   'leadPoolApi.followup',
   'leadPoolApi.complete',
+  'leadPoolApi.overrideStatus',
 ].forEach((requiredToken) => {
   if (!sources.leadsPage.includes(requiredToken)) {
     throw new Error(`Lead pool write actions must keep safe error handling in the page orchestrator: ${requiredToken}`);
