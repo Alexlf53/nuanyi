@@ -126,7 +126,7 @@ async function markAllRead() {
     <RecordNotice
       v-else-if="recordNotice"
       action-text="重试刷新"
-      :lines="[recordNotice, '当前先保留本地可用记录，最新进度和关键时间不会被伪造。']"
+      :lines="[recordNotice, '当前先保留可查看记录，最新进度和关键时间不会被伪造。']"
       @action="refreshRecordData"
     />
 

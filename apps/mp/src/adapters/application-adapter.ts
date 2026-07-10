@@ -1,13 +1,20 @@
 import { applicationCheckItems, applicationRecords } from './mp-fixture';
 import { isJobApiEnabled } from './mp-config';
 import { loadDisabilityCertificationView } from './disability-certification-adapter';
-import { createMiniappApplication, precheckMiniappApplication } from './miniapp-application-api';
+import {
+  createMiniappApplication,
+  fetchMiniappApplicationRecordDetail,
+  fetchMiniappApplicationRecords,
+  precheckMiniappApplication
+} from './miniapp-application-api';
 import { createResumeReadinessItems, loadCurrentResume } from './resume-adapter';
 import {
   getApplicationRecordData,
   getApplicationRecordDetail,
+  mergeApplicationRecordsFromApi,
   mergeInterviewRecordsFromApi,
-  rememberCreatedApplicationRecord
+  rememberCreatedApplicationRecord,
+  upsertApplicationRecordFromApi
 } from './miniapp-application-record-store';
 import { getJobDetail, loadJobDetail } from './job-adapter';
 import { fetchMiniappInterviewDetail, fetchMiniappInterviews } from './miniapp-interview-api';
@@ -109,8 +116,15 @@ export async function loadRecordDataWithState(): Promise<LoadableViewModel<Recor
   }
 
   try {
+    mergeApplicationRecordsFromApi(await fetchMiniappApplicationRecords());
+    try {
+      mergeInterviewRecordsFromApi(await fetchMiniappInterviews());
+    } catch {
+      // 投递记录不依赖面试同步成功；面试失败时保留当前投递列表。
+    }
+
     return {
-      data: mergeInterviewRecordsFromApi(await fetchMiniappInterviews()),
+      data: getRecordData(),
       source: 'api'
     };
   } catch {
@@ -140,6 +154,12 @@ export async function loadApplicationDetailWithState(applicationId?: string): Pr
   }
 
   try {
+    if (applicationId) {
+      upsertApplicationRecordFromApi(await fetchMiniappApplicationRecordDetail(applicationId));
+    } else {
+      mergeApplicationRecordsFromApi(await fetchMiniappApplicationRecords());
+    }
+
     const interviewRecords = await fetchMiniappInterviews();
     const matchedInterview = interviewRecords.find((item) => item.applicationId === applicationId || item.interviewId === applicationId);
 
@@ -174,8 +194,12 @@ export async function createApplication(jobId: string) {
   const created = await createMiniappApplication({ jobId });
 
   if (created) {
-    const job = await loadJobDetail(jobId);
-    rememberCreatedApplicationRecord(created, job);
+    try {
+      upsertApplicationRecordFromApi(await fetchMiniappApplicationRecordDetail(created.applicationId));
+    } catch {
+      const job = await loadJobDetail(jobId);
+      rememberCreatedApplicationRecord(created, job);
+    }
   }
 
   return created;

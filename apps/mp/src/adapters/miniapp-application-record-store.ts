@@ -10,6 +10,7 @@ import type { ApplicationCreateViewModel, ApplicationRecord, JobSummary } from '
 type ApplicationRecordJob = Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'workDistrict'>;
 
 const createdApplicationRecords: ApplicationRecord[] = [];
+const apiApplicationRecords: ApplicationRecord[] = [];
 const apiInterviewRecords: ApplicationRecord[] = [];
 
 export function rememberCreatedApplicationRecord(created: ApplicationCreateViewModel, job?: ApplicationRecordJob) {
@@ -28,9 +29,14 @@ export function rememberCreatedApplicationRecord(created: ApplicationCreateViewM
 export function getApplicationRecordData() {
   const applicationItems = [
     ...apiInterviewRecords,
-    ...createdApplicationRecords,
+    ...apiApplicationRecords.filter((item) => !apiInterviewRecords.some((apiRecord) => apiRecord.id === item.id)),
+    ...createdApplicationRecords.filter((item) => (
+      !apiApplicationRecords.some((apiRecord) => apiRecord.id === item.id)
+      && !apiInterviewRecords.some((apiRecord) => apiRecord.id === item.id)
+    )),
     ...applicationRecords.filter((item) => (
       !createdApplicationRecords.some((created) => created.id === item.id)
+      && !apiApplicationRecords.some((apiRecord) => apiRecord.id === item.id)
       && !apiInterviewRecords.some((apiRecord) => apiRecord.id === item.id)
     ))
   ];
@@ -71,6 +77,23 @@ export function mergeInterviewRecordsFromApi(interviews: MiniappInterviewViewMod
   return getApplicationRecordData();
 }
 
+export function mergeApplicationRecordsFromApi(records: ApplicationRecord[]) {
+  apiApplicationRecords.splice(0, apiApplicationRecords.length, ...records);
+  return getApplicationRecordData();
+}
+
+export function upsertApplicationRecordFromApi(record: ApplicationRecord) {
+  const existingIndex = apiApplicationRecords.findIndex((item) => item.id === record.id);
+
+  if (existingIndex >= 0) {
+    apiApplicationRecords.splice(existingIndex, 1, record);
+  } else {
+    apiApplicationRecords.unshift(record);
+  }
+
+  return getApplicationRecordDetail(record.id);
+}
+
 export function upsertInterviewRecord(interview: MiniappInterviewViewModel) {
   const currentData = getApplicationRecordData();
   const existingRecord = currentData.applicationScene.items.find((item) => item.id === interview.applicationId);
@@ -90,5 +113,6 @@ export function upsertInterviewRecord(interview: MiniappInterviewViewModel) {
 
 export function resetCreatedApplicationRecordsForTest() {
   createdApplicationRecords.splice(0, createdApplicationRecords.length);
+  apiApplicationRecords.splice(0, apiApplicationRecords.length);
   apiInterviewRecords.splice(0, apiInterviewRecords.length);
 }

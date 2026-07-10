@@ -52,9 +52,9 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
         <text class="record-card__summary">当前进度：{{ item.statusText }}</text>
         <RecordStatusSection
           compact
-          description="先看当前进度和投递时间，面试进展会在企业反馈后同步。"
+          :description="item.latestRemark ?? '先看当前进度和投递时间，面试进展会在企业反馈后同步。'"
           :status-text="item.statusText"
-          :time-label="`投递于：${item.submittedAt}`"
+          :time-label="`${item.statusSourceText ?? '系统记录'} · 更新时间：${item.updatedAt}`"
           :tone="item.statusTone"
         />
         <RecordStatusSection

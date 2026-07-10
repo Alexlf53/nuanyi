@@ -20,6 +20,7 @@
 - [2026-07-09 附件简历真实上传接入](./handoffs/2026-07-09-resume-attachment-upload.md)
 - [2026-07-10 投递前置实名与残疾认证 precheck 闭环](./handoffs/2026-07-10-application-precheck-certification-closeout.md)
 - [2026-07-10 投递前置认证 precheck 演示 smoke](./handoffs/2026-07-10-application-certification-e2e-smoke.md)
+- [2026-07-10 投递成功读回记录与消息闭环](./handoffs/2026-07-10-application-create-readback.md)
 # 小程序端开发交接
 
 更新日期：2026-07-09

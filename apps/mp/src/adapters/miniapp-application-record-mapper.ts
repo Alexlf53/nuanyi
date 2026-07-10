@@ -1,6 +1,49 @@
-import type { ApplicationCreateViewModel, ApplicationRecord, JobSummary } from '@/types/models';
+import { applicationStatusMeta, type ApplicationStatus } from '@nuanyi/shared-kernel';
+import type { ApplicationCreateViewModel, ApplicationRecord, ApplicationStatusTone, JobSummary } from '@/types/models';
 
 type ApplicationRecordJob = Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'workDistrict'>;
+
+export interface MiniappApplicationRecordListItemDto {
+  applicationId: string;
+  status: ApplicationStatus | string;
+  submittedAt: string;
+  updatedAt: string;
+  interviewResultSummary?: {
+    interviewId: string;
+    status: 'passed' | 'not_passed';
+    concludedAt: string;
+    remark?: string;
+  };
+  job: {
+    jobId: string;
+    jobGroupId: string;
+    title: string;
+  };
+  company: {
+    companyId: string;
+    companyName: string;
+  };
+  resumeSnapshot: {
+    resumeSnapshotId: string;
+    resumeId: string;
+    completion: {
+      score: number;
+      missingItems: string[];
+    };
+  };
+}
+
+export interface MiniappApplicationRecordDetailDto extends MiniappApplicationRecordListItemDto {
+  statusHistory: Array<{
+    historyId: string;
+    fromStatus?: ApplicationStatus | string;
+    toStatus: ApplicationStatus | string;
+    sourceType: 'enterprise' | 'platform' | 'system';
+    operatorId?: string;
+    remark?: string;
+    createdAt: string;
+  }>;
+}
 
 function formatDateTime(value: string) {
   const date = value ? new Date(value) : undefined;
@@ -31,6 +74,96 @@ function normalizeJob(created: ApplicationCreateViewModel, job?: ApplicationReco
     salaryRange: job?.salaryRange ?? '薪资待同步',
     companyName: job?.companyName ?? created.companyName,
     workDistrict: job?.workDistrict ?? '地区待同步'
+  };
+}
+
+function sourceText(sourceType: MiniappApplicationRecordDetailDto['statusHistory'][number]['sourceType']) {
+  const sourceMap: Record<MiniappApplicationRecordDetailDto['statusHistory'][number]['sourceType'], string> = {
+    enterprise: '企业反馈',
+    platform: '平台客服',
+    system: '系统记录'
+  };
+
+  return sourceMap[sourceType];
+}
+
+function statusView(status: ApplicationStatus | string): { label: string; tone: ApplicationStatusTone; description: string } {
+  if (status in applicationStatusMeta) {
+    const meta = applicationStatusMeta[status as ApplicationStatus];
+    return {
+      label: meta.label,
+      tone: meta.tone as ApplicationStatusTone,
+      description: meta.description
+    };
+  }
+
+  return {
+    label: '进度已更新',
+    tone: 'info',
+    description: '投递进度已更新，请查看详情。'
+  };
+}
+
+function normalizeApiJob(dto: MiniappApplicationRecordListItemDto): ApplicationRecordJob {
+  return {
+    id: dto.job.jobId,
+    title: dto.job.title,
+    salaryRange: '薪资见职位详情',
+    companyName: dto.company.companyName,
+    workDistrict: '地点见职位详情'
+  };
+}
+
+export function mapMiniappApplicationRecordListItem(dto: MiniappApplicationRecordListItemDto): ApplicationRecord {
+  const view = statusView(dto.status);
+  const submittedAt = formatDateTime(dto.submittedAt);
+  const updatedAt = formatDateTime(dto.updatedAt);
+
+  return {
+    id: dto.applicationId,
+    job: normalizeApiJob(dto),
+    statusText: view.label,
+    statusTone: view.tone,
+    submittedAt,
+    updatedAt,
+    statusSource: 'system',
+    statusSourceText: '系统记录',
+    latestRemark: view.description,
+    resumeSnapshotCompletion: dto.resumeSnapshot.completion,
+    timeline: [
+      {
+        id: `${dto.applicationId}-status`,
+        time: formatTimelineTime(dto.updatedAt),
+        statusText: view.label,
+        sourceText: '系统记录',
+        remark: view.description
+      }
+    ]
+  };
+}
+
+export function mapMiniappApplicationRecordDetail(dto: MiniappApplicationRecordDetailDto): ApplicationRecord {
+  const base = mapMiniappApplicationRecordListItem(dto);
+  const timeline = [...dto.statusHistory].reverse();
+  const latestHistory = timeline[0];
+
+  return {
+    ...base,
+    statusSource: latestHistory?.sourceType ?? base.statusSource,
+    statusSourceText: latestHistory ? sourceText(latestHistory.sourceType) : base.statusSourceText,
+    latestRemark: latestHistory?.remark ?? base.latestRemark,
+    timeline: timeline.length > 0
+      ? timeline.map((item) => {
+        const view = statusView(item.toStatus);
+        return {
+          id: item.historyId,
+          time: formatTimelineTime(item.createdAt),
+          statusText: view.label,
+          sourceText: sourceText(item.sourceType),
+          remark: item.remark ?? view.description
+        };
+      })
+      : base.timeline
   };
 }
 
