@@ -30,6 +30,17 @@ const visibleBlockMessages = computed(() => {
 
   return blockMessages.value.length ? blockMessages.value : ['投递校验暂不可用'];
 });
+const certificationHint = computed(() => {
+  if (!certificationRequired.value) {
+    return '';
+  }
+
+  if (precheck.value?.blockReasons.includes('realname_required')) {
+    return '请先补充实名信息和残疾人认证资料，再继续投递。';
+  }
+
+  return '请先补充残疾人认证资料，再继续投递。';
+});
 const primaryActionText = computed(() => {
   if (created.value) {
     return '查看投递详情';
@@ -180,6 +191,7 @@ function handlePrimaryAction() {
         </view>
         <view v-else class="application-check__missing-list">
           <text v-for="reason in visibleBlockMessages" :key="reason" class="application-check__missing">原因：{{ reason }}</text>
+          <text v-if="certificationHint" class="application-check__hint">{{ certificationHint }}</text>
         </view>
       </view>
 
