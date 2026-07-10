@@ -122,18 +122,18 @@ export function CandidatesPage() {
         render: (_, row) => (
           <Space direction="vertical" size={0}>
             <Text strong>{row.name}</Text>
-            <Text type="secondary">{row.maskedMobile}</Text>
+            <Text type="secondary">{row.mobileMasked}</Text>
           </Space>
         ),
       },
-      { title: '城市', dataIndex: 'city', width: 100 },
+      { title: '残障类别', dataIndex: 'disabilityType', width: 120 },
+      { title: '残障等级', dataIndex: 'disabilityLevel', width: 100 },
       {
         title: '认证状态',
-        dataIndex: 'disabilityCertificationStatus',
+        dataIndex: 'certificationStatus',
         width: 130,
         render: renderStatus,
       },
-      { title: '简历摘要', dataIndex: 'resumeSummary', width: 220 },
       { title: '投递摘要', dataIndex: 'applicationSummary', width: 220 },
       { title: '最近更新', dataIndex: 'latestUpdatedAt', width: 170 },
       {
@@ -149,11 +149,11 @@ export function CandidatesPage() {
   const companyColumns = useMemo<ColumnsType<CompanyEntityRow>>(
     () => [
       { title: '企业名称', dataIndex: 'companyName', width: 220 },
-      { title: '联系人', dataIndex: 'contactName', width: 120 },
-      { title: '联系电话', dataIndex: 'contactMobile', width: 150 },
+      { title: '企业简称', dataIndex: 'companyShortName', width: 160 },
+      { title: '统一社会信用代码', dataIndex: 'unifiedSocialCreditCode', width: 190 },
       {
-        title: '入驻状态',
-        dataIndex: 'onboardingStatus',
+        title: '认证状态',
+        dataIndex: 'authStatus',
         width: 130,
         render: renderStatus,
       },
@@ -176,17 +176,13 @@ export function CandidatesPage() {
       { title: '企业名称', dataIndex: 'companyName', width: 220 },
       { title: '城市', dataIndex: 'city', width: 110 },
       {
-        title: '审核状态',
-        dataIndex: 'auditStatus',
+        title: '职位状态',
+        dataIndex: 'jobStatus',
         width: 130,
         render: renderStatus,
       },
-      {
-        title: '上架状态',
-        dataIndex: 'listingStatus',
-        width: 130,
-        render: renderStatus,
-      },
+      { title: '审核摘要', dataIndex: 'auditSummary', width: 220 },
+      { title: '投递摘要', dataIndex: 'applicationSummary', width: 140 },
       { title: '最近更新', dataIndex: 'latestUpdatedAt', width: 170 },
       {
         title: '操作',
@@ -302,9 +298,7 @@ function EntityDetailContent({ kind, detail }: { kind: EntityKind; detail: Entit
 
     return (
       <Space direction="vertical" size={16} className="admin-page-stack">
-        <Card size="small" title="基础信息">{renderFieldList(candidate.basicInfo)}</Card>
-        <Card size="small" title="残障认证">{renderFieldList(candidate.disabilitySummary)}</Card>
-        <Card size="small" title="简历摘要">{renderFieldList(candidate.resumeSummaryItems)}</Card>
+        <Card size="small" title="认证摘要">{renderFieldList(candidate.certificationSummaryItems)}</Card>
         <Card size="small" title="投递摘要">{renderFieldList(candidate.applicationSummaryItems)}</Card>
       </Space>
     );
@@ -315,8 +309,7 @@ function EntityDetailContent({ kind, detail }: { kind: EntityKind; detail: Entit
 
     return (
       <Space direction="vertical" size={16} className="admin-page-stack">
-        <Card size="small" title="基础信息">{renderFieldList(company.basicInfo)}</Card>
-        <Card size="small" title="入驻摘要">{renderFieldList(company.onboardingSummaryItems)}</Card>
+        <Card size="small" title="企业联系">{renderFieldList(company.contactSummaryItems)}</Card>
         <Card size="small" title="审核摘要">{renderFieldList(company.auditSummaryItems)}</Card>
         <Card size="small" title="职位摘要">{renderFieldList(company.jobSummaryItems)}</Card>
       </Space>
@@ -327,9 +320,9 @@ function EntityDetailContent({ kind, detail }: { kind: EntityKind; detail: Entit
 
   return (
     <Space direction="vertical" size={16} className="admin-page-stack">
-      <Card size="small" title="基础信息">{renderFieldList(job.basicInfo)}</Card>
       <Card size="small" title="企业摘要">{renderFieldList(job.companySummaryItems)}</Card>
       <Card size="small" title="审核摘要">{renderFieldList(job.auditSummaryItems)}</Card>
+      <Card size="small" title="投递摘要">{renderFieldList(job.applicationSummaryItems)}</Card>
     </Space>
   );
 }

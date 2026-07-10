@@ -18,10 +18,10 @@ export type EntityStatusViewModel = {
 export type CandidateEntityRow = {
   entityId: string;
   name: string;
-  maskedMobile: string;
-  city: string;
-  disabilityCertificationStatus: EntityStatusViewModel;
-  resumeSummary: string;
+  mobileMasked: string;
+  disabilityType: string;
+  disabilityLevel: string;
+  certificationStatus: EntityStatusViewModel;
   applicationSummary: string;
   latestUpdatedAt: string;
 };
@@ -29,11 +29,12 @@ export type CandidateEntityRow = {
 export type CompanyEntityRow = {
   entityId: string;
   companyName: string;
-  contactName: string;
-  contactMobile: string;
-  onboardingStatus: EntityStatusViewModel;
+  companyShortName: string;
+  unifiedSocialCreditCode: string;
+  authStatus: EntityStatusViewModel;
   auditSummary: string;
   jobSummary: string;
+  applicationSummary: string;
   latestUpdatedAt: string;
 };
 
@@ -42,8 +43,9 @@ export type JobEntityRow = {
   jobTitle: string;
   companyName: string;
   city: string;
-  auditStatus: EntityStatusViewModel;
-  listingStatus: EntityStatusViewModel;
+  jobStatus: EntityStatusViewModel;
+  auditSummary: string;
+  applicationSummary: string;
   latestUpdatedAt: string;
 };
 
@@ -54,23 +56,20 @@ export type EntityRowMap = {
 };
 
 export type CandidateEntityDetail = CandidateEntityRow & {
-  basicInfo: Array<{ label: string; value: string }>;
-  disabilitySummary: Array<{ label: string; value: string }>;
-  resumeSummaryItems: Array<{ label: string; value: string }>;
+  certificationSummaryItems: Array<{ label: string; value: string }>;
   applicationSummaryItems: Array<{ label: string; value: string }>;
 };
 
 export type CompanyEntityDetail = CompanyEntityRow & {
-  basicInfo: Array<{ label: string; value: string }>;
-  onboardingSummaryItems: Array<{ label: string; value: string }>;
+  contactSummaryItems: Array<{ label: string; value: string }>;
   auditSummaryItems: Array<{ label: string; value: string }>;
   jobSummaryItems: Array<{ label: string; value: string }>;
 };
 
 export type JobEntityDetail = JobEntityRow & {
-  basicInfo: Array<{ label: string; value: string }>;
   companySummaryItems: Array<{ label: string; value: string }>;
   auditSummaryItems: Array<{ label: string; value: string }>;
+  applicationSummaryItems: Array<{ label: string; value: string }>;
 };
 
 export type EntityDetailMap = {
@@ -87,19 +86,84 @@ type PageResponseDto<TItem> = {
   items: TItem[];
 };
 
-const ENTITY_MANAGEMENT_API_BASE_PATH = '/api/v1';
-const entityManagementEndpoints = {
+type AdminDisabledPersonEntityListItemDto = {
+  userId: string;
+  name: string;
+  mobileMasked: string;
+  disabilityType: string;
+  disabilityLevel: string;
+  certificationStatus: string;
+  latestAuditTaskId?: string;
+  applicationCount: number;
+  latestUpdatedAt: string;
+};
+
+type AdminDisabledPersonEntityDetailDto = AdminDisabledPersonEntityListItemDto & {
+  latestCertification?: Record<string, string | number | boolean | null | undefined>;
+  applications: Array<Record<string, string | number | boolean | null | undefined>>;
+};
+
+type AdminCompanyEntityListItemDto = {
+  companyId: string;
+  companyName: string;
+  companyShortName: string;
+  unifiedSocialCreditCode: string;
+  authStatus: string;
+  latestAuditTaskId?: string;
+  jobCount: number;
+  applicationCount: number;
+  latestUpdatedAt: string;
+};
+
+type AdminCompanyEntityDetailDto = AdminCompanyEntityListItemDto & {
+  latestAudit?: Record<string, string | number | boolean | null | undefined>;
+  contact?: Record<string, string | number | boolean | null | undefined>;
+  jobs: Array<Record<string, string | number | boolean | null | undefined>>;
+};
+
+type AdminJobEntityListItemDto = {
+  jobId: string;
+  auditTaskId?: string;
+  title: string;
+  companyId: string;
+  companyName: string;
+  status: string;
+  city: string;
+  applicationCount: number;
+  latestUpdatedAt: string;
+};
+
+type AdminJobEntityDetailDto = AdminJobEntityListItemDto & {
+  latestAudit?: Record<string, string | number | boolean | null | undefined>;
+  company?: Record<string, string | number | boolean | null | undefined>;
+  applications: Array<Record<string, string | number | boolean | null | undefined>>;
+};
+
+type EntityListDtoMap = {
+  candidate: AdminDisabledPersonEntityListItemDto;
+  company: AdminCompanyEntityListItemDto;
+  job: AdminJobEntityListItemDto;
+};
+
+type EntityDetailDtoMap = {
+  candidate: AdminDisabledPersonEntityDetailDto;
+  company: AdminCompanyEntityDetailDto;
+  job: AdminJobEntityDetailDto;
+};
+
+const ENTITY_API_BASE_PATH = '/api/v1';
+const entityEndpoints = {
   candidate: {
-    list: '/admin/entity-management/candidates',
-    detail: (entityId: string) => `/admin/entity-management/candidates/${encodeURIComponent(entityId)}`,
+    list: '/admin/entities/disabled-persons',
+    detail: (entityId: string) => `/admin/entities/disabled-persons/${encodeURIComponent(entityId)}`,
   },
   company: {
-    list: '/admin/entity-management/companies',
-    detail: (entityId: string) => `/admin/entity-management/companies/${encodeURIComponent(entityId)}`,
+    list: '/admin/entities/companies',
+    detail: (entityId: string) => `/admin/entities/companies/${encodeURIComponent(entityId)}`,
   },
   job: {
-    list: '/admin/entity-management/jobs',
-    detail: (entityId: string) => `/admin/entity-management/jobs/${encodeURIComponent(entityId)}`,
+    list: '/admin/entities/jobs',
+    detail: (entityId: string) => `/admin/entities/jobs/${encodeURIComponent(entityId)}`,
   },
 } as const;
 
@@ -127,28 +191,192 @@ function buildListPath(kind: EntityKind, query: EntityListQuery) {
   }
 
   const queryString = params.toString();
-  const path = entityManagementEndpoints[kind].list;
+  const path = entityEndpoints[kind].list;
 
   return queryString ? `${path}?${queryString}` : path;
 }
 
 function requestJson<T>(path: string) {
   return requestAdminJson<T>(path, {
-    basePath: ENTITY_MANAGEMENT_API_BASE_PATH,
+    basePath: ENTITY_API_BASE_PATH,
     includeAdminSessionHeader: true,
     invalidEnvelopeMessage: '对象数据格式异常',
     createError: (message, status) => new EntityManagementApiError(message, status),
   });
 }
 
+function statusTone(status: string): EntityStatusTone {
+  if (status.includes('approved') || status.includes('passed') || status === 'active' || status === 'published') {
+    return 'success';
+  }
+  if (status.includes('pending') || status.includes('review')) {
+    return 'warning';
+  }
+  if (status.includes('reject') || status.includes('failed') || status.includes('disabled')) {
+    return 'error';
+  }
+  return 'processing';
+}
+
+function toStatusViewModel(status: string): EntityStatusViewModel {
+  return {
+    label: status,
+    tone: statusTone(status),
+  };
+}
+
+function displayValue(value: unknown) {
+  if (value === null || value === undefined || value === '') {
+    return '-';
+  }
+
+  return String(value);
+}
+
+function summarizeRecord(record: Record<string, unknown> | undefined, fields: Array<[string, string]>) {
+  if (!record) {
+    return fields.map(([label]) => ({ label, value: '-' }));
+  }
+
+  return fields.map(([label, key]) => ({ label, value: displayValue(record[key]) }));
+}
+
+function mapCandidateRow(dto: AdminDisabledPersonEntityListItemDto): CandidateEntityRow {
+  return {
+    entityId: dto.userId,
+    name: dto.name,
+    mobileMasked: dto.mobileMasked,
+    disabilityType: dto.disabilityType,
+    disabilityLevel: dto.disabilityLevel,
+    certificationStatus: toStatusViewModel(dto.certificationStatus),
+    applicationSummary: `${dto.applicationCount} 条投递`,
+    latestUpdatedAt: dto.latestUpdatedAt,
+  };
+}
+
+function mapCandidateDetail(dto: AdminDisabledPersonEntityDetailDto): CandidateEntityDetail {
+  return {
+    ...mapCandidateRow(dto),
+    certificationSummaryItems: [
+      { label: '最近审核任务', value: displayValue(dto.latestAuditTaskId) },
+      ...summarizeRecord(dto.latestCertification, [
+        ['认证状态', 'certificationStatus'],
+        ['残障类别', 'disabilityType'],
+        ['残障等级', 'disabilityLevel'],
+      ]),
+    ],
+    applicationSummaryItems: [
+      { label: '投递数量', value: `${dto.applicationCount} 条` },
+      { label: '最近投递', value: dto.applications.length ? displayValue(dto.applications[0]?.jobTitle ?? dto.applications[0]?.applicationId) : '-' },
+    ],
+  };
+}
+
+function mapCompanyRow(dto: AdminCompanyEntityListItemDto): CompanyEntityRow {
+  return {
+    entityId: dto.companyId,
+    companyName: dto.companyName,
+    companyShortName: dto.companyShortName,
+    unifiedSocialCreditCode: dto.unifiedSocialCreditCode,
+    authStatus: toStatusViewModel(dto.authStatus),
+    auditSummary: dto.latestAuditTaskId ? `最近审核 ${dto.latestAuditTaskId}` : '暂无审核任务',
+    jobSummary: `${dto.jobCount} 个职位`,
+    applicationSummary: `${dto.applicationCount} 条投递`,
+    latestUpdatedAt: dto.latestUpdatedAt,
+  };
+}
+
+function mapCompanyDetail(dto: AdminCompanyEntityDetailDto): CompanyEntityDetail {
+  return {
+    ...mapCompanyRow(dto),
+    contactSummaryItems: summarizeRecord(dto.contact, [
+      ['联系人', 'contactName'],
+      ['联系电话', 'contactMobile'],
+      ['联系邮箱', 'contactEmail'],
+    ]),
+    auditSummaryItems: [
+      { label: '认证状态', value: dto.authStatus },
+      { label: '最近审核任务', value: displayValue(dto.latestAuditTaskId) },
+      ...summarizeRecord(dto.latestAudit, [
+        ['审核结果', 'status'],
+        ['提交时间', 'submittedAt'],
+      ]),
+    ],
+    jobSummaryItems: [
+      { label: '职位数量', value: `${dto.jobCount} 个` },
+      { label: '投递数量', value: `${dto.applicationCount} 条` },
+      { label: '最近职位', value: dto.jobs.length ? displayValue(dto.jobs[0]?.title ?? dto.jobs[0]?.jobId) : '-' },
+    ],
+  };
+}
+
+function mapJobRow(dto: AdminJobEntityListItemDto): JobEntityRow {
+  return {
+    entityId: dto.jobId,
+    jobTitle: dto.title,
+    companyName: dto.companyName,
+    city: dto.city,
+    jobStatus: toStatusViewModel(dto.status),
+    auditSummary: dto.auditTaskId ? `审核任务 ${dto.auditTaskId}` : '暂无审核任务',
+    applicationSummary: `${dto.applicationCount} 条投递`,
+    latestUpdatedAt: dto.latestUpdatedAt,
+  };
+}
+
+function mapJobDetail(dto: AdminJobEntityDetailDto): JobEntityDetail {
+  return {
+    ...mapJobRow(dto),
+    companySummaryItems: [
+      { label: '企业名称', value: dto.companyName },
+      { label: '企业编号', value: dto.companyId },
+      ...summarizeRecord(dto.company, [
+        ['认证状态', 'authStatus'],
+        ['统一社会信用代码', 'unifiedSocialCreditCode'],
+      ]),
+    ],
+    auditSummaryItems: [
+      { label: '职位状态', value: dto.status },
+      { label: '审核任务', value: displayValue(dto.auditTaskId) },
+      ...summarizeRecord(dto.latestAudit, [
+        ['审核状态', 'status'],
+        ['提交时间', 'submittedAt'],
+      ]),
+    ],
+    applicationSummaryItems: [
+      { label: '投递数量', value: `${dto.applicationCount} 条` },
+      { label: '最近投递', value: dto.applications.length ? displayValue(dto.applications[0]?.candidateName ?? dto.applications[0]?.applicationId) : '-' },
+    ],
+  };
+}
+
+function mapRows<TKind extends EntityKind>(kind: TKind, items: EntityListDtoMap[TKind][]): EntityRowMap[TKind][] {
+  if (kind === 'candidate') {
+    return (items as AdminDisabledPersonEntityListItemDto[]).map(mapCandidateRow) as EntityRowMap[TKind][];
+  }
+  if (kind === 'company') {
+    return (items as AdminCompanyEntityListItemDto[]).map(mapCompanyRow) as EntityRowMap[TKind][];
+  }
+  return (items as AdminJobEntityListItemDto[]).map(mapJobRow) as EntityRowMap[TKind][];
+}
+
+function mapDetail<TKind extends EntityKind>(kind: TKind, dto: EntityDetailDtoMap[TKind]): EntityDetailMap[TKind] {
+  if (kind === 'candidate') {
+    return mapCandidateDetail(dto as AdminDisabledPersonEntityDetailDto) as EntityDetailMap[TKind];
+  }
+  if (kind === 'company') {
+    return mapCompanyDetail(dto as AdminCompanyEntityDetailDto) as EntityDetailMap[TKind];
+  }
+  return mapJobDetail(dto as AdminJobEntityDetailDto) as EntityDetailMap[TKind];
+}
+
 export async function listEntityRows<TKind extends EntityKind>(
   kind: TKind,
   query: EntityListQuery = {},
 ): Promise<EntityListResult<TKind>> {
-  const data = await requestJson<PageResponseDto<EntityRowMap[TKind]>>(buildListPath(kind, query));
+  const data = await requestJson<PageResponseDto<EntityListDtoMap[TKind]>>(buildListPath(kind, query));
 
   return {
-    rows: data.items,
+    rows: mapRows(kind, data.items),
   };
 }
 
@@ -156,5 +384,7 @@ export async function getEntityDetail<TKind extends EntityKind>(
   kind: TKind,
   entityId: string,
 ): Promise<EntityDetailMap[TKind]> {
-  return requestJson<EntityDetailMap[TKind]>(entityManagementEndpoints[kind].detail(entityId));
+  const data = await requestJson<EntityDetailDtoMap[TKind]>(entityEndpoints[kind].detail(entityId));
+
+  return mapDetail(kind, data);
 }

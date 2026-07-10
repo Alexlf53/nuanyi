@@ -8,8 +8,15 @@
 
 - `apps/admin-web/src/app/candidates/page.tsx`：补回 `AdminShell`，让 `/candidates` 进入平台端统一壳层。
 - `apps/admin-web/src/features/admin-shell.tsx`：复用现有 `/candidates` 路由，加入“对象管理”一级入口，不新增复杂菜单树。
-- `apps/admin-web/src/features/platform-pages/candidates/candidate-pool-api.ts`：替换旧候选人池本地数据，新增 E09 对象管理 adapter：残疾人、企业、职位列表与详情均走 `/api/v1/admin/entity-management/*`。
+- `apps/admin-web/src/features/platform-pages/candidates/candidate-pool-api.ts`：替换旧候选人池本地数据，新增 E09 对象管理 adapter：残疾人、企业、职位列表与详情均走真实 `/api/v1/admin/entities/*`，并把 shared-kernel DTO 映射为页面 view model。
 - `apps/admin-web/src/features/platform-pages/candidates/candidates-page.tsx`：改为三类对象 tab，支持关键词查询、列表、详情抽屉、失败态和重试。
+
+## CR 修正
+
+- 残疾人列表/详情改为请求 `/admin/entities/disabled-persons` 和 `/admin/entities/disabled-persons/:userId`。
+- 企业列表/详情改为请求 `/admin/entities/companies` 和 `/admin/entities/companies/:companyId`。
+- 职位列表/详情改为请求 `/admin/entities/jobs` 和 `/admin/entities/jobs/:jobId`。
+- 页面不再假设 `entityId/maskedMobile/resumeSummary/basicInfo` 等非真实 API 字段；adapter 从 `AdminDisabledPersonEntity*`、`AdminCompanyEntity*`、`AdminJobEntity*` DTO 映射为页面字段。
 
 ## 未触碰范围
 
@@ -26,14 +33,7 @@
 
 ## Stop Line / 风险
 
-- 本地 main 未看到 E09 `admin/entity-management` API controller；页面已接真实 adapter，接口未合入时会展示自然失败态。
-- 后续 API 需提供：
-  - `GET /api/v1/admin/entity-management/candidates`
-  - `GET /api/v1/admin/entity-management/candidates/:candidateId`
-  - `GET /api/v1/admin/entity-management/companies`
-  - `GET /api/v1/admin/entity-management/companies/:companyId`
-  - `GET /api/v1/admin/entity-management/jobs`
-  - `GET /api/v1/admin/entity-management/jobs/:jobId`
+- 页面已按真实 E09 路径和 DTO 映射；若 API 未启动或未合入，页面只显示自然失败态，不本地造成功数据。
 
 ## Git 状态
 
