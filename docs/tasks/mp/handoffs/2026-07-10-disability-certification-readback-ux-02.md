@@ -26,4 +26,4 @@
 ## Git
 
 分支：`feat/mp-certification-readback-ux-02`
-提交：待提交。
+运行时提交：`3dbce429 feat: show certification readback states`
