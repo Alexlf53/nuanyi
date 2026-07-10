@@ -224,6 +224,68 @@ model File {
   @@map("files")
 }
 
+model CompanyOnboardingAuditTask {
+  id                       String    @id
+  auditType                String
+  companyId                String
+  adminMobile              String
+  companyName              String
+  companyShortName         String
+  unifiedSocialCreditCode  String
+  legalPersonName          String
+  companyNature            String
+  industry                 String
+  registeredAddress        String
+  accessibilityTags        String[]
+  recruitmentContactName   String
+  recruitmentContactMobile String
+  landlinePhone            String?
+  wechatId                 String?
+  contactEmail             String?
+  logoFileId               String?
+  businessLicenseFileId    String?
+  authStatus               String
+  status                   String
+  rejectReason             String?
+  submittedAt              DateTime
+  reviewedAt               DateTime?
+  latestUpdatedAt          DateTime
+  uniqueKey                String
+  reviewerId               String?
+
+  @@index([companyId, latestUpdatedAt(sort: Desc)])
+  @@index([uniqueKey, latestUpdatedAt(sort: Desc)])
+  @@index([status, latestUpdatedAt(sort: Desc)])
+  @@map("company_onboarding_audit_tasks")
+}
+
+model CompanyOnboardingAuditHistory {
+  id          String   @id @default(cuid())
+  auditTaskId String
+  uniqueKey   String
+  operation   String
+  fromStatus  String?
+  toStatus    String
+  operatorId  String?
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  @@index([auditTaskId, createdAt])
+  @@index([uniqueKey, createdAt])
+  @@map("company_onboarding_audit_histories")
+}
+
+model CompanyOnboardingOperationLog {
+  id          String   @id @default(cuid())
+  auditTaskId String
+  action      String
+  operatorId  String?
+  createdAt   DateTime @default(now())
+
+  @@index([auditTaskId, createdAt])
+  @@map("company_onboarding_operation_logs")
+}
+
 model ApplicationStatusHistory {
   id            String      @id @default(cuid())
   applicationId String

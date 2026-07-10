@@ -23,6 +23,6 @@ import { CompanyOnboardingRepository } from './company-onboarding.repository';
     },
     CompanyOnboardingDomainService,
   ],
-  exports: [CompanyOnboardingDomainService]
+  exports: [CompanyOnboardingDomainService, COMPANY_ONBOARDING_PRISMA_REPOSITORY]
 })
 export class CompanyOnboardingDomainModule {}

@@ -4,6 +4,7 @@ import {
   type CompanyOnboardingAuditLogsDto,
   type CompanyOnboardingLogOperation,
   type CompanyNature,
+  type FileAssetDto as SharedFileAssetDto,
   companyIndustryOptions,
   companyNatureOptions
 } from '@nuanyi/shared-kernel';
@@ -44,12 +45,7 @@ export const accessibilityTagOptions = [
 
 export type AccessibilityTag = (typeof accessibilityTagOptions)[number];
 
-export interface FileAssetDto {
-  fileId: string;
-  fileName: string;
-  fileUrl: string;
-  mimeType?: string;
-}
+export type FileAssetDto = SharedFileAssetDto;
 
 export interface SubmitCompanyOnboardingInput {
   companyId: string;
@@ -67,8 +63,8 @@ export interface SubmitCompanyOnboardingInput {
   landlinePhone?: string;
   wechatId?: string;
   contactEmail?: string;
-  logoFile?: FileAssetDto;
-  businessLicenseFile: FileAssetDto;
+  logoFile?: FileAssetDto | null;
+  businessLicenseFile: FileAssetDto | null;
 }
 
 export interface CompanyOnboardingCompanySnapshot {
@@ -88,7 +84,7 @@ export interface CompanyOnboardingCompanySnapshot {
   wechatId: string | null;
   contactEmail: string | null;
   logoFile: FileAssetDto | null;
-  businessLicenseFile: FileAssetDto;
+  businessLicenseFile: FileAssetDto | null;
 }
 
 export interface CompanyOnboardingAuditTask {

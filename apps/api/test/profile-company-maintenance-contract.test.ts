@@ -102,7 +102,39 @@ async function runProfileCompanyMaintenanceContract() {
   assert.equal(patched.company.companyShortName, '暖益维护更新');
   assert.equal(patched.company.industry, '互联网/软件/信息技术');
   assert.equal(patched.company.logoFile?.fileId, 'file-logo-maintenance-1');
-  assert.equal(enterprise.getCompanyProfile(enterpriseScope).company.recruitmentContactMobile, '13800138001');
+  assert.equal(patched.company.businessLicenseFile?.fileId, 'file-license-maintenance-1');
+
+  const clearedLogo = await enterprise.saveCompanyProfile(enterpriseScope, {
+    logoFilePatch: {
+      action: 'clear',
+    },
+  });
+  assert.equal(clearedLogo.company.logoFile, null);
+  assert.equal(clearedLogo.company.businessLicenseFile?.fileId, 'file-license-maintenance-1');
+
+  const replacedLicense = await enterprise.saveCompanyProfile(enterpriseScope, {
+    businessLicenseFilePatch: {
+      action: 'replace',
+      file: {
+        fileId: 'file-license-maintenance-2',
+        fileName: 'license-v2.pdf',
+        fileUrl: '/materials/dev/company-profile-maintenance-1/license-v2.pdf',
+        mimeType: 'application/pdf',
+        fileSize: 4096,
+      },
+    },
+  });
+  assert.equal(replacedLicense.company.logoFile, null);
+  assert.equal(replacedLicense.company.businessLicenseFile?.fileId, 'file-license-maintenance-2');
+  assert.equal(replacedLicense.company.businessLicenseFile?.fileSize, 4096);
+
+  const clearedLicense = await enterprise.saveCompanyProfile(enterpriseScope, {
+    businessLicenseFilePatch: {
+      action: 'clear',
+    },
+  });
+  assert.equal(clearedLicense.company.businessLicenseFile, null);
+  assert.equal((await enterprise.getCompanyProfile(enterpriseScope)).company.recruitmentContactMobile, '13800138001');
 
   await assert.rejects(
     () => enterprise.saveCompanyProfile(enterpriseScope, { recruitmentContactName: '' }),

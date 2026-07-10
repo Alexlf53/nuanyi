@@ -28,7 +28,22 @@ export class CompanyOnboardingDomainService {
     input: SubmitCompanyOnboardingInput,
     config: CompanyOnboardingAuditConfig = defaultCompanyOnboardingAuditConfig
   ): Promise<CompanyOnboardingAuditTask> {
-    this.validateSubmission(input);
+    return this.persistSubmission(input, config, true);
+  }
+
+  async saveProfile(
+    input: SubmitCompanyOnboardingInput,
+    config: CompanyOnboardingAuditConfig = defaultCompanyOnboardingAuditConfig,
+  ): Promise<CompanyOnboardingAuditTask> {
+    return this.persistSubmission(input, config, false);
+  }
+
+  private async persistSubmission(
+    input: SubmitCompanyOnboardingInput,
+    config: CompanyOnboardingAuditConfig,
+    requireBusinessLicense: boolean,
+  ): Promise<CompanyOnboardingAuditTask> {
+    this.validateSubmission(input, requireBusinessLicense);
 
     const now = new Date().toISOString();
     const uniqueKey = this.buildUniqueKey(input.adminMobile, input.unifiedSocialCreditCode, input.companyName);
@@ -266,7 +281,7 @@ export class CompanyOnboardingDomainService {
     };
   }
 
-  private validateSubmission(input: SubmitCompanyOnboardingInput): void {
+  private validateSubmission(input: SubmitCompanyOnboardingInput, requireBusinessLicense: boolean): void {
     const requiredFields: Array<[keyof SubmitCompanyOnboardingInput, string]> = [
       ['companyId', 'companyId is required'],
       ['adminMobile', 'adminMobile is required'],
@@ -331,7 +346,7 @@ export class CompanyOnboardingDomainService {
       throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'contactEmail is invalid');
     }
 
-    if (!input.businessLicenseFile?.fileId?.trim() || !input.businessLicenseFile.fileName?.trim() || !input.businessLicenseFile.fileUrl?.trim()) {
+    if (requireBusinessLicense && (!input.businessLicenseFile?.fileId?.trim() || !input.businessLicenseFile.fileName?.trim() || !input.businessLicenseFile.fileUrl?.trim())) {
       throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'businessLicenseFile is required');
     }
 

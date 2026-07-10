@@ -78,7 +78,13 @@ export interface FileAssetDto {
   fileName: string;
   fileUrl: string;
   mimeType?: string;
+  fileSize?: number;
+  createdAt?: string;
 }
+
+export type FileAssetPatchDto =
+  | { action: 'clear' }
+  | { action: 'replace'; file: FileAssetDto };
 
 export interface CompanyOnboardingProfileDto {
   companyId: string;
