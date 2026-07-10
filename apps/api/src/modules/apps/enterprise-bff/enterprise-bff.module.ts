@@ -21,6 +21,7 @@ import { CompanyOnboardingDomainModule } from '../../domain/company-onboarding/c
 import { ApplicationsDomainModule } from '../../domain/applications/applications.module';
 import { MinimalAuthDomainModule } from '../../domain/auth/auth.module';
 import { JobsDomainModule } from '../../domain/jobs/jobs.module';
+import { AuditLogModule } from '../../foundation/audit-log/audit-log.module';
 import { AuthModule } from '../../foundation/auth/auth.module';
 import { MaterialAccessModule } from '../../foundation/files/material-access.module';
 import { StationMessageModule } from '../../foundation/messages/station-message.module';
@@ -28,6 +29,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
 @Module({
   imports: [
     AuthModule,
+    AuditLogModule,
     MinimalAuthDomainModule,
     CompanyOnboardingDomainModule,
     JobsDomainModule,

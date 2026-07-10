@@ -17,8 +17,8 @@
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
 | 主目录 | `apps/api` |
 | 当前主线 | 投递创建 UOW、企业处理投递状态、线索池、站内消息 |
-| 最近完成 | `2026-07-10-api-c03-c04-c05-profile-company-maintenance-01.md` |
-| 当前派工 | `API-C03-C04-C05-PROFILE-COMPANY-MAINTENANCE-01` |
+| 最近完成 | `2026-07-10-api-c03-c04-c05-profile-route-smoke-01.md` |
+| 当前派工 | `API-C03-C04-C05-PROFILE-ROUTE-SMOKE-01` |
 
 ## 交接写法
 
@@ -29,6 +29,7 @@
 
 ## 最近任务索引
 
+1. `handoffs/2026-07-10-api-c03-c04-c05-profile-route-smoke-01.md`
 1. `handoffs/2026-07-10-api-c03-c04-c05-profile-company-maintenance-01.md`
 1. `handoffs/2026-07-10-api-e09-admin-entity-aggregation-01.md`
 1. `handoffs/2026-07-10-api-e07-workbench-todo-summary-uow-01.md`
@@ -37,7 +38,6 @@
 1. `handoffs/2026-07-10-api-d08-enterprise-application-status-uow-01.md`
 1. `handoffs/2026-07-10-api-d06-application-create-uow-mainline-01.md`
 2. `handoffs/2026-07-10-b04-http-contract-closeout-01.md`
-3. `handoffs/2026-07-10-b04-miniapp-application-precheck-auth-closeout.md`
 
 ## 恢复阅读顺序
 

@@ -19,6 +19,7 @@ import { MiniappMessageApplicationService } from '../miniapp/messages/message.ap
 import { MiniappMessageController } from '../miniapp/messages/message.controller';
 import { MiniappOverviewApplicationService } from '../miniapp/overview/overview.application-service';
 import { MiniappOverviewController } from '../miniapp/overview/overview.controller';
+import { MiniappProfileController } from '../miniapp/profile/profile.controller';
 import { MiniappResumeApplicationService } from '../miniapp/resume/resume.application-service';
 import { MiniappResumeController } from '../miniapp/resume/resume.controller';
 
@@ -41,6 +42,7 @@ import { MiniappResumeController } from '../miniapp/resume/resume.controller';
     MiniappDisabilityCertificationController,
     MiniappMessageController,
     MiniappOverviewController,
+    MiniappProfileController,
   ],
   providers: [
     MiniappJobPostingApplicationService,

@@ -4,11 +4,8 @@ import { MiniappResumeApplicationService } from './resume.application-service';
 import {
   CreateMiniappResumeAttachmentRequestDto,
   MiniappAddressDto,
-  MiniappAddressProfileDto,
-  MiniappCurrentJobExpectationProfileDto,
   MiniappJobExpectationsDto,
   PrepareMiniappResumeAttachmentUploadResultDto,
-  SaveMiniappJobExpectationSegmentRequestDto,
   SaveMiniappJobExpectationRequestDto,
   MiniappResumeAttachmentUploadResultDto,
   MiniappResumeDto,
@@ -77,21 +74,6 @@ export class MiniappResumeController {
     return ok(await this.applicationService.setCurrentJobExpectation({ userId }, expectationId));
   }
 
-  @Get('/../profile/job-expectation')
-  getCurrentJobExpectationProfile(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
-  ): ApiResponseDto<MiniappCurrentJobExpectationProfileDto> {
-    return ok(this.applicationService.getCurrentJobExpectation({ userId }));
-  }
-
-  @Put('/../profile/job-expectation')
-  async saveCurrentJobExpectationProfile(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
-    @Body() body: SaveMiniappJobExpectationSegmentRequestDto,
-  ): Promise<ApiResponseDto<MiniappCurrentJobExpectationProfileDto>> {
-    return ok(await this.applicationService.saveCurrentJobExpectationSegment({ userId }, body));
-  }
-
   @Get('/../address')
   getCurrentAddress(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
@@ -105,21 +87,6 @@ export class MiniappResumeController {
     @Body() body: MiniappAddressDto,
   ): Promise<ApiResponseDto<MiniappAddressDto>> {
     return ok(await this.applicationService.saveCurrentAddress({ userId }, body));
-  }
-
-  @Get('/../profile/address')
-  getCurrentAddressProfile(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
-  ): ApiResponseDto<MiniappAddressProfileDto> {
-    return ok(this.applicationService.getCurrentAddressProfile({ userId }));
-  }
-
-  @Put('/../profile/address')
-  async saveCurrentAddressProfile(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
-    @Body() body: MiniappAddressProfileDto,
-  ): Promise<ApiResponseDto<MiniappAddressProfileDto>> {
-    return ok(await this.applicationService.saveCurrentAddressProfile({ userId }, body));
   }
 
   @Post('attachments/prepare')
