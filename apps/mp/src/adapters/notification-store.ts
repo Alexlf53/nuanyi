@@ -85,10 +85,10 @@ export async function loadNotificationCenterWithState() {
 
 export async function markNotificationRead(messageId: string) {
   await markMiniappMessageRead(messageId);
-  return (await loadNotificationCenterWithState()).data.items;
+  return (await loadNotificationCenterWithState()).data;
 }
 
 export async function markAllNotificationsRead() {
   await markAllMiniappMessagesRead();
-  return (await loadNotificationCenterWithState()).data.items;
+  return (await loadNotificationCenterWithState()).data;
 }

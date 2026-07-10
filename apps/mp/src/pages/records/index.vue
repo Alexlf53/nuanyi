@@ -90,20 +90,14 @@ async function refreshRecordData() {
 }
 
 async function openStationMessage(item: (typeof messageData.value.items)[number]) {
-  messageData.value = {
-    ...messageData.value,
-    items: await readMessage(item.id)
-  };
+  messageData.value = await readMessage(item.id);
 
   messageOpen.value = false;
   navigateMessage(item);
 }
 
 async function markAllRead() {
-  messageData.value = {
-    ...messageData.value,
-    items: await readAllMessages()
-  };
+  messageData.value = await readAllMessages();
 }
 </script>
 
