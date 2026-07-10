@@ -17,7 +17,7 @@
 | 长期 cwd | `/Users/hada6/.codex/worktrees/44ee/MVP` |
 | 主目录 | `apps/mp` |
 | 当前主线 | 投递记录、面试记录、站内消息、残疾证认证、小程序职位流 |
-| 最近完成 | `2026-07-10-application-create-readback.md` |
+| 最近完成 | `2026-07-10-application-status-message-readback.md` |
 | 当前派工 | `MP-E01-E02-APPLICATION-STATUS-MESSAGE-READBACK-01` |
 
 ## 交接写法
@@ -29,13 +29,13 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-10-application-create-readback.md`
-2. `handoffs/2026-07-10-application-certification-e2e-smoke.md`
-3. `handoffs/2026-07-10-application-precheck-certification-closeout.md`
-4. `handoffs/2026-07-09-platform-override-application-readback.md`
-5. `handoffs/2026-07-09-station-messages-api-contract-align.md`
-6. `handoffs/2026-07-09-station-messages-mvp.md`
-7. `handoffs/2026-07-09-expectation-address-real-api-wiring.md`
+1. `handoffs/2026-07-10-application-status-message-readback.md`
+2. `handoffs/2026-07-10-application-create-readback.md`
+3. `handoffs/2026-07-10-application-certification-e2e-smoke.md`
+4. `handoffs/2026-07-10-application-precheck-certification-closeout.md`
+5. `handoffs/2026-07-09-platform-override-application-readback.md`
+6. `handoffs/2026-07-09-station-messages-api-contract-align.md`
+7. `handoffs/2026-07-09-station-messages-mvp.md`
 8. `archive-task-handoff-history-before-slim-2026-07-08.md`
 
 ## 恢复阅读顺序

@@ -6,6 +6,8 @@ type ApplicationRecordJob = Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'c
 export interface MiniappApplicationRecordListItemDto {
   applicationId: string;
   status: ApplicationStatus | string;
+  statusSource?: 'enterprise' | 'platform' | 'system';
+  latestRemark?: string;
   submittedAt: string;
   updatedAt: string;
   interviewResultSummary?: {
@@ -126,9 +128,9 @@ export function mapMiniappApplicationRecordListItem(dto: MiniappApplicationRecor
     statusTone: view.tone,
     submittedAt,
     updatedAt,
-    statusSource: 'system',
-    statusSourceText: '系统记录',
-    latestRemark: view.description,
+    statusSource: dto.statusSource ?? 'system',
+    statusSourceText: dto.statusSource ? sourceText(dto.statusSource) : '系统记录',
+    latestRemark: dto.latestRemark ?? view.description,
     resumeSnapshotCompletion: dto.resumeSnapshot.completion,
     timeline: [
       {

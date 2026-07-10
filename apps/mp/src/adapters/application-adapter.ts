@@ -131,7 +131,7 @@ export async function loadRecordDataWithState(): Promise<LoadableViewModel<Recor
     return {
       data: getRecordData(),
       source: 'fallback',
-      notice: '面试进展暂时没有同步成功，已先展示本地记录。稍后可重试刷新。'
+      notice: '投递进展暂时没有同步成功，已先展示可查看记录。稍后可重试刷新。'
     };
   }
 }
@@ -154,8 +154,15 @@ export async function loadApplicationDetailWithState(applicationId?: string): Pr
   }
 
   try {
+    let resolvedApplicationId = applicationId;
+    let applicationDetailError: unknown;
+
     if (applicationId) {
-      upsertApplicationRecordFromApi(await fetchMiniappApplicationRecordDetail(applicationId));
+      try {
+        upsertApplicationRecordFromApi(await fetchMiniappApplicationRecordDetail(applicationId));
+      } catch (error) {
+        applicationDetailError = error;
+      }
     } else {
       mergeApplicationRecordsFromApi(await fetchMiniappApplicationRecords());
     }
@@ -164,20 +171,24 @@ export async function loadApplicationDetailWithState(applicationId?: string): Pr
     const matchedInterview = interviewRecords.find((item) => item.applicationId === applicationId || item.interviewId === applicationId);
 
     if (matchedInterview) {
+      resolvedApplicationId = matchedInterview.applicationId;
       mergeInterviewRecordsFromApi([await fetchMiniappInterviewDetail(matchedInterview.interviewId)]);
     } else {
+      if (applicationDetailError) {
+        throw applicationDetailError;
+      }
       mergeInterviewRecordsFromApi(interviewRecords);
     }
 
     return {
-      data: getApplicationDetail(applicationId),
+      data: getApplicationDetail(resolvedApplicationId),
       source: 'api'
     };
   } catch {
     return {
       data: getApplicationDetail(applicationId),
       source: 'fallback',
-      notice: '面试详情暂时没有同步成功，已先展示本地投递详情。稍后可重试刷新。'
+      notice: '投递详情暂时没有同步成功，已先展示可查看详情。稍后可重试刷新。'
     };
   }
 }

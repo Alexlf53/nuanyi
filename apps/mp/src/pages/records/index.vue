@@ -115,7 +115,7 @@ async function markAllRead() {
 <template>
   <view class="ny-page records-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <RecordTabs :active-tab="activeTab" :tabs="tabs" @change="(tab) => activeTab = tab" />
-    <RecordDateFilter @change="showMockToast('日期筛选功能准备中')" />
+    <RecordDateFilter @change="showMockToast('日期筛选暂不可用')" />
 
     <RuntimeMockPanel class="records-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="记录列表" @change="setRuntimeState" />
 

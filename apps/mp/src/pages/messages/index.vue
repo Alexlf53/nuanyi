@@ -4,7 +4,7 @@ import { onShow } from '@dcloudio/uni-app';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { getMessages, loadMessagesWithState } from '@/adapters/message-adapter';
+import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
 import { runMockNavigation, showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
@@ -41,7 +41,7 @@ function selectTab(tab: (typeof tabs)[number]) {
 
 function handleRuntimeAction() {
   showLoading();
-  showMockToast('正在重新加载面试通知');
+  showMockToast('正在重新加载消息');
   void refreshMessages();
 }
 
@@ -51,6 +51,31 @@ async function refreshMessages() {
   messageData.value = result.data;
   messageNotice.value = result.notice ?? '';
   messageLoading.value = false;
+}
+
+async function openMessage(item: MessageItem) {
+  try {
+    messageData.value = {
+      ...messageData.value,
+      items: await readMessage(item.id)
+    };
+  } catch (error) {
+    showMockToast(error instanceof Error ? error.message : '消息状态更新失败');
+  }
+
+  runMockNavigation(item.mockTarget);
+}
+
+async function markAllRead() {
+  try {
+    messageData.value = {
+      ...messageData.value,
+      items: await readAllMessages()
+    };
+    uni.showToast({ title: '已全部标记为已读', icon: 'none' });
+  } catch (error) {
+    uni.showToast({ title: error instanceof Error ? error.message : '消息状态更新失败', icon: 'none' });
+  }
 }
 </script>
 
@@ -63,7 +88,7 @@ async function refreshMessages() {
     <RuntimeMockPanel class="messages-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="消息列表" @change="setRuntimeState" />
 
     <view v-if="messageLoading" class="messages-page__notice ny-card">
-      <text>正在同步面试通知，请稍候。</text>
+      <text>正在同步消息，请稍候。</text>
     </view>
     <view v-else-if="messageNotice" class="messages-page__notice ny-card">
       <text>{{ messageNotice }}</text>
@@ -73,7 +98,7 @@ async function refreshMessages() {
     <RuntimeState v-if="runtimeCopy" :copy="runtimeCopy" @action="handleRuntimeAction" />
 
     <view v-else class="messages-page__list">
-      <view v-for="item in visibleMessages" :key="item.id" class="messages-page__item ny-card" role="button" :aria-label="`${item.title}，查看相关对象`" @tap="runMockNavigation(item.mockTarget)">
+      <view v-for="item in visibleMessages" :key="item.id" class="messages-page__item ny-card" role="button" :aria-label="`${item.title}，查看相关对象`" @tap="openMessage(item)">
         <view class="messages-page__head">
           <view class="messages-page__title-row">
             <text v-if="item.unread" class="messages-page__dot" />
@@ -87,7 +112,7 @@ async function refreshMessages() {
         <text class="messages-page__related">{{ item.type }} · {{ item.relatedObjectText }}{{ item.interviewStatusView ? ' · 点开查看面试安排' : '' }}</text>
       </view>
     </view>
-    <button class="messages-page__read ny-plain-button" @tap="showMockToast('全部已读功能准备中')">全部已读</button>
+    <button class="messages-page__read ny-plain-button" @tap="markAllRead">全部已读</button>
   </view>
 </template>
 

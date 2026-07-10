@@ -27,14 +27,14 @@ const actionSubmitting = ref<InterviewAction | ''>('');
 
 const loadingCopy: RuntimeStateCopy = {
   state: 'loading',
-  title: '正在同步面试进展',
-  description: '正在读取这次投递关联的面试安排，请稍候。'
+  title: '正在同步投递进展',
+  description: '正在读取这次投递关联的最新进度，请稍候。'
 };
 
 const fallbackCopy: RuntimeStateCopy = {
   state: 'error',
-  title: '面试详情暂时没有同步成功',
-  description: '已先展示本地投递详情和可用面试安排，稍后重试会重新同步最新进度和时间。',
+  title: '投递详情暂时没有同步成功',
+  description: '已先展示可查看详情，稍后重试会重新同步最新进度和时间。',
   actionText: '重试'
 };
 
@@ -118,7 +118,7 @@ async function submitInterviewAction(action: InterviewAction) {
       @reject="submitInterviewAction('reject')"
     />
 
-    <ApplicationResumeSnapshot :completion="application.resumeSnapshotCompletion" @open="showMockToast('简历快照功能准备中')" />
+    <ApplicationResumeSnapshot :completion="application.resumeSnapshotCompletion" @open="showMockToast('简历快照暂不可查看')" />
   </view>
 </template>
 
