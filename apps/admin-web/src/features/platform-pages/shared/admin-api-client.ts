@@ -24,15 +24,17 @@ export type AdminRequestJsonOptions = {
 
 export const ADMIN_SESSION_ACCOUNT_HEADER = 'x-admin-session-account-id';
 const DEMO_ADMIN_SESSION_ACCOUNT_ID = 'platform-auditor-demo';
+const ADMIN_API_DEFAULT_ORIGIN = 'http://127.0.0.1:3001';
 
 export function getAdminApiBaseUrl() {
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') ?? '';
+  const normalizedBaseUrl = baseUrl.endsWith('/api/v1') ? baseUrl.slice(0, -3) : baseUrl;
 
-  if (baseUrl.endsWith('/api/v1')) {
-    return baseUrl.slice(0, -3);
+  if (typeof window !== 'undefined') {
+    return '';
   }
 
-  return baseUrl;
+  return normalizedBaseUrl || ADMIN_API_DEFAULT_ORIGIN;
 }
 
 export function buildAdminApiUrl(path: string, basePath = '') {

@@ -102,7 +102,7 @@ export function RolesPage() {
       const haystack = [row.role, row.scope, ...row.permissionCodes.map((code) => platformPermissionDefinitions[code].name)].join(' ').toLowerCase();
       return haystack.includes(lowered);
     });
-  }, [keyword]);
+  }, [keyword, roleRows]);
 
   const selectedRole = visibleRows.find((row) => row.key === selectedRoleKey) ?? roleRows.find((row) => row.key === selectedRoleKey) ?? roleRows[0];
   if (!selectedRole) {
