@@ -88,29 +88,32 @@ Remove-Item "C:\path\to\file.txt"
 2. 后续应迁移到哪个公共底座模块。
 3. 哪个任务负责迁移。
 
-## 5. 推荐阅读顺序
+## 5. 默认阅读顺序
 
-每个新会话建议按顺序读取：
+新会话默认只读短入口，避免把长 PRD 和历史文档一次性塞进上下文：
 
 1. `README.md`
 2. `agent.md`
-3. `docs/architecture/public-foundation.md`
-4. `docs/checklists/public-foundation-adoption.md`
-5. `PRODUCT.md`
-6. `docs/prd/2026-06-25-暖益小程序端MVP-PRD.md`
-7. `docs/prd/2026-06-25-暖益企业端MVP-PRD.md`
-8. `docs/prd/2026-06-25-暖益平台端MVP-PRD.md`
-9. `docs/tech/2026-06-25-暖益MVP技术方案.md`
-10. `docs/tech/2026-06-26-暖益MVP任务拆解.md`
+3. 当前任务对应的短快照：`docs/lead/current-snapshot.md` 或 `docs/tasks/<端>/current-snapshot.md`
+4. 当前任务对应的 `task-handoff.md`
+5. 当前要改的源码、测试和最近一份相关 `handoffs/*.md`
+
+以下长文档只在任务确实涉及时按章节读取，不作为默认必读：
+
+1. `PRODUCT.md`
+2. 三端 PRD
+3. 技术方案和任务拆解
+4. 字段字典和页面字段清单
+5. 公共底座详细设计
 
 ## 5.1 按任务类型补充上下文
 
 组长会话和各端会话不要把所有文档一次性塞进上下文，应按当前任务补齐必要材料：
 
 1. 组长总控、巡检、派工、合并策略：默认只读 `docs/lead/current-snapshot.md`、`docs/lead/handoff-protocol.md`、本轮涉及端的 `current-snapshot.md` 与 `task-handoff.md`。只有追溯历史、排查旧决策或恢复长期上下文时，才读取 `docs/lead/engineering-dashboard.md`、公共底座、接入 checklist、lead 质量门禁文档。
-2. 数据库、API、Prisma schema、NestJS 模块：必读 `docs/prd/2026-06-26-业务对象字段字典.md`、技术方案、任务拆解、`packages/shared-kernel/README.md`。
-3. 企业端或平台端页面：必读对应 PRD、`docs/prd/2026-06-26-三端页面字段清单.md`、`docs/lead/web-admin-ui-quality-gate.md`、`docs/lead/code-comment-guidelines.md`。
-4. 小程序或视觉任务：必读 `PRODUCT.md`、`DESIGN.md`，并按需使用 `.agents/skills/impeccable`。
+2. 数据库、API、Prisma schema、NestJS 模块：先读当前任务源码、测试、最近相关 handoff；涉及字段/模型/共享契约时，再读字段字典、技术方案相关章节、`packages/shared-kernel/README.md`。
+3. 企业端或平台端页面：先读对应页面代码、adapter、类型、最近相关 handoff；涉及页面字段或视觉验收时，再读对应 PRD 章节、页面字段清单、UI 质量门禁。
+4. 小程序或视觉任务：先读目标页面、接口 adapter、最近相关 handoff；涉及视觉体系或全局交互时，再读 `PRODUCT.md`、`DESIGN.md`，并按需使用 `.agents/skills/impeccable`。
 
 ## 5.2 Handoff 完成门禁
 
@@ -126,7 +129,7 @@ Remove-Item "C:\path\to\file.txt"
 2. 平台端小毛更新平台端 handoff。
 3. 小程序端小邓更新小程序 handoff。
 4. API 侧小习更新 API handoff。
-5. 组长老梁只更新 `docs/lead/engineering-dashboard.md`，不替端会话补写端内 handoff。
+5. 组长老梁只维护 lead 侧短快照或必要集成记录，不替端会话补写端内 handoff。
 
 ## 6. 收尾要求
 
