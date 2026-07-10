@@ -1,7 +1,7 @@
 {
-  "id": "ENTERPRISE-F01-AVATAR-LOGO-FALLBACK-01",
-  "module": "default-avatar-logo",
-  "goal": "企业端统一企业 logo 兜底展示：logo 为空时按企业名生成文字头像，避免演示页面出现破图或空白。",
+  "id": "ENTERPRISE-C05-COMPANY-INFO-MAINTENANCE-01",
+  "module": "company-info-maintenance",
+  "goal": "企业端补企业信息维护主流程：企业资料可编辑、保存后通过 API 读回，支撑企业资料维护演示。",
   "scope": [
     "apps/enterprise-web",
     "docs/tasks/enterprise-web"
@@ -9,15 +9,15 @@
   "files_hint": [
     "apps/enterprise-web/src/features/enterprise-shell",
     "apps/enterprise-web/src/features/enterprise-pages/company",
-    "apps/enterprise-web/src/features/enterprise-pages/jobs",
-    "apps/enterprise-web/src/features/enterprise-pages/applications"
+    "apps/enterprise-web/src/features/enterprise-session",
+    "apps/enterprise-web/src/app/company"
   ],
   "acceptance": [
-    "企业 logo 为空时显示企业名前 4 个字或合理简称兜底",
-    "企业壳、公司资料、职位/投递相关企业展示复用同一兜底组件或 helper",
-    "有真实 logo URL 时正常展示图片，不改上传和资料保存流程",
-    "不新增复杂图片服务、OSS、缓存、权限或生产配置",
-    "页面用户可见文案自然，不出现工程词"
+    "企业资料页可编辑企业简称、行业、规模、地址、联系人、联系电话、logo/file ref 等当前模型已有字段",
+    "保存走真实 API adapter，成功后重新读回并更新只读卡片/编辑表单",
+    "不修改企业入驻/审核状态机，不做真实 OSS 上传、文件元数据迁移、复杂权限或生产配置",
+    "API 缺口必须显示自然错误态或 stop line，不本地伪造保存成功",
+    "页面用户可见文案自然，不出现 mock/fallback/seam/待接入/演示/准备态"
   ],
   "test": [
     "pnpm --filter @nuanyi/enterprise-web typecheck",
@@ -26,7 +26,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "先 rg 定位 Avatar/logo/companyLogo/companyName，再读目标片段",
-    "只做展示兜底，不碰真实 OSS 上传和文件元数据模型"
+    "先 rg 定位 company/basic-info/onboarding/profile adapter 和页面，再读目标片段",
+    "只做 C05 企业信息维护主流程，不碰职位、投递、面试或真实 OSS"
   ]
 }

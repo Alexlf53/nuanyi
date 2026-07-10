@@ -1,34 +1,35 @@
 {
-  "id": "API-E09-ADMIN-ENTITY-AGGREGATION-01",
-  "module": "admin-entity-management",
-  "goal": "提供平台端 E09 所需的残疾人、企业、职位聚合查询接口，支撑可演示的管理列表和详情读回。",
+  "id": "API-C03-C04-C05-PROFILE-COMPANY-MAINTENANCE-01",
+  "module": "profile-company-maintenance",
+  "goal": "提供小程序求职期望、唯一住址和企业端企业信息维护的最小 API 读写接口，支撑演示时通过 API 保存和读回。",
   "scope": [
     "apps/api",
     "packages/shared-kernel",
     "docs/tasks/api"
   ],
   "files_hint": [
-    "apps/api/src/modules/apps/admin",
+    "apps/api/src/modules/apps/miniapp",
+    "apps/api/src/modules/apps/enterprise",
     "apps/api/src/modules/domain",
     "packages/shared-kernel/src/contracts",
     "apps/api/test"
   ],
   "acceptance": [
-    "新增或补齐平台用户/企业/职位聚合 read DTO，字段只覆盖列表和详情演示所需信息",
-    "提供 admin 侧残疾人列表/详情、企业列表/详情、职位列表/详情查询入口，复用现有数据源",
-    "详情能读到审核状态、投递/职位关联摘要，不做复杂统计、导出、生产 data scope",
-    "接口失败返回现有统一错误结构，不新增本地假数据或新状态机",
-    "新增最小 contract test 覆盖 DTO shape 和关键路由"
+    "小程序侧提供求职期望读取/分段保存：期望职位、期望城市、期望薪资/薪资模式、求职状态或当前已有等价字段",
+    "小程序侧提供唯一住址读取/保存：省市区、详细地址、经纬度或当前已有地址字段，保持一个当前地址",
+    "企业侧提供企业信息读取/保存：企业简称、行业、规模、地址、联系人、联系电话、logo/file ref 等当前模型已有字段",
+    "复用现有认证/企业资料数据源和 DTO 风格，不做真实 OSS、Prisma 大迁移、复杂 RBAC/data scope",
+    "新增最小 contract test 覆盖保存后读回、分段保存不覆盖其他段、缺必填边界错误"
   ],
   "test": [
-    "pnpm --filter @nuanyi/api exec tsx test/*admin*entity*.test.ts",
+    "pnpm --filter @nuanyi/api exec tsx test/*profile*maintenance*.test.ts",
     "pnpm --filter @nuanyi/api typecheck",
     "pnpm --filter @nuanyi/api build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "先 rg 定位已有 candidates/company/job/admin controller 和 DTO，再读目标片段",
-    "不要做 A05/A06 生产化、复杂权限、导出、风控或 guard-only"
+    "先 rg 定位现有 resume/profile/address/company onboarding/company profile service，再读目标片段",
+    "只做可演示主流程保存/读回；不要做真实 OSS、地图 SDK、复杂权限、生产 data scope、guard-only"
   ]
 }

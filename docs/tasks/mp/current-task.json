@@ -1,23 +1,23 @@
 {
-  "id": "MP-F01-AVATAR-LOGO-FALLBACK-01",
-  "module": "default-avatar-logo",
-  "goal": "小程序统一用户头像和企业 logo 兜底展示：头像/logo 为空时用姓名或企业名文字兜底，提升演示观感。",
+  "id": "MP-C03-C04-EXPECTATION-ADDRESS-MAINTENANCE-01",
+  "module": "profile-expectation-address",
+  "goal": "小程序补求职期望和唯一住址管理页面/分段保存，保存后能从 API 读回，支撑简历完善演示。",
   "scope": [
     "apps/mp",
     "docs/tasks/mp"
   ],
   "files_hint": [
+    "apps/mp/src/pages/resume",
     "apps/mp/src/pages/profile",
-    "apps/mp/src/pages/jobs",
-    "apps/mp/src/pages/applications",
+    "apps/mp/src/adapters",
     "apps/mp/src/components"
   ],
   "acceptance": [
-    "用户头像为空时按姓名长度规则显示文字头像",
-    "企业 logo 为空时按企业名前 4 个字或简称显示文字兜底",
-    "职位列表/详情、投递记录、我的页复用同一兜底规则或组件",
-    "有真实图片 URL 时正常展示图片，不改上传、认证或资料保存流程",
-    "不做复杂图片处理、OSS、缓存或新接口"
+    "在线简历或个人资料入口可编辑求职期望：期望职位、期望城市、期望薪资/薪资模式、求职状态或当前已有等价字段",
+    "可编辑唯一住址：省市区、详细地址、经纬度或当前已有地址字段；保存后只有一个当前地址",
+    "采用分段保存，保存成功后重新读 API 并更新页面，不本地伪造成功",
+    "API 缺口必须显示自然错误态或 stop line，不新增本地假数据",
+    "不做地图选点 SDK、复杂推荐算法、VIP、人才搜索或额外 guard/assertion"
   ],
   "test": [
     "pnpm --filter @nuanyi/mp typecheck",
@@ -26,7 +26,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "先 rg 定位 avatar/logo/image/companyName/name，再读目标片段",
-    "只做展示兜底，不引入本地假业务数据"
+    "先 rg 定位 resume/profile/address/expectation adapter 和页面，再读目标片段",
+    "若 API 任务尚未合入，可先写 adapter 契约和自然错误态，不本地造成功数据"
   ]
 }
