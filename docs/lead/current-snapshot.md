@@ -37,10 +37,10 @@
 
 | 端 | 负责人 | 线程 ID | 长期 cwd | 当前派工 |
 | --- | --- | --- | --- | --- |
-| API | 小习 | `019f4aa9-d8ad-77e2-b1d9-d178d44c4309` | 以会话当前 worktree 为准 | `API-A07-STATION-MESSAGE-PRISMA-PERSISTENCE-01` |
-| 企业端 | 小蒋 | `019f4aa8-1185-7180-ba8c-0183fdcfa1ac` | 以会话当前 worktree 为准 | `ENTERPRISE-F04-COMPANY-FILE-READBACK-01` |
-| 小程序 | 小邓 | `019f4aa9-7460-7903-8791-2ec3010fcd91` | 以会话当前 worktree 为准 | `MP-F04-STATION-MESSAGE-DURABLE-READBACK-01` |
-| 平台端 | 小毛 | `019f4aa9-e415-7e42-9441-06fa29abea14` | 以会话当前 worktree 为准 | `ADMIN-E11-OPERATION-LOG-RUNTIME-SMOKE-01` |
+| API | 小习 | `019f4acb-4ab3-7c11-96c3-25e7478ec56c` | 以会话当前 worktree 为准 | `API-A07-STATION-MESSAGE-PRISMA-PERSISTENCE-01` |
+| 企业端 | 小蒋 | `019f4acb-ed04-7c12-9d7b-d80fd795f599` | 以会话当前 worktree 为准 | `ENTERPRISE-F04-COMPANY-FILE-READBACK-01` |
+| 小程序 | 小邓 | `019f4acb-cc27-7270-9c7d-6a79aaef5f18` | 以会话当前 worktree 为准 | `MP-F04-STATION-MESSAGE-DURABLE-READBACK-01` |
+| 平台端 | 小毛 | `019f4acc-1158-7b91-9eb8-462c0de0f96f` | 以会话当前 worktree 为准 | `ADMIN-E11-OPERATION-LOG-RUNTIME-SMOKE-01` |
 
 ## 4. 当前功能主线
 
