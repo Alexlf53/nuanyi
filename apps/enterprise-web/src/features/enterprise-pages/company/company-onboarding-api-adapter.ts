@@ -16,9 +16,9 @@ import type {
 } from './company-onboarding-model';
 
 export interface CompanyOnboardingFileRef {
-  fileId?: string;
+  fileId: string;
   fileName: string;
-  fileUrl?: string;
+  fileUrl: string;
   mimeType?: string;
   fileSize?: number;
 }
@@ -42,8 +42,8 @@ export interface CompanyOnboardingApiProfile {
   landlinePhone?: string;
   wechatId?: string;
   contactEmail?: string;
-  logoFile?: CompanyOnboardingFileRef;
-  businessLicenseFile?: CompanyOnboardingFileRef;
+  logoFile?: CompanyOnboardingFileRef | null;
+  businessLicenseFile?: CompanyOnboardingFileRef | null;
 }
 
 export interface CompanyOnboardingApiAuditProfile extends Partial<CompanyOnboardingApiProfile> {
@@ -155,28 +155,12 @@ export function fromCompanyOnboardingApiProfile(profile: CompanyOnboardingApiAud
       logoUploaded: Boolean(companyProfile.logoFile),
       logoFileName: companyProfile.logoFile?.fileName,
       logoFileRef: companyProfile.logoFile
-        ? {
-            fileId: companyProfile.logoFile.fileId ?? '',
-            fileName: companyProfile.logoFile.fileName,
-            fileUrl: companyProfile.logoFile.fileUrl ?? '',
-            mimeType: companyProfile.logoFile.mimeType,
-            fileSize: companyProfile.logoFile.fileSize,
-            uploadToken: '',
-            uploadUrl: '',
-          }
+        ? toCompanyOnboardingUploadRef(companyProfile.logoFile)
         : undefined,
       licenseUploaded: Boolean(companyProfile.businessLicenseFile),
       licenseName: companyProfile.businessLicenseFile?.fileName,
       licenseFileRef: companyProfile.businessLicenseFile
-        ? {
-            fileId: companyProfile.businessLicenseFile.fileId ?? '',
-            fileName: companyProfile.businessLicenseFile.fileName,
-            fileUrl: companyProfile.businessLicenseFile.fileUrl ?? '',
-            mimeType: companyProfile.businessLicenseFile.mimeType,
-            fileSize: companyProfile.businessLicenseFile.fileSize,
-            uploadToken: '',
-            uploadUrl: '',
-          }
+        ? toCompanyOnboardingUploadRef(companyProfile.businessLicenseFile)
         : undefined,
     },
     review: {
@@ -187,6 +171,22 @@ export function fromCompanyOnboardingApiProfile(profile: CompanyOnboardingApiAud
       rejectedFields: profile.rejectedFields,
     },
     auditFlags: resolveCompanyOnboardingAuditFlags(readCompanyOnboardingAuditFlags(profile)),
+  };
+}
+
+function toCompanyOnboardingUploadRef(file: CompanyOnboardingFileRef) {
+  if (!file.fileId || !file.fileName || !file.fileUrl) {
+    throw new Error('企业文件资料返回不完整，请刷新后重试');
+  }
+
+  return {
+    fileId: file.fileId,
+    fileName: file.fileName,
+    fileUrl: file.fileUrl,
+    mimeType: file.mimeType,
+    fileSize: file.fileSize,
+    uploadToken: '',
+    uploadUrl: '',
   };
 }
 
