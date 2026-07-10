@@ -13,9 +13,9 @@ export interface StationMessageRecord {
 }
 
 export interface StationMessageRepositoryPort {
-  list(userId: string): StationMessageRecord[];
-  unreadCount(userId: string): number;
-  markRead(userId: string, messageId: string): StationMessageRecord;
-  markAllRead(userId: string): number;
-  add(message: Omit<StationMessageRecord, 'messageId' | 'createdAt'>): StationMessageRecord;
+  list(userId: string): StationMessageRecord[] | Promise<StationMessageRecord[]>;
+  unreadCount(userId: string): number | Promise<number>;
+  markRead(userId: string, messageId: string): StationMessageRecord | Promise<StationMessageRecord>;
+  markAllRead(userId: string): number | Promise<number>;
+  add(message: Omit<StationMessageRecord, 'messageId' | 'createdAt'>): StationMessageRecord | Promise<StationMessageRecord>;
 }

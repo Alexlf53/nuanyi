@@ -158,7 +158,7 @@ export class EnterpriseInterviewApplicationService {
             : status === InterviewStatus.NotPassed
               ? '您的面试结果为未通过。'
               : '您的面试状态已有更新。';
-      this.stationMessageService.push({
+      await this.stationMessageService.push({
         userId: detail.application.userId,
         type: 'interview',
         title,

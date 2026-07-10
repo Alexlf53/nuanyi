@@ -5,20 +5,20 @@ import type { StationMessageRepositoryPort, StationMessageType } from './station
 export class StationMessageService {
   constructor(private readonly repository: StationMessageRepositoryPort) {}
 
-  list(userId: string) {
-    return this.repository.list(userId);
+  async list(userId: string) {
+    return await this.repository.list(userId);
   }
 
-  unreadCount(userId: string) {
-    return this.repository.unreadCount(userId);
+  async unreadCount(userId: string) {
+    return await this.repository.unreadCount(userId);
   }
 
-  markRead(userId: string, messageId: string) {
-    return this.repository.markRead(userId, messageId);
+  async markRead(userId: string, messageId: string) {
+    return await this.repository.markRead(userId, messageId);
   }
 
-  markAllRead(userId: string) {
-    return this.repository.markAllRead(userId);
+  async markAllRead(userId: string) {
+    return await this.repository.markAllRead(userId);
   }
 
   push(input: {

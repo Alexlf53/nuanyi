@@ -85,12 +85,12 @@ async function runStationMessageContract() {
     miniappMessageController,
   } = createMessageHarness();
 
-  const seededList = miniappMessageController.list('user-demo-1');
+  const seededList = await miniappMessageController.list('user-demo-1');
   assert.equal(seededList.data.some((item) => item.title === '企业已查看您的简历'), true);
-  assert.equal(miniappMessageController.unreadCount('user-demo-1').data.unreadCount, 2);
+  assert.equal((await miniappMessageController.unreadCount('user-demo-1')).data.unreadCount, 2);
 
   const created = await miniappApplicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
-  const afterApply = miniappMessageController.list('user-apply-ready');
+  const afterApply = await miniappMessageController.list('user-apply-ready');
   assert.equal(afterApply.data[0]?.title, '投递成功');
   assert.equal(afterApply.data[0]?.relatedId, created.applicationId);
 
@@ -99,7 +99,7 @@ async function runStationMessageContract() {
     created.applicationId,
     { remark: '进入面试' },
   );
-  let candidateMessages = miniappMessageController.list('user-apply-ready');
+  let candidateMessages = await miniappMessageController.list('user-apply-ready');
   assert.equal(candidateMessages.data.some((item) => item.summary === '企业认为您的简历与岗位较匹配，可能会继续邀约面试。'), true);
 
   const invited = await enterpriseApplicationService.inviteInterview(
@@ -108,11 +108,11 @@ async function runStationMessageContract() {
     { interviewTime: '2026-07-10T10:00:00.000Z', interviewMethod: 'online' },
   );
   assert.ok(invited.interview?.interviewId);
-  candidateMessages = miniappMessageController.list('user-apply-ready');
+  candidateMessages = await miniappMessageController.list('user-apply-ready');
   assert.equal(candidateMessages.data.some((item) => item.title === '面试邀请'), true);
 
   await miniappInterviewController.accept(invited.interview!.interviewId, 'user-apply-ready', { remark: '接受面试' });
-  candidateMessages = miniappMessageController.list('user-apply-ready');
+  candidateMessages = await miniappMessageController.list('user-apply-ready');
   assert.equal(candidateMessages.data.some((item) => item.title === '投递成功'), true);
 
   await enterpriseInterviewController.markPassed(
@@ -128,7 +128,7 @@ async function runStationMessageContract() {
     { accountId: 'admin-message-1' },
     { result: 'rejected', rejectReason: '证件照片不清晰' },
   );
-  let certificationMessages = miniappMessageController.list('user-message-cert-1');
+  let certificationMessages = await miniappMessageController.list('user-message-cert-1');
   assert.equal(certificationMessages.data.some((item) => item.title === '残疾证审核未通过'), true);
 
   const approvedSubmission = await miniappDisabilityService.submit({ userId: 'user-message-cert-2' }, validCertificationSubmission());
@@ -137,16 +137,16 @@ async function runStationMessageContract() {
     { accountId: 'admin-message-1' },
     { result: 'approved' },
   );
-  certificationMessages = miniappMessageController.list('user-message-cert-2');
+  certificationMessages = await miniappMessageController.list('user-message-cert-2');
   assert.equal(certificationMessages.data.some((item) => item.title === '残疾证审核已通过'), true);
 
-  const unreadBefore = miniappMessageController.unreadCount('user-apply-ready');
+  const unreadBefore = await miniappMessageController.unreadCount('user-apply-ready');
   assert.equal(unreadBefore.data.unreadCount >= 1, true);
-  const readOne = miniappMessageController.markRead('user-apply-ready', candidateMessages.data[0]!.messageId);
+  const readOne = await miniappMessageController.markRead('user-apply-ready', candidateMessages.data[0]!.messageId);
   assert.equal(typeof readOne.data.readAt, 'string');
-  const markAll = miniappMessageController.markAllRead('user-apply-ready');
+  const markAll = await miniappMessageController.markAllRead('user-apply-ready');
   assert.equal(markAll.data.updatedCount >= 0, true);
-  assert.equal(miniappMessageController.unreadCount('user-apply-ready').data.unreadCount, 0);
+  assert.equal((await miniappMessageController.unreadCount('user-apply-ready')).data.unreadCount, 0);
 }
 
 if (process.argv[1]?.endsWith('miniapp-station-messages-contract.test.ts')) {

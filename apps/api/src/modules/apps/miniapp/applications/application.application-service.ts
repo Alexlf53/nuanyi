@@ -101,15 +101,14 @@ export class MiniappApplicationApplicationService {
     this.normalizeJobId(body.jobId);
 
     try {
-      const { application, lead } = await this.domainService.createMiniappApplication(scope, body, ({ application }) => {
-        this.stationMessageService.push({
-          userId: application.userId,
-          type: 'delivery_progress',
-          title: '投递成功',
-          summary: `您已成功投递 ${application.companyName} 的 ${application.jobTitle} 职位。`,
-          relatedType: 'application',
-          relatedId: application.applicationId,
-        });
+      const { application, lead } = await this.domainService.createMiniappApplication(scope, body);
+      await this.stationMessageService.push({
+        userId: application.userId,
+        type: 'delivery_progress',
+        title: '投递成功',
+        summary: `您已成功投递 ${application.companyName} 的 ${application.jobTitle} 职位。`,
+        relatedType: 'application',
+        relatedId: application.applicationId,
       });
 
       return {

@@ -93,7 +93,7 @@ export class AdminDisabilityCertificationApplicationService {
         rejectReason: body.rejectReason,
         reviewerId: session.accountId,
       });
-      this.stationMessageService.push({
+      await this.stationMessageService.push({
         userId: auditTask.applicant.userId,
         type: 'system',
         title: body.result === 'approved' ? '残疾证审核已通过' : '残疾证审核未通过',

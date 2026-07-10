@@ -18,7 +18,7 @@
 | 主目录 | `apps/api` |
 | 当前主线 | 投递创建 UOW、企业处理投递状态、线索池、站内消息 |
 | 最近完成 | `2026-07-10-api-a06-operation-log-query-01.md` |
-| 当前派工 | `API-A06-OPERATION-LOG-QUERY-01` |
+| 当前派工 | `API-A07-STATION-MESSAGE-PRISMA-PERSISTENCE-01` |
 
 ## 交接写法
 
@@ -28,6 +28,8 @@
 4. 改 API runtime、DTO、mapper、controller、domain 或配置后，按 handoff 协议判断是否需要重启/health/目标接口检查。
 
 ## 最近任务索引
+
+1. `handoffs/2026-07-10-api-a07-station-message-prisma-persistence-01.md`
 
 1. `handoffs/2026-07-10-api-a06-operation-log-query-01.md`
 1. `handoffs/2026-07-10-api-c03-c04-c05-profile-route-smoke-01.md`
