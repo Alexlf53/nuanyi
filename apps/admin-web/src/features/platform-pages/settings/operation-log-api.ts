@@ -16,12 +16,11 @@ type OperationLogListItemDto = {
   operatorName: string;
   action: string;
   module: string;
-  targetType: string;
-  targetName: string;
+  targetObject: string;
   beforeStatus?: string | null;
   afterStatus?: string | null;
   result: string;
-  createdAt: string;
+  operatedAt: string;
 };
 
 type OperationLogListResponseDto = {
@@ -72,11 +71,11 @@ function mapOperationLogRow(item: OperationLogListItemDto): OperationLogRow {
     operatorName: item.operatorName,
     action: item.action,
     module: item.module,
-    target: `${item.targetType} / ${item.targetName}`,
+    target: item.targetObject,
     beforeStatus: item.beforeStatus ?? '-',
     afterStatus: item.afterStatus ?? '-',
     result: item.result,
-    createdAt: item.createdAt,
+    createdAt: item.operatedAt,
   };
 }
 
