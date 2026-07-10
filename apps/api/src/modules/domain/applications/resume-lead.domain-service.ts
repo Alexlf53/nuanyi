@@ -167,7 +167,18 @@ export class ResumeLeadDomainService {
     return resume.currentAddress ?? { address: '', longitude: 0, latitude: 0 };
   }
 
-  async saveCurrentAddress(scope: CandidateScope, input: { address: string; longitude: number; latitude: number }) {
+  async saveCurrentAddress(
+    scope: CandidateScope,
+    input: {
+      province?: string;
+      city?: string;
+      district?: string;
+      detailAddress?: string;
+      address: string;
+      longitude: number;
+      latitude: number;
+    },
+  ) {
     const resume = this.getCurrentResume(scope);
     const saved = this.repository.saveResume({
       ...resume,

@@ -20,6 +20,8 @@ export interface SubmitCompanyOnboardingRequestDto {
   businessLicenseFile: FileAssetDto;
 }
 
+export type SaveEnterpriseCompanyProfileRequestDto = Partial<SubmitCompanyOnboardingRequestDto>;
+
 export interface EnterpriseCompanyOnboardingDto {
   auditTaskId: string;
   auditType: 'company_onboarding';
@@ -47,6 +49,8 @@ export interface EnterpriseCompanyOnboardingDto {
     businessLicenseFile: FileAssetDto;
   };
 }
+
+export type EnterpriseCompanyProfileDto = EnterpriseCompanyOnboardingDto;
 
 export interface PrepareEnterpriseCompanyFileUploadRequestDto {
   fileName?: string;

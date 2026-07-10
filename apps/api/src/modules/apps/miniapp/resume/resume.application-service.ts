@@ -5,8 +5,11 @@ import { toPublicResume } from '../../resume-lead.mapper';
 import {
   CreateMiniappResumeAttachmentRequestDto,
   MiniappAddressDto,
+  MiniappAddressProfileDto,
+  MiniappCurrentJobExpectationProfileDto,
   MiniappJobExpectationsDto,
   PrepareMiniappResumeAttachmentUploadResultDto,
+  SaveMiniappJobExpectationSegmentRequestDto,
   SaveMiniappJobExpectationRequestDto,
   MiniappResumeAttachmentUploadResultDto,
   MiniappResumeDto,
@@ -32,6 +35,35 @@ export class MiniappResumeApplicationService {
 
   listJobExpectations(scope: { userId: string | undefined }): MiniappJobExpectationsDto {
     return { items: this.domainService.listJobExpectations(scope) };
+  }
+
+  getCurrentJobExpectation(scope: { userId: string | undefined }): MiniappCurrentJobExpectationProfileDto {
+    const current = this.domainService.listJobExpectations(scope)[0];
+    if (!current) {
+      throw new BadRequestException('求职期望不存在');
+    }
+    return toCurrentExpectationProfile(current);
+  }
+
+  async saveCurrentJobExpectationSegment(
+    scope: { userId: string | undefined },
+    body: SaveMiniappJobExpectationSegmentRequestDto,
+  ): Promise<MiniappCurrentJobExpectationProfileDto> {
+    const current = this.domainService.listJobExpectations(scope)[0];
+    if (!current) {
+      throw new BadRequestException('求职期望不存在');
+    }
+    const title = body.expectedPosition === undefined ? current.title : requireText(body.expectedPosition, '期望职位必填');
+    const cities = body.expectedCities === undefined ? current.cities : requireNonEmptyTextArray(body.expectedCities, '期望城市必填');
+    const salaryExpectation = body.expectedSalary === undefined ? current.salaryExpectation : body.expectedSalary.trim();
+    const industries = body.jobSeekingStatus === undefined ? current.industries : [body.jobSeekingStatus.trim()];
+    const items = await this.domainService.updateJobExpectation(scope, current.expectationId, {
+      title,
+      cities,
+      salaryExpectation: body.salaryMode === 'negotiable' ? '面议' : salaryExpectation,
+      industries,
+    });
+    return toCurrentExpectationProfile(items[0]);
   }
 
   createJobExpectation(
@@ -63,6 +95,34 @@ export class MiniappResumeApplicationService {
 
   saveCurrentAddress(scope: { userId: string | undefined }, body: MiniappAddressDto): Promise<MiniappAddressDto> {
     return this.domainService.saveCurrentAddress(scope, body);
+  }
+
+  getCurrentAddressProfile(scope: { userId: string | undefined }): MiniappAddressProfileDto {
+    return this.domainService.getCurrentAddress(scope);
+  }
+
+  saveCurrentAddressProfile(
+    scope: { userId: string | undefined },
+    body: MiniappAddressProfileDto,
+  ): Promise<MiniappAddressProfileDto> {
+    const address = body.address?.trim() || [
+      body.province?.trim(),
+      body.city?.trim(),
+      body.district?.trim(),
+      body.detailAddress?.trim(),
+    ].filter(Boolean).join('');
+    if (!address) {
+      throw new BadRequestException('详细地址必填');
+    }
+    return this.domainService.saveCurrentAddress(scope, {
+      province: body.province?.trim(),
+      city: body.city?.trim(),
+      district: body.district?.trim(),
+      detailAddress: body.detailAddress?.trim(),
+      address,
+      longitude: body.longitude,
+      latitude: body.latitude,
+    });
   }
 
   prepareUploadAttachment(
@@ -149,4 +209,32 @@ function normalizeAttachmentFileSize(fileSize: number | undefined): number {
     throw new BadRequestException('简历附件大小无效');
   }
   return Math.floor(fileSize);
+}
+
+function toCurrentExpectationProfile(item: SaveMiniappJobExpectationRequestDto & { expectationId: string }) {
+  const salaryExpectation = item.salaryExpectation;
+  return {
+    expectationId: item.expectationId,
+    expectedPosition: item.title,
+    expectedCities: item.cities,
+    expectedSalary: salaryExpectation === '面议' ? undefined : salaryExpectation,
+    salaryMode: salaryExpectation === '面议' ? 'negotiable' : salaryExpectation ? 'range' : undefined,
+    jobSeekingStatus: item.industries?.[0],
+  } satisfies MiniappCurrentJobExpectationProfileDto;
+}
+
+function requireText(value: string | undefined, message: string) {
+  const normalized = value?.trim();
+  if (!normalized) {
+    throw new BadRequestException(message);
+  }
+  return normalized;
+}
+
+function requireNonEmptyTextArray(values: string[] | undefined, message: string) {
+  const normalized = values?.map((item) => item.trim()).filter(Boolean) ?? [];
+  if (normalized.length === 0) {
+    throw new BadRequestException(message);
+  }
+  return normalized;
 }

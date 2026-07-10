@@ -3,8 +3,10 @@ import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { EnterpriseCompanyOnboardingApplicationService } from './company-onboarding.application-service';
 import {
   EnterpriseCompanyOnboardingDto,
+  EnterpriseCompanyProfileDto,
   PrepareEnterpriseCompanyFileUploadRequestDto,
   PrepareEnterpriseCompanyFileUploadResultDto,
+  SaveEnterpriseCompanyProfileRequestDto,
   SubmitCompanyOnboardingRequestDto
 } from './company-onboarding.dto';
 
@@ -47,6 +49,23 @@ export class EnterpriseCompanyOnboardingController {
     @Headers('x-enterprise-session-account-id') accountId: string | undefined
   ): ApiResponseDto<EnterpriseCompanyOnboardingDto> {
     return ok(this.applicationService.getCurrent({ companyId, accountId }));
+  }
+
+  @Get('company/profile')
+  getCompanyProfile(
+    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
+    @Headers('x-enterprise-session-account-id') accountId: string | undefined
+  ): ApiResponseDto<EnterpriseCompanyProfileDto> {
+    return ok(this.applicationService.getCompanyProfile({ companyId, accountId }));
+  }
+
+  @Put('company/profile')
+  async saveCompanyProfile(
+    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
+    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Body() body: SaveEnterpriseCompanyProfileRequestDto
+  ): Promise<ApiResponseDto<EnterpriseCompanyProfileDto>> {
+    return ok(await this.applicationService.saveCompanyProfile({ companyId, accountId }, body));
   }
 
   @Post('company/files/logo/prepare')

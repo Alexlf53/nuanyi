@@ -12,10 +12,34 @@ export interface SaveMiniappJobExpectationRequestDto {
   industries?: string[];
 }
 
+export interface MiniappCurrentJobExpectationProfileDto {
+  expectationId: string;
+  expectedPosition: string;
+  expectedCities: string[];
+  expectedSalary?: string;
+  salaryMode?: 'range' | 'negotiable';
+  jobSeekingStatus?: string;
+}
+
+export interface SaveMiniappJobExpectationSegmentRequestDto {
+  expectedPosition?: string;
+  expectedCities?: string[];
+  expectedSalary?: string;
+  salaryMode?: 'range' | 'negotiable';
+  jobSeekingStatus?: string;
+}
+
 export interface MiniappAddressDto {
   address: string;
   longitude: number;
   latitude: number;
+}
+
+export interface MiniappAddressProfileDto extends MiniappAddressDto {
+  province?: string;
+  city?: string;
+  district?: string;
+  detailAddress?: string;
 }
 
 export interface CreateMiniappResumeAttachmentRequestDto {

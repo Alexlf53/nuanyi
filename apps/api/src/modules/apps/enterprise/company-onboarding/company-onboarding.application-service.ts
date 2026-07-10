@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import {
   AccessibilityTag,
   CompanyOnboardingAuditTask,
@@ -15,6 +15,7 @@ import {
   EnterpriseCompanyOnboardingDto,
   PrepareEnterpriseCompanyFileUploadRequestDto,
   PrepareEnterpriseCompanyFileUploadResultDto,
+  SaveEnterpriseCompanyProfileRequestDto,
   SubmitCompanyOnboardingRequestDto
 } from './company-onboarding.dto';
 import { mapCompanyOnboardingDomainError } from '../../company-onboarding-error.mapper';
@@ -70,6 +71,20 @@ export class EnterpriseCompanyOnboardingApplicationService {
     }
   }
 
+  getCompanyProfile(sessionHeaders: { companyId?: string; accountId?: string }): EnterpriseCompanyOnboardingDto {
+    return this.getCurrent(sessionHeaders);
+  }
+
+  async saveCompanyProfile(
+    sessionHeaders: { companyId?: string; accountId?: string },
+    input: SaveEnterpriseCompanyProfileRequestDto,
+  ): Promise<EnterpriseCompanyOnboardingDto> {
+    const session = this.enterpriseSessionService.resolve(sessionHeaders);
+    const latest = this.domainService.getLatestByCompanyId(session.companyId);
+    const merged = this.mergeCompanyProfileInput(session.companyId, latest, input);
+    return this.submit(sessionHeaders, merged);
+  }
+
   prepareLogoUpload(
     sessionHeaders: { companyId?: string; accountId?: string },
     input: PrepareEnterpriseCompanyFileUploadRequestDto,
@@ -96,6 +111,32 @@ export class EnterpriseCompanyOnboardingApplicationService {
       companyNature: input.companyNature as CompanyNature,
       industry: input.industry as CompanyIndustry,
       accessibilityTags: (input.accessibilityTags ?? []) as AccessibilityTag[]
+    };
+  }
+
+  private mergeCompanyProfileInput(
+    companyId: string,
+    latest: CompanyOnboardingAuditTask | null,
+    input: SaveEnterpriseCompanyProfileRequestDto,
+  ): SubmitCompanyOnboardingRequestDto {
+    const company = latest?.company;
+    return {
+      companyId,
+      companyName: input.companyName ?? company?.companyName ?? companyId,
+      companyShortName: input.companyShortName ?? company?.companyShortName ?? companyId,
+      unifiedSocialCreditCode: input.unifiedSocialCreditCode ?? company?.unifiedSocialCreditCode ?? '',
+      legalPersonName: input.legalPersonName ?? company?.legalPersonName ?? '',
+      companyNature: input.companyNature ?? company?.companyNature ?? '',
+      industry: input.industry ?? company?.industry ?? '',
+      registeredAddress: input.registeredAddress ?? company?.registeredAddress ?? '',
+      accessibilityTags: input.accessibilityTags ?? company?.accessibilityTags ?? [],
+      recruitmentContactName: input.recruitmentContactName ?? company?.recruitmentContactName ?? '',
+      recruitmentContactMobile: input.recruitmentContactMobile ?? company?.recruitmentContactMobile ?? '',
+      landlinePhone: input.landlinePhone ?? company?.landlinePhone ?? undefined,
+      wechatId: input.wechatId ?? company?.wechatId ?? undefined,
+      contactEmail: input.contactEmail ?? company?.contactEmail ?? undefined,
+      logoFile: input.logoFile ?? company?.logoFile ?? undefined,
+      businessLicenseFile: input.businessLicenseFile ?? company?.businessLicenseFile ?? requireBusinessLicenseFile(),
     };
   }
 
@@ -179,4 +220,8 @@ function normalizeEnterpriseCompanyFileSize(fileSize: number | undefined): numbe
     throw new Error('企业文件大小无效');
   }
   return Math.floor(fileSize);
+}
+
+function requireBusinessLicenseFile(): never {
+  throw new BadRequestException('营业执照文件必填');
 }

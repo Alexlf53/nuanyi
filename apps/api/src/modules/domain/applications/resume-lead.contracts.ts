@@ -43,6 +43,10 @@ export interface ResumeRecord {
   missingRequiredFields: string[];
   updatedAt: string;
   currentAddress?: {
+    province?: string;
+    city?: string;
+    district?: string;
+    detailAddress?: string;
     address: string;
     longitude: number;
     latitude: number;
