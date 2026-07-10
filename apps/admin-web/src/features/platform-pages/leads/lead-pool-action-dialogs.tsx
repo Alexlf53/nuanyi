@@ -306,11 +306,11 @@ export function LeadPoolActionDialogs({
             />
           </Form.Item>
           <Form.Item
-            label="原因 / 备注"
+            label="代录原因 / 跟进内容"
             name="note"
-            rules={[{ required: true, message: '请填写原因或备注' }]}
+            rules={[{ required: true, message: '请填写代录原因或跟进内容' }]}
           >
-            <Input.TextArea rows={4} placeholder="记录本次状态变更原因" maxLength={500} showCount />
+            <Input.TextArea rows={4} placeholder="记录本次状态变更原因和沟通内容" maxLength={500} showCount />
           </Form.Item>
           {shouldShowInterviewFields(overrideApplicationStatus) ? (
             <>

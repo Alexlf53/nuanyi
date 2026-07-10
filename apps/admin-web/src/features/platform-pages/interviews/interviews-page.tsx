@@ -219,7 +219,7 @@ export function InterviewsPage() {
                 setIsStatusModalOpen(true);
               }}
             >
-              改状态
+              代录状态
             </AdminTableActionButton>
           </AdminTableActionRow>
         ),
@@ -354,7 +354,7 @@ export function InterviewsPage() {
                     setIsStatusModalOpen(true);
                   }}
                 >
-                  改状态
+                  代录状态
                 </Button>
                 <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>再次邀约</Button>
               </Space>
@@ -432,7 +432,7 @@ export function InterviewsPage() {
         </Form>
       </Modal>
       <Modal
-        title="更新面试状态"
+        title="代录面试状态"
         open={isStatusModalOpen}
         okText="提交"
         cancelText="取消"
@@ -478,8 +478,12 @@ export function InterviewsPage() {
               ]}
             />
           </Form.Item>
-          <Form.Item label="备注" name="remark">
-            <Input.TextArea rows={4} maxLength={200} showCount placeholder="记录本次状态变更原因" />
+          <Form.Item
+            label="代录原因 / 跟进内容"
+            name="remark"
+            rules={[{ required: true, message: '请填写代录原因或跟进内容' }]}
+          >
+            <Input.TextArea rows={4} maxLength={200} showCount placeholder="记录本次状态变更原因和沟通内容" />
           </Form.Item>
         </Form>
       </Modal>

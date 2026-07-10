@@ -45,11 +45,14 @@ export function LeadPoolActionRenderer({
         }
 
         if (action === 'assign' || action === 'reassign') {
-          return (
+          return [
             <AdminTableActionButton key={action} disabled={isSubmitting} onClick={() => onAssign(row)}>
               {action === 'assign' ? '分配跟进人' : '重新分配'}
-            </AdminTableActionButton>
-          );
+            </AdminTableActionButton>,
+            <AdminTableActionButton key="override-status" disabled={isSubmitting} onClick={() => onOverrideStatus(row)}>
+              代录状态
+            </AdminTableActionButton>,
+          ];
         }
 
         if (action === 'followup') {
