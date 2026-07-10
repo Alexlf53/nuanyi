@@ -18,6 +18,10 @@ const { largeTextEnabled } = useLargeText();
 const missingItems = computed(() => precheck.value?.resumeCompletion.missingItems ?? data.value.resumeMissingFields);
 const blockMessages = computed(() => precheck.value?.blockMessages ?? []);
 const resumeIncomplete = computed(() => precheck.value?.blockReasons.includes('resume_incomplete') ?? false);
+const certificationRequired = computed(() => (
+  precheck.value?.blockReasons.includes('realname_required')
+  || precheck.value?.blockReasons.includes('disability_certification_required')
+) ?? false);
 const canApply = computed(() => Boolean(precheck.value?.canApply));
 const visibleBlockMessages = computed(() => {
   if (loading.value || canApply.value) {
@@ -35,13 +39,23 @@ const primaryActionText = computed(() => {
     return '去完善简历';
   }
 
+  if (certificationRequired.value) {
+    return '去认证';
+  }
+
   if (precheck.value?.existingApplicationId) {
     return '查看已投递记录';
   }
 
   return submitting.value ? '投递中' : '确认投递';
 });
-const primaryActionDisabled = computed(() => !created.value && !resumeIncomplete.value && !precheck.value?.existingApplicationId && (loading.value || submitting.value || !canApply.value));
+const primaryActionDisabled = computed(() => (
+  !created.value
+  && !resumeIncomplete.value
+  && !certificationRequired.value
+  && !precheck.value?.existingApplicationId
+  && (loading.value || submitting.value || !canApply.value)
+));
 
 onLoad(async (query) => {
   jobId.value = typeof query?.jobId === 'string' ? query.jobId : '';
@@ -86,6 +100,10 @@ function openResume() {
   uni.navigateTo({ url: '/pages/resume/index' });
 }
 
+function openCertification() {
+  uni.navigateTo({ url: '/pages/certification/disability' });
+}
+
 function openExistingApplication() {
   const applicationId = precheck.value?.existingApplicationId ?? data.value.fallbackApplicationId;
   uni.navigateTo({ url: `/pages/applications/detail?id=${applicationId}` });
@@ -110,6 +128,11 @@ function handlePrimaryAction() {
 
   if (resumeIncomplete.value) {
     openResume();
+    return;
+  }
+
+  if (certificationRequired.value) {
+    openCertification();
     return;
   }
 

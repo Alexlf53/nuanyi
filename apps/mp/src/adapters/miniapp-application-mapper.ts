@@ -8,7 +8,9 @@ export type MiniappApplicationPrecheckBlockReason =
   | 'job_not_found'
   | 'job_not_published'
   | 'resume_incomplete'
-  | 'duplicate_application';
+  | 'duplicate_application'
+  | 'realname_required'
+  | 'disability_certification_required';
 
 export interface ResumeCompletionDto {
   score: number;
@@ -91,7 +93,9 @@ const blockReasonText: Record<MiniappApplicationPrecheckBlockReason, string> = {
   job_not_found: '职位不存在',
   job_not_published: '职位已下架',
   resume_incomplete: '简历不完整',
-  duplicate_application: '已投递'
+  duplicate_application: '已投递',
+  realname_required: '请先完成实名认证',
+  disability_certification_required: '请先完成残疾人认证'
 };
 
 function firstText(...values: Array<string | null | undefined>) {

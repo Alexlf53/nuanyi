@@ -18,6 +18,7 @@
 - [2026-07-09 面试确认真实动作主链路](./handoffs/2026-07-09-interview-action-main-flow.md)
 - [2026-07-09 面试确认与 5-tab 展示收口](./handoffs/2026-07-09-interview-5tab-closeout.md)
 - [2026-07-09 附件简历真实上传接入](./handoffs/2026-07-09-resume-attachment-upload.md)
+- [2026-07-10 投递前置实名与残疾认证 precheck 闭环](./handoffs/2026-07-10-application-precheck-certification-closeout.md)
 # 小程序端开发交接
 
 更新日期：2026-07-09
