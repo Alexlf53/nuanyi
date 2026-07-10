@@ -195,18 +195,22 @@ export function useCompanyOnboardingFlow({
 
     setSubmitError(undefined);
     clearRejectedLicenseFields();
-    const prepared = await prepareCompanyLicenseUpload({
-      fileName: file.name,
-      mimeType: file.type || undefined,
-      fileSize: file.size || undefined,
-    }, sessionContext);
-    setLicenseUploaded(true);
-    form.setFieldsValue({
-      ...getEditableInitialValues(form.getFieldsValue(true), true, logoUploaded),
-      licenseName: prepared.fileName,
-      licenseFileRef: prepared,
-    });
-    messageApi.success('营业执照文件信息已登记，可继续提交企业认证资料。');
+    try {
+      const prepared = await prepareCompanyLicenseUpload({
+        fileName: file.name,
+        mimeType: file.type || undefined,
+        fileSize: file.size || undefined,
+      }, sessionContext);
+      setLicenseUploaded(true);
+      form.setFieldsValue({
+        ...getEditableInitialValues(form.getFieldsValue(true), true, logoUploaded),
+        licenseName: prepared.fileName,
+        licenseFileRef: prepared,
+      });
+      messageApi.success('营业执照文件信息已登记，可继续提交企业认证资料。');
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : '营业执照文件准备失败，请稍后重试');
+    }
   }
 
   function handleLicenseRemove() {
@@ -235,19 +239,23 @@ export function useCompanyOnboardingFlow({
     }
 
     setSubmitError(undefined);
-    const prepared = await prepareCompanyLogoUpload({
-      fileName: file.name,
-      mimeType: file.type || undefined,
-      fileSize: file.size || undefined,
-    }, sessionContext);
-    setLogoUploaded(true);
-    form.setFieldsValue({
-      ...form.getFieldsValue(true),
-      logoUploaded: true,
-      logoFileName: prepared.fileName,
-      logoFileRef: prepared,
-    });
-    messageApi.success('企业 Logo 文件信息已登记，可继续提交企业认证资料。');
+    try {
+      const prepared = await prepareCompanyLogoUpload({
+        fileName: file.name,
+        mimeType: file.type || undefined,
+        fileSize: file.size || undefined,
+      }, sessionContext);
+      setLogoUploaded(true);
+      form.setFieldsValue({
+        ...form.getFieldsValue(true),
+        logoUploaded: true,
+        logoFileName: prepared.fileName,
+        logoFileRef: prepared,
+      });
+      messageApi.success('企业 Logo 文件信息已登记，可继续提交企业认证资料。');
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : '企业 Logo 文件准备失败，请稍后重试');
+    }
   }
 
   function handleLogoRemove() {
