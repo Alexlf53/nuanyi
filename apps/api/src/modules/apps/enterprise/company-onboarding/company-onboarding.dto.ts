@@ -1,3 +1,4 @@
+import type { FileAssetPatchDto } from '@nuanyi/shared-kernel';
 import { FileAssetDto } from '../../../domain/company-onboarding/company-onboarding.contracts';
 import { DevMaterialUploadPreparation } from '../../../foundation/files/material-access';
 
@@ -16,11 +17,18 @@ export interface SubmitCompanyOnboardingRequestDto {
   landlinePhone?: string;
   wechatId?: string;
   contactEmail?: string;
-  logoFile?: FileAssetDto;
-  businessLicenseFile: FileAssetDto;
+  logoFile?: FileAssetDto | null;
+  businessLicenseFile: FileAssetDto | null;
 }
 
-export type SaveEnterpriseCompanyProfileRequestDto = Partial<SubmitCompanyOnboardingRequestDto>;
+export type SaveEnterpriseCompanyProfileRequestDto = Partial<
+  Omit<SubmitCompanyOnboardingRequestDto, 'logoFile' | 'businessLicenseFile'>
+> & {
+  logoFile?: FileAssetDto;
+  businessLicenseFile?: FileAssetDto;
+  logoFilePatch?: FileAssetPatchDto;
+  businessLicenseFilePatch?: FileAssetPatchDto;
+};
 
 export interface EnterpriseCompanyOnboardingDto {
   auditTaskId: string;
@@ -46,7 +54,7 @@ export interface EnterpriseCompanyOnboardingDto {
     wechatId: string | null;
     contactEmail: string | null;
     logoFile: FileAssetDto | null;
-    businessLicenseFile: FileAssetDto;
+    businessLicenseFile: FileAssetDto | null;
   };
 }
 

@@ -1,12 +1,18 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   AccessibilityTag,
   CompanyOnboardingAuditTask,
   CompanyIndustry,
   CompanyNature,
+  FileAssetDto,
   SubmitCompanyOnboardingInput
 } from '../../../domain/company-onboarding/company-onboarding.contracts';
 import { CompanyOnboardingDomainService } from '../../../domain/company-onboarding/company-onboarding.domain-service';
+import {
+  COMPANY_ONBOARDING_PRISMA_REPOSITORY,
+  CompanyOnboardingPrismaRepository,
+} from '../../../domain/company-onboarding/company-onboarding.prisma-repository';
+import { CompanyOnboardingDomainError, CompanyOnboardingErrorCode } from '../../../domain/company-onboarding/company-onboarding.errors';
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 import { AppConfigService } from '../../../foundation/config/config.service';
 import { MaterialAccessService } from '../../../foundation/files/material-access.service';
@@ -33,6 +39,9 @@ export class EnterpriseCompanyOnboardingApplicationService {
     private readonly materialAccessService: MaterialAccessService,
     @Inject(AUDIT_LOG_WRITER)
     private readonly auditLogWriter: AuditLogWriterPort,
+    @Optional()
+    @Inject(COMPANY_ONBOARDING_PRISMA_REPOSITORY)
+    private readonly prismaRepository: CompanyOnboardingPrismaRepository | null = null,
   ) {}
 
   async submit(
@@ -61,17 +70,25 @@ export class EnterpriseCompanyOnboardingApplicationService {
     }
   }
 
-  getCurrent(sessionHeaders: { companyId?: string; accountId?: string }): EnterpriseCompanyOnboardingDto {
+  async getCurrent(sessionHeaders: { companyId?: string; accountId?: string }): Promise<EnterpriseCompanyOnboardingDto> {
     try {
       const session = this.enterpriseSessionService.resolve(sessionHeaders);
-
-      return this.toDto(this.domainService.getLatestOrThrow(session.companyId));
+      const task = this.prismaRepository
+        ? await this.prismaRepository.findLatestByCompanyIdWithFiles(session.companyId)
+        : this.domainService.getLatestByCompanyId(session.companyId);
+      if (!task) {
+        throw new CompanyOnboardingDomainError(
+          CompanyOnboardingErrorCode.AuditTaskNotFound,
+          'Company onboarding submission not found',
+        );
+      }
+      return this.toDto(task);
     } catch (error) {
       mapCompanyOnboardingDomainError(error);
     }
   }
 
-  getCompanyProfile(sessionHeaders: { companyId?: string; accountId?: string }): EnterpriseCompanyOnboardingDto {
+  getCompanyProfile(sessionHeaders: { companyId?: string; accountId?: string }): Promise<EnterpriseCompanyOnboardingDto> {
     return this.getCurrent(sessionHeaders);
   }
 
@@ -79,10 +96,24 @@ export class EnterpriseCompanyOnboardingApplicationService {
     sessionHeaders: { companyId?: string; accountId?: string },
     input: SaveEnterpriseCompanyProfileRequestDto,
   ): Promise<EnterpriseCompanyOnboardingDto> {
-    const session = this.enterpriseSessionService.resolve(sessionHeaders);
-    const latest = this.domainService.getLatestByCompanyId(session.companyId);
-    const merged = this.mergeCompanyProfileInput(session.companyId, latest, input);
-    return this.submit(sessionHeaders, merged);
+    try {
+      const session = this.enterpriseSessionService.resolve(sessionHeaders);
+      const latest = this.prismaRepository
+        ? await this.prismaRepository.findLatestByCompanyIdWithFiles(session.companyId)
+        : this.domainService.getLatestByCompanyId(session.companyId);
+      const merged = this.mergeCompanyProfileInput(session.companyId, latest, input);
+      const saved = await this.domainService.saveProfile(
+        this.toDomainInput(session.companyId, session.accountId ?? '', merged),
+        {
+          enableThirdPartyVerification: this.configService.enableCompanyOnboardingThirdPartyVerification,
+          enablePlatformAudit: this.configService.enableCompanyOnboardingPlatformAudit,
+        },
+      );
+      await this.writeProfileAudit(session.companyId);
+      return this.toDto(saved);
+    } catch (error) {
+      mapCompanyOnboardingDomainError(error);
+    }
   }
 
   prepareLogoUpload(
@@ -135,9 +166,24 @@ export class EnterpriseCompanyOnboardingApplicationService {
       landlinePhone: input.landlinePhone ?? company?.landlinePhone ?? undefined,
       wechatId: input.wechatId ?? company?.wechatId ?? undefined,
       contactEmail: input.contactEmail ?? company?.contactEmail ?? undefined,
-      logoFile: input.logoFile ?? company?.logoFile ?? undefined,
-      businessLicenseFile: input.businessLicenseFile ?? company?.businessLicenseFile ?? requireBusinessLicenseFile(),
+      logoFile: resolveFilePatch(input.logoFilePatch, company?.logoFile ?? null, input.logoFile),
+      businessLicenseFile: resolveFilePatch(
+        input.businessLicenseFilePatch,
+        company?.businessLicenseFile ?? null,
+        input.businessLicenseFile,
+      ),
     };
+  }
+
+  private async writeProfileAudit(companyId: string): Promise<void> {
+    await this.auditLogWriter.write({
+      category: 'leadWriteActions',
+      actorKind: 'enterprise',
+      resourceKind: 'application',
+      action: 'update',
+      outcome: 'accepted',
+      correlationId: `${companyId}:company-profile`,
+    });
   }
 
   private toDto(task: CompanyOnboardingAuditTask): EnterpriseCompanyOnboardingDto {
@@ -222,6 +268,11 @@ function normalizeEnterpriseCompanyFileSize(fileSize: number | undefined): numbe
   return Math.floor(fileSize);
 }
 
-function requireBusinessLicenseFile(): never {
-  throw new BadRequestException('营业执照文件必填');
+function resolveFilePatch(
+  patch: SaveEnterpriseCompanyProfileRequestDto['logoFilePatch'],
+  current: FileAssetDto | null,
+  directFile: FileAssetDto | null | undefined,
+): FileAssetDto | null {
+  if (!patch) return directFile ?? current;
+  return patch.action === 'clear' ? null : patch.file;
 }

@@ -12,6 +12,10 @@ import { CompanyOnboardingErrorCode } from '../src/modules/domain/company-onboar
 import { CompanyOnboardingRepository } from '../src/modules/domain/company-onboarding/company-onboarding.repository';
 import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
 import { AppConfigService } from '../src/modules/foundation/config/config.service';
+import { InProcessAuditLogWriter } from '../src/modules/foundation/audit-log/audit-log-writer';
+import { MaterialAccessPolicyService } from '../src/modules/foundation/files/material-access.policy';
+import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
+import { createSafeMaterialUrlProvider } from '../src/modules/foundation/files/material-safe-url.provider';
 
 const basePayload: SubmitCompanyOnboardingInput = {
   companyId: 'company-current-guard',
@@ -230,7 +234,9 @@ async function runApplicationConfigRegression() {
     const service = new EnterpriseCompanyOnboardingApplicationService(
       createService(),
       new EnterpriseSessionService(),
-      new AppConfigService()
+      new AppConfigService(),
+      new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
+      new InProcessAuditLogWriter(),
     );
     const result = await service.submit(
       { companyId: 'company-app-config', accountId: '13900007777' },

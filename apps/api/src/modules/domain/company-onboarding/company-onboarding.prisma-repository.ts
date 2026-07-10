@@ -1,9 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import {
   CompanyOnboardingAuditHistoryEntry,
   CompanyOnboardingAuditTask,
   CompanyOnboardingAuthStatus,
+  FileAssetDto,
   CompanyOnboardingOperationLogEntry,
 } from './company-onboarding.contracts';
+import { CompanyOnboardingDomainError, CompanyOnboardingErrorCode } from './company-onboarding.errors';
 import { CompanyOnboardingRepository } from './company-onboarding.repository';
 import { toFileCreateData } from '../../foundation/files/file-metadata.prisma-write-data';
 
@@ -19,6 +22,7 @@ interface CompanyOnboardingPrismaTransaction {
   };
   file: {
     upsert(args: Record<string, unknown>): Promise<unknown>;
+    findUnique(args: Record<string, unknown>): Promise<PrismaFileRow | null>;
   };
   companyOnboardingAuditHistory: {
     create(args: Record<string, unknown>): Promise<unknown>;
@@ -28,13 +32,53 @@ interface CompanyOnboardingPrismaTransaction {
   };
 }
 
+interface PrismaCompanyOnboardingAuditTaskRow {
+  id: string;
+  auditType: string;
+  companyId: string;
+  adminMobile: string;
+  companyName: string;
+  companyShortName: string;
+  unifiedSocialCreditCode: string;
+  legalPersonName: string;
+  companyNature: string;
+  industry: string;
+  registeredAddress: string;
+  accessibilityTags: string[];
+  recruitmentContactName: string;
+  recruitmentContactMobile: string;
+  landlinePhone: string | null;
+  wechatId: string | null;
+  contactEmail: string | null;
+  logoFileId: string | null;
+  businessLicenseFileId: string | null;
+  authStatus: string;
+  status: string;
+  rejectReason: string | null;
+  submittedAt: Date;
+  reviewedAt: Date | null;
+  latestUpdatedAt: Date;
+  uniqueKey: string;
+  reviewerId: string | null;
+}
+
+interface PrismaFileRow {
+  id: string;
+  fileName: string;
+  mimeType: string | null;
+  fileSize: number | null;
+  publicUrl: string;
+  ownerType: string;
+  ownerId: string;
+  purpose: string;
+  createdAt: Date;
+}
+
 export interface CompanyOnboardingPrismaClient extends CompanyOnboardingPrismaTransaction {
   $transaction<T>(callback: (tx: CompanyOnboardingPrismaTransaction) => Promise<T>): Promise<T>;
 }
 
 export class CompanyOnboardingPrismaRepository extends CompanyOnboardingRepository {
-  private prismaSequence = 1;
-
   constructor(private readonly prisma: CompanyOnboardingPrismaClient) {
     super();
   }
@@ -42,9 +86,8 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
   override async savePending(task: Omit<CompanyOnboardingAuditTask, 'auditTaskId'>): Promise<CompanyOnboardingAuditTask> {
     const saved: CompanyOnboardingAuditTask = {
       ...task,
-      auditTaskId: `company-onboarding-audit-prisma-${this.prismaSequence}`,
+      auditTaskId: `company-onboarding-audit-${randomUUID()}`,
     };
-    this.prismaSequence += 1;
     const auditHistory = {
       auditTaskId: saved.auditTaskId,
       uniqueKey: saved.uniqueKey,
@@ -83,7 +126,7 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
           wechatId: saved.company.wechatId,
           contactEmail: saved.company.contactEmail,
           logoFileId: saved.company.logoFile?.fileId ?? null,
-          businessLicenseFileId: saved.company.businessLicenseFile.fileId,
+          businessLicenseFileId: saved.company.businessLicenseFile?.fileId ?? null,
           authStatus: saved.authStatus,
           status: saved.status,
           rejectReason: saved.rejectReason,
@@ -94,27 +137,31 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
           reviewerId: saved.reviewerId,
         },
       });
-      await tx.file.upsert({
-        where: { id: saved.company.businessLicenseFile.fileId },
-        create: toFileCreateData({
-          id: saved.company.businessLicenseFile.fileId,
-          fileName: saved.company.businessLicenseFile.fileName,
-          mimeType: saved.company.businessLicenseFile.mimeType,
-          publicUrl: saved.company.businessLicenseFile.fileUrl,
-          ownerType: 'company',
-          ownerId: saved.company.companyId,
-          purpose: 'business_license',
-        }),
-        update: toFileCreateData({
-          id: saved.company.businessLicenseFile.fileId,
-          fileName: saved.company.businessLicenseFile.fileName,
-          mimeType: saved.company.businessLicenseFile.mimeType,
-          publicUrl: saved.company.businessLicenseFile.fileUrl,
-          ownerType: 'company',
-          ownerId: saved.company.companyId,
-          purpose: 'business_license',
-        }),
-      });
+      if (saved.company.businessLicenseFile) {
+        await tx.file.upsert({
+          where: { id: saved.company.businessLicenseFile.fileId },
+          create: toFileCreateData({
+            id: saved.company.businessLicenseFile.fileId,
+            fileName: saved.company.businessLicenseFile.fileName,
+            mimeType: saved.company.businessLicenseFile.mimeType,
+            fileSize: saved.company.businessLicenseFile.fileSize,
+            publicUrl: saved.company.businessLicenseFile.fileUrl,
+            ownerType: 'company',
+            ownerId: saved.company.companyId,
+            purpose: 'business_license',
+          }),
+          update: toFileCreateData({
+            id: saved.company.businessLicenseFile.fileId,
+            fileName: saved.company.businessLicenseFile.fileName,
+            mimeType: saved.company.businessLicenseFile.mimeType,
+            fileSize: saved.company.businessLicenseFile.fileSize,
+            publicUrl: saved.company.businessLicenseFile.fileUrl,
+            ownerType: 'company',
+            ownerId: saved.company.companyId,
+            purpose: 'business_license',
+          }),
+        });
+      }
       if (saved.company.logoFile) {
         await tx.file.upsert({
           where: { id: saved.company.logoFile.fileId },
@@ -122,6 +169,7 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
             id: saved.company.logoFile.fileId,
             fileName: saved.company.logoFile.fileName,
             mimeType: saved.company.logoFile.mimeType,
+            fileSize: saved.company.logoFile.fileSize,
             publicUrl: saved.company.logoFile.fileUrl,
             ownerType: 'company',
             ownerId: saved.company.companyId,
@@ -131,6 +179,7 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
             id: saved.company.logoFile.fileId,
             fileName: saved.company.logoFile.fileName,
             mimeType: saved.company.logoFile.mimeType,
+            fileSize: saved.company.logoFile.fileSize,
             publicUrl: saved.company.logoFile.fileUrl,
             ownerType: 'company',
             ownerId: saved.company.companyId,
@@ -166,6 +215,76 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
 
     return saved;
   }
+
+  async findLatestByCompanyIdWithFiles(companyId: string): Promise<CompanyOnboardingAuditTask | null> {
+    const task = await this.prisma.companyOnboardingAuditTask.findFirst({
+      where: { companyId },
+      orderBy: { latestUpdatedAt: 'desc' },
+    }) as PrismaCompanyOnboardingAuditTaskRow | null;
+    if (!task) return null;
+
+    const [businessLicenseFile, logoFile] = await Promise.all([
+      task.businessLicenseFileId
+        ? this.prisma.file.findUnique({ where: { id: task.businessLicenseFileId } })
+        : null,
+      task.logoFileId ? this.prisma.file.findUnique({ where: { id: task.logoFileId } }) : null,
+    ]);
+
+    return {
+      auditTaskId: task.id,
+      auditType: task.auditType as CompanyOnboardingAuditTask['auditType'],
+      company: {
+        companyId: task.companyId,
+        adminMobile: task.adminMobile,
+        companyName: task.companyName,
+        companyShortName: task.companyShortName,
+        unifiedSocialCreditCode: task.unifiedSocialCreditCode,
+        legalPersonName: task.legalPersonName,
+        companyNature: task.companyNature as CompanyOnboardingAuditTask['company']['companyNature'],
+        industry: task.industry as CompanyOnboardingAuditTask['company']['industry'],
+        registeredAddress: task.registeredAddress,
+        accessibilityTags: task.accessibilityTags as CompanyOnboardingAuditTask['company']['accessibilityTags'],
+        recruitmentContactName: task.recruitmentContactName,
+        recruitmentContactMobile: task.recruitmentContactMobile,
+        landlinePhone: task.landlinePhone,
+        wechatId: task.wechatId,
+        contactEmail: task.contactEmail,
+        logoFile: task.logoFileId ? this.toCompanyFileAsset(logoFile, task.companyId, 'company_logo') : null,
+        businessLicenseFile: task.businessLicenseFileId
+          ? this.toCompanyFileAsset(businessLicenseFile, task.companyId, 'business_license')
+          : null,
+      },
+      authStatus: task.authStatus as CompanyOnboardingAuthStatus,
+      status: task.status as CompanyOnboardingAuthStatus,
+      rejectReason: task.rejectReason,
+      submittedAt: task.submittedAt.toISOString(),
+      reviewedAt: task.reviewedAt?.toISOString() ?? null,
+      latestUpdatedAt: task.latestUpdatedAt.toISOString(),
+      uniqueKey: task.uniqueKey,
+      reviewerId: task.reviewerId,
+    };
+  }
+
+  private toCompanyFileAsset(
+    file: PrismaFileRow | null,
+    companyId: string,
+    purpose: 'business_license' | 'company_logo',
+  ): FileAssetDto {
+    if (!file || file.ownerType !== 'company' || file.ownerId !== companyId || file.purpose !== purpose) {
+      throw new CompanyOnboardingDomainError(
+        CompanyOnboardingErrorCode.FileMetadataNotFound,
+        '企业资料关联文件不存在',
+      );
+    }
+    return {
+      fileId: file.id,
+      fileName: file.fileName,
+      fileUrl: file.publicUrl,
+      mimeType: file.mimeType ?? undefined,
+      fileSize: file.fileSize ?? undefined,
+      createdAt: file.createdAt.toISOString(),
+    };
+  }
 }
 
 export function createCompanyOnboardingPrismaRepositoryFromUnknown(
@@ -180,6 +299,7 @@ export function createCompanyOnboardingPrismaRepositoryFromUnknown(
     typeof candidate.companyOnboardingAuditTask.findFirst !== 'function' ||
     !candidate.file ||
     typeof candidate.file.upsert !== 'function' ||
+    typeof candidate.file.findUnique !== 'function' ||
     !candidate.companyOnboardingAuditHistory ||
     typeof candidate.companyOnboardingAuditHistory.create !== 'function' ||
     !candidate.companyOnboardingOperationLog ||

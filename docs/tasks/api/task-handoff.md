@@ -16,9 +16,9 @@
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
 | 主目录 | `apps/api` |
-| 当前主线 | 投递创建 UOW、企业处理投递状态、线索池、站内消息 |
-| 最近完成 | `2026-07-10-api-a06-operation-log-query-01.md` |
-| 当前派工 | `API-A07-STATION-MESSAGE-PRISMA-PERSISTENCE-01` |
+| 当前主线 | 企业文件生命周期、站内消息持久化、投递与线索主链路 |
+| 最近完成 | `2026-07-10-api-a04-company-file-clear-lifecycle-01.md` |
+| 当前派工 | `API-A04-COMPANY-FILE-CLEAR-LIFECYCLE-01` |
 
 ## 交接写法
 
@@ -29,17 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-10-api-a07-station-message-prisma-persistence-01.md`
-
-1. `handoffs/2026-07-10-api-a06-operation-log-query-01.md`
-1. `handoffs/2026-07-10-api-c03-c04-c05-profile-route-smoke-01.md`
-1. `handoffs/2026-07-10-api-c03-c04-c05-profile-company-maintenance-01.md`
-1. `handoffs/2026-07-10-api-e09-admin-entity-aggregation-01.md`
-1. `handoffs/2026-07-10-api-e07-workbench-todo-summary-uow-01.md`
-1. `handoffs/2026-07-10-api-e06-platform-override-status-uow-01.md`
-1. `handoffs/2026-07-10-api-d09-interview-invite-response-uow-01.md`
-1. `handoffs/2026-07-10-api-d08-enterprise-application-status-uow-01.md`
-1. `handoffs/2026-07-10-api-d06-application-create-uow-mainline-01.md`
+1. `handoffs/2026-07-10-api-a04-company-file-clear-lifecycle-01.md`
+2. `handoffs/2026-07-10-api-a07-station-message-prisma-persistence-01.md`
+3. `handoffs/2026-07-10-api-a06-operation-log-query-01.md`
+4. `handoffs/2026-07-10-api-c03-c04-c05-profile-route-smoke-01.md`
+5. `handoffs/2026-07-10-api-c03-c04-c05-profile-company-maintenance-01.md`
+6. `handoffs/2026-07-10-api-e09-admin-entity-aggregation-01.md`
+7. `handoffs/2026-07-10-api-e07-workbench-todo-summary-uow-01.md`
+8. `handoffs/2026-07-10-api-e06-platform-override-status-uow-01.md`
 
 ## 恢复阅读顺序
 

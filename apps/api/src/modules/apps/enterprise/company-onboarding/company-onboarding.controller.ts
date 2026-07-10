@@ -36,27 +36,27 @@ export class EnterpriseCompanyOnboardingController {
   }
 
   @Get('company-onboarding')
-  getCurrent(
+  async getCurrent(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined
-  ): ApiResponseDto<EnterpriseCompanyOnboardingDto> {
-    return ok(this.applicationService.getCurrent({ companyId, accountId }));
+  ): Promise<ApiResponseDto<EnterpriseCompanyOnboardingDto>> {
+    return ok(await this.applicationService.getCurrent({ companyId, accountId }));
   }
 
   @Get('company/onboarding')
-  getCurrentCompanyOnboarding(
+  async getCurrentCompanyOnboarding(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined
-  ): ApiResponseDto<EnterpriseCompanyOnboardingDto> {
-    return ok(this.applicationService.getCurrent({ companyId, accountId }));
+  ): Promise<ApiResponseDto<EnterpriseCompanyOnboardingDto>> {
+    return ok(await this.applicationService.getCurrent({ companyId, accountId }));
   }
 
   @Get('company/profile')
-  getCompanyProfile(
+  async getCompanyProfile(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined
-  ): ApiResponseDto<EnterpriseCompanyProfileDto> {
-    return ok(this.applicationService.getCompanyProfile({ companyId, accountId }));
+  ): Promise<ApiResponseDto<EnterpriseCompanyProfileDto>> {
+    return ok(await this.applicationService.getCompanyProfile({ companyId, accountId }));
   }
 
   @Put('company/profile')

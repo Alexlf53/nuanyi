@@ -47,7 +47,7 @@ export interface AdminAuditTaskDetailDto extends AdminAuditTaskListItemDto {
     wechatId: string | null;
     contactEmail: string | null;
     logoFile: FileAssetDto | null;
-    businessLicenseFile: FileAssetDto;
+    businessLicenseFile: FileAssetDto | null;
   };
   auditHistoryCount: number;
   operationLogCount: number;
