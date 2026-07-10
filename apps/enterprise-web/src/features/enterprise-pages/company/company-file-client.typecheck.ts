@@ -1,4 +1,7 @@
-import type { CompanyOnboardingUploadRef } from './company-onboarding-model';
+import type {
+  CompanyOnboardingFormValues,
+  CompanyOnboardingUploadRef,
+} from './company-onboarding-model';
 import { toCompanyOnboardingApiSubmitInput } from './company-onboarding-api-adapter';
 
 const uploadRef: CompanyOnboardingUploadRef = {
@@ -11,7 +14,7 @@ const uploadRef: CompanyOnboardingUploadRef = {
   uploadUrl: '/api/v1/materials/uploads/dev/company-1/logo.png',
 };
 
-const submitInput = toCompanyOnboardingApiSubmitInput({
+const companyFormValues: CompanyOnboardingFormValues = {
   companyName: '暖益科技有限公司',
   shortName: '暖益科技',
   creditCode: '91330100MA1234567X',
@@ -38,16 +41,33 @@ const submitInput = toCompanyOnboardingApiSubmitInput({
     fileUrl: '/materials/dev/company-1/license.pdf',
     mimeType: 'application/pdf',
   },
-}, {
+};
+
+const submitInput = toCompanyOnboardingApiSubmitInput(companyFormValues, {
   companyId: 'company-1',
   accountId: 'account-1',
   adminMobile: '13800000000',
 });
 
 if (submitInput.logoFile?.fileUrl !== '/materials/dev/company-1/logo.png') {
-  throw new Error('Company logo upload seam should submit prepared fileUrl.');
+  throw new Error('Company logo upload should submit prepared fileUrl.');
 }
 
 if (submitInput.businessLicenseFile?.fileUrl !== '/materials/dev/company-1/license.pdf') {
-  throw new Error('Company license upload seam should submit prepared fileUrl.');
+  throw new Error('Company license upload should submit prepared fileUrl.');
+}
+
+const submitInputWithoutLogo = toCompanyOnboardingApiSubmitInput({
+  ...companyFormValues,
+  logoUploaded: false,
+  logoFileName: undefined,
+  logoFileRef: undefined,
+}, {
+  companyId: 'company-1',
+  accountId: 'account-1',
+  adminMobile: '13800000000',
+});
+
+if (submitInputWithoutLogo.logoFile !== undefined) {
+  throw new Error('Company profile save should remove logoFile when logoUploaded is false.');
 }

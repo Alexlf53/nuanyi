@@ -25,6 +25,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
     handleApprovedEdit: startApprovedEdit,
     handleLicenseRemove,
     handleLicenseUpload,
+    handleLogoRemove,
     handleLogoUpload,
     handleReloadCurrentOnboarding,
     handleSubmit,
@@ -36,7 +37,6 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
     loading,
     logoUploaded,
     messageContextHolder,
-    setLogoUploaded,
     submitError,
     submitting,
     uiMode,
@@ -46,8 +46,8 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
 
   function handleApprovedEdit() {
     Modal.confirm({
-      title: '编辑资料需要重新审核',
-      content: '确认后将进入认证资料编辑视图；提交后进入审核中，审核中无法发布新职位。',
+      title: '编辑企业资料',
+      content: '确认后可维护企业简称、行业、地址、联系人和 Logo 等资料；保存成功后页面会重新读取最新资料。',
       okText: '进入编辑',
       cancelText: '取消',
       onOk: startApprovedEdit,
@@ -58,8 +58,9 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
     uiMode === 'rejected'
       ? '重新提交审核'
       : uiMode === 'editing'
-        ? '保存并提交审核'
+        ? '保存企业资料'
         : '提交审核';
+  const submitErrorTitle = uiMode === 'editing' ? '保存企业资料失败' : '提交审核失败';
 
   return (
     <Space
@@ -85,7 +86,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
         <Alert
           type="error"
           showIcon
-          title="提交审核失败"
+          title={submitErrorTitle}
           description={submitError}
         />
       ) : null}
@@ -116,7 +117,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
               readOnly={isReadOnly}
               logoUploaded={logoUploaded}
               onLogoUpload={handleLogoUpload}
-              onLogoRemove={() => setLogoUploaded(false)}
+              onLogoRemove={handleLogoRemove}
             />
             <ContactInfoCard values={displayValues} readOnly={isReadOnly} />
             <AssetInfoCard
@@ -140,7 +141,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
                     readOnly={false}
                     logoUploaded={logoUploaded}
                     onLogoUpload={handleLogoUpload}
-                    onLogoRemove={() => setLogoUploaded(false)}
+                    onLogoRemove={handleLogoRemove}
                   />
                   <ContactInfoCard values={displayValues} readOnly={false} />
                 </Space>

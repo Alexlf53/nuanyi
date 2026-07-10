@@ -236,7 +236,7 @@ function LogoUploadControl({
         )}
       </Space>
       <Typography.Text type="secondary" className="enterprise-logo-upload-hint">
-        支持 JPG、PNG，单个文件不超过 2MB；当前仅登记文件信息，真实二进制上传仍走开发态文件链路。
+        支持 JPG、PNG，单个文件不超过 2MB；选择后会随企业资料一起保存。
       </Typography.Text>
     </Flex>
   );

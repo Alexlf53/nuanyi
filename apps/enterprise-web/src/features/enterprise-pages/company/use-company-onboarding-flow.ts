@@ -143,7 +143,11 @@ export function useCompanyOnboardingFlow({
   }
 
   const handleSubmitFailed: NonNullable<FormProps<CompanyOnboardingFormValues>['onFinishFailed']> = ({ errorFields }) => {
-    setSubmitError('请先补全页面标红字段，再提交企业入驻审核。');
+    setSubmitError(
+      uiMode === 'editing'
+        ? '请先补全页面标红字段，再保存企业资料。'
+        : '请先补全页面标红字段，再提交企业认证资料。',
+    );
     const firstErrorField = errorFields[0]?.name;
     if (firstErrorField) {
       form.scrollToField(firstErrorField, { block: 'center' });
@@ -151,7 +155,6 @@ export function useCompanyOnboardingFlow({
   };
 
   function handleApprovedEdit() {
-    // Editing an approved profile should create a backend review record once the connected workflow is active.
     setUiMode('editing');
     setLicenseUploaded(onboardingState.formValues.licenseUploaded);
     setLogoUploaded(onboardingState.formValues.logoUploaded);
@@ -247,6 +250,17 @@ export function useCompanyOnboardingFlow({
     messageApi.success('企业 Logo 文件信息已登记，可继续提交企业认证资料。');
   }
 
+  function handleLogoRemove() {
+    setLogoUploaded(false);
+    setSubmitError(undefined);
+    form.setFieldsValue({
+      ...form.getFieldsValue(true),
+      logoUploaded: false,
+      logoFileName: undefined,
+      logoFileRef: undefined,
+    });
+  }
+
   return {
     displayValues,
     editableInitialValues,
@@ -254,6 +268,7 @@ export function useCompanyOnboardingFlow({
     handleLicenseRemove,
     handleLicenseUpload,
     handleLogoUpload,
+    handleLogoRemove,
     handleReloadCurrentOnboarding,
     handleSubmit,
     handleSubmitFailed,
@@ -264,7 +279,6 @@ export function useCompanyOnboardingFlow({
     loading,
     logoUploaded,
     messageContextHolder,
-    setLogoUploaded,
     submitError,
     submitting,
     uiMode,
