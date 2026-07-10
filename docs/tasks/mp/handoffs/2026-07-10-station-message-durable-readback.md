@@ -23,11 +23,11 @@ git diff --check
 
 ## 预览 / 风险
 
-1. 未启动独立 dev server；H5 构建可执行，但当前环境缺少可用 API 会话，未完成真实消息 HTTP 读回验收。
+1. 未启动独立 dev server；H5 构建可执行，但未完成真实 API 数据读回和消息页预览/HTTP 验收。
 2. 小程序仍不生成消息、不改业务状态机；站内消息来源和已读状态完全由 API-A07 提供。
 3. 仅保留 fixture 中其他旧页面仍使用的 `mockTarget` 类型兼容字段，消息 API mapper 不再生成该字段。
 
 ## Git
 
 分支：`feat/mp-f04-station-message-readback`
-提交：待提交
+提交：`289508bc`
