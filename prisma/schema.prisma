@@ -76,6 +76,31 @@ model RbacRolePermission {
   @@map("rbac_role_permissions")
 }
 
+model AuditLog {
+  id                   String   @id @default(cuid())
+  category             String
+  schemaVersion        Int
+  correlationIdPresent Boolean
+  actorKind            String?
+  resourceKind         String?
+  action               String?
+  outcome              String?
+  operatorName         String?
+  module               String?
+  actionLabel          String?
+  targetObject         String?
+  beforeStatus         String?
+  afterStatus          String?
+  result               String?
+  operatedAt           DateTime
+  createdAt            DateTime @default(now())
+
+  @@index([operatedAt(sort: Desc)])
+  @@index([category, operatedAt(sort: Desc)])
+  @@index([operatorName, operatedAt(sort: Desc)])
+  @@map("audit_logs")
+}
+
 model Job {
   id                    String            @id @default(cuid())
   jobGroupId            String

@@ -11,10 +11,10 @@ export class AdminOperationLogController {
   ) {}
 
   @Get()
-  list(
+  async list(
     @Headers('x-admin-session-account-id') accountId: string | undefined,
     @Headers('x-admin-session-role-code') roleCode: string | undefined,
-  ): ApiResponseDto<AdminOperationLogListDto> {
-    return ok(this.applicationService.list({ accountId, roleCode }));
+  ): Promise<ApiResponseDto<AdminOperationLogListDto>> {
+    return ok(await this.applicationService.list({ accountId, roleCode }));
   }
 }

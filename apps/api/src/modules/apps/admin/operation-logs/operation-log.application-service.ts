@@ -13,10 +13,11 @@ export class AdminOperationLogApplicationService {
     private readonly adminSessionService: AdminSessionService,
   ) {}
 
-  list(sessionHeaders: { accountId?: string; roleCode?: string }): AdminOperationLogListDto {
+  async list(sessionHeaders: { accountId?: string; roleCode?: string }): Promise<AdminOperationLogListDto> {
     const session = this.adminSessionService.resolve(sessionHeaders);
     this.adminSessionService.assertPermission(session, PlatformPermissionCode.OperationLogRead);
-    const items = this.auditLogWriter.listEnvelopes()
+    const envelopes = await this.auditLogWriter.listEnvelopes();
+    const items = envelopes
       .map((envelope, index): AdminOperationLogDto => ({
         logId: `operation-log-${index + 1}`,
         operatorName: envelope.operatorName ?? envelope.actorKind ?? 'system',

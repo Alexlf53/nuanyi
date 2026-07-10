@@ -73,7 +73,7 @@ export interface AuditLogWriteResult {
 export interface AuditLogWriterPort {
   getDiagnostic(): AuditLogWriterDiagnostic;
   write(event: AuditLogWriteEvent): Promise<AuditLogWriteResult>;
-  listEnvelopes(): AuditLogWriteEventEnvelope[];
+  listEnvelopes(): AuditLogWriteEventEnvelope[] | Promise<AuditLogWriteEventEnvelope[]>;
 }
 
 export interface AuditLogActionCoverageGuardResult {

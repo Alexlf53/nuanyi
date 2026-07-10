@@ -1422,10 +1422,13 @@ async function runAuditLogWriterContract() {
     },
     reason: 'runtime promotion requires a configured audit-log writer and coverage for review, material view, lead write, and enterprise application/interview actions',
   });
-  assert.deepEqual(createAuditLogWriteEventEnvelope({ category: 'materialViewActions' }), {
+  const materialEnvelope = createAuditLogWriteEventEnvelope({ category: 'materialViewActions' });
+  assert.match(materialEnvelope.operatedAt, /^\d{4}-\d{2}-\d{2}T/);
+  assert.deepEqual({ ...materialEnvelope, operatedAt: '<iso>' }, {
     category: 'materialViewActions',
     schemaVersion: 1,
     correlationIdPresent: false,
+    operatedAt: '<iso>',
     containsUserPrivacy: false,
     containsSessionRaw: false,
     containsBusinessPayload: false,
@@ -1489,7 +1492,10 @@ async function runAuditLogWriterContract() {
     degraded: true,
     reason: 'audit-log production writer adapter has no durable sink configured',
   });
-  assert.deepEqual(productionAdapter.listEnvelopes(), [{
+  const productionEnvelopes = productionAdapter.listEnvelopes();
+  assert.equal(Array.isArray(productionEnvelopes), true);
+  assert.match(productionEnvelopes[0]?.operatedAt ?? '', /^\d{4}-\d{2}-\d{2}T/);
+  assert.deepEqual(productionEnvelopes.map((item) => ({ ...item, operatedAt: '<iso>' })), [{
     category: 'auditReviewActions',
     schemaVersion: 1,
     correlationIdPresent: true,
@@ -1497,6 +1503,7 @@ async function runAuditLogWriterContract() {
     resourceKind: 'auditTask',
     action: 'review',
     outcome: 'accepted',
+    operatedAt: '<iso>',
     containsUserPrivacy: false,
     containsSessionRaw: false,
     containsBusinessPayload: false,
@@ -1555,11 +1562,14 @@ async function runAuditLogWriterContract() {
       reason: 'audit-log event accepted by in-process sink; production audit-log writer is not configured',
     });
   }
-  assert.deepEqual(inProcessWriter.listEnvelopes(), [
+  const inProcessEnvelopes = inProcessWriter.listEnvelopes();
+  assert.equal(inProcessEnvelopes.every((item) => /^\d{4}-\d{2}-\d{2}T/.test(item.operatedAt)), true);
+  assert.deepEqual(inProcessEnvelopes.map((item) => ({ ...item, operatedAt: '<iso>' })), [
     {
       category: 'auditReviewActions',
       schemaVersion: 1,
       correlationIdPresent: true,
+      operatedAt: '<iso>',
       containsUserPrivacy: false,
       containsSessionRaw: false,
       containsBusinessPayload: false,
@@ -1568,6 +1578,7 @@ async function runAuditLogWriterContract() {
       category: 'materialViewActions',
       schemaVersion: 1,
       correlationIdPresent: true,
+      operatedAt: '<iso>',
       containsUserPrivacy: false,
       containsSessionRaw: false,
       containsBusinessPayload: false,
@@ -1576,6 +1587,7 @@ async function runAuditLogWriterContract() {
       category: 'leadWriteActions',
       schemaVersion: 1,
       correlationIdPresent: true,
+      operatedAt: '<iso>',
       containsUserPrivacy: false,
       containsSessionRaw: false,
       containsBusinessPayload: false,
@@ -1584,6 +1596,7 @@ async function runAuditLogWriterContract() {
       category: 'enterpriseApplicationInterviewActions',
       schemaVersion: 1,
       correlationIdPresent: true,
+      operatedAt: '<iso>',
       containsUserPrivacy: false,
       containsSessionRaw: false,
       containsBusinessPayload: false,
