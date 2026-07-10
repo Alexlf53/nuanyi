@@ -88,10 +88,10 @@ type PageResponseDto<TItem> = {
 
 type AdminDisabledPersonEntityListItemDto = {
   userId: string;
-  name: string;
-  mobileMasked: string;
-  disabilityType: string;
-  disabilityLevel: string;
+  name?: string;
+  mobileMasked?: string;
+  disabilityType?: string;
+  disabilityLevel?: string;
   certificationStatus: string;
   latestAuditTaskId?: string;
   applicationCount: number;
@@ -99,8 +99,26 @@ type AdminDisabledPersonEntityListItemDto = {
 };
 
 type AdminDisabledPersonEntityDetailDto = AdminDisabledPersonEntityListItemDto & {
-  latestCertification?: Record<string, string | number | boolean | null | undefined>;
-  applications: Array<Record<string, string | number | boolean | null | undefined>>;
+  latestCertification: {
+    auditTaskId: string;
+    applicationId: string;
+    status: string;
+    submittedAt: string;
+    reviewedAt?: string | null;
+    reviewerId?: string | null;
+    rejectReason?: string | null;
+  };
+  applications: Array<{
+    applicationId: string;
+    leadId: string;
+    companyId: string;
+    companyName: string;
+    jobId: string;
+    jobTitle: string;
+    applicationStatus: string;
+    leadStatus: string;
+    latestUpdatedAt: string;
+  }>;
 };
 
 type AdminCompanyEntityListItemDto = {
@@ -116,9 +134,26 @@ type AdminCompanyEntityListItemDto = {
 };
 
 type AdminCompanyEntityDetailDto = AdminCompanyEntityListItemDto & {
-  latestAudit?: Record<string, string | number | boolean | null | undefined>;
-  contact?: Record<string, string | number | boolean | null | undefined>;
-  jobs: Array<Record<string, string | number | boolean | null | undefined>>;
+  latestAudit: {
+    auditTaskId: string;
+    status: string;
+    submittedAt: string;
+    reviewedAt?: string | null;
+    reviewerId?: string | null;
+    rejectReason?: string | null;
+  };
+  contact: {
+    recruitmentContactName: string;
+    recruitmentContactMobile: string;
+    adminMobile: string;
+  };
+  jobs: Array<{
+    jobId: string;
+    auditTaskId?: string;
+    title: string;
+    status: string;
+    latestUpdatedAt: string;
+  }>;
 };
 
 type AdminJobEntityListItemDto = {
@@ -128,15 +163,31 @@ type AdminJobEntityListItemDto = {
   companyId: string;
   companyName: string;
   status: string;
-  city: string;
+  city?: string;
   applicationCount: number;
   latestUpdatedAt: string;
 };
 
 type AdminJobEntityDetailDto = AdminJobEntityListItemDto & {
-  latestAudit?: Record<string, string | number | boolean | null | undefined>;
-  company?: Record<string, string | number | boolean | null | undefined>;
-  applications: Array<Record<string, string | number | boolean | null | undefined>>;
+  latestAudit: {
+    auditTaskId?: string;
+    status: string;
+    submittedAt?: string;
+    reviewedAt?: string | null;
+    rejectReason?: string | null;
+  };
+  company: {
+    companyId: string;
+    companyName: string;
+  };
+  applications: Array<{
+    applicationId: string;
+    leadId: string;
+    candidateName?: string;
+    applicationStatus: string;
+    leadStatus: string;
+    latestUpdatedAt: string;
+  }>;
 };
 
 type EntityListDtoMap = {
@@ -244,10 +295,10 @@ function summarizeRecord(record: Record<string, unknown> | undefined, fields: Ar
 function mapCandidateRow(dto: AdminDisabledPersonEntityListItemDto): CandidateEntityRow {
   return {
     entityId: dto.userId,
-    name: dto.name,
-    mobileMasked: dto.mobileMasked,
-    disabilityType: dto.disabilityType,
-    disabilityLevel: dto.disabilityLevel,
+    name: displayValue(dto.name),
+    mobileMasked: displayValue(dto.mobileMasked),
+    disabilityType: displayValue(dto.disabilityType),
+    disabilityLevel: displayValue(dto.disabilityLevel),
     certificationStatus: toStatusViewModel(dto.certificationStatus),
     applicationSummary: `${dto.applicationCount} 条投递`,
     latestUpdatedAt: dto.latestUpdatedAt,
@@ -259,10 +310,13 @@ function mapCandidateDetail(dto: AdminDisabledPersonEntityDetailDto): CandidateE
     ...mapCandidateRow(dto),
     certificationSummaryItems: [
       { label: '最近审核任务', value: displayValue(dto.latestAuditTaskId) },
+      { label: '残障类别', value: displayValue(dto.disabilityType) },
+      { label: '残障等级', value: displayValue(dto.disabilityLevel) },
       ...summarizeRecord(dto.latestCertification, [
-        ['认证状态', 'certificationStatus'],
-        ['残障类别', 'disabilityType'],
-        ['残障等级', 'disabilityLevel'],
+        ['审核状态', 'status'],
+        ['提交时间', 'submittedAt'],
+        ['审核时间', 'reviewedAt'],
+        ['驳回原因', 'rejectReason'],
       ]),
     ],
     applicationSummaryItems: [
@@ -290,9 +344,9 @@ function mapCompanyDetail(dto: AdminCompanyEntityDetailDto): CompanyEntityDetail
   return {
     ...mapCompanyRow(dto),
     contactSummaryItems: summarizeRecord(dto.contact, [
-      ['联系人', 'contactName'],
-      ['联系电话', 'contactMobile'],
-      ['联系邮箱', 'contactEmail'],
+      ['招聘联系人', 'recruitmentContactName'],
+      ['招聘联系电话', 'recruitmentContactMobile'],
+      ['管理员手机号', 'adminMobile'],
     ]),
     auditSummaryItems: [
       { label: '认证状态', value: dto.authStatus },
@@ -315,7 +369,7 @@ function mapJobRow(dto: AdminJobEntityListItemDto): JobEntityRow {
     entityId: dto.jobId,
     jobTitle: dto.title,
     companyName: dto.companyName,
-    city: dto.city,
+    city: displayValue(dto.city),
     jobStatus: toStatusViewModel(dto.status),
     auditSummary: dto.auditTaskId ? `审核任务 ${dto.auditTaskId}` : '暂无审核任务',
     applicationSummary: `${dto.applicationCount} 条投递`,
