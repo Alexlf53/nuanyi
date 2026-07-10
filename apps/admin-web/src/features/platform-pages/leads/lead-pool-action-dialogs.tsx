@@ -23,6 +23,7 @@ export type LeadPoolAssignFormValues = {
 export type LeadPoolFollowupFormValues = {
   note: string;
   contactTarget: 'candidate' | 'enterprise';
+  contactResult: 'follow_recorded';
   nextFollowAt?: string;
 };
 
@@ -129,7 +130,10 @@ export function LeadPoolActionDialogs({
     }
 
     followupForm.resetFields();
-    followupForm.setFieldValue('contactTarget', 'candidate');
+    followupForm.setFieldsValue({
+      contactTarget: 'candidate',
+      contactResult: 'follow_recorded',
+    });
   }, [followupForm, isFollowupOpen]);
 
   useEffect(() => {
@@ -218,6 +222,12 @@ export function LeadPoolActionDialogs({
           >
             <Input.TextArea rows={5} placeholder="记录本次跟进内容" maxLength={500} showCount />
           </Form.Item>
+          <Form.Item label="沟通结果" name="contactResult">
+            <Select
+              disabled
+              options={[{ label: '已记录', value: 'follow_recorded' }]}
+            />
+          </Form.Item>
           <Form.Item label="下次跟进时间" name="nextFollowAt">
             <Input placeholder="如 2026-07-03 10:00" />
           </Form.Item>
@@ -249,11 +259,11 @@ export function LeadPoolActionDialogs({
           </Form.Item>
           <Form.Item
             label="备注"
-            extra="当前 API 只保存完单原因，备注不随本次完单提交。"
+            extra="完单仅需选择原因，备注无需填写。"
           >
             <Input.TextArea
               rows={4}
-              placeholder="不随本次完单提交"
+              placeholder="无需填写"
               disabled
             />
           </Form.Item>

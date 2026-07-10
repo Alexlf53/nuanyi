@@ -11,7 +11,7 @@ import {
   leadStatusBadgeMetaMap,
   leadStatusLabelMap,
 } from './lead-pool-api';
-import type { LeadPoolListQuery, LeadPoolRow, LeadPoolStatus } from './lead-pool-api';
+import type { LeadPoolListQuery, LeadPoolRow, LeadPoolSlaStatus, LeadPoolStatus } from './lead-pool-api';
 
 const { Text } = Typography;
 
@@ -34,13 +34,19 @@ export const cityOptions = [
   { label: '成都市', value: '成都市' },
 ];
 
-export const initialLeadPoolQuery: LeadPoolListQuery = { leadStatus: 'all', city: 'all' };
+export const slaStatusOptions: Array<{ label: string; value: LeadPoolSlaStatus }> = [
+  { label: '全部', value: 'all' },
+  { label: '超过 2 天未推进', value: 'overdue' },
+];
+
+export const initialLeadPoolQuery: LeadPoolListQuery = { leadStatus: 'all', city: 'all', slaStatus: 'all' };
 
 export type LeadPoolFilterValues = {
   keyword?: string;
   companyName?: string;
   jobTitle?: string;
   city?: string;
+  slaStatus?: LeadPoolSlaStatus;
   dateRange?: [{ format: (template: string) => string }, { format: (template: string) => string }] | null;
 };
 
@@ -62,6 +68,7 @@ export function toListQuery(
     jobTitle: values.jobTitle,
     leadStatus,
     city: values.city,
+    slaStatus: values.slaStatus,
     dateRange,
   };
 }

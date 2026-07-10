@@ -30,12 +30,21 @@ import {
   cityOptions,
   initialLeadPoolQuery,
   leadStatusTabItems,
+  slaStatusOptions,
   toListQuery,
   type LeadPoolFilterValues,
 } from './lead-pool-page-config';
 
 function shouldKeepActionDetailAfterRefresh() {
   return false;
+}
+
+function applyLeadPoolClientFilters(rows: LeadPoolRow[], query: LeadPoolListQuery) {
+  if (query.slaStatus === 'overdue') {
+    return rows.filter((row) => row.isResumeSlaOverdue);
+  }
+
+  return rows;
 }
 
 export function LeadsPage() {
@@ -68,7 +77,7 @@ export function LeadsPage() {
     setIsLoading(true);
     try {
       const nextRows = await leadPoolApi.list(query);
-      setRows(nextRows);
+      setRows(applyLeadPoolClientFilters(nextRows, query));
     } catch (error) {
       setRows([]);
       messageApi.error(getSafeLeadPoolReadErrorMessage(error));
@@ -139,7 +148,7 @@ export function LeadsPage() {
     const nextQuery: LeadPoolListQuery = initialLeadPoolQuery;
 
     form.resetFields();
-    form.setFieldsValue({ city: 'all', dateRange: null });
+    form.setFieldsValue({ city: 'all', slaStatus: 'all', dateRange: null });
     setActiveStatusTab('all');
     setSubmittedQuery(nextQuery);
     void loadRows(nextQuery);
@@ -308,7 +317,7 @@ export function LeadsPage() {
       {contextHolder}
       <SearchCard
         formClassName="admin-lead-filter-form"
-        formProps={{ form, initialValues: { city: 'all' } }}
+        formProps={{ form, initialValues: { city: 'all', slaStatus: 'all' } }}
         rowClassName="admin-lead-filter-grid"
       >
         <Form.Item className="admin-lead-filter-item" label="求职者姓名/手机号" name="keyword">
@@ -330,6 +339,9 @@ export function LeadsPage() {
         </Form.Item>
         <Form.Item className="admin-lead-filter-item" label="投递时间" name="dateRange">
           <AdminTimeRangeFilter />
+        </Form.Item>
+        <Form.Item className="admin-lead-filter-item" label="SLA 提醒" name="slaStatus">
+          <Select options={slaStatusOptions} />
         </Form.Item>
         <div className="admin-lead-filter-actions">
           <Space.Compact>

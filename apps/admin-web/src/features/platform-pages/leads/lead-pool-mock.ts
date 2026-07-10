@@ -84,7 +84,7 @@ const mockLeadDetails: LeadPoolDetail[] = [
       expectedRole: '客服、用户运营',
       accessibilityNeeds: ['可远程', '弹性沟通'],
       completeness: '88%',
-      attachmentResume: '附件简历已存储，当前 mock 不开放下载',
+      attachmentResume: '附件简历已存储，需具备简历查看权限后访问',
     },
     deliveryRecord: [
       { time: '2026-06-30 15:10:00', status: '已投递', source: '平台客服代录', remark: '电话确认后代录投递意向' },

@@ -33,6 +33,7 @@ export type {
   LeadPoolListQuery,
   LeadPoolRow,
   LeadPoolSource,
+  LeadPoolSlaStatus,
   LeadPoolStatus,
 } from './lead-pool-contract';
 export {

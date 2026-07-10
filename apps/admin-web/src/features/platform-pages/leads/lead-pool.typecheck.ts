@@ -868,8 +868,8 @@ if (!leadPoolActionDialogsSource.includes('cancelButtonProps={{ disabled: isSubm
   }
 });
 
-if (!leadPoolActionDialogsSource.includes('备注不随本次完单提交')) {
-  throw new Error('Lead pool completion note must clearly state that API does not save it yet.');
+if (!leadPoolActionDialogsSource.includes('完单仅需选择原因，备注无需填写。')) {
+  throw new Error('Lead pool completion note must keep user-facing completion guidance.');
 }
 
 if (leadsPageSource.includes('note: values.note')) {

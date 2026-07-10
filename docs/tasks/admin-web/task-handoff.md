@@ -17,7 +17,7 @@
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | `/leads` 投递线索池、跟进记录、SLA、客服代录 |
-| 最近完成 | `2026-07-10-admin-e03-lead-created-readback-01.md` |
+| 最近完成 | `2026-07-10-admin-e04-e05-lead-followup-sla-closeout-01.md` |
 | 当前派工 | `ADMIN-E04-E05-LEAD-FOLLOWUP-SLA-CLOSEOUT-01` |
 
 ## 交接写法
@@ -29,13 +29,13 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-10-admin-e03-lead-created-readback-01.md`
-2. `handoffs/2026-07-10-admin-real-api-smoke-closeout-01.md`
-3. `handoffs/2026-07-10-admin-leads-e03-e06-closeout-01.md`
-4. `handoffs/2026-07-09-admin-override-application-status-mainline-01.md`
-5. `handoffs/2026-07-09-admin-lead-interview-actions-closeout-01.md`
-6. `handoffs/2026-07-09-admin-official-leads-real-api-01.md`
-7. `handoffs/2026-07-09-admin-disability-audit-mainflow-01.md`
+1. `handoffs/2026-07-10-admin-e04-e05-lead-followup-sla-closeout-01.md`
+2. `handoffs/2026-07-10-admin-e03-lead-created-readback-01.md`
+3. `handoffs/2026-07-10-admin-real-api-smoke-closeout-01.md`
+4. `handoffs/2026-07-10-admin-leads-e03-e06-closeout-01.md`
+5. `handoffs/2026-07-09-admin-override-application-status-mainline-01.md`
+6. `handoffs/2026-07-09-admin-lead-interview-actions-closeout-01.md`
+7. `handoffs/2026-07-09-admin-official-leads-real-api-01.md`
 8. `archive-task-handoff-history-before-slim-2026-07-08.md`
 
 ## 恢复阅读顺序

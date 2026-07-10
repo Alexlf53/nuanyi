@@ -15,6 +15,8 @@ export type LeadPoolSource =
 
 export type LeadPoolCompletionReason = 'candidate_not_interested' | 'company_not_match' | 'position_closed' | 'other';
 
+export type LeadPoolSlaStatus = 'all' | 'overdue';
+
 export type LeadPoolRow = {
   key: string;
   leadId: string;
@@ -81,6 +83,7 @@ export type LeadPoolListQuery = {
   leadStatus?: LeadPoolStatus | 'all';
   city?: string;
   dateRange?: [string, string] | null;
+  slaStatus?: LeadPoolSlaStatus;
   page?: number;
   pageSize?: number;
 };
@@ -184,7 +187,23 @@ export type ApplicationLeadDto = {
   resumeSummary?: Partial<LeadPoolDetail['resumeSummary']>;
   deliveryRecord?: LeadPoolDetail['deliveryRecord'];
   deliveryRecords?: LeadPoolDetail['deliveryRecord'];
-  followRecords?: LeadPoolDetail['followRecords'];
-  followUpRecords?: LeadPoolDetail['followRecords'];
+  followRecords?: ApplicationLeadFollowRecordDto[];
+  followUpRecords?: ApplicationLeadFollowRecordDto[];
   operationLogs?: LeadPoolDetail['operationLogs'];
+};
+
+export type ApplicationLeadFollowRecordDto = {
+  followId?: string;
+  time?: string;
+  createdAt?: string;
+  operator?: string;
+  operatorId?: string;
+  target?: string;
+  contactTarget?: 'candidate' | 'enterprise';
+  result?: string;
+  contactResult?: string;
+  remark?: string;
+  note?: string;
+  demandTags?: string[];
+  nextFollowAt?: string;
 };

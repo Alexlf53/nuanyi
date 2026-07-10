@@ -5,6 +5,7 @@ import {
 } from '@nuanyi/shared-kernel';
 import type {
   ApplicationLeadDto,
+  ApplicationLeadFollowRecordDto,
   DeliveryStatus,
   LeadPoolDetail,
   LeadPoolInterviewStatus,
@@ -153,6 +154,46 @@ function getStringArray(value?: string[]) {
   return Array.isArray(value) ? value.filter(Boolean) : [];
 }
 
+function toContactTargetLabel(value?: string) {
+  if (value === 'enterprise') {
+    return '企业';
+  }
+
+  if (value === 'candidate') {
+    return '求职者';
+  }
+
+  return toNonEmptyText(value);
+}
+
+function toContactResultLabel(value?: string) {
+  if (value === 'follow_recorded') {
+    return '已记录';
+  }
+
+  return toNonEmptyText(value, '已记录');
+}
+
+function toFollowRemark(record: ApplicationLeadFollowRecordDto) {
+  const parts = [
+    toNonEmptyText(record.remark ?? record.note),
+    record.nextFollowAt ? `下次跟进：${formatBusinessDateTime(record.nextFollowAt)}` : '',
+    record.demandTags?.length ? `需求标签：${record.demandTags.join('、')}` : '',
+  ].filter(Boolean);
+
+  return parts.join('；');
+}
+
+function mapFollowRecords(records?: ApplicationLeadFollowRecordDto[]) {
+  return (records ?? []).map((record) => ({
+    time: formatBusinessDateTime(record.time ?? record.createdAt),
+    operator: toNonEmptyText(record.operator ?? record.operatorId, '系统'),
+    target: toContactTargetLabel(record.target ?? record.contactTarget),
+    result: toContactResultLabel(record.result ?? record.contactResult),
+    remark: toFollowRemark(record),
+  }));
+}
+
 function parseBusinessTime(value?: string) {
   if (!value || value === '-') {
     return undefined;
@@ -256,7 +297,7 @@ export function mapApplicationLeadForDisplay(lead: ApplicationLeadDto): LeadPool
       address: toNonEmptyText(job.address),
       accessibilityTags: getStringArray(job.accessibilityTags),
     },
-    followRecords: lead.followUpRecords ?? lead.followRecords ?? [],
+    followRecords: mapFollowRecords(lead.followUpRecords ?? lead.followRecords),
     operationLogs: lead.operationLogs ?? [],
   };
 }

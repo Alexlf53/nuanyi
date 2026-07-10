@@ -148,7 +148,7 @@ Object.entries(expectedActionMatrix).forEach(([status, expectedActions]) => {
   ['action renderer submitting disabled', sources.actionRenderer, 'disabled={isSubmitting}'],
   ['action dialogs submitting loading', sources.actionDialogs, 'confirmLoading={isSubmitting}'],
   ['action dialogs cancel disabled', sources.actionDialogs, 'cancelButtonProps={{ disabled: isSubmitting }}'],
-  ['completion note boundary', sources.actionDialogs, '备注不随本次完单提交'],
+  ['completion note boundary', sources.actionDialogs, '完单仅需选择原因，备注无需填写。'],
   ['override status modal title', sources.actionDialogs, 'title="代录状态"'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
