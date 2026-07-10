@@ -17,8 +17,8 @@
 | 长期 cwd | `/Users/hada6/.codex/worktrees/44ee/MVP` |
 | 主目录 | `apps/mp` |
 | 当前主线 | 小程序我的页、投递记录、面试记录、站内消息、残疾证认证、小程序职位流 |
-| 最近完成 | `2026-07-10-accessible-empty-states.md` |
-| 当前派工 | `MP-F02-F03-ACCESSIBLE-EMPTY-STATES-01` |
+| 最近完成 | `2026-07-10-station-message-durable-readback.md` |
+| 当前派工 | `MP-F04-STATION-MESSAGE-DURABLE-READBACK-01` |
 
 ## 交接写法
 
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-10-accessible-empty-states.md`
-2. `handoffs/2026-07-10-profile-api-integration.md`
-3. `handoffs/2026-07-10-expectation-address-maintenance.md`
-4. `handoffs/2026-07-10-avatar-logo-fallback.md`
-5. `handoffs/2026-07-10-me-overview-todo-summary.md`
-6. `handoffs/2026-07-10-platform-override-readback.md`
-7. `handoffs/2026-07-10-interview-response-readback.md`
-8. `handoffs/2026-07-10-application-status-message-readback.md`
+1. `handoffs/2026-07-10-station-message-durable-readback.md`
+2. `handoffs/2026-07-10-accessible-empty-states.md`
+3. `handoffs/2026-07-10-profile-api-integration.md`
+4. `handoffs/2026-07-10-expectation-address-maintenance.md`
+5. `handoffs/2026-07-10-avatar-logo-fallback.md`
+6. `handoffs/2026-07-10-me-overview-todo-summary.md`
+7. `handoffs/2026-07-10-platform-override-readback.md`
+8. `handoffs/2026-07-10-interview-response-readback.md`
 
 ## 恢复阅读顺序
 

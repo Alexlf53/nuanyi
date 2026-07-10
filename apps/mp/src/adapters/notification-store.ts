@@ -6,9 +6,13 @@ import {
   markMiniappMessageRead,
   type MiniappMessageDto
 } from './miniapp-message-api';
-import { messageRuntimeCopy, messages } from './mp-fixture';
+import type { ListRuntimeCopy } from '@/types/models';
 
-const NOTIFICATION_STORAGE_KEY = 'ny-miniapp-notifications';
+const messageRuntimeCopy: ListRuntimeCopy = {
+  loading: { state: 'loading', title: '正在加载消息', description: '正在同步面试通知和投递进展，请稍候。' },
+  empty: { state: 'empty', title: '暂无消息', description: '当前分类没有消息。' },
+  error: { state: 'error', title: '消息暂时加载失败', description: '当前网络或服务状态不稳定，稍后可重试刷新。', actionText: '重试' }
+};
 
 function toMessageType(type: MiniappMessageDto['type']): MessageItem['type'] {
   if (type === 'delivery_progress') {
@@ -38,34 +42,15 @@ function toMessageItem(input: MiniappMessageDto): MessageItem {
     createdAt: input.createdAt,
     unread: !input.readAt,
     relatedObjectText,
-    mockTarget: input.relatedId && (input.relatedType === 'application' || input.relatedType === 'interview')
-      ? { type: 'applicationDetail', applicationId: input.relatedId, focus: input.relatedType === 'interview' ? 'interview' : undefined }
-      : { type: 'messages' }
+    relatedType: input.relatedType,
+    relatedId: input.relatedId
   };
 }
 
-function readLocalNotifications() {
-  const raw = uni.getStorageSync(NOTIFICATION_STORAGE_KEY);
-  if (!Array.isArray(raw) || raw.length === 0) {
-    return messages;
-  }
-
-  return raw as MessageItem[];
-}
-
-function writeLocalNotifications(items: MessageItem[]) {
-  uni.setStorageSync(NOTIFICATION_STORAGE_KEY, items);
-}
-
-function shouldUseLocalData(error: unknown) {
-  return error instanceof Error && /消息/.test(error.message);
-}
-
 export function getNotificationCenter() {
-  const items = readLocalNotifications();
   return {
-    items,
-    unreadCount: items.filter((item) => item.unread).length,
+    items: [],
+    unreadCount: 0,
     runtimeCopy: messageRuntimeCopy
   };
 }
@@ -77,7 +62,6 @@ export async function loadNotificationCenterWithState() {
       fetchMiniappMessageUnreadCount()
     ]);
     const items = messageDtos.map(toMessageItem);
-    writeLocalNotifications(items);
     return {
       data: {
         items,
@@ -87,47 +71,24 @@ export async function loadNotificationCenterWithState() {
       source: 'api' as const
     };
   } catch (error) {
-    if (!shouldUseLocalData(error)) {
-      throw error;
-    }
-
-    const items = readLocalNotifications();
     return {
       data: {
-        items,
-        unreadCount: items.filter((item) => item.unread).length,
+        items: [],
+        unreadCount: 0,
         runtimeCopy: messageRuntimeCopy
       },
-      source: 'local' as const,
-      notice: '消息暂时没有同步成功，已先展示当前可查看内容。'
+      source: 'api' as const,
+      notice: error instanceof Error ? error.message : '消息暂时加载失败，请稍后重试。'
     };
   }
 }
 
 export async function markNotificationRead(messageId: string) {
-  try {
-    await markMiniappMessageRead(messageId);
-  } catch (error) {
-    if (!shouldUseLocalData(error)) {
-      throw error;
-    }
-  }
-
-  const next = readLocalNotifications().map((item) => item.id === messageId ? { ...item, unread: false } : item);
-  writeLocalNotifications(next);
-  return next;
+  await markMiniappMessageRead(messageId);
+  return (await loadNotificationCenterWithState()).data.items;
 }
 
 export async function markAllNotificationsRead() {
-  try {
-    await markAllMiniappMessagesRead();
-  } catch (error) {
-    if (!shouldUseLocalData(error)) {
-      throw error;
-    }
-  }
-
-  const next = readLocalNotifications().map((item) => ({ ...item, unread: false }));
-  writeLocalNotifications(next);
-  return next;
+  await markAllMiniappMessagesRead();
+  return (await loadNotificationCenterWithState()).data.items;
 }

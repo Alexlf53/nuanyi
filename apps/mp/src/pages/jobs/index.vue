@@ -9,7 +9,7 @@ import MessagePanel from '@/components/MessagePanel.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
 import { JOB_LIST_PAGE_SIZE, getJobHomeData, loadJobHomePageData } from '@/adapters/job-adapter';
-import { showMockToast } from '@/adapters/mp-navigation';
+import { navigateMessage, showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
 
@@ -210,16 +210,8 @@ async function openMessage(item: (typeof messageData.value.items)[number]) {
     items: await readMessage(item.id)
   };
 
-  if (item.mockTarget.type === 'messages') {
-    uni.showToast({ title: '暂未找到对应通知对象', icon: 'none' });
-    return;
-  }
-
   messageOpen.value = false;
-  if (item.mockTarget.type === 'applicationDetail') {
-    uni.navigateTo({ url: `/pages/applications/detail?id=${item.mockTarget.applicationId}${item.mockTarget.focus === 'interview' ? '&focus=interview' : ''}` });
-    return;
-  }
+  navigateMessage(item);
 }
 
 async function markAllRead() {

@@ -157,7 +157,9 @@ export interface MessageItem {
   createdAt: string;
   unread: boolean;
   relatedObjectText: string;
-  mockTarget: MockNavigationTarget;
+  relatedType?: 'application' | 'interview' | string;
+  relatedId?: string;
+  mockTarget?: MockNavigationTarget;
 }
 
 export interface ProfileOverview {
