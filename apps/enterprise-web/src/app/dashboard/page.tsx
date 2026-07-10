@@ -9,7 +9,7 @@ export default function DashboardPage() {
       activeHref="/dashboard"
       requiredPermission={EnterprisePermissionCode.DashboardView}
     >
-      <DashboardWorkbenchBoard />
+      {(session) => <DashboardWorkbenchBoard session={session} />}
     </ProtectedEnterprisePage>
   );
 }

@@ -1,166 +1,85 @@
 'use client';
 
+import Link from 'next/link';
 import {
   Alert,
   Badge,
+  Button,
   Card,
   Col,
+  Empty,
   Flex,
-  Progress,
   Row,
   Space,
   Statistic,
-  Table,
-  Timeline,
   Typography,
 } from 'antd';
 import {
   AuditOutlined,
   CalendarOutlined,
-  CheckCircleOutlined,
-  ClockCircleOutlined,
   FileDoneOutlined,
+  ReloadOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
 
-const dashboardSummaries = [
-  {
-    title: '待处理简历',
-    value: 12,
-    suffix: '份',
-    icon: <TeamOutlined />,
-    note: '含 3 份已查看未反馈',
-  },
-  {
-    title: '今日面试',
-    value: 4,
-    suffix: '场',
-    icon: <CalendarOutlined />,
-    note: '2 场待求职者确认',
-  },
-  {
-    title: '在招职位',
-    value: 8,
-    suffix: '个',
-    icon: <FileDoneOutlined />,
-    note: '3 个职位待平台审核',
-  },
-  {
-    title: '审核提醒',
-    value: 2,
-    suffix: '条',
-    icon: <AuditOutlined />,
-    note: '含 1 条资料补充提醒',
-  },
-] as const;
+import type { EnterpriseWorkbenchSummaryViewModel } from '../enterprise-pages/dashboard/workbench-management-adapter';
 
-const todoItems = [
-  {
-    title: '查看客服催办的简历反馈',
-    description: '来自平台提醒 · 2 小时前',
-    status: 'processing',
-  },
-  {
-    title: '确认今日 14:30 线上面试',
-    description: '候选人：李明 · 职位：客服专员',
-    status: 'warning',
-  },
-  {
-    title: '补充职位“仓储文员”的工作地址',
-    description: '职位审核提醒 · 需重新提交',
-    status: 'error',
-  },
-] satisfies Array<{
-  title: string;
-  description: string;
-  status: 'success' | 'processing' | 'warning' | 'error' | 'default';
-}>;
+const dashboardIconMap = {
+  applications: <TeamOutlined />,
+  interviews: <CalendarOutlined />,
+  jobs: <FileDoneOutlined />,
+  platform: <AuditOutlined />,
+} as const;
 
-const resumeRows = [
-  {
-    key: '1',
-    candidate: '李明',
-    job: '客服专员',
-    status: '待处理',
-    source: '求职者投递',
-    updatedAt: '10:18',
-  },
-  {
-    key: '2',
-    candidate: '王珊',
-    job: '仓储文员',
-    status: '已查看未反馈',
-    source: '平台提醒',
-    updatedAt: '09:42',
-  },
-  {
-    key: '3',
-    candidate: '赵晨',
-    job: '数据录入',
-    status: '面试待确认',
-    source: '企业邀约',
-    updatedAt: '昨天',
-  },
-  {
-    key: '4',
-    candidate: '陈雨',
-    job: '行政助理',
-    status: '已查看未反馈',
-    source: '企业处理',
-    updatedAt: '周二',
-  },
-];
+export function DashboardSummaryCards(input: {
+  loading: boolean;
+  errorMessage?: string;
+  summary?: EnterpriseWorkbenchSummaryViewModel;
+  onReload: () => void;
+}) {
+  if (input.errorMessage) {
+    return (
+      <Card>
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description={input.errorMessage}
+        >
+          <Button icon={<ReloadOutlined />} onClick={input.onReload}>
+            重新加载
+          </Button>
+        </Empty>
+      </Card>
+    );
+  }
 
-const resumeColumns = [
-  {
-    title: '求职者',
-    dataIndex: 'candidate',
-    key: 'candidate',
-  },
-  {
-    title: '投递职位',
-    dataIndex: 'job',
-    key: 'job',
-  },
-  {
-    title: '当前状态',
-    dataIndex: 'status',
-    key: 'status',
-    render: (status: string) => <Badge status="processing" text={status} />,
-  },
-  {
-    title: '来源',
-    dataIndex: 'source',
-    key: 'source',
-  },
-  {
-    title: '更新时间',
-    dataIndex: 'updatedAt',
-    key: 'updatedAt',
-  },
-];
-
-export function DashboardSummaryCards() {
+  const summary = input.summary;
   return (
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
       <Alert
         showIcon
-        type="info"
+        type={summary && summary.raw.platformOverrideReminderCount > 0 ? 'warning' : 'info'}
         title="平台提醒"
-        description="有 2 条投递记录需要企业侧尽快反馈，超时后平台客服会继续跟进并保留状态历史。"
+        description={
+          summary
+            ? `当前有 ${summary.raw.platformOverrideReminderCount} 条平台客服协助处理记录，请在收到的简历中查看状态来源和处理历史。`
+            : '正在读取企业工作台数据。'
+        }
       />
 
       <Row gutter={[16, 16]}>
-        {dashboardSummaries.map((item) => (
-          <Col key={item.title} xs={24} md={12} xl={6}>
-            <Card>
+        {(summary?.cards ?? []).map((item) => (
+          <Col key={item.key} xs={24} md={12} xl={6}>
+            <Card loading={input.loading}>
               <Statistic
                 title={item.title}
                 value={item.value}
                 suffix={item.suffix}
-                prefix={item.icon}
+                prefix={dashboardIconMap[item.key]}
               />
-              <Typography.Text type="secondary">{item.note}</Typography.Text>
+              <Flex align="center" justify="space-between" gap={12}>
+                <Typography.Text type="secondary">{item.note}</Typography.Text>
+                <Link href={item.href}>进入</Link>
+              </Flex>
             </Card>
           </Col>
         ))}
@@ -168,73 +87,56 @@ export function DashboardSummaryCards() {
 
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={16}>
-          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <Card title="待处理简历" extra={<Typography.Link>进入简历管理</Typography.Link>}>
-              <Table
-                size="middle"
-                rowKey="key"
-                columns={resumeColumns}
-                dataSource={resumeRows}
-                pagination={false}
-                scroll={{ x: 860 }}
-              />
-            </Card>
-          </Space>
-        </Col>
-
-        <Col xs={24} xl={8}>
-          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-          <Card title="最近待办" extra={<Typography.Link>查看全部</Typography.Link>}>
+          <Card
+            title="待办入口"
+            loading={input.loading}
+            extra={<Button icon={<ReloadOutlined />} onClick={input.onReload}>刷新</Button>}
+          >
             <Space orientation="vertical" size={0} style={{ width: '100%' }}>
-              {todoItems.map((item) => (
+              {(summary?.todoItems ?? []).map((item) => (
                 <Flex
-                  key={item.title}
+                  key={item.key}
                   align="flex-start"
-                  gap={12}
+                  justify="space-between"
+                  gap={16}
                   style={{ padding: '14px 0', borderBottom: '1px solid #f0f0f0' }}
                 >
-                  <Badge status={item.status} />
-                  <Space orientation="vertical" size={2}>
-                    <Typography.Text strong>{item.title}</Typography.Text>
-                    <Typography.Text type="secondary">{item.description}</Typography.Text>
-                  </Space>
+                  <Flex align="flex-start" gap={12}>
+                    <Badge status={item.status} />
+                    <Space orientation="vertical" size={2}>
+                      <Typography.Text strong>{item.title}</Typography.Text>
+                      <Typography.Text type="secondary">{item.description}</Typography.Text>
+                    </Space>
+                  </Flex>
+                  <Link href={item.href}>去处理</Link>
                 </Flex>
               ))}
             </Space>
           </Card>
+        </Col>
 
-          <Card title="招聘推进">
-            <Space orientation="vertical" size={18} style={{ width: '100%' }}>
-              <div>
-                <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                  <Typography.Text>简历反馈及时率</Typography.Text>
-                  <Typography.Text strong>76%</Typography.Text>
-                </Space>
-                <Progress percent={76} status="active" />
-              </div>
-              <Timeline
-                items={[
-                  {
-                    icon: <ClockCircleOutlined />,
-                    content: '09:20 平台发送 2 条简历反馈提醒',
-                  },
-                  {
-                    icon: <CheckCircleOutlined />,
-                    color: 'green',
-                    content: '10:15 企业 HR 已确认 1 场面试',
-                  },
-                  {
-                    icon: <AuditOutlined />,
-                    color: 'blue',
-                    content: '11:30 职位审核结果待查看',
-                  },
-                ]}
-              />
+        <Col xs={24} xl={8}>
+          <Card title="职位概览" loading={input.loading}>
+            <Space orientation="vertical" size={10} style={{ width: '100%' }}>
+              <OverviewLine label="全部职位" value={summary?.raw.jobs.totalCount} />
+              <OverviewLine label="草稿" value={summary?.raw.jobs.draftCount} />
+              <OverviewLine label="待审核" value={summary?.raw.jobs.pendingAuditCount} />
+              <OverviewLine label="已上架" value={summary?.raw.jobs.publishedCount} />
+              <OverviewLine label="已下架" value={summary?.raw.jobs.offlineCount} />
+              <Link href="/jobs">进入职位管理</Link>
             </Space>
           </Card>
-          </Space>
         </Col>
       </Row>
     </Space>
+  );
+}
+
+function OverviewLine(input: { label: string; value?: number }) {
+  return (
+    <Flex align="center" justify="space-between">
+      <Typography.Text type="secondary">{input.label}</Typography.Text>
+      <Typography.Text strong>{input.value ?? 0}</Typography.Text>
+    </Flex>
   );
 }

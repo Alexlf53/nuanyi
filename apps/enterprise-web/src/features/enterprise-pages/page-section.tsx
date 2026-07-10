@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Button, Card, Flex, Space, Typography } from 'antd';
 
@@ -9,10 +10,12 @@ interface PageSectionProps {
   primaryAction?: {
     label: string;
     icon?: ReactNode;
+    href?: string;
   };
   secondaryAction?: {
     label: string;
     icon?: ReactNode;
+    href?: string;
   };
 }
 
@@ -32,14 +35,23 @@ export function PageSection({
           </Typography.Paragraph>
         </Space>
         <Space wrap>
-          {secondaryAction ? <Button icon={secondaryAction.icon}>{secondaryAction.label}</Button> : null}
-          {primaryAction ? (
-            <Button type="primary" icon={primaryAction.icon}>
-              {primaryAction.label}
-            </Button>
-          ) : null}
+          {secondaryAction ? <PageSectionAction action={secondaryAction} /> : null}
+          {primaryAction ? <PageSectionAction action={primaryAction} type="primary" /> : null}
         </Space>
       </Flex>
     </Card>
   );
+}
+
+function PageSectionAction(input: {
+  action: NonNullable<PageSectionProps['primaryAction']>;
+  type?: 'primary';
+}) {
+  const button = (
+    <Button type={input.type} icon={input.action.icon}>
+      {input.action.label}
+    </Button>
+  );
+
+  return input.action.href ? <Link href={input.action.href}>{button}</Link> : button;
 }
