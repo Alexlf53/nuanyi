@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AdminSessionService } from './admin-session.service';
+import { PrismaService } from '../database/prisma.service';
+import { DatabaseModule } from '../database/database.module';
 import { AuthRepository } from '../../domain/auth/auth.repository';
 import { AuthorizationPolicyService } from './authorization-policy';
 import { EnterpriseSessionService } from './enterprise-session.service';
@@ -23,8 +25,13 @@ import {
   createSessionSourceDiagnostic,
   resolveSessionSourceMode,
 } from './session-adapter';
+import {
+  RBAC_PERMISSION_SOURCE,
+  createRbacPermissionSourceProviderForMode,
+} from './rbac-permission-source';
 
 @Module({
+  imports: [DatabaseModule],
   providers: [
     {
       provide: SESSION_ADAPTER,
@@ -56,6 +63,11 @@ import {
       provide: DATA_SCOPE_RUNTIME_EVIDENCE_DIAGNOSTIC,
       useFactory: () => new LocalDataScopeRuntimeEvidence().getDiagnostic(),
     },
+    {
+      provide: RBAC_PERMISSION_SOURCE,
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService) => createRbacPermissionSourceProviderForMode(prisma),
+    },
     AdminSessionService,
     AuthRepository,
     AuthorizationPolicyService,
@@ -69,6 +81,7 @@ import {
     DATA_SCOPE_RUNTIME_EVIDENCE_DIAGNOSTIC,
     PRODUCTION_POLICY_SOURCE,
     PRODUCTION_POLICY_SOURCE_DIAGNOSTIC,
+    RBAC_PERMISSION_SOURCE,
     AdminSessionService,
     AuthorizationPolicyService,
     EnterpriseSessionService,

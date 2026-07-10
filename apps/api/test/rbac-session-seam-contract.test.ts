@@ -27,6 +27,8 @@ import {
 import {
   UnconfiguredAuditLogWriter,
 } from '../src/modules/foundation/audit-log/audit-log-writer';
+import { StationMessageRepository } from '../src/modules/foundation/messages/station-message.repository';
+import { StationMessageService } from '../src/modules/foundation/messages/station-message.service';
 import {
   LocalTestProductionPolicySource,
   ManagedLocalProductionPolicySource,
@@ -151,6 +153,20 @@ class SpyAuthorizationPolicyService extends AuthorizationPolicyService {
     this.routePermissionCalls.push({ contextSource: context.source, routeKey });
     super.assertRoutePermission(context, routeKey);
   }
+}
+
+function createAdminLeadService(
+  domain: ResumeLeadDomainService,
+  sessionService: AdminSessionService = new AdminSessionService(),
+  policy: AuthorizationPolicyService = new AuthorizationPolicyService(),
+) {
+  return new AdminApplicationLeadApplicationService(
+    domain,
+    new UnconfiguredAuditLogWriter(),
+    new StationMessageService(new StationMessageRepository()),
+    sessionService,
+    policy,
+  );
 }
 
 function createHttpExecutionContext(input: {
@@ -1526,7 +1542,7 @@ async function runAdminWriteAuthorizationWiringContract() {
 
 async function runAdminLeadAssignAuthorizationWiringContract() {
   const policy = new AuthorizationPolicyService();
-  const deniedAssignService = new AdminApplicationLeadApplicationService(
+  const deniedAssignService = createAdminLeadService(
     new ResumeLeadDomainService(),
     new AdminSessionService(new LimitedAdminSessionAdapter([PlatformPermissionCode.LeadRead])),
     policy,
@@ -1559,7 +1575,7 @@ async function runAdminLeadAssignAuthorizationWiringContract() {
     },
   );
 
-  const allowedAssignService = new AdminApplicationLeadApplicationService(
+  const allowedAssignService = createAdminLeadService(
     new ResumeLeadDomainService(),
     new AdminSessionService(),
     policy,
@@ -1582,12 +1598,12 @@ async function runAdminLeadAssignAuthorizationWiringContract() {
 async function runAdminLeadFollowAuthorizationWiringContract() {
   const policy = new AuthorizationPolicyService();
   const deniedDomain = new ResumeLeadDomainService();
-  const allowedSetupService = new AdminApplicationLeadApplicationService(
+  const allowedSetupService = createAdminLeadService(
     deniedDomain,
     new AdminSessionService(),
     policy,
   );
-  const deniedFollowService = new AdminApplicationLeadApplicationService(
+  const deniedFollowService = createAdminLeadService(
     deniedDomain,
     new AdminSessionService(new LimitedAdminSessionAdapter([PlatformPermissionCode.LeadRead])),
     policy,
@@ -1627,7 +1643,7 @@ async function runAdminLeadFollowAuthorizationWiringContract() {
   );
 
   const defaultDomain = new ResumeLeadDomainService();
-  const defaultFollowService = new AdminApplicationLeadApplicationService(
+  const defaultFollowService = createAdminLeadService(
     defaultDomain,
     new AdminSessionService(),
     policy,
@@ -1646,7 +1662,7 @@ async function runAdminLeadFollowAuthorizationWiringContract() {
   assert.equal(followed.followRecords.length, 1);
 
   const staffDomain = new ResumeLeadDomainService();
-  const staffFollowService = new AdminApplicationLeadApplicationService(
+  const staffFollowService = createAdminLeadService(
     staffDomain,
     new AdminSessionService(),
     policy,
@@ -1668,12 +1684,12 @@ async function runAdminLeadFollowAuthorizationWiringContract() {
 async function runAdminLeadCompleteAuthorizationWiringContract() {
   const policy = new AuthorizationPolicyService();
   const deniedDomain = new ResumeLeadDomainService();
-  const allowedSetupService = new AdminApplicationLeadApplicationService(
+  const allowedSetupService = createAdminLeadService(
     deniedDomain,
     new AdminSessionService(),
     policy,
   );
-  const deniedCompleteService = new AdminApplicationLeadApplicationService(
+  const deniedCompleteService = createAdminLeadService(
     deniedDomain,
     new AdminSessionService(new LimitedAdminSessionAdapter([PlatformPermissionCode.LeadRead])),
     policy,
@@ -1718,7 +1734,7 @@ async function runAdminLeadCompleteAuthorizationWiringContract() {
   );
 
   const defaultDomain = new ResumeLeadDomainService();
-  const defaultCompleteService = new AdminApplicationLeadApplicationService(
+  const defaultCompleteService = createAdminLeadService(
     defaultDomain,
     new AdminSessionService(),
     policy,
@@ -1742,7 +1758,7 @@ async function runAdminLeadCompleteAuthorizationWiringContract() {
   assert.equal(completed.completionReason, 'matched_success');
 
   const staffDomain = new ResumeLeadDomainService();
-  const staffCompleteService = new AdminApplicationLeadApplicationService(
+  const staffCompleteService = createAdminLeadService(
     staffDomain,
     new AdminSessionService(),
     policy,

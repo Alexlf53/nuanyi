@@ -11,13 +11,13 @@ export class AdminRbacController {
   ) {}
 
   @Get()
-  list() {
-    return ok(this.applicationService.listRoles());
+  async list() {
+    return ok(await this.applicationService.listRoles());
   }
 
   @Get(':roleId')
-  get(@Param('roleId') roleId: string) {
-    return ok(this.applicationService.getRole(roleId));
+  async get(@Param('roleId') roleId: string) {
+    return ok(await this.applicationService.getRole(roleId));
   }
 
   @Put(':roleId')

@@ -15,7 +15,7 @@ async function runRbacMainlineContract() {
     new EnterpriseRbacApplicationService(auditLog, new EnterpriseSessionService()),
   );
 
-  const adminList = admin.list();
+  const adminList = await admin.list();
   assert.equal(adminList.success, true);
   assert.equal(adminList.data.items.some((role) => role.roleId === PlatformRoleCode.PlatformAdmin), true);
 
@@ -27,7 +27,7 @@ async function runRbacMainlineContract() {
   const enterpriseAccounts = enterprise.listAccounts();
   assert.equal(enterpriseAccounts.data.items[0]?.phone, '13800000000');
 
-  const enterpriseRoles = enterprise.listRoles();
+  const enterpriseRoles = await enterprise.listRoles();
   assert.equal(enterpriseRoles.data.items.some((role) => role.roleId === 'enterprise_admin'), true);
 }
 

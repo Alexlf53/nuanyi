@@ -31,6 +31,51 @@ model StationMessage {
   @@map("station_messages")
 }
 
+model RbacPermission {
+  code            String               @id
+  surface         String
+  name            String
+  type            String
+  description     String
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  rolePermissions RbacRolePermission[]
+
+  @@index([surface])
+  @@map("rbac_permissions")
+}
+
+model RbacRole {
+  id              String               @id
+  surface         String
+  code            String
+  name            String
+  memberCount     Int                  @default(0)
+  scopeLabel      String?
+  menuScopeLabel  String?
+  dataScopeLabel  String?
+  statusLabel     String?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  rolePermissions RbacRolePermission[]
+
+  @@unique([surface, code])
+  @@index([surface])
+  @@map("rbac_roles")
+}
+
+model RbacRolePermission {
+  roleId         String
+  permissionCode String
+  createdAt      DateTime       @default(now())
+  role           RbacRole       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission     RbacPermission @relation(fields: [permissionCode], references: [code], onDelete: Cascade)
+
+  @@id([roleId, permissionCode])
+  @@index([permissionCode])
+  @@map("rbac_role_permissions")
+}
+
 model Job {
   id                    String            @id @default(cuid())
   jobGroupId            String

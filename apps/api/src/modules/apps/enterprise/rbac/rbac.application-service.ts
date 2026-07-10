@@ -1,11 +1,14 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   EnterprisePermissionCode,
-  enterpriseAdminPermissions,
-  enterpriseHrPermissions,
 } from '@nuanyi/shared-kernel';
 import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../../foundation/audit-log/audit-log-writer';
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
+import {
+  InMemoryRbacPermissionSource,
+  RBAC_PERMISSION_SOURCE,
+  RbacPermissionSourcePort,
+} from '../../../foundation/auth/rbac-permission-source';
 import type {
   EnterpriseAccountDto,
   EnterpriseAccountListDto,
@@ -34,39 +37,6 @@ const accounts: EnterpriseAccountDto[] = [
   },
 ];
 
-const roles: EnterpriseRoleDto[] = [
-  {
-    roleId: 'enterprise_admin',
-    roleName: '企业管理员',
-    memberCount: 1,
-    menuScopeLabel: '全部菜单',
-    dataScopeLabel: '企业全部数据',
-    statusLabel: '启用',
-    permissionCodes: [...enterpriseAdminPermissions],
-    updatedAtLabel: '刚刚',
-  },
-  {
-    roleId: 'enterprise_hr',
-    roleName: '招聘专员',
-    memberCount: 1,
-    menuScopeLabel: '职位/简历/面试',
-    dataScopeLabel: '本人负责职位',
-    statusLabel: '启用',
-    permissionCodes: [...enterpriseHrPermissions],
-    updatedAtLabel: '刚刚',
-  },
-  {
-    roleId: 'enterprise_readonly',
-    roleName: '只读观察员',
-    memberCount: 0,
-    menuScopeLabel: '工作台/简历只读',
-    dataScopeLabel: '企业全部数据',
-    statusLabel: '停用',
-    permissionCodes: [EnterprisePermissionCode.DashboardView, EnterprisePermissionCode.ApplicationView],
-    updatedAtLabel: '刚刚',
-  },
-];
-
 @Injectable()
 export class EnterpriseRbacApplicationService {
   constructor(
@@ -74,14 +44,16 @@ export class EnterpriseRbacApplicationService {
     private readonly auditLogWriter: AuditLogWriterPort,
     @Inject(EnterpriseSessionService)
     private readonly enterpriseSessionService: EnterpriseSessionService,
+    @Inject(RBAC_PERMISSION_SOURCE)
+    private readonly rbacPermissionSource: RbacPermissionSourcePort = new InMemoryRbacPermissionSource(),
   ) {}
 
   listAccounts(): EnterpriseAccountListDto {
     return { items: accounts };
   }
 
-  listRoles(): EnterpriseRoleListDto {
-    return { items: roles };
+  async listRoles(): Promise<EnterpriseRoleListDto> {
+    return { items: await this.rbacPermissionSource.listRoles('enterprise') as EnterpriseRoleDto[] };
   }
 
   async saveRole(
@@ -90,12 +62,10 @@ export class EnterpriseRbacApplicationService {
     sessionHeaders: { companyId?: string; accountId?: string },
   ): Promise<EnterpriseRoleDto> {
     const session = this.enterpriseSessionService.resolve(sessionHeaders);
-    const role = roles.find((item) => item.roleId === roleId);
+    const role = await this.rbacPermissionSource.saveRolePermissions('enterprise', roleId, permissionCodes) as EnterpriseRoleDto | null;
     if (!role) {
       throw new NotFoundException('角色不存在');
     }
-    role.permissionCodes = [...permissionCodes];
-    role.updatedAtLabel = '刚刚';
     await this.auditLogWriter.write({
       category: 'leadWriteActions',
       actorKind: 'enterprise',

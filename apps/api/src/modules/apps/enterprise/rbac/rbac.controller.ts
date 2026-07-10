@@ -13,8 +13,8 @@ export class EnterpriseRbacController {
   }
 
   @Get('roles')
-  listRoles() {
-    return ok(this.applicationService.listRoles());
+  async listRoles() {
+    return ok(await this.applicationService.listRoles());
   }
 
   @Put('roles/:roleId')

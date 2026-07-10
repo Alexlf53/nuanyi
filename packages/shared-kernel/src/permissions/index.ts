@@ -24,6 +24,7 @@ export enum PlatformPermissionCode {
 export enum EnterpriseRoleCode {
   Admin = 'enterprise_admin',
   Hr = 'enterprise_hr',
+  Readonly = 'enterprise_readonly',
 }
 
 export enum EnterpriseDataScope {
@@ -84,6 +85,22 @@ export const enterpriseHrPermissions = [
   EnterprisePermissionCode.InterviewCreate,
   EnterprisePermissionCode.InterviewUpdate,
 ] as const;
+
+export const enterpriseReadonlyPermissions = [
+  EnterprisePermissionCode.DashboardView,
+  EnterprisePermissionCode.ApplicationView,
+] as const;
+
+export interface RoleDefinition<TRole extends string = string, TPermission extends string = string> {
+  roleId: TRole;
+  roleName: string;
+  permissionCodes: readonly TPermission[];
+  memberCount: number;
+  scopeLabel?: string;
+  menuScopeLabel?: string;
+  dataScopeLabel?: string;
+  statusLabel?: string;
+}
 
 export const PermissionCodes = {
   ...LegacyInitializationPermissionCodes,
@@ -197,3 +214,76 @@ export const PLATFORM_ROLE_PERMISSION_PRESETS = {
     PlatformPermissionCode.AuditReview,
   ],
 } as const satisfies Record<PlatformRoleCode, readonly PlatformPermissionCode[]>;
+
+export const platformRoleDefinitions: Record<
+  PlatformRoleCode,
+  RoleDefinition<PlatformRoleCode, PlatformPermissionCode>
+> = {
+  [PlatformRoleCode.PlatformAdmin]: {
+    roleId: PlatformRoleCode.PlatformAdmin,
+    roleName: '平台管理员',
+    memberCount: 3,
+    scopeLabel: '全局管理',
+    permissionCodes: PLATFORM_ROLE_PERMISSION_PRESETS[PlatformRoleCode.PlatformAdmin],
+  },
+  [PlatformRoleCode.ServiceSupervisor]: {
+    roleId: PlatformRoleCode.ServiceSupervisor,
+    roleName: '客服主管',
+    memberCount: 6,
+    scopeLabel: '线索管理',
+    permissionCodes: PLATFORM_ROLE_PERMISSION_PRESETS[PlatformRoleCode.ServiceSupervisor],
+  },
+  [PlatformRoleCode.ServiceStaff]: {
+    roleId: PlatformRoleCode.ServiceStaff,
+    roleName: '运营客服',
+    memberCount: 18,
+    scopeLabel: '本人线索',
+    permissionCodes: PLATFORM_ROLE_PERMISSION_PRESETS[PlatformRoleCode.ServiceStaff],
+  },
+  [PlatformRoleCode.Auditor]: {
+    roleId: PlatformRoleCode.Auditor,
+    roleName: '审核专员',
+    memberCount: 5,
+    scopeLabel: '审核中心',
+    permissionCodes: PLATFORM_ROLE_PERMISSION_PRESETS[PlatformRoleCode.Auditor],
+  },
+};
+
+export const ENTERPRISE_ROLE_PERMISSION_PRESETS = {
+  [EnterpriseRoleCode.Admin]: enterpriseAdminPermissions,
+  [EnterpriseRoleCode.Hr]: enterpriseHrPermissions,
+  [EnterpriseRoleCode.Readonly]: enterpriseReadonlyPermissions,
+} as const satisfies Record<EnterpriseRoleCode, readonly EnterprisePermissionCode[]>;
+
+export const enterpriseRoleDefinitions: Record<
+  EnterpriseRoleCode,
+  RoleDefinition<EnterpriseRoleCode, EnterprisePermissionCode>
+> = {
+  [EnterpriseRoleCode.Admin]: {
+    roleId: EnterpriseRoleCode.Admin,
+    roleName: '企业管理员',
+    memberCount: 1,
+    menuScopeLabel: '全部菜单',
+    dataScopeLabel: '企业全部数据',
+    statusLabel: '启用',
+    permissionCodes: ENTERPRISE_ROLE_PERMISSION_PRESETS[EnterpriseRoleCode.Admin],
+  },
+  [EnterpriseRoleCode.Hr]: {
+    roleId: EnterpriseRoleCode.Hr,
+    roleName: '招聘专员',
+    memberCount: 1,
+    menuScopeLabel: '职位/简历/面试',
+    dataScopeLabel: '本人负责职位',
+    statusLabel: '启用',
+    permissionCodes: ENTERPRISE_ROLE_PERMISSION_PRESETS[EnterpriseRoleCode.Hr],
+  },
+  [EnterpriseRoleCode.Readonly]: {
+    roleId: EnterpriseRoleCode.Readonly,
+    roleName: '只读观察员',
+    memberCount: 0,
+    menuScopeLabel: '工作台/简历只读',
+    dataScopeLabel: '企业全部数据',
+    statusLabel: '停用',
+    permissionCodes: ENTERPRISE_ROLE_PERMISSION_PRESETS[EnterpriseRoleCode.Readonly],
+  },
+};

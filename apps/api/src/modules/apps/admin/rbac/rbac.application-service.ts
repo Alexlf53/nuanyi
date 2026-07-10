@@ -1,43 +1,13 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { PLATFORM_ROLE_PERMISSION_PRESETS, PlatformPermissionCode, PlatformRoleCode } from '@nuanyi/shared-kernel';
+import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
 import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../../foundation/audit-log/audit-log-writer';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
+import {
+  InMemoryRbacPermissionSource,
+  RBAC_PERMISSION_SOURCE,
+  RbacPermissionSourcePort,
+} from '../../../foundation/auth/rbac-permission-source';
 import type { AdminRoleDto, AdminRoleListDto } from './rbac.dto';
-
-const roleRows: AdminRoleDto[] = [
-  {
-    roleId: PlatformRoleCode.PlatformAdmin,
-    roleName: '平台管理员',
-    memberCount: 3,
-    scopeLabel: '全局管理',
-    permissionCodes: [...PLATFORM_ROLE_PERMISSION_PRESETS[PlatformRoleCode.PlatformAdmin]],
-    updatedAtLabel: '刚刚',
-  },
-  {
-    roleId: PlatformRoleCode.ServiceSupervisor,
-    roleName: '客服主管',
-    memberCount: 6,
-    scopeLabel: '线索管理',
-    permissionCodes: [...PLATFORM_ROLE_PERMISSION_PRESETS[PlatformRoleCode.ServiceSupervisor]],
-    updatedAtLabel: '刚刚',
-  },
-  {
-    roleId: PlatformRoleCode.ServiceStaff,
-    roleName: '运营客服',
-    memberCount: 18,
-    scopeLabel: '本人线索',
-    permissionCodes: [...PLATFORM_ROLE_PERMISSION_PRESETS[PlatformRoleCode.ServiceStaff]],
-    updatedAtLabel: '刚刚',
-  },
-  {
-    roleId: PlatformRoleCode.Auditor,
-    roleName: '审核专员',
-    memberCount: 5,
-    scopeLabel: '审核中心',
-    permissionCodes: [...PLATFORM_ROLE_PERMISSION_PRESETS[PlatformRoleCode.Auditor]],
-    updatedAtLabel: '刚刚',
-  },
-];
 
 @Injectable()
 export class AdminRbacApplicationService {
@@ -46,13 +16,15 @@ export class AdminRbacApplicationService {
     private readonly auditLogWriter: AuditLogWriterPort,
     @Inject(AdminSessionService)
     private readonly adminSessionService: AdminSessionService,
+    @Inject(RBAC_PERMISSION_SOURCE)
+    private readonly rbacPermissionSource: RbacPermissionSourcePort = new InMemoryRbacPermissionSource(),
   ) {}
 
-  listRoles(): AdminRoleListDto {
-    return { items: roleRows };
+  async listRoles(): Promise<AdminRoleListDto> {
+    return { items: await this.rbacPermissionSource.listRoles('platform') as AdminRoleDto[] };
   }
 
-  getRole(roleId: string): AdminRoleDto {
+  async getRole(roleId: string): Promise<AdminRoleDto> {
     return this.findRole(roleId);
   }
 
@@ -63,9 +35,10 @@ export class AdminRbacApplicationService {
   ): Promise<AdminRoleDto> {
     const session = this.adminSessionService.resolve(sessionHeaders);
     this.adminSessionService.assertPermission(session, PlatformPermissionCode.RoleWrite);
-    const role = this.findRole(roleId);
-    role.permissionCodes = [...permissionCodes];
-    role.updatedAtLabel = '刚刚';
+    const role = await this.rbacPermissionSource.saveRolePermissions('platform', roleId, permissionCodes) as AdminRoleDto | null;
+    if (!role) {
+      throw new NotFoundException('角色不存在');
+    }
     await this.auditLogWriter.write({
       category: 'leadWriteActions',
       actorKind: 'admin',
@@ -84,8 +57,8 @@ export class AdminRbacApplicationService {
     return role;
   }
 
-  private findRole(roleId: string) {
-    const role = roleRows.find((item) => item.roleId === roleId);
+  private async findRole(roleId: string) {
+    const role = await this.rbacPermissionSource.getRole('platform', roleId) as AdminRoleDto | null;
     if (!role) {
       throw new NotFoundException('角色不存在');
     }
