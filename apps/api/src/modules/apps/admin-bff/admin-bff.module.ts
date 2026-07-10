@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 
 import { AdminApplicationLeadApplicationService } from '../admin/application-leads/application-lead.application-service';
 import { AdminApplicationLeadController } from '../admin/application-leads/application-lead.controller';
+import { AdminEntityAggregationApplicationService } from '../admin/entities/entity-aggregation.application-service';
+import { AdminEntityAggregationController } from '../admin/entities/entity-aggregation.controller';
 import { AdminInterviewApplicationService } from '../admin/interviews/interview.application-service';
 import { AdminInterviewController } from '../admin/interviews/interview.controller';
 import { AdminAuthController } from '../admin/auth/auth.controller';
@@ -49,6 +51,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     AdminDisabilityCertificationController,
     AdminMarketingContactLeadController,
     AdminWorkbenchController,
+    AdminEntityAggregationController,
   ],
   providers: [
     AdminCompanyOnboardingApplicationService,
@@ -59,6 +62,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     AdminDisabilityCertificationApplicationService,
     AdminMarketingContactLeadApplicationService,
     AdminWorkbenchApplicationService,
+    AdminEntityAggregationApplicationService,
   ],
 })
 export class AdminBffModule {}

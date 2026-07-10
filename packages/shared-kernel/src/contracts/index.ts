@@ -1263,6 +1263,117 @@ export interface MiniappOverviewSummaryDto {
   };
 }
 
+export interface AdminEntityAggregationQueryDto {
+  keyword?: string;
+  status?: string;
+  page?: number | string;
+  pageSize?: number | string;
+}
+
+export interface AdminDisabledPersonEntityListItemDto {
+  userId: string;
+  name?: string;
+  mobileMasked?: string;
+  disabilityType?: string;
+  disabilityLevel?: string;
+  certificationStatus: MiniappDisabilityCertificationStatus;
+  latestAuditTaskId?: string;
+  applicationCount: number;
+  latestUpdatedAt: string;
+}
+
+export interface AdminDisabledPersonEntityDetailDto extends AdminDisabledPersonEntityListItemDto {
+  latestCertification: {
+    auditTaskId: string;
+    applicationId: string;
+    status: DisabilityCertificationAuditStatus;
+    submittedAt: string;
+    reviewedAt?: string | null;
+    reviewerId?: string | null;
+    rejectReason?: string | null;
+  };
+  applications: Array<{
+    applicationId: string;
+    leadId: string;
+    companyId: string;
+    companyName: string;
+    jobId: string;
+    jobTitle: string;
+    applicationStatus: ApplicationStatus;
+    leadStatus: DeliveryLeadStatus;
+    latestUpdatedAt: string;
+  }>;
+}
+
+export interface AdminCompanyEntityListItemDto {
+  companyId: string;
+  companyName: string;
+  companyShortName: string;
+  unifiedSocialCreditCode: string;
+  authStatus: CompanyAuthStatus | string;
+  latestAuditTaskId?: string;
+  jobCount: number;
+  applicationCount: number;
+  latestUpdatedAt: string;
+}
+
+export interface AdminCompanyEntityDetailDto extends AdminCompanyEntityListItemDto {
+  latestAudit: {
+    auditTaskId: string;
+    status: CompanyAuthStatus | string;
+    submittedAt: string;
+    reviewedAt?: string | null;
+    reviewerId?: string | null;
+    rejectReason?: string | null;
+  };
+  contact: {
+    recruitmentContactName: string;
+    recruitmentContactMobile: string;
+    adminMobile: string;
+  };
+  jobs: Array<{
+    jobId: string;
+    auditTaskId?: string;
+    title: string;
+    status: JobStatus;
+    latestUpdatedAt: string;
+  }>;
+}
+
+export interface AdminJobEntityListItemDto {
+  jobId: string;
+  auditTaskId?: string;
+  title: string;
+  companyId: string;
+  companyName: string;
+  status: JobStatus;
+  city?: string;
+  applicationCount: number;
+  latestUpdatedAt: string;
+}
+
+export interface AdminJobEntityDetailDto extends AdminJobEntityListItemDto {
+  latestAudit: {
+    auditTaskId?: string;
+    status: JobStatus;
+    submittedAt?: string;
+    reviewedAt?: string | null;
+    rejectReason?: string | null;
+  };
+  company: {
+    companyId: string;
+    companyName: string;
+  };
+  applications: Array<{
+    applicationId: string;
+    leadId: string;
+    candidateName?: string;
+    applicationStatus: ApplicationStatus;
+    leadStatus: DeliveryLeadStatus;
+    latestUpdatedAt: string;
+  }>;
+}
+
 export interface EnterpriseSessionAccount {
   id: string;
   name: string;
