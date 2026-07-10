@@ -21,22 +21,26 @@ function writeLocalAddress(value: AddressFormValue) {
   uni.setStorageSync(ADDRESS_STORAGE_KEY, value);
 }
 
-function shouldUseLocalFallback(error: unknown) {
+async function syncPrimaryAddressFromApi() {
+  const response = await fetchMiniappAddress();
+  const value = {
+    addressText: response.address ?? '',
+    longitude: response.longitude === undefined ? '' : String(response.longitude),
+    latitude: response.latitude === undefined ? '' : String(response.latitude)
+  };
+  writeLocalAddress(value);
+  return value;
+}
+
+function shouldUseStoredAddress(error: unknown) {
   return error instanceof Error && /住址/.test(error.message);
 }
 
 export async function readPrimaryAddress() {
   try {
-    const response = await fetchMiniappAddress();
-    const value = {
-      addressText: response.address ?? '',
-      longitude: response.longitude === undefined ? '' : String(response.longitude),
-      latitude: response.latitude === undefined ? '' : String(response.latitude)
-    };
-    writeLocalAddress(value);
-    return value;
+    return await syncPrimaryAddressFromApi();
   } catch (error) {
-    if (!shouldUseLocalFallback(error)) {
+    if (!shouldUseStoredAddress(error)) {
       throw error;
     }
     return loadPrimaryAddress();
@@ -55,25 +59,11 @@ export async function savePrimaryAddress(input: AddressFormValue) {
     latitude: input.latitude.trim()
   };
 
-  try {
-    const response = await saveMiniappAddress({
-      address: value.addressText,
-      longitude: value.longitude,
-      latitude: value.latitude
-    });
-    const saved = {
-      addressText: response.address ?? value.addressText,
-      longitude: response.longitude === undefined ? value.longitude : String(response.longitude),
-      latitude: response.latitude === undefined ? value.latitude : String(response.latitude)
-    };
-    writeLocalAddress(saved);
-    return saved;
-  } catch (error) {
-    if (!shouldUseLocalFallback(error)) {
-      throw error;
-    }
-  }
+  await saveMiniappAddress({
+    address: value.addressText,
+    longitude: value.longitude,
+    latitude: value.latitude
+  });
 
-  writeLocalAddress(value);
-  return value;
+  return syncPrimaryAddressFromApi();
 }

@@ -37,11 +37,11 @@ async function submit() {
   <view class="address-page">
     <view class="address-page__card ny-card">
       <text class="address-page__title">住址管理</text>
-      <text class="address-page__desc">先维护 1 个常用住址，后续真实接口接入后直接替换读写。</text>
+      <text class="address-page__desc">维护 1 个常用住址，保存后会重新读取最新地址。</text>
 
       <label class="address-page__field">
-        <text class="address-page__label">地址文本</text>
-        <textarea v-model="form.addressText" class="address-page__textarea" placeholder="请输入当前常用住址" auto-height />
+        <text class="address-page__label">省市区和详细地址</text>
+        <textarea v-model="form.addressText" class="address-page__textarea" placeholder="如：浙江省杭州市上城区某某街道 1 号" auto-height />
       </label>
 
       <label class="address-page__field">

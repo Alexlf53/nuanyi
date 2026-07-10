@@ -9,6 +9,7 @@ import {
 } from './miniapp-preference-api';
 
 const JOB_EXPECTATION_STORAGE_KEY = 'ny-miniapp-job-expectations';
+const CURRENT_JOB_EXPECTATION_STORAGE_KEY = 'ny-miniapp-current-job-expectation-id';
 const MAX_EXPECTATIONS = 3;
 
 export interface JobExpectationFormValues {
@@ -71,15 +72,9 @@ export interface JobExpectationPageViewModel {
   guidance: string[];
 }
 
-const fallbackExpectations: StoredJobExpectation[] = [
-  { id: 'exp-product', title: '产品经理', workCity: '杭州', salaryRange: '10-20K', industry: '互联网/软件/信息技术', isCurrent: true, otherCities: ['上海', '苏州'] },
-  { id: 'exp-ops', title: '运营专员', workCity: '杭州', salaryRange: '5-10K', industry: '不限', isCurrent: false, otherCities: [] },
-  { id: 'exp-admin', title: '行政助理', workCity: '杭州', salaryRange: '5-8K', industry: '专业服务', isCurrent: false, otherCities: [] }
-];
-
 function normalizeStoredExpectations(value: unknown): StoredJobExpectation[] {
   if (!Array.isArray(value) || value.length === 0) {
-    return fallbackExpectations;
+    return [];
   }
 
   const normalized = value
@@ -106,10 +101,6 @@ function normalizeStoredExpectations(value: unknown): StoredJobExpectation[] {
     .filter((item): item is StoredJobExpectation => Boolean(item))
     .slice(0, MAX_EXPECTATIONS);
 
-  if (!normalized.length) {
-    return fallbackExpectations;
-  }
-
   const currentIndex = normalized.findIndex((item) => item.isCurrent);
   return normalized.map((item, index) => ({ ...item, isCurrent: currentIndex >= 0 ? currentIndex === index : index === 0 }));
 }
@@ -120,6 +111,20 @@ function readStoredExpectations() {
 
 function writeStoredExpectations(value: StoredJobExpectation[]) {
   uni.setStorageSync(JOB_EXPECTATION_STORAGE_KEY, value);
+}
+
+function readCurrentExpectationId() {
+  const value = uni.getStorageSync(CURRENT_JOB_EXPECTATION_STORAGE_KEY);
+  return typeof value === 'string' ? value : undefined;
+}
+
+function writeCurrentExpectationId(expectationId: string | undefined) {
+  if (expectationId) {
+    uni.setStorageSync(CURRENT_JOB_EXPECTATION_STORAGE_KEY, expectationId);
+    return;
+  }
+
+  uni.removeStorageSync(CURRENT_JOB_EXPECTATION_STORAGE_KEY);
 }
 
 function shouldUseLocalFallback(error: unknown) {
@@ -148,16 +153,21 @@ function toDto(input: JobExpectationFormValues, expectationId: string): ResumeJo
   };
 }
 
+async function syncJobExpectationsFromApi(currentId = readCurrentExpectationId()) {
+  const items = await fetchMiniappJobExpectations();
+  const normalized = items.map((item, index) => toStoredExpectation(item, index, currentId));
+  writeStoredExpectations(normalized);
+  writeCurrentExpectationId(normalized.find((item) => item.isCurrent)?.id);
+  return normalizeStoredExpectations(normalized);
+}
+
 export function listStoredJobExpectations() {
   return readStoredExpectations();
 }
 
-export async function loadJobExpectations() {
+export async function loadJobExpectations(currentId = readCurrentExpectationId()) {
   try {
-    const items = await fetchMiniappJobExpectations();
-    const normalized = items.map((item, index) => toStoredExpectation(item, index));
-    writeStoredExpectations(normalized);
-    return normalizeStoredExpectations(normalized);
+    return await syncJobExpectationsFromApi(currentId);
   } catch (error) {
     if (!shouldUseLocalFallback(error)) {
       throw error;
@@ -180,37 +190,13 @@ export async function saveStoredJobExpectation(input: JobExpectationFormValues, 
     throw new Error('最多添加 3 条求职期望');
   }
 
-  const nextItem: StoredJobExpectation = {
-    id: editingId || `exp-${Date.now()}`,
-    title,
-    workCity,
-    salaryRange,
-    industry: input.industry.trim() || '不限',
-    isCurrent: editingId ? current.some((item) => item.id === editingId && item.isCurrent) : current.length === 0,
-    otherCities: input.interestedCities
-      .split(/[、，,]/)
-      .map((item) => item.trim())
-      .filter(Boolean)
-  };
-
-  try {
-    if (editingId) {
-      await updateMiniappJobExpectation(editingId, toDto(input, editingId));
-    } else {
-      await createMiniappJobExpectation(toDto(input, nextItem.id));
-    }
-
-    return loadJobExpectations();
-  } catch (error) {
-    if (!shouldUseLocalFallback(error)) {
-      throw error;
-    }
+  if (editingId) {
+    await updateMiniappJobExpectation(editingId, toDto(input, editingId));
+    return syncJobExpectationsFromApi(readCurrentExpectationId());
   }
 
-  const next = editingId ? current.map((item) => (item.id === editingId ? nextItem : item)) : [...current, nextItem];
-
-  writeStoredExpectations(next);
-  return normalizeStoredExpectations(next);
+  const created = await createMiniappJobExpectation(toDto(input, `exp-${Date.now()}`));
+  return syncJobExpectationsFromApi(current.length === 0 ? created.expectationId : readCurrentExpectationId());
 }
 
 export async function removeStoredJobExpectation(expectationId: string) {
@@ -219,44 +205,28 @@ export async function removeStoredJobExpectation(expectationId: string) {
     throw new Error('至少保留 1 条求职期望');
   }
 
-  try {
-    await deleteMiniappJobExpectation(expectationId);
-    return loadJobExpectations();
-  } catch (error) {
-    if (!shouldUseLocalFallback(error)) {
-      throw error;
-    }
-  }
-
-  const next = current.filter((item) => item.id !== expectationId);
-  if (!next.some((item) => item.isCurrent)) {
-    next[0].isCurrent = true;
-  }
-  writeStoredExpectations(next);
-  return normalizeStoredExpectations(next);
+  await deleteMiniappJobExpectation(expectationId);
+  const currentId = readCurrentExpectationId();
+  return syncJobExpectationsFromApi(currentId === expectationId ? undefined : currentId);
 }
 
 export async function markCurrentJobExpectation(expectationId: string) {
-  try {
-    await setCurrentMiniappJobExpectation(expectationId);
-    return loadJobExpectations();
-  } catch (error) {
-    if (!shouldUseLocalFallback(error)) {
-      throw error;
-    }
-  }
-
-  const next = readStoredExpectations().map((item) => ({
-    ...item,
-    isCurrent: item.id === expectationId
-  }));
-  writeStoredExpectations(next);
-  return normalizeStoredExpectations(next);
+  await setCurrentMiniappJobExpectation(expectationId);
+  writeCurrentExpectationId(expectationId);
+  return syncJobExpectationsFromApi(expectationId);
 }
 
 export function createJobExpectationPageViewModel(editingId?: string): JobExpectationPageViewModel {
   const expectations = readStoredExpectations();
-  const selected = expectations.find((item) => item.id === editingId) ?? expectations.find((item) => item.isCurrent) ?? expectations[0];
+  const selected = expectations.find((item) => item.id === editingId) ?? expectations.find((item) => item.isCurrent) ?? expectations[0] ?? {
+    id: '',
+    title: '',
+    workCity: '',
+    salaryRange: '',
+    industry: '',
+    isCurrent: true,
+    otherCities: []
+  };
 
   return {
     title: '求职期望',
@@ -311,13 +281,13 @@ export function createJobExpectationPageViewModel(editingId?: string): JobExpect
       { id: 'industry', label: '期望行业', value: selected.industry, required: false, placeholder: '如 不限', helperText: '选填，不填默认不限。' }
     ],
     boundaryRules: [
-      { id: 'minimum', title: '至少 1 条', description: '最后 1 条不允许删除。' },
+      { id: 'minimum', title: '保留当前期望', description: '已有期望时，最后 1 条不允许删除。' },
       { id: 'maximum', title: '最多 3 条', description: '超过 3 条时不再允许新增。' },
       { id: 'required', title: '必填项', description: '工作城市、期望职位、薪资要求必须填写。' }
     ],
     guidance: [
-      '当前期望会优先给求职者自己查看和后续投递前确认。',
-      '网络不可用时会先保留当前页面里的已保存内容。'
+      '当前期望会优先给求职者自己查看和投递前确认。',
+      '保存成功后会重新读取最新期望。'
     ]
   };
 }

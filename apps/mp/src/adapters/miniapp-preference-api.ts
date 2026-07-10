@@ -68,7 +68,7 @@ export async function updateMiniappJobExpectation(expectationId: string, data: R
 export async function deleteMiniappJobExpectation(expectationId: string) {
   await mpRequest({
     path: `${MINIAPP_JOB_EXPECTATIONS_PATH}/${encodeURIComponent(expectationId)}`,
-    method: 'DELETE' as 'GET',
+    method: 'DELETE',
     header: createMiniappSessionHeader(),
     errorTitle: '求职期望删除失败'
   });
