@@ -75,12 +75,19 @@ export class ResumeLeadApplicationDomainService {
     };
   }
 
-  createMiniappApplication(scope: CandidateScope, input: { jobId: string }) {
+  async createMiniappApplication(
+    scope: CandidateScope,
+    input: { jobId: string },
+    afterPersist?: (result: { application: ApplicationRecord; lead: ApplicationLeadRecord }) => void,
+  ) {
     const { application, lead } = this.prepareMiniappApplication(scope, input);
 
     if (this.writeRepository) {
-      return this.writeRepository.createApplicationWithLead({ application, lead });
+      return this.writeRepository.createApplicationWithLead({ application, lead, afterPersist });
     }
+
+    const result = { application, lead };
+    afterPersist?.(result);
 
     return {
       application: this.repository.saveApplication(application),

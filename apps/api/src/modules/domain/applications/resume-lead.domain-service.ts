@@ -243,8 +243,12 @@ export class ResumeLeadDomainService {
     return this.applicationService.precheckMiniappApplication(scope, input);
   }
 
-  createMiniappApplication(scope: CandidateScope, input: { jobId: string }) {
-    return this.applicationService.createMiniappApplication(scope, input);
+  createMiniappApplication(
+    scope: CandidateScope,
+    input: { jobId: string },
+    afterPersist?: Parameters<ResumeLeadApplicationDomainService['createMiniappApplication']>[2],
+  ) {
+    return this.applicationService.createMiniappApplication(scope, input, afterPersist);
   }
 
   listEnterpriseApplications(scope: EnterpriseApplicationScope, query: EnterpriseApplicationQuery) {

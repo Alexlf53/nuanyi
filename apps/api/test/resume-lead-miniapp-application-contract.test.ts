@@ -123,7 +123,8 @@ function runMiniappResumeContract() {
 
 async function runMiniappApplicationCreateContract() {
   const domain = createDomain();
-  const messageService = new StationMessageService(new StationMessageRepository());
+  const messageRepository = new StationMessageRepository();
+  const messageService = new StationMessageService(messageRepository);
   const applicationService = new MiniappApplicationApplicationService(domain, messageService);
   const enterpriseService = new EnterpriseApplicationApplicationService(domain);
   const adminService = new AdminApplicationLeadApplicationService(domain);
@@ -299,6 +300,22 @@ async function runMiniappApplicationCreateContract() {
   assert.equal(created.job.title, precheck.jobTitle);
   assert.equal(created.company.companyId, precheck.companyId);
   assert.equal(created.company.companyName, precheck.companyName);
+  const persistedApplication = domain.getCandidateApplication(
+    { userId: 'user-apply-ready' },
+    created.applicationId,
+  );
+  assert.equal(persistedApplication.resumeSnapshotId, created.resumeSnapshot.resumeSnapshotId);
+  assert.equal(persistedApplication.statusHistory.length, 1);
+  assert.equal(persistedApplication.statusHistory[0]?.toStatus, ApplicationStatus.Submitted);
+  assert.equal(
+    domain.getAdminLead({ accountId: 'admin-demo-1' }, created.leadId).lead.applicationId,
+    created.applicationId,
+  );
+  const deliveryMessage = messageRepository
+    .list('user-apply-ready')
+    .find((item) => item.relatedId === created.applicationId);
+  assert.equal(deliveryMessage?.type, 'delivery_progress');
+  assert.equal(deliveryMessage?.title, '投递成功');
 
   const duplicatePrecheck = applicationService.precheck({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
   assertSafePrecheckShape(duplicatePrecheck);
@@ -313,6 +330,39 @@ async function runMiniappApplicationCreateContract() {
   await assertCreateErrorShape(
     applicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' }),
     { exception: ConflictException, status: 409, code: 'MINIAPP_APPLICATION_DUPLICATE', message: '请勿重复投递同一职位' },
+  );
+
+  const failingDomain = createDomain();
+  const failingMessageService = new StationMessageService({
+    list: () => [],
+    unreadCount: () => 0,
+    markRead: () => {
+      throw new Error('not used');
+    },
+    markAllRead: () => 0,
+    add: () => {
+      throw new Error('station message write failed');
+    },
+  });
+  const failingApplicationService = new MiniappApplicationApplicationService(
+    failingDomain,
+    failingMessageService,
+  );
+  await assert.rejects(
+    () => failingApplicationService.create(
+      { userId: 'user-apply-ready' },
+      { jobId: 'job-demo-1' },
+    ),
+    /station message write failed/,
+  );
+  assert.equal(
+    failingDomain.listCandidateApplications({ userId: 'user-apply-ready' }).length,
+    0,
+  );
+  assert.equal(
+    failingDomain.listAdminLeads({ accountId: 'admin-demo-1' }, {}).items
+      .some((item) => item.userId === 'user-apply-ready'),
+    false,
   );
 
   const miniappList = applicationService.list({ userId: 'user-apply-ready' }, { page: '1', pageSize: '10' });

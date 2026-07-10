@@ -104,6 +104,19 @@ async function runApplicationPrismaWriteUowContract() {
   assert.equal(result.application.applicationId, application.applicationId);
   assert.equal(result.lead.leadId, lead.leadId);
   assert.deepEqual(transactionCalls, ['begin', 'commit']);
+  transactionCalls.length = 0;
+  operations.length = 0;
+  await assert.rejects(
+    () => repository.createApplicationWithLead({
+      application,
+      lead,
+      afterPersist: () => {
+        throw new Error('station message write failed');
+      },
+    }),
+    /station message write failed/,
+  );
+  assert.deepEqual(transactionCalls, ['begin']);
   assert.deepEqual(
     operations.map((operation) => operation.delegate),
     ['application.create', 'applicationStatusHistory.create', 'applicationLead.create'],

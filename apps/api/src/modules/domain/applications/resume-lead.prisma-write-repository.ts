@@ -47,6 +47,7 @@ export interface ResumeLeadPrismaWriteRepositoryPort {
   createApplicationWithLead(input: {
     application: ApplicationRecord;
     lead: ApplicationLeadRecord;
+    afterPersist?: (result: { application: ApplicationRecord; lead: ApplicationLeadRecord }) => void;
   }): Promise<{ application: ApplicationRecord; lead: ApplicationLeadRecord }>;
   updateApplicationStatus(input: { application: ApplicationRecord }): Promise<ApplicationRecord>;
   inviteEnterpriseApplicationInterview(input: {
@@ -67,6 +68,7 @@ export class ResumeLeadPrismaWriteRepository implements ResumeLeadPrismaWriteRep
   async createApplicationWithLead(input: {
     application: ApplicationRecord;
     lead: ApplicationLeadRecord;
+    afterPersist?: (result: { application: ApplicationRecord; lead: ApplicationLeadRecord }) => void;
   }): Promise<{ application: ApplicationRecord; lead: ApplicationLeadRecord }> {
     await this.prisma.$transaction(async (tx) => {
       await tx.application.create({
@@ -88,6 +90,10 @@ export class ResumeLeadPrismaWriteRepository implements ResumeLeadPrismaWriteRep
       }
       await tx.applicationLead.create({
         data: toApplicationLeadCreateData(input.lead),
+      });
+      input.afterPersist?.({
+        application: input.application,
+        lead: input.lead,
       });
     });
 
