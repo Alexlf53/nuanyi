@@ -37,19 +37,22 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
     <template v-else-if="isApplicationRecord(item)">
       <template v-if="mode === 'interview'">
         <text class="record-card__meta">{{ item.job.companyName }} · {{ item.interview?.method }} · {{ item.interview?.addressOrLink }}</text>
+        <text v-if="item.statusSourceText" class="record-card__source">{{ item.statusSourceText }} · {{ item.latestRemark }}</text>
         <RecordStatusSection
           v-if="item.interview"
           action-hint="查看投递详情和面试安排"
           compact
-          :description="item.interview.statusView.description"
+          :description="item.latestRemark ?? item.interview.statusView.description"
           :status-text="item.interview.statusView.label"
-          :time-label="`面试时间：${item.interview.time}`"
+          :time-label="`更新时间：${item.updatedAt}`"
           :tone="item.interview.statusView.tone"
         />
+        <text v-if="item.interview" class="record-card__meta">面试时间：{{ item.interview.time }}</text>
       </template>
       <template v-else>
         <text class="record-card__meta">{{ item.job.companyName }} · {{ item.job.workDistrict }}</text>
         <text class="record-card__summary">当前进度：{{ item.statusText }}</text>
+        <text v-if="item.statusSourceText" class="record-card__source">{{ item.statusSourceText }} · {{ item.latestRemark }}</text>
         <RecordStatusSection
           compact
           :description="item.latestRemark ?? '先看当前进度和投递时间，面试进展会在企业反馈后同步。'"
@@ -115,6 +118,13 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
   color: var(--ny-color-title);
   font-size: var(--ny-font-assist-size);
   font-weight: 800;
+  line-height: var(--ny-font-assist-line);
+}
+
+.record-card__source {
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  font-weight: 700;
   line-height: var(--ny-font-assist-line);
 }
 

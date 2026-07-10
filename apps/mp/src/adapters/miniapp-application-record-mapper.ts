@@ -1,12 +1,13 @@
-import { applicationStatusMeta, type ApplicationStatus } from '@nuanyi/shared-kernel';
+import { ApplicationStatus, applicationStatusMeta } from '@nuanyi/shared-kernel';
 import type { ApplicationCreateViewModel, ApplicationRecord, ApplicationStatusTone, JobSummary } from '@/types/models';
 
 type ApplicationRecordJob = Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'workDistrict'>;
+type ApplicationSourceType = 'enterprise' | 'platform' | 'system';
 
 export interface MiniappApplicationRecordListItemDto {
   applicationId: string;
   status: ApplicationStatus | string;
-  statusSource?: 'enterprise' | 'platform' | 'system';
+  statusSource?: ApplicationSourceType;
   latestRemark?: string;
   submittedAt: string;
   updatedAt: string;
@@ -40,7 +41,7 @@ export interface MiniappApplicationRecordDetailDto extends MiniappApplicationRec
     historyId: string;
     fromStatus?: ApplicationStatus | string;
     toStatus: ApplicationStatus | string;
-    sourceType: 'enterprise' | 'platform' | 'system';
+    sourceType: ApplicationSourceType;
     operatorId?: string;
     remark?: string;
     createdAt: string;
@@ -79,21 +80,22 @@ function normalizeJob(created: ApplicationCreateViewModel, job?: ApplicationReco
   };
 }
 
-function sourceText(sourceType: MiniappApplicationRecordDetailDto['statusHistory'][number]['sourceType']) {
-  const sourceMap: Record<MiniappApplicationRecordDetailDto['statusHistory'][number]['sourceType'], string> = {
+function sourceText(sourceType?: ApplicationSourceType) {
+  const sourceMap: Record<ApplicationSourceType, string> = {
     enterprise: '企业反馈',
     platform: '平台客服',
     system: '系统记录'
   };
 
-  return sourceMap[sourceType];
+  return sourceType ? sourceMap[sourceType] : '系统记录';
 }
 
 function statusView(status: ApplicationStatus | string): { label: string; tone: ApplicationStatusTone; description: string } {
-  if (status in applicationStatusMeta) {
-    const meta = applicationStatusMeta[status as ApplicationStatus];
+  const meta = applicationStatusMeta[status as ApplicationStatus];
+
+  if (meta) {
     return {
-      label: meta.label,
+      label: status === ApplicationStatus.PlatformFollowing ? '进度同步中' : meta.label,
       tone: meta.tone as ApplicationStatusTone,
       description: meta.description
     };
@@ -120,6 +122,8 @@ export function mapMiniappApplicationRecordListItem(dto: MiniappApplicationRecor
   const view = statusView(dto.status);
   const submittedAt = formatDateTime(dto.submittedAt);
   const updatedAt = formatDateTime(dto.updatedAt);
+  const statusSource = dto.statusSource ?? 'system';
+  const latestRemark = dto.latestRemark ?? view.description;
 
   return {
     id: dto.applicationId,
@@ -128,17 +132,17 @@ export function mapMiniappApplicationRecordListItem(dto: MiniappApplicationRecor
     statusTone: view.tone,
     submittedAt,
     updatedAt,
-    statusSource: dto.statusSource ?? 'system',
-    statusSourceText: dto.statusSource ? sourceText(dto.statusSource) : '系统记录',
-    latestRemark: dto.latestRemark ?? view.description,
+    statusSource,
+    statusSourceText: sourceText(statusSource),
+    latestRemark,
     resumeSnapshotCompletion: dto.resumeSnapshot.completion,
     timeline: [
       {
         id: `${dto.applicationId}-status`,
         time: formatTimelineTime(dto.updatedAt),
         statusText: view.label,
-        sourceText: '系统记录',
-        remark: view.description
+        sourceText: sourceText(statusSource),
+        remark: latestRemark
       }
     ]
   };
@@ -146,7 +150,7 @@ export function mapMiniappApplicationRecordListItem(dto: MiniappApplicationRecor
 
 export function mapMiniappApplicationRecordDetail(dto: MiniappApplicationRecordDetailDto): ApplicationRecord {
   const base = mapMiniappApplicationRecordListItem(dto);
-  const timeline = [...dto.statusHistory].reverse();
+  const timeline = [...dto.statusHistory].sort((left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime());
   const latestHistory = timeline[0];
 
   return {
