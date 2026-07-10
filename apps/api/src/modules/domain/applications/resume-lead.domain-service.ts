@@ -614,6 +614,7 @@ export class ResumeLeadDomainService {
       targetStatus: string;
       reason: string;
       operatorName: string;
+      contactTarget?: 'candidate' | 'enterprise';
       interviewStatus?: string;
       interviewInfo?: {
         interviewTime?: string;
@@ -642,8 +643,16 @@ export class ResumeLeadDomainService {
           remark: input.interviewInfo?.remark ?? remark,
         },
       );
+      const updatedLead = await this.appendOverrideFollowRecord({
+        leadId,
+        lead,
+        application: invited.application,
+        operatorId,
+        remark,
+        contactTarget: input.contactTarget,
+      });
       return {
-        lead: this.repository.getLeadById(leadId) ?? lead,
+        lead: updatedLead,
         application: invited.application,
         interview: invited.interview,
       };
@@ -661,9 +670,18 @@ export class ResumeLeadDomainService {
         status: targetInterviewStatus,
         remark,
       });
+      const currentApplication = this.repository.getApplicationById(application.applicationId) ?? application;
+      const updatedLead = await this.appendOverrideFollowRecord({
+        leadId,
+        lead,
+        application: currentApplication,
+        operatorId,
+        remark,
+        contactTarget: input.contactTarget,
+      });
       return {
-        lead: this.repository.getLeadById(leadId) ?? lead,
-        application: this.repository.getApplicationById(application.applicationId) ?? application,
+        lead: updatedLead,
+        application: currentApplication,
         interview,
       };
     }
@@ -690,10 +708,55 @@ export class ResumeLeadDomainService {
     };
 
     const persistedApplication = await this.applicationService.updateApplicationStatus(updatedApplication);
+    const updatedLead = await this.appendOverrideFollowRecord({
+      leadId,
+      lead,
+      application: persistedApplication,
+      operatorId,
+      remark,
+      contactTarget: input.contactTarget,
+    });
     return {
-      lead: this.repository.getLeadById(leadId) ?? lead,
+      lead: updatedLead,
       application: persistedApplication,
     };
+  }
+
+  private async appendOverrideFollowRecord(input: {
+    leadId: string;
+    lead: ApplicationLeadRecord;
+    application: ApplicationRecord;
+    operatorId: string;
+    remark: string;
+    contactTarget?: 'candidate' | 'enterprise';
+  }): Promise<ApplicationLeadRecord> {
+    const now = new Date().toISOString();
+    const currentLead = this.repository.getLeadById(input.leadId) ?? input.lead;
+    const enteringFollowing = currentLead.leadStatus !== DeliveryLeadStatus.Following;
+    const followRecord = {
+      followId: `lead-follow-${safeIdPart(currentLead.leadId)}-${Date.parse(now)}`,
+      contactTarget: input.contactTarget ?? 'candidate',
+      contactResult: 'platform_override',
+      note: input.remark,
+      demandTags: [],
+      operatorId: input.operatorId,
+      createdAt: now,
+    };
+    const updatedLead = {
+      ...currentLead,
+      applicationStatus: input.application.status,
+      leadStatus: DeliveryLeadStatus.Following,
+      statusStartedAt: enteringFollowing ? now : currentLead.statusStartedAt,
+      latestRemark: input.remark,
+      updatedAt: now,
+      followRecords: [...currentLead.followRecords, followRecord],
+    };
+
+    return (await this.persistAdminLeadUpdate({
+      lead: updatedLead,
+      application: input.application,
+      followRecord,
+    })).lead;
   }
 
   private requireUserScope(scope: CandidateScope): string {

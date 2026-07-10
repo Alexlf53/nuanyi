@@ -18,7 +18,7 @@
 | 主目录 | `apps/api` |
 | 当前主线 | 投递创建 UOW、企业处理投递状态、线索池、站内消息 |
 | 最近完成 | `2026-07-10-api-d06-application-create-uow-mainline-01.md` |
-| 当前派工 | `API-D08-ENTERPRISE-APPLICATION-STATUS-UOW-01` |
+| 当前派工 | `API-E06-PLATFORM-OVERRIDE-STATUS-UOW-01` |
 
 ## 交接写法
 
@@ -29,6 +29,7 @@
 
 ## 最近任务索引
 
+1. `handoffs/2026-07-10-api-e06-platform-override-status-uow-01.md`
 1. `handoffs/2026-07-10-api-d09-interview-invite-response-uow-01.md`
 1. `handoffs/2026-07-10-api-d08-enterprise-application-status-uow-01.md`
 1. `handoffs/2026-07-10-api-d06-application-create-uow-mainline-01.md`

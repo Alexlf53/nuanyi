@@ -233,7 +233,14 @@ async function runAdminInterviewContract() {
   assert.equal(cancelledDetail.data.status, InterviewStatus.Cancelled);
 
   const platformRejectDomain = createDomain();
+  const platformRejectMessageService = new StationMessageService(new StationMessageRepository());
   const platformRejectEnterpriseService = new EnterpriseApplicationApplicationService(platformRejectDomain);
+  const platformRejectEnterpriseInterviewController = new EnterpriseInterviewController(
+    new EnterpriseInterviewApplicationService(platformRejectDomain, platformRejectMessageService),
+  );
+  const platformRejectMiniappController = new MiniappInterviewController(
+    new MiniappInterviewApplicationService(platformRejectDomain, platformRejectMessageService),
+  );
   const platformRejectAdminController = new AdminInterviewController(
     new AdminInterviewApplicationService(
       platformRejectDomain,
@@ -256,6 +263,19 @@ async function runAdminInterviewContract() {
     },
   );
   assert.equal(rejectedByPlatform.data.interview.status, InterviewStatus.Rejected);
+  assert.equal(rejectedByPlatform.data.interview.statusHistory.at(-1)?.sourceType, 'platform');
+
+  const enterpriseRejectedByPlatform = await platformRejectEnterpriseInterviewController.get(
+    platformRejectInterviewId,
+    'company-demo-1',
+    'enterprise-account-1',
+  );
+  assert.equal(enterpriseRejectedByPlatform.data.status, InterviewStatus.Rejected);
+  assert.equal(enterpriseRejectedByPlatform.data.statusHistory.at(-1)?.sourceType, 'platform');
+
+  const miniappRejectedByPlatform = await platformRejectMiniappController.get(platformRejectInterviewId, 'user-demo-1');
+  assert.equal(miniappRejectedByPlatform.data.status, InterviewStatus.Rejected);
+  assert.equal(miniappRejectedByPlatform.data.statusHistory.at(-1)?.sourceType, 'platform');
 
   const rejectedList = await platformRejectAdminController.list('admin-demo-1', {
     status: InterviewStatus.Rejected,
@@ -281,6 +301,83 @@ async function runAdminInterviewContract() {
     }),
     (error) => {
       assertHttpErrorShape(error, 'ADMIN_INTERVIEW_SET_STATUS_REQUIRED', '平台改状态目标不能为空', 400);
+      return true;
+    },
+  );
+
+  const platformPendingDomain = createDomain();
+  const platformPendingEnterpriseService = new EnterpriseApplicationApplicationService(platformPendingDomain);
+  const platformPendingAdminController = new AdminInterviewController(
+    new AdminInterviewApplicationService(
+      platformPendingDomain,
+      new AdminSessionService(
+        new LimitedAdminSessionAdapter([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
+      ),
+      new AuthorizationPolicyService(),
+    ),
+  );
+  await platformPendingEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备平台改待面试' });
+  const platformPendingInvite = await platformPendingEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
+  const platformPendingInterviewId = platformPendingInvite.interview?.interviewId as string;
+  const pendingByPlatform = await platformPendingAdminController.setStatus(
+    platformPendingInterviewId,
+    'admin-demo-1',
+    'supervisor',
+    {
+      status: InterviewStatus.PendingInterview,
+      remark: '平台电话确认候选人会参加面试',
+    },
+  );
+  assert.equal(pendingByPlatform.data.interview.status, InterviewStatus.PendingInterview);
+  assert.equal(pendingByPlatform.data.interview.statusHistory.at(-1)?.sourceType, 'platform');
+
+  const platformExpiredDomain = createDomain();
+  const platformExpiredEnterpriseService = new EnterpriseApplicationApplicationService(platformExpiredDomain);
+  const platformExpiredAdminController = new AdminInterviewController(
+    new AdminInterviewApplicationService(
+      platformExpiredDomain,
+      new AdminSessionService(
+        new LimitedAdminSessionAdapter([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
+      ),
+      new AuthorizationPolicyService(),
+    ),
+  );
+  await platformExpiredEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备平台改超时' });
+  const platformExpiredInvite = await platformExpiredEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
+  const platformExpiredInterviewId = platformExpiredInvite.interview?.interviewId as string;
+  const expiredByPlatform = await platformExpiredAdminController.setStatus(
+    platformExpiredInterviewId,
+    'admin-demo-1',
+    'supervisor',
+    {
+      status: InterviewStatus.Expired,
+      remark: '平台代录候选人超时未确认',
+    },
+  );
+  assert.equal(expiredByPlatform.data.interview.status, InterviewStatus.Expired);
+  assert.equal(expiredByPlatform.data.interview.statusHistory.at(-1)?.sourceType, 'platform');
+
+  const missingReasonDomain = createDomain();
+  const missingReasonEnterpriseService = new EnterpriseApplicationApplicationService(missingReasonDomain);
+  const missingReasonAdminController = new AdminInterviewController(
+    new AdminInterviewApplicationService(
+      missingReasonDomain,
+      new AdminSessionService(
+        new LimitedAdminSessionAdapter([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
+      ),
+      new AuthorizationPolicyService(),
+    ),
+  );
+  await missingReasonEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备平台原因必填' });
+  const missingReasonInvite = await missingReasonEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
+  const missingReasonInterviewId = missingReasonInvite.interview?.interviewId as string;
+  await assert.rejects(
+    () => missingReasonAdminController.setStatus(missingReasonInterviewId, 'admin-demo-1', 'supervisor', {
+      status: InterviewStatus.Rejected,
+      remark: ' ',
+    }),
+    (error) => {
+      assertHttpErrorShape(error, 'ADMIN_INTERVIEW_OVERRIDE_REASON_REQUIRED', '请先填写代录原因', 400);
       return true;
     },
   );

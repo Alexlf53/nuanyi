@@ -26,6 +26,9 @@ export function mapAdminInterviewError(error: unknown): never {
   if (message === '平台改状态目标不能为空') {
     throw createAdminInterviewHttpException(400, 'ADMIN_INTERVIEW_SET_STATUS_REQUIRED', '平台改状态目标不能为空');
   }
+  if (message === 'Interview override reason is required') {
+    throw createAdminInterviewHttpException(400, 'ADMIN_INTERVIEW_OVERRIDE_REASON_REQUIRED', '请先填写代录原因');
+  }
   if (message === 'Admin scope is required') {
     throw createAdminInterviewHttpException(400, 'ADMIN_INTERVIEW_SCOPE_REQUIRED', '平台登录状态必填');
   }

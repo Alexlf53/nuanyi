@@ -88,6 +88,7 @@ export class AdminInterviewApplicationService {
       if (!body.status) {
         throw new Error('平台改状态目标不能为空');
       }
+      requireOverrideReason(body.remark);
       return toInterviewActionResult(
         await this.domainService.transitionAdminInterview(scope, interviewId, {
           status: body.status,
@@ -108,6 +109,7 @@ export class AdminInterviewApplicationService {
     try {
       const session = this.adminSessionService.resolve(scope);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.complete');
+      requireOverrideReason(body.remark);
       return toInterviewActionResult(
         await this.domainService.transitionAdminInterview(scope, interviewId, {
           status,
@@ -118,4 +120,12 @@ export class AdminInterviewApplicationService {
       mapAdminInterviewError(error);
     }
   }
+}
+
+function requireOverrideReason(remark: string | undefined) {
+  const normalized = remark?.trim();
+  if (!normalized) {
+    throw new Error('Interview override reason is required');
+  }
+  return normalized;
 }

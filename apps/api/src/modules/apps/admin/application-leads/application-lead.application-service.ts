@@ -134,6 +134,7 @@ export class AdminApplicationLeadApplicationService {
         targetStatus,
         reason,
         operatorName,
+        contactTarget: body.contactTarget,
         interviewStatus: body.interviewStatus,
         interviewInfo: {
           interviewTime: body.interviewInfo?.interviewTime ?? body.interviewAt,

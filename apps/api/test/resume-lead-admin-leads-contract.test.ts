@@ -169,13 +169,39 @@ async function runAdminLeadOverrideContract() {
     new InProcessAuditLogWriter(),
     new StationMessageService(new StationMessageRepository()),
   );
+  const messageService = new StationMessageService(new StationMessageRepository());
+  const miniappApplicationService = new MiniappApplicationApplicationService(domain, messageService);
+  const enterpriseApplicationService = new EnterpriseApplicationApplicationService(domain, null, undefined, messageService);
   const scope = { accountId: 'admin-demo-1' };
-  const enterpriseService = new EnterpriseApplicationApplicationService(domain);
-  await enterpriseService.markSuitable(
+  await enterpriseApplicationService.markSuitable(
     { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
     'application-demo-1',
     { remark: '平台代录前先进入待邀约' },
   );
+
+  const platformViewed = await service.overrideStatus(scope, 'lead-demo-3', {
+    targetStatus: ApplicationStatus.Viewed,
+    reason: '平台电话确认企业已查看简历',
+    operatorName: '客服小王',
+    contactTarget: 'enterprise',
+  });
+  assert.equal(platformViewed.applicationStatus, ApplicationStatus.Viewed);
+  assert.equal(platformViewed.statusHistory.at(-1)?.sourceType, 'platform');
+  assert.equal(platformViewed.statusHistory.at(-1)?.remark, '客服小王：平台电话确认企业已查看简历');
+  assert.equal(platformViewed.followRecords.at(-1)?.note, '客服小王：平台电话确认企业已查看简历');
+  assert.equal(platformViewed.followRecords.at(-1)?.contactTarget, 'enterprise');
+
+  const miniappOverrideDetail = miniappApplicationService.getDetail({ userId: 'user-demo-3' }, 'application-demo-3');
+  assert.equal(miniappOverrideDetail.status, ApplicationStatus.Viewed);
+  assert.equal(miniappOverrideDetail.statusHistory.at(-1)?.sourceType, 'platform');
+  assert.equal(miniappOverrideDetail.statusHistory.at(-1)?.remark, '客服小王：平台电话确认企业已查看简历');
+
+  const enterpriseOverrideDetail = await enterpriseApplicationService.getDetail(
+    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
+    'application-demo-3',
+  );
+  assert.equal(enterpriseOverrideDetail.status, ApplicationStatus.Viewed);
+  assert.equal(enterpriseOverrideDetail.statusHistory.at(-1)?.sourceType, 'platform');
 
   const invited = await service.overrideStatus(scope, 'lead-demo-1', {
     targetStatus: 'interview_invited',
@@ -191,6 +217,7 @@ async function runAdminLeadOverrideContract() {
   });
   assert.equal(invited.applicationStatus, 'interview_invited');
   assert.equal(invited.statusHistory.at(-1)?.toStatus, 'interview_invited');
+  assert.equal(invited.followRecords.at(-1)?.note, '客服小王：平台电话代录面试邀约');
 
   const interviewId = domain.listCandidateInterviews({ userId: 'user-demo-1' }, {}).items[0]?.interview.interviewId;
   assert.ok(interviewId);
@@ -205,10 +232,11 @@ async function runAdminLeadOverrideContract() {
     operatorName: '客服小王',
   });
   assert.equal(passed.applicationStatus, 'interview_invited');
-  assert.equal(passed.followRecords.length, 0);
+  assert.equal(passed.followRecords.at(-1)?.note, '客服小王：平台回访确认面试通过');
 
   const detail = await service.getDetail(scope, 'lead-demo-1');
   assert.equal(detail.applicationStatus, 'interview_invited');
+  assert.equal(detail.followRecords.at(-1)?.note, '客服小王：平台回访确认面试通过');
 }
 
 export async function runResumeLeadAdminLeadsContract() {
