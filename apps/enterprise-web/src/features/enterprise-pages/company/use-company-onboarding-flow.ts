@@ -128,7 +128,10 @@ export function useCompanyOnboardingFlow({
         logoFileName: currentValues.logoFileName,
         logoFileRef: currentValues.logoFileRef,
       };
-      await saveCompanyProfile(toCompanyOnboardingApiSubmitInput(submitValues, sessionContext), sessionContext);
+      await saveCompanyProfile(
+        toCompanyOnboardingApiSubmitInput(submitValues, sessionContext, onboardingState.formValues),
+        sessionContext,
+      );
       const refreshedState = await getCurrentCompanyProfile(sessionContext);
       if (!refreshedState) {
         throw new Error('保存成功后暂未读回企业资料，请稍后刷新重试');
