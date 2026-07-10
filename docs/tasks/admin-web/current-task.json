@@ -1,23 +1,23 @@
 {
-  "id": "ADMIN-E11-OPERATION-LOG-RUNTIME-SMOKE-01",
+  "id": "ADMIN-E11-OPERATION-LOG-E2E-CLOSEOUT-02",
   "module": "operation-log-runtime",
-  "goal": "平台端完成操作日志真实运行验收，确认角色保存日志能在 `/settings/logs` 查询、展示和刷新。",
+  "goal": "完成角色保存到操作日志查询、页面刷新和 API 失败态的真实端到端验收，关闭 E11 未验收项。",
   "scope": [
     "apps/admin-web",
     "docs/tasks/admin-web"
   ],
   "files_hint": [
+    "apps/admin-web/src/app/settings/roles",
     "apps/admin-web/src/app/settings/logs",
     "apps/admin-web/src/features/platform-pages/settings",
-    "apps/admin-web/src/features/platform-pages/shared",
-    "apps/api/test"
+    "apps/admin-web/src/features/platform-pages/shared"
   ],
   "acceptance": [
-    "重启 API 后执行角色保存，再由 `/settings/logs` 读回对应操作日志",
-    "日志字段覆盖操作人、模块、动作、目标对象、前后状态、结果和时间",
-    "刷新日志页后仍只展示 API 返回，不造本地成功数据",
-    "API 不可用时页面保持自然错误态并提供重试入口",
-    "完成平台端 typecheck/build 和 `/settings/roles`、`/settings/logs` HTTP 200"
+    "使用隔离端口启动最新 main 的 API 与平台端，执行真实角色保存",
+    "日志页读回同一次保存产生的日志，字段覆盖操作人、模块、动作、目标对象、前后状态、结果和时间",
+    "刷新日志页后数据仍来自 API；关闭 API 后页面出现自然错误态和重试入口",
+    "发现平台端缺陷时只修 adapter/view；发现 API 契约缺陷时记录证据回派，不跨端复制规则",
+    "完成 typecheck/build、目标页面 HTTP 200，并记录服务地址与探活结果"
   ],
   "test": [
     "pnpm --filter @nuanyi/admin-web typecheck",
@@ -26,7 +26,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "先确认 API-A06 已在当前 main，运行验收发现契约问题时只记录并回派 API，不在平台端复制业务规则",
-    "不做导出、复杂筛选、RBAC/data scope 或 guard-only"
+    "本轮核心是可复现的真实运行证据，不做 docs-only 或 guard-only",
+    "使用独立端口，避免影响主集成服务"
   ]
 }

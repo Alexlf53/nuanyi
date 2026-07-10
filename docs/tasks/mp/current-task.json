@@ -1,33 +1,34 @@
 {
-  "id": "MP-F04-STATION-MESSAGE-DURABLE-READBACK-01",
-  "module": "station-message-readback",
-  "goal": "小程序消息面板接入持久化消息读回，验证 API 重启后列表、未读数、单条已读和全部已读仍稳定。",
+  "id": "MP-F04-STATION-MESSAGE-E2E-CLOSEOUT-02",
+  "module": "station-message-runtime",
+  "goal": "完成 API 重启后的消息列表、未读数、单条已读和全部已读真实读回验收，关闭 F04 运行态缺口。",
   "scope": [
     "apps/mp",
     "docs/tasks/mp"
   ],
   "files_hint": [
-    "apps/mp/src/adapters/message-adapter.ts",
+    "apps/mp/src/adapters/miniapp-message-api.ts",
+    "apps/mp/src/adapters/notification-store.ts",
     "apps/mp/src/pages/messages",
-    "apps/mp/src/pages/profile",
-    "apps/mp/src/pages/jobs",
-    "apps/mp/src/components"
+    "apps/mp/src/components/MessagePanel.vue",
+    "apps/mp/scripts"
   ],
   "acceptance": [
-    "消息列表和未读数只来自 API 持久化读回，不保留本地成功数据兜底",
-    "单条已读和全部已读成功后刷新当前列表与未读数",
-    "API 失败和空数据显示自然错误态/空态，不出现假消息",
-    "补小程序 typecheck/build，并完成可执行的消息页 HTTP 或预览验收",
-    "不做推送通知、消息模板重构、地图、人才搜索、VIP"
+    "使用隔离端口启动最新 main 的 API 与 H5，生成或读取一条真实持久化消息",
+    "API 重启后消息列表与未读数保持，单条已读和全部已读后重新读回一致",
+    "API 不可用和空数据时页面分别展示自然错误态与空态，不出现 fixture/storage 假消息",
+    "消息跳转继续只由 relatedType/relatedId 驱动，不恢复 mockTarget",
+    "完成源码边界检查、typecheck/build、消息页 HTTP 200 或浏览器验收并记录服务地址"
   ],
   "test": [
+    "node --experimental-strip-types apps/mp/scripts/verify-miniapp-message-durable-readback-source.ts",
     "pnpm --filter @nuanyi/mp typecheck",
     "pnpm --filter @nuanyi/mp build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "依赖 API-A07 的稳定契约；先检查 adapter 是否仍保留 mockTarget 或本地初始消息",
-    "优先复用现有 MessagePanel 和消息状态组件，不改业务状态机"
+    "依赖已合入 main 的 API-A07 Prisma 消息仓储；数据库不可用时先给出具体基础设施证据，再做可执行替代验证",
+    "本轮不做推送通知、消息模板重构或业务状态机改动"
   ]
 }

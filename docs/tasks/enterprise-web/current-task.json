@@ -1,23 +1,23 @@
 {
-  "id": "ENTERPRISE-F04-COMPANY-FILE-READBACK-01",
-  "module": "company-file-readback",
-  "goal": "企业端收口企业 Logo 与营业执照文件材料的真实读回和删除后状态，保持统一文件底座契约。",
+  "id": "ENTERPRISE-F01-SHELL-COMPANY-LOGO-READBACK-02",
+  "module": "company-logo-readback",
+  "goal": "让企业端壳层 Logo 消费企业资料 API 的真实 Logo 元数据，并保留企业名称文字头像兜底。",
   "scope": [
     "apps/enterprise-web",
     "docs/tasks/enterprise-web"
   ],
   "files_hint": [
-    "apps/enterprise-web/src/features/enterprise-pages/company",
-    "apps/enterprise-web/src/features/enterprise-pages/shared",
-    "apps/api/src/modules/foundation/files",
-    "packages/shared-kernel/src/contracts"
+    "apps/enterprise-web/src/features/enterprise-shell",
+    "apps/enterprise-web/src/features/enterprise-pages/company/company-onboarding-api-adapter.ts",
+    "apps/enterprise-web/src/app",
+    "apps/enterprise-web/src/features/enterprise-pages/shared"
   ],
   "acceptance": [
-    "企业资料页读取 API 返回的 logo/business license 文件元数据并正确展示已上传状态",
-    "删除 Logo 或营业执照后，提交 payload 使用统一文件底座语义，读回后不残留旧文件状态",
-    "文件 API 失败时显示自然错误态，不伪造上传成功或文件 URL",
-    "补企业端 typecheck/build，并完成企业资料页 HTTP 200 或可执行页面验收",
-    "不在企业端实现 OSS、文件状态机或新的本地文件契约"
+    "企业壳层从现有企业资料 API/adapter 读取 Logo URL，不新增页面直连 fetch",
+    "有有效 Logo URL 时侧栏展示真实图片，无 Logo 或读取失败时展示企业名称文字头像",
+    "路由切换与刷新后 Logo 状态稳定，不显示破图或工程态文案",
+    "不在 session 中硬编码 Logo，不复制企业资料 DTO 或文件状态机",
+    "完成 typecheck/build，并对 /dashboard 与 /company 做 HTTP 200 或浏览器验收"
   ],
   "test": [
     "pnpm --filter @nuanyi/enterprise-web typecheck",
@@ -26,7 +26,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "先 rg 定位 company onboarding/file client/prepare upload/readback/delete，再对照 A04 文件底座契约",
-    "优先复用现有企业资料页面和 adapter；若 API 契约不足，记录缺口并回派 API，不在页面造字段"
+    "复用 CompanyLogoAvatar 与现有 company profile adapter；不要修改 API/shared-kernel",
+    "失败态只做自然兜底，不伪造文件 URL"
   ]
 }

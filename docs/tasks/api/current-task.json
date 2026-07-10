@@ -1,35 +1,36 @@
 {
-  "id": "API-A07-STATION-MESSAGE-PRISMA-PERSISTENCE-01",
-  "module": "station-message-persistence",
-  "goal": "将站内消息从 in-memory/dev repository 收口到 Prisma 持久化，保持小程序消息列表、未读数和已读动作契约不变。",
+  "id": "API-A04-COMPANY-FILE-CLEAR-LIFECYCLE-01",
+  "module": "company-file-lifecycle",
+  "goal": "补齐企业 Logo 与营业执照的显式清除、完整元数据和 Prisma 读回语义，解除企业端 F04 删除闭环阻断。",
   "scope": [
     "apps/api",
     "packages/shared-kernel",
+    "prisma",
     "docs/tasks/api"
   ],
   "files_hint": [
-    "apps/api/src/modules/foundation/messages",
-    "apps/api/src/modules/apps/miniapp",
-    "prisma",
     "packages/shared-kernel/src/contracts",
+    "apps/api/src/modules/apps/enterprise-bff/company-onboarding",
+    "apps/api/src/modules/domain/company-onboarding",
+    "apps/api/src/modules/foundation/files",
     "apps/api/test"
   ],
   "acceptance": [
-    "新增站内消息 Prisma 模型和最小迁移，字段覆盖收件人、标题、正文、来源、已读状态、创建时间",
-    "保留现有 miniapp messages list/detail/read-all 接口响应契约，不让前端感知 repository 替换",
-    "业务事件写入消息与列表读取使用同一持久化来源，重启 API 后消息仍可读",
-    "补 message persistence contract/smoke，覆盖列表、单条已读和全部已读",
-    "不做推送通知、复杂消息模板、消息反向驱动业务状态或完整生产消息中心"
+    "保存契约能明确区分文件未修改与显式清除，不使用 undefined/null 混淆语义",
+    "Logo 或营业执照清除后 Prisma 关联被移除，再次读取不返回旧文件",
+    "FileAssetDto 读回包含 A04 需要的 fileId、fileName、fileUrl、mimeType、fileSize、createdAt",
+    "替换文件时只保留新关联，不误删其他 owner/purpose 的文件元数据",
+    "补 contract 覆盖未修改、清除、替换、重启后读回，并完成 API typecheck/build"
   ],
   "test": [
-    "pnpm --filter @nuanyi/api exec tsx test/*message*.test.ts",
+    "pnpm --filter @nuanyi/api exec tsx test/*company*file*.test.ts",
     "pnpm --filter @nuanyi/api typecheck",
     "pnpm --filter @nuanyi/api build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "先 rg 定位 AuditLogModule、InProcessAuditLogWriter、admin rbac save 和平台 logs adapter，再读目标片段",
-    "只做可演示查询，不把 in-process sink 包装成生产完成态"
+    "先检查 feat/api-file-delete-lifecycle-20260710 的历史提交，但从最新 main 新建自己的分支，不改旧 worktree",
+    "这是公共契约和存储边界任务，先读公共底座；不实现真实 OSS 删除"
   ]
 }
