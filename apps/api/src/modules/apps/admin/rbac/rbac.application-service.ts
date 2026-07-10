@@ -73,6 +73,13 @@ export class AdminRbacApplicationService {
       action: 'update',
       outcome: 'accepted',
       correlationId: `${session.accountId}:${roleId}`,
+      operatorName: session.accountId,
+      module: '平台设置',
+      actionLabel: '保存角色权限',
+      targetObject: `角色:${roleId}`,
+      beforeStatus: null,
+      afterStatus: '已保存',
+      result: '成功',
     });
     return role;
   }

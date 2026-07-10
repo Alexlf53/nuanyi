@@ -9,6 +9,8 @@ import { AdminInterviewController } from '../admin/interviews/interview.controll
 import { AdminAuthController } from '../admin/auth/auth.controller';
 import { AdminMarketingContactLeadApplicationService } from '../admin/marketing-contact-leads/marketing-contact-lead.application-service';
 import { AdminMarketingContactLeadController } from '../admin/marketing-contact-leads/marketing-contact-lead.controller';
+import { AdminOperationLogApplicationService } from '../admin/operation-logs/operation-log.application-service';
+import { AdminOperationLogController } from '../admin/operation-logs/operation-log.controller';
 import { AdminRbacApplicationService } from '../admin/rbac/rbac.application-service';
 import { AdminRbacController } from '../admin/rbac/rbac.controller';
 import { AdminWorkbenchApplicationService } from '../admin/workbench/workbench.application-service';
@@ -48,6 +50,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     AdminInterviewController,
     AdminAuthController,
     AdminRbacController,
+    AdminOperationLogController,
     AdminDisabilityCertificationController,
     AdminMarketingContactLeadController,
     AdminWorkbenchController,
@@ -59,6 +62,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     AdminApplicationLeadApplicationService,
     AdminInterviewApplicationService,
     AdminRbacApplicationService,
+    AdminOperationLogApplicationService,
     AdminDisabilityCertificationApplicationService,
     AdminMarketingContactLeadApplicationService,
     AdminWorkbenchApplicationService,

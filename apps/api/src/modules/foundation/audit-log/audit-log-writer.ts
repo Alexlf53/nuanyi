@@ -33,6 +33,14 @@ export interface AuditLogWriteEvent {
   resourceKind?: 'auditTask' | 'material' | 'lead' | 'application' | 'interview';
   action?: 'review' | 'view' | 'assign' | 'follow' | 'complete' | 'update' | 'invite';
   outcome?: 'accepted' | 'rejected' | 'degraded' | 'denied';
+  operatorName?: string;
+  module?: string;
+  actionLabel?: string;
+  targetObject?: string;
+  beforeStatus?: string | null;
+  afterStatus?: string | null;
+  result?: string;
+  operatedAt?: string;
 }
 
 export interface AuditLogWriteEventEnvelope {
@@ -43,6 +51,14 @@ export interface AuditLogWriteEventEnvelope {
   resourceKind?: 'auditTask' | 'material' | 'lead' | 'application' | 'interview';
   action?: 'review' | 'view' | 'assign' | 'follow' | 'complete' | 'update' | 'invite';
   outcome?: 'accepted' | 'rejected' | 'degraded' | 'denied';
+  operatorName?: string;
+  module?: string;
+  actionLabel?: string;
+  targetObject?: string;
+  beforeStatus?: string | null;
+  afterStatus?: string | null;
+  result?: string;
+  operatedAt: string;
   containsUserPrivacy: false;
   containsSessionRaw: false;
   containsBusinessPayload: false;
@@ -57,6 +73,7 @@ export interface AuditLogWriteResult {
 export interface AuditLogWriterPort {
   getDiagnostic(): AuditLogWriterDiagnostic;
   write(event: AuditLogWriteEvent): Promise<AuditLogWriteResult>;
+  listEnvelopes(): AuditLogWriteEventEnvelope[];
 }
 
 export interface AuditLogActionCoverageGuardResult {
@@ -131,6 +148,10 @@ export class UnconfiguredAuditLogWriter implements AuditLogWriterPort {
       degraded: true,
       reason: 'foundation audit-log production writer is not configured',
     };
+  }
+
+  listEnvelopes(): AuditLogWriteEventEnvelope[] {
+    return [];
   }
 }
 
@@ -260,6 +281,14 @@ export function createAuditLogWriteEventEnvelope(event: AuditLogWriteEvent): Aud
     ...(event.resourceKind ? { resourceKind: event.resourceKind } : {}),
     ...(event.action ? { action: event.action } : {}),
     ...(event.outcome ? { outcome: event.outcome } : {}),
+    ...(event.operatorName ? { operatorName: event.operatorName } : {}),
+    ...(event.module ? { module: event.module } : {}),
+    ...(event.actionLabel ? { actionLabel: event.actionLabel } : {}),
+    ...(event.targetObject ? { targetObject: event.targetObject } : {}),
+    ...(event.beforeStatus !== undefined ? { beforeStatus: event.beforeStatus } : {}),
+    ...(event.afterStatus !== undefined ? { afterStatus: event.afterStatus } : {}),
+    ...(event.result ? { result: event.result } : {}),
+    operatedAt: event.operatedAt ?? new Date().toISOString(),
     containsUserPrivacy: false,
     containsSessionRaw: false,
     containsBusinessPayload: false,

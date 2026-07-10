@@ -1,11 +1,14 @@
-import { Body, Controller, Get, Headers, Param, Put } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Inject, Param, Put } from '@nestjs/common';
 import { ok } from '../../../../common/dto/api-response.dto';
 import { AdminRbacApplicationService } from './rbac.application-service';
 import type { AdminRoleSaveDto } from './rbac.dto';
 
 @Controller('admin/settings/roles')
 export class AdminRbacController {
-  constructor(private readonly applicationService: AdminRbacApplicationService) {}
+  constructor(
+    @Inject(AdminRbacApplicationService)
+    private readonly applicationService: AdminRbacApplicationService,
+  ) {}
 
   @Get()
   list() {
