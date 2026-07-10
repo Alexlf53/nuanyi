@@ -20,6 +20,7 @@
 4. `pnpm --filter @nuanyi/api build` 通过。
 5. `DATABASE_URL=... pnpm exec prisma validate --schema prisma/schema.prisma` 通过。
 6. `git diff --check` 通过。
+7. 集成 CR 修正 `StationMessagePrismaRepository` 的 Nest 注入令牌，并新增回归断言；消息 Prisma contract、消息 HTTP contract、API typecheck/build 复验通过。
 
 ## 运行态与风险
 
@@ -33,3 +34,8 @@
 分支：`feat/api-a07-station-message-persistence`
 独立工作树：`/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/api-a07-station-message-persistence`
 当前状态：代码提交已完成；本次 handoff 文档补充提交后工作树保持 clean。
+
+## 集成 CR
+
+1. 修正 `PrismaService` type-only 导入导致编译后 Nest 构造参数令牌变为 `Function` 的启动阻断。
+2. 仓储构造函数显式使用 `@Inject(PrismaService)`，避免依赖装饰器元数据推断。

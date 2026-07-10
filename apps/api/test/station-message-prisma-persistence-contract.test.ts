@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { SELF_DECLARED_DEPS_METADATA } from '@nestjs/common/constants';
+import { PrismaService } from '../src/modules/foundation/database/prisma.service';
 import { StationMessagePrismaRepository } from '../src/modules/foundation/messages/station-message.prisma-repository';
 
 type Row = { id: string; userId: string; type: string; title: string; summary: string; relatedType: string; relatedId: string; readAt: Date | null; createdAt: Date };
@@ -30,6 +32,14 @@ function createFakePrisma() {
 }
 
 async function run() {
+  assert.equal(
+    Reflect.getMetadata(SELF_DECLARED_DEPS_METADATA, StationMessagePrismaRepository)?.find(
+      (dependency: { index: number }) => dependency.index === 0,
+    )?.param,
+    PrismaService,
+    'Nest must receive an explicit PrismaService injection token',
+  );
+
   const fakePrisma = createFakePrisma();
   const firstRepository = new StationMessagePrismaRepository(fakePrisma as never);
   const created = await firstRepository.add({ userId: 'user-persisted', type: 'system', title: '持久化消息', summary: '测试消息', relatedType: 'system', relatedId: 'system-1' });
