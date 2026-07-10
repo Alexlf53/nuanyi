@@ -79,7 +79,7 @@ if (LEAD_POOL_ACTION_REAL_API_POLICY.refreshDetailSourceOfTruth !== 'backend_det
   ['action result consumption', sources.leadsPage, 'const updatedLead = await action()'],
   ['success refresh', sources.leadsPage, 'await refreshAfterAction(updatedLead)'],
   ['list reread', sources.leadsPage, 'await loadRows(submittedQuery)'],
-  ['detail reread', sources.leadsPage, 'await refreshDetail(updatedLead.leadId, updatedLead)'],
+  ['detail reread', sources.leadsPage, 'await refreshDetail(updatedLead.leadId)'],
   ['refresh failure safe copy', sources.leadsPage, "getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试')"],
   ['action error safe copy', sources.leadsPage, 'messageApi.error(getSafeLeadPoolActionErrorMessage(error))'],
   ['override status submit', sources.leadsPage, 'const submitOverrideStatus = async'],

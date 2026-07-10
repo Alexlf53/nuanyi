@@ -830,12 +830,9 @@ if (
 }
 
 [
-  'shouldKeepActionDetailAfterRefresh',
-  "return LEAD_POOL_API_SOURCE !== 'api'",
-  'setDetail(updatedLead)',
   'refreshAfterAction(updatedLead)',
   'await loadRows(submittedQuery)',
-  'await refreshDetail(updatedLead.leadId, updatedLead)',
+  'await refreshDetail(updatedLead.leadId)',
 ].forEach((requiredToken) => {
   if (!leadsPageSource.includes(requiredToken)) {
     throw new Error(`Lead pool action success must refresh list/detail without hiding API inconsistency: ${requiredToken}`);

@@ -1,7 +1,7 @@
 'use client';
 
 import { SearchOutlined } from '@ant-design/icons';
-import { Button, Card, Empty, Form, Input, Select, Space, Table, Tabs, message } from 'antd';
+import { Alert, Button, Card, Empty, Form, Input, Select, Space, Table, Tabs, message } from 'antd';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { buildCountedAdminTabItems, type AdminTabCountMap } from '../shared/admin-tabs';
@@ -35,10 +35,6 @@ import {
   type LeadPoolFilterValues,
 } from './lead-pool-page-config';
 
-function shouldKeepActionDetailAfterRefresh() {
-  return false;
-}
-
 function applyLeadPoolClientFilters(rows: LeadPoolRow[], query: LeadPoolListQuery) {
   if (query.slaStatus === 'overdue') {
     return rows.filter((row) => row.isResumeSlaOverdue);
@@ -50,6 +46,9 @@ function applyLeadPoolClientFilters(rows: LeadPoolRow[], query: LeadPoolListQuer
 export function LeadsPage() {
   const [rows, setRows] = useState<LeadPoolRow[]>([]);
   const [detail, setDetail] = useState<LeadPoolDetail | null>(null);
+  const [listReadError, setListReadError] = useState<string | null>(null);
+  const [detailReadError, setDetailReadError] = useState<string | null>(null);
+  const [detailLeadId, setDetailLeadId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
@@ -75,12 +74,15 @@ export function LeadsPage() {
 
   const loadRows = useCallback(async (query: LeadPoolListQuery) => {
     setIsLoading(true);
+    setListReadError(null);
     try {
       const nextRows = await leadPoolApi.list(query);
       setRows(applyLeadPoolClientFilters(nextRows, query));
     } catch (error) {
       setRows([]);
-      messageApi.error(getSafeLeadPoolReadErrorMessage(error));
+      const errorMessage = getSafeLeadPoolReadErrorMessage(error);
+      setListReadError(errorMessage);
+      messageApi.error(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -99,43 +101,35 @@ export function LeadsPage() {
     [form],
   );
 
-  const openDetail = async (row: LeadPoolRow) => {
-    setIsDetailOpen(true);
+  const loadDetail = async (leadId: string) => {
     setIsDetailLoading(true);
     setDetail(null);
+    setDetailReadError(null);
 
     try {
-      const nextDetail = await leadPoolApi.detail(row.leadId);
+      const nextDetail = await leadPoolApi.detail(leadId);
       setDetail(nextDetail);
     } catch (error) {
-      messageApi.error(getSafeLeadPoolReadErrorMessage(error));
+      const errorMessage = getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试');
+      setDetailReadError(errorMessage);
+      messageApi.error(errorMessage);
     } finally {
       setIsDetailLoading(false);
     }
   };
 
-  const refreshDetail = async (leadId: string, actionDetail?: LeadPoolDetail) => {
+  const openDetail = (row: LeadPoolRow) => {
+    setIsDetailOpen(true);
+    setDetailLeadId(row.leadId);
+    void loadDetail(row.leadId);
+  };
+
+  const refreshDetail = async (leadId: string) => {
     if (!isDetailOpen) {
-      return actionDetail ?? null;
+      return;
     }
 
-    try {
-      const nextDetail = await leadPoolApi.detail(leadId);
-      const reconciledDetail = actionDetail && shouldKeepActionDetailAfterRefresh()
-        ? actionDetail
-        : nextDetail;
-
-      setDetail(reconciledDetail);
-      return reconciledDetail;
-    } catch (error) {
-      messageApi.error(getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试'));
-      if (actionDetail) {
-        setDetail(actionDetail);
-        return actionDetail;
-      }
-
-      return null;
-    }
+    await loadDetail(leadId);
   };
 
   const handleSearch = () => {
@@ -164,12 +158,18 @@ export function LeadsPage() {
   };
 
   const refreshAfterAction = async (updatedLead: LeadPoolDetail) => {
-    if (isDetailOpen) {
-      setDetail(updatedLead);
-    }
-
     await loadRows(submittedQuery);
-    await refreshDetail(updatedLead.leadId, updatedLead);
+    await refreshDetail(updatedLead.leadId);
+  };
+
+  const retryListRead = () => {
+    void loadRows(submittedQuery);
+  };
+
+  const retryDetailRead = () => {
+    if (detailLeadId) {
+      void loadDetail(detailLeadId);
+    }
   };
 
   const runLeadAction = async (
@@ -352,6 +352,15 @@ export function LeadsPage() {
           </Space.Compact>
         </div>
       </SearchCard>
+      {listReadError ? (
+        <Alert
+          className="admin-page-alert"
+          message={listReadError}
+          type="error"
+          showIcon
+          action={<Button size="small" onClick={retryListRead}>重试</Button>}
+        />
+      ) : null}
       <Card className="admin-page-fill">
         <Tabs
           activeKey={activeStatusTab}
@@ -377,8 +386,14 @@ export function LeadsPage() {
         detail={detail}
         isOpen={isDetailOpen}
         isLoading={isDetailLoading}
+        readError={detailReadError}
         footerActions={detail ? renderLeadActions(detail) : null}
-        onClose={() => setIsDetailOpen(false)}
+        onClose={() => {
+          setIsDetailOpen(false);
+          setDetailLeadId(null);
+          setDetailReadError(null);
+        }}
+        onRetry={retryDetailRead}
       />
       <LeadPoolActionDialogs
         actionLead={actionLead}

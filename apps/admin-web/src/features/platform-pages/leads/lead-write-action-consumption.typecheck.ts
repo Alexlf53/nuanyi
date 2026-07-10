@@ -105,7 +105,7 @@ Object.entries(expectedActionMatrix).forEach(([status, expectedActions]) => {
   ['safe error copy', 'messageApi.error(getSafeLeadPoolActionErrorMessage(error))'],
   ['submitting reset', 'setIsActionSubmitting(false)'],
   ['list refresh', 'await loadRows(submittedQuery)'],
-  ['detail refresh', 'await refreshDetail(updatedLead.leadId, updatedLead)'],
+  ['detail refresh', 'await refreshDetail(updatedLead.leadId)'],
   ['assign adapter call', 'leadPoolApi.assign'],
   ['followup adapter call', 'leadPoolApi.followup'],
   ['complete adapter call', 'leadPoolApi.complete'],

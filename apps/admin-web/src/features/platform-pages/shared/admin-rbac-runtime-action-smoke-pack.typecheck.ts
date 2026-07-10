@@ -167,7 +167,7 @@ const runtimeActionSmokeMatrix = [
   ['lead success after adapter result', pageSources.leadsPage, 'messageApi.success(successMessage)'],
   ['lead refresh after action', pageSources.leadsPage, 'await refreshAfterAction(updatedLead)'],
   ['lead list refresh', pageSources.leadsPage, 'await loadRows(submittedQuery)'],
-  ['lead detail refresh', pageSources.leadsPage, 'await refreshDetail(updatedLead.leadId, updatedLead)'],
+  ['lead detail refresh', pageSources.leadsPage, 'await refreshDetail(updatedLead.leadId)'],
   ['lead action failure safe copy', pageSources.leadsPage, 'messageApi.error(getSafeLeadPoolActionErrorMessage(error))'],
   ['lead failure returns null', pageSources.leadsPage, 'return null'],
   ['lead submitting reset', pageSources.leadsPage, 'setIsActionSubmitting(false)'],

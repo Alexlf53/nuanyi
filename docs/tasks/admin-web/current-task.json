@@ -1,23 +1,21 @@
 {
-  "id": "ADMIN-E11-OPERATION-LOG-E2E-CLOSEOUT-02",
-  "module": "operation-log-runtime",
-  "goal": "完成角色保存到操作日志查询、页面刷新和 API 失败态的真实端到端验收，关闭 E11 未验收项。",
+  "id": "ADMIN-E12-APPLICATION-LEAD-READBACK-RETRY-01",
+  "module": "application-lead-runtime-readback",
+  "goal": "收口 `/leads` 对既有投递线索 API 的真实读回、错误态和重试。",
   "scope": [
     "apps/admin-web",
     "docs/tasks/admin-web"
   ],
   "files_hint": [
-    "apps/admin-web/src/app/settings/roles",
-    "apps/admin-web/src/app/settings/logs",
-    "apps/admin-web/src/features/platform-pages/settings",
-    "apps/admin-web/src/features/platform-pages/shared"
+    "apps/admin-web/src/app/leads",
+    "apps/admin-web/src/features/platform-pages/leads",
+    "apps/api/src/modules/apps/admin/application-leads"
   ],
   "acceptance": [
-    "使用隔离端口启动最新 main 的 API 与平台端，执行真实角色保存",
-    "日志页读回同一次保存产生的日志，字段覆盖操作人、模块、动作、目标对象、前后状态、结果和时间",
-    "刷新日志页后数据仍来自 API；关闭 API 后页面出现自然错误态和重试入口",
-    "发现平台端缺陷时只修 adapter/view；发现 API 契约缺陷时记录证据回派，不跨端复制规则",
-    "完成 typecheck/build、目标页面 HTTP 200，并记录服务地址与探活结果"
+    "分配、跟进、完单和平台代录动作后重新请求列表与已打开详情",
+    "动作后不以 action response 写入详情状态，不造本地成功数据或假线索",
+    "列表与详情 API 读取失败均展示错误态并可重试",
+    "完成 typecheck/build 和 `/leads` HTTP 200，并记录服务地址与探活结果"
   ],
   "test": [
     "pnpm --filter @nuanyi/admin-web typecheck",
@@ -26,7 +24,7 @@
   ],
   "handoff_required": true,
   "notes": [
-    "本轮核心是可复现的真实运行证据，不做 docs-only 或 guard-only",
-    "使用独立端口，避免影响主集成服务"
+    "既有 API 契约为 `/admin/application-leads` 及 assign/follow-records/complete/override-status；不改状态规则、DTO 或 API 领域逻辑",
+    "缺少可操作投递线索时不手工写库、不新增 seed；记录现场 smoke 阻断"
   ]
 }

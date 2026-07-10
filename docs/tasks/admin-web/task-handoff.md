@@ -16,9 +16,9 @@
 | 线程 ID | `019f1ce4-b308-79d0-93c1-93fc57844c6b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | `/settings/roles` 到 `/settings/logs` 操作日志 runtime 验收 |
-| 最近完成 | `2026-07-10-admin-e11-operation-log-e2e-closeout-02.md` |
-| 当前派工 | `ADMIN-E11-OPERATION-LOG-E2E-CLOSEOUT-02` |
+| 当前主线 | `/leads` 投递线索真实读回与重试收口 |
+| 最近完成 | `2026-07-10-admin-e12-application-lead-readback-retry-01.md` |
+| 当前派工 | `ADMIN-E12-APPLICATION-LEAD-READBACK-RETRY-01` |
 
 ## 交接写法
 
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-10-admin-e11-operation-log-e2e-closeout-02.md`
-2. `handoffs/2026-07-10-admin-e11-operation-log-runtime-smoke-01.md`
-3. `handoffs/2026-07-10-admin-e10-role-settings-runtime-closeout-01.md`
-4. `handoffs/2026-07-10-admin-a06-operation-log-smoke-01.md`
-5. `handoffs/2026-07-10-admin-e09-entity-management-smoke-01.md`
-6. `handoffs/2026-07-10-admin-e09-entity-management-ui-01.md`
-7. `handoffs/2026-07-10-admin-e07-workbench-todo-summary-ui-01.md`
-8. `handoffs/2026-07-10-admin-e06-override-status-action-renderer-fix-01.md`
+1. `handoffs/2026-07-10-admin-e12-application-lead-readback-retry-01.md`
+2. `handoffs/2026-07-10-admin-e11-operation-log-e2e-closeout-02.md`
+3. `handoffs/2026-07-10-admin-e11-operation-log-runtime-smoke-01.md`
+4. `handoffs/2026-07-10-admin-e10-role-settings-runtime-closeout-01.md`
+5. `handoffs/2026-07-10-admin-a06-operation-log-smoke-01.md`
+6. `handoffs/2026-07-10-admin-e09-entity-management-smoke-01.md`
+7. `handoffs/2026-07-10-admin-e09-entity-management-ui-01.md`
+8. `handoffs/2026-07-10-admin-e07-workbench-todo-summary-ui-01.md`
 
 ## 恢复阅读顺序
 
