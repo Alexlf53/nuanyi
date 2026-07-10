@@ -1,11 +1,14 @@
-import { Body, Controller, Get, Headers, Param, Put } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Inject, Param, Put } from '@nestjs/common';
 import { ok } from '../../../../common/dto/api-response.dto';
 import { EnterpriseRbacApplicationService } from './rbac.application-service';
 import type { EnterpriseRoleSaveDto } from './rbac.dto';
 
 @Controller('enterprise')
 export class EnterpriseRbacController {
-  constructor(private readonly applicationService: EnterpriseRbacApplicationService) {}
+  constructor(
+    @Inject(EnterpriseRbacApplicationService)
+    private readonly applicationService: EnterpriseRbacApplicationService,
+  ) {}
 
   @Get('accounts')
   listAccounts() {

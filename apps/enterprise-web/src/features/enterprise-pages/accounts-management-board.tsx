@@ -42,9 +42,9 @@ import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 import {
   getEnterpriseAccountLoadErrorMessage,
   getEnterpriseAccounts,
+  getEnterpriseRbacSession,
   type EnterpriseAccountRecord,
 } from './enterprise-rbac-client';
-import { getEnterpriseSessionFromClient, getMockRoleFromPhone } from '../enterprise-session/enterprise-auth-client';
 
 interface AccountRow {
   key: string;
@@ -61,54 +61,6 @@ const accountSummaries = [
   { title: '管理员', value: 2, suffix: '个', icon: <SafetyCertificateOutlined /> },
   { title: '招聘专员', value: 4, suffix: '个', icon: <UserSwitchOutlined /> },
   { title: '停用账号', value: 1, suffix: '个', icon: <LockOutlined /> },
-];
-
-const accountRows: AccountRow[] = [
-  {
-    key: 'account-1',
-    name: '企业管理员',
-    phone: '13800000000',
-    role: '企业管理员',
-    scope: '企业全部数据',
-    status: '启用',
-    lastActiveAt: '2026-06-26 10:18',
-  },
-  {
-    key: 'account-2',
-    name: '企业 HR',
-    phone: '13900000000',
-    role: '招聘专员',
-    scope: '本人负责职位',
-    status: '启用',
-    lastActiveAt: '2026-06-26 09:42',
-  },
-  {
-    key: 'account-3',
-    name: '王主管',
-    phone: '13900000001',
-    role: '招聘主管',
-    scope: '部门职位',
-    status: '启用',
-    lastActiveAt: '2026-06-25 18:20',
-  },
-  {
-    key: 'account-4',
-    name: '陈专员',
-    phone: '13900000002',
-    role: '招聘专员',
-    scope: '本人负责职位',
-    status: '待激活',
-    lastActiveAt: '尚未登录',
-  },
-  {
-    key: 'account-5',
-    name: '历史账号',
-    phone: '13900000003',
-    role: '招聘专员',
-    scope: '本人负责职位',
-    status: '停用',
-    lastActiveAt: '2026-06-18 14:10',
-  },
 ];
 
 const accountStatusColorMap: Record<string, string> = {
@@ -172,11 +124,10 @@ export function AccountsManagementBoard() {
     setLoading(true);
     setError(undefined);
     try {
-      const session = await getEnterpriseSessionFromClient(getMockRoleFromPhone('13800000000'));
-      const items = await getEnterpriseAccounts({ companyId: session.company.id, accountId: session.account.id });
+      const items = await getEnterpriseAccounts(getEnterpriseRbacSession());
       setAccounts(items.map(toAccountRow));
     } catch (caught) {
-      setAccounts(accountRows);
+      setAccounts([]);
       setError(getEnterpriseAccountLoadErrorMessage(caught instanceof Error ? caught.message : undefined));
     } finally {
       setLoading(false);

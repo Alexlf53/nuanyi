@@ -1,30 +1,31 @@
 {
-  "id": "ENTERPRISE-F06-COMPANY-PROFILE-FILE-RUNTIME-READBACK-01",
-  "module": "company-file-runtime-readback",
-  "goal": "验证企业资料文件 prepare、保存 patch、刷新读回和清除后的真实 API 闭环。",
+  "id": "ENTERPRISE-A05-ROLE-PERMISSION-READBACK-01",
+  "module": "enterprise-role-permission-readback",
+  "goal": "企业账号与角色页接入持久化 RBAC API，移除页面 mock session 和本地账号 fallback。",
   "scope": [
     "apps/enterprise-web",
     "docs/tasks/enterprise-web"
   ],
   "files_hint": [
-    "apps/enterprise-web/src/features/enterprise-pages/company",
-    "docs/tasks/enterprise-web/handoffs",
-    "apps/api/src/modules/apps/enterprise/company-onboarding"
+    "apps/enterprise-web/src/features/enterprise-pages/enterprise-rbac-client.ts",
+    "apps/enterprise-web/src/features/enterprise-pages/accounts-management-board.tsx",
+    "apps/enterprise-web/src/features/enterprise-pages/roles-management-board.tsx"
   ],
   "acceptance": [
-    "使用唯一企业标识完成 Logo 与营业执照 prepare、replace patch、刷新读回和 clear patch",
-    "清除后 GET 企业资料返回对应文件为 null，且不伪造旧文件 URL",
-    "不修改 API/shared 文件契约，不复制文件状态机或壳层 Logo 实现",
-    "完成企业端 typecheck/build、git diff --check 与 /company HTTP 200"
+    "账号和角色页通过既有企业 RBAC API 读取",
+    "角色保存仅提交 permissionCodes 并读回映射结果",
+    "页面不再读取 mock role/session，账号请求失败不回退本地账号",
+    "完成 source verification、typecheck、build 与 diff check"
   ],
   "test": [
+    "pnpm --filter @nuanyi/enterprise-web verify:rbac-api-readback",
     "pnpm --filter @nuanyi/enterprise-web typecheck",
     "pnpm --filter @nuanyi/enterprise-web build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "页面固定 mock session 仍指向 company-1；唯一企业标识的真实闭环通过企业资料 API 请求头验证",
-    "若 adapter/view 与 API 返回不一致，只修企业端明确缺陷"
+    "保留当前 header session seam，通过 NEXT_PUBLIC_ENTERPRISE_SESSION_* 覆盖默认演示 header",
+    "不改 API、shared-kernel 或真实登录"
   ]
 }

@@ -31,7 +31,7 @@ import {
   message,
   type TableProps,
 } from 'antd';
-import { EnterprisePermissionCode, type EnterpriseSession } from '@nuanyi/shared-kernel';
+import { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
 
 import { PageSection } from './page-section';
 import {
@@ -43,12 +43,12 @@ import {
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 import {
   getEnterprisePermissionOptions,
+  getEnterpriseRbacSession,
   getEnterpriseRoles,
   getEnterpriseRoleSaveErrorMessage,
   saveEnterpriseRole,
   type EnterpriseRoleRecord,
 } from './enterprise-rbac-client';
-import { getEnterpriseSessionFromClient, getMockRoleFromPhone } from '../enterprise-session/enterprise-auth-client';
 
 interface RoleRow {
   key: string;
@@ -90,8 +90,7 @@ export function RolesManagementBoard() {
     setLoading(true);
     setError(undefined);
     try {
-      const session = await getEnterpriseSessionFromClient(getMockRoleFromPhone('13800000000'));
-      const items = await getEnterpriseRoles({ companyId: session.company.id, accountId: session.account.id });
+      const items = await getEnterpriseRoles(getEnterpriseRbacSession());
       setRoles(items.map(toRoleRow));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : '角色列表暂时不可用，请稍后刷新重试');
@@ -107,14 +106,13 @@ export function RolesManagementBoard() {
     }
     setSaving(true);
     try {
-      const session = await getEnterpriseSessionFromClient(getMockRoleFromPhone('13800000000'));
       await saveEnterpriseRole({
         roleId: role.key,
         roleCode: role.roleCode,
         roleName: role.name,
         permissions: permissionValues,
         status: role.status === '停用' ? 'disabled' : 'enabled',
-      }, { companyId: session.company.id, accountId: session.account.id });
+      }, getEnterpriseRbacSession());
       await loadRoles();
       setEditingRoleId(undefined);
       messageApi.success('角色权限已保存。');

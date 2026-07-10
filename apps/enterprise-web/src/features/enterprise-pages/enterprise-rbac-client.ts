@@ -41,8 +41,26 @@ interface EnterpriseRbacResponse<T> {
 }
 
 interface EnterpriseRoleListPayload {
-  items?: EnterpriseRoleRecord[];
-  roles?: EnterpriseRoleRecord[];
+  items?: EnterpriseRoleApiDto[];
+  roles?: EnterpriseRoleApiDto[];
+}
+
+interface EnterpriseRoleApiDto {
+  roleId: string;
+  roleName: string;
+  memberCount: number;
+  statusLabel: string;
+  permissionCodes: EnterprisePermissionCode[];
+  updatedAtLabel: string;
+}
+
+interface EnterpriseAccountApiDto {
+  accountId: string;
+  name: string;
+  phone: string;
+  roleName: string;
+  statusLabel: string;
+  lastActiveAtLabel: string;
 }
 
 const enterprisePermissionMeta: Record<EnterprisePermissionCode, { label: string; type: PermissionType }> = {
@@ -79,6 +97,13 @@ export function getEnterprisePermissionOptions() {
   }));
 }
 
+export function getEnterpriseRbacSession() {
+  return {
+    companyId: process.env.NEXT_PUBLIC_ENTERPRISE_SESSION_COMPANY_ID ?? 'company-1',
+    accountId: process.env.NEXT_PUBLIC_ENTERPRISE_SESSION_ACCOUNT_ID ?? 'account-admin',
+  };
+}
+
 export function getEnterpriseRoleSaveErrorMessage(message?: string) {
   return toReadableEnterpriseRbacError(message, '角色保存失败，请稍后重试');
 }
@@ -88,31 +113,55 @@ export function getEnterpriseAccountLoadErrorMessage(message?: string) {
 }
 
 export async function getEnterpriseRoles(session: { companyId: string; accountId: string }) {
-  const payload = await requestEnterpriseRbac<EnterpriseRoleListPayload | EnterpriseRoleRecord[]>(enterpriseRbacEndpoints.roles, {
+  const payload = await requestEnterpriseRbac<EnterpriseRoleListPayload | EnterpriseRoleApiDto[]>(enterpriseRbacEndpoints.roles, {
     session,
   });
   if (Array.isArray(payload)) {
-    return payload;
+    return payload.map(toEnterpriseRoleRecord);
   }
-  return payload.items ?? payload.roles ?? [];
+  return (payload.items ?? payload.roles ?? []).map(toEnterpriseRoleRecord);
 }
 
 export async function saveEnterpriseRole(
   role: Pick<EnterpriseRoleRecord, 'roleId' | 'roleCode' | 'roleName' | 'permissions' | 'status'>,
   session: { companyId: string; accountId: string },
 ) {
-  return requestEnterpriseRbac<EnterpriseRoleRecord>(`${enterpriseRbacEndpoints.roles}/${encodeURIComponent(role.roleId)}`, {
+  const payload = await requestEnterpriseRbac<EnterpriseRoleApiDto>(`${enterpriseRbacEndpoints.roles}/${encodeURIComponent(role.roleId)}`, {
     method: 'PUT',
-    body: JSON.stringify(role),
+    body: JSON.stringify({ permissionCodes: role.permissions }),
     session,
   });
+  return toEnterpriseRoleRecord(payload);
 }
 
 export async function getEnterpriseAccounts(session: { companyId: string; accountId: string }) {
-  const payload = await requestEnterpriseRbac<{ items?: EnterpriseAccountRecord[] } | EnterpriseAccountRecord[]>(enterpriseRbacEndpoints.accounts, {
+  const payload = await requestEnterpriseRbac<{ items?: EnterpriseAccountApiDto[] } | EnterpriseAccountApiDto[]>(enterpriseRbacEndpoints.accounts, {
     session,
   });
-  return Array.isArray(payload) ? payload : payload.items ?? [];
+  return (Array.isArray(payload) ? payload : payload.items ?? []).map(toEnterpriseAccountRecord);
+}
+
+function toEnterpriseRoleRecord(role: EnterpriseRoleApiDto): EnterpriseRoleRecord {
+  return {
+    roleId: role.roleId,
+    roleCode: role.roleId,
+    roleName: role.roleName,
+    status: role.statusLabel === '停用' ? 'disabled' : 'enabled',
+    permissions: role.permissionCodes,
+    updatedAt: role.updatedAtLabel,
+    memberCount: role.memberCount,
+  };
+}
+
+function toEnterpriseAccountRecord(account: EnterpriseAccountApiDto): EnterpriseAccountRecord {
+  return {
+    accountId: account.accountId,
+    name: account.name,
+    phone: account.phone,
+    roleName: account.roleName,
+    status: account.statusLabel === '停用' ? 'disabled' : account.statusLabel === '待激活' ? 'pending' : 'enabled',
+    lastActiveAt: account.lastActiveAtLabel,
+  };
 }
 
 async function requestEnterpriseRbac<T>(

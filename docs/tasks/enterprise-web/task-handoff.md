@@ -16,9 +16,9 @@
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业资料文件真实运行态读回 |
-| 最近完成 | `2026-07-10-enterprise-f06-company-profile-file-runtime-readback.md` |
-| 当前派工 | `ENTERPRISE-F06-COMPANY-PROFILE-FILE-RUNTIME-READBACK-01` |
+| 当前主线 | 企业账号与角色权限持久化读回 |
+| 最近完成 | `2026-07-10-enterprise-a05-role-permission-readback-01.md` |
+| 当前派工 | `ENTERPRISE-A05-ROLE-PERMISSION-READBACK-01` |
 
 ## 交接写法
 
@@ -29,8 +29,8 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-10-enterprise-f06-company-profile-file-runtime-readback.md`
-2. `handoffs/2026-07-10-enterprise-f04-file-patch-readback.md`
+1. `handoffs/2026-07-10-enterprise-a05-role-permission-readback-01.md`
+2. `handoffs/2026-07-10-enterprise-f06-company-profile-file-runtime-readback.md`
 3. `handoffs/2026-07-10-enterprise-f01-shell-company-logo-readback.md`
 4. `handoffs/2026-07-10-enterprise-f04-company-file-readback.md`
 5. `handoffs/2026-07-10-enterprise-f03-error-empty-states.md`
