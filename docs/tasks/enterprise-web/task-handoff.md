@@ -24,10 +24,10 @@
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | application override readback e2e smoke |
-| 当前任务 | ENTERPRISE-APPLICATION-OVERRIDE-READBACK-E2E-SMOKE-01 |
-| 任务状态 | 已完成；平台客服代录状态读回已完成端到端验收收口 |
-| 上一任务 | 企业端人才搜索简历查看入口首轮已完成并提交 |
+| 当前主线 | application resume snapshot readback |
+| 当前任务 | ENTERPRISE-D07-APPLICATION-RESUME-SNAPSHOT-READBACK-01 |
+| 任务状态 | 已完成；企业申请列表与详情已按 shared/API 契约读取投递简历摘要和快照 |
+| 上一任务 | application override readback e2e smoke 已完成 |
 
 ## 交接写法
 
@@ -40,34 +40,35 @@
 
 ## 最近任务索引
 
-1. `2026-07-10-enterprise-application-override-readback-e2e-smoke-closeout.md`
-2. `2026-07-09-enterprise-platform-override-readback-closeout.md`
-3. `2026-07-09-enterprise-platform-override-readback-mvp-closeout.md`
-4. `2026-07-09-enterprise-notification-center-mvp-closeout.md`
-5. `2026-07-09-enterprise-application-interview-result-polish-closeout.md`
-6. `2026-07-09-enterprise-rbac-real-api-mainline-closeout.md`
-7. `2026-07-09-enterprise-company-profile-maintenance-real-api-closeout.md`
-8. `2026-07-09-enterprise-login-reset-modal-closeout.md`
-9. `2026-07-09-enterprise-company-file-upload-seam-closeout.md`
-10. `2026-07-09-enterprise-auth-rbac-client-seam-closeout.md`
-11. `2026-07-09-enterprise-rbac-mainline-closeout.md`
-12. `2026-07-09-enterprise-applications-interview-result-closeout.md`
-13. `2026-07-09-enterprise-interview-detail-copy-closeout.md`
-14. `2026-07-09-enterprise-interview-readback-closeout.md`
-15. `2026-07-09-enterprise-interview-mainline-closeout.md`
-16. `2026-07-09-enterprise-jobs-review-return-closeout.md`
-17. `2026-07-09-enterprise-applications-interviews-mainline-closeout.md`
-18. `2026-07-09-enterprise-candidate-api-seam-closeout.md`
-19. `2026-07-09-enterprise-candidate-search-entry-closeout.md`
-20. `2026-07-09-enterprise-interview-real-readback-closeout.md`
-21. `2026-07-09-enterprise-interview-result-api-mainline-closeout.md`
-22. `2026-07-09-enterprise-interview-mainline-runtime-closeout.md`
-23. `2026-07-09-enterprise-interviews-status-display-closeout.md`
-24. `2026-07-09-enterprise-dashboard-workbench-closeout.md`
-25. `2026-07-09-enterprise-applications-invite-mainline-closeout.md`
-26. `2026-07-09-enterprise-interviews-followup-mainline-closeout.md`
-27. `2026-07-09-enterprise-applications-mainline-closeout.md`
-28. `2026-07-09-enterprise-jobs-new-feedback-pass.md`
+1. `2026-07-10-enterprise-d07-application-resume-snapshot-readback-closeout.md`
+2. `2026-07-10-enterprise-application-override-readback-e2e-smoke-closeout.md`
+3. `2026-07-09-enterprise-platform-override-readback-closeout.md`
+4. `2026-07-09-enterprise-platform-override-readback-mvp-closeout.md`
+5. `2026-07-09-enterprise-notification-center-mvp-closeout.md`
+6. `2026-07-09-enterprise-application-interview-result-polish-closeout.md`
+7. `2026-07-09-enterprise-rbac-real-api-mainline-closeout.md`
+8. `2026-07-09-enterprise-company-profile-maintenance-real-api-closeout.md`
+9. `2026-07-09-enterprise-login-reset-modal-closeout.md`
+10. `2026-07-09-enterprise-company-file-upload-seam-closeout.md`
+11. `2026-07-09-enterprise-auth-rbac-client-seam-closeout.md`
+12. `2026-07-09-enterprise-rbac-mainline-closeout.md`
+13. `2026-07-09-enterprise-applications-interview-result-closeout.md`
+14. `2026-07-09-enterprise-interview-detail-copy-closeout.md`
+15. `2026-07-09-enterprise-interview-readback-closeout.md`
+16. `2026-07-09-enterprise-interview-mainline-closeout.md`
+17. `2026-07-09-enterprise-jobs-review-return-closeout.md`
+18. `2026-07-09-enterprise-applications-interviews-mainline-closeout.md`
+19. `2026-07-09-enterprise-candidate-api-seam-closeout.md`
+20. `2026-07-09-enterprise-candidate-search-entry-closeout.md`
+21. `2026-07-09-enterprise-interview-real-readback-closeout.md`
+22. `2026-07-09-enterprise-interview-result-api-mainline-closeout.md`
+23. `2026-07-09-enterprise-interview-mainline-runtime-closeout.md`
+24. `2026-07-09-enterprise-interviews-status-display-closeout.md`
+25. `2026-07-09-enterprise-dashboard-workbench-closeout.md`
+26. `2026-07-09-enterprise-applications-invite-mainline-closeout.md`
+27. `2026-07-09-enterprise-interviews-followup-mainline-closeout.md`
+28. `2026-07-09-enterprise-applications-mainline-closeout.md`
+29. `2026-07-09-enterprise-jobs-new-feedback-pass.md`
 
 ## 本轮固定提醒
 

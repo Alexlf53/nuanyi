@@ -1,6 +1,6 @@
 # 企业端当前上下文快照
 
-更新日期：2026-07-09
+更新日期：2026-07-10
 
 用途：小蒋/企业端会话恢复时优先读本文件。完整 `task-handoff.md` 只用于追溯历史任务流水。
 
@@ -30,7 +30,8 @@
 2. 企业端 `/interviews` 目前是页面/adapter/action seam 切片，不得表述为“面试模块已完整收口”或“生产闭环”。
 3. 企业端职位管理主链路当前重点是 `/jobs` 列表与 `/jobs/new`、`/jobs/[jobId]/edit` 的往返管理语义一致；API 模式下 `not_published` 继续保留为企业端本地聚合视图，不再错误映射成仅 `draft`。
 4. 企业端“收到的简历”当前支持在线简历详情可读、附件简历直接下载，以及最小面试邀约表单提交；完整手机号与附件下载地址只按 DTO 实际返回能力展示，不伪造。
-5. applications 邀约当前只接最小字段：面试时间、面试方式、地点或链接、备注；复杂日程、联系人和通知系统仍不在本轮范围。
+5. `/applications` 列表直接消费 shared-kernel `EnterpriseApplicationListItemDto.resumeSummary`，详情直接消费 `EnterpriseApplicationDetailDto.resumeSnapshot`；当前 API D06 已返回投递时快照，不使用页面本地字段拼接真实 API 数据。
+6. applications 邀约当前只接最小字段：面试时间、面试方式、地点或链接、备注；复杂日程、联系人和通知系统仍不在本轮范围。
 6. 企业端“收到的简历”只展示企业可见简历匹配状态：
    `submitted`、`viewed`、`suitable_pending_invite`、`not_suitable`、`cancelled`、`interview_invited`。
 7. 平台线索池状态 `待分配/待跟进/跟进中/已完单` 不进入企业端状态机或用户可见说明。

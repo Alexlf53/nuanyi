@@ -30,6 +30,10 @@ const mappedDelivery = mapEnterpriseApplicationDtoForTypecheck({
     jobGroupId: 'job-group-typecheck-1',
     title: '客服专员',
   },
+  company: {
+    companyId: 'company-typecheck-1',
+    companyName: '暖益服务中心',
+  },
   resumeSummary: {
     userId: 'user-typecheck-1',
     name: '林小暖',

@@ -459,7 +459,7 @@ export function renderDeliveryDetailContent(input: {
             rel="noreferrer"
             icon={<EyeOutlined />}
           >
-            {detailDelivery.attachmentResumeUrl ? '下载附件简历' : '等待 API 下载地址'}
+            {detailDelivery.attachmentResumeUrl ? '下载附件简历' : '暂无可下载附件'}
           </Button>
         </Flex>
       </DeliveryDetailSection>

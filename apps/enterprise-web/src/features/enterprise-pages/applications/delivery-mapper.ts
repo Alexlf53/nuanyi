@@ -2,6 +2,8 @@ import {
   ApplicationStatus,
   type EnterpriseApplicationActionResultDto,
   type EnterpriseApplicationAvailableActionDto,
+  type EnterpriseApplicationDetailDto,
+  type EnterpriseApplicationListItemDto,
   InterviewStatus,
 } from '@nuanyi/shared-kernel';
 
@@ -20,100 +22,17 @@ import {
   getDeliveryStatusNote,
 } from './delivery-policy';
 
-export type DeliveryApiStatusSource = 'enterprise' | 'platform' | 'system';
-
-export type DeliveryApiEducationExperience = {
-  school?: string;
-  degree?: string;
-  major?: string;
-};
-
-export type DeliveryApiWorkExperience = {
-  company?: string;
-  title?: string;
-  description?: string;
-};
-
-export interface DeliveryApiListItemDto {
-  applicationId?: string;
-  job?: {
-    jobId?: string;
-    jobGroupId?: string;
-    title?: string;
-  };
-  resumeSummary?: {
-    userId?: string;
-    name?: string;
-    mobileMasked?: string;
-    highestEducation?: string;
-    workYears?: string;
-    jobExpectationTitle?: string;
-    cities?: string[];
-  };
-  status?: ApplicationStatus;
+export type DeliveryApiStatusSource = EnterpriseApplicationListItemDto['statusSource'];
+export type DeliveryApiListItemDto = EnterpriseApplicationListItemDto & {
   interviewStatus?: InterviewStatus;
-  statusSource?: DeliveryApiStatusSource;
-  availableActions?: EnterpriseApplicationAvailableActionDto[];
-  submittedAt?: string;
-  updatedAt?: string;
-}
-
-export interface DeliveryApiDetailDto extends DeliveryApiListItemDto {
-  company?: {
-    companyId?: string;
-    companyName?: string;
-  };
-  resumeSnapshot?: {
-    resumeId?: string;
-    userId?: string;
-    name?: string;
-    mobileMasked?: string;
-    basicInfo?: {
-      name?: string;
-      mobile?: string;
-      mobileMasked?: string;
-      gender?: string;
-      birthMonth?: string;
-      highestEducation?: string;
-      workYears?: string;
-    };
-    disabilityInfo?: {
-      disabilityType?: string;
-      disabilityLevel?: string;
-      disabilityAuthStatus?: string;
-    };
-    jobExpectations?: Array<{
-      expectationId?: string;
-      title?: string;
-      cities?: string[];
-      salaryExpectation?: string;
-    }>;
-    experienceSummary?: {
-      educationExperiences?: DeliveryApiEducationExperience[];
-      workExperiences?: DeliveryApiWorkExperience[];
-      skills?: string[];
-    };
-    accessibilityTags?: string[];
-    attachments?: Array<{
-      attachmentId?: string;
-      fileName?: string;
-      downloadUrl?: string;
-    }>;
-    completenessScore?: number;
-    missingRequiredFields?: string[];
-    updatedAt?: string;
-  };
-  statusHistory?: Array<{
-    historyId?: string;
-    fromStatus?: ApplicationStatus;
-    toStatus?: ApplicationStatus;
-    sourceType?: DeliveryApiStatusSource;
-    operatorId?: string;
-    remark?: string;
-    createdAt?: string;
-  }>;
-  viewedAt?: string;
-}
+};
+export type DeliveryApiDetailDto = EnterpriseApplicationDetailDto & {
+  interviewStatus?: InterviewStatus;
+};
+type DeliveryApiEducationExperience =
+  EnterpriseApplicationDetailDto['resumeSnapshot']['experienceSummary']['educationExperiences'][number];
+type DeliveryApiWorkExperience =
+  EnterpriseApplicationDetailDto['resumeSnapshot']['experienceSummary']['workExperiences'][number];
 
 const deliveryHighestEducationLegacyAliasMap = {
   中专: '中专/中技',
@@ -194,7 +113,7 @@ export function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto
   return {
     deliveryId: applicationId,
     candidateName: resumeSummary.name ?? '未命名求职者',
-    mobile: resumeSummary.mobileMasked ?? '等待 API 完整手机号',
+    mobile: resumeSummary.mobileMasked ?? '暂无联系方式',
     maskedMobile: resumeSummary.mobileMasked ?? '联系方式未授权',
     city: expectedCities.join(' ') || '待填写',
     resumeEducation: normalizeDeliveryHighestEducation(resumeSummary.highestEducation),
