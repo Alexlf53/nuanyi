@@ -8,11 +8,18 @@ export type AdminPermissionSession = {
 
 export const ADMIN_PERMISSION_FACADE_DEFAULT = 'deny_when_session_permissions_absent' as const;
 
+let activePermissionSession: AdminPermissionSession | null = null;
+
+export function setAdminPermissionSession(session: AdminPermissionSession | null) {
+  activePermissionSession = session;
+}
+
 export function hasPlatformPermission(
   session: AdminPermissionSession | null | undefined,
   requiredPermission: PlatformPermissionCode,
 ) {
-  return Boolean(session?.permissions?.includes(requiredPermission));
+  const effectiveSession = session === undefined ? activePermissionSession : session;
+  return Boolean(effectiveSession?.permissions?.includes(requiredPermission));
 }
 
 export function canUseAuditReviewPermission(session?: AdminPermissionSession | null) {

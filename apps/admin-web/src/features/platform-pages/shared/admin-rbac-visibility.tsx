@@ -4,6 +4,7 @@ import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { adminRbacClient, getSafeAdminRbacErrorMessage } from '../settings/admin-rbac-client';
 import { getAdminSessionRoleCode } from './admin-api-client';
+import { setAdminPermissionSession } from './admin-permission-facade';
 
 export type AdminRbacVisibilityStatus = 'loading' | 'ready' | 'no-session' | 'api-error' | 'role-not-found';
 
@@ -67,6 +68,11 @@ export function AdminRbacVisibilityProvider({ children }: React.PropsWithChildre
       setMessage(getSafeAdminRbacErrorMessage(error, '角色权限读取失败，请稍后重试'));
     }
   }, []);
+
+  useEffect(() => {
+    setAdminPermissionSession(status === 'ready' ? { permissions: permissionCodes } : null);
+    return () => setAdminPermissionSession(null);
+  }, [permissionCodes, status]);
 
   useEffect(() => {
     void refresh();
