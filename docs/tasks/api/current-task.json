@@ -1,11 +1,11 @@
 {
-  "id": "API-PERF-ADMIN-JOB-AUDIT-PAGINATION-01",
-  "module": "admin-job-audit-prisma-pagination",
-  "goal": "将平台职位审核任务的 Prisma 查询改为数据库状态过滤、分页与计数，保持现有审核 DTO、详情和日志接口兼容。",
+  "id": "API-A06-OPERATION-LOG-QUERY-PAGINATION-01",
+  "module": "admin-operation-log-query-pagination",
+  "goal": "为平台操作日志查询提供服务端关键词、模块、结果筛选及 Prisma 分页响应，保持日志只读和现有权限口径。",
   "scope": ["apps/api", "docs/tasks/api"],
-  "files_hint": ["apps/api/src/modules/domain/jobs/job-posting.prisma-repository.ts", "apps/api/src/modules/domain/jobs/job-posting.domain-service.ts", "apps/api/src/modules/apps/admin/jobs", "apps/api/test"],
-  "acceptance": ["审核列表按 status、page、pageSize 使用 Prisma where/orderBy/skip/take/count", "不得全量 findMany 后在领域层 filter 或 slice", "保留现有 PageResponseDto 和平台审核列表 DTO", "Prisma contract 覆盖总数、第二页、空页和状态筛选"],
-  "test": ["新增或更新职位审核 Prisma pagination contract", "pnpm --filter @nuanyi/api typecheck", "pnpm --filter @nuanyi/api build", "git diff --check"],
+  "files_hint": ["apps/api/src/modules/apps/admin/operation-logs", "apps/api/src/modules/foundation/audit-log", "apps/api/prisma", "apps/api/test"],
+  "acceptance": ["GET /api/v1/admin/settings/operation-logs 接收 keyword/module/result/page/pageSize", "响应返回 items 与 pagination.page/pageSize/totalItems/totalPages，筛选和分页由服务端完成", "查询继续要求 OperationLogRead，日志仅作为只读证据", "覆盖 Prisma 持久化 writer 重启后读回、筛选、第二页和空页 contract"],
+  "test": ["新增或更新操作日志 query pagination contract", "pnpm --filter @nuanyi/api typecheck", "pnpm --filter @nuanyi/api build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["从最新 main 新分支实施；不改 shared-kernel、权限或审核状态机。发现明确实现缺口后直接落地，不以现有基线或改动量作为停止条件。"]
+  "notes": ["从最新 main 新分支实施；复用 foundation audit-log 与既有 Prisma writer，不在平台端或内存层分页，不改业务状态。"]
 }
