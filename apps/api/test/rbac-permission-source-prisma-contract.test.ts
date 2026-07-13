@@ -32,15 +32,16 @@ export async function runRbacPermissionSourcePrismaContract() {
   process.env.NUNYI_API_PERSISTENCE_MODE = 'prisma';
 
   const first = await createApp();
+  let originalPermissionCodes: string[] = [];
 
   try {
-    await clearRbacRows(first.prisma);
     const list = await requestJson<ApiSuccess<{ items: AdminRoleDto[] }>>(
       first.baseUrl,
       '/api/v1/admin/settings/roles',
     );
     assert.equal(list.status, 200);
     assert.equal(list.body.data.items.some((role) => role.roleId === PlatformRoleCode.PlatformAdmin), true);
+    originalPermissionCodes = list.body.data.items.find((role) => role.roleId === PlatformRoleCode.ServiceStaff)?.permissionCodes ?? [];
 
     const saved = await requestJson<ApiSuccess<AdminRoleDto>>(
       first.baseUrl,
@@ -76,15 +77,19 @@ export async function runRbacPermissionSourcePrismaContract() {
     assert.equal(persisted.status, 200);
     assert.deepEqual(persisted.body.data.permissionCodes, [PlatformPermissionCode.DashboardRead]);
   } finally {
-    await clearRbacRows(second.prisma);
+    if (originalPermissionCodes.length > 0) {
+      await requestJson<ApiSuccess<AdminRoleDto>>(
+        second.baseUrl,
+        `/api/v1/admin/settings/roles/${PlatformRoleCode.ServiceStaff}`,
+        {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json', 'x-admin-session-account-id': 'admin-rbac-prisma-restore' },
+          body: JSON.stringify({ permissionCodes: originalPermissionCodes }),
+        },
+      );
+    }
     await second.app.close();
   }
-}
-
-async function clearRbacRows(prisma: PrismaService) {
-  await prisma.$executeRawUnsafe('delete from rbac_role_permissions');
-  await prisma.$executeRawUnsafe('delete from rbac_roles');
-  await prisma.$executeRawUnsafe('delete from rbac_permissions');
 }
 
 async function requestJson<T>(baseUrl: string, path: string, init?: RequestInit): Promise<{ status: number; body: T }> {
