@@ -1,11 +1,11 @@
 {
-  "id": "API-CR-02-ENTERPRISE-RUNTIME-ROLE-RESOLUTION",
-  "module": "api-cr-enterprise-runtime-role-resolution",
-  "goal": "按 ADR-001 从持久化账号/角色/权限映射解析企业 requestContext，删除企业运行时管理员权限 fallback。",
-  "scope": ["apps/api/src/modules/foundation/auth", "apps/api/src/modules/domain/auth", "apps/api/src/modules/apps/enterprise/rbac", "apps/api/test", "prisma/schema.prisma", "prisma/migrations", "docs/tasks/api"],
-  "files_hint": ["docs/tasks/api/cr/API-CR-02-enterprise-runtime-role-resolution.md", "docs/decisions/ADR-001-api-rbac-reuse-aegis-model.md", "apps/api/src/modules/foundation/auth/session-adapter.ts", "apps/api/src/modules/foundation/auth/rbac-permission-source.ts"],
-  "acceptance": ["管理员和 HR token 从持久化 roleCode/permission mapping 解析不同权限", "重启后角色和权限保持一致", "未知角色、缺失映射和跨企业 token 拒绝且不扩大权限", "保持现有路由元数据、DTO 和结构化 401/403 契约", "不实现全量路由覆盖、历史角色迁移、三端前端改造或首次登录交互"],
-  "test": ["真实 PostgreSQL/HTTP 企业角色解析与拒权 contract", "pnpm --filter @nuanyi/api typecheck", "pnpm --filter @nuanyi/api build", "git diff --check"],
+  "id": "API-CR-03-ROUTE-GUARD-COVERAGE",
+  "module": "api-rbac-route-guard-coverage",
+  "goal": "让平台、企业、小程序所有带权限元数据的受保护路由实际经过统一运行时 guard。",
+  "scope": ["apps/api/src/modules/foundation/auth/route-permission.guard.ts", "apps/api/src/modules/foundation/auth/authorization-policy.ts", "apps/api/src/app.diagnostics.ts", "apps/api/src/modules/apps", "apps/api/test", "docs/tasks/api"],
+  "files_hint": ["docs/tasks/api/cr/API-CR-03-route-guard-coverage.md", "apps/api/src/modules/foundation/auth/route-permission.guard.ts", "apps/api/src/app.diagnostics.ts"],
+  "acceptance": ["三端受保护路由均实际执行异步 session/RBAC guard", "三端各至少一条读路由和一条写路由的允许、拒绝、无 token HTTP contract 通过", "诊断不再显示企业/小程序运行时覆盖为 0", "不改权限码、角色映射、数据范围、DTO 或业务状态机"],
+  "test": ["三端 route guard PostgreSQL/HTTP contract", "pnpm --filter @nuanyi/api typecheck", "pnpm --filter @nuanyi/api build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["先读取 docs/decisions/ADR-001-api-rbac-reuse-aegis-model.md 和本任务正文；不得提前读取 CR-03 至 CR-05。", "只改当前角色解析边界，不扩展全量路由 guard、历史迁移、数据范围或三端前端。", "完成前必须更新 API handoff、运行真实 PostgreSQL/HTTP contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
+  "notes": ["只读取本任务正文、guard/policy/diagnostics、带权限元数据的 controller 和现有 contract；不得进入 API-CR-04/05。", "一次只做本任务；完成前必须更新 API handoff、运行真实 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
 }

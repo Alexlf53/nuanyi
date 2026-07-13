@@ -18,7 +18,7 @@
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 企业 session 信任边界 |
 | 最近完成 | `2026-07-13-enterprise-cr-02-session-trust-boundary.md` |
-| 当前派工 | `ENTERPRISE-CR-02-SESSION-TRUST-BOUNDARY` |
+| 当前派工 | `ENTERPRISE-CR-03-PERSISTED-PERMISSION-CONSUMPTION` |
 
 ## 交接写法
 

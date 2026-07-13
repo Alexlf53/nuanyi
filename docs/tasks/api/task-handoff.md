@@ -18,7 +18,7 @@
 | 主目录 | `apps/api` |
 | 当前主线 | API CR 整改：认证、授权、持久化和性能边界 |
 | 最近完成 | `2026-07-13-api-cr-02-enterprise-runtime-role-resolution.md` |
-| 当前派工 | `API-CR-02-ENTERPRISE-RUNTIME-ROLE-RESOLUTION` 已完成，等待 CR；未读取 CR-03 至 CR-05 |
+| 当前派工 | `API-CR-03-ROUTE-GUARD-COVERAGE` |
 
 ## 交接写法
 

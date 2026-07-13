@@ -1,11 +1,11 @@
 {
-  "id": "ENTERPRISE-CR-02-SESSION-TRUST-BOUNDARY",
-  "module": "enterprise-rbac-session-api-consumption",
-  "goal": "企业端只消费 API token/session，不再把 cookie 中的 roleCode、permissions 或本地 company/account 当作授权真源。",
-  "scope": ["apps/enterprise-web/src/features/enterprise-session/enterprise-auth-client.ts", "apps/enterprise-web/src/features/enterprise-session/enterprise-session.ts", "apps/enterprise-web/src/features/enterprise-session/enterprise-api-error.ts", "apps/enterprise-web/scripts", "docs/tasks/enterprise-web"],
-  "files_hint": ["docs/tasks/enterprise-web/cr/ENTERPRISE-CR-02-session-trust-boundary.md", "apps/enterprise-web/src/features/enterprise-session/enterprise-auth-client.ts", "apps/enterprise-web/src/features/enterprise-session/enterprise-session.ts"],
-  "acceptance": ["登录 session 保存 API token 与 mustChangePassword", "API 请求身份以 Bearer token 为准，roleCode/permissions 不作为授权输入", "401/403 进入统一错误态，不回退管理员权限", "保持现有企业页面 DTO 和导航结构"],
-  "test": ["企业 session/token/401/403 最小验证", "pnpm --filter @nuanyi/enterprise-web typecheck", "pnpm --filter @nuanyi/enterprise-web build", "git diff --check"],
+  "id": "ENTERPRISE-CR-03-PERSISTED-PERMISSION-CONSUMPTION",
+  "module": "enterprise-persisted-permission-consumption",
+  "goal": "企业端角色、权限、菜单和按钮授权只消费 API 持久化权限读回。",
+  "scope": ["apps/enterprise-web/src/features/enterprise-session", "apps/enterprise-web/src/features/enterprise-pages", "apps/enterprise-web/scripts", "docs/tasks/enterprise-web"],
+  "files_hint": ["docs/tasks/enterprise-web/cr/ENTERPRISE-CR-03-persisted-permission-consumption.md", "apps/enterprise-web/src/features/enterprise-session/enterprise-session.ts", "apps/enterprise-web/src/features/enterprise-pages/enterprise-rbac-client.ts"],
+  "acceptance": ["Admin/HR/Readonly 的导航、按钮和角色页权限来自 API 读回", "请求统一携带 Bearer token，HR 管理动作返回结构化 403，未登录返回 401", "不再以 cookie roleCode 或静态 permission matrix 作为授权真源", "保持现有 DTO 和页面结构，不新增本地权限码或业务状态机"],
+  "test": ["企业 RBAC 真实 API readback smoke", "pnpm --filter @nuanyi/enterprise-web typecheck", "pnpm --filter @nuanyi/enterprise-web build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["先读取 docs/decisions/ADR-001-api-rbac-reuse-aegis-model.md 和本任务正文；API-CR-01 已就绪，API-CR-02 的角色权限合同未就绪时不得假造权限。", "不得提前实施 ENTERPRISE-CR-03 至 05；完成前必须更新企业端 handoff、commit 并保持工作树 clean。"]
+  "notes": ["API-CR-02 已合入；只消费现有 API 权限合同，不修改 API、shared-kernel、账号 CRUD 或首次改密交互。", "一次只做本任务；完成前必须更新企业端 handoff、commit 并保持工作树 clean。"]
 }
