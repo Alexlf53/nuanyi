@@ -22,7 +22,7 @@
 
 ## 当前项
 
-仅执行 `MP-CR-01-APPLICATION-RECORD-API-TRUTH`。详细要求见 `cr/MP-CR-01-application-record-api-truth.md`。
+`MP-CR-01-APPLICATION-RECORD-API-TRUTH` 已合入。`MP-CR-02`、`MP-CR-03` 仍等待 API 真源；当前独立执行 `MP-CR-04-RUNTIME-DEBUG-PRODUCTION-ISOLATION`。详细要求见 `cr/MP-CR-04-runtime-debug-production-isolation.md`。
 
 ## 已确认边界
 

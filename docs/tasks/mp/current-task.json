@@ -1,11 +1,11 @@
 {
-  "id": "MP-CR-01-APPLICATION-RECORD-API-TRUTH",
-  "module": "miniapp-application-record-api-truth",
-  "goal": "已完成：小程序投递、详情和面试记录默认只消费 API 数据，API 失败或未启用时不再回填 fixture 记录。",
-  "scope": ["apps/mp/src/adapters/application-adapter.ts", "apps/mp/src/adapters/miniapp-application-record-store.ts", "apps/mp/src/pages/records/index.vue", "apps/mp/src/pages/applications/detail.vue", "apps/mp/scripts", "docs/tasks/mp"],
-  "files_hint": ["docs/tasks/mp/cr/MP-CR-01-application-record-api-truth.md", "apps/mp/src/adapters/application-adapter.ts", "apps/mp/src/adapters/miniapp-application-record-store.ts", "apps/mp/src/pages/records/index.vue", "apps/mp/src/pages/applications/detail.vue"],
-  "acceptance": ["默认环境投递和面试记录只使用 API 响应", "API 失败或未启用时不展示 fixture 记录且页面保留错误/重试状态", "空 API 响应显示空态", "创建后详情和状态通过 API 真实读回"],
-  "test": ["本任务新增或更新的投递记录数据源验证", "pnpm --filter @nuanyi/mp typecheck", "pnpm --filter @nuanyi/mp build", "git diff --check"],
+  "id": "MP-CR-04-RUNTIME-DEBUG-PRODUCTION-ISOLATION",
+  "module": "miniapp-runtime-debug-production-isolation",
+  "goal": "让运行态调试面板只能由明确的开发构建启用，生产 URL 参数不能展示或切换运行态。",
+  "scope": ["apps/mp/src/composables/useRuntimeMock.ts", "apps/mp/src/components/RuntimeMockPanel.vue", "apps/mp/src/pages/jobs/index.vue", "apps/mp/src/pages/records/index.vue", "apps/mp/src/pages/messages/index.vue", "apps/mp/scripts", "docs/tasks/mp"],
+  "files_hint": ["docs/tasks/mp/cr/MP-CR-04-runtime-debug-production-isolation.md", "apps/mp/src/composables/useRuntimeMock.ts", "apps/mp/src/components/RuntimeMockPanel.vue", "apps/mp/src/pages/jobs/index.vue", "apps/mp/src/pages/records/index.vue", "apps/mp/src/pages/messages/index.vue"],
+  "acceptance": ["生产构建带 runtimeMock=1 也不显示调试面板", "开发构建可通过明确环境开关启用调试面板", "URL 参数不再是生产调试开关", "职位、记录、消息三页的运行态正式错误/空态不受影响"],
+  "test": ["新增或更新生产隔离目标验证", "pnpm --filter @nuanyi/mp typecheck", "pnpm --filter @nuanyi/mp build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["只读取并实施 docs/tasks/mp/cr/MP-CR-01-application-record-api-truth.md；不得提前读取或实施 MP-CR-02 及后续项。", "CR 修正完成：指定详情 API 请求失败会立即返回 fallback，保留已有 API 缓存仅作展示且页面显示错误/重试；验证、handoff 与聚焦提交已更新。"]
+  "notes": ["只读取并实施 docs/tasks/mp/cr/MP-CR-04-runtime-debug-production-isolation.md；不得提前读取或实施其他 CR 项。", "完成前必须按 handoff 协议更新小程序端 handoff、commit 并保持工作树 clean。"]
 }
