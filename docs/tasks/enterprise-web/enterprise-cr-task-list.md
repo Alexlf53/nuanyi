@@ -24,7 +24,7 @@
 
 ## 当前项
 
-仅执行 `ENTERPRISE-CR-01-CANDIDATE-API-TRUTH`。详细要求见 `cr/ENTERPRISE-CR-01-candidate-api-truth.md`。
+`ENTERPRISE-CR-01-CANDIDATE-API-TRUTH` 已合入。`ENTERPRISE-CR-02` 至 `ENTERPRISE-CR-05` 仍等待 API 真源；当前独立执行 `ENTERPRISE-CR-06-API-TRANSPORT-UNIFICATION` 的候选人/工作台小切片。详细要求见 `cr/ENTERPRISE-CR-06-api-transport-unification.md`。
 
 ## 已确认产品规则
 

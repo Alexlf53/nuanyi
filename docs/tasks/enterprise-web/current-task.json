@@ -1,11 +1,11 @@
 {
-  "id": "ENTERPRISE-CR-01-CANDIDATE-API-TRUTH",
-  "module": "enterprise-candidate-api-truth",
-  "goal": "让候选人管理页默认只消费 API 数据，API 失败或空响应时不再静默回退本地 mock。",
-  "scope": ["apps/enterprise-web/src/features/enterprise-pages/candidates", "apps/enterprise-web/scripts", "docs/tasks/enterprise-web"],
-  "files_hint": ["docs/tasks/enterprise-web/cr/ENTERPRISE-CR-01-candidate-api-truth.md", "apps/enterprise-web/src/features/enterprise-pages/candidates/candidate-api-client.ts", "apps/enterprise-web/src/features/enterprise-pages/candidates/candidate-management-adapter.ts"],
-  "acceptance": ["默认环境候选人列表只使用 API 响应", "API 失败时不显示 mock 记录且错误状态可消费", "空 API 响应显示空状态", "mock 如保留仅能由显式开发开关启用"],
-  "test": ["本任务新增或更新的候选人数据源验证", "pnpm --filter @nuanyi/enterprise-web typecheck", "pnpm --filter @nuanyi/enterprise-web build", "git diff --check"],
+  "id": "ENTERPRISE-CR-06-API-TRANSPORT-UNIFICATION",
+  "module": "enterprise-api-transport-unification",
+  "goal": "抽取企业端通用 API transport，并只迁移候选人与工作台两个客户端，统一 base URL、JSON 请求和错误归一化。",
+  "scope": ["apps/enterprise-web/src/features/enterprise-session", "apps/enterprise-web/src/features/enterprise-pages/candidates/candidate-api-client.ts", "apps/enterprise-web/src/features/enterprise-pages/dashboard/workbench-api-client.ts", "apps/enterprise-web/scripts", "docs/tasks/enterprise-web"],
+  "files_hint": ["docs/tasks/enterprise-web/cr/ENTERPRISE-CR-06-api-transport-unification.md", "apps/enterprise-web/src/features/enterprise-pages/candidates/candidate-api-client.ts", "apps/enterprise-web/src/features/enterprise-pages/dashboard/workbench-api-client.ts"],
+  "acceptance": ["候选人与工作台复用同一 transport", "base URL 解析、请求头和非 2xx 错误路径只保留一份实现", "两个客户端既有成功 DTO 映射与错误状态语义不变", "不迁移职位、投递、面试、公司文件或 RBAC 客户端"],
+  "test": ["新增或更新 transport 目标验证", "pnpm --filter @nuanyi/enterprise-web typecheck", "pnpm --filter @nuanyi/enterprise-web build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["只读取并实施 docs/tasks/enterprise-web/cr/ENTERPRISE-CR-01-candidate-api-truth.md；不得提前读取或实施 ENTERPRISE-CR-02 及后续项。", "完成前必须按 handoff 协议更新企业端 handoff、commit 并保持工作树 clean。"]
+  "notes": ["只读取并实施 docs/tasks/enterprise-web/cr/ENTERPRISE-CR-06-api-transport-unification.md；不得提前读取或实施其他 CR 项。", "完成前必须按 handoff 协议更新企业端 handoff、commit 并保持工作树 clean。"]
 }
