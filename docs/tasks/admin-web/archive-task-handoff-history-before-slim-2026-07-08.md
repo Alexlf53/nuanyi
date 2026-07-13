@@ -11,7 +11,7 @@
 | 项目 | 状态 |
 | --- | --- |
 | 负责人 | 小毛 |
-| 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
+| 线程 ID | 已归档，不保留会话 ID |
 | 主目录 | `apps/admin-web` |
 | 当前主线 | admin logs query scan pass 20260708 |
 | 当前任务 | ADMIN-LOGS-QUERY-SCAN-PASS-01 |

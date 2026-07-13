@@ -11,7 +11,7 @@
 | 项目 | 状态 |
 | --- | --- |
 | 负责人 | 小习 |
-| 线程 ID | `019f0286-ada8-7592-aaca-054ecf4f0656` |
+| 线程 ID | 已归档，不保留会话 ID |
 | 主目录 | `apps/api` |
 | 当前主线 | miniapp applications input boundary closeout |
 | 当前任务 | miniapp applications 再一轮模块级边界收口 |

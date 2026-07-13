@@ -13,7 +13,7 @@
 | 项目 | 状态 |
 | --- | --- |
 | 负责人 | 小习 |
-| 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
+| 线程 ID | `019f593c-70a8-7e60-be34-1cee36d4d37c` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
 | 主目录 | `apps/api` |
 | 当前主线 | 平台职位审核 Prisma 分页 |

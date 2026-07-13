@@ -9,7 +9,7 @@
 | 项目 | 状态 |
 | --- | --- |
 | 负责人 | 小蒋 |
-| 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
+| 线程 ID | `019f5a07-39a4-7a73-8786-3dacd5d6e51b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 当前范围 | `apps/enterprise-web` |
 | 当前主线 | `/applications` 投递处理、`/interviews` 面试、`/jobs` 职位管理 |

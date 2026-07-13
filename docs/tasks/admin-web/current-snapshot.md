@@ -9,7 +9,7 @@
 | 项目 | 状态 |
 | --- | --- |
 | 负责人 | 小毛 |
-| 线程 ID | `019f1ce4-b308-79d0-93c1-93fc57844c6b` |
+| 线程 ID | `019f593c-b1bc-72b3-af4c-5c3b82395c9b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
 | 平台范围 | `apps/admin-web` |
 | 文档模式 | 单包正文写入 `docs/tasks/admin-web/handoffs/`，本文件只保留稳定恢复信息 |

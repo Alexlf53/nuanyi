@@ -11,7 +11,7 @@
 | 项目 | 状态 |
 | --- | --- |
 | 负责人 | 小蒋 |
-| 线程 ID | `019f01da-b2bd-7592-88a0-b17e49c5acf6` |
+| 线程 ID | 已归档，不保留会话 ID |
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | jobs publish feedback ux closeout |
 | 当前任务 | `/jobs` 发布后反馈文案一致性收口 |

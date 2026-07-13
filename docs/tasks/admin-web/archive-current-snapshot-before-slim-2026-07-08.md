@@ -9,7 +9,7 @@
 | 项目 | 状态 |
 | --- | --- |
 | 负责人 | 小毛 |
-| 线程 ID | `019f3a66-8b0c-7082-9174-5d6bf90911d1` |
+| 线程 ID | 已归档，不保留会话 ID |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
 | 当前范围 | `apps/admin-web` 平台端长期工位 |
 | 当前关注模块 | `/audit/*`、`/leads`、`/settings/logs`、`/settings/configs`、`/interviews` |

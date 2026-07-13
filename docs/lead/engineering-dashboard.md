@@ -29,10 +29,10 @@
 | 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
 | --- | --- | --- | --- | --- |
 | 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | `019f1cf0-64f2-7372-bbf9-1fa55134a429` | `apps/enterprise-web` | 线程 `idle`；站内信/代录读回相关包已合入；下一轮做企业端平台代录状态读回收口。 |
-| 平台端 | 小毛 | `019f1ce4-b308-79d0-93c1-93fc57844c6b` | `apps/admin-web` | 线程 `idle`；投递线索池主流程已合入；下一轮做平台客服代录入口与动作接线。 |
-| API 侧 | 小习 | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` | `apps/api` | 线程 `idle`；小程序站内信 API 已合入主仓 `a4ad9bd0` + `8fbfc655`；下一轮做平台客服代录写接口和消息/历史闭环。 |
-| 小程序端 | 小邓 | `019f1ce4-f224-7732-8032-6c25adce874c` | `apps/mp` | 线程 `idle`；站内信面板与 `/api/v1/miniapp/messages` contract 已合入；下一轮做投递记录读回平台代录状态来源。 |
+| 企业端 | 小蒋 | 已移除 | `apps/enterprise-web` | 线程 `idle`；站内信/代录读回相关包已合入；下一轮做企业端平台代录状态读回收口。 |
+| 平台端 | 小毛 | 已移除 | `apps/admin-web` | 线程 `idle`；投递线索池主流程已合入；下一轮做平台客服代录入口与动作接线。 |
+| API 侧 | 小习 | 已移除 | `apps/api` | 线程 `idle`；小程序站内信 API 已合入主仓 `a4ad9bd0` + `8fbfc655`；下一轮做平台客服代录写接口和消息/历史闭环。 |
+| 小程序端 | 小邓 | 已移除 | `apps/mp` | 线程 `idle`；站内信面板与 `/api/v1/miniapp/messages` contract 已合入；下一轮做投递记录读回平台代录状态来源。 |
 
 2026-07-09 当前巡检：
 
@@ -1155,7 +1155,7 @@ API 合后验证：
 
 2026-07-06 17:13 CST 临时组长线程接管并合入 production readiness delta 批次：
 
-1. 组长长线程 `019f3117-5de5-7ba0-ac11-f4358bb38e36` 在回应进度质疑时再次卡在 `active/inProgress`；本批由当前排障线程直接接管巡查/CR/合并，暂不再创建新的长跑组长线程。
+1. 组长长线程在回应进度质疑时再次卡在 `active/inProgress`；本批由当前排障线程直接接管巡查/CR/合并，暂不再创建新的长跑组长线程。
 2. API：`a402757 feat(api): add rbac production readiness deltas` 已合入主仓；merge commit 为 `f140dde merge: api rbac production readiness deltas`。本批补 production readiness deltas：managed policy config adapter、安全解析/错误 shape、route-level data scope delta guard、audit-log writer event envelope/checklist；仍保持 `productionReady=false`，不接真实外部服务/密钥，不提升 route runtime enforcement。
 3. 平台端：`10fadca test(admin-web): guard rbac production readiness deltas` 与 `e6722dd docs(admin-web): fix production delta handoff status` 已合入主仓；merge commit 为 `cdd0648 merge: admin rbac production readiness deltas`。本批补审核中心/线索池/logs/configs/risk 的 production readiness delta guard，不改 runtime 页面。
 4. 企业端：`7e14c2f test(enterprise-web): guard production readiness deltas` 已合入主仓；merge commit 为 `8f6ac03 merge: enterprise rbac production readiness deltas`。本批补 jobs/applications/interviews/settings 的 production readiness delta guard，不新增权限码/DTO/状态，不伪造成功。
@@ -1210,11 +1210,11 @@ API 合后验证：
 | 角色 | 路径 | 分支 | 当前处理 |
 | --- | --- | --- | --- |
 | 组长主集成 | `/Users/hada6/Desktop/工作/暖益/MVP` | `main` | 当前本地 `main` 已含职位主链路集成提交；推送状态以 `git status` 为准。用户测试地址必须从这里启动，不再从子 worktree 给地址。 |
-| API 长期工位 | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `feat/api-company-onboarding-audit-flags-01` | 线程 `小习｜API长期工位`（`019f1cdc-afe1-72b3-b0d1-0bbfebb03cac`）；已提交 `04c3703 feat(api): add company onboarding audit flag flow`，worktree clean，作为后续 API 长期 cwd。 |
+| API 长期工位 | `/Users/hada6/.codex/worktrees/8cb4/MVP` | `feat/api-company-onboarding-audit-flags-01` | 线程 `小习｜API长期工位`；已提交 `04c3703 feat(api): add company onboarding audit flag flow`，worktree clean，作为后续 API 长期 cwd。 |
 | 重复 API 暂停工位 | `/Users/hada6/.codex/worktrees/99aa/MVP` | `feat/api-onboarding-audit-flags-xixi-20260701` | 线程 `（重复API暂停）小习｜API 99aa`；已有同类未提交改动，已发暂停指令：不继续写、不提交、不回滚、不删除，后续只作取证。 |
-| 企业端长期工位 | `/Users/hada6/.codex/worktrees/dcf0/MVP` | detached HEAD at `4537bf7` | 线程 `小蒋｜企业端长期工位`（`019f1cf0-64f2-7372-bbf9-1fa55134a429`）；clean。下一企业端任务先在此 cwd 内从正确基线切专属分支。 |
-| 平台端长期工位 | `/Users/hada6/.codex/worktrees/d9da/MVP` | `feat/admin-onboarding-audit-flags-20260701` | 线程 `小毛｜平台端长期工位`（`019f1ce4-b308-79d0-93c1-93fc57844c6b`）；已提交 `9e4803e feat(admin-web): align onboarding audit flags`，worktree clean。 |
-| 小程序长期工位 | `/Users/hada6/.codex/worktrees/44ee/MVP` | `chore/mp-long-station-preview-baseline-20260701` | 线程 `小邓｜小程序长期工位`（`019f1ce4-f224-7732-8032-6c25adce874c`）；已提交 `a516969 chore(mp): establish long station preview baseline`，worktree clean，预览目录已生成。 |
+| 企业端长期工位 | `/Users/hada6/.codex/worktrees/dcf0/MVP` | detached HEAD at `4537bf7` | 线程 `小蒋｜企业端长期工位`；clean。下一企业端任务先在此 cwd 内从正确基线切专属分支。 |
+| 平台端长期工位 | `/Users/hada6/.codex/worktrees/d9da/MVP` | `feat/admin-onboarding-audit-flags-20260701` | 线程 `小毛｜平台端长期工位`；已提交 `9e4803e feat(admin-web): align onboarding audit flags`，worktree clean。 |
+| 小程序长期工位 | `/Users/hada6/.codex/worktrees/44ee/MVP` | `chore/mp-long-station-preview-baseline-20260701` | 线程 `小邓｜小程序长期工位`；已提交 `a516969 chore(mp): establish long station preview baseline`，worktree clean，预览目录已生成。 |
 | 公共底座状态/开关 worktree | `.worktrees/codex/public-foundation-education-salary-state-20260701` | `feat/public-foundation-education-salary-state-20260701` | 已提交 `ba32e23` 简历匹配/面试状态拆分、`2dc1cf9` 企业入驻审核开关；后续 API/前端开关实现以此为准。 |
 | 企业端薪资 UI worktree | `/Users/hada6/.codex/worktrees/678b/enterprise-job-salary-range-ui-01` | `codex/enterprise-job-salary-range-ui-01` | 已提交 `ff9bce1 feat(enterprise-web): add salary range months to job form`，worktree clean；待后续集成。 |
 | 企业端入驻开关 worktree | `/Users/hada6/.codex/worktrees/678b/enterprise-onboarding-audit-flags-01` | `codex/enterprise-onboarding-audit-flags-01` | 已提交 `4537bf7 fix(enterprise-web): respect company onboarding audit flags`，worktree clean；待 API 合并后主集成批处理。 |

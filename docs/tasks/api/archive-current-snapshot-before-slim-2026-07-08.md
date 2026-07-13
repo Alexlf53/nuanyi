@@ -9,7 +9,7 @@
 | 项目 | 状态 |
 | --- | --- |
 | 负责人 | 小习 |
-| 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
+| 线程 ID | 已归档，不保留会话 ID |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
 | 当前范围 | `apps/api` API 长期工位 |
 | 当前关注模块 | `miniapp public jobs`、`miniapp applications`、`admin audit queries`、foundation auth/session/RBAC seam |
