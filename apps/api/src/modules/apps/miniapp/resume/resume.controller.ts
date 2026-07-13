@@ -11,6 +11,7 @@ import {
   MiniappResumeDto,
   SaveMiniappResumeRequestDto,
 } from './resume.dto';
+import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('miniapp/resume')
 export class MiniappResumeController {
@@ -20,6 +21,7 @@ export class MiniappResumeController {
   ) {}
 
   @Get('current')
+  @RequireRoutePermission('miniapp.resume.current')
   getCurrent(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
   ): ApiResponseDto<MiniappResumeDto> {
@@ -27,6 +29,7 @@ export class MiniappResumeController {
   }
 
   @Put('current')
+  @RequireRoutePermission('miniapp.resume.save')
   saveCurrent(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
     @Body() body: SaveMiniappResumeRequestDto,

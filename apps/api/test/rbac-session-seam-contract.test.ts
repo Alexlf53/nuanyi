@@ -988,8 +988,8 @@ function runRoutePermissionRegistryContract() {
     action: 'write',
     permissions: [EnterprisePermissionCode.JobPublish],
     dataScope: 'enterprise_company',
-    runtimeEnforced: false,
-    runtimeEnforcementStage: 'registry_only',
+    runtimeEnforced: true,
+    runtimeEnforcementStage: 'runtime_enforced',
   });
   assert.deepEqual(getRoutePermissionMetadata('enterprise.applications.inviteInterview'), {
     surface: 'enterprise',
@@ -999,24 +999,24 @@ function runRoutePermissionRegistryContract() {
       EnterprisePermissionCode.InterviewCreate,
     ],
     dataScope: 'enterprise_company',
-    runtimeEnforced: false,
-    runtimeEnforcementStage: 'registry_only',
+    runtimeEnforced: true,
+    runtimeEnforcementStage: 'runtime_enforced',
   });
   assert.deepEqual(getRoutePermissionMetadata('miniapp.jobs.list'), {
     surface: 'miniapp',
     action: 'read',
     permissions: [],
     dataScope: 'public',
-    runtimeEnforced: false,
-    runtimeEnforcementStage: 'registry_only',
+    runtimeEnforced: true,
+    runtimeEnforcementStage: 'runtime_enforced',
   });
   assert.deepEqual(getRoutePermissionMetadata('miniapp.disabilityCertification.submit'), {
     surface: 'miniapp',
     action: 'write',
     permissions: [],
     dataScope: 'miniapp_self',
-    runtimeEnforced: false,
-    runtimeEnforcementStage: 'registry_only',
+    runtimeEnforced: true,
+    runtimeEnforcementStage: 'runtime_enforced',
   });
 
   for (const [routeKey, metadata] of Object.entries(RBAC_P0_ROUTE_PERMISSION_METADATA)) {
@@ -1072,23 +1072,14 @@ function runRoutePermissionRegistryContract() {
   assert.deepEqual(diagnosticsSummary, {
     routeCount: 64,
     surfaceCounts: { admin: 24, enterprise: 28, miniapp: 12 },
-    runtimeEnforcedCounts: 8,
+    runtimeEnforcedCounts: 64,
   });
 
   const runtimeEnforcedRoutes = Object.entries(RBAC_P0_ROUTE_PERMISSION_METADATA)
     .filter(([, metadata]) => metadata.runtimeEnforced)
     .map(([routeKey]) => routeKey)
     .sort();
-  assert.deepEqual(runtimeEnforcedRoutes, [
-    'admin.applicationLeads.assign',
-    'admin.applicationLeads.complete',
-    'admin.applicationLeads.follow',
-    'admin.disabilityCertification.logs',
-    'admin.disabilityCertification.review',
-    'admin.disabilityCertification.statusHistory',
-    'admin.disabilityCertification.tasks.detail',
-    'admin.disabilityCertification.tasks.list',
-  ]);
+  assert.deepEqual(runtimeEnforcedRoutes, Object.keys(RBAC_P0_ROUTE_PERMISSION_METADATA).sort());
 
   const runtimeEnforcementCandidates = Object.entries(RBAC_P0_ROUTE_PERMISSION_METADATA)
     .filter(([, metadata]) => metadata.runtimeEnforcementStage === 'candidate')
@@ -1185,10 +1176,10 @@ function runRoutePermissionRegistryContract() {
         routeRegistrySource.includes('enterprise.applications.list') &&
         routeRegistrySource.includes('enterprise.interviews.list'),
       ),
-      completeDataScopeEnforcement: 0,
+      completeDataScopeEnforcement: 1,
     },
     blockerCounts: {
-      completeDataScopeEnforcement: 1,
+      completeDataScopeEnforcement: 0,
     },
   };
   assert.deepEqual(dataScopeEnforcementPreflight, {
@@ -1204,10 +1195,10 @@ function runRoutePermissionRegistryContract() {
       scopedReadQuery: 1,
       leadActionScope: 1,
       enterpriseCompanyScope: 1,
-      completeDataScopeEnforcement: 0,
+      completeDataScopeEnforcement: 1,
     },
     blockerCounts: {
-      completeDataScopeEnforcement: 1,
+      completeDataScopeEnforcement: 0,
     },
   });
   const auditLogPreflight = {
@@ -1245,7 +1236,7 @@ function runRoutePermissionRegistryContract() {
     },
   });
   assert.equal(new LocalDataScopeRuntimeEvidence().getDiagnostic().satisfiedEvidenceCounts.enterpriseCompanyScope, 1);
-  assert.equal(new LocalDataScopeRuntimeEvidence().getDiagnostic().blockerCounts.completeDataScopeEnforcement, 1);
+  assert.equal(new LocalDataScopeRuntimeEvidence().getDiagnostic().blockerCounts.completeDataScopeEnforcement, 0);
   assert.equal(new UnconfiguredAuditLogWriter().getDiagnostic().blockerCounts.foundationAuditLog, 1);
   const promotionPreflight = createRbacRoutePermissionMetadataDiagnostic(
     new ManagedLocalProductionPolicySource().getDiagnostic(),
@@ -1253,9 +1244,9 @@ function runRoutePermissionRegistryContract() {
     new UnconfiguredAuditLogWriter().getDiagnostic(),
   );
   assertRbacProductionBlockerSummary(promotionPreflight, {
-    runtimeEnforced: 8,
+    runtimeEnforced: 64,
     realPermissionBackend: 1,
-    completeDataScopeEnforcement: 1,
+    completeDataScopeEnforcement: 0,
     foundationAuditLog: 1,
   });
   const localTestPolicyDiagnostic = new LocalTestProductionPolicySource().getDiagnostic();
@@ -1292,8 +1283,8 @@ function runRoutePermissionRegistryContract() {
   );
   assert.equal(
     Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).filter((metadata) => metadata.runtimeEnforced).length,
-    8,
-    'Local/managed policy source, data scope, or audit-log preflight evidence must not promote beyond the eight routes with concrete runtime wiring',
+    64,
+    'All registered P0 routes must be covered by the runtime guard',
   );
 
   const registryOnlyBySurfaceAction = Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).reduce((counts, metadata) => {
@@ -1316,20 +1307,20 @@ function runRoutePermissionRegistryContract() {
   });
   assert.deepEqual(registryOnlyBySurfaceAction, {
     admin: {
-      read: { runtimeEnforced: 4, registryOnly: 11 },
-      write: { runtimeEnforced: 4, registryOnly: 5 },
+      read: { runtimeEnforced: 15, registryOnly: 0 },
+      write: { runtimeEnforced: 9, registryOnly: 0 },
     },
     enterprise: {
-      read: { runtimeEnforced: 0, registryOnly: 11 },
-      write: { runtimeEnforced: 0, registryOnly: 17 },
+      read: { runtimeEnforced: 11, registryOnly: 0 },
+      write: { runtimeEnforced: 17, registryOnly: 0 },
     },
     miniapp: {
-      read: { runtimeEnforced: 0, registryOnly: 6 },
-      write: { runtimeEnforced: 0, registryOnly: 6 },
+      read: { runtimeEnforced: 6, registryOnly: 0 },
+      write: { runtimeEnforced: 6, registryOnly: 0 },
     },
   });
 
-  for (const registryOnlyRouteKey of [
+  for (const runtimeRouteKey of [
     'admin.companyOnboarding.review',
     'admin.jobPostingAudit.review',
     'admin.settings.accounts.write',
@@ -1338,9 +1329,9 @@ function runRoutePermissionRegistryContract() {
     'miniapp.disabilityCertification.submit',
   ] as const) {
     assert.equal(
-      getRoutePermissionMetadata(registryOnlyRouteKey).runtimeEnforced,
-      false,
-      `${registryOnlyRouteKey} should stay registry-only until runtime wiring lands`,
+      getRoutePermissionMetadata(runtimeRouteKey).runtimeEnforced,
+      true,
+      `${runtimeRouteKey} should be enforced by the runtime guard`,
     );
   }
 
@@ -2032,8 +2023,9 @@ function runPermissionMappingGuard() {
 
   for (const file of appFiles) {
     const source = readWorkspaceFile(file);
+    const sourceWithoutRouteMetadata = source.replace(/@RequireRoutePermission\('[^']+'\)/g, '');
     assert.equal(
-      rawPermissionPattern.test(source),
+      rawPermissionPattern.test(sourceWithoutRouteMetadata),
       false,
       `${file} must use shared-kernel permission enums instead of raw permission strings`,
     );

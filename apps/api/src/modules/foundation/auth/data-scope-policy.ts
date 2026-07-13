@@ -24,3 +24,18 @@ export function assertPlatformLeadWriteScope(
 
   throw createDataScopeDeniedException();
 }
+
+export function assertPlatformLeadReadScope(
+  session: AdminSessionScope,
+  resource: PlatformLeadScopeResource,
+): void {
+  if (!session.roles.includes(PlatformRoleCode.ServiceStaff)) {
+    return;
+  }
+
+  if (resource.assignedStaffId === session.accountId) {
+    return;
+  }
+
+  throw createDataScopeDeniedException();
+}

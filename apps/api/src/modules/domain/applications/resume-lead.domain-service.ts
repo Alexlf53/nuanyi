@@ -14,6 +14,7 @@ import {
   TransitionInterviewRequestDto,
   EnterpriseInterviewQueryDto,
   MiniappInterviewQueryDto,
+  PlatformRoleCode,
 } from '@nuanyi/shared-kernel';
 import { Injectable } from '@nestjs/common';
 import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../foundation/audit-log/audit-log-writer';
@@ -455,6 +456,7 @@ export class ResumeLeadDomainService {
     );
     const all = this.repository
       .listLeads()
+      .filter((lead) => isLeadInAdminScope(lead, scope))
       .filter((lead) => matchesAdminLeadQuery(lead, applications.get(lead.applicationId), query));
 
     return {
@@ -469,7 +471,8 @@ export class ResumeLeadDomainService {
     if (this.readRepository) {
       const page = normalizePage(query.page);
       const pageSize = normalizePageSize(query.pageSize);
-      const all = await this.readRepository.listAdminLeadReadModels(query);
+      const all = (await this.readRepository.listAdminLeadReadModels(query))
+        .filter(({ lead }) => isLeadInAdminScope(lead, scope));
 
       return {
         items: pageItems(all.map(({ lead }) => lead), page, pageSize),
@@ -956,6 +959,10 @@ function normalizePageSize(value: number | string | undefined): number {
 function pageItems<T>(items: T[], page: number, pageSize: number): T[] {
   const start = (page - 1) * pageSize;
   return items.slice(start, start + pageSize);
+}
+
+function isLeadInAdminScope(lead: ApplicationLeadRecord, scope: AdminLeadScope): boolean {
+  return scope.roleCode !== PlatformRoleCode.ServiceStaff || lead.assignedStaffId === scope.accountId;
 }
 
 function matchesAdminLeadQuery(

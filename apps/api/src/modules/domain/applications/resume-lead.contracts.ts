@@ -22,6 +22,7 @@ export interface EnterpriseApplicationScope {
 
 export interface AdminLeadScope {
   accountId: string | undefined;
+  roleCode?: string;
 }
 
 export interface ResumeAttachment extends ResumeAttachmentViewDto {

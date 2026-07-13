@@ -10,6 +10,7 @@ import {
   MiniappApplicationPrecheckRequestDto,
   MiniappApplicationPrecheckResultDto,
 } from './application.dto';
+import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('miniapp/applications')
 export class MiniappApplicationController {
@@ -19,6 +20,7 @@ export class MiniappApplicationController {
   ) {}
 
   @Post('precheck')
+  @RequireRoutePermission('miniapp.applications.precheck')
   precheck(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
     @Body() body: MiniappApplicationPrecheckRequestDto,
@@ -27,6 +29,7 @@ export class MiniappApplicationController {
   }
 
   @Get()
+  @RequireRoutePermission('miniapp.applications.create')
   list(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
     @Query() query: { page?: string; pageSize?: string },
@@ -35,6 +38,7 @@ export class MiniappApplicationController {
   }
 
   @Get(':applicationId')
+  @RequireRoutePermission('miniapp.applications.create')
   get(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
     @Param('applicationId') applicationId: string,
@@ -43,6 +47,7 @@ export class MiniappApplicationController {
   }
 
   @Post()
+  @RequireRoutePermission('miniapp.applications.create')
   async create(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
     @Body() body: MiniappApplicationCreateRequestDto,

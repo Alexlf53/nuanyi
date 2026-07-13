@@ -2,6 +2,7 @@ import { Body, Controller, Get, Headers, Inject, Param, Put } from '@nestjs/comm
 import { ok } from '../../../../common/dto/api-response.dto';
 import { EnterpriseRbacApplicationService } from './rbac.application-service';
 import type { EnterpriseRoleSaveDto } from './rbac.dto';
+import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('enterprise')
 export class EnterpriseRbacController {
@@ -21,6 +22,7 @@ export class EnterpriseRbacController {
   }
 
   @Put('roles/:roleId')
+  @RequireRoutePermission('enterprise.accountSettings.manage')
   async saveRole(
     @Param('roleId') roleId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,

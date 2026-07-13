@@ -582,8 +582,8 @@ export function createRbacRoutePermissionMetadataDiagnostic(
     runtimeEnforced: runtimeEnforcedTotal,
   });
   const dataScopeHardening = evaluateDataScopeEnforcementHardening(dataScopeEvidence, {
-    enforcedRouteFamilies: 1,
-    gapRouteFamilies: 3,
+    enforcedRouteFamilies: 4,
+    gapRouteFamilies: 0,
   });
   const auditLogCoverageGuard = evaluateAuditLogActionCoverageGuard(auditLogWriter);
   const auditLogWriterDeltaGuard = evaluateAuditLogWriterDeltaGuard(auditLogWriter);

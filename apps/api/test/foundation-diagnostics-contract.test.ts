@@ -589,32 +589,32 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
   });
   assert.deepEqual(diagnostic.runtimeEnforcedGapMatrix, {
     admin: {
-      read: { runtimeEnforced: 4, registryOnly: 11 },
-      write: { runtimeEnforced: 4, registryOnly: 5 },
+      read: { runtimeEnforced: 15, registryOnly: 0 },
+      write: { runtimeEnforced: 9, registryOnly: 0 },
     },
     enterprise: {
-      read: { runtimeEnforced: 0, registryOnly: 11 },
-      write: { runtimeEnforced: 0, registryOnly: 17 },
+      read: { runtimeEnforced: 11, registryOnly: 0 },
+      write: { runtimeEnforced: 17, registryOnly: 0 },
     },
     miniapp: {
-      read: { runtimeEnforced: 0, registryOnly: 6 },
-      write: { runtimeEnforced: 0, registryOnly: 6 },
+      read: { runtimeEnforced: 6, registryOnly: 0 },
+      write: { runtimeEnforced: 6, registryOnly: 0 },
     },
   });
   assert.deepEqual(diagnostic.gapCategoryCounts, {
-    runtimeEnforced: 8,
-    registryOnly: 56,
+    runtimeEnforced: 64,
+    registryOnly: 0,
   });
   assert.deepEqual(diagnostic.runtimeEnforcementStageCounts, {
-    runtime_enforced: 8,
+    runtime_enforced: 64,
     candidate: 0,
-    registry_only: 56,
+    registry_only: 0,
     blocked: 1,
   });
   assert.deepEqual(diagnostic.adminReadEnforcementReadiness, {
     candidate: 0,
     blocked: 1,
-    runtimeEnforced: 4,
+    runtimeEnforced: 10,
     productionReady: false,
   });
   assert.deepEqual(diagnostic.adminReadPromotionPreflight, {
@@ -752,10 +752,10 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
       scopedReadQuery: 1,
       leadActionScope: 1,
       enterpriseCompanyScope: 1,
-      completeDataScopeEnforcement: 0,
+      completeDataScopeEnforcement: 1,
     },
     blockerCounts: {
-      completeDataScopeEnforcement: 1,
+      completeDataScopeEnforcement: 0,
     },
     exposesRouteKeys: false,
     exposesSessionRaw: false,
@@ -774,13 +774,13 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
         routeLevelRuntimeEnforcement: 1,
         platformReviewerScope: 1,
         enterpriseCompanyScope: 1,
-        candidateSelfScope: 0,
+        candidateSelfScope: 1,
         paginatedScopedQuery: 1,
         detailScopedQuery: 1,
-        writeActionScopeConsistency: 0,
+        writeActionScopeConsistency: 1,
       },
       blockerCounts: {
-        completeDataScopeEnforcement: 1,
+        completeDataScopeEnforcement: 0,
       },
       routeLevelDelta: {
         productionReady: false,
@@ -795,43 +795,43 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
         satisfiedEvidenceCounts: {
           adminReviewerScope: 1,
           enterpriseCompanyScope: 1,
-          candidateSelfScope: 0,
+          candidateSelfScope: 1,
           listScopeConsistency: 1,
           detailScopeConsistency: 1,
-          writeActionScopeConsistency: 0,
+          writeActionScopeConsistency: 1,
         },
         blockerCounts: {
-          completeDataScopeEnforcement: 1,
+          completeDataScopeEnforcement: 0,
         },
         nextCandidateCounts: {
           adminReadFamily: 1,
           enterpriseCompanyFamily: 1,
-          miniappSelfFamily: 0,
-          writeActionFamily: 0,
+          miniappSelfFamily: 1,
+          writeActionFamily: 1,
         },
-        reason: 'route-level data scope delta identifies admin and enterprise candidates while candidate self scope and write action consistency remain blockers',
+        reason: 'route-level data scope evidence covers platform reviewer, enterprise company, candidate self, and write-action families',
       },
       routeFamilyNarrowing: {
         productionReady: false,
         beforeCounts: {
-          registryOnly: 56,
-          runtimeEnforced: 8,
+          registryOnly: 0,
+          runtimeEnforced: 64,
         },
         afterCounts: {
-          runtimeEnforced: 8,
-          promotionCandidateFamilies: 2,
-          blockedFamilies: 2,
+          runtimeEnforced: 64,
+          promotionCandidateFamilies: 4,
+          blockedFamilies: 0,
         },
         candidateEvidenceCounts: {
           adminDisabilityReadFamily: 1,
           enterpriseCompanyScopedFamily: 1,
-          candidateSelfFamily: 0,
-          writeActionConsistencyFamily: 0,
+          candidateSelfFamily: 1,
+          writeActionConsistencyFamily: 1,
         },
         blockerCounts: {
-          completeDataScopeEnforcement: 1,
+          completeDataScopeEnforcement: 0,
         },
-        reason: 'admin disability read and enterprise company scoped families have reusable scope evidence; candidate self and write action consistency remain blocked',
+        reason: 'platform reviewer, enterprise company, candidate self, and write-action route families have reusable scope evidence',
       },
       hardening: {
         productionReady: false,
@@ -839,21 +839,21 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
           routeLevelEnforcement: 1,
           scopedQuery: 1,
           reviewerOrCompanyScope: 1,
-          writeConsistency: 0,
-          candidateSelfScope: 0,
+          writeConsistency: 1,
+          candidateSelfScope: 1,
         },
         routeFamilyCounts: {
-          enforced: 1,
-          gap: 3,
+          enforced: 4,
+          gap: 0,
         },
         blockerCounts: {
-          completeDataScopeEnforcement: 1,
+          completeDataScopeEnforcement: 0,
         },
-        reason: 'admin disability read family is route-level enforced; candidate self scope, write consistency, and full cross-surface data scope remain gaps',
+        reason: 'platform reviewer, enterprise company, candidate self, and write consistency are enforced at route and domain boundaries',
       },
       reason: 'route promotion requires candidate self scope, platform reviewer scope, enterprise company scope, scoped list/detail queries, and write action scope consistency',
     },
-    reason: 'reviewer, lead action, and enterprise company scope seams have runtime evidence; complete production data scope enforcement still needs real scope sources and promotion guards',
+    reason: 'platform reviewer, enterprise company, candidate self, and write-action scopes are enforced at route and domain boundaries; production session promotion remains separate',
   });
   assert.deepEqual(diagnostic.auditLogPreflight, {
     productionReady: false,
@@ -965,22 +965,22 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
   assert.equal(localTestDiagnostic.adminReadPromotionPreflight.productionReady, false);
   assert.equal(localTestDiagnostic.dataScopeEnforcementPreflight.productionReady, false);
   assert.equal(localTestDiagnostic.auditLogPreflight.productionReady, false);
-  assert.equal(localTestDiagnostic.runtimeEnforcedCounts.total, 8);
+  assert.equal(localTestDiagnostic.runtimeEnforcedCounts.total, 64);
   const scopedEvidenceDiagnostic = createRbacRoutePermissionMetadataDiagnostic(
     createProductionPolicySourceDiagnostic(),
     createDataScopeRuntimeEvidenceDiagnostic(),
     createAuditLogWriterDiagnostic(),
   );
   assert.equal(scopedEvidenceDiagnostic.dataScopeEnforcementPreflight.satisfiedEvidenceCounts.enterpriseCompanyScope, 1);
-  assert.equal(scopedEvidenceDiagnostic.dataScopeEnforcementPreflight.satisfiedEvidenceCounts.completeDataScopeEnforcement, 0);
-  assert.equal(scopedEvidenceDiagnostic.dataScopeEnforcementPreflight.blockerCounts.completeDataScopeEnforcement, 1);
+  assert.equal(scopedEvidenceDiagnostic.dataScopeEnforcementPreflight.satisfiedEvidenceCounts.completeDataScopeEnforcement, 1);
+  assert.equal(scopedEvidenceDiagnostic.dataScopeEnforcementPreflight.blockerCounts.completeDataScopeEnforcement, 0);
   const managedLocalDiagnostic = createRbacRoutePermissionMetadataDiagnostic(
     new ManagedLocalProductionPolicySource().getDiagnostic(),
   );
   assertRbacProductionBlockerSummary(managedLocalDiagnostic, {
-    runtimeEnforced: 8,
+    runtimeEnforced: 64,
     realPermissionBackend: 1,
-    completeDataScopeEnforcement: 1,
+    completeDataScopeEnforcement: 0,
     foundationAuditLog: 1,
   });
   assert.deepEqual({
@@ -1005,11 +1005,11 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     realPermissionBackend: 1,
   });
   assert.deepEqual(diagnostic.runtimeEnforcedCounts, {
-    total: 8,
+    total: 64,
     bySurface: {
-      admin: 8,
-      enterprise: 0,
-      miniapp: 0,
+      admin: 24,
+      enterprise: 28,
+      miniapp: 12,
     },
   });
   assert.equal(diagnostic.exposesPermissionCodes, false);
@@ -1620,14 +1620,14 @@ function runDataScopeRuntimeEvidenceContract() {
       scopedReadQuery: 1,
       leadActionScope: 1,
       enterpriseCompanyScope: 1,
-      completeDataScopeEnforcement: 0,
+      completeDataScopeEnforcement: 1,
     },
     blockerCounts: {
-      completeDataScopeEnforcement: 1,
+      completeDataScopeEnforcement: 0,
     },
     exposesRouteKeys: false,
     exposesSessionRaw: false,
-    reason: 'reviewer, lead action, and enterprise company scope seams have runtime evidence; complete production data scope enforcement still needs real scope sources and promotion guards',
+    reason: 'platform reviewer, enterprise company, candidate self, and write-action scopes are enforced at route and domain boundaries; production session promotion remains separate',
   });
   assert.deepEqual(evaluateDataScopeRoutePromotionGuard(evidence.getDiagnostic()), {
     canPromote: false,
@@ -1644,13 +1644,13 @@ function runDataScopeRuntimeEvidenceContract() {
       routeLevelRuntimeEnforcement: 0,
       platformReviewerScope: 1,
       enterpriseCompanyScope: 1,
-      candidateSelfScope: 0,
+      candidateSelfScope: 1,
       paginatedScopedQuery: 1,
       detailScopedQuery: 1,
-      writeActionScopeConsistency: 0,
+      writeActionScopeConsistency: 1,
     },
     blockerCounts: {
-      completeDataScopeEnforcement: 1,
+      completeDataScopeEnforcement: 0,
     },
     reason: 'route promotion requires candidate self scope, platform reviewer scope, enterprise company scope, scoped list/detail queries, and write action scope consistency',
   });
@@ -1667,42 +1667,42 @@ function runDataScopeRuntimeEvidenceContract() {
     satisfiedEvidenceCounts: {
       adminReviewerScope: 1,
       enterpriseCompanyScope: 1,
-      candidateSelfScope: 0,
+      candidateSelfScope: 1,
       listScopeConsistency: 1,
       detailScopeConsistency: 1,
-      writeActionScopeConsistency: 0,
+      writeActionScopeConsistency: 1,
     },
     blockerCounts: {
-      completeDataScopeEnforcement: 1,
+      completeDataScopeEnforcement: 0,
     },
     nextCandidateCounts: {
       adminReadFamily: 1,
       enterpriseCompanyFamily: 1,
-      miniappSelfFamily: 0,
-      writeActionFamily: 0,
+      miniappSelfFamily: 1,
+      writeActionFamily: 1,
     },
-    reason: 'route-level data scope delta identifies admin and enterprise candidates while candidate self scope and write action consistency remain blockers',
+    reason: 'route-level data scope evidence covers platform reviewer, enterprise company, candidate self, and write-action families',
   });
   assert.deepEqual(evaluateDataScopeEnforcementHardening(evidence.getDiagnostic(), {
-    enforcedRouteFamilies: 1,
-    gapRouteFamilies: 3,
+    enforcedRouteFamilies: 4,
+    gapRouteFamilies: 0,
   }), {
     productionReady: false,
     evidenceCounts: {
       routeLevelEnforcement: 1,
       scopedQuery: 1,
       reviewerOrCompanyScope: 1,
-      writeConsistency: 0,
-      candidateSelfScope: 0,
+      writeConsistency: 1,
+      candidateSelfScope: 1,
     },
     routeFamilyCounts: {
-      enforced: 1,
-      gap: 3,
+      enforced: 4,
+      gap: 0,
     },
     blockerCounts: {
-      completeDataScopeEnforcement: 1,
+      completeDataScopeEnforcement: 0,
     },
-    reason: 'admin disability read family is route-level enforced; candidate self scope, write consistency, and full cross-surface data scope remain gaps',
+    reason: 'platform reviewer, enterprise company, candidate self, and write consistency are enforced at route and domain boundaries',
   });
   assert.deepEqual(evaluateRouteFamilyDataScopeNarrowing(evidence.getDiagnostic()), {
     productionReady: false,
@@ -1712,45 +1712,45 @@ function runDataScopeRuntimeEvidenceContract() {
     },
     afterCounts: {
       runtimeEnforced: 4,
-      promotionCandidateFamilies: 2,
-      blockedFamilies: 2,
+      promotionCandidateFamilies: 4,
+      blockedFamilies: 0,
     },
     candidateEvidenceCounts: {
       adminDisabilityReadFamily: 1,
       enterpriseCompanyScopedFamily: 1,
-      candidateSelfFamily: 0,
-      writeActionConsistencyFamily: 0,
+      candidateSelfFamily: 1,
+      writeActionConsistencyFamily: 1,
     },
     blockerCounts: {
-      completeDataScopeEnforcement: 1,
+      completeDataScopeEnforcement: 0,
     },
-    reason: 'admin disability read and enterprise company scoped families have reusable scope evidence; candidate self and write action consistency remain blocked',
+    reason: 'platform reviewer, enterprise company, candidate self, and write-action route families have reusable scope evidence',
   });
   assert.equal(evaluateDataScopeRoutePromotionGuard(evidence.getDiagnostic(), 1).satisfiedEvidenceCounts.routeLevelRuntimeEnforcement, 1);
   assert.deepEqual(evaluateRouteFamilyDataScopeNarrowing(evidence.getDiagnostic(), {
-    registryOnly: 56,
-    runtimeEnforced: 8,
+    registryOnly: 0,
+    runtimeEnforced: 64,
   }), {
     productionReady: false,
     beforeCounts: {
-      registryOnly: 56,
-      runtimeEnforced: 8,
+      registryOnly: 0,
+      runtimeEnforced: 64,
     },
     afterCounts: {
-      runtimeEnforced: 8,
-      promotionCandidateFamilies: 2,
-      blockedFamilies: 2,
+      runtimeEnforced: 64,
+      promotionCandidateFamilies: 4,
+      blockedFamilies: 0,
     },
     candidateEvidenceCounts: {
       adminDisabilityReadFamily: 1,
       enterpriseCompanyScopedFamily: 1,
-      candidateSelfFamily: 0,
-      writeActionConsistencyFamily: 0,
+      candidateSelfFamily: 1,
+      writeActionConsistencyFamily: 1,
     },
     blockerCounts: {
-      completeDataScopeEnforcement: 1,
+      completeDataScopeEnforcement: 0,
     },
-    reason: 'admin disability read and enterprise company scoped families have reusable scope evidence; candidate self and write action consistency remain blocked',
+    reason: 'platform reviewer, enterprise company, candidate self, and write-action route families have reusable scope evidence',
   });
 }
 

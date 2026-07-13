@@ -7,13 +7,19 @@ import {
   REQUIRE_ROUTE_PERMISSION_METADATA_KEY,
 } from './route-permission.decorator';
 import { RequestContext } from './request-context';
-import { RbacP0RouteKey } from './route-permission-registry';
+import { RbacP0RouteKey, getRoutePermissionMetadata } from './route-permission-registry';
+import { HeaderSessionAdapter, SESSION_ADAPTER, SessionAdapterPort } from './session-adapter';
+import { Inject } from '@nestjs/common';
 
 @Injectable()
 export class RoutePermissionGuard implements CanActivate {
   constructor(
+    @Inject(Reflector)
     private readonly reflector: Reflector,
+    @Inject(AuthorizationPolicyService)
     private readonly authorizationPolicy: AuthorizationPolicyService,
+    @Inject(SESSION_ADAPTER)
+    private readonly sessionAdapter: SessionAdapterPort = new HeaderSessionAdapter(),
   ) {}
 
   canActivate(context: ExecutionContext): boolean {
@@ -26,13 +32,56 @@ export class RoutePermissionGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest<{ requestContext?: RequestContext }>();
+    const request = context.switchToHttp().getRequest<{
+      requestContext?: RequestContext;
+      headers?: Record<string, string | string[] | undefined>;
+    }>();
     if (!request.requestContext) {
-      throw createAuthHttpException(401, 'AUTH_REQUEST_CONTEXT_REQUIRED', '登录状态已失效');
+      const metadata = getRoutePermissionMetadata(routeKey);
+      const session = this.resolveSession(metadata.surface, request.headers ?? {});
+
+      if (!session) {
+        if (metadata.dataScope === 'public' && metadata.permissions.length === 0) {
+          return true;
+        }
+
+        throw createAuthHttpException(401, 'AUTH_REQUEST_CONTEXT_REQUIRED', '登录状态已失效');
+      }
+
+      request.requestContext = session.requestContext;
     }
 
     this.authorizationPolicy.assertRoutePermission(request.requestContext, routeKey);
 
     return true;
+  }
+
+  private resolveSession(
+    surface: 'admin' | 'enterprise' | 'miniapp',
+    headers: Record<string, string | string[] | undefined>,
+  ) {
+    const readHeader = (name: string) => {
+      const value = headers[name];
+      return Array.isArray(value) ? value[0] : value;
+    };
+    const input = {
+      accountId: readHeader(surface === 'admin' ? 'x-admin-session-account-id' : 'x-enterprise-session-account-id'),
+      roleCode: readHeader(
+        surface === 'admin' ? 'x-admin-session-role-code' : 'x-enterprise-session-role-code',
+      ),
+      companyId: readHeader('x-enterprise-session-company-id'),
+      userId: readHeader('x-miniapp-session-user-id'),
+      authorization: readHeader('authorization'),
+      cookie: readHeader('cookie'),
+    };
+
+    if (surface === 'admin') {
+      return this.sessionAdapter.resolveAdmin(input);
+    }
+    if (surface === 'enterprise') {
+      return this.sessionAdapter.resolveEnterprise(input);
+    }
+
+    return this.sessionAdapter.resolveMiniapp(input);
   }
 }

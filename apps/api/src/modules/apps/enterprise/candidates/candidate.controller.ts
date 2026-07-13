@@ -7,6 +7,7 @@ import {
   EnterpriseCandidateListItemDto,
   EnterpriseCandidateQueryDto,
 } from './candidate.dto';
+import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('enterprise/candidates')
 export class EnterpriseCandidateController {
@@ -16,6 +17,7 @@ export class EnterpriseCandidateController {
   ) {}
 
   @Get()
+  @RequireRoutePermission('enterprise.resumes.list')
   list(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
@@ -25,6 +27,7 @@ export class EnterpriseCandidateController {
   }
 
   @Get(':candidateId')
+  @RequireRoutePermission('enterprise.resumes.detail')
   get(
     @Param('candidateId') candidateId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,

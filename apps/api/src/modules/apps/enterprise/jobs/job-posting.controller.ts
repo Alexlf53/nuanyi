@@ -3,6 +3,7 @@ import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { EnterpriseJobPostingApplicationService } from './job-posting.application-service';
 import { EnterpriseJobPostingDto, SaveEnterpriseJobDraftRequestDto } from './job-posting.dto';
+import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('enterprise/jobs')
 export class EnterpriseJobPostingController {
@@ -12,6 +13,7 @@ export class EnterpriseJobPostingController {
   ) {}
 
   @Post('drafts')
+  @RequireRoutePermission('enterprise.jobs.saveDraft')
   async saveDraft(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
@@ -23,6 +25,7 @@ export class EnterpriseJobPostingController {
   }
 
   @Post(':jobId/submit')
+  @RequireRoutePermission('enterprise.jobs.submit')
   async submit(
     @Param('jobId') jobId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
@@ -32,6 +35,7 @@ export class EnterpriseJobPostingController {
   }
 
   @Get()
+  @RequireRoutePermission('enterprise.jobs.list')
   async list(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
@@ -41,6 +45,7 @@ export class EnterpriseJobPostingController {
   }
 
   @Get(':jobId')
+  @RequireRoutePermission('enterprise.jobs.detail')
   async get(
     @Param('jobId') jobId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
@@ -50,6 +55,7 @@ export class EnterpriseJobPostingController {
   }
 
   @Post(':jobId/publish')
+  @RequireRoutePermission('enterprise.jobs.publish')
   async publish(
     @Param('jobId') jobId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
@@ -59,6 +65,7 @@ export class EnterpriseJobPostingController {
   }
 
   @Post(':jobId/offline')
+  @RequireRoutePermission('enterprise.jobs.offline')
   async offline(
     @Param('jobId') jobId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
@@ -68,6 +75,7 @@ export class EnterpriseJobPostingController {
   }
 
   @Delete(':jobId')
+  @RequireRoutePermission('enterprise.jobs.delete')
   async delete(
     @Param('jobId') jobId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,

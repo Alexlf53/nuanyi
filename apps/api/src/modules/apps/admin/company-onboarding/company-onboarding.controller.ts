@@ -9,6 +9,7 @@ import {
   AuditReviewResultDto,
   ReviewAuditTaskRequestDto
 } from './company-onboarding.dto';
+import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('admin')
 export class AdminCompanyOnboardingController {
@@ -18,6 +19,7 @@ export class AdminCompanyOnboardingController {
   ) {}
 
   @Get('audit-tasks')
+  @RequireRoutePermission('admin.companyOnboarding.auditTasks.list')
   list(
     @Query() query: { auditType?: string; type?: string; status?: string; page?: string; pageSize?: string }
   ): ApiResponseDto<PageResponseDto<AdminAuditTaskListItemDto>> {
@@ -25,11 +27,13 @@ export class AdminCompanyOnboardingController {
   }
 
   @Get('audit-tasks/:auditTaskId')
+  @RequireRoutePermission('admin.companyOnboarding.auditTasks.detail')
   get(@Param('auditTaskId') auditTaskId: string): ApiResponseDto<AdminAuditTaskDetailDto> {
     return ok(this.applicationService.get(auditTaskId));
   }
 
   @Get('audit-tasks/:auditTaskId/logs')
+  @RequireRoutePermission('admin.companyOnboarding.auditTasks.logs')
   getLogs(
     @Param('auditTaskId') auditTaskId: string,
     @Query() query: { page?: string; pageSize?: string }
@@ -38,6 +42,7 @@ export class AdminCompanyOnboardingController {
   }
 
   @Post('audit-tasks/:auditTaskId/reviews')
+  @RequireRoutePermission('admin.companyOnboarding.review')
   async review(
     @Param('auditTaskId') auditTaskId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,

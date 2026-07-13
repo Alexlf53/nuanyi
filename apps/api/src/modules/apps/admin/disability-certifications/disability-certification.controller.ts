@@ -10,6 +10,7 @@ import {
   AdminDisabilityCertificationAuditStatusHistoryDto,
   ReviewAdminDisabilityCertificationAuditRequestDto,
 } from './disability-certification.dto';
+import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('admin/disability-certification-audit-tasks')
 export class AdminDisabilityCertificationController {
@@ -19,6 +20,7 @@ export class AdminDisabilityCertificationController {
   ) {}
 
   @Get()
+  @RequireRoutePermission('admin.disabilityCertification.tasks.list')
   async list(
     @Query() query: AdminDisabilityCertificationAuditQueryDto,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
@@ -30,6 +32,7 @@ export class AdminDisabilityCertificationController {
   }
 
   @Get(':auditTaskId')
+  @RequireRoutePermission('admin.disabilityCertification.tasks.detail')
   async get(
     @Param('auditTaskId') auditTaskId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
@@ -41,6 +44,7 @@ export class AdminDisabilityCertificationController {
   }
 
   @Post(':auditTaskId/reviews')
+  @RequireRoutePermission('admin.disabilityCertification.review')
   async review(
     @Param('auditTaskId') auditTaskId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
@@ -52,6 +56,7 @@ export class AdminDisabilityCertificationController {
   }
 
   @Get(':auditTaskId/logs')
+  @RequireRoutePermission('admin.disabilityCertification.logs')
   async getLogs(
     @Param('auditTaskId') auditTaskId: string,
     @Query() query: { page?: string; pageSize?: string },
@@ -64,6 +69,7 @@ export class AdminDisabilityCertificationController {
   }
 
   @Get(':auditTaskId/status-history')
+  @RequireRoutePermission('admin.disabilityCertification.statusHistory')
   async getStatusHistory(
     @Param('auditTaskId') auditTaskId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,

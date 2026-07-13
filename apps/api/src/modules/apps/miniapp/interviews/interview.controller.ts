@@ -9,6 +9,7 @@ import {
   MiniappInterviewListItemDto,
   MiniappInterviewQueryDto,
 } from './interview.dto';
+import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('miniapp/interviews')
 export class MiniappInterviewController {
@@ -18,6 +19,7 @@ export class MiniappInterviewController {
   ) {}
 
   @Get()
+  @RequireRoutePermission('miniapp.interviews.list')
   async list(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
     @Query() query: MiniappInterviewQueryDto,
@@ -26,6 +28,7 @@ export class MiniappInterviewController {
   }
 
   @Get(':interviewId')
+  @RequireRoutePermission('miniapp.interviews.detail')
   async get(
     @Param('interviewId') interviewId: string,
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
@@ -34,6 +37,7 @@ export class MiniappInterviewController {
   }
 
   @Post(':interviewId/actions/accept')
+  @RequireRoutePermission('miniapp.interviews.accept')
   async accept(
     @Param('interviewId') interviewId: string,
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
@@ -43,6 +47,7 @@ export class MiniappInterviewController {
   }
 
   @Post(':interviewId/actions/reject')
+  @RequireRoutePermission('miniapp.interviews.reject')
   async reject(
     @Param('interviewId') interviewId: string,
     @Headers('x-miniapp-session-user-id') userId: string | undefined,

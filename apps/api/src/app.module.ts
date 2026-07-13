@@ -1,3 +1,4 @@
+import { APP_GUARD } from '@nestjs/core';
 import { Module } from '@nestjs/common';
 
 import { AdminBffModule } from './modules/apps/admin-bff/admin-bff.module';
@@ -23,6 +24,7 @@ import { HealthController } from './modules/foundation/health/health.controller'
 import { ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY } from './app.diagnostics';
 import { DefaultDevAcceptanceSeedService } from './modules/dev/default-dev-acceptance-seed';
 import { MinimalAuthDomainModule } from './modules/domain/auth/auth.module';
+import { RoutePermissionGuard } from './modules/foundation/auth/route-permission.guard';
 
 @Module({
   imports: [
@@ -49,6 +51,11 @@ import { MinimalAuthDomainModule } from './modules/domain/auth/auth.module';
     MarketingBffModule
   ],
   controllers: [HealthController],
-  providers: [ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY, DefaultDevAcceptanceSeedService]
+  providers: [
+    ROOT_DIAGNOSTIC_PROVIDERS,
+    ROOT_DIAGNOSTIC_REGISTRY,
+    DefaultDevAcceptanceSeedService,
+    { provide: APP_GUARD, useExisting: RoutePermissionGuard },
+  ]
 })
 export class AppModule {}

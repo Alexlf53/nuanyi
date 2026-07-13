@@ -8,6 +8,7 @@ import {
   PrepareMiniappDisabilityCertificationUploadDto,
   SubmitMiniappDisabilityCertificationDto,
 } from './disability-certification.dto';
+import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('miniapp/disability-certification')
 export class MiniappDisabilityCertificationController {
@@ -17,6 +18,7 @@ export class MiniappDisabilityCertificationController {
   ) {}
 
   @Get('current')
+  @RequireRoutePermission('miniapp.disabilityCertification.current')
   async getCurrent(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
   ): Promise<ApiResponseDto<MiniappDisabilityCertificationCurrentResponseDto>> {
@@ -24,6 +26,7 @@ export class MiniappDisabilityCertificationController {
   }
 
   @Post('submissions')
+  @RequireRoutePermission('miniapp.disabilityCertification.submit')
   async submit(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
     @Body() body: SubmitMiniappDisabilityCertificationDto,

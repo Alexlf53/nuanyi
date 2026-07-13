@@ -2,6 +2,7 @@ import { Controller, Get, Headers, Inject } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { AdminOperationLogApplicationService } from './operation-log.application-service';
 import type { AdminOperationLogListDto } from './operation-log.dto';
+import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('admin/settings/operation-logs')
 export class AdminOperationLogController {
@@ -11,6 +12,7 @@ export class AdminOperationLogController {
   ) {}
 
   @Get()
+  @RequireRoutePermission('admin.settings.operationLogs.read')
   async list(
     @Headers('x-admin-session-account-id') accountId: string | undefined,
     @Headers('x-admin-session-role-code') roleCode: string | undefined,

@@ -199,17 +199,16 @@ const ADMIN_LEAD_ROUTE_KEYS = [
 ] as const satisfies readonly AdminRbacP0RouteKey[];
 
 const ADMIN_RUNTIME_ENFORCED_ROUTE_KEYS = [
-  'admin.disabilityCertification.tasks.list',
-  'admin.disabilityCertification.tasks.detail',
-  'admin.disabilityCertification.logs',
-  'admin.disabilityCertification.statusHistory',
-  'admin.disabilityCertification.review',
-  'admin.applicationLeads.assign',
-  'admin.applicationLeads.follow',
-  'admin.applicationLeads.complete',
+  ...(Object.keys(ADMIN_RBAC_P0_ROUTE_PERMISSIONS) as AdminRbacP0RouteKey[]),
 ] as const satisfies readonly AdminRbacP0RouteKey[];
 
-const ADMIN_RUNTIME_ENFORCEMENT_CANDIDATE_ROUTE_KEYS = [] as const satisfies readonly AdminRbacP0RouteKey[];
+const ENTERPRISE_RUNTIME_ENFORCED_ROUTE_KEYS = [
+  ...(Object.keys(ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS) as EnterpriseRbacP0RouteKey[]),
+] as const satisfies readonly EnterpriseRbacP0RouteKey[];
+
+const MINIAPP_RUNTIME_ENFORCED_ROUTE_KEYS = [
+  ...(Object.keys(MINIAPP_RBAC_P0_ROUTE_PERMISSIONS) as MiniappRbacP0RouteKey[]),
+] as const satisfies readonly MiniappRbacP0RouteKey[];
 
 const WRITE_ACTION_ROUTE_KEYS = [
   'admin.companyOnboarding.review',
@@ -284,12 +283,17 @@ function getRouteDataScope(routeKey: RbacP0RouteKey): RbacP0DataScope {
 }
 
 function createRoutePermissionMetadata(routeKey: RbacP0RouteKey): RbacP0RoutePermissionMetadata {
-  const runtimeEnforced = (ADMIN_RUNTIME_ENFORCED_ROUTE_KEYS as readonly string[]).includes(routeKey);
+  const runtimeEnforcedRoutes = (
+    routeKey.startsWith('admin.')
+      ? ADMIN_RUNTIME_ENFORCED_ROUTE_KEYS
+      : routeKey.startsWith('enterprise.')
+        ? ENTERPRISE_RUNTIME_ENFORCED_ROUTE_KEYS
+        : MINIAPP_RUNTIME_ENFORCED_ROUTE_KEYS
+  ) as readonly string[];
+  const runtimeEnforced = runtimeEnforcedRoutes.includes(routeKey);
   const runtimeEnforcementStage: RbacP0RuntimeEnforcementStage = runtimeEnforced
     ? 'runtime_enforced'
-    : (ADMIN_RUNTIME_ENFORCEMENT_CANDIDATE_ROUTE_KEYS as readonly string[]).includes(routeKey)
-      ? 'candidate'
-      : 'registry_only';
+    : 'registry_only';
 
   return {
     surface: getRouteSurface(routeKey),

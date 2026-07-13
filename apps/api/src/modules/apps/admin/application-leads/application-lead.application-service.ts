@@ -4,7 +4,7 @@ import { AdminLeadQuery, ResumeLeadDomainService } from '../../../domain/applica
 import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../../foundation/audit-log/audit-log-writer';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
 import { AuthorizationPolicyService } from '../../../foundation/auth/authorization-policy';
-import { assertPlatformLeadWriteScope } from '../../../foundation/auth/data-scope-policy';
+import { assertPlatformLeadReadScope, assertPlatformLeadWriteScope } from '../../../foundation/auth/data-scope-policy';
 import { StationMessageService } from '../../../foundation/messages/station-message.service';
 import { toAdminLeadDetail, toAdminLeadListItem } from '../../resume-lead.mapper';
 import {
@@ -32,14 +32,14 @@ export class AdminApplicationLeadApplicationService {
   ) {}
 
   list(
-    scope: { accountId: string | undefined },
+    scope: { accountId: string | undefined; roleCode?: string },
     query: AdminLeadQuery,
   ): Promise<PageResponseDto<AdminApplicationLeadListItemDto>> {
     return this.listRead(scope, query);
   }
 
   async listRead(
-    scope: { accountId: string | undefined },
+    scope: { accountId: string | undefined; roleCode?: string },
     query: AdminLeadQuery,
   ): Promise<PageResponseDto<AdminApplicationLeadListItemDto>> {
     try {
@@ -54,13 +54,15 @@ export class AdminApplicationLeadApplicationService {
     }
   }
 
-  getDetail(scope: { accountId: string | undefined }, leadId: string): Promise<AdminApplicationLeadDetailDto> {
+  getDetail(scope: { accountId: string | undefined; roleCode?: string }, leadId: string): Promise<AdminApplicationLeadDetailDto> {
     return this.getDetailRead(scope, leadId);
   }
 
-  async getDetailRead(scope: { accountId: string | undefined }, leadId: string): Promise<AdminApplicationLeadDetailDto> {
+  async getDetailRead(scope: { accountId: string | undefined; roleCode?: string }, leadId: string): Promise<AdminApplicationLeadDetailDto> {
     try {
+      const session = this.adminSessionService.resolve(scope);
       const { lead, application } = await this.domainService.getAdminLeadRead(scope, leadId);
+      assertPlatformLeadReadScope(session, lead);
 
       return toAdminLeadDetail(lead, application);
     } catch (error) {

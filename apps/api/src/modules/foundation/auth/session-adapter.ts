@@ -4,6 +4,8 @@ import {
   PlatformPermissionCode,
   PlatformRoleCode,
   enterpriseAdminPermissions,
+  enterpriseHrPermissions,
+  enterpriseReadonlyPermissions,
   PLATFORM_ROLE_PERMISSION_PRESETS,
 } from '@nuanyi/shared-kernel';
 import { AuthRepository } from '../../domain/auth/auth.repository';
@@ -195,8 +197,13 @@ export class HeaderSessionAdapter implements SessionAdapterPort {
       accountId,
       companyId,
     };
-    const roles = [EnterpriseRoleCode.Admin];
-    const permissions = [...enterpriseAdminPermissions];
+    const role = resolveEnterpriseHeaderRole(headers.roleCode);
+    const roles = [role];
+    const permissions = role === EnterpriseRoleCode.Hr
+      ? [...enterpriseHrPermissions]
+      : role === EnterpriseRoleCode.Readonly
+        ? [...enterpriseReadonlyPermissions]
+        : [...enterpriseAdminPermissions];
 
     return {
       companyId,
@@ -512,6 +519,16 @@ function resolvePlatformHeaderRole(rawRoleCode: string | undefined): PlatformRol
   }
 
   return PlatformRoleCode.Auditor;
+}
+
+function resolveEnterpriseHeaderRole(rawRoleCode: string | undefined): EnterpriseRoleCode {
+  const roleCode = rawRoleCode?.trim();
+
+  if (roleCode && Object.values(EnterpriseRoleCode).includes(roleCode as EnterpriseRoleCode)) {
+    return roleCode as EnterpriseRoleCode;
+  }
+
+  return EnterpriseRoleCode.Admin;
 }
 
 export class UnconfiguredSessionAdapter implements SessionAdapterPort {

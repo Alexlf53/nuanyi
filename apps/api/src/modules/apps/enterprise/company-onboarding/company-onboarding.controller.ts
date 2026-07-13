@@ -9,6 +9,7 @@ import {
   SaveEnterpriseCompanyProfileRequestDto,
   SubmitCompanyOnboardingRequestDto
 } from './company-onboarding.dto';
+import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('enterprise')
 export class EnterpriseCompanyOnboardingController {
@@ -18,6 +19,7 @@ export class EnterpriseCompanyOnboardingController {
   ) {}
 
   @Post('company-onboarding-submissions')
+  @RequireRoutePermission('enterprise.companyOnboarding.submit')
   async submit(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
@@ -27,6 +29,7 @@ export class EnterpriseCompanyOnboardingController {
   }
 
   @Put('company/onboarding')
+  @RequireRoutePermission('enterprise.companyOnboarding.submit')
   async upsertCompanyOnboarding(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
@@ -36,6 +39,7 @@ export class EnterpriseCompanyOnboardingController {
   }
 
   @Get('company-onboarding')
+  @RequireRoutePermission('enterprise.companyOnboarding.current')
   async getCurrent(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined
@@ -44,6 +48,7 @@ export class EnterpriseCompanyOnboardingController {
   }
 
   @Get('company/onboarding')
+  @RequireRoutePermission('enterprise.companyOnboarding.current')
   async getCurrentCompanyOnboarding(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined
@@ -52,6 +57,7 @@ export class EnterpriseCompanyOnboardingController {
   }
 
   @Get('company/profile')
+  @RequireRoutePermission('enterprise.companyProfile.read')
   async getCompanyProfile(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined
@@ -60,6 +66,7 @@ export class EnterpriseCompanyOnboardingController {
   }
 
   @Put('company/profile')
+  @RequireRoutePermission('enterprise.companyProfile.update')
   async saveCompanyProfile(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,

@@ -10,6 +10,7 @@ import {
   InterviewActionResultDto,
   ReinviteEnterpriseApplicationInterviewResultDto,
 } from './interview.dto';
+import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('enterprise/interviews')
 export class EnterpriseInterviewController {
@@ -19,6 +20,7 @@ export class EnterpriseInterviewController {
   ) {}
 
   @Get()
+  @RequireRoutePermission('enterprise.interviews.list')
   async list(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
@@ -28,6 +30,7 @@ export class EnterpriseInterviewController {
   }
 
   @Get(':interviewId')
+  @RequireRoutePermission('enterprise.interviews.detail')
   async get(
     @Param('interviewId') interviewId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
@@ -37,6 +40,7 @@ export class EnterpriseInterviewController {
   }
 
   @Post(':interviewId/actions/cancel')
+  @RequireRoutePermission('enterprise.interviews.cancel')
   async cancel(
     @Param('interviewId') interviewId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
@@ -47,6 +51,7 @@ export class EnterpriseInterviewController {
   }
 
   @Post(':interviewId/actions/mark-pending-interview')
+  @RequireRoutePermission('enterprise.interviews.markPending')
   async markPendingInterview(
     @Param('interviewId') interviewId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
@@ -57,6 +62,7 @@ export class EnterpriseInterviewController {
   }
 
   @Post(':interviewId/actions/complete')
+  @RequireRoutePermission('enterprise.interviews.complete')
   async complete(
     @Param('interviewId') interviewId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
@@ -67,6 +73,7 @@ export class EnterpriseInterviewController {
   }
 
   @Post(':interviewId/actions/mark-passed')
+  @RequireRoutePermission('enterprise.interviews.markPassed')
   async markPassed(
     @Param('interviewId') interviewId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
@@ -77,6 +84,7 @@ export class EnterpriseInterviewController {
   }
 
   @Post(':interviewId/actions/mark-not-passed')
+  @RequireRoutePermission('enterprise.interviews.markNotPassed')
   async markNotPassed(
     @Param('interviewId') interviewId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
@@ -87,6 +95,7 @@ export class EnterpriseInterviewController {
   }
 
   @Post(':interviewId/actions/reinvite')
+  @RequireRoutePermission('enterprise.interviews.reinvite')
   async reinvite(
     @Param('interviewId') interviewId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,

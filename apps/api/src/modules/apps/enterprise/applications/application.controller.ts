@@ -14,6 +14,7 @@ import {
   MarkEnterpriseApplicationNotSuitableRequestDto,
   MarkEnterpriseApplicationSuitableRequestDto,
 } from './application.dto';
+import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('enterprise/applications')
 export class EnterpriseApplicationController {
@@ -23,6 +24,7 @@ export class EnterpriseApplicationController {
   ) {}
 
   @Get()
+  @RequireRoutePermission('enterprise.applications.list')
   async list(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
@@ -32,6 +34,7 @@ export class EnterpriseApplicationController {
   }
 
   @Get(':applicationId')
+  @RequireRoutePermission('enterprise.applications.detail')
   async get(
     @Param('applicationId') applicationId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
@@ -50,6 +53,7 @@ export class EnterpriseApplicationController {
   }
 
   @Post(':applicationId/actions/mark-suitable')
+  @RequireRoutePermission('enterprise.applications.markSuitable')
   async markSuitable(
     @Param('applicationId') applicationId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
@@ -60,6 +64,7 @@ export class EnterpriseApplicationController {
   }
 
   @Post(':applicationId/actions/mark-viewed')
+  @RequireRoutePermission('enterprise.applications.markSuitable')
   async markViewed(
     @Param('applicationId') applicationId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
@@ -70,6 +75,7 @@ export class EnterpriseApplicationController {
   }
 
   @Post(':applicationId/actions/mark-not-suitable')
+  @RequireRoutePermission('enterprise.applications.markNotSuitable')
   async markNotSuitable(
     @Param('applicationId') applicationId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
@@ -80,6 +86,7 @@ export class EnterpriseApplicationController {
   }
 
   @Post(':applicationId/actions/invite-interview')
+  @RequireRoutePermission('enterprise.applications.inviteInterview')
   async inviteInterview(
     @Param('applicationId') applicationId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
@@ -90,6 +97,7 @@ export class EnterpriseApplicationController {
   }
 
   @Post(':applicationId/actions/cancel')
+  @RequireRoutePermission('enterprise.applications.markNotSuitable')
   async cancel(
     @Param('applicationId') applicationId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,

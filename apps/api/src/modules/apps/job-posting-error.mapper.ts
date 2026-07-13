@@ -1,5 +1,6 @@
-import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { JobPostingDomainError, JobPostingErrorCode } from '../domain/jobs/job-posting.errors';
+import { createDataScopeDeniedException } from '../foundation/auth/data-scope-policy';
 
 export function mapJobPostingDomainError(error: unknown): never {
   if (error instanceof JobPostingDomainError) {
@@ -11,7 +12,7 @@ export function mapJobPostingDomainError(error: unknown): never {
       case JobPostingErrorCode.InvalidTransition:
         throw new ConflictException(error.message);
       case JobPostingErrorCode.ScopeMismatch:
-        throw new ForbiddenException(error.message);
+        throw createDataScopeDeniedException();
       case JobPostingErrorCode.InvalidSubmission:
       case JobPostingErrorCode.RejectReasonRequired:
         throw new BadRequestException(error.message);

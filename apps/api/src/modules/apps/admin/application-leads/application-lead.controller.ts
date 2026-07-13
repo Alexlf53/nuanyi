@@ -11,6 +11,7 @@ import {
   FollowApplicationLeadRequestDto,
   OverrideApplicationLeadStatusRequestDto,
 } from './application-lead.dto';
+import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('admin/application-leads')
 export class AdminApplicationLeadController {
@@ -20,22 +21,27 @@ export class AdminApplicationLeadController {
   ) {}
 
   @Get()
+  @RequireRoutePermission('admin.applicationLeads.list')
   async list(
     @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Headers('x-admin-session-role-code') roleCode: string | undefined,
     @Query() query: AdminLeadQuery,
   ): Promise<ApiResponseDto<PageResponseDto<AdminApplicationLeadListItemDto>>> {
-    return ok(await this.applicationService.list({ accountId }, query));
+    return ok(await this.applicationService.list({ accountId, roleCode }, query));
   }
 
   @Get(':leadId')
+  @RequireRoutePermission('admin.applicationLeads.detail')
   async get(
     @Param('leadId') leadId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Headers('x-admin-session-role-code') roleCode: string | undefined,
   ): Promise<ApiResponseDto<AdminApplicationLeadDetailDto>> {
-    return ok(await this.applicationService.getDetail({ accountId }, leadId));
+    return ok(await this.applicationService.getDetail({ accountId, roleCode }, leadId));
   }
 
   @Post(':leadId/assign')
+  @RequireRoutePermission('admin.applicationLeads.assign')
   async assign(
     @Param('leadId') leadId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
@@ -46,6 +52,7 @@ export class AdminApplicationLeadController {
   }
 
   @Post(':leadId/follow-records')
+  @RequireRoutePermission('admin.applicationLeads.follow')
   async follow(
     @Param('leadId') leadId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
@@ -56,6 +63,7 @@ export class AdminApplicationLeadController {
   }
 
   @Post(':leadId/complete')
+  @RequireRoutePermission('admin.applicationLeads.complete')
   async complete(
     @Param('leadId') leadId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
@@ -66,6 +74,7 @@ export class AdminApplicationLeadController {
   }
 
   @Post(':leadId/override-status')
+  @RequireRoutePermission('admin.applicationLeads.complete')
   async overrideStatus(
     @Param('leadId') leadId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,

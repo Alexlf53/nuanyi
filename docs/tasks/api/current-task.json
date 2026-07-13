@@ -1,36 +1,38 @@
 {
-  "id": "API-A04-COMPANY-FILE-POSTGRES-RESTART-SMOKE-01",
-  "module": "company-file-postgres-restart-smoke",
-  "goal": "在真实 PostgreSQL 上验收企业文件首次保存、Logo 清除、营业执照替换及 API 重启后的持久化读回。",
+  "id": "API-A05-RBAC-RUNTIME-SCOPE-CLOSEOUT-01",
+  "module": "rbac-runtime-enforcement-data-scope",
+  "goal": "从 header session seam 建立三端运行时权限校验与统一结构化 403，并完成平台审核/线索、企业公司、求职者本人三类数据范围的列表、详情和写动作收口。",
   "scope": [
     "apps/api",
-    "prisma",
+    "packages/shared-kernel",
     "docs/tasks/api"
   ],
   "files_hint": [
-    "apps/api/src/modules/apps/enterprise/company-onboarding",
-    "apps/api/src/modules/domain/company-onboarding",
-    "apps/api/src/modules/foundation/files",
-    "apps/api/test"
+    "apps/api/src/modules/foundation/auth",
+    "apps/api/src/modules/apps/admin",
+    "apps/api/src/modules/apps/enterprise",
+    "apps/api/src/modules/apps/miniapp",
+    "apps/api/test/rbac-*"
   ],
   "acceptance": [
-    "真实 PostgreSQL 执行 migrate deploy 后，唯一测试企业可完成首次文件保存、Logo 清除和营业执照替换",
-    "API 重启后 /enterprise/company-onboarding、/enterprise/company/onboarding、/enterprise/company/profile 均从数据库读回清除态与新营业执照元数据",
-    "记录测试企业标识、服务端口、迁移、health 与 HTTP 验收结果",
-    "不修改 A04 实现、不清理旧文件元数据或测试企业数据"
+    "admin、enterprise、miniapp P0 路由使用现有 RequireRoutePermission metadata 和全局 RoutePermissionGuard",
+    "平台审核员/平台客服、企业公司、求职者本人列表、详情和写动作均在运行时使用统一 session/data scope 边界",
+    "权限不足和跨数据范围访问返回统一结构化 403；小程序公开职位仍可匿名读取",
+    "diagnostics 不再显示 enterprise/miniapp runtimeEnforced=0，data scope completeDataEnforcement blocker 为 0"
   ],
   "test": [
-    "DATABASE_URL=... pnpm exec prisma migrate deploy --schema prisma/schema.prisma",
-    "DATABASE_URL=... pnpm exec prisma migrate status --schema prisma/schema.prisma",
-    "PORT=4315 DATABASE_URL=... pnpm --filter @nuanyi/api start:dev",
-    "curl /api/v1/health and three enterprise company GET routes after restart",
+    "pnpm --filter @nuanyi/api exec tsx test/rbac-runtime-scope-http-contract.test.ts",
+    "pnpm --filter @nuanyi/api exec tsx test/rbac-runtime-enforcement-contract.test.ts",
+    "pnpm --filter @nuanyi/api exec tsx test/rbac-data-scope-contract.test.ts",
+    "pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts",
+    "pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts",
     "pnpm --filter @nuanyi/api typecheck",
     "pnpm --filter @nuanyi/api build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "测试企业为 company-a04-pg-smoke-20260710，统一社会信用代码为 91330100SMOKE00001",
-    "真实 smoke 仅写入该唯一企业数据；禁止批量清理，保留数据用于追溯"
+    "不接真实登录，保留 header session seam；不新增 DTO、seed、Prisma migration 或 shared permission code",
+    "单一分支提交；不推送 main"
   ]
 }

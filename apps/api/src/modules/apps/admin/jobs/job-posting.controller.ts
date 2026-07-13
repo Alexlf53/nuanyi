@@ -8,6 +8,7 @@ import {
   AdminJobPostingLogsDto,
   ReviewAdminJobPostingRequestDto,
 } from './job-posting.dto';
+import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('admin/job-posting-audit-tasks')
 export class AdminJobPostingController {
@@ -17,6 +18,7 @@ export class AdminJobPostingController {
   ) {}
 
   @Get()
+  @RequireRoutePermission('admin.jobPostingAudit.tasks.list')
   async list(
     @Query() query: { auditType?: string; type?: string; status?: string; page?: string; pageSize?: string },
   ): Promise<ApiResponseDto<PageResponseDto<AdminJobPostingAuditTaskDto>>> {
@@ -24,11 +26,13 @@ export class AdminJobPostingController {
   }
 
   @Get(':auditTaskId')
+  @RequireRoutePermission('admin.jobPostingAudit.tasks.detail')
   async get(@Param('auditTaskId') auditTaskId: string): Promise<ApiResponseDto<AdminJobPostingDetailDto>> {
     return ok(await this.applicationService.get(auditTaskId));
   }
 
   @Post(':auditTaskId/reviews')
+  @RequireRoutePermission('admin.jobPostingAudit.review')
   async review(
     @Param('auditTaskId') auditTaskId: string,
     @Headers('x-admin-session-account-id') accountId: string | undefined,
@@ -38,6 +42,7 @@ export class AdminJobPostingController {
   }
 
   @Get(':auditTaskId/logs')
+  @RequireRoutePermission('admin.jobPostingAudit.tasks.logs')
   async getLogs(
     @Param('auditTaskId') auditTaskId: string,
     @Query() query: { page?: string; pageSize?: string },
