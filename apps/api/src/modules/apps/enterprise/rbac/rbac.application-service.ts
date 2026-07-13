@@ -10,33 +10,11 @@ import {
   RbacPermissionSourcePort,
 } from '../../../foundation/auth/rbac-permission-source';
 import type {
-  EnterpriseAccountDto,
   EnterpriseAccountListDto,
   EnterpriseRoleDto,
   EnterpriseRoleListDto,
 } from './rbac.dto';
 import { EnterpriseAccountPrismaRepository } from './enterprise-account.prisma-repository';
-
-const accounts: EnterpriseAccountDto[] = [
-  {
-    accountId: 'account-admin',
-    name: '企业管理员',
-    phone: '13800000000',
-    roleName: '企业管理员',
-    scopeLabel: '企业全部数据',
-    statusLabel: '启用',
-    lastActiveAtLabel: '刚刚',
-  },
-  {
-    accountId: 'account-hr',
-    name: '企业 HR',
-    phone: '13900000000',
-    roleName: '招聘专员',
-    scopeLabel: '本人负责职位',
-    statusLabel: '启用',
-    lastActiveAtLabel: '刚刚',
-  },
-];
 
 @Injectable()
 export class EnterpriseRbacApplicationService {
@@ -54,6 +32,9 @@ export class EnterpriseRbacApplicationService {
       throw new Error('Enterprise request context is required');
     }
     if (!this.accountRepository) throw new Error('Enterprise account Prisma repository is not configured');
+    if (!await this.rbacPermissionSource.getRole('enterprise', input.roleCode)) {
+      throw new NotFoundException('角色不存在');
+    }
     try {
       return await this.accountRepository.create({ ...input, name: input.name.trim(), phone: input.phone.trim(), companyId: requestContext.actor.companyId });
     } catch (error) {
@@ -62,8 +43,12 @@ export class EnterpriseRbacApplicationService {
     }
   }
 
-  listAccounts(): EnterpriseAccountListDto {
-    return { items: accounts };
+  async listAccounts(requestContext: RequestContext): Promise<EnterpriseAccountListDto> {
+    if (requestContext.source !== 'enterprise' || !requestContext.actor.companyId) {
+      throw new Error('Enterprise request context is required');
+    }
+    if (!this.accountRepository) throw new Error('Enterprise account Prisma repository is not configured');
+    return { items: await this.accountRepository.list(requestContext.actor.companyId) };
   }
 
   async listRoles(): Promise<EnterpriseRoleListDto> {
