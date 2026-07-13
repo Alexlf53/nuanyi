@@ -13,6 +13,7 @@ const createdApplicationRecords: ApplicationRecord[] = [];
 const apiApplicationRecords: ApplicationRecord[] = [];
 const apiInterviewRecords: ApplicationRecord[] = [];
 let hasLoadedApiApplicationRecords = false;
+let hasLoadedApiInterviewRecords = false;
 
 export function rememberCreatedApplicationRecord(created: ApplicationCreateViewModel, job?: ApplicationRecordJob) {
   const nextRecord = createApplicationRecordFromCreated(created, job);
@@ -57,7 +58,7 @@ export function getApplicationRecordData() {
       runtimeCopy: recordRuntimeCopy
     },
     interviewScene: {
-      items: hasLoadedApiApplicationRecords ? apiInterviewRecords : applicationItems.filter((item) => item.interview),
+      items: hasLoadedApiInterviewRecords ? apiInterviewRecords : applicationItems.filter((item) => item.interview),
       runtimeCopy: recordRuntimeCopy
     }
   };
@@ -71,17 +72,33 @@ export function getApplicationRecordDetail(applicationId?: string) {
     ?? data.applicationScene.items[0];
 }
 
-export function mergeInterviewRecordsFromApi(interviews: MiniappInterviewViewModel[]) {
+export function mergeInterviewRecordsFromApi(interviews: MiniappInterviewViewModel[], options: { append?: boolean } = {}) {
   const currentData = getApplicationRecordData();
   const nextRecords = interviews.map((interview) => {
-    const existingRecord = currentData.applicationScene.items.find((item) => item.id === interview.applicationId);
+    const existingRecord = currentData.applicationScene.items.find((item) => item.id === interview.applicationId)
+      ?? currentData.interviewScene.items.find((item) => item.id === interview.applicationId);
 
     return existingRecord
       ? mergeApplicationRecordWithInterview(existingRecord, interview)
       : createApplicationRecordFromInterview(interview);
   });
 
-  apiInterviewRecords.splice(0, apiInterviewRecords.length, ...nextRecords);
+  hasLoadedApiInterviewRecords = true;
+  if (!options.append) {
+    apiInterviewRecords.splice(0, apiInterviewRecords.length, ...nextRecords);
+    return getApplicationRecordData();
+  }
+
+  for (const record of nextRecords) {
+    const existingIndex = apiInterviewRecords.findIndex((item) => item.id === record.id);
+
+    if (existingIndex >= 0) {
+      apiInterviewRecords.splice(existingIndex, 1, record);
+    } else {
+      apiInterviewRecords.push(record);
+    }
+  }
+
   return getApplicationRecordData();
 }
 
@@ -120,6 +137,7 @@ export function upsertApplicationRecordFromApi(record: ApplicationRecord) {
 }
 
 export function upsertInterviewRecord(interview: MiniappInterviewViewModel) {
+  hasLoadedApiInterviewRecords = true;
   const currentData = getApplicationRecordData();
   const existingRecord = currentData.applicationScene.items.find((item) => item.id === interview.applicationId);
   const nextRecord = existingRecord
@@ -141,4 +159,5 @@ export function resetCreatedApplicationRecordsForTest() {
   apiApplicationRecords.splice(0, apiApplicationRecords.length);
   apiInterviewRecords.splice(0, apiInterviewRecords.length);
   hasLoadedApiApplicationRecords = false;
+  hasLoadedApiInterviewRecords = false;
 }

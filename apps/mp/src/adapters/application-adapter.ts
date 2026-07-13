@@ -47,9 +47,28 @@ export interface ApplicationRecordLoadOptions {
 
 export interface LoadableRecordCenterViewModel extends LoadableViewModel<RecordCenterViewModel> {
   pagination: ApplicationRecordPagination;
+  interviewPagination: InterviewRecordPagination;
 }
 
 export const APPLICATION_RECORD_PAGE_SIZE = 20;
+export const INTERVIEW_RECORD_PAGE_SIZE = 20;
+
+export interface InterviewRecordPagination {
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  hasMore: boolean;
+}
+
+export interface InterviewRecordLoadOptions {
+  page?: number;
+  pageSize?: number;
+  append?: boolean;
+}
+
+export interface LoadableInterviewRecordViewModel extends LoadableViewModel<RecordCenterViewModel> {
+  pagination: InterviewRecordPagination;
+}
 
 const missingJobSummary: JobSummary = {
   id: 'job-api-missing',
@@ -134,22 +153,20 @@ export async function loadRecordDataWithState(options: ApplicationRecordLoadOpti
       source: 'fixture',
       notice: '当前先展示可用记录，新的面试进展会在登录后同步。',
       pagination: { page, pageSize, totalItems: getRecordData().applicationScene.items.length, hasMore: false },
+      interviewPagination: { page: 1, pageSize: INTERVIEW_RECORD_PAGE_SIZE, totalItems: getRecordData().interviewScene.items.length, hasMore: false },
     };
   }
 
   try {
     const applicationPage = await fetchMiniappApplicationRecords({ page, pageSize });
     mergeApplicationRecordsFromApi(applicationPage.items, { append: options.append ?? page > 1 });
-    try {
-      mergeInterviewRecordsFromApi(await fetchMiniappInterviews());
-    } catch {
-      // 投递记录不依赖面试同步成功；面试失败时保留当前投递列表。
-    }
+    const interviewResult = await loadInterviewRecordsWithState({ page: 1, pageSize: INTERVIEW_RECORD_PAGE_SIZE, append: false });
 
     return {
       data: getRecordData(),
       source: 'api',
       pagination: applicationPage.pagination,
+      interviewPagination: interviewResult.pagination,
     };
   } catch {
     return {
@@ -157,12 +174,43 @@ export async function loadRecordDataWithState(options: ApplicationRecordLoadOpti
       source: 'fallback',
       notice: '投递进展暂时没有同步成功，已先展示可查看记录。稍后可重试刷新。',
       pagination: { page, pageSize, totalItems: getRecordData().applicationScene.items.length, hasMore: false },
+      interviewPagination: { page: 1, pageSize: INTERVIEW_RECORD_PAGE_SIZE, totalItems: getRecordData().interviewScene.items.length, hasMore: false },
     };
   }
 }
 
 export async function loadRecordData(): Promise<RecordCenterViewModel> {
   return (await loadRecordDataWithState()).data;
+}
+
+export async function loadInterviewRecordsWithState(options: InterviewRecordLoadOptions = {}): Promise<LoadableInterviewRecordViewModel> {
+  const page = options.page ?? 1;
+  const pageSize = options.pageSize ?? INTERVIEW_RECORD_PAGE_SIZE;
+  if (!isJobApiEnabled()) {
+    return {
+      data: getRecordData(),
+      source: 'fixture',
+      pagination: { page, pageSize, totalItems: getRecordData().interviewScene.items.length, hasMore: false },
+    };
+  }
+
+  try {
+    const interviewPage = await fetchMiniappInterviews({ page, pageSize });
+    mergeInterviewRecordsFromApi(interviewPage.items, { append: options.append ?? page > 1 });
+
+    return {
+      data: getRecordData(),
+      source: 'api',
+      pagination: interviewPage.pagination,
+    };
+  } catch {
+    return {
+      data: getRecordData(),
+      source: 'fallback',
+      notice: '面试进展暂时没有同步成功，请稍后重试。',
+      pagination: { page, pageSize, totalItems: getRecordData().interviewScene.items.length, hasMore: false },
+    };
+  }
 }
 
 export function getApplicationDetail(applicationId?: string) {
@@ -181,6 +229,7 @@ export async function loadApplicationDetailWithState(applicationId?: string): Pr
   try {
     let resolvedApplicationId = applicationId;
     let applicationDetailError: unknown;
+    const cachedInterview = getApplicationDetail(applicationId).interview;
 
     if (applicationId) {
       try {
@@ -193,17 +242,14 @@ export async function loadApplicationDetailWithState(applicationId?: string): Pr
       mergeApplicationRecordsFromApi(applicationPage.items, { append: false });
     }
 
-    const interviewRecords = await fetchMiniappInterviews();
-    const matchedInterview = interviewRecords.find((item) => item.applicationId === applicationId || item.interviewId === applicationId);
+    const matchedInterview = cachedInterview ?? getApplicationDetail(resolvedApplicationId).interview;
 
-    if (matchedInterview) {
-      resolvedApplicationId = matchedInterview.applicationId;
+    if (matchedInterview?.interviewId) {
       mergeInterviewRecordsFromApi([await fetchMiniappInterviewDetail(matchedInterview.interviewId)]);
     } else {
       if (applicationDetailError) {
         throw applicationDetailError;
       }
-      mergeInterviewRecordsFromApi(interviewRecords);
     }
 
     return {

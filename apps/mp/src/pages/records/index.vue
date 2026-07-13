@@ -12,9 +12,12 @@ import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import {
   APPLICATION_RECORD_PAGE_SIZE,
+  INTERVIEW_RECORD_PAGE_SIZE,
   getRecordData,
+  loadInterviewRecordsWithState,
   loadRecordDataWithState,
   type ApplicationRecordPagination,
+  type InterviewRecordPagination,
 } from '@/adapters/application-adapter';
 import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
 import { navigateMessage, showMockToast } from '@/adapters/mp-navigation';
@@ -35,6 +38,14 @@ const applicationLoadMoreFailed = ref(false);
 const applicationPagination = ref<ApplicationRecordPagination>({
   page: 1,
   pageSize: APPLICATION_RECORD_PAGE_SIZE,
+  totalItems: 0,
+  hasMore: false,
+});
+const interviewLoadingMore = ref(false);
+const interviewLoadMoreFailed = ref(false);
+const interviewPagination = ref<InterviewRecordPagination>({
+  page: 1,
+  pageSize: INTERVIEW_RECORD_PAGE_SIZE,
   totalItems: 0,
   hasMore: false,
 });
@@ -81,6 +92,11 @@ onShow(async () => {
 });
 
 onReachBottom(() => {
+  if (activeTab.value === '面试') {
+    void loadMoreInterviewRecords();
+    return;
+  }
+
   void loadMoreApplicationRecords();
 });
 
@@ -101,10 +117,12 @@ function handleRuntimeAction() {
 async function refreshRecordData() {
   recordLoading.value = true;
   applicationLoadMoreFailed.value = false;
+  interviewLoadMoreFailed.value = false;
   const result = await loadRecordDataWithState({ page: 1, pageSize: APPLICATION_RECORD_PAGE_SIZE, append: false });
   recordData.value = result.data;
   recordNotice.value = result.notice ?? '';
   applicationPagination.value = result.pagination;
+  interviewPagination.value = result.interviewPagination;
   recordLoading.value = false;
 }
 
@@ -134,6 +152,29 @@ async function loadMoreApplicationRecords() {
   }
 
   applicationLoadingMore.value = false;
+}
+
+async function loadMoreInterviewRecords() {
+  if (recordLoading.value || interviewLoadingMore.value || !interviewPagination.value.hasMore) {
+    return;
+  }
+
+  interviewLoadingMore.value = true;
+  interviewLoadMoreFailed.value = false;
+  const result = await loadInterviewRecordsWithState({
+    page: interviewPagination.value.page + 1,
+    pageSize: INTERVIEW_RECORD_PAGE_SIZE,
+    append: true,
+  });
+  recordData.value = result.data;
+
+  if (result.source === 'api') {
+    interviewPagination.value = result.pagination;
+  } else {
+    interviewLoadMoreFailed.value = true;
+  }
+
+  interviewLoadingMore.value = false;
 }
 
 async function openStationMessage(item: (typeof messageData.value.items)[number]) {
@@ -205,6 +246,12 @@ async function markAllRead() {
       <text v-if="applicationLoadingMore">正在加载更多投递记录</text>
       <button v-else-if="applicationLoadMoreFailed" class="ny-plain-button" @tap="loadMoreApplicationRecords">重新加载更多投递记录</button>
       <text v-else-if="!applicationPagination.hasMore">已加载全部投递记录</text>
+    </view>
+
+    <view v-if="activeTab === '面试' && !recordLoading" class="records-page__load-more" role="status" aria-live="polite">
+      <text v-if="interviewLoadingMore">正在加载更多面试记录</text>
+      <button v-else-if="interviewLoadMoreFailed" class="ny-plain-button" @tap="loadMoreInterviewRecords">重新加载更多面试记录</button>
+      <text v-else-if="!interviewPagination.hasMore">已加载全部面试记录</text>
     </view>
 
     <MessageFab :unread-count="unreadCount" @tap="messageOpen = true" />

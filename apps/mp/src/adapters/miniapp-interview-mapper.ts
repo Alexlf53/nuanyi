@@ -94,6 +94,17 @@ export interface MiniappInterviewViewModel {
   }>;
 }
 
+export interface MiniappInterviewPageViewModel {
+  items: MiniappInterviewViewModel[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+    hasMore: boolean;
+  };
+}
+
 function unwrapResponse<T>(response: ApiResponseDto<T> | T): T {
   return typeof response === 'object' && response !== null && 'data' in response ? response.data : response;
 }
@@ -162,10 +173,16 @@ export function mapMiniappInterview(input: MiniappInterviewDto): MiniappIntervie
   };
 }
 
-export function mapMiniappInterviewListResponse(response: MiniappInterviewListResponse): MiniappInterviewViewModel[] {
+export function mapMiniappInterviewListResponse(response: MiniappInterviewListResponse): MiniappInterviewPageViewModel {
   const page = unwrapResponse(response);
 
-  return page.items.map(mapMiniappInterview);
+  return {
+    items: page.items.map(mapMiniappInterview),
+    pagination: {
+      ...page.pagination,
+      hasMore: page.pagination.page < page.pagination.totalPages,
+    },
+  };
 }
 
 export function mapMiniappInterviewDetailResponse(response: MiniappInterviewDetailResponse): MiniappInterviewViewModel {

@@ -5,7 +5,7 @@
   "scope": ["apps/mp", "docs/tasks/mp"],
   "files_hint": ["apps/mp/src/adapters/miniapp-interview-api.ts", "apps/mp/src/adapters/application-adapter.ts", "apps/mp/src/pages/records", "apps/api/src/modules/apps/miniapp/interviews"],
   "acceptance": ["面试列表请求传递 page/pageSize 并消费 items/pagination", "投递记录页不再为首屏全量拉取面试；详情只按需读取", "追加页去重，空页与末页有稳定反馈，既有投递状态展示不变", "不改 API/shared-kernel、用户范围或状态机"],
-  "test": ["补 API 分页 readback 或 adapter contract", "pnpm --filter @nuanyi/mp typecheck", "pnpm --filter @nuanyi/mp build", "git diff --check"],
+  "test": ["pnpm --filter @nuanyi/mp verify:interview-pagination-readback", "pnpm --filter @nuanyi/mp typecheck", "pnpm --filter @nuanyi/mp build", "git diff --check"],
   "handoff_required": true,
   "notes": ["从最新 main 新分支实施；即使 API 后续再优化 Prisma 查询，本轮先消除前端全量请求。"]
 }

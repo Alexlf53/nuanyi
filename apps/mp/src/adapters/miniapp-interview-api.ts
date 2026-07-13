@@ -4,7 +4,8 @@ import {
   mapMiniappInterviewListResponse,
   type MiniappInterviewActionResponse,
   type MiniappInterviewDetailResponse,
-  type MiniappInterviewListResponse
+  type MiniappInterviewListResponse,
+  type MiniappInterviewPageViewModel
 } from './miniapp-interview-mapper';
 import { createMiniappSessionHeader } from './miniapp-session';
 import { mpRequest } from './mp-request';
@@ -28,6 +29,7 @@ export {
   type MiniappInterviewDetailResponse,
   type MiniappInterviewDto,
   type MiniappInterviewListResponse,
+  type MiniappInterviewPageViewModel,
   type MiniappInterviewViewModel
 } from './miniapp-interview-mapper';
 
