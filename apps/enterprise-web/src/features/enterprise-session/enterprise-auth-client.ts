@@ -86,6 +86,7 @@ function requireEnterpriseSession(value: unknown): EnterpriseAuthSession {
     !value
     || typeof value !== 'object'
     || typeof (value as Partial<EnterpriseAuthSession>).token !== 'string'
+    || typeof (value as Partial<EnterpriseAuthSession>).mustChangePassword !== 'boolean'
     || typeof (value as Partial<EnterpriseAuthSession>).companyId !== 'string'
     || typeof (value as Partial<EnterpriseAuthSession>).accountId !== 'string'
     || !Object.values(EnterpriseRoleCode).includes((value as Partial<EnterpriseAuthSession>).roleCode as EnterpriseRoleCode)

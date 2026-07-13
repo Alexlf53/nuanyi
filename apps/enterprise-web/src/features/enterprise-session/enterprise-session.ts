@@ -3,9 +3,6 @@ import {
   EnterpriseDataScope,
   EnterprisePermissionCode,
   EnterpriseRoleCode,
-  enterpriseAdminPermissions,
-  enterpriseHrPermissions,
-  enterpriseReadonlyPermissions,
   type EnterpriseSession,
 } from '@nuanyi/shared-kernel';
 
@@ -16,6 +13,7 @@ const ENTERPRISE_SESSION_COOKIE = 'nuanyi_enterprise_session';
 
 export interface EnterpriseAuthSession {
   token: string;
+  mustChangePassword: boolean;
   companyId: string;
   accountId: string;
   roleCode: EnterpriseRoleCode;
@@ -29,14 +27,18 @@ export function saveEnterpriseSession(session: EnterpriseAuthSession): void {
   document.cookie = `${ENTERPRISE_SESSION_COOKIE}=${encodeURIComponent(JSON.stringify(session))}; path=/; SameSite=Lax`;
 }
 
+export function getEnterpriseBearerHeaders(session: Pick<EnterpriseAuthSession, 'token'>): HeadersInit {
+  return {
+    Authorization: `Bearer ${session.token}`,
+  };
+}
+
 export function getEnterpriseSession(serializedSession: string | undefined): EnterpriseSession {
   if (!serializedSession) {
     throw new Error('企业登录状态缺失，请先登录');
   }
 
   const session = parseEnterpriseAuthSession(serializedSession);
-  const role = resolveEnterpriseRole(session.roleCode);
-
   return {
     account: {
       id: session.accountId,
@@ -49,9 +51,9 @@ export function getEnterpriseSession(serializedSession: string | undefined): Ent
       shortName: session.companyId,
       authStatus: CompanyAuthStatus.Approved,
     },
-    roles: [role],
-    permissions: getEnterpriseRolePermissions(role),
-    dataScope: role === EnterpriseRoleCode.Hr ? EnterpriseDataScope.Self : EnterpriseDataScope.Company,
+    roles: [],
+    permissions: [],
+    dataScope: EnterpriseDataScope.Company,
   };
 }
 
@@ -80,6 +82,7 @@ function parseEnterpriseAuthSession(value: string): EnterpriseAuthSession {
     const parsed = JSON.parse(value) as Partial<EnterpriseAuthSession>;
     if (
       typeof parsed.token !== 'string'
+      || typeof parsed.mustChangePassword !== 'boolean'
       || typeof parsed.companyId !== 'string'
       || typeof parsed.accountId !== 'string'
       || typeof parsed.roleCode !== 'string'
@@ -89,6 +92,7 @@ function parseEnterpriseAuthSession(value: string): EnterpriseAuthSession {
 
     return {
       token: parsed.token,
+      mustChangePassword: parsed.mustChangePassword,
       companyId: parsed.companyId,
       accountId: parsed.accountId,
       roleCode: resolveEnterpriseRole(parsed.roleCode),
@@ -104,16 +108,4 @@ function resolveEnterpriseRole(roleCode: string): EnterpriseRoleCode {
   }
 
   throw new Error('企业登录角色无效，请重新登录');
-}
-
-function getEnterpriseRolePermissions(role: EnterpriseRoleCode): EnterprisePermissionCode[] {
-  if (role === EnterpriseRoleCode.Admin) {
-    return [...enterpriseAdminPermissions];
-  }
-
-  if (role === EnterpriseRoleCode.Hr) {
-    return [...enterpriseHrPermissions];
-  }
-
-  return [...enterpriseReadonlyPermissions];
 }
