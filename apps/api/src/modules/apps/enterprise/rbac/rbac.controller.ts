@@ -32,10 +32,9 @@ export class EnterpriseRbacController {
   @RequireRoutePermission('enterprise.accountSettings.manage')
   async saveRole(
     @Param('roleId') roleId: string,
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: EnterpriseRoleSaveDto,
   ) {
-    return ok(await this.applicationService.saveRole(roleId, body.permissionCodes ?? [], { companyId, accountId }));
+    return ok(await this.applicationService.saveRole(roleId, body.permissionCodes ?? [], request.requestContext));
   }
 }

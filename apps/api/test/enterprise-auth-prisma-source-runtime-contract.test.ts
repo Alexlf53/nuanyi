@@ -5,6 +5,7 @@ import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 import { AppModule } from '../src/app.module';
+import { SESSION_ADAPTER } from '../src/modules/foundation/auth/session-adapter';
 
 const DATABASE_URL = process.env.DATABASE_URL?.trim();
 
@@ -27,6 +28,7 @@ async function main() {
   let enterpriseToken = '';
   let enterpriseAccountId = '';
   const lowPrivilegePhone = `1${String(Date.now() + 4).slice(-10)}`;
+  const unknownRolePhone = `1${String(Date.now() + 5).slice(-10)}`;
   let runtime = await createApp();
   try {
     const forbidden = await request<{ success: false; error: { code: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', {
@@ -42,6 +44,8 @@ async function main() {
     enterpriseAccountId = created.body.data.id;
     const lowPrivilegeAccount = await request<{ data: { id: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', { method: 'POST', headers, body: JSON.stringify({ name: '认证读回 HR', phone: lowPrivilegePhone, roleCode: EnterpriseRoleCode.Hr }) });
     assert.equal(lowPrivilegeAccount.status, 201, JSON.stringify(lowPrivilegeAccount.body));
+    const unknownRoleAccount = await request<{ data: { id: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', { method: 'POST', headers, body: JSON.stringify({ name: '未知角色员工', phone: unknownRolePhone, roleCode: 'enterprise_unknown' }) });
+    assert.equal(unknownRoleAccount.status, 201, JSON.stringify(unknownRoleAccount.body));
 
     const login = await request<{ token: string; mustChangePassword: boolean }>(runtime.baseUrl, '/api/v1/enterprise/auth/login/password', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, password: '123456' }) });
     assert.equal(login.status, 201);
@@ -69,6 +73,11 @@ async function main() {
   process.env.NUNYI_API_SESSION_SOURCE_MODE = 'real';
   runtime = await createApp();
   try {
+    const realSessionAdapter = runtime.app.get(SESSION_ADAPTER) as { resolveEnterprise(input: { authorization: string }): unknown };
+    assert.throws(
+      () => realSessionAdapter.resolveEnterprise({ authorization: `Bearer ${enterpriseToken}` }),
+      (error: unknown) => JSON.stringify((error as { getResponse?: () => unknown }).getResponse?.()).includes('AUTH_ENTERPRISE_SESSION_ASYNC_REQUIRED'),
+    );
     const missingToken = await fetch(`${runtime.baseUrl}/api/v1/enterprise/workbench/summary`, { headers: { 'x-enterprise-session-company-id': 'company-auth-source-runtime', 'x-enterprise-session-account-id': enterpriseAccountId } });
     assert.equal(missingToken.status, 401);
     const persistedSession = await fetch(`${runtime.baseUrl}/api/v1/enterprise/workbench/summary`, { headers: { authorization: `Bearer ${enterpriseToken}`, 'x-enterprise-session-company-id': 'company-auth-source-runtime', 'x-enterprise-session-account-id': enterpriseAccountId } });
@@ -80,12 +89,35 @@ async function main() {
       body: JSON.stringify({ name: '缺少令牌员工', phone: `1${String(Date.now() + 2).slice(-10)}`, roleCode: EnterpriseRoleCode.Hr }),
     });
     assert.equal(missingTokenAccountCreate.status, 401);
+    const noTokenRoleSave = await request<{ success: false; error: { code: string } }>(runtime.baseUrl, '/api/v1/enterprise/roles/enterprise_admin', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ permissionCodes: [] }),
+    });
+    assert.equal(noTokenRoleSave.status, 401, JSON.stringify(noTokenRoleSave.body));
+    const roles = await request<{ data: { items: Array<{ roleId: string; permissionCodes: string[] }> } }>(runtime.baseUrl, '/api/v1/enterprise/roles');
+    const adminRole = roles.body.data.items.find((role) => role.roleId === EnterpriseRoleCode.Admin);
+    assert.ok(adminRole);
+    const adminRoleSave = await request<{ data: { roleId: string } }>(runtime.baseUrl, '/api/v1/enterprise/roles/enterprise_admin', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${enterpriseToken}` },
+      body: JSON.stringify({ permissionCodes: adminRole.permissionCodes }),
+    });
+    assert.equal(adminRoleSave.status, 200, JSON.stringify(adminRoleSave.body));
+    assert.equal(adminRoleSave.body.data.roleId, EnterpriseRoleCode.Admin);
     const lowPrivilegeLogin = await request<{ token: string }>(runtime.baseUrl, '/api/v1/enterprise/auth/login/password', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ phone: lowPrivilegePhone, password: '123456' }),
     });
     assert.equal(lowPrivilegeLogin.status, 201);
+    const lowPrivilegeRoleSave = await request<{ success: false; error: { code: string } }>(runtime.baseUrl, '/api/v1/enterprise/roles/enterprise_admin', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${lowPrivilegeLogin.body.token}` },
+      body: JSON.stringify({ permissionCodes: adminRole.permissionCodes }),
+    });
+    assert.equal(lowPrivilegeRoleSave.status, 403, JSON.stringify(lowPrivilegeRoleSave.body));
+    assert.equal(lowPrivilegeRoleSave.body.error.code, 'AUTH_PERMISSION_DENIED');
     const lowPrivilegeAccountCreate = await request<{ success: false; error: { code: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${lowPrivilegeLogin.body.token}` },
@@ -93,6 +125,21 @@ async function main() {
     });
     assert.equal(lowPrivilegeAccountCreate.status, 403, JSON.stringify(lowPrivilegeAccountCreate.body));
     assert.equal(lowPrivilegeAccountCreate.body.error.code, 'AUTH_PERMISSION_DENIED');
+    const unknownRoleLogin = await request<{ token: string }>(runtime.baseUrl, '/api/v1/enterprise/auth/login/password', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: unknownRolePhone, password: '123456' }) });
+    assert.equal(unknownRoleLogin.status, 201);
+    const unknownRoleRequest = await request<{ success: false; error: { code: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${unknownRoleLogin.body.token}` },
+      body: JSON.stringify({ name: '未知角色越权员工', phone: `1${String(Date.now() + 6).slice(-10)}`, roleCode: EnterpriseRoleCode.Hr }),
+    });
+    assert.equal(unknownRoleRequest.status, 401, JSON.stringify(unknownRoleRequest.body));
+    assert.equal(unknownRoleRequest.body.error.code, 'AUTH_REQUEST_CONTEXT_REQUIRED');
+    const crossCompanyRequest = await request<{ success: false; error: { code: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${enterpriseToken}`, 'x-enterprise-session-company-id': 'company-other' },
+      body: JSON.stringify({ name: '跨企业越权员工', phone: `1${String(Date.now() + 7).slice(-10)}`, roleCode: EnterpriseRoleCode.Hr }),
+    });
+    assert.equal(crossCompanyRequest.status, 401, JSON.stringify(crossCompanyRequest.body));
     const persistedTokenAccountCreate = await request<{ data: { id: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${enterpriseToken}` },
