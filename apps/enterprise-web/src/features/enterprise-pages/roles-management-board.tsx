@@ -51,6 +51,7 @@ import {
   saveEnterpriseRole,
   type EnterpriseRoleRecord,
 } from './enterprise-rbac-client';
+import { resolveEnterpriseSettingsActionPermission } from './enterprise-action-permission-facade';
 
 interface RoleRow {
   key: string;
@@ -83,6 +84,11 @@ export function RolesManagementBoard() {
   const [editingRoleId, setEditingRoleId] = useState<string>();
   const [permissionValues, setPermissionValues] = useState<EnterprisePermissionCode[]>([]);
   const permissionOptions = useMemo(() => getEnterprisePermissionOptions(), []);
+  const rbacSession = useMemo(() => getEnterpriseRbacSession(), []);
+  const settingsActionPermission = useMemo(
+    () => resolveEnterpriseSettingsActionPermission({ permissions: rbacSession.permissions }),
+    [rbacSession.permissions],
+  );
 
   useEffect(() => {
     void loadRoles();
@@ -163,6 +169,7 @@ export function RolesManagementBoard() {
       render: (_, row) => (
         <Button
           type="link"
+          disabled={!settingsActionPermission.enabled}
           onClick={() => {
             setEditingRoleId(row.key);
             setPermissionValues(row.permissions);
@@ -311,7 +318,7 @@ export function RolesManagementBoard() {
             disabled={!editingRoleId}
           />
           <Space>
-            <Button type="primary" loading={saving} disabled={!editingRoleId} onClick={() => void handleSaveRole()}>
+            <Button type="primary" loading={saving} disabled={!editingRoleId || !settingsActionPermission.enabled} onClick={() => void handleSaveRole()}>
               保存权限
             </Button>
             <Button

@@ -5,9 +5,7 @@ import {
 } from '@nuanyi/shared-kernel';
 
 import {
-  ENTERPRISE_SESSION_ACCOUNT_HEADER,
-  ENTERPRISE_SESSION_COMPANY_HEADER,
-  ENTERPRISE_SESSION_ROLE_HEADER,
+  getEnterpriseBearerHeaders,
   getEnterpriseAuthSessionFromBrowser,
 } from '../enterprise-session/enterprise-session';
 import {
@@ -97,12 +95,6 @@ const apiBaseUrl = normalizeClientApiBaseUrl(
   process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
 );
 
-const enterpriseSessionHeaders = {
-  companyId: ENTERPRISE_SESSION_COMPANY_HEADER,
-  accountId: ENTERPRISE_SESSION_ACCOUNT_HEADER,
-  roleCode: ENTERPRISE_SESSION_ROLE_HEADER,
-} as const;
-
 export function getEnterprisePermissionOptions() {
   return Object.entries(enterprisePermissionMeta).map(([value, meta]) => ({
     value,
@@ -187,9 +179,7 @@ async function requestEnterpriseRbac<T>(
     method: input.method ?? 'GET',
     headers: {
       'content-type': 'application/json',
-      [enterpriseSessionHeaders.companyId]: input.session.companyId,
-      [enterpriseSessionHeaders.accountId]: input.session.accountId,
-      [enterpriseSessionHeaders.roleCode]: input.session.roleCode,
+      ...getEnterpriseBearerHeaders(input.session),
     },
     body: input.body,
     cache: 'no-store',
@@ -211,6 +201,8 @@ async function requestEnterpriseRbac<T>(
 }
 
 interface EnterpriseRbacSession {
+  token: string;
+  permissions: EnterprisePermissionCode[];
   companyId: string;
   accountId: string;
   roleCode: EnterpriseRoleCode;
