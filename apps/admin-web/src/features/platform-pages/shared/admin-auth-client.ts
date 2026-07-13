@@ -1,6 +1,6 @@
 'use client';
 
-import { buildAdminApiUrl, readAdminApiErrorMessage } from './admin-api-client';
+import { buildAdminApiUrl, readAdminApiErrorMessage, saveAdminSession } from './admin-api-client';
 
 export type AdminLoginMode = 'password' | 'sms';
 
@@ -26,9 +26,9 @@ export type AdminResetPasswordPayload = {
 };
 
 export type AdminAuthSession = {
-  accountId: string;
-  roleCode: string;
   token: string;
+  accountId?: string;
+  roleCode?: string;
 };
 
 export type AdminSmsCodeResult = {
@@ -45,6 +45,10 @@ export class AdminAuthApiError extends Error {
     super(message);
     this.name = 'AdminAuthApiError';
   }
+}
+
+export function saveAdminAuthSession(session: AdminAuthSession) {
+  saveAdminSession(session);
 }
 
 export const adminAuthEndpoints = {

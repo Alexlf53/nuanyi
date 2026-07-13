@@ -16,9 +16,9 @@
 | 线程 ID | `019f593c-b1bc-72b3-af4c-5c3b82395c9b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 官网线索 API 真源 |
-| 最近完成 | `2026-07-13-admin-cr-01-official-leads-api-truth.md` |
-| 当前派工 | `ADMIN-CR-01-OFFICIAL-LEADS-API-TRUTH` |
+| 当前主线 | 平台 session/token trust boundary |
+| 最近完成 | `2026-07-13-admin-cr-02-session-trust-boundary.md` |
+| 当前派工 | `ADMIN-CR-02-SESSION-TRUST-BOUNDARY` |
 
 ## 交接写法
 
@@ -29,9 +29,9 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-13-admin-cr-01-official-leads-api-truth.md`
-2. `handoffs/2026-07-13-admin-a05-role-permission-persisted-menu-action-01.md`
-3. `handoffs/2026-07-13-admin-perf-job-audit-pagination-readback-01.md`
+1. `handoffs/2026-07-13-admin-cr-02-session-trust-boundary.md`
+2. `handoffs/2026-07-13-admin-cr-01-official-leads-api-truth.md`
+3. `handoffs/2026-07-13-admin-a05-role-permission-persisted-menu-action-01.md`
 4. `handoffs/2026-07-13-admin-b03-auth-api-session-guard-02.md`
 5. `handoffs/2026-07-13-admin-b03-auth-api-consumption-01.md`
 6. `handoffs/2026-07-13-admin-a05-role-permission-readback-01.md`
