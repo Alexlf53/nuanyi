@@ -1,6 +1,6 @@
 # 平台端 CR 整改队列
 
-本队列来自平台端已合入 `main` 的运行时代码 CR。先消除 API 失败伪造成功和客户端伪造身份，再收口动作权限与材料访问，最后处理未接 API 页面和测试结构债务。
+本队列来自平台端已合入 `main` 的运行时代码 CR。先消费 API session 真源，再收口持久化权限、动作权限和材料访问；不在平台端自行实现 RBAC。
 
 ## 执行规则
 
@@ -22,7 +22,7 @@
 
 ## 当前项
 
-`ADMIN-CR-01-OFFICIAL-LEADS-API-TRUTH` 已合入。`ADMIN-CR-02` 至 `ADMIN-CR-04` 等待 API 真源；当前独立执行 `ADMIN-CR-06-SOURCE-GUARD-RATIONALIZATION` 的单文件切片。详细要求见 `cr/ADMIN-CR-06-source-guard-rationalization.md`。
+`ADMIN-CR-01-OFFICIAL-LEADS-API-TRUTH` 已合入。当前切换到 `ADMIN-CR-02-SESSION-TRUST-BOUNDARY`；API 平台 session/role 真源未就绪时只做边界准备。详细要求见 `cr/ADMIN-CR-02-session-trust-boundary.md`。
 
 ## 已确认边界
 

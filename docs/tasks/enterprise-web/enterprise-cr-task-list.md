@@ -1,6 +1,6 @@
 # 企业端 CR 整改队列
 
-本队列来自企业端已合入 `main` 的运行时代码 CR。先消除 mock、cookie 和静态权限造成的假真源，再接入持久化账号与角色能力，最后处理传输层和页面结构债务。
+本队列来自企业端已合入 `main` 的运行时代码 CR。先消费 API session 真源，再接入持久化角色/权限和账号 CRUD，最后处理传输层和页面结构债务。
 
 ## 执行规则
 
@@ -24,7 +24,7 @@
 
 ## 当前项
 
-`ENTERPRISE-CR-01-CANDIDATE-API-TRUTH` 已合入。`ENTERPRISE-CR-02` 至 `ENTERPRISE-CR-05` 仍等待 API 真源；当前独立执行 `ENTERPRISE-CR-06-API-TRANSPORT-UNIFICATION` 的候选人/工作台小切片。详细要求见 `cr/ENTERPRISE-CR-06-api-transport-unification.md`。
+`ENTERPRISE-CR-01-CANDIDATE-API-TRUTH` 已合入。当前切换到 `ENTERPRISE-CR-02-SESSION-TRUST-BOUNDARY`；API-CR-01 已就绪，完整角色映射等待 API-CR-02。详细要求见 `cr/ENTERPRISE-CR-02-session-trust-boundary.md`。
 
 ## 已确认产品规则
 

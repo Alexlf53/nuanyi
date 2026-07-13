@@ -1,11 +1,11 @@
 {
-  "id": "ENTERPRISE-CR-06-API-TRANSPORT-UNIFICATION",
-  "module": "enterprise-api-transport-unification",
-  "goal": "抽取企业端通用 API transport，并只迁移候选人与工作台两个客户端，统一 base URL、JSON 请求和错误归一化。",
-  "scope": ["apps/enterprise-web/src/features/enterprise-session", "apps/enterprise-web/src/features/enterprise-pages/candidates/candidate-api-client.ts", "apps/enterprise-web/src/features/enterprise-pages/dashboard/workbench-api-client.ts", "apps/enterprise-web/scripts", "docs/tasks/enterprise-web"],
-  "files_hint": ["docs/tasks/enterprise-web/cr/ENTERPRISE-CR-06-api-transport-unification.md", "apps/enterprise-web/src/features/enterprise-pages/candidates/candidate-api-client.ts", "apps/enterprise-web/src/features/enterprise-pages/dashboard/workbench-api-client.ts"],
-  "acceptance": ["候选人与工作台复用同一 transport", "base URL 解析、请求头和非 2xx 错误路径只保留一份实现", "两个客户端既有成功 DTO 映射与错误状态语义不变", "不迁移职位、投递、面试、公司文件或 RBAC 客户端"],
-  "test": ["新增或更新 transport 目标验证", "pnpm --filter @nuanyi/enterprise-web typecheck", "pnpm --filter @nuanyi/enterprise-web build", "git diff --check"],
+  "id": "ENTERPRISE-CR-02-SESSION-TRUST-BOUNDARY",
+  "module": "enterprise-rbac-session-api-consumption",
+  "goal": "企业端只消费 API token/session，不再把 cookie 中的 roleCode、permissions 或本地 company/account 当作授权真源。",
+  "scope": ["apps/enterprise-web/src/features/enterprise-session/enterprise-auth-client.ts", "apps/enterprise-web/src/features/enterprise-session/enterprise-session.ts", "apps/enterprise-web/src/features/enterprise-session/enterprise-api-error.ts", "apps/enterprise-web/scripts", "docs/tasks/enterprise-web"],
+  "files_hint": ["docs/tasks/enterprise-web/cr/ENTERPRISE-CR-02-session-trust-boundary.md", "apps/enterprise-web/src/features/enterprise-session/enterprise-auth-client.ts", "apps/enterprise-web/src/features/enterprise-session/enterprise-session.ts"],
+  "acceptance": ["登录 session 保存 API token 与 mustChangePassword", "API 请求身份以 Bearer token 为准，roleCode/permissions 不作为授权输入", "401/403 进入统一错误态，不回退管理员权限", "保持现有企业页面 DTO 和导航结构"],
+  "test": ["企业 session/token/401/403 最小验证", "pnpm --filter @nuanyi/enterprise-web typecheck", "pnpm --filter @nuanyi/enterprise-web build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["只读取并实施 docs/tasks/enterprise-web/cr/ENTERPRISE-CR-06-api-transport-unification.md；不得提前读取或实施其他 CR 项。", "完成前必须按 handoff 协议更新企业端 handoff、commit 并保持工作树 clean。"]
+  "notes": ["先读取 docs/decisions/ADR-001-api-rbac-reuse-aegis-model.md 和本任务正文；API-CR-01 已就绪，API-CR-02 的角色权限合同未就绪时不得假造权限。", "不得提前实施 ENTERPRISE-CR-03 至 05；完成前必须更新企业端 handoff、commit 并保持工作树 clean。"]
 }

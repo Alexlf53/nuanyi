@@ -22,7 +22,7 @@
 
 ## 当前项
 
-`MP-CR-01-APPLICATION-RECORD-API-TRUTH` 已合入。当前执行独立的 `MP-CR-04-RUNTIME-DEBUG-PRODUCTION-ISOLATION`；API RBAC 真源完成后再执行 `MP-CR-02`、`MP-CR-03`。详细要求见 `cr/MP-CR-04-runtime-debug-production-isolation.md`。
+`MP-CR-01-APPLICATION-RECORD-API-TRUTH` 已合入。当前切换到 `MP-CR-02-SESSION-TRUST-BOUNDARY`；API 小程序 session 真源未就绪时只做边界准备。详细要求见 `cr/MP-CR-02-session-trust-boundary.md`。
 
 ## 已确认边界
 

@@ -1,11 +1,11 @@
 {
-  "id": "MP-CR-04-RUNTIME-DEBUG-PRODUCTION-ISOLATION",
-  "module": "miniapp-runtime-debug-production-isolation",
-  "goal": "让运行态调试面板只能由明确的开发构建启用，生产 URL 参数不能展示或切换运行态。",
-  "scope": ["apps/mp/src/composables/useRuntimeMock.ts", "apps/mp/src/components/RuntimeMockPanel.vue", "apps/mp/src/pages/jobs/index.vue", "apps/mp/src/pages/records/index.vue", "apps/mp/src/pages/messages/index.vue", "apps/mp/scripts", "docs/tasks/mp"],
-  "files_hint": ["docs/tasks/mp/cr/MP-CR-04-runtime-debug-production-isolation.md", "apps/mp/src/composables/useRuntimeMock.ts", "apps/mp/src/components/RuntimeMockPanel.vue", "apps/mp/src/pages/jobs/index.vue", "apps/mp/src/pages/records/index.vue", "apps/mp/src/pages/messages/index.vue"],
-  "acceptance": ["生产构建带 runtimeMock=1 也不显示调试面板", "开发构建可通过明确环境开关启用调试面板", "URL 参数不再是生产调试开关", "职位、记录、消息三页的运行态正式错误/空态不受影响"],
-  "test": ["新增或更新生产隔离目标验证", "pnpm --filter @nuanyi/mp typecheck", "pnpm --filter @nuanyi/mp build", "git diff --check"],
+  "id": "MP-CR-02-SESSION-TRUST-BOUNDARY",
+  "module": "miniapp-rbac-session-api-consumption",
+  "goal": "小程序请求只消费 API token/session，不能用本地 userId、URL 参数或缓存权限决定身份和数据范围。",
+  "scope": ["apps/mp/src/adapters/miniapp-session.ts", "apps/mp/src/adapters/miniapp-application-api.ts", "apps/mp/src/adapters/miniapp-message-api.ts", "apps/mp/src/adapters/miniapp-resume-api.ts", "apps/mp/scripts", "docs/tasks/mp"],
+  "files_hint": ["docs/tasks/mp/cr/MP-CR-02-session-trust-boundary.md", "apps/mp/src/adapters/miniapp-session.ts", "apps/mp/src/adapters/miniapp-application-api.ts"],
+  "acceptance": ["API 真源就绪后请求携带 token，userId header 不参与授权", "重启后有效 token 仍能读取本人数据，失效 token 返回 401", "403 使用统一错误态，API 失败不回填其他用户或 fixture 数据"],
+  "test": ["小程序 session/token/401/403 最小真实 API 验证", "pnpm --filter @nuanyi/mp typecheck", "pnpm --filter @nuanyi/mp build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["只读取并实施 docs/tasks/mp/cr/MP-CR-04-runtime-debug-production-isolation.md；不得提前读取或实施其他 CR 项。", "完成前必须按 handoff 协议更新小程序端 handoff、commit 并保持工作树 clean。"]
+  "notes": ["先读取 docs/decisions/ADR-001-api-rbac-reuse-aegis-model.md 和本任务正文；API 小程序 session 真源未就绪前只做边界准备，不假造 token/权限。", "不得提前实施 MP-CR-03 至 06；完成前必须更新小程序 handoff、commit 并保持工作树 clean。"]
 }
