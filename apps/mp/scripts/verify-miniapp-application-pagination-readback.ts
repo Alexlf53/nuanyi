@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+
+import {
+  mapMiniappApplicationRecordPage,
+  type MiniappApplicationRecordPageDto,
+} from '../src/adapters/miniapp-application-record-mapper.ts';
+import {
+  getApplicationRecordData,
+  mergeApplicationRecordsFromApi,
+  resetCreatedApplicationRecordsForTest,
+} from '../src/adapters/miniapp-application-record-store.ts';
+
+function createPage(applicationIds: string[], page: number, totalItems: number): MiniappApplicationRecordPageDto {
+  return {
+    items: applicationIds.map((applicationId) => ({
+      applicationId,
+      status: 'submitted',
+      submittedAt: '2026-07-13T04:00:00.000Z',
+      updatedAt: '2026-07-13T04:00:00.000Z',
+      job: {
+        jobId: `job-${applicationId}`,
+        jobGroupId: `group-${applicationId}`,
+        title: `职位 ${applicationId}`,
+      },
+      company: {
+        companyId: `company-${applicationId}`,
+        companyName: `企业 ${applicationId}`,
+      },
+      resumeSnapshot: {
+        resumeSnapshotId: `snapshot-${applicationId}`,
+        resumeId: `resume-${applicationId}`,
+        completion: { score: 100, missingItems: [] },
+      },
+    })),
+    pagination: {
+      page,
+      pageSize: 2,
+      totalItems,
+      totalPages: Math.ceil(totalItems / 2),
+    },
+  };
+}
+
+resetCreatedApplicationRecordsForTest();
+
+const firstPage = mapMiniappApplicationRecordPage(createPage(['application-1', 'application-2'], 1, 3));
+assert.equal(firstPage.pagination.page, 1);
+assert.equal(firstPage.pagination.pageSize, 2);
+assert.equal(firstPage.pagination.totalItems, 3);
+assert.equal(firstPage.pagination.hasMore, true);
+
+mergeApplicationRecordsFromApi(firstPage.items, { append: false });
+assert.deepEqual(getApplicationRecordData().applicationScene.items.map((item) => item.id), ['application-1', 'application-2']);
+
+const secondPage = mapMiniappApplicationRecordPage(createPage(['application-2', 'application-3'], 2, 3));
+assert.equal(secondPage.pagination.hasMore, false);
+mergeApplicationRecordsFromApi(secondPage.items, { append: true });
+assert.deepEqual(getApplicationRecordData().applicationScene.items.map((item) => item.id), ['application-1', 'application-2', 'application-3']);
+
+const emptyPage = mapMiniappApplicationRecordPage(createPage([], 1, 0));
+assert.equal(emptyPage.pagination.hasMore, false);
+
+console.info('miniapp application pagination readback verification passed');

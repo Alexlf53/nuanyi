@@ -9,6 +9,7 @@
     "build:preflight": "pnpm --filter @nuanyi/shared-kernel build",
     "build": "pnpm run build:preflight && uni build -p h5",
     "build:mp-weixin": "pnpm run build:preflight && uni build -p mp-weixin && node scripts/normalize-miniapp-weixin-preview-config.mjs && node scripts/verify-miniapp-weixin-preview-config.mjs",
+    "verify:application-pagination-readback": "pnpm --filter @nuanyi/api exec tsx --tsconfig ../../apps/mp/tsconfig.json ../../apps/mp/scripts/verify-miniapp-application-pagination-readback.ts",
     "typecheck": "vue-tsc --noEmit",
     "lint": "ESLINT_USE_FLAT_CONFIG=false eslint . --ext .ts,.vue"
   },

@@ -12,6 +12,7 @@ type ApplicationRecordJob = Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'c
 const createdApplicationRecords: ApplicationRecord[] = [];
 const apiApplicationRecords: ApplicationRecord[] = [];
 const apiInterviewRecords: ApplicationRecord[] = [];
+let hasLoadedApiApplicationRecords = false;
 
 export function rememberCreatedApplicationRecord(created: ApplicationCreateViewModel, job?: ApplicationRecordJob) {
   const nextRecord = createApplicationRecordFromCreated(created, job);
@@ -27,19 +28,24 @@ export function rememberCreatedApplicationRecord(created: ApplicationCreateViewM
 }
 
 export function getApplicationRecordData() {
-  const applicationItems = [
-    ...apiInterviewRecords,
-    ...apiApplicationRecords.filter((item) => !apiInterviewRecords.some((apiRecord) => apiRecord.id === item.id)),
-    ...createdApplicationRecords.filter((item) => (
-      !apiApplicationRecords.some((apiRecord) => apiRecord.id === item.id)
-      && !apiInterviewRecords.some((apiRecord) => apiRecord.id === item.id)
-    )),
-    ...applicationRecords.filter((item) => (
-      !createdApplicationRecords.some((created) => created.id === item.id)
-      && !apiApplicationRecords.some((apiRecord) => apiRecord.id === item.id)
-      && !apiInterviewRecords.some((apiRecord) => apiRecord.id === item.id)
-    ))
-  ];
+  const applicationItems = hasLoadedApiApplicationRecords
+    ? [
+      ...apiApplicationRecords,
+      ...createdApplicationRecords.filter((item) => !apiApplicationRecords.some((apiRecord) => apiRecord.id === item.id)),
+    ]
+    : [
+      ...apiInterviewRecords,
+      ...apiApplicationRecords.filter((item) => !apiInterviewRecords.some((apiRecord) => apiRecord.id === item.id)),
+      ...createdApplicationRecords.filter((item) => (
+        !apiApplicationRecords.some((apiRecord) => apiRecord.id === item.id)
+        && !apiInterviewRecords.some((apiRecord) => apiRecord.id === item.id)
+      )),
+      ...applicationRecords.filter((item) => (
+        !createdApplicationRecords.some((created) => created.id === item.id)
+        && !apiApplicationRecords.some((apiRecord) => apiRecord.id === item.id)
+        && !apiInterviewRecords.some((apiRecord) => apiRecord.id === item.id)
+      ))
+    ];
 
   return {
     browseScene: {
@@ -51,7 +57,7 @@ export function getApplicationRecordData() {
       runtimeCopy: recordRuntimeCopy
     },
     interviewScene: {
-      items: applicationItems.filter((item) => item.interview),
+      items: hasLoadedApiApplicationRecords ? apiInterviewRecords : applicationItems.filter((item) => item.interview),
       runtimeCopy: recordRuntimeCopy
     }
   };
@@ -60,7 +66,9 @@ export function getApplicationRecordData() {
 export function getApplicationRecordDetail(applicationId?: string) {
   const data = getApplicationRecordData();
 
-  return data.applicationScene.items.find((item) => item.id === applicationId) ?? data.applicationScene.items[0];
+  return data.applicationScene.items.find((item) => item.id === applicationId)
+    ?? data.interviewScene.items.find((item) => item.id === applicationId)
+    ?? data.applicationScene.items[0];
 }
 
 export function mergeInterviewRecordsFromApi(interviews: MiniappInterviewViewModel[]) {
@@ -77,12 +85,29 @@ export function mergeInterviewRecordsFromApi(interviews: MiniappInterviewViewMod
   return getApplicationRecordData();
 }
 
-export function mergeApplicationRecordsFromApi(records: ApplicationRecord[]) {
-  apiApplicationRecords.splice(0, apiApplicationRecords.length, ...records);
+export function mergeApplicationRecordsFromApi(records: ApplicationRecord[], options: { append: boolean }) {
+  hasLoadedApiApplicationRecords = true;
+
+  if (!options.append) {
+    apiApplicationRecords.splice(0, apiApplicationRecords.length, ...records);
+    return getApplicationRecordData();
+  }
+
+  for (const record of records) {
+    const existingIndex = apiApplicationRecords.findIndex((item) => item.id === record.id);
+
+    if (existingIndex >= 0) {
+      apiApplicationRecords.splice(existingIndex, 1, record);
+    } else {
+      apiApplicationRecords.push(record);
+    }
+  }
+
   return getApplicationRecordData();
 }
 
 export function upsertApplicationRecordFromApi(record: ApplicationRecord) {
+  hasLoadedApiApplicationRecords = true;
   const existingIndex = apiApplicationRecords.findIndex((item) => item.id === record.id);
 
   if (existingIndex >= 0) {
@@ -115,4 +140,5 @@ export function resetCreatedApplicationRecordsForTest() {
   createdApplicationRecords.splice(0, createdApplicationRecords.length);
   apiApplicationRecords.splice(0, apiApplicationRecords.length);
   apiInterviewRecords.splice(0, apiInterviewRecords.length);
+  hasLoadedApiApplicationRecords = false;
 }

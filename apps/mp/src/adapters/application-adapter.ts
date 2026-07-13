@@ -32,6 +32,25 @@ export interface LoadableViewModel<T> {
   notice?: string;
 }
 
+export interface ApplicationRecordPagination {
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  hasMore: boolean;
+}
+
+export interface ApplicationRecordLoadOptions {
+  page?: number;
+  pageSize?: number;
+  append?: boolean;
+}
+
+export interface LoadableRecordCenterViewModel extends LoadableViewModel<RecordCenterViewModel> {
+  pagination: ApplicationRecordPagination;
+}
+
+export const APPLICATION_RECORD_PAGE_SIZE = 20;
+
 const missingJobSummary: JobSummary = {
   id: 'job-api-missing',
   publicationState: 'published',
@@ -106,17 +125,21 @@ export function getRecordData(): RecordCenterViewModel {
   return getApplicationRecordData();
 }
 
-export async function loadRecordDataWithState(): Promise<LoadableViewModel<RecordCenterViewModel>> {
+export async function loadRecordDataWithState(options: ApplicationRecordLoadOptions = {}): Promise<LoadableRecordCenterViewModel> {
+  const page = options.page ?? 1;
+  const pageSize = options.pageSize ?? APPLICATION_RECORD_PAGE_SIZE;
   if (!isJobApiEnabled()) {
     return {
       data: getRecordData(),
       source: 'fixture',
-      notice: '当前先展示可用记录，新的面试进展会在登录后同步。'
+      notice: '当前先展示可用记录，新的面试进展会在登录后同步。',
+      pagination: { page, pageSize, totalItems: getRecordData().applicationScene.items.length, hasMore: false },
     };
   }
 
   try {
-    mergeApplicationRecordsFromApi(await fetchMiniappApplicationRecords());
+    const applicationPage = await fetchMiniappApplicationRecords({ page, pageSize });
+    mergeApplicationRecordsFromApi(applicationPage.items, { append: options.append ?? page > 1 });
     try {
       mergeInterviewRecordsFromApi(await fetchMiniappInterviews());
     } catch {
@@ -125,13 +148,15 @@ export async function loadRecordDataWithState(): Promise<LoadableViewModel<Recor
 
     return {
       data: getRecordData(),
-      source: 'api'
+      source: 'api',
+      pagination: applicationPage.pagination,
     };
   } catch {
     return {
       data: getRecordData(),
       source: 'fallback',
-      notice: '投递进展暂时没有同步成功，已先展示可查看记录。稍后可重试刷新。'
+      notice: '投递进展暂时没有同步成功，已先展示可查看记录。稍后可重试刷新。',
+      pagination: { page, pageSize, totalItems: getRecordData().applicationScene.items.length, hasMore: false },
     };
   }
 }
@@ -164,7 +189,8 @@ export async function loadApplicationDetailWithState(applicationId?: string): Pr
         applicationDetailError = error;
       }
     } else {
-      mergeApplicationRecordsFromApi(await fetchMiniappApplicationRecords());
+      const applicationPage = await fetchMiniappApplicationRecords();
+      mergeApplicationRecordsFromApi(applicationPage.items, { append: false });
     }
 
     const interviewRecords = await fetchMiniappInterviews();

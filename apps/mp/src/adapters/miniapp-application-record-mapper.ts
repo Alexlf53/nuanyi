@@ -49,6 +49,27 @@ export interface MiniappApplicationRecordDetailDto extends MiniappApplicationRec
   }>;
 }
 
+export interface MiniappApplicationRecordPageDto {
+  items: MiniappApplicationRecordListItemDto[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+}
+
+export interface MiniappApplicationRecordPageViewModel {
+  items: ApplicationRecord[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+    hasMore: boolean;
+  };
+}
+
 function formatDateTime(value: string) {
   const date = value ? new Date(value) : undefined;
   if (!date || Number.isNaN(date.getTime())) {
@@ -148,6 +169,21 @@ export function mapMiniappApplicationRecordListItem(dto: MiniappApplicationRecor
         remark: latestRemark
       }
     ]
+  };
+}
+
+export function mapMiniappApplicationRecordPage(dto: MiniappApplicationRecordPageDto): MiniappApplicationRecordPageViewModel {
+  const { page, pageSize, totalItems, totalPages } = dto.pagination;
+
+  return {
+    items: dto.items.map(mapMiniappApplicationRecordListItem),
+    pagination: {
+      page,
+      pageSize,
+      totalItems,
+      totalPages,
+      hasMore: page < totalPages,
+    },
   };
 }
 

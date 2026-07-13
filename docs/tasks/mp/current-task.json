@@ -19,7 +19,7 @@
     "补真实 API pagination runtime 或 adapter contract、typecheck、build 与 diff check"
   ],
   "test": [
-    "新增或更新小程序投递分页 readback 验收",
+    "pnpm --filter @nuanyi/mp verify:application-pagination-readback",
     "pnpm --filter @nuanyi/mp typecheck",
     "pnpm --filter @nuanyi/mp build",
     "git diff --check"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { onShow } from '@dcloudio/uni-app';
+import { onReachBottom, onShow } from '@dcloudio/uni-app';
 import ContactQrModal from '@/components/ContactQrModal.vue';
 import MessageFab from '@/components/MessageFab.vue';
 import MessagePanel from '@/components/MessagePanel.vue';
@@ -10,7 +10,12 @@ import RecordNotice from '@/components/records/RecordNotice.vue';
 import RecordTabs from '@/components/records/RecordTabs.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
-import { getRecordData, loadRecordDataWithState } from '@/adapters/application-adapter';
+import {
+  APPLICATION_RECORD_PAGE_SIZE,
+  getRecordData,
+  loadRecordDataWithState,
+  type ApplicationRecordPagination,
+} from '@/adapters/application-adapter';
 import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
 import { navigateMessage, showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
@@ -25,6 +30,14 @@ const messageOpen = ref(false);
 const messageData = ref(getMessages());
 const recordNotice = ref('');
 const recordLoading = ref(false);
+const applicationLoadingMore = ref(false);
+const applicationLoadMoreFailed = ref(false);
+const applicationPagination = ref<ApplicationRecordPagination>({
+  page: 1,
+  pageSize: APPLICATION_RECORD_PAGE_SIZE,
+  totalItems: 0,
+  hasMore: false,
+});
 const { largeTextEnabled } = useLargeText();
 const unreadCount = computed(() => messageData.value.items.filter((item) => item.unread).length);
 const interviewGroups = computed(() => {
@@ -67,6 +80,10 @@ onShow(async () => {
   await refreshRecordData();
 });
 
+onReachBottom(() => {
+  void loadMoreApplicationRecords();
+});
+
 function openDetail(applicationId: string, focus?: 'interview') {
   uni.navigateTo({ url: getApplicationDetailUrl(applicationId, focus) });
 }
@@ -83,10 +100,40 @@ function handleRuntimeAction() {
 
 async function refreshRecordData() {
   recordLoading.value = true;
-  const result = await loadRecordDataWithState();
+  applicationLoadMoreFailed.value = false;
+  const result = await loadRecordDataWithState({ page: 1, pageSize: APPLICATION_RECORD_PAGE_SIZE, append: false });
   recordData.value = result.data;
   recordNotice.value = result.notice ?? '';
+  applicationPagination.value = result.pagination;
   recordLoading.value = false;
+}
+
+async function loadMoreApplicationRecords() {
+  if (
+    recordLoading.value
+    || applicationLoadingMore.value
+    || !applicationPagination.value.hasMore
+    || !['全部', '投递'].includes(activeTab.value)
+  ) {
+    return;
+  }
+
+  applicationLoadingMore.value = true;
+  applicationLoadMoreFailed.value = false;
+  const result = await loadRecordDataWithState({
+    page: applicationPagination.value.page + 1,
+    pageSize: APPLICATION_RECORD_PAGE_SIZE,
+    append: true,
+  });
+  recordData.value = result.data;
+
+  if (result.source === 'api') {
+    applicationPagination.value = result.pagination;
+  } else {
+    applicationLoadMoreFailed.value = true;
+  }
+
+  applicationLoadingMore.value = false;
 }
 
 async function openStationMessage(item: (typeof messageData.value.items)[number]) {
@@ -149,6 +196,17 @@ async function markAllRead() {
       </view>
     </view>
 
+    <view
+      v-if="(activeTab === '全部' || activeTab === '投递') && !recordLoading"
+      class="records-page__load-more"
+      role="status"
+      aria-live="polite"
+    >
+      <text v-if="applicationLoadingMore">正在加载更多投递记录</text>
+      <button v-else-if="applicationLoadMoreFailed" class="ny-plain-button" @tap="loadMoreApplicationRecords">重新加载更多投递记录</button>
+      <text v-else-if="!applicationPagination.hasMore">已加载全部投递记录</text>
+    </view>
+
     <MessageFab :unread-count="unreadCount" @tap="messageOpen = true" />
     <MessagePanel :open="messageOpen" :messages="messageData.items" @close="messageOpen = false" @mark-all-read="markAllRead" @open-message="openStationMessage" />
     <ContactQrModal :open="contactOpen" @close="contactOpen = false" />
@@ -190,6 +248,15 @@ async function markAllRead() {
   display: flex;
   flex-direction: column;
   gap: 20rpx;
+}
+
+.records-page__load-more {
+  display: flex;
+  justify-content: center;
+  margin: 32rpx 0 20rpx;
+  color: var(--ny-color-text-muted);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
 }
 
 .records-page__date-title {

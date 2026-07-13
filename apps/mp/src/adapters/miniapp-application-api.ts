@@ -7,10 +7,10 @@ import {
   type MiniappApplicationPrecheckResponse
 } from './miniapp-application-mapper';
 import {
+  mapMiniappApplicationRecordPage,
   mapMiniappApplicationRecordDetail,
-  mapMiniappApplicationRecordListItem,
   type MiniappApplicationRecordDetailDto,
-  type MiniappApplicationRecordListItemDto
+  type MiniappApplicationRecordPageDto
 } from './miniapp-application-record-mapper';
 import { createMiniappSessionHeader } from './miniapp-session';
 import { mpRequest } from './mp-request';
@@ -33,8 +33,9 @@ export {
 const MINIAPP_APPLICATIONS_PATH = '/api/v1/miniapp/applications';
 const MINIAPP_APPLICATION_PRECHECK_PATH = '/api/v1/miniapp/applications/precheck';
 
-interface PageResponseDto<T> {
-  items: T[];
+export interface MiniappApplicationRecordQuery {
+  page?: number;
+  pageSize?: number;
 }
 
 interface ApiEnvelope<T> {
@@ -81,14 +82,18 @@ export async function createMiniappApplication(data: MiniappApplicationCreateReq
   return mapMiniappApplicationCreateResponse(response);
 }
 
-export async function fetchMiniappApplicationRecords() {
-  const response = await mpRequest<ApiEnvelope<PageResponseDto<MiniappApplicationRecordListItemDto>> | PageResponseDto<MiniappApplicationRecordListItemDto>>({
+export async function fetchMiniappApplicationRecords(query: MiniappApplicationRecordQuery = {}) {
+  const response = await mpRequest<ApiEnvelope<MiniappApplicationRecordPageDto> | MiniappApplicationRecordPageDto>({
     path: MINIAPP_APPLICATIONS_PATH,
+    data: {
+      page: query.page ?? 1,
+      pageSize: query.pageSize ?? 20,
+    },
     header: createMiniappSessionHeader(),
     errorTitle: '投递记录加载失败'
   });
 
-  return unwrap(response, '投递记录加载失败').items.map(mapMiniappApplicationRecordListItem);
+  return mapMiniappApplicationRecordPage(unwrap(response, '投递记录加载失败'));
 }
 
 export async function fetchMiniappApplicationRecordDetail(applicationId: string) {
