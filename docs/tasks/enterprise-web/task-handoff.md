@@ -16,8 +16,8 @@
 | 线程 ID | `019f5a07-39a4-7a73-8786-3dacd5d6e51b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业 session 信任边界 |
-| 最近完成 | `2026-07-13-enterprise-cr-02-session-trust-boundary.md` |
+| 当前主线 | 企业持久化权限消费 |
+| 最近完成 | `2026-07-13-enterprise-cr-03-persisted-permission-consumption.md` |
 | 当前派工 | `ENTERPRISE-CR-03-PERSISTED-PERMISSION-CONSUMPTION` |
 
 ## 交接写法
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-13-enterprise-cr-02-session-trust-boundary.md`
-2. `handoffs/2026-07-13-enterprise-cr-01-candidate-api-truth.md`
-3. `handoffs/2026-07-13-componentization-web-filters-01.md`
-4. `handoffs/2026-07-13-enterprise-perf-application-pagination-readback-01.md`
-5. `handoffs/2026-07-13-enterprise-perf-job-list-pagination-readback-01.md`
-6. `handoffs/2026-07-13-enterprise-a05-rbac-403-consumption-01.md`
-7. `handoffs/2026-07-13-enterprise-b02-auth-api-consumption-01.md`
-8. `handoffs/2026-07-10-enterprise-a05-role-permission-readback-01.md`
+1. `handoffs/2026-07-13-enterprise-cr-03-persisted-permission-consumption.md`
+2. `handoffs/2026-07-13-enterprise-cr-02-session-trust-boundary.md`
+3. `handoffs/2026-07-13-enterprise-cr-01-candidate-api-truth.md`
+4. `handoffs/2026-07-13-componentization-web-filters-01.md`
+5. `handoffs/2026-07-13-enterprise-perf-application-pagination-readback-01.md`
+6. `handoffs/2026-07-13-enterprise-perf-job-list-pagination-readback-01.md`
+7. `handoffs/2026-07-13-enterprise-a05-rbac-403-consumption-01.md`
+8. `handoffs/2026-07-13-enterprise-b02-auth-api-consumption-01.md`
 
 ## 恢复阅读顺序
 

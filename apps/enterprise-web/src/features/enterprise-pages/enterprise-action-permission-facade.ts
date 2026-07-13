@@ -1,6 +1,7 @@
 import type { DeliveryActionState } from './applications/delivery-contract';
 import type { EnterpriseJobAction, EnterpriseJobRecord } from './jobs/job-contract';
 import type { InterviewActionDescriptor } from './interviews/interview-contract';
+import { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
 
 export interface EnterpriseActionPermissionDecision {
   auditEvidenceSummary?: string;
@@ -80,9 +81,11 @@ export function resolveEnterpriseInterviewActionPermission(
 
 export function resolveEnterpriseSettingsActionPermission(input?: {
   disabledReason?: string;
+  permissions?: readonly EnterprisePermissionCode[];
 } & EnterpriseActionPermissionReadinessInput): EnterpriseActionPermissionDecision {
+  const enabled = input?.permissions?.includes(EnterprisePermissionCode.RbacManage) ?? false;
   return {
-    disabledReason: input?.disabledReason,
-    enabled: true,
+    disabledReason: enabled ? undefined : input?.disabledReason ?? '当前账号暂无账号与角色管理权限',
+    enabled,
   };
 }

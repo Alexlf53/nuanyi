@@ -1,4 +1,4 @@
-import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
+import { EnterprisePermissionCode, EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 
 import type { EnterpriseAuthSession } from './enterprise-session';
 
@@ -87,6 +87,8 @@ function requireEnterpriseSession(value: unknown): EnterpriseAuthSession {
     || typeof value !== 'object'
     || typeof (value as Partial<EnterpriseAuthSession>).token !== 'string'
     || typeof (value as Partial<EnterpriseAuthSession>).mustChangePassword !== 'boolean'
+    || !Array.isArray((value as Partial<EnterpriseAuthSession>).permissions)
+    || !(value as Partial<EnterpriseAuthSession>).permissions?.every((permission) => Object.values(EnterprisePermissionCode).includes(permission))
     || typeof (value as Partial<EnterpriseAuthSession>).companyId !== 'string'
     || typeof (value as Partial<EnterpriseAuthSession>).accountId !== 'string'
     || !Object.values(EnterpriseRoleCode).includes((value as Partial<EnterpriseAuthSession>).roleCode as EnterpriseRoleCode)

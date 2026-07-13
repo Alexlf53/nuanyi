@@ -14,6 +14,7 @@ const ENTERPRISE_SESSION_COOKIE = 'nuanyi_enterprise_session';
 export interface EnterpriseAuthSession {
   token: string;
   mustChangePassword: boolean;
+  permissions: EnterprisePermissionCode[];
   companyId: string;
   accountId: string;
   roleCode: EnterpriseRoleCode;
@@ -51,8 +52,8 @@ export function getEnterpriseSession(serializedSession: string | undefined): Ent
       shortName: session.companyId,
       authStatus: CompanyAuthStatus.Approved,
     },
-    roles: [],
-    permissions: [],
+    roles: [resolveEnterpriseRole(session.roleCode)],
+    permissions: session.permissions,
     dataScope: EnterpriseDataScope.Company,
   };
 }
@@ -83,6 +84,7 @@ function parseEnterpriseAuthSession(value: string): EnterpriseAuthSession {
     if (
       typeof parsed.token !== 'string'
       || typeof parsed.mustChangePassword !== 'boolean'
+      || !isEnterprisePermissionCodeList(parsed.permissions)
       || typeof parsed.companyId !== 'string'
       || typeof parsed.accountId !== 'string'
       || typeof parsed.roleCode !== 'string'
@@ -93,6 +95,7 @@ function parseEnterpriseAuthSession(value: string): EnterpriseAuthSession {
     return {
       token: parsed.token,
       mustChangePassword: parsed.mustChangePassword,
+      permissions: parsed.permissions,
       companyId: parsed.companyId,
       accountId: parsed.accountId,
       roleCode: resolveEnterpriseRole(parsed.roleCode),
@@ -100,6 +103,11 @@ function parseEnterpriseAuthSession(value: string): EnterpriseAuthSession {
   } catch {
     throw new Error('企业登录状态无效，请重新登录');
   }
+}
+
+function isEnterprisePermissionCodeList(value: unknown): value is EnterprisePermissionCode[] {
+  return Array.isArray(value)
+    && value.every((permission) => Object.values(EnterprisePermissionCode).includes(permission as EnterprisePermissionCode));
 }
 
 function resolveEnterpriseRole(roleCode: string): EnterpriseRoleCode {
