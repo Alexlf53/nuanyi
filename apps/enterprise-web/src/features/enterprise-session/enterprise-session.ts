@@ -1,197 +1,119 @@
 import {
+  CompanyAuthStatus,
   EnterpriseDataScope,
   EnterprisePermissionCode,
   EnterpriseRoleCode,
-  CompanyAuthStatus,
-  type EnterpriseSession,
   enterpriseAdminPermissions,
   enterpriseHrPermissions,
+  enterpriseReadonlyPermissions,
+  type EnterpriseSession,
 } from '@nuanyi/shared-kernel';
 
-export interface EnterpriseLoginInput {
-  phone: string;
-  password: string;
-}
+export const ENTERPRISE_SESSION_COMPANY_HEADER = 'x-enterprise-session-company-id';
+export const ENTERPRISE_SESSION_ACCOUNT_HEADER = 'x-enterprise-session-account-id';
+export const ENTERPRISE_SESSION_ROLE_HEADER = 'x-enterprise-session-role-code';
+const ENTERPRISE_SESSION_COOKIE = 'nuanyi_enterprise_session';
 
-export interface EnterpriseSmsLoginInput {
-  phone: string;
-  smsCode: string;
-}
-
-export interface EnterpriseResetPasswordInput {
-  phone: string;
-  smsCode: string;
-  newPassword: string;
-}
-
-export interface EnterpriseLoginResult {
+export interface EnterpriseAuthSession {
   token: string;
-  session: EnterpriseSession;
+  companyId: string;
+  accountId: string;
+  roleCode: EnterpriseRoleCode;
 }
 
-// Development sessions only exercise HR/admin boundaries; real identity and permissions come from backend sessions.
-const adminSession: EnterpriseSession = {
-  account: {
-    id: 'account-admin',
-    name: '企业管理员',
-    phone: '13800000000',
-  },
-  company: {
-    id: 'company-1',
-    name: '暖益科技有限公司',
-    shortName: '暖益科技',
-    authStatus: CompanyAuthStatus.Approved,
-  },
-  roles: [EnterpriseRoleCode.Admin],
-  permissions: [...enterpriseAdminPermissions],
-  dataScope: EnterpriseDataScope.Company,
-};
-
-export const enterpriseAdminMockSession = adminSession;
-
-const hrSession: EnterpriseSession = {
-  account: {
-    id: 'account-hr',
-    name: '企业 HR',
-    phone: '13900000000',
-  },
-  company: {
-    id: 'company-1',
-    name: '暖益科技有限公司',
-    shortName: '暖益科技',
-    authStatus: CompanyAuthStatus.Approved,
-  },
-  roles: [EnterpriseRoleCode.Hr],
-  permissions: [...enterpriseHrPermissions],
-  dataScope: EnterpriseDataScope.Self,
-};
-
-export const enterpriseAuthEndpoints = {
-  login: '/api/v1/enterprise/auth/login/password',
-  loginBySms: '/api/v1/enterprise/auth/login/sms',
-  sendSmsCode: '/api/v1/enterprise/auth/send-sms-code',
-  resetPassword: '/api/v1/enterprise/auth/reset-password',
-  session: '/api/v1/enterprise/auth/session',
-  logout: '/api/v1/enterprise/auth/logout',
-} as const;
-
-const demoSmsCode = '123456';
-
-export async function loginEnterpriseAccount(
-  input: EnterpriseLoginInput,
-): Promise<EnterpriseLoginResult> {
-  await waitForMockLatency();
-
-  const normalizedPhone = input.phone.trim();
-
-  if (!normalizedPhone || !input.password) {
-    throw new Error('请输入手机号和密码');
+export function saveEnterpriseSession(session: EnterpriseAuthSession): void {
+  if (typeof window === 'undefined') {
+    throw new Error('企业登录会话只能在浏览器中保存');
   }
 
-  if (normalizedPhone === hrSession.account.phone) {
-    return {
-      token: 'mock-enterprise-hr-token',
-      session: hrSession,
-    };
-  }
-
-  if (normalizedPhone === adminSession.account.phone) {
-    return {
-      token: 'mock-enterprise-admin-token',
-      session: adminSession,
-    };
-  }
-
-  throw new Error('账号或密码不正确');
+  document.cookie = `${ENTERPRISE_SESSION_COOKIE}=${encodeURIComponent(JSON.stringify(session))}; path=/; SameSite=Lax`;
 }
 
-export async function sendEnterpriseSmsCode(phone: string): Promise<void> {
-  await waitForMockLatency();
-
-  if (!isMobile(phone)) {
-    throw new Error('请输入正确手机号');
-  }
-}
-
-export async function loginEnterpriseBySms(
-  input: EnterpriseSmsLoginInput,
-): Promise<EnterpriseLoginResult> {
-  await waitForMockLatency();
-
-  if (input.smsCode.trim() !== demoSmsCode) {
-    throw new Error('验证码不正确');
+export function getEnterpriseSession(serializedSession: string | undefined): EnterpriseSession {
+  if (!serializedSession) {
+    throw new Error('企业登录状态缺失，请先登录');
   }
 
-  return resolveSessionByPhone(input.phone);
+  const session = parseEnterpriseAuthSession(serializedSession);
+  const role = resolveEnterpriseRole(session.roleCode);
+
+  return {
+    account: {
+      id: session.accountId,
+      name: session.accountId,
+      phone: '',
+    },
+    company: {
+      id: session.companyId,
+      name: session.companyId,
+      shortName: session.companyId,
+      authStatus: CompanyAuthStatus.Approved,
+    },
+    roles: [role],
+    permissions: getEnterpriseRolePermissions(role),
+    dataScope: role === EnterpriseRoleCode.Hr ? EnterpriseDataScope.Self : EnterpriseDataScope.Company,
+  };
 }
 
-export async function resetEnterprisePassword(input: EnterpriseResetPasswordInput): Promise<void> {
-  await waitForMockLatency();
-
-  if (!isMobile(input.phone)) {
-    throw new Error('请输入正确手机号');
+export function getEnterpriseAuthSessionFromBrowser(): EnterpriseAuthSession {
+  if (typeof document === 'undefined') {
+    throw new Error('企业登录状态缺失，请先登录');
   }
 
-  if (input.smsCode.trim() !== demoSmsCode) {
-    throw new Error('验证码不正确');
+  const cookie = document.cookie
+    .split('; ')
+    .find((item) => item.startsWith(`${ENTERPRISE_SESSION_COOKIE}=`));
+
+  if (!cookie) {
+    throw new Error('企业登录状态缺失，请先登录');
   }
 
-  if (input.newPassword.length < 6) {
-    throw new Error('新密码至少 6 位');
-  }
-}
-
-export function getEnterpriseDemoSmsCode() {
-  return demoSmsCode;
-}
-
-export type EnterpriseMockRole = 'admin' | 'hr';
-
-export function getMockRoleFromPhone(phone: string): EnterpriseMockRole {
-  // Phone numbers only select the explicit development cookie and must not become real account identity logic.
-  return phone.trim() === hrSession.account.phone ? 'hr' : 'admin';
-}
-
-export async function getEnterpriseSession(role: EnterpriseMockRole): Promise<EnterpriseSession> {
-  await waitForMockLatency();
-  return role === 'hr' ? hrSession : adminSession;
-}
-
-export async function logoutEnterpriseAccount(): Promise<void> {
-  await waitForMockLatency();
+  return parseEnterpriseAuthSession(decodeURIComponent(cookie.slice(ENTERPRISE_SESSION_COOKIE.length + 1)));
 }
 
 export function canManageEnterpriseRbac(session: EnterpriseSession): boolean {
-  // RBAC capability stays derived from shared-kernel permissions, not role-name checks in enterprise pages.
   return session.permissions.includes(EnterprisePermissionCode.RbacManage);
 }
 
-function waitForMockLatency(): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, 120);
-  });
+function parseEnterpriseAuthSession(value: string): EnterpriseAuthSession {
+  try {
+    const parsed = JSON.parse(value) as Partial<EnterpriseAuthSession>;
+    if (
+      typeof parsed.token !== 'string'
+      || typeof parsed.companyId !== 'string'
+      || typeof parsed.accountId !== 'string'
+      || typeof parsed.roleCode !== 'string'
+    ) {
+      throw new Error('invalid session');
+    }
+
+    return {
+      token: parsed.token,
+      companyId: parsed.companyId,
+      accountId: parsed.accountId,
+      roleCode: resolveEnterpriseRole(parsed.roleCode),
+    };
+  } catch {
+    throw new Error('企业登录状态无效，请重新登录');
+  }
 }
 
-function isMobile(value: string) {
-  return /^1\d{10}$/.test(value.trim());
+function resolveEnterpriseRole(roleCode: string): EnterpriseRoleCode {
+  if (Object.values(EnterpriseRoleCode).includes(roleCode as EnterpriseRoleCode)) {
+    return roleCode as EnterpriseRoleCode;
+  }
+
+  throw new Error('企业登录角色无效，请重新登录');
 }
 
-function resolveSessionByPhone(phone: string): EnterpriseLoginResult {
-  const normalizedPhone = phone.trim();
-
-  if (normalizedPhone === hrSession.account.phone) {
-    return {
-      token: 'mock-enterprise-hr-token',
-      session: hrSession,
-    };
+function getEnterpriseRolePermissions(role: EnterpriseRoleCode): EnterprisePermissionCode[] {
+  if (role === EnterpriseRoleCode.Admin) {
+    return [...enterpriseAdminPermissions];
   }
 
-  if (normalizedPhone === adminSession.account.phone) {
-    return {
-      token: 'mock-enterprise-admin-token',
-      session: adminSession,
-    };
+  if (role === EnterpriseRoleCode.Hr) {
+    return [...enterpriseHrPermissions];
   }
 
-  throw new Error('账号或密码不正确');
+  return [...enterpriseReadonlyPermissions];
 }

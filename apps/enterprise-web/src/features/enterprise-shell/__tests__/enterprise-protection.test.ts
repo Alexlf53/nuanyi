@@ -4,18 +4,21 @@ import { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
 
 import {
   canAccessEnterpriseRoute,
-  resolveEnterpriseMockRole,
 } from '../enterprise-protection';
 import { getEnterpriseSession } from '../../enterprise-session/enterprise-session';
 
 describe('enterprise protected route decisions', () => {
-  it('does not default to an admin mock session without an explicit mock role cookie', () => {
-    assert.equal(resolveEnterpriseMockRole(undefined), null);
-    assert.equal(resolveEnterpriseMockRole('unexpected'), null);
+  it('rejects a missing enterprise API session', () => {
+    assert.throws(() => getEnterpriseSession(undefined), /企业登录状态缺失/);
   });
 
   it('blocks HR users from direct account and role management access', async () => {
-    const hrSession = await getEnterpriseSession('hr');
+    const hrSession = getEnterpriseSession(JSON.stringify({
+      token: 'token-hr',
+      companyId: 'company-1',
+      accountId: 'account-hr',
+      roleCode: 'enterprise_hr',
+    }));
 
     assert.equal(canAccessEnterpriseRoute(hrSession, EnterprisePermissionCode.RbacManage), false);
   });

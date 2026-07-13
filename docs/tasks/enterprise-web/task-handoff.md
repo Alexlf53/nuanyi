@@ -1,6 +1,6 @@
 # 企业端开发交接
 
-更新日期：2026-07-10
+更新日期：2026-07-13
 
 维护说明：本文件只保留当前有效摘要、交接规则和最近索引。单包正文统一写入 `docs/tasks/enterprise-web/handoffs/`。
 
@@ -16,9 +16,9 @@
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业账号与角色权限持久化读回 |
-| 最近完成 | `2026-07-10-enterprise-a05-role-permission-readback-01.md` |
-| 当前派工 | `ENTERPRISE-A05-ROLE-PERMISSION-READBACK-01` |
+| 当前主线 | 企业认证 API session 消费 |
+| 最近完成 | `2026-07-13-enterprise-b02-auth-api-consumption-01.md` |
+| 当前派工 | `ENTERPRISE-B02-AUTH-API-CONSUMPTION-01` |
 
 ## 交接写法
 
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-10-enterprise-a05-role-permission-readback-01.md`
-2. `handoffs/2026-07-10-enterprise-f06-company-profile-file-runtime-readback.md`
-3. `handoffs/2026-07-10-enterprise-f01-shell-company-logo-readback.md`
-4. `handoffs/2026-07-10-enterprise-f04-company-file-readback.md`
-5. `handoffs/2026-07-10-enterprise-f03-error-empty-states.md`
-6. `handoffs/2026-07-10-enterprise-c05-company-profile-api-integration.md`
-7. `handoffs/2026-07-10-enterprise-c05-company-info-maintenance.md`
-8. `handoffs/2026-07-10-enterprise-f01-avatar-logo-fallback.md`
+1. `handoffs/2026-07-13-enterprise-b02-auth-api-consumption-01.md`
+2. `handoffs/2026-07-10-enterprise-a05-role-permission-readback-01.md`
+3. `handoffs/2026-07-10-enterprise-f06-company-profile-file-runtime-readback.md`
+4. `handoffs/2026-07-10-enterprise-f01-shell-company-logo-readback.md`
+5. `handoffs/2026-07-10-enterprise-f04-company-file-readback.md`
+6. `handoffs/2026-07-10-enterprise-f03-error-empty-states.md`
+7. `handoffs/2026-07-10-enterprise-c05-company-profile-api-integration.md`
+8. `handoffs/2026-07-10-enterprise-c05-company-info-maintenance.md`
 
 ## 恢复阅读顺序
 

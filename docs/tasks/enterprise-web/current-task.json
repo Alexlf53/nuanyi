@@ -18,14 +18,15 @@
     "完成真实 HTTP 验收、typecheck、build、页面 HTTP 200 与 diff check"
   ],
   "test": [
-    "新增企业 auth API consumption 验收",
+    "pnpm --filter @nuanyi/enterprise-web verify:auth-api-consumption",
+    "node apps/enterprise-web/scripts/verify-enterprise-auth-api-consumption.mjs",
     "pnpm --filter @nuanyi/enterprise-web typecheck",
     "pnpm --filter @nuanyi/enterprise-web build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "依赖 API-B02-ENTERPRISE-AUTH-ROLECODE-01；API 合入前不要伪造 roleCode 或提交半成品。",
+    "API-B02 已合入 local main；仅接受 API 返回 roleCode，不伪造角色或提交 mock 成功路径。",
     "不接真实短信供应商。"
   ]
 }

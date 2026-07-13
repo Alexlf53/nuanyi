@@ -1,6 +1,5 @@
 import {
   enterpriseAuthActionEndpoints,
-  getEnterpriseAuthFallbackHint,
 } from './enterprise-auth-client';
 
 if (enterpriseAuthActionEndpoints.passwordLogin !== '/api/v1/enterprise/auth/login/password') {
@@ -15,6 +14,6 @@ if (enterpriseAuthActionEndpoints.resetPassword !== '/api/v1/enterprise/auth/res
   throw new Error('Enterprise auth client must keep the documented reset-password seam.');
 }
 
-if (getEnterpriseAuthFallbackHint() !== '登录能力待 API 接入，当前仅支持开发演示账号。') {
-  throw new Error('Enterprise auth fallback hint must stay explicit about demo-only login capability.');
+if (enterpriseAuthActionEndpoints.smsLogin !== '/api/v1/enterprise/auth/login/sms') {
+  throw new Error('Enterprise auth client must keep the documented sms login endpoint.');
 }

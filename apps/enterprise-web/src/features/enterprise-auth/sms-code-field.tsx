@@ -1,14 +1,16 @@
 'use client';
 
-import { Button, Input, Space } from 'antd';
+import { Button, Input, Space, type InputProps } from 'antd';
 import { useState } from 'react';
 
 interface SmsCodeFieldProps {
   onSendCode: () => Promise<void>;
   requireCaptcha?: boolean;
+  value?: string;
+  onChange?: InputProps['onChange'];
 }
 
-export function SmsCodeField({ onSendCode, requireCaptcha = false }: SmsCodeFieldProps) {
+export function SmsCodeField({ onSendCode, requireCaptcha = false, value, onChange }: SmsCodeFieldProps) {
   const [sending, setSending] = useState(false);
   const [seconds, setSeconds] = useState(0);
 
@@ -50,6 +52,8 @@ export function SmsCodeField({ onSendCode, requireCaptcha = false }: SmsCodeFiel
       <Input
         autoComplete="one-time-code"
         placeholder="请输入短信验证码"
+        value={value}
+        onChange={onChange}
         addonAfter={
           <Button type="link" loading={sending} disabled={seconds > 0} onClick={handleSend}>
             {seconds > 0 ? `${seconds}s` : '获取验证码'}

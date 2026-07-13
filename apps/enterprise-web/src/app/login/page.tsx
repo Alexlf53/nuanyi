@@ -2,22 +2,19 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Alert, Button, Card, Form, Input, Modal, Segmented, Space, Typography } from 'antd';
 
 import { SmsCodeField } from '../../features/enterprise-auth/sms-code-field';
 import {
-  enterpriseAuthActionEndpoints,
-  getEnterpriseAuthFallbackHint,
-} from '../../features/enterprise-session/enterprise-auth-client';
-import {
-  getEnterpriseDemoSmsCode,
-  getMockRoleFromPhone,
+  EnterpriseAuthApiError,
+  loginEnterpriseByPassword,
   loginEnterpriseBySms,
-  loginEnterpriseAccount,
   resetEnterprisePassword,
   sendEnterpriseSmsCode,
+} from '../../features/enterprise-session/enterprise-auth-client';
+import {
+  saveEnterpriseSession,
 } from '../../features/enterprise-session/enterprise-session';
 
 type LoginMode = 'password' | 'sms';
@@ -48,27 +45,25 @@ export default function LoginPage() {
   async function handleSubmit(values: LoginFormValues) {
     setError('');
     try {
-      if (loginMode === 'sms') {
-        await loginEnterpriseBySms({ phone: values.phone, smsCode: values.smsCode });
-      } else {
-        await loginEnterpriseAccount(values);
-      }
-      document.cookie = `nuanyi_enterprise_mock_role=${getMockRoleFromPhone(values.phone)}; path=/; SameSite=Lax`;
+      const session = loginMode === 'sms'
+        ? await loginEnterpriseBySms({ phone: values.phone, code: values.smsCode })
+        : await loginEnterpriseByPassword({ phone: values.phone, password: values.password });
+      saveEnterpriseSession(session);
       const redirectTarget = getSafeRedirectTarget(
         new URLSearchParams(window.location.search).get('redirect'),
       );
       router.push(redirectTarget);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : '登录失败，请稍后重试');
+      setError(getErrorMessage(caught, '登录失败，请稍后重试'));
     }
   }
 
   async function handleSendLoginSms() {
     try {
-      await sendEnterpriseSmsCode(form.getFieldValue('phone'));
-      setError(`演示验证码：${getEnterpriseDemoSmsCode()}`);
+      await sendEnterpriseSmsCode(form.getFieldValue('phone'), 'login');
+      setError('验证码已发送');
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : '验证码发送失败');
+      setError(getErrorMessage(caught, '验证码发送失败'));
     }
   }
 
@@ -83,10 +78,10 @@ export default function LoginPage() {
     setResetError('');
     setResetTip('');
     try {
-      await sendEnterpriseSmsCode(resetForm.getFieldValue('account'));
-      setResetTip(`演示验证码：${getEnterpriseDemoSmsCode()}`);
+      await sendEnterpriseSmsCode(resetForm.getFieldValue('account'), 'reset');
+      setResetTip('验证码已发送');
     } catch (caught) {
-      setResetError(caught instanceof Error ? caught.message : '验证码发送失败');
+      setResetError(getErrorMessage(caught, '验证码发送失败'));
     }
   }
 
@@ -100,14 +95,14 @@ export default function LoginPage() {
     try {
       await resetEnterprisePassword({
         phone: values.account,
-        smsCode: values.smsCode,
-        newPassword: values.newPassword,
+        code: values.smsCode,
+        nextPassword: values.newPassword,
       });
       resetForm.resetFields();
       setResetOpen(false);
       setError('密码已重置，请使用新密码登录');
     } catch (caught) {
-      setResetError(caught instanceof Error ? caught.message : '密码重置失败');
+      setResetError(getErrorMessage(caught, '密码重置失败'));
     }
   }
 
@@ -148,15 +143,12 @@ export default function LoginPage() {
                 <Typography.Paragraph type="secondary" style={{ marginBottom: 18 }}>
                   请输入企业端账号信息。
                 </Typography.Paragraph>
-                <Typography.Text type="secondary">
-                  {getEnterpriseAuthFallbackHint()}
-                </Typography.Text>
               </Space>
 
               <Form<LoginFormValues>
                 form={form}
                 layout="vertical"
-                initialValues={{ phone: '13800000000', password: 'nuanyi-demo', smsCode: '123456' }}
+                initialValues={{ phone: '', password: '', smsCode: '' }}
                 onFinish={handleSubmit}
                 onFinishFailed={() => undefined}
               >
@@ -200,7 +192,7 @@ export default function LoginPage() {
                   </>
                 ) : (
                   <Form.Item label="验证码" name="smsCode" rules={[{ required: true, message: '请输入验证码' }]}>
-                    <SmsCodeField requireCaptcha onSendCode={handleSendLoginSms} />
+                    <SmsCodeField onSendCode={handleSendLoginSms} />
                   </Form.Item>
                 )}
 
@@ -225,13 +217,7 @@ export default function LoginPage() {
                 </Form.Item>
               </Form>
 
-              <Typography.Text type="secondary">
-                直接查看工作台：
-                <Link href="/dashboard">进入企业端</Link>
-              </Typography.Text>
-              <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
-                预留接口：密码登录 `{enterpriseAuthActionEndpoints.passwordLogin}`，短信登录、发送验证码、忘记密码重置待 API 接入。
-              </Typography.Paragraph>
+              <Typography.Text type="secondary">登录后可进入企业工作台。</Typography.Text>
             </Card>
           </section>
         </div>
@@ -249,15 +235,12 @@ export default function LoginPage() {
         onOk={() => resetForm.submit()}
       >
         <Space direction="vertical" size={12} style={{ width: '100%' }}>
-          <Typography.Text type="secondary">
-            当前为演示验证码流程，真实短信与密码策略由后续 API/auth 接管。
-          </Typography.Text>
           {resetTip ? <Alert type="success" showIcon title={resetTip} /> : null}
           {resetError ? <Alert type="error" showIcon title={resetError} /> : null}
           <Form<ResetPasswordFormValues>
             form={resetForm}
             layout="vertical"
-            initialValues={{ account: '13800000000', smsCode: '123456' }}
+            initialValues={{ account: '', smsCode: '' }}
             onFinish={handleResetPassword}
           >
             <Form.Item label="账号" name="account" rules={[{ required: true, message: '请输入账号' }]}>
@@ -278,7 +261,7 @@ export default function LoginPage() {
                 inputMode="numeric"
                 placeholder="请输入短信验证码"
                 addonAfter={
-                  <Button type="link" size="small" onClick={handleSendResetSms}>
+                  <Button type="link" size="small" onClick={() => void handleSendResetSms()}>
                     发送验证码
                   </Button>
                 }
@@ -297,4 +280,8 @@ function getSafeRedirectTarget(value: string | null) {
   }
 
   return value;
+}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof EnterpriseAuthApiError || error instanceof Error ? error.message : fallback;
 }

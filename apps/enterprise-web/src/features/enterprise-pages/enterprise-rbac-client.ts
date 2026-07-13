@@ -4,6 +4,13 @@ import {
   PermissionType,
 } from '@nuanyi/shared-kernel';
 
+import {
+  ENTERPRISE_SESSION_ACCOUNT_HEADER,
+  ENTERPRISE_SESSION_COMPANY_HEADER,
+  ENTERPRISE_SESSION_ROLE_HEADER,
+  getEnterpriseAuthSessionFromBrowser,
+} from '../enterprise-session/enterprise-session';
+
 export const enterpriseRbacEndpoints = {
   accounts: '/api/v1/enterprise/accounts',
   roles: '/api/v1/enterprise/roles',
@@ -85,8 +92,9 @@ const apiBaseUrl = normalizeClientApiBaseUrl(
 );
 
 const enterpriseSessionHeaders = {
-  companyId: 'x-enterprise-session-company-id',
-  accountId: 'x-enterprise-session-account-id',
+  companyId: ENTERPRISE_SESSION_COMPANY_HEADER,
+  accountId: ENTERPRISE_SESSION_ACCOUNT_HEADER,
+  roleCode: ENTERPRISE_SESSION_ROLE_HEADER,
 } as const;
 
 export function getEnterprisePermissionOptions() {
@@ -98,10 +106,7 @@ export function getEnterprisePermissionOptions() {
 }
 
 export function getEnterpriseRbacSession() {
-  return {
-    companyId: process.env.NEXT_PUBLIC_ENTERPRISE_SESSION_COMPANY_ID ?? 'company-1',
-    accountId: process.env.NEXT_PUBLIC_ENTERPRISE_SESSION_ACCOUNT_ID ?? 'account-admin',
-  };
+  return getEnterpriseAuthSessionFromBrowser();
 }
 
 export function getEnterpriseRoleSaveErrorMessage(message?: string) {
@@ -112,7 +117,7 @@ export function getEnterpriseAccountLoadErrorMessage(message?: string) {
   return toReadableEnterpriseRbacError(message, '账号列表暂时不可用，请稍后刷新重试');
 }
 
-export async function getEnterpriseRoles(session: { companyId: string; accountId: string }) {
+export async function getEnterpriseRoles(session: EnterpriseRbacSession) {
   const payload = await requestEnterpriseRbac<EnterpriseRoleListPayload | EnterpriseRoleApiDto[]>(enterpriseRbacEndpoints.roles, {
     session,
   });
@@ -124,7 +129,7 @@ export async function getEnterpriseRoles(session: { companyId: string; accountId
 
 export async function saveEnterpriseRole(
   role: Pick<EnterpriseRoleRecord, 'roleId' | 'roleCode' | 'roleName' | 'permissions' | 'status'>,
-  session: { companyId: string; accountId: string },
+  session: EnterpriseRbacSession,
 ) {
   const payload = await requestEnterpriseRbac<EnterpriseRoleApiDto>(`${enterpriseRbacEndpoints.roles}/${encodeURIComponent(role.roleId)}`, {
     method: 'PUT',
@@ -134,7 +139,7 @@ export async function saveEnterpriseRole(
   return toEnterpriseRoleRecord(payload);
 }
 
-export async function getEnterpriseAccounts(session: { companyId: string; accountId: string }) {
+export async function getEnterpriseAccounts(session: EnterpriseRbacSession) {
   const payload = await requestEnterpriseRbac<{ items?: EnterpriseAccountApiDto[] } | EnterpriseAccountApiDto[]>(enterpriseRbacEndpoints.accounts, {
     session,
   });
@@ -169,7 +174,7 @@ async function requestEnterpriseRbac<T>(
   input: {
     method?: string;
     body?: string;
-    session: { companyId: string; accountId: string };
+    session: EnterpriseRbacSession;
   },
 ): Promise<T> {
   const response = await fetch(resolveApiUrl(path), {
@@ -178,6 +183,7 @@ async function requestEnterpriseRbac<T>(
       'content-type': 'application/json',
       [enterpriseSessionHeaders.companyId]: input.session.companyId,
       [enterpriseSessionHeaders.accountId]: input.session.accountId,
+      [enterpriseSessionHeaders.roleCode]: input.session.roleCode,
     },
     body: input.body,
     cache: 'no-store',
@@ -193,6 +199,12 @@ async function requestEnterpriseRbac<T>(
   }
 
   return payload.data;
+}
+
+interface EnterpriseRbacSession {
+  companyId: string;
+  accountId: string;
+  roleCode: EnterpriseRoleCode;
 }
 
 async function resolveEnterpriseRbacError(response: Response) {

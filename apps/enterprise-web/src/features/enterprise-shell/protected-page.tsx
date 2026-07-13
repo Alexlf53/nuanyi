@@ -8,7 +8,7 @@ import {
   getCurrentCompanyProfile,
 } from '../enterprise-pages/company/company-onboarding-api-adapter';
 import { getEnterpriseSession } from '../enterprise-session/enterprise-session';
-import { canAccessEnterpriseRoute, resolveEnterpriseMockRole } from './enterprise-protection';
+import { canAccessEnterpriseRoute } from './enterprise-protection';
 import { EnterpriseShell } from './enterprise-shell';
 import { NoPermissionPanel } from './no-permission-panel';
 
@@ -26,14 +26,12 @@ export async function ProtectedEnterprisePage({
   children,
 }: ProtectedEnterprisePageProps) {
   const cookieStore = await cookies();
-  const cookieRole = cookieStore.get('nuanyi_enterprise_mock_role')?.value;
-  const sessionRole = resolveEnterpriseMockRole(cookieRole);
-
-  if (!sessionRole) {
-    return <NoPermissionPanel title="请先登录企业端" subTitle="当前没有有效的企业端登录会话，请返回登录页选择管理员或 HR 账号。" />;
+  let session: EnterpriseSession;
+  try {
+    session = getEnterpriseSession(cookieStore.get('nuanyi_enterprise_session')?.value);
+  } catch (error) {
+    return <NoPermissionPanel title="请先登录企业端" subTitle={error instanceof Error ? error.message : '企业登录状态无效，请重新登录。'} />;
   }
-
-  const session = await getEnterpriseSession(sessionRole);
   const companyLogoUrl = await loadEnterpriseShellCompanyLogoUrl(session);
 
   if (!canAccessEnterpriseRoute(session, requiredPermission)) {
