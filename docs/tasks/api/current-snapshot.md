@@ -1,6 +1,6 @@
 # API 当前上下文快照
 
-更新日期：2026-07-09
+更新日期：2026-07-13
 
 用途：小习/API 会话恢复时优先读本文件。完整任务正文去 `handoffs/`，本文件只保留稳定恢复信息。
 
@@ -36,7 +36,8 @@
 9. A04 `files` 元数据表已作为统一落库口径起步，字段为 `id/fileName/mimeType/fileSize/publicUrl/ownerType/ownerId/purpose/createdAt`；企业入驻归属口径为 `ownerType=company`、`ownerId=companyId`、`purpose=business_license | company_logo`。
 10. A04 当前四个入口口径已统一到 `files` / dev provider 主线：企业 logo prepare、企业营业执照 prepare、残疾证材料 Prisma submit、简历附件 Prisma write seam；仍未做真实 OSS 与删除生命周期。
 11. A05/A06 当前只做到最小可演示：平台/企业 RBAC 角色保存 + in-process audit-log envelope + 企业资料沿 company onboarding 主线保存；durable audit sink、复杂 data scope、miniapp 求职期望/住址主线仍待后续独立包。
-12. C03/C04 当前已走 miniapp resume current 主线提供期望管理和唯一住址接口；仍未拆独立 Prisma 表或地图服务。
+12. API RBAC 重构参考 `docs/decisions/ADR-001-api-rbac-reuse-aegis-model.md`：复用 Aegis 的账号/角色/权限、三级授权和 request context 思路，保留 NestJS/Prisma、现有路由元数据和业务 DTO；不复制 Java/Spring 运行时代码。
+13. C03/C04 当前已走 miniapp resume current 主线提供期望管理和唯一住址接口；仍未拆独立 Prisma 表或地图服务。
 
 ## 4. Handoffs 索引
 

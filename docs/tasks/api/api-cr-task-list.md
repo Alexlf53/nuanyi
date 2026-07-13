@@ -1,6 +1,6 @@
 # API CR 整改队列
 
-本队列来自已合入 `main` 与当前未合入企业账号分支的 API CR。目标是先恢复认证、授权、数据真源的一致性，再处理路由覆盖、性能和结构问题。
+本队列来自已合入 `main` 与当前未合入企业账号分支的 API CR。目标是先恢复认证、授权、数据真源的一致性，再处理路由覆盖、性能和结构问题。API-CR-02 至 05 统一参考 `docs/decisions/ADR-001-api-rbac-reuse-aegis-model.md`，不再另起一套 RBAC 模型。
 
 ## 执行规则
 
@@ -26,7 +26,7 @@
 
 ## 当前项
 
-仅执行 `API-CR-01-AUTH-SOURCE-UNIFICATION`。详细要求见 `cr/API-CR-01-auth-source-unification.md`。
+仅执行 `API-CR-01-AUTH-SOURCE-UNIFICATION`。详细要求见 `cr/API-CR-01-auth-source-unification.md`。CR-01 合并后，下一项先读取 ADR-001，再读取 API-CR-02 正文。
 
 ## 已确认产品规则
 
