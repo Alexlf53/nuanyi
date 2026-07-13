@@ -14,6 +14,8 @@
 
 合同覆盖三角色创建、固定初始密码登录、列表 Prisma 读回和应用重启后读回。
 
+第二切片验证：`enterprise-account-rbac-runtime-contract.test.ts`、`pnpm --filter @nuanyi/api typecheck`、`pnpm --filter @nuanyi/api build`、`git diff --check` 均通过。
+
 ## 第二切片
 
 - 扩展真实合同覆盖：创建员工后用固定初始密码登录，发送 reset 验证码并改密；应用重启后旧密码失败、新密码登录返回持久化 `roleCode` 且 `mustChangePassword=false`。
@@ -24,5 +26,6 @@
 
 - 分支：`feat/api-cr-05-account-rbac-runtime-e2e-20260713`
 - 第一切片提交：`1bc81ca6`。
-- 第二切片验证前工作树包含合同与 handoff 改动；提交后应为 clean。
+- 第二切片提交：`77bb327a`。
+- 本次 handoff 修正提交后工作树：clean。
 - 本 handoff 不代表 CR-05 其他后续切片已完成。
