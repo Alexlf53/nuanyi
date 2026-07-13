@@ -1,11 +1,11 @@
 {
-  "id": "ADMIN-CR-02-SESSION-TRUST-BOUNDARY",
-  "module": "admin-rbac-session-api-consumption",
-  "goal": "平台端只消费 API token/session，不再把 localStorage/header roleCode 当作授权真源。",
-  "scope": ["apps/admin-web/src/features/platform-pages/shared/admin-auth-client.ts", "apps/admin-web/src/features/platform-pages/shared/admin-api-client.ts", "apps/admin-web/src/features/platform-pages/shared/admin-permission-facade.ts", "apps/admin-web/scripts", "docs/tasks/admin-web"],
-  "files_hint": ["docs/tasks/admin-web/cr/ADMIN-CR-02-session-trust-boundary.md", "apps/admin-web/src/features/platform-pages/shared/admin-auth-client.ts", "apps/admin-web/src/features/platform-pages/shared/admin-api-client.ts"],
-  "acceptance": ["API 真源就绪后请求携带 token，身份不由 roleCode/accountId header 决定", "权限缺失或 401/403 走明确错误态，不默认管理员", "保留现有 DTO 和页面 permission facade，不改业务状态机"],
-  "test": ["平台 session/token/401/403 最小验证", "pnpm --filter @nuanyi/admin-web typecheck", "pnpm --filter @nuanyi/admin-web build", "git diff --check"],
+  "id": "ADMIN-CR-06-SOURCE-GUARD-RATIONALIZATION",
+  "module": "admin-leads-source-guard",
+  "goal": "拆分平台线索模块过大的 source guard，保留真实边界验证并降低维护成本。",
+  "scope": ["apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts", "apps/admin-web/src/features/platform-pages/leads", "apps/admin-web/scripts", "docs/tasks/admin-web"],
+  "files_hint": ["docs/tasks/admin-web/cr/ADMIN-CR-06-source-guard-rationalization.md", "apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts"],
+  "acceptance": ["原 guard 不再是单一超过 1000 行的文本断言文件", "API query、写操作读回、错误/403 消费和平台线索状态隔离边界仍有最小验证", "不改页面、API adapter、状态机或用户可见文案"],
+  "test": ["线索 source/runtime guard", "pnpm --filter @nuanyi/admin-web typecheck", "pnpm --filter @nuanyi/admin-web build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["先读取 docs/decisions/ADR-001-api-rbac-reuse-aegis-model.md 和本任务正文；API 平台 session/role 真源未就绪前只完成边界准备，不假造权限。", "不得提前实施 ADMIN-CR-03 至 05；完成前必须更新平台 handoff、commit 并保持工作树 clean。"]
+  "notes": ["只读取本任务正文、目标 guard 及其直接依赖；不得修改 session、RBAC、材料代理、API、共享契约或后续 CR。", "本轮一次只做该任务；完成前必须更新平台 handoff、commit 并保持工作树 clean。"]
 }

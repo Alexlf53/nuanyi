@@ -18,7 +18,7 @@
 | 主目录 | `apps/mp` |
 | 当前主线 | 小程序我的页、投递记录、面试记录、站内消息、残疾证认证、小程序职位流 |
 | 最近完成 | `2026-07-13-application-record-api-truth.md` |
-| 当前派工 | `MP-CR-01-APPLICATION-RECORD-API-TRUTH` |
+| 当前派工 | `MP-CR-04-RUNTIME-DEBUG-PRODUCTION-ISOLATION` |
 
 ## 交接写法
 

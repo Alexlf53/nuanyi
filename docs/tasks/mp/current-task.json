@@ -1,11 +1,11 @@
 {
-  "id": "MP-CR-02-SESSION-TRUST-BOUNDARY",
-  "module": "miniapp-rbac-session-api-consumption",
-  "goal": "小程序请求只消费 API token/session，不能用本地 userId、URL 参数或缓存权限决定身份和数据范围。",
-  "scope": ["apps/mp/src/adapters/miniapp-session.ts", "apps/mp/src/adapters/miniapp-application-api.ts", "apps/mp/src/adapters/miniapp-message-api.ts", "apps/mp/src/adapters/miniapp-resume-api.ts", "apps/mp/scripts", "docs/tasks/mp"],
-  "files_hint": ["docs/tasks/mp/cr/MP-CR-02-session-trust-boundary.md", "apps/mp/src/adapters/miniapp-session.ts", "apps/mp/src/adapters/miniapp-application-api.ts"],
-  "acceptance": ["API 真源就绪后请求携带 token，userId header 不参与授权", "重启后有效 token 仍能读取本人数据，失效 token 返回 401", "403 使用统一错误态，API 失败不回填其他用户或 fixture 数据"],
-  "test": ["小程序 session/token/401/403 最小真实 API 验证", "pnpm --filter @nuanyi/mp typecheck", "pnpm --filter @nuanyi/mp build", "git diff --check"],
+  "id": "MP-CR-04-RUNTIME-DEBUG-PRODUCTION-ISOLATION",
+  "module": "miniapp-runtime-debug-isolation",
+  "goal": "运行态调试面板只服务开发验收，生产构建不能由 URL 参数启用或篡改运行态。",
+  "scope": ["apps/mp/src/composables/useRuntimeMock.ts", "apps/mp/src/components/RuntimeMockPanel.vue", "apps/mp/src/pages", "apps/mp/scripts", "docs/tasks/mp"],
+  "files_hint": ["docs/tasks/mp/cr/MP-CR-04-runtime-debug-production-isolation.md", "apps/mp/src/composables/useRuntimeMock.ts"],
+  "acceptance": ["生产构建含 runtimeMock=1 时不渲染调试面板", "开发构建只有明确环境开关时才显示面板", "职位、投递记录、消息页正式 loading/empty/error 不回归且不新增生产 mock 数据路径"],
+  "test": ["小程序生产隔离目标验证", "pnpm --filter @nuanyi/mp typecheck", "pnpm --filter @nuanyi/mp build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["先读取 docs/decisions/ADR-001-api-rbac-reuse-aegis-model.md 和本任务正文；API 小程序 session 真源未就绪前只做边界准备，不假造 token/权限。", "不得提前实施 MP-CR-03 至 06；完成前必须更新小程序 handoff、commit 并保持工作树 clean。"]
+  "notes": ["只读取本任务正文、目标 composable、调试面板和三页最小调用点；不得修改投递、消息、认证、简历、职位 API adapter 或其他 CR。", "本轮一次只做该任务；完成前必须更新小程序 handoff、commit 并保持工作树 clean。"]
 }

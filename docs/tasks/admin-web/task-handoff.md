@@ -18,7 +18,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 官网线索 API 真源 |
 | 最近完成 | `2026-07-13-admin-cr-01-official-leads-api-truth.md` |
-| 当前派工 | `ADMIN-CR-01-OFFICIAL-LEADS-API-TRUTH` |
+| 当前派工 | `ADMIN-CR-06-SOURCE-GUARD-RATIONALIZATION` |
 
 ## 交接写法
 
