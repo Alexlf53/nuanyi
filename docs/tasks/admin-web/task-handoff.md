@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-13-admin-cr-06-source-guard-rationalization.md`
-2. `handoffs/2026-07-13-admin-cr-02-session-trust-boundary.md`
-3. `handoffs/2026-07-13-admin-cr-01-official-leads-api-truth.md`
-4. `handoffs/2026-07-13-admin-a05-role-permission-persisted-menu-action-01.md`
-5. `handoffs/2026-07-13-admin-b03-auth-api-session-guard-02.md`
-6. `handoffs/2026-07-13-admin-b03-auth-api-consumption-01.md`
-7. `handoffs/2026-07-13-admin-a05-role-permission-readback-01.md`
-8. `handoffs/2026-07-10-admin-e12-application-lead-e2e-01.md`
+1. `handoffs/2026-07-13-admin-cr-03-action-permission-fail-closed.md`
+2. `handoffs/2026-07-13-admin-cr-06-source-guard-rationalization.md`
+3. `handoffs/2026-07-13-admin-cr-02-session-trust-boundary.md`
+4. `handoffs/2026-07-13-admin-cr-01-official-leads-api-truth.md`
+5. `handoffs/2026-07-13-admin-a05-role-permission-persisted-menu-action-01.md`
+6. `handoffs/2026-07-13-admin-b03-auth-api-session-guard-02.md`
+7. `handoffs/2026-07-13-admin-b03-auth-api-consumption-01.md`
+8. `handoffs/2026-07-13-admin-a05-role-permission-readback-01.md`
 
 ## 恢复阅读顺序
 
