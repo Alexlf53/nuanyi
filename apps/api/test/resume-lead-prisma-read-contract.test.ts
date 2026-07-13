@@ -163,13 +163,21 @@ async function runPrismaReadWiringContract() {
     new ResumeLeadDomainService(new ResumeLeadRepository(), batchReadRepository),
     new StationMessageService(new StationMessageRepository()),
   );
-  const miniappApplicationList = await miniappApplicationService.list({ userId: 'user-demo-1' }, {});
-  assert.equal(miniappApplicationList.items.length, 2);
-  assert.equal(miniappApplicationList.items[0]?.interviewResultSummary?.interviewId, latestInterview.interviewId);
+  const miniappApplicationList = await miniappApplicationService.list({ userId: 'user-demo-1' }, { page: '2', pageSize: '1' });
+  assert.equal(miniappApplicationList.pagination.totalItems, 2);
+  assert.equal(miniappApplicationList.pagination.page, 2);
+  assert.equal(miniappApplicationList.pagination.pageSize, 1);
+  assert.equal(miniappApplicationList.items.length, 1);
+  assert.equal(miniappApplicationList.items[0]?.applicationId, secondApplication.applicationId);
   assert.equal(
     batchReadRepository.calls.filter((call) => call === 'listCandidateInterviewReadModels:user-demo-1').length,
     1,
     'miniapp application list must batch candidate interviews into one read',
+  );
+  assert.equal(
+    batchReadRepository.calls.filter((call) => call === 'listCandidateApplicationReadPage:user-demo-1').length,
+    1,
+    'miniapp application list must use the paginated candidate application read',
   );
 
   const enterpriseInterviews = await enterpriseInterviewController.list(
@@ -384,6 +392,7 @@ function runPersistenceModeGuardContract() {
     application: {
       findMany: async () => [],
       findFirst: async () => null,
+      count: async () => 0,
     },
     interview: {
       findMany: async () => [],
@@ -551,6 +560,10 @@ async function runInterviewPrismaReadAdapterContract() {
       },
     ],
   };
+  const secondApplicationRow = {
+    ...applicationRow,
+    id: 'application-prisma-2',
+  };
   const interviewRow = {
     id: 'interview-prisma-1',
     applicationId: 'application-prisma-1',
@@ -618,11 +631,18 @@ async function runInterviewPrismaReadAdapterContract() {
     application: {
       findMany: async (args: Record<string, unknown>) => {
         calls.push({ delegate: 'application', method: 'findMany', args });
+        if ((args.where as { userId?: string } | undefined)?.userId === 'user-prisma-1') {
+          return args.skip === 1 ? [secondApplicationRow] : [];
+        }
         return [applicationRow];
       },
       findFirst: async (args: Record<string, unknown>) => {
         calls.push({ delegate: 'application', method: 'findFirst', args });
         return args.where && (args.where as { id?: string }).id === 'missing-application' ? null : applicationRow;
+      },
+      count: async (args: Record<string, unknown>) => {
+        calls.push({ delegate: 'application', method: 'count', args });
+        return (args.where as { userId?: string } | undefined)?.userId === 'user-prisma-1' ? 2 : 1;
       },
     },
     interview: {
@@ -648,6 +668,55 @@ async function runInterviewPrismaReadAdapterContract() {
   };
   const repository = new ResumeLeadPrismaReadRepository(prisma);
 
+  const candidateApplicationPage = await repository.listCandidateApplicationReadPage('user-prisma-1', {
+    page: 2,
+    pageSize: 1,
+  });
+  assert.equal(candidateApplicationPage.total, 2);
+  assert.equal(candidateApplicationPage.items[0]?.applicationId, 'application-prisma-2');
+  assert.deepEqual(calls[0], {
+    delegate: 'application',
+    method: 'findMany',
+    args: {
+      where: { userId: 'user-prisma-1' },
+      include: applicationReadPrismaInclude,
+      orderBy: applicationReadPrismaOrderBy,
+      skip: 1,
+      take: 1,
+    },
+  });
+  assert.deepEqual(calls[1], {
+    delegate: 'application',
+    method: 'count',
+    args: {
+      where: { userId: 'user-prisma-1' },
+    },
+  });
+  const emptyCandidateApplicationPage = await repository.listCandidateApplicationReadPage('user-prisma-1', {
+    page: 3,
+    pageSize: 1,
+  });
+  assert.equal(emptyCandidateApplicationPage.total, 2);
+  assert.deepEqual(emptyCandidateApplicationPage.items, []);
+  assert.deepEqual(calls[2], {
+    delegate: 'application',
+    method: 'findMany',
+    args: {
+      where: { userId: 'user-prisma-1' },
+      include: applicationReadPrismaInclude,
+      orderBy: applicationReadPrismaOrderBy,
+      skip: 2,
+      take: 1,
+    },
+  });
+  assert.deepEqual(calls[3], {
+    delegate: 'application',
+    method: 'count',
+    args: {
+      where: { userId: 'user-prisma-1' },
+    },
+  });
+
   const applicationList = await repository.listEnterpriseApplicationReadModels('company-prisma-1', {
     keyword: '秦小暖',
     status: ApplicationStatus.InterviewInvited,
@@ -655,7 +724,7 @@ async function runInterviewPrismaReadAdapterContract() {
     resumeEducation: '本科',
   });
   assert.equal(applicationList[0]?.applicationId, 'application-prisma-1');
-  assert.deepEqual(calls[0], {
+  assert.deepEqual(calls[4], {
     delegate: 'application',
     method: 'findMany',
     args: {
@@ -672,7 +741,7 @@ async function runInterviewPrismaReadAdapterContract() {
 
   const applicationDetail = await repository.getEnterpriseApplicationReadModel('company-prisma-1', 'missing-application');
   assert.equal(applicationDetail, null);
-  assert.deepEqual(calls[1], {
+  assert.deepEqual(calls[5], {
     delegate: 'application',
     method: 'findFirst',
     args: {
@@ -686,7 +755,7 @@ async function runInterviewPrismaReadAdapterContract() {
     keyword: '秦小暖',
   });
   assert.equal(enterpriseList[0]?.interview.interviewId, 'interview-prisma-1');
-  assert.deepEqual(calls[2], {
+  assert.deepEqual(calls[6], {
     delegate: 'interview',
     method: 'findMany',
     args: {
@@ -701,7 +770,7 @@ async function runInterviewPrismaReadAdapterContract() {
 
   const enterpriseDetail = await repository.getEnterpriseInterviewReadModel('company-prisma-1', 'interview-prisma-1');
   assert.equal(enterpriseDetail?.application.companyId, 'company-prisma-1');
-  assert.deepEqual(calls[3], {
+  assert.deepEqual(calls[7], {
     delegate: 'interview',
     method: 'findFirst',
     args: {
@@ -712,7 +781,7 @@ async function runInterviewPrismaReadAdapterContract() {
 
   const candidateList = await repository.listCandidateInterviewReadModels('user-prisma-1', {});
   assert.equal(candidateList[0]?.application.userId, 'user-prisma-1');
-  assert.deepEqual(calls[4], {
+  assert.deepEqual(calls[8], {
     delegate: 'interview',
     method: 'findMany',
     args: {
@@ -724,7 +793,7 @@ async function runInterviewPrismaReadAdapterContract() {
 
   const candidateDetail = await repository.getCandidateInterviewReadModel('user-prisma-1', 'missing-interview');
   assert.equal(candidateDetail, null);
-  assert.deepEqual(calls[5], {
+  assert.deepEqual(calls[9], {
     delegate: 'interview',
     method: 'findFirst',
     args: {
@@ -739,7 +808,7 @@ async function runInterviewPrismaReadAdapterContract() {
   });
   assert.equal(leadList[0]?.lead.leadId, 'lead-prisma-1');
   assert.equal(leadList[0]?.application.applicationId, 'application-prisma-1');
-  assert.deepEqual(calls[6], {
+  assert.deepEqual(calls[10], {
     delegate: 'applicationLead',
     method: 'findMany',
     args: {
@@ -754,7 +823,7 @@ async function runInterviewPrismaReadAdapterContract() {
 
   const leadDetail = await repository.getAdminLeadReadModel('missing-lead');
   assert.equal(leadDetail, null);
-  assert.deepEqual(calls[7], {
+  assert.deepEqual(calls[11], {
     delegate: 'applicationLead',
     method: 'findFirst',
     args: {

@@ -289,6 +289,10 @@ export class ResumeLeadDomainService {
     return this.applicationService.listCandidateApplicationsRead(scope);
   }
 
+  async listCandidateApplicationsReadPage(scope: CandidateScope, pagination: { page: number; pageSize: number }) {
+    return this.applicationService.listCandidateApplicationsReadPage(scope, pagination);
+  }
+
   getCandidateApplication(scope: CandidateScope, applicationId: string): ApplicationRecord {
     return this.applicationService.getCandidateApplication(scope, applicationId);
   }

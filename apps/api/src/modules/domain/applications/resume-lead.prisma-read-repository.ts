@@ -53,6 +53,7 @@ export interface ResumeLeadPrismaReadClient {
   application: {
     findMany(args: Record<string, unknown>): Promise<PrismaApplicationReadRowLike[]>;
     findFirst(args: Record<string, unknown>): Promise<PrismaApplicationReadRowLike | null>;
+    count(args: Record<string, unknown>): Promise<number>;
   };
   interview: {
     findMany(args: Record<string, unknown>): Promise<PrismaInterviewReadRowLike[]>;
@@ -82,6 +83,10 @@ export interface ResumeLeadPrismaReadRepositoryPort {
   listEnterpriseApplicationReadModels(companyId: string, filter: EnterpriseApplicationQueryDto): Promise<ApplicationRecord[]>;
   getEnterpriseApplicationReadModel(companyId: string, applicationId: string): Promise<ApplicationRecord | null>;
   listCandidateApplicationReadModels(userId: string): Promise<ApplicationRecord[]>;
+  listCandidateApplicationReadPage(
+    userId: string,
+    pagination: ResumeLeadReadPaginationInput,
+  ): Promise<{ items: ApplicationRecord[]; total: number }>;
   getCandidateApplicationReadModel(userId: string, applicationId: string): Promise<ApplicationRecord | null>;
   listEnterpriseInterviewReadModels(companyId: string, filter: InterviewReadFilter): Promise<InterviewReadModel[]>;
   getEnterpriseInterviewReadModel(companyId: string, interviewId: string): Promise<InterviewReadModel | null>;
@@ -135,6 +140,23 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
     });
 
     return rows.map(mapPrismaApplicationReadRowToRecord);
+  }
+
+  async listCandidateApplicationReadPage(userId: string, pagination: ResumeLeadReadPaginationInput) {
+    const where = buildCandidateApplicationReadWhere(userId);
+    const { skip, take } = createResumeLeadReadPaginationPlan(pagination);
+    const [rows, total] = await Promise.all([
+      this.prisma.application.findMany({
+        where,
+        include: applicationReadPrismaInclude,
+        orderBy: applicationReadPrismaOrderBy,
+        skip,
+        take,
+      }),
+      this.prisma.application.count({ where }),
+    ]);
+
+    return { items: rows.map(mapPrismaApplicationReadRowToRecord), total };
   }
 
   async getCandidateApplicationReadModel(userId: string, applicationId: string): Promise<ApplicationRecord | null> {
@@ -292,10 +314,14 @@ function isResumeLeadPrismaReadClient(value: unknown): value is ResumeLeadPrisma
   };
 
   return (
-    hasReadDelegate(candidate.application) &&
+    hasApplicationReadDelegate(candidate.application) &&
     hasReadDelegate(candidate.interview) &&
     hasReadDelegate(candidate.applicationLead)
   );
+}
+
+function hasApplicationReadDelegate(value: unknown): value is ResumeLeadPrismaReadClient['application'] {
+  return hasReadDelegate(value) && typeof (value as { count?: unknown }).count === 'function';
 }
 
 function hasReadDelegate(value: unknown): value is {

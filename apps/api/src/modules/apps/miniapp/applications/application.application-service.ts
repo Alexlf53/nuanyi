@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
+import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { ApplicationStatus, DeliveryLeadStatus } from '@nuanyi/shared-kernel';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import { ApplicationInterviewRecord } from '../../../domain/applications/resume-lead.contracts';
@@ -69,17 +69,13 @@ export class MiniappApplicationApplicationService {
       const userId = this.requireUserId(scope.userId);
       const page = this.normalizePositiveInteger(query.page, 1);
       const pageSize = this.normalizePositiveInteger(query.pageSize, 20);
-      const items = (await this.domainService
-        .listCandidateApplicationsRead({ userId }))
-        .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
-      const start = (page - 1) * pageSize;
+      const applications = await this.domainService.listCandidateApplicationsReadPage({ userId }, { page, pageSize });
       const latestInterviews = await this.getLatestInterviewsByApplicationId(userId);
 
       return {
-        items: items
-          .slice(start, start + pageSize)
+        items: applications.items
           .map((application) => toMiniappApplicationListItem(this.attachLatestInterview(application, latestInterviews))),
-        pagination: toPageMeta(page, pageSize, items.length),
+        pagination: applications.pagination,
       };
     } catch (error) {
       mapMiniappApplicationReadError(error);

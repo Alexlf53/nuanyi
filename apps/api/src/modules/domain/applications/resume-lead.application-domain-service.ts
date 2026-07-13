@@ -174,6 +174,25 @@ export class ResumeLeadApplicationDomainService {
     return this.listCandidateApplications(scope);
   }
 
+  async listCandidateApplicationsReadPage(scope: CandidateScope, pagination: { page: number; pageSize: number }) {
+    const userId = this.requireUserScope(scope);
+
+    if (this.readRepository) {
+      const result = await this.readRepository.listCandidateApplicationReadPage(userId, pagination);
+
+      return {
+        items: result.items,
+        pagination: toPageMeta(pagination.page, pagination.pageSize, result.total),
+      };
+    }
+
+    const items = this.listCandidateApplications(scope).sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+    return {
+      items: pageItems(items, pagination.page, pagination.pageSize),
+      pagination: toPageMeta(pagination.page, pagination.pageSize, items.length),
+    };
+  }
+
   getCandidateApplication(scope: CandidateScope, applicationId: string): ApplicationRecord {
     const userId = this.requireUserScope(scope);
     const application = this.repository.getApplicationById(applicationId);

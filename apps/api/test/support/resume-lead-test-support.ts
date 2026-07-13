@@ -104,6 +104,19 @@ export class RecordingReadRepository implements ResumeLeadPrismaReadRepositoryPo
     return this.fixtures.candidateApplications ?? [this.fixtures.application];
   }
 
+  async listCandidateApplicationReadPage(
+    userId: string,
+    pagination: { page?: number | string; pageSize?: number | string },
+  ): Promise<{ items: ApplicationRecord[]; total: number }> {
+    this.calls.push(`listCandidateApplicationReadPage:${userId}`);
+    const items = this.fixtures.candidateApplications ?? [this.fixtures.application];
+    const page = Number(pagination.page ?? 1);
+    const pageSize = Number(pagination.pageSize ?? 20);
+    const start = (page - 1) * pageSize;
+
+    return { items: items.slice(start, start + pageSize), total: items.length };
+  }
+
   async getCandidateApplicationReadModel(userId: string, applicationId: string): Promise<ApplicationRecord | null> {
     this.calls.push(`getCandidateApplicationReadModel:${userId}:${applicationId}`);
 
