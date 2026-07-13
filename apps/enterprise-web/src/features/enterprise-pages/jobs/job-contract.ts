@@ -61,6 +61,8 @@ export interface EnterpriseJobRecord {
 export interface EnterpriseJobListResult {
   items: EnterpriseJobRecord[];
   total: number;
+  page: number;
+  pageSize: number;
   apiReady: boolean;
 }
 

@@ -42,6 +42,8 @@ export interface EnterpriseJobApiRecord {
 export interface EnterpriseJobApiListData {
   items?: EnterpriseJobApiRecord[];
   total?: number;
+  page?: number;
+  pageSize?: number;
 }
 
 export interface EnterpriseJobApiDraftInput {

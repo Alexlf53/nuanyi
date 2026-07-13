@@ -437,9 +437,12 @@ async function listMockEnterpriseJobs(query: EnterpriseJobListQuery): Promise<En
     return matchesKeyword && matchesAudit && matchesPublish;
   });
 
+  const offset = (query.page - 1) * query.pageSize;
   return {
-    items,
+    items: items.slice(offset, offset + query.pageSize),
     total: items.length,
+    page: query.page,
+    pageSize: query.pageSize,
     apiReady: false,
   };
 }

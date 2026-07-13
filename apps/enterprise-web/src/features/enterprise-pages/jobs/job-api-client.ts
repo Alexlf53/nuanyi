@@ -74,6 +74,8 @@ export async function listEnterpriseJobsFromApi(
   return {
     items: items.map(fromEnterpriseJobApiRecord),
     total: Array.isArray(data) ? data.length : data.total ?? items.length,
+    page: Array.isArray(data) ? query.page : data.page ?? query.page,
+    pageSize: Array.isArray(data) ? query.pageSize : data.pageSize ?? query.pageSize,
     apiReady: true,
   };
 }

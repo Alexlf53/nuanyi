@@ -69,6 +69,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   const [queryForm] = Form.useForm<JobQueryFormValues>();
   const sessionContext = useMemo(() => createEnterpriseJobSessionContext(session), [session]);
   const [jobs, setJobs] = useState<EnterpriseJobRecord[]>([]);
+  const [pageInfo, setPageInfo] = useState({ page: initialQuery.page, pageSize: initialQuery.pageSize, total: 0 });
   const [apiReady, setApiReady] = useState(true);
   const [loading, setLoading] = useState(true);
   const [listErrorMessage, setListErrorMessage] = useState<string>();
@@ -101,11 +102,13 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     try {
       const result = await listEnterpriseJobs(normalizeJobQuery(query), sessionContext);
       setJobs(result.items);
+      setPageInfo({ page: result.page, pageSize: result.pageSize, total: result.total });
       setApiReady(result.apiReady);
       return true;
     } catch (error) {
       const readableError = getReadableJobsBoardError(error, '职位列表暂不可用，请稍后重试');
       setJobs([]);
+      setPageInfo((current) => ({ ...current, total: 0 }));
       setApiReady(false);
       setListErrorMessage(readableError);
       if (options.showErrorMessage !== false) {
@@ -126,6 +129,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
           return;
         }
         setJobs(result.items);
+        setPageInfo({ page: result.page, pageSize: result.pageSize, total: result.total });
         setApiReady(result.apiReady);
         setListErrorMessage(undefined);
       })
@@ -135,6 +139,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
         }
         const readableError = getReadableJobsBoardError(error, '职位列表暂不可用，请稍后重试');
         setJobs([]);
+        setPageInfo((current) => ({ ...current, total: 0 }));
         setApiReady(false);
         setListErrorMessage(readableError);
         messageApi.error({ key: 'jobs-load-error', content: readableError });
@@ -240,7 +245,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
         await deleteEnterpriseJob(job.jobId, sessionContext);
       }
 
-      const refreshed = await loadJobs(queryForm.getFieldsValue(true), { showErrorMessage: false });
+      const refreshed = await loadJobs(submittedFilters, { showErrorMessage: false });
       if (!refreshed) {
         messageApi.warning(getJobActionRefreshWarning(action));
         return;
@@ -257,6 +262,8 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   }
 
   const jobColumns = createJobColumns({ onAction: handleAction, runningActionKey });
+  const currentPage = pageInfo.page;
+  const total = activePublishTab === 'all' ? pageInfo.total : filteredJobs.length;
 
   return (
     <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
@@ -308,12 +315,20 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                     activePublishTab,
                     listErrorMessage,
                     onReload: () => {
-                      void loadJobs({ ...initialQuery, ...queryForm.getFieldsValue(true) });
+                      void loadJobs(submittedFilters);
                     },
                     submittedFilters,
                   }),
                 }}
-                pagination={{ pageSize: initialQuery.pageSize, total: filteredJobs.length, showSizeChanger: false }}
+                pagination={{
+                  current: currentPage,
+                  pageSize: pageInfo.pageSize,
+                  total: total,
+                  showSizeChanger: false,
+                  onChange: (page) => {
+                    void loadJobs({ ...submittedFilters, page });
+                  },
+                }}
                 scroll={{ x: 1336 }}
               />
             </Card>
