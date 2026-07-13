@@ -1,11 +1,11 @@
 {
-  "id": "ADMIN-CR-06-SOURCE-GUARD-RATIONALIZATION",
-  "module": "admin-leads-source-guard",
-  "goal": "拆分平台线索模块过大的 source guard，保留真实边界验证并降低维护成本。",
-  "scope": ["apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts", "apps/admin-web/src/features/platform-pages/leads", "apps/admin-web/scripts", "docs/tasks/admin-web"],
-  "files_hint": ["docs/tasks/admin-web/cr/ADMIN-CR-06-source-guard-rationalization.md", "apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts"],
-  "acceptance": ["原 guard 不再是单一超过 1000 行的文本断言文件", "API query、写操作读回、错误/403 消费和平台线索状态隔离边界仍有最小验证", "不改页面、API adapter、状态机或用户可见文案"],
-  "test": ["线索 source/runtime guard", "pnpm --filter @nuanyi/admin-web typecheck", "pnpm --filter @nuanyi/admin-web build", "git diff --check"],
+  "id": "ADMIN-CR-03-ACTION-PERMISSION-FAIL-CLOSED",
+  "module": "admin-action-permission-fail-closed",
+  "goal": "平台页面的菜单、按钮和写操作只消费 API 持久化权限，权限缺失、401、403 时 fail closed。",
+  "scope": ["apps/admin-web/src/features/platform-pages/shared/admin-permission-facade.ts", "apps/admin-web/src/features/platform-pages/leads/lead-pool-action-renderer.tsx", "apps/admin-web/src/features/platform-pages/leads/leads-page.tsx", "apps/admin-web/scripts/source-guards/admin-action-permission-fail-closed.typecheck.ts", "docs/tasks/admin-web"],
+  "files_hint": ["docs/tasks/admin-web/cr/ADMIN-CR-03-action-permission-fail-closed.md", "apps/admin-web/src/features/platform-pages/shared/admin-permission-facade.ts"],
+  "acceptance": ["无权限 session 不渲染 lead assign/followup/complete/override 按钮", "401/403 保持结构化错误态且不暴露 permission code、role 或 raw message", "已授权动作仍走现有 API 并刷新列表/详情，不改 DTO、状态机或 API"],
+  "test": ["平台 action permission fail-closed source guard", "pnpm --filter @nuanyi/admin-web typecheck", "pnpm --filter @nuanyi/admin-web build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["只读取本任务正文、目标 guard 及其直接依赖；不得修改 session、RBAC、材料代理、API、共享契约或后续 CR。", "本轮一次只做该任务；完成前必须更新平台 handoff、commit 并保持工作树 clean。"]
+  "notes": ["ADMIN-CR-02 与 ADMIN-CR-06 已合入；只消费现有 API 权限合同，不修改 API、材料代理、系统配置或后续 CR。", "本轮一次只做该任务；完成前必须更新平台 handoff、commit 并保持工作树 clean。"]
 }
