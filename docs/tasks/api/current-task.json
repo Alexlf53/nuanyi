@@ -1,11 +1,11 @@
 {
-  "id": "API-CR-05-ACCOUNT-RBAC-RUNTIME-E2E",
-  "module": "api-account-rbac-runtime-e2e",
-  "goal": "把企业员工账号、角色绑定和首次密码状态接到真实 Prisma/API/session 链路，完成可重复 HTTP + PostgreSQL 验收。",
-  "scope": ["apps/api/src/modules/apps/enterprise/rbac", "apps/api/src/modules/domain/auth", "apps/api/src/modules/foundation/auth", "prisma/schema.prisma", "prisma/migrations", "apps/api/test", "docs/tasks/api"],
-  "files_hint": ["docs/tasks/api/cr/API-CR-05-account-rbac-runtime-e2e.md", "apps/api/src/modules/apps/enterprise/rbac", "apps/api/src/modules/domain/auth/auth.repository.ts", "apps/api/src/modules/foundation/auth/session-adapter.ts"],
-  "acceptance": ["创建员工写入 PostgreSQL 并绑定 Admin/HR/Readonly 角色，账号列表不再使用内存 mock", "123456 登录返回 roleCode 和 mustChangePassword=true，改密后重启读回新密码且标记为 false", "角色权限修改影响下一次 session，未授权请求保持结构化 401/403", "不改变 DTO、首次改密交互，不进入数据范围或其他端"],
-  "test": ["真实 PostgreSQL/HTTP account-RBAC runtime contract", "pnpm exec tsc --noEmit", "pnpm exec tsc -p tsconfig.build.json", "git diff --check"],
+  "id": "API-CR-06-ADMIN-ENTITY-AGGREGATION-QUERY",
+  "module": "api-admin-entity-aggregation-query",
+  "goal": "平台实体列表聚合改为受限查询或数据库聚合，不再固定读取 1000 条明细并在内存反复计数。",
+  "scope": ["apps/api/src/modules/apps/admin/entities", "apps/api/src/modules/domain", "apps/api/test", "docs/tasks/api"],
+  "files_hint": ["docs/tasks/api/cr/API-CR-06-admin-entity-aggregation-query.md", "apps/api/src/modules/apps/admin/entities"],
+  "acceptance": ["列表继续按 page/pageSize 查询，聚合统计不出现 pageSize: 1000 或全量明细读取", "现有分页 DTO、筛选、详情行为兼容", "未授权请求保持结构化 401/403，不改三端 DTO 或页面"],
+  "test": ["admin entity aggregation query contract", "pnpm exec tsc --noEmit", "pnpm exec tsc -p tsconfig.build.json", "git diff --check"],
   "handoff_required": true,
-  "notes": ["API-CR-04 已合入；只消费 Prisma RBAC source，不恢复内存/default 回退。", "一次只做本任务；先确认目标文件和 worktree，再实现 3-5 个文件切片。完成前必须更新 API handoff、运行真实 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
+  "notes": ["API-CR-05 已合入；本轮只做平台实体聚合性能收口，不进入 CR-07 或修改其他端。", "一次只做本任务；先确认目标文件和 worktree，再实现 3-5 个文件切片。完成前必须更新 API handoff、运行目标 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
 }
