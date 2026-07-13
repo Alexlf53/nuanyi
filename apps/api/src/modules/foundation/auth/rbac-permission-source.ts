@@ -1,11 +1,9 @@
 import {
   EnterprisePermissionCode,
   EnterpriseRoleCode,
-  PermissionDefinition,
   PlatformPermissionCode,
   PlatformRoleCode,
   enterpriseRoleDefinitions,
-  platformPermissionDefinitions,
   platformRoleDefinitions,
 } from '@nuanyi/shared-kernel';
 
@@ -66,18 +64,6 @@ interface RbacRoleRow {
   rolePermissions: Array<{ permissionCode: RbacPermissionCode }>;
 }
 
-const enterprisePermissionDefinitions = Object.fromEntries(
-  Object.values(EnterprisePermissionCode).map((code) => [
-    code,
-    {
-      code,
-      name: code,
-      type: 'button',
-      description: code,
-    },
-  ]),
-) as Record<EnterprisePermissionCode, PermissionDefinition<EnterprisePermissionCode>>;
-
 export class InMemoryRbacPermissionSource implements RbacPermissionSourcePort {
   private readonly roles = new Map<string, RbacRoleRecord>();
 
@@ -123,7 +109,6 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
   constructor(private readonly prisma: RbacPrismaClient) {}
 
   async listRoles(surface: RbacPermissionSurface): Promise<RbacRoleRecord[]> {
-    await this.ensureDefaults(surface);
     const rows = await this.prisma.rbacRole.findMany({
       where: { surface },
       include: { rolePermissions: true },
@@ -134,7 +119,6 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
   }
 
   async getRole(surface: RbacPermissionSurface, roleId: string): Promise<RbacRoleRecord | null> {
-    await this.ensureDefaults(surface);
     const row = await this.prisma.rbacRole.findFirst({
       where: { surface, code: roleId },
       include: { rolePermissions: true },
@@ -148,7 +132,6 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
     roleId: string,
     permissionCodes: readonly RbacPermissionCode[],
   ): Promise<RbacRoleRecord | null> {
-    await this.ensureDefaults(surface);
     const role = await this.prisma.rbacRole.findFirst({
       where: { surface, code: roleId },
       include: { rolePermissions: true },
@@ -175,63 +158,6 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
     return updated ? mapRoleRow(updated) : null;
   }
 
-  private async ensureDefaults(surface: RbacPermissionSurface) {
-    const permissions = surface === 'platform'
-      ? Object.values(platformPermissionDefinitions)
-      : Object.values(enterprisePermissionDefinitions);
-    const roles = surface === 'platform'
-      ? Object.values(platformRoleDefinitions)
-      : Object.values(enterpriseRoleDefinitions);
-
-    await this.prisma.$transaction(async (tx) => {
-      for (const permission of permissions) {
-        await tx.rbacPermission.upsert({
-          where: { code: permission.code },
-          create: {
-            code: permission.code,
-            surface,
-            name: permission.name,
-            type: permission.type,
-            description: permission.description,
-          },
-          update: {
-            surface,
-            name: permission.name,
-            type: permission.type,
-            description: permission.description,
-          },
-        });
-      }
-      for (const role of roles) {
-        const roleId = roleKey(surface, role.roleId);
-        await tx.rbacRole.upsert({
-          where: { id: roleId },
-          create: {
-            id: roleId,
-            surface,
-            code: role.roleId,
-            name: role.roleName,
-            memberCount: role.memberCount,
-            scopeLabel: role.scopeLabel ?? null,
-            menuScopeLabel: role.menuScopeLabel ?? null,
-            dataScopeLabel: role.dataScopeLabel ?? null,
-            statusLabel: role.statusLabel ?? null,
-            rolePermissions: {
-              create: role.permissionCodes.map((permissionCode) => ({ permissionCode })),
-            },
-          },
-          update: {
-            name: role.roleName,
-            memberCount: role.memberCount,
-            scopeLabel: role.scopeLabel ?? null,
-            menuScopeLabel: role.menuScopeLabel ?? null,
-            dataScopeLabel: role.dataScopeLabel ?? null,
-            statusLabel: role.statusLabel ?? null,
-          },
-        });
-      }
-    });
-  }
 }
 
 export function createRbacPermissionSourceProviderForMode(
