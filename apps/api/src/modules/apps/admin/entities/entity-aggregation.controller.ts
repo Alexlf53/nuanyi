@@ -34,10 +34,10 @@ export class AdminEntityAggregationController {
   }
 
   @Get('companies')
-  listCompanies(
+  async listCompanies(
     @Query() query: AdminEntityAggregationQueryDto,
-  ): ApiResponseDto<PageResponseDto<AdminCompanyEntityListItemDto>> {
-    return ok(this.applicationService.listCompanies(query));
+  ): Promise<ApiResponseDto<PageResponseDto<AdminCompanyEntityListItemDto>>> {
+    return ok(await this.applicationService.listCompanies(query));
   }
 
   @Get('companies/:companyId')
@@ -48,10 +48,10 @@ export class AdminEntityAggregationController {
   }
 
   @Get('jobs')
-  listJobs(
+  async listJobs(
     @Query() query: AdminEntityAggregationQueryDto,
-  ): ApiResponseDto<PageResponseDto<AdminJobEntityListItemDto>> {
-    return ok(this.applicationService.listJobs(query));
+  ): Promise<ApiResponseDto<PageResponseDto<AdminJobEntityListItemDto>>> {
+    return ok(await this.applicationService.listJobs(query));
   }
 
   @Get('jobs/:jobId')

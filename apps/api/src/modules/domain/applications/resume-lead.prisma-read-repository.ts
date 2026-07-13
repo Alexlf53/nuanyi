@@ -63,6 +63,7 @@ export interface ResumeLeadPrismaReadClient {
   applicationLead: {
     findMany(args: Record<string, unknown>): Promise<PrismaApplicationLeadReadRowLike[]>;
     findFirst(args: Record<string, unknown>): Promise<PrismaApplicationLeadReadRowLike | null>;
+    groupBy(args: Record<string, unknown>): Promise<Array<{ companyId?: string; jobId?: string; _count: { _all: number } }>>;
   };
   resumeAttachment?: {
     findFirst(args: Record<string, unknown>): Promise<{
@@ -101,6 +102,8 @@ export interface ResumeLeadPrismaReadRepositoryPort {
   listAdminLeadReadModels(
     filter: AdminApplicationLeadQueryDto,
   ): Promise<Array<{ lead: ApplicationLeadRecord; application: ApplicationRecord }>>;
+  countAdminLeadsByCompany(): Promise<Record<string, number>>;
+  countAdminLeadsByJob(): Promise<Record<string, number>>;
   getAdminLeadReadModel(leadId: string): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord } | null>;
   getEnterpriseResumeAttachment(companyId: string, attachmentId: string): Promise<{
     attachmentId: string;
@@ -248,6 +251,16 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
     return rows.map(mapPrismaApplicationLeadReadRowToReadModel);
   }
 
+  async countAdminLeadsByCompany(): Promise<Record<string, number>> {
+    const rows = await this.prisma.applicationLead.groupBy({ by: ['companyId'], _count: { _all: true } });
+    return Object.fromEntries(rows.flatMap((row) => row.companyId ? [[row.companyId, row._count._all] as const] : []));
+  }
+
+  async countAdminLeadsByJob(): Promise<Record<string, number>> {
+    const rows = await this.prisma.applicationLead.groupBy({ by: ['jobId'], _count: { _all: true } });
+    return Object.fromEntries(rows.flatMap((row) => row.jobId ? [[row.jobId, row._count._all] as const] : []));
+  }
+
   async getAdminLeadReadModel(leadId: string): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord } | null> {
     const row = await this.prisma.applicationLead.findFirst({
       where: buildAdminApplicationLeadReadDetailWhere(leadId),
@@ -343,7 +356,8 @@ function isResumeLeadPrismaReadClient(value: unknown): value is ResumeLeadPrisma
   return (
     hasCountReadDelegate(candidate.application) &&
     hasCountReadDelegate(candidate.interview) &&
-    hasReadDelegate(candidate.applicationLead)
+    hasReadDelegate(candidate.applicationLead) &&
+    typeof (candidate.applicationLead as { groupBy?: unknown }).groupBy === 'function'
   );
 }
 

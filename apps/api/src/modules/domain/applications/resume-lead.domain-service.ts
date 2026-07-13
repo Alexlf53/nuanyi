@@ -495,6 +495,32 @@ export class ResumeLeadDomainService {
     return this.listAdminLeads(scope, query);
   }
 
+  async countAdminLeadsByCompany(scope: AdminLeadScope): Promise<Record<string, number>> {
+    this.requireAdminScope(scope);
+    if (this.readRepository) {
+      return this.readRepository.countAdminLeadsByCompany();
+    }
+    return this.repository.listLeads()
+      .filter((lead) => isLeadInAdminScope(lead, scope))
+      .reduce<Record<string, number>>((counts, lead) => {
+        counts[lead.companyId] = (counts[lead.companyId] ?? 0) + 1;
+        return counts;
+      }, {});
+  }
+
+  async countAdminLeadsByJob(scope: AdminLeadScope): Promise<Record<string, number>> {
+    this.requireAdminScope(scope);
+    if (this.readRepository) {
+      return this.readRepository.countAdminLeadsByJob();
+    }
+    return this.repository.listLeads()
+      .filter((lead) => isLeadInAdminScope(lead, scope))
+      .reduce<Record<string, number>>((counts, lead) => {
+        counts[lead.jobId] = (counts[lead.jobId] ?? 0) + 1;
+        return counts;
+      }, {});
+  }
+
   getAdminLead(scope: AdminLeadScope, leadId: string): { lead: ApplicationLeadRecord; application: ApplicationRecord } {
     this.requireAdminScope(scope);
     const lead = this.repository.getLeadById(leadId);
