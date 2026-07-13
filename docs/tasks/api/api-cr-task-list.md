@@ -14,7 +14,7 @@
 | 顺序 | 任务 | 优先级 | 前置 |
 | --- | --- | --- | --- |
 | 1 | `API-CR-01-AUTH-SOURCE-UNIFICATION` | P0 | 无 |
-| 2 | `API-CR-02-ENTERPRISE-RUNTIME-ROLE-RESOLUTION` | P0 | 01 |
+| 2 | `API-CR-02-ENTERPRISE-RUNTIME-ROLE-RESOLUTION` | P0 | 01、ADR-001 |
 | 3 | `API-CR-03-ROUTE-GUARD-COVERAGE` | P0 | 02 |
 | 4 | `API-CR-04-ENTERPRISE-RBAC-MIGRATION` | P0 | 需确认历史角色迁移语义 |
 | 5 | `API-CR-05-ACCOUNT-RBAC-RUNTIME-E2E` | P0 | 01-04 |
@@ -26,7 +26,7 @@
 
 ## 当前项
 
-仅执行 `API-CR-01-AUTH-SOURCE-UNIFICATION`。详细要求见 `cr/API-CR-01-auth-source-unification.md`。CR-01 合并后，下一项先读取 ADR-001，再读取 API-CR-02 正文。
+仅执行 `API-CR-01-AUTH-SOURCE-UNIFICATION`。详细要求见 `cr/API-CR-01-auth-source-unification.md`。CR-01 合并后，下一项读取 ADR-001 和 `cr/API-CR-02-enterprise-runtime-role-resolution.md`。
 
 ## 已确认产品规则
 
