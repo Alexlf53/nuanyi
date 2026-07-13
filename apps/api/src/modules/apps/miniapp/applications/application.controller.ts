@@ -33,8 +33,8 @@ export class MiniappApplicationController {
   list(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
     @Query() query: { page?: string; pageSize?: string },
-  ): ApiResponseDto<PageResponseDto<MiniappApplicationRecordListItemDto>> {
-    return ok(this.applicationService.list({ userId }, query));
+  ): Promise<ApiResponseDto<PageResponseDto<MiniappApplicationRecordListItemDto>>> {
+    return this.applicationService.list({ userId }, query).then(ok);
   }
 
   @Get(':applicationId')
@@ -42,8 +42,8 @@ export class MiniappApplicationController {
   get(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
     @Param('applicationId') applicationId: string,
-  ): ApiResponseDto<MiniappApplicationRecordDetailDto> {
-    return ok(this.applicationService.getDetail({ userId }, applicationId));
+  ): Promise<ApiResponseDto<MiniappApplicationRecordDetailDto>> {
+    return this.applicationService.getDetail({ userId }, applicationId).then(ok);
   }
 
   @Post()

@@ -285,8 +285,16 @@ export class ResumeLeadDomainService {
     return this.applicationService.listCandidateApplications(scope);
   }
 
+  async listCandidateApplicationsRead(scope: CandidateScope) {
+    return this.applicationService.listCandidateApplicationsRead(scope);
+  }
+
   getCandidateApplication(scope: CandidateScope, applicationId: string): ApplicationRecord {
     return this.applicationService.getCandidateApplication(scope, applicationId);
+  }
+
+  async getCandidateApplicationRead(scope: CandidateScope, applicationId: string): Promise<ApplicationRecord> {
+    return this.applicationService.getCandidateApplicationRead(scope, applicationId);
   }
 
   async markEnterpriseApplicationSuitable(

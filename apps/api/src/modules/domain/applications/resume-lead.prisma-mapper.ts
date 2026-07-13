@@ -268,6 +268,20 @@ export function buildEnterpriseApplicationReadDetailWhere(
   };
 }
 
+export function buildCandidateApplicationReadWhere(userId: string): PrismaApplicationReadWhereInput {
+  return { userId };
+}
+
+export function buildCandidateApplicationReadDetailWhere(
+  userId: string,
+  applicationId: string,
+): PrismaApplicationReadWhereInput {
+  return {
+    id: applicationId,
+    userId,
+  };
+}
+
 export function mapPrismaApplicationReadRowToRecord(row: PrismaApplicationReadRowLike): ApplicationRecord {
   return mapApplicationReadRow(row);
 }

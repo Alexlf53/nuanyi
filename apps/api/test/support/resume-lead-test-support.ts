@@ -79,7 +79,9 @@ export class RecordingReadRepository implements ResumeLeadPrismaReadRepositoryPo
   constructor(
     private readonly fixtures: {
       application: ApplicationRecord;
+      candidateApplications?: ApplicationRecord[];
       interviewModel: InterviewReadModel;
+      candidateInterviewModels?: InterviewReadModel[];
       leadModel: { lead: ApplicationLeadRecord; application: ApplicationRecord };
     },
   ) {}
@@ -92,6 +94,18 @@ export class RecordingReadRepository implements ResumeLeadPrismaReadRepositoryPo
 
   async getEnterpriseApplicationReadModel(companyId: string, applicationId: string): Promise<ApplicationRecord | null> {
     this.calls.push(`getEnterpriseApplicationReadModel:${companyId}:${applicationId}`);
+
+    return applicationId === 'missing-application' ? null : this.fixtures.application;
+  }
+
+  async listCandidateApplicationReadModels(userId: string): Promise<ApplicationRecord[]> {
+    this.calls.push(`listCandidateApplicationReadModels:${userId}`);
+
+    return this.fixtures.candidateApplications ?? [this.fixtures.application];
+  }
+
+  async getCandidateApplicationReadModel(userId: string, applicationId: string): Promise<ApplicationRecord | null> {
+    this.calls.push(`getCandidateApplicationReadModel:${userId}:${applicationId}`);
 
     return applicationId === 'missing-application' ? null : this.fixtures.application;
   }
@@ -111,7 +125,7 @@ export class RecordingReadRepository implements ResumeLeadPrismaReadRepositoryPo
   async listCandidateInterviewReadModels(userId: string): Promise<InterviewReadModel[]> {
     this.calls.push(`listCandidateInterviewReadModels:${userId}`);
 
-    return [this.fixtures.interviewModel];
+    return this.fixtures.candidateInterviewModels ?? [this.fixtures.interviewModel];
   }
 
   async getCandidateInterviewReadModel(userId: string, interviewId: string): Promise<InterviewReadModel | null> {

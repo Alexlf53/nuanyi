@@ -1,38 +1,36 @@
 {
-  "id": "API-A05-RBAC-RUNTIME-SCOPE-CLOSEOUT-01",
-  "module": "rbac-runtime-enforcement-data-scope",
-  "goal": "从 header session seam 建立三端运行时权限校验与统一结构化 403，并完成平台审核/线索、企业公司、求职者本人三类数据范围的列表、详情和写动作收口。",
+  "id": "API-D06-APPLICATION-PRISMA-READBACK-01",
+  "module": "miniapp-application-prisma-readback",
+  "goal": "让小程序投递列表与详情在 Prisma 持久化模式下复用 resume-lead Prisma read repository，读回已落库投递。",
   "scope": [
     "apps/api",
-    "packages/shared-kernel",
+    "apps/mp/scripts/verify-miniapp-application-runtime-e2e.ts",
     "docs/tasks/api"
   ],
   "files_hint": [
-    "apps/api/src/modules/foundation/auth",
-    "apps/api/src/modules/apps/admin",
-    "apps/api/src/modules/apps/enterprise",
-    "apps/api/src/modules/apps/miniapp",
-    "apps/api/test/rbac-*"
+    "apps/api/src/modules/domain/applications/resume-lead.prisma-read-repository.ts",
+    "apps/api/src/modules/domain/applications/resume-lead.application-domain-service.ts",
+    "apps/api/src/modules/apps/miniapp/applications"
   ],
   "acceptance": [
-    "admin、enterprise、miniapp P0 路由使用现有 RequireRoutePermission metadata 和全局 RoutePermissionGuard",
-    "平台审核员/平台客服、企业公司、求职者本人列表、详情和写动作均在运行时使用统一 session/data scope 边界",
-    "权限不足和跨数据范围访问返回统一结构化 403；小程序公开职位仍可匿名读取",
-    "diagnostics 不再显示 enterprise/miniapp runtimeEnforced=0，data scope completeDataEnforcement blocker 为 0"
+    "GET /miniapp/applications 在 Prisma 模式下按当前求职者读取已落库投递",
+    "GET /miniapp/applications/:id 在 Prisma 模式下按当前求职者读取已落库投递",
+    "投递列表对当前求职者的最新面试仅进行一次批量 Prisma read，不按投递逐条查询",
+    "同一投递多轮面试按既有最新优先排序保留首次记录，不被后续旧记录覆盖",
+    "不改 DTO、前端接口、shared permission code、Prisma schema 或 migration",
+    "小程序应用运行时 E2E 使用 PostgreSQL 完整通过"
   ],
   "test": [
-    "pnpm --filter @nuanyi/api exec tsx test/rbac-runtime-scope-http-contract.test.ts",
-    "pnpm --filter @nuanyi/api exec tsx test/rbac-runtime-enforcement-contract.test.ts",
-    "pnpm --filter @nuanyi/api exec tsx test/rbac-data-scope-contract.test.ts",
-    "pnpm --filter @nuanyi/api exec tsx test/rbac-session-seam-contract.test.ts",
-    "pnpm --filter @nuanyi/api exec tsx test/foundation-diagnostics-contract.test.ts",
+    "DATABASE_URL=postgresql://nuanyi:nuanyi_dev_password@127.0.0.1:5432/nuanyi_mvp pnpm --filter @nuanyi/api exec tsx ../../apps/mp/scripts/verify-miniapp-application-runtime-e2e.ts",
+    "pnpm --filter @nuanyi/api exec tsx test/resume-lead-prisma-read-contract.test.ts",
+    "pnpm --filter @nuanyi/api exec tsx test/miniapp-application-http-error-shape-contract.test.ts",
     "pnpm --filter @nuanyi/api typecheck",
     "pnpm --filter @nuanyi/api build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "不接真实登录，保留 header session seam；不新增 DTO、seed、Prisma migration 或 shared permission code",
-    "单一分支提交；不推送 main"
+    "复用现有 header session seam 与 resume-lead Prisma read repository；不手写数据库。",
+    "单一分支提交；不推送 main。"
   ]
 }

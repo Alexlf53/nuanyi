@@ -15,6 +15,8 @@ import {
   buildAdminApplicationLeadReadWhere,
   buildEnterpriseApplicationReadDetailWhere,
   buildEnterpriseApplicationReadWhere,
+  buildCandidateApplicationReadDetailWhere,
+  buildCandidateApplicationReadWhere,
   buildCandidateInterviewReadDetailWhere,
   buildCandidateInterviewReadWhere,
   buildEnterpriseInterviewReadDetailWhere,
@@ -79,6 +81,8 @@ export interface ResumeLeadPrismaReadClient {
 export interface ResumeLeadPrismaReadRepositoryPort {
   listEnterpriseApplicationReadModels(companyId: string, filter: EnterpriseApplicationQueryDto): Promise<ApplicationRecord[]>;
   getEnterpriseApplicationReadModel(companyId: string, applicationId: string): Promise<ApplicationRecord | null>;
+  listCandidateApplicationReadModels(userId: string): Promise<ApplicationRecord[]>;
+  getCandidateApplicationReadModel(userId: string, applicationId: string): Promise<ApplicationRecord | null>;
   listEnterpriseInterviewReadModels(companyId: string, filter: InterviewReadFilter): Promise<InterviewReadModel[]>;
   getEnterpriseInterviewReadModel(companyId: string, interviewId: string): Promise<InterviewReadModel | null>;
   listCandidateInterviewReadModels(userId: string, filter: InterviewReadFilter): Promise<InterviewReadModel[]>;
@@ -117,6 +121,25 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
   async getEnterpriseApplicationReadModel(companyId: string, applicationId: string): Promise<ApplicationRecord | null> {
     const row = await this.prisma.application.findFirst({
       where: buildEnterpriseApplicationReadDetailWhere(companyId, applicationId),
+      include: applicationReadPrismaInclude,
+    });
+
+    return row ? mapPrismaApplicationReadRowToRecord(row) : null;
+  }
+
+  async listCandidateApplicationReadModels(userId: string): Promise<ApplicationRecord[]> {
+    const rows = await this.prisma.application.findMany({
+      where: buildCandidateApplicationReadWhere(userId),
+      include: applicationReadPrismaInclude,
+      orderBy: applicationReadPrismaOrderBy,
+    });
+
+    return rows.map(mapPrismaApplicationReadRowToRecord);
+  }
+
+  async getCandidateApplicationReadModel(userId: string, applicationId: string): Promise<ApplicationRecord | null> {
+    const row = await this.prisma.application.findFirst({
+      where: buildCandidateApplicationReadDetailWhere(userId, applicationId),
       include: applicationReadPrismaInclude,
     });
 

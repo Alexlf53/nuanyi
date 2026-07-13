@@ -164,6 +164,16 @@ export class ResumeLeadApplicationDomainService {
       .filter((application) => application.userId === userId);
   }
 
+  async listCandidateApplicationsRead(scope: CandidateScope): Promise<ApplicationRecord[]> {
+    const userId = this.requireUserScope(scope);
+
+    if (this.readRepository) {
+      return this.readRepository.listCandidateApplicationReadModels(userId);
+    }
+
+    return this.listCandidateApplications(scope);
+  }
+
   getCandidateApplication(scope: CandidateScope, applicationId: string): ApplicationRecord {
     const userId = this.requireUserScope(scope);
     const application = this.repository.getApplicationById(applicationId);
@@ -173,6 +183,22 @@ export class ResumeLeadApplicationDomainService {
     }
 
     return application;
+  }
+
+  async getCandidateApplicationRead(scope: CandidateScope, applicationId: string): Promise<ApplicationRecord> {
+    const userId = this.requireUserScope(scope);
+
+    if (this.readRepository) {
+      const application = await this.readRepository.getCandidateApplicationReadModel(userId, applicationId);
+
+      if (!application) {
+        throw new Error('Application not found');
+      }
+
+      return application;
+    }
+
+    return this.getCandidateApplication(scope, applicationId);
   }
 
   async markEnterpriseApplicationSuitable(

@@ -5,6 +5,7 @@ import { EnterpriseInterviewApplicationService } from '../src/modules/apps/enter
 import { EnterpriseInterviewController } from '../src/modules/apps/enterprise/interviews/interview.controller';
 import { MiniappInterviewApplicationService } from '../src/modules/apps/miniapp/interviews/interview.application-service';
 import { MiniappInterviewController } from '../src/modules/apps/miniapp/interviews/interview.controller';
+import { MiniappApplicationApplicationService } from '../src/modules/apps/miniapp/applications/application.application-service';
 import { ResumeLeadDomainService } from '../src/modules/domain/applications/resume-lead.domain-service';
 import {
   createResumeLeadPersistenceDiagnostic,
@@ -41,6 +42,8 @@ import { ResumeLeadPrismaWriteRepository } from '../src/modules/domain/applicati
 import { ResumeLeadRepository } from '../src/modules/domain/applications/resume-lead.repository';
 import { ApplicationStatus, DeliveryLeadStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 import { NotFoundException } from '@nestjs/common';
+import { StationMessageService } from '../src/modules/foundation/messages/station-message.service';
+import { StationMessageRepository } from '../src/modules/foundation/messages/station-message.repository';
 
 import {
   createDomain,
@@ -117,6 +120,56 @@ async function runPrismaReadWiringContract() {
   assert.deepEqual(
     readRepository.calls.at(-1),
     `getEnterpriseApplicationReadModel:company-demo-1:${application.applicationId}`,
+  );
+
+  const miniappApplications = await readDomain.listCandidateApplicationsRead({ userId: 'user-demo-1' });
+  assert.equal(miniappApplications[0]?.applicationId, application.applicationId);
+  assert.deepEqual(readRepository.calls.at(-1), 'listCandidateApplicationReadModels:user-demo-1');
+
+  const miniappApplicationDetail = await readDomain.getCandidateApplicationRead(
+    { userId: 'user-demo-1' },
+    application.applicationId,
+  );
+  assert.equal(miniappApplicationDetail.applicationId, application.applicationId);
+  assert.deepEqual(
+    readRepository.calls.at(-1),
+    `getCandidateApplicationReadModel:user-demo-1:${application.applicationId}`,
+  );
+
+  const secondApplication = { ...application, applicationId: 'application-demo-2' };
+  const latestInterview = {
+    ...interview,
+    interviewId: 'interview-demo-latest',
+    status: InterviewStatus.Passed,
+    updatedAt: '2026-07-05T10:00:00.000Z',
+  };
+  const olderInterview = {
+    ...interview,
+    interviewId: 'interview-demo-older',
+    status: InterviewStatus.NotPassed,
+    updatedAt: '2026-07-04T10:00:00.000Z',
+  };
+  const batchReadRepository = new RecordingReadRepository({
+    application,
+    candidateApplications: [application, secondApplication],
+    interviewModel: { interview, application },
+    candidateInterviewModels: [
+      { interview: latestInterview, application },
+      { interview: olderInterview, application },
+    ],
+    leadModel: { lead, application },
+  });
+  const miniappApplicationService = new MiniappApplicationApplicationService(
+    new ResumeLeadDomainService(new ResumeLeadRepository(), batchReadRepository),
+    new StationMessageService(new StationMessageRepository()),
+  );
+  const miniappApplicationList = await miniappApplicationService.list({ userId: 'user-demo-1' }, {});
+  assert.equal(miniappApplicationList.items.length, 2);
+  assert.equal(miniappApplicationList.items[0]?.interviewResultSummary?.interviewId, latestInterview.interviewId);
+  assert.equal(
+    batchReadRepository.calls.filter((call) => call === 'listCandidateInterviewReadModels:user-demo-1').length,
+    1,
+    'miniapp application list must batch candidate interviews into one read',
   );
 
   const enterpriseInterviews = await enterpriseInterviewController.list(

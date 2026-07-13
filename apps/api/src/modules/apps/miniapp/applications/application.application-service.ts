@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from '@nes
 import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
 import { ApplicationStatus, DeliveryLeadStatus } from '@nuanyi/shared-kernel';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
+import { ApplicationInterviewRecord } from '../../../domain/applications/resume-lead.contracts';
 import { StationMessageService } from '../../../foundation/messages/station-message.service';
 import {
   MiniappApplicationCreateRequestDto,
@@ -53,25 +54,31 @@ export class MiniappApplicationApplicationService {
     return this.createWrite(scope, body);
   }
 
-  list(scope: { userId: string | undefined }, query: { page?: string; pageSize?: string }): PageResponseDto<MiniappApplicationRecordListItemDto> {
+  list(
+    scope: { userId: string | undefined },
+    query: { page?: string; pageSize?: string },
+  ): Promise<PageResponseDto<MiniappApplicationRecordListItemDto>> {
     return this.listRead(scope, query);
   }
 
-  listRead(
+  async listRead(
     scope: { userId: string | undefined },
     query: { page?: string; pageSize?: string },
-  ): PageResponseDto<MiniappApplicationRecordListItemDto> {
+  ): Promise<PageResponseDto<MiniappApplicationRecordListItemDto>> {
     try {
       const userId = this.requireUserId(scope.userId);
       const page = this.normalizePositiveInteger(query.page, 1);
       const pageSize = this.normalizePositiveInteger(query.pageSize, 20);
-      const items = this.domainService
-        .listCandidateApplications({ userId })
+      const items = (await this.domainService
+        .listCandidateApplicationsRead({ userId }))
         .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
       const start = (page - 1) * pageSize;
+      const latestInterviews = await this.getLatestInterviewsByApplicationId(userId);
 
       return {
-        items: items.slice(start, start + pageSize).map((application) => toMiniappApplicationListItem(this.attachLatestInterview(application))),
+        items: items
+          .slice(start, start + pageSize)
+          .map((application) => toMiniappApplicationListItem(this.attachLatestInterview(application, latestInterviews))),
         pagination: toPageMeta(page, pageSize, items.length),
       };
     } catch (error) {
@@ -79,16 +86,23 @@ export class MiniappApplicationApplicationService {
     }
   }
 
-  getDetail(scope: { userId: string | undefined }, applicationId: string): MiniappApplicationRecordDetailDto {
+  getDetail(
+    scope: { userId: string | undefined },
+    applicationId: string,
+  ): Promise<MiniappApplicationRecordDetailDto> {
     return this.getDetailRead(scope, applicationId);
   }
 
-  getDetailRead(scope: { userId: string | undefined }, applicationId: string): MiniappApplicationRecordDetailDto {
+  async getDetailRead(
+    scope: { userId: string | undefined },
+    applicationId: string,
+  ): Promise<MiniappApplicationRecordDetailDto> {
     try {
       const userId = this.requireUserId(scope.userId);
-      const application = this.domainService.getCandidateApplication({ userId }, applicationId);
+      const application = await this.domainService.getCandidateApplicationRead({ userId }, applicationId);
+      const latestInterviews = await this.getLatestInterviewsByApplicationId(userId);
 
-      return toMiniappApplicationDetail(this.attachLatestInterview(application));
+      return toMiniappApplicationDetail(this.attachLatestInterview(application, latestInterviews));
     } catch (error) {
       mapMiniappApplicationReadError(error);
     }
@@ -178,11 +192,24 @@ export class MiniappApplicationApplicationService {
     throw new Error('Miniapp application pagination is invalid');
   }
 
-  private attachLatestInterview(application: any) {
-    const latestInterview = this.domainService
-      .listCandidateInterviews({ userId: application.userId }, {})
-      .items
-      .find((item) => item.application.applicationId === application.applicationId)?.interview;
+  private async getLatestInterviewsByApplicationId(userId: string): Promise<Map<string, ApplicationInterviewRecord>> {
+    const interviews = await this.domainService.listCandidateInterviewsRead({ userId }, {});
+    const latestInterviews = new Map<string, ApplicationInterviewRecord>();
+
+    for (const item of interviews.items) {
+      if (!latestInterviews.has(item.application.applicationId)) {
+        latestInterviews.set(item.application.applicationId, item.interview);
+      }
+    }
+
+    return latestInterviews;
+  }
+
+  private attachLatestInterview(
+    application: any,
+    latestInterviews: ReadonlyMap<string, ApplicationInterviewRecord>,
+  ) {
+    const latestInterview = latestInterviews.get(application.applicationId);
 
     return latestInterview ? { ...application, latestInterview } : application;
   }
