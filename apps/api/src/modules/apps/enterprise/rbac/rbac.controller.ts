@@ -13,8 +13,9 @@ export class EnterpriseRbacController {
   ) {}
 
   @Get('accounts')
-  listAccounts() {
-    return ok(this.applicationService.listAccounts());
+  @RequireRoutePermission('enterprise.accountSettings.manage')
+  async listAccounts(@Req() request: { requestContext: RequestContext }) {
+    return ok(await this.applicationService.listAccounts(request.requestContext));
   }
 
   @Post('accounts')
