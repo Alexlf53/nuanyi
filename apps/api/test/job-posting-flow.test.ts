@@ -239,6 +239,10 @@ function createPrismaDouble(): JobPostingPrismaClient & { calls: string[] } {
         calls.push(`job.findMany:${JSON.stringify(args).includes('routeKey')}`);
         return [row];
       },
+      async count(args: Record<string, unknown>) {
+        calls.push(`job.count:${JSON.stringify(args).includes('routeKey')}`);
+        return 1;
+      },
     },
     jobAuditTask: {
       async create(args: Record<string, unknown>) {

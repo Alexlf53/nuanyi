@@ -82,7 +82,7 @@ export class EnterpriseJobPostingApplicationService {
       };
 
       return this.domainService.usesPrismaRuntime()
-        ? this.domainService.listByCompanyRuntime(session.companyId).then(toPage).catch((error) => mapJobPostingDomainError(error))
+        ? this.domainService.listByCompanyPageRuntime({ companyId: session.companyId, page, pageSize, status }).then((result) => result ? { items: result.items, pagination: toPageMeta(page, pageSize, result.total) } : toPage(this.domainService.listByCompany(session.companyId))).catch((error) => mapJobPostingDomainError(error))
         : toPage(this.domainService.listByCompany(session.companyId));
     } catch (error) {
       mapJobPostingDomainError(error);

@@ -60,6 +60,7 @@ export interface JobPostingPrismaClient extends JobPostingPrismaTransaction {
   job: JobPostingPrismaTransaction['job'] & {
     findFirst(args: Record<string, unknown>): Promise<PrismaJobRowLike | null>;
     findMany(args: Record<string, unknown>): Promise<PrismaJobRowLike[]>;
+    count(args: Record<string, unknown>): Promise<number>;
   };
   jobAuditTask: JobPostingPrismaTransaction['jobAuditTask'] & {
     findFirst(args: Record<string, unknown>): Promise<PrismaJobAuditTaskRowLike | null>;
@@ -89,7 +90,9 @@ export interface JobPostingPrismaRepositoryPort {
   findByAuditTaskId(auditTaskId: string): Promise<JobPostingRecord | null>;
   findCurrentByAuditTaskId(auditTaskId: string): Promise<JobPostingRecord | null>;
   listByCompany(companyId: string): Promise<JobPostingRecord[]>;
+  listByCompanyPage(input: { companyId: string; page: number; pageSize: number; status?: JobStatus }): Promise<{ items: JobPostingRecord[]; total: number }>;
   listPublished(): Promise<JobPostingRecord[]>;
+  listPublishedPage(input: { page: number; pageSize: number; keyword?: string; city?: string; experienceRequirement?: string; educationRequirement?: string }): Promise<{ items: JobPostingRecord[]; total: number }>;
   listAuditTasks(status?: JobStatus): Promise<JobPostingAuditTask[]>;
   appendAuditHistory(entry: JobPostingAuditHistoryEntry): Promise<void>;
   listAuditHistory(auditTaskId: string): Promise<JobPostingAuditHistoryEntry[]>;
@@ -234,6 +237,15 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
     return rows.map(mapPrismaJobRowToJobPostingRecord);
   }
 
+  async listByCompanyPage(input: { companyId: string; page: number; pageSize: number; status?: JobStatus }) {
+    const where = visibleJobWhere({ companyId: input.companyId, ...(input.status ? { status: input.status } : {}) });
+    const [rows, total] = await Promise.all([
+      this.prisma.job.findMany({ where, orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], skip: (input.page - 1) * input.pageSize, take: input.pageSize }),
+      this.prisma.job.count({ where }),
+    ]);
+    return { items: rows.map(mapPrismaJobRowToJobPostingRecord), total };
+  }
+
   async listPublished(): Promise<JobPostingRecord[]> {
     const rows = await this.prisma.job.findMany({
       where: visibleJobWhere({
@@ -243,6 +255,21 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
     });
 
     return rows.map(mapPrismaJobRowToJobPostingRecord);
+  }
+
+  async listPublishedPage(input: { page: number; pageSize: number; keyword?: string; city?: string; experienceRequirement?: string; educationRequirement?: string }) {
+    const where = visibleJobWhere({
+      status: { in: [JobStatus.Approved, JobStatus.Published] },
+      ...(input.city ? { city: input.city } : {}),
+      ...(input.experienceRequirement ? { experienceRequirement: input.experienceRequirement } : {}),
+      ...(input.educationRequirement ? { educationRequirement: input.educationRequirement } : {}),
+      ...(input.keyword ? { OR: [{ title: { contains: input.keyword, mode: 'insensitive' } }, { companyName: { contains: input.keyword, mode: 'insensitive' } }] } : {}),
+    });
+    const [rows, total] = await Promise.all([
+      this.prisma.job.findMany({ where, orderBy: [{ publishedAt: 'desc' }, { latestUpdatedAt: 'desc' }, { id: 'desc' }], skip: (input.page - 1) * input.pageSize, take: input.pageSize }),
+      this.prisma.job.count({ where }),
+    ]);
+    return { items: rows.map(mapPrismaJobRowToJobPostingRecord), total };
   }
 
   async listAuditTasks(status?: JobStatus): Promise<JobPostingAuditTask[]> {
@@ -412,6 +439,7 @@ function isJobPostingPrismaClient(value: unknown): value is JobPostingPrismaClie
       typeof candidate.job.update === 'function' &&
       typeof candidate.job.findFirst === 'function' &&
       typeof candidate.job.findMany === 'function' &&
+      typeof candidate.job.count === 'function' &&
       candidate.jobAuditTask &&
       typeof candidate.jobAuditTask.create === 'function' &&
       typeof candidate.jobAuditTask.update === 'function' &&

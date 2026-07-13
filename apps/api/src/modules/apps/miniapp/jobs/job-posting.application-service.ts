@@ -31,7 +31,7 @@ export class MiniappJobPostingApplicationService {
     };
 
     return this.domainService.usesPrismaRuntime()
-      ? this.domainService.listPublishedRuntime().then(toPage).catch((error) => mapJobPostingDomainError(error))
+      ? this.domainService.listPublishedPageRuntime({ page, pageSize, keyword: query.keyword?.trim(), city: query.city?.trim(), experienceRequirement: query.experienceRequirement?.trim(), educationRequirement: query.educationRequirement?.trim() }).then((result) => result ? { items: result.items.map((job) => this.toPublicDto(job)), pagination: toPageMeta(page, pageSize, result.total) } : toPage(this.domainService.listPublished())).catch((error) => mapJobPostingDomainError(error))
       : toPage(this.domainService.listPublished());
   }
 

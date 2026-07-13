@@ -414,12 +414,20 @@ export class JobPostingDomainService {
     return this.prismaRepository ? this.prismaRepository.listByCompany(companyId) : this.listByCompany(companyId);
   }
 
+  async listByCompanyPageRuntime(input: { companyId: string; page: number; pageSize: number; status?: JobStatus }) {
+    return this.prismaRepository ? this.prismaRepository.listByCompanyPage(input) : null;
+  }
+
   listPublished(): JobPostingRecord[] {
     return this.repository.listPublished();
   }
 
   async listPublishedRuntime(): Promise<JobPostingRecord[]> {
     return this.prismaRepository ? this.prismaRepository.listPublished() : this.listPublished();
+  }
+
+  async listPublishedPageRuntime(input: { page: number; pageSize: number; keyword?: string; city?: string; experienceRequirement?: string; educationRequirement?: string }) {
+    return this.prismaRepository ? this.prismaRepository.listPublishedPage(input) : null;
   }
 
   getById(jobId: string): JobPostingRecord {
