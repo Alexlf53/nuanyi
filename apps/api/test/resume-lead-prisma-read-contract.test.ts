@@ -183,10 +183,12 @@ async function runPrismaReadWiringContract() {
   const enterpriseInterviews = await enterpriseInterviewController.list(
     'company-demo-1',
     'enterprise-account-1',
-    { page: 1, pageSize: 10 },
+    { method: 'online', page: 1, pageSize: 10 },
   );
   assert.equal(enterpriseInterviews.data.items[0]?.interviewId, interview.interviewId);
-  assert.deepEqual(readRepository.calls.at(-1), 'listEnterpriseInterviewReadModels:company-demo-1');
+  assert.equal(enterpriseInterviews.data.pagination.totalItems, 1);
+  assert.equal(enterpriseInterviews.data.pagination.totalPages, 1);
+  assert.deepEqual(readRepository.calls.at(-1), 'listEnterpriseInterviewReadPage:company-demo-1:online');
 
   const enterpriseInterviewDetail = await enterpriseInterviewController.get(
     interview.interviewId,
@@ -397,6 +399,7 @@ function runPersistenceModeGuardContract() {
     interview: {
       findMany: async () => [],
       findFirst: async () => null,
+      count: async () => 0,
     },
     applicationLead: {
       findMany: async () => [],
@@ -648,11 +651,18 @@ async function runInterviewPrismaReadAdapterContract() {
     interview: {
       findMany: async (args: Record<string, unknown>) => {
         calls.push({ delegate: 'interview', method: 'findMany', args });
+        if ((args.where as { interviewMethod?: string } | undefined)?.interviewMethod === 'online') {
+          return args.skip === 1 ? [interviewRow] : [];
+        }
         return [interviewRow];
       },
       findFirst: async (args: Record<string, unknown>) => {
         calls.push({ delegate: 'interview', method: 'findFirst', args });
         return args.where && (args.where as { id?: string }).id === 'missing-interview' ? null : interviewRow;
+      },
+      count: async (args: Record<string, unknown>) => {
+        calls.push({ delegate: 'interview', method: 'count', args });
+        return (args.where as { interviewMethod?: string } | undefined)?.interviewMethod === 'online' ? 2 : 1;
       },
     },
     applicationLead: {
@@ -831,6 +841,44 @@ async function runInterviewPrismaReadAdapterContract() {
       include: applicationLeadReadPrismaInclude,
     },
   });
+
+  const interviewPaginationRepository = repository as typeof repository & {
+    listEnterpriseInterviewReadPage(
+      companyId: string,
+      filter: { method?: string },
+      pagination: { page?: number | string; pageSize?: number | string },
+    ): Promise<{ items: Array<{ interview: { interviewId: string } }>; total: number }>;
+  };
+  const secondMethodPage = await interviewPaginationRepository.listEnterpriseInterviewReadPage(
+    'company-prisma-1',
+    { method: 'online' },
+    { page: 2, pageSize: 1 },
+  );
+  assert.equal(secondMethodPage.total, 2);
+  assert.equal(secondMethodPage.items[0]?.interview.interviewId, 'interview-prisma-1');
+  assert.deepEqual(calls[12], {
+    delegate: 'interview',
+    method: 'findMany',
+    args: {
+      where: { application: { companyId: 'company-prisma-1' }, interviewMethod: 'online' },
+      include: interviewReadPrismaInclude,
+      orderBy: interviewReadPrismaOrderBy,
+      skip: 1,
+      take: 1,
+    },
+  });
+  assert.deepEqual(calls[13], {
+    delegate: 'interview',
+    method: 'count',
+    args: { where: { application: { companyId: 'company-prisma-1' }, interviewMethod: 'online' } },
+  });
+  const emptyMethodPage = await interviewPaginationRepository.listEnterpriseInterviewReadPage(
+    'company-prisma-1',
+    { method: 'online' },
+    { page: 3, pageSize: 1 },
+  );
+  assert.equal(emptyMethodPage.total, 2);
+  assert.deepEqual(emptyMethodPage.items, []);
 
   assert.deepEqual(mapPrismaApplicationLeadReadRowToReadModel(leadRow), {
     lead: {

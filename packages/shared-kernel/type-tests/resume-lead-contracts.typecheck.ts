@@ -211,6 +211,7 @@ const interviewActionResult: InterviewActionResultDto = {
 const enterpriseInterviewQuery: EnterpriseInterviewQueryDto = {
   status: InterviewStatus.PendingConfirmation,
   keyword: '林小暖',
+  method: 'online',
   page: 1,
   pageSize: 20,
 };

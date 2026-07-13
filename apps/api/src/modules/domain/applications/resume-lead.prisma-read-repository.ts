@@ -58,6 +58,7 @@ export interface ResumeLeadPrismaReadClient {
   interview: {
     findMany(args: Record<string, unknown>): Promise<PrismaInterviewReadRowLike[]>;
     findFirst(args: Record<string, unknown>): Promise<PrismaInterviewReadRowLike | null>;
+    count(args: Record<string, unknown>): Promise<number>;
   };
   applicationLead: {
     findMany(args: Record<string, unknown>): Promise<PrismaApplicationLeadReadRowLike[]>;
@@ -89,6 +90,11 @@ export interface ResumeLeadPrismaReadRepositoryPort {
   ): Promise<{ items: ApplicationRecord[]; total: number }>;
   getCandidateApplicationReadModel(userId: string, applicationId: string): Promise<ApplicationRecord | null>;
   listEnterpriseInterviewReadModels(companyId: string, filter: InterviewReadFilter): Promise<InterviewReadModel[]>;
+  listEnterpriseInterviewReadPage(
+    companyId: string,
+    filter: InterviewReadFilter,
+    pagination: ResumeLeadReadPaginationInput,
+  ): Promise<{ items: InterviewReadModel[]; total: number }>;
   getEnterpriseInterviewReadModel(companyId: string, interviewId: string): Promise<InterviewReadModel | null>;
   listCandidateInterviewReadModels(userId: string, filter: InterviewReadFilter): Promise<InterviewReadModel[]>;
   getCandidateInterviewReadModel(userId: string, interviewId: string): Promise<InterviewReadModel | null>;
@@ -179,6 +185,27 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
     });
 
     return rows.map(mapPrismaInterviewReadRowToReadModel);
+  }
+
+  async listEnterpriseInterviewReadPage(
+    companyId: string,
+    filter: InterviewReadFilter,
+    pagination: ResumeLeadReadPaginationInput,
+  ) {
+    const where = buildEnterpriseInterviewReadWhere(companyId, filter);
+    const { skip, take } = createResumeLeadReadPaginationPlan(pagination);
+    const [rows, total] = await Promise.all([
+      this.prisma.interview.findMany({
+        where,
+        include: interviewReadPrismaInclude,
+        orderBy: interviewReadPrismaOrderBy,
+        skip,
+        take,
+      }),
+      this.prisma.interview.count({ where }),
+    ]);
+
+    return { items: rows.map(mapPrismaInterviewReadRowToReadModel), total };
   }
 
   async getEnterpriseInterviewReadModel(companyId: string, interviewId: string): Promise<InterviewReadModel | null> {
@@ -314,13 +341,13 @@ function isResumeLeadPrismaReadClient(value: unknown): value is ResumeLeadPrisma
   };
 
   return (
-    hasApplicationReadDelegate(candidate.application) &&
-    hasReadDelegate(candidate.interview) &&
+    hasCountReadDelegate(candidate.application) &&
+    hasCountReadDelegate(candidate.interview) &&
     hasReadDelegate(candidate.applicationLead)
   );
 }
 
-function hasApplicationReadDelegate(value: unknown): value is ResumeLeadPrismaReadClient['application'] {
+function hasCountReadDelegate(value: unknown): value is ResumeLeadPrismaReadClient['application'] {
   return hasReadDelegate(value) && typeof (value as { count?: unknown }).count === 'function';
 }
 

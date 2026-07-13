@@ -179,6 +179,7 @@ export interface ApplicationJobRecord {
 export interface InterviewReadFilter {
   status?: InterviewStatus;
   keyword?: string;
+  method?: string;
 }
 
 export interface InterviewReadModel {

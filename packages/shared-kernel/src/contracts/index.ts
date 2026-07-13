@@ -917,6 +917,7 @@ export interface InterviewActionRequestDto {
 export interface InterviewReadQueryDto {
   status?: InterviewStatus | string;
   keyword?: string;
+  method?: string;
   page?: number | string;
   pageSize?: number | string;
 }

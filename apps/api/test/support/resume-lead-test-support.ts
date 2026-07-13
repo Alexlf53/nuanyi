@@ -129,6 +129,16 @@ export class RecordingReadRepository implements ResumeLeadPrismaReadRepositoryPo
     return [this.fixtures.interviewModel];
   }
 
+  async listEnterpriseInterviewReadPage(
+    companyId: string,
+    filter: { method?: string },
+    _pagination: { page?: number | string; pageSize?: number | string },
+  ): Promise<{ items: InterviewReadModel[]; total: number }> {
+    this.calls.push(`listEnterpriseInterviewReadPage:${companyId}:${filter.method ?? ''}`);
+
+    return { items: [this.fixtures.interviewModel], total: 1 };
+  }
+
   async getEnterpriseInterviewReadModel(companyId: string, interviewId: string): Promise<InterviewReadModel | null> {
     this.calls.push(`getEnterpriseInterviewReadModel:${companyId}:${interviewId}`);
 

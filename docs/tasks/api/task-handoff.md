@@ -16,9 +16,9 @@
 | 线程 ID | `019f593c-70a8-7e60-be34-1cee36d4d37c` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
 | 主目录 | `apps/api` |
-| 当前主线 | 操作日志 Prisma 查询分页 |
-| 最近完成 | `2026-07-13-api-a06-operation-log-query-pagination-01.md` |
-| 当前派工 | API-A06-OPERATION-LOG-QUERY-PAGINATION-01 已对齐内存与 Prisma 分页排序，待组长验收 |
+| 当前主线 | 企业面试 method shared-kernel 契约与 Prisma 分页查询 |
+| 最近完成 | `2026-07-13-api-perf-enterprise-interview-method-pagination-01.md` |
+| 当前派工 | API-PERF-ENTERPRISE-INTERVIEW-METHOD-PAGINATION-01 已统一 method shared-kernel 契约，待组长验收 |
 
 ## 交接写法
 
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-13-api-a06-operation-log-query-pagination-01.md`
-2. `handoffs/2026-07-13-api-perf-admin-job-audit-pagination-01.md`
-3. `handoffs/2026-07-13-api-b02-enterprise-auth-rolecode-seed-role-fix-01.md`
-4. `handoffs/2026-07-13-api-b02-enterprise-auth-rolecode-01.md`
-5. `handoffs/2026-07-13-api-d06-application-prisma-readback-latest-interview-fix-01.md`
-6. `handoffs/2026-07-13-api-d06-application-prisma-readback-nplusone-fix-01.md`
-7. `handoffs/2026-07-13-api-d06-application-prisma-readback-01.md`
-8. `handoffs/2026-07-13-api-a05-rbac-runtime-scope-closeout-01.md`
+1. `handoffs/2026-07-13-api-perf-enterprise-interview-method-pagination-01.md`
+2. `handoffs/2026-07-13-api-a06-operation-log-query-pagination-01.md`
+3. `handoffs/2026-07-13-api-perf-admin-job-audit-pagination-01.md`
+4. `handoffs/2026-07-13-api-b02-enterprise-auth-rolecode-seed-role-fix-01.md`
+5. `handoffs/2026-07-13-api-b02-enterprise-auth-rolecode-01.md`
+6. `handoffs/2026-07-13-api-d06-application-prisma-readback-latest-interview-fix-01.md`
+7. `handoffs/2026-07-13-api-d06-application-prisma-readback-nplusone-fix-01.md`
+8. `handoffs/2026-07-13-api-d06-application-prisma-readback-01.md`
 
 ## 恢复阅读顺序
 

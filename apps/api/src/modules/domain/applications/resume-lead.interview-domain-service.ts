@@ -140,7 +140,10 @@ export class ResumeLeadInterviewDomainService {
     const companyId = this.requireEnterpriseScope(scope);
     const page = normalizePage(query.page);
     const pageSize = normalizePageSize(query.pageSize);
-    const all = this.repository.listEnterpriseInterviewReadModels(companyId, toInterviewReadFilter(query));
+    const filter = toInterviewReadFilter(query);
+    const all = this.repository
+      .listEnterpriseInterviewReadModels(companyId, filter)
+      .filter((model) => !filter.method || model.interview.interviewMethod === filter.method);
 
     return {
       items: pageItems(all, page, pageSize),
@@ -154,11 +157,15 @@ export class ResumeLeadInterviewDomainService {
     const pageSize = normalizePageSize(query.pageSize);
 
     if (this.readRepository) {
-      const all = await this.readRepository.listEnterpriseInterviewReadModels(companyId, toInterviewReadFilter(query));
+      const result = await this.readRepository.listEnterpriseInterviewReadPage(
+        companyId,
+        toInterviewReadFilter(query),
+        { page, pageSize },
+      );
 
       return {
-        items: pageItems(all, page, pageSize),
-        pagination: toPageMeta(page, pageSize, all.length),
+        items: result.items,
+        pagination: toPageMeta(page, pageSize, result.total),
       };
     }
 
@@ -549,10 +556,13 @@ function parseInterviewStatusQuery(status: string | undefined): InterviewStatus 
   throw new Error('Invalid interview status');
 }
 
-function toInterviewReadFilter(query: EnterpriseInterviewQuery | MiniappInterviewQuery): InterviewReadFilter {
+function toInterviewReadFilter(
+  query: (EnterpriseInterviewQuery | MiniappInterviewQuery) & { method?: string },
+): InterviewReadFilter {
   return {
     status: parseInterviewStatusQuery(query.status),
     keyword: normalizeKeyword(query.keyword),
+    method: normalizeKeyword(query.method),
   };
 }
 

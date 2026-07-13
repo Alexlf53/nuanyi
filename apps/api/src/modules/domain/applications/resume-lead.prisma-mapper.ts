@@ -427,6 +427,10 @@ function buildInterviewReadWhere(
     where.status = filter.status;
   }
 
+  if (filter.method) {
+    where.interviewMethod = filter.method;
+  }
+
   if (keyword) {
     where.OR = [
       { id: { contains: keyword, mode: 'insensitive' } },
