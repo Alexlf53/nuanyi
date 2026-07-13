@@ -19,8 +19,8 @@
 
 - 分支：`fix/admin-cr-04-material-proxy-authorization-20260713`。
 - 基线：`main@4eca56b9`。
-- 提交：待本轮提交。
-- 工作树：提交后确认 clean。
+- 运行时代码提交：`94f43c6e fix: authorize admin material proxy access`。
+- 文档修正：本段修正单独提交；提交后工作树 clean。
 
 ## 风险与下一步
 
