@@ -1,11 +1,11 @@
 {
-  "id": "API-CR-04-ENTERPRISE-RBAC-MIGRATION",
-  "module": "api-enterprise-rbac-migration",
-  "goal": "将企业角色、权限码、角色权限映射一次性迁移到 Prisma，旧来源不再作为运行时授权真源。",
-  "scope": ["apps/api/src/modules/foundation/auth/rbac-permission-source.ts", "apps/api/src/modules/apps/enterprise/rbac", "apps/api/prisma", "prisma", "apps/api/test", "docs/tasks/api"],
-  "files_hint": ["docs/tasks/api/cr/API-CR-04-enterprise-rbac-migration.md", "apps/api/src/modules/foundation/auth/rbac-permission-source.ts", "apps/api/src/modules/apps/enterprise/rbac"],
-  "acceptance": ["真实 PostgreSQL 中角色、权限码、映射可幂等迁移并重启读回", "运行时不依赖内存角色映射或默认管理员回退", "Admin/HR/Readonly 角色权限读写保持现有 DTO 和结构化 401/403"],
-  "test": ["企业 RBAC Prisma migration/readback contract", "pnpm --filter @nuanyi/api typecheck", "pnpm --filter @nuanyi/api build", "git diff --check"],
+  "id": "API-CR-05-ACCOUNT-RBAC-RUNTIME-E2E",
+  "module": "api-account-rbac-runtime-e2e",
+  "goal": "把企业员工账号、角色绑定和首次密码状态接到真实 Prisma/API/session 链路，完成可重复 HTTP + PostgreSQL 验收。",
+  "scope": ["apps/api/src/modules/apps/enterprise/rbac", "apps/api/src/modules/domain/auth", "apps/api/src/modules/foundation/auth", "prisma/schema.prisma", "prisma/migrations", "apps/api/test", "docs/tasks/api"],
+  "files_hint": ["docs/tasks/api/cr/API-CR-05-account-rbac-runtime-e2e.md", "apps/api/src/modules/apps/enterprise/rbac", "apps/api/src/modules/domain/auth/auth.repository.ts", "apps/api/src/modules/foundation/auth/session-adapter.ts"],
+  "acceptance": ["创建员工写入 PostgreSQL 并绑定 Admin/HR/Readonly 角色，账号列表不再使用内存 mock", "123456 登录返回 roleCode 和 mustChangePassword=true，改密后重启读回新密码且标记为 false", "角色权限修改影响下一次 session，未授权请求保持结构化 401/403", "不改变 DTO、首次改密交互，不进入数据范围或其他端"],
+  "test": ["真实 PostgreSQL/HTTP account-RBAC runtime contract", "pnpm exec tsc --noEmit", "pnpm exec tsc -p tsconfig.build.json", "git diff --check"],
   "handoff_required": true,
-  "notes": ["API-CR-03 已合入；迁移口径已确认：幂等迁移现有角色/权限到 Prisma，旧来源废弃。不得进入 API-CR-05。", "一次只做本任务；完成前必须更新 API handoff、运行真实 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
+  "notes": ["API-CR-04 已合入；只消费 Prisma RBAC source，不恢复内存/default 回退。", "一次只做本任务；先确认目标文件和 worktree，再实现 3-5 个文件切片。完成前必须更新 API handoff、运行真实 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
 }
