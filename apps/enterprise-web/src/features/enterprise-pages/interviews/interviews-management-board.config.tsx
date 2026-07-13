@@ -1,4 +1,4 @@
-import { CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined, FileSearchOutlined, TeamOutlined, VideoCameraOutlined } from '@ant-design/icons';
+import { CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined, TeamOutlined, VideoCameraOutlined } from '@ant-design/icons';
 import { Button, Card, Col, Empty, Form, Input, Row, Select, Space, Statistic, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 
@@ -14,12 +14,11 @@ import {
 import { InterviewActionRow } from './interview-action-row';
 import { InterviewStatusPanel } from './interview-status-panel';
 import {
-  ENTERPRISE_FILTER_ACTIONS_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME,
   joinEnterpriseFilterClassNames,
 } from '../filters/enterprise-filter-layout';
-import { EnterpriseSearchCard } from '../filters/enterprise-search-card';
+import { EnterpriseFilterBar } from '../filters/enterprise-filter-bar';
 
 const summaryIconMap = {
   today: <CalendarOutlined />,
@@ -57,10 +56,11 @@ export function renderInterviewFilterForm(input: {
   onReset: () => void;
 }) {
   return (
-    <EnterpriseSearchCard<InterviewListQuery>
+    <EnterpriseFilterBar<InterviewListQuery>
       form={input.queryForm}
       initialValues={interviewInitialQuery}
       onFinish={input.onSearch}
+      onReset={input.onReset}
     >
           <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
             <Form.Item label="面试关键词" name="keyword">
@@ -77,19 +77,7 @@ export function renderInterviewFilterForm(input: {
               <Select placeholder="全部方式" allowClear options={interviewMethodOptions} />
             </Form.Item>
           </div>
-          <div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>
-            <Form.Item label=" ">
-              <Space>
-                <Button type="primary" icon={<FileSearchOutlined />} htmlType="submit">
-                  查询
-                </Button>
-                <Button onClick={input.onReset}>
-                  重置
-                </Button>
-              </Space>
-            </Form.Item>
-          </div>
-    </EnterpriseSearchCard>
+    </EnterpriseFilterBar>
   );
 }
 

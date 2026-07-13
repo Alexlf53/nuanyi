@@ -16,9 +16,9 @@
 | 线程 ID | `019f5a07-39a4-7a73-8786-3dacd5d6e51b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业投递列表分页读回 |
-| 最近完成 | `2026-07-13-enterprise-perf-application-pagination-readback-01.md` |
-| 当前派工 | `ENTERPRISE-PERF-APPLICATION-PAGINATION-READBACK-01` |
+| 当前主线 | 企业端筛选表单组件化 |
+| 最近完成 | `2026-07-13-componentization-web-filters-01.md` |
+| 当前派工 | `COMPONENTIZATION-WEB-FILTERS-01` |
 
 ## 交接写法
 
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-13-enterprise-perf-application-pagination-readback-01.md`
-2. `handoffs/2026-07-13-enterprise-perf-job-list-pagination-readback-01.md`
-3. `handoffs/2026-07-13-enterprise-a05-rbac-403-consumption-01.md`
-4. `handoffs/2026-07-13-enterprise-b02-auth-api-consumption-01.md`
-5. `handoffs/2026-07-10-enterprise-a05-role-permission-readback-01.md`
-6. `handoffs/2026-07-10-enterprise-f06-company-profile-file-runtime-readback.md`
-7. `handoffs/2026-07-10-enterprise-f01-shell-company-logo-readback.md`
-8. `handoffs/2026-07-10-enterprise-f04-company-file-readback.md`
+1. `handoffs/2026-07-13-componentization-web-filters-01.md`
+2. `handoffs/2026-07-13-enterprise-perf-application-pagination-readback-01.md`
+3. `handoffs/2026-07-13-enterprise-perf-job-list-pagination-readback-01.md`
+4. `handoffs/2026-07-13-enterprise-a05-rbac-403-consumption-01.md`
+5. `handoffs/2026-07-13-enterprise-b02-auth-api-consumption-01.md`
+6. `handoffs/2026-07-10-enterprise-a05-role-permission-readback-01.md`
+7. `handoffs/2026-07-10-enterprise-f06-company-profile-file-runtime-readback.md`
+8. `handoffs/2026-07-10-enterprise-f01-shell-company-logo-readback.md`
 
 ## 恢复阅读顺序
 
