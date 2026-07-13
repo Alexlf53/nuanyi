@@ -18,7 +18,7 @@
 | 主目录 | `apps/admin-web` |
 | 当前主线 | 平台 session/token trust boundary与线索 source guard 收敛 |
 | 最近完成 | `2026-07-13-admin-cr-06-source-guard-rationalization.md` |
-| 当前派工 | `ADMIN-CR-03-ACTION-PERMISSION-FAIL-CLOSED` |
+| 当前派工 | `ADMIN-CR-04-MATERIAL-PROXY-AUTHORIZATION` |
 
 ## 交接写法
 
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-13-admin-cr-03-action-permission-fail-closed.md`
-2. `handoffs/2026-07-13-admin-cr-06-source-guard-rationalization.md`
-3. `handoffs/2026-07-13-admin-cr-02-session-trust-boundary.md`
-4. `handoffs/2026-07-13-admin-cr-01-official-leads-api-truth.md`
-5. `handoffs/2026-07-13-admin-a05-role-permission-persisted-menu-action-01.md`
-6. `handoffs/2026-07-13-admin-b03-auth-api-session-guard-02.md`
-7. `handoffs/2026-07-13-admin-b03-auth-api-consumption-01.md`
-8. `handoffs/2026-07-13-admin-a05-role-permission-readback-01.md`
+1. `handoffs/2026-07-13-admin-cr-04-material-proxy-authorization.md`
+2. `handoffs/2026-07-13-admin-cr-03-action-permission-fail-closed.md`
+3. `handoffs/2026-07-13-admin-cr-06-source-guard-rationalization.md`
+4. `handoffs/2026-07-13-admin-cr-02-session-trust-boundary.md`
+5. `handoffs/2026-07-13-admin-cr-01-official-leads-api-truth.md`
+6. `handoffs/2026-07-13-admin-a05-role-permission-persisted-menu-action-01.md`
+7. `handoffs/2026-07-13-admin-b03-auth-api-session-guard-02.md`
+8. `handoffs/2026-07-13-admin-b03-auth-api-consumption-01.md`
 
 ## 恢复阅读顺序
 
