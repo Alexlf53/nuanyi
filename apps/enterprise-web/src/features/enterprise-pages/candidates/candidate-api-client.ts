@@ -21,7 +21,7 @@ const candidateApiBaseUrl = normalizeClientApiBaseUrl(
 );
 
 export function getCandidateApiSource(): CandidateApiSource {
-  return process.env.NEXT_PUBLIC_ENTERPRISE_CANDIDATE_API_SOURCE === 'api' ? 'api' : 'mock';
+  return process.env.NEXT_PUBLIC_ENTERPRISE_CANDIDATE_API_SOURCE === 'mock' ? 'mock' : 'api';
 }
 
 export async function listEnterpriseCandidatesFromApi(query: CandidateListQuery): Promise<CandidateRecord[]> {

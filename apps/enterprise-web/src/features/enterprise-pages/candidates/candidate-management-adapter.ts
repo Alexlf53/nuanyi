@@ -51,43 +51,35 @@ const mockCandidates: CandidateRecord[] = [
 ];
 
 export async function listEnterpriseCandidates(query: CandidateListQuery = {}): Promise<CandidateRecord[]> {
-  if (getCandidateApiSource() === 'api') {
-    try {
-      return await listEnterpriseCandidatesFromApi(query);
-    } catch {
-      // ponytail: keep mock fallback until API seam lands fully; remove when read API is stable in all envs.
+  if (getCandidateApiSource() === 'mock') {
+    await waitForMockLatency();
+    const keyword = query.keyword?.trim();
+    if (!keyword) {
+      return mockCandidates;
     }
+
+    return mockCandidates.filter((candidate) => (
+      candidate.candidateName.includes(keyword)
+      || candidate.expectedPosition.includes(keyword)
+      || candidate.city.includes(keyword)
+    ));
   }
 
-  await waitForMockLatency();
-  const keyword = query.keyword?.trim();
-  if (!keyword) {
-    return mockCandidates;
-  }
-
-  return mockCandidates.filter((candidate) => (
-    candidate.candidateName.includes(keyword)
-    || candidate.expectedPosition.includes(keyword)
-    || candidate.city.includes(keyword)
-  ));
+  return listEnterpriseCandidatesFromApi(query);
 }
 
 export async function getEnterpriseCandidate(candidateId: string): Promise<CandidateRecord> {
-  if (getCandidateApiSource() === 'api') {
-    try {
-      return await getEnterpriseCandidateFromApi(candidateId);
-    } catch {
-      // ponytail: keep mock fallback until detail API and attachment URL are stable; remove when API is ready.
+  if (getCandidateApiSource() === 'mock') {
+    await waitForMockLatency();
+    const candidate = mockCandidates.find((item) => item.candidateId === candidateId);
+    if (!candidate) {
+      throw new Error('简历详情暂不可用，请稍后重试');
     }
+
+    return candidate;
   }
 
-  await waitForMockLatency();
-  const candidate = mockCandidates.find((item) => item.candidateId === candidateId);
-  if (!candidate) {
-    throw new Error('简历详情暂不可用，请稍后重试');
-  }
-
-  return candidate;
+  return getEnterpriseCandidateFromApi(candidateId);
 }
 
 function waitForMockLatency(): Promise<void> {
