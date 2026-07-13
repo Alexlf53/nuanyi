@@ -18,7 +18,7 @@
 | 主目录 | `apps/api` |
 | 当前主线 | API CR 整改：认证、授权、持久化和性能边界 |
 | 最近完成 | `2026-07-13-api-cr-03-route-guard-coverage.md` |
-| 当前派工 | `API-CR-03-ROUTE-GUARD-COVERAGE` 已完成，等待 CR；未进入 CR-04/05 |
+| 当前派工 | `API-CR-04-ENTERPRISE-RBAC-MIGRATION` |
 
 ## 交接写法
 

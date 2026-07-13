@@ -1,11 +1,11 @@
 {
-  "id": "API-CR-03-ROUTE-GUARD-COVERAGE",
-  "module": "api-rbac-route-guard-coverage",
-  "goal": "让平台、企业、小程序所有带权限元数据的受保护路由实际经过统一运行时 guard。",
-  "scope": ["apps/api/src/modules/foundation/auth/route-permission.guard.ts", "apps/api/src/modules/foundation/auth/authorization-policy.ts", "apps/api/src/app.diagnostics.ts", "apps/api/src/modules/apps", "apps/api/test", "docs/tasks/api"],
-  "files_hint": ["docs/tasks/api/cr/API-CR-03-route-guard-coverage.md", "apps/api/src/modules/foundation/auth/route-permission.guard.ts", "apps/api/src/app.diagnostics.ts"],
-  "acceptance": ["三端受保护路由均实际执行异步 session/RBAC guard", "三端各至少一条读路由和一条写路由的允许、拒绝、无 token HTTP contract 通过", "诊断不再显示企业/小程序运行时覆盖为 0", "不改权限码、角色映射、数据范围、DTO 或业务状态机"],
-  "test": ["三端 route guard PostgreSQL/HTTP contract", "pnpm --filter @nuanyi/api typecheck", "pnpm --filter @nuanyi/api build", "git diff --check"],
+  "id": "API-CR-04-ENTERPRISE-RBAC-MIGRATION",
+  "module": "api-enterprise-rbac-migration",
+  "goal": "将企业角色、权限码、角色权限映射一次性迁移到 Prisma，旧来源不再作为运行时授权真源。",
+  "scope": ["apps/api/src/modules/foundation/auth/rbac-permission-source.ts", "apps/api/src/modules/apps/enterprise/rbac", "apps/api/prisma", "prisma", "apps/api/test", "docs/tasks/api"],
+  "files_hint": ["docs/tasks/api/cr/API-CR-04-enterprise-rbac-migration.md", "apps/api/src/modules/foundation/auth/rbac-permission-source.ts", "apps/api/src/modules/apps/enterprise/rbac"],
+  "acceptance": ["真实 PostgreSQL 中角色、权限码、映射可幂等迁移并重启读回", "运行时不依赖内存角色映射或默认管理员回退", "Admin/HR/Readonly 角色权限读写保持现有 DTO 和结构化 401/403"],
+  "test": ["企业 RBAC Prisma migration/readback contract", "pnpm --filter @nuanyi/api typecheck", "pnpm --filter @nuanyi/api build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["只读取本任务正文、guard/policy/diagnostics、带权限元数据的 controller 和现有 contract；不得进入 API-CR-04/05。", "一次只做本任务；完成前必须更新 API handoff、运行真实 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
+  "notes": ["API-CR-03 已合入；迁移口径已确认：幂等迁移现有角色/权限到 Prisma，旧来源废弃。不得进入 API-CR-05。", "一次只做本任务；完成前必须更新 API handoff、运行真实 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
 }
