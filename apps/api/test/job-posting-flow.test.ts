@@ -214,14 +214,16 @@ function createPrismaHistoryRow(overrides: Partial<PrismaJobAuditHistoryRowLike>
   };
 }
 
-function createPrismaDouble(): JobPostingPrismaClient & { calls: string[] } {
+function createPrismaDouble(): JobPostingPrismaClient & { calls: string[]; auditTaskQueryArgs: Record<string, unknown>[] } {
   const calls: string[] = [];
+  const auditTaskQueryArgs: Record<string, unknown>[] = [];
   const row = createPrismaJobRow();
   const auditTaskRow = createPrismaAuditTaskRow();
   const historyRow = createPrismaHistoryRow();
 
   const client = {
     calls,
+    auditTaskQueryArgs,
     job: {
       async create(args: Record<string, unknown>) {
         calls.push(`job.create:${JSON.stringify(args).includes('routeKey')}`);
@@ -258,8 +260,14 @@ function createPrismaDouble(): JobPostingPrismaClient & { calls: string[] } {
         return auditTaskRow;
       },
       async findMany(args: Record<string, unknown>) {
+        auditTaskQueryArgs.push(args);
         calls.push(`jobAuditTask.findMany:${JSON.stringify(args).includes('routeKey')}`);
-        return [auditTaskRow];
+        return args.skip === 40 ? [] : [auditTaskRow];
+      },
+      async count(args: Record<string, unknown>) {
+        auditTaskQueryArgs.push(args);
+        calls.push(`jobAuditTask.count:${JSON.stringify(args).includes('routeKey')}`);
+        return 1;
       },
     },
     jobAuditHistory: {
@@ -1534,6 +1542,21 @@ async function runPrismaRepositorySeamContract() {
   assert.equal(repository instanceof JobPostingPrismaRepository, true);
   assert.equal(repository?.productionReady, false);
   assert.equal(repository?.auditTrailMode, 'seam');
+  const auditPage = await repository!.listAuditTasksPage({ status: JobStatus.PendingAudit, page: 2, pageSize: 20 });
+  assert.equal(auditPage.total, 1);
+  assert.equal(auditPage.items.length, 1);
+  assert.deepEqual(prisma.auditTaskQueryArgs[0], {
+    where: { auditType: 'job_posting', status: JobStatus.PendingAudit },
+    orderBy: [{ latestUpdatedAt: 'desc' }, { id: 'desc' }],
+    skip: 20,
+    take: 20,
+  });
+  assert.deepEqual(prisma.auditTaskQueryArgs[1], {
+    where: { auditType: 'job_posting', status: JobStatus.PendingAudit },
+  });
+  const emptyPage = await repository!.listAuditTasksPage({ page: 3, pageSize: 20 });
+  assert.equal(emptyPage.items.length, 0);
+  assert.equal(emptyPage.total, 1);
 
   assert.equal(
     createJobPostingPrismaRepositoryProviderForMode(prisma, {

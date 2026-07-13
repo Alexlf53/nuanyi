@@ -35,7 +35,7 @@ export class AdminJobPostingApplicationService {
     };
 
     return this.domainService.usesPrismaRuntime()
-      ? this.domainService.listAuditTasksRuntime({ status }).then((result) => toPage(result.items))
+      ? this.domainService.listAuditTasksPageRuntime({ status, page, pageSize }).then((result) => result ? { items: result.items, pagination: toPageMeta(page, pageSize, result.total) } : toPage(this.domainService.listAuditTasks({ status }).items))
       : toPage(this.domainService.listAuditTasks({ status }).items);
   }
 

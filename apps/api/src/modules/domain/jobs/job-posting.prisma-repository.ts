@@ -65,6 +65,7 @@ export interface JobPostingPrismaClient extends JobPostingPrismaTransaction {
   jobAuditTask: JobPostingPrismaTransaction['jobAuditTask'] & {
     findFirst(args: Record<string, unknown>): Promise<PrismaJobAuditTaskRowLike | null>;
     findMany(args: Record<string, unknown>): Promise<PrismaJobAuditTaskRowLike[]>;
+    count(args: Record<string, unknown>): Promise<number>;
   };
   jobAuditHistory: JobPostingPrismaTransaction['jobAuditHistory'] & {
     findMany(args: Record<string, unknown>): Promise<PrismaJobAuditHistoryRowLike[]>;
@@ -94,6 +95,7 @@ export interface JobPostingPrismaRepositoryPort {
   listPublished(): Promise<JobPostingRecord[]>;
   listPublishedPage(input: { page: number; pageSize: number; keyword?: string; city?: string; experienceRequirement?: string; educationRequirement?: string }): Promise<{ items: JobPostingRecord[]; total: number }>;
   listAuditTasks(status?: JobStatus): Promise<JobPostingAuditTask[]>;
+  listAuditTasksPage(input: { status?: JobStatus; page: number; pageSize: number }): Promise<{ items: JobPostingAuditTask[]; total: number }>;
   appendAuditHistory(entry: JobPostingAuditHistoryEntry): Promise<void>;
   listAuditHistory(auditTaskId: string): Promise<JobPostingAuditHistoryEntry[]>;
   listAuditHistoryByJobId(jobId: string): Promise<JobPostingAuditHistoryEntry[]>;
@@ -284,6 +286,15 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
     return rows.map(mapPrismaAuditTaskRow);
   }
 
+  async listAuditTasksPage(input: { status?: JobStatus; page: number; pageSize: number }) {
+    const where = { auditType: AuditType.JobPosting, ...(input.status ? { status: input.status } : {}) };
+    const [rows, total] = await Promise.all([
+      this.prisma.jobAuditTask.findMany({ where, orderBy: [{ latestUpdatedAt: 'desc' }, { id: 'desc' }], skip: (input.page - 1) * input.pageSize, take: input.pageSize }),
+      this.prisma.jobAuditTask.count({ where }),
+    ]);
+    return { items: rows.map(mapPrismaAuditTaskRow), total };
+  }
+
   async appendAuditHistory(entry: JobPostingAuditHistoryEntry): Promise<void> {
     await this.prisma.jobAuditHistory.create({
       data: toAuditHistoryCreateData(entry),
@@ -445,6 +456,7 @@ function isJobPostingPrismaClient(value: unknown): value is JobPostingPrismaClie
       typeof candidate.jobAuditTask.update === 'function' &&
       typeof candidate.jobAuditTask.findFirst === 'function' &&
       typeof candidate.jobAuditTask.findMany === 'function' &&
+      typeof candidate.jobAuditTask.count === 'function' &&
       candidate.jobAuditHistory &&
       typeof candidate.jobAuditHistory.create === 'function' &&
       typeof candidate.jobAuditHistory.findMany === 'function',

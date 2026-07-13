@@ -490,6 +490,10 @@ export class JobPostingDomainService {
     return this.toAuditTaskList(await this.prismaRepository.listAuditTasks(), query.status);
   }
 
+  async listAuditTasksPageRuntime(input: { status?: JobStatus; page: number; pageSize: number }) {
+    return this.prismaRepository ? this.prismaRepository.listAuditTasksPage(input) : null;
+  }
+
   private toAuditTaskList(rawTasksInput: JobPostingAuditTask[], requestedStatus?: JobStatus) {
     const rawTasks = rawTasksInput as Array<
       JobPostingAuditTask & {

@@ -16,9 +16,9 @@
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
 | 主目录 | `apps/api` |
-| 当前主线 | 小程序和企业职位 Prisma 分页 |
-| 最近完成 | `2026-07-13-api-perf-miniapp-public-job-pagination-01.md` |
-| 当前派工 | API-PERF-JOB-QUERY-PAGINATION-01 小程序公开职位切片已完成，待组长验收 |
+| 当前主线 | 平台职位审核 Prisma 分页 |
+| 最近完成 | `2026-07-13-api-perf-admin-job-audit-pagination-01.md` |
+| 当前派工 | API-PERF-ADMIN-JOB-AUDIT-PAGINATION-01 已完成，待组长验收 |
 
 ## 交接写法
 
@@ -29,7 +29,7 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-13-api-perf-miniapp-public-job-pagination-01.md`
+1. `handoffs/2026-07-13-api-perf-admin-job-audit-pagination-01.md`
 2. `handoffs/2026-07-13-api-b02-enterprise-auth-rolecode-seed-role-fix-01.md`
 3. `handoffs/2026-07-13-api-b02-enterprise-auth-rolecode-01.md`
 4. `handoffs/2026-07-13-api-d06-application-prisma-readback-latest-interview-fix-01.md`
