@@ -8,6 +8,7 @@ import { useState } from 'react';
 
 import { SmsCodeField } from '../../features/admin-auth/sms-code-field';
 import { AdminAuthApiError, adminAuthClient } from '../../features/platform-pages/shared/admin-auth-client';
+import { saveAdminSession } from '../../features/platform-pages/shared/admin-api-client';
 
 const { Title } = Typography;
 
@@ -21,7 +22,7 @@ type LoginFormValues = {
 };
 
 type ResetPasswordFormValues = {
-  account: string;
+  mobile: string;
   nextPassword: string;
   confirmPassword: string;
   code: string;
@@ -64,12 +65,10 @@ export default function AdminLoginPage() {
     setSubmitting(true);
 
     try {
-      if (loginMode === 'sms') {
-        await adminAuthClient.loginBySms({ mobile: values.mobile.trim(), code: values.smsCode.trim() });
-      } else {
-        await adminAuthClient.loginByPassword({ account: values.account.trim(), password: values.password });
-      }
-
+      const session = loginMode === 'sms'
+        ? await adminAuthClient.loginBySms({ mobile: values.mobile.trim(), code: values.smsCode.trim() })
+        : await adminAuthClient.loginByPassword({ account: values.account.trim(), password: values.password });
+      saveAdminSession(session);
       pushRedirect();
     } catch (caught) {
       setError(getErrorMessage(caught, '登录失败，请稍后重试'));
@@ -83,7 +82,7 @@ export default function AdminLoginPage() {
     setError('');
 
     try {
-      await adminAuthClient.sendSmsCode({ mobile });
+      await adminAuthClient.sendSmsCode({ mobile, scene: 'login' });
       setError('验证码已发送');
     } catch (caught) {
       setError(getErrorMessage(caught, '验证码发送失败'));
@@ -93,18 +92,18 @@ export default function AdminLoginPage() {
   const openResetModal = () => {
     setResetError('');
     setResetTip('');
-    resetForm.setFieldValue('account', form.getFieldValue('account') ?? '');
+    resetForm.setFieldValue('mobile', form.getFieldValue('mobile') ?? '');
     setResetOpen(true);
   };
 
   const handleSendResetSms = async () => {
-    const account = resetForm.getFieldValue('account');
+    const mobile = resetForm.getFieldValue('mobile');
     setResetError('');
     setResetTip('');
     setSendingResetCode(true);
 
     try {
-      await adminAuthClient.sendSmsCode({ mobile: account });
+      await adminAuthClient.sendSmsCode({ mobile, scene: 'reset' });
       setResetTip('验证码已发送');
     } catch (caught) {
       setResetError(getErrorMessage(caught, '验证码发送失败'));
@@ -119,7 +118,7 @@ export default function AdminLoginPage() {
 
     try {
       await adminAuthClient.resetPassword({
-        account: values.account.trim(),
+        mobile: values.mobile.trim(),
         code: values.code.trim(),
         nextPassword: values.nextPassword,
       });
@@ -169,10 +168,10 @@ export default function AdminLoginPage() {
                 form={form}
                 layout="vertical"
                 initialValues={{
-                  account: 'admin@nuanyi.local',
-                  mobile: '13800000000',
-                  password: 'nuanyi-demo',
-                  smsCode: '123456',
+                  account: '',
+                  mobile: '',
+                  password: '',
+                  smsCode: '',
                 }}
                 onFinish={handleLogin}
                 requiredMark={false}
@@ -235,7 +234,7 @@ export default function AdminLoginPage() {
                       />
                     </Form.Item>
                     <Form.Item label="验证码" name="smsCode" rules={[{ required: true, message: '请输入验证码' }]}>
-                      <SmsCodeField requireCaptcha onSendCode={handleSendLoginSms} />
+                      <SmsCodeField onSendCode={handleSendLoginSms} />
                     </Form.Item>
                   </>
                 )}
@@ -250,17 +249,6 @@ export default function AdminLoginPage() {
                   登录平台端
                 </Button>
               </Form>
-              <div className="admin-login-direct-link">
-                快速进入：
-                <Button
-                  type="link"
-                  onClick={() => {
-                    pushRedirect();
-                  }}
-                >
-                  直接进入平台端
-                </Button>
-              </div>
             </Card>
           </section>
         </div>
@@ -280,12 +268,12 @@ export default function AdminLoginPage() {
           <Form<ResetPasswordFormValues>
             form={resetForm}
             layout="vertical"
-            initialValues={{ account: '13800000000', code: '123456' }}
+            initialValues={{ mobile: '', code: '' }}
             onFinish={handleResetPassword}
             requiredMark={false}
           >
-            <Form.Item label="账号" name="account" rules={[{ required: true, message: '请输入账号' }]}>
-              <Input autoComplete="username" placeholder="请输入账号或绑定手机号" />
+            <Form.Item label="绑定手机号" name="mobile" rules={[{ required: true, message: '请输入绑定手机号' }]}>
+              <Input autoComplete="tel" inputMode="tel" placeholder="请输入绑定手机号" />
             </Form.Item>
             <Form.Item label="新密码" name="nextPassword" rules={[{ required: true, message: '请输入新密码' }]}>
               <Input.Password autoComplete="new-password" placeholder="至少 6 位" />

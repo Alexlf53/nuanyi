@@ -23,8 +23,14 @@ export type AdminRequestJsonOptions = {
 };
 
 export const ADMIN_SESSION_ACCOUNT_HEADER = 'x-admin-session-account-id';
-const DEMO_ADMIN_SESSION_ACCOUNT_ID = 'platform-auditor-demo';
+export const ADMIN_SESSION_ROLE_HEADER = 'x-admin-session-role-code';
 const ADMIN_API_DEFAULT_ORIGIN = 'http://127.0.0.1:3001';
+const ADMIN_SESSION_STORAGE_KEY = 'nuanyi.admin.session';
+
+export type AdminSession = {
+  accountId: string;
+  roleCode: string;
+};
 
 export function getAdminApiBaseUrl() {
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') ?? '';
@@ -42,7 +48,45 @@ export function buildAdminApiUrl(path: string, basePath = '') {
 }
 
 export function getAdminSessionAccountId() {
-  return process.env.NEXT_PUBLIC_ADMIN_SESSION_ACCOUNT_ID ?? DEMO_ADMIN_SESSION_ACCOUNT_ID;
+  return getAdminSession().accountId;
+}
+
+export function getAdminSessionRoleCode() {
+  return getAdminSession().roleCode;
+}
+
+export function saveAdminSession(session: AdminSession) {
+  if (typeof window !== 'undefined') {
+    window.localStorage.setItem(ADMIN_SESSION_STORAGE_KEY, JSON.stringify(session));
+  }
+}
+
+function getStoredAdminSession(): AdminSession | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  const value = window.localStorage.getItem(ADMIN_SESSION_STORAGE_KEY);
+  if (!value) {
+    return null;
+  }
+
+  try {
+    const session = JSON.parse(value) as Partial<AdminSession>;
+    return typeof session.accountId === 'string' && typeof session.roleCode === 'string'
+      ? { accountId: session.accountId, roleCode: session.roleCode }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getAdminSession(): AdminSession {
+  const session = getStoredAdminSession();
+  if (!session) {
+    throw new Error('平台登录状态缺失，请先登录');
+  }
+  return session;
 }
 
 export async function readAdminApiErrorMessage(response: Response) {
@@ -79,11 +123,15 @@ export async function requestAdminJson<T>(
     createError,
   }: AdminRequestJsonOptions,
 ): Promise<T> {
+  const session = includeAdminSessionHeader ? getAdminSession() : null;
   const response = await fetch(buildAdminApiUrl(path, basePath), {
     ...init,
     headers: {
       ...(init?.body ? { 'content-type': 'application/json' } : {}),
-      ...(includeAdminSessionHeader ? { [ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId() } : {}),
+      ...(session ? {
+        [ADMIN_SESSION_ACCOUNT_HEADER]: session.accountId,
+        [ADMIN_SESSION_ROLE_HEADER]: session.roleCode,
+      } : {}),
       ...init?.headers,
     },
   });

@@ -1,6 +1,6 @@
 'use client';
 
-import { requestAdminJson } from './admin-api-client';
+import { buildAdminApiUrl, readAdminApiErrorMessage } from './admin-api-client';
 
 export type AdminLoginMode = 'password' | 'sms';
 
@@ -16,18 +16,25 @@ export type AdminSmsLoginPayload = {
 
 export type AdminSendSmsCodePayload = {
   mobile: string;
+  scene: 'login' | 'reset';
 };
 
 export type AdminResetPasswordPayload = {
-  account: string;
+  mobile: string;
   code: string;
   nextPassword: string;
 };
 
-export type AdminAuthResult = {
-  accountId?: string;
-  displayName?: string;
-  token?: string;
+export type AdminAuthSession = {
+  accountId: string;
+  roleCode: string;
+  token: string;
+};
+
+export type AdminSmsCodeResult = {
+  phone: string;
+  code: string;
+  expiresAt: string;
 };
 
 export class AdminAuthApiError extends Error {
@@ -40,9 +47,6 @@ export class AdminAuthApiError extends Error {
   }
 }
 
-export const ADMIN_AUTH_API_SOURCE =
-  process.env.NEXT_PUBLIC_ADMIN_AUTH_API_SOURCE === 'mock' ? 'mock' : 'api';
-
 export const adminAuthEndpoints = {
   loginByPassword: 'POST /api/v1/admin/auth/login/password',
   loginBySms: 'POST /api/v1/admin/auth/login/sms',
@@ -50,56 +54,79 @@ export const adminAuthEndpoints = {
   resetPassword: 'POST /api/v1/admin/auth/reset-password',
 } as const;
 
-function requestJson<T>(path: string, body: unknown) {
-  return requestAdminJson<T>(path, {
-    init: { method: 'POST', body: JSON.stringify(body) },
-    invalidEnvelopeMessage: '登录接口响应格式错误',
-    createError: (message, status) => new AdminAuthApiError(message, status),
+async function requestJson<T>(path: string, body: unknown): Promise<T> {
+  const response = await fetch(buildAdminApiUrl(path), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
   });
+
+  if (!response.ok) {
+    throw new AdminAuthApiError(await readAdminApiErrorMessage(response), response.status);
+  }
+
+  return await response.json() as T;
 }
 
-const adminAuthRealClient = {
-  loginByPassword(payload: AdminPasswordLoginPayload) {
-    return requestJson<AdminAuthResult>('/api/v1/admin/auth/login/password', {
+function requireSession(value: unknown): AdminAuthSession {
+  if (
+    !value
+    || typeof value !== 'object'
+    || typeof (value as Partial<AdminAuthSession>).accountId !== 'string'
+    || typeof (value as Partial<AdminAuthSession>).roleCode !== 'string'
+    || typeof (value as Partial<AdminAuthSession>).token !== 'string'
+  ) {
+    throw new AdminAuthApiError('登录接口响应格式错误', 502);
+  }
+
+  return value as AdminAuthSession;
+}
+
+function requireSmsCodeResult(value: unknown): AdminSmsCodeResult {
+  if (
+    !value
+    || typeof value !== 'object'
+    || typeof (value as Partial<AdminSmsCodeResult>).phone !== 'string'
+    || typeof (value as Partial<AdminSmsCodeResult>).code !== 'string'
+    || typeof (value as Partial<AdminSmsCodeResult>).expiresAt !== 'string'
+  ) {
+    throw new AdminAuthApiError('验证码接口响应格式错误', 502);
+  }
+
+  return value as AdminSmsCodeResult;
+}
+
+export const adminAuthClient = {
+  async loginByPassword(payload: AdminPasswordLoginPayload) {
+    return requireSession(await requestJson('/api/v1/admin/auth/login/password', {
       credential: payload.account,
       password: payload.password,
-    });
+    }));
   },
-  loginBySms(payload: AdminSmsLoginPayload) {
-    return requestJson<AdminAuthResult>('/api/v1/admin/auth/login/sms', {
+  async loginBySms(payload: AdminSmsLoginPayload) {
+    return requireSession(await requestJson('/api/v1/admin/auth/login/sms', {
       phone: payload.mobile,
       code: payload.code,
-    });
+    }));
   },
-  sendSmsCode(payload: AdminSendSmsCodePayload) {
-    return requestJson<AdminAuthResult>('/api/v1/admin/auth/send-sms-code', {
+  async sendSmsCode(payload: AdminSendSmsCodePayload) {
+    return requireSmsCodeResult(await requestJson('/api/v1/admin/auth/send-sms-code', {
       phone: payload.mobile,
-      scene: 'login',
-    });
+      scene: payload.scene,
+    }));
   },
-  resetPassword(payload: AdminResetPasswordPayload) {
-    return requestJson<AdminAuthResult>('/api/v1/admin/auth/reset-password', {
-      phone: payload.account,
-      code: payload.code,
-      nextPassword: payload.nextPassword,
+  async resetPassword(payload: AdminResetPasswordPayload) {
+    const response = await fetch(buildAdminApiUrl('/api/v1/admin/auth/reset-password'), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        phone: payload.mobile,
+        code: payload.code,
+        nextPassword: payload.nextPassword,
+      }),
     });
+    if (!response.ok) {
+      throw new AdminAuthApiError(await readAdminApiErrorMessage(response), response.status);
+    }
   },
 };
-
-const adminAuthMockClient = {
-  loginByPassword() {
-    return Promise.reject(new AdminAuthApiError('登录失败，请稍后重试', 501));
-  },
-  loginBySms() {
-    return Promise.reject(new AdminAuthApiError('登录失败，请稍后重试', 501));
-  },
-  sendSmsCode() {
-    return Promise.reject(new AdminAuthApiError('验证码发送失败，请稍后再试', 501));
-  },
-  resetPassword() {
-    return Promise.reject(new AdminAuthApiError('密码重置失败，请稍后重试', 501));
-  },
-};
-
-export const adminAuthClient =
-  ADMIN_AUTH_API_SOURCE === 'api' ? adminAuthRealClient : adminAuthMockClient;

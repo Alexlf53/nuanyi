@@ -1,32 +1,34 @@
 {
-  "id": "ADMIN-A05-ROLE-PERMISSION-READBACK-01",
-  "module": "platform-rbac-runtime",
-  "goal": "让角色、权限、菜单/按钮权限页面消费持久化 RBAC API，并完成保存后的列表与详情读回验收。",
+  "id": "ADMIN-B03-AUTH-API-CONSUMPTION-01",
+  "module": "platform-auth-api-consumption",
+  "goal": "平台端登录、短信验证码、密码登录和重置密码消费既有 admin auth API，并将登录会话用于后续平台请求。",
   "scope": [
     "apps/admin-web",
     "docs/tasks/admin-web"
   ],
   "files_hint": [
-    "apps/admin-web/src/features/platform-pages/settings",
+    "apps/admin-web/src/app/login",
+    "apps/admin-web/src/features/platform-pages/shared",
     "apps/admin-web/scripts/acceptance",
     "apps/admin-web/scripts/source-guards"
   ],
   "acceptance": [
-    "角色列表和权限编辑通过 admin RBAC adapter 消费持久化 API",
-    "菜单/按钮权限分组来自 shared-kernel 权限展示元信息，不由页面静态矩阵提供业务来源",
-    "保存后通过 GET 角色列表和 GET 角色详情读回并断言权限码"
+    "密码登录、短信验证码登录和密码重置调用 /api/v1/admin/auth/* 正常 API",
+    "不保留 501 或 mock 认证回退路径",
+    "登录返回的 accountId 和 roleCode 保存为平台请求 session seam，并用于 RBAC 请求 header",
+    "无已保存 API session 时不得回退 env 或演示身份，必须明确要求登录"
   ],
   "test": [
-    "ADMIN_RBAC_READBACK_API_BASE_URL=http://127.0.0.1:3010 pnpm --filter @nuanyi/admin-web acceptance:rbac-role-permission-readback",
+    "ADMIN_AUTH_API_BASE_URL=http://127.0.0.1:3011 pnpm --filter @nuanyi/admin-web acceptance:admin-auth-api-consumption",
     "pnpm --filter @nuanyi/admin-web typecheck",
     "pnpm --filter @nuanyi/admin-web build",
-    "cd apps/admin-web && node --experimental-strip-types scripts/source-guards/admin-rbac-role-permission-runtime.typecheck.ts",
+    "cd apps/admin-web && pnpm verify:admin-auth-api-consumption",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "API 集成服务地址为 http://127.0.0.1:3010",
+    "API 集成服务地址为 http://127.0.0.1:3011",
     "不改状态规则、DTO 或 API 领域逻辑",
-    "禁止 mock 成功、手工写库或复制权限规则"
+    "禁止 mock 成功、手工写库、env/demo 会话回退或接入真实短信供应商"
   ]
 }
