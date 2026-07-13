@@ -1,30 +1,32 @@
 {
-  "id": "ADMIN-PERF-INTERVIEW-DETAIL-FANOUT-01",
-  "module": "admin-interview-read-performance",
-  "goal": "消除平台面试列表的 1 + N 详情请求，保持现有列表、筛选、详情与动作 DTO/交互不变。",
+  "id": "ADMIN-A05-ROLE-PERMISSION-PERSISTED-MENU-ACTION-01",
+  "module": "admin-rbac-persisted-menu-action-readback",
+  "goal": "平台角色权限页、菜单与按钮可见性统一读取既有持久化 RBAC API，移除 adminRouteMatrix/前端权限分组作为权限真源的用法。",
   "scope": [
     "apps/admin-web",
     "docs/tasks/admin-web"
   ],
   "files_hint": [
-    "apps/admin-web/src/features/platform-pages/interviews",
+    "apps/admin-web/src/features/admin-shell.tsx",
+    "apps/admin-web/src/features/platform-pages",
+    "apps/admin-web/src/features/platform-pages/shared",
     "apps/admin-web/scripts"
   ],
   "acceptance": [
-    "首屏列表只产生一次列表 HTTP 请求，不为每个列表项并发详情请求",
-    "打开单条详情时才请求详情，或列表 DTO 已包含当前列表展示字段",
-    "筛选、分组统计、详情与动作读回保持原有行为",
-    "补请求次数/adapter 回归、typecheck、build 与 diff check"
+    "角色列表、权限码、菜单/按钮可见性均由已存在的持久化 RBAC API 读回驱动",
+    "adminRouteMatrix 仅可保留路由标题、导航顺序和 breadcrumb，不再决定当前角色的授权结果",
+    "API 返回的无权限或会话缺失状态有安全页面反馈，不能回退静态管理员权限",
+    "补 API readback/可见性回归、typecheck、build 与 diff check"
   ],
   "test": [
-    "pnpm --filter @nuanyi/admin-web acceptance:admin-interview-detail-fanout",
+    "新增或更新平台 RBAC 菜单/按钮持久化 readback 回归",
     "pnpm --filter @nuanyi/admin-web typecheck",
     "pnpm --filter @nuanyi/admin-web build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "不改 API、shared-kernel、状态规则或权限语义。",
-    "优先消费现有列表字段；若缺少必要字段，记录 API contract 缺口，不能在前端批量补详情。"
+    "不改 apps/api 或 shared-kernel；缺少菜单/按钮权限字段时记录 contract 缺口，不以本地矩阵伪造授权。",
+    "导航信息与权限决策必须分离，避免影响既有页面标题和路由结构。"
   ]
 }

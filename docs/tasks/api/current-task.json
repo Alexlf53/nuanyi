@@ -1,31 +1,32 @@
 {
-  "id": "API-B02-ENTERPRISE-AUTH-ROLECODE-01",
-  "module": "enterprise-auth-session-contract",
-  "goal": "让既有企业认证 API 的密码登录和短信登录返回稳定的 companyId、accountId、roleCode，会话契约可被企业端直接保存并用于现有 header session seam。",
+  "id": "API-A05-RBAC-RUNTIME-ENFORCEMENT-01",
+  "module": "rbac-runtime-enforcement",
+  "goal": "按既有路由权限元数据，让平台、企业、小程序的受保护路由在运行时统一执行权限校验并返回结构化 403；不改现有 header session seam。",
   "scope": [
     "apps/api",
     "docs/tasks/api"
   ],
   "files_hint": [
-    "apps/api/src/modules/apps/enterprise/auth",
-    "apps/api/src/modules/domain/auth",
-    "apps/api/test"
+    "apps/api/src/modules/foundation/auth/route-permission.guard.ts",
+    "apps/api/src/modules/foundation/auth/route-permission-registry.ts",
+    "apps/api/src/modules/foundation/auth/authorization-policy.ts",
+    "apps/api/test/rbac-runtime-scope-http-contract.test.ts"
   ],
   "acceptance": [
-    "企业密码登录和短信登录响应均包含非空 companyId、accountId、roleCode 与 token",
-    "roleCode 源自服务端稳定映射或既有角色来源，不由企业前端默认或拼接",
-    "重置密码不改变该会话响应契约",
-    "提供真实 HTTP contract，证明企业端可用返回字段构造现有 x-enterprise-session-* header"
+    "所有带 @RequireRoutePermission 的平台、企业、小程序 P0 路由均实际经过统一 guard，而非只覆盖平台角色保存接口",
+    "无会话、权限不足均返回稳定结构化 401/403，响应不泄露内部权限实现",
+    "平台、企业、小程序各至少有一条真实 HTTP contract 覆盖允许与拒绝路径",
+    "保留既有 controller、DTO、header session seam 和业务状态语义"
   ],
   "test": [
-    "新增或更新企业 auth HTTP contract",
+    "新增或更新三端 RBAC runtime HTTP contract",
     "pnpm --filter @nuanyi/api typecheck",
     "pnpm --filter @nuanyi/api build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "不接真实外部 session 或短信供应商；保留当前 header session seam。",
-    "禁止在企业端用默认 roleCode 或 mock session 绕过此契约。"
+    "不得在 controller/service 中散落临时角色 if/else；复用 foundation auth 的路由元数据和 policy。",
+    "API-A05-DATA-SCOPE-01 在本任务合入后再开始，避免并发改动同一 auth 底座。"
   ]
 }

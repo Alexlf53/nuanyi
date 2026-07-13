@@ -1,32 +1,32 @@
 {
-  "id": "ENTERPRISE-B02-AUTH-API-CONSUMPTION-01",
-  "module": "enterprise-auth-api-consumption",
-  "goal": "消费 API-B02 返回的 companyId、accountId、roleCode，完成企业登录、短信验证码、密码重置及登录后请求 session seam；移除演示验证码和本地 mock role/cookie 成功路径。",
+  "id": "ENTERPRISE-A05-RBAC-403-CONSUMPTION-01",
+  "module": "enterprise-rbac-runtime-feedback",
+  "goal": "让企业端的角色、账号与受保护请求统一消费 API 结构化 401/403，登录会话失效或权限不足时给出安全、可恢复的界面反馈，不回退 mock role/session。",
   "scope": [
     "apps/enterprise-web",
     "docs/tasks/enterprise-web"
   ],
   "files_hint": [
-    "apps/enterprise-web/src/app/login",
-    "apps/enterprise-web/src/features/enterprise-auth",
-    "apps/enterprise-web/src/features/enterprise-pages"
+    "apps/enterprise-web/src/features/enterprise-session",
+    "apps/enterprise-web/src/features/enterprise-pages/enterprise-rbac-client.ts",
+    "apps/enterprise-web/src/features/enterprise-shell",
+    "apps/enterprise-web/scripts"
   ],
   "acceptance": [
-    "密码登录、短信登录、发送验证码、重置密码均调用 /api/v1/enterprise/auth/*",
-    "仅保存 API 返回的 companyId、accountId、roleCode；无会话时请求明确失败，不回退本地账号、cookie 或默认角色",
-    "登录后企业 RBAC 或职位请求携带正确 x-enterprise-session-* headers",
-    "完成真实 HTTP 验收、typecheck、build、页面 HTTP 200 与 diff check"
+    "API 的结构化 401/403 被统一映射为企业端安全中文反馈，并保留可登录/返回操作",
+    "角色、账号、职位或企业资料的现有 adapter 不再各自解析不同错误结构",
+    "无会话或权限不足不得回退默认角色、演示账号或本地成功状态",
+    "补最小 adapter/runtime 验收、typecheck、build 与 diff check"
   ],
   "test": [
-    "pnpm --filter @nuanyi/enterprise-web verify:auth-api-consumption",
-    "node apps/enterprise-web/scripts/verify-enterprise-auth-api-consumption.mjs",
+    "新增企业端结构化认证/权限错误消费验收",
     "pnpm --filter @nuanyi/enterprise-web typecheck",
     "pnpm --filter @nuanyi/enterprise-web build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "API-B02 已合入 local main；仅接受 API 返回 roleCode，不伪造角色或提交 mock 成功路径。",
-    "不接真实短信供应商。"
+    "不改 apps/api、shared-kernel 或认证成功会话契约。",
+    "兼容当前 header session seam；API-A05 runtime enforcement 合入后应可直接消费其结构化响应。"
   ]
 }
