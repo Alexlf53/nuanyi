@@ -18,8 +18,8 @@
 
 - 分支：`fix/admin-cr-action-permission-fail-closed-20260713`。
 - 基线：`main@c9acc243`。
-- 提交：待本轮提交。
-- 工作树：提交后确认 clean。
+- 运行时代码提交：`c0260836 fix: fail closed lead action permissions`。
+- 文档修正：本次 handoff 修正单独提交；提交后工作树 clean。
 
 ## 风险与下一步
 
