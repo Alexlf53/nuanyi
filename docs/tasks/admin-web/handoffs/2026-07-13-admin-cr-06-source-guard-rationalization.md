@@ -18,7 +18,7 @@
 - `../api/node_modules/.bin/tsx src/features/platform-pages/shared/admin-mvp-flow-truth-gate.typecheck.ts`（在 `apps/admin-web` cwd）：通过。
 - `pnpm --filter @nuanyi/admin-web typecheck`：通过。
 - `pnpm --filter @nuanyi/admin-web build`：通过。
-- `git diff --check`：待提交前复核。
+- `git diff --check`：通过。
 
 ## 风险与未完成事项
 
@@ -29,4 +29,7 @@
 
 - 分支：`refactor/admin-cr-lead-source-guard-20260713`。
 - 工作树：`/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/admin-cr-lead-source-guard-20260713`。
-- 提交：本轮聚焦提交，提交后以 `git log -1` 核对。
+- rebase 基线：`main@042fac0b`。
+- guard 拆分提交：`a7bc9f6d refactor: split admin lead pool source guard`。
+- 自审覆盖修复提交：`8723b048 fix: preserve admin lead guard coverage`。
+- 文档提交：本次 handoff 修正提交，提交后工作树 clean。
