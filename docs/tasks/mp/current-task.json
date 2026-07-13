@@ -1,11 +1,11 @@
 {
-  "id": "MP-CR-04-RUNTIME-DEBUG-PRODUCTION-ISOLATION",
-  "module": "miniapp-runtime-debug-production-isolation",
-  "goal": "运行态调试面板只服务开发验收，生产构建不能由 URL 参数启用或篡改运行态。",
-  "scope": ["apps/mp/src/composables/useRuntimeMock.ts", "apps/mp/src/components/RuntimeMockPanel.vue", "apps/mp/src/pages", "apps/mp/scripts", "docs/tasks/mp"],
-  "files_hint": ["docs/tasks/mp/cr/MP-CR-04-runtime-debug-production-isolation.md", "apps/mp/src/composables/useRuntimeMock.ts", "apps/mp/src/components/RuntimeMockPanel.vue"],
-  "acceptance": ["生产构建即使 URL 含 runtimeMock=1 也不渲染调试面板", "开发构建仅在明确环境开关下显示面板", "职位/记录/消息正式 loading/empty/error 不变", "不新增生产 mock 数据路径"],
-  "test": ["小程序 runtime debug production guard", "pnpm exec tsc --noEmit", "pnpm exec vite build", "git diff --check"],
+  "id": "MP-CR-02-SESSION-TRUST-BOUNDARY",
+  "module": "miniapp-session-trust-boundary",
+  "goal": "小程序请求统一消费 API Bearer/session 真源，不再信任本地 userId 或 header 伪造本人身份。",
+  "scope": ["apps/mp/src/adapters", "apps/mp/src/composables", "apps/mp/src/pages", "apps/mp/scripts", "docs/tasks/mp"],
+  "files_hint": ["docs/tasks/mp/cr/MP-CR-02-session-trust-boundary.md", "apps/mp/src/features/miniapp-session/miniapp-session.ts", "apps/mp/src/adapters"],
+  "acceptance": ["投递、面试、消息、简历和认证请求统一携带 Bearer token", "不再从本地 userId 或可编辑 header 推导数据范围", "401/403 保持结构化错误和正式 error/empty 状态，不回退 fixture", "不在小程序本地解析角色或权限，不改 API/shared-kernel/业务状态机"],
+  "test": ["小程序 session trust boundary guard", "pnpm exec tsc --noEmit", "pnpm exec vite build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["MP-CR-01 与 MP-CR-02 已合入；本轮不等待 API-CR-05，不修改 API、RBAC、投递、消息或认证交互。", "一次只做本任务；完成前必须更新小程序 handoff、验证、commit 并保持工作树 clean。"]
+  "notes": ["MP-CR-04 已合入；API-CR-01 至 03 已具备，当前只消费 API token/session，不在本地实现 RBAC。", "一次只做本任务；先确认 worktree 和目标文件，再实现 3-5 个文件。完成前必须更新小程序 handoff、验证、commit 并保持工作树 clean。"]
 }
