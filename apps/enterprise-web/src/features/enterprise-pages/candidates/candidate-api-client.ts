@@ -1,24 +1,13 @@
 import type { CandidateListQuery, CandidateRecord } from './candidate-contract';
 import type { CandidateApiDetailDto, CandidateApiListItemDto } from './candidate-mapper';
 import { fromCandidateDetailDto, fromCandidateListItemDto } from './candidate-mapper';
+import { requestEnterpriseApi } from '../../enterprise-session/enterprise-api-transport';
 
 type CandidateApiSource = 'mock' | 'api';
-
-interface CandidateApiResponse<T> {
-  success: boolean;
-  data?: T;
-  error?: {
-    message?: string;
-  };
-}
 
 interface CandidateApiListData {
   items?: CandidateApiListItemDto[];
 }
-
-const candidateApiBaseUrl = normalizeClientApiBaseUrl(
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
-);
 
 export function getCandidateApiSource(): CandidateApiSource {
   return process.env.NEXT_PUBLIC_ENTERPRISE_CANDIDATE_API_SOURCE === 'mock' ? 'mock' : 'api';
@@ -45,19 +34,12 @@ export async function getEnterpriseCandidateFromApi(candidateId: string): Promis
 }
 
 async function requestEnterpriseCandidateApi<T>(path: string): Promise<T> {
-  const response = await fetch(resolveEnterpriseCandidateApiUrl(path), {
+  const payload = await requestEnterpriseApi<T>(path, {
     method: 'GET',
     cache: 'no-store',
-    headers: {
-      'content-type': 'application/json',
-    },
+    fallbackMessage: '人才接口请求失败，请稍后重试。',
   });
 
-  if (!response.ok) {
-    throw new Error(await resolveEnterpriseCandidateApiErrorMessage(response));
-  }
-
-  const payload = await response.json() as CandidateApiResponse<T>;
   if (!payload.success) {
     throw new Error(payload.error?.message ?? '人才接口返回失败');
   }
@@ -66,31 +48,4 @@ async function requestEnterpriseCandidateApi<T>(path: string): Promise<T> {
   }
 
   return payload.data;
-}
-
-function normalizeClientApiBaseUrl(value: string | undefined): string {
-  if (!value) {
-    return '';
-  }
-
-  const baseUrl = value.replace(/\/$/, '');
-  if (baseUrl.endsWith('/api/v1')) {
-    return baseUrl;
-  }
-
-  return baseUrl.endsWith('/api') ? `${baseUrl}/v1` : `${baseUrl}/api/v1`;
-}
-
-function resolveEnterpriseCandidateApiUrl(path: string): string {
-  const apiPath = path.startsWith('/') ? path : `/${path}`;
-  return candidateApiBaseUrl ? `${candidateApiBaseUrl}${apiPath}` : `/api/v1${apiPath}`;
-}
-
-async function resolveEnterpriseCandidateApiErrorMessage(response: Response): Promise<string> {
-  try {
-    const payload = await response.json() as { message?: string; error?: { message?: string } };
-    return payload.error?.message ?? payload.message ?? `人才接口请求失败：${response.status}`;
-  } catch {
-    return `人才接口请求失败：${response.status}`;
-  }
 }
