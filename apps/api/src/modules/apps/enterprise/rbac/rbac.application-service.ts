@@ -3,7 +3,6 @@ import {
   EnterprisePermissionCode,
 } from '@nuanyi/shared-kernel';
 import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../../foundation/audit-log/audit-log-writer';
-import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import {
   InMemoryRbacPermissionSource,
@@ -44,8 +43,6 @@ export class EnterpriseRbacApplicationService {
   constructor(
     @Inject(AUDIT_LOG_WRITER)
     private readonly auditLogWriter: AuditLogWriterPort,
-    @Inject(EnterpriseSessionService)
-    private readonly enterpriseSessionService: EnterpriseSessionService,
     @Inject(RBAC_PERMISSION_SOURCE)
     private readonly rbacPermissionSource: RbacPermissionSourcePort = new InMemoryRbacPermissionSource(),
     @Inject(EnterpriseAccountPrismaRepository)
@@ -76,9 +73,11 @@ export class EnterpriseRbacApplicationService {
   async saveRole(
     roleId: string,
     permissionCodes: EnterprisePermissionCode[],
-    sessionHeaders: { companyId?: string; accountId?: string },
+    requestContext: RequestContext,
   ): Promise<EnterpriseRoleDto> {
-    const session = this.enterpriseSessionService.resolve(sessionHeaders);
+    if (requestContext.source !== 'enterprise' || !requestContext.actor.companyId) {
+      throw new Error('Enterprise request context is required');
+    }
     const role = await this.rbacPermissionSource.saveRolePermissions('enterprise', roleId, permissionCodes) as EnterpriseRoleDto | null;
     if (!role) {
       throw new NotFoundException('角色不存在');
@@ -89,7 +88,7 @@ export class EnterpriseRbacApplicationService {
       resourceKind: 'application',
       action: 'update',
       outcome: 'accepted',
-      correlationId: `${session.companyId}:${roleId}`,
+      correlationId: `${requestContext.actor.companyId}:${roleId}`,
     });
     return role;
   }

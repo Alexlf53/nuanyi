@@ -89,12 +89,35 @@ async function main() {
       body: JSON.stringify({ name: '缺少令牌员工', phone: `1${String(Date.now() + 2).slice(-10)}`, roleCode: EnterpriseRoleCode.Hr }),
     });
     assert.equal(missingTokenAccountCreate.status, 401);
+    const noTokenRoleSave = await request<{ success: false; error: { code: string } }>(runtime.baseUrl, '/api/v1/enterprise/roles/enterprise_admin', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ permissionCodes: [] }),
+    });
+    assert.equal(noTokenRoleSave.status, 401, JSON.stringify(noTokenRoleSave.body));
+    const roles = await request<{ data: { items: Array<{ roleId: string; permissionCodes: string[] }> } }>(runtime.baseUrl, '/api/v1/enterprise/roles');
+    const adminRole = roles.body.data.items.find((role) => role.roleId === EnterpriseRoleCode.Admin);
+    assert.ok(adminRole);
+    const adminRoleSave = await request<{ data: { roleId: string } }>(runtime.baseUrl, '/api/v1/enterprise/roles/enterprise_admin', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${enterpriseToken}` },
+      body: JSON.stringify({ permissionCodes: adminRole.permissionCodes }),
+    });
+    assert.equal(adminRoleSave.status, 200, JSON.stringify(adminRoleSave.body));
+    assert.equal(adminRoleSave.body.data.roleId, EnterpriseRoleCode.Admin);
     const lowPrivilegeLogin = await request<{ token: string }>(runtime.baseUrl, '/api/v1/enterprise/auth/login/password', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ phone: lowPrivilegePhone, password: '123456' }),
     });
     assert.equal(lowPrivilegeLogin.status, 201);
+    const lowPrivilegeRoleSave = await request<{ success: false; error: { code: string } }>(runtime.baseUrl, '/api/v1/enterprise/roles/enterprise_admin', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${lowPrivilegeLogin.body.token}` },
+      body: JSON.stringify({ permissionCodes: adminRole.permissionCodes }),
+    });
+    assert.equal(lowPrivilegeRoleSave.status, 403, JSON.stringify(lowPrivilegeRoleSave.body));
+    assert.equal(lowPrivilegeRoleSave.body.error.code, 'AUTH_PERMISSION_DENIED');
     const lowPrivilegeAccountCreate = await request<{ success: false; error: { code: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${lowPrivilegeLogin.body.token}` },
