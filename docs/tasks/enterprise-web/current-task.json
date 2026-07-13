@@ -1,11 +1,11 @@
 {
-  "id": "ENTERPRISE-CR-06-API-TRANSPORT-UNIFICATION",
-  "module": "enterprise-api-transport-unification",
-  "goal": "为候选人与工作台 API 客户端抽取统一 transport，消除重复 base URL、JSON 请求和非 2xx 处理。",
-  "scope": ["apps/enterprise-web/src/features/enterprise-pages/candidates/candidate-api-client.ts", "apps/enterprise-web/src/features/enterprise-pages/dashboard/workbench-api-client.ts", "apps/enterprise-web/src/features/enterprise-session", "apps/enterprise-web/scripts", "docs/tasks/enterprise-web"],
-  "files_hint": ["docs/tasks/enterprise-web/cr/ENTERPRISE-CR-06-api-transport-unification.md", "apps/enterprise-web/src/features/enterprise-pages/candidates/candidate-api-client.ts", "apps/enterprise-web/src/features/enterprise-pages/dashboard/workbench-api-client.ts"],
-  "acceptance": ["两个客户端共享 transport，不重复实现 URL/JSON/non-2xx 处理", "相对 /api/v1 和 NEXT_PUBLIC_API_BASE_URL 均正确", "成功返回既有 DTO，失败抛出可消费错误且不回退 mock", "不迁移其他客户端"],
-  "test": ["transport target contract", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
+  "id": "ENTERPRISE-CR-04-ACCOUNT-RUNTIME-CRUD",
+  "module": "enterprise-account-runtime-crud",
+  "goal": "企业账号、角色和权限页面接入 API-CR-05 的真实 Prisma/API 读回，移除账号列表 mock。",
+  "scope": ["apps/enterprise-web/src/features/enterprise-pages", "apps/enterprise-web/src/features/enterprise-session", "apps/enterprise-web/scripts", "docs/tasks/enterprise-web"],
+  "files_hint": ["docs/tasks/enterprise-web/cr/ENTERPRISE-CR-04-account-runtime-crud.md", "apps/enterprise-web/src/features/enterprise-pages", "apps/enterprise-web/src/features/enterprise-session"],
+  "acceptance": ["账号列表从企业 API 读回，创建员工走现有 API，不在前端硬编码密码或权限业务判断", "Admin/HR/Readonly 角色权限保存后重新读回，不使用本地 mock role/session", "统一 Bearer token，401/403 显示正式错误态，只透传 mustChangePassword，不新增改密弹窗或拦截"],
+  "test": ["企业账号角色真实 API readback smoke", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["ENTERPRISE-CR-03 已合入；本轮不等待 API-CR-05，不修改 API、shared-kernel、RBAC 或账号 CRUD。", "一次只做本任务；完成前必须更新企业端 handoff、commit 并保持工作树 clean。"]
+  "notes": ["ENTERPRISE-CR-03 与 CR-06 已合入；API-CR-05 已合入，当前可接账号运行时 CRUD。", "一次只做本任务；完成前必须更新企业端 handoff、commit 并保持工作树 clean。"]
 }
