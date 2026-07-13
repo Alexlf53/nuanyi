@@ -25,6 +25,8 @@
 5. 既有 admin、miniapp 演示认证不得被本任务改变；内存实现如保留，必须不能参与企业真实认证路径。
 6. 不实现首次登录弹窗、强制改密拦截、业务接口限制、角色授权解析、角色权限迁移或 RBAC CRUD。
 
+本轮例外：为证明重启后的 HR token 不会获得管理员权限，允许补齐已有 `roleCode` 的最小 Admin/HR 权限解析；不扩展为完整 API-CR-02。
+
 ## 验收
 
 1. 正常 API 流程创建企业员工。
@@ -32,6 +34,7 @@
 3. 通过现有企业改密流程修改密码；数据库读回 `mustChangePassword: false`。
 4. 新建 repository/重启应用后，旧密码失败、新密码成功。
 5. admin、miniapp 既有 auth contract 继续通过。
+6. 重启后持久化 HR token 调创建员工返回结构化 403，管理员 token 返回 201。
 
 ## 最小验证
 

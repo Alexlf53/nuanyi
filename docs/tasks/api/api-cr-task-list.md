@@ -26,7 +26,7 @@
 
 ## 当前项
 
-仅执行 `API-CR-01-AUTH-SOURCE-UNIFICATION`。详细要求见 `cr/API-CR-01-auth-source-unification.md`。CR-01 合并后，下一项读取 ADR-001 和 `cr/API-CR-02-enterprise-runtime-role-resolution.md`。
+仅执行 `API-CR-01-AUTH-SOURCE-UNIFICATION`。当前允许为低权限 403 合同补齐已有 Admin/HR roleCode 的最小解析，不等同于提前实施 CR-02。详细要求见 `cr/API-CR-01-auth-source-unification.md`。CR-01 合并后，下一项读取 ADR-001 和 `cr/API-CR-02-enterprise-runtime-role-resolution.md`。
 
 ## 已确认产品规则
 
