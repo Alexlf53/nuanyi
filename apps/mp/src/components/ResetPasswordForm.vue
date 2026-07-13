@@ -2,8 +2,6 @@
 import { computed, ref } from 'vue';
 import SmsCodeInput from '@/components/SmsCodeInput.vue';
 import {
-  MINIAPP_DEMO_MOBILE,
-  getMiniappDemoSmsCode,
   resetMiniappPassword,
   sendMiniappSmsCode
 } from '@/adapters/miniapp-session';
@@ -16,7 +14,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   title: '重置密码',
   helper: '通过账号获取验证码后，重新设置登录密码。',
-  mobile: MINIAPP_DEMO_MOBILE,
+  mobile: '',
   submitText: '确认重置'
 });
 
@@ -28,7 +26,7 @@ const emit = defineEmits<{
 const account = ref(props.mobile);
 const newPassword = ref('');
 const confirmPassword = ref('');
-const smsCode = ref('123456');
+const smsCode = ref('');
 const captcha = ref('');
 const submitting = ref(false);
 
@@ -36,8 +34,8 @@ const canCancel = computed(() => Boolean(emit));
 
 async function sendCode() {
   try {
-    await sendMiniappSmsCode(account.value);
-    uni.showToast({ title: account.value === MINIAPP_DEMO_MOBILE ? `演示验证码：${getMiniappDemoSmsCode()}` : '验证码已发送', icon: 'none' });
+    await sendMiniappSmsCode(account.value, 'reset');
+    uni.showToast({ title: '验证码已发送', icon: 'none' });
   } catch (caught) {
     uni.showToast({ title: caught instanceof Error ? caught.message : '验证码发送失败', icon: 'none' });
   }
@@ -90,7 +88,7 @@ async function submitReset() {
 
     <view class="reset-password-form__field">
       <text class="reset-password-form__label">短信验证码</text>
-      <SmsCodeInput v-model:code="smsCode" v-model:captcha="captcha" require-captcha @send="sendCode" />
+      <SmsCodeInput v-model:code="smsCode" v-model:captcha="captcha" @send="sendCode" />
     </view>
 
     <view class="reset-password-form__actions">

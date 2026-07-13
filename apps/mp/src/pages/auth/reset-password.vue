@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import ResetPasswordForm from '@/components/ResetPasswordForm.vue';
-import { MINIAPP_DEMO_MOBILE } from '@/adapters/miniapp-session';
 
 const scene = ref<'forgot' | 'reset'>('forgot');
 
@@ -28,7 +27,6 @@ function handleSuccess() {
       <ResetPasswordForm
         :title="title"
         :helper="helper"
-        :mobile="MINIAPP_DEMO_MOBILE"
         submit-text="确认重置"
         @success="handleSuccess"
       />

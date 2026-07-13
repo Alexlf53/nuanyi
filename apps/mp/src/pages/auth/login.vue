@@ -3,8 +3,6 @@ import { ref } from 'vue';
 import SmsCodeInput from '@/components/SmsCodeInput.vue';
 import ResetPasswordForm from '@/components/ResetPasswordForm.vue';
 import {
-  MINIAPP_DEMO_MOBILE,
-  getMiniappDemoSmsCode,
   loginMiniappByPassword,
   loginMiniappBySms,
   sendMiniappSmsCode,
@@ -12,9 +10,9 @@ import {
 } from '@/adapters/miniapp-session';
 
 const mode = ref<MiniappLoginMode>('password');
-const mobile = ref(MINIAPP_DEMO_MOBILE);
-const password = ref('nuanyi-demo');
-const smsCode = ref('123456');
+const mobile = ref('');
+const password = ref('');
+const smsCode = ref('');
 const captcha = ref('');
 const forgotPasswordOpen = ref(false);
 
@@ -25,7 +23,7 @@ function switchMode(nextMode: MiniappLoginMode) {
 async function sendCode() {
   try {
     await sendMiniappSmsCode(mobile.value);
-    uni.showToast({ title: mobile.value === MINIAPP_DEMO_MOBILE ? `演示验证码：${getMiniappDemoSmsCode()}` : '验证码已发送', icon: 'none' });
+    uni.showToast({ title: '验证码已发送', icon: 'none' });
   } catch (caught) {
     uni.showToast({ title: caught instanceof Error ? caught.message : '验证码发送失败', icon: 'none' });
   }
@@ -60,7 +58,7 @@ function closeForgotPassword() {
     <view class="auth-page__hero">
       <text class="auth-page__eyebrow">暖益求职者端</text>
       <text class="auth-page__title">手机号登录</text>
-      <text class="auth-page__desc">支持密码登录和短信验证码登录，当前验证码为演示流程。</text>
+      <text class="auth-page__desc">支持密码登录和短信验证码登录。</text>
     </view>
 
     <view class="auth-page__card ny-card">
@@ -81,7 +79,7 @@ function closeForgotPassword() {
 
       <view v-else class="auth-page__field">
         <text class="auth-page__label">验证码</text>
-        <SmsCodeInput v-model:code="smsCode" v-model:captcha="captcha" require-captcha @send="sendCode" />
+        <SmsCodeInput v-model:code="smsCode" v-model:captcha="captcha" @send="sendCode" />
       </view>
 
       <button class="auth-page__submit" @tap="submitLogin">登录</button>

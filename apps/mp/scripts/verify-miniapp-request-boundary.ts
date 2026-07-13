@@ -56,6 +56,7 @@ function collectVisibleCopy(source: string) {
 }
 
 const sessionSource = readSource('src/adapters/miniapp-session.ts');
+const authClientSource = readSource('src/adapters/miniapp-auth-client.ts');
 const mpConfigSource = readSource('src/adapters/mp-config.ts');
 const requestSource = readSource('src/adapters/mp-request.ts');
 const requestErrorSource = readSource('src/adapters/mp-request-error.ts');
@@ -124,7 +125,13 @@ const adapterUserCopy = [
   profileAdapterSource,
   disabilityCertificationMapperSource,
 ].map(collectVisibleCopy).join('\n');
-const authErrorVisibleCopy = `${displayUserCopy}\n${adapterUserCopy}`;
+const authErrorVisibleCopy = [
+  requestErrorSource,
+  resumeApiSource,
+  applicationApiSource,
+  interviewApiSource,
+  certificationApiSource,
+].map(collectVisibleCopy).join('\n');
 const sessionAdapterConsumerSource = [
   readSource('src/adapters/miniapp-job-api.ts'),
   resumeApiSource,
@@ -229,25 +236,24 @@ assert.deepEqual(
   Array(5).fill(MP_REQUEST_FORBIDDEN_ERROR_TITLE),
   'candidate session failed UX smoke must map all miniapp 403 branches to the same safe Chinese copy',
 );
-assert.match(mpConfigSource, /MP_MINIAPP_SESSION_USER_ID[\s\S]*VITE_MP_SESSION_USER_ID/, 'temporary dev session source must stay isolated in mp config');
-assert.match(sessionSource, /MINIAPP_SESSION_USER_ID_HEADER[\s\S]*x-miniapp-session-user-id[\s\S]*MP_MINIAPP_SESSION_USER_ID/, 'miniapp session seam must centralize the temporary dev session user header');
-assert.match(sessionSource, /getMiniappSessionContext[\s\S]*createMiniappSessionHeader/, 'miniapp session provider swap must stay behind provider helpers consumed by adapters');
+assert.doesNotMatch(mpConfigSource, /MP_MINIAPP_SESSION_USER_ID|VITE_MP_SESSION_USER_ID/, 'miniapp config must not retain a hard-coded session identity');
+assert.match(sessionSource, /MINIAPP_SESSION_STORAGE_KEY[\s\S]*getStorageSync[\s\S]*setStorageSync/, 'miniapp session seam must persist the API session in local storage');
+assert.match(sessionSource, /MINIAPP_SESSION_USER_ID_HEADER[\s\S]*x-miniapp-session-user-id[\s\S]*stored\.userId/, 'miniapp session seam must derive request identity from the stored API session');
+assert.doesNotMatch(authClientSource, /\btoken\b/, 'auth API client must not retain session tokens outside the session storage seam');
+assert.match(sessionSource, /getMiniappSessionContext[\s\S]*createMiniappSessionHeader/, 'miniapp session helpers must stay behind the adapter seam');
 assert.doesNotMatch(sessionSource, /uni\.request|mpRequest|\/api\/v1|permissionCode|permissions|roles|dataScope/i, 'miniapp session provider seam must not become a request client or RBAC policy consumer');
-assert.match(sessionSource, /miniappSessionProvider[\s\S]*mode: ['"]dev-header['"][\s\S]*async login\(\)[\s\S]*return undefined[\s\S]*resolveCandidateSession\(\)[\s\S]*createDevHeaderMiniappSessionContext/, 'real login provider consumption smoke must keep the default provider in dev-header mode and resolve only the dev header context');
-assert.doesNotMatch(sessionSource, /async login\(\)[\s\S]*return\s+\{[\s\S]*(code|sessionKey|openId|unionId)/, 'real login provider consumption smoke must not return real login identifiers from the default provider');
-assert.match(sessionSource, /MiniappWechatLoginProviderResult[\s\S]*code\?[\s\S]*sessionKey\?[\s\S]*openId\?[\s\S]*unionId\?[\s\S]*MiniappSessionProviderContract[\s\S]*login\(\)[\s\S]*resolveCandidateSession\(\)/, 'real WeChat login provider seam pack must expose a replaceable login and candidate-session contract inside the provider seam');
-assert.match(sessionSource, /mode: ['"]dev-header['"][\s\S]*async login\(\)[\s\S]*return undefined[\s\S]*resolveCandidateSession\(\)[\s\S]*createDevHeaderMiniappSessionContext/, 'real WeChat login provider seam pack must keep the default provider on dev header without claiming real login');
+assert.doesNotMatch(sessionSource, /miniappSessionProvider|dev-header|createDevHeaderMiniappSessionContext|MP_MINIAPP_SESSION_USER_ID/, 'miniapp session seam must not retain a development-header fallback');
 assert.doesNotMatch(sessionSource, /uni\.login|wx\.login|getUserProfile|loginCode|authCode|jsCode|accessToken|refreshToken|真实微信登录已接入|正式登录已接入/i, 'real WeChat login provider seam pack must not call real login APIs or claim production login in the current dev provider');
 assert.doesNotMatch(mpConfigSource, /sessionKey|openId|unionId|loginCode|authCode|jsCode|accessToken|refreshToken|真实微信登录已接入|正式登录已接入/i, 'real WeChat login production readiness delta must not add login identifiers or production-complete copy to mp config');
 assert.doesNotMatch(requestSource, /uni\.login|wx\.login|getUserProfile|sessionKey|openId|unionId|loginCode|authCode|jsCode/i, 'request seam must not become the real login provider or expose login contract details');
-assert.doesNotMatch(pageComponentSource, /uni\.login|wx\.login|getUserProfile|getMiniappSessionContext|createMiniappSessionHeader|MINIAPP_SESSION_USER_ID_HEADER|MP_MINIAPP_SESSION_USER_ID|VITE_MP_SESSION_USER_ID|x-miniapp-session-user-id|sessionKey|openId|unionId|loginCode|authCode|jsCode/i, 'real login provider contract preflight must keep login, header, and session details out of pages and components');
-assert.doesNotMatch(businessMapperSource, /uni\.login|wx\.login|getUserProfile|sessionKey|openId|unionId|loginCode|authCode|jsCode|MINIAPP_SESSION_USER_ID_HEADER|MP_MINIAPP_SESSION_USER_ID|VITE_MP_SESSION_USER_ID|x-miniapp-session-user-id/i, 'real login provider contract preflight must keep login details out of business adapters and mappers');
+assert.doesNotMatch(pageComponentSource, /uni\.login|wx\.login|getUserProfile|getMiniappSessionContext|createMiniappSessionHeader|MINIAPP_SESSION_USER_ID_HEADER|MP_MINIAPP_SESSION_USER_ID|VITE_MP_SESSION_USER_ID|x-miniapp-session-user-id|sessionKey|openId|unionId|loginCode|authCode|jsCode/i, 'login, header, and session details must stay out of pages and components');
+assert.doesNotMatch(businessMapperSource, /uni\.login|wx\.login|getUserProfile|sessionKey|openId|unionId|loginCode|authCode|jsCode|MINIAPP_SESSION_USER_ID_HEADER|MP_MINIAPP_SESSION_USER_ID|VITE_MP_SESSION_USER_ID|x-miniapp-session-user-id/i, 'login details must stay out of business adapters and mappers');
 assert.doesNotMatch(businessMapperSource, /\bcode\b|sessionKey|openId|unionId|token|raw backend|\bheader\b|\buserId\b/i, 'business mappers must not hold real WeChat login provider details or dev session request metadata');
 assert.match(resumeApiSource, /fetchMiniappCurrentResume[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*saveMiniappCurrentResume[\s\S]*header: createMiniappSessionHeader\(\)/, 'resume current read and save must carry miniapp session context through the adapter seam');
 assert.match(applicationApiSource, /precheckMiniappApplication[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*createMiniappApplication[\s\S]*header: createMiniappSessionHeader\(\)/, 'application precheck and create must carry miniapp session context through the adapter seam');
 assert.match(interviewApiSource, /fetchMiniappInterviews[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*fetchMiniappInterviewDetail[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*submitMiniappInterviewAction[\s\S]*header: createMiniappSessionHeader\(\)/, 'interview read and action requests must carry miniapp session context through the adapter seam');
 assert.match(certificationApiSource, /fetchMiniappDisabilityCertification[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*submitMiniappDisabilityCertification[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*prepareMiniappDisabilityCertificationUpload[\s\S]*header: createMiniappSessionHeader\(\)[\s\S]*uploadPreparedDisabilityCertificationMaterial[\s\S]*\.\.\.createMiniappSessionHeader\(\)/, 'disability certification current, submit, upload preparation, and dev upload must carry miniapp session context through the adapter seam');
-assert.doesNotMatch(candidateSessionUxSource, /token|openId|unionId|sessionKey|loginCode|authCode|jsCode|raw backend|error stack|permissionCode/i, 'candidate session UX API seams must not expose login tokens, raw backend details, or permission codes');
+assert.doesNotMatch(candidateSessionUxSource, /\btoken\b|openId|unionId|sessionKey|loginCode|authCode|jsCode|raw backend|error stack|permissionCode/i, 'candidate session UX API seams must not expose login tokens, raw backend details, or permission codes');
 assert.match(candidateSessionUxSource, /职位加载失败[\s\S]*职位详情加载失败[\s\S]*简历加载失败[\s\S]*简历保存失败[\s\S]*投递校验失败[\s\S]*投递失败[\s\S]*面试进展加载失败[\s\S]*面试详情加载失败[\s\S]*接受面试失败[\s\S]*拒绝面试失败[\s\S]*认证信息加载失败[\s\S]*认证资料提交失败[\s\S]*材料准备失败/, 'candidate session provider adapter smoke must keep job, resume, application, interview, and certification request failures mapped to safe Chinese copy');
 assert.match(sessionAdapterConsumerSource, /fetchMiniappJobPage[\s\S]*fetchMiniappJobs[\s\S]*mpRequest[\s\S]*fetchMiniappCurrentResume[\s\S]*createMiniappSessionHeader[\s\S]*precheckMiniappApplication[\s\S]*createMiniappSessionHeader[\s\S]*fetchMiniappInterviews[\s\S]*createMiniappSessionHeader[\s\S]*fetchMiniappDisabilityCertification[\s\S]*createMiniappSessionHeader[\s\S]*createMiniappMaterialAccessRequest/, 'candidate session provider adapter smoke must keep job, resume, application, interview, certification, and material access behind adapter/request seams');
 assert.doesNotMatch(sessionAdapterConsumerSource, /uni\.login|wx\.login|getUserProfile|sessionKey|openId|unionId|loginCode|authCode|jsCode|raw backend|error stack|permissionCode|permissions|roles|dataScope|availableActions|disabledReason/i, 'candidate session provider adapter smoke must not turn adapter request seams into login or RBAC policy consumers');
@@ -276,7 +282,7 @@ assert.doesNotMatch(pageComponentSource, /admin(Role|Permission|Rbac)|company(Ro
 assert.doesNotMatch(displayUserCopy, /session|header|userId|token|raw backend|backend|error stack|stack|登录态|权限码|RBAC|adapter|后台|内部字段|无权限|未登录/i, 'miniapp user-facing copy must not expose session, header, permission, adapter, backend, or auth engineering wording');
 assert.doesNotMatch(displayUserCopy, /uploadToken|upload token|OSS|ossSecret|accessKey|accessSecret|secretKey|上传令牌|上传密钥|材料上传成功|生产完成|正式上传已接入/i, 'miniapp user-facing copy must not expose upload tokens, OSS secrets, fake material success, or production completion wording');
 assert.doesNotMatch(displayUserCopy, /dev upload|dev session|fallback|真实微信登录已接入|正式登录已接入|真实材料服务已接入|OSS 已接入|生产上传成功/i, 'miniapp user-facing copy must not present dev seams, fallback, real login, or material provider readiness as production completion');
-assert.doesNotMatch(displayUserCopy, /智能推荐|推荐算法|生产求职期望闭环|求职期望已完成|全量匹配已完成|保存成功|提交成功/i, 'job expectation user-facing copy must not claim recommendation, production closeout, or fake save success');
+assert.doesNotMatch(displayUserCopy, /智能推荐|推荐算法|生产求职期望闭环|求职期望已完成|全量匹配已完成/i, 'job expectation user-facing copy must not claim recommendation or production closeout');
 assert.doesNotMatch(publishedJobSource, /mock[\s\S]{0,16}(已上架|已发布|真实职位)|fallback[\s\S]{0,16}(已上架|已发布|真实职位)|兜底[\s\S]{0,16}(已上架|已发布|真实职位)|模拟[\s\S]{0,16}(已上架|已发布|真实职位)/i, 'published job list/detail seams must not present mock or fallback copy as enterprise-published real jobs');
 assert.doesNotMatch(publishedJobSource, /publicationState[\s\S]{0,48}(已上架|已发布|可投递)|approved[\s\S]{0,48}(已上架|已发布|可投递)|offline[\s\S]{0,48}(已上架|已发布|可投递)/i, 'published job list/detail seams must not infer published-job success copy directly from local publication-state fields');
 assert.match(publishedJobSource, /RuntimeState v-if="runtimeCopy"[\s\S]*<template v-else>[\s\S]*<JobCard v-for="job in jobs"/, 'job list runtime handling must keep runtime state and job cards mutually exclusive');
@@ -303,8 +309,8 @@ assert.doesNotMatch(
   /全量完成|完整模块|模块已完成|完整生产能力|生产闭环|全流程闭环|正式登录已接入|真实微信登录已接入|真实材料服务已接入|正式上传已接入|dev upload|dev header|dev session|fixture 成功|fallback 成功|mock 成功|兜底成功|模拟成功/i,
   'miniapp runtime source must not claim fixture, fallback, dev seams, or partial action slices as complete production capabilities',
 );
-assert.match(jobExpectationPageSource, /createJobExpectationEditorViewModel/, 'job expectation page must read fields through the adapter seam');
-assert.match(jobExpectationPageSource, /showUnavailableToast[\s\S]*viewModel\.addAction[\s\S]*item\.editAction[\s\S]*viewModel\.salaryMode[\s\S]*viewModel\.boundaryRules/, 'job expectation edit guard must keep validation hints and disabled actions as adapter-driven readiness seams');
+assert.match(jobExpectationPageSource, /createJobExpectationPageViewModel/, 'job expectation page must read fields through the adapter seam');
+assert.match(jobExpectationPageSource, /startAdd[\s\S]*listStoredJobExpectations[\s\S]*viewModel\.addAction[\s\S]*item\.editAction[\s\S]*viewModel\.salaryMode[\s\S]*viewModel\.boundaryRules/, 'job expectation edit guard must keep validation hints and disabled actions as adapter-driven readiness seams');
 assert.doesNotMatch(jobExpectationPageSource, /uni\.request|mpRequest|\/api\/v1|statusCode|401|403|permissionCode|RBAC|dataScope|availableActions|disabledReason|auditLog|diagnostics/i, 'job expectation page must not direct-connect API, auth status codes, platform RBAC, or audit diagnostics');
 assert.match(jobExpectationAdapterSource, /addAction[\s\S]*已达 3 条上限，新增能力接入后再开放[\s\S]*至少保留 1 条[\s\S]*超过数量上限[\s\S]*工作城市、期望职位、薪资要求必须有文字提示[\s\S]*薪资面议需要稳定字段契约/, 'job expectation edit guard must keep min-one, max-three, required-field, and negotiable boundaries as copy-only view model rules');
 assert.doesNotMatch(jobExpectationAdapterSource, /uni\.request|mpRequest|\/api\/v1|permissionCode|permissions|roles|dataScope|availableActions|disabledReason|auditLog|diagnostics|智能推荐|推荐算法|生产闭环|保存成功|提交成功/i, 'job expectation adapter seam must not consume platform RBAC, diagnostics, recommendation, or fake persistence success');

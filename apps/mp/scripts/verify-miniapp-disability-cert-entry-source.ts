@@ -280,7 +280,7 @@ assert.doesNotMatch(disabilityCertificationApiSource, /signedUrl|objectKey|bucke
 assert.doesNotMatch(disabilityCertificationApiSource, /uni\.uploadFile|OSS secret|ossSecret|accessKey|accessSecret|secretKey|真实 OSS|真实材料 provider|生产材料 provider/i, 'real material provider production readiness delta must not connect real uploadFile or OSS/provider secrets in the API adapter');
 assert.match(disabilityCertificationApiSource, /createMiniappSessionHeader/, 'API client must consume the centralized temporary miniapp session scope seam');
 assert.match(disabilityCertificationApiSource, /catch[\s\S]*认证信息暂时没有同步成功[\s\S]*请检查网络或稍后再试[\s\S]*不会展示平台内部审核状态[\s\S]*不会提交未上传材料/, 'certification runtime smoke must keep current-read fallback copy candidate-facing and non-engineering');
-assert.match(miniappSessionSource, /x-miniapp-session-user-id[\s\S]*MP_MINIAPP_SESSION_USER_ID/, 'temporary miniapp session scope header must be centralized in the session seam');
+assert.match(miniappSessionSource, /x-miniapp-session-user-id[\s\S]*stored\.userId/, 'miniapp session scope header must derive from the stored API session');
 assert.match(disabilityCertificationApiSource, /createDisabilityCertificationSubmitUnavailableResult[\s\S]*material_upload_pending/, 'adapter client must keep submit blocked until prepared material exists');
 assert.equal(countMatches(disabilityCertificationApiSource, /\/api\/v1\/miniapp\/disability-certification\//g), 3, 'certification API client must contain only the official current, submissions, and upload preparation endpoints');
 assert.doesNotMatch(miniappSourceWithoutCertificationApi, /\/api\/v1\/miniapp\/disability-certification\//, 'official certification endpoints must stay isolated to the miniapp certification API client');
