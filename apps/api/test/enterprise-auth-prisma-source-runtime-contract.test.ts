@@ -5,6 +5,7 @@ import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 import { AppModule } from '../src/app.module';
+import { SESSION_ADAPTER } from '../src/modules/foundation/auth/session-adapter';
 
 const DATABASE_URL = process.env.DATABASE_URL?.trim();
 
@@ -72,6 +73,11 @@ async function main() {
   process.env.NUNYI_API_SESSION_SOURCE_MODE = 'real';
   runtime = await createApp();
   try {
+    const realSessionAdapter = runtime.app.get(SESSION_ADAPTER) as { resolveEnterprise(input: { authorization: string }): unknown };
+    assert.throws(
+      () => realSessionAdapter.resolveEnterprise({ authorization: `Bearer ${enterpriseToken}` }),
+      (error: unknown) => JSON.stringify((error as { getResponse?: () => unknown }).getResponse?.()).includes('AUTH_ENTERPRISE_SESSION_ASYNC_REQUIRED'),
+    );
     const missingToken = await fetch(`${runtime.baseUrl}/api/v1/enterprise/workbench/summary`, { headers: { 'x-enterprise-session-company-id': 'company-auth-source-runtime', 'x-enterprise-session-account-id': enterpriseAccountId } });
     assert.equal(missingToken.status, 401);
     const persistedSession = await fetch(`${runtime.baseUrl}/api/v1/enterprise/workbench/summary`, { headers: { authorization: `Bearer ${enterpriseToken}`, 'x-enterprise-session-company-id': 'company-auth-source-runtime', 'x-enterprise-session-account-id': enterpriseAccountId } });

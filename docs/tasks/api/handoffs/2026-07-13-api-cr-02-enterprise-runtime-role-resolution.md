@@ -4,6 +4,7 @@
 
 - `RuntimeAuthSessionSource` 注入现有 `PrismaRbacPermissionSource`，按 `session -> role mapping -> permissions -> requestContext` 解析企业权限。
 - 企业 Admin、HR、Readonly 使用持久化角色权限映射；未知 role、缺失权限映射和跨企业 token 不创建 requestContext，保持结构化 401/403 边界。
+- real session 的同步 `resolveEnterprise()` 明确返回 `AUTH_ENTERPRISE_SESSION_ASYNC_REQUIRED`，不会绕过持久化 mapping 生成管理员权限；guard 使用异步解析路径。
 - 保留现有 `RequireRoutePermission` 元数据和三端 DTO；未扩展全量路由、数据范围或前端。
 
 ## 验证
@@ -14,6 +15,7 @@
 - `git diff --check`
 
 合同覆盖重启后的 Admin token 创建成功、HR token 结构化 403、无 token 401、未知 role 401 和跨企业 token 401。
+合同同时断言 real adapter 同步解析路径不会返回管理员上下文。
 
 ## 范围与风险
 

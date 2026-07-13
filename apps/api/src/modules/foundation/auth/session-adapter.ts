@@ -288,10 +288,7 @@ export class RuntimeAuthSessionSource implements RealSessionSourcePort {
   }
 
   resolveEnterprise(headers: SessionHeaderInput): EnterpriseSessionRecord | null {
-    const session = this.resolveSession(headers);
-    if (!session || session.surface !== 'enterprise' || !session.companyId || !matchesEnterpriseCompany(headers.companyId, session.companyId)) return null;
-    const role = resolveEnterpriseRuntimeRole(session.roleCode);
-    return role ? createEnterpriseSessionRecord(session.companyId, session.accountId, role, enterprisePermissionsForRole(role)) : null;
+    throw createAuthHttpException(401, 'AUTH_ENTERPRISE_SESSION_ASYNC_REQUIRED', '企业真实 session 必须通过异步持久化解析');
   }
 
   resolveMiniapp(headers: SessionHeaderInput): MiniappSessionRecord | null {
@@ -569,20 +566,6 @@ function createEnterpriseSessionRecord(
     permissions: permissionList,
     requestContext: createRequestContext({ actor, source: 'enterprise', roles, permissions: permissionList }),
   };
-}
-
-function enterprisePermissionsForRole(role: EnterpriseRoleCode): readonly EnterprisePermissionCode[] {
-  return role === EnterpriseRoleCode.Hr
-    ? enterpriseHrPermissions
-    : role === EnterpriseRoleCode.Readonly
-      ? enterpriseReadonlyPermissions
-      : enterpriseAdminPermissions;
-}
-
-function resolveEnterpriseRuntimeRole(rawRoleCode: string | undefined): EnterpriseRoleCode | null {
-  return rawRoleCode && Object.values(EnterpriseRoleCode).includes(rawRoleCode as EnterpriseRoleCode)
-    ? rawRoleCode as EnterpriseRoleCode
-    : null;
 }
 
 function isEnterpriseRoleCode(value: string): value is EnterpriseRoleCode {
