@@ -11,11 +11,12 @@ import {
   TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons';
-import { Avatar, Badge, Breadcrumb, Button, Layout, Menu, Space, Tag } from 'antd';
+import { Avatar, Badge, Breadcrumb, Button, Layout, Menu, Result, Space, Spin, Tag } from 'antd';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import type { PropsWithChildren } from 'react';
+import { AdminRbacVisibilityProvider, useAdminRbacVisibility } from './platform-pages/shared/admin-rbac-visibility';
 
 const { Content, Header, Sider } = Layout;
 
@@ -187,56 +188,26 @@ export const adminMenuRouteItems = adminRouteMatrix.flatMap((route) =>
     : [],
 );
 
-const primaryMenuItems = adminMenuRouteItems
-  .filter((route) => route.section === 'primary')
-  .map((route) => ({
+export function buildVisibleAdminMenuItems(canAccessRoute: (routeKey: string) => boolean) {
+  const routesBySection = (section: 'primary' | 'audit' | 'leads' | 'settings') =>
+    adminMenuRouteItems.filter((route) => route.section === section && canAccessRoute(route.key));
+  const toMenuItem = (route: (typeof adminMenuRouteItems)[number]) => ({
     key: route.key,
     icon: route.icon,
     label: <Link href={route.path}>{route.label}</Link>,
-  }));
+  });
+  const group = (key: string, label: string, icon: React.ReactNode, section: 'audit' | 'leads' | 'settings') => {
+    const children = routesBySection(section).map(toMenuItem);
+    return children.length ? { key, icon, label, children } : null;
+  };
 
-const auditMenuItems = adminMenuRouteItems
-  .filter((route) => route.section === 'audit')
-  .map((route) => ({
-    key: route.key,
-    label: <Link href={route.path}>{route.label}</Link>,
-  }));
-
-const leadMenuItems = adminMenuRouteItems
-  .filter((route) => route.section === 'leads')
-  .map((route) => ({
-    key: route.key,
-    label: <Link href={route.path}>{route.label}</Link>,
-  }));
-
-const settingsMenuItems = adminMenuRouteItems
-  .filter((route) => route.section === 'settings')
-  .map((route) => ({
-    key: route.key,
-    label: <Link href={route.path}>{route.label}</Link>,
-  }));
-
-const menuItems = [
-  ...primaryMenuItems,
-  {
-    key: 'lead-management',
-    icon: <TeamOutlined />,
-    label: '线索管理',
-    children: leadMenuItems,
-  },
-  {
-    key: 'audit',
-    icon: <AuditOutlined />,
-    label: '审核中心',
-    children: auditMenuItems,
-  },
-  {
-    key: 'settings',
-    icon: <SettingOutlined />,
-    label: '系统设置',
-    children: settingsMenuItems,
-  },
-];
+  return [
+    ...routesBySection('primary').map(toMenuItem),
+    group('lead-management', '线索管理', <TeamOutlined />, 'leads'),
+    group('audit', '审核中心', <AuditOutlined />, 'audit'),
+    group('settings', '系统设置', <SettingOutlined />, 'settings'),
+  ].filter(Boolean);
+}
 
 export function getActiveRoute(pathname: string) {
   if (pathname.startsWith('/audit/company-onboarding/')) {
@@ -291,8 +262,18 @@ function buildBreadcrumbItems(route: AdminRouteMeta) {
 }
 
 export function AdminShell({ children }: PropsWithChildren) {
+  return (
+    <AdminRbacVisibilityProvider>
+      <AdminShellContent>{children}</AdminShellContent>
+    </AdminRbacVisibilityProvider>
+  );
+}
+
+function AdminShellContent({ children }: PropsWithChildren) {
   const pathname = usePathname();
+  const visibility = useAdminRbacVisibility();
   const activeRoute = getActiveRoute(pathname);
+  const menuItems = buildVisibleAdminMenuItems(visibility.canAccessRoute);
   const [menuOpenState, setMenuOpenState] = useState(() => ({
     routeKey: activeRoute.key,
     keys: getOpenKeys(activeRoute),
@@ -314,14 +295,16 @@ export function AdminShell({ children }: PropsWithChildren) {
             </span>
           </div>
         </div>
-        <Menu
-          theme="dark"
-          mode="inline"
-          selectedKeys={[activeRoute.key]}
-          openKeys={openKeys}
-          onOpenChange={(keys) => setMenuOpenState({ routeKey: activeRoute.key, keys: [...keys] })}
-          items={menuItems}
-        />
+        {visibility.status === 'ready' ? (
+          <Menu
+            theme="dark"
+            mode="inline"
+            selectedKeys={[activeRoute.key]}
+            openKeys={openKeys}
+            onOpenChange={(keys) => setMenuOpenState({ routeKey: activeRoute.key, keys: [...keys] })}
+            items={menuItems}
+          />
+        ) : null}
       </Sider>
       <Layout>
         <Header className="admin-header">
@@ -334,7 +317,16 @@ export function AdminShell({ children }: PropsWithChildren) {
             <Button icon={<LogoutOutlined />}>退出</Button>
           </Space>
         </Header>
-        <Content className="admin-content">{children}</Content>
+        <Content className="admin-content">
+          {visibility.status === 'loading' ? <Spin tip="正在读取角色权限" /> : null}
+          {visibility.status === 'ready' && visibility.canAccessRoute(activeRoute.key) ? children : null}
+          {visibility.status === 'ready' && !visibility.canAccessRoute(activeRoute.key) ? (
+            <Result status="403" title="当前角色无权访问此页面" />
+          ) : null}
+          {visibility.status !== 'loading' && visibility.status !== 'ready' ? (
+            <Result status="warning" title="无法确认平台访问权限" subTitle={visibility.message} />
+          ) : null}
+        </Content>
       </Layout>
     </Layout>
   );

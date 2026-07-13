@@ -19,14 +19,16 @@
     "补 API readback/可见性回归、typecheck、build 与 diff check"
   ],
   "test": [
-    "新增或更新平台 RBAC 菜单/按钮持久化 readback 回归",
+    "pnpm --filter @nuanyi/admin-web verify:rbac-persisted-menu-action",
+    "ADMIN_RBAC_READBACK_API_BASE_URL=http://127.0.0.1:3001 pnpm --filter @nuanyi/admin-web acceptance:rbac-role-permission-readback",
+    "node -e \"JSON.parse(require('node:fs').readFileSync('docs/tasks/admin-web/current-task.json','utf8')); console.log('task json valid')\"",
     "pnpm --filter @nuanyi/admin-web typecheck",
     "pnpm --filter @nuanyi/admin-web build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "不改 apps/api 或 shared-kernel；缺少菜单/按钮权限字段时记录 contract 缺口，不以本地矩阵伪造授权。",
+    "不改 apps/api 或 shared-kernel；API 角色返回 permissionCodes 但未返回菜单/按钮 route binding，前端仅以稳定 route-permission 映射解释 API 权限码，不以本地矩阵伪造授权。",
     "导航信息与权限决策必须分离，避免影响既有页面标题和路由结构。"
   ]
 }

@@ -4,11 +4,12 @@ import { SaveOutlined, SearchOutlined, UserSwitchOutlined } from '@ant-design/ic
 import { Button, Card, Checkbox, Col, Empty, Form, Input, Row, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { PlatformPermissionCode } from '@nuanyi/shared-kernel';
+import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS } from '../shared/admin-permission-facade';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
+import { useAdminRbacVisibility } from '../shared/admin-rbac-visibility';
 import {
   adminRbacClient,
   adminRbacPermissionOptions,
@@ -62,6 +63,8 @@ const roleColumns: ColumnsType<AdminRoleViewModel> = [
 ];
 
 export function RolesPage() {
+  const { canAccess } = useAdminRbacVisibility();
+  const canEditRoles = canAccess(PlatformPermissionCode.RoleWrite);
   const [roleRows, setRoleRows] = useState<AdminRoleViewModel[]>([]);
   const [selectedRoleKey, setSelectedRoleKey] = useState<string>('');
   const [keyword, setKeyword] = useState('');
@@ -141,16 +144,18 @@ export function RolesPage() {
   return (
     <AdminPageShell>
       {contextHolder}
-      <Space size={8} wrap>
-        <Button
-          type="primary"
-          icon={<SaveOutlined />}
-          loading={isSaving}
-          onClick={handleSave}
-        >
-          保存角色
-        </Button>
-      </Space>
+      {canEditRoles ? (
+        <Space size={8} wrap>
+          <Button
+            type="primary"
+            icon={<SaveOutlined />}
+            loading={isSaving}
+            onClick={handleSave}
+          >
+            保存角色
+          </Button>
+        </Space>
+      ) : null}
       <FilterCard>
         <Form.Item label="关键词">
           <Input
@@ -208,6 +213,7 @@ export function RolesPage() {
                         <Checkbox
                           key={permission.code}
                           checked={selectedPermissions.includes(permission.code)}
+                          disabled={!canEditRoles}
                           onChange={(event) => {
                             setDraftPermissions((current) => {
                               const next = new Set(current[selectedRole.key] ?? selectedRole.permissionCodes);

@@ -16,9 +16,9 @@
 | 线程 ID | `019f1ce4-b308-79d0-93c1-93fc57844c6b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台面试列表详情请求扇出收口 |
-| 最近完成 | `2026-07-13-admin-perf-interview-detail-fanout-01.md` |
-| 当前派工 | `ADMIN-PERF-INTERVIEW-DETAIL-FANOUT-01` |
+| 当前主线 | 平台 RBAC 菜单与按钮持久化可见性 |
+| 最近完成 | `2026-07-13-admin-a05-role-permission-persisted-menu-action-01.md` |
+| 当前派工 | `ADMIN-A05-ROLE-PERMISSION-PERSISTED-MENU-ACTION-01` |
 
 ## 交接写法
 
@@ -30,13 +30,13 @@
 ## 最近任务索引
 
 1. `handoffs/2026-07-13-admin-perf-interview-detail-fanout-01.md`
-2. `handoffs/2026-07-13-admin-b03-auth-api-session-guard-02.md`
-3. `handoffs/2026-07-13-admin-b03-auth-api-consumption-01.md`
-4. `handoffs/2026-07-13-admin-a05-role-permission-readback-01.md`
-5. `handoffs/2026-07-10-admin-e12-application-lead-e2e-01.md`
-6. `handoffs/2026-07-10-admin-e12-application-lead-runtime-readback-02.md`
-7. `handoffs/2026-07-10-admin-e11-operation-log-e2e-closeout-02.md`
-8. `handoffs/2026-07-10-admin-e11-operation-log-runtime-smoke-01.md`
+2. `handoffs/2026-07-13-admin-a05-role-permission-persisted-menu-action-01.md`
+3. `handoffs/2026-07-13-admin-b03-auth-api-session-guard-02.md`
+4. `handoffs/2026-07-13-admin-b03-auth-api-consumption-01.md`
+5. `handoffs/2026-07-13-admin-a05-role-permission-readback-01.md`
+6. `handoffs/2026-07-10-admin-e12-application-lead-e2e-01.md`
+7. `handoffs/2026-07-10-admin-e12-application-lead-runtime-readback-02.md`
+8. `handoffs/2026-07-10-admin-e11-operation-log-e2e-closeout-02.md`
 
 ## 恢复阅读顺序
 
