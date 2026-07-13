@@ -14,24 +14,13 @@ import {
 } from './interview-admin-client';
 import { buildInterviewListViewModel, toInterviewDetailViewModel } from './interview-admin-mapper';
 
-async function readAdminInterviewDetailsFromApi() {
-  const page = await requestAdminInterviewList();
-  const details = await Promise.all(
-    page.items.map(async (item) => {
-      try {
-        return toInterviewDetailViewModel(await requestAdminInterviewDetail(item.interviewId));
-      } catch {
-        return toInterviewDetailViewModel(item);
-      }
-    }),
-  );
-
-  return details;
+export async function getAdminInterviewDetailFromDataSource(interviewId: string) {
+  return toInterviewDetailViewModel(await requestAdminInterviewDetail(interviewId));
 }
 
 export async function listAdminInterviewsFromDataSource(): Promise<AdminInterviewListViewModel> {
-  const details = await readAdminInterviewDetailsFromApi();
-  return buildInterviewListViewModel(details);
+  const page = await requestAdminInterviewList();
+  return buildInterviewListViewModel(page.items.map(toInterviewDetailViewModel), undefined, false);
 }
 
 export async function recordAdminInterviewFollowupFromDataSource(payload: AdminInterviewFollowupPayload) {
@@ -45,7 +34,7 @@ export async function recordAdminInterviewResultFromDataSource(payload: AdminInt
     await requestAdminInterviewNotPassed(payload.interviewId, { remark: payload.note });
   }
 
-  return toInterviewDetailViewModel(await requestAdminInterviewDetail(payload.interviewId));
+  return getAdminInterviewDetailFromDataSource(payload.interviewId);
 }
 
 export async function recordAdminInterviewStatusFromDataSource(payload: AdminInterviewSetStatusPayload) {
@@ -54,5 +43,5 @@ export async function recordAdminInterviewStatusFromDataSource(payload: AdminInt
     remark: payload.remark,
   });
 
-  return toInterviewDetailViewModel(await requestAdminInterviewDetail(payload.interviewId));
+  return getAdminInterviewDetailFromDataSource(payload.interviewId);
 }

@@ -234,8 +234,12 @@ export function toInterviewRowViewModel(detail: AdminInterviewDetailViewModel): 
   };
 }
 
-export function buildInterviewListViewModel(details: AdminInterviewDetailViewModel[], readinessMessage = INTERVIEW_READINESS_MESSAGE): AdminInterviewListViewModel {
-  const detailsById = Object.fromEntries(details.map((row) => [row.interviewId, row]));
+export function buildInterviewListViewModel(
+  details: AdminInterviewDetailViewModel[],
+  readinessMessage = INTERVIEW_READINESS_MESSAGE,
+  includeDetails = true,
+): AdminInterviewListViewModel {
+  const detailsById = includeDetails ? Object.fromEntries(details.map((row) => [row.interviewId, row])) : {};
 
   return {
     rows: details.map(toInterviewRowViewModel),

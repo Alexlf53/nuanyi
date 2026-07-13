@@ -17,7 +17,7 @@
     "补请求次数/adapter 回归、typecheck、build 与 diff check"
   ],
   "test": [
-    "新增或更新平台面试请求扇出回归",
+    "pnpm --filter @nuanyi/admin-web acceptance:admin-interview-detail-fanout",
     "pnpm --filter @nuanyi/admin-web typecheck",
     "pnpm --filter @nuanyi/admin-web build",
     "git diff --check"

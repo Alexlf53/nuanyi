@@ -8,7 +8,7 @@ import { AdminPageShell } from '../shared/admin-page-shell';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
 import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
 import { FilterCard } from '../shared/filter-card';
-import { listAdminInterviews, recordAdminInterviewFollowup, recordAdminInterviewResult, recordAdminInterviewStatus } from './interview-module-api';
+import { getAdminInterviewDetail, listAdminInterviews, recordAdminInterviewFollowup, recordAdminInterviewResult, recordAdminInterviewStatus } from './interview-module-api';
 import type { AdminInterviewDetailViewModel, AdminInterviewDisplayTab, AdminInterviewRowViewModel } from './interview-module-api';
 import { InterviewStatus } from '@nuanyi/shared-kernel';
 
@@ -107,15 +107,28 @@ export function InterviewsPage() {
   const [statusForm] = Form.useForm<InterviewStatusFormValues>();
   const [messageApi, contextHolder] = message.useMessage();
 
-  const refreshViewModel = async (selectedId?: string | null) => {
+  const refreshViewModel = async (selectedId?: string | null, selectedDetail?: AdminInterviewDetailViewModel) => {
     const viewModel = await listAdminInterviews();
     setRows(viewModel.rows);
-    setDetailsById(viewModel.detailsById);
+    const detail = selectedId ? selectedDetail ?? await getAdminInterviewDetail(selectedId) : null;
+    setDetailsById(detail ? { [detail.interviewId]: detail } : {});
     setFilterOptions(viewModel.filterOptions);
     setGroupSummary(viewModel.groupSummary);
     setReadError('');
     if (selectedId) {
       setSelectedInterviewId(selectedId);
+    }
+  };
+
+  const selectInterview = async (interviewId: string) => {
+    try {
+      const detail = detailsById[interviewId] ?? await getAdminInterviewDetail(interviewId);
+      setDetailsById((current) => ({ ...current, [detail.interviewId]: detail }));
+      setSelectedInterviewId(interviewId);
+      return detail;
+    } catch (error) {
+      messageApi.error(error instanceof Error ? error.message : '面试详情读取失败，请稍后重试');
+      return null;
     }
   };
 
@@ -192,12 +205,16 @@ export function InterviewsPage() {
         key: 'action',
         render: (_, row) => (
           <AdminTableActionRow>
-            <AdminTableActionButton onClick={() => setSelectedInterviewId(row.interviewId)}>查看详情</AdminTableActionButton>
+            <AdminTableActionButton onClick={() => void selectInterview(row.interviewId)}>查看详情</AdminTableActionButton>
             <AdminTableActionButton
               onClick={() => {
-                followupForm.setFieldsValue({ note: detailsById[row.interviewId]?.note ?? '' });
-                setSelectedInterviewId(row.interviewId);
-                setIsFollowupModalOpen(true);
+                void selectInterview(row.interviewId).then((detail) => {
+                  if (!detail) {
+                    return;
+                  }
+                  followupForm.setFieldsValue({ note: detail.note });
+                  setIsFollowupModalOpen(true);
+                });
               }}
             >
               记录跟进
@@ -205,18 +222,26 @@ export function InterviewsPage() {
             <AdminTableActionButton
               disabled={!row.actionViewModel.canRecordResult || isSubmittingResult}
               onClick={() => {
-                resultForm.resetFields();
-                setSelectedInterviewId(row.interviewId);
-                setIsResultModalOpen(true);
+                void selectInterview(row.interviewId).then((detail) => {
+                  if (!detail) {
+                    return;
+                  }
+                  resultForm.resetFields();
+                  setIsResultModalOpen(true);
+                });
               }}
             >
               结果记录
             </AdminTableActionButton>
             <AdminTableActionButton
               onClick={() => {
-                statusForm.resetFields();
-                setSelectedInterviewId(row.interviewId);
-                setIsStatusModalOpen(true);
+                void selectInterview(row.interviewId).then((detail) => {
+                  if (!detail) {
+                    return;
+                  }
+                  statusForm.resetFields();
+                  setIsStatusModalOpen(true);
+                });
               }}
             >
               代录状态
@@ -410,7 +435,7 @@ export function InterviewsPage() {
                 interviewId: selectedInterviewId,
                 note: values.note,
               });
-              await refreshViewModel(updated.interviewId);
+              await refreshViewModel(updated.interviewId, updated);
               setIsFollowupModalOpen(false);
               messageApi.success(updated.actionViewModel.safeMessage ?? '跟进备注已记录');
             } catch (error) {
@@ -450,7 +475,7 @@ export function InterviewsPage() {
                 status: values.status,
                 remark: values.remark,
               });
-              await refreshViewModel(updated.interviewId);
+              await refreshViewModel(updated.interviewId, updated);
               setIsStatusModalOpen(false);
               messageApi.success(updated.actionViewModel.safeMessage ?? '面试状态已更新');
             } catch (error) {
@@ -506,7 +531,7 @@ export function InterviewsPage() {
                 result: values.result,
                 note: values.note,
               });
-              await refreshViewModel(updated.interviewId);
+              await refreshViewModel(updated.interviewId, updated);
               setIsResultModalOpen(false);
               messageApi.success(updated.actionViewModel.safeMessage ?? '面试结果已记录');
             } catch (error) {

@@ -1,5 +1,6 @@
 import { InterviewStatus } from '@nuanyi/shared-kernel';
 import {
+  getAdminInterviewDetailFromDataSource,
   listAdminInterviewsFromDataSource,
   recordAdminInterviewFollowupFromDataSource,
   recordAdminInterviewResultFromDataSource,
@@ -41,6 +42,10 @@ export type InterviewResultFormStatus = InterviewStatus.Passed | InterviewStatus
 
 export async function listAdminInterviews(): Promise<AdminInterviewListViewModel> {
   return listAdminInterviewsFromDataSource();
+}
+
+export async function getAdminInterviewDetail(interviewId: string): Promise<AdminInterviewDetailViewModel> {
+  return getAdminInterviewDetailFromDataSource(interviewId);
 }
 
 export async function recordAdminInterviewResult(
