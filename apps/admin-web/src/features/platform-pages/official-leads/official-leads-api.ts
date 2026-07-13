@@ -10,28 +10,16 @@ import type {
   OfficialLeadApi,
   OfficialLeadKind,
 } from './official-leads-contract';
-import { OfficialLeadsApiError, officialLeadsApiClient } from './official-leads-api-client';
+import { officialLeadsApiClient } from './official-leads-api-client';
 import {
   mapCompanyOnboardingLeadDetail,
   mapCompanyOnboardingLeadRow,
   mapDisabilityRegistrationLeadDetail,
   mapDisabilityRegistrationLeadRow,
 } from './official-leads-mapper';
-import { officialCompanyLeadMockApi, officialDisabilityLeadMockApi } from './official-leads-mock';
 
 export const OFFICIAL_LEADS_API_PENDING_NOTE =
-  '官网线索默认走真实 API；接口失败或本地数据库未初始化时回退到本地 mock。' as const;
-
-async function withFallback<T>(operation: () => Promise<T>, fallback: () => Promise<T>) {
-  try {
-    return await operation();
-  } catch (error) {
-    if (error instanceof OfficialLeadsApiError) {
-      return fallback();
-    }
-    throw error;
-  }
-}
+  '官网线索只使用真实 API；接口失败时展示错误，不回退本地 mock。' as const;
 
 function mapListRow(kind: OfficialLeadKind, item: AdminMarketingContactLeadListItemDto) {
   return kind === 'company_onboarding' ? mapCompanyOnboardingLeadRow(item) : mapDisabilityRegistrationLeadRow(item);
@@ -41,43 +29,32 @@ function mapDetail(kind: OfficialLeadKind, detail: AdminMarketingContactLeadDeta
   return kind === 'company_onboarding' ? mapCompanyOnboardingLeadDetail(detail) : mapDisabilityRegistrationLeadDetail(detail);
 }
 
+async function readDetail<TDetail>(kind: OfficialLeadKind, leadId: string): Promise<TDetail> {
+  return mapDetail(kind, await officialLeadsApiClient.detail(leadId)) as TDetail;
+}
+
 function createOfficialLeadsApi<TListRow, TDetail extends TListRow>(
   kind: OfficialLeadKind,
-  fallbackApi: OfficialLeadApi<TListRow, TDetail>,
 ): OfficialLeadApi<TListRow, TDetail> {
   return {
     async list(query = {}) {
-      return withFallback(
-        async () => {
-          const page = await officialLeadsApiClient.list(kind, query);
-          return page.items.map((item) => mapListRow(kind, item) as TListRow);
-        },
-        () => fallbackApi.list(query),
-      );
+      const page = await officialLeadsApiClient.list(kind, query);
+      return page.items.map((item) => mapListRow(kind, item) as TListRow);
     },
     async detail(leadId) {
-      return withFallback(
-        async () => mapDetail(kind, await officialLeadsApiClient.detail(leadId)) as TDetail,
-        () => fallbackApi.detail(leadId),
-      );
+      return readDetail<TDetail>(kind, leadId);
     },
     async assign(payload) {
-      return withFallback(
-        async () => mapDetail(kind, await officialLeadsApiClient.assign(payload)) as TDetail,
-        () => fallbackApi.assign(payload),
-      );
+      await officialLeadsApiClient.assign(payload);
+      return readDetail<TDetail>(kind, payload.leadId);
     },
     async followup(payload) {
-      return withFallback(
-        async () => mapDetail(kind, await officialLeadsApiClient.followup(payload)) as TDetail,
-        () => fallbackApi.followup(payload),
-      );
+      await officialLeadsApiClient.followup(payload);
+      return readDetail<TDetail>(kind, payload.leadId);
     },
     async complete(payload) {
-      return withFallback(
-        async () => mapDetail(kind, await officialLeadsApiClient.complete(payload)) as TDetail,
-        () => fallbackApi.complete(payload),
-      );
+      await officialLeadsApiClient.complete(payload);
+      return readDetail<TDetail>(kind, payload.leadId);
     },
   };
 }
@@ -85,9 +62,9 @@ function createOfficialLeadsApi<TListRow, TDetail extends TListRow>(
 export const companyOnboardingOfficialLeadsApi: OfficialLeadApi<
   CompanyOnboardingOfficialLeadRow,
   CompanyOnboardingOfficialLeadDetail
-> = createOfficialLeadsApi('company_onboarding', officialCompanyLeadMockApi);
+> = createOfficialLeadsApi('company_onboarding');
 
 export const disabilityRegistrationOfficialLeadsApi: OfficialLeadApi<
   DisabilityRegistrationOfficialLeadRow,
   DisabilityRegistrationOfficialLeadDetail
-> = createOfficialLeadsApi('disability_registration', officialDisabilityLeadMockApi);
+> = createOfficialLeadsApi('disability_registration');

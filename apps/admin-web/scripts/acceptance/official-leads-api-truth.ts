@@ -1,0 +1,104 @@
+import {
+  companyOnboardingOfficialLeadsApi,
+  disabilityRegistrationOfficialLeadsApi,
+} from '../../src/features/platform-pages/official-leads/official-leads-api';
+
+const requests: string[] = [];
+
+Object.assign(globalThis, {
+  window: {
+    localStorage: {
+      getItem: (key: string) => key === 'nuanyi.admin.session'
+        ? JSON.stringify({ accountId: 'admin-api-truth', roleCode: 'platform_admin' })
+        : null,
+      setItem: () => undefined,
+    },
+  },
+});
+
+const companyLead = {
+  leadId: 'api-company-lead',
+  identity: 'enterprise' as const,
+  status: 'pending_assignment' as const,
+  phone: '13800000000',
+  companyName: 'API 企业',
+  contactName: 'API 联系人',
+  position: '招聘负责人',
+  createdAt: '2026-07-13 10:00',
+  latestUpdatedAt: '2026-07-13 10:00',
+};
+
+const disabilityLead = {
+  leadId: 'api-disability-lead',
+  identity: 'jobseeker' as const,
+  status: 'pending_assignment' as const,
+  phone: '13900000000',
+  jobseekerName: 'API 求职者',
+  createdAt: '2026-07-13 10:00',
+  latestUpdatedAt: '2026-07-13 10:00',
+};
+
+function respond(data: unknown, status = 200) {
+  return Response.json({ success: status < 400, data }, { status });
+}
+
+function useFetch(handler: (path: string) => Response) {
+  requests.length = 0;
+  globalThis.fetch = async (input) => {
+    const path = typeof input === 'string' ? input : input.toString();
+    requests.push(path);
+    return handler(path);
+  };
+}
+
+async function expectRejected(operation: () => Promise<unknown>, label: string) {
+  try {
+    await operation();
+  } catch {
+    return;
+  }
+  throw new Error(`${label} must reject instead of returning mock data`);
+}
+
+async function main() {
+  useFetch((path) => {
+    if (path.includes('identity=enterprise')) return respond({ items: [companyLead] });
+    if (path.includes('identity=jobseeker')) return respond({ items: [disabilityLead] });
+    throw new Error(`Unexpected list request: ${path}`);
+  });
+
+  const companyRows = await companyOnboardingOfficialLeadsApi.list();
+  const disabilityRows = await disabilityRegistrationOfficialLeadsApi.list();
+  if (companyRows[0]?.leadId !== companyLead.leadId || disabilityRows[0]?.leadId !== disabilityLead.leadId) {
+    throw new Error('默认官网线索列表未消费 API 响应');
+  }
+
+  useFetch(() => respond({ message: 'API unavailable' }, 503));
+  await expectRejected(() => companyOnboardingOfficialLeadsApi.list(), '官网线索读取失败');
+
+  useFetch((path) => {
+    if (path.endsWith('/assign')) return respond({ ...companyLead, followRecords: [] });
+    if (path.endsWith(`/${companyLead.leadId}`)) {
+      return respond({ ...companyLead, assignedTo: 'api-staff', followRecords: [] });
+    }
+    throw new Error(`Unexpected write request: ${path}`);
+  });
+
+  const assignedLead = await companyOnboardingOfficialLeadsApi.assign({
+    leadId: companyLead.leadId,
+    assignedTo: 'api-staff',
+  });
+  if (assignedLead.currentStaff !== 'api-staff' || requests.filter((path) => path.endsWith(`/${companyLead.leadId}`)).length !== 1) {
+    throw new Error('官网线索写成功后必须真实读回详情');
+  }
+
+  useFetch(() => respond({ message: 'API unavailable' }, 503));
+  await expectRejected(
+    () => companyOnboardingOfficialLeadsApi.complete({ leadId: companyLead.leadId, reason: 'other' }),
+    '官网线索写入失败',
+  );
+
+  console.log('official leads API truth regression passed');
+}
+
+void main();
