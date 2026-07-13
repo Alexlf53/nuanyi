@@ -28,8 +28,9 @@ const ADMIN_API_DEFAULT_ORIGIN = 'http://127.0.0.1:3001';
 const ADMIN_SESSION_STORAGE_KEY = 'nuanyi.admin.session';
 
 export type AdminSession = {
-  accountId: string;
-  roleCode: string;
+  token: string;
+  accountId?: string;
+  roleCode?: string;
 };
 
 export function getAdminApiBaseUrl() {
@@ -48,11 +49,19 @@ export function buildAdminApiUrl(path: string, basePath = '') {
 }
 
 export function getAdminSessionAccountId() {
-  return getAdminSession().accountId;
+  const accountId = getAdminSession().accountId;
+  if (!accountId) {
+    throw new Error('平台 session 未返回 accountId');
+  }
+  return accountId;
 }
 
 export function getAdminSessionRoleCode() {
-  return getAdminSession().roleCode;
+  const roleCode = getAdminSession().roleCode;
+  if (!roleCode) {
+    throw new Error('平台 session 未返回 roleCode');
+  }
+  return roleCode;
 }
 
 export function saveAdminSession(session: AdminSession) {
@@ -73,8 +82,12 @@ function getStoredAdminSession(): AdminSession | null {
 
   try {
     const session = JSON.parse(value) as Partial<AdminSession>;
-    return typeof session.accountId === 'string' && typeof session.roleCode === 'string'
-      ? { accountId: session.accountId, roleCode: session.roleCode }
+    return typeof session.token === 'string'
+      ? {
+          token: session.token,
+          ...(typeof session.accountId === 'string' ? { accountId: session.accountId } : {}),
+          ...(typeof session.roleCode === 'string' ? { roleCode: session.roleCode } : {}),
+        }
       : null;
   } catch {
     return null;
@@ -128,10 +141,7 @@ export async function requestAdminJson<T>(
     ...init,
     headers: {
       ...(init?.body ? { 'content-type': 'application/json' } : {}),
-      ...(session ? {
-        [ADMIN_SESSION_ACCOUNT_HEADER]: session.accountId,
-        [ADMIN_SESSION_ROLE_HEADER]: session.roleCode,
-      } : {}),
+      ...(session ? { Authorization: `Bearer ${session.token}` } : {}),
       ...init?.headers,
     },
   });

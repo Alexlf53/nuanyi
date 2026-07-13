@@ -6,17 +6,13 @@ export type AdminPermissionSession = {
   roles?: readonly string[];
 };
 
-export const ADMIN_PERMISSION_FACADE_DEFAULT = 'allow_when_session_permissions_absent' as const;
+export const ADMIN_PERMISSION_FACADE_DEFAULT = 'deny_when_session_permissions_absent' as const;
 
 export function hasPlatformPermission(
   session: AdminPermissionSession | null | undefined,
   requiredPermission: PlatformPermissionCode,
 ) {
-  if (!session?.permissions) {
-    return true;
-  }
-
-  return session.permissions.includes(requiredPermission);
+  return Boolean(session?.permissions?.includes(requiredPermission));
 }
 
 export function canUseAuditReviewPermission(session?: AdminPermissionSession | null) {
