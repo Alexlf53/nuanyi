@@ -1,11 +1,11 @@
 {
-  "id": "ADMIN-A06-OPERATION-LOG-RUNTIME-READBACK-01",
-  "module": "admin-operation-log-runtime-readback",
-  "goal": "将平台设置的操作日志页接入现有持久化操作日志查询 API，支持列表、筛选、分页和刷新后的真实读回。",
+  "id": "ADMIN-PERF-INTERVIEW-DETAIL-FANOUT-01",
+  "module": "admin-interview-detail-fanout",
+  "goal": "消除平台面试列表首屏的 1 + N 详情请求，仅在用户打开某条详情时按需读取。",
   "scope": ["apps/admin-web", "docs/tasks/admin-web"],
-  "files_hint": ["apps/admin-web/src/features/platform-pages/settings/logs-page.tsx", "apps/admin-web/src/features/platform-pages", "apps/api/src/modules/apps/admin/operation-logs"],
-  "acceptance": ["页面仅经 adapter 调用 GET /api/v1/admin/settings/operation-logs，不保留本地伪造日志", "筛选与分页参数和 API 响应分页字段真实读回", "空态、加载失败和重试可用，操作日志保持只读展示", "不在页面直接 fetch，不改业务状态、权限或 API 契约"],
-  "test": ["补 adapter/runtime 验收", "pnpm --filter @nuanyi/admin-web typecheck", "pnpm --filter @nuanyi/admin-web build", "git diff --check"],
+  "files_hint": ["apps/admin-web/src/features", "apps/admin-web/src/adapters", "apps/admin-web/scripts"],
+  "acceptance": ["面试列表首屏只发一次列表请求，不再逐行请求详情", "列表继续展示现有字段；缺少的详情字段仅在用户打开详情后读取", "不改 API、权限、面试状态机或页面信息架构", "补可执行回归验证覆盖首屏无 N+1 请求"],
+  "test": ["补首屏请求数回归验证", "pnpm --filter @nuanyi/admin-web typecheck", "pnpm --filter @nuanyi/admin-web build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["从最新 main 新分支实施；API 路由已存在，先以实际 DTO 定位 adapter 映射。"]
+  "notes": ["从最新 main 新分支实施；优先复用既有 adapter/client；不能以并发 N 条详情请求替代，不能靠本地 mock 或源码字符串检查伪造验收。"]
 }
