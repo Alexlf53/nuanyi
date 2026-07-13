@@ -2,6 +2,14 @@ import { computed, ref, type ComputedRef, type Ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import type { ListRuntimeCopy, ListRuntimeState, RuntimeStateCopy } from '@/types/models';
 
+interface RuntimeDebugEnvironment {
+  DEV: boolean;
+  VITE_MP_RUNTIME_DEBUG?: string;
+}
+
+const runtimeEnvironment = import.meta.env as RuntimeDebugEnvironment;
+const runtimeDebugEnabled = runtimeEnvironment.DEV && runtimeEnvironment.VITE_MP_RUNTIME_DEBUG === 'true';
+
 interface UseRuntimeMockOptions {
   getEmpty?: () => boolean;
 }
@@ -30,7 +38,7 @@ export function useRuntimeMock(runtimeCopySource: ListRuntimeCopy, options: UseR
   });
 
   onLoad((query) => {
-    runtimeMockVisible.value = query?.runtimeMock === '1';
+    runtimeMockVisible.value = runtimeDebugEnabled && query?.runtimeMock === '1';
   });
 
   function setRuntimeState(state: ListRuntimeState) {

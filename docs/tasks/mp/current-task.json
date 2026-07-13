@@ -1,11 +1,11 @@
 {
   "id": "MP-CR-04-RUNTIME-DEBUG-PRODUCTION-ISOLATION",
   "module": "miniapp-runtime-debug-isolation",
-  "goal": "运行态调试面板只服务开发验收，生产构建不能由 URL 参数启用或篡改运行态。",
+  "goal": "已完成：运行态调试面板只服务开发验收，生产构建不能由 URL 参数启用或篡改运行态。",
   "scope": ["apps/mp/src/composables/useRuntimeMock.ts", "apps/mp/src/components/RuntimeMockPanel.vue", "apps/mp/src/pages", "apps/mp/scripts", "docs/tasks/mp"],
   "files_hint": ["docs/tasks/mp/cr/MP-CR-04-runtime-debug-production-isolation.md", "apps/mp/src/composables/useRuntimeMock.ts"],
   "acceptance": ["生产构建含 runtimeMock=1 时不渲染调试面板", "开发构建只有明确环境开关时才显示面板", "职位、投递记录、消息页正式 loading/empty/error 不回归且不新增生产 mock 数据路径"],
   "test": ["小程序生产隔离目标验证", "pnpm --filter @nuanyi/mp typecheck", "pnpm --filter @nuanyi/mp build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["只读取本任务正文、目标 composable、调试面板和三页最小调用点；不得修改投递、消息、认证、简历、职位 API adapter 或其他 CR。", "本轮一次只做该任务；完成前必须更新小程序 handoff、commit 并保持工作树 clean。"]
+  "notes": ["仅修改 useRuntimeMock 与生产隔离验证；未修改业务 API adapter 或其他 CR。", "完成：生产隔离目标验证、typecheck、H5 build 与 diff check 已通过；handoff 已更新并待本轮聚焦提交。"]
 }
