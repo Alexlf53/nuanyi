@@ -24,7 +24,7 @@ type AdminRoleDto = {
   roleName: string;
   memberCount?: number;
   scopeLabel?: string;
-  permissionCodes?: PlatformPermissionCode[];
+  permissionCodes: string[];
   updatedAtLabel?: string;
 };
 
@@ -74,12 +74,21 @@ export const adminRbacEndpoints = {
 } as const;
 
 function toRoleViewModel(role: AdminRoleDto): AdminRoleViewModel {
+  if (
+    typeof role.roleId !== 'string' ||
+    typeof role.roleName !== 'string' ||
+    !Array.isArray(role.permissionCodes) ||
+    !role.permissionCodes.every((code) => typeof code === 'string' && code in adminRbacPermissionOptionsByCode)
+  ) {
+    throw new AdminRbacApiError('角色权限接口响应格式错误', 502);
+  }
+
   return {
     key: role.roleId,
     role: role.roleName,
     users: role.memberCount ?? 0,
     scope: role.scopeLabel ?? '未配置',
-    permissionCodes: role.permissionCodes ?? [],
+    permissionCodes: role.permissionCodes as PlatformPermissionCode[],
     updatedAt: role.updatedAtLabel ?? '-',
   };
 }
@@ -107,11 +116,11 @@ export const adminRbacClient = {
     return toRoleViewModel(data);
   },
   async save(payload: AdminRoleSavePayload) {
-    const data = await requestJson<AdminRoleDto>(`/api/v1/admin/settings/roles/${encodeURIComponent(payload.roleId)}`, {
+    await requestJson<unknown>(`/api/v1/admin/settings/roles/${encodeURIComponent(payload.roleId)}`, {
       method: 'PUT',
       body: JSON.stringify({ permissionCodes: payload.permissionCodes }),
     });
-    return toRoleViewModel(data);
+    return this.detail(payload.roleId);
   },
 };
 

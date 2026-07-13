@@ -1,7 +1,7 @@
 'use client';
 
 import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { adminRbacClient, getSafeAdminRbacErrorMessage } from '../settings/admin-rbac-client';
 import { getAdminSessionRoleCode } from './admin-api-client';
 
@@ -12,6 +12,7 @@ type AdminRbacVisibility = {
   message: string;
   canAccess: (requiredPermission: PlatformPermissionCode) => boolean;
   canAccessRoute: (routeKey: string) => boolean;
+  refresh: () => Promise<void>;
 };
 
 const routePermissionRequirements: Record<string, PlatformPermissionCode> = {
@@ -37,48 +38,39 @@ export function AdminRbacVisibilityProvider({ children }: React.PropsWithChildre
   const [message, setMessage] = useState('正在读取当前角色权限');
   const [permissionCodes, setPermissionCodes] = useState<PlatformPermissionCode[]>([]);
 
-  useEffect(() => {
-    let active = true;
+  const refresh = useCallback(async () => {
+    let roleCode: string;
+    try {
+      roleCode = getAdminSessionRoleCode();
+    } catch {
+      setPermissionCodes([]);
+      setStatus('no-session');
+      setMessage('平台登录状态缺失，请先登录');
+      return;
+    }
 
-    const load = async () => {
-      let roleCode: string;
-      try {
-        roleCode = getAdminSessionRoleCode();
-      } catch {
-        if (active) {
-          setStatus('no-session');
-          setMessage('平台登录状态缺失，请先登录');
-        }
+    try {
+      const roles = await adminRbacClient.list();
+      const currentRole = roles.find((role) => role.key === roleCode);
+      if (!currentRole) {
+        setPermissionCodes([]);
+        setStatus('role-not-found');
+        setMessage('当前登录角色未在权限配置中找到');
         return;
       }
-
-      try {
-        const roles = await adminRbacClient.list();
-        const currentRole = roles.find((role) => role.key === roleCode);
-        if (!active) {
-          return;
-        }
-        if (!currentRole) {
-          setStatus('role-not-found');
-          setMessage('当前登录角色未在权限配置中找到');
-          return;
-        }
-        setPermissionCodes(currentRole.permissionCodes);
-        setStatus('ready');
-        setMessage('');
-      } catch (error) {
-        if (active) {
-          setStatus('api-error');
-          setMessage(getSafeAdminRbacErrorMessage(error, '角色权限读取失败，请稍后重试'));
-        }
-      }
-    };
-
-    void load();
-    return () => {
-      active = false;
-    };
+      setPermissionCodes(currentRole.permissionCodes);
+      setStatus('ready');
+      setMessage('');
+    } catch (error) {
+      setPermissionCodes([]);
+      setStatus('api-error');
+      setMessage(getSafeAdminRbacErrorMessage(error, '角色权限读取失败，请稍后重试'));
+    }
   }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   const value = useMemo<AdminRbacVisibility>(() => {
     const canAccess = (requiredPermission: PlatformPermissionCode) =>
@@ -88,8 +80,8 @@ export function AdminRbacVisibilityProvider({ children }: React.PropsWithChildre
       return requiredPermission ? canAccess(requiredPermission) : false;
     };
 
-    return { status, message, canAccess, canAccessRoute };
-  }, [message, permissionCodes, status]);
+    return { status, message, canAccess, canAccessRoute, refresh };
+  }, [message, permissionCodes, refresh, status]);
 
   return <AdminRbacVisibilityContext.Provider value={value}>{children}</AdminRbacVisibilityContext.Provider>;
 }

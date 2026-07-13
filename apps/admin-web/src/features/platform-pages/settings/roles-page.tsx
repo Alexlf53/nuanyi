@@ -63,7 +63,7 @@ const roleColumns: ColumnsType<AdminRoleViewModel> = [
 ];
 
 export function RolesPage() {
-  const { canAccess } = useAdminRbacVisibility();
+  const { canAccess, refresh } = useAdminRbacVisibility();
   const canEditRoles = canAccess(PlatformPermissionCode.RoleWrite);
   const [roleRows, setRoleRows] = useState<AdminRoleViewModel[]>([]);
   const [selectedRoleKey, setSelectedRoleKey] = useState<string>('');
@@ -121,14 +121,14 @@ export function RolesPage() {
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      await adminRbacClient.save({
+      const refreshedRole = await adminRbacClient.save({
         roleId: selectedRole.key,
         permissionCodes: selectedPermissions,
       });
-      const refreshedRole = await adminRbacClient.detail(selectedRole.key);
       setRoleRows((current) => current.map((role) => role.key === refreshedRole.key ? refreshedRole : role));
       setDraftPermissions((current) => ({ ...current, [refreshedRole.key]: refreshedRole.permissionCodes }));
       setSelectedRoleKey(refreshedRole.key);
+      await refresh();
       messageApi.success('角色权限已保存');
     } catch (error) {
       messageApi.error(

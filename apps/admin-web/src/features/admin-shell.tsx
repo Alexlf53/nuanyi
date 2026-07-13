@@ -20,7 +20,7 @@ import { AdminRbacVisibilityProvider, useAdminRbacVisibility } from './platform-
 
 const { Content, Header, Sider } = Layout;
 
-// 平台端 P0 路由矩阵是菜单、页头标题和面包屑的统一来源，避免多处手写后发生漂移。
+// 路由矩阵只保存菜单、页头标题和面包屑元信息；访问权限只由 RBAC API 读回权限码决定。
 export const adminRouteMatrix = [
   {
     path: '/',
@@ -274,6 +274,7 @@ function AdminShellContent({ children }: PropsWithChildren) {
   const visibility = useAdminRbacVisibility();
   const activeRoute = getActiveRoute(pathname);
   const menuItems = buildVisibleAdminMenuItems(visibility.canAccessRoute);
+  const canAccessActiveRoute = visibility.canAccessRoute(activeRoute.key);
   const [menuOpenState, setMenuOpenState] = useState(() => ({
     routeKey: activeRoute.key,
     keys: getOpenKeys(activeRoute),
@@ -319,8 +320,8 @@ function AdminShellContent({ children }: PropsWithChildren) {
         </Header>
         <Content className="admin-content">
           {visibility.status === 'loading' ? <Spin tip="正在读取角色权限" /> : null}
-          {visibility.status === 'ready' && visibility.canAccessRoute(activeRoute.key) ? children : null}
-          {visibility.status === 'ready' && !visibility.canAccessRoute(activeRoute.key) ? (
+          {visibility.status === 'ready' && canAccessActiveRoute ? children : null}
+          {visibility.status === 'ready' && !canAccessActiveRoute ? (
             <Result status="403" title="当前角色无权访问此页面" />
           ) : null}
           {visibility.status !== 'loading' && visibility.status !== 'ready' ? (

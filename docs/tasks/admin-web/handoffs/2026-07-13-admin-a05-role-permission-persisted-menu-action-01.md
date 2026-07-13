@@ -6,10 +6,10 @@
 
 ## 改动
 
-- 新增 `admin-rbac-visibility.tsx`：以已保存会话的 `roleCode` 查找 `adminRbacClient.list()` 返回的角色，唯一使用返回的 `permissionCodes` 判断菜单、路由和按钮可见性；无会话、接口失败、角色缺失均默认拒绝。
-- `admin-shell.tsx` 将 `adminRouteMatrix` 限定为导航元信息，按可见性模块过滤菜单与分组，并在加载、拒绝或错误时显示安全反馈，不渲染页面业务内容。
-- `roles-page.tsx` 仅在当前 API 读回权限含 `RoleWrite` 时显示保存按钮；权限勾选框同步禁用。
-- 新增 `verify:rbac-persisted-menu-action`，防止恢复无条件静态菜单或页面内静态角色判断。
+- RBAC client 将 API `permissionCodes` 设为必填边界字段，拒绝缺失或未知权限码；保存请求完成后统一 GET 角色详情读回。
+- visibility 提供 API 刷新能力，读取失败、无会话或角色缺失时清空旧权限并默认拒绝；路由缺少明确权限码继续默认拒绝。
+- 角色页保存后使用 client 的详情读回更新表单，再刷新当前会话角色的 API 权限，菜单和角色维护按钮不保留旧状态。
+- `adminRouteMatrix` 明确只承载导航展示元信息；guard 覆盖刷新读回与无权限码拒绝边界。
 
 ## 验证
 
@@ -19,16 +19,18 @@
 - `pnpm --filter @nuanyi/admin-web typecheck`：通过。
 - `git diff --check`、任务 JSON 解析：通过。
 - API `http://127.0.0.1:3001/api/v1/health`：HTTP 200。
-- 本分支构建服务 `http://127.0.0.1:3013/settings/roles`：HTTP 200；运行时代码已在该地址探活。
+- `pnpm --filter @nuanyi/admin-web build`：通过。
+- 本 worktree 平台端 `http://127.0.0.1:3014/settings/roles`：HTTP 200。
 
 ## Contract Gap 与风险
 
-- API role list 仅返回角色 `permissionCodes`，没有菜单/按钮 route binding；本轮使用稳定 route-permission 对照解释读回权限码，未将 `adminRouteMatrix` 用作授权来源。
+- API role list 仅返回角色 `permissionCodes`，没有菜单/按钮 route binding；稳定权限码仅作为展示/路由元信息，实际放行只以 API 读回权限码为准。
 - `candidates` 与 `settings/configs` 没有现有对应的 shared-kernel 权限码或 API binding，默认隐藏；需要后续 API/shared-kernel 契约补齐后再接入。
+- 本地 API 未配置 `DATABASE_URL`，本轮真实 HTTP 验收使用其内存 RBAC provider；验证的是 API 保存后读回链路，不构成数据库耐久性证明。
 - 历史 `verify:source-guards:all` 因既有 `admin-api-client.typecheck.ts` 仍断言已移除的 `NEXT_PUBLIC_ADMIN_SESSION_ACCOUNT_ID` 失败，与本轮无关；本轮新增守卫单独通过。
 
 ## Git
 
-- 分支：`feat/admin-rbac-persisted-menu-action`
-- 工作树：`/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/admin-rbac-persisted-menu-action`
-- 提交：待本轮最终验证后创建。
+- 分支：`feat/admin-rbac-persisted-menu-action-readback-20260713`
+- 工作树：`/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/admin-rbac-persisted-menu-action-readback-20260713`
+- 提交：本轮聚焦提交，提交后以 `git log -1` 核对。

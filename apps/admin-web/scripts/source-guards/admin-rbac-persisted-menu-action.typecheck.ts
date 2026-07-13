@@ -12,6 +12,8 @@ const rolesPage = read('src/features/platform-pages/settings/roles-page.tsx');
   'adminRbacClient.list()',
   'getAdminSessionRoleCode()',
   'permissionCodes.includes(requiredPermission)',
+  'return requiredPermission ? canAccess(requiredPermission) : false',
+  'refresh: () => Promise<void>',
   "setStatus('no-session')",
   "setStatus('api-error')",
   "setStatus('role-not-found')",
@@ -40,6 +42,7 @@ if (shell.includes('const menuItems = [')) {
   'useAdminRbacVisibility',
   'PlatformPermissionCode.RoleWrite',
   'canEditRoles',
+  'await refresh()',
 ].forEach((token) => {
   if (!rolesPage.includes(token)) {
     throw new Error(`Roles page button visibility must consume persisted RBAC: ${token}`);

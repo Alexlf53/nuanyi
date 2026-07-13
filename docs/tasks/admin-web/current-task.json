@@ -1,11 +1,11 @@
 {
-  "id": "ADMIN-PERF-INTERVIEW-DETAIL-FANOUT-01",
-  "module": "admin-interview-detail-fanout",
-  "goal": "消除平台面试列表首屏的 1 + N 详情请求，仅在用户打开某条详情时按需读取。",
-  "scope": ["apps/admin-web", "docs/tasks/admin-web"],
-  "files_hint": ["apps/admin-web/src/features", "apps/admin-web/src/adapters", "apps/admin-web/scripts"],
-  "acceptance": ["面试列表首屏只发一次列表请求，不再逐行请求详情", "列表继续展示现有字段；缺少的详情字段仅在用户打开详情后读取", "不改 API、权限、面试状态机或页面信息架构", "补可执行回归验证覆盖首屏无 N+1 请求"],
-  "test": ["补首屏请求数回归验证", "pnpm --filter @nuanyi/admin-web typecheck", "pnpm --filter @nuanyi/admin-web build", "git diff --check"],
+  "id": "ADMIN-A05-RBAC-PERSISTED-MENU-ACTION-READBACK-01",
+  "module": "admin-rbac-persisted-menu-action-readback",
+  "goal": "平台菜单、路由和角色维护按钮只消费持久化 RBAC API 返回或保存后读回的 permissionCodes。",
+  "scope": ["apps/admin-web/src/features/admin-shell.tsx", "apps/admin-web/src/features/platform-pages/shared/admin-rbac-visibility.tsx", "apps/admin-web/src/features/platform-pages/settings/admin-rbac-client.ts", "apps/admin-web/src/features/platform-pages/settings/roles-page.tsx", "apps/admin-web/scripts/source-guards/admin-rbac-persisted-menu-action.typecheck.ts", "docs/tasks/admin-web"],
+  "files_hint": ["apps/admin-web/src/features/admin-shell.tsx", "apps/admin-web/src/features/platform-pages/shared/admin-rbac-visibility.tsx", "apps/admin-web/src/features/platform-pages/settings/admin-rbac-client.ts", "apps/admin-web/src/features/platform-pages/settings/roles-page.tsx", "apps/admin-web/scripts/source-guards/admin-rbac-persisted-menu-action.typecheck.ts"],
+  "acceptance": ["菜单、路由与角色维护按钮由 API 读回的 permissionCodes 决定", "角色保存后通过 GET 详情读回，并刷新当前会话角色权限", "路由或按钮缺少明确权限码时默认拒绝", "adminRouteMatrix 只保留导航展示元信息，不作为授权真源"],
+  "test": ["pnpm --filter @nuanyi/admin-web verify:rbac-persisted-menu-action", "ADMIN_RBAC_READBACK_API_BASE_URL=http://127.0.0.1:3001 pnpm --filter @nuanyi/admin-web acceptance:rbac-role-permission-readback", "pnpm --filter @nuanyi/admin-web typecheck", "pnpm --filter @nuanyi/admin-web build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["从最新 main 新分支实施；优先复用既有 adapter/client；不能以并发 N 条详情请求替代，不能靠本地 mock 或源码字符串检查伪造验收。"]
+  "notes": ["不改 API、共享权限契约、状态机或页面布局；共享权限定义仅作展示元信息，实际访问判断只使用 API 返回的 permissionCodes。"]
 }

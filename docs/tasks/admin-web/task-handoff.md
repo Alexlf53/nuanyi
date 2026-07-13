@@ -16,9 +16,9 @@
 | 线程 ID | `019f593c-b1bc-72b3-af4c-5c3b82395c9b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台职位审核列表分页读回 |
-| 最近完成 | `2026-07-13-admin-perf-job-audit-pagination-readback-01.md` |
-| 当前派工 | `ADMIN-PERF-JOB-AUDIT-PAGINATION-READBACK-01` |
+| 当前主线 | 平台持久化 RBAC 菜单与角色维护读回 |
+| 最近完成 | `2026-07-13-admin-a05-role-permission-persisted-menu-action-01.md` |
+| 当前派工 | `ADMIN-A05-RBAC-PERSISTED-MENU-ACTION-READBACK-01` |
 
 ## 交接写法
 
@@ -29,9 +29,9 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-13-admin-perf-job-audit-pagination-readback-01.md`
-2. `handoffs/2026-07-13-admin-perf-interview-detail-fanout-01.md`
-3. `handoffs/2026-07-13-admin-a05-role-permission-persisted-menu-action-01.md`
+1. `handoffs/2026-07-13-admin-a05-role-permission-persisted-menu-action-01.md`
+2. `handoffs/2026-07-13-admin-perf-job-audit-pagination-readback-01.md`
+3. `handoffs/2026-07-13-admin-perf-interview-detail-fanout-01.md`
 4. `handoffs/2026-07-13-admin-b03-auth-api-session-guard-02.md`
 5. `handoffs/2026-07-13-admin-b03-auth-api-consumption-01.md`
 6. `handoffs/2026-07-13-admin-a05-role-permission-readback-01.md`
