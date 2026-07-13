@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   FileSearchOutlined,
   LockOutlined,
@@ -19,6 +19,7 @@ import {
   Flex,
   Form,
   Input,
+  Modal,
   Row,
   Select,
   Space,
@@ -30,6 +31,7 @@ import {
   Alert,
   type TableProps,
 } from 'antd';
+import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 
 import { PageSection } from './page-section';
 import { EnterpriseAccessRecoveryActions } from '../enterprise-shell/access-recovery-actions';
@@ -41,6 +43,7 @@ import {
 } from './filters/enterprise-filter-layout';
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 import {
+  createEnterpriseAccount,
   getEnterpriseAccountLoadErrorMessage,
   getEnterpriseAccounts,
   getEnterpriseRbacSession,
@@ -57,12 +60,11 @@ interface AccountRow {
   lastActiveAt: string;
 }
 
-const accountSummaries = [
-  { title: '企业账号', value: 6, suffix: '个', icon: <TeamOutlined /> },
-  { title: '管理员', value: 2, suffix: '个', icon: <SafetyCertificateOutlined /> },
-  { title: '招聘专员', value: 4, suffix: '个', icon: <UserSwitchOutlined /> },
-  { title: '停用账号', value: 1, suffix: '个', icon: <LockOutlined /> },
-];
+interface CreateAccountValues {
+  name: string;
+  phone: string;
+  roleCode: EnterpriseRoleCode;
+}
 
 const accountStatusColorMap: Record<string, string> = {
   启用: 'success',
@@ -116,6 +118,16 @@ export function AccountsManagementBoard() {
   const [accounts, setAccounts] = useState<AccountRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
+  const [createOpen, setCreateOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string>();
+  const [createForm] = Form.useForm<CreateAccountValues>();
+  const accountSummaries = useMemo(() => [
+    { title: '企业账号', value: accounts.length, suffix: '个', icon: <TeamOutlined /> },
+    { title: '管理员', value: accounts.filter((account) => account.role === '企业管理员').length, suffix: '个', icon: <SafetyCertificateOutlined /> },
+    { title: '招聘专员', value: accounts.filter((account) => account.role === '招聘专员').length, suffix: '个', icon: <UserSwitchOutlined /> },
+    { title: '停用账号', value: accounts.filter((account) => account.status === '停用').length, suffix: '个', icon: <LockOutlined /> },
+  ], [accounts]);
 
   useEffect(() => {
     void loadAccounts();
@@ -135,12 +147,26 @@ export function AccountsManagementBoard() {
     }
   }
 
+  async function handleCreateAccount(values: CreateAccountValues) {
+    setCreating(true);
+    setCreateError(undefined);
+    try {
+      await createEnterpriseAccount(values, getEnterpriseRbacSession());
+      await loadAccounts();
+      createForm.resetFields();
+      setCreateOpen(false);
+    } catch (caught) {
+      setCreateError(getEnterpriseAccountLoadErrorMessage(caught));
+    } finally {
+      setCreating(false);
+    }
+  }
+
   return (
     <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
       <PageSection
         title="账号管理"
         description="企业管理员维护招聘账号、角色分配和账号启停，HR 账号不具备此入口。"
-        primaryAction={{ label: '新增账号', icon: <UserAddOutlined /> }}
         secondaryAction={{ label: '刷新列表', icon: <ReloadOutlined /> }}
       />
 
@@ -217,6 +243,12 @@ export function AccountsManagementBoard() {
                 />
               ) : null}
               <Space style={{ marginBottom: 16 }}>
+                <Button type="primary" icon={<UserAddOutlined />} onClick={() => {
+                  setCreateError(undefined);
+                  setCreateOpen(true);
+                }}>
+                  新增账号
+                </Button>
                 <Button icon={<ReloadOutlined />} onClick={() => void loadAccounts()}>
                   刷新列表
                 </Button>
@@ -264,6 +296,39 @@ export function AccountsManagementBoard() {
           </Space>
         </Col>
       </Row>
+      <Modal
+        title="新增账号"
+        open={createOpen}
+        confirmLoading={creating}
+        onCancel={() => {
+          if (!creating) {
+            setCreateOpen(false);
+            setCreateError(undefined);
+          }
+        }}
+        onOk={() => void createForm.submit()}
+        destroyOnClose
+      >
+        {createError ? <Alert type="error" showIcon message="新增账号失败" description={createError} style={{ marginBottom: 16 }} /> : null}
+        <Form form={createForm} layout="vertical" onFinish={(values) => void handleCreateAccount(values)}>
+          <Form.Item name="name" label="姓名" rules={[{ required: true, message: '请输入姓名' }]}>
+            <Input placeholder="请输入员工姓名" />
+          </Form.Item>
+          <Form.Item name="phone" label="手机号" rules={[{ required: true, message: '请输入手机号' }]}>
+            <Input placeholder="请输入手机号" />
+          </Form.Item>
+          <Form.Item name="roleCode" label="角色" rules={[{ required: true, message: '请选择角色' }]}>
+            <Select
+              placeholder="请选择角色"
+              options={[
+                { value: EnterpriseRoleCode.Admin, label: '企业管理员' },
+                { value: EnterpriseRoleCode.Hr, label: '招聘专员' },
+                { value: EnterpriseRoleCode.Readonly, label: '只读观察员' },
+              ]}
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
     </Space>
   );
 }
@@ -274,7 +339,7 @@ function toAccountRow(account: EnterpriseAccountRecord): AccountRow {
     name: account.name,
     phone: account.phone,
     role: account.roleName,
-    scope: '企业账号',
+    scope: account.scopeLabel,
     status: account.status === 'disabled' ? '停用' : account.status === 'pending' ? '待激活' : '启用',
     lastActiveAt: account.lastActiveAt ?? '尚未登录',
   };
