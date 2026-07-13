@@ -171,9 +171,14 @@ export async function listMockDeliveries(query: DeliveryListQuery = {}): Promise
   await waitForMockLatency();
 
   const items = mockDeliveryRecords.filter((record) => matchesDeliveryQuery(record, query));
+  const page = query.page ?? 1;
+  const pageSize = query.pageSize ?? 50;
+  const offset = (page - 1) * pageSize;
   return {
-    items,
+    items: items.slice(offset, offset + pageSize),
     total: items.length,
+    page,
+    pageSize,
   };
 }
 

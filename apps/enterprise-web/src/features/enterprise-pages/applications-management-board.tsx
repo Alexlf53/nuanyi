@@ -48,6 +48,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
   const [inviteInterviewForm] = Form.useForm();
   const sessionContext = useMemo(() => createEnterpriseDeliverySessionContext(session), [session]);
   const [deliveries, setDeliveries] = useState<DeliveryRecord[]>([]);
+  const [pageInfo, setPageInfo] = useState({ page: initialDeliveryQuery.page ?? 1, pageSize: initialDeliveryQuery.pageSize ?? 10, total: 0 });
   const [submittedFilters, setSubmittedFilters] = useState<DeliveryQueryFormValues>(initialDeliveryQuery);
   const [loading, setLoading] = useState(true);
   const [detailOpen, setDetailOpen] = useState(false);
@@ -71,9 +72,11 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
     try {
       const result = await listEnterpriseDeliveries(query, sessionContext);
       setDeliveries(result.items);
+      setPageInfo({ page: result.page, pageSize: result.pageSize, total: result.total });
     } catch (error) {
       const readableError = getReadableBoardError(error, '简历列表暂不可用，请稍后重试');
       setDeliveries([]);
+      setPageInfo((current) => ({ ...current, total: 0 }));
       setListErrorMessage(readableError);
       if (showErrorMessage) {
         messageApi.error(readableError);
@@ -97,6 +100,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
         setSubmittedFilters(initialDeliveryQuery);
         setListErrorMessage(undefined);
         setDeliveries(result.items);
+        setPageInfo({ page: result.page, pageSize: result.pageSize, total: result.total });
       })
       .catch((error) => {
         if (ignore) {
@@ -104,6 +108,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
         }
         const readableError = getReadableBoardError(error, '简历列表暂不可用，请稍后重试');
         setDeliveries([]);
+        setPageInfo((current) => ({ ...current, total: 0 }));
         setListErrorMessage(readableError);
         messageApi.error(readableError);
       })
@@ -232,7 +237,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
   }
 
   async function handleSearch(values: DeliveryQueryFormValues) {
-    await loadDeliveries(values);
+    await loadDeliveries({ ...values, page: 1, pageSize: initialDeliveryQuery.pageSize });
   }
 
   async function handleReset() {
@@ -271,7 +276,13 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
                 onReload: () => void loadDeliveries(submittedFilters),
               }),
             }}
-            pagination={{ pageSize: 10, showSizeChanger: false, total: deliveries.length }}
+            pagination={{
+              current: pageInfo.page,
+              pageSize: pageInfo.pageSize,
+              total: pageInfo.total,
+              showSizeChanger: false,
+              onChange: (page) => void loadDeliveries({ ...submittedFilters, page }),
+            }}
             scroll={{ x: 1418 }}
           />
         </Card>

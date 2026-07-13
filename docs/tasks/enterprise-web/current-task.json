@@ -5,7 +5,7 @@
   "scope": ["apps/enterprise-web", "docs/tasks/enterprise-web"],
   "files_hint": ["apps/enterprise-web/src/features/enterprise-pages/applications", "apps/enterprise-web/src/features/enterprise-pages", "apps/api/src/modules/apps/enterprise/applications"],
   "acceptance": ["请求传递 page/pageSize 并消费 API items/pagination", "筛选、刷新和动作完成后保持当前有效页，不混入旧页数据", "总数、空页、失败与重试均由真实响应驱动", "页面经现有 adapter/facade 读写，不直接 fetch，不改状态机、权限或 API"],
-  "test": ["补分页 readback 验收", "pnpm --filter @nuanyi/enterprise-web typecheck", "pnpm --filter @nuanyi/enterprise-web build", "git diff --check"],
+  "test": ["node apps/enterprise-web/scripts/verify-enterprise-application-pagination-readback.mjs", "pnpm --filter @nuanyi/enterprise-web typecheck", "pnpm --filter @nuanyi/enterprise-web build", "git diff --check"],
   "handoff_required": true,
   "notes": ["从最新 main 新分支实施；只做前端真实消费，不等待后续 Prisma 查询优化。"]
 }

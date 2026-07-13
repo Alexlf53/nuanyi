@@ -91,6 +91,8 @@ export interface DeliveryRecord {
 export interface DeliveryListResult {
   items: DeliveryRecord[];
   total: number;
+  page: number;
+  pageSize: number;
 }
 
 export interface DeliveryActionFeedback {

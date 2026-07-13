@@ -18,6 +18,8 @@ interface DeliveryApiListData {
   items?: DeliveryApiListItemDto[];
   pagination?: {
     totalItems?: number;
+    page?: number;
+    pageSize?: number;
   };
   total?: number;
 }
@@ -62,6 +64,8 @@ export async function listEnterpriseDeliveriesFromApi(
   return {
     items: items.map(fromEnterpriseApplicationListItemDto),
     total: Array.isArray(data) ? data.length : data.pagination?.totalItems ?? data.total ?? items.length,
+    page: Array.isArray(data) ? query.page ?? 1 : data.pagination?.page ?? query.page ?? 1,
+    pageSize: Array.isArray(data) ? query.pageSize ?? 50 : data.pagination?.pageSize ?? query.pageSize ?? 50,
   };
 }
 
