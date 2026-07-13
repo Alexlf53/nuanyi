@@ -1,34 +1,33 @@
 {
-  "id": "API-PERF-APPLICATION-INTERVIEW-PAGINATION-01",
-  "module": "application-interview-prisma-pagination",
-  "goal": "将投递、企业面试和小程序面试的 Prisma 列表查询改为数据库过滤、分页和计数，保留现有 DTO、筛选语义与分页响应。",
+  "id": "API-PERF-MINIAPP-APPLICATION-PAGINATION-01",
+  "module": "miniapp-application-prisma-pagination",
+  "goal": "仅将小程序投递列表的 Prisma 查询改为数据库分页与计数，保留既有 DTO、状态筛选和分页响应；不处理企业面试或其他列表。",
   "scope": [
-    "apps/api",
+    "apps/api/src/modules/apps/miniapp/applications",
+    "apps/api/src/modules/domain/applications",
+    "apps/api/test",
     "docs/tasks/api"
   ],
   "files_hint": [
-    "apps/api/src/modules/domain/applications",
-    "apps/api/src/modules/apps/enterprise/applications",
-    "apps/api/src/modules/apps/enterprise/interviews",
-    "apps/api/src/modules/apps/miniapp/applications",
-    "apps/api/src/modules/apps/miniapp/interviews",
-    "apps/api/test"
+    "apps/api/src/modules/apps/miniapp/applications/application.application-service.ts",
+    "apps/api/src/modules/domain/applications/resume-lead.prisma-read-repository.ts",
+    "apps/api/test/resume-lead-prisma-read-contract.test.ts"
   ],
   "acceptance": [
-    "repository 接收分页和筛选参数，并使用 Prisma where/orderBy/skip/take 与 count",
-    "不得先全量 findMany 再在领域层 pageItems/filter",
-    "企业端、小程序端现有列表 DTO、total/page/pageSize 和状态筛选保持兼容",
-    "补真实 Prisma contract，验证分页 total、边界页与筛选结果"
+    "小程序投递 repository 接收 page/pageSize 与现有筛选条件，使用 Prisma where/orderBy/skip/take 和 count",
+    "不得全量 findMany 后在应用服务中 pageItems/filter",
+    "既有 MiniappApplicationListDto 的 items、total、page、pageSize 和状态语义保持兼容",
+    "补真实 Prisma contract 覆盖 total、第二页、空页和用户范围"
   ],
   "test": [
-    "新增或更新 application/interview Prisma pagination contract",
+    "新增或更新 miniapp application Prisma pagination contract",
     "pnpm --filter @nuanyi/api typecheck",
     "pnpm --filter @nuanyi/api build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "来自 docs/lead/performance-backlog.md 的已批准 P1；不改 shared-kernel、接口字段或前端。",
-    "保留既有 data scope 与 route permission 行为，查询条件必须在数据库范围内执行。"
+    "这是 API-PERF-APPLICATION-INTERVIEW-PAGINATION-01 的首个可独立合入切片；后续企业投递/面试分页另派。",
+    "不改 shared-kernel、controller DTO、权限或 data scope。"
   ]
 }
