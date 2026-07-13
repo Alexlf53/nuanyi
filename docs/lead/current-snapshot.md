@@ -58,6 +58,10 @@
 3. 真实外部 session、完整 RBAC permission source、完整 data scope、foundation audit-log production writer 仍未完成。
 4. 不得把当前 MVP 演示闭环表述为生产闭环完成。
 
+## 5.1 性能待办
+
+性能 CR 任务见 `docs/lead/performance-backlog.md`：平台面试详情 `1 + N` 请求为 P0；Prisma 列表分页、职位查询、实体聚合、工作台汇总为 P1；站内信分页为 P2。
+
 ## 6. 组长恢复阅读顺序
 
 1. `AGENTS.md`
