@@ -1,11 +1,11 @@
 {
   "id": "MP-CR-03-PROFILE-RUNTIME-TRUTH",
   "module": "miniapp-profile-runtime-truth",
-  "goal": "小程序个人资料、概览和本人数据只消费 API 真源，不以本地 userId、fixture 或失败回退填充。",
+  "goal": "已完成 profile fixture/失败回填移除；缺少 API profile DTO 时页面保持正式错误态。",
   "scope": ["apps/mp/src/pages/profile", "apps/mp/src/adapters/profile-adapter.ts", "apps/mp/src/adapters/me-overview-adapter.ts", "apps/mp/scripts", "docs/tasks/mp"],
   "files_hint": ["docs/tasks/mp/cr/MP-CR-03-profile-runtime-truth.md", "apps/mp/src/pages/profile", "apps/mp/src/adapters/profile-adapter.ts"],
   "acceptance": ["个人资料和概览请求统一携带 Bearer token", "API 失败显示明确 error/empty，不回填 fixture 或其他用户数据", "页面展示字段来自 API DTO，保持现有页面结构和文案"],
   "test": ["小程序 profile API truth contract", "pnpm --filter @nuanyi/mp typecheck", "pnpm --filter @nuanyi/mp build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["MP-CR-02 与 MP-CR-04 已合入；只处理个人资料/概览真源，不修改 API、RBAC、投递、消息或认证交互。", "一次只做本任务；完成前必须更新小程序 handoff、验证、commit 并保持工作树 clean。"]
+  "notes": ["仅修改 profile-adapter、me-overview-adapter、profile 页面和 profile truth guard。", "API profile DTO/read 合同缺失：未伪造本人资料或成功数据；guard、typecheck、build、diff check 已通过。"]
 }

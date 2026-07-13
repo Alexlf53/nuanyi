@@ -1,6 +1,5 @@
 import { loadRecordDataWithState } from './application-adapter';
 import { loadMessagesWithState } from './message-adapter';
-import { getProfileOverview, loadProfileOverviewWithCertificationStatus } from './profile-adapter';
 import { loadCurrentResume } from './resume-adapter';
 import type { ApplicationRecord, ProfileOverview, ProfileTodoSummary, ProfileTodoSummaryItem, ResumeCenterViewModel } from '@/types/models';
 
@@ -103,20 +102,12 @@ export function createProfileTodoSummary(
   };
 }
 
-export function getProfileTodoSummary(): ProfileTodoSummary {
-  const overview = getProfileOverview();
-
-  return createProfileTodoSummary(overview.profile, [], { unreadCount: 0 });
-}
-
-export async function loadProfileTodoSummary(): Promise<ProfileTodoSummary> {
-  const [overviewResult, recordResult, messageResult, resumeResult] = await Promise.allSettled([
-    loadProfileOverviewWithCertificationStatus(),
+export async function loadProfileTodoSummary(profile: ProfileOverview): Promise<ProfileTodoSummary> {
+  const [recordResult, messageResult, resumeResult] = await Promise.allSettled([
     loadRecordDataWithState(),
     loadMessagesWithState(),
     loadCurrentResume()
   ]);
-  const overview = overviewResult.status === 'fulfilled' ? overviewResult.value : getProfileOverview();
   const records = recordResult.status === 'fulfilled' ? recordResult.value.data.applicationScene.items : [];
   const unreadCount = messageResult.status === 'fulfilled'
     ? messageResult.value.data.items.filter((item) => item.unread).length
@@ -127,7 +118,7 @@ export async function loadProfileTodoSummary(): Promise<ProfileTodoSummary> {
     : undefined;
 
   return createProfileTodoSummary(
-    overview.profile,
+    profile,
     records,
     { unreadCount },
     resumeResult.status === 'fulfilled' ? resumeResult.value : undefined,

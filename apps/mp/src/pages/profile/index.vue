@@ -11,33 +11,62 @@ import ProfileLargeModeView from '@/components/profile/ProfileLargeModeView.vue'
 import ProfileResumeCard from '@/components/profile/ProfileResumeCard.vue';
 import ProfileSettingsList from '@/components/profile/ProfileSettingsList.vue';
 import ProfileTodoSummary from '@/components/profile/ProfileTodoSummary.vue';
+import RuntimeState from '@/components/RuntimeState.vue';
 import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
-import { getProfileTodoSummary, loadProfileTodoSummary } from '@/adapters/me-overview-adapter';
-import { getProfileOverview, loadProfileOverviewWithCertificationStatus } from '@/adapters/profile-adapter';
+import { loadProfileTodoSummary } from '@/adapters/me-overview-adapter';
+import { loadProfileOverviewWithCertificationStatus } from '@/adapters/profile-adapter';
 import { navigateMessage, runMockNavigation } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
+import type { ProfileAction, ProfileOverview, ProfileTodoSummary as ProfileTodoSummaryViewModel, RuntimeStateCopy } from '@/types/models';
 
-const overview = getProfileOverview();
-const profile = ref(overview.profile);
+const profile = ref<ProfileOverview>();
 const messageData = ref(getMessages());
-const todoSummary = ref(getProfileTodoSummary());
-const commonActions = overview.commonActions;
-const settings = overview.settings;
+const todoSummary = ref<ProfileTodoSummaryViewModel>();
+const commonActions: ProfileAction[] = [];
+const settings: ProfileAction[] = [];
+const profileRuntimeCopy = ref<RuntimeStateCopy | undefined>({
+  state: 'loading',
+  title: '正在加载个人资料',
+  description: '正在同步个人资料和求职概览，请稍候。'
+});
 const contactOpen = ref(false);
 const messageOpen = ref(false);
 const { largeTextEnabled, toggleLargeText } = useLargeText();
 const unreadCount = computed(() => messageData.value.items.filter((item) => item.unread).length);
 
-onLoad(async () => {
-  const [nextOverview, nextMessages, nextTodoSummary] = await Promise.all([
-    loadProfileOverviewWithCertificationStatus(),
-    loadMessagesWithState(),
-    loadProfileTodoSummary()
-  ]);
-  profile.value = nextOverview.profile;
-  messageData.value = nextMessages.data;
-  todoSummary.value = nextTodoSummary;
+onLoad(() => {
+  void refreshProfileRuntime();
 });
+
+async function refreshProfileRuntime() {
+  profileRuntimeCopy.value = {
+    state: 'loading',
+    title: '正在加载个人资料',
+    description: '正在同步个人资料和求职概览，请稍候。'
+  };
+  try {
+    const nextProfile = await loadProfileOverviewWithCertificationStatus();
+    const [nextMessages, nextTodoSummary] = await Promise.all([
+      loadMessagesWithState(),
+      loadProfileTodoSummary(nextProfile)
+    ]);
+    profile.value = nextProfile;
+    messageData.value = nextMessages.data;
+    todoSummary.value = nextTodoSummary;
+    profileRuntimeCopy.value = undefined;
+  } catch {
+    profileRuntimeCopy.value = {
+      state: 'error',
+      title: '个人资料暂不可用',
+      description: '当前无法同步个人资料和求职概览，请稍后重试。',
+      actionText: '重试'
+    };
+  }
+}
+
+function retryProfileRuntime() {
+  void refreshProfileRuntime();
+}
 
 function toggleLargeTextMode() {
   toggleLargeText();
@@ -67,7 +96,9 @@ async function markAllRead() {
 
 <template>
   <view class="ny-page profile-page" :class="{ 'ny-large-text': largeTextEnabled }">
-    <template v-if="largeTextEnabled">
+    <RuntimeState v-if="profileRuntimeCopy" :copy="profileRuntimeCopy" @action="retryProfileRuntime" />
+
+    <template v-else-if="profile && todoSummary && largeTextEnabled">
       <ProfileLargeModeView
         :common-actions="commonActions"
         :large-text-enabled="largeTextEnabled"
@@ -81,7 +112,7 @@ async function markAllRead() {
       />
     </template>
 
-    <template v-else>
+    <template v-else-if="profile && todoSummary">
       <ProfileAccountCard :profile="profile" />
       <ProfileResumeCard :completeness="profile.resumeCompleteness" />
 
