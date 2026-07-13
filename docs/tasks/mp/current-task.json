@@ -1,34 +1,32 @@
 {
-  "id": "MP-B01-AUTH-API-CONSUMPTION-01",
-  "module": "auth-api-consumption",
-  "goal": "小程序登录、短信验证码和密码重置仅消费既有 miniapp auth API，并保存 API 返回 session 供后续请求使用。",
+  "id": "MP-PERF-APPLICATION-RECORD-PAGINATION-READBACK-01",
+  "module": "miniapp-application-record-pagination",
+  "goal": "消费 API 小程序投递分页响应，在投递记录页完成首屏分页读回、继续加载和空页结束状态，不改变既有状态文案、详情入口或用户范围。",
   "scope": [
     "apps/mp",
     "docs/tasks/mp"
   ],
   "files_hint": [
-    "apps/mp/src/adapters/miniapp-auth-client.ts",
-    "apps/mp/src/adapters/miniapp-session.ts",
-    "apps/mp/src/pages/auth/login.vue",
-    "apps/mp/src/components/ResetPasswordForm.vue",
-    "apps/mp/scripts/verify-miniapp-auth-api-consumption-runtime.ts"
+    "apps/mp/src/adapters/application-adapter.ts",
+    "apps/mp/src/adapters/miniapp-application-api-client.ts",
+    "apps/mp/src/pages/applications",
+    "apps/mp/scripts"
   ],
   "acceptance": [
-    "发送验证码、密码登录、短信登录和密码重置均通过真实 miniapp auth API",
-    "登录成功后保存 API session，并用其中 user identity 发起后续请求",
-    "移除演示验证码和本地假登录成功路径",
-    "不修改 API，不接真实短信供应商，不 mock 成功"
+    "首屏传递 page=1/pageSize，使用 API total/page/pageSize，而不是本地全量切片",
+    "用户可继续加载下一页；末页与空页有稳定、可访问的结束反馈",
+    "新页合并不重复记录，详情和状态消息读回保持既有 API 数据源",
+    "补真实 API pagination runtime 或 adapter contract、typecheck、build 与 diff check"
   ],
   "test": [
-    "pnpm --filter @nuanyi/api exec tsx ../../apps/mp/scripts/verify-miniapp-auth-api-consumption-runtime.ts",
-    "node --experimental-strip-types apps/mp/scripts/verify-miniapp-request-boundary.ts",
+    "新增或更新小程序投递分页 readback 验收",
     "pnpm --filter @nuanyi/mp typecheck",
     "pnpm --filter @nuanyi/mp build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "auth API 返回开发期验证码供本地验收脚本使用，页面不展示验证码",
-    "API 仍是内存认证仓，本轮仅消费既有 API 契约"
+    "依赖 main ff1521be 的小程序投递 Prisma 分页；不改 API、shared-kernel、投递状态或本地 mock 成功路径。",
+    "保持三 tab 与现有无障碍文案规则。"
   ]
 }
