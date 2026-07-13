@@ -8,6 +8,7 @@
     "start": "next start",
     "acceptance:lead-readback": "node scripts/acceptance/lead-runtime-readback.mjs",
     "acceptance:lead-action-e2e": "node scripts/acceptance/lead-action-e2e.mjs",
+    "acceptance:rbac-role-permission-readback": "node scripts/acceptance/rbac-role-permission-readback.mjs",
     "verify:source-guards": "node scripts/verify-source-guards.mjs",
     "verify:source-guards:all": "node scripts/verify-source-guards.mjs --all",
     "lint": "eslint .",

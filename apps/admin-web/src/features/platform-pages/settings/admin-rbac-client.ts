@@ -1,6 +1,6 @@
 'use client';
 
-import { PlatformPermissionCode, platformPermissionDefinitions } from '@nuanyi/shared-kernel';
+import { PermissionType, PlatformPermissionCode, platformPermissionDefinitions } from '@nuanyi/shared-kernel';
 import { requestAdminJson } from '../shared/admin-api-client';
 
 export type AdminRoleViewModel = {
@@ -31,6 +31,31 @@ type AdminRoleDto = {
 type AdminRoleListResponse = {
   items: AdminRoleDto[];
 };
+
+export type AdminPermissionOption = {
+  code: PlatformPermissionCode;
+  name: string;
+  type: PermissionType;
+  description: string;
+};
+
+export const adminRbacPermissionOptions: AdminPermissionOption[] = Object.values(platformPermissionDefinitions);
+
+export const adminRbacPermissionOptionsByCode = Object.fromEntries(
+  adminRbacPermissionOptions.map((permission) => [permission.code, permission]),
+) as Record<PlatformPermissionCode, AdminPermissionOption>;
+
+export function getAdminRbacPermissionSectionTitle(type: PermissionType) {
+  if (type === PermissionType.Menu) {
+    return '菜单权限';
+  }
+
+  if (type === PermissionType.Button) {
+    return '按钮权限';
+  }
+
+  return '数据权限';
+}
 
 export class AdminRbacApiError extends Error {
   constructor(
@@ -98,4 +123,4 @@ export function getSafeAdminRbacErrorMessage(error: unknown, fallback = '角色�
   return fallback;
 }
 
-export const adminRbacPermissionSummary = Object.values(platformPermissionDefinitions).length;
+export const adminRbacPermissionSummary = adminRbacPermissionOptions.length;

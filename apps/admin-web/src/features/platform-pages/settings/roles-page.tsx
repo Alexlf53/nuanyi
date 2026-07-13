@@ -4,39 +4,37 @@ import { SaveOutlined, SearchOutlined, UserSwitchOutlined } from '@ant-design/ic
 import { Button, Card, Checkbox, Col, Empty, Form, Input, Row, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { PlatformPermissionCode, platformPermissionDefinitions } from '@nuanyi/shared-kernel';
+import type { PlatformPermissionCode } from '@nuanyi/shared-kernel';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS } from '../shared/admin-permission-facade';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
-import { adminRbacClient, AdminRbacApiError, getSafeAdminRbacErrorMessage, type AdminRoleViewModel } from './admin-rbac-client';
+import {
+  adminRbacClient,
+  adminRbacPermissionOptions,
+  adminRbacPermissionOptionsByCode,
+  AdminRbacApiError,
+  getAdminRbacPermissionSectionTitle,
+  getSafeAdminRbacErrorMessage,
+  type AdminPermissionOption,
+  type AdminRoleViewModel,
+} from './admin-rbac-client';
 
 const { Paragraph, Text } = Typography;
 
-const permissionGroups = [
-  {
-    title: '菜单权限',
-    codes: [
-      PlatformPermissionCode.DashboardRead,
-      PlatformPermissionCode.AuditRead,
-      PlatformPermissionCode.LeadRead,
-      PlatformPermissionCode.RiskRead,
-      PlatformPermissionCode.OperationLogRead,
-    ],
+const permissionSections = adminRbacPermissionOptions.reduce<Array<{ title: string; permissions: AdminPermissionOption[] }>>(
+  (sections, permission) => {
+    const title = getAdminRbacPermissionSectionTitle(permission.type);
+    const section = sections.find((item) => item.title === title);
+    if (section) {
+      section.permissions.push(permission);
+    } else {
+      sections.push({ title, permissions: [permission] });
+    }
+    return sections;
   },
-  {
-    title: '操作权限',
-    codes: [
-      PlatformPermissionCode.AuditReview,
-      PlatformPermissionCode.LeadAssign,
-      PlatformPermissionCode.LeadFollow,
-      PlatformPermissionCode.ApplicationOverrideStatus,
-      PlatformPermissionCode.RiskWrite,
-      PlatformPermissionCode.AccountWrite,
-      PlatformPermissionCode.RoleWrite,
-    ],
-  },
-] as const;
+  [],
+);
 
 const roleColumns: ColumnsType<AdminRoleViewModel> = [
   {
@@ -55,7 +53,7 @@ const roleColumns: ColumnsType<AdminRoleViewModel> = [
     dataIndex: 'permissionCodes',
     render: (permissionCodes: PlatformPermissionCode[]) => (
       <Space wrap>
-        {permissionCodes.slice(0, 3).map((code) => <Tag key={code}>{platformPermissionDefinitions[code].name}</Tag>)}
+        {permissionCodes.slice(0, 3).map((code) => <Tag key={code}>{adminRbacPermissionOptionsByCode[code].name}</Tag>)}
         {permissionCodes.length > 3 ? <Tag>+{permissionCodes.length - 3}</Tag> : null}
       </Space>
     ),
@@ -99,7 +97,7 @@ export function RolesPage() {
     }
 
     return roleRows.filter((row) => {
-      const haystack = [row.role, row.scope, ...row.permissionCodes.map((code) => platformPermissionDefinitions[code].name)].join(' ').toLowerCase();
+      const haystack = [row.role, row.scope, ...row.permissionCodes.map((code) => adminRbacPermissionOptionsByCode[code].name)].join(' ').toLowerCase();
       return haystack.includes(lowered);
     });
   }, [keyword, roleRows]);
@@ -202,29 +200,29 @@ export function RolesPage() {
                   <br />
                   <Text strong>{selectedRole.updatedAt}</Text>
                 </div>
-                {permissionGroups.map((group) => (
-                  <div key={group.title}>
-                    <Text strong>{group.title}</Text>
+                {permissionSections.map((section) => (
+                  <div key={section.title}>
+                    <Text strong>{section.title}</Text>
                     <div className="admin-page-stack">
-                      {group.codes.map((code) => (
+                      {section.permissions.map((permission) => (
                         <Checkbox
-                          key={code}
-                          checked={selectedPermissions.includes(code)}
+                          key={permission.code}
+                          checked={selectedPermissions.includes(permission.code)}
                           onChange={(event) => {
                             setDraftPermissions((current) => {
                               const next = new Set(current[selectedRole.key] ?? selectedRole.permissionCodes);
                               if (event.target.checked) {
-                                next.add(code);
+                                next.add(permission.code);
                               } else {
-                                next.delete(code);
+                                next.delete(permission.code);
                               }
                               return { ...current, [selectedRole.key]: [...next] };
                             });
                           }}
                         >
                           <Space direction="vertical" size={0}>
-                            <Text>{platformPermissionDefinitions[code].name}</Text>
-                            <Text type="secondary">{platformPermissionDefinitions[code].description}</Text>
+                            <Text>{permission.name}</Text>
+                            <Text type="secondary">{permission.description}</Text>
                           </Space>
                         </Checkbox>
                       ))}

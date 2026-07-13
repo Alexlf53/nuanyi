@@ -1,25 +1,26 @@
 {
-  "id": "ADMIN-E12-APPLICATION-LEAD-E2E-01",
-  "module": "application-lead-runtime",
-  "goal": "使用真实 API 数据完成 /leads 投递线索分配、跟进、完单、代录 E2E，并逐步读回列表与详情。",
+  "id": "ADMIN-A05-ROLE-PERMISSION-READBACK-01",
+  "module": "platform-rbac-runtime",
+  "goal": "让角色、权限、菜单/按钮权限页面消费持久化 RBAC API，并完成保存后的列表与详情读回验收。",
   "scope": [
     "apps/admin-web",
     "docs/tasks/admin-web"
   ],
   "files_hint": [
-    "apps/admin-web/src/features/platform-pages/leads",
-    "apps/admin-web/scripts/acceptance"
+    "apps/admin-web/src/features/platform-pages/settings",
+    "apps/admin-web/scripts/acceptance",
+    "apps/admin-web/scripts/source-guards"
   ],
   "acceptance": [
-    "通过 miniapp resume/application API 生成唯一投递线索，不手工写库",
-    "分配、跟进、完单、代录四个动作均调用真实 admin application-leads API",
-    "每个动作后都通过 GET 列表与 GET 详情读回断言，不用 action response 覆盖详情"
+    "角色列表和权限编辑通过 admin RBAC adapter 消费持久化 API",
+    "菜单/按钮权限分组来自 shared-kernel 权限展示元信息，不由页面静态矩阵提供业务来源",
+    "保存后通过 GET 角色列表和 GET 角色详情读回并断言权限码"
   ],
   "test": [
-    "ADMIN_LEAD_READBACK_API_BASE_URL=http://127.0.0.1:3010 pnpm --filter @nuanyi/admin-web acceptance:lead-action-e2e",
-    "ADMIN_LEAD_READBACK_API_BASE_URL=http://127.0.0.1:3010 pnpm --filter @nuanyi/admin-web acceptance:lead-readback",
+    "ADMIN_RBAC_READBACK_API_BASE_URL=http://127.0.0.1:3010 pnpm --filter @nuanyi/admin-web acceptance:rbac-role-permission-readback",
     "pnpm --filter @nuanyi/admin-web typecheck",
     "pnpm --filter @nuanyi/admin-web build",
+    "cd apps/admin-web && node --experimental-strip-types scripts/source-guards/admin-rbac-role-permission-runtime.typecheck.ts",
     "git diff --check"
   ],
   "handoff_required": true,
