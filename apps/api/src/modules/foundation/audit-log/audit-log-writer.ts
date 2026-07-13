@@ -74,6 +74,22 @@ export interface AuditLogWriterPort {
   getDiagnostic(): AuditLogWriterDiagnostic;
   write(event: AuditLogWriteEvent): Promise<AuditLogWriteResult>;
   listEnvelopes(): AuditLogWriteEventEnvelope[] | Promise<AuditLogWriteEventEnvelope[]>;
+  listPage(input: { keyword?: string; module?: string; result?: string; page: number; pageSize: number }): Promise<{ items: AuditLogWriteEventEnvelope[]; total: number }>;
+}
+
+function filterAndSortAuditLogEnvelopes(items: AuditLogWriteEventEnvelope[], input: { keyword?: string; module?: string; result?: string; page?: number; pageSize?: number }) {
+  const keyword = input.keyword?.trim();
+  return items
+    .map((item, index) => ({ item, index }))
+    .filter(({ item }) =>
+      (!keyword || JSON.stringify(item).includes(keyword)) &&
+      (!input.module || item.module === input.module) &&
+      (!input.result || item.result === input.result),
+    )
+    .sort((left, right) =>
+      Date.parse(right.item.operatedAt) - Date.parse(left.item.operatedAt) || right.index - left.index,
+    )
+    .map(({ item }) => item);
 }
 
 export interface AuditLogActionCoverageGuardResult {
@@ -153,6 +169,7 @@ export class UnconfiguredAuditLogWriter implements AuditLogWriterPort {
   listEnvelopes(): AuditLogWriteEventEnvelope[] {
     return [];
   }
+  async listPage(_input: { keyword?: string; module?: string; result?: string; page: number; pageSize: number }): Promise<{ items: AuditLogWriteEventEnvelope[]; total: number }> { return { items: [], total: 0 }; }
 }
 
 export class InProcessAuditLogWriter implements AuditLogWriterPort {
@@ -185,6 +202,10 @@ export class InProcessAuditLogWriter implements AuditLogWriterPort {
 
   listEnvelopes(): AuditLogWriteEventEnvelope[] {
     return [...this.envelopes];
+  }
+  async listPage(input: { keyword?: string; module?: string; result?: string; page: number; pageSize: number }): Promise<{ items: AuditLogWriteEventEnvelope[]; total: number }> {
+    const items = filterAndSortAuditLogEnvelopes(this.listEnvelopes(), input);
+    return { items: items.slice((input.page - 1) * input.pageSize, input.page * input.pageSize), total: items.length };
   }
 }
 
@@ -219,6 +240,10 @@ export class ProductionAuditLogWriterAdapter implements AuditLogWriterPort {
 
   listEnvelopes(): AuditLogWriteEventEnvelope[] {
     return [...this.envelopes];
+  }
+  async listPage(input: { keyword?: string; module?: string; result?: string; page: number; pageSize: number }): Promise<{ items: AuditLogWriteEventEnvelope[]; total: number }> {
+    const items = filterAndSortAuditLogEnvelopes(this.listEnvelopes(), input);
+    return { items: items.slice((input.page - 1) * input.pageSize, input.page * input.pageSize), total: items.length };
   }
 }
 

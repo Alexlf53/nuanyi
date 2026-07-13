@@ -10,6 +10,7 @@ import {
 export interface AuditLogPrismaDelegate {
   create(args: any): Promise<unknown>;
   findMany(args: any): Promise<AuditLogPrismaRow[]>;
+  count(args: any): Promise<number>;
 }
 
 export interface AuditLogPrismaClient {
@@ -77,6 +78,11 @@ export class PrismaAuditLogWriter implements AuditLogWriterPort {
     });
 
     return rows.map(toEnvelope);
+  }
+  async listPage(input: { keyword?: string; module?: string; result?: string; page: number; pageSize: number }) {
+    const where = { ...(input.module ? { module: input.module } : {}), ...(input.result ? { result: input.result } : {}), ...(input.keyword ? { OR: [{ operatorName: { contains: input.keyword, mode: 'insensitive' } }, { module: { contains: input.keyword, mode: 'insensitive' } }, { actionLabel: { contains: input.keyword, mode: 'insensitive' } }, { targetObject: { contains: input.keyword, mode: 'insensitive' } }] } : {}) };
+    const [rows, total] = await Promise.all([this.prisma.auditLog.findMany({ where, orderBy: [{ operatedAt: 'desc' }, { id: 'desc' }], skip: (input.page - 1) * input.pageSize, take: input.pageSize }), this.prisma.auditLog.count({ where })]);
+    return { items: rows.map(toEnvelope), total };
   }
 }
 

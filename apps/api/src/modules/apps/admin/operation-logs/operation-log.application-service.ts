@@ -13,10 +13,13 @@ export class AdminOperationLogApplicationService {
     private readonly adminSessionService: AdminSessionService,
   ) {}
 
-  async list(sessionHeaders: { accountId?: string; roleCode?: string }): Promise<AdminOperationLogListDto> {
+  async list(sessionHeaders: { accountId?: string; roleCode?: string }, query: { keyword?: string; module?: string; result?: string; page?: string; pageSize?: string } = {}): Promise<AdminOperationLogListDto> {
     const session = this.adminSessionService.resolve(sessionHeaders);
     this.adminSessionService.assertPermission(session, PlatformPermissionCode.OperationLogRead);
-    const envelopes = await this.auditLogWriter.listEnvelopes();
+    const page = normalizePositiveInteger(query.page, 1);
+    const pageSize = normalizePositiveInteger(query.pageSize, 20, 100);
+    const result = await this.auditLogWriter.listPage({ keyword: query.keyword, module: query.module, result: query.result, page, pageSize });
+    const envelopes = result.items;
     const items = envelopes
       .map((envelope, index): AdminOperationLogDto => ({
         logId: `operation-log-${index + 1}`,
@@ -28,11 +31,15 @@ export class AdminOperationLogApplicationService {
         afterStatus: envelope.afterStatus ?? null,
         result: envelope.result ?? mapOutcome(envelope.outcome),
         operatedAt: envelope.operatedAt,
-      }))
-      .reverse();
+      }));
 
-    return { items };
+    return { items, pagination: { page, pageSize, totalItems: result.total, totalPages: Math.ceil(result.total / pageSize) } };
   }
+}
+
+function normalizePositiveInteger(value: string | undefined, fallback: number, maximum = Number.MAX_SAFE_INTEGER) {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? Math.min(parsed, maximum) : fallback;
 }
 
 function mapResourceKind(resourceKind: string | undefined) {

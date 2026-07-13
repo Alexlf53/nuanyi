@@ -12,4 +12,5 @@ export interface AdminOperationLogDto {
 
 export interface AdminOperationLogListDto {
   items: AdminOperationLogDto[];
+  pagination: { page: number; pageSize: number; totalItems: number; totalPages: number };
 }
