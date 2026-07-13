@@ -1,11 +1,11 @@
 {
   "id": "MP-CR-02-SESSION-TRUST-BOUNDARY",
   "module": "miniapp-rbac-session-api-consumption",
-  "goal": "小程序请求只消费 API token/session，不能用本地 userId、URL 参数或缓存权限决定身份和数据范围。",
+  "goal": "已完成小程序 token transport 边界准备：请求不再使用本地 userId header 授权。",
   "scope": ["apps/mp/src/adapters/miniapp-session.ts", "apps/mp/src/adapters/miniapp-application-api.ts", "apps/mp/src/adapters/miniapp-message-api.ts", "apps/mp/src/adapters/miniapp-resume-api.ts", "apps/mp/scripts", "docs/tasks/mp"],
   "files_hint": ["docs/tasks/mp/cr/MP-CR-02-session-trust-boundary.md", "apps/mp/src/adapters/miniapp-session.ts", "apps/mp/src/adapters/miniapp-application-api.ts"],
   "acceptance": ["API 真源就绪后请求携带 token，userId header 不参与授权", "重启后有效 token 仍能读取本人数据，失效 token 返回 401", "403 使用统一错误态，API 失败不回填其他用户或 fixture 数据"],
   "test": ["小程序 session/token/401/403 最小真实 API 验证", "pnpm --filter @nuanyi/mp typecheck", "pnpm --filter @nuanyi/mp build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["先读取 docs/decisions/ADR-001-api-rbac-reuse-aegis-model.md 和本任务正文；API 小程序 session 真源未就绪前只做边界准备，不假造 token/权限。", "不得提前实施 MP-CR-03 至 06；完成前必须更新小程序 handoff、commit 并保持工作树 clean。"]
+  "notes": ["API 小程序 session 真源未就绪：本轮仅统一 bearer token transport，不假造 token、权限、401/403 或本人数据。", "完成：session trust target、request-boundary、typecheck、H5 build 与 diff check 已通过；真实 token 重启/401/403 HTTP 验收等待 API 合同。"]
 }

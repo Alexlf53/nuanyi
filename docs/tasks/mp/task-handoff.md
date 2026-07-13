@@ -17,8 +17,8 @@
 | 长期 cwd | `/Users/hada6/.codex/worktrees/44ee/MVP` |
 | 主目录 | `apps/mp` |
 | 当前主线 | 小程序我的页、投递记录、面试记录、站内消息、残疾证认证、小程序职位流 |
-| 最近完成 | `2026-07-13-application-record-api-truth.md` |
-| 当前派工 | `MP-CR-01-APPLICATION-RECORD-API-TRUTH` |
+| 最近完成 | `2026-07-13-session-trust-boundary.md` |
+| 当前派工 | `MP-CR-02-SESSION-TRUST-BOUNDARY` |
 
 ## 交接写法
 
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-13-application-record-api-truth.md`
-2. `handoffs/2026-07-13-application-runtime-e2e.md`
-3. `handoffs/2026-07-13-interview-pagination-readback.md`
-4. `handoffs/2026-07-13-application-record-pagination-readback.md`
-5. `handoffs/2026-07-13-auth-api-consumption.md`
-6. `handoffs/2026-07-10-disability-certification-runtime.md`
-7. `handoffs/2026-07-10-station-message-e2e-closeout.md`
-8. `handoffs/2026-07-10-sass-modern-api.md`
+1. `handoffs/2026-07-13-session-trust-boundary.md`
+2. `handoffs/2026-07-13-application-record-api-truth.md`
+3. `handoffs/2026-07-13-application-runtime-e2e.md`
+4. `handoffs/2026-07-13-interview-pagination-readback.md`
+5. `handoffs/2026-07-13-application-record-pagination-readback.md`
+6. `handoffs/2026-07-13-auth-api-consumption.md`
+7. `handoffs/2026-07-10-disability-certification-runtime.md`
+8. `handoffs/2026-07-10-station-message-e2e-closeout.md`
 
 ## 恢复阅读顺序
 

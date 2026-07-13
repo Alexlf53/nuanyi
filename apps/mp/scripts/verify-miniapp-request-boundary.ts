@@ -238,7 +238,8 @@ assert.deepEqual(
 );
 assert.doesNotMatch(mpConfigSource, /MP_MINIAPP_SESSION_USER_ID|VITE_MP_SESSION_USER_ID/, 'miniapp config must not retain a hard-coded session identity');
 assert.match(sessionSource, /MINIAPP_SESSION_STORAGE_KEY[\s\S]*getStorageSync[\s\S]*setStorageSync/, 'miniapp session seam must persist the API session in local storage');
-assert.match(sessionSource, /MINIAPP_SESSION_USER_ID_HEADER[\s\S]*x-miniapp-session-user-id[\s\S]*stored\.userId/, 'miniapp session seam must derive request identity from the stored API session');
+assert.match(sessionSource, /Authorization:\s*`Bearer \$\{stored\.token\}`/, 'miniapp session seam must derive request authorization from the stored API token');
+assert.doesNotMatch(sessionSource, /x-miniapp-session-user-id/, 'miniapp session seam must not authorize requests with local userId headers');
 assert.doesNotMatch(authClientSource, /\btoken\b/, 'auth API client must not retain session tokens outside the session storage seam');
 assert.match(sessionSource, /getMiniappSessionContext[\s\S]*createMiniappSessionHeader/, 'miniapp session helpers must stay behind the adapter seam');
 assert.doesNotMatch(sessionSource, /uni\.request|mpRequest|\/api\/v1|permissionCode|permissions|roles|dataScope/i, 'miniapp session provider seam must not become a request client or RBAC policy consumer');

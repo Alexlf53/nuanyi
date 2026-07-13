@@ -5,7 +5,6 @@ import {
   sendMiniappSmsCodeByApi
 } from './miniapp-auth-client';
 
-export const MINIAPP_SESSION_USER_ID_HEADER = 'x-miniapp-session-user-id';
 const MINIAPP_SESSION_STORAGE_KEY = 'nuanyi-miniapp-session';
 
 export interface MiniappSessionContext {
@@ -35,15 +34,15 @@ export interface MiniappResetPasswordInput {
 export function getMiniappSessionContext(): MiniappSessionContext {
   const stored = uni.getStorageSync(MINIAPP_SESSION_STORAGE_KEY) as Partial<MiniappSessionContext> | undefined;
 
-  if (!stored?.userId || !stored.token) {
+  if (!stored?.token) {
     throw new Error('请先登录');
   }
 
   return {
-    userId: stored.userId,
+    userId: stored.userId ?? '',
     token: stored.token,
     header: {
-      [MINIAPP_SESSION_USER_ID_HEADER]: stored.userId,
+      Authorization: `Bearer ${stored.token}`,
     },
   };
 }
@@ -92,7 +91,7 @@ function saveMiniappSession(response: unknown): MiniappSessionContext {
     userId: session.userId,
     token: session.token,
     header: {
-      [MINIAPP_SESSION_USER_ID_HEADER]: session.userId,
+      Authorization: `Bearer ${session.token}`,
     },
   };
   uni.setStorageSync(MINIAPP_SESSION_STORAGE_KEY, context);
