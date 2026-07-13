@@ -76,6 +76,16 @@ export type JobAuditLogDetail = {
   };
 };
 
+export type JobAuditListResult = {
+  rows: JobAuditRow[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    total: number;
+    totalPages?: number;
+  };
+};
+
 export type JobAuditTabKey = 'pending' | 'all' | 'approved' | 'rejected';
 
 export type JobPostingAuditTaskDto = {
@@ -403,20 +413,33 @@ export function canRejectJob(status: JobAuditStatus, session?: AdminPermissionSe
 }
 
 export const jobAuditApi = {
-  async list(query: { tab?: JobAuditTabKey } = {}) {
+  async list(query: { tab?: JobAuditTabKey; page?: number; pageSize?: number } = {}): Promise<JobAuditListResult> {
     const params = new URLSearchParams();
     const statusParam = getApiStatusParam(query.tab);
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 20;
 
     if (statusParam) {
       params.set('status', statusParam);
     }
 
+    params.set('page', String(page));
+    params.set('pageSize', String(pageSize));
+
     const queryString = params.toString();
-    const page = await jobAuditClient.list(
+    const response = await jobAuditClient.list(
       `/api/v1/admin/job-posting-audit-tasks${queryString ? `?${queryString}` : ''}`,
     );
 
-    return page.items.map(mapJobPostingAuditTaskForDisplay);
+    return {
+      rows: response.items.map(mapJobPostingAuditTaskForDisplay),
+      pagination: {
+        page: response.pagination.page,
+        pageSize: response.pagination.pageSize,
+        total: response.pagination.totalItems ?? response.pagination.total ?? response.items.length,
+        totalPages: response.pagination.totalPages,
+      },
+    };
   },
 
   async detail(auditTaskId: string) {

@@ -1,8 +1,7 @@
 'use client';
 
 import { Button, Card, Drawer, Empty, Form, Input, Modal, Space, Spin, Typography, message } from 'antd';
-import { AuditStatus } from '@nuanyi/shared-kernel';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { AuditReviewFooter } from '../shared/audit-review-footer';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
@@ -191,6 +190,11 @@ export function JobAuditPage() {
   const [draftKeyword, setDraftKeyword] = useState('');
   const [submittedKeyword, setSubmittedKeyword] = useState('');
   const [activeTabKey, setActiveTabKey] = useState<JobAuditTabKey>(JOB_AUDIT_DEFAULT_TAB);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [total, setTotal] = useState(0);
+  const [listReloadVersion, setListReloadVersion] = useState(0);
+  const listRequestId = useRef(0);
   const [isLoading, setIsLoading] = useState(false);
   const [listErrorMessage, setListErrorMessage] = useState<string | null>(null);
   const [detail, setDetail] = useState<JobAuditDetail | null>(null);
@@ -219,14 +223,33 @@ export function JobAuditPage() {
     );
   });
 
-  const refreshRows = useCallback(async (showMessage = true, tab: JobAuditTabKey = activeTabKey) => {
+  const refreshRows = useCallback(async (
+    showMessage = true,
+    query: { tab?: JobAuditTabKey; page?: number; pageSize?: number } = {
+      tab: activeTabKey,
+      page,
+      pageSize,
+    },
+  ) => {
+    const requestId = ++listRequestId.current;
     setIsLoading(true);
     setListErrorMessage(null);
 
     try {
-      const nextRows = await jobAuditApi.list({ tab });
-      setRows(nextRows);
+      const result = await jobAuditApi.list(query);
+      if (requestId !== listRequestId.current) {
+        return;
+      }
+      const tab = query.tab ?? JOB_AUDIT_DEFAULT_TAB;
+      setRows(result.rows);
+      setPage(result.pagination.page);
+      setPageSize(result.pagination.pageSize);
+      setTotal(result.pagination.total);
+      setTabCounts((current) => ({ ...current, [tab]: result.pagination.total }));
     } catch (error) {
+      if (requestId !== listRequestId.current) {
+        return;
+      }
       const errorMessage = getListErrorMessage(error);
       setRows([]);
       setListErrorMessage(errorMessage);
@@ -234,57 +257,64 @@ export function JobAuditPage() {
         messageApi.error(errorMessage);
       }
     } finally {
-      setIsLoading(false);
+      if (requestId === listRequestId.current) {
+        setIsLoading(false);
+      }
     }
-  }, [activeTabKey, messageApi]);
-
-  const refreshTabCounts = useCallback(async () => {
-    try {
-      const allRows = await jobAuditApi.list({ tab: 'all' });
-      setTabCounts({
-        all: allRows.length,
-        pending: allRows.filter((row) => row.auditStatus === AuditStatus.PlatformPending).length,
-        approved: allRows.filter((row) => row.auditStatus === AuditStatus.Approved).length,
-        rejected: allRows.filter((row) => row.auditStatus === AuditStatus.Rejected).length,
-      });
-    } catch {
-      setTabCounts({});
-    }
-  }, []);
+  }, [activeTabKey, messageApi, page, pageSize]);
 
   const refreshAuditState = useCallback(
-    async (showMessage = true, tab: JobAuditTabKey = activeTabKey) => {
-      await Promise.all([
-        refreshRows(showMessage, tab),
-        refreshTabCounts(),
-      ]);
+    async (showMessage = true) => {
+      await refreshRows(showMessage);
     },
-    [activeTabKey, refreshRows, refreshTabCounts],
+    [refreshRows],
   );
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void refreshRows();
-      void refreshTabCounts();
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, [refreshRows, refreshTabCounts]);
+  }, [listReloadVersion, refreshRows]);
 
   const handleTabChange = (key: string) => {
     setActiveTabKey(key as JobAuditTabKey);
+    setPage(1);
+    setRows([]);
+    setTotal(0);
   };
 
   const handleSearch = () => {
     setSubmittedKeyword(draftKeyword);
-    void refreshRows();
+    setPage(1);
+    setRows([]);
+    setTotal(0);
+    setListReloadVersion((version) => version + 1);
   };
 
   const handleResetSearch = () => {
     setDraftKeyword('');
     setSubmittedKeyword('');
-    void refreshRows();
+    setPage(1);
+    setRows([]);
+    setTotal(0);
+    setListReloadVersion((version) => version + 1);
   };
+
+  const handlePageChange = (nextPage: number, nextPageSize: number) => {
+    setPage(nextPage);
+    setPageSize(nextPageSize);
+    setRows([]);
+  };
+
+  const returnToFirstPage = () => {
+    setPage(1);
+    setRows([]);
+    setListReloadVersion((version) => version + 1);
+  };
+
+  const pagination = { page, pageSize, total };
 
   const openDetail = async (job: JobAuditRow) => {
     setIsDetailOpen(true);
@@ -439,7 +469,9 @@ export function JobAuditPage() {
         </div>
         <JobAuditTable
           rows={visibleRows}
+          pagination={pagination}
           loading={isLoading}
+          onPageChange={handlePageChange}
           onDetail={openDetail}
           onLog={openLogs}
           onApprove={openApproveConfirm}
@@ -459,7 +491,17 @@ export function JobAuditPage() {
                 }
               />
             ) : (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无职位发布审核任务" />
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={
+                  total > 0 ? (
+                    <Space direction="vertical" size={8}>
+                      <Text type="secondary">当前页暂无职位发布审核任务</Text>
+                      <Button onClick={returnToFirstPage}>返回第一页</Button>
+                    </Space>
+                  ) : '暂无职位发布审核任务'
+                }
+              />
             )
           }
         />

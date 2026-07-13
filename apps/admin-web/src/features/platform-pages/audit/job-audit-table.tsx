@@ -18,7 +18,13 @@ export const JOB_AUDIT_TABLE_SCROLL_X = 1040;
 
 type JobAuditTableProps = {
   rows: JobAuditRow[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    total: number;
+  };
   loading?: boolean;
+  onPageChange: (page: number, pageSize: number) => void;
   onDetail: (job: JobAuditRow) => void;
   onLog: (job: JobAuditRow) => void;
   onApprove: (job: JobAuditRow) => void;
@@ -32,7 +38,9 @@ function renderAuditStatus(status: JobAuditStatus) {
 
 export function JobAuditTable({
   rows,
+  pagination,
   loading,
+  onPageChange,
   onDetail,
   onLog,
   onApprove,
@@ -109,8 +117,12 @@ export function JobAuditTable({
         ),
       }}
       pagination={{
-        pageSize: 10,
-        showSizeChanger: false,
+        current: pagination.page,
+        pageSize: pagination.pageSize,
+        total: pagination.total,
+        showSizeChanger: true,
+        showTotal: (total) => `共 ${total} 条`,
+        onChange: onPageChange,
       }}
       rowKey="auditTaskId"
       scroll={{ x: JOB_AUDIT_TABLE_SCROLL_X }}
