@@ -1,0 +1,30 @@
+# ADMIN-CR-06 Source Guard Rationalization
+
+## 任务
+
+收敛线索模块单个过大的 source guard，保留 API query、写后读回、错误/403 消费与跨端状态隔离边界。
+
+## 改动
+
+- 原 1008 行 `lead-pool.typecheck.ts` 缩减为聚合入口。
+- 新增 `lead-pool-api-boundaries.typecheck.ts`：验证 API query、动作路径、写后详情读回、共享请求边界与安全错误/403 消费。
+- 新增 `lead-pool-status-boundaries.typecheck.ts`：验证平台线索四状态冻结、投递/面试状态层隔离、SLA 展示边界与私密字段不泄漏。
+- 删除重复的页面结构、用户文案和样式文本断言；未修改页面、adapter、API 或状态机。
+
+## 验证
+
+- `pnpm --filter @nuanyi/api exec tsx ../admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`：通过。
+- `pnpm --filter @nuanyi/admin-web typecheck`：通过。
+- `pnpm --filter @nuanyi/admin-web build`：通过。
+- `git diff --check`：待提交前复核。
+
+## 风险与未完成事项
+
+- 非阻断：guard 使用工作区现有 `tsx` 执行，因为原线索模块的无扩展名 TypeScript imports 不适配 Node strip-types 解析；不影响平台运行时代码。
+- 未运行需要本地 API/数据的 `lead-action-e2e`，本轮未改变 API 或写操作实现；保留该脚本作为真实运行时验收。
+
+## Git
+
+- 分支：`refactor/admin-cr-lead-source-guard-20260713`。
+- 工作树：`/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/admin-cr-lead-source-guard-20260713`。
+- 提交：本轮聚焦提交，提交后以 `git log -1` 核对。
