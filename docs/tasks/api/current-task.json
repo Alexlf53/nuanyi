@@ -1,11 +1,11 @@
 {
-  "id": "API-PERF-ENTERPRISE-INTERVIEW-METHOD-PAGINATION-01",
-  "module": "enterprise-interview-method-pagination",
-  "goal": "让企业面试列表在 Prisma 查询中按 method 筛选后再分页，消除前端当前页本地过滤造成的总数失真。",
-  "scope": ["apps/api", "docs/tasks/api"],
-  "files_hint": ["apps/api/src/modules", "apps/api/test", "docs/tasks/api"],
-  "acceptance": ["企业面试列表请求可接收 method 查询参数", "method 进入 repository Prisma where，筛选在 skip/take/count 之前完成", "响应 items 与 pagination.totalItems/totalPages 与 method 筛选一致", "补 method + 第二页/空页 API contract，不改面试状态机、角色或 DTO 既有字段"],
-  "test": ["新增或更新企业面试 method pagination contract", "pnpm --filter @nuanyi/api typecheck", "pnpm --filter @nuanyi/api build", "git diff --check"],
+  "id": "API-CR-01-AUTH-SOURCE-UNIFICATION",
+  "module": "api-cr-auth-source-unification",
+  "goal": "让企业员工账号创建、登录、改密、session 和 mustChangePassword 使用同一份 Prisma auth_accounts 真源。",
+  "scope": ["apps/api/src/modules/domain/auth", "apps/api/src/modules/foundation/auth", "apps/api/src/modules/apps/enterprise/rbac", "apps/api/test", "docs/tasks/api"],
+  "files_hint": ["docs/tasks/api/cr/API-CR-01-auth-source-unification.md", "apps/api/src/modules/domain/auth/auth.contracts.ts", "apps/api/src/modules/domain/auth/auth.domain-service.ts", "apps/api/src/modules/domain/auth/auth.repository.ts", "apps/api/src/modules/domain/auth/auth.module.ts", "apps/api/src/modules/foundation/auth/session-adapter.ts"],
+  "acceptance": ["企业新增员工可用固定初始密码 123456 走正常登录", "session 读回 mustChangePassword=true", "企业改密持久化新密码和 mustChangePassword=false", "重启后新密码仍可登录", "不增加首次登录弹窗、接口限制或角色授权逻辑"],
+  "test": ["真实 PostgreSQL 企业账号创建、登录、改密、重启读回 contract", "pnpm --filter @nuanyi/api typecheck", "pnpm --filter @nuanyi/api build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["从最新 main 新分支实施；复用既有企业面试查询链和 Prisma repository；禁止以服务端取当前页后再内存过滤替代。"]
+  "notes": ["只读取并实施 docs/tasks/api/cr/API-CR-01-auth-source-unification.md；不得提前读取或实施 API-CR-02 及后续项。"]
 }

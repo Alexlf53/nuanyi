@@ -16,9 +16,9 @@
 | 线程 ID | `019f593c-70a8-7e60-be34-1cee36d4d37c` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
 | 主目录 | `apps/api` |
-| 当前主线 | 企业面试 method shared-kernel 契约与 Prisma 分页查询 |
+| 当前主线 | API CR 整改：认证、授权、持久化和性能边界 |
 | 最近完成 | `2026-07-13-api-perf-enterprise-interview-method-pagination-01.md` |
-| 当前派工 | API-PERF-ENTERPRISE-INTERVIEW-METHOD-PAGINATION-01 已统一 method shared-kernel 契约，待组长验收 |
+| 当前派工 | `API-CR-01-AUTH-SOURCE-UNIFICATION`；只读取 `cr/API-CR-01-auth-source-unification.md` |
 
 ## 交接写法
 
@@ -26,6 +26,7 @@
 2. 本文件只更新摘要和最多 8 条最近索引，不回写旧任务正文。
 3. `current-snapshot.md` 只保留稳定恢复信息，不写临时验证、待合并提交或长流水。
 4. 改 API runtime、DTO、mapper、controller、domain 或配置后，按 handoff 协议判断是否需要重启/health/目标接口检查。
+5. API CR 队列只按 `api-cr-task-list.md` 的当前项推进；未完成、未 CR/合并的任务不得提前读取后续任务正文。
 
 ## 最近任务索引
 
