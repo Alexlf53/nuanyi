@@ -41,7 +41,7 @@ export class AdminEntityAggregationApplicationService {
       keyword,
       status: query.status,
       page: 1,
-      pageSize: 1000,
+      pageSize: 200,
     });
     const items = tasks.items.map((task) => this.toDisabledPersonListItem(task, leads));
 
@@ -80,10 +80,10 @@ export class AdminEntityAggregationApplicationService {
     };
   }
 
-  listCompanies(query: AdminEntityAggregationQueryDto): PageResponseDto<AdminCompanyEntityListItemDto> {
+  async listCompanies(query: AdminEntityAggregationQueryDto): Promise<PageResponseDto<AdminCompanyEntityListItemDto>> {
     const { page, pageSize } = normalizePage(query);
     const keyword = normalizeKeyword(query.keyword);
-    const leads = this.listLeads();
+    const leadCounts = await this.resumeLeadDomain.countAdminLeadsByCompany(ADMIN_ENTITY_SCOPE);
     const jobs = this.listJobsForAdmin();
     const tasks = this.companyOnboardingDomain
       .list(query.status)
@@ -94,7 +94,7 @@ export class AdminEntityAggregationApplicationService {
         task.company.unifiedSocialCreditCode,
         task.company.recruitmentContactMobile,
       ]))
-      .map((task) => this.toCompanyListItem(task, jobs, leads));
+      .map((task) => this.toCompanyListItem(task, jobs, leadCounts));
 
     return toPageResponse(tasks, page, pageSize);
   }
@@ -108,7 +108,7 @@ export class AdminEntityAggregationApplicationService {
     const jobs = this.listJobsForAdmin().filter((job) => job.companyId === task.company.companyId);
 
     return {
-      ...this.toCompanyListItem(task, jobs, leads),
+      ...this.toCompanyListItem(task, jobs, countLeads(leads, 'companyId')),
       latestAudit: {
         auditTaskId: task.auditTaskId,
         status: task.status,
@@ -132,15 +132,15 @@ export class AdminEntityAggregationApplicationService {
     };
   }
 
-  listJobs(query: AdminEntityAggregationQueryDto): PageResponseDto<AdminJobEntityListItemDto> {
+  async listJobs(query: AdminEntityAggregationQueryDto): Promise<PageResponseDto<AdminJobEntityListItemDto>> {
     const { page, pageSize } = normalizePage(query);
     const keyword = normalizeKeyword(query.keyword);
     const status = query.status as JobStatus | undefined;
-    const leads = this.listLeads();
+    const leadCounts = await this.resumeLeadDomain.countAdminLeadsByJob(ADMIN_ENTITY_SCOPE);
     const jobs = this.listJobsForAdmin()
       .filter((job) => !status || job.status === status)
       .filter((job) => matchesKeyword(keyword, [job.jobId, job.title, job.companyId, job.companyName, job.city]))
-      .map((job) => this.toJobListItem(job, leads));
+      .map((job) => this.toJobListItem(job, leadCounts));
 
     return toPageResponse(jobs, page, pageSize);
   }
@@ -150,7 +150,7 @@ export class AdminEntityAggregationApplicationService {
     const leads = this.listLeads().filter((lead) => lead.jobId === job.jobId);
 
     return {
-      ...this.toJobListItem(job, leads),
+      ...this.toJobListItem(job, countLeads(leads, 'jobId')),
       latestAudit: {
         auditTaskId: job.auditTaskId,
         status: job.status,
@@ -194,7 +194,7 @@ export class AdminEntityAggregationApplicationService {
   private toCompanyListItem(
     task: CompanyOnboardingAuditTask,
     jobs: JobPostingRecord[],
-    leads: ApplicationLeadRecord[],
+    leadCounts: Record<string, number>,
   ): AdminCompanyEntityListItemDto {
     return {
       companyId: task.company.companyId,
@@ -204,12 +204,12 @@ export class AdminEntityAggregationApplicationService {
       authStatus: task.authStatus,
       latestAuditTaskId: task.auditTaskId,
       jobCount: jobs.filter((job) => job.companyId === task.company.companyId).length,
-      applicationCount: leads.filter((lead) => lead.companyId === task.company.companyId).length,
+      applicationCount: leadCounts[task.company.companyId] ?? 0,
       latestUpdatedAt: task.latestUpdatedAt,
     };
   }
 
-  private toJobListItem(job: JobPostingRecord, leads: ApplicationLeadRecord[]): AdminJobEntityListItemDto {
+  private toJobListItem(job: JobPostingRecord, leadCounts: Record<string, number>): AdminJobEntityListItemDto {
     return {
       jobId: job.jobId,
       auditTaskId: job.auditTaskId,
@@ -218,13 +218,13 @@ export class AdminEntityAggregationApplicationService {
       companyName: job.companyName,
       status: job.status,
       city: job.city,
-      applicationCount: leads.filter((lead) => lead.jobId === job.jobId).length,
+      applicationCount: leadCounts[job.jobId] ?? 0,
       latestUpdatedAt: job.latestUpdatedAt,
     };
   }
 
   private listLeads(): ApplicationLeadRecord[] {
-    return this.resumeLeadDomain.listAdminLeads(ADMIN_ENTITY_SCOPE, { page: 1, pageSize: 1000 }).items;
+    return this.resumeLeadDomain.listAdminLeads(ADMIN_ENTITY_SCOPE, { page: 1, pageSize: 200 }).items;
   }
 
   private listJobsForAdmin(): JobPostingRecord[] {
@@ -253,4 +253,12 @@ function toPageResponse<T>(items: T[], page: number, pageSize: number): PageResp
     items: items.slice(start, start + pageSize),
     pagination: toPageMeta(page, pageSize, items.length),
   };
+}
+
+function countLeads(leads: ApplicationLeadRecord[], key: 'companyId' | 'jobId'): Record<string, number> {
+  return leads.reduce<Record<string, number>>((counts, lead) => {
+    const value = lead[key];
+    counts[value] = (counts[value] ?? 0) + 1;
+    return counts;
+  }, {});
 }

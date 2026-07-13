@@ -84,7 +84,7 @@ async function runAdminEntityAggregationContract() {
   assert.equal(disabledDetail.latestCertification.auditTaskId, linkedCertification.auditTaskId);
   assert.equal(disabledDetail.applications.some((item) => item.applicationId === 'application-demo-1'), true);
 
-  const companies = service.listCompanies({ keyword: '实体聚合', page: 1, pageSize: 10 });
+  const companies = await service.listCompanies({ keyword: '实体聚合', page: 1, pageSize: 10 });
   assert.equal(companies.items[0]?.companyId, 'company-entity-1');
   assert.equal(companies.items[0]?.authStatus, 'platform_pending');
   assert.equal(companies.items[0]?.jobCount, 1);
@@ -94,7 +94,7 @@ async function runAdminEntityAggregationContract() {
   assert.equal(companyDetail.latestAudit.auditTaskId, companyTask.auditTaskId);
   assert.equal(companyDetail.jobs[0]?.jobId, pendingJob.jobId);
 
-  const jobs = service.listJobs({ keyword: '实体聚合岗位', page: 1, pageSize: 10 });
+  const jobs = await service.listJobs({ keyword: '实体聚合岗位', page: 1, pageSize: 10 });
   assert.equal(jobs.items[0]?.jobId, pendingJob.jobId);
   assert.equal(jobs.items[0]?.status, JobStatus.PendingAudit);
   assert.equal(jobs.items[0]?.applicationCount, 0);
