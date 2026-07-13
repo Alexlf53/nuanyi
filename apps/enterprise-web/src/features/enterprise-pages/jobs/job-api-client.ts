@@ -13,6 +13,7 @@ import type {
   EnterpriseJobApiStatus,
 } from './job-mapper';
 import { fromEnterpriseJobApiRecord } from './job-mapper';
+import { resolveEnterpriseApiError } from '../../enterprise-session/enterprise-api-error';
 
 export type JobApiSource = 'mock' | 'api';
 
@@ -147,7 +148,7 @@ export async function requestEnterpriseJobApi<T>(
   });
 
   if (!response.ok) {
-    throw new Error(await resolveEnterpriseJobApiErrorMessage(response));
+    throw await resolveEnterpriseApiError(response, '职位操作暂不可用，请稍后重试。');
   }
 
   const payload = await response.json() as JobApiResponse<T>;
@@ -239,15 +240,4 @@ function normalizeClientApiBaseUrl(value: string | undefined): string {
 function resolveEnterpriseJobApiUrl(path: string): string {
   const apiPath = path.startsWith('/') ? path : `/${path}`;
   return jobApiBaseUrl ? `${jobApiBaseUrl}${apiPath}` : `/api/v1${apiPath}`;
-}
-
-async function resolveEnterpriseJobApiErrorMessage(response: Response): Promise<string> {
-  try {
-    const payload = await response.json() as { message?: string; error?: { message?: string } };
-    return toReadableEnterpriseJobApiError(
-      payload.error?.message ?? payload.message ?? `职位接口请求失败：${response.status}`,
-    );
-  } catch {
-    return toReadableEnterpriseJobApiError(`职位接口请求失败：${response.status}`);
-  }
 }

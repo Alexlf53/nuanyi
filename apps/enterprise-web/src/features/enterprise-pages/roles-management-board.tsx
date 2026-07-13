@@ -34,6 +34,7 @@ import {
 import { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
 
 import { PageSection } from './page-section';
+import { EnterpriseAccessRecoveryActions } from '../enterprise-shell/access-recovery-actions';
 import {
   ENTERPRISE_FILTER_ACTIONS_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_CLASS_NAME,
@@ -42,6 +43,7 @@ import {
 } from './filters/enterprise-filter-layout';
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 import {
+  getEnterpriseAccountLoadErrorMessage,
   getEnterprisePermissionOptions,
   getEnterpriseRbacSession,
   getEnterpriseRoles,
@@ -93,7 +95,7 @@ export function RolesManagementBoard() {
       const items = await getEnterpriseRoles(getEnterpriseRbacSession());
       setRoles(items.map(toRoleRow));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : '角色列表暂时不可用，请稍后刷新重试');
+      setError(getEnterpriseAccountLoadErrorMessage(caught));
     } finally {
       setLoading(false);
     }
@@ -117,7 +119,7 @@ export function RolesManagementBoard() {
       setEditingRoleId(undefined);
       messageApi.success('角色权限已保存。');
     } catch (caught) {
-      messageApi.error(getEnterpriseRoleSaveErrorMessage(caught instanceof Error ? caught.message : undefined));
+      messageApi.error(getEnterpriseRoleSaveErrorMessage(caught));
     } finally {
       setSaving(false);
     }
@@ -241,7 +243,12 @@ export function RolesManagementBoard() {
             </EnterpriseSearchCard>
 
             <Card title="角色列表">
-              {error ? <Typography.Text type="danger">{error}</Typography.Text> : null}
+              {error ? (
+                <Space orientation="vertical" size={8} style={{ marginBottom: 16 }}>
+                  <Typography.Text type="danger">{error}</Typography.Text>
+                  <EnterpriseAccessRecoveryActions />
+                </Space>
+              ) : null}
               <Space style={{ marginBottom: 16 }}>
                 <Button icon={<ReloadOutlined />} onClick={() => void loadRoles()}>
                   刷新角色

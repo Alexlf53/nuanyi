@@ -19,7 +19,8 @@
     "补最小 adapter/runtime 验收、typecheck、build 与 diff check"
   ],
   "test": [
-    "新增企业端结构化认证/权限错误消费验收",
+    "node apps/enterprise-web/scripts/verify-enterprise-rbac-403-consumption.mjs",
+    "pnpm --filter @nuanyi/api exec tsx ../enterprise-web/scripts/acceptance/enterprise-rbac-403-consumption.ts",
     "pnpm --filter @nuanyi/enterprise-web typecheck",
     "pnpm --filter @nuanyi/enterprise-web build",
     "git diff --check"
@@ -27,6 +28,6 @@
   "handoff_required": true,
   "notes": [
     "不改 apps/api、shared-kernel 或认证成功会话契约。",
-    "兼容当前 header session seam；API-A05 runtime enforcement 合入后应可直接消费其结构化响应。"
+    "兼容当前 header session seam，统一消费 API-A05 的结构化认证与权限响应。"
   ]
 }

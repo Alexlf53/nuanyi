@@ -10,6 +10,11 @@ import {
   ENTERPRISE_SESSION_ROLE_HEADER,
   getEnterpriseAuthSessionFromBrowser,
 } from '../enterprise-session/enterprise-session';
+import {
+  createEnterpriseApiError,
+  resolveEnterpriseApiError,
+  toEnterpriseApiErrorMessage,
+} from '../enterprise-session/enterprise-api-error';
 
 export const enterpriseRbacEndpoints = {
   accounts: '/api/v1/enterprise/accounts',
@@ -43,6 +48,7 @@ interface EnterpriseRbacResponse<T> {
   success: boolean;
   data?: T;
   error?: {
+    code?: string;
     message?: string;
   };
 }
@@ -109,12 +115,12 @@ export function getEnterpriseRbacSession() {
   return getEnterpriseAuthSessionFromBrowser();
 }
 
-export function getEnterpriseRoleSaveErrorMessage(message?: string) {
-  return toReadableEnterpriseRbacError(message, '角色保存失败，请稍后重试');
+export function getEnterpriseRoleSaveErrorMessage(error?: unknown) {
+  return toEnterpriseApiErrorMessage(error, '角色保存失败，请稍后重试');
 }
 
-export function getEnterpriseAccountLoadErrorMessage(message?: string) {
-  return toReadableEnterpriseRbacError(message, '账号列表暂时不可用，请稍后刷新重试');
+export function getEnterpriseAccountLoadErrorMessage(error?: unknown) {
+  return toEnterpriseApiErrorMessage(error, '账号列表暂时不可用，请稍后刷新重试');
 }
 
 export async function getEnterpriseRoles(session: EnterpriseRbacSession) {
@@ -190,12 +196,15 @@ async function requestEnterpriseRbac<T>(
   });
 
   if (!response.ok) {
-    throw new Error(await resolveEnterpriseRbacError(response));
+    throw await resolveEnterpriseApiError(response, '角色与账号服务暂时不可用，请稍后重试。');
   }
 
   const payload = await response.json() as EnterpriseRbacResponse<T>;
   if (!payload.success || payload.data === undefined) {
-    throw new Error(toReadableEnterpriseRbacError(payload.error?.message));
+    throw createEnterpriseApiError({
+      code: payload.error?.code,
+      fallbackMessage: '角色与账号服务暂时不可用，请稍后重试。',
+    });
   }
 
   return payload.data;
@@ -205,36 +214,6 @@ interface EnterpriseRbacSession {
   companyId: string;
   accountId: string;
   roleCode: EnterpriseRoleCode;
-}
-
-async function resolveEnterpriseRbacError(response: Response) {
-  try {
-    const payload = await response.json() as { message?: string; error?: { message?: string } };
-    return toReadableEnterpriseRbacError(payload.error?.message ?? payload.message);
-  } catch {
-    return '角色与账号服务暂时不可用，请稍后重试';
-  }
-}
-
-function toReadableEnterpriseRbacError(message?: string, fallback = '角色与账号服务暂时不可用，请稍后重试') {
-  const normalized = message?.toLowerCase() ?? '';
-  if (
-    normalized.includes('unauthorized')
-    || normalized.includes('forbidden')
-    || normalized.includes('401')
-    || normalized.includes('403')
-  ) {
-    return '请重新登录后再试';
-  }
-  if (
-    normalized.includes('failed to fetch')
-    || normalized.includes('internal server error')
-    || normalized.includes('request failed')
-    || normalized.includes('status')
-  ) {
-    return fallback;
-  }
-  return message?.trim() || fallback;
 }
 
 function normalizeClientApiBaseUrl(value: string | undefined): string {

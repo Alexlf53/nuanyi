@@ -4,6 +4,8 @@ import type {
   FileAssetPatchDto,
 } from '@nuanyi/shared-kernel';
 
+import { resolveEnterpriseApiError } from '../../enterprise-session/enterprise-api-error';
+
 import {
   resolveCompanyOnboardingAuditFlags,
   type CompanyOnboardingAuditFlags,
@@ -363,7 +365,7 @@ async function requestCompanyOnboarding<T>(
   }
 
   if (!response.ok) {
-    throw new Error(await resolveApiErrorMessage(response));
+    throw await resolveEnterpriseApiError(response, '企业认证暂不可用，请稍后重试。');
   }
 
   const payload = await response.json() as CompanyOnboardingApiResponse<T>;
@@ -395,17 +397,6 @@ function normalizeClientApiBaseUrl(value: string | undefined): string {
 function resolveApiUrl(path: string): string {
   const apiPath = path.startsWith('/') ? path : `/${path}`;
   return apiBaseUrl ? `${apiBaseUrl}${apiPath}` : `/api/v1${apiPath}`;
-}
-
-async function resolveApiErrorMessage(response: Response): Promise<string> {
-  try {
-    const payload = await response.json() as { message?: string; error?: { message?: string } };
-    return toReadableCompanyOnboardingApiError(
-      payload.error?.message ?? payload.message ?? '企业认证暂不可用，请稍后重试',
-    );
-  } catch {
-    return '企业认证暂不可用，请稍后重试';
-  }
 }
 
 function toReadableCompanyOnboardingApiError(message: string): string {

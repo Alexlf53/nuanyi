@@ -16,9 +16,9 @@
 | 线程 ID | `019f1cf0-64f2-7372-bbf9-1fa55134a429` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业认证 API session 消费 |
-| 最近完成 | `2026-07-13-enterprise-b02-auth-api-consumption-01.md` |
-| 当前派工 | `ENTERPRISE-B02-AUTH-API-CONSUMPTION-01` |
+| 当前主线 | 企业 RBAC 401/403 运行时反馈 |
+| 最近完成 | `2026-07-13-enterprise-a05-rbac-403-consumption-01.md` |
+| 当前派工 | `ENTERPRISE-A05-RBAC-403-CONSUMPTION-01` |
 
 ## 交接写法
 
@@ -29,13 +29,13 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-13-enterprise-b02-auth-api-consumption-01.md`
-2. `handoffs/2026-07-10-enterprise-a05-role-permission-readback-01.md`
-3. `handoffs/2026-07-10-enterprise-f06-company-profile-file-runtime-readback.md`
-4. `handoffs/2026-07-10-enterprise-f01-shell-company-logo-readback.md`
-5. `handoffs/2026-07-10-enterprise-f04-company-file-readback.md`
-6. `handoffs/2026-07-10-enterprise-f03-error-empty-states.md`
-7. `handoffs/2026-07-10-enterprise-c05-company-profile-api-integration.md`
+1. `handoffs/2026-07-13-enterprise-a05-rbac-403-consumption-01.md`
+2. `handoffs/2026-07-13-enterprise-b02-auth-api-consumption-01.md`
+3. `handoffs/2026-07-10-enterprise-a05-role-permission-readback-01.md`
+4. `handoffs/2026-07-10-enterprise-f06-company-profile-file-runtime-readback.md`
+5. `handoffs/2026-07-10-enterprise-f01-shell-company-logo-readback.md`
+6. `handoffs/2026-07-10-enterprise-f04-company-file-readback.md`
+7. `handoffs/2026-07-10-enterprise-f03-error-empty-states.md`
 8. `handoffs/2026-07-10-enterprise-c05-company-info-maintenance.md`
 
 ## 恢复阅读顺序

@@ -32,6 +32,7 @@ import {
 } from 'antd';
 
 import { PageSection } from './page-section';
+import { EnterpriseAccessRecoveryActions } from '../enterprise-shell/access-recovery-actions';
 import {
   ENTERPRISE_FILTER_ACTIONS_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_CLASS_NAME,
@@ -128,7 +129,7 @@ export function AccountsManagementBoard() {
       setAccounts(items.map(toAccountRow));
     } catch (caught) {
       setAccounts([]);
-      setError(getEnterpriseAccountLoadErrorMessage(caught instanceof Error ? caught.message : undefined));
+      setError(getEnterpriseAccountLoadErrorMessage(caught));
     } finally {
       setLoading(false);
     }
@@ -207,7 +208,12 @@ export function AccountsManagementBoard() {
                   showIcon
                   style={{ marginBottom: 16 }}
                   message="账号列表暂不可用"
-                  description={error}
+                  description={
+                    <Space orientation="vertical" size={8}>
+                      <Typography.Text>{error}</Typography.Text>
+                      <EnterpriseAccessRecoveryActions />
+                    </Space>
+                  }
                 />
               ) : null}
               <Space style={{ marginBottom: 16 }}>

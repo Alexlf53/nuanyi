@@ -1,6 +1,7 @@
 'use client';
 
 import { Result } from 'antd';
+import { EnterpriseAccessRecoveryActions } from './access-recovery-actions';
 
 interface NoPermissionPanelProps {
   title?: string;
@@ -16,6 +17,7 @@ export function NoPermissionPanel({
       status="403"
       title={title}
       subTitle={subTitle}
+      extra={<EnterpriseAccessRecoveryActions />}
     />
   );
 }
