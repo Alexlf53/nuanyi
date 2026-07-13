@@ -1,6 +1,8 @@
 'use client';
 
 import { Button, Space, Tag, Typography } from 'antd';
+import { useState } from 'react';
+import { getAdminSession } from './admin-api-client';
 
 const { Text } = Typography;
 
@@ -25,12 +27,35 @@ export function buildAdminMaterialAccessHref(materialId: string) {
 }
 
 export function AdminSafeMaterialPreview({ material }: AdminSafeMaterialPreviewProps) {
-  const materialHref = material.materialId ? buildAdminMaterialAccessHref(material.materialId) : undefined;
+  const normalizedMaterialId = material.materialId?.trim();
+  const materialHref = normalizedMaterialId ? buildAdminMaterialAccessHref(normalizedMaterialId) : undefined;
+  const [accessState, setAccessState] = useState<'idle' | 'loading' | 'unavailable'>('idle');
   const detailItems = [
     material.mimeType ? `类型：${material.mimeType}` : null,
     material.fileSizeText ? `大小：${material.fileSizeText}` : null,
     material.uploadedAt ? `上传时间：${material.uploadedAt}` : null,
   ].filter(Boolean);
+
+  async function openMaterial() {
+    if (!materialHref) return;
+    setAccessState('loading');
+    try {
+      const session = getAdminSession();
+      const response = await fetch(materialHref, {
+        headers: { Authorization: `Bearer ${session.token}` },
+      });
+      if (!response.ok) throw new Error('material access failed');
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      window.open(objectUrl, '_blank', 'noopener,noreferrer');
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+      setAccessState('idle');
+    } catch {
+      setAccessState('unavailable');
+    }
+  }
+
+  const canOpen = Boolean(materialHref) && accessState !== 'unavailable';
 
   return (
     <Space
@@ -41,7 +66,7 @@ export function AdminSafeMaterialPreview({ material }: AdminSafeMaterialPreviewP
     >
       <Space size={8} wrap>
         <Text strong>{material.fileName}</Text>
-        <Tag>{materialHref ? '可查看' : '暂不可查看'}</Tag>
+        <Tag>{canOpen ? '可查看' : '暂不可查看'}</Tag>
       </Space>
       {detailItems.length ? (
         <Text type="secondary">{detailItems.join(' / ')}</Text>
@@ -49,16 +74,14 @@ export function AdminSafeMaterialPreview({ material }: AdminSafeMaterialPreviewP
         <Text type="secondary">类型、大小、上传时间暂无</Text>
       )}
       <Text type="secondary">
-        {materialHref ? '可通过受控入口查看材料。' : ADMIN_SAFE_MATERIAL_PREVIEW_ACCESS_COPY}
+        {canOpen ? '可通过受控入口查看材料。' : ADMIN_SAFE_MATERIAL_PREVIEW_ACCESS_COPY}
       </Text>
       <Button
-        disabled={!materialHref}
-        href={materialHref}
-        rel="noreferrer"
+        disabled={!canOpen || accessState === 'loading'}
+        onClick={openMaterial}
         size="small"
-        target="_blank"
       >
-        {materialHref ? '查看材料' : '暂不可查看'}
+        {accessState === 'loading' ? '正在打开' : canOpen ? '查看材料' : '暂不可查看'}
       </Button>
     </Space>
   );

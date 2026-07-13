@@ -1,16 +1,9 @@
 import { NextResponse } from 'next/server';
 
-const ADMIN_SESSION_ACCOUNT_HEADER = 'x-admin-session-account-id';
-const DEMO_ADMIN_SESSION_ACCOUNT_ID = 'platform-auditor-demo';
-
 function getApiBaseUrl() {
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') ?? 'http://127.0.0.1:3001';
 
   return baseUrl.endsWith('/api/v1') ? baseUrl.slice(0, -'/api/v1'.length) : baseUrl;
-}
-
-function getAdminSessionAccountId() {
-  return process.env.NEXT_PUBLIC_ADMIN_SESSION_ACCOUNT_ID ?? DEMO_ADMIN_SESSION_ACCOUNT_ID;
 }
 
 function safeMaterialAccessError(status = 502) {
@@ -23,7 +16,7 @@ function safeMaterialAccessError(status = 502) {
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ materialId: string }> },
 ) {
   const { materialId } = await params;
@@ -33,20 +26,31 @@ export async function GET(
     return safeMaterialAccessError(400);
   }
 
-  const response = await fetch(
-    `${getApiBaseUrl()}/api/v1/materials/${encodeURIComponent(normalizedMaterialId)}/admin`,
-    {
-      headers: {
-        [ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId(),
-      },
-      redirect: 'manual',
-    },
-  );
-  const redirectLocation = response.headers.get('location');
-
-  if (!redirectLocation || (response.status !== 302 && response.status !== 301 && response.status !== 303)) {
-    return safeMaterialAccessError(response.ok ? 502 : response.status);
+  const authorization = request.headers.get('authorization');
+  if (!authorization?.startsWith('Bearer ')) {
+    return safeMaterialAccessError(401);
   }
 
-  return NextResponse.redirect(redirectLocation, response.status);
+  try {
+    const response = await fetch(
+      `${getApiBaseUrl()}/api/v1/materials/${encodeURIComponent(normalizedMaterialId)}/admin`,
+      {
+        headers: { authorization },
+        redirect: 'follow',
+      },
+    );
+
+    if (!response.ok || !response.body) {
+      return safeMaterialAccessError(response.status >= 400 ? response.status : 502);
+    }
+
+    const headers = new Headers();
+    const contentType = response.headers.get('content-type');
+    const contentDisposition = response.headers.get('content-disposition');
+    if (contentType) headers.set('content-type', contentType);
+    if (contentDisposition) headers.set('content-disposition', contentDisposition);
+    return new NextResponse(response.body, { status: 200, headers });
+  } catch {
+    return safeMaterialAccessError();
+  }
 }
