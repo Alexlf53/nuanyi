@@ -25,8 +25,11 @@ import {
   Typography,
 } from 'antd';
 import {
+  EnterprisePermissionCode,
+  EnterpriseRoleCode,
   type CompanyAuthStatus,
   type EnterpriseSession,
+  hasEnterprisePermission,
   getCompanyAuthStatusMeta,
 } from '@nuanyi/shared-kernel';
 
@@ -35,7 +38,6 @@ import {
   getActiveNavigationLeafItem,
   getVisibleNavigationItems,
 } from '../navigation/enterprise-navigation';
-import { canManageEnterpriseRbac } from '../enterprise-session/enterprise-session';
 import { CompanyLogoAvatar } from './company-logo-avatar';
 
 const { Header, Sider, Content } = Layout;
@@ -51,7 +53,8 @@ interface EnterpriseShellProps {
 
 export function EnterpriseShell({ session, activeHref, pageTitle, companyLogoUrl, children }: EnterpriseShellProps) {
   const visibleItems = getVisibleNavigationItems(session);
-  const canManageRbac = canManageEnterpriseRbac(session);
+  const canManageRbac = hasEnterprisePermission(session, EnterprisePermissionCode.RbacManage);
+  const displayRole = resolveEnterpriseDisplayRole(session.roles[0]);
   const activeItem = getActiveNavigationLeafItem(session, activeHref);
   const selectedKeys = activeItem?.href ? [activeItem.href] : [];
   const openKeys = activeItem?.parentKey ? [activeItem.parentKey] : [];
@@ -121,7 +124,7 @@ export function EnterpriseShell({ session, activeHref, pageTitle, companyLogoUrl
               {session.account.name}
             </Text>
             <Text className="enterprise-sider-user-role" style={{ fontSize: 12 }}>
-              {canManageRbac ? '企业管理员权限' : '企业 HR 权限'}
+              {displayRole}
             </Text>
           </Space>
         </div>
@@ -191,6 +194,16 @@ export function EnterpriseShell({ session, activeHref, pageTitle, companyLogoUrl
       ) : null}
     </Layout>
   );
+}
+
+function resolveEnterpriseDisplayRole(roleCode: EnterpriseRoleCode | undefined): string {
+  if (roleCode === EnterpriseRoleCode.Admin) {
+    return '企业管理员';
+  }
+  if (roleCode === EnterpriseRoleCode.Readonly) {
+    return '只读成员';
+  }
+  return '企业 HR';
 }
 
 export function formatCompanyAuthStatusText(status: CompanyAuthStatus): string {
