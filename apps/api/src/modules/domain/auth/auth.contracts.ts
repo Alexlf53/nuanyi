@@ -12,6 +12,7 @@ export interface AuthAccountRecord {
   companyId?: string;
   userId?: string;
   roleCode?: string;
+  mustChangePassword?: boolean;
   displayName?: string;
 }
 
@@ -33,6 +34,7 @@ export interface AuthSessionRecord {
   companyId?: string;
   userId?: string;
   roleCode?: string;
+  mustChangePassword: boolean;
 }
 
 export interface AuthRepositoryPort {
@@ -41,7 +43,7 @@ export interface AuthRepositoryPort {
   saveVerificationCode(code: AuthVerificationCodeRecord): Promise<AuthVerificationCodeRecord>;
   getLatestVerificationCode(surface: AuthSurface, scene: AuthScene, phone: string): Promise<AuthVerificationCodeRecord | null>;
   consumeVerificationCode(id: string, consumedAt: string): Promise<void>;
-  updatePassword(accountId: string, passwordHash: string, passwordSalt: string): Promise<void>;
+  updatePassword(surface: AuthSurface, accountId: string, passwordHash: string, passwordSalt: string): Promise<void>;
   saveSession(session: AuthSessionRecord): Promise<void>;
   getSession(token: string): Promise<AuthSessionRecord | null>;
 }

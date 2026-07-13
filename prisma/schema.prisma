@@ -596,12 +596,28 @@ model AuthAccount {
   status       String
   companyId    String?
   userId       String?
+  roleCode     String?
+  mustChangePassword Boolean @default(false)
   displayName  String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   @@index([surface, phone])
   @@map("auth_accounts")
+}
+
+model AuthSession {
+  token              String   @id
+  surface            String
+  accountId          String
+  companyId          String?
+  userId             String?
+  roleCode           String?
+  mustChangePassword Boolean  @default(false)
+  createdAt          DateTime @default(now())
+
+  @@index([accountId, createdAt(sort: Desc)])
+  @@map("auth_sessions")
 }
 
 model AuthVerificationCode {

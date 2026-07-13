@@ -13,6 +13,7 @@ import { EnterpriseJobPostingApplicationService } from '../enterprise/jobs/job-p
 import { EnterpriseJobPostingController } from '../enterprise/jobs/job-posting.controller';
 import { EnterpriseRbacApplicationService } from '../enterprise/rbac/rbac.application-service';
 import { EnterpriseRbacController } from '../enterprise/rbac/rbac.controller';
+import { EnterpriseAccountPrismaRepository } from '../enterprise/rbac/enterprise-account.prisma-repository';
 import { EnterpriseStandardJobCatalogApplicationService } from '../enterprise/standard-job-catalog/standard-job-catalog.application-service';
 import { EnterpriseStandardJobCatalogController } from '../enterprise/standard-job-catalog/standard-job-catalog.controller';
 import { EnterpriseWorkbenchApplicationService } from '../enterprise/workbench/workbench.application-service';
@@ -56,6 +57,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     EnterpriseInterviewApplicationService,
     EnterpriseStandardJobCatalogApplicationService,
     EnterpriseRbacApplicationService,
+    EnterpriseAccountPrismaRepository,
     EnterpriseWorkbenchApplicationService,
   ],
 })

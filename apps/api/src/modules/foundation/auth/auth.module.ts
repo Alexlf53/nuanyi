@@ -69,7 +69,7 @@ import {
       useFactory: (prisma: PrismaService) => createRbacPermissionSourceProviderForMode(prisma),
     },
     AdminSessionService,
-    AuthRepository,
+    { provide: AuthRepository, useFactory: (prisma: PrismaService) => new AuthRepository(prisma), inject: [PrismaService] },
     AuthorizationPolicyService,
     EnterpriseSessionService,
     MiniappSessionService,

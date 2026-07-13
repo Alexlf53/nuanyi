@@ -43,7 +43,7 @@ export class AuthDomainService {
       throw new BadRequestException('手机号或验证码错误');
     }
     const hashed = createPasswordHash(nextPassword);
-    await this.repository.updatePassword(account.id, hashed.passwordHash, hashed.passwordSalt);
+    await this.repository.updatePassword(surface, account.id, hashed.passwordHash, hashed.passwordSalt);
   }
 
   async resetPasswordWithSession(surface: Extract<AuthSurface, 'miniapp'>, userId: string, code: string, nextPassword: string) {
@@ -53,7 +53,7 @@ export class AuthDomainService {
     }
     await this.verifyCode(surface, 'reset', account.phone, code);
     const hashed = createPasswordHash(nextPassword);
-    await this.repository.updatePassword(account.id, hashed.passwordHash, hashed.passwordSalt);
+    await this.repository.updatePassword(surface, account.id, hashed.passwordHash, hashed.passwordSalt);
   }
 
   private async verifyCode(surface: AuthSurface, scene: AuthScene, phone: string, code: string) {
@@ -70,6 +70,7 @@ export class AuthDomainService {
     companyId?: string;
     userId?: string;
     roleCode?: string;
+    mustChangePassword?: boolean;
   }) {
     const session: AuthSessionRecord = {
       token: `dev-token-${randomUUID()}`,
@@ -78,6 +79,7 @@ export class AuthDomainService {
       companyId: account.companyId,
       userId: account.userId,
       roleCode: resolveSessionRoleCode(account),
+      mustChangePassword: account.mustChangePassword ?? false,
     };
     await this.repository.saveSession(session);
     return session;

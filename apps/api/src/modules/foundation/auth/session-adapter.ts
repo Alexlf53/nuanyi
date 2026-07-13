@@ -59,6 +59,9 @@ export interface SessionAdapterPort {
   resolveAdmin(headers: SessionHeaderInput): AdminSessionRecord | null;
   resolveEnterprise(headers: SessionHeaderInput): EnterpriseSessionRecord | null;
   resolveMiniapp(headers: SessionHeaderInput): MiniappSessionRecord | null;
+  resolveAdminAsync?(headers: SessionHeaderInput): Promise<AdminSessionRecord | null>;
+  resolveEnterpriseAsync?(headers: SessionHeaderInput): Promise<EnterpriseSessionRecord | null>;
+  resolveMiniappAsync?(headers: SessionHeaderInput): Promise<MiniappSessionRecord | null>;
 }
 
 export interface RealSessionSourceDiagnostic {
@@ -70,6 +73,9 @@ export interface RealSessionSourcePort {
   resolveAdmin(headers: SessionHeaderInput): AdminSessionRecord | null;
   resolveEnterprise(headers: SessionHeaderInput): EnterpriseSessionRecord | null;
   resolveMiniapp(headers: SessionHeaderInput): MiniappSessionRecord | null;
+  resolveAdminAsync?(headers: SessionHeaderInput): Promise<AdminSessionRecord | null>;
+  resolveEnterpriseAsync?(headers: SessionHeaderInput): Promise<EnterpriseSessionRecord | null>;
+  resolveMiniappAsync?(headers: SessionHeaderInput): Promise<MiniappSessionRecord | null>;
   getDiagnostic(): RealSessionSourceDiagnostic;
   requireConfigured(): void;
 }
@@ -286,8 +292,13 @@ export class RuntimeAuthSessionSource implements RealSessionSourcePort {
       accountId: session.accountId,
       companyId: session.companyId,
     };
-    const roles = [EnterpriseRoleCode.Admin];
-    const permissions = [...enterpriseAdminPermissions];
+    const role = resolveEnterpriseHeaderRole(session.roleCode);
+    const roles = [role];
+    const permissions = role === EnterpriseRoleCode.Hr
+      ? [...enterpriseHrPermissions]
+      : role === EnterpriseRoleCode.Readonly
+        ? [...enterpriseReadonlyPermissions]
+        : [...enterpriseAdminPermissions];
     return {
       companyId: session.companyId,
       accountId: session.accountId,
@@ -313,6 +324,21 @@ export class RuntimeAuthSessionSource implements RealSessionSourcePort {
     };
   }
 
+  async resolveAdminAsync(headers: SessionHeaderInput): Promise<AdminSessionRecord | null> {
+    const session = await this.resolveSessionAsync(headers);
+    return session ? this.resolveAdmin({ authorization: `Bearer ${session.token}` }) : null;
+  }
+
+  async resolveEnterpriseAsync(headers: SessionHeaderInput): Promise<EnterpriseSessionRecord | null> {
+    const session = await this.resolveSessionAsync(headers);
+    return session ? this.resolveEnterprise({ authorization: `Bearer ${session.token}` }) : null;
+  }
+
+  async resolveMiniappAsync(headers: SessionHeaderInput): Promise<MiniappSessionRecord | null> {
+    const session = await this.resolveSessionAsync(headers);
+    return session ? this.resolveMiniapp({ authorization: `Bearer ${session.token}` }) : null;
+  }
+
   getDiagnostic(): RealSessionSourceDiagnostic {
     return {
       configured: true,
@@ -325,6 +351,11 @@ export class RuntimeAuthSessionSource implements RealSessionSourcePort {
   private resolveSession(headers: SessionHeaderInput) {
     const credential = extractSessionCredential(headers);
     return credential ? this.authRepository.getSessionSync(credential) : null;
+  }
+
+  private async resolveSessionAsync(headers: SessionHeaderInput) {
+    const credential = extractSessionCredential(headers);
+    return credential ? await this.authRepository.getSession(credential) : null;
   }
 }
 
@@ -372,6 +403,27 @@ export class RealSessionAdapter implements SessionAdapterPort {
     this.realSessionSource.requireConfigured();
 
     return this.realSessionSource.resolveMiniapp(headers);
+  }
+
+  async resolveAdminAsync(headers: SessionHeaderInput): Promise<AdminSessionRecord | null> {
+    this.realSessionSource.requireConfigured();
+    return this.realSessionSource.resolveAdminAsync
+      ? await this.realSessionSource.resolveAdminAsync(headers)
+      : this.realSessionSource.resolveAdmin(headers);
+  }
+
+  async resolveEnterpriseAsync(headers: SessionHeaderInput): Promise<EnterpriseSessionRecord | null> {
+    this.realSessionSource.requireConfigured();
+    return this.realSessionSource.resolveEnterpriseAsync
+      ? await this.realSessionSource.resolveEnterpriseAsync(headers)
+      : this.realSessionSource.resolveEnterprise(headers);
+  }
+
+  async resolveMiniappAsync(headers: SessionHeaderInput): Promise<MiniappSessionRecord | null> {
+    this.realSessionSource.requireConfigured();
+    return this.realSessionSource.resolveMiniappAsync
+      ? await this.realSessionSource.resolveMiniappAsync(headers)
+      : this.realSessionSource.resolveMiniapp(headers);
   }
 }
 

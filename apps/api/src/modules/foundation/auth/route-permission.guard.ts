@@ -22,7 +22,7 @@ export class RoutePermissionGuard implements CanActivate {
     private readonly sessionAdapter: SessionAdapterPort = new HeaderSessionAdapter(),
   ) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const routeKey = this.reflector.getAllAndOverride<RbacP0RouteKey | undefined>(
       REQUIRE_ROUTE_PERMISSION_METADATA_KEY,
       [context.getHandler(), context.getClass()],
@@ -38,7 +38,7 @@ export class RoutePermissionGuard implements CanActivate {
     }>();
     if (!request.requestContext) {
       const metadata = getRoutePermissionMetadata(routeKey);
-      const session = this.resolveSession(metadata.surface, request.headers ?? {});
+      const session = await this.resolveSession(metadata.surface, request.headers ?? {});
 
       if (!session) {
         if (metadata.dataScope === 'public' && metadata.permissions.length === 0) {
@@ -56,7 +56,7 @@ export class RoutePermissionGuard implements CanActivate {
     return true;
   }
 
-  private resolveSession(
+  private async resolveSession(
     surface: 'admin' | 'enterprise' | 'miniapp',
     headers: Record<string, string | string[] | undefined>,
   ) {
@@ -76,12 +76,18 @@ export class RoutePermissionGuard implements CanActivate {
     };
 
     if (surface === 'admin') {
-      return this.sessionAdapter.resolveAdmin(input);
+      return this.sessionAdapter.resolveAdminAsync
+        ? await this.sessionAdapter.resolveAdminAsync(input)
+        : this.sessionAdapter.resolveAdmin(input);
     }
     if (surface === 'enterprise') {
-      return this.sessionAdapter.resolveEnterprise(input);
+      return this.sessionAdapter.resolveEnterpriseAsync
+        ? await this.sessionAdapter.resolveEnterpriseAsync(input)
+        : this.sessionAdapter.resolveEnterprise(input);
     }
 
-    return this.sessionAdapter.resolveMiniapp(input);
+    return this.sessionAdapter.resolveMiniappAsync
+      ? await this.sessionAdapter.resolveMiniappAsync(input)
+      : this.sessionAdapter.resolveMiniapp(input);
   }
 }

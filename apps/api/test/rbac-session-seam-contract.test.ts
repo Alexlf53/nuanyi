@@ -1380,7 +1380,7 @@ function runAuthorizationPolicyContract() {
   });
 }
 
-function runRoutePermissionDecoratorGuardThinSeamContract() {
+async function runRoutePermissionDecoratorGuardThinSeamContract() {
   class TestController {
     @RequireRoutePermission('admin.companyOnboarding.review')
     review() {}
@@ -1397,7 +1397,7 @@ function runRoutePermissionDecoratorGuardThinSeamContract() {
     'RequireRoutePermission should only write route-key metadata',
   );
   assert.equal(
-    guard.canActivate(createHttpExecutionContext({
+    await guard.canActivate(createHttpExecutionContext({
       handler,
       target: TestController,
       request: { requestContext: adminSession.requestContext },
@@ -1409,7 +1409,7 @@ function runRoutePermissionDecoratorGuardThinSeamContract() {
   ]);
 
   assert.equal(
-    guard.canActivate(createHttpExecutionContext({
+    await guard.canActivate(createHttpExecutionContext({
       handler() {},
       request: {},
     })),
@@ -1417,13 +1417,12 @@ function runRoutePermissionDecoratorGuardThinSeamContract() {
     'RoutePermissionGuard should be a no-op when route metadata is absent',
   );
 
-  assert.throws(
-    () =>
-      guard.canActivate(createHttpExecutionContext({
-        handler,
-        target: TestController,
-        request: {},
-      })),
+  await assert.rejects(
+    guard.canActivate(createHttpExecutionContext({
+      handler,
+      target: TestController,
+      request: {},
+    })),
     (error) => {
       assertAuthErrorShape(error, {
         exception: UnauthorizedException,
@@ -1440,13 +1439,12 @@ function runRoutePermissionDecoratorGuardThinSeamContract() {
     accountId: 'admin-rbac-staff',
     roleCode: PlatformRoleCode.ServiceStaff,
   });
-  assert.throws(
-    () =>
-      guard.canActivate(createHttpExecutionContext({
-        handler,
-        target: TestController,
-        request: { requestContext: staffSession.requestContext },
-      })),
+  await assert.rejects(
+    guard.canActivate(createHttpExecutionContext({
+      handler,
+      target: TestController,
+      request: { requestContext: staffSession.requestContext },
+    })),
     (error) => {
       assertAuthErrorShape(error, {
         exception: ForbiddenException,
@@ -2056,7 +2054,7 @@ async function main() {
   runSessionSourceModeContract();
   runRoutePermissionRegistryContract();
   runAuthorizationPolicyContract();
-  runRoutePermissionDecoratorGuardThinSeamContract();
+  await runRoutePermissionDecoratorGuardThinSeamContract();
   await runAdminWriteAuthorizationWiringContract();
   await runAdminLeadAssignAuthorizationWiringContract();
   await runAdminLeadFollowAuthorizationWiringContract();

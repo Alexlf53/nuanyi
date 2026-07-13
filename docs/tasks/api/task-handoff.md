@@ -17,8 +17,8 @@
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
 | 主目录 | `apps/api` |
 | 当前主线 | API CR 整改：认证、授权、持久化和性能边界 |
-| 最近完成 | `2026-07-13-api-perf-enterprise-interview-method-pagination-01.md` |
-| 当前派工 | `API-CR-01-AUTH-SOURCE-UNIFICATION`；只读取 `cr/API-CR-01-auth-source-unification.md` |
+| 最近完成 | `2026-07-13-api-cr-01-auth-source-unification.md`（CR role resolution 修复完成） |
+| 当前派工 | `API-CR-01-AUTH-SOURCE-UNIFICATION` 已完成，等待 CR；未进入 API-CR-02 |
 
 ## 交接写法
 
@@ -30,14 +30,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-13-api-perf-enterprise-interview-method-pagination-01.md`
-2. `handoffs/2026-07-13-api-a06-operation-log-query-pagination-01.md`
-3. `handoffs/2026-07-13-api-perf-admin-job-audit-pagination-01.md`
-4. `handoffs/2026-07-13-api-b02-enterprise-auth-rolecode-seed-role-fix-01.md`
-5. `handoffs/2026-07-13-api-b02-enterprise-auth-rolecode-01.md`
-6. `handoffs/2026-07-13-api-d06-application-prisma-readback-latest-interview-fix-01.md`
-7. `handoffs/2026-07-13-api-d06-application-prisma-readback-nplusone-fix-01.md`
-8. `handoffs/2026-07-13-api-d06-application-prisma-readback-01.md`
+1. `handoffs/2026-07-13-api-cr-01-auth-source-unification.md`
+2. `handoffs/2026-07-13-api-perf-enterprise-interview-method-pagination-01.md`
+3. `handoffs/2026-07-13-api-a06-operation-log-query-pagination-01.md`
+4. `handoffs/2026-07-13-api-perf-admin-job-audit-pagination-01.md`
+5. `handoffs/2026-07-13-api-b02-enterprise-auth-rolecode-seed-role-fix-01.md`
+6. `handoffs/2026-07-13-api-b02-enterprise-auth-rolecode-01.md`
+7. `handoffs/2026-07-13-api-d06-application-prisma-readback-latest-interview-fix-01.md`
+8. `handoffs/2026-07-13-api-d06-application-prisma-readback-nplusone-fix-01.md`
 
 ## 恢复阅读顺序
 

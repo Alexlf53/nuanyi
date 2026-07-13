@@ -1,5 +1,6 @@
 import { randomUUID, scryptSync } from 'node:crypto';
 import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
+import { PrismaService } from '../../foundation/database/prisma.service';
 import { AuthAccountRecord, AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface, AuthVerificationCodeRecord } from './auth.contracts';
 
 function hashPassword(password: string, salt: string) {
@@ -11,11 +12,15 @@ export class AuthRepository implements AuthRepositoryPort {
   private readonly sessions = new Map<string, AuthSessionRecord>();
   private readonly codes = new Map<string, AuthVerificationCodeRecord>();
 
-  constructor() {
+  constructor(private readonly prisma: PrismaService | null = null) {
     this.seed();
   }
 
   async findAccountByPhone(surface: AuthSurface, phone: string) {
+    if (surface === 'enterprise' && this.hasDatabase()) {
+      const account = await this.prisma!.authAccount.findFirst({ where: { surface, phone } });
+      return account ? toAccount(account) : null;
+    }
     return [...this.accounts.values()].find((item) => item.surface === surface && item.phone === phone) ?? null;
   }
 
@@ -43,24 +48,39 @@ export class AuthRepository implements AuthRepositoryPort {
     }
   }
 
-  async updatePassword(accountId: string, passwordHash: string, passwordSalt: string) {
+  async updatePassword(surface: AuthSurface, accountId: string, passwordHash: string, passwordSalt: string) {
+    if (surface === 'enterprise' && this.hasDatabase()) {
+      await this.prisma!.authAccount.update({ where: { id: accountId }, data: { passwordHash, passwordSalt, mustChangePassword: false } });
+    }
     const current = this.accounts.get(accountId);
     if (current) {
-      this.accounts.set(accountId, { ...current, passwordHash, passwordSalt });
+      this.accounts.set(accountId, { ...current, passwordHash, passwordSalt, mustChangePassword: false });
     }
   }
 
   async saveSession(session: AuthSessionRecord) {
     this.sessions.set(session.token, session);
+    if (session.surface === 'enterprise' && this.hasDatabase()) {
+      await this.prisma!.authSession.upsert({ where: { token: session.token }, create: session, update: session });
+    }
   }
 
   async getSession(token: string) {
-    return this.sessions.get(token) ?? null;
+    const cached = this.sessions.get(token);
+    if (cached) return cached;
+    if (!this.hasDatabase()) return null;
+    const session = await this.prisma!.authSession.findUnique({ where: { token } });
+    if (!session) return null;
+    const record = toSession(session);
+    this.sessions.set(record.token, record);
+    return record;
   }
 
   getSessionSync(token: string) {
     return this.sessions.get(token) ?? null;
   }
+
+  private hasDatabase() { return Boolean(this.prisma && process.env.DATABASE_URL); }
 
   private seed() {
     const seedAccount = (input: Omit<AuthAccountRecord, 'id' | 'passwordHash' | 'passwordSalt'> & { password: string }) => {
@@ -109,6 +129,14 @@ export class AuthRepository implements AuthRepositoryPort {
       displayName: '小程序演示账号',
     });
   }
+}
+
+function toAccount(row: any): AuthAccountRecord {
+  return { id: row.id, surface: row.surface, accountKey: row.accountKey, phone: row.phone, passwordHash: row.passwordHash, passwordSalt: row.passwordSalt, status: row.status, companyId: row.companyId ?? undefined, userId: row.userId ?? undefined, roleCode: row.roleCode ?? undefined, mustChangePassword: row.mustChangePassword, displayName: row.displayName ?? undefined };
+}
+
+function toSession(row: any): AuthSessionRecord {
+  return { token: row.token, surface: row.surface, accountId: row.accountId, companyId: row.companyId ?? undefined, userId: row.userId ?? undefined, roleCode: row.roleCode ?? undefined, mustChangePassword: row.mustChangePassword };
 }
 
 export function createVerificationCodeRecord(surface: AuthSurface, scene: AuthScene, phone: string, code: string): AuthVerificationCodeRecord {

@@ -1,9 +1,10 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   EnterprisePermissionCode,
 } from '@nuanyi/shared-kernel';
 import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../../foundation/audit-log/audit-log-writer';
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
+import { RequestContext } from '../../../foundation/auth/request-context';
 import {
   InMemoryRbacPermissionSource,
   RBAC_PERMISSION_SOURCE,
@@ -15,6 +16,7 @@ import type {
   EnterpriseRoleDto,
   EnterpriseRoleListDto,
 } from './rbac.dto';
+import { EnterpriseAccountPrismaRepository } from './enterprise-account.prisma-repository';
 
 const accounts: EnterpriseAccountDto[] = [
   {
@@ -46,7 +48,22 @@ export class EnterpriseRbacApplicationService {
     private readonly enterpriseSessionService: EnterpriseSessionService,
     @Inject(RBAC_PERMISSION_SOURCE)
     private readonly rbacPermissionSource: RbacPermissionSourcePort = new InMemoryRbacPermissionSource(),
+    @Inject(EnterpriseAccountPrismaRepository)
+    private readonly accountRepository: EnterpriseAccountPrismaRepository | null = null,
   ) {}
+
+  async createAccount(input: import('./rbac.dto').EnterpriseAccountCreateDto, requestContext: RequestContext) {
+    if (requestContext.source !== 'enterprise' || !requestContext.actor.companyId) {
+      throw new Error('Enterprise request context is required');
+    }
+    if (!this.accountRepository) throw new Error('Enterprise account Prisma repository is not configured');
+    try {
+      return await this.accountRepository.create({ ...input, name: input.name.trim(), phone: input.phone.trim(), companyId: requestContext.actor.companyId });
+    } catch (error) {
+      if (error && typeof error === 'object' && (error as { code?: string }).code === 'P2002') throw new ConflictException('手机号已存在');
+      throw error;
+    }
+  }
 
   listAccounts(): EnterpriseAccountListDto {
     return { items: accounts };
