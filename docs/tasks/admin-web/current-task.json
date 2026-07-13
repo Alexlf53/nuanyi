@@ -1,11 +1,11 @@
 {
-  "id": "ADMIN-CR-04-MATERIAL-PROXY-AUTHORIZATION",
-  "module": "admin-material-proxy-authorization",
-  "goal": "平台材料预览只通过受控代理入口，缺失 session、401、403 或无 materialId 时 fail closed。",
-  "scope": ["apps/admin-web/src/app/api/admin/materials/[materialId]/open/route.ts", "apps/admin-web/src/features/platform-pages/shared/admin-safe-material-preview.tsx", "apps/admin-web/scripts/source-guards", "docs/tasks/admin-web"],
-  "files_hint": ["docs/tasks/admin-web/cr/ADMIN-CR-04-material-proxy-authorization.md", "apps/admin-web/src/app/api/admin/materials/[materialId]/open/route.ts", "apps/admin-web/src/features/platform-pages/shared/admin-safe-material-preview.tsx"],
-  "acceptance": ["浏览器不直连 OSS/private URL，只使用受控代理入口", "代理转发当前 session，缺失身份、401、403 或空 materialId 不泄露原始 URL、角色或权限码", "无 materialId/代理失败显示不可查看，不回退 mock 或静态 URL", "不修改 API、DTO、材料状态或其他页面"],
-  "test": ["平台材料代理授权 source guard", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
+  "id": "ADMIN-RBAC-BASE-INTEGRATION-01",
+  "module": "admin-rbac-base-integration",
+  "goal": "平台端菜单、页面和按钮权限统一消费 API 返回的持久化 RBAC session/permission codes，移除静态 adminRouteMatrix 授权判断。",
+  "scope": ["apps/admin-web/src/features/admin-shell.tsx", "apps/admin-web/src/features/platform-pages/shared", "apps/admin-web/src/features/platform-pages/settings", "apps/admin-web/scripts", "docs/tasks/admin-web"],
+  "files_hint": ["apps/admin-web/src/features/admin-shell.tsx", "apps/admin-web/src/features/platform-pages/shared/admin-permission-facade.ts", "apps/admin-web/src/features/platform-pages/settings/admin-rbac-client.ts", "apps/admin-web/src/app/login"],
+  "acceptance": ["菜单、路由和按钮可见性只依据 API session.permissions/permission codes", "移除静态 role/roleName/adminRouteMatrix 作为授权真源，保留路由元数据仅用于导航和标题", "角色权限保存后刷新仍从持久化 RBAC API 读回", "401/403 显示正式错误态，不修改 API、DTO 或业务状态"],
+  "test": ["admin RBAC consumption source guard", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["ADMIN-CR-03 已合入；只消费现有受控材料 API，不修改 API、DTO、系统配置或其他 CR。", "一次只做本任务；先确认 worktree 和目标文件，再实现 3-5 个文件。完成前必须更新平台 handoff、commit 并保持工作树 clean。"]
+  "notes": ["API RBAC CR-01 至 CR-05 已合入；本轮只收口平台端 RBAC 底座消费，不修改 API。", "先确认 worktree 和目标文件，再实现 3-5 个文件；完成前更新 handoff、commit 并保持 clean。"]
 }

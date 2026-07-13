@@ -1,11 +1,11 @@
 {
-  "id": "ENTERPRISE-CR-04-ACCOUNT-RUNTIME-CRUD",
-  "module": "enterprise-account-runtime-crud",
-  "goal": "企业账号、角色和权限页面接入 API-CR-05 的真实 Prisma/API 读回，移除账号列表 mock。",
-  "scope": ["apps/enterprise-web/src/features/enterprise-pages", "apps/enterprise-web/src/features/enterprise-session", "apps/enterprise-web/scripts", "docs/tasks/enterprise-web"],
-  "files_hint": ["docs/tasks/enterprise-web/cr/ENTERPRISE-CR-04-account-runtime-crud.md", "apps/enterprise-web/src/features/enterprise-pages", "apps/enterprise-web/src/features/enterprise-session"],
-  "acceptance": ["账号列表从企业 API 读回，创建员工走现有 API，不在前端硬编码密码或权限业务判断", "Admin/HR/Readonly 角色权限保存后重新读回，不使用本地 mock role/session", "统一 Bearer token，401/403 显示正式错误态，只透传 mustChangePassword，不新增改密弹窗或拦截"],
-  "test": ["企业账号角色真实 API readback smoke", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
+  "id": "ENTERPRISE-RBAC-BASE-INTEGRATION-01",
+  "module": "enterprise-rbac-base-integration",
+  "goal": "企业端所有路由、菜单和角色权限页面统一消费 API 返回的 RBAC session/request context，不再用前端静态角色或本地权限 fallback 做授权判断。",
+  "scope": ["apps/enterprise-web/src/features/enterprise-shell", "apps/enterprise-web/src/features/enterprise-session", "apps/enterprise-web/src/features/enterprise-pages/roles", "docs/tasks/enterprise-web"],
+  "files_hint": ["apps/enterprise-web/src/features/enterprise-shell/enterprise-shell.tsx", "apps/enterprise-web/src/features/enterprise-shell/enterprise-protection.ts", "apps/enterprise-web/src/features/enterprise-session", "apps/enterprise-web/src/features/enterprise-pages/roles"],
+  "acceptance": ["菜单、路由和按钮可见性只依据 API session.permissions/permission codes", "移除 roleCode 等前端角色分支和 mock/local fallback 授权逻辑", "Bearer session 透传保持不变，API 401/403 显示正式错误态", "不修改 API、shared-kernel、业务 DTO 或其他页面业务逻辑"],
+  "test": ["enterprise RBAC source guard", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["ENTERPRISE-CR-03 与 CR-06 已合入；API-CR-05 已合入，当前可接账号运行时 CRUD。", "一次只做本任务；完成前必须更新企业端 handoff、commit 并保持工作树 clean。"]
+  "notes": ["API RBAC CR-01 至 CR-05 已合入；本轮只收口企业端 RBAC 底座消费。", "先确认 worktree 和目标文件，再实现 3-5 个文件；完成前更新 handoff、commit 并保持 clean。"]
 }
