@@ -1,11 +1,11 @@
 {
-  "id": "COMPONENTIZATION-WEB-FILTERS-01",
-  "module": "enterprise-web-filters",
-  "goal": "抽取企业职位、投递和面试页面的公共筛选表单壳，保持各页筛选字段、查询、重置、分页和请求语义不变。",
-  "scope": ["apps/enterprise-web", "docs/tasks/enterprise-web"],
-  "files_hint": ["apps/enterprise-web/src/features/enterprise-pages/filters/enterprise-filter-bar.tsx", "apps/enterprise-web/src/features/enterprise-pages/jobs-management-board.config.tsx", "apps/enterprise-web/src/features/enterprise-pages/applications-management-board.config.tsx", "apps/enterprise-web/src/features/enterprise-pages/interviews/interviews-management-board.config.tsx"],
-  "acceptance": ["公共组件仅承载筛选表单壳、字段 children 插槽和查询/重置动作区", "职位、投递、面试页面保留原字段、默认值、onFinish/onReset 与分页重置逻辑", "不改 API、adapter、状态机、样式系统或分页代码"],
-  "test": ["node apps/enterprise-web/scripts/verify-enterprise-filter-bar.mjs", "pnpm --filter @nuanyi/enterprise-web typecheck", "pnpm --filter @nuanyi/enterprise-web build", "git diff --check"],
+  "id": "ENTERPRISE-CR-01-CANDIDATE-API-TRUTH",
+  "module": "enterprise-candidate-api-truth",
+  "goal": "让候选人管理页默认只消费 API 数据，API 失败或空响应时不再静默回退本地 mock。",
+  "scope": ["apps/enterprise-web/src/features/enterprise-pages/candidates", "apps/enterprise-web/scripts", "docs/tasks/enterprise-web"],
+  "files_hint": ["docs/tasks/enterprise-web/cr/ENTERPRISE-CR-01-candidate-api-truth.md", "apps/enterprise-web/src/features/enterprise-pages/candidates/candidate-api-client.ts", "apps/enterprise-web/src/features/enterprise-pages/candidates/candidate-management-adapter.ts"],
+  "acceptance": ["默认环境候选人列表只使用 API 响应", "API 失败时不显示 mock 记录且错误状态可消费", "空 API 响应显示空状态", "mock 如保留仅能由显式开发开关启用"],
+  "test": ["本任务新增或更新的候选人数据源验证", "pnpm --filter @nuanyi/enterprise-web typecheck", "pnpm --filter @nuanyi/enterprise-web build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["只替换三个 board config 的筛选壳；不迁移页面内查询、重置、分页或请求状态。"]
+  "notes": ["只读取并实施 docs/tasks/enterprise-web/cr/ENTERPRISE-CR-01-candidate-api-truth.md；不得提前读取或实施 ENTERPRISE-CR-02 及后续项。", "完成前必须按 handoff 协议更新企业端 handoff、commit 并保持工作树 clean。"]
 }
