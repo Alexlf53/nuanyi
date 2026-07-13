@@ -20,7 +20,7 @@ const supportFiles = {
   leadContract: 'src/features/platform-pages/leads/lead-pool-contract.ts',
   leadMeta: 'src/features/platform-pages/leads/lead-pool-meta.ts',
   leadMapper: 'src/features/platform-pages/leads/lead-pool-mapper.ts',
-  leadTypecheck: 'src/features/platform-pages/leads/lead-pool.typecheck.ts',
+  leadStatusGuard: 'src/features/platform-pages/leads/lead-pool-status-boundaries.typecheck.ts',
 } as const;
 
 const runtimeSources = Object.fromEntries(
@@ -76,8 +76,8 @@ if (leadPoolWorkflowStatuses.join(',') !== expectedLeadStatuses.join(',')) {
   throw new Error('Lead pool truth gate: lead pool status set must stay as MVP lead workflow statuses only.');
 }
 
-if (JSON.stringify(leadPoolActionMatrix.completed) !== JSON.stringify(['view'])) {
-  throw new Error('Lead pool truth gate: completed leads must stay view-only unless shared workflow/API contract changes.');
+if (JSON.stringify(leadPoolActionMatrix.completed) !== JSON.stringify(['overrideStatus', 'view'])) {
+  throw new Error('Lead pool truth gate: completed leads must keep platform override and view actions.');
 }
 
 [
@@ -127,11 +127,12 @@ if (JSON.stringify(leadPoolActionMatrix.completed) !== JSON.stringify(['view']))
 });
 
 [
-  'Lead pool detail must keep resume matching state separate as applicationStatus.',
-  'Lead pool detail must keep interview confirmation/result separate as interviewStatus.',
-  'Lead pool completion reason must stay a field, not a status enum.',
+  'mapApplicationLeadForDisplay',
+  'ApplicationStatus.Submitted',
+  'InterviewStatus.PendingConfirmation',
+  "mappedLead.leadStatus !== 'pending_follow'",
 ].forEach((requiredGuardToken) => {
-  if (!supportSources.leadTypecheck.includes(requiredGuardToken)) {
-    throw new Error(`Lead pool truth gate: existing lead typecheck must keep status-layer guard: ${requiredGuardToken}`);
+  if (!supportSources.leadStatusGuard.includes(requiredGuardToken)) {
+    throw new Error(`Lead pool truth gate: status boundary guard is missing ${requiredGuardToken}.`);
   }
 });

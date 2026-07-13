@@ -9,11 +9,13 @@
 - 原 1008 行 `lead-pool.typecheck.ts` 缩减为聚合入口。
 - 新增 `lead-pool-api-boundaries.typecheck.ts`：验证 API query、动作路径、写后详情读回、共享请求边界与安全错误/403 消费。
 - 新增 `lead-pool-status-boundaries.typecheck.ts`：验证平台线索四状态冻结、投递/面试状态层隔离、SLA 展示边界与私密字段不泄漏。
+- 自审后补回页面四类写操作 facade 调用断言，并让下游 MVP truth gate 读取新的状态 guard；完成态保留既有平台代录与查看动作。
 - 删除重复的页面结构、用户文案和样式文本断言；未修改页面、adapter、API 或状态机。
 
 ## 验证
 
 - `pnpm --filter @nuanyi/api exec tsx ../admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts`：通过。
+- `../api/node_modules/.bin/tsx src/features/platform-pages/shared/admin-mvp-flow-truth-gate.typecheck.ts`（在 `apps/admin-web` cwd）：通过。
 - `pnpm --filter @nuanyi/admin-web typecheck`：通过。
 - `pnpm --filter @nuanyi/admin-web build`：通过。
 - `git diff --check`：待提交前复核。

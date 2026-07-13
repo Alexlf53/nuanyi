@@ -103,6 +103,10 @@ if (!leadPoolActionApiSource.includes('requestJson<ApplicationLeadDto>')) {
   'await loadRows(submittedQuery)',
   'messageApi.error(getSafeLeadPoolActionErrorMessage(error))',
   'getSafeLeadPoolReadErrorMessage(error)',
+  'leadPoolApi.assign',
+  'leadPoolApi.followup',
+  'leadPoolApi.complete',
+  'leadPoolApi.overrideStatus',
 ].forEach((token) => {
   if (!leadsPageSource.includes(token)) {
     throw new Error(`Lead pool readback/error boundary is missing: ${token}.`);
