@@ -3,9 +3,11 @@
 import { SearchOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Empty, Form, Input, Select, Space, Table, Tabs, message } from 'antd';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { buildCountedAdminTabItems, type AdminTabCountMap } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
+import { useAdminRbacVisibility } from '../shared/admin-rbac-visibility';
 import { SearchCard } from '../shared/filter-card';
 import {
   LEAD_POOL_API_SOURCE,
@@ -44,6 +46,7 @@ function applyLeadPoolClientFilters(rows: LeadPoolRow[], query: LeadPoolListQuer
 }
 
 export function LeadsPage() {
+  const { status: permissionStatus, canAccess } = useAdminRbacVisibility();
   const [rows, setRows] = useState<LeadPoolRow[]>([]);
   const [detail, setDetail] = useState<LeadPoolDetail | null>(null);
   const [listReadError, setListReadError] = useState<string | null>(null);
@@ -62,6 +65,12 @@ export function LeadsPage() {
   const [submittedQuery, setSubmittedQuery] = useState<LeadPoolListQuery>(initialLeadPoolQuery);
   const [form] = Form.useForm<LeadPoolFilterValues>();
   const [messageApi, contextHolder] = message.useMessage();
+  const permissionSession = useMemo(
+    () => permissionStatus === 'ready'
+      ? { permissions: Object.values(PlatformPermissionCode).filter(canAccess) }
+      : null,
+    [canAccess, permissionStatus],
+  );
   const tabCounts = useMemo<AdminTabCountMap<LeadPoolStatus | 'all'>>(() => {
     const counts: AdminTabCountMap<LeadPoolStatus | 'all'> = { all: rows.length };
 
@@ -307,6 +316,7 @@ export function LeadsPage() {
       onFollowup={openFollowup}
       onComplete={openComplete}
       onOverrideStatus={openOverrideStatus}
+      permissionSession={permissionSession}
     />
   );
 
