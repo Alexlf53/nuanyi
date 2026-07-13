@@ -1,33 +1,34 @@
 {
-  "id": "API-A05-DATA-SCOPE-01",
-  "module": "runtime-data-scope",
-  "goal": "实现平台审核员、企业公司、求职者本人三类运行时数据范围，覆盖相关列表、详情和写操作；复用既有 session seam、路由权限和 foundation data scope policy。",
+  "id": "API-PERF-APPLICATION-INTERVIEW-PAGINATION-01",
+  "module": "application-interview-prisma-pagination",
+  "goal": "将投递、企业面试和小程序面试的 Prisma 列表查询改为数据库过滤、分页和计数，保留现有 DTO、筛选语义与分页响应。",
   "scope": [
     "apps/api",
     "docs/tasks/api"
   ],
   "files_hint": [
-    "apps/api/src/modules/foundation/auth/data-scope-policy.ts",
-    "apps/api/src/modules/apps/admin",
-    "apps/api/src/modules/apps/enterprise",
-    "apps/api/src/modules/apps/miniapp",
-    "apps/api/test/rbac-runtime-scope-http-contract.test.ts"
+    "apps/api/src/modules/domain/applications",
+    "apps/api/src/modules/apps/enterprise/applications",
+    "apps/api/src/modules/apps/enterprise/interviews",
+    "apps/api/src/modules/apps/miniapp/applications",
+    "apps/api/src/modules/apps/miniapp/interviews",
+    "apps/api/test"
   ],
   "acceptance": [
-    "平台审核员只读写其获授权的审核/线索数据，越权列表、详情和写操作均被拒绝",
-    "企业会话只能读写本公司职位、投递、面试、账号与资料数据",
-    "小程序会话只能读写本人投递、面试、认证、简历和消息数据",
-    "每类至少有真实 HTTP contract 覆盖允许与拒绝路径，结构化 403 与既有权限语义一致"
+    "repository 接收分页和筛选参数，并使用 Prisma where/orderBy/skip/take 与 count",
+    "不得先全量 findMany 再在领域层 pageItems/filter",
+    "企业端、小程序端现有列表 DTO、total/page/pageSize 和状态筛选保持兼容",
+    "补真实 Prisma contract，验证分页 total、边界页与筛选结果"
   ],
   "test": [
-    "新增或更新 data scope HTTP contract",
+    "新增或更新 application/interview Prisma pagination contract",
     "pnpm --filter @nuanyi/api typecheck",
     "pnpm --filter @nuanyi/api build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "不得为单一路由散落临时公司/user/审核员 if/else；先扩展 foundation policy 或其调用边界。",
-    "保留现有 header session seam，不接真实外部登录。"
+    "来自 docs/lead/performance-backlog.md 的已批准 P1；不改 shared-kernel、接口字段或前端。",
+    "保留既有 data scope 与 route permission 行为，查询条件必须在数据库范围内执行。"
   ]
 }
