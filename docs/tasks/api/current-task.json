@@ -1,11 +1,11 @@
 {
-  "id": "API-A06-OPERATION-LOG-QUERY-PAGINATION-01",
-  "module": "admin-operation-log-query-pagination",
-  "goal": "为平台操作日志查询提供服务端关键词、模块、结果筛选及 Prisma 分页响应，保持日志只读和现有权限口径。",
+  "id": "API-PERF-ENTERPRISE-INTERVIEW-METHOD-PAGINATION-01",
+  "module": "enterprise-interview-method-pagination",
+  "goal": "让企业面试列表在 Prisma 查询中按 method 筛选后再分页，消除前端当前页本地过滤造成的总数失真。",
   "scope": ["apps/api", "docs/tasks/api"],
-  "files_hint": ["apps/api/src/modules/apps/admin/operation-logs", "apps/api/src/modules/foundation/audit-log", "apps/api/prisma", "apps/api/test"],
-  "acceptance": ["GET /api/v1/admin/settings/operation-logs 接收 keyword/module/result/page/pageSize", "响应返回 items 与 pagination.page/pageSize/totalItems/totalPages，筛选和分页由服务端完成", "查询继续要求 OperationLogRead，日志仅作为只读证据", "覆盖 Prisma 持久化 writer 重启后读回、筛选、第二页和空页 contract"],
-  "test": ["新增或更新操作日志 query pagination contract", "pnpm --filter @nuanyi/api typecheck", "pnpm --filter @nuanyi/api build", "git diff --check"],
+  "files_hint": ["apps/api/src/modules", "apps/api/test", "docs/tasks/api"],
+  "acceptance": ["企业面试列表请求可接收 method 查询参数", "method 进入 repository Prisma where，筛选在 skip/take/count 之前完成", "响应 items 与 pagination.totalItems/totalPages 与 method 筛选一致", "补 method + 第二页/空页 API contract，不改面试状态机、角色或 DTO 既有字段"],
+  "test": ["新增或更新企业面试 method pagination contract", "pnpm --filter @nuanyi/api typecheck", "pnpm --filter @nuanyi/api build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["从最新 main 新分支实施；复用 foundation audit-log 与既有 Prisma writer，不在平台端或内存层分页，不改业务状态。"]
+  "notes": ["从最新 main 新分支实施；复用既有企业面试查询链和 Prisma repository；禁止以服务端取当前页后再内存过滤替代。"]
 }
