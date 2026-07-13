@@ -9,7 +9,9 @@ import { AppModule } from '../src/app.module';
 interface ApiSuccess<T> { success: true; data: T }
 
 async function createApp(): Promise<{ app: INestApplication; baseUrl: string }> {
-  process.env.NUNYI_API_SESSION_SOURCE_MODE = 'header';
+  if (!process.env.NUNYI_API_SESSION_SOURCE_MODE) {
+    process.env.NUNYI_API_SESSION_SOURCE_MODE = 'header';
+  }
   const app = await NestFactory.create(AppModule, { logger: false });
   app.setGlobalPrefix('api/v1');
   await app.listen(0, '127.0.0.1');
@@ -35,6 +37,7 @@ async function main() {
     { name: 'CR05 只读观察员', roleCode: EnterpriseRoleCode.Readonly },
   ].map((input, index) => ({ ...input, phone: `1${String(Date.now() + index).slice(-10)}` }));
   let runtime = await createApp();
+  let adminToken = '';
   try {
     for (const input of accounts) {
       const created = await requestJson<ApiSuccess<{ id: string }>>(runtime.baseUrl, '/api/v1/enterprise/accounts', {
@@ -52,7 +55,7 @@ async function main() {
     assert.deepEqual(listed.body.data.items.map((item) => item.roleName), ['企业管理员', '招聘专员', '只读观察员']);
 
     for (const account of accounts) {
-      const login = await requestJson<{ roleCode: string; mustChangePassword: boolean }>(runtime.baseUrl, '/api/v1/enterprise/auth/login/password', {
+      const login = await requestJson<{ token: string; roleCode: string; mustChangePassword: boolean }>(runtime.baseUrl, '/api/v1/enterprise/auth/login/password', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ phone: account.phone, password: '123456' }),
@@ -60,17 +63,53 @@ async function main() {
       assert.equal(login.status, 201);
       assert.equal(login.body.roleCode, account.roleCode);
       assert.equal(login.body.mustChangePassword, true);
+      if (account.roleCode === EnterpriseRoleCode.Admin) {
+        adminToken = login.body.token;
+      }
     }
+
+    const adminCode = await requestJson<{ code: string }>(runtime.baseUrl, '/api/v1/enterprise/auth/send-sms-code', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ phone: accounts[0].phone, scene: 'reset' }),
+    });
+    const reset = await fetch(`${runtime.baseUrl}/api/v1/enterprise/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ phone: accounts[0].phone, code: adminCode.body.code, nextPassword: 'CR05Pass2026' }),
+    });
+    assert.equal(reset.status, 201);
   } finally {
     await runtime.app.close();
   }
 
+  process.env.NUNYI_API_SESSION_SOURCE_MODE = 'real';
   runtime = await createApp();
   try {
-    const listedAfterRestart = await requestJson<ApiSuccess<{ items: Array<{ phone: string; roleName: string }> }>>(runtime.baseUrl, '/api/v1/enterprise/accounts', { headers: adminHeaders });
+    const listedAfterRestart = await requestJson<ApiSuccess<{ items: Array<{ phone: string; roleName: string }> }>>(runtime.baseUrl, '/api/v1/enterprise/accounts', { headers: { authorization: `Bearer ${adminToken}`, 'x-enterprise-session-company-id': companyId } });
     assert.equal(listedAfterRestart.status, 200, JSON.stringify(listedAfterRestart.body));
     assert.deepEqual(listedAfterRestart.body.data.items.map((item) => item.phone), accounts.map((item) => item.phone));
     assert.deepEqual(listedAfterRestart.body.data.items.map((item) => item.roleName), ['企业管理员', '招聘专员', '只读观察员']);
+
+    const oldPassword = await requestJson<unknown>(runtime.baseUrl, '/api/v1/enterprise/auth/login/password', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ phone: accounts[0].phone, password: '123456' }),
+    });
+    assert.equal(oldPassword.status, 400);
+    const newPassword = await requestJson<{ token: string; accountId: string; roleCode: string; mustChangePassword: boolean }>(runtime.baseUrl, '/api/v1/enterprise/auth/login/password', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ phone: accounts[0].phone, password: 'CR05Pass2026' }),
+    });
+    assert.equal(newPassword.status, 201, JSON.stringify(newPassword.body));
+    assert.equal(newPassword.body.roleCode, EnterpriseRoleCode.Admin);
+    assert.equal(newPassword.body.mustChangePassword, false);
+    const persistedSession = await requestJson<unknown>(runtime.baseUrl, '/api/v1/enterprise/workbench/summary', {
+      headers: { authorization: `Bearer ${newPassword.body.token}`, 'x-enterprise-session-company-id': companyId, 'x-enterprise-session-account-id': newPassword.body.accountId },
+    });
+    assert.equal(persistedSession.status, 200, JSON.stringify(persistedSession.body));
+    assert.ok(adminToken);
   } finally {
     await runtime.app.close();
     delete process.env.NUNYI_API_SESSION_SOURCE_MODE;

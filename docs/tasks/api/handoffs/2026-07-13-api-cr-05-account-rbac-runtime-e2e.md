@@ -14,12 +14,15 @@
 
 合同覆盖三角色创建、固定初始密码登录、列表 Prisma 读回和应用重启后读回。
 
-## 下一切片
+## 第二切片
 
-- 接通 auth repository/session adapter 的 `roleCode`、`mustChangePassword` 持久化登录读回与改密后重启验证。
-- 本 handoff 不代表 CR-05 完成。
+- 扩展真实合同覆盖：创建员工后用固定初始密码登录，发送 reset 验证码并改密；应用重启后旧密码失败、新密码登录返回持久化 `roleCode` 且 `mustChangePassword=false`。
+- 重启后的新 Bearer token 经真实 session adapter 解析，访问企业受保护路由成功，证明 auth repository/session adapter 的 Prisma 会话读回链路生效。
+- 运行时代码已具备所需 Prisma `roleCode`/`mustChangePassword` 账号和会话读写，本轮补齐可执行的跨重启 HTTP 合同。
 
 ## Git 状态
 
 - 分支：`feat/api-cr-05-account-rbac-runtime-e2e-20260713`
-- 第一切片提交前工作树应为 clean。
+- 第一切片提交：`1bc81ca6`。
+- 第二切片验证前工作树包含合同与 handoff 改动；提交后应为 clean。
+- 本 handoff 不代表 CR-05 其他后续切片已完成。
